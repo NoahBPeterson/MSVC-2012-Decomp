@@ -55,41 +55,79 @@ __declspec(noreturn) void __fastcall assert(const unsigned short *, int);
 extern TupleType g_103e7354;                // an integer type, set at startup
 extern __declspec(thread) Tuple *tls_7bc;   // recycled tuples of 0x30 bytes
 
-// Tuple kinds: 1 and 2 are symbol leaves, 5 and 6 memory leaves, 7 and 8 constants; 1..11 are leaves, the rest
-// instructions (14 a call, 0x12 an intrinsic).
-// Checked reads: with the assertion after the read, c2 shares the byte but shifts the 1 again for every test.
-static __forceinline unsigned char KindOf(Tuple *t)
-{
-    unsigned char kind = t->kind;
-    __assume(t != 0);
-    return kind;
-}
-static __forceinline unsigned KindMask(unsigned kind, unsigned kinds)
-{
-    unsigned bits = (1u << kind) & kinds;
-    if (!bits)
-        return 0;
-    return bits;
-}
-static __forceinline unsigned IsKind(Tuple *t, unsigned kinds) { return KindMask(KindOf(t), kinds); }
-#define IS_SYM_LEAF(t) IsKind(t, 6)
-#define IS_MEM_LEAF(t) IsKind(t, 0x60)
-#define IS_LEAF(t) IsKind(t, 0xffe)
-
-static __forceinline tagSYM *SymOf(Tuple *t) { __assume(t != 0); return t->sym; }
-static __forceinline Tuple *Definition(Tuple *t) { tagSYM *sym = SymOf(t); __assume(sym != 0); return sym->definition; }
-#define DEFINITION(t) Definition(t)
+// The accessors are plain reads. That c2 repeats a read of kind, sym, definition or weight, instead of carrying the
+// value to its use, comes from the one assertion behind the loops of FactCanonSort.
+static __forceinline unsigned char KindOf(Tuple *t) { return t->kind; }
+static __forceinline Tuple *SrcOf(Tuple *t) { return t->src; }
+static __forceinline Tuple *DstOf(Tuple *t) { return t->dst; }
+static __forceinline tagSYM *SymOf(Tuple *t) { return t->sym; }
+static __forceinline Tuple *DefOf(tagSYM *sym) { return sym->definition; }
 
 // The weight: bits 24..31 the Sethi-Ullman number, 16..23 the node count, 0..15 the hash (OptHashNode).
-#define WEIGHT_COUNT(t) (((t)->weight >> 16) & 0xff)
-#define WEIGHT_SU(t) ((t)->weight >> 24)
-// The copy of OptNodeComplexity in the operand loop reads the weight as a word each time; the last copy reads bytes.
-static __forceinline unsigned WeightOf(Tuple *t) { __assume(t != 0); return t->weight; }
-#define CHECKED_COUNT(t) ((WeightOf(t) >> 16) & 0xff)
-#define CHECKED_SU(t) (WeightOf(t) >> 24)
+#define WEIGHT(t) ((t)->weight)
+static __forceinline unsigned WeightOf(Tuple *t) { return WEIGHT(t); }
+#define WEIGHT_COUNT(t) ((WeightOf(t) >> 16) & 0xff)
+#define WEIGHT_SU(t) (WeightOf(t) >> 24)
 #define MAKE_WEIGHT(su, count, hash) (((hash) & 0xffff) | (((unsigned char)(count) | (su) << 8) << 16))
 
-// An integer constant. The first 0x24 bytes of a tuple, as its constructors see them, stand in a class of their own: the view of Tuple above is larger than the 0x30 bytes of an integer constant.
+// Tuple kinds: 1 and 2 are symbol leaves, 5 and 6 memory leaves, 7 and 8 constants; 1..11 are leaves, the rest
+// instructions (14 a call, 0x12 an intrinsic).
+// The mask is kept in a local for the original's `and` (docs/codegen.md).
+static __forceinline int KindMask(Tuple *t, int kinds) { int mask = (1 << KindOf(t)) & kinds; return mask; }
+#define IS_SYM_LEAF(t) KindMask(t, 6)
+#define IS_MEM_LEAF(t) KindMask(t, 0x60)
+#define IS_LEAF(t) KindMask(t, 0xffe)
+#define IS_CONST(t) KindMask(t, 0x180)
+
+// The single tuple that defines a symbol leaf's symbol, or null.
+#define DEFINITION(t) DefOf(SymOf(t))
+#define HAS_DEF(t) ((t) && IS_SYM_LEAF(t) && DEFINITION(t))
+
+// A function of its own in the 2005 and 2008 compilers; the same helper as in src/optimize/leftweight.cpp. The profile
+// had it inlined at both calls.
+static __forceinline unsigned OptNodeComplexity(Tuple *t)
+{
+    unsigned su, count;
+    if (IS_LEAF(t)) {
+        count = !IS_CONST(t);
+        return MAKE_WEIGHT(0, count, OptHashNode(t));
+    } else {
+        Tuple *operand = SrcOf(t), *next;
+        if (operand) {
+            count = WEIGHT_COUNT(operand) + 1;
+            su = WEIGHT_SU(operand);
+            for (operand = operand->next; operand; operand = next) {
+                next = operand->next;
+                count += WEIGHT_COUNT(operand);
+                if (WEIGHT_SU(operand) > su)
+                    su = WEIGHT_SU(operand) + 1;
+                else if (WEIGHT_SU(operand) == su)
+                    su++;
+            }
+        } else {
+            su = 0;
+            count = 0;
+        }
+        if (KindOf(t) == 0xe)
+            su += 7;
+        else if (KindOf(t) == 0x12)
+            su += 5;
+    }
+    return MAKE_WEIGHT(su, count, OptHashNode(t));
+}
+
+// The order of the sort, larger weights first: 0x100aabb0 (src/optimize/cmphash.cpp), inlined into the merge. There a's
+// weight is read first; here b's has to be, or c2 does not put a's into the compare.
+static __forceinline int OptCmpHashVal(Tuple *a, Tuple *b)
+{
+    unsigned y = b->weight, x = a->weight;
+    if (x < y)
+        return 1;
+    return x == y ? 0 : -1;
+}
+
+// An integer constant. The first 0x24 bytes of a tuple, as its constructors see them, stand in a class of their own:
+// the view of Tuple above is larger than the 0x30 bytes of an integer constant.
 class TupleHead {
     virtual int virtual_function_to_aid_debuggability();
 public:
@@ -108,80 +146,38 @@ public:
     __forceinline IntConstTuple() : TupleHead(7) {}
 };
 
-// The bodies of Tuple::MakeIntConst (0x100ae7a0), MscMergeSort<Tuple> (0x1016ede0: a stable bottom-up merge sort of a
-// linked list, runs of 1, 2, 4, ... elements merged in pairs until one run is left), its merge, OptCmpHashVal
-// (0x100aabb0: larger weights first) and OptNodeComplexity (the Sethi-Ullman number, the node count and the hash) are
-// written out where the profile inlined them.
-// @ 0x100ac2c0 open 87% regalloc: whole body, all calls inlined by hand; the checked accessors give the reads of kind, definition and weight that the original repeats. Left: registers, stack slots and block order. With `frame align on` the kind of the operand is in bl and spilled (dl there), the operand in edi (esi there) and the frame is 8 bytes smaller; `/Oy` gives ebp to a variable, which the original does not
+// Tuple::MakeIntConst (0x100ae7a0, src/tuple/makeintconst.cpp) and MscMergeSort<Tuple> with its merge (0x1016ede0,
+// src/factor/mergesort.cpp: a stable bottom-up merge sort of a linked list) are written out where the profile inlined
+// them. The counts in the marker are a guess that gives the original's code, not the recorded profile.
+// @ 0x100ac2c0 forced 0,2,3,4,111,5,6,7,8,9,10,11,12,13,14,15,53,54,55,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,56,71,72,96,97,74,75,58,76,60,52,1,66,67,68,69,95,86,87,88,89,90,91,92,93,94,113,114,115,103,102,100,101,109,110,104,105,112,107,106,108,73,70,77,119,116,117,118,57,59/61,78,79,80,98,99,81,82,62,83,63,64,84,85,65,120,121,122,123,124,51; counts entry=100000 @5=5 @6=95 @11=1 @12=99 @17=55 @18=45 @29=20 @30=80 @41=60 @42=40 @57=85 @58=15 @65=10 @66=90 @77=10 @78=90 @93=60 @94=40 @101=60 @102=40 @113=20 @114=80 @137=5 @138=95 @149=5 @150=95 @165=5 @166=95 @185=80 @186=20 @233=85 @234=15 @245=90 @246=10 @247=20 @248=80 @253=1000 @254=0 @309=1 @310=999 @317=80 @318=20 @337=1 @338=99 @341=99 @342=1 @345=8940 @346=11920 @349=1060 @350=10860 @353=9725 @354=860 @355=0 @356=10860 @357=1135 @358=11445 @361=10585 @362=860 @365=10585 @366=1135 @369=9725 @370=1720 @381=80 @382=20 @401=1 @402=999 @405=999 @406=1 @409=9430 @410=2155 @411=0 @412=10585 @413=11585 @414=1155 @421=1310 @422=10275 @425=1155 @426=9430 @429=10585 @430=11305 @433=1 @434=999 @437=1000 @438=0 bi@345.0=0:0:0 bi@357.0=0:0:0 bi@369.0=0:0:0 bi@429.0=0:0:0 fill; frame align on; cse L142#24 off; swap 273; cse L23#10 off; swap 351; prio _mergedBase$1 first; reg _t$1 ebx; reg _operand$1#1 ecx; prio _x$1 last; prio _y$1 last; prio s1703 last; prio _width$1 last; prio _j$1 last; spill _count$1#1; reg _count$1#3 eax; order 74 6 < 4; recalcload _x$1 off; recalcload _y$1 off; spill _y$1#1
 void FactCanonSort(Tuple *t)
 {
+    Tuple *s;
     if (IS_LEAF(t))
         return;
-    for (Tuple *s = t->src; s; s = s->next) {
-        if (IS_SYM_LEAF(s)
-            && DEFINITION(s)) {
+    for (s = t->src; s; s = s->next) {
+        if (IS_SYM_LEAF(s) && DEFINITION(s)) {
             // A temporary stands for its defining node when that node belongs to the pure tree (weighed already),
             // and weighs nothing otherwise.
             if (DEFINITION(s)->mode == 2)
-                s->weight = DEFINITION(s)->weight;
+                WEIGHT(s) = WEIGHT(DEFINITION(s));
             else
-                s->weight = 0;
-        } else if (IS_MEM_LEAF(s)
-                   && ((s->src
-                        && IS_SYM_LEAF(s->src)
-                        && DEFINITION(s->src))
-                       || (s->dst
-                           && IS_SYM_LEAF(s->dst)
-                           && DEFINITION(s->dst)))) {
+                WEIGHT(s) = 0;
+        } else if (IS_MEM_LEAF(s) && (HAS_DEF(SrcOf(s)) || HAS_DEF(DstOf(s)))) {
             // Memory through temporaries: the weights of the base's and the index's definitions, or'ed.
-            s->weight = 0;
-            if (s->src
-                && IS_SYM_LEAF(s->src)
-                && DEFINITION(s->src))
-                s->weight = DEFINITION(s->src)->weight;
-            if (s->dst
-                && IS_SYM_LEAF(s->dst)
-                && DEFINITION(s->dst))
-                s->weight |= DEFINITION(s->dst)->weight;
-        } else if (!IS_LEAF(s)) {
+            WEIGHT(s) = 0;
+            if (HAS_DEF(SrcOf(s)))
+                WEIGHT(s) = WEIGHT(DEFINITION(SrcOf(s)));
+            if (HAS_DEF(DstOf(s)))
+                WEIGHT(s) |= WEIGHT(DEFINITION(DstOf(s)));
+        } else if (!IS_LEAF(s))
             FactCanonSort(s);
-        } else {
-            // s->weight = OptNodeComplexity(s)
-            if (IS_LEAF(s)) {
-                unsigned leafOne = !IsKind(s, 0x180);
-                s->weight = MAKE_WEIGHT(0, leafOne, OptHashNode(s));
-            } else {
-                unsigned leafSu, leafCount;
-                Tuple *leafSrc = s->src, *leafNext;
-                if (leafSrc) {
-                    leafCount = CHECKED_COUNT(leafSrc) + 1;
-                    leafSu = CHECKED_SU(leafSrc);
-                    for (leafSrc = leafSrc->next; leafSrc; leafSrc = leafNext) {
-                        leafNext = leafSrc->next;
-                        leafCount += CHECKED_COUNT(leafSrc);
-                        if (CHECKED_SU(leafSrc) > leafSu)
-                            leafSu = CHECKED_SU(leafSrc) + 1;
-                        else if (CHECKED_SU(leafSrc) == leafSu)
-                            leafSu++;
-                    }
-                } else {
-                    leafSu = 0;
-                    leafCount = 0;
-                }
-                if (s->kind == 0xe)
-                    leafSu += 7;
-                else if (s->kind == 0x12)
-                    leafSu += 5;
-                s->weight = MAKE_WEIGHT(leafSu, leafCount, OptHashNode(s));
-            }
-        }
+        else
+            WEIGHT(s) = OptNodeComplexity(s);
     }
-    for (Tuple *d = t->dst; d; d = d->next)
-        if (IS_MEM_LEAF(d)
-            && d->src
-            && IS_SYM_LEAF(d->src)
-            && DEFINITION(d->src))
-            d->weight = DEFINITION(d->src)->weight;
+    for (s = t->dst; s; s = s->next)
+        if (IS_MEM_LEAF(s) && HAS_DEF(SrcOf(s)))
+            WEIGHT(s) = WEIGHT(DEFINITION(SrcOf(s)));
     switch (t->opcode) {
     case 0x52c: case 0x52e: case 0x531: case 0x532: case 0x533: case 0x53f: case 0x540: {
         // The commutative operators (Tuple::IsOpcodeCommutative's set): t->src = MscMergeSort(t->src, OptCmpHashVal, 0)
@@ -191,101 +187,100 @@ void FactCanonSort(Tuple *t)
             had = true;
         else
             had = false;
-        Tuple *head = tls_7bc;                   // Tuple::MakeIntConst(g_103e7354, 0)
+        Tuple *headTuple = tls_7bc;             // Tuple::MakeIntConst(g_103e7354, 0)
         TupleType headType = g_103e7354;
-        if (head) {
-            tls_7bc = head->next;
-            memset(head, 0, sizeof(IntConstTuple));
-        } else
-            head = (Tuple *)getmem(0, sizeof(IntConstTuple));
-        head->allocationFlags |= 1;
-        IntConstTuple *headConst = ::new(head) IntConstTuple;
+        if (headTuple) {
+            tls_7bc = headTuple->next;
+            memset(headTuple, 0, sizeof(IntConstTuple));
+        } else {
+            headTuple = (Tuple *)getmem(0, sizeof(IntConstTuple));
+        }
+        headTuple->allocationFlags |= 1;
+        IntConstTuple *headConst = ::new(headTuple) IntConstTuple;
         headConst->opcode = 0x4f7;
         headConst->type = headType;
         int headShift = (8 - (headType.bits & 0xfff)) * 8;
         unsigned headBase = (headType.bits >> 12) & 0x1f;
         __int64 headValue = 0;
-        __int64 headIval;
         if (headBase == 2
             || headBase == 4)
-            headIval = headValue & (~0ULL >> headShift);
+            headValue &= ~0ULL >> headShift;
         else
-            headIval = (headValue << headShift) >> headShift;
-        headConst->ival = headIval;
+            headValue = (headValue << headShift) >> headShift;
+        headConst->ival = headValue;
+        headTuple->next = list;
         Tuple *left = 0, *right = 0;
-        head->next = list;
-        for (int k = 1; left != head->next
-             && right != head->next; k *= 2) {
-            Tuple *prev = head;
-            Tuple *p = head->next;
-            while (p) {
-                Tuple *q = left = p;
-                int i = 1;
-                while ((right = q->next) != 0 && i < k) {
-                    q = right;
-                    i++;
-                }
+        for (int width = 1; left != headTuple->next
+             && right != headTuple->next; width *= 2) {
+            Tuple *prev = headTuple;
+            Tuple *run = headTuple->next;
+            while (run) {
+                Tuple *q = run;
+                left = run;
+                for (int i = 1; q->next
+                     && i < width; ++i)
+                    q = q->next;
+                right = q->next;
                 if (!right) {
                     prev->next = left;
+                    right = 0;                  // it is null already; keeps the compiler from reading it back
                     break;
                 }
                 q->next = 0;
-                Tuple *r = right;
-                int j = 1;
-                while ((p = r->next) != 0 && j < k) {
-                    r = p;
-                    j++;
-                }
-                r->next = 0;
-                // merge
+                q = right;
+                for (int j = 1; q->next
+                     && j < width; ++j)
+                    q = q->next;
+                run = q->next;
+                q->next = 0;
+                // merge(left, right, OptCmpHashVal, &prev)
                 Tuple *a = left, *b = right;
-                Tuple *merged = tls_7bc;                   // Tuple::MakeIntConst(g_103e7354, 0)
+                Tuple *mergedTuple = tls_7bc;   // Tuple::MakeIntConst(g_103e7354, 0)
                 TupleType mergedType = g_103e7354;
-                if (merged) {
-                    tls_7bc = merged->next;
-                    memset(merged, 0, sizeof(IntConstTuple));
-                } else
-                    merged = (Tuple *)getmem(0, sizeof(IntConstTuple));
-                merged->allocationFlags |= 1;
-                IntConstTuple *mergedConst = ::new(merged) IntConstTuple;
+                if (mergedTuple) {
+                    tls_7bc = mergedTuple->next;
+                    memset(mergedTuple, 0, sizeof(IntConstTuple));
+                } else {
+                    mergedTuple = (Tuple *)getmem(0, sizeof(IntConstTuple));
+                }
+                mergedTuple->allocationFlags |= 1;
+                IntConstTuple *mergedConst = ::new(mergedTuple) IntConstTuple;
                 mergedConst->opcode = 0x4f7;
                 mergedConst->type = mergedType;
                 int mergedShift = (8 - (mergedType.bits & 0xfff)) * 8;
                 unsigned mergedBase = (mergedType.bits >> 12) & 0x1f;
                 __int64 mergedValue = 0;
-                __int64 mergedIval;
                 if (mergedBase == 2
                     || mergedBase == 4)
-                    mergedIval = mergedValue & (~0ULL >> mergedShift);
+                    mergedValue &= ~0ULL >> mergedShift;
                 else
-                    mergedIval = (mergedValue << mergedShift) >> mergedShift;
-                mergedConst->ival = mergedIval;
-                Tuple *tail = merged;
+                    mergedValue = (mergedValue << mergedShift) >> mergedShift;
+                mergedConst->ival = mergedValue;
+                Tuple *last = mergedTuple;
                 while (a) {
                     if (!b)
                         break;
-                    if (a->weight >= b->weight) {
-                        tail->next = a;
-                        tail = a;
+                    if (OptCmpHashVal(a, b) <= 0) {
+                        last->next = a;
+                        last = a;
                         a = a->next;
                     } else {
-                        tail->next = b;
-                        tail = b;
+                        last->next = b;
+                        last = b;
                         b = b->next;
                     }
                 }
                 if (b)
-                    tail->next = b;
+                    last->next = b;
                 else
-                    tail->next = a;
-                Tuple *n;
-                while ((n = tail->next) != 0)
-                    tail = n;
-                prev->next = merged->next;
-                prev = tail;
+                    last->next = a;
+                while (last->next)
+                    last = last->next;
+                prev->next = mergedTuple->next;
+                prev = last;
             }
         }
-        t->src = head->next;
+        t->src = headTuple->next;
         bool has;
         if (t->src)
             has = true;
@@ -293,35 +288,9 @@ void FactCanonSort(Tuple *t)
             has = false;
         if (had != has)
             assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\factor.c", 0x375);
+        __assume(t != 0);       // that an assertion stood here is inferred from the reads; what it said is not known
         break;
     }
     }
-    // t->weight = OptNodeComplexity(t)
-    if ((1 << t->kind) & 0xffe) {
-        unsigned nodeOne = !((1 << t->kind) & 0x180);
-        t->weight = MAKE_WEIGHT(0, nodeOne, OptHashNode(t));
-    } else {
-        unsigned nodeSu, nodeCount;
-        Tuple *nodeSrc = t->src, *nodeNext;
-        if (nodeSrc) {
-            nodeCount = WEIGHT_COUNT(nodeSrc) + 1;
-            nodeSu = WEIGHT_SU(nodeSrc);
-            for (nodeSrc = nodeSrc->next; nodeSrc; nodeSrc = nodeNext) {
-                nodeNext = nodeSrc->next;
-                nodeCount += WEIGHT_COUNT(nodeSrc);
-                if (WEIGHT_SU(nodeSrc) > nodeSu)
-                    nodeSu = WEIGHT_SU(nodeSrc) + 1;
-                else if (WEIGHT_SU(nodeSrc) == nodeSu)
-                    nodeSu++;
-            }
-        } else {
-            nodeSu = 0;
-            nodeCount = 0;
-        }
-        if (t->kind == 0xe)
-            nodeSu += 7;
-        else if (t->kind == 0x12)
-            nodeSu += 5;
-        t->weight = MAKE_WEIGHT(nodeSu, nodeCount, OptHashNode(t));
-    }
+    WEIGHT(t) = OptNodeComplexity(t);
 }
