@@ -1,0 +1,15 @@
+# FgCodeMotion (src/fgopt/subq_10048d90.cpp). A guessed profile, for size: every branch is run, except that in SkipLabels the
+# loop's record says it wasn't rotated, and that CopyTail always returns at its last segment test. The rest: the zero kept
+# in a register, where CopyTail's target and the moved piece's end are reloaded, and two stack slots.
+speed ?FgCodeMotion@@YIXPAUtagFUNC@@@Z off
+counts ?FgCodeMotion@@YIXPAUtagFUNC@@@Z entry=1000 fill
+counts ?SkipLabels@@YIPAVTuple@@PAV1@@Z entry=1000 fill bi@5.0=0:0:0
+counts ?CopyTail@@YI_NPAUtagFUNC@@PAVTuple@@AAPAV2@2AAH@Z entry=1000 fill @266=0 @265=1000
+recalc ?FgCodeMotion@@YIXPAUtagFUNC@@@Z k0#13 off
+reg ?FgCodeMotion@@YIXPAUtagFUNC@@@Z t2056 ecx
+reg ?FgCodeMotion@@YIXPAUtagFUNC@@@Z _target$1#2 eax
+reg ?FgCodeMotion@@YIXPAUtagFUNC@@@Z _target$1#3 eax
+reg ?FgCodeMotion@@YIXPAUtagFUNC@@@Z _target$1#4 eax
+reg ?FgCodeMotion@@YIXPAUtagFUNC@@@Z _target$1#6 ecx
+corder ?FgCodeMotion@@YIXPAUtagFUNC@@@Z _sawSpecialLabel$1 < _following
+cjoin ?FgCodeMotion@@YIXPAUtagFUNC@@@Z $T6834 _sawSpecialLabel$1

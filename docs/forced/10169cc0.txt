@@ -1,0 +1,30 @@
+# SsaInsertVirtualDominanceFrontier (0x10169cc0), src/ssa_core/subq_10169cc0.cpp: the c2force lines of its marker, which has
+# the block order. Proven byte-exact with tools/prove_layout.py of c2scope e12b888.
+#
+# The frame is aligned to 8 bytes (and esp, -8), as the whole program's link had it.
+frame ?SsaInsertVirtualDominanceFrontier@@YIXPAUtagOPTRENAME@@PAUtagBLOCK@@H@Z align on
+# A guessed profile, for the function and for the helpers inlined into it. Nothing was measured in the original: a search chose
+# the numbers until registers and pads agreed, so they are not to be read as how often the compiler went each way. One thing
+# about them matters: the test of the bit has to fall into the same hotness class of the register allocator as the end of the
+# list walk before it. One class above it, the slot number got edi.
+counts ?SsaInsertVirtualDominanceFrontier@@YIXPAUtagOPTRENAME@@PAUtagBLOCK@@H@Z entry=1000000 @1=1 @2=9 @13=30 @14=1 @21=99 @22=1 @25=30 @26=1 @29=0 @30=1 @33=9 @34=1 @41=1 @42=0 @45=1 @46=0 @49=0 @50=1 @57=7 @58=1 @65=1000 @66=1 @77=99 @78=1 @113=0 @114=1 @121=9 @122=1 @125=99 @126=1 @15=2 @16=3 fill
+counts ?GetNode@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=10 @1=9 @2=1 @3=1 @4=30 fill
+counts ?TestBit@@YI_NPAUtagBV@@K@Z entry=1000000 @5=1 @6=0 fill
+counts ?TakeBit@@YIKPAUtagSBVNEXTPOS@@@Z entry=1000000 @1=1 @2=30 @5=1 @6=9 fill
+counts ?HasBits@@YI_NPAUtagSBVNEXTPOS@@@Z entry=1000000 @5=1000 @6=1 fill
+counts ?SbvFirst@@YIKPAUtagBV@@PAUtagSBVNEXTPOS@@@Z entry=64 @1=2 @2=1 fill
+counts ?SbvNext@@YIKPAUtagSBVNEXTPOS@@@Z entry=1000000 @5=9 @6=1 fill
+counts ?GetOrAddNode@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=1000000 @1=2 @2=3 @5=3 @6=1 @9=0 @10=1 fill
+counts ?AllocateNode@@YIPAUtagSBV@@PAUtagBV@@@Z entry=1000000 @5=1 @6=30 @21=1 @22=30 fill
+counts ?NewWorkItem@@YIPAUSSABLKLIST@@XZ entry=1000000 @5=1 @6=0 @9=1 @10=99 @17=1 @18=0 fill
+# The order in which the values get their registers. The masked bit number comes before the scan word's high half and before the
+# work list, so it has edi over the whole scan; the slot number then takes edx from the high half, which is stored already.
+prio ?SsaInsertVirtualDominanceFrontier@@YIXPAUtagOPTRENAME@@PAUtagBLOCK@@H@Z _page$1 2
+prio ?SsaInsertVirtualDominanceFrontier@@YIXPAUtagOPTRENAME@@PAUtagBLOCK@@H@Z t1109 last
+prio ?SsaInsertVirtualDominanceFrontier@@YIXPAUtagOPTRENAME@@PAUtagBLOCK@@H@Z _first$1 40
+prio ?SsaInsertVirtualDominanceFrontier@@YIXPAUtagOPTRENAME@@PAUtagBLOCK@@H@Z _cur$1 48
+prio ?SsaInsertVirtualDominanceFrontier@@YIXPAUtagOPTRENAME@@PAUtagBLOCK@@H@Z _state$1 70
+prio ?SsaInsertVirtualDominanceFrontier@@YIXPAUtagOPTRENAME@@PAUtagBLOCK@@H@Z _x$1 70
+# Two values whose register the order alone does not give.
+reg ?SsaInsertVirtualDominanceFrontier@@YIXPAUtagOPTRENAME@@PAUtagBLOCK@@H@Z _page$1 edx
+reg ?SsaInsertVirtualDominanceFrontier@@YIXPAUtagOPTRENAME@@PAUtagBLOCK@@H@Z t1108 ecx
