@@ -1,0 +1,15 @@
+# RdrAddCvts (src/reader/subq_10149ae0.cpp): how often each branch of its inlined helpers is taken, measured in the
+# original while it compiled ordinary C++, except one number.
+# IsVolatile @5=600 is chosen (the original never took it): with 0, c2 marks the path cold, and the return is then
+# not copied to 0x1014a309. In the function's own marker these are chosen as well, each for a branch that was never
+# taken or never reached: L6#1=1 (const_cvt gave nothing), for the same copy; and L110#5=../1, L110#6 and L110#7 (the
+# test of wvm and the sizes behind it), which put 0x1014a250 in front of 0x102b3636.
+counts ?IsVolatile@@YI_NPAVTuple@@@Z entry=1000 fill @5=600 @6=531233
+counts ?IsMultiByte@TupleType@@QBE_NXZ entry=1000 fill @13=0 @14=25595
+counts ?IsFloat@TupleType@@QBE_NXZ entry=1000 fill @5=277 @6=25318 @13=25318 @14=0 @29=25318 @30=0 @45=25318 @46=0
+counts ?HasFloatType@@YI_NPBVTuple@@@Z entry=1000 fill @5=207 @6=70 @13=70 @14=0 @29=70 @30=0 @45=70 @46=0
+counts ?SameSize@@YI_NABVTupleType@@0@Z entry=1000 fill @1=207 @2=0
+counts ??$IsMadeBy@$0FBH@@@YI_NPAVTuple@@@Z entry=1000 fill @1=0 @2=23 @5=0 @6=23 @13=0 @14=23
+counts ??$IsMadeBy@$0FBE@@@YI_NPAVTuple@@@Z entry=1000 fill @5=9 @6=5287 @13=0 @14=5287
+counts ?Retype@@YIXPAPAVTuple@@ABVTupleType@@@Z entry=1000 fill @21=2793 @22=7461
+counts ?Make@RegTuple@@SIPAV1@XZ entry=1000 fill @5=0 @6=15009
