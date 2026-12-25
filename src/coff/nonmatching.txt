@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-1011f0b0  open  87% layout: the whole body; what is left is the block order (rare blocks at the end, returns shared there), the constant 1 kept in a stack slot here and loaded where it is used there (`spill k1` changes nothing), one add esp for two calls in a row here, and the registers of `rec`, `seg` and `section`. Tried: with and without ltcg, for size, other forms of the tree lookup, one result variable for all returns, the common kind and size tested before the switches

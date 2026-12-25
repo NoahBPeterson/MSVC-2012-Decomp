@@ -1,8 +1,10 @@
-// build: /O2 /Oy-
+// build: ltcg /O2 /Oy-
 // Reconstructs flat instruction tuples from an optimized expression tree (optimize.obj).
+// Helpers that are templates over Site do nothing with the number: it gives each place its own copy, whose branches can
+// be told apart when the profile's counts are given to the compiler.
 extern "C" void *__cdecl memset(void *, int, unsigned);
-inline void *__cdecl operator new(unsigned, void *p) { return p; }
-inline void __cdecl operator delete(void *, void *) {}
+__forceinline void *__cdecl operator new(unsigned, void *p) { return p; }
+__forceinline void __cdecl operator delete(void *, void *) {}
 
 enum tagMEMPOOL { MP_HEAP = 0 };
 
@@ -13,8 +15,8 @@ struct tagBV;
 class TupleType {
 public:
     unsigned bits;
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline TupleType() {}
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
     __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
     static bool __fastcall EquivType(const TupleType &a, const TupleType &b);
 };
@@ -58,8 +60,10 @@ public:
     Tuple() {}
     Tuple(unsigned char k) { kind = k; }
 
-    unsigned char get_kind();
-    tagSYM *get_sym();
+    // Out of line in tupleGetSet.obj; the caller keeps a value in edx over get_kind.
+    __declspec(noinline) unsigned char get_kind();
+    __declspec(noinline) tagSYM *get_sym();
+    __forceinline unsigned char get_kind_inline() { return kind; }
     void set_isGcPtrRef(unsigned char v);
 
     static Tuple *__fastcall UseLeaf(Tuple *t);
@@ -89,7 +93,8 @@ public:
     static Tuple *__fastcall GetListTailBeforeVolatilePas(Tuple *list);
 };
 
-class RegTuple {
+// A register leaf as it is allocated: 0x2c bytes, the head that every tuple has and the two symbols.
+class TupleHead {
     virtual int virtual_function_to_aid_debuggability();
 public:
     Tuple *next;                    // +0x04
@@ -104,9 +109,14 @@ public:
     unsigned operandFlags;          // +0x1c
     unsigned short line;            // +0x20
     unsigned short field_22;        // +0x22
+    __forceinline TupleHead(unsigned char k) : kind(k) {}
+};
+class RegTuple : public TupleHead {
+    virtual int virtual_function_to_aid_debuggability();
+public:
     tagSYM *sym;                    // +0x24
     tagSYM *reg;                    // +0x28
-    RegTuple() { kind = 1; }
+    __forceinline RegTuple() : TupleHead(1) {}
 };
 
 struct tagSYM {
@@ -146,26 +156,31 @@ struct tagMOD {
 };
 
 struct tagINTR_INFO {
-    unsigned __int64 attrs;
+    __int64 attrs;
     char pad[0x10];
 };
 
+// The compiler's thread-local state: the thread's block, and in it the part that starts at 8, which some functions
+// reach through a pointer of its own.
+struct OptState {
+    char field_8[0x848];
+    tagMOD *module;                 // tls +0x850
+    char field_854[0xf6e4 - 0x854];
+    Tuple *insertPoint;             // tls +0xf6e4: the statement being rebuilt goes in front of this tuple
+    char field_f6e8[0x11534 - 0xf6e8];
+    tagBESYMTAB *symtab;            // tls +0x11534
+};
 struct ThreadState {
-    char field_0[0x7ac];
-    Tuple *freeRegTuples;           // +0x7ac
-    char field_7b0[0x11534 - 0x7b0];
-    tagBESYMTAB *symtab;            // +0x11534
+    char field_0[8];
+    union {
+        OptState state;             // +0x8
+        struct {
+            char field_8[0x7ac - 8];
+            Tuple *freeRegTuples;   // +0x7ac
+        };
+    };
 };
-
-struct ThreadState8 {
-    char field_0[0x848];
-    tagMOD *module;                 // +0x848 (TLS +0x850)
-    char field_84c[0xf6dc - 0x84c];
-    Tuple *insertPoint;             // +0xf6dc (TLS +0xf6e4)
-};
-
-extern __declspec(thread) ThreadState tls_0;
-extern __declspec(thread) ThreadState8 tls_8;
+__declspec(thread) ThreadState tls_0;
 extern const tagINTR_INFO Intrin_attrs[];
 extern TupleType g_103e8204;
 
@@ -202,40 +217,99 @@ enum {
     KIND_INTRIN = 0x12,
 };
 
-static __forceinline int KindMask(unsigned char kind, int kinds)
+// Bodies that the original compiler knew: it keeps ecx over Unlink and edx over get_kind.
+__declspec(noinline) unsigned char Tuple::get_kind() { return kind; }
+__declspec(noinline) tagSYM *Tuple::get_sym() { return sym; }
+__declspec(noinline) void __fastcall Tuple::Unlink(Tuple *t)
 {
+    if (t->prev)
+        t->prev->next = t->next;
+    if (t->next)
+        t->next->prev = t->prev;
+    t->prev = 0;
+    t->next = 0;
+}
+
+// The mask is kept in a local for the original's `and`, and the kind in one of its own, which lets each test shift anew
+// (docs/codegen.md). The assertion on the mask keeps the `and` without a branch.
+static __forceinline int KindMask(const Tuple *t, int kinds)
+{
+    unsigned char kind = t->kind;
     int mask = (1 << kind) & kinds;
-    if (!mask)
-        return 0;
+    __assume(mask <= kinds);
     return mask;
 }
-
-static __forceinline bool IsRegOrVar(Tuple *t)
+// The same with the accessor that stays a call.
+static __forceinline int GetKindMask(Tuple *t, int kinds)
 {
-    return KindMask(t->kind, 6) != 0;
+    int mask = (1 << t->get_kind()) & kinds;
+    __assume(mask <= kinds);
+    return mask;
+}
+// The same for a kind already turned into its bit.
+static __forceinline int InKinds(int bit, int kinds)
+{
+    int mask = bit & kinds;
+    __assume(mask <= kinds);
+    return mask;
+}
+#define IS_REG(t)  KindMask(t, 0x6)     // kinds 1 and 2: register or temporary
+#define IS_MEM(t)  KindMask(t, 0x60)    // kinds 5 and 6: memory through a base and an index
+#define IS_LEAF(t) KindMask(t, 0xffe)   // kinds 1 to 11
+
+// A symbol's only definition. The assertion behind the read makes each use read it anew, as the original does.
+static __forceinline Tuple *DefOf(Tuple *t)
+{
+    tagSYM *sym = t->sym;
+    Tuple *def = sym->def;
+    __assume(t != 0);
+    return def;
+}
+#define HAS_DEF(t) (IS_REG(t) && DefOf(t))
+
+#define IS_AUX(t) ((IS_LEAF(t) && ((t)->operandFlags & 0x80)) || (t)->kind == 0x0b || (t)->kind == 0x0a)
+
+// The kind through a reference: it is read into a register before the compare.
+static __forceinline unsigned char KindOf(Tuple *t)
+{
+    const unsigned char &kind = t->kind;
+    return kind;
+}
+// Two reads of a tuple's successor that the compiler does not join with the ones around them, as in the original.
+static __forceinline Tuple *NextOf(Tuple *t)
+{
+    Tuple *next = t->next;
+    __assume(t != 0);
+    return next;
+}
+static __forceinline Tuple *NextRef(Tuple *t)
+{
+    Tuple *&next = t->next;
+    return next;
 }
 
-static __forceinline bool IsMemRef(Tuple *t)
+// The left weight of `b` goes through a register, that of `a` is compared in memory.
+static __forceinline bool IsLighter(Tuple *a, Tuple *b)
 {
-    return KindMask(t->kind, 0x60) != 0;
+    unsigned weight = b->weight;
+    return a->weight < weight;
 }
 
-static __forceinline bool IsLeaf(Tuple *t)
+// The insertion point and the state are never null; saying so keeps each read a read of its own.
+static __forceinline Tuple *InsertPoint()
 {
-    return KindMask(t->kind, 0xffe) != 0;
+    Tuple *where = tls_0.state.insertPoint;
+    __assume(where != 0);
+    return where;
+}
+static __forceinline OptState *State()
+{
+    OptState *state = &tls_0.state;
+    __assume(state != 0);
+    return state;
 }
 
-static __forceinline bool HasDef(Tuple *t)
-{
-    return t && IsRegOrVar(t) && t->sym->def;
-}
-
-static __forceinline bool IsAuxiliary(Tuple *t)
-{
-    return (IsLeaf(t) && (t->operandFlags & 0x80)) || t->kind == 0x0b || t->kind == 0x0a;
-}
-
-static __forceinline void SetDef(tagSYM *sym, Tuple *def)
+template <int Site> static __forceinline void SetDef(tagSYM *sym, Tuple *def)
 {
     if (sym->base->part)
         SymSetSyDef(sym, def);
@@ -243,7 +317,7 @@ static __forceinline void SetDef(tagSYM *sym, Tuple *def)
         sym->def = def;
 }
 
-static __forceinline unsigned char EncodeAlignment(unsigned bytes)
+template <int Site> static __forceinline unsigned char EncodeAlignment(unsigned bytes)
 {
     unsigned bits = 0;
     while (bytes >>= 1)
@@ -256,7 +330,7 @@ static __forceinline unsigned char RestrictAlignment(unsigned char alignment, Tu
 {
     if ((type.BaseType() == 6 || type.BaseType() == 7) &&
         (1i64 << (unsigned char)(alignment - 1)) > 8)
-        return EncodeAlignment(8);
+        return EncodeAlignment<2>(8);
     return alignment;
 }
 
@@ -268,7 +342,7 @@ static __forceinline tagSYM *MakeTmpRegSym(TupleType type)
     sym->kind = 3;
     sym->base = sym;
     unsigned char alignment = ((unsigned short)type.bits & 0xfff)
-        ? EncodeAlignment((type.bits & 0xfff) * 2 - 1) : EncodeAlignment(8);
+        ? EncodeAlignment<0>((type.bits & 0xfff) * 2 - 1) : EncodeAlignment<1>(8);
     sym->alignment = RestrictAlignment(alignment, type);
     return sym;
 }
@@ -301,7 +375,7 @@ static __forceinline Tuple *MakeTmpRegTuple(TupleType type)
 
 static __forceinline Tuple *UseLeafInline(Tuple *leaf)
 {
-    if (IsLeaf(leaf)) {
+    if (IS_LEAF(leaf)) {
         if (leaf->operandFlags & 0x40)
             leaf = Tuple::Copy(leaf, MP_HEAP);
         leaf->operandFlags |= 0x40;
@@ -317,67 +391,37 @@ static __forceinline void InsertBeforeInline(Tuple *where, Tuple *t)
     t->prev->next = t;
 }
 
-static __forceinline void SymFreeInline(tagSYM *s)
+// The loop stands in a helper of its own: its end then sets the null result again, as in the original.
+static __forceinline Tuple *LastBeforeAuxiliary(Tuple *list)
 {
-    tagSYMBOL *symbol = s->symbol;
-    unsigned char kind = s->kind;
-    if (symbol)
-        SSSetBESym(symbol, 0);
-    do {
-        tagSYM *next = s->part;
-        unsigned long number = s->number;
-        s->kind = 16;
-        switch (kind) {
-        case 3:
-            s->freeNext = tls_0.symtab->freeTemps;
-            tls_0.symtab->freeTemps = s;
-            break;
-        case 4:
-        case 5:
-            SbvClrBit(tls_0.symtab->frameKeys, number);
-            s->freeNext = tls_0.symtab->freeFrame;
-            tls_0.symtab->freeFrame = s;
-            break;
-        case 7:
-        case 8:
-            SbvClrBit(tls_0.symtab->globalKeys, number);
-            SbvClrBit(tls_0.symtab->field_48, number);
-            s->freeNext = tls_0.symtab->freeGlobals;
-            tls_0.symtab->freeGlobals = s;
-            break;
-        case 9:
-        case 10:
-        case 11:
-            s->freeNext = tls_0.symtab->freeOther;
-            tls_0.symtab->freeOther = s;
-            break;
-        default:
-            __assume(0);
-        }
-        s = next;
-    } while (s);
-}
-
-static __forceinline Tuple *TailBeforeAuxiliaries(Tuple *list)
-{
-    if (!list || IsAuxiliary(list))
-        return 0;
-    Tuple *tail = list;
-    while (tail) {
-        Tuple *following = tail->next;
-        if (!following || IsAuxiliary(following))
-            return tail;
-        tail = following;
+    while (list) {
+        Tuple *following = list->next;
+        if (!following || IS_AUX(following))
+            return list;
+        list = list->next;
     }
     return 0;
 }
 
+static __forceinline Tuple *TailBeforeAuxiliaries(Tuple *list)
+{
+    Tuple *tail;
+    if (!list || IS_AUX(list))
+        tail = 0;
+    else
+        tail = LastBeforeAuxiliary(list);
+    return tail;
+}
+
+// Tuple::AppendSrc (src/tuple/subq_100bebc0.cpp), in line here.
 static __forceinline void AppendSrcInline(Tuple *t, Tuple *src)
 {
-    Tuple *leaf = IsLeaf(src) ? Tuple::UseLeaf(src) : src;
+    Tuple *leaf = IS_LEAF(src) ? Tuple::UseLeaf(src) : src;
+    unsigned char kind = leaf->kind;
+    int mask = 1 << kind;
     Tuple *rest = t->src;
     Tuple *after;
-    if (IsAuxiliary(leaf)) {
+    if ((InKinds(mask, 0xffe) && (leaf->operandFlags & 0x80)) || kind == 0x0b || kind == 0x0a) {
         if (t->kind == KIND_CALL && (leaf->kind != 0x0b || !(leaf->operandFlags & 0x100)))
             after = Tuple::GetListTailBeforeVolatilePas(rest);
         else
@@ -393,118 +437,82 @@ static __forceinline void AppendSrcInline(Tuple *t, Tuple *src)
     } else {
         t->src = leaf;
     }
-    if (IsMemRef(leaf) && !(leaf->operandFlags & 0x8000))
+    if (IS_MEM(leaf) && !(leaf->operandFlags & 0x8000))
         Tuple::AppendSrcMemRefRegs(t, leaf);
     if (rest) {
-        Tuple *tail = leaf;
-        while (tail->next)
-            tail = tail->next;
-        tail->next = rest;
+        Tuple *next;
+        while ((next = leaf->next) != 0)
+            leaf = next;
+        leaf->next = rest;
     }
 }
 
-static __forceinline void GCSetPtrRefTupleInline(Tuple *t)
-{
-    switch (t->opcode) {
-    case 0x32:
-    case 0x53d:
-        if (IsRegOrVar(t->src) && (t->src->sym->flags & 0x40))
-            t->set_isGcPtrRef(1);
-        break;
-    case OPASSIGN:
-    case OPLOAD:
-        if (IsRegOrVar(t->src) && (t->src->sym->flags & 0x40))
-            t->set_isGcPtrRef(1);
-        if (t->src->flags & 0x80)
-            t->set_isGcPtrRef(1);
-        // fall through
-    case OPCALL:
-    case OPINTRINSIC:
-        if (IsRegOrVar(t->dst)) {
-            if (t->flags & 0x80)
-                t->dst->sym->flags |= 0x40;
-            if (t->dst->sym->flags & 0x40)
-                t->set_isGcPtrRef(1);
-        }
-        break;
-    }
-}
-
-static __forceinline void ReplaceDstInline(Tuple *t, Tuple *oldDst, Tuple *newDst)
-{
-    Tuple *leaf = Tuple::UseLeaf(newDst);
-    leaf->next = oldDst->next;
-    oldDst->next = leaf;
-    Tuple *prev = 0;
-    for (Tuple *p = t->dst; p && p != oldDst; p = p->next)
-        prev = p;
-    if (prev)
-        prev->next = oldDst->next;
-    else
-        t->dst = oldDst->next;
-    oldDst->next = 0;
-    if (IsLeaf(oldDst))
-        oldDst->operandFlags &= ~0x40;
-    if (IsMemRef(oldDst))
-        Tuple::UnlinkMemRefRegs(t, oldDst);
-    if (IsMemRef(leaf) && !(leaf->operandFlags & 0x8000))
-        Tuple::AppendSrcMemRefRegs(t, leaf);
-    GCSetPtrRefTupleInline(t);
-    Tuple::Free(oldDst);
-}
-
+// Tuple::AttachInstrMemRefRegs, in line here.
 static __forceinline void AttachInstrMemRefRegsInline(Tuple *instr)
 {
     int found = 0;
-    for (Tuple *p = instr->dst; p; p = p->next) {
-        if (IsMemRef(p)) {
+    Tuple *p;
+    for (p = instr->dst; p; p = p->next) {
+        if (IS_MEM(p)) {
             p->operandFlags &= ~0x8000;
             found = 1;
         }
     }
-    for (Tuple *p = instr->src; p; p = p->next) {
-        if (IsMemRef(p)) {
+    for (p = instr->src; p; p = p->next) {
+        if (IS_MEM(p)) {
             p->operandFlags &= ~0x8000;
             found = 1;
         }
     }
     if (found) {
-        for (Tuple *p = instr->src; p; p = p->next) {
-            if (IsMemRef(p) && !(p->operandFlags & 0x8000)) {
-                if (p->src && p->src->kind != 7) {
-                    p->src->operandFlags &= ~0x40;
-                    Tuple::AppendMemRefReg(instr, p->src);
+        for (p = instr->src; p; p = p->next) {
+            if (IS_MEM(p) && !(p->operandFlags & 0x8000)) {
+                Tuple *base = p->src;
+                if (base && base->kind != 7) {
+                    base->operandFlags &= ~0x40;
+                    Tuple::AppendMemRefReg(instr, base);
                 }
-                if (p->dst) {
-                    p->dst->operandFlags &= ~0x40;
-                    Tuple::AppendMemRefReg(instr, p->dst);
+                Tuple *index = p->dst;
+                if (index) {
+                    index->operandFlags &= ~0x40;
+                    Tuple::AppendMemRefReg(instr, index);
                 }
             }
         }
-        for (Tuple *p = instr->dst; p; p = p->next) {
-            if (IsMemRef(p) && !(p->operandFlags & 0x8000))
+        for (p = instr->dst; p; p = p->next) {
+            if (IS_MEM(p) && !(p->operandFlags & 0x8000))
                 Tuple::AppendSrcMemRefRegs(instr, p);
         }
     }
 }
 
-static __forceinline bool IsReverseOrderIntrinsic(unsigned short intrin)
+// The class of an intrinsic: the low four bits of its 64-bit attributes, read from the table again by each test.
+static __forceinline __int64 IntrinClass(unsigned short intrin)
 {
-    unsigned attr = (unsigned)Intrin_attrs[intrin].attrs & 0xf;
-    return attr != 1 && attr != 2 && attr != 6 && attr != 7 && attr != 4 && attr != 8;
+    __int64 attrs = Intrin_attrs[intrin].attrs & 0xf;
+    __assume(intrin >= 0);          // always true; it keeps the reads apart
+    return attrs;
 }
+#define INTRIN_CLASS(t) IntrinClass((t)->intrinNum)
 
-static __forceinline bool ShouldReverseArgs(Tuple *t)
+template <int Site> static __forceinline bool ShouldReverseArgs(Tuple *t)
 {
-    unsigned char kind = t->kind;
-    if (kind == KIND_CALL || (kind == KIND_INTRIN && IsReverseOrderIntrinsic(t->intrinNum))) {
-        if (!(tls_8.module->flags_388 & 4) || (kind == KIND_CALL && !(t->field_40 & 0xc)))
+    if (t->kind == KIND_CALL ||
+        (t->kind == KIND_INTRIN &&
+         INTRIN_CLASS(t) != 1 &&
+         INTRIN_CLASS(t) != 2 &&
+         INTRIN_CLASS(t) != 6 &&
+         INTRIN_CLASS(t) != 7 &&
+         INTRIN_CLASS(t) != 4 &&
+         INTRIN_CLASS(t) != 8)) {
+        if (!(State()->module->flags_388 & 4) ||
+            (t->kind == KIND_CALL && !(t->field_40 & 0xc)))
             return true;
     }
     return false;
 }
 
-static __forceinline Tuple *ReverseListInline(Tuple *list)
+template <int Site> static __forceinline Tuple *ReverseListInline(Tuple *list)
 {
     Tuple *prev = 0;
     while (list) {
@@ -516,9 +524,9 @@ static __forceinline Tuple *ReverseListInline(Tuple *list)
     return prev;
 }
 
-static __forceinline bool IsCommutativeForRebuild(Tuple *t)
+template <int Site> static __forceinline bool IsCommutativeForRebuild(Tuple *t, unsigned long opcode)
 {
-    switch (t->opcode) {
+    switch (opcode) {
     case 0x52c: case 0x52d: case 0x52e:
     case 0x530: case 0x531: case 0x532: case 0x533: case 0x534:
     case 0x535: case 0x536: case 0x537: case 0x538:
@@ -531,32 +539,31 @@ static __forceinline bool IsCommutativeForRebuild(Tuple *t)
     return false;
 }
 
-static __forceinline void RebuildSrcInPlace(Tuple *parent, Tuple *s)
+template <int Site> static __forceinline void RebuildSrcInPlace(Tuple *parent, Tuple *s, Tuple *&leaf)
 {
-    if (IsRegOrVar(s)) {
-        if (s->sym->def) {
-            Tuple *r = OptRebuildTuples(s->sym->def);
-            if (IsLeaf(r)) {
-                if (!TupleType::EquivType(s->type, r->type))
-                    OptChangeSrcType(r, s->type);
-                Tuple::ReplaceSrc(parent, s, r);
-            }
+    if (HAS_DEF(s)) {
+        leaf = OptRebuildTuples(DefOf(s));
+        if (IS_LEAF(leaf)) {
+            if (!TupleType::EquivType(s->type, leaf->type))
+                OptChangeSrcType(leaf, s->type);
+            Tuple::ReplaceSrc(parent, s, leaf);
         }
-    } else if (IsMemRef(s)) {
-        if (HasDef(s->dst) || HasDef(s->src)) {
-            if (HasDef(s->dst)) {
-                Tuple *r = OptRebuildTuples(s->dst->sym->def);
-                if (IsLeaf(r)) {
+    } else if (IS_MEM(s)) {
+        if ((s->src && HAS_DEF(s->src)) ||
+            (s->dst && HAS_DEF(s->dst))) {
+            if (s->dst && HAS_DEF(s->dst)) {
+                leaf = OptRebuildTuples(DefOf(s->dst));
+                if (IS_LEAF(leaf)) {
                     Tuple::Free(s->dst);
-                    s->dst = r;
+                    s->dst = leaf;
                     Tuple::AppendSrcMemRefRegs(parent, s);
                 }
             }
-            if (HasDef(s->src)) {
-                Tuple *r = OptRebuildTuples(s->src->sym->def);
-                if (IsLeaf(r)) {
+            if (s->src && HAS_DEF(s->src)) {
+                leaf = OptRebuildTuples(DefOf(s->src));
+                if (IS_LEAF(leaf)) {
                     Tuple::Free(s->src);
-                    s->src = r;
+                    s->src = leaf;
                     Tuple::AppendSrcMemRefRegs(parent, s);
                 }
             }
@@ -564,18 +571,20 @@ static __forceinline void RebuildSrcInPlace(Tuple *parent, Tuple *s)
     }
 }
 
+// OptRebuildSrc (src/optimize/rebuild_src.cpp), which the profile inlined into the loop over the operands.
 static __forceinline Tuple *OptRebuildSrcInline(Tuple *s)
 {
-    if (IsLeaf(s)) {
+    if (IS_LEAF(s)) {
         s->operandFlags &= ~0x40;
-        if (IsRegOrVar(s)) {
-            if (s->sym->def)
-                OptRebuildTuples(s->sym->def);
-        } else if (IsMemRef(s) && (HasDef(s->dst) || HasDef(s->src))) {
-            if (HasDef(s->dst))
-                OptRebuildTuples(s->dst->sym->def);
-            if (HasDef(s->src))
-                OptRebuildTuples(s->src->sym->def);
+        if (HAS_DEF(s)) {
+            OptRebuildTuples(DefOf(s));
+        } else if (IS_MEM(s) &&
+                   ((s->src && HAS_DEF(s->src)) ||
+                    (s->dst && HAS_DEF(s->dst)))) {
+            if (s->dst && HAS_DEF(s->dst))
+                OptRebuildTuples(DefOf(s->dst));
+            if (s->src && HAS_DEF(s->src))
+                OptRebuildTuples(DefOf(s->src));
         }
     } else {
         s = OptRebuildTuples(s);
@@ -585,22 +594,22 @@ static __forceinline Tuple *OptRebuildSrcInline(Tuple *s)
     return s;
 }
 
-// @ 0x100a9020 open 84% layout: whole body (mode==1, mode!=1, and all cold paths; 41/42 callees and 85/86 calls match, sub esp 0x34 matches); left: frame align on (and esp, -8), PGO hot/cold block order, Intrin_attrs 6-way check expansion, OptRebuildSrc tail-merge (3 vs 4), and regalloc
+// @ 0x100a9020 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,262,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,79,112,113,114,115,116,155,156,157,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,86,87,210,88,89,90,91,208,209,92,93,94,95,96,97,98,99,100,80,81,82,83,84,85,108,109,160,161,162,207,110,111,249,250,134,174,172,173,135,136,137,138,139,140,175,176,177,178,179,180,181,182,183,184,185,186,187,188,189,190,141,142,143,144,145,146,147,191,192,193,194,195,196,197,198,199,200,201,202,203,204,205,206,148,101,102,103,104,105,106,107,158,159,123,117,118,119,120,121,122,271,153,154,124,125,126,170,171,260,261,127,128,129,130,131,132,133,152,330,331,149,150,151,252,253,165,166,167,168,169,243,244,211,212,213,214,215,163,164,267,268,269,216,217,218,219,246,247,233,231,232,234,235,236,237,238,239,240,241,242,225,226,227,228,229,230,220,221,222,223,224,248,245,251,254,257,270,258,259,263,264,265,255,256,266,272/273,274,275,276,277,278,279,280,281,282,283,284,285,286,287,288,289,290,291,292,293,294,295,296,297,298,299,300,301,302,303,304,305,306,307,308,309,310,311,312,313,314,315,316,317,318,319,320,321,322,323,324,325,326,327,328,329,332,333,334,335,336,337,338,339,340,341,342,343,344,345,346,347,348,349,350,351,352,353,354,355,356,357,358,359,360,361,362,363,364,365,366,367,368,369,370,371,372,373; lines docs/forced/100a9020.txt
 Tuple *__fastcall OptRebuildTuples(Tuple *t)
 {
-    unsigned char mode = t->mode;
-    t->mode = 0;
-
-    if (mode == 1) {
+    Tuple *leaf;                    // the leaf in hand; RdrAddCvts changes it through its address
+    if (t->mode == 1) {
+        t->mode = 0;
         int foundMem = 0;
-        for (Tuple *p = t->dst; p; p = p->next) {
-            if (IsMemRef(p)) {
+        Tuple *p;
+        for (p = t->dst; p; p = p->next) {
+            if (IS_MEM(p)) {
                 p->operandFlags &= ~0x8000;
                 foundMem = 1;
             }
         }
-        for (Tuple *p = t->src; p; p = p->next) {
-            if (IsMemRef(p)) {
+        for (p = t->src; p; p = p->next) {
+            if (IS_MEM(p)) {
                 p->operandFlags &= ~0x8000;
                 foundMem = 1;
             }
@@ -608,150 +617,238 @@ Tuple *__fastcall OptRebuildTuples(Tuple *t)
         if (foundMem)
             Tuple::AppendSrcInstrMemRefRegs(t);
 
-        if (ShouldReverseArgs(t))
-            t->src = ReverseListInline(t->src);
+        if (ShouldReverseArgs<0>(t))
+            t->src = ReverseListInline<0>(t->src);
 
-        if (IsCommutativeForRebuild(t) &&
-            OptCmpHashVal(t->src, t->src->next) > 0 &&
+        // Of two commutative operands the heavier one is rebuilt first.
+        Tuple *s1;
+        if (IsCommutativeForRebuild<0>(t, t->opcode) &&
+            OptCmpHashVal(s1 = t->src, s1->next) > 0 &&
             t->type.BaseType() != 5) {
-            Tuple *s1 = t->src;
             Tuple *s2 = s1->next;
-            RebuildSrcInPlace(t, s2);
-            RebuildSrcInPlace(t, s1);
+            RebuildSrcInPlace<0>(t, s2, leaf);
+            RebuildSrcInPlace<1>(t, s1, leaf);
         } else {
             Tuple *next;
             for (Tuple *s = t->src; s; s = next) {
                 next = s->next;
-                if (IsRegOrVar(s) && s->sym->def) {
-                    Tuple *r = OptRebuildTuples(s->sym->def);
-                    if (IsLeaf(r)) {
-                        if (!TupleType::EquivType(s->type, r->type))
-                            OptChangeSrcType(r, s->type);
-                        Tuple::ReplaceSrc(t, s, r);
+                if (HAS_DEF(s)) {
+                    leaf = OptRebuildTuples(DefOf(s));
+                    if (IS_LEAF(leaf)) {
+                        if (!TupleType::EquivType(s->type, leaf->type))
+                            OptChangeSrcType(leaf, s->type);
+                        Tuple::ReplaceSrc(t, s, leaf);
                     }
                 }
             }
         }
 
-        if (ShouldReverseArgs(t))
-            t->src = ReverseListInline(t->src);
+        if (ShouldReverseArgs<1>(t))
+            t->src = ReverseListInline<1>(t->src);
 
-        InsertBeforeInline(tls_8.insertPoint, t);
+        InsertBeforeInline(State()->insertPoint, t);
         return t;
     }
 
+    t->mode = 0;
     Tuple *origDst = t->dst;
     Tuple *otherDst = origDst->next;
     origDst->operandFlags &= ~0x40;
-    if (otherDst)
+    if (otherDst) {
+        otherDst->operandFlags &= ~0x40;
         origDst->next = 0;
+    } else {
+        otherDst = 0;
+    }
 
-    Tuple *newDst = MakeTmpRegTuple(origDst->type);
-    newDst = UseLeafInline(newDst);
-    t->dst = newDst;
-    SetDef(newDst->sym, t);
+    leaf = MakeTmpRegTuple(origDst->type);
+    t->dst = UseLeafInline(leaf);
+    SetDef<0>(t->dst->sym, t);
 
     unsigned long origOpcode = t->opcode;
+    // How many operands the operator takes before a further one needs an instruction of its own.
     int splitAt;
-    switch (origOpcode) {
-    case OPINTRINSIC:
+    if (origOpcode == OPINTRINSIC) {
         splitAt = 0;
-        for (Tuple *p = t->src; p; p = p->next)
+        for (leaf = t->src; leaf; leaf = leaf->next)
             ++splitAt;
-        break;
-    case OPQUESTION:
-        if (t->src->next->next->next && t->src->next->next->next->kind == 7)
+    } else if (origOpcode == OPQUESTION) {
+        if (NextOf(t->src->next->next) && KindOf(NextOf(t->src->next->next)) == 7)
             splitAt = 5;
         else
             splitAt = 3;
-        break;
-    case 0x50d: case 0x50f: case 0x510: case 0x512: case 0x513:
-    case 0x514: case 0x515: case 0x516: case 0x517: case 0x518:
-    case 0x519: case 0x51c: case 0x51d: case 0x524: case 0x525:
-    case 0x528: case 0x547: case 0x550: case 0x58e:
-        splitAt = 1;
-        break;
-    default:
-        splitAt = 2;
-        break;
+    } else {
+        switch (origOpcode) {
+        case 0x50d: case 0x50f: case 0x510: case 0x512: case 0x513:
+        case 0x514: case 0x515: case 0x516: case 0x517: case 0x518:
+        case 0x519: case 0x51c: case 0x51d: case 0x524: case 0x525:
+        case 0x528: case 0x547: case 0x550: case 0x58e:
+            splitAt = 1;
+            break;
+        default:
+            splitAt = 2;
+            break;
+        }
     }
 
     Tuple *srcList = t->src;
     int idx = 0;
     t->src = 0;
-    Tuple *cur = t;
 
-    if (IsCommutativeForRebuild(t) &&
-        srcList->weight < srcList->next->weight &&
+    Tuple *cur;                     // the instruction being built: t itself, or a further one for an operand too many
+    if (IsCommutativeForRebuild<1>(t, t->opcode) &&
+        IsLighter(srcList, srcList->next) &&
         t->type.BaseType() != 5) {
-        Tuple *s2 = OptRebuildSrc(srcList->next);
+        cur = t;
+        Tuple *s2 = OptRebuildSrc(NextRef(srcList));
         Tuple *s1 = OptRebuildSrc(srcList);
         s1->next = 0;
         s2->next = 0;
         Tuple::AppendSrc(cur, s1);
         Tuple::AppendSrc(cur, s2);
     } else {
+        cur = t;
         Tuple *next;
         for (Tuple *s = srcList; s; s = next) {
             next = s->next;
             s->next = 0;
             if (idx == splitAt) {
                 Tuple::AttachInstrMemRefRegs(cur);
-                Tuple::InsertBefore(tls_8.insertPoint, cur);
+                Tuple::InsertBefore(tls_0.state.insertPoint, cur);
             }
-            s = OptRebuildSrcInline(s);
+            leaf = OptRebuildSrcInline(s);
             if (idx == splitAt) {
-                cur = Tuple::MakeTmpBinary(origOpcode, t->type, cur->dst, s, 0, 0);
+                cur = Tuple::MakeTmpBinary(origOpcode, t->type, cur->dst, leaf, 0, 0);
                 Tuple::CopyDebugTags(cur, t);
                 idx = 2;
-                continue;
-            }
-            if (origOpcode == OPCONVERT) {
-                unsigned short savedLine = cur->line;
-                Tuple *tmp = RdrAddCvts(&s, cur->type, &tls_8.insertPoint->prev);
-                if (tmp)
-                    tmp->field_25 = t->field_25;
+            } else if (origOpcode == OPCONVERT) {
+                unsigned short line = cur->line;
+                cur = RdrAddCvts(&leaf, cur->type, &InsertPoint()->prev);
+                if (cur)
+                    cur->field_25 = t->field_25;
                 Tuple::Free(t);
-                if (!tmp) {
-                    if (HasDef(s) && ((1 << origDst->get_kind()) & 6) && origDst->get_sym()->def) {
-                        Tuple *sDef = s->sym->def;
-                        if (!(s->operandFlags & 0x40))
-                            Tuple::Free(s);
-                        Tuple *newCopy = Tuple::Copy(origDst, MP_HEAP);
-                        OptChangeDstType(newCopy, sDef->type);
-                        origDst->reg = newCopy->reg;
-                        SymFree(sDef->dst->sym->base);
-                        Tuple::ReplaceDst(sDef, sDef->dst, newCopy);
-                        SetDef(newCopy->sym, sDef);
+                if (cur) {
+                    if (cur != DefOf(leaf)) {
+                        Tuple::AttachInstrMemRefRegs(cur);
+                        cur = DefOf(leaf);
+                    }
+                } else {
+                    if (HAS_DEF(leaf) && GetKindMask(origDst, 6) && origDst->get_sym()->def) {
+                        Tuple *def = DefOf(leaf);
+                        if (!(leaf->operandFlags & 0x40))
+                            Tuple::Free(leaf);
+                        leaf = Tuple::Copy(origDst, MP_HEAP);
+                        OptChangeDstType(leaf, def->type);
+                        origDst->reg = leaf->reg;
+                        SymFree(def->dst->sym->base);
+                        Tuple::ReplaceDst(def, def->dst, leaf);
+                        SetDef<2>(leaf->sym, def);
                         return origDst;
                     }
-                    tmp = Tuple::MakeTmpUnary(OPASSIGN, s->type, s, 0, 0);
-                } else if (tmp != s->sym->def) {
-                    Tuple::AttachInstrMemRefRegs(tmp);
-                    tmp = s->sym->def;
+                    cur = Tuple::MakeTmpUnary(OPASSIGN, leaf->type, leaf, 0, 0);
                 }
                 ++idx;
-                tmp->line = savedLine;
-                Tuple::Unlink(tmp);
-                Tuple::DetachInstrMemRefRegs(tmp);
-                cur = tmp;
-                continue;
+                cur->line = line;
+                Tuple::Unlink(cur);
+                Tuple::DetachInstrMemRefRegs(cur);
+            } else {
+                AppendSrcInline(cur, leaf);
+                ++idx;
             }
-            AppendSrcInline(cur, s);
-            ++idx;
         }
     }
 
-    SymFreeInline(cur->dst->sym->base);
-    ReplaceDstInline(cur, cur->dst, origDst);
+    // The temporary has served: SymFree and Tuple::ReplaceDst, as the profile inlined them here.
+    tagSYM *s = cur->dst->sym->base;
+    tagSYMBOL *symbol = s->symbol;
+    unsigned char kind = s->kind;
+    if (symbol)
+        SSSetBESym(symbol, 0);
+    do {
+        unsigned long number = s->number;
+        tagSYM *next = s->part;
+        s->kind = 16;
+        switch (kind) {
+        case 3:
+            s->freeNext = tls_0.state.symtab->freeTemps;
+            tls_0.state.symtab->freeTemps = s;
+            break;
+        case 4:
+        case 5:
+            SbvClrBit(tls_0.state.symtab->frameKeys, number);
+            s->freeNext = tls_0.state.symtab->freeFrame;
+            tls_0.state.symtab->freeFrame = s;
+            break;
+        case 7:
+        case 8:
+            SbvClrBit(tls_0.state.symtab->globalKeys, number);
+            SbvClrBit(tls_0.state.symtab->field_48, number);
+            s->freeNext = tls_0.state.symtab->freeGlobals;
+            tls_0.state.symtab->freeGlobals = s;
+            break;
+        case 9:
+        case 10:
+        case 11:
+            s->freeNext = tls_0.state.symtab->freeOther;
+            tls_0.state.symtab->freeOther = s;
+            break;
+        default:
+            __assume(0);
+        }
+        s = next;
+    } while (s);
 
-    if (IsRegOrVar(origDst) && origDst->sym->def) {
-        SetDef(origDst->sym, cur);
-    } else if (IsMemRef(origDst)) {
-        if (HasDef(origDst->src)) {
+    Tuple *oldDst = cur->dst;
+    Tuple *used = Tuple::UseLeaf(origDst);
+    used->next = oldDst->next;
+    oldDst->next = used;
+    Tuple *prev = 0;
+    for (Tuple *p = cur->dst; p && p != oldDst; p = p->next)
+        prev = p;
+    if (prev)
+        prev->next = oldDst->next;
+    else
+        cur->dst = oldDst->next;
+    oldDst->next = 0;
+    if (IS_LEAF(oldDst))
+        oldDst->operandFlags &= ~0x40;
+    if (IS_MEM(oldDst))
+        Tuple::UnlinkMemRefRegs(cur, oldDst);
+    if (IS_MEM(used) && !(used->operandFlags & 0x8000))
+        Tuple::AppendSrcMemRefRegs(cur, used);
+    // GCSetPtrRefTuple: a tuple whose operands hold references to the garbage collector's heap is marked.
+    switch (cur->opcode) {
+    case 0x32:
+    case 0x53d:
+        if (IS_REG(cur->src) && (cur->src->sym->flags & 0x40))
+            cur->set_isGcPtrRef(1);
+        break;
+    case OPASSIGN:
+    case OPLOAD:
+        if (IS_REG(cur->src) && (cur->src->sym->flags & 0x40))
+            cur->set_isGcPtrRef(1);
+        if (cur->src->flags & 0x80)
+            cur->set_isGcPtrRef(1);
+        // fall through
+    case OPCALL:
+    case OPINTRINSIC:
+        if (IS_REG(cur->dst)) {
+            if (cur->flags & 0x80)
+                cur->dst->sym->flags |= 0x40;
+            if (cur->dst->sym->flags & 0x40)
+                cur->set_isGcPtrRef(1);
+        }
+        break;
+    }
+    Tuple::Free(oldDst);
+
+    if (HAS_DEF(origDst)) {
+        SetDef<1>(origDst->sym, cur);
+    } else if (IS_MEM(origDst)) {
+        if (origDst->src && HAS_DEF(origDst->src)) {
             OptRebuildSrc(origDst);
             origDst->operandFlags |= 0x40;
-        } else if (HasDef(origDst->dst)) {
+        } else if (origDst->dst && HAS_DEF(origDst->dst)) {
             OptRebuildSrc(origDst);
             origDst->operandFlags |= 0x40;
         }
@@ -770,6 +867,6 @@ Tuple *__fastcall OptRebuildTuples(Tuple *t)
         cur = Tuple::MakeExcept(OPNOP, g_103e8204);
     }
 
-    InsertBeforeInline(tls_8.insertPoint, cur);
+    InsertBeforeInline(tls_0.state.insertPoint, cur);
     return cur;
 }
