@@ -21,7 +21,7 @@ enum {
 //    down from where it is, needs ebp, and touches every page on the way. c2 knows an intrinsic that sets a register
 //    (IV_SETREG), but the front ends for x86 have no name for it, so no source can ask for it.
 //  * `jmp ecx` at the end: c2 makes a call and a return of `return filter(ep)` when the arguments are on the stack.
-//  * esp is saved on the new stack, and there is no frame although the rest of the file's code has one.
+//  * It reads its arguments from esp, with no frame; ErrorReportingFilter next to it, which takes one too, sets up ebp.
 // Six forms in C++ were tried, with and without a frame pointer; the closest had 65% of the original's instructions. This
 // one was byte-exact at once, so the original was most likely written in assembly too. The rule and its one exception:
 // docs/acceptance.md, "One function in assembly".
