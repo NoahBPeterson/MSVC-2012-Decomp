@@ -1,3 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10142750  open  schedule: the original walks the two bit vectors and the destination list in one interleaved loop with the allocations in the cold area; this build keeps the three walks separate
-10144830  open  schedule: the original runs the destination pass before the source pass and shares one insert-a-copy tail; this build duplicates that tail and orders the two loops differently

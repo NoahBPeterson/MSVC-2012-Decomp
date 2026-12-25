@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100f5450  open  81% frame: the original aligns to eight (frame align on), calls the buffer's deleting destructor (inline no) and drops the argument of _Tree_alloc and of that destructor (conv dead 1); with those forced 91%, and what is left is the slot of the second loop's module, which the original shares with the iterator (c2 finds both live here), and the place of one store
