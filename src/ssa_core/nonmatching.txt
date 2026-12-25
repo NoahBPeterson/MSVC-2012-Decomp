@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10169cc0  open  80% regalloc: the source looks whole; with frame align on and branch counts for it and its inlined helpers the frame is the original's (0x3c) and about 20 instructions of 392 are of another kind, but block order and most registers still differ

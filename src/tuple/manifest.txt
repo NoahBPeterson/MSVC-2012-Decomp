@@ -3,6 +3,7 @@ tuple/splice.cpp  ?MoveAfter@Tuple@@SIXPAV1@0@Z  10047d40  /Ob1
 tuple/list_edits.cpp  ?RemoveBranch@Tuple@@SIXPAV1@@Z  1007cda0  ltcg /Ob1
 tuple/list_edits.cpp  ?InlineTupList@Tuple@@SIPAV1@PAV1@@Z  1008d660  ltcg /Ob1
 tuple/edits.cpp  ?IsOpcodeCommutative@Tuple@@SIEK@Z  100a2a90
+tuple/navigation.cpp  ?HasBranchLabel@Tuple@@SIHPAV1@@Z  100b33d0
 tuple/splice.cpp  ?Unlink@Tuple@@SIXPAV1@@Z  100b8a80  /Ob1
 tuple/completeinstr.cpp  ?CompleteInstr@Tuple@@SIXPAV1@0P6IX00@Z@Z  100bcd50
 tuple/changetosym.cpp  ?ChangeToSym@Tuple@@SIPAV1@PAV1@@Z  100ce350
