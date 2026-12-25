@@ -1,0 +1,22 @@
+# SsaOptHshLeaf (src/ssa_alias/hsh_leaf.cpp). counts: the entry counts are chosen; the odds of the tests are those of the
+# shipped c2.dll while it compiled sample files (c2scope's tools/c2count.py), made to add up at every block, but for four:
+# - the first loop of HshRegOrUnaliasedSym goes round more often than measured (its tests @17/@18, @9/@10 and @1/@2), so
+#   that c2 keeps renamesParts in a register over the loop, as the original does; at the measured odds it does not.
+# - @37/@38 of IsUnaliasedKind: kind 4 is made likelier than kind 3, else c2 tests kind 3 first.
+# Exactly 0: ways that never ran in the samples. prio: the order in which the registers are given out.
+frame ?SsaOptHshLeaf@@YIHPAVTuple@@@Z align on
+counts ?SsaOptHshLeaf@@YIHPAVTuple@@@Z entry=10000000 fill L6#1=0/37675 L16#1=10000001/0
+counts ?IsUnaliasedKind@@YI_NEPAVTuple@@@Z entry=1000000 fill @5=9970998 @6=29003 @25=9495 @26=4737842 @29=4704858 @30=32984 @37=2822915 @38=1881943 @45=1180725 @46=701218 @53=699816 @54=1402 @65=4533951 @66=169505
+counts ?UnaliasedScalarSymOfKind@@YIPAUtagSYM@@EPAVTuple@@@Z entry=1000000 fill @5=0 @6=5239772 @9=0 @10=5239772 @13=5239772 @14=0 @25=0 @26=5239772
+counts ?HshRegOrUnaliasedSym@@YIHPAUtagSYM@@@Z entry=1000000 fill @1=1581093 @2=14229833 @3=1683916 @4=8268915 @5=16717821 @6=5780927 @9=4046649 @10=1734278 @13=61802 @14=1672476 @17=11702475 @18=5015346 @21=0 @22=5015346 @29=2378451 @30=886558
+counts ?AllocateRecord@@YIPADHI@Z entry=1000000 fill @1=805188 @2=2459821 @5=2442577 @6=17244 @13=17244 @14=0
+counts ?HshAliasedSym@@YIHPAVTuple@@@Z entry=1000000 fill @3=4315 @4=33360 @5=344 @6=64965 @13=0 @14=29822
+prio ?SsaOptHshLeaf@@YIHPAVTuple@@@Z _seen$1 1
+prio ?SsaOptHshLeaf@@YIHPAVTuple@@@Z t847 56
+prio ?SsaOptHshLeaf@@YIHPAVTuple@@@Z t844 57
+prio ?SsaOptHshLeaf@@YIHPAVTuple@@@Z t849 59
+prio ?SsaOptHshLeaf@@YIHPAVTuple@@@Z __tls_index$1 64
+prio ?SsaOptHshLeaf@@YIHPAVTuple@@@Z __tls_array$1 64
+prio ?SsaOptHshLeaf@@YIHPAVTuple@@@Z _name$1 64
+prio ?SsaOptHshLeaf@@YIHPAVTuple@@@Z t846 64
+prio ?SsaOptHshLeaf@@YIHPAVTuple@@@Z t832 64
