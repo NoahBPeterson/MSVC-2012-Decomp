@@ -1,8 +1,7 @@
 claim: 0x________
 
-<!-- One line above per function, or several addresses on a line: that is your claim. At most 10 at a time
-     (50 for the names in AGENTS.md);
-     when they match, claim 10 more in this same pull request. It may hold any number of functions. -->
+<!-- One line above per function, or several addresses on a line: that is your claim. At most 2 at a time;
+     when they match, claim 2 more in this same pull request. A claim without work for 2 hours is free again. It may hold any number of functions. -->
 
 ## What wrote the code
 
