@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10107420  open  85% regalloc: whole body; the best forced build still differs in about 50 instructions. The zero in ebx comes back with copyprop off for the first use of none, prio _none$1=1 and recalc _none$1#1=off; left are the spills of call, dst and the table index in the first loop, the byte counters of the last, and the block order

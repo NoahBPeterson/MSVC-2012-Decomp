@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10114940  open  89% regalloc: singleFunction is read again at each test (volatile here), as in the original; left are the registers and spills of the two loops (offset, count and the byte offset of the location in edx, ecx and ebx there) and the block order. Register lines take the difference from 159 instructions to 94, no further

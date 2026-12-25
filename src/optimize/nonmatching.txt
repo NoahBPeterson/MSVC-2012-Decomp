@@ -1,5 +1,4 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 100a76a0  open  86% layout: whole body with OptEndOfPureExpr and Tuple::Unlink inlined as the profile did; left:
 100ab090  open  26% inline: the profile inlined Tuple::MakeTmpReg, both Tuple::ReplaceDst calls (with ReplaceAndUnlinkDst and GCSetPtrRefTuple), Tuple::AppendSrc, OptTree in rounds 1 and 2, OptCleanupHelper in round 3 (with FactUnary) and SymFree, about two thirds of the original's instructions, so a body that calls them stays under 30%; frame: the 8-aligned frame with ebp as frame pointer (c2force frame:align=on); conv: the linked call passes OptInsertUnary no opcode (conv dead=0); other: and where ours has test in the kind tests, the constant 1 kept in a register, the opcode read once and tested twice in the convert test; layout: the profile's block order and cold area
-100abf60  open  85% layout: whole body, OptNodeComplexity inlined at both calls as the profile did; left: the
 100aca70  open  -
