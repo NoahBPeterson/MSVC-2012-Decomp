@@ -1,0 +1,18 @@
+# RdrAssign (src/reader/subq_100a6be0.cpp): how often each branch of its inlined helpers is taken, measured in the
+# original while it compiled ordinary C++ (23900 calls), except for the walk over the source's operand list.
+# There 1500 is chosen for the measured 7100 (of 22233 lists): AppendMemRefRegs<0> @2 (the walk goes on to a next tuple)
+# and @10 with IsKind<2> @1 (the tuple is a memory reference). With 7100, c2 keeps the constant 1 of the kind tests in a
+# register through the whole move, where the original loads it at each test; with 2000 the main part is 11 bytes too long.
+# bi@9.0=0:0:0 in LinkListAfter: the walk to the end of the list never ran, so c2 does not turn that loop round.
+counts ?MergeTop@@YIXPAPAUtagTUPSTACK@@PAPAVTuple@@1@Z entry=1000 fill @21=662 @22=23172 @25=662 @26=0 @33=23828 @34=6 @37=6 @38=0 @45=14035 @46=9799
+counts ?PopStack@@YIPAVTuple@@PAPAUtagTUPSTACK@@@Z entry=1000 fill @1=14035 @2=9799 @5=23834 @6=0
+counts ?MakeMove@@YIPAVTuple@@VTupleType@@PAV1@1P6IX11@Z1@Z entry=1000 fill @25=0 @26=22233 @37=0 @38=22233
+counts ?AllocateOpTuple@@YIPAVOpTuple@@XZ entry=1000 fill @1=17969 @2=4264
+counts ??$UseLeaf@$0A@@@YIPAVTuple@@PAV0@@Z entry=1000 fill @5=0 @6=22233 @9=22233 @10=0
+counts ??$UseLeaf@$00@@YIPAVTuple@@PAV0@@Z entry=1000 fill @5=0 @6=22233 @9=22227 @10=6
+counts ??$AppendMemRefRegs@$0A@@@YIXPAVTuple@@0@Z entry=1000 fill @1=22233 @2=1500 @3=0 @4=22233 @9=22233 @10=1500
+counts ??$IsKind@$01@@YIHEH@Z entry=1000 fill @1=1500 @2=22233
+counts ??$AppendMemRefRegs@$00@@YIXPAVTuple@@0@Z entry=1000 fill @1=22233 @2=0 @3=0 @4=22233 @9=10685 @10=11548 @13=0 @14=11548
+counts ??$IsKind@$03@@YIHEH@Z entry=1000 fill @1=0 @2=12244
+counts ?LinkListAfter@@YIXPAVTuple@@00@Z entry=1000 bi@9.0=0:0:0 fill @1=0 @2=45050
+counts ?IsBlock@TupleType@@QBE_NXZ entry=1000 fill @5=4285 @6=51620 @13=0 @14=51620
