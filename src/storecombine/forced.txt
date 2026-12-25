@@ -20,3 +20,4 @@ storecombine/subq_101a3550.cpp  ?PpSsaCanCreatePackedRegLeafChainTable@@YIHAAUCh
 storecombine/interference.cpp  ?PpSsaInterferenceCheckChainTable@@YIHAAUChaintbl@@@Z  101a3870  0~,10,12,13,1,2,3,4,5,6,7,8,9~,11
 storecombine/subq_101a4a40.cpp  ?PpSsaStoreForwardingCheckChainTable@@YIHAAUChaintbl@@@Z  101a4a40  0~,21,23,24,1,2,3,4,5,6,7,13,14,15,16,8,18,19,20~/9,10,11,17,12,22; lines docs/forced/101a4a40.txt
 storecombine/swap.cpp  ?PpSsaCanSwapSrc2WithSrc1Def@@YIHPAVTuple@@H@Z  10220330  frame align pad; conv ?MscIsTupCopy@@YIHPAVTuple@@H@Z dead=1; cse L44#2 off; reg t501 edx
+storecombine/vmovhp.cpp  ?PpSsaVMOVHP@@YIHPAVTuple@@PAPAV1@@Z  10220500  prio _dst$1 first; speed off; counts entry=0 bi@189.0=0:0:0 fill; cse L34#2 off; cse L36#13 off; swap 182; cse L46#2 off; cse L46#9 off; cse L46#11 off; cse L46#13 off; cse L46#14 off; cse L46#6 off; cse L46#8 off; reg t1034 ecx
