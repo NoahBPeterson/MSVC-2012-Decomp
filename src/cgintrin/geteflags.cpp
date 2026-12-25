@@ -48,7 +48,7 @@ extern char g_1003edf0[];
 extern __declspec(thread) tagFUNC *tls_dccc;
 extern __declspec(thread) tagSYMBOL *tls_115b8;
 
-// @ 0x1024a9f0 forced reg _fn$1 ecx
+// @ 0x1024a9f0 exact
 Tuple *__fastcall CgiGetEflags(Tuple *instr)
 {
     if (!(tls_dccc->flags_e8 & 0x80)) {
@@ -63,6 +63,8 @@ Tuple *__fastcall CgiGetEflags(Tuple *instr)
         fn->flags_e8 |= 0x80;
         ItfAddPasForTmpVar(be);
     }
-    Tuple *src = Tuple::MakeUserVar(tls_115b8);
+    tagSYMBOL *symbol = tls_115b8;
+    __assume(symbol != 0);  // invented: with the value named, ecx is free for the function pointer above
+    Tuple *src = Tuple::MakeUserVar(symbol);
     return Tuple::MakeUnary(0x13b, instr->type, instr->dst, src, Tuple::InsertBefore, instr);
 }

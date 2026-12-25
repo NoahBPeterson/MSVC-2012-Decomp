@@ -165,12 +165,12 @@ __declspec(noinline) void IMetaGetFieldInfo(tagCILMETASCOPE *scope, unsigned lon
     }
 }
 
-// @ 0x10200d90 forced order 0 7 < 8
+// @ 0x10200d90 exact
 Tuple *MSILStoreIndir(Tuple *value, TupleType type, Tuple *where, unsigned char *align, int *isVolatile, int isGcRef)
 {
-    Tuple *address = value->link;
     Tuple *source = value;
-    TupleType valueType = value->type;
+    Tuple *address = value->link;
+    TupleType valueType = source->type;
     if (valueType.bits != type.bits) {
         Tuple *last = where->link;
         RdrAddCvts(&source, type, &last);
@@ -292,12 +292,12 @@ Tuple *MSILStoreStaticField(tagCILMETASCOPE *scope, Tuple *top, Tuple *field, Tu
     return MSILUntangleExprs(below, store);
 }
 
-// @ 0x10200b40 forced order 0 7 < 6
+// @ 0x10200b40 exact
 Tuple *MSILStoreElem(Tuple *top, TupleType type, Tuple *where, int isGcRef)
 {
     Tuple *last;
-    Tuple *index = top->link;
     Tuple *source = top;
+    Tuple *index = top->link;
     Tuple *array = index->link;
     Tuple *below = array->link;
     Tuple *address = MSILGenArrayElemAddress(array, index, !isGcRef ? 0 : Tuple::MakeIntConst(g_103fa184, 0xffffffff), where);

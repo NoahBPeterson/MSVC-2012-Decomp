@@ -64,16 +64,16 @@ struct DPCState { char field_0[0x20]; int aliased; };
 extern "C" DPCState *__fastcall sub_102342d0();
 extern const wchar_t g_1003ecf0[];
 namespace DebugInfoClasses {
-// @ 0x1023ed90 forced prio _size$1 first
+// @ 0x1023ed90 exact
 void CDPCDbgInfoGenerator::GenerateIsAliasedShaderAnnotation()
 {
     if (sub_102342d0()->aliased) {
         int size = WideCharToMultiByte(65001, 0, g_1003ecf0, -1, 0, 0, 0, 0);
         char *text = (char *)_alloca(size);
         WideCharToMultiByte(65001, 0, g_1003ecf0, -1, text, size, 0, 0);
-        size++;
+        int length = size + 1;                      // with the end of the text
         AnnotationRecord record;
-        record.length = size + 10;
+        record.length = length + 10;
         record.kind = 0x1019;
         record.offset = 0;
         record.segment = 0;
@@ -81,7 +81,7 @@ void CDPCDbgInfoGenerator::GenerateIsAliasedShaderAnnotation()
         syms->section.buffer.Append((const unsigned char *)&record, 4);
         syms->section.GenerateReloc(0, func->sym, 0);
         syms->section.buffer.Append((const unsigned char *)&record.offset, 8);
-        syms->section.buffer.Append((const unsigned char *)text, size);
+        syms->section.buffer.Append((const unsigned char *)text, length);
         dpcSymbols->UpdateOffset();
     }
 }

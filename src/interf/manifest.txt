@@ -32,6 +32,7 @@ interf/initvaluerec.cpp  ?ItfInsertInitValueRec@@YIPAUtagBV@@PAUtagSYMBOL@@@Z  1
 interf/pasfree.cpp  ?ItfFreePasBvPairs@@YIXPAPAUtagPASBVPAIR@@@Z  101399c0
 interf/bottomupflags.cpp  ?ItfIsTooBigPasIndex@@YIHI@Z  10139cd0
 interf/pasqueries.cpp  ?ItfGetValueNum@@YIII@Z  10172410
+interf/itfupdatepasindex.cpp  ?ItfUpdatePasIndex@@YIXPAVTuple@@I@Z  10172440
 interf/bottomupinfo.cpp  ?ItfBlockHasBeenClosed@@YIHPAVTuple@@PAUtagTUPLIST@@@Z  1017a330
 interf/bottomupinfo.cpp  ?get_ipKilledSafeGlobs@BottomUpInformation@@QAEPAUtagSSRTREE@@XZ  10181550
 interf/pasfree.cpp  ?ItfPushNestedLocals@@YIPAUtagUSERSCOPELIST@@PAU1@PAVTuple@@@Z  1018af10

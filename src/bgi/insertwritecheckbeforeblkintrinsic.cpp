@@ -79,16 +79,21 @@ Tuple *BreakIntrinsicSDSU(Tuple *);
 void InsertWriteCheck(tagFUNC *, Tuple *, Tuple *, Tuple *);
 #include "accessors.h"
 CHECKED_READ(line)
-CHECKED_READ(kind)
 CHECKED_READ(width)
-static __forceinline bool IsKind(unsigned char kind, int wanted)
+// The references and their __assumes are invented. Each leaves empty places in the instruction list between the walk to
+// `count` and the use of `unit`, and that distance decides which load of the walk gets ecx.
+static __forceinline unsigned char KindOf(Tuple *t)
 {
-    unsigned char copy = kind;
-    __assume(copy <= 0x7f);
-    return copy == wanted;
+    unsigned char &kind = t->kind;
+    __assume(&kind != 0);
+    return kind;
 }
-static __forceinline __int64 Mul(__int64 a, __int64 b) { __assume(b != 0x7fffffffffffffff); return a * b; }
-// @ 0x101c7e80 forced reg t280 ecx
+static __forceinline __int64 Mul(__int64 a, const __int64 &b)
+{
+    __assume(&b != 0);
+    return a * b;
+}
+// @ 0x101c7e80 exact
 void InsertWriteCheckBeforeBLKIntrinsic(tagFUNC *fn, Tuple *t)
 {
     tls_0.field_dcbc = Read_line(t);
@@ -99,7 +104,7 @@ void InsertWriteCheckBeforeBLKIntrinsic(tagFUNC *fn, Tuple *t)
     Tuple *dest = t->src->sym->def->src;
     Tuple *count = t->src->next->next->sym->def->src;
     Tuple *size;
-    if (IsKind(Read_kind(count), 7))
+    if (KindOf(count) == 7)
         size = Tuple::MakeIntConst(g_103e79ac, Mul(unit, *(__int64 *)&count->field_28));
     else
         size = Tuple::MakeTmpBinary(0x52e, g_103e79ac, count, Tuple::MakeIntConst(g_103e79ac, unit), Tuple::InsertBefore, t)->dst;

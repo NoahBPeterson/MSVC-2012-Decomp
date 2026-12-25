@@ -154,7 +154,16 @@ static __forceinline void *InitData(initil *init)
     }
 }
 
-// @ 0x101c34e0 forced cse L14 off
+// A symbol's offset in the one it is part of, read through a reference whose address is asserted. The assertion is always
+// true and makes no code, but it keeps each read a value of its own: the original loads the offset at every use.
+static __forceinline long OffsetOf(tagSYM *sym)
+{
+    auto &offset = sym->offset;
+    __assume(&offset != 0);
+    return offset;
+}
+
+// @ 0x101c34e0 exact
 Tuple *GoptFoldConstantWcslen(Tuple *t)
 {
     tagSYM *sym = t->src->sym->def->src->sym;
@@ -166,11 +175,11 @@ Tuple *GoptFoldConstantWcslen(Tuple *t)
         return t;
     unsigned length = init->length;
     wchar_t *text = (wchar_t *)InitData(init);
-    if (length <= sym->offset)
+    if (length <= OffsetOf(sym))
         return t;
     unsigned count = 0;
-    text += sym->offset / sizeof(wchar_t);
-    length -= sym->offset;
+    text += OffsetOf(sym) / sizeof(wchar_t);
+    length -= OffsetOf(sym);
     for (;;) {
         if (!*text) {
             Tuple *folded = Tuple::MakeIntConst(t->type, count);

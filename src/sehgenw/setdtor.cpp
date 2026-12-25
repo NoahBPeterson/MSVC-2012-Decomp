@@ -58,13 +58,22 @@ __declspec(noinline) Tuple *Tuple::FindNextInstr(Tuple *t)
     return 0;
 }
 
-// @ 0x101f9800 forced cse L5#5 off
+// The innermost open try, read through a reference whose address is asserted. The assertion is always true and makes no
+// code, but it keeps each read a value of its own: the original loads the pointer again after the test.
+static __forceinline TryNest *CurrentTry()
+{
+    auto &nest = tls_0.tryNest;
+    __assume(&nest != 0);
+    return nest;
+}
+
+// @ 0x101f9800 exact
 Tuple *WvmEhSetDtorFlag(_eh_info *info, int set, void (*insert)(Tuple *, Tuple *), Tuple *where)
 {
     Tuple *flag = Tuple::FindNextInstr(info->handlers->head->handler->first)->src;
     Tuple *enclosing = 0;
-    if (tls_0.tryNest)
-        enclosing = tls_0.tryNest->start;
+    if (CurrentTry())
+        enclosing = CurrentTry()->start;
     unsigned long opcode = set ? 0x5f9 : 0x5f8;
     Tuple *value = Tuple::MakeInstr(opcode, g_103fa150, insert, where);
     value->enclosingTry = enclosing;

@@ -316,11 +316,9 @@ struct CContext {
     int field_12974;                                // 0x12974
 };
 
-// @ 0x100941a0 forced order 0 24 < 7
+// @ 0x100941a0 exact
 void __fastcall InitContextMembers(CContext *context)
 {
-    context->field_da1c = 1;
-    context->field_dc50 = 1;
     context->field_9864 = g_100164dc;
     context->field_b92c = 0;
     context->field_b934 = 0;
@@ -342,22 +340,20 @@ void __fastcall InitContextMembers(CContext *context)
     context->field_ca08 = 0;
     context->field_ca0c = 0;
     context->field_ca14 = 0;
+    context->field_da1c = 1;
     context->field_da24 = 0;
     context->field_dbc8 = 0;
     context->field_dc4c = 0;
+    context->field_dc50 = 1;
     context->field_dc58 = 0;
     context->field_dc5c = 0;
     context->field_dc60 = 0;
     context->field_dc98 = g_103e7004;
     context->field_dc9c = g_103e7004;
     context->field_dca0 = 1;
-    context->field_dcac = 1;
-    context->field_dd00 = 1;
-    context->field_dd20 = 1;
-    context->field_dd30 = 1;
-    context->field_dd38 = 1;
     context->field_dca4 = 0;
     context->field_dca8 = 0;
+    context->field_dcac = 1;
     context->field_dcb0 = 0;
     context->field_dcb4 = 0;
     context->field_dcb8 = 0;
@@ -372,13 +368,17 @@ void __fastcall InitContextMembers(CContext *context)
     context->field_dcf0 = 0;
     context->field_dcf4 = 0;
     context->field_dcfc = 0;
+    context->field_dd00 = 1;
     context->field_dd04 = 0;
     context->field_dd08 = 0;
     context->field_dd0c = 0;
     context->field_dd10 = 8;
     context->field_dd14 = 0;
     context->field_dd18 = 0;
+    context->field_dd20 = 1;
+    context->field_dd30 = 1;
     context->field_dd34 = 0;
+    context->field_dd38 = 1;
     context->field_dd3c = 0;
     context->field_dd40 = -1;
     context->field_dd80 = -1;
@@ -537,10 +537,3 @@ void __fastcall InitContextMembers(CContext *context)
     context->field_12428 = 0;
     context->field_12974 = 0;
 }
-
-
-
-
-
-
-

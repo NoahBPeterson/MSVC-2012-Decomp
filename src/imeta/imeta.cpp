@@ -210,12 +210,12 @@ tagCORSIG *IMetaGetCorsigFromCorsigBuilder(tagCORSIGBUILDER *b, int pool)
 
 // ---- Tokens ----------------------------------------------------------------
 
-// @ 0x101f16c0 forced swap 4
+// @ 0x101f16c0 exact
 int IMetaIsByRefOrPinned(tagCORSIG *sig)
 {
-    unsigned long offset = IMetaSkipSigModifier(sig->data, sig->size);
-    return sig->data[offset] == 0x10 ||
-        IMetaFindPinnedInSigModifier(sig->data, sig->size, 0, 0);
+    const unsigned char *data = sig->data;
+    data += IMetaSkipSigModifier(data, sig->size);
+    return *data == 0x10 || IMetaFindPinnedInSigModifier(sig->data, sig->size, 0, 0);
 }
 
 // @ 0x101f17b0 exact

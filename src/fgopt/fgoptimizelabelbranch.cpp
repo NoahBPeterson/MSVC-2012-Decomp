@@ -62,7 +62,7 @@ static __forceinline bool IsCompound(Tuple *t)
 unsigned FgRemoveDeadCodeAfterBranchOrReturn(tagFUNC *, Tuple *);
 int FgCantCoalesceLabel(Tuple *);
 void FgCoalesceLabel(Tuple *, Tuple *);
-// @ 0x101c2440 forced reg t290 eax
+// @ 0x101c2440 exact
 void FgOptimizeLabelBranch(tagFUNC *func)
 {
     for (Tuple *t = func->graph->tail->last; t; t = t->prev) {
@@ -74,7 +74,9 @@ void FgOptimizeLabelBranch(tagFUNC *func)
                     Tuple *target = t->src;
                     if (target->sym->label != prev) {
                         if (FgCantCoalesceLabel(prev)) {
-                            Tuple::MoveBefore(target->sym->label, prev);
+                            Tuple *label = target->sym->label;
+                            __assume(label != 0);  // invented: keeps the name, and with it the register of target->sym
+                            Tuple::MoveBefore(label, prev);
                             FgCoalesceLabel(t->src->sym->label, prev);
                         } else
                             FgCoalesceLabel(prev, target->sym->label);

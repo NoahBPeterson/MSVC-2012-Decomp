@@ -13,6 +13,7 @@ fgopt/swapbranches.cpp  ?FgInvertAndSwapBranches@@YIXPAVTuple@@0@Z  1018eaa0
 fgopt/dagdep.cpp  ?FgDagRemoveDep@@YIXPAUtagFGDAGGRAPH@@PAUtagDAGEDGE@@@Z  101b2660
 fgopt/library_containers.cpp  ??$insert@U?$pair@PAVTuple@@V?$vector@PAVTuple@@V?$UTCPoolAllocator@$07PAVTuple@@@@@std@@@std@@@?$_Tree@V?$_Tmap_traits@PAVTuple@@V?$vector@PAVTuple@@V?$UTCPoolAllocator@$07PAVTuple@@@@@std@@UDtorMapSorter@@V?$UTCPoolAllocator@$07U?$pair@PAVTuple@@V?$vector@PAVTuple@@V?$UTCPoolAllocator@$07PAVTuple@@@@@std@@@std@@@@$0A@@std@@@std@@QAE?AV?$_Tree_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@QAVTuple@@V?$vector@PAVTuple@@V?$UTCPoolAllocator@$07PAVTuple@@@@@std@@@std@@@std@@@std@@@1@V?$_Tree_const_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@QAVTuple@@V?$vector@PAVTuple@@V?$UTCPoolAllocator@$07PAVTuple@@@@@std@@@std@@@std@@@std@@@1@$$QAU?$pair@PAVTuple@@V?$vector@PAVTuple@@V?$UTCPoolAllocator@$07PAVTuple@@@@@std@@@1@@Z  101c23c0
 fgopt/dontmerge.cpp  ?FgMdDontEarlyMerge@@YIHPAVTuple@@@Z  101c23f0
+fgopt/fgoptimizelabelbranch.cpp  ?FgOptimizeLabelBranch@@YIXPAUtagFUNC@@@Z  101c2440
 fgopt/initializers.cpp  sub_102565b0  102565b0
 fgopt/initializers.cpp  sub_102565c0  102565c0
 fgopt/initializers.cpp  sub_102565d0  102565d0

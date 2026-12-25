@@ -121,19 +121,16 @@ void __fastcall ForceNoAirlocks(tagSYM *sym)
     }
 }
 
-// @ 0x101b9fd0 forced copyprop L10#1 off
+// @ 0x101b9fd0 exact
 tagSYM *__fastcall InsertByBenefit(tagSYM *list, tagSYM *sym)
 {
     int start;
     sym->nextList = 0;
     sym->prevList = 0;
     if (((tagSYM *)sym->def)->kind == 0xd) {
-        tagSYM *p = list->nextList;
-        tagSYM *prev = list;
-        while (p) {
-            prev = p;
-            p = prev->nextList;
-        }
+        tagSYM *prev;
+        for (prev = list; prev->nextList; prev = prev->nextList)
+            ;
         prev->nextList = sym;
         sym->prevList = prev;
         start = prev->start;

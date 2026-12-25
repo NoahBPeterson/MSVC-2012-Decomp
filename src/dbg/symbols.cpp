@@ -32,16 +32,16 @@ struct TlsA { void *field_0; };
 struct TlsB { unsigned char field_0[8]; void *field_8; };
 struct TlsC { unsigned char field_0[0x2c8]; IdScopeManager *field_2c8; };
 
-// @ 0x101bedf0 forced reg _ann$1#1 ecx
+// @ 0x101bedf0 exact
 void DebugSSymbols::db_inlineSite(tagLOCBLK *block, CodeViewInfo::BinaryAnnotation *ann)
 {
     LocDetail *detail = (LocDetail *)block->field_10;
     LocDetail *info = (LocDetail *)detail->field_4;
+    unsigned len = (unsigned)(ann->field_24 - ann->field_20);
     unsigned kind = info->field_2c;
     tagMOD *mod = info->field_8;
     TlsA *a = (TlsA *)tls_dccc;
     TlsB *b = (TlsB *)a->field_0;
-    unsigned len = (unsigned)(ann->field_24 - ann->field_20);
     TlsC *c = (TlsC *)b->field_8;
     unsigned id = c->field_2c8->sub_1018b910(mod, true, kind);
 

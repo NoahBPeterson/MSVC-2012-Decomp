@@ -15,15 +15,6 @@ void Tuple::ChangeToAddress(Tuple *t)
     SetKind(t, t->kind == 2 ? 3 : 5);
 }
 
-// @ 0x10197300 forced order 0 2 < 3
-Tuple *Tuple::ChangeToReg(Tuple *t, tagSYM *reg)
-{
-    SetKind(t, KIND_REG);
-    t->opcode = MapOpcode(0x4fb);
-    t->reg = reg;
-    return t;
-}
-
 // @ 0x101899d0 forced 0,2,1
 void Tuple::SetSymbolTag(Tuple *t, tagSYM *sym)
 {

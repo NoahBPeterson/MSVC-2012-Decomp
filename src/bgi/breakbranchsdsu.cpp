@@ -85,12 +85,21 @@ static __forceinline void CopyOperand(Tuple *t, Tuple *leaf)
     Tuple *copy = Tuple::MakeUnary(0x510, leaf->type, temp, Tuple::Copy(leaf, POOL_0), Tuple::InsertAfter, t);
     Tuple::ReplaceSrc(t, leaf, Tuple::Copy(copy->dst, POOL_0));
 }
-// @ 0x101c5010 forced reg s25 ecx
+// The first source operand. The reference and the __assume are invented: they leave an empty place in the instruction
+// list, and the first type argument is then far enough from the function's start to get ecx, the register `branch` came
+// in.
+static __forceinline Tuple *SrcOf(Tuple *t)
+{
+    Tuple *&src = t->src;
+    __assume(&src != 0);
+    return src;
+}
+// @ 0x101c5010 exact
 void BreakBranchSDSU(Tuple *branch)
 {
-    Tuple *compare = branch->src->next->sym->def;
-    CopyOperand(compare, compare->src);
-    CopyOperand(compare, compare->src->next);
+    Tuple *compare = SrcOf(branch)->next->sym->def;
+    CopyOperand(compare, SrcOf(compare));
+    CopyOperand(compare, SrcOf(compare)->next);
     Tuple::Unlink(compare);
     Tuple::InsertBefore(branch, compare);
 }

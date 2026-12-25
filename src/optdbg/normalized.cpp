@@ -26,17 +26,14 @@ tagSYM *CDbgInfoGenerator::GetPreRenameSymbol(tagSYM *sym)
     return sym;
 }
 
-// @ 0x101dcce0 forced copyprop L8#1 off
+// @ 0x101dcce0 exact
 long CDbgInfoGenerator::GetNormalizedSymbolOffset(tagSYM *sym)
 {
     tagSYM *s = GetPreRenameSymbol(sym);
-    tagSYM *first = s->field_c;
-    long total = s->field_28 - first->field_28;
-    while (s != first) {
-        tagSYM *cur = first;
-        s = cur;
-        first = cur->field_c;
-        total += cur->field_28 - first->field_28;
+    long total = s->field_28 - s->field_c->field_28;
+    while (s != s->field_c) {
+        s = s->field_c;
+        total += s->field_28 - s->field_c->field_28;
     }
     return total;
 }

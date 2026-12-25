@@ -7,6 +7,7 @@ ltcg/module.cpp  ?LtcgCleanupPreviousModule@@YIXXZ  100f80a0  /Ob1
 ltcg/builder.cpp  ??$Allocate@$03VBuilder@TypeSystem@@@@YIPAVBuilder@TypeSystem@@XZ  100f8110  /Ob1
 ltcg/builder.cpp  ??0Builder@TypeSystem@@QAE@XZ  100f8130  /Ob1
 ltcg/module.cpp  ?roundUp@@YIII@Z  100fda20  /Ob1
+ltcg/trace.cpp  ?LtcgWriteMbyte@@YIXPBDH@Z  101007e0
 ltcg/symstatus.cpp  ?LtcgGetSymType@@YIXPAUtagSYMBOL@@PAH1@Z  101174a0  ltcg
 ltcg/read_module.cpp  ?LtcgGetDirectives@@YIXPAX0@Z  10117570
 ltcg/contributions.cpp  ?LtcgGetExternalFilenames@@YIXPAX@Z  101947d0  /Ob1 /Oi

@@ -29,7 +29,16 @@ Tuple *CgiOutP(Tuple *instr, Tuple **args)
     return t;
 }
 
-// @ 0x10249cc0 forced reg t409 ecx
+// The machine registers. The reference and the __assume are invented: they leave empty places in the instruction list,
+// and the value read before them is then far enough from the next constant argument to get ecx.
+static __forceinline tagSYM *RegistersOf(ThreadState *state)
+{
+    tagSYM *&registers = state->registers;
+    __assume(&registers != 0);
+    return registers;
+}
+
+// @ 0x10249cc0 exact
 Tuple *CgiExpandLWPINS(Tuple *instr, Tuple **args)
 {
     Tuple *dst = instr->dst;
@@ -43,7 +52,7 @@ Tuple *CgiExpandLWPINS(Tuple *instr, Tuple **args)
     Read_sym(flags)->def = t;
     ThreadState *state = (ThreadState *)tls_8;
     __assume(state != 0);
-    flags->reg = state->registers + 0x161;
+    flags->reg = RegistersOf(state) + 0x161;
     Tuple::AppendDst(t, flags);
     Tuple::AppendDst(t, Tuple::MakeSymSet(1));
     Tuple *result;

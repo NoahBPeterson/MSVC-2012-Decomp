@@ -1,5 +1,6 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 ncolor/queries.cpp  ?NColBlPostDominatesBl@@YIHII@Z  100720b0
+ncolor/walks.cpp  ?NColRemoveFromTupList@@YIXPAPAUtagNCOLTUPNUMLIST@@I@Z  1009adf0
 ncolor/rewrite.cpp  ?NColRewriteAppearOnList@@YIXPAVTuple@@0PAUtagSYM@@1@Z  100c67c0  ltcg
 ncolor/queries.cpp  ?NColBlDominatesBl@@YIHII@Z  100c6ce0
 ncolor/addavails.cpp  ?NColAddToAvails@@YIPAUtagNCOLPHYSREGAVAILS@@IIPAUtagSYM@@PAU1@@Z  100c7470
@@ -33,6 +34,7 @@ ncolor/traces.cpp  ?NColNewTrace@@YIPATtagNCOLTRACE@@XZ  10222450
 ncolor/hotzones.cpp  ?NColPruneProblematicHotZones@@YIXPAUtagHOTZONE@@@Z  102224a0
 ncolor/lifetime.cpp  ?NColSDSULife@@YIHPAUtagNCOLLIFETIME@@@Z  10222550
 ncolor/traces.cpp  ?NColSetBlockTrace@@YIXPATtagNCOLTRACE@@H@Z  102227f0
+ncolor/splitregion.cpp  ?NColSplitRegion@@YIPAUtagNCOLREGION@@PAU1@I@Z  10222880
 ncolor/availability.cpp  ?NColTerminateAvailability@@YIXPAUtagBV@@I@Z  10222a20
 ncolor/initializers.cpp  sub_102963d0  102963d0
 ncolor/initializers.cpp  sub_102963e0  102963e0

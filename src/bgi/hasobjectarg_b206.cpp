@@ -12,7 +12,16 @@ static __forceinline unsigned short IntrinsicOf(Tuple *t)
     return number;
 }
 
-// @ 0x101c6ea0 forced reg s451 eax
+// The operand of the instruction that builds the argument. The reference and the __assume are invented: read so in both
+// cases, `def` weighs less for the compiler than the argument's symbol, which then gets its register first.
+static __forceinline Tuple *SrcOf(Tuple *t)
+{
+    Tuple *&src = t->src;
+    __assume(&src != 0);
+    return src;
+}
+
+// @ 0x101c6ea0 exact
 int HasObjectArg(Tuple *t)
 {
     for (Tuple *arg = t->src; arg; arg = arg->next) {
@@ -20,7 +29,7 @@ int HasObjectArg(Tuple *t)
             continue;
         Tuple *def = Read_def(arg->sym);
         if (def->opcode == 0x524) {
-            Tuple *src = def->src;
+            Tuple *src = SrcOf(def);
             if (!In(src->kind, 6))
                 continue;
             tagSYM *sym = src->sym;
@@ -35,7 +44,7 @@ int HasObjectArg(Tuple *t)
             if (def && def->kind == 0x12 && def->intrinNum == 0xdf)
                 return 1;
         } else if (def->opcode == 0x50d) {
-            Tuple *src = def->src;
+            Tuple *src = SrcOf(def);
             if (!In(src->kind, 6) || !Read_def(src->sym))
                 continue;
             Tuple *call = Read_def(src->sym);

@@ -14,6 +14,16 @@ __declspec(noinline) tagCALLGRAPHEDGE *CgFindCalleeEdge(tagCALLGRAPHNODE *caller
     return 0;
 }
 
+// The other finder, matched in src/cg/edges.cpp, for the same reason.
+__declspec(noinline) tagCALLGRAPHEDGE *CgFindCallerEdge(tagCALLGRAPHNODE *callee, tagCALLGRAPHNODE *caller)
+{
+    for (tagCALLGRAPHEDGE *e = callee->callers; e; e = e->callerNext) {
+        if (e->caller == caller)
+            return e;
+    }
+    return 0;
+}
+
 // @ 0x101b6040 exact
 tagCALLGRAPHEDGE *CgAllocCallee(tagCALLGRAPHNODE *callee)
 {
@@ -50,7 +60,7 @@ tagCALLGRAPHEDGE *CgAddCalleeEdge(tagCALLGRAPHEDGE *edge, tagCALLGRAPHNODE *node
     return edge;
 }
 
-// @ 0x101b5fb0 forced order 0 2 < 4
+// @ 0x101b5fb0 exact
 tagCALLGRAPHEDGE *CgAddCallerEdge(tagCALLGRAPHEDGE *edge, tagCALLGRAPHNODE *node)
 {
     tagCALLGRAPHEDGE *existing = CgFindCallerEdge(node, edge->caller);

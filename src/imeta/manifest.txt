@@ -1,6 +1,7 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 imeta/queries.cpp  ?CorSigUncompressToken@@YIKPBEPAI@Z  100eec80
 imeta/queries.cpp  ?IMetaGetMethodSigFromToken@@YIXPAUtagCILMETASCOPE@@KPAPBEPAK@Z  100eedc0
+imeta/queries.cpp  ?IMetaIsPtrOrByRef@@YIHPAUtagCORSIG@@@Z  100eefb0
 imeta/deque_ob0.cpp  ??0?$_Deque_val@U?$_Deque_simple_types@I@std@@@std@@QAE@XZ  100f2dc0  /Ob0
 imeta/deque_uint.cpp  ?empty@?$deque@IV?$allocator@I@std@@@std@@QBE_NXZ  100f2f90
 imeta/scope_names.cpp  sub_1013c320  1013c320  /Zc:wchar_t-
@@ -66,6 +67,7 @@ imeta/member_queries.cpp  ?IMetaGetTokenFromMemberRef@@YIIPAUtagCILMETASCOPE@@I@
 imeta/imeta.cpp  ?IMetaGetTypeRefToken@@YIIPAUtagCILMETASCOPE@@PAIPBGH@Z  101f1460  /Zc:wchar_t-
 imeta/member_queries.cpp  ?IMetaHasClassSecurityCheckHelper@@YIHPAUtagCILMETASCOPE@@I@Z  101f14c0  /GS /Zc:wchar_t-
 imeta/imeta.cpp  ?IMetaHasSecurityCheck@@YIHPAUtagCILMETASCOPE@@I@Z  101f1530  /Zc:wchar_t-
+imeta/imeta.cpp  ?IMetaIsByRefOrPinned@@YIHPAUtagCORSIG@@@Z  101f16c0  /Zc:wchar_t-
 imeta/member_queries.cpp  ?IMetaIsDirectAncestor@@YIHPAUtagCILMETASCOPE@@I0I@Z  101f1700  /GS /Zc:wchar_t-
 imeta/imeta.cpp  ?IMetaIsTypeToken@@YIHI@Z  101f17b0  /Zc:wchar_t-
 imeta/imeta.cpp  ?IMetaMakeClassSigTok@@YIKPAEHH@Z  101f17e0  /Zc:wchar_t-

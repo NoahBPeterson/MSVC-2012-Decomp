@@ -39,13 +39,13 @@ tagSYMBOL *seginit(tagSYMBOL *);
 tagSYMBOL *build_deadtext_segm(tagSYMBOL *);
 tagSYMBOL *build_septext_segm(tagSYMBOL *);
 
-// @ 0x10101710 forced reg t134 cl
+// @ 0x10101710 exact
 tagSYMBOL *newseg(const char *name, char *className, unsigned long key, int type, int insert)
 {
     tagSYMBOL *seg = newsym(SSR_SEGMENT, POOL_SEGMENT);
     SSSetKey(seg, key);
-    seg->sectionType = (unsigned char)type;
     seg->name = name;
+    seg->sectionType = (unsigned char)type;
     seg->className = className;
     SsrMapSectionAttributes(seg, 0, &key);
     seg->attributes = key;

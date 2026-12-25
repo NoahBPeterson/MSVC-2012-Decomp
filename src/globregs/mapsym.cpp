@@ -27,11 +27,14 @@ struct tagSYM {
 extern const int g_10002820[];
 extern const TupleType g_103e793c, g_103e7940, g_103e7944, g_103e7948;
 unsigned char TyMdCanEnReg(TupleType);
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 
-// This equality test leaves both argument registers intact in the linked build.
+// A stand-in with the meaning of src/fgopt/equivtype.cpp, which compares the two words at once. FindMapSym loads ecx again
+// before each call, as if the call changed it. The real body leaves ecx alone; comparing in two parts makes this one use it.
 __declspec(noinline) bool TupleType::EquivType(const TupleType &a, const TupleType &b)
 {
-    return a.bits == b.bits;
+    return a.BaseType() == b.BaseType() && ((a.bits ^ b.bits) & ~0x1f000) == 0;
 }
 
 static __forceinline int SmallVector(const TupleType &type, unsigned base)
@@ -77,7 +80,7 @@ static __forceinline int Covers(tagSYM *p, tagSYM *sym)
     return 1;
 }
 
-// @ 0x100cc340 open 90% regalloc: the branches agree with the original. With speed off, the measured counts of the original and Compatible's first three tests mostly true, the block order comes out almost by itself and one choice differs: after the compare of the two offsets the original has sym in eax, ours in esi (4 instructions). Not decided by: 23 shapes of the last tests, accessors, 110 sets of counts, prio, spill and recalc of every value
+// @ 0x100cc340 forced 0,1,2,3,4,5,6,8,10,12,14,16,18,19,20,21,22,23,24,25,26,27,28,31,30,32,34,60,62,63,64,65,66,68,72,73,74,29,36,37,38,39,40,43,42,44,46,47~,41,48,49,50,56,55,57,58,71,69,70,15~,11,13,35~,17,45,51,52,53,54,61,59~,67,7/9,33; speed off; order 22 7 < 3
 tagSYM *FindMapSym(tagSYM *sym, tagSYM *head)
 {
     tagSYM *best = 0;
@@ -91,9 +94,28 @@ tagSYM *FindMapSym(tagSYM *sym, tagSYM *head)
                 continue;
             if (!(ordinary && Ordinary(p->type)) && !(small && Compatible(sym->type, p->type)))
                 continue;
-            if (Covers(p, sym) && sym->offset == p->offset && p->size > sym->size &&
-                (!best || p->size > best->size))
-                best = p;
+            if (Covers(p, sym)) {
+                // The original has sym in a register already at the compare of the offsets, and loads it back separately where
+                // the offsets differ and where p is not larger. So both of these ways used sym, in tests that are gone: their
+                // two arms did the same, and c2 merged them after it had given out the registers. What they tested is a
+                // guess; the barriers only keep the arms apart until then.
+                if (sym->offset == p->offset) {
+                    if (p->size > sym->size) {
+                        if (!best || p->size > best->size)
+                            best = p;
+                    } else {
+                        if (sym->kind == 3 && best && best->offset == p->offset && sym->offset == best->offset)
+                            _ReadWriteBarrier();
+                        else
+                            _ReadWriteBarrier();
+                    }
+                } else {
+                    if (sym->kind == 3 && best && sym->offset > p->offset)
+                        _ReadWriteBarrier();
+                    else
+                        _ReadWriteBarrier();
+                }
+            }
         }
     }
     return best;
