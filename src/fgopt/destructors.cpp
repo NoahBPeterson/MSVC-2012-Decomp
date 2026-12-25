@@ -89,10 +89,26 @@ static __forceinline Tuple *ValueOf(Tuple *leaf) { return Read_src(DefOf(leaf));
 
 static __forceinline Tuple *NextOf(Tuple *leaf) { Tuple *next = leaf->next; __assume(leaf != 0); return next; }
 
-// t when its operands are those of a destructor's call: an address, and then nothing or a constant, a constant and an
-// address. The result meets in one place, so c2 can save ebx and edi around this part only, as in the original.
-static __forceinline Tuple *MatchOperands(Tuple *t)
+// The call `t` when it is a destructor's: its operands are an address, and then nothing or a constant, a constant and an
+// address. `out` gets the first tuple before the call that does not pass an argument. Each early test returns by itself:
+// so the original saves ebx and edi around the operand tests only.
+// @ 0x10166c10 forced 0,3,4,8,5,6,7,9,12,13,14,10,11,2,1,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31; counts entry=1000000000 bi@5.0=0:0:0 fill; speed off; cse L22#2 off; copyprop L27#3 off; copyprop L23#1 off
+Tuple *MatchDestructor(Tuple *t, Tuple *&out)
 {
+    Tuple **__restrict place = &out;                // the original reads p's opcode before this store
+    if (t->opcode != 0x545)
+        return 0;
+    Tuple *p = t->prev;
+    for (;;) {
+        *place = p;
+        if (p->opcode != 0x50d)
+            break;
+        p = p->prev;
+    }
+    if (p->opcode != 0x591)
+        return 0;
+    if (!Tuple::GetCallFeSym(t))
+        return 0;
     Tuple *arg = t->src;
     do {
         if (!Read_next(arg))
@@ -121,21 +137,4 @@ static __forceinline Tuple *MatchOperands(Tuple *t)
             return t;
     } while (0);
     return 0;
-}
-
-// @ 0x10166c10 open 95% regalloc: the source gives the original's saves (ebx and edi only around the operand tests), its reads and both copies of the step once c2 is forced: counts entry=1000000000 bi@5.0=0:0:0 fill (the top loop's test first, 0x50d as an immediate), speed off, cse L13#14 off, copyprop L13#157, #225 and #229 off, reg k0#5 eax, recalc k0#5 off. Left then: c2 merges the result with t in esi (xor esi, esi and mov eax, esi where the original has xor eax, eax), so the zero's range is longer and does not get ecx in the first step, and a second test of the mask. With the tests in the function itself and one return 0 after them, all instructions agree (counts, cse L19#2, copyprop L24#3 and L20#1, ftail L40#1 off, and the block order), but ebx and edi are saved at the entry: the early return's block then stands before the exit block
-Tuple *MatchDestructor(Tuple *t, Tuple *&out)
-{
-    if (t->opcode != 0x545)
-        return 0;
-    Tuple *p = t->prev;
-    for (;;) {
-        out = p;
-        if (p->opcode != 0x50d)
-            break;
-        p = p->prev;
-    }
-    if (p->opcode != 0x591 || !Tuple::GetCallFeSym(t))
-        return 0;
-    return MatchOperands(t);
 }

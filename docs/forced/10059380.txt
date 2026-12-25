@@ -1,0 +1,45 @@
+# GoptUpdateAvail (src/globopt/update_avail.cpp). The counts lines are the profile: how often each branch of the function
+# and of the helpers it has in line runs. They were not measured: they were searched until registers and loads came out
+# as in the original, starting from the odds that its block order allows. In them the part for assignments that are not
+# copies (from the first test of t->opcode to the loop) never runs: with every count above zero that was tried there, c2
+# loaded killOnly at another place in the loop over the operands.
+# cse: the pointer is read a second time where the original does. crossjump: the store of 1 to dstAvail stays behind its
+# test. slot: two temporaries of the overlap loops change places. t2885 is a temporary without a name.
+frame ?GoptUpdateAvail@@YIXPAVTuple@@H@Z align on
+reg ?GoptUpdateAvail@@YIXPAVTuple@@H@Z _typeBits$1 ebx
+prio ?GoptUpdateAvail@@YIXPAVTuple@@H@Z _base$1#1 96
+reg ?GoptUpdateAvail@@YIXPAVTuple@@H@Z t2885 esi
+reg ?GoptUpdateAvail@@YIXPAVTuple@@H@Z _dst$1#2 edx
+cse ?GoptUpdateAvail@@YIXPAVTuple@@H@Z L22#2 off
+prio ?GoptUpdateAvail@@YIXPAVTuple@@H@Z _s$1#2 116
+prio ?GoptUpdateAvail@@YIXPAVTuple@@H@Z _sym$1#1 last
+counts ?GoptUpdateAvail@@YIXPAVTuple@@H@Z entry=10000000 fill L8#1=9992715/7285 L12#1=7987493/2005222 @83=1883999 @84=8108716 L33#1=9444935/390153 L36#1=3603412/5841523 L36#2=57029/5784494 L36#3=11569/5772925 L36#4=26192/5746733 L40#3=9145953/221891 L42#1=6396860/3048075 @81=8108716 @82=2702902 L64#1=189759/9802956 @211=46138 @212=9756818 L66#1=32741329/1195559 @209=9756818 @210=24180070 L72#1=871100/9121615 L73#1=682622/8438993 L73#2=2798019/5640974 L75#1=5352146/288828 L78#1=52252/5299894 L78#2=68634/5231260 L12#2=2005222/0 L89#1=15022/9977693 L89#2=9957738/19955 L96#1=7987492/2005223 L99#1=113842/9878873 L99#2=9839477/39396 L121#1=9972730/19985 L123#1=36558/9936172 L123#2=9897931/38241 L125#1=3343183/6591306 L128#1=761060/2582123 L128#2=5164/2576959 L130#1=443/765781 L130#2=759068/6713 L135#1=540813/218255 L138#1=2358/538455 L138#2=536562/1893 L140#1=502734/33828 @479=45782 @480=456952 L143#1=964780/618619 L143#2=617382/1237 @477=455715 @478=1126447 L146#1=318/501179 L81#1=1914353/1566288 L85#2=861064/394 L42#2=1120440/1927635 L96#2=607070/1398153 L96#3=178622/1219531 L96#4=14782/1204749 L47#1=205/612543 L51#1=6127/606621 L66#2=2391/1193168 L76#1=578/288250 L76#3=294/146813 L76#4=135743/11070 L93#2=130/19785 L104#1=2371/98 v@1=2:2018861,4:7816227,6:612748,8:0,10:363782 vflags@1=2 L91#1=18458/1596 L40#1=46335/9398600 L40#2=30756/9367844 L83#1=1516492/49796 v@2=2:2469,3:59172,4:40341,17:226680 vflags@2=2
+counts ?GoptKillAssignsInl@@YIXPAUtagSYM@@0@Z entry=5746733 fill @1=1207620 @2=4539113 @17=525202 @18=4013911 @29=5743881 @30=2852 @37=3165466 @38=2589926 @33=5743881 @34=11511
+counts ??$SbvMinusInl@$01@@YIXPAUtagBV@@0@Z entry=4539113 fill @3=213954 @4=4325159 @5=171943 @6=11078009 @9=3205097 @10=7872912 @1=4153216 @2=6924793 @13=3155095 @14=50002 @17=3123840 @18=31255
+counts ??$SbvOrInl@$01@@YIXPAUtagBV@@0@Z entry=4013911 fill @1=3134368 @2=879543 @9=4986778 @10=281147 @13=1000827 @14=3985951 @25=4354755 @26=632023 @17=3704651 @18=281300 @29=34224 @30=583
+counts ?IsStorage@@YIHPAUtagSYM@@E@Z entry=18843535 fill @1=18766444 @2=77091
+counts ??$GoptGenSymInl@$02@@YIXPAUtagSYM@@@Z entry=5231260 fill @5=415898 @6=4815362
+counts ??$SbvGetOrAddNodeInl@$02@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=4815362 fill @5=18182281 @6=3208637 @1=847577 @2=17334704 @9=65564 @10=3143073
+counts ?GoptKillExprInl@@YIXPAUtagSYM@@0@Z entry=3698202 fill @5=3689788 @6=8414 @9=2140370 @10=1549418 @41=3684118 @42=5670 @49=29429595 @50=22108095 @45=3684118 @46=47853572 @25=509211 @26=1040207
+counts ??$GoptIsSymAvailInl@$01@@YIEPAUtagSYM@@@Z entry=1566288 fill @1=2894 @2=1563394 @13=46902 @14=1516492
+counts ?MarkCompromised@@YIXPAVTuple@@@Z entry=1927635 fill @3=1009806 @4=917829 @21=1880700 @22=46935 @1=917829 @2=2001482
+counts ?GetNode@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=1927635 fill @5=1264553 @6=978386 @9=976657 @10=1729 @1=20336 @2=1244217
+counts ??$SbvClrBitInl@$00@@YIXPAUtagBV@@K@Z entry=976657 fill @9=974704 @10=1953
+counts ??$SbvGetOrAddNodeInl@$00@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=1927635 fill @5=26763415 @6=270338 @1=1524326 @2=25239089
+counts ??$GoptGenSymInl@$03@@YIXPAUtagSYM@@@Z entry=1204749 fill @5=591513 @6=613236
+counts ??$SbvGetOrAddNodeInl@$03@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=613236 fill @5=3511184 @6=541984 @1=53484 @2=3457700 @9=27352 @10=514632
+counts ??$KillSet@$00@@YIXPAUtagBV@@@Z entry=612543 fill @13=45685 @14=566858
+counts ??$GoptGenSymCalled@$01@@YIXPAUtagSYM@@@Z entry=606621 fill @5=151655 @6=454966
+counts ??$SbvMinusInl@$00@@YIXPAUtagBV@@0@Z entry=1549418 fill @3=121453 @4=1427965 @5=100033 @6=9903270 @9=4456472 @10=5446798 @13=4322778 @14=133694 @17=4166290 @18=156488 @1=1327932 @2=8575338
+counts ??$SbvOrInl@$00@@YIXPAUtagBV@@0@Z entry=1040207 fill @1=913170 @2=127037 @9=7705963 @10=549011 @13=4261538 @14=3444425 @25=5120606 @26=2585357 @31=2551133 @32=34224 @17=3416496 @18=27929
+counts ??$GoptGenSymInl@$01@@YIXPAUtagSYM@@@Z entry=1193168 fill @5=431983 @6=761185
+counts ??$SbvGetOrAddNodeInl@$01@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=761185 fill @5=6128553 @6=543849 @1=183857 @2=5944696
+counts ??$GoptIsSymAvailInl@$00@@YIEPAUtagSYM@@@Z entry=1 fill
+counts ??$GoptGenSymCalled@$00@@YIXPAUtagSYM@@@Z entry=1 fill
+counts ??$GoptGenSymCalled@$02@@YIXPAUtagSYM@@@Z entry=11048 fill @5=10164 @6=884
+counts ??$KillSet@$01@@YIXPAUtagBV@@@Z entry=363782 fill
+counts ?KillAcrossCall@@YIXXZ entry=42810 fill
+reg ?GoptUpdateAvail@@YIXPAVTuple@@H@Z _dstAvail$1 al
+crossjump ?GoptUpdateAvail@@YIXPAVTuple@@H@Z L16#1 off
+slot ?GoptUpdateAvail@@YIXPAVTuple@@H@Z _added$1$6293 -20
+slot ?GoptUpdateAvail@@YIXPAVTuple@@H@Z _link$1$6291 -24

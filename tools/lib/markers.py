@@ -18,8 +18,9 @@ from target import ROOT
 
 LINE = re.compile(r"^\s*//\s*@\s*0x([0-9a-fA-F]{8})\s+(exact|forced|layout|open)\b[ \t]*(.*?)\s*$", re.M)
 ANY = re.compile(r"^\s*//\s*@\s*(.*)$", re.M)
-# a forced marker's block order; after a slash, the cold blocks; `2~`: block 2 tests its condition the other way round
-ORDER = re.compile(r"0~?(,\d+~?)*(/\d+~?(,\d+~?)*)?")
+# a forced marker's block order; after a slash, the cold blocks; `2~`: block 2 tests its condition the other way round;
+# `2^`: the conditional jump that is all of the block after 2 comes before the one that ends block 2
+ORDER = re.compile(r"0[~^]?(,\d+[~^]?)*(/\d+[~^]?(,\d+[~^]?)*)?")
 # c2force kinds a forced marker may name besides the block order: choices c2 itself makes among equivalent code, a
 # guessed profile (counts), and the calling convention the whole-program link gives a callee (conv). Not fpreg (x87
 # precision). docs/acceptance.md

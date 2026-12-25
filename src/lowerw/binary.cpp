@@ -49,10 +49,7 @@ static __forceinline unsigned long BySign(TupleType type, unsigned long opcode)
     return (type.bits & 0x1f000) == 0x2000 ? opcode + 1 : opcode;
 }
 
-// Byte-exact with `layout 0,1,3,31,4,6,11,12,14,18,19,7,9/2,5,8,15,16,17,20,21,22,28,23,30,24,25,26,27,13,10,29`,
-// `reg t547 ecx` and `reg t554 ecx` once tools/lib/linked.py also follows a jump table in the main piece to the cold
-// one: today it cuts the cold piece where only the table leads on (331 of 507 bytes), so no force line can be proven.
-// @ 0x10183250 open 93% layout: only the block order was thought to differ, but the check read just the first part of its jump table; the later cases differ too
+// @ 0x10183250 forced 0,1,3,31,4,6,11,12,14,18,19,7,9/2,5,8,15,16,17,20,21,22,28,23,30,24,25,26,27,13,10,29; reg t547 ecx; reg t554 ecx
 void WvmLoBinary(tagFUNC *func, Tuple *t, int checked)
 {
     TupleType type = t->type;
