@@ -1,44 +1,120 @@
-// Vectoriser: insert runtime ISA checks around a vector loop.
-#include "vect.h"
-#include "vnf.h"
-#include <intrin.h>
+// Vectoriser: a run-time test in front of a vector loop for the instruction set that it needs.
+template <class T, class V> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
 
-extern "C" {
-    extern int tls_index;
-    extern void *IsaAvailableSymbol;
-    Tuple *__fastcall VNF_InsertStmtBlock(tagFUNC *func, void *block, Tuple *stmt);
-    Tuple *__fastcall MakeUserVar(void *sym);
-    void __fastcall SSSetPASIndex(Tuple *t, unsigned index);
-    Tuple *__fastcall MakeIntConstValue(int value, int width);
-    Tuple *__fastcall MakeTmpCompareValue(int opcode, int, Tuple *a, Tuple *b);
-    Tuple *__fastcall MakeBranchValue(int opcode, Tuple *cond, Tuple *target, int, int);
-    void __fastcall PogoSetBranchInfo(Tuple *branch, int a, int b);
-    void __fastcall PogoSetBranchProb(Tuple *branch, int a, int b);
-}
-enum ISA_AVAILABILITY { ISA_AVAILABILITY_MIN = 0 };
+struct tagSYMBOL;
+struct tagSYM;
+struct tagFUNC;
+class Tuple;
 
-struct VectBlock { char pad[0x18]; Tuple *marker; };
+// The values of __isa_available in the C library. The names of the members are ours.
+enum ISA_AVAILABILITY { ISA_X86 = 0, ISA_SSE2 = 1, ISA_SSE42 = 2, ISA_AVX = 3 };
+enum POGOBRANCHTYPE { PogoBranchDefault, PogoBranchTaken, PogoBranchNotTaken, PogoBranchOther };
+enum { OP_COMPARE = 0x53d, OP_BRANCH = 0x546 };
 
-// @ 0x101b1280 open layout: rare blocks were moved away; the TLS flags and inline constants also differ
-bool __fastcall VECT_IsaRuntimeChecks(tagFUNC *func, Tuple *t, Tuple *t2, ISA_AVAILABILITY avail)
+class TupleType {
+public:
+    unsigned bits;
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
+};
+
+struct tagSYM {
+    TupleType type;
+    tagSYMBOL *symbol;                  // 4
+};
+
+struct tagBLOCK {
+    char field_0[0x1c];
+    Tuple *marker;                      // 0x1c
+    char field_20[0xb0];
+    __int64 count;                      // 0xd0: how often it ran, from the profile
+};
+
+struct tagPROBEINFO {
+    char field_0[0x16];
+    unsigned short flags;               // 0x16
+    char field_18[8];
+    __int64 taken;                      // 0x20
+    __int64 count;                      // 0x28
+};
+
+class Tuple {
+public:
+    typedef void (*Inserter)(Tuple *, Tuple *);
+    void *vtable;
+    Tuple *next;                        // 4
+    char field_8[0x1c];
+    tagSYM *sym;                        // 0x24
+    char field_28[0xc];
+    Tuple *dst;                         // 0x34
+
+    static tagBLOCK *FindBlock(Tuple *);
+    static void InsertBefore(Tuple *, Tuple *);
+    static Tuple *MakeBranch(unsigned long opcode, unsigned char condition, Tuple *target, Tuple *leaf, Tuple *compare,
+                             Inserter, Tuple *where);
+    static Tuple *MakeIntConst(TupleType, __int64);
+    static Tuple *MakeTmpCompare(unsigned long opcode, TupleType, Tuple *, Tuple *, Inserter, Tuple *where);
+    static Tuple *MakeUserVar(tagSYMBOL *);
+};
+
+struct ArchExtensionSupport {           // what the command line lets the compiler use
+    bool field_0, field_1, field_2;
+    bool sse42;                         // 3
+    bool avx;                           // 4
+};
+struct tagMOD {
+    char field_0[0x360];
+    ArchExtensionSupport arch;          // 0x360
+};
+
+extern __declspec(thread) tagMOD *tls_850;
+extern __declspec(thread) int tls_1073c;        // 2: a profile is in use
+extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> IsaAvailableSymbol;
+extern TupleType g_103f38a0;            // a 4-byte integer
+
+unsigned SSSetPASIndex(tagSYMBOL *, unsigned index);
+tagBLOCK *VNF_InsertStmtBlock(tagFUNC *, tagBLOCK *, Tuple *);
+tagPROBEINFO *PogoSetBranchInfo(Tuple *, POGOBRANCHTYPE, unsigned);
+void PogoSetBranchProb(Tuple *);
+
+// The original reads the module again for each flag. The reference keeps the two reads apart (docs/codegen.md, "Reading
+// fields"); the local for the address gives both flags one shared displacement, as in cgintrin/packing.cpp.
+static __forceinline const ArchExtensionSupport *Arch()
 {
-    (void)t2;
-    char *base = *(char **)(__readfsdword(0x2c) + tls_index * 4);
-    unsigned char *flags = *(unsigned char **)(base + 0x850) + 0x360;
-    if (flags[3] != 0 || flags[4] != 0 || (int)avail <= 1)
+    tagMOD *&module = tls_850;
+    const ArchExtensionSupport *arch = &module->arch;
+    return arch;
+}
+
+// Puts a test of __isa_available in front of the vector loop, with a branch to the scalar one, unless the options
+// already promise the instruction set that the vector loop needs.
+// @ 0x101b1280 forced 0,2,4,5,13,6,12,1,3/7,8,9,10,11; frame align pad
+bool VECT_IsaRuntimeChecks(tagFUNC *func, Tuple *loop, Tuple *scalarLoop, ISA_AVAILABILITY needed)
+{
+    ISA_AVAILABILITY known = ISA_SSE2;
+    bool sse42 = Arch()->sse42;
+    if (sse42)
+        known = ISA_SSE42;
+    bool avx = Arch()->avx;
+    if (avx)
+        known = ISA_AVX;
+    if (needed <= known)
         return false;
 
-    void *block = Tuple::FindBlock(t);
-    Tuple *marker = ((VectBlock *)block)->marker;
-    Tuple *stmt = VNF_InsertStmtBlock(func, block, marker->next);
-    Tuple *sym = MakeUserVar(IsaAvailableSymbol);
-    SSSetPASIndex(*(Tuple **)((char *)sym + 0x24), 1);
-    Tuple *constant = MakeIntConstValue((int)avail, 0);
-    Tuple *compare = MakeTmpCompareValue(0x53d, 0, sym, constant);
-    Tuple *branch = MakeBranchValue(0x546, compare, stmt, 3, 0);
-    if (*(int *)(base + 0x1073c) == 2) {
-        PogoSetBranchInfo(branch, 0, 3);
-        PogoSetBranchProb(branch, 1, (int)block);
+    tagBLOCK *block = Tuple::FindBlock(loop);
+    tagBLOCK *test = VNF_InsertStmtBlock(func, block, block->marker->next);
+    Tuple *available = Tuple::MakeUserVar(IsaAvailableSymbol.value);
+    SSSetPASIndex(available->sym->symbol, 1);
+    Tuple *level = Tuple::MakeIntConst(g_103f38a0, needed);
+    Tuple *compare = Tuple::MakeTmpCompare(OP_COMPARE, g_103f38a0, available, level, Tuple::InsertBefore, test->marker);
+    Tuple *branch = Tuple::MakeBranch(OP_BRANCH, 3, scalarLoop, compare->dst, compare, Tuple::InsertBefore,
+                                      test->marker);
+    if (tls_1073c == 2) {
+        tagPROBEINFO *info = PogoSetBranchInfo(branch, PogoBranchOther, 0);
+        info->count = block->count;
+        info->flags |= 0x10;
+        info->taken = info->count > 0 ? 1 : 0;
+        PogoSetBranchProb(branch);
     }
     return true;
 }

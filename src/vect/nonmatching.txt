@@ -1,3 +1,2 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-101b1280  open  layout: rare blocks were moved away; the TLS flags and inline constants also differ
 101eabe0  open  99% schedule: the copy of the first statement into ebx comes two instructions later in the original, which saves it from eax

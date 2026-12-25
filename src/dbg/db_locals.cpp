@@ -47,13 +47,25 @@ struct ThreadState {
     int globalOpt;                               // 0xdcf4
 };
 extern __declspec(thread) ThreadState tls_8;
-extern "C" void _ReadWriteBarrier(void);
-#pragma intrinsic(_ReadWriteBarrier)
-extern int FWvmSafe;
+class ValidateNoWorkerWrite;
+template<class T, class V> class AccessControlled { public: T value; };
+extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
+// The iterator is a local, so that end() is read after the search.
+static __forceinline bool Contains(LocBlkSet *set, tagLOCBLK *const &block)
+{
+    LocBlkSet::const_iterator found = set->find(block);
+    return found != set->end();
+}
+
 int LexicalBlockFindBinaryLocationByFunction(tagLOCBLK *block, tagSYMBOL *function, unsigned long *start, unsigned long *end);
 
-// Read this way the block is loaded again at each of these places, as in the original.
-static __forceinline tagLOCBLK *CurrentBlock() { __assume(&tls_8 != 0); return tls_8.block; }
+// Read this way the block is loaded again at each of these places, as in the original (docs/codegen.md, *Reading fields*).
+static __forceinline tagLOCBLK *CurrentBlock()
+{
+    ThreadState &state = tls_8;
+    __assume(&state != 0);
+    return state.block;
+}
 
 namespace DebugInfoClasses {
 class DebugSSymbols {
@@ -66,16 +78,16 @@ private:
 };
 
 // Writes the locals of the current block and of the blocks inside it; returns how many are written so far.
-// @ 0x100feab0 open 84% regalloc: the original has the thread block in edi and count in esi all through, and computes the address of the current block again with lea ebx in each part that writes it; ours keeps that address in one register (with the thread block and count forced first in order it is computed again too, in edx). Also: 8 more bytes of frame, locals and opened in slots of their own, end() inlined although a guessed profile makes ours call it. Tried: guessed counts by random search (4,000 builds), speed off, priorities, fit
+// @ 0x100feab0 forced 0,2,5,6,7,8,9,16,17,18,20,33,34,35,36,11,12,13,21,22,23,24,26,27,28,29,30,31,32,10,15,3,4,19,14,1/25; frame align pad
 int DebugSSymbols::db_locals(tagSYMBOL *function, int count)
 {
     if (!CurrentBlock())
         return count;
-    int whole = tls_8.globalOpt && !FWvmSafe;
-    _ReadWriteBarrier();                         // the original reads the block again here and at the loop's start
+    int whole = tls_8.globalOpt && !FWvmSafe.value;
     int outer = CurrentBlock()->level;
-    while (tls_8.block) {
-        _ReadWriteBarrier();
+    // A guarded do-while, because the two tests differ in the original: the first shares the read of `outer`, the last one
+    // reads the variable itself. A plain while gave the same kind of read for both.
+    if (CurrentBlock()) do {
         if (CurrentBlock()->level < outer)
             break;
         unsigned long start, end;
@@ -90,15 +102,9 @@ int DebugSSymbols::db_locals(tagSYMBOL *function, int count)
                 tls_8.block = tls_8.block->next;
                 continue;
             }
-        } else if (CurrentBlock()->locals && (tls_8.function->flags_e4 & 0x80000)) {
-            LocBlkSet *parents = tls_8.function->regions->parentBlocks;
-            LocBlkSet::const_iterator found = parents->find(tls_8.block);
-            if (found != parents->end()) {
-                opened = 0;
-            } else {
-                tls_8.block = tls_8.block->next;
-                continue;
-            }
+        } else if (CurrentBlock()->locals && (tls_8.function->flags_e4 & 0x80000)
+                   && Contains(tls_8.function->regions->parentBlocks, tls_8.block)) {
+            opened = 0;
         } else {
             tls_8.block = tls_8.block->next;
             continue;
@@ -108,14 +114,16 @@ int DebugSSymbols::db_locals(tagSYMBOL *function, int count)
             if (count >= 500 && (tls_8.function->flags_e4 & 0x80000))
                 break;
             ++count;
-            db_symbol(local->symbol, level == 1);
+            bool outermost = level == 1;
+            __assume(outermost <= 1);            // a guess: it keeps the flag a byte in a slot, where c2 else widens it in eax
+            db_symbol(local->symbol, outermost);
         }
         tls_8.block = tls_8.block->next;
         if (tls_8.block && level < tls_8.block->level)
             count = db_locals(function, count);
         if (opened)
             db_blockend();
-    }
+    } while (tls_8.block);
     return count;
 }
 }
