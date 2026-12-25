@@ -1,0 +1,53 @@
+# RdrFinalCleanup (src/reader/finalcleanup.cpp). The counts, here and in the marker, come from the original's own branch
+# counts while it compiled a set of C and C++ sources written for it (ordinary, /clr, and constant strcmp / memcmp calls,
+# __annotation, __code_seg, thread variables, vector types), fitted so that every block's sum is exact. Chosen, not measured:
+# - unoptimized compiles count four times;
+# - an edge inside the original's main piece that never ran counts once, and what the cold piece ran is led back into the
+#   main piece (0 on every edge into the cold piece);
+# - storage classes 3 and 5 have changed places in the symbol walk, and 200 of the intrinsic numbers in the test for
+#   strcmp and memcmp lie below 0xab: the original tests these first.
+# The counts of helpers are of the edges; their `entry` says nothing.
+counts ?IsPureCall@@YI_NPAUReaderState@@PAVTuple@@@Z entry=1000000 fill @1=35016 @2=95756 @5=87044 @6=8712 @9=85 @10=86959 @17=34 @18=51 @21=1 @22=50 @29=28 @30=22 @33=1 @34=86986 @37=1 @38=86985 @45=81701 @46=5284
+counts ?IsPureFunction@@YI_NPAUReaderState@@PAUtagFUNCINFO@@@Z entry=1000000 fill @1=81700 @2=1 @5=1 @6=81699 @9=1 @10=81698 @17=146 @18=81552 @25=1 @26=59638 @33=48561 @34=11077
+counts ?FindFunction@@YIPAUtagHASHENTRY@@PAUReaderState@@PAUtagSYMBOL@@@Z entry=1000000 fill @1=533 @2=1541 @3=21380 @4=60172 @5=59639 @6=2074
+counts ??$RetypeSymbol@$0A@@@YIXPAVTuple@@@Z entry=1000000 fill @9=98026 @10=1 @13=19814 @14=78212 @17=1 @18=78211 @29=10002 @30=88024 @37=88023 @38=1 @41=10002 @42=1 @57=88023 @58=0
+counts ??$MarkTreeDerefed@$0A@@@YIHPAVTuple@@PAH@Z entry=1000000 fill @9=78210 @10=1 @17=78208 @18=84594 @19=1 @20=78209 @25=77481 @26=85322 @33=37679 @34=47643 @45=47642 @46=1
+counts ?MarkSources@@YIEPAVTuple@@PAH@Z entry=1000000 fill @1=619050 @2=325115 @3=2140 @4=619050 @5=598810 @6=345355
+counts ?IsCompatible@@YIHABVTupleType@@V1@@Z entry=1000000 fill @1=3489 @2=411685 @9=403 @10=3086 @17=3086 @18=0 @25=0 @26=0 @33=0 @34=0 @41=0 @42=0 @49=0 @50=0 @61=1 @62=3085 @65=403 @66=0 @69=0 @70=0 @77=3 @78=400 @85=1 @86=399 @93=398 @94=1 @97=3 @98=2 @101=1 @102=1 @113=1 @114=401 @121=0 @122=0 @129=0 @130=0 @137=0 @138=0 @145=0 @146=0 @153=0 @154=0 @161=0 @162=0 @169=0 @170=0 @177=0 @178=0 @185=0 @186=0 @193=0 @194=0 @201=0 @202=0 @209=0 @210=0 @217=0 @218=0 @225=0 @226=0 @233=0 @234=0 @241=0 @242=0 @249=0 @250=0 @257=0 @258=0
+counts ?IsSame@TupleType@@SI_NABV1@0@Z entry=1000000 fill @1=1162789 @2=1
+counts ??$RetypeSymbol@$00@@YIXPAVTuple@@@Z entry=1000000 fill @9=882788 @10=280002 @13=261597 @14=621191 @17=1 @18=621190 @29=467334 @30=415454 @37=415174 @38=280 @41=467613 @42=1 @77=415171 @78=3
+counts ??$MarkTreeDerefed@$00@@YIHPAVTuple@@PAH@Z entry=1000000 fill @17=619049 @18=325115 @19=2140 @20=619050 @25=314295 @26=629870 @33=344437 @34=285433 @45=285432 @46=1
+counts ??$IsVector16@$0A@@@YI_NABVTupleType@@@Z entry=1000000 fill @5=598446 @6=0 @13=0 @14=0 @21=598446 @22=0 @29=0 @30=0 @37=598446 @38=0 @45=0 @46=0
+counts ??$NoteAlignment@$0A@@@YIXPAUtagSYM@@@Z entry=1000000 fill @1=272 @2=394093 @5=42 @6=230 @9=200 @10=30 @13=1 @14=29 @17=28 @18=1
+counts ?IsWriteWithSideEffects@@YI_NPAUtagSYMBOL@@@Z entry=1000000 fill @1=146 @2=13434 @9=1 @10=13433 @13=13433 @14=0 @25=0 @26=0
+counts ?NextReader@@YIPAVTuple@@PAV1@PAUtagSYM@@@Z entry=1000000 fill @1=1 @2=242917 @3=1 @4=231801 @5=0 @6=474718 @9=242776 @10=435788 @11=142 @12=474576 @17=305987 @18=604377 @25=231800 @26=372577 @37=0 @38=0 @45=0 @46=0 @53=0 @54=0 @61=0 @62=0 @73=0 @74=0
+counts ??$Overlap@$0A@@@YI_NPAUtagSYM@@0@Z entry=1000000 fill @1=0 @2=372577 @5=0 @6=0 @9=0 @10=0 @13=0 @14=0
+counts ?IsReleaseIntrinsic@@YI_NPAVTuple@@@Z entry=1000000 fill @1=1 @2=231799 @5=12205 @6=219594 @9=12048 @10=157 @13=156 @14=1
+counts ?IsStaticWithSideEffects@@YI_NPAUtagSYMBOL@@@Z entry=1000000 fill @1=461 @2=114717 @5=1 @6=114716 @9=111269 @10=3447 @17=3446 @18=1
+counts ??$IsVector16@$00@@YI_NABVTupleType@@@Z entry=1000000 fill @5=20648 @6=0 @13=0 @14=0 @21=20648 @22=0 @29=0 @30=0 @37=20648 @38=0 @45=0 @46=0
+counts ??$NoteAlignment@$00@@YIXPAUtagSYM@@@Z entry=1000000 fill @1=0 @2=157822 @5=0 @6=0 @9=0 @10=0 @13=0 @14=0 @17=0 @18=0
+# Arguments that the original does not load for these callees: the whole-program link knew that they do not read them.
+conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1
+conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0
+conv ?MakeTmpIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@111GP6IX11@Z1@Z dead=0,5
+conv ?RdrConstStrcmpIntrinsic@@YIPAVTuple@@PAUtagFUNC@@PAV1@I@Z dead=0
+conv ?RdrConstMemcmpIntrinsic@@YIPAVTuple@@PAUtagFUNC@@PAV1@@Z dead=0
+# c2's choices among registers, the order in which it gives them out, and one value left in memory.
+reg ?RdrFinalCleanup@@YIXPAUtagFUNC@@PAVTuple@@PAHH@Z _result$1#1 ebx
+reg ?RdrFinalCleanup@@YIXPAUtagFUNC@@PAVTuple@@PAHH@Z _second$1#1 ebx
+reg ?RdrFinalCleanup@@YIXPAUtagFUNC@@PAVTuple@@PAHH@Z s5736#2 edx
+reg ?RdrFinalCleanup@@YIXPAUtagFUNC@@PAVTuple@@PAHH@Z s5751#1 edx
+reg ?RdrFinalCleanup@@YIXPAUtagFUNC@@PAVTuple@@PAHH@Z _state$1#2 ecx
+reg ?RdrFinalCleanup@@YIXPAUtagFUNC@@PAVTuple@@PAHH@Z _state$1#5 ebx
+reg ?RdrFinalCleanup@@YIXPAUtagFUNC@@PAVTuple@@PAHH@Z _state$1#14 edx
+spill ?RdrFinalCleanup@@YIXPAUtagFUNC@@PAVTuple@@PAHH@Z _next$1#3
+prio ?RdrFinalCleanup@@YIXPAUtagFUNC@@PAVTuple@@PAHH@Z _integer$1 8
+prio ?RdrFinalCleanup@@YIXPAUtagFUNC@@PAVTuple@@PAHH@Z _operand$1 10
+prio ?RdrFinalCleanup@@YIXPAUtagFUNC@@PAVTuple@@PAHH@Z t5097 56
+prio ?RdrFinalCleanup@@YIXPAUtagFUNC@@PAVTuple@@PAHH@Z _next$1#1 302
+prio ?RdrFinalCleanup@@YIXPAUtagFUNC@@PAVTuple@@PAHH@Z t4858 308
+prio ?RdrFinalCleanup@@YIXPAUtagFUNC@@PAVTuple@@PAHH@Z _definition$1#3 315
+# The next line has to stand twice: with only one of them the function does not match.
+prio ?RdrFinalCleanup@@YIXPAUtagFUNC@@PAVTuple@@PAHH@Z _definition$1#2 316
+prio ?RdrFinalCleanup@@YIXPAUtagFUNC@@PAVTuple@@PAHH@Z _definition$1#2 316
+prio ?RdrFinalCleanup@@YIXPAUtagFUNC@@PAVTuple@@PAHH@Z _first$1 317
