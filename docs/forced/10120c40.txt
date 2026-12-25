@@ -1,0 +1,15 @@
+# ModPutL2Ssr (src/mod/subq_10120c40.cpp). The profile is a guess, found by a search over the branch weights: most symbols that
+# are entered by name are of kind 9 (its test stands in front of the switch: vflags 2), the key nearly always changes, buckets are
+# mostly empty, and an entry is never found in one. cse: the old key is masked again for its bucket. reg: the thread's block for
+# the last test.
+counts ?ModPutL2Ssr@@YIPAUtagSYMBOL@@PAU1@@Z entry=10000000 fill @9=2 @10=1 @17=1 @18=99 @25=1000 @26=1 @37=99 @38=1 @41=1 @42=0
+counts ?SetKey@@YIXPAUtagSYMBOL@@K@Z entry=10000000 fill @1=1 @2=99 @5=1 @6=1000 @9=1 @10=1000 @13=1 @14=1000 @21=9 @22=2 @29=1 @30=0
+counts ?TransferEntry@FESYMMAP@@QAEHPAUtagSYMBOL@@KK@Z entry=10000000 fill @9=99 @10=1 @21=9 @22=1
+counts ?GetEntry@FESYMMAP@@QAEPAUMapEntry@1@PAUtagSYMBOL@@K_N@Z entry=10000000 fill @5=30 @6=1 @9=1 @10=0
+counts ?ModHashName@@YIKPBD@Z entry=10000000 fill  @1=99 @2=1 @5=1 @6=9 @9=1 @10=3
+counts ?ModDontMergeSymbol@@YIHPAUtagSYMBOL@@@Z entry=10000000 fill vflags@1=2 v@1=2:10000,4:30000,6:10000,8:100000 @1=99 @2=1 @21=99 @22=1 @41=30 @42=1
+counts ??$MscListNew@UtagHASHBUCKET@@@@YIPAUtagHASHBUCKET@@HPAPAU0@@Z entry=10000000 fill  @1=0 @2=1 @5=1 @6=9
+counts ??$MscListNew@UtagSYMLIST@@@@YIPAUtagSYMLIST@@HPAPAU0@@Z entry=10000000 fill @5=1000 @6=1
+counts ?ModAddToSsrList@@YIXPAUtagSYMBOL@@@Z entry=10000000 fill  @1=1 @2=99 @5=1 @6=2 @9=6 @10=1
+cse ?ModPutL2Ssr@@YIPAUtagSYMBOL@@PAU1@@Z L18#5 off
+reg ?ModPutL2Ssr@@YIPAUtagSYMBOL@@PAU1@@Z t721 ecx
