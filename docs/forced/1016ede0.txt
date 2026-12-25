@@ -1,0 +1,11 @@
+# MscMergeSort<Tuple> (src/factor/mergesort.cpp). The branch counts are guesses; nobody measured them. They come from a
+# simulation of the sort on random lists of 1, 2 and 4 elements (most of 2, and nine comparisons in ten finding the pair in
+# order), with a recycled tuple for one dummy in five; that mix was found by a search for the original's registers. The two
+# inlined helpers need counts of their own. Set by hand: the aligned frame and the places of three values.
+frame ??$MscMergeSort@VTuple@@@@YIPAVTuple@@PAV0@P6IH00@ZPAPAV0@@Z align on
+counts ??$MscMergeSort@VTuple@@@@YIPAVTuple@@PAV0@P6IH00@ZPAPAV0@@Z entry=10000 @5=8940 @6=11920 @9=1060 @10=10860 @13=9725 @14=860 @15=0 @16=10860 @17=1135 @18=11445 @21=10585 @22=860 @25=10585 @26=1135 @29=9725 @30=1720 @33=860 @34=860 bi@5.0=0:0:0 bi@17.0=0:0:0 bi@29.0=0:0:0 fill
+counts ??$merge@VTuple@@@@YIPAVTuple@@PAV0@0P6IH00@ZPAPAV0@@Z entry=10585 @5=9430 @6=2155 @7=0 @8=10585 @9=11585 @10=1155 @17=1310 @18=10275 @21=1155 @22=9430 @25=10585 @26=11305 bi@25.0=0:0:0 fill
+counts ?MakeIntConst@Tuple@@SIPAV1@VTupleType@@_J@Z entry=20585 @1=16468 @2=4117 @21=20 @22=20564 @25=20543 @26=20 fill
+prio ??$MscMergeSort@VTuple@@@@YIPAVTuple@@PAV0@P6IH00@ZPAPAV0@@Z _base$1#1 first
+reg ??$MscMergeSort@VTuple@@@@YIPAVTuple@@PAV0@P6IH00@ZPAPAV0@@Z _run$1 ebx
+reg ??$MscMergeSort@VTuple@@@@YIPAVTuple@@PAV0@P6IH00@ZPAPAV0@@Z _p$1#2 edx
