@@ -1,0 +1,12 @@
+# symtablook (src/p2symtab/subq_1011fba0.cpp). The branch counts are guesses, found by a search from the original's
+# registers and block order; nobody measured them. The inlined helpers need counts of their own. Set by hand: the
+# aligned frame, the places of `lock` and `locked` in the register allocation, and in the marker the order of the blocks.
+frame ?symtablook@@YIPAUtagSYMBOL@@PAUtagMOD@@PAUtagSYMTAB@@K@Z align on
+counts ?symtablook@@YIPAUtagSYMBOL@@PAUtagMOD@@PAUtagSYMTAB@@K@Z entry=1000 fill @1=1 @2=0 @5=1 @6=9 @13=1 @14=9 @17=1 @18=2 @21=1 @22=9 @29=1 @30=2 @41=1 @42=9 @45=1 @46=2 @53=2 @54=1 @57=1 @58=0 @61=2 @62=1 @65=1 @66=0 @81=1 @82=2
+counts ?AcquireShared@rwlock@@QAEXXZ entry=1000 fill @5=9 @6=1
+counts ?FindEntry@@YIPAUtagSSRMAP@@KPAUtagMOD@@@Z entry=1000 fill @1=1 @2=9 @5=1 @6=30 @9=1 @10=1000
+counts ?GetL2Ssr@tagSSRMAP@@QAEPAUtagSYMBOL@@XZ entry=1000 fill @5=1 @6=3
+counts ?AcquireExclusive@rwlock@@QAEXXZ entry=1000 fill @5=1 @6=99
+prio ?symtablook@@YIPAUtagSYMBOL@@PAUtagMOD@@PAUtagSYMTAB@@K@Z _lock$1 23
+prio ?symtablook@@YIPAUtagSYMBOL@@PAUtagMOD@@PAUtagSYMTAB@@K@Z _locked$1 27
+counts ?ReleaseInline@rwlock@@QAEXXZ entry=1000 fill @1=1 @2=9 @9=1 @10=9
