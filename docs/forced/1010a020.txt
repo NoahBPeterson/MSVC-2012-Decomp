@@ -1,0 +1,27 @@
+# EhStateNumbering (src/ehexcept/state_numbering_b198.cpp). No count here is a measured one as it stands: a search began at
+# the counts of the original's branches while it compiled ordinary C++, made to add up at every block, and changed their
+# odds until the registers came out. A counts line that names a helper is one copy of it in line (Site in the source
+# tells the copies apart), and its entry is the number of visits there.
+# Not given by the counts: the arguments that two callees ignore, where the registers are saved, one load that is copied
+# from a register, the place of the loop variable e, and five registers.
+conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1
+conv ?NumOPPUSHSTATE@@YIHPAVTuple@@HH@Z dead=2
+shrinkwrap ?EhStateNumbering@@YIXPAUtagFUNC@@@Z off
+cse ?EhStateNumbering@@YIXPAUtagFUNC@@@Z L140#2 off
+prio ?EhStateNumbering@@YIXPAUtagFUNC@@@Z _e$1 last
+reg ?EhStateNumbering@@YIXPAUtagFUNC@@@Z _sym$1#1 eax
+reg ?EhStateNumbering@@YIXPAUtagFUNC@@@Z t2106#1 eax
+reg ?EhStateNumbering@@YIXPAUtagFUNC@@@Z t2090#1 ecx
+reg ?EhStateNumbering@@YIXPAUtagFUNC@@@Z t2099#1 ecx
+reg ?EhStateNumbering@@YIXPAUtagFUNC@@@Z _last$1 edx
+counts ?EhStateNumbering@@YIXPAUtagFUNC@@@Z entry=10000000 fill L13#1=10000000/0 @11=10 @12=9999990 L16#1=2159580/3130406600 @9=9999990 @10=3122566190 @23=0 @24=10000000 L27#1=21234/298194040 L29#1=674/298214600 @21=10000000 @22=288215274 L231#1=9999440/560 @499=9999988 @500=12 L246#1=9700000/300000 L267#1=0/10000000 L267#2=9998653/1347 L38#1=18/14561766 L39#1=14124913/436853 L41#1=0/14124913 L41#2=14124913/0 L63#1=22166054/0 L77#1=10317505/0 L82#1=6286947/4029522 L85#1=6286932/15 L90#1=6266419/20528 L93#1=6213453/52966 L95#1=4349418/1864035 L98#1=20704609/2071 @251=27270 @252=20677339 L101#1=6617/68917850 @249=20677339 @250=48247128 L97#1=6211382/14493227 L131#1=2/739464 L111#2=0/0 L138#2=0/106 L161#1=2/939645 L185#1=405828/3 L190#1=46411/359420 L202#1=53600/1 @519=0 @520=300000 L248#1=300899/4 @517=300000 @518=903 @483=0 @484=560 L236#1=3774860/6003 @481=560 @482=3780303 L85#2=2/13 L185#2=1/2 @411=1 @412=1 @409=1 @410=1 L243#1=1/12 L243#2=1/11 L243#3=1/10 @497=12 @498=1 L267#3=404/943 L69#1=0/0 L69#2=0/0 L69#3=0/0 L69#4=0/0 @159=0 @160=0 @157=0 @158=0 L80#1=0/1042 L80#2=1/1 L44#1=0/0 L44#2=0/0 L44#3=0/0 L43#1=0/0 L47#1=0/0 L55#1=15/3 L55#2=1/2 L55#3=1/1 L63#2=0/0 @127=0 @128=0 @125=0 @126=0 L66#1=0/0 @335=1 @336=1 @333=1 @334=1 L169#1=1/1 L173#1=1/1 L173#2=0/1 L173#3=0/1 L174#1=1/1 L254#1=1/0 switch@L29=0:598354,29:10317505,31:14561784,32:7483259,38:8041140,81:2030248,82:8751,83:119233,84:1094,85:939647,86:405831,87:53601,89:739466,90:21878,94:547,95:547,97:1094,99:547,100:547,104:23916675,106:459431,123:1303912,124:222059,default:226988124
+counts ?CalledFunction@@YIPAUtagSYMBOL@@PBVTuple@@@Z entry=10317505 fill @1=10316473 @2=1032 @13=10316440 @14=10 @21=10 @22=0
+counts ??$KindMask@$0BE@@@YIHPBVTuple@@H@Z entry=10316473 fill @1=10316450 @2=23
+counts ??$HasUsedResult@$00@@YI_NPBVTuple@@@Z entry=1864035 fill @1=55921 @2=1808114 @13=526161 @14=1227710
+counts ?RecordCall@@YIXPAVTuple@@PAUThreadState@@H@Z entry=2 fill @3=1 @4=1 @13=0 @14=2 @21=1 @22=1 @5=2 @6=0 @1=1 @2=1
+counts ??$HasUsedResult@$01@@YI_NPBVTuple@@@Z entry=4 fill @1=1 @2=3 @13=1 @14=1
+counts ??$IsWvmCompiland@$01@@YI_NPBUThreadState@@@Z entry=2 fill @1=1 @2=1 @5=0 @6=1
+counts ??$IsBefore@$00@@YI_NPBVTuple@@0@Z entry=580927 fill @1=580926 @2=1
+counts ??$MarkResults@$00@@YIXPAVTuple@@0@Z entry=580926 fill @9=580924 @10=2 @15=1 @16=1 @25=1319275 @26=3970 @13=1 @14=1323247
+counts ??$KindMask@$0L@@@YIHPBVTuple@@H@Z entry=1323248 fill @1=1323245 @2=3
+counts ??$MarkResults@$01@@YIXPAVTuple@@0@Z entry=297 fill @9=1 @10=296 @15=207 @16=89 @25=265856 @26=88352969 @13=89 @14=88909265
