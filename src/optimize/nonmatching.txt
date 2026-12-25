@@ -1,3 +1,2 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100a9020  open  89%
 100aca70  open  88% regalloc: whole body; compared path by path for each opcode, no difference in calls, arguments, stores, conditions. Left: registers and stack slots, the profile's block order and copies, some fields read again (type words, src->next), an unread store of a constant's value in the MUL case
