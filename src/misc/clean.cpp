@@ -1,7 +1,8 @@
-// MscClean (misc.obj): register/memory/immediate copy propagation, redundant-copy removal,
-// load-immediate shortening, and simple branch cleanup across a function's tuple stream.
-#pragma warning(disable: 4996)
-
+// build: ltcg
+// MscClean (misc.obj): the last clean-up walk over a function's instructions. It keeps groups of registers that hold the
+// same value, together with the memory operands and constants known to hold it too, and uses them to replace operands
+// by cheaper registers, to drop copies whose value is there already, and to shorten loads of constants. On the way it
+// drops branches to the next instruction.
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBV;
@@ -9,11 +10,15 @@ enum tagMEMPOOL { MEMPOOL_ZERO = 0 };
 
 class TupleType {
 public:
-    unsigned bits;
+    unsigned bits;                      // bits 0..11 the size in bytes, 12..16 the base type
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
     static bool EquivType(const TupleType &a, const TupleType &b);
     __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
     __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
 };
+
+// The size, read in place (the member function gives the shift another place).
+#define SIZE(type) ((unsigned short)(type).bits & 0xfff)
 
 class Tuple {
 public:
@@ -26,19 +31,16 @@ public:
     unsigned char condition;            // 0x0f
     TupleType type;                     // 0x10
     int field_14;                       // 0x14
-    union { Tuple *prev; Tuple *ud_link; }; // 0x18
+    union { Tuple *prev; Tuple *link; };        // 0x18: of an operand in a group's list: the next one
     unsigned operandFlags;              // 0x1c
     unsigned short line;                // 0x20
     unsigned short field_22;            // 0x22
-    union { int field_24; tagSYM *sym; tagSYMBOL *labelSym; tagBV *bv; }; // 0x24
-    union { int field_28; tagSYM *reg; };           // 0x28
-    union { int field_2c; tagSYM *indirectSym; };   // 0x2c
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-    int field_38;                                   // 0x38
-    Tuple *condSetterList;                          // 0x3c
-
-    __forceinline __int64 GetValue() const { return *(const __int64 *)&field_28; }
+    union { int field_24; tagSYM *sym; tagSYMBOL *labelSym; tagBV *bv; };       // 0x24
+    union { __int64 value; struct { union { int field_28; tagSYM *reg; }; tagSYM *indirectSym; }; };    // 0x28, 0x2c
+    Tuple *src;                         // 0x30
+    Tuple *dst;                         // 0x34
+    int field_38;                       // 0x38
+    Tuple *condSetterList;              // 0x3c
 
     unsigned char get_kind();
     TupleType &get_tupleType();
@@ -58,25 +60,38 @@ public:
     static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
 };
 
+#pragma pack(push, 1)
 struct tagSYMBOL {
     char field_0[0x37];
     Tuple *label;                       // 0x37
 };
+#pragma pack(pop)
 
 struct tagSYM {
-    char field_0[0x08];
+    TupleType type;                     // 0x00
+    char field_4[4];
     unsigned char kind;                 // 0x08
     char field_9[3];
-    tagSYM *base;                       // 0x0c (also variable id for memory symbols)
+    tagSYM *base;                       // 0x0c: the whole register, or a memory symbol's variable
     char field_10[0x10];
     unsigned number;                    // 0x20
-    int offset;                         // 0x24 (bitSize for register symbols)
-    int size;                           // 0x28 (byteSize / regSize)
+    int size;                           // 0x24: a register's, in bits
+    int offset;                         // 0x28: a register's, in bits
     char field_2c[8];
-    tagSYM *nextMember;                 // 0x34
+    tagSYM *nextMember;                 // 0x34: the next register with the same value
     tagSYM *nextGroup;                  // 0x38
-    Tuple *uses;                        // 0x3c
+    Tuple *uses;                        // 0x3c: the operands with the same value
     char field_40[0x64 - 0x40];
+};
+
+struct tagSBV {
+    tagSBV *next;
+    unsigned long firstBit;
+    unsigned __int64 bits;
+};
+
+struct tagBV {
+    tagSBV *head;
 };
 
 struct tagBLOCK {
@@ -106,43 +121,275 @@ struct ThreadState {
     tagSYM *registers;                  // 0x113f4
 };
 
-extern __declspec(thread) ThreadState tls_0;
+__declspec(thread) ThreadState tls_0;
 extern const unsigned char Opcode_numdsts[];
+extern const unsigned __int64 BIT_masks[];
 extern const TupleType g_103e7370, g_103e736c, g_103e7368;
 
-void __fastcall MdmInitClean();
-void __fastcall MdmEndClean();
-int __fastcall MdmOptimizeVMInstr(Tuple *t);
-int __fastcall MdmOptimizeRedundantMoveZero(Tuple *t);
-tagSYM *__fastcall MscFindGroup(tagSYM *sym, tagSYM *groups);
-unsigned __fastcall PpSsaRegEncodingCost(unsigned long reg);
-int __fastcall MdmCanReplaceOperandWithReg(Tuple *t, Tuple *opnd, tagSYM *reg);
-unsigned long __fastcall MapOpcode(unsigned long op);
-int __fastcall SymCmpSym(tagSYM *a, tagSYM *b);
-int __fastcall MscCanReplaceMemWithReg(Tuple *t, Tuple *use, tagSYM *reg, int isReg);
-tagSYM *__fastcall RegGetSubReg(tagSYM *reg, int regSizeBits, int offset);
-void __fastcall MdmFixOpcodeForMemToReg(Tuple *t, Tuple *src);
-int __fastcall MdmReplaceImmedWithReg(Tuple *t, Tuple *imm, tagSYM *reg);
-int __fastcall ItfPartialInterf(Tuple *a, Tuple *b);
-unsigned char __fastcall SbvTestBit(tagBV *bv, unsigned long bit);
-Tuple *__fastcall MdmRemoveOrModifyDef(Tuple *t, tagSYM *sym);
-int __fastcall MemOpndNotValid(Tuple *operand, Tuple *written);
-int __fastcall MdmCanShortenLoadImmedWithReg(Tuple *t, Tuple *other, tagSYM *reg);
-int __fastcall MdmShortenLoadImmedWithReg(Tuple *t, Tuple *known, tagSYM *reg);
-Tuple *__fastcall MdmGetLoadedImmed(Tuple *t, tagSYM **outReg);
-tagSYM *__fastcall AddToGroups(tagSYM *groups, tagSYM *sym, Tuple *use);
+void MdmInitClean();
+void MdmEndClean();
+int MdmOptimizeVMInstr(Tuple *t);
+int MdmOptimizeRedundantMoveZero(Tuple *t);
+int MdmCanReplaceOperandWithReg(Tuple *t, Tuple *opnd, tagSYM *reg);
+unsigned long MapOpcode(unsigned long op);
+int MscCanReplaceMemWithReg(Tuple *t, Tuple *use, tagSYM *reg, int isReg);
+tagSYM *RegGetSubReg(tagSYM *reg, int regSizeBits, int offset);
+void MdmFixOpcodeForMemToReg(Tuple *t, Tuple *src);
+int MdmReplaceImmedWithReg(Tuple *t, Tuple *imm, tagSYM *reg);
+Tuple *MdmRemoveOrModifyDef(Tuple *t, tagSYM *sym);
+int MdmShortenLoadImmedWithReg(Tuple *t, Tuple *known, tagSYM *reg);
 
-static __forceinline bool IsExtendedBranch(unsigned op)
+// Checked reads. A read through a pointer means that the pointer is not null; said as a hint behind the load, it keeps the
+// loaded value apart from the test that uses it.
+static __forceinline unsigned char KindOf(Tuple *t)
 {
-    return op >= 0x71d || op == 0x627 || op == 0x63f || op == 0x6ae || op == 0x6af;
+    unsigned char kind = t->kind;
+    __assume(t != 0);
+    return kind;
 }
 
-static __forceinline bool IsCondBranch(Tuple *t)
+static __forceinline __int64 ValueOf(Tuple *t)
+{
+    __int64 value = t->value;
+    __assume(t != 0);
+    return value;
+}
+
+// Fields that only one kind of operand has.
+static __forceinline int AddrOf(Tuple *t)
+{
+    return KindOf(t) == 3 ? t->field_24 : 0;
+}
+
+static __forceinline int Field38Of(Tuple *t)
+{
+    return KindOf(t) == 6 ? t->field_38 : 0;
+}
+
+static __forceinline tagSYM *RegOf(Tuple *t)
+{
+    __assume(t->kind == 1);
+    return t->reg;
+}
+
+static __forceinline ThreadState *State()
+{
+    ThreadState *state = &tls_0;
+    __assume(state != 0);
+    return state;
+}
+
+static __forceinline unsigned short LineOf(Tuple *t)
+{
+    unsigned short line = t->line;
+    __assume(t != 0);
+    return line;
+}
+
+static __forceinline bool RegsOverlap(tagSYM *a, tagSYM *b)
+{
+    return a == b || (a->offset < b->offset + b->size && b->offset < a->offset + a->size);
+}
+
+// Bodies of small callees, as the whole-program link saw them: the caller then knows which registers they leave alone.
+// Their proven texts are in src/ssapeeps/encoding.cpp, src/tuple/search.cpp and src/misc/.
+__declspec(noinline) unsigned char Tuple::get_kind() { return kind; }
+__declspec(noinline) TupleType &Tuple::get_tupleType() { return type; }
+
+__declspec(noinline) Tuple *Tuple::FindNextInstr(Tuple *t)
+{
+    for (t = t->next; t; t = t->next)
+        if (t->flags & 1)
+            return t;
+    return 0;
+}
+
+__declspec(noinline) int Tuple::HasBranchLabel(Tuple *t)
+{
+    Tuple *src = t->src;
+    int found = 0;
+    unsigned char kind = src->kind;
+    __assume(src != 0);
+    if (kind == 4 && src->sym->kind == 3 && src->labelSym->label)
+        found = 1;
+    return found;
+}
+
+__declspec(noinline) unsigned char SbvTestBit(tagBV *bv, unsigned long bit)
+{
+    tagSBV *node = bv->head;
+    unsigned long first = bit & ~63;
+    while (node && node->firstBit < first)
+        node = node->next;
+    if (!node || node->firstBit != first)
+        return 0;
+    return (node->bits & BIT_masks[bit & 63]) != 0;
+}
+
+// Is `t` a memory symbol / a constant, and the same one?
+static __forceinline bool SameSym(tagSYM *sym, Tuple *t)
+{
+    return KindOf(t) == 2 && sym->base == t->sym->base && sym->offset == t->sym->offset;
+}
+
+static __forceinline bool SameImmed(Tuple *t, Tuple *immed)
+{
+    return KindOf(t) == 7 && ValueOf(t) == ValueOf(immed);
+}
+
+// The next ones are short stand-ins. What counts is that c2 sees functions that only read.
+__declspec(noinline) int SymCmpSym(tagSYM *a, tagSYM *b)
+{
+    if (a == b)
+        return 0;
+    if (!a || !b)
+        return a ? 1 : -1;
+    return a->number < b->number ? -1 : 1;
+}
+
+__declspec(noinline) int Tuple::CmpLeafs(Tuple *a, Tuple *b)
+{
+    if (a == b)
+        return 0;
+    if (!a || !b)
+        return a ? 1 : -1;
+    if (a->kind != b->kind)
+        return a->kind < b->kind ? -1 : 1;
+    if (a->kind == 6) {
+        int order = CmpLeafs(a->src, b->src);
+        return order ? order : CmpLeafs(a->dst, b->dst);
+    }
+    return SymCmpSym(a->sym, b->sym);
+}
+
+__declspec(noinline) int ItfPartialInterf(Tuple *a, Tuple *b)
+{
+    for (; a && b; a = a->src, b = b->src)
+        if (a->kind == b->kind && (a->reg == b->reg || a->sym == b->sym))
+            return 1;
+    return 0;
+}
+
+__declspec(noinline) Tuple *Tuple::FindSrcRegInterf(Tuple *t, tagSYM *reg)
+{
+    tagSYM *base = reg->base;
+    Tuple *p;
+    for (p = t->src; p; p = p->next) {
+        if (p->kind == 1 && p->reg && p->reg->base == base && RegsOverlap(p->reg, reg))
+            break;
+        if (p->kind == 10 && SbvTestBit(p->bv, base->number))
+            break;
+    }
+    return p;
+}
+
+__declspec(noinline) Tuple *Tuple::FindDstRegInterf(Tuple *t, tagSYM *reg)
+{
+    tagSYM *base = reg->base;
+    Tuple *p;
+    for (p = t->dst; p; p = p->next) {
+        if (p->kind == 1) {
+            if (p->reg && p->reg->base == base && RegsOverlap(p->reg, reg))
+                break;
+        } else if (p->kind == 10 && SbvTestBit(p->bv, base->number)) {
+            break;
+        }
+    }
+    return p;
+}
+
+__declspec(noinline) int MdmCanShortenLoadImmedWithReg(Tuple *t, Tuple *known, tagSYM *reg)
+{
+    __int64 diff = t->src->value - known->value;
+    if ((unsigned __int64)(diff + 0x80) > 0xff || reg->size < 32)
+        return 0;
+    return (diff == 0) * 2 + 2 - (reg->base->number >= 9 && reg->base->number <= 16);
+}
+
+__declspec(noinline) unsigned PpSsaRegEncodingCost(unsigned long reg)
+{
+    if (reg < 5)
+        return 1;
+    if (reg <= 0x10 || (reg > 0x77 && (reg <= 0x7f || reg - 0x98 <= 7)))
+        return 2;
+    return 1;
+}
+
+__declspec(noinline) tagSYM *MscFindGroup(tagSYM *sym, tagSYM *groups)
+{
+    for (; groups; groups = groups->nextGroup)
+        for (tagSYM *member = groups; member; member = member->nextMember)
+            if (member == sym)
+                return groups;
+    return 0;
+}
+
+static __forceinline tagSYM *FindGroup(tagSYM *sym, tagSYM *groups)
+{
+    for (; groups; groups = groups->nextGroup)
+        for (tagSYM *member = groups; member; member = member->nextMember)
+            if (member == sym)
+                return groups;
+    return 0;
+}
+
+static __forceinline int OpndNotValid(Tuple *operand, Tuple *written)
+{
+    if (KindOf(written) != 1)
+        return ItfPartialInterf(written, operand);
+    if (KindOf(operand) == 6) {
+        tagSYM *base = RegOf(written)->base;
+        Tuple *leaf = operand->src;
+        if (leaf && leaf->kind == 1 && leaf->reg->base == base)
+            return 1;
+        leaf = operand->dst;
+        if (leaf && leaf->reg->base == base)
+            return 1;
+    }
+    return 0;
+}
+
+__declspec(noinline) int MemOpndNotValid(Tuple *operand, Tuple *written)
+{
+    return OpndNotValid(operand, written);
+}
+
+__declspec(noinline) tagSYM *AddToGroups(tagSYM *groups, tagSYM *sym, Tuple *use)
+{
+    tagSYM *group = FindGroup(sym, groups);
+    if (!group) {
+        sym->nextMember = 0;
+        sym->nextGroup = groups;
+        use->link = 0;
+        groups = sym;
+        sym->uses = use;
+    } else {
+        use->link = group->uses;
+        do {
+            group->uses = use;
+            group = group->nextMember;
+        } while (group);
+    }
+    return groups;
+}
+
+// A stand-in for MdmGetLoadedImmed (src/lower/savant_b48.cpp): it stores through `res` and does not keep the address.
+__declspec(noinline) Tuple *MdmGetLoadedImmed(Tuple *t, tagSYM **res)
+{
+    if (t->opcode != 0x13b || t->dst->kind != 1)
+        return 0;
+    *res = t->dst->reg;
+    return t->src;
+}
+
+// A branch with a condition. (The number tells the calls apart: every call has run counts of its own.)
+template <int Site> static __forceinline bool IsCondBranch(Tuple *t)
 {
     if (t->condSetterList)
         return true;
-    unsigned op = t->opcode;
-    return op == 0x54d || (op > 0x5bb && !IsExtendedBranch(op));
+    return t->opcode == 0x54d ||
+           (t->opcode > 0x5bb && !(t->opcode >= 0x71d || t->opcode == 0x627 || t->opcode == 0x63f ||
+                                   t->opcode == 0x6ae || t->opcode == 0x6af));
 }
 
 static __forceinline Tuple *BranchTarget(Tuple *t)
@@ -150,418 +397,428 @@ static __forceinline Tuple *BranchTarget(Tuple *t)
     return t->src->labelSym->label;
 }
 
-static __forceinline bool IsVectorType(const TupleType &type)
+// A vector type, or one of the base types 12 to 14 when it fits an XMM register.
+template <int Site> static __forceinline int IsVectorType(const TupleType &type)
 {
-    if (TupleType::EquivType(type, g_103e7370) ||
-        TupleType::EquivType(type, g_103e736c) ||
-        TupleType::EquivType(type, g_103e7368))
-        return true;
-    return (((type.bits >> 12) & 0x1f) == 12 && ((unsigned short)type.bits & 0xfff) <= 16) ||
-           (((type.bits >> 12) & 0x1f) == 13 && ((unsigned short)type.bits & 0xfff) <= 16) ||
-           (((type.bits >> 12) & 0x1f) == 14 && ((unsigned short)type.bits & 0xfff) <= 16);
+    return TupleType::EquivType(type, g_103e7370) || TupleType::EquivType(type, g_103e736c) ||
+           TupleType::EquivType(type, g_103e7368) ||
+           (type.BaseType() == 12 && type.Size() <= 16) ||
+           (type.BaseType() == 13 && type.Size() <= 16) ||
+           (type.BaseType() == 14 && type.Size() <= 16);
 }
 
-static __forceinline bool IsTupCopy(Tuple *t)
+// MscIsTupCopy (src/misc/istupcopy.cpp).
+template <int Site> static __forceinline int IsTupCopy(Tuple *t, unsigned long opcode)
 {
-    switch ((unsigned)t->opcode) {
-    case 0x13c: case 0x13d: case 0x142: case 0x143:
+    switch (opcode) {
+    case 0x13b: case 0x13c: case 0x13d: case 0x142: case 0x143:
     case 0x15e: case 0x15f: case 0x326: case 0x327: case 0x32a:
     case 0x344: case 0x345:
-        return true;
+        return 1;
     case 0x32b:
-        return true;
+        return 1;
     case 0x151: case 0x33c:
-        if (!IsVectorType(t->src->type) || !IsVectorType(t->dst->type))
-            return false;
+        if (!IsVectorType<0>(t->src->type) || !IsVectorType<0>(t->dst->type))
+            return 0;
         // fall through
     case 0x154: case 0x159: case 0x33e: case 0x342:
         if (t->type.Size() < 16)
-            return true;
+            return 1;
         break;
     }
-    return false;
+    return 0;
 }
 
-static __forceinline bool TryInvertBranchPair(Tuple *cond, Tuple *uncond, Tuple **outNext)
+static __forceinline bool SameMemOpnd(Tuple *src, Tuple *def)
 {
-    if (uncond->next && uncond->next->kind == 0x1a &&
-        BranchTarget(cond) == uncond->next) {
-        Tuple::InvertCBranch(cond);
-        Tuple::ReplaceBranchTarget(cond, BranchTarget(uncond), 0);
-        Tuple::RemoveBranch(uncond);
-        *outNext = cond->next;
-        return true;
-    }
-    return false;
+    if (src->get_kind() == 2)
+        return KindOf(def) == 2 && SameSym(src->sym, def);
+    return KindOf(def) == 6 && Field38Of(def) == src->field_38 &&
+           ((def->operandFlags ^ src->operandFlags) & 0xf) == 0 &&
+           SymCmpSym(src->indirectSym, def->indirectSym) == 0 &&
+           Tuple::CmpLeafs(src->src, def->src) == 0 && Tuple::CmpLeafs(src->dst, def->dst) == 0;
 }
 
-static __forceinline bool TypesCompatibleForMemToReg(const TupleType &srcType, const TupleType &defType)
+// A stand-in: the caller has to see that the callee only reads, and that it uses ecx.
+__declspec(noinline) bool TupleType::EquivType(const TupleType &a, const TupleType &b)
 {
-    unsigned srcBase = srcType.BaseType();
-    unsigned defBase = defType.BaseType();
-    if ((srcBase == 5) != (defBase == 5))
-        return false;
-    if ((srcBase == 0xf) != (defBase == 0xf))
-        return false;
-    if (IsVectorType(srcType) || IsVectorType(defType))
-        return false;
-    if ((defType.bits & 0x1f000) == 0x5000 && srcType.Size() > 8)
-        return false;
-    return true;
+    return a.BaseType() == b.BaseType() && a.Size() == b.Size();
 }
 
-static __forceinline bool MemOpndsMatch(Tuple *src, Tuple *def)
+static __forceinline int IsIntegral(const TupleType &type)
 {
-    if (src->get_kind() == 2) {
-        if (def->kind != 2)
-            return false;
-        return src->sym->base == def->sym->base && src->sym->size == def->sym->size;
-    }
-    if (def->kind != 6)
-        return false;
-    if (src->field_38 != def->field_38)
-        return false;
-    if (((src->operandFlags ^ def->operandFlags) & 0xf) != 0)
-        return false;
-    if (SymCmpSym(src->indirectSym, def->indirectSym) != 0)
-        return false;
-    if (Tuple::CmpLeafs(src->src, def->src) != 0)
-        return false;
-    if (Tuple::CmpLeafs(src->dst, def->dst) != 0)
-        return false;
-    return true;
+    int mask = (1 << type.BaseType()) & 0x1e;
+    __assume(mask <= 0x1e);
+    return mask;
 }
 
-static __forceinline bool IsSameMemRefDefKilled(Tuple *def, Tuple *dst)
+// Whether a use of memory with type `use` may read a register that was stored there with type `def`.
+static __forceinline bool CompatibleTypes(const TupleType &use, const TupleType &def, tagSYM *reg, unsigned short useSize)
 {
-    if (dst->kind == 1) {
-        if (def->kind == 6) {
-            tagSYM *base = dst->reg->base;
-            if (def->src && def->src->kind == 1 && def->src->reg->base == base)
+    if ((use.BaseType() == 5) != (def.BaseType() == 5))
+        return false;
+    int useIs15 = 0;
+    if (use.BaseType() == 15)
+        useIs15 = 1;
+    int defIs15 = 0;
+    if (def.BaseType() == 15)
+        defIs15 = 1;
+    if (useIs15 != defIs15)
+        return false;
+    if (IsVectorType<1>(use) != IsVectorType<1>(def))
+        return false;
+    return (reg->type.bits & 0x1f000) != 0x5000 || useSize <= 8;
+}
+
+static __forceinline bool CanReadFromGroup(Tuple *t, Tuple *src, Tuple *def, tagSYM *group)
+{
+    if (!SameMemOpnd(src, def) || !MscCanReplaceMemWithReg(t, src, group, 1))
+        return false;
+    if (def->type.Size() < src->type.Size())
+        return false;
+    if (src->type.Size() != def->type.Size() && (!IsIntegral(src->type) || !IsIntegral(def->type)))
+        return false;
+    return CompatibleTypes(src->get_tupleType(), def->type, group, src->type.Size());
+}
+
+// Replaces one source operand of `t` by a register of the groups. True when it did; `next` is then where to go on.
+static __forceinline bool ReplaceSource(Tuple *t, tagSYM *groups, tagSYM *&reg, Tuple *&next)
+{
+    for (Tuple *src = t->src; src; src = src->next) {
+        tagSYM *g;
+        Tuple *def;
+        switch (src->kind) {
+        case 1:
+            reg = src->reg;
+            g = FindGroup(reg, groups);
+            if (g && reg != g && g->base->number != 5 &&
+                PpSsaRegEncodingCost(reg->base->number) >= PpSsaRegEncodingCost(g->base->number) &&
+                MdmCanReplaceOperandWithReg(t, src, g)) {
+                Tuple::ReplaceSrc(t, src, Tuple::MakeReg(0x4fb, src->type, g, g));
+                if (t->opcode == 0x13b && t->type.Size() == 8 && reg->size == 0x40 && g->size == 0x80 &&
+                    g->number <= 0xbf && g->number >= 0x90) {
+                    t->src->type.bits = (t->src->type.bits & 0xfffff010) | 0x10;
+                    t->opcode = MapOpcode(0x151);
+                }
+                next = t;
                 return true;
-            if (def->dst && def->dst->reg->base == base)
+            }
+            break;
+        case 2:
+        case 6:
+            if ((src->operandFlags & 0x100) || t->opcode == 0x13e)
+                break;
+            def = 0;
+            for (g = groups; g; g = g->nextGroup) {
+                for (def = g->uses; def; def = def->link)
+                    if (CanReadFromGroup(t, src, def, g))
+                        break;
+                if (def)
+                    break;
+            }
+            if (def) {
+                int offset = g->offset / 8 * 8;
+                tagSYM *sub = RegGetSubReg(g, SIZE(src->type) * 8, offset);
+                Tuple::ReplaceSrc(t, src, Tuple::MakeReg(0x4fb, src->type, sub, sub));
+                Tuple *before = t->prev;
+                MdmFixOpcodeForMemToReg(t, src);
+                next = before->next;
                 return true;
-        }
-        return false;
-    }
-    return ItfPartialInterf(dst, def) != 0;
-}
-
-// @ 0x1013fa90 open 83% (whole hot+cold body; 35/37 calls exact, AddToGroups 3->1 and FindNext 2->1 merged by /O1; remaining diffs: PGO hot/cold split, 0x32a..0x345 jtbl, push/pop vs mov imm)
-void __fastcall MscClean(tagFUNC *func)
-{
-    tagSYM *groups = 0;
-    int mergeGroups = 0;
-    tagSYM *srcGroup;
-    tagSYM *srcReg;
-    tagSYM *dstReg;
-    int inRegion = 0;
-
-    for (Tuple *pragma = Tuple::FindNext(func->graph->first->first, 0x16);
-         pragma;
-         pragma = Tuple::FindNext(pragma, 0x16)) {
-        if (pragma->opcode == 0x595) {
-            inRegion = 1;
+            }
+            break;
+        case 3:
+            def = 0;
+            for (g = groups; g; g = g->nextGroup) {
+                for (def = g->uses; def; def = def->link)
+                    if (KindOf(def) == 3 && AddrOf(def) == src->field_24)
+                        break;
+                if (def)
+                    break;
+            }
+            if (def) {
+                Tuple::ReplaceSrc(t, src, Tuple::MakeReg(0x4fb, src->type, g, g));
+                next = t;
+                return true;
+            }
+            break;
+        case 7:
+            def = 0;
+            for (g = groups; g; g = g->nextGroup) {
+                for (def = g->uses; def; def = def->link)
+                    if (KindOf(def) == 7 && SameImmed(def, src))
+                        break;
+                if (def)
+                    break;
+            }
+            if (def && MdmReplaceImmedWithReg(t, src, g)) {
+                next = t;
+                return true;
+            }
             break;
         }
     }
+    return false;
+}
+
+// Whether the register that `dst` writes and `b` share bits.
+static __forceinline bool Overlaps(Tuple *dst, tagSYM *b)
+{
+    return RegOf(dst) == b || (RegOf(dst)->offset < b->offset + b->size &&
+                                b->offset < RegOf(dst)->offset + RegOf(dst)->size);
+}
+
+static __forceinline bool Writes(Tuple *dst, tagSYM *reg)
+{
+    return (dst->kind == 1 && dst->reg->base == reg->base && Overlaps(dst, reg)) ||
+           (dst->kind == 0xa && SbvTestBit(dst->bv, reg->base->number));
+}
+
+// The branch `cond` round the jump `jump`: one branch the other way round to the jump's target.
+static __forceinline void JoinBranches(Tuple *cond, Tuple *jump, Tuple *&next)
+{
+    Tuple::InvertCBranch(cond);
+    Tuple::ReplaceBranchTarget(cond, BranchTarget(jump), 0);
+    Tuple::RemoveBranch(jump);
+    next = cond->next;
+}
+
+// Takes the operands that `t` changes off the list of group `g`.
+static __forceinline void RemoveChangedUses(Tuple *t, tagSYM *g)
+{
+    Tuple *prevDef = 0;
+    for (Tuple *def = g->uses; def; ) {
+        Tuple *nextDef = def->link;
+        bool killed = false;
+        if (KindOf(def) != 7 && KindOf(def) != 3)
+            for (Tuple *dst = t->dst; dst; dst = dst->next)
+                if (OpndNotValid(def, dst)) {
+                    killed = true;
+                    break;
+                }
+        if (!killed)
+            prevDef = def;
+        else if (prevDef)
+            prevDef->link = nextDef;
+        else {
+            tagSYM *member = g;
+            do {
+                member->uses = nextDef;
+                member = member->nextMember;
+            } while (member);
+        }
+        def = nextDef;
+    }
+}
+
+// Takes the registers that `t` writes out of group `g`, and the group out of the list when nothing is left to know. True
+// when that changed the code: `next` is then where to go on.
+static __forceinline bool RemoveWrittenRegs(Tuple *t, tagSYM *g, tagSYM *&prevGroup, tagSYM *nextGroup, tagSYM *&groups,
+                                            int isCopy, tagSYM *&srcGroup, Tuple *&next)
+{
+    tagSYM *prevMember = 0;
+    for (tagSYM *member = g; member; ) {
+        tagSYM *nextMember = member->nextMember;
+        int count = t->opcode == 0 || t->opcode >= 0x4f5 ? 100 : Opcode_numdsts[t->opcode];
+        Tuple *dst = t->dst;
+        bool killed = false;
+        for (int i = 0; dst && i < count; dst = dst->next, ++i)
+            if (Writes(dst, member)) {
+                killed = true;
+                break;
+            }
+        if (killed) {
+            if (dst == t->dst) {
+                Tuple *changed = MdmRemoveOrModifyDef(t, member);
+                if (changed) {
+                    next = changed;
+                    if (changed->kind == 0x11 && !IsCondBranch<3>(changed) && Tuple::HasBranchLabel(changed) &&
+                        !(changed->flags & 8)) {
+                        Tuple *cond = changed->prev;
+                        if (cond->kind == 0x11 && IsCondBranch<4>(cond) && cond->opcode != 0x54d &&
+                            changed->next->kind == 0x1a && BranchTarget(cond) == changed->next)
+                            JoinBranches(cond, changed, next);
+                    }
+                    return true;
+                }
+            }
+            if (prevMember)
+                prevMember->nextMember = nextMember;
+            else if (nextMember) {
+                if (prevGroup)
+                    prevGroup->nextGroup = nextMember;
+                else
+                    groups = nextMember;
+                nextMember->nextGroup = nextGroup;
+                g = nextMember;
+            } else {
+                if (prevGroup)
+                    prevGroup->nextGroup = nextGroup;
+                else
+                    groups = nextGroup;
+                return false;
+            }
+        } else
+            prevMember = member;
+        member = nextMember;
+    }
+    if (!g->uses && !g->nextMember) {
+        if (prevGroup)
+            prevGroup->nextGroup = nextGroup;
+        else
+            groups = nextGroup;
+        if (isCopy && srcGroup == g)
+            srcGroup = 0;
+    } else
+        prevGroup = g;
+    return false;
+}
+
+static __forceinline bool RemoveWritten(Tuple *t, tagSYM *&groups, int isCopy, tagSYM *&srcGroup, Tuple *&next)
+{
+    tagSYM *prevGroup = 0;
+    tagSYM *nextGroup;
+    for (tagSYM *g = groups; g; g = nextGroup) {
+        RemoveChangedUses(t, g);
+        nextGroup = g->nextGroup;
+        if (RemoveWrittenRegs(t, g, prevGroup, nextGroup, groups, isCopy, srcGroup, next))
+            return true;
+    }
+    return false;
+}
+
+static __forceinline int HasOpcode595(tagFUNC *func)
+{
+    for (Tuple *p = Tuple::FindNext(func->graph->first->first, 0x16); p; p = Tuple::FindNext(p, 0x16))
+        if (p->opcode == 0x595)
+            return 1;
+    return 0;
+}
+
+static __forceinline bool IsUsedSoon(Tuple *t, tagSYM *reg)
+{
+    if (tls_0.favorSpeed) {
+        Tuple *scan = t;
+        for (int i = 0; i < 4; ++i) {
+            scan = Tuple::FindNextInstr(scan);
+            if (!scan || scan->kind == 0xe || scan->kind == 0x11)
+                break;
+            if (Tuple::FindSrcRegInterf(scan, reg))
+                return true;
+        }
+    }
+    return false;
+}
+
+static __forceinline bool WritesStackPointer(Tuple *t, unsigned long opcode)
+{
+    return opcode == 0x13b && t->dst->kind == 1 && Tuple::FindDstRegInterf(t, &tls_0.registers[1]);
+}
+
+// Writes the load of a constant as an instruction on a register that holds a constant close to it.
+static __forceinline void ShortenLoad(Tuple *t, unsigned long opcode, tagSYM *groups, int inRegion)
+{
+    int best = 0;
+    Tuple *bestDef = 0;
+    tagSYM *bestGroup = 0;
+    if (!inRegion || !WritesStackPointer(t, opcode)) {
+        for (tagSYM *g = groups; g; g = g->nextGroup)
+            for (Tuple *def = g->uses; def; def = def->link)
+                if (def->kind == 7) {
+                    int score = MdmCanShortenLoadImmedWithReg(t, def, g);
+                    if (score >= best) {
+                        best = score;
+                        bestDef = def;
+                        bestGroup = g;
+                    }
+                }
+        if (best > 0)
+            MdmShortenLoadImmedWithReg(t, bestDef, bestGroup);
+    }
+}
+
+static __forceinline bool IsInGroups(tagSYM *groups, Tuple *leaf)
+{
+    Tuple *def = 0;
+    for (tagSYM *g = groups; g; g = g->nextGroup) {
+        for (def = g->uses; def; def = def->link)
+            if (def == leaf)
+                break;
+        if (def)
+            break;
+    }
+    return def != 0;
+}
+
+// @ 0x1013fa90 open 84% built for speed with the profile in the original; left: registers, stack slots (frame 0x4c, here 0x48), the block order with its cold piece
+void MscClean(tagFUNC *func)
+{
+    tagSYM *groups = 0;
+    int isCopy = 0;
+    tagSYM *srcGroup;
+    tagSYM *srcReg;
+    tagSYM *dstReg;
+    tagSYM *reg;
+    Tuple *next;
+    int inRegion = HasOpcode595(func);
 
     MdmInitClean();
-
-    for (Tuple *t = func->graph->first->first; t; ) {
-        tls_0.relativeLine = t->line;
-        if (t->line != 0)
-            tls_0.line = t->line + func->firstLine;
-
-        Tuple *next = t->next;
+    for (Tuple *t = func->graph->first->first; t; t = next) {
+        State()->relativeLine = LineOf(t);
+        if (LineOf(t))
+            State()->line = LineOf(t) + func->firstLine;
+        next = t->next;
         if (!(t->flags & 1)) {
             if (t->kind == 0x1a)
                 groups = 0;
             if (t->kind == 0x16 && t->opcode == 0x595)
                 inRegion = 0;
-            t = next;
             continue;
         }
 
         MdmOptimizeVMInstr(t);
-
         if ((t->opcode == 0x154 || t->opcode == 0x159 || t->opcode == 0x342 || t->opcode == 0x33e) &&
-            t->dst->kind == 1 && t->src->kind == 1 &&
-            t->dst->reg->base == t->src->reg->base) {
+            t->dst->kind == 1 && t->src->kind == 1 && t->dst->reg->base == t->src->reg->base) {
             Tuple::Remove(t, 0);
-            t = next;
             continue;
         }
+        if (MdmOptimizeRedundantMoveZero(t))
+            continue;
 
-        if (MdmOptimizeRedundantMoveZero(t)) {
-            t = next;
+        if (KindOf(t) == 0x11 && !IsCondBranch<0>(t) && Tuple::HasBranchLabel(t) && !(t->flags & 8) &&
+            BranchTarget(t) == t->next) {
+            Tuple::RemoveBranch(t);
             continue;
         }
-
-        if (t->kind == 0x11) {
-            if (!IsCondBranch(t) && Tuple::HasBranchLabel(t) && !(t->flags & 8) &&
-                BranchTarget(t) == t->next) {
-                Tuple::RemoveBranch(t);
-                t = next;
+        if (KindOf(t) == 0x11 && IsCondBranch<1>(t) && t->opcode != 0x54d) {
+            Tuple *jump = t->next;
+            if (jump && jump->kind == 0x11 && !IsCondBranch<2>(jump) && !(jump->flags & 8) &&
+                Tuple::HasBranchLabel(jump) && jump->next && jump->next->kind == 0x1a &&
+                BranchTarget(t) == jump->next) {
+                JoinBranches(t, jump, next);
                 continue;
             }
-            if (IsCondBranch(t) && t->opcode != 0x54d && t->next) {
-                Tuple *fall = t->next;
-                Tuple *nextAfterInvert;
-                if (fall->kind == 0x11 && !IsCondBranch(fall) &&
-                    !(fall->flags & 8) && Tuple::HasBranchLabel(fall) &&
-                    TryInvertBranchPair(t, fall, &nextAfterInvert)) {
-                    t = nextAfterInvert;
-                    continue;
-                }
-            }
         }
 
-        if ((t->opcode == 0x13b || IsTupCopy(t)) && t->dst->kind == 1 && t->src->kind == 1) {
+        // (The destination's kind is tested twice: with one test the compiler compares it in memory, the original in al.)
+        if (IsTupCopy<0>(t, t->opcode) && KindOf(t->dst) == 1 && KindOf(t->src) == 1 && KindOf(t->dst) == 1) {
             srcReg = t->src->reg;
             srcGroup = MscFindGroup(srcReg, groups);
             dstReg = t->dst->reg;
             if (srcGroup == MscFindGroup(dstReg, groups) && srcGroup) {
                 Tuple::Remove(t, 0);
-                t = next;
                 continue;
             }
-            mergeGroups = 1;
+            isCopy = 1;
         }
 
-        // Replace source operands with better equivalent registers from active groups.
-        bool restarted = false;
-        if (groups) {
-            for (Tuple *src = t->src; src && !restarted; src = src->next) {
-                switch (src->kind) {
-                case 1: {
-                    tagSYM *opReg = src->reg;
-                    for (tagSYM *g = groups; g; g = g->nextGroup) {
-                        bool found = false;
-                        for (tagSYM *m = g; m; m = m->nextMember) {
-                            if (m == opReg) {
-                                found = true;
-                                break;
-                            }
-                        }
-                        if (found) {
-                            if (opReg != g && g->base->number != 5 &&
-                                PpSsaRegEncodingCost(opReg->base->number) >= PpSsaRegEncodingCost(g->base->number) &&
-                                MdmCanReplaceOperandWithReg(t, src, g)) {
-                                Tuple *newReg = Tuple::MakeReg(0x4fb, src->type, g, g);
-                                Tuple::ReplaceSrc(t, src, newReg);
-                                if (t->opcode == 0x13b &&
-                                    t->type.Size() == 8 &&
-                                    opReg->offset == 0x40 &&
-                                    g->offset == 0x80 &&
-                                    g->base->number >= 0x90 && g->base->number <= 0xbf) {
-                                    t->src->type.bits = (t->src->type.bits & 0xfffff010) | 0x10;
-                                    t->opcode = MapOpcode(0x151);
-                                }
-                                next = t;
-                                restarted = true;
-                            }
-                            break;
-                        }
-                    }
-                    break;
-                }
-                case 2:
-                case 6:
-                    if (!(src->operandFlags & 0x100) && t->opcode != 0x13e) {
-                        for (tagSYM *g = groups; g && !restarted; g = g->nextGroup) {
-                            for (Tuple *def = g->uses; def; def = def->ud_link) {
-                                if (MemOpndsMatch(src, def) &&
-                                    MscCanReplaceMemWithReg(t, src, g, 1)) {
-                                    unsigned short defSize = def->type.Size();
-                                    unsigned short srcSize = src->type.Size();
-                                    if (srcSize <= defSize) {
-                                        bool sizeOk = true;
-                                        if (srcSize != defSize) {
-                                            unsigned sbase = src->type.BaseType();
-                                            unsigned dbase = def->type.BaseType();
-                                            sizeOk = ((1u << sbase) & 0x1e) != 0 &&
-                                                     ((1u << dbase) & 0x1e) != 0;
-                                        }
-                                        if (sizeOk && TypesCompatibleForMemToReg(src->get_tupleType(), def->type)) {
-                                            tagSYM *sub = RegGetSubReg(g, srcSize << 3, (g->size / 8) * 8);
-                                            Tuple *newReg = Tuple::MakeReg(0x4fb, src->type, sub, sub);
-                                            Tuple::ReplaceSrc(t, src, newReg);
-                                            Tuple *prev = t->prev;
-                                            MdmFixOpcodeForMemToReg(t, src);
-                                            next = prev->next;
-                                            restarted = true;
-                                            break;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    break;
-                case 3:
-                    for (tagSYM *g = groups; g && !restarted; g = g->nextGroup) {
-                        for (Tuple *def = g->uses; def; def = def->ud_link) {
-                            if (def->kind == 3 && def->field_24 == src->field_24) {
-                                Tuple *newReg = Tuple::MakeReg(0x4fb, src->type, g, g);
-                                Tuple::ReplaceSrc(t, src, newReg);
-                                next = t;
-                                restarted = true;
-                                break;
-                            }
-                        }
-                    }
-                    break;
-                case 7:
-                    for (tagSYM *g = groups; g && !restarted; g = g->nextGroup) {
-                        bool matched = false;
-                        for (Tuple *def = g->uses; def; def = def->ud_link) {
-                            if (def->kind == 7 && def->GetValue() == src->GetValue()) {
-                                matched = true;
-                                if (MdmReplaceImmedWithReg(t, src, g)) {
-                                    next = t;
-                                    restarted = true;
-                                }
-                                break;
-                            }
-                        }
-                        if (matched)
-                            break;
-                    }
-                    break;
-                }
-            }
-        }
-
-        if (restarted) {
-            t = next;
+        if (groups && ReplaceSource(t, groups, reg, next))
             continue;
-        }
 
-        // Kill uses and registers invalidated by t's destinations.
-        tagSYM *prevGroup = 0;
-        for (tagSYM *g = groups; g && !restarted; ) {
-            Tuple *prevDef = 0;
-            for (Tuple *def = g->uses; def; ) {
-                Tuple *nextDef = def->ud_link;
-                bool defKilled = false;
-                if (def->kind != 7 && def->kind != 3) {
-                    for (Tuple *dst = t->dst; dst; dst = dst->next) {
-                        if (IsSameMemRefDefKilled(def, dst)) {
-                            defKilled = true;
-                            break;
-                        }
-                    }
-                }
-                if (defKilled) {
-                    if (prevDef) {
-                        prevDef->ud_link = nextDef;
-                    } else {
-                        for (tagSYM *m = g; m; m = m->nextMember)
-                            m->uses = nextDef;
-                    }
-                } else {
-                    prevDef = def;
-                }
-                def = nextDef;
-            }
-
-            tagSYM *nextGroup = g->nextGroup;
-            tagSYM *prevMember = 0;
-            bool groupEmptied = false;
-            for (tagSYM *m = g; m; ) {
-                tagSYM *nextMember = m->nextMember;
-                int numDsts = (t->opcode == 0 || (unsigned)t->opcode >= 0x4f5) ? 0x64 : Opcode_numdsts[t->opcode];
-                bool memberKilled = false;
-                Tuple *dst = t->dst;
-                for (int i = 0; dst && i < numDsts; dst = dst->next, ++i) {
-                    bool hit = false;
-                    if (dst->kind == 1 && dst->reg->base == m->base) {
-                        if (dst->reg == m ||
-                            (dst->reg->offset < m->offset + m->size &&
-                             m->offset < dst->reg->offset + dst->reg->size)) {
-                            hit = true;
-                        }
-                    } else if (dst->kind == 0xa) {
-                        if (SbvTestBit(dst->bv, m->base->number))
-                            hit = true;
-                    }
-                    if (hit) {
-                        if (dst == t->dst) {
-                            Tuple *r = MdmRemoveOrModifyDef(t, m);
-                            if (r) {
-                                next = r;
-                                Tuple *nextAfterInvert;
-                                if (r->kind == 0x11 && !IsCondBranch(r) &&
-                                    Tuple::HasBranchLabel(r) && !(r->flags & 8) &&
-                                    r->prev && r->prev->kind == 0x11 &&
-                                    IsCondBranch(r->prev) && r->prev->opcode != 0x54d &&
-                                    TryInvertBranchPair(r->prev, r, &nextAfterInvert)) {
-                                    next = nextAfterInvert;
-                                }
-                                restarted = true;
-                                break;
-                            }
-                        }
-                        memberKilled = true;
-                        break;
-                    }
-                }
-                if (restarted)
-                    break;
-
-                if (memberKilled) {
-                    if (prevMember) {
-                        prevMember->nextMember = nextMember;
-                    } else if (nextMember) {
-                        if (prevGroup)
-                            prevGroup->nextGroup = nextMember;
-                        else
-                            groups = nextMember;
-                        nextMember->nextGroup = nextGroup;
-                        g = nextMember;
-                    } else {
-                        if (prevGroup)
-                            prevGroup->nextGroup = nextGroup;
-                        else
-                            groups = nextGroup;
-                        groupEmptied = true;
-                    }
-                } else {
-                    prevMember = m;
-                }
-                m = nextMember;
-            }
-
-            if (restarted)
-                break;
-
-            if (groupEmptied) {
-                g = nextGroup;
-                continue;
-            }
-            if (!g->uses && !g->nextMember) {
-                if (prevGroup)
-                    prevGroup->nextGroup = nextGroup;
-                else
-                    groups = nextGroup;
-                if (mergeGroups && srcGroup == g)
-                    srcGroup = 0;
-                g = nextGroup;
-                continue;
-            }
-            prevGroup = g;
-            g = nextGroup;
-        }
-
-        if (restarted) {
-            t = next;
+        if (RemoveWritten(t, groups, isCopy, srcGroup, next))
             continue;
-        }
 
-        // Record new equivalences created by t.
-        if (mergeGroups) {
-            mergeGroups = 0;
+        if (isCopy) {
+            isCopy = 0;
             if (srcGroup) {
                 dstReg->nextMember = srcReg->nextMember;
                 srcReg->nextMember = dstReg;
@@ -574,107 +831,45 @@ void __fastcall MscClean(tagFUNC *func)
                 dstReg->uses = 0;
                 groups = srcReg;
             }
-            t = next;
             continue;
         }
 
-        if ((t->opcode == 0x13b || IsTupCopy(t)) && t->dst->kind == 1 && (t->src->kind == 2 || t->src->kind == 6)) {
+        unsigned long opcode = t->opcode;
+        if (IsTupCopy<1>(t, t->opcode) && t->dst->kind == 1 && (t->src->kind == 6 || t->src->kind == 2)) {
             if (!(t->src->operandFlags & 0x100) && !MemOpndNotValid(t->src, t->dst)) {
-                tagSYM *dreg = t->dst->reg;
-                dreg->nextGroup = groups;
-                dreg->nextMember = 0;
-                t->src->ud_link = 0;
-                dreg->uses = t->src;
-                groups = dreg;
+                dstReg = t->dst->reg;
+                dstReg->nextGroup = groups;
+                dstReg->nextMember = 0;
+                t->src->link = 0;
+                dstReg->uses = t->src;
+                groups = dstReg;
             }
-            t = next;
             continue;
         }
 
-        Tuple *immLeaf = 0;
-        tagSYM *immReg = 0;
-        bool triedShorten = false;
-        if (t->opcode == 0x13b && t->src->kind == 7 && t->dst->kind == 1 &&
-            t->dst->reg && t->dst->reg->kind == 1 &&
-            t->type.Size() >= 4 &&
-            t->src->GetValue() == (__int64)(int)t->src->GetValue()) {
-            Tuple *src = t->src;
-            tagSYM *dreg = t->dst->reg;
-            bool blocked = false;
-            if (tls_0.favorSpeed) {
-                Tuple *scan = t;
-                for (int i = 0; i < 4; ++i) {
-                    scan = Tuple::FindNextInstr(scan);
-                    if (!scan || scan->kind == 0xe || scan->kind == 0x11)
-                        break;
-                    if (Tuple::FindSrcRegInterf(scan, dreg)) {
-                        blocked = true;
-                        break;
-                    }
-                }
-            }
-            if (!blocked) {
-                triedShorten = true;
-                immLeaf = src;
-                immReg = dreg;
-                if (!inRegion || !(t->opcode == 0x13b && t->dst->kind == 1 &&
-                                   Tuple::FindDstRegInterf(t, &tls_0.registers[1]))) {
-                    int bestScore = 0;
-                    Tuple *bestDef = 0;
-                    tagSYM *bestGroup = 0;
-                    for (tagSYM *g = groups; g; g = g->nextGroup) {
-                        for (Tuple *def = g->uses; def; def = def->ud_link) {
-                            if (def->kind == 7) {
-                                int score = MdmCanShortenLoadImmedWithReg(t, def, g);
-                                if (score >= bestScore) {
-                                    bestScore = score;
-                                    bestDef = def;
-                                    bestGroup = g;
-                                }
-                            }
-                        }
-                    }
-                    if (bestScore > 0)
-                        MdmShortenLoadImmedWithReg(t, bestDef, bestGroup);
-                }
+        Tuple *immed;
+        tagSYM *defReg;
+        if (opcode == 0x13b && t->src->kind == 7 && t->dst->kind == 1 && t->dst->reg && t->dst->reg->kind == 1 &&
+            t->type.Size() >= 4 && t->src->value == (int)t->src->value && !IsUsedSoon(t, defReg = RegOf(t->dst))) {
+            immed = t->src;
+            reg = defReg;
+            ShortenLoad(t, t->opcode, groups, inRegion);
+        } else {
+            immed = MdmGetLoadedImmed(t, &reg);
+            if (!immed) {
+                if (IsTupCopy<2>(t, t->opcode) && t->src->kind == 1 && (t->dst->kind == 6 || t->dst->kind == 2) &&
+                    !(t->dst->operandFlags & 0x100))
+                    groups = AddToGroups(groups, t->src->reg, t->dst);
+                continue;
             }
         }
-
-        if (!triedShorten)
-            immLeaf = MdmGetLoadedImmed(t, &immReg);
-
-        if (immLeaf) {
-            if (!(immLeaf->operandFlags & 0x40)) {
-                Tuple *found = 0;
-                for (tagSYM *g = groups; g; g = g->nextGroup) {
-                    for (Tuple *def = g->uses; def; def = def->ud_link) {
-                        if (def == immLeaf) {
-                            found = def;
-                            break;
-                        }
-                    }
-                    if (found)
-                        break;
-                }
-                if (found) {
-                    Tuple *copy = Tuple::Copy(immLeaf, MEMPOOL_ZERO);
-                    copy->next = immLeaf->next;
-                    immLeaf->next = copy;
-                    immLeaf = copy;
-                }
-            }
-            groups = AddToGroups(groups, immReg, immLeaf);
-            t = next;
-            continue;
+        if (!(immed->operandFlags & 0x40) && IsInGroups(groups, immed)) {
+            Tuple *copy = Tuple::Copy(immed, MEMPOOL_ZERO);
+            copy->next = immed->next;
+            immed->next = copy;
+            immed = copy;
         }
-
-        if ((t->opcode == 0x13b || IsTupCopy(t)) && t->src->kind == 1 && (t->dst->kind == 2 || t->dst->kind == 6) &&
-            !(t->dst->operandFlags & 0x100)) {
-            groups = AddToGroups(groups, t->src->reg, t->dst);
-        }
-
-        t = next;
+        groups = AddToGroups(groups, reg, immed);
     }
-
     MdmEndClean();
 }
