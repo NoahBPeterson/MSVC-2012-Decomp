@@ -14,8 +14,11 @@ __declspec(noinline) unsigned short coff_tokenFixupType()
     return 0xd;
 }
 
-// @ 0x100c4060 forced reg t70 ecx
+// The __assume is invented: it keeps the result a value of its own, which leaves edx to `type`.
+// @ 0x100c4060 exact
 int coff_isTokenFixup(unsigned short type)
 {
-    return type == coff_tokenFixupType();
+    int same = type == coff_tokenFixupType();
+    __assume(same <= 1);
+    return same;
 }

@@ -14,7 +14,6 @@ emit/subq_101001c0.cpp  ?erase@?$_Tree@V?$_Tmap_traits@U_GUID@@PAUtagMOD@@ULessG
 emit/segments.cpp  ?build_XData_seg@@YIPAUtagSYMBOL@@PAU1@K@Z  10100d60  frame align pad
 emit/segments.cpp  ?build_PData_seg@@YIPAUtagSYMBOL@@PAU1@KH@Z  10100da0  frame align pad
 emit/build_predef.cpp  ?build_predef@@YIXXZ  10100df0  0,1,2,3,4,6,9,7,8,5; frame align pad
-emit/segment_setup.cpp  ?newseg@@YIPAUtagSYMBOL@@PBDPADKHH@Z  10101710  reg t134 cl
 emit/segment_setup.cpp  ?addsegment@@YIXPAUtagSYMBOL@@@Z  10101860  0,5,10,1,2,4,3/6,7,8,9; speed off
 emit/getsegmentalign.cpp  ?GetSegmentAlign@@YIHHPAUtagSYMBOL@@H@Z  1011cbf0  0,14,15,16,23,25,26,1,6,8,11,13,2,3,4,17,18,20,24,12,9,5/10,7,19,21,22; reg t236 edx
 emit/to_be_emitted.cpp  ?to_be_emitted@@YIHPAUtagSYMBOL@@@Z  1011d690  0,1,3,17,18,2~,4,5,6,7,8,9,10,12,11/13,14,15,16; frame align on; order 0 9 < 6

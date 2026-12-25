@@ -43,11 +43,12 @@ class DebugSSymbols {
     SymbolBuffer<1024> buffer;
     void db_regsym(tagSYMBOL *);
 };
-// @ 0x101beeb0 forced reg _length$1 edi
+// @ 0x101beeb0 exact
 void DebugSSymbols::db_regsym(tagSYMBOL *sym)
 {
     char *name = und_name_aux(sym, 0, 0);
-    unsigned length = strlen(name) + 1;
+    unsigned length = strlen(name);
+    ++length;
     buffer.AppendWord(length + 8);
     buffer.AppendWord(0x1106);
     buffer.AppendDWord(sym->type);

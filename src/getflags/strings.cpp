@@ -1,19 +1,16 @@
 // Wide-string helpers used while parsing command-line flags.
 typedef unsigned short WChar;
 
-// @ 0x101edc20 forced copyprop L10#1 off
+// @ 0x101edc20 exact
 int __fastcall tailmatch(const WChar *a, const WChar *b, int)
 {
     int result = 0;
     const WChar *pb = b;
-    const WChar *next = a + 1;
-    if (!*next)
+    const WChar *pa = a;
+    if (!pa[1])
         return 1;
-    const WChar *pa;
-    do {
-        pa = next;
-        next = pa + 1;
-    } while (*next);
+    while (pa[1])
+        ++pa;
     while (pb[1])
         ++pb;
     while (*pb == *pa) {

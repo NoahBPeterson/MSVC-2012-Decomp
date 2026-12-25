@@ -3,6 +3,7 @@ lowerw/label.cpp  ?WvmLoLabel@@YIXPAVTuple@@@Z  100eb280
 lowerw/label.cpp  ?WvmMoveTuple@@YIXPAVTuple@@@Z  100ebe30
 lowerw/return.cpp  ?WvmLoReturn@@YIXPAUtagFUNC@@PAVTuple@@@Z  101819a0
 lowerw/makeinstr.cpp  ?WvmMakeInstr@@YIPAVTuple@@KVTupleType@@@Z  10183350
+lowerw/refopcodes.cpp  ?WvmSetReferenceOpcodes@@YIXXZ  10197490
 lowerw/indircall.cpp  ?WvmCreateIndirCallSymbol@@YIXXZ  101974f0
 lowerw/sig.cpp  ?WvmSigIsET@@YIHPAUtagCORSIG@@W4CorElementType@@@Z  101b0ee0
 lowerw/label.cpp  ?WvmLoMoveOpcode@@YIXPAUtagFUNC@@PAVTuple@@@Z  101b1680

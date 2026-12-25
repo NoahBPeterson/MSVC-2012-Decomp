@@ -54,10 +54,11 @@ _IMAGE_RELOCATION *DATABUF::CoffGetNextReloc()
     return &relocations->entries[relocations->used - 1];
 }
 
-// @ 0x101a7120 forced reg t129 eax
+// @ 0x101a7120 exact
 bool DATABUF::operator<(const DATABUF &other) const
 {
-    return SymbolEmission::CompareSymOrderInternal(symbol, other.symbol) == -1;
+    tagSYMBOL *right = other.symbol;
+    return SymbolEmission::CompareSymOrderInternal(symbol, right) == -1;
 }
 
 char* __fastcall getmem(unsigned pool, unsigned size);

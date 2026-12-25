@@ -65,11 +65,12 @@ class DebugSSymbols : public DebugSSubsection {
 public:
     virtual void db_inlineSiteEnd();
 };
-// @ 0x101becc0 forced reg _length$1 edi
+// @ 0x101becc0 exact
 void DebugSSymbols::db_attrSlotSym(tagSYMBOL *sym)
 {
     char *name = und_name_aux(sym, 0, 1);
-    unsigned length = strlen(name) + 1;
+    unsigned length = strlen(name);
+    ++length;
     buffer.AppendWord(length + 0x12);
     buffer.AppendWord(0x1120);
     buffer.AppendDWord(sym->offset);

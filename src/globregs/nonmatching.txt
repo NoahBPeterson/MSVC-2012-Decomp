@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100cc340  open  90% regalloc: the branches agree with the original. With speed off, the measured counts of the original and Compatible's first three tests mostly true, the block order comes out almost by itself and one choice differs: after the compare of the two offsets the original has sym in eax, ours in esi (4 instructions). Not decided by: 23 shapes of the last tests, accessors, 110 sets of counts, prio, spill and recalc of every value

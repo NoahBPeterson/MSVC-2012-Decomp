@@ -112,6 +112,10 @@ static __forceinline int IsSymbolLeaf(Tuple *t)
         return 0;
     return mask;
 }
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+// The barrier makes no code. It gives the end of the inner if/else a block of its own; without it c2 loads the zero for the
+// second ClearDef before the test of the kind, where the original loads it after.
 static __forceinline void ClearDef(Tuple *leaf)
 {
     if (IsSymbolLeaf(leaf) && leaf->sym->def) {
@@ -119,17 +123,19 @@ static __forceinline void ClearDef(Tuple *leaf)
             leaf->sym->def = 0;
         else
             SymSetSyDef(leaf->sym, 0);
+        _ReadWriteBarrier();
     }
 }
 // Keeps the destination read again after the test of its kind.
 static __forceinline Tuple *Dst(Tuple *t) { Tuple *d = t->dst; __assume(t != 0); return d; }
 // Folds a memcmp whose count is constant: 0 for no bytes, else the comparison of two literals that are long enough.
-// @ 0x101a9ad0 open 91% regalloc: counts entry=1000 L10=1000/0 L22#2=0/1000 fill gives the original's block order and cold piece; with frame align pad, speed off, recalc k0#1 off, arg1 last, arg2#1 edi, arg2#2 eax, arg3 edx, next edi, last edx and call->src ecx besides, what is left is the order of the first loads and the place of one instruction: the zero for the second ClearDef is loaded before the test of arg2's kind here and after it in the original (c2 folds that zero with the default costs, benefit 6 against 6; no spelling of ClearDef or of the zero changed it)
+// @ 0x101a9ad0 forced counts entry=1000 L11=1000/0 L23#2=0/1000 fill; frame align pad; speed off; reg arg3 edx; reg last edx; reg args ecx
 Tuple *RdrConstMemcmpIntrinsic(tagFUNC *, Tuple *call)
 {
     TupleType type = call->type;
-    Tuple *next = call->src->next;
-    Tuple *arg1 = call->src->sym->def->src;
+    Tuple *args = call->src;
+    Tuple *next = args->next;
+    Tuple *arg1 = args->sym->def->src;
     Tuple *last = next->next;
     Tuple *arg2 = next->sym->def->src;
     Tuple *arg3 = last->sym->def->src;

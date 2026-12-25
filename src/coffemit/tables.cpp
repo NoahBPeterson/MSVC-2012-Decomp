@@ -85,7 +85,11 @@ struct tagSTRINGTABLEITEM {
 };
 tagSTRINGTABLEITEM *CoffAllocSTI(unsigned long *index);
 extern BTree<10, tagSTRINGTABLEITEM> *g_103e6fcc;
-extern unsigned long g_103e6fd0; // next string table offset
+// A struct because of the code: the compiler gives a one-member struct its register before any plain int, and
+// CoffEmitString has this offset in ecx, before the size. Perhaps an AccessControlled<unsigned long, ...> like other
+// globals (a guess).
+struct StringTableOffset { unsigned long value; };
+extern StringTableOffset g_103e6fd0; // next string table offset
 
 // @ 0x100f7240 exact
 unsigned long CoffAddString(char *text, int length)
@@ -97,12 +101,12 @@ unsigned long CoffAddString(char *text, int length)
     return index;
 }
 
-// @ 0x100f7210 forced reg t138 edx
+// @ 0x100f7210 exact
 unsigned long CoffEmitString(int index)
 {
     tagSTRINGTABLEITEM *item = g_103e6fcc->Find(index);
     item->emitted = 1;
-    unsigned long offset = g_103e6fd0;
-    g_103e6fd0 += item->size;
+    unsigned long offset = g_103e6fd0.value;
+    g_103e6fd0.value += item->size;
     return offset;
 }

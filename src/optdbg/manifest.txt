@@ -40,6 +40,7 @@ optdbg/getdbgsymbol.cpp  ?GetDbgSymbol@CDbgInfoGenerator@OptDbg@@IAEPAUSymDefRan
 optdbg/collections.cpp  ?GetFreeListInstance@?$PooledMemoryAllocator@$07@CPPCollectionClasses@@SIPAUPooledMemoryAllocatorFreelist@@W4tagMEMPOOL@@@Z  101dcc50
 optdbg/normalize.cpp  ?GetNormalizedSym@CDbgInfoGenerator@OptDbg@@SIPAUtagSYM@@PAU3@@Z  101dcc70
 optdbg/normalize2.cpp  ?GetNormalizedSym@CDbgInfoGenerator@OptDbg@@SIPAUtagSYM@@PAVTuple@@@Z  101dccc0
+optdbg/normalized.cpp  ?GetNormalizedSymbolOffset@CDbgInfoGenerator@OptDbg@@SIJPAUtagSYM@@@Z  101dcce0
 optdbg/normalized.cpp  ?GetPreRenameSymbol@CDbgInfoGenerator@OptDbg@@SIPAUtagSYM@@PAU3@@Z  101dcd10
 optdbg/growable.cpp  ?Grow@?$GrowableBuffer@V?$PooledMemoryAllocator@$07@CPPCollectionClasses@@@CPPCollectionClasses@@IAEXI@Z  101dcd40  ltcg
 optdbg/ranges.cpp  ?ProgramKindPriority@ReachingNameRange@OptDbg@@QBEHXZ  101dcdc0

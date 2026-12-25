@@ -26,17 +26,19 @@ extern unsigned g_103e7f80;
 extern volatile unsigned g_103e7f84;
 void __fastcall UtcCOMUpdateStatus(unsigned long a, unsigned long b);
 
+// Takes the next free position of the mbyte buffer.
+static inline int NextMbytePos()
+{
+    return g_103e7f74++;
+}
+
 // Writes a byte string into the mbyte buffer, or just skips over it when tracing is off.
-// @ 0x101007e0 forced swap 5
+// @ 0x101007e0 exact
 void __fastcall LtcgWriteMbyte(const char *bytes, int count)
 {
     if (g_103e7f8c) {
-        if (count) {
-            do {
-                int pos = g_103e7f74++;
-                g_103e7f88[pos] = *bytes++;
-            } while (--count != 0);
-        }
+        while (count--)
+            g_103e7f88[NextMbytePos()] = *bytes++;
     } else {
         g_103e7f74 += count;
     }

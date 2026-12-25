@@ -86,110 +86,95 @@ static __forceinline unsigned IsMemory(Tuple *t)
 // By value: the original loads both halves before it stores them.
 static __forceinline long long Read_value(Tuple *t) { return *(long long *)&t->field_28; }
 
-// Copies a constant that is known and says so. The answer is what the original tests: its zero is set again there.
-static __forceinline int CopyKnown(tagWPACONSTINFO *to, tagWPACONSTINFO *from)
+// A register whose RegAttrib entry has bit 2 set: the function gives up on it. (The helper and its name are ours.)
+static __forceinline int IsUntrackedReg(Tuple *t)
 {
-    if (from->kind == 0)
+    if (t->kind != 1)
         return 0;
-    *to = *from;
-    return 1;
+    tagSYM *reg = (tagSYM *)t->reg;
+    return reg && reg->kind == 1 && (RegAttrib[reg->flags] & 4);
 }
 
-// @ 0x1007a910 open 94% regalloc: with counts entry=1000 fill L31#1=100/0; speed off; shrinkwrap off; frame align pad; reg _d$1 eax; reg _i$1 eax; reg _index$1#1 esi; reg _index$1#2 ecx; reg _entry$1#1 edx; spill _result$1; copyprop L5#3, L7#3, L11#2, L15#3, L18#2, L26#3 and L93#1 off the registers, frame and instructions are the original's but for one exit: the return after the test of the first source's entry goes to the xor al, al of the symbol test's return, where the original goes to the mov al, bl of the other early returns; copyprop L29#3 off gives that exit, but then the index of the first source's entry is computed in edi with an add, not in eax with a lea
+// One exit for every path but the symbol test: with a `return result` at the end only, each path that reaches it gets a
+// 1, the zero register or the variable's slot, as in the original. An early `return result` comes out as a literal 0.
+// @ 0x1007a910 forced 0,1,3,4,5,7,8,9,12,13,14,15,55,57,28,30,34,35,36,38,40,44,49,56,29,31,32,16,17,18,19,20,21,22,24,25,26,39,50,51,52,53,54,47,48,2~,6~,10,11,41,43,45,46,37,27,23/33,42; frame align pad
 unsigned char __fastcall WpaAnalyzeConstInfo(Tuple *t, tagWPACONSTINFO *info, int force)
 {
     unsigned char result = 0;
     Tuple *dst = t->dst;
-    if (!dst)
-        return result;
-    if (!IsRegOrSym(dst) && !IsMemory(dst))
-        return result;
-    if (dst->kind == 1) {
-        tagSYM *reg = (tagSYM *)dst->reg;
-        if (reg && reg->kind == 1 && (RegAttrib[reg->flags] & 4))
-            return result;
-    }
-    unsigned index = (unsigned)dst->field_14 >> 2;
-    if (!index)
-        return result;
-    tagWPACONSTINFO *entry = &info[index];
-    if (entry->kind != 0)
-        return result;
-    if (!force && ((tagSYM *)dst->sym)->info->symbol)
-        return 0;
-    switch (t->opcode) {
-    case 0x529: {
-        Tuple *p = t->src;
-        Tuple *d = ((TupleView *)p)->definition;
-        if (!d)
-            return result;
-        unsigned first = (unsigned)d->field_14 >> 2;
-        if (info[first].kind == 0)
-            return result;
-        unsigned char differs = 0;
-        for (p = p->next; p && !differs; p = p->next) {
-            Tuple *d2 = ((TupleView *)p)->definition;
-            if (!d2) {
-                differs = 1;
-                break;
-            }
-            differs = WpaEqualConstInfo(&info[first], &info[(unsigned)d2->field_14 >> 2]) == 0;
-        }
-        if (differs)
-            break;
-        *entry = info[first];
-        return 1;
-    }
-    case 0x50d:
-    case 0x510:
-    case 0x517: {
-        Tuple *src = t->src;
-        if (IsRegOrSym(src) || IsMemory(src)) {
-            int skipDef = 0;
-            if (src->kind == 1) {
-                tagSYM *reg = (tagSYM *)src->reg;
-                if (reg && reg->kind == 1 && (RegAttrib[reg->flags] & 4))
-                    skipDef = 1;
-            }
-            int known = 0;
-            if (!skipDef && ((TupleView *)src)->definition) {
-                unsigned i = (unsigned)((TupleView *)src)->definition->field_14 >> 2;
-                if (i)
-                    known = CopyKnown(entry, &info[i]);
-            }
-            if (known)
-                return 1;
-        }
-        if (src->kind == 7) {
-            entry->kind = 1;
-            entry->integer = Read_value(src);
-            result = 1;
-        }
-        if (Read_kind(src) == 8 && FPMOperationIsAllowed(FPM_14)) {
-            info[index].kind = 2;
-            s_realt *r = (s_realt *)getmem(5, sizeof(s_realt));
-            *r = *(s_realt *)&src->sym;
-            info[index].real = r;
-            return 1;
-        }
-        if (Read_kind(src) == 4) {
-            if (src->sym) {
-                entry->kind = 3;
-                entry->key = src->field_24;
-                return 1;
-            }
-        } else if (Read_kind(src) == 3) {
-            tagSYM *sym = (tagSYM *)src->sym;
-            if (sym && sym->info->field_10 == 0 && sym->info->symbol && WpaSymIsGlobal(sym)) {
-                entry->kind = 4;
-                entry->key = sym->field_4;
-                return 1;
+    if (dst && (IsRegOrSym(dst) || IsMemory(dst)) && !IsUntrackedReg(dst)) {
+        unsigned index = (unsigned)dst->field_14 >> 2;
+        if (index) {
+            tagWPACONSTINFO *entry = &info[index];
+            if (entry->kind == 0) {
+                if (!force && ((tagSYM *)dst->sym)->info->symbol)
+                    return 0;
+                switch (t->opcode) {
+                case 0x529: {
+                    Tuple *p = t->src;
+                    Tuple *d = ((TupleView *)p)->definition;
+                    if (d) {
+                        unsigned first = (unsigned)d->field_14 >> 2;
+                        if (info[first].kind != 0) {
+                            unsigned char differs = 0;
+                            for (p = p->next; p && !differs; p = p->next) {
+                                Tuple *d2 = ((TupleView *)p)->definition;
+                                if (!d2) {
+                                    differs = 1;
+                                    break;
+                                }
+                                differs = WpaEqualConstInfo(&info[first], &info[(unsigned)d2->field_14 >> 2]) == 0;
+                            }
+                            if (!differs) {
+                                *entry = info[first];
+                                result = 1;
+                            }
+                        }
+                    }
+                    break;
+                }
+                case 0x50d:
+                case 0x510:
+                case 0x517: {
+                    Tuple *src = t->src;
+                    if ((IsRegOrSym(src) || IsMemory(src)) && !IsUntrackedReg(src) && ((TupleView *)src)->definition) {
+                        unsigned i = (unsigned)((TupleView *)src)->definition->field_14 >> 2;
+                        if (i && info[i].kind != 0) {
+                            *entry = info[i];
+                            result = 1;
+                            break;
+                        }
+                    }
+                    if (src->kind == 7) {
+                        entry->kind = 1;
+                        entry->integer = Read_value(src);
+                        result = 1;
+                    }
+                    if (Read_kind(src) == 8 && FPMOperationIsAllowed(FPM_14)) {
+                        info[index].kind = 2;
+                        s_realt *r = (s_realt *)getmem(5, sizeof(s_realt));
+                        *r = *(s_realt *)&src->sym;
+                        info[index].real = r;
+                        result = 1;
+                    } else if (Read_kind(src) == 4) {
+                        if (src->sym) {
+                            entry->kind = 3;
+                            entry->key = src->field_24;
+                            result = 1;
+                        }
+                    } else if (Read_kind(src) == 3) {
+                        tagSYM *sym = (tagSYM *)src->sym;
+                        if (sym && sym->info->field_10 == 0 && sym->info->symbol && WpaSymIsGlobal(sym)) {
+                            entry->kind = 4;
+                            entry->key = sym->field_4;
+                            result = 1;
+                        }
+                    }
+                    break;
+                }
+                }
             }
         }
-        break;
-    }
-    default:
-        return result;
     }
     return result;
 }

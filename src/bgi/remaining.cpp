@@ -33,6 +33,15 @@ static __forceinline unsigned char Log2(unsigned value)
     return bits;
 }
 
+// The next symbol of the list. The reference and the __assume are invented: they keep the value apart for one more name
+// at the end of the loop, and the count of bits then stays in bl.
+static __forceinline tagSYM *NextOf(tagSYM *sym)
+{
+    tagSYM *&next = sym->next;
+    __assume(&next != 0);
+    return next;
+}
+
 static __forceinline void SetAlignment(tagSYM *sym, unsigned char align)
 {
     sym->align = align;
@@ -52,7 +61,7 @@ static __forceinline unsigned AlignmentOf(tagSYMBOL *symbol)
     return align;
 }
 
-// @ 0x101c5c50 forced reg _bits$1#2 ebx
+// @ 0x101c5c50 exact
 void ChangeSymbolAlignment(tagSYMBOL *symbol, unsigned align)
 {
     if (AlignmentOf(symbol) >= Log2(align))
@@ -66,6 +75,6 @@ void ChangeSymbolAlignment(tagSYMBOL *symbol, unsigned align)
         sym->alignmentChanged = 1;
         unsigned value = (unsigned)(sym->offset - sym->base->offset) | align;
         sym->align = Log2(value & ~(value - 1)) + 1;
-        sym = sym->next;
+        sym = NextOf(sym);
     } while (sym);
 }

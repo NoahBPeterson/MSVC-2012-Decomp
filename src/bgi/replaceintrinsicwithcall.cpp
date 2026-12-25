@@ -86,15 +86,22 @@ tagSYMBOL *GetWrapper(const char *);
 void ChangeSymDef(tagSYM *, Tuple *);
 #include "accessors.h"
 CHECKED_READ(line)
+// The line of the first use below. The reference and the __assume are invented: they leave an empty place in the
+// instruction list, and with it the next read is far enough from the function's start to get ecx, the register `fn`
+// came in.
+static __forceinline unsigned short LineOf(Tuple *t)
+{
+    unsigned short &line = t->line;
+    __assume(&line != 0);
+    return line;
+}
 CHECKED_READ(intrinNum)
-// @ 0x101c8c10 forced reg _line$1 ecx
+// @ 0x101c8c10 exact
 void ReplaceIntrinsicWithCall(tagFUNC *fn, Tuple *t)
 {
-    unsigned short first = Read_line(t);
-    tls_0.field_dcbc = first;
-    unsigned short line = Read_line(t);
-    if (line)
-        tls_0.field_dcb0 = line + fn->lineBase;
+    tls_0.field_dcbc = LineOf(t);
+    if (Read_line(t))
+        tls_0.field_dcb0 = Read_line(t) + fn->lineBase;
     Tuple *code = Tuple::MakeCodeAddr(0x505, GetWrapper(IntrinsicWrapperName(Read_intrinNum(t))));
     Tuple *call = Tuple::MakeCall(0x545, g_103e79ac, 0, code, 0, Tuple::InsertBefore, t);
     for (Tuple *s = t->src; s; s = s->next)

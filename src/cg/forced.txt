@@ -32,10 +32,9 @@ cg/traversal.cpp  ?CgPropagateInstantiate@@YIXXZ  101acda0  0,1,2,9,10,11,3,8,4,
 cg/edge_updates.cpp  ?CgMoveCallees@@YIXPAUtagCALLGRAPHNODE@@0@Z  101b1c00  0,2,4/1,3
 cg/unlink.cpp  ?CgRemoveCallees@@YIXPAUtagCALLGRAPHNODE@@@Z  101b1cd0  0,4,1/2,3
 cg/allocation.cpp  ??0CallGraph@@QAE@I@Z  101b2360  frame align pad
-cg/allocation.cpp  ??$AllocateArray@$0BC@PAUtagCALLGRAPHNODE@@@@YIPAPAUtagCALLGRAPHNODE@@I@Z  101b23a0  order 0 3 < 2
+cg/allocation.cpp  ??$AllocateArray@$0BC@PAUtagCALLGRAPHNODE@@@@YIPAPAUtagCALLGRAPHNODE@@I@Z  101b23a0  frame align pad
 cg/addcallee.cpp  ?CgAddCallee@@YIPAUtagCALLGRAPHEDGE@@PAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@I@Z  101b5f00  frame align pad
 cg/build.cpp  ?CgAddCalleeInteral@@YIPAUtagCALLGRAPHEDGE@@PAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@H@Z  101b5f60  frame align pad; reg e esi
-cg/edges2.cpp  ?CgAddCallerEdge@@YIPAUtagCALLGRAPHEDGE@@PAU1@PAUtagCALLGRAPHNODE@@@Z  101b5fb0  order 0 2 < 4
 cg/build.cpp  ?CgAddVirtualCallee@@YIXPAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@Z  101b5fe0  frame align pad
 cg/edges2.cpp  ?CgAllocCallEdge@@YIPAUtagCALLGRAPHEDGE@@PAUtagCALLGRAPHNODE@@0@Z  101b6020  frame align pad; reg _callee$1 edi; reg _caller$1 esi
 cg/build.cpp  ?CgBottomUpVirtualCall@@YIXPAUtagCALLGRAPHNODE@@@Z  101b6060  frame align pad

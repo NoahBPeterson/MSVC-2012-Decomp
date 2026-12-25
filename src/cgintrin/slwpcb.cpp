@@ -29,7 +29,7 @@ public:
 extern TupleType g_103fa5bc;
 extern TupleType g_103fa5ec;
 
-// @ 0x1024a040 forced reg _result$1 ebx
+// @ 0x1024a040 exact
 Tuple *__fastcall CgiExpandSLWPCB(Tuple *self, Tuple **args)
 {
     (void)args;
@@ -38,9 +38,10 @@ Tuple *__fastcall CgiExpandSLWPCB(Tuple *self, Tuple **args)
     if (self->dst && self->dst->kind != 0xb) {
         result = Tuple::MakeUnary(0x13b, g_103fa5bc, self->dst, tmp->dst, Tuple::InsertBefore, self);
     } else {
-        result = Tuple::MakeExcept(0x577, g_103fa5ec);
-        Tuple::AppendSrc(result, tmp->dst);
-        Tuple::InsertAfter(self, result);
+        Tuple *except = Tuple::MakeExcept(0x577, g_103fa5ec);
+        Tuple::AppendSrc(except, tmp->dst);
+        Tuple::InsertAfter(self, except);
+        result = except;
     }
     Tuple::AppendSrc(tmp, Tuple::MakeSymSet(1));
     Tuple::AppendDst(tmp, Tuple::MakeSymSet(1));

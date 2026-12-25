@@ -9,6 +9,7 @@ coffemit/buffers.cpp  ?CoffDeleteSection@@YIXPAUtagCOFF_VIRTSECT@@@Z  100f6590  
 coffemit/buffers.cpp  ?IfileDeleteBuffers@@YIXPAUtagIFILE@@@Z  100f65b0  /Ob1
 coffemit/section_table.cpp  ?CoffSetSectionTableSize@@YIXG@Z  100f69f0
 coffemit/lookup.cpp  ?Find@?$BTree@$09UtagSTRINGTABLEITEM@@@@QAEPAUtagSTRINGTABLEITEM@@I@Z  100f71d0  ltcg /Ob1 /EHs-c-
+coffemit/tables.cpp  ?CoffEmitString@@YIKH@Z  100f7210
 coffemit/tables.cpp  ?CoffAddString@@YIKPADH@Z  100f7240
 coffemit/lists.cpp  ??$MscListFreeList@UtagSYMKEYLIST@@@@YIXPAUtagSYMKEYLIST@@PAPAU0@@Z  100f7710  /Ob1 /Oi
 coffemit/trees.cpp  ??0?$BTree@$09UtagCOFF_PHYSSECT@@@@QAE@IIH@Z  10100250  ltcg /Ob1
@@ -20,6 +21,7 @@ coffemit/tables.cpp  ?Find@?$BTree@$09UtagCOFF_VIRTSECT@@@@QAEPAUtagCOFF_VIRTSEC
 coffemit/symtab.cpp  ?CoffGetSymToken@@YI_KPAX@Z  1011b010
 coffemit/section_table.cpp  ?CoffCreateSection@@YIJPADKH@Z  101a3720
 coffemit/tables.cpp  ?Append@?$BTree@$09UtagCOFF_VIRTSECT@@@@QAEIPAUtagCOFF_VIRTSECT@@@Z  101a3760
+coffemit/coffemit.cpp  ??MDATABUF@@QBE_NABU0@@Z  101a7120  /Ob1
 coffemit/token_symbols.cpp  ?CoffEmitTokenRef@@YIKPAUtagSYMBOL@@KGE@Z  101ae070  /GS
 coffemit/tables.cpp  ?CoffUpdateSectionAlignment@@YIXJK@Z  101aefe0
 coffemit/coffemit.cpp  ?CoffAppendSymbolToDataBuf@@YIXPAUDATABUF@@PAUtagSYMBOL@@@Z  101b6540  /Ob1

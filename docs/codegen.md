@@ -101,6 +101,10 @@ shows it.
   and moved the cursor copy before the zeroing of the previous pointer. That resolved the last five
   differing bytes. The site number depends on the function. `ItfMovableInRange` (`0x100dd090`) is a second case:
   `copyprop L18#2 off`.
+  First try the walk with no second name at all, since the source may be the plain one:
+  `for (prev = list; prev->nextList; prev = prev->nextList) ;` in `InsertByBenefit` (0x101b9fd0),
+  `for (; *link; link = &(*link)->next) if ((*link)->num == num) break;` in `NColRemoveFromTupList` (0x1009adf0) and
+  `while (p[1]) ++p;` in `tailmatch` (0x101edc20). Each had needed a `copyprop SITE off` line and is exact without one.
 * A `__try` body in the original with no store of -2 to `[ebp-4]` and no `jmp` before the filter: the end of the body is
   never reached. `__assume(0);` as its last statement gives that (`0x10224460`, `0x10224640`).
 * A method that loads `this` (`mov ecx, [ebp+8]`) before `and [ebp-4], 0` finds its owner before the `__try`: put
@@ -218,6 +222,11 @@ The check compares mangled names, so a callee declared with other types is a dif
   copy-constructing `TupleType` of `src/include/tuple.h` (`CreateRestrictUserVarDef`, `WvmMakeIndirLoadStore`,
   `CapChangeSDSUtoSDMU`).
 * `Tuple::CmpLeafs` returns 0 when the leaves are equal: `if (!Tuple::CmpLeafs(a, b))`.
+* One value in the wrong register, and the source changes it once and uses it on: whether the changed value has a name
+  of its own decides that, in either direction. `int length = size + 1;` and not `size++`
+  (`GenerateEntryPointAnnotation`, 0x1023ec10; `GenerateIsAliasedShaderAnnotation`, 0x1023ed90);
+  `length = strlen(name); ++length;` and not `length = strlen(name) + 1` (`db_regsym`, 0x101beeb0; `db_attrSlotSym`,
+  0x101becc0). All four are exact with it and had needed a `prio` or `reg` line.
 
 ## Reading fields
 
@@ -225,6 +234,10 @@ The check compares mangled names, so a callee declared with other types is a dif
   `mov ax, [..] / mov ecx, 0xfff / and ax, cx` (`ItfInterferenceOffset`, `LoptRewriteAddAsLEA`).
 * A table of 16-byte entries indexed as 8-byte words with the index doubled separately (`slot += slot`) gives
   `add ecx, ecx` and `[base + ecx*8 + N]`; a 16-byte struct gives `shl 4` (`ItfPasInterferenceOffset`).
+* Base and index the wrong way round in a read of `[reg+reg]` (`swap N` cures it), with an offset that comes from a
+  call: advance the pointer and read through it, `data += Skip(data, size); ... *data`, not `data[Skip(data, size)]`
+  (`IMetaIsByRefOrPinned`, 0x101f16c0; `IMetaIsPtrOrByRef`, 0x100eefb0). Writing the sum the other way round changes
+  nothing.
 * A thread-local table: name the `__declspec(thread)` variable in every address (`(char *)tls_ec28 + i * 0x18 + 8`).
   A local copy of the table pointer swaps base and index in the SIB byte (`GetCopy`).
 * An unaligned dword member (+0x4d) is read through a `#pragma pack(1)` struct.
@@ -268,6 +281,14 @@ The check compares mangled names, so a callee declared with other types is a dif
     `SubstituteReturnExpr` (0x10191ac0), where it kept two cases of a `switch` apart, it left an empty block with a
     jump of its own; an `__assume` on the pointer keeps them apart without one. All three are proven without a
     barrier.
+  - Where c2 still shares two equal reads (a `cse SITE off` line cures it), read through a reference beside the
+    assertion:
+    `static __forceinline long OffsetOf(tagSYM *sym) { auto &offset = sym->offset; __assume(&offset != 0); return offset; }`.
+    It takes both, the reference and an `__assume`, in the same inline function. `LurDeriveInitial` (0x101d2100),
+    `CgiWriteDR` (0x1024fdd0), `WvmEhSetDtorFlag` (0x101f9800) and `GoptFoldConstantWcslen` (0x101c34e0, where
+    `CHECKED_READ` changes nothing) are exact with it and no line. In `GoptRevertMinMaxOpquestion` (0x1018eb30) the
+    second read comes out as the original's copy of the register. It does not keep a shared *address* apart: for a
+    member of the thread's state, take the reference to the whole state (`und_namew`, 0x100fa9c0).
 * `mov al, [m] / test al, al` where ours has `cmp byte ptr [m], 0`, or a `movzx` of its own before a shift or a test: an
   `__assume` between the read and its use keeps c2 from folding them. In an accessor, `unsigned char mark = x->mark;
   __assume(x != 0); return mark;` (0x100ed270); on the value itself, `unsigned bits = byte; __assume(bits < 256);`
@@ -309,6 +330,10 @@ The check compares mangled names, so a callee declared with other types is a dif
   turn (`reg:*=esi` lists them). If the slots then stand in the wrong order, `corder` takes the temporary by its
   number: `spill t345; corder _sym < @1` in `NColMdAddToPreferences` (0x10069010), `spill t238` in `crack_cmd`
   (0x100f9730).
+  A function that keeps the stack aligned need not have the extra word: when its frame is a multiple of 8 already, only
+  the place of the first instructions shows it. So before you force an `order` line at the start of a function, try
+  `frame:align=pad` alone. It adds no byte to 0x101b23a0, 0x1016dab0, 0x10226920 (three allocators) and 0x10158e20 and
+  is all they need; each had been forced with an `order` line.
 
   No source of the function itself gives it. The whole-program link decides it (`CgFinalDoubleAlignDecision` of the x86
   compiler, read by c2scope): a function is kept aligned when all its callers already are, and padded when it has 8-byte
@@ -380,6 +405,10 @@ The check compares mangled names, so a callee declared with other types is a dif
   this build moves it behind the `ret` and turns the branch round: the source is right, and the original's profile kept
   the source order. Force that order in full (`layout:0,1,2,3,4`; `blocks:` gives the count). Proven in the `_Reserve` of
   two vectors (0x101dd450, 0x101d7ae0) and in string members (0x1023ace0, 0x101c0320), the last two with a dead argument.
+* Calls through an import's slot each time (`call dword ptr [__imp_...]`), where ours keeps the slot's address in a
+  register (`recalc tNNN on` cures it): the callee is a library member that is defined in its class, so the compiler saw
+  a body. Give the imported member one, with `__declspec(noinline)`; an empty one does it too, tried in the first
+  (`pbackfail` and `underflow` of `basic_stringbuf`, 0x1023b860, 0x1023b900, 0x1023c4e0, 0x1023c590).
 * Two calls of `construct` in the original's `push_back` where this build shares one: `ftail:L7=off`, with the label that
   `flowlog:` prints with `call 1`. Proven in three vectors (0x10240de0, 0x101dd570, 0x10240d20). Both branches have to
   write the call the same way, with one `++_Mylast` after them.
