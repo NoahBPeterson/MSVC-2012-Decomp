@@ -259,7 +259,7 @@ __declspec(noinline) void TupleType::Init(TyBaseType base, unsigned short size, 
     bits = (base << 12) | (size & 0xfff);
 }
 
-// @ 0x100eefd0 open 95% other: with the lines and the block order of docs/forced/100eefd0.txt all 1475 instructions are the original's but for two pairs of jumps: in the switch's compares with 0x17e and 0xd8, whose cases are in the hot piece, the original has je before jg, ours jg before je.. c2 swaps such pairs itself in PogoOptBranchPairPeep, when it has a profile; c2scope e12b888 can force it (`4^` and `84^` in the block order), and with that the function is byte-exact
+// @ 0x100eefd0 forced 0,1,2,84^,85,86,87,88,93,203,204,81,210,97,61,89,90,91,98,99,100,101,102,3,4^,5,6,7,8,9,10,11,12,14,15,16,17,20,26,27,29,59,62,13,21,18/209,19,22,23,24,25,28,30,31,32,33,34,35,36,38,39,40,41,43,44,42,37,45,46,47,48,49,50,51,52,53,54,55,56,57,58,60,82,63,64,65,66,67,68,69,70,71,72,171,172,73,74,75,76,77,78,79,80,83,92,94,95,96,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,187,188,125,126,127,128,129,130,131,132,133,134,135,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,152,153,167,136,154,156,157,158,159,160,161,162,163,164,165,166,168,205,155,169,170,173,174,175,176,177,178,179,180,181,182,183,184,185,186,189,190,191,192,193,194,195,208,196,197,198,199,200,201,202,206,207; lines docs/forced/100eefd0.txt
 void WvmLoIntrin(tagFUNC *func, Tuple *t)
 {
     switch (t->intrinNum) {
