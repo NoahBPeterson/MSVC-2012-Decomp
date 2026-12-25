@@ -1,6 +1,4 @@
 // build: ltcg
-extern "C" void _ReadWriteBarrier();
-#pragma intrinsic(_ReadWriteBarrier)
 // WGWeightFG: gives the arcs of a flow graph counts, from the entry down. A block passes on what comes in, the entry of
 // a loop ten times that; what the loop's exits still lack is shared out between them first. Up to three passes, as an
 // arc may be reached before the blocks in front of it are known; the arcs still without a count then get the entry's.
@@ -54,7 +52,7 @@ struct ThreadState {
     char field_0[0xdc6c];
     LoopExitStruct *loopExits;      // 0xdc6c
     unsigned char *loopEntries;     // 0xdc70: by block: an arc from outside the loop enters it
-    tagLOOP **volatile backArcs;   // volatile: read again at every use            // 0xdc74: by arc
+    tagLOOP **backArcs;             // 0xdc74: by arc: the loop it is a back arc of
     unsigned char *lastExits;       // 0xdc78: by arc
     unsigned char *zeroTripTests;   // 0xdc7c: by block
 };
@@ -70,11 +68,39 @@ __declspec(noinline) LoopExitStruct *__fastcall WGFindLoop(tagLOOP *loop)
     return 0;
 }
 
-void __fastcall FgTakenNotTaken(tagBLOCK *, tagARC **, tagARC **);
+// The body of queries.cpp: the link sees that it keeps neither of the two addresses.
+__declspec(noinline) void __fastcall FgTakenNotTaken(tagBLOCK *block, tagARC **taken, tagARC **notTaken)
+{
+    tagARC *first = block->outgoing;
+    tagARC *second = first->next;
+    *taken = first;
+    tagBLOCK *destination = second->to;
+    *notTaken = second;
+    if (destination != block->next) {
+        *taken = second;
+        *notTaken = first;
+    }
+}
+
+static __forceinline bool IsLast(const ExitArc *e)
+{
+    return e->isLast != 0;
+}
+
+// Through the state's address: c2 then reads the field again at every use, as the original does.
+static __forceinline ThreadState *GetState()
+{
+    return &tls_0;
+}
+
+static __forceinline bool IsBackArc(const tagARC *arc)
+{
+    return GetState()->backArcs[arc->id] != 0;
+}
 
 enum { ENTRY_COUNT = 100000000 };
 
-// @ 0x10065100 open 96% regalloc: outside the block that shares out the loop's exits only stack slots differ. There the original keeps rest in ebx:edi (total stays in its slots), last in edx and list in esi, ours last and open in memory. prio/reg lines for these (last=edx, list=esi first) bring the frame to 0x40 of 0x3c, not to a match. Closest: prio _last$1 first, reg _last$1 edx, prio _open$1 2, reg _open$1#1 esi puts rest in ebx:edi, open in esi in the first loop, but then list stays in ecx; with exits->arcs read again in place of list the frame is 0x3c too. 20 spellings of list, open and rest compile the same
+// @ 0x10065100 forced 0,1,3,4,5,6,7,8,2,9,10,11,12,14,15,16,56,58,59,61,62,63,64,65,66,67,69,72,73,74,75,76,77,85,86,87,88,89,90,91,102,60,13,17,18,44,45,46,47,48,49,50,51,54,55,57,78,79,80,81,84,19,20,21,22,26,27,28,29,32,33,34,35,36,37,38,39,40,41,42,43,23,24,25,92,93,94,95,96,100,97,98,99,101,68,52,53,82,83,31/30,70,71
 void __fastcall WGWeightFG(tagFUNC *func, int zeroTrip)
 {
     for (tagBLOCK *b = func->graph->first; b; b = b->next) {
@@ -96,29 +122,25 @@ void __fastcall WGWeightFG(tagFUNC *func, int zeroTrip)
         for (tagBLOCK *b = func->graph->first; b; b = b->next) {
             __int64 total = 0;
             int missing = 0;
-            unsigned open;
+            unsigned open;                  // arcs that still lack a count
             for (tagARC *a = b->incoming; a; a = a->nextIncoming) {
                 if (a->hasCount)
                     total += a->count;
                 else
                     missing = 1;
             }
-            if (tls_0.loopEntries[b->id]) {
+            if (GetState()->loopEntries[b->id]) {
                 LoopExitStruct *exits = WGFindLoop(b->loop);
                 if (exits && !(b->loop->flags & 1)) {
-                    __int64 rest = total;
-                    open = 0;
                     ExitArc *list = exits->arcs;
                     ExitArc *e = list;
+                    open = 0;
+                    __int64 rest = total;
                     do {
-                        int last = e->isLast;
-                        if (last && !e->arc->hasCount)
+                        if (IsLast(e) && !e->arc->hasCount)
                             open++;
-                        else {
-                            _ReadWriteBarrier();     // keeps the second test of last, as the original has it
-                            if (!last && e->arc->hasCount)
-                                rest -= e->arc->count;
-                        }
+                        else if (!IsLast(e) && e->arc->hasCount)
+                            rest -= e->arc->count;
                         e = e->next;
                     } while (e);
                     if (rest < 0)
@@ -126,7 +148,7 @@ void __fastcall WGWeightFG(tagFUNC *func, int zeroTrip)
                     if (open) {
                         __int64 share = rest / open;
                         for (; list; list = list->next) {
-                            if (list->isLast && !list->arc->hasCount) {
+                            if (IsLast(list) && !list->arc->hasCount) {
                                 if (open == 1)
                                     share = rest;
                                 list->arc->count = share;
@@ -141,7 +163,7 @@ void __fastcall WGWeightFG(tagFUNC *func, int zeroTrip)
                     total *= 10;
                 if (exits && !(b->loop->flags & 1)) {
                     for (ExitArc *e = exits->arcs; e; e = e->next) {
-                        if (!e->isLast && e->arc->hasCount)
+                        if (!IsLast(e) && e->arc->hasCount)
                             total += e->arc->count;
                     }
                 }
@@ -163,7 +185,7 @@ void __fastcall WGWeightFG(tagFUNC *func, int zeroTrip)
                 continue;
             if (total < 0)
                 total = 0;
-            if (zeroTrip && tls_0.zeroTripTests[b->id]) {
+            if (zeroTrip && GetState()->zeroTripTests[b->id]) {
                 tagARC *taken, *notTaken;
                 FgTakenNotTaken(b, &taken, &notTaken);
                 __int64 share = total * 10 / 100;
@@ -181,11 +203,11 @@ void __fastcall WGWeightFG(tagFUNC *func, int zeroTrip)
                         share = total;
                     a->count = share;
                     a->hasCount = 1;
-                    if (tls_0.backArcs[a->id]) {
+                    if (IsBackArc(a)) {
                         tagARC *next = a;
                         while (next->to->outgoing) {
                             next = next->to->outgoing;
-                            if (next->next || !tls_0.backArcs[next->id])
+                            if (next->next || !IsBackArc(next))
                                 break;
                             next->count = share;
                             next->hasCount = 1;
