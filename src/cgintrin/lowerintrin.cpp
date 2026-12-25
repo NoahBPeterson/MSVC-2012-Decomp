@@ -1,8 +1,7 @@
-// @ 0x10151f20 open 89% frame: 4-byte align pad (sub esp 0xa0 vs 0xa4; hints.py -101 diffs), unsplit cold piece, LTCG dead args (Remove/CgiStringLength/CgiMemset), and default SIMD attr 1..7 cmp 0,0 checks; 121/121 calls exact
-// Lowers an intrinsic instruction tuple: records its line number, skips intrinsics
-// that always become calls, gathers up to 32 expanded operand definitions, dispatches
-// on the intrinsic number to its specific lowering helper (or CgiExpandMMIntrin for
-// SIMD intrinsics), and unlinks and removes the original tuple unless keepInstr is set.
+// CgiLowerIntrin turns the call of an intrinsic function into instructions. It keeps the current line for messages,
+// hands intrinsics that always stay calls to CgiChangeToCall, collects the arguments (what each argument's definition
+// computes) and then calls the helper for the intrinsic's number, or CgiExpandMMIntrin for the vector intrinsics.
+// At the end the intrinsic's own instruction is removed, unless a helper has kept it (keepInstr).
 
 #include <string.h>
 
@@ -35,7 +34,7 @@ struct tagFUNC {
 
 struct tagMOD {
     char field_0[0x398];
-    unsigned char flags_398;                        // 0x398 (bit 0x20 selects alternate lock/bt opcodes)
+    unsigned char flags_398;                        // 0x398, 0x20: other opcodes in place of the locked ones
 };
 
 typedef void (__fastcall *Insertion)(Tuple *, Tuple *);
@@ -57,7 +56,7 @@ public:
     unsigned short field_22;                        // 0x22
     union {
         tagSYM *sym;                                // 0x24
-        unsigned char flag_24;                      // 0x24
+        unsigned char barrierFlag;                  // 0x24
     };
     int field_28;                                   // 0x28
     int field_2c;                                   // 0x2c
@@ -72,8 +71,8 @@ public:
 };
 
 struct tagINTR_INFO {
-    unsigned flags;                                 // 0x00
-    char field_4[0x14];
+    unsigned __int64 flags;                         // 0x00
+    char field_8[0x10];
 };
 
 struct tagINTRINOPCODEMAP {
@@ -111,7 +110,7 @@ struct ThreadState {
     int wvm;                                        // 0xdcf4
 };
 
-extern __declspec(thread) char tls_0[];
+extern __declspec(thread) ThreadState tls_0;
 
 void __declspec(noreturn) __fastcall assert(const wchar16 *file, int line);
 unsigned char __fastcall FPMOperationIsAllowed(FPMOperation op);
@@ -230,14 +229,38 @@ Tuple *__fastcall CgiWriteGS(Tuple *instr, Tuple **args);
 Tuple *__fastcall CgiWriteMSR(Tuple *instr, Tuple **args);
 Tuple *__fastcall CgiXIntrin(Tuple *instr, Tuple **const args);
 
+// Reads a field anew at every use, as the original does. The reference together with the assertion does it: with
+// CHECKED_READ, or with a copy of the value in place of the reference, c2 shares some of the reads (measured here).
+#define FIELD_READ(field) \
+    template<class T> static __forceinline auto field##Of(T *p) -> decltype(p->field) \
+    { \
+        auto &value = p->field; \
+        __assume(&value != 0); \
+        return value; \
+    }
+
+FIELD_READ(line)
+FIELD_READ(sym)
+FIELD_READ(def)
+FIELD_READ(opcode)
+FIELD_READ(kind)
+FIELD_READ(src)
+FIELD_READ(storage)
+FIELD_READ(intrinNum)
+
+// Kinds 1 and 2 are the operands that name a symbol.
 static __forceinline int HasSymbol(Tuple *t)
 {
-    int mask = (1 << t->kind) & 6;
+    int mask = (1 << kindOf(t)) & 6;
     if (!mask)
         return 0;
     return mask;
 }
+#define DEF_OF(t) defOf(symOf(t))
+#define HAS_DEF(t) (HasSymbol(t) && DEF_OF(t))
+#define CLASS_OF(intrin) (Intrin_attrs[intrin].flags & 0xf)
 
+// Intrinsics that are always lowered to a call of the library function.
 static __forceinline bool AlwaysCallIntrin(int intrin)
 {
     switch (intrin) {
@@ -270,17 +293,45 @@ static __forceinline bool AlwaysCallIntrin(int intrin)
     }
 }
 
+// The address arguments of the block and string intrinsics (compare, copy, set) are taken from behind one more
+// instruction, if there is one: both addresses, or only the first where the second argument is a value.
+static __forceinline bool IsAddressArg(int intrin, int argCount)
+{
+    switch (intrin) {
+    case 0x96:
+    case 0xa5:
+    case 0xaa:
+    case 0xac:
+        if (argCount == 0 || argCount == 1)
+            return true;
+        break;
+    case 0x97:
+    case 0xad:
+        if (argCount == 0)
+            return true;
+        break;
+    }
+    return false;
+}
+
+// The opcodes that depend on the module's flag are set in two branches, and as an `int`: with `?:`, or with an unsigned
+// variable, c2 works the opcodes of the bit tests out in another way. Each helper that gets &keepInstr is followed by a
+// test of its own, as is CgiExpandMMIntrin; the other cases go on to the removal without one.
+// The forced lines: `conv` leaves out arguments the callees do not read (checked in their code); the two `ftail` lines
+// keep apart ends of blocks that c2 merges here and did not merge in the original; `corder` is the order of two stack
+// slots.
+// @ 0x10151f20 forced 0,1,2,18,19,20,21,24,25,26,27,28,29,30,31,32,36,37,47,49,50,51,55,56,57,58,59,60,61^,62,63,81,82,83,84,85,86,87,88,75,441,76,444,33,34,35,38,39,40,41,42,43,44,45,46,48,101,102,103,104,276,277,160,64,65^,66,67,68,69,70,71,72,90,3,4,5,6,7,8,9,10,11,12,13,155,156,157,139,426,427,428,429,430,431,440,73,74,269,292,355,402,403,424,22,23~,105,106,107,108,109,443,121,278,190,191,228,229,230,231,232,233,234,235,236,237,161,91,92,111,112,113,159,89,100,158,273,274,14,15,16,17,130,131,132,133,134,135,136,137,138~,162,122,123,124,125,382,383,384,77,275,97,98,270,271,272,96,293,294,295,432,433,434,435,54,140,141,142,143,150,249,250,251,252,259,260,261,248,378,379,386,52,93,115,116,117,118,129,164,167,169,170,171,180,184,186,187,238,239,245,262,268,304,299,296,308,305,309,311,312,341,340,339,331,334,335,337,321,319,330,342,345,349,350/442,53,78,79,80,99,95,94,110,114,120,119,126,127,128,144,145,146,147,178,148,149,151,152,153,154,166,165,172,168,173,177,174,175,176,179,284,181,182,183,188,185,189,163,192,193,194,195,196,202,203,197,198,204,223,205,221,225,206,200,329,201,199,207,222,208,209,210,211,212,213,214,215,216,217,218,226,227,219,220,224,240,241,242,243,244,257,246,264,265,247,253,254,255,256,266,267,258,280,263,279,288,281,283,282,290,285,286,287,289,291,306,300,301,302,303,298,307,297,317,318,315,316,351,313,310,314,324,325,333,332,338,336,327,322,323,320,326,328,346,343,347,348,344,352,353,354,356,357,358,359,360,361,362,364,366,365,367,369,368,363,370,388,371,372,373,374,375,376,377,380,416,381,385,387,389,390,391,393,392,394,395,396,397,398,399,400,401,422,423,411,412,413,414,415,409,410,417,404,425,405,406,407,408,418,420,419,421,436,437,438,439; frame align pad; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?CgiStringLength@@YIPAVTuple@@PAV1@QAPAV1@PAH@Z dead=2; conv ?CgiMemset@@YIPAVTuple@@PAV1@QAPAV1@PAHH@Z dead=3; conv ?CgiSetCSR@@YIPAVTuple@@PAV1@HQAPAV1@@Z dead=1; conv ?CgiExpandMMPrefetch@@YIPAVTuple@@PAV1@HQAPAV1@@Z dead=1; conv ?CgiExpandSLWPCB@@YIPAVTuple@@PAV1@PAPAV1@@Z dead=1; conv ?CgiExpandXbegin@@YIPAVTuple@@PAV1@PAPAV1@@Z dead=1; conv ?CgiExpandXend@@YIPAVTuple@@PAV1@PAPAV1@@Z dead=1; conv ?CgiExpandXtest@@YIPAVTuple@@PAV1@PAPAV1@@Z dead=1; ftail L343 off; corder keepInstr<argCount; ftail L24 off
 Tuple *__fastcall CgiLowerIntrin(Tuple *instr)
 {
-    ThreadState *state = (ThreadState *)tls_0;
-    __assume(state != 0);
-
-    state->rawLine = instr->line;
-    if (instr->line != 0)
-        state->adjustedLine = instr->line + state->function->startLine;
+    tls_0.rawLine = lineOf(instr);
+    if (unsigned short line = lineOf(instr))
+        tls_0.adjustedLine = line + tls_0.function->startLine;
 
     int intrin = instr->intrinNum;
     Tuple *result = 0;
+    int opcode;
+    tagSYMBOL *symbol;
+    Tuple *address;
     int argCount = 0;
     int keepInstr = 0;
 
@@ -291,31 +342,16 @@ Tuple *__fastcall CgiLowerIntrin(Tuple *instr)
     memset(args, 0, sizeof(args));
 
     for (Tuple *arg = instr->src; arg; arg = arg->next) {
-        if (HasSymbol(arg) && arg->sym->def) {
-            Tuple *def = arg->sym->def;
-            Tuple *inner = def;
-            bool unwrap = false;
-            switch (intrin) {
-            case 0x96:
-            case 0xa5:
-            case 0xaa:
-            case 0xac:
-                unwrap = (argCount == 0 || argCount == 1);
-                break;
-            case 0x97:
-            case 0xad:
-                unwrap = (argCount == 0);
-                break;
-            }
-            if (unwrap) {
+        if (HAS_DEF(arg)) {
+            Tuple *inner = DEF_OF(arg);
+            Tuple *def = inner;
+            if (IsAddressArg(intrin, argCount)) {
                 Tuple *src = def->src;
-                if (HasSymbol(src) && src->sym->storage == 3 && HasSymbol(src) && src->sym->def) {
-                    Tuple *def2 = src->sym->def;
-                    if (def2->opcode == 0x13b ||
-                        (def2->opcode == 0x114 && (def2->src->kind == 2 || def2->src->kind == 3))) {
-                        inner = def2;
-                        LoRemoveSDSU(def2);
-                    }
+                if (HasSymbol(src) && symOf(src)->storage == 3 && HAS_DEF(src) &&
+                    (DEF_OF(src)->opcode == 0x13b || DEF_OF(src)->opcode == 0x114) &&
+                    (kindOf(DEF_OF(src)->src) == 2 || kindOf(DEF_OF(src)->src) == 3)) {
+                    inner = DEF_OF(src);
+                    LoRemoveSDSU(inner);
                 }
             }
             LoRemoveSDSU(def);
@@ -339,13 +375,15 @@ Tuple *__fastcall CgiLowerIntrin(Tuple *instr)
     case 0x5c:
     case 0x5d:
     case 0xe6:
-        if (!state->wvm || FWvmSafe.value || !FPMOperationIsAllowed(FPM_OP_30))
+        if (!tls_0.wvm || FWvmSafe.value || !FPMOperationIsAllowed(FPM_OP_30))
             return CgiChangeToCall(instr);
         result = CgiSqrt(instr, args);
         break;
     case 0x96:
     case 0x97:
         result = CgiBlockIntrin(instr, args, &keepInstr);
+        if (keepInstr)
+            return result;
         break;
     case 0x9f:
     case 0xa1:
@@ -367,14 +405,20 @@ Tuple *__fastcall CgiLowerIntrin(Tuple *instr)
     case 0xa5:
     case 0x34d:
         result = CgiStringCompare(instr, args, &keepInstr);
+        if (keepInstr)
+            return result;
         break;
     case 0xa6:
     case 0x34e:
         result = CgiStringCat(instr, args, &keepInstr);
+        if (keepInstr)
+            return result;
         break;
     case 0xa7:
     case 0x34f:
         result = CgiStringLength(instr, args, &keepInstr);
+        if (keepInstr)
+            return result;
         break;
     case 0xa8:
     case 0xaf:
@@ -390,12 +434,18 @@ Tuple *__fastcall CgiLowerIntrin(Tuple *instr)
         break;
     case 0xaa:
         result = CgiMemcmp(instr, args, 0, 0, &keepInstr);
+        if (keepInstr)
+            return result;
         break;
     case 0xac:
         result = CgiMemcpy(instr, args, &keepInstr, 1);
+        if (keepInstr)
+            return result;
         break;
     case 0xad:
         result = CgiMemset(instr, args, &keepInstr, 0);
+        if (keepInstr)
+            return result;
         break;
     case 0xb1:
         result = CgiEnableDisable(0x29a, instr);
@@ -407,7 +457,7 @@ Tuple *__fastcall CgiLowerIntrin(Tuple *instr)
     case 0xc4:
     case 0xe7:
     case 0xe8:
-        if (!state->wvm || FWvmSafe.value || !FPMOperationIsAllowed(FPM_OP_30))
+        if (!tls_0.wvm || FWvmSafe.value || !FPMOperationIsAllowed(FPM_OP_30))
             return CgiChangeToCall(instr);
         result = CgiMathInlineFloorCeil(instr, args);
         break;
@@ -421,7 +471,8 @@ Tuple *__fastcall CgiLowerIntrin(Tuple *instr)
         result = CgiAlloca(instr, args);
         break;
     case 0xdb:
-        result = CgiSetjmp(libentry("_setjmp", 0, 0), instr, args);
+        symbol = libentry("_setjmp", 0, 0);
+        result = CgiSetjmp(symbol, instr, args);
         break;
     case 0xdc:
         result = CgiVaArg(instr, args);
@@ -469,27 +520,42 @@ Tuple *__fastcall CgiLowerIntrin(Tuple *instr)
         result = CgiMul(0x163, instr, args);
         break;
     case 0x11e:
-        result = CgiSetjmp(libentry("_setjmpex", 0, 0), instr, args);
+        symbol = libentry("_setjmpex", 0, 0);
+        result = CgiSetjmp(symbol, instr, args);
         break;
     case 0x13e:
     case 0x159:
     case 0x8a9:
     case 0x8aa:
-        if (instr->dst)
-            result = CgiLockXchg((state->module->flags_398 & 0x20) ? 0x2b2 : 0x126, instr, args);
-        else
-            result = CgiLockAdd((state->module->flags_398 & 0x20) ? 0x3 : 0x11f, instr, args);
+        if (instr->dst) {
+            if (tls_0.module->flags_398 & 0x20)
+                opcode = 0x2b2;
+            else
+                opcode = 0x126;
+            result = CgiLockXchg(opcode, instr, args);
+        } else {
+            if (tls_0.module->flags_398 & 0x20)
+                opcode = 0x3;
+            else
+                opcode = 0x11f;
+            result = CgiLockAdd(opcode, instr, args);
+        }
         break;
     case 0x13f:
     case 0x14e:
     case 0x15b:
     case 0x5fc:
     case 0x8a8:
-        result = CgiLockCmpXchg((state->module->flags_398 & 0x20) ? 0x54 : 0x121, instr, args, 1);
+        if (tls_0.module->flags_398 & 0x20)
+            opcode = 0x54;
+        else
+            opcode = 0x121;
+        result = CgiLockCmpXchg(opcode, instr, args, 1);
         break;
     case 0x17f:
     case 0x226:
-        result = Tuple::MakeInstr(instr->intrinNum == 0x17f ? 0x7d : 0xa0, instr->type, Tuple::InsertBefore, instr);
+        opcode = intrinNumOf(instr) == 0x17f ? 0x7d : 0xa0;
+        result = Tuple::MakeInstr(opcode, instr->type, Tuple::InsertBefore, instr);
         break;
     case 0x20b:
     case 0x23a:
@@ -606,7 +672,7 @@ Tuple *__fastcall CgiLowerIntrin(Tuple *instr)
         break;
     case 0x3ea:
         result = CgiSimpleIntrinsicMemoryBarrier(instr, g_103fa5dc, 0x16a);
-        result->flag_24 = 1;
+        result->barrierFlag = 1;
         break;
     case 0x3eb:
         result = CgiSimpleIntrinsicMemoryBarrier(instr, g_103fa5ec, 0xf2);
@@ -687,10 +753,18 @@ Tuple *__fastcall CgiLowerIntrin(Tuple *instr)
         result = CgiBitTest(instr, 0x14, args, g_103fa5c4);
         break;
     case 0x5e6:
-        result = CgiBitTest(instr, (state->module->flags_398 & 0x20) ? 0x15 : 0x17, args, g_103fa5c4);
+        if (tls_0.module->flags_398 & 0x20)
+            opcode = 0x15;
+        else
+            opcode = 0x17;
+        result = CgiBitTest(instr, opcode, args, g_103fa5c4);
         break;
     case 0x5e7:
-        result = CgiBitTest(instr, (state->module->flags_398 & 0x20) ? 0x14 : 0x16, args, g_103fa5c4);
+        if (tls_0.module->flags_398 & 0x20)
+            opcode = 0x14;
+        else
+            opcode = 0x16;
+        result = CgiBitTest(instr, opcode, args, g_103fa5c4);
         break;
     case 0x5e8:
         result = CgiBitTest(instr, 0x12, args, g_103fa5bc);
@@ -705,10 +779,18 @@ Tuple *__fastcall CgiLowerIntrin(Tuple *instr)
         result = CgiBitTest(instr, 0x14, args, g_103fa5bc);
         break;
     case 0x5ec:
-        result = CgiBitTest(instr, (state->module->flags_398 & 0x20) ? 0x15 : 0x17, args, g_103fa5bc);
+        if (tls_0.module->flags_398 & 0x20)
+            opcode = 0x15;
+        else
+            opcode = 0x17;
+        result = CgiBitTest(instr, opcode, args, g_103fa5bc);
         break;
     case 0x5ed:
-        result = CgiBitTest(instr, (state->module->flags_398 & 0x20) ? 0x14 : 0x16, args, g_103fa5bc);
+        if (tls_0.module->flags_398 & 0x20)
+            opcode = 0x14;
+        else
+            opcode = 0x16;
+        result = CgiBitTest(instr, opcode, args, g_103fa5bc);
         break;
     case 0x5ee:
     case 0x7b8:
@@ -732,7 +814,7 @@ Tuple *__fastcall CgiLowerIntrin(Tuple *instr)
         break;
     case 0x614:
     case 0x661:
-        result = CgiLockCmpXchg(0x1bc, instr, args, 1);
+        assert(CGINTRIN_FILE, 0x1bc);
         break;
     case 0x61b:
         result = CgiFastStoreFence(instr);
@@ -750,7 +832,11 @@ Tuple *__fastcall CgiLowerIntrin(Tuple *instr)
     case 0x65e:
     case 0x65f:
     case 0x660:
-        result = CgiLockCmpXchg((state->module->flags_398 & 0x20) ? 0x54 : 0x121, instr, args, 0);
+        if (tls_0.module->flags_398 & 0x20)
+            opcode = 0x54;
+        else
+            opcode = 0x121;
+        result = CgiLockCmpXchg(opcode, instr, args, 0);
         break;
     case 0x662:
     case 0x663:
@@ -771,16 +857,20 @@ Tuple *__fastcall CgiLowerIntrin(Tuple *instr)
         result = CgiLockOp(0x2b5, 0x127, instr, args, 0, 0);
         break;
     case 0x6b1:
-        result = CgiIncAddGS(instr, args[0], 0, g_103fa5dc);
+        address = args[0];
+        result = CgiIncAddGS(instr, address, 0, g_103fa5dc);
         break;
     case 0x6b2:
-        result = CgiIncAddGS(instr, args[0], 0, g_103fa5e0);
+        address = args[0];
+        result = CgiIncAddGS(instr, address, 0, g_103fa5e0);
         break;
     case 0x6b3:
-        result = CgiIncAddGS(instr, args[0], 0, g_103fa5e4);
+        address = args[0];
+        result = CgiIncAddGS(instr, address, 0, g_103fa5e4);
         break;
     case 0x6b4:
-        result = CgiIncAddGS(instr, args[0], 0, g_103fa5e8);
+        address = args[0];
+        result = CgiIncAddGS(instr, address, 0, g_103fa5e8);
         break;
     case 0x6b5:
     case 0x6b6:
@@ -858,22 +948,22 @@ Tuple *__fastcall CgiLowerIntrin(Tuple *instr)
         result = CgiSimpleIntrinsicMemoryBarrier(instr, g_103fa5ec, 0x2a7);
         break;
     case 0x742:
-        result = CgiLZPopCnt(0x2cd, instr, args, g_103fa5e0);
-        break;
-    case 0x743:
-        result = CgiLZPopCnt(0x2cd, instr, args, g_103fa5e4);
-        break;
-    case 0x744:
-        result = CgiLZPopCnt(0x2cd, instr, args, g_103fa5e8);
-        break;
-    case 0x745:
         result = CgiLZPopCnt(0x2c1, instr, args, g_103fa5e0);
         break;
-    case 0x746:
+    case 0x743:
         result = CgiLZPopCnt(0x2c1, instr, args, g_103fa5e4);
         break;
-    case 0x747:
+    case 0x744:
         result = CgiLZPopCnt(0x2c1, instr, args, g_103fa5e8);
+        break;
+    case 0x745:
+        result = CgiLZPopCnt(0x2cd, instr, args, g_103fa5e0);
+        break;
+    case 0x746:
+        result = CgiLZPopCnt(0x2cd, instr, args, g_103fa5e4);
+        break;
+    case 0x747:
+        result = CgiLZPopCnt(0x2cd, instr, args, g_103fa5e8);
         break;
     case 0x748:
         result = CgiReadTSCP(instr, args);
@@ -1027,26 +1117,52 @@ Tuple *__fastcall CgiLowerIntrin(Tuple *instr)
     case 0xb6a:
     case 0xb6c:
     case 0xb6e:
-        result = CgiLockCmpXchg((state->module->flags_398 & 0x20) ? 0x54 : 0x4ea, instr, args, 1);
+        if (tls_0.module->flags_398 & 0x20)
+            opcode = 0x54;
+        else
+            opcode = 0x4ea;
+        result = CgiLockCmpXchg(opcode, instr, args, 1);
         break;
     case 0xb6b:
     case 0xb6d:
     case 0xb6f:
-        result = CgiLockCmpXchg((state->module->flags_398 & 0x20) ? 0x54 : 0x4ed, instr, args, 1);
+        if (tls_0.module->flags_398 & 0x20)
+            opcode = 0x54;
+        else
+            opcode = 0x4ed;
+        result = CgiLockCmpXchg(opcode, instr, args, 1);
         break;
     case 0xb70:
     case 0xb72:
-        if (instr->dst)
-            result = CgiLockXchg((state->module->flags_398 & 0x20) ? 0x2b2 : 0x4eb, instr, args);
-        else
-            result = CgiLockAdd((state->module->flags_398 & 0x20) ? 0x3 : 0x4e9, instr, args);
+        if (instr->dst) {
+            if (tls_0.module->flags_398 & 0x20)
+                opcode = 0x2b2;
+            else
+                opcode = 0x4eb;
+            result = CgiLockXchg(opcode, instr, args);
+        } else {
+            if (tls_0.module->flags_398 & 0x20)
+                opcode = 0x3;
+            else
+                opcode = 0x4e9;
+            result = CgiLockAdd(opcode, instr, args);
+        }
         break;
     case 0xb71:
     case 0xb73:
-        if (instr->dst)
-            result = CgiLockXchg((state->module->flags_398 & 0x20) ? 0x2b2 : 0x4ee, instr, args);
-        else
-            result = CgiLockAdd((state->module->flags_398 & 0x20) ? 0x3 : 0x4ec, instr, args);
+        if (instr->dst) {
+            if (tls_0.module->flags_398 & 0x20)
+                opcode = 0x2b2;
+            else
+                opcode = 0x4ee;
+            result = CgiLockXchg(opcode, instr, args);
+        } else {
+            if (tls_0.module->flags_398 & 0x20)
+                opcode = 0x3;
+            else
+                opcode = 0x4ec;
+            result = CgiLockAdd(opcode, instr, args);
+        }
         break;
     case 0xb74:
     case 0xb75:
@@ -1078,26 +1194,17 @@ Tuple *__fastcall CgiLowerIntrin(Tuple *instr)
     case 0xbb7:
         return CgiAdjustThis(instr);
     default:
-        switch (Intrin_attrs[intrin].flags & 0xf) {
-        case 1:
-        case 2:
-        case 3:
-        case 4:
-        case 5:
-        case 6:
-        case 7:
+        if (CLASS_OF(intrin) == 1 || CLASS_OF(intrin) == 3 || CLASS_OF(intrin) == 2 || CLASS_OF(intrin) == 4 ||
+            CLASS_OF(intrin) == 5 || CLASS_OF(intrin) == 6 || CLASS_OF(intrin) == 7)
             result = CgiExpandMMIntrin(instr, argCount, args);
-            break;
-        default:
+        else
             assert(CGINTRIN_FILE, 0x459);
-            break;
-        }
+        if (keepInstr)
+            return result;
         break;
     }
 
-    if (!keepInstr) {
-        MscUnlinkAndFreeArgs(instr);
-        Tuple::Remove(instr, 0);
-    }
+    MscUnlinkAndFreeArgs(instr);
+    Tuple::Remove(instr, 0);
     return result;
 }
