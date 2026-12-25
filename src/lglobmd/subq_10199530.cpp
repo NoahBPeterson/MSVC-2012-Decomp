@@ -36,14 +36,14 @@ unsigned __fastcall LgoGetDstHighDead(Tuple *);
      || ((t)->kind == KIND_ADDR && (t)->opcode != 0x4fc)                                   \
      || ((t)->kind == KIND_CONST && ((t)->opcode == 0x502 || (t)->opcode == 0x503)))
 
-// @ 0x10199530 open 87% regalloc: the original keeps src in memory and has t in edx, leaf, dst and bits in edi (prio leaf first, reg t edx, leaf edi, dst edi, bits edi, src and bits last get most of it); the loop entered at its test and the cold area are block order. The range 0x22..0x31 is two compares (cmp 0x21 / jbe, cmp 0x31 / ja) where the switch here makes add -0x22 / cmp 0xf: GoptRangeCmpFold does not fold them when the profile takes the first branch more often than not, and no counts line tried reaches a branch of the switch. The default arm shares the exit in the original: do { switch ... continue } while (0) gives that
+// @ 0x10199530 forced 0,2,9,1,3,4,5,6,7,8,39,40,41,64,15,16,17,18,19,55,74,21,10,11,12,13,14,58,59,61,30,22,23,20,33,34,42,43,44,66,45,31,29,32,36,37,53,54,35,26,24,27,28~,46,47,48,49,65~,38,25,56,57,60~,50/51,52,62,63,67,68,69,70,71,72,73~; counts entry=1024 fill bi@1.0=0:0:0 v@1=2:64,4:64,5:96,20:32,38:64,40:256,41:64,42:32,44:32,46:64,48:64,50:64,52:32,54:32,56:32,58:32; speed off; prio _leaf$1 first; reg _leaf$1 edi
 // How many of the high bits of a source operand the instruction does not need.
 unsigned __fastcall LmdComputeSrcHighDead(Tuple *t, Tuple *operand)
 {
-    Tuple *src = t->src;
     unsigned dead = 0;
     unsigned position = 0;
-    unsigned bits;
+    Tuple *src = t->src;
+    unsigned bits = 0;                  // for an extension: the low bits it seems to read
     Tuple *leaf;
 
     for (leaf = src; leaf; leaf = leaf->next) {
@@ -56,7 +56,7 @@ unsigned __fastcall LmdComputeSrcHighDead(Tuple *t, Tuple *operand)
         Tuple *dst = t->dst;
         if (dst->kind == KIND_REG && src->kind == KIND_REG && position == 1)
             dead = LgoGetDstHighDead(dst);
-        return dead;
+        break;
     }
     case 3:
     case 0xa:
@@ -73,37 +73,42 @@ unsigned __fastcall LmdComputeSrcHighDead(Tuple *t, Tuple *operand)
                     dead = LgoGetDstHighDead(dst);
             }
         }
-        return dead;
+        break;
     }
     case 0x22: case 0x23: case 0x24: case 0x25: case 0x26: case 0x27: case 0x28: case 0x29:
     case 0x2a: case 0x2b: case 0x2c: case 0x2d: case 0x2e: case 0x2f: case 0x30: case 0x31:
         if (position == 3 || position == 1)
             dead = LgoGetDstHighDead(t->dst);
-        return dead;
+        break;
     case 0x32:
         if (!(leaf->field_1c & 0x80))
             dead = (8 - SIZE(t)) * 8;
-        return dead;
+        break;
+    // One arm for each opcode: with the equal ones together, c2 sets the 0x20 once, before the switch.
     case 0x15b:
+        bits = 8;
+        break;
+    case 0x15c:
+        bits = 0x20;
+        break;
+    case 0x15d:
+        bits = 0x10;
+        break;
     case 0x160:
         bits = 8;
         break;
-    case 0x15d:
-    case 0x162:
-        bits = 0x10;
-        break;
-    case 0x15c:
     case 0x161:
         bits = 0x20;
         break;
-    default:
-        return dead;
+    case 0x162:
+        bits = 0x10;
+        break;
     case 0x577:
         if (t->dst == 0)
             dead = (8 - SIZE(leaf)) * 8;
-        return dead;
+        break;
     }
-    if (position == 1) {
+    if (bits != 0 && position == 1) {
         dead = LgoGetDstHighDead(t->dst);
         if (dead <= 0x40 - bits)
             dead = 0x40 - bits;
