@@ -31,6 +31,8 @@ public:
     Tuple *src;                     // 0x30
     Tuple *dst;                     // 0x34
 
+    __forceinline Tuple *Dst() const { return dst; }
+
     static void InsertBefore(Tuple *where, Tuple *t);
     static Tuple *AppendDst(Tuple *t, Tuple *dst);
     static Tuple *MakeIntConst(TupleType type, __int64 value);
@@ -102,7 +104,15 @@ static __forceinline tagSYM *RegisterAt(unsigned offset)
     return (tagSYM *)(tls_0.registers + offset);
 }
 
-// @ 0x1014d5f0 open 92% regalloc: with frame align pad, speed off, counts entry=1000 fill, reg _divisor$1#1 eax (this alone gives the divisor's halves the original's stack slots), reg s1732 eax, reg t1368 edx and reg t1410 edx about six places are left, block order aside: the high half of divisor stays in memory in `divisor -= 1` (the original loads it into ebx, adc ebx, -1, and stores it), its low half is inverted in memory for ~divisor (ecx in the original), a zero is pushed as a constant, and two loads of t->dst are merged into a shared tail (headmerge off for the two MakeUnary calls undoes a part). ebx is refused for the high half: its cover scores nothing. `divisor - 1` written out in both places puts it into ebx, but then 1 is subtracted from a register instead of -1 added
+// Turns a power of two into the mask of the bits below it, and makes the constant that keeps those and the sign bit.
+static __forceinline Tuple *MakeSignAndLowBits(TupleType type, __int64 &power)
+{
+    unsigned size = type.bits & 0xfff;
+    power -= 1;
+    return Tuple::MakeIntConst(type, (1i64 << (size * 8 - 1)) | power);
+}
+
+// @ 0x1014d5f0 open 93% regalloc: with the lines 0,1,2,3,4,18,11,12,13,14,42,29,30,43,44,53,32,45,34,39,46,47,48,40,24,25,6,5,9,10,16,17,26,27,23,7,8,15,19,20,21,55,31,35,36,37,38,52,54,33,41,49/22,50,51,28; frame align pad; speed off; counts entry=1000 fill; slot tv1512 -20; slot _t$1 -16; reg s1781 eax; reg _size$1 eax; reg s1804 edx; reg t1512#3 ecx; order 5 12 < 8 everything is byte-exact but for one register: where the type is one byte wide, the original loads the thread's block into eax for the first RegisterAt and this build into ecx (the same region covers the first RegisterAt of the remainder arm, which needs ecx). c2 takes the uses of the block from the last back, so the one-byte arm probably stands after the other arm in the source; that has not been tried
 Tuple *LoDivOrRemByPow2(Tuple *t)
 {
     int safe = tls_0.field_dcf4 && !FWvmSafe;
@@ -117,93 +127,92 @@ Tuple *LoDivOrRemByPow2(Tuple *t)
             return 0;
     } else if (divisor == 1) {
         if (t->opcode == 0x536) {
-            Tuple::MakeUnary(0x13b, type, t->dst, src, Tuple::InsertBefore, t);
-            return Tuple::MakeUnary(0x13b, type, t->dst->next, Tuple::MakeIntConst(type, 0), Tuple::InsertBefore, t);
+            Tuple::MakeUnary(0x13b, type, t->Dst(), src, Tuple::InsertBefore, t);
+            return Tuple::MakeUnary(0x13b, type, t->Dst()->next, Tuple::MakeIntConst(type, 0), Tuple::InsertBefore, t);
         }
         if (t->opcode == 0x535)
-            return Tuple::MakeUnary(0x13b, type, t->dst, Tuple::MakeIntConst(type, 0), Tuple::InsertBefore, t);
+            return Tuple::MakeUnary(0x13b, type, t->Dst(), Tuple::MakeIntConst(type, 0), Tuple::InsertBefore, t);
         if (t->opcode == 0x534)
-            return Tuple::MakeUnary(0x13b, type, t->dst, src, Tuple::InsertBefore, t);
+            return Tuple::MakeUnary(0x13b, type, t->Dst(), src, Tuple::InsertBefore, t);
     }
-    if (!isSigned)
-        return 0;
-
-    if (safe && t->opcode == 0x535 && SizeOf(t) <= 4) {
-        // The remainder without a sign word: keep the low bits and the sign, and extend a negative result.
-        Tuple *result = LoMakeTmpVarReg(type);
-        Tuple::MakeUnary(0x13b, type, result, src, Tuple::InsertBefore, t);
-        divisor -= 1;
-        Tuple *test = Tuple::MakeBinary(0xa, type, result, result,
-                                        Tuple::MakeIntConst(type, (1i64 << ((type.bits & 0xfff) * 8 - 1)) | divisor),
-                                        Tuple::InsertBefore, t);
-        Tuple *done = Tuple::MakeLabel(newlabel());
-        Tuple *flags = Tuple::MakeTmpReg(g_103fa6fc);
-        flags->reg = RegisterAt(0x89e4);
-        flags->sym->field_18 = test;
-        Tuple::AppendDst(test, flags);
-        Tuple::MakeBranch(0xff, 6, done, flags, flags->sym->field_18, Tuple::InsertBefore, t);
-        Tuple::MakeBinary(0x29e, type, result, result, Tuple::MakeIntConst(type, 1), Tuple::InsertBefore, t);
-        Tuple::MakeBinary(0x16d, type, result, result, Tuple::MakeIntConst(type, ~divisor), Tuple::InsertBefore, t);
-        Tuple::MakeBinary(3, type, result, result, Tuple::MakeIntConst(type, 1), Tuple::InsertBefore, t);
-        Tuple::InsertBefore(t, done);
-        return Tuple::MakeUnary(0x13b, type, t->dst, result, Tuple::InsertBefore, t);
-    }
-
-    // The value and its sign word.
-    Tuple *low;
-    Tuple *high;
-    if (SizeOf(type) <= 1) {
-        Tuple *wide = LoMakeTmpVarReg(g_103fa7d0);
-        wide->reg = RegisterAt(0xce4);
-        // The original passes the opcode and the type the wrong way round.
-        Tuple::MakeUnary(g_103fa7d0.bits, TupleType(0x19), wide, src, Tuple::InsertBefore, t);
-        tagSYM *sym = wide->sym;
-        low = Tuple::MakeReg(0x4fb, g_103fa7a8, SymMakeEquiv(sym, g_103fa7a8, 1, 0), RegisterAt(0x1324));
-        high = Tuple::MakeReg(0x4fb, g_103fa7a8, SymMakeEquiv(sym, g_103fa7a8, 1, 1), RegisterAt(0x1964));
-    } else {
-        low = LoMakeTmpVarReg(type);
-        low->reg = RegGetSubReg(RegisterAt(0x64), (type.bits & 0xfff) * 8, 0);
-        Tuple *extend = Tuple::MakeUnary(SizeOf(type) != 2 ? 0x1a : 0x70, type, low, src, Tuple::InsertBefore, t);
-        high = LoMakeTmpVarReg(type);
-        high->reg = RegGetSubReg(RegisterAt(0x12c), (type.bits & 0xfff) * 8, 0);
-        Tuple::AppendDst(extend, high);
-    }
-
-    __int64 shift;
-    if (divisor == 2) {
-        if (t->opcode == 0x535) {
-            Tuple::MakeBinary(0xa, type, low, low, Tuple::MakeIntConst(type, 1), Tuple::InsertBefore, t);
-            Tuple::MakeBinary(0x2b5, type, low, low, high, Tuple::InsertBefore, t);
-        } else {
-            Tuple::MakeBinary(0x29e, type, low, low, high, Tuple::InsertBefore, t);
-            shift = 1;
+    if (isSigned) {
+        if (safe && t->opcode == 0x535 && SizeOf(t) <= 4) {
+            // The remainder without a sign word: keep the low bits and the sign, and extend a negative result.
+            Tuple *result = LoMakeTmpVarReg(type);
+            Tuple::MakeUnary(0x13b, type, result, src, Tuple::InsertBefore, t);
+            Tuple *test = Tuple::MakeBinary(0xa, type, result, result,
+                                            MakeSignAndLowBits(type, divisor),
+                                            Tuple::InsertBefore, t);
+            Tuple *done = Tuple::MakeLabel(newlabel());
+            Tuple *flags = Tuple::MakeTmpReg(g_103fa6fc);
+            flags->reg = RegisterAt(0x89e4);
+            flags->sym->field_18 = test;
+            Tuple::AppendDst(test, flags);
+            Tuple::MakeBranch(0xff, 6, done, flags, flags->sym->field_18, Tuple::InsertBefore, t);
+            Tuple::MakeBinary(0x29e, type, result, result, Tuple::MakeIntConst(type, 1), Tuple::InsertBefore, t);
+            Tuple::MakeBinary(0x16d, type, result, result, Tuple::MakeIntConst(type, ~divisor), Tuple::InsertBefore, t);
+            Tuple::MakeBinary(3, type, result, result, Tuple::MakeIntConst(type, 1), Tuple::InsertBefore, t);
+            Tuple::InsertBefore(t, done);
+            return Tuple::MakeUnary(0x13b, type, t->Dst(), result, Tuple::InsertBefore, t);
         }
-    } else {
-        Tuple::MakeBinary(0xa, type, high, high, Tuple::MakeIntConst(type, divisor - 1), Tuple::InsertBefore, t);
-        Tuple::MakeBinary(3, type, low, low, high, Tuple::InsertBefore, t);
-        shift = log2_64(divisor);
-    }
 
-    Tuple *quotient;
-    if (t->opcode == 0x536) {
-        quotient = LoMakeTmpVarReg(type);
-        Tuple::MakeUnary(0x13b, type, quotient, low, Tuple::InsertBefore, t);
-    } else {
-        quotient = low;
+        // The value and its sign word.
+        Tuple *low;
+        Tuple *high;
+        if (SizeOf(type) <= 1) {
+            Tuple *wide = LoMakeTmpVarReg(g_103fa7d0);
+            wide->reg = RegisterAt(0xce4);
+            // The original passes the opcode and the type the wrong way round.
+            Tuple::MakeUnary(g_103fa7d0.bits, TupleType(0x19), wide, src, Tuple::InsertBefore, t);
+            tagSYM *sym = wide->sym;
+            low = Tuple::MakeReg(0x4fb, g_103fa7a8, SymMakeEquiv(sym, g_103fa7a8, 1, 0), RegisterAt(0x1324));
+            high = Tuple::MakeReg(0x4fb, g_103fa7a8, SymMakeEquiv(sym, g_103fa7a8, 1, 1), RegisterAt(0x1964));
+        } else {
+            low = LoMakeTmpVarReg(type);
+            low->reg = RegGetSubReg(RegisterAt(0x64), (type.bits & 0xfff) * 8, 0);
+            Tuple *extend = Tuple::MakeUnary(SizeOf(type) != 2 ? 0x1a : 0x70, type, low, src, Tuple::InsertBefore, t);
+            high = LoMakeTmpVarReg(type);
+            high->reg = RegGetSubReg(RegisterAt(0x12c), (type.bits & 0xfff) * 8, 0);
+            Tuple::AppendDst(extend, high);
+        }
+
+        __int64 shift;
+        if (divisor == 2) {
+            if (t->opcode == 0x535) {
+                Tuple::MakeBinary(0xa, type, low, low, Tuple::MakeIntConst(type, 1), Tuple::InsertBefore, t);
+                Tuple::MakeBinary(0x2b5, type, low, low, high, Tuple::InsertBefore, t);
+            } else {
+                Tuple::MakeBinary(0x29e, type, low, low, high, Tuple::InsertBefore, t);
+                shift = 1;
+            }
+        } else {
+            Tuple::MakeBinary(0xa, type, high, high, Tuple::MakeIntConst(type, divisor - 1), Tuple::InsertBefore, t);
+            Tuple::MakeBinary(3, type, low, low, high, Tuple::InsertBefore, t);
+            shift = log2_64(divisor);
+        }
+
+        Tuple *quotient;
+        if (t->opcode == 0x536) {
+            quotient = LoMakeTmpVarReg(type);
+            Tuple::MakeUnary(0x13b, type, quotient, low, Tuple::InsertBefore, t);
+        } else {
+            quotient = low;
+        }
+        if (t->opcode != 0x534) {
+            if (divisor > 2)
+                Tuple::MakeBinary(0xa, type, low, low, Tuple::MakeIntConst(type, divisor - 1), Tuple::InsertBefore, t);
+            Tuple::MakeBinary(0x29e, type, low, low, high, Tuple::InsertBefore, t);
+        }
+        if (t->opcode != 0x535) {
+            Tuple::MakeBinary(0x21a, type, quotient, quotient, Tuple::MakeIntConst(type, shift), Tuple::InsertBefore, t);
+            if (value < 0)
+                Tuple::MakeUnary(0x169, type, quotient, quotient, Tuple::InsertBefore, t);
+        }
+        if (t->opcode == 0x536) {
+            Tuple::MakeUnary(0x13b, type, t->Dst()->next, low, Tuple::InsertBefore, t);
+            low = quotient;
+        }
+        return Tuple::MakeUnary(0x13b, type, t->Dst(), low, Tuple::InsertBefore, t);
     }
-    if (t->opcode != 0x534) {
-        if (divisor > 2)
-            Tuple::MakeBinary(0xa, type, low, low, Tuple::MakeIntConst(type, divisor - 1), Tuple::InsertBefore, t);
-        Tuple::MakeBinary(0x29e, type, low, low, high, Tuple::InsertBefore, t);
-    }
-    if (t->opcode != 0x535) {
-        Tuple::MakeBinary(0x21a, type, quotient, quotient, Tuple::MakeIntConst(type, shift), Tuple::InsertBefore, t);
-        if (value < 0)
-            Tuple::MakeUnary(0x169, type, quotient, quotient, Tuple::InsertBefore, t);
-    }
-    if (t->opcode == 0x536) {
-        Tuple::MakeUnary(0x13b, type, t->dst->next, low, Tuple::InsertBefore, t);
-        low = quotient;
-    }
-    return Tuple::MakeUnary(0x13b, type, t->dst, low, Tuple::InsertBefore, t);
+    return 0;
 }
