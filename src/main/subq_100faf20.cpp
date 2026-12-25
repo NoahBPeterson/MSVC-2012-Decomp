@@ -2,7 +2,7 @@
 // initial values, then compiles.
 struct tagFILEMAPLIST;
 struct tagOBJMAPLIST;
-struct tagILMAP { char field_0[0x24]; };
+struct tagILMAP { char field_0[0xc]; };
 struct tagMOD {
     tagMOD *next;                                   // 0x000
     char *name;                                     // 0x004
@@ -10,9 +10,7 @@ struct tagMOD {
     char field_c[0x248];
     tagFILEMAPLIST *files;                          // 0x254
     tagOBJMAPLIST *objects;                         // 0x258
-    tagILMAP globalMap;                             // 0x25c
-    tagILMAP functionMap;                           // 0x280
-    char field_2a4[0xc];
+    tagILMAP maps[7];                               // 0x25c: the IL streams
     int hasPch;                                     // 0x2b0
     char field_2b4[0x20];
     unsigned short *temporaryFile;                  // 0x2d4
@@ -22,6 +20,10 @@ struct tagMOD {
     unsigned short index;                           // 0x390
     unsigned flags394;                              // 0x394
 };
+
+// The number of a module before it is stored. A member, not a plain variable: c2 widens a 16-bit variable to 32 bits.
+struct ModuleIndex { unsigned short value; };
+
 enum tagMEMPOOL { POOL_27 = 0x27 };
 
 class ValidateNoWorkerWrite;
@@ -53,9 +55,6 @@ void DumpTypesToFile();
 void ReadDevirtualizationParametersFromFile();
 }
 
-extern "C" void _ReadWriteBarrier(void);
-#pragma intrinsic(_ReadWriteBarrier)
-
 // The thread's state.
 struct ThreadState {
     char pad_0[0x850];
@@ -83,28 +82,32 @@ void dop2();
 void freemem(tagMEMPOOL pool);
 extern "C" __declspec(dllimport) int __cdecl _wremove(const unsigned short *name);
 
-// The current module, and what is read from it: the original loads each of them again for every use.
+// The current module, read again for every use, as in the original. This takes both the reference and the assertion.
 static __forceinline tagMOD *CurrentModule()
 {
-    _ReadWriteBarrier();
-    return tls_0.module;
+    tagMOD *&module = tls_0.module;
+    __assume(&module != 0);
+    return module;
 }
 
-// @ 0x100faf20 open 75% regalloc: with counts entry=1000 fill, frame align on, speed off, the block order, copyprop off for globalMap and eax/edx/ecx for current and objects, three places differ: movzx eax, cx for mov ax, cx, push 0 for the first push ebx, and one push 0 two instructions late
+// The two lists as arguments of ModGetILMap. With these accessors, and `maps` reached through tls_0.module itself, each
+// list is loaded into a register of its own, the files after the objects are pushed (that takes the reference), and the
+// offset of `maps` is a constant in a register.
+static __forceinline tagFILEMAPLIST *Files(tagMOD *module)
+{
+    tagFILEMAPLIST *&files = module->files;
+    return files;
+}
+static __forceinline tagOBJMAPLIST *Objects(tagMOD *module) { return module->objects; }
+
+// @ 0x100faf20 forced 0,7,8,1,9,2,3,4,10,12,13,14,15,16,17,34,21,36,37,40,41,22,23,32,38,33,24,25,26,28,29,5,6,39,30,31,42,27/11,35,18,19,20; counts entry=1000 fill; frame align on; speed off
 void MainContReal()
 {
-    if ((!tls_0.module || !(CurrentModule()->flags388 & 4)) && !P2IsCOM.value) {
-        tagMOD *current = CurrentModule();
+    if ((!CurrentModule() || !(CurrentModule()->flags388 & 4)) && !P2IsCOM.value) {
         unsigned short *name = Basename.value;
-        tagOBJMAPLIST *objects = current->objects;
-        _ReadWriteBarrier();
-        int globalMap = 0x25c;                      // of the module; the original keeps it in a register
         ilmap_open(name, g_100176e0,
-                   ModGetILMap((tagILMAP *)((char *)current + globalMap), current->files, objects, 0));
-        current = CurrentModule();
-        objects = current->objects;
-        _ReadWriteBarrier();
-        read_gloil_header(ModGetILMap((tagILMAP *)((char *)current + globalMap), current->files, objects, 0));
+                   ModGetILMap(&tls_0.module->maps[0], Files(CurrentModule()), Objects(CurrentModule()), 0));
+        read_gloil_header(ModGetILMap(&tls_0.module->maps[0], Files(CurrentModule()), Objects(CurrentModule()), 0));
     }
     SymbolEmission::DeferSymbolEmission.value = true;
     if (CompileTargetsClr())
@@ -118,12 +121,11 @@ void MainContReal()
         if (module->temporaryFile)
             _wremove(module->temporaryFile);
     }
-    int index = 0;
+    unsigned short index = 0;
     for (module = ModListHead.value; module; module = module->next) {
         tls_0.moduleName = module->name;
-        short number = (short)index;
-        index++;
-        module->index = number;
+        ModuleIndex number = { index++ };
+        module->index = number.value;
     }
     if (PogoMasterFlag.value || FPogoOverride.value) {
         if (AbortInProgress)
@@ -138,7 +140,7 @@ void MainContReal()
         if (!Ltcg.value) {
             for (tls_0.module = ModListHead.value; tls_0.module; tls_0.module = tls_0.module->next) {
                 tls_0.moduleName = tls_0.module->name;
-                IlOpen(ModGetILMap(&tls_0.module->functionMap, tls_0.module->files, tls_0.module->objects, 3),
+                IlOpen(ModGetILMap(&tls_0.module->maps[3], tls_0.module->files, tls_0.module->objects, 3),
                        g_10017700);
             }
         }
