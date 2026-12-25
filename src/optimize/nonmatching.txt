@@ -4,4 +4,3 @@
 100abf60  open  85% layout: whole body, OptNodeComplexity inlined at both calls as the profile did; left: the
 100aca70  open  -
 1016f610  open  91% regalloc: with `speed off; counts entry=1000000000 fill; conv Init dead=3; cse L58#1 off` the same blocks and calls, 27 instructions apart by a walk from the entry; six register and spill lines (the zero and the sizes compared, two temporaries spilled) bring it to 15. Left: the constant 0x180 in ebx beside a and b, both halves of `bit` in edx and eax for the comparisons with diff, left->next computed again and not stored, the order of the two size masks, and the block order
-1016fa40  open  92% layout: whole body; with counts entry=1000 fill, speed off, frame align pad,

@@ -1,3 +1,4 @@
+// build: ltcg
 // storecombine.obj: two halves of a vector moved one after the other (VMOVLP and VMOVHP) become one unaligned move.
 #include "accessors.h"
 
@@ -21,12 +22,14 @@ public:
     unsigned bits;
 };
 
-// The symbol of a register operand.
+// The symbol of an operand.
 struct RegSym {
     char field_0[8];
     unsigned char kind;             // 0x08: 1 for a register
     char field_9[0x17];
     int reg;                        // 0x20, an index into RegAttrib
+    int field_24;
+    long offset;                    // 0x28
 };
 
 class Tuple {
@@ -43,11 +46,16 @@ public:
     TupleType type;                 // 0x10
     unsigned bits;                  // 0x14: an SSA definition's number in the bits above the low two
     Tuple *prev;                    // 0x18: for an operand, its definition
-    char field_1c[0xc];
+    char field_1c[8];
+    RegSym *sym;                    // 0x24
     RegSym *regSym;                 // 0x28
-    int field_2c;
+    union {
+        int field_2c;
+        RegSym *indirectSym;        // of an indirection
+    };
     Tuple *src;                     // 0x30
     Tuple *dst;                     // 0x34
+    long displacement;              // 0x38, of an indirection
 };
 
 struct SsaUse {
@@ -63,7 +71,11 @@ struct SsaTls {
     char field_0[0x114c4];
     SsaDefUses *uses;               // 0x114cc of the thread's block, by the number of the definition
 };
-extern __declspec(thread) SsaTls tls_8;
+struct ThreadBlock {
+    char field_0[8];
+    SsaTls state;                   // 0x08
+};
+__declspec(thread) ThreadBlock tls_0;
 
 extern const TupleType g_103fa2b4;                // 32 bytes of float
 extern const TupleType g_103fa2f4, g_103fa2f8;    // the packed types of a whole vector: float, double
@@ -118,7 +130,58 @@ static __forceinline bool IsLowHalfLoad(Tuple *t)
     return t->opcode == 0x335 || t->opcode == 0x333;
 }
 
-// @ 0x10220500 open 92% frame: with `reg _src$1 edi; prio _dst$1 first; speed off; counts entry=1 fill bi@1.0=0:0:0` about 25 instructions differ: one stack slot too many (the original's `link` shares the slot of `offset`), the address of the use record is shared in the loop, and the block order
+// The uses of a definition. The original reads the number and the table again for each member, in a loop that writes
+// nothing; the barrier keeps those reads.
+static __forceinline SsaDefUses &UsesOf(Tuple *def)
+{
+    _ReadWriteBarrier();
+    return tls_0.state.uses[def->bits >> 2];
+}
+
+// The real body (its own copy: src/ssapeepscommon/definitions.cpp): the link knew that it stores to *link alone.
+__declspec(noinline) Tuple *PpSsaFindDef(Tuple *t, Tuple **link)
+{
+    Tuple *def = t->prev;
+    *link = def;
+    if (def) {
+        int tag = def->bits & 3;
+        __assume(tag <= 3);
+        if ((unsigned char)tag == 2)
+            return def->prev;
+    }
+    return 0;
+}
+
+// Likewise (its own copy: src/storecombine/compatible.cpp): the address of the offset does not stay behind.
+static __forceinline int HasDefinition(Tuple *leaf)
+{
+    unsigned char kind = leaf->kind;
+    if (!KindMask(leaf, 6) && !KindMask(leaf, 0x60))
+        return 0;
+    if (kind == 1 && leaf->regSym && leaf->regSym->kind == 1 && (RegAttrib[leaf->regSym->reg] & 4))
+        return 0;
+    return leaf->prev != 0;
+}
+
+__declspec(noinline) int PpSsaIsMemLeaf(Tuple *leaf, long *offset)
+{
+    unsigned char kind = leaf->kind;
+    if (!KindMask(leaf, 0xffe))
+        return 0;
+    if (kind != 6) {
+        if (kind != 2 || HasDefinition(leaf))
+            return 0;
+    }
+    if (offset) {
+        if (kind == 6)
+            *offset = leaf->displacement + (leaf->indirectSym ? leaf->indirectSym->offset : 0);
+        else
+            *offset = leaf->sym->offset;
+    }
+    return 1;
+}
+
+// @ 0x10220500 forced prio _dst$1 first; speed off; counts entry=0 bi@189.0=0:0:0 fill; cse L34#2 off; cse L36#13 off; swap 182; cse L46#2 off; cse L46#9 off; cse L46#11 off; cse L46#13 off; cse L46#14 off; cse L46#6 off; cse L46#8 off; reg t1034 ecx
 int PpSsaVMOVHP(Tuple *t, Tuple **out)
 {
     Tuple *src = t->src;
@@ -146,16 +209,16 @@ int PpSsaVMOVHP(Tuple *t, Tuple **out)
         Tuple *def;
         Tuple *other = PpSsaFindDef(src, &def);
         if (IsLowHalfLoad(other)) {
-            SsaTls *tls = &tls_8;
+            SsaTls *tls = &tls_0.state;
             __assume(tls != 0);
             if (tls->uses[other->dst->bits >> 2].count != 1)
                 return 0;
             first = other;
             second = t;
         } else {
-            if (tls_8.uses[t->dst->bits >> 2].count != 1)
+            if (tls_0.state.uses[t->dst->bits >> 2].count != 1)
                 return 0;
-            other = tls_8.uses[t->dst->bits >> 2].list->use;
+            other = tls_0.state.uses[t->dst->bits >> 2].list->use;
             if (!IsLowHalfLoad(other))
                 return 0;
             first = t;
@@ -190,10 +253,9 @@ int PpSsaVMOVHP(Tuple *t, Tuple **out)
     Tuple *use;
     unsigned i = 0;
     while (true) {
-        if (i >= tls_8.uses[link->bits >> 2].count)
+        if (i >= UsesOf(link).count)
             return 0;
-        _ReadWriteBarrier();        // the original reads the use list again here
-        use = tls_8.uses[link->bits >> 2].list[i].use;
+        use = UsesOf(link).list[i].use;
         if (use->opcode == 0x332 || use->opcode == 0x334)
             break;
         ++i;
