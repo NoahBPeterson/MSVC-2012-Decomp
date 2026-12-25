@@ -35,6 +35,26 @@ tagSYM *SsaOptUnaliasedScalarSym(Tuple *leaf);
 void SsaOptInsertRho(Tuple *leaf, Tuple *t, tagOPTRENAME *set, tagBLOCK *block);
 tagOPTRENAME *SsaOptTos(int hash, Tuple *leaf);
 
+// Two callees that write no memory: with their bodies here c2 reads fields again after the calls instead of keeping
+// them. The same functions as in src/ssa_alias/ssa_t152.cpp and src/globregs/lists.cpp.
+struct GlobregState {
+    char field_0[0xdf34];
+    tagSYM dummy;                   // 0xdf34, stands for a register that is not known yet
+};
+extern __declspec(thread) GlobregState tls_0;
+__declspec(noinline) int GrgIsDummyGlobreg(tagSYM *sym)
+{
+    return sym == &tls_0.dummy;
+}
+__declspec(noinline) tagSYM *SsaOptUnaliasedScalarSym(Tuple *t)
+{
+    if (t->kind == 2)
+        return t->sym;
+    if (t->kind == 1 && t->reg && t->reg->kind == 2 && GrgIsDummyGlobreg(t->reg))
+        return t->sym;
+    return t->reg ? t->reg : t->sym;
+}
+
 // SsaOptUnaliasedScalarSym's own body, which the original has inline here once.
 static __forceinline tagSYM *ScalarSym(Tuple *t)
 {
@@ -43,36 +63,32 @@ static __forceinline tagSYM *ScalarSym(Tuple *t)
     return t->reg ? t->reg : t->sym;
 }
 
-static __forceinline int EndOf(tagSYM *sym, int offset)
+// Where the symbol ends in its whole, or the end of the whole if that comes first. The sum is written out twice and the
+// whole's size returned from the first arm for the bytes: a local for either one gets another register.
+static __forceinline int EndOf(tagSYM *sym)
 {
-    int limit = sym->owner->size;
-    int end = offset + sym->size;
-    if (end < limit)
-        limit = end;
-    return limit;
+    if (sym->offset + sym->size >= sym->owner->size)
+        return sym->owner->size;
+    return sym->offset + sym->size;
 }
 
 static __forceinline bool Covers(tagSYM *a, tagSYM *b)
 {
-    int offset = a->offset;
-    int other = b->offset;
-    __assume(a != 0 && b != 0);
-    if (offset <= other && EndOf(a, offset) >= EndOf(b, other))
+    if (a->offset <= b->offset && EndOf(a) >= EndOf(b))
         return true;
     // A write of a 32-bit register clears the rest of the 64-bit one.
     return a->number <= 0x20 && a->number >= 0x11 && a->owner == b;
 }
 
-// The same two tests as the original has them for a value further down.
+// The same with the two bounds of the number tested in the other order, as the original does for a value further down.
 static __forceinline bool CoversPart(tagSYM *a, tagSYM *b)
 {
-    int offset = a->offset;
-    if (offset <= b->offset && EndOf(a, offset) >= EndOf(b, b->offset))
+    if (a->offset <= b->offset && EndOf(a) >= EndOf(b))
         return true;
     return a->number >= 0x11 && a->number <= 0x20 && a->owner == b;
 }
 
-static __forceinline bool OverlapPart(tagSYM *a, tagSYM *b)
+static __forceinline bool Overlap(tagSYM *a, tagSYM *b)
 {
     return a == b || a->offset < b->size + b->offset && b->offset < a->size + a->offset;
 }
@@ -94,17 +110,7 @@ static __forceinline int WritesWhole(tagSYM *sym)
     return 0;
 }
 
-static __forceinline bool Overlap(tagSYM *a, tagSYM *b)
-{
-    if (a == b)
-        return true;
-    int size = b->size;
-    int offset = b->offset;
-    __assume(b != 0);
-    return a->offset < size + offset && offset < a->offset + a->size;
-}
-
-// @ 0x1005e060 open 87% regalloc: reg _def$1 edi, prio _def$1 first, reg _cur$1 ebx, prio _leaf$1 last and prio _under$1 last bring the differing instructions from 139 to 91; what is left is EndOf in the three Covers tests, where the original keeps the sum in edi and spills it, the limit in eax, and def is loaded again after it. Prio and recalc lines for those (offset, sum, limit) made it worse
+// @ 0x1005e060 forced 0,1,2,3,5,7,73,74,8,9,10,11,12,13,18,6,14,16,19,20,21,22,23,25,26,27,31,33,34,35,36,37,39,40,45,68,69,70,72,24,38,43,44,17~,15,28,46,47,48,71,32,49/4,29,30,41,42,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67
 tagOPTRENAME *SsaOptMaintainAssociateSet(Tuple *leaf, Tuple *t, int hash, tagOPTRENAME *def, tagOPTRENAME *set,
                                          tagBLOCK *block)
 {
@@ -114,43 +120,53 @@ tagOPTRENAME *SsaOptMaintainAssociateSet(Tuple *leaf, Tuple *t, int hash, tagOPT
         // Nothing overlaps the symbol, or its write is a write of everything it is a part of.
         def->associate = 0;
         def->covered = 0;
-        return def;
-    }
-    for (tagOPTRENAME *cur = set; cur; cur = cur->associate) {
-        tagSYM *other = SsaOptUnaliasedScalarSym(cur->leaf);
-        if (Covers(other, sym)) {
-            tagOPTRENAME *next = cur->associate;
-            if (last)
-                last->associate = next;
-            else
-                set = next;
-            if (Covers(sym, other))
-                def->covered = cur->covered;
-            else
-                def->covered = cur;
-        } else if (Overlap(sym, other)) {
-            SsaOptInsertRho(leaf, t, set, block);
-            def->covered = SsaOptTos(hash, leaf);
-            set = 0;
-            break;
-        } else {
-            for (tagOPTRENAME *under = cur->covered; under; under = under->covered) {
-                tagSYM *part = SsaOptUnaliasedScalarSym(under->leaf);
-                if (CoversPart(part, sym)) {
-                    def->covered = under;
-                    break;
-                }
-                if (OverlapPart(sym, part)) {
-                    SsaOptInsertRho(leaf, t, set, block);
-                    def->covered = SsaOptTos(hash, leaf);
-                    set = 0;
-                    cur = def;
-                    break;
+    } else {
+        tagOPTRENAME *cur = set;
+        tagOPTRENAME *first = set;                  // of what stays of the set
+        // `rest` is only for the bytes: `first` alone would do. The loop's own end has to have a statement of its own.
+        // If it went straight to the same place as the `break` after the overlap test, c2 would end the loop with one
+        // more block and load `def` again too early in the second Covers.
+        tagOPTRENAME *rest;
+        for (;;) {
+            tagSYM *other = SsaOptUnaliasedScalarSym(cur->leaf);
+            if (Covers(other, sym)) {
+                if (last)
+                    last->associate = cur->associate;
+                else
+                    first = cur->associate;
+                if (Covers(sym, other))
+                    def->covered = cur->covered;
+                else
+                    def->covered = cur;
+            } else if (Overlap(sym, other)) {
+                SsaOptInsertRho(leaf, t, first, block);
+                def->covered = SsaOptTos(hash, leaf);
+                rest = 0;
+                break;
+            } else {
+                for (tagOPTRENAME *under = cur->covered; under; under = under->covered) {
+                    tagSYM *part = SsaOptUnaliasedScalarSym(under->leaf);
+                    if (CoversPart(part, sym)) {
+                        def->covered = under;
+                        break;
+                    }
+                    if (Overlap(sym, part)) {
+                        SsaOptInsertRho(leaf, t, first, block);
+                        def->covered = SsaOptTos(hash, leaf);
+                        first = 0;
+                        cur = def;
+                        break;
+                    }
                 }
             }
+            last = cur;
+            cur = cur->associate;
+            if (!cur) {
+                rest = first;
+                break;
+            }
         }
-        last = cur;
+        def->associate = rest;
     }
-    def->associate = set;
     return def;
 }
