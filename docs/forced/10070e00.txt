@@ -1,0 +1,17 @@
+# WrnMarkReturnBlocks (src/warn/subq_10070e00.cpp). The profile is a guess.
+counts ?IsMachineOpcode@@YIHI@Z L149#1=0/1
+counts ?WrnMarkReturnBlocks@@YIHPAUtagFUNC@@PAUtagBV@@@Z entry=1000 L4#1=999/1 L9#1=1000/10000 L15#1=2/1 L15#6=100/8700 L18#1=1000/9000 L18#2=9000/10 L18#3=10/9000 L18#4=10/9000 L18#5=10/9000 L20#1=9000/1000 L24#1=100000/9000 L26#1=2/1 L28#1=10/1000 L28#2=10/1000 L30#1=1/2 L30#2=99/1 L30#3=999/1 L41#2=0/500 L41#3=100/400 L41#4=100/300 L41#5=100/200 L41#6=200/0 L49#1=10/99000 L49#2=99000/100 L49#3=10/90 L49#5=98000/1000 L49#7=2/1 L49#8=1/2 L49#9=1/0 L57#1=2/1 L57#2=1/40 L57#5=40/0 L57#11=1/40 L63#1=1/999 L63#2=99000/1000 L63#3=1000/1 L68#1=1/99 L71#1=1000/19000 L71#2=2/1 L77#1=100/9900 L78#1=800/100 L82#1=2/1 L84#1=690/10 L86#1=1/100 L87#1=90/10 L97#1=1000/10000 L98#1=2/1 L109#1=1000/19000 L120#2=2/1 L120#3=1/0 L123#1=8900/100 L123#2=10/90 L127#1=999/1 L127#2=10/90 L131#1=8900/100 L132#1=9/1 L136#1=90/0 L141#2=100/800 bi@85.0=0:0:0 L35#1=9/1 L133#1=9/1 fill
+prio ?WrnMarkReturnBlocks@@YIHPAUtagFUNC@@PAUtagBV@@@Z _b$1#2 first
+reg ?WrnMarkReturnBlocks@@YIHPAUtagFUNC@@PAUtagBV@@@Z _b$1#1 edi
+prio ?WrnMarkReturnBlocks@@YIHPAUtagFUNC@@PAUtagBV@@@Z _bits$1 2
+reg ?WrnMarkReturnBlocks@@YIHPAUtagFUNC@@PAUtagBV@@@Z _bits$1 ebx
+reg ?WrnMarkReturnBlocks@@YIHPAUtagFUNC@@PAUtagBV@@@Z _kind$1 ecx
+reg ?WrnMarkReturnBlocks@@YIHPAUtagFUNC@@PAUtagBV@@@Z t1177 eax
+reg ?WrnMarkReturnBlocks@@YIHPAUtagFUNC@@PAUtagBV@@@Z t1178 esi
+reg ?WrnMarkReturnBlocks@@YIHPAUtagFUNC@@PAUtagBV@@@Z _e$1#1 ecx
+reg ?WrnMarkReturnBlocks@@YIHPAUtagFUNC@@PAUtagBV@@@Z _e$1#3 eax
+reg ?WrnMarkReturnBlocks@@YIHPAUtagFUNC@@PAUtagBV@@@Z _e$1#5 ecx
+reg ?WrnMarkReturnBlocks@@YIHPAUtagFUNC@@PAUtagBV@@@Z _scope$1 ecx
+reg ?WrnMarkReturnBlocks@@YIHPAUtagFUNC@@PAUtagBV@@@Z t1197 eax
+prio ?WrnMarkReturnBlocks@@YIHPAUtagFUNC@@PAUtagBV@@@Z _sym$1 last
+reg ?WrnMarkReturnBlocks@@YIHPAUtagFUNC@@PAUtagBV@@@Z _sym$1#1 eax
