@@ -212,7 +212,7 @@ static __forceinline int IsSymbol(Tuple *leaf)
     return KindOf(leaf) == 2 || KindOf(leaf) == 2 && KindOf(leaf) == 6;
 }
 
-// @ 0x100675b0 open 91% other: byte-exact with only the block order forced as soon as c2's FgCompareMerge leaves the doubled tests on body lines 29 and 43 alone, which no c2force line can say yet; without that c2 folds the second test for kind 2 into the first. No spelling tried keeps both that test and the copy of the kind behind it, and neither does a guessed profile
+// @ 0x100675b0 open 91% other: byte-exact with only the block order forced as soon as c2's FgCompareMerge leaves the doubled tests on body lines 29 and 43 alone, which no c2force line can say yet; without that c2 folds the second test for kind 2 into the first. No spelling tried gives the original's code there, and neither does a guessed profile
 void CleanSsaMdUpdateSets(Tuple *t)
 {
     Tuple *dst = t->dst;
