@@ -1,5 +1,8 @@
 #include "tuple.h"
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+
 struct tagSYM {
     char field_0[8];
     unsigned char kind;
@@ -71,12 +74,16 @@ static __forceinline bool Overlaps(tagSYM *a, tagSYM *b)
     return a == b || (a->offset < b->offset + b->size && b->offset < a->offset + a->size);
 }
 
-// Tuple::FindDstRegInterf (src/tuple/register_search.cpp), inlined here in the original.
-static __forceinline Tuple *FindDstRegInterf(Tuple *instr, tagSYM *sym)
+// Tuple::FindDstRegInterf (src/tuple/register_search.cpp), inlined here in the original. `state` is set after the loop
+// only, and read by the caller only when something was found: the assignment makes no code, but it keeps the compiler
+// from joining the loop's exit with the caller's test of the result, which the original makes again.
+static __forceinline Tuple *FindDstRegInterf(Tuple *instr, tagSYM *sym, ThreadState *&state)
 {
     tagSYM *base = sym->base;
     Tuple *p;
     p = instr->dst;
+    if (!p)
+        return 0;
     for (; p; p = p->next) {
         if (p->kind == KIND_REG) {
             tagSYM *reg = p->reg;
@@ -86,6 +93,7 @@ static __forceinline Tuple *FindDstRegInterf(Tuple *instr, tagSYM *sym)
             break;
         }
     }
+    state = &tls_0;
     return p;
 }
 
@@ -179,14 +187,15 @@ static __forceinline bool HasDefinition(Tuple *operand)
 }
 
 // Rewrite an addition, subtraction, increment, decrement or copy whose flags nobody reads as an address computation.
-// @ 0x10077c70 open 93% regalloc: with first = t->dst read before `if (flags)` and tested there as first->next (92% as plain source, so not kept here), and reg _t$1 ebx; reg _first$1 ecx; reg _opcode$1 ecx; reg _second$1 ecx; prio _offset$1 last; recalcload _first$1 on; reg t960#1 edx; recalc t971 off; spill t971#2; frame align pad, one instruction differs besides the block order: `or [ebp-0xc], esi` for the high half of offset = -1, ours mov. c2 makes the or when offset is split otherwise (reg _offset$1#1 ecx: or [m], -1 but before the low half; spill _offset$1#1: the right pair, but the default case then takes ebx); some 50 spellings of the -1 changed nothing
+// @ 0x10077c70 forced 0,1,2,3,4,5,12,13,16,17,18,20,21,22,23,24,25,26,40,42,43,45,46,47,48,49,50~,39,78,79,10,6,7,8,9,14,15,19,27,28,41~,51,69,70,56,72,73,74,76,77,52,53,62,63,64,65,54,55,57,58,59,60,61,66,67,68,71/11,29,30,31,32,33,34,35,36,37,38,44,75; reg _t$1 ebx; reg _first$1 ecx; reg _second$1 ecx; frame align pad
 int PpSsaALUToLea(Tuple *t, Tuple **out)
 {
     if ((*(unsigned short *)&t->type & 0xfff) < 4)
         return 0;
-    Tuple *flags = FindDstRegInterf(t, &tls_0.registers[REG_FLAGS]);
+    ThreadState *state;
+    Tuple *flags = FindDstRegInterf(t, &tls_0.registers[REG_FLAGS], state);
     if (flags) {
-        if (tls_0.uses[(unsigned)flags->field_14 >> 2].count != 0)
+        if (state->uses[(unsigned)flags->field_14 >> 2].count != 0)
             return 0;
     } else if (t->dst->next) {
         return 0;
@@ -213,9 +222,13 @@ int PpSsaALUToLea(Tuple *t, Tuple **out)
         __assume(second != 0);
         if (!definition)
             return 0;
+    } else {
+        // No code: without it the compiler knows that the opcode is 3 where the first test failed on the constant, and
+        // jumps past this test. The original makes it there too.
+        _ReadWriteBarrier();
+        if (opcode == 0x29e && !IsConstant(NextOf(src)))
+            return 0;
     }
-    if (opcode == 0x29e && !IsConstant(NextOf(src)))
-        return 0;
     if (!HasDefinition(src))
         return 0;
     if (!PpSsaIsAGUOperationCandidate(t))
@@ -230,9 +243,13 @@ int PpSsaALUToLea(Tuple *t, Tuple **out)
         }
         break;
     case 0x75:
-        if (!(tls_0.options->flags & 0x40) && !tls_0.field_dd08)
+        // The assignment in both arms (c2 merges them) gives the original's `or` for the high half of the -1.
+        if (tls_0.options->flags & 0x40)
+            offset = -1;
+        else if (tls_0.field_dd08)
+            offset = -1;
+        else
             return 0;
-        offset = -1;
         break;
     case 0xf7:
         if (!(tls_0.options->flags & 0x40) && !tls_0.field_dd08)
