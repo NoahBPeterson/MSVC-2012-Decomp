@@ -363,6 +363,7 @@ int MscInitializerOptsAreAllowed(tagFUNC *func);
 __forceinline void *__cdecl operator new(unsigned, void *p) { return p; }
 
 CHECKED_READ(definition)
+CHECKED_READ(kind)
 CHECKED_READ(filter)
 CHECKED_READ(filterVar)
 CHECKED_READ(flags)
@@ -378,7 +379,8 @@ CHECKED_READ(symSets)
 // The kind tests give the mask itself, as the original's `and` does (docs/codegen.md, "Loops and conditions").
 static __forceinline int IsSymLeaf(OpTuple *t)
 {
-    int mask = (1 << t->kind) & (1 << KIND_REG | 1 << KIND_SYM);
+    unsigned char kind = t->kind;
+    int mask = (1 << kind) & (1 << KIND_REG | 1 << KIND_SYM);
     if (!mask)
         return 0;
     return mask;
@@ -480,13 +482,19 @@ static __forceinline Tuple *NewSym(TupleType type, tagSYM *sym)
 ADDRESS_PAS(AddressPas, SSGetPASIndex)
 ADDRESS_PAS(AddressPasInline, PasIndexOf)
 
+static __forceinline tagBV *KillsOf(tagSYM *sym)
+{
+    tagBV *kills = sym->sets->definitions;
+    __assume(sym != 0);
+    return kills;
+}
 // The definitions that `t` makes replace the ones of the same storage.
 static __forceinline void UpdateReaching(OpTuple *dst, tagBV *bv)
 {
     tagSYM *sym = dst->sym;
     for (tagSYM *s = sym->root; s; s = s->nextEquiv)
         if (sym->offset <= s->offset && sym->size + sym->offset >= s->size + s->offset)
-            SbvMinus(bv, s->sets->definitions);
+            SbvMinus(bv, KillsOf(s));
     SbvSetBit(bv, dst->definition);
 }
 
@@ -516,6 +524,13 @@ static __forceinline void InsertAfter(Tuple *where, Tuple *t)
     t->prev = where;
     t->next->prev = t;
 }
+static __forceinline void Unlink(Tuple *t)
+{
+    Tuple *next = t->next;
+    t->prev->next = next;
+    Tuple *prev = t->prev;
+    t->next->prev = prev;
+}
 static __forceinline Tuple *FindNextInstr(Tuple *t)
 {
     for (t = t->next; t; t = t->next)
@@ -541,7 +556,7 @@ static __forceinline bool AddAsynchronousPas(tagFUNC *func, OpTuple *t, tagBV *b
 {
     if (func->flags & 0x20)
         return false;
-    SetAsynchronousEhPas(t, bv, t->except->info, scope);
+    SetAsynchronousEhPas(t, bv, Read_info(t->except), scope);
     return true;
 }
 
@@ -575,10 +590,10 @@ static __forceinline bool IsUserRestrict(tagSYM *sym)
     if (!sym->root->symbol || !(sym->flags_b & 0x20))
         return false;
     tagSYMBOL *symbol = sym->symbol;
-    return symbol && symbol->kind == 1 && IsRestrict(symbol);
+    return symbol && Read_kind(symbol) == 1 && IsRestrict(symbol);
 }
 
-// @ 0x101ca080 open 95% regalloc: every block has the original's logic. With frame align on, conv dead=3 on ItfBuildCallInterf, prio t 440 and about 16 register lines (line and its copy ecx, number eax, _symbol#1 edx, ...; numbers of temporaries move with the source) about 20 of 2,600 instructions differ, block order left out. Left: the kind of the source of opcode 0x528 is in al and copied to cl for the shift, ours has it in cl at once (30 spellings of the two tests, reg, prio, cse and copyprop lines tried; with dl forced the copy appears after mov eax, 1); two loads swapped after the getmem before a BuildTupleListPointsAtSets; and block order: where case 0x581 and the assert stand
+// @ 0x101ca080 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,113,114,115,116,117,118,119,120,121,122,123,124,125,112,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,145,146,147,148,149,150,151,152,153,154,155,156,157,158,159,160,161,162,163,164,165,168,143,144,166,167,169,170,171,172,173,174,175,176,177,178,179,180,181,182,183,184,185,186,187,188,189,192,190,191,193,194,195,196,197,198,199,200,201,202,203,204,205,206,207,208,209,210,211,212,215,213,214,216,217,218,219,220,221,222,223,224,225,226,227,228,229,230,231,232,233,234,235,236,237,238,239,240,241,242,243,244,245,246,247,248,249,250,251,252,253,254,255,256,257,258,259,260,261,262,263,264,265,266,267,268,269,270,271,272,273,274,275,276,277,278,279,280,281,282,283,284,285,286,287,288,289,290,291,292,293,294,295,296,297,298,299,300,301,302,303,304,305,306,307,308,309,310,311,312,313,314,315,316,317,318,319,320,321,322,323,324,325,326,327,328,329,330,331,332,333,334,335,336,337,338,339,340,341,342,346,347,343,344,345,359,360,348,349,350,351,352,353,354,355,356,357,358,361,362,363,364,376,365,366,367,368,369,370,371,372,373,374,375,377,378,379,380,381,382,383,384,385,386,387,388,389,390,391,392,393,394,395,396,397,398,399,400,401,402,403,531,532,533,534,535,536,537,538,539,540,541,542,543,544,545,546,404,405,406,407,408,409,410,411,412,413,414,415,416,417,418,419,420,424,425,426,427,428,429,430,431,421,422,423,432,433,434,435,436,437,438,439,440,441,442,443,444,445,446,447,448,449,450,451,452,453,454,455,456,457,458,459,460,461,462,463,464,465,466,467,468,469,470,471,472,473,474,475,476,477,478,479,480,481,482,483,484,485,486,487,488,489,490,491,492,493,494,495,496,497,498,499,500,501,502,503,504,505,506,507,508,509,510,511,512,513,514,515,516,517,518,519,520,521,522,523,524,525,526,527,528,529,530,547,548,549,550,551,552,553,554,555,556,557,566,567,568,569,558,559,560,561,562,563,564,565,570,571,573,574,575,576,577,578,579,580,581,582,583,584,585,572; frame align on; conv ?ItfBuildCallInterf@@YIXPAVTuple@@PAUtagBV@@IPAUtagSYM@@PAUtagBLOCK@@@Z dead=3; prio _t$1 448; prio _sym$1#6 464; prio _end$1 465; prio _bv$1 466
 unsigned ComputeReachesAndAliases(tagFUNC *func, tagBLOCK *block, unsigned scopeCount)
 {
     unsigned top = 0;
@@ -596,12 +611,8 @@ unsigned ComputeReachesAndAliases(tagFUNC *func, tagBLOCK *block, unsigned scope
         for (OpTuple *t = static_cast<OpTuple *>(block->first); ; t = next) {
             next = t->Next();
             tls_0.lineInFunction = t->line;
-            // Two reads: the original has the number twice, tests one and adds to the other.
-            unsigned short number = Read_line(t);
-            unsigned line = Read_line(t);
-            if (number)
-                line += tls_0.function->firstLine;
-            tls_0.line = line;
+            if (Read_line(t))
+                tls_0.line = t->line + tls_0.function->firstLine;
 
             if (t->flags & 1) {
                 if (t->opcode == OP_ASSIGN) {
@@ -665,8 +676,12 @@ unsigned ComputeReachesAndAliases(tagFUNC *func, tagBLOCK *block, unsigned scope
                                 info->written = AddToList(info->written, sym->root, 0);
                         }
                     }
-                    Tuple::AppendDstSymSet(t, tls_0.pasCount);
-                    info->writtenPas = tls_0.pasCount++;
+                    // Invented: a loop that runs once. The original has padding here as in front of a loop, and c2 leaves
+                    // it for a loop whose test it folds late. Which loop stood here is not known.
+                    for (bool first = true; first; first = false) {
+                        Tuple::AppendDstSymSet(t, tls_0.pasCount);
+                        info->writtenPas = tls_0.pasCount++;
+                    }
                     Tuple::AppendSrcSymSet(t, tls_0.pasCount);
                     info->readPas = tls_0.pasCount++;
                     info->scope = scopes[top].sym;
@@ -676,13 +691,13 @@ unsigned ComputeReachesAndAliases(tagFUNC *func, tagBLOCK *block, unsigned scope
 
                 if (t->opcode == 0x528 && CGnodes.value && !tls_0.withoutSummaries) {
                     OpTuple *src = t->src;
-                    if (src->kind == KIND_SYM) {
+                    if (Read_kind(src) == KIND_SYM) {
                         if (src->sym->flags & 8) {
                             tagBV *defs = SymReachingDefs(src->sym, bv);
                             SbvOr(tls_0.field_ec88, defs);
                             SbvFree(defs);
                         }
-                    } else if (IsSymLeaf(src) && Read_definition(src->sym)) {
+                    } else if (IsSymLeaf(t->src) && Read_definition(src->sym)) {
                         tagSYM *last;
                         int flagged = 0;
                         GetUserVarsAux(SymAgain(src), bv, &last, &tls_0.field_ec88, &flagged);
@@ -886,7 +901,8 @@ unsigned ComputeReachesAndAliases(tagFUNC *func, tagBLOCK *block, unsigned scope
                             while (info && info->level > level) {
                                 if (info->handler == 2) {
                                     tagASMINFO *sets = NewAsmInfo();
-                                    BuildTupleListPointsAtSets(info->handlerLabel->label, info->endLabel->label, 0, 1, 1,
+                                    OpTuple *first = info->handlerLabel->label, *last = info->endLabel->label;
+                                    BuildTupleListPointsAtSets(first, last, 0, 1, 1,
                                                                sets, true);
                                     Tuple::AppendSrcSymSet(t, tls_0.pasCount);
                                     sets->readPas = tls_0.pasCount++;
@@ -922,7 +938,7 @@ unsigned ComputeReachesAndAliases(tagFUNC *func, tagBLOCK *block, unsigned scope
                                 OpTuple *src = t->src;
                                 DEFINFO *def = &tls_0.definitions[Read_definition(t->dst)];
                                 if (IsSymLeaf(src) && Read_definition(src->sym) &&
-                                    ProcessOprBeingTracked(Read_definition(src->sym)->src, bv, def)) {
+                                    ProcessOprBeingTracked(Read_src(src->sym->definition), bv, def)) {
                                     def->pas = AddToPas(def->pas, tls_0.unknown, 8);
                                     def->pas = AddToPas(def->pas, scopes[top].sym, 8);
                                 }
@@ -943,9 +959,8 @@ unsigned ComputeReachesAndAliases(tagFUNC *func, tagBLOCK *block, unsigned scope
                             t = static_cast<OpTuple *>(end);
                             while (old->opcode == 0x57a && !old->dst) {
                                 next = old->Next();
-                                SetAsynchronousEhPas(end, bv, old->except->info, scopes[top]);
-                                old->prev->next = old->next;
-                                old->next->prev = old->prev;
+                                SetAsynchronousEhPas(end, bv, Read_info(old->except), scopes[top]);
+                                Unlink(old);
                                 Tuple::Free(old);
                                 old = next;
                             }
@@ -964,7 +979,7 @@ unsigned ComputeReachesAndAliases(tagFUNC *func, tagBLOCK *block, unsigned scope
                             if (Read_info(t->except)->scope && ((func->flags & 0x20) || (Read_info(t->except)->flags & 0x1000)))
                                 ItfProcessFunclet(t, bv, scopes, top);
                             if (!(func->flags & 0x20) && t->except->scopeKind == 4) {
-                                SetAsynchronousEhPas(t, bv, t->except->info, scopes[top]);
+                                SetAsynchronousEhPas(t, bv, Read_info(t->except), scopes[top]);
                                 ehTuple = t;
                             }
                             break;
@@ -976,7 +991,8 @@ unsigned ComputeReachesAndAliases(tagFUNC *func, tagBLOCK *block, unsigned scope
                             } else {
                                 info = NewAsmInfo();
                                 OpTuple *first = t->except->record->first;
-                                BuildTupleListPointsAtSets(first, first->except->record->catches->endLabel->label, 0, 1, 0,
+                                OpTuple *last = first->except->record->catches->endLabel->label;
+                                BuildTupleListPointsAtSets(first, last, 0, 1, 0,
                                                            info, true);
                                 if (object)
                                     info->written = AddToPas(info->written, SSGetBESym(object)->root, 0);
@@ -1058,7 +1074,7 @@ unsigned ComputeReachesAndAliases(tagFUNC *func, tagBLOCK *block, unsigned scope
                         if (done)
                             continue;
                     } else if (t->opcode == 0x528 && !(func->flags & 0x20) && tls_0.asynchronousEh) {
-                        SetAsynchronousEhPas(t, bv, ehTuple->except->info, scopes[top]);
+                        SetAsynchronousEhPas(t, bv, Read_info(ehTuple->except), scopes[top]);
                         continue;
                     }
 
