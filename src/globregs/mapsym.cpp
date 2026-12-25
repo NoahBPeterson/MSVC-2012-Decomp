@@ -70,7 +70,14 @@ static __forceinline int CanUseRegister(tagSYM *sym)
     return g_10002820[index];
 }
 
-// @ 0x100cc340 open 90% regalloc: the branches agree with the original. With speed off, counts entry=1000 fill L11#3=1000/1 L5#4=0/1 and sym->size in esi, all instructions agree but for one mov: the original loads sym into eax again before the compare of the two offsets, ours after it. Tried without effect on that: Read_ accessors on each field, size and offset in locals, nested ifs, inline tests, swapped compares, a barrier, 3,300 sets of counts, 1,160 single reg, prio, spill and recalc lines
+static __forceinline int Covers(tagSYM *p, tagSYM *sym)
+{
+    if (p->offset > sym->offset) return 0;
+    if (p->offset + p->size < sym->offset + sym->size) return 0;
+    return 1;
+}
+
+// @ 0x100cc340 open 90% regalloc: the branches agree with the original. With speed off, the measured counts of the original and Compatible's first three tests mostly true, the block order comes out almost by itself and one choice differs: after the compare of the two offsets the original has sym in eax, ours in esi (4 instructions). Not decided by: 23 shapes of the last tests, accessors, 110 sets of counts, prio, spill and recalc of every value
 tagSYM *FindMapSym(tagSYM *sym, tagSYM *head)
 {
     tagSYM *best = 0;
@@ -84,8 +91,7 @@ tagSYM *FindMapSym(tagSYM *sym, tagSYM *head)
                 continue;
             if (!(ordinary && Ordinary(p->type)) && !(small && Compatible(sym->type, p->type)))
                 continue;
-            if (p->offset <= sym->offset && p->offset + p->size >= sym->offset + sym->size &&
-                sym->offset == p->offset && p->size > sym->size &&
+            if (Covers(p, sym) && sym->offset == p->offset && p->size > sym->size &&
                 (!best || p->size > best->size))
                 best = p;
         }
