@@ -212,7 +212,7 @@ void __cdecl warning(unsigned level, int number, ...);
 CHECKED_READ(line)
 CHECKED_READ(uses)
 CHECKED_READ(sets)
-CHECKED_READ(size)
+CHECKED_READ(sym)
 CHECKED_READ(offset)
 CHECKED_READ(prev)
 
@@ -222,34 +222,39 @@ static __forceinline bool Overlaps(tagSYM *a, tagSYM *b)
         && (a == b || a->offset < b->size + b->offset && b->offset < a->size + a->offset);
 }
 
-// The symbol an index stands for, read again at each use.
+// The symbol an index stands for. The assertion on the reference makes no code; it keeps each read of the table's address a
+// read of its own, as in the original.
 static __forceinline tagSYM *AutoSym(unsigned long index)
 {
-    tagSYM **syms = tls_11558;
-    __assume(syms != 0);
+    tagSYM **&syms = tls_11558;
+    __assume(&syms != 0);
     return syms[index];
 }
 
-// What an instruction writes, read again at each use.
-static __forceinline unsigned char SetsOf(Tuple *t)
+// The same for a symbol's offset, which the original reads again for the second compare below.
+static __forceinline int OffsetOf(tagSYM *sym)
 {
-    unsigned char sets = t->sets;
-    _ReadWriteBarrier();
-    return sets;
+    int &offset = sym->offset;
+    __assume(&offset != 0);
+    return offset;
 }
 
-CHECKED_READ(sym)
-
+// The byte ranges of Overlaps, for a symbol and an index. The original has the end of the symbol before it looks the other
+// one up.
 static __forceinline bool SharesBytes(tagSYM *sym, unsigned long index)
 {
-    return sym->offset < AutoSym(index)->size + AutoSym(index)->offset
-        && AutoSym(index)->offset < sym->size + sym->offset;
+    if (OffsetOf(sym) >= AutoSym(index)->size + Read_offset(AutoSym(index)))
+        return false;
+    int end = sym->size + sym->offset;
+    if (AutoSym(index)->offset >= end)
+        return false;
+    return true;
 }
 
 enum { OP_CATCH_BEGIN = 0x5a3, OP_CATCH_END = 0x5a4, OP_CATCH_CALL = 0x5ae };
 
 // Whether some path from the start of this block uses the symbol before anything assigns it.
-// @ 0x101ebf70 open 88% regalloc: needs frame align on, the thread block in ecx and the tuple kind in ah; with reg t993 ecx, t999 ecx, t1023 edx, spill s1166, recalc s1159 off only the overlap test still differs
+// @ 0x101ebf70 forced frame align on
 int RecursivelyFindUseWithoutDef(tagFUNC *func, tagBLOCK *block, unsigned long index)
 {
     int level = 0;
@@ -272,16 +277,10 @@ int RecursivelyFindUseWithoutDef(tagFUNC *func, tagBLOCK *block, unsigned long i
         tls_dcbc = Read_line(t);
         if (Read_line(t))
             tls_dcb0 = Read_line(t) + func->firstLine;
-        unsigned char access = Read_uses(t);
-        if (!access)
-            access = Read_sets(t);
-        if (access && (access & 2)) {
+        if (Read_uses(t) || Read_sets(t) && (Read_sets(t) & 2)) {
             for (Tuple *src = t->src; src; src = src->next) {
-                unsigned char kind = src->kind;
-                if (kind != 2 && kind != 3)
-                    continue;
-                if (!(SetsOf(t) & 2) && src->sym->index) {
-                    if (src->sym->index != index)
+                if ((src->kind == 2 || src->kind == 3 && !(Read_sets(t) & 2)) && Read_sym(src)->index) {
+                    if (Read_sym(src)->index != index)
                         continue;
                     unsigned long base = tls_11558[index]->base->index;
                     if (!ApparentlyLegalUseBeforeDef(t, src)) {
@@ -297,13 +296,13 @@ int RecursivelyFindUseWithoutDef(tagFUNC *func, tagBLOCK *block, unsigned long i
                     }
                     return 1;
                 }
-                if (kind == 3) {
+                if (src->kind == 3) {
                     tagSYM *sym = src->sym;
                     if (!sym->index)
                         continue;
                     if (tls_dce0 && sym->base->symbol->IsRecorded())
                         return 1;
-                    if (sym->base == AutoSym(index)->base && (sym == AutoSym(index) || SharesBytes(Read_sym(src), index))
+                    if (sym->base == AutoSym(index)->base && (sym == AutoSym(index) || SharesBytes(sym, index))
                         && t->opcode != 0x52b)
                         return 0;
                 }
