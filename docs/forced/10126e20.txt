@@ -1,0 +1,9 @@
+# RdrReadProc (src/reader/subq_10126e20.cpp): how often each branch of its inlined helpers is taken, measured in the
+# original while it compiled ordinary C++. Where a branch never went one way there, that way is written with 0.2 %.
+# bi@5.0=0:0:0: the walk to the last tuple keeps its test at the top of the loop.
+counts ??$AllocateTuple@VBlockTuple@@$0A@@@YIPAVBlockTuple@@AAPAVTuple@@@Z entry=1000 fill @1=3398070 @2=6722530
+counts ?InsertListAfter@@YIXPAVTuple@@0@Z entry=1000 bi@5.0=0:0:0 fill @1=5060300 @2=0
+counts ?BuildNullFlowGraph@@YIXPAUtagFUNC@@PAVTuple@@1@Z entry=1000 fill @13=5050179 @14=10121
+counts ?AppendBlock@@YIPAUtagBLOCK@@PAUtagFLOWGRAPH@@@Z entry=1000 fill @1=5060300 @2=0 @13=5050179 @14=10121
+counts ??$AllocateTuple@VLabelTuple@@$00@@YIPAVLabelTuple@@AAPAVTuple@@@Z entry=1000 fill @1=1147021 @2=3903158
+counts ?FreePool@@YIXH@Z entry=1000 fill @3=10100 @4=5040079 @5=7210058 @6=0 @17=10080 @18=5029999 @23=10060 @24=5019939
