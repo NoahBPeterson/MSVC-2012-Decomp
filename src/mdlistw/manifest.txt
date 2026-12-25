@@ -5,6 +5,7 @@ mdlistw/segment.cpp  ?WvmMdGetSegDirective@@YIPBDPAUtagSYMBOL@@@Z  101f4740  /Oi
 mdlistw/storage.cpp  ?WvmMdGetSymStorageSz@@YIPADH@Z  101f47d0
 mdlistw/types.cpp  ?WvmMdGetType@@YIPADVTupleType@@JH@Z  101f48c0
 mdlistw/align.cpp  ?WvmMdModuleBegin@@YIXPAG@Z  101f49c0
+mdlistw/wvmmdprintcallsig.cpp  ?WvmMdPrintCallsig@@YIXPAUtagCALLSIGNATURE@@@Z  101f4a10
 mdlistw/codebytes.cpp  ?MdPrintCodeBytes@@YIXJHPAD@Z  101f4b00
 mdlistw/comments.cpp  ?WvmMdPrintComment@@YIXPAVTuple@@PADH@Z  101f4bc0
 mdlistw/float.cpp  ?WvmMdPrintFloatObject@@YIXHPADJ@Z  101f4c10

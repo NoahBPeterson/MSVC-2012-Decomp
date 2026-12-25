@@ -28,6 +28,7 @@ tuple/intrinsic_makers.cpp  ?MakeTmpIntrinsic@Tuple@@SIPAV1@GVTupleType@@PAV1@1P
 tuple/intrinsic_makers.cpp  ?MakeIntrinsic@Tuple@@SIPAV1@GVTupleType@@PAV1@1P6IX11@Z1@Z  101769b0  ltcg /Ob1 /EHs-c-
 tuple/intrinsic_makers.cpp  ?MakeTmpIntrinsic@Tuple@@SIPAV1@GVTupleType@@P6IXPAV1@1@Z1@Z  10176a90  ltcg /Ob1 /EHs-c-
 tuple/splice.cpp  ?GetListTail@Tuple@@SIPAV1@PAV1@@Z  10178970  /Ob1
+tuple/callsym.cpp  ?MoveRangeBefore@Tuple@@SIXPAV1@00@Z  101789e0
 tuple/intrinsic_makers.cpp  ?MakeIntrinsic@Tuple@@SIPAV1@GVTupleType@@PAV1@111P6IX11@Z1@Z  10178ed0  ltcg /Ob1 /EHs-c-
 tuple/instrblock.cpp  ?SetInstrBlock@Tuple@@SIXPAUtagFUNC@@@Z  1017c9a0
 tuple/hash_builders.cpp  ?MakeHshUnary@Tuple@@SIPAV1@KVTupleType@@PAV1@P6IX11@Z1@Z  1017cf20

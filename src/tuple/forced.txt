@@ -165,7 +165,6 @@ tuple/intrinsic_makers.cpp  ?MakeIntrinsic@Tuple@@SIPAV1@GVTupleType@@PAV1@11P6I
 tuple/intrinsic_makers.cpp  ?MakeIntrinsic@Tuple@@SIPAV1@GVTupleType@@PAV1@P6IX11@Z1@Z  10176f10  frame align pad
 tuple/list_edits.cpp  ?TransferDsts@Tuple@@SIXPAV1@0@Z  10177fc0  0,2,3,1
 tuple/operand_walks.cpp  ?GetListTailBeforeAuxiliaries@Tuple@@SIPAV1@PAV1@@Z  10178980  0,1,2,3,4,5,12,14,6,7,8,9,10,11,13
-tuple/callsym.cpp  ?MoveRangeBefore@Tuple@@SIXPAV1@00@Z  101789e0  cse L7#1 off
 tuple/kind_queries.cpp  ?CmpMemRefFields@Tuple@@SIHPAV1@0@Z  1017c0b0  0,2,3,4,6,7,9,8,10,11,5~,1; reg _x$1 edi; reg _y$1 ebx; reg _x$2 eax; reg _y$2 ecx; reg t223 cl; reg t222 bl; speed off
 tuple/kind_queries.cpp  ?IsOpcodeSignSensitive@Tuple@@SIEK@Z  1017c420  0,1,6,2,7,8/3,4,5
 tuple/instrblock.cpp  ?SetInstrBlockInRange@Tuple@@SIXPAV1@0@Z  1017c9c0  0,6,1,3,4,5,2,7; reg current esi

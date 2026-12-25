@@ -27,6 +27,5 @@ sehgenw/eh_ret_stubs_b64.cpp  ?WvmEhCreateRetStubs@@YIXPAUtagTUPLIST@@0PAUtagFUN
 sehgenw/emission.cpp  ?ExceptMakeScopeExit@@YIPAVTuple@@P6IXPAV1@0@Z00@Z  101b3230  frame align pad; conv ?MakeSwitch@Tuple@@SIPAV1@KVTupleType@@PAV1@11P6IX11@Z1@Z dead=4
 sehgenw/sehinfo.cpp  ?TCFenclosingSEHTry@@YIPAUtagSEHINFO@@XZ  101f9720  reg _p$1 ecx
 sehgenw/eh.cpp  ?WvmEhMoveCodeOut@@YIXPAVTuple@@00@Z  101f97e0  reg t132 eax
-sehgenw/setdtor.cpp  ?WvmEhSetDtorFlag@@YIPAVTuple@@PAU_eh_info@@HP6IXPAV1@1@Z1@Z  101f9800  cse L5#5 off
 sehgenw/postprocess.cpp  ?WvmPostProcessSEH@@YIXPAUtagFUNC@@@Z  101f9890  frame align on; spill k0; spill _depth$1; prio _old$1 first; prio _p$1 last; cse L60#1 off; prio _entered$1 last; reg _left$1 ecx
 sehgenw/state.cpp  ?WvmTCState@@YIHXZ  101f9ea0  0,2,3,1

@@ -42,6 +42,7 @@ cgintrin/vm.cpp  ?CgiVmInstrWithDst@@YIPAVTuple@@PAV1@K@Z  1024fb00
 cgintrin/vm.cpp  ?CgiVmInstrWithDstAndSrc@@YIPAVTuple@@PAV1@KPAPAV1@@Z  1024fb30
 cgintrin/vm.cpp  ?CgiVmRead@@YIPAVTuple@@PAV1@PAPAV1@@Z  1024fbf0
 cgintrin/vm.cpp  ?CgiVmWrite@@YIPAVTuple@@PAV1@PAPAV1@@Z  1024fc60
+cgintrin/rest.cpp  ?CgiWriteDR@@YIPAVTuple@@PAV1@PAPAV1@@Z  1024fdd0
 cgintrin/cgiwritefsgsbase.cpp  ?CgiWriteFSGSBase@@YIPAVTuple@@PAV1@PAPAV1@@Z  1024ff40
 cgintrin/initializers.cpp  sub_10296ba0  10296ba0
 cgintrin/initializers.cpp  sub_10296bb0  10296bb0
