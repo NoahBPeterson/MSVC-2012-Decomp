@@ -1,0 +1,14 @@
+# coff_initrec (src/coff/subq_1011f0b0.cpp): the counts of the helpers the build inlines into it.
+# These numbers are CHOSEN, not measured. One probability was picked for each conditional jump of the original, so that
+# the weights of its blocks fall in the order in which they stand and the registers come out as they are there; the
+# counts are what follows from those probabilities at every block, with 10000000 calls of the function.
+# @k is a branch counter of the helper itself, as c2force numbers them.
+counts ?FindCore@?$BTree@$09UtagCOFF_VIRTSECT@@@@AAEPAPAUtagCOFF_VIRTSECT@@I@Z entry=23568432 fill @3=3501050 @4=20067382 @5=14072926 @6=12768434 @1=20067382 @2=6773978
+counts ?Release@rwlock@@QAEXXZ entry=23568432 fill @1=0 @2=23568432
+counts ?SetSection@@YIXJ@Z entry=10000000 fill @5=3354 @6=9996646 @9=205135 @10=9791511
+counts ?OffsetIn@@YIKPAUtagCOFF_VIRTSECT@@@Z entry=13568432 fill @1=13568432 @2=0 @9=457 @10=13567975
+counts ?IfileSize@@YIKPAUtagIFILE@@@Z entry=13567975 fill @1=13528396 @2=39579
+counts ?EmitImageRelative@@YIXPAUtagSYMBOL@@@Z entry=3568432 fill @1=3447728 @2=120704 @17=3565242 @18=3190
+counts ?GetNextReloc@@YIPAUtagCOFF_RELOC@@PAU1@@Z entry=3568432 fill @1=3501436 @2=66996 @17=8 @18=3501442 @5=66982 @6=14 @9=3501436 @10=14
+counts ?OpenSegment@@YIJPAUtagSYMBOL@@@Z entry=1001 fill @21=1001 @22=0
+counts ?AcquireShared@rwlock@@QAEXXZ entry=23568432 fill @5=23568432 @6=0
