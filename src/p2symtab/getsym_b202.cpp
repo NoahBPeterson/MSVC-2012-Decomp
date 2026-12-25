@@ -1,4 +1,4 @@
-// build: ltcg /O2
+// build: /O2
 // getsym (p2symtab.obj): reads the symbol records of a module, or of one function, from the IL and enters them into
 // the symbol tables.
 class ValidateNoWorkerWrite;
@@ -84,7 +84,7 @@ struct tagSYMBOL {
     tagSYMBOL **previousEntry;                          // 0x84
 
     __forceinline unsigned LinkageOf() const { unsigned value = linkage; __assume(value <= 7); return value; }
-    __forceinline unsigned KindOf() const { unsigned value = kind; __assume(value <= 0x20); return value; }
+    __forceinline unsigned KindOf() const { unsigned value = kind; return value; }
     __forceinline unsigned StorageOf() const { unsigned value = storage; __assume(value <= 15); return value; }
     __forceinline unsigned TypeOf() const { unsigned value = type; __assume(value <= 31); return value; }
     __forceinline unsigned IsDefined() const { unsigned value = defined; __assume(value <= 1); return value; }
@@ -131,6 +131,7 @@ struct MapEntry {
     tagSYMBOL *symbol;
     tagSYM *sym;                                        // 0x08
 };
+struct SymbolMap { MapEntry *buckets[0x400]; };
 struct tagMOD {
     char field_0[0x34c];
     int linkMode;                                       // 0x34c
@@ -155,7 +156,7 @@ struct ThreadState {                                    // names count from the 
     char field_1c[0x850 - 0x1c];
     tagMOD *module;                                     // 0x850
     int field_854;
-    MapEntry *symMap[0x400];                            // 0x858
+    SymbolMap symMap;                                   // 0x858
     char field_1858[0x10730 - 0x1858];
     SizedSymbol *sizedSymbols;                          // 0x10730
     BlockSymbols *block;                                // 0x10734
@@ -170,7 +171,7 @@ struct ThreadBlock {
     char field_0[8];
     ThreadState state;
 };
-__declspec(thread) ThreadBlock tls_0;
+extern __declspec(thread) ThreadBlock tls_0;
 
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass, Ltcg, PogoMasterFlag, AlignmentInfo;
 extern AccessControlled<unsigned long, ValidateNoWorkerWrite> Seg_align;
@@ -237,32 +238,25 @@ static __forceinline char *PoolAlloc(unsigned size)
         return p;
     }
     pool *b = MEMALLO::GetPool();
-    char *data = (char *)(b + 1);
     if (0xff8 - size < h->left) {
         b->next = h->blocks->next;
         h->blocks->next = b;
+        char *data = (char *)(b + 1);
         h->spareLeft = b->size - size;
         memset(data, 0, b->size & ~3u);
         h->spare = data + size;
         return data;
     }
     b->next = h->blocks;
+    h->blocks = b;
     h->spareLeft = h->left;
     h->spare = h->next;
-    h->blocks = b;
+    char *data = (char *)(b + 1);
     h->next = data;
     h->left = b->size - size;
     memset(data, 0, b->size & ~3u);
     h->next += size;
     return data;
-}
-
-template<int Use> static __forceinline unsigned char Log2(unsigned long value)
-{
-    unsigned count = 0;
-    while (value >>= 1)
-        ++count;
-    return (unsigned char)count;
 }
 
 static __forceinline int OrderOf(tagSYMBOL *sym)
@@ -279,7 +273,7 @@ static __forceinline int SpecialOf(FunctionInfo *info)
 
 static __forceinline bool IsShared(tagSYMBOL *sym)
 {
-    switch (sym->LinkageOf()) {
+    switch (sym->linkage) {
     case 2:
     case 4:
         return true;
@@ -294,16 +288,16 @@ static __forceinline bool IsShared(tagSYMBOL *sym)
 }
 
 // The size field of an aggregate that is one vector register says which: this gives it its type and its real size.
-template<int Use> static __forceinline void NormalizeVector(tagSYMBOL *sym, long &size)
+template<long tagSYMBOL::*Size> static __forceinline void NormalizeVector(tagSYMBOL *sym)
 {
-    switch (size) {
-    case 4: case 5: case 6: case 7: case 8: break;
-    case 0x10: size = 0x10; sym->type = 0x13; break;
-    case 0x11: size = 0x10; sym->type = 0x12; break;
-    case 0x12: size = 0x10; sym->type = 0x11; break;
-    case 0x1d: size = 0x20; sym->type = 0x14; break;
-    case 0x1e: size = 0x20; sym->type = 0x16; break;
-    case 0x1f: size = 0x20; sym->type = 0x15; break;
+    switch (sym->*Size) {
+    case 8: break;
+    case 0x10: sym->type = 0x13; sym->*Size = 0x10; break;
+    case 0x11: sym->type = 0x12; sym->*Size = 0x10; break;
+    case 0x12: sym->type = 0x11; sym->*Size = 0x10; break;
+    case 0x1d: sym->type = 0x14; sym->*Size = 0x20; break;
+    case 0x1e: sym->type = 0x16; sym->*Size = 0x20; break;
+    case 0x1f: sym->type = 0x15; sym->*Size = 0x20; break;
     default: __assume(0);
     }
 }
@@ -311,25 +305,39 @@ template<int Use> static __forceinline void NormalizeVector(tagSYMBOL *sym, long
 // MdmParamAlignment (mdmisc/paramalign.cpp), inlined.
 static __forceinline unsigned long ParamAlignment(tagSYMBOL *sym)
 {
-    unsigned type = sym->TypeOf();
-    if (type == 13)
+    switch (sym->type) {
+    case 13:
+    case 17:
+    case 18:
         return sym->size;
-    if (type > 16) {
-        if (type <= 18)
-            return sym->size;
-        if ((unsigned)(type - 20) <= 2)
-            return 32;
+    case 20:
+    case 21:
+    case 22:
+        return 32;
     }
     return 8;
 }
 
-// SSGetBESym, inlined.
-static __forceinline tagSYM *FindSym(tagSYMBOL *symbol)
+template<int Use> static __forceinline unsigned char AlignmentLog(unsigned long size)
 {
-    MapEntry *entry = tls_0.state.symMap[symbol->key & 0x3ff];
-    while (entry && entry->symbol != symbol)
+    unsigned count = 0;
+    while (size >>= 1)
+        ++count;
+    return (unsigned char)count;
+}
+
+// SsrChangeAlignment (p2symtab/param_alignment.cpp), inlined.
+static __forceinline void ChangeAlignment(tagSYMBOL *sym, unsigned char logAlignment)
+{
+    SymbolMap *map = &tls_0.state.symMap;
+    sym->alignCode = logAlignment;
+    __assume(map != 0);
+    MapEntry *entry = map->buckets[sym->key & 0x3ff];
+    while (entry && entry->symbol != sym)
         entry = entry->next;
-    return entry ? entry->sym : 0;
+    tagSYM *be = entry ? entry->sym : 0;
+    if (be)
+        SymChangeAlignment(be->base, sym->alignCode + 1);
 }
 
 // SsrAlignParam (p2symtab/ssralignparam.cpp), inlined.
@@ -337,15 +345,20 @@ static __forceinline void AlignParam(tagSYMBOL *sym)
 {
     unsigned long size = ParamAlignment(sym);
     if (sym->IsAlignFixed()) {
-        sym->alignCode = Log2<1>(size);
+        sym->alignCode = AlignmentLog<1>(size);
         if (SSGetBESym(sym))
-            SymChangeAlignment(SSGetBESym(sym)->base, Log2<2>(size) + 1);
+            SymChangeAlignment(SSGetBESym(sym)->base, AlignmentLog<2>(size) + 1);
     } else {
-        sym->alignCode = Log2<3>(size);
-        tagSYM *s = FindSym(sym);
-        if (s)
-            SymChangeAlignment(s->base, sym->alignCode + 1);
+        ChangeAlignment(sym, AlignmentLog<3>(size));
     }
+}
+
+// The logarithm comes in as an int here: the original widens it before it goes into the 4 bits. Without the __assume c2
+// drops that instruction.
+static __forceinline void SetAlignCode(tagSYMBOL *sym, unsigned code)
+{
+    __assume(code <= 0xff);
+    sym->alignCode = code;
 }
 
 static __forceinline SymbolList *NewEntry(tagSYMBOL *sym)
@@ -355,7 +368,7 @@ static __forceinline SymbolList *NewEntry(tagSYMBOL *sym)
     return entry;
 }
 
-// @ 0x10123ee0 open 84% regalloc: with a guessed profile (speed on, frame align on) 90% of the original; func and the linkage flags take other registers, and the switches on the kinds, the link mode and the vector size are not split for their hottest case
+// @ 0x10123ee0 forced 0,1,2,3,4,5,6,7,8,9,76,77,78,79,80,81,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,49,50,51,52,37,38,39,40,53,54,61,62,63,94,95,96,97,133,134,207,163,209,210,211,213,214,215,141,142,143,144,146,90,91,92,137,138,64,65,66,110,212,216,164,98,118,119,99,101,102,103,104,105,106,107,108,120,55,56,89,57,58,59,60,67,69,112,139,140,150,151,153,154,70,71,72,73,74,75,41,42,179,43,44,45,46,47,48,124,125,152,217,135,84,85,177,145,88~,111,126,127,128,129,130,109,131,132,193,194,114,86,87,82,83,195,162,93,123,68,136,208,100,121,122,147,148,149,158,115,116,117,180,181,155,156,157,159/166,167,160,168,169,170,171,172,173,174,175,176,178~,182,183,184,161,185,186,187,188,189,190,36,191,192,196,197,198,199,200,201,202,203,204,205,206,218,219,165,113; lines docs/forced/10123ee0.txt
 void getsym(tagILMAP *map, tagFUNC *func)
 {
     bool global = false;
@@ -399,7 +412,7 @@ void getsym(tagILMAP *map, tagFUNC *func)
         case 0x20:
             continue;
         case 1:                                         // a variable
-            if (sym->KindOf() == 1 && !sym->segment && sym->LinkageOf() != LINK_AUTO && IsShared(sym) &&
+            if (sym->KindOf() == 1 && !sym->segment && IsShared(sym) &&
                 (sym->StorageOf() == 1 || sym->StorageOf() == 4) && sym->LinkageOf() != 4) {
                 if (sym->flags & 0x480)
                     sym->linkage = 2;
@@ -408,24 +421,23 @@ void getsym(tagILMAP *map, tagFUNC *func)
             }
             sym->field_3f_4 = 0;
             if (sym->TypeOf() == 13)
-                NormalizeVector<0>(sym, sym->size);
+                NormalizeVector<&tagSYMBOL::size>(sym);
             if (sym->LinkageOf() == LINK_AUTO && !tls_0.state.managed &&
                 (sym->size > 8 || sym->size <= 0 || (sym->size & (sym->size - 1)))) {
                 // An aggregate argument that does not fit a register comes as a pointer.
                 if (sym->flags & 0x40000000) {
-                    SizedSymbol *entry;
                     if (tls_0.state.sizedSymbols) {
-                        entry = (SizedSymbol *)getmem(0, sizeof(SizedSymbol));
+                        SizedSymbol *entry = (SizedSymbol *)getmem(0, sizeof(SizedSymbol));
                         entry->next = tls_0.state.sizedSymbols;
+                        tls_0.state.sizedSymbols = entry;
                     } else
-                        entry = (SizedSymbol *)getmem(0, sizeof(SizedSymbol));
-                    tls_0.state.sizedSymbols = entry;
-                    entry->size = sym->size;
+                        tls_0.state.sizedSymbols = (SizedSymbol *)getmem(0, sizeof(SizedSymbol));
+                    tls_0.state.sizedSymbols->size = sym->size;
                     tls_0.state.sizedSymbols->symbol = sym;
                 }
-                sym->flags |= 8;
                 sym->size = 8;
                 sym->type = 3;
+                sym->flags |= 8;
             }
             if (inlined && !(sym->KindOf() == 1 && (sym->LinkageOf() == LINK_AUTO || sym->LinkageOf() == LINK_1))) {
                 entered = symtablook(&Symtab0, sym->key);
@@ -442,19 +454,19 @@ void getsym(tagILMAP *map, tagFUNC *func)
             SsrSegmap(entered, !func && Ltcg.value && !NoCodeGenPass.value);
             linkage = entered->LinkageOf();
             if (linkage == LINK_1 && !entered->IsAlignFixed() && AlignmentInfo.value)
-                entered->alignCode = Log2<0>(MdmSizeBasedAlignment(entered->size, 1 << entered->alignCode));
+                SetAlignCode(entered, AlignmentLog<0>(MdmSizeBasedAlignment(entered->size, 1 << entered->alignCode)));
             if (entered->KindOf() == 1 && (entered->flags & 0x4000)) {
                 if (sym == entered)
                     SsrAddToDynamicInit(entered);
-            } else if (linkage != LINK_AUTO && linkage != 6 && !(entered->flags & 0x480)) {
-                if (func)
+            } else if (linkage != LINK_AUTO && (linkage == 6 || !(entered->flags & 0x480))) {
+                if (linkage != 6 && func)
                     datalloc(entered);
             } else if (linkage == LINK_AUTO)
                 AlignParam(entered);
             break;
         case 4:                                         // a function
             if (sym->TypeOf() == 13)
-                NormalizeVector<1>(sym, sym->returnSize);
+                NormalizeVector<&tagSYMBOL::returnSize>(sym);
             entered = putsym(table, sym, PUT_DEFAULT);
             if (sym != entered)
                 break;
@@ -544,8 +556,6 @@ void getsym(tagILMAP *map, tagFUNC *func)
             case 8:
             case 0xb:
                 { SymbolList *entry = NewEntry(entered); entry->next = tls_0.state.scope->symbols; tls_0.state.scope->symbols = entry; }
-                break;
-            case 2: case 3: case 4: case 5: case 6: case 9: case 10:
                 break;
             }
         }
