@@ -1,5 +1,4 @@
 // build: /O2
-// @ 0x10114940 open 89% regalloc: singleFunction is read again at each test (volatile here), as in the original; left are the registers and spills of the two loops (offset, count and the byte offset of the location in edx, ecx and ebx there) and the block order. Register lines take the difference from 159 instructions to 94, no further
 // UWSetRunningCodeSize (unwindmd.obj): numbers the instructions of a function and its funclets, records the
 // running code size at each, and divides them into segments.
 #include "tuple.h"
@@ -78,7 +77,13 @@ extern __declspec(thread) ThreadState tls_0;
 char *getmem(unsigned pool, unsigned size);
 extern "C" void *__cdecl memset(void *, int, unsigned);
 
-static __forceinline int SingleFunction() { return *(volatile int *)&tls_0.singleFunction; }
+// The original reads the field again at each test. The assertion on its address keeps the reads apart.
+static __forceinline int SingleFunction()
+{
+    int &single = tls_0.singleFunction;
+    __assume(&single != 0);
+    return single;
+}
 
 // Steps from the root function to its funclets, in the order of its list.
 static __forceinline tagFUNC *NextUnwindFunc(tagFUNC *func, tagFUNC *root, tagFUNCLETLIST *&entry)
@@ -95,6 +100,9 @@ static __forceinline tagFUNC *NextUnwindFunc(tagFUNC *func, tagFUNC *root, tagFU
     return entry && !SingleFunction() ? entry->funclet->func : 0;
 }
 
+// The order of some statements was chosen by the code: segmentStart before offset, field_8 before extra. The size is
+// added through &location[count] and [-1], not through location[count - 1].
+// @ 0x10114940 forced 0,2,3,4,5,6,7,8,9,10,11,12,13,77,14,15,16,17,60,70,71,75,76,61,62,63,64,18,19,20,21,44,22,23,52,24,25,26,27,28,29,30,31,32,33,34,79,35,36,37,38,65,72,73,74,78,66,67,68,69,39,1,40,41,42,80,43,45,46,47,53,54,48,49,50,51~,58,59,55,56,57/81,82,83,84; lines docs/forced/10114940.txt
 void __fastcall UWSetRunningCodeSize(tagFUNC *root)
 {
     if (tls_0.singleFunction)
@@ -138,21 +146,18 @@ void __fastcall UWSetRunningCodeSize(tagFUNC *root)
     func = root;
     do {
         tls_0.func = func;
-        int offset = 0;
         int segmentStart = 0;
+        int offset = 0;
         seg->symbol = func->symbol;
         seg->func = func;
         seg->base = 0;
         for (Tuple *t = func->graph->first->head; t; t = t->next) {
             if ((t->flags & TUPLE_IS_INSTR) || t->kind == 0x1a) {
                 tagREGION *region = t->region;
-                if (region) {
-                    int segment = region->segment;
-                    if (segment != index && segment == -1) {
-                        do {
-                            region->segment = index;
-                            region = region->parent;
-                        } while (region && region->segment == -1);
+                if (region && region->segment != index && region->segment == -1) {
+                    while (region && region->segment == -1) {
+                        region->segment = index;
+                        region = region->parent;
                     }
                 }
             }
@@ -163,12 +168,13 @@ void __fastcall UWSetRunningCodeSize(tagFUNC *root)
                     unsigned char size = (unsigned char)t->field_24;
                     offset += size;
                     t->field_2c = count - 1;
-                    tls_0.location[count - 1].extra += size;
+                    tagFUNCLOC *next = &tls_0.location[count];
+                    next[-1].extra += size;
                 } else {
                     tagFUNCLOC *loc = &tls_0.location[count];
                     offset += (unsigned char)t->field_24;
-                    loc->extra = 0;
                     loc->field_8 = t->field_2c;
+                    loc->extra = 0;
                     loc->segment = index;
                     loc->tuple = t;
                     loc->offset = offset;
@@ -188,12 +194,10 @@ void __fastcall UWSetRunningCodeSize(tagFUNC *root)
                 seg->symbol = (tagSYMBOL *)label->indirectSym;
                 segmentStart = offset;
             } else if (t->opcode == 0x590) {
-                tagSYMBOL *sym = (tagSYMBOL *)t->indirectSym;
-                if (func->symbol == seg->symbol) {
-                    offset = sym->offset - func->symbol->offset;
+                if (func->symbol != seg->symbol) {
+                    offset = ((tagSYMBOL *)t->indirectSym)->offset - seg->symbol->offset + segmentStart;
                 } else {
-                    offset = sym->offset - seg->symbol->offset;
-                    offset += segmentStart;
+                    offset = ((tagSYMBOL *)t->indirectSym)->offset - func->symbol->offset;
                 }
             }
         }

@@ -55,8 +55,15 @@ struct tagFUNC {
     char field_0[0xe8];
     unsigned flagsE8;                                   // e8
 };
+#pragma pack(push, 4)
+struct tagSBV {
+    unsigned long firstBit;
+    unsigned __int64 bits;                              // 4
+    tagSBV *next;                                       // c
+};
+#pragma pack(pop)
 struct tagBV {
-    void *words;
+    tagSBV *head;                                       // by firstBit
     char pool;
 };
 enum tagMEMPOOL { MEMPOOL_WPA_BV = 9 };
@@ -73,10 +80,19 @@ int WpaEqualConstInfo(tagWPACONSTINFO *, tagWPACONSTINFO *);
 char *getmem(unsigned pool, unsigned size);
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvSetBit(tagBV *, unsigned long);
-unsigned char SbvTestBit(tagBV *, unsigned long);
 void SbvFree(tagBV *);
 
-// The callees stand here so that c2 sees which registers they leave alone.
+extern const unsigned __int64 BIT_masks[];
+
+// The callees stand here so that c2 sees which registers they leave alone, and that SbvTestBit writes no memory.
+__declspec(noinline) unsigned char SbvTestBit(tagBV *bv, unsigned long bit)
+{
+    unsigned long first = bit & ~63UL;
+    for (tagSBV *node = bv->head; node; node = node->next)
+        if (node->firstBit >= first)
+            return node->firstBit == first && (node->bits & BIT_masks[bit & 63]) != 0;
+    return 0;
+}
 __declspec(noinline) int WpaEntryMightBeTrackable(tagSYMBOL *sym)
 {
     if (!sym || sym->kind != 4 || !(sym->attributes & 0x8000))
@@ -129,6 +145,9 @@ static __forceinline bool IsParameterDef(Tuple *def)
 {
     return def->opcode == 0x50d || def->opcode == 0x524;
 }
+// The assertions in the next four helpers say nothing new and stand there for the code only: they keep what was read
+// or worked out in a register of its own, where c2 would fold it into the instruction that uses it. Taken out one at a
+// time, each changes the code.
 static __forceinline int IsVariable(Tuple *leaf)
 {
     int mask = (1 << leaf->kind) & 6;
@@ -149,15 +168,11 @@ static __forceinline Tuple *DefOf(tagSYM *sym)
     __assume(sym != 0);
     return tuple;
 }
-static __forceinline tagWPACONSTINFO &ConstOf(unsigned number)
+static __forceinline tagWPACONSTINFO *Constants()
 {
-    tagWPACONSTINFO *constants = g_103f985c;
-    __assume(number != 0);
-    return constants[number];
-}
-static __forceinline bool IsKind(const tagWPACONSTINFO &constant, unsigned char kind)
-{
-    return constant.kind == kind;
+    auto &constants = g_103f985c;
+    __assume(&constants != 0);
+    return constants;
 }
 // Whether the value is an SSA name whose constant is known; its number.
 static __forceinline bool HasKnownConst(Tuple *dst, unsigned &number)
@@ -165,15 +180,20 @@ static __forceinline bool HasKnownConst(Tuple *dst, unsigned &number)
     if (!(IsVariable(dst) || IsMemory(dst)) || IsMachineReg(dst))
         return false;
     number = SsaNumber(dst);
-    return number && !IsKind(g_103f985c[number], 0);
+    return number && g_103f985c[number].kind != 0;
 }
 
-// @ 0x10107420 open 85% regalloc: whole body; the best forced build still differs in about 50 instructions. The zero in ebx comes back with copyprop off for the first use of none, prio _none$1=1 and recalc _none$1#1=off; left are the spills of call, dst and the table index in the first loop, the byte counters of the last, and the block order
+// @ 0x10107420 forced 0,1,2,3,41,90,4,5,7,8,9,40,10,11,12,15,38,39,42,43,44,45,47,48,50,51,52,54,55,56,57,58,59,60,61,65,66,67,68,89,16,17,18,19,21,23,24,25,26,37,62,63,64,69,86,87,88,70,71,72,74,75,77,78,79,81,82,83,85,46~,13,14,27,28,36,29,30,31,32,33,34,35,84,73~,6,22/49,53,76,80,20; frame align pad; reg t1151#1 eax; reg t1121#1 eax; prio t1135 last; corder _listed$1 < _list$1 < _constants$1; slot _dst$1 -20; slot tv1135 -20; prio _count$1 50; reg _count$1#1 dh
 void WpaCollectCallConstParamInfo(tagFUNC *func, Tuple *call, tagSYMBOL *sym)
 {
     if (PogoMasterFlag.value == 1 || !sym || !Ltcg.value || !WpaEntryMightBeTrackable(sym) || !MscCanReorderParams(sym))
         return;
-    if (MscNumActualParameters(call) != MscNumFormalParameters(sym) || (func->flagsE8 & 0x800000)) {
+    // Two calls, not one behind an ||: c2 then loads the argument once, before the first compare.
+    if (MscNumActualParameters(call) != MscNumFormalParameters(sym)) {
+        WpaClearEntryConstParamInfo(sym);
+        return;
+    }
+    if (func->flagsE8 & 0x800000) {
         WpaClearEntryConstParamInfo(sym);
         return;
     }
@@ -191,12 +211,11 @@ void WpaCollectCallConstParamInfo(tagFUNC *func, Tuple *call, tagSYMBOL *sym)
             if (def->opcode == 0x50d && WpaWpaParamIsConst(param + 1, sym, &index)) {
                 Tuple *dst = def->dst;
                 unsigned number;
-                tagWPACONSTINFO *expected, *actual;
                 if (((1 << dst->kind) & 0x66) && !IsMachineReg(dst) && (number = SsaNumber(dst)) != 0 &&
-                    (expected = &info[index].value, actual = &g_103f985c[number], expected->kind == actual->kind)) {
-                    if (!WpaEqualConstInfo(expected, actual))
+                    info[index].value.kind == g_103f985c[number].kind) {
+                    if (!WpaEqualConstInfo(&info[index].value, &g_103f985c[number]))
                         WpaClearConstParamInfo(index, info);
-                } else if (IsKind(info[index].value, 5)) {
+                } else if (info[index].value.kind == 5) {
                     Tuple *src = def->src;
                     if (src->kind != 2 || !src->sym || src->sym->base->next || !src->sym->base->symbol ||
                         !WpaSymIsGlobal(src->sym) || src->sym->symbol != info[index].value.symbol)
@@ -214,11 +233,9 @@ void WpaCollectCallConstParamInfo(tagFUNC *func, Tuple *call, tagSYMBOL *sym)
     unsigned char count = 0;
     unsigned char position = 0;
     for (Tuple *passed = call->src->next; passed; passed = passed->next) {
-        if (!IsVariable(passed) || !DefOf(passed->sym))
+        if (!IsVariable(passed) || !passed->sym->def || !IsParameterDef(DefOf(passed->sym)))
             continue;
         Tuple *setter = DefOf(passed->sym);
-        if (!IsParameterDef(setter))
-            continue;
         if (setter->opcode == 0x50d) {
             unsigned known;
             Tuple *source;
@@ -238,24 +255,22 @@ void WpaCollectCallConstParamInfo(tagFUNC *func, Tuple *call, tagSYMBOL *sym)
     tagCONSTPARAMINFO *list = (tagCONSTPARAMINFO *)getmem(0x12, (count + 1) * sizeof(tagCONSTPARAMINFO));
     entry->constParams = list;
     if (count) {
-        Tuple *none = 0;                                // keeps the zero apart from place when copyprop is forced off
         unsigned char place = 0;
         unsigned char next = 0;
         for (Tuple *listed = call->src->next; listed; listed = listed->next) {
-            if (!IsVariable(listed) || DefOf(listed->sym) == none)
+            if (!IsVariable(listed) || !listed->sym->def || !IsParameterDef(DefOf(listed->sym)))
                 continue;
             Tuple *origin = DefOf(listed->sym);
-            if (!IsParameterDef(origin))
-                continue;
             if (SbvTestBit(constants, place)) {
                 unsigned constant;
                 if (HasKnownConst(DefOf(listed->sym)->dst, constant)) {
                     list[next].param = place + 1;
-                    list[next].value = ConstOf(constant);
+                    list[next].value = Constants()[constant];
                 } else {
+                    tagSYM *address = origin->src->sym;     // read before the list is written
                     list[next].param = place + 1;
                     list[next].value.kind = 5;
-                    list[next].value.symbol = origin->src->sym->symbol;
+                    list[next].value.symbol = address->symbol;
                 }
                 if (++next == count)
                     break;

@@ -136,7 +136,7 @@ struct ThreadState {
 extern __declspec(thread) ThreadState tls_0;
 
 class ValidateNoWorkerWrite;
-template<class T, class V> struct AccessControlled { T value; };
+template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> ClrCallIL;
 extern const unsigned long SymAddressOpcode[];
 extern const int Vex_Opcodes[];
@@ -158,16 +158,15 @@ template<class T> static __forceinline T *AllocateTuple(Tuple *&freeList)
     } else {
         p = (Tuple *)getmem(0, sizeof(T));
     }
-    __assume(p != 0);
     p->allocationFlags |= 1;
     return ::new(p) T;
 }
 static __forceinline unsigned char UsesVex(tagMOD *module)
 {
-    unsigned char vex = module->vex;
-    __assume(module != 0);
-    return vex;
+    return module->vex;
 }
+// The pointer checks (__assume) in this and the next accessors are a guess: they leave no code, and without them the
+// forced lines below no longer gave the original's registers.
 template<int Mask> static __forceinline bool HasFlag(tagMOD *module)
 {
     __assume(module != 0);
@@ -190,8 +189,8 @@ static __forceinline Tuple *MakeDataAddr(unsigned long op, tagSYM *sym)
 {
     DataAddrTuple *t = AllocateTuple<DataAddrTuple>(tls_0.state.freeAddressTuples);
     t->opcode = MappedOpcode(op);
-    tagSYMBOL *symbol = sym->symbol;
-    if (symbol && symbol->kind == SK_DATA && (symbol->flags & 0x1000) && !tls_0.state.managed)
+    tagSYMBOL *variable = sym->symbol;
+    if (variable && variable->kind == SK_DATA && (variable->flags & 0x1000) && !tls_0.state.managed)
         t->type = g_103f387c;
     else
         t->type.bits = tls_0.state.pointerType;
@@ -207,7 +206,7 @@ static __forceinline Tuple *MakeCodeAddr(unsigned long op, tagSYMBOL *symbol)
     t->symbol = symbol;
     return t;
 }
-template<int Use> static __forceinline unsigned IsImported(tagSYMBOL *symbol)
+static __forceinline unsigned IsImported(tagSYMBOL *symbol)
 {
     unsigned imported = symbol->imported;
     __assume(symbol != 0);
@@ -219,61 +218,12 @@ static __forceinline unsigned Bit15(tagSYMBOL *symbol)
     __assume(symbol != 0);
     return bit;
 }
-// RdrTupStackPush, inlined.
-static __forceinline void Push(tagTUPSTACK **stack, Tuple *list)
-{
-    tagTUPSTACK *s;
-    Tuple *head;
-    if (tls_0.state.freeStacks) {
-        _ReadWriteBarrier();
-        s = tls_0.state.freeStacks;
-        tls_0.state.freeStacks = s->next;
-        head = s->head;
-        s->next = 0;
-        s->head = 0;
-        s->tail = 0;
-        s->field_c = 0;
-        s->list = 0;
-        s->prelist = 0;
-        s->postlist = 0;
-    } else {
-        s = (tagTUPSTACK *)getmem(8, sizeof(tagTUPSTACK));
-        head = Tuple::MakeBlock();
-    }
-    s->head = s->tail = head;
-    Tuple *tail = s->tail;
-    Tuple *after = tail->next;
-    tail->next = list;
-    list->prev = tail;
-    if (after) {
-        Tuple *p = list;
-        for (;;) {
-            _ReadWriteBarrier();
-            Tuple *next = p->next;
-            if (!next)
-                break;
-            p = next;
-        }
-        p->next = after;
-        after->prev = p;
-    }
-    for (;;) {
-        _ReadWriteBarrier();
-        Tuple *following = list->next;
-        if (!following)
-            break;
-        list = following;
-    }
-    s->tail = list;
-    s->next = *stack;
-    *stack = s;
-}
 static __forceinline bool HasMappedStorage(tagSYMBOL *symbol)
 {
     return symbol->field_54 && symbol->field_54->storage >= 0 && symbol->field_54->storage <= 5;
 }
 
-// @ 0x100a7dd0 open 84% layout: the original was compiled with a profile: it tests kind 1 before the switch, has the early returns and rare parts at the end, and keeps node in edi, the symbol in esi and the address in ebx. Tried: counts for the branches and the switch, those three registers, spill k0 (87% together), /GL. The switch table of the original has holes for impossible kinds. Also tried: `if (kind == SK_DATA)` before the switch in the source, kind read again at each test, the storage range test through a local: 84% each and further off when forced. Nearest forced start: `counts entry=1000 fill`; with registers and spills searched from there it still differs in many places
+// @ 0x100a7dd0 forced 0,1,2,3,27,20,21,22,23,24,6,7,8,9,10,11,12,13,47,48,15,16,17,29,30,18,37,38,44,45,46,54,55,66,67,4,50,51,56,53,14,31,32,33,34,35,36,19,58,52,28,59,61,62,60,63,64,5,41,42,43,49,68,57/69,70,71,72,73,74,25,26,39,40,75,76,77,78,79,65; conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0; prio s1358 first; counts entry=10000000 fill vflags@1=2 v@1=2:900000,6:20000,8:800000 @1=9 @2=1 @5=1 @6=0 @29=1 @30=0 @37=0 @38=1 @41=1 @42=0 @61=99 @62=1 @93=9 @94=1 @97=3 @98=1 @113=1000 @114=1 @121=1 @122=0 @153=1 @154=1000 @165=1 @166=0 @173=1000 @174=1 bi@169.0=0:0:0 bi@173.0=0:0:0 @177=1 @178=99 @181=99 @182=1 @189=30 @190=1 @217=3 @218=1 @229=9 @230=1 @233=1000 @234=1; reg _symbol$1 esi; reg t1231 ecx; prio t1227 last; prio _sym$1 last; reg _variable$1 ecx
 void RdrOpName(tagTUPSTACK **stack, tagNODE *node, tagFUNC *func)
 {
     tagSYMBOL *symbol = node->symbol;
@@ -299,7 +249,7 @@ void RdrOpName(tagTUPSTACK **stack, tagNODE *node, tagFUNC *func)
         break;
     }
     case SK_FUNCTION:
-        if (IsImported<0>(symbol) && !HasFlag<2>(State()->module))
+        if (IsImported(symbol) && !HasFlag<2>(State()->module))
             address = Tuple::MakeDataAddr(0x4fd, SymMakeUserVar(symbol));
         else
             address = MakeCodeAddr(0x505, symbol);
@@ -318,11 +268,50 @@ void RdrOpName(tagTUPSTACK **stack, tagNODE *node, tagFUNC *func)
                                         0, 0, 0, 0xbb1, Tuple::InsertListAfter, address);
         ((DataAddrTuple *)((OpTuple *)t)->dst)->sym->definition = t;
     }
-    Push(stack, address);
-    int kind = node->symbol->kind;
-    if ((kind == SK_DATA || kind == SK_FUNCTION) && IsImported<1>(node->symbol) &&
+
+    // RdrTupStackPush, inlined. Written out here because the counts of its loops have to be this function's own.
+    Tuple *list = address;
+    tagTUPSTACK *top;
+    Tuple *head;
+    if (tls_0.state.freeStacks) {
+        _ReadWriteBarrier();                            // the free list is tested before it is loaded, as in RdrTupStackPush
+        top = tls_0.state.freeStacks;
+        tls_0.state.freeStacks = top->next;
+        head = top->head;
+        top->next = 0;
+        top->head = 0;
+        top->tail = 0;
+        top->field_c = 0;
+        top->list = 0;
+        top->prelist = 0;
+        top->postlist = 0;
+    } else {
+        top = (tagTUPSTACK *)getmem(8, sizeof(tagTUPSTACK));
+        head = Tuple::MakeBlock();
+    }
+    top->tail = top->head = head;
+    Tuple *tail = top->tail;
+    Tuple *after = tail->next;
+    tail->next = list;
+    list->prev = tail;
+    if (after) {
+        Tuple *p = list;
+        while (p->next)
+            p = p->next;
+        p->next = after;
+        after->prev = p;
+    }
+    while (list->next)
+        list = list->next;
+    top->tail = list;
+    top->next = *stack;
+    tagSYMBOL *named = node->symbol;                    // read before the entry is stored
+    *stack = top;
+
+    int kind = named->kind;
+    if ((kind == SK_DATA || kind == SK_FUNCTION) && IsImported(named) &&
         (kind == SK_DATA || !HasFlag<2>(tls_0.state.module)))
-        RdrExtract(*stack, *(TupleType *)&tls_0.state.pointerType, 0, 0, 0xff);
+        RdrExtract(top, *(TupleType *)&tls_0.state.pointerType, 0, 0, 0xff);
     if (node->symbol->kind == SK_DATA && (node->symbol->flags & 8))
         RdrExtract(*stack, ((DataAddrTuple *)address)->sym->type, 0, 0, 0xff);
     if (node->symbol->kind == SK_DATA && (node->symbol->flags & 0x1000))

@@ -14,7 +14,7 @@ extern int g_10002820[];            // per-index enregistration results
 unsigned char __fastcall TyMdCanEnReg(TupleType type);
 
 // A stand-in for CanEnreg's sake with the callee's meaning, not the original's code (548 bytes; the real
-// GetIndex is open in tupleType.obj). What matters is that it keeps `this` (ecx) alive, as the whole-program
+// GetIndex is in subq_100e0460.cpp). What matters is that it keeps `this` (ecx) alive, as the whole-program
 // build knows the real one does, so the caller can read the type word through it after the call.
 __declspec(noinline) int TupleType::GetIndex() const
 {
@@ -22,7 +22,7 @@ __declspec(noinline) int TupleType::GetIndex() const
 }
 
 // A stand-in for CanEnreg's sake with the callee's meaning, not the original's code (84 bytes; the real one is
-// open in mdmisc.obj). It reads the type word only, and leaves esi alone.
+// in src/mdmisc/tymdcanenreg.cpp). It reads the type word only, and leaves esi alone.
 __declspec(noinline) unsigned char __fastcall TyMdCanEnReg(TupleType type)
 {
     TupleType *p = &type;

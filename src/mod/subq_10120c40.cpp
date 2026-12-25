@@ -2,8 +2,6 @@
 // ModPutL2Ssr: gives a symbol its key in the L2 symbol table, unless the table has the symbol already.
 #include <string.h>
 #pragma intrinsic(memset)
-extern "C" void _ReadWriteBarrier();
-#pragma intrinsic(_ReadWriteBarrier)
 
 struct tagSYMBOL;
 struct tagMOD;
@@ -60,7 +58,7 @@ extern InterlockedCounter<unsigned long> L2Key;
 extern InterlockedCounter<unsigned long> Key;
 extern tagL2SYMTAB L2Symtab;
 extern tagL2NAMESYMTAB L2NameSymtab;
-extern tagSYMBOL *GlobTypedefList;
+extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> GlobTypedefList;
 extern tagMOD *g_103e81b4;
 extern tagSYMLIST *g_103e81ac;
 extern tagSYMLIST *g_103e81a8;
@@ -68,23 +66,53 @@ extern tagSYMLIST *g_103e81a8;
 extern "C" long _InterlockedDecrement(volatile long *);
 #pragma intrinsic(_InterlockedDecrement)
 
-static __forceinline unsigned BucketOf(unsigned long key)
-{
-    unsigned bucket = key & 0x3ff;
-    __assume(bucket < 0x400);
-    return bucket;
-}
-
-// The front end's map from keys to symbols.
+// The front end's symbols by key.
 class FESYMMAP {
 public:
     struct MapEntry {
-        MapEntry *next;
-        tagSYMBOL *symbol;
+        MapEntry *next;                 // 0x00
+        tagSYMBOL *symbol;              // 0x04
     };
     MapEntry *buckets[0x400];
-    __forceinline MapEntry *GetEntry(tagSYMBOL *sym, unsigned long own, bool remove);
-    __forceinline void TransferEntry(tagSYMBOL *sym, unsigned long own, unsigned long key);
+    // The assertion is a guess: without it the registers differ.
+    static __forceinline unsigned Slot(unsigned long key) { unsigned slot = key & 0x3ff; __assume(slot < 0x400); return slot; }
+    // The entry of a symbol whose key is `key`, taken out of its bucket when `remove` says so.
+    __forceinline MapEntry *GetEntry(tagSYMBOL *symbol, unsigned long key, bool remove)
+    {
+        MapEntry **bucket = &buckets[Slot(key)];
+        MapEntry *last = 0;
+        MapEntry *entry;
+        for (entry = *bucket; entry; entry = entry->next) {
+            if (entry->symbol == symbol) {
+                if (remove) {
+                    if (!last)
+                        *bucket = entry->next;
+                    else
+                        last->next = entry->next;
+                }
+                break;
+            }
+            last = entry;
+        }
+        return entry;
+    }
+    // Moves a symbol's entry to the bucket of its new key.
+    __forceinline int TransferEntry(tagSYMBOL *symbol, unsigned long old, unsigned long key)
+    {
+        unsigned from = Slot(old);
+        unsigned to = Slot(key);
+        bool moves;
+        if (from == to)
+            moves = false;
+        else
+            moves = true;
+        MapEntry *entry = GetEntry(symbol, old, moves);
+        if (entry && moves) {
+            entry->next = buckets[to];
+            buckets[to] = entry;
+        }
+        return entry != 0;
+    }
 };
 
 // The thread's state from offset 8 on.
@@ -101,12 +129,14 @@ extern __declspec(thread) tagSYMBOL tls_5924;
 __declspec(noreturn) void assert(const unsigned short *, int);
 tagSYMBOL *ModFindL2Ssr(tagSYMBOL *sym, unsigned long hash, int flags);
 char *getmem(unsigned pool, unsigned size);
-char *pstrdup(const char *s, unsigned pool);
+enum tagMEMPOOL;
+char *pstrdup(const char *s, tagMEMPOOL pool);
 
-// Fields read through accessors with an assertion: the original reads them again at each use.
+// Fields read through accessors with an assertion: the original reads them again at each use, and shifts the scope out.
 static __forceinline int KindOf(tagSYMBOL *sym) { int kind = sym->kind; __assume(sym != 0); return kind; }
 static __forceinline unsigned ScopeOf(tagSYMBOL *sym) { unsigned scope = sym->scope; __assume(sym != 0); return scope; }
 
+// The hash of a name; when that is 0, the name's first character.
 static __forceinline unsigned long ModHashName(const char *name)
 {
     unsigned long hash = 0;
@@ -118,10 +148,11 @@ static __forceinline unsigned long ModHashName(const char *name)
         name++;
     }
     if (hash == 0)
-        return first;
+        hash = first;
     return hash;
 }
 
+// As in dont_merge.cpp, with the accessors.
 static __forceinline int ModDontMergeSymbol(tagSYMBOL *s)
 {
     if (!s->name)
@@ -164,12 +195,12 @@ template<class T> static __forceinline T *MscListNew(int pool, T **freeList)
     return node;
 }
 
+// Enters a symbol into the L2 table by name, unless it is never merged with another.
 static __forceinline void ModAddSsrInNameSymtab(tagSYMBOL *sym, unsigned long hash)
 {
     if (ModDontMergeSymbol(sym))
         return;
     ThreadState *state = &tls_8;
-    __assume(state != 0);
     tagHASHBUCKET *entry = MscListNew(4, &state->freeBuckets);
     entry->hash = hash;
     unsigned bucket = (hash ^ (hash >> 16)) % 0x33d91;
@@ -178,6 +209,7 @@ static __forceinline void ModAddSsrInNameSymtab(tagSYMBOL *sym, unsigned long ha
     L2NameSymtab.buckets[bucket] = entry;
 }
 
+// Remembers a function or variable of the module being read.
 static __forceinline void ModAddToSsrList(tagSYMBOL *sym)
 {
     if (sym->module == g_103e81b4 && (sym->kind == 4 || sym->kind == 1)) {
@@ -188,51 +220,7 @@ static __forceinline void ModAddToSsrList(tagSYMBOL *sym)
     }
 }
 
-// The entry of a symbol, taken out of its bucket when `remove` says so.
-__forceinline FESYMMAP::MapEntry *FESYMMAP::GetEntry(tagSYMBOL *sym, unsigned long own, bool remove)
-{
-    MapEntry **bucket = &buckets[BucketOf(own)];
-    MapEntry *entry = *bucket;
-    MapEntry *previous = 0;
-    while (entry) {
-        if (entry->symbol == sym)
-            break;
-        previous = entry;
-        entry = entry->next;
-    }
-    if (entry && remove) {
-        MapEntry *next = entry->next;
-        MapEntry **link;
-        if (previous) {
-            link = &previous->next;
-            _ReadWriteBarrier();
-        } else {
-            link = bucket;
-        }
-        *link = next;
-    }
-    return entry;
-}
-
-__forceinline void FESYMMAP::TransferEntry(tagSYMBOL *sym, unsigned long own, unsigned long key)
-{
-    unsigned from = BucketOf(own);
-    unsigned to = BucketOf(key);
-    bool moves;
-    if (from == to)
-        moves = false;
-    else
-{
-        _ReadWriteBarrier();             // keeps the branch: without it c2 makes a setne of the two values
-        moves = true;
-    }
-    MapEntry *entry = GetEntry(sym, own, moves);
-    if (entry && moves) {
-        entry->next = buckets[to];
-        buckets[to] = entry;
-    }
-}
-
+// Gives a symbol another key, and moves its entry in the front end's map along.
 static __forceinline void SetKey(tagSYMBOL *sym, unsigned long key)
 {
     unsigned long own = sym->key;
@@ -248,7 +236,7 @@ static __forceinline void SetKey(tagSYMBOL *sym, unsigned long key)
     }
 }
 
-// @ 0x10120c40 open 77% layout: with `counts entry=1000 fill; reg _sym$1 edi; reg t726 ecx; prio _next$1 first; reg _next$1 eax; reg _moves$1 al; cse L18#5 off` all but 17 of 273 instructions agree, block order left out (with `link` written as `link = bucket; if (previous) link = &previous->next;`, which is a point lower in the plain build); left: the switch over the kind tests 9 first (its own counts: switch@L... of ModDontMergeSymbol, line not found), `link` in ebx without a store, a copied return, and the block order with the cold piece
+// @ 0x10120c40 forced 0,1,2,3,5,6,7,8,9,10,40,17,18,19,20,21,22,23,24,25,26,27,71,29,30,31,32,33,34,35,36,37,38,39,13,14,15,16,41,42,43,44,45,46,47,48,49,11,12,50,64,65,66,53,54,55,51,52,4,72,28/56,57,68,69,70,59,60,61,62,63,58,67; lines docs/forced/10120c40.txt
 tagSYMBOL *ModPutL2Ssr(tagSYMBOL *sym)
 {
     unsigned long hash = ModHashName(sym->name);
@@ -256,11 +244,11 @@ tagSYMBOL *ModPutL2Ssr(tagSYMBOL *sym)
     if (found)
         return found;
     if (KindOf(sym) == 0xb || KindOf(sym) == 8)
-        sym->name = pstrdup(sym->name, 4);
+        sym->name = pstrdup(sym->name, (tagMEMPOOL)4);
     ModAddSsrInNameSymtab(sym, hash);
     if (sym->kind == 0xb) {
-        sym->nextL2 = GlobTypedefList;
-        GlobTypedefList = sym;
+        sym->nextL2 = GlobTypedefList.value;
+        GlobTypedefList.value = sym;
         sym->module = tls_850;
         return sym;
     }
