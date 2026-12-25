@@ -4,3 +4,4 @@ util_watson/watson.cpp  ?ErrorReportingDisabled@@YI_NXZ  10223c30
 util_watson/filter.cpp  ?ErrorReportingFilter@@YAJPAU_EXCEPTION_POINTERS@@@Z  10223c60  ltcg /GS
 util_watson/watson_shared.cpp  sub_10224020  10224020
 util_watson/watson_shared.cpp  sub_102240c0  102240c0
+util_watson/stack_filter_b271.cpp  ?StackExtendingFilter@@YAJPAU_EXCEPTION_POINTERS@@P6AJ0@Z@Z  10224120
