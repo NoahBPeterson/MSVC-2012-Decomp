@@ -93,6 +93,13 @@ class Code:
         self.name = self.sym.name
         self._bytes = None
 
+    def _has_address(self, i):
+        """Whether an absolute address (a base relocation) overlaps this instruction. A relative call or jump has none: what
+        looks like one there is an entry of a jump table that was disassembled along with the code."""
+        rel = self.obj.rel
+        k = bisect.bisect_left(rel, i.address - 3)
+        return k < len(rel) and rel[k] < i.address + i.size
+
     def _load(self):
         im, va = self.obj, self.va
         i = bisect.bisect_right(im.starts, va)
@@ -128,7 +135,7 @@ class Code:
             rel[o] = (6, s)
             struct.pack_into("<i", b, o, add)
         for i in MD.disasm(bytes(raw), va):
-            if i.size == 5 and i.bytes[0] in (0xE8, 0xE9):
+            if i.size == 5 and i.bytes[0] in (0xE8, 0xE9) and not self._has_address(i):
                 t = int(i.op_str, 16)
                 o = i.address + 1 - va
                 if t == va:
@@ -152,7 +159,8 @@ class Code:
         # (the cold piece counted after the main one), or to the symbol they reach, as in an object file
         for base, at, code in ((0, va, bytes(raw)), (main, lo, bytes(b[main:])) if lo else (0, 0, b"")):
             for i in MD.disasm(code, at):
-                if i.size < 5 or not (i.bytes[0] in (0xE8, 0xE9) or (i.bytes[0] == 0x0F and 0x80 <= i.bytes[1] <= 0x8F)):
+                if i.size < 5 or not (i.bytes[0] in (0xE8, 0xE9) or (i.bytes[0] == 0x0F and 0x80 <= i.bytes[1] <= 0x8F)) \
+                        or self._has_address(i):
                     continue
                 t, o = int(i.op_str, 16), base + i.address + i.size - 4 - at
                 if base == 0 and va <= t < va + main:
@@ -173,7 +181,8 @@ class Code:
         for i in MD.disasm(raw, va):
             if i.mnemonic == "cmp" and re.fullmatch(r"e\w\w, (0x[0-9a-f]+|\d+)", i.op_str):
                 last = int(i.op_str.split()[1], 0)
-            if i.size >= 5 and (i.bytes[0] == 0xE9 or (i.bytes[0] == 0x0F and 0x80 <= i.bytes[1] <= 0x8F)):
+            if i.size >= 5 and (i.bytes[0] == 0xE9 or (i.bytes[0] == 0x0F and 0x80 <= i.bytes[1] <= 0x8F)) and \
+                    not self._has_address(i):
                 t = int(i.op_str, 16)
                 if not va <= t < va + len(raw) and t not in im.names:
                     todo.append(t)
