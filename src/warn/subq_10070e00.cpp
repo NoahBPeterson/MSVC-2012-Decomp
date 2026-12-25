@@ -40,17 +40,23 @@ struct tagSYMBOL {
     unsigned char field_5c[0x42];
     unsigned long token;                    // 0x9e
 
-    int IsFunction()
+    __forceinline int IsFunction()
     {
         int kind = storage;
         __assume(kind < 0x40);
         return kind == 4;
     }
-    unsigned ReturnsValue()
+    __forceinline unsigned HasInfo()
     {
-        unsigned returns = bits_3b >> 15 & 1;
-        __assume(returns < 2);
-        return returns;
+        unsigned known = bits_3b >> 15 & 1;
+        __assume(known < 2);
+        return known;
+    }
+    __forceinline tagFUNCINFO *Info()
+    {
+        tagFUNCINFO *function = info;       // read into a register of its own, then the member's address
+        __assume(function != 0);
+        return function;
     }
 };
 #pragma pack(pop)
@@ -130,14 +136,25 @@ Tuple *__fastcall SehGetScopeGotoLabel(Tuple *, Tuple *, int, void (__fastcall *
 int __fastcall IMetaTokenIsDefOfMethodSpec(tagCILMETASCOPE *, unsigned long, unsigned long);
 void __fastcall FbvSetBit(tagBV *, unsigned long);
 
-extern __declspec(thread) int tls_123f4;    // compiling managed code
-extern __declspec(thread) char *tls_850;    // the module
+__declspec(thread) struct ThreadBlock {
+    char field_0[0x850];
+    char *module;                           // 0x850
+    char field_854[0x123f4 - 0x854];
+    int managed;                            // 0x123f4: compiling managed code
+} tls_0;
 
-inline bool BottomUpInformation::get_ipIsNoReturn()
+__declspec(noinline) void BottomUpInformation::set_ipRecursive(bool)
+{   // only ever sets the bit
+    if (!CanWriteRealValue())
+        return;
+    ipRecursive = true;
+}
+
+__forceinline bool BottomUpInformation::get_ipIsNoReturn()
 {
-    if (!CanReadRealValue())
-        return false;
-    return ipIsNoReturn;
+    if (CanReadRealValue())
+        return ipIsNoReturn;
+    return false;
 }
 
 __declspec(noinline) unsigned long Tuple::get_opcode() { return opcode; }
@@ -191,12 +208,12 @@ static __forceinline void MarkSuccs(tagBLOCK *b, unsigned flag)
         e->flags |= flag;
 }
 
-// @ 0x10070e00 open 91% regalloc: the original keeps the block in edi and spills the last instruction and the symbol; second loop: block in edx, flags of all edges in edi, esi, ebx; also conv set_ipRecursive dead=1. Forcing these brings it closer but not to exact
+// @ 0x10070e00 forced 0,1,2,3,26,27,28,43,44,4,5,127,128,129,130,131,132,133,134,135,136,6,7,8,9,10,11,12,13,14,19,20,21,22,23,29,30,31,32,33,34,60,35,68,36,37~,46,24,25,123,124,72,73,74,75,76,77,78,79,80,81,82,83,110,84,85,86,15,87,88,89,90,116,117,120,91,92,93,94,95,96,97,98,100,105,106,107,108,109,101,102,38,39,40,45~,121,103,104,16,17,41,42,118,119,125,126,47,48,143,137,138,139,140,56,57,58,61,62,63,64,18,49,50,52,65,66,67~,141,142,69,70,53,54,55,59~,111,71,114,115,99,112,113,122,51/144,145,146,147,148,149,150,151,152,153,154,155,156,157; lines docs/forced/10070e00.txt
 int __fastcall WrnMarkReturnBlocks(tagFUNC *func, tagBV *exits)
 {
     int found = 0;
     tagSYM *udt;
-    if (tls_123f4)
+    if (tls_0.managed)
         udt = EntryHasReturnUDT(Tuple::FindNext((*func->blocks)->first, 0x17));
     else
         udt = 0;
@@ -222,20 +239,20 @@ int __fastcall WrnMarkReturnBlocks(tagFUNC *func, tagBV *exits)
                     tagSYMBOL *sym = Tuple::GetFeSym(t);
                     if (sym && sym->IsFunction()) {
                         if ((sym->flags & 0x80)
-                            || (sym->IsFunction() && sym->ReturnsValue() && sym->info->bottomUp.get_ipIsNoReturn())) {
+                            || (sym->IsFunction() && sym->HasInfo() && sym->info->bottomUp.get_ipIsNoReturn())) {
                             bits |= PATH_SETS_RETURN | PATH_NO_RETURN;
                             found = 1;
                         }
                     }
                     if (sym == func->symbol) {
                         bits |= PATH_RECURSES;
-                        func->symbol->info->bottomUp.set_ipRecursive(true);
-                    } else if (tls_123f4 && sym && sym->storage == 4 && (sym->flags & 0x200000)
+                        func->symbol->Info()->bottomUp.set_ipRecursive(true);
+                    } else if (tls_0.managed && sym && sym->storage == 4 && (sym->flags & 0x200000)
                                && (sym->meta->token & 0xff000000) == 0x2b000000
-                               && IMetaTokenIsDefOfMethodSpec((tagCILMETASCOPE *)(tls_850 + 0x2f4), func->symbol->token,
+                               && IMetaTokenIsDefOfMethodSpec((tagCILMETASCOPE *)(tls_0.module + 0x2f4), func->symbol->token,
                                                               sym->meta->token)) {
                         bits |= PATH_RECURSES;
-                        func->symbol->info->bottomUp.set_ipRecursive(true);
+                        func->symbol->Info()->bottomUp.set_ipRecursive(true);
                     }
                 } else {
                     unsigned ignores = func->ignoresReturnUdt;
