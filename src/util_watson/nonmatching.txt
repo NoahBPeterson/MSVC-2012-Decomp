@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10224120  open  53% other: the original has no frame and switches esp to the new stack for the call, as hand-written code does
