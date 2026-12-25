@@ -1264,6 +1264,7 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
             case P1_AND: RdrBinaryOp(&stack, 0x531, 0); break;
             case P1_OR: RdrBinaryOp(&stack, 0x532, 0); break;
             case P1_DIV: RdrBinaryOp(&stack, 0x533, 0); break;
+            default: __assume(0);
             }
             break;
         case P1_NEG:
@@ -1437,7 +1438,8 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
             value->resultCondition = 0;
             Tuple *branch = Tuple::MakeBranch(0x546, condition, label, value, SymOf(value)->definition,
                                               Tuple::InsertListAfter, stack->tail);
-            branch->branchInverted = value->inverted;
+            bool inverted = value->inverted;
+            branch->branchInverted = inverted;
             value->inverted = 0;
             if (node->op == P1_BRFALSE)
                 branch->branchInverted = !branch->branchInverted;
