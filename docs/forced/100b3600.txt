@@ -1,9 +1,11 @@
 # FgDoLateFlowOptsOnce (0x100b3600), src/fgopt/subq_100b3600.cpp: with these c2force lines and the order in its marker the
 # function is byte-exact.
-# counts: most of them were measured in the original while it compiled ordinary C++. Not measured, but chosen so that the
-# registers come out: that the walk makes thousands of rounds for each call; how often FgFixInvertedBranches,
-# FgFixJccToJcc and the second FgCoalesceLabel are followed by `changed = 1` (more often than the function is called: only then
-# are those three stores of a constant); the odds inside IsMachineJump<1>, IsMachineJump<3> and the second loop over notes.
+# counts: they started from the odds measured in the original while it compiled ordinary C++ (66 of its 185 branches
+# never ran there). Figures that the exact result does not need were left out, c2force fills those in; how many of the
+# given ones are still as measured was not counted. Certainly not measured, but chosen so that the registers come out:
+# that the walk makes thousands of rounds for each call; how often FgFixInvertedBranches, FgFixJccToJcc and the second
+# FgCoalesceLabel are followed by `changed = 1` (more often than the function is called: only then are those three
+# stores of a constant); the odds inside IsMachineJump<1>, IsMachineJump<3> and the second loop over notes.
 # FindSetter never ran; bi@5.0 leaves its loop with the test on top.
 # conv: Tuple::Remove does not read its second argument. cse: profileMode is read again behind FindPrevInstr / FindNextInstr.
 # frame: the unused slot that keeps the stack aligned. prio, reg, slot: single values and their places.
