@@ -177,7 +177,7 @@ __declspec(noinline) void __fastcall RtcUninitDef(Tuple *t, int idx, tagSYM *)
     Tuple::MakeUnary(0x510, g_103e79c4, tls_100.rtcFlags[idx], Tuple::MakeIntConst(g_103e79c4, 1), Tuple::InsertBefore, t);
 }
 
-// A second caller, as the original has many: with one, the link builds g_103e79c8 into EquivType.
+// Invented: a second caller (the original has many). With only one, the link builds g_103e79c8 into EquivType.
 int IsFlagType(const TupleType &type)
 {
     return TupleType::EquivType(type, g_103e79c4);
