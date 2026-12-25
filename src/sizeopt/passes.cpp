@@ -5,7 +5,7 @@ class TupleType {
     void Init(TyBaseType, unsigned short, TyFEAlign);
 public:
     unsigned bits;
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
+    TupleType(const TupleType &other) : bits(other.bits) {}
     TupleType(TyBaseType base, unsigned short n) { Init(base, n, TyAlignDefault); }
     TyBaseType base() const { return TyBaseType((bits >> 12) & 0x1f); }
     unsigned short size() const { return (unsigned short)bits & 0xfff; }
@@ -108,7 +108,7 @@ void __fastcall SzoResizeInstr(Tuple *t, int n)
     }
 }
 
-// @ 0x10142170 open 85% regalloc: with the branch counts measured in the original, speed off, frame align on and prio _size$1 last, only two instructions differ: both copies of size read it from its stack slot, where ours copies its register. No spelling of size (reference, accessor, barrier, volatile, struct) and no single line changes that
+// @ 0x10142170 open 87% regalloc: with `size` read plainly in both places instead of through volatile, TupleType's copy constructor a __forceinline, the branch counts measured in the original, speed off, frame align on and prio _size$1 last, only two instructions differ: both copies of size read it from its stack slot in the original, where ours copies its register. No spelling of size (reference, accessor, barrier, volatile, struct) and no single line changes that. The volatile reads stay because they are closer without a profile
 Tuple *__fastcall SzoRetypeLeaf(Tuple *t, TupleType type, int offset)
 {
     int restore = 0;
@@ -122,10 +122,10 @@ Tuple *__fastcall SzoRetypeLeaf(Tuple *t, TupleType type, int offset)
         int oldSize;
         if ((base->flags & 0x20) && t->sym->offset + size > base->size) {
             base->flags &= ~0x20;
-            oldSize = base->kind == 3 ? base->field_2c : size;
+            oldSize = base->kind == 3 ? base->field_2c : *(volatile int *)&size;
             restore = 1;
         } else {
-            oldSize = size;
+            oldSize = *(volatile int *)&size;
         }
         Tuple *definition = t->sym->definition;
         t->sym = SymMakeEquiv(t->sym, type, size, offset);
