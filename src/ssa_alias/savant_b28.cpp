@@ -8,16 +8,76 @@ struct SsaForwardVect {
 };
 extern __declspec(thread) SsaForwardVect *tls_114cc;    // by definition number
 
-// @ 0x10169170 open 86% regalloc: with frame align on and seven registers forced, left are base and index swapped in two addresses, 0xff8 kept in ebx before its cmp, and two scheduling choices; 15 spellings of the sums tried
+// PoolAlloc of decls.h with its last part arranged for this function. The arm that makes the new block the current one
+// stands first: then c2 shares the end of the other arm with the block of its own size. `data` is computed in each arm,
+// which keeps 0xff8 in a register up to its compare, and spareLeft is set after blocks, for the order of the stores.
+static __forceinline char *PoolAlloc2(int index, unsigned size)
+{
+    MEMALLO *m = &tls_8;
+    pool_header *h = &m->pools[index];
+    size = (size + 7) & ~7u;
+    if (size <= h->spareLeft) {
+        char *p = h->spare;
+        h->spare = p + size;
+        h->spareLeft -= size;
+        return p;
+    }
+    if (size <= h->left) {
+        char *p = h->next;
+        h->next = p + size;
+        h->left -= size;
+        return p;
+    }
+    if (size > 0xff8) {
+        pool *b = (pool *)p2malloc(size + 8);
+        if (h->blocks) {
+            b->next = h->blocks->next;
+            h->blocks->next = b;
+            h->spareLeft = 0;
+        } else {
+            h->blocks = b;
+            b->next = 0;
+            h->left = 0;
+        }
+        b->size = size;
+        b++;
+        memset(b, 0, size & ~3u);
+        return (char *)b;
+    }
+    pool *b = MEMALLO::GetPool();
+    char *data;
+    if (0xff8 - size >= h->left) {
+        data = (char *)(b + 1);
+        b->next = h->blocks;
+        h->spare = h->next;
+        h->blocks = b;
+        h->spareLeft = h->left;
+        h->next = data;
+        h->left = b->size - size;
+        memset(data, 0, b->size & ~3u);
+        h->next += size;
+        return data;
+    }
+    data = (char *)(b + 1);
+    b->next = h->blocks->next;
+    h->blocks->next = b;
+    h->spareLeft = b->size - size;
+    memset(data, 0, b->size & ~3u);
+    h->spare = data + size;
+    return data;
+}
+
+// @ 0x10169170 forced 0,1,2,4,5,16,17,18,6,11,12,15,3,13,14,7,8,10/9; frame align on; ftail L9#1 off; reg t386 eax; reg t387 eax; reg t393 ecx
 void SsaAllocateForwardVects()
 {
     for (unsigned i = 0; i <= tls_114dc; ++i) {
-        unsigned n = tls_114cc[i].count;
+        SsaForwardVect &v = tls_114cc[i];
+        unsigned n = v.count;
         if (n) {
-            ++n;
-            tls_114cc[i].count = n;
-            n = n * 8;
-            tls_114cc[i].vect = PoolAlloc(0x1a, n);
+            v.count = ++n;
+            // The reference makes the table the base register of the store, and the offset of the element its index.
+            SsaForwardVect *&vects = tls_114cc;
+            vects[i].vect = PoolAlloc2(0x1a, n * 8);
         }
     }
 }
