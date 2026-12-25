@@ -50,6 +50,26 @@ Put together: at most about **47% of the functions and 26% of the bytes**. That 
 reachable and scales the others by the figures above. It is a ceiling, estimated from small samples; nobody has shown
 that large functions reach it. The split functions, over half of the code, cannot be byte-exact with an ordinary build.
 
+## One function in assembly
+
+A match has to be C or C++. `StackExtendingFilter` (0x10224120, `src/util_watson/stack_filter_b271.cpp`) is the only function
+that is written in assembly as a whole. @NoahBPeterson decided so on 2026-12-25, for these reasons:
+
+* **What it does cannot be said in C++.** When the compiler has run out of stack, the function allocates 512 KB, sets `esp` to
+  its end (`lea esp, [eax - 16]`), calls the exception filter there and sets `esp` back. C++ has no way to set `esp` to an
+  address of one's choice. `_alloca` only moves it down from where it is, touches every page on the way, and needs `ebp`.
+* **There is no intrinsic for it.** `c2.dll` knows one that sets a register (`IV_SETREG`), but neither front end for x86
+  (`c1.dll`, `c1xx.dll`) contains a name for it.
+* **It ends in `jmp ecx`,** with its own arguments still on the stack. In all six C++ forms that were tried, with and without a
+  frame pointer, c2 made a call and a return there. The closest had 65% of the original's instructions.
+* **As assembly it is byte-exact, and was at the first attempt.** So the original was most likely written that way too, and
+  assembly is the faithful source here, not a way round a hard function.
+
+The exception is for this function alone, and `tools/ci/source_check.py` holds it to that: this name, in this file, one `__asm`
+block, no `_emit`. Being hard to match is no reason for another one. The bar is an original that does something C++ cannot say,
+shown as above, and a maintainer decides. (`IsStdoutConsole` and `IsStderrConsole` have one instruction each, a memory barrier:
+AGENTS.md, *Rules*.)
+
 ## The rule
 
 **exact** and **forced** count. **layout** is recorded and shown next to them, as not proven.
