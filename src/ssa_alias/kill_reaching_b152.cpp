@@ -143,9 +143,10 @@ static __forceinline unsigned long NextInSet(tagSBVNEXTPOS *pos)
         unsigned long bit;
         if (_BitScanForward(&bit, word)) {
             bit += base;
-            bit += pos->node->firstBit;
-            pos->bits &= BIT_clear_masks[bit & 63];
-            return bit;
+            unsigned long number = pos->node->firstBit;
+            number += bit;
+            pos->bits &= BIT_clear_masks[number & 63];
+            return number;
         }
     }
     return ~0UL;
@@ -209,7 +210,7 @@ static __forceinline Tuple *ValueLeaf(tagOPTRENAME *top)
     return leaf;
 }
 
-// @ 0x100dc910 open 91% regalloc: the instructions agree but for registers with frame align pad and counts entry=1000 fill L17=1/99 (95%); then left are: the original keeps dst in esi all through and has the thread block and top in memory, where ours keeps the block or top in esi and stores dst. Forcing dst first, spills of top and of the block, and 50 more register lines did not bring that; the last cmp al, 2 is cmp al, al here until the block order is right
+// @ 0x100dc910 forced 0,1,2,3,4,55,56,33,34,57,62,63,64,65,69,70,71,5,6,7,8,9,10,12,18,19,20,21,15,16,37,35,22,13,23,14,66,67,68,25,26,27,29,30,31,28,11,36,24,17,32/38,39,40,41,42,54,43,44,45,46,47,48,49,50,51,52,53,58,59,60,61; frame align pad; counts entry=1000 fill L2=90/10 L6=20/80 @15=0 @16=100 L7=100/0 L14#1=100/0 L17=0/100 @75=50 @76=50 L19#1=1/99 L19#3=5/95 L21=100/0; reg _pos$1 edx; reg _value$1 ecx; prio _pos$3 first; prio _pos$2 first; prio _dst$1 first; reg __tls_index$1 ebx; recalcload t689 off; order 6 2 < 1
 void SsaOptKillReaching(Tuple *t, tagBLOCK *block, SSACLASS cls)
 {
     if (KindOf(t) == 0xe) {

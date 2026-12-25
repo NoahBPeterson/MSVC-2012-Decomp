@@ -1,0 +1,18 @@
+# SsaOptPushDefRename (src/ssa_alias/push_def_rename.cpp). counts: the entry counts are chosen; the odds of the tests are
+# those of the shipped c2.dll while it compiled sample files (c2scope's tools/c2count.py), made to add up at every block.
+# Exactly 0: ways that never ran in the samples; which of them are 0 decides registers and what stands in the cold piece.
+# prio: the order in which the registers are given out.
+frame ?SsaOptPushDefRename@@YIPAUtagOPTRENAME@@PAVTuple@@W4SSA_CONTEXT@@0HPAUtagBLOCK@@@Z align on
+counts ?SsaOptPushDefRename@@YIPAUtagOPTRENAME@@PAVTuple@@W4SSA_CONTEXT@@0HPAUtagBLOCK@@@Z entry=10000000 fill L15#1=6255083/3744917 L21#1=9972514/27486
+counts ?PushDef@@YIXPAVTuple@@W4SSA_CONTEXT@@0H@Z entry=1000000 fill @1=8271880 @2=1728120 @5=0 @6=1728120 @9=1672114 @10=56006 @13=54651 @14=1355 @21=1355 @22=0 @25=882500 @26=9117500 @37=9117500 @38=0
+counts ?NewRename@@YIPAUtagOPTRENAME@@AAPAD@Z entry=1000000 fill @1=116796 @2=9883204 @5=9821192 @6=62012 @13=62012 @14=0
+counts ?GetOrAddNode@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=1000000 fill @3=2154319 @4=7845681 @5=396398 @6=7792234 @9=59038 @10=7733196
+counts ?AllocateNode@@YIPAUtagSBV@@PAUtagBV@@@Z entry=1000000 fill @1=641058 @2=1625746 @9=641058 @10=4487409
+prio ?SsaOptPushDefRename@@YIPAUtagOPTRENAME@@PAVTuple@@W4SSA_CONTEXT@@0HPAUtagBLOCK@@@Z s331 0
+prio ?SsaOptPushDefRename@@YIPAUtagOPTRENAME@@PAVTuple@@W4SSA_CONTEXT@@0HPAUtagBLOCK@@@Z _left$1 32
+prio ?SsaOptPushDefRename@@YIPAUtagOPTRENAME@@PAVTuple@@W4SSA_CONTEXT@@0HPAUtagBLOCK@@@Z _block$1 33
+prio ?SsaOptPushDefRename@@YIPAUtagOPTRENAME@@PAVTuple@@W4SSA_CONTEXT@@0HPAUtagBLOCK@@@Z _context$1 34
+prio ?SsaOptPushDefRename@@YIPAUtagOPTRENAME@@PAVTuple@@W4SSA_CONTEXT@@0HPAUtagBLOCK@@@Z _first$1 39
+prio ?SsaOptPushDefRename@@YIPAUtagOPTRENAME@@PAVTuple@@W4SSA_CONTEXT@@0HPAUtagBLOCK@@@Z t777 48
+prio ?SsaOptPushDefRename@@YIPAUtagOPTRENAME@@PAVTuple@@W4SSA_CONTEXT@@0HPAUtagBLOCK@@@Z t788 49
+prio ?SsaOptPushDefRename@@YIPAUtagOPTRENAME@@PAVTuple@@W4SSA_CONTEXT@@0HPAUtagBLOCK@@@Z t748 56

@@ -7,9 +7,6 @@ class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern TupleType g_103fa108;
 
-extern "C" void _ReadWriteBarrier();
-#pragma intrinsic(_ReadWriteBarrier)
-
 enum FPMOperation { FPM_8 = 8 };
 
 tagBV *BvAllocPbv(tagMEMPOOL);
@@ -41,11 +38,18 @@ struct ThreadState {
 };
 extern __declspec(thread) ThreadState tls_310;
 
-// The instructions that follow belong to the line of t. The original reads the line twice.
+// The state through a pointer: a store there may change a tuple, so the original reads the line again after it.
+static __forceinline ThreadState *State()
+{
+    ThreadState *state = &tls_310;
+    __assume(state != 0);
+    return state;
+}
+
+// The instructions that follow belong to the line of t.
 static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 {
-    tls_310.functionLine = t->line;
-    _ReadWriteBarrier();
+    State()->functionLine = t->line;
     unsigned short line = t->line;
     if (line)
         tls_310.line = line + func->firstLine;
@@ -67,15 +71,12 @@ static __forceinline bool IsGoto(Tuple *t)
     return !t->label && IsGotoOpcode(t->opcode);
 }
 
-// The mask of the test survives as the result (docs/codegen.md).
+// Whether the kind is one of the bits of `kinds`. A local for the mask would cost a stack slot that the original does not have.
 static __forceinline int In(unsigned char kind, int kinds)
 {
-    signed char shift = kind;
-    int bit = 1 << shift;
-    __assume(bit > 0);
-    int found = bit & kinds;
-    __assume(found >= 0);
-    return found;
+    if (!((1 << kind) & kinds))
+        return 0;
+    return (1 << kind) & kinds;
 }
 
 static __forceinline int SignatureKind(tagSYMBOL *symbol)
@@ -85,6 +86,7 @@ static __forceinline int SignatureKind(tagSYMBOL *symbol)
     return kind;
 }
 
+// The volatile reads below: the original compares these members in memory at each test, where plain reads are merged.
 static __forceinline unsigned char StorageOf(tagSYM *sym)
 {
     return *(volatile unsigned char *)&sym->storage;
@@ -133,10 +135,10 @@ static __forceinline bool IsStruct(TupleType type)
 
 static __forceinline bool IsScalar(TupleType type)
 {
-    int bit = 1 << type.BaseType();
-    int found = bit & 0x1e;
-    __assume(found >= 0);
-    return found != 0;
+    int mask = (1 << type.BaseType()) & 0x1e;
+    if (!mask)
+        return false;
+    return true;
 }
 
 // Whether the scalar t is wider than `narrow`.
@@ -146,8 +148,6 @@ static __forceinline bool IsWider(Tuple *t, Tuple *narrow)
         return false;
     unsigned short size = SizeOf(t->type);
     unsigned short have = SizeOf(narrow->type);
-    __assume(size <= 0xfff);                // keep both sizes as values of their own
-    __assume(have <= 0xfff);
     if (size <= have)
         return false;
     return true;
@@ -181,7 +181,7 @@ __declspec(noinline) Tuple *Tuple::FindNextUseBB(Tuple *t, tagSYM *sym)
     return 0;
 }
 
-// @ 0x100f0310 open 93% regalloc: with the lines `frame align on; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?MakeReturn@Tuple@@SIPAV1@KVTupleType@@PAV1@1P6IX11@Z1@Z dead=2; conv ?WvmExpandIntrin@@YIPAVTuple@@PAUtagFUNC@@PAV1@@Z dead=0; spill k0; reg _line$1#1 edx; reg _line$1#2, #3 and #4 ecx; reg _object$1 ecx; reg _variable$1#1 ecx; reg _callee$1#1 edx; reg _result$1#1 eax; reg _result$1#3 edx` and eight temporaries (t2964 esi, s3628, t3039, t3041, t3042 and t3044 ecx, t3019 and t3022 edx) two things differ besides the block order and the stack slots: dst->kind, read into al and copied to cl after the test for 0xb (ours reads it into cl), and result, loaded again two instructions earlier after the zero is stored in it; tried: a separate variable, an accessor, a barrier and a signed char for the kind, and every cse and copyprop site off
+// @ 0x100f0310 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,97,101,105,106,208,209,210,212,213,214,215,216,217,218,229,230,231,233,128,129,130,131,132,133,144,145,163,189,200,201,202,207,203,204,205,221,222,29,30,31,41,42,164,165,175,14,20,21,28,37,38,39,134,137,138,140,141,143,98,99,100,219,220,46,47,65,66,68,69,70,71,79,91,92,93,95,96,190,191,192,193,194,195,196,90,166,167,168,169,170,171,172,173,174,102,104,116,117,118,119,120,80,81,82,84,22,23,25,83,85,86,87,88,89,121,124,226/15,16,17,18,19,24,26,27,32,33,34,35,36,40,43,44,45,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,67,72,73,74,75,76,77,78,94,103,107,108,109,110,111,112,113,114,127,115,122,123,125,126,135,136,139,142,146,147,148,149,150,151,152,153,154,155,156,157,158,159,160,161,162,176,177,178,179,180,181,182,183,184,185,186,187,188,197,198,199,206,211,223,224,225,227,228,232; frame align on; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?MakeReturn@Tuple@@SIPAV1@KVTupleType@@PAV1@1P6IX11@Z1@Z dead=2; conv ?WvmExpandIntrin@@YIPAVTuple@@PAUtagFUNC@@PAV1@@Z dead=0; cse L126 off; spill k0; reg _line$1#1 edx; reg _line$1#2 ecx; reg _line$1#3 ecx; reg _line$1#4 ecx; reg _object$1 ecx; reg _variable$1#1 ecx; reg _callee$1#1 edx; reg _result$1#1 eax; reg _result$1#3 edx; reg t2971 esi; reg t3041 edx; reg t3063 ecx; reg t3065 ecx; reg s3632 ecx
 void WvmCanon(tagFUNC *func)
 {
     Tuple *exitLabel = 0;
@@ -307,9 +307,11 @@ void WvmCanon(tagFUNC *func)
             }
             if (IsStruct(t->type)) {
                 Tuple *dst = t->dst;
-                if (dst && dst->kind != 0xb && !((dst->kind == 2 || dst->kind == 1) && dst->sym->base->symbol)
-                    && !DefinitionOf(dst))
-                    WvmPromoteStructTemp(dst, WvmGetTypeSigCallSrc(t));
+                if (dst && Read_kind(dst) != 0xb) {
+                    unsigned char kind = Read_kind(dst);     // the original keeps a second copy of the kind
+                    if (!((kind == 2 || kind == 1) && dst->sym->base->symbol) && !(In(kind, 6) && Read_definition(dst->sym)))
+                        WvmPromoteStructTemp(dst, WvmGetTypeSigCallSrc(t));
+                }
             }
             break;
         }
@@ -433,7 +435,7 @@ void WvmCanon(tagFUNC *func)
                 Tuple *callee = t->src;
                 if (callee->kind != 4)
                     break;
-                tagSYMBOL *function = *(tagSYMBOL *volatile *)&t->function;
+                tagSYMBOL *function = *(tagSYMBOL *volatile *)&t->function;  // read once: a plain read is folded into both compares
                 if (function && !(callee->symbol->flags & 0x40) && function != callee->symbol)
                     t->function = 0;
             }
