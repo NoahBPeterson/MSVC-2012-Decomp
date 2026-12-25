@@ -8,6 +8,7 @@ CHECKED_READ(dst)
 struct tagNODE;
 struct tagSYM;
 
+enum tagMEMPOOL { MEMPOOL_ZERO };
 class Tuple;
 
 class TupleType {
@@ -39,7 +40,7 @@ public:
     Tuple *src;
     Tuple *dst;
     int field_38;
-    union { int field_3c; Tuple *condSetterList; };
+    union { int field_3c; unsigned char align; Tuple *condSetterList; };
 
     static Tuple *MakeIntConst(TupleType type, __int64 value);
     static unsigned char QuerySideEffectHelper(Tuple *, unsigned char);
@@ -49,9 +50,10 @@ public:
     static Tuple *MakeIndir(unsigned long op, TupleType type, tagSYM *sym, long off, Tuple *a,
                             Tuple *b, unsigned int n, unsigned char cc);
     static Tuple *ReplaceDst(Tuple *t, Tuple *a, Tuple *b);
+    static void InsertBefore(Tuple *where, Tuple *t);
     static void InsertListAfter(Tuple *where, Tuple *list, Tuple *tail);
     static void ChangeSDSUtoSDMU(Tuple *t);
-    static Tuple *Copy(Tuple *t, int pool);
+    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
 };
 
 struct tagSYM {
@@ -84,20 +86,30 @@ extern TupleType g_103ea4cc;
 extern TupleType g_103ea4bc;
 extern const unsigned short g_1002a820[];
 
-void __fastcall InsertBefore(Tuple *where, Tuple *t);
 Tuple *RdrBitAccess(tagTUPSTACK *, TupleType);
-void RdrQuestionOp(tagTUPSTACK **, Tuple *, tagNODE *, int);
-void RdrTupStackPush(tagTUPSTACK **, Tuple *);
-Tuple *SduReplicateDeftree(Tuple *, Tuple *, Tuple **, Tuple **);
+// noalias on these three: they get addresses of locals and do not keep them, which the original's link saw from their
+// bodies (src/reader/subq_10112720.cpp, stack_push.cpp and src/sdsu/savant_b187.cpp). `stack`, `src` and `first` below
+// then share one stack slot.
+__declspec(noalias) void RdrQuestionOp(tagTUPSTACK **, Tuple *, tagNODE *, int);
+__declspec(noalias) void RdrTupStackPush(tagTUPSTACK **, Tuple *);
+__declspec(noalias) Tuple *SduReplicateDeftree(Tuple *, Tuple *, Tuple **, Tuple **);
 __declspec(noreturn) void assert(const unsigned short *, int);
+
+// The alignment is a byte of its own: the original stores it to the stack and pushes it from there.
+static __forceinline unsigned char AlignOf(Tuple *t)
+{
+    unsigned char align = t->align;
+    __assume(t != 0);
+    return align;
+}
 
 // Keeps the address of a memory operand in a variable of its own when computing it has side effects.
 static __forceinline Tuple *FixAddress(Tuple *t, Tuple *instr)
 {
     if (t->kind == 6 && Tuple::QuerySideEffectHelper(t->src, 1)) {
         Tuple *var = Tuple::MakeTmpVar(t->src->type);
-        Tuple::MakeUnary(0x510, var->type, var, t->src, InsertBefore, instr);
-        Tuple *indir = Tuple::MakeIndir(t->opcode, t->type, 0, 0, var, 0, t->field_28, t->field_3c);
+        Tuple::MakeUnary(0x510, var->type, var, t->src, Tuple::InsertBefore, instr);
+        Tuple *indir = Tuple::MakeIndir(t->opcode, t->type, 0, 0, var, 0, t->field_28, AlignOf(t));
         Tuple::ReplaceDst(instr, t, indir);
         return indir;
     }
@@ -115,18 +127,12 @@ static __forceinline int KindIn(Tuple *t, int kinds)
     return mask;
 }
 
-static __forceinline void ReuseDefinition(Tuple *t)
-{
-    if (((1 << t->kind) & 6) && t->sym->definition != 0)
-        Tuple::ChangeSDSUtoSDMU(t->sym->definition);
-}
-
 static __forceinline int IsUndefinedTmp(Tuple *t)
 {
     return t->kind == 2 && t->sym->kind == 3 && t->sym->definition == 0;
 }
 
-// @ 0x1014a330 open 87% frame: 94% with counts entry=1000 fill and frame align on forced, the block order apart; what is left is that the original keeps `stack` and `first` in one slot (sub esp, 0xc, ours 0x14; cjoin is refused, and `stack` in an inner block moves its store down), and `lea esi, [ty]` before its test
+// @ 0x1014a330 forced 0,5,6,7,12,17,18,13,14,19,8,9,10,2,3,4,20,21,31,25,28,29,42,43,38,39,40,41,15,16,44,33,35,47,36,32,22,23,48,49,50,46,30,37/1,26,27,34,45~,24,11; counts entry=1000000 fill L32#1=1/999 L32#2=1/999; frame align on; reg s950 esi; crossjump L17#1 off
 Tuple *__fastcall RdrTopStackDst(tagTUPSTACK *s, int noQuestion, TupleType ty)
 {
     Tuple *t;                                           // the top instruction, then the result
@@ -159,8 +165,9 @@ Tuple *__fastcall RdrTopStackDst(tagTUPSTACK *s, int noQuestion, TupleType ty)
                 if (t->opcode == 0x510) {
                     Tuple *src = t->src;
                     if (KindIn(src, 0x180) || (KindIn(src, 6) && !(src->operandFlags & 0x100))) {
-                        ReuseDefinition(src);
-                        return Tuple::Copy(src, 0);
+                        if (((1 << src->kind) & 6) && src->sym->definition != 0)
+                            Tuple::ChangeSDSUtoSDMU(src->sym->definition);
+                        return Tuple::Copy(src, MEMPOOL_ZERO);
                     }
                 }
                 Tuple *first, *last;
