@@ -38,11 +38,10 @@ struct tagCALLGRAPHNODE {
 };
 #pragma pack(pop)
 
-// @ 0x101c1840 forced reg t192 esi
-int __fastcall LTCGShouldSpeculativeInline(tagCALLGRAPHNODE *node)
+// Whether the callee is small and simple enough. An inline function of its own: with these tests written out in the
+// caller, the compiler keeps the symbol in eax instead of esi.
+static __forceinline int IsCheapToInline(tagCALLGRAPHNODE *node)
 {
-    if (node->field_4->field_5c & 0x2000)
-        return 1;
     if (node->field_b2 & 3)
         return 0;
     unsigned count = node->field_cf - node->field_d3;
@@ -57,6 +56,14 @@ int __fastcall LTCGShouldSpeculativeInline(tagCALLGRAPHNODE *node)
     if (!InlMightInlineEntry(node->field_4, 0))
         return 0;
     return tls_dd08 != 0;
+}
+
+// @ 0x101c1840 exact
+int __fastcall LTCGShouldSpeculativeInline(tagCALLGRAPHNODE *node)
+{
+    if (node->field_4->field_5c & 0x2000)
+        return 1;
+    return IsCheapToInline(node);
 }
 
 void __fastcall LTCGInsertVCallCheck(tagFUNC *func, Tuple *t, tagSYMBOL *sym, int, int);
