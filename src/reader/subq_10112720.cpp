@@ -21,6 +21,18 @@ struct tagMOD {
     char field_0[0x328];
     tagOOHASH *types;                                   // 0x328
 };
+struct tagOONODE {
+    char field_0[0x1c];
+    tagOONODE *nextInBucket;                            // 0x1c
+    unsigned token;                                     // 0x20
+    char field_24[0x30 - 0x24];
+    unsigned char kind;                                 // 0x30
+    char field_31[3];
+    unsigned char flags_34;
+};
+struct tagOOHASH {
+    tagOONODE *buckets[1000];
+};
 struct tagFUNC {
     int field_0[6];
     tagSYMTAB *symtab;                                  // 0x18
@@ -106,8 +118,11 @@ struct tagNODE {
     int field_4[9];
     tagSYMBOL *symbol;                                  // 0x28
 };
-struct ValidateNoWorkerWrite {};
-template<class T, class V> struct AccessControlled { T value; };
+class ValidateNoWorkerWrite {};
+template<class T, class V> class AccessControlled {
+public:
+    T value;
+};
 struct ReaderState {                                    // names count from the start of the thread's block
     char field_8[0x850 - 8];
     tagMOD *module;                                     // 0x850
@@ -155,14 +170,15 @@ void RdrTupStackPush(tagTUPSTACK **, Tuple *);
 __declspec(noalias) Tuple *RdrUnextract(tagTUPSTACK *, unsigned char *, unsigned char *);
 Tuple *RdrExtract(tagTUPSTACK *, TupleType, unsigned long, unsigned short, unsigned char);
 void RdrHoistTupStack(tagTUPSTACK *);
-int ooTypeIsVoid(tagOOHASH *, unsigned);
 int iltype(TupleType);
 tagSYMBOL *newnametab(tagSYMTAB *, unsigned, long, unsigned short, tagMEMPOOL, int, unsigned long, unsigned char);
 tagSYMBOL *funcnewlabel(tagFUNC *);
 tagCORSIG *IMetaGetTypeSigFromToken(tagMOD *, unsigned, int, CorElementType);
 
-// The real bodies of four small callees: the original was linked as a whole program and knew which registers they leave
-// alone and that they keep no address.
+// The real bodies of six small callees, kept as calls: the original was linked as a whole program and knew which registers
+// they leave alone, that they keep no address and that ooTypeIsVoid writes no memory. The last matters for value1, whose
+// address RdrAddCvts gets: a call that may write memory makes c2 load it again. The bodies of ooTypeIsVoid, ooFindType and
+// ooHashToken are those of src/oograph (typeisvoid.cpp, findtype.cpp, hash.cpp).
 __declspec(noinline) bool TupleType::EquivType(const TupleType &a, const TupleType &b) { return a.bits == b.bits; }
 __declspec(noinline) Tuple *Tuple::GetListTail(Tuple *t)
 {
@@ -185,6 +201,23 @@ __declspec(noinline) void Tuple::InsertListAfter(Tuple *where, Tuple *list, Tupl
     }
     tail->next = after;
     after->prev = tail;
+}
+__declspec(noinline) unsigned ooHashToken(unsigned token) { return token % 1000; }
+__declspec(noinline) tagOONODE *ooFindType(tagOOHASH *hash, unsigned token)
+{
+    for (tagOONODE *n = hash->buckets[ooHashToken(token)]; n; n = n->nextInBucket)
+        if (n->token == token)
+            return n;
+    return 0;
+}
+__declspec(noinline) int ooTypeIsVoid(tagOOHASH *hash, unsigned token)
+{
+    if ((token & 0xff000000) == 0x1b000000)
+        return 0;
+    tagOONODE *node = ooFindType(hash, token);
+    if ((node->flags_34 & 4) && node->kind == 1)
+        return 1;
+    return 0;
 }
 bool SameType(const TupleType &a, const TupleType &b) { return TupleType::EquivType(a, b); }
 // Another caller, so that the link does not take the last argument for a constant 0.
@@ -267,7 +300,7 @@ static __forceinline void AttachLists(tagTUPSTACK **stack)
         RdrAppendPostList(*stack);
 }
 
-// @ 0x10112720 open 90% regalloc: the whole body. With the constants, a few shared values and copies, some registers, three instruction orders, the padding and one unread argument forced, two places are left, with one cause: value1 is kept in edi over the choice of the result's kind. So it is loaded once more after the test for a void type, and the thread's block in the arm of the small blocks cannot have edi as in the original. Forcing the thread's block first moves the other registers. Tried without gain: State() or tls_0 in those arms, value1 in a second variable
+// @ 0x10112720 forced 0,3,5,6,7,8,9,11,13,14,15,16,17,19,23,27,30,32,33,34,35,38,39,58,59,60,77,78,79,80,85,97,98,104,105,106,107,109,111,112,113,114,115,116,117,129,130,132,134,135,136,137,139,145,146,147,148,149,150,151,165,167,169,171,172,174,175,184,185,201,40,41,42,44,45,46,48,49,53,54,56,57,18,10,47,1,2,20,21,170,131,166,37,108,119,121,153,155,183,36,63,64,67,68,69,70,72,73,75,76,86,87,88,89,91,92,93,96,140,141,142,144,176,177,178,180,181,182,168,55,24,25,26,133,50,51,81,82,83,84,52,43,65,66,99,100,101,102,103,110,118,152,4,12,31,71,138,143,164,179/200,22,28,29,61,62,74,90,94,95,120,122,123,124,125,126,127,128,154,156,157,158,159,160,161,162,163,173,186,187,188,189,190,191,196,197,198,192,193,194,195,199; reg _oldTop$1 edx; cse L59#1 off; cse L94#8 off; cse L114#6 off; cse L191#5 off; corder _found2$1 < _found1$1 < _first$1; reg _second$1 cl; reg _top$1#4 edx; reg _signature$1 ecx; cse L56#1 off; cse L57#2 off; conv ?MakeTmpQuestion@Tuple@@SIPAV1@KVTupleType@@PAV1@11EP6IX11@Z1@Z dead=0; copyprop L7#1 off; copyprop L7#2 off; copyprop L7#3 off; reg k0#1 ecx; order 0 15 < 16 < 14; reg k0#2 ecx; reg t2765 eax; reg t2759 ecx; reg t2753 eax; reg t2701 eax; reg t2679 ecx; hold 85 8 < 6
 void RdrQuestionOp(tagTUPSTACK **stack, Tuple *t, tagNODE *node, int always)
 {
     Tuple *elseLabel = 0;
@@ -383,7 +416,8 @@ void RdrQuestionOp(tagTUPSTACK **stack, Tuple *t, tagNODE *node, int always)
                 align1 = found1;
             }
         } else if (IsSmallBlock(type) || IsBlock(type)) {
-            result = Tuple::MakeUserVar(newnametab(State()->function->symtab, TY_STRUCT, SizeOf(type), 1, MP_HEAP, 4, 0, 0));
+            unsigned size = SizeOf(type);               // before the function is read: the order decides a register
+            result = Tuple::MakeUserVar(newnametab(State()->function->symtab, TY_STRUCT, size, 1, MP_HEAP, 4, 0, 0));
         } else if (TupleType::EquivType(type, g_103ea4b8)) {
             result = 0;
         } else {
