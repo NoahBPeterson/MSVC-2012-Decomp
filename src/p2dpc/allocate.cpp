@@ -36,7 +36,7 @@ GroupSharedSymMap *__cdecl sub_102268d0()
 
 inline void *__cdecl operator new[](unsigned size) { return getmem(8, size); }
 
-// @ 0x10226920 forced order 0 3 < 2
+// @ 0x10226920 forced frame align pad
 unsigned short *__fastcall sub_10226920(unsigned n)
 {
     unsigned short *p = new unsigned short[n];
