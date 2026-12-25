@@ -1,7 +1,6 @@
 // build: ltcg /Ob1
 // MscGlobalCtorOpt (misc.obj): the function that runs a file's dynamic initializers. A store of a constant into a global
 // becomes part of the global's static data; when no instruction is left, the function is not needed any more.
-#include <intrin.h>
 struct tagMOD;
 struct tagSYM;
 struct tagSYMBOL;
@@ -11,13 +10,16 @@ struct tagCALLGRAPHNODE;
 class rwlock {
 public:
     void Release() throw();
+    void AcquireExclusive() throw();
 };
 extern rwlock *global_symtab_lock;
+// The constructor has its own body (0x100f5260), so that the link leaves out the two arguments nobody reads and sees that it
+// keeps no address of the guard: the two guards below then share one stack slot, as in the original.
 class AutoWriteLock {
     rwlock *lock;
     bool held;
 public:
-    AutoWriteLock(rwlock *, char *, int) throw();
+    __declspec(noinline) AutoWriteLock(rwlock *lock, char *file, int line) throw() : lock(lock), held(true) { lock->AcquireExclusive(); }
     __forceinline ~AutoWriteLock() { if (held) lock->Release(); }
 };
 
@@ -93,13 +95,13 @@ struct initil {
     INIT_TYPE type;
     initil *next;
     int kind;                           // of INIT_ZEROS: the number of bytes
-    union { int offset; unsigned short size; };         // 0x0c: in the symbol; of one value
-    union { unsigned long key; signed char width; struct { char field_10[2]; }; };
-    char field_14[6];
+    union {
+        int offset;                     // 0x0c: in the symbol
+        struct { unsigned short size; __int64 value; };
+        struct { int field_c; union { unsigned long key; signed char width; }; };
+    };
+    int field_16;
     int count;                          // 0x1a
-
-    // The value of INIT_DATA stands unaligned at 0xe.
-    __forceinline __int64 &Value() { return *(__int64 *)((char *)this + 0xe); }
 };
 struct tagSYMDATA {
     char field_0[0x4c];
@@ -198,59 +200,66 @@ public:
 
 enum { KIND_SYM = 2, KIND_ADDR = 3, KIND_FUNC = 4, KIND_INT = 7, KIND_REAL = 8, KIND_CALL = 0x12, KIND_BLOCK = 0x19 };
 
-// The mask in a local, returned by value, keeps the full-width `and eax, 0x18` of the original (docs/codegen.md).
+// The mask in a local, returned by value, keeps the full-width `and eax, 0x18` of the original (docs/codegen.md). The kind in a
+// local is read before the 1 is loaded.
 static __forceinline int IsAddress(Tuple *leaf)
 {
-    int mask = (1 << leaf->kind) & 0x18;
+    unsigned char kind = leaf->kind;
+    int mask = (1 << kind) & 0x18;
     return mask;
 }
 static __forceinline unsigned short IntrinNum(Tuple *t) { unsigned short number = t->intrinNum; __assume(t != 0); return number; }
-static __forceinline Tuple *Next(Tuple *t) { Tuple *next = t->next; __assume(t != 0); return next; }
-static __forceinline Tuple *FirstCall()
+// References that are never null: the original compares the first call and its symbol with a zero kept in a register.
+static __forceinline Tuple *&Next(Tuple *t) { Tuple *&next = t->next; __assume(&next != 0); return next; }
+static __forceinline Tuple *&FirstCall()
 {
-    ThreadState *state = &tls_0.state;
-    Tuple *call = state->firstCall;
-    __assume(state != 0);
+    Tuple *&call = tls_0.state.firstCall;
+    __assume(&call != 0);
     return call;
 }
-static __forceinline tagSYM *CallSym()
+static __forceinline tagSYM *&CallSym()
 {
-    ThreadState *state = &tls_0.state;
-    tagSYM *sym = state->callSym;
-    __assume(state != 0);
+    tagSYM *&sym = tls_0.state.callSym;
+    __assume(&sym != 0);
     return sym;
 }
 static __forceinline unsigned char Bit36_1(tagSYMBOL *sym) { unsigned char bit = sym->field_36_1; return bit; }
 static __forceinline unsigned Bit3d_4(tagSYMBOL *sym) { unsigned bit = sym->field_3d_4; __assume(sym != 0); return bit; }
 static __forceinline int Segment(tagSYMBOL *sym) { int segment = sym->segment; return segment; }
 static __forceinline int Kind(tagSYMBOL *sym) { int kind = sym->kind; __assume(sym != 0); return kind; }
-static __forceinline int MovableOver(Tuple *call, Tuple *t) { return ItfMovableInRange(call, call, t); }
-static __forceinline Tuple *UsedBy(Tuple *call, Tuple *leaf) { return ItfUseOrDefInRange(call, call, leaf); }
+// Both ends of the range are passed in: the original reads the first call once and copies it.
+static __forceinline int MovableOver(Tuple *first, Tuple *last, Tuple *t) { return ItfMovableInRange(first, last, t); }
+static __forceinline Tuple *UsedBy(Tuple *first, Tuple *last, Tuple *leaf) { return ItfUseOrDefInRange(first, last, leaf); }
 
 // The original reads the type again for each test.
 static __forceinline int Type(initil *record) { int type = record->type; __assume(record != 0); return type; }
 
-// Fills a gap with zero bytes and gives the link behind it.
-static __forceinline initil **AddZeros(initil **link, int count)
+static __forceinline void Push(tagSYMLIST *entry, tagSYMBOL *sym, tagSYMLIST *&head)
 {
-    *link = new_init(INIT_DATA);
-    (*link)->count = count;
-    (*link)->size = 1;
-    (*link)->kind = 2;
-    (*link)->Value() = 0;
-    return &(*link)->next;
+    entry->sym = sym;
+    entry->next = head;
+    head = entry;
 }
 
-// @ 0x100f3900 open 92% regalloc: with frame align on, conv ?MscDoInitIl@@YIPAPAUinitil@@PAPAU1@PAUtagSYM@@PAVTuple@@HH@Z dead=1, conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3, speed off and counts entry=1000 fill the instructions agree but for about fifteen; registers, slots and block order differ, the flow graph pointer is loaded a second time after FbvTestBit, and the first call and its symbol are compared with an immediate 0 where the original has the 0 in a register
+// Fills a gap with zero bytes and steps to the place behind them.
+#define ADD_ZEROS(link, number) \
+    { \
+        *link = new_init(INIT_DATA); \
+        (*link)->count = number; \
+        (*link)->size = 1; \
+        (*link)->kind = 2; \
+        (*link)->value = 0; \
+        link = &(*link)->next; \
+    }
+
+// @ 0x100f3900 forced 0,1,2,8,9,4,5,6,10,11,12,13,14,7,3,15,16,20,22,28,29,30,59,33,44,34,35,49,45,51,54,56,57,62,65,66,67,68,69,88,89,90,91,150,151,152,153,154,156,157,158,24,25,26,27,41,42,31,32,58~,43~,48~,92,94,96,99,100,101,102,103,105,76,77,78,80,81,82,83,84,85,86,87,74,75,52,23,55,106,107,108,109,114,115,116,117,125,126,127,129,149,63,64,73,110,113,97,98,104,128,118,119,124,130,134,135,136,137,140,142,143,148,21,36,37,38,53,120,111,112,131,132,133,70/39,40,46,47,60,61,50,79,71,72,121,122,123,138,139,141,144,145,146,147,93,95,155,17,18,19; frame align on; conv ?MscDoInitIl@@YIPAPAUinitil@@PAPAU1@PAUtagSYM@@PAVTuple@@HH@Z dead=1; speed off; counts entry=1000 fill; reg t1578 edx; reg t1575 edi; reg t1503 ecx; reg _sym$1#7 edx; reg t1485 ecx; prio _global$1 78; prio _record$1#2 84; prio _t$1 97; prio _unneeded$1 119; corder @7 < @5 < @6; corder @17 < @30 < @16
 int MscGlobalCtorOpt(tagFUNC *func)
 {
-    int unneeded = 0;
     tagSYMBOL *entry = func->entry;
     int left = 0;
     tagSYMLIST *seen = MscListNew<tagSYMLIST>(5, &tls_0.state.freeSymLists);
-    seen->sym = entry;
-    seen->next = g_103e8164;
-    g_103e8164 = seen;
+    Push(seen, entry, g_103e8164);
+    int unneeded = 0;                   // behind the push: decides its register
 
     Tuple *block;
     Tuple *last = func->graph->last->last;
@@ -275,7 +284,6 @@ int MscGlobalCtorOpt(tagFUNC *func)
             if (dst->kind != KIND_ADDR)
                 continue;
             value = Next(arg)->sym->def->src;
-            _ReadWriteBarrier();                    // the original loads arg->next again
             Tuple *def = Next(Next(arg))->sym->def;
             Tuple *length = def->src;
             from = def->prev;
@@ -326,15 +334,17 @@ int MscGlobalCtorOpt(tagFUNC *func)
                 continue;
             if (Segment(source) != 4 && !(source->flags & 0x4000) && (source->flags & 0x2000))
                 continue;
-            if (Segment(source) != 4 && FirstCall() && UsedBy(FirstCall(), value))
+            if (Segment(source) != 4 && FirstCall() && UsedBy(FirstCall(), FirstCall(), value))
                 continue;
         }
-        if (!FbvTestBit(func->graph->last->dominators, block->start->number))
+        tagBLOCK *start = block->start;
+        tagFLOWGRAPH *graph = func->graph;
+        if (!FbvTestBit(graph->last->dominators, start->number))
             continue;
         if (FirstCall() && (!CallSym() || sym->owner != CallSym()->owner) &&
-            !MovableOver(FirstCall(), t))
+            !MovableOver(FirstCall(), FirstCall(), t))
             continue;
-        if (!ItfMovableInRange(func->graph->first->first, from, t))
+        if (!ItfMovableInRange(graph->first->first, from, t))
             continue;
 
         {
@@ -345,8 +355,9 @@ int MscGlobalCtorOpt(tagFUNC *func)
                     initil *init = new_init(INIT_ADDRESS);
                     init->key = global->key;
                     init->offset = sym->offset;
+                    initil **link = &init->next;
                     global->flags |= 0x80;
-                    MscDoInitIl(&init->next, 0, value, size, count);
+                    MscDoInitIl(link, 0, value, size, count);
                     tls_0.state.module = global->module;
                     put_init(init, global);
                     tls_0.state.module = entry->module;
@@ -369,8 +380,8 @@ int MscGlobalCtorOpt(tagFUNC *func)
                 initil *head = global->init;
                 initil **before = 0;
                 int start = head->offset;
-                initil **link = &head->next;
                 int end = start;
+                initil **link = &head->next;
                 for (initil *record = *link; record && end <= sym->offset; record = *link) {
                     int length;
                     switch (record->type) {
@@ -395,10 +406,10 @@ int MscGlobalCtorOpt(tagFUNC *func)
                     int gap = start - count * size - sym->offset;
                     if (gap < 0)
                         continue;
-                    initil *rest = *link;
-                    initil **tail = MscDoInitIl(link, 0, value, size, count);
+                    initil *rest = *link;           // read through `link`, passed as &head->next: the original uses both
+                    initil **tail = MscDoInitIl(&head->next, 0, value, size, count);
                     if (gap)
-                        tail = AddZeros(tail, gap);
+                        ADD_ZEROS(tail, gap)
                     *tail = rest;
                     head->offset = sym->offset;
                 } else if (end <= sym->offset) {            // behind it
@@ -407,7 +418,7 @@ int MscGlobalCtorOpt(tagFUNC *func)
                         continue;
                     initil *rest = *link;
                     if (gap > 0)
-                        link = AddZeros(link, gap);
+                        ADD_ZEROS(link, gap)
                     *MscDoInitIl(link, 0, value, size, count) = rest;
                 } else {                                    // inside a record
                     initil *record = *before;
@@ -425,13 +436,14 @@ int MscGlobalCtorOpt(tagFUNC *func)
                     if (end < sym->offset + stored)
                         continue;
                     end -= length;
-                    if (record->type == INIT_DATA && *(int *)&record->Value() != 0 && length != value->type.Size())
+                    if (record->type == INIT_DATA && (int)record->value != 0 && length != value->type.Size())
                         continue;
                     int gap = sym->offset - end;
                     if (gap > 0)
-                        before = AddZeros(before, gap);
+                        ADD_ZEROS(before, gap)
                     initil **tail = MscDoInitIl(before, 0, value, size, count);
-                    int behind = length - stored - sym->offset + end;
+                    length -= stored;
+                    int behind = length - sym->offset + end;
                     if (behind > 0) {
                         if (record->type == INIT_DATA) {
                             record->count = behind;
@@ -456,7 +468,6 @@ int MscGlobalCtorOpt(tagFUNC *func)
     }
     if (left == 0) {
         AutoWriteLock guard(global_symtab_lock, 0, 0);
-        unneeded = 1;
         SymbolEmission::FindInitializerSymbol(entry, 1);
         entry->field_8d &= ~8;
         if (entry->node)
@@ -468,6 +479,13 @@ int MscGlobalCtorOpt(tagFUNC *func)
             if (partner->node)
                 CgRemoveFromOrderList(partner->node);
         }
+        unneeded = 1;
     }
     return unneeded;
+}
+
+// Stands in for the other callers, which pass other locks.
+__declspec(noinline) void LockOther(rwlock *other)
+{
+    AutoWriteLock lock(other, 0, 0);
 }
