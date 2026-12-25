@@ -2,6 +2,10 @@
 // SsaGoptPageInPhis (ssa_alias.obj): the phis at the start of a block, for the names that wait there.
 #include <intrin.h>
 #pragma intrinsic(_BitScanForward)
+#include "accessors.h"
+
+CHECKED_READ(src)
+CHECKED_READ(dst)
 
 typedef unsigned __int64 BitWord;
 enum SSACLASS { SSACLASS_ONE = 1, SSACLASS_TWO = 2, SSACLASS_THREE = 3 };
@@ -121,7 +125,9 @@ void SsaOptPutPhiInTupleStream(Tuple *phi, tagBLOCK *block, SSACLASS cls);
 char *getmem(unsigned pool, unsigned size);
 extern "C" void *__cdecl memset(void *, int, unsigned);
 
-// ---- a new tuple ----
+// ---- a new tuple: Tuple::MakePhi (0x101126b0), in line here ----
+
+__forceinline void *operator new(unsigned, void *p) { return p; }
 
 static __forceinline OpTuple *AllocateOpTuple(tagMEMPOOL pool)
 {
@@ -131,16 +137,13 @@ static __forceinline OpTuple *AllocateOpTuple(tagMEMPOOL pool)
         memset(p, 0, sizeof(OpTuple));
     } else {
         p = (Tuple *)getmem(pool, sizeof(OpTuple));
+        p->condition |= 0x80;
     }
-    __assume(p != 0);
-    p->condition |= 0x80;
     if (pool == MP_HEAP)
         p->allocationFlags |= 1;
     else
         p->allocationFlags &= ~1;
-    // The constructor is called by name: a placement `new` tests the pointer again, and that branch spoils the profile.
-    OpTuple *t = (OpTuple *)p;
-    t->OpTuple::OpTuple();
+    OpTuple *t = ::new(p) OpTuple;
     return t;
 }
 
@@ -156,122 +159,131 @@ static __forceinline Tuple *MakePhi(TupleType type)
 
 // ---- appending an operand ----
 
-// The mask is kept in a local for the original's `and` (docs/codegen.md).
-static __forceinline int IsKind(Tuple *t, int kinds)
+// `N` in the templates below numbers the places where a helper stands in line: each copy has its own counts in the profile.
+
+template<class T> static __forceinline unsigned char KindOf(T *t)
 {
-    int mask = (1 << t->kind) & kinds;
+    unsigned char kind = t->kind;
+    __assume(t != 0);
+    return kind;
+}
+
+// Whether the kind is one of a set, as the mask itself: returned this way, c2 keeps the full-width `and` (docs/codegen.md).
+static __forceinline int KindMask(unsigned kind, int kinds)
+{
+    int mask = (1 << kind) & kinds;
     if (!mask)
         return 0;
     return mask;
 }
 
 // Operands behind the real ones: registers of a memory reference and sets of symbols.
-static __forceinline bool IsAuxiliary(Tuple *t)
+template<int N> static __forceinline bool IsAuxiliary(Tuple *t)
 {
-    return IsKind(t, 0xffe) && ((t->operandFlagsLow & 0x80) || t->kind == 0xb || t->kind == 0xa);
+    return (KindMask(t->kind, 0xffe) && (t->operandFlags & 0x80)) || t->kind == 0xb || t->kind == 0xa;
 }
 
-// `List`: the operands meant, Tuple::src or Tuple::dst. Each of the two lists has its own copies of these functions.
-template<Tuple *Tuple::*List> static __forceinline Tuple *LastRealOperand(Tuple *t)
+// The loop stands in a helper of its own: its end then sets the null result again, as in the original.
+template<int N> static __forceinline Tuple *LastBeforeAuxiliary(Tuple *list)
 {
-    if (t && IsAuxiliary(t))
-        return 0;
-    Tuple *next;
-    for (; t; t = next) {
-        next = t->next;
-        if (!next || IsAuxiliary(next))
-            return t;
+    while (list) {
+        Tuple *following = list->next;
+        if (following && !IsAuxiliary<2 + 2 * N>(following))
+            list = list->next;
+        else
+            return list;
+    }
+    return 0;
+}
+
+// Tuple::GetListTailBeforeAuxiliaries, in line here.
+template<int N> static __forceinline Tuple *TailBeforeAuxiliaries(Tuple *list)
+{
+    if (list) {
+        if (!IsAuxiliary<1 + 3 * N>(list))
+            return LastBeforeAuxiliary<N>(list);
     }
     return 0;
 }
 
 // The operand of `list` that `leaf` goes behind, 0: the front.
-template<Tuple *Tuple::*List> static __forceinline Tuple *FindPlace(Tuple *t, Tuple *leaf, Tuple *list)
+template<int N> static __forceinline Tuple *FindPlace(Tuple *t, Tuple *leaf, Tuple *list)
 {
-    if (IsAuxiliary(leaf)) {
-        if (t->kind == 0xe && !(leaf->kind == 0xb && (leaf->operandFlags & 0x100)))
+    if ((KindMask(leaf->kind, 0xffe) && (leaf->operandFlags & 0x80)) || leaf->kind == 0xb || leaf->kind == 0xa) {
+        if (t->kind == 0xe && (leaf->kind != 0xb || !(leaf->operandFlags & 0x100)))
             return Tuple::GetListTailBeforeVolatilePas(list);
         return Tuple::GetListTail(list);
     }
-    if (t->kind == 0xe && leaf->kind == 1 && leaf->reg && leaf->reg->kind == 1)
+    if (t->kind == 0xe && KindOf(leaf) == 1 && leaf->reg && leaf->reg->kind == KindOf(leaf))
         return Tuple::GetListTailBeforeVolatilePas(list);
-    return LastRealOperand<List>(list);
+    return TailBeforeAuxiliaries<N>(list);
 }
 
-template<Tuple *Tuple::*List> static __forceinline void LinkRest(Tuple *leaf, Tuple *rest)
+// Tuple::AppendSrc (0x100bebc0), in line here.
+static __forceinline void AppendSrc(Tuple *t, Tuple *src)
 {
+    Tuple *leaf = KindMask(src->kind, 0xffe) ? Tuple::UseLeaf(src) : src;
+    Tuple *rest = t->src;
+    Tuple *after = FindPlace<0>(t, leaf, rest);
+    if (after) {
+        rest = after->next;
+        after->next = leaf;
+    } else {
+        t->src = leaf;
+    }
+    if (KindMask(leaf->kind, 0x60) && !(leaf->operandFlags & 0x8000))
+        Tuple::AppendSrcMemRefRegs(t, leaf);
     if (rest) {
-        while (Tuple *next = leaf->next)
+        Tuple *next;
+        while ((next = leaf->next) != 0)
             leaf = next;
         leaf->next = rest;
     }
 }
 
-// Links the operand into its list; returns what has to follow it.
-template<Tuple *Tuple::*List> static __forceinline Tuple *LinkOperand(Tuple *t, Tuple *leaf)
+// Tuple::AppendDst (0x100bfc70), in line here.
+static __forceinline void AppendDst(Tuple *t, Tuple *dst)
 {
-    Tuple *rest = t->*List;
-    Tuple *place = FindPlace<List>(t, leaf, rest);
-    if (place) {
-        rest = place->next;
-        place->next = leaf;
-    } else
-        t->*List = leaf;
-    if (IsKind(leaf, 0x60) && !(leaf->operandFlags & 0x8000))
+    Tuple *leaf = Tuple::UseLeaf(dst);
+    Tuple *rest = t->dst;
+    Tuple *after = FindPlace<1>(t, leaf, rest);
+    if (after) {
+        rest = after->next;
+        after->next = leaf;
+    } else {
+        t->dst = leaf;
+    }
+    if (KindMask(leaf->kind, 0x60) && !(leaf->operandFlags & 0x8000))
         Tuple::AppendSrcMemRefRegs(t, leaf);
-    return rest;
-}
-
-static __forceinline void AppendSrc(Tuple *t, Tuple *leaf)
-{
-    if (IsKind(leaf, 0xffe))
-        leaf = Tuple::UseLeaf(leaf);
-    Tuple *rest = LinkOperand<&Tuple::src>(t, leaf);
-    LinkRest<&Tuple::src>(leaf, rest);
-}
-
-static __forceinline bool HoldsGcPointer(Tuple *t)
-{
-    return IsKind(t, 6) && (t->sym->gcFlags & 0x40);
-}
-
-// Marks a move whose operand is a pointer the collector knows.
-static __forceinline void PropagateGcFlags(Tuple *t)
-{
-    // The original's profile puts a test for the opcodes around OP_PHI, which are no moves, in front of the switch.
-    if (t->opcode >= 0x513 && t->opcode < 0x53d)
-        return;
+    // GCSetPtrRefTuple, in line here.
     switch (t->opcode) {
     case 0x32:
     case 0x53d:
-        if (HoldsGcPointer(t->src))
+        if (KindMask(KindOf(Read_src(t)), 6) && (Read_src(t)->sym->gcFlags & 0x40))
             t->set_isGcPtrRef(1);
         break;
     case 0x510:
     case 0x512:
-        if (HoldsGcPointer(t->src))
+        if (KindMask(KindOf(Read_src(t)), 6) && (Read_src(t)->sym->gcFlags & 0x40))
             t->set_isGcPtrRef(1);
-        if (t->src->flags & 0x80)
+        if (Read_src(t)->flags & 0x80)
             t->set_isGcPtrRef(1);
-        // fall through
+        // Fall through to propagate the reference to the destination.
     case 0x545:
     case 0x553:
-        if (IsKind(t->dst, 6)) {
+        if (KindMask(KindOf(Read_dst(t)), 6)) {
             if (t->flags & 0x80)
-                t->dst->sym->gcFlags |= 0x40;
-            if (t->dst->sym->gcFlags & 0x40)
+                Read_dst(t)->sym->gcFlags |= 0x40;
+            if (Read_dst(t)->sym->gcFlags & 0x40)
                 t->set_isGcPtrRef(1);
         }
-        break;
     }
-}
-
-static __forceinline void AppendDst(Tuple *t, Tuple *leaf)
-{
-    leaf = Tuple::UseLeaf(leaf);
-    Tuple *rest = LinkOperand<&Tuple::dst>(t, leaf);
-    PropagateGcFlags(t);
-    LinkRest<&Tuple::dst>(leaf, rest);
+    if (rest) {
+        Tuple *next;
+        while ((next = leaf->next) != 0)
+            leaf = next;
+        leaf->next = rest;
+    }
 }
 
 // ---- the phis of a block ----
@@ -284,7 +296,7 @@ static __forceinline Tuple *CopyOperand(Tuple *def)
     return copy;
 }
 
-// SsaOptMakeSimplePhiNode (0x10112650), inlined.
+// SsaOptMakeSimplePhiNode (0x10112650), in line here.
 static __forceinline Tuple *MakeSimplePhi(Tuple *def, tagBLOCK *block)
 {
     Tuple *phi = MakePhi(def->type);
@@ -297,7 +309,7 @@ static __forceinline Tuple *MakeSimplePhi(Tuple *def, tagBLOCK *block)
     return phi;
 }
 
-// SsaOptPutPhiInTupleStream (0x101115e0), inlined.
+// SsaOptPutPhiInTupleStream (0x101115e0), in line here.
 static __forceinline void PutPhi(Tuple *phi, tagBLOCK *block)
 {
     Tuple *where = block->first;
@@ -311,45 +323,51 @@ static __forceinline void PutPhi(Tuple *phi, tagBLOCK *block)
     phi->field_14 = 0;
 }
 
-// SbvNextEx (0x100d8c80) for the next bit, inlined, with the cursor in locals.
-static __forceinline unsigned long NextBitOf(tagSBV *&node, BitWord &bits)
+// The next node of the set, and its bits; false behind the last one.
+template<int N> static __forceinline bool Advance(tagSBV *&node, BitWord &bits)
 {
-    if (!bits) {
-        if (!node)
-            return ~0UL;
-        node = node->next;
-        if (!node)
-            return ~0UL;
-        bits = node->bits;
+    if (!node)
+        return false;
+    node = node->next;
+    if (!node)
+        return false;
+    bits = node->bits;
+    return true;
+}
+
+// SbvNextEx (0x100d8c80) for the next bit, in line here, with the cursor in locals.
+template<int N> static __forceinline unsigned long FindNextBit(tagSBV *&node, BitWord &bits)
+{
+    if (bits || Advance<N>(node, bits)) {
+        unsigned long low = (unsigned long)bits;
+        unsigned long word, base;
+        if (low) {
+            base = 0;
+            word = low;
+        } else {
+            base = 32;
+            word = (unsigned long)(bits >> 32);
+        }
+        unsigned long offset;
+        if (_BitScanForward(&offset, word)) {
+            unsigned long pos = offset + base;
+            __assume(pos < 64);                             // keeps the sum apart from the next one
+            unsigned long bit = node->firstBit + pos;
+            bits &= BIT_clear_masks[bit & 63];
+            return bit;
+        }
     }
-    unsigned long low = (unsigned long)bits;
-    unsigned long word, base;
-    if (low) {
-        word = low;
-        base = 0;
-    } else {
-        word = (unsigned long)(bits >> 32);
-        base = 32;
-    }
-    unsigned long offset;
-    if (!_BitScanForward(&offset, word))
-        return ~0UL;
-    unsigned long pos = offset + base;
-    __assume(pos < 64);                                 // keeps the sum apart from the next one
-    unsigned long bit = node->firstBit + pos;
-    bits &= BIT_clear_masks[bit & 63];
+    return ~0UL;
+}
+
+// The result goes through a local: it keeps the jumps of `return ~0UL` from being threaded through the caller's test.
+template<int N> static __forceinline unsigned long NextBit(tagSBV *&node, BitWord &bits)
+{
+    unsigned long bit = FindNextBit<N>(node, bits);
     return bit;
 }
 
-// The assertion keeps the jumps of `return -1` from being threaded through the caller's test.
-static __forceinline unsigned long NextBit(tagSBV *&node, BitWord &bits)
-{
-    unsigned long bit = NextBitOf(node, bits);
-    __assume(bit == ~0UL || node != 0);
-    return bit;
-}
-
-static __forceinline bool IsLive(tagOPTRENAME *ren)
+template<int N> static __forceinline bool IsLive(tagOPTRENAME *ren)
 {
     return ren && ren->state != 3;
 }
@@ -360,6 +378,13 @@ __declspec(noinline) void SsaOptInstantiateHshNoPhi(tagBLOCK *block, tagBLOCK *,
     SsaOptPutPhiInTupleStream(SsaOptMakeSimplePhiNode(rename->def, block), block, cls);
 }
 
+// SbvSetBit, in line here.
+static __forceinline void SetBit(tagBV *bv, unsigned long bit)
+{
+    tagSBV *found = SbvGetOrAddNode(bv, bit);
+    found->bits |= BIT_masks[bit & 63];
+}
+
 static __forceinline tagBV *NewSet()
 {
     tagBV *bv = BvAllocPbv(MP_17);
@@ -367,7 +392,7 @@ static __forceinline tagBV *NewSet()
     return bv;
 }
 
-// @ 0x100da750 open 94% regalloc: built for speed, as the original is; left are the block order and the registers of place, leaf and block, four more copies of -1 than in the original, and 4 bytes of stack; the guessed profile entry=1000 fill brings it closer, fit and a register search with it did not finish it
+// @ 0x100da750 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,62,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,15,63,64,65,66,67,68,69,70,71,72,73,74,75,76,88,89,90,91,92,93,94,77,78,79,80,81,82,83,84,85,86,87,178,105,106,107,102,103,104,111,95,98,99,101,96,97,177,100~/126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,108,112,113,109,110,114,115,116,118,122,123,119,120,121,124,125,117,145,146,147,148,149,150,151,152,153,154,155,156,157,158,159,160,161,162,163,164,165,166,167,168,169,170,171,172,173,174,175,176,179,180,181,182,183,184,185,186,187,188,189,190,191,192; lines docs/forced/100da750.txt
 void SsaGoptPageInPhis(tagBLOCK *block, tagBLOCK *from, SSACLASS cls)
 {
     tagSBVNEXTPOS pos;
@@ -379,10 +404,11 @@ void SsaGoptPageInPhis(tagBLOCK *block, tagBLOCK *from, SSACLASS cls)
         unsigned long i = SbvNextEx(block->phisThree, &pos);
         if (i == ~0UL)
             return;
+        ThreadState *state = &tls_100;
         BitWord bits = pos.bits;
         tagSBV *node = pos.node;
-        for (; i != ~0UL; i = NextBit(node, bits)) {
-            tagOPTRENAME *ren = tls_100.renamesThree[i];
+        for (; i != ~0UL; i = NextBit<0>(node, bits)) {
+            tagOPTRENAME *ren = state->renamesThree[i];
             if (ren)
                 PutPhi(MakeSimplePhi(ren->def, block), block);
         }
@@ -395,45 +421,44 @@ void SsaGoptPageInPhis(tagBLOCK *block, tagBLOCK *from, SSACLASS cls)
         if (i != ~0UL) {
             BitWord bits = pos.bits;
             tagSBV *node = pos.node;
-            for (; i != ~0UL; i = NextBit(node, bits)) {
+            for (; i != ~0UL; i = NextBit<1>(node, bits)) {
                 tagOPTRENAME *ren = tls_100.renamesOne[i];
-                if (IsLive(ren)) {
-                    tagBV *bv;
+                if (IsLive<0>(ren)) {
                     unsigned char kind = ren->def->kind;
                     if (kind == 2)
-                        bv = block->constPhisOne;
+                        SetBit(block->constPhisOne, i);
                     else
-                        bv = block->phisOne;
-                    tagSBV *found = SbvGetOrAddNode(bv, i);
-                    found->bits |= BIT_masks[i & 63];
+                        SetBit(block->phisOne, i);
                 }
             }
         }
         if (block->phisOne) {
             for (unsigned long i = SbvNextEx(block->phisOne, &pos); i != ~0UL; i = SbvNextEx(0, &pos)) {
                 tagOPTRENAME *ren = tls_100.renamesOne[i];
-                if (IsLive(ren) && (ren->def->kind == 7 || ren->def->kind == 6))
+                if (IsLive<1>(ren) && (ren->def->kind == 7 || ren->def->kind == 6))
                     SsaOptInstantiateHshNoPhi(block, from, ren, SSACLASS_ONE);
             }
         }
         if (block->constPhisOne) {
             for (unsigned long i = SbvNextEx(block->constPhisOne, &pos); i != ~0UL; i = SbvNextEx(0, &pos)) {
                 tagOPTRENAME *ren = tls_100.renamesOne[i];
-                if (IsLive(ren) && ren->def->kind != 6 && ren->def->kind != 7)
-                    SsaOptPutPhiInTupleStream(SsaOptMakeSimplePhiNode(ren->def, block), block, SSACLASS_ONE);
+                if (IsLive<2>(ren) && ren->def->kind != 6 && ren->def->kind != 7) {
+                    Tuple *phi = SsaOptMakeSimplePhiNode(ren->def, block);
+                    SsaOptPutPhiInTupleStream(phi, block, SSACLASS_ONE);
+                }
             }
         }
     } else {
         if (!block->phisTwo)
             block->phisTwo = NewSet();
         for (unsigned long i = SbvNextEx(tls_100.activeTwo, &pos); i != ~0UL; i = SbvNextEx(0, &pos)) {
-            if (IsLive(tls_100.renamesTwo[i]))
+            if (IsLive<3>(tls_100.renamesTwo[i]))
                 SbvSetBit(block->phisTwo, i);
         }
         if (block->phisTwo) {
             for (unsigned long i = SbvNextEx(block->phisTwo, &pos); i != ~0UL; i = SbvNextEx(0, &pos)) {
                 tagOPTRENAME *ren = tls_100.renamesTwo[i];
-                if (IsLive(ren))
+                if (IsLive<4>(ren))
                     SsaOptInstantiateHshNoPhi(block, from, ren, cls);
             }
         }
