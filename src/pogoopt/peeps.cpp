@@ -132,12 +132,7 @@ static __forceinline int IsMemRef(unsigned char kind)
     return mask;
 }
 
-// With `prio _next$1 70; reg _next$1#1 ecx; spill _next$1#2; reg _end$1#2 edx` all but the first read of t->next is the
-// original's: here it goes through edx, and branch is read from next's stack slot. With `reg _next$1 ecx` alone that read
-// and the registers of end and changed are right, but next also stays in ecx where it is written and read later.
-// In a whole-program build with FindNextLabelOrInstr's body beside it, changed goes to esi with no line, and end to edx
-// with `prio _next$1 70` alone.
-// @ 0x10215080 open 96% regalloc: next lives in ecx until branch is copied from it, and in memory from then on
+// @ 0x10215080 forced cse L12#2 off; prio _t$1 59
 void __fastcall PogoOptPeeps(tagFUNC *func)
 {
     int changed;
@@ -212,8 +207,8 @@ void __fastcall PogoOptPeeps(tagFUNC *func)
             Tuple::MoveBefore(t, second);
             Tuple::MoveBefore(t, secondBranch);
             secondCounts->notTaken += taken;
+            next = t;                                     // before the subtraction: decides the registers of next and end
             counts->notTaken -= secondTaken;
-            next = t;
             changed = 1;
             if (PogoLogFile.value) {
                 tls_dcbc = t->next->line;
