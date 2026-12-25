@@ -1,8 +1,7 @@
-// build: ltcg /O2
+// build: ltcg
 // RdrAssign (reader.obj): assigns the value below the top of the reader's stack to the lvalue on its top.
 #include "accessors.h"
 CHECKED_READ(kind)
-CHECKED_READ(sym)
 struct tagBLOCK;
 enum tagMEMPOOL { MP_HEAP = 0 };
 class TupleType {
@@ -11,9 +10,13 @@ public:
     TupleType() {}
     __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
     __forceinline unsigned BaseType() const { return bits >> 12 & 0x1f; }
-    __forceinline bool IsBlock() const { return BaseType() == 6 || BaseType() == 7; }
+    __forceinline bool IsBlock() const;
     __forceinline unsigned short Size() const { return (unsigned short)(bits & 0xfff); }
 };
+__forceinline bool TupleType::IsBlock() const
+{
+    return BaseType() == 6 || BaseType() == 7;
+}
 class Tuple;
 struct tagSYMBOL {
     char field_0[0x1c];
@@ -103,6 +106,7 @@ struct ThreadState {
     ReaderState reader;
 };
 __declspec(thread) ThreadState tls_0;
+// The assertion keeps the pointer a value of its own, so the field is read at an offset from it.
 static __forceinline ReaderState *State()
 {
     ReaderState *state = &tls_0.reader;
@@ -113,9 +117,10 @@ static __forceinline ReaderState *State()
 extern TupleType g_103ea4cc, g_103ea4bc;
 
 char *getmem(unsigned, unsigned);
+__forceinline void *operator new(unsigned, void *p) { return p; }
 extern "C" void *__cdecl memset(void *, int, unsigned);
 void __cdecl warning(unsigned, int, ...);
-char *und_namew(tagSYMBOL *, int);
+unsigned short *und_namew(tagSYMBOL *, int);
 void GCSetPtrRefTuple(Tuple *);
 int MdmHoistIntrinsicCalls(unsigned short);
 Tuple *RdrTopStackDst(tagTUPSTACK *, int, TupleType);
@@ -131,6 +136,8 @@ __declspec(noinline) int RdrTopStackIsCall(tagTUPSTACK *s)
     Tuple *t = s->tail;
     return t != 0 && t->kind == 0xe;
 }
+
+// Tuple::InsertListAfter's body, also inlined here: `tail` is the last tuple of the list, if the caller knows it.
 static __forceinline void LinkListAfter(Tuple *where, Tuple *list, Tuple *tail)
 {
     Tuple *after = where->next;
@@ -153,7 +160,9 @@ __declspec(noinline) void Tuple::InsertListAfter(Tuple *where, Tuple *list, Tupl
 // Invented: a second caller, so that the link does not fold the constant 0 into InsertListAfter.
 void SpliceWithTail(Tuple *where, Tuple *list, Tuple *tail) { Tuple::InsertListAfter(where, list, tail); }
 
-static __forceinline int IsKind(unsigned char kind, int kinds)
+// Whether the kind is one of a set, as the mask itself: returned this way, c2 keeps the full-width `and`
+// (docs/codegen.md). The copies of this and of the next templates only differ in how often their branches are taken.
+template<int Site> static __forceinline int IsKind(unsigned char kind, int kinds)
 {
     int mask = 1 << kind & kinds;
     if (!mask)
@@ -169,9 +178,17 @@ static __forceinline void SwapTop(tagTUPSTACK **stack)
     top->next = (*stack)->next;
     (*stack)->next = top;
 }
+// Puts a list behind the code of a stack entry.
 static __forceinline void AppendList(tagTUPSTACK *entry, Tuple *list)
 {
     LinkListAfter(entry->tail, list, 0);
+    entry->tail = list;
+}
+
+// The same through the call; the list stays in its register over it.
+static __forceinline void AppendListCall(tagTUPSTACK *entry, Tuple *list)
+{
+    Tuple::InsertListAfter(entry->tail, list, 0);
     entry->tail = list;
 }
 
@@ -206,15 +223,10 @@ static __forceinline void MergeTop(tagTUPSTACK **stack, Tuple **left, Tuple **ri
 
     tagTUPSTACK *s = *stack;
     tagTUPSTACK *p = s->prelist;
-    tagTUPSTACK *next;
     if (!p) {
         s->prelist = pre;
     } else if (pre) {
-        for (;;) {
-            next = p->next;
-            if (!next)
-                break;
-            p = next;
+        for (; p->next; p = p->next) {
         }
         p->next = pre;
     }
@@ -223,11 +235,7 @@ static __forceinline void MergeTop(tagTUPSTACK **stack, Tuple **left, Tuple **ri
         p = s->postlist;
         s->postlist = post;
         if (p) {
-            for (;;) {
-                next = post->next;
-                if (!next)
-                    break;
-                post = next;
+            for (; post->next; post = post->next) {
             }
             post->next = p;
         }
@@ -249,26 +257,29 @@ static __forceinline OpTuple *AllocateOpTuple()
     }
     __assume(p != 0);
     p->allocationFlags |= 1;
-    OpTuple *t = (OpTuple *)p;
-    t->OpTuple::OpTuple();
-    return t;
+    return ::new(p) OpTuple;
 }
-// Tuple::UseLeaf: an operand that already hangs in an instruction is copied.
-static __forceinline Tuple *UseLeaf(Tuple *leaf)
+
+// Tuple::UseLeaf: an operand that already hangs in an instruction is copied. The operand to use is a variable of its
+// own: the original gives it a register apart from the parameter.
+template<int Site> static __forceinline Tuple *UseLeaf(Tuple *leaf)
 {
-    if (IsKind(leaf->kind, 0xffe)) {
-        if (leaf->operandFlags & 0x40)
-            leaf = Tuple::Copy(leaf, MP_HEAP);
-        leaf->operandFlags |= 0x40;
+    if (IsKind<Site>(leaf->kind, 0xffe)) {
+        Tuple *used = leaf->operandFlags & 0x40 ? Tuple::Copy(leaf, MP_HEAP) : leaf;
+        used->operandFlags |= 0x40;
+        return used;
     }
     return leaf;
 }
-static __forceinline void AppendMemRefRegs(Tuple *t, Tuple *list)
+
+// Adds the base and index registers of every memory reference in an operand list to the instruction's sources.
+template<int Site> static __forceinline void AppendMemRefRegs(Tuple *t, Tuple *list)
 {
     for (; list; list = list->next)
-        if (IsKind(list->kind, 0x60) && !(list->operandFlags & 0x8000))
+        if (IsKind<Site + 2>(list->kind, 0x60) && !(list->operandFlags & 0x8000))
             Tuple::AppendSrcMemRefRegs(t, list);
 }
+
 // Tuple::MakeUnary (0x100da230) for a move, inlined.
 static __forceinline Tuple *MakeMove(TupleType type, Tuple *to, Tuple *from, Tuple::Insert insert, Tuple *where)
 {
@@ -276,26 +287,27 @@ static __forceinline Tuple *MakeMove(TupleType type, Tuple *to, Tuple *from, Tup
     t->flags |= 1;
     t->type = type;
     t->opcode = 0x510;
-    t->dst = UseLeaf(to);
-    t->src = UseLeaf(from);
-    if (t->dst->type.Size() == t->src->type.Size() && !t->dst->lineAndTag)
-        t->dst->lineAndTag = t->src->lineAndTag;
-    AppendMemRefRegs(t, t->src);
-    AppendMemRefRegs(t, t->dst);
+    t->dst = to = UseLeaf<0>(to);
+    t->src = from = UseLeaf<1>(from);
+    if (to->type.Size() == from->type.Size() && !to->lineAndTag)
+        to->lineAndTag = from->lineAndTag;
+    AppendMemRefRegs<0>(t, t->src);
+    AppendMemRefRegs<1>(t, t->dst);
     if (insert)
         LinkListAfter(where, t, 0);
-    t->line = tls_0.reader.line;
+    unsigned short line = tls_0.reader.line;            // a local of its own: movzx, as in the original
+    t->line = line;
     GCSetPtrRefTuple(t);
     return t;
 }
 
-// @ 0x100a6be0 open 87% regalloc: every block is there, with frame align on; the original computes the thread block's address again at each use where this build keeps it on the stack from PopStack on, enters its list walks at the top, and keeps other values in esi and edi
+// @ 0x100a6be0 forced 0,1,2,3,4,5,7,8,9,10,11,12,13,14,15,16,17,18,54,55,56,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,38,39,40,41,42,43,47,53,63,44,45,46~,36,37,6,86,58,59,48,49,50,51,52,64,60,61,62,71,69,70,72,73,90~,65,66,78,79,67,68,83,98,100,75,76,93~,77,74,80,81,91,92,94,95,82,99/84,85,87,88,89,57,96,97,101; frame align on; counts entry=23900 fill L2#1=22281/1619 L4#1=1601/18 L5#1=18/0 L14#1=15711/8171 L14#2=7106/1065 L18#1=17036/5781 L21#3=12423/0 L26#1=23834/48 L34#1=22233/1601 L37#1=1601/0 L43#1=11548/10685 L45#2=0/10685 L45#3=10685/0 L51#1=11590/12244 L51#2=0/12244 L53#1=8367/3877 L53#2=0/3877 L53#3=70/3807 L53#4=0/3807 L53#5=3807/0 L53#6=5653/2784; reg t1465 eax; lines docs/forced/100a6be0.txt
 void RdrAssign(tagTUPSTACK **stack, tagNODE *node)
 {
     if (node->type.IsBlock()) {
         tls_0.reader.blockSize = node->size;
         if (tls_0.reader.blockSize >= 0x1000) {
-            if (!tls_0.reader.managed || !RdrTopStackIsCall(*stack)) {
+            if (!(tls_0.reader.managed && RdrTopStackIsCall(*stack))) {
                 RdrMemcpy(stack, node);
                 (*stack)->flags &= ~ENTRY_ASSIGNED;
                 return;
@@ -304,13 +316,13 @@ void RdrAssign(tagTUPSTACK **stack, tagNODE *node)
         }
     }
     Tuple *from = RdrTopStackDst(*stack, 0, g_103ea4cc);
-    if (Read_kind(from) == 6 && node->type.IsBlock()) {
+    if (Read_kind(from) == 6 && node->type.IsBlock()) {     // the checked read loads the kind into a register
         Tuple *size = Tuple::MakeIntConst(g_103ea4bc, State()->blockSize);
         (*stack)->tail = Tuple::MakeTmpMbUnary(0x525, from->type, from, size, Tuple::InsertListAfter, (*stack)->tail);
     } else {
         if (from->operandFlags & 0x40)
             from = Tuple::Copy(from, MP_HEAP);
-        unsigned char kind = from->kind;
+        unsigned char kind = from->kind;                    // one load for both tests
         if ((kind == 2 || kind == 6) && (node->flags & 0x1000))
             Tuple::MarkAsManagedPtrType(from);
         AppendList(*stack, from);
@@ -325,7 +337,7 @@ void RdrAssign(tagTUPSTACK **stack, tagNODE *node)
     Tuple *value, *target;
     MergeTop(stack, &value, &target);
     if (node->type.IsBlock()) {
-        Tuple *size = Tuple::MakeIntConst(g_103ea4bc, tls_0.reader.blockSize);
+        Tuple *size = Tuple::MakeIntConst(g_103ea4bc, State()->blockSize);
         (*stack)->tail = Tuple::MakeMbUnary(0x525, target->type, target, value, size, Tuple::InsertListAfter, (*stack)->tail);
         if (MdmHoistIntrinsicCalls(0xac)) {
             RdrHoistMbAssign(stack);
@@ -341,13 +353,11 @@ void RdrAssign(tagTUPSTACK **stack, tagNODE *node)
         RdrAddCvts(&value, node->type, &(*stack)->tail);
         (*stack)->tail = MakeMove(target->type, target, value, Tuple::InsertListAfter, (*stack)->tail);
     }
-    if (target->kind != 2 && !IsKind(target->kind, 0x180)) {
-        if ((Read_kind(value) == 2 && !(IsKind(Read_kind(value), 6) && Read_sym(value)->definition)
-             && !(Read_sym(value)->field_b & 2) && !(value->operandFlags & 0x100)) || IsKind(Read_kind(value), 0x180)) {
+    if (target->kind != 2 && !IsKind<4>(target->kind, 0x180)) {
+        if ((Read_kind(value) == 2 && !(IsKind<5>(Read_kind(value), 6) && value->sym->definition)
+             && !(value->sym->field_b & 2) && !(value->operandFlags & 0x100)) || (1 << Read_kind(value) & 0x180)) {  // `test`
             value = Tuple::Copy(value, MP_HEAP);
-            tagTUPSTACK *s = *stack;
-            Tuple::InsertListAfter(s->tail, value, 0);
-            s->tail = value;
+            AppendListCall(*stack, value);
         }
     }
     (*stack)->flags &= ~ENTRY_ASSIGNED;
