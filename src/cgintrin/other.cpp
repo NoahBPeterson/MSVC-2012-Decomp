@@ -243,7 +243,7 @@ static __forceinline unsigned char AlignmentOf(const TupleType &type)
     return (unsigned char)(log + 1);
 }
 
-// @ 0x1024c160 open 95% regalloc: reading arg->type at each use instead of a TupleType argType local gave 93% -> 95% (argType as a hoisted variable, a const copy, or a late-declared one stay at 93%). The original keeps element in ebx and t in edi, with position and a spilled argType (one copy, loaded into eax for each use) in memory; with about ten registers and that spill forced, what is left is argType in esi here (type is loaded back into esi after it). With element * elementSize for position its 0 is stored after the test of count, as in the original, but fewer instructions agree without forcing
+// @ 0x1024c160 forced reg _t$1#1 ecx
 // Builds a vector from its elements in a stack slot: the constant ones at once, the others by a store each.
 void CgiMMCombineArgsUsingScalarStore(Tuple *t, Tuple *instr, int count, Tuple **const args)
 {
@@ -283,16 +283,17 @@ void CgiMMCombineArgsUsingScalarStore(Tuple *t, Tuple *instr, int count, Tuple *
             }
         }
     }
-    int element = 0;
-    for (int position = 0; element < count; ++element, position += elementSize) {
+    for (int element = 0; element < count; ++element) {
         if (constantsStored && CgiGetConstArg(t, args[element]))
             continue;
-        int offset = position;
+        int offset = element * elementSize;
         if (!reversed)
-            offset = type.Size() - position - elementSize;
+            offset = type.Size() - offset - elementSize;
         Tuple *arg = args[element];
-        Tuple::MakeUnary(LoMoveOpcode(arg->type), arg->type,
-                         Tuple::MakeSym(0x4fc, arg->type, SymMakeEquiv(slot->sym, arg->type, elementSize, offset)), arg,
+        TupleType argType = arg->type;
+        __assume(TupleType::EquivType(argType, arg->type));     // its address is taken, so it stays in the frame
+        Tuple::MakeUnary(LoMoveOpcode(argType), argType,
+                         Tuple::MakeSym(0x4fc, argType, SymMakeEquiv(slot->sym, argType, elementSize, offset)), arg,
                          Tuple::InsertBefore, t);
     }
     t->opcode = MapOpcode(LoMoveOpcode(type));

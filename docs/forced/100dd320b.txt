@@ -23,5 +23,5 @@ reg ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z t1453 ecx
 prio ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z t1453 2
 spill ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z t1453#1
 reg ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z t1445 ecx
-corder ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z _liveOut$1 < _block$1$9678
-corder ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z _node$1 < _bv$1$9713 < _func$1
+corder ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z _liveOut$1 < _block$1$9594
+corder ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z _node$1 < _bv$1$9629 < _func$1

@@ -1,0 +1,30 @@
+# SsaGoptOptimize (src/ssa_alias/rename_t159.cpp). The counts are not measured values. Their odds come from a search that
+# started at those of the shipped c2.dll while it compiled sample files (c2scope's tools/c2count.py) and are made to add up
+# at every block; about half are within a hundredth of the measured odds, the others are not (the row of opcodes in
+# IsRenamedInstr, for one, is chosen). Exactly 0: ways that never ran in the samples; which of them are 0 decides registers.
+# conv: SsaGoptPageInPhis and SsaOptKillReaching do not read their second argument.
+# cse: arcs[depth] is addressed anew for the load and for the store. prio, reg: registers. corder: two stack slots.
+frame ?SsaGoptOptimize@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z align on
+conv ?SsaGoptPageInPhis@@YIXPAUtagBLOCK@@0W4SSACLASS@@@Z dead=1
+conv ?SsaOptKillReaching@@YIXPAVTuple@@PAUtagBLOCK@@W4SSACLASS@@@Z dead=1
+counts ?SsaGoptOptimize@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z entry=10000000 fill L8#1=89587560/61532476 L10#1=60058630/204892220 @11=1473846 @12=60058630 L11#1=245564865/19385985 L11#2=19385985/0 L20#1=54025413/29090607 L22#1=24879333/58236687 L30#1=58004016/10000000
+counts ?IsRenamedInstr@@YIHPAVTuple@@@Z entry=1000000 fill @1=254112614 @2=10838236 @5=254097363 @6=15251 @13=16228176 @14=237877057 @17=3881554 @18=233995503 @21=1359048 @22=232636455 @25=930546 @26=231705909 @29=231027900 @30=678009 @33=229290839 @34=1737061 @37=34741 @38=1702320 @41=30642 @42=1671678 @45=26747 @46=1644931 @49=23029 @50=1621902 @53=19463 @54=1602439 @57=16024 @58=1586415
+counts ?IsUnaliased@@YI_NPAVTuple@@@Z entry=1000000 fill @5=13456429 @6=0 @21=13454846 @22=1583 @25=2471 @26=13452375 @29=13435257 @30=17118 @41=1618260 @42=11816997 @49=11591965 @50=225032 @57=224970 @58=62 @69=12435830 @70=999396
+counts ?PushPhiLval@@YIXPAVTuple@@PAUtagBLOCK@@@Z entry=1000000 fill @1=13129992 @2=3009
+counts ?PushDefRename@@YIXPAVTuple@@0HPAUtagBLOCK@@@Z entry=1000000 fill @9=13132835 @10=0 @29=9849751 @30=3283250
+counts ?NewRename@@YIPAUtagOPTRENAME@@AAPAD@Z entry=1000000 fill @1=17353 @2=13115648 @5=13108732 @6=6916 @13=6916 @14=0
+counts ?GetOrAddNode@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=1000000 fill @1=0 @2=3704180 @5=3704180 @6=13133001 @9=0 @10=13133001
+ftail ?SsaGoptOptimize@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z L12#6 off
+cse ?SsaGoptOptimize@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z L35#1 off
+cse ?SsaGoptOptimize@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z L35#2 off
+cse ?SsaGoptOptimize@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z L35#3 off
+cse ?SsaGoptOptimize@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z L35#4 off
+prio ?SsaGoptOptimize@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z _node$1 53
+prio ?SsaGoptOptimize@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z _link$1 54
+prio ?SsaGoptOptimize@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z _b$1 58
+prio ?SsaGoptOptimize@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z _record$1 59
+prio ?SsaGoptOptimize@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z t1119 62
+prio ?SsaGoptOptimize@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z _below$1 66
+reg ?SsaGoptOptimize@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z _state$1 ecx
+reg ?SsaGoptOptimize@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z t1051 eax
+corder ?SsaGoptOptimize@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z _leaf$1 < _ren$1
