@@ -227,6 +227,17 @@ The check compares mangled names, so a callee declared with other types is a dif
   (`GenerateEntryPointAnnotation`, 0x1023ec10; `GenerateIsAliasedShaderAnnotation`, 0x1023ed90);
   `length = strlen(name); ++length;` and not `length = strlen(name) + 1` (`db_regsym`, 0x101beeb0; `db_attrSlotSym`,
   0x101becc0). All four are exact with it and had needed a `prio` or `reg` line.
+* A pointer in ecx or edx although eax or ecx is free there (one `reg` line cures it), next to a compare of one of its
+  fields in memory (`cmp byte ptr [ecx+0xc], 0x1a`): the field had a register of its own when c2 gave them out, and was
+  folded into the compare afterwards. Read it into a local with an assertion on the value, in place or in an accessor:
+  `unsigned char kind = t->kind; __assume(kind != 0); return kind;`. An assertion on the pointer, or a reference to the
+  field, does not do it. `PogoFgDisengageProbabilityMode` (0x1020af50), `PogoFgInitIgnoredArcs` (0x1020d3d0),
+  `PogoFgSplitBlock` (0x1020ec70) and `FindProperDefSymBBLimited` (0x101e7540) are exact with it.
+* `mov ecx, [eax+n] / call` where ours has `mov ecx, [ecx+n] / call`: the pointer is tied to the register of the argument
+  that is loaded through it. A local for the argument with an assertion unties it, `Tuple *list = p->held->list;
+  __assume(list != 0); Tuple::FreeList(list);`; the local alone does not. `RdrFreePostList` (0x101e1f10),
+  `RdrFreePreList` (0x101e1f50) and `PogoFgFixJccToJcc` (0x1020b300) are exact with it. That the original had such
+  assertions is not known.
 
 ## Reading fields
 
