@@ -404,6 +404,9 @@ struct ThreadBlock { int field_0, field_4; ReaderState state; };
 extern __declspec(thread) ThreadBlock tls_0;
 static __forceinline ThreadBlock *Block() { ThreadBlock *block = &tls_0; __assume(block != 0); return block; }
 static __forceinline ReaderState *State() { ThreadBlock *block = Block(); __assume(block != 0); ReaderState *state = &block->state; __assume(state != 0); return state; }
+// The module at work. The original reads it straight from the block in the helpers for types, and through State()
+// in the cases themselves.
+static __forceinline tagMOD *Module() { return tls_0.state.module; }
 
 
 class ValidateNoWorkerWrite {};
@@ -1066,7 +1069,7 @@ static __forceinline Tuple *Result(Tuple *t) { return IsKind(t->kind, LEAVES) ? 
 static __forceinline tagRICHTYPE *FindRichType(unsigned id)
 {
     tagRICHTYPE *type = 0;
-    RichTypeMap *types = State()->module->types;
+    RichTypeMap *types = Module()->types;
     if (types) {
         RichTypeHash::iterator it = types->lower_bound(id);
         if (it._Ptr != types->End())
@@ -1090,7 +1093,7 @@ static __forceinline tagRICHTYPE *FindRichTypeCold(unsigned id)
 static __forceinline tagRICHTYPE *FindRichTypeInline(unsigned id)
 {
     tagRICHTYPE *type = 0;
-    RichTypeMap *types = State()->module->types;
+    RichTypeMap *types = Module()->types;
     if (types) {
         RichTypeMap::Entry it = types->FindEntry(id);
         if (it != types->End())
@@ -1111,14 +1114,14 @@ static __forceinline tagRICHTYPE *NodeType(tagNODE *node, tagRICHTYPE *type)
 }
 static __forceinline void SetRichType(tagTUPSTACK *s, tagNODE *node)
 {
-    if (State()->module->hasRichTypes) {
+    if (Module()->hasRichTypes) {
         Tuple *leaf = Result(s->tail);
         leaf->richType = NodeType(node, FindRichType(node->typeId));
     }
 }
 static __forceinline void SetRichTypeInline(tagTUPSTACK *s, tagNODE *node)
 {
-    if (State()->module->hasRichTypes) {
+    if (Module()->hasRichTypes) {
         Tuple *leaf = Result(s->tail);
         leaf->richType = NodeType(node, FindRichTypeInline(node->typeId));
     }
@@ -1126,15 +1129,15 @@ static __forceinline void SetRichTypeInline(tagTUPSTACK *s, tagNODE *node)
 // Tells the call graph about a conversion between types that a virtual call may go through.
 static __forceinline void RecordUnsafeCast(tagFUNC *func, tagNODE *node)
 {
-    if (!State()->module->hasRichTypes)
+    if (!Module()->hasRichTypes)
         return;
     int local = 0;
     tagNODE *from = node->tree->left->node;
     int op = from->op;
     if (op == P1_NAME_VALUE && from->sym && from->sym->kind == 1 && from->sym->Access() == 3)
         local = 1;
-    tagRICHTYPE *target = TypeSystem::GetType(State()->module, node->typeId);
-    tagRICHTYPE *source = TypeSystem::GetType(State()->module, from->typeId);
+    tagRICHTYPE *target = TypeSystem::GetType(Module(), node->typeId);
+    tagRICHTYPE *source = TypeSystem::GetType(Module(), from->typeId);
     if ((op == P1_NAME || op == P1_NAME_BA) && !source && TypeSystem::SymbolRichTypesPopulated && from->sym)
         source = from->sym->richType;
     if (source && target)
@@ -1319,7 +1322,7 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
             RdrExtract(stack, node->type, node->size, node->flags, node->align);
             if (node->type.IsBlock())
                 State()->blockSize = node->size;
-            if (State()->module->hasRichTypes) {
+            if (Module()->hasRichTypes) {
                 Tuple *t = stack->tail;
                 if (t->kind == KIND_SYM && (SymOf(t)->field_9 & 1)) {
                     Push(&stack, MakeIntConstCall(g_103ea4bc, State()->constructorOffset));
@@ -1624,7 +1627,7 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
             break;
         case P1_ARGUMENT:
             RdrArgument(stack, node);
-            if (State()->module->hasRichTypes)
+            if (Module()->hasRichTypes)
                 Op(stack->tail)->dst->richType = FindRichTypeInline(node->typeId);
             break;
         case P1_FILE:
