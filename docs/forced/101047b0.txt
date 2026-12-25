@@ -1,0 +1,27 @@
+# WrnUninitGenKill (0x101047b0), src/warn/subq_101047b0.cpp: with these c2force lines and the order in its marker the
+# function is byte-exact.
+# counts: the original was counted while it compiled 184 source files of this project, each with /O1, /O2, /Od and /O2 /GL:
+# 2500 calls (here scaled to 1000000). The counts add up exactly at every block. Of its 84 branches 71 were reached.
+# 35 have the odds measured there. 25 went (almost) only one way there; their other side is given 0.2 percent, because it
+# stands in the original's main piece. Three have one side in the cold piece: never taken there, 0 here.
+# EIGHT ARE NOT MEASURED BUT CHOSEN, because the original's registers need other odds than those files gave (chosen,
+# measured in brackets): the opcode is 0x5a3: 5 % (12); an instruction has no destination: 22 % (39); the opcode after the
+# destinations is 0x50d: 69 % (11); one more tuple in the block: 88.5 % (84); a destination's symbol has no index: 88 % (58);
+# the symbol is the part itself: 29 % (90); one more part of the symbol: 92 % (10); one more operand in the last loop:
+# 51 % (39).
+# They were found by a search over the odds and then put back as near to the measured ones as the registers allow. A guess:
+# the training run had more symbols that share storage with others (structures) and more assignments of addresses.
+# The 6 branches of the main piece that were never reached (sets with more than one node, an opcode 0x555) are given 1:1.
+# GetOrAddNode has the sums over its two inlined copies, AllocSet too.
+# spill: `level` gets no register in its first round (the whole loop): the original stores it at the top and has it in ebx
+# only behind the tests of the opcode.
+counts ?WrnUninitGenKill@@YIXPAUtagFUNC@@K@Z entry=1000000 fill L3#1=998000/49034934 @3=2000 @4=998000 L5#1=100066/49932868 L10#1=100066/49932868 L14#1=28862160/21170774 L17#1=28804436/221668917 @27=57724 @28=28804436 L20#1=237949685/12523668 L22#1=206727976/31221709 L24#1=206727976/0 L25#1=0/0 L31#1=99361885/151111468 L35#1=99163161/198724 L35#2=99362/99362 L39#1=99063998/198525 L39#2=198128/397 L43#1=98680964/581162 L43#2=580000/1162 L45#1=77423552/155157 @95=21837412 @96=77423552 L46#1=13377153/64201556 L49#1=1605259/11771894 L51#1=1602048/18423548 @111=3211 @112=1602048 L53#1=10433243/9592353 L61#1=30770899/68490065 L63#1=57051525/11438540 L64#1=8745665/2692875 L64#2=2687489/5386 L68#1=22619439/34432086 L72#1=57031/99203933 L73#1=98452408/64820609 @179=751525 @180=98452408 L74#1=130324031/32948986 L76#1=124796567/5527464 L77#1=1689857/3837607 L82#1=88837770/10423194 L84#1=8682414/1740780 L84#2=1330963/409817 L84#3=408997/820 L86#1=85012459/3825311 L90#1=7651/3817660 L91#1=2212227/1605433 L91#2=1605433/0 L93#1=0/0 L99#1=3817660/3973483 @271=7651 @272=3817660 L100#1=2110534/5680609 L102#1=2110534/0 L102#2=0/0 L103#1=0/0 @295=0 @296=0 L107#1=0/0 L113#1=0/0
+counts ?AllocSet@@YIPAUtagBV@@H@Z entry=1000000 fill @5=99666004 @6=199732
+counts ?Overlaps@@YI_NPAUtagSYM@@0@Z entry=1000000 fill @1=5807423 @2=14218173 @5=5233078 @6=8985095 @9=3784930 @10=5200165
+counts ?GetOrAddNode@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=1000000 fill @1=2451 @2=2451 @3=13530317 @4=4899685 @5=4902 @6=4897234 @9=4902 @10=4892332
+counts ?ClearBit@@YIXPAUtagBV@@K@Z entry=1000000 fill @5=6568996 @6=3023357 @9=1111545 @10=1911812
+counts ?GetNode@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=1000000 fill @1=3035 @2=3035 @3=6559902 @4=3032451 @5=6070 @6=3029416 @9=6059 @10=3023357
+counts ?IsHarmlessUse@@YI_NPAVTuple@@@Z entry=1000000 fill @9=1005857 @10=33426229 @17=381167 @18=33045062 @25=66090 @26=32978972 @37=8161089 @38=24817883 @49=24768247 @50=49636 @53=33378042 @54=1004408 @61=1002399 @62=2009
+counts ?MarkUse@@YIXPAVTuple@@0PAUtagBV@@H@Z entry=1000000 fill @1=19499379 @2=13449607 @13=19271164 @14=228215 @17=10433515 @18=8837649
+counts ?IsEmptyClass@@YI_NPAUtagSYM@@VTupleType@@@Z entry=1000000 fill @1=111655 @2=19387724 @5=227605 @6=19160119 @13=267328 @14=18892791 @21=18855005 @22=37786 @25=304504 @26=610
+spill ?WrnUninitGenKill@@YIXPAUtagFUNC@@K@Z _level$1#1
