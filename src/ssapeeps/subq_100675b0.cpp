@@ -221,7 +221,7 @@ static __forceinline void CopyRegToReg(Tuple *dst, Tuple *src, unsigned char kin
     tls_0.state.defValues[to] = value;
 }
 
-// @ 0x100675b0 open 91% regalloc: whole body, for size; with the register lines all but one instruction stands: at 0x10067863 the original copies the kind from al, here it is read again. The original has the test for kind 2 twice in a row there (cmp al,2; je; cmp al,2; jne) and the copy behind it; every text tried gives only one of the two, because FgCompareMerge folds the tests when both read the same value. Measured counts bring nearly all registers without register lines, so the profile is hardly the cause
+// @ 0x100675b0 open 91% regalloc: whole body, for size; besides registers (a zero kept in one at 0x540 and 0x2b5 too) and block order one instruction differs: at 0x10067863 the original copies the kind of dst from al to cl, here it is read again. The copy is not the late peephole's (PpSsaIndirLoad): that one refuses while al is still needed by the test for 6, and where it works it gives the second test for 2 the register too, and FgCompareMerge folds the pair. So the tests and IsDefined(dst) share one value that is copied into a second byte value, and c2 merges every such copy tried but one out of a wider local, which brings a zero extension along. IsSymbol(dst) with Read_kind for the first and third test shares the value, all in cl; an int local in IsDefined(dst) on top gives the copy out of al, but as a zero extension. A barrier or a volatile read between the tests, and cse or copyprop off at each site of these two lines, do not help
 void CleanSsaMdUpdateSets(Tuple *t)
 {
     Tuple *dst = t->dst;
