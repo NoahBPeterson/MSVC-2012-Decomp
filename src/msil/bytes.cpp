@@ -66,8 +66,8 @@ public:
     void set_isGcPtrRef(unsigned char);
 };
 struct Block {
-    char pad[0x18];
-    Tuple *last, *first;                             // 0x18, 0x1c
+    char pad[0x1c];
+    Tuple *first, *last;                             // 0x1c, 0x20
 };
 struct Blocks { Block *first, *last; };
 struct tagFUNC {
@@ -109,14 +109,26 @@ struct tagFILELIST {
 typedef Tuple *(__fastcall *OperandReader)(tagCILMETASCOPE *, unsigned char **, unsigned *);
 extern OperandReader g_1001fadc[];
 extern unsigned g_10021758[], g_100217e0[];
-extern int MSILLowered;
+class ValidateNoWorkerWrite;
+template <class T, class V> class AccessControlled { public: T value; };
+extern AccessControlled<int, ValidateNoWorkerWrite> MSILLowered;
 extern const unsigned short g_1003be00[];
 extern TupleType g_103fa180, g_103fa184, g_103fa188, g_103fa18c, g_103fa190, g_103fa194;
 extern TupleType g_103fa198, g_103fa19c, g_103fa1a0, g_103fa1a4, g_103fa1a8;
-extern __declspec(thread) unsigned tls_dca0;
-extern __declspec(thread) tagFUNC *tls_dcd0;
-extern __declspec(thread) unsigned tls_dcb0, tls_dcbc;
-extern __declspec(thread) int tls_129b4;
+// The thread's state, which starts at 8 in the thread's block. The comments give offsets in the block.
+struct ThreadState {
+    char field_0[0xdc98];
+    TupleType pointerType;                           // 0xdca0
+    char field_dc9c[0xc];
+    unsigned lineNumber;                             // 0xdcb0
+    char field_dcac[8];
+    unsigned lineOffset;                             // 0xdcbc
+    char field_dcb8[0x10];
+    tagFUNC *func;                                   // 0xdcd0
+    char field_dccc[0x4ce0];
+    int hasPragma;                                   // 0x129b4
+};
+extern __declspec(thread) ThreadState tls_8;
 
 __declspec(noreturn) void assert(const unsigned short *, int);
 char *getmem(unsigned, unsigned);
@@ -190,23 +202,64 @@ Tuple *MSILSwitch(Tuple *, Tuple *, Tuple *, tagFUNC *, unsigned, tagLABELOFFSET
 void MSILBranch(Tuple *, Tuple *, unsigned, tagLABELOFFSETLIST *);
 void MSILJmp(Tuple *, Tuple *);
 
-// @ 0x101fa890 open 91% regalloc: decode state spills and case layout differ, unused helper arguments inferred
+// Small readers. The original reads these fields from memory again at a use, or into another register than a read written
+// out in place would get.
+static __forceinline unsigned OpcodeOf(Tuple *t) { auto &opcode = t->opcode; return opcode; }
+static __forceinline Tuple *PrevOf(Tuple *t) { return t->prev; }
+static __forceinline unsigned char KindOf(Tuple *t) { return t->kind; }
+static __forceinline int ValueOf(Tuple *t) { return t->value; }
+static __forceinline Tuple *DstOf(Tuple *t) { return t->dst; }
+static __forceinline ThreadState *State()
+{
+    ThreadState *state = &tls_8;
+    __assume(state != 0);
+    return state;
+}
+
+// Does this tuple stay in front of a label? So does all that is no exception tuple, and what ends a region.
+static __forceinline bool StaysBeforeLabel(Tuple *t)
+{
+    if (KindOf(t) != 0x14)
+        return true;
+    return OpcodeOf(t) == 0x57f || OpcodeOf(t) == 0x56e || OpcodeOf(t) == 0x56f || OpcodeOf(t) == 0x584
+        || OpcodeOf(t) == 0x585;
+}
+
+// The place for a label at `where`: in front of the exception tuples that stand there. The test in a function of its own
+// keeps the loop as the original has it, with the test only at its top.
+static __forceinline Tuple *PlaceForLabel(Tuple *where)
+{
+    for (;;) {
+        Tuple *before = PrevOf(where);
+        if (StaysBeforeLabel(before))
+            return where;
+        where = before;
+    }
+}
+
+// Reads the MSIL of a function, `count` bytes, into tuples: the exception markers and line numbers that belong to an
+// offset first, then the instruction there. With MSILLowered each instruction becomes one tuple; else `stack` holds the
+// operand stack.
+// The `conv` lines name arguments that the original does not pass, since the callee does not read them. For most of them
+// the type says which value it is; the two zeros of MSILUnaryOp are a guess.
+// @ 0x101fa890 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,48,49,50,47,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,131,127,126,128,129,130,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,152,153,154,155,156,157,158,159,160,161,162,163,164,165,166,167,168,169,170,171,172,173,174,175,176,177,178,179,180,181,182,183,184,185,186,187,188,189,190,191,192,193,194,195,196,197,198,199,200,201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,218,219,220,221,222,223,224,225,226,227,228,229,230,231,232,233,234,235,236,237,238,239,240,241,242,243,244,245,246,247,248,249,250,251,252,253,254,255,256,257,258,259,260,261,262,263,264,265,266,267,268,269,270,271,272,273,274,275,276,277,278,279,280,281,282,283,284,285,286,287,288,289,290,291,292,293,294,295,296,297,298,299,300,301,302,303,304,305,306,307,308,309,310,311,312,313,314,315,316,317,318,319,320,321,322,323,324,325,326,327,328,329,330,331,332,333,334,335,336,337,338,339,340,341,342,343,344,345,346,347,348,349,350,351,352,353,354,355,356,357,358,359,360,361,362,363,364,365,366,367,368,369,370,371; conv ?MakeReturn@Tuple@@SIPAV1@KVTupleType@@PAV1@1P6IX11@Z1@Z dead=2; conv ?MSILCall@@YIPAVTuple@@PAUtagCILMETASCOPE@@PAV1@11HHHPAUtagFUNC@@H@Z dead=7; conv ?MSILConv@@YIPAVTuple@@PAV1@VTupleType@@0HHPAUtagFUNC@@@Z dead=5; conv ?MSILLeaveTargetToStartOfParentTry@@YIHHIIKKPAUtagCOMEHMARKER@@@Z dead=3; conv ?MSILLoadFieldA@@YIPAVTuple@@PAUtagCILMETASCOPE@@PAV1@11@Z dead=0; conv ?MSILLoweredCall@@YIPAVTuple@@KPAUtagCILMETASCOPE@@PAV1@1PAUtagFUNC@@@Z dead=4; conv ?MSILLoweredSwitch@@YIPAVTuple@@PAV1@0PAUtagFUNC@@IPAUtagLABELOFFSETLIST@@@Z dead=2; conv ?MSILNewObj@@YIPAVTuple@@PAUtagCILMETASCOPE@@PAV1@11PAUtagFUNC@@@Z dead=4; conv ?MSILUnaryOp@@YIPAVTuple@@PAV1@K0HH@Z dead=3,4
 void __fastcall MSILBytesToTuples(tagCILMETASCOPE *scope, tagFUNC *func, unsigned char *bytes, unsigned int count,
                                   unsigned long nMarkers, tagCOMEHMARKER *markers, COMLINEINFO *lines, unsigned int lineCount)
 {
-
-    int pending = 0, depth = 0;
+    int depth = 0, pending = 0;
     const unsigned short *filename = 0;
     unsigned long line = -1, processed = 0;
-    tagLABELOFFSETLIST *labels = MSILBuildLabelOffsetList(scope, func, bytes, count);
-    tagLABELOFFSETLIST *label = labels;
+    tagLABELOFFSETLIST *label = MSILBuildLabelOffsetList(scope, func, bytes, count);
+    tagLABELOFFSETLIST *labels = label;
     if (nMarkers) {
         int handlers = 0;
         for (unsigned long i = 0; i < nMarkers; ++i) {
-            int kind = markers[i].kind;
-            if (kind > 0 && kind <= 3) {
+            switch (markers[i].kind) {
+            case 3:
                 handlers = 1;
-                i = nMarkers;
+                // fall through
+            case 1: case 2:
+                i = nMarkers;                        // the first marker of these kinds decides: stop
             }
         }
         unsigned begin, end, catchOp, finish;
@@ -233,7 +286,7 @@ void __fastcall MSILBytesToTuples(tagCILMETASCOPE *scope, tagFUNC *func, unsigne
             case 3: m.handler = Tuple::MakeExcept(0x57e, g_103fa184); break;
             case 4: m.handler = Tuple::MakeExcept(catchOp, g_103fa184); break;
             case 6: m.handler = Tuple::MakeExcept(finish, g_103fa184); break;
-            case 5: m.handler = Tuple::MakeExcept(0x588, tls_dca0); break;
+            case 5: m.handler = Tuple::MakeExcept(0x588, State()->pointerType); break;
             case 7: m.handler = Tuple::MakeExcept(end, g_103fa184); break;
             case 8: m.handler = Tuple::MakePragma(0x5b6); break;
             default: __assume(0); // All nine marker kinds are handled.
@@ -241,34 +294,40 @@ void __fastcall MSILBytesToTuples(tagCILMETASCOPE *scope, tagFUNC *func, unsigne
         }
     }
 
+    // The order of these is the original's: its stores to `fixups` and `alignment` stand between the reads for `where`.
     unsigned initial = count;
-    tls_dcd0 = func;
-    int prefix = 0;
-    tag_TARGETFIXUPLIST *fixups = 0;
-    unsigned char alignment = 0xff;
-    unsigned offset = 0;
-    Tuple *where = func->blocks->last->last->prev;
-    int fixRefs = 0;
+    tls_8.func = func;
     Tuple *stack = 0;
+    int prefix = 0;
+    unsigned offset = 0;
+    Block *last = func->blocks->last;
+    tag_TARGETFIXUPLIST *fixups = 0;
+    Tuple *tail = last->last;
+    unsigned char alignment = 0xff;
+    Tuple *where = tail->prev->prev;
+    int fixRefs = 0;
     for (;;) {
         while (nMarkers && markers->offset <= initial - count) {
-            if (!(func->flags & 0x4000000) && markers->handler->opcode != 0x5b6)
-                markers->handler->info = (ExceptionInfo *)getmem(0, 0x1c);
+            if (!(func->flags & 0x4000000) && markers->handler->opcode != 0x5b6) {
+                // With the call written into the assignment the pointers get other registers.
+                ExceptionInfo *info = (ExceptionInfo *)getmem(0, sizeof(ExceptionInfo));
+                markers->handler->info = info;
+            }
             switch (markers->handler->opcode) {
             case 0x56d: case 0x57d: ++depth; break;
             case 0x56e: case 0x57f: --depth; break;
             case 0x5b6:
                 ++pending;
-                tls_129b4 = 1;
+                tls_8.hasPragma = 1;
                 break;
             case 0x588:
-                if (MSILLowered) {
+                if (MSILLowered.value) {
                     markers->handler = Tuple::MakeInstr(0x6c1, g_103fa180, 0, 0);
                 } else {
                     Tuple *tmp = Tuple::MakeTmpReg(g_103fa184);
                     tmp->sym->flags |= 2;
                     Tuple::AppendTmpregDst(markers->handler, tmp);
-                    Tuple *copy = Tuple::Copy(markers->handler->dst, MP_DEFAULT);
+                    Tuple *copy = Tuple::Copy(DstOf(markers->handler), MP_DEFAULT);
                     copy->prev = stack;
                     stack = copy;
                 }
@@ -279,25 +338,22 @@ void __fastcall MSILBytesToTuples(tagCILMETASCOPE *scope, tagFUNC *func, unsigne
                     --pending;
                 }
                 markers->handler->info->field_0 = 0;
-                markers->handler->info->symbol = MSILMakeSsrFromToken(scope, markers->token);
+                {
+                    // Read before the call, as in the original.
+                    ExceptionInfo *info = markers->handler->info;
+                    info->symbol = MSILMakeSsrFromToken(scope, markers->token);
+                }
                 break;
             }
             Tuple::InsertBefore(where, markers->handler);
             ++markers;
-            ++processed;
             --nMarkers;
+            ++processed;
         }
         if (!count)
             break;
         if (label && offset == label->offset) {
-            Tuple *at = where;
-            while (at->prev->kind == 0x14) {
-                unsigned op = at->prev->opcode;
-                if (op == 0x57f || op == 0x56e || op == 0x56f || op == 0x584 || op == 0x585)
-                    break;
-                at = at->prev;
-            }
-            Tuple::InsertBefore(at, label->label);
+            Tuple::InsertBefore(PlaceForLabel(where), label->label);
             label = label->next;
         }
         while (lineCount && lines->offset == offset) {
@@ -309,11 +365,12 @@ void __fastcall MSILBytesToTuples(tagCILMETASCOPE *scope, tagFUNC *func, unsigne
                     LinSetFilename(file);
                     filename = lines->name;
                 }
-                tls_dcb0 = LinSetLinenum(lines->line);
-                if (tls_dcb0 >= func->lineBase + 0x10000)
-                    tls_dcbc = 0xffff;
+                tls_8.lineNumber = LinSetLinenum(lines->line);
+                // Through State() here: the original reads the number again from memory for this test.
+                if (State()->lineNumber >= func->lineBase + 0x10000)
+                    tls_8.lineOffset = 0xffff;
                 else
-                    tls_dcbc = (unsigned short)(tls_dcb0 - func->lineBase);
+                    tls_8.lineOffset = (unsigned short)(tls_8.lineNumber - func->lineBase);
                 line = lines->line;
             }
             ++lines;
@@ -321,8 +378,8 @@ void __fastcall MSILBytesToTuples(tagCILMETASCOPE *scope, tagFUNC *func, unsigne
         }
 
         unsigned before = count;
-        unsigned op = *bytes++;
         --count;
+        unsigned op = *bytes++;
         if (op == 0xfe) {
             --count;
             op = g_10021758[*bytes++];
@@ -331,12 +388,14 @@ void __fastcall MSILBytesToTuples(tagCILMETASCOPE *scope, tagFUNC *func, unsigne
         }
         if (op == 0x5bb)
             assert(g_1003be00, 0x3a3);
-        Tuple *operand = 0;
+        Tuple *operand;
         if (g_1001fadc[op])
             operand = g_1001fadc[op](scope, &bytes, &count);
+        else
+            operand = 0;
         unsigned length = before - count;
         offset += length;
-        if (MSILLowered) {
+        if (MSILLowered.value) {
             switch (op) {
             case 0x5c7: case 0x5d4: case 0x5dd: case 0x5de: case 0x5df: case 0x5e0:
             case 0x5e1: case 0x5e2: case 0x5e3: case 0x5e4: case 0x5e5: case 0x5e6:
@@ -438,8 +497,9 @@ void __fastcall MSILBytesToTuples(tagCILMETASCOPE *scope, tagFUNC *func, unsigne
                 MSILLoweredCall(op, scope, operand, where, func);
                 break;
             case 0x6ae: case 0x6af: {
-                int delta = operand->value;
-                if (depth && !MSILLeaveTargetToSameEHScope(delta, offset, length, nMarkers, processed, markers)) {
+                int delta;                           // set in the call: the original reads it after the test of `depth`
+                if (depth && !MSILLeaveTargetToSameEHScope(delta = operand->value, offset, length, nMarkers, processed,
+                                                           markers)) {
                     Tuple *branch = MSILLoweredBranch(0x547, operand, where, offset, labels);
                     branch->flags |= 8;
                     if (MSILLeaveTargetToStartOfParentTry(delta, offset, length, nMarkers, processed, markers)) {
@@ -470,7 +530,7 @@ void __fastcall MSILBytesToTuples(tagCILMETASCOPE *scope, tagFUNC *func, unsigne
                 stack = MSILBinaryOp(stack, 0x52c, where, 0, 0);
                 break;
             case 0x60f:
-                stack = MSILBinaryOp(stack, 0x52c, where, 1, 0);
+                stack = MSILBinaryOp(stack, 0x52c, where, 0, 1);
                 break;
             case 0x610:
                 stack = MSILBinaryOp(stack, 0x52c, where, 1, 1);
@@ -629,7 +689,7 @@ void __fastcall MSILBytesToTuples(tagCILMETASCOPE *scope, tagFUNC *func, unsigne
                 stack = MSILConv(stack, g_103fa1a8, where, 1, 1, func);
                 break;
             case 0x663:
-                stack = MSILConv(stack, g_103fa198, where, 1, 1, func);
+                stack = MSILConv(stack, g_103fa198, where, 0, 1, func);
                 break;
             case 0x60b:
                 stack = MSILCpblk(stack, where, &alignment, &prefix);
@@ -691,7 +751,7 @@ void __fastcall MSILBytesToTuples(tagCILMETASCOPE *scope, tagFUNC *func, unsigne
                 stack = MSILAddrToIndir(stack, g_103fa198, &alignment, &prefix, where);
                 break;
             case 0x5e7:
-                stack = MSILAddrToIndir(stack, tls_dca0, &alignment, &prefix, where);
+                stack = MSILAddrToIndir(stack, State()->pointerType, &alignment, &prefix, where);
                 stack->set_isGcPtrRef(1);
                 break;
             case 0x603:
@@ -705,7 +765,7 @@ void __fastcall MSILBytesToTuples(tagCILMETASCOPE *scope, tagFUNC *func, unsigne
                 stack = MSILBinaryOp(stack, 0x52e, where, 0, 0);
                 break;
             case 0x615:
-                stack = MSILBinaryOp(stack, 0x52e, where, 1, 0);
+                stack = MSILBinaryOp(stack, 0x52e, where, 0, 1);
                 break;
             case 0x616:
                 stack = MSILBinaryOp(stack, 0x52e, where, 1, 1);
@@ -763,13 +823,13 @@ void __fastcall MSILBytesToTuples(tagCILMETASCOPE *scope, tagFUNC *func, unsigne
                 stack = MSILStoreIndir(stack, g_103fa198, where, &alignment, &prefix, 0);
                 break;
             case 0x5ed:
-                stack = MSILStoreIndir(stack, tls_dca0, where, &alignment, &prefix, 1);
+                stack = MSILStoreIndir(stack, State()->pointerType, where, &alignment, &prefix, 1);
                 break;
             case 0x611:
                 stack = MSILBinaryOp(stack, 0x52d, where, 0, 0);
                 break;
             case 0x612:
-                stack = MSILBinaryOp(stack, 0x52d, where, 1, 0);
+                stack = MSILBinaryOp(stack, 0x52d, where, 0, 1);
                 break;
             case 0x613:
                 stack = MSILBinaryOp(stack, 0x52d, where, 1, 1);
@@ -778,7 +838,7 @@ void __fastcall MSILBytesToTuples(tagCILMETASCOPE *scope, tagFUNC *func, unsigne
                 stack = MSILSwitch(stack, operand, where, func, offset, labels);
                 break;
             case 0x6ab:
-                alignment = (unsigned char)operand->value;
+                alignment = (unsigned char)ValueOf(operand);
                 Tuple::Free(operand);
                 break;
             case 0x6aa:
@@ -833,7 +893,7 @@ void __fastcall MSILBytesToTuples(tagCILMETASCOPE *scope, tagFUNC *func, unsigne
                 stack = MSILLoadElem(stack, g_103fa198, where, 0);
                 break;
             case 0x67b:
-                stack = MSILLoadElem(stack, tls_dca0, where, 1);
+                stack = MSILLoadElem(stack, State()->pointerType, where, 1);
                 break;
             case 0x682:
                 stack = MSILLoadElemA(stack, operand, where);
@@ -915,7 +975,7 @@ void __fastcall MSILBytesToTuples(tagCILMETASCOPE *scope, tagFUNC *func, unsigne
                 stack = MSILStoreElem(stack, g_103fa198, where, 0);
                 break;
             case 0x688:
-                stack = MSILStoreElem(stack, tls_dca0, where, 1);
+                stack = MSILStoreElem(stack, State()->pointerType, where, 1);
                 break;
             case 0x692:
                 stack = MSILStoreField(scope, stack, operand, where);
@@ -945,30 +1005,32 @@ void __fastcall MSILBytesToTuples(tagCILMETASCOPE *scope, tagFUNC *func, unsigne
             }
         }
         if (fixups && offset == fixups->offset) {
-            Tuple *expected = fixups->stack;
-            Tuple *after = where->prev;
-            while (stack) {
-                if (stack->kind != 2 || stack->sym != expected->sym) {
-                    unsigned bits = expected->type.bits;
-                    unsigned base = expected->type.BaseType();
-                    if (base == 6 || base == 7) {
-                        Tuple *size = Tuple::MakeIntConst(g_103fa184, (unsigned short)bits & 0xfff);
-                        Tuple::MakeMbUnary(0x525, stack->type, Tuple::Copy(expected, MP_DEFAULT),
-                                           stack, size, Tuple::InsertAfter, after);
-                    } else {
-                        if (expected->type.bits != stack->type.bits) {
-                            Tuple *pos = where->prev;
-                            Tuple *converted = Tuple::Copy(stack, MP_DEFAULT);
-                            RdrAddCvts(&converted, expected->type, &pos);
-                            converted->prev = stack->prev;
-                            stack = converted;
+            if (stack) {
+                Tuple *after = where->prev;
+                Tuple *expected = fixups->stack;
+                do {
+                    if (stack->kind != 2 || stack->sym != expected->sym) {
+                        unsigned base = expected->type.BaseType();
+                        if (base == 6 || base == 7) {
+                            unsigned short size = (unsigned short)expected->type.bits & 0xfff;
+                            Tuple::MakeMbUnary(0x525, stack->type, Tuple::Copy(expected, MP_DEFAULT), stack,
+                                               Tuple::MakeIntConst(g_103fa184, size),
+                                               Tuple::InsertAfter, after);
+                        } else {
+                            if (expected->type.bits != stack->type.bits) {
+                                Tuple *pos = where->prev;
+                                Tuple *converted = Tuple::Copy(stack, MP_DEFAULT);
+                                RdrAddCvts(&converted, expected->type, &pos);
+                                converted->prev = stack->prev;
+                                stack = converted;
+                            }
+                            Tuple::MakeUnary(0x510, expected->type, Tuple::Copy(expected, MP_DEFAULT),
+                                             stack, Tuple::InsertAfter, after);
                         }
-                        Tuple::MakeUnary(0x510, expected->type, Tuple::Copy(expected, MP_DEFAULT),
-                                         stack, Tuple::InsertAfter, after);
                     }
-                }
-                stack = stack->prev;
-                expected = expected->prev;
+                    stack = stack->prev;
+                    expected = expected->prev;
+                } while (stack);
             }
             stack = fixups->stack;
             fixups = fixups->next;
