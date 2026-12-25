@@ -1,0 +1,22 @@
+# RdrReadNextILExpression (src/node/subq_101285c0.cpp). The counts lines say how often each branch of its inlined
+# helpers is taken: measured in the original while it compiled ordinary C++ (562162 trees), except three numbers.
+# Chosen, not measured: GetMem28<0x38> @2=100 (enough room in the spare block), ReserveInline @6=100 (the vector is too
+# long) and GrowToInline @2=100 (the size would overflow). The original never took these three branches while it was
+# measured, but their blocks stand in its main piece; with 0 the code differs. The other side of each is 100 lower for it.
+# PopBack found the stack empty in no case; its entry count is only a scale.
+# The callees of the conv lines do not read the argument or `this` that the library passes, and the original's calls
+# leave it out: _Growmap and _Reserve the count (always 1), _Xlen its `this`.
+conv ?_Growmap@?$deque@PAUtagNODE@@V?$UTCPoolAllocator@$0BM@PAUtagNODE@@@@@std@@IAEXI@Z dead=1
+conv ?_Reserve@?$vector@PAUtagILTREE@@V?$UTCPoolAllocator@$0BM@PAUtagILTREE@@@@@std@@IAEXI@Z dead=1
+conv ?_Xlen@?$vector@PAUtagILTREE@@V?$UTCPoolAllocator@$0BM@PAUtagILTREE@@@@@std@@IBEXXZ dead=0
+counts ?ReadNode@ILReader@@AAEPAUtagNODE@@XZ entry=562162 fill @5=562162 @6=0 @9=562162 @10=0 @17=562162 @18=0
+counts ??$GetMem28@$0DI@@@YIPADXZ entry=562162 fill @1=562062 @2=100 @5=3793 @6=558269 @13=0 @14=3793
+counts ??$GetMem28@$0BI@@@YIPADXZ entry=562162 fill @1=559642 @2=2520 @5=1752 @6=557890 @13=0 @14=1752
+counts ?PushFront@NodeQueue@@QAEXABQAUtagNODE@@@Z entry=562162 fill @5=409005 @6=153157 @9=149533 @10=3624 @17=1870 @18=560292 @21=463708 @22=98454 @29=0 @30=562162
+counts ?PopBack@TreeStack@@QAEXXZ entry=1000000 fill @1=0 @2=1000000
+counts ?PushBackCall@TreeStack@@QAEXABQAUtagILTREE@@@Z entry=174458 fill @5=174458 @6=0 @25=174458 @26=0
+counts ?PushBackInline@TreeStack@@QAEXABQAUtagILTREE@@@Z entry=348003 fill @5=348003 @6=0 @25=232332 @26=115671
+counts ?Inside@TreeStack@@QAE_NPBQAUtagILTREE@@@Z entry=522461 fill @1=114934 @2=407527 @5=407527 @6=0
+counts ?ReserveInline@TreeStack@@QAEXI@Z entry=115671 fill @1=0 @2=115671 @5=115571 @6=100
+counts ?GrowToInline@TreeStack@@QAEII@Z entry=115671 fill @1=115571 @2=100 @5=93030 @6=22641
+counts ?MoveRange@TreeStack@@QAEPAPAUtagILTREE@@PAPAU2@00@Z entry=115671 fill @1=115671 @2=186684 @3=0 @4=115671
