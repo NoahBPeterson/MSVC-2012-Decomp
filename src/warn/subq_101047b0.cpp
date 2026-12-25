@@ -23,8 +23,8 @@ struct tagBV {
 class TupleType {
 public:
     unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
 };
 extern unsigned g_103f9834;                             // the type "nothing"
 
@@ -135,7 +135,7 @@ struct ThreadState {
     tagBV *freeSets[(0x11558 - 0x5c8) / 4];             // 0x5c8: by pool
     tagSYM **symbols;                                   // 0x11558: by index
 };
-extern __declspec(thread) ThreadState tls_0;
+__declspec(thread) ThreadState tls_0;
 
 char *getmem(unsigned pool, unsigned size);
 tagBV *BvAllocPbv(tagMEMPOOL);
@@ -152,6 +152,8 @@ void WrnUninitGenKillDefAll(Tuple *, tagBV *kill, tagBV *gen, unsigned long coun
 int WrnUninitGenKillIntrinsic(Tuple *, tagBV *kill, tagBV *gen, unsigned long count, WRNSYMLIST **uses);
 void WrnUninitGenKillCatch(Tuple *, tagBV *kill, tagBV *gen);
 
+// Most of the readers and writers below hold what they read in a local and tell the compiler one thing that is always
+// true. That keeps the read (or the new flag byte) as an instruction of its own, as the original has it.
 static __forceinline unsigned char KindOf(Tuple *t)
 {
     unsigned char kind = t->kind;
@@ -161,15 +163,20 @@ static __forceinline unsigned char KindOf(Tuple *t)
 
 static __forceinline unsigned short IntrinsicOf(Tuple *t)
 {
-    unsigned short number = t->intrinNum;
-    __assume(number < 0x4000);
-    return number;
+    return t->intrinNum;
 }
 
 static __forceinline tagSYMBOL *SymbolOf(Tuple *t)
 {
     __assume(t != 0);
     return t->symbol;
+}
+
+// The thread block by its address: a store through a pointer may then change its fields, so `symbols` is loaded again
+// behind each store.
+static __forceinline ThreadState *State()
+{
+    return &tls_0;
 }
 
 static __forceinline unsigned IsOutlineable(tagSYMBOL *symbol)
@@ -195,9 +202,9 @@ static __forceinline void SetAssigns(Tuple *t)
 
 static __forceinline tagBV *AllocSet(int pool)
 {
-    tagBV *set = tls_0.freeSets[pool];
+    tagBV *set = State()->freeSets[pool];
     if (set) {
-        tls_0.freeSets[pool] = set->nextFree;
+        State()->freeSets[pool] = set->nextFree;
         set->nextFree = 0;
     } else {
         set = (tagBV *)getmem(pool, sizeof(tagBV));
@@ -265,10 +272,9 @@ static __forceinline bool Overlaps(tagSYM *sym, tagSYM *part)
 static __forceinline bool IsEmptyClass(tagSYM *sym, TupleType type)
 {
     unsigned bits = type.bits;
-    __assume(sym != 0);
     return sym->root == sym
         && (bits == g_103f9834
-            || (((bits >> 12 & 0x1f) == 6 || (bits >> 12 & 0x1f) == 7) && (bits & 0xfff) == 1));
+            || ((type.BaseType() == 6 || type.BaseType() == 7) && (bits & 0xfff) == 1));
 }
 
 // WrnUninitGenKillSrcSym, inlined.
@@ -281,9 +287,9 @@ static __forceinline void MarkUse(Tuple *t, Tuple *src, tagBV *gen, int depth)
         return;
     unsigned long index = sym->index;
     if (index) {
-        tls_0.symbols[index] = sym;
+        State()->symbols[index] = sym;
         sym = sym->root;
-        tls_0.symbols[sym->index] = sym;
+        State()->symbols[sym->index] = sym;
         SetBit(gen, index);
         SetUsesUndefined(t);
     }
@@ -293,7 +299,8 @@ static __forceinline void MarkUse(Tuple *t, Tuple *src, tagBV *gen, int depth)
 static __forceinline bool IsHarmlessUse(Tuple *t)
 {
     Tuple *operand;
-    Tuple *use = Tuple::FindUseSym(t, t->dst->sym, &operand);
+    tagSYM *sym = t->dst->sym;
+    Tuple *use = Tuple::FindUseSym(t, sym, &operand);
     if (KindOf(use) == KIND_MEMREF && KindOf(use->src) == KIND_SYMBOL && SymbolOf(use->src)
         && IsOutlineable(SymbolOf(use->src)) && SSGetIsOutlined(SymbolOf(use->src)))
         return true;
@@ -362,15 +369,15 @@ __declspec(noinline) void WrnUninitGenKillSrcSym(Tuple *t, Tuple *src, tagBV *, 
         return;
     unsigned long index = sym->index;
     if (index) {
-        tls_0.symbols[index] = sym;
+        State()->symbols[index] = sym;
         sym = sym->root;
-        tls_0.symbols[sym->index] = sym;
+        State()->symbols[sym->index] = sym;
         SbvSetBit(gen, index);
         SetUsesUndefined(t);
     }
 }
 
-// @ 0x101047b0 open 87% regalloc: LTCG callee bodies match frame 0x30 and all 4 call-site effects (operand shares a slot, edx preserved across WrnFindOnSymList, ecx/edx across SSGetWpaAnalysis, dead push ecx in WrnUninitGenKillSrcSym); remaining diffs are NColor/PGO cold split (block order, _t/_operand/_call/_index sharing -0x2c, TARGETLIST _otherKill/_where split across BvAllocPbv)
+// @ 0x101047b0 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,19,20,21,22,23,24,25,26,35,36,37,38,39,40,68,41,16,17,18,42,43,44,45,46,47,48,57,71,72,73,58,59,27,28,29,30,31,32,33,34,100,101,55,56,76,77,104,105,52,49,50,51,80,81,82,83,84,89,90,91,85,86,99,87,88,92,93,94,95,96,60,61,53,54,69,70,97,98,118,119,62,63,78,64,65,66,67~,108,74,75,120,121,115,116,102,103,106,107,110,111,123,112,113,114/124,125,109,117,122,79,126,127,128,129,130,131,132,133,134,135,136; lines docs/forced/101047b0.txt
 void WrnUninitGenKill(tagFUNC *func, unsigned long count)
 {
     int depth = 0;
@@ -406,7 +413,7 @@ void WrnUninitGenKill(tagFUNC *func, unsigned long count)
                 continue;
             t->usesUndefined = 0;
             t->assigns = 0;
-            if (t->kind == KIND_CALL && op == OP_ASM) {
+            if (KindOf(t) == KIND_CALL && op == OP_ASM) {
                 WrnUninitGenKillDefAll(t, kill, gen, count);
                 continue;
             }
@@ -414,7 +421,7 @@ void WrnUninitGenKill(tagFUNC *func, unsigned long count)
                 WrnUninitGenKillCatch(t, kill, gen);
                 continue;
             }
-            if (t->kind == KIND_INTRINSIC && WrnUninitGenKillIntrinsic(t, kill, gen, count, &uses) == 1)
+            if (KindOf(t) == KIND_INTRINSIC && WrnUninitGenKillIntrinsic(t, kill, gen, count, &uses) == 1)
                 continue;
             for (Tuple *dst = t->dst; dst; dst = dst->next) {
                 if (KindOf(dst) != KIND_SYM)
@@ -471,7 +478,7 @@ void WrnUninitGenKill(tagFUNC *func, unsigned long count)
                 }
                 int number = 1;
                 for (Tuple *src = t->src; src; src = src->next, ++number) {
-                    if (src->kind != KIND_ADDR)
+                    if (KindOf(src) != KIND_ADDR)
                         continue;
                     if (analysis && SbvTestBit(analysis->escaping, number)) {
                         for (TARGETLIST *item = targets; item; item = item->next) {

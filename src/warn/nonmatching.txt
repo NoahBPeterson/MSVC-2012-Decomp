@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-101047b0  open  87% regalloc: LTCG callee bodies match frame 0x30 and all 4 call-site effects (operand shares a slot, edx preserved across WrnFindOnSymList, ecx/edx across SSGetWpaAnalysis, dead push ecx in WrnUninitGenKillSrcSym); remaining diffs are NColor/PGO cold split (block order, _t/_operand/_call/_index sharing -0x2c, TARGETLIST _otherKill/_where split across BvAllocPbv)
