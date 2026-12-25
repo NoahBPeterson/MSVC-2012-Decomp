@@ -1,0 +1,7 @@
+# PpSsaSignZeroExtendProp (src/ssapeeps/sign_zero_extend_b187.cpp), for its marker's `lines`: counts of the helpers it has in line.
+# Not plain measurements. The original was counted with c2scope tools/c2count.py over ordinary C++, but few of its branches ran often enough:
+# the common sides follow those counts roughly, the sides that never ran have small counts chosen by hand so that c2 orders and splits the
+# blocks as the original does. The same holds for the counts in the marker.
+counts ?IsSignExtend@@YIHI@Z entry=1000 @1=2 @2=998 @5=2 @6=996 @9=700 @10=296
+counts ?IsPhysReg@@YI_NPAVTuple@@@Z entry=1000 @21=10 @22=970
+counts ?HasDefinition@@YI_NPAVTuple@@@Z entry=1000 @9=1000 @10=0
