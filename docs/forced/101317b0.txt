@@ -1,0 +1,39 @@
+# TransitiveClosure::ComputeTransitiveClosureCore (src/typeSysBuild/subq_101317b0.cpp). The profile is a guess.
+counts ?push_back@?$vector@IV?$UTCPoolAllocator@$0CG@I@@@std@@QAEXABI@Z L116#1=1/0 L123#1=99/1 L126#1=1/99
+counts ?_Inside@?$vector@IV?$UTCPoolAllocator@$0CG@I@@@std@@IBE_NPBI@Z L131#1=9/1
+counts ?GetOrAddNode@@YIPAUtagSBV@@PAUtagBV@@K@Z L128#1=1/9 L129#1=9/1
+counts ?GetTypeRecord@TransitiveClosure@TypeSystem@@AAEPBUlfEasy@@IPAH@Z L117#1=1/99
+counts ?_Hashval@?$_Hash@V?$_Umap_traits@IIV?$_Uhash_compare@IU?$hash@I@std@@U?$equal_to@I@2@@std@@V?$UTCPoolAllocator@$0CG@U?$pair@II@std@@@@$0A@@std@@@std@@QBEIABI@Z L130#1=1/0
+counts ?find@?$_Hash@V?$_Umap_traits@IIV?$_Uhash_compare@IU?$hash@I@std@@U?$equal_to@I@2@@std@@V?$UTCPoolAllocator@$0CG@U?$pair@II@std@@@@$0A@@std@@@std@@QAE?AV?$_List_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@$$CBII@std@@@std@@@std@@@2@ABI@Z L119#1=1/0 L118#1=9/1
+frame ?ComputeTransitiveClosureCore@TransitiveClosure@TypeSystem@@AAEPAUtagBV@@PAU3@PAV?$unordered_map@IIU?$hash@I@std@@U?$equal_to@I@2@V?$UTCPoolAllocator@$0CG@U?$pair@II@std@@@@@std@@PAVTRP@2@@Z align pad
+counts ?ComputeTransitiveClosureCore@TransitiveClosure@TypeSystem@@AAEPAUtagBV@@PAU3@PAV?$unordered_map@IIU?$hash@I@std@@U?$equal_to@I@2@V?$UTCPoolAllocator@$0CG@U?$pair@II@std@@@@@std@@PAVTRP@2@@Z entry=1000 L11#1=1/9 L13#1=99/1 L15#1=99/1 L21#1=1/20 L33#1=999/1 L35#1=1/999 L38#1=4/1 L42#1=9/1 L42#2=1/0 L44#1=999/1 L49#1=9/1 L51#1=1/9 L53#1=1/0 L107#1=99/1 L110#2=1/9 v@1=0:10,2:10,4:10,6:0,8:0,10:0,12:10,14:10,16:10,18:10,20:10,22:0,24:0,26:10,28:10,30:10 fill
+tailmerge ?ComputeTransitiveClosureCore@TransitiveClosure@TypeSystem@@AAEPAUtagBV@@PAU3@PAV?$unordered_map@IIU?$hash@I@std@@U?$equal_to@I@2@V?$UTCPoolAllocator@$0CG@U?$pair@II@std@@@@@std@@PAVTRP@2@@Z L55,L60 off
+tailmerge ?ComputeTransitiveClosureCore@TransitiveClosure@TypeSystem@@AAEPAUtagBV@@PAU3@PAV?$unordered_map@IIU?$hash@I@std@@U?$equal_to@I@2@V?$UTCPoolAllocator@$0CG@U?$pair@II@std@@@@@std@@PAVTRP@2@@Z L55,L90 off
+reg ?ComputeTransitiveClosureCore@TransitiveClosure@TypeSystem@@AAEPAUtagBV@@PAU3@PAV?$unordered_map@IIU?$hash@I@std@@U?$equal_to@I@2@V?$UTCPoolAllocator@$0CG@U?$pair@II@std@@@@@std@@PAVTRP@2@@Z _old$1#1 ebx
+reg ?ComputeTransitiveClosureCore@TransitiveClosure@TypeSystem@@AAEPAUtagBV@@PAU3@PAV?$unordered_map@IIU?$hash@I@std@@U?$equal_to@I@2@V?$UTCPoolAllocator@$0CG@U?$pair@II@std@@@@@std@@PAVTRP@2@@Z _old$2#1 edi
+reg ?ComputeTransitiveClosureCore@TransitiveClosure@TypeSystem@@AAEPAUtagBV@@PAU3@PAV?$unordered_map@IIU?$hash@I@std@@U?$equal_to@I@2@V?$UTCPoolAllocator@$0CG@U?$pair@II@std@@@@@std@@PAVTRP@2@@Z _old$1#2 ebx
+reg ?ComputeTransitiveClosureCore@TransitiveClosure@TypeSystem@@AAEPAUtagBV@@PAU3@PAV?$unordered_map@IIU?$hash@I@std@@U?$equal_to@I@2@V?$UTCPoolAllocator@$0CG@U?$pair@II@std@@@@@std@@PAVTRP@2@@Z _mask$1#1 edi
+reg ?ComputeTransitiveClosureCore@TransitiveClosure@TypeSystem@@AAEPAUtagBV@@PAU3@PAV?$unordered_map@IIU?$hash@I@std@@U?$equal_to@I@2@V?$UTCPoolAllocator@$0CG@U?$pair@II@std@@@@@std@@PAVTRP@2@@Z _mask$2#1 esi
+reg ?ComputeTransitiveClosureCore@TransitiveClosure@TypeSystem@@AAEPAUtagBV@@PAU3@PAV?$unordered_map@IIU?$hash@I@std@@U?$equal_to@I@2@V?$UTCPoolAllocator@$0CG@U?$pair@II@std@@@@@std@@PAVTRP@2@@Z _mask$2#2 esi
+reg ?ComputeTransitiveClosureCore@TransitiveClosure@TypeSystem@@AAEPAUtagBV@@PAU3@PAV?$unordered_map@IIU?$hash@I@std@@U?$equal_to@I@2@V?$UTCPoolAllocator@$0CG@U?$pair@II@std@@@@@std@@PAVTRP@2@@Z t1349 ecx
+reg ?ComputeTransitiveClosureCore@TransitiveClosure@TypeSystem@@AAEPAUtagBV@@PAU3@PAV?$unordered_map@IIU?$hash@I@std@@U?$equal_to@I@2@V?$UTCPoolAllocator@$0CG@U?$pair@II@std@@@@@std@@PAVTRP@2@@Z t1273 ecx
+reg ?ComputeTransitiveClosureCore@TransitiveClosure@TypeSystem@@AAEPAUtagBV@@PAU3@PAV?$unordered_map@IIU?$hash@I@std@@U?$equal_to@I@2@V?$UTCPoolAllocator@$0CG@U?$pair@II@std@@@@@std@@PAVTRP@2@@Z t1272 edx
+reg ?ComputeTransitiveClosureCore@TransitiveClosure@TypeSystem@@AAEPAUtagBV@@PAU3@PAV?$unordered_map@IIU?$hash@I@std@@U?$equal_to@I@2@V?$UTCPoolAllocator@$0CG@U?$pair@II@std@@@@@std@@PAVTRP@2@@Z t1367 edx
+reg ?ComputeTransitiveClosureCore@TransitiveClosure@TypeSystem@@AAEPAUtagBV@@PAU3@PAV?$unordered_map@IIU?$hash@I@std@@U?$equal_to@I@2@V?$UTCPoolAllocator@$0CG@U?$pair@II@std@@@@@std@@PAVTRP@2@@Z t1306 esi
+reg ?ComputeTransitiveClosureCore@TransitiveClosure@TypeSystem@@AAEPAUtagBV@@PAU3@PAV?$unordered_map@IIU?$hash@I@std@@U?$equal_to@I@2@V?$UTCPoolAllocator@$0CG@U?$pair@II@std@@@@@std@@PAVTRP@2@@Z t1345 eax
+reg ?ComputeTransitiveClosureCore@TransitiveClosure@TypeSystem@@AAEPAUtagBV@@PAU3@PAV?$unordered_map@IIU?$hash@I@std@@U?$equal_to@I@2@V?$UTCPoolAllocator@$0CG@U?$pair@II@std@@@@@std@@PAVTRP@2@@Z _i$1 ebx
+reg ?ComputeTransitiveClosureCore@TransitiveClosure@TypeSystem@@AAEPAUtagBV@@PAU3@PAV?$unordered_map@IIU?$hash@I@std@@U?$equal_to@I@2@V?$UTCPoolAllocator@$0CG@U?$pair@II@std@@@@@std@@PAVTRP@2@@Z t1357 edx
+reg ?ComputeTransitiveClosureCore@TransitiveClosure@TypeSystem@@AAEPAUtagBV@@PAU3@PAV?$unordered_map@IIU?$hash@I@std@@U?$equal_to@I@2@V?$UTCPoolAllocator@$0CG@U?$pair@II@std@@@@@std@@PAVTRP@2@@Z __Where$1 edi
+prio ?ComputeTransitiveClosureCore@TransitiveClosure@TypeSystem@@AAEPAUtagBV@@PAU3@PAV?$unordered_map@IIU?$hash@I@std@@U?$equal_to@I@2@V?$UTCPoolAllocator@$0CG@U?$pair@II@std@@@@@std@@PAVTRP@2@@Z _old$2#1 last
+reg ?ComputeTransitiveClosureCore@TransitiveClosure@TypeSystem@@AAEPAUtagBV@@PAU3@PAV?$unordered_map@IIU?$hash@I@std@@U?$equal_to@I@2@V?$UTCPoolAllocator@$0CG@U?$pair@II@std@@@@@std@@PAVTRP@2@@Z _bit$1#2 ecx
+prio ?ComputeTransitiveClosureCore@TransitiveClosure@TypeSystem@@AAEPAUtagBV@@PAU3@PAV?$unordered_map@IIU?$hash@I@std@@U?$equal_to@I@2@V?$UTCPoolAllocator@$0CG@U?$pair@II@std@@@@@std@@PAVTRP@2@@Z _ti$1 last
+prio ?ComputeTransitiveClosureCore@TransitiveClosure@TypeSystem@@AAEPAUtagBV@@PAU3@PAV?$unordered_map@IIU?$hash@I@std@@U?$equal_to@I@2@V?$UTCPoolAllocator@$0CG@U?$pair@II@std@@@@@std@@PAVTRP@2@@Z _mask$1#1 last
+prio ?ComputeTransitiveClosureCore@TransitiveClosure@TypeSystem@@AAEPAUtagBV@@PAU3@PAV?$unordered_map@IIU?$hash@I@std@@U?$equal_to@I@2@V?$UTCPoolAllocator@$0CG@U?$pair@II@std@@@@@std@@PAVTRP@2@@Z _node$1#1 last
+prio ?ComputeTransitiveClosureCore@TransitiveClosure@TypeSystem@@AAEPAUtagBV@@PAU3@PAV?$unordered_map@IIU?$hash@I@std@@U?$equal_to@I@2@V?$UTCPoolAllocator@$0CG@U?$pair@II@std@@@@@std@@PAVTRP@2@@Z t1358 last
+prio ?ComputeTransitiveClosureCore@TransitiveClosure@TypeSystem@@AAEPAUtagBV@@PAU3@PAV?$unordered_map@IIU?$hash@I@std@@U?$equal_to@I@2@V?$UTCPoolAllocator@$0CG@U?$pair@II@std@@@@@std@@PAVTRP@2@@Z _this$1 last
+reg ?ComputeTransitiveClosureCore@TransitiveClosure@TypeSystem@@AAEPAUtagBV@@PAU3@PAV?$unordered_map@IIU?$hash@I@std@@U?$equal_to@I@2@V?$UTCPoolAllocator@$0CG@U?$pair@II@std@@@@@std@@PAVTRP@2@@Z _this$1#1 edx
+reg ?ComputeTransitiveClosureCore@TransitiveClosure@TypeSystem@@AAEPAUtagBV@@PAU3@PAV?$unordered_map@IIU?$hash@I@std@@U?$equal_to@I@2@V?$UTCPoolAllocator@$0CG@U?$pair@II@std@@@@@std@@PAVTRP@2@@Z _ti$1#1 ecx
+swap ?ComputeTransitiveClosureCore@TransitiveClosure@TypeSystem@@AAEPAUtagBV@@PAU3@PAV?$unordered_map@IIU?$hash@I@std@@U?$equal_to@I@2@V?$UTCPoolAllocator@$0CG@U?$pair@II@std@@@@@std@@PAVTRP@2@@Z 303
+reg ?ComputeTransitiveClosureCore@TransitiveClosure@TypeSystem@@AAEPAUtagBV@@PAU3@PAV?$unordered_map@IIU?$hash@I@std@@U?$equal_to@I@2@V?$UTCPoolAllocator@$0CG@U?$pair@II@std@@@@@std@@PAVTRP@2@@Z _ti$1#3 ecx
+tailmerge ?ComputeTransitiveClosureCore@TransitiveClosure@TypeSystem@@AAEPAUtagBV@@PAU3@PAV?$unordered_map@IIU?$hash@I@std@@U?$equal_to@I@2@V?$UTCPoolAllocator@$0CG@U?$pair@II@std@@@@@std@@PAVTRP@2@@Z L55,L66 off
+order ?ComputeTransitiveClosureCore@TransitiveClosure@TypeSystem@@AAEPAUtagBV@@PAU3@PAV?$unordered_map@IIU?$hash@I@std@@U?$equal_to@I@2@V?$UTCPoolAllocator@$0CG@U?$pair@II@std@@@@@std@@PAVTRP@2@@Z 22 4 < 2
