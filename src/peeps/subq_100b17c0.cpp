@@ -3,6 +3,7 @@
 // the condition code of the instruction that set the flags, then rewrites the
 // branch (or other flag user) that consumed them.
 #include <stddef.h>
+#include <intrin.h>
 
 struct tagSYM;
 struct tagBLOCK;
@@ -56,7 +57,7 @@ class TupleType {
 public:
     unsigned bits;
     TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
 };
 
 class Tuple {
@@ -105,6 +106,7 @@ public:
     int field_40;                   // 0x40
     int field_44;                   // 0x44
 
+    static void __fastcall Free(Tuple *t);
     static void __fastcall Remove(Tuple *t, int how);
     static void __fastcall RemoveDst(Tuple *t, Tuple *dst);
     static Tuple *__fastcall Copy(Tuple *t, tagMEMPOOL pool);
@@ -175,8 +177,9 @@ static __forceinline tagSYM *FlagsSym()
 
 static __forceinline unsigned char KindOf(Tuple *leaf)
 {
+    unsigned char kind = leaf->kind;
     __assume(leaf != 0);
-    return *(volatile unsigned char *)&leaf->kind;
+    return kind;
 }
 
 static __forceinline unsigned char KindRead(Tuple *t)
@@ -200,15 +203,12 @@ static __forceinline int IsPhysReg(Tuple *leaf)
         && (RegAttrib[leaf->reg->number] & 4) != 0;
 }
 
-// Reads through accessors with an assertion: they stay apart where the original reads again.
-#define CHECKED(type, field) \
-    template <class T> static __forceinline type Get_##field(T *p) { __assume(p != 0); return p->field; }
 // Read from memory at every use, as the original does.
-static __forceinline Tuple *Get_next(Tuple *t) { return *(Tuple *volatile *)&t->next; }
-static __forceinline Tuple *Get_prev(Tuple *t) { return *(Tuple *volatile *)&t->prev; }
-static __forceinline tagSYM *Get_reg(Tuple *t) { return *(tagSYM *volatile *)&t->reg; }
-CHECKED(int, field_28)
-CHECKED(int, number)
+static __forceinline Tuple *Get_next(Tuple *t) { _ReadWriteBarrier(); return t->next; }
+static __forceinline Tuple *Get_prev(Tuple *t) { _ReadWriteBarrier(); return t->prev; }
+static __forceinline tagSYM *Get_reg(Tuple *t) { _ReadWriteBarrier(); return t->reg; }
+static __forceinline int Get_field_28(Tuple *t) { _ReadWriteBarrier(); return t->field_28; }
+static __forceinline int Get_field_28(tagSYM *s) { _ReadWriteBarrier(); return s->field_28; }
 
 static __forceinline unsigned IsSymLeaf(Tuple *leaf)
 {
@@ -247,6 +247,14 @@ void SsaSetDefNo(Tuple *t, unsigned value)
     t->set_ssa_DefNo(value);
 }
 
+// The body of Tuple::Remove (cgintrin/memory_sources.cpp): it does not read its second argument, and the link drops it.
+__declspec(noinline) void __fastcall Tuple::Remove(Tuple *t, int)
+{
+    t->prev->next = t->next;
+    t->next->prev = t->prev;
+    Free(t);
+}
+
 // How many uses the definition with this number has.
 static __forceinline unsigned SsaUseCount(Tuple *t)
 {
@@ -265,15 +273,17 @@ static __forceinline int UsableLeaf(Tuple *leaf)
     return IsLinkedLeaf(leaf) && SsaUseCount(leaf) <= 1;
 }
 
+// The barrier makes the caller read the operand after this one again, as the original does.
 static __forceinline int IsIntConst(Tuple *leaf)
 {
     unsigned char kind = leaf->kind;
+    _ReadWriteBarrier();
     return kind == 7;
 }
 
 static __forceinline __int64 IntValue(Tuple *leaf)
 {
-    __assume(leaf != 0);
+    _ReadWriteBarrier();
     return *(__int64 *)&leaf->field_28;
 }
 
@@ -300,18 +310,42 @@ static __forceinline int MayWriteLeaf(Tuple *def, Tuple *operand, Tuple *saved, 
     return 0;
 }
 
+static __forceinline unsigned char *ThreadRegs()
+{
+    _ReadWriteBarrier();
+    return tls_200.field_113f4;
+}
+
 // The register the original compares the flags with, read again at every use.
 static __forceinline tagSYM *WholeFlagsSym()
 {
-    return (tagSYM *)(*(unsigned char *volatile *)&tls_200.field_113f4 + 0x8d68);
+    return (tagSYM *)(ThreadRegs() + 0x8d68);
 }
 
 // field_28 is a register's first bit and field_24 its width.
 static __forceinline int RegEnd(tagSYM *reg)
 {
-    int first = reg->field_28;
-    __assume(reg != 0);
-    return reg->field_24 + first;
+    return reg->field_24 + reg->field_28;
+}
+
+// The barrier stands behind the read: the next register is read again, and its load may still move up.
+static __forceinline int WholeFlagsEnd()
+{
+    int end = WholeFlagsSym()->field_24 + ((tagSYM *)(tls_200.field_113f4 + 0x8d68))->field_28;
+    _ReadWriteBarrier();
+    return end;
+}
+
+// Takes the other end by value: the original computes it before it reads this register.
+static __forceinline int FlagsStartBefore(int end)
+{
+    return ((tagSYM *)(tls_200.field_113f4 + 0x8d68))->field_28 < end;
+}
+
+static __forceinline int RegEndNow(tagSYM *reg)
+{
+    _ReadWriteBarrier();
+    return reg->field_24 + reg->field_28;
 }
 
 // Whether the count, the operand after this one, is a constant the shift sets the flags for.
@@ -319,24 +353,50 @@ static __forceinline int CountKeepsFlags(Tuple *shifted)
 {
     if (!IsIntConst(Get_next(shifted)))
         return 0;
-    if (Get_field_28(shifted->next) <= 0 || Get_field_28(shifted->next) >= 0x20)
+    Tuple *count = Get_next(shifted);
+    if (Get_field_28(count) <= 0 || Get_field_28(count) >= 0x20)
         return 0;
-    return Get_field_28(shifted->next) == 1 || ShiftModel() == 1;
+    return Get_field_28(count) == 1 || ShiftModel() == 1;
 }
 
-// @ 0x100b17c0 open 94% regalloc: registers, the byte flags' slots and the profile's block order with 619 cold bytes. Settled in the source: FWvmSafe is one value in esi, loaded again when CmpLeafs says the copy is the operand; the walk tests it and zeroes base and index before it picks saved or tsrc; the shift count is compared in memory. Walking both versions along the same branches, 158 lines differ (198 with the source before this, which also took other branches), and 119 with prio _safe$1 first, reg _t$1 edx, prio _made$1 first. Left: resultDst goes to its slot from eax, cl or ecx here; the case 0x16d is tested before 0x163; WholeFlagsSym is copied to ecx for its second read; some zeros are made again (block order). No block order derived yet.
+// The end of a list of tuples. Two returns: c2 leaves a loop on this as it is, as in the original.
+static __forceinline bool IsEndTuple(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    if (kind == 0x1a)
+        return true;
+    return false;
+}
+
+enum FlagKind { FLAG_NONE, FLAG_CARRY, FLAG_OTHER };
+
+// Which of the flag registers this is. With the numbers in a switch of the function itself, c2 sends `cc = 2` through
+// the test `cc == 0`; the original jumps past it.
+static __forceinline FlagKind KindOfFlag(tagSYM *flag)
+{
+    switch ((unsigned)flag->number) {
+    case 0x162:
+    case 0x163:
+        return FLAG_NONE;
+    case 0x164:
+        return FLAG_CARRY;
+    }
+    return FLAG_OTHER;
+}
+
+// @ 0x100b17c0 forced 0,3,4,5,6,14,15,16,17,18,27,8,21,9,10,22,23,24,33,34,36,37,38,39,46,43,44,45,50,60,52,53,54,55,56,35,69,70,11,12,13,28,29,30,40,41,42,215,216,217,218,160,161,162,167,168,1,2,57,58,59,68,65,66,19,20~,47,48,49,64,62,7,51,32~,169,170,180,181,182,183,192,185,186,187,188,189,194,195,207,208,209,196,197,198,200,201,210,211,212,202,203,25,26,31,61,163,164,73,74,227,228,229,230,231,233,75,76,77,78,84,85,80,81,82,83,86,90,91,92,93,234,235,106,107,108,109,110,113,114,115,116,117,118,131,132,133,142,143,144,150,151,152,158,159,121,122,123,124,134,135,136,137,149,173,174,176,177,165,166,67~,221,222,223,224,226,171,172,178,179,242,308,309,310,311,312,313,148,315,316,317,318,320,321,322,323,324,325,139,236,237,238,239,240,241,147~,326,327,335,153,154,155,63~,156,157,243,244,245,246,302,303,304,305,306,307,314,247,248,251,252,253,263,265,266,267,268,269,270,271,273,274,275,276,277,278,279,94,95,96,105,145,146,319,328,334,280,281,282,283,284,285,286,287,288,289,291,292,293,297,298,299,300,301,249,71,72,225,97,98,99,100,125,126,127,128,138~,79,290~,254,184,190,191~,294,295,296,129,130,232/213,214,193,199,204,205,206,175,219,220,87,88,101,102,103,104,119,120,89,250,255,256,257,258,259,260,261,262,264,272,329,330,331,332,333,336,337,338,339,340,341,342,111,112,140,141,343; counts entry=2000000000 L368#1=3/1 L380#1=3/1 L391#2=1/0 L43#5=1/0 L50#1=3/1 L55#2=1/3 L97#1=0/1 v@5=32:900,36:500,34:10 fill; speed off; prio _safe$1 first; cse L111#5 off; cse L118#5 off; cse L252#6 off; cse L254#6 off; cse L257#5 off; cse L320#13 off; prio _constant$1 first; reg _other$1#2 ecx; cjoin _flagSrc$1 _dst$1; corder _dst$1 < _resultDst$8725 < _t$1 < _saved$1 < _tsrc$1 < _flagDst$1; reg _setter$2#2 ecx; reg t2487 edx; reg t2489 eax; reg s3145 edx; reg _storedCC$1#1 al; reg _storedCC$1#2 al; reg k1#35 edx; order 0 4 < 5 < 10; swap 552
 Tuple *__fastcall PpExtraCompare(Tuple *t, tagSYM **pend, int a, int b, int *out)
 {
-    Tuple *next = t->next;
     Tuple *flagDst = 0;
+    *out = 0;
+    Tuple *next = t->next;
     Tuple *saved = 0;
     char haveSaved = 0;
     char isPow2 = 0;
     int isZero = 0;
     Tuple *setter = 0;
-    Tuple *resultDst;
+    Tuple *resultDst, *found; // found: the call's own result; the original compares it from its register
 
-    *out = 0;
     if (tls_200.field_dcf4 == 0)
         return next;
     int safe = FWvmSafe;
@@ -352,7 +412,8 @@ Tuple *__fastcall PpExtraCompare(Tuple *t, tagSYM **pend, int a, int b, int *out
     char isConst;
     if (IsIntConst(Get_next(tsrc))) {
         isConst = 1;
-        if (IntValue(Get_next(tsrc)) > 0 && ((IntValue(Get_next(tsrc)) - 1) & IntValue(Get_next(tsrc))) == 0)
+        Tuple *constant = tsrc->next;
+        if (IntValue(constant) > 0 && ((IntValue(constant) - 1) & IntValue(constant)) == 0)
             isPow2 = 1;
         if (IntValue(Get_next(tsrc)) == 0)
             isZero = 1;
@@ -366,7 +427,7 @@ Tuple *__fastcall PpExtraCompare(Tuple *t, tagSYM **pend, int a, int b, int *out
     Tuple *def;
     for (def = t->prev;; def = def->prev) {
         unsigned char kind = def->kind;
-        if (kind == 0x1a || kind == 0x19 || (kind == 0x14 && def->opcode == 0x58f)
+        if (IsEndTuple(def) || kind == 0x19 || (kind == 0x14 && def->opcode == 0x58f)
             || (kind == 0x15 && def->opcode == 0x555))
             break;
         if ((def->flags & 1) == 0)
@@ -376,10 +437,10 @@ Tuple *__fastcall PpExtraCompare(Tuple *t, tagSYM **pend, int a, int b, int *out
         flagDst = Tuple::FindDstRegInterf(def, FlagsSym());
         if (flagDst != 0)
             break;
-        if (!haveSaved && (resultDst = Tuple::FindDstSym(def, tsrc->sym)) != 0) {
+        if (!haveSaved && (resultDst = found = Tuple::FindDstSym(def, tsrc->sym)) != 0) {
             if (def->opcode != 0x13b)
                 break;
-            if (Tuple::CmpLeafs(resultDst, tsrc) != 0 && Tuple::CmpLeafs(def->src, tsrc) != 0)
+            if (Tuple::CmpLeafs(found, tsrc) != 0 && Tuple::CmpLeafs(def->src, tsrc) != 0)
                 break;
             // Read again: the original loads it here a second time, and tests the register in the walk.
             safe = FWvmSafe;
@@ -421,7 +482,7 @@ Tuple *__fastcall PpExtraCompare(Tuple *t, tagSYM **pend, int a, int b, int *out
             if (isPow2) {
                 if (op != 0xa)
                     return next;
-                if (Tuple::CmpLeafs(operand->next, def->src->next) != 0)
+                if (Tuple::CmpLeafs(Get_next(operand), def->src->next) != 0)
                     return next;
                 if (b != 0)
                     return 0;
@@ -489,7 +550,7 @@ Tuple *__fastcall PpExtraCompare(Tuple *t, tagSYM **pend, int a, int b, int *out
 
     // The instruction that reads the compare's flags.
     Tuple *user;
-    for (user = t->next; KindRead(user) != 0x1a; user = user->next) {
+    for (user = t->next; !IsEndTuple(user); user = user->next) {
         if ((user->flags & 1) != 0 && Tuple::FindSrcSym(user, t->dst->sym) != 0)
             break;
     }
@@ -558,9 +619,10 @@ Tuple *__fastcall PpExtraCompare(Tuple *t, tagSYM **pend, int a, int b, int *out
         Tuple *other = setter->src->next;
         if (Tuple::CmpLeafs(copy->src, other) != 0)
             return next;
+        Tuple *low = setter->src;
         if (other->kind == 2 && (other->sym->field_9 & 2) != 0)
             return next;
-        Tuple *first = Tuple::FindDefSym(setter, setter->src->sym, 0);
+        Tuple *first = Tuple::FindDefSym(setter, low->sym, 0);
         if (Tuple::CmpLeafs(def->dst->next, first->src) != 0)
             return next;
         break;
@@ -586,7 +648,8 @@ Tuple *__fastcall PpExtraCompare(Tuple *t, tagSYM **pend, int a, int b, int *out
             flagLeaf = def->src;
             if (!IsSymLeaf(flagLeaf))
                 return next;
-            if (haveSaved || flagLeaf->sym->def == 0)
+            tagSYM *flagSym = flagLeaf->sym;
+            if (haveSaved || flagSym->def == 0)
                 return next;
         }
         if (!IsSymLeaf(def->dst))
@@ -632,48 +695,55 @@ Tuple *__fastcall PpExtraCompare(Tuple *t, tagSYM **pend, int a, int b, int *out
         if (b != 0)
             return next;
         tagSYM *flag = flagSrc->reg;
-        if ((unsigned)Get_number(flag) >= 0x162 && (unsigned)Get_number(flag) <= 0x163)
+        FlagKind flagKind = KindOfFlag(flag);
+        if (flagKind == FLAG_NONE)
             return next;
-        if (Get_number(flag) == 0x164) {
-            cc = (cc != 3) + 0xb;
-            break;
-        }
-        if (flag != WholeFlagsSym()
-            && !(flag->field_28 < WholeFlagsSym()->field_24 + WholeFlagsSym()->field_28 && WholeFlagsSym()->field_28 < RegEnd(flag))) {
-            if (Get_field_28(Get_reg(flagDst)) > flag->field_28 || RegEnd(Get_reg(flagDst)) < RegEnd(flag))
+        if (flagKind == FLAG_CARRY) {
+            if (cc == 3)
+                cc = 0xb;
+            else
+                cc = 0xc;
+        } else {
+            if (flag != WholeFlagsSym()
+                && !(flag->field_28 < WholeFlagsEnd() && FlagsStartBefore(RegEnd(flag)))) {
+                if (Get_field_28(Get_reg(flagDst)) > flag->field_28)
+                    return next;
+                int flagEnd = RegEndNow(flag);
+                if (RegEnd(flagDst->reg) < flagEnd)
+                    return next;
+                break;
+            }
+            // The overflow flag is clear after a compare with zero.
+            switch (cc) {
+            case 7:
+                if (user->kind != 0x11 || !Tuple::HasBranchLabel(user))
+                    return next;
+                if (user == next)
+                    next = user->next;
+                if (tls_200.field_1073c != 0)
+                    PogoTupCondToUncondBranch(user, 0);
+                *pend = 0;
+                FgRemoveBranch(user);
                 return next;
-            break;
-        }
-        // The overflow flag is clear after a compare with zero.
-        switch (cc) {
-        case 7:
-            if (user->kind != 0x11 || !Tuple::HasBranchLabel(user))
-                return next;
-            if (user == next)
+            case 8:
+                cc = 2;
+                break;
+            case 9:
+                cc = 1;
+                break;
+            default: {
+                if (user->kind != 0x11 || !Tuple::HasBranchLabel(user))
+                    return next;
+                Tuple *target = *(Tuple **)((char *)user->src->sym + 0x37);
                 next = user->next;
-            if (tls_200.field_1073c != 0)
-                PogoTupCondToUncondBranch(user, 0);
-            *pend = 0;
-            FgRemoveBranch(user);
-            return next;
-        case 8:
-            cc = 2;
-            break;
-        case 9:
-            cc = 1;
-            break;
-        default: {
-            if (user->kind != 0x11 || !Tuple::HasBranchLabel(user))
+                if (tls_200.field_1073c != 0)
+                    PogoTupCondToUncondBranch(user, 1);
+                FgRemoveBranch(user);
+                Tuple::MakeBranch(0x103, 0, target, 0, 0, Tuple::InsertBefore, next);
+                *pend = 0;
                 return next;
-            Tuple *target = *(Tuple **)((char *)user->src->sym + 0x37);
-            next = user->next;
-            if (tls_200.field_1073c != 0)
-                PogoTupCondToUncondBranch(user, 1);
-            FgRemoveBranch(user);
-            Tuple::MakeBranch(0x103, 0, target, 0, 0, Tuple::InsertBefore, next);
-            *pend = 0;
-            return next;
-        }
+            }
+            }
         }
         break;
     }
