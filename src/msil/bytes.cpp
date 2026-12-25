@@ -309,6 +309,7 @@ void __fastcall MSILBytesToTuples(tagCILMETASCOPE *scope, tagFUNC *func, unsigne
     for (;;) {
         while (nMarkers && markers->offset <= initial - count) {
             if (!(func->flags & 0x4000000) && markers->handler->opcode != 0x5b6) {
+                // With the call written into the assignment the pointers get other registers.
                 ExceptionInfo *info = (ExceptionInfo *)getmem(0, sizeof(ExceptionInfo));
                 markers->handler->info = info;
             }
@@ -338,6 +339,7 @@ void __fastcall MSILBytesToTuples(tagCILMETASCOPE *scope, tagFUNC *func, unsigne
                 }
                 markers->handler->info->field_0 = 0;
                 {
+                    // Read before the call, as in the original.
                     ExceptionInfo *info = markers->handler->info;
                     info->symbol = MSILMakeSsrFromToken(scope, markers->token);
                 }
@@ -364,6 +366,7 @@ void __fastcall MSILBytesToTuples(tagCILMETASCOPE *scope, tagFUNC *func, unsigne
                     filename = lines->name;
                 }
                 tls_8.lineNumber = LinSetLinenum(lines->line);
+                // Through State() here: the original reads the number again from memory for this test.
                 if (State()->lineNumber >= func->lineBase + 0x10000)
                     tls_8.lineOffset = 0xffff;
                 else
@@ -494,7 +497,7 @@ void __fastcall MSILBytesToTuples(tagCILMETASCOPE *scope, tagFUNC *func, unsigne
                 MSILLoweredCall(op, scope, operand, where, func);
                 break;
             case 0x6ae: case 0x6af: {
-                int delta;
+                int delta;                           // set in the call: the original reads it after the test of `depth`
                 if (depth && !MSILLeaveTargetToSameEHScope(delta = operand->value, offset, length, nMarkers, processed,
                                                            markers)) {
                     Tuple *branch = MSILLoweredBranch(0x547, operand, where, offset, labels);
