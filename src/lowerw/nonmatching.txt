@@ -1,2 +1,14 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 101b41a0  open  59% other: a 415-byte profile-driven function with two BV liveness passes and a cold area; not reduced to source
+100eb110  open  91% other: only the call of EnterCallSignature differs, apart from the frame (frame align on), one register (s338 ecx) and the block order: the original pushes its last argument after the by-value one, nearest to the return address, and EnterCallSignature (0x100edc10) reads them that way. The link puts stack arguments in that order when all callers have an aligned frame (docs/codegen.md, _FMput), which a frame line does not bring about; no declaration gives it
+100eb2a0  open  52% frame: the original homes ECX and several locals in an EBP frame and passes a four-word argument
+100eb5d0  open  frame: the original keeps func in EBX and the tuple in EDI, homes func at [esp+0x10], and builds a
+100eba10  open  11% other: every instruction is equal with frame align on; layout 0,1,15,7,8,12,9,5,4,6,13,3,2,11,14/10, but data/functions.csv lacks the cold piece 102c66f4:12 and the check does not accept the byte table, which is addressed from 0x50d bytes before it
+100f0310  open  -
+100f0b00  open  91% layout: with the frame aligned, dead arguments, registers, stack slots and block order forced, what is left is the test of 0x17e (the original has je before jg, which c2 does only with a profile) and one merged tail in the tests above 0x340; a guessed profile was tried and c2 dropped it
+101819c0  open  layout: almost all of this function lives in the profile's cold area, with branches
+10181b60  open  -
+10182590  open  87% regalloc: the original keeps align in BL and volat in EDI across the size loop, while ours spills align and hoists the constants 8/4 into EDI; the profile also moves most of the 0x577 struct-copy case to the cold area
+10183250  layout  -
+101b36f0  open  layout: most of the body lives in the cold area; the compiler must place those blocks
+101b41a0  open  92% layout: all forwarding and overlap checks lie in the cold section
