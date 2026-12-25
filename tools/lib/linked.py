@@ -220,9 +220,12 @@ class Code:
                         if k < len(im.rel) and im.rel[k] < a + i.size:
                             t = struct.unpack_from("<I", im.mem, im.rel[k] - im.base)[0]
                             k = bisect.bisect_left(im.rel, t)
-                            # an entry that cannot be reached (__assume) is 0 and has no relocation
+                            # an entry that cannot be reached (__assume) is 0 and has no relocation; several in a row
+                            # belong to the table as far as the `cmp reg, N` in front of the jump lets the index go
                             first = t
-                            while im._where(t) == im._where(a) and k < len(im.rel) and im.rel[k] - t in (0, 4):
+                            while im._where(t) == im._where(a) and k < len(im.rel) and (
+                                    im.rel[k] - t in (0, 4) or ((im.rel[k] - t) % 4 == 0 and im.rel[k] - first <= 4 * limit
+                                                                and not any(im.mem[t - im.base:im.rel[k] - im.base]))):
                                 if im.rel[k] == t:
                                     x = struct.unpack_from("<I", im.mem, t - im.base)[0]
                                     if im._where(x) != im._where(a) and not va <= x < va + len(raw):
