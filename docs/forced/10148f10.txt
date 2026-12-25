@@ -1,0 +1,37 @@
+# RdrBinaryOp (src/reader/subq_10148f10.cpp): how often each branch of its inlined helpers is taken. Most numbers were
+# measured in the original while it compiled ordinary C++ (133,180 calls, all scaled by 75.3); 34 of the 133 branches
+# never ran there and count as 0. Numbers that the bytes do not need are left out (`fill`). Chosen, not measured, are:
+# - IsCommutative, the whole switch: OP_ADD (key 2) gets 2280 of about 2300, because the original tests it first;
+#   measured 306 of 2879. The other keys are small estimates that no counter tells apart.
+# - AppendMemRefRegsInline, the loop over src: 100000 passes (@2) and 100 calls (@14); measured 4605888 and 430576.
+# - IsPointer, third copy (the type of a compare): half of the calls, 545463, reach the second test (@14); measured
+#   1030249 of 1090927.
+# - Branches that never ran, but whose code lies in the original's main part and not in its cold part, so that they
+#   need a count above 0: RdrTopStackMerge @34, ArithmeticType @74, @85 and @106, InsertListAfterInline's second copy @2.
+# In the function's own marker the switch over op has shares of the cases that go to one place together (OP_SUB,
+# OP_SHL, OP_XOR, OP_SHR), which no counter tells apart; their split is chosen as well.
+counts ?RdrTopStackMerge@@YIXPAPAUtagTUPSTACK@@PAPAVTuple@@1@Z entry=1000 fill @21=53451 @22=9972748 @25=42610 @26=10841 @33=10026099 @34=100 @45=9502982 @46=523217
+counts ?PopStack@@YIPAVTuple@@PAPAUtagTUPSTACK@@@Z entry=1000 fill @1=9502982 @2=523217 @5=10026199 @6=0
+counts ??$InsertListAfterInline@$0A@@@YIXPAVTuple@@0@Z entry=1000 bi@5.0=0:0:0 fill @1=523217 @2=0
+counts ?ArithmeticType@@YI?AVTupleType@@V1@0@Z entry=1000 fill @5=8483347 @6=1509276 @9=1509276 @10=0 @21=8202918 @22=280429 @33=280429 @34=0 @57=23037 @58=1486239 @61=1486239 @62=0 @73=1486199 @74=40 @85=20 @86=0 @97=602039 @98=884200 @105=602039 @106=40 @133=602039 @134=0 @149=211320 @150=390719 @157=209513 @158=1807 @165=2936 @166=206577
+counts ??$IsPointer@$0A@@@YIHVTupleType@@@Z entry=1000 fill @5=280429 @6=8202918 @13=0 @14=8202918
+counts ??$IsPointer@$00@@YIHVTupleType@@@Z entry=1000 fill @5=8483348 @6=1509275
+counts ??$IsPointer@$01@@YIHVTupleType@@@Z entry=1000 fill @13=0 @14=545463
+counts ?InKeptTree@@YIHXZ entry=1000 fill @1=6652464 @2=2537491 @5=25981544 @6=6530355 @9=25806963 @10=174581 @13=52472 @14=122109 @17=25859435 @18=0
+counts ?IsAllOnes@@YIHPAVTuple@@@Z entry=1000 fill @9=61750 @10=0
+counts ?DefinitionOf@@YIPAVTuple@@PAV1@@Z entry=1000 fill
+counts ?MakeTmpCompare@@YIPAVTuple@@KVTupleType@@PAV1@11@Z entry=1000 fill
+counts ??$AllocateTuple@VRegTuple@@$01@@YIPAVTuple@@AAPAV0@@Z entry=1000 fill @1=837496 @2=257726
+counts ??$AllocateTuple@VOpTuple@@$02@@YIPAVTuple@@AAPAV0@@Z entry=1000 fill @1=850042 @2=245180
+counts ?RdrCheckBasedComp@@YIXPAVTuple@@0H@Z entry=1000 fill @9=943156 @10=152066 @17=233541 @18=861681 @25=4762 @26=856919 @37=4762 @38=856919
+counts ?IsPlainScalar@@YIHPAVTuple@@@Z entry=1000 fill @5=4762 @6=856919 @9=0 @10=856919 @13=0 @14=856919
+counts ?MakeTmpBinary@@YIPAVTuple@@KVTupleType@@PAV1@11@Z entry=1000 fill @37=0 @38=4175310
+counts ?MakeTmpSymInline@@YIPAUtagSYM@@VTupleType@@@Z entry=1000 fill @5=0 @6=4175310
+counts ?EncodeAlignment@@YIEI@Z entry=1000 fill @3=0 @4=4175310
+counts ?RestrictAlignment@@YIEEVTupleType@@@Z entry=1000 fill @5=0 @6=4175310 @13=4175310 @14=0
+counts ??$AllocateTuple@VRegTuple@@$0A@@@YIPAVTuple@@AAPAV0@@Z entry=1000 fill @1=2743760 @2=1431550
+counts ??$AllocateTuple@VOpTuple@@$00@@YIPAVTuple@@AAPAV0@@Z entry=1000 fill @1=2902930 @2=1272380
+counts ?MapOpcodeInline@@YIKK@Z entry=1000 fill @5=4175310 @6=0
+counts ?AppendMemRefRegsInline@@YIXPAVTuple@@@Z entry=1000 fill @1=4175310 @2=100000 @3=0 @4=4175310 @13=0 @14=100 @21=4175310 @22=0 @23=0 @24=4175310 @29=4175310 @30=0
+counts ??$InsertListAfterInline@$00@@YIXPAVTuple@@0@Z entry=1000 bi@5.0=0:0:0 fill @1=4175210 @2=100
+counts ?IsCommutative@@YIHK@Z entry=1000 fill vflags@1=2 v@1=2:2280,4:3,6:1,8:1,10:1,12:1,14:1,15:17
