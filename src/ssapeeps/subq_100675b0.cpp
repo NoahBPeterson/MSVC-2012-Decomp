@@ -1,7 +1,6 @@
-// ssapeeps.obj: the x86 "Md" callback of the shared CleanSsa pass: how instruction t changes the
-// value-equivalence sets (redundant load / copy removal).
+// build: ltcg
+// The x86 part of CleanSSA: how an instruction changes the sets of definitions that hold the same value.
 #include "accessors.h"
-#include <intrin.h>
 
 struct tagSYM {
     char field_0[8];
@@ -35,7 +34,7 @@ public:
     unsigned char kind;             // 0x0c
     TupleType type;                 // 0x10
     unsigned field_14;              // 0x14: the SSA definition number above two flag bits
-    Tuple *ud_link;                 // 0x18
+    Tuple *def;                     // 0x18
     char field_1c[8];
     tagSYM *sym;                    // 0x24
     tagSYM *reg;                    // 0x28
@@ -48,26 +47,27 @@ public:
 
 // The state of the thread.
 struct ThreadState {
-    char field_0[0x11cd0];
-    Tuple **def_tuples;             // 0x11cd0: by definition number
+    char field_8[0x11cd0 - 8];
+    Tuple **defTuples;              // 0x11cd0: by definition number
     char field_11cd4[0x123e0 - 0x11cd4];
-    unsigned next_value;            // 0x123e0
+    unsigned nextValue;             // 0x123e0
     unsigned field_123e4;
-    unsigned *def_values;           // 0x123e8: by definition number
+    unsigned *defValues;            // 0x123e8: by definition number
 };
-extern __declspec(thread) ThreadState tls_0;
-
-// The same from offset 8 on, where the SSA part of the state starts.
-struct SsaState {
-    char field_8[0x123e0];
-    unsigned *def_values;
-};
-extern __declspec(thread) SsaState tls_8;
+struct ThreadBlock { char field_0[8]; ThreadState state; };
+__declspec(thread) ThreadBlock tls_0;
 
 extern const unsigned long RegAttrib[];
 extern const TupleType g_103e7370;
 extern const TupleType g_103e736c;
 extern const TupleType g_103e7368;
+
+__declspec(noinline) bool TupleType::EquivType(const TupleType &a, const TupleType &b)
+{
+    return a.bits == b.bits;
+}
+// Not in the original: with its address taken, the calls below may change any scratch register, as the original assumes.
+bool (__fastcall *g_equiv)(const TupleType &, const TupleType &) = TupleType::EquivType;
 
 unsigned CleanSsaMakeSet(unsigned idx, Tuple *t);
 void CleanSsaAddToSet(unsigned a, unsigned b, Tuple *t);
@@ -75,21 +75,68 @@ void CleanSsaAddToSetData(unsigned set, Tuple *t);
 void CleanSsaMakeSubset(unsigned a, unsigned b, Tuple *t);
 int MscIsTupCopy(Tuple *t, int mode);
 
+CHECKED_READ(kind)
+CHECKED_READ(def)
+CHECKED_READ(reg)
+CHECKED_READ(next)
+
+static __forceinline ThreadState *State()
+{
+    ThreadState *state = &tls_0.state;
+    __assume(state != 0);
+    return state;
+}
+
 static __forceinline unsigned DefNo(Tuple *t)
 {
     return t->field_14 >> 2;
 }
 
-// Whether the kind is one of those in the mask. The mask is kept in a local: the original tests it with an `and`. The
-// barrier emits nothing; it keeps c2 from sharing one shift between the tests, which the original repeats every time.
-CHECKED_READ(kind)
+// The helpers below read a field through a reference: each gives c2 a value of its own, as in the original.
+static __forceinline bool IsKind(Tuple *leaf, unsigned char wanted)
+{
+    const unsigned char &kind = leaf->kind;
+    if (kind != wanted)
+        return false;
+    return true;
+}
+
+static __forceinline tagSYM *RegOf(Tuple *leaf)
+{
+    tagSYM *const &reg = leaf->reg;
+    return reg;
+}
+
+static __forceinline Tuple *NextOf(Tuple *leaf)
+{
+    Tuple *const &next = leaf->next;
+    return next;
+}
+
+// The leaf kinds are smaller than 32.
+static __forceinline unsigned char KindOf(Tuple *leaf)
+{
+    const unsigned char &field = leaf->kind;
+    unsigned char kind = field;
+    __assume(kind < 32);
+    return kind;
+}
+
+// Two returns keep the mask as a value.
 static __forceinline int KindIn(Tuple *leaf, int kinds)
 {
-    int mask = (1 << leaf->kind) & kinds;
-    _ReadWriteBarrier();
+    int bit = 1 << Read_kind(leaf);
+    int mask = bit & kinds;
     if (!mask)
         return 0;
     return mask;
+}
+
+static __forceinline long OffsetOf(tagSYM *sym)
+{
+    long offset = sym->offset;
+    __assume(sym != 0);
+    return offset;
 }
 
 static __forceinline int IsRegister(Tuple *leaf)
@@ -100,80 +147,81 @@ static __forceinline int IsRegister(Tuple *leaf)
 // Whether the leaf takes part in SSA and has a definition. A register with attribute 4 never does.
 static __forceinline int IsDefined(Tuple *leaf)
 {
-    unsigned char kind = leaf->kind;
     if (!KindIn(leaf, 6) && !KindIn(leaf, 0x60))
         return 0;
-    if (kind == 1 && leaf->reg && leaf->reg->storage == 1 && (RegAttrib[leaf->reg->reg] & 4))
+    if (Read_kind(leaf) == 1 && leaf->reg && leaf->reg->storage == 1 && (RegAttrib[leaf->reg->reg] & 4))
         return 0;
-    if (!leaf->ud_link)
+    if (!Read_def(leaf))
         return 0;
     return 1;
 }
 
-// Whether a value of the type fits a register as it is.
-static __forceinline int TypeFits(const TupleType &type)
+static __forceinline const TupleType &TypeOf(Tuple *t)
 {
-    if (TupleType::EquivType(type, g_103e7370) || TupleType::EquivType(type, g_103e736c) || TupleType::EquivType(type, g_103e7368))
-        return 1;
-    unsigned base = type.BaseType();
-    if (base == 0xc && type.Size() <= 0x10)
-        return 1;
-    if (base == 0xd && type.Size() <= 0x10)
-        return 1;
-    if (base == 0xe && type.Size() <= 0x10)
-        return 1;
-    return 0;
+    __assume(t != 0);
+    return t->type;
 }
 
-static __forceinline int IsMove(Tuple *t, Tuple *dst, Tuple *src)
+// Whether a value of the type fits a register as it is.
+static __forceinline bool TypeFits(const TupleType &type)
+{
+    if (TupleType::EquivType(type, g_103e7370) || TupleType::EquivType(type, g_103e736c) || TupleType::EquivType(type, g_103e7368))
+        return true;
+    unsigned base = type.BaseType();
+    return base == 0xc && type.Size() <= 0x10 || base == 0xd && type.Size() <= 0x10 || base == 0xe && type.Size() <= 0x10;
+}
+
+// The body of MscIsTupCopy (src/misc/istupcopy.cpp), which the original has inline at the first of the three calls.
+static __forceinline int IsTupCopy(Tuple *t, int)
 {
     switch (t->opcode) {
+    case 0x13b: case 0x13c: case 0x13d: case 0x142: case 0x143:
+    case 0x15e: case 0x15f: case 0x326: case 0x327: case 0x32a:
+    case 0x344: case 0x345:
+        return 1;
+    case 0x32b:
+        return 1;
     case 0x151: case 0x33c:
-        if (!TypeFits(src->type) || !TypeFits(dst->type))
+        if (!TypeFits(TypeOf(t->src)) || !TypeFits(TypeOf(t->dst)))
             return 0;
         // fall through
     case 0x154: case 0x159: case 0x33e: case 0x342:
-        if (t->type.Size() >= 0x10)
-            return 0;
-        // fall through
-    case 0x13b: case 0x13c: case 0x13d: case 0x142: case 0x143: case 0x15e: case 0x15f:
-    case 0x326: case 0x327: case 0x32a: case 0x32b: case 0x344: case 0x345:
-        return 1;
+        if (TypeOf(t).Size() < 16)
+            return 1;
+        break;
     }
     return 0;
+}
+
+__declspec(noinline) int MscIsTupCopy(Tuple *t, int mode)
+{
+    return IsTupCopy(t, mode);
 }
 
 // The second half can never hold, but the original tests it too.
 static __forceinline int IsSymbol(Tuple *leaf)
 {
-    if (leaf->kind == 2)
-        return 1;
-    _ReadWriteBarrier();
-    unsigned char kind = leaf->kind;
-    if (kind == 2) {
-        _ReadWriteBarrier();
-        if (leaf->kind == 6)
-            return 1;
-    }
-    return 0;
+    const unsigned char &kind = leaf->kind;
+    const unsigned char &again = leaf->kind;
+    return kind == 2 || again == 2 && kind == 6;
 }
 
-// A register-to-register copy: dst joins src's definition set (the union is written out here, as the original does).
-static __forceinline void CopyRegToReg(Tuple *dst, Tuple *src)
+// A copy between registers: dst joins src's set of definitions.
+static __forceinline void CopyRegToReg(Tuple *dst, Tuple *src, unsigned char kind)
 {
     if (!IsDefined(dst) || !IsDefined(src))
         return;
-    unsigned from = DefNo(src->ud_link);
+    unsigned from = DefNo(src->def);
     unsigned to = DefNo(dst);
-    unsigned value = tls_0.def_values[from];
+    unsigned value = tls_0.state.defValues[from];
     if (!value) {
-        value = tls_0.next_value++;
-        tls_0.def_values[from] = value;
+        value = tls_0.state.nextValue++;
+        tls_0.state.defValues[from] = value;
     }
-    tls_0.def_values[to] = value;
+    tls_0.state.defValues[to] = value;
 }
 
-// @ 0x100675b0 open 86% regalloc: the original keeps the source's kind in a byte on the stack, dst in edi, src in esi and 0xfff and 0x10 in stack slots; the tails of the repeated tests are merged differently and the profile moves a third of the function to the cold section
+// @ 0x100675b0 open 91% regalloc: whole body, for size; with the register lines all but one instruction stands: at 0x10067863 the original copies the kind from al, here it is read again. The original has the test for kind 2 twice in a row there (cmp al,2; je; cmp al,2; jne) and the copy behind it; every text tried gives only one of the two, because FgCompareMerge folds the tests when both read the same value. Measured counts bring nearly all registers without register lines, so the profile is hardly the cause
 void CleanSsaMdUpdateSets(Tuple *t)
 {
     Tuple *dst = t->dst;
@@ -186,44 +234,44 @@ void CleanSsaMdUpdateSets(Tuple *t)
     case 0x33e:
     case 0x342: {
         Tuple *src = t->src;
-        unsigned char kind = src->kind;
+        unsigned char kind = Read_kind(src);
         if (IsDefined(src)) {
             // The definition may be of another part of the register or symbol.
             if (kind == 1) {
-                if (src->reg->offset != src->ud_link->reg->offset)
+                tagSYM *reg = src->reg;
+                if (reg->offset != Read_def(src)->reg->offset)
                     return;
             } else if (kind == 2) {
-                if (src->sym->offset != src->ud_link->sym->offset)
+                tagSYM *sym = src->sym;
+                if (sym->offset != Read_def(src)->sym->offset)
                     return;
             }
         }
-        if (IsMove(t, dst, src) && dst->kind == 1 && src->kind == 1) {
-            CopyRegToReg(dst, src);
+        if (IsTupCopy(t, 0) && KindOf(dst) == 1 && IsKind(src, 1)) {
+            CopyRegToReg(dst, src, kind);
             return;
         }
-        if (MscIsTupCopy(t, 0) && dst->kind == 1 && IsSymbol(src)) {
+        if (MscIsTupCopy(t, 0) && IsKind(dst, 1) && IsSymbol(src)) {
             if (IsDefined(src)) {
                 if (!IsDefined(dst))
                     return;
                 unsigned to = DefNo(dst);
-                unsigned from = DefNo(src->ud_link);
-                Tuple *def = tls_0.def_tuples[from];
+                unsigned from = DefNo(Read_def(src));
+                Tuple *def = tls_0.state.defTuples[from];
                 if (def && def->sym->offset == src->sym->offset)
-                    CleanSsaAddToSet(from, to, src->ud_link);
+                    CleanSsaAddToSet(from, to, Read_def(src));
             } else if (IsDefined(dst)) {
                 CleanSsaMakeSet(DefNo(dst), src);
             }
             return;
         }
-        if (MscIsTupCopy(t, 0) && src->kind == 1 && IsSymbol(dst)) {
+        if (MscIsTupCopy(t, 0) && IsKind(src, 1) && IsSymbol(dst)) {
             if (IsDefined(dst)) {
                 if (IsDefined(src))
-                    CleanSsaAddToSet(DefNo(src->ud_link), DefNo(dst), src->ud_link);
+                    CleanSsaAddToSet(DefNo(src->def), DefNo(dst), src->def);
             } else if (IsDefined(src)) {
-                unsigned from = DefNo(src->ud_link);
-                SsaState *state = &tls_8;
-                __assume(state != 0);
-                unsigned value = state->def_values[from];
+                unsigned from = DefNo(src->def);
+                unsigned value = State()->defValues[from];
                 if (value)
                     CleanSsaAddToSetData(value, dst);
                 else
@@ -231,7 +279,7 @@ void CleanSsaMdUpdateSets(Tuple *t)
             }
             return;
         }
-        if (kind == 7 && IsDefined(dst))
+        if (Read_kind(src) == 7 && IsDefined(dst))
             CleanSsaMakeSet(DefNo(dst), src);
         return;
     }
@@ -241,8 +289,10 @@ void CleanSsaMdUpdateSets(Tuple *t)
         if (!IsDefined(dst))
             return;
         Tuple *src = t->src;
-        if (IsRegister(src) && IsRegister(src->next) && src->reg == src->next->reg)
-            CleanSsaMakeSet(DefNo(dst), Tuple::MakeIntConst(TupleType(TY_INT, dst->type.Size()), 0));
+        if (IsRegister(src) && IsRegister(src->next) && RegOf(src) == NextOf(src)->reg) {
+            unsigned to = DefNo(dst);
+            CleanSsaMakeSet(to, Tuple::MakeIntConst(TupleType(TY_INT, dst->type.Size()), 0));
+        }
         return;
     }
 
@@ -251,17 +301,20 @@ void CleanSsaMdUpdateSets(Tuple *t)
         if (!IsDefined(dst))
             return;
         Tuple *src = t->src;
+        unsigned to = DefNo(dst);
         if (src->kind == 7)
-            CleanSsaMakeSubset(DefNo(src->next->ud_link), DefNo(dst), src);
+            CleanSsaMakeSubset(DefNo(src->next->def), to, src);
         else if (IsDefined(src))
-            CleanSsaMakeSubset(DefNo(src->ud_link), DefNo(dst), 0);
+            CleanSsaMakeSubset(DefNo(src->def), to, 0);
         return;
     }
 
     case 0x540:
         // dst's set follows the definition of the second operand.
-        if (IsDefined(dst))
-            CleanSsaMakeSubset(DefNo(t->src->next->ud_link), DefNo(dst), 0);
+        if (IsDefined(dst)) {
+            unsigned to = DefNo(dst);
+            CleanSsaMakeSubset(DefNo(t->src->next->def), to, 0);
+        }
         return;
     }
 }
