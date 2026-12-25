@@ -104,10 +104,19 @@ struct ThreadState {
 };
 extern __declspec(thread) ThreadState tls_8;
 
+// The address is never null; saying so gives the original's lea for it.
+static __forceinline ThreadState *State()
+{
+    ThreadState *state = &tls_8;
+    __assume(state != 0);
+    return state;
+}
+
 // The list link occupies eight bytes, rounded up to a 16-byte pool slot.
-static __forceinline SSABLKLIST *NewWorkItem(ThreadState *state)
+static __forceinline SSABLKLIST *NewWorkItem()
 {
     const unsigned bytes = 16;
+    ThreadState *state = State();
     unsigned space = state->work.spareRemaining;
     if (space >= bytes) {
         char *p = state->work.spare;
@@ -123,8 +132,9 @@ static __forceinline SSABLKLIST *NewWorkItem(ThreadState *state)
         return (SSABLKLIST *)p;
     }
     pool *page = MEMALLO::GetPool();
-    char *p = (char *)(page + 1);
+    char *p;
     if (state->work.remaining > 4096 - sizeof(pool) - bytes) {
+        p = (char *)(page + 1);
         page->next = state->work.pools->next;
         state->work.pools->next = page;
         state->work.spareRemaining = page->size - bytes;
@@ -132,9 +142,10 @@ static __forceinline SSABLKLIST *NewWorkItem(ThreadState *state)
         state->work.spare = p + bytes;
     } else {
         page->next = state->work.pools;
+        state->work.spareRemaining = state->work.remaining;
         state->work.pools = page;
         state->work.spare = state->work.cursor;
-        state->work.spareRemaining = state->work.remaining;
+        p = (char *)(page + 1);
         state->work.cursor = p;
         state->work.remaining = page->size - bytes;
         memset(p, 0, page->size & ~3u);
@@ -149,23 +160,41 @@ struct tagSBVNEXTPOS {
     BitWord remaining;
 };
 
-// The lowest bit left in the node's word, taken out of it.
+// The lowest bit of the scan's word, taken out of it.
 static __forceinline unsigned long TakeBit(tagSBVNEXTPOS *pos)
 {
     unsigned long low = (unsigned long)pos->remaining;
-    unsigned long base, word, bit;
+    unsigned long base, word, bit, index;
     if (low) {
-        word = low;
         base = 0;
+        word = low;
     } else {
-        word = (unsigned long)(pos->remaining >> 32);
         base = 32;
+        word = (unsigned long)(pos->remaining >> 32);
     }
-    if (!_BitScanForward(&bit, word))
-        return ~0UL;
-    unsigned long index = pos->node->firstBit + bit + base;
-    pos->remaining &= BIT_clear_masks[index & 63];
+    if (_BitScanForward(&bit, word)) {
+        bit += base;
+        index = pos->node->firstBit;
+        index += bit;
+        pos->remaining &= BIT_clear_masks[index & 63];
+    } else {
+        index = ~0UL;
+    }
     return index;
+}
+
+// The scan's next node, when the word is used up. False at the end of the vector.
+static __forceinline bool HasBits(tagSBVNEXTPOS *pos)
+{
+    if (!pos->remaining) {
+        if (!pos->node)
+            return false;
+        pos->node = pos->node->next;
+        if (!pos->node)
+            return false;
+        pos->remaining = pos->node->bits;
+    }
+    return true;
 }
 
 static __forceinline unsigned long SbvFirst(tagBV *bv, tagSBVNEXTPOS *pos)
@@ -180,35 +209,31 @@ static __forceinline unsigned long SbvFirst(tagBV *bv, tagSBVNEXTPOS *pos)
 
 static __forceinline unsigned long SbvNext(tagSBVNEXTPOS *pos)
 {
-    if (!pos->remaining) {
-        if (!pos->node)
-            return ~0UL;
-        pos->node = pos->node->next;
-        if (!pos->node)
-            return ~0UL;
-        pos->remaining = pos->node->bits;
-    }
-    
-    return TakeBit(pos);
+    unsigned long index;
+    if (HasBits(pos))
+        index = TakeBit(pos);
+    else
+        index = ~0UL;
+    return index;
 }
 
 // SbvAlloc, inlined: a refill reserves ten nodes and returns the first.
-static __forceinline tagSBV *AllocateNode(ThreadState *state, tagBV *bv)
+static __forceinline tagSBV *AllocateNode(tagBV *bv)
 {
     int pool = bv->pool;
-    tagSBV *node = state->vectors.first[pool];
+    tagSBV *node = State()->vectors.first[pool];
     if (node) {
-        state->vectors.first[pool] = node->next;
+        State()->vectors.first[pool] = node->next;
     } else {
         node = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
         tagSBV *item = node + 1;
         tagSBV *end = node + 9;
-        state->vectors.first[pool] = item;
+        State()->vectors.first[pool] = item;
         while (item < end) {
             item->next = item + 1;
             ++item;
         }
-        state->vectors.last[pool] = end;
+        State()->vectors.last[pool] = end;
         end->next = 0;
     }
     node->next = 0;
@@ -216,22 +241,52 @@ static __forceinline tagSBV *AllocateNode(ThreadState *state, tagBV *bv)
     return node;
 }
 
-static __forceinline void SetBit(ThreadState *state, tagBV *bv, unsigned long bit)
+// SbvGetOrAddNode, inlined.
+static __forceinline tagSBV *GetOrAddNode(tagBV *bv, unsigned long bit)
 {
     unsigned long first = bit & ~63UL;
     tagSBV **link = &bv->head;
     tagSBV *node = *link;
-    while (node && node->firstBit < first) {
+    while (node) {
+        if (node->firstBit >= first) {
+            if (node->firstBit == first)
+                return node;
+            break;
+        }
         link = &node->next;
         node = *link;
     }
-    if (!node || node->firstBit != first) {
-        node = AllocateNode(state, bv);
-        node->firstBit = first;
-        node->next = *link;
-        *link = node;
-    }
-    node->bits |= BIT_masks[bit & 63];
+    node = AllocateNode(bv);
+    node->firstBit = first;
+    node->next = *link;
+    *link = node;
+    return node;
+}
+
+static __forceinline void SetBit(tagBV *bv, unsigned long bit)
+{
+    GetOrAddNode(bv, bit)->bits |= BIT_masks[bit & 63];
+}
+
+// SbvTestBit, inlined.
+static __forceinline tagSBV *GetNode(tagBV *bv, unsigned long bit)
+{
+    unsigned long first = bit & ~63UL;
+    for (tagSBV *node = bv->head; node; node = node->next)
+        if (node->firstBit >= first) {
+            if (node->firstBit != first)
+                return 0;
+            return node;
+        }
+    return 0;
+}
+
+static __forceinline bool TestBit(tagBV *bv, unsigned long bit)
+{
+    tagSBV *node = GetNode(bv, bit);
+    if (!node)
+        return false;
+    return (node->bits & BIT_masks[bit & 63]) != 0;
 }
 
 static __forceinline tagBV *NewVector(tagMEMPOOL pool)
@@ -241,19 +296,17 @@ static __forceinline tagBV *NewVector(tagMEMPOOL pool)
     return bv;
 }
 
-// @ 0x10169cc0 open 80% regalloc: the source looks whole; with frame align on and branch counts for it and its inlined helpers the frame is the original's (0x3c) and about 20 instructions of 392 are of another kind, but block order and most registers still differ
+// @ 0x10169cc0 forced 0,1,2,3,6,7,4,5,8,9,10,11,12,13,14,15,16,17,54,18,53~,19,20,21,22,23,24,25,26,27,28,55,56,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,45,46,47,62,57,48,49,50,51,52,44,72,58,59,60,61,63,69,64,65,66,67,68,70,71,81,80,73,74,75,76,77,78/79,82,83,84; lines docs/forced/10169cc0.txt
 void SsaInsertVirtualDominanceFrontier(tagOPTRENAME *rn, tagBLOCK *b, int kind)
 {
+    unsigned long n = rn->bitIndex;                 // first: the original stores it before the two list heads
     SSABLKLIST *cur = 0, *pending = 0;
     tagBLOCK *x = b;
-    unsigned long n = rn->bitIndex;
-    do {
+    for (;;) {
         if (x->df) {
             tagSBVNEXTPOS pos;
             for (unsigned long bit = SbvFirst(x->df, &pos); bit != ~0UL; bit = SbvNext(&pos)) {
-                unsigned long first = n & ~63UL, slot = n & 63;
-                ThreadState *state = &tls_8;
-                __assume(state != 0);
+                ThreadState *state = State();
                 tagBLOCK *y = state->byNumber[bit];
                 tagBV *set;
                 if (kind == 1)
@@ -275,10 +328,7 @@ void SsaInsertVirtualDominanceFrontier(tagOPTRENAME *rn, tagBLOCK *b, int kind)
                     else
                         y->phiMachOps = set;
                 }
-                tagSBV *p = set->head;
-                while (p && p->firstBit < first)
-                    p = p->next;
-                if (p && p->firstBit == first && (p->bits & BIT_masks[slot]))
+                if (TestBit(set, n))
                     continue;
 
                 // Large code-phi sites also collect the affected symbol numbers.
@@ -294,10 +344,10 @@ void SsaInsertVirtualDominanceFrontier(tagOPTRENAME *rn, tagBLOCK *b, int kind)
                             SbvSetBit(state->filteredSymbols, sym->number);
                     }
                 }
-                SetBit(state, set, n);
+                SetBit(set, n);
                 ++state->phiCount;
                 if (y->phiMark != (((b->number | (n << 14)) << 2) | kind)) {
-                    SSABLKLIST *node = NewWorkItem(state);
+                    SSABLKLIST *node = NewWorkItem();
                     node->block = y;
                     node->next = pending;
                     pending = node;
@@ -307,11 +357,16 @@ void SsaInsertVirtualDominanceFrontier(tagOPTRENAME *rn, tagBLOCK *b, int kind)
         }
         if (cur)
             cur = cur->next;
-        if (!cur && pending) {
+        if (cur) {
+            x = cur->block;
+            continue;
+        }
+        if (pending) {
             cur = pending;
             pending = 0;
-        }
-        if (cur)
             x = cur->block;
-    } while (cur);
+        }
+        if (!cur)
+            break;
+    }
 }

@@ -73,7 +73,6 @@ tuple/register_makers.cpp  ?MakePhysReg@Tuple@@SIPAV1@KVTupleType@@@Z  100b0030 
 tuple/register_search.cpp  ?FindSrcRegInterf@Tuple@@SIPAV1@PAV1@PAUtagSYM@@@Z  100b2980  0,10,1,2,3,7,9,4,11,5,6/8
 tuple/search.cpp  ?FindNextInstr@Tuple@@SIPAV1@PAV1@@Z  100b29e0  0,3,1,2,4,5; speed off
 tuple/remove_label.cpp  ?RemoveLabel@Tuple@@SIXPAV1@@Z  100b2bc0  0,1,8,10,12,13,9,2,5,7,6,11/3,4; frame align pad; reg _ref$1 edi
-tuple/navigation.cpp  ?HasBranchLabel@Tuple@@SIHPAV1@@Z  100b33d0  reg found ecx; reg src edx
 tuple/list.cpp  ?FindPrevLabelOrInstr@Tuple@@SIPAV1@PAV1@@Z  100b4520  0,4,1,6,2,3,5
 tuple/operand_walks.cpp  ?LeafListsAreEquivalent@Tuple@@SIEPAV1@0@Z  100b5570  0,11,12,2,4,5,7,8,9,10,15,16,14,18,19,13,3,1~,6,17
 tuple/subq_100b55e0.cpp  ?AreSameFinalLeaf@Tuple@@SIEPAV1@0@Z  100b55e0  0,2,4,5,6,7,8,25,26,21,22,10,11,3,13,14,15,16,17,18,19,20,9,12,1,24/23; frame align on
