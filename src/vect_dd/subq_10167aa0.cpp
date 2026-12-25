@@ -17,9 +17,10 @@ struct tagSYM {
     int number;                     // 0x20
 };
 struct tagDDSortedReferences;
+class Tuple;
 struct LoopInfo {
     char field_0[0x70];
-    LoopInfo *original;             // 0x70
+    Tuple *parent;                  // 0x70
     char field_74[0x30];
     tagDDSortedReferences *references;  // 0xa4
 };
@@ -82,17 +83,52 @@ typedef std::_Tree<std::_Tmap_traits<tagDDSortedReferences *, OffsetRange, std::
 typedef std::_Tree<std::_Tmap_traits<tagDDSortedReferences *, Coefficient *, std::less<tagDDSortedReferences *>,
                  UTCPoolAllocator<33, std::pair<tagDDSortedReferences *, Coefficient *> >, false> > CoefficientTree;
 
-// Calls in the original.
+// The first node whose key is not smaller, if that is the key itself.
+template <class Tree>
+static __forceinline typename Tree::iterator findNode(Tree *tree, tagDDSortedReferences *const &key)
+{
+    typename Tree::_Nodeptr found = tree->_Myhead;
+    typename Tree::_Nodeptr node = found->_Parent;
+    while (!node->_Isnil) {
+        if (node->_Myval.first < key) {
+            node = node->_Right;
+        } else {
+            found = node;
+            node = node->_Left;
+        }
+    }
+    if (found != tree->_Myhead && key < found->_Myval.first)
+        found = tree->_Myhead;
+    return typename Tree::iterator(found, tree);
+}
+
+// Calls in the original. The first four have a body here so that c2 sees that they keep no address: with declarations
+// alone the frame is 16 bytes larger, and the second iterator is read again after a store.
 namespace std {
-template <> RangeTree::iterator RangeTree::find(tagDDSortedReferences *const &);
-template <> CoefficientTree::iterator CoefficientTree::find(tagDDSortedReferences *const &);
+template <> __declspec(noinline) RangeTree::iterator RangeTree::find(tagDDSortedReferences *const &key)
+{
+    return findNode(this, key);
+}
+template <> __declspec(noinline) CoefficientTree::iterator CoefficientTree::find(tagDDSortedReferences *const &key)
+{
+    return findNode(this, key);
+}
+template <> __declspec(noinline) bool
+_Tree_const_iterator<_Tree_val<_Tree_simple_types<pair<tagDDSortedReferences *const, OffsetRange> > > >::
+    operator==(const _Tree_const_iterator &other) const
+{
+    return this->_Ptr == other._Ptr;
+}
+template <> __declspec(noinline) bool
+_Tree_const_iterator<_Tree_val<_Tree_simple_types<pair<tagDDSortedReferences *const, Coefficient *> > > >::
+    operator==(const _Tree_const_iterator &other) const
+{
+    return this->_Ptr == other._Ptr;
+}
 template <> template <> RangeTree::_Pairib RangeTree::insert(pair<tagDDSortedReferences *, OffsetRange> &&);
-template <> template <> CoefficientTree::_Pairib CoefficientTree::insert(pair<tagDDSortedReferences *, Coefficient *> &&);
+template <> template <> CoefficientTree::_Pairib
+CoefficientTree::insert(pair<tagDDSortedReferences *, Coefficient *> &&);
 template <> template <> void PairList::_Insert(PairList::_Unchecked_const_iterator, ReferencePair &&);
-template <> bool _Tree_const_iterator<_Tree_val<_Tree_simple_types<pair<tagDDSortedReferences *const, OffsetRange> > > >::
-    operator==(const _Tree_const_iterator &) const;
-template <> bool _Tree_const_iterator<_Tree_val<_Tree_simple_types<pair<tagDDSortedReferences *const, Coefficient *> > > >::
-    operator==(const _Tree_const_iterator &) const;
 }
 
 struct DDRuntimeChecks {
@@ -121,15 +157,33 @@ bool DD_SomeReferenceAppearsInLoop(Tuple *, tagDDSortedReferences &);
 bool DD_ReferenceInLoop(Tuple *, tagDDReference *);
 bool VECT_ScalarIsInvariantUserVar(Tuple *, Tuple *);
 
-// Volatile: the original loads the member at this place, and again at the next use.
-template <class T> static __forceinline T readOnce(const T &member) { return *(const T volatile *)&member; }
-
-static __forceinline LoopInfo *originalOf(LoopInfo *loop) { return loop->original; }
-
-static __forceinline LoopInfo *originalLoop(Tuple *t)
+// The assertion keeps this read apart from the next: the original copies the loop first and tests the parent in memory.
+static __forceinline LoopInfo *infoOf(Tuple *loop)
 {
-    LoopInfo *loop = t->loop;
-    return originalOf(loop) ? originalOf(loop) : loop;
+    __assume(loop != 0);
+    return loop->loop;
+}
+
+// Two returns, here and in `exists`: with one, c2 turns the loop round and tests at its end.
+static __forceinline bool hasParent(Tuple *loop)
+{
+    if (infoOf(loop)->parent)
+        return true;
+    return false;
+}
+
+static __forceinline Tuple *outermostLoop(Tuple *loop)
+{
+    while (hasParent(loop))
+        loop = infoOf(loop)->parent;
+    return loop;
+}
+
+static __forceinline bool exists(tagDDReference *reference)
+{
+    if (reference)
+        return true;
+    return false;
 }
 
 static __forceinline bool refuse(Tuple *t, int reason)
@@ -138,17 +192,13 @@ static __forceinline bool refuse(Tuple *t, int reason)
     return false;
 }
 
-// One variable holds the key of a search and then the end of the map: they have one stack slot in the original.
-template <class Map> static __forceinline typename Map::iterator findIn(Map *map, void *&slot)
+// Copies the map pointer before the call, as the second lookup of the original does.
+template <class Map> static __forceinline typename Map::iterator findIn(Map *map, tagDDSortedReferences *key)
 {
-    return map->find((tagDDSortedReferences *const &)slot);
-}
-template <class Map> static __forceinline bool isEnd(Map *map, void *&slot, const typename Map::iterator &position)
-{
-    slot = map->end()._Ptr;
-    return position == (const typename Map::iterator &)slot;
+    return map->find(key);
 }
 
+// Notes the base and the offset of one subscript for its group; false when it contradicts what is known already.
 // A function of its own: the variables whose address is taken share their stack slots with those of the caller.
 __forceinline bool DataDependence::addSubscript(Tuple *t, tagDDSortedReferences *group, Subscript *first,
                                                 DDRuntimeChecks *checks)
@@ -158,15 +208,15 @@ __forceinline bool DataDependence::addSubscript(Tuple *t, tagDDSortedReferences 
     char level = 0;
     if (!DD_RuntimeChecksParseSubscript(t, first, &offset, &base, &level))
         return false;
-    void *slot = group;
+    tagDDSortedReferences *key = group;         // named before the map is read, which is the order of the original
     CoefficientMap *coefficients = checks->coefficients;
-    CoefficientMap::iterator known = findIn(coefficients, slot);
-    if (isEnd(coefficients, slot, known)) {
+    CoefficientMap::iterator known = coefficients->find(key);
+    if (known == coefficients->end()) {
         Tuple *variable = base;
         if (variable && !VECT_ScalarIsInvariantUserVar(variable, t))
             return refuse(t, 0x5f);
         Coefficient *coefficient = (Coefficient *)getmem(33, sizeof(Coefficient));
-        char depth = readOnce(level);
+        char depth = level;
         coefficient->base = variable;
         coefficient->level = depth;
         checks->coefficients->insert(std::make_pair(group, coefficient));
@@ -179,27 +229,24 @@ __forceinline bool DataDependence::addSubscript(Tuple *t, tagDDSortedReferences 
                 return refuse(t, 0x63);
         }
     }
-    RangeMap *ranges = readOnce(checks->ranges);
-    slot = group;
-    RangeMap::iterator range = findIn(ranges, slot);
-    if (isEnd(checks->ranges, slot, range)) {
-        int value = offset;
-        checks->ranges->insert(std::make_pair(group, std::make_pair(value, -value)));
+    RangeMap::iterator range = findIn(checks->ranges, group);
+    if (range == checks->ranges->end()) {
+        checks->ranges->insert(std::make_pair(group, std::make_pair(offset, -offset)));
     } else {
-        std::pair<int, int> &limits = readOnce(range._Ptr)->_Myval.second;
         int value = offset;
-        if (value > limits.first)
-            limits.first = value;
-        if (-value > limits.second)
-            limits.second = -value;
+        if (value > range->second.first)
+            range->second.first = value;
+        value = -value;
+        if (value > range->second.second)
+            range->second.second = value;
     }
     return true;
 }
 
-// @ 0x10167aa0 open 91% frame: whole body. Eleven lines leave about 18 differing instructions: frame:align=pad, the parse call's dead argument (conv ... dead=0), corder:_slot<_known<_references<_offset<_base<_group<_index<_checks, copyprop:L2#3=off, copyprop:L10#3=off, reg:_ranges=eax, reg:s1137=edx, reg:t986=edx, reg:_checks$1#3=edx, prio:_written=60, reg:_written=al. Left: the range iterator shares its slot with the first loop's i in the original; cjoin is refused (LiveOnDef: nothing stores to the iterator directly before find fills it, so it counts as live in the first loop), and a function of its own or a block for that part does not change it. Also left: mov eax, edi and cmp [ecx+0x70], 0 at the start, and two compares with 0 that use ebx here
+// @ 0x10167aa0 forced 0,1,3,4,5,6,7,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,27,35,36,41,8,64,65,42,54,55,43,44,45,46,47,48,49,51,52,53,2,28,29,34,37,39,40,50~,26,56,59,61,62,60,38,63/30,31,32,33,57,58; frame align pad; conv ?DD_RuntimeChecksParseSubscript@DataDependence@@CI_NPAVTuple@@PAUSubscript@@PAHPAPAV2@PAD@Z dead=0; prio _reference$1 42; csplit _i$1; csplit _known$1; corder _references$1 < _i$1
 bool DataDependence::DD_RuntimeChecks(Tuple *t, DDRuntimeChecks *checks)
 {
-    tagDDSortedReferences *references = originalLoop(t)->references;
+    tagDDSortedReferences *references = infoOf(outermostLoop(t))->references;
     if (!references)
         return true;
     // Worth checking only when something is written and there are two different bases.
@@ -209,12 +256,11 @@ bool DataDependence::DD_RuntimeChecks(Tuple *t, DDRuntimeChecks *checks)
     bases->pool = DependencePool;
     for (int i = 2; references[i].base; i++) {
         if (DD_SomeReferenceAppearsInLoop(t, references[i])) {
-            if (references[i].written) {
+            if (references[i].written)
                 written = true;
-            } else if (references[i].base->kind == 2) {
+            if (references[i].base->kind == 2)
                 indirect = true;
-                SbvSetBit(bases, references[i].base->sym->number);
-            }
+            SbvSetBit(bases, references[i].base->sym->number);
         }
     }
     if (!written || !indirect || SbvCount(bases) <= 1)
@@ -223,7 +269,7 @@ bool DataDependence::DD_RuntimeChecks(Tuple *t, DDRuntimeChecks *checks)
     for (int index = 2; references[index].base; index++) {
         tagDDSortedReferences *group = &references[index];
         if (DD_SomeReferenceAppearsInLoop(t, *group)) {
-            for (tagDDReference *reference = group->list; reference; reference = reference->next) {
+            for (tagDDReference *reference = group->list; exists(reference); reference = reference->next) {
                 if (!DD_ReferenceInLoop(t, reference))
                     continue;
                 if (reference->dimensions > 1)

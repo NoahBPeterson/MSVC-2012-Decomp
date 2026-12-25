@@ -69,19 +69,13 @@ struct tagMOD {
 struct tagThread {
     char field_0[0x850];
     tagMOD *module;         // 0x850
-    char field_854[0x2878 - 0x854];
-    char buf_2878[0x1020];   // 0x2878: the name being built
-    char field_3898[0xdcbc - 0x3898];
+    char field_854[0xdcbc - 0x854];
     int dcbc;               // 0xdcbc
-    char field_dc0[0xdccc - 0xdcc0];
-    tagSYMBOL **field_dccc; // 0xdccc
-    char field_dcd0[0xdcf4 - 0xdcd0];
+    char field_dcc0[0xdcf4 - 0xdcc0];
     int dcf4;               // 0xdcf4
     char field_dcf8[0xdd00 - 0xdcf8];
     int dd00;               // 0xdd00
-    char field_dd04[0xf708 - 0xdd04];
-    unsigned field_f708;    // 0xf708: the next name id
-    char field_f70c[0x1073c - 0xf70c];
+    char field_dd04[0x1073c - 0xdd04];
     volatile int phase;     // 0x1073c: the pogo pass selector
     char field_10740[0x123f4 - 0x10740];
     int field_123f4;        // 0x123f4
@@ -92,6 +86,12 @@ extern __declspec(thread) tagThread tls_0;
 struct tagThread8 {
     char field_0[0x848];
     tagMOD *module;         // 0x848
+    char field_84c[0x2870 - 0x84c];
+    char name[0x1020];      // 0x2870: the name being built
+    char field_3890[0xdcc4 - 0x3890];
+    tagFUNC *func;          // 0xdcc4: the current function
+    char field_dcc8[0xf700 - 0xdcc8];
+    unsigned nextNameId;    // 0xf700
 };
 extern __declspec(thread) tagThread8 tls_8;
 
@@ -213,7 +213,7 @@ void __fastcall dop2_EncodeAndRelated(tagFUNC *func)
 }
 
 // ---- namestring2 ----
-int our_ltoa(long value, char *out, int capacity, int);
+int our_ltoa(long value, char *out, int capacity, int radix);
 char *GetShortFunctionName(tagSYMBOL *sym, tagFUNC *func);
 unsigned long SSGetFunctionAssignedID(tagSYMBOL *sym);
 
@@ -231,120 +231,127 @@ static __forceinline unsigned LabelBit(tagSYMBOL *sym, int bit)
     return v;
 }
 
-static __forceinline tagMOD *CurrentModule()
-{
-    tagMOD *mod = tls_0.module;
-    __assume(mod != (tagMOD *)1);
-    return mod;
-}
-
-// How much of a name the module keeps; each use reads it again.
+// How much of a name the module keeps. Read through the local reference, the field's offset has a register that the
+// three reads share, as in the original.
 static __forceinline unsigned NameLimit(tagMOD *mod)
 {
-    __assume(mod != 0);
-    return mod->field_38c;
+    unsigned &limit = mod->field_38c;
+    return limit;
 }
 
-// @ 0x101206c0 open 82% regalloc: the original reads fs:[0x2c] and _tls_index again in each arm, takes one pointer to the thread block there and keeps a zero in ebx; this build keeps the table and the index in ebx and edi for the whole function, so a third stack slot is needed. A pointer of its own (tls) in the arms that call something is closer; volatile reads of the module, the numbers read again and a speed or size build do not change the registers, and forcing both values to memory (spill) only moves the loads
+// The thread's state. Through this pointer the uses share the block's address and each adds its member's offset; with
+// tls_8 named at every use they share the address of `name` instead.
+static __forceinline tagThread8 &State()
+{
+    tagThread8 *state = &tls_8;
+    return *state;
+}
+
+// @ 0x101206c0 forced 0,1,2,3,6,7,8,10,11,13,30,31,32,68,69,14,19,26,28,29,39,40,41,42,44,46,52,67,12,15,16,59,60,61,63,64,66,65,20,21,22,24,25,38,53,54,56,58,18,45,9,4,23,43,57,62/36,5,17,27,33,34,35,37,47,48,49,50,51,55; conv ?our_ltoa@@YIHJPADHH@Z dead=3; prio _shortSym$1 43; reg _shortSym$1#1 ebx
 char *namestring2(tagSYMBOL *sym, unsigned char longName)
 {
-    const unsigned size = sizeof tls_0.buf_2878;
+    const unsigned size = sizeof tls_8.name;
     bool unnamed = false;
     if (sym->name) {
         if (strlen(sym->name) >= size)
             assert(g_10018870, 0xbd6);
-        tagThread *tls = &tls_0;
-        strcpy_s(tls->buf_2878, size, sym->name);
-        if (tls->module && NameLimit(CurrentModule()) > 0) {
-            if (NameLimit(CurrentModule()) >= size)
+        strcpy_s(State().name, sym->name);
+        if (State().module && NameLimit(State().module) > 0) {
+            if (NameLimit(State().module) >= size)
                 assert(g_10018870, 0xbe0);
-            tls->buf_2878[NameLimit(CurrentModule())] = 0;
+            State().name[NameLimit(State().module)] = 0;
         }
-        if (tls->buf_2878[0] == '?')
-            return tls->buf_2878;
+        if (State().name[0] == '?')
+            return State().name;
     }
-    switch (sym->field_34) {
-    case 1:
-        if (sym->name) {
-            unsigned kind = (sym->field_3f >> 1) & 7;
-            if (kind != 1 && kind != 3)
-                return tls_0.buf_2878;
-            tagThread *tls = &tls_0;
-            unsigned len = strlen(tls->buf_2878);
-            if (len + 1 >= size)
-                assert(g_10018870, 0xc09);
-            strcpy_s(tls->buf_2878 + len, size - len, "$");
-            if (sym->field_63 <= 2)
-                return tls_0.buf_2878;
-            break;
-        } else {
-            const char *prefix = "T";
-            switch ((char)sym->field_35) {
-            case '$': prefix = "S"; break;
-            case '%': prefix = "SG"; break;
+    // `continue` leaves the name as it stands; `break` in the switch goes on to the number that makes it unique.
+    do {
+        unsigned len;
+        unsigned long id;
+        switch (sym->field_34) {
+        case 1:
+            if (sym->name) {
+                unsigned kind = (sym->field_3f >> 1) & 7;
+                if (kind != 1 && kind != 3)
+                    continue;
+                len = strlen(State().name);
+                if (len + 1 >= size)
+                    assert(g_10018870, 0xc09);
+                strcpy_s(State().name + len, size - len, "$");
+                if (sym->field_63 <= 2)
+                    continue;
+                break;
+            } else {
+                const char *prefix = "T";
+                switch ((char)sym->field_35) {
+                case '$': prefix = "S"; break;
+                case '%': prefix = "SG"; break;
+                }
+                id = (sym->field_36 & 0x20) ? sym->hash : SSGetFunctionAssignedID(sym);
+                sprintf_s(State().name, "$%s%u", prefix, id);
+                continue;
             }
-            unsigned long id = (sym->field_36 & 0x20) ? sym->hash : SSGetFunctionAssignedID(sym);
-            sprintf_s(tls_0.buf_2878, "$%s%u", prefix, id);
-            return tls_0.buf_2878;
+        case 3:
+            if (sym->field_35 == 0) {
+                if (strlen(State().name) >= size - 1)
+                    assert(g_10018870, 0xc24);
+                strcat_s(State().name, "$");
+            } else if (sym->field_35 == 'Z') {
+                strcpy_s(State().name, "__annotation$");
+            } else {
+                if (sym->name)
+                    continue;
+                unnamed = true;
+            }
+            break;
+        case 4:
+            if (!sym->name) {
+                State().name[0] = '$';
+                State().name[1] = 'E';
+                our_ltoa(sym->hash, State().name + 2, size - 2, 10);
+            }
+            continue;
+        default:
+            continue;
         }
-    case 3:
-        if (sym->field_35 == 0) {
-            if (strlen(tls_0.buf_2878) >= size - 1)
-                assert(g_10018870, 0xc24);
-            strcat_s(tls_0.buf_2878, size, "$");
-        } else if (sym->field_35 == 'Z') {
-            strcpy_s(tls_0.buf_2878, size, "__annotation$");
-        } else {
-            if (sym->name)
-                return tls_0.buf_2878;
-            unnamed = true;
-        }
-        break;
-    case 4:
-        if (!sym->name) {
-            tls_0.buf_2878[0] = '$';
-            tls_0.buf_2878[1] = 'E';
-            our_ltoa(sym->hash, tls_0.buf_2878 + 2, size - 2, 0);
-        }
-        return tls_0.buf_2878;
-    default:
-        return tls_0.buf_2878;
-    }
 
-    tagThread *tls = &tls_0;
-    unsigned len = strlen(tls->buf_2878);
-    if (unnamed) {
-        const char *prefix = "N";
-        if (LabelBit(sym, 4))
-            prefix = "C";
-        else if (LabelBit(sym, 2))
-            prefix = "L";
-        if (longName) {
-            tagSYMBOL *shortSym = 0;
-            if (sym->field_36 & 0x20)
-                shortSym = (tagSYMBOL *)sym->field_4a;
-            else if (tls->field_dccc)
-                shortSym = *tls->field_dccc;
-            unsigned long id = sym->field_43;
-            sprintf_s(tls->buf_2878, "$L%s%u@%s", prefix, id, GetShortFunctionName(shortSym, 0));
+        len = strlen(State().name);
+        if (unnamed) {
+            const char *prefix = "N";
+            if (LabelBit(sym, 4))
+                prefix = "C";
+            else if (LabelBit(sym, 2))
+                prefix = "L";
+            if (longName) {
+                tagSYMBOL *shortSym = 0;
+                tagFUNC *func = 0;
+                if (sym->field_36 & 0x20) {
+                    shortSym = (tagSYMBOL *)sym->field_4a;
+                } else {
+                    func = State().func;
+                    if (func)
+                        shortSym = func->symbol;
+                }
+                id = sym->field_43;
+                sprintf_s(State().name, "$L%s%u@%s", prefix, id, GetShortFunctionName(shortSym, func));
+            } else {
+                sprintf_s(State().name, "$L%s%u", prefix, sym->field_43);
+            }
+            continue;
+        }
+        if (sym->field_34 == 3) {
+            if (sym->field_43 == 0) {
+                unsigned next = State().nextNameId;
+                State().nextNameId = next + 1;
+                sym->field_43 = next;
+            }
+            id = sym->field_43;
         } else {
-            sprintf_s(tls->buf_2878, "$%s%u", prefix, sym->field_43);
+            id = SSGetFunctionAssignedID(sym);
         }
-        return tls->buf_2878;
-    }
-    unsigned long id;
-    if (sym->field_34 == 3) {
-        id = sym->field_43;
-        if (id == 0) {
-            id = tls->field_f708;
-            tls->field_f708 = id + 1;
-            sym->field_43 = id;
-        }
-    } else {
-        id = SSGetFunctionAssignedID(sym);
-    }
-    our_ltoa(id, tls->buf_2878 + len, size - len, 0);
-    return tls->buf_2878;
+        our_ltoa(id, State().name + len, size - len, 10);
+    } while (0);
+    return State().name;
 }
 
 // ---- LtcgProcessSection ----

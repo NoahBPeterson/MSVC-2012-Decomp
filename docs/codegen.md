@@ -300,6 +300,11 @@ The check compares mangled names, so a callee declared with other types is a dif
     `CHECKED_READ` changes nothing) are exact with it and no line. In `GoptRevertMinMaxOpquestion` (0x1018eb30) the
     second read comes out as the original's copy of the register. It does not keep a shared *address* apart: for a
     member of the thread's state, take the reference to the whole state (`und_namew`, 0x100fa9c0).
+* `mov ecx, 0x360`, then `[eax+ecx+3]` and `[eax+ecx+4]`, where ours has `[eax+0x363]` and `[eax+0x364]`: two members of an
+  inner struct share the inner struct's offset. The accessor has to put the inner struct's address in a local of its own,
+  `Features *features = &module->features; return features;`; with `return &module->features;` c2 adds the offsets up.
+  Measured with and without the local in `VECT_IsaRuntimeChecks` (0x101b1280), `CgiRequireScalarStoresForPacking`
+  (0x101b40e0) and `CgiInsertInstrAvailableForPacking` (0x101b3760).
 * `mov al, [m] / test al, al` where ours has `cmp byte ptr [m], 0`, or a `movzx` of its own before a shift or a test: an
   `__assume` between the read and its use keeps c2 from folding them. In an accessor, `unsigned char mark = x->mark;
   __assume(x != 0); return mark;` (0x100ed270); on the value itself, `unsigned bits = byte; __assume(bits < 256);`

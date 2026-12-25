@@ -85,9 +85,10 @@ tagSYMBOL *newnametabwithname(char *, tagSYMTAB *, unsigned, long, unsigned shor
                               unsigned char, int, int);
 void RgnMdMakeSymName(tagSYMBOL *, const char *, const char *, int);
 void SsrChangeAlignment(tagSYMBOL *, unsigned char);
-tagFUNCLOC *UWGetFuncLoc(Tuple *);
 template<int pool, class T> T *AllocateArray(unsigned);
-void RgnMdEmitSepCodeIpToStateMap(Tuple *, Tuple *, int *, initil ***, int *);
+// It keeps none of the addresses it gets (its body is in ipstatemap.cpp), which the link of the original knew: count
+// stays in a register up to that call.
+__declspec(noalias) void RgnMdEmitSepCodeIpToStateMap(Tuple *, Tuple *, int *, initil ***, int *);
 initil *new_init(INIT_TYPE);
 initil **InitCreateSymbolicSubrec(initil **, tagSYMBOL *, long, char, INIT_TYPE);
 initil *put_init(initil *, tagSYMBOL *);
@@ -136,10 +137,11 @@ static __forceinline bool IsFunclet(int kind)
     return kind == 7 || kind == 8 || kind == 5 || kind == 6;
 }
 
-// Read again at each use in the original, which could keep it in a register: hence the volatile.
+// Read again at each use in the original. Through a reference it is; two plain reads become one.
 static __forceinline int NoFunclets()
 {
-    return *(volatile int *)&tls_0.noFunclets;
+    auto &value = tls_0.noFunclets;
+    return value;
 }
 
 static __forceinline tagFUNCLOC *LocationOf(Tuple *t)
@@ -147,7 +149,20 @@ static __forceinline tagFUNCLOC *LocationOf(Tuple *t)
     return t->field_2c == -1 ? 0 : &tls_0.locations[t->field_2c];
 }
 
-// @ 0x10115060 open 90% regalloc: with frame align on and the reads of tls.noFunclets kept apart about 50 of 330 instructions differ; the original gives pieces ebx and current esi but for the block that appends a state, where ebx is the constant 4 and esi the new list end (both variables on the stack there); prio lines that put pieces, t and current first give the registers, not this split
+// The function of unwindmd/locations.cpp, for the link to see that it writes no memory.
+__declspec(noinline) tagFUNCLOC *UWGetFuncLoc(Tuple *t)
+{
+    return LocationOf(t);
+}
+
+// The offset of an instruction from the start of its function. The byte is read before the call.
+static __forceinline int UWGetTupleOffset(Tuple *t)
+{
+    unsigned char past = *(unsigned char *)&t->field_24;
+    return UWGetFuncLoc(t)->offset - past;
+}
+
+// @ 0x10115060 forced 0,1,2,3,4,18,19,20,5,6,28,8,9,10,11,12,13,14,15,16,17,34,35,36,40,41,21,22,23,24,29,38,31,25,26,27,32,33,39,37,7,30/42,43,44,45,46,47,48,49,50,51,52,53,54,55,58,56,57; frame align on; speed off; counts entry=1000 fill L19#1=1/0 L57#1=1/0 L60#1=0/1 L63#1=0/1 L73#1=0/1 L48#1=9/1 L17#1=2/1 L35#1=1/1; prio _pieces$1 50; reg t819 eax
 void RgnMdEmitIpToStateMap(initil ***record, tagFUNC *func)
 {
     initil *head = new_init(INIT_0);
@@ -158,9 +173,9 @@ void RgnMdEmitIpToStateMap(initil ***record, tagFUNC *func)
     Tuple **ends = AllocateArray<8, Tuple *>(0xff);
     ends[0] = 0;
     starts[0] = 0;
-    RegionList *next = func->regions;
     int count = 0;
     int state = -2;
+    RegionList *next = func->regions;
     tagFUNC *saved = tls_0.func;
     tagFUNC *current = func;
     do {
@@ -185,11 +200,10 @@ void RgnMdEmitIpToStateMap(initil ***record, tagFUNC *func)
                     int newState = LocationOf(t)->state;
                     if (newState != state && newState != -2) {
                         state = newState;
-                        tail = InitCreateSymbolicSubrec(tail, current->symbol,
-                                                        UWGetFuncLoc(t)->offset - *(unsigned char *)&t->field_24, 4,
-                                                        handlerReference);
-                        SET_INT(tail, newState);
-                        tail = &(*tail)->next;
+                        int offset = UWGetTupleOffset(t);
+                        initil **spot = InitCreateSymbolicSubrec(tail, current->symbol, offset, 4, handlerReference);
+                        SET_INT(spot, newState);
+                        tail = &(*spot)->next;
                         at = tail;
                         count++;
                     }
@@ -213,7 +227,9 @@ void RgnMdEmitIpToStateMap(initil ***record, tagFUNC *func)
         bool defer = SymbolEmission::DeferSymbolEmission.value;
         tagMEMPOOL pool = defer ? POOL_4 : POOL_0;
         tagSYMTAB *symtab = defer ? &Symtab0 : tls_0.symtab;
-        tagSYMBOL *map = newnametabwithname(0, symtab, 6, count * 8, 4, pool, 4, 0x80, 0, 0, 0);
+        unsigned size = count * 8;
+        __assume(size != 0);                         // computed before the arguments are pushed
+        tagSYMBOL *map = newnametabwithname(0, symtab, 6, size, 4, pool, 4, 0x80, 0, 0, 0);
         RgnMdMakeSymName(map, "ip2state", func->symbol->name, 0);
         map->section = tls_0.owner->symbol->info->section;
         SymbolEmission::AssociateInitSymbol(map);
@@ -240,4 +256,15 @@ void RgnMdEmitIpToStateMap(initil ***record, tagFUNC *func)
         (**record)->value = 0;
         *record = &(**record)->next;
     }
+}
+
+// Not a function of the original. It stands for the only caller, RgnMdEmitCppFuncInfoStruct (subq_10115390.cpp), of
+// which this is the part around the call: the link sees that 'record' is the address of a local, which no store into an
+// initialiser changes.
+initil **EmitIpToStateMapInto(initil **tail, tagFUNC *func)
+{
+    initil **at = tail;
+    RgnMdEmitIpToStateMap(&at, func);
+    *at = new_init(INIT_1);
+    return at;
 }

@@ -163,17 +163,19 @@ int __fastcall MscCompareSymPriority(tagSYMLIST *a, tagSYMLIST *b);
 #define LARGER(a, b) ((a) > (b) ? (a) : (b))
 
 // Whether a symbol fits into the gap at the segment's end and leaves less of it.
-// Reads the size again at each use, as the original does.
+// Read through a reference the size is loaded again at each use, as in the original.
 static __forceinline int UsedSize(tagSYMBOL *segment)
 {
-    return *(volatile int *)&segment->field_18;     // the original loads it again at each use
+    int &size = segment->field_18;
+    return size;
 }
 static __forceinline unsigned char ShouldFillGap(tagSYMBOL *segment, int align, int size, int fill)
 {
     int mask = align - 1;
     int gap = (align - UsedSize(segment)) & mask;
-    int rest = (align - size - UsedSize(segment)) & mask;
-    if (!((fill - 1) & UsedSize(segment)) && rest < gap)
+    int left = align - size;
+    int rest = (left - UsedSize(segment)) & mask;
+    if (!((fill - 1) & segment->field_18) && rest < gap)
         return 1;
     return 0;
 }
@@ -181,7 +183,7 @@ static __forceinline unsigned char ShouldFillGap(tagSYMBOL *segment, int align, 
 static __forceinline int DeletesUnreferenced(tagSYMLIST *p)
 {
     int deleted = 0;
-    while (p && !deleted) {
+    while (!deleted && p) {
         tagSYMLIST *next = p->next;
         deleted = MscDeleteUnrefSsr(p->symbol);
         p = next;
@@ -189,8 +191,24 @@ static __forceinline int DeletesUnreferenced(tagSYMLIST *p)
     return deleted;
 }
 
+// The empty list leaves first, with a zero of its own: c2 lifts the two zeros above the test and stores the result once
+// behind both ways out. With one zero in front of a while loop there are two stores.
+static __forceinline tagSYMLIST *ReverseList(tagSYMLIST *list)
+{
+    if (!list)
+        return 0;
+    tagSYMLIST *reversed = 0;
+    do {
+        tagSYMLIST *next = list->next;
+        list->next = reversed;
+        reversed = list;
+        list = next;
+    } while (list);
+    return reversed;
+}
+
 // misc.obj: place the pending symbols of every segment in ToBeAllocatedSegs, segment by segment.
-// @ 0x10122980 open 90% regalloc: same calls, tests and loops; the original keeps the segment, the alignment and its mask on the stack (frame 0x44 against 0x3c); recalcload _mask$1 off, and _segment$1 in edi with _head$1 in esi help, but fit with 400 seconds did not settle the rest; the block order differs too
+// @ 0x10122980 forced 0,10,11,12,13,14,15,22,23,24,25,26,27,55,56,57,33,34,35,5,3,6,1,2,7,8,50,51,9,52,86,36,37,53,54,28,29,30,83,31,81,82,84,38,39,32,16,17,18,69,70,40,41,42,72,44,45,46,47,49,19,20,58,60,61,62,63,76,77,65,80,88,89,64,78,79,90,59,43,21,4,66,67,68,91,73,74,75,48~,71,93,85,92/87,94,95,96,97; counts entry=1000000 bi@49.0=0:0:0 bi@97.0=0:0:0 v@1=2:500,4:20,6:30,10:300 L74#1=1/99 fill; speed off; frame align pad; reg _size$1 ebx; reg _segment$1#1 edi; prio _segment$1 34; reg _newAlign$1#1 ecx; reg _offset$1 ebx; reg _sym$1#1 ecx; reg _sym$1#2 eax; swap 47; reg _segment$1#2 ecx; spill _segment$1#3; corder _smallestSize$1 < _newSize$1 < _align$1 < _list$1 < _smallestAlign$1 < _segment$1 < _tail$1
 tagSYMLIST *__fastcall MscAllocateSegments(tagSYMLIST *list)
 {
     tagSYMLIST *tail = MscListGetTail(list);
@@ -203,13 +221,7 @@ tagSYMLIST *__fastcall MscAllocateSegments(tagSYMLIST *list)
         tagSYMLIST *head;
         switch (segment->kind) {
         case 1: case 3: case 4: case 0xe: case 0x10: case 0x22: case 0x23: case 0x24:
-            head = 0;
-            for (tagSYMLIST *p = segment->pending; p; ) {
-                tagSYMLIST *next = p->next;
-                p->next = head;
-                head = p;
-                p = next;
-            }
+            head = ReverseList(segment->pending);
             break;
         default:
             head = MscMergeSort(segment->pending, MscCompareSymPriority, (tagSYMLIST **)0);
@@ -219,10 +231,10 @@ tagSYMLIST *__fastcall MscAllocateSegments(tagSYMLIST *list)
         int skip = 0;
         while (head) {
             tagSYMBOL *sym = head->symbol;
-            int align = MdmDataAlignment(sym);
-            int mask = align - 1;
-            unsigned offset;
-            while ((offset = UsedSize(segment)) & mask) {
+            unsigned align = MdmDataAlignment(sym);
+            while (segment->field_18 & (align - 1)) {
+                unsigned offset = segment->field_18;
+                unsigned mask = align - 1;
                 unsigned newSize = (unsigned)-1, newAlign = (unsigned)-1;
                 unsigned gap;
                 int fits = smallestAlign != -1 && (gap = mask & offset) > 0 && !(offset & ((gap - 1) & mask))
@@ -241,10 +253,9 @@ tagSYMLIST *__fastcall MscAllocateSegments(tagSYMLIST *list)
                     int size = candidate->field_1c;
                     newSize = SMALLER(newSize, LARGER(size, candidateAlign));
                     newAlign = SMALLER(newAlign, candidateAlign);
-                    unsigned char fills = partial ? MscShouldFillGapPartially(segment->field_18, align, size, candidateAlign)
-                                       : ShouldFillGap(segment, align, size, candidateAlign);
-                    int fill = fills;
-                    __assume(fill < 256);
+                    int fill = !partial ? ShouldFillGap(segment, align, size, candidateAlign)
+                                        : MscShouldFillGapPartially(segment->field_18, align, size, candidateAlign);
+                    __assume(fill < 256);    // keeps the widening of the byte result, as in the original
                     if (fill)
                         break;
                     before = p;

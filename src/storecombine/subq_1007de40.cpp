@@ -1,147 +1,100 @@
-// build: /O2
-// PpSsaCombineStores: SSA store combining over a function's instruction list.
-struct tagBV;
+// The driver of the SSA store combining: it offers every store of a function to PpSsaBlockSIMD, and goes over the
+// function again, up to four times in all, as long as something was combined.
+#include "tuple.h"
 
-class TupleType {
-public:
-    unsigned bits;
-};
-
-class Tuple {
-public:
-    void *vtable;                 // 0x00
-    Tuple *next;                  // 0x04
-    unsigned opcode;              // 0x08
-    unsigned char kind;           // 0x0c
-    unsigned char flags;          // 0x0d
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;               // 0x10
-    unsigned field_14;
-    Tuple *prev;                  // 0x18
-    unsigned operandFlags;        // 0x1c
-    unsigned short line;          // 0x20
-    unsigned short symbolTag;
-    int field_24;
-    int field_28;
-    int field_2c;
-    Tuple *src;                   // 0x30
-    Tuple *dst;                   // 0x34
-};
-
-struct InstrNode {
-    int field_0;
-    Tuple *tuple;                 // 0x04
-};
-struct InstrList {
+struct tagBLOCK {
     char field_0[0x1c];
-    InstrNode *first;             // 0x1c
-    Tuple *last;                  // 0x20
+    Tuple *firstTuple;              // 0x1c
+    Tuple *lastTuple;               // 0x20
 };
-struct tagFUNCDATA {
-    InstrList *field_0;           // 0x00
-    InstrList *field_4;           // 0x04
+struct tagFLOW {
+    tagBLOCK *firstBlock;           // 0x00
+    tagBLOCK *lastBlock;            // 0x04
 };
 struct tagFUNC {
     char field_0[8];
-    tagFUNCDATA *field_8;          // 0x08
+    tagFLOW *flow;                  // 0x08
     char field_c[0x3c];
-    unsigned field_48;            // 0x48
+    int firstLine;                  // 0x48
 };
 
-extern void *g_103e7370;
-extern void *g_103e736c;
-extern void *g_103e7368;
-extern char g_1007e0b8[];
-extern void *g_1007e0a8[];
-
+extern TupleType g_103e7370, g_103e736c, g_103e7368;
 extern __declspec(thread) int tls_1073c;
-extern __declspec(thread) int tls_dc50;
-extern __declspec(thread) int tls_dcb0;
-extern __declspec(thread) unsigned short tls_dcbc;
+extern __declspec(thread) unsigned tls_dc50;    // number of blocks
+extern __declspec(thread) int tls_dcb0;         // the current source line
+extern __declspec(thread) int tls_dcbc;         // the same, counted from the function's first line
 
-int EquivType(TupleType *, void *);
-int PpSsaBlockSIMD(Tuple *, int *);
+int PpSsaBlockSIMD(Tuple *t, Tuple **out);
 
-// The type of a leaf is one of the three accepted base classes, or an aggregate within 16 bytes.
-static __forceinline int LeafTypeOk(Tuple *leaf)
+static __forceinline unsigned short Size(const TupleType &type)
 {
-    TupleType *type = &leaf->type;
-    if (EquivType(type, g_103e7370))
-        return 1;
-    if (EquivType(type, g_103e736c))
-        return 1;
-    if (EquivType(type, g_103e7368))
-        return 1;
-    unsigned cls = (type->bits >> 0xc) & 0x1f;
-    if (cls == 0xc)
-        return (type->bits & 0xfff) <= 0x10;
-    if (cls == 0xd)
-        return (type->bits & 0xfff) <= 0x10;
-    if (cls == 0xe)
-        return (type->bits & 0xfff) <= 0x10;
-    return 0;
+    return type.bits & 0xfff;
 }
 
-static __forceinline int IsStoreOpcode(unsigned op)
+// The same test as in PpSsaIsCandidateStore (subq_1007e6b0.cpp). Without the assertion c2 shares the
+// member's offset 16 with the size limit 16.
+static __forceinline bool IsVectorLeaf(Tuple *t)
 {
-    switch (op) {
-    case 0x326:
-    case 0x327:
-    case 0x32a:
+    const TupleType &type = t->type;
+    __assume(&type != 0);
+    return TupleType::EquivType(type, g_103e7370) ||
+           TupleType::EquivType(type, g_103e736c) ||
+           TupleType::EquivType(type, g_103e7368) ||
+           (type.BaseType() == 0xc && Size(type) <= 16) ||
+           (type.BaseType() == 0xd && Size(type) <= 16) ||
+           (type.BaseType() == 0xe && Size(type) <= 16);
+}
+
+// The opcodes, and the tests for each, are those of PpSsaIsCandidateStore.
+static __forceinline bool MayCombine(Tuple *t)
+{
+    switch ((unsigned)t->opcode) {
+    case 0x151: case 0x33c:
+        if (!IsVectorLeaf(t->src) || !IsVectorLeaf(t->dst))
+            return false;
+        // fall through
+    case 0x154: case 0x159: case 0x33e: case 0x342:
+        if (Size(t->type) >= 16)
+            return false;
+        break;
+    case 0x13b: case 0x13c: case 0x13d: case 0x142: case 0x143:
+    case 0x15e: case 0x15f: case 0x326: case 0x327: case 0x344: case 0x345:
     case 0x32b:
-    case 0x345:
-        return 1;
-    case 0x33c:
-        return 1;
-    case 0x33e:
-    case 0x342:
-        return 1;
-    case 0x343:
-    case 0x344:
-        return 0;
+        break;
+    case 0x32a:     // a group of its own: the original compares 0x32a and 0x32b one by one
+        break;
     default:
-        return op >= 0x13b && op <= 0x15f;
+        return false;
     }
+    return true;
 }
 
-// @ 0x1007de40 open 52% layout: /O2 is the build that matches best and the leaf-type helper is inlined twice as in the original, but the switch's case bodies (jump table g_1007e0a8/g_1007e0b8) are only sketched; then the profile's block order and the and esp,-8 frame
-void __fastcall PpSsaCombineStores(tagFUNC *func)
+// @ 0x1007de40 forced 0,1,2,3,4,5,6,7,8,9,10,19,49,50,51,52,53,54,55,11,45,46,47,12,13,14,15,16,17,18~,41,42,44~,20,21,22,23,26,27,29,30,31,32,33,34,37,38,40,48,43/24,25,28,35,36,39; frame align on; reg _func$1 ecx; reg t473 ecx
+void PpSsaCombineStores(tagFUNC *func)
 {
-    if (tls_1073c == 1)
+    if (tls_1073c == 1 || tls_dc50 >= 2000)
         return;
-    if (tls_dc50 >= 0x7d0)
-        return;
-    int tries = 0;
-    unsigned mask = 0xfff;
-    for (;;) {
-        int changed = 0;
-        Tuple *last = func->field_8->field_4->last;
-        for (Tuple *t = func->field_8->field_0->first->tuple; t != last; t = t->next) {
-            if (!(t->flags & 1))
+    int round = 0;
+    int changed;
+    do {
+        changed = 0;
+        Tuple *last = func->flow->lastBlock->lastTuple;
+        Tuple *next;
+        for (Tuple *t = func->flow->firstBlock->firstTuple->next; t != last; t = next) {
+            next = t->next;
+            if (!(t->flags & TUPLE_IS_INSTR))
                 continue;
             tls_dcbc = t->line;
-            if (t->line == 0)
+            if (t->line)
+                tls_dcb0 = func->firstLine + t->line;
+            if (!MayCombine(t))
                 continue;
-            tls_dcb0 = t->line + func->field_48;
-            if (!IsStoreOpcode(t->opcode))
-                continue;
-            if (!LeafTypeOk(t->src))
-                continue;
-            if (!LeafTypeOk(t->dst))
-                continue;
-            int out = 0;
-            if (PpSsaBlockSIMD(t, &out)) {
+            Tuple *resume;
+            if (PpSsaBlockSIMD(t, &resume)) {
                 changed = 1;
-                if (out != 0) {
-                    t = (Tuple *)out;
-                    continue;
-                }
+                if (resume)
+                    next = resume;
             }
         }
-        tries++;
-        if (tries >= 4 || !changed)
-            return;
-    }
-    (void)mask;
+    } while (++round < 4 && changed);
 }

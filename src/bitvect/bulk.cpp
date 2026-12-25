@@ -91,9 +91,39 @@ __forceinline void SbvCopy(tagBV *dst, tagBV *src)
     }
 }
 
+// Inlined SbvAlloc of the last loop: it reaches the free lists through the thread block itself, so its refill is a
+// helper of its own (the spelling of SbvGetOrAddNode in insert.cpp).
+static __forceinline tagSBV *refillPool(int pool)
+{
+    tagSBV *node = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
+    tagSBV *item = node + 1;
+    tls_450.first[pool] = item;
+    tagSBV *end = node + 9;
+    while (item < end) {
+        item->next = item + 1;
+        ++item;
+    }
+    tls_450.last[pool] = end;
+    end->next = 0;
+    return node;
+}
+
+static __forceinline tagSBV *appendNode(tagBV *bv)
+{
+    tagSBV *node = tls_450.first[bv->pool];
+    if (node)
+        tls_450.first[bv->pool] = node->next;
+    else
+        node = refillPool(bv->pool);
+    node->firstBit = 0;
+    node->next = 0;
+    node->bits = 0;
+    return node;
+}
+
 // Merge sorted bases. Insert missing words before the current destination,
 // then append all source words remaining when the destination runs out.
-// @ 0x100d6470 open 88% regalloc: with registers forced only cold parts still differ. With SbvFreeNode kept a call in the inlined SbvCopy (inline ...=no), counts entry=1000 fill L14#1=9/1 L15#1=1/9 L27#1=9/1, base first in ebx, dst last in ebx, link ebx, and SbvCopy's s first in esi, prev first in edi, p last in ecx (its variables need names of their own for that), both loops, the copy and the insertion come out nearly as in the original. Left: the registers of the three refills, the last loop's refill (it computes base + pool * 4 once, for first and last) and the block order
+// @ 0x100d6470 forced 0,1,2,20,21,22,23,24,3,26,27,28,4,5,6,7,8,9,10,11,12,13,14,25,29,33,30,31,32~,15,16,17,18,19,34,35,36,37,38,39,40,41,42/43,44,45; inline ?SbvFreeNode@@YIXPAUtagBV@@PAUtagSBV@@@Z no; counts entry=100000 fill @1=9 @2=1 @9=1 @10=99 @13=1 @14=9 @17=9 @18=1 @25=9 @26=1 @29=9 @30=1; reg _base$1 ebx; prio _base$1 first; prio _dst$1 last; prio _state$1#1 24; prio _state$1#2 40; reg _node$1#1 ecx; reg __tls_array$2#2 edx; reg _link$1#2 eax; order 6 10 < 8; order 10 4 < 3 < 1; order 10 6 < 7 < 2; lines docs/forced/100d6470.txt
 void SbvOr(tagBV *dst, tagBV *src)
 {
     if (!dst->head) {
@@ -118,12 +148,17 @@ void SbvOr(tagBV *dst, tagBV *src)
             }
             p->bits |= s->bits;
             s = s->next;
+            link = &p->next;
+            p = *link;
+        } else {
+            // Both cases step on for themselves. c2 merges the two tails late; with a single one after the `if` it
+            // stores the first link from another register and gives the variables other stack slots.
+            link = &p->next;
+            p = *link;
         }
-        link = &p->next;
-        p = *link;
     } while (p);
     while (s) {
-        tagSBV *node = allocateNode(dst);
+        tagSBV *node = appendNode(dst);
         node->firstBit = s->firstBit;
         node->bits = s->bits;
         *link = node;

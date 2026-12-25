@@ -1,116 +1,69 @@
-// Whether a symbol is a bad single-register candidate in a multiplication chain.
+// Whether the uses of a symbol make it a bad candidate for the strength reduction of a multiplication.
+#include "accessors.h"
 #include "tuple.h"
 
-struct tagSYMUses {
-    char field_0[0x5c];
-    void *field_5c;                 // the uses of the symbol
+enum { OP_ASSIGN = 0x510, OP_ADD = 0x52c, OP_SUB = 0x52d };
+
+// A node of the list of instructions that use a symbol.
+struct SRUse {
+    SRUse *next;
+    Tuple *tuple;
 };
 
-struct tagSRUse {
-    tagSRUse *field_0;              // next use
-    Tuple *field_4;                 // the tuple that uses it
-};
-
-struct tagSYMWithFlags {
+struct SRSymbol {
     char field_0[0x1c];
-    int field_1c;
+    void *def;                      // 0x1c
+    char field_20[0x5c - 0x20];
+    SRUse *uses;                    // 0x5c
 };
 
-extern int LoptSymHasSRBlockingHshDefs(tagSYM *);
+int LoptSymHasSRBlockingHshDefs(tagSYM *sym);
 
-// @ 0x1019cfc0 open regalloc: right instructions and stack frame, but the compiler puts the use pointer in esi and the tuple in edi (the original has them the other way), and places the 0x510 block last
+// The tuples are read through accessors: they give `use` its register before `prev`, and keep the two kind tests apart.
+CHECKED_READ(opcode)
+CHECKED_READ(kind)
+CHECKED_READ(prev)
+CHECKED_READ(sym)
+CHECKED_READ(src)
+CHECKED_READ(dst)
+
+// Is the operand a register or a variable?
+static __forceinline int IsSymRef(Tuple *t)
+{
+    return (1 << Read_kind(t)) & 6;
+}
+
+// @ 0x1019cfc0 forced 0,1,17,19,21,22,23,24,27,28,2,4,5,9,3,6,7,8,10,11,12,20,25,26,18~,13,14,15,16; frame align pad
 int LoptSymIsBadSRCandidateMul(tagSYM *sym)
 {
-    volatile int found = 0;         // ebp-4
-    volatile int block = 0;         // ebp-8
-    volatile int bad = 0;           // ebp-0xc
-    Tuple *other = 0;               // ebx
-    Tuple *t = 0;                   // esi
-    tagSRUse *use = (tagSRUse *)((tagSYMUses *)sym)->field_5c;
+    int hasAdd = 0;
+    int hasCopy = 0;
+    int isBlocked = 0;
 
-    for (;;) {
-        if (!use)
-            return 0;
-        t = use->field_4;
-        if (t->opcode == 0x510) {
-            other = t->prev;
-            int matched = 0;
-            if (other->opcode == 0x52c || other->opcode == 0x52d) {
-                if (!Tuple::CmpLeafs((Tuple *)other->dst, t->src) &&
-                    !Tuple::CmpLeafs((Tuple *)t->dst, other->src))
-                    matched = 1;
+    for (SRUse *use = ((SRSymbol *)sym)->uses; use; use = use->next) {
+        Tuple *t = use->tuple;
+        if (Read_opcode(t) == OP_ASSIGN) {
+            // `tmp = x + c; x = tmp` (or `x - c`, or `c + x`) counts as an addition, any other copy does not.
+            Tuple *prev = Read_prev(t);
+            if (((Read_opcode(prev) == OP_ADD || Read_opcode(prev) == OP_SUB)
+                 && !Tuple::CmpLeafs(Read_dst(prev), Read_src(t)) && !Tuple::CmpLeafs(Read_dst(t), Read_src(prev)))
+                || (Read_opcode(prev) == OP_ADD
+                    && !Tuple::CmpLeafs(Read_dst(prev), Read_src(t))
+                    && !Tuple::CmpLeafs(Read_dst(t), Read_src(prev)->next))) {
+                hasAdd = 1;
+            } else {
+                hasCopy = 1;
+                // The original tests the kind twice.
+                if (IsSymRef(Read_src(t)) && IsSymRef(Read_src(t)) && ((SRSymbol *)Read_sym(Read_src(t)))->def)
+                    isBlocked = isBlocked || LoptSymHasSRBlockingHshDefs(Read_sym(Read_src(t)));
             }
-            if (!matched && other->opcode == 0x52c) {
-                if (!Tuple::CmpLeafs((Tuple *)other->dst, t->src) &&
-                    !Tuple::CmpLeafs((Tuple *)t->dst, ((Tuple *)other->src)->next))
-                    matched = 1;
-            }
-            if (!matched) {
-                int k = 1 << t->src->kind;
-                bad = 1;
-                if ((k & 6) == 0)
-                    break;
-                if (((1 << t->src->kind) & 6) == 0)
-                    break;
-                tagSYM *s2 = t->src->sym;
-                if (((tagSYMWithFlags *)s2)->field_1c) {
-                    if (block)
-                        block = 1;
-                    else {
-                        int r = LoptSymHasSRBlockingHshDefs(s2);
-                        if (r)
-                            block = 1;
-                        else
-                            block &= r;
-                    }
-                    break;
-                }
-                if (!found)
-                    return block;
-                return 0;
-            }
-            bad = 1;
-            other = (Tuple *)bad;
-            found = 1;
-            if (other) {
-                if (!found)
-                    return block;
-                return 0;
-            }
-            use = use->field_0;
-            continue;
+        } else if (Read_opcode(t) == OP_ADD || Read_opcode(t) == OP_SUB) {
+            hasAdd = 1;
         }
-        if (t->opcode == 0x52c) {
-            found = 1;
-            if (!found) {
-                use = use->field_0;
-                continue;
-            }
-            if (other) {
-                if (!found)
-                    return block;
-                return 0;
-            }
-            use = use->field_0;
-            continue;
-        }
-        if (t->opcode == 0x52d) {
-            found = 1;
-            if (!found) {
-                use = use->field_0;
-                continue;
-            }
-            if (other) {
-                if (!found)
-                    return block;
-                return 0;
-            }
-            use = use->field_0;
-            continue;
-        }
-        break;
+        if (hasAdd && hasCopy)
+            break;
     }
-    if (!other)
-        return 0;
-    return block;
+    if (!hasAdd && hasCopy)
+        return isBlocked;
+    return 0;
 }

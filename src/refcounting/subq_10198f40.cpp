@@ -1,99 +1,71 @@
-// refcounting.obj: RefCounting::CopySdsuLeaf - copies the definition tree of an operand leaf into the list at
-// `where` and returns the copy.
+// refcounting.obj: RefCounting::CopySdsuLeaf - replicates the definition tree of a reference instruction's operand, puts
+// the copy behind `*where` and returns the operand that reads it (the operand itself when nothing defines it).
+// build: ltcg
 
-// @ 0x10198f40 open
-struct tagSYMBOL;
-struct tagBV;
-
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
+#include "tuple.h"
 
 struct tagSYM {
     char field_0[8];
-    unsigned char kind;      // 0x08
-    unsigned char field_9;    // 0x09
-    unsigned char field_a;    // 0x0a
-    unsigned char field_b;    // 0x0b
-    tagSYM *root;            // 0x0c
-    int field_10;            // 0x10
-    int lifetime;            // 0x14
-    class Tuple *definition; // 0x18
-};
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    void *block;
-    unsigned short line;
-    unsigned short field_22;
-    tagSYM *sym;
-    tagSYM *reg;
-    tagSYM *field_2c;
-    Tuple *src;
-    Tuple *dst;
-    static Tuple *ReplaceSrc(Tuple *, Tuple *, Tuple *);
-    static Tuple *ReplaceDst(Tuple *, Tuple *, Tuple *);
-    static unsigned char QueryDefsLeaf(Tuple *, Tuple *);
-    static void InsertListAfter(Tuple *, Tuple *, Tuple *);
+    unsigned char kind;                             // 0x08
+    char field_9[0xf];
+    Tuple *definition;                              // 0x18
 };
 
 class RefCounting {
-    static Tuple *CopySdsuLeaf(Tuple *, Tuple *, Tuple **);
+    static Tuple *CopySdsuLeaf(Tuple *leaf, Tuple *ref, Tuple **where);
 };
 
-Tuple *SduReplicateDeftree(Tuple *, Tuple *, Tuple **, Tuple **);
-void SduMoveTreeAfter(Tuple *, Tuple *);
+// noalias: it stores through `first` and `last` and keeps neither address (src/sdsu/savant_b187.cpp and savant_b140.cpp),
+// as the original's whole-program link knew: `last` is not read again after the later calls.
+__declspec(noalias) Tuple *SduReplicateDeftree(Tuple *leaf, Tuple *user, Tuple **first, Tuple **last);
+void SduMoveTreeAfter(Tuple *where, Tuple *t);
 
-// Whether the leaf's kind is one of the kinds in the mask.
-static __forceinline int In(unsigned kind, int kinds)
+// The body from src/tuple/operands.cpp. The link sees that it leaves ecx and edx alone, and the caller does not load the
+// arguments of ReplaceDst and ReplaceSrc again.
+__declspec(noinline) unsigned char Tuple::QueryDefsLeaf(Tuple *instr, Tuple *leaf)
 {
-    return 1 << kind & kinds;
-}
-
-// Moves one replicated leaf's definition tree after `saved`; returns it, or 0 when the leaf is not a
-// temporary operand with a definition.
-static __forceinline Tuple *CopyOneLeaf(Tuple *leaf, Tuple *t, Tuple *saved)
-{
-    Tuple *op = leaf->src;
-    if (op && In(op->kind, 6) && op->sym->definition) {
-        Tuple *first, *last;
-        Tuple *replica = SduReplicateDeftree(t, 0, &first, &last);
-        if (In(replica->kind, 6) || replica->kind != 6) {
-        } else if (In(replica->src->kind, 6) && replica->src->sym->kind == 3 && !replica->src->sym->definition) {
-            Tuple::InsertListAfter(saved, first, last);
-            saved = last;
-        }
-        return replica;
-    }
+    for (Tuple *p = instr->dst; p; p = p->next)
+        if (p == leaf)
+            return 1;
     return 0;
 }
 
-Tuple *RefCounting::CopySdsuLeaf(Tuple *leaf, Tuple *t, Tuple **where)
+enum { KIND_INDIR = 6, SYM_AUTO = 3 };
+
+// Kinds 1 and 2: a register, which has a symbol.
+static __forceinline int IsReg(Tuple *t) { return 1 << t->kind & 6; }
+// Kinds 5 and 6: an operand with a base (src) and an index (dst).
+static __forceinline int HasBase(Tuple *t) { return 1 << t->kind & 0x60; }
+
+static __forceinline bool HasDefinition(Tuple *t)
 {
-    Tuple *saved = *where;
-    if (In(leaf->kind, 0x60)) {
-        Tuple *copy = CopyOneLeaf(leaf, t, saved);
-        if (!copy) {
-            copy = CopyOneLeaf(leaf->dst ? leaf : leaf, t, saved);
-        }
-        return copy ? copy : leaf;
+    return IsReg(t) && t->sym->definition;
+}
+
+// A register that stands for an automatic variable and has no definition of its own.
+static __forceinline bool IsUndefined(Tuple *t)
+{
+    return IsReg(t) && t->sym->kind == SYM_AUTO && !t->sym->definition;
+}
+
+// @ 0x10198f40 forced 0,7,8,22,23,1,2,3,9,12,13,14,15,20,21/4,5,6,10,11,16,17,18,19
+Tuple *RefCounting::CopySdsuLeaf(Tuple *leaf, Tuple *ref, Tuple **where)
+{
+    Tuple *after = *where;
+    if ((HasBase(leaf) && ((leaf->src && HasDefinition(leaf->src)) || (leaf->dst && HasDefinition(leaf->dst))))
+        || HasDefinition(leaf)) {
+        Tuple *first, *last;
+        Tuple *copy = SduReplicateDeftree(leaf, 0, &first, &last);
+        if (IsUndefined(copy) || (copy->kind == KIND_INDIR && IsUndefined(copy->src))) {
+            if (Tuple::QueryDefsLeaf(ref, leaf))
+                Tuple::ReplaceDst(ref, leaf, copy);
+            else
+                Tuple::ReplaceSrc(ref, leaf, copy);
+            SduMoveTreeAfter(after, last);
+        } else
+            Tuple::InsertListAfter(after, first, last);
+        *where = last;
+        return copy;
     }
-    if (!In(leaf->kind, 6))
-        return leaf;
-    if (!leaf->sym->definition)
-        return leaf;
     return leaf;
 }

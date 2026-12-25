@@ -334,14 +334,27 @@ Tuple *CgiExtractQuadImmediate(Tuple *instr, Tuple **args)
     return Tuple::MakeUnary(0x142, type, dst, value, Tuple::InsertBefore, instr);
 }
 
-// @ 0x1024f2a0 open 90% regalloc: the original keeps three copies of the size (ebx, edi, ecx) and spills the symbol in the kind == 3 branch; the build has one, in edi
+// The size through a 16-bit local. With it each of CgiUMul128's three uses has a register of its own, as in the original;
+// with `return type.Size();` they share one.
+static __forceinline unsigned short ShortSizeOf(const TupleType &type)
+{
+    unsigned short size = type.Size();
+    return size;
+}
+
+// @ 0x1024f2a0 forced frame align pad
 Tuple *CgiUMul128(Tuple *instr, Tuple **const args)
 {
-    unsigned long opcode = 0xf4;
-    switch (instr->intrinNum - 0x5f4) {     // the original subtracts, then tests
-    case 0:
+    unsigned long opcode;
+    switch (instr->intrinNum) {             // CgiLowerIntrin sends only these two here
+    case 0x5f4:
         opcode = 0x163;
         break;
+    case 0x612:
+        opcode = 0xf4;
+        break;
+    default:
+        __assume(0);
     }
     Tuple *dst;
     if (tls_dcf4 && !FWvmSafe.value) {
@@ -352,8 +365,8 @@ Tuple *CgiUMul128(Tuple *instr, Tuple **const args)
         dst = instr->dst;
     }
     TupleType type = instr->type;
-    Tuple *first = Read_dst(Tuple::MakeTmpUnary(0x13b, type, args[0], Tuple::InsertBefore, instr));
-    Tuple *second = Read_dst(Tuple::MakeTmpUnary(0x13b, type, args[1], Tuple::InsertBefore, instr));
+    Tuple *first = Tuple::MakeTmpUnary(0x13b, type, args[0], Tuple::InsertBefore, instr)->dst;
+    Tuple *second = Tuple::MakeTmpUnary(0x13b, type, args[1], Tuple::InsertBefore, instr)->dst;
     Tuple *highResult = args[2];
     Tuple *low = LoMakeTmpVarReg(type);
     Tuple *high = LoMakeTmpVarReg(type);
@@ -364,14 +377,14 @@ Tuple *CgiUMul128(Tuple *instr, Tuple **const args)
     Tuple::AppendDst(t, high);
     Tuple::AppendSrc(t, first);
     Tuple::AppendSrc(t, second);
-    if (highResult->kind == 3) {
+    if (IsKind(highResult, 3)) {
         tagSYM *sym = highResult->sym;
         Tuple::MakeUnary(0x13b, type,
                          Tuple::MakeSym(SymExtractOpcode[sym->storage], type,
-                                        SymMakeEquiv(sym->root, type, SizeOf(type), sym->offset)),
-                         Tuple::MakeReg(0x4fb, type, SymMakeEquiv(Read_sym(high), type, SizeOf(type), 0),
-                                        RegGetSubReg(Read_reg(high), SizeOf(type) * 8, 0)),
-                          Tuple::InsertBefore, instr);
+                                        SymMakeEquiv(sym->root, type, ShortSizeOf(type), sym->offset)),
+                         Tuple::MakeReg(0x4fb, type, SymMakeEquiv(Read_sym(high), type, ShortSizeOf(type), 0),
+                                        RegGetSubReg(high->reg, ShortSizeOf(type) * 8, 0)),
+                         Tuple::InsertBefore, instr);
     } else {
         unsigned pas = tls_dcf4 && !FWvmSafe.value ? MscGetDstPasIndex(instr) : 1;
         Tuple *address = LoMakeTmpVarReg(type);
