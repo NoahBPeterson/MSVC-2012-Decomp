@@ -280,8 +280,9 @@ static __forceinline unsigned long GetOffset(long index)
 {
     tagCOFF_VIRTSECT *section;
     if (!index) {
-        section = tls_block.state.section;
-        index = tls_block.state.sectionIndex;
+        ThreadState *state = State();
+        section = state->section;
+        index = state->sectionIndex;
         tagCOFF_VIRTSECT *open = g_103e6fdc->Find(index);
         __assume(open == section);                  // keeps the walk through the tree, whose result nothing else reads
     } else {
@@ -309,6 +310,14 @@ static __forceinline void FillBytes(char byte, unsigned count)
 static __forceinline void WriteShort(unsigned short number)
 {
     IfilePutNbytes((char *)&number, 2, 0);
+}
+
+// The bytes a record asks for behind its 4-byte address.
+static __forceinline int PaddingAfterAddress(initil *rec)
+{
+    int padding = rec->addressSize - 4;
+    __assume(rec != 0);
+    return padding;
 }
 
 static __forceinline tagCOFF_RELOC *GetNextReloc(tagCOFF_RELOC *chunk)
@@ -354,6 +363,25 @@ static __forceinline void EmitImageRelative(tagSYMBOL *sym)
         HashRelocInsert(sym, record);
 }
 
+// Read on its own, like the members above.
+static __forceinline unsigned char ComdatKind(tagSYMBOL *seg)
+{
+    unsigned char kind = seg->comdatKind;
+    __assume(seg != 0);
+    return kind;
+}
+
+// Stands in for the real one (0x10123640, src/p2symtab/subq_10123640.cpp), which picks the name and the flags by the
+// section's type. Like it, this one keeps neither pointer; with that in sight the build reads `flags` once, into edi.
+// With the real body copied here the function is byte-exact too, with the same forced lines; that takes 183 more lines,
+// nearly all of that file, so the short one stays.
+__declspec(noinline) int SsrMapSectionAttributes(tagSYMBOL *seg, char **name, unsigned long *flags)
+{
+    *name = seg->name;
+    *flags = seg->flags;
+    return 0;
+}
+
 static __forceinline long OpenSegment(tagSYMBOL *seg)
 {
     char *name;
@@ -371,7 +399,7 @@ static __forceinline long OpenSegment(tagSYMBOL *seg)
             owner = seg->comdatOwner->index;
         else
             owner = 0;
-        index = CoffCreateComdatSection(name, flags | 0x1000, coff_comdat_type(seg->comdatKind), owner, 0);
+        index = CoffCreateComdatSection(name, flags | 0x1000, coff_comdat_type(ComdatKind(seg)), owner, 0);
     } else {
         index = CoffCreateSection(name, flags, 0);
     }
@@ -382,7 +410,7 @@ static __forceinline long OpenSegment(tagSYMBOL *seg)
 }
 
 // Writes the initializer `rec` of `var` at its place in the segment `seg`. Returns the number of bytes.
-// @ 0x1011f0b0 open 87% layout: the whole body; what is left is the block order (rare blocks at the end, returns shared there), the constant 1 kept in a stack slot here and loaded where it is used there (`spill k1` changes nothing), one add esp for two calls in a row here, and the registers of `rec`, `seg` and `section`. Tried: with and without ltcg, for size, other forms of the tree lookup, one result variable for all returns, the common kind and size tested before the switches
+// @ 0x1011f0b0 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,86,87,42,43,94,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,68,69,70,71,44,45,46,47,91,72,73,74,75,76,77,78,79,80,81,82,83,84,85,98,99,100,101,109,88,89,90,120,119,96,92,93,95,121,122,102,103,104,105,123,107,108,110,118,67,111,112,113,114,115,116,97,117,106/124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,152,153,154,155,156; frame align pad+callee; conv ?CoffCreateSection@@YIJPADKH@Z dead=2; conv ?CoffCreateComdatSection@@YIJPADKEJH@Z dead=4; conv ?coff_fixWvmoffset@@YIXKPAUtagSYMBOL@@00H@Z dead=0,2,3; conv ?coff_fixX8664offset32nb@@YIXKPAUtagSYMBOL@@@Z dead=0; conv ?cxx_undnamew@@YIPAGPADH@Z dead=1; counts entry=10000000 fill L3#1=9988843/11157 L9#1=9998999/1001 L13#1=9999972/28 @59=13883 @60=5486118 L30#1=5489156/22 L48#1=42084/2952948 @57=5486118 @58=3060 L98#1=3155875/412557 L108#1=819523/25632 L108#3=845155/0 L123#1=845155/0 L125#1=3381/841774 L125#2=839999/1775 L129#1=839930/69 L137#1=823531/16468 L140#1=1690/843465 L98#2=412557/0 L137#2=14543/1925 L5#1=22/11110 L5#2=11109/1 v@1=2:5500001,4:845155,8:84516,12:3568432,14:939,16:939 vflags@1=2 v@2=2:1382902,4:950376,6:2995032,8:160846 vflags@2=2 v@4=2:399647,5:445508; prio _owner$1 69; prio t1714 92; prio _var$1 94; prio _sym$1#1 95; prio _bytes$1 99; prio t1717 100; prio _file$1 102; prio _buf$1 104; prio s2011 109; prio _physical$1 115; prio _fill$1 120; prio t1716 126; prio _lock$1#3 135; prio _size$1 135; reg _var$1#1 edx; reg _offset$1#4 eax; reg _offset$1#5 eax; slot _zero 8; order 33 2 < 15; lines docs/forced/1011f0b0.txt
 long coff_initrec(initil *rec, tagSYMBOL *var, tagSYMBOL *seg, int managedFlags)
 {
     char fill = 0;
@@ -396,53 +424,100 @@ long coff_initrec(initil *rec, tagSYMBOL *var, tagSYMBOL *seg, int managedFlags)
         section = OpenSegment(seg);
     SetSection(section);
     unsigned long at = OffsetIn(g_103e6fdc->Find(section));
-    if (at < seg->offset)
-        FillBytes(0, seg->offset - at);
+    if (at < seg->offset) {
+        char zero = 0;
+        IfilePutNbytes(&zero, seg->offset - at, 1);
+    }
 
+    long size;                                      // the number of bytes the record puts into the section
     switch (rec->kind) {
     case 1: {
         int count = rec->count;
-        int total = 0;
-        while (count > 0) {
+        size = 0;
+        for (; count > 0; size += rec->size, --count) {
+            const char *bytes;
+            union {                                 // a value of one or two bytes, on its way to the file
+                char byte;
+                unsigned long number;
+            } value;
+            unsigned length;
             if (rec->type == 6) {
-                IfilePutNbytes(rec->bytes, rec->size, 0);
+                bytes = rec->bytes;
+                length = rec->size;
             } else {
                 switch (rec->size) {
                 case 1:
-                    FillBytes(rec->byteValue, count);
+                    value.byte = rec->byteValue;
+                    IfilePutNbytes(&value.byte, count, 1);
                     if (count > 1)
-                        total += (count - 1) * rec->size;
+                        size += (count - 1) * rec->size;
                     count = 0;
-                    break;
+                    continue;
                 case 2:
-                    WriteShort(rec->shortValue);
+                    value.number = rec->shortValue;
+                    length = 2;
+                    bytes = (char *)&value;
                     break;
                 case 4:
-                    if (rec->type == 5)
-                        IfilePutNbytes((char *)rec->longValue, 4, 0);
-                    else
+                    if (rec->type != 5) {
                         CoffWriteLong(rec->longValue[0]);
+                        continue;
+                    }
+                    length = 4;
+                    bytes = (char *)rec->longValue;
                     break;
                 case 8:
-                    if (rec->type == 5) {
-                        IfilePutNbytes((char *)rec->longValue, 8, 0);
-                    } else {
+                    if (rec->type != 5) {
                         CoffWriteLong(rec->longValue[0]);
                         CoffWriteLong(rec->longValue[1]);
+                        continue;
                     }
+                    length = 8;
+                    bytes = (char *)rec->longValue;
                     break;
                 default:
                     __assume(0);
                 }
             }
-            total += rec->size;
-            --count;
+            IfilePutNbytes(bytes, length, 0);
         }
-        return total;
+        break;
+    }
+
+    case 0x10:
+        switch (rec->size) {
+        case 1:
+            FillBytes(rec->byteValue, 1);
+            break;
+        case 2:
+            WriteShort(rec->shortValue);
+            break;
+        case 4:
+            CoffWriteLong(rec->longValue[0]);
+            break;
+        case 8:
+            CoffWriteLong(rec->longValue[0]);
+            CoffWriteLong(rec->longValue[1]);
+            break;
+        default:
+            __assume(0);
+        }
+        size = rec->size;
+        break;
+
+    case 0x12: {
+        size = rec->addressSize;
+        tagSYMBOL *sym = symlook(rec->key, tls_block.state.module);
+        long offset = rec->offset;
+        if (sym->storage != 3 && IsImported(sym))
+            sym = get_nonimport(sym);
+        EmitImageRelative(sym);
+        CoffWriteLong(offset);
+        break;
     }
 
     case 2: {
-        int size = rec->addressSize;
+        size = rec->addressSize;
         tagSYMBOL *sym = symlook(rec->key, tls_block.state.module);
         if ((Storage(sym) == 4 || Storage(sym) == 1) && IsImported(sym))
             sym = get_nonimport(sym);
@@ -469,70 +544,42 @@ long coff_initrec(initil *rec, tagSYMBOL *var, tagSYMBOL *seg, int managedFlags)
                 coff_fixWvmoffset(0, sym, 0, 0, managedFlags);
             } else {
                 unsigned short type = coff_GetFixOffsetType(sym, 1);
-                CoffEmitRelocation(sym, 0, coff_fixup_helper(sym, type, 0), type);
+                unsigned long fixup = coff_fixup_helper(sym, type, 0);
+                CoffEmitRelocation(sym, 0, fixup, type);
             }
             CoffWriteLong(offset);
             if (Storage(sym) == 1 && rec->offset < 0)
                 fill = -1;
         }
         if (rec->addressSize > 4)
-            FillBytes(fill, rec->addressSize - 4);
-        return size;
+            FillBytes(fill, PaddingAfterAddress(rec));
+        break;
     }
 
     case 4: {
-        int rest = CoffGetOffset(0) % rec->alignment;
-        if (rest)
+        size = CoffGetOffset(0) % rec->alignment;
+        if (size)
             FillBytes(0, 1);
-        return rest;
+        break;
     }
 
     case 8: {
-        int length = rec->length;
-        FillBytes(0, length);
-        return length;
-    }
-
-    case 0x10:
-        switch (rec->size) {
-        case 1:
-            FillBytes(rec->byteValue, 1);
-            break;
-        case 2:
-            WriteShort(rec->shortValue);
-            break;
-        case 4:
-            CoffWriteLong(rec->longValue[0]);
-            break;
-        case 8:
-            CoffWriteLong(rec->longValue[0]);
-            CoffWriteLong(rec->longValue[1]);
-            break;
-        default:
-            __assume(0);
-        }
-        return rec->size;
-
-    case 0x12: {
-        int size = rec->addressSize;
-        tagSYMBOL *sym = symlook(rec->key, tls_block.state.module);
-        long offset = rec->offset;
-        if (sym->storage != 3 && IsImported(sym))
-            sym = get_nonimport(sym);
-        EmitImageRelative(sym);
-        CoffWriteLong(offset);
-        return size;
+        size = rec->length;
+        FillBytes(0, size);
+        break;
     }
 
     case 0x14:
     case 0x1a: {
-        int size = 4;
-        coff_fixTokenOffset(0, symlook(rec->key, State()->module), 0);
+        size = 4;
+        tagSYMBOL *token = symlook(rec->key, State()->module);
+        coff_fixTokenOffset(0, token, 0);
         CoffWriteLong(0);
-        return size;
+        break;
     }
 
     default:
         __assume(0);
     }
+    return size;
 }
