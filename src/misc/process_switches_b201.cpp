@@ -123,8 +123,8 @@ extern unsigned short *g_103e803c, *g_103e8044, *g_103e8040, *g_103e8038;   // t
 struct LIST { void *head; };
 extern LIST CIl_List;
 
-struct ucmdtab;
-extern const ucmdtab g_102f9928[];
+struct cmdtab;
+extern const cmdtab g_102f9928[];
 unsigned short *__cdecl nextword();
 void MscProcessPchMap();
 void MscProcessPdbMap();
@@ -134,7 +134,7 @@ __declspec(noreturn) void __cdecl fatal(int, ...);
 // Stand-ins for callees that live elsewhere: the link sees which of their arguments nobody reads, and passes the first
 // ones in registers.
 extern unsigned short *g_103f9894;
-__declspec(noinline) int crack_cmd(const ucmdtab *, unsigned short *word, unsigned short *(__cdecl *)(), int)
+__declspec(noinline) int crack_cmd(const cmdtab *, unsigned short *word, unsigned short *(__cdecl *)(), int)
 {
     g_103f9894 = word;
     return word != 0;
@@ -160,7 +160,7 @@ __declspec(noinline) void __cdecl SetDiagnosticMutex(unsigned short *name)
     g_103f9890 = name != 0;
 }
 
-// @ 0x100f8ea0 open 62% schedule: with frame align pad+callee and the original block order forced, what is left is the early sete for flag398_15, one add esp and the registers of the last flags
+// @ 0x100f8ea0 forced 0,1,2,4,6,8,9,10,12,14,15,16,17,19,21,23,25,26,29,31,32,33,34,35,36,38,40,41,43,45,46,57,59,62,72,74,79,80,82,84,85,47,49,51,53,55,56,60,5,7,37,42,44,48,50,52,54,73/3,11,13,18,20,22,24,27,28,30,39,61,63,64,65,66,67,68,69,70,71,75,76,77,78,58,81,83; frame align pad+callee; swap 277; reg t1183 ecx; reg ?MainMod@@3UtagMOD@@A$14 edx; reg t1184 ecx; reg t1185 ecx; order 0 21 < 22 < 23 < 24 < 25 < 26 < 19; order 21 18 < 12
 void MscProcessSwitches()
 {
     // The text of an unknown switch. As an array of int its first element is cleared with the shared zero, as in the
@@ -168,6 +168,9 @@ void MscProcessSwitches()
     unsigned unknownWords[0x200] = { 0 };
     unsigned short (&unknown)[0x400] = (unsigned short (&)[0x400])unknownWords;
     memset(&MainMod, 0, sizeof MainMod);
+    // Placing g_103e80e8 = 1 before g_103e80bc = -1 lets the constant-1 setup (xor/inc edi) precede add esp, 0xc and
+    // or [g_103e80bc], -1; order 0 in docs/forced/100f8ea0.txt restores the store after g_103e80e4 = 0.
+    g_103e80e8 = 1;
     g_103e80bc = -1;
     g_103e80fc = 0;
     g_103e80f8 = 0;
@@ -175,7 +178,6 @@ void MscProcessSwitches()
     g_103e80f4 = 0;
     g_103e80e0 = 0;
     g_103e80e4 = 0;
-    g_103e80e8 = 1;
     g_103e814c = 0;
     g_103e80c8 = 0;
     Synchronous_EH = 0;
@@ -318,12 +320,14 @@ void MscProcessSwitches()
         MainMod.arch.SetArchSupport((tagCPUIDENUM)4, 0);
 
     MainMod.flag394_30 = g_103e8088;
+    int flag398_15 = !g_103e808c;
+    __assume(flag398_15 <= 1);
     MainMod.flag398_16 = g_103e8090;
     MainMod.flag398_20 = g_103e8094;
     MainMod.flag398_21 = g_103e8098;
     MainMod.flag398_22 = g_103e809c;
     MainMod.flag398_23 = g_103e80a0;
-    MainMod.flag398_15 = !g_103e808c;
+    MainMod.flag398_15 = flag398_15;
     if (LtcgModule) {
         if (!LtcgModule->flag398_15)
             MainMod.flag398_15 = 0;

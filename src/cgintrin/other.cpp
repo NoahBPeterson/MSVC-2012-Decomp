@@ -858,7 +858,7 @@ Tuple *CgiMemcmpLoopUnroll2(Tuple *instr, Tuple **args, int size, int count, int
     }
 }
 
-// @ 0x102501e0 open 83% regalloc: the original has the 8-aligned frame; the switch matches with intrinsic reassigned instead of a second variable, and what is left with the frame forced is which values are kept in edi and esi and which constants are shared in registers
+// @ 0x102501e0 forced frame align on; headmerge L72#2 off; headmerge L123#2 off; spill _address$1; reg _pas$1 ecx; reg _args$1#2 ecx; reg _args$1#6 ecx; reg _t$1 ebx; reg _t$2 ebx; reg _t$3 ebx; reg t1282 edx; reg t1283 ecx; reg t1284 ecx; reg t1286 ecx; reg t1288 ecx; reg t1290 ecx; reg t1293 eax; reg t1316 ecx; reg t1322 eax; reg t1324 ecx; reg t1326 ecx; reg t1378 ecx; reg s1623 ecx; reg s1625 ecx; reg s1631 ecx; reg s1635 ecx; reg s1640 edx; reg s1642 edx; reg s1645 ecx; reg s1647 ecx
 // XSAVE, XRSTOR, FXSAVE and the like, XGETBV and XSETBV.
 Tuple *CgiXIntrin(Tuple *instr, Tuple **const args)
 {
@@ -1003,15 +1003,6 @@ Tuple *CgiXIntrin(Tuple *instr, Tuple **const args)
         Tuple::AppendDst(t, Tuple::MakeSymSet(MscGetDstPasIndex(instr)));
     }
     return t;
-}
-
-struct cgintrin_data_init {
-    cgintrin_data_init();
-};
-
-// @ 0x10240e50 open other: 32 KB static data initializer; not attempted
-cgintrin_data_init::cgintrin_data_init()
-{
 }
 
 // @ 0x1024e450 forced frame align on
