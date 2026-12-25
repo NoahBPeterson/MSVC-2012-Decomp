@@ -1,0 +1,29 @@
+# SsaGoptRenameLvals (src/ssa_alias/savant_b61.cpp). counts: the odds of the branches are those that the shipped c2.dll
+# showed while it compiled sample files (c2scope's tools/c2count.py), made to add up at every block; a side that never ran
+# is 0. Chosen, not measured: two ways that never ran in the samples but stand in the original's main piece have a count
+# (NoCodeGenPass set, @6 of IsUnaliased, and activeSymbols set, @7 of the function); and the second mask test of IsTracked
+# fails 51 times in a hundred instead of the measured 41, which gives its jumps the original's sense and shows in all the
+# counts behind it.
+# frame: the original keeps its stack aligned to 8. prio, reg: the order in which the variables get registers, and four
+# registers that c2 chooses otherwise.
+frame ?SsaGoptRenameLvals@@YIXPAUtagBLOCK@@PAVTuple@@W4SSACLASS@@@Z align on
+counts ?SsaGoptRenameLvals@@YIXPAUtagBLOCK@@PAVTuple@@W4SSACLASS@@@Z entry=1000000 fill L3#1=715287/284713 L4#1=248695/4778 @7=36018 @8=248695 L7#1=251865/1608 L9#1=251865/0 L14#1=0/715287 L15#1=618641/131853 @43=96646 @44=618641 L16#1=552623/197871 L22#1=701011/15 L24#1=39212/661799 L24#2=49729/612070
+counts ?HasOwnDefByKind@@YI_NPAVTuple@@@Z entry=1000000 fill @17=191958 @18=32504 @21=32504 @22=0
+counts ?HasOwnDef@@YI_NPAVTuple@@@Z entry=1000000 fill @9=74587 @10=626439 @13=396611 @14=229828
+counts ?IsTracked@@YI_NPAVTuple@@@Z entry=1000000 fill @9=626424 @10=74587 @25=228888 @26=434084 @29=0 @30=434084
+counts ?IsUnaliased@@YI_NPAVTuple@@E@Z entry=1000000 fill @5=661137 @6=662 @21=228660 @22=432477 @25=185008 @26=43652 @29=182010 @30=2998 @37=139217 @38=42793 @45=38783 @46=4010 @65=175331 @66=4668
+counts ?PushRename@@YIXPAVTuple@@0PAUtagBLOCK@@@Z entry=1000000 fill @1=612070 @2=0 @29=392092 @30=219978 @41=612070 @42=0
+counts ?NewRename@@YIPAUtagOPTRENAME@@AAPAU1@@Z entry=1000000 fill @5=608520 @6=3550 @9=4250 @10=604270 @17=4250 @18=0
+counts ?GetOrAddNode@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=1000000 fill @1=1786 @2=178498 @5=180284 @6=610063 @9=302 @10=609761
+prio ?SsaGoptRenameLvals@@YIXPAUtagBLOCK@@PAVTuple@@W4SSACLASS@@@Z _first$1 61
+prio ?SsaGoptRenameLvals@@YIXPAUtagBLOCK@@PAVTuple@@W4SSACLASS@@@Z _below$1 62
+prio ?SsaGoptRenameLvals@@YIXPAUtagBLOCK@@PAVTuple@@W4SSACLASS@@@Z _link$1 65
+prio ?SsaGoptRenameLvals@@YIXPAUtagBLOCK@@PAVTuple@@W4SSACLASS@@@Z _inUse$1 66
+prio ?SsaGoptRenameLvals@@YIXPAUtagBLOCK@@PAVTuple@@W4SSACLASS@@@Z _left$1 67
+prio ?SsaGoptRenameLvals@@YIXPAUtagBLOCK@@PAVTuple@@W4SSACLASS@@@Z _ren$1 68
+prio ?SsaGoptRenameLvals@@YIXPAUtagBLOCK@@PAVTuple@@W4SSACLASS@@@Z _stack$1 70
+prio ?SsaGoptRenameLvals@@YIXPAUtagBLOCK@@PAVTuple@@W4SSACLASS@@@Z _t$1 73
+reg ?SsaGoptRenameLvals@@YIXPAUtagBLOCK@@PAVTuple@@W4SSACLASS@@@Z _below$1#1 edi
+reg ?SsaGoptRenameLvals@@YIXPAUtagBLOCK@@PAVTuple@@W4SSACLASS@@@Z _block$1#1 edx
+reg ?SsaGoptRenameLvals@@YIXPAUtagBLOCK@@PAVTuple@@W4SSACLASS@@@Z t1139 ecx
+reg ?SsaGoptRenameLvals@@YIXPAUtagBLOCK@@PAVTuple@@W4SSACLASS@@@Z t1141 ecx
