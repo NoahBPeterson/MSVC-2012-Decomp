@@ -1,6 +1,6 @@
 // Global data-flow: the dead and kill sets of the symbols that alias a dead symbol (globdf.obj).
 #include <intrin.h>
-#pragma intrinsic(_BitScanForward, _ReadWriteBarrier)
+#pragma intrinsic(_BitScanForward)
 
 // Sparse vectors, as in src/bitvect/storage.h.
 typedef unsigned __int64 BitWord;
@@ -108,13 +108,26 @@ static __forceinline unsigned long TakeBit(tagSBVNEXTPOS *pos)
         bit += base;
         __assume(bit < 64);
         index = pos->node->firstBit;
-        _ReadWriteBarrier();            // keeps the read apart from the addition
         index += bit;
         pos->remaining &= BIT_clear_masks[index & 63];
     } else {
         index = ~0UL;
     }
     return index;
+}
+
+// The scan's next node, when the word is used up. False at the end of the vector.
+static __forceinline bool HasBits(tagSBVNEXTPOS *pos)
+{
+    if (!pos->remaining) {
+        if (!pos->node)
+            return false;
+        pos->node = pos->node->next;
+        if (!pos->node)
+            return false;
+        pos->remaining = pos->node->bits;
+    }
+    return true;
 }
 
 // SbvNextEx (bitvect.obj, bitvect/iterate.cpp), inlined.
@@ -126,14 +139,18 @@ static __forceinline unsigned long NextBit(tagBV *bv, tagSBVNEXTPOS *pos)
             pos->remaining = pos->node->bits;
         else
             pos->remaining = 0;
-    } else if (!pos->remaining) {
-        if (!pos->node)
-            return ~0UL;
-        pos->node = pos->node->next;
-        if (!pos->node)
-            return ~0UL;
-        pos->remaining = pos->node->bits;
+    } else if (!HasBits(pos)) {
+        return ~0UL;
     }
+    return TakeBit(pos);
+}
+
+// The same without a vector: the scan goes on. A function of its own because its profile is not that of a scan's start
+// (the name is invented, and that of HasBits).
+static __forceinline unsigned long AdvanceBit(tagSBVNEXTPOS *pos)
+{
+    if (!HasBits(pos))
+        return ~0UL;
     return TakeBit(pos);
 }
 
@@ -223,28 +240,27 @@ static __forceinline void OrInline(tagBV *dst, tagBV *src)
         return;
     }
     tagSBV **link = &dst->head;
-    tagSBV *d = *link;
+    tagSBV *p = *link;
     tagSBV *s = src->head;
-    while (d) {
+    do {
         if (!s)
             return;
-        if (d->firstBit >= s->firstBit) {
-            if (d->firstBit == s->firstBit) {
-                d->bits |= s->bits;
-                s = s->next;
-            } else {
+        unsigned long base = s->firstBit;
+        unsigned long current = p->firstBit;
+        if (current >= base) {
+            if (current > base) {
                 tagSBV *node = SbvAlloc(dst);
-                node->firstBit = s->firstBit;
-                node->next = d;
+                node->next = p;
+                node->firstBit = base;
                 *link = node;
-                d = node;
-                d->bits |= s->bits;
-                s = s->next;
+                p = node;
             }
+            p->bits |= s->bits;
+            s = s->next;
         }
-        link = &d->next;
-        d = *link;
-    }
+        link = &p->next;
+        p = *link;
+    } while (p);
     while (s) {
         tagSBV *node = SbvAlloc(dst);
         node->firstBit = s->firstBit;
@@ -300,8 +316,7 @@ static __forceinline tagBV *KillSet(unsigned index)
     return KillSets(&tls_0)[index];
 }
 
-// @ 0x1014c640 open 91% regalloc: closer than the figure says: with OrInline spelled as SbvOr in bitvect/bulk.cpp (`base` and `current` in locals, `do ... while (p)`) and the lines of docs/forced/1014c640.txt the registers and stack slots agree; without the lines that spelling is 90%, so the source here is the older one. Left there: (1) after the inlined SbvOr the original loads the inner scan's node back into esi before the join with the path of a missing kill set, ours after it; neither the guessed counts, prio, reg nor other spellings of NextBit moved it; (2) block order, not searched yet: the original has a second copy of `p->bits |= s->bits; s = s->next` after the new node, which c2 may make by itself in the right order
-#pragma optimize("t", on)
+// @ 0x1014c640 forced 0,1,2,3,4,5,83,81,84,6,7,8,11,12,13,14,15,16,17,71,19,20,21,22,23,70,25,26,27,28,29,30,31,32,33,36,37,38,39,40,44,45,46,47,48,49,51,52,63,64,65,66,67,34,35,53,41,42,43,9,57,58,10,72,73,18,74,82~,24,60,61,68,69,62,50,55,56,75,54,76,77,78,79,80,85,59,86/87,88,89,90,91; lines docs/forced/1014c640.txt
 void __fastcall GdfUpdateDeadKillForAliasedSyms()
 {
     tagSBVNEXTPOS pos;
@@ -319,18 +334,16 @@ void __fastcall GdfUpdateDeadKillForAliasedSyms()
         } while (e);
         unsigned index = PasIndexOf(entry->symbol);
         if (AliasSet(index)) {
-            for (unsigned a = NextBit(AliasSet(index), &inner); a != ~0u; a = NextBit(0, &inner)) {
+            for (unsigned a = NextBit(AliasSet(index), &inner); a != ~0u; a = AdvanceBit(&inner)) {
                 if (KillSet(a)) {
-                    _ReadWriteBarrier();        // the original reads the table again
                     OrInline(KillSet(a), set);
                 }
             }
         }
-        bit = NextBit(0, &pos);
+        bit = AdvanceBit(&pos);
     }
     SbvFreeList(set);
     int pool = set->pool;
     set->nextFree = tls_0.pools.freeVectors[pool];
     tls_0.pools.freeVectors[pool] = set;
 }
-#pragma optimize("", on)
