@@ -1,3 +1,2 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
 mscmd/sizeofargs.cpp  ?SizeOfArgs@@YIIPAVTuple@@@Z  101c8e80  reg t284 ebx
-mscmd/cmptosub.cpp  ?MscCmpToSubIsLegal@@YIHPAVTuple@@E0@Z  101d56a0  reg t221 ecx

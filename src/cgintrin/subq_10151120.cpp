@@ -1,5 +1,3 @@
-// @ 0x10151120 open 87% regalloc: instructions, registers and stack slots agree; left are the block order and the reload of src at the last size test (base type 0xe): the original reloads it once in front of the branch, this build in each of the two paths behind it
-// CgiMMPickBaseType: the type an MMX, SSE or AVX intrinsic works on (cgintrin.obj).
 class TupleType {
 public:
     union {
@@ -38,6 +36,29 @@ extern const TupleType g_103fa5d4, g_103fa5d8, g_103fa5e0, g_103fa5e4, g_103fa5e
     g_103fa5f8, g_103fa5fc;
 extern const TupleType g_103e7368, g_103e736c, g_103e7370;
 
+// The type picked so far, or the source's own when none is picked yet and the source has one of the MMX, SSE or AVX
+// types. It has no public name; that it is a function of its own is inferred from the code. The two early returns at
+// the last test are needed for the bytes: each failing side then keeps a copy of `result` of its own, and c2 reloads
+// src once in front of that test.
+static __forceinline unsigned MergeSourceType(unsigned result, const Tuple *src)
+{
+    const TupleType *p = &src->type;
+    unsigned srcBits = p->bits, base = (srcBits >> 12) & 0x1f;
+    if (!(base == 0xf || TupleType::EquivType(*p, g_103e7370)
+          || TupleType::EquivType(*p, g_103e736c) || TupleType::EquivType(*p, g_103e7368)
+          || (base == 0xc && p->size <= 16) || (base == 0xd && p->size <= 16))) {
+        if (base != 0xe)
+            return result;
+        if (p->size > 16)
+            return result;
+    }
+    if (result == g_103fa5ec.bits)
+        return srcBits;
+    return result;
+}
+
+// @ 0x10151120 forced 0,1,2,3,4,5,6,7,8,29,31,52,53,54,30,12,22,23,24,25,26,27,9,10,17,20,11,28/18,21,13,14,15,16,19,32,33,34,35,36,37,38,39,40,41,42,44~,46,45,47,48,49,43,50,51
+// CgiMMPickBaseType: the type an MMX, SSE or AVX intrinsic works on (cgintrin.obj).
 TupleType CgiMMPickBaseType(Tuple *t, int, Tuple **const)
 {
     switch (t->intrinNum) {
@@ -69,17 +90,8 @@ TupleType CgiMMPickBaseType(Tuple *t, int, Tuple **const)
         fromSources = TupleType::EquivType(type, g_103fa5ec);
     }
     if (fromSources) {
-        for (Tuple *src = t->src; src; src = src->next) {
-            const TupleType *p = &src->type;
-            unsigned srcBits = p->bits, base = (srcBits >> 12) & 0x1f;
-            if (base == 0xf || TupleType::EquivType(*p, g_103e7370)
-                || TupleType::EquivType(*p, g_103e736c) || TupleType::EquivType(*p, g_103e7368)
-                || (base == 0xc && p->size <= 16) || (base == 0xd && p->size <= 16)
-                || (base == 0xe && p->size <= 16)) {
-                if (result.bits == g_103fa5ec.bits)
-                    result.bits = srcBits;
-            }
-        }
+        for (Tuple *src = t->src; src; src = src->next)
+            result.bits = MergeSourceType(result.bits, src);
     }
     return result;
 }

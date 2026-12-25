@@ -122,5 +122,4 @@ globopt/rotate.cpp  ?GoptFoldRotate@@YIPAVTuple@@PAV1@@Z  101adad0  0,1,4,5,6,13
 globopt/findprev.cpp  ?GoptFindPrevTupNoArgPopState@@YIPAVTuple@@PAV1@0@Z  101b2f60  0,6,7/1,2,3,4,5; spill t150
 globopt/constant.cpp  ?GoptConstantReturnBlk@@YIXPAUtagBLOCK@@PAUtagFUNC@@@Z  101c3140  reg _ret$1 esi
 globopt/fold.cpp  ?GoptFoldByteSwap@@YIPAVTuple@@PAV1@@Z  101c3410  prio t273 last; prio t277 first
-globopt/copyprop.cpp  ?GoptWvmCanCopyPropValue@@YIEPAUtagSYM@@0PAVTuple@@@Z  101c36d0  reg s eax
 globopt/library_map_bv.cpp  ?_Buynode0@?$_Tree_buy@U?$pair@$$CBIPAUtagBV@@@std@@V?$UTCPoolAllocator@$0N@U?$pair@IPAUtagBV@@@std@@@@@std@@QAEPAU?$_Tree_node@U?$pair@$$CBIPAUtagBV@@@std@@PAX@2@XZ  101c37b0  frame align pad

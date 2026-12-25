@@ -6,6 +6,7 @@ globregs/immedhash.cpp  ?GrgAddToImmedHashTable@@YIPAUtagIMMEDHASH@@PAUtagSYM@@I
 globregs/lists.cpp  ?GrgIsDummyGlobreg@@YIHPAUtagSYM@@@Z  101a12e0
 globregs/newlifetime.cpp  ?NewLifetime@@YIHPAUtagSYM@@H@Z  101aa7e0
 globregs/lists.cpp  ?AddSymToList@@YIPAUtagSYM@@PAU1@0@Z  101ad3c0
+globregs/fpenterloads.cpp  ?GrgAvoidFpEnterloads@@YIXPAUtagFUNC@@@Z  101c37f0
 globregs/opeq.cpp  ?GrgGetOpeqSrc@@YIPAVTuple@@PAV1@E@Z  101c3a00
 globregs/loops_t067.cpp  ?GrgUpdateLoopRefs@@YIXPAUtagLOOP@@PAUtagSYM@@@Z  101c3a20
 globregs/liveness.cpp  ?ShouldExtendLiveness@@YIHPAUtagBLOCK@@0@Z  101c3a60

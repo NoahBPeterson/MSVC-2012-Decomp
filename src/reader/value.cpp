@@ -18,7 +18,9 @@ int RdrMemcmpValue(char *a, char *b, unsigned n)
     return r;
 }
 
-// @ 0x101e1d70 forced reg _c$1 eax
+#pragma intrinsic(strlen, wcslen)                   // the original has both loops in place
+
+// @ 0x101e1d70 exact
 unsigned RdrArgStringLength(Tuple *t)
 {
     char *p = (char *)t->field_24;
@@ -27,16 +29,7 @@ unsigned RdrArgStringLength(Tuple *t)
     char *s = *(char **)((char *)x + 0x37);
     s = *(char **)(s + 4);
     s = *(char **)(s + 0xe);
-    if (!wide) {
-        char c;
-        char *start = s + 1;
-        char *p = s;
-        do { c = *p++; } while (c);
-        return (unsigned)(p - start) + 1;
-    } else {
-        unsigned short *start = (unsigned short *)s + 1;
-        unsigned short *w = (unsigned short *)s;
-        do {} while (*w++);
-        return (unsigned)(w - start) * 2 + 2;
-    }
+    if (!wide)
+        return strlen(s) + 1;
+    return (wcslen((const wchar_t *)s) + 1) * sizeof(wchar_t);
 }

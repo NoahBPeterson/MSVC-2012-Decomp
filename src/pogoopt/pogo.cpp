@@ -460,7 +460,7 @@ void __fastcall PogoOptRemoveCodesegInBB(tagBLOCK *b)
     }
 }
 
-// @ 0x10214da0 forced reg _tail$1 ecx
+// @ 0x10214da0 exact
 void __fastcall PogoOptLayoutTrace(tagTRACE **head, tagTRACE *t, tagTRACE ***tail)
 {
     tagTRACE *p = *head;
@@ -472,9 +472,9 @@ void __fastcall PogoOptLayoutTrace(tagTRACE **head, tagTRACE *t, tagTRACE ***tai
         p->next = t->next;
     }
     t->flags |= 2;
-    tagTRACE **old = *tail;
-    *tail = (tagTRACE **)t;
+    tagTRACE **__restrict old = *tail;              // invented: the two stores may then change places, as in the original
     *old = t;
+    *tail = (tagTRACE **)t;
 }
 
 // Stands in for PogoOptMoveBlock (0x10214ef0, 396 bytes; placeholder in pogoopt/rest.cpp): it links b in after a

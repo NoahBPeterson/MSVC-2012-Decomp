@@ -68,7 +68,6 @@ inline/kills.cpp  ?InstrKillsOrRefs@@YIHPAVTuple@@0@Z  10197df0  0,1,2,8,9,10,25
 inline/tree_kills.cpp  ?CallKilledBetween@@YIHPAVTuple@@0@Z  10198990  0,22,1,2,3,4,7,8,10,23,25,26,11,18,19,20,21,9,12,13,14,15,16,17,24/5,6; speed off
 inline/warning_t177.cpp  ?InlFreeAllWarnings@@YIXPAUtagINL_WARNING@@PAPAU1@@Z  1019ddb0  0,2,1
 inline/tables.cpp  ?InlNewParamCmpTable@@YIPAY0A@UtagPARAMCMP@@PAUtagPARAMCMPLIST@@G@Z  101a2de0  0,1,2,4,5,7,8,9,3/6; shrinkwrap off
-inline/move.cpp  ?MoveExprTuple@@YIPAVTuple@@PAV1@0H@Z  101a3290  reg _a$1 esi
 inline/validateinlineeswitches.cpp  ?ValidateInlineeSwitches@@YIHPAUtagMOD@@PAUtagSYMBOL@@@Z  101a9bf0  0,1,2,5,6,3,4
 inline/reaches.cpp  ?AsmReachesExit@@YIHPAVTuple@@@Z  101c9aa0  0,1,4,6,7,8,10,11,12,13,9,5,2,3; counts entry=1000 bi@1.0=0:0:0 fill; speed off; shrinkwrap off
 inline/flagasmaliased.cpp  ?FlagAsmAliasedVars@@YIXPAVTuple@@@Z  101c9b00  0,1,2,3,4,6,7,5,8,9,10,11,12,13,14,15; reg _s$1 esi

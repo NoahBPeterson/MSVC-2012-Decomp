@@ -25,6 +25,7 @@ p2symtab/init.cpp  ?BinHeaderGetIl@@YIXPAUtagILMAP@@PAD@Z  101e05f0
 p2symtab/shortname.cpp  ?GetShortFunctionName@@YIPADPAUtagSYMBOL@@PAUtagFUNC@@@Z  101e0630
 p2symtab/init.cpp  ?RemoveEntry@FESYMMAP@@QAEHPAUtagSYMBOL@@@Z  101e0780
 p2symtab/init.cpp  ?SetIsLocalWpaNoConst@FESYMMAP@@QAEXPAUtagSYMBOL@@H@Z  101e07a0
+p2symtab/init.cpp  ?TransferEntry@FESYMMAP@@QAEHPAUtagSYMBOL@@K@Z  101e07e0
 p2symtab/init.cpp  ?cxx_undnamew@@YIPAGPADH@Z  101e0830
 p2symtab/init.cpp  ?find_initil@@YIPAUinitil@@KPAUtagMOD@@@Z  101e0870
 p2symtab/init.cpp  ?get_import_helper@@YIPAUtagSYMBOL@@PAU1@H@Z  101e08a0

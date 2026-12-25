@@ -207,7 +207,6 @@ tuple/ranges.cpp  ?FindNextLoweredInstr@Tuple@@SIPAV1@PAV1@@Z  101b2d90  0,4,5,1
 tuple/operands.cpp  ?QueryDefsLeaf@Tuple@@SIEPAV1@0@Z  101b3df0  0,3,4,1,5,2,6,7
 tuple/append.cpp  ?AppendTmpregDst@Tuple@@SIXPAV1@0@Z  101e7320  frame align pad
 tuple/leaf.cpp  ?ExtractLeaf@Tuple@@SIPAV1@PAV1@VTupleType@@IP6IX00@Z0@Z  101e7420  frame align pad
-tuple/defsym.cpp  ?FindProperDefSymBBLimited@Tuple@@SIPAV1@PAV1@PAUtagSYM@@PAPAV1@H@Z  101e7540  reg _sym$1#1 edx
 tuple/makers.cpp  ?MakeTextConst@Tuple@@SIPAV1@PAD@Z  101e77b0  frame align pad
 tuple/intrinsic_makers.cpp  ?MakeTmpIntrinsic@Tuple@@SIPAV1@GVTupleType@@PAV1@11P6IX11@Z1@Z  101e7800  frame align pad
 tuple/branch.cpp  ?ReplaceJumpTableTarget@Tuple@@SIXPAV1@00@Z  101e78e0  frame align pad

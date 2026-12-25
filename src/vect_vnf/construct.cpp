@@ -54,28 +54,22 @@ void __fastcall VNF_ConstructDoLoopGraphHelper(Tuple *);
 void __fastcall VNF_WalkLoopsHelper(tagFUNC *, Tuple *, VNFWalkCallback);
 Tuple *__fastcall sub_101639d0(tagFUNC *, Tuple *);
 
-// @ 0x10104f60 forced reg t161 ecx
+// @ 0x10104f60 exact
 void __fastcall VNF_ConstructDoLoopGraphHelper(Tuple *t)
 {
-    VectInfoRec **ppinfo;
-    VectInfoRec *info;
-    Tuple *inner, *x, *sibling;
-    if (!t)
-        return;
-    do {
-        ppinfo = &t->field_3c;
-        info = *ppinfo;
-        inner = Tuple::FindNextOpcode(info->field_24, 0x556);
+    while (t) {
+        VectInfoRec **loop = &t->field_3c;
+        VectInfoRec *info = *loop;
+        Tuple *inner = Tuple::FindNextOpcode(info->field_24, 0x556);
         info->inner = inner;
-        for (x = inner; x; x = Tuple::FindNextOpcode(x, 0x556)) {
-            info = x->field_3c;
-            info->outer = t;
-            VNF_ConstructDoLoopGraphHelper(x);
+        while (inner) {
+            inner->field_3c->outer = t;
+            VNF_ConstructDoLoopGraphHelper(inner);
+            inner = Tuple::FindNextOpcode(inner, 0x556);
         }
-        sibling = Tuple::FindNextOpcode(t, 0x556);
-        (*ppinfo)->sibling = sibling;
-        t = sibling;
-    } while (t);
+        t = Tuple::FindNextOpcode(t, 0x556);
+        (*loop)->sibling = t;
+    }
 }
 
 // @ 0x10163790 exact

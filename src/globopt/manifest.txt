@@ -31,6 +31,7 @@ globopt/compare.cpp  ?GoptFindNextCompareInstr@@YIPAVTuple@@PAPAUtagBLOCK@@PAPAV
 globopt/fold.cpp  ?GoptFoldConstantWcslen@@YIPAVTuple@@PAV1@@Z  101c34e0  ltcg /Oi
 globopt/copyprop.cpp  ?GoptWvmCanCopyProp@@YIEPAVTuple@@0@Z  101c35f0
 globopt/goptwvmcancopypropinto.cpp  ?GoptWvmCanCopyPropInto@@YIEPAVTuple@@0@Z  101c3640
+globopt/copyprop.cpp  ?GoptWvmCanCopyPropValue@@YIEPAUtagSYM@@0PAVTuple@@@Z  101c36d0
 globopt/initializers.cpp  sub_10256e20  10256e20
 globopt/initializers.cpp  sub_10256e30  10256e30
 globopt/initializers.cpp  sub_10256e40  10256e40

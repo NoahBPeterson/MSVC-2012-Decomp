@@ -78,11 +78,18 @@ static __forceinline bool IsKind(Tuple *t, unsigned char kind)
     __assume(copy <= 0x7f);
     return copy == kind;
 }
+// The assertion after the read is invented: with it, the constant 0x114 gets the original's register.
+static __forceinline Tuple *DefOf(tagSYM *sym)
+{
+    Tuple *def = sym->def;
+    __assume(sym != 0);
+    return def;
+}
 struct tagWVMUNDOINFO {
     char field_0[0x2c];
     unsigned flags;
 };
-// @ 0x101f9640 forced reg t398 ebx
+// @ 0x101f9640 exact
 int WvmUndoUsedInAddr(Tuple *t, Tuple *leaf, tagWVMUNDOINFO *info)
 {
     Tuple *use = 0;
@@ -113,7 +120,7 @@ int WvmUndoUsedInAddr(Tuple *t, Tuple *leaf, tagWVMUNDOINFO *info)
         return 0;
     }
     Tuple *dst = t->dst;
-    if (!dst || !In(dst->kind, 6) || !dst->sym->def)
+    if (!dst || !In(dst->kind, 6) || !DefOf(dst->sym))
         return 0;
     Tuple *user = Tuple::FindUse(t, &use);
     if (!(use->useFlags & 0x80) || user->opcode == 0x114)

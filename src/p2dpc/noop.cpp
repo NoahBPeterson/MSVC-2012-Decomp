@@ -1,47 +1,47 @@
-struct tagSYM { char pad[0xc]; unsigned int f0c; };
+struct tagSYM;
 class Tuple;
 enum BASE_TYPE_ID_TYPE { BT_VOID = 0, BT_FLOAT, BT_INT, BT_UINT, BT_BOOL, BT_DOUBLE };
-
-struct __declspec(align(8)) ptrInfo { char pad[8]; };
-
-extern "C" void *__fastcall sub_102342d0();
-
-struct GlobalGetter {
-    char pad[0x8c];
-    void *field_8c;
+struct ptrInfo {
+    unsigned kind;
+    unsigned field_4;
+    char pad[0x18];
+    tagSYM *sym;                                    // 0x20
 };
+struct Resource {
+    char pad[0x38];
+    unsigned id;                                    // 0x38
+};
+struct Context {
+    char pad[0x8c];
+    Resource *resource;                             // 0x8c
+};
+extern "C" Context *__fastcall sub_102342d0();
 
 class DPCCodeEmitter {
+    char pad[0xd8];
+    unsigned limit;                                 // 0xd8
 protected:
-    template <int N> int GenNoOp(unsigned int a, const ptrInfo &pi, Tuple *t, unsigned int b,
-                                 BASE_TYPE_ID_TYPE type, unsigned int c);
-    static unsigned GetSymHLSLSize(tagSYM *s);
-    static unsigned GetTupHLSLSize(Tuple *t);
+    static unsigned GetSymHLSLSize(tagSYM *);
+    static unsigned GetTupHLSLSize(Tuple *);
+    template <int N> int GenNoOp(unsigned a, const ptrInfo &pi, Tuple *t, unsigned, BASE_TYPE_ID_TYPE, unsigned);
 };
 
-// @ 0x10227c70 forced reg t167 ecx
+// @ 0x10227c70 exact
 template <int N>
-int DPCCodeEmitter::GenNoOp(unsigned int a, const ptrInfo &pi, Tuple *t, unsigned int b,
-                            BASE_TYPE_ID_TYPE type, unsigned int c)
+int DPCCodeEmitter::GenNoOp(unsigned a, const ptrInfo &pi, Tuple *t, unsigned, BASE_TYPE_ID_TYPE, unsigned)
 {
-    int r = 0;
-    GlobalGetter *g = (GlobalGetter *)sub_102342d0();
-    void *p = g->field_8c;
-    unsigned int eq = *(unsigned int *)((char *)p + 0x38);
-    const unsigned int *info = (const unsigned int *)&pi;
-    if (a == eq) {
-        r = 1;
-    } else if (a <= *(unsigned int *)((char *)this + 0xd8)) {
-        if (!info[0] || !info[1])
-            r = 1;
+    int result = 0;
+    if (a == sub_102342d0()->resource->id) {
+        result = 1;
+    } else if (a <= limit) {
+        if (!pi.kind || !pi.field_4)
+            result = 1;
     } else {
-        tagSYM *s = *(tagSYM **)((char *)&pi + 0x20);
-        unsigned sa = GetSymHLSLSize(s);
-        unsigned ta = GetTupHLSLSize(t);
-        if (sa < ta)
-            r = 1;
+        unsigned size = GetSymHLSLSize(pi.sym);
+        if (size < GetTupHLSLSize(t))
+            result = 1;
     }
-    return r;
+    return result;
 }
 
-template int DPCCodeEmitter::GenNoOp<1>(unsigned int, const ptrInfo &, Tuple *, unsigned int, BASE_TYPE_ID_TYPE, unsigned int);
+template int DPCCodeEmitter::GenNoOp<1>(unsigned, const ptrInfo &, Tuple *, unsigned, BASE_TYPE_ID_TYPE, unsigned);

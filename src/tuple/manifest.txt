@@ -57,6 +57,7 @@ tuple/list.cpp  ?FindNextInstrSegment@Tuple@@SIPAV1@PAV1@@Z  101e74b0
 tuple/finduse.cpp  ?FindNextUseBB@Tuple@@SIPAV1@PAV1@PAUtagSYM@@@Z  101e74d0  ltcg
 tuple/ops.cpp  ?FindPrevBB@Tuple@@SIPAV1@PAV1@E@Z  101e7500
 tuple/ops.cpp  ?FindPrevPragmaEBB@Tuple@@SIPAV1@PAV1@@Z  101e7520
+tuple/defsym.cpp  ?FindProperDefSymBBLimited@Tuple@@SIPAV1@PAV1@PAUtagSYM@@PAPAV1@H@Z  101e7540  ltcg
 tuple/reguse.cpp  ?FindRegUseBB@Tuple@@SIPAV1@PAV1@PAUtagSYM@@PAPAV1@@Z  101e75d0
 tuple/ops.cpp  ?InsertSrc1@Tuple@@SIPAV1@PAV1@0@Z  101e7610
 tuple/ops.cpp  ?IsBeforeTup@Tuple@@SIHPAV1@0@Z  101e7620

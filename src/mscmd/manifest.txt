@@ -1,0 +1,2 @@
+# byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
+mscmd/cmptosub.cpp  ?MscCmpToSubIsLegal@@YIHPAVTuple@@E0@Z  101d56a0

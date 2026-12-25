@@ -1,6 +1,7 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 globlopt/loop_count.cpp  ?LoptConvertLoopCount@@YIPAVTuple@@PAUtagLOOP@@VTupleType@@PAUtagFUNC@@@Z  10157670
 globlopt/append_init_type.cpp  ?LoptAppendBlockMoveInitType@@YIXPAVTuple@@VTupleType@@E@Z  10157dd0
+globlopt/initvalue.cpp  ?LoptGetInitValue@@YIPAVTuple@@PAV1@PAUtagLOOP@@@Z  101597f0
 globlopt/ivcombine.cpp  ?LoptCombineInductionVariables@@YI_NPAUtagLOOP@@PAUtagFUNC@@AAUIVCombineData@@2_N@Z  10159a80  ltcg
 globlopt/tupconstk.cpp  ?LoptTupConstK@@YIPAVTuple@@PAUtagSYM@@0@Z  1015b3d0
 globlopt/loops.cpp  ?LoptHasContinue@@YIEPAUtagLOOP@@@Z  1015b890

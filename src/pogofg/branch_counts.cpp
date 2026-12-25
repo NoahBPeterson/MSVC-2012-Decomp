@@ -92,13 +92,15 @@ __int64 PogoFgDynamicInstrCount(tagFUNC *func)
 }
 
 // `branch` now jumps where a chain of branches to `target` went (`chain`), or over the branch `target`.
-// @ 0x1020b300 forced reg t158 eax
+// @ 0x1020b300 exact
 void PogoFgFixJccToJcc(Tuple *branch, Tuple *target, int chain)
 {
     tagPROBEINFO *probe = branch->probe;
     if (chain) {
         do {
-            branch = Tuple::FindNextLabelOrInstrBB(branch->label->symbol->label);
+            Tuple *label = branch->label->symbol->label;
+            __assume(label != 0);                   // invented: gives the symbol's pointer the original's register
+            branch = Tuple::FindNextLabelOrInstrBB(label);
             tagPROBEINFO *other = branch->probe;
             if (other->taken < probe->taken) {
                 if (other->merged == 3) {

@@ -1,15 +1,19 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 pogofg/branch_counts.cpp  ?PogoFgAirlockCount@@YI_JPAUtagARC@@PAUtagBLOCK@@@Z  1020a070  ltcg
 pogofg/pogo_s048.cpp  ?PogoFgAllowTRE@@YIHPAVTuple@@@Z  1020a1b0
+pogofg/checksum.cpp  ?PogoFgBackArcCount@@YI_JPAUtagARC@@@Z  1020a3f0
 pogofg/gather_counts.cpp  ?PogoFgCheckCountsAux@@YIXPAUtagFUNC@@H@Z  1020a4a0  ltcg
 pogofg/pogo_s048.cpp  ?PogoFgComputeChecksum@@YIJPAUtagFUNC@@@Z  1020aa70
 pogofg/checksum.cpp  ?PogoFgComputeChecksumHelper@@YIJJPAVTuple@@@Z  1020aaa0
+pogofg/pogo_s048.cpp  ?PogoFgDisengageProbabilityMode@@YIXPAUtagFUNC@@@Z  1020af50
 pogofg/branch_counts.cpp  ?PogoFgDynamicInstrCount@@YI_JPAUtagFUNC@@@Z  1020af90  ltcg
 pogofg/infinite_loops.cpp  ?PogoFgFixInfiniteLoops@@YIHPAUtagBLOCK@@0@Z  1020b0f0  ltcg
+pogofg/branch_counts.cpp  ?PogoFgFixJccToJcc@@YIXPAVTuple@@0H@Z  1020b300  ltcg
 pogofg/pogo_s048.cpp  ?PogoFgFixLoopInversion@@YIXPAVTuple@@0@Z  1020b410
 pogofg/switch_counts.cpp  ?PogoFgGatherSwitchCounts@@YIXPAUtagBLOCK@@PAVTuple@@PAUtagPROBEINFO@@@Z  1020c280
 pogofg/pogo_s048.cpp  ?PogoFgGetCountBucket@@YIPAUtagPOGOCOUNTBUCKET@@PAPAU1@PAU1@_JPAH@Z  1020ce90
 pogofg/pogo_s048.cpp  ?PogoFgI64SplitBlock@@YIPAUtagBLOCK@@PAUtagFUNC@@PAU1@PAVTuple@@@Z  1020d180
+pogofg/prepare_graph.cpp  ?PogoFgInitIgnoredArcs@@YIXPAUtagFUNC@@@Z  1020d3d0  ltcg
 pogofg/mergeblockinternal.cpp  ?PogoFgMergeBlockInternal@@YIXPAUtagFUNC@@PAUtagBLOCK@@1H@Z  1020d520  ltcg
 pogofg/branch_counts.cpp  ?PogoFgPushCountsUp@@YIXPAVTuple@@_J@Z  1020dd20  ltcg
 pogofg/more.cpp  ?PogoFgRemoveRedundantExceptProbes@@YIXPAUtagFUNC@@@Z  1020e0a0
@@ -17,5 +21,6 @@ pogofg/pogo_s048.cpp  ?PogoFgScaleCounts@@YIXPAUtagFUNC@@@Z  1020e2f0
 pogofg/more.cpp  ?PogoFgSetSegmentLoc@@YIXPAUtagFUNC@@@Z  1020e950
 pogofg/ehflow.cpp  ?PogoFgSimulateEHFlow@@YIXPAUtagFUNC@@@Z  1020e990  ltcg
 pogofg/call_counts.cpp  ?PogoFgSimulateSEHFlow@@YIHPAUtagFUNC@@@Z  1020e9f0  ltcg
+pogofg/pogofgsplitblock.cpp  ?PogoFgSplitBlock@@YIXPAUtagBLOCK@@0PAVTuple@@@Z  1020ec70
 pogofg/pogo_s048.cpp  ?PogoFgTailMergeCondBranch@@YIHPAVTuple@@@Z  1020ed50
 pogofg/pogo_s048.cpp  ?PogoReadFG@@YIHPAUtagFUNC@@@Z  1020f6a0

@@ -18,13 +18,16 @@ struct tagPGDINFO {
     __int64 dynInst;
     unsigned field_68;
 };
-// @ 0x102174b0 forced reg t93 ecx
+// @ 0x102174b0 exact
 int __cdecl FCmpNodeDynInstr(const void *a, const void *b)
 {
     if (a == b)
         return 0;
-    tagPGDINFO *x = (*(tagCALLGRAPHNODE *const *)a)->pgd;
-    tagPGDINFO *y = (*(tagCALLGRAPHNODE *const *)b)->pgd;
+    tagCALLGRAPHNODE *p = *(tagCALLGRAPHNODE *const *)a;
+    tagCALLGRAPHNODE *q = *(tagCALLGRAPHNODE *const *)b;
+    __assume(p != 0);               // invented: keeps `p` a value of its own, which decides the registers of a and b
+    tagPGDINFO *y = q->pgd;
+    tagPGDINFO *x = p->pgd;
     if (x->dynInst > y->dynInst)
         return -1;
     if (x->dynInst < y->dynInst)
