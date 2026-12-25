@@ -270,6 +270,14 @@ The check compares mangled names, so a callee declared with other types is a dif
   - Why: `GoptSingleUseCopyProp` folds the inlined accessors' results into their uses, after which equal reads are
     merged. An `__assume` makes it keep the results before it, so the reads hang on different variables and stay apart
     (c2scope, `docs/c2/loadcse.md` section 9: changing the opcode it tests for merged them again).
+  - One assertion can do it for a whole function. The `__assume` does not have to be in the accessor: it is enough that
+    it stands somewhere behind the read on a way forward (`src/globopt/singleusecopyprop.cpp`). So when the original
+    repeats its reads in the loops, but folds the same reads behind them, write plain accessors and one `__assume`
+    after the last loop. `OptLeftWeightTree` (0x100abf60) and `FactCanonSort` (0x100ac2c0) are proven this way; both
+    have one inline helper in a loop and again at the end, with other code in each place. Without the assertion neither
+    is; in `FactCanonSort` it does nothing in front of the loops, and in every accessor it keeps the reads at the end
+    apart too. What it says does not matter: `__assume(1)` gives the same code in both.
+    `SwJumpTableSplit` (0x101674f0) needs one as well, in an accessor that it calls once, behind its loops.
   - `src/include/accessors.h` writes them: `CHECKED_READ(sym)` defines `Read_sym(p)`. The accessor has to return the field;
     an inline function that only checks the pointer and returns it changes nothing. Tried on 1,200 open functions (every
     field a function reads, one at a time, then together), it brought 200 closer, 122 of them by 2 points or more.
