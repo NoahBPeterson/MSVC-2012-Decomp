@@ -259,7 +259,7 @@ __declspec(noinline) void TupleType::Init(TyBaseType base, unsigned short size, 
     bits = (base << 12) | (size & 0xfff);
 }
 
-// @ 0x100eefd0 open 95% other: with the lines and the block order of docs/forced/100eefd0.txt all 1475 instructions are the original's but for two pairs of jumps: in the switch's compares with 0x17e and 0xd8, whose cases are in the hot piece, the original has je before jg, ours jg before je. No guessed profile gave that (counts with fill, 19 choices of switch@L2 and 11 of v@0; c2 drops a profile with v@1), and each one moved many registers
+// @ 0x100eefd0 open 95% other: with the lines and the block order of docs/forced/100eefd0.txt all 1475 instructions are the original's but for two pairs of jumps: in the switch's compares with 0x17e and 0xd8, whose cases are in the hot piece, the original has je before jg, ours jg before je.. c2 swaps such pairs itself in PogoOptBranchPairPeep, when it has a profile; c2scope e12b888 can force it (`4^` and `84^` in the block order), and with that the function is byte-exact
 void WvmLoIntrin(tagFUNC *func, Tuple *t)
 {
     switch (t->intrinNum) {
