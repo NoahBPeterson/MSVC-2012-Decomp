@@ -143,6 +143,18 @@ static __forceinline Tuple *DefOf(Tuple *t)
     return sym->definition;
 }
 
+static __forceinline Tuple *SrcOf(const Tuple *t)
+{
+    __assume(t != 0);
+    return t->src;
+}
+
+static __forceinline int HasNext(const Tuple *t)
+{
+    __assume(t != 0);
+    return t->next != 0;
+}
+
 // The assertion after the read keeps the symbol in a register.
 static __forceinline tagSYM *RegOf(Tuple *t)
 {
@@ -151,63 +163,17 @@ static __forceinline tagSYM *RegOf(Tuple *t)
     return reg;
 }
 
-// OptEndOfPureExpr (src/optimize/optexpr2.cpp), which the profile inlined at the call that wants only the mode.
-static __forceinline int Classify(Tuple *t, Tuple *use)
-{
-    Tuple *dst = t->dst;
-    if ((t->opcode && t->opcode < OPCOUNT) || t->kind == 14 || Tuple::QuerySideEffectHelper(t, 1)) {
-        t->mode = 1;
-        return 1;
-    }
-    if (dst->kind == 1 && RegOf(dst) && dst->sym->kind == 3 && dst->sym->definition && RegOf(dst)
-        && (RegOf(dst)->base != dst->sym->base || RegOf(dst)->offset != dst->sym->offset)) {
-        t->mode = 1;
-        return 1;
-    }
-    if (t->kind == 0x12) {
-        t->mode = 1;
-        return 1;
-    }
-    if (IS_MEM(t) && ((t->dst && HAS_DEF(t->dst)) || !t->src)) {
-        t->mode = 1;
-        return 1;
-    }
-    t->mode = 2;
-    if (tls_0.field_f6f0 || t->type.BaseType() == 6 || t->type.BaseType() == 7 || dst->next)
-        return 1;
-    if (!tls_0.optPass) {
-        for (Tuple *s = t->src; s; s = s->next)
-            if (HAS_DEF(s) && s->sym->offset) {
-                t->mode = 1;
-                return 1;
-            }
-    }
-    if (HAS_DEF(dst) && dst->sym->base != dst->sym) {
-        if (!use)
-            return 1;
-        if (use->type.Size() > dst->type.Size())
-            return 1;
-    }
-    switch (t->opcode) {
-    case 0x50f: case OPPAREN: case 0x51c: case 0x51d: case 0x553:
-        return 1;
-    }
-    return 0;
-}
+// OptEndOfPureExpr (src/optimize/optexpr2.cpp) is written inline inside OptExpr below at the call that wants only the
+// mode, so a profile count line on OptExpr reaches its switch and branches directly.
 
-// @ 0x100a76a0 open 86% layout: whole body with OptEndOfPureExpr and Tuple::Unlink inlined as the profile did; left:
-// the profile's block order, copied epilogues, the constant 1 in ebx and the thread pointer in edi for the whole function,
-// the 8-aligned frame (frame align on); the 45-byte cold piece data/functions.csv gives it (0x102e08fc) belongs to
-// VECT_CgMdUseReciprocal. The range tests before the first two switches come back with counts entry=1000 fill
-// v@1=1:5000,2:50,3:300,4:50,5:50,6:50,7:300 v@2=1:8000,2:300 (opcodes below 0x528 and kinds below 13 first); the switch in
-// Classify is in an inlined copy, where a counts line sets no values
+// @ 0x100a76a0 forced 0,1,2,55,56,57,3,4,11,12,22,76,77,13,53,14,78,79,95,96,130,151,145,146,147,148,149,161,182,173,174,176,179,180,24,36,37,69,70,83,38,39,40,41,42,43,44,46,47,48,49,51,92,52,89,90,91,61,62,63,64,65,33~,6,7,8,153,16,17,18,81,82,177,178,116,117,15,54,23,25,26,27,28,29,30,31,32,80,94,157,158,168,169,170,171,172,71,104,105,125,175~,59,60,97,93,162,163,164,165,181~,166,19,20,45,72,73,74,75,126,127,128,129,84,85,107,108,109,134,135,121,122,50,101,102,103,123,5,9,10,124,144,154,155,156,167,66,67,68,106,58,98,113,114,115,138,34,35/21,86,87,88,118,119,120,152,99,139,142,143,140,141,100,136,137,131,132,159,160,133,150,110,111,112; frame align on; counts entry=1000 fill v@1=1:5000,2:50,3:300,4:50,5:50,6:50,7:300 v@2=1:8000,2:300 v@3=0:50,1:5000,2:50 L15#1=900/100; prio t1880 first; reg t1880 ebx; prio _next$1 first; prio _dst$1 first; reg _s$5 edi; reg _next$1 edi; reg _prev$1 esi; reg _dst$1 edi; reg t1936#1 edi; reg t1936#2 ecx; reg t1913 edx; reg _reg$1 edx; reg t1908 edx; reg _instr$1 edx; reg _instr$2 edx; reg _sym$1#11 eax; reg _sym$1#13 eax; reg _sym$1#14 eax; reg _sym$1#15 eax; prio t1849 last; reg _kind$1#17 al; ftail L78#1 off
 Tuple *__fastcall OptExpr(Tuple *t)
 {
     // Whether the tree computes a double: for a conditional branch, the value it tests decides.
     Tuple *typed = t;
     tls_0.isDouble = 0;
-    if (IS_COND_BRANCH(t) && t->src->next && HAS_DEF(t->src->next))
-        typed = DefOf(t->src->next);
+    if (IS_COND_BRANCH(t) && HasNext(t->src) && HAS_DEF(t->src->next))
+        typed = DefOf(SrcOf(t)->next);
     // The size is read from the low 16-bit word of the type, as OptEndOfPureExpr reads it.
     if ((typed->type.bits & 0x1f000) == 0x5000 && typed->type.Size() >= 8)
         tls_0.isDouble = 1;
@@ -234,18 +200,21 @@ Tuple *__fastcall OptExpr(Tuple *t)
         t = DefOf(t->src->next);
         break;
     case OPINSTRLIST: {
-        Tuple *s;
+        Tuple *instr;
         if (t->field_3c) {
             Tuple *p;
             for (p = Tuple::GetListTail(t->field_3c); p; p = p->prev)
                 if ((p->flags & 1) && p->opcode == 0x58e)
                     break;
-            s = p->src;
+            instr = p->src;
+            if (!HAS_DEF(instr))
+                return t;
         } else {
-            s = t->src;
+            instr = t->src;
+            if (!HAS_DEF(instr))
+                return t;
         }
-        if (HAS_DEF(s))
-            OptExpr(DefOf(s));
+        OptExpr(DefOf(instr));
         return t;
     }
     default:
@@ -263,8 +232,56 @@ Tuple *__fastcall OptExpr(Tuple *t)
     default:
         if (t->opcode == OPASSIGN && (t->type.BaseType() == 6 || t->type.BaseType() == 7))
             t->mode = 1;
-        else
-            Classify(t, 0);                 // sets the mode; what it returns does not matter here
+        else {
+            Tuple *dst = t->dst;
+            int isEnd = 0;
+            if ((t->opcode && t->opcode < OPCOUNT) || t->kind == 14 || Tuple::QuerySideEffectHelper(t, 1)) {
+                t->mode = 1;
+                isEnd = 1;
+            } else {
+                if (dst->kind == 1 && RegOf(dst) && dst->sym->kind == 3 && dst->sym->definition && RegOf(dst)) {
+                    if (RegOf(dst)->base == dst->sym->base) {
+                        if (RegOf(dst)->offset != dst->sym->offset) {
+                            t->mode = 1;
+                            isEnd = 1;
+                        }
+                    } else {
+                        t->mode = 1;
+                        isEnd = 1;
+                    }
+                }
+                if (!isEnd) {
+                    if (t->kind == 0x12) {
+                        t->mode = 1;
+                        isEnd = 1;
+                    } else if (IS_MEM(t) && ((t->dst && HAS_DEF(t->dst)) || !t->src)) {
+                        t->mode = 1;
+                        isEnd = 1;
+                    } else {
+                        t->mode = 2;
+                        if (tls_0.field_f6f0 || t->type.BaseType() == 6 || t->type.BaseType() == 7 || dst->next) {
+                            isEnd = 1;
+                        } else {
+                            if (!tls_0.optPass) {
+                                for (Tuple *s = t->src; s; s = s->next)
+                                    if (HAS_DEF(s) && s->sym->offset) {
+                                        t->mode = 1;
+                                        isEnd = 1;
+                                        break;
+                                    }
+                            }
+                            if (!isEnd && (!HAS_DEF(dst) || dst->sym->base == dst->sym)) {
+                                switch (t->opcode) {
+                                case 0x50f: case OPPAREN: case 0x51c: case 0x51d: case 0x553:
+                                    isEnd = 1;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
         break;
     }
 
@@ -297,16 +314,18 @@ Tuple *__fastcall OptExpr(Tuple *t)
             if (IS_MEM(s))
                 s->operandFlags |= 0x8000;
         // Address-only leaves leave the operand list.
-        Tuple *prev = 0;
-        for (s = t->src; s; s = next) {
-            next = s->next;
-            if (IS_MEM(s))
-                s->operandFlags |= 0x8000;
-            if (IS_LEAF(s) && (s->operandFlags & 0x80)) {
-                prev->next = next;
-                s->next = 0;
-            } else {
-                prev = s;
+        if (t->src) {
+            Tuple *prev = 0;
+            for (s = t->src; s; s = next) {
+                next = s->next;
+                if (IS_MEM(s))
+                    s->operandFlags |= 0x8000;
+                if (IS_LEAF(s) && (s->operandFlags & 0x80)) {
+                    prev->next = next;
+                    s->next = 0;
+                } else {
+                    prev = s;
+                }
             }
         }
         for (s = t->dst; s; s = next) {
@@ -328,12 +347,12 @@ Tuple *__fastcall OptExpr(Tuple *t)
     Tuple *r = OptRebuildTuples(OptLeftWeightTree(t));
     if (IS_LEAF(r)) {
         // The tree came back as a temporary: its use takes the leaf's register and the leaf goes.
-        Tuple *def = DefOf(r);
+        Tuple *leaf = r;
+        r = DefOf(leaf);
         Tuple *use = 0;
-        Tuple::FindUse(def, &use);
-        use->reg = r->reg;
-        Tuple::Free(r);
-        return def;
+        Tuple::FindUse(r, &use);
+        use->reg = leaf->reg;
+        Tuple::Free(leaf);
     }
     return r;
 }

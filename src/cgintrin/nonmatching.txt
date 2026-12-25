@@ -1,0 +1,2 @@
+# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+10151f20  open  89% frame: 4-byte align pad (sub esp 0xa0 vs 0xa4; hints.py -101 diffs), unsplit cold piece, LTCG dead args (Remove/CgiStringLength/CgiMemset), and default SIMD attr 1..7 cmp 0,0 checks; 121/121 calls exact
