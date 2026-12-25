@@ -49,9 +49,15 @@ extern const unsigned long RegAttrib[];
 
 int MdmIsOneOfFrameRegs(tagFUNC *func, unsigned long reg);
 
-// The table is read again for each use, through a volatile pointer.
-static __forceinline tagSYM *Registers() { return *(tagSYM *volatile *)&tls_10.registers; }
+// By reference: the original reads the table once more for the register's bit.
+static __forceinline tagSYM *&Registers()
+{
+    tagSYM *&table = tls_10.registers;
+    __assume(&table != 0);
+    return table;
+}
 
+// Volatile, because the original reads the alignment twice where the locals' size is rounded up.
 static __forceinline unsigned long StackAlign() { return *(volatile unsigned long *)&tls_10.stackAlign; }
 
 // A register's bit in savedEarly: those numbered above 16 have the upper half.
@@ -59,16 +65,19 @@ static __forceinline unsigned long RegisterBit(unsigned long reg)
 {
     int high = reg > 16 ? 16 : 0;
     __assume(high >= 0);
-    return 1 << (Registers()[reg].encoding + high);
+    return 1 << (tls_10.registers[reg].encoding + high);
 }
 
-// @ 0x1006b900 open 83% regalloc: whole body. Forced (speed off; counts with loop 1 rare, about L5=10/1 L6=1/16 L37=1000/1 L40=1000/1 L48=10/1 L56=1/10 L63=1/10; homes and size in esi, arguments in edi, the thread pointer t616 in ecx) some 9 instructions differ, all in or after loop 1: the original keeps homes in memory there and the thread array in esi, and clears saved again from a zero in esi at its end, where this reloads it from the stack. Not the cause: saved = 0 a second time after loop 1, in both arms, or only between the loops (all worse), recalcload of saved (never reached)
-unsigned long MdmEstimateFrameInfo(tagFUNC *func, int homes, unsigned long locals, int *savedSize, int *usesHomes,
+// The registers saved early (savedEarly) go to the parameters' home slots, `homes` of them at most, or below the locals;
+// the others to the home slots that are left, or they are pushed, it seems. savedSize gets the bytes pushed, usesMoves
+// whether any register was not pushed.
+// @ 0x1006b900 forced 0,13,14,15,22,23,25,28,29,31,32,33,34,37,38,39,40,41,43,44,45,46,47,48,49,50,51,16,17,19,18,35,36,20,21,1,2,3,4,10,11,12,5,6,7,9,8,30~,42/24,26,27
+unsigned long MdmEstimateFrameInfo(tagFUNC *func, int homes, unsigned long locals, int *savedSize, int *usesMoves,
                                    long *argumentSize, long *frameOffset)
 {
-    unsigned long savedEarly = *(volatile unsigned long *)&func->savedEarly;
+    unsigned long savedEarly = func->savedEarly;
     int saved = 0;
-    int inHomes = 0;
+    int moves = 0;
     if (savedEarly) {
         for (unsigned long reg = 1; reg <= 16; ++reg) {
             if ((RegAttrib[reg] & 3) != 1 || !(Registers()[reg].used & 0x10))
@@ -77,12 +86,11 @@ unsigned long MdmEstimateFrameInfo(tagFUNC *func, int homes, unsigned long local
                 continue;
             if (MdmIsOneOfFrameRegs(func, reg))
                 continue;
-            if (homes) {
+            if (homes)
                 --homes;
-                inHomes = 1;
-            } else {
+            else
                 locals += 8;
-            }
+            moves = 1;
         }
     }
     for (unsigned long reg = 1; reg <= 16; ++reg) {
@@ -90,16 +98,16 @@ unsigned long MdmEstimateFrameInfo(tagFUNC *func, int homes, unsigned long local
             continue;
         if (savedEarly & RegisterBit(reg))
             continue;
-        if (MdmIsOneOfFrameRegs(func, reg))
-            continue;
-        if (homes) {
+        if (MdmIsOneOfFrameRegs(func, reg)) {   // always pushed
+            saved += 8;
+        } else if (homes) {
             --homes;
-            inHomes = 1;
+            moves = 1;
         } else {
             saved += 8;
         }
     }
-    unsigned long flags = *(volatile unsigned long *)&func->field_e8;
+    unsigned long flags = func->field_e8;
     unsigned long size = 0;
     if (flags & 0x80)
         saved += 8;
@@ -134,8 +142,8 @@ unsigned long MdmEstimateFrameInfo(tagFUNC *func, int homes, unsigned long local
         size += func->field_4c;
     if (savedSize)
         *savedSize = saved;
-    if (usesHomes)
-        *usesHomes = inHomes;
+    if (usesMoves)
+        *usesMoves = moves;
     if (argumentSize)
         *argumentSize = arguments;
     if (frameOffset)
