@@ -1,6 +1,6 @@
 // build: ltcg /Zc:wchar_t-
 #define _HAS_EXCEPTIONS 0
-// @ 0x10132710 open 92% regalloc: with frame align pad, speed off, counts entry=1000 L25#1=1000/0 fill, ftail L37#1 off and reg this#3 esi one store is left: where the return type is not found the original stores the zero from esi (mov [ebp-8], esi), ours from eax after the copy. Tried: conditional and if forms, the flag set earlier, other counts, spill and prio of returnType
+// @ 0x10132710 forced 0,10,2,13,3,4,5,6,7,8,9,20,21,22,24,17,18,19,14,15,16,30,31,32,33,27,34,47,52,53,54,55,56,57,61,59,23,28,29,44,45,58,35,36,37,39,41,42,49,50,48,38,60,11,12~,25,40,1,43,26,46,51/62; frame align pad; speed off; counts entry=1000 L25#1=1000/0 fill; reg this#3 esi; slot $T20330 -8
 // TypeSystem::LookupContext::FillTypeDetails from typeSysBuild.obj: fills in a type's description from its CodeView
 // record: signature, pointee, element type, or the symbol and the members of a class.
 // The functions it calls are the bodies of their own files, shortened: the whole-program build sees which of them do not
@@ -393,10 +393,10 @@ void LookupContext::FillTypeDetails(unsigned id)
         tagRICHTYPE *returnType;
         TypeMap *types2 = typeMap;
         TypeMap::iterator found = types2->find(returnId);
-        if (found == types2->end())
-            returnType = 0;
-        else
+        if (!(found == types2->end())) // found first: the 0 is then stored from the register that holds it
             returnType = found->second;
+        else
+            returnType = 0;
         int isVbaseCtor = 0;
         if (!function->returnsUdt) {
             if (function->ctor)

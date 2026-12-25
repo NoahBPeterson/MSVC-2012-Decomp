@@ -6,6 +6,7 @@ class TupleType {
 public:
     unsigned bits;
     TupleType(const TupleType &other) : bits(other.bits) {}
+    explicit __forceinline TupleType(unsigned b) : bits(b) {}
     TupleType(TyBaseType base, unsigned short n) { Init(base, n, TyAlignDefault); }
     TyBaseType base() const { return TyBaseType((bits >> 12) & 0x1f); }
     unsigned short size() const { return (unsigned short)bits & 0xfff; }
@@ -108,27 +109,40 @@ void __fastcall SzoResizeInstr(Tuple *t, int n)
     }
 }
 
-// @ 0x10142170 open 87% regalloc: with `size` read plainly in both places instead of through volatile, TupleType's copy constructor a __forceinline, the branch counts measured in the original, speed off, frame align on and prio _size$1 last, only two instructions differ: both copies of size read it from its stack slot in the original, where ours copies its register. No spelling of size (reference, accessor, barrier, volatile, struct) and no single line changes that. The volatile reads stay because they are closer without a profile
+// Invented, and never called: the address of a local goes to it in a branch that folds away. c2 then keeps the local in
+// its stack slot, also where a register still holds the value.
+int IsKept(const volatile int *, int);
+static __forceinline void KeepInSlot(const volatile int *local, int op)
+{
+    if (op == 0)
+        IsKept(local, op);
+}
+
+// @ 0x10142170 forced 0,1,7,8,9,10,11,12,19,20,21,27,3,4,5,6,13,2,15,16,22,26,24,14,17,18,25,23; speed off; frame align on; counts entry=100000 fill; copyprop L23#6 off; reg t344 esi; prio _bits$1 first; corder _restore < _size
 Tuple *__fastcall SzoRetypeLeaf(Tuple *t, TupleType type, int offset)
 {
     int restore = 0;
     if (t->type.bits == type.bits)
         return t;
-    int size = type.bits & 0xfff;
+    // volatile, and its address taken: the original stores the size once and reads the stack slot at every later use.
+    volatile int size = type.bits & 0xfff;
+    KeepInSlot(&size, 1);
     if (t->kind <= 2) {
         tagSYM *base = t->sym->base;
         // Carry the old base's extent across SymMakeEquiv only when the
-        // widened symbol runs past a flagged base. The original reads the size from its stack slot for both copies.
+        // widened symbol runs past a flagged base.
         int oldSize;
-        if ((base->flags & 0x20) && t->sym->offset + size > base->size) {
+        if ((base->flags & 0x20) && t->sym->offset + (int)(type.bits & 0xfff) > base->size) {
             base->flags &= ~0x20;
-            oldSize = base->kind == 3 ? base->field_2c : *(volatile int *)&size;
+            oldSize = base->kind == 3 ? base->field_2c : size;
             restore = 1;
         } else {
-            oldSize = *(volatile int *)&size;
+            oldSize = *(int *)&size;    // not a volatile read: after one c2 loads type again
         }
         Tuple *definition = t->sym->definition;
-        t->sym = SymMakeEquiv(t->sym, type, size, offset);
+        unsigned bits = type.bits;      // read before the size, as in the original
+        int newSize = size;
+        t->sym = SymMakeEquiv(t->sym, TupleType(bits), newSize, offset);
         t->sym->definition = definition;
         if (restore) {
             tagSYM *newBase = t->sym->base;
@@ -136,12 +150,15 @@ Tuple *__fastcall SzoRetypeLeaf(Tuple *t, TupleType type, int offset)
             if (newBase->kind == 3)
                 newBase->field_2c = oldSize - offset;
         }
-        if (t->kind == 1 && t->reg && t->reg->kind == 1)
-            t->reg = RegGetSubReg(t->reg, size * 8, offset * 8);
+        if (t->kind == 1) {
+            tagSYM *reg = t->reg;
+            if (reg && reg->kind == 1)
+                t->reg = RegGetSubReg(reg, size * 8, offset * 8);
+        }
     } else if (t->kind <= 6) {
         t->field_38 += offset;
     } else {
-        t->value = Tuple::FixIval(t->value, type);
+        t->value = Tuple::FixIval(t->value, TupleType(type.bits));
     }
     t->type = type;
     return t;

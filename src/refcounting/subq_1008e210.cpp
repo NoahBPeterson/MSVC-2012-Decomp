@@ -1,6 +1,5 @@
 // Removes the reference-count instructions (opcodes 0x520..0x522) that the lifetime of their operand makes redundant.
 
-#include <intrin.h>
 #include <map>
 #include "pool.h"
 
@@ -114,24 +113,20 @@ extern __declspec(thread) SsaDefUses *tls_114cc;    // the uses of each SSA defi
 static __forceinline bool HasLifetime(Tuple *t)
 {
     unsigned mask = (1u << t->kind) & 0xe;
-    __assume(mask <= 0xe);
     return mask && t->sym->kind != 2 && t->sym->lifetime;
 }
 
+// The signed copy keeps this read of the kind apart from HasLifetime's: the original makes the mask twice.
 static __forceinline int LifetimeOf(Tuple *t)
 {
     signed char kind = (signed char)t->kind;
     unsigned mask = (1u << kind) & 0xe;
-    __assume(mask <= 0xe);
     if (!mask)
         return 0;
     return t->sym->lifetime;
 }
-static __forceinline bool IsRefInstr(Tuple *t)
-{
-    return t->opcode == 0x522 || t->opcode == 0x520 || t->opcode == 0x523 || t->opcode == 0x521;
-}
 
+// The original reads the table's address again for the second use; it takes the assertion to get that.
 static __forceinline SsaDefUses &UsesOf(unsigned number)
 {
     SsaDefUses &uses = tls_114cc[number];
@@ -144,7 +139,7 @@ static __forceinline RefLifetimeInfo *InfoOf(LifetimeMap &lifetimes, int number)
     return lifetimes[number];
 }
 
-// @ 0x1008e210 open 91% other: with conv dead args, speed off, counts (loops at @125 and @201 not rotated), cse off for the second kind masks, reg lines and a hand-made order, three places differ: the first read of the use list is [ecx+eax+8] for [eax+ecx+8] (a second barrier before it gives the order but reads the list pointer again), a spill store stands before a load (a volatile read moves it), and the counts split off a second cold piece at the opcode tests after ChangeLeafType
+// @ 0x1008e210 forced 0,1,2,5,6,7,13,3,4,8,9,10,11,14,15,16,18,24,20,21,12,17,42,43,44,45,48,49,50,51,52,22,23,41,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,46,19,25,47,53/54,55,56,57; conv ?DefinedBySingleLifetime@RefCountingOpt@@AAEPAVTuple@@PAV2@PAURefLifetimeInfo@@@Z dead=0; conv ?ChangeRefToAssign@RefCountingOpt@@AAEPAVTuple@@PAUtagFUNC@@PAV2@@Z dead=0; conv ?RemoveRefInstr@RefCounting@@QAEPAVTuple@@PAUtagFUNC@@PAV2@@Z dead=0; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; speed off; counts entry=1000000 L4#1=1/999 L6#1=1/99 L13#1=0/100 L13#2=80/20 L15#1=10/90 L16#1=1/99 L16#2=1/99 L19#1=90/10 L31#1=70/30 L35#1=99/1 L40#1=0/100 L65#1=90/10 L69#1=10/90 L77#1=1/99 L77#2=1/99 L77#3=1/99 L77#4=99/1 bi@125.0=0:0:0 bi@201.0=0:0:0 fill; cse L18#8 off; cse L68#2 off; cse L68#3 off; cse L67#2 off; cse L67#3 off; reg _line$1 esi; reg __tls_array$1 esi; reg __tls_index$1 edx; reg _def$1 esi; reg _value$1 ebx
 void RefCountingOpt::RemoveRedundent(tagFUNC *func)
 {
     Tuple *end = func->graph->last->last;
@@ -213,7 +208,6 @@ void RefCountingOpt::RemoveRedundent(tagFUNC *func)
                 if (i >= tls_114cc[number].count)
                     break;
                 Tuple *use = UsesOf(number).list[i].def;
-                _ReadWriteBarrier();
                 Tuple *user = UsesOf(number).list[i].use;
                 if (user->opcode != 0x521) {
                     Tuple *old = use->leaf;
@@ -223,7 +217,7 @@ void RefCountingOpt::RemoveRedundent(tagFUNC *func)
                     value->set_ssa_DefNo(0);
                     value->prev = tmp;
                     Tuple::ChangeLeafType(value, old->type);
-                    if (IsRefInstr(user))
+                    if (user->opcode == 0x522 || user->opcode == 0x520 || user->opcode == 0x523 || user->opcode == 0x521)
                         Tuple::ReplaceRefInstrLeaf(user, old, value);
                     else
                         Tuple::ReplaceSrc(user, old, value);

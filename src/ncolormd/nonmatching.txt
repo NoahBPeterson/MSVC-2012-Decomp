@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10069010  open  84% frame: with addr#1 and __tls_array forced to esi, other to ebx, t to edi and hasIndex to bl every instruction is the original's except for a second unused word (push ecx, sym at -8 instead of -4). frame:align=pad is refused (no call), and no spill, recalc or priority line gives the word without other changes

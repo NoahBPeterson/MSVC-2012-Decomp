@@ -1,4 +1,5 @@
 // Vectoriser: decide whether a loop is a good vectorisation candidate.
+// build: ltcg
 #include "vect.h"
 #include "flowblocks.h"
 #include "accessors.h"
@@ -82,14 +83,14 @@ struct GlobalOptions {
 };
 
 struct ThreadState {
-    char pad_0[0x850];
+    char pad_a0[0x850 - 0xa0];
     GlobalOptions *options;                     // 0x0850
     char pad_854[0xf5b0 - 0x854];
     VectorizerDiagnosticManager *diagnostics;   // 0xf5b0
     char pad_f5b4[0x10];
     AccessMap *accesses;                        // 0xf5c4
 };
-extern __declspec(thread) ThreadState tls_0;
+extern __declspec(thread) ThreadState tls_a0;
 
 struct tagSYM {
     char pad_0[0x18];
@@ -186,12 +187,11 @@ static __forceinline int InMask(int bit, int mask)
     return mask;
 }
 
-// Two callees with bodies: this function relies on the first storing nothing (it keeps the loop's record in a register
-// over the calls) and on the second leaving edx alone.
+// Two callees with their bodies (from fgopt/equivtype.cpp and vect/address.cpp): the link sees that the first stores
+// nothing (the loop's record stays in a register over the calls) and that the second leaves edx alone (`last` does).
 __declspec(noinline) bool TupleType::EquivType(const TupleType &a, const TupleType &b)
 {
-    unsigned x = a.bits, y = b.bits;
-    return (x >> 12) == (y >> 12) && (x & 0xfff) == (y & 0xfff);
+    return a.bits == b.bits;
 }
 __declspec(noinline) bool __fastcall VECT_IsMemoryOperation(Tuple *t)
 {
@@ -203,11 +203,11 @@ __declspec(noinline) bool __fastcall VECT_IsMemoryOperation(Tuple *t)
 }
 static __forceinline bool Report(Tuple *loop, LUR_ANALYSIS_RESULT reason)
 {
-    tls_0.diagnostics->QueueVectorizationDiagnostic(loop, reason);
+    tls_a0.diagnostics->QueueVectorizationDiagnostic(loop, reason);
     return false;
 }
 
-// @ 0x10163320 open 94% layout: the source agrees but for one place. With a guessed profile (counts ... fill, about 50 branch weights), speed off and reg _last$1=edx the instructions and registers agree apart from the block order (the idiv by 8 from the slot of vectorBits too), except: the original tests kind == 0xe before 0x12, yet saves kind over the call of VNF_IsAllowableStmtFormIntrinsic and loads it again on the way to VECT_IsMemoryOperation, as if a third test of it had stood there and vanished after register allocation. Tests in the order 0xe, 0x12 give no reload; 0x12, 0xe (here) give it, but its path joins before the second test, which keeps PogoOptPeeps from swapping them. Tried: switch, else if, __assume on kind, a third test, both arms calling VECT_IsMemoryOperation
+// @ 0x10163320 forced 0,9,10,12,15,17,18,19,20,22,24,29,30,32,33,34,36,52,53,54,55,56,76,92,78,94,79,80,96,105,81,4,5,6,1,7,8,106,97,37,38,39,40,41,42,43,44,45,46,91,86,87,88,90,58,59,65,66,67,68,98,48,60,61,62,82,49,50,72,73,83,63,14,69,70,71,95,51,74,99,100,101,108,109,84,107,89,102,103,104,110,111,93,77,113,114,57,112,25,28,11,3,13,31,16/2,26,27,21,23,35,64,75,47,85; speed off; counts entry=1000000000 fill L51=1/4 L53=1/9 L54=99/1 L57#1=1000/10 L59#1=1000/2 L59#2=100/1 v@7=1:10,0:5,2:1
 bool __fastcall VECT_LoopIsGoodCandidate(Tuple *loop, int vectorBits)
 {
     int accesses = 0;
@@ -221,7 +221,7 @@ bool __fastcall VECT_LoopIsGoodCandidate(Tuple *loop, int vectorBits)
         return Report(loop, LOOP_REJECTED);
     if (!info->counted)
         return Report(loop, LOOP_NOT_COUNTED);
-    if (!(tls_0.options->flags & 0x8000))
+    if (!(tls_a0.options->flags & 0x8000))
         return Report(loop, LOOP_OPTION_OFF);
     // Compute the induction type address separately for each test, as in the original.
     if (TupleType::EquivType(RecordOf(loop)->type, g_103f38ac)
@@ -235,7 +235,7 @@ bool __fastcall VECT_LoopIsGoodCandidate(Tuple *loop, int vectorBits)
         return Report(loop, LOOP_IV_IS_FLOAT);
     if (!IsConst(StrideOf(info)) || ConstValue(StrideOf(info)) != 1)
         return Report(loop, LOOP_STEP_NOT_ONE);
-    if ((tls_0.options->flags & 0x40) && SizeOf(info) > 4)
+    if ((tls_a0.options->flags & 0x40) && SizeOf(info) > 4)
         return Report(loop, LOOP_WIDE_IV);
 
     if (IsConst(LowerOf(info)) && IsConst(UpperOf(info))) {
@@ -265,11 +265,18 @@ bool __fastcall VECT_LoopIsGoodCandidate(Tuple *loop, int vectorBits)
             if (!(t->flags & 1))
                 continue;
             unsigned char kind = t->kind;
-            if (kind == 0x12 && !VNF_IsAllowableStmtFormIntrinsic(t))
-                return Report(loop, LOOP_BAD_STATEMENT);
             if (kind == 0xe)
                 return Report(loop, LOOP_HAS_CALL);
-            if (!VECT_IsMemoryOperation(t)) {
+            if (kind == 0x12 && !VNF_IsAllowableStmtFormIntrinsic(t))
+                return Report(loop, LOOP_BAD_STATEMENT);
+            // The original loads `kind` again here for a test that is gone: both ways did the same, and c2 merged them
+            // after it had given out the registers. Which kind is a guess: the seven tried all give this, 0xe and 0x12 do not.
+            bool memory;
+            if (kind == 0x11)
+                memory = VECT_IsMemoryOperation(t);
+            else
+                memory = VECT_IsMemoryOperation(t);
+            if (!memory) {
                 if (!t->field_14) {
                     unsigned base = (t->type.bits >> 12) & 0x1f;
                     if (base == 5) {
@@ -287,7 +294,7 @@ bool __fastcall VECT_LoopIsGoodCandidate(Tuple *loop, int vectorBits)
             accesses++;
             if (t->opcode == 0x512 && InMask(1 << Read_kind(t->dst), 6) && t->dst->sym->def) {
                 int id = t->dst->sym->id;
-                if (Read_accesses(&tls_0)->find(id) != Read_accesses(&tls_0)->end())
+                if (Read_accesses(&tls_a0)->find(id) != Read_accesses(&tls_a0)->end())
                     continue;
             }
             AccessInfo *access = AccessOf(t);

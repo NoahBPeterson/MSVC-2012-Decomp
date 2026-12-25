@@ -2,6 +2,7 @@
 sizeopt/subq_10141c00.cpp  ?SzoRemoveOpImp@@YIHPAVTuple@@HPAVTupleType@@@Z  10141c00  0,8,1,11,12,21,3,4,5,6,7,9,10,24,25,26,32,33,34,35,38,39,40,41,42,13,14,29,30,16,22,23,17,18,19,20,27,31,28,2/36,37,44,43,15; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?SzoReplace@@YIHPAVTuple@@00P6IPAV1@000@Z@Z dead=3; counts entry=1000 fill; speed off; cse L7#5 off
 sizeopt/reset.cpp  ?SzoResetLeafHiZero@@YIXPAVTuple@@@Z  10141ef0  0,1,2,3,5,6,7,4
 sizeopt/passes.cpp  ?SzoResizeInstr@@YIXPAVTuple@@H@Z  10142070  conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; reg _next$1 ecx
+sizeopt/passes.cpp  ?SzoRetypeLeaf@@YIPAVTuple@@PAV1@VTupleType@@H@Z  10142170  0,1,7,8,9,10,11,12,19,20,21,27,3,4,5,6,13,2,15,16,22,26,24,14,17,18,25,23; speed off; frame align on; counts entry=100000 fill; copyprop L23#6 off; reg t344 esi; prio _bits$1 first; corder _restore < _size
 sizeopt/passes.cpp  ?SzoUnnecessaryConvert@@YIHPAVTuple@@@Z  101422a0  0,1,14,15,2,7,8,10,11,13,12,9/3,4,5,6; prio _t$1 last; reg _t$1#1 ebx; reg _to$1 ebx; cse L22#2 off; order 2 7 < 4 < 8 < 6
 sizeopt/szohizeros.cpp  ?SzoHiZeros@@YIHPAVTuple@@@Z  10142920  0,1,2,10,12,13,14,15,27,28,3,4,6,22,26,25,7,8,9,11,24,5,16,18,19,20,21,17,23
 sizeopt/leafsx32.cpp  ?SzoLeafHiSignExtensionOfLo32@@YIHPAVTuple@@@Z  101429f0  0,1,7,9,2,8,3,4,6,5; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3

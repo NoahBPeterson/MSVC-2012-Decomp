@@ -8,7 +8,7 @@ class ValidateNoWorkerWrite {
 template<class T, class V> class AccessControlled {
     T value;
 public:
-    operator T() const { return value; }
+    __forceinline operator T() const { return value; }
 };
 
 struct tagMOD;
@@ -125,11 +125,13 @@ static __forceinline unsigned IsPerAppDomain(const tagSYMBOL *symbol)
 
 static __forceinline tagSYMBOL *CurrentFunction()
 {
-    return *(tagSYMBOL *volatile *)&tls_0.state.function;
+    ThreadState *state = &tls_0.state;
+    __assume(state != 0);
+    return state->function;
 }
 
 #pragma optimize("t", on)      // the original is compiled for speed (it was hot in the profile)
-// @ 0x1011ee10 open 85% regalloc: one instruction is in another place, all else is forced: the original loads isBss into edi again where the two pob_initrec paths meet, c2 does it at the end of the loop body, after t = t->next. With `reg _t$1 esi; reg _p$1 edi; reg _segment$1 ecx; reg _count$1 ecx; reg _value$1 eax; reg __tls_index$1 ebx; reg _first$1 eax; frame align pad; reg _isBss$1 edi; prio _t$1 first; reg __tls_array$1 esi; reg t606 ebx; prio t606 first; prio _first$1 last; prio _count$1 last` and `layout 0,1,2,4,6,12,13,14,16,17,18,22,23,24,25,26,27,28,56,57,58,61,62,63,64,65,19,20,21,59,60,29,30,31,32,37,39,55,33,34,35,36~,40,41,42,43,45,47,50,51,52,53,54,46,48,49,7,11,38,44/3~,5,8,9,10,15`. Prio and reg of every value, profile counts and barriers do not move that load
+// @ 0x1011ee10 forced 0,1,11,69,12,2,3,4,5,6,7,15,29,16,37,38,17,18,30,31,19,20,21,10,22,23,25,26,24,8,27,28,9,36,32,33,52,53,66,42,51,34,54,41,59,60,65~,43,55,56,62,63,67,45,46,47,48,49,50,44,57,58,39,40,61,64/68~,13,35,70,71,72,14; frame align pad; prio _t$1 first; reg __tls_array$1#1 esi; reg t650 ebx; prio t650 first; prio _first$1 last; prio _count$1 last; counts entry=1000 fill L6#2=1/0 L31#1=1/99 v@1=0:900,2:100
 void obj_initializer(initil *first)
 {
     int isBss = 0;

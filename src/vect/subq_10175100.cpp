@@ -3,8 +3,6 @@
 // it is contiguous. Reconstructed from the code of 17.00.61030.
 #include <vect.h>
 #include "accessors.h"
-#include <intrin.h>
-#pragma intrinsic(_ReadWriteBarrier)
 
 struct AccessTerm {
     AccessTerm *next;              // 0x00
@@ -61,36 +59,26 @@ union StrideValue {
 };
 
 static __forceinline __int64 ConstValue(Tuple *t) { return ((ConstLeaf *)t)->value; }
-static __forceinline bool IsInt(Tuple *t) { return Read_kind(t) == 7; }
+static __forceinline bool IsConst(Tuple *t) { return Read_kind(t) == 7; }
 static __forceinline bool IsTyped(Tuple *t) { return (t->condition & 0x1f) == 0x1f; }
 static __forceinline unsigned SizeOf(Tuple *t) { return ((SizedType *)&t->type)->size; }
 
-// Both fields are read again at every use in the original.
-static __forceinline Tuple *NextOf(Tuple *t)
-{
-    _ReadWriteBarrier();
-    return Read_next(t);
-}
-static __forceinline bool IsConst(Tuple *t)
-{
-    _ReadWriteBarrier();
-    return t->kind == 7;
-}
-
-// @ 0x10175100 open 92% layout: with spill k0, reg _contiguous$1#1 edx, reg s334 edx and the merges of the fourth constant case off, only the block order, the early reload of mem and sub in that case, and one compare with al instead of 7 are left; guessed counts did not give them
+// @ 0x10175100 forced 0,1,6,7,8,10,11,12,13,14,18,19,20,17,29,30,31,32,33,34,35,36,37,38,40,41,43,2,3,4,5,27,28,21,24,25,26,15,16,9,39,42/22,23; reg _contiguous$1#1 edx; reg s308 edx; cse L31 off; cse L32 off; cse L33 off; cse L35 off; cse L36 off
 bool __fastcall VECT_VectorizeMemoryAccess(Tuple *mem, Tuple *loop, bool *contiguous)
 {
     AccessInfo *info = (AccessInfo *)mem->field_14;
+    // The original tests the first subscript's next before it stores through `contiguous`, so it knew that the two do
+    // not overlap (from the whole-program link, we suppose). __restrict tells this build.
+    bool *__restrict result = contiguous;
+    *result = false;
     AccessSubscript *sub = info;
-
-    *contiguous = false;
     for (; sub->next; sub = sub->next)
         for (AccessTerm *term = sub->terms; term; term = term->next)
             if (term->iv && SameSym(term->iv, LoopIv(loop)))
                 return false;
 
     if (info->field_33) {
-        *contiguous = true;
+        *result = true;
         return true;
     }
     if (!info->field_30) {
@@ -103,19 +91,18 @@ bool __fastcall VECT_VectorizeMemoryAccess(Tuple *mem, Tuple *loop, bool *contig
             if (((SizedType *)&mem->type)->size == 1)
                 stride.low = 1;
             break;
-        case 0x52e:
-        {
+        case 0x52e: {
             Tuple *leaf = def->src;
             if (IsConst(leaf) && IsTyped(leaf))
                 stride.whole = ConstValue(leaf);
-            else if (IsInt(NextOf(leaf)) && IsTyped(NextOf(leaf)))
-                stride.whole = ConstValue(NextOf(leaf));
-            else if (IsConst(leaf) && !IsInt(NextOf(leaf)))
+            else if (IsConst(Read_next(leaf)) && IsTyped(Read_next(leaf)))
+                stride.whole = ConstValue(Read_next(leaf));
+            else if (IsConst(leaf) && !IsConst(Read_next(leaf)))
                 stride.whole = ConstValue(leaf);
-            else if (!IsConst(leaf) && IsInt(NextOf(leaf)))
-                stride.whole = ConstValue(NextOf(leaf));
-        }
+            else if (!IsConst(leaf) && IsConst(Read_next(leaf)))
+                stride.whole = ConstValue(Read_next(leaf));
             break;
+        }
         }
         if ((unsigned)stride.low != SizeOf(mem))
             return false;
@@ -131,7 +118,7 @@ bool __fastcall VECT_VectorizeMemoryAccess(Tuple *mem, Tuple *loop, bool *contig
             if (term->field_14)
                 return false;
             if (!term->field_1a)
-                *contiguous = true;
+                *result = true;
         }
         term = term->next;
     } while (term);

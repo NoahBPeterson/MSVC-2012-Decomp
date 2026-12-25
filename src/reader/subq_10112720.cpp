@@ -21,6 +21,18 @@ struct tagMOD {
     char field_0[0x328];
     tagOOHASH *types;                                   // 0x328
 };
+struct tagOONODE {
+    char field_0[0x1c];
+    tagOONODE *nextInBucket;                            // 0x1c
+    unsigned token;                                     // 0x20
+    char field_24[0x30 - 0x24];
+    unsigned char kind;                                 // 0x30
+    char field_31[3];
+    unsigned char flags_34;
+};
+struct tagOOHASH {
+    tagOONODE *buckets[1000];
+};
 struct tagFUNC {
     int field_0[6];
     tagSYMTAB *symtab;                                  // 0x18
@@ -53,11 +65,19 @@ public:
     unsigned char kind;                                 // 0x0c, 1 and 2: a leaf with a symbol, 6: a memory operand
     unsigned char flags;
     unsigned char allocationFlags;                      // 0x0e
-    unsigned char condition;                            // 0x0f, 0x20 of a branch: unordered
+    union {
+        unsigned char condition;                        // 0x0f
+        struct { unsigned char field_f_0 : 5, isUnorderedBranch : 1, field_f_6 : 2; };
+    };
     TupleType type;                                     // 0x10
     int field_14;
     Tuple *prev;                                        // 0x18
-    int operandFlags;                                   // 0x1c, 1: unordered, 0x100: volatile
+    union {
+        int operandFlags;                               // 0x1c
+        struct {
+            unsigned isUnordered : 1, field_1c_1 : 7, isVolatile : 1, field_1c_9 : 5, field_1c_14 : 4, field_1c_18 : 14;
+        };
+    };
     unsigned short line;                                // 0x20
     unsigned short field_22;
     tagSYM *sym;                                        // 0x24
@@ -98,8 +118,11 @@ struct tagNODE {
     int field_4[9];
     tagSYMBOL *symbol;                                  // 0x28
 };
-struct ValidateNoWorkerWrite {};
-template<class T, class V> struct AccessControlled { T value; };
+class ValidateNoWorkerWrite {};
+template<class T, class V> class AccessControlled {
+public:
+    T value;
+};
 struct ReaderState {                                    // names count from the start of the thread's block
     char field_8[0x850 - 8];
     tagMOD *module;                                     // 0x850
@@ -132,24 +155,73 @@ Tuple *RdrCmpToSub(tagTUPSTACK **, Tuple *);
 int RdrQOpArmShouldBeNull(tagTUPSTACK *);
 Tuple *RdrTopStackDst(tagTUPSTACK *, int, TupleType);
 unsigned char RdrUnsafeQuestionArm(Tuple *, int);
-unsigned char RdrGetCondCode(tagTUPSTACK **);
+// noalias on this and two more below: they get addresses of locals and do not keep them, which the original's link saw
+// from their bodies. It lets the locals share stack slots.
+__declspec(noalias) unsigned char RdrGetCondCode(tagTUPSTACK **);
 void RdrAppendPostList(tagTUPSTACK *);
 void RdrInsertPrelist(tagTUPSTACK *);
 void RdrMoveCmpToBranch(Tuple *, tagTUPSTACK *);
 TupleType type_aryth(TupleType, TupleType);
 Tuple *RdrAddCvts(Tuple **, TupleType, Tuple **);
 int MscIsQuestionable(TupleType, Tuple *, Tuple *, Tuple *, unsigned char, int, bool);
-int MscQuestionToIntrinsic(Tuple *, int, Tuple **);
+__declspec(noalias) int MscQuestionToIntrinsic(Tuple *, int, Tuple **);
 Tuple *RdrTupStackPop(tagTUPSTACK **);
 void RdrTupStackPush(tagTUPSTACK **, Tuple *);
-Tuple *RdrUnextract(tagTUPSTACK *, unsigned char *, unsigned char *);
+__declspec(noalias) Tuple *RdrUnextract(tagTUPSTACK *, unsigned char *, unsigned char *);
 Tuple *RdrExtract(tagTUPSTACK *, TupleType, unsigned long, unsigned short, unsigned char);
 void RdrHoistTupStack(tagTUPSTACK *);
-int ooTypeIsVoid(tagOOHASH *, unsigned);
 int iltype(TupleType);
 tagSYMBOL *newnametab(tagSYMTAB *, unsigned, long, unsigned short, tagMEMPOOL, int, unsigned long, unsigned char);
 tagSYMBOL *funcnewlabel(tagFUNC *);
 tagCORSIG *IMetaGetTypeSigFromToken(tagMOD *, unsigned, int, CorElementType);
+
+// The real bodies of six small callees, kept as calls: the original was linked as a whole program and knew which registers
+// they leave alone, that they keep no address and that ooTypeIsVoid writes no memory. The last matters for value1, whose
+// address RdrAddCvts gets: a call that may write memory makes c2 load it again. The bodies of ooTypeIsVoid, ooFindType and
+// ooHashToken are those of src/oograph (typeisvoid.cpp, findtype.cpp, hash.cpp).
+__declspec(noinline) bool TupleType::EquivType(const TupleType &a, const TupleType &b) { return a.bits == b.bits; }
+__declspec(noinline) Tuple *Tuple::GetListTail(Tuple *t)
+{
+    Tuple *tail = 0;
+    for (; t; t = t->next)
+        tail = t;
+    return tail;
+}
+__declspec(noinline) void Tuple::InsertListAfter(Tuple *where, Tuple *list, Tuple *tail)
+{
+    Tuple *after = where->next;
+    where->next = list;
+    list->prev = where;
+    if (!after)
+        return;
+    if (!tail) {
+        tail = list;
+        while (Tuple *next = tail->next)
+            tail = next;
+    }
+    tail->next = after;
+    after->prev = tail;
+}
+__declspec(noinline) unsigned ooHashToken(unsigned token) { return token % 1000; }
+__declspec(noinline) tagOONODE *ooFindType(tagOOHASH *hash, unsigned token)
+{
+    for (tagOONODE *n = hash->buckets[ooHashToken(token)]; n; n = n->nextInBucket)
+        if (n->token == token)
+            return n;
+    return 0;
+}
+__declspec(noinline) int ooTypeIsVoid(tagOOHASH *hash, unsigned token)
+{
+    if ((token & 0xff000000) == 0x1b000000)
+        return 0;
+    tagOONODE *node = ooFindType(hash, token);
+    if ((node->flags_34 & 4) && node->kind == 1)
+        return 1;
+    return 0;
+}
+bool SameType(const TupleType &a, const TupleType &b) { return TupleType::EquivType(a, b); }
+// Another caller, so that the link does not take the last argument for a constant 0.
+void InsertRangeAfter(Tuple *where, Tuple *first, Tuple *last) { Tuple::InsertListAfter(where, first, last); }
 
 static __forceinline ReaderState *State()
 {
@@ -160,16 +232,18 @@ static __forceinline ReaderState *State()
 // The mask is kept as a value, as in the original.
 static __forceinline int IsLeaf(Tuple *t)
 {
-    int mask = (1 << t->kind) & 6;
+    unsigned char kind = t->kind;
+    int mask = (1 << kind) & 6;
     if (!mask)
         return 0;
     return mask;
 }
+static __forceinline bool Same(TupleType a, const TupleType &b) { return a.bits == b.bits; }
 static __forceinline bool IsTemporary(Tuple *t) { return IsLeaf(t) && t->sym->kind == 3; }
 static __forceinline bool IsDefined(Tuple *t) { return IsLeaf(t) && t->sym->definition; }
-static __forceinline unsigned BaseOf(TupleType type) { return type.bits >> 12 & 0x1f; }
+static __forceinline unsigned BaseOf(const TupleType &type) { return type.bits >> 12 & 0x1f; }
 static __forceinline unsigned SizeOf(TupleType type) { return type.bits & 0xfff; }
-static __forceinline bool IsBlock(TupleType type) { return BaseOf(type) == TY_STRUCT || BaseOf(type) == TY_UNION; }
+static __forceinline bool IsBlock(const TupleType &type) { return BaseOf(type) == TY_STRUCT || BaseOf(type) == TY_UNION; }
 // A block that fits a register.
 static __forceinline bool IsSmallBlock(TupleType type)
 {
@@ -201,7 +275,7 @@ static __forceinline bool NeedsUse(Tuple *t)
 {
     return IsDefined(t) || (t->kind == 6 && (!t->base || IsDefined(t->base)) && (!t->index || IsDefined(t->index)));
 }
-static __forceinline void AssignResult(tagTUPSTACK **stack, Tuple *result, Tuple *value)
+static __forceinline void AssignResult(tagTUPSTACK **stack, Tuple *result, Tuple *&value)
 {
     if (!value)
         return;
@@ -226,20 +300,26 @@ static __forceinline void AttachLists(tagTUPSTACK **stack)
         RdrAppendPostList(*stack);
 }
 
-// @ 0x10112720 open 88% regalloc: the whole body; ours keeps the constant 1 in edi over the first half, where the original writes it out, and has one stack slot more. The block order of the profile differs too. Forcing registers and priorities did not settle it. Tried in the source without gain: special volatile (86%), the masks of IsLeaf from a kind in a local, BaseOf and SizeOf with __assume, the unsafe test through an int, one pop for the three branches
+// @ 0x10112720 forced 0,3,5,6,7,8,9,11,13,14,15,16,17,19,23,27,30,32,33,34,35,38,39,58,59,60,77,78,79,80,85,97,98,104,105,106,107,109,111,112,113,114,115,116,117,129,130,132,134,135,136,137,139,145,146,147,148,149,150,151,165,167,169,171,172,174,175,184,185,201,40,41,42,44,45,46,48,49,53,54,56,57,18,10,47,1,2,20,21,170,131,166,37,108,119,121,153,155,183,36,63,64,67,68,69,70,72,73,75,76,86,87,88,89,91,92,93,96,140,141,142,144,176,177,178,180,181,182,168,55,24,25,26,133,50,51,81,82,83,84,52,43,65,66,99,100,101,102,103,110,118,152,4,12,31,71,138,143,164,179/200,22,28,29,61,62,74,90,94,95,120,122,123,124,125,126,127,128,154,156,157,158,159,160,161,162,163,173,186,187,188,189,190,191,196,197,198,192,193,194,195,199; reg _oldTop$1 edx; cse L59#1 off; cse L94#8 off; cse L114#6 off; cse L191#5 off; corder _found2$1 < _found1$1 < _first$1; reg _second$1 cl; reg _top$1#4 edx; reg _signature$1 ecx; cse L56#1 off; cse L57#2 off; conv ?MakeTmpQuestion@Tuple@@SIPAV1@KVTupleType@@PAV1@11EP6IX11@Z1@Z dead=0; copyprop L7#1 off; copyprop L7#2 off; copyprop L7#3 off; reg k0#1 ecx; order 0 15 < 16 < 14; reg k0#2 ecx; reg t2765 eax; reg t2759 ecx; reg t2753 eax; reg t2701 eax; reg t2679 ecx; hold 85 8 < 6
 void RdrQuestionOp(tagTUPSTACK **stack, Tuple *t, tagNODE *node, int always)
 {
     Tuple *elseLabel = 0;
     unsigned char cc = 0;
     int special = 0;                                    // first: an arm is unsafe; then: the result is an address
-    unsigned char offset1 = 0, offset2 = 0;
-    unsigned char align1 = 0, align2 = 0, found1 = 0, found2 = 0;
+    unsigned char offset2 = 0, offset1 = 0;
+    unsigned char align1 = 0;                           // the other three are copies of it, as in the original
+    unsigned char align2 = align1, found2 = align1, found1 = align1;
     Tuple *condition;
     TupleType type;
     Tuple *result;
 
-    if (((*stack)->next->next->flags & 1) && ((*stack)->next->next->flags & 2))
-        SwapTop2(stack);
+    tagTUPSTACK *oldTop = *stack;
+    tagTUPSTACK *newTop = oldTop->next;
+    if ((newTop->next->flags & 1) && (newTop->next->flags & 2)) {
+        *stack = newTop;
+        oldTop->next = (*stack)->next;
+        (*stack)->next = oldTop;
+    }
     Tuple *sub = RdrCmpToSub(stack, t);
     tagTUPSTACK *arm = *stack;
     Tuple *value1 = Destination(arm);
@@ -277,7 +357,7 @@ void RdrQuestionOp(tagTUPSTACK **stack, Tuple *t, tagNODE *node, int always)
         type = value2->type;
     } else if (value2->type.bits == g_103ea4b8.bits || value1->type.bits == g_103ea4b8.bits) {
         type = g_103ea4b8;
-    } else if (value2->type.bits == value1->type.bits) {
+    } else if (Same(value2->type, value1->type)) {
         type = value2->type;
     } else {
         type = type_aryth(value2->type, value1->type);
@@ -288,7 +368,8 @@ void RdrQuestionOp(tagTUPSTACK **stack, Tuple *t, tagNODE *node, int always)
     }
     if (!special && condition && !TupleType::EquivType(type, g_103ea4b8) && (!State()->managed || always) &&
         (always || (!PogoMasterFlag.value &&
-                    MscIsQuestionable(type, condition->sym->definition, value2, value1, cc, 0, condition->operandFlags & 1)))) {
+                    MscIsQuestionable(type, condition->sym->definition, value2, value1, cc, 0,
+                                      (condition->operandFlags & 1i64) != 0)))) { // 64 bits wide: a byte is read and pushed, as in the original
         // One instruction, after the code of the operands.
         Tuple *where = (*stack)->tail;
         Tuple *list = RdrTupStackPop(stack);
@@ -296,15 +377,16 @@ void RdrQuestionOp(tagTUPSTACK **stack, Tuple *t, tagNODE *node, int always)
             where = (*stack)->tail;
             list = RdrTupStackPop(stack);
         } else if ((*stack)->head == (*stack)->tail) {
-            list = RdrTupStackPop(stack);
+            RdrTupStackPop(stack);
         } else {
             Tuple::InsertListAfter((*stack)->tail, list, 0);
             list = RdrTupStackPop(stack);
         }
+        tagTUPSTACK *top = *stack;
         if (list)
-            Tuple::InsertListAfter((*stack)->tail, list, 0);
+            Tuple::InsertListAfter(top->tail, list, 0);
         else
-            where = (*stack)->tail;
+            where = top->tail;
         Tuple *question = Tuple::MakeTmpQuestion(0x53d, type, condition, value2, value1, TupCCInverse[cc],
                                                  Tuple::InsertListAfter, where);
         question->unordered = condition->operandFlags & 1;
@@ -312,10 +394,8 @@ void RdrQuestionOp(tagTUPSTACK **stack, Tuple *t, tagNODE *node, int always)
         (*stack)->tail = question;
     } else {
         // A large block goes by its address, but for one that is in a temporary.
-        special = 0;
-        if (IsBlock(type) && !IsSmallBlock(type) && !(value2 && IsTemporary(value2)) && !(value1 && IsTemporary(value1)) &&
-            !State()->managed)
-            special = 1;
+        special = IsBlock(type) && !IsSmallBlock(type) && !(value2 && IsTemporary(value2)) &&
+                  !(value1 && IsTemporary(value1)) && !State()->managed;
         int isVolatile;
         if (QuestionHasCorsig.value && tls_0.state.managed && node && node->symbol &&
             !ooTypeIsVoid(tls_0.state.module->types, node->symbol->typeToken)) {
@@ -336,7 +416,8 @@ void RdrQuestionOp(tagTUPSTACK **stack, Tuple *t, tagNODE *node, int always)
                 align1 = found1;
             }
         } else if (IsSmallBlock(type) || IsBlock(type)) {
-            result = Tuple::MakeUserVar(newnametab(State()->function->symtab, TY_STRUCT, SizeOf(type), 1, MP_HEAP, 4, 0, 0));
+            unsigned size = SizeOf(type);               // before the function is read: the order decides a register
+            result = Tuple::MakeUserVar(newnametab(State()->function->symtab, TY_STRUCT, size, 1, MP_HEAP, 4, 0, 0));
         } else if (TupleType::EquivType(type, g_103ea4b8)) {
             result = 0;
         } else {
@@ -350,7 +431,7 @@ void RdrQuestionOp(tagTUPSTACK **stack, Tuple *t, tagNODE *node, int always)
         tagTUPSTACK *top = *stack;
         Tuple *head = top->head;
         Tuple *labelTail = Tuple::GetListTail(elseLabel);
-        if (head->next)
+        if ((*stack)->head->next)
             Tuple::InsertListAfter(labelTail, head->next, 0);
         else
             top->tail = labelTail;
@@ -381,8 +462,8 @@ void RdrQuestionOp(tagTUPSTACK **stack, Tuple *t, tagNODE *node, int always)
             condition->operandFlags &= 0xfffc3fff;
             (*stack)->tail = Tuple::MakeBranch(0x546, cc, elseLabel, condition, condition->sym->definition,
                                                Tuple::InsertListAfter, (*stack)->tail);
-            Tuple *branch = (*stack)->tail;
-            branch->condition ^= ((condition->operandFlags & 1) << 5 ^ branch->condition) & 0x20;
+            unsigned char unordered = condition->isUnordered;
+            (*stack)->tail->isUnorderedBranch = unordered;
             condition->operandFlags &= ~1;
         }
         Tuple::InsertListAfter((*stack)->tail, arms, 0);
@@ -395,9 +476,12 @@ void RdrQuestionOp(tagTUPSTACK **stack, Tuple *t, tagNODE *node, int always)
             (*stack)->head->next = copy;
             copy->prev = (*stack)->head;
             if (special) {
-                unsigned char second = value2 ? align2 : align1;
+                unsigned char second = align1;
+                if (value2)
+                    second = align2;
                 unsigned char first = value1 ? align1 : second;
-                RdrExtract(*stack, type, 0, isVolatile ? 0x800 : 0, second < first ? second : first);
+                unsigned char align = second < first ? second : first;
+                RdrExtract(*stack, type, 0, isVolatile ? 0x800 : 0, align);
             }
         } else {
             Append(*stack, Tuple::MakeIntConst(g_103ea4bc, 0));

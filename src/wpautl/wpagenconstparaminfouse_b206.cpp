@@ -176,7 +176,7 @@ static __forceinline int InDPStub(ThreadState *state)
 
 static __forceinline int IsParam(Tuple *op) { return op->kind == 2 && op->sym->kind == 5; }
 
-// @ 0x10106c30 open 96% schedule: with the padding, the block order and the register lines forced only one pair of instructions stands the other way round (8 bytes): in the second loop over the parameters the original reads the kind of the constant before it stores `wanted`, ours after it
+// @ 0x10106c30 forced 0,1,103,2,3,5,6,10,11,15,16,17,34,42,43,85,101,86,99,100,102,18,19,21,22,23,24,41,87,94,95,96,98,12,13,14,26,35,38,39,40,88,89,90,92,91,97,27,28,29,30,31,32,33,44,45,46,47,64,65,69,70,72,73,74,79,80,84,81,82,83,66,67,75,76,77,78,7,9,8,48/4,20,36,37,25,68,71,49,50,51,52,53,54,55,56,57,60,61,62,63,58,59,93; frame align pad; reg _replaced$1#1 eax; reg _replaced$1#2 eax; recalc t976#1 off; reg t956 eax; reg t941 eax; reg t940 ecx; recalc t976#2 off; reg t976#2 edx
 void WpaGenConstParamInfoUse(tagFUNC *func)
 {
     if (PogoMasterFlag.value == 1)
@@ -296,9 +296,9 @@ void WpaGenConstParamInfoUse(tagFUNC *func)
     for (Tuple *q = entry->params; q; q = q->next) {
         if (WpaWpaParamIsConst(number, symbol, &index)) {
             TupleType type2 = q->type;
-            TupleType wanted = type2;       // the one whose address is passed
             Tuple *value;
             int kind2 = info[index].kind;
+            TupleType wanted = type2;       // the one whose address is passed
             switch (kind2) {
             case 1:
                 value = Tuple::MakeIntConst(type2, info[index].integer);
