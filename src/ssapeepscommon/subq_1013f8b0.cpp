@@ -1,101 +1,124 @@
-// CleanSSA's equivalence sets and definitions, as in cleanssa.cpp.
+// build: ltcg /GS
+// CleanSSA's proof that a definition has the value of a leaf.
+#include "accessors.h"
+
 class TupleType {
 public:
-    unsigned bits;
+    unsigned bits;                  // bits 0..11 the size, 12..16 the base type
     __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
     __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
+    __forceinline unsigned Base() const { return bits & 0x1f000; }
 };
 
+enum { TYPE_FLOAT = 0x5000 };         // TupleType::Base()
+
+// Tuple::kind
+enum { KIND_SYM = 2, KIND_CONST = 7 };
+
 struct tagSYM {
-    char field_0[0xc];
-    tagSYM *parent;
-    char field_10[0x14];
-    int size;
-    int offset;
-    __forceinline int end() const { return (int)((unsigned)offset + size); }
+    char pad_0[0xc];
+    tagSYM *root;                   // 0x0c: the symbol that contains this one
+    char pad_10[0x24 - 0x10];       // 0x10
+    int size;                       // 0x24
+    int offset;                     // 0x28
 };
 
 class Tuple {
 public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind;
-    char field_d[3];
-    TupleType type;
-    char field_14[0x10];
-    tagSYM *sym;
-    __int64 value;
+    void *vtable;                   // 0x00
+    Tuple *next;                    // 0x04
+    unsigned opcode;                // 0x08
+    unsigned char kind;             // 0x0c
+    char pad_d[3];                  // 0x0d
+    TupleType type;                 // 0x10
+    char pad_14[0x24 - 0x14];       // 0x14
+    tagSYM *sym;                    // 0x24
+    __int64 value;                  // 0x28: of an integer constant
 
-    static __int64 FixIval(__int64, TupleType);
+    static __int64 FixIval(__int64 value, TupleType type);
 };
 
-// The original reads these tables again at every use, also inside the loops, which `volatile` gives.
 struct ThreadState {
-    char field_0[0x11cd0];
-    Tuple **volatile operands;
-    char field_11cd4[0x123e4 - 0x11cd4];
-    Tuple **volatile members;
-    unsigned *volatile sets;
-    unsigned *parents;
+    char pad_0[0x11cd0];
+    Tuple **operands;               // 0x11cd0: per SSA definition, its operand
+    char pad_11cd4[0x123e4 - 0x11cd4];
+    Tuple **members;                // 0x123e4: per set, its leaves
+    unsigned *sets;                 // 0x123e8: per SSA definition, its set
+    unsigned *parents;              // 0x123ec: per set, the one that contains it
 };
+__declspec(thread) ThreadState tls_0;
 
-extern __declspec(thread) ThreadState tls_0;
 extern const TupleType g_103fa2d4;
 
-static __forceinline unsigned ParentOf(unsigned set)
+CHECKED_READ(value)
+
+static __forceinline ThreadState *State()
 {
-    volatile unsigned *parents = tls_0.parents;
-    return parents[set];
+    ThreadState *state = &tls_0;
+    __assume(state != 0);           // the tables are read again at each use
+    return state;
 }
 
-// Start at the original set so proofs in child sets count.
-// @ 0x1013f8b0 open 88% layout: compiled for size, not /O2. With `counts entry=1000 fill`, weights that make the parent walks and the symbol loop cold, `bi@61.0=0:0:0` (the member walk is not rotated) and `speed off`, 94% of the instructions agree and the symbol loop is the original's. Left: the cold parent walks keep the table in ecx, where ours reads tls_0.parents again (a table local makes c2 share the element's address with lea instead, and without volatile the element is loaded once); `value` is saved before the first compare instead of being read twice; the frame slots follow. Tried: accessors with __assume on the table, the index or the element, table locals, each cse site off
+// The outermost set that contains this one.
+static __forceinline unsigned RootSet(unsigned set)
+{
+    while (State()->parents[set])
+        set = State()->parents[set];
+    return set;
+}
+
+// Whether the outer symbol covers all of the inner one and both start at the same place.
+static __forceinline bool Covers(tagSYM *inner, tagSYM *outer)
+{
+    return outer->root == inner->root && outer->offset <= inner->offset &&
+           outer->offset + outer->size >= inner->offset + inner->size && outer->offset == inner->offset;
+}
+
+// The integer constant of a set, or 0 (CleanSsaSearchSetForIntConst, inlined).
+static __forceinline Tuple *SearchSetForIntConst(unsigned set)
+{
+    Tuple *member = State()->members[set];
+    while (member && member->kind != KIND_CONST)
+        member = member->next;
+    return member;
+}
+
+// Whether the SSA definition `def` is known to have the value of `leaf` in its low `width` bytes. Both sets must be in one
+// tree, and `leaf` must be found in `set` itself or in one that contains it: the search starts at the original set, so that
+// proofs in the sets below the root count.
+// @ 0x1013f8b0 forced 0,1,23,2,3,4,5,6,7,8,9,10,11,12,13,24,36,25,26,27,28,14,15,29,30,31,37,38,39,40,41,42,32,33,34,22~,35,16,19/18,17~,20,21,43,44,45,46,47,48,49,50,51,52,53; lines docs/forced/1013f8b0.txt
 int __fastcall CleanSsaProveDef1EqLeaf(unsigned set, unsigned width, unsigned def, Tuple *leaf)
 {
-    unsigned root = set;
-    while (ParentOf(root))
-        root = ParentOf(root);
+    unsigned root = RootSet(set);
     unsigned other = tls_0.sets[def];
     if (!root || !other)
         return 0;
-    while (ParentOf(other))
-        other = ParentOf(other);
-    if (root != other)
+    if (root != RootSet(other))
         return 0;
-    if ((tls_0.operands[def]->type.bits & 0x1f000) == 0x5000) {
-        if ((leaf->type.bits & 0x1f000) != 0x5000)
+    if (State()->operands[def]->type.Base() == TYPE_FLOAT) {
+        if (leaf->type.Base() != TYPE_FLOAT)
             return 0;
-    } else if ((leaf->type.bits & 0x1f000) == 0x5000) {
+    } else if (leaf->type.Base() == TYPE_FLOAT) {
         return 0;
     }
 
-    if (leaf->kind == 7) {
-        for (; set; set = ParentOf(set)) {
-            Tuple **members = tls_0.members;
-            Tuple *member = members[set];
-            while (member && member->kind != 7)
-                member = member->next;
+    if (leaf->kind == KIND_CONST) {
+        for (; set; set = State()->parents[set]) {
+            Tuple *member = SearchSetForIntConst(set);
             if (!member)
                 continue;
             __int64 value = leaf->value;
-            if (member->value == leaf->value &&
-                tls_0.operands[def]->type.Size() >= width && member->type.Size() >= width)
+            if (Read_value(member) == Read_value(leaf) &&
+                State()->operands[def]->type.Size() >= width && member->type.Size() >= width)
                 return 1;
             if (width == 8 && member->value == value &&
-                member->type.Size() >= 4 && tls_0.operands[def]->type.Size() >= 4)
+                member->type.Size() >= 4 && State()->operands[def]->type.Size() >= 4)
                 return Tuple::FixIval(leaf->value, g_103fa2d4) == leaf->value;
         }
     } else {
-        for (; set; set = ParentOf(set)) {
-            Tuple **members = tls_0.members;
-            for (Tuple *member = members[set]; member; member = member->next) {
-                if (member->kind != 2)
-                    continue;
-                tagSYM *a = member->sym;
-                tagSYM *b = leaf->sym;
-                if (a->parent == b->parent && a->offset <= b->offset &&
-                    a->end() >= b->end() && a->offset == b->offset)
+        for (; set; set = State()->parents[set]) {
+            for (Tuple *member = State()->members[set]; member; member = member->next) {
+                if (member->kind == KIND_SYM && Covers(leaf->sym, member->sym))
                     return 1;
             }
         }
