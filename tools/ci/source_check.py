@@ -4,6 +4,8 @@
   inline assembly (__asm, _emit, naked), raw bytes placed in code, goto     a match has to be C or C++
       Except: `__asm { xchg LOCAL, eax }`, once, in the two files of BARRIER. That is the memory barrier of the
       original (MemoryBarrier() is inline assembly itself); no C gives it. Decided 2026-12-24.
+      And: the one function of HAND_WRITTEN, whole, as a naked function with a single __asm block and no _emit in it. The
+      original of it is assembly: it moves esp to another stack. Decided 2026-12-25; docs/acceptance.md says why.
   #pragma comment, #import, #using                                          they make the tools load or write files
   #include of anything but src/ and the compiler's own headers
 
@@ -29,10 +31,21 @@ INCLUDE = re.compile(r'^\s*#\s*include\s*["<]([^">]+)[">]', re.M)
 BARRIER = {"src/unicode/console.cpp", "src/unicode/stderrconsole.cpp"}      # IsStdoutConsole, IsStderrConsole
 EXCHANGE = re.compile(r"\b__asm\s*\{\s*xchg\s+[A-Za-z_]\w*\s*,\s*eax\s*\}")
 
+# A whole function in assembly, which only this one may be. After a stack overflow it sets esp to memory it has just
+# allocated and calls the exception filter there. C++ cannot set esp, and x86 has no intrinsic for it, so no C++ can match.
+# NAKED takes out exactly this: one naked function of that name whose body is one __asm block without _emit (raw bytes) or
+# another __asm. Whatever else is in the file is checked as everywhere. Don't add a function because it is hard: only when
+# its original does something that C++ has no way to say (docs/acceptance.md, "One function in assembly").
+HAND_WRITTEN = {"src/util_watson/stack_filter_b271.cpp": "StackExtendingFilter"}      # file: its one function in assembly
+NAKED = r"\b__declspec\s*\(\s*naked\s*\)[\w\s]*\b%s\s*\([^{};]*\)\s*\{\s*__asm\s*\{((?:(?!\b(?:__?emit|__?asm)\b)[^{}])*)\}\s*\}"
+
 
 def allowed(path, code):
-    """code without the one barrier that path may have."""
-    if os.path.normpath(path).replace("\\", "/") not in BARRIER:
+    """code without the one barrier, or the one function in assembly, that path may have."""
+    path = os.path.normpath(path).replace("\\", "/")
+    if path in HAND_WRITTEN:
+        return re.sub(NAKED % HAND_WRITTEN[path], lambda m: "\n" * m.group(0).count("\n"), code, count=1)
+    if path not in BARRIER:
         return code
     return EXCHANGE.sub(lambda m: "\n" * m.group(0).count("\n"), code, count=1)
 
