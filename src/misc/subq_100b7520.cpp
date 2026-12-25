@@ -294,8 +294,23 @@ static __forceinline int IsConstant(Tuple *leaf)
     return mask;
 }
 
-// The run-time function to call: the one that came with the tuple, or the library's own.
-#define HELPER(t, name) (HelperChosen() ? (t)->helper : libentry(name, 0, 0))
+// The run-time function to call: the one that came with the tuple, or the library's own. The check stands behind the
+// choice, which keeps the pointer to the thread's state unfolded; before it, other registers come out.
+static __forceinline tagSYMBOL *ChooseHelper(Tuple *t, const char *name)
+{
+    ThreadState *state = &State();
+    tagSYMBOL *helper = state->field_123ec ? t->helper : libentry(name, 0, 0);
+    __assume(state != 0);
+    return helper;
+}
+
+// In a local that is known to be set: the read stays a value of its own and comes before the call's other arguments.
+static __forceinline Tuple *Dst(Tuple *t)
+{
+    Tuple *dst = t->dst;
+    __assume(dst != 0);
+    return dst;
+}
 
 // Moves the first operand of `t` to the end of the call's.
 #define MOVE_SRC(call, t)                   \
@@ -305,7 +320,7 @@ static __forceinline int IsConstant(Tuple *leaf)
         Tuple::AppendSrc(call, leaf);       \
     }
 
-// @ 0x100b7520 open 94% regalloc: whole body, compare tree and logic checked path by path; left are registers and slots (func stored at the entry in the original, `replicate` in bl in case 0x73e, no zero kept in a register in case 0x151) and the block order (3317 of the original's bytes are a cold piece)
+// @ 0x100b7520 forced 0,29,30,31,32,33,34,35,36,37,38,26,27,28,1,2,14,51,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,15,16,17,18,19,20,21,22,23~,3,4,39,40,41,42,11,12,13,24,25,5,6,7,8,9,10,67,68,69,124,125,126,127,65,66,104,105,106,107,108,109,110,116,117,118,119,120,121,152,133,135,136,137,138,154,139,140,141,142,143,155,145,147,148,149,150,151,162,130,131,123,56,57,70,59,60,61,62,63,103,290,64,52,53,54,55,100,101,134,146,144,99,158,159,160,163,164,165,153~,161~,43,44,45,46,47,48,49,50,87,88,89,90,91,92,93,94,95,96,97,98,111,112,113,128,129,114,115,172,122,132,173,156/181,182,183,184,185,186,187,171,157,188,189,166,167,168,169,170,190,191,192,193,194,102,195,196,197,198,199,200,201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,218,219,220,221,222,223,224,225,226,58,227,228,229,230,231,232,233,234,235,236,237,174,238,239,240,241,242,175,243,244,245,247,246,248,249,251,250,252,253,176,254,255,256,257,258,177,259,260,178,261,262,263,264,179,265,266,267,268,269,270,271,180,272,274,273,275,276,277,278,279,280,281,282,283,284,285,286,287,288,289~; counts entry=4520000 fill v@1=1:20000,2:100000,3:20000,4:100000,5:20000,6:100000,7:20000,8:100000,9:20000,10:100000,11:20000,12:100000,13:20000,14:100000,15:20000,16:100000,17:20000,18:100000,19:20000,20:100000,21:20000,22:100000,23:20000,24:100000,25:20000,27:20000,28:100000,29:20000,30:100000,32:100000,34:100000,37:20000,38:100000,40:100000,42:100000,43:20000,44:100000,46:100000,49:20000,50:100000,51:20000,52:100000,56:100000,60:100000,61:20000,62:100000,66:100000,68:100000,70:100000,71:20000,73:20000,79:20000,80:100000,81:20000,82:100000,83:20000,84:100000,85:20000,86:100000,88:100000,90:100000,92:100000,94:100000,96:100000,98:100000,100:100000 @9=700 @10=0 @65=700 @66=300 @69=300 @70=700 @73=300 @74=700 @89=300 @90=700 @93=700 @94=300 @129=300 @130=700 @133=300 @134=700 @137=700 @138=0 @157=300 @158=700 @169=700 @170=300 @189=300 @190=700 @237=700 @238=0 @305=700 @306=300 @309=300 @310=700 @321=700 @322=300 @337=700 @338=300 @353=300 @354=700 @361=300 @362=700 @369=700 @370=300 @385=300 @386=700 @393=0 @394=700 @397=300 @398=700 @405=700 @406=0 @433=700 @434=300 @525=700 @526=0 @549=0 @550=700 @557=0 @558=700 @565=700 @566=0 @621=300 @622=700 @625=300 @626=700 @633=700 @634=300 @653=700 @654=0 @969=700 @970=300 @1033=300 @1034=700; frame align pad; speed off; conv ?MakeCodeAddr@Tuple@@SIPAV1@KPAUtagSYMBOL@@@Z align; conv ?MakeTmpIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@111GP6IX11@Z1@Z dead=0,5; conv ?ECGAddThrowType@@YIXPAUtagFUNC@@PAUtagRICHTYPE@@@Z dead=0; prio t4222 first; reg k0#9 esi; prio s5108 last; prio t4231 first; reg t4232 edx; reg t3992 ecx
 Tuple *MscProcessIntrinsic(tagFUNC *func, Tuple *t)
 {
     Tuple *result = t;
@@ -543,7 +558,7 @@ Tuple *MscProcessIntrinsic(tagFUNC *func, Tuple *t)
             if (first && first->Next()) {
                 Tuple *src = first->Sym()->Definition()->src;
                 Tuple *second = first->Next()->sym->definition;
-                if (second->src->kind == KIND_CODE_ADDRESS && second->src->symbol->metadata->Kind() == 2 &&
+                if (second->src->Kind() == KIND_CODE_ADDRESS && second->src->symbol->metadata->Kind() == 2 &&
                     src->Kind() != KIND_INT) {
                     Tuple *delegate = second->dst;
                     TupleType type = src->type;
@@ -566,7 +581,7 @@ Tuple *MscProcessIntrinsic(tagFUNC *func, Tuple *t)
                                                          Tuple::InsertBefore, t);
                     else
                         argument = Tuple::MakeTmpUnary(OP_ARGUMENT, type, src, Tuple::InsertBefore, t);
-                    Tuple *call = Tuple::MakeTmpIntrinsic(0x553, delegate->type, argument->dst, delegate, 0, 0, 0xbaa,
+                    Tuple *call = Tuple::MakeTmpIntrinsic(0x553, delegate->type, Dst(argument), delegate, 0, 0, 0xbaa,
                                                           Tuple::InsertBefore, t);
                     argument = Tuple::MakeTmpUnary(OP_ARGUMENT, call->type, call->dst, Tuple::InsertBefore, t);
                     Tuple::ReplaceSrc(t, t->src->next, argument->dst);
@@ -588,8 +603,8 @@ Tuple *MscProcessIntrinsic(tagFUNC *func, Tuple *t)
         if (!func->symbol->Flag(20))
             break;
         Tuple *definition = t->src->sym->definition;
-        Tuple *src = definition->src;
         Tuple *definition2 = t->src->next->sym->definition;
+        Tuple *src = definition->src;
         Tuple *copy;
         if (IsRegister(src) && src->Sym()->Definition() && (src->type.Base() == TyBlock || src->type.Base() == TyMultiByte)) {
             copy = src->Sym()->Definition();
@@ -633,14 +648,14 @@ Tuple *MscProcessIntrinsic(tagFUNC *func, Tuple *t)
                                                Tuple::InsertBefore, third);
         Tuple *offset = Tuple::MakeTmpUnary(OP_ARGUMENT, g_103e8168, Tuple::MakeIntConst(g_103e8168, 0),
                                             Tuple::InsertBefore, first);
-        Tuple *callee = Tuple::MakeCodeAddr(OP_CODE_ADDRESS, HELPER(t, "__RTDynamicCast"));
+        Tuple *callee = Tuple::MakeCodeAddr(OP_CODE_ADDRESS, ChooseHelper(t, "__RTDynamicCast"));
         dst = t->dst;
         Tuple::UnlinkDst(t, dst);
         result = Tuple::MakeCall(OP_CALL, t->type, dst, callee, 0, Tuple::InsertBefore, t);
         if (IsRegister(dst) && dst->sym->definition)
             SymSetSyDef(dst->sym, result);
         MOVE_SRC(result, t);
-        Tuple::AppendSrc(result, offset->dst);
+        Tuple::AppendSrc(result, Dst(offset));
         MOVE_SRC(result, t);
         MOVE_SRC(result, t);
         Tuple::AppendSrc(result, reference->dst);
@@ -724,14 +739,14 @@ Tuple *MscProcessIntrinsic(tagFUNC *func, Tuple *t)
         Tuple *offset = Tuple::MakeTmpUnary(OP_ARGUMENT, g_103e8168, src, Tuple::InsertBefore, t);
         Tuple *pointer = Tuple::MakeTmpUnary(OP_ARGUMENT, g_103e8170, argument, Tuple::InsertBefore, t);
 
-        Tuple *callee = Tuple::MakeCodeAddr(OP_CODE_ADDRESS, HELPER(t, "__RTDynamicCast"));
+        Tuple *callee = Tuple::MakeCodeAddr(OP_CODE_ADDRESS, ChooseHelper(t, "__RTDynamicCast"));
         dst = t->dst;
         Tuple::UnlinkDst(t, dst);
         result = Tuple::MakeCall(OP_CALL, t->type, dst, callee, 0, Tuple::InsertBefore, t);
         if (IsRegister(dst) && dst->sym->definition)
             SymSetSyDef(dst->sym, result);
-        Tuple::AppendSrc(result, pointer->dst);
-        Tuple::AppendSrc(result, offset->dst);
+        Tuple::AppendSrc(result, Dst(pointer));
+        Tuple::AppendSrc(result, Dst(offset));
         MOVE_SRC(result, t);
         MOVE_SRC(result, t);
         Tuple::AppendSrc(result, reference->dst);
@@ -740,7 +755,8 @@ Tuple *MscProcessIntrinsic(tagFUNC *func, Tuple *t)
     }
 
     case 0x740:                                     // dynamic_cast<void *>
-        result = Tuple::ChangeToCall(t, OP_CALL, Tuple::MakeCodeAddr(OP_CODE_ADDRESS, HELPER(t, "__RTCastToVoid")), 0);
+        result = Tuple::ChangeToCall(t, OP_CALL, Tuple::MakeCodeAddr(OP_CODE_ADDRESS, ChooseHelper(t, "__RTCastToVoid")),
+                                     0);
         break;
 
     case 0x741: {                                   // the same, with the object behind a table of virtual bases
@@ -779,7 +795,8 @@ Tuple *MscProcessIntrinsic(tagFUNC *func, Tuple *t)
         Tuple *address = MscCxxGenVirtBaseHelper(base, table, entry, tableOffset, alignment, label);
         Tuple::MakeUnary(OP_ASSIGN, complete->type, complete, address->dst, Tuple::InsertBefore, label);
         Tuple *argument = Tuple::MakeTmpUnary(OP_ARGUMENT, g_103e8170, complete, Tuple::InsertBefore, t);
-        result = Tuple::ChangeToCall(t, OP_CALL, Tuple::MakeCodeAddr(OP_CODE_ADDRESS, HELPER(t, "__RTCastToVoid")), 0);
+        result = Tuple::ChangeToCall(t, OP_CALL, Tuple::MakeCodeAddr(OP_CODE_ADDRESS, ChooseHelper(t, "__RTCastToVoid")),
+                                     0);
         Tuple::AppendSrc(result, argument->dst);
         break;
     }
