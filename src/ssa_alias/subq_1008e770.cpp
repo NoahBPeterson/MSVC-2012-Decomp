@@ -54,29 +54,38 @@ extern __declspec(thread) WebState tls_8;
 char *getmem(unsigned, unsigned);
 int SsaMarkWeb(Tuple *, tagBV *);
 
+// The thread's state. With the assertion each caller has a pointer of its own.
+static __forceinline WebState *getState()
+{
+    WebState *s = &tls_8;
+    __assume(s != 0);
+    return s;
+}
+
+// SbvFreeList (0x100d7150), in line here: gives the vector's nodes back to the free list of their pool.
 static __forceinline void ClearVisited(tagBV *bv)
 {
     if (!bv->head)
         return;
     int pool = bv->pool;
-    WebState *state = &tls_8;
-    if (state->first[pool])
-        state->last[pool]->next = bv->head;
+    if (getState()->first[pool])
+        getState()->last[pool]->next = bv->head;
     else
-        state->first[pool] = bv->head;
+        getState()->first[pool] = bv->head;
     for (tagSBV *node = bv->head; node; node = node->next)
         if (!node->next) {
-            state->last[pool] = node;
+            getState()->last[pool] = node;
             break;
         }
     bv->head = 0;
 }
 
+// SbvAlloc (0x100d6820), in line here: a node from the pool's free list, or the first of ten new ones.
 static __forceinline tagSBV *AllocateNode(tagBV *bv)
 {
     int pool = bv->pool;
-    WebState *state = &tls_8;
     tagSBV *node = tls_8.first[pool];
+    WebState *state = &tls_8;
     if (node) {
         state->first[pool] = node->next;
     } else {
@@ -183,7 +192,7 @@ static __forceinline int MarkRoot(Tuple *phi, tagBV *visited)
     return 0;
 }
 
-// @ 0x1008e770 open 83% regalloc: compiled for speed (/O2), which the profile chose. With `counts entry=1000 fill` 97% of the instructions agree, so what is left is the weights of that profile, the registers (block in ebx, t in esi, bv in edi there) and ClearVisited, whose cold store reuses the index pool * 4 + 0x448 where ours reuses the whole address
+// @ 0x1008e770 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,39,40,34,35,36,37,38,41,42,43,44/51,45,50~,46,52,53,56,57,49,47,48~,54,55; lines docs/forced/1008e770.txt
 void SsaMarkWebsOfUselessPhis(tagBLOCK *block, tagBV *bv)
 {
     for (Tuple *t = block->first->next; t != block->last; t = t->next) {
