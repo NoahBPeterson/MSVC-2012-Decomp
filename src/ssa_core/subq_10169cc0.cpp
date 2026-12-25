@@ -296,12 +296,12 @@ static __forceinline tagBV *NewVector(tagMEMPOOL pool)
     return bv;
 }
 
-// @ 0x10169cc0 open 83% regalloc: every branch goes where the original's does; with frame align on, branch counts for it and its inlined helpers and nine register lines 22 of 392 instructions differ besides stack slots and block order: the high half of the scan's word stays in edx over the test of the bit, where the original has n & 63
+// @ 0x10169cc0 forced 0,1,2,3,6,7,4,5,8,9,10,11,12,13,14,15,16,17,54,18,53~,19,20,21,22,23,24,25,26,27,28,55,56,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,45,46,47,62,57,48,49,50,51,52,44,72,58,59,60,61,63,69,64,65,66,67,68,70,71,81,80,73,74,75,76,77,78/79,82,83,84; lines docs/forced/10169cc0.txt
 void SsaInsertVirtualDominanceFrontier(tagOPTRENAME *rn, tagBLOCK *b, int kind)
 {
+    unsigned long n = rn->bitIndex;                 // first: the original stores it before the two list heads
     SSABLKLIST *cur = 0, *pending = 0;
     tagBLOCK *x = b;
-    unsigned long n = rn->bitIndex;
     for (;;) {
         if (x->df) {
             tagSBVNEXTPOS pos;
