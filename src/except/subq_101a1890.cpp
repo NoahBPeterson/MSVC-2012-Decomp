@@ -1,3 +1,4 @@
+// build: ltcg
 // SehAddOptConstraints (except.obj): adds what the optimiser has to respect around __try: edges to the handlers, and
 // variables that a filter or a __finally uses in memory.
 #include "accessors.h"
@@ -13,20 +14,21 @@ struct ScopeEntry {
     ScopeEntry *next;
 };
 
-// The thread's compiler state, and the same block seen from offset 8: some fields are reached through that.
+// The back end's state per thread. Its first two words are not part of what most of the code calls the state.
 struct ThreadState {
-    char pad_0[0xdbec];
-    ScopeEntry *scopes;                 // 0xdbec: the open trys
-    ScopeEntry *freeScopes;             // 0xdbf0
-};
-struct ThreadState8 {
-    char pad_0[0xdbec];
-    tagSEHINFO *tries;                  // tls_dbf4: every try of the function
+    char pad_0[0xdbe4];
+    ScopeEntry *scopes;                 // 0xdbe4: the open trys
+    ScopeEntry *freeScopes;             // 0xdbe8
+    tagSEHINFO *tries;                  // 0xdbec: every try of the function
     char pad_dbf0[0x123ec - 0xdbf0];
-    int managedHandlers;                // tls_123f4
+    int managedHandlers;                // 0x123ec
 };
-extern __declspec(thread) ThreadState tls_0;
-extern __declspec(thread) ThreadState8 tls_8;
+struct ThreadBlock {
+    int field_0;
+    int field_4;
+    ThreadState state;                  // 0x8
+};
+__declspec(thread) ThreadBlock tls_0;
 
 void freemem(tagMEMPOOL pool);
 void except_push(tagSEHINFO *info);
@@ -42,29 +44,35 @@ enum {
     OP_SWITCH = 0x578, OP_LABEL = 0x590
 };
 
+// With its body, for the registers it leaves alone.
+__declspec(noinline) tagSEHINFO *current_try()
+{
+    if (tls_0.state.scopes)
+        return tls_0.state.scopes->info;
+    return 0;
+}
+
 static __forceinline tagSEHINFO *AllTries()
 {
-    ThreadState8 *state = &tls_8;
+    ThreadState *state = &tls_0.state;
     __assume(state != 0);
     return state->tries;
 }
 
 static __forceinline int HasManagedHandlers()
 {
-    ThreadState8 *state = &tls_8;
+    ThreadState *state = &tls_0.state;
     __assume(state != 0);
     return state->managedHandlers;
 }
 
-extern "C" void _ReadWriteBarrier(void);
-#pragma intrinsic(_ReadWriteBarrier)
 static __forceinline void PopScope()
 {
-    ScopeEntry *next = tls_0.scopes->next;
-    _ReadWriteBarrier();                // the original reads the head twice
-    tls_0.scopes->next = tls_0.freeScopes;
-    tls_0.freeScopes = tls_0.scopes;
-    tls_0.scopes = next;
+    ScopeEntry *next = tls_0.state.scopes->next;
+    ScopeEntry *top = tls_0.state.scopes;
+    top->next = tls_0.state.freeScopes;
+    tls_0.state.freeScopes = tls_0.state.scopes;
+    tls_0.state.scopes = next;
 }
 
 // An edge from here to a handler, which the flow graph needs and the code does not.
@@ -140,7 +148,7 @@ static __forceinline void KeepLoopHandler(Tuple *t, Tuple *label, int inHandler,
     }
 }
 
-// @ 0x101a1890 open 91% regalloc: with frame align on, _inFilter$1 edx, _tryDepth$1 ebx, _src$1 ecx, _base$1 ecx and t1559 eax forced, two things are left besides the block order: the original reloads inFilter at the end of the loop where ours does it before the jumps there, and it has mov ecx, eax for the second load of scopes in PopScope
+// @ 0x101a1890 forced 0,4,1,3,2,5,43,45,52,53,58,59,76,77,78,79,95,96,136,137,6,25,26,27,28,29,30,31,32,33,42,34,35,41,7,8,9,10,11,12,13,60,61,75,44~,54,55,57,97,46,51,47,48,50,63,64,65,66,99,100,101,102,103,104,116,117,123,56,81,82,83,84,22,131,133,15,16,21,17,18,19,37,38,39,40,106,109,110,113,114,115,105,118,119,120,132,134,24,135,138,36,62,80/14,20,23,49,67,68,69,70,71,72,73,74,85,86,87,88,89,90,91,92,93,94,98,107,108,111,112,121,130,122,124,125,126,127,128,129; frame align on; reg _src$1#2 ecx; reg _base$1#1 ecx; reg _base$1#2 ecx; cse L46#5 off; cse L55#5 off; reg t1563#1 eax
 void SehAddOptConstraints(tagFUNC *func)
 {
     int inFilter = 0;
@@ -157,7 +165,6 @@ void SehAddOptConstraints(tagFUNC *func)
 
     for (Tuple *t = func->graph->first->first; t; t = t->next) {
         unsigned long opcode = t->opcode;
-        int isJump = 0;
         switch (opcode) {
         case OP_TRY: {
             tagSEHINFO *info = t->info;
@@ -171,7 +178,7 @@ void SehAddOptConstraints(tagFUNC *func)
             }
             if (HasManagedHandlers())
                 AddEdgeAfter(t, info->managedHandler);
-            break;
+            continue;
         }
         case OP_TRY_END: {
             tagSEHINFO *info = t->info;
@@ -179,37 +186,37 @@ void SehAddOptConstraints(tagFUNC *func)
             AddEdgeBefore(t, info->handlerLabel->label);
             if (info->handler == 1)
                 AddEdgeAfter(t, info->filterLabel->label);
-            break;
+            continue;
         }
         case OP_FINALLY:
             current_try()->flags |= 8;
             inHandler++;
-            break;
+            continue;
         case OP_FINALLY_END:
             current_try()->flags &= ~8;
             inHandler--;
             PopScope();
-            break;
+            continue;
         case OP_EXCEPT:
             current_try()->flags |= 8;
             inExcept++;
-            break;
+            continue;
         case OP_EXCEPT_END:
             current_try()->flags &= ~8;
             inExcept--;
             PopScope();
-            break;
+            continue;
         case OP_FILTER:
             current_try()->flags |= 4;
             inFilter++;
-            break;
+            continue;
         case OP_FILTER_END:
             current_try()->flags &= ~4;
             inFilter--;
-            break;
+            continue;
         case OP_LABEL:
             t->reached = 1;
-            break;
+            continue;
         case OP_SWITCH:
             source = Tuple::FindNextBB(t, 0x11);
             // The label is the one of the branch that ends the block.
@@ -244,14 +251,12 @@ void SehAddOptConstraints(tagFUNC *func)
                     AddEdgeBefore(t, after);
                     after->reached = 0;
                 }
-                break;
+                continue;
             }
-            isJump = 1;
             break;
         }
         case OP_GOTO:
             label = t->src->sym->label;
-            isJump = 1;
             break;
         default:
             if ((t->flags & 1) && opcode != OP_CALL) {
@@ -320,10 +325,9 @@ void SehAddOptConstraints(tagFUNC *func)
                     }
                 }
             }
-            break;
+            continue;
         }
-        if (isJump)
-            KeepLoopHandler(t, label, inHandler, finallyDepth);
+        KeepLoopHandler(t, label, inHandler, finallyDepth);
     }
     __assume(inExcept == 0);            // nothing else reads it, and the original counts it
     freemem((tagMEMPOOL)8);
