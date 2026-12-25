@@ -1,0 +1,21 @@
+# TypeSystem::Merger::MergeTypes (src/typeSysBuild/subq_10130c40.cpp). The profile is a guess: only the ratios matter,
+# and they are chosen so that the blocks and registers come out as in the original. The helpers have counts of their own
+# because they are inlined. The two `conv` lines: neither LookupContext::New (0x1012f1b0) nor
+# MergeDeclarationToDefinitionMap (0x101306a0) reads the module, so the link leaves that argument out of the calls. The
+# two `reg` lines are the node of the second map's search and the data pointer of the last loop.
+frame ?MergeTypes@Merger@TypeSystem@@QAEXPAUtagBV@@IPAV?$unordered_map@IIU?$hash@I@std@@U?$equal_to@I@2@V?$UTCPoolAllocator@$0CG@U?$pair@II@std@@@@@std@@PAVTRP@2@PAUtagMOD@@@Z align on
+counts ?MergeTypes@Merger@TypeSystem@@QAEXPAUtagBV@@IPAV?$unordered_map@IIU?$hash@I@std@@U?$equal_to@I@2@V?$UTCPoolAllocator@$0CG@U?$pair@II@std@@@@@std@@PAVTRP@2@PAUtagMOD@@@Z entry=1000000 @1=1 @2=0 @13=10000 @14=0 @33=10000 @34=300000 @37=4500 @38=5500 @45=9000 @46=1000 @69=9900 @70=100 @73=9900 @74=100 fill
+counts ?NextMember@@YIKPAUtagSBVNEXTPOS@@@Z entry=1000000 @1=9367 @2=633 @5=0 @6=1 @9=300 @10=333 @13=5500 @14=4500 @17=1 @18=0 fill
+counts ??$_Insert_inline@U?$pair@$$CBII@std@@U_Nil@2@@?$_Hash@V?$_Umap_traits@IIV?$_Uhash_compare@IU?$hash@I@std@@U?$equal_to@I@2@@std@@V?$UTCPoolAllocator@$0CF@U?$pair@II@std@@@@$0A@@std@@@std@@QAE?AU?$pair@V?$_List_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@$$CBII@std@@@std@@@std@@@std@@_N@1@$$QAU?$pair@$$CBII@1@U_Nil@1@@Z entry=1000000 @25=9900 @26=2000 @69=9900 @70=100 fill
+counts ?_Insert_bucket@?$_Hash@V?$_Umap_traits@IIV?$_Uhash_compare@IU?$hash@I@std@@U?$equal_to@I@2@@std@@V?$UTCPoolAllocator@$0CF@U?$pair@II@std@@@@$0A@@std@@@std@@IAEXV?$_List_unchecked_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@$$CBII@std@@@std@@@std@@@2@0I@Z entry=1000000 @13=500 @14=9500 @33=0 @34=1 fill
+counts ?_Check_size@?$_Hash@V?$_Umap_traits@IIV?$_Uhash_compare@IU?$hash@I@std@@U?$equal_to@I@2@@std@@V?$UTCPoolAllocator@$0CF@U?$pair@II@std@@@@$0A@@std@@@std@@IAEXXZ entry=1000000 @9=10000 @10=300 @13=0 @14=10000 fill
+counts ?GetOrAddNode@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=1000000 @1=1400 @2=208600 @5=200000 @6=8600 @9=600 @10=8000 fill
+counts ?lower_bound_keyeq@?$_Hash@V?$_Umap_traits@IIV?$_Uhash_compare@IU?$hash@I@std@@U?$equal_to@I@2@@std@@V?$UTCPoolAllocator@$0CG@U?$pair@II@std@@@@$0A@@std@@@std@@QAE?AV?$_List_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@$$CBII@std@@@std@@@std@@@2@ABI@Z entry=1000000 @21=9900 @22=4100 @37=4000 @38=100 @53=1 @54=0 fill
+counts ??8?$_List_unchecked_const_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@$$CBII@std@@@std@@@std@@U_Iterator_base0@2@@std@@QBE_NABV01@@Z entry=1000000 @1=9 @2=1 fill
+counts ?_Hashval@?$_Hash@V?$_Umap_traits@IIV?$_Uhash_compare@IU?$hash@I@std@@U?$equal_to@I@2@@std@@V?$UTCPoolAllocator@$0CF@U?$pair@II@std@@@@$0A@@std@@@std@@IBEIABI@Z entry=1000000 @5=1 @6=0 fill
+counts ?_Hashval@?$_Hash@V?$_Umap_traits@IIV?$_Uhash_compare@IU?$hash@I@std@@U?$equal_to@I@2@@std@@V?$UTCPoolAllocator@$0CG@U?$pair@II@std@@@@$0A@@std@@@std@@IBEIABI@Z entry=1000000 @5=1 @6=0 fill
+counts ?_Incsize@?$list@U?$pair@$$CBII@std@@V?$UTCPoolAllocator@$0CF@U?$pair@II@std@@@@@std@@QAEXI@Z entry=1000000 @1=1 @2=0 fill
+conv ?New@LookupContext@TypeSystem@@SIPAV12@PAV?$vector@UMergedDec2Def@TypeSystem@@V?$UTCPoolAllocator@$0CG@UMergedDec2Def@TypeSystem@@@@@std@@PAVTRP@2@PAUtagMOD@@@Z dead=2
+conv ?MergeDeclarationToDefinitionMap@LookupContext@TypeSystem@@AAEXPAV?$vector@UMergedDec2Def@TypeSystem@@V?$UTCPoolAllocator@$0CG@UMergedDec2Def@TypeSystem@@@@@std@@PAUtagMOD@@PAUtagBV@@@Z dead=2
+reg ?MergeTypes@Merger@TypeSystem@@QAEXPAUtagBV@@IPAV?$unordered_map@IIU?$hash@I@std@@U?$equal_to@I@2@V?$UTCPoolAllocator@$0CG@U?$pair@II@std@@@@@std@@PAVTRP@2@PAUtagMOD@@@Z __Where$1#2 edi
+reg ?MergeTypes@Merger@TypeSystem@@QAEXPAUtagBV@@IPAV?$unordered_map@IIU?$hash@I@std@@U?$equal_to@I@2@V?$UTCPoolAllocator@$0CG@U?$pair@II@std@@@@@std@@PAVTRP@2@PAUtagMOD@@@Z t1818 ebx
