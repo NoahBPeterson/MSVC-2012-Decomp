@@ -40,12 +40,12 @@ unsigned long IMetaSkipSigModifier(const unsigned char *, unsigned long);
 extern const unsigned g_tkCorEncodeToken[];
 unsigned long CorSigUncompressData(const unsigned char *, unsigned long *);
 
-// @ 0x100eefb0 forced swap 3
+// @ 0x100eefb0 exact
 int IMetaIsPtrOrByRef(tagCORSIG *sig)
 {
     const unsigned char *data = sig->data;
-    unsigned char kind = data[IMetaSkipSigModifier(data, sig->size)];
-    return kind == 0xf || kind == 0x10;
+    data += IMetaSkipSigModifier(data, sig->size);
+    return *data == 0xf || *data == 0x10;
 }
 
 // The low two bits select the token table; the rest encode the row number.

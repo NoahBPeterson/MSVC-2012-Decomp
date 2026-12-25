@@ -38,9 +38,11 @@ namespace std {
     public:
         virtual ~basic_streambuf() {}
     protected:
-        __declspec(dllimport) _Elem *eback() const;
-        __declspec(dllimport) _Elem *gptr() const;
-        __declspec(dllimport) void gbump(int _Off);
+        // The library defines these in the class. The original did not expand them, so each one is
+        // a call through its import slot; with a body c2 does not keep the slot's address in a register.
+        __declspec(dllimport) __declspec(noinline) _Elem *eback() const { return *_IGfirst; }
+        __declspec(dllimport) __declspec(noinline) _Elem *gptr() const { return *_IGnext; }
+        __declspec(dllimport) __declspec(noinline) void gbump(int _Off) { *_IGcount -= _Off; *_IGnext += _Off; }
     private:
         _Elem *_Gfirst;     // beginning of read buffer
         _Elem *_Pfirst;     // beginning of write buffer
@@ -98,7 +100,6 @@ namespace std {
     }
 }
 
-// @ 0x1023b900 forced recalc t197 on
-// (t197 is the __imp_?gptr address: the original calls through the import each time instead of keeping it in ebx)
+// @ 0x1023b900 exact
 template class std::basic_stringbuf<unsigned short,
     std::char_traits<unsigned short>, UTCPoolAllocator<8, unsigned short> >;

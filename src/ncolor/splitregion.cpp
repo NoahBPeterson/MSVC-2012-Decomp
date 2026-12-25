@@ -31,7 +31,7 @@ struct tagNCOLREGION {
 
 tagNCOLTUPNUMLIST *NColReverseTupNumList(tagNCOLTUPNUMLIST *);
 
-// @ 0x10222880 forced spill t437#2
+// @ 0x10222880 exact
 tagNCOLREGION *NColSplitRegion(tagNCOLREGION *a, unsigned pos)
 {
     tagNCOLREGION *res = (tagNCOLREGION *)getmem(8, sizeof(tagNCOLREGION));
@@ -40,6 +40,8 @@ tagNCOLREGION *NColSplitRegion(tagNCOLREGION *a, unsigned pos)
     while (r) {
         tagNCOLTUPRGN *next = r->next;
         if (r->end >= pos) {
+            // The run that goes to the new region. A name of its own gives the original's registers.
+            tagNCOLTUPRGN *moved = r;
             if (r->start >= pos) {
                 // whole run moves to the new region
                 if (!r->prev)
@@ -51,26 +53,25 @@ tagNCOLREGION *NColSplitRegion(tagNCOLREGION *a, unsigned pos)
             } else {
                 // the run straddles pos: split it
                 tagNCOLTUPRGN *n = (tagNCOLTUPRGN *)getmem(8, sizeof(tagNCOLTUPRGN));
-                n->start = r->start > pos ? r->start : pos;
-                unsigned end = r->end;   // in a local: written like start, the reloads below swap eax and ebx
-                if (end <= pos)
-                    end = pos;
-                n->end = end;
-                unsigned before = pos - 1;
-                r->start = r->start < before ? r->start : before;
-                r->end = r->end < before ? r->end : before;
-                r = n;
+                unsigned start = r->start;   // in a local: written like end, the reloads below take other registers
+                if (start <= pos)
+                    start = pos;
+                n->start = start;
+                n->end = r->end > pos ? r->end : pos;
+                r->start = r->start < pos - 1 ? r->start : pos - 1;
+                r->end = r->end < pos - 1 ? r->end : pos - 1;
+                moved = n;
             }
-            // append r to the new region's list
+            // append it to the new region's list
             if (!tail) {
-                res->ranges = r;
-                r->prev = 0;
+                res->ranges = moved;
+                moved->prev = 0;
             } else {
-                r->prev = tail;
-                tail->next = r;
+                moved->prev = tail;
+                tail->next = moved;
             }
-            r->next = 0;
-            tail = r;
+            moved->next = 0;
+            tail = moved;
         }
         r = next;
     }
