@@ -78,12 +78,11 @@ tagPROBEINFO *PogoSetBranchInfo(Tuple *, POGOBRANCHTYPE, unsigned);
 void PogoSetBranchProb(Tuple *);
 
 // The original reads the module again for each flag. The reference keeps the two reads apart (docs/codegen.md, "Reading
-// fields"); the assertion on the address gives both flags one shared displacement, as in cgintrin/packing.cpp.
+// fields"); the local for the address gives both flags one shared displacement, as in cgintrin/packing.cpp.
 static __forceinline const ArchExtensionSupport *Arch()
 {
     tagMOD *&module = tls_850;
     const ArchExtensionSupport *arch = &module->arch;
-    __assume(arch != 0);
     return arch;
 }
 
