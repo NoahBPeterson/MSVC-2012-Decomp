@@ -1,5 +1,5 @@
-// What inline.obj's two functions that put one operand in the place of another read and call: the formal of an inlinee
-// for the actual, the callee's return value for the call's result.
+// What RewriteFormal (inline.obj) reads and calls: it puts the actual argument in the place of an inlinee's formal.
+// SubstituteReturnExpr, which does the same with the callee's return value, has declarations of its own.
 #pragma once
 
 struct tagSYMBOL;
@@ -86,12 +86,6 @@ void SymSetAddrTaken(tagSYM *sym);
 void assert(const unsigned short *file, int line);
 extern const unsigned short g_10028228[];
 
-// Each test reads the kind again.
-static __forceinline unsigned char SymKind(tagSYM *sym) { return *(volatile unsigned char *)&sym->kind; }
 static __forceinline int IsRegOrSym(Tuple *t) { return (1 << t->kind) & 6; }
-static __forceinline bool IsKind3Or4(tagSYM *sym) { return SymKind(sym) == 3 || SymKind(sym) == 4; }
-static __forceinline bool IsKind5Or6(tagSYM *sym) { return SymKind(sym) == 5 || SymKind(sym) == 6; }
-static __forceinline unsigned long SymOpcode(tagSYM *sym)
-{
-    return IsKind3Or4(sym) || IsKind5Or6(sym) ? OP_AUTO_SYM : OP_STATIC_SYM;
-}
+static __forceinline bool IsKind3Or4(tagSYM *sym) { return sym->kind == 3 || sym->kind == 4; }
+static __forceinline bool IsKind5Or6(tagSYM *sym) { return sym->kind == 5 || sym->kind == 6; }
