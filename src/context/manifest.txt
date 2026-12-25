@@ -1,4 +1,5 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
+context/subq_100941a0.cpp  ?InitContextMembers@@YIXPAUCContext@@@Z  100941a0
 context/library_list_members.cpp  ?_Min@?$_Tree_val@U?$_Tree_simple_types@K@std@@@std@@SIPAU?$_Tree_node@KPAX@2@PAU32@@Z  100f8420
 context/lifetime.cpp  ?FreeContext@@YIXXZ  100fa110
 context/subq_100fa140.cpp  ??$HeapDelete@V?$map@PAU_iobuf@@V?$basic_stringstream@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$0DA@G@@@std@@U?$less@PAU_iobuf@@@3@V?$UTCPoolAllocator@$0DA@U?$pair@PAU_iobuf@@V?$basic_stringstream@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$0DA@G@@@std@@@std@@@@@std@@@@YIXPAV?$map@PAU_iobuf@@V?$basic_stringstream@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$0DA@G@@@std@@U?$less@PAU_iobuf@@@3@V?$UTCPoolAllocator@$0DA@U?$pair@PAU_iobuf@@V?$basic_stringstream@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$0DA@G@@@std@@@std@@@@@std@@@Z  100fa140  ltcg /EHs-c-

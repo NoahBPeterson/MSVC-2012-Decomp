@@ -5,11 +5,13 @@ bgi/call_analysis.cpp  ?AnalyzeCall@@YIXPAUtagFUNC@@PAVTuple@@@Z  101c3b40  ltcg
 bgi/globals.cpp  ?AnalyzeGlobal@@YIXPAUtagSYMBOL@@@Z  101c3c10
 bgi/insertguard_ltcg.cpp  ?BGIAllocateUnsafeLocal@@YIXPAUtagSYMBOL@@@Z  101c4010  ltcg
 bgi/blk_intrinsic.cpp  ?BLKIntrinsicIsSafe@@YIHPAUtagFUNC@@PAVTuple@@@Z  101c4f60
+bgi/breakbranchsdsu.cpp  ?BreakBranchSDSU@@YIXPAVTuple@@@Z  101c5010
 bgi/breakintrinsicsdsu.cpp  ?BreakIntrinsicSDSU@@YIPAVTuple@@PAV1@@Z  101c5550
 bgi/breaksrcsdsu.cpp  ?BreakSrcSDSU@@YIXPAVTuple@@@Z  101c5720
 bgi/color_s029.cpp  ?CFGInsertChecks@@YIHPAUtagFUNC@@@Z  101c5810  ltcg
 bgi/globals.cpp  ?CeilDiv@@YIIII@Z  101c5c30
 bgi/globals.cpp  ?ChangeSymDef@@YIXPAUtagSYM@@PAVTuple@@@Z  101c5c40
+bgi/remaining.cpp  ?ChangeSymbolAlignment@@YIXPAUtagSYMBOL@@I@Z  101c5c50
 bgi/change_to_address.cpp  ?ChangeToAddress@@YIXPAVTuple@@@Z  101c5cf0  ltcg
 bgi/checksymwriteinbounds.cpp  ?CheckSymWriteInBounds@@YIXPAUtagSYM@@I@Z  101c5e40
 bgi/analysis.cpp  ?CollectCatchObjects@@YIXPAUtagSYMBOL@@@Z  101c5f00
@@ -20,12 +22,15 @@ bgi/createinitializersymbol.cpp  ?CreateInitializerSymbol@@YIPAUtagSYMBOL@@PADPA
 bgi/globalisunsafecandidate.cpp  ?GlobalIsUnsafeCandidate@@YIHPAUtagSYMBOL@@@Z  101c6d00  ltcg /Ob1
 bgi/sdsu.cpp  ?HasBrokenSDSUSrc@@YIHPAVTuple@@0@Z  101c6d80
 bgi/functions.cpp  ?HasEmptyBody@@YIHPAUtagFUNC@@@Z  101c6dd0
+bgi/hasobjectarg_b206.cpp  ?HasObjectArg@@YIHPAVTuple@@@Z  101c6ea0
 bgi/insertindirectcallchecklib.cpp  ?InsertIndirectCallCheckLib@@YIPAVTuple@@PAUtagFUNC@@PAV1@1@Z  101c7700
 bgi/insertrangecheck.cpp  ?InsertRangeCheck@@YIHPAUtagFUNC@@PAVTuple@@1_J@Z  101c7780
 bgi/security.cpp  ?InsertSecuritySideEffect@@YIXPAUtagFUNC@@PAVTuple@@@Z  101c7840
 bgi/lists.cpp  ?InsertSymbol@@YIXPAU_tag_NSYMLIST@@PAUtagSYMLIST@@@Z  101c78b0  ltcg
 bgi/lists.cpp  ?InsertSymbolTail@@YIXPAU_tag_NSYMLIST@@PAUtagSYMBOL@@@Z  101c78d0  ltcg
+bgi/insertwritecheckbeforeblkintrinsic.cpp  ?InsertWriteCheckBeforeBLKIntrinsic@@YIXPAUtagFUNC@@PAVTuple@@@Z  101c7e80
 bgi/insertwritecheckbeforeintrinsic_b207.cpp  ?InsertWriteCheckBeforeIntrinsic@@YIXPAUtagFUNC@@PAVTuple@@@Z  101c7f70  ltcg
+bgi/insertwritechecklib.cpp  ?InsertWriteCheckLib@@YIXPAUtagFUNC@@PAVTuple@@11@Z  101c81e0
 bgi/intrinsicwrappername.cpp  ?IntrinsicWrapperName@@YIPADG@Z  101c85d0
 bgi/functions.cpp  ?IsBlockBoundary@@YIHPAVTuple@@@Z  101c8700
 bgi/lists.cpp  ?IsInList@@YIHPAUtagTUPLIST@@PAVTuple@@@Z  101c8720  ltcg
@@ -39,8 +44,10 @@ bgi/intrinsic.cpp  ?MEMIntrinsicIsSafe@@YIHPAUtagFUNC@@PAVTuple@@@Z  101c88f0
 bgi/analysis.cpp  ?MaxAlignment@@YIHPAU_tag_NSYMLIST@@@Z  101c8940
 bgi/lists.cpp  ?MergeLists@@YIXPAU_tag_NSYMLIST@@0@Z  101c8980  ltcg
 bgi/move_intrinsic.cpp  ?MoveLgMbargIntrinsic@@YIPAVTuple@@PAV1@0@Z  101c89c0
+bgi/numzerobits_ltcg.cpp  ?NextMaskFits@@YIHPAUtagFUNC@@PAUtagSYMBOL@@1I@Z  101c8a20  ltcg
 bgi/numzerobits_ltcg.cpp  ?NumZeroBits@@YIIPAUtagSYMBOL@@0@Z  101c8a60  ltcg
 bgi/stubs.cpp  ?RemoveArgTuple@@YIXPAVTuple@@@Z  101c8be0
+bgi/replaceintrinsicwithcall.cpp  ?ReplaceIntrinsicWithCall@@YIXPAUtagFUNC@@PAVTuple@@@Z  101c8c10
 bgi/analysis.cpp  ?SetProtected@@YIXU_tag_NSYMLIST@@@Z  101c8d40
 bgi/stubs.cpp  ?SetStackAlignment@@YIXPAUtagFUNC@@@Z  101c8d80
 bgi/color_global.cpp  ?ShouldColorGlobal@@YIHPAUtagSYMBOL@@@Z  101c8db0

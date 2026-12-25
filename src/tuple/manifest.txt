@@ -36,6 +36,7 @@ tuple/navigation.cpp  ?ListUsesReg@Tuple@@SIHPAV1@PAUtagSYM@@@Z  10185ee0
 tuple/splice.cpp  ?SwapSrcs@Tuple@@SIXPAV1@@Z  10186340  /Ob1
 tuple/queries.cpp  ?FindPrevOpcodeBB@Tuple@@SIPAV1@PAV1@K@Z  10190720
 tuple/queries.cpp  ?FindNextOpcodeBB@Tuple@@SIPAV1@PAV1@K@Z  101924f0
+tuple/set_kind_b156.cpp  ?ChangeToReg@Tuple@@SIPAV1@PAV1@PAUtagSYM@@@Z  10197300  ltcg
 tuple/ranges.cpp  ?FindNextOpcodeBB@Tuple@@SIPAV1@PAV1@KK@Z  101987f0
 tuple/list.cpp  ?InsertSrc2@Tuple@@SIPAV1@PAV1@0@Z  1019ef00
 tuple/queries.cpp  ?FindDef@Tuple@@SIPAV1@PAV1@0PAPAV1@@Z  1019f820

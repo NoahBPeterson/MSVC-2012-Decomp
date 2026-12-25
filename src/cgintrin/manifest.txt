@@ -8,11 +8,14 @@ cgintrin/allocatouch.cpp  ?CgiAllocaTouch@@YIXPAVTuple@@0@Z  10248f00
 cgintrin/operands.cpp  ?CgiCRC32@@YIPAVTuple@@PAV1@PAPAV1@@Z  10249690
 cgintrin/rest.cpp  ?CgiEnableDisable@@YIPAVTuple@@KPAV1@@Z  10249a60
 cgintrin/cgiexpandllwpcb.cpp  ?CgiExpandLLWPCB@@YIPAVTuple@@PAV1@PAPAV1@@Z  10249c30
+cgintrin/other.cpp  ?CgiExpandLWPINS@@YIPAVTuple@@PAV1@PAPAV1@@Z  10249cc0
+cgintrin/slwpcb.cpp  ?CgiExpandSLWPCB@@YIPAVTuple@@PAV1@PAPAV1@@Z  1024a040
 cgintrin/cgiexpandtls_base.cpp  ?CgiExpandTLS_Base@@YIPAVTuple@@PAV1@@Z  1024a0e0
 cgintrin/simple.cpp  ?CgiExpandXabort@@YIPAVTuple@@PAV1@PAPAV1@@Z  1024a170
 cgintrin/simple.cpp  ?CgiExpandXend@@YIPAVTuple@@PAV1@PAPAV1@@Z  1024a2e0
 cgintrin/misc.cpp  ?CgiExpandXtest@@YIPAVTuple@@PAV1@PAPAV1@@Z  1024a350
 cgintrin/cgigetcsr.cpp  ?CgiGetCSR@@YIPAVTuple@@PAV1@@Z  1024a960
+cgintrin/geteflags.cpp  ?CgiGetEflags@@YIPAVTuple@@PAV1@@Z  1024a9f0
 cgintrin/operands.cpp  ?CgiINVPCID@@YIPAVTuple@@PAV1@PAPAV1@@Z  1024aab0
 cgintrin/system.cpp  ?CgiInP@@YIPAVTuple@@PAV1@PAPAV1@@Z  1024ac10
 cgintrin/pas.cpp  ?CgiIntrinProducesFlow@@YIHG@Z  1024b120

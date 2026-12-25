@@ -59,9 +59,7 @@ msil/control.cpp  ?MSILReorderEh@@YIXPAUtagFUNC@@@Z  10200850  shrinkwrap off; c
 msil/control.cpp  ?MSILReturn@@YIPAVTuple@@PAV1@0PAUtagFUNC@@@Z  102008e0  conv ?MakeReturn@Tuple@@SIPAV1@KVTupleType@@PAV1@1P6IX11@Z1@Z dead=2; conv ?p2type@@YI?AVTupleType@@IKGG@Z dead=3,4
 msil/rva.cpp  ?MSILRvaToVa@@YIPAXPAUtagCILMETASCOPE@@K@Z  102009a0  conv ?MSILRvaToSection@@YIHPAU_IMAGE_SECTION_HEADER@@PAU_IMAGE_NT_HEADERS64@@PAXKPAPAU1@@Z dead=2
 msil/shift_b26.cpp  ?MSILShift@@YIPAVTuple@@PAV1@K0H@Z  10200a00  frame align pad
-msil/store.cpp  ?MSILStoreElem@@YIPAVTuple@@PAV1@VTupleType@@0H@Z  10200b40  order 0 7 < 6
 msil/store.cpp  ?MSILStoreField@@YIPAVTuple@@PAUtagCILMETASCOPE@@PAV1@11@Z  10200c80  conv ?p2type@@YI?AVTupleType@@IKGG@Z dead=3,4
-msil/store.cpp  ?MSILStoreIndir@@YIPAVTuple@@PAV1@VTupleType@@0PAEPAHH@Z  10200d90  order 0 7 < 8
 msil/store.cpp  ?MSILStoreObj@@YIPAVTuple@@PAV1@00@Z  10200e70  conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0; reg _cls$1 esi
 msil/store.cpp  ?MSILStoreStaticField@@YIPAVTuple@@PAUtagCILMETASCOPE@@PAV1@11@Z  10200f80  conv ?p2type@@YI?AVTupleType@@IKGG@Z dead=3,4; reg _symbol$1 eax
 msil/store.cpp  ?MSILStoreSym@@YIPAVTuple@@PAV1@00@Z  102010a0  frame align pad; reg t310 edx

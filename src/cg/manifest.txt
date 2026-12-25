@@ -16,6 +16,7 @@ cg/allocation.cpp  ??$Allocate@$0BC@VCallGraph@@AAI@@YIPAVCallGraph@@AAI@Z  101b
 cg/edges.cpp  ??DEdgeIterator@CallGraph@@QBEPAUtagCALLGRAPHEDGE@@XZ  101b5ee0
 cg/edgescall.cpp  ??EEdgeIterator@CallGraph@@QAEXH@Z  101b5ef0  ltcg
 cg/edges2.cpp  ?CgAddCalleeEdge@@YIPAUtagCALLGRAPHEDGE@@PAU1@PAUtagCALLGRAPHNODE@@@Z  101b5f30  ltcg
+cg/edges2.cpp  ?CgAddCallerEdge@@YIPAUtagCALLGRAPHEDGE@@PAU1@PAUtagCALLGRAPHNODE@@@Z  101b5fb0  ltcg
 cg/edges2.cpp  ?CgAllocCallee@@YIPAUtagCALLGRAPHEDGE@@PAUtagCALLGRAPHNODE@@@Z  101b6040  ltcg
 cg/edges.cpp  ?CgFindCalleeEdge@@YIPAUtagCALLGRAPHEDGE@@PAUtagCALLGRAPHNODE@@0@Z  101b6090
 cg/edges.cpp  ?CgFindCallerEdge@@YIPAUtagCALLGRAPHEDGE@@PAUtagCALLGRAPHNODE@@0@Z  101b60b0

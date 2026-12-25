@@ -83,6 +83,9 @@ dbg/symbols.cpp  ?MergeComequIntoSymbol@DebugSSymbols@DebugInfoClasses@@AAEXPAUt
 dbg/idscope.cpp  ?SetFuncSourceFileLine@IdScopeManager@@QAEXPAUtagSYMBOL@@KK@Z  101beb00
 dbg/subq_101bebb0.cpp  ?_Tidy@?$vector@DV?$allocator@D@std@@@std@@IAEXXZ  101bebb0
 dbg/subq_101bebe0.cpp  ?clear@?$vector@V?$vector@KV?$UTCPoolAllocator@$03K@@@std@@V?$UTCPoolAllocator@$03V?$vector@KV?$UTCPoolAllocator@$03K@@@std@@@@@std@@QAEXXZ  101bebe0  ltcg
+dbg/db_attrslotsym.cpp  ?db_attrSlotSym@DebugSSymbols@DebugInfoClasses@@AAEXPAUtagSYMBOL@@@Z  101becc0
 dbg/symbols.cpp  ?db_cconst@DebugSSymbols@DebugInfoClasses@@AAEXPAUtagSYMBOL@@@Z  101bed80
+dbg/symbols.cpp  ?db_inlineSite@DebugSSymbols@DebugInfoClasses@@UAEXPAUtagLOCBLK@@PAVBinaryAnnotation@CodeViewInfo@@@Z  101bedf0
 dbg/symbols.cpp  ?db_inlineSiteEnd@DebugSSymbols@DebugInfoClasses@@UAEXXZ  101bee90
+dbg/db_regsym.cpp  ?db_regsym@DebugSSymbols@DebugInfoClasses@@AAEXPAUtagSYMBOL@@@Z  101beeb0
 dbg/subq_101befb0.cpp  ?erase@?$vector@U_Loop_vals_t@std@@V?$allocator@U_Loop_vals_t@std@@@2@@std@@QAE?AV?$_Vector_iterator@V?$_Vector_val@U?$_Simple_types@U_Loop_vals_t@std@@@std@@@std@@@2@V?$_Vector_const_iterator@V?$_Vector_val@U?$_Simple_types@U_Loop_vals_t@std@@@std@@@std@@@2@0@Z  101befb0

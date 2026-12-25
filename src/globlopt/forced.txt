@@ -24,7 +24,7 @@ globlopt/commonbase.cpp  ?LoptBuildNewCommonBase@@YIPAVTuple@@PAV1@00@Z  1015810
 globlopt/loptfindcommonbase.cpp  ?LoptFindCommonBase@@YIPAVTuple@@PAV1@0@Z  10158230  0,1,2,3,5,6,7,11,8,9,12,13,14,15,17,18,4,10,16; prio _basesOfA$1 last
 globlopt/blockmove_interf.cpp  ?LoptCheckBlockMoveInitInterf@@YIEPAVTuple@@00PAUtagLOOP@@PAE@Z  10158520  0,1,2,8,9,12,13,14,3,4,7,5,6,10,11,15,16,46,47,17,44,45,18,21,27,28,29,30,31,33,34,35,36,37,38,39,40,41,42,19,20~,43,22,23,25,26,32~,24
 globlopt/incraddsub.cpp  ?LoptFindIncrementAddSub@@YIPAVTuple@@PAUtagSYM@@@Z  10158a40  0,1,2,4,5,6,8,3,7; shrinkwrap off
-globlopt/sinkpad.cpp  ?LoptOptimizeSinkPad@@YIXPAUtagLOOP@@PAUtagFUNC@@@Z  10158e20  order 0 6 < 8
+globlopt/sinkpad.cpp  ?LoptOptimizeSinkPad@@YIXPAUtagLOOP@@PAUtagFUNC@@@Z  10158e20  frame align pad
 globlopt/ivinit.cpp  ?LoptGetIVInitialValue@@YIPAVTuple@@PAV1@PAUtagLOOP@@@Z  10158e50  frame align pad
 globlopt/initinfo.cpp  ?LoptGetInitInfo@@YIPAVTuple@@PAV1@PAUtagLOOP@@@Z  10158e70  0,3,4,1,2,6,7,5
 globlopt/block_move_init_b13.cpp  ?LoptBlockMoveInit@@YIXPAUtagLOOP@@PAUtagFUNC@@@Z  10158ea0  0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,30,60,61,85,63,64,68,69,82,86,87,92,48,49,50,51,52,53,54,55,56,57,58,59,67,65,66,88,90,70,71,72,83,91,73,74,75,76,77,78,79,80,81,89,62,84/93,94,95,96,97,98,99,100,101,102,103,104,105,106; lines docs/forced/10158ea0.txt

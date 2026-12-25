@@ -183,7 +183,6 @@ tuple/tag_assigns.cpp  ?SetSymbolTagAcrossAssignsInBlock@Tuple@@SIPAV1@PAV1@PAUt
 tuple/operands.cpp  ?SetSymbolTag@Tuple@@SIXPAV1@PAUtagSYM@@@Z  101899d0  0,2,1
 tuple/tag_search.cpp  ?ReassociateSymbolTagSearchBackward@Tuple@@SIPAV1@PAV1@PAUtagSYM@@1@Z  101899f0  0,1,2,3,4,5,6,9,10,12,13,15,7,8,14,11; reg number ecx; speed off
 tuple/ranges.cpp  ?NumberTuplesInRange@Tuple@@SIHPAV1@0@Z  10194c60  0,6,1,3,4,5,2,8,7,9
-tuple/operands.cpp  ?ChangeToReg@Tuple@@SIPAV1@PAV1@PAUtagSYM@@@Z  10197300  order 0 2 < 3
 tuple/leaf_constructors.cpp  ?MakeTupList@Tuple@@SIPAV1@KVTupleType@@@Z  1019a2c0  0,1,3/2; frame align pad
 tuple/label_flow.cpp  ?GetCopiedLabel@Tuple@@SIPAV1@PAV1@00@Z  1019b110  0,1,2,3,4,6/5
 tuple/memref_operands.cpp  ?AttachInstrMemRefRegs@Tuple@@SIXPAV1@@Z  1019b780  0,4,5,9,6,8,1,3,10,12,11,7,2
