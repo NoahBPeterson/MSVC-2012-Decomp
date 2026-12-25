@@ -1,9 +1,11 @@
 // build: ltcg
 // Late SSA peepholes: a shift by a constant is folded into the scale of the addresses that use it.
 //
-// The layouts are read off 17.00.61030. Linked by itself: the same source comes out nearer that way (93% against 89%).
+// The layouts are read off 17.00.61030. Linked by itself: the same source comes out nearer that way (93% against 89% when that was tried).
 
 class Tuple;
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 
 enum TyBaseType { TY_BASE_DEFAULT = 0 };
 enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };
@@ -113,16 +115,17 @@ __forceinline bool IsReg(Tuple *leaf)
 {
     return leaf->kind == 1 && RegOf(leaf) && RegOf(leaf)->kind == 1;
 }
-__forceinline bool IsIntConst(Tuple *leaf) { unsigned char kind = *(volatile unsigned char *)&leaf->kind; __assume(leaf != 0); return kind == 7; }
-__forceinline SsaDefUses *UsesAgain(unsigned def) { return &(*(SsaDefUses *volatile *)&tls_0.peeps.uses)[def]; }
+READER(Tuple *, NextOf, Tuple, next)
+// The barrier keeps the load of the kind apart from its compare, and has the list's next node read again behind it.
+__forceinline bool IsIntConst(Tuple *leaf) { unsigned char kind = leaf->kind; _ReadWriteBarrier(); return kind == 7; }
+__forceinline SsaDefUses *UseTable(PeepState *state) { __assume(state != 0); return state->uses; }
+__forceinline SsaDefUses *UsesAgain(unsigned def) { return &UseTable(&tls_0.peeps)[def]; }
 __forceinline unsigned CountAgain(unsigned def)
 {
-    SsaDefUses *table = *(SsaDefUses *volatile *)&tls_0.peeps.uses;
+    SsaDefUses *table = UseTable(&tls_0.peeps);
     __assume(table != 0);
     return table[def].count;
 }
-// Fields the original loads once more although it has them already.
-template<class T> __forceinline T Again(const T &field) { return *(const volatile T *)&field; }
 __forceinline tagSYM *Flags() { return (tagSYM *)(tls_0.peeps.regs + 0x89e4); }
 
 // The kind tests keep their mask in a value: the compiler then leaves the
@@ -143,7 +146,27 @@ __forceinline int Reg56Mask(unsigned char kind)
     return mask;
 }
 
-// @ 0x1019c6d0 open 94% regalloc: r->defKind, set_ssa_DefNo and udLink are set for every size, not only after ChangeLeafType (fixed here). Left: the original tests the flags with `test esi, 0xf`, the only byte-sized mask on a whole register in the DLL; ours is `test al, 0xf`, which keeps the flags out of esi, or, as written now, `mov eax, esi / and eax, 0xf`. It looks like an `and` whose compare PpExtraCompare removed only in Peeps, not in the SSA peepholes. Then registers: pass in edx, use and flags in esi, the constant 0xfff in memory; frame align pad and counts entry=1000000 total=1000 fill help
+// The body that tuple/register_search.cpp has matched, kept a call. The whole-program link sees in it that the call
+// writes nothing but `head`, and reads the type of the shift once, before the first loop, as the original does.
+__declspec(noinline) Tuple *Tuple::FindMemRef(Tuple *instr, Tuple *leaf, Tuple **head)
+{
+    Tuple *first = instr->src;
+    for (Tuple *p = first; p; p = p->next) {
+        if (((1 << p->kind) & 0x60) && (p->src == leaf || p->dst == leaf)) {
+            *head = instr->src;
+            return p;
+        }
+    }
+    first = instr->dst;
+    for (Tuple *p = first; ; p = p->next) {
+        if (((1 << p->kind) & 0x60) && (p->src == leaf || p->dst == leaf)) {
+            *head = instr->dst;
+            return p;
+        }
+    }
+}
+
+// @ 0x1019c6d0 open 95% other: the test of the flags. With frame align pad; speed off; counts entry=1000000 total=1000 fill; recalcload k0xfff off every other instruction of the original is there (registers, slots and branch targets left out: those are not forced yet). The original tests the whole register, `test esi, 0xf`; ours is `mov eax, esi / and eax, 0xf`, or `test al, 0xf` without the __assume(1). Traced: the byte test is a byte test already at NColor, which then refuses esi. A whole-register test needs an `and` that SizeOpt did not narrow and whose result has one recorded definition when PpExtraCompare runs; with the __assume(1) a copy into `scale` keeps the result alive, and a result used in two blocks has no recorded definition. 396 spellings, judged by the IL at NColor, gave no whole-register test. Settled: no volatile access (they cost a stack slot), and the size of the shift's type is read in the loop, moved out by the compiler
 int __fastcall PpSsaFoldShl(Tuple *t, Tuple **out)
 {
     Tuple *dst = t->dst;
@@ -152,11 +175,12 @@ int __fastcall PpSsaFoldShl(Tuple *t, Tuple **out)
     Tuple *src = t->src;
     if (!IsReg(src))
         return 0;
-    if (Again(dst->reg)->base != Again(src->reg)->base)
+    _ReadWriteBarrier();                // no code: the original loads both registers a second time
+    if (RegOf(dst)->base != RegOf(src)->base)
         return 0;
-    if (!IsIntConst(Again(src->next)))
+    if (!IsIntConst(NextOf(src)))
         return 0;
-    __int64 value = ValueOf(Again(src->next));
+    __int64 value = ValueOf(NextOf(src));
     int amount = (int)value;
     if (amount != 4 && (unsigned __int64)amount > 3)
         return 0;
@@ -168,13 +192,11 @@ int __fastcall PpSsaFoldShl(Tuple *t, Tuple **out)
     unsigned def = dst->defNo;
     unsigned i = 0;
     if (tls_0.peeps.uses[def].count > 0) {
-        unsigned short size;            // stored as volatile: the original keeps it in a word of the frame
-        *(volatile unsigned short *)&size = t->type.size;
         do {
             void *sym = UsesAgain(def)->list[i].sym;
             Tuple *use = UsesAgain(def)->list[i].use;
             Tuple *name = *(Tuple **)sym;
-            if (name->type.size > size)
+            if (name->type.size > t->type.size)
                 return 0;
             if (!name->singleUse)
                 return 0;
@@ -189,7 +211,7 @@ int __fastcall PpSsaFoldShl(Tuple *t, Tuple **out)
                 return 0;
             Tuple *result = use->dst;
             if (result && result->next) {
-                Tuple *n = Again(result->next);
+                Tuple *n = use->dst->next;     // from `use` again: the original loads the next node a second time
                 if (Reg12Mask(n->kind) && n->symTuple->prev)
                     return 0;
             }
