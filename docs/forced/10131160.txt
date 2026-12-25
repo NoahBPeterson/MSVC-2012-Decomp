@@ -1,0 +1,20 @@
+# TypeSystem::Merger::MergeRecord (src/typeSysBuild/subq_10131160.cpp). The profile is a guess: only the ratios matter,
+# and they are chosen so that the blocks and registers come out as in the original. v@1 is the switch over the record's
+# leaf, v@2 the one after it (key: twice the place of the case; odd: the leaves behind it). The helpers have counts of
+# their own because they are inlined. reg: the two pieces of `id`, the pointer of the hash loop, and the mask of the second
+# search. swap: the operands of `hash & _Mask` in that search.
+frame ?MergeRecord@Merger@TypeSystem@@AAEIPAVTRP@2@IPAV?$unordered_map@IIU?$hash@I@std@@U?$equal_to@I@2@V?$UTCPoolAllocator@$0CF@U?$pair@II@std@@@@@std@@@Z align pad
+counts ?MergeRecord@Merger@TypeSystem@@AAEIPAVTRP@2@IPAV?$unordered_map@IIU?$hash@I@std@@U?$equal_to@I@2@V?$UTCPoolAllocator@$0CF@U?$pair@II@std@@@@@std@@@Z entry=1000000 vflags@1=0 v@1=4:4000,6:300,8:2000,10:1900,12:1,22:20,24:50,26:1400,28:1,30:20 vflags@2=0 v@2=2:3000,3:6000,6:900,8:20,9:50 @1=0 @2=100000 @17=95000 @18=5000 @25=80000 @26=20000 @33=100 @34=99900 @65=100000 @66=500000 @137=1 @138=0 @149=30000 @150=70000 @153=99500 @154=500 @157=100000 @158=5000000 @173=20000 @174=100000 @177=10000 @178=90000 @185=30000 @186=70000 fill
+counts ?lower_bound_inline@?$_Hash@V?$_Umap_traits@IIV?$_Uhash_compare@IU?$hash@I@std@@U?$equal_to@I@2@@std@@V?$UTCPoolAllocator@$0CF@U?$pair@II@std@@@@$0A@@std@@@std@@QAE?AV?$_List_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@$$CBII@std@@@std@@@std@@@2@ABI@Z entry=1000000 @21=95000 @22=55000 @37=50000 @38=5000 @53=1 @54=9
+counts ?_Hashval@?$_Hash@V?$_Umap_traits@IIV?$_Uhash_compare@IU?$hash@I@std@@U?$equal_to@I@2@@std@@V?$UTCPoolAllocator@$0CF@U?$pair@II@std@@@@$0A@@std@@@std@@IBEIABI@Z entry=1000000 @5=1 @6=0
+counts ?lower_bound_inline@?$_Hash@V_Record_traits@std@@@std@@QAE?AV?$_List_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@$$CBII@std@@@std@@@std@@@2@ABI@Z entry=1000000 @21=20000 @22=85000 @37=5000 @38=80000
+counts ?_Hashval@?$_Hash@V_Record_traits@std@@@std@@IBEIABI@Z entry=1000000 @5=1 @6=0
+counts ?_End@?$_Hash@V_Record_traits@std@@@std@@IAE?AV?$_List_unchecked_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@$$CBII@std@@@std@@@std@@@2@I@Z entry=1000000 @13=80000 @14=20000
+counts ??8?$_List_unchecked_const_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@$$CBII@std@@@std@@@std@@U_Iterator_base0@2@@std@@QBE_NABV01@@Z entry=1000000 @1=1 @2=9
+counts ?_Differ@?$_Uhash_compare@IU?$hash@I@std@@U?$equal_to@I@2@@std@@QBE_NABI0@Z entry=1000000 @1=3 @2=1
+counts ?GetTypeRecord@TypeSystem@@YIPBUlfEasy@@PAVTRP@1@IPAH@Z entry=1000000 @1=100 @2=99900
+reg ?MergeRecord@Merger@TypeSystem@@AAEIPAVTRP@2@IPAV?$unordered_map@IIU?$hash@I@std@@U?$equal_to@I@2@V?$UTCPoolAllocator@$0CF@U?$pair@II@std@@@@@std@@@Z _id$1#1 eax
+reg ?MergeRecord@Merger@TypeSystem@@AAEIPAVTRP@2@IPAV?$unordered_map@IIU?$hash@I@std@@U?$equal_to@I@2@V?$UTCPoolAllocator@$0CF@U?$pair@II@std@@@@@std@@@Z _id$1#2 edx
+reg ?MergeRecord@Merger@TypeSystem@@AAEIPAVTRP@2@IPAV?$unordered_map@IIU?$hash@I@std@@U?$equal_to@I@2@V?$UTCPoolAllocator@$0CF@U?$pair@II@std@@@@@std@@@Z _p$1 ecx
+swap ?MergeRecord@Merger@TypeSystem@@AAEIPAVTRP@2@IPAV?$unordered_map@IIU?$hash@I@std@@U?$equal_to@I@2@V?$UTCPoolAllocator@$0CF@U?$pair@II@std@@@@@std@@@Z 191
+reg ?MergeRecord@Merger@TypeSystem@@AAEIPAVTRP@2@IPAV?$unordered_map@IIU?$hash@I@std@@U?$equal_to@I@2@V?$UTCPoolAllocator@$0CF@U?$pair@II@std@@@@@std@@@Z t1513 eax

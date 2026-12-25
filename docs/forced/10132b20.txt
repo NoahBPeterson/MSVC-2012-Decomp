@@ -1,0 +1,26 @@
+# TypeSystem::LookupContext::CreateTypes (src/typeSysBuild/subq_10132b20.cpp). The profile is a guess: only the ratios
+# matter, and they are chosen so that the blocks and registers come out as in the original. The helpers have counts of
+# their own because they are inlined; every copy of a helper has the same ones. conv: CreateEmptyType (0x101335c0) does not
+# read `this`, so the link leaves it out of the calls. The three swaps are the `hash & _Mask` of three of the five lookups,
+# operands as in the original. The three regs are the conflicting set, the map pointer the first loop's lookups share, and
+# the record's leaf.
+frame ?CreateTypes@LookupContext@TypeSystem@@QAEXPAUtagBV@@@Z align pad
+conv ?CreateEmptyType@LookupContext@TypeSystem@@AAEPAUtagRICHTYPE@@XZ dead=0
+counts ?NextMember@@YIKPAUtagSBVNEXTPOS@@@Z entry=1000000 @1=7833 @2=2167 @5=0 @6=10000 @9=1500 @10=667 @13=5500 @14=4500 @17=10000 @18=0 fill
+counts ?lower_bound_keyeq@?$_Hash@V?$_Umap_traits@IIV?$_Uhash_compare@IU?$hash@I@std@@U?$equal_to@I@2@@std@@V?$UTCPoolAllocator@$0CF@U?$pair@II@std@@@@$0A@@std@@@std@@QAE?AV?$_List_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@$$CBII@std@@@std@@@std@@@2@ABI@Z entry=1000000 @21=9700 @22=20300 @37=20000 @38=300 @53=10000 @54=0 fill
+counts ?lower_bound_inline@?$_Hash@V?$_Umap_traits@IPAUtagRICHTYPE@@V?$_Uhash_compare@IU?$hash@I@std@@U?$equal_to@I@2@@std@@V?$UTCPoolAllocator@$0CF@U?$pair@IPAUtagRICHTYPE@@@std@@@@$0A@@std@@@std@@QAE?AV?$_List_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@$$CBIPAUtagRICHTYPE@@@std@@@std@@@std@@@2@ABI@Z entry=1000000 @21=500 @22=14500 @37=5000 @38=9500 @53=10000 @54=0 fill
+counts ?_End@?$_Hash@V?$_Umap_traits@IIV?$_Uhash_compare@IU?$hash@I@std@@U?$equal_to@I@2@@std@@V?$UTCPoolAllocator@$0CF@U?$pair@II@std@@@@$0A@@std@@@std@@IAE?AV?$_List_unchecked_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@$$CBII@std@@@std@@@std@@@2@I@Z entry=1000000 @13=5500 @14=4500 fill
+counts ?_End@?$_Hash@V?$_Umap_traits@IPAUtagRICHTYPE@@V?$_Uhash_compare@IU?$hash@I@std@@U?$equal_to@I@2@@std@@V?$UTCPoolAllocator@$0CF@U?$pair@IPAUtagRICHTYPE@@@std@@@@$0A@@std@@@std@@IAE?AV?$_List_unchecked_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@$$CBIPAUtagRICHTYPE@@@std@@@std@@@std@@@2@I@Z entry=1000000 @13=9400 @14=600 fill
+counts ?_Hashval@?$_Hash@V?$_Umap_traits@IIV?$_Uhash_compare@IU?$hash@I@std@@U?$equal_to@I@2@@std@@V?$UTCPoolAllocator@$0CF@U?$pair@II@std@@@@$0A@@std@@@std@@IBEIABI@Z entry=1000000 @5=10000 @6=0 fill
+counts ?_Hashval@?$_Hash@V?$_Umap_traits@IPAUtagRICHTYPE@@V?$_Uhash_compare@IU?$hash@I@std@@U?$equal_to@I@2@@std@@V?$UTCPoolAllocator@$0CF@U?$pair@IPAUtagRICHTYPE@@@std@@@@$0A@@std@@@std@@IBEIABI@Z entry=1000000 @5=10000 @6=0 fill
+counts ?MergedIndex@LookupContext@TypeSystem@@AAEIABI@Z entry=1000000 @13=9700 @14=300 fill
+counts ?FindType@LookupContext@TypeSystem@@AAEPAUtagRICHTYPE@@ABI@Z entry=1000000 @13=500 @14=9500 fill
+counts ?CreatePrimitive@LookupContext@TypeSystem@@AAEXABI@Z entry=1000000 @5=100 @6=9900 @17=1 @18=0 fill
+counts ?FindTypeByCall@TypeSystem@@YIPAUtagRICHTYPE@@PAV?$unordered_map@IPAUtagRICHTYPE@@U?$hash@I@std@@U?$equal_to@I@3@V?$UTCPoolAllocator@$0CF@U?$pair@IPAUtagRICHTYPE@@@std@@@@@std@@ABI@Z entry=1000000 @13=1000 @14=9000 fill
+counts ?CreateTypes@LookupContext@TypeSystem@@QAEXPAUtagBV@@@Z entry=1000000 @11=100 @12=9900 @25=7000 @26=3000 @29=0 @30=1 @37=1 @38=0 @57=6000 @58=4000 @77=7000 @78=3000 @107=100 @108=9900 @113=10 @114=9990 @121=500 @122=9500 @125=4900 @126=5100 @133=9706 @134=294 @9=667 @10=9333 @105=167 @106=9833 @33=8500 @34=1500 @89=9900 @90=100 v@2=1:50,2:5,4:20,6:1,7:20 fill
+swap ?CreateTypes@LookupContext@TypeSystem@@QAEXPAUtagBV@@@Z 213
+swap ?CreateTypes@LookupContext@TypeSystem@@QAEXPAUtagBV@@@Z 231
+swap ?CreateTypes@LookupContext@TypeSystem@@QAEXPAUtagBV@@@Z 274
+reg ?CreateTypes@LookupContext@TypeSystem@@QAEXPAUtagBV@@@Z ?conflictingTypeIDs@TypeSystem@@3V?$AccessControlled@PAUtagBV@@VValidateNoWorkerWrite@@@@A$1 eax
+reg ?CreateTypes@LookupContext@TypeSystem@@QAEXPAUtagBV@@@Z s3207#1 edi
+reg ?CreateTypes@LookupContext@TypeSystem@@QAEXPAUtagBV@@@Z t2942#1 edx

@@ -1,0 +1,16 @@
+# immed (src/code/subq_100c36d0.cpp). The profile is a guess read off the original's block order: what stands in its cold
+# piece never ran, and the shares of the other branches are chosen so that the blocks and registers come out as there.
+# PutValue is value() of output_fixups.cpp, inlined; its size switch tests size 1 ahead of the jump table, which only a
+# value histogram of the helper gives. Nobody reads the fourth argument of the two fixup functions (their bodies:
+# src/code/code.cpp, src/code/output_fixups.cpp).
+frame ?immed@@YIHEPAVTuple@@0HHHD@Z align on
+counts ?immed@@YIHEPAVTuple@@0HHHD@Z entry=1000000 L13#1=1/30 L23#1=1/30 L32#1=1/99 L32#3=1/0 L36#1=30/1 L38#1=1000/1 L41#2=1/0 L46#1=1/0 L56#2=1/0 L63#1=0/1 L74#1=1000/1 L77#1=0/1 L105#1=9/1 L113#1=9/1 L113#2=3/2 L115#1=1/99 L117#1=1/0 L123#1=3/1 L124#1=3/2 L124#2=1/9 L124#3=3/1 L125#1=1/0 L127#1=99/1 L127#2=1/0 L133#1=2/1 L148#1=0/1 L157#1=9/1 L157#3=0/1 L157#4=0/1 L162#1=3/1 L162#4=0/1 L162#5=1/0 L167#1=1/0 L172#1=30/1 L173#1=1000/1 L173#3=9/1 switch@L9=5:45,9:5,0:20,15:6,6:5,14:6,default:28 vflags@2=2 v@2=1:500,2:30000,6:200,8:100,10:100 fill
+counts ?PutValue@@YIX_JH@Z entry=1000000 vflags@1=2 v@1=4:90,6:4,8:6 fill
+conv ?code_fixoffset@@YIXKPAUtagSYMBOL@@GG@Z dead=3
+conv ?code_fixaddr32nb@@YIXKPAUtagSYMBOL@@GG@Z dead=3
+prio ?immed@@YIHEPAVTuple@@0HHHD@Z _storage$1 first
+prio ?immed@@YIHEPAVTuple@@0HHHD@Z _number$2 last
+reg ?immed@@YIHEPAVTuple@@0HHHD@Z s1394 eax
+reg ?immed@@YIHEPAVTuple@@0HHHD@Z s1387 eax
+reg ?immed@@YIHEPAVTuple@@0HHHD@Z t1140 ecx
+corder ?immed@@YIHEPAVTuple@@0HHHD@Z _written$1 < _number$2$3174
