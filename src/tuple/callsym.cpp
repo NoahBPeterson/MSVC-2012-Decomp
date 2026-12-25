@@ -44,18 +44,22 @@ tagSYMBOL *Tuple::GetCallFeSym(Tuple *call)
     return 0;
 }
 
+// The links of a tuple, read through accessors with an assertion after the read. It is always true and makes no code, but it
+// keeps each result a variable of its own, which gives the original's registers. Plain reads need one register more.
+static __forceinline Tuple *Prev(Tuple *t) { Tuple *prev = t->prev; __assume(t != 0); return prev; }
+static __forceinline Tuple *Next(Tuple *t) { Tuple *next = t->next; __assume(t != 0); return next; }
+
 // Cut the range first..last out of its list, putting `where` in its place, and close the range into a
-// ring of its own. (Byte-exact with one shared value not shared, the forced line: with it, c2 keeps
-// where->prev in edi over the stores where the original reads it again.)
-// @ 0x101789e0 forced cse L7#1 off
+// ring of its own.
+// @ 0x101789e0 exact
 void Tuple::MoveRangeBefore(Tuple *first, Tuple *where, Tuple *last)
 {
-    if (where->prev)
-        where->prev->next = last->next;
-    if (last->next)
-        last->next->prev = where->prev;
-    where->prev = first->prev;
+    if (Prev(where))
+        Prev(where)->next = Next(last);
+    if (Next(last))
+        Next(last)->prev = Prev(where);
+    where->prev = Prev(first);
     first->prev = last;
     last->next = first;
-    where->prev->next = where;
+    Prev(where)->next = where;
 }
