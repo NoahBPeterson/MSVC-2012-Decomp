@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100ac2c0  open  87% regalloc: whole body, all calls inlined by hand; the checked accessors give the reads of kind, definition and weight that the original repeats. Left: registers, stack slots and block order. With `frame align on` the kind of the operand is in bl and spilled (dl there), the operand in edi (esi there) and the frame is 8 bytes smaller; `/Oy` gives ebp to a variable, which the original does not
