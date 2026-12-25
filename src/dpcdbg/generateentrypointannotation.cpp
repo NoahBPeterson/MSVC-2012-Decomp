@@ -62,16 +62,16 @@ public:
 }
 extern const wchar_t g_1003ece0[];
 namespace DebugInfoClasses {
-// @ 0x1023ec10 forced prio _size$1 first
+// @ 0x1023ec10 exact
 void CDPCDbgInfoGenerator::GenerateEntryPointAnnotation()
 {
     if (entryPoint) {
         int size = WideCharToMultiByte(65001, 0, g_1003ece0, -1, 0, 0, 0, 0);
         char *text = (char *)_alloca(size);
         WideCharToMultiByte(65001, 0, g_1003ece0, -1, text, size, 0, 0);
-        size++;
+        int length = size + 1;                      // with the end of the text
         AnnotationRecord record;
-        record.length = size + 10;
+        record.length = length + 10;
         record.kind = 0x1019;
         record.offset = entryPoint;
         record.segment = 0;
@@ -79,7 +79,7 @@ void CDPCDbgInfoGenerator::GenerateEntryPointAnnotation()
         syms->section.buffer.Append((const unsigned char *)&record, 4);
         syms->section.GenerateReloc(0, func->sym, 0);
         syms->section.buffer.Append((const unsigned char *)&record.offset, 8);
-        syms->section.buffer.Append((const unsigned char *)text, size);
+        syms->section.buffer.Append((const unsigned char *)text, length);
         dpcSymbols->UpdateOffset();
     }
 }

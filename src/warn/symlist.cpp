@@ -22,14 +22,15 @@ void __fastcall WrnSymListNodeFree(WRNSYMLIST *p)
     tls_1155c = p;
 }
 
-// @ 0x101ec690 forced prio sym first
+// @ 0x101ec690 exact
 void __fastcall WrnAddToSymList(WRNSYMLIST **list, tagSYM *sym)
 {
-    WRNSYMLIST *p = WrnSymListNodeAlloc();
-    WRNSYMLIST *old = *list;
-    *list = p;
+    // __restrict: nothing else points to the new node. c2 then stores into it after the store to *list, as the
+    // original does.
+    WRNSYMLIST *__restrict p = WrnSymListNodeAlloc();
     p->sym = sym;
-    p->next = old;
+    p->next = *list;
+    *list = p;
 }
 
 // @ 0x101ecaf0 exact

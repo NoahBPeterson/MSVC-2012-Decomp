@@ -28,14 +28,6 @@ public:
 __declspec(noinline) _Node_assert::_Node_assert(_Node_type _Ty, _Node_flags _Fl) throw()
     : _Node_base(_Ty, _Fl), _Child(0) {}
 
-// The original link folded the marker node's vftable into _Node_back's, which
-// is the surviving name, so the marker is made out of _Node_back.
-class _Node_back : public _Node_base {
-public:
-    _Node_back(_Node_type _Ty) : _Node_base(_Ty) {}
-    virtual ~_Node_back();
-};
-
 template<class _Elem> class regex_traits;
 
 template<class _FwdIt, class _Elem, class _RxTraits> class _Builder {
@@ -48,12 +40,12 @@ private:
 };
 }
 
-// @ 0x102385e0 forced order 3 6 < 1
+// @ 0x102385e0 exact
 template<> std::_Node_base *std::_Builder<const char *, char, std::regex_traits<char> >::_Begin_assert_group(bool _Neg)
 {
     _Node_assert *_Node1 = new _Node_assert(_Neg ? _N_neg_assert : _N_assert,
         _Node_flags(_Neg ? _N_neg_assert : _N_assert));
-    _Node_back *_Node2 = new _Node_back(_N_nop);
+    _Node_base *_Node2 = new _Node_base(_N_nop);
     _Link_node(_Node1);
     _Node1->_Child = _Node2;
     _Node2->_Prev = _Node1;

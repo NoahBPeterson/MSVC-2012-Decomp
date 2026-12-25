@@ -2,9 +2,9 @@
 #include "tuple.h"
 
 struct tagSYM {
-    unsigned int field_0;
+    TupleType type;
     char pad[8];
-    void *field_c;
+    Tuple *field_c;
 };
 
 class DPCCodeEmitter {
@@ -20,14 +20,11 @@ int __fastcall DPCCodeEmitter::UseDwordType(Tuple *t)
     return UseDwordType(*(TupleType *)((char *)t + 0x10));
 }
 
-// @ 0x102372d0 forced prio _sym$1 first
+// @ 0x102372d0 exact
 int __fastcall DPCCodeEmitter::UseArray(tagSYM *sym)
 {
     int result = 0;
-    Tuple *t = (Tuple *)sym->field_c;
-    if (t->type.bits != 0)
-        result = 1;
-    else if (!UseDwordType(*(TupleType *)&sym->field_0))
+    if (sym->field_c->type.bits != 0 || !UseDwordType(sym->type))
         result = 1;
     return result;
 }
