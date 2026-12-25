@@ -1,3 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-1005e060  open  87% regalloc: reg _def$1 edi, prio _def$1 first, reg _cur$1 ebx, prio _leaf$1 last and prio _under$1 last bring the differing instructions from 139 to 91; what is left is EndOf in the three Covers tests, where the original keeps the sum in edi and spills it, the limit in eax, and def is loaded again after it. Prio and recalc lines for those (offset, sum, limit) made it worse
-10169170  open  86% regalloc: with frame align on and seven registers forced, left are base and index swapped in two addresses, 0xff8 kept in ebx before its cmp, and two scheduling choices; 15 spellings of the sums tried

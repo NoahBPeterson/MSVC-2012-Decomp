@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10115060  open  90% regalloc: with frame align on and the reads of tls.noFunclets kept apart about 50 of 330 instructions differ; the original gives pieces ebx and current esi but for the block that appends a state, where ebx is the constant 4 and esi the new list end (both variables on the stack there); prio lines that put pieces, t and current first give the registers, not this split
