@@ -2,6 +2,7 @@ extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 // Copy propagation: which expressions can be copied into which.
 #include "globopt.h"
+#include "accessors.h"
 
 extern int IMetaIsByRefOrPinned(tagCORSIG *sig);
 extern int IMetaIsPtrOrByRef(tagCORSIG *sig);
@@ -26,7 +27,12 @@ unsigned char GoptWvmCanCopyProp(Tuple *t, Tuple *src)
     }
 }
 
-// @ 0x101c36d0 forced reg s eax
+// The fields of a signature through accessors with an assertion (accessors.h). Invented: with them, the symbol gets the
+// original's register.
+CHECKED_READ(field_20)
+CHECKED_READ(field_55)
+
+// @ 0x101c36d0 exact
 unsigned char GoptWvmCanCopyPropValue(tagSYM *a, tagSYM *b, Tuple *t)
 {
     unsigned base = (a->bits >> 12) & 0x1f;
@@ -47,9 +53,9 @@ unsigned char GoptWvmCanCopyPropValue(tagSYM *a, tagSYM *b, Tuple *t)
             tagCORSIG *sig2 = (tagCORSIG *)b->field_4;
             tagCORSIG *sig1;
             if (sig2 && (sig1 = (tagCORSIG *)s->field_4) != 0) {
-                if ((sig1->field_20 & 0x2000000) && (sig2->field_20 & 0x2000000)) {
-                    if (!IMetaIsByRefOrPinned((tagCORSIG *)sig1->field_55) &&
-                        IMetaIsByRefOrPinned((tagCORSIG *)sig2->field_55))
+                if ((Read_field_20(sig1) & 0x2000000) && (Read_field_20(sig2) & 0x2000000)) {
+                    if (!IMetaIsByRefOrPinned((tagCORSIG *)Read_field_55(sig1)) &&
+                        IMetaIsByRefOrPinned((tagCORSIG *)Read_field_55(sig2)))
                         return 0;
                 }
             }

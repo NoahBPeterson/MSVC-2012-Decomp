@@ -56,7 +56,15 @@ static __forceinline int In(unsigned kind, int kinds)
         found = 1;
     return found;
 }
-// @ 0x101c6df0 forced reg _sym$1 eax
+// The source operand, through a reference with an assertion (docs/codegen.md, "Reading fields"). Invented: with it, the
+// symbol gets the original's register.
+static __forceinline Tuple *SrcOf(Tuple *t)
+{
+    Tuple *&src = t->src;
+    __assume(&src != 0);
+    return src;
+}
+// @ 0x101c6df0 exact
 int HasMballocArg(Tuple *t)
 {
     for (Tuple *arg = t->src; arg; arg = arg->next) {
@@ -68,12 +76,12 @@ int HasMballocArg(Tuple *t)
         Tuple *def = sym->def;
         if (def->opcode != 0x524)
             continue;
-        Tuple *src = def->src;
+        Tuple *src = SrcOf(def);
         if (!In(src->kind, 6))
             continue;
         def = Tuple::FindDefSym(def, src->sym, 0);
         if (def && def->opcode == 0x583) {
-            src = def->src;
+            src = SrcOf(def);
             if (In(src->kind, 6))
                 def = Tuple::FindDefSym(def, src->sym, 0);
         }

@@ -49,7 +49,7 @@ struct LoopState {
 };
 extern __declspec(thread) LoopState tls_8;
 
-// @ 0x101597f0 forced reg state ecx
+// @ 0x101597f0 exact
 Tuple *__fastcall LoptGetInitValue(Tuple *t, tagLOOP *loop)
 {
     Tuple *block = Tuple::MakeBlock();
@@ -58,7 +58,9 @@ Tuple *__fastcall LoptGetInitValue(Tuple *t, tagLOOP *loop)
     __assume(state != 0);
     state->initValue = ((Loop *)loop)->info->value;
     GoptCopyPropagation(u);
-    Tuple *copy = Tuple::Copy(u->src, MP_HEAP);
+    Tuple *src = u->src;
+    __assume(src != 0);     // Invented: with it, the state's address gets the original's register.
+    Tuple *copy = Tuple::Copy(src, MP_HEAP);
     Tuple::Free(block);
     Tuple::Free(u);
     return copy;
