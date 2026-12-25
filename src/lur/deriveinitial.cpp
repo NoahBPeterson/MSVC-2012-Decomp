@@ -34,13 +34,29 @@ extern const unsigned long RegAttrib[];
 __declspec(noreturn) void __fastcall assert(const unsigned short *file, int line);
 Tuple *__fastcall LurDemandDrivenConstProp(Tuple *t, __int64 *value, int *isConst);
 
-// Volatile, because the original reads the field again at every use.
-static __forceinline Tuple *Read_ud_link(Tuple *t)
-{
-    return *(Tuple *volatile *)&t->ud_link;
-}
+// Read_FIELD(t) reads a member through a reference whose address is asserted. The assertion is always true and makes no
+// code, but it keeps each read a value of its own: the original reads the same links, constant and kind again and again.
+#define REF_READ(field) \
+    template<class T> static __forceinline auto Read_##field(T *p) -> decltype(p->field) \
+    { \
+        auto &value = p->field; \
+        __assume(&value != 0); \
+        return value; \
+    }
+REF_READ(ud_link)
+REF_READ(prev)
+REF_READ(next)
+REF_READ(src)
+REF_READ(opcode)
+REF_READ(kind)
 
-static __forceinline __int64 &ConstValue(Tuple *t) { return *(__int64 *)&t->field_28; }
+// The value of an integer constant, read in the same way.
+static __forceinline __int64 ConstValue(Tuple *t)
+{
+    __int64 &constant = *(__int64 *)&t->field_28;
+    __assume(&constant != 0);
+    return constant;
+}
 
 // Kinds 1 and 2 have a symbol. The masks are kept in locals for the original's `and` (docs/codegen.md).
 static __forceinline int KindHasSym(unsigned char kind)
@@ -64,20 +80,13 @@ static __forceinline int IsMemory(Tuple *t)
     return mask;
 }
 
-// Kinds 7 and 8 are the integer constants.
+// Kinds 7 and 8 are the integer and the floating-point constants.
 static __forceinline int IsConst(Tuple *t)
 {
     int mask = (1 << t->kind) & 0x180;
     if (!mask)
         return 0;
     return mask;
-}
-
-// The `__assume`, true because t was just read, gives a second value: the original tests kind 3 twice.
-static __forceinline unsigned char KindOf(Tuple *t)
-{
-    __assume(t != 0);
-    return t->kind;
 }
 
 static __forceinline unsigned short SizeOf(Tuple *t) { return (unsigned short)t->type.bits & 0xfff; }
@@ -96,12 +105,22 @@ static __forceinline int IsUntrackedReg(Tuple *t)
     return t->kind == 1 && t->reg && t->reg->kind == 1 && (RegAttrib[t->reg->number] & 4);
 }
 
+// The instruction that a use is linked to. The `__assume` stands after both reads: before the second one it gives the
+// first link another register.
+static __forceinline Tuple *DefOf(Tuple *use)
+{
+    Tuple *def = use->ud_link;
+    Tuple *instr = def->ud_link;
+    __assume(def != 0);
+    return instr;
+}
+
 static __forceinline void MarkSharedDef(Tuple *use)
 {
     LurThread *state = &tls_0.lur;
     __assume(state != 0);
     if (!state->field_f5a4)
-        Tuple::ChangeSDSUtoSDMU(use->ud_link->ud_link);
+        Tuple::ChangeSDSUtoSDMU(DefOf(use));
 }
 
 // Its body stands in tuple/instrblock.cpp. It is here because the linked caller keeps `phi` in edx over the call.
@@ -115,7 +134,40 @@ __declspec(noinline) tagBLOCK *Tuple::FindBlock(Tuple *t)
     return 0;
 }
 
-// @ 0x101d2100 open 94% regalloc: with reg _instr$1 edi, _link$1 and _link$2 esi, _edge$1 edx, _reaching$1 ebx, _t$1 ecx, _load$1 and _constant$1 edx, the zero constant and the ud_link before ChangeSDSUtoSDMU eax, and cse off at the second reads of the constant and of link->kind, three places are left: link->kind is copied from al to cl before the shift (ours reads it again; a copy in the source is merged into one register), the block that returns link for an opcode other than 0x510 stores immediate zeros (ours has zero in ecx and merges it with the block before; volatile stores do not change that), and the block order; without restrict the pushes for MakeIntConst and the compare with 0x510 do not pass the stores
+// Finds the one definition that reaches the phi from outside the loop: its instruction and the link to it. False when
+// there is none or more than one.
+static __forceinline bool FindInitial(tagLOOP *loop, Tuple *edge, Tuple *&instr, Tuple *&link)
+{
+    if (!edge)
+        return false;
+    for (; edge; edge = Read_next(edge)) {
+        Tuple *reaching = Read_ud_link(edge);
+        if (!reaching) {
+            instr = 0;
+            break;
+        }
+        Tuple *t = reaching->ud_link->ud_link;
+        for (; t; t = Read_prev(t)) {
+            if (Read_kind(t) != KIND_BLOCK)
+                continue;
+            tagLOOP *owner = ((BlockOwner *)t->field_28)->loop;
+            if (!owner || owner != loop) {
+                if (instr)
+                    return false;
+                instr = reaching->ud_link;
+                link = reaching;
+            }
+            break;
+        }
+    }
+    // No code. It keeps the test below for the way out with `instr` 0, which would otherwise jump past it.
+    _ReadWriteBarrier();
+    if (!instr)
+        return false;
+    return true;
+}
+
+// @ 0x101d2100 exact
 Tuple *__fastcall LurDeriveInitial(tagLOOP *loop, Tuple *phi, __int64 *value, Tuple **conversion, int *isConst,
                                    int allowKind3)
 {
@@ -127,36 +179,8 @@ Tuple *__fastcall LurDeriveInitial(tagLOOP *loop, Tuple *phi, __int64 *value, Tu
     if (loop->header != Tuple::FindBlock(phi))
         return 0;
     Tuple *link;
-    Tuple *edge = phi->src;
-    if (!edge) {
-        *out = 0;
-        return 0;
-    }
-    do {
-        Tuple *reaching = edge->ud_link;
-        if (!reaching) {
-            instr = 0;
-            break;
-        }
-        Tuple *t = Read_ud_link(reaching)->ud_link;
-        for (; t; t = t->prev) {
-            if (t->kind != KIND_BLOCK)
-                continue;
-            tagLOOP *owner = ((BlockOwner *)t->field_28)->loop;
-            if (!owner || owner != loop) {
-                if (instr) {
-                    *out = 0;
-                    return 0;
-                }
-                instr = Read_ud_link(reaching);
-                link = reaching;
-            }
-            break;
-        }
-        edge = edge->next;
-    } while (edge);
-    _ReadWriteBarrier();                           // the original tests again after `instr = 0; break;`
-    if (!instr) {
+    Tuple *edge = Read_src(phi);
+    if (!FindInitial(loop, edge, instr, link)) {
         *out = 0;
         return 0;
     }
@@ -164,9 +188,9 @@ Tuple *__fastcall LurDeriveInitial(tagLOOP *loop, Tuple *phi, __int64 *value, Tu
         Tuple *operand = instr->src;
         if ((HasSym(operand) || IsMemory(operand)) && !IsUntrackedReg(operand) && Read_ud_link(operand) &&
             DefState(Read_ud_link(operand)) != 1) {
-            Tuple *load = Read_ud_link(operand)->ud_link;
-            if (load->opcode == 0x510) {
-                Tuple *constant = load->src;
+            Tuple *load = Read_ud_link(Read_ud_link(operand));
+            if (Read_opcode(load) == 0x510) {
+                Tuple *constant = Read_src(load);
                 if (IsConst(constant)) {
                     *out = ConstValue(constant);
                     *flag = 1;
@@ -185,20 +209,18 @@ Tuple *__fastcall LurDeriveInitial(tagLOOP *loop, Tuple *phi, __int64 *value, Tu
         return link;
     }
     link = instr->src;
-    unsigned char kind = link->kind;
-    if (kind == 7) {
+    if (Read_kind(link) == 7) {
         *out = ConstValue(link);
         *flag = 1;
         return link;
     }
-    if (kind == 2 || kind == 3) {
+    if (Read_kind(link) == 2 || Read_kind(link) == 3) {
         Tuple *result = LurDemandDrivenConstProp(link, value, isConst);
         if (result)
             return result;
         return instr->dst;
     }
-    unsigned char sameKind = KindOf(link);
-    if (KindHasSym(sameKind) && link->sym->definition) {
+    if (KindHasSym(Read_kind(link)) && link->sym->definition) {
         MarkSharedDef(link);
         if (instr->opcode != 0x510)
             assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\lur.c", 0x3b66);
@@ -206,7 +228,7 @@ Tuple *__fastcall LurDeriveInitial(tagLOOP *loop, Tuple *phi, __int64 *value, Tu
         *flag = 0;
         return instr->src;
     }
-    if (allowKind3 && sameKind == 3) {
+    if (allowKind3 && Read_kind(link) == 3) {
         *out = 0;
         *flag = 1;
         return link;

@@ -86,7 +86,7 @@ __forceinline void DataDependence::RecordUse(Tuple *stmt, ReferenceSlot *slots, 
     }
 }
 
-// @ 0x10160880 open 94% regalloc: with a guessed profile, speed off, frame align pad, edges edi, depth ebx and the slots of four spilled values forced, every instruction of the original is there; what differs is that the original reloads stmt before the test of match and this build in the block that links to a used slot, and the block order
+// @ 0x10160880 forced 0,1,2,5,3,6,7,8,9,10,11,13,14,21,22,36,40,41,42,37,44,23,24,35,27,28,31,32,34,25,17,18,19,20,29,30,33,4,12,38,39,43/15,16,26; speed off; frame align pad; counts entry=1000 bi@61.0=0:0:0 fill; copyprop L90#1 off; cse L85#1 off; prio _stmt$1 29; reg _ref$1#1 edx; reg t728 ecx; reg _edges$1#1 edi; reg _depth$1#1 ebx; slot tv724 -16; slot _sub$1 -12; slot _unused$1 8; slot _loop$1 8
 void DataDependence::DD_AddReferenceToLoopNest(Tuple *base, Tuple *stmt, tagBLOCK *block)
 {
     tagDDReference *ref = DD_AllocateReference();
@@ -119,7 +119,6 @@ void DataDependence::DD_AddReferenceToLoopNest(Tuple *base, Tuple *stmt, tagBLOC
     int depth = 1;
     Tuple *inner = Info(loop)->field_68 ? 0 : loop;
     for (;;) {
-        _ReadWriteBarrier();
         if (!Info(loop)->parent)
             break;
         loop = Info(loop)->parent;
@@ -130,11 +129,11 @@ void DataDependence::DD_AddReferenceToLoopNest(Tuple *base, Tuple *stmt, tagBLOC
     LoopInfo *outer = Info(loop);
     if (!outer->slots)
         outer->slots = (ReferenceSlot *)getmem(0x21, 128 * sizeof(ReferenceSlot));
-    _ReadWriteBarrier();
     ReferenceSlot *slots = Info(loop)->slots;
     int slot = 0;
     int unused = -1;
     int match = -1;
+    Tuple *access;      // stmt again, set wherever the search ends: with it stmt is loaded before `match` is tested
     if (slots[127].base)
         return;
 
@@ -142,23 +141,28 @@ void DataDependence::DD_AddReferenceToLoopNest(Tuple *base, Tuple *stmt, tagBLOC
         // The special reference starts slot 1 but links existing uses at slot 0.
         base = stmt->src;
         ref->base = base;
-        if (slots[1].base)
+        if (slots[1].base) {
             match = 0;
-        else
+            access = stmt;
+        } else {
             unused = 1;
+        }
     } else {
         ref->dimension = sub->dimensions - 1;
         for (slot = 2; slot < 128; ++slot) {
-            if (!slots[slot].base) {
+            if (slots[slot].base) {
+                if (base->sym->number == slots[slot].base->sym->number &&
+                    (!sub->qualified || (sub->low == slots[slot].low && sub->high == slots[slot].high))) {
+                    match = slot;
+                    access = stmt;
+                    break;
+                }
+            } else {
                 unused = slot;
-                match = -1;
-            } else if (base->sym->number == slots[slot].base->sym->number &&
-                     (!sub->qualified || (sub->low == slots[slot].low && sub->high == slots[slot].high)))
-                match = slot;
-            else
-                continue;
-            _ReadWriteBarrier();
-            break;
+                access = stmt;
+                match = -1;     // it is already; this and the line above are needed for the bytes
+                break;
+            }
         }
     }
 
@@ -173,6 +177,6 @@ void DataDependence::DD_AddReferenceToLoopNest(Tuple *base, Tuple *stmt, tagBLOC
         tagDDReference *previous = slots[slot].head;
         slots[slot].head = ref;
         ref->next = previous;
-        RecordUse(stmt, slots, slot, inner);
+        RecordUse(access, slots, slot, inner);
     }
 }

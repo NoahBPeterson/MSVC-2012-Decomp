@@ -18,7 +18,7 @@ class AutoWriteLock {
     bool held;
 public:
     AutoWriteLock(rwlock *, char *, int) throw();
-    ~AutoWriteLock() { if (held) lock->Release(); }
+    __forceinline ~AutoWriteLock() { if (held) lock->Release(); }
 };
 
 struct TupleType {
@@ -204,6 +204,7 @@ static __forceinline int IsAddress(Tuple *leaf)
     int mask = (1 << leaf->kind) & 0x18;
     return mask;
 }
+static __forceinline unsigned short IntrinNum(Tuple *t) { unsigned short number = t->intrinNum; __assume(t != 0); return number; }
 static __forceinline Tuple *Next(Tuple *t) { Tuple *next = t->next; __assume(t != 0); return next; }
 static __forceinline Tuple *FirstCall()
 {
@@ -229,27 +230,6 @@ static __forceinline Tuple *UsedBy(Tuple *call, Tuple *leaf) { return ItfUseOrDe
 // The original reads the type again for each test.
 static __forceinline int Type(initil *record) { int type = record->type; __assume(record != 0); return type; }
 
-// The bytes that a record of static data stands for.
-static __forceinline int RecordSize(initil *record)
-{
-    int size;
-    switch (record->type) {
-    case INIT_DATA:
-        size = record->size * record->count;
-        break;
-    case INIT_SYMBOLIC:
-        size = record->width;
-        break;
-    case INIT_ZEROS:
-        size = record->kind;
-        break;
-    default:
-        size = record->width;
-        break;
-    }
-    return size;
-}
-
 // Fills a gap with zero bytes and gives the link behind it.
 static __forceinline initil **AddZeros(initil **link, int count)
 {
@@ -261,7 +241,7 @@ static __forceinline initil **AddZeros(initil **link, int count)
     return &(*link)->next;
 }
 
-// @ 0x100f3900 open 92% regalloc: calls, branches and memory accesses agree. With frame align on, conv MscDoInitIl dead=1, AutoWriteLock dead=2,3, speed off and reg t1454 ebx, t1435 edi, t1412 edi, t1473 ecx, t1517 cl, t1505 edx, _size$1#2 eax, _before$1#1 esi, t1502 edi, t1385 ecx, _length$1 ecx, t1416 ecx, t1438 ecx, t1467#1 edi, _sym$1#7 edi, _gap$1#3 edi, t1429 ecx, t1417 ecx, _from$1#1 eax, t1451 edi, t1392 ecx, t1411 ecx, _sym$1#9 edx, t1408 edi, _func$1#2 ecx, _gap$1#4 ecx, 93% and what is left are registers and slots (0xad is kept in a slot in the original, `unneeded` in ebx, the frame is 8 bytes larger) and the block order
+// @ 0x100f3900 open 92% regalloc: with frame align on, conv ?MscDoInitIl@@YIPAPAUinitil@@PAPAU1@PAUtagSYM@@PAVTuple@@HH@Z dead=1, conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3, speed off and counts entry=1000 fill the instructions agree but for about fifteen; registers, slots and block order differ, the flow graph pointer is loaded a second time after FbvTestBit, and the first call and its symbol are compared with an immediate 0 where the original has the 0 in a register
 int MscGlobalCtorOpt(tagFUNC *func)
 {
     int unneeded = 0;
@@ -284,20 +264,21 @@ int MscGlobalCtorOpt(tagFUNC *func)
         if (!(t->flags & 1))
             continue;
         left++;
-        if (!(t->opcode == 0x510 || t->opcode == 0x525 || (t->kind == KIND_CALL && t->intrinNum == 0xad)))
+        if (!(t->opcode == 0x510 || t->opcode == 0x525 || (t->kind == KIND_CALL && IntrinNum(t) == 0xad)))
             continue;
 
         Tuple *dst, *value, *from;
         int size, count;
-        if (t->kind == KIND_CALL && t->intrinNum == 0xad) {     // memset
+        if (t->kind == KIND_CALL && IntrinNum(t) == 0xad) {     // memset
             Tuple *arg = t->src;
             dst = arg->sym->def->src;
             if (dst->kind != KIND_ADDR)
                 continue;
             value = Next(arg)->sym->def->src;
             _ReadWriteBarrier();                    // the original loads arg->next again
-            from = Next(Next(arg))->sym->def;
-            Tuple *length = from->src;
+            Tuple *def = Next(Next(arg))->sym->def;
+            Tuple *length = def->src;
+            from = def->prev;
             if (length->kind != KIND_INT)
                 continue;
             size = 1;
@@ -391,7 +372,22 @@ int MscGlobalCtorOpt(tagFUNC *func)
                 initil **link = &head->next;
                 int end = start;
                 for (initil *record = *link; record && end <= sym->offset; record = *link) {
-                    end += RecordSize(record);
+                    int length;
+                    switch (record->type) {
+                    case INIT_DATA:
+                        length = record->size * record->count;
+                        break;
+                    case INIT_SYMBOLIC:
+                        length = record->width;
+                        break;
+                    case INIT_ZEROS:
+                        length = record->kind;
+                        break;
+                    default:
+                        length = record->width;
+                        break;
+                    }
+                    end += length;
                     before = link;
                     link = &record->next;
                 }

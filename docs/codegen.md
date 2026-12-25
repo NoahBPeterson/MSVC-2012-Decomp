@@ -259,6 +259,15 @@ The check compares mangled names, so a callee declared with other types is a dif
     (0x10170680) the temporary whose address goes to a call shared its slot only when two volatile reads became plain
     reads with `cse SITE off`. Both are proven with those sources. That the volatile read counts as a use of every
     such local is a guess from this, not traced.
+  - `_ReadWriteBarrier()` gives the reads as well, but it also stops c2 from doing what the original did around it.
+    When a body has one and a test, a load or a store near it stands in the wrong place, take it out first, and keep
+    the reads apart with the accessors above or with `cse SITE off`. In `VECT_VectorizeMemoryAccess` (0x10175100) it
+    kept c2 from jumping past a test whose answer it knew, and from lifting a load that both sides of a branch begin
+    with to the front of the branch (the sign of that one: a reload one block too early in one arm only). In
+    `RefCountingOpt::RemoveRedundent` (0x1008e210) a spilled value was stored before the load instead of after it. In
+    `SubstituteReturnExpr` (0x10191ac0), where it kept two cases of a `switch` apart, it left an empty block with a
+    jump of its own; an `__assume` on the pointer keeps them apart without one. All three are proven without a
+    barrier.
 * `mov al, [m] / test al, al` where ours has `cmp byte ptr [m], 0`, or a `movzx` of its own before a shift or a test: an
   `__assume` between the read and its use keeps c2 from folding them. In an accessor, `unsigned char mark = x->mark;
   __assume(x != 0); return mark;` (0x100ed270); on the value itself, `unsigned bits = byte; __assume(bits < 256);`
@@ -294,6 +303,12 @@ The check compares mangled names, so a callee declared with other types is a dif
   registers and has it; `CgiReadBarrier` (0x1024dfa0) makes the same `AppendDst` call, saves three and has not. Of 721
   functions with such a local, 623 fit the sum; the other 98 were not looked at (a spill that was removed later leaves
   one too: `RgnMakeRegion`). `and esp, -8` at the start (477 functions) is the other form of the same alignment.
+  When `frame align pad` is refused or does not fit (the function makes no call, or saves a register late, which c2
+  never does in a function that it keeps aligned), the word can be the slot of a spilled temporary: c2 gives the value
+  a slot, then keeps it in its register, because it lives in one block only. Try `spill tNNN` for each temporary in
+  turn (`reg:*=esi` lists them). If the slots then stand in the wrong order, `corder` takes the temporary by its
+  number: `spill t345; corder _sym < @1` in `NColMdAddToPreferences` (0x10069010), `spill t238` in `crack_cmd`
+  (0x100f9730).
 
   No source of the function itself gives it. The whole-program link decides it (`CgFinalDoubleAlignDecision` of the x86
   compiler, read by c2scope): a function is kept aligned when all its callers already are, and padded when it has 8-byte
@@ -339,6 +354,13 @@ The check compares mangled names, so a callee declared with other types is a dif
   same local saves the stack pointer in `ebx` instead (`GenerateReloc`).
 * `sub esp, 0xc`: an out-parameter that is the second field of an 8-byte local struct
   (`ItfAddRestrictUserVarDerefSideEffectBarrier`).
+* The original stores a value to its stack slot and never reads it there, and ours leaves the store out. c2 keeps it
+  when the variable's address goes to a function, also from a branch that it folds away later: an inline helper that
+  takes the variable by reference or by pointer and has `if (op == 0 && Check(variable)) return 0;`, called with a
+  constant `op` that is not 0. No code is left of the test or the call. A store through a `volatile` pointer keeps it
+  too, but makes the frame larger. `LmdBeginHandleEntry` (0x100bfa00, a type) and `std::_Tree::_Insert_hint`
+  (0x100960e0, the null of an iterator's default constructor) are proven this way. What the original's own check was
+  is not known.
 
 ## Inlining and tail calls
 

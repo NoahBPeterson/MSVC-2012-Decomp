@@ -66,11 +66,7 @@ static __forceinline Tuple *SrcOf(Tuple *t) { __assume(t != 0); return t->src; }
 static __forceinline unsigned long OpcodeOf(Tuple *t) { __assume(t != 0); return t->opcode; }
 #define BIT_SIZE(t) ((int)((unsigned short)(t)->type.bits & 0xfff) * 8)
 
-// @ 0x1016fa40 open 92% layout: whole body; with counts entry=1000 fill, speed off, frame align pad,
-// conv ?OptAdjustLongVal@@YI_JPAVTuple@@J@Z dead=1, reg _constant$1 edx, prio _value$1 last and prio s954 first the
-// instructions and registers agree but for the test for the two opcodes 0x52c and 0x52d, which the original does as
-// > 0x52b and <= 0x52d where ours subtracts. Left besides that: the profile's block order (the zero-mask test and the
-// shift of a shift are cold). Other counts for the switch's branches do not bring the two comparisons back
+// @ 0x1016fa40 forced 0,1,2,3,4,5,6,7,8,12,19,20,21,22,25,26,44,77,46,23,24,30,31,32,71,34,35,36,72,11,13,14,15,38,39,40,41,33,16,17,18,28,29,52,53,54,55,56,58,59,47,74,75,42,43,57,37,70,27,45,48,49,50,51,9,10,73,88/60,61,62,63,64,65,66,67,68,92,93,78,79,80,81,82,76,69,89,90,83,84,85,86,91,87; counts entry=1000 fill v@1=2:100,4:50,5:300,6:100,8:100,10:100,12:100,20:200; speed off; frame align pad; conv ?OptAdjustLongVal@@YI_JPAVTuple@@J@Z dead=1; reg _constant$1 edx; prio _value$1 last; prio s954 first
 void OptPushCstMask(Tuple *t, Tuple *operand, unsigned __int64 mask)
 {
     for (;;) {
@@ -103,9 +99,11 @@ void OptPushCstMask(Tuple *t, Tuple *operand, unsigned __int64 mask)
             for (Tuple *src = operand->src; src; src = src->next) {
                 OptPushCstMask(operand, src, below);
                 if (NextOf(operand->src) && !NextOf(NextOf(operand->src))) {
-                    Tuple *constant = src;
+                    Tuple *constant;
                     if (OpcodeOf(src) == OP_SHL || OpcodeOf(src) == OP_AND)
                         constant = src->src->next;
+                    else
+                        constant = src;
                     if (constant->kind == KIND_INTCONST) {
                         __int64 used;
                         if (OpcodeOf(src) == OP_SHL) {

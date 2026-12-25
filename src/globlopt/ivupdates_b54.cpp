@@ -57,6 +57,7 @@ public:
     static Tuple *MakeTmpBinary(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
     static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
     static Tuple *MakeTmpUnary(unsigned long, TupleType, Tuple *, Insert, Tuple *);
+    static Tuple *ChangeLeafType(Tuple *, TupleType);
 };
 
 // The expression that defines a symbol.
@@ -99,7 +100,7 @@ struct LoptState {
 };
 extern __declspec(thread) LoptState tls_120;
 
-extern const unsigned short *g_10027c60;    // the name of the source file
+extern const unsigned short g_10027c60[];   // the name of the source file
 __declspec(noreturn) void assert(const unsigned short *file, int line);
 
 unsigned char LoptIsInductionVariable(Tuple *t);
@@ -108,7 +109,6 @@ Tuple *LoptMakeIVorRC(TupleType type, unsigned long op, Tuple *a, Tuple *b);
 Tuple *LoptForceSrcType(unsigned long op, Tuple *t, TupleType type);
 tagGOPTLIST *GoptListPush(tagGOPTLIST *list, void *item);
 tagSYM *HshEnterAssign(Tuple *t, unsigned char flag);
-void ChangeLeafType(Tuple *t, TupleType type);
 
 // Here for the register it leaves alone; src/globlopt/opcode.cpp has the matched copy.
 __declspec(noinline) unsigned long LoptTranslateOpcode(unsigned long op)
@@ -196,7 +196,7 @@ static __forceinline void SetLine(tagFUNC *func, Tuple *where)
         tls_120.absoluteLine = func->firstLine + line;
 }
 
-// @ 0x1015e410 open 93% regalloc: with `step` not volatile, the measured counts, the registers and the block order of docs/forced/1015e410.txt every block pairs with one of the original's, and besides stack slots one thing differs: `step` comes back into ebx after the call of GoptListPush in the original and before the join in ours, which also makes the case 0x514 load it into ebx where the original pushes its slot. No priority or register of any value moves it (424 tried). A GoptListPush in each branch does move it behind the call, but then the third copy is not merged with the others, because its item is the call's result and not `assign`
+// @ 0x1015e410 forced 0,1,2,3,4,6,7,27,9,10,11,12,29,30,14,15,16,17,18,19,20,21,57,58,35,36,52,39,40,41,25,26,23,37,38,46,47,48,69,71,5,44,45,24,28,22,31,33,34,13,42,43,73,8,53,64,54,65,32,62,63,51,55,56,70,74,60/49,66,67,59,50,68,72,61; speed off; frame align pad; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; counts entry=2095 fill L43#1=603/4361 L43#2=0/4361 L80#1=55/548; reg _value$1 ecx; reg _line$1 edx; reg t1241 eax; prio s1455 last
 void LoptInsertIVUpdates(tagFUNC *func, unsigned short line)
 {
     for (tagSYM *sym = tls_120.firstMade; sym != (tagSYM *)-1; sym = sym->nextMade) {
@@ -206,8 +206,7 @@ void LoptInsertIVUpdates(tagFUNC *func, unsigned short line)
         LoptDef *made = sym->def;
         TupleType type = made->type;
         unsigned long op = LoptTranslateOpcode(made->opcode);
-        // volatile stands in for the registers the profile gave: the original has it in ebx and in its slot at once.
-        Tuple *volatile step = made->src;
+        Tuple *step = made->src;
         Tuple *base;
         if (LoptIsInductionVariable(step) || op == 0x514 || op == 0x52d) {
             base = step;
@@ -249,8 +248,6 @@ void LoptInsertIVUpdates(tagFUNC *func, unsigned short line)
                 case 0x53b:
                 case 0x53c:
                     made = LoptMakeIVorRC(type, op, src, step);
-                    assign = Tuple::MakeUnary(0x510, type, iv, made, Tuple::InsertAfter, where);
-                    HshEnterAssign(assign, 1);
                     distribute = false;
                     break;
                 case 0x539:
@@ -290,8 +287,6 @@ void LoptInsertIVUpdates(tagFUNC *func, unsigned short line)
             } else if (OpcodeOf(t) == 0x510) {
                 a = LoptForceSrcType(op, t->src, type);
                 made = LoptMakeIVorRC(type, op, a, step);
-                assign = Tuple::MakeUnary(0x510, type, iv, made, Tuple::InsertAfter, where);
-                HshEnterAssign(assign, 1);
                 distribute = false;
             } else {
                 assert(g_10027c60, 0x119e);
@@ -302,11 +297,14 @@ void LoptInsertIVUpdates(tagFUNC *func, unsigned short line)
                     d = LoptMakeIVorRC(type, 0x52e, d, step);
                 } else if (op == 0x514) {
                     if ((d->type.bits & 0x1f000) == 0x2000)
-                        ChangeLeafType(d, TupleType(TY_INT, (unsigned short)d->type.bits & 0xfff, TY_ALIGN_0));
+                        Tuple::ChangeLeafType(d, TupleType(TY_INT, (unsigned short)d->type.bits & 0xfff, TY_ALIGN_0));
                     d = LoptMakeIVorRC(type, 0x514, d, step);
                 }
                 made = Tuple::MakeTmpBinary(inner, type, made, d, Tuple::InsertAfter, where);
                 assign = Tuple::MakeUnary(0x510, type, iv, made->dst, Tuple::InsertAfter, made);
+            } else {
+                assign = Tuple::MakeUnary(0x510, type, iv, made, Tuple::InsertAfter, where);
+                HshEnterAssign(assign, 1);
             }
             sym->uses = GoptListPush(sym->uses, assign);
         }

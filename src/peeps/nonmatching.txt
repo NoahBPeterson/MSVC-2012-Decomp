@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10080fb0  open  92% regalloc: with a cold profile (counts entry=1000 fill), speed off, conv Remove dead 1, reg i ebx, type esi, t and src edi, constant eax, def last, the 64-bit test and the start agree but for the constant 1: the original already has it in edx at the first test of the condition and compares kinds with dl, ours loads it 20 instructions later and compares with an immediate; int or short conditions move it but widen the compare; def, number and most homes differ after that

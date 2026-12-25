@@ -158,6 +158,7 @@ __declspec(noinline) void __fastcall PogoCgDontProbe(tagSYMBOL *symbol)
 CHECKED_READ(kind)
 CHECKED_READ(next)
 CHECKED_READ(cls_34)
+CHECKED_READ(dst_3c)
 static __forceinline int ClassOf(tagSYMBOL *sym)
 {
     int cls = sym->clsBits;
@@ -174,7 +175,7 @@ static __forceinline unsigned short IntrinOf(Tuple *t)
 // A conditional branch without a target that does not leave the block.
 static __forceinline bool IsNonFlowCondBranch(Tuple *t, unsigned char kind)
 {
-    if (kind != 0x11 || t->dst_3c != 0)
+    if (kind != 0x11 || Read_dst_3c(t) != 0)
         return false;
     unsigned long op = t->opcode;
     if (op == 0x54d)
@@ -223,9 +224,9 @@ static __forceinline int EndsBlock(unsigned char kind)
 }
 
 // Tuples that are not instructions of the function's size.
-static __forceinline bool IsUncounted(Tuple *t, unsigned char kind)
+static __forceinline bool IsUncounted(Tuple *t)
 {
-    if (kind == 0x14)
+    if (t->kind == 0x14)
         return true;
     switch (t->opcode) {
     case 0x514:
@@ -258,7 +259,7 @@ static __forceinline bool IsUncounted(Tuple *t, unsigned char kind)
     return false;
 }
 
-// @ 0x10208930 open 92% regalloc: with frame align pad, conv ?p2type@@YI?AVTupleType@@IKGG@Z dead=3,4, conv ?CgInstrCountAfterInlining@@YIIIPAUtagSYMBOL@@I@Z dead=2, prio _t$1 first, reg _t$1 ebx, prio s1270 first, reg _intrin$1#1 edi, reg _intrin$1#2 edx, reg _intrin$1#3 edx, reg s1267 edx, reg t1003 edx, spill _kind$1, reg _next$1 edi, ftail L22#3 off and reg t1040 edx, what differs is the register of the pointer to the first block (eax in the original), the order of a few instructions and stack slots at the start, and the block order; with reg t1040 eax retCount takes edx in part, where the original keeps it in memory. Branch counts and the order of the declarations did not change that
+// @ 0x10208930 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22~,24,25,26,23,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122; conv ?p2type@@YI?AVTupleType@@IKGG@Z dead=3,4; conv ?CgInstrCountAfterInlining@@YIIIPAUtagSYMBOL@@I@Z dead=2; prio _t$1 first; reg _t$1 ebx; prio s1269 first; reg _intrin$1#1 edi; reg _intrin$1#2 edx; reg _intrin$1#3 edx; reg s1252 edx; spill _kind$1; ftail L22#3 off; reg t1052 eax; corder _isRedirector$ < _hasFlowOrProfile$; csplit $T3231; corder tv1232 < $T3231 < _canClassify$ < _next$
 void __fastcall PogoCgExamineFunc(tagFUNC *func, tagCALLGRAPHNODE *node)
 {
     tagSYMBOL *sym = func->sym;
@@ -268,8 +269,8 @@ void __fastcall PogoCgExamineFunc(tagFUNC *func, tagCALLGRAPHNODE *node)
     int hasFlowOrProfile = 0;
     int hasIndirectCall = 0;
     int redirectState = 0;
-    unsigned int instrCount = 0;
     unsigned int callCount = 0;
+    unsigned int instrCount = 0;
     unsigned int retCount = 0;
     int canClassify = !IsUnclassified(sym);
 
@@ -281,7 +282,7 @@ void __fastcall PogoCgExamineFunc(tagFUNC *func, tagCALLGRAPHNODE *node)
             continue;
 
         unsigned char kind = t->kind;
-        if (!IsUncounted(t, kind))
+        if (!IsUncounted(t))
             instrCount++;
 
         if (kind == 0xe) {
@@ -335,7 +336,7 @@ void __fastcall PogoCgExamineFunc(tagFUNC *func, tagCALLGRAPHNODE *node)
         if (!hasFlowOrProfile) {
             unsigned char k = t->kind;
             if ((k == 0x11 && !IsNonFlowCondBranch(t, k))
-                || k == 0x13
+                || t->kind == 0x13 // read again: with k the compiler skips this test after the one for 0x11
                 || ProducesFlow(t, k)
                 || k == 0x14
                 || PogoMdValueProfileOpcode(t)
