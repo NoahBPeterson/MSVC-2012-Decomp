@@ -2,6 +2,7 @@
 pogoprepass/listnew.cpp  ??$MscListNew@UtagPOGODATASET@@@@YIPAUtagPOGODATASET@@HPAPAU0@@Z  10217440
 pogoprepass/format.cpp  ??$swprintf_s@$0BP@@@YAHAAY0BP@GPBGZZ  10217470
 pogoprepass/access.cpp  ??Y?$AccessControlledBase@_JVValidateNoWorkerWrite@@@@QAE?B_J_J@Z  10217490
+pogoprepass/fcmpnodedyninstr.cpp  ?FCmpNodeDynInstr@@YAHPBX0@Z  102174b0
 pogoprepass/abort.cpp  ?PogoPrepAbort@@YIXPAUtagFUNC@@@Z  10217520
 pogoprepass/arc.cpp  ?PogoPrepAddArcToList@@YIXPAUtagBLOCK@@H@Z  10217560
 pogoprepass/flowgraph.cpp  ?PogoPrepAdvanceFG@@YIXXZ  10217970

@@ -24,7 +24,7 @@ public:
     int field_28;                                      // 0x28: a register operand's symbol
     int field_2c;                                      // 0x2c
     Tuple *src;                                        // 0x30
-    Tuple *volatile dst;                               // 0x34
+    Tuple *dst;                                        // 0x34
 
     static Tuple *__fastcall MakeBinary(unsigned long, TupleType, Tuple *, Tuple *, Tuple *,
                                         void (__fastcall *)(Tuple *, Tuple *), Tuple *);
@@ -37,7 +37,16 @@ public:
 tagSYM *__fastcall MscGetCorrespondingXMMRegister(tagSYM *, int);
 extern TupleType g_103fa2bc, g_103fa2b8;
 
-// @ 0x1019ee90 forced reg * eax
+// The symbol of a register operand. The assertion is invented: with it, the operand is loaded into the original's
+// register.
+static __forceinline tagSYM *RegOf(Tuple *t)
+{
+    tagSYM *reg = (tagSYM *)t->field_28;
+    __assume(reg != 0);
+    return reg;
+}
+
+// @ 0x1019ee90 exact
 void __fastcall LgoPostProcess(Tuple *t)
 {
     TupleType *ptype = &g_103fa2bc;
@@ -45,7 +54,7 @@ void __fastcall LgoPostProcess(Tuple *t)
         ptype = &g_103fa2b8;
     TupleType type = *ptype;
     Tuple *phys = Tuple::MakePhysReg(
-        MscGetCorrespondingXMMRegister((tagSYM *)t->dst->field_28, 0)->field_20,
+        MscGetCorrespondingXMMRegister(RegOf(t->dst), 0)->field_20,
         type);
     Tuple::MakeBinary(0x2b7, type, phys, phys, phys, Tuple::InsertBefore, t);
     Tuple::InsertSrc2(t, Tuple::UseLeaf(phys));

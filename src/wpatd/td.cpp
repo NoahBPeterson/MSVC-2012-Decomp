@@ -37,6 +37,14 @@ __declspec(noinline) void WpaSetSymNoRestrict(tagSYM *sym, WPA_PHASE)
         SSSetIsWpaNoRestrict(symbol, 1);
 }
 
+// An invented accessor: with a plain read `p` gets its register before the two list cursors do.
+static __forceinline unsigned char Flags(Tuple *t)
+{
+    unsigned char &flags = t->flags;
+    __assume(&flags != 0);
+    return flags;
+}
+
 // Takes the no-restrict decision for a symbol that is not global.
 static __forceinline void DropRestrict(tagSYM *sym)
 {
@@ -46,11 +54,11 @@ static __forceinline void DropRestrict(tagSYM *sym)
     }
 }
 
-// @ 0x101ed140 forced reg _p$1 edi
+// @ 0x101ed140 exact
 void __fastcall WpaTDMakeAsmConserv(Tuple *p)
 {
     for (; p; p = p->next) {
-        if (!(p->flags & 1))
+        if (!(Flags(p) & 1))
             continue;
         for (Tuple *e = p->src; e; e = e->next) {
             tagSYM *sym;

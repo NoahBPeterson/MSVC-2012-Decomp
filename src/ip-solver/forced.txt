@@ -10,7 +10,6 @@ ip-solver/pass_lifetime.cpp  ?UnRegisterCallGraphSolver@CallGraphPass@InterProce
 ip-solver/subq_10137c50.cpp  ?PropagateToAllCallees@CallGraphPass@InterProceduralSolver@@QAEXPAUtagCALLGRAPHNODE@@@Z  10137c50  0,1,2,7,8,9,10,11,12,18,13,17,4,5,3,6,16,19,14,15; counts entry=1000 bi@13.0=0:0:0 bi@57.0=0:0:0 fill; speed off; reg t255 esi; reg i$1 esi; reg solver$1 edi; reg this$1 eax; slot $T2955 -8; slot $T2956 -16; order 1 5 < 2
 ip-solver/subq_10137dd0.cpp  ?Run@CallGraphPass@InterProceduralSolver@@QAEXXZ  10137dd0  0,1,2,3,4,11,5,6,12,7,8,9,10,13; frame align pad; counts entry=1000 bi@5.0=0:0:0 bi@33.0=0:0:0 bi@61.0=0:0:0 bi@89.0=0:0:0 fill; speed off
 ip-solver/worklist.cpp  ??8iterator@UniqueCallGraphNodeList@InterProceduralSolver@@QBE_NABU012@@Z  10137ee0  0,1,3,4,2
-ip-solver/worklist.cpp  ?pop@iterator@UniqueCallGraphNodeList@InterProceduralSolver@@QAEPAUtagCALLGRAPHNODE@@XZ  10137f00  reg t135 eax
 ip-solver/pass_lifetime.cpp  ?Finalize@CallGraphPass@InterProceduralSolver@@QAEXXZ  10137ff0  0,1,2,6,7,8,3,4,5,9,10; counts entry=1000 bi@17.0=0:0:0 fill; speed off; reg node edi; reg link esi
 ip-solver/initialize.cpp  ?Initialize@CallGraphPass@InterProceduralSolver@@QAEXXZ  10138050  0,1,2,3,4,10,11,12,13,5,6,8,9/7
 ip-solver/subq_10138100.cpp  ?PropagateToAllCallers@CallGraphPass@InterProceduralSolver@@QAEXPAUtagCALLGRAPHNODE@@@Z  10138100  counts entry=1000 bi@13.0=0:0:0 bi@53.0=0:0:0 fill; speed off; reg this eax; reg i esi; reg solver edi; reg t280 esi; order 1 5 < 2; order 3 7 < 6

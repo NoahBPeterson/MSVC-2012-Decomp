@@ -1,51 +1,81 @@
+// build: ltcg
 // Vectoriser: scalar invariance in user variables.
 #include "vect.h"
-#include "flowblocks.h"
-#include "accessors.h"
 
-CHECKED_READ(prev)
-CHECKED_READ(kind)
+struct tagBLOCK {
+    char field_0[0xac];
+    Tuple *loop;
+};
 
-struct VectBlock { char pad[0xac]; Tuple *field_ac; };
-static Tuple *&Info20(VectInfo *info) { return *(Tuple **)((char *)info + 0x20); }
-static Tuple *&At24(Tuple *t) { return *(Tuple **)((char *)t + 0x24); }
+// What Tuple::sym points to for the operand kinds 1 and 2 here.
+struct OperandSymbol {
+    char field_0[8];
+    unsigned char kind;
+    char field_9[0xf];
+    Tuple *definition;
+};
+
+// Read_FIELD(p) reads a member through a reference whose address is asserted. The assertion is always true and makes no
+// code, but it keeps each read a value of its own: the original follows the links and tests the kind again each time.
+#define REF_READ(field) \
+    template<class T> static __forceinline auto Read_##field(T *p) -> decltype(p->field) \
+    { \
+        auto &value = p->field; \
+        __assume(&value != 0); \
+        return value; \
+    }
+REF_READ(prev)
+REF_READ(kind)
+REF_READ(iv)
+
+static __forceinline VectInfo *infoOf(Tuple *loop) { return (VectInfo *)loop->field_3c; }
+static __forceinline OperandSymbol *symbolOf(Tuple *t) { return (OperandSymbol *)t->sym; }
 
 // The mask in a local, returned by value, keeps the full-width `and eax, 6` of the original (docs/codegen.md).
-static __forceinline int regKindMask(unsigned kind)
+static __forceinline int registerMask(unsigned char kind)
 {
-    int mask = (1u << kind) & 6;
+    int mask = (1 << kind) & 6;
     if (!mask)
         return 0;
     return mask;
 }
 
-// @ 0x10174dc0 open 89% regalloc: the second kind shift is merged into the first (test eax, eax after one and eax, 6 where the original shifts twice), other and kind sit in ebx and dl where the original keeps them in edx and bl, p->prev is loaded and tested in a register where the original compares it in memory and loads it again, and the false and true returns are not moved to the cold area
-bool __fastcall VECT_ScalarIsInvariantUserVar(Tuple *t, Tuple *other)
+// Is this the link of the induction variable of the loop that the link's owner starts?
+static __forceinline bool isInductionLink(Tuple *link)
 {
-    VectInfo *info = (VectInfo *)other->field_3c;
-    if (t == Info20(info))
+    return link && Read_prev(link) && Read_kind(Read_prev(link)) == 0x1f && link == infoOf(Read_prev(link))->iv;
+}
+
+// The body of src/tuple/instrblock.cpp. It is here because the original keeps loop in edx over the call.
+__declspec(noinline) tagBLOCK *Tuple::FindBlock(Tuple *t)
+{
+    do {
+        if (t->kind == KIND_BLOCK)
+            return (tagBLOCK *)t->field_28;
+        t = t->prev;
+    } while (t);
+    return 0;
+}
+
+// @ 0x10174dc0 forced 0,1,2,3,4,5,6,9,10,11,12,14,16,13,15/7,8; frame align pad
+bool __fastcall VECT_ScalarIsInvariantUserVar(Tuple *t, Tuple *loop)
+{
+    VectInfo *info = infoOf(loop);
+    if (t == Read_iv(info))
         return false;
-    const unsigned char kind = Read_kind(t);
-    // The kind test stands twice in the original (two shifts), as two inlined tests of the same mask would.
-    if (regKindMask(kind) && regKindMask(kind) && At24(t)->prev == 0) {
-        Tuple *p = Read_prev(t);
-        if (p && Read_prev(p) && Read_kind(Read_prev(p)) == 0x1f) {
-            Tuple *q = Read_prev(p);
-            VectInfo *scope = (VectInfo *)Read_prev(q)->field_3c;
-            if (Info20(scope) == q && Info20(info) == q)
-                return false;
-        }
-    }
-    if (kind != 2)
+    unsigned char kind = Read_kind(t);
+    if (registerMask(Read_kind(t)) && !(registerMask(Read_kind(t)) && symbolOf(t)->definition) &&
+        isInductionLink(t->prev) && Read_iv(info) == t->prev)
         return false;
-    if (*(unsigned char *)((char *)At24(t) + 8) == 3)
+    if (kind != 2 || symbolOf(t)->kind == 3)
         return false;
-    Tuple *src = Read_prev(t);
-    if (!src)
+    Tuple *link = t->prev;
+    if (!link)
         return false;
-    Tuple *prev = Read_prev(src);
-    if (Read_kind(prev) == 0x17)
+    Tuple *def = link->prev;
+    if (def->kind == 0x17)
         return true;
-    tagBLOCK *block = Tuple::FindBlock(prev);
-    return ((VectBlock *)block)->field_ac != other;
+    if (Tuple::FindBlock(def)->loop != loop)
+        return true;
+    return false;
 }

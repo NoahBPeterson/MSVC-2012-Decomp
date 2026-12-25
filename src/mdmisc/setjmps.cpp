@@ -57,15 +57,6 @@ struct tagFUNC {
 
 extern __declspec(thread) char tls_8[];
 
-// The register table, reached through the address of the thread's state, which the assumption keeps in a register of
-// its own (docs/codegen.md, "Thread-local state").
-static __forceinline tagSYM *RegSym(int n)
-{
-    char *state = tls_8;
-    __assume(state != 0);
-    return *(tagSYM **)(state + 0x113ec) + n;
-}
-
 // @ 0x10253610 exact
 unsigned MdmOprEncodeCost(Tuple *t)
 {
@@ -93,12 +84,16 @@ unsigned MdmOprEncodeCost(Tuple *t)
     return t->opcode == 0x500 ? 2 : 5;
 }
 
-// @ 0x10253690 forced reg _state$1 edx
+// @ 0x10253690 exact
 void MdmPatchSetJmps(tagFUNC *func)
 {
     for (Tuple *t = Tuple::FindNextOpcode(func->graph->entry->first, 0x18); t; t = Tuple::FindNextOpcode(t, 0x18)) {
         if (t->field_41 & 0x10) {
-            Tuple *reg = Tuple::FindReg(t->src, RegSym(3));
+            // The register table, reached through the address of the thread's state, which the assumption keeps in a
+            // register of its own (docs/codegen.md, "Thread-local state").
+            char *state = tls_8;
+            __assume(state != 0);
+            Tuple *reg = Tuple::FindReg(t->src, *(tagSYM **)(state + 0x113ec) + 3);
             TupleType type = reg->type;
             Tuple::MakeUnary(0x114, type, reg, Tuple::MakeEa(0x4fe, type, 0, -func->frameOffset, reg, 0),
                              Tuple::InsertBefore, t);

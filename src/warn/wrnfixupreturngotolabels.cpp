@@ -104,14 +104,16 @@ struct TLSSTATE {
 extern __declspec(thread) TLSSTATE tls_0;
 unsigned long FbvNextEx(tagBV *, tagFBVNEXTPOS *);
 tagBLOCK *FgFindBlock2(int, tagBLOCK *);
-Tuple *FgGetNextScopeExit(Tuple **, long *, tagARC **, Tuple **);
+// noalias: its body (src/fgopt/scopeexit.cpp) writes only through its arguments and keeps none of them. The original's
+// whole-program link could see that.
+__declspec(noalias) Tuple *FgGetNextScopeExit(Tuple **, long *, tagARC **, Tuple **);
 static __forceinline bool IsJump(Tuple *t)
 {
     return t->kind == 0x11 && !t->field_3c && t->opcode != 0x54d
         && ((unsigned)t->opcode <= 0x5bb || (unsigned)t->opcode >= 0x71d || t->opcode == 0x627 || t->opcode == 0x63f
             || t->opcode == 0x6ae || t->opcode == 0x6af);
 }
-// @ 0x101ec6b0 forced reg _exit$1 edi
+// @ 0x101ec6b0 exact
 void WrnFixUpReturnGotoLabels(tagFUNC *func, tagBV *blocks, Tuple *label)
 {
     tagFBVNEXTPOS position;
@@ -127,13 +129,14 @@ void WrnFixUpReturnGotoLabels(tagFUNC *func, tagBV *blocks, Tuple *label)
         tagBLOCK *target = block->arcs->target;
         if (jump->opcode == 0x54b) {
             long outer = jump->prev->field_3c;
-            long scope;
-            tagSYMBOL *symbol = (tagSYMBOL *)jump->src->sym;
             Tuple *exit = 0;
-            Tuple *place = (Tuple *)symbol->init;
-            scope = outer;
-            while (scope != tls_0.outerScope)
-                FgGetNextScopeExit(&place, &scope, 0, &exit);
+            Tuple *place = (Tuple *)((tagSYMBOL *)jump->src->sym)->init;
+            long scope = outer;
+            if (outer != tls_0.outerScope) {
+                do
+                    FgGetNextScopeExit(&place, &scope, 0, &exit);
+                while (scope != tls_0.outerScope);
+            }
             Tuple::ReplaceBranchTarget(exit, label, 0);
         } else {
             while (target->flags & 2 && target != func->graph->last && target->arcs && !target->arcs->next)

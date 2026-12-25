@@ -33,17 +33,11 @@ tagSEHINFO *__fastcall TCFenclosingSEHTryOrHandler(void)
     return 0;
 }
 
-// @ 0x101f9720 forced reg _p$1 ecx
+// @ 0x101f9720 exact
 tagSEHINFO *__fastcall TCFenclosingSEHTry(void)
 {
-    tagSEHINFO *p = tls_129a4;
-    while (p) {
-        if (p->field_4 == 3) {
-            tagSEHINFO *q = p->field_0;
-            if (!(q->flags & 8))
-                return q;
-        }
-        p = p->next;
-    }
+    for (tagSEHINFO *p = tls_129a4; p; p = p->next)
+        if (p->field_4 == 3 && !(p->field_0->flags & 8))
+            return p->field_0;
     return 0;
 }

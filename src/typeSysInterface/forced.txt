@@ -1,5 +1,4 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
-typeSysInterface/types.cpp  ?GetTypeWithId@TypeSystem@@YIPAUtagRICHTYPE@@I@Z  10053890  reg t138 eax
 typeSysInterface/subq_100538c0.cpp  ?FieldTypeClosure@TypeSystem@@YIXPAUtagRICHTYPE@@PAUtagBV@@E@Z  100538c0  0,1,3,5,6,9,10,7,8,11,13,15,12,4~,2~/14
 typeSysInterface/subq_10053e90.cpp  ?push_back@?$vector@PAUVftable@TypeSystem@@V?$UTCPoolAllocator@$07PAUVftable@TypeSystem@@@@@std@@QAEXABQAUVftable@TypeSystem@@@Z  10053e90  0,1,5,7,8,9,6/2,3,4; frame align pad
 typeSysInterface/subq_10054070.cpp  ?OverriddenOrInheritSet@TypeSystem@@YIXPAUVftable@1@KPAUtagSYMBOL@@PAUtagBV@@PAV?$vector@PAUVftable@TypeSystem@@V?$UTCPoolAllocator@$07PAUVftable@TypeSystem@@@@@std@@2@Z  10054070  0,15,16,26,2,3,9,10,11,5,6,7,8,12,13,14,4,19,20,21,27,28,23,24,25,17,18,1,22; counts entry=1000 bi@45.0=0:0:0 fill; frame align pad; speed off

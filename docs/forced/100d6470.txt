@@ -1,0 +1,3 @@
+# ?SbvOr@@YIXPAUtagBV@@0@Z (src/bitvect/bulk.cpp), for its marker: guessed counts of the helpers it has in line.
+counts ?allocateNode@@YIPAUtagSBV@@PAUtagBV@@@Z entry=100000 fill @1=1 @2=9
+counts ?SbvCopy@@YIXPAUtagBV@@0@Z entry=100000 fill @1=1 @2=9 @5=1 @6=0 @17=1 @18=0

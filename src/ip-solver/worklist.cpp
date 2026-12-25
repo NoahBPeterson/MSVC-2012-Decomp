@@ -96,11 +96,12 @@ UniqueCallGraphNodeList::iterator UniqueCallGraphNodeList::rbegin()
     return it;
 }
 
-// @ 0x10137f00 forced reg t135 eax
+// @ 0x10137f00 exact
 tagCALLGRAPHNODE *UniqueCallGraphNodeList::iterator::pop()
 {
     FbvClrBit(list->members, index);
     CallGraph *graph = CallGraphInstance.value;
+    __assume(graph != 0);   // Invented: with it, the graph is loaded into the original's register.
     return graph->nodes[index];
 }
 

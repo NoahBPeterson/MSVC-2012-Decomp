@@ -1,4 +1,5 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
+typeSysInterface/types.cpp  ?GetTypeWithId@TypeSystem@@YIPAUtagRICHTYPE@@I@Z  10053890  ltcg /Ob1
 typeSysInterface/defaultconfig.cpp  ?SetDefaultConfiguration@TypeSystem@@YIXXZ  100f7b60
 typeSysInterface/types.cpp  ?EnclosingAggregateTypeOfFunction@TypeSystem@@YIPAUtagRICHTYPE@@PAU2@@Z  100fcdd0  ltcg /Ob1
 typeSysInterface/types.cpp  ?GetTypeName@TypeSystem@@YIPADPAUtagRICHTYPE@@@Z  10133250  ltcg /Ob1

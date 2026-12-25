@@ -106,6 +106,8 @@ struct tagFUNC {
 
 extern TupleType g_103e735c;
 extern TupleType g_103e7360;
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 extern __declspec(thread) int tls_1073c;    // 1, 2: the profile's use
 extern __declspec(thread) int tls_123f4;
 extern __declspec(thread) int tls_dcb0;     // the line of new instructions
@@ -123,14 +125,24 @@ int DbCheckSdsuRange(Tuple *first, Tuple *last);
 void FgMergeInterferenceInfo(Tuple *, Tuple *, Tuple *, Tuple *, Tuple *);
 void PogoFgFixMerge(Tuple *, Tuple *, Tuple *, Tuple *, Tuple *);
 
-#define IS_INSTR(t) ((t)->flags & 1)
+#define IS_AGGREGATE(t) ((t).BaseType() == 6 || (t).BaseType() == 7)
+#define IS_POWER_OF_2(n) (((n) & ((n) - 1)) == 0)
 
-// Reads with an assertion between the read and its use, which keeps the value in a register (docs/codegen.md).
+// Reads with an assertion between the read and its use, which keeps the value in a register, at least while the
+// registers are given out (docs/codegen.md, "Reading fields"). The assertions in this file are invented: they make no
+// code.
 static __forceinline unsigned char KindOf(Tuple *t)
 {
     unsigned char kind = t->kind;
     __assume(t != 0);
     return kind;
+}
+
+static __forceinline int IsInstr(Tuple *t)
+{
+    unsigned char flags = t->flags;
+    __assume(t != 0);
+    return flags & 1;
 }
 
 static __forceinline unsigned char MarkOf(Tuple *label)
@@ -142,31 +154,31 @@ static __forceinline unsigned char MarkOf(Tuple *label)
 
 static __forceinline unsigned short LineOf(Tuple *t)
 {
-    unsigned short line = t->line;
     __assume(t != 0);
+    return t->line;
+}
+
+// The same through a reference: SetLine's first read then has a register of its own.
+static __forceinline unsigned short FirstLineOf(Tuple *t)
+{
+    unsigned short &line = t->line;
+    __assume(&line != 0);
     return line;
-}
-
-static __forceinline int IsAggregate(TupleType type)
-{
-    return type.BaseType() == 6 || type.BaseType() == 7;
-}
-
-// A struct that is returned in registers.
-static __forceinline int FitsRegister(TupleType type)
-{
-    if ((type.BaseType() != 7 && type.BaseType() != 6) || type.Size() == 0 || type.Size() > 8)
-        return 0;
-    int size = type.bits & 0xfff;
-    return (size & (size - 1)) == 0 && tls_123f4 == 0;
 }
 
 static __forceinline Tuple *PrevInstr(Tuple *t)
 {
     do {
         t = t->prev;
-    } while (!IS_INSTR(t));
+    } while (!IsInstr(t));
     return t;
+}
+
+static __forceinline LabelRef *NextRef(LabelRef *ref)
+{
+    LabelRef *next = ref->next;
+    __assume(ref != 0);
+    return next;
 }
 
 // A register or symbol operand.
@@ -180,10 +192,9 @@ static __forceinline int IsSymLeaf(Tuple *leaf)
 
 static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 {
-    tls_dcbc = t->line;
-    unsigned short line = LineOf(t);
-    if (line)
-        tls_dcb0 = func->baseLine + line;
+    tls_dcbc = FirstLineOf(t);
+    if (LineOf(t))
+        tls_dcb0 = LineOf(t) + func->baseLine;
 }
 
 static __forceinline Tuple *MakeMergedLabel()
@@ -193,7 +204,25 @@ static __forceinline Tuple *MakeMergedLabel()
     return label;
 }
 
-// @ 0x1019d8f0 open 90% regalloc: whole body, not proven. With `conv ?p2type@@YI?AVTupleType@@IKGG@Z dead=3,4`, `speed off`, `counts entry=1000 bi@85.0=0:0:0 bi@117.0=0:0:0 bi@157.0=0:0:0 L14#1=0/1000 fill`, `spill _count$1`, _t2$1 and _size$1 coloured first and about ten registers forced (thread base ebx, _symbol$1 esi, _t2$1 and _ref$1 edi, _copy$1 and _line$1 ecx), the frame and nearly all registers are the original's. Left: _count (the original: eax where it is set and after the loop, `inc [mem]` in it; ours: memory or eax throughout), the order of the first tls_dd38 and tls_dd3c stores, and the block order
+// Makes `dst = src` next to `where`.
+static __forceinline Tuple *MakeCopy(Tuple *dst, Tuple *src, void (*insert)(Tuple *, Tuple *), Tuple *where)
+{
+    Tuple *save = Tuple::MakeUnary(OP_ASSIGN, dst->type, dst, src, insert, where);
+    if (src->operandFlags & OPERAND_IS_VOLATILE)
+        Tuple::Volatilize(save, 0);
+    return save;
+}
+
+// Two switches of the state, turned over while this pass runs. The barrier is invented: it keeps the stores in this
+// order.
+static __forceinline void SetMerging(int outside, int inside)
+{
+    tls_dd38 = outside;
+    _ReadWriteBarrier();
+    tls_dd3c = inside;
+}
+
+// @ 0x1019d8f0 forced 0,1,2,3,4,5,16,6,7,12,13,18,9,10,11,14,15~,8,17/19,20,21,22,23,24,25,26,27,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,28,29,30,31,85; counts entry=1000000 L6#1=99/1 L8#1=99/1 L13#1=1/99 L13#2=100/1 L13#3=99/1 L15#1=0/1000 bi@133.0=0:0:0 bi@169.0=0:0:0 bi@217.0=0:0:0 fill; speed off; conv ?p2type@@YI?AVTupleType@@IKGG@Z dead=3,4; reg _src$1#3 ecx; reg _result$1#1 edx; reg t1092 eax; corder _src$1 < _copy$1
 void FgReturnValueMerge(tagFUNC *func)
 {
     FunctionSymbol *symbol = func->symbol;
@@ -206,7 +235,8 @@ void FgReturnValueMerge(tagFUNC *func)
         type = g_103e735c;
     else
         type = p2type(symbol->returnKind, symbol->returnSize, 0, 0);
-    if (IsAggregate(type) && !FitsRegister(type))
+    if (IS_AGGREGATE(type)
+        && (!IS_AGGREGATE(type) || type.Size() == 0 || type.Size() > 8 || !IS_POWER_OF_2(type.Size()) || tls_123f4))
         return;
     if (tls_dd08)
         return;
@@ -215,14 +245,13 @@ void FgReturnValueMerge(tagFUNC *func)
     Tuple *exit = func->graph->last->last->prev;
     do {
         exit = exit->prev;
-        if (!exit || IS_INSTR(exit))
+        if (!exit || IsInstr(exit))
             return;
     } while (exit->kind != KIND_LABEL);
     LabelRef *ref = exit->refs;
     if (!ref)
         return;
-    tls_dd3c = 1;
-    tls_dd38 = 0;
+    SetMerging(0, 1);
 
     // The assignment that falls into the exit label gets a branch of its own.
     Tuple *last = Tuple::FindPrevInstr(exit);
@@ -247,14 +276,14 @@ void FgReturnValueMerge(tagFUNC *func)
 
         Tuple *result = 0;
         LabelRef *other = ref;
-        while ((other = other->next) != 0) {
+        while ((other = NextRef(other)) != 0) {
             Tuple *branch2 = other->branch;
             Tuple *t2 = branch2;
             if (t2->opcode != OP_GOTO)
                 break;
             do {
                 t2 = t2->prev;
-            } while (!IS_INSTR(t2));
+            } while (!IsInstr(t2));
             if (t2->kind != KIND_ASSIGN)
                 break;
             Tuple *assign2 = t2;
@@ -267,27 +296,29 @@ void FgReturnValueMerge(tagFUNC *func)
                 break;
 
             // Count the equal instructions in front of both, going back.
+            Tuple *moved = src;
             int count = 0;
             Tuple *copy = 0;
             Tuple *t = assign;
             for (;;) {
                 t2 = t2->prev;
                 t = t->prev;
-                if (!IS_INSTR(t2) || FgMdDontEarlyMerge(t2))
+                if (!IsInstr(t2) || FgMdDontEarlyMerge(t2))
                     break;
                 if (t->kind == KIND_LABEL && MarkOf(t) == LABEL_MERGED) {
                     t = t->prev;
                     if (t->opcode == OP_ASSIGN && !Tuple::CmpLeafs(t->dst, result)) {
-                        src = t->src;
+                        moved = t->src;
                         copy = t;
                         t = t->prev;
                     }
                 }
-                if (!IS_INSTR(t) || Tuple::CmpInstrsRename(t, t2) || ItfDefInRange(t, t, src)
+                if (!IsInstr(t) || Tuple::CmpInstrsRename(t, t2) || ItfDefInRange(t, t, moved)
                     || ItfDefInRange(t2, t2, src2))
                     break;
                 count++;
             }
+            src = moved;
             if (count == 0 || !DbCheckSdsuRange(t->next, assign->prev))
                 continue;
 
@@ -300,17 +331,16 @@ void FgReturnValueMerge(tagFUNC *func)
             if (!result) {
                 result = Tuple::MakeTmpVar(assign->type);
                 tls_dcbc = 0;
-                Tuple *save = Tuple::MakeUnary(OP_ASSIGN, result->type, result, src, Tuple::InsertBefore, t);
-                if (src->operandFlags & OPERAND_IS_VOLATILE)
-                    Tuple::Volatilize(save, 0);
-                label = MakeMergedLabel();
+                Tuple *save = MakeCopy(result, src, Tuple::InsertBefore, t);
+                label = Tuple::MakeLabel(newlabel());
+                label->label->field_35 = LABEL_MERGED;
                 Tuple::InsertAfter(save, label);
                 Tuple::ReplaceSrc(assign, assign->src, result);
             } else if (copy && copy != t) {
                 Tuple::MoveBefore(t, copy);
                 label = MakeMergedLabel();
                 Tuple::InsertAfter(copy, label);
-            } else if (t->kind == KIND_LABEL) {
+            } else if (KindOf(t) == KIND_LABEL) {
                 label = t;
             } else if (t == copy) {
                 label = t->next;
@@ -320,15 +350,12 @@ void FgReturnValueMerge(tagFUNC *func)
             }
 
             SetLine(func, t2);
-            Tuple *save2 = Tuple::MakeUnary(OP_ASSIGN, result->type, result, src2, Tuple::InsertAfter, t2);
-            if (src2->operandFlags & OPERAND_IS_VOLATILE)
-                Tuple::Volatilize(save2, 0);
+            Tuple *save2 = MakeCopy(result, src2, Tuple::InsertAfter, t2);
             Tuple *jump = FgMakeGoto(label, save2->next);
             Tuple::RemoveRange(jump->next, branch2->next);
-            src = assign->src;
             other = ref;
+            src = assign->src;
         }
     }
-    tls_dd3c = 0;
-    tls_dd38 = 1;
+    SetMerging(1, 0);
 }

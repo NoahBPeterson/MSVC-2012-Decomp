@@ -58,7 +58,7 @@ static __forceinline int In(unsigned kind, int kinds)
 }
 static __forceinline int IsKind(unsigned char kind, int wanted) { return kind == wanted; }
 static __forceinline int GetSize(Tuple *t) { return *(unsigned short *)&t->type & 0xfff; }
-// @ 0x101d56a0 forced reg t221 ecx
+// @ 0x101d56a0 exact
 int MscCmpToSubIsLegal(Tuple *t, unsigned char condition, Tuple *sub)
 {
     if (!sub || t->opcode != 0x53d)
@@ -72,8 +72,11 @@ int MscCmpToSubIsLegal(Tuple *t, unsigned char condition, Tuple *sub)
         return 0;
     if (src->kind == 7 && !src->value)
         return 0;
-    if (IsKind(src->next->kind, 7) && !src->next->value)
-        return 0;
+    if (IsKind(src->next->kind, 7)) {
+        Tuple *second = src->next;
+        if (!second->value)
+            return 0;
+    }
     if (condition == 1 || condition == 2)
         return 1;
     return MscCmpToSubLegalSrc(t, condition, sub) != 0;

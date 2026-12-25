@@ -1,4 +1,5 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
+pogoinline/savant_b126.cpp  ?coff_fix2faroffsets48@@YIXKPAUtagSYMBOL@@0PAUDATABUF@@@Z  101b63a0
 pogoinline/inline4.cpp  ?PogoInlineAddEntryBlock@@YIPAUtagBLOCKLIST@@PAU1@PAUtagBV@@PAUtagBLOCK@@JPAK@Z  1020f710
 pogoinline/inline3.cpp  ?PogoInlineBadRmdrBlock@@YIHPAUtagBLOCK@@@Z  1020f770
 pogoinline/inline5.cpp  ?PogoInlineBusyTest@@YIH_J0N@Z  1020fb20

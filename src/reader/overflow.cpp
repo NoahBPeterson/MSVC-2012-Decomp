@@ -97,6 +97,14 @@ static __forceinline unsigned short SizeOf(Tuple *t)
     return t->type.Size();
 }
 
+// For a symbol that is known to have one. The assertion on the value is invented; it keeps the symbol's register.
+static __forceinline Tuple *DefinerOf(tagSYM *sym)
+{
+    Tuple *definer = sym->definer;
+    __assume(definer != 0);
+    return definer;
+}
+
 static __forceinline void SwapTopTwo(tagTUPSTACK **stack)
 {
     tagTUPSTACK *top = *stack;
@@ -105,7 +113,7 @@ static __forceinline void SwapTopTwo(tagTUPSTACK **stack)
     (*stack)->next = top;
 }
 
-// @ 0x101e2100 forced reg s336 edx
+// @ 0x101e2100 exact
 void RdrOverflowcheck(tagTUPSTACK **stack)
 {
     Tuple *failed = RdrTupStackPop(stack);
@@ -118,8 +126,8 @@ void RdrOverflowcheck(tagTUPSTACK **stack)
     unsigned long opcode = instr->opcode;
     Tuple *value = instr->src;
     Tuple *amount = value->next;
-    if (IsSymOrReg(value) && Read_definer(value->sym) && Read_definer(value->sym)->opcode == OP_CONVERT) {
-        Tuple *def = Read_definer(value->sym);
+    if (IsSymOrReg(value) && Read_definer(value->sym) && DefinerOf(value->sym)->opcode == OP_CONVERT) {
+        Tuple *def = DefinerOf(value->sym);
         if (IsInteger(Read_src(def)) && IsUnsigned(Read_src(def)) && SizeOf(Read_src(def)) < type.Size() &&
             amount->ival < 1ui64 << ((type.Size() - SizeOf(Read_src(def))) * 8)) {
             Tuple::Free(failed);

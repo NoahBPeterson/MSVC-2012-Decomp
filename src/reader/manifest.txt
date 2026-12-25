@@ -2,11 +2,15 @@
 reader/noieee.cpp  ?set_hasNoIEEE@BottomUpInformation@@QAEX_N@Z  1004f660
 reader/deref.cpp  ?RdrPreHoistTuples@@YIXPAUtagTUPSTACK@@PAVTuple@@@Z  10178f00  ltcg
 reader/bitextract.cpp  ?RdrBitExtract@@YIPAVTuple@@PAUtagTUPSTACK@@VTupleType@@GE@Z  101a3350
+reader/value.cpp  ?RdrArgStringLength@@YIIPAVTuple@@@Z  101e1d70
 reader/finddef_ltcg.cpp  ?RdrFindDefSymFromTheInstr@@YIPAVTuple@@PAV1@PAUtagSYM@@@Z  101e1db0  ltcg
 reader/fix_ldobj.cpp  ?RdrFixLdObjArgs@@YIXPAUtagTUPSTACK@@@Z  101e1de0  ltcg
 reader/fix.cpp  ?RdrFixVolatileStore@@YIPAVTuple@@PAV1@0@Z  101e1e80
+reader/stack.cpp  ?RdrFreePostList@@YIXPAUtagTUPSTACK@@@Z  101e1f10
+reader/stack.cpp  ?RdrFreePreList@@YIXPAUtagTUPSTACK@@@Z  101e1f50
 reader/fix.cpp  ?RdrHoistMbAssign@@YIXPAPAUtagTUPSTACK@@@Z  101e1f90
 reader/value.cpp  ?RdrMemcmpValue@@YIHPAD0I@Z  101e2080
+reader/overflow.cpp  ?RdrOverflowcheck@@YIXPAPAUtagTUPSTACK@@@Z  101e2100
 reader/tls.cpp  ?RdrTLSAccess@@YIXPAUtagTUPSTACK@@@Z  101e2430
 reader/value.cpp  ?RdrTopStackIsCall@@YIHPAUtagTUPSTACK@@@Z  101e25b0
 reader/initializers_lane15.cpp  sub_10284cb0  10284cb0

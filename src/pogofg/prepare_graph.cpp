@@ -66,8 +66,17 @@ void PogoFgInitFlowGraph(tagFUNC *func, int)
     }
 }
 
+// The kind goes through an asserted value: c2 gives it a register of its own, which `t` then avoids, and folds the
+// read into the compare afterwards. The assertion is invented.
+static __forceinline unsigned char KindOf(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(kind != 0);
+    return kind;
+}
+
 // A block all of whose arcs in or out are ignored did not run.
-// @ 0x1020d3d0 forced reg _t$1 ecx
+// @ 0x1020d3d0 exact
 void PogoFgInitIgnoredArcs(tagFUNC *func)
 {
     if (!(func->flags & 0x4a00000))
@@ -89,7 +98,7 @@ void PogoFgInitIgnoredArcs(tagFUNC *func)
         }
         if (ignored) {
             Tuple *t = block->first->next;
-            if (t->kind == KIND_LABEL && !(t->labelSymbol->flags_47 & 1))
+            if (KindOf(t) == KIND_LABEL && !(t->labelSymbol->flags_47 & 1))
                 found = 1;
             if (!block->preds->nextPred && Tuple::FindNextOpcodeBB(block->preds->from->first, 0x54a))
                 found = 1;

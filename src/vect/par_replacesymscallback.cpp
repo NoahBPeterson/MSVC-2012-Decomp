@@ -24,15 +24,16 @@ struct TLSSTATE { char field_0[0xf5d0]; tagBV *promoted; };
 extern __declspec(thread) TLSSTATE tls_8;
 unsigned char SbvTestBit(tagBV *, unsigned long);
 tagSYM *SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);
-// @ 0x101e8a20 forced reg t195 esi
+// @ 0x101e8a20 exact
 void PAR_ReplaceSymsCallback(tagSYMWALKDATA *walk)
 {
     tagSYM **slot = walk->slot;
     tagSYM *sym = *slot;
     tagSYM *base = sym->base;
+    unsigned long number = base->number;
     TLSSTATE *state = &tls_8;
     __assume(state != 0);
-    if (SbvTestBit(state->promoted, base->number)) {
+    if (SbvTestBit(state->promoted, number)) {
         tagSYM *replacement = base->replacement;
         if (base == sym)
             *slot = replacement;

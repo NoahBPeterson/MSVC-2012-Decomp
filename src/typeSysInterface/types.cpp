@@ -97,12 +97,15 @@ extern "C" __declspec(dllimport) int __cdecl fprintf(struct _iobuf *, const char
 
 namespace TypeSystem {
 
-// @ 0x10053890 forced reg t138 eax
+// @ 0x10053890 exact
 tagRICHTYPE *GetTypeWithId(unsigned id)
 {
     TypeTable *table = typeTable;
-    if (table && id && --id < table->size())
-        return (*table)[id];
+    if (table && id && --id < table->size()) {
+        tagRICHTYPE *type = (*table)[id];
+        __assume(type != 0);                        // invented: gives the size the original's register
+        return type;
+    }
     return 0;
 }
 

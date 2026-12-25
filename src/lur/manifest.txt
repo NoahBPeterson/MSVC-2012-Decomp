@@ -18,6 +18,7 @@ lur/stubs.cpp  ?DisamParseTerminal@@YIHPAVTuple@@@Z  101d1e80
 lur/loops2.cpp  ?LurBlockDominatesAllExits@@YIHPAUtagBLOCK@@PAUtagLOOP@@@Z  101d1f20
 lur/loops_t109.cpp  ?LurBlockOutside@@YIPAUtagBLOCK@@PAUtagLOOP@@PAU1@@Z  101d1f60  ltcg /Ob1
 lur/loops.cpp  ?LurContainedInNests@@YIHPAUtagLOOP@@0@Z  101d2070
+lur/lurdefpulled.cpp  ?LurDefPulled@@YIHPAVTuple@@@Z  101d20a0
 lur/deriveinitial.cpp  ?LurDeriveInitial@@YIPAVTuple@@PAUtagLOOP@@PAV1@PA_JPAPAV1@PAHH@Z  101d2100  ltcg /Ob1
 lur/loops2.cpp  ?LurFindInsertionPoint@@YIPAVTuple@@PAUtagLOOP@@@Z  101d2570
 lur/findsdsuuse.cpp  ?LurFindSdsuUseInstr@@YIPAVTuple@@PAUtagBLOCK@@PAV1@PAPAV1@@Z  101d25b0

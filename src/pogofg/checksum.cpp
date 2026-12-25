@@ -102,14 +102,15 @@ static __forceinline int IsConditionalBranch(Tuple *t)
              t->opcode != 0x6ae && t->opcode != 0x6af));
 }
 
-// @ 0x1020a3f0 forced reg branch$1 esi
+// @ 0x1020a3f0 exact
 __int64 PogoFgBackArcCount(tagARC *arc)
 {
     Tuple *branch = arc->from->end->prev;
     if (IsConditionalBranch(branch)) {
+        BranchCounts *counts = branch->counts;
         if (branch->src->label->target->block == arc->to)
-            return branch->counts->taken;
-        return branch->counts->notTaken;
+            return counts->taken;
+        return counts->notTaken;
     }
     __int64 total = 0;
     for (tagARC *pred = arc->from->preds; pred; pred = pred->next) {
