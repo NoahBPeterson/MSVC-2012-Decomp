@@ -222,21 +222,6 @@ static __forceinline bool IsReg(Tuple *t)
     return Read_kind(t) == KIND_REG && Read_reg(t) && Read_kind(Read_reg(t)) == Read_kind(t);
 }
 
-// The original compares with the first of these opcodes before it subtracts it.
-static __forceinline bool IsSkipped(Tuple *t)
-{
-    if (t->opcode < 0x529)
-        return false;
-    switch (t->opcode) {
-    case 0x529:
-    case 0x52a:
-    case 0x53f:
-    case 0x540:
-        return true;
-    }
-    return false;
-}
-
 // Whether SSA numbers the operand.
 static __forceinline bool HasSsaDef(Tuple *t)
 {
@@ -293,60 +278,6 @@ void __fastcall CleanSsaCollectLocalInfo(tagFUNC *func)
                         unsigned root = Read_registers(state)[reg].root->number;
                         if (IsTrackedReg(state->trackedRegs, Read_registers(state)[root].root->number))
                             state->made[state->trackedIndex[root]][number] = ~0u;
-                    }
-                }
-            }
-        }
-    }
-}
-
-int __fastcall CleanSsaMdIsRedundantLoad(Tuple *, tagBLOCK *, unsigned *);
-int __fastcall CleanSsaMdSubstConst(Tuple *, tagBLOCK *, Tuple *, unsigned *);
-int __fastcall CleanSsaMdSubstMem(Tuple *, tagBLOCK *, Tuple *, unsigned *);
-
-// Rewrite the uses of each block with the definitions that reach them, which
-// start as the table's and follow the block's own instructions.
-// @ 0x1013ebb0 open 89% regalloc: whole body, for speed and with the stack cookie; the link drops the unused block argument of the three CleanSsaMd calls (conv dead=1); prio _t$1 23 and reg _op$1 edi help most; the third read of the first loop is addressed another way, and the rare blocks stand at the end
-void __fastcall CleanSsaOpt(tagFUNC *func)
-{
-    for (tagBLOCK *block = func->blocks->first; block; block = block->next) {
-        unsigned current[TRACKED_REGS];
-        for (int i = 0; i < TRACKED_REGS; ++i)
-            current[i] = tls_0.atStart[i][block->number];
-        for (Tuple *t = block->first->next; t != block->last; t = t->next) {
-            if (!(t->flags & 1))
-                continue;
-            if (!IsSkipped(t) && !CleanSsaMdIsRedundantLoad(t, block, current)) {
-                for (Tuple *src = t->src; src; src = src->next) {
-                    if (src->kind == KIND_CONST) {
-                        if (CleanSsaMdSubstConst(t, block, src, current))
-                            break;
-                    } else if (src->kind == KIND_SYM) {
-                        if (CleanSsaMdSubstMem(t, block, src, current))
-                            break;
-                    }
-                }
-            }
-            if (ClobbersAll(t)) {
-                for (int i = 0; i < TRACKED_REGS; ++i)
-                    current[i] = ~0u;
-                continue;
-            }
-            for (Tuple *op = t->dst; op; op = op->next) {
-                if (IsReg(op) &&
-                    IsTrackedReg(tls_0.trackedRegs, op->reg->root->number)) {
-                    int index = tls_0.trackedIndex[op->reg->root->number];
-                    if (HasSsaDefNumber(op))
-                        current[index] = op->field_14 >> 2;
-                    else
-                        current[index] = ~0u;
-                } else if (op->kind == KIND_REGSET) {
-                    tagSBVNEXTPOS pos;
-                    for (unsigned long reg = SbvNextEx(op->regSet, &pos); reg != ~0UL;
-                         reg = SbvNextRest(&pos)) {
-                        unsigned root = tls_0.registers[reg].root->number;
-                        if (IsTrackedReg(tls_0.trackedRegs, tls_0.registers[root].root->number))
-                            current[tls_0.trackedIndex[root]] = ~0u;
                     }
                 }
             }
@@ -509,7 +440,7 @@ static __forceinline bool SameIndirSymbol(Tuple *a, Tuple *b)
 // Remove the stores of the list that nothing reads before the memory is
 // written again: a backward data flow over the blocks, one bit per store.
 // Returns whether it removed any.
-// @ 0x100dd320 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,76,62,63,64,65,66,67,71,72,73,74,75~,68,69,70,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,96,95,97,98,99,100/101,102; lines docs/forced/100dd320.txt
+// @ 0x100dd320 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,76,62,63,64,65,66,67,71,72,73,74,75~,68,69,70,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,96,95,97,98,99,100/101,102; lines docs/forced/100dd320b.txt
 int __fastcall PpSsaStKillDead(tagFUNC *func, tagTUPLIST *list)
 {
     tagTUPLIST *entry;
