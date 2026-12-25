@@ -83,12 +83,14 @@ Tuple *Tuple::PrevLabelOrBranch(Tuple *t)
     return t;
 }
 
-// @ 0x100b33d0 forced reg found ecx; reg src edx
+// @ 0x100b33d0 exact
 int Tuple::HasBranchLabel(Tuple *t)
 {
     Tuple *src = t->src;
     int found = 0;
-    if (src->kind == 4 && src->sym->kind == 3 && src->sym->label.target)
+    unsigned char kind = src->kind;
+    __assume(src != 0);             // says nothing new, but keeps the read apart: that gives the original's registers
+    if (kind == 4 && src->sym->kind == 3 && src->sym->label.target)
         found = 1;
     return found;
 }

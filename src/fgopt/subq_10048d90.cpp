@@ -2,9 +2,6 @@
 // Code motion over the tuple list (fgopt.obj): moves the code behind a jump next to its only way in, replaces a jump to
 // a short tail with a copy of that tail, and collects code that ends in a call that does not return at the function's end.
 
-extern "C" void _ReadWriteBarrier();
-#pragma intrinsic(_ReadWriteBarrier)
-
 class Tuple;
 class BottomUpInformation {
 public:
@@ -26,7 +23,8 @@ struct tagSYM {
     char pad_36;
     Tuple *label;                  // 0x37: of a branch target, its label tuple
     unsigned long bits;            // 0x3b: bit 15, compiled already
-    char pad_3f[0x47 - 0x3f];
+    int field_3f;                  // 0x3f: of a label; FgRemoveJumpToNextInstr asks for it
+    char pad_43[4];
     unsigned short isUserLabel : 1;// 0x47
     char pad_49[0x58 - 0x49];
     FuncInfo *info;                // 0x58
@@ -47,7 +45,9 @@ enum {
     KIND_BRANCH = 0x11,
     KIND_SWITCH = 0x13,
     KIND_14 = 0x14,
+    KIND_16 = 0x16,
     KIND_END = 0x18,
+    KIND_19 = 0x19,
     KIND_LABEL = 0x1a,
 };
 
@@ -143,11 +143,15 @@ __declspec(noinline) int Tuple::HasBranchLabel(Tuple *t)
 {
     Tuple *src = t->src;
     int found = 0;
-    if (src->kind == KIND_SYMREF && src->sym->kind == 3 && src->sym->label)
+    unsigned char kind = src->kind;
+    __assume(kind != 0);
+    if (kind == KIND_SYMREF && src->sym->kind == 3 && src->sym->label)
         found = 1;
     return found;
 }
 
+// The size of an instruction in bytes. This body is invented, with the two functions it calls: the real one is much longer.
+// It uses the same registers and may change the same memory, which is all that its caller's code depends on.
 int Decode(Tuple *t, char *text);
 int MapOpcode(int opcode);
 __declspec(noinline) int csize(tagFUNC *, Tuple *t)
@@ -163,62 +167,12 @@ __declspec(noinline) Tuple *Tuple::FindPrevLabelOrInstrBB(Tuple *t)
     for (t = t->prev; t; t = t->prev) {
         if (t->isInstr)
             return t;
-        if (t->kind == 0x19)
+        if (t->kind == KIND_19)
             break;
         if (t->kind == KIND_LABEL)
             return t;
     }
     return 0;
-}
-
-__declspec(noinline) Tuple *Tuple::FindPrevLabelOrInstr(Tuple *t)
-{
-    for (t = t->prev; t; t = t->prev)
-        if (t->isInstr || t->kind == KIND_LABEL)
-            return t;
-    return 0;
-}
-
-__declspec(noinline) void Tuple::InsertAfter(Tuple *at, Tuple *t)
-{
-    t->next = at->next;
-    at->next = t;
-    t->prev = at;
-    t->next->prev = t;
-}
-
-__declspec(noinline) void Tuple::InsertListAfter(Tuple *at, Tuple *first, Tuple *last)
-{
-    Tuple *rest = at->next;
-    at->next = first;
-    first->prev = at;
-    if (rest) {
-        if (!last)
-            for (last = first; last->next; last = last->next)
-                ;
-        last->next = rest;
-        rest->prev = last;
-    }
-}
-
-__declspec(noinline) void Tuple::MoveRangeBefore(Tuple *at, Tuple *first, Tuple *last)
-{
-    if (first->prev)
-        first->prev->next = last->next;
-    if (last->next)
-        last->next->prev = first->prev;
-    first->prev = at->prev;
-    at->prev = last;
-    last->next = at;
-    first->prev->next = first;
-}
-
-__declspec(noinline) void Tuple::InsertBefore(Tuple *at, Tuple *t)
-{
-    t->prev = at->prev;
-    at->prev = t;
-    t->next = at;
-    t->prev->next = t;
 }
 
 __declspec(noinline) void Tuple::Remove(Tuple *t, int)
@@ -228,6 +182,8 @@ __declspec(noinline) void Tuple::Remove(Tuple *t, int)
     Free(t);
 }
 
+// The accessors below read a member into a variable and return that. Their __assume lines say nothing new: they keep the
+// inlined read a statement of its own, so that c2 doesn't join it with another read of the same member, or read it later.
 static __forceinline unsigned char KindOf(Tuple *t)
 {
     unsigned char kind = t->kind;
@@ -285,6 +241,33 @@ static __forceinline int ProfileMode()
     return *mode;
 }
 
+static __forceinline int FavorsSpeed()
+{
+    return tls_0.favorSpeed;
+}
+
+// The same flag through a reference: the original reads it a second time, and c2 joins two reads that are written alike.
+static __forceinline int FavorsSpeedAgain()
+{
+    int &speed = tls_0.favorSpeed;
+    __assume(&speed != 0);
+    return speed;
+}
+
+static __forceinline unsigned char SegmentOf(Tuple *t)
+{
+    unsigned char segment = t->segment;
+    __assume(t != 0);
+    return segment;
+}
+
+static __forceinline unsigned Segments()
+{
+    unsigned segments = tls_0.segments;
+    __assume(1);
+    return segments;
+}
+
 static __forceinline bool IsDeclaredNoReturn(tagSYM *sym)
 {
     return (sym->flags & 0x80) != 0;
@@ -300,14 +283,20 @@ static __forceinline int IsCompiled(tagSYM *sym)
 
 static __forceinline FuncInfo *InfoOf(tagSYM *sym)
 {
-    FuncInfo *info = sym->info;
-    __assume(sym != 0);
-    return info;
+    return sym->info;
 }
 
-static __forceinline bool IsNoReturn(tagSYM *&sym)
+static __forceinline tagSYM *SymOf(Tuple *t)
 {
-    return IsDeclaredNoReturn(sym) || (IsCompiled(sym) && InfoOf((tagSYM *volatile &)sym)->bottomUp.get_ipIsNoReturn());
+    tagSYM *&sym = t->sym;
+    __assume(&sym != 0);
+    return sym;
+}
+static __forceinline tagSYM *FuncSym()
+{
+    tagSYM *&sym = tls_0.funcSym;
+    __assume(&sym != 0);
+    return sym;
 }
 
 static __forceinline int EndsBlock(unsigned char kind)
@@ -374,7 +363,7 @@ static __forceinline void MoveCodeToJumps(tagFUNC *f)
 }
 
 // Finds the last instruction of the code at a label, a return or a jump. False: the code can't be copied.
-static __forceinline bool FindTailEnd(Tuple *target, Tuple *&last, int &sawLabel, int &sawSpecialLabel)
+static __forceinline bool FindTailEnd(Tuple *target, Tuple *&last, int &sawLabel, int &sawCall, int &sawSpecialLabel)
 {
     for (last = target->next; last; last = last->next) {
         unsigned op = last->opcode;
@@ -384,7 +373,8 @@ static __forceinline bool FindTailEnd(Tuple *target, Tuple *&last, int &sawLabel
             return false;
         switch (last->kind) {
         case KIND_CALL:
-            continue;
+            sawCall = 1;                // nobody reads it, but the original does test for a call here
+            break;
         case KIND_RETURN:
         case KIND_BRANCH:
             if (sawSpecialLabel)
@@ -409,6 +399,52 @@ static __forceinline bool FindTailEnd(Tuple *target, Tuple *&last, int &sawLabel
     return true;
 }
 
+void FgRemoveBranch(Tuple *branch);
+void PogoTupCondToUncondBranch(Tuple *branch, int);
+
+// Removes a jump to the instruction behind it. The body is here (its marker is in removejumptonext.cpp) because it tells
+// the link that the address in out isn't kept: CopyTails may then read other memory before it stores `following`.
+__declspec(noinline) int FgRemoveJumpToNextInstr(Tuple *jump, Tuple **out)
+{
+    int crossedLabel = 0;
+    int cleanup = 0;
+    if (jump->pinned)
+        return 0;
+
+    Tuple *first = jump->next;
+    for (Tuple *t = first; t; t = t->next) {
+        if (!crossedLabel && (t->opcode == 0x54e || t->opcode == 0x54c))
+            cleanup = 1;
+        else if (t->isInstr)
+            return 0;
+        if (t->kind == KIND_16 && t->opcode == 0x59f)
+            return 0;
+        if (t->kind != KIND_LABEL)
+            continue;
+        if (t != jump->src->sym->label) {
+            if (t->labelSym->field_3f)
+                crossedLabel = 1;
+            continue;
+        }
+        if (tls_0.profileMode && !IsGoto(jump))
+            PogoTupCondToUncondBranch(jump, 0);
+        FgRemoveBranch(jump);
+        if (cleanup) {
+            for (Tuple *p = first; p != t; ) {
+                Tuple *next = p->next;
+                if (p->opcode == 0x54e || p->opcode == 0x54c) {
+                    if (out && *out == p)
+                        *out = (*out)->next;
+                    Tuple::Remove(p, 0);
+                }
+                p = next;
+            }
+        }
+        return 1;
+    }
+    return 0;
+}
+
 // Whether the profile needs this instruction to stay the only one of its kind.
 static __forceinline bool IsProfiled(Tuple *t)
 {
@@ -421,13 +457,14 @@ static __forceinline bool IsProfiled(Tuple *t)
     return false;
 }
 
-// Replaces a jump to a short piece of code that ends in a return or a jump with that code. The jump itself is left to remove.
+// Replaces a jump to a short piece of code that ends in a return or a jump with that code. Removes the jump too when it did.
 static __forceinline bool CopyTail(tagFUNC *f, Tuple *t, Tuple *&next, Tuple *&following, int &sawSpecialLabel)
 {
-    int sawLabel = 0;
     Tuple *target = TargetOf(t);
+    int sawLabel = 0;
+    int sawCall = 0;
     Tuple *last;
-    if (!FindTailEnd(target, last, sawLabel, sawSpecialLabel) || last == t)
+    if (!FindTailEnd(target, last, sawLabel, sawCall, sawSpecialLabel) || last == t)
         return false;
     if (IsConditional(last))
         return false;
@@ -439,27 +476,31 @@ static __forceinline bool CopyTail(tagFUNC *f, Tuple *t, Tuple *&next, Tuple *&f
     Tuple *before = Tuple::FindPrevLabelOrInstrBB(target);
     if (!sawLabel && before && IsGoto(before) && !(Tuple::HasBranchLabel(before) && TargetOf(before) == target)) {
         // Nothing falls into the code: move it instead.
-        if (tls_0.segments > 0 && target->segment != t->segment)
+        if (Segments() > 0 && SegmentOf(target) != SegmentOf(t))
             return false;
         target->prev->next = last->next;
-        last->next->prev = target->prev;
+        Tuple *prev = target->prev;
+        last->next->prev = prev;
         last->next = 0;
         Tuple::InsertListAfter(t, target, 0);
         next = last;
+        Tuple::Remove(t, 0);
         return true;
     }
 
-    int limit = tls_0.favorSpeed ? 20 : 2;
     int profiled = 0;
+    int limit = FavorsSpeed() ? 20 : 2;
     int size = 0;
-    if (!tls_0.favorSpeed) {
+    if (!FavorsSpeedAgain()) {
         Tuple *first = target->next;
         if (first && first->opcode == 0x597 && KindOf(last) == KIND_RETURN) {
-            Tuple *call;
-            if ((before && KindOf(before) == KIND_CALL && LoCheckCallRetToJmp(first, f, before, 0, 0)) ||
-                ((call = Tuple::FindPrevLabelOrInstrBB(t)) != 0 && KindOf(call) == KIND_CALL &&
-                 LoCheckCallRetToJmp(target->next, f, call, 0, 0)))
-                limit = tls_0.favorSpeed ? 20 : 10;
+            if (before && KindOf(before) == KIND_CALL && LoCheckCallRetToJmp(first, f, before, 0, 0))
+                limit = FavorsSpeed() ? 20 : 10;
+            else {
+                Tuple *call = Tuple::FindPrevLabelOrInstrBB(t);
+                if (call && KindOf(call) == KIND_CALL && LoCheckCallRetToJmp(target->next, f, call, 0, 0))
+                    limit = FavorsSpeed() ? 20 : 10;
+            }
         }
     }
     Tuple *p1;
@@ -475,7 +516,7 @@ static __forceinline bool CopyTail(tagFUNC *f, Tuple *t, Tuple *&next, Tuple *&f
     }
     if (size > limit || profiled)
         return false;
-    if (tls_0.segments > 0 && target->segment != t->segment && size > csize(f, t))
+    if (Segments() > 0 && SegmentOf(target) != SegmentOf(t) && size > csize(f, t))
         return false;
 
     Tuple *after2 = t;
@@ -489,6 +530,7 @@ static __forceinline bool CopyTail(tagFUNC *f, Tuple *t, Tuple *&next, Tuple *&f
             break;
     }
     next = IsGoto(after2) ? after2 : following;
+    Tuple::Remove(t, 0);
     return true;
 }
 
@@ -507,7 +549,6 @@ static __forceinline void CopyTails(tagFUNC *f, int &sawSpecialLabel)
             continue;
         }
         if (!FgRemoveJumpToNextInstr(t2, &following) && CopyTail(f, t2, next2, following, sawSpecialLabel)) {
-            Tuple::Remove(t2, 0);
             continue;
         }
         next2 = following;
@@ -524,13 +565,12 @@ static __forceinline Tuple *SkipLabels(Tuple *t)
 // Collects at the end of the function the code that ends in a call that does not return.
 static __forceinline void MoveNoReturnCode(tagFUNC *f)
 {
-    unsigned char wanted = 1;
-    if (ProfileMode() != 0 || IsNoReturn(tls_0.funcSym))
-        wanted = 0;
-    if (f->attr & 0x4a00000) {
-        _ReadWriteBarrier();
-        wanted = 0;
-    }
+    bool wanted = true;
+    if (ProfileMode() != 0 || IsDeclaredNoReturn(FuncSym()) ||
+        (IsCompiled(FuncSym()) && InfoOf(FuncSym())->bottomUp.get_ipIsNoReturn()))
+        wanted = false;
+    if ((f->attr & 0x4000000) || (f->attr & 0x800000) || (f->attr & 0x200000))
+        wanted = false;
     if (!wanted)
         return;
 
@@ -542,7 +582,10 @@ static __forceinline void MoveNoReturnCode(tagFUNC *f)
     Tuple *next3;
     for (Tuple *t3 = f->graph->first->first; t3 != stop; t3 = next3) {
         next3 = t3->next;
-        if (KindOf(t3) == KIND_CALL && KindOf(t3->src) == KIND_SYMREF && t3->src->sym && IsNoReturn(t3->src->sym) && jump) {
+        if (KindOf(t3) == KIND_CALL && KindOf(t3->src) == KIND_SYMREF && t3->src->sym &&
+            (IsDeclaredNoReturn(SymOf(t3->src)) ||
+             (IsCompiled(SymOf(t3->src)) && InfoOf(SymOf(t3->src))->bottomUp.get_ipIsNoReturn())) &&
+            jump) {
             Tuple *first3 = jump->next;
             Tuple *label3 = Tuple::FindNext(t3, KIND_LABEL);
             if (!label3)
@@ -563,11 +606,11 @@ static __forceinline void MoveNoReturnCode(tagFUNC *f)
     }
 }
 
-// @ 0x10048d90 open 94% regalloc: whole body, and all blocks pair up with the original's. The callees' bodies stand above, because values then stay in registers over the calls, as in the original (not FindPrev and FindNext, which lose more). With its block order forced the registers of f, t, last, target and the kinds still differ, and so do the instructions around their stack slots. Tried: fit with the order forced, single reg, spill and prio lines, three spellings of HasBranchLabel's body. A climb over reg and prio lines without the block order takes away 40% of the difference with prio _limit$1 first, _after$1 last, _p$2 first, _t$1#3 last and reg _target$1 edi, _target$1#2 edx, _end$1 ebx, _op$1#1 ebx, _f$1 edi, and stops there
+// @ 0x10048d90 forced 0,2,3,4,7,22,23,34,35,36,9,10,11,12,13,14,26,27,40,41,42,43,16,18,19,20,28,29,30,47,48,32,33,5,6,49,50,65,66,77,78,85,86,87,100,101,102,103,104,135,136,137,24,25,37,38,39,51,52,53,69,31,44,45,46,56,70,71,72,73,57,58,59,83,97,98,99,132,133,134,84,67,68,79,54,60,74,75,76,93,94,170,171,172,173,174,175,176,178,82,61,62,63,64,91,92,120,55,88,89,90,109,110,111,112,116,121,122,179,140,141,142,143,144,188,189,145,146,196,197,123,124,198,125,126,128,129,130,131,232,236,237,239,240,241,238,243,147,148,149,150,151,152,153,154,247,212,213,214,21,138,177~,248,249,250,256,165,166,15,199,200,201,207,208,95,96,113,114,167,115,17/1,117,118,119,155,156,157,158,159,160,161,162,163,164,8,80,81,105,106,107,108,168,169,139,180,181,182,183,184,185,186,187,190,191,192,193,194,195,202,203,204,205,206,209,210,211,127,215,216,217,218,219,220,221,222,223,224,225,226,227,228,229,230,231,233,234,235,242,244,245,246,251,252,253,254,255,257,258,259,260,261,262,263,264; lines docs/forced/10048d90.txt
 void FgCodeMotion(tagFUNC *f)
 {
     int sawSpecialLabel = 0;
-    if (tls_0.segments > 0)
+    if (Segments() > 0)
         PogoFgSetSegmentLoc(f);
     if (ProfileMode() == 1)
         return;

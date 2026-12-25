@@ -16,6 +16,8 @@ public:
     __forceinline unsigned get_class() const { return (bits >> 12) & 0x1f; }
     __forceinline unsigned short get_size() const { return (unsigned short)(bits & 0xfff); }
 
+    TupleType(TyBaseType base, unsigned short size, TyFEAlign align);
+
 private:
     void Init(TyBaseType base, unsigned short size, TyFEAlign align);
 };
@@ -102,16 +104,23 @@ struct tagMOD {
     unsigned char flags;                // 0x398
 };
 
-// The thread's state from offset 8 on.
-struct ThreadState {
+// The compiling thread's block: its state from offset 8 on, and the variables behind it. One variable, defined here, so
+// that the offsets are the original's.
+struct CompilerState {
     char field_0[0x848];
-    tagMOD *module;                     // 0x850
+    tagMOD *module;                     // 0x848
 };
-
-extern __declspec(thread) ThreadState tls_8;
-extern __declspec(thread) SymPool *tls_11534;
-extern __declspec(thread) int tls_dcb0;
-extern __declspec(thread) int tls_dcbc;
+struct ThreadState {
+    char field_0[8];
+    CompilerState state;                // 0x08
+    char field_854[0xdcb0 - 0x854];
+    int field_dcb0;                     // the line of the current instruction in the file
+    char field_dcb4[0xdcbc - 0xdcb4];
+    int field_dcbc;                     // and in the function
+    char field_dcc0[0x11534 - 0xdcc0];
+    SymPool *symPool;                   // 0x11534
+};
+__declspec(thread) ThreadState tls_0;
 
 extern TupleType g_103e8168;
 extern TupleType g_103e8184;
@@ -126,8 +135,8 @@ tagSYM *SymMakeEquiv(tagSYM *sym, TupleType type, unsigned long size, long offse
 
 enum { OPREG = 0x4fb, OPASSIGN = 0x510, OPCVT = 0x514, OPSHR = 0x537 };
 
-// Fields read through accessors with an assertion: the original loads each into a register where it is used.
-static __forceinline unsigned char KindOf(Tuple *t) { unsigned char kind = t->kind; __assume(t != 0); return kind; }
+// Fields read through accessors: each read stays a value of its own (written as plain members, registers differ).
+static __forceinline unsigned char KindOf(Tuple *t) { return t->kind; }
 static __forceinline bool IsInstr(Tuple *t) { return (t->flags & 1) != 0; }
 // The mask stays in a local: the original keeps it with an `and`.
 static __forceinline int IsSymLeaf(Tuple *t)
@@ -138,46 +147,71 @@ static __forceinline int IsSymLeaf(Tuple *t)
     return mask;
 }
 
-static __forceinline ThreadState *State() { ThreadState *state = &tls_8; __assume(state != 0); return state; }
+// The assertion keeps the address of the state in a register: the original adds the 8 first.
+static __forceinline CompilerState *State() { CompilerState *state = &tls_0.state; __assume(state != 0); return state; }
 
 static __forceinline bool IsPowerOfTwo(int size) { return size > 0 && !(size & (size - 1)); }
 
 // The number of the instruction that stored last; 0 when it is not an instruction.
 static __forceinline unsigned StoreIndex(Tuple *store) { return IsInstr(store) ? store->dst->index : 0; }
 
-static __forceinline int OffsetOf(tagSYM *s) { __assume(s != 0); return s->offset; }
-static __forceinline int SizeOf(tagSYM *s) { __assume(s != 0); return s->size; }
-static __forceinline unsigned short LineOf(Tuple *t) { __assume(t != 0); return t->line; }
+static __forceinline int OffsetOf(tagSYM *s) { return s->offset; }
+static __forceinline int SizeOf(tagSYM *s) { return s->size; }
+static __forceinline unsigned short LineOf(Tuple *t) { return t->line; }
+static __forceinline tagSYM *SymOf(Tuple *t) { return t->sym; }
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+// The barrier is a guess: the original reads both offsets again for the second test, and without it one is reused.
 static __forceinline bool Overlap(tagSYM *a, tagSYM *b)
 {
-    return a == b || (OffsetOf(a) < SizeOf(b) + OffsetOf(b) && OffsetOf(b) < SizeOf(a) + OffsetOf(a));
+    if (a == b)
+        return true;
+    if (OffsetOf(a) >= OffsetOf(b) + SizeOf(b))
+        return false;
+    _ReadWriteBarrier();
+    return OffsetOf(b) < OffsetOf(a) + SizeOf(a);
 }
 
 // The vector classes, when they are wider than 16 bytes.
-static __forceinline bool IsWide(unsigned size) { unsigned short n = (unsigned short)size; return n > 0x10; }
+static __forceinline bool IsWide(unsigned size) { return size > 0x10; }
 
-
-// The link sees that both read nothing else and leave the type alone.
+// Bodies of two callees, from tupleType/init.cpp and fgopt/equivtype.cpp: the link sees that they do not keep the
+// address of the type, and that Init does not read the alignment.
 __declspec(noinline) void TupleType::Init(TyBaseType base, unsigned short size, TyFEAlign)
 {
     bits = (size & 0xfff) | ((base & 0x1f) << 12);
 }
 __declspec(noinline) bool TupleType::EquivType(const TupleType &a, const TupleType &b)
 {
-    return ((a.bits ^ b.bits) & 0x1ffff) == 0;
+    return a.bits == b.bits;
 }
-// Read from memory for the test, and again after it, as in the original.
-static __forceinline bool HasStore(tagSYM *s) { return *(Tuple *volatile *)&s->lastStore != 0; }
-static __forceinline Tuple *StoreOf(tagSYM *s) { Tuple *t = s->lastStore; __assume(s != 0); return t; }
-// @ 0x10179940 open 89% regalloc: whole body. The whole-program build with EquivType and Init in the file lets the type stay in a register across the calls, as in the original. Left: ours merges the ends of the two calls of SymMakeEquiv and Init, keeps the constant 8 and `changed` in registers, and has another block order; the thread-local offsets are those of the one-file link (state is at 8, below where the link starts, so no struct gives it). fit gets no closer than about 200 differing lines
+// Not in the original here. With its address taken, a call may change any scratch register, and the original relies on
+// none of them.
+bool (__fastcall *g_equiv)(const TupleType &, const TupleType &) = TupleType::EquivType;
+// Another caller of Init, not in the original here: with one kind of type in the file the link would drop the base.
+TupleType::TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
+
+static __forceinline bool HasStore(tagSYM *s) { return s->lastStore != 0; }
+// @ 0x10179940 forced 0,10,11,14,16,29,30,37,17,18,21,22,12,13,27,28,19,20,31,32,33,40,41,42,43,44,36,34,35,51,52,53,59,60,61,64,65,66,67,75,76,71,72,73,77,78,81,82,83,84,85,86,87,115,116,117,118,119,120,121,124,125,126,127,128,129,131,133,135,136,137,138,140,15,38,39,23,24,25,26,1,9,2,3,4,5,6,7,8,48,49,50,62,74,68,69,79,80,45,46,47,54,55,56,57,58,122,123~,63,88,89,90,91,92,93,94,95,110,114,70,111,112,113/96,97,98,99,100,101,102,103,104,105,106,107,108,109,130,132,134,139,141; counts entry=1000 fill; speed off; frame align pad; prio _sym$1 first; prio _other$1 80
 bool MscAvoidStoreForwardStalls(tagFUNC *func)
 {
     bool changed = false;
-    unsigned barrier = 0;               // stores before this one are too far away
     unsigned index = 0;
+    unsigned barrier = 0;               // stores before this one are too far away
 
     for (Tuple *t = func->body->code->first; t; t = t->next) {
-        if (IsInstr(t)) {
+        // This part first: the loop over the sources then ends where the original's does.
+        if (!IsInstr(t)) {
+            if (KindOf(t) == 0x17) {
+                for (Tuple *reference = t->references; reference; reference = reference->next)
+                    reference->sym->lastStore = t;
+            } else if (KindOf(t) == 0x1a) {
+                if (t->label->labelFlags & 4) {
+                    barrier = index;
+                    MscAvoidBackArcStoreForwardStall(t, index);
+                }
+            }
+        } else {
             index++;
             if (KindOf(t) == 0xe)
                 barrier = index;
@@ -197,9 +231,11 @@ bool MscAvoidStoreForwardStalls(tagFUNC *func)
                 if (KindOf(src) != 2 || src->type.get_class() == 5 || (src->operandFlags & 0x100))
                     continue;
                 tagSYM *sym = src->sym;
-                Tuple *use = t;
+                Tuple *use;
                 if (t->opcode == OPCVT && IsSymLeaf(t->dst) && t->dst->get_sym()->definition)
                     use = t->next;
+                else
+                    use = t;
                 if (use->opcode == OPSHR) {
                     if (sym->lastStore && StoreIndex(sym->lastStore) >= barrier)
                         sym->flags |= 4;
@@ -207,24 +243,26 @@ bool MscAvoidStoreForwardStalls(tagFUNC *func)
                 int size = src->type.get_size();
                 if (size >= 8 || !IsPowerOfTwo(size))
                     continue;
-                tagSYM *head = sym->equivHead;
-                if (!head->equivNext)
+                if (!sym->equivHead->equivNext)
                     continue;
                 int offset = sym->offset;
                 if (!offset)
                     continue;
+                tagSYM *head = sym->equivHead;
 
                 unsigned storeIndex = 0;
                 tagSYM *store = 0;
                 for (tagSYM *s = head; s; s = s->equivNext) {
-                    if (Overlap(s, sym) && HasStore(s)) {
-                        if (!IsInstr(StoreOf(s))) {
+                    // The same test as Overlap, but with the offset of the source kept in a local.
+                    if ((s == sym || (s->offset < sym->size + offset && offset < s->size + s->offset)) && HasStore(s)) {
+                        Tuple *last = s->lastStore;
+                        if (!IsInstr(last)) {
                             storeIndex = 0;
                             store = s;
                             break;
                         }
-                        if (StoreOf(s)->dst->index > storeIndex) {
-                            storeIndex = StoreOf(s)->dst->index;
+                        if (last->dst->index > storeIndex) {
+                            storeIndex = last->dst->index;
                             store = s;
                         }
                     }
@@ -242,15 +280,16 @@ bool MscAvoidStoreForwardStalls(tagFUNC *func)
                 TupleType type = store->type;
                 if (type.get_class() == 6 || type.get_class() == 7) {
                     int part = type.get_size();
-                    int skip = 0;
+                    int skip;
                     if (part > 8) {
                         if (distance > 0x20 || !(distance & 7))
                             continue;
+                        skip = 0;
                         while (distance > 8) {
                             distance -= 8;
                             skip += 8;
-                            part -= 8;
                         }
+                        part -= skip;
                         if (part >= 8) {
                             if (symSize + distance > 8)
                                 continue;
@@ -264,8 +303,9 @@ bool MscAvoidStoreForwardStalls(tagFUNC *func)
                                     continue;
                                 skip += 4;
                                 part -= 4;
-                                if (part < 2 || distance != 1 || symSize != distance)
+                                if (part < 2 || distance != 1)
                                     continue;
+                                __assume(part != 0);        // no meaning; keeps the subtraction in place
                                 part = 2;
                             } else {
                                 if (symSize + distance > 4)
@@ -273,14 +313,16 @@ bool MscAvoidStoreForwardStalls(tagFUNC *func)
                                 part = 4;
                             }
                         } else if (part >= 2) {
-                            if (distance != 1 || symSize != distance)
+                            if (distance != 1 || symSize != 1)
                                 continue;
                             part = 2;
                         } else {
                             assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\misc.c", 0x471a);
                         }
-                    } else if (!IsPowerOfTwo(part)) {
-                        continue;
+                    } else {
+                        if (!IsPowerOfTwo(part))
+                            continue;
+                        skip = 0;
                     }
                     type = TupleType(TY_UNSIGNED, part);
                     store = SymMakeEquiv(store, type, part, skip);
@@ -310,9 +352,9 @@ bool MscAvoidStoreForwardStalls(tagFUNC *func)
 
                 store->flags |= 4;
                 Tuple *wide = Tuple::MakeSym(SymExtractOpcode[store->kind], type, store);
-                tls_dcbc = t->line;
+                tls_0.field_dcbc = LineOf(t);
                 if (LineOf(t))
-                    tls_dcb0 = LineOf(t) + func->firstLine;
+                    tls_0.field_dcb0 = LineOf(t) + func->firstLine;
                 Tuple *value;
                 if (distance)
                     value = Tuple::MakeTmpBinary(OPSHR, type, wide,
@@ -320,24 +362,14 @@ bool MscAvoidStoreForwardStalls(tagFUNC *func)
                                                  Tuple::InsertBefore, t);
                 else
                     value = Tuple::MakeTmpUnary(OPASSIGN, type, wide, Tuple::InsertBefore, t);
-                src = Tuple::ReplaceSrc(t, src,
-                                        Tuple::MakeReg(OPREG, src->type,
-                                                       SymMakeEquiv(value->dst->sym, src->type, src->type.get_size(), 0),
-                                                       value->dst->sym));
+                tagSYM *piece = SymMakeEquiv(SymOf(value->dst), src->type, src->type.get_size(), 0);
+                src = Tuple::ReplaceSrc(t, src, Tuple::MakeReg(OPREG, src->type, piece, SymOf(value->dst)));
                 changed = true;
-            }
-        } else if (KindOf(t) == 0x17) {
-            for (Tuple *reference = t->references; reference; reference = reference->next)
-                reference->sym->lastStore = t;
-        } else if (KindOf(t) == 0x1a) {
-            if (t->label->labelFlags & 4) {
-                barrier = index;
-                MscAvoidBackArcStoreForwardStall(t, index);
             }
         }
     }
 
-    for (SymChunk *chunk = tls_11534->chunks; chunk; chunk = chunk->next)
+    for (SymChunk *chunk = tls_0.symPool->chunks; chunk; chunk = chunk->next)
         for (tagSYM *s = &chunk->first; s < chunk->end; s++)
             if (s->kind != 0x10)
                 s->lastStore = 0;

@@ -100,10 +100,34 @@ __declspec(thread) ThreadState tls_0;
 extern const TupleType g_103fa13c;
 
 char *getmem(unsigned pool, unsigned size);
-Tuple *WvmGetQuestionOpDef(tagSYM *sym, Tuple *def, Tuple **after);
+enum { KIND_RETURN = 0xf, KIND_BRANCH = 0x11, KIND_LABEL = 0x1a, KIND_CODEADDR = 4 };
 
-// Two callees that stand here for the whole-program link: it sees that the first keeps edx, and that the second does
-// not read its second argument.
+// The kind and the flags of a tuple are read through these everywhere: the assertion after the read keeps the byte in a
+// register of its own until the registers are given out, although it ends up in a compare with memory (docs/codegen.md,
+// "Reading fields"). For the flags it takes the reference as well, or the last loop gets other registers.
+static __forceinline unsigned char KindOf(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(t != 0);
+    return kind;
+}
+static __forceinline unsigned char KindOf(LabelSym *label)
+{
+    unsigned char kind = label->kind;
+    __assume(label != 0);
+    return kind;
+}
+static __forceinline unsigned char FlagsOf(Tuple *t)
+{
+    auto &flags = t->flags;
+    __assume(&flags != 0);
+    return flags;
+}
+
+// Three callees with their matched bodies, for the whole-program link: from src/interf/asmalias.cpp,
+// src/tuple/list_edits.cpp and src/mdmiscw/subq_100f1d30.cpp. It sees that SymSetAddrTaken keeps edx, that Remove does
+// not read its second argument, and that WvmGetQuestionOpDef writes nothing but its last argument, so that the caller
+// can read `use` and `firstDef` of the temporary again after the call.
 __declspec(noinline) void SymSetAddrTaken(tagSYM *sym)
 {
     if (!(sym->flags & 2))
@@ -118,7 +142,84 @@ __declspec(noinline) void Tuple::Remove(Tuple *t, int)
     Free(t);
 }
 
-// The assertion after the read keeps the byte in a register of its own (docs/codegen.md, "Reading fields").
+// A call or another instruction the search must not cross.
+static __forceinline int IsFence(Tuple *t)
+{
+    unsigned opcode = t->opcode;
+    return opcode == 0x54b || opcode == 0x551 || opcode == 0x581 || opcode == 0x57a || opcode == 0x5d4;
+}
+
+// The second definition of a temporary with two, or 0; in *out what to put an instruction after, or 0.
+__declspec(noinline) Tuple *__fastcall WvmGetQuestionOpDef(tagSYM *s, Tuple *def, Tuple **out)
+{
+    Tuple *t = def->next;
+    Tuple *br = 0;
+    Tuple *lab = 0;
+
+    if (t == 0)
+        return 0;
+    for (; t != 0; t = t->next) {
+        unsigned char kind = t->kind;
+        if (kind == KIND_BRANCH) {
+            if (br != 0)
+                return 0;
+            br = t;
+        } else if (kind == KIND_LABEL) {
+            if (lab != 0)
+                return 0;
+            lab = t;
+        } else {
+            if (kind == KIND_RETURN || IsFence(t))
+                return 0;
+            if (t->opcode == 0x5c8 && t->src->sym->base == s)
+                return 0;
+            if (t->opcode == 0x5ce && t->src->sym->base == s)
+                break;
+        }
+    }
+    if (br == 0 || KindOf(br->src) != KIND_CODEADDR)
+        return 0;
+    if (br->opcode == 0x627 || br->opcode == 0x63f) {
+        if (lab == 0)
+            return 0;
+    } else if (lab != 0) {
+        return 0;
+    }
+
+    Tuple *p = t->next;
+    for (;; p = p->next) {
+        if (p == 0)
+            return 0;
+        unsigned char kind = p->kind;
+        if (kind == KIND_BRANCH || kind == KIND_RETURN || IsFence(p))
+            return 0;
+        if (kind == KIND_LABEL)
+            break;
+    }
+    if (p->sym != br->src->sym)
+        return 0;
+    if (lab == 0) {
+        *out = br;
+        return t;
+    }
+
+    for (p = def->prev; p != 0; p = p->prev) {
+        unsigned char kind = p->kind;
+        if (kind == KIND_BRANCH) {
+            Tuple *target = p->src;
+            if (target->kind != KIND_CODEADDR || target->label->kind != 3 || target->label->label != lab ||
+                lab->src->next != 0)
+                return 0;
+            *out = 0;
+            return t;
+        }
+        if (kind == KIND_LABEL || kind == KIND_RETURN || IsFence(p))
+            return 0;
+    }
+    return 0;
+}
+
+// The same for two single reads.
 static __forceinline unsigned char DepthOf(Tuple *t)
 {
     unsigned char depth = t->depth;
@@ -140,33 +241,12 @@ static __forceinline void SetAddrTaken(tagSYM *sym)
         sym->flags |= 2;
 }
 
-// The original reads these two again for every test, into a register; a plain member would be compared in memory.
-static __forceinline unsigned FirstOf(tagSYM *s) { return *(volatile unsigned *)&s->firstDef; }
-static __forceinline unsigned LastOf(tagSYM *s) { return *(volatile unsigned *)&s->use; }
-
 static __forceinline bool IsOutside(Tuple *label, tagSYM *s)
 {
-    if (label->number < FirstOf(s))
-        return true;
-    if (label->number > LastOf(s))
-        return true;
-    return false;
+    return label->number < s->firstDef || label->number > s->use;
 }
 
-static __forceinline bool Overlaps(tagSYM *o, tagSYM *s)
-{
-    if (o->use < s->firstDef)
-        return false;
-    if (o->firstDef > s->firstDef && o->use > s->use)
-        return true;
-    if (o->firstDef < s->firstDef && o->use < s->use)
-        return true;
-    if (o->firstDef < s->secondDef && s->secondDef < o->use)
-        return true;
-    return false;
-}
-
-// @ 0x100f10d0 open 95% regalloc: the calls, constants and conditions agree and the frame has the original's size; what is left is registers (table in ebx and the label list in edx in the numbering loop, s in ebx, def spilled above secondDef) and the block order (the loops are rotated by placement, two asserts sit in the middle, which stops the search). reg lines for s, inner, table, secondDef and list, prio lines and fit were tried: each fixes its loop and moves another variable; so were guessed counts with reg and prio lines by annealing (about 6,500 builds), which came no nearer than some 50 lines of other registers
+// @ 0x100f10d0 forced 0,1,17,2,3,4,5,6,7,8,9,10,16,18,19,154,11,12,13,14,15,20,52,21,22,23,24,25,26,50,51,48,49,34,30,31,32,33,53,54,55,56,57,60,61,62,63,64,65,66,68,77,78,79,80,82,83,144,145,146,67,69,70,71,72,76,27,29,84,85,86,87,88,89,90,92,93,106,107,113,114,115,116,117,118,119,128,129,130,133,134,135,137,120,124,125,126,127,108,109,110,111,112,58,59,81,139,140,138,141,142,148,150,151,147,152,153~,73,74,75~,35,46,47,36,37,38,39,45,40,42,44,149,121,122,123,131,132,91,28,41,43,136/94,95,96,97,98,99,100,101,102,103,104,105,143
 void WvmEliminateTmps(tagFUNC *func)
 {
     tagSYM *tmps = 0;
@@ -200,7 +280,7 @@ void WvmEliminateTmps(tagFUNC *func)
 
     unsigned n = 1;
     for (Tuple *t = func->blocks->first->first; t; t = t->next) {
-        if (t->flags & 1) {
+        if (FlagsOf(t) & 1) {
             switch (t->opcode) {
             case 0x5c8: {
                 tagSYM *sym = t->src->sym->base;
@@ -238,21 +318,20 @@ void WvmEliminateTmps(tagFUNC *func)
                 break;
             }
             n++;
-        } else if (t->kind == 0x1a) {
+        } else if (KindOf(t) == KIND_LABEL) {
             t->number = n;
             n++;
         }
     }
 
-    // One variable for two lists, first the sorted temporaries and then the labels: the original keeps both in one
-    // stack slot.
-    void *list = 0;
+    // The temporaries that may go, sorted by the distance from the definition to the use.
+    tagSYM *sorted = 0;
     tagSYM *rest;
     for (tagSYM *tmp = tmps; tmp; tmp = rest) {
         rest = tmp->link;
         if (!(tmp->flags & 2) && tmp->defs <= 2 && tmp->uses == 1) {
             unsigned distance = tmp->use - tmp->firstDef;
-            tagSYM **link = (tagSYM **)&list;
+            tagSYM **link = &sorted;
             tagSYM *p;
             while ((p = *link) != 0 && distance > p->use - p->firstDef)
                 link = &p->link;
@@ -260,26 +339,26 @@ void WvmEliminateTmps(tagFUNC *func)
             *link = tmp;
         }
     }
-    tagSYM *sorted = (tagSYM *)list;
     if (!sorted)
         return;
 
     Tuple **table = (Tuple **)getmem(8, n * sizeof(Tuple *));
-    list = 0;
+    BackLabel *list = 0;
     unsigned at = 1;
     for (Tuple *instr = func->blocks->first->first; instr; instr = instr->next) {
-        if ((instr->flags & 1) || instr->kind == 0x1a) {
+        if ((FlagsOf(instr) & 1) || KindOf(instr) == KIND_LABEL) {
             table[at] = instr;
-            if (instr->kind == 0x11 && instr->src->kind == 4 && instr->src->label->kind == 3) {
+            if (KindOf(instr) == KIND_BRANCH && KindOf(instr->src) == KIND_CODEADDR
+                && KindOf(instr->src->label) == 3) {
                 Tuple *label = instr->src->label->label;
                 if (label->number < at) {
-                    BackLabel *known = (BackLabel *)list;
+                    BackLabel *known = list;
                     while (known && known->label != label)
                         known = known->next;
                     if (!known) {
                         known = (BackLabel *)getmem(8, sizeof(BackLabel));
                         known->label = label;
-                        known->next = (BackLabel *)list;
+                        known->next = list;
                         list = known;
                     }
                 }
@@ -291,13 +370,13 @@ void WvmEliminateTmps(tagFUNC *func)
     tagSYM *done = 0;
     tagSYM *following;
     for (tagSYM *s = sorted; s; s = following) {
-        Tuple *use = table[s->use];
         following = s->link;
+        Tuple *use = table[s->use];
         if (use->next->opcode == 0x621 && !tls_0.field_dcf4)
             continue;
         if (DepthOf(use))
             continue;
-        if ((use->flags & 1) && (use->src->operandFlags & 0x100))
+        if ((FlagsOf(use) & 1) && (use->src->operandFlags & 0x100))
             continue;
         Tuple *def = table[s->firstDef];
         if (s->defs == 0)
@@ -314,13 +393,15 @@ void WvmEliminateTmps(tagFUNC *func)
 
         // Two ranges may lie one inside the other, but not overlap.
         tagSYM *o;
-        unsigned last = LastOf(s);
         for (o = done; o; o = o->link) {
-            if (o->firstDef > last)
+            if (o->firstDef > s->use || o->use < s->firstDef)
                 continue;
-            if (Overlaps(o, s))
+            if (o->firstDef > s->firstDef && o->use > s->use)
                 break;
-            last = LastOf(s);
+            if (o->firstDef < s->firstDef && o->use < s->use)
+                break;
+            if (o->firstDef < s->secondDef && s->secondDef < o->use)
+                break;
         }
         if (o)
             continue;
@@ -328,18 +409,18 @@ void WvmEliminateTmps(tagFUNC *func)
         int branches = 0;
         Tuple *walk;
         for (walk = def; walk != use; walk = walk->next) {
-            if (walk->kind == 0x11) {
-                if (walk->src->kind == 4 && walk->src->label->kind == 3) {
+            if (KindOf(walk) == KIND_BRANCH) {
+                if (KindOf(walk->src) == KIND_CODEADDR && KindOf(walk->src->label) == 3) {
                     Tuple *join = walk->src->label->label;
                     if (IsOutside(join, s))
                         break;
                     branches++;
                 }
-            } else if (walk->kind == 0xf || walk->opcode == 0x551 || walk->opcode == 0x54b || walk->opcode == 0x581
-                       || walk->opcode == 0x57a || walk->opcode == 0x5d4) {
+            } else if (KindOf(walk) == KIND_RETURN || walk->opcode == 0x551 || walk->opcode == 0x54b
+                       || walk->opcode == 0x581 || walk->opcode == 0x57a || walk->opcode == 0x5d4) {
                 break;
-            } else if (walk->kind == 0x1a) {
-                BackLabel *back = (BackLabel *)list;
+            } else if (KindOf(walk) == KIND_LABEL) {
+                BackLabel *back = list;
                 while (back && back->label != walk)
                     back = back->next;
                 if (back)
@@ -354,7 +435,7 @@ void WvmEliminateTmps(tagFUNC *func)
             continue;
 
         for (Tuple *inner = def->next; inner != use; inner = inner->next)
-            if (inner->flags & 1)
+            if (FlagsOf(inner) & 1)
                 inner->depth++;
         s->link = done;
         done = s;
@@ -368,7 +449,7 @@ void WvmEliminateTmps(tagFUNC *func)
     if (done) {
         int deepest = func->maxStack;
         for (Tuple *deep = func->blocks->first->first; deep; deep = deep->next)
-            if ((deep->flags & 1) && deep->depth > deepest)
+            if ((FlagsOf(deep) & 1) && deep->depth > deepest)
                 deepest = deep->depth;
         func->maxStack = deepest;
         for (tagSYM *gone = done; gone; gone = gone->link) {
