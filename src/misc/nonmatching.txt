@@ -1,4 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+100b7520  open  94% regalloc: whole body, compare tree and logic checked path by path; left are registers and slots (func stored at the entry in the original, `replicate` in bl in case 0x73e, no zero kept in a register in case 0x151) and the block order (3317 of the original's bytes are a cold piece)
 1013fa90  open  83% (whole hot+cold body; 35/37 calls exact, AddToGroups 3->1 and FindNext 2->1 merged by /O1; remaining diffs: PGO hot/cold split, 0x32a..0x345 jtbl, push/pop vs mov imm)
 1018ed30  open  93% regalloc: with reg _symbol$1 ebx, _sym$1#4 ecx, t796 ebx and _t$1#1 ecx all but 6 instructions agree in some order; left: the original copies `yes` to eax before it reads `no`, it stores `negation` once after the if instead of in both arms, and it leaves out the zero for MakeIntrinsic's first argument; second variables, cursors, out-parameters, a helper that returns the negation, memory reads, and spill and prio at any place did not give the first two
 101b59f5  open  other: a compiler-generated SEH epilogue, not expressible in C++

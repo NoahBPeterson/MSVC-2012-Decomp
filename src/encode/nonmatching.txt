@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-1011bd10  open  87% regalloc: whole body; the original keeps t in esi, next in edi and `offset` in ebx with a copy in memory, c2 keeps t in ebx, `offset` in edi and `next` in memory here, which also moves the reloads. With t, next and `offset` forced there and 20 more register and priority lines about 220 of 563 instructions still differ. The entry reads the state through one pointer, as the original does; the original also tests DeferSymbolEmission a second time there
