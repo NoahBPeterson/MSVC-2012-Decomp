@@ -1,5 +1,5 @@
 // build: ltcg
-// @ 0x1016f610 open 91% regalloc: with `speed off; counts entry=1000000000 fill; conv Init dead=3; cse L58#1 off` the same blocks and calls, 27 instructions apart by a walk from the entry; six register and spill lines (the zero and the sizes compared, two temporaries spilled) bring it to 15. Left: the constant 0x180 in ebx beside a and b, both halves of `bit` in edx and eax for the comparisons with diff, left->next computed again and not stored, the order of the two size masks, and the block order
+// @ 0x1016f610 forced 0,3,4,5,10,11,7,8,9,12,17,18,19,20,21,13,15,1,2,16,28,29,23,24,25,26,27,35,36,37,38,39,41,42,43,44,45,65,47,48,49,50,51,66,67,68,69,54,71,55,56,57,60,61,62,6,14,22,70,63,64,58,59,52,53,30,31,32,33,34,40,46,72; speed off; counts entry=1000000000 fill; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; cse L58#1 off; reg _b$1#1 ecx; reg s1346 ecx; reg s1424 edx; reg s1425 ecx; reg t1008 ecx; recalcload _low$1 off; recalcload _low$2 off; reg _low$1#1 ecx; recalcload _high$2 off; reg _bit$1#1 edx; prio _bit$2 last; slot _a$1$3643 -36; slot _compared$1$3647 -40; slot _low$1$3737 -40; slot _low$2$3738 -32; slot $T3049 -32; slot $T3504 -32; slot $T3597 -32; slot _high$2$3740 -36; slot _mask$3078 -32; slot _mask$3144 -32; slot _mask$3159 -32; slot @20 -32; slot @21 -32; slot @22 -32; slot @23 -32; slot @24 -32; order 20 6 < 3
 // OptSingleBitQop: (x & single-bit ? a : b) where a and b differ in one bit -
 // compute the result with shifts, masks and an or.
 
@@ -72,7 +72,8 @@ __int64 OptLog2(unsigned __int64);
 // The mask is kept in a local and returned by value: that keeps the `and` (docs/codegen.md).
 static __forceinline int KindIn(Tuple *t, int kinds)
 {
-    int mask = (1 << t->kind) & kinds;
+    unsigned char kind = t->kind;
+    int mask = (1 << kind) & kinds;
     if (!mask)
         return 0;
     return mask;
@@ -111,17 +112,17 @@ Tuple *OptSingleBitQop(Tuple *t, Tuple *parent)
         return 0;
     Tuple *a, *b;
     if (t->field_3c == 2) {
-        b = c->next;
-        a = b->next;
+        a = NextOf(NextOf(c));
+        b = NextOf(c);
     } else if (t->field_3c == 1) {
-        a = c->next;
-        b = a->next;
+        b = NextOf(NextOf(c));
+        a = NextOf(c);
     } else {
         return 0;
     }
     if (!IsConst(b) || !IsConst(a))
         return 0;
-    __int64 diff = Value(a) ^ Value(b);
+    __int64 diff = Value(b) ^ Value(a);
     if (diff != 0 && !IsSingleBit(diff))
         return 0;
     Tuple *x = c->src;
@@ -157,7 +158,7 @@ Tuple *OptSingleBitQop(Tuple *t, Tuple *parent)
         x = OptInsertConvert(x, 0, type);
     __int64 low = Value(b), high = Value(a);
     if (high & low) {
-        Tuple *common = Tuple::MakeIntConst(type, low & high);
+        Tuple *common = Tuple::MakeIntConst(type, high & low);
         x = Tuple::MakeTmpBinary(0x532, type, x, common, 0, 0);
         if (!((1 << x->kind) & 0xffe)) {        // not IsLeaf: the original has a `test` here
             Tuple::DetachInstrMemRefRegs(x);

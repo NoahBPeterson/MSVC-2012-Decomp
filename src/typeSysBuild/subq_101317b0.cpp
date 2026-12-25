@@ -1,6 +1,6 @@
 // build: ltcg /EHs-c-
 #define _HAS_EXCEPTIONS 0
-// @ 0x101317b0 open 91% regalloc: whole body, for speed. With counts entry=1000000 L11#1=1/10 L41#2=1000/0 fill, frame align pad and the cold arms of the inlined helpers at no executions (counts lines of their own) the frame and nearly every instruction agree; registers, the spills that follow from them and the block order are left. Tried: a hill climb over the counts of every branch, fit from there, the order of declarations in GetOrAddNode and TestAndSetBit
+// @ 0x101317b0 forced 0,1,2,3,4,5,16,6,15,7,8,69,9,10,11,12,13,14,17,18,45,19,20,21,47,22,77,81,46,23,26,27,28,29,30,31,32,33,34,55,56,57,58,59,83,61,62,75,36,37,38,39,40,54,42,51,24,25,41,43,44,85,35,63,64,65,66,67,68,48,49,50,52,53,84,60,82,78,74,73,79,80/70,86,87,88,91,71,72,90,76,89,92,93; lines docs/forced/101317b0.txt
 // TypeSystem::TransitiveClosure::ComputeTransitiveClosureCore from typeSysBuild.obj: from the type indices of a set,
 // finds every primitive type they reach, by walking the records with a work list.
 #include "pool.h"
@@ -114,12 +114,13 @@ public:
     }
     __forceinline unsigned _Hashval(const _Kty &_Keyval) const
     {
-        const unsigned char *_Bytes = (const unsigned char *)&_Keyval; // FNV-1a; the library's loop over them, unrolled
-        unsigned _Num = (0x811c9dc5 ^ _Bytes[0]) * 0x1000193;
-        _Num = (_Num ^ _Bytes[1]) * 0x1000193;
-        _Num = (_Num ^ _Bytes[2]) * 0x1000193;
-        _Num = (_Num ^ _Bytes[3]) * 0x1000193;
-        _Num &= _Mask;
+        const unsigned char *_Bytes = (const unsigned char *)&_Keyval; // FNV-1a
+        unsigned _Val = 0x811c9dc5;
+        for (unsigned _Next = 0; _Next < sizeof(_Kty); ++_Next) {
+            _Val ^= _Bytes[_Next];
+            _Val *= 0x1000193;
+        }
+        unsigned _Num = _Val & _Mask;
         if (_Maxidx <= _Num)
             _Num -= (_Mask >> 1) + 1;
         return _Num;
@@ -185,13 +186,15 @@ static __forceinline tagSBV *GetOrAddNode(tagBV *set, unsigned long bit)
     *link = node;
     return node;
 }
-static __forceinline int TestAndSetBit(tagBV *set, unsigned long bit)
+static __forceinline unsigned char TestAndSetBit(tagBV *set, unsigned long bit)
 {
     tagSBV *node = GetOrAddNode(set, bit);
     BitWord old = node->bits;
     BitWord mask = BIT_masks[bit & 63];
-    node->bits = old | mask;
-    return (old & mask) != 0;
+    node->bits |= mask;
+    if (old & mask)
+        return 1;
+    return 0;
 }
 
 struct lfFieldList; struct lfVBClass; struct lfArray; struct lfEnum; struct lfProc;
@@ -308,6 +311,7 @@ tagBV *TransitiveClosure::ComputeTransitiveClosureCore(tagBV *types, IndexMap *m
         workList->pop_back();
         if (TestAndSetBit(primitives, ti))
             continue;
+        unsigned key = ti;
         int recordSize;
         const lfEasy *record = GetTypeRecord(ti, &recordSize);
         int size = recordSize;
@@ -390,7 +394,6 @@ tagBV *TransitiveClosure::ComputeTransitiveClosureCore(tagBV *types, IndexMap *m
         }
         if (visitor.size > maxSize)
             maxSize = visitor.size;
-        unsigned key = ti;
         IndexMap::iterator it = declarations->find(key);
         if (it != declarations->end() && it->second != ti)
             AddToWorkList(it->second);

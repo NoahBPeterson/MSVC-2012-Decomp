@@ -1,16 +1,16 @@
-// build: ltcg /GS
+// build: /Ot /GS
 // Encodes a function's instructions into the object file's code and data (encode.obj).
-#include <intrin.h>
 #include "accessors.h"
 
 CHECKED_READ(line)
+CHECKED_READ(sourceLine)
 
 class ValidateNoWorkerWrite {
 };
 template<class T, class V> class AccessControlled {
     T value;
 public:
-    operator T() const { return value; }
+    __forceinline operator T() const { return value; }
 };
 
 struct tagSOURCEHASH;
@@ -98,10 +98,9 @@ struct tagLINERANGE {
     int file;                   // 14
 };
 
-// The thread's state starts at offset 8 of its block. The link of this file alone shows offsets in the block, so the
-// block is laid out here.
-struct ThreadState {
-    char field_8[0x58f0 - 8];
+// The thread's block, with the fields this function uses.
+struct ThreadBlock {
+    char field_0[0x58f0];
     unsigned char mark;         // 58f0
     char field_58f1[0xdcb0 - 0x58f1];
     int sourceLine;             // dcb0
@@ -114,11 +113,16 @@ struct ThreadState {
     char field_11550[0x123f4 - 0x11550];
     int isManaged;              // 123f4: the function becomes IL
 };
-struct ThreadBlock {
-    int field_0[2];
-    ThreadState state;
-};
-__declspec(thread) ThreadBlock tls_0;
+extern __declspec(thread) ThreadBlock tls_0;
+
+// The assertion after the read keeps the read in front of the test of the count in Append.
+static __forceinline unsigned char MarkOfThread()
+{
+    ThreadBlock *thread = &tls_0;
+    unsigned char mark = thread->mark;
+    __assume(thread != 0);
+    return mark;
+}
 
 class SymbolEmission {
 public:
@@ -131,6 +135,7 @@ extern AccessControlled<void (__fastcall *)(tagSYMBOL *), ValidateNoWorkerWrite>
 extern const unsigned short g_10016428[];
 
 extern "C" __declspec(dllimport) void *__cdecl memcpy(void *, const void *, unsigned);
+#pragma function(memcpy)
 extern "C" void *__cdecl memset(void *, int, unsigned);
 int decode(tagFUNC *, Tuple *, char *, long, int, tagSYMBOL *, DATABUF *);
 int WvmDecode(Tuple *, char *, long, int, DATABUF *);
@@ -143,12 +148,6 @@ long WvmEmitEHTable(tagFUNC *, long, DATABUF *);
 void PogoRecordSegmentSize(tagSYMBOL *, long);
 void __declspec(noreturn) assert(const unsigned short *, int);
 
-// The address of the state gets out, so that c2 reads it again after a store through a pointer.
-__declspec(noinline) ThreadState *StateOfThread()
-{
-    return &tls_0.state;
-}
-
 __forceinline void DATABUF::Append(const char *bytes, unsigned count, unsigned char marked)
 {
     if (count) {
@@ -156,11 +155,12 @@ __forceinline void DATABUF::Append(const char *bytes, unsigned count, unsigned c
         mark = marked;
         if (count > size - start)
             assert(g_10016428, 0xc68);
+        const char *from = bytes;
+        unsigned left = count;
         char *to = data + start;
         if (count <= 8) {
-            unsigned left = count;
             do {
-                *to++ = *bytes++;
+                *to++ = *from++;
             } while (--left);
         } else {
             memcpy(to, bytes, count);
@@ -169,8 +169,7 @@ __forceinline void DATABUF::Append(const char *bytes, unsigned count, unsigned c
     }
 }
 
-#pragma optimize("t", on)      // the original is compiled for speed (it was hot in the profile)
-// @ 0x100c0a30 open 91% regalloc: `frame align pad; reg _func$GSCopy$1 esi; reg t888 ebx; spill _offset$1; reg _lastLine$1 edx; reg t893 edx; reg t854 cl; reg s1023 esi; spill _to$1; reg _out$1 eax; reg _homeEnd$1#1 eax; reg _left$1#1 ebx; reg t844 ecx; reg _offset$1 eax; spill s1034` puts the thread block into ebx and func into esi as in the original (the name is _func$GSCopy$1: lines for _func$1 are not reached) and brings the instructions that differ from about 180 to 48; left are mostly the inlined Append (out in esi, count in memory and copied to ecx for the size test, itself counted down), the frame 8 bytes too large, and the block order
+// @ 0x100c0a30 open 91% frame: with `0,1,2,3,4,5,6,15,16,17,29,31,32,33,34,35,36,38,39,65,66,40,7,8,10,12,18,19,20,23,24,25,27,28,63,46,47,48,49,50,52,59,61,62,64,68,70,82,83,89,11,21,22,37,30,51,60,71,72,73,74,75,76,77,78,79,81,53,54,55,56,58,9,26,57,69,80/13,14,41,42,43,44,45,67,84,85,86,87,88; frame align pad; conv ?decode@@YIHPAUtagFUNC@@PAVTuple@@PADJHPAUtagSYMBOL@@PAUDATABUF@@@Z dead=0; conv ?WvmEmitFunctionHeader@@YIHPAUtagFUNC@@JPAUDATABUF@@@Z dead=1; reg _func$GSCopy$1#1 esi; reg _count$1#1 edx; reg _start$1 ecx; reg _to$1 eax; reg _left$1#1 edx; reg _from$1#1 esi; reg _count$1#2 ecx; reg _lastLine$1 edx; spill _homeEnd$1; reg _lastLine$1#1 ecx; prio _out$1 last; reg _out$1#4 edx; reg _out$1#1 ebx; reg t899 ecx; reg t939#1 edx; reg s1073#1 ecx; reg t886#1 ecx; reg t887#1 eax; prio _count$1 last; reg _offset$1#1 eax; reg _offset$1#2 eax; reg _offset$1#3 eax; reg _offset$1#4 ecx; reg _offset$1#6 ecx; reg _offset$1#7 ecx` every instruction, register, branch and block is the original's (1292 bytes of 1300); left is one thing: `home` and `otherEnd` have each other's stack slot (the 8 bytes are the shorter offsets and an alignment). c2 sorts equal slots by where the third use of each local stands in the block order, and the original's order needs the third use of `line` in front of that of `otherEnd`: try the entry case in front of the segment-change case in the switch
 void Encode(tagFUNC *func)
 {
     int saved78 = func->field_78;
@@ -186,25 +185,25 @@ void Encode(tagFUNC *func)
     tagSYMBOL *segment = 0;
     unsigned long line = 0;
     int lastLine = 0;
+    tls_0.sourceLine = 0;
     int lastFile = 0;
     long offset = -1;
     long header;
     char code[0x40];
 
-    tls_0.state.sourceLine = 0;
     for (Tuple *t = func->graph->first->first; t; t = t->next) {
-        tls_0.state.line = t->line;
+        tls_0.line = t->line;
         if (Read_line(t))
-            tls_0.state.sourceLine = Read_line(t) + func->firstLine;
+            tls_0.sourceLine = Read_line(t) + func->firstLine;
 
         if ((t->flags & TUPLE_IS_INSTR) && Read_line(t)) {
-            tls_0.state.sourceLine = Read_line(t) + func->firstLine;
-            if (lastLine != tls_0.state.sourceLine) {
-                lastLine = tls_0.state.sourceLine;
+            tls_0.sourceLine = Read_line(t) + func->firstLine;
+            if (lastLine != tls_0.sourceLine) {
+                lastLine = tls_0.sourceLine;
                 tagLINERANGE *range = LinVirtualToLineRange(lastLine);
                 int file;
                 if (range) {
-                    tls_0.state.lineRange = range;
+                    tls_0.lineRange = range;
                     file = range->file;
                 } else {
                     file = 0;
@@ -231,25 +230,23 @@ void Encode(tagFUNC *func)
                     special = LINE_STEP_INTO;
                 }
                 if (special) {
-                    int source = tls_0.state.sourceLine;
-                    tls_0.state.sourceLine = LinSetLinenum(special);
+                    int source = tls_0.sourceLine;
+                    tls_0.sourceLine = LinSetLinenum(special);
                     int first = func->firstLine;
-                    if ((unsigned)(tls_0.state.sourceLine - first) > 0xffff) {
+                    if ((unsigned)(tls_0.sourceLine - first) > 0xffff) {
                         t->line = 0xffff;
                     } else {
-                        int relative = *(volatile int *)&tls_0.state.sourceLine - first;
-                        __assume(relative <= 0xffff);
-                        t->line = relative;
+                        t->line = Read_sourceLine(&tls_0) - first;
                     }
-                    tls_0.state.sourceLine = source;
+                    tls_0.sourceLine = source;
                 }
             }
             int count;
-            if (tls_0.state.isManaged)
+            if (tls_0.isManaged)
                 count = WvmDecode(t, code, offset, 1, out);
             else
                 count = decode(func, t, code, offset, 1, segment, out);
-            out->Append(code, count, *(volatile unsigned char *)&tls_0.state.mark);
+            out->Append(code, count, MarkOfThread());
             offset += count;
             break;
         }
@@ -279,20 +276,20 @@ void Encode(tagFUNC *func)
                 tagSOURCEHASH *hash = 0;
                 line = LinVirtualToPhysicalExtended(Read_line(t) + func->firstLine, &file, &hash);
                 if (line)
-                    tls_0.state.file = file;
+                    tls_0.file = file;
             }
             offset = entry->position;
             segment = entry->segment;
             out = CoffGetDataBuffer(segment, 1);
             if (offset != (SymbolEmission::DeferSymbolEmission ? out->used : segment->position + out->used)) {
                 long gap = offset - (SymbolEmission::DeferSymbolEmission ? out->used : segment->position + out->used);
-                if (tls_0.state.isManaged)
+                if (tls_0.isManaged)
                     memset(code, 0, gap);
                 else
                     memset(code, 0xcc, gap);
                 out->Write(code, gap);
             }
-            if (tls_0.state.isManaged) {
+            if (tls_0.isManaged) {
                 header = offset;
                 offset += WvmEmitFunctionHeader(func, offset, out);
             }
@@ -310,7 +307,7 @@ void Encode(tagFUNC *func)
     func->field_74 = saved74;
     func->field_78 = saved78;
     func->field_7c = saved7c;
-    if (tls_0.state.isManaged && (func->flags & FUNC_EH)) {
+    if (tls_0.isManaged && (func->flags & FUNC_EH)) {
         int pad = (4 - offset % 4) % 4;
         for (int i = 0; i < pad; i++)
             code[i] = 0;
@@ -320,9 +317,6 @@ void Encode(tagFUNC *func)
     CoffGetDataBuffer(home, 1);
     obj_entryend(symbol);
     if (PogoMasterFlag == 2 && PogoPagePacker && !(func->flags & FUNC_PAGE_PACKED)) {
-        if (!otherLabel)
-            homeEnd = offset - func->symbol->position;
-        PogoRecordSegmentSize(symbol, homeEnd);
+        PogoRecordSegmentSize(symbol, (otherLabel ? homeEnd : offset) - func->symbol->position);
     }
 }
-#pragma optimize("", on)
