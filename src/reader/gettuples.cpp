@@ -693,7 +693,7 @@ struct NodeQueue : NodeDeque {
         {
             const NodeQueue *owner = (const NodeQueue *)Container();
             unsigned size = owner->_Mapsize;
-            _ReadWriteBarrier();
+            _ReadWriteBarrier();        // a guess: the original reads the size before it works out the block
             unsigned at = offset;
             unsigned block = at / 4;
             __assume(block < 0x40000000);
@@ -907,7 +907,7 @@ static __forceinline Tuple *MakeLabelRef(LabelTuple *label, int count)
     CodeAddrTuple *t = AllocateTuple<CodeAddrTuple>();
     t->opcode = 0x506;
     t->symbol = label->symbol;
-    volatile int &branches = label->symbol->branchCount;
+    volatile int &branches = label->symbol->branchCount;    // the original stores it back even where 0 is added
     branches += count;
     return t;
 }
