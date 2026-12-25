@@ -120,14 +120,15 @@ struct ThreadState { int field_0[2]; EmitState state; };
 // Defined here, so that the link puts it at the start of the thread block.
 __declspec(thread) ThreadState tls_0;
 
-// Appends a four-byte integer to a list of initialisers.
-#define SET_INT(where, number) \
+// Appends a four-byte integer to a list of initialisers and steps to the place of the next one.
+#define APPEND_INT(where, number) \
     { \
         *where = new_init(INIT_1); \
         (*where)->count = 1; \
         (*where)->size = 4; \
         (*where)->kind = 2; \
         (*where)->value = number; \
+        where = &(*where)->next; \
     }
 
 static __forceinline unsigned char Log2(unsigned n)
@@ -163,15 +164,15 @@ unsigned char AlignmentOf(tagSYMBOL *sym)
 #define SymbolTable() (SymbolEmission::DeferSymbolEmission.value ? &Symtab0 : tls_0.state.symtab)
 
 // count is the number of try blocks in the table.
-// @ 0x1013b200 open 95% regalloc: with speed off, counts that mark the asserts and empty lists as rare, and reg _i$1#1 esi, _i$1#2 ecx, _end$1 ecx, t848 ecx the hot part has the original's order but for 3 bytes; left are the constant 4 of the catchObject size (edx in the original, across the push), the reload of funclet after the pushes, xor esi before mov edx,esp, and the tail the third arm shares
+// @ 0x1013b200 forced speed off; counts entry=1000 L6#2=1/9 L12#1=0/1 L25#1=0/1 L39#1=9/1 L44#1=9/1 L45#1=0/1 L58#1=9/1 L65#1=0/1 L74#1=0/1 fill; reg _i$1#2 ecx; reg t910#1 ecx; prio t826 last; reg t927#4 ecx
 tagSYMBOL *RgnMdMakeTryBlockMap(tagSTATETABLE *table, int count, tagFUNC *func)
 {
     tagREGION **tries = (tagREGION **)_alloca(count * sizeof(tagREGION *));
-    tagREGION **end = tries;
+    int found = 0;
     for (int i = 0; i < table->count; i++) {
         tagREGION *region = table->entries[i].region;
         if (region && region->kind == REGION_TRY)
-            *end++ = region;
+            tries[found++] = region;
     }
     qsort(tries, count, sizeof(tagREGION *), RgnMdTrySortInvertedNesting);
     bool defer = SymbolEmission::DeferSymbolEmission.value;
@@ -202,47 +203,38 @@ tagSYMBOL *RgnMdMakeTryBlockMap(tagSTATETABLE *table, int count, tagFUNC *func)
         for (int j = 0; j < region->handlerCount; j++) {
             tagREGION *handler = region->handlers[j];
             tagFUNC *funclet = handler->funclet;
-            SET_INT(at, handler->adjectives);
-            at = &(*at)->next;
+            APPEND_INT(at, handler->adjectives);
             if (handler->catchType) {
                 at = InitCreateSymbolicSubrec(at, handler->catchType, 0, 4, INIT_2);
             } else {
-                SET_INT(at, 0);
-                at = &(*at)->next;
+                APPEND_INT(at, 0);
             }
             if (handler->catchObject) {
                 if (func->frameRegister->kind == 5) {
-                    SET_INT(at, handler->catchObject->frameOffset);
+                    APPEND_INT(at, handler->catchObject->frameOffset);
                 } else {
                     unsigned base = func->region->frameBase;
                     if (func->flags & 0x4000000)
                         base = func->frameRegister != &tls_0.state.registers[6] ? base : 0;
-                    SET_INT(at, handler->catchObject->frameOffset + base);
+                    APPEND_INT(at, handler->catchObject->frameOffset + base);
                 }
             } else {
-                SET_INT(at, 0);
+                APPEND_INT(at, 0);
             }
-            at = &(*at)->next;
             at = InitCreateSymbolicSubrec(at, funclet->symbol, 0, 4, handlerReference);
             int frame = funclet->frameBytes + 0x10;
-            if (func->field_80 == func->field_84)
-                frame += handler->funclet->savedBytes;
-            else
+            if (func->field_80 != func->field_84)
                 frame += 8;
-            SET_INT(at, frame);
-            at = &(*at)->next;
+            frame += handler->funclet->savedBytes;
+            APPEND_INT(at, frame);
         }
         put_init(handlerHead, handlers);
         to_be_emitted(handlers);
         putsym(SymbolTable(), handlers, PUT_2);
-        SET_INT(tail, region->tryLow);
-        tail = &(*tail)->next;
-        SET_INT(tail, region->tryHigh);
-        tail = &(*tail)->next;
-        SET_INT(tail, region->catchHigh);
-        tail = &(*tail)->next;
-        SET_INT(tail, region->handlerCount);
-        tail = &(*tail)->next;
+        APPEND_INT(tail, region->tryLow);
+        APPEND_INT(tail, region->tryHigh);
+        APPEND_INT(tail, region->catchHigh);
+        APPEND_INT(tail, region->handlerCount);
         tail = InitCreateSymbolicSubrec(tail, handlers, 0, 4, handlerReference);
     }
     put_init(head, map);

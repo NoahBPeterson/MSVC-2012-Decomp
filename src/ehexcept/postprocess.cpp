@@ -33,7 +33,7 @@ class TupleType {
 public:
     unsigned bits;
     TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
 };
 
 struct _eh_info {
@@ -244,8 +244,16 @@ static __forceinline void EndCatch(Tuple *t, _eh_try_info *region, _catch_info *
     LinkBefore(t, end);
 }
 
-// The label that `t` jumps to when it leaves the catch: the one that follows, or the target of the jump that follows.
-static __forceinline Tuple *FindLabelAfter(Tuple *t, Tuple *p, Tuple *&next)
+static __forceinline Tuple *NewLabelAfter(Tuple *t)
+{
+    Tuple *label = Tuple::MakeLabel(newlabel());
+    Tuple::InsertListAfter(t, label);
+    return label;
+}
+
+// The label that `t` jumps to when it leaves the catch: the one that follows, the target of the jump that follows, or
+// a new one.
+static __forceinline Tuple *LabelAfter(Tuple *t, Tuple *p, Tuple *&next)
 {
     for (; p; p = p->next) {
         switch (p->kind) {
@@ -253,7 +261,7 @@ static __forceinline Tuple *FindLabelAfter(Tuple *t, Tuple *p, Tuple *&next)
         case 0x11: case 0x12: case 0x13: case 0x14: case 0x15:
         case 0x1f:
             if (p->opcode != 0x547)
-                return 0;
+                return NewLabelAfter(t);
         case 0x1a:
             if (p->flags & 1) {
                 Tuple *label = p->src->symbol->label;
@@ -264,7 +272,7 @@ static __forceinline Tuple *FindLabelAfter(Tuple *t, Tuple *p, Tuple *&next)
             return p;
         case 0x16:
             if (p->opcode != 0x599)
-                return 0;
+                return NewLabelAfter(t);
             break;
         default:
             p = 0;
@@ -273,7 +281,7 @@ static __forceinline Tuple *FindLabelAfter(Tuple *t, Tuple *p, Tuple *&next)
         if (!p)
             break;
     }
-    return 0;
+    return NewLabelAfter(t);
 }
 
 // The linked Remove discards its second argument.
@@ -291,7 +299,7 @@ __declspec(noinline) ThreadState *StateOfThread()
     return &tls_1b0;
 }
 
-// @ 0x10225080 open 96% regalloc: and esp,-8 is missing without frame align; a Remove body here drops its dead argument, and the scope loop is written after the p loop (closer than inside it). Measured before these two: with frame align on and conv of Remove and MakeLabelRef dead=1 about 19 listing lines differ: registers in case 0x57b (p, `after`, t->except), the copy of the action walk's first load and of the depth loop's test in front of their loops, registers of the `where` loop; tried volatile reads, barriers, accessors, other spellings of the loops and 265 builds of fit. Forcing also reg _src$1 esi, _before$1 ecx, _region$1#2 edi, _finally$1#2 esi and prio _p$1#1 first halves the difference; counts lines that keep the tests of the depth, scopes and p loops at the top bring those loops closer and others further away
+// @ 0x10225080 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,35,34,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,52,53,54,55,56,57,58,59,51~,60,61,62,63,64,66,67,68,69,70,71,72,73,74,75,76,65,77,78,79,80,81,82,84,85,86,87,92,88,89,90,91,93,94,83~,96,97,98,95,99,100,101,102,103,104,105,108,109,110,111,112,117,118,106,107,113,114,115,116,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,143,144,145,146,147,142,148,149,150; frame align on; conv ?MakeLabelRef@Tuple@@SIPAV1@PAV1@H@Z dead=1; counts entry=0 bi@245.0=0:0:0 bi@305.0=0:0:0 bi@349.0=0:0:0 bi@457.0=0:0:0 bi@465.0=0:0:0 bi@529.0=0:0:0 fill; speed off; reg _src$1 esi; reg _region$1#2 edi; reg _p$1#2 edi; reg _before$1 ecx; reg t1790 edx; reg t1838 edx
 void __fastcall postprocess_CxxEH(tagFUNC *func, int phase)
 {
     unsigned short line = 0;
@@ -362,7 +370,7 @@ void __fastcall postprocess_CxxEH(tagFUNC *func, int phase)
             Tuple::Unlink(t);
             Tuple *label = region->label->label;
             label->prev = next->prev;
-            next->prev->next = label;
+            label->prev->next = label;
             t->prev = label;
             label->next = t;
             t->next = next;
@@ -483,12 +491,17 @@ void __fastcall postprocess_CxxEH(tagFUNC *func, int phase)
 
                     // Line markers whose scope ends in the moved range stay behind.
                     TupleList *scopes = 0;
-                    next = t->next;
-                    Tuple *before = next;
-                    Tuple *p;
-                    for (p = next; p; p = p->next) {
-                        if (p == stop)
+                    Tuple *before = t->next;
+                    next = before;
+                    for (Tuple *p = before; p; p = p->next) {
+                        if (p == stop) {
+                            for (; scopes; scopes = scopes->next) {
+                                if (before != scopes->tuple)
+                                    Tuple::MoveBefore(before, scopes->tuple);
+                                before = scopes->tuple;
+                            }
                             break;
+                        }
                         if (p->kind != 0x16)
                             continue;
                         if (p->opcode == 0x598) {
@@ -497,18 +510,14 @@ void __fastcall postprocess_CxxEH(tagFUNC *func, int phase)
                             scope->tuple = p;
                             scopes = scope;
                         } else if (p->opcode == 0x599) {
-                            if (scopes)
+                            if (!scopes) {
+                                if (before != p)
+                                    Tuple::MoveBefore(before, p);
+                            } else {
                                 scopes = scopes->next;
-                            else if (before != p)
-                                Tuple::MoveBefore(before, p);
+                            }
                         }
                     }
-                    if (p)
-                        for (; scopes; scopes = scopes->next) {
-                            if (before != scopes->tuple)
-                                Tuple::MoveBefore(before, scopes->tuple);
-                            before = scopes->tuple;
-                        }
                     Tuple::MoveRangeBefore(skip, next, stop);
                     Tuple::MakeBranch(0x547, 0, moved, 0, 0, Tuple::InsertAfter, t);
                     first = t->next;
@@ -517,11 +526,7 @@ void __fastcall postprocess_CxxEH(tagFUNC *func, int phase)
                 }
             }
 
-            Tuple *label = FindLabelAfter(t, first, next);
-            if (!label) {
-                label = Tuple::MakeLabel(newlabel());
-                Tuple::InsertListAfter(t, label);
-            }
+            Tuple *label = LabelAfter(t, first, next);
             Tuple::AddToBranchList(label, t);
             Tuple::ReplaceSrc(t, t->src, Tuple::MakeLabelRef(label, 0));
             break;
