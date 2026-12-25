@@ -1,4 +1,4 @@
-// build: ltcg /O2 /EHs-c-
+// build: ltcg
 // The symbol lookup by key in a given table. In the global table of a whole-program build a key is one of a module's
 // own keys, which its map translates to a key of the whole program.
 #include "symtab.h"
@@ -36,8 +36,8 @@ public:
         --count;
     }
     void Release();
-    // Release, at the two places where the original has it inlined; each has branch counts of its own.
-    template<int Site> __forceinline void ReleaseInline()
+    // Release, at the three places where the original has it inlined.
+    __forceinline void ReleaseInline()
     {
         if (count > 0) {
             _InterlockedDecrement(&count);
@@ -85,7 +85,7 @@ struct tagSSRMAP {
         unsigned long saved = key;
         if (saved & 0x80000000) {
             result = symbol;
-            mapLock->ReleaseInline<0>();
+            mapLock->ReleaseInline();
         } else {
             result = ModL2SymLook(l2Key);
             if (g_103e81b8) {
@@ -108,13 +108,14 @@ static __forceinline tagSSRMAP *FindEntry(unsigned long key, tagMOD *module)
     if (!module)
         return 0;
     tagSSRMAP **map = ((ModuleKeys *)module)->ssrMap;
+    __assume(map != 0);     // for the registers; that the original has an assertion here is a guess
     tagSSRMAP *entry = map[key & 0x3ff];
     while (entry && (entry->key & 0x7fffffff) != key)
         entry = entry->next;
     return entry;
 }
 
-// @ 0x1011fba0 open 77% regalloc: the source is whole; with frame align on, branch counts for it and its helpers and about 20 register and priority lines only isGlobal is left: c2 keeps it in memory or in esi from its definition on, where the original loads it into esi at three joins; the stack slots follow from that
+// @ 0x1011fba0 forced 0,47,2,3,4,5,6,7,8,9,10,11,12,13,32,15,16,17,18,19,20,21,22,23,45,46,25,26,27,28,29,30,31,14,33,48,49,34,35,1,36,37,38,39,40,41,42,43/24,44,50,51; lines docs/forced/1011fba0.txt
 tagSYMBOL *symtablook(tagMOD *module, tagSYMTAB *table, unsigned long key)
 {
     int isGlobal;
@@ -137,21 +138,25 @@ tagSYMBOL *symtablook(tagMOD *module, tagSYMTAB *table, unsigned long key)
         } else {
             result = ModL2SymLook(key);
         }
+        if (result) {
+            if (locked)
+                lock->ReleaseInline();
+            return result;
+        }
     } else {
         result = table->buckets[key & 0x3ff];
         while (result && result->hash != key)
             result = result->next;
-        if (result && result->field_34 == SYMBOL_ALIAS) {
-            result = symlook(result->aliasKey, module);
-            if (locked)
-                lock->Release();
+        if (result) {
+            if (result->field_34 == SYMBOL_ALIAS) {
+                result = symlook(result->aliasKey, module);
+                if (locked)
+                    lock->Release();
+            } else if (locked) {
+                lock->ReleaseInline();
+            }
             return result;
         }
-    }
-    if (result) {
-        if (locked)
-            lock->ReleaseInline<1>();
-        return result;
     }
     if (locked)
         lock->Release();
