@@ -206,13 +206,21 @@ __declspec(noinline) int MscIsTupCopy(Tuple *t, int mode)
     return IsTupCopy(t, mode);
 }
 
-// The second half can never hold, but the original tests it, at both uses.
+// The second half can never hold, but the original tests it, at both uses. The order matters: with the test for 6 between
+// the two for 2, FgCompareMerge cannot fold them, and PogoOptPeeps, which runs later and only with a profile, puts the
+// second test for 2 in front of the one for 6. So the original has `cmp al, 2 / je / cmp al, 2 / je`.
 static __forceinline int IsSymbol(Tuple *leaf)
 {
-    return KindOf(leaf) == 2 || KindOf(leaf) == 2 && KindOf(leaf) == 6;
+    if (KindOf(leaf) == 2)
+        return 1;
+    if (KindOf(leaf) == 6)
+        if (KindOf(leaf) == 2)
+            return 1;
+    return 0;
 }
 
-// @ 0x100675b0 open 91% other: byte-exact with only the block order forced as soon as c2's FgCompareMerge leaves the doubled tests on body lines 29 and 43 alone, which no c2force line can say yet; without that c2 folds the second test for kind 2 into the first. No spelling tried gives the original's code there, and neither does a guessed profile
+// The profile is a guess, not measured: the odds of four branches, the others filled in from them.
+// @ 0x100675b0 forced 0,1,2,3,4,5,6,179,52,54,55,56,57,58,59,60,63,64,65,66,67,96,95,97,98,117,118,119,120,140,141,169,22,23,24,53~,99,101,102,103,104,105,106,108,109,110,111,112,113,114,115,122,124,128,170,172,173,174,175,176,177,178,142,143,145,147,151,160,162,163,164,165,166,167,168,7,9,10,11,12,13,14,15,16,17,18,19,20,21,94~,121,129,131,132,133,134,135,136,137,138,139,61,62,171~,152,154,155,156,157,158,159,8~,116/25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,100,107,123,125,126,127,130,144,146,148,149,150,153,161; speed off; counts entry=1000 fill L3#1=1000/0 L36#2=1000/0 L43#2=970/30 L57#2=999/1
 void CleanSsaMdUpdateSets(Tuple *t)
 {
     Tuple *dst = t->dst;
