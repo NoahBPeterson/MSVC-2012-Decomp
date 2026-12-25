@@ -377,6 +377,17 @@ The check compares mangled names, so a callee declared with other types is a dif
   used solver-relative addresses. Moving the stores into inline `Reset` methods made the compiler reuse
   the visitor pointer passed to `PostOrderTraversal` for the stores. Only block order then differed.
 
+* Two locals stand in each other's stack slot and little else differs: move their uses before you force `corder`. c2
+  sorts the slots by the number of uses, and among locals with the same number the one that reaches its last use first
+  in the code comes first. The order of the declarations does not matter. So exchange two statements, or two cases of a
+  large `switch`. `Encode` (0x100c0a30): the case for an entry has to stand in front of the one for a segment change;
+  the other way round, `home` and `otherEnd` have each other's slot. `DD_Trapezoidal_Banerjee` (0x100ec300):
+  `a->coefficients` is read before `countA = 0`; read behind it, two integers and two arrays change places. Both are
+  built with `/GS`.
+  Measured with `/O1` on a small function that passes the addresses of two or three `int` locals to calls: the most
+  used one is nearest to `ebp` (with `/GS`, nearest to the buffer below the cookie). Of two with equal use, the one that
+  is finished first is the nearer one with `/GS-` and the farther one with `/GS`. A small `switch` did not react to the
+  order of its cases, because c2 orders the tests itself. How a profile weighs the uses was not measured.
 * Two `push ecx` where one local is used: `int slots[2]; int &count = slots[1];` and pass `&count` (`GetUserVars`).
 * `push ebp / mov ebp, esp / and esp, 0xfffffff8` with the locals addressed from `esp`: the double-aligned frame
   (475 functions of the DLL have it). The compiler only ever makes it when frame pointers may be omitted, so it needs
