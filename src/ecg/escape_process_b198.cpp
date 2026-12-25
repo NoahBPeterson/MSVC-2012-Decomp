@@ -1,4 +1,4 @@
-// build: /O2 /EHs-c-
+// build: ltcg /O2 /EHs-c-
 // Escape analysis of one function: finds the values that reach code the analysis cannot see and records the class
 // types that get out through them, until nothing changes.
 #include "pool.h"
@@ -89,8 +89,26 @@ struct tagFUNC {
     int field_4;
     struct { tagBLOCK *first; } *blocks;
 };
-extern __declspec(thread) int tls_dcf4, tls_114c8;
-extern __declspec(thread) unsigned tls_114dc;   // how many definitions SSA form has
+// The two accessors stand here with their bodies: the link has to see that they leave ecx alone (one of the calls in
+// IsTrackedBase relies on it).
+__declspec(noinline) unsigned char Tuple::get_kind()
+{
+    return kind;
+}
+__declspec(noinline) tagSYM *Tuple::get_reg()
+{
+    return reg;
+}
+// The thread's state, as far as this function reads it.
+struct ThreadState {
+    char field_0[0xdcf4];
+    int optimizing;                             // 0xdcf4: the function is optimised
+    char field_dcf8[0x114c8 - 0xdcf8];
+    int field_114c8;
+    char field_114cc[0x114dc - 0x114cc];
+    unsigned definitionCount;                   // 0x114dc: how many definitions SSA form has
+};
+__declspec(thread) ThreadState tls_0;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern const unsigned long RegAttrib[];
 extern const unsigned __int64 BIT_masks[];
@@ -143,6 +161,7 @@ public:
     _List_node<typename _Alloc_types::value_type> *_Myhead;
     unsigned _Mysize;
 };
+__declspec(noreturn) void __cdecl _Xlength_error(const char *);
 template<class _Ty, class _Alloc> class list : public _List_alloc<false, _List_base_types<_Ty, _Alloc> > {
 public:
     typedef _List_unchecked_const_iterator<_List_val<_List_simple_types<_Ty> > > _Unchecked_const_iterator;
@@ -152,7 +171,30 @@ public:
     __forceinline ~list() { clear(); }
     __forceinline void push_back(const _Ty &_Val) { _Insert(_Unchecked_const_iterator(this->_Myhead), _Val); }
     void clear();
-    template<class _Valty> void _Insert(_Unchecked_const_iterator _Where, _Valty &&_Val);
+    template<class _Valty> __declspec(noinline)
+    _List_node<_Ty> *_Buynode(_List_node<_Ty> *_Next, _List_node<_Ty> *_Prev, _Valty &&_Val)
+    {
+        _List_node<_Ty> *_Pnode = typename _Alloc::template rebind<_List_node<_Ty> >::other().allocate(1);
+        _Pnode->_Next = _Next;
+        _Pnode->_Prev = _Prev;
+        _Pnode->_Myval = _Val;
+        return _Pnode;
+    }
+    __declspec(noinline) void _Incsize(unsigned _Count)
+    {
+        if ((unsigned)-1 / sizeof(_Ty) - this->_Mysize - 1 < _Count)
+            _Xlength_error("list<T> too long");
+        this->_Mysize += _Count;
+    }
+    // With its body (0x1018a8b0): the link has to see that the address of the value does not stay behind.
+    // Only then does `item` below share its stack slot, as in the original.
+    template<class _Valty> __declspec(noinline) void _Insert(_Unchecked_const_iterator _Where, _Valty &&_Val)
+    {
+        _List_node<_Ty> *_Newnode = _Buynode(_Where._Ptr, _Where._Ptr->_Prev, _Val);
+        _Incsize(1);
+        _Where._Ptr->_Prev = _Newnode;
+        _Newnode->_Prev->_Next = _Newnode;
+    }
 };
 } // namespace std
 
@@ -188,7 +230,7 @@ static __forceinline int IsMemoryOperand(Tuple *t)
 // Whether SSA form follows the operand: a variable or memory, but none of the registers it leaves out.
 static __forceinline int IsTracked(Tuple *t)
 {
-    if (!IsSymbolOperand(t) && !IsMemoryOperand(t))
+    if (!(IsSymbolOperand(t) || IsMemoryOperand(t)))
         return 0;
     if (t->kind == 1 && t->reg && t->reg->kind == 1 && (RegAttrib[t->reg->number] & 4))
         return 0;
@@ -198,7 +240,7 @@ static __forceinline int IsTracked(Tuple *t)
 // The same for the base of an address, where the original calls the accessors.
 static __forceinline int IsTrackedBase(Tuple *t)
 {
-    if (!IsSymbolOperand(t) && !IsMemoryOperand(t))
+    if (!(IsSymbolOperand(t) || IsMemoryOperand(t)))
         return 0;
     if (t->get_kind() == 1 && t->get_reg() && t->get_reg()->kind == 1 && (RegAttrib[t->reg->number] & 4))
         return 0;
@@ -215,10 +257,11 @@ static __forceinline unsigned __int64 TestBit(tagBV *set, unsigned bit)
     return set->words[bit >> 6] & BIT_masks[bit & 0x3f];
 }
 
-// The original reads the callee's operand again for each of these tests; volatile gives that.
+// The original reads the callee's operand again for each test. Reading through a reference to the field gives that.
 static __forceinline unsigned char KindOf(const Tuple *t)
 {
-    return *(const volatile unsigned char *)&t->kind;
+    const unsigned char &kind = t->kind;
+    return kind;
 }
 
 static __forceinline int KindMask(const Tuple *t, int kinds)
@@ -231,7 +274,8 @@ static __forceinline int KindMask(const Tuple *t, int kinds)
 
 static __forceinline SsaDef *DefinitionOf(const Tuple *t)
 {
-    return *(SsaDef *const volatile *)&t->definition;
+    SsaDef *const &definition = t->definition;
+    return definition;
 }
 
 // Whether an indirect call goes through a pointer that came from outside.
@@ -241,9 +285,9 @@ static __forceinline int IsTargetInvading(Tuple *call, tagBV *invading)
     if ((call->callFlags & 2) || callee)
         return 0;
     Tuple *target = call->src;
-    if (!KindMask(target, 6) && !KindMask(target, 0x60))
+    if (!(KindMask(target, 6) || KindMask(target, 0x60)))
         return 0;
-    if (*(const volatile unsigned char *)&target->kind == 1 && target->reg && target->reg->kind == 1 && (RegAttrib[target->reg->number] & 4))
+    if (target->kind == 1 && target->reg && target->reg->kind == 1 && (RegAttrib[target->reg->number] & 4))
         return 0;
     return DefinitionOf(target) && FbvTestBit(invading, NumberOf(DefinitionOf(target)));
 }
@@ -270,18 +314,18 @@ static __forceinline int IsAnalyzed(Tuple *t)
             && opcode != 0x56f && opcode != 0x573)
             return 0;
     }
-    if (tls_114c8 && t->field_25 == 0x12)
+    if (tls_0.field_114c8 && t->field_25 == 0x12)
         return 0;
     return 1;
 }
 
-// @ 0x10072860 open 88% layout: a profile laid out the blocks. With `counts:entry=1000 fill`, the unread argument of the std::list allocator dropped (conv dead=1) and the one of the SSA walk kept (conv dead=0), all 152 blocks have the instructions of the original and the frame is the same size; left are the order of the blocks (forcing it together with the counts splits the code in two), registers and stack slots. Do not test `kind == 1` through an int accessor: the plain figure rises to 89%, but with the counts forced it adds movzx and byte spills that the original has not
+// @ 0x10072860 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,152,153,156,157,158,159,161,165,166,168,171,174,175,180,181,182,37,38,29,30,31,32,33,34,35,160,176,177,178,179,162,163,169,170,28~,46,47,48,49,50,77,78,79,80,81,82,83,84,85,86,87,88,39,40,41,42,43,44,45,51,52,53,54,55,56,70,71,72,73,74,96,97,98,99,111,112,115,116,149,150,117,118,36,69,183,184,185,186,57,58,59,60,61,62,63,64,65,66,67,68,167,154,155,91,92,93,94,95,172,173,119,120,100,101,102,103,104,107,108,109,110,123,124,113,114~,138,121,122,105,106~,125/126,127,128,129,130,131,132,133,75,76,134,135,89,90,136,137,139,140,141,142,143,144,145,146,147,148,151,164; lines docs/forced/10072860.txt
 void ECGEscapeAnalysisProcessFunction(tagFUNC *func)
 {
-    if (!TypeSystem::DoTypeOptimizations() || !tls_dcf4 || FWvmSafe.value)
+    if (!TypeSystem::DoTypeOptimizations() || !tls_0.optimizing || FWvmSafe.value)
         return;
 
-    tagBV *invading = FbvCreate(POOL_FUNC, tls_114dc + 1);      // definitions whose value invades
+    tagBV *invading = FbvCreate(POOL_FUNC, tls_0.definitionCount + 1);  // definitions whose value invades
     tagBV *invadingTypes = NewSet(POOL_FUNC);
     tagBV *escapingTypes = NewSet(POOL_FUNC);
     tagBV *scratch = NewSet(POOL_FUNC);
@@ -293,7 +337,7 @@ void ECGEscapeAnalysisProcessFunction(tagFUNC *func)
     if (type && type->kind == 6) {
         thisClass = type->signature->thisClass;
         if (thisClass)
-            thisValues = FbvCreate(POOL_FUNC, tls_114dc + 1);
+            thisValues = FbvCreate(POOL_FUNC, tls_0.definitionCount + 1);
     }
     tagBV *outParameters = ECGGetExternalOutParameters(func);
 
@@ -346,10 +390,12 @@ void ECGEscapeAnalysisProcessFunction(tagFUNC *func)
                         tagSYMBOL *symbol = binding->symbol;
                         if (symbol && binding->kind == 5 && symbol->type
                             && TypeSystem::IsPointerToPointerToVoid(symbol->type)) {
-                            for (Tuple *src = t->src; src; src = src->next) {
+                            // The list takes its value by address. `item` is that copy, set together with `src`.
+                            Tuple *item;
+                            for (Tuple *src = t->src; (item = src) != 0; src = src->next) {
                                 if (base && outParameters && IsTrackedBase(base) && base->definition && IsTracked(src)
                                     && src->definition && FbvTestBit(outParameters, NumberOf(base->definition)))
-                                    escaping.push_back(src);
+                                    escaping.push_back(item);
                                 if (IsTracked(src) && src->definition && thisClass
                                     && FbvTestBit(thisValues, NumberOf(src->definition)))
                                     break;
@@ -361,9 +407,7 @@ void ECGEscapeAnalysisProcessFunction(tagFUNC *func)
                     continue;
 
                 if (t->kind != 0xe) {
-                    int isCopy = 0;
-                    if (outParameters && ECGIsCopyInstruction(t))
-                        isCopy = 1;
+                    int isCopy = outParameters && ECGIsCopyInstruction(t);
                     for (Tuple *src = t->src; src; src = src->next) {
                         if (!IsTracked(src))
                             continue;
