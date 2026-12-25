@@ -42,12 +42,14 @@ main/subq_100fabd0.cpp  ?resize@?$vector@PAUMEMALLO@@V?$UTCPoolAllocator@$0DA@PA
 main/subq_100fac80.cpp  ?_Reallocate@?$vector@PAUMEMALLO@@V?$UTCPoolAllocator@$0DA@PAUMEMALLO@@@@@std@@IAEXI@Z  100fac80  0,2,1
 main/exit_cleanup_b176.cpp  ?ExitCleanup@@YAXH@Z  100fad00  0,1,6,7,11,12,13,18,23,24,25,27,28,30,32,33,34,35,8,10,29,31/2,3,4,5,9,14,15,16,17,19,20,21,22,26; frame align on
 main/startup.cpp  ?IlClose@@YIXPAUtagILMAP@@@Z  100faeb0  0,1,3,4,5,2
+main/subq_100faf20.cpp  ?MainContReal@@YIXXZ  100faf20  0,7,8,1,9,2,3,4,10,12,13,14,15,16,17,34,21,36,37,40,41,22,23,32,38,33,24,25,26,28,29,5,6,39,30,31,42,27/11,35,18,19,20; counts entry=1000 fill; frame align on; speed off
 main/read_globsym.cpp  ?read_globsym@@YIXXZ  100fb670  0,5,6,10~,4,12,7,8,9,11/1,2,3
 main/subq_100fb730.cpp  ?dop2@@YIXXZ  100fb730  0,1,5,6,8,9,10,16,17,19,21,25,26,31,35,37,39,41,42,43,47,49,2,3,4,22,24,48,20,27,28,30,44,11,12,13,14,15,18,38,40/7,23,29,32,33,34,36,45,46; shrinkwrap off
 main/ilopen.cpp  ?IlOpen@@YIXPAUtagILMAP@@PAD@Z  100fba20  0,2,3/1; frame align pad
 main/aggregate_functions.cpp  ?AddFunctionsToEnclosingAggregateTypes@@YIXXZ  100fcd40  0,15,1,2,3,4,12,5,6,7,11,13,14,8,9,10
 main/savant_b208.cpp  ?LtcgProcessSection@@YIXPADPAEI@Z  100ff2b0  0,3,7,15,16,17,21,22,23,24,4,10,11,12,20,1,2,18,25,26,27,28,29,8,9,5,13,14,19/6; speed off; counts entry=1000 fill v@2=1:10,2:10,4:10,6:10,7:10 bi@65.0=0:0:0; order 2 7 < 6
 main/savant_b208.cpp  ?dop2_EncodeAndRelated@@YIXPAUtagFUNC@@@Z  1011b150  0,1,5,6,25,33,35,37,41,46,48,50,51,53,55,42,43,45,49,52,7,12,13,14,16,17,19,20,22,24,31,8,9,11,10,21,23/2,3,4,15,18,26,27,28,29,30,32,34,36,38,39,40,44,47,54; conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1
+main/savant_b208.cpp  ?namestring2@@YIPADPAUtagSYMBOL@@E@Z  101206c0  0,1,2,3,6,7,8,10,11,13,30,31,32,68,69,14,19,26,28,29,39,40,41,42,44,46,52,67,12,15,16,59,60,61,63,64,66,65,20,21,22,24,25,38,53,54,56,58,18,45,9,4,23,43,57,62/36,5,17,27,33,34,35,37,47,48,49,50,51,55; conv ?our_ltoa@@YIHJPADHH@Z dead=3; prio _shortSym$1 43; reg _shortSym$1#1 ebx
 main/globalregalloc.cpp  ?dop2_GlobalRegAlloc@@YIXPAUtagFUNC@@@Z  1016a620  0,1,2,4,5,6,8,9,10,12,16,17,3,7,11/13,14,15
 main/library_tree.cpp  ?_Rrotate@?$_Tree@V?$_Tmap_traits@PAUtagMOD@@VWARNING_TABLE@@U?$less@PAUtagMOD@@@std@@V?$UTCPoolAllocator@$0DA@U?$pair@PAUtagMOD@@VWARNING_TABLE@@@std@@@@$0A@@std@@@std@@IAEXPAU?$_Tree_node@U?$pair@QAUtagMOD@@VWARNING_TABLE@@@std@@PAX@2@@Z  1019ae30  0,2,4,5,7,1,6,3
 main/specialsyms.cpp  ?CreateSpecialSymbols@@YIXXZ  1019cca0  frame align pad

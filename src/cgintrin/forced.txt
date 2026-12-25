@@ -121,6 +121,7 @@ cgintrin/rest.cpp  ?CgiStos@@YIPAVTuple@@PAV1@VTupleType@@QAPAV1@@Z  1024f130  c
 cgintrin/transfer.cpp  ?CgiTransferDestinationPAS@@YIXPAVTuple@@0@Z  1024f1c0  frame align pad
 cgintrin/pas.cpp  ?CgiTransferPAS@@YIXPAVTuple@@0@Z  1024f220  frame align pad
 cgintrin/transfer.cpp  ?CgiTransferSourcePAS@@YIXPAVTuple@@0@Z  1024f240  frame align pad
+cgintrin/other.cpp  ?CgiUMul128@@YIPAVTuple@@PAV1@QAPAV1@@Z  1024f2a0  frame align pad
 cgintrin/other.cpp  ?CgiVaArg@@YIPAVTuple@@PAV1@PAPAV1@@Z  1024f5e0  frame align on
 cgintrin/cgivaend.cpp  ?CgiVaEnd@@YIPAVTuple@@PAV1@PAPAV1@@Z  1024f7e0  frame align on; reg _pointer$1 edx; reg t296 eax
 cgintrin/other.cpp  ?CgiVmInstrGenerateDst@@YIPAVTuple@@PAV1@0@Z  1024f950  conv ?MakePhysRegTmpReg@Tuple@@SIPAV1@KVTupleType@@@Z dead=0; reg t376 eax; reg t380 eax

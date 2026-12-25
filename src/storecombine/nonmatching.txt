@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-1007de40  open  52% layout: /O2 is the build that matches best and the leaf-type helper is inlined twice as in the original, but the switch's case bodies (jump table g_1007e0a8/g_1007e0b8) are only sketched; then the profile's block order and the and esp,-8 frame
