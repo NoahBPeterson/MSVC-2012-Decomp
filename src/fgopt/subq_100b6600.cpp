@@ -113,9 +113,9 @@ struct ThreadBlock {
     FlowState flow;                 // 0x08
 };
 __declspec(thread) ThreadBlock tls_0;
+// Its address is known outside of this file, so that a store there can change a tuple.
+ThreadBlock *ThreadState() { return &tls_0; }
 
-extern "C" void _ReadWriteBarrier();
-#pragma intrinsic(_ReadWriteBarrier)
 tagGRAPHEDGE *GrFindEdge(tagGRAPHNODE *, tagGRAPHNODE *);
 void GrDeleteEdge(tagGRAPH *, tagGRAPHEDGE *);
 void PogoTupCondToUncondBranch(Tuple *, int);
@@ -134,6 +134,12 @@ static __forceinline FlowState *State()
     __assume(state != 0);
     return state;
 }
+static __forceinline unsigned char KindOf(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(kind < 256);
+    return kind;
+}
 // The first and the last tuple of a block that are its own: a marker stands in front of them and one behind.
 static __forceinline Tuple *Head(tagBLOCK *block)
 {
@@ -148,17 +154,32 @@ static __forceinline Tuple *FirstOf(tagBLOCK *block)
     __assume(t != 0);
     return t;
 }
-static __forceinline bool IsMachineJump(unsigned op)
+// The code of a pragma, read again at each question.
+static __forceinline int CodeOf(PragmaData *pragma)
+{
+    __assume(pragma != 0);
+    return pragma->code;
+}
+// The label a block starts with, each time read again from the block.
+static __forceinline Tuple *FirstLabel(tagBLOCK *block)
+{
+    Tuple *first = block->first;
+    Tuple *label = first->next;
+    __assume(first != 0 && label != 0);
+    return label;
+}
+template <int Site> static __forceinline bool IsMachineJump(unsigned op)
 {
     return op >= 0x71d || op == 0x627 || op == 0x63f || op == 0x6ae || op == 0x6af;
 }
 // A plain jump: no condition, and an opcode that only transfers control.
-static __forceinline bool IsJump(Tuple *t)
+// Site tells the copies in line apart: each has its own counts.
+template <int Site> static __forceinline bool IsJump(Tuple *t)
 {
     if (t->condSetterList)
         return false;
     unsigned op = t->opcode;
-    return op != 0x54d && (op <= 0x5bb || IsMachineJump(op));
+    return op != 0x54d && (op <= 0x5bb || IsMachineJump<Site>(op));
 }
 static __forceinline Tuple *NextLabelOrInstr(Tuple *t)
 {
@@ -170,16 +191,10 @@ static __forceinline Tuple *NextLabelOrInstr(Tuple *t)
     }
     return 0;
 }
-static __forceinline bool StartsLoop(tagBLOCK *block)
+template <int Site> static __forceinline bool StartsLoop(tagBLOCK *block)
 {
     tagLOOP *loop = block->loop;
     return loop && loop->head == block;
-}
-static __forceinline unsigned char KindOf(Tuple *t)
-{
-    unsigned char kind = t->kind;
-    __assume(kind < 256);
-    return kind;
 }
 static __forceinline int NonBranch(tagSYMBOL *sym)
 {
@@ -195,12 +210,7 @@ static __forceinline signed char LabelKind(tagSYMBOL *sym)
 }
 static __forceinline bool IsSpecialLabel(tagSYMBOL *sym)
 {
-    signed char kind = LabelKind(sym);
-    if (kind >= 0xd) {
-        _ReadWriteBarrier();        // keeps the two comparisons apart, as in the original
-        if (kind < 0x5a)
-            return false;
-    }
+    int kind = LabelKind(sym);
     switch (kind) {
     case 0: case 5: case 6: case 7: case 0xc: case 0x5a:
         return true;
@@ -217,11 +227,9 @@ static __forceinline bool OnlyLabel(Tuple *label, tagBLOCK *block)
     return true;
 }
 // The borders of exception regions and other instructions that keep a block apart.
-static __forceinline bool HasRegionBorder(tagBLOCK *block)
+template <int Site> static __forceinline bool HasRegionBorder(tagBLOCK *block)
 {
-    for (Tuple *t = Head(block); t != block->last; t = t->next) {
-        if (t->opcode < 0x548)
-            continue;
+    for (Tuple *t = block->first->next; t != block->last; t = t->next) {
         switch (t->opcode) {
         case 0x548: case 0x54a: case 0x551: case 0x56d: case 0x56e: case 0x56f: case 0x570: case 0x571: case 0x572:
         case 0x573: case 0x575: case 0x57d: case 0x57e: case 0x586: case 0x587: case 0x589:
@@ -230,7 +238,7 @@ static __forceinline bool HasRegionBorder(tagBLOCK *block)
     }
     return false;
 }
-static __forceinline bool IsPragma(Tuple *t, int code)
+template <int Site> static __forceinline bool IsPragma(Tuple *t, int code)
 {
     return t && KindOf(t) == KIND_PRAGMA && t->opcode == 0x58f && t->pragma->code == code;
 }
@@ -256,47 +264,71 @@ __declspec(noinline) Tuple *Tuple::FindPrevOpcodeBB(Tuple *t, unsigned long opco
     return 0;
 }
 
-// @ 0x100b6600 open 87% regalloc: the original has block in edi, next in ebx, func in ecx and its slot, and changed only in memory; ours gives them other registers, and the padding (`frame align pad`) is missing. The barrier in IsSpecialLabel gives the two comparisons of the label's kind, FirstOf the second read of a block's first tuple. Tried: registers, spills and counts searched together with the padding, still far off
+__declspec(noinline) Tuple *Tuple::FindNextInstr(Tuple *t)
+{
+    for (t = t->next; t; t = t->next)
+        if (t->flags & TUPLE_IS_INSTR)
+            return t;
+    return 0;
+}
+__declspec(noinline) Tuple *Tuple::FindPrevInstr(Tuple *t)
+{
+    for (t = t->prev; t; t = t->prev)
+        if (t->flags & TUPLE_IS_INSTR)
+            return t;
+    return 0;
+}
+
+// All arcs of a block lead to the next one: the jump or the switch at its end is not needed. False if it must stay.
+static __forceinline bool RemoveTransfer(tagBLOCK *block, tagBLOCK *next, tagFUNC *func)
+{
+    Tuple *last = block->last->prev;
+    if (last->kind == 0x11 && !(last->flags & 8)) {
+        if (!IsJump<1>(last)) {
+            GrDeleteEdge(func->graph, block->outgoing);
+            if (State()->profileMode == 1)
+                PogoTupCondToUncondBranch(last, 1);
+        }
+        FgRemoveBranch(last);
+        return true;
+    }
+    if (last->kind == 0x13 && last->opcode != 0x551) {
+        tagGRAPHEDGE *edge;
+        while ((edge = GrFindEdge(block, next)) != 0)
+            GrDeleteEdge(func->graph, edge);
+        FgAddArc(func, block, next);
+        FgRemoveDeadCodeBeforeBranch(last);
+        Tuple::RemoveSwitch(last);
+        return true;
+    }
+    return false;
+}
+
+
+// @ 0x100b6600 forced 0,1,2,3,4,9,10,11,13,14,15,16,17,18,20,21,22,36,37,38,94,39,40,41,42,43,44,45,46,47,48,70,84,85,86,49,71,72,73,88,89,50,51,23,64,24,25,27,28,29,30,31,33,34,35,92,93,80,81,52,53,54,55,56,57,58,59,60,61,62,5,6,8,126,127,128,129,95,96,63~,12,131,26~,19,74,75,90,91,147,148,116,117,82,83,7,65,66,67,68,102,103,104,105,106,107,108,109,110,111,112,87,97,98,99,100,78,79,101,32,113,114,115,76,77,130,69,118/119,120,121,122,123,124,125,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,149,150,151,152,153,154,155,156,157,158,159,160,161,162,163,164,165; lines docs/forced/100b6600.txt
 int FgFlowOpts(tagFUNC *func)
 {
     int changed = 0;
     tagBLOCK *block = func->graph->first->next;
-    while (block) {
+    // After a change the same block is looked at again, without a new test for the end of the list: a loop without a
+    // test in front.
+    if (block) for (;;) {
         tagBLOCK *next = block->next;
         if (next && block->outgoing) {
             tagARC *arc = block->outgoing;
             while (arc && arc->to == next)
                 arc = arc->next;
-            if (!arc) {
-                Tuple *last = block->last->prev;
-                if (last->kind == 0x11 && !(last->flags & 8)) {
-                    if (!IsJump(last)) {
-                        GrDeleteEdge(func->graph, block->outgoing);
-                        if (State()->profileMode == 1)
-                            PogoTupCondToUncondBranch(last, 1);
-                    }
-                    FgRemoveBranch(last);
-                    changed = 1;
-                    continue;
-                }
-                if (last->kind == 0x13 && last->opcode != 0x551) {
-                    tagGRAPHEDGE *edge;
-                    while ((edge = GrFindEdge(block, next)) != 0)
-                        GrDeleteEdge(func->graph, edge);
-                    FgAddArc(func, block, next);
-                    FgRemoveDeadCodeBeforeBranch(last);
-                    Tuple::RemoveSwitch(last);
-                    changed = 1;
-                    continue;
-                }
+            if (!arc && RemoveTransfer(block, next, func)) {
+                changed = 1;
+                continue;
             }
         }
 
         Tuple *last = block->last->prev;
-        if (next && last->kind == 0x11 && !IsJump(last) && KindOf(last->src) == 4 && last->src->sym->storage == 3
+        if (next && last->kind == 0x11 && !IsJump<2>(last) && KindOf(last->src) == 4 && last->src->sym->storage == 3
             && last->src->sym->label && !(last->flags & 8)) {
             Tuple *jump = NextLabelOrInstr(next->first->next);
-            if (jump && jump->kind == 0x11 && IsJump(jump) && Tuple::HasBranchLabel(jump) && !(jump->flags & 8)
+            if (jump && jump->kind == 0x11 && IsJump<3>(jump) && Tuple::HasBranchLabel(jump) && !(jump->flags & 8)
                 && (block->outgoing->to == next->next || block->outgoing->next->to == next->next)
                 && jump->src->sym != last->src->sym) {
                 tagLOOP *loop = next->loop;
@@ -313,33 +345,33 @@ int FgFlowOpts(tagFUNC *func)
         }
 
         // The labels of this block and of the blocks after it that hold nothing else; one of them may be special.
-        tagBLOCK *special = block, *lastLabel = block;
+        tagBLOCK *special = block;
         int haveSpecial = 0;
-        tagBLOCK *b = block;
+        tagBLOCK *lastLabel = block, *b = block;
         do {
             Tuple *label = b->first->next;
-            if (label->kind != KIND_LABEL || StartsLoop(b))
+            if (label->kind != KIND_LABEL || StartsLoop<1>(b))
                 break;
             tagBLOCK *after = b->next;
-            if (after && StartsLoop(after))
+            if (after && StartsLoop<2>(after))
                 break;
             tagSYMBOL *sym = label->labelSym;
-            int nonBranch = NonBranch(sym);
-            if (nonBranch || tls_0.flow.profileMode && label->field_38 || IsSpecialLabel(sym) && tls_0.flow.keepOneSpecialLabel) {
+            if (NonBranch(sym) || tls_0.flow.profileMode && label->field_38
+                || IsSpecialLabel(sym) && tls_0.flow.keepOneSpecialLabel) {
                 if (haveSpecial)
                     break;
                 haveSpecial = 1;
                 special = b;
             }
-            if (nonBranch)
+            if (NonBranch(sym))
                 special = b;
             lastLabel = b;
             if (!OnlyLabel(label, b))
                 break;
-            b = after;
+            b = b->next;
         } while (b);
         if (lastLabel != block) {
-            FgCoalesceLabelGroupBlks(block->first->next, lastLabel->first->next, special->first->next, func);
+            FgCoalesceLabelGroupBlks(FirstLabel(block), FirstLabel(lastLabel), FirstLabel(special), func);
             if (block->prev)
                 block = block->prev;
             changed = 1;
@@ -355,7 +387,7 @@ int FgFlowOpts(tagFUNC *func)
                 Tuple::Free(jump);
             }
             if (!(tls_0.flow.profileMode == 2 && tls_0.flow.field_10740
-                  && (IsPragma(Tuple::FindPrevInstr(label), 0xf) || IsPragma(Tuple::FindNextInstr(label), 0x10)))
+                  && (IsPragma<1>(Tuple::FindPrevInstr(label), 0xf) || IsPragma<2>(Tuple::FindNextInstr(label), 0x10)))
                 && label->labelSym->refs == 0 && !NonBranch(label->labelSym)) {
                 Tuple::RemoveLabel(label);
                 if (block->prev)
@@ -365,7 +397,7 @@ int FgFlowOpts(tagFUNC *func)
             }
         }
 
-        if (!next || !StartsLoop(next)) {
+        if (!next || !StartsLoop<3>(next)) {
             if (FirstOf(block)->next == block->last) {
                 if (!(block->flags & 0x10000000)) {
                     FgMergeBlock(func, block, next);
@@ -374,21 +406,28 @@ int FgFlowOpts(tagFUNC *func)
                     changed = 1;
                     continue;
                 }
-            } else if (!HasRegionBorder(block) && next && !HasRegionBorder(next) && block != func->graph->first
-                       && next != func->graph->last && KindOf(Head(next)) != KIND_LABEL && next->incoming
+            } else if (!HasRegionBorder<1>(block) && next && !HasRegionBorder<2>(next) && block != func->graph->first
+                       && next != func->graph->last && KindOf(FirstOf(next)->next) != KIND_LABEL && next->incoming
                        && block == next->incoming->from && !block->outgoing->next) {
                 int inside = 0;
                 Tuple *before = Tuple::FindPrevOpcodeBB(block->last, 0x58f);
                 if (before)
                     inside = before->pragma->code == 0xf;
-                Tuple *behind = Tuple::FindNextOpcodeBB(next->first, 0x58f);
-                if (behind ? !inside && behind->pragma->code != 0x10 && behind->pragma->code != 5 : !inside) {
+                Tuple *behind = Tuple::FindNextOpcodeBB(FirstOf(next), 0x58f);
+                if (behind ? !inside && CodeOf(behind->pragma) != 0x10 && CodeOf(behind->pragma) != 5 : !inside) {
                     FgMergeBlock(func, block, next);
                     changed = 1;
                 }
             }
         }
-        block = next;
+        if (!(block = next))
+            break;
     }
     return changed;
+}
+
+// Invented: a second caller, so that c2 does not take 0x58f for the only opcode ever searched and leave the argument out.
+Tuple *PrevOpcodeInBlock(Tuple *t, unsigned long opcode)
+{
+    return Tuple::FindPrevOpcodeBB(t, opcode);
 }
