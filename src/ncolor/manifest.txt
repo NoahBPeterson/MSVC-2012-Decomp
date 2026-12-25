@@ -26,6 +26,7 @@ ncolor/hot.cpp  ?NColAddingHotTraceToCluster@@YIHPAUtagBLOCK@@I@Z  10220f60
 ncolor/buildtraces.cpp  ?NColBuildTraces@@YIXPAUtagFUNC@@@Z  102211e0
 ncolor/store.cpp  ?NColCombineStoreRegion@@YIXPAUtagNCOLLIFETIME@@PAUtagNCOLREGION@@I@Z  10221590
 ncolor/dds.cpp  ?NColDdsDeleteListTail@@YIXPAUtagNCOLDDSSYM@@@Z  10221610
+ncolor/liveness.cpp  ?NColDoLiveness@@YIXPAUtagFUNC@@II@Z  10221640  /O2
 ncolor/traces.cpp  ?NColFreeTrace@@YIXPATtagNCOLTRACE@@@Z  102221d0
 ncolor/blocks.cpp  ?NColGetBlockLoadPositionStart@@YIPAVTuple@@PAUtagBLOCK@@@Z  10222200
 ncolor/region.cpp  ?NColGetTransferSpillCode@@YIPAUtagNCOLTRANSFERSPILL@@PAU1@I@Z  10222210

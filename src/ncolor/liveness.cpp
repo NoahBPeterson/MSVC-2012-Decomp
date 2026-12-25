@@ -134,13 +134,6 @@ static __forceinline State *GetState()
     return state;
 }
 
-static __forceinline unsigned BlockOf(State *state, unsigned pos)
-{
-    unsigned *blockOf = state->blockOf;
-    __assume(blockOf != 0);
-    return blockOf[pos];
-}
-
 // The assertion after the read keeps it a load of its own (`mov al, [...] / cmp al, 1`).
 static __forceinline unsigned char KindOf(Tuple *t)
 {
@@ -148,9 +141,6 @@ static __forceinline unsigned char KindOf(Tuple *t)
     __assume(t != 0);
     return kind;
 }
-
-// An operand's size. As a member it is not widened when it is set, only where the narrower size is chosen.
-struct OperandSize { unsigned short bytes; };
 
 static __forceinline tagBV *NewSet(int pool = 8)
 {
@@ -163,6 +153,20 @@ static __forceinline tagBV *NewSet(int pool = 8)
     }
     bv->pool = (signed char)pool;
     return bv;
+}
+
+// As in KindOf: the assertion stands after the read.
+static __forceinline int PoolOf(const tagBV *set)
+{
+    int pool = set->pool;
+    __assume(set != 0);
+    return pool;
+}
+
+// An operand's size, computed anew wherever it is needed: held in a local, it is widened too early.
+static __forceinline unsigned short SizeOf(const Tuple *t)
+{
+    return t->type & 0xfff;
 }
 
 static __forceinline tagSBV *LowerBound(tagBV *set, unsigned bit)
@@ -215,6 +219,12 @@ static __forceinline int IgnorePhys(tagSYM *root, const volatile tagSYM *reg)
     return reg->regnum >= 0x53 && reg->regnum <= 0x57;
 }
 
+// The map is read twice under two names; the second read becomes the original's copy (`mov eax, ecx`).
+static __forceinline int SameBlock(State *state, unsigned a, unsigned b)
+{
+    return state->blockOf[a] == GetState()->blockOf[b];
+}
+
 static __forceinline int GetExtent(State *state, Tuple *leaf, unsigned candidates, bool def,
                                     unsigned &bit, unsigned &first, unsigned &last)
 {
@@ -238,7 +248,7 @@ static __forceinline int GetExtent(State *state, Tuple *leaf, unsigned candidate
     return true;
 }
 
-// @ 0x10221640 open 97% regalloc: two registers and two spots are left. With `reg _size$1 ecx` and `reg _bv$1#1 ebx` (the work set) forced, only these differ: the original copies the blockOf pointer (mov eax, ecx) in the test of first against last, and does not fold the pool offset into the load in the second loop that copies a set (lea ecx / mov esi, [ecx + edi]). No single copyprop or cse line changes either; neither did 40 shapes of the two accessors.
+// @ 0x10221640 exact
 void NColDoLiveness(tagFUNC *func, unsigned candidates, unsigned tupleCount)
 {
     State *state = &tls_8;
@@ -299,13 +309,11 @@ void NColDoLiveness(tagFUNC *func, unsigned candidates, unsigned tupleCount)
                     }
                     life->last = pos;
                     unsigned short old = life->width;
-                    OperandSize size;
-                    size.bytes = leaf->type & 0xfff;
                     // An unset width takes this operand's width. Otherwise keep the narrower one.
                     if (!old)
-                        life->width = size.bytes;
+                        life->width = SizeOf(leaf);
                     else
-                        life->width = old < size.bytes ? old : size.bytes;
+                        life->width = old < SizeOf(leaf) ? old : SizeOf(leaf);
                 } else if (!IgnorePhys(root, Read_reg(leaf))) {
                     Phys *phys = &state->physical[root->index];
                     if (!phys->first)
@@ -342,7 +350,7 @@ void NColDoLiveness(tagFUNC *func, unsigned candidates, unsigned tupleCount)
         for (Tuple *leaf = t->dst; leaf; leaf = leaf->next) {
             unsigned bit, first, lastPos;
             if (KindOf(leaf) != 1 || !GetExtent(state, leaf, candidates, true, bit, first, lastPos)
-                || BlockOf(state, first) == BlockOf(state, lastPos))
+                || SameBlock(state, first, lastPos))
                 continue;
             any = 1;
             if (!Killed(kill, bit)) {
@@ -354,7 +362,7 @@ void NColDoLiveness(tagFUNC *func, unsigned candidates, unsigned tupleCount)
         for (Tuple *leaf = t->src; leaf; leaf = leaf->next) {
             unsigned bit, first, lastPos;
             if (leaf->kind != 1 || !GetExtent(state, leaf, candidates, false, bit, first, lastPos)
-                || BlockOf(state, first) == BlockOf(state, lastPos))
+                || SameBlock(state, first, lastPos))
                 continue;
             any = 1;
             if (!Killed(kill, bit))
@@ -374,7 +382,7 @@ void NColDoLiveness(tagFUNC *func, unsigned candidates, unsigned tupleCount)
     for (unsigned i = 0; i <= last; ++i) {
         BlockData *data = &state->data[i];
         tagBV *src = data->gen;
-        tagBV *copy = NewSet(src->pool);
+        tagBV *copy = NewSet(PoolOf(src));
         SbvCopy(copy, src);
         data->liveIn = copy;
         data->liveOut = NewSet();
@@ -400,7 +408,8 @@ void NColDoLiveness(tagFUNC *func, unsigned candidates, unsigned tupleCount)
         BlockData *data = &state->data[i];
         data->in = NewSet();
         tagBV *src = data->defs;
-        tagBV *copy = NewSet(src->pool);
+        int pool = PoolOf(src);                 // a local here, not in the loop above: this decides an operand order
+        tagBV *copy = NewSet(pool);
         SbvCopy(copy, src);
         data->out = copy;
         SbvAnd(copy, data->liveOut);
