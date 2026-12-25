@@ -1,0 +1,8 @@
+# PpSsaSplitComplexLea (src/ssapeepscommon/split_lea_b187.cpp): how often each branch of its inlined helpers is taken.
+# NOT measured: the numbers, and those in the marker of the function, were set by hand after the original's block order and registers.
+counts ?IsSsaRegister@@YIHPAVTuple@@@Z entry=1000 fill @13=25087 @14=0
+counts ??$IsRegister@$0A@@@YIHPAVTuple@@@Z entry=1000 fill @5=1463 @6=27797 @13=1390 @14=26407 @25=1320 @26=25087
+counts ??$KindIn@$0A@@@YIHPAVTuple@@H@Z entry=1000 fill @5=25087 @6=0
+counts ??$KindIn@$00@@YIHPAVTuple@@H@Z entry=1000 fill
+counts ??$IsRegister@$00@@YIHPAVTuple@@@Z entry=1000 fill @5=1254 @6=23833 @13=1192 @14=22641 @25=1132 @26=21509
+counts ?IsStackOrFrame@@YIHI@Z entry=1000 fill @5=688 @6=1033 @9=413 @10=620
