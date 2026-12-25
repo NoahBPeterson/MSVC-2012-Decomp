@@ -192,6 +192,14 @@ shows it.
   Values the build moves out of the copied loop (a constant, a masked field) go back into it with the same line
   (`MdmAdjustRegParams`, 0x1015d430).
 
+* The same compare twice in a row (`cmp al, 2 / je A / cmp al, 2 / je B`) in a profiled function, where this build has it
+  once: write the test that comes after them in the original between the two (`kind == 2 || kind == 6 && kind == 2`, not
+  `kind == 2 && kind == 6`). `FgCompareMerge` folds only neighbours, and `PogoOptPeeps`, which runs after it and only with
+  a profile, moves the test that is taken more often to the front, which brings the equal ones together. Force it with
+  `counts` (and `speed:off` for a function made for size). Proven in `CleanSsaMdUpdateSets` (0x100675b0), at two places;
+  written as two `if`s it matches, as one `||` expression no profile tried did it. Suspected only: other pairs in c2.dll,
+  such as the one in `NColSubtractRangesFromTupRegions` (0x100c8860), which also needs its counts, come from the same step.
+
 * One field compared with two constants, each time in memory (`cmp dword ptr [ecx+8], 0x50d / jne`, later
   `cmp dword ptr [ecx+8], 0x524`): two `if` statements. Written `if (f == 0x50d || f == 0x524)` the field is loaded
   into a register once and compared twice from there (`MscDestructorForSym`, 0x10193300). `PogoInlineBadRmdrBlock`

@@ -1,0 +1,32 @@
+# getsym (src/p2symtab/getsym_b202.cpp). The profile is a guess: only the ratios matter, and they are chosen so that the
+# blocks come out as in the original. The helpers have counts of their own because they are inlined. A status of 2 in a
+# branch's record keeps c2 from jumping past a test that is decided already: the original has such second tests, after the
+# search of the symbol map and on the linkage. The regs are temporaries of the pool allocation and of the alignment. The
+# two swaps are the operands of the `or` that stores an alignment. cwidth, ftail and tailmerge belong to the flag of the
+# lock: the byte of its slot, and which arms share its reload.
+frame ?getsym@@YIXPAUtagILMAP@@PAUtagFUNC@@@Z align on
+counts ?getsym@@YIXPAUtagILMAP@@PAUtagFUNC@@@Z entry=10000000 @1=1 @2=2 @9=1 @10=99 @21=20 @22=1 @25=1000 @26=1 @29=1 @30=1 bi@29.0=0:0:0 @37=1 @38=20 bi@37.0=0:0:0 @49=3 @50=1 @57=1 @58=3 @69=0 @70=1 @73=1 @74=99 @81=1 @82=1 @89=9 @90=1 @97=2 @98=1 @105=2 @106=1 @109=1 @110=9 @117=1 @118=0 @129=1 @130=2 @133=1 @134=1000 @137=1 @138=20 @141=1 @142=99 @145=30 @146=1 @149=3 @150=1 @153=1 @154=0 @165=20 @166=1 @173=0 @174=1 @181=30 @182=1 @189=1 @190=0 @197=1 @198=9 @213=1 @214=1 @221=1 @222=3 @229=3 @230=1 @237=1 @238=0 @245=1 @246=0 @253=2 @254=3 @257=1 @258=1 @261=0 @262=1 @265=1 @266=0 @269=1 @270=0 @277=1 @278=1000 @281=1 @282=20 @293=1000 @294=1 @297=3 @298=1 @301=1 @302=1 @313=9 @314=1 @321=1 @322=1000 @325=1 @326=99 @345=1 @346=20 @349=9 @350=1 @353=1 @354=1000 @361=1000 @362=1 @365=1 @366=3 @369=1 @370=1000 @373=1 @374=1000 @377=3 @378=2 @385=1 @386=3 @397=1 @398=0 @409=1 @410=3 @413=1 @414=0 @417=1 @418=1 @429=1 @430=0 @437=1 @438=0 @445=1 @446=1 @457=0 @458=1 @465=9 @466=1 @473=1 @474=0 @477=99 @478=1 @481=1 @482=30 @485=1 @486=99 @493=1 @494=1 @497=1 @498=1000 @501=3 @502=1 bi@501.0=0:0:0 @509=1 @510=9 bi@509.0=0:0:0 @513=1 @514=1000 @521=3 @522=1 @529=1 @530=1 @533=1 @534=30 @537=3 @538=1 @549=0 @550=1 @553=1 @554=1000 @557=1 @558=1000 @561=1 @562=3 @565=1 @566=1000 @569=1 @570=1 @573=3 @574=2 @585=1 @586=9 @589=1 @590=9 @593=1 @594=9 @597=9 @598=1 @613=9 @614=1 @617=1 @618=9 @621=3 @622=1 @629=1 @630=3 switch@L22=0:600,2:30,3:100,4:0,6:50,7:50,8:3,10:20,12:60,17:10,23:30,24:30,26:10,31:300,default:10 status@361=2 vflags@2=2 v@2=4:100,6:0,8:20 vflags@4=2 v@4=2:300,3:1,4:10,6:30,8:50 vflags@3=2 v@3=1:100,2:1,4:1,6:1 fill
+counts ??0ConditionalLock@@QAE@PAVrwlock@@_N@Z entry=10000000 @1=20 @2=1 fill
+counts ?PoolAlloc@@YIPADI@Z entry=10000000 @1=3 @2=2 @5=1 @6=9 @13=1 @14=0 fill
+counts ??$AlignmentLog@$0A@@@YIEK@Z entry=10000000 @1=2 @2=3 fill
+counts ?AlignParam@@YIXPAUtagSYMBOL@@@Z entry=10000000 @9=1 @10=0 @21=1 @22=3 fill
+counts ??$AlignmentLog@$02@@YIEK@Z entry=10000000 @1=1 @2=3 fill
+counts ?ChangeAlignment@@YIXPAUtagSYMBOL@@E@Z entry=10000000 @1=1 @2=2 @5=1 @6=1 @9=1 @10=0 @13=1 @14=0 bi@1.0=0:0:1 bi@1.1=0:2 fill
+counts ?IsShared@@YI_NPAUtagSYMBOL@@@Z entry=10000000 vflags@1=2 v@1=2:10,4:10,6:100,8:0,10:0,12:10 fill
+counts ?ParamAlignment@@YIKPAUtagSYMBOL@@@Z entry=10000000 vflags@1=2 v@1=1:100,2:0,4:0,6:0,8:0,10:0,12:0 fill
+counts ??$NormalizeVector@$0EE@@@YIXPAUtagSYMBOL@@@Z entry=10000000 vflags@1=2 v@1=2:1000,4:10 fill
+prio ?getsym@@YIXPAUtagILMAP@@PAUtagFUNC@@@Z ?g_10304040@@3PAPAUtagSYMBOL@@A$1 first
+prio ?getsym@@YIXPAUtagILMAP@@PAUtagFUNC@@@Z _b$1 last
+reg ?getsym@@YIXPAUtagILMAP@@PAUtagFUNC@@@Z ?Ltcg@@3V?$AccessControlled@HVValidateNoWorkerWrite@@@@A$1 ecx
+cwidth ?getsym@@YIXPAUtagILMAP@@PAUtagFUNC@@@Z _global$1 2
+ftail ?getsym@@YIXPAUtagILMAP@@PAUtagFUNC@@@Z L12 off
+tailmerge ?getsym@@YIXPAUtagILMAP@@PAUtagFUNC@@@Z L10,L12 on
+reg ?getsym@@YIXPAUtagILMAP@@PAUtagFUNC@@@Z t1917 eax
+reg ?getsym@@YIXPAUtagILMAP@@PAUtagFUNC@@@Z t1918 eax
+reg ?getsym@@YIXPAUtagILMAP@@PAUtagFUNC@@@Z t1919 eax
+reg ?getsym@@YIXPAUtagILMAP@@PAUtagFUNC@@@Z t1924 ecx
+reg ?getsym@@YIXPAUtagILMAP@@PAUtagFUNC@@@Z t1925 ecx
+reg ?getsym@@YIXPAUtagILMAP@@PAUtagFUNC@@@Z s2376 ecx
+reg ?getsym@@YIXPAUtagILMAP@@PAUtagFUNC@@@Z t1952 ecx
+swap ?getsym@@YIXPAUtagILMAP@@PAUtagFUNC@@@Z 526
+swap ?getsym@@YIXPAUtagILMAP@@PAUtagFUNC@@@Z 534
