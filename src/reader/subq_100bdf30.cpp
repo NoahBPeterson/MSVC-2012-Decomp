@@ -1,4 +1,4 @@
-// build: ltcg /O2 /Ob2 /EHs-c- /GS
+// build: /GS
 // RdrPragma (reader.obj): reads a PRAGMA node: line numbers, warnings, inlining and optimisation settings, and the
 // markers that later phases look for.
 #pragma pack(push, 1)
@@ -9,11 +9,14 @@ struct tagSYMBOL {
     unsigned field_3b_11 : 21;
 };
 #pragma pack(pop)
+struct warning_struct {
+    short code, level;
+};
 struct tagFUNC {
     tagSYMBOL *symbol;                                  // 0x00
     char field_4[0x20 - 4];
     int pragstat;                                       // 0x20
-    short *warnings;                                    // 0x24, pairs of number and level, -1 at the end
+    warning_struct *warnings;                           // 0x24, code -1 at the end
     char field_28[0x38 - 0x28];
     int field_38;
     char field_3c[0x48 - 0x3c];
@@ -75,11 +78,11 @@ struct tagNODE {
     int field_4[5];
     int value;                                          // 0x18
     int field_1c[3];
-    short *list;                                        // 0x28
+    warning_struct *warnings;                           // 0x28
     short pragma;                                       // 0x2c
 };
-struct ValidateNoWorkerWrite {};
-template<class T, class V> struct AccessControlled { T value; };
+class ValidateNoWorkerWrite {};
+template<class T, class V> class AccessControlled { public: T value; };
 struct tagLINERANGE {
     tagLINERANGE *next, *prev;
     unsigned long start, end;
@@ -107,7 +110,7 @@ struct ReaderState {                                    // names count from the 
     Tuple *listEnd;                                     // 0x108d4
     char field_108d8[0x11538 - 0x108d8];
     tagLINERANGE *firstRange;                           // 0x11538
-    tagLINERANGE *volatile lastRange;                   // 0x1153c
+    tagLINERANGE *lastRange;                            // 0x1153c
     int field_11540;
     int newRange;                                       // 0x11544
     unsigned long lastLine;                             // 0x11548
@@ -126,12 +129,18 @@ struct ThreadState {
     ReaderState state;
 };
 __declspec(thread) ThreadState tls_0;
+// An accessor of our own (a guess): a value read through it is loaded again at each use, as in the original, where a
+// plain tls_0.state member is joined with the value stored just before. The __assume is what keeps the two apart.
+static __forceinline ReaderState *State()
+{
+    ReaderState *state = &tls_0.state;
+    __assume(state != 0);
+    return state;
+}
 extern TupleType g_103ea4bc;                            // the type of an int constant
 extern AccessControlled<int, ValidateNoWorkerWrite> DeferredDiagnosticPragma;
 extern const unsigned short g_1002a820[];               // the name of this source file
 
-extern "C" void _ReadWriteBarrier();
-#pragma intrinsic(_ReadWriteBarrier)
 extern "C" void *__cdecl memset(void *, int, unsigned);
 extern "C" __declspec(dllimport) int __cdecl wcscpy_s(unsigned short *, unsigned, const unsigned short *);
 #pragma function(memset)
@@ -140,7 +149,8 @@ __declspec(noreturn) void assert(const unsigned short *file, int line);
 void __cdecl error(int number, ...);
 void __cdecl warning(unsigned level, int number, ...);
 tagTUPSTACK *RdrNewTupStack();
-void RdrTupStackPush(tagTUPSTACK **, Tuple *);
+// noalias: it keeps no address of the stack it is given (its body: stack_push.cpp), which the original's link saw.
+__declspec(noalias) void RdrTupStackPush(tagTUPSTACK **, Tuple *);
 void MscProcessPragstat(tagFUNC *);
 void SetUserWarningLevel(short number, short level);
 tagSYMBOL *get_nonimport(tagSYMBOL *);
@@ -151,14 +161,11 @@ unsigned short *get_msg(int number, int);
 // LinSetLinenum, inlined: the virtual line number of a physical line.
 static __forceinline unsigned long SetLine(unsigned long line)
 {
-    tagLINERANGE *last = tls_0.state.lastRange;
+    tagLINERANGE *last = State()->lastRange;
     if (last && !tls_0.state.newRange && last->filename == tls_0.state.filename && last->field_20 == tls_0.state.field_11554) {
-        // The volatile reads keep c2 from folding the two sums: the original reads physical a second time.
-        unsigned long start = last->start, physical = last->physical, end = *(volatile unsigned long *)&last->end;
-        physical -= start;
-        unsigned long limit = end + physical;
+        unsigned long offset = last->physical - last->start, limit = last->end + offset;
         if (line >= limit && line <= limit + 1000) {
-            unsigned long number = start - *(volatile unsigned long *)&last->physical + line;
+            unsigned long number = last->start - last->physical + line;
             if (number > tls_0.state.lastLine) {
                 last->end = number;
                 tls_0.state.lastLine = number;
@@ -170,43 +177,38 @@ static __forceinline unsigned long SetLine(unsigned long line)
     tls_0.state.newRange = 0;
     tls_0.state.lastLine++;
     unsigned long number = tls_0.state.lastLine;
-    if (!tls_0.state.lastRange)
+    if (!State()->lastRange)
         tls_0.state.firstRange = range;
     else
-        tls_0.state.lastRange->next = range;
+        State()->lastRange->next = range;
     range->physical = line;
     range->start = number;
     range->end = number;
     range->filename = tls_0.state.filename;
     range->field_18 = tls_0.state.field_11550;
     range->field_20 = tls_0.state.field_11554;
-    range->prev = tls_0.state.lastRange;
-    tls_0.state.lastRange = range;
+    range->prev = State()->lastRange;
+    State()->lastRange = range;
     return number;
 }
-static __forceinline int RelativeLine(unsigned long line, unsigned long first)
+// A helper of our own (a guess): with a plain `while (t->next)` c2 moves the loop's test to its end.
+static __forceinline bool HasNext(Tuple *t)
 {
-    return line - first > 0xffff ? 0xffff : (unsigned short)(line - first);
+    return t->next != 0;
 }
-template<int Mask> static __forceinline bool HasFlag(tagMOD *module)
-{
-    __assume(module != 0);
-    return (module->flags & Mask) != 0;
-}
+__forceinline void *__cdecl operator new(unsigned, void *p) { return p; }
 // Tuple::MakePragma, inlined, for a pragma with a value and without a line.
 static __forceinline Tuple *MakeValuePragma(unsigned long op, tagNODE *node)
 {
     Tuple *p = tls_0.state.freePragmaTuples;
-    if (!p) {
-        p = (Tuple *)getmem(MP_HEAP, PRAGMA_TUPLE_SIZE);
-    } else {
+    if (p) {
         tls_0.state.freePragmaTuples = p->next;
         memset(p, 0, PRAGMA_TUPLE_SIZE);
+    } else {
+        p = (Tuple *)getmem(MP_HEAP, PRAGMA_TUPLE_SIZE);
     }
-    __assume(p != 0);
     p->allocationFlags |= 1;
-    PragmaTuple *t = (PragmaTuple *)p;
-    t->PragmaTuple::PragmaTuple();
+    PragmaTuple *t = ::new(p) PragmaTuple;
     t->opcode = op;
     t->line = 0;
     t->value = node->value;
@@ -222,45 +224,40 @@ static __forceinline void Push(tagTUPSTACK **stack, Tuple *list)
     list->prev = tail;
     if (after) {
         Tuple *p = list;
-        for (;;) {
-            _ReadWriteBarrier();
-            Tuple *behind = p->next;
-            if (!behind)
-                break;
-            p = behind;
-        }
+        while (HasNext(p))
+            p = p->next;
         p->next = after;
         after->prev = p;
     }
-    for (;;) {
-        _ReadWriteBarrier();
-        Tuple *following = list->next;
-        if (!following)
-            break;
-        list = following;
-    }
+    while (HasNext(list))
+        list = list->next;
     s->tail = list;
     s->next = *stack;
     *stack = s;
 }
-static __forceinline unsigned IsImported(tagSYMBOL *symbol)
+// MscProcessWarnings, inlined.
+static __forceinline void ProcessWarnings(warning_struct *warnings)
 {
-    unsigned imported = symbol->imported;
-    __assume(symbol != 0);
-    return imported;
+    if (warnings) {
+        if (!tls_0.state.inlining && tls_0.state.field_dd24)
+            tls_0.state.field_11560 = 0;
+        for (; warnings->code != -1; ++warnings)
+            SetUserWarningLevel(warnings->code, warnings->level);
+    }
 }
 
-// @ 0x100bdf30 open 82% layout: the whole body. With frame align on and counts (case 1 hot: v@1=2:900 vflags@1=2; cases 0f, 10, 19, 1a, 28..2a, 32, 35..3a and default 0; bi@45.0=0:0:0 and Push's bi@9.0, bi@13.0=0:0:0 for the walks) c2 makes all 87 blocks of the original; with reg pstack eax, node ebx, func edi and #2 ecx, Push's s edx, after eax, next edi, p ecx, following eax the registers agree too. Left then: the second line - first of the relative line (mov eax, edx; sub eax, ecx; movzx eax, ax in the original, sub edx, ecx; movzx eax, dx in ours; no spelling, reg, recalc or copyprop changes it), and the block order was not proven
+// @ 0x100bdf30 forced 0,1,3,10,11,14,15,16,29,30,31,43,44,7,12,9,2,17,18,23,36,25,26,28,21,22,35,19,20,38,39,40,41,42,4,13,6,45,46,5,24,32,27,47,48,49,50,51,52,8/72,74,75,76,77,78,79,80,81,73,53,54,33,34,37,55,56,57,58,59,60,61,62,63,65,64,66,67,68,69,70,71,82,83,84,85,86,87,88; frame align on; counts entry=9900 fill v@1=2:9000,16:300,14:300,18:300 vflags@1=2; prio _last$1 first; reg _last$1 edi; reg _node$GSCopy$1 ebx; reg _func$GSCopy$1#1 edi; reg _func$GSCopy$1#2 ecx; reg _offset$1 ecx; reg _p$1 ecx; conv ?get_msg@@YIPAGHH@Z dead=1; reg t1172 eax; reg t1171 ecx
 void RdrPragma(tagFUNC *func, tagTUPSTACK **pstack, tagNODE *node, Tuple **position)
 {
     tagTUPSTACK *stack = *pstack;
     switch (node->pragma) {
     case 0x01:
     case 0x24:                                          // the line of what follows
-        if (node->value) {
-            unsigned long line = SetLine(node->value);
-            tls_0.state.virtualLine = line;
-            tls_0.state.line = RelativeLine(line, func->firstLine);
+        if (unsigned long value = node->value) {
+            unsigned long current = SetLine(value);
+            tls_0.state.virtualLine = current;
+            tls_0.state.line = (unsigned short)(State()->virtualLine - func->firstLine > 0xffff
+                ? 0xffff : State()->virtualLine - func->firstLine);
         }
         break;
     case 0x0f:
@@ -278,23 +275,17 @@ void RdrPragma(tagFUNC *func, tagTUPSTACK **pstack, tagNODE *node, Tuple **posit
     case 0x19: {                                        // what follows goes into a list ...
         Tuple *t = *position;
         if (t && t->opcode == OPLIST) {
-            Tuple *last = t->last;
+            Tuple *end = t->last;
             tls_0.state.listStart = t;
             *position = (*position)->prev;
             Tuple::Unlink(tls_0.state.listStart);
-            for (;;) {
-                _ReadWriteBarrier();
-                Tuple *next = last->next;
-                if (!next)
-                    break;
-                last = next;
-            }
-            tls_0.state.listEnd = last;
-            func->flags |= 0x40;
+            while (HasNext(end))
+                end = end->next;
+            tls_0.state.listEnd = end;
         } else {
             tls_0.state.listStart = Tuple::MakeTupList(OPLIST, g_103ea4bc);
-            func->flags |= 0x40;
         }
+        func->flags |= 0x40;
         break;
     }
     case 0x1a:                                          // ... that ends here
@@ -316,14 +307,8 @@ void RdrPragma(tagFUNC *func, tagTUPSTACK **pstack, tagNODE *node, Tuple **posit
     case 0x23:
     case 0x33:                                          // the warning levels of the function
         if (!func->warnings) {
-            short *list = node->list;
-            func->warnings = list;
-            if (list) {
-                if (!tls_0.state.inlining && tls_0.state.field_dd24)
-                    tls_0.state.field_11560 = 0;
-                for (; *list != -1; list += 2)
-                    SetUserWarningLevel(list[0], list[1]);
-            }
+            func->warnings = node->warnings;
+            ProcessWarnings(func->warnings);
         }
         break;
     case 0x28:
@@ -367,7 +352,8 @@ void RdrPragma(tagFUNC *func, tagTUPSTACK **pstack, tagNODE *node, Tuple **posit
         if (!DeferredDiagnosticPragma.value)
             assert(g_1002a820, 0x1201);
         tagSYMBOL *symbol = func->symbol;
-        if (IsImported(symbol))
+        unsigned imported = symbol->imported;           // in a variable: the original shifts the bit down to test it
+        if (imported)
             symbol = get_nonimport(symbol);
         unsigned short *name = und_namew(symbol, 0);
         int text[0x180 / 2] = { 0 };                    // wide characters, cleared four bytes first
@@ -375,10 +361,10 @@ void RdrPragma(tagFUNC *func, tagTUPSTACK **pstack, tagNODE *node, Tuple **posit
         int number = node->value;
         preload_msgs();
         wcscpy_s(message, 0x180, get_msg(number, 0));
-        if (HasFlag<1>(tls_0.state.module)) {
+        if (State()->module->flags & 1) {
             error(0x1d8, name, message);
             tls_0.state.failed = 1;
-        } else if (!tls_0.state.managed && HasFlag<2>(tls_0.state.module)) {
+        } else if (!tls_0.state.managed && (State()->module->flags & 2)) {
             warning(3, 0x319, name, message);
         } else {
             assert(g_1002a820, 0x11fc);
