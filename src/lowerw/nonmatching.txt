@@ -1,2 +1,2 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-101b41a0  open  59% other: a 415-byte profile-driven function with two BV liveness passes and a cold area; not reduced to source
+101b41a0  open  92% layout: all forwarding and overlap checks lie in the cold section
