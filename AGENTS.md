@@ -18,17 +18,17 @@ See *Start* in [`README.md`](README.md). `python3 tools/setup.py --check` says w
    original code resembles it, with their files, and for an open function a hint (*Hints* below). Also read its
    neighbours in `src/` and the headers in `src/include/`.
 3. **Claim.** Open a draft pull request early with a line `claim: 0x100c6910 0x100c8770` in its text. Those functions
-   then disappear from everybody else's list. **Claim at most 10 functions at a time**, over all your open pull requests
-   together; functions that match in your pull request don't count any more. A pull request may hold any number of
-   functions: when your 10 match, claim 10 more in the same one. If you get stuck on one, take it off the claim line and
-   claim another.
+   then disappear from everybody else's list. **Claim at most 2 functions at a time**, over all your open pull requests
+   together; functions that match in your pull request don't count any more. This holds for everybody: only about 40
+   functions are left. A pull request may hold any number of functions: when your 2 match, claim 2 more in the same one.
+   If you get stuck on one, take it off the claim line and claim another.
 
-   **Up to 50 at a time** for: `mathisto`, `RedWatchWanderer`, and `NoahBPeterson` (whose agents work on many at once).
-   This list is for people who hand in large pull requests and match most of what they claim: about 70% or more, over at
-   least three large pull requests. A maintainer adds and removes names; ask in a pull request if you think you belong
-   on it.
+   **A claim nobody has worked on for 2 hours is free again.** Work is a commit in the pull request, or a comment that says
+   how far you are. If a draft with such claims holds something that passes the check (a match, or a function that came
+   closer), a maintainer merges it under your name, and the claim ends with that; if not, the draft is closed. You can
+   open it again.
 
-   A claim nobody has worked on for 7 days is free again. A function your pull request adds a marker for is claimed too,
+   A function your pull request adds a marker for is claimed too,
    with or without the claim line. A function that main has only as an attempt (open, layout or forced) may still be
    improved: overwrite the old attempt in place — your marker and body replace its marker and body, in the same
    file. One function, one marker: two files may never mark the same function, not even while the pull request is
