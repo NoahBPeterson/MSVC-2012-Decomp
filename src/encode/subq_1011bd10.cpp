@@ -1,18 +1,17 @@
 // build: ltcg
 // Gives every instruction, label and function its offset in its segment, and adds the padding for alignment
 // (encode.obj).
-#include <intrin.h>
 #include "accessors.h"
 
 CHECKED_READ(line)
-CHECKED_READ(size)
 
 class ValidateNoWorkerWrite {
 };
+// The __forceinline members here and in TupleType: under a guessed profile c2 leaves plain ones as calls.
 template<class T, class V> class AccessControlled {
     T value;
 public:
-    operator T() const { return value; }
+    __forceinline operator T() const { return value; }
 };
 
 struct tagLOCBLK;
@@ -45,7 +44,7 @@ class TupleType {
 public:
     unsigned bits;
     TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
     __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
 };
 
@@ -217,7 +216,8 @@ void LexicalBlockUpdateBlockBinaryLocation(tagLOCBLK *, tagSYMBOL *, unsigned lo
 void LexicalBlockAddBlockBinaryLocation(tagLOCBLK *, tagSYMBOL *, unsigned long);
 long MdmAlignFuncStartForHotPatch(long, tagSYMBOL *, int, int);
 
-// These two stand here with their bodies (src/tuple), as the caller relies on ecx and edx over the calls.
+// This one stands here with its body (src/tuple), as the caller relies on ecx over the call. FindNextLabelOrInstr is
+// only declared: the original does not rely on the edx which that one leaves alone.
 __declspec(noinline) Tuple *Tuple::FindNextInstrSegment(Tuple *t)
 {
     for (t = t->next; t; t = t->next) {
@@ -229,38 +229,32 @@ __declspec(noinline) Tuple *Tuple::FindNextInstrSegment(Tuple *t)
     return 0;
 }
 
-__declspec(noinline) Tuple *Tuple::FindNextLabelOrInstr(Tuple *t)
+// The line the messages name. The state is read through a pointer here, unlike in the same store of KIND_DATA.
+static __forceinline void SetSourceLine(const tagFUNC *func, int line)
 {
-    for (t = t->next; t; t = t->next)
-        if ((t->flags & TUPLE_IS_INSTR) || t->kind == KIND_LABEL)
-            return t;
-    return 0;
-}
-
-// The address of the state gets out, so that c2 reads it again after a store through a pointer.
-__declspec(noinline) ThreadState *StateOfThread()
-{
-    return &tls_0.state;
+    ThreadState *state = &tls_0.state;
+    state->sourceLine = line + func->firstLine;
 }
 
 // CoffGetDataBuffer, as the original has it inline for a function's first segment.
-static __forceinline DATABUF *GetBuffer(ThreadBlock *block, tagSYMBOL *segment)
+static __forceinline DATABUF *GetBuffer(tagSYMBOL *segment)
 {
     DATABUF *buffer;
-    for (buffer = block->state.buffers; buffer; buffer = buffer->next)
+    for (buffer = tls_0.state.buffers; buffer; buffer = buffer->next)
         if (buffer->segment == segment)
             break;
     if (!buffer) {
         buffer = (DATABUF *)g_103e6fb4(sizeof(DATABUF));
         buffer->isFixed = 1;
         buffer->segment = segment;
-        buffer->function = block->state.function;
-        buffer->next = block->state.buffers;
-        block->state.buffers = buffer;
+        buffer->function = tls_0.state.function;
+        buffer->next = tls_0.state.buffers;
+        tls_0.state.buffers = buffer;
     }
     return buffer;
 }
 
+// The two flags as numbers. The __assume (guessed, needed for the code) makes c2 shift the bit out before the test.
 static __forceinline unsigned IsAligned(const tagSYMBOL *symbol)
 {
     unsigned value = symbol->isAligned;
@@ -275,31 +269,32 @@ static __forceinline unsigned IsUnaligned(const tagSYMBOL *symbol)
     return value;
 }
 
-static __forceinline unsigned char IsNotPagePacked(const tagFUNC *func)
-{
-    unsigned char value = ~func->isPagePacked & 1;
-    __assume(value < 2);
-    return value;
-}
-
 // Offsets count from the start of the function's own bytes while the symbols are written later.
 static __forceinline int InBuffer(int offset, const tagSYMBOL *segment)
 {
-    if (!SymbolEmission::DeferSymbolEmission)
-        offset -= segment->position;
-    return offset;
+    return SymbolEmission::DeferSymbolEmission ? offset : offset - segment->position;
+}
+
+// Where the code of a segment starts. The entry asks for DeferSymbolEmission here and once more right after it.
+static __forceinline int StartOf(const tagSYMBOL *segment)
+{
+    int start;
+    if (SymbolEmission::DeferSymbolEmission)
+        start = 0;
+    else
+        start = segment->position;
+    return start;
 }
 
 static __forceinline void InsertPadding(Tuple *t, int size, unsigned char flags)
 {
     Tuple *padding = Tuple::MakeInstr(OPALIGN, g_103e7350, Tuple::InsertBefore, t);
-    padding->flags |= flags;
     padding->line = 0;
+    padding->flags |= flags;
     padding->size = size;
 }
 
-#pragma optimize("t", on)      // the original is compiled for speed (it was hot in the profile)
-// @ 0x1011bd10 open 87% regalloc: whole body; the original keeps t in esi, next in edi and `offset` in ebx with a copy in memory, c2 keeps t in ebx, `offset` in edi and `next` in memory here, which also moves the reloads. With t, next and `offset` forced there and 20 more register and priority lines about 220 of 563 instructions still differ. The entry reads the state through one pointer, as the original does; the original also tests DeferSymbolEmission a second time there
+// @ 0x1011bd10 forced 0,1,2,3,4,5,44,6,7,8,9,10,42,43,18,61,62,63,64,90,91,11,12,13,14,15,16,17,107,59,60,78,79,80,81,19,20,100,45,46,82,83,48,49,50,65,66,67,68,69,70,72,73,74,75,76,97,51,52,53,54,56,57,58,99,39,40,86,71,84,85,47,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,92,93,94,77,87,88,89,55,41,98,95,96,101,102,103,104,105,106,21,22/139,140,131,132,133,134,135,136,137,138,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; corder _inProlog$1 < _epilogOpen$1 < _other$1 < _savedOffset$1 < _entry$1; reg t1350 ecx; reg t1328 ecx; reg t1302 eax; counts entry=1000 fill @1=1 @2=100 @33=99 @34=1 @49=0 @50=1 @53=1 @54=30 @61=1 @62=0 @77=1 @78=9 @89=1 @90=0 @177=1 @178=0 @189=1 @190=9 @201=1 @202=3 @213=99 @214=1 @233=1 @234=3 @237=99 @238=1 @241=9 @242=1 @245=1 @246=0 @253=1 @254=0 @269=9 @270=1 @273=9 @274=1 @281=3 @282=1 @289=1 @290=9 @293=1 @294=30 @297=1 @298=3 @301=1 @302=3 @309=1 @310=99 @313=1 @314=9 @325=1 @326=99 @329=1 @330=9 @341=9 @342=1 @345=9 @346=1 @357=1 @358=3 @361=0 @362=1 @373=1 @374=0 @381=9 @382=1 @385=9 @386=1 switch@L24=0:1000,10:100,11:10,12:10,14:200,default:0 switch@L35=0:10,2:10,3:5,4:5,5:30,7:0,10:0,default:0
 void EncSetOffsets(tagFUNC *func, unsigned char insert, unsigned char)
 {
     int saved78 = func->field_78;
@@ -320,21 +315,17 @@ void EncSetOffsets(tagFUNC *func, unsigned char insert, unsigned char)
     Tuple *next;
     for (Tuple *t = func->graph->first->first; t; t = next) {
         next = t->next;
-        unsigned short line = t->line;
-        if (line) {
-            ThreadState *state = &tls_0.state;
-            __assume(state != 0);
-            state->sourceLine = line + func->firstLine;
+        if (Read_line(t)) {
+            SetSourceLine(func, Read_line(t));
         }
 
         switch (t->kind) {
         case 0x0c: case 0x0d: case 0x0e: case 0x0f: case 0x10:
         case 0x11: case 0x12: case 0x13: case 0x14: case 0x15:
         case KIND_DATA:
-            line = t->line;
-            tls_0.state.line = line;
-            if (line)
-                tls_0.state.sourceLine = line + func->firstLine;
+            tls_0.state.line = Read_line(t);
+            if (Read_line(t))
+                tls_0.state.sourceLine = Read_line(t) + func->firstLine;
             offset += t->size;
             break;
 
@@ -401,8 +392,8 @@ void EncSetOffsets(tagFUNC *func, unsigned char insert, unsigned char)
                 }
                 if (insert == 1) {
                     other = (SEPCODE *)getmem(0, sizeof(SEPCODE));
-                    other->begin = offset;
                     other->label = first->label;
+                    other->begin = offset;
                     other->start = t;
                     other->next = func->others;
                     func->others = other;
@@ -416,44 +407,35 @@ void EncSetOffsets(tagFUNC *func, unsigned char insert, unsigned char)
             break;
 
         case KIND_ENTRY: {
-            ThreadBlock *block = &tls_0;
-            __assume(block != 0);
-            entry = t->entry->symbol;
             inOther = 0;
             other = 0;
+            entry = t->entry->symbol;
             if (segment)
                 out->size = InBuffer(offset, segment);
             segment = entry->segment;
-            out = GetBuffer(block, segment);
+            out = GetBuffer(segment);
             if (offset == -1) {
-                if (SymbolEmission::DeferSymbolEmission)
-                    offset = 0;
-                else
-                    offset = out->segment->position;
+                offset = StartOf(segment);
                 if (SymbolEmission::DeferSymbolEmission) {
                     if (func->flags & FUNC_COMDAT) {
                         out->isComdat = 1;
-                        out->isManaged = block->state.isManaged;
-                        out->field_14_4 = block->state.compiland->field_394_25;
-                        out->isFree = IsNotPagePacked(func);
+                        out->isManaged = tls_0.state.isManaged;
+                        out->field_14_4 = tls_0.state.compiland->field_394_25;
+                        out->isFree = !func->isPagePacked;
                     }
                 } else {
-                    int useAlignment;
-                    if (func->ehFlags & FUNC_PAGE_PACKED) {
-                        useAlignment = 0;
-                        _ReadWriteBarrier();    // keeps c2 from computing it without a branch
-                    } else {
-                        useAlignment = 1;
-                    }
-                    offset = MdmAlignFuncStartForHotPatch(offset, segment, useAlignment, block->state.isManaged);
+                    offset = MdmAlignFuncStartForHotPatch(offset, segment, func->ehFlags & FUNC_PAGE_PACKED ? 0 : 1,
+                                                          tls_0.state.isManaged);
                 }
-                if (!(func->flags & FUNC_COMDAT))
-                    offset = MdmAlignFuncStartForHotPatch(offset + out->size, segment, 0, block->state.isManaged);
+                if (!(func->flags & FUNC_COMDAT)) {
+                    offset += out->size;
+                    offset = MdmAlignFuncStartForHotPatch(offset, segment, 0, tls_0.state.isManaged);
+                }
                 inProlog = 1;
             }
             if (!SymbolEmission::DeferSymbolEmission || func->isPagePacked)
                 entry->position = offset;
-            if (block->state.isManaged)
+            if (tls_0.state.isManaged)
                 offset += 0xc;
             break;
         }
@@ -481,17 +463,18 @@ void EncSetOffsets(tagFUNC *func, unsigned char insert, unsigned char)
 
         case KIND_LABEL: {
             int labelKind = t->label->labelKind;
-            int pad;
             if (IsAligned(t->label) && !IsUnaligned(t->label) && !tls_0.state.isManaged && tls_0.state.field_dd08 &&
-                tls_0.state.field_dcf4 && !FWvmSafe && offset % 16 > 0 && AlignmentWins(t, offset) &&
-                segment == symbol->segment)
-                pad = -offset & 0xf;
-            else if (labelKind == 2 && t->next->opcode == OPSWITCH && t->next->type.Size() == 4)
-                pad = -offset & 3;
-            else
-                pad = 0;
-            if (pad) {
-                if (insert)
+                tls_0.state.field_dcf4 && !FWvmSafe && offset % 16 > 0 && AlignmentWins(t, offset % 16) &&
+                segment == symbol->segment) {
+                int pad = -offset & 0xf;
+                if (pad) {
+                    if (insert)
+                        InsertPadding(t, pad, 0);
+                    offset += pad;
+                }
+            } else if (labelKind == 2 && t->next->opcode == OPSWITCH && t->next->type.Size() == 4) {
+                int pad = -offset & 3;
+                if (pad && insert)
                     InsertPadding(t, pad, 0);
                 offset += pad;
             }
@@ -521,4 +504,3 @@ void EncSetOffsets(tagFUNC *func, unsigned char insert, unsigned char)
     func->field_78 = saved78;
     func->field_7c = saved7c;
 }
-#pragma optimize("", on)
