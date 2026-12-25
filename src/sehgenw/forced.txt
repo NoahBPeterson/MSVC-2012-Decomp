@@ -25,8 +25,5 @@ sehgenw/traversal.cpp  ?WvmTryEnclosedBy@@YIHPAVTuple@@0@Z  10183e80  0,1,3,4,2~
 sehgenw/wvmsplittryfault.cpp  ?WvmSplitTryFault@@YIXPAVTuple@@00@Z  10183ea0  0,1,7,2,4,5,6,8,10,3/9
 sehgenw/eh_ret_stubs_b64.cpp  ?WvmEhCreateRetStubs@@YIXPAUtagTUPLIST@@0PAUtagFUNC@@@Z  101b0ca0  0,6,7,8,10,11,15,16,18,19,20,21,23,5,24,17/9,12,13,14,22,1,2,3,4; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?MakeReturn@Tuple@@SIPAV1@KVTupleType@@PAV1@1P6IX11@Z1@Z dead=2; prio s410 first; reg s410 esi; prio s412 first; reg s412 esi; prio s414 first; reg s414 ecx; slot prev$1 -4; slot var$1 -8; slot t$1 8; prio t574 first; reg t574 ecx; reg t575 eax
 sehgenw/emission.cpp  ?ExceptMakeScopeExit@@YIPAVTuple@@P6IXPAV1@0@Z00@Z  101b3230  frame align pad; conv ?MakeSwitch@Tuple@@SIPAV1@KVTupleType@@PAV1@11P6IX11@Z1@Z dead=4
-sehgenw/sehinfo.cpp  ?TCFenclosingSEHTry@@YIPAUtagSEHINFO@@XZ  101f9720  reg _p$1 ecx
-sehgenw/eh.cpp  ?WvmEhMoveCodeOut@@YIXPAVTuple@@00@Z  101f97e0  reg t132 eax
-sehgenw/setdtor.cpp  ?WvmEhSetDtorFlag@@YIPAVTuple@@PAU_eh_info@@HP6IXPAV1@1@Z1@Z  101f9800  cse L5#5 off
 sehgenw/postprocess.cpp  ?WvmPostProcessSEH@@YIXPAUtagFUNC@@@Z  101f9890  frame align on; spill k0; spill _depth$1; prio _old$1 first; prio _p$1 last; cse L60#1 off; prio _entered$1 last; reg _left$1 ecx
 sehgenw/state.cpp  ?WvmTCState@@YIHXZ  101f9ea0  0,2,3,1

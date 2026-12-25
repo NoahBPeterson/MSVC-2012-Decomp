@@ -54,6 +54,7 @@ utccom/com_interfaces.cpp  ??1CLinkData@@QAE@XZ  101b1fc0
 utccom/com_interfaces.cpp  ?EnumCOFFSymRW@XCOFFSymTabRW@CCOFF@@UAGJPAPAUIEnumCOFFSymRW@@@Z  101b2680
 utccom/com_interfaces.cpp  ?QueryInterface@XCOFFSymTabRW@CCOFF@@UAGJABU_GUID@@PAPAX@Z  101b26b0
 utccom/com_interfaces.cpp  ?CContrib@XCOFFObj@CC2@@UAGJPAK@Z  101b2c50
+utccom/com_interfaces.cpp  ?CSymbols@XCOFFSymTabRO@CCOFF@@UAGJPAK@Z  101b2de0
 utccom/com_interfaces.cpp  ?CSymbols@XCOFFObj@CC2@@UAGJPAK@Z  101b2e00
 utccom/com_interfaces.cpp  ??0?$InterlockedMax@K@@QAE@XZ  10224180
 utccom/linkerror_s041.cpp  ??3CLinkError@@SIXPAX@Z  10224190
@@ -106,6 +107,7 @@ utccom/forwarders.cpp  ?Reset@XEnumExternalFilenames2@CEnumExternalFilenames@@UA
 utccom/forwarders.cpp  ?Reset@XEnumExternalFilenames@CEnumExternalFilenames@@UAGJXZ  10224a80
 utccom/link_factories.cpp  ?RgLineNo@XObjectContrib@CObjectContrib@@UAGJPAPAUILinkDataRO@@@Z  10224aa0  ltcg /Ob1 /EHs-c-
 utccom/seh_wrappers.cpp  ?Skip@XEnumContrib@CCOFF@@UAGJK@Z  10224b10  /GS
+utccom/enum.cpp  ?Skip@XEnumExternalFilenames2@CEnumExternalFilenames@@UAGJK@Z  10224b70
 utccom/forwarders.cpp  ?Skip@XEnumExternalFilenames@CEnumExternalFilenames@@UAGJK@Z  10224bb0
 utccom/seh_wrappers.cpp  ?SzFile@XCOFFSymRO@CCOFFSym@@UAGJPAPAUILinkDataRO@@@Z  10224bd0  /GS
 utccom/link_factories.cpp  ?SzFile@XCOFFSymRW@CCOFFSym@@UAGJPAPAUILinkDataRO@@@Z  10224c20  ltcg /Ob1 /EHs-c-

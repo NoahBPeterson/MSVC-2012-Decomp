@@ -52,14 +52,13 @@ int NColHotZoneIsParent(tagHOTZONE *photz, tagHOTZONE *photzWalk)
 }
 
 // Unlink from the list whose link is *pptnl the entry whose number is num. The link is the entry's first
-// member, so &entry->next is the entry itself. (Byte-exact with one copy propagation switched off, the
-// forced line: with it, c2 reads the next entry through the old one and repeats the first load on entry.)
-// @ 0x1009adf0 forced copyprop L3#12 off
+// member, so &entry->next is the entry itself.
+// @ 0x1009adf0 exact
 void NColRemoveFromTupList(tagNCOLTUPNUMLIST **pptnl, unsigned num)
 {
-    tagNCOLTUPNUMLIST *ptnl;
-    while ((ptnl = *pptnl) != 0 && ptnl->num != num)
-        pptnl = &ptnl->next;
+    for (; *pptnl; pptnl = &(*pptnl)->next)
+        if ((*pptnl)->num == num)
+            break;
     *pptnl = (*pptnl)->next;
 }
 

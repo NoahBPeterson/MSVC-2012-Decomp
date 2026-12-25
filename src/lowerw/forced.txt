@@ -39,7 +39,6 @@ lowerw/loadsym.cpp  ?WvmLoMBUnary@@YIXPAUtagFUNC@@PAVTuple@@@Z  10183f60  0,1,10
 lowerw/operand.cpp  ?WvmLoOperandAddr@@YIXPAUtagFUNC@@PAVTuple@@@Z  10184120  0,3/1,2
 lowerw/operand.cpp  ?WvmLoAddr@@YIXPAUtagFUNC@@PAVTuple@@@Z  10184140  0,1,6,8,7/2,5,3,4
 lowerw/init_t125.cpp  ?WvmInit@@YIXXZ  10197400  0,1,2,3,4,5,7,6; shrinkwrap off
-lowerw/refopcodes.cpp  ?WvmSetReferenceOpcodes@@YIXXZ  10197490  order 0 3 < 2
 lowerw/wvmlopreprocess.cpp  ?WvmLoPreprocess@@YIXPAUtagFUNC@@@Z  101a5390  0,1,2,3,4~,7,9,10,11,12,5,8,6~
 lowerw/removesymsets.cpp  ?WvmLoRemoveSymSets@@YIXPAVTuple@@@Z  101a5410  0,1,3,4,5,7,8,2,6
 lowerw/wvmloterm.cpp  ?WvmLoTerm@@YIXPAUtagFUNC@@@Z  101ae2e0  reg t174 edx; reg t172 ecx

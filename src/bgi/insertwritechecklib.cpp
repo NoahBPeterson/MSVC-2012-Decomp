@@ -50,20 +50,26 @@ struct ThreadState {
     unsigned offset;
 };
 extern __declspec(thread) ThreadState tls_0;
-#include "accessors.h"
-CHECKED_READ(line)
+// The line of the first use below. The reference and the __assume are invented: they keep this read apart from the next
+// one, and move that one out of the ten instructions after BreakSDSU in which the compiler leaves eax to its result.
+static __forceinline unsigned short LineOf(Tuple *t)
+{
+    unsigned short &line = t->line;
+    __assume(&line != 0);
+    return line;
+}
 extern TupleType g_103e79a8;
 extern TupleType g_103e79ac;
 extern const char g_10027d68[];
 tagSYMBOL *libentry(const char *, int, unsigned long);
 Tuple *BreakSDSU(Tuple *);
-// @ 0x101c81e0 forced reg s289 eax
+// @ 0x101c81e0 exact
 void InsertWriteCheckLib(tagFUNC *fn, Tuple *t, Tuple *dst, Tuple *size)
 {
     Tuple *at = BreakSDSU(t);
-    tls_0.offset = Read_line(at);
-    if (Read_line(at))
-        tls_0.line = Read_line(at) + fn->lineBase;
+    tls_0.offset = LineOf(at);
+    if (at->line)
+        tls_0.line = at->line + fn->lineBase;
     tagSYMBOL *lib = libentry(g_10027d68, 0, 0);
     Tuple *code = Tuple::MakeCodeAddr(0x505, lib);
     Tuple *call = Tuple::MakeCall(0x545, g_103e79a8, 0, code, 4, Tuple::InsertBefore, at);

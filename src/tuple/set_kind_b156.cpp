@@ -1,13 +1,22 @@
+// build: ltcg
 // Tuple::SetKind turns a tuple into one of another kind in place: it builds the class of that kind over it, which sets the
 // kind and the vftable and leaves everything else as it is.
 #include <new>
 
+struct tagSYM;
+unsigned long MapOpcode(unsigned long);
+
 class Tuple {
 public:
     static void SetKind(Tuple *t, unsigned char kind);
+    static void ChangeToExtract(Tuple *t);
+    static Tuple *ChangeToReg(Tuple *t, tagSYM *reg);
     virtual void unknown_0();                    // the vftables are only named here, never made
-    int field_4, field_8;
+    int field_4;
+    unsigned long opcode;
     unsigned char kind;
+    char field_d[0x28 - 0xd];
+    tagSYM *reg;
 protected:
     __forceinline Tuple(unsigned char k) { kind = k; }
 };
@@ -46,7 +55,7 @@ class CondSetterListTuple : public Tuple { public: __forceinline CondSetterListT
 class DoLoopTuple : public Tuple { public: __forceinline DoLoopTuple() : Tuple(0x1f) {} virtual void unknown_0(); };
 
 // @ 0x10148220 forced 0,1,4,5,64,2,3,24,25,10,11,12,13,26,27,28,29,36,37,6,7/8,9,14,15,16,17,18,19,20,21,22,23,30,31,32,33,34,35,38,39,40,41,42,43,62,63,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61
-void Tuple::SetKind(Tuple *t, unsigned char kind)
+__declspec(noinline) void Tuple::SetKind(Tuple *t, unsigned char kind)
 {
     switch (kind) {
     case 0x1: new (t) RegTuple; break;
@@ -81,4 +90,21 @@ void Tuple::SetKind(Tuple *t, unsigned char kind)
     case 0x1e: new (t) CondSetterListTuple; break;
     case 0x1f: new (t) DoLoopTuple; break;
     }
+}
+
+// A second caller (src/tuple/operands.cpp), so that the link does not take SetKind's kind for a constant.
+void Tuple::ChangeToExtract(Tuple *t)
+{
+    SetKind(t, t->kind == 3 ? 2 : 6);
+}
+
+// Turns an operand into a register operand. The whole-program link knows that SetKind leaves edx alone, and orders the
+// start of the function by that.
+// @ 0x10197300 exact
+Tuple *Tuple::ChangeToReg(Tuple *t, tagSYM *reg)
+{
+    SetKind(t, 1);
+    t->opcode = MapOpcode(0x4fb);
+    t->reg = reg;
+    return t;
 }

@@ -18,6 +18,7 @@ ecg/queries.cpp  ?ECGInvasionAnalysisProcessGlobals@@YIXXZ  101a0bf0
 ecg/queries.cpp  ?ECGAddUnknownVirtualCallee@@YIXPAUtagCALLGRAPHNODE@@G@Z  101acc90
 ecg/inline.cpp  ?LTCGCanSpeculativelyInline@@YIHPAVTuple@@@Z  101c1120
 ecg/vcall.cpp  ?LTCGInsertVCallCheck@@YIXPAUtagFUNC@@PAVTuple@@PAUtagSYMBOL@@HH@Z  101c1160  ltcg
+ecg/ltcgshouldspeculativeinline.cpp  ?LTCGShouldSpeculativeInline@@YIHPAUtagCALLGRAPHNODE@@@Z  101c1840
 ecg/subq_101c18c0.cpp  ?erase@?$_Tree@V?$_Tset_traits@U?$pair@PAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@std@@VCallGraphNodeSymbolPairLess@@V?$UTCPoolAllocator@$07U?$pair@PAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@std@@@@$0A@@std@@@std@@QAE?AV?$_Tree_const_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@PAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@std@@@std@@@std@@@2@V32@@Z  101c18c0  ltcg
 ecg/subq_101c1b90.cpp  ?erase@?$_Tree@V?$_Tset_traits@PAVLISTER_BUFFER@@UListBufferSorter@1@V?$UTCPoolAllocator@$07PAVLISTER_BUFFER@@@@$0A@@std@@@std@@QAE?AV?$_Tree_const_iterator@V?$_Tree_val@U?$_Tree_simple_types@PAVLISTER_BUFFER@@@std@@@std@@@2@V32@@Z  101c1b90  ltcg
 ecg/initializers.cpp  sub_10256280  10256280

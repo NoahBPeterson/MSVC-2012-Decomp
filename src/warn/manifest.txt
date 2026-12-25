@@ -4,6 +4,8 @@ warn/defall.cpp  ?WrnUninitGenKillDefAll@@YIXPAVTuple@@PAUtagBV@@1K@Z  1016a5f0
 warn/minimalsets.cpp  ?ComputeMinimalSets@@YIXPAUtagBLOCK@@@Z  1019ad20
 warn/visited.cpp  ?WrnReturnEmitWarning@@YIXPAUtagFUNC@@H@Z  101b4100
 warn/emit4701_or_4703.cpp  ?Emit4701_or_4703@@YIXPAUtagFUNC@@PAUtagBV@@K@Z  101ebe70  ltcg
+warn/symlist.cpp  ?WrnAddToSymList@@YIXPAPAUWRNSYMLIST@@PAUtagSYM@@@Z  101ec690
+warn/wrnfixupreturngotolabels.cpp  ?WrnFixUpReturnGotoLabels@@YIXPAUtagFUNC@@PAUtagBV@@PAVTuple@@@Z  101ec6b0
 warn/intrin.cpp  ?WrnIsEmptyClass@@YIHPAUtagSYM@@VTupleType@@@Z  101eca20
 warn/intrin.cpp  ?WrnIsMMIntrinProvidesDefOfArg@@YIHPAVTuple@@0@Z  101eca70
 warn/intrin.cpp  ?WrnIsPackedBitfieldIntrin@@YIHPAVTuple@@@Z  101ecab0

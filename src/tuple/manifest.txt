@@ -28,6 +28,7 @@ tuple/intrinsic_makers.cpp  ?MakeTmpIntrinsic@Tuple@@SIPAV1@GVTupleType@@PAV1@1P
 tuple/intrinsic_makers.cpp  ?MakeIntrinsic@Tuple@@SIPAV1@GVTupleType@@PAV1@1P6IX11@Z1@Z  101769b0  ltcg /Ob1 /EHs-c-
 tuple/intrinsic_makers.cpp  ?MakeTmpIntrinsic@Tuple@@SIPAV1@GVTupleType@@P6IXPAV1@1@Z1@Z  10176a90  ltcg /Ob1 /EHs-c-
 tuple/splice.cpp  ?GetListTail@Tuple@@SIPAV1@PAV1@@Z  10178970  /Ob1
+tuple/callsym.cpp  ?MoveRangeBefore@Tuple@@SIXPAV1@00@Z  101789e0
 tuple/intrinsic_makers.cpp  ?MakeIntrinsic@Tuple@@SIPAV1@GVTupleType@@PAV1@111P6IX11@Z1@Z  10178ed0  ltcg /Ob1 /EHs-c-
 tuple/instrblock.cpp  ?SetInstrBlock@Tuple@@SIXPAUtagFUNC@@@Z  1017c9a0
 tuple/hash_builders.cpp  ?MakeHshUnary@Tuple@@SIPAV1@KVTupleType@@PAV1@P6IX11@Z1@Z  1017cf20
@@ -35,6 +36,7 @@ tuple/navigation.cpp  ?ListUsesReg@Tuple@@SIHPAV1@PAUtagSYM@@@Z  10185ee0
 tuple/splice.cpp  ?SwapSrcs@Tuple@@SIXPAV1@@Z  10186340  /Ob1
 tuple/queries.cpp  ?FindPrevOpcodeBB@Tuple@@SIPAV1@PAV1@K@Z  10190720
 tuple/queries.cpp  ?FindNextOpcodeBB@Tuple@@SIPAV1@PAV1@K@Z  101924f0
+tuple/set_kind_b156.cpp  ?ChangeToReg@Tuple@@SIPAV1@PAV1@PAUtagSYM@@@Z  10197300  ltcg
 tuple/ranges.cpp  ?FindNextOpcodeBB@Tuple@@SIPAV1@PAV1@KK@Z  101987f0
 tuple/list.cpp  ?InsertSrc2@Tuple@@SIPAV1@PAV1@0@Z  1019ef00
 tuple/queries.cpp  ?FindDef@Tuple@@SIPAV1@PAV1@0PAPAV1@@Z  1019f820
@@ -55,6 +57,7 @@ tuple/list.cpp  ?FindNextInstrSegment@Tuple@@SIPAV1@PAV1@@Z  101e74b0
 tuple/finduse.cpp  ?FindNextUseBB@Tuple@@SIPAV1@PAV1@PAUtagSYM@@@Z  101e74d0  ltcg
 tuple/ops.cpp  ?FindPrevBB@Tuple@@SIPAV1@PAV1@E@Z  101e7500
 tuple/ops.cpp  ?FindPrevPragmaEBB@Tuple@@SIPAV1@PAV1@@Z  101e7520
+tuple/defsym.cpp  ?FindProperDefSymBBLimited@Tuple@@SIPAV1@PAV1@PAUtagSYM@@PAPAV1@H@Z  101e7540  ltcg
 tuple/reguse.cpp  ?FindRegUseBB@Tuple@@SIPAV1@PAV1@PAUtagSYM@@PAPAV1@@Z  101e75d0
 tuple/ops.cpp  ?InsertSrc1@Tuple@@SIPAV1@PAV1@0@Z  101e7610
 tuple/ops.cpp  ?IsBeforeTup@Tuple@@SIHPAV1@0@Z  101e7620

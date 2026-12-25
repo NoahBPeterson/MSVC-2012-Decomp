@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-1023e740  open  86% layout: with frame align on and conv GenerateSym dead=1 (bag 13) the copy of the buffer record and the bit position change stack slots, the first name choice is laid out with its branches the other way round and the last bool argument is zero-extended

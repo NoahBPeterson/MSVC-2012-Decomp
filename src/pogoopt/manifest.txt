@@ -13,6 +13,7 @@ pogoopt/best.cpp  ?PogoOptFindBestPredecessorFull@@YIPAUtagBLOCK@@PAU1@00I@Z  10
 pogoopt/pogo.cpp  ?PogoOptFormMetaBlock@@YIPAUtagBLOCK@@PAUtagFUNC@@PAUtagTRACE@@@Z  102147f0  ltcg
 pogoopt/form.cpp  ?PogoOptFormTraces@@YIPAUtagTRACE@@PAUtagFUNC@@PAPAUtagBLOCK@@@Z  10214820
 pogoopt/rest.cpp  ?PogoOptFormTracesCoreImpact@@YIPAUtagTRACE@@PAU1@PAUtagBLOCK@@1PAPAU2@H@Z  10214950
+pogoopt/pogo.cpp  ?PogoOptLayoutTrace@@YIXPAPAUtagTRACE@@PAU1@PAPAPAU1@@Z  10214da0  ltcg
 pogoopt/pogo.cpp  ?PogoOptMergeCatchRegions@@YIXPAUtagFUNC@@@Z  10214dd0  ltcg
 pogoopt/pogo.cpp  ?PogoOptMergeSEHRegions@@YIXPAUtagFUNC@@@Z  10214eb0  ltcg
 pogoopt/pogo.cpp  ?PogoOptRemoveCodesegAnnotation@@YIXPAUtagFUNC@@@Z  102157b0  ltcg

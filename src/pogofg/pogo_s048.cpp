@@ -136,14 +136,22 @@ int __fastcall PogoFgAllowTRE(Tuple *tuple)
     return 1;
 }
 
+// The kind goes through an asserted value: c2 gives it a register of its own, which `t` then avoids, and folds the
+// read into the compare afterwards. The assertion is invented.
+static __forceinline unsigned char KindOf(PogoTuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(kind != 0);
+    return kind;
+}
+
 // Forget the probability mode: clear the scale word of every label.
-// @ 0x1020af50 forced reg _t$1 ecx
-// regalloc: the compiler keeps the tuple walker in eax; the original uses ecx.
+// @ 0x1020af50 exact
 void __fastcall PogoFgDisengageProbabilityMode(tagFUNC *func)
 {
     PogoTuple *t = func->graph->first->first;
     while (t) {
-        if (t->kind == KIND_LABEL)
+        if (KindOf(t) == KIND_LABEL)
             t->field_38 = 0;
         t = t->next;
     }

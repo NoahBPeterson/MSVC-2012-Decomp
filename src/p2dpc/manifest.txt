@@ -23,7 +23,9 @@ p2dpc/memop1.cpp  ??$GenMemoryOp@$01@DPCCodeEmitter@@IAEXIABUptrInfo@@PAVTuple@@
 p2dpc/emit.cpp  ??$GenMemoryOp@$02@DPCCodeEmitter@@IAEXIABUptrInfo@@PAVTuple@@IIW4BASE_TYPE_ID_TYPE@@I@Z  102270f0
 p2dpc/memory.cpp  ??$GenMemoryOp@$03@DPCCodeEmitter@@IAEXIABUptrInfo@@PAVTuple@@IIW4BASE_TYPE_ID_TYPE@@I@Z  102273b0
 p2dpc/memory.cpp  ??$GenMemoryOp@$04@DPCCodeEmitter@@IAEXIABUptrInfo@@PAVTuple@@IIW4BASE_TYPE_ID_TYPE@@I@Z  102276d0
+p2dpc/noop.cpp  ??$GenNoOp@$00@DPCCodeEmitter@@IAEHIABUptrInfo@@PAVTuple@@IW4BASE_TYPE_ID_TYPE@@I@Z  10227c70
 p2dpc/noop0.cpp  ??$GenNoOp@$03@DPCCodeEmitter@@IAEHIABUptrInfo@@PAVTuple@@IW4BASE_TYPE_ID_TYPE@@I@Z  10227d80
+p2dpc/noop0.cpp  ??$GenNoOp@$04@DPCCodeEmitter@@IAEHIABUptrInfo@@PAVTuple@@IW4BASE_TYPE_ID_TYPE@@I@Z  10227e10
 p2dpc/sizecheck.cpp  ??$GenSizeCheck@$03@DPCCodeEmitter@@IAEXPAVTuple@@IW4BASE_TYPE_ID_TYPE@@I@Z  102281b0  ltcg
 p2dpc/subq_10228300.cpp  ??$_Allocate@U_Loop_vals_t@std@@@std@@YIPAU_Loop_vals_t@0@IPAU10@@Z  10228300
 p2dpc/library_map_ltcg.cpp  ??$_Buynode@U?$pair@IUptrInfo@@@std@@@?$_Tree_buy@U?$pair@$$CBIUptrInfo@@@std@@V?$UTCPoolAllocator@$0A@U?$pair@IUptrInfo@@@std@@@@@std@@QAEPAU?$_Tree_node@U?$pair@$$CBIUptrInfo@@@std@@PAX@1@$$QAU?$pair@IUptrInfo@@@1@@Z  10228330  ltcg
@@ -176,6 +178,7 @@ p2dpc/misc_s015.cpp  ?GetLastInstrTup@DPCCodeEmitter@@KIPAVTuple@@PAUtagBLOCK@@@
 p2dpc/math_size.cpp  ?GetMathOpPtrToSize@DPCCodeEmitter@@KIIPAVTuple@@@Z  102341a0  ltcg
 p2dpc/analyze.cpp  sub_10234230  10234230  ltcg
 p2dpc/emitter_state.cpp  sub_102342d0  102342d0
+p2dpc/resource_index.cpp  sub_10234300  10234300  ltcg /EHs-c-
 p2dpc/size.cpp  ?GetSymHLSLSize@DPCCodeEmitter@@KIIPAUtagSYM@@@Z  10234340  ltcg
 p2dpc/size.cpp  ?GetTupHLSLSize@DPCCodeEmitter@@KIIPAVTuple@@@Z  10234360  ltcg
 p2dpc/loops.cpp  ?InLoopNest@DPCCodeEmitter@@KIHPAUtagLOOP@@PAUtagBLOCK@@@Z  102343e0
@@ -215,6 +218,7 @@ p2dpc/shader_state_b141.cpp  sub_10236d30  10236d30
 p2dpc/vline.cpp  ?SetVLineToDPCallSite@@YIXXZ  10236ef0
 p2dpc/sprintf.cpp  ?SprintfToTmpBuffer@DPCCodeEmitter@@IAAXPBDZZ  10237100
 p2dpc/trackdep.cpp  ?TrackDep@PointsToAnalysis@@AAEHPAUtagSYM@@0@Z  102371c0  ltcg
+p2dpc/use.cpp  ?UseArray@DPCCodeEmitter@@KIHPAUtagSYM@@@Z  102372d0
 p2dpc/shader_state_b141.cpp  sub_102378b0  102378b0
 p2dpc/tupletype.cpp  ?UseDwordType@DPCCodeEmitter@@KIHPAVTuple@@@Z  10237920
 p2dpc/bytecode.cpp  ?WriteHLSLByteCode@@YIXPAUtagFUNC@@@Z  10237c30
@@ -235,7 +239,9 @@ p2dpc/subq_10238430.cpp  ?_Assign_rv@?$basic_string@DU?$char_traits@D@std@@V?$al
 p2dpc/subq_10238480.cpp  ?_Assign_rv@?$basic_string@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$07G@@@std@@QAEX$$QAV12@@Z  10238480  ltcg
 p2dpc/library_regex.cpp  ?_Beg_expr@?$_Builder@PBDDV?$regex_traits@D@std@@@std@@ABE_NPAV_Node_base@2@@Z  10238580
 p2dpc/library_regex_ob0.cpp  ?_Beg_expr@?$_Builder@PBDDV?$regex_traits@D@std@@@std@@QBE_NXZ  102385b0  ltcg /Ob0
+p2dpc/subq_102385e0.cpp  ?_Begin_assert_group@?$_Builder@PBDDV?$regex_traits@D@std@@@std@@QAEPAV_Node_base@2@_N@Z  102385e0
 p2dpc/subq_10238660.cpp  ?_Begin_capture_group@?$_Builder@PBDDV?$regex_traits@D@std@@@std@@QAEPAV_Node_base@2@I@Z  10238660
+p2dpc/subq_10238690.cpp  ?_Begin_if@?$_Builder@PBDDV?$regex_traits@D@std@@@std@@QAEPAV_Node_base@2@PAV32@@Z  10238690
 p2dpc/subq_10238910.cpp  ?_Char_to_elts@?$_Builder@PBDDV?$regex_traits@D@std@@@std@@AAEXPBD0HPAPAU?$_Sequence@D@2@@Z  10238910
 p2dpc/library_regex_ltcg.cpp  ?_ClassEscape@?$_Parser@PBDDV?$regex_traits@D@std@@@std@@AAE?AW4_Prs_ret@2@_N@Z  10238c30  ltcg
 p2dpc/subq_10238d80.cpp  ?_Compile@?$_Parser@PBDDV?$regex_traits@D@std@@@std@@QAEPAV_Root_node@2@XZ  10238d80
@@ -301,6 +307,8 @@ p2dpc/library_regex_ob0.cpp  ?length@?$_Regex_traits@D@std@@SIIPBD@Z  1023b3f0  
 p2dpc/library_regex.cpp  ?mark_count@?$basic_regex@DV?$regex_traits@D@std@@@std@@QBEIXZ  1023b410
 p2dpc/subq_1023b4a0.cpp  ?overflow@?$basic_stringbuf@DU?$char_traits@D@std@@V?$UTCPoolAllocator@$07D@@@std@@MAEHH@Z  1023b4a0  ltcg /Ob0
 p2dpc/subq_1023b670.cpp  ?overflow@?$basic_stringbuf@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$07G@@@std@@MAEGG@Z  1023b670  ltcg /Ob0 /Zc:wchar_t-
+p2dpc/subq_1023b860.cpp  ?pbackfail@?$basic_stringbuf@DU?$char_traits@D@std@@V?$UTCPoolAllocator@$07D@@@std@@MAEHH@Z  1023b860  ltcg
+p2dpc/subq_1023b900.cpp  ?pbackfail@?$basic_stringbuf@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$07G@@@std@@MAEGG@Z  1023b900  ltcg
 p2dpc/library_regex_ltcg.cpp  ?resize@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEXID@Z  1023ba10  ltcg
 p2dpc/library_regex.cpp  ?resize@?$vector@IV?$allocator@_N@std@@@std@@QAEXIABI@Z  1023ba40
 p2dpc/subq_1023ba80.cpp  ?resize@?$vector@U_Loop_vals_t@std@@V?$allocator@U_Loop_vals_t@std@@@2@@std@@QAEXI@Z  1023ba80  ltcg
@@ -309,6 +317,8 @@ p2dpc/subq_1023be30.cpp  ?seekoff@?$basic_stringbuf@GU?$char_traits@G@std@@V?$UT
 p2dpc/subq_1023c080.cpp  ?seekpos@?$basic_stringbuf@DU?$char_traits@D@std@@V?$UTCPoolAllocator@$07D@@@std@@MAE?AV?$fpos@H@2@V32@H@Z  1023c080  ltcg
 p2dpc/textbufctor.cpp  ?str@?$basic_stringbuf@DU?$char_traits@D@std@@V?$UTCPoolAllocator@$07D@@@std@@QAEXABV?$basic_string@DU?$char_traits@D@std@@V?$UTCPoolAllocator@$07D@@@2@@Z  1023c200  /EHs-c- /GS
 p2dpc/subq_1023c450.cpp  ?transform@?$collate@D@std@@QBE?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@PBD0@Z  1023c450  /EHs-c-
+p2dpc/subq_1023c4e0.cpp  ?underflow@?$basic_stringbuf@DU?$char_traits@D@std@@V?$UTCPoolAllocator@$07D@@@std@@MAEHXZ  1023c4e0  ltcg
+p2dpc/subq_1023c590.cpp  ?underflow@?$basic_stringbuf@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$07G@@@std@@MAEGXZ  1023c590  ltcg
 p2dpc/library_regex.cpp  ?value@?$regex_traits@D@std@@QBEHDH@Z  1023c640
 p2dpc/initializers_b141.cpp  sub_10296ab0  10296ab0
 p2dpc/initializers_b141.cpp  sub_10296ad0  10296ad0

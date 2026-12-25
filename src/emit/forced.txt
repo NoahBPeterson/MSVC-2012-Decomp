@@ -14,11 +14,11 @@ emit/subq_101001c0.cpp  ?erase@?$_Tree@V?$_Tmap_traits@U_GUID@@PAUtagMOD@@ULessG
 emit/segments.cpp  ?build_XData_seg@@YIPAUtagSYMBOL@@PAU1@K@Z  10100d60  frame align pad
 emit/segments.cpp  ?build_PData_seg@@YIPAUtagSYMBOL@@PAU1@KH@Z  10100da0  frame align pad
 emit/build_predef.cpp  ?build_predef@@YIXXZ  10100df0  0,1,2,3,4,6,9,7,8,5; frame align pad
-emit/segment_setup.cpp  ?newseg@@YIPAUtagSYMBOL@@PBDPADKHH@Z  10101710  reg t134 cl
 emit/segment_setup.cpp  ?addsegment@@YIXPAUtagSYMBOL@@@Z  10101860  0,5,10,1,2,4,3/6,7,8,9; speed off
 emit/getsegmentalign.cpp  ?GetSegmentAlign@@YIHHPAUtagSYMBOL@@H@Z  1011cbf0  0,14,15,16,23,25,26,1,6,8,11,13,2,3,4,17,18,20,24,12,9,5/10,7,19,21,22; reg t236 edx
 emit/to_be_emitted.cpp  ?to_be_emitted@@YIHPAUtagSYMBOL@@@Z  1011d690  0,1,3,17,18,2~,4,5,6,7,8,9,10,12,11/13,14,15,16; frame align on; order 0 9 < 6
 emit/debug_sections.cpp  sub_1011d820  1011d820  0,1,16,2,3,5,9,10,13,6,7,8/4,11,12,14,15; frame align pad; conv ?GetFreeListInstance@?$PooledMemoryAllocator@$0A@@CPPCollectionClasses@@SIPAUPooledMemoryAllocatorFreelist@@W4tagMEMPOOL@@@Z dead=0; conv @DbgGetDebugSSectionForSymbol@8 dead=1
+emit/subq_1011ee10.cpp  ?obj_initializer@@YIXPAUinitil@@@Z  1011ee10  0,1,11,69,12,2,3,4,5,6,7,15,29,16,37,38,17,18,30,31,19,20,21,10,22,23,25,26,24,8,27,28,9,36,32,33,52,53,66,42,51,34,54,41,59,60,65~,43,55,56,62,63,67,45,46,47,48,49,50,44,57,58,39,40,61,64/68~,13,35,70,71,72,14; frame align pad; prio _t$1 first; reg __tls_array$1#1 esi; reg t650 ebx; prio t650 first; prio _first$1 last; prio _count$1 last; counts entry=1000 fill L6#2=1/0 L31#1=1/99 v@1=0:900,2:100
 emit/getsegmenttype.cpp  ?GetSegmentType@@YIHPAUtagSYMBOL@@@Z  101227b0  0,1,18,2,3,4,5,7,9,11,13,17,6,8,10,12,14,15/16
 emit/seginit.cpp  ?seginit@@YIPAUtagSYMBOL@@PAU1@@Z  10122f80  0,4,5,6,7,8,10,16,1,2,3,15,11,12,14,13,9; frame align on; reg _key$2 edx
 emit/reset.cpp  ?obj_add_comments@@YIXXZ  101879e0  0,1,2,3,5,4; shrinkwrap off

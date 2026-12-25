@@ -37,6 +37,4 @@ warn/properties.cpp  ?set_ipRecursive@BottomUpInformation@@QAEX_N@Z  101af800  0
 warn/no_return.cpp  ?WrnNoReturn@@YIXPAUtagFUNC@@@Z  101b0b60  0,8/1,2,3,4,5,6,7; reg sym edx; speed off
 warn/stubs.cpp  ?WarnFindMultipleUse@@YIHPAVTuple@@PAUtagSYM@@PAPAUtagTUPLELIST@@@Z  101ec340  reg t386 eax; frame align pad; order 0 5 < 1 < 4
 warn/hresult.cpp  ?WarnFindNextHresultConstraint@@YIPAUtagBLOCK@@PAVTuple@@0@Z  101ec520  reg _use$1 esi; reg _succ$1 ecx; reg _second$1 eax
-warn/symlist.cpp  ?WrnAddToSymList@@YIXPAPAUWRNSYMLIST@@PAUtagSYM@@@Z  101ec690  prio sym first
-warn/wrnfixupreturngotolabels.cpp  ?WrnFixUpReturnGotoLabels@@YIXPAUtagFUNC@@PAUtagBV@@PAVTuple@@@Z  101ec6b0  reg _exit$1 edi
 warn/injectreturn0.cpp  ?WrnInjectReturn0@@YIXPAUtagFUNC@@PAUtagBLOCK@@HPAUtagBV@@@Z  101ec810  conv ?p2type@@YI?AVTupleType@@IKGG@Z dead=3,4; conv ?MakeReturn@Tuple@@SIPAV1@KVTupleType@@PAV1@1P6IX11@Z1@Z dead=2

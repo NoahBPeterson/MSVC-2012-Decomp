@@ -15,6 +15,7 @@ vect/loop_queries_b164.cpp  sub_101e80d0  101e80d0
 vect/loop_queries_b164.cpp  sub_101e8100  101e8100
 vect/loop_queries_b164.cpp  sub_101e8150  101e8150
 vect/parallel_b164.cpp  sub_101e8880  101e8880
+vect/par_replacesymscallback.cpp  ?PAR_ReplaceSymsCallback@@YIXPAUtagSYMWALKDATA@@@Z  101e8a20
 vect/triangular_b164.cpp  sub_101e8a90  101e8a90  ltcg
 vect/ops.cpp  ?VECT_GetOperationWidth@@YIHPAVTuple@@IH@Z  101eab20
 vect/subq_101eb130.cpp  ?Vectorize_PAR_OutlineBeforeSplitSym@@YIXPAUtagFUNC@@PAPAUtagSYM@@1AAV?$list@PAUtagSYM@@V?$UTCPoolAllocator@$0CB@PAUtagSYM@@@@@std@@@Z  101eb130  ltcg

@@ -14,7 +14,7 @@ __declspec(noreturn) void __fastcall assert(const unsigned short *, int);
 // The global operator delete through its import; its own declaration cannot be repeated as dllimport (C2375).
 #pragma warning(disable: 4483)
 extern "C" __declspec(dllimport) void __cdecl __identifier("??3@YAXPAX@Z")(void *);
-// @ 0x102402f0 forced reg _this$1 ecx
+// @ 0x102402f0 exact
 unsigned long __stdcall CMemoryIStream::Release()
 {
     if (!refcount)
@@ -22,7 +22,7 @@ unsigned long __stdcall CMemoryIStream::Release()
     unsigned long count = --refcount;
     if (!count) {
         __identifier("??3@YAXPAX@Z")(this);
-        return 0;
+        count = 0;
     }
     return count;
 }

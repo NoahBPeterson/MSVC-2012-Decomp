@@ -12,9 +12,12 @@ sehgenw/state.cpp  ?WvmNewTryNest@@YIXPAVTuple@@@Z  10183030
 sehgenw/catch.cpp  ?TCFinTry@@YIPAU_eh_try_info@@XZ  10183a70
 sehgenw/state.cpp  ?ComEHState@@YIHXZ  10183db0
 sehgenw/catch.cpp  ?TCFpushFinally@@YIXPAU_finally_info@@@Z  10183e50
+sehgenw/sehinfo.cpp  ?TCFenclosingSEHTry@@YIPAUtagSEHINFO@@XZ  101f9720
 sehgenw/sehinfo.cpp  ?TCFenclosingSEHTryOrHandler@@YIPAUtagSEHINFO@@XZ  101f9750
 sehgenw/catch.cpp  ?TCFgetCatch@@YIPAUtagEXCEPTINFO@@XZ  101f9780
 sehgenw/sehinfo.cpp  ?TCFpushSEH@@YIXPAUtagSEHINFO@@@Z  101f97b0
+sehgenw/eh.cpp  ?WvmEhMoveCodeOut@@YIXPAVTuple@@00@Z  101f97e0
+sehgenw/setdtor.cpp  ?WvmEhSetDtorFlag@@YIPAVTuple@@PAU_eh_info@@HP6IXPAV1@1@Z1@Z  101f9800  ltcg
 sehgenw/initializers.cpp  sub_10295ce0  10295ce0
 sehgenw/initializers.cpp  sub_10295cf0  10295cf0
 sehgenw/initializers.cpp  sub_10295d00  10295d00

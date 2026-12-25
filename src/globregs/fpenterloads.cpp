@@ -54,7 +54,7 @@ static __forceinline tagBV *NewSet()
     return bv;
 }
 
-// @ 0x101c37f0 forced reg current edi
+// @ 0x101c37f0 exact
 void __fastcall GrgAvoidFpEnterloads(tagFUNC *fn)
 {
     if (!tls_df2c->head)
@@ -110,7 +110,9 @@ void __fastcall GrgAvoidFpEnterloads(tagFUNC *fn)
         SbvCopy(current->liveOut, acc);
         SbvUnionMinus(current->liveIn, acc, current->field_34, current->field_30);
         SbvCopy(acc, tls_df2c);
-        SbvMinus(acc, current->field_38);
+        tagBV *entry = current->field_38;
+        __assume(entry != 0);   // Invented: with it, the loop's variables get the original's registers.
+        SbvMinus(acc, entry);
         SbvMinus(acc, current->liveIn);
         SbvOr(current->field_34, acc);
         current->field_58 = NewSet();

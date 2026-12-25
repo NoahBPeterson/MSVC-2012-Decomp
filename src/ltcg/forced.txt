@@ -14,7 +14,6 @@ ltcg/subq_100fd800.cpp  ?LtcgMapFile@@YIPAXPAGKKPAIH@Z  100fd800  0,1,2,3,4,5,6,
 ltcg/cache_policy.cpp  ?LtcgCachePolicy@@YIXIH@Z  100fd990  0,9,10,14,2,3,4,5,6,15,12,13,1/11,16,20,22,23,24,25,26,27,31,28,29,21~,30,17,18,19,7,8; counts entry=1000 bi@13.0=0:0:0 bi@53.0=0:0:0 fill; conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3; speed off; reg ?ILMapThreshold@@3V?$AccessControlled@IVValidateNoWorkerWrite@@@@A$1 ecx; reg ?g_103e7f9c@@3IA eax; reg t173 edx; reg t181 edx; shrinkwrap off
 ltcg/object_maps.cpp  ?LtcgNewObj@@YIPAUtagOBJMAPLIST@@PAUtagMOD@@@Z  100fda40  0,1,2,3,5,4
 ltcg/savant_b177.cpp  ?LtcgDirective@@YIXPBDPAD0H@Z  101006b0  0,1,2,3,5,6,7,8,9,10,11,13,17,18,19,20,24,25,14,15,16,21,22,23,4/12
-ltcg/trace.cpp  ?LtcgWriteMbyte@@YIXPBDH@Z  101007e0  swap 5
 ltcg/ltcg_get_next_sym.cpp  ?LtcgGetNextSym@@YIPAUtagSYMBOL@@PAUtagMOD@@@Z  10117830  0,2,6,7,8,9,10,23,24,25,11,16,12,13,14,15,5,26,27,44,47,48,53~,17,18,42,20,21,31,32,33,39,40,41~,22,45,46,28,29,30,34,43,3,4,49,50,1/19~,35,36,37,38,51,52,54,55; counts entry=1000 bi@17.0=0:0:0 v@1=1:1,4:1 v@2=1:1 v@3=1:1,4:1 fill; speed off; recalc k0 off; reg k0 edi; reg t352 cl; reg t354 cl; reg ?g_103fa9c0@@3PAUtagMOD@@A$1 eax; reg ?g_103fa9c0@@3PAUtagMOD@@A$2 eax
 ltcg/auxiliary.cpp  ?LtcgGetNextCOFFAuxSym@@YIPAXK@Z  1011e250  0,2,4,7,8,13,14,16,17,9,11,12,15,1,10/5,6,3
 ltcg/cil_object.cpp  ?CilToObj@@YIPAUtagSYMBOL@@PAU_iobuf@@PADK@Z  1011e690  0,1,2,3,5,6,7,8,9,4; conv ?pstrconcatdup@@YIPADPBD0H@Z dead=2; frame align pad

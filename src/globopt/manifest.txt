@@ -28,8 +28,10 @@ globopt/subq_101c3020.cpp  ??$_Buynode@U?$pair@IPAUtagBV@@@std@@@?$_Tree_buy@U?$
 globopt/subq_101c3050.cpp  ??$_Insert_nohint@AAU?$pair@$$CBIPAUtagBV@@@std@@PAU?$_Tree_node@U?$pair@$$CBIPAUtagBV@@@std@@PAX@2@@?$_Tree@V?$_Tmap_traits@IPAUtagBV@@U?$less@I@std@@V?$UTCPoolAllocator@$0N@U?$pair@IPAUtagBV@@@std@@@@$0A@@std@@@std@@IAE?AU?$pair@V?$_Tree_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@$$CBIPAUtagBV@@@std@@@std@@@std@@@std@@_N@1@_NAAU?$pair@$$CBIPAUtagBV@@@1@PAU?$_Tree_node@U?$pair@$$CBIPAUtagBV@@@std@@PAX@1@@Z  101c3050  ltcg
 globopt/library_containers.cpp  ??$insert@U?$pair@IPAUtagBV@@@std@@@?$_Tree@V?$_Tmap_traits@IPAUtagBV@@U?$less@I@std@@V?$UTCPoolAllocator@$0N@U?$pair@IPAUtagBV@@@std@@@@$0A@@std@@@std@@QAE?AV?$_Tree_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@$$CBIPAUtagBV@@@std@@@std@@@std@@@1@V?$_Tree_const_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@$$CBIPAUtagBV@@@std@@@std@@@std@@@1@$$QAU?$pair@IPAUtagBV@@@1@@Z  101c3110
 globopt/compare.cpp  ?GoptFindNextCompareInstr@@YIPAVTuple@@PAPAUtagBLOCK@@PAPAV1@_J@Z  101c32a0  ltcg
+globopt/fold.cpp  ?GoptFoldConstantWcslen@@YIPAVTuple@@PAV1@@Z  101c34e0  ltcg /Oi
 globopt/copyprop.cpp  ?GoptWvmCanCopyProp@@YIEPAVTuple@@0@Z  101c35f0
 globopt/goptwvmcancopypropinto.cpp  ?GoptWvmCanCopyPropInto@@YIEPAVTuple@@0@Z  101c3640
+globopt/copyprop.cpp  ?GoptWvmCanCopyPropValue@@YIEPAUtagSYM@@0PAVTuple@@@Z  101c36d0
 globopt/initializers.cpp  sub_10256e20  10256e20
 globopt/initializers.cpp  sub_10256e30  10256e30
 globopt/initializers.cpp  sub_10256e40  10256e40

@@ -47,20 +47,21 @@ static __forceinline void DefineSection(tagSYMBOL *sym)
     else                                            \
         coff_fixup(at, sym, type)
 
-// @ 0x101b63a0 forced reg _state$1 edi
+// @ 0x101b63a0 exact
 void coff_fix2faroffsets48(unsigned long offset, tagSYMBOL *first, tagSYMBOL *second, DATABUF *buffer)
 {
     DefineSection(first);
     DefineSection(second);
-    ThreadState *state = &tls_8;
     // Both arms are the same, as in coff_fixfaroffset48: the test is gone from the code, its reads of the thread's block
     // and of the zero are not.
     if (tls_850) {
+        ThreadState *state = &tls_8;
         ADD_FIXUP(offset, first, 0xb);
         ADD_FIXUP(offset + 4, second, 0xb);
         ADD_FIXUP(offset + 8, first, 0xa);
         ADD_FIXUP(offset + 0xa, second, 0xa);
     } else {
+        ThreadState *state = &tls_8;
         ADD_FIXUP(offset, first, 0xb);
         ADD_FIXUP(offset + 4, second, 0xb);
         ADD_FIXUP(offset + 8, first, 0xa);

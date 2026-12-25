@@ -64,7 +64,9 @@ template<int N> int DPCCodeEmitter::GenNoOp(unsigned a, const ptrInfo &pi, Tuple
     if (a == sub_102342d0()->resource->id) {
         result = 1;
     } else if (mode == 1) {
-        if (a > limit || pi.kind || (N == 4 ? pi.field_4 == 1 && count > 1 : !pi.field_4))
+        if (a > limit)
+            result = 1;
+        else if (pi.kind || (N == 4 ? pi.field_4 == 1 && count > 1 : !pi.field_4))
             result = 1;
     } else if (a <= limit) {
         if (!pi.kind || (N == 4 && !pi.field_4))
@@ -80,5 +82,5 @@ template<int N> int DPCCodeEmitter::GenNoOp(unsigned a, const ptrInfo &pi, Tuple
 
 // @ 0x10227d80 exact
 template int DPCCodeEmitter::GenNoOp<4>(unsigned, const ptrInfo &, Tuple *, unsigned, BASE_TYPE_ID_TYPE, unsigned);
-// @ 0x10227e10 forced recalc k1 off
+// @ 0x10227e10 exact
 template int DPCCodeEmitter::GenNoOp<5>(unsigned, const ptrInfo &, Tuple *, unsigned, BASE_TYPE_ID_TYPE, unsigned);

@@ -81,7 +81,6 @@ interf/a2_userange.cpp  ?ItfUseOrDefInRange@@YIPAVTuple@@PAV1@00@Z  10160b40  0,
 interf/definrange.cpp  ?ItfDefInRange@@YIPAVTuple@@PAV1@00@Z  1016c3c0  0,7,8,1,2,3,4,5,6,10,11,9
 interf/useinrange.cpp  ?ItfUseInRange@@YIPAVTuple@@PAV1@00@Z  1016da30  0,7,8,1,2,5,3,4,6,10,11,9
 interf/interfinfofixupprocessloop.cpp  ?InterfInfoFixupProcessLoop@@YIXPAUtagLOOP@@@Z  101722e0  0,19,20,21,1,2,3,4,5,6,7,8,9,10,16,17,18,11,15,12,13,14,22; reg _operand$1 ebx
-interf/itfupdatepasindex.cpp  ?ItfUpdatePasIndex@@YIXPAVTuple@@I@Z  10172440  order 1 13 < 8
 interf/newpas.cpp  ?ItfNewPAS@@YIIIJI@Z  101724a0  0,1,2,3,4,6,5; conv ?ItfNewPASAux@@YIIIJIIII@Z dead=4; reg t216 edx; reg t217 eax; reg t213 eax; reg _slot$1 edi; reg _delta$1 ebx; reg t218 esi; reg _pas$1 edi
 interf/newvaluepas.cpp  ?ItfNewValuePas@@YIII@Z  10172510  reg _pas$2 ecx; reg t222 esi
 interf/simplepas.cpp  ?ItfSimplePasIndex@@YIPAUtagSYM@@I@Z  10179f00  0,1,2,3,4,5,6,8,9,7

@@ -43,13 +43,15 @@ __declspec(noinline) unsigned CeilDiv(unsigned value, unsigned divisor)
 }
 
 // Whether `next` still fits into the 64-bit mask that starts `offset` bits before the end of `sym`. The __assume keeps the
-// start a value of its own; without it the three terms are added in another order.
-// @ 0x101c8a20 forced reg t130 esi
+// start a value of its own; without it the three terms are added in another order. The one on the sum does the same for
+// the sum, which then stays in the register of `bits`. Both are invented.
+// @ 0x101c8a20 exact
 int NextMaskFits(tagFUNC *, tagSYMBOL *sym, tagSYMBOL *next, unsigned offset)
 {
     unsigned bits = CeilDiv(SSGetBESym(next)->field_24, 8);
     unsigned start = NumZeroBits(sym, next) + offset;
     __assume(start >= offset);
     bits += start;
+    __assume(bits >= start);
     return bits <= 0x39;
 }

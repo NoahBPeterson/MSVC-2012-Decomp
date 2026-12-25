@@ -662,10 +662,11 @@ long __stdcall CC2::XCOFFObj::GetSymbolTableRW(ICOFFSymTabRW **out)
     return 0;
 }
 
-// @ 0x101b2de0 forced reg t74 ecx
+// @ 0x101b2de0 exact
 long __stdcall CCOFF::XCOFFSymTabRO::CSymbols(unsigned long *count)
 {
-    return OWNER(CCOFF, tableRO)->tableRW.CSymbols(count);
+    XCOFFSymTabRW *table = &OWNER(CCOFF, tableRO)->tableRW;
+    return table->CSymbols(count);
 }
 
 // @ 0x1019a180 exact

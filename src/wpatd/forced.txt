@@ -36,4 +36,3 @@ wpatd/subq_101abe30.cpp  ?WpaTDAddAlignToIntrinsic@@YIXPAUtagFUNC@@PAVTuple@@11V
 wpatd/propagation.cpp  ?WpaTDIsOptionalAlignmentArg@@YIHPAVTuple@@@Z  101abef0  reg arg eax; prio arg first
 wpatd/propagation.cpp  ?WpaGlobOpt@@YIXPAUtagFUNC@@@Z  101b3a80  conv ?WpaTDCollectSSABasedInfo@@YIXPAUtagFUNC@@HHHH@Z dead=1,3
 wpatd/vcall.cpp  ?PogoCreateVCallTableSymbol@@YIXH@Z  101ed0b0  reg _key$1 edi; reg _sym$1 ebx; frame align pad
-wpatd/td.cpp  ?WpaTDMakeAsmConserv@@YIXPAVTuple@@@Z  101ed140  reg _p$1 edi

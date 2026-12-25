@@ -9,7 +9,6 @@ pogoopt/best.cpp  ?PogoOptFindBestSuccessorFull@@YIPAUtagBLOCK@@PAU1@00I@Z  1021
 pogoopt/pogooptformtracesandmetablock.cpp  ?PogoOptFormTracesAndMetaBlock@@YIPAUtagBLOCK@@PAUtagFUNC@@PAU1@1PAPAU1@@Z  102148a0  conv ?PogoOptReorderTrace@@YIPAUtagBLOCK@@PAU1@PAUtagTRACE@@PAUtagFUNC@@H@Z dead=2
 pogoopt/pogoopthandlecodeseginfuncentrance.cpp  ?PogoOptHandleCodesegInFuncEntrance@@YIXPAUtagFUNC@@@Z  10214af0  conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1; reg t216 eax
 pogoopt/separation.cpp  ?PogoOptInitSeparation@@YIIPAUtagFUNC@@@Z  10214c00  conv ?csize@@YIHPAUtagFUNC@@PAVTuple@@@Z dead=0; reg _t$1 ecx; reg _t$2 ecx
-pogoopt/pogo.cpp  ?PogoOptLayoutTrace@@YIXPAPAUtagTRACE@@PAU1@PAPAPAU1@@Z  10214da0  reg _tail$1 ecx
 pogoopt/pogooptmergeformetablock.cpp  ?PogoOptMergeForMetaBlock@@YIPAUtagBLOCK@@PAUtagFUNC@@PAU1@1@Z  10214e00  0,1,3,2,4,5,6,8,7,9,10,11,12,13,14; reg _arc$1 eax
 pogoopt/pogooptmoveblock.cpp  ?PogoOptMoveBlock@@YIXPAUtagBLOCK@@0PAUtagFUNC@@H@Z  10214ef0  conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; reg t424 ecx
 pogoopt/peeps.cpp  ?PogoOptPeeps@@YIXPAUtagFUNC@@@Z  10215080  cse L12#2 off; prio _t$1 59

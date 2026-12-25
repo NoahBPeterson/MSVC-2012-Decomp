@@ -16,7 +16,7 @@ template<int Pool, class T> T *AllocateArray(unsigned count)
 {
     return new ((tagMEMPOOL)Pool) T[count];
 }
-// @ 0x101b23a0 forced order 0 3 < 2
+// @ 0x101b23a0 forced frame align pad
 template tagCALLGRAPHNODE **AllocateArray<18, tagCALLGRAPHNODE *>(unsigned);
 
 class CallGraph {

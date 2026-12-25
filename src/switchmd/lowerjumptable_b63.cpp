@@ -1,6 +1,5 @@
 // build: ltcg
 // SwMdLowerJumpTable (switchmd.obj): turns a switch into an indirect branch through a table of labels.
-#include <intrin.h>
 #include "accessors.h"
 
 class Tuple;
@@ -108,14 +107,13 @@ extern "C" TupleType g_103fa868, g_103fa86c;
 extern "C" tagSYMBOL *g_103fa6d8;                   // ImageBaseSsr
 tagSYM *__fastcall SymMakeUserVar(tagSYMBOL *);
 
-CHECKED_READ(line)
 CHECKED_READ(tableIndex)
 
-// The original loads the last value of a case into a register before each comparison.
-static __forceinline int Read_last(CaseNode *node)
+// Each read a value of its own: with a plain node->last in the test for adjoining cases below, c2 combines its result
+// with contiguous in the other register.
+static __forceinline int LastOf(CaseNode *node)
 {
-    int last = *(volatile int *)&node->last;
-    __assume(last >= 0);
+    int last = node->last;
     return last;
 }
 
@@ -138,10 +136,10 @@ static __forceinline void AddBranch(Tuple *label, Tuple *branch)
 // New instructions belong to the line of where.
 static __forceinline void SetLineFrom(tagFUNC *func, Tuple *where)
 {
-    tls_0.line = *(volatile unsigned short *)&where->line;
-    _ReadWriteBarrier();
-    if (Read_line(where) != 0)
-        tls_0.sourceLine = func->firstLine + Read_line(where);
+    ThreadState *state = &tls_0;
+    state->line = where->line;
+    if (where->line != 0)
+        state->sourceLine = func->firstLine + where->line;
 }
 
 static __forceinline void EmitLabel(Tuple *label, int n, Tuple *base, Tuple *where)
@@ -162,14 +160,22 @@ static __forceinline void EmitIndex(int index, Tuple *where)
     Tuple::MakeUnaryNoDst(0x74, g_103fa86c, Tuple::MakeIntConst(g_103fa86c, index), Tuple::InsertBefore, where);
 }
 
-static __forceinline int StillContiguous(int contiguous, CaseNode *node)
+// Two returns in these: with `return index < node->first;` c2 moves the test to the end of the loop.
+static __forceinline bool IsBefore(int index, CaseNode *node)
 {
-    if (node->last != node->next->first - 1)
-        return 0;
-    return contiguous;
+    if (index < node->first)
+        return true;
+    return false;
 }
 
-// @ 0x101023f0 open 89% regalloc: with frame align on, conv MakeLabelRef dead=1, spill _entry$1, reg _last$1#1 edx, reg t983 edx (the table pointer at SetLineFrom), reg t1013 ecx, prio t1013 first and prio _index$1 last, 11 instructions differ besides the block order: in the first loop the original loads entry into esi before the comparison with its last value and uses it up to the test of the next one, ours only in the inner loop (zero keeps esi around it); it compares index with the last value in edx there and in ecx in the second loop; and it has and ecx, edi; mov edi, ecx for contiguous. A second pointer (plain or read through volatile), seven spellings of the contiguous test, 194 swaps, guessed profiles and some 6000 combinations of register and priority lines do not give these
+static __forceinline bool IsUpToLast(int index, CaseNode *node)
+{
+    if (index <= LastOf(node))
+        return true;
+    return false;
+}
+
+// @ 0x101023f0 forced 0,1,2,3,5,7,8,9,10,11,12,13,14,15,16,17,18,25,26,27,28,29,68,74,75,19,21,23,24,6,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,54,55,56,58,59,60,61,62,63,64,65,66,67,52,53,22/4,57,20,69,70,71,72,73; frame align on; conv ?MakeLabelRef@Tuple@@SIPAV1@PAV1@H@Z dead=1; reg t1039 ecx; reg t1040 ecx; prio t1039 first; cjoin _func$1 _index$1
 void __fastcall SwMdLowerJumpTable(Tuple *t, tagFUNC *func)
 {
     for (CaseNode *node = t->cases; node != 0; node = node->next)
@@ -196,27 +202,19 @@ void __fastcall SwMdLowerJumpTable(Tuple *t, tagFUNC *func)
         SetLineFrom(func, where);
 
         int index = 0;
-        CaseNode *entry = t->cases;
-        if (entry != 0) {
-            _ReadWriteBarrier();                    // keeps this test apart from the one at the end of the loop
-            for (;;) {
-                if (index < entry->first) {
-                    int number = index++;
-                    if (t->switchFlags & 2) {
-                        EmitZero(where);
-                    } else {
-                        AddBranch(t->defaultLabel, branch);
-                        EmitLabel(t->defaultLabel, number, base, where);
-                    }
-                    continue;
+        for (CaseNode *entry = t->cases; entry != 0; entry = entry->next) {
+            while (IsBefore(index, entry)) {
+                int number = index++;
+                if (t->switchFlags & 2) {
+                    EmitZero(where);
+                } else {
+                    AddBranch(t->defaultLabel, branch);
+                    EmitLabel(t->defaultLabel, number, base, where);
                 }
-                if (index <= Read_last(entry)) {
-                    do
-                        EmitLabel(entry->label, index, base, where);
-                    while (index++ != Read_last(entry));
-                }
-                entry = entry->next;
-                if (entry == 0)
+            }
+            while (IsUpToLast(index, entry)) {
+                EmitLabel(entry->label, index, base, where);
+                if (index++ == LastOf(entry))
                     break;
             }
         }
@@ -246,8 +244,8 @@ void __fastcall SwMdLowerJumpTable(Tuple *t, tagFUNC *func)
                 label->tableIndex = (unsigned short)(0xffff - Read_tableIndex(label));
                 EmitLabel(label, label->tableIndex, base, where);
             }
-            if (contiguous && node->next != 0)
-                contiguous = StillContiguous(contiguous, node);
+            if (contiguous && node->next != 0 && LastOf(node) != node->next->first - 1)
+                contiguous = 0;
         }
         if (!contiguous) {
             if (t->switchFlags & 2)
@@ -260,21 +258,14 @@ void __fastcall SwMdLowerJumpTable(Tuple *t, tagFUNC *func)
         Tuple::InsertBefore(where, indexTable);
         Tuple::AddToBranchList(indexTable, branch);
         int i = 0;
-        CaseNode *node = t->cases;
-        if (node != 0) {
-            for (;;) {
-                if (i < node->first) {
-                    ++i;
-                    EmitIndex(labels, where);
-                    continue;
-                }
-                if (i <= Read_last(node)) {
-                    do
-                        EmitIndex(node->label->tableIndex, where);
-                    while (i++ != Read_last(node));
-                }
-                node = node->next;
-                if (node == 0)
+        for (CaseNode *node = t->cases; node != 0; node = node->next) {
+            while (IsBefore(i, node)) {
+                ++i;
+                EmitIndex(labels, where);
+            }
+            while (IsUpToLast(i, node)) {
+                EmitIndex(node->label->tableIndex, where);
+                if (i++ == LastOf(node))
                     break;
             }
         }

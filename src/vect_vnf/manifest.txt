@@ -1,5 +1,6 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 vect_vnf/debugtags.cpp  ?VNF_CopyDebugTagsAndRegion@@YIXPAVTuple@@0@Z  1004d700
+vect_vnf/construct.cpp  ?VNF_ConstructDoLoopGraphHelper@@YIXPAVTuple@@@Z  10104f60
 vect_vnf/construct.cpp  ?VNF_ConstructDoLoopGraph@@YIXPAUtagFUNC@@E@Z  10163790
 vect_vnf/loops_t199.cpp  ?VNF_WalkLoopsHelper@@YIXPAUtagFUNC@@PAVTuple@@P6IPAV2@01@Z@Z  101639a0
 vect_vnf/opcode.cpp  ?HasOpcode@VectorOpcodeTable@@SIKG@Z  10177630

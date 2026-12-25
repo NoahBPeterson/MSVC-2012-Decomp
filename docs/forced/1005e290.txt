@@ -1,0 +1,34 @@
+# SsaOptCheckAssociateDef (src/ssa_alias/check_associate_def.cpp). counts: the odds of the branches are those that the
+# shipped c2.dll showed while it compiled sample files (c2scope's tools/c2count.py), made to add up at every block.
+# Chosen, not measured: most ways that never ran in the samples have a small count of their own, the others 0, and at the
+# last test of t->opcode 99 of 100 go to the return, so that the call behind it is in the cold piece. One line stands
+# for the three copies of IsShortVector and for the two of UnaliasedScalarSym (the numbers of the first copy; the others
+# differ by less than one in a thousand). OperandEnd has no line.
+# prio: the order in which seven values get registers. reg: the registers of five. recalc: the operand's offset stays in
+# the register that it was loaded into where c2 would read it from the symbol again at the next use.
+# corder: which of the slots of ren and leaf is the lower one. order: the sum of the operand's end before the load of the
+# base's address.
+counts ?SsaOptCheckAssociateDef@@YIPAUtagOPTRENAME@@PAU1@PAVTuple@@1PAUtagBLOCK@@H@Z entry=1000000 fill L4#1=300/999700 L9#1=15721/983986 L11#1=15121/600 L13#1=10/15111 L14#1=14804/307 L20#1=4/14800 L24#1=3/14799 L27#1=2/1 L31#1=7/8 L33#1=984605/296 L33#2=293/3
+counts ??$CoversAt@$0A@@@YI_NPAUtagSYM@@H0H@Z entry=1000000 fill @1=300 @2=999407 @13=15820 @14=983587 @17=15719 @18=401 @21=1 @22=400 @25=1 @26=399
+counts ??$EndInBase@$0A@@@YIHPAUtagSYM@@H@Z entry=1000000 fill @1=861603 @2=137804
+counts ?IsWhole@@YI_NPAUtagSYM@@@Z entry=1000000 fill @1=15716 @2=5 @5=1358 @6=14358 @9=14354 @10=4 @13=15119 @14=593 @21=2 @22=15117 @29=2 @30=15115 @37=15113 @38=2 @41=3 @42=3
+counts ?IsShortVector@@YI_NPAUtagSYM@@I@Z entry=1000000 fill @1=15115 @2=4 @5=2 @6=2
+counts ?OverlapsAt@@YI_NPAUtagSYM@@H0H@Z entry=1000000 fill @1=5 @2=15116 @5=5 @6=15111 @9=15106 @10=5
+counts ??$CoversAt@$00@@YI_NPAUtagSYM@@H0H@Z entry=1000000 fill @1=4 @2=14798 @13=2034 @14=12764 @17=1 @18=2037 @21=1 @22=2036 @25=1 @26=2035
+counts ??$EndInBase@$00@@YIHPAUtagSYM@@H@Z entry=1000000 fill @1=10805 @2=3993
+counts ?UnaliasedScalarSym@@YIPAUtagSYM@@PAVTuple@@@Z entry=1000000 fill @1=997931 @2=2069 @5=299 @6=997632 @9=299 @10=997333 @13=997333 @14=0 @21=0 @22=0 @25=299 @26=997632
+recalc ?SsaOptCheckAssociateDef@@YIPAUtagOPTRENAME@@PAU1@PAVTuple@@1PAUtagBLOCK@@H@Z _offset$1 off
+prio ?SsaOptCheckAssociateDef@@YIPAUtagOPTRENAME@@PAU1@PAVTuple@@1PAUtagBLOCK@@H@Z _sym$1 19
+prio ?SsaOptCheckAssociateDef@@YIPAUtagOPTRENAME@@PAU1@PAVTuple@@1PAUtagBLOCK@@H@Z _defOffset$1 20
+prio ?SsaOptCheckAssociateDef@@YIPAUtagOPTRENAME@@PAU1@PAVTuple@@1PAUtagBLOCK@@H@Z _baseEnd$1#2 21
+prio ?SsaOptCheckAssociateDef@@YIPAUtagOPTRENAME@@PAU1@PAVTuple@@1PAUtagBLOCK@@H@Z _baseEnd$1#2 23
+prio ?SsaOptCheckAssociateDef@@YIPAUtagOPTRENAME@@PAU1@PAVTuple@@1PAUtagBLOCK@@H@Z _baseEnd$1#4 36
+prio ?SsaOptCheckAssociateDef@@YIPAUtagOPTRENAME@@PAU1@PAVTuple@@1PAUtagBLOCK@@H@Z _leaf$1 38
+prio ?SsaOptCheckAssociateDef@@YIPAUtagOPTRENAME@@PAU1@PAVTuple@@1PAUtagBLOCK@@H@Z _ren$1 38
+reg ?SsaOptCheckAssociateDef@@YIPAUtagOPTRENAME@@PAU1@PAVTuple@@1PAUtagBLOCK@@H@Z _leaf$1#1 edi
+reg ?SsaOptCheckAssociateDef@@YIPAUtagOPTRENAME@@PAU1@PAVTuple@@1PAUtagBLOCK@@H@Z _ren$1#1 esi
+reg ?SsaOptCheckAssociateDef@@YIPAUtagOPTRENAME@@PAU1@PAVTuple@@1PAUtagBLOCK@@H@Z _offset$1#1 ecx
+reg ?SsaOptCheckAssociateDef@@YIPAUtagOPTRENAME@@PAU1@PAVTuple@@1PAUtagBLOCK@@H@Z t610#1 ecx
+reg ?SsaOptCheckAssociateDef@@YIPAUtagOPTRENAME@@PAU1@PAVTuple@@1PAUtagBLOCK@@H@Z s717#1 edx
+corder ?SsaOptCheckAssociateDef@@YIPAUtagOPTRENAME@@PAU1@PAVTuple@@1PAUtagBLOCK@@H@Z _ren < _leaf
+order ?SsaOptCheckAssociateDef@@YIPAUtagOPTRENAME@@PAU1@PAVTuple@@1PAUtagBLOCK@@H@Z 8 3 < 4 < 1

@@ -1,4 +1,4 @@
-// @ 0x1023b860 forced recalc t203 on
+// @ 0x1023b860 exact
 // build: ltcg
 // Library template member from p2dpc.obj: std::basic_stringbuf<char>::pbackfail.
 // The original build imported basic_streambuf's members from the STL DLL and kept
@@ -44,9 +44,11 @@ namespace std {
     public:
         virtual ~basic_streambuf() {}
     protected:
-        __declspec(dllimport) _Elem *eback() const;
-        __declspec(dllimport) _Elem *gptr() const;
-        __declspec(dllimport) void gbump(int _Off);
+        // The library defines these in the class. The original did not expand them, so each one is
+        // a call through its import slot; with a body c2 does not keep the slot's address in a register.
+        __declspec(dllimport) __declspec(noinline) _Elem *eback() const { return *_IGfirst; }
+        __declspec(dllimport) __declspec(noinline) _Elem *gptr() const { return *_IGnext; }
+        __declspec(dllimport) __declspec(noinline) void gbump(int _Off) { *_IGcount -= _Off; *_IGnext += _Off; }
     private:
         _Elem *_Gfirst;     // beginning of read buffer
         _Elem *_Pfirst;     // beginning of write buffer

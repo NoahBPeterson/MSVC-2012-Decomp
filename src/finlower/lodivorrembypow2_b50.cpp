@@ -112,7 +112,7 @@ static __forceinline Tuple *MakeSignAndLowBits(TupleType type, __int64 &power)
     return Tuple::MakeIntConst(type, (1i64 << (size * 8 - 1)) | power);
 }
 
-// @ 0x1014d5f0 open 93% regalloc: with the lines 0,1,2,3,4,18,11,12,13,14,42,29,30,43,44,53,32,45,34,39,46,47,48,40,24,25,6,5,9,10,16,17,26,27,23,7,8,15,19,20,21,55,31,35,36,37,38,52,54,33,41,49/22,50,51,28; frame align pad; speed off; counts entry=1000 fill; slot tv1512 -20; slot _t$1 -16; reg s1781 eax; reg _size$1 eax; reg s1804 edx; reg t1512#3 ecx; order 5 12 < 8 everything is byte-exact but for one register: where the type is one byte wide, the original loads the thread's block into eax for the first RegisterAt and this build into ecx (the same region covers the first RegisterAt of the remainder arm, which needs ecx). c2 takes the uses of the block from the last back, so the one-byte arm probably stands after the other arm in the source; that has not been tried
+// @ 0x1014d5f0 forced 0,1,2,3,4,18,11,12,13,14,28,29,30,43,44,53,32,45,34,39,46,47,48,40,24,25,6,5,9,10,16,17,26,27,23,7,8,15,19,20,21,55,31,35,36,37,38,52,54,33,41,49/22,50,51,42; frame align pad; speed off; counts entry=1000 fill; reg _size$1 eax; reg s1804 edx; order 5 12 < 8
 Tuple *LoDivOrRemByPow2(Tuple *t)
 {
     int safe = tls_0.field_dcf4 && !FWvmSafe;
@@ -159,7 +159,14 @@ Tuple *LoDivOrRemByPow2(Tuple *t)
         // The value and its sign word.
         Tuple *low;
         Tuple *high;
-        if (SizeOf(type) <= 1) {
+        if (SizeOf(type) > 1) {
+            low = LoMakeTmpVarReg(type);
+            low->reg = RegGetSubReg(RegisterAt(0x64), (type.bits & 0xfff) * 8, 0);
+            Tuple *extend = Tuple::MakeUnary(SizeOf(type) != 2 ? 0x1a : 0x70, type, low, src, Tuple::InsertBefore, t);
+            high = LoMakeTmpVarReg(type);
+            high->reg = RegGetSubReg(RegisterAt(0x12c), (type.bits & 0xfff) * 8, 0);
+            Tuple::AppendDst(extend, high);
+        } else {
             Tuple *wide = LoMakeTmpVarReg(g_103fa7d0);
             wide->reg = RegisterAt(0xce4);
             // The original passes the opcode and the type the wrong way round.
@@ -167,13 +174,6 @@ Tuple *LoDivOrRemByPow2(Tuple *t)
             tagSYM *sym = wide->sym;
             low = Tuple::MakeReg(0x4fb, g_103fa7a8, SymMakeEquiv(sym, g_103fa7a8, 1, 0), RegisterAt(0x1324));
             high = Tuple::MakeReg(0x4fb, g_103fa7a8, SymMakeEquiv(sym, g_103fa7a8, 1, 1), RegisterAt(0x1964));
-        } else {
-            low = LoMakeTmpVarReg(type);
-            low->reg = RegGetSubReg(RegisterAt(0x64), (type.bits & 0xfff) * 8, 0);
-            Tuple *extend = Tuple::MakeUnary(SizeOf(type) != 2 ? 0x1a : 0x70, type, low, src, Tuple::InsertBefore, t);
-            high = LoMakeTmpVarReg(type);
-            high->reg = RegGetSubReg(RegisterAt(0x12c), (type.bits & 0xfff) * 8, 0);
-            Tuple::AppendDst(extend, high);
         }
 
         __int64 shift;

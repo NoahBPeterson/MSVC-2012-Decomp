@@ -1,5 +1,5 @@
 // build: ltcg
-// @ 0x1023c590 forced recalc * on
+// @ 0x1023c590 exact
 // std::basic_stringbuf<unsigned short, std::char_traits<unsigned short>,
 //     UTCPoolAllocator<8, unsigned short> >::underflow
 // The streambuf members come from msvcp110.dll; the original calls them
@@ -24,11 +24,18 @@ public:
     typedef Tr traits_type;
     virtual ~basic_streambuf();
 protected:
-    E *eback() const;
-    E *gptr() const;
-    E *egptr() const;
-    E *pptr() const;
-    void setg(E *_First, E *_Next, E *_Last);
+    // The library defines these in the class. The original did not expand them, so each one is
+    // a call through its import slot; with a body c2 does not keep the slot's address in a register.
+    __declspec(noinline) E *eback() const { return *_IGfirst; }
+    __declspec(noinline) E *gptr() const { return *_IGnext; }
+    __declspec(noinline) E *egptr() const { return *_IGnext + *_IGcount; }
+    __declspec(noinline) E *pptr() const { return *_IPnext; }
+    __declspec(noinline) void setg(E *_First, E *_Next, E *_Last)
+    {
+        *_IGfirst = _First;
+        *_IGnext = _Next;
+        *_IGcount = (int)(_Last - _Next);
+    }
 private:
     E *_Gfirst;
     E *_Pfirst;

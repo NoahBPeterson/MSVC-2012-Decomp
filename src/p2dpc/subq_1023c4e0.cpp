@@ -1,5 +1,5 @@
 // build: ltcg
-// @ 0x1023c4e0 forced recalc t196 on; recalc t177 on
+// @ 0x1023c4e0 exact
 // std::basic_stringbuf<char, std::char_traits<char>, UTCPoolAllocator<8, char> >::underflow
 // The streambuf members come from msvcp110.dll; the original calls them through their
 // import slots, so basic_streambuf is declared here as dllimport.
@@ -22,15 +22,22 @@ public:
     typedef int int_type;
     virtual ~basic_streambuf();
 protected:
-    E *eback() const;
-    E *gptr() const;
-    E *egptr() const;
-    E *pbase() const;
-    E *pptr() const;
-    E *epptr() const;
-    void gbump(int _Off);
-    void pbump(int _Off);
-    void setg(E *_First, E *_Next, E *_Last);
+    // The library defines these in the class. The original did not expand them, so each one is
+    // a call through its import slot; with a body c2 does not keep the slot's address in a register.
+    __declspec(noinline) E *eback() const { return *_IGfirst; }
+    __declspec(noinline) E *gptr() const { return *_IGnext; }
+    __declspec(noinline) E *egptr() const { return *_IGnext + *_IGcount; }
+    __declspec(noinline) E *pbase() const { return *_IPfirst; }
+    __declspec(noinline) E *pptr() const { return *_IPnext; }
+    __declspec(noinline) E *epptr() const { return *_IPnext + *_IPcount; }
+    __declspec(noinline) void gbump(int _Off) { *_IGcount -= _Off; *_IGnext += _Off; }
+    __declspec(noinline) void pbump(int _Off) { *_IPcount -= _Off; *_IPnext += _Off; }
+    __declspec(noinline) void setg(E *_First, E *_Next, E *_Last)
+    {
+        *_IGfirst = _First;
+        *_IGnext = _Next;
+        *_IGcount = (int)(_Last - _Next);
+    }
     void setp(E *_First, E *_Next, E *_Last);
 private:
     E *_Gfirst;

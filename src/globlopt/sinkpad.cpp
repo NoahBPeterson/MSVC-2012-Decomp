@@ -10,7 +10,7 @@ struct tagLOOP {
 
 void __fastcall GoptOptimizeBlock(tagBLOCK *b, tagFUNC *f);
 
-// @ 0x10158e20 forced order 0 6 < 8
+// @ 0x10158e20 forced frame align pad
 void __fastcall LoptOptimizeSinkPad(tagLOOP *loop, tagFUNC *func)
 {
     tagBLOCK *block = loop->block;

@@ -28,7 +28,7 @@ static __forceinline bool hasIndexRegister(Tuple *address)
     return has;
 }
 
-// @ 0x10069010 open 84% frame: with addr#1 and __tls_array forced to esi, other to ebx, t to edi and hasIndex to bl every instruction is the original's except for a second unused word (push ecx, sym at -8 instead of -4). frame:align=pad is refused (no call), and no spill, recalc or priority line gives the word without other changes
+// @ 0x10069010 forced 0,1,11,12,13,15,16,18,38,39,17,21,22,23,24,26,27,29,31,32,33,35,36,37,19,14~,25,28,2,3,4,8,9,10,34,5,6,7,30/20; reg _addr$1#1 esi; spill t345; corder _sym < @1
 void __fastcall NColMdAddToPreferences(Tuple *t, Tuple *other, tagBV *)
 {
     tagSYM *sym = t->sym;

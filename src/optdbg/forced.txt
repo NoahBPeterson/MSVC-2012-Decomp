@@ -27,7 +27,6 @@ optdbg/generateprocsym.cpp  ?GenerateProcSym@CDbgInfoGenerator@OptDbg@@QAEXXZ  1
 optdbg/generatesdefrangesym.cpp  ?GenerateSDefRangeSym@CDbgInfoGenerator@OptDbg@@IAEXPAUSymDefRangeInfo@2@@Z  101dc8b0  frame align on
 optdbg/generateslocalsyms.cpp  ?GenerateSLocalSyms@CDbgInfoGenerator@OptDbg@@IAEXXZ  101dcab0  frame align pad
 optdbg/getbaseregisteroptimized.cpp  ?GetBaseRegisterOptimized@CDbgInfoGenerator@OptDbg@@SIPAUtagSYM@@PAUtagFUNC@@PAU3@@Z  101dcb40  0,1,2,11,3,4,5,6,7,8,9,10,12,13
-optdbg/normalized.cpp  ?GetNormalizedSymbolOffset@CDbgInfoGenerator@OptDbg@@SIJPAUtagSYM@@@Z  101dcce0  copyprop L8#1 off
 optdbg/locblk.cpp  ?MergeSymList@CDbgInfoGenerator@OptDbg@@IAEXPAUtagLOCBLK@@PAULocBlkList@12@@Z  101dcd70  frame align pad
 optdbg/switch.cpp  ?SwitchFile@BinaryAnnotation@CodeViewInfo@@QAE_NK@Z  101dced0  frame align pad
 optdbg/visitingtuple.cpp  ?VisitingTuple@BinaryAnnotationEmitter@OptDbg@@QAEXPAVTuple@@KHH@Z  101dcf90  frame align pad; reg t340 ecx; hold 1 10 < 11; hold 3 3 < 1

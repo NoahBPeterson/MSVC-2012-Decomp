@@ -55,6 +55,8 @@ msil/read.cpp  ?MSILReadU4@@YIPAVTuple@@PAUtagCILMETASCOPE@@PAPAEPAI@Z  10200650
 msil/section.cpp  ?MSILRvaToSection@@YIHPAU_IMAGE_SECTION_HEADER@@PAU_IMAGE_NT_HEADERS64@@PAXKPAPAU1@@Z  10200960
 msil/helpers.cpp  ?MSILSetCorMethodType@@YIXPAVTuple@@H@Z  102009e0  ltcg
 msil/intrinsic.cpp  ?MSILSizeof@@YIPAVTuple@@PAV1@00@Z  10200ac0  ltcg
+msil/store.cpp  ?MSILStoreElem@@YIPAVTuple@@PAV1@VTupleType@@0H@Z  10200b40  ltcg /Ob1
+msil/store.cpp  ?MSILStoreIndir@@YIPAVTuple@@PAV1@VTupleType@@0PAEPAHH@Z  10200d90  ltcg /Ob1
 msil/switch.cpp  ?MSILSwitch@@YIPAVTuple@@PAV1@00PAUtagFUNC@@IPAUtagLABELOFFSETLIST@@@Z  10201190  ltcg
 msil/unary.cpp  ?MSILUnaryOp@@YIPAVTuple@@PAV1@K0HH@Z  10201240
 msil/unbox.cpp  ?MSILUntangleExprs@@YIPAVTuple@@PAV1@0@Z  10201380  ltcg /Ob1

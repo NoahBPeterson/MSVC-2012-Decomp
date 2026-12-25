@@ -83,14 +83,24 @@ struct tagPROBEINFO {
     ((op) == 0x54d || ((op) > 0x5bb && (op) < 0x71d && (op) != 0x627 && (op) != 0x63f && \
                         (op) != 0x6ae && (op) != 0x6af))
 #define IS_CBRANCH(t) ((t)->field_3c || IS_CBRANCH_OP((unsigned long)(t)->opcode))
-// @ 0x1020ec70 forced reg _prev$1 edx
+
+// The kind goes through an asserted value: c2 gives it a register of its own, which `prev` then avoids, and folds the
+// read into the compare afterwards. The assertion is invented.
+static __forceinline unsigned char KindOf(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(kind != 0);
+    return kind;
+}
+
+// @ 0x1020ec70 exact
 void PogoFgSplitBlock(tagBLOCK *block, tagBLOCK *old, Tuple *t)
 {
     __int64 count = old->count;
     unsigned char kind = t->kind;
     if (kind == 0x19 || kind == 0x1a || (kind == 0x11 && !IS_CBRANCH(t))) {
         Tuple *prev = Tuple::FindPrevInstr(t);
-        if (prev && prev->kind == 0x11 && IS_CBRANCH(prev) && prev->probe)
+        if (prev && KindOf(prev) == 0x11 && IS_CBRANCH(prev) && prev->probe)
             count = prev->probe->notTaken;
     }
     block->count = count;

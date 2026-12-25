@@ -169,9 +169,12 @@ Tuple *CgiStos(Tuple *instr, TupleType type, Tuple **const args)
     return t;
 }
 
-static __forceinline unsigned char KindOf(Tuple *t) { __assume(t != 0); return t->kind; }
-static __forceinline const __int64 &ValueOf(Tuple *t) { __assume(t != 0); return t->value; }
-// @ 0x1024fdd0 forced cse L4#3 off
+// Accessors that read through a reference whose address is asserted. The assertion is always true and makes no code, but it
+// keeps each read a value of its own: the original compares the constant in memory each time.
+static __forceinline unsigned char KindOf(Tuple *t) { auto &kind = t->kind; __assume(&kind != 0); return kind; }
+static __forceinline __int64 ValueOf(Tuple *t) { auto &value = t->value; __assume(&value != 0); return value; }
+
+// @ 0x1024fdd0 exact
 Tuple *CgiWriteDR(Tuple *instr, Tuple **args)
 {
     unsigned long reg = 0x58; // DR0

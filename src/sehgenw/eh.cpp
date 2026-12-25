@@ -8,9 +8,10 @@ public:
     static void __fastcall MoveRangeBefore(Tuple *, Tuple *, Tuple *);
 };
 
-// @ 0x101f97e0 forced reg t132 eax
+// @ 0x101f97e0 exact
 void __fastcall WvmEhMoveCodeOut(Tuple *a, Tuple *b, Tuple *c)
 {
     Tuple *first = (Tuple *)c->field_4;
+    __assume(first != 0);                           // invented: gives `c` the original's register
     Tuple::MoveRangeBefore(first, a, b->field_18);
 }

@@ -17,24 +17,18 @@ struct XEnumExternalFilenames2 : EnumData, IEnum {
     long __stdcall Skip(unsigned long);
 };
 
-// @ 0x10224b70 forced reg _i$1 edx
+// @ 0x10224b70 exact
 long __stdcall XEnumExternalFilenames2::Skip(unsigned long n)
 {
     XEnumExternalFilenames2 *self = this;
     while (n) {
-        int i = self->index;
-        --n;
-        if (i >= self->limit)
+        n--;
+        if (self->index >= self->limit)
             break;
-        wchar_t *p = self->names;
-        i += 2;
-        for (;;) {
-            self->index = i;
-            if (p[i] == 0)
-                break;
-            ++i;
-        }
-        ++self->index;
+        self->index += 2;
+        while (self->names[self->index])
+            self->index++;
+        self->index++;
     }
     return 0;
 }
