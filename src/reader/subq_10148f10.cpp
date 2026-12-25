@@ -1,10 +1,11 @@
-// build: /O2
+// build: ltcg /O2
 // RdrBinaryOp (reader.obj): makes the tuple of a binary or a compare operator from the two values on top of the
 // reader's stack, after bringing them to one type and dropping an operation with a neutral constant.
 extern "C" void *__cdecl memset(void *, int, unsigned);
 __forceinline void *__cdecl operator new(unsigned, void *p) { return p; }
 char *getmem(unsigned pool, unsigned size);
 __declspec(noreturn) void assert(const unsigned short *file, int line);
+extern const unsigned short g_1002a820[];               // the name of this source file
 
 enum FPMOperation { FPM_OP_1C = 0x1c, FPM_OP_24 = 0x24 };
 enum {
@@ -13,15 +14,16 @@ enum {
     OP_SHR = 0x537, OP_COMPARE = 0x53d, OP_53F = 0x53f, OP_540
 };
 
-extern "C" void _ReadWriteBarrier();
-#pragma intrinsic(_ReadWriteBarrier)
+enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
+
 class TupleType {
 public:
     unsigned bits;                                      // bits 0..11: the size, 12..16: the base type
     __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
     TupleType() {}
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    unsigned short size() const { return (unsigned short)(bits & 0xfff); }
+    __forceinline explicit TupleType(unsigned b) : bits(b) {}
+    __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
+    __forceinline unsigned short size() const { return (unsigned short)(bits & 0xfff); }
     static bool EquivType(const TupleType &a, const TupleType &b);
 };
 
@@ -65,14 +67,13 @@ public:
         tagSYM *reg;                                    // 0x28
         __int64 intValue;                               // 0x28, of a constant
     };
-    union {
-        struct { Tuple *src, *dst; };                   // 0x30
-    };
+    Tuple *src, *dst;                                   // 0x30
+
     char field_38[0x10];
     unsigned short intrinsic;                           // 0x48
 
     __forceinline Tuple(unsigned char k) : kind(k) {}
-    static Tuple *Copy(Tuple *t, int pool);
+    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
     static Tuple *UseLeaf(Tuple *);
     static void Free(Tuple *);
     static void FreeList(Tuple *);
@@ -88,19 +89,22 @@ public:
 
 struct TupleBase {
     virtual int virtual_function_to_aid_debuggability();
-    char field_4[0x20];
+    char field_4[8];
+    unsigned char kind;                                 // 0x0c
+    char field_d[0x17];
+    __forceinline TupleBase(unsigned char k) : kind(k) {}
 };
 class RegTuple : public TupleBase {
     virtual int virtual_function_to_aid_debuggability();
 public:
     tagSYM *sym, *reg;
-    __forceinline RegTuple() { ((Tuple *)this)->kind = 1; }
+    __forceinline RegTuple() : TupleBase(1) {}
 };
 class OpTuple : public TupleBase {
     virtual int virtual_function_to_aid_debuggability();
 public:
     char field_24[0x1c];
-    __forceinline OpTuple() { ((Tuple *)this)->kind = 12; }
+    __forceinline OpTuple() : TupleBase(12) {}
 };
 
 struct tagTUPSTACK {
@@ -139,7 +143,9 @@ struct ReaderThread {
     char field_108ec[0x123f4 - 0x108ec];
     int field_123f4;                                    // 0x123f4
 };
-extern __declspec(thread) ReaderThread tls_7ac;
+struct ThreadBlock { char field_0[0x7ac]; ReaderThread state; };
+__declspec(thread) ThreadBlock tls_0;
+#define tls_7ac tls_0.state
 extern TupleType g_103ea4cc, g_103ea4bc, g_103ea4b4, g_103ea4d8;
 extern TupleType g_103f3870;                            // the type of a comparison
 extern const int Vex_Opcodes[];
@@ -153,21 +159,74 @@ tagSYM *__fastcall SymAlloc(unsigned char);
 tagSYM *__fastcall SymMakeTmpReg(TupleType);
 unsigned long __fastcall MapOpcode(unsigned long);
 
-// The kind tests keep their mask in a local: the original has `and`, not `test`.
+// The real bodies of 0x100b8a80, 0x10178970, 0x100ae740 and 0x100cce90, not inlined here: the caller keeps values in
+// the registers that they leave alone, and rereads less, as they store nothing (the last two).
+__declspec(noinline) void Tuple::Unlink(Tuple *t)
+{
+    if (t->prev)
+        t->prev->next = t->next;
+    if (t->next)
+        t->next->prev = t->prev;
+    t->prev = 0;
+    t->next = 0;
+}
+__declspec(noinline) Tuple *Tuple::GetListTail(Tuple *t)
+{
+    Tuple *tail = 0;
+    for (; t; t = t->next)
+        tail = t;
+    return tail;
+}
+__declspec(noinline) __int64 Tuple::FixIval(__int64 value, TupleType type)
+{
+    unsigned shift = (8 - (type.bits & 0xfff)) * 8;
+    unsigned base = (type.bits >> 12) & 31;
+    if (base == 2 || base == 4)
+        value &= ~0ui64 >> shift;
+    else
+        value = (value << shift) >> shift;
+    return value;
+}
+__declspec(noinline) bool TupleType::EquivType(const TupleType &a, const TupleType &b) { return a.bits == b.bits; }
+
+static __forceinline unsigned char KindOf(const Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(t != 0);
+    return kind;
+}
+
+// Whether the tuple is of one of the kinds in the mask. The value leaves through a local, so that the original's `and`
+// stands here, not a `test`.
 static __forceinline int KindIn(const Tuple *t, int kinds)
 {
-    int mask = (1 << t->kind) & kinds;
+    int mask = 1 << t->kind & kinds;
     if (!mask)
         return 0;
     return mask;
 }
-// By value, with the assertion of the pointer: each use reads the field again (docs/codegen.md).
+// Small readers, most with a true __assume: each use reads the field again (docs/codegen.md).
 static __forceinline Tuple *DefinitionIn(tagSYM *sym) { __assume(sym != 0); return sym->definition; }
-static __forceinline Tuple *SrcOf(Tuple *t) { __assume(t != 0); return t->src; }
-static __forceinline unsigned char KindOf(Tuple *t) { unsigned char kind = t->kind; __assume(t != 0); return kind; }
-static __forceinline unsigned short IntrinsicOf(Tuple *t) { unsigned short number = t->intrinsic; __assume(t != 0); return number; }
-static __forceinline int IsPointer(TupleType type) { return type.BaseType() == 3 || type.BaseType() == 4; }
+static __forceinline __int64 ValueOf(Tuple *t) { __int64 value = t->intValue; __assume(t != 0); return value; }
+static __forceinline Tuple *SrcOf(Tuple *t) { return t->src; }
+static __forceinline unsigned short IntrinsicOf(Tuple *t)
+{
+    unsigned short number = t->intrinsic;
+    __assume(t != 0);
+    return number;
+}
+// Site only tells the copies of an inlined helper apart: each has its own counts (docs/forced/10148f10.txt).
+template<int Site> static __forceinline int IsPointer(TupleType type)
+{
+    return type.BaseType() == 3 || type.BaseType() == 4;
+}
 
+static __forceinline unsigned short CurrentLine()
+{
+    unsigned short line = tls_7ac.line;
+    __assume(line <= 0xffff);
+    return line;
+}
 // RdrTupStackPop (0x10113740), inlined.
 static __forceinline Tuple *PopStack(tagTUPSTACK **stack)
 {
@@ -186,14 +245,14 @@ static __forceinline Tuple *PopStack(tagTUPSTACK **stack)
 }
 
 // Tuple::InsertListAfter, inlined.
-static __forceinline void InsertListAfterInline(Tuple *where, Tuple *list)
+template<int Site> static __forceinline void InsertListAfterInline(Tuple *where, Tuple *list)
 {
     Tuple *next = where->next;
     where->next = list;
     list->prev = where;
     if (next) {
         Tuple *last = list;
-        for (Tuple *t = last->next; t; t = t->next)
+        while (Tuple *t = last->next)
             last = t;
         last->next = next;
         next->prev = last;
@@ -216,15 +275,10 @@ static __forceinline void RdrTopStackMerge(tagTUPSTACK **stack, Tuple **left, Tu
 
     tagTUPSTACK *s = *stack;
     tagTUPSTACK *p = s->prelist;
-    tagTUPSTACK *next;
     if (!p) {
         s->prelist = pre;
     } else if (pre) {
-        for (;;) {
-            next = p->next;
-            if (!next)
-                break;
-            p = next;
+        for (; p->next; p = p->next) {
         }
         p->next = pre;
     }
@@ -233,17 +287,13 @@ static __forceinline void RdrTopStackMerge(tagTUPSTACK **stack, Tuple **left, Tu
         p = s->postlist;
         s->postlist = post;
         if (p) {
-            for (;;) {
-                next = post->next;
-                if (!next)
-                    break;
-                post = next;
+            for (; post->next; post = post->next) {
             }
             post->next = p;
         }
     }
     if (code) {
-        InsertListAfterInline((*stack)->tail, code);
+        InsertListAfterInline<0>((*stack)->tail, code);
         (*stack)->tail = tail;
     }
 }
@@ -253,7 +303,7 @@ static __forceinline TupleType ArithmeticType(TupleType a, TupleType b)
 {
     unsigned ca = a.BaseType();
     if (ca == 3 || ca == 4) {
-        if (IsPointer(b)) {
+        if (IsPointer<0>(b)) {
             unsigned short size = a.size() > b.size() ? a.size() : b.size();
             b.bits = (size & 0xfff) | 0x1000;
             return b;
@@ -268,13 +318,13 @@ static __forceinline TupleType ArithmeticType(TupleType a, TupleType b)
     if (a.bits == b.bits)
         return a;
     if (ca == 5) {
-        if (cb != 5)
-            return a;
-        return a.size() >= b.size() ? a : b;
+        if (cb == 5)
+            return a.size() >= b.size() ? a : b;
+        return a;
     }
     if (cb == 5)
         return b;
-    unsigned short sa = a.size(), sb = b.size();
+    unsigned short sb = b.size(), sa = a.size();        // b first, as the original reads them
     if (sa < sb)
         return b;
     if (sa > sb)
@@ -288,8 +338,6 @@ static __forceinline TupleType ArithmeticType(TupleType a, TupleType b)
 
 static __forceinline int IsCommutative(unsigned long op)
 {
-    if (op == OP_ADD)                                   // tested before the switch, as the profile had it
-        return 1;
     switch (op) {
     case OP_ADD: case OP_MUL: case OP_AND: case OP_OR: case OP_XOR: case OP_53F: case OP_540:
         return 1;
@@ -303,35 +351,41 @@ static __forceinline int InKeptTree()
     TreeNode *t = tls_7ac.trees->current;
     if (t->kind == 0x27)
         return 1;
-    for (;;) {
-        TreeNode *parent = t->parent;
-        if (!parent)
+    do {
+        if (!t->parent)
             return 0;
-        if (parent->kind == 0x28 && parent->left == t)
+        if (t->parent->kind == 0x28 && t->parent->left == t)
             return 1;
-        t = parent;
-        if (!t)
-            return 0;
-    }
+        t = t->parent;
+    } while (t);
+    return 0;
 }
 
 static __forceinline int IsAllOnes(Tuple *t)
 {
+    unsigned __int64 value = ValueOf(t);
     unsigned __int64 mask = (unsigned __int64)-1 >> ((8 - t->type.size()) * 8);
-    return ((unsigned __int64)t->intValue & mask) == mask;
+    return (value & mask) == mask;
 }
 
+// The same question written out: with KindIn the copies in DefinitionOf come out differently.
+static __forceinline int HasKind(const Tuple *t, int kinds)
+{
+    unsigned char kind = t->kind;
+    kinds &= 1 << kind;
+    return kinds;
+}
 // The instruction that sets a register, or the base register of a memory operand.
 static __forceinline Tuple *DefinitionOf(Tuple *t)
 {
-    if (KindIn(t, 6) && DefinitionIn(t->sym))
+    if (HasKind(t, 6) && DefinitionIn(t->sym))
         return DefinitionIn(t->sym);
-    if (KindIn(t, 0x60) && SrcOf(t) && KindIn(SrcOf(t), 6) && DefinitionIn(SrcOf(t)->sym))
+    if (HasKind(t, 0x60) && SrcOf(t) && HasKind(SrcOf(t), 6) && DefinitionIn(SrcOf(t)->sym))
         return DefinitionIn(SrcOf(t)->sym);
     return 0;
 }
 
-// Alignment is encoded as one plus the exponent.
+// Alignment is encoded as one plus the exponent (added in a byte of its own, as the original does).
 static __forceinline unsigned char EncodeAlignment(unsigned bytes)
 {
     unsigned bits = 0;
@@ -360,9 +414,14 @@ static __forceinline tagSYM *MakeTmpSymInline(TupleType type)
     return sym;
 }
 
-static __forceinline unsigned char UsesVex(tagMOD *module) { unsigned char vex = module->vex; __assume(module != 0); return vex; }
+static __forceinline unsigned char UsesVex(tagMOD *module)
+{
+    unsigned char vex = module->vex;
+    __assume(module != 0);
+    return vex;
+}
 
-template<class T> static __forceinline Tuple *AllocateTuple(Tuple *&list)
+template<class T, int Site> static __forceinline Tuple *AllocateTuple(Tuple *&list)
 {
     Tuple *p = list;
     if (p) {
@@ -399,12 +458,12 @@ static __forceinline void AppendMemRefRegsInline(Tuple *t)
 static __forceinline Tuple *MakeTmpBinary(unsigned long op, TupleType type, Tuple *left, Tuple *right, Tuple *where)
 {
     tagSYM *sym = MakeTmpSymInline(type);
-    Tuple *dst = AllocateTuple<RegTuple>(tls_7ac.freeRegs);
+    Tuple *dst = AllocateTuple<RegTuple, 0>(tls_7ac.freeRegs);
     dst->opcode = OP_REG;
     dst->type = type;
     dst->sym = sym;
     dst->reg = sym;
-    Tuple *t = AllocateTuple<OpTuple>(tls_7ac.freeOps);
+    Tuple *t = AllocateTuple<OpTuple, 1>(tls_7ac.freeOps);
     t->flags |= 1;
     t->opcode = MapOpcodeInline(op);
     t->type = type;
@@ -414,8 +473,8 @@ static __forceinline Tuple *MakeTmpBinary(unsigned long op, TupleType type, Tupl
     AppendMemRefRegsInline(t);
     Tuple::Insert insert = Tuple::InsertListAfter;
     if (insert)
-        InsertListAfterInline(where, t);
-    t->line = tls_7ac.line;
+        InsertListAfterInline<1>(where, t);
+    t->line = CurrentLine();
     dst->sym->definition = t;
     return t;
 }
@@ -425,12 +484,12 @@ static __forceinline Tuple *MakeTmpCompare(unsigned long op, TupleType type, Tup
 {
     TupleType result = g_103f3870;
     tagSYM *sym = SymMakeTmpReg(result);
-    Tuple *dst = AllocateTuple<RegTuple>(tls_7ac.freeRegs);
+    Tuple *dst = AllocateTuple<RegTuple, 2>(tls_7ac.freeRegs);
     dst->opcode = MapOpcode(OP_REG);
     dst->type = result;
     dst->sym = sym;
     dst->reg = sym;
-    Tuple *t = AllocateTuple<OpTuple>(tls_7ac.freeOps);
+    Tuple *t = AllocateTuple<OpTuple, 3>(tls_7ac.freeOps);
     t->flags |= 1;
     t->opcode = MapOpcode(op);
     t->type = type;
@@ -441,7 +500,7 @@ static __forceinline Tuple *MakeTmpCompare(unsigned long op, TupleType type, Tup
     Tuple::Insert insert = Tuple::InsertListAfter;
     if (insert)
         insert(where, t);
-    t->line = tls_7ac.line;
+    t->line = CurrentLine();
     dst->sym->definition = t;
     return t;
 }
@@ -466,34 +525,41 @@ static __forceinline void RdrCheckBasedComp(Tuple *left, Tuple *right, int bothP
     }
 }
 
-// @ 0x10148f10 open 91% layout: the original was compiled with a profile, which moves its rare blocks (34 of the missing instructions are jumps); left and right are read from the frame there at each use, ours keeps them in registers, and a search over registers does not converge (a guessed profile makes it worse)
+// Puts one more tuple behind the code of a stack entry.
+static __forceinline void AppendTuple(tagTUPSTACK *s, Tuple *t)
+{
+    Tuple::InsertListAfter(s->tail, t, 0);
+    s->tail = t;
+}
+
+// @ 0x10148f10 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,93,94,95,96,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,101,102,103,104,124,126,128,51,52,121,122,115,165,166,116,117,73,74,97,98,99,118,119,120,144,109,110,111,112,113,127,134,135,167,168,169,170,171,172,173,125,140,141,175,176,100,114,129,130,107,108,105,106,136,137,138,139,161,162,164,123,131,132,133,174,157,158,159,160,145,146,148,191,180,156,152,153,179,149,150,151,142,143,147~,177,178,154,155,181,183,184,185,163/186,187,188,189,190,192,193,194,195,196,197,198,199,200,182,217,201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,218,219,220,221,222,223,224,225,226,227,228,229,230,231,232; cse L7#28 off; prio _def$1#2 4; prio _bits$1#1 7; prio s3292 8; prio _base$1#1 9; prio _def$1#2 10; prio _type$1 11; prio _sym$1#1 16; prio _last$1#2 17; prio _base$1#2 18; prio _t$1#3 19; prio _next$1#1 24; prio _p$1#2 72; prio _stack$1 98; prio _t$1#6 99; prio _kind$1#4 114; prio _p$1#2 130; prio s3273 131; prio s3307 134; prio _sb$1 144; prio _p$1#5 146; prio _last$1#3 151; prio s3270 152; prio _s$1#3 153; prio s3281 154; prio s3304 155; prio _def$1#3 156; prio _bothPointers$1 184; reg _result$1#1 edi; reg s3245#1 edi; reg _def$1#1 ecx; reg s3270#1 eax; reg s3273#1 eax; reg t2707#3 edi; reg s3296#3 eax; reg _keepOrder$1#1 edx; reg _keepOrder$1#2 ecx; slot $T6338 -16; slot _type$1$6249 -12; slot $T6323 -12; counts entry=10026199 fill vflags@1=2 v@1=2:825,4:36749,6:900,10:423,12:36,16:382,19:5028 L8#1=28306/9997893 L8#2=9992623/5270 L10#1=0/33576 L17#1=1509275/8483348 L17#2=8202919/280429 L18#1=8901696/1090927 L18#2=60678/1030249 L18#3=797624/232625 L22#1=9992623/0 L26#1=9809460/216739 L26#3=0/215114 L32#1=836244/9189955 L32#2=0/9189955 L32#3=0/9189955 L32#4=2659600/6530355 L44#1=5255/0 L61#2=61003/33201 L63#1=32959/242 L63#2=242/0 L66#1=26231/95010 L66#2=61325/33685 L69#1=32637/1048 L69#3=806/0 L71#1=806/0 L76#1=0/806 L83#1=889679/4652512 L86#1=1774688/4755667 L87#1=0/4755667 L89#1=4754618/1049 L101#1=4175310/1095222; lines docs/forced/10148f10.txt
 void __fastcall RdrBinaryOp(tagTUPSTACK **stack, unsigned long op, int keepOrder)
 {
     Tuple *right;
     Tuple *left;
-    TupleType type;
+    unsigned type;                                      // the bits of a TupleType: as an object the frame differs
     int bothPointers = 0;
 
     RdrTopStackMerge(stack, &left, &right);
     if (op == OP_SHR || op == OP_SHL) {
-        type = left->type;
+        type = left->type.bits;
         if (!tls_7ac.field_123f4)
             RdrAddCvts(&right, right->type, &(*stack)->tail);
         else if (right->type.size() > 4)
             RdrAddCvts(&right, (right->type.bits & 0x1f000) == 0x2000 ? g_103ea4b4 : g_103ea4bc, &(*stack)->tail);
-        RdrAddCvts(&left, type, &(*stack)->tail);
+        RdrAddCvts(&left, TupleType(type), &(*stack)->tail);
     } else {
-        type = ArithmeticType(left->type, right->type);
-        bothPointers = IsPointer(left->type) && IsPointer(right->type);
-        if (op == OP_COMPARE && (IsPointer(type) || bothPointers))
-            type.bits = (type.bits & 0xfff) | 0x2000;
-        RdrAddCvts(&left, type, &(*stack)->tail);
-        RdrAddCvts(&right, type, &(*stack)->tail);
+        type = ArithmeticType(left->type, right->type).bits;
+        bothPointers = IsPointer<1>(left->type) && IsPointer<0>(right->type);
+        if (op == OP_COMPARE && (IsPointer<2>(TupleType(type)) || bothPointers))
+            type = (type & 0xfff) | 0x2000;
+        RdrAddCvts(&left, TupleType(type), &(*stack)->tail);
+        RdrAddCvts(&right, TupleType(type), &(*stack)->tail);
         if (left->type.size() != right->type.size())
-            assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\reader.c", 0x14ca);
+            assert(g_1002a820, 0x14ca);
     }
 
-    if (left->kind == 7 && IsCommutative(op) && !keepOrder) {
+    if (KindOf(left) == 7 && IsCommutative(op) && !keepOrder) {     // the reader: left is read on its own here
         Tuple *t = left;
         left = right;
         right = t;
@@ -501,33 +567,7 @@ void __fastcall RdrBinaryOp(tagTUPSTACK **stack, unsigned long op, int keepOrder
 
     if (right->kind == 7 && !keepOrder && (tls_7ac.field_123f4 || !InKeptTree())) {
         int neutral = 0;
-        if (op == OP_SUB) {                             // tested before the switch, as the profile had it
-            neutral = right->intValue == 0;
-        } else switch (op) {
-        case OP_ADD:
-            if (KindIn(left, 6) && DefinitionIn(left->sym) && DefinitionIn(left->sym)->kind == 0x12
-                && IntrinsicOf(DefinitionIn(left->sym)) == 0xba5)
-                DefinitionIn(left->sym)->intrinsic = 0xba6;
-            while (KindIn(left, 6) && DefinitionIn(left->sym)) {
-                Tuple *def = DefinitionIn(left->sym);
-                if (def->opcode != OP_ADD || KindOf(def->src->next) != 7 || !TupleType::EquivType(type, def->src->type))
-                    break;
-                if (!(left->operandFlags & 0x40))
-                    Tuple::Free(left);
-                left = Tuple::Copy(def->src, 0);
-                __int64 sum = def->src->next->intValue + right->intValue;
-                _ReadWriteBarrier();                    // the sum is made in registers, not added in memory
-                right->intValue = sum;
-                right->intValue = Tuple::FixIval(right->intValue, right->type);
-                if ((*stack)->tail == def)
-                    (*stack)->tail = def->prev;
-                Tuple::Unlink(def);
-                Tuple::Free(def);
-            }
-            // fall through
-        case OP_SUB: case OP_SHL: case OP_XOR: case OP_SHR:
-            neutral = right->intValue == 0;
-            break;
+        switch (op) {
         case OP_MUL: case OP_DIV:
             neutral = right->intValue == 1;
             break;
@@ -542,27 +582,52 @@ void __fastcall RdrBinaryOp(tagTUPSTACK **stack, unsigned long op, int keepOrder
                 if (!(left->operandFlags & 0x40))
                     Tuple::Free(left);
                 if (right->operandFlags & 0x40)
-                    right = Tuple::Copy(right, 0);
+                    right = Tuple::Copy(right, MEMPOOL_DEFAULT);
                 if (def) {
                     SduRemoveNoEffect(def, 0);
-                    (*stack)->tail = Tuple::GetListTail((*stack)->head);
+                    tagTUPSTACK *top = *stack;
+                    top->tail = Tuple::GetListTail(top->head);
                 }
-                tagTUPSTACK *s = *stack;
-                Tuple::InsertListAfter(s->tail, right, 0);
-                s->tail = right;
+                AppendTuple(*stack, right);
                 (*stack)->flags |= 0x80;
                 return;
             }
+            break;
+        case OP_ADD:
+            if (KindIn(left, 6) && DefinitionIn(left->sym)) {
+                Tuple *def = DefinitionIn(left->sym);
+                if (def->kind == 0x12 && IntrinsicOf(def) == 0xba5)
+                    def->intrinsic = 0xba6;
+            }
+            while (KindIn(left, 6) && DefinitionIn(left->sym)) {
+                Tuple *def = DefinitionIn(left->sym);
+                if (def->opcode != OP_ADD || KindOf(def->src->next) != 7
+                    || !TupleType::EquivType((const TupleType &)type, def->src->type))
+                    break;
+                if (!(left->operandFlags & 0x40))
+                    Tuple::Free(left);
+                left = Tuple::Copy(def->src, MEMPOOL_DEFAULT);
+                right->intValue = def->src->next->intValue + ValueOf(right);
+                right->intValue = Tuple::FixIval(right->intValue, right->type);
+                if ((*stack)->tail == def)
+                    (*stack)->tail = def->prev;
+                Tuple::Unlink(def);
+                Tuple::Free(def);
+            }
+            // fall through
+        case OP_SUB: case OP_SHL: case OP_XOR: case OP_SHR:
+            neutral = right->intValue == 0;
             break;
         }
         if (neutral) {
             if (!(right->operandFlags & 0x40))
                 Tuple::Free(right);
             if (left->operandFlags & 0x40)
-                left = Tuple::Copy(left, 0);
+                left = Tuple::Copy(left, MEMPOOL_DEFAULT);
+            Tuple *value = left;                        // read once: left lies in memory
             tagTUPSTACK *s = *stack;
-            InsertListAfterInline(s->tail, left);
-            s->tail = left;
+            InsertListAfterInline<0>(s->tail, value);
+            s->tail = value;
             (*stack)->flags |= 0x80;
             return;
         }
@@ -570,10 +635,10 @@ void __fastcall RdrBinaryOp(tagTUPSTACK **stack, unsigned long op, int keepOrder
 
     Tuple *t;
     if (op == OP_COMPARE) {
-        t = MakeTmpCompare(OP_COMPARE, type, left, right, (*stack)->tail);
+        t = MakeTmpCompare(OP_COMPARE, TupleType(type), left, right, (*stack)->tail);
         RdrCheckBasedComp(t->src, t->src->next, bothPointers);
     } else {
-        t = MakeTmpBinary(op, type, left, right, (*stack)->tail);
+        t = MakeTmpBinary(op, TupleType(type), left, right, (*stack)->tail);
     }
     (*stack)->tail = t;
 }
