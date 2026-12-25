@@ -1,3 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10240e50  open  other: 32 KB static data initializer; not attempted
-102501e0  open  83% regalloc: the original has the 8-aligned frame; the switch matches with intrinsic reassigned instead of a second variable, and what is left with the frame forced is which values are kept in edi and esi and which constants are shared in registers
