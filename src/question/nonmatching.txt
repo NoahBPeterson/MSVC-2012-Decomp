@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10045940  open  79% regalloc: every block is there and the original has frame align on; it uses 0xfff, 3 and 4 as immediates and shares only the constant 1, this build keeps 0xfff and 4 in stack slots; with frame align on, pattern and t forced to ebx and result to edi about 240 instructions still differ; the original also branches where `exchange` is set for pattern 5 (a barrier there gives the branch but no closer code)

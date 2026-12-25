@@ -105,64 +105,66 @@ static __forceinline bool FitsByte(int number)
 static __forceinline tagFUNC *Func()
 {
     ThreadState *state = &tls_0;
-    __assume(state != 0);
     return state->func;
 }
 
-CHECKED_READ(opcode)
+// The original reads the opcode again at each use: through a reference, c2 does not keep the first read.
+static __forceinline int Read_opcode(Tuple *t)
+{
+    int &opcode = t->opcode;
+    __assume(&opcode != 0);
+    return opcode;
+}
 CHECKED_READ(root)
-CHECKED_READ(base)
 
 static __forceinline unsigned OnParameterBase(tagSYMBOL *symbol)
 {
     unsigned bit = symbol->onParameterBase;
-    __assume(symbol != 0);
     return bit;
-}
-
-static __forceinline unsigned Storage(tagSYMBOL *symbol)
-{
-    unsigned storage = symbol->storage;
-    __assume(symbol != 0);
-    return storage;
 }
 
 static __forceinline bool IsPlaced(tagSYMBOL *symbol)
 {
     if (symbol->kind != 1)
         return false;
-    unsigned storage = Storage(symbol);
+    unsigned storage = symbol->storage;
     return storage == 1 || storage == 3;
 }
 
 // The place of a symbol inside its root.
 static __forceinline int OffsetInRoot(tagSYM *sym)
 {
-    int offset = sym->offset - Read_root(sym)->offset;
-    __assume(sym != 0);
-    return offset;
+    int distance = sym->offset - Read_root(sym)->offset;
+    return distance;
 }
+
+// A function of its own because the original adds the offset last; written as a member, c2 puts it first.
+static __forceinline unsigned Offset(tagSYMBOL *symbol)
+{
+    return symbol->offset;
+}
+CHECKED_READ(symbol)
 
 // Writes the displacement or immediate that `u` stands for, `size` bytes long. Returns 2 when a constant was shortened
 // to a sign-extended byte.
-// @ 0x100c36d0 open 83% regalloc: the whole body; with `frame align on` and the thread state, `u` and `size` forced to esi, edi and ebx, about 120 of 471 instructions still differ (block order left out): the original keeps `number` in two stack slots and `symbol` and `offset` of the 0x4fc case in edx, this build keeps the start of the code in edx; fit finds no proof; tried: accessors for the opcode, root and base (they give the repeated reads), a profile with all blocks equal (worse)
+// @ 0x100c36d0 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,33,34,35,36,86,87,37,38,39,40,41,44,45,46,47,48,49,31,81,82,53,54,93,94,105,96,52,55,56,57,58,59,42,43,64,65,66,60,61,62,63,74,100,75,101,32,67,68,69,79,80,71,103,72,76,50,51,83,88,89,90,91,92,70,97,98,99,84,85,102~,95,77,78/118,104,115,116,117,106,107,108,109,110,111,112,73,113,114,119,120,121,122,123,124,125,126,127,128,129,130,131,132; lines docs/forced/100c36d0.txt
 int immed(unsigned char opcode, Tuple *t, Tuple *u, int size, int extend, int, char trailing)
 {
     int written = (int)(tls_0.next - tls_0.start);
     int op = Read_opcode(u);
+    __int64 number = 0;
     int resolved = 0;                               // no relative fixup is needed
     int imageRelative = 0;
     tagSYMBOL *symbol;
-    __int64 number = 0;
 
     switch (op) {
     case 0x4f7:
+        symbol = 0;
         resolved = 1;
         if (size > 4)
             number = u->longValue;
         else
             number = u->intValue;
-        symbol = 0;
         break;
 
     case 0x4fc:
@@ -201,7 +203,7 @@ int immed(unsigned char opcode, Tuple *t, Tuple *u, int size, int extend, int, c
 
     case 0x4fd:
         number = OffsetInRoot(u->sym);
-        symbol = Read_root(u->sym)->symbol;
+        symbol = u->sym->root->symbol;
         if (u->kind == 3 && t->opcode == 0x13b)
             resolved = 1;
         break;
@@ -230,19 +232,19 @@ int immed(unsigned char opcode, Tuple *t, Tuple *u, int size, int extend, int, c
 
     case 0x507:
         if (u->base->symbol->kind == 4) {
-            symbol = u->base->symbol;
+            symbol = Read_symbol(u->base);
             number = u->displacement;
         } else {
-            resolved = 1;
-            number = u->displacement - tls_0.offset - (trailing != 0) - written - size + u->base->symbol->offset;
             symbol = 0;
+            number = u->displacement - tls_0.offset - (trailing != 0) - written - size + Offset(Read_symbol(u->base));
+            resolved = 1;
         }
         break;
 
     case 0x508:
+        symbol = 0;
         resolved = 1;
         number = (unsigned)(u->displacement - written - size);
-        symbol = 0;
         break;
 
     case 0x502:
@@ -254,13 +256,13 @@ int immed(unsigned char opcode, Tuple *t, Tuple *u, int size, int extend, int, c
         if (u->base) {
             number += OffsetInRoot(u->base);
             imageRelative = 1;
-            symbol = Read_root(Read_base(u))->symbol;
+            symbol = u->base->root->symbol;
         } else {
             symbol = 0;
         }
         resolved = 1;
         if (symbol && symbol->kind == 1) {
-            unsigned storage = Storage(symbol);
+            unsigned storage = symbol->storage;
             if (storage == 1)
                 number += symbol->offset;
             else if (storage == 3)
@@ -309,12 +311,7 @@ int immed(unsigned char opcode, Tuple *t, Tuple *u, int size, int extend, int, c
     }
 
     if (tls_0.fixups && extend == -1 && size == 1 && ((int)number < -0x80 || (int)number > 0x7f)) {
-        __int64 excess;
-        if (number > 0x7f)
-            excess = number - 0x7f;
-        else
-            excess = -0x80 - number;
-        fatal(0x25b, excess);
+        fatal(0x25b, number > 0x7f ? number - 0x7f : -0x80 - number);
         __assume(0);
     }
 

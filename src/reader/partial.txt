@@ -1,2 +1,0 @@
-# bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
-1014a5a0  -  0% partial: 9827-byte function with a 12-parameter 2012 signature (tagILMAP*, tagTUPSTACK**, tagNODE*, int, tagFUNC*, int, tagSYMBOL*, int, tagRICHTYPE*, long, tagSYMBOL*); only the prologue and the first two guards are on disk, the body (and its 1486-byte cold area) needs a full 2005 reader.c adaptation that did not fit this session.
