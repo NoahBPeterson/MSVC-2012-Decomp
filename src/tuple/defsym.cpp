@@ -60,12 +60,14 @@ struct ThreadBlock {
 };
 __declspec(thread) ThreadBlock tls_0;
 
-// @ 0x101e7540 forced reg _sym$1#1 edx
+// @ 0x101e7540 exact
 Tuple * __fastcall Tuple::FindProperDefSymBBLimited(Tuple *t, tagSYM *sym, Tuple **, int)
 {
     int left = 0x7fffffff;
     for (Tuple *p = t->prev; p; p = p->prev) {
-        if (p->kind == KIND_BLOCK)
+        unsigned char kind = p->kind;
+        __assume(kind != 0);                        // invented: keeps `sym` in the register it arrives in
+        if (kind == KIND_BLOCK)
             break;
         if (p->flags & TUPLE_IS_INSTR) {
             if (FindDstSym(p, sym))

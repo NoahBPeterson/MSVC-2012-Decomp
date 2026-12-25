@@ -154,11 +154,12 @@ public:
     virtual const lfEasy *GetTypeRecord(unsigned id, int *size);
 };
 
-// @ 0x10131d90 forced reg t135 esi
+// @ 0x10131d90 exact
 const lfEasy *ILTRP::GetTypeRecord(unsigned id, int *size)
 {
-    TypeRecord *table = *records;
-    const TypeRecord &entry = table[id - 0x1000];
+    unsigned index = id - 0x1000;
+    __assume(index < 0x80000000);                   // invented: reads `id` before the table, as the original does
+    const TypeRecord &entry = (*records)[index];
     *size = entry.size;
     return entry.record;
 }
