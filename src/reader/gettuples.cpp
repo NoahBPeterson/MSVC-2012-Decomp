@@ -67,7 +67,7 @@ public:
     __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
     __forceinline unsigned BaseType() const { return bits >> 12 & 0x1f; }
     __forceinline unsigned short Size() const { return (unsigned short)(bits & 0xfff); }
-    __forceinline bool IsBlock() const { return BaseType() == TY_STRUCT || BaseType() == TY_BLOCK; }
+    __forceinline bool IsBlock() const { return BaseType() == TY_BLOCK || BaseType() == TY_STRUCT; }
     __forceinline bool IsInteger() const { return (1 << BaseType() & 0x1e) != 0; }
     __forceinline bool IsPointer() const { return BaseType() == 3 || BaseType() == 4; }
 };
