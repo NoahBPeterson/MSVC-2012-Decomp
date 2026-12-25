@@ -1,0 +1,46 @@
+# SsaGoptPageInPhis (src/ssa_alias/page_in_phis_b202.cpp). counts: the odds of the branches are those that the shipped
+# c2.dll showed while it compiled sample files (c2scope's tools/c2count.py), made to add up at every block; a side that
+# never ran is 0. Chosen, not measured: bi (the loop stays as written) and the pair before it (one phi in a thousand has a
+# list of destinations already), so also the counts inside the second copies of FindPlace's helpers, and v@1 (all opcodes
+# in the gap around that of a phi, 0x529, which is the only one that comes here).
+# Each inlined copy of a helper has a line of its own (the template argument N).
+# prio, reg: the order in which the variables get registers. corder, cjoin: the order of the stack slots; the address of the
+# thread's block shares the slot of the definition. order: three pairs of moves that the original has the other way round.
+counts ?SsaGoptPageInPhis@@YIXPAUtagBLOCK@@0W4SSACLASS@@@Z entry=1000000 fill L3#1=261102/738898 L5#1=81809/179293 L6#1=155584/23709 L9#1=155584/0 L14#1=155584/912728 @27=0 @28=155584 L16#1=565173/503139 L19#1=0/81809 L25#1=70150/11659 L28#1=11659/17548 @75=70150 @76=11659 L30#1=20071/9136 L32#1=2643/6493 L39#1=0/81809 @111=78443 @112=3366 L42#3=0/1296 L46#1=0/81809 @147=75674 @148=6135 L49#3=0/6493
+counts ??$FindNextBit@$0A@@@YIKAAPAUtagSBV@@AA_K@Z entry=1000000 fill @1=879764 @2=188548 @9=155584 @10=32964 @13=336362 @14=576366 @17=0 @18=912728
+counts ??$Advance@$0A@@@YI_NAAPAUtagSBV@@AA_K@Z entry=1000000 fill @1=188548 @2=0 @5=32964 @6=155584
+counts ?MakeSimplePhi@@YIPAVTuple@@PAV1@PAUtagBLOCK@@@Z entry=1000000 fill @9=503139 @10=784333 @11=0 @12=503139
+counts ?AllocateOpTuple@@YIPAVOpTuple@@W4tagMEMPOOL@@@Z entry=1000000 fill
+counts ?AppendSrc@@YIXPAVTuple@@0@Z entry=1000000 fill @5=0 @6=1287472 @17=503140 @18=784332 @25=1287472 @26=0 @37=1287472 @38=0 bi@41.0=0:0:0
+counts ??$FindPlace@$0A@@@YIPAVTuple@@PAV0@00@Z entry=1000000 fill @5=0 @6=1287472 @9=0 @10=1287472 @13=0 @14=1287472 @17=1287472 @18=0 @41=1287472 @42=0
+counts ??$TailBeforeAuxiliaries@$0A@@@YIPAVTuple@@PAV0@@Z entry=1000000 fill @1=503140 @2=784332 @9=0 @10=784332
+counts ??$IsAuxiliary@$00@@YI_NPAVTuple@@@Z entry=1000000 fill @5=0 @6=784332 @9=0 @10=784332 @13=0 @14=784332 @17=0 @18=784332
+counts ??$LastBeforeAuxiliary@$0A@@@YIPAVTuple@@PAV0@@Z entry=1000000 fill @1=0 @2=1029208 @5=784332 @6=1029208 @13=0 @14=1029208
+counts ??$IsAuxiliary@$01@@YI_NPAVTuple@@@Z entry=1000000 fill @9=0 @10=1029208 @13=0 @14=1029208 @17=0 @18=1029208
+counts ?AppendDst@@YIXPAVTuple@@0@Z entry=1000000 fill @9=503139 @10=0 @17=503139 @18=0 @137=503139 @138=0 bi@141.0=0:0:0 v@1=7:1000000
+counts ??$FindPlace@$00@@YIPAVTuple@@PAV0@00@Z entry=1000000 fill @9=0 @10=503139 @13=0 @14=503139 @17=503139 @18=0 @41=503139 @42=0
+counts ??$TailBeforeAuxiliaries@$00@@YIPAVTuple@@PAV0@@Z entry=1000000 fill @1=502636 @2=503 @9=409 @10=94
+counts ??$IsAuxiliary@$03@@YI_NPAVTuple@@@Z entry=1000000 fill @10=138 @13=208 @14=207 @17=103 @18=104
+counts ??$LastBeforeAuxiliary@$00@@YIPAVTuple@@PAV0@@Z entry=1000000 fill bi@1.0=0:0:1 @1=5 @2=5 @5=49 @6=50 @13=40 @14=10
+counts ?PutPhi@@YIXPAVTuple@@PAUtagBLOCK@@@Z entry=1000000 fill @1=514900 @2=994519 @5=491379 @6=503140 @9=11760 @10=1006280
+counts ??$FindNextBit@$00@@YIKAAPAUtagSBV@@AA_K@Z entry=1000000 fill @1=17548 @2=11659 @9=11659 @10=0 @13=0 @14=17548 @17=0 @18=17548
+counts ??$Advance@$00@@YI_NAAPAUtagSBV@@AA_K@Z entry=1000000 fill @1=11659 @2=0 @5=0 @6=11659
+counts ??$IsLive@$0A@@@YI_NPAUtagOPTRENAME@@@Z entry=1000000 fill @1=6449 @2=22758 @5=13622 @6=9136
+counts ??$IsLive@$00@@YI_NPAUtagOPTRENAME@@@Z entry=1000000 fill @1=4536 @2=3316 @5=673 @6=2643
+counts ??$IsLive@$01@@YI_NPAUtagOPTRENAME@@@Z entry=1000000 fill @1=5701 @2=8683 @5=2190 @6=6493
+counts ??$IsLive@$02@@YI_NPAUtagOPTRENAME@@@Z entry=1000000 fill @1=0 @2=0 @5=0 @6=0
+counts ??$IsLive@$03@@YI_NPAUtagOPTRENAME@@@Z entry=1000000 fill @1=0 @2=0 @5=0 @6=0
+prio ?SsaGoptPageInPhis@@YIXPAUtagBLOCK@@0W4SSACLASS@@@Z _following$1#1 53
+prio ?SsaGoptPageInPhis@@YIXPAUtagBLOCK@@0W4SSACLASS@@@Z _following$1#2 87
+prio ?SsaGoptPageInPhis@@YIXPAUtagBLOCK@@0W4SSACLASS@@@Z _p$1 87
+prio ?SsaGoptPageInPhis@@YIXPAUtagBLOCK@@0W4SSACLASS@@@Z _base$1#2 102
+prio ?SsaGoptPageInPhis@@YIXPAUtagBLOCK@@0W4SSACLASS@@@Z _node$1#1 102
+prio ?SsaGoptPageInPhis@@YIXPAUtagBLOCK@@0W4SSACLASS@@@Z t2047 103
+prio ?SsaGoptPageInPhis@@YIXPAUtagBLOCK@@0W4SSACLASS@@@Z _block$1 103
+prio ?SsaGoptPageInPhis@@YIXPAUtagBLOCK@@0W4SSACLASS@@@Z t2048 103
+reg ?SsaGoptPageInPhis@@YIXPAUtagBLOCK@@0W4SSACLASS@@@Z t1939#1 edx
+cjoin ?SsaGoptPageInPhis@@YIXPAUtagBLOCK@@0W4SSACLASS@@@Z $T12719 tv2048
+corder ?SsaGoptPageInPhis@@YIXPAUtagBLOCK@@0W4SSACLASS@@@Z $T12719 < _arc$1$12726 < _bits$2$12778 < _bits$1$12776 < _node$1$12704 < _p$1$12729
+order ?SsaGoptPageInPhis@@YIXPAUtagBLOCK@@0W4SSACLASS@@@Z 4 8 < 6
+order ?SsaGoptPageInPhis@@YIXPAUtagBLOCK@@0W4SSACLASS@@@Z 46 2 < 1
+order ?SsaGoptPageInPhis@@YIXPAUtagBLOCK@@0W4SSACLASS@@@Z 51 2 < 1
