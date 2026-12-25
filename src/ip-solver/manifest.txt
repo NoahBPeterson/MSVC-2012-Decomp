@@ -3,6 +3,7 @@ ip-solver/subq_10137600.cpp  ?_Incsize@?$list@PAVTuple@@V?$UTCPoolAllocator@$07P
 ip-solver/worklist.cpp  ?begin@UniqueCallGraphNodeList@InterProceduralSolver@@QAE?AUiterator@12@XZ  101378d0  ltcg /Ob1
 ip-solver/worklist.cpp  ?IsEmpty@UniqueCallGraphNodeList@InterProceduralSolver@@QAE_NXZ  10137960  ltcg /Ob1
 ip-solver/worklist.cpp  ??9iterator@UniqueCallGraphNodeList@InterProceduralSolver@@QBE_NABU012@@Z  10137ec0  ltcg /Ob1
+ip-solver/worklist.cpp  ?pop@iterator@UniqueCallGraphNodeList@InterProceduralSolver@@QAEPAUtagCALLGRAPHNODE@@XZ  10137f00  ltcg /Ob1
 ip-solver/worklist.cpp  ??Eiterator@UniqueCallGraphNodeList@InterProceduralSolver@@QAEXH@Z  10138720  ltcg /Ob1
 ip-solver/worklist.cpp  ??Fiterator@UniqueCallGraphNodeList@InterProceduralSolver@@QAEXH@Z  10139d10  ltcg /Ob1
 ip-solver/worklist.cpp  ?rbegin@UniqueCallGraphNodeList@InterProceduralSolver@@QAE?AUiterator@12@XZ  1013a7c0  ltcg /Ob1

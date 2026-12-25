@@ -13,6 +13,7 @@ mdmisc/probes.cpp  ?MdmGetRBPLocalOffset@@YIJPAUtagFUNC@@J@Z  10252fb0
 mdmisc/tlsbase.cpp  ?MdmGetTlsArrayBase@@YIPAVTuple@@PAPAV1@@Z  10252ff0  ltcg /Ob1
 mdmisc/mdminsertprofileentry.cpp  ?MdmInsertProfileEntry@@YIXPAUtagFUNC@@PAVTuple@@@Z  10253420
 mdmisc/setjmps.cpp  ?MdmOprEncodeCost@@YIIPAVTuple@@@Z  10253610
+mdmisc/setjmps.cpp  ?MdmPatchSetJmps@@YIXPAUtagFUNC@@@Z  10253690
 mdmisc/initializers.cpp  sub_102972a0  102972a0
 mdmisc/initializers.cpp  sub_102972b0  102972b0
 mdmisc/initializers.cpp  sub_102972c0  102972c0

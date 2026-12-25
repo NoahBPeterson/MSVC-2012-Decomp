@@ -1,5 +1,6 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 wpatd/propagation.cpp  ?WpaTDPrepareFuncForConstPropAnalysis@@YIXPAUtagFUNC@@@Z  1007b1a0
+wpatd/td.cpp  ?WpaTDMakeAsmConserv@@YIXPAVTuple@@@Z  101ed140  ltcg /Ob1
 wpatd/initializers_b169.cpp  sub_10295280  10295280
 wpatd/initializers_b169.cpp  sub_10295290  10295290
 wpatd/initializers_b169.cpp  sub_102952a0  102952a0

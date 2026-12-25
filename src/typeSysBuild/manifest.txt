@@ -40,6 +40,7 @@ typeSysBuild/vftable.cpp  ?SkipPadding@TRReader@TypeSystem@@QAEXXZ  10130630
 typeSysBuild/records.cpp  ?IsAtEndOfFile@TRReader@TypeSystem@@QAEHXZ  10130660
 typeSysBuild/mapping.cpp  ??$WalkDependenciesOfArrayRecord@UlfArray@@VTIMappingVisitor@TypeSystem@@@TypeSystem@@YIXPAUlfArray@@AAVTIMappingVisitor@0@@Z  10130670
 typeSysBuild/mapping.cpp  ??$WalkDependenciesOfProcedureRecord@UlfProc@@VTIMappingVisitor@TypeSystem@@@TypeSystem@@YIXPAUlfProc@@AAVTIMappingVisitor@0@@Z  10130890
+typeSysBuild/records.cpp  ?GetTypeRecord@ILTRP@TypeSystem@@UAEPBUlfEasy@@IPAH@Z  10131d90
 typeSysBuild/records.cpp  ?SkipString@TRReader@TypeSystem@@QAEXXZ  10131fb0
 typeSysBuild/library_tree_members.cpp  ?_End@?$_Hash@V?$_Umap_traits@IIV?$_Uhash_compare@IU?$hash@I@std@@U?$equal_to@I@2@@std@@V?$UTCPoolAllocator@$0CF@U?$pair@II@std@@@@$00@std@@@std@@IAE?AV?$_List_unchecked_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@$$CBII@std@@@std@@@std@@@2@I@Z  10132440
 typeSysBuild/records.cpp  ?GetTypeRecord@MergedTRP@TypeSystem@@UAEPBUlfEasy@@IPAH@Z  101331c0

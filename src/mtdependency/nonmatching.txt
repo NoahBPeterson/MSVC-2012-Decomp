@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-1010b320  open  89% regalloc: sym/callee/bucket registers differ; the pogo block is cold in the original (profile) so callee is a spilled caller-saved value there

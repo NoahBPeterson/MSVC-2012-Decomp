@@ -1,5 +1,4 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
-pogoinline/savant_b126.cpp  ?coff_fix2faroffsets48@@YIXKPAUtagSYMBOL@@0PAUDATABUF@@@Z  101b63a0  reg _state$1 edi
 pogoinline/inline2.cpp  ??$MscListNew@UtagBLOCKLIST@@@@YIPAUtagBLOCKLIST@@HPAPAU0@@Z  1020f6e0  frame align pad
 pogoinline/decisions.cpp  ?PogoInlineBenefit@@YI_JPAUtagPOGODATASET@@PAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@PAUtagCALLGRAPHCALLSITE@@0IH@Z  1020f7c0  speed off; counts entry=0 fill; frame align pad; reg _calleeData$1#1 edi; reg _callee$1#1 edx; conv ?InlCheckInlineeAttribs@@YIHPAUtagFUNC@@PAUtagSYMBOL@@HHHH@Z dead=0; reg t393 ebx
 pogoinline/pogoinlinedecisions.cpp  ?PogoInlineDecisions@@YIXPAUtagCALLGRAPHNODE@@@Z  1020fc40  frame align pad

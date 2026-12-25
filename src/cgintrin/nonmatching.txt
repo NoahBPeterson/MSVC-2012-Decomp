@@ -1,5 +1,4 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10151120  open  87% regalloc: instructions, registers and stack slots agree; left are the block order and the reload of src at the last size test (base type 0xe): the original reloads it once in front of the branch, this build in each of the two paths behind it
 10240e50  open  other: 32 KB static data initializer; not attempted
 1024f2a0  open  90% regalloc: the original keeps three copies of the size (ebx, edi, ecx) and spills the symbol in the kind == 3 branch; the build has one, in edi
 102501e0  open  83% regalloc: the original has the 8-aligned frame; the switch matches with intrinsic reassigned instead of a second variable, and what is left with the frame forced is which values are kept in edi and esi and which constants are shared in registers
