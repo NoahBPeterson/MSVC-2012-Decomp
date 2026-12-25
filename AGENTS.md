@@ -23,9 +23,10 @@ See *Start* in [`README.md`](README.md). `python3 tools/setup.py --check` says w
    functions are left. A pull request may hold any number of functions: when your 2 match, claim 2 more in the same one.
    If you get stuck on one, take it off the claim line and claim another.
 
-   **A claim nobody has worked on for 2 hours is free again**, and a draft that holds only such claims may be closed. Work
-   is a commit in the pull request, or a comment that says how far you are. A closed pull request can be opened again, so
-   nothing you have pushed is lost.
+   **A claim nobody has worked on for 2 hours is free again.** Work is a commit in the pull request, or a comment that says
+   how far you are. If a draft with such claims holds something that passes the check (a match, or a function that came
+   closer), a maintainer merges it under your name, and the claim ends with that; if not, the draft is closed. You can
+   open it again.
 
    A function your pull request adds a marker for is claimed too,
    with or without the claim line. A function that main has only as an attempt (open, layout or forced) may still be
