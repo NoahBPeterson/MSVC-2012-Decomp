@@ -4,6 +4,9 @@
 # long) and GrowToInline @2=100 (the size would overflow). The original never took these three branches while it was
 # measured, but their blocks stand in its main piece; with 0 the code differs. The other side of each is 100 lower for it.
 # PopBack found the stack empty in no case; its entry count is only a scale.
+# Two are derived from the measured numbers: Inside is the sum of its two copies (37890/136568 where a tree with one
+# operand is pushed, 77044/270959 where one without is); in the function's own marker L51=23442/0, the assertion behind
+# the argument loop, has no jump of its own in the original and follows from how the loop is left.
 # The callees of the conv lines do not read the argument or `this` that the library passes, and the original's calls
 # leave it out: _Growmap and _Reserve the count (always 1), _Xlen its `this`.
 conv ?_Growmap@?$deque@PAUtagNODE@@V?$UTCPoolAllocator@$0BM@PAUtagNODE@@@@@std@@IAEXI@Z dead=1

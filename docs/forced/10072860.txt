@@ -1,0 +1,34 @@
+# ECGEscapeAnalysisProcessFunction (0x10072860), src/ecg/escape_process_b198.cpp: with these c2force lines and the order in
+# its marker the function is byte-exact.
+# counts: measured. The original runs this function in a whole-program link (/GL, /LTCG) of ordinary C++: 184 such links
+# called it 3079 times (here scaled to 1000000). Of its 135 branches 117 ran, and 112 have the odds measured there; the
+# counts add up exactly at every block. The five others are NOT measured but chosen: the tests of the opcode against 0x58f,
+# 0x583, 0x571, 0x56f and 0x573 (measured: never, never, 2, never and 2 times of about 770) are given as about equally
+# rare, a little rarer from one to the next, because the compiler sorts such tests by how often they hold and the original
+# has them in this order. The 18 branches that never ran lie in blocks with count 0; all but one of these blocks (the last
+# test of `this` in the loop over `item`) are the original's cold piece. IsSymbolOperand, IsMemoryOperand, IsTracked and
+# KindMask have the sums over all their inlined copies.
+# conv: the constructor of std::list's base does not read the allocator, ECGEscapeAnalysisWalkSSAUses not the function.
+# crossjump: keeps `isCopy = 1` behind its test. prio: which value gets its register earlier. reg: three single registers.
+conv ??0?$_List_alloc@$0A@U?$_List_base_types@PAVTuple@@V?$UTCPoolAllocator@$07PAVTuple@@@@@std@@@std@@QAE@ABV?$UTCPoolAllocator@$07PAVTuple@@@@@Z dead=1
+conv ?ECGEscapeAnalysisWalkSSAUses@@YIXPAUtagFUNC@@V?$list@PAVTuple@@V?$UTCPoolAllocator@$07PAVTuple@@@@@std@@PAUtagBV@@@Z dead=0
+counts ?ECGEscapeAnalysisProcessFunction@@YIXPAUtagFUNC@@@Z entry=1000000 fill L2#1=0/999999 L2#2=1299/998700 L2#3=998700/0 L14#1=0/998700 L14#2=325755/672945 L16#1=75024/597921 L24#1=1096134/5151673 @59=0 @60=1096134 L25#1=5979213/21563497 @63=268594 @64=5979213 L26#1=22635273/4907437 L26#2=0/4907437 L28#1=866572/21768701 L33#1=18401456/3367245 L34#1=545996/2821249 L34#2=2821249/0 L35#1=210148/335848 L35#2=0/335848 L37#1=515464/374824 @115=30532 @116=515464 L39#1=60738/829550 L43#1=3356851/10394 L45#1=0/10394 L45#2=0/10394 L47#1=10394/1299 @151=0 @152=10394 L49#1=0/11693 L49#2=0/11693 L49#3=11693/0 L56#1=18224438/3544263 L58#1=17530332/694106 L60#1=0/694106 L60#2=0/694106 L60#3=603810/90296 L63#1=694106/0 L65#1=603811/90295 L69#1=1299/88996 L69#2=19163/69833 L69#3=0/69833 L69#4=69508/325 L72#1=325/650 @235=0 @236=325 L74#1=0/975 L74#2=0/975 L74#3=0/975 L74#4=0/975 L74#5=0/975 L74#6=325/650 L74#7=0/650 L77#1=0/975 L77#2=325/650 L77#3=650/0 L77#4=0/0 L83#1=0/18224438 L86#1=2316503/15907935 L87#1=15868309/39626 L87#2=19813/19813 L88#1=15168031/9086396 @339=739904 @340=15168031 L89#1=6084232/18170195 L91#1=2761485/15408710 L93#1=13940920/1467790 L95#1=8025261/7383449 L95#2=6511999/871450 L97#1=15382076/26634 L97#2=26309/325 L100#1=9638889/8531306 L100#2=3976577/4554729 L100#3=0/4554729 L100#4=2807932/1746797 L104#1=16703380/1521058 L106#1=468043/1053015 L108#1=823379/697679 L113#1=97434/998700 L122#1=400779/597921
+counts ?IsAnalyzed@@YIHPAVTuple@@@Z entry=1000000 fill @1=22635273 @2=0 @5=22635273 @6=0 @9=0 @10=0 @13=650211 @14=21985062 @17=405326 @18=21579736 @21=137707 @22=21442029 @25=75999 @26=21366030 @29=21366030 @30=0 @33=21114974 @34=251056 @37=650 @38=250406 @41=626 @42=249780 @45=599 @46=249181 @49=573 @50=248608 @53=547 @54=248061 @57=521 @58=247540 @61=21768701 @62=0 @65=0 @66=0
+counts ?IsTargetInvading@@YIHPAVTuple@@PAUtagBV@@@Z entry=1000000 fill @5=14291 @6=2806958 @9=2274 @10=2804684 @17=1949 @18=325 @25=325 @26=0 @29=2274 @30=0 @33=0 @34=0 @37=0 @38=0 @41=0 @42=0 @49=1624 @50=650 @65=650 @66=0
+counts ?KindMask@@YIHPBVTuple@@H@Z entry=1000000 fill @5=2274 @6=325
+counts ?IsTracked@@YIHPAVTuple@@@Z entry=1000000 fill @5=33709804 @6=9118552 @13=3034320 @14=6084232 @17=14982243 @18=21761881 @21=0 @22=21761881 @25=21761881 @26=0 @29=0 @30=0
+counts ?IsSymbolOperand@@YIHPAVTuple@@@Z entry=1000000 fill @1=33710779 @2=9118552
+counts ?IsMemoryOperand@@YIHPAVTuple@@@Z entry=1000000 fill @1=3034320 @2=6084232
+counts ?IsTrackedBase@@YIHPAVTuple@@@Z entry=1000000 fill @5=975 @6=0 @13=0 @14=0 @21=975 @22=0 @29=0 @30=0 @37=0 @38=0 @41=0 @42=0
+crossjump ?ECGEscapeAnalysisProcessFunction@@YIXPAUtagFUNC@@@Z L87#1 off
+prio ?ECGEscapeAnalysisProcessFunction@@YIXPAUtagFUNC@@@Z _t$1 62
+prio ?ECGEscapeAnalysisProcessFunction@@YIXPAUtagFUNC@@@Z _src$1#2 63
+prio ?ECGEscapeAnalysisProcessFunction@@YIXPAUtagFUNC@@@Z _used$1 64
+prio ?ECGEscapeAnalysisProcessFunction@@YIXPAUtagFUNC@@@Z _callee$1#2 99
+prio ?ECGEscapeAnalysisProcessFunction@@YIXPAUtagFUNC@@@Z _changed$1 105
+prio ?ECGEscapeAnalysisProcessFunction@@YIXPAUtagFUNC@@@Z _number$1 107
+prio ?ECGEscapeAnalysisProcessFunction@@YIXPAUtagFUNC@@@Z _thisClass$1 112
+prio ?ECGEscapeAnalysisProcessFunction@@YIXPAUtagFUNC@@@Z _block$1 114
+reg ?ECGEscapeAnalysisProcessFunction@@YIXPAUtagFUNC@@@Z _thisValues$1#4 eax
+reg ?ECGEscapeAnalysisProcessFunction@@YIXPAUtagFUNC@@@Z _sym$1#1 edx
+reg ?ECGEscapeAnalysisProcessFunction@@YIXPAUtagFUNC@@@Z t1586#1 ecx
