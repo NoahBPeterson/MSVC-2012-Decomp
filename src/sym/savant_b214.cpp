@@ -190,7 +190,7 @@ static __forceinline int DeletesUnreferenced(tagSYMLIST *p)
 }
 
 // misc.obj: place the pending symbols of every segment in ToBeAllocatedSegs, segment by segment.
-// @ 0x10122980 open 90% regalloc: same calls, tests and loops; the original keeps the segment, the alignment and its mask on the stack (frame 0x44 against 0x3c); recalcload _mask$1 off, and _segment$1 in edi with _head$1 in esi help, but fit with 400 seconds did not settle the rest; the block order differs too
+// @ 0x10122980 open 90% other: with another spelling (89% in a plain build) and forcing (counts, speed off, frame align pad, registers, one corder chain, block order) all but one conditional jump agrees. The spelling: unsigned align; `while (segment->field_18 & (align - 1))` with offset and an unsigned mask declared inside the round; `!deleted && p` in DeletesUnreferenced; in ShouldFillGap no volatile, field_18 itself in the test and align - size as a local before rest; `!partial ? ShouldFillGap(...) : MscShouldFillGapPartially(...)`; the reversal as `if (!p) { head = r; break; } do ... while (p); head = r;`. Left: the original stores head once behind both exits of the rotated reversal loop, so both share one jump; here the early exit sets head to 0 again and keeps a jump of its own. Without the early exit c2 joins r and head and stores behind r = 0 as well (NColSubsumption)
 tagSYMLIST *__fastcall MscAllocateSegments(tagSYMLIST *list)
 {
     tagSYMLIST *tail = MscListGetTail(list);
