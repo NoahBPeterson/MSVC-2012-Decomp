@@ -12,8 +12,8 @@ struct tagSYM {
 class TupleType {
 public:
     unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned short Size() const { return (unsigned short)bits & 0xfff; }
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
 };
 
 struct tagBLOCK {
@@ -139,25 +139,34 @@ static __forceinline bool HasDef(Tuple *t)
     return true;
 }
 
+// The state of the compiling thread, checked at each use: the original loads the table of uses again each time.
+static __forceinline ThreadState *State()
+{
+    ThreadState *state = &tls_0;
+    __assume(state != 0);
+    return state;
+}
+
+static __forceinline SsaDefUses *UsesOf(unsigned id)
+{
+    return State()->uses + id;
+}
+
 // How many uses an SSA definition has.
 static __forceinline unsigned UseCount(unsigned id)
 {
-    SsaDefUses *uses = tls_0.uses;
-    __assume(uses != 0);
-    return uses[id].count;
+    return UsesOf(id)->count;
 }
 
-// A use of an SSA definition: the place that points at the operand, and the instruction. The table is read again for each.
+// A use of an SSA definition: the place that points at the operand, and the instruction.
 static __forceinline Tuple **LinkOf(unsigned id, unsigned i)
 {
-    SsaDefUses *use = *(SsaDefUses *volatile *)&tls_0.uses + id;
-    return use->list[i].operand;
+    return UsesOf(id)->list[i].operand;
 }
 
 static __forceinline Tuple *InstrOf(unsigned id, unsigned i)
 {
-    SsaDefUses *use = *(SsaDefUses *volatile *)&tls_0.uses + id;
-    return use->list[i].instruction;
+    return UsesOf(id)->list[i].instruction;
 }
 
 static __forceinline unsigned char AlignOf(Tuple *t) { unsigned char a = t->field_3c; _ReadWriteBarrier(); return a; }
@@ -173,7 +182,7 @@ static __forceinline void linkUse(Tuple *&operand, Tuple *def)
     operand->def = def;
 }
 
-// @ 0x100e8cb0 open 95% regalloc: with cse L16#7 and L16#6 off, frame align pad and 11 registers forced only two places and the block order differ: the original loads user into esi again at the end of the replacement, ours after the inner loop, and drops one xor eax; a guessed profile makes it worse
+// @ 0x100e8cb0 forced 0,1,2,3,4,5,6,7,8,9,24,25,10,11,12,13,14,15,16,17,18,19,20,21,22,23,26,27,28,29,30,31,32,33,34,35,36,37,46,50,47,48,49,38,39,40,41,42,43,44,45,51,52/53,54,55; lines docs/forced/100e8cb0.txt
 int __fastcall PpSsaAddReg(Tuple *t, Tuple **out)
 {
     if (tls_0.mode == 1)
@@ -222,40 +231,36 @@ int __fastcall PpSsaAddReg(Tuple *t, Tuple **out)
         Tuple **slot = LinkOf(id, i);
         Tuple *user = InstrOf(id, i);
         SsaRemoveAllUses(user);
-        int pass = 0;
-        for (Tuple *mem = user->dst; ; mem = user->src) {
-            for (; mem; mem = mem->next) {
-                unsigned char kind = mem->kind;
-                if (!MemRefKind(kind) || !mem->src || mem->src->def != sum)
-                    continue;
-                TupleType addressType = mem->src->type;
-                tagSYM *sym = mem->sym;
-                Tuple *replacement;
-                if (kind == 6) {
-                    replacement = Tuple::MakeIndir(0x4ff, mem->type, sym, mem->displacement,
-                        t->src, t->src->next, mem->field_28, AlignOf(mem));
-                    replacement->aligned = mem->aligned;
-                    _ReadWriteBarrier();
-                    replacement->flags ^= (replacement->flags ^ mem->flags) & 0x100;
-                } else {
-                    replacement = Tuple::MakeEa(0x4ff, mem->type, sym, mem->displacement,
-                        t->src, t->src->next);
-                }
-                if (replacement->src->type.Size() != addressType.Size()) {
-                    Tuple::ChangeLeafType(replacement->src, addressType);
-                    resizeRegister(replacement->src, addressType.Size());
-                    Tuple::ChangeLeafType(replacement->dst, addressType);
-                    resizeRegister(replacement->dst, addressType.Size());
-                }
-                if (mem == user->dst)
-                    mem = Tuple::ReplaceDst(user, mem, replacement);
-                else
-                    mem = Tuple::ReplaceSrc(user, mem, replacement);
-                linkUse(replacement->src, baseDef);
-                linkUse(replacement->dst, indexDef);
+        int pass = 0;                            // the destinations, then the sources
+        for (Tuple *mem = user->dst; mem || (!pass++ && (mem = user->src) != 0); mem = mem->next) {
+            unsigned char kind = mem->kind;
+            if (!MemRefKind(kind) || !mem->src || mem->src->def != sum)
+                continue;
+            TupleType addressType = mem->src->type;
+            tagSYM *sym = mem->sym;
+            Tuple *replacement;
+            if (kind == 6) {
+                replacement = Tuple::MakeIndir(0x4ff, mem->type, sym, mem->displacement,
+                    t->src, t->src->next, mem->field_28, AlignOf(mem));
+                replacement->aligned = mem->aligned;
+                _ReadWriteBarrier();
+                replacement->flags ^= (replacement->flags ^ mem->flags) & 0x100;
+            } else {
+                replacement = Tuple::MakeEa(0x4ff, mem->type, sym, mem->displacement,
+                    t->src, t->src->next);
             }
-            if (pass++)
-                break;
+            if (replacement->src->type.Size() != addressType.Size()) {
+                Tuple::ChangeLeafType(replacement->src, addressType);
+                resizeRegister(replacement->src, addressType.Size());
+                Tuple::ChangeLeafType(replacement->dst, addressType);
+                resizeRegister(replacement->dst, addressType.Size());
+            }
+            if (mem == user->dst)
+                mem = Tuple::ReplaceDst(user, mem, replacement);
+            else
+                mem = Tuple::ReplaceSrc(user, mem, replacement);
+            linkUse(replacement->src, baseDef);
+            linkUse(replacement->dst, indexDef);
         }
         SsaAddAllUses(user);
         // Removal may have moved the next use into the current slot.

@@ -118,12 +118,61 @@ Tuple *WvmMdCreateParam(tagFUNC *, const char *, unsigned);
 void IMetaGetSigFromToken(tagCILMETASCOPE *, unsigned long, const unsigned char **, unsigned long *);
 unsigned long IMetaGetSigInfo(tagCILMETASCOPE *, const unsigned char *, unsigned long, unsigned *, unsigned *,
                               tagCORSIG **, unsigned *, int *, int *, int, int *);
+unsigned long SignatureWord(tagCILMETASCOPE *, const unsigned char *, unsigned long, int);
 TupleType p2type(unsigned, unsigned long, unsigned short, unsigned short);
+
+// Checked reads: the original loads the whole 64-bit value and the symbol again at each of these places.
+static __forceinline __int64 ValueOf(const Tuple *t)
+{
+    __assume(t != 0);
+    return t->value;
+}
+static __forceinline unsigned long TokenOf(Tuple *t)
+{
+    tagSYMBOL *s = t->sym->symbol;
+    __assume(s != 0);
+    return s->token;
+}
 
 static __forceinline void MakePointerSized(Tuple *t)
 {
     t->type = g_103ea4b0;
     t->value = Tuple::FixIval(t->value, g_103ea4b0);
+}
+
+// Its real body (0x100cce90): it only compares, so the link knows that it keeps no copy of the addresses.
+__declspec(noinline) bool TupleType::EquivType(const TupleType &a, const TupleType &b)
+{
+    return a.bits == b.bits;
+}
+
+// A stand-in for the body: what counts is that it keeps none of the addresses.
+__declspec(noinline) unsigned long IMetaGetSigInfo(tagCILMETASCOPE *scope, const unsigned char *signature, unsigned long length,
+                                                   unsigned *kind, unsigned *size, tagCORSIG **type, unsigned *convention,
+                                                   int *parameters, int *hasThis, int pool, int *flags)
+{
+    unsigned long used = SignatureWord(scope, signature, length, pool);
+    if (convention)
+        *convention = signature[used] & 0xf;
+    if (hasThis)
+        *hasThis = signature[used] >> 5 & 1;
+    if (parameters)
+        *parameters = signature[used + 1];
+    if (kind && size) {
+        *kind = signature[used + 2];
+        *size = signature[used + 3];
+    }
+    if (flags)
+        *flags = 0;
+    if (type)
+        *type = 0;
+    return used;
+}
+// And one for its other callers: the link must not take the constants of RdrOpThunkX for the only ones.
+unsigned long OtherSignature(tagCILMETASCOPE *scope, const unsigned char *signature, unsigned long length, tagCORSIG **type,
+                             int *hasThis, int pool, int *flags)
+{
+    return IMetaGetSigInfo(scope, signature, length, 0, 0, type, 0, 0, hasThis, pool, flags);
 }
 
 // The three below are here for the link: it sees that they keep no copy of the pointer to the stack.
@@ -191,7 +240,9 @@ __declspec(noinline) Tuple *RdrPopArgSrc(tagTUPSTACK **stack)
 }
 
 // MakeReturn's third argument is one that the link dropped, so what the original passed there is not known.
-// @ 0x1008bee0 open 91% regalloc: with reg _thisArg$1=edi and conv lines for the dropped arguments (p2type dead=3,4, MakeReturn dead=2, MakeIntrinsic dead=0,3) the walk along the control flow finds mostly stack slots: the original keeps the pointer to the thread block at ebp-0xc and `object` in the home of `count`, ours the other way round, 8 bytes less in all; what is left besides is `first` in ecx and the copies of `scratch`
+// The counts: what the original's branches did while it compiled classes with several bases, times 100; the path for equal
+// sizes and the free of a loose `this` never ran there, but stand in the original's main piece and got a small share.
+// @ 0x1008bee0 forced 0,1,37,34,35,9,38,39,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,7,8,31,2,3,4,5,6,32,33/36,40,41,42,43,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,44,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82; speed off; frame align pad; reg _tableOffset$1#3 edx; order 19 2 < 1; conv ?p2type@@YI?AVTupleType@@IKGG@Z dead=3,4; conv ?MakeReturn@Tuple@@SIPAV1@KVTupleType@@PAV1@1P6IX11@Z1@Z dead=2; conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0,3; counts entry=121200 fill L12#1=121200/0 L21#1=104400/0 L25#1=104400/0 L31#1=104400/0 L36#1=104400/0 L47#1=104400/0 L58#1=0/104400 L60#1=104400/0 L73#1=104191/209 L76#1=104400/0 L106#1=104400/0 L108#1=104191/209 L117#1=2400/0 L123#1=2400/0 L183#1=0/2400 L202#1=14400/0
 void RdrOpThunkX(tagILMAP *map, tagTUPSTACK **stackPointer, int count, tagFUNC *func)
 {
     tagTUPSTACK *stack = *stackPointer;
@@ -239,7 +290,7 @@ void RdrOpThunkX(tagILMAP *map, tagTUPSTACK **stackPointer, int count, tagFUNC *
         }
 
         Tuple *object, *first, *last;
-        if (thisArg->kind != 1 && tls_0.managed) {
+        if (thisArg->kind != 1 && !tls_0.managed) {
             object = md_create_this_reg();
             first = Tuple::MakeUnary(0x510, object->type, object, thisArg, 0, 0);
             last = first;
@@ -252,7 +303,7 @@ void RdrOpThunkX(tagILMAP *map, tagTUPSTACK **stackPointer, int count, tagFUNC *
         TupleType intType = g_103ea4bc;
         if (((g_103ea4b0.bits ^ intType.bits) & 0xfff) != 0) {
             Tuple *field = Tuple::MakeIndir(0x4fe, intType, 0, offset, object, 0, 0, scale);
-            if (kind == 6 && tls_0.managed)
+            if (kind == 6 && !tls_0.managed)
                 last = Tuple::MakeUnary(0x514, g_103ea4b0, md_create_scratch_thunk_reg(), field,
                                         first ? Tuple::InsertListAfter : 0, first);
             else
@@ -270,24 +321,21 @@ void RdrOpThunkX(tagILMAP *map, tagTUPSTACK **stackPointer, int count, tagFUNC *
         Tuple *adjusted = adjust->dst;
         if (kind == 6) {
             Tuple *scratch = tls_0.managed ? Tuple::MakeTmpReg(g_103ea4d4) : md_create_scratch_thunk_reg();
-            __int64 place = baseOffset->value;
-            Tuple *indirect = Tuple::MakeIndir(0x4fe, g_103ea4b0, 0, (long)place, adjusted, 0, 0, scale);
+            Tuple *indirect = Tuple::MakeIndir(0x4fe, g_103ea4b0, 0, (long)ValueOf(baseOffset), adjusted, 0, 0, scale);
             Tuple *table = Tuple::MakeUnary(0x510, g_103ea4b0, scratch, indirect, Tuple::InsertListAfter, adjust);
             Tuple *base = table->dst;
             if (tls_0.managed)
                 base->sym->definition = table;
             if (tls_0.managed) {
                 Tuple *after = table;
-                place = tableOffset->value;
-                Tuple *field = Tuple::MakeIndir(0x4fe, intType, 0, (long)place, base, 0, 0, 0xff);
+                Tuple *field = Tuple::MakeIndir(0x4fe, intType, 0, (long)ValueOf(tableOffset), base, 0, 0, 0xff);
                 if (intType.bits != object->type.bits) {
                     after = Tuple::MakeTmpUnary(0x514, object->type, field, Tuple::InsertListAfter, after);
                     field = after->dst;
                 }
                 after = Tuple::MakeBinary(0x52c, g_103ea4b0, object, object, field, Tuple::InsertListAfter, after);
-                Tuple::MakeBinary(0x52c, g_103ea4b0, object, object,
-                                  Tuple::MakeIntConst(g_103ea4d4, baseOffset->value + delta->value),
-                                  Tuple::InsertListAfter, after);
+                Tuple *whole = Tuple::MakeIntConst(g_103ea4d4, ValueOf(delta) + ValueOf(baseOffset));
+                Tuple::MakeBinary(0x52c, g_103ea4b0, object, object, whole, Tuple::InsertListAfter, after);
             } else {
                 Tuple::MakeIntrinsic(0x543, g_103ea4b0, object, 0, baseOffset, tableOffset, delta, 0xbb7,
                                      Tuple::InsertListAfter, table);
@@ -320,12 +368,13 @@ void RdrOpThunkX(tagILMAP *map, tagTUPSTACK **stackPointer, int count, tagFUNC *
         Tuple::Free(slot);
         if (tls_0.managed) {
             if (method) {
+                Module *module = tls_0.module;
                 const unsigned char *signature;
                 unsigned long length;
-                IMetaGetSigFromToken(tls_0.module->MetaScope(), method->sym->symbol->token, &signature, &length);
+                IMetaGetSigFromToken(module->MetaScope(), TokenOf(method), &signature, &length);
                 unsigned returnKind, returnSize, convention;
                 int parameters;
-                IMetaGetSigInfo(tls_0.module->MetaScope(), signature, length, &returnKind, &returnSize, 0, &convention, &parameters,
+                IMetaGetSigInfo(module->MetaScope(), signature, length, &returnKind, &returnSize, 0, &convention, &parameters,
                                 0, 0, 0);
                 TupleType type;
                 if (returnKind != 7)

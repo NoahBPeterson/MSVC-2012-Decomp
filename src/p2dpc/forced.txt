@@ -65,6 +65,7 @@ p2dpc/compiler_handles.cpp  ??B?$SingletonPtr@PAUD3DCompilerHandle@@$E?global_sy
 p2dpc/compiler_handles.cpp  ??B?$SingletonPtr@PAUDpcmiHandle@@$E?global_symtab_lock@@3PAVrwlock@@AUInitDpcmiHandle@@@@QAEPAUDpcmiHandle@@XZ  1022a8e0  conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3
 p2dpc/points_to.cpp  ?AddressOfPropagation@PointsToAnalysis@@QAEXXZ  1022acc0  frame align on; conv _memcpy align; conv ?ReplaceDerefInInstr@PointsToAnalysis@@AAEXPAVTuple@@PATAddrOf@1@@Z dead=0
 p2dpc/points_to.cpp  ?AddressOfPropagationPhase1@PointsToAnalysis@@AAEXXZ  1022afd0  conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; frame align pad; prio _op$1 first; reg _op$1 esi; reg t943 eax; reg s1130 edx; reg s1128 esi; reg _other$1 ecx; reg _p$1 edx; reg _address$1#1 ecx; prio _src$1 last; reg s1131 ecx; reg t947 ecx; reg t944 eax; reg _src$1#1 edx; copyprop L36#4 off
+p2dpc/analyze.cpp  ?Analyze@PointsToAnalysis@@QAEXXZ  1022b360  reg _dst$1#2 edi; prio _set$1 14; prio t2944 last; reg t2944 eax; spill t2975; corder _loads$ < _values$ < _from$ < _to$ < _reads$ < _indirect$ < _direct$ < _targets$ < _pos$ < _symbols$; corder _member$ < _stores$
 p2dpc/literal.cpp  ?AppendStringLiteral@TextBuffer@DPCCodeEmitter@@QAEXPBD@Z  1022c040  frame align pad
 p2dpc/assigntag.cpp  ?AssignTagToSym@PointsToAnalysis@@AAEXPAUtagSYM@@@Z  1022c160  frame align pad
 p2dpc/points_to_s015.cpp  ?CalcOffset@PointsToAnalysis@@CIXAAKKPAVTuple@@1@Z  1022c1c0  0,1,2,3,4,5; codemotion L4 off; codemotion L6 off

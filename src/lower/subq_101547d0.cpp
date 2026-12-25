@@ -16,6 +16,13 @@ public:
     static bool EquivType(const TupleType &, const TupleType &);
 };
 
+// The matched text is in fgopt/equivtype.cpp. The body stands here again because LoConvert's frame depends on the
+// compiler knowing that the addresses it passes do not escape.
+__declspec(noinline) bool TupleType::EquivType(const TupleType &a, const TupleType &b)
+{
+    return a.bits == b.bits;
+}
+
 class Tuple;
 struct s_realt;
 struct tagSYMBOL;
@@ -103,6 +110,9 @@ static __forceinline tagSYM *Registers()
     return state->registers;
 }
 
+// Read through a function: among the arguments of a call it is then read before the result of a nested call is pushed.
+static __forceinline Tuple *DstOf(Tuple *t) { return t->dst; }
+
 static __forceinline int IsInteger(unsigned base) { return (1 << base) & 0x1e; }
 
 static __forceinline int IsImmediate(Tuple *t)
@@ -132,12 +142,22 @@ static __forceinline bool IsShortVector(unsigned base, TupleType type)
     return base == 12 && type.Size() <= 16 || base == 13 && type.Size() <= 16 || base == 14 && type.Size() <= 16;
 }
 
+// The conversion becomes a move of a whole xmm register, with one type on both sides.
+static __forceinline Tuple *MoveWholeXmm(Tuple *t, Tuple *leaf, TupleType type)
+{
+    leaf->type = type;
+    t->opcode = MapOpcode(0x13d);
+    if (IsSymbol(leaf) && !(leaf->kind == 1 && leaf->reg && leaf->reg->storage == 1))
+        leaf->sym = SymMakeEquiv(leaf->sym, type, 16, 0);
+    return t;
+}
+
 // The conversion writes a wider register, of which the destination is the low part.
 template <class T>
 static __forceinline Tuple *WidenDst(Tuple *t, TupleType type, T wide)
 {
     tagSYM *sym = SymMakeTmpVar(wide);
-    Tuple::MakeUnary(0x13b, type, t->dst, Tuple::MakeReg(0x4fb, type, SymMakeEquiv(sym, type, type.Size(), 0), 0),
+    Tuple::MakeUnary(0x13b, type, DstOf(t), Tuple::MakeReg(0x4fb, type, SymMakeEquiv(sym, type, type.Size(), 0), 0),
                      Tuple::InsertAfter, t);
     Tuple *dst = Tuple::MakeReg(0x4fb, wide, sym, 0);
     Tuple::ReplaceDst(t, t->dst, dst);
@@ -145,11 +165,10 @@ static __forceinline Tuple *WidenDst(Tuple *t, TupleType type, T wide)
     return dst;
 }
 
-// @ 0x101547d0 open 85% regalloc: whole body, same calls and tests; needs frame align on, speed off and a guessed profile (counts) for the cold piece. With these c2 still keeps the constant 1 in a register across the function (the original sets it again at each use), and the frame is 8 bytes larger (0x3c for 0x34); recalc on the 0xfff constant (off) brings it closest. Tried: 1u for 1, other shapes of the kind tests, one forced register, spill or priority at a time. With frame align on 88% of the instructions agree; a search over register, priority, spill and recalc lines from there stops at about 100 differing ones. Types passed by reference, no copy constructor and `!= 0` in the kind tests change nothing or are further away
+// @ 0x101547d0 forced 0,3,4,5,6,10,12,79,80,7,9,8,11,23,24,25,26,28,29,31,32,33,34,27,13,14,22,30,16,21,35,1,2,15,17,19,20,36,37,38,52,54,56,57,58,59,60,62,63,64,65,67,69,70,71,53,66,39,68,72/18,40,41,42,43,44,45,46,55,61,47,48,49,50,51,77,73,74,75,76,78; frame align on; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3
 Tuple *LoConvert(Tuple *t)
 {
     TupleType type = t->type;
-    TupleType toType = type;       // the copies whose addresses are taken
     Tuple *src = t->src;
     unsigned long opcode;
 
@@ -161,7 +180,6 @@ Tuple *LoConvert(Tuple *t)
     }
 
     TupleType srcType = src->type;
-    TupleType fromType = srcType;
     unsigned base = type.BaseType();
     if (IsInteger(base)) {
         unsigned srcBase = srcType.BaseType();
@@ -224,7 +242,10 @@ Tuple *LoConvert(Tuple *t)
                     Tuple::MakeBinary(3, g_103fa7bc, dst, dst, high, Tuple::InsertAfter, t);
                 }
             }
-            opcode = srcType.Size() == 4 ? 0x6f : 0x6e;
+            if (srcType.Size() == 4)                // with ?: the size is compared as 32 bits, not 16
+                opcode = 0x6f;
+            else
+                opcode = 0x6e;
         }
     } else if (base == 5) {
         Tuple::AppendSrc(t, Tuple::MakePhysReg(0x160, g_103fa7c0));
@@ -258,7 +279,8 @@ Tuple *LoConvert(Tuple *t)
                 flags->sym->def = test;
                 Tuple *branch = Tuple::MakeBranch(0xff, 6, label, flags, test, Tuple::InsertAfter, test);
                 Tuple *two64 = Tuple::MakeFloatConst(type, &Fltwopow64);
-                Tuple *add = Tuple::MakeBinary(type.Size() == 4 ? 7 : 6, type, t->dst, t->dst,
+                opcode = type.Size() == 4 ? 7 : 6;
+                Tuple *add = Tuple::MakeBinary(opcode, type, DstOf(t), DstOf(t),
                                                Tuple::MakeSym(0x4fd, type, MscFloatConst(two64, true)),
                                                Tuple::InsertAfter, branch);
                 Tuple::Free(two64);
@@ -267,18 +289,18 @@ Tuple *LoConvert(Tuple *t)
             return t;
         }
     } else {
-        Tuple *leaf;
-        bool isFirst = TupleType::EquivType(toType, g_103fa7c4);
-        if ((isFirst || TupleType::EquivType(toType, g_103fa7c8) || TupleType::EquivType(toType, g_103fa7cc)) && IsShortVector(srcType.BaseType(), srcType)) {
-            leaf = t->dst;
+        bool isFirst = TupleType::EquivType(type, g_103fa7c4);
+        if ((isFirst || TupleType::EquivType(type, g_103fa7c8) || TupleType::EquivType(type, g_103fa7cc))
+            && IsShortVector(srcType.BaseType(), srcType)) {
+            Tuple *dst = t->dst;
             type = TupleType(base, srcType.Size());
             t->type = type;
-        } else if (IsShortVector(base, type) && IsWholeXmm(fromType)) {
-            type = t->type;
-            leaf = src;
+            return MoveWholeXmm(t, dst, type);
+        } else if (IsShortVector(base, type) && IsWholeXmm(srcType)) {
+            return MoveWholeXmm(t, src, t->type);
         } else {
-            if (isFirst || TupleType::EquivType(toType, g_103fa7c8) || TupleType::EquivType(toType, g_103fa7cc)) {
-                if (!IsWholeXmm(fromType))
+            if (isFirst || TupleType::EquivType(type, g_103fa7c8) || TupleType::EquivType(type, g_103fa7cc)) {
+                if (!IsWholeXmm(srcType))
                     assert(g_1003efe0, 0x336);
                 opcode = 0x327;
             } else {
@@ -289,11 +311,6 @@ Tuple *LoConvert(Tuple *t)
             t->opcode = MapOpcode(opcode);
             return t;
         }
-        leaf->type = type;
-        t->opcode = MapOpcode(0x13d);
-        if (IsSymbol(leaf) && !(leaf->kind == 1 && leaf->reg && leaf->reg->storage == 1))
-            leaf->sym = SymMakeEquiv(leaf->sym, type, 16, 0);
-        return t;
     }
     t->opcode = MapOpcode(opcode);
     return t;

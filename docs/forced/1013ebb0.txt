@@ -1,0 +1,17 @@
+# CleanSsaOpt (src/ssapeepscommon/cleanssaopt.cpp), compiled for speed with a profile. The counts are those of c2.dll's
+# own blocks over a set of compiles, with one change: operands without an SSA number (80 of 103965 there) are 12000 here,
+# which puts the block that stores ~0 in front of the ones of the bit walk. They bring all registers and the block order.
+# The link drops the block argument, which the three CleanSsaMd functions do not use.
+conv ?CleanSsaMdIsRedundantLoad@@YIHPAVTuple@@PAUtagBLOCK@@PAI@Z dead=1
+conv ?CleanSsaMdSubstConst@@YIHPAVTuple@@PAUtagBLOCK@@0PAI@Z dead=1
+conv ?CleanSsaMdSubstMem@@YIHPAVTuple@@PAUtagBLOCK@@0PAI@Z dead=1
+counts ?CleanSsaOpt@@YIXPAUtagFUNC@@@Z entry=4370 fill L2#1=4370/26514 @3=0 @4=4370 L5#1=30884/988288 @7=0 @8=30884 L7#1=30884/103856 @15=0 @16=30884 L8#1=107384/27356 L10#1=5283/102101 L10#2=15/102086 L11#1=86498/73879 @39=15459 @40=86627 L13#1=145035/15471 L15#1=143823/1212 L19#1=16554/129 L23#1=106534/850 L24#1=850/27200 @71=0 @72=850 L28#1=84514/66588 @75=22020 @76=84514 L30#1=17631/133471 L30#2=29506/103965 L32#1=12000/91965 L36#1=43606/3531 L39#1=3531/76013 @123=0 @124=3531 L41#1=0/79544
+counts ?ClobbersAll@@YI_NPAVTuple@@@Z entry=1000 fill @1=82665 @2=24719 @5=844 @6=23875 @9=6 @10=106534
+counts ?IsReg@@YI_NPAVTuple@@@Z entry=1000 fill @5=17631 @6=133471 @13=0 @14=133471 @29=0 @30=133471
+counts ?IsTracked@@YIHI@Z entry=1000 fill @1=103965 @2=29506
+counts ?TrackedBit@@YIEK@Z entry=1000 fill @5=0 @6=103965
+counts ?HasSsaDefNumber@@YI_NPAVTuple@@@Z entry=1000 fill @5=0 @6=103965 @13=12000 @14=91965 @17=0 @18=91965
+counts ?IsFixedReg@@YI_NPAVTuple@@@Z entry=1000 fill @5=0 @6=103965 @13=0 @14=103965 @21=0 @22=103965 @29=91965 @30=12000
+counts ?SbvNextRest@@YIKPAUtagSBVNEXTPOS@@@Z entry=1000 fill @1=72482 @2=7062 @5=0 @6=7062 @9=3531 @10=3531 @13=56416 @14=19597 @17=76013 @18=0
+counts ?IsSkipped@@YI_NPAVTuple@@@Z entry=107384 fill vflags@1=2 v@1=1:75921,5:26180,4:5283
+order ?CleanSsaOpt@@YIXPAUtagFUNC@@@Z 39 2 < 1

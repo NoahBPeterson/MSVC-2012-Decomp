@@ -1,53 +1,56 @@
-// PpSsaMovIndir (ssapeepscommon.obj): SSA peephole that folds an indirect mov
-// into all of its uses when every use accepts the memory operand in place of
-// the register. Reconstructed from the 17.00.61030 listing.
+// build: ltcg
+// Folds a load into every use of its result, when each use accepts the memory operand in place of the register. The
+// load goes away then.
 
-class Tuple;
-struct SsaRegister;
+struct tagSYM {
+    char field_0[8];
+    unsigned char kind;                          // 0x08
+    char field_9[0x17];
+    unsigned number;                             // 0x20
+    char field_24[0xc];
+    unsigned char alignment;                     // 0x30: of a variable
+};
 
-// One element of a value's def-use list: a pointer to the definition slot and
-// the tuple that uses it.
-struct SsaUse { Tuple **def; Tuple *use; };
-struct SsaDefUses { unsigned count; unsigned capacity; SsaUse *list; };
+struct TupleType {
+    unsigned bits;
+    __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
+};
 
 class Tuple {
 public:
-    Tuple *field_0;                  // 0x00
-    Tuple *next;                     // 0x04
-    unsigned opcode;                 // 0x08
-    unsigned char kind;              // 0x0c
-    unsigned char flags;             // 0x0d
-    unsigned char field_e;           // 0x0e
-    unsigned char field_f;           // 0x0f
-    union {
-        unsigned type;               // 0x10
-        unsigned short size : 12;
-    };
-    unsigned field_14;               // 0x14
-    Tuple *prev;                     // 0x18
-    unsigned block;                  // 0x1c
-    unsigned field_20;               // 0x20
-    void *field_24;                  // 0x24
-    SsaRegister *reg;                // 0x28
-    int field_2c;                    // 0x2c
-    Tuple *src;                      // 0x30
-    Tuple *dst;                      // 0x34
-    int field_38;                    // 0x38
-    unsigned char alignment;         // 0x3c
+    void *vtable;
+    Tuple *next;                                 // 0x04
+    unsigned opcode;                             // 0x08
+    unsigned char kind;                          // 0x0c
+    char field_d[3];
+    TupleType type;                              // 0x10
+    unsigned ssaKind : 2;                        // 0x14
+    unsigned ssa : 30;                           // the SSA definition number
+    union { Tuple *def; Tuple *prev; };          // 0x18
+    unsigned flags;                              // 0x1c
+    int field_20;
+    tagSYM *sym;                                 // 0x24
+    union { tagSYM *reg; unsigned low; };        // 0x28
+    int field_2c;                                // 0x2c
+    Tuple *src;                                  // 0x30
+    Tuple *dst;                                  // 0x34
+    long offset;                                 // 0x38: of an address
+    unsigned char alignment;                     // 0x3c: of an address
 };
 
-struct SsaRegister {
-    char field_0[8];
-    unsigned char kind;              // 0x08
-    char field_9[0x17];
-    unsigned number;                 // 0x20
+struct SsaUse { Tuple **link; Tuple *instr; };
+struct SsaDefUses { unsigned count, capacity; SsaUse *list; };
+struct TargetOptions { char field_0[0x398]; unsigned char flags; };
+
+struct ThreadState {
+    char field_0[0x850];
+    TargetOptions *options;                      // 0x850
+    char field_854[0x1073c - 0x854];
+    int profileUse;                              // 0x1073c, the name is the one in src/ncolor
+    char field_10740[0x114cc - 0x10740];
+    SsaDefUses *uses;                            // 0x114cc: the uses of each SSA definition
 };
-
-struct FlagByte { char pad[0x398]; unsigned char flags; };
-
-extern __declspec(thread) FlagByte *tls_850;
-extern __declspec(thread) int tls_1073c;
-extern __declspec(thread) SsaDefUses *tls_114cc;
+__declspec(thread) ThreadState tls_0;
 
 extern const unsigned long RegAttrib[];
 extern const __int64 Opcode_dope[];
@@ -55,183 +58,257 @@ extern const char Opcode_oprnum[];
 
 int __fastcall PpDstUse(Tuple *, Tuple *);
 int __fastcall PpSsaCanSwapSrcs(Tuple *, Tuple **);
-int __fastcall MscOpcodeFaultsIfNot16ByteAligned(unsigned);
+int __fastcall MscOpcodeFaultsIfNot16ByteAligned(unsigned long);
 Tuple *__fastcall PpSsaDefInRange(Tuple *, Tuple *, Tuple *);
 void __fastcall PpSsaTupReplaceSrc(Tuple *, Tuple *, Tuple *);
 void __fastcall PpSsaTupRemove(Tuple *);
 int __fastcall PpSsaCanSwapFMA3Srcs(Tuple *, Tuple **);
-int __fastcall log2(int);
 
-// Fields the original loads once more although it has them already.
-template<class T> static __forceinline T Again(const T &field) { return *(const volatile T *)&field; }
-
-// The kind tests keep their mask in a value: the compiler then leaves the
-// `shl`/`and` pair alone instead of turning it into a `test` (docs/codegen.md).
-static __forceinline int KindMask(unsigned char kind, int kinds)
+// Stand-in for src/misc/log2.cpp, kept as a call: the compiler sees which registers it leaves alone.
+__declspec(noinline) long log2(unsigned long value)
 {
-    int mask = (1 << kind) & kinds;
+    long exponent = 0;
+    while (value >>= 1)
+        ++exponent;
+    return exponent;
+}
+
+// The state of the compiling thread, checked at each use: the original computes the fields' addresses again.
+static __forceinline ThreadState *State()
+{
+    ThreadState *state = &tls_0;
+    __assume(state != 0);
+    return state;
+}
+
+// The checked accessors of an operand. The original has most of these loads at each use, which the reference in some
+// and the assertion in others give.
+static __forceinline unsigned char Kind(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(t != 0);
+    return kind;
+}
+
+static __forceinline unsigned char KindRef(Tuple *t)
+{
+    const unsigned char &kind = t->kind;
+    return kind;
+}
+
+static __forceinline tagSYM *Reg(Tuple *t)
+{
+    tagSYM *reg = t->reg;
+    __assume(t != 0);
+    return reg;
+}
+
+static __forceinline Tuple *Next(Tuple *t)
+{
+    Tuple *const &next = t->next;
+    return next;
+}
+
+static __forceinline Tuple *Def(Tuple *t)
+{
+    Tuple *const &def = t->def;
+    return def;
+}
+
+// Whether bit n is in the set. Two returns keep the mask as a value.
+static __forceinline int MaskOf(unsigned n, int set)
+{
+    int mask = (1 << n) & set;
     if (!mask)
         return 0;
     return mask;
 }
 
-static __forceinline bool IsReg(Tuple *leaf)
+static __forceinline bool HasTrait(unsigned op, __int64 trait)
 {
-    return leaf->kind == 1 && leaf->reg && leaf->reg->kind == 1;
-}
-
-static __forceinline bool IsIntConst(Tuple *leaf)
-{
-    unsigned char kind = Again(leaf->kind);
-    __assume(leaf != 0);
-    return kind == 7;
-}
-
-// A register or memory leaf with a definition, but no register with attribute 4.
-static __forceinline bool IsTracked(Tuple *leaf)
-{
-    unsigned char kind = Again(leaf->kind);
-    if (!KindMask(kind, 6) && !KindMask(Again(leaf->kind), 0x60))
-        return false;
-    if (kind == 1) {
-        SsaRegister *reg = Again(leaf->reg);
-        if (reg && reg->kind == 1 && (RegAttrib[reg->number] & 4))
-            return false;
-    }
-    if (!leaf->prev)
+    const __int64 &traits = Opcode_dope[op];
+    __int64 mask = traits & trait;
+    if (!mask)
         return false;
     return true;
 }
 
-static __forceinline bool IsNextTracked(Tuple *first)
+static __forceinline char SourceCount(unsigned op)
 {
-    unsigned char kind = Again(first->next)->kind;
-    if (!KindMask(kind, 6) && !KindMask(Again(Again(first->next)->kind), 0x60))
+    const char &count = Opcode_oprnum[op];
+    return count;
+}
+
+// Whether an operand is a physical register. The two say the same and differ in how the kind is read; with the other
+// one at a place, one or two instructions there use other registers or load once more.
+static __forceinline bool IsPhysReg(Tuple *t)
+{
+    const unsigned char &kind = t->kind;
+    return kind == 1 && Reg(t) && Reg(t)->kind == 1;
+}
+
+static __forceinline bool IsPhysRegOfKind(Tuple *t)
+{
+    return Kind(t) == 1 && Reg(t) && Reg(t)->kind == 1;
+}
+
+static __forceinline bool NextIsPhysReg(Tuple *t)
+{
+    Tuple *behind = Next(t);
+    return IsPhysRegOfKind(behind);
+}
+
+static __forceinline bool WritesPhysReg(Tuple *t)
+{
+    Tuple *to = t->dst;
+    return IsPhysReg(to);
+}
+
+static __forceinline bool IsConstant(Tuple *t)
+{
+    return Kind(t) == 7;
+}
+
+// Whether the SSA form knows the definition of an operand.
+static __forceinline bool HasDefinition(Tuple *t)
+{
+    if (!MaskOf(Kind(t), 6) && !MaskOf(Kind(t), 0x60))
         return false;
-    Tuple *leaf = Again(first->next);
-    if (IsReg(leaf) && (RegAttrib[leaf->reg->number] & 4))
+    if (Kind(t) == 1 && Reg(t) && Reg(t)->kind == 1 && (RegAttrib[t->reg->number] & 4))
         return false;
-    if (!leaf->prev)
+    if (!Def(t))
         return false;
     return true;
 }
 
-// The two sources are the same value, and `def` is one of them.
-static __forceinline bool UsedTwice(Tuple *use, Tuple *def)
+// Whether the operand behind the first one has a definition too, the same one, and the leaf is one of the two.
+// The original has that operand in two registers, one for each half of the test: hence the two locals, and one more
+// read at the end (with `behind` there, one instruction more differs).
+static __forceinline bool IsUsedTwice(Tuple *first, Tuple *leaf)
 {
-    Tuple *first = use->src;
-    if (first && first->next && IsReg(first) && IsReg(Again(first->next)) && IsTracked(first) && IsNextTracked(first)
-        && (def == first || def == first->next) && first->prev == first->next->prev)
-        return true;
-    return false;
+    if (!MaskOf(Kind(Next(first)), 6) && !MaskOf(Kind(Next(first)), 0x60))
+        return false;
+    Tuple *next = first->next;
+    if (IsPhysReg(next) && (RegAttrib[next->reg->number] & 4))
+        return false;
+    Tuple *behind = Next(first);
+    if (!behind->def)
+        return false;
+    return (leaf == first || leaf == behind) && Def(first) == Def(Next(first));
 }
 
-static __forceinline SsaDefUses *UsesOf(unsigned def) { return &(*(SsaDefUses *volatile *)&tls_114cc)[def]; }
+static __forceinline unsigned WideSize(unsigned size)
+{
+    if (size > 16)
+        return 32;
+    return 16;
+}
 
-static __forceinline unsigned Log2Of(unsigned value)
+// Alignments are kept as the logarithm plus one. This one counts in place, the other calls log2.
+static __forceinline unsigned AlignmentOf(unsigned size)
 {
     unsigned n = 0;
-    while ((value >>= 1) != 0)
+    while ((size >>= 1) != 0)
         n++;
-    return n;
+    return (unsigned char)(n + 1);
 }
 
-// Each test reads the half of the entry that it needs.
-static __forceinline bool Dope(unsigned op, unsigned flag)
+static __forceinline unsigned VectorAlignment()
 {
-    __int64 mask = (unsigned __int64)Again(((const unsigned *)&Opcode_dope[op])[0]) & (unsigned __int64)flag;
-    if (!mask)
-        return false;
-    return true;
-}
-static __forceinline bool DopeHigh(unsigned op, unsigned flag)
-{
-    __int64 mask = ((unsigned __int64)Again(((const unsigned *)&Opcode_dope[op])[1]) << 32) & ((unsigned __int64)flag << 32);
-    if (!mask)
-        return false;
-    return true;
+    return (unsigned char)(log2(WideSize(16)) + 1);
 }
 
-// @ 0x10078170 open 90% regalloc: nearly all of the instructions are here, the values sit elsewhere: the original has def in edi, op in esi and use->src in edx from one load for the whole test, ours spills def and loads op and use->src again; forcing def and op makes other values move and a search over all registers does not converge; the original switches on a copy of op (mov eax, esi), `switch (op)` here gives compares of esi with constants in eax
+// @ 0x10078170 forced 0,2,3,4,5,6,7,209,210,8,10,11,12,13,14,15,16,17,18,19,20,21,23,24,25,26,27,29,30,31,32,33,34,35,41,42,43,44,45,46,47,48,49,50,51,53,54,55,56,57,58,60,61,62,63,64,65,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,107,165,166,167,168,169,170,171,172,173,174,175,176,177,182,183,185,186,187,180,181,192,158,193,196,197,198,199,200,201,202,22,95,96,145,146,132,133,28,97,108,119,120,121,122,123,117,118,136,137,138,139,87,88,82,83,84,124,129,130,131,134,135,141,142,143,144,125,128,98,99,103,104,105,106~,89,90,91,92,93,94,140,66~,184,188,189,190,191,157~,203,204,205,206,207,208,126,127,100,101,102,109,110,111,112,113,114,115,116,194,195,85,86,1/9,36,37,38,39,40,52,59,147,148,149,150,151,152,161,153,154,164,155,156,159,160,162,163,178,179; frame align pad; prio _first$1 107; prio _op$1 108; prio _leaf$1 109; prio _limit$1 109; prio _reg$1#9 110; prio _i$1#1 112; prio _id$1 113; prio _src$1 114; prio t2506 116; prio _behind$1#2 117; prio _use$1 118; prio _t$1 119; prio _kind$1#10 119; prio _reg$1#1 119; reg _to$1#1 ecx; reg _to$1#2 ecx; reg _other$1#1 ecx; reg _list$1#1 eax; reg _next$1#1 ecx
 int __fastcall PpSsaMovIndir(Tuple *t, unsigned, Tuple **out)
 {
     unsigned alignment = 1;
     unsigned needed = 1;
     unsigned limit = 2;
-    if (tls_850->flags & 0x40)
+    if (State()->options->flags & 0x40)
         limit = 4;
-    if (tls_1073c == 1)
+    if (State()->profileUse == 1)
         return 0;
     Tuple *dst = t->dst;
-    if (!IsReg(dst))
+    if (!IsPhysReg(dst))
         return 0;
     Tuple *src = t->src;
-    if (src->kind != 6 && src->kind != 2)
+    unsigned char form = src->kind;             // read once more below
+    if (form != 6 && form != 2)
         return 0;
-    if (!IsTracked(dst))
+    if (!HasDefinition(dst))
         return 0;
-    if (src->block & 0x100)
+    if (src->flags & 0x100)
         return 0;
 
-    int disp = 0;
-    unsigned char srcKind = Again(src->kind);
-    if (srcKind == 6) {
+    long offset;
+    unsigned char kind = KindRef(src);
+    if (kind == 6) {
         if (src->opcode == 0x504)
             return 0;
-        if (src->src && IsIntConst(src->src))
+        if (src->src && IsConstant(src->src))
             return 0;
-        disp = src->field_38;
+        offset = src->offset;
         if (src->alignment >= 1)
             alignment = src->alignment;
     } else {
-        alignment = *((unsigned char *)src->field_24 + 0x30);
+        alignment = src->sym->alignment;
+        offset = 0;
     }
     if (PpDstUse(src, t))
         return 0;
 
-    unsigned defNo = dst->field_14 >> 2;
-    if (srcKind == 6 && (disp > 0x7f || src->field_2c != 0 || disp < -0x80))
-        limit = 1;
-    if (Again(tls_114cc[defNo].count) > limit)
+    unsigned id = dst->ssa;
+    // An address that needs more than a byte for its displacement, or that has field_2c set, goes into one use only.
+    // The assignment stands three times: with one, `src` is loaded again behind the place where the arms meet.
+    if (kind == 6) {
+        if (offset > 0x7f)
+            limit = 1;
+        else if (src->field_2c != 0)
+            limit = 1;
+        else if (offset < -0x80)
+            limit = 1;
+    }
+    if (State()->uses[id].count > limit)
         return 0;
 
-    for (unsigned i = 0; i < tls_114cc[defNo].count;) {
-        Tuple **sym = UsesOf(defNo)->list[i].def;
-        Tuple *use = UsesOf(defNo)->list[i].use;
-        Tuple *def = *sym;
-        if (def->block & 0x80)
+    for (unsigned i = 0; i < State()->uses[id].count;) {
+        Tuple **link = State()->uses[id].list[i].link;
+        Tuple *use = State()->uses[id].list[i].instr;
+        Tuple *leaf = *link;
+        if (leaf->flags & 0x80)
             return 0;
         unsigned op = use->opcode;
+        // The size has to be the same, but for these two: there it is the third source that must be small enough.
         if (op == 0x248 || op == 0x316) {
-            unsigned short size = src->size;
-            if (src->size == 4 && ((unsigned)use->src->next->next->reg & 0xc0))
+            if (src->type.Size() == 4 && (use->src->next->next->low & 0xc0))
                 return 0;
-            if (src->size == 8 && ((unsigned)use->src->next->next->reg & 0x80))
+            if (src->type.Size() == 8 && (use->src->next->next->low & 0x80))
                 return 0;
-        }
-        if (def->size != src->size)
+        } else if (((unsigned short)leaf->type.bits ^ (unsigned short)src->type.bits) & 0xfff) {
             return 0;
+        }
         if (use->field_2c != t->field_2c)
             return 0;
-        if (UsedTwice(use, def))
+        Tuple *first = use->src;
+        if (first && Next(first) && IsPhysReg(first) && NextIsPhysReg(first) && HasDefinition(first) &&
+            IsUsedTwice(first, leaf))
             return 0;
 
-        Tuple *first = use->src;
+        // By opcode: which of the sources can be a memory operand, and what the others have to be. Read again here:
+        // with `op` the compiler builds the tree with constants in registers.
         Tuple *other;
-        unsigned short size;
-        // Read again here: with `op` the compiler builds the tree with constants in registers.
         switch (use->opcode) {
         case 0x2: case 0x3: case 0xa: case 0xf5: case 0x16d: case 0x21b: case 0x29e: case 0x2b5:
-            if (!IsReg(use->dst))
+            if (!WritesPhysReg(use))
                 return 0;
-            if (def != first->next)
+            if (leaf != first->next)
                 return 0;
             break;
 
         case 0x12:
-            if (def != first)
+            if (leaf != first)
                 return 0;
-            if (!IsIntConst(first->next))
+            if (!IsConstant(first->next))
                 return 0;
             break;
 
@@ -239,17 +316,17 @@ int __fastcall PpSsaMovIndir(Tuple *t, unsigned, Tuple **out)
         case 0x2a: case 0x2b: case 0x2c: case 0x2d: case 0x2e: case 0x2f: case 0x30: case 0x31:
         case 0x76: case 0xf3: case 0xf4: case 0xf6: case 0x163:
         case 0x448: case 0x449: case 0x44a: case 0x44b: case 0x458: case 0x459:
-            if (def != first)
+            if (leaf != first)
                 return 0;
             break;
 
         case 0x32: case 0x2a4:
-            if (def == first) {
+            if (leaf == first) {
                 Tuple *second = first->next;
-                if (!IsReg(second) && !KindMask(Again(second->kind), 0x180))
+                if (!IsPhysReg(second) && !MaskOf(Kind(second), 0x180))
                     return 0;
             }
-            if (def == first->next && !IsReg(first))
+            if (leaf == first->next && !IsPhysReg(first))
                 return 0;
             break;
 
@@ -261,7 +338,7 @@ int __fastcall PpSsaMovIndir(Tuple *t, unsigned, Tuple **out)
         case 0x444: case 0x445: case 0x446: case 0x447:
         case 0x45a: case 0x45b: case 0x45c: case 0x45d: case 0x45e: case 0x45f: case 0x460: case 0x461:
         case 0x462: case 0x463: case 0x464: case 0x465: case 0x466: case 0x467:
-            if (def != first->next)
+            if (leaf != first->next)
                 return 0;
             break;
 
@@ -278,12 +355,11 @@ int __fastcall PpSsaMovIndir(Tuple *t, unsigned, Tuple **out)
             return 0;
 
         case 0x13c: case 0x13d: case 0x142: case 0x326: case 0x327: case 0x32a:
-            size = use->size;
-            needed = (unsigned char)(Log2Of(size > 16 ? 32 : 16) + 1);
+            needed = AlignmentOf(WideSize(use->type.Size()));
             // fall through
         case 0x13b: case 0x143: case 0x154: case 0x159: case 0x15e: case 0x15f:
         case 0x32b: case 0x33e: case 0x342: case 0x344: case 0x345:
-            if (!IsReg(use->dst))
+            if (!WritesPhysReg(use))
                 return 0;
             break;
 
@@ -292,69 +368,72 @@ int __fastcall PpSsaMovIndir(Tuple *t, unsigned, Tuple **out)
 
         case 0x41e: case 0x41f: case 0x422: case 0x423: case 0x424: case 0x425: case 0x426: case 0x427:
         case 0x42a: case 0x42b: case 0x42e: case 0x42f: case 0x43a: case 0x43b:
-            needed = (unsigned char)(log2(16) + 1);
+            needed = VectorAlignment();
             // fall through
         case 0x420: case 0x421: case 0x428: case 0x429: case 0x42c: case 0x42d: case 0x430: case 0x431:
-            if (UsesOf(defNo)->count > 1)
+            if (State()->uses[id].count > 1)
                 return 0;
-            if (def == first->next)
+            if (leaf == first->next)
                 other = first->next->next;
-            else if (def == first->next->next)
-                other = first->next;
+            else if (leaf == first->next->next)
+                other = Next(first);            // `first->next` puts both values in one register
             else
                 return 0;
-            if (!IsReg(other))
+            if (!IsPhysReg(other))
                 return 0;
             break;
 
         case 0x44c: case 0x44d: case 0x44e: case 0x44f: case 0x450: case 0x451: case 0x452: case 0x453:
         case 0x454: case 0x455: case 0x456: case 0x457:
-            if (UsesOf(defNo)->count > 1)
+            if (State()->uses[id].count > 1)
                 return 0;
-            if (def == first)
-                other = first->next;
-            else if (def == first->next)
-                other = first;
-            else
+            // Written out for each arm: the original tests `first` in its own register.
+            if (leaf == first) {
+                if (!IsPhysRegOfKind(first->next))
+                    return 0;
+            } else if (leaf == first->next) {
+                if (!IsPhysReg(first))
+                    return 0;
+            } else {
                 return 0;
-            if (!IsReg(other))
-                return 0;
+            }
             break;
 
         default:
             if (op == 0 || op >= 0x4f5)
                 return 0;
-            if (Dope(op, 0x20000))
+            if (HasTrait(op, 0x20000))
                 return 0;
-            if (DopeHigh(op, 0x20))
+            if (HasTrait(op, 0x2000000000LL))
                 return 0;
-            if (!Dope(op, 0x2000) && !Dope(op, 0x4000) && !Dope(op, 0x80000) && !Dope(op, 0x80000)
-                && !Dope(op, 0x80000) && !Dope(op, 0x80000) && !Dope(op, 0x4000000))
+            // The original tests 0x80000 four times.
+            if (!HasTrait(op, 0x2000) && !HasTrait(op, 0x4000) && !HasTrait(op, 0x80000) && !HasTrait(op, 0x80000)
+                && !HasTrait(op, 0x80000) && !HasTrait(op, 0x80000) && !HasTrait(op, 0x4000000))
                 return 0;
-            if (Opcode_oprnum[op] < 2)
+            if (SourceCount(op) < 2)
                 return 0;
-            if (DopeHigh(op, 0x80)) {
-                if (def != first->next->next && !PpSsaCanSwapFMA3Srcs(use, sym))
+            if (HasTrait(op, 0x8000000000LL)) {
+                if (leaf != first->next->next && !PpSsaCanSwapFMA3Srcs(use, link))
                     return 0;
                 break;
             }
-            if ((Dope(op, 0x80000000) || Dope(op, 0x40) || Opcode_oprnum[op] >= 3)
-                && !IsIntConst(first->next)) {
-                if (def != Again(first->next) && !PpSsaCanSwapSrcs(use, sym))
+            if ((HasTrait(op, 0x80000000LL) || HasTrait(op, 0x40) || SourceCount(op) >= 3)
+                && !IsConstant(first->next)) {
+                if (leaf != Next(first) && !PpSsaCanSwapSrcs(use, link))
                     return 0;
                 break;
             }
-            if (!Dope(op, 0x800))
+            if (!HasTrait(op, 0x800))
                 return 0;
-            if ((use->type & 0x1f000) == 0x5000 && !(tls_850->flags & 0x40))
+            if ((use->type.bits & 0x1f000) == 0x5000 && !(State()->options->flags & 0x40))
                 return 0;
-            if (def != first)
+            if (leaf != first)
                 return 0;
             break;
         }
 
         if (MscOpcodeFaultsIfNot16ByteAligned(use->opcode)) {
-            unsigned vector = (unsigned char)(log2(16) + 1);
+            unsigned vector = VectorAlignment();
             if (needed <= vector)
                 needed = vector;
         }
@@ -362,15 +441,17 @@ int __fastcall PpSsaMovIndir(Tuple *t, unsigned, Tuple **out)
             return 0;
         if (PpSsaDefInRange(t->next, use->prev, src))
             return 0;
-        if (UsesOf(defNo)->list[i].def == sym)
+        // Another use may have moved into this place.
+        if (State()->uses[id].list[i].link == link)
             i++;
     }
 
-    for (unsigned j = 0; j < tls_114cc[defNo].count;) {
-        Tuple **sym = UsesOf(defNo)->list[j].def;
-        PpSsaTupReplaceSrc(UsesOf(defNo)->list[j].use, *sym, src);
-        if (UsesOf(defNo)->list[j].def == sym)
-            j++;
+    for (unsigned i = 0; i < State()->uses[id].count;) {
+        Tuple **link = State()->uses[id].list[i].link;
+        SsaUse *list = State()->uses[id].list;      // named for the line that forces its register
+        PpSsaTupReplaceSrc(list[i].instr, *link, src);
+        if (State()->uses[id].list[i].link == link)
+            i++;
     }
     *out = t->next;
     PpSsaTupRemove(t);

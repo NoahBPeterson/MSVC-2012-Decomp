@@ -1,0 +1,15 @@
+# PpSsaAddReg (src/ssapeepscommon/addreg.cpp): the function for size, padding, counts, two shared masks computed twice
+# and two registers. The block order is in the marker.
+#
+# counts: how often each branch goes each way, measured in the original c2.dll while it compiled ordinary C++. The inlined
+# copies of IsReg share one line, so its numbers are the sums over all of them.
+speed ?PpSsaAddReg@@YIHPAVTuple@@PAPAV1@@Z off
+frame ?PpSsaAddReg@@YIHPAVTuple@@PAPAV1@@Z align pad
+counts ?PpSsaAddReg@@YIHPAVTuple@@PAPAV1@@Z entry=14713 fill L2#1=14713/0 L4#1=14596/117 L7#1=14130/466 L10#1=14130/0 L12#1=14130/0 L14#1=5903/8227 L16#1=5903/0 L18#1=5903/0 L23#1=5609/294 L25#1=25/5839 L29#1=5765/74 L31#1=0/5765 L31#2=813/4952 L35#1=487/326 L35#2=326/0 L37#1=255/71 L44#1=25/52 L49#1=166/104 L49#2=52/52 L49#3=0/52 L51#1=166/52 L51#2=0/52 L51#3=52/0 L56#1=2/50 L66#1=52/0 L72#1=28/24 L81#1=27/25
+counts ?IsReg@@YI_NPAVTuple@@@Z entry=48759 fill @1=8693 @2=40066 @5=0 @6=40066 @9=0 @10=40066
+counts ?HasDef@@YI_NPAVTuple@@@Z entry=5903 fill @5=5903 @6=0 @13=0 @14=0 @21=0 @22=5903 @25=5903 @26=0 @29=5903 @30=0
+counts ?MemRefKind@@YIHE@Z entry=218 fill @1=52 @2=166
+cse ?PpSsaAddReg@@YIHPAVTuple@@PAPAV1@@Z L16#7 off
+cse ?PpSsaAddReg@@YIHPAVTuple@@PAPAV1@@Z L16#6 off
+reg ?PpSsaAddReg@@YIHPAVTuple@@PAPAV1@@Z s1540 ecx
+reg ?PpSsaAddReg@@YIHPAVTuple@@PAPAV1@@Z t1326 ecx
