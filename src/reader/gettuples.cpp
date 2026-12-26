@@ -1606,7 +1606,7 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
             tagTUPSTACK *below = top->next;
             if (calleeKind > RDR_NORMAL) {
                 stack = below->next;
-                below->next = stack->next;
+                top->next->next = stack->next;
             } else {
                 stack = below;
                 top->next = stack->next;
@@ -1758,7 +1758,7 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
             if (converted->type.Size() != g_103ea4b0.Size()) {
                 RdrAddCvts(&converted, g_103ea4b0, &stack->tail);
             } else {
-                SymOf(converted)->definition->type = g_103ea4b0;
+                SetType(SymOf(converted)->definition, g_103ea4b0);
                 Tuple::ChangeLeafType(converted, g_103ea4b0);
             }
             break;
