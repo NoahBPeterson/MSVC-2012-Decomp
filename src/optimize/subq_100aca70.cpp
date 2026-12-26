@@ -67,7 +67,8 @@ public:
     TupleType type;                 // +0x10
     int field_14;
     Tuple *prev;                    // +0x18
-    unsigned operandFlags;          // +0x1c
+    unsigned short field_1c;
+    unsigned short operandFlags;    // +0x1e
     unsigned short line;
     unsigned short field_22;
     union {
@@ -91,6 +92,7 @@ public:
 
     // Each of these is a read of its own: equal ones are not merged (docs/codegen.md, "Reading fields").
     __forceinline unsigned char Kind() const { unsigned char value = kind; __assume(this != 0); return value; }
+    __forceinline unsigned Bits() const { unsigned value = type.bits; __assume(this != 0); return value; }
     __forceinline __int64 Ival() const { __int64 value = ival; __assume(this != 0); return value; }
     __forceinline tagSYM *Sym() { tagSYM *&value = sym; __assume(&value != 0); return value; }
     __forceinline Tuple *Next() { Tuple *&value = next; __assume(&value != 0); return value; }
@@ -349,7 +351,7 @@ static __forceinline int IsInteger(const TupleType &type)
 // The same, tested on the spot.
 static __forceinline bool IsIntegerType(TupleType type) { return ((1u << type.BaseType()) & 0x1e) != 0; }
 static __forceinline bool IsSigned(const TupleType &type) { return (type.bits & 0x1f000) == 0x1000; }
-static __forceinline bool IsUnsigned(const TupleType &type) { return (type.bits & 0x1f000) == 0x2000; }
+static __forceinline int IsUnsigned(const TupleType &type) { return (type.bits & 0x1f000) == 0x2000; }
 static __forceinline bool IsFloat(const TupleType &type) { return (type.bits & 0x1f000) == 0x5000; }
 // Base type 5, and 12 and 13 up to 16 bytes: a constant of these is a floating constant.
 static __forceinline bool HasFloatConsts(const TupleType &type)
@@ -357,12 +359,20 @@ static __forceinline bool HasFloatConsts(const TupleType &type)
     return type.BaseType() == 5 || (type.BaseType() == 12 && type.Size() <= 16)
         || (type.BaseType() == 13 && type.Size() <= 16);
 }
+// The same tests on a type word that was read on its own.
+static __forceinline int IsIntegerWord(unsigned bits)
+{
+    int mask = (1 << ((bits >> 12) & 0x1f)) & 0x1e;
+    __assume(mask <= 0x1e);
+    return mask;
+}
+static __forceinline bool IsFloatWord(unsigned bits) { return (bits & 0x1f000) == 0x5000; }
 static __forceinline bool IsPowerOfTwo(__int64 value) { return value > 0 && (value & (value - 1)) == 0; }
 
 // The size of the largest integer a register operation takes here.
 static __forceinline int MaxIntSize()
 {
-    if (tls_0.opt.wvm)
+    if (Thread()->opt.wvm)
         return 4;
     return 8;
 }
@@ -449,7 +459,7 @@ static __forceinline int IsIdentityCst(Tuple *t, Tuple *src)
     if (HasFloatConsts(t->type))
         result = identity && _FMcompare(FM_EQUAL, &src->real, &identity->real);
     else
-        result = identity && src->ival == identity->Ival();
+        result = identity && src->Ival() == identity->Ival();
     if (identity)
         Tuple::Free(identity);
     return result;
@@ -519,18 +529,18 @@ static __forceinline bool CanSkipConvert(Tuple *t, Tuple *inner)
     // Precision that the inner type takes away and the outer one gives back is lost.
     if (inner->type.IsLessPreciseThan(t->type) && inner->type.IsLessPreciseThan(inner->src->type))
         return false;
-    if (IsFloat(inner->type) && IsFloat(inner->src->type) && !FPMOperationIsAllowed(FPM_DROP_CONVERT))
+    if (IsFloatWord(inner->Bits()) && IsFloatWord(inner->src->Bits()) && !FPMOperationIsAllowed(FPM_DROP_CONVERT))
         return false;
-    unsigned base = inner->type.BaseType();
-    int integer = IsInteger(inner->type);
-    if (integer && IsInteger(inner->src->type)) {
-        if (base == TY_UNSIGNED && IsSigned(inner->src->type))
+    unsigned base = (inner->Bits() >> 12) & 0x1f;
+    int integer = (1 << base) & 0x1e;
+    if (integer && IsIntegerWord(inner->src->Bits())) {
+        if (base == TY_UNSIGNED && (inner->src->Bits() & 0x1f000) == 0x1000)
             return false;
-        if (inner->src->type.size == inner->type.size && base == TY_SIGNED && IsUnsigned(inner->src->type))
+        if (inner->src->type.size == inner->type.size && base == TY_SIGNED && (inner->src->Bits() & 0x1f000) == 0x2000)
             return false;
     }
     // A float cut to an integer: only when the outer type is the same integer.
-    if (IsFloat(inner->src->type) && integer && IsInteger(t->type)) {
+    if (IsFloatWord(inner->src->Bits()) && integer && IsInteger(t->type)) {
         if (inner->type.size != t->type.size)
             return false;
         int isUnsigned = base == TY_UNSIGNED;
@@ -574,16 +584,16 @@ static __forceinline bool AreDifferentConsts(Tuple *yes, Tuple *no)
 static __forceinline bool FoldRelation(Tuple *question, Tuple *yes, Tuple *no, Tuple *value, unsigned char relation,
                                        unsigned char &result)
 {
-    if (no->kind == KIND_INT_CONST && no->Ival() == value->ival)
+    if (no->kind == KIND_INT_CONST && no->Ival() == value->Ival())
         result = relation == CC_EQ ? TupCCInverse[question->relation] : question->relation;
-    else if (yes->kind == KIND_INT_CONST && yes->Ival() == value->ival)
+    else if (yes->kind == KIND_INT_CONST && yes->Ival() == value->Ival())
         result = relation == CC_NE ? TupCCInverse[question->relation] : question->relation;
     else
         return false;
     return true;
 }
 
-// @ 0x100aca70 open 89% regalloc: whole body, compared path by path. With lines.txt of docs/handoff/100aca70 forced 373 of 473 blocks have the original's instructions, 332 also its registers and slots. Left: MscIsQuestionable's cases, some fields read again, registers and stack slots
+// @ 0x100aca70 open 89% regalloc: whole body, compared path by path. With lines.txt of docs/handoff/100aca70 forced 423 of 473 blocks have the original's instructions, 390 also its registers and slots. Left: registers and stack slots, the order of single instructions, some shared exits
 Tuple *OptPeeps(Tuple *t, Tuple *parent)
 {
     if (IS_LEAF(t))
@@ -618,7 +628,7 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
             if (IsFloat(t->type))
                 absorbing = absorbingCst && _FMcompare(FM_EQUAL, &src->real, &absorbingCst->real);
             else
-                absorbing = absorbingCst && src->ival == absorbingCst->Ival();
+                absorbing = absorbingCst && src->Ival() == absorbingCst->Ival();
             if (absorbingCst)
                 Tuple::Free(absorbingCst);
             if (identity) {                             // x + 0 -> x
@@ -644,8 +654,10 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
     }
 
     src = t->src;
-    if (!src->Next() && !IsUnary(t->opcode))              // one operand left: the node is that operand
-        return OptPeeps(OptLiftSrc(t, parent), parent);
+    if (!src->Next() && !IsUnary(t->opcode)) {            // one operand left: the node is that operand
+        t = OptLiftSrc(t, parent);
+        return OptPeeps(t, parent);
+    }
     next = src->Next();
 
     switch (t->opcode) {
@@ -707,7 +719,7 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
         break;
 
     case OPOVCHECK:                                     // a constant needs no check
-        if ((src->kind == KIND_INT_CONST && !(src->operandFlags & 0x10000)) || src->kind == KIND_FLOAT_CONST) {
+        if ((src->kind == KIND_INT_CONST && !(src->operandFlags & 1)) || src->kind == KIND_FLOAT_CONST) {
             t = OptLiftSrc(t, parent);
             tls_0.opt.changed = 1;
             return t;
@@ -848,16 +860,22 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
             if (src->opcode == OPNEG) {                 // -x * y -> -(x * y)
                 OptLiftSrc(src, t);
                 tls_0.opt.changed = 1;
-                return OptPeeps(OptInsertUnary(OPNEG, OptPeeps(t, parent), parent), parent);
+                t = OptInsertUnary(OPNEG, OptPeeps(t, parent), parent);
+                __assume(t != 0);
+                return OptPeeps(t, parent);
             }
             if (src->kind == KIND_INT_CONST) {
-                if (src->ival == Tuple::FixIval(-1, src->type) && (t->opcode == OPMUL || src != t->src)) {
+                __int64 minusOne = Tuple::FixIval(-1, src->type);
+                __int64 value = src->Ival();
+                if (value == minusOne && (t->opcode == OPMUL || src != t->src)) {
                     // x * -1 -> -x
                     Tuple::RemoveSrc(t, src);
-                    return OptPeeps(OptInsertUnary(OPNEG, OptPeeps(t, parent), parent), parent);
+                    t = OptInsertUnary(OPNEG, OptPeeps(t, parent), parent);
+                    __assume(t != 0);
+                    return OptPeeps(t, parent);
                 }
                 if (IsUnsigned(src->type)
-                    && (unsigned __int64)Tuple::FixIval(-src->ival, src->type) < (unsigned __int64)src->ival) {
+                    && (unsigned __int64)Tuple::FixIval(-value, src->type) < (unsigned __int64)value) {
                     // The negated constant is the smaller one: negate it when another operand takes the sign.
                     Tuple::UnlinkSrc(t, src);
                     if (OptTryNeg(t, parent, 1)) {
@@ -977,7 +995,7 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
                 Tuple::Free(t);
             t = zero;
             tls_0.opt.changed = 1;
-            return t;
+            break;
         }
 
     case OPAND:
@@ -995,17 +1013,14 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
             if (!IS_LEAF(src)) {
                 for (Tuple *mask = t->src; mask; mask = mask->next) {
                     if (mask->kind == KIND_INT_CONST) {
-                        if (t->opcode == OPAND)
-                            OptPushCstMask(t, src, mask->Ival());
-                        else
-                            OptPushCstMask(t, src, Tuple::FixIval(~mask->ival, t->type));
+                        OptPushCstMask(t, src, t->opcode == OPAND ? mask->Ival() : Tuple::FixIval(~mask->Ival(), t->type));
                     }
                 }
             }
         }
         t = OptRotatePeep(parent, t, INTRIN_ROTL);
         t = OptRotatePeep(parent, t, INTRIN_ROTR);
-        return t;
+        break;
 
     case OPXOR:
         for (; src; src = src->next) {
@@ -1072,9 +1087,10 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
                     if (parent) {
                         Tuple *dst = compare->dst;
                         SET_DEFINITION(dst->Sym(), compare);
+                        Tuple *first;
                         if (!IS_LEAF(parent->src->next) || !IS_LEAF(parent->src->next->next)
-                            || !MscIsQuestionable(parent->type, compare, parent->src->Next(), parent->src->Next()->next,
-                                                  TupCCInverse[result], 0, false))
+                            || (first = parent->src, !MscIsQuestionable(parent->type, compare, first->Next(), first->Next()->Next(),
+                                                  TupCCInverse[result], 0, false)))
                             return t;
                     }
                     if (tls_0.opt.pogo && !parent)
