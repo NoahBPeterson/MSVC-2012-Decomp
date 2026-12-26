@@ -1079,36 +1079,48 @@ static __forceinline Tuple *Result(Tuple *t) { return IsKind(t->kind, LEAVES) ? 
 // The rich type of a node, from the module's table.
 static __forceinline tagRICHTYPE *FindRichType(unsigned id)
 {
-    tagRICHTYPE *type = 0;
+    tagRICHTYPE *type;
     RichTypeMap *types = Module()->types;
     if (types) {
         RichTypeHash::iterator it = types->lower_bound(id);
         if (it._Ptr != types->End())
             type = it._Ptr->_Myval.second;
+        else
+            type = 0;
+    } else {
+        type = 0;
     }
     return type;
 }
 // The same with the comparison of the iterators called
 static __forceinline tagRICHTYPE *FindRichTypeCold(unsigned id)
 {
-    tagRICHTYPE *type = 0;
+    tagRICHTYPE *type;
     RichTypeMap *types = State()->module->types;
     if (types) {
         RichTypeHash::iterator it = types->lower_bound(id);
         if (it != types->end())
             type = it._Ptr->_Myval.second;
+        else
+            type = 0;
+    } else {
+        type = 0;
     }
     return type;
 }
 // and with everything in line
 static __forceinline tagRICHTYPE *FindRichTypeInline(unsigned id)
 {
-    tagRICHTYPE *type = 0;
+    tagRICHTYPE *type;
     RichTypeMap *types = Module()->types;
     if (types) {
         RichTypeMap::Where it = types->FindEntry(id);
         if (it._Ptr != types->End())
             type = it._Ptr->_Myval.second;
+        else
+            type = 0;
+    } else {
+        type = 0;
     }
     return type;
 }
@@ -1119,7 +1131,8 @@ static __forceinline tagRICHTYPE *NodeType(tagNODE *node, tagRICHTYPE *type)
         if (type->kind == 7)
             type = type->target;
         FunctionSignature *signature = type->signature;
-        type = signature->resultCount == 1 ? signature->result->type : 0;
+        auto *result = signature->result;
+        type = signature->resultCount == 1 ? result->type : 0;
     }
     return type;
 }
@@ -1231,6 +1244,9 @@ static __forceinline bool HasExcept(tagTUPSTACK *s)
 Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cur, int nest, int emitPragma)
 {
     tagTUPSTACK *stack = *pstack;
+    // One variable each for two places: the original has one stack slot for both.
+    tagTUPSTACK *popped;                                // the stack inside a switch, and the lists at the end
+    Tuple *converted;
     int done = 0;
     int calleeKind = RDR_NORMAL;                        // what the nodes before a call say about it
     tagSYMBOL *callee = 0;
@@ -1472,8 +1488,8 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
             // the statements of the switch, with a stack and a list of their own
             unsigned short line = State()->line;
             Tuple *block = Tuple::MakeBlock();
-            tagTUPSTACK *inner = 0;
-            Tuple *end = RdrGetTuples(il, func, &inner, block, nest, 0);
+            popped = 0;
+            Tuple *end = RdrGetTuples(il, func, &popped, block, nest, 0);
             Tuple *code = block->next;
             Tuple::Free(block);
             code->prev = 0;
@@ -1702,13 +1718,13 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
             break;
         case P1_ADD_POINTER: {
             RdrBinaryOp(&stack, 0x52c, 1);
-            Tuple *value = Op(stack->tail)->dst;
-            SymOf(value)->field_38 |= 1;
-            if (value->type.Size() != g_103ea4b0.Size()) {
-                RdrAddCvts(&value, g_103ea4b0, &stack->tail);
+            converted = Op(stack->tail)->dst;
+            SymOf(converted)->field_38 |= 1;
+            if (converted->type.Size() != g_103ea4b0.Size()) {
+                RdrAddCvts(&converted, g_103ea4b0, &stack->tail);
             } else {
-                SymOf(value)->definition->type = g_103ea4b0;
-                Tuple::ChangeLeafType(value, g_103ea4b0);
+                SymOf(converted)->definition->type = g_103ea4b0;
+                Tuple::ChangeLeafType(converted, g_103ea4b0);
             }
             break;
         }
@@ -1743,10 +1759,10 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
         }
         case P1_EXCEPT_8D: {
             RdrPreHoistTuples(stack, Tuple::MakeExcept(0x573, g_103ea4bc));
-            Tuple *value = RdrTopStackDst(stack, 0, g_103ea4cc);
-            RdrAddCvts(&value, g_103ea4bc, &stack->tail);
+            converted = RdrTopStackDst(stack, 0, g_103ea4cc);
+            RdrAddCvts(&converted, g_103ea4bc, &stack->tail);
             Tuple *t = Tuple::MakeExcept(0x574, g_103ea4bc);
-            Tuple::AppendSrc(t, value);
+            Tuple::AppendSrc(t, converted);
             AppendListCall(stack, t);
             break;
         }
@@ -1911,17 +1927,17 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
                 Tuple::InsertListAfter(cur, t, 0);
                 cur = t;
             }
-            tagTUPSTACK *list = stack->prelist;
-            while (list) {
-                cur = RdrTupStackGen(list, cur);
-                RdrTupStackPop(&list);
+            popped = stack->prelist;
+            while (popped) {
+                cur = RdrTupStackGen(popped, cur);
+                RdrTupStackPop(&popped);
             }
             stack->prelist = 0;
             cur = Generate(stack, cur);
-            list = stack->postlist;
-            while (list) {
-                cur = RdrTupStackGen(list, cur);
-                RdrTupStackPop(&list);
+            popped = stack->postlist;
+            while (popped) {
+                cur = RdrTupStackGen(popped, cur);
+                RdrTupStackPop(&popped);
             }
             stack->postlist = 0;
             Drop(&stack);
