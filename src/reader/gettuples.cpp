@@ -935,8 +935,9 @@ static __forceinline Tuple *MakeLabelRef(LabelTuple *label, int count)
     CodeAddrTuple *t = AllocateTuple<CodeAddrTuple>();
     t->opcode = 0x506;
     t->symbol = label->symbol;
-    volatile int &branches = label->symbol->branchCount;    // the original stores it back even where 0 is added
-    branches += count;
+    // (Not volatile, though the original stores the count back even where 0 is added: one volatile access anywhere in the
+    // function keeps the lookups' keys from sharing a stack slot, and they share one in the original.)
+    label->symbol->branchCount += count;
     return t;
 }
 // Whether the kind is one of a set, as the mask itself (docs/codegen.md)
