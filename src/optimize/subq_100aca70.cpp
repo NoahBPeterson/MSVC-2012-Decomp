@@ -379,6 +379,17 @@ static __forceinline int MaxIntSize()
     return 8;
 }
 
+// Tuple::CmpIval (src/tuple/cmpival.cpp), in line in the profiled build where it runs often.
+static __forceinline int CompareIval(Tuple *t, __int64 value)
+{
+    __int64 fixed = Tuple::FixIval(value, t->type);
+    if (t->Ival() == fixed)
+        return 0;
+    if (t->Ival() < fixed)
+        return -1;
+    return 1;
+}
+
 // The tuple that defines a temporary: every symbol that overlaps it is told when there are such.
 #define SET_DEFINITION(s, t) \
     if ((s)->base->nextEquiv) SymSetSyDef((s), (t)); else (s)->definition = (t)
@@ -562,8 +573,8 @@ static __forceinline bool MayUseReciprocal(Tuple *t)
 // The type for a count of a shift: the operand's own, cut to what a register holds.
 static __forceinline TupleType RegisterType(const TupleType &type)
 {
-    return type.Size() <= MaxIntSize() ? type
-        : IsSigned(type) ? TupleType(TY_SIGNED, MaxIntSize()) : TupleType(TY_UNSIGNED, MaxIntSize());
+    return type.Size() > MaxIntSize()
+        ? (IsSigned(type) ? TupleType(TY_SIGNED, MaxIntSize()) : TupleType(TY_UNSIGNED, MaxIntSize())) : type;
 }
 
 // The condition code of the compare on top of the tree: that of the question it belongs to, or of the branch.
@@ -603,7 +614,7 @@ static __forceinline bool FoldRelation(Tuple *question, Tuple *yes, unsigned cha
     return true;
 }
 
-// @ 0x100aca70 open 88% regalloc: whole body, compared path by path. With lines.txt of docs/handoff/100aca70 forced 442 of 473 blocks have the original's instructions, 410 also its registers and slots. Left: registers and stack slots, the order of single instructions, some shared exits
+// @ 0x100aca70 open 88% regalloc: whole body, compared path by path. With lines.txt of docs/handoff/100aca70 forced 448 of 473 blocks have the original's instructions, 412 also its registers and slots. Left: registers and stack slots, the order of single instructions, some shared exits
 Tuple *OptPeeps(Tuple *t, Tuple *parent)
 {
     if (IS_LEAF(t))
@@ -783,9 +794,7 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
                 return OptPeeps(t, parent);
             }
             if (src->kind == KIND_INT_CONST) {
-                __int64 minusOne = Tuple::FixIval(-1, src->type);
-                __int64 value = src->Ival();
-                if (value == minusOne && (t->opcode == OPMUL || src != t->src)) {
+                if (!CompareIval(src, -1) && (t->opcode == OPMUL || src != t->src)) {
                     // x * -1 -> -x
                     Tuple::RemoveSrc(t, src);
                     t = OptPeeps(t, parent);
