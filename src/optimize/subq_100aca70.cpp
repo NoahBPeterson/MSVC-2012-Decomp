@@ -619,7 +619,7 @@ static __forceinline void SetCondition(unsigned char relation)
 static __forceinline bool AreDifferentConsts(Tuple *yes, unsigned char yesKind, Tuple *no)
 {
     return (yesKind == KIND_INT_CONST && no->kind == KIND_INT_CONST && yes->Ival() != no->Ival())
-        || (no->kind == KIND_CODE_ADDR && yesKind == KIND_INT_CONST && yes->ival == 0)
+        || (no->kind == KIND_CODE_ADDR && yes->Kind() == KIND_INT_CONST && yes->ival == 0)
         || (yesKind == KIND_CODE_ADDR && no->kind == KIND_INT_CONST && no->ival == 0);
 }
 // (compare ? yes : no) == value: the condition code under which `compare` alone says the same. False when the value is
@@ -644,7 +644,7 @@ static __forceinline bool FoldRelation(Tuple *question, Tuple *yes, unsigned cha
     return true;
 }
 
-// @ 0x100aca70 open 87% regalloc: whole body, compared path by path. With lines.txt of docs/handoff/100aca70 forced 460 of 473 blocks have the original's instructions, 434 also its registers and slots. Left: registers and stack slots, the order of single instructions, some shared exits
+// @ 0x100aca70 open 87% regalloc: whole body, compared path by path. With lines.txt of docs/handoff/100aca70 forced 458 of 473 blocks have the original's instructions, 442 also its registers and slots. Left: registers and stack slots, the order of single instructions, some shared exits
 Tuple *OptPeeps(Tuple *t, Tuple *parent)
 {
     if (IS_LEAF(t))
