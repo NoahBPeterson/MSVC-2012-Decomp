@@ -526,13 +526,14 @@ static __forceinline char *GetMem28()
         return p;
     }
     pool *b = MEMALLO::GetPool();
-    char *data = (char *)(b + 1);
+    char *data;                                         // set in each branch, as in the original
     if (0xff8 - Size >= h->left) {
         // the new block has more room left than the current one: it becomes the current one
         b->next = h->blocks;
         h->blocks = b;
         h->spareLeft = h->left;
         h->spare = h->next;
+        data = (char *)(b + 1);
         h->next = data;
         h->left = b->size - Size;
         memset(data, 0, b->size & ~3u);
@@ -542,6 +543,7 @@ static __forceinline char *GetMem28()
     b->next = h->blocks->next;
     h->blocks->next = b;
     h->spareLeft = b->size - Size;
+    data = (char *)(b + 1);
     memset(data, 0, b->size & ~3u);
     h->spare = data + Size;
     return data;
