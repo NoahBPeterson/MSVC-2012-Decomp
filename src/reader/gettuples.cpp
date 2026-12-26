@@ -330,16 +330,19 @@ struct RichTypeMap : RichTypeTable {
         __forceinline bool operator==(const Where &other) const { return _Ptr == other._Ptr; }
         __forceinline bool operator!=(const Where &other) const { return !(*this == other); }
     };
+    __forceinline static unsigned HashBytes(const unsigned char *first, unsigned count)
+    {
+        unsigned hash = 0x811c9dc5;
+        for (unsigned next = 0; next < count; ++next) {
+            hash ^= first[next];
+            hash *= 0x1000193;
+        }
+        return hash;
+    }
+    __forceinline static unsigned Hash(const unsigned &key) { return HashBytes((const unsigned char *)&key, sizeof(key)); }
     __forceinline Where FindEntry(const unsigned &id)
     {
-        const unsigned key = id;                        // the original keeps the number and a copy in memory
-        const unsigned char *bytes = (const unsigned char *)&key;
-        unsigned hash = 0x811c9dc5;
-        hash = 0x1000193 * (hash ^ bytes[0]);
-        hash = 0x1000193 * (hash ^ bytes[1]);
-        hash = 0x1000193 * (hash ^ bytes[2]);
-        hash = 0x1000193 * (hash ^ bytes[3]);
-        unsigned bucket = hash & this->_Mask;
+        unsigned bucket = Hash(id) & this->_Mask;
         if (this->_Maxidx <= bucket)
             bucket -= (this->_Mask >> 1) + 1;
         for (Where p(Low(bucket)); p != EndOf(bucket); p._Ptr = p._Ptr->_Next)
