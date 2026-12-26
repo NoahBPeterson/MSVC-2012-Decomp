@@ -660,8 +660,9 @@ static __forceinline bool RemoveWrittenRegs(Tuple *t, tagSYM *g, tagSYM *&prevGr
                                             int isCopy, tagSYM *&srcGroup, Tuple *&next)
 {
     tagSYM *prevMember = 0;
-    for (tagSYM *member = g; member; ) {
-        tagSYM *nextMember = member->nextMember;
+    tagSYM *nextMember;
+    for (tagSYM *member = g; member; member = nextMember) {
+        nextMember = member->nextMember;
         int count = t->opcode == 0 || t->opcode >= 0x4f5 ? 100 : Opcode_numdsts[t->opcode];
         Tuple *dst = t->dst;
         bool killed = false;
@@ -685,27 +686,28 @@ static __forceinline bool RemoveWrittenRegs(Tuple *t, tagSYM *g, tagSYM *&prevGr
                     return true;
                 }
             }
-            if (!prevMember) {
-                if (!nextMember) {
-                    if (prevGroup)
-                        prevGroup->nextGroup = nextGroup;
-                    else
-                        groups = nextGroup;
-                    return false;
-                }
+            if (prevMember)
+                prevMember->nextMember = nextMember;
+            else if (nextMember) {
                 if (prevGroup)
                     prevGroup->nextGroup = nextMember;
                 else
                     groups = nextMember;
                 nextMember->nextGroup = nextGroup;
                 g = nextMember;
-                member = nextMember; // a step of its own: with one step for all three ways, `g` is loaded in another place
                 continue;
+            } else {
+                if (prevGroup)
+                    prevGroup->nextGroup = nextGroup;
+                else
+                    groups = nextGroup;
+                return false;
             }
-            prevMember->nextMember = nextMember;
         } else
             prevMember = member;
-        member = nextMember;
+        // Leaves no code. Here only the two ways that keep `g` meet, and c2 loads `g` again before the step. Without
+        // something of its own here this place is lost, and the load stands at the start of both ways.
+        _ReadWriteBarrier();
     }
     if (!g->uses && !g->nextMember) {
         if (prevGroup)
@@ -819,7 +821,7 @@ static __forceinline bool LoadsImmed(Tuple *t, tagSYM *groups, int inRegion, Tup
         groups = AddToGroups(groups, (reg), (source)); \
     } while (0)
 
-// @ 0x1013fa90 open 85% built for speed with the profile in the original; loop ends as in the original; with counts (some of them chosen, not measured), and other choices given, the member loop has the original's loads; the block order and the homes of two variables are still to be fitted
+// @ 0x1013fa90 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,153,367,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,382,67,68,69,70,71,89,72,73,74,75,76,77,78,79,80,81,82,83,84,108,109,185,186,187,188,280,282,34,35,36,37,243,244,118,119,120,121,90,91,92,93,94,134,135,136,137,117,85,86,132,133,167,95,96,97,126,127,128,98,99,100,101,102,103,104,200,105,106,107,87,88,122,123,124,125,248,249,283,146,147,149,150,151,152,138,139,140,141,142,143,110,111,112,113,114,115,116,266,267,268,269,270,271,272,273,274,303,157,158,197,198,218,219,220,221,222,223,224,225,226,227,228,229,230,231,232,254,255,256,257,258,259,233,129,130,131,154,155,156,144,145,165,166,205,206,207,148,324,325,346,347,348,349,350,351,352,353,354,355,356,211,212,250,251,275,276,287,289,290,291,294,295,296,314,306,315,308,309,310,311,312,313,429,431,433,388,389,390,391,392,436,438,440,393,394,395,159,160,161,162,163,164,252,253,279,199~,168,169,170,204,189,190,191,217,213,214,215,216,192,180,181,182,183,184,193,235,236,171,172,173,174,175,176,345,177,178,179,237,238,239,240,241,242,208,209,210,194,195,196,277,278,362,246,297,298,299,300,201,202,203,247,234,245,261,262,263,264,265,260,301,302,288,281,284,285,286,304,292,293,435,396,357,358,359,360,428,434,316,317,318,363,364,365,366,320,321,322,323,368,369,370,371,372,326,327,328,329,330,331,332,333,334,335,336,373,374,375,376,377,432,439,337,338,339,378,379,380,381,341,342,343,344,383,384,385,386,387,397,398,437,430,361,319,305,307,340/399,400,401,402,403,404,405,406,407,408,409,410,411,412,413,414,415,416,417,418,419,420,421,422,423,424,425,426,427,441,442,443,444,445,446,447,448,449,450,451,452,453,454,455,456,457,458,459,460,461,462,463,464,465,466,467,468,469,470,471,472,473,474,475,476,477,478; lines docs/forced/1013fa90.txt
 void MscClean(tagFUNC *func)
 {
     tagSYM *groups = 0;
