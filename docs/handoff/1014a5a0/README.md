@@ -1,15 +1,14 @@
 # RdrFunction (0x1014a5a0): state of the work
 
 Source: `src/reader/subq_1014a5a0.cpp`. It began as chaosen3's text (#932). `lines.txt` beside this file holds the c2force
-lines of the best build so far: a guessed profile and the 8-aligned frame.
+lines of the best build so far: a guessed profile, the 8-aligned frame and the registers found up to now.
 
-| 2026-12-26 15:40 | |
+| 2026-12-26 16:00 | |
 |---|---|
 | size of the original | 9,827 bytes: 8,341 hot, 1,486 cold; 413 branches |
-| blocks with the original's instructions, registers and stack slots left out | 413 of 594 |
-| the same with the original's registers | 229 |
-| the same with the original's stack slots | 187 |
-| blocks that differ in more than registers, moves and constants 0 and 1 | 55 |
+| blocks with the original's instructions, registers and stack slots left out | 457 of 599 |
+| the same with the original's registers | 405 |
+| the same with the original's stack slots | 316 |
 
 Build it with the lines (from c2scope):
 
@@ -26,6 +25,10 @@ Build it with the lines (from c2scope):
 * The two switches with a peeled first case: `v@1` and `v@3` with `vflags` 2. `switch@L..` needs the label number of the
   current source, so it changes when the source does. `v@2` switches the profile off; `v@4` adds a range check.
 * When both tests of `a == 6 || a == 7` are rare, they come out in the reverse of the source's order.
+* Where the original falls through forwards into a branch's other arm, that arm was the likelier one in Microsoft's training,
+  whatever our own count says. Ten of 349 branches contradicted our count: the tuple pools were mostly empty there, and
+  mostly filled in our run. Only with an empty pool on the way straight on does c2 know the pointer to be 0, and make the
+  size with `lea edx, [ebx + 50h]`.
 * Editing the source renumbers the counters: pair the blocks again, twice, before judging the edit.
 
 * Where the inflow of a test is 0, c2 does not weigh it. Two arms that never ran in our count got a small one (`@454`,
@@ -44,10 +47,12 @@ The link sees the callees. Four things in the original follow from that:
 
 ## What is left
 
-1. Registers. At the start `node` belongs in `ebx`, `stack` in `esi` and `type` in `edi`; the constant 1 in `esi` for long
-   stretches. Many of the differences in instructions follow from registers too: a first instruction that both arms share is
-   moved up only when both use the same register (0x1014aadb, 0x1014be35), and `cmp byte [m], imm` becomes a load and a
-   compare when `al` is free (0x1014af3c, 0x1014c08e).
+1. Registers. The long-lived ones are placed: `call` in `ebx`, `type` in `edi`, `stack` in `esi` first and in `edi` from
+   0x1014a9e2 on, the call's kind at 0x1014aadb in `esi`. The constant 1 is one value for the whole function, `t7693`, which c2
+   places piece by piece: `reg F t7693#4 esi` is its fourth pick, not its fourth place, so a line changes which place the next
+   pick gets. Many differences in instructions follow from registers: a first instruction that both arms share is moved up
+   only when both use the same register (0x1014be35), and `cmp byte [m], imm` becomes a load and a compare when `al` is
+   free (0x1014c08e).
 2. Stack slots.
 3. The order of the blocks. About 26 stand on the wrong side of the hot/cold split; the `dec eax` at 0x1014b400 is there, in
    the cold piece, with the branch before it the other way round.
