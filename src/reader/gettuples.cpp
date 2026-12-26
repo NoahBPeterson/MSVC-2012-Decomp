@@ -1078,7 +1078,11 @@ static __forceinline Tuple *Generate(tagTUPSTACK *s, Tuple *where)
         s->tail = tail;
     }
     if (s->head->next) {
-        LinkListAfter(where, s->head->next);
+        // In variables, and the __assume, because the original reads the head once for this
+        Tuple *head = s->head;
+        Tuple *first = head->next;
+        __assume(head != 0);
+        LinkListAfter(where, first);
         where = s->tail;
         s->head->next = 0;
         s->tail = s->head;
@@ -1179,7 +1183,7 @@ static __forceinline void RecordUnsafeCast(tagFUNC *func, tagNODE *node)
     if (op == P1_NAME_VALUE && from->sym && from->sym->kind == 1 && from->sym->Access() == 3)
         local = 1;
     tagRICHTYPE *target = TypeSystem::GetType(ModuleAgain(), node->typeId);
-    tagRICHTYPE *source = TypeSystem::GetType(ModuleAgain(), from->typeId);
+    tagRICHTYPE *source = TypeSystem::GetType(Module(), from->typeId);
     if ((op == P1_NAME || op == P1_NAME_BA) && !source && TypeSystem::SymbolRichTypesPopulated && from->sym)
         source = from->sym->richType;
     if (source && target)
@@ -1679,8 +1683,10 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
             break;
         case P1_ARGUMENT:
             RdrArgument(stack, node);
-            if (Module()->hasRichTypes)
-                Op(stack->tail)->dst->richType = FindRichTypeInline(node->typeId);
+            if (Module()->hasRichTypes) {
+                Tuple *leaf = Op(stack->tail)->dst;
+                leaf->richType = FindRichTypeInline(node->typeId);
+            }
             break;
         case P1_FILE: {
             tagSYMBOL *file = node->sym;
