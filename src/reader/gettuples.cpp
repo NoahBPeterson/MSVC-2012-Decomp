@@ -537,7 +537,7 @@ static __forceinline char *GetMem28()
         return p;
     }
     pool *b = MEMALLO::GetPool();
-    char *data;                                         // set in each branch, as in the original
+    char *data;                                         // set in each branch, before the size is read (0x102b57b0)
     if (0xff8 - Size >= h->left) {
         // the new block has more room left than the current one: it becomes the current one
         b->next = h->blocks;
@@ -553,8 +553,8 @@ static __forceinline char *GetMem28()
     }
     b->next = h->blocks->next;
     h->blocks->next = b;
-    h->spareLeft = b->size - Size;
     data = (char *)(b + 1);
+    h->spareLeft = b->size - Size;
     memset(data, 0, b->size & ~3u);
     h->spare = data + Size;
     return data;
@@ -1269,10 +1269,11 @@ static __forceinline tagRICHTYPE *FindRichTypeCold(unsigned id)
     return type;
 }
 // and with everything in line
+// (`type` is set after the table is read: the original keeps the module in ecx until then, 0x1012a423 and 0x1012a04d.)
 static __forceinline tagRICHTYPE *FindRichTypeInline(unsigned id)
 {
-    tagRICHTYPE *type = 0;
     RichTypeMap *types = ModuleAgain()->types;
+    tagRICHTYPE *type = 0;
     if (types) {
         RichTypeMap::Where it = types->FindEntry(id);
         if (it._Ptr != types->End())
@@ -1354,7 +1355,8 @@ static __forceinline bool IsConditional(Tuple *t)
         && t->opcode != 0x6af;
 }
 // Ends the statement with the value in a tuple for exceptions; the code before it moves into a block of its own.
-static __forceinline void AppendValueForCaller(tagTUPSTACK **stack, tagNODE *node, Tuple *value)
+// By reference: the original reads the value from memory behind the call of MakeExcept (0x102b6336).
+static __forceinline void AppendValueForCaller(tagTUPSTACK **stack, tagNODE *node, Tuple *&value)
 {
     Tuple *use = Tuple::MakeExcept(0x58e, node->type);
     Tuple::AppendSrc(use, value);
@@ -1371,7 +1373,8 @@ static __forceinline void AppendValueForCaller(tagTUPSTACK **stack, tagNODE *nod
 static __forceinline Tuple *NextOf(Tuple *t) { Tuple *&next = t->next; __assume(&next != 0); return next; }
 // The label all conditional branches of `x && y` or `x || y` go to when its value is made in a temporary: the code of
 // the prelist sets the temporary to 0 between two labels.
-static __forceinline bool IsShortCircuitValue(tagTUPSTACK *s, Tuple *value, Tuple *&first)
+// By reference: the original loads the stack again behind the call of CmpLeafs (0x102b6057).
+static __forceinline bool IsShortCircuitValue(tagTUPSTACK *&s, Tuple *&value, Tuple *&first)
 {
     if (!value || !IsKind(value->kind, SYMBOL_LEAVES) || SymOf(value)->kind != 3 || SymOf(value)->definition)
         return false;
@@ -1403,7 +1406,7 @@ static __forceinline bool HasExcept(tagTUPSTACK *s)
     return false;
 }
 
-// @ 0x10129be0 open 82% regalloc: and block order; with choices forced 743 of 773 blocks have the original's instructions; what is known, tried and left, with the forced lines: docs/handoff/10129be0/README.md
+// @ 0x10129be0 open 82% regalloc: and block order; with choices forced 691 of 710 blocks have the original's instructions; what is known, tried and left, with the forced lines: docs/handoff/10129be0/README.md
 Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cur, int nest, int emitPragma)
 {
     tagTUPSTACK *stack = *pstack;

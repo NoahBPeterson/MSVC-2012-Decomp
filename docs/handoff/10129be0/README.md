@@ -1,17 +1,16 @@
 # RdrGetTuples (0x10129be0): where it stands
 
-We have handed this function back; whoever wants it can go on from here. It has 16,731 bytes in two pieces and about
-4,500 instructions. State on 2026-12-26:
+It has 16,731 bytes in two pieces and about 4,500 instructions. State on 2026-12-26:
 
-| build of `src/reader/gettuples.cpp` | blocks with the original's instructions | also its registers and stack slots |
-|---|---|---|
-| with `lines.txt` forced | 743 of 773 | 678 |
-| plain | 82% of the instructions (`check.py`) | |
+| build of `src/reader/gettuples.cpp` | blocks with the original's instructions | also its registers | also its stack slots |
+|---|---|---|---|
+| with `lines.txt` forced | 691 of 710 | 644 | 633 |
+| the state before (RedWatchWanderer, #940) | 676 of 710 | 629 | 621 |
+| plain | 82% of the instructions (`check.py`) | | |
 
-A block here is what stands between two jump targets or jumps of the original (773 of them; your count of 719 cuts
-differently). For the count both flow graphs are walked in step from the entry, so block order and copied endings are not
-part of it. Our code has 16,868 bytes. Measured the same way, the earlier state (633 of 719) had 704 and 660 of 773, once
-the thread's variables had their right offsets. Nothing is proven.
+A block here starts at a jump target of the original, or behind a jump, and is looked up in ours by walking both flow graphs
+in step from the entry, so block order and copied endings are not part of the count. (#940 split at more places and
+counted 743 of 773 blocks for the state before.) Nothing is proven.
 
 ## The files
 
@@ -57,6 +56,15 @@ Each was checked by building with the lines and comparing the block at the addre
   `Tuple::Remove` (0x100a9fd0) does not read its second argument, so the call at 0x1012c745 has no `xor edx, edx`: a `conv` line.
 * **0x1012b0ab**: the label's symbol is read twice and its count stored back though 0 is added. `CountOf` returns a reference
   with an `__assume`; `symbol->branchCount = CountOf(symbol) + count` gives the store without `volatile`.
+* **The pool allocator** (`GetMem28`): where the new block does not become the current one, the address of its data is
+  computed before its size is read (0x102b57b0). The three other copies of that code (0x1012c381, 0x1012c3a6, 0x102b56dd) need
+  one line more: the block is the last value that gets a register (`prio .. last`).
+* **Values passed by reference**: `AppendValueForCaller` reads `tuple` behind its first call, and `IsShortCircuitValue` reads
+  `stack` again behind the call of `CmpLeafs`. With reference parameters eight blocks at 0x102b6057 to 0x102b6324 have the
+  original's loads. In general, where the original reads a local variable again behind a call and ours keeps it in a
+  register, look for a reference.
+* **`FindRichTypeInline`** sets `type` to 0 behind the read of the table (0x1012a40e). This shows only with the type in ecx.
+* **`PogoSwMakeSwitch`** does not read its second argument (a `conv` line), so there is no `mov edx, esi` at 0x102b5b87.
 * **0x1012b4c5, the copy loop**: one pointer and the distance to the other, with the test for an empty range before it.
 * **0x1012abc7**: `Dereference` takes the flags before the type; the copy of the type is then made in the original's order.
 * **0x1012ac31**: `Dereference` keeps the value in a local for the append, because its address was taken before.
@@ -84,50 +92,30 @@ Each was checked by building with the lines and comparing the block at the addre
 * 0x1012aa57: a reference or a pointer to the thread's state keeps the base over the call too, but leaves an `add esi`.
 * 0x1012b4c5: a loop with `++dest, ++first`, an index, a second pointer, the element passed by value, `while` for `for`.
 * 0x1012b0ab: `+=` through `CountOf`, or reading the count through a value-returning accessor: the store is gone.
-* 0x1012a40e: `type = 0` in the `else` arm, before the test only, or behind the read of the table.
 * 0x1012c73a: a local or `tuple` for the result of `MakeTmpIntrinsic`.
 
 ## What is left
 
-1. The 30 blocks below.
-2. Registers and slots of 65 more blocks.
+1. The 19 blocks below. Most of them should go with the block order.
+2. Registers of 47 more blocks and slots of 11.
 3. Block order, only looked at: 14 blocks stand on the wrong side of hot and cold.
 4. The profile is guessed, not measured.
 5. The proof. The version of c2scope the check uses has to know the `cK@ID` keys (28171459), and `tools/lib/linked.py`
    needs the change below.
 
-Six blocks differ only in the name of a called function whose code the linker shared; `data/functions.csv` lists our name
-among those at that address, so they should be right: 0x1012bb3b (`operator!=`, 0x10133fe0), 0x1012bf82 and 0x1012c47c
-(`empty`, 0x101379d0), 0x102b5698, 0x102b5746 and 0x102b5788 (`construct`, 0x100f2610).
-
-The others. An empty cell means that the other side has an instruction more. "Guess" is a guess.
-
-| block | original | ours | cause |
-|---|---|---|---|
-| 0x1012a06b |  | `xor ecx, ecx` | goes with 0x1012a40e |
-| 0x1012a40e | `xor ecx, ecx; mov [esp + 0x14], edx` | `mov [esp + 0x14], edx` | the original sets ecx to 0 before the test, ours at the shared end; three places for `type = 0` in `FindRichTypeInline` did not help |
-| 0x1012a77b |  | `lea eax, [esp + 0x58]` | the address is computed once more in ours; guess: a shared ending |
-| 0x1012a7dc | `mov eax, ecx` | `mov eax, ecx` | order of the copy; guess: registers |
-| 0x1012aa6c |  | `mov [esp + 0x10], ecx` | `RecordUnsafeCast`, first copy; guess: registers only (operator in esi, module in ecx and read again) |
-| 0x1012aa8f | `mov ecx, [edi]; mov ecx, [ecx + 0x850]` | `mov ecx, [esi + 0x850]; mov edx, [esp + 0x10]` | same |
-| 0x1012afb1 | `mov [esi + 0x2c], eax` | `mov [esi + 0x2c], eax` | order of two stores |
-| 0x1012b03b | `mov [ecx], ??_7BranchListTuple@@6B@` | `mov [ecx], ??_7BranchListTuple@@6B@` | order of two stores |
-| 0x1012b081 | `lea edx, [esi + 0x2c]` | `mov edx, 0x2c` | esi is 0 here: the original adds to it, ours has the constant |
-| 0x1012b564 | `mov eax, [ebx + 8]; mov [esp + 0x10], eax; xor ecx, ecx` | `mov eax, [ebx + 8] ; mov [esp + 0x10], eax; xor ecx, ecx` | order; came with the `prio` line that puts `sym` into esi. Guess: the type should be in eax, the thread pointer in ecx |
-| 0x1012bf5f | `cmp [SymbolRichTypesPopulated], esi` | `cmp [SymbolRichTypesPopulated], 0` | esi is 0 here; the original compares with it. Guess: the list is in esi there, in eax in ours |
-| 0x1012c381 | `mov [esp + 0x20], edx` |  | the inline pool allocator in the tree stack: the original keeps the new block in a slot of its own and adds 8 to the register. Guess: block and data are one variable that changes |
-| 0x1012c3a6 | `add edx, 8; mov eax, [esp + 0x20] ; mov [esp + 0x28], edx` | `mov ebx, [esp + 0x1c]; lea ecx, [edx + 8]; mov [esp + 0x30], ecx; mov ecx, ebx` | as 0x1012c381 |
-| 0x1012c68c | `mov edx, eax` |  | the result goes through edx; a local for it and `tuple` for it did not help |
-| 0x102b56dd | `mov eax, [esp + 0x20] ; add edx, 8; mov eax, [esp + 0x20] ; mov [esp + 0x28], edx` | `lea ecx, [edx + 8]; mov [esp + 0x30], ecx` | as 0x1012c381 |
-| 0x102b57b0 | `mov eax, [esp + 0x20] ; add edx, 8; mov [esp + 0x24], edx` | `add edx, 8; mov [esp + 0x30], edx` | as 0x1012c381 |
-| 0x1012b13f |  | `mov ecx, eax` | not looked into |
-| 0x102b5b87 |  | `mov edx, esi` | not looked into |
-| 0x102b6057 | `mov esi, [esp + 0xc]; mov [esp + 0x10], eax` |  | `stack` is loaded again and the first tuple is in a slot; `prio` last for it did not help |
-| 0x102b60c2 | `mov eax, [esp + 0x10]` |  | same |
-| 0x102b6144 | `mov edx, [esp + 0x18]; mov eax, [g_103ea4bc]; mov ecx, eax` | `mov esi, eax; mov edi, eax; mov eax, [g_103ea4bc]; mov ecx, eax` | the case for the unused return value. Guess: `tuple` stays in its slot [esp+0x18] there and is in a register in ours |
-| 0x102b6309 | `cmp [esp + 0x18], 0` | `mov esi, [esp + 0x20] ; test esi, esi` | as 0x102b6144 |
-| 0x102b6324 | `mov edx, [esp + 0x18]; mov ecx, eax` | `mov edi, eax; mov ecx, eax` | as 0x102b6144 |
-| 0x1012ca6f | `call _Xlen` |  | a call that does not return; our walk does not reach it. Not looked into |
+| block | difference | cause |
+|---|---|---|
+| 0x10129be0 | `je` and `jne` | block order |
+| 0x1012b081, 0x1012bf5f | `lea edx, [esi + 2ch]` and `cmp [..], esi`, ours have the constants | esi is known to be 0 when the block follows its test directly: block order |
+| 0x1012a77b | ours computes `lea eax, [esp + 58h]` once more | same, probably |
+| 0x1012c9ad | ours has a copy of the end behind `xor ecx, ecx` | a copied ending: block order |
+| 0x1012ca6f | the call of `_Xlen` | does not return; the walk does not reach it in ours |
+| 0x1012bd0e, 0x1012c269, 0x102b5780, 0x102b5788 | none but the name of the callee | functions the linker folded; `data/functions.csv` has our names at those addresses |
+| 0x1012afa5, 0x1012b031 | order of two stores | instruction order |
+| 0x1012a7da, 0x1012a7dc | place of `mov eax, ecx` | registers |
+| 0x1012b564 | the thread's pointer in ecx, the type in eax | registers |
+| 0x102b5a89 | ours has one more `mov ecx, eax` | registers |
+| 0x102b5d63, 0x102b6144, 0x102b6324 | a temporary in eax, ours in ecx or edx | registers |
 
 ### The cold piece in `tools/lib/linked.py`
 
