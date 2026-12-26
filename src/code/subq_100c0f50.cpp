@@ -31,7 +31,9 @@ struct tagSYMBOL {
     char field_2c[8];
     unsigned char kind;                             // 0x34
     char field_35[6];
-    unsigned flags;                                 // 0x3b
+    unsigned : 15;
+    unsigned flag15 : 1;                            // 0x3b, bit 15
+    __forceinline int IsFlag15() const { int f = flag15; __assume(f <= 1); return f; }
     char field_3f[15];
     RelocNode *relocs;                              // 0x4e
     char field_52[0x54];
@@ -167,6 +169,8 @@ extern rwlock *global_symtab_lock;
 extern RelocNode *g_103e5fa0[1024];
 extern void *(__fastcall *g_103e6fb4)(unsigned);
 
+static __forceinline int KindOf(tagSYMBOL *sym) { int kind = sym->kind; __assume(kind != 0); return kind; }
+
 // HashRelocInsert of coffemit/hash_reloc.cpp, inlined.
 static __forceinline void InsertReloc(tagSYMBOL *sym, _IMAGE_RELOCATION *record)
 {
@@ -176,10 +180,10 @@ static __forceinline void InsertReloc(tagSYMBOL *sym, _IMAGE_RELOCATION *record)
     RelocNode *node = (RelocNode *)g_103e6fb4(sizeof(RelocNode));
     node->key = key;
     node->record = record;
-    if (sym->kind == 4 && (sym->flags & 0x8000)) {
+    if (KindOf(sym) == 4 && sym->IsFlag15()) {
         node->next = sym->extraRelocs;
         sym->extraRelocs = node;
-    } else if (sym->kind == 3) {
+    } else if (KindOf(sym) == 3) {
         node->next = sym->relocs;
         sym->relocs = node;
     } else {
@@ -206,8 +210,9 @@ static __forceinline void FixRelative(unsigned long offset, tagSYMBOL *sym)
     record->type = 4;
     if (!index)
         InsertReloc(sym, record);
-    tls_0.lastReloc = tls_0.newReloc;
+    _IMAGE_RELOCATION *last = tls_0.newReloc;
     tls_0.newReloc = 0;
+    tls_0.lastReloc = last;
 }
 
 // value of output_fixups.cpp, inlined.
@@ -243,24 +248,36 @@ static __forceinline void PutCallTarget(Tuple *t, int size, int disp)
     }
 }
 
+static __forceinline unsigned char KindOf(Tuple *t) { unsigned char kind = t->kind; __assume(kind != 0); return kind; }
+
+static __forceinline unsigned long OpcodeOf(Tuple *t) { unsigned long opcode = t->opcode; __assume(opcode < 0x800); return opcode; }
 #define IS_REG(t) ((t)->opcode == 0x4fb)
+#define IS_REG_OF(t) (OpcodeOf(t) == 0x4fb)
 
 // An immediate, or an address that is written like one.
 #define IS_IMMEDIATE(t) ((t)->kind == 7 || (t)->kind == 4 || (t)->kind == 3 && (t)->opcode != 0x4fc || \
                          (t)->kind == 5 && ((t)->opcode == 0x502 || (t)->opcode == 0x503))
 
-#define IN_RANGE(t, first, last) ((t)->reg->number >= (first) && (t)->reg->number <= (last))
-#define IS_MMX(t) ((t)->kind == 1 && IN_RANGE(t, 0x68, 0x6f))
-#define IS_SSE(t) ((t)->kind == 1 && IN_RANGE(t, 0x90, 0x15f))
-#define IS_VECTOR(t) ((t)->kind == 1 && (IN_RANGE(t, 0x70, 0x7f) || IN_RANGE(t, 0x90, 0x15f)))
+static __forceinline tagSYM *RegOf(Tuple *t) { tagSYM *reg = t->reg; __assume(reg != 0); return reg; }
+#define IN_RANGE(t, first, last) (RegOf(t)->number >= (first) && RegOf(t)->number <= (last))
+#define IS_MMX(t) (KindOf(t) == 1 && IN_RANGE(t, 0x68, 0x6f))
+#define IS_SSE(t) (KindOf(t) == 1 && IN_RANGE(t, 0x90, 0x15f))
+#define IS_VECTOR(t) (KindOf(t) == 1 && (IN_RANGE(t, 0x70, 0x7f) || IN_RANGE(t, 0x90, 0x15f)))
 #define IS_CONTROL(t) (IS_REG(t) && (IN_RANGE(t, 0x53, 0x57) || IN_RANGE(t, 0x58, 0x5f)))
 #define IS_SEGMENT(t) (IS_REG(t) && IN_RANGE(t, 0x45, 0x4a))
 
-#define IS_INTEGER(type) ((1 << (type).Base() & 0x1e) != 0)
+static __forceinline int IsInteger(const TupleType &type) { int kinds = 1 << type.Base() & 0x1e; __assume(kinds >= 0); return kinds; }
+#define IS_INTEGER(type) IsInteger(type)
 
 #define IS_SMALL_VECTOR(type) ((type).Base() == 0xc && (type).Size() <= 0x10 || (type).Base() == 0xd && (type).Size() <= 0x10 || \
                                (type).Base() == 0xe && (type).Size() <= 0x10)
 
+template <int place> static __forceinline Tuple *NextOf(Tuple *t)
+{
+    if (t == 0)
+        return 0;
+    return t->next;
+}
 static __forceinline void Swap(Tuple *&a, Tuple *&b)
 {
     Tuple *t = a;
@@ -275,17 +292,21 @@ static __forceinline void Swap(Tuple *&a, Tuple *&b)
 // The flags of an opcode, read again at each test.
 static __forceinline const __int64 *DopeOf(unsigned opcode) { const __int64 *d = &Opcode_dope[opcode]; __assume(d != 0); return d; }
 #define DOPE(mask) (*DopeOf(t->opcode) & (mask))
+static __forceinline int IntOf(Tuple *t) { int number = t->intValue; __assume(t != 0); return number; }
 #define EMIT(byte) *tls_0.Cp++ = (char)(byte)
 
 // ModRM byte, SIB byte and displacement of `op`; `number` is the other register, or the opcode extension.
-static __forceinline void MakeEA(Tuple *t, Tuple *op, int number, char opcode) { makeEA(t, op, number, &tls_0.rex, 0, opcode); }
+static __forceinline char *RexPlace(ThreadState *state) { __assume(state != 0); return &state->rex; }
+static __forceinline void MakeEA(Tuple *t, Tuple *op, int number, char opcode) { makeEA(t, op, number, RexPlace(&tls_0), 0, opcode); }
 #define MAKE_EA(op, number) MakeEA(t, op, number, opcode)
-#define EXTENSION (Opcode_byte2[t->opcode] >> 3)
+#define MAKE_EA_LATE(op, number) makeEA(t, op, number, RexPlace(&tls_0), 0, opcode)
+static __forceinline int CodeOf(Tuple *t) { int code = t->reg->code; __assume(code >= 0); return code; }
+#define EXTENSION (Opcode_byte2[OpcodeOf(t)] >> 3)
 #define IMMED(op, size, extend) immed(opcode, t, op, size, extend, 0, tls_0.rex)
 
 // Writes the code of `t` to `out` and returns its length, 0 when `t` is no machine instruction. `offset` is its place in
 // the section; `fixups`: relocations are written to `data` as well.
-// @ 0x100c0f50 open 82% layout: whole body, read against the whole listing. Work in progress: the measured profile, block order, registers and slots are worked out with forced lines that are not here yet
+// @ 0x100c0f50 open 85% layout: whole body, read against the whole listing. Work in progress: the measured profile, block order, registers and slots are worked out with forced lines that are not here yet
 int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *section, DATABUF *data)
 {
     char buf[0x38];                                 // rex at 0, the code from 1 on
@@ -332,11 +353,11 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
         b = t->src;
     } else {
         a = t->src;
-        b = a ? a->next : 0;
+        b = NextOf<0>(a);
     }
     c = b ? b->next : 0;
-    d = c ? c->next : 0;
-    e = d ? d->next : 0;
+    d = NextOf<2>(c);
+    e = NextOf<3>(d);
 
     // vex.w
     switch (t->opcode) {
@@ -398,14 +419,17 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
         case 0x415: case 0x416:
             w = b->type.Size() == 8;
             break;
-        case 0x476:
-        case 0x4d8: case 0x4d9: case 0x4da: case 0x4db: case 0x4dc: case 0x4dd: case 0x4de: case 0x4df:
-        case 0x4e0: case 0x4e1: case 0x4e5: case 0x4e6: case 0x4e7:
+        case 0x476: case 0x4d8: case 0x4d9: case 0x4da: case 0x4db: case 0x4dc: case 0x4dd: case 0x4de:
+        case 0x4df: case 0x4e5:
             c = 0;
             n--;
             break;
-        case 0x479: case 0x47a: case 0x47b:
-        case 0x47d: case 0x47e: case 0x47f: case 0x480: case 0x481: case 0x482: case 0x483: case 0x484: case 0x485:
+        case 0x4e0: case 0x4e1: case 0x4e6: case 0x4e7:
+            c = 0;
+            n--;
+            break;
+        case 0x479: case 0x47a: case 0x47b: case 0x47d: case 0x47e: case 0x47f: case 0x480: case 0x481:
+        case 0x482: case 0x483: case 0x484: case 0x485:
             a = b;
             n--;
             break;
@@ -500,7 +524,7 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
     tls_0.start = buf + 1;
     tls_0.fixup.buf = data;
     const char *form = Opcode_form[t->opcode].form;
-    const char *opbyte = Opcode_opbyte[t->opcode].byte;
+    const char *opbyte = Opcode_opbyte[OpcodeOf(t)].byte;
     char *start = buf + 1;                          // where the opcode byte goes, behind 0f and the like
     int writeOpcode = 1;
 
@@ -561,9 +585,9 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
     bool ordinary;
     switch (writeOpcode) {
     default:
-    for (;; form++, opbyte++) {
+    for (;; opbyte++, form++) {
             tls_0.Cp = start;
-            p = start;
+            p = tls_0.Cp;
             EMIT(*opbyte);
             opcode = *opbyte;
             if (DOPE(0x10000000000)) {
@@ -580,7 +604,7 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
         case 2:                                     // r/m, imm
             if (!IS_IMMEDIATE(b))
                 continue;
-            MAKE_EA(a, EXTENSION);
+            MAKE_EA_LATE(a, EXTENSION);
             if (t->opcode == 0x13b) {
                 if (size > 4 && !IS_REG(a))
                     size = 4;
@@ -688,7 +712,7 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
             if (t->kind == 4) {                     // of the instruction, not of a, and so never true: as in the original
                 if (IS_FAR_TARGET(a)) {
                     int disp = 0;
-                    if (t->kind == 0xe)
+                    if (KindOf(t) == 0xe)
                         disp = t->callFlags & 2 ? 0x10 : 0;
                     immedcall(a, 6, disp);
                 } else {
@@ -705,10 +729,10 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
 
         case 0xb:                                   // mov with a segment register
             if (IS_SEGMENT(a)) {
-                MAKE_EA(b, a->reg->code & 7);
+                MAKE_EA(b, CodeOf(a) & 7);
                 *p |= 2;
             } else if (IS_SEGMENT(b)) {
-                MAKE_EA(a, b->reg->code & 7);
+                MAKE_EA(a, CodeOf(b) & 7);
             } else {
                 continue;
             }
@@ -721,10 +745,10 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
             p = buf + 1;
             EMIT(*opbyte);
             if (a->reg->number <= 0x48) {
-                buf[1] |= (a->reg->code & 3) << 3;
+                buf[1] |= (CodeOf(a) & 3) << 3;
             } else {                                // fs, gs: 0f a0, 0f a1, 0f a8, 0f a9
                 buf[1] = 0xf;
-                EMIT((t->opcode != 0x1fd) + 0x80 | (a->reg->code & 7) << 3);
+                EMIT((t->opcode != 0x1fd) + 0x80 | (CodeOf(a) & 7) << 3);
             }
             break;
 
@@ -732,8 +756,8 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
             switch (t->opcode) {
             case 0x12: case 0x13: case 0x14: case 0x15: case 0x16: case 0x17:   // bt, btc, btr, bts
                 if (b->kind == 7) {
-                    MAKE_EA(a, EXTENSION);
-                    value(b->intValue, 1);
+                    MAKE_EA_LATE(a, EXTENSION);
+                    value(IntOf(b), 1);
                 } else {
                     form++;
                     opbyte++;
@@ -742,8 +766,13 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
                 }
                 break;
 
-            case 0x54: case 0x121: case 0x122: case 0x123: case 0x124: case 0x125: case 0x126:      // cmpxchg, xadd
-            case 0x2b2: case 0x4ea: case 0x4eb: case 0x4ed: case 0x4ee:
+            case 0x54: case 0x121: case 0x2b2: case 0x4ea: case 0x4eb: case 0x4ed: case 0x4ee:  // cmpxchg, xadd
+                MAKE_EA(a, b->reg->code);
+                if (size != 1)
+                    *p |= 1;
+                break;
+
+            case 0x122: case 0x123: case 0x124: case 0x125: case 0x126:
                 MAKE_EA(a, b->reg->code);
                 if (size != 1)
                     *p |= 1;
@@ -756,26 +785,29 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
             case 0x74:                              // data in the code
                 tls_0.Cp = buf + 1;
                 if (a->kind == 4) {
-                    if (b->kind == 4)
+                    if (KindOf(b) == 4)
                         span(a->symbol, b->symbol, 0);
                     else
                         labelimagebase(a->symbol);
                 } else {
-                    value(a->intValue, size == 8 ? 4 : size);
+                    if (size == 8)
+                        value(a->intValue, 4);
+                    else
+                        value(a->intValue, size);
                 }
                 break;
 
             case 0x7f:                              // enter
-                value(a->intValue, 2);
-                value(b->intValue, 1);
+                value(IntOf(a), 2);
+                value(IntOf(b), 1);
                 break;
 
             case 0x214:                             // retf
                 *p |= 8;
                 // and then as ret
             case 0x82: case 0x212:                  // ret
-                if (CoIsLoneRet(t) || a->intValue != 0)
-                    value(a->intValue, 2);
+                if (CoIsLoneRet(t) || IntOf(a) != 0)
+                    value(IntOf(a), 2);
                 else
                     *p |= 1;
                 break;
@@ -794,13 +826,13 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
                 *p |= 4;
                 if (t->opcode == 0xa9)
                     a = b;
-                MAKE_EA(a, (Opcode_byte2[t->opcode] | 0x28) >> 3);
+                MAKE_EA_LATE(a, (Opcode_byte2[t->opcode] | 0x28) >> 3);
                 break;
 
             case 0xd4: case 0xd7:                   // fst, fstp
                 if (IS_REG(a)) {
                     *p |= 4;
-                    MAKE_EA(a, EXTENSION);
+                    MAKE_EA_LATE(a, EXTENSION);
                     break;
                 }
                 // and then as fld
@@ -812,7 +844,7 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
                 *p |= 2;
                 if (t->opcode == 0xb2)
                     a = b;
-                MAKE_EA(a, (Opcode_byte2[t->opcode] | 0x28) >> 3);
+                MAKE_EA_LATE(a, (Opcode_byte2[t->opcode] | 0x28) >> 3);
                 break;
 
             case 0xc7: case 0xd8:                   // fnstsw ax
@@ -822,7 +854,7 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
                 break;
 
             case 0xf5:                              // imul reg, imm
-                if (b->kind != 7)
+                if (KindOf(b) != 7)
                     continue;
                 buf[1] = *p;
                 p = buf + 1;
@@ -839,7 +871,7 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
             case 0xf8:                              // in
                 if (b->opcode == 0x4f7) {
                     *p = opbyte[1];
-                    EMIT(b->intValue);
+                    EMIT(IntOf(b));
                 }
                 if (!DOPE(1) && size != 1)
                     *p |= 1;
@@ -848,14 +880,14 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
             case 0x170:                             // out
                 if (a->opcode == 0x4f7) {
                     *p = opbyte[1];
-                    EMIT(a->intValue);
+                    EMIT(IntOf(a));
                 }
                 if (!DOPE(1) && size != 1)
                     *p |= 1;
                 break;
 
             case 0xfa: case 0xfb:                   // int 3, int n
-                if (a->intValue != 3) {
+                if (IntOf(a) != 3) {
                     *p |= 1;
                     EMIT(a->intValue);
                 }
@@ -864,7 +896,7 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
             case 0xff:                              // jcc near
                 *p = 0xf;
                 EMIT(t->condition & 0x1f | opbyte[1]);
-                if (a->kind == 4 && (IS_FAR_TARGET(a)))
+                if (KindOf(a) == 4 && (IS_FAR_TARGET(a)))
                     immedcall(a, size, 0);
                 else
                     IMMED(a, size, 0);
@@ -892,7 +924,7 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
 
             case 0x151:                             // movq
                 if (IS_SSE(a)) {
-                    if (b->kind == 1 && b->type.Size() == 8 && !(b->kind == 1 && IN_RANGE(b, 0xf0, 0x11f))) {
+                    if (KindOf(b) == 1 && b->type.Size() == 8 && !(b->kind == 1 && IN_RANGE(b, 0xf0, 0x11f))) {
                         tls_0.rex = 0x48;           // from a general register: 66 rex.w 0f 6e
                         start[-1] = 0xf;
                         start[0] = 0x6e;
@@ -988,7 +1020,7 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
 
             case 0x276: case 0x277: case 0x278: case 0x279: case 0x27a: case 0x27b: case 0x27c: case 0x27d:     // setcc
             case 0x27e: case 0x27f: case 0x280: case 0x281: case 0x282: case 0x283: case 0x284: case 0x285:
-                *p |= t->opcode - 0x276;
+                *p |= OpcodeOf(t) - 0x276;
                 ordinary = true;
                 break;
 
@@ -997,7 +1029,7 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
                 if (IS_REG(b->next))
                     *p |= 1;
                 else
-                    EMIT(b->next->intValue);
+                    EMIT(IntOf(b->next));
                 break;
 
             case 0x2b3:                             // xchg
@@ -1074,9 +1106,10 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
                 break;
 
             case 0x33c:                             // vmovq
-                if (IS_VECTOR(a) && (IS_VECTOR(b) || b->kind != 1))
+                if (IS_VECTOR(a) && (IS_VECTOR(b) || b->kind != 1)) {
                     ordinary = true;
                     break;
+                }
                 if (a->kind != 1) {
                     t->opcode = MapOpcode(0x33d);
                     *p = 0xd6;
@@ -1100,7 +1133,7 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
                 break;
 
             case 0x46d: case 0x46e:                 // lwpval, lwpins
-                MAKE_EA(a, EXTENSION);
+                MAKE_EA_LATE(a, EXTENSION);
                 IMMED(b, 4, 0);
                 break;
 
@@ -1109,7 +1142,7 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
                 break;
 
             case 0x4f2:                             // xabort
-                value((char)a->intValue, 1);
+                value((char)IntOf(a), 1);
                 break;
 
             case 0x4f3: case 0x4f4:                 // xend, xtest
@@ -1123,7 +1156,7 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
         case 0xe: {                                 // x87 with a memory operand or a register
             Tuple *u = b;
             if (n == 1) {
-                MAKE_EA(a, EXTENSION);
+                MAKE_EA_LATE(a, EXTENSION);
                 break;
             }
             if (!IS_REG(u) && (*form & FORM_DIRECTION ? size == 2 : size == 8))
@@ -1143,7 +1176,7 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
         }
 
         case 0x10:                                  // r/m with an opcode extension
-            MAKE_EA(a, EXTENSION);
+            MAKE_EA_LATE(a, EXTENSION);
             break;
 
         case 0x11:                                  // two opcode bytes, the first a prefix: rex goes between them
@@ -1152,13 +1185,13 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
             break;
 
         case 0x12:                                  // shifts and rotates
-            MAKE_EA(a, EXTENSION);
+            MAKE_EA_LATE(a, EXTENSION);
             if (IS_REG(b))
                 *p |= opbyte[1];
-            else if (b->intValue == 1)
+            else if (IntOf(b) == 1)
                 *p |= 0x10;
             else
-                value(b->intValue, 1);
+                value(IntOf(b), 1);
             break;
 
         case 0x13:                                  // r/m with an opcode extension
@@ -1168,7 +1201,7 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
         case 0x14:                                  // accumulator, imm
             if (!IS_REG(a) || a->reg->family->number != 1 || a->reg->number == 0x41 || !IS_IMMEDIATE(b))
                 continue;
-            if ((*form & FORM_SIGNED) && b->opcode == 0x4f7 && (char)b->intValue == b->intValue &&
+            if ((*form & FORM_SIGNED) && b->opcode == 0x4f7 && (char)IntOf(b) == IntOf(b) &&
                 (size >= 4 || !(tls_0.mod->field_398 & 0x40) && size == 2))
                 continue;                           // the form with a sign-extended byte is shorter
             *p |= IMMED(b, size, 0);
@@ -1177,7 +1210,7 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
         case 0x15: {                                // x87 arithmetic
             if (a->reg->number != 0x4b || IS_REG(b) && b->reg->number == 0x4b) {
                 *p |= 4;
-                MAKE_EA(a, opbyte[1]);
+                MAKE_EA_LATE(a, opbyte[1]);
                 break;
             }
             Tuple *u = b;
@@ -1190,7 +1223,7 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
         case 0x16:                                  // sse shifts
             if (b->kind == 7) {
                 MAKE_EA(a, EXTENSION);
-                value(b->intValue, 1);
+                value(IntOf(b), 1);
                 break;
             }
             *p = opbyte[1];
@@ -1226,7 +1259,7 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
     if (DOPE(0x20000))
         EMIT(*opbyte);
     if (trailingByte)
-        EMIT(b->next->intValue);
+        EMIT(IntOf(b->next));
 
     if (DOPE(0x4000000) || DOPE(0x100000000)) {
         length = encodeAVXPrefix(t, out, tls_0.rex & 0xf, w);
@@ -1258,7 +1291,7 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
             EMIT(c->reg->code << 4);
             break;
         case 0x41c: case 0x41d:                     // the fourth register and a selector
-            EMIT(c->reg->code << 4 | d->intValue);
+            EMIT(c->reg->code << 4 | IntOf(d));
             break;
         case 0x47c:                                 // bextr: imm32
             value(c->intValue, 4);
