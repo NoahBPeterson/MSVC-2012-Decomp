@@ -861,11 +861,18 @@ template<class T> static __forceinline T *AllocateTuple()
     p->allocationFlags |= 1;
     return ::new(Place(p)) T;
 }
-static __forceinline Tuple *NewIntConst(TupleType type)
+// A copy of the type: the original has one in memory.
+static __forceinline void SetType(Tuple *t, TupleType type) { t->type = type; }
+static __forceinline unsigned short CurrentLine()
+{
+    unsigned short line = State()->line;
+    return line;
+}
+static __forceinline Tuple *NewIntConst(const TupleType &type)
 {
     IntConstTuple *t = AllocateTuple<IntConstTuple>();
     t->opcode = 0x4f7;
-    t->type = type;
+    SetType(t, type);
     return t;
 }
 // Tuple::MakeIntConst (0x100ae7a0)
@@ -898,7 +905,7 @@ static __forceinline Tuple *MakeExit(tagFUNC *func)
     ExitTuple *t = AllocateTuple<ExitTuple>();
     t->opcode = 0x593;
     t->func = func;
-    t->line = State()->line;
+    t->line = CurrentLine();
     return t;
 }
 static __forceinline Tuple *MakeLabel(tagSYMBOL *sym)
@@ -968,7 +975,7 @@ static __forceinline Tuple *MakeJump(Tuple *label)
     branch->src = Tuple::UseLeaf(label);
     AppendMemRefRegs(branch, branch->src);
     AppendMemRefRegs(branch, branch->dst);
-    branch->line = State()->line;
+    branch->line = CurrentLine();
     return branch;
 }
 
@@ -1104,7 +1111,9 @@ static __forceinline tagRICHTYPE *FindRichTypeCold(unsigned id)
     RichTypeMap *types = State()->module->types;
     if (types) {
         RichTypeHash::iterator it = types->lower_bound(id);
-        if (it != types->end())
+        RichTypeHash::iterator last;
+        last._Ptr = types->End();
+        if (it != last)
             type = it._Ptr->_Myval.second;
         else
             type = 0;
@@ -1576,11 +1585,12 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
         case P1_EFFECT: {
             // the entry below the top (below two for a call that returns through memory) moves to the prelist of the top
             tagTUPSTACK *top = stack;
+            tagTUPSTACK *below = top->next;
             if (calleeKind > RDR_NORMAL) {
-                stack = top->next->next;
-                top->next->next = stack->next;
+                stack = below->next;
+                below->next = stack->next;
             } else {
-                stack = top->next;
+                stack = below;
                 top->next = stack->next;
             }
             stack->next = top;
@@ -1644,7 +1654,7 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
         case P1_SCOPE_END:
             if (nest > 1) {
                 PragmaTuple *t = MakePragma(0x599);
-                t->line = State()->line;
+                t->line = CurrentLine();
                 t->scope = State()->scope->id;
                 Push(&stack, t);
                 // the scope is done: the next one takes its place
@@ -1662,14 +1672,16 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
             if (Module()->hasRichTypes)
                 Op(stack->tail)->dst->richType = FindRichTypeInline(node->typeId);
             break;
-        case P1_FILE:
-            State()->fileName = node->sym->name;
-            State()->field_11550 = node->sym->field_c;
+        case P1_FILE: {
+            tagSYMBOL *file = node->sym;
+            State()->fileName = file->name;
+            State()->field_11550 = file->field_c;
             if (wcslen((const wchar_t *)State()->fileName) >= 0x104)
                 assert(VLINES_C, 0x74);
             State()->field_dcb0 = 0;
             State()->line = 0;
             break;
+        }
         case P1_ADDRESS: {
             Tuple *value = RdrTopStackDst(stack, 0, g_103ea4cc);
             if (stack->head->next) {
