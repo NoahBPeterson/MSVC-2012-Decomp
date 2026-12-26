@@ -1,4 +1,4 @@
-// build: /O2 /EHs-c-
+// build: ltcg /O2 /EHs-c-
 // RdrGetTuples (reader.obj): reads the expressions of a function from the front end's intermediate language, one node
 // at a time, and turns them into tuples. The operands that wait for their operator stand on a stack of tuple lists; the
 // end of a statement empties it into the function's list.
@@ -203,6 +203,8 @@ public:
     static Tuple *MakePragma(unsigned long);
     static Tuple *MakeTextConst(char *);
     static Tuple *MakeTmpIntrinsic(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Tuple *, unsigned short, Insert, Tuple *);
+    static Tuple *MakeTmpReg(TupleType);
+    static Tuple *MakeIntrinsic(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Tuple *, Tuple *, unsigned short, Insert, Tuple *);
     static Tuple *MakeTmpUnary(unsigned long, TupleType, Tuple *, Insert, Tuple *);
     static Tuple *MakeTmpVar(TupleType);
     static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
@@ -316,7 +318,7 @@ typedef RichTypeTable::_Mybase RichTypeHash;
 typedef std::_List_const_iterator<std::_List_val<std::_List_simple_types<std::pair<const unsigned, tagRICHTYPE *> > > > RichTypeIterator;
 // The original calls these two at most places.
 template<> RichTypeHash::iterator RichTypeHash::lower_bound(const unsigned &);
-template<> bool RichTypeIterator::operator!=(const _Myiter &) const;
+template<> __declspec(noinline) bool RichTypeIterator::operator!=(const _Myiter &right) const { return !(_Ptr == right._Ptr); }
 
 // The table of the front end's types, by number.
 struct RichTypeMap : RichTypeTable {
@@ -415,12 +417,17 @@ struct ReaderState {                                    // offsets and names cou
 // address of the thread's slot from there on and loads the block again at each use, as the original does. With one
 // accessor the count is about 8,500, and the block's address stays in a register.
 struct ThreadBlock { ReaderState state; };
-extern __declspec(thread) ThreadBlock tls_8;
-static __forceinline ThreadBlock *Block() { ThreadBlock *block = &tls_8; __assume(block != 0); return block; }
+// The thread's block of variables; it starts at 8. Defined here because the comparison counts from the start.
+struct ThreadArea {
+    int start[2];
+    ThreadBlock block;
+};
+__declspec(thread) ThreadArea tls_0;
+static __forceinline ThreadBlock *Block() { ThreadBlock *block = &tls_0.block; __assume(block != 0); return block; }
 static __forceinline ReaderState *State() { ThreadBlock *block = Block(); __assume(block != 0); ReaderState *state = &block->state; __assume(state != 0); return state; }
 // The module at work. The original reads it straight from the block in the helpers for types, and through State()
 // in the cases themselves.
-static __forceinline tagMOD *Module() { return tls_8.state.module; }
+static __forceinline tagMOD *Module() { return tls_0.block.state.module; }
 
 
 class ValidateNoWorkerWrite {};
@@ -565,7 +572,7 @@ template<> __declspec(noreturn) void TreeVector::_Xlen() const;
 // The part of the pool allocator without the pool's number: see RdrReadNextILExpression.
 template <class T> struct UTCPoolAllocatorBase {
     __forceinline UTCPoolAllocatorBase() {}
-    template <class U> static __declspec(noinline) void __stdcall construct(T *const p, U &&value) { new ((void *)p) T(std::forward<U>(value)); }
+    template <class U> static void __stdcall construct(T *const p, U &&value);
 };
 
 // The library's vector functions, the inlined ones.
@@ -578,10 +585,17 @@ struct TreeStack : TreeVector {
         if (p != 0)         // placement new's test
             *p = value;
     }
+    __forceinline static tagILTREE **At(tagILTREE **dest, int offset) { return (tagILTREE **)((char *)dest + offset); }
     __forceinline tagILTREE **MoveRange(tagILTREE **first, tagILTREE **last, tagILTREE **dest)
     {
-        for (; first != last; ++dest, ++first)
-            Construct(dest, *first);
+        // one pointer and the distance to the other, as in the original (0x1012b4c5)
+        if (first != last) {
+            int offset = (char *)first - (char *)dest;
+            do {
+                Construct(dest, *At(dest, offset));
+                ++dest;
+            } while (At(dest, offset) != last);
+        }
         return dest;
     }
     __forceinline void ReallocateInline(size_type count)
@@ -959,14 +973,27 @@ static __forceinline void AddToBranchList(LabelTuple *label, Tuple *branch)
     label->branches->tail = node;
     ++label->symbol->branchCount;
 }
+// The original reads the label's symbol twice and stores its count back even where 0 is added (0x1012b0ab). Not a volatile
+// access: one anywhere in the function keeps the lookups' keys from sharing a stack slot, and they share one there.
+static __forceinline tagSYMBOL *SymbolAgain(LabelTuple *label)
+{
+    tagSYMBOL *&symbol = label->symbol;
+    __assume(&symbol != 0);
+    return symbol;
+}
+static __forceinline int &CountOf(tagSYMBOL *symbol)
+{
+    int &count = symbol->branchCount;
+    __assume(&count != 0);
+    return count;
+}
 static __forceinline Tuple *MakeLabelRef(LabelTuple *label, int count)
 {
     CodeAddrTuple *t = AllocateTuple<CodeAddrTuple>();
     t->opcode = 0x506;
-    t->symbol = label->symbol;
-    // (Not volatile, though the original stores the count back even where 0 is added: one volatile access anywhere in the
-    // function keeps the lookups' keys from sharing a stack slot, and they share one in the original.)
-    label->symbol->branchCount += count;
+    t->symbol = SymbolAgain(label);
+    tagSYMBOL *symbol = SymbolAgain(label);
+    symbol->branchCount = CountOf(symbol) + count;
     return t;
 }
 // Whether the kind is one of a set, as the mask itself (docs/codegen.md)
@@ -1109,10 +1136,105 @@ static __forceinline Tuple *Generate(tagTUPSTACK *s, Tuple *where)
 // The value a tuple stands for: a leaf itself, or the result of an instruction.
 static __forceinline Tuple *Result(Tuple *t) { return IsKind(t->kind, LEAVES) ? t : Op(t)->dst; }
 
+// Bodies of callees, stand-ins that do what the callers below need to know: which registers and which memory the callee
+// leaves alone, and which arguments it does not read. The link of the original knew the real ones.
+template<> __declspec(noinline) RichTypeHash::iterator RichTypeHash::lower_bound(const unsigned &_Keyval)
+{
+    size_t h = 0x811c9dc5;
+    for (unsigned i = 0; i < sizeof(_Keyval); ++i) h = 0x1000193 * (h ^ ((const unsigned char *)&_Keyval)[i]);
+    size_type b = (size_type)h & _Mask;
+    if (_Maxidx <= b) b -= (_Mask >> 1) + 1;
+    for (_Unchecked_iterator w = _Begin(b); w != _End(b); ++w)
+        if (w->first == _Keyval) return _Make_iter(w);
+    return end();
+}
+
+__declspec(noinline) void Tuple::Unlink(Tuple *t)
+{
+    if (t->prev)
+        t->prev->next = t->next;
+    if (t->next)
+        t->next->prev = t->prev;
+    t->prev = 0;
+    t->next = 0;
+}
+
+__declspec(noinline) void Tuple::InsertListAfter(Tuple *where, Tuple *list, Tuple *tail)
+{
+    Tuple *after = where->next;
+    where->next = list;
+    list->prev = where;
+    if (!after)
+        return;
+    if (!tail) {
+        tail = list;
+        while (Tuple *next = tail->next)
+            tail = next;
+    }
+    tail->next = after;
+    after->prev = tail;
+}
+
+__declspec(noinline) Tuple *Tuple::MakeTmpIntrinsic(unsigned long op, TupleType type, Tuple *a, Tuple *b, Tuple *c,
+                               Tuple *, unsigned short number, Insert insert, Tuple *where)
+{
+    Tuple *dest = MakeTmpReg(type);
+    Tuple *instr = MakeIntrinsic(op, type, dest, a, b, c, 0, number, insert, where);
+    SymOf(dest)->definition = instr;
+    return instr;
+}
+
+__declspec(noinline) void RdrTopStackMerge(tagTUPSTACK **stack, Tuple **left, Tuple **right, int keep)
+{
+    if (!keep)
+        *right = (*stack)->tail;
+    Tuple *code = (*stack)->head->next;
+    *stack = (*stack)->next;
+    if (!keep)
+        *left = (*stack)->tail;
+    if (code) {
+        (*stack)->tail->next = code;
+        (*stack)->tail = code;
+    }
+}
+
+void ReaderOpaque();
+__declspec(noinline) void RdrPragma(tagFUNC *a0, tagTUPSTACK **a1, tagNODE *a2, Tuple **a3)
+{
+    unsigned key = (unsigned)a0 ^ (unsigned)a2;
+    ReaderOpaque();
+    Tuple::InsertListAfter(*a3, (*a1)->head, (*a1)->tail);
+    Tuple::MakeTmpIntrinsic(0x50d, g_103ea4bc, *a3, *a3, *a3, 0, (unsigned short)key, (Tuple::Insert)a2, *a3);
+    (*a1)->flags ^= (unsigned short)(key ^ key >> 16);
+    *a1 = (*a1)->next;
+    if (key & 2) *a3 = (*a3)->next;
+}
+// As in the reader's other operators, which do not keep the values: the link must not take `keep` for a constant.
+Tuple *MergeOperands(tagTUPSTACK **stack)
+{
+    Tuple *left, *right;
+    RdrTopStackMerge(stack, &left, &right, 0);
+    left->next = right;
+    return left;
+}
+
+// (the matched text is src/typeSysInterface/get_type.cpp, 0x10135190)
+__declspec(noinline) tagRICHTYPE *TypeSystem::GetType(tagMOD *module, unsigned id)
+{
+    tagRICHTYPE *result = 0;
+    RichTypeMap *types = module->types;
+    if (types) {
+        RichTypeHash::iterator it = types->lower_bound(id);
+        if (it._Ptr != types->End())
+            result = it._Ptr->_Myval.second;
+    }
+    return result;
+}
+
 // The module, read again: the original does not keep it from the test for rich types.
 static __forceinline tagMOD *ModuleAgain()
 {
-    tagMOD *&module = tls_8.state.module;
+    tagMOD *&module = tls_0.block.state.module;
     __assume(&module != 0);
     return module;
 }
@@ -1133,7 +1255,7 @@ static __forceinline tagRICHTYPE *FindRichType(unsigned id)
 // The same with the comparison of the iterators called
 static __forceinline tagRICHTYPE *FindRichTypeCold(unsigned id)
 {
-    tagRICHTYPE *type;
+    tagRICHTYPE *type = 0;
     RichTypeMap *types = State()->module->types;
     if (types) {
         RichTypeHash::iterator it = types->lower_bound(id);
@@ -1143,8 +1265,6 @@ static __forceinline tagRICHTYPE *FindRichTypeCold(unsigned id)
             type = it._Ptr->_Myval.second;
         else
             type = 0;
-    } else {
-        type = 0;
     }
     return type;
 }
@@ -1207,7 +1327,7 @@ static __forceinline void RecordUnsafeCast(tagFUNC *func, tagNODE *node)
 }
 
 // The value the address on top of the stack points at
-static __forceinline void Dereference(tagTUPSTACK *s, TupleType type, int flags)
+static __forceinline void Dereference(tagTUPSTACK *s, int flags, TupleType type)
 {
     Tuple *value = RdrTopStackDst(s, 0, type);
     if (((value->flags & 0x80) || (IsKind(value->kind, SYMBOL_LEAVES) && (SymOf(value)->field_a & 0x40))) && !(flags & 0x1000)) {
@@ -1217,8 +1337,9 @@ static __forceinline void Dereference(tagTUPSTACK *s, TupleType type, int flags)
         RdrAddCvts(&value, type, &s->tail);
     }
     if (!(value->operandFlags & 0x40)) {
-        LinkListAfter(s->tail, value);
-        s->tail = value;
+        Tuple *list = value;
+        LinkListAfter(s->tail, list);
+        s->tail = list;
     }
 }
 
@@ -1282,7 +1403,7 @@ static __forceinline bool HasExcept(tagTUPSTACK *s)
     return false;
 }
 
-// @ 0x10129be0 open 82% regalloc: and block order; 633 of 719 blocks have the original's instructions with choices forced; what is known, tried and left, with the forced lines: docs/handoff/10129be0/README.md
+// @ 0x10129be0 open 82% regalloc: and block order; with choices forced 743 of 773 blocks have the original's instructions; what is known, tried and left, with the forced lines: docs/handoff/10129be0/README.md
 Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cur, int nest, int emitPragma)
 {
     tagTUPSTACK *stack = *pstack;
@@ -1321,21 +1442,24 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
         case P1_XOR:
         case P1_AND:
         case P1_OR:
-        case P1_DIV:
+        case P1_DIV: {
+            unsigned long opcode;
             switch (node->op) {
-            case P1_ADD: RdrBinaryOp(&stack, 0x52c, 0); break;
-            case P1_SUB: RdrBinaryOp(&stack, 0x52d, 0); break;
-            case P1_MUL: RdrBinaryOp(&stack, 0x52e, 0); break;
-            case P1_SHL: RdrBinaryOp(&stack, 0x534, 0); break;
-            case P1_SHR: RdrBinaryOp(&stack, 0x535, 0); break;
-            case P1_MOD: RdrBinaryOp(&stack, 0x530, 0); break;
-            case P1_XOR: RdrBinaryOp(&stack, 0x537, 0); break;
-            case P1_AND: RdrBinaryOp(&stack, 0x531, 0); break;
-            case P1_OR: RdrBinaryOp(&stack, 0x532, 0); break;
-            case P1_DIV: RdrBinaryOp(&stack, 0x533, 0); break;
+            case P1_ADD: opcode = 0x52c; break;
+            case P1_SUB: opcode = 0x52d; break;
+            case P1_MUL: opcode = 0x52e; break;
+            case P1_SHL: opcode = 0x534; break;
+            case P1_SHR: opcode = 0x535; break;
+            case P1_MOD: opcode = 0x530; break;
+            case P1_XOR: opcode = 0x537; break;
+            case P1_AND: opcode = 0x531; break;
+            case P1_OR: opcode = 0x532; break;
+            case P1_DIV: opcode = 0x533; break;
             default: __assume(0);
             }
+            RdrBinaryOp(&stack, opcode, 0);
             break;
+        }
         case P1_NEG:
             RdrUnaryOp(&stack, 0x516);
             break;
@@ -1420,7 +1544,8 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
                 label->flags |= 2;
                 if (!State()->exceptTail) {
                     State()->exceptTail = label;
-                    Op(State()->exceptParent)->list = State()->exceptTail;
+                    Tuple *first = State()->exceptTail;
+                    Op(State()->exceptParent)->list = first;
                 } else {
                     State()->exceptTail->next = label;
                     label->prev = State()->exceptTail;
@@ -1439,7 +1564,7 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
                 if ((1 << base & 0x1e) && base != 3 && base != 4)
                     RdrCheckLongAddrAux(t, 0);
             }
-            Dereference(stack, node->type, node->flags);
+            Dereference(stack, node->flags, node->type);
             SetRichType(stack, node);
             if (WpaBUPass)
                 RecordUnsafeCast(func, node);
@@ -1512,7 +1637,8 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
                 condition = TupCCInverse[condition];
             Tuple *value = RdrTopStackDst(stack, 1, g_103ea4cc);
             value->resultCondition = 0;
-            Tuple *branch = Tuple::MakeBranch(0x546, condition, tuple, value, SymOf(value)->definition,
+            tagSYM *sym = SymOf(value);
+            Tuple *branch = Tuple::MakeBranch(0x546, condition, tuple, value, sym->definition,
                                               Tuple::InsertListAfter, stack->tail);
             bool inverted = value->inverted;
             branch->branchInverted = inverted;
@@ -1638,12 +1764,13 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
             if (stack->prelist)
                 RdrInsertPrelist(stack);
             Tuple *block = Tuple::MakeBlock();
-            Tuple *end = RdrTupStackGen(stack, block);
-            if (block->next)
+            tuple = RdrTupStackGen(stack, block);
+            if (block->next) {
                 LinkListAfter(stack->head, block->next);
-            else
-                end = stack->head;
-            stack->tail = end;
+                stack->tail = tuple;
+            } else {
+                stack->tail = stack->head;
+            }
             Tuple::Free(block);
             if (stack->postlist)
                 RdrAppendPostList(stack);
@@ -2010,7 +2137,7 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
                 t->field_24 = 1;
                 Tuple::InsertListAfter(cur, t, 0);
                 cur = t;
-                tls_8.state.statementScope = 0;
+                tls_0.block.state.statementScope = 0;
             }
         } else if (done) {
             break;
@@ -2018,4 +2145,10 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
     }
     *pstack = stack;
     return cur;
+}
+
+// As the DLL's own callers: with a pragma around each statement.
+Tuple *ReadBody(tagILMAP *il, tagFUNC *func, tagTUPSTACK **stack, Tuple *cur, int nest, int emitPragma)
+{
+    return RdrGetTuples(il, func, stack, cur, nest, emitPragma);
 }
