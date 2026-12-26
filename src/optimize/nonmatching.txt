@@ -1,2 +1,2 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100aca70  open  88% regalloc: whole body, compared path by path. With lines.txt of docs/handoff/100aca70 forced 448 of 473 blocks have the original's instructions, 412 also its registers and slots. Left: registers and stack slots, the order of single instructions, some shared exits
+100aca70  open  88% regalloc: whole body, compared path by path. With lines.txt of docs/handoff/100aca70 forced 453 of 473 blocks have the original's instructions, 424 also its registers and slots. Left: registers and stack slots, the order of single instructions, some shared exits

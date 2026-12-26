@@ -585,6 +585,12 @@ static __forceinline unsigned char RelationOf(Tuple *parent)
     return State()->statement->condition;
 }
 
+// The condition code of the branch whose tree this is.
+static __forceinline void SetCondition(unsigned char relation)
+{
+    tls_0.opt.statement->condition = relation;
+}
+
 // Do the two values of a question differ for certain? An address is never 0.
 static __forceinline bool AreDifferentConsts(Tuple *yes, unsigned char yesKind, Tuple *no)
 {
@@ -614,7 +620,7 @@ static __forceinline bool FoldRelation(Tuple *question, Tuple *yes, unsigned cha
     return true;
 }
 
-// @ 0x100aca70 open 88% regalloc: whole body, compared path by path. With lines.txt of docs/handoff/100aca70 forced 448 of 473 blocks have the original's instructions, 412 also its registers and slots. Left: registers and stack slots, the order of single instructions, some shared exits
+// @ 0x100aca70 open 88% regalloc: whole body, compared path by path. With lines.txt of docs/handoff/100aca70 forced 453 of 473 blocks have the original's instructions, 424 also its registers and slots. Left: registers and stack slots, the order of single instructions, some shared exits
 Tuple *OptPeeps(Tuple *t, Tuple *parent)
 {
     if (IS_LEAF(t))
@@ -1052,7 +1058,7 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
                             else {
                                 if (tls_0.opt.pogo)
                                     PogoFixCBranch(tls_0.opt.statement, TupCCInverse[relation]);
-                                Thread()->opt.statement->condition = TupCCInverse[relation];
+                                SetCondition(TupCCInverse[relation]);
                             }
                             break;
                         }
@@ -1094,7 +1100,7 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
                             parent->relation = result;
                             Tuple::ReplaceSrc(parent, t, compare);
                         } else {
-                            Thread()->opt.statement->condition = result;
+                            SetCondition(result);
                             Tuple::RemoveFromCondSetterList(tls_0.opt.statement, t);
                             Tuple::MakeCondSetterList(tls_0.opt.statement, compare);
                             Tuple::Free(t);
