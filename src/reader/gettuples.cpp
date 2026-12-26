@@ -332,7 +332,8 @@ struct RichTypeMap : RichTypeTable {
     };
     __forceinline Where FindEntry(const unsigned &id)
     {
-        const unsigned char *bytes = (const unsigned char *)&id;
+        const unsigned key = id;                        // the original keeps the number and a copy in memory
+        const unsigned char *bytes = (const unsigned char *)&key;
         unsigned hash = 0x811c9dc5;
         hash = 0x1000193 * (hash ^ bytes[0]);
         hash = 0x1000193 * (hash ^ bytes[1]);
