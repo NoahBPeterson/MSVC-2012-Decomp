@@ -1,7 +1,9 @@
 claim: 0x________
 
 <!-- One line above per function, or several addresses on a line: that is your claim. At most 2 at a time;
-     when they match, claim 2 more in this same pull request. A claim without work for 2 hours is free again. It may hold any number of functions. -->
+     when they match, claim 2 more in this same pull request. It may hold any number of functions.
+     A claim holds for 2 hours. Then push what you have, with notes: anybody may finish it from there, unless you say here
+     that you are close. -->
 
 ## What wrote the code
 
