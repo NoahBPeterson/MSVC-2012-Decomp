@@ -94,6 +94,7 @@ public:
     __forceinline unsigned char Kind() const { unsigned char value = kind; __assume(this != 0); return value; }
     __forceinline unsigned Bits() const { unsigned value = type.bits; __assume(this != 0); return value; }
     __forceinline __int64 Ival() const { __int64 value = ival; __assume(this != 0); return value; }
+    __forceinline Tuple *Src() { Tuple *&value = src; __assume(&value != 0); return value; }
     __forceinline tagSYM *Sym() { tagSYM *&value = sym; __assume(&value != 0); return value; }
     __forceinline Tuple *Next() { Tuple *&value = next; __assume(&value != 0); return value; }
 
@@ -593,7 +594,7 @@ static __forceinline bool FoldRelation(Tuple *question, Tuple *yes, Tuple *no, T
     return true;
 }
 
-// @ 0x100aca70 open 89% regalloc: whole body, compared path by path. With lines.txt of docs/handoff/100aca70 forced 423 of 473 blocks have the original's instructions, 390 also its registers and slots. Left: registers and stack slots, the order of single instructions, some shared exits
+// @ 0x100aca70 open 89% regalloc: whole body, compared path by path. With lines.txt of docs/handoff/100aca70 forced 432 of 473 blocks have the original's instructions, 403 also its registers and slots. Left: registers and stack slots, the order of single instructions, some shared exits
 Tuple *OptPeeps(Tuple *t, Tuple *parent)
 {
     if (IS_LEAF(t))
@@ -920,7 +921,7 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
             t->opcode = MapOpcode(OPAND);               // x % 2^n -> x & (2^n - 1)
             next->ival = Tuple::FixIval(next->ival - 1, type);
             tls_0.opt.changed = 1;
-            return t;
+            break;
         }
         break;
     }
@@ -971,7 +972,24 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
         }
         if (next->kind != KIND_INT_CONST)
             return t;
-        if (next->ival < t->type.Size() * 8) {
+        // Every bit is shifted out.
+        if (next->ival >= t->type.Size() * 8) {
+            if (t->opcode == OPSHR && IsSigned(t->type)) {
+                Tuple::ReplaceSrc(t, next, Tuple::MakeIntConst(t->type, t->type.Size() * 8 - 1));
+                tls_0.opt.changed = 1;
+                break;
+            } else {
+                Tuple *zero = Tuple::MakeIntConst(t->type, 0);
+                OptHoistOutSideEffect(t);
+                if (parent)
+                    Tuple::ReplaceSrc(parent, t, zero);
+                else
+                    Tuple::Free(t);
+                t = zero;
+                tls_0.opt.changed = 1;
+                break;
+            }
+        } else {
             Tuple *folded = OptFoldShifts(src, 0, t, parent);
             if (folded) {
                 t = folded;
@@ -980,22 +998,6 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
             }
             OptPushCstMask(t, src, OptAndMask(t));      // the bits that are shifted out need not be computed
             return t;
-        }
-        // Every bit is shifted out.
-        if (t->opcode == OPSHR && IsSigned(t->type)) {
-            Tuple::ReplaceSrc(t, next, Tuple::MakeIntConst(t->type, t->type.Size() * 8 - 1));
-            tls_0.opt.changed = 1;
-            return t;
-        } else {
-            Tuple *zero = Tuple::MakeIntConst(t->type, 0);
-            OptHoistOutSideEffect(t);
-            if (parent)
-                Tuple::ReplaceSrc(parent, t, zero);
-            else
-                Tuple::Free(t);
-            t = zero;
-            tls_0.opt.changed = 1;
-            break;
         }
 
     case OPAND:
@@ -1088,9 +1090,9 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
                         Tuple *dst = compare->dst;
                         SET_DEFINITION(dst->Sym(), compare);
                         Tuple *first;
-                        if (!IS_LEAF(parent->src->next) || !IS_LEAF(parent->src->next->next)
-                            || (first = parent->src, !MscIsQuestionable(parent->type, compare, first->Next(), first->Next()->Next(),
-                                                  TupCCInverse[result], 0, false)))
+                        if (!IS_LEAF(parent->Src()->Next()) || !IS_LEAF(parent->Src()->Next()->Next())
+                            || (first = parent->src, !MscIsQuestionable(parent->type, compare, first->next, first->Next()->Next(),
+                                                                      TupCCInverse[result], 0, false)))
                             return t;
                     }
                     if (tls_0.opt.pogo && !parent)
