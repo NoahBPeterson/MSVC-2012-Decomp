@@ -5,7 +5,7 @@ proven. State of `src/optimize/subq_100aca70.cpp` with `lines.txt` forced, built
 
 | blocks with the original's instructions | also its registers and stack slots | bytes |
 |---|---|---|
-| 453 of 473 | 424 | 8521 of 8,555 |
+| 455 of 473 | 429 | 8505 of 8,555 |
 
 A block is what stands between two jump targets or jumps of the original. Both flow graphs are walked in step from the
 entry, so block order and copied endings do not count.
@@ -21,7 +21,7 @@ entry, so block order and copied endings do not count.
   `bi@N.0=0:0:0` marks a loop that the original tests at its head only (it jumps back to one test).
 * `frame`: the original aligns its stack (`and esp, -8`).
 * `cse`: the address of the inner type in `CanSkipConvert` is not kept in a register of its own.
-* `prio`, `reg`: 13 lines that put values into the original's registers. The names `t1234` and the numbers `#k` fit this
+* `prio`, `reg`: 10 lines that put values into the original's registers. The names `t1234` and the numbers `#k` fit this
   text only.
 * `layout`: the block order, by block number. It fits this text only.
 
@@ -32,6 +32,6 @@ before a recursive call. What the original has there is not known.
 Blocks that differ:
 
 ```
-100aca70 100aca8d 100acb93 100acba7 100acbb6 100accdc 100ad3b6 100adc40 100adc5e 100adcbb 100add1f 100add22
-100addc0 100adfd5 100ae0ca 100ae1a8 100ae3aa 102af3a1 102af475 102af506
+100acb93 100acba7 100accdc 100ad3b6 100adac6 100adc40 100adcbb 100add1f 100add22 100addc0 100adfb4 100adfd5
+100ae0ca 102af261 102af285 102af3a1 102af475 102af506
 ```

@@ -277,7 +277,19 @@ int CompareReals(const s_realt *a, const s_realt *b)
 {
     return _FMcompare(4, a, b) ? -1 : _FMcompare(2, a, b);
 }
-extern "C" __declspec(noalias) int __cdecl _FMdiv(const s_realt *a, const s_realt *b, s_realt *out, int round);
+// Stand-in for the one in src/fmath/real.cpp, with the store of _FMput in line: it writes the one result and no more.
+extern "C" __declspec(noinline) int __cdecl _FMdiv(const s_realt *a, const s_realt *b, s_realt *out, int round)
+{
+    volatile double stored = b->value;
+    double divisor = stored;
+    if (divisor == 0)
+        return 1;
+    stored = a->value;
+    short precision = a->precision >= b->precision ? a->precision : b->precision;
+    out->value = stored / divisor;
+    out->precision = precision;
+    return round;
+}
 enum { FM_EQUAL = 1 };
 
 // src/optimize/hasconst.cpp
@@ -287,6 +299,15 @@ __declspec(noinline) Tuple *OptHasConst(Tuple *list)
         if (list->kind == 7 || list->kind == 8)
             return list;
     return 0;
+}
+// src/tuple/leaf_constructors.cpp
+__declspec(noinline) Tuple *Tuple::MakeFloatConst(TupleType type, s_realt *value)
+{
+    Tuple *t = (Tuple *)getmem(8, sizeof(Tuple));
+    t->opcode = MapOpcode(0x4f9);
+    t->type = type;
+    t->real = *value;
+    return t;
 }
 // src/tuple/transfersrcs.cpp
 __declspec(noinline) void Tuple::TransferSrcs(Tuple *to, Tuple *from)
@@ -620,7 +641,7 @@ static __forceinline bool FoldRelation(Tuple *question, Tuple *yes, unsigned cha
     return true;
 }
 
-// @ 0x100aca70 open 88% regalloc: whole body, compared path by path. With lines.txt of docs/handoff/100aca70 forced 453 of 473 blocks have the original's instructions, 424 also its registers and slots. Left: registers and stack slots, the order of single instructions, some shared exits
+// @ 0x100aca70 open 87% regalloc: whole body, compared path by path. With lines.txt of docs/handoff/100aca70 forced 455 of 473 blocks have the original's instructions, 429 also its registers and slots. Left: registers and stack slots, the order of single instructions, some shared exits
 Tuple *OptPeeps(Tuple *t, Tuple *parent)
 {
     if (IS_LEAF(t))
@@ -796,7 +817,6 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
                 t = OptPeeps(t, parent);
                 t = OptInsertUnary(OPNEG, t, parent);
                 // OptInsertUnary never returns 0. Measured: without this `parent` and its /GS copy become two values.
-                __assume(t != 0);
                 return OptPeeps(t, parent);
             }
             if (src->kind == KIND_INT_CONST) {
@@ -806,7 +826,6 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
                     t = OptPeeps(t, parent);
                     t = OptInsertUnary(OPNEG, t, parent);
                     // as in the case above
-                    __assume(t != 0);
                     return OptPeeps(t, parent);
                 }
                 if (IsUnsigned(src->type)
