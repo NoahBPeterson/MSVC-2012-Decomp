@@ -318,7 +318,11 @@ static __forceinline ReaderState *State()
 }
 
 class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
+template<class T, class V> class AccessControlled {
+public:
+    T value;
+    __forceinline operator T() const { return value; }
+};
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 extern AccessControlled<int, ValidateNoWorkerWrite> DebugCallSiteInfo;
 extern AccessControlled<int, ValidateNoWorkerWrite> DeferredDiagnosticPragma;
@@ -845,11 +849,16 @@ static __forceinline int InDPStubProcessing()
 // Is there an intrinsic 0xde in the code below the top of the stack?
 static __forceinline int HasPendingCopy(tagTUPSTACK *stack)
 {
+    tagTUPSTACK *s = stack->next;
+    if (!s)
+        return 0;
     int found = 0;
-    for (tagTUPSTACK *s = stack->next; s; s = s->next)
+    do {
         for (Tuple *t = s->head; t; t = t->next)
             if (t->kind == KIND_INTRINSIC && IntrinsicOf(t) == 0xde)
                 found = 1;
+        s = s->next;
+    } while (s);
     return found;
 }
 // Does the library's function have to be there although the intrinsic may be expanded?
@@ -988,7 +997,7 @@ static __forceinline int HasCopiedArgument(Tuple *call)
     return 0;
 }
 
-// @ 0x1014a5a0 open 81% other: with a guessed profile and some registers forced (docs/handoff/1014a5a0) 556 of 599 blocks have the original instructions, 542 also its registers; what is left is listed there
+// @ 0x1014a5a0 open 81% other: with a guessed profile and some registers forced (docs/handoff/1014a5a0) 565 of 599 blocks have the original instructions, 554 also its registers; what is left is listed there
 void RdrFunction(tagILMAP *ilmap, tagTUPSTACK **pstack, tagNODE *node, int nest, tagFUNC *func, int funcKind,
                  tagSYMBOL *funcSym, int thisOffset, tagRICHTYPE *devirtType, long devirtOffset, tagSYMBOL *devirtSym)
 {
@@ -1024,7 +1033,9 @@ void RdrFunction(tagILMAP *ilmap, tagTUPSTACK **pstack, tagNODE *node, int nest,
     case RFT_CONSTRUCTOR:
     case RFT_THUNK: {
         AppendList(stack, RdrTopStackDst(stack, 0, g_103ea4cc));
-        if (!NoExtraOPextractOnOPmfunc.value)
+        // Read through the operator: with the member read directly, c2 moves the read in front of the store before it. The
+        // same at the second test of WpaBUPass below.
+        if (!NoExtraOPextractOnOPmfunc)
             RdrUnextract(stack, &align, &symbolAlign);
         if (thisOffset) {
             RdrTupStackPush(&stack, Tuple::MakeIntConst(g_103ea4bc, thisOffset));
@@ -1179,7 +1190,7 @@ void RdrFunction(tagILMAP *ilmap, tagTUPSTACK **pstack, tagNODE *node, int nest,
                 else
                     site = state->callSites++;
                 call->callSite = site;
-                if (WpaBUPass.value && !(caller->flags_b3 & 2))
+                if (WpaBUPass && !(caller->flags_b3 & 2))
                     ECGAddVirtualCallSite(caller, devirtType, devirtOffset, devirtSym, site);
             }
         }

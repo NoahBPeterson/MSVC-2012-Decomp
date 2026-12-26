@@ -3,12 +3,12 @@
 Source: `src/reader/subq_1014a5a0.cpp`. It began as chaosen3's text (#932). `lines.txt` beside this file holds the c2force
 lines of the best build so far: a guessed profile, the 8-aligned frame and the registers found up to now.
 
-| 2026-12-26 17:35 | |
+| 2026-12-26 17:50 | |
 |---|---|
 | size of the original | 9,827 bytes: 8,341 hot, 1,486 cold; 413 branches |
-| blocks with the original's instructions, registers and stack slots left out | 556 of 599 |
-| the same with the original's registers | 542 |
-| the same with the original's stack slots | 449 |
+| blocks with the original's instructions, registers and stack slots left out | 565 of 599 |
+| the same with the original's registers | 554 |
+| the same with the original's stack slots | 461 |
 
 Build it with the lines (from c2scope):
 
@@ -41,6 +41,9 @@ Build it with the lines (from c2scope):
   arm at 0x1014c406 change nothing there, and fewer calls to symbols break 50 blocks and more.
 * 39 of 165 lines were taken out again because they had come to do harm; `t7580` first and in `eax` is new.
 
+* The loop that looks for a list's end (`LinkListAfter`) tests only at its head in the original (0x1014c586, 0x1014c5f9, 0x102b54c2):
+  `bi@9.0=0:0:0` in its three `counts` lines. Five blocks came right with it.
+
 How blocks are paired and compared, and in which order to work: `docs/codegen.md`, "A large function, block by block".
 
 ## What the original knew of its callees
@@ -60,6 +63,18 @@ The link sees the callees. Four things in the original follow from that:
   second test of the entry (0x1014b01b).
 
 ## What is left
+
+Next to look at, with what is known:
+
+* `HasPendingCopy` (0x1014c53c, 0x1014c567, 0x102b50f5): the flag should be in `esi`, taken from `stack`, which is read again
+  behind the loop. The text is right now (the flag becomes 0 behind the null test). c2 gives the flag `eax`, which is free but for
+  the compare with 0xde in the cold piece. It steals a register only when the coverage of a partly free one is "lousy"
+  (`src/ncolor/coverage.cpp`, `improve.cpp`). `prio F _found$1 first` with `reg F _found$1#1 esi` repairs 0x1014c53c and 0x102b50f5,
+  but then `stack` is loaded at 0x1014a7f6 instead of behind the loop. Five guesses at the loop's counts did not help.
+* A read of a global switch moves in front of a store when the member is read directly; read through the class's operator
+  it stays (0x1014b143, 0x1014bd5b, 0x1014c015). Two places are written so. Written so everywhere, c2 drops the profile: each call of
+  the operator takes four counters, and the numbers behind it shift. Not tried again since.
+
 
 1. Registers. The long-lived ones are placed: `call` in `ebx`, `type` in `edi`, `stack` in `esi` first and in `edi` from
    0x1014a9e2 on, the call's kind at 0x1014aadb in `esi`. The constant 1 is one value for the whole function, `t7695`, which c2 places

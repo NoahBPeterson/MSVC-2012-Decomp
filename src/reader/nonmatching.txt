@@ -1,2 +1,2 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-1014a5a0  open  81% other: with a guessed profile and some registers forced (docs/handoff/1014a5a0) 556 of 599 blocks have the original instructions, 542 also its registers; what is left is listed there
+1014a5a0  open  81% other: with a guessed profile and some registers forced (docs/handoff/1014a5a0) 565 of 599 blocks have the original instructions, 554 also its registers; what is left is listed there
