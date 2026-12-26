@@ -1232,7 +1232,8 @@ static __forceinline bool IsShortCircuitValue(tagTUPSTACK *s, Tuple *value)
 {
     if (!value || !IsKind(value->kind, SYMBOL_LEAVES) || SymOf(value)->kind != 3 || SymOf(value)->definition)
         return false;
-    if (s->tail->kind != KIND_BLOCK || !s->prelist)
+    unsigned char kind = s->tail->kind;
+    if (kind != KIND_BLOCK || !s->prelist)
         return false;
     Tuple *end = s->prelist->tail;
     if (end->kind != KIND_LABEL)
@@ -1777,8 +1778,11 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
         case P1_SUB_BASE: {
             RdrBinaryOp(&stack, 0x52d, 1);
             Tuple *t = stack->tail;
-            if (t->opcode == 0x52d && Op(t)->src->kind == KIND_INTCONST)
-                RdrRemoveBaseComp(t);
+            if (t->opcode == 0x52d) {
+                unsigned char kind = Op(t)->src->kind;
+                if (kind == KIND_INTCONST)
+                    RdrRemoveBaseComp(t);
+            }
             break;
         }
         case P1_EXCEPT_8D: {
