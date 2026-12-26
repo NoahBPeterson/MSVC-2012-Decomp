@@ -685,22 +685,24 @@ static __forceinline bool RemoveWrittenRegs(Tuple *t, tagSYM *g, tagSYM *&prevGr
                     return true;
                 }
             }
-            if (prevMember)
-                prevMember->nextMember = nextMember;
-            else if (nextMember) {
+            if (!prevMember) {
+                if (!nextMember) {
+                    if (prevGroup)
+                        prevGroup->nextGroup = nextGroup;
+                    else
+                        groups = nextGroup;
+                    return false;
+                }
                 if (prevGroup)
                     prevGroup->nextGroup = nextMember;
                 else
                     groups = nextMember;
                 nextMember->nextGroup = nextGroup;
                 g = nextMember;
-            } else {
-                if (prevGroup)
-                    prevGroup->nextGroup = nextGroup;
-                else
-                    groups = nextGroup;
-                return false;
+                member = nextMember; // a step of its own: with one step for all three ways, `g` is loaded in another place
+                continue;
             }
+            prevMember->nextMember = nextMember;
         } else
             prevMember = member;
         member = nextMember;
@@ -817,7 +819,7 @@ static __forceinline bool LoadsImmed(Tuple *t, tagSYM *groups, int inRegion, Tup
         groups = AddToGroups(groups, (reg), (source)); \
     } while (0)
 
-// @ 0x1013fa90 open 85% built for speed with the profile in the original; loop ends as in the original; with counts (some of them chosen, not measured), a block order and other choices given, only the place of one reload differs (1013fd06)
+// @ 0x1013fa90 open 85% built for speed with the profile in the original; loop ends as in the original; with counts (some of them chosen, not measured), and other choices given, the member loop has the original's loads; the block order and the homes of two variables are still to be fitted
 void MscClean(tagFUNC *func)
 {
     tagSYM *groups = 0;

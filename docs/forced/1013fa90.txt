@@ -1,5 +1,10 @@
 # MscClean (src/misc/clean.cpp, 0x1013fa90): NOT PROVEN. The function is open; these are the lines so far, for whoever goes on.
 #
+# NEWS (26 December 2026, evening): the place of the reload described below is settled by the source. The arm that makes
+# `nextMember` the group's head steps to the next member itself (`member = nextMember; continue;`). The two other ways then
+# meet in a block of their own, and c2 loads `g` at the end of that block (1013fd06), with g in ecx and nothing left over.
+# The lines and the block order below still belong to the text BEFORE that change and have to be fitted to the new one.
+#
 # With them, and with the block order below in the marker, the text on main (26 December 2026) has the original's size
 # (6132 bytes) and block order; 139 bytes differ. The cause: `g` is loaded at the start of the block at 1013fd00, the
 # original loads it at its end (1013fd06), and so 101407db has a load of its own here. The rest that differs is the shift of

@@ -1,2 +1,2 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-1013fa90  open  85% built for speed with the profile in the original; loop ends as in the original; with counts (some of them chosen, not measured), a block order and other choices given, only the place of one reload differs (1013fd06)
+1013fa90  open  85% built for speed with the profile in the original; loop ends as in the original; with counts (some of them chosen, not measured), and other choices given, the member loop has the original's loads; the block order and the homes of two variables are still to be fitted
