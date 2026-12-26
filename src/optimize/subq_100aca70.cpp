@@ -90,7 +90,8 @@ public:
     char field_39[3];
     unsigned char relation;         // +0x3c of a question: its condition code
 
-    // Each of these is a read of its own: equal ones are not merged (docs/codegen.md, "Reading fields").
+    // Each of these is a read of its own: equal ones are not merged (docs/codegen.md, "Reading fields"). What the
+    // __assume says holds anyway. Used where the original loads a field again; how it wrote these reads is not known.
     __forceinline unsigned char Kind() const { unsigned char value = kind; __assume(this != 0); return value; }
     __forceinline unsigned Bits() const { unsigned value = type.bits; __assume(this != 0); return value; }
     __forceinline __int64 Ival() const { __int64 value = ival; __assume(this != 0); return value; }
@@ -574,27 +575,35 @@ static __forceinline unsigned char RelationOf(Tuple *parent)
 }
 
 // Do the two values of a question differ for certain? An address is never 0.
-static __forceinline bool AreDifferentConsts(Tuple *yes, Tuple *no)
+static __forceinline bool AreDifferentConsts(Tuple *yes, unsigned char yesKind, Tuple *no)
 {
-    return (yes->kind == KIND_INT_CONST && no->kind == KIND_INT_CONST && yes->Ival() != no->Ival())
-        || (no->kind == KIND_CODE_ADDR && yes->kind == KIND_INT_CONST && yes->ival == 0)
-        || (yes->kind == KIND_CODE_ADDR && no->kind == KIND_INT_CONST && no->ival == 0);
+    return (yesKind == KIND_INT_CONST && no->kind == KIND_INT_CONST && yes->Ival() != no->Ival())
+        || (no->kind == KIND_CODE_ADDR && yesKind == KIND_INT_CONST && yes->ival == 0)
+        || (yesKind == KIND_CODE_ADDR && no->kind == KIND_INT_CONST && no->ival == 0);
 }
 // (compare ? yes : no) == value: the condition code under which `compare` alone says the same. False when the value is
 // neither of the two.
-static __forceinline bool FoldRelation(Tuple *question, Tuple *yes, Tuple *no, Tuple *value, unsigned char relation,
-                                       unsigned char &result)
+static __forceinline bool FoldRelation(Tuple *question, Tuple *yes, unsigned char yesKind, Tuple *no, Tuple *value,
+                                       unsigned char relation, unsigned char &result)
 {
     if (no->kind == KIND_INT_CONST && no->Ival() == value->Ival())
-        result = relation == CC_EQ ? TupCCInverse[question->relation] : question->relation;
-    else if (yes->kind == KIND_INT_CONST && yes->Ival() == value->Ival())
-        result = relation == CC_NE ? TupCCInverse[question->relation] : question->relation;
+    {
+        result = question->relation;
+        if (relation == CC_EQ)
+            result = TupCCInverse[result];
+    }
+    else if (yesKind == KIND_INT_CONST && yes->Ival() == value->Ival())
+    {
+        result = question->relation;
+        if (relation == CC_NE)
+            result = TupCCInverse[result];
+    }
     else
         return false;
     return true;
 }
 
-// @ 0x100aca70 open 89% regalloc: whole body, compared path by path. With lines.txt of docs/handoff/100aca70 forced 432 of 473 blocks have the original's instructions, 403 also its registers and slots. Left: registers and stack slots, the order of single instructions, some shared exits
+// @ 0x100aca70 open 89% regalloc: whole body, compared path by path. With lines.txt of docs/handoff/100aca70 forced 435 of 473 blocks have the original's instructions, 399 also its registers and slots. Left: registers and stack slots, the order of single instructions, some shared exits
 Tuple *OptPeeps(Tuple *t, Tuple *parent)
 {
     if (IS_LEAF(t))
@@ -862,6 +871,7 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
                 OptLiftSrc(src, t);
                 tls_0.opt.changed = 1;
                 t = OptInsertUnary(OPNEG, OptPeeps(t, parent), parent);
+                // OptInsertUnary never returns 0. Measured: without this `parent` and its /GS copy become two values.
                 __assume(t != 0);
                 return OptPeeps(t, parent);
             }
@@ -872,11 +882,12 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
                     // x * -1 -> -x
                     Tuple::RemoveSrc(t, src);
                     t = OptInsertUnary(OPNEG, OptPeeps(t, parent), parent);
+                    // as in the case above
                     __assume(t != 0);
                     return OptPeeps(t, parent);
                 }
                 if (IsUnsigned(src->type)
-                    && (unsigned __int64)Tuple::FixIval(-value, src->type) < (unsigned __int64)value) {
+                    && (unsigned __int64)Tuple::FixIval(-src->ival, src->type) < (unsigned __int64)src->ival) {
                     // The negated constant is the smaller one: negate it when another operand takes the sign.
                     Tuple::UnlinkSrc(t, src);
                     if (OptTryNeg(t, parent, 1)) {
@@ -1084,30 +1095,34 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
                 unsigned char outer = RelationOf(parent);
                 Tuple *no = compare->next->next;
                 unsigned char result;
-                if ((outer == CC_EQ || outer == CC_NE) && AreDifferentConsts(compare->next, no)
-                    && FoldRelation(question, compare->next, no, constant, outer, result)) {
-                    if (parent) {
-                        Tuple *dst = compare->dst;
-                        SET_DEFINITION(dst->Sym(), compare);
-                        Tuple *first;
-                        if (!IS_LEAF(parent->Src()->Next()) || !IS_LEAF(parent->Src()->Next()->Next())
-                            || (first = parent->src, !MscIsQuestionable(parent->type, compare, first->next, first->Next()->Next(),
-                                                                      TupCCInverse[result], 0, false)))
-                            return t;
+                if (outer == CC_EQ || outer == CC_NE) {
+                    unsigned char yesKind = compare->next->kind;
+                    if (AreDifferentConsts(compare->next, yesKind, no)
+                        && FoldRelation(question, compare->next, yesKind, no, constant, outer, result)) {
+                        if (parent) {
+                            Tuple *dst = compare->dst;
+                            SET_DEFINITION(dst->Sym(), compare);
+                            // The original reads the two leaves of the parent anew for each test and again for the call.
+                            Tuple *first;
+                            if (!IS_LEAF(parent->Src()->Next()) || !IS_LEAF(parent->Src()->Next()->Next())
+                                || (first = parent->src, !MscIsQuestionable(parent->type, compare, first->next, first->Next()->Next(),
+                                                                          TupCCInverse[result], 0, false)))
+                                return t;
+                        }
+                        if (tls_0.opt.pogo && !parent)
+                            PogoFixCBranch(tls_0.opt.statement, result);
+                        Tuple::UnlinkSrc(question, compare);
+                        if (parent) {
+                            parent->relation = result;
+                            Tuple::ReplaceSrc(parent, t, compare);
+                        } else {
+                            Thread()->opt.statement->condition = result;
+                            Tuple::RemoveFromCondSetterList(tls_0.opt.statement, t);
+                            Tuple::MakeCondSetterList(tls_0.opt.statement, compare);
+                            Tuple::Free(t);
+                        }
+                        t = compare;
                     }
-                    if (tls_0.opt.pogo && !parent)
-                        PogoFixCBranch(tls_0.opt.statement, result);
-                    Tuple::UnlinkSrc(question, compare);
-                    if (parent) {
-                        parent->relation = result;
-                        Tuple::ReplaceSrc(parent, t, compare);
-                    } else {
-                        Thread()->opt.statement->condition = result;
-                        Tuple::RemoveFromCondSetterList(tls_0.opt.statement, t);
-                        Tuple::MakeCondSetterList(tls_0.opt.statement, compare);
-                        Tuple::Free(t);
-                    }
-                    t = compare;
                 }
             }
         }
