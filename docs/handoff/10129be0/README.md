@@ -4,13 +4,16 @@ It has 16,731 bytes in two pieces and about 4,500 instructions. State on 2026-12
 
 | build of `src/reader/gettuples.cpp` | blocks with the original's instructions | also its registers | also its stack slots |
 |---|---|---|---|
-| with `lines.txt` forced | 691 of 710 | 644 | 633 |
+| with `lines.txt` forced | 694 of 710 | 652 | 640 |
 | the state before (RedWatchWanderer, #940) | 676 of 710 | 629 | 621 |
 | plain | 82% of the instructions (`check.py`) | | |
 
 A block here starts at a jump target of the original, or behind a jump, and is looked up in ours by walking both flow graphs
 in step from the entry, so block order and copied endings are not part of the count. (#940 split at more places and
 counted 743 of 773 blocks for the state before.) Nothing is proven.
+
+`lines.txt` now ends with a `layout` line, the original's block order. Read from top to bottom, 4,334 of the original's 4,583
+instructions stand in the same place (2,327 without that line).
 
 ## The files
 
@@ -81,6 +84,16 @@ Each was checked by building with the lines and comparing the block at the addre
 * **Cold blocks** are those with a count of exactly 0. Case counts are the `v@ID` keys of the `counts` lines.
 * **Which value is allocated first** decides which one is stored and loaded again around a cold loop. Where the original has
   a store that ours lacks, a `prio .. first` or `last` line did it (0x1012b748, 0x1012b8ed), not another text.
+* **The order of the `case` labels can be read off the original.** Code that never ran keeps the order of the source in the
+  cold piece, and the blocks with a count of 0 at the end of the main piece (from 0x1012c983) repeat it. Both say:
+  `NAME_VALUE, ADDRESS, BITFIELD, CONVERT, CONST, TRUNCATE, BRTRUE/BRFALSE, GOTO, LABEL, OVERFLOW, EFFECT, SWITCH, ARGUMENT,
+  SCOPE_BEGIN, SCOPE_END, EXIT, INTRINSIC, POSTDEC, FIELD, EXCEPT_8E, CALLEE, TEMPORARY, ADD_IF_NOT_NULL, ADD_POINTER, SUB_BASE,
+  NO_RETURN_VALUE, TEXT, ZERO`. Inside `P1_INTRINSIC`: 0x5fd, 0xd8, 0x6c2, 0x5fe, 0x65b. The other cases have no such code. **The
+  source here still has another order**; `lines.txt` fits that one.
+* **That order decides registers.** Where no register is free, c2 borrows one from the value that is not used for the longest
+  stretch of code around the place, counted in source order (`NColSearchForRegionWithGap`, `src/ncolor/gapsearch.cpp`). Between
+  `node` in ebx and the thread's pointer in edi this rule explains all ten places where ours borrows. The original chose
+  otherwise in three of them: ebx at 0x1012a490 and 0x102b5b39, edi at 0x102b5aa6. No `reg` line can change that.
 * The node's operator is in edx at the big switch (0x10129d18). One line for that fixed ten blocks.
 * **Drop old lines after a change of text.** Without some lines that had been right for earlier texts 11 more blocks have
   the original's registers.
@@ -96,61 +109,21 @@ Each was checked by building with the lines and comparing the block at the addre
 
 ## What is left
 
-1. The 19 blocks below. Most of them should go with the block order.
-2. Registers of 47 more blocks and slots of 11.
-3. Block order, only looked at: 14 blocks stand on the wrong side of hot and cold.
-4. The profile is guessed, not measured.
-5. The proof. The version of c2scope the check uses has to know the `cK@ID` keys (28171459), and `tools/lib/linked.py`
-   needs the change below.
+1. Put the cases into the original's order (above) and carry the lines over: `L` keys follow the source lines, the `cK` of the
+   inlined callees and the numbered names follow the order in which the cases stand.
+2. The 16 blocks below, registers of 42 more blocks and slots of 12.
+3. The profile is guessed, not measured.
+4. The proof. The check has what it needs since #943 (c2scope 28171459, and RedWatchWanderer's change to `tools/lib/linked.py`
+   for the size of the cold piece).
 
 | block | difference | cause |
 |---|---|---|
 | 0x10129be0 | `je` and `jne` | block order |
-| 0x1012b081, 0x1012bf5f | `lea edx, [esi + 2ch]` and `cmp [..], esi`, ours have the constants | esi is known to be 0 when the block follows its test directly: block order |
-| 0x1012a77b | ours computes `lea eax, [esp + 58h]` once more | same, probably |
-| 0x1012c9ad | ours has a copy of the end behind `xor ecx, ecx` | a copied ending: block order |
 | 0x1012ca6f | the call of `_Xlen` | does not return; the walk does not reach it in ours |
 | 0x1012bd0e, 0x1012c269, 0x102b5780, 0x102b5788 | none but the name of the callee | functions the linker folded; `data/functions.csv` has our names at those addresses |
 | 0x1012afa5, 0x1012b031 | order of two stores | instruction order |
 | 0x1012a7da, 0x1012a7dc | place of `mov eax, ecx` | registers |
 | 0x1012b564 | the thread's pointer in ecx, the type in eax | registers |
+| 0x10129e14, 0x10129e1a | the size in ecx and the shift in eax, ours the other way round | registers |
 | 0x102b5a89 | ours has one more `mov ecx, eax` | registers |
-| 0x102b5d63, 0x102b6144, 0x102b6324 | a temporary in eax, ours in ecx or edx | registers |
-
-### The cold piece in `tools/lib/linked.py`
-
-To find the cold piece the tool follows the jumps out of the main piece. In this function it decodes bytes of the jump
-tables as code and gets targets that are none: the cold piece came out as 0x73b5 bytes instead of 0x10f0. The linker's map
-says where cold code stands, the parts `.text$zy`; with that as a limit the size is right. The change is not in this pull
-request. It was tried with this function only, not with the whole tree:
-
-```diff
---- a/tools/lib/linked.py
-+++ b/tools/lib/linked.py
-@@ -26,4 +26,5 @@
-         self.tls = next((lo for lo, _hi, i in self._bounds if self.sections[i][0] == ".tls"), None)
-         self.names = {}
-+        self.cold_parts = []
-         text = open(mapfile, encoding="latin1").read()
-         # where each part of a section starts (`0002:000000cf 00000044H .text$zy CODE`): cold code stands in parts of its
-@@ -34,4 +35,6 @@
-                          for n, o, k in re.findall(r"^ ([0-9a-f]{4}):([0-9a-f]{8}) ([0-9a-f]{8})H \S+ +\S+", text, re.M)
-                          if 0 < int(n, 16) <= len(self._bounds)}
-+        self.cold_parts = [(self._bounds[int(n, 16) - 1][0] + int(o, 16), self._bounds[int(n, 16) - 1][0] + int(o, 16) + int(k, 16))
-+                           for n, o, k in re.findall(r"^ ([0-9a-f]{4}):([0-9a-f]{8}) ([0-9a-f]{8})H \.text\$zy ", text, re.M)]
-         for m in re.finditer(r"^ [0-9a-f]{4}:[0-9a-f]{8} {7}(\S+) +([0-9a-f]{8}) (f?)", text, re.M):
-             va = int(m.group(2), 16)
-@@ -201,4 +204,5 @@
-                     if not va <= t < va + len(raw) and t not in im.names:
-                         todo.append(t)
-+        todo = [t for t in todo if any(p <= t < q for p, q in im.cold_parts)]
-         if not todo:
-             return 0, 0
-@@ -207,4 +211,6 @@
-         while todo:
-             a = todo.pop()
-+            if not any(p <= a < q for p, q in im.cold_parts):
-+                continue
-             limit = limits.get(a, limit)
-             while a not in seen and im._where(a):
-```
+| 0x102b5d63, 0x102b6324 | a temporary in eax, ours in ecx or edx | registers |
