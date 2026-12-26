@@ -286,7 +286,7 @@ static __forceinline void Swap(Tuple *&a, Tuple *&b)
 }
 
 // A branch to a function of another section, or to one that is not defined here: its distance is left to the linker.
-#define IS_FAR_TARGET(target) ((target)->opcode == 0x505 && (target)->symbol->kind == 4 || \
+#define IS_FAR_TARGET(target) (OpcodeOf(target) == 0x505 && (target)->symbol->kind == 4 || \
                                section && (target)->opcode == 0x506 && (target)->symbol->section != section)
 
 // The flags of an opcode, read again at each test.
@@ -746,14 +746,14 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
             case 0xc:                                   // push or pop of a segment register
                 if (!IS_SEGMENT(a))
                     continue;
-                tls_0.Cp = buf + 1;
                 p = buf + 1;
+                tls_0.Cp = p;
                 EMIT(*opbyte);
                 if (a->reg->number <= 0x48) {
                     buf[1] |= (CodeOf(a) & 3) << 3;
                 } else {                                // fs, gs: 0f a0, 0f a1, 0f a8, 0f a9
                     buf[1] = 0xf;
-                    EMIT(Second(t->opcode != 0x1fd) | (a->reg->code & 7) << 3);
+                    EMIT(Second(t->opcode != 0x1fd) | (CodeOf(a) & 7) << 3);
                 }
                 break;
 
@@ -1079,11 +1079,13 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
                     IMMED(c, 1, 0);
                     break;
 
-                case 0x2c0:                             // insertq
+                case 0x2c0: {                           // insertq
+                    Tuple *length = c, *index = d;
                     MAKE_EA(b, a->reg->code);
-                    IMMED(c, 1, 0);
-                    IMMED(d, 1, 0);
+                    IMMED(length, 1, 0);
+                    IMMED(index, 1, 0);
                     break;
+ }
 
                 case 0x31a: case 0x31c:                 // vmaskmov
                     if (a->kind != 1) {
