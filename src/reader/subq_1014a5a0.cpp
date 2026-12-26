@@ -955,7 +955,7 @@ static __forceinline int HasCopiedArgument(Tuple *call)
     return 0;
 }
 
-// @ 0x1014a5a0 open 81% other: with a guessed profile and some registers forced (docs/handoff/1014a5a0) 457 of 599 blocks have the original instructions, 405 also its registers; what is left is listed there
+// @ 0x1014a5a0 open 81% other: with a guessed profile and some registers forced (docs/handoff/1014a5a0) 490 of 599 blocks have the original instructions, 430 also its registers; what is left is listed there
 void RdrFunction(tagILMAP *ilmap, tagTUPSTACK **pstack, tagNODE *node, int nest, tagFUNC *func, int funcKind,
                  tagSYMBOL *funcSym, int thisOffset, tagRICHTYPE *devirtType, long devirtOffset, tagSYMBOL *devirtSym)
 {

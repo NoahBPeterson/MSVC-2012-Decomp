@@ -3,12 +3,12 @@
 Source: `src/reader/subq_1014a5a0.cpp`. It began as chaosen3's text (#932). `lines.txt` beside this file holds the c2force
 lines of the best build so far: a guessed profile, the 8-aligned frame and the registers found up to now.
 
-| 2026-12-26 16:00 | |
+| 2026-12-26 16:20 | |
 |---|---|
 | size of the original | 9,827 bytes: 8,341 hot, 1,486 cold; 413 branches |
-| blocks with the original's instructions, registers and stack slots left out | 457 of 599 |
-| the same with the original's registers | 405 |
-| the same with the original's stack slots | 316 |
+| blocks with the original's instructions, registers and stack slots left out | 490 of 599 |
+| the same with the original's registers | 430 |
+| the same with the original's stack slots | 306 |
 
 Build it with the lines (from c2scope):
 
@@ -42,6 +42,7 @@ The link sees the callees. Four things in the original follow from that:
   in the file for that reason; the body of `Tuple::GetListTail` brings one more block.
 * `MakeIntrinsic` and `MakeTmpIntrinsic` never use their first argument, and `fix_function_popstate_early_ivmbarg` never uses
   its third: three `conv ... dead=` lines.
+* `Tuple::MakeTmpIntrinsic` never reads its sixth argument either: `dead=0,5`.
 * `IsReadDeterministic` holds the whole body of `FESYMMAP::GetEntry(symbol, false, false)`. A loop written by hand loses the
   second test of the entry (0x1014b01b).
 
@@ -50,9 +51,12 @@ The link sees the callees. Four things in the original follow from that:
 1. Registers. The long-lived ones are placed: `call` in `ebx`, `type` in `edi`, `stack` in `esi` first and in `edi` from
    0x1014a9e2 on, the call's kind at 0x1014aadb in `esi`. The constant 1 is one value for the whole function, `t7693`, which c2
    places piece by piece: `reg F t7693#4 esi` is its fourth pick, not its fourth place, so a line changes which place the next
-   pick gets. Many differences in instructions follow from registers: a first instruction that both arms share is moved up
+   pick gets. It comes before `state` in c2's order (`prio F t7693 292`: a place, not a weight), which leaves `state` on the
+   stack as in the original. None of its pieces may be spilled: then c2 loads the 1 from memory instead of making it anew.
+   `recalcload F t7693@42e off` keeps `edx` = 1 through the two loops from 0x1014a914 on. Many differences in instructions follow from registers: a first instruction that both arms share is moved up
    only when both use the same register (0x1014be35), and `cmp byte [m], imm` becomes a load and a compare when `al` is
    free (0x1014c08e).
 2. Stack slots.
-3. The order of the blocks. About 26 stand on the wrong side of the hot/cold split; the `dec eax` at 0x1014b400 is there, in
-   the cold piece, with the branch before it the other way round.
+3. The order of the blocks. A `layout` line with the original's order is accepted (675 blocks) and gave 8,301 of 8,341 bytes in
+   the main piece and 1,483 of 1,486 in the cold one when it was tried at 458 blocks. It is not in `lines.txt` yet, because
+   its numbers change with every other line.
