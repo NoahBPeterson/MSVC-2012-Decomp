@@ -322,8 +322,15 @@ template<> bool RichTypeIterator::operator!=(const _Myiter &) const;
 struct RichTypeMap : RichTypeTable {
     typedef RichTypeHash::_Mylist::_Nodeptr Entry;
     __forceinline Entry End() { return this->_List._Myhead; }
-    // lower_bound (0x101343b0), in line
-    __forceinline Entry FindEntry(const unsigned &id)
+    // lower_bound (0x101343b0), in line, with the steps of the one in <xhash>: the end of the bucket is found again for
+    // each entry, and the key is compared a second time to choose between two iterators
+    struct Where {
+        Entry _Ptr;
+        __forceinline explicit Where(Entry p) : _Ptr(p) {}
+        __forceinline bool operator==(const Where &other) const { return _Ptr == other._Ptr; }
+        __forceinline bool operator!=(const Where &other) const { return !(*this == other); }
+    };
+    __forceinline Where FindEntry(const unsigned &id)
     {
         const unsigned char *bytes = (const unsigned char *)&id;
         unsigned hash = 0x811c9dc5;
@@ -334,17 +341,20 @@ struct RichTypeMap : RichTypeTable {
         unsigned bucket = hash & this->_Mask;
         if (this->_Maxidx <= bucket)
             bucket -= (this->_Mask >> 1) + 1;
-        for (Entry p = this->_Vec._Myfirst[2 * bucket]._Ptr; p != EndOf(bucket); p = p->_Next)
-            if (p->_Myval.first == id)
-                return p;
-        return End();
+        for (Where p(Low(bucket)); p != EndOf(bucket); p._Ptr = p._Ptr->_Next)
+            if (Same(p._Ptr->_Myval.first, id))
+                return !Same(id, p._Ptr->_Myval.first) ? Where(End()) : Where(p._Ptr);
+        return Where(End());
     }
 private:
-    __forceinline Entry EndOf(unsigned bucket)
+    __forceinline static bool Same(const unsigned &a, const unsigned &b) { return a == b; }
+    __forceinline Entry &Low(unsigned bucket) { return this->_Vec._Myfirst[2 * bucket]._Ptr; }
+    __forceinline Entry &High(unsigned bucket) { return this->_Vec._Myfirst[2 * bucket + 1]._Ptr; }
+    __forceinline Where EndOf(unsigned bucket)
     {
-        if (this->_Vec._Myfirst[2 * bucket]._Ptr == End())
-            return End();
-        return this->_Vec._Myfirst[2 * bucket + 1]._Ptr->_Next;
+        if (Low(bucket) == End())
+            return Where(End());
+        return Where(High(bucket)->_Next);
     }
 };
 struct tagMOD {
@@ -1095,9 +1105,9 @@ static __forceinline tagRICHTYPE *FindRichTypeInline(unsigned id)
     tagRICHTYPE *type = 0;
     RichTypeMap *types = Module()->types;
     if (types) {
-        RichTypeMap::Entry it = types->FindEntry(id);
-        if (it != types->End())
-            type = it->_Myval.second;
+        RichTypeMap::Where it = types->FindEntry(id);
+        if (it._Ptr != types->End())
+            type = it._Ptr->_Myval.second;
     }
     return type;
 }
