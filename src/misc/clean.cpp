@@ -444,14 +444,18 @@ template <int Site> static __forceinline int IsTupCopy(Tuple *t, unsigned long o
     return 0;
 }
 
-static __forceinline bool SameMemOpnd(Tuple *src, Tuple *def)
+// Whether `group` can stand for the memory operand `src`: is `def` the same operand, and does the instruction take the
+// register? (Each kind asks for itself: the original has the arguments of that call twice.)
+static __forceinline bool CanReplaceMem(Tuple *t, Tuple *src, Tuple *def, tagSYM *group)
 {
     if (src->get_kind() == 2)
-        return KindOf(def) == 2 && SameSym(src->sym, def);
+        return KindOf(def) == 2 && SameSym(src->sym, def) &&
+               MscCanReplaceMemWithReg(t, src, group, 1);
     return KindOf(def) == 6 && SameField38(src, def) &&
            ((def->operandFlags ^ src->operandFlags) & 0xf) == 0 &&
            SymCmpSym(src->indirectSym, def->indirectSym) == 0 &&
-           Tuple::CmpLeafs(src->src, def->src) == 0 && Tuple::CmpLeafs(src->dst, def->dst) == 0;
+           Tuple::CmpLeafs(src->src, def->src) == 0 && Tuple::CmpLeafs(src->dst, def->dst) == 0 &&
+           MscCanReplaceMemWithReg(t, src, group, 1);
 }
 
 // A stand-in: the caller has to see that the callee only reads, and that it uses ecx.
@@ -495,9 +499,10 @@ static __forceinline bool CompatibleTypes(const TupleType &use, const TupleType 
     return useSize <= 8;
 }
 
+// The same, with sizes and types that fit as well.
 static __forceinline bool CanReadFromGroup(Tuple *t, Tuple *src, Tuple *def, tagSYM *group)
 {
-    if (!SameMemOpnd(src, def) || !MscCanReplaceMemWithReg(t, src, group, 1))
+    if (!CanReplaceMem(t, src, def, group))
         return false;
     if (src->type.Size() > def->type.Size())
         return false;
@@ -736,7 +741,7 @@ static __forceinline bool IsUsedSoon(Tuple *t, tagSYM *reg)
 
 static __forceinline bool WritesStackPointer(Tuple *t, unsigned long opcode)
 {
-    return opcode == 0x13b && t->dst->kind == 1 && Tuple::FindDstRegInterf(t, &tls_0.registers[1]);
+    return opcode == 0x13b && KindOf(t->dst) == 1 && Tuple::FindDstRegInterf(t, &tls_0.registers[1]);
 }
 
 // Writes the load of a constant as an instruction on a register that holds a constant close to it.
@@ -798,7 +803,7 @@ static __forceinline bool LoadsImmed(Tuple *t, tagSYM *groups, int inRegion, Tup
         groups = AddToGroups(groups, (reg), (source)); \
     } while (0)
 
-// @ 0x1013fa90 open 84% built for speed with the profile in the original; loop ends as in the original, frame and stack slots agree with counts given; left: some registers, the order of a few reloads, the block order with its cold piece
+// @ 0x1013fa90 open 84% built for speed with the profile in the original; loop ends as in the original; with counts and some choices given only the place of one reload and the block order differ
 void MscClean(tagFUNC *func)
 {
     tagSYM *groups = 0;
@@ -874,7 +879,7 @@ void MscClean(tagFUNC *func)
                 srcReg->nextGroup = groups;
                 srcReg->nextMember = dstReg;
                 dstReg->nextMember = 0;
-srcReg->uses = 0;
+                srcReg->uses = 0;
                 groups = srcReg;
                 dstReg->uses = 0;
             }
