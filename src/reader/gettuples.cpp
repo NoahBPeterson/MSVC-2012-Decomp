@@ -1562,7 +1562,6 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
             Tuple *value = RdrTupStackPop(&stack);
             lastCase->next = (casenode_st *)getmem(MP_READER, sizeof(casenode_st));
             lastCase = lastCase->next;
-            ValueOf(value);                             // the original asks twice
             __int64 number = ValueOf(value);
             lastCase->high = number;
             lastCase->low = number;
