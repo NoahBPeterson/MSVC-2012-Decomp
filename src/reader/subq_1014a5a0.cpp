@@ -23,7 +23,7 @@ public:
     __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
     __forceinline unsigned Size() const { return bits & 0xfff; }
     __forceinline unsigned short ShortSize() const { return (unsigned short)bits & 0xfff; }
-    __forceinline bool IsBlock() const { return BaseType() == TY_STRUCT || BaseType() == TY_VECTOR; }
+    __forceinline bool IsBlock() const { return BaseType() == TY_VECTOR || BaseType() == TY_STRUCT; }
     __forceinline bool IsNonVectorBlock() const { TupleType t(*this); return t.IsBlock() && t.BaseType() != TY_VECTOR; }
     __forceinline bool operator==(const TupleType &other) const { return bits == other.bits; }
 };
@@ -650,7 +650,7 @@ static __forceinline Tuple *MakeBlock()
 // Tuple::AppendSrc (0x100bebc0) and what it uses.
 template<int SITE> static __forceinline bool IsAuxiliary(Tuple *t)
 {
-    return (IsKind(t, 0xffe) && (t->operandFlags & 0x80)) || t->kind == KIND_PAS || t->kind == KIND_REGSET;
+    return (IsKind(t, 0xffe) && (t->operandFlags & 0x80)) || t->kind == KIND_REGSET || t->kind == KIND_PAS;
 }
 template<int SITE> static __forceinline Tuple *LastBeforeAuxiliary(Tuple *list)
 {
@@ -767,12 +767,17 @@ static __forceinline bool ReadDeterministic(tagSYMBOL *symbol)
     ReaderState *state = &tls_0.reader;
     if (!state || !state->field_6ec || CompilingDynamicInitializer())
         return true;
+    int safe = 0;
     MapEntry *entry = State()->symbols[symbol->hash & 0x3ff];
-    while (entry && entry->symbol != symbol)
-        entry = entry->next;
-    if (!entry)
-        return false;
-    int safe = entry->isBottomUpSafe;
+    if (entry) {
+        do {
+            if (entry->symbol == symbol)
+                break;
+            entry = entry->next;
+        } while (entry);
+    }
+    if (entry)
+        safe = entry->isBottomUpSafe;
     return safe ? true : false;
 }
 template<bool Inlined> bool IsDeterministic(tagSYMBOL *symbol);
@@ -884,7 +889,7 @@ static __forceinline int HasCopiedArgument(Tuple *call)
     return 0;
 }
 
-// @ 0x1014a5a0 open 81% other: WIP checkpoint (batch 19); forced layout/profile/slot work in progress (Lf=184, Sf=511, pure_slot_diff=22, emu.sh 400/400 0 diffs)
+// @ 0x1014a5a0 open 81% other: with a guessed profile (docs/handoff/1014a5a0) 400 of 594 blocks have the original instructions; what is left is listed there
 void RdrFunction(tagILMAP *ilmap, tagTUPSTACK **pstack, tagNODE *node, int nest, tagFUNC *func, int funcKind,
                  tagSYMBOL *funcSym, int thisOffset, tagRICHTYPE *devirtType, long devirtOffset, tagSYMBOL *devirtSym)
 {
@@ -893,9 +898,11 @@ void RdrFunction(tagILMAP *ilmap, tagTUPSTACK **pstack, tagNODE *node, int nest,
     int calleeChecked = 0;
     Tuple *object = 0;                                  // the address of the object, for a member function
     int isVoid = 0;
-    int managedPointer = 0;
+    int managedPointer;
     if (node->flags & 0x1000)
         managedPointer = 1;
+    else
+        managedPointer = 0;
 
     // The end of an exception state that waits alone in the list before the call is put behind the arguments below.
     Tuple *popState;
@@ -1053,11 +1060,12 @@ void RdrFunction(tagILMAP *ilmap, tagTUPSTACK **pstack, tagNODE *node, int nest,
             }
         }
 
-        if (!(func->flags_e4 & 0x100)) {
+        unsigned funcFlags = func->flags_e4;
+        if (!(funcFlags & 0x100)) {
             tagSYMBOL *target;
             if (!(KindOf(call->src) == KIND_SYMBOL && (target = Tuple::GetCallFeSym(call)) && IsFunctionSym(target) && HasFunctionBit15(target) &&
                   !target->Bit(10) && target->Bit(21)))
-                func->flags_e4 |= 0x100;
+                func->flags_e4 = funcFlags | 0x100;
         }
         call->calleeChecked = calleeChecked;
         if (funcKind == RFT_VIRTUAL)
@@ -1227,6 +1235,7 @@ void RdrFunction(tagILMAP *ilmap, tagTUPSTACK **pstack, tagNODE *node, int nest,
             hoist = 1;
             State()->exitUsed = 1;
         }
+        TupleType resultType = node->type;
         unsigned convention = node->convention & 0x1c;
         int calleePops;                                 // invented and never read: without it c2 drops the switch, which the
                                                         // original keeps although all its arms do the same
@@ -1241,7 +1250,7 @@ void RdrFunction(tagILMAP *ilmap, tagTUPSTACK **pstack, tagNODE *node, int nest,
             __assume(0);
         }
         int needStrParam = 0;
-        int baseType = (int)node->type.BaseType();
+        int baseType = (int)resultType.BaseType();
         if (baseType >= TY_FLOAT) {
             switch (baseType) {
             case TY_FLOAT:
