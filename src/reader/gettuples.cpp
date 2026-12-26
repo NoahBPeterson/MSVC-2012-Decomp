@@ -1347,7 +1347,9 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
             } else {
                 unsigned char condition = RdrGetCondCode(&stack);
                 Op(stack->tail)->dst->resultCondition = TupCCInverse[condition];
-                Op(stack->tail)->dst->inverted = ~Op(stack->tail)->dst->inverted;
+                Tuple *value = Op(stack->tail)->dst;
+                unsigned inverted = ~value->inverted & 1;
+                value->inverted = inverted;
             }
             break;
         case P1_ANDAND:
