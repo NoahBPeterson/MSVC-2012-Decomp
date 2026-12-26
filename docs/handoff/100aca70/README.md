@@ -5,7 +5,7 @@ proven. State of `src/optimize/subq_100aca70.cpp` with `lines.txt` forced, built
 
 | blocks with the original's instructions | also its registers and stack slots | bytes |
 |---|---|---|
-| 455 of 473 | 429 | 8505 of 8,555 |
+| 460 of 473 | 434 | 8513 of 8,555 |
 
 A block is what stands between two jump targets or jumps of the original. Both flow graphs are walked in step from the
 entry, so block order and copied endings do not count.
@@ -21,17 +21,20 @@ entry, so block order and copied endings do not count.
   `bi@N.0=0:0:0` marks a loop that the original tests at its head only (it jumps back to one test).
 * `frame`: the original aligns its stack (`and esp, -8`).
 * `cse`: the address of the inner type in `CanSkipConvert` is not kept in a register of its own.
-* `prio`, `reg`: 10 lines that put values into the original's registers. The names `t1234` and the numbers `#k` fit this
+* `prio`, `reg`: 12 lines that put values into the original's registers. The names `t1234` and the numbers `#k` fit this
   text only.
 * `layout`: the block order, by block number. It fits this text only.
 
-A recursive call at the end becomes a jump under a profile only when the call itself has a count (`@ID=n`). In the
-original `parent` stays one value with the copy that `/GS` makes of it; ours does so only with the two `__assume(t != 0)`
-before a recursive call. What the original has there is not known.
+A recursive call at the end becomes a jump under a profile only when the call itself has a count (`@ID=n`).
+
+`_FMdiv` and `MakeFloatConst` have bodies here, because the link has to see that they only touch the constant they are
+given. Then the constant on the stack is no `/GS` buffer, and the parameters get no protected copies, as in the original.
+The body of `_FMdiv` is a stand-in (the real one, src/fmath/real.cpp, writes the result through `_FMput`); that of
+`MakeFloatConst` is a short form of the one in src/tuple/leaf_constructors.cpp.
 
 Blocks that differ:
 
 ```
-100acb93 100acba7 100accdc 100ad3b6 100adac6 100adc40 100adcbb 100add1f 100add22 100addc0 100adfb4 100adfd5
-100ae0ca 102af261 102af285 102af3a1 102af475 102af506
+100acb93 100accdc 100ad3b6 100adc40 100adcbb 100add1f 100add22 100adfb4 100adfd5 100ae0ca 102af3a1 102af475
+102af506
 ```

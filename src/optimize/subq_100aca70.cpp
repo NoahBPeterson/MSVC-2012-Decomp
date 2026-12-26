@@ -290,6 +290,9 @@ extern "C" __declspec(noinline) int __cdecl _FMdiv(const s_realt *a, const s_rea
     out->precision = precision;
     return round;
 }
+// The original's table of these is what keeps their arguments on the stack.
+typedef int (__cdecl *RealOp)(const s_realt *, const s_realt *, s_realt *, int);
+extern const RealOp RealOps[] = { _FMdiv };
 enum { FM_EQUAL = 1 };
 
 // src/optimize/hasconst.cpp
@@ -300,7 +303,7 @@ __declspec(noinline) Tuple *OptHasConst(Tuple *list)
             return list;
     return 0;
 }
-// src/tuple/leaf_constructors.cpp
+// A short form of the one in src/tuple/leaf_constructors.cpp.
 __declspec(noinline) Tuple *Tuple::MakeFloatConst(TupleType type, s_realt *value)
 {
     Tuple *t = (Tuple *)getmem(8, sizeof(Tuple));
@@ -641,7 +644,7 @@ static __forceinline bool FoldRelation(Tuple *question, Tuple *yes, unsigned cha
     return true;
 }
 
-// @ 0x100aca70 open 87% regalloc: whole body, compared path by path. With lines.txt of docs/handoff/100aca70 forced 455 of 473 blocks have the original's instructions, 429 also its registers and slots. Left: registers and stack slots, the order of single instructions, some shared exits
+// @ 0x100aca70 open 87% regalloc: whole body, compared path by path. With lines.txt of docs/handoff/100aca70 forced 460 of 473 blocks have the original's instructions, 434 also its registers and slots. Left: registers and stack slots, the order of single instructions, some shared exits
 Tuple *OptPeeps(Tuple *t, Tuple *parent)
 {
     if (IS_LEAF(t))
