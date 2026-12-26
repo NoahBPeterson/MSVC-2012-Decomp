@@ -176,7 +176,7 @@ class Code:
                     rel[o] = (20, s); struct.pack_into("<i", b, o, add)
         self._bytes, self._rel = bytes(b), rel
 
-    def _cold(self, raw):
+    def _cold(self, raw, data=()):
         """(first, end) of this function's cold piece: code its jumps reach, or its scope table names, that starts no
         function of the map, read from there until no path goes on (a jump back, a ret, a call that does not return). (0, 0) without one."""
         im, va = self.obj, self.va
@@ -213,7 +213,7 @@ class Code:
             if not any(p <= a < q for p, q in im.cold_parts):
                 continue
             limit = limits.get(a, limit)
-            while a not in seen and im._where(a):
+            while a not in seen and im._where(a) and not any(p <= a < q for p, q in data):
                 seen.add(a)
                 i = next(MD.disasm(im.mem[a - im.base:a - im.base + 16], a, 1), None)
                 if not i:
@@ -269,6 +269,11 @@ class Code:
                         hi = max(hi, a + i.size + 1)
                     break
                 a += i.size
+        # Behind a call that does not return the walk may have read on into a table, and from there into the next function's
+        # code. The tables are known now: once more, and stop where one starts.
+        found = tables + [(first, first + n) for first, n in numbers]
+        if not data and any(p <= a < q for a in seen for p, q in found):
+            return self._cold(raw, found)
         if tables and hi == max(ends.values()):       # code before a table was read on into it (a nop behind a call that does not return)
             hi = max([e for a, e in ends.items() if not any(p <= a < q for p, q in tables)] + [q for _, q in tables])
         for first, n in sorted(numbers):
