@@ -46,7 +46,8 @@ struct tagSYM {
     tagSYM *nextEquiv;              // +0x10: the next symbol that overlaps it
     int field_14;
     Tuple *definition;              // +0x18: the one tuple that defines it, when it has only one
-    char field_1c[0xc];
+    char field_1c[8];
+    long size;                      // +0x24
     long offset;                    // +0x28: the offset inside the base
 
     __forceinline Tuple *Definition() { Tuple *&value = definition; __assume(&value != 0); return value; }
@@ -312,6 +313,16 @@ __declspec(noinline) Tuple *Tuple::MakeFloatConst(TupleType type, s_realt *value
     t->real = *value;
     return t;
 }
+// src/optimize/retype.cpp
+__declspec(noinline) void OptRetypeOp(Tuple *t, TupleType type)
+{
+    t->type = type;
+    t = t->dst;
+    t->type = type;
+    tagSYM *sym = t->sym;
+    sym->type = type;
+    sym->size = type.bits & 0xfff;
+}
 // src/tuple/transfersrcs.cpp
 __declspec(noinline) void Tuple::TransferSrcs(Tuple *to, Tuple *from)
 {
@@ -417,13 +428,6 @@ static __forceinline int CompareIval(Tuple *t, __int64 value)
 // The tuple that defines a temporary: every symbol that overlaps it is told when there are such.
 #define SET_DEFINITION(s, t) \
     if ((s)->base->nextEquiv) SymSetSyDef((s), (t)); else (s)->definition = (t)
-// The tree behind a temporary that has one, else the operand itself.
-static __forceinline Tuple *TreeOf(Tuple *t)
-{
-    if (IS_REG(t) && t->sym->Definition())
-        return t->sym->Definition();
-    return t;
-}
 
 // Tuple::FixIval, in line in MakeIntConst.
 static __forceinline __int64 CutToType(__int64 value, TupleType type)
@@ -644,7 +648,7 @@ static __forceinline bool FoldRelation(Tuple *question, Tuple *yes, unsigned cha
     return true;
 }
 
-// @ 0x100aca70 open 87% regalloc: whole body, compared path by path. With lines.txt of docs/handoff/100aca70 forced 460 of 473 blocks have the original's instructions, 454 also its registers and slots. Left: registers and stack slots, the order of single instructions, some shared exits
+// @ 0x100aca70 open 87% regalloc: whole body, compared path by path. With lines.txt of docs/handoff/100aca70 forced 457 of 473 blocks have the original's instructions, 456 also its registers and slots. Left: registers and stack slots, the order of single instructions, some shared exits
 Tuple *OptPeeps(Tuple *t, Tuple *parent)
 {
     if (IS_LEAF(t))
@@ -1138,8 +1142,11 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
         if (t->opcode == OPCMP && src->type.bits == g_103e81f0.bits && next->kind == KIND_FLOAT_CONST
             && FPMOperationIsAllowed(FPM_NARROW_TREE)) {
             Tuple *holder = t;
-            Tuple *paren = TreeOf(src);
-            Tuple *convert = paren;
+            Tuple *paren, *convert;
+            if (IS_REG(src) && src->sym->Definition())
+                convert = paren = src->sym->Definition();
+            else
+                convert = paren = src;
             while (convert->opcode == OPPAREN) {
                 holder = convert;
                 convert = convert->src;
@@ -1162,19 +1169,22 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
         Tuple *result = OptSimpleQopPeeps(t, parent);
         if (!result)
             result = OptSingleBitQop(t, parent);
-        if (!result)
-            break;
-        t = result;
-        tls_0.opt.changed = 1;
-        return t;
+        if (result) {
+            t = result;
+            tls_0.opt.changed = 1;
+        }
+        break;
     }
 
     case OPCONVERT:
         // single(double tree op constant) -> tree op constant, in single
         if (tls_0.opt.wvm && t->type.bits == g_103e81fc.bits && src->type.bits == g_103e81f0.bits
             && (!parent || parent->opcode != OPPAREN) && FPMOperationIsAllowed(FPM_NARROW_TREE)) {
-            Tuple *paren = TreeOf(src);
-            Tuple *tree = paren;
+            Tuple *paren, *tree;
+            if (IS_REG(src) && src->sym->Definition())
+                tree = paren = src->sym->Definition();
+            else
+                tree = paren = src;
             while (tree->opcode == OPPAREN)
                 tree = tree->src;
             if (tree->opcode >= OPADD && tree->opcode <= OPMUL || tree->opcode == OPDIV) {
