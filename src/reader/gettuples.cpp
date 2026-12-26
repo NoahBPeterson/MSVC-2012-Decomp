@@ -875,16 +875,20 @@ static __forceinline Tuple *NewIntConst(const TupleType &type)
     SetType(t, type);
     return t;
 }
+// Tuple::FixIval in line; the type by value: the original has a second copy of it in memory.
+static __forceinline __int64 FixValue(__int64 value, TupleType type)
+{
+    int shift = (8 - (type.bits & 0xfff)) * 8;
+    unsigned base = type.BaseType();
+    if (base == 2 || base == 4)
+        return value & (~0ULL >> shift);
+    return (value << shift) >> shift;
+}
 // Tuple::MakeIntConst (0x100ae7a0)
 static __forceinline Tuple *MakeIntConst(TupleType type, __int64 value)
 {
     Tuple *t = NewIntConst(type);
-    int shift = (8 - (type.bits & 0xfff)) * 8;
-    unsigned base = type.BaseType();
-    if (base == 2 || base == 4)
-        ValueOf(t) = value & (~0ULL >> shift);
-    else
-        ValueOf(t) = (value << shift) >> shift;
+    ValueOf(t) = FixValue(value, type);
     return t;
 }
 static __forceinline Tuple *MakeIntConstCall(TupleType type, __int64 value)
@@ -1400,8 +1404,11 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
         case P1_DEREF:
         case P1_CONVERT: {
             Tuple *t = stack->tail;
-            if (t->kind != KIND_BRANCH && node->type.IsInteger() && !node->type.IsPointer())
-                RdrCheckLongAddrAux(t, 0);
+            if (t->kind != KIND_BRANCH) {
+                unsigned base = node->type.BaseType();
+                if ((1 << base & 0x1e) && base != 3 && base != 4)
+                    RdrCheckLongAddrAux(t, 0);
+            }
             Dereference(stack, node->type, node->flags);
             SetRichType(stack, node);
             if (WpaBUPass)
@@ -1608,10 +1615,10 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
             Tuple::Free(block);
             if (stack->postlist)
                 RdrAppendPostList(stack);
-            Tuple *list = stack->head->next;
+            tagTUPSTACK *s = stack;
+            Tuple *list = s->head->next;
             if (list)
                 list->prev = 0;
-            tagTUPSTACK *s = stack;
             stack = s->next;
             RdrFreeTupStack(s);
             if (list)
