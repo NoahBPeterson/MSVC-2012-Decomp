@@ -370,7 +370,7 @@ __declspec(noinline) Tuple *OptInsertUnary(unsigned long opcode, Tuple *src, Tup
 // value cut with a positive mask.
 static __forceinline int KindMask(Tuple *t, int kinds)
 {
-    int mask = (1 << t->kind) & kinds;
+    int mask = (1 << t->Kind()) & kinds;
     __assume(mask <= kinds);
     return mask;
 }
@@ -620,15 +620,15 @@ static __forceinline void SetCondition(unsigned char relation)
 }
 
 // Do the two values of a question differ for certain? An address is never 0.
-static __forceinline bool AreDifferentConsts(Tuple *yes, unsigned char yesKind, Tuple *no)
+static __forceinline bool AreDifferentConsts(Tuple *yes, Tuple *no)
 {
-    return (yesKind == KIND_INT_CONST && no->kind == KIND_INT_CONST && yes->Ival() != no->Ival())
-        || (no->kind == KIND_CODE_ADDR && yes->Kind() == KIND_INT_CONST && yes->ival == 0)
-        || (yesKind == KIND_CODE_ADDR && no->kind == KIND_INT_CONST && no->ival == 0);
+    return (yes->kind == KIND_INT_CONST && no->kind == KIND_INT_CONST && yes->Ival() != no->Ival())
+        || (no->kind == KIND_CODE_ADDR && yes->kind == KIND_INT_CONST && yes->ival == 0)
+        || (yes->kind == KIND_CODE_ADDR && no->kind == KIND_INT_CONST && no->ival == 0);
 }
 // (compare ? yes : no) == value: the condition code under which `compare` alone says the same. False when the value is
 // neither of the two.
-static __forceinline bool FoldRelation(Tuple *question, Tuple *yes, unsigned char yesKind, Tuple *no, Tuple *value,
+static __forceinline bool FoldRelation(Tuple *question, Tuple *yes, Tuple *no, Tuple *value,
                                        unsigned char relation, unsigned char &result)
 {
     if (no->kind == KIND_INT_CONST && no->Ival() == value->Ival())
@@ -637,7 +637,7 @@ static __forceinline bool FoldRelation(Tuple *question, Tuple *yes, unsigned cha
         if (relation == CC_EQ)
             result = TupCCInverse[result];
     }
-    else if (yesKind == KIND_INT_CONST && yes->Ival() == value->Ival())
+    else if (yes->kind == KIND_INT_CONST && yes->Ival() == value->Ival())
     {
         result = question->relation;
         if (relation == CC_NE)
@@ -648,7 +648,7 @@ static __forceinline bool FoldRelation(Tuple *question, Tuple *yes, unsigned cha
     return true;
 }
 
-// @ 0x100aca70 open 87% regalloc: whole body, compared path by path. With lines.txt of docs/handoff/100aca70 forced 457 of 473 blocks have the original's instructions, 456 also its registers and slots. Left: registers and stack slots, the order of single instructions, some shared exits
+// @ 0x100aca70 open 87% regalloc: whole body, compared path by path. With lines.txt of docs/handoff/100aca70 forced 466 of 473 blocks have the original's instructions, 465 also its registers and slots. Left: registers and stack slots, the order of single instructions, some shared exits
 Tuple *OptPeeps(Tuple *t, Tuple *parent)
 {
     if (IS_LEAF(t))
@@ -723,7 +723,7 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
                 Tuple *otherNext;
                 for (Tuple *other = t->src; other; other = otherNext) {
                     otherNext = other->next;
-                    if (other == src)
+                    if (src == other)
                         continue;
                     if (!Tuple::CmpInstrs(other, src->src) && !SduTreeQuerySideEffect(other)) {     // x + -x -> 0
                         OptHoistOutSideEffect(other);
@@ -1069,7 +1069,7 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
         if ((relation == CC_EQ || relation == CC_NE) && (src->kind == KIND_INT_CONST || next->kind == KIND_INT_CONST)) {
             Tuple *value = src;
             Tuple *constant = next;
-            if (next->kind != KIND_INT_CONST) {
+            if (next->Kind() != KIND_INT_CONST) {
                 value = next;
                 constant = src;
             }
@@ -1106,9 +1106,9 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
                 Tuple *no = compare->next->next;
                 unsigned char result;
                 if (outer == CC_EQ || outer == CC_NE) {
-                    unsigned char yesKind = compare->next->kind;
-                    if (AreDifferentConsts(compare->next, yesKind, no)
-                        && FoldRelation(question, compare->next, yesKind, no, constant, outer, result)) {
+                    Tuple *yes = compare->next;
+                    if (AreDifferentConsts(yes, no)
+                        && FoldRelation(question, yes, no, constant, outer, result)) {
                         if (parent) {
                             Tuple *dst = compare->dst;
                             SET_DEFINITION(dst->Sym(), compare);
