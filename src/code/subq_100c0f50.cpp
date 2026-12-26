@@ -312,8 +312,8 @@ static __forceinline int Second(int gs) { gs += 0x80; __assume(gs >= 0x80); retu
 int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *section, DATABUF *data)
 {
     char buf[0x40];                                 // rex at 0, the code from 1 on
-    int trailingByte = 0;
-    char *p = 0;                                    // the opcode byte that takes direction and width bits
+    char *p = 0;
+    int trailingByte = 0;                                    // the opcode byte that takes direction and width bits
     int size;
     int w;
 
