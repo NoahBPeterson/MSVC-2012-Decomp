@@ -1636,12 +1636,11 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
                 RdrInsertPrelist(stack);
             Tuple *block = Tuple::MakeBlock();
             Tuple *end = RdrTupStackGen(stack, block);
-            if (block->next) {
+            if (block->next)
                 LinkListAfter(stack->head, block->next);
-                stack->tail = end;
-            } else {
-                stack->tail = stack->head;
-            }
+            else
+                end = stack->head;
+            stack->tail = end;
             Tuple::Free(block);
             if (stack->postlist)
                 RdrAppendPostList(stack);
