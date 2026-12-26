@@ -287,3 +287,27 @@ order ?RdrGetTuples@@YIPAVTuple@@PAUtagILMAP@@PAUtagFUNC@@PAPAUtagTUPSTACK@@PAV1
 prio ?RdrGetTuples@@YIPAVTuple@@PAUtagILMAP@@PAUtagFUNC@@PAPAUtagTUPSTACK@@PAV1@HH@Z t16414 last
 reg ?RdrGetTuples@@YIPAVTuple@@PAUtagILMAP@@PAUtagFUNC@@PAPAUtagTUPSTACK@@PAV1@HH@Z t16414 edx
 conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1
+reg ?RdrGetTuples@@YIPAVTuple@@PAUtagILMAP@@PAUtagFUNC@@PAPAUtagTUPSTACK@@PAV1@HH@Z s18183 ecx
+reg ?RdrGetTuples@@YIPAVTuple@@PAUtagILMAP@@PAUtagFUNC@@PAPAUtagTUPSTACK@@PAV1@HH@Z t16014 eax
+reg ?RdrGetTuples@@YIPAVTuple@@PAUtagILMAP@@PAUtagFUNC@@PAPAUtagTUPSTACK@@PAV1@HH@Z s18184 ecx
+reg ?RdrGetTuples@@YIPAVTuple@@PAUtagILMAP@@PAUtagFUNC@@PAPAUtagTUPSTACK@@PAV1@HH@Z t16016 eax
+reg ?RdrGetTuples@@YIPAVTuple@@PAUtagILMAP@@PAUtagFUNC@@PAPAUtagTUPSTACK@@PAV1@HH@Z t16013 eax
+reg ?RdrGetTuples@@YIPAVTuple@@PAUtagILMAP@@PAUtagFUNC@@PAPAUtagTUPSTACK@@PAV1@HH@Z _code$1#2 eax
+reg ?RdrGetTuples@@YIPAVTuple@@PAUtagILMAP@@PAUtagFUNC@@PAPAUtagTUPSTACK@@PAV1@HH@Z s18189#2 ebx
+reg ?RdrGetTuples@@YIPAVTuple@@PAUtagILMAP@@PAUtagFUNC@@PAPAUtagTUPSTACK@@PAV1@HH@Z s17781 edi
+reg ?RdrGetTuples@@YIPAVTuple@@PAUtagILMAP@@PAUtagFUNC@@PAPAUtagTUPSTACK@@PAV1@HH@Z t16341#1 edi
+reg ?RdrGetTuples@@YIPAVTuple@@PAUtagILMAP@@PAUtagFUNC@@PAPAUtagTUPSTACK@@PAV1@HH@Z _moved$2 edi
+reg ?RdrGetTuples@@YIPAVTuple@@PAUtagILMAP@@PAUtagFUNC@@PAPAUtagTUPSTACK@@PAV1@HH@Z _size$1#1 ecx
+reg ?RdrGetTuples@@YIPAVTuple@@PAUtagILMAP@@PAUtagFUNC@@PAPAUtagTUPSTACK@@PAV1@HH@Z _block$1#40 eax
+reg ?RdrGetTuples@@YIPAVTuple@@PAUtagILMAP@@PAUtagFUNC@@PAPAUtagTUPSTACK@@PAV1@HH@Z _owner$1 edx
+reg ?RdrGetTuples@@YIPAVTuple@@PAUtagILMAP@@PAUtagFUNC@@PAPAUtagTUPSTACK@@PAV1@HH@Z t15525 ecx
+reg ?RdrGetTuples@@YIPAVTuple@@PAUtagILMAP@@PAUtagFUNC@@PAPAUtagTUPSTACK@@PAV1@HH@Z t15526 ecx
+reg ?RdrGetTuples@@YIPAVTuple@@PAUtagILMAP@@PAUtagFUNC@@PAPAUtagTUPSTACK@@PAV1@HH@Z s18112 edx
+reg ?RdrGetTuples@@YIPAVTuple@@PAUtagILMAP@@PAUtagFUNC@@PAPAUtagTUPSTACK@@PAV1@HH@Z _after$1#12 eax
+reg ?RdrGetTuples@@YIPAVTuple@@PAUtagILMAP@@PAUtagFUNC@@PAPAUtagTUPSTACK@@PAV1@HH@Z s18023 eax
+reg ?RdrGetTuples@@YIPAVTuple@@PAUtagILMAP@@PAUtagFUNC@@PAPAUtagTUPSTACK@@PAV1@HH@Z _after$1#7 ecx
+reg ?RdrGetTuples@@YIPAVTuple@@PAUtagILMAP@@PAUtagFUNC@@PAPAUtagTUPSTACK@@PAV1@HH@Z s18020 edx
+prio ?RdrGetTuples@@YIPAVTuple@@PAUtagILMAP@@PAUtagFUNC@@PAPAUtagTUPSTACK@@PAV1@HH@Z s18112 first
+prio ?RdrGetTuples@@YIPAVTuple@@PAUtagILMAP@@PAUtagFUNC@@PAPAUtagTUPSTACK@@PAV1@HH@Z s18020 last
+reg ?RdrGetTuples@@YIPAVTuple@@PAUtagILMAP@@PAUtagFUNC@@PAPAUtagTUPSTACK@@PAV1@HH@Z _next$1#30 edx
+reg ?RdrGetTuples@@YIPAVTuple@@PAUtagILMAP@@PAUtagFUNC@@PAPAUtagTUPSTACK@@PAV1@HH@Z _tail$1#4 ecx
