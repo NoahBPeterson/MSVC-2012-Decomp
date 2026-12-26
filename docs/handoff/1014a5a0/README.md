@@ -3,12 +3,12 @@
 Source: `src/reader/subq_1014a5a0.cpp`. It began as chaosen3's text (#932). `lines.txt` beside this file holds the c2force
 lines of the best build so far: a guessed profile, the 8-aligned frame and the registers found up to now.
 
-| 2026-12-26 16:50 | |
+| 2026-12-26 17:15 | |
 |---|---|
 | size of the original | 9,827 bytes: 8,341 hot, 1,486 cold; 413 branches |
-| blocks with the original's instructions, registers and stack slots left out | 530 of 599 |
-| the same with the original's registers | 502 |
-| the same with the original's stack slots | 416 |
+| blocks with the original's instructions, registers and stack slots left out | 547 of 599 |
+| the same with the original's registers | 532 |
+| the same with the original's stack slots | 441 |
 
 Build it with the lines (from c2scope):
 
@@ -62,6 +62,12 @@ The link sees the callees. Four things in the original follow from that:
    Many differences in instructions follow from registers: a first instruction that both arms share is moved up
    only when both use the same register (0x1014be35), and `cmp byte [m], imm` becomes a load and a compare when `al` is
    free (0x1014c08e).
+   A `prio` line counts in another way than a `reg` or `spill` line: `prio F VAR#k N` moves the k-th entry of `VAR` in the order
+   in which c2 places the values, `reg F VAR#k` its k-th pick of a register. A pick that a `spill` line takes away counts too.
+   The loop over the post list (0x1014c246 to 0x1014c307) came right by order alone: the counter `pass` and `leafKind` first,
+   `sym` before `kind`, `leaf` before the tuple pointer `t`.
+   Open in the instructions: `leaf = right` in the argument loop is read one block early (0x1014ad29, 0x1014b37f; not the counts,
+   not a shared value or a code move that can be switched off); the size at 0x1014be5d is copied to `eax` before the push.
 2. Stack slots.
 3. The order of the blocks. A `layout` line with the original's order is accepted (675 blocks) and gave 8,301 of 8,341 bytes in
    the main piece and 1,483 of 1,486 in the cold one when it was tried at 458 blocks. It is not in `lines.txt` yet, because
