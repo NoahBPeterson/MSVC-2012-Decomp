@@ -146,6 +146,8 @@ int MdmIsFirstInstruction(Tuple *t);
 void assert(const unsigned short *file, int line);
 tagCOFF_RELOC *CoffGetNextRelocCommon(tagCOFF_RELOC *);
 extern "C" void *__cdecl memcpy(void *, const void *, unsigned);
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 
 extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
 extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockExclusive(void **);
@@ -772,11 +774,7 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
                     break;
 
                 case 0x54: case 0x121: case 0x2b2: case 0x4ea: case 0x4eb: case 0x4ed: case 0x4ee:  // cmpxchg, xadd
-                    MAKE_EA(a, b->reg->code);
-                    if (size != 1)
-                        *p |= 1;
-                    break;
-
+                    ;
                 case 0x122: case 0x123: case 0x124: case 0x125: case 0x126:
                     MAKE_EA(a, b->reg->code);
                     if (size != 1)
@@ -1085,7 +1083,7 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
                     IMMED(length, 1, 0);
                     IMMED(index, 1, 0);
                     break;
- }
+                }
 
                 case 0x31a: case 0x31c:                 // vmaskmov
                     if (a->kind != 1) {
@@ -1336,12 +1334,14 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
             tls_0.lastReloc->address += prefix;
     }
 
+    _ReadWriteBarrier();                         // the first bytes of buf are read again for the prefix
     char *from;
     if (tls_0.rex) {
         from = buf;
         if ((*form & FORM_TYPE) == 0x11) {
-            buf[0] = buf[1];
+            char last = buf[1];
             buf[1] = tls_0.rex;
+            buf[0] = last;
         } else {
             buf[0] |= tls_0.rex;
         }
