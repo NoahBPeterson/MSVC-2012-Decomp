@@ -175,7 +175,7 @@ public:
     static Tuple *AppendSrc(Tuple *, Tuple *);
     static void AppendSrcInstrMemRefRegs(Tuple *);
     static void AppendSrcMemRefRegs(Tuple *, Tuple *);
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
+    static __declspec(noalias) Tuple *Copy(Tuple *, tagMEMPOOL);
     static __int64 FixIval(__int64, TupleType);
     static void Free(Tuple *);
     static void FreeList(Tuple *);
@@ -184,7 +184,7 @@ public:
     static Tuple *GetListTailBeforeVolatilePas(Tuple *);
     static void InsertBefore(Tuple *, Tuple *);
     static Tuple *InsertBeforeSrc(Tuple *, Tuple *, Tuple *);
-    static void InsertListAfter(Tuple *, Tuple *);
+    static __declspec(noalias) void InsertListAfter(Tuple *, Tuple *);
     static void InsertListAfter(Tuple *, Tuple *, Tuple *);
     static Tuple *MakeBranch(unsigned long, unsigned char, Tuple *, Tuple *, Tuple *, Insert, Tuple *);
     static Tuple *MakeCall(unsigned long, TupleType, Tuple *, Tuple *, unsigned char, Insert, Tuple *);
@@ -362,8 +362,9 @@ Tuple *fix_function_popstate_early_ivmbarg(Tuple *, Tuple *, int, int, tagFUNC *
 tagSYMBOL *newnametab(tagSYMTAB *, unsigned, long, unsigned short, tagMEMPOOL, int, unsigned long, unsigned char);
 
 // noalias: these callees get the address of a local of RdrFunction. The original keeps the value of `stack` in a second
-// slot over other calls, so it knew that they do not keep the address.
-__declspec(noalias) Tuple *RdrAddCvts(Tuple **, TupleType, Tuple **);
+// slot over other calls, so it knew that they do not keep the address. Not so RdrAddCvts: after it, the original reads
+// `right` again behind every call.
+Tuple *RdrAddCvts(Tuple **, TupleType, Tuple **);
 void RdrAppendPostList(tagTUPSTACK *);
 __declspec(noalias) void RdrBinaryOp(tagTUPSTACK **, unsigned long, int);
 __declspec(noalias) void RdrBinaryOps(tagTUPSTACK **, p1opcodes_e);
@@ -372,8 +373,10 @@ Tuple *RdrExtract(tagTUPSTACK *, TupleType, unsigned long, unsigned short, unsig
 void RdrFixLdObjArgs(tagTUPSTACK *);
 Tuple *RdrGetTuples(tagILMAP *, tagFUNC *, tagTUPSTACK **, Tuple *, int, int);
 TupleType RdrGetUnextractType(Tuple *);
-__declspec(noalias) void RdrHoistMbAssign(tagTUPSTACK **);
-void RdrHoistTupStack(tagTUPSTACK *);
+void RdrHoistMbAssign(tagTUPSTACK **);
+__declspec(noalias) Tuple *RdrFixVolatileStore(Tuple *, Tuple *);
+__declspec(noalias) void RdrHoistTupStack(tagTUPSTACK *);
+__declspec(noalias) Tuple *SduReplicateDeftree(Tuple *, Tuple *, Tuple **, Tuple **);
 void RdrProcessMbArg(tagTUPSTACK *, tagFUNC *);
 __declspec(noalias) int RdrProcessPushState(Tuple *, int *, tagFUNC *);
 Tuple *RdrRegenTupVal(tagTUPSTACK *);
@@ -877,6 +880,36 @@ __declspec(noinline) Tuple *Tuple::GetListTail(Tuple *t)
         tail = t;
     return tail;
 }
+// RdrHoistMbAssign (0x101e1f90): it does not change `*stack`, so the caller keeps its copy. The link sees that only when
+// it knows the same of the functions called here; hence their noalias, and InsertListAfter without its third argument.
+static __forceinline tagSYM *BaseSym(Tuple *t) { return t->kind == KIND_INDIR ? t->src->sym : t->sym; }
+__declspec(noinline) void RdrHoistMbAssign(tagTUPSTACK **stack)
+{
+    Tuple *t = (*stack)->tail;
+    RdrHoistTupStack(*stack);
+    Tuple *dst = t->dst;
+    Tuple *base = dst, *copy;
+    if (dst->kind == KIND_INDIR)
+        base = dst->src;
+    if (IsKind(base, 6) && base->sym->definition) {
+        Tuple *first, *last;
+        copy = SduReplicateDeftree(dst, t, &first, &last);
+        if (BaseSym(copy)->kind == 3 && !BaseSym(copy)->definition) {
+            Tuple::InsertListAfter(t->prev, first);
+        } else {
+            Tuple::InsertListAfter((*stack)->tail, first);
+            (*stack)->tail = last;
+        }
+    } else {
+        copy = RdrFixVolatileStore(t, dst);
+        if (copy->operandFlags & 0x40)
+            copy = Tuple::Copy(copy, MP_HEAP);
+    }
+    tagTUPSTACK *top = *stack;
+    Tuple::InsertListAfter(top->tail, copy);
+    top->tail = copy;
+    (*stack)->field_c |= 0x20;
+}
 __declspec(noinline) int MdmHoistIntrinsicCalls(unsigned short intrinsic)
 {
     switch (intrinsic) {
@@ -955,7 +988,7 @@ static __forceinline int HasCopiedArgument(Tuple *call)
     return 0;
 }
 
-// @ 0x1014a5a0 open 81% other: with a guessed profile and some registers forced (docs/handoff/1014a5a0) 490 of 599 blocks have the original instructions, 430 also its registers; what is left is listed there
+// @ 0x1014a5a0 open 81% other: with a guessed profile and some registers forced (docs/handoff/1014a5a0) 530 of 599 blocks have the original instructions, 502 also its registers; what is left is listed there
 void RdrFunction(tagILMAP *ilmap, tagTUPSTACK **pstack, tagNODE *node, int nest, tagFUNC *func, int funcKind,
                  tagSYMBOL *funcSym, int thisOffset, tagRICHTYPE *devirtType, long devirtOffset, tagSYMBOL *devirtSym)
 {
@@ -1237,11 +1270,11 @@ void RdrFunction(tagILMAP *ilmap, tagTUPSTACK **pstack, tagNODE *node, int nest,
         if (call->kind == KIND_CALL && !ConventionOf(call) && UntypedOf(args->tail))
             call->convention = 0x1c;
         while (args->next) {
-            Tuple *value, *top;
-            MergeTop<0>(&args, &value, &top, 0);
-            if (call->get_kind() == KIND_CALL && !ConventionOf(call) && UntypedOf(value->sym->definition))
+            Tuple *top;
+            MergeTop<0>(&args, &right, &top, 0);
+            if (call->get_kind() == KIND_CALL && !ConventionOf(call) && UntypedOf(right->sym->definition))
                 call->convention = 0x1c;
-            AppendSrc<1>(call, value);
+            AppendSrc<1>(call, right);
         }
         tagTUPSTACK *post = args->postlist;
         if (post) {

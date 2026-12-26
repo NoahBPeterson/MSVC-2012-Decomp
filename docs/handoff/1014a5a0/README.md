@@ -3,12 +3,12 @@
 Source: `src/reader/subq_1014a5a0.cpp`. It began as chaosen3's text (#932). `lines.txt` beside this file holds the c2force
 lines of the best build so far: a guessed profile, the 8-aligned frame and the registers found up to now.
 
-| 2026-12-26 16:20 | |
+| 2026-12-26 16:50 | |
 |---|---|
 | size of the original | 9,827 bytes: 8,341 hot, 1,486 cold; 413 branches |
-| blocks with the original's instructions, registers and stack slots left out | 490 of 599 |
-| the same with the original's registers | 430 |
-| the same with the original's stack slots | 306 |
+| blocks with the original's instructions, registers and stack slots left out | 530 of 599 |
+| the same with the original's registers | 502 |
+| the same with the original's stack slots | 416 |
 
 Build it with the lines (from c2scope):
 
@@ -42,6 +42,10 @@ The link sees the callees. Four things in the original follow from that:
   in the file for that reason; the body of `Tuple::GetListTail` brings one more block.
 * `MakeIntrinsic` and `MakeTmpIntrinsic` never use their first argument, and `fix_function_popstate_early_ivmbarg` never uses
   its third: three `conv ... dead=` lines.
+* `RdrHoistMbAssign` does not change `*stack`: the original goes on with the old value after 0x102b54ee. Its body stands in
+  the file. c2 only sees it when the functions called in there are `noalias` too.
+* `RdrAddCvts` may keep the address it gets. One variable, `right`, serves all three places: the two merges before the
+  call (`RdrTopStackMerge`) and the argument loop (`MergeTop`). It is read from the stack again after a call.
 * `Tuple::MakeTmpIntrinsic` never reads its sixth argument either: `dead=0,5`.
 * `IsReadDeterministic` holds the whole body of `FESYMMAP::GetEntry(symbol, false, false)`. A loop written by hand loses the
   second test of the entry (0x1014b01b).
@@ -49,11 +53,13 @@ The link sees the callees. Four things in the original follow from that:
 ## What is left
 
 1. Registers. The long-lived ones are placed: `call` in `ebx`, `type` in `edi`, `stack` in `esi` first and in `edi` from
-   0x1014a9e2 on, the call's kind at 0x1014aadb in `esi`. The constant 1 is one value for the whole function, `t7693`, which c2
-   places piece by piece: `reg F t7693#4 esi` is its fourth pick, not its fourth place, so a line changes which place the next
-   pick gets. It comes before `state` in c2's order (`prio F t7693 292`: a place, not a weight), which leaves `state` on the
-   stack as in the original. None of its pieces may be spilled: then c2 loads the 1 from memory instead of making it anew.
-   `recalcload F t7693@42e off` keeps `edx` = 1 through the two loops from 0x1014a914 on. Many differences in instructions follow from registers: a first instruction that both arms share is moved up
+   0x1014a9e2 on, the call's kind at 0x1014aadb in `esi`. The constant 1 is one value for the whole function, `t7695`, which c2 places
+   piece by piece: `reg F t7695#4 edx` is its fourth pick, not its fourth place, so a line changes which place the next pick
+   gets. The numbers of the temporaries move with every edit of the source.
+   When no register is free for a short stretch, c2 takes one from the value whose gap is cheapest: a value that is stored
+   already costs nothing. So one wrong spill leads to others. `type` lost `edi` at 0x1014c066 only because the two other types
+   of the virtual call had taken it before (`spill F _tableType$1`, `spill F _objectType$1`).
+   Many differences in instructions follow from registers: a first instruction that both arms share is moved up
    only when both use the same register (0x1014be35), and `cmp byte [m], imm` becomes a load and a compare when `al` is
    free (0x1014c08e).
 2. Stack slots.
