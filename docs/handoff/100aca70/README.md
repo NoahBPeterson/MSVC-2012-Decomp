@@ -5,7 +5,7 @@ proven. State of `src/optimize/subq_100aca70.cpp` with `lines.txt` forced, built
 
 | blocks with the original's instructions | also its registers and stack slots | bytes |
 |---|---|---|
-| 436 of 473 | 409 | 8532 of 8,555 |
+| 442 of 473 | 410 | 8556 of 8,555 |
 
 A block is what stands between two jump targets or jumps of the original. Both flow graphs are walked in step from the
 entry, so block order and copied endings do not count.
@@ -33,7 +33,6 @@ Blocks that differ:
 
 ```
 100aca70 100aca8d 100acaf0 100acb93 100acba7 100acbb6 100accdc 100ad019 100ad034 100ad03c 100ad272 100ad3b6
-100ad48f 100ad9ff 100ada2a 100adc40 100adc5e 100adcb0 100adcbb 100adcdc 100adcea 100adcf3 100add1f 100add22
-100addc0 100adfd5 100ae0ca 100ae1a8 100ae1c6 100ae1e2 100ae3aa 100ae42e 100ae45d 100ae46b 102af3a1 102af475
-102af506
+100ad9ff 100ada2a 100adc40 100adc5e 100adcbb 100add1f 100add22 100addc0 100adfd5 100ae0ca 100ae1a8 100ae1c6
+100ae1e2 100ae3aa 100ae42e 100ae45d 102af3a1 102af475 102af506
 ```

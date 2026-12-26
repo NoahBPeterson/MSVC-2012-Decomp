@@ -603,7 +603,7 @@ static __forceinline bool FoldRelation(Tuple *question, Tuple *yes, unsigned cha
     return true;
 }
 
-// @ 0x100aca70 open 88% regalloc: whole body, compared path by path. With lines.txt of docs/handoff/100aca70 forced 436 of 473 blocks have the original's instructions, 409 also its registers and slots. Left: registers and stack slots, the order of single instructions, some shared exits
+// @ 0x100aca70 open 88% regalloc: whole body, compared path by path. With lines.txt of docs/handoff/100aca70 forced 442 of 473 blocks have the original's instructions, 410 also its registers and slots. Left: registers and stack slots, the order of single instructions, some shared exits
 Tuple *OptPeeps(Tuple *t, Tuple *parent)
 {
     if (IS_LEAF(t))
@@ -1036,7 +1036,7 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
                 __int64 bit = constant->ival;
                 if (IsPowerOfTwo(bit)) {
                     for (Tuple *mask = value->src; mask; mask = mask->next) {
-                        if (mask->kind == KIND_INT_CONST && mask->ival == bit) {    // (x & bit) == bit -> (x & bit) != 0
+                        if (mask->kind == KIND_INT_CONST && mask->Ival() == bit) {    // (x & bit) == bit -> (x & bit) != 0
                             constant->ival = 0;
                             if (parent)
                                 parent->relation = TupCCInverse[relation];
