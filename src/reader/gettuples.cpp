@@ -789,7 +789,10 @@ class ILReader {
             case 0:
                 tree->right = Pop();
                 tree->right->parent = tree;
-                // fall through
+                tree->left = Pop();
+                tree->left->parent = tree;
+                Push(tree);
+                break;
             case 1:
                 tree->left = Pop();
                 tree->left->parent = tree;
