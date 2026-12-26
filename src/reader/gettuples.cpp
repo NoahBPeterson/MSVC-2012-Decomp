@@ -585,10 +585,17 @@ struct TreeStack : TreeVector {
         if (p != 0)         // placement new's test
             *p = value;
     }
+    __forceinline static tagILTREE **At(tagILTREE **dest, int offset) { return (tagILTREE **)((char *)dest + offset); }
     __forceinline tagILTREE **MoveRange(tagILTREE **first, tagILTREE **last, tagILTREE **dest)
     {
-        for (; first != last; ++dest, ++first)
-            Construct(dest, *first);
+        // one pointer and the distance to the other, as in the original (0x1012b4c5)
+        if (first != last) {
+            int offset = (char *)first - (char *)dest;
+            do {
+                Construct(dest, *At(dest, offset));
+                ++dest;
+            } while (At(dest, offset) != last);
+        }
         return dest;
     }
     __forceinline void ReallocateInline(size_type count)
@@ -966,14 +973,27 @@ static __forceinline void AddToBranchList(LabelTuple *label, Tuple *branch)
     label->branches->tail = node;
     ++label->symbol->branchCount;
 }
+// The original reads the label's symbol twice and stores its count back even where 0 is added (0x1012b0ab). Not a volatile
+// access: one anywhere in the function keeps the lookups' keys from sharing a stack slot, and they share one there.
+static __forceinline tagSYMBOL *SymbolAgain(LabelTuple *label)
+{
+    tagSYMBOL *&symbol = label->symbol;
+    __assume(&symbol != 0);
+    return symbol;
+}
+static __forceinline int &CountOf(tagSYMBOL *symbol)
+{
+    int &count = symbol->branchCount;
+    __assume(&count != 0);
+    return count;
+}
 static __forceinline Tuple *MakeLabelRef(LabelTuple *label, int count)
 {
     CodeAddrTuple *t = AllocateTuple<CodeAddrTuple>();
     t->opcode = 0x506;
-    t->symbol = label->symbol;
-    // (Not volatile, though the original stores the count back even where 0 is added: one volatile access anywhere in the
-    // function keeps the lookups' keys from sharing a stack slot, and they share one in the original.)
-    label->symbol->branchCount += count;
+    t->symbol = SymbolAgain(label);
+    tagSYMBOL *symbol = SymbolAgain(label);
+    symbol->branchCount = CountOf(symbol) + count;
     return t;
 }
 // Whether the kind is one of a set, as the mask itself (docs/codegen.md)
@@ -1198,6 +1218,19 @@ Tuple *MergeOperands(tagTUPSTACK **stack)
     return left;
 }
 
+// (the matched text is src/typeSysInterface/get_type.cpp, 0x10135190)
+__declspec(noinline) tagRICHTYPE *TypeSystem::GetType(tagMOD *module, unsigned id)
+{
+    tagRICHTYPE *result = 0;
+    RichTypeMap *types = module->types;
+    if (types) {
+        RichTypeHash::iterator it = types->lower_bound(id);
+        if (it._Ptr != types->End())
+            result = it._Ptr->_Myval.second;
+    }
+    return result;
+}
+
 // The module, read again: the original does not keep it from the test for rich types.
 static __forceinline tagMOD *ModuleAgain()
 {
@@ -1294,7 +1327,7 @@ static __forceinline void RecordUnsafeCast(tagFUNC *func, tagNODE *node)
 }
 
 // The value the address on top of the stack points at
-static __forceinline void Dereference(tagTUPSTACK *s, TupleType type, int flags)
+static __forceinline void Dereference(tagTUPSTACK *s, int flags, TupleType type)
 {
     Tuple *value = RdrTopStackDst(s, 0, type);
     if (((value->flags & 0x80) || (IsKind(value->kind, SYMBOL_LEAVES) && (SymOf(value)->field_a & 0x40))) && !(flags & 0x1000)) {
@@ -1369,7 +1402,7 @@ static __forceinline bool HasExcept(tagTUPSTACK *s)
     return false;
 }
 
-// @ 0x10129be0 open 82% regalloc: and block order; with choices forced 714 of 773 blocks have the original's instructions; what is known, tried and left, with the forced lines: docs/handoff/10129be0/README.md
+// @ 0x10129be0 open 82% regalloc: and block order; with choices forced 720 of 773 blocks have the original's instructions; what is known, tried and left, with the forced lines: docs/handoff/10129be0/README.md
 Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cur, int nest, int emitPragma)
 {
     tagTUPSTACK *stack = *pstack;
@@ -1510,7 +1543,8 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
                 label->flags |= 2;
                 if (!State()->exceptTail) {
                     State()->exceptTail = label;
-                    Op(State()->exceptParent)->list = State()->exceptTail;
+                    Tuple *first = State()->exceptTail;
+                    Op(State()->exceptParent)->list = first;
                 } else {
                     State()->exceptTail->next = label;
                     label->prev = State()->exceptTail;
@@ -1529,7 +1563,7 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
                 if ((1 << base & 0x1e) && base != 3 && base != 4)
                     RdrCheckLongAddrAux(t, 0);
             }
-            Dereference(stack, node->type, node->flags);
+            Dereference(stack, node->flags, node->type);
             SetRichType(stack, node);
             if (WpaBUPass)
                 RecordUnsafeCast(func, node);
@@ -1602,7 +1636,8 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
                 condition = TupCCInverse[condition];
             Tuple *value = RdrTopStackDst(stack, 1, g_103ea4cc);
             value->resultCondition = 0;
-            Tuple *branch = Tuple::MakeBranch(0x546, condition, tuple, value, SymOf(value)->definition,
+            tagSYM *sym = SymOf(value);
+            Tuple *branch = Tuple::MakeBranch(0x546, condition, tuple, value, sym->definition,
                                               Tuple::InsertListAfter, stack->tail);
             bool inverted = value->inverted;
             branch->branchInverted = inverted;

@@ -4,7 +4,7 @@ Claimed (pull request 940). It has 16,731 bytes in two pieces and about 4,500 in
 
 | build of `src/reader/gettuples.cpp` | blocks with the original's instructions | also its registers and stack slots |
 |---|---|---|
-| with `lines.txt` forced | 714 of 773 | 668 |
+| with `lines.txt` forced | 720 of 773 | 636 |
 | plain | 82% of the instructions (`check.py`) | |
 
 A block here is what stands between two jump targets or jumps of the original (773 of them). Block order is not counted.
@@ -40,6 +40,9 @@ print(code)
 * **Repeated loads** come from accessors that return through a reference with an `__assume` (`SymbolOf`, `NextOf`).
 * **Known callees.** After `Tuple::InsertListAfter` the original still uses edx, after `Tuple::Unlink` ecx: that needs
   their bodies in the file. `Tuple::MakeTmpIntrinsic` and `RdrEntry` get junk for arguments they do not read.
+* `TypeSystem::GetType` has its body in the file too: with it the link sees that the call writes no memory, and the
+  reloads behind it go away. `Tuple::Remove` (0x100a9fd0) does not read its second argument (a `conv` line).
+* **The copy loop at 0x1012b4c5** is one pointer and the distance to the other.
 * **No `volatile`**: one such access anywhere keeps variables from sharing stack slots.
 * **The binary operators share one call** behind an inner switch that only sets the opcode: ten blocks have `mov edx,
   0x52e; push 0` in this order.
@@ -50,25 +53,22 @@ print(code)
 
 ## What did not work
 
-* The copy loop at 0x1012b4c5 (one pointer and a difference): increments in either order, an index, a second pointer.
-* 0x1012acf2: the original keeps the address of the thread's state over the first call of `TypeSystem::GetType`. Every mix
-  of the accessors was tried.
 * `tuple` for the end of a call's code (0x1012b882), though the original stores it there: 603 blocks instead of 633.
 
 ## What is left
 
 1. The blocks below, where the instructions differ or a neighbour's code stands in the block. Some differ only by
    where a block ends or which copy of a shared ending is kept, which belongs to the block order.
-2. Registers and slots of 67 more blocks.
+2. Registers and slots of 84 more blocks.
 3. Block order, then the proof. For it `tools/lib/linked.py` has to look for the cold piece in `.text$zy` only, and to
    compare thread variables by their offset. The c2scope version the check uses has to know the `cK@ID` keys (28171459).
 
 Blocks that differ:
 
 ```
-10129be0 10129c78 10129cde 10129f2e 10129f36 10129f41 1012a06b 1012a072 1012a40e 1012a77b 1012ab8b 1012ac4e
-1012acf2 1012b081 1012b4c5 1012b4cb 1012b4d0 1012b531 1012b564 1012b58d 1012b748 1012b91f 1012b933 1012bb3b
-1012bb72 1012bd40 1012be2e 1012bf5f 1012c23e 1012c381 1012c3a6 1012c68c 1012c9b4 1012ca53 1012ca6f 102b56dd
-102b57b0 102b583e 102b5962 102b5a22 102b5a89 102b5b78 102b5b87 102b5bce 102b5d63 102b6057 102b60c2 102b6144
-102b62b1 102b62b5 102b6305 102b6309 102b6324 102b64be
+10129be0 10129c78 10129c93 10129cb2 10129cde 10129f2e 1012a06b 1012a40e 1012a656 1012a77b 1012aa6c 1012aa8f
+1012ab8b 1012ac4e 1012acf2 1012ad45 1012afb1 1012b03b 1012b081 1012b13f 1012b53b 1012b564 1012b58d 1012b748
+1012b870 1012b8b1 1012b91f 1012bb3b 1012bf5f 1012bf82 1012c0c3 1012c381 1012c3a6 1012c47c 1012c494 1012c68c
+1012c9b4 1012ca6f 102b5698 102b56dd 102b5746 102b5788 102b57b0 102b5957 102b5966 102b5b78 102b5b87 102b6057
+102b60c2 102b6144 102b6309 102b6324 102b64be
 ```
