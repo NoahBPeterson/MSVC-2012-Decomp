@@ -4,13 +4,15 @@ It has 16,731 bytes in two pieces and about 4,500 instructions. State on 2026-12
 
 | build of `src/reader/gettuples.cpp` | blocks with the original's instructions | also its registers | also its stack slots |
 |---|---|---|---|
-| with `lines.txt` forced | 696 of 710 | 690 | 688 |
+| with `lines.txt` forced | 709 of 710 | 706 | 705 |
 | the state before (RedWatchWanderer, #940) | 676 of 710 | 629 | 621 |
 | plain | 82% of the instructions (`check.py`) | | |
 
 A block here starts at a jump target of the original, or behind a jump, and is looked up in ours by walking both flow graphs
 in step from the entry, so block order and copied endings are not part of the count. (#940 split at more places and
-counted 743 of 773 blocks for the state before.) Nothing is proven.
+counted 743 of 773 blocks for the state before.) Nothing is proven. The one block of 710 is the first: it differs only in how
+the comparison writes `fs:[0x2c]`. What is left: two operand orders in the copy loop at 0x1012b4cb (two `swap` lines, whose
+numbers change with every edit), then the proof with `prove_layout.py`.
 
 `lines.txt` now ends with a `layout` line, the original's block order. Read from top to bottom, 4,394 of the original's 4,583
 instructions stand in the same place (2,327 without that line).
@@ -68,6 +70,14 @@ Each was checked by building with the lines and comparing the block at the addre
   register, look for a reference.
 * **`FindRichTypeInline`** sets `type` to 0 behind the read of the table (0x1012a40e). This shows only with the type in ecx.
 * **`PogoSwMakeSwitch`** does not read its second argument (a `conv` line), so there is no `mov edx, esi` at 0x102b5b87.
+* **The pop of the tree stack** (0x1012a7da): `Back()` has a local for the end, `PopBack()` reads `_Mylast` twice. Seven other
+  texts read the element through the first register or leave the copy out. This text also put 0x102b5780 and 0x102b5788 right.
+* **`BranchListTuple` has a base class that sets the kind** (0x1012b031): the kind is then stored before the table of
+  virtual functions. `MakeLabel` sets the opcode before the symbol (0x1012afa5).
+* **`P1_ANDAND` and `P1_OROR`** merge into `tuple` (0x1012c115), as the unused value does. There is no variable `left`.
+* **`P1_TRUNCATE`** sets the flag in two statements, one for a leaf and one for the result of an instruction (0x102b59db).
+* **0x102b5d08** keeps its own push because one `tailmerge` line stops c2 from sharing it with the push of `P1_CONST`.
+* **`vector::_Xlen`** gets no `this` at 0x1012ca6f: a `conv` line.
 * **0x1012b4c5, the copy loop**: one pointer and the distance to the other, with the test for an empty range before it.
 * **0x1012abc7**: `Dereference` takes the flags before the type; the copy of the type is then made in the original's order.
 * **0x1012ac31**: `Dereference` keeps the value in a local for the append, because its address was taken before.

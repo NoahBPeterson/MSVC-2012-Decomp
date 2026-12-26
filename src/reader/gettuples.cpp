@@ -249,16 +249,23 @@ public:
     tagFUNC *func;                                      // 0x28
     __forceinline ExitTuple() : Tuple(0x18) {}
 };
-class BranchListTuple {                                 // a tuple too, without the part from 0x10 on
+// What every tuple starts with. The kind is set by the constructor of this class: in the original it is stored before the
+// table of virtual functions (0x1012b031).
+class ListTuple {
     virtual int virtual_function_to_aid_debuggability();
 public:
-    BranchListTuple *next;                              // 0x04
+    ListTuple *next;                                    // 0x04
     unsigned long opcode;
     unsigned char kind, flags, allocationFlags, condition;
+    __forceinline ListTuple(unsigned char k) : kind(k) {}
+};
+class BranchListTuple : public ListTuple {              // a tuple too, without the part from 0x10 on
+    virtual int virtual_function_to_aid_debuggability();
+public:
     Tuple *branch;                                      // 0x10
     BranchListTuple *tail;                              // 0x14, in the first one
     int field_18;
-    __forceinline BranchListTuple() : kind(0x1c) {}
+    __forceinline BranchListTuple() : ListTuple(0x1c) {}
 };
 class CondSetterListTuple {
     virtual int virtual_function_to_aid_debuggability();
@@ -658,11 +665,16 @@ struct TreeStack : TreeVector {
             ++this->_Mylast;
         }
     }
-    __forceinline void PopBack()
+    // The local is needed: the original reads the element through a copy of the end (0x1012a7da).
+    __forceinline tagILTREE *&Back()
     {
         tagILTREE **last = this->_Mylast;
-        if (this->_Myfirst != last)
-            this->_Mylast = last - 1;
+        return *(last - 1);
+    }
+    __forceinline void PopBack()
+    {
+        if (this->_Myfirst != this->_Mylast)
+            --this->_Mylast;
     }
     // pop_back on a path that never ran: empty() is a call there
     __forceinline void PopBackCold()
@@ -782,7 +794,7 @@ class ILReader {
     __forceinline void PushLeaf(tagILTREE *tree) { stack.PushBackInline(tree); }
     __forceinline tagILTREE *Pop()
     {
-        tagILTREE *tree = *(stack._Mylast - 1);
+        tagILTREE *tree = stack.Back();
         stack.PopBack();
         return tree;
     }
@@ -946,8 +958,8 @@ static __forceinline tagSYMBOL *SymbolOf(tagNODE *node)
 static __forceinline Tuple *MakeLabel(tagSYMBOL *sym)
 {
     LabelTuple *t = AllocateTuple<LabelTuple>();
-    t->symbol = sym;
     t->opcode = 0x590;
+    t->symbol = sym;
     sym->label = t;
     t->line = 0;
     return t;
@@ -1254,8 +1266,8 @@ static __forceinline tagRICHTYPE *FindRichType(unsigned id)
 // The same with the comparison of the iterators called
 static __forceinline tagRICHTYPE *FindRichTypeCold(unsigned id)
 {
-    tagRICHTYPE *type = 0;
     RichTypeMap *types = State()->module->types;
+    tagRICHTYPE *type = 0;
     if (types) {
         RichTypeHash::iterator it = types->lower_bound(id);
         RichTypeHash::iterator last;
@@ -1409,7 +1421,7 @@ static __forceinline bool HasExcept(tagTUPSTACK *s)
 // keeps the order of the source. The order also decides which register is borrowed where none is free. Cases without such
 // code (NOP, the operators, NAME, INDEX, RETURN, QUESTION, ENTRY, END_OF_LIST, PRAGMA, FILE, the STATE ones, CONSTRUCTOR,
 // VIRTUAL, THUNK) stand where they stood before.
-// @ 0x10129be0 open 82% regalloc: with choices forced 696 of 710 blocks have the original's instructions, 688 of them also its registers and slots; what is known, tried and left, with the forced lines: docs/handoff/10129be0/README.md
+// @ 0x10129be0 open 82% swap: with the block order and the other choices forced 709 of 710 blocks have the original's instructions, 706 also its registers; what is left, with the forced lines: docs/handoff/10129be0/README.md
 Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cur, int nest, int emitPragma)
 {
     tagTUPSTACK *stack = *pstack;
@@ -1504,8 +1516,8 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
             if (list != stack->list)
                 Tuple::InsertListAfter(list, stack->list, 0);
             stack->list = 0;
-            Tuple *left, *right;
-            RdrTopStackMerge(&stack, &left, &right, 1);
+            Tuple *right;
+            RdrTopStackMerge(&stack, &tuple, &right, 1);
             stack->list = list;
             break;
         }
@@ -1619,8 +1631,13 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
         case P1_EXTRACT:
         case P1_TRUNCATE:
             RdrExtract(stack, node->type, node->size, node->flags, node->align);
-            if (node->op == P1_TRUNCATE)
-                Result(stack->tail)->operandFlags |= 0x200;
+            if (node->op == P1_TRUNCATE) {
+                Tuple *made = stack->tail;
+                if (IsKind(made->kind, LEAVES))
+                    made->operandFlags |= 0x200;
+                else
+                    Op(made)->dst->operandFlags |= 0x200;
+            }
             if (node->type.IsBlock())
                 State()->blockSize = node->size;
             SetRichType(stack, node);
