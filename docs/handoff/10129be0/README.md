@@ -1,35 +1,32 @@
 # RdrGetTuples (0x10129be0): where it stands
 
-Nobody holds this function: claim it like any other. It has 16,731 bytes in two pieces, 719 blocks and about 4,500
-instructions. State on 2026-12-26:
+Claimed (pull request 940). It has 16,731 bytes in two pieces and about 4,500 instructions. State on 2026-12-26:
 
-| build | blocks with the original's instructions | also its registers and stack slots |
+| build of `src/reader/gettuples.cpp` | blocks with the original's instructions | also its registers and stack slots |
 |---|---|---|
-| `gettuples_ltcg.txt` with `lines.txt` forced | 633 of 719 | 566 |
-| `src/reader/gettuples.cpp`, plain | 82% of the instructions (`check.py`) | |
+| with `lines.txt` forced | 714 of 773 | 668 |
+| plain | 82% of the instructions (`check.py`) | |
 
-Block order is not counted in the table and has not been worked on. Nothing here is proven yet.
+A block here is what stands between two jump targets or jumps of the original (773 of them). Block order is not counted.
+Nothing here is proven yet.
 
 ## The files
 
-* `src/reader/gettuples.cpp`: the source to finish.
-* `gettuples_ltcg.txt` here: the same function built with `/GL` and `/LTCG`. It adds bodies for a few callees (below) and
-  callers with other arguments, because the link otherwise drops arguments the original passes. The variable called
-  `tuple` in `src/` is `converted` here, since the lines name it so.
-* `lines.txt`: 288 c2force lines for that file: a guessed profile (`counts`), registers, slots, 3 `conv`, 3 `order`.
-  The numbered names (`t16277`) change with every source edit, so the lines fit this file only.
+* `src/reader/gettuples.cpp`: the source, built with `/GL` and `/LTCG`. It has bodies for a few callees (below) and callers
+  with other arguments, because the link otherwise drops arguments the original passes.
+* `lines.txt`: the c2force lines for that file: a guessed profile (`counts`), registers, slots, `conv`, `order`. The
+  numbered names (`t16277`) change with every source edit, so the lines fit this file only. The keys of the main
+  function's `counts` line are source lines, counted from the function's head.
 
 To build it with c2scope 28171459 or later beside this repository:
 
 ```python
-import os, shutil, sys
+import sys
 sys.path[:0] = ["../c2scope/tools", "tools", "tools/lib"]
 import prove_layout as P
 P.load(".")
 lines = open("docs/handoff/10129be0/lines.txt").read().split("\n")
-os.makedirs("work/scratch/handoff", exist_ok=True)
-shutil.copy("docs/handoff/10129be0/gettuples_ltcg.txt", "work/scratch/handoff/gettuples.cpp")
-log, code = P.compile_(".", "work/scratch/handoff/gettuples.cpp", [l for l in lines if l], "work/scratch/handoff/out")
+log, code = P.compile_(".", "src/reader/gettuples.cpp", [l for l in lines if l], "work/scratch/handoff")
 print(code)
 ```
 
@@ -44,6 +41,8 @@ print(code)
 * **Known callees.** After `Tuple::InsertListAfter` the original still uses edx, after `Tuple::Unlink` ecx: that needs
   their bodies in the file. `Tuple::MakeTmpIntrinsic` and `RdrEntry` get junk for arguments they do not read.
 * **No `volatile`**: one such access anywhere keeps variables from sharing stack slots.
+* **The binary operators share one call** behind an inner switch that only sets the opcode: ten blocks have `mov edx,
+  0x52e; push 0` in this order.
 * **Cold blocks** are those with a count of exactly 0. Case counts are the `v@ID` keys of the `counts` lines.
 * The node's operator is in edx at the big switch (0x10129d18). One line for that fixed ten blocks.
 * Judge a source change twice, plain and with the lines carried over: a local pointer to the thread's state looked better
