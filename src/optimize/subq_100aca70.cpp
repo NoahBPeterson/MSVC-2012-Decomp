@@ -603,7 +603,7 @@ static __forceinline bool FoldRelation(Tuple *question, Tuple *yes, unsigned cha
     return true;
 }
 
-// @ 0x100aca70 open 88% regalloc: whole body, compared path by path. With lines.txt of docs/handoff/100aca70 forced 439 of 473 blocks have the original's instructions, 406 also its registers and slots. Left: registers and stack slots, the order of single instructions, some shared exits
+// @ 0x100aca70 open 88% regalloc: whole body, compared path by path. With lines.txt of docs/handoff/100aca70 forced 436 of 473 blocks have the original's instructions, 409 also its registers and slots. Left: registers and stack slots, the order of single instructions, some shared exits
 Tuple *OptPeeps(Tuple *t, Tuple *parent)
 {
     if (IS_LEAF(t))
@@ -776,7 +776,8 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
             if (src->opcode == OPNEG) {                 // -x * y -> -(x * y)
                 OptLiftSrc(src, t);
                 tls_0.opt.changed = 1;
-                t = OptInsertUnary(OPNEG, OptPeeps(t, parent), parent);
+                t = OptPeeps(t, parent);
+                t = OptInsertUnary(OPNEG, t, parent);
                 // OptInsertUnary never returns 0. Measured: without this `parent` and its /GS copy become two values.
                 __assume(t != 0);
                 return OptPeeps(t, parent);
@@ -787,7 +788,8 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
                 if (value == minusOne && (t->opcode == OPMUL || src != t->src)) {
                     // x * -1 -> -x
                     Tuple::RemoveSrc(t, src);
-                    t = OptInsertUnary(OPNEG, OptPeeps(t, parent), parent);
+                    t = OptPeeps(t, parent);
+                    t = OptInsertUnary(OPNEG, t, parent);
                     // as in the case above
                     __assume(t != 0);
                     return OptPeeps(t, parent);
@@ -964,7 +966,7 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
             t->opcode = MapOpcode(OPAND);               // x % 2^n -> x & (2^n - 1)
             next->ival = Tuple::FixIval(next->ival - 1, type);
             tls_0.opt.changed = 1;
-            break;
+            return t;
         }
         break;
     }
