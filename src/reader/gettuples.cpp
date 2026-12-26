@@ -700,8 +700,10 @@ struct NodeQueue : NodeDeque {
         this->_Myoff &= this->_Mapsize * 4 - 1;
         size_type offset = this->_Myoff != 0 ? this->_Myoff : this->_Mapsize * 4;
         size_type block = (--offset / 4) & (this->_Mapsize - 1);
-        if (this->_Map[block] == 0)
-            this->_Map[block] = (tagNODE **)getmem(28, 4 * sizeof(tagNODE *));
+        if (this->_Map[block] == 0) {
+            tagNODE **cells = (tagNODE **)getmem(28, 4 * sizeof(tagNODE *));
+            this->_Map[block] = cells;
+        }
         tagNODE **place = this->_Map[block] + offset % 4;
         if (place != 0)     // placement new's test
             *place = value;
@@ -1539,7 +1541,10 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
             code->prev = 0;
             unsigned short endLine = State()->line;
             State()->line = line;
-            stack->tail = State()->profiling ? PogoSwMakeSwitch(State()->cases, code, stack->tail) : SwGenSwitch(State()->cases, stack->tail);
+            if (State()->profiling)
+                stack->tail = PogoSwMakeSwitch(State()->cases, code, stack->tail);
+            else
+                stack->tail = SwGenSwitch(State()->cases, stack->tail);
             Tuple::InsertListAfter(stack->tail, code, 0);
             stack->tail = end;
             State()->line = endLine;
