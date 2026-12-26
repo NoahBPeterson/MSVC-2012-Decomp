@@ -1560,13 +1560,12 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
             break;
         case P1_SWITCH_CASE: {
             Tuple *value = RdrTupStackPop(&stack);
-            casenode_st *made = (casenode_st *)getmem(MP_READER, sizeof(casenode_st));
-            casenode_st *before = lastCase;
-            lastCase = made;
-            before->next = made;
+            lastCase->next = (casenode_st *)getmem(MP_READER, sizeof(casenode_st));
+            lastCase = lastCase->next;
+            ValueOf(value);                             // the original asks twice
             __int64 number = ValueOf(value);
-            made->high = number;
-            made->low = number;
+            lastCase->high = number;
+            lastCase->low = number;
             lastCase->label = node->sym->label;
             Tuple::Free(value);
             break;
