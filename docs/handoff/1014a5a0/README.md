@@ -3,13 +3,13 @@
 Source: `src/reader/subq_1014a5a0.cpp`. It began as chaosen3's text (#932). `lines.txt` beside this file holds the c2force
 lines of the best build so far: a guessed profile and the 8-aligned frame.
 
-| 2026-12-26 15:20 | |
+| 2026-12-26 15:40 | |
 |---|---|
 | size of the original | 9,827 bytes: 8,341 hot, 1,486 cold; 413 branches |
-| blocks with the original's instructions, registers and stack slots left out | 400 of 594 |
-| the same with the original's registers | 222 |
-| the same with the original's stack slots | 181 |
-| blocks that differ in more than registers, moves and constants 0 and 1 | 64 |
+| blocks with the original's instructions, registers and stack slots left out | 413 of 594 |
+| the same with the original's registers | 229 |
+| the same with the original's stack slots | 187 |
+| blocks that differ in more than registers, moves and constants 0 and 1 | 55 |
 
 Build it with the lines (from c2scope):
 
@@ -28,13 +28,26 @@ Build it with the lines (from c2scope):
 * When both tests of `a == 6 || a == 7` are rare, they come out in the reverse of the source's order.
 * Editing the source renumbers the counters: pair the blocks again, twice, before judging the edit.
 
+* Where the inflow of a test is 0, c2 does not weigh it. Two arms that never ran in our count got a small one (`@454`,
+  `@1434`): the training must have come there, because the order of the tests for 6 and 7 behind them is the reversed one.
+
+## What the original knew of its callees
+
+The link sees the callees. Four things in the original follow from that:
+
+* `MscHoistIntrinTuple` and `MdmHoistIntrinsicCalls` change nothing, so `call->dst` is kept over the call. Their bodies stand
+  in the file for that reason; the body of `Tuple::GetListTail` brings one more block.
+* `MakeIntrinsic` and `MakeTmpIntrinsic` never use their first argument, and `fix_function_popstate_early_ivmbarg` never uses
+  its third: three `conv ... dead=` lines.
+* `IsReadDeterministic` holds the whole body of `FESYMMAP::GetEntry(symbol, false, false)`. A loop written by hand loses the
+  second test of the entry (0x1014b01b).
+
 ## What is left
 
-1. The constant 1 stays in `esi` through most of the original; ours loads it each time. Probably `reg k0x1 esi`.
-2. The store to the call's `+0x3c` (0x1014aadb, b91d, bca7) is later, or in the arms, in the original.
-3. `State()->func->symtab` is evaluated in each arm (0x1014be35, be56, 102b5037); ours evaluates it before the branch.
-4. `kind` tests at 0x1014af3c, af47, c08e: the original loads the byte into a register and loads it again for the next test.
-5. 0x1014b01b: the original tests the found map entry again after the loop, and ours does not.
-6. 0x1014b48b/b499/bd9a: `field_43_0 = 0` is in the other arm.
-7. Order of the tests for 6 and 7: 0x1014c3e3, c3f8, 102b512d; for 10 and 11: 102b5176.
-8. After that registers, stack slots, and the order of the blocks (about 24 are on the wrong side of the hot/cold split).
+1. Registers. At the start `node` belongs in `ebx`, `stack` in `esi` and `type` in `edi`; the constant 1 in `esi` for long
+   stretches. Many of the differences in instructions follow from registers too: a first instruction that both arms share is
+   moved up only when both use the same register (0x1014aadb, 0x1014be35), and `cmp byte [m], imm` becomes a load and a
+   compare when `al` is free (0x1014af3c, 0x1014c08e).
+2. Stack slots.
+3. The order of the blocks. About 26 stand on the wrong side of the hot/cold split; the `dec eax` at 0x1014b400 is there, in
+   the cold piece, with the branch before it the other way round.

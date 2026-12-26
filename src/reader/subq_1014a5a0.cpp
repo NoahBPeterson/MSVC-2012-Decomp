@@ -41,7 +41,8 @@ struct tagSYM {
     TupleType type;                                     // 0x00
     tagSYMBOL *symbol;                                  // 0x04
     unsigned char kind;                                 // 0x08, 3: a temporary
-    unsigned char field_9[2];
+    unsigned char field_9;
+    unsigned char flags_a;                              // 0x0a
     unsigned char flags_b;                              // 0x0b
     tagSYMLIST *symbols;                                // 0x0c
     int field_10[2];
@@ -761,6 +762,36 @@ template<int SITE> static __forceinline void MergeTop(tagTUPSTACK **stack, Tuple
     }
 }
 
+// FESYMMAP::GetEntry (0x1005fcb0): the thread's entry for a symbol, which it can also make or take out.
+static __forceinline MapEntry *GetEntry(MapEntry **buckets, tagSYMBOL *symbol, bool insert, bool remove)
+{
+    unsigned bucket = symbol->hash & 0x3ff;
+    MapEntry *entry = buckets[bucket];
+    MapEntry *previous = 0;
+    if (entry) {
+        do {
+            if (entry->symbol == symbol)
+                break;
+            previous = entry;
+            entry = entry->next;
+        } while (entry);
+    }
+    if (entry) {
+        if (remove) {
+            MapEntry *next = entry->next;
+            if (!previous)
+                buckets[bucket] = next;
+            else
+                previous->next = next;
+        }
+    } else if (insert) {
+        entry = (MapEntry *)getmem(MP_HEAP, 0x18);
+        entry->symbol = symbol;
+        entry->next = buckets[bucket];
+        buckets[bucket] = entry;
+    }
+    return entry;
+}
 // BottomUpInformation::IsReadDeterministic (0x1010bde0).
 static __forceinline bool ReadDeterministic(tagSYMBOL *symbol)
 {
@@ -768,14 +799,7 @@ static __forceinline bool ReadDeterministic(tagSYMBOL *symbol)
     if (!state || !state->field_6ec || CompilingDynamicInitializer())
         return true;
     int safe = 0;
-    MapEntry *entry = State()->symbols[symbol->hash & 0x3ff];
-    if (entry) {
-        do {
-            if (entry->symbol == symbol)
-                break;
-            entry = entry->next;
-        } while (entry);
-    }
+    MapEntry *entry = GetEntry(State()->symbols, symbol, false, false);
     if (entry)
         safe = entry->isBottomUpSafe;
     return safe ? true : false;
@@ -844,6 +868,48 @@ static __forceinline bool NeedsFunction(int intrinsic)
     }
     return true;
 }
+// Two callees with their bodies (0x1018f410, 0x1018f3c0): the link sees that they change nothing, so that c2 keeps what it
+// read from the call's tuple.
+__declspec(noinline) Tuple *Tuple::GetListTail(Tuple *t)
+{
+    Tuple *tail = 0;
+    for (; t; t = t->next)
+        tail = t;
+    return tail;
+}
+__declspec(noinline) int MdmHoistIntrinsicCalls(unsigned short intrinsic)
+{
+    switch (intrinsic) {
+    case 0xa3: case 0xa4:
+    case 0x34b: case 0x34c:
+    case 0x737: case 0x738:
+    case 0x73e: case 0x73f:
+    case 0x741:
+        return 1;
+    case 0xa5: case 0xa6: case 0xa7: case 0xaa:
+    case 0x34d: case 0x34e: case 0x34f:
+        return tls_0.reader.managed;
+    case 0xde:
+        return tls_0.reader.managed == 0;
+    }
+    return 0;
+}
+__declspec(noinline) int MscHoistIntrinTuple(Tuple *t)
+{
+    switch (((CallTuple *)t)->intrinsic) {
+    case 0x737:
+    case 0x738:
+        return ((IntConstTuple *)t->src->next->sym->definition->src)->value != 0;
+    case 0x739:
+    case 0x73a:
+    case 0x73b:
+        return MdmHoistIntrinsicCalls(((CallTuple *)t)->intrinsic);
+    case 0x73c: case 0x73d: case 0x73e: case 0x73f: case 0x740: case 0x741:
+        return 0;
+    default:
+        return MdmHoistIntrinsicCalls(((CallTuple *)t)->intrinsic);
+    }
+}
 // Can the code of a post list wait until after the call?
 static __forceinline tagTUPSTACK *FirstMustRunPost(tagTUPSTACK *post)
 {
@@ -889,7 +955,7 @@ static __forceinline int HasCopiedArgument(Tuple *call)
     return 0;
 }
 
-// @ 0x1014a5a0 open 81% other: with a guessed profile (docs/handoff/1014a5a0) 400 of 594 blocks have the original instructions; what is left is listed there
+// @ 0x1014a5a0 open 81% other: with a guessed profile (docs/handoff/1014a5a0) 413 of 594 blocks have the original instructions; what is left is listed there
 void RdrFunction(tagILMAP *ilmap, tagTUPSTACK **pstack, tagNODE *node, int nest, tagFUNC *func, int funcKind,
                  tagSYMBOL *funcSym, int thisOffset, tagRICHTYPE *devirtType, long devirtOffset, tagSYMBOL *devirtSym)
 {
@@ -1110,8 +1176,11 @@ void RdrFunction(tagILMAP *ilmap, tagTUPSTACK **pstack, tagNODE *node, int nest,
                 Tuple::ReplaceDst(stack->tail, stack->tail->dst, dst);
             }
         }
-        if (InDPStubProcessing() && IsDPWrappedIntrinsic(stack->tail))
-            stack->tail->line = 0;
+        if (InDPStubProcessing()) {
+            Tuple *t = stack->tail;
+            if (IsDPWrappedIntrinsic(t))
+                t->line = 0;
+        }
     }
 
     if (object)
@@ -1127,8 +1196,8 @@ void RdrFunction(tagILMAP *ilmap, tagTUPSTACK **pstack, tagNODE *node, int nest,
             call->field_43_0 = 0;
             call->siteType = 0;
         } else {
-            call->field_43_0 = 0;
             call->siteType = node->id;
+            call->field_43_0 = 0;
         }
     }
     if (call->opcode == OP_INTRINSIC && (Intrin_attrs[call->intrinsic].flags_10 & 0x20))
