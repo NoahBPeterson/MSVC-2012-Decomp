@@ -33,6 +33,9 @@ class Image:
         self.part_end = {self._bounds[int(n, 16) - 1][0] + int(o, 16): self._bounds[int(n, 16) - 1][0] + int(o, 16) + int(k, 16)
                          for n, o, k in re.findall(r"^ ([0-9a-f]{4}):([0-9a-f]{8}) ([0-9a-f]{8})H \S+ +\S+", text, re.M)
                          if 0 < int(n, 16) <= len(self._bounds)}
+        # Only they can hold the cold piece of a function: bytes of a jump table read as code give addresses elsewhere.
+        self.cold_parts = [(self._bounds[int(n, 16) - 1][0] + int(o, 16), self._bounds[int(n, 16) - 1][0] + int(o, 16) + int(k, 16))
+                           for n, o, k in re.findall(r"^ ([0-9a-f]{4}):([0-9a-f]{8}) ([0-9a-f]{8})H \.text\$zy ", text, re.M)]
         for m in re.finditer(r"^ [0-9a-f]{4}:[0-9a-f]{8} {7}(\S+) +([0-9a-f]{8}) (f?)", text, re.M):
             va = int(m.group(2), 16)
             if m.group(1).startswith("$LN"):              # a jump table's label: the table belongs to its function
@@ -200,12 +203,15 @@ class Code:
                     t = struct.unpack_from("<I", im.mem, x - im.base)[0]
                     if not va <= t < va + len(raw) and t not in im.names:
                         todo.append(t)
+        todo = [t for t in todo if any(p <= t < q for p, q in im.cold_parts)]
         if not todo:
             return 0, 0
         seen, lo, hi, tables, ends = set(), min(todo), min(todo), [], {}
         limit, numbers = 0, []               # the last `cmp reg, N`; the tables of case numbers (N + 1 bytes)
         while todo:
             a = todo.pop()
+            if not any(p <= a < q for p, q in im.cold_parts):
+                continue
             limit = limits.get(a, limit)
             while a not in seen and im._where(a):
                 seen.add(a)
