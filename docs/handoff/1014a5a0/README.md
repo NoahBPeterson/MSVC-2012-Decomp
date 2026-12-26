@@ -3,12 +3,12 @@
 Source: `src/reader/subq_1014a5a0.cpp`. It began as chaosen3's text (#932). `lines.txt` beside this file holds the c2force
 lines of the best build so far: a guessed profile, the 8-aligned frame and the registers found up to now.
 
-| 2026-12-26 17:15 | |
+| 2026-12-26 17:35 | |
 |---|---|
 | size of the original | 9,827 bytes: 8,341 hot, 1,486 cold; 413 branches |
-| blocks with the original's instructions, registers and stack slots left out | 547 of 599 |
-| the same with the original's registers | 532 |
-| the same with the original's stack slots | 441 |
+| blocks with the original's instructions, registers and stack slots left out | 556 of 599 |
+| the same with the original's registers | 542 |
+| the same with the original's stack slots | 449 |
 
 Build it with the lines (from c2scope):
 
@@ -33,6 +33,15 @@ Build it with the lines (from c2scope):
 
 * Where the inflow of a test is 0, c2 does not weigh it. Two arms that never ran in our count got a small one (`@454`,
   `@1434`): the training must have come there, because the order of the tests for 6 and 7 behind them is the reversed one.
+
+* The copies of `IsBlock` that are inlined behind 0x1014c3e3 and 0x1014c475 had counts of another branch. With the right ones 0x1014c3e3
+  tests 6 before 7, as the original does. Open: the second test for 7 in the cold piece (0x102b50ff, 0x102b54e0) that the original
+  keeps and c2 drops here. The counters `@433`, `@441` and those of `IsNonVectorBlock` (0 or not) do not bring it back.
+* Not the counts: `callee` is read again at 0x1014a762 in the original, one block earlier here (0x1014a73a). More calls through the
+  arm at 0x1014c406 change nothing there, and fewer calls to symbols break 50 blocks and more.
+* 39 of 165 lines were taken out again because they had come to do harm; `t7580` first and in `eax` is new.
+
+How blocks are paired and compared, and in which order to work: `docs/codegen.md`, "A large function, block by block".
 
 ## What the original knew of its callees
 
