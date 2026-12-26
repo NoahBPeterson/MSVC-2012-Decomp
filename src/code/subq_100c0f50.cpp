@@ -146,8 +146,6 @@ int MdmIsFirstInstruction(Tuple *t);
 void assert(const unsigned short *file, int line);
 tagCOFF_RELOC *CoffGetNextRelocCommon(tagCOFF_RELOC *);
 extern "C" void *__cdecl memcpy(void *, const void *, unsigned);
-extern "C" void _ReadWriteBarrier();
-#pragma intrinsic(_ReadWriteBarrier)
 
 extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
 extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockExclusive(void **);
@@ -1150,8 +1148,8 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
                     { char number = a->intValue; value(number, 1); }
                     break;
 
-                case 0x4f3: case 0x4f4:                 // xend, xtest
-                    break;
+                case 0x4f3: case 0x4f4:                 // xend, xtest: no operands
+                    ordinary = false; break;        // false already; the store decides which jumps share a block at the end
 
                 default:
                     __assume(0);
@@ -1334,7 +1332,6 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
             tls_0.lastReloc->address += prefix;
     }
 
-    _ReadWriteBarrier();                         // the first bytes of buf are read again for the prefix
     char *from;
     if (tls_0.rex) {
         from = buf;
