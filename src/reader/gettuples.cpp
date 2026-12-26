@@ -713,7 +713,9 @@ struct NodeQueue : NodeDeque {
             this->_Growmap(1);
         this->_Myoff &= this->_Mapsize * 4 - 1;
         size_type offset = this->_Myoff != 0 ? this->_Myoff : this->_Mapsize * 4;
-        size_type block = (--offset / 4) & (this->_Mapsize - 1);
+        size_type size = this->_Mapsize;                // read first; `size - 1` takes the result (0x10129e14)
+        --offset;
+        size_type block = (size - 1) & (offset / 4);
         if (this->_Map[block] == 0) {
             tagNODE **cells = (tagNODE **)getmem(28, 4 * sizeof(tagNODE *));
             this->_Map[block] = cells;
@@ -738,11 +740,8 @@ struct NodeQueue : NodeDeque {
         {
             const NodeQueue *owner = (const NodeQueue *)Container();
             unsigned size = owner->_Mapsize;
-            _ReadWriteBarrier();        // a guess: the original reads the size before it works out the block
             unsigned at = offset;
-            unsigned block = at / 4;
-            __assume(block < 0x40000000);
-            block = (size - 1) & block;
+            unsigned block = (size - 1) & (at / 4);
             return owner->_Map[block][at % 4];
         }
     };
@@ -1406,7 +1405,11 @@ static __forceinline bool HasExcept(tagTUPSTACK *s)
     return false;
 }
 
-// @ 0x10129be0 open 82% regalloc: and block order; with choices forced 691 of 710 blocks have the original's instructions; what is known, tried and left, with the forced lines: docs/handoff/10129be0/README.md
+// The cases stand in the order of the original's source, as far as its code shows it: in the part that never ran the compiler
+// keeps the order of the source. The order also decides which register is borrowed where none is free. Cases without such
+// code (NOP, the operators, NAME, INDEX, RETURN, QUESTION, ENTRY, END_OF_LIST, PRAGMA, FILE, the STATE ones, CONSTRUCTOR,
+// VIRTUAL, THUNK) stand where they stood before.
+// @ 0x10129be0 open 82% regalloc: with choices forced 696 of 710 blocks have the original's instructions, 688 of them also its registers and slots; what is known, tried and left, with the forced lines: docs/handoff/10129be0/README.md
 Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cur, int nest, int emitPragma)
 {
     tagTUPSTACK *stack = *pstack;
@@ -1532,31 +1535,59 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
             }
             SetRichTypeInline(stack, node);
             break;
-        case P1_FIELD:
-            RdrOpField(&stack, node);
-            SetRichType(stack, node);
-            break;
-        case P1_INDEX:
-            RdrOpIndex(&stack, node);
-            break;
-        case P1_LABEL: {
-            Tuple *label = node->sym->label;
-            if (!label)
-                label = Tuple::MakeLabel(node->sym);
-            if (State()->exceptParent) {
-                label->flags |= 2;
-                if (!State()->exceptTail) {
-                    State()->exceptTail = label;
-                    Tuple *first = State()->exceptTail;
-                    Op(State()->exceptParent)->list = first;
-                } else {
-                    State()->exceptTail->next = label;
-                    label->prev = State()->exceptTail;
-                    State()->exceptTail = label;
+        case P1_ADDRESS: {
+            Tuple *value = RdrTopStackDst(stack, 0, g_103ea4cc);
+            if (stack->head->next) {
+                if (Tuple::HasVolatile(value)) {
+                    Tuple *made = Tuple::MakeTmpUnary(0x511, value->type, value, Tuple::InsertListAfter, stack->tail);
+                    stack->tail = made;
+                    value = Op(made)->dst;
                 }
+                value = Tuple::MakeTmpUnary(0x517, value->type, value, Tuple::InsertListAfter, stack->tail);
             } else {
-                Push(&stack, label);
+                Tuple::InsertListAfter(stack->tail, value, 0);
             }
+            stack->tail = value;
+            break;
+        }
+        case P1_PUSH_STATE:
+            RdrOpPushState(&stack, node);
+            break;
+        case P1_STATE_5D:
+        case P1_STATE_5E: {
+            Tuple *t = Tuple::MakeExcept(node->op == P1_STATE_5D ? 0x57a : 0x57b, g_103ea4bc);
+            Op(t)->state = (ExceptState *)getmem(MP_HEAP, sizeof(ExceptState));
+            Op(t)->state->field_0 = node->value;
+            Op(t)->state->field_8 = node->field_2c;
+            RdrTupStackPush(&stack, t);
+            break;
+        }
+        case P1_STATE_60:
+        case P1_STATE_62: {
+            Tuple *t = Tuple::MakeExcept(node->op == P1_STATE_60 ? 0x57d : 0x57f, g_103ea4bc);
+            Op(t)->state = (ExceptState *)getmem(MP_HEAP, sizeof(ExceptState));
+            RdrTupStackPush(&stack, t);
+            break;
+        }
+        case P1_STATE_61: {
+            Tuple *t = Tuple::MakeExcept(0x57e, g_103ea4bc);
+            Op(t)->state = (ExceptState *)getmem(MP_HEAP, sizeof(ExceptState));
+            Op(t)->state->field_0 = node->value;
+            if (node->symbol18)
+                node->symbol18->field_42 |= 0x80;
+            Op(t)->state->symbol = node->sym;
+            Op(t)->state->field_8 = node->field_2c;
+            RdrTupStackPush(&stack, t);
+            break;
+        }
+        case P1_BITFIELD: {
+            tuple = RdrTupStackPop(&stack);
+            Tuple *start = RdrTupStackPop(&stack);
+            stack->list = tuple;
+            Tuple::InsertListAfter(tuple, start, 0);
+            if ((unsigned short)node->size)
+                stack->flags |= ENTRY_100;
+            stack->flags |= ENTRY_BITFIELD;
             break;
         }
         case P1_DEREF:
@@ -1571,6 +1602,18 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
             SetRichType(stack, node);
             if (WpaBUPass)
                 RecordUnsafeCast(func, node);
+            break;
+        }
+        case P1_CONST: {
+            Tuple *t;
+            if (node->type.BaseType() == TY_FLOAT) {
+                t = Tuple::MakeFloatConst(node->type, (s_realt *)&node->ival);
+            } else {
+                t = MakeIntConst(node->type, node->ival);
+                if (node->flags & 0x1000)
+                    Tuple::MarkAsManagedPtrType(t);
+            }
+            Push(&stack, t);
             break;
         }
         case P1_EXTRACT:
@@ -1592,44 +1635,6 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
                     SymOf(Op(t)->dst)->field_b |= 1;
             }
             break;
-        case P1_CONST: {
-            Tuple *t;
-            if (node->type.BaseType() == TY_FLOAT) {
-                t = Tuple::MakeFloatConst(node->type, (s_realt *)&node->ival);
-            } else {
-                t = MakeIntConst(node->type, node->ival);
-                if (node->flags & 0x1000)
-                    Tuple::MarkAsManagedPtrType(t);
-            }
-            Push(&stack, t);
-            break;
-        }
-        case P1_POSTINC:
-        case P1_POSTDEC: {
-            unsigned long opcode = node->op == P1_POSTINC ? 0x52c : 0x52d;
-            Tuple *amount = RdrTupStackPop(&stack);
-            RdrTupStackPush(&stack->postlist, RdrRegenTupVal(stack));
-            if (stack->flags & ENTRY_BITFIELD) {
-                stack->postlist->flags = stack->flags;
-                if (stack->list)
-                    stack->postlist->list = Tuple::CopyList(stack->list);
-            }
-            RdrTupStackPush(&stack->postlist, amount);
-            RdrOpEq(&stack->postlist, opcode, node);
-            RdrExtract(stack, node->type, node->size, node->flags, node->align);
-            stack->flags |= ENTRY_UNUSED;
-            break;
-        }
-        case P1_BITFIELD: {
-            tuple = RdrTupStackPop(&stack);
-            Tuple *start = RdrTupStackPop(&stack);
-            stack->list = tuple;
-            Tuple::InsertListAfter(tuple, start, 0);
-            if ((unsigned short)node->size)
-                stack->flags |= ENTRY_100;
-            stack->flags |= ENTRY_BITFIELD;
-            break;
-        }
         case P1_BRTRUE:
         case P1_BRFALSE: {
             tuple = node->sym->label;
@@ -1658,98 +1663,42 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
             Push(&stack, MakeJump(tuple));
             break;
         }
-        case P1_SWITCH: {
-            tuple = RdrTopStackDst(stack, 0, g_103ea4cc);
-            TupleType type = tuple->type;
-            Tuple *copy = Tuple::MakeTmpVar(type);
-            stack->tail = Tuple::MakeUnary(0x510, type, copy, tuple, Tuple::InsertListAfter, stack->tail);
-            // the statements of the switch, with a stack and a list of their own
-            unsigned short line = State()->line;
-            Tuple *block = Tuple::MakeBlock();
-            popped = 0;
-            Tuple *end = RdrGetTuples(il, func, &popped, block, nest, 0);
-            Tuple *code = block->next;
-            Tuple::Free(block);
-            code->prev = 0;
-            unsigned short endLine = State()->line;
-            State()->line = line;
-            if (State()->profiling)
-                stack->tail = PogoSwMakeSwitch(State()->cases, code, stack->tail);
-            else
-                stack->tail = SwGenSwitch(State()->cases, stack->tail);
-            Tuple::InsertListAfter(stack->tail, code, 0);
-            stack->tail = end;
-            State()->line = endLine;
-            lastCase = 0;
-            State()->cases = 0;
+        case P1_LABEL: {
+            Tuple *label = node->sym->label;
+            if (!label)
+                label = Tuple::MakeLabel(node->sym);
+            if (State()->exceptParent) {
+                label->flags |= 2;
+                if (!State()->exceptTail) {
+                    State()->exceptTail = label;
+                    Tuple *first = State()->exceptTail;
+                    Op(State()->exceptParent)->list = first;
+                } else {
+                    State()->exceptTail->next = label;
+                    label->prev = State()->exceptTail;
+                    State()->exceptTail = label;
+                }
+            } else {
+                Push(&stack, label);
+            }
             break;
         }
-        case P1_SWITCH_DEFAULT:
-            Tuple::Free(RdrTupStackPop(&stack));
-            lastCase = (casenode_st *)getmem(MP_READER, sizeof(casenode_st));
-            State()->cases = lastCase;
-            State()->cases->label = node->sym->label;
-            break;
-        case P1_SWITCH_CASE: {
-            Tuple *value = RdrTupStackPop(&stack);
-            lastCase->next = (casenode_st *)getmem(MP_READER, sizeof(casenode_st));
-            lastCase = lastCase->next;
-            __int64 number = ValueOf(value);
-            lastCase->high = number;
-            lastCase->low = number;
-            lastCase->label = node->sym->label;
-            Tuple::Free(value);
-            break;
-        }
-        case P1_INTRINSIC:
-            switch ((int)ValueOf(stack->tail)) {
-            case 0xd8:
-                func->flags_e4 |= 0x1000;
-                if ((State()->module->flags_396 & 1) && !func->field_68 && !(func->symbol->attributes & 0x10000000))
-                    GSMakeArrayPad(func);
-                break;
-            case 0xdb:
-            case 0x11e:
-            case 0x14c:
-                func->flags_e4 |= 0x800;
-                break;
-            case 0x5fd:
-                func->flags_e8 |= 0x1000000;
-                _ReadWriteBarrier();
-                func->flags_e8 |= 0x800000;
-                break;
-            case 0x5fe: case 0x5ff: case 0x600: case 0x601: case 0x602:
-            case 0x604: case 0x605: case 0x606: case 0x607:
-                func->flags_e8 |= 0x800000;
-                break;
-            case 0x65b:
-            case 0x65c:
-                func->flags_e8 |= 0x2000000;
-                break;
-            case 0x6c2:
-            case 0x6c3:
-                func->flags_e8 |= 0x100;
-                break;
+        case P1_OVERFLOW:
+            if (State()->managed) {
+                RdrOverflowcheck(&stack);
+            } else {
+                Tuple::Free(RdrTupStackPop(&stack));
+                if (!(stack->flags & ENTRY_CHECKED)) {
+                    Tuple *made = SymOf(RdrTopStackDst(stack, 0, g_103ea4cc))->definition;
+                    Tuple *left = Tuple::MakeTmpUnary(0x50d, made->type, Op(made)->src, Tuple::InsertListAfter, stack->tail);
+                    Tuple *right = Tuple::MakeTmpUnary(0x50d, made->type, Op(made)->src->next, Tuple::InsertListAfter, left);
+                    Tuple *opcode = Tuple::MakeTmpUnary(0x50d, made->type, Tuple::MakeIntConst(g_103ea4bc, made->opcode),
+                                                        Tuple::InsertListAfter, right);
+                    stack->tail = Tuple::MakeTmpIntrinsic(0x50d, made->type, Op(left)->dst, Op(right)->dst, Op(opcode)->dst, 0,
+                                                          0xbb6, Tuple::InsertListAfter, opcode);
+                    Tuple::Remove(made, 0);
+                }
             }
-            // the call itself
-        case P1_CALL:
-        case P1_CALL_BD:
-            RdrFunction(il, &stack, node, nest, func, calleeKind, callee, constructorOffset, devirtualizedType,
-                        devirtualizedOffset, devirtualizedSymbol);
-            callee = 0;
-            SetRichType(stack, node);
-            if (calleeKind == RDR_VIRTUAL) {
-                devirtualizedType = 0;
-                devirtualizedOffset = -1;
-                devirtualizedSymbol = 0;
-            }
-            calleeKind = RDR_NORMAL;
-            break;
-        case P1_RETURN:
-            RdrReturn(func, &stack, node);
-            break;
-        case P1_QUESTION:
-            RdrQuestionOp(&stack, cur, node, 0);
             break;
         case P1_EFFECT: {
             // the entry below the top (below two for a call that returns through memory) moves to the prelist of the top
@@ -1793,23 +1742,55 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
             State()->constructorOffset = constructorOffset;
             constructorOffset = 0;
             break;
-        case P1_EXIT:
-            PushNew(&stack, MakeExit(func));
-            if (State()->endLabelUsed) {
-                Tuple::InsertBefore(stack->tail, State()->endLabel);
-            } else {
-                Tuple::Free(State()->endLabel);
-                State()->endLabel = 0;
+        case P1_SWITCH: {
+            tuple = RdrTopStackDst(stack, 0, g_103ea4cc);
+            TupleType type = tuple->type;
+            Tuple *copy = Tuple::MakeTmpVar(type);
+            stack->tail = Tuple::MakeUnary(0x510, type, copy, tuple, Tuple::InsertListAfter, stack->tail);
+            // the statements of the switch, with a stack and a list of their own
+            unsigned short line = State()->line;
+            Tuple *block = Tuple::MakeBlock();
+            popped = 0;
+            Tuple *end = RdrGetTuples(il, func, &popped, block, nest, 0);
+            Tuple *code = block->next;
+            Tuple::Free(block);
+            code->prev = 0;
+            unsigned short endLine = State()->line;
+            State()->line = line;
+            if (State()->profiling)
+                stack->tail = PogoSwMakeSwitch(State()->cases, code, stack->tail);
+            else
+                stack->tail = SwGenSwitch(State()->cases, stack->tail);
+            Tuple::InsertListAfter(stack->tail, code, 0);
+            stack->tail = end;
+            State()->line = endLine;
+            lastCase = 0;
+            State()->cases = 0;
+            break;
+        }
+        case P1_SWITCH_DEFAULT:
+            Tuple::Free(RdrTupStackPop(&stack));
+            lastCase = (casenode_st *)getmem(MP_READER, sizeof(casenode_st));
+            State()->cases = lastCase;
+            State()->cases->label = node->sym->label;
+            break;
+        case P1_SWITCH_CASE: {
+            Tuple *value = RdrTupStackPop(&stack);
+            lastCase->next = (casenode_st *)getmem(MP_READER, sizeof(casenode_st));
+            lastCase = lastCase->next;
+            __int64 number = ValueOf(value);
+            lastCase->high = number;
+            lastCase->low = number;
+            lastCase->label = node->sym->label;
+            Tuple::Free(value);
+            break;
+        }
+        case P1_ARGUMENT:
+            RdrArgument(stack, node);
+            if (Module()->hasRichTypes) {
+                Tuple *leaf = Op(stack->tail)->dst;
+                leaf->richType = FindRichTypeInline(node->typeId);
             }
-            break;
-        case P1_END_OF_EXPR:
-            RdrEndOfExpr(stack);
-            break;
-        case P1_END_OF_LIST:
-            done = 1;
-            break;
-        case P1_PRAGMA:
-            RdrPragma(func, &stack, node, &cur);
             break;
         case P1_SCOPE_BEGIN:
             nest++;
@@ -1836,128 +1817,97 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
                 done = 1;
             nest--;
             break;
-        case P1_ARGUMENT:
-            RdrArgument(stack, node);
-            if (Module()->hasRichTypes) {
-                Tuple *leaf = Op(stack->tail)->dst;
-                leaf->richType = FindRichTypeInline(node->typeId);
-            }
-            break;
-        case P1_FILE: {
-            tagSYMBOL *file = node->sym;
-            State()->fileName = file->name;
-            State()->field_11550 = file->field_c;
-            if (wcslen((const wchar_t *)State()->fileName) >= 0x104)
-                assert(VLINES_C, 0x74);
-            State()->field_dcb0 = 0;
-            State()->line = 0;
-            break;
-        }
-        case P1_ADDRESS: {
-            Tuple *value = RdrTopStackDst(stack, 0, g_103ea4cc);
-            if (stack->head->next) {
-                if (Tuple::HasVolatile(value)) {
-                    Tuple *made = Tuple::MakeTmpUnary(0x511, value->type, value, Tuple::InsertListAfter, stack->tail);
-                    stack->tail = made;
-                    value = Op(made)->dst;
-                }
-                stack->tail = Tuple::MakeTmpUnary(0x517, value->type, value, Tuple::InsertListAfter, stack->tail);
+        case P1_EXIT:
+            PushNew(&stack, MakeExit(func));
+            if (State()->endLabelUsed) {
+                Tuple::InsertBefore(stack->tail, State()->endLabel);
             } else {
-                Tuple::InsertListAfter(stack->tail, value, 0);
-                stack->tail = value;
+                Tuple::Free(State()->endLabel);
+                State()->endLabel = 0;
             }
             break;
-        }
-        case P1_PUSH_STATE:
-            RdrOpPushState(&stack, node);
+        case P1_END_OF_EXPR:
+            RdrEndOfExpr(stack);
             break;
-        case P1_STATE_5D:
-        case P1_STATE_5E: {
-            Tuple *t = Tuple::MakeExcept(node->op == P1_STATE_5D ? 0x57a : 0x57b, g_103ea4bc);
-            Op(t)->state = (ExceptState *)getmem(MP_HEAP, sizeof(ExceptState));
-            Op(t)->state->field_0 = node->value;
-            Op(t)->state->field_8 = node->field_2c;
-            RdrTupStackPush(&stack, t);
+        case P1_END_OF_LIST:
+            done = 1;
             break;
-        }
-        case P1_STATE_60:
-        case P1_STATE_62: {
-            Tuple *t = Tuple::MakeExcept(node->op == P1_STATE_60 ? 0x57d : 0x57f, g_103ea4bc);
-            Op(t)->state = (ExceptState *)getmem(MP_HEAP, sizeof(ExceptState));
-            RdrTupStackPush(&stack, t);
+        case P1_PRAGMA:
+            RdrPragma(func, &stack, node, &cur);
             break;
-        }
-        case P1_STATE_61: {
-            Tuple *t = Tuple::MakeExcept(0x57e, g_103ea4bc);
-            Op(t)->state = (ExceptState *)getmem(MP_HEAP, sizeof(ExceptState));
-            Op(t)->state->field_0 = node->value;
-            if (node->symbol18)
-                node->symbol18->field_42 |= 0x80;
-            Op(t)->state->symbol = node->sym;
-            Op(t)->state->field_8 = node->field_2c;
-            RdrTupStackPush(&stack, t);
-            break;
-        }
-        case P1_ZERO:
-            PushNew(&stack, Tuple::MakeIntConst(g_103ea4bc, 0));
-            break;
-        case P1_INTCONST:
-            RdrTupStackPush(&stack, Tuple::MakeIntConst(g_103ea4bc, node->ival));
-            break;
-        case P1_ADD_POINTER: {
-            RdrBinaryOp(&stack, 0x52c, 1);
-            tuple = Op(stack->tail)->dst;
-            TupleType pointer = g_103ea4b0;
-            SymOf(tuple)->field_38 |= 1;
-            if (tuple->type.Size() != pointer.Size()) {
-                RdrAddCvts(&tuple, g_103ea4b0, &stack->tail);
-            } else {
-                SetType(SymOf(tuple)->definition, g_103ea4b0);
-                Tuple::ChangeLeafType(tuple, g_103ea4b0);
+        case P1_INTRINSIC:
+            switch ((int)ValueOf(stack->tail)) {
+            case 0x5fd:
+                func->flags_e8 |= 0x1000000;
+                _ReadWriteBarrier();
+                func->flags_e8 |= 0x800000;
+                break;
+            case 0xd8:
+                func->flags_e4 |= 0x1000;
+                if ((State()->module->flags_396 & 1) && !func->field_68 && !(func->symbol->attributes & 0x10000000))
+                    GSMakeArrayPad(func);
+                break;
+            case 0xdb:
+            case 0x11e:
+            case 0x14c:
+                func->flags_e4 |= 0x800;
+                break;
+            case 0x6c2:
+            case 0x6c3:
+                func->flags_e8 |= 0x100;
+                break;
+            case 0x5fe: case 0x5ff: case 0x600: case 0x601: case 0x602:
+            case 0x604: case 0x605: case 0x606: case 0x607:
+                func->flags_e8 |= 0x800000;
+                break;
+            case 0x65b:
+            case 0x65c:
+                func->flags_e8 |= 0x2000000;
+                break;
             }
-            break;
-        }
-        case P1_ADD_IF_NOT_NULL: {
-            tuple = RdrTupStackPop(&stack);
-            if ((int)ValueOf(tuple)) {
-                // x ? x + offset : 0
-                RdrTupStackPush(&stack, RdrRegenTupVal(stack));
-                SwapTop(&stack);
-                RdrTupStackPush(&stack, Tuple::MakeIntConst(stack->tail->type, 0));
-                RdrBinaryOp(&stack, 0x53d, 0);
-                Op(stack->tail)->dst->resultCondition = 1;
-                tagTUPSTACK *postlist = stack->postlist;
-                stack->postlist = 0;
-                SwapTop(&stack);
-                RdrTupStackPush(&stack, tuple);
-                RdrBinaryOp(&stack, 0x52c, 0);
-                RdrTupStackPush(&stack, Tuple::MakeIntConst(g_103ea4bc, 0));
-                RdrQuestionOp(&stack, 0, 0, 0);
-                stack->postlist = postlist;
-            } else {
-                Tuple::Free(tuple);
+            // the call itself
+        case P1_CALL:
+        case P1_CALL_BD:
+            RdrFunction(il, &stack, node, nest, func, calleeKind, callee, constructorOffset, devirtualizedType,
+                        devirtualizedOffset, devirtualizedSymbol);
+            callee = 0;
+            SetRichType(stack, node);
+            if (calleeKind == RDR_VIRTUAL) {
+                devirtualizedType = 0;
+                devirtualizedOffset = -1;
+                devirtualizedSymbol = 0;
             }
+            calleeKind = RDR_NORMAL;
             break;
-        }
-        case P1_SUB_BASE: {
-            RdrBinaryOp(&stack, 0x52d, 1);
-            if (stack->tail->opcode == 0x52d) {
-                tuple = stack->tail;
-                unsigned char kind = Op(tuple)->src->kind;
-                if (kind == KIND_INTCONST)
-                    RdrRemoveBaseComp(tuple);
+        case P1_RETURN:
+            RdrReturn(func, &stack, node);
+            break;
+        case P1_QUESTION:
+            RdrQuestionOp(&stack, cur, node, 0);
+            break;
+        case P1_POSTINC:
+        case P1_POSTDEC: {
+            unsigned long opcode = node->op == P1_POSTINC ? 0x52c : 0x52d;
+            Tuple *amount = RdrTupStackPop(&stack);
+            RdrTupStackPush(&stack->postlist, RdrRegenTupVal(stack));
+            if (stack->flags & ENTRY_BITFIELD) {
+                stack->postlist->flags = stack->flags;
+                if (stack->list)
+                    stack->postlist->list = Tuple::CopyList(stack->list);
             }
+            RdrTupStackPush(&stack->postlist, amount);
+            RdrOpEq(&stack->postlist, opcode, node);
+            RdrExtract(stack, node->type, node->size, node->flags, node->align);
+            stack->flags |= ENTRY_UNUSED;
             break;
         }
-        case P1_EXCEPT_8D: {
-            RdrPreHoistTuples(stack, Tuple::MakeExcept(0x573, g_103ea4bc));
-            tuple = RdrTopStackDst(stack, 0, g_103ea4cc);
-            RdrAddCvts(&tuple, g_103ea4bc, &stack->tail);
-            Tuple *t = Tuple::MakeExcept(0x574, g_103ea4bc);
-            Tuple::AppendSrc(t, tuple);
-            AppendListCall(stack, t);
+        case P1_FIELD:
+            RdrOpField(&stack, node);
+            SetRichType(stack, node);
             break;
-        }
+        case P1_INDEX:
+            RdrOpIndex(&stack, node);
+            break;
         case P1_EXCEPT_8E: {
             Tuple *t;
             if (func->flags_e8 & 2) {
@@ -1992,6 +1942,10 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
                 devirtualizedSymbol = node->tree->left->node->sym;
             }
             break;
+        case P1_CALLEE:
+            callee = node->sym;
+            calleeKind = RDR_THUNK;
+            break;
         case P1_TEMPORARY: {
             int type = iltype(node->type);
             if ((node->flags & 0x1000) && (State()->module->flags_398 & 2))
@@ -2007,6 +1961,60 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
         case P1_THUNK:
             RdrOpThunkX(il, &stack, nest, func);
             break;
+        case P1_ADD_IF_NOT_NULL: {
+            tuple = RdrTupStackPop(&stack);
+            if ((int)ValueOf(tuple)) {
+                // x ? x + offset : 0
+                RdrTupStackPush(&stack, RdrRegenTupVal(stack));
+                SwapTop(&stack);
+                RdrTupStackPush(&stack, Tuple::MakeIntConst(stack->tail->type, 0));
+                RdrBinaryOp(&stack, 0x53d, 0);
+                Op(stack->tail)->dst->resultCondition = 1;
+                tagTUPSTACK *postlist = stack->postlist;
+                stack->postlist = 0;
+                SwapTop(&stack);
+                RdrTupStackPush(&stack, tuple);
+                RdrBinaryOp(&stack, 0x52c, 0);
+                RdrTupStackPush(&stack, Tuple::MakeIntConst(g_103ea4bc, 0));
+                RdrQuestionOp(&stack, 0, 0, 0);
+                stack->postlist = postlist;
+            } else {
+                Tuple::Free(tuple);
+            }
+            break;
+        }
+        case P1_ADD_POINTER: {
+            RdrBinaryOp(&stack, 0x52c, 1);
+            tuple = Op(stack->tail)->dst;
+            TupleType pointer = g_103ea4b0;
+            SymOf(tuple)->field_38 |= 1;
+            if (tuple->type.Size() != pointer.Size()) {
+                RdrAddCvts(&tuple, g_103ea4b0, &stack->tail);
+            } else {
+                SetType(SymOf(tuple)->definition, g_103ea4b0);
+                Tuple::ChangeLeafType(tuple, g_103ea4b0);
+            }
+            break;
+        }
+        case P1_SUB_BASE: {
+            RdrBinaryOp(&stack, 0x52d, 1);
+            if (stack->tail->opcode == 0x52d) {
+                tuple = stack->tail;
+                unsigned char kind = Op(tuple)->src->kind;
+                if (kind == KIND_INTCONST)
+                    RdrRemoveBaseComp(tuple);
+            }
+            break;
+        }
+        case P1_EXCEPT_8D: {
+            RdrPreHoistTuples(stack, Tuple::MakeExcept(0x573, g_103ea4bc));
+            tuple = RdrTopStackDst(stack, 0, g_103ea4cc);
+            RdrAddCvts(&tuple, g_103ea4bc, &stack->tail);
+            Tuple *t = Tuple::MakeExcept(0x574, g_103ea4bc);
+            Tuple::AppendSrc(t, tuple);
+            AppendListCall(stack, t);
+            break;
+        }
         case P1_NO_RETURN_VALUE: {
             int discard = 0;
             if (stack->postlist)
@@ -2081,27 +2089,22 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
         case P1_TEXT:
             RdrTupStackPush(&stack, Tuple::MakeTextConst(node->text));
             break;
-        case P1_CALLEE:
-            callee = node->sym;
-            calleeKind = RDR_THUNK;
+        case P1_ZERO:
+            PushNew(&stack, Tuple::MakeIntConst(g_103ea4bc, 0));
             break;
-        case P1_OVERFLOW:
-            if (State()->managed) {
-                RdrOverflowcheck(&stack);
-            } else {
-                Tuple::Free(RdrTupStackPop(&stack));
-                if (!(stack->flags & ENTRY_CHECKED)) {
-                    Tuple *made = SymOf(RdrTopStackDst(stack, 0, g_103ea4cc))->definition;
-                    Tuple *left = Tuple::MakeTmpUnary(0x50d, made->type, Op(made)->src, Tuple::InsertListAfter, stack->tail);
-                    Tuple *right = Tuple::MakeTmpUnary(0x50d, made->type, Op(made)->src->next, Tuple::InsertListAfter, left);
-                    Tuple *opcode = Tuple::MakeTmpUnary(0x50d, made->type, Tuple::MakeIntConst(g_103ea4bc, made->opcode),
-                                                        Tuple::InsertListAfter, right);
-                    stack->tail = Tuple::MakeTmpIntrinsic(0x50d, made->type, Op(left)->dst, Op(right)->dst, Op(opcode)->dst, 0,
-                                                          0xbb6, Tuple::InsertListAfter, opcode);
-                    Tuple::Remove(made, 0);
-                }
-            }
+        case P1_INTCONST:
+            RdrTupStackPush(&stack, Tuple::MakeIntConst(g_103ea4bc, node->ival));
             break;
+        case P1_FILE: {
+            tagSYMBOL *file = node->sym;
+            State()->fileName = file->name;
+            State()->field_11550 = file->field_c;
+            if (wcslen((const wchar_t *)State()->fileName) >= 0x104)
+                assert(VLINES_C, 0x74);
+            State()->field_dcb0 = 0;
+            State()->line = 0;
+            break;
+        }
         default:
             assert(READER_C, 0xed1);
         }

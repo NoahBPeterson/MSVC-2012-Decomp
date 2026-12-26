@@ -4,7 +4,7 @@ It has 16,731 bytes in two pieces and about 4,500 instructions. State on 2026-12
 
 | build of `src/reader/gettuples.cpp` | blocks with the original's instructions | also its registers | also its stack slots |
 |---|---|---|---|
-| with `lines.txt` forced | 694 of 710 | 652 | 640 |
+| with `lines.txt` forced | 696 of 710 | 690 | 688 |
 | the state before (RedWatchWanderer, #940) | 676 of 710 | 629 | 621 |
 | plain | 82% of the instructions (`check.py`) | | |
 
@@ -12,7 +12,7 @@ A block here starts at a jump target of the original, or behind a jump, and is l
 in step from the entry, so block order and copied endings are not part of the count. (#940 split at more places and
 counted 743 of 773 blocks for the state before.) Nothing is proven.
 
-`lines.txt` now ends with a `layout` line, the original's block order. Read from top to bottom, 4,334 of the original's 4,583
+`lines.txt` now ends with a `layout` line, the original's block order. Read from top to bottom, 4,394 of the original's 4,583
 instructions stand in the same place (2,327 without that line).
 
 ## The files
@@ -88,12 +88,16 @@ Each was checked by building with the lines and comparing the block at the addre
   cold piece, and the blocks with a count of 0 at the end of the main piece (from 0x1012c983) repeat it. Both say:
   `NAME_VALUE, ADDRESS, BITFIELD, CONVERT, CONST, TRUNCATE, BRTRUE/BRFALSE, GOTO, LABEL, OVERFLOW, EFFECT, SWITCH, ARGUMENT,
   SCOPE_BEGIN, SCOPE_END, EXIT, INTRINSIC, POSTDEC, FIELD, EXCEPT_8E, CALLEE, TEMPORARY, ADD_IF_NOT_NULL, ADD_POINTER, SUB_BASE,
-  NO_RETURN_VALUE, TEXT, ZERO`. Inside `P1_INTRINSIC`: 0x5fd, 0xd8, 0x6c2, 0x5fe, 0x65b. The other cases have no such code. **The
-  source here still has another order**; `lines.txt` fits that one.
+  NO_RETURN_VALUE, TEXT, ZERO`. Inside `P1_INTRINSIC`: 0x5fd, 0xd8, 0x6c2, 0x5fe, 0x65b. The other cases have no such code. The
+  source has this order now.
 * **That order decides registers.** Where no register is free, c2 borrows one from the value that is not used for the longest
-  stretch of code around the place, counted in source order (`NColSearchForRegionWithGap`, `src/ncolor/gapsearch.cpp`). Between
-  `node` in ebx and the thread's pointer in edi this rule explains all ten places where ours borrows. The original chose
-  otherwise in three of them: ebx at 0x1012a490 and 0x102b5b39, edi at 0x102b5aa6. No `reg` line can change that.
+  stretch of code around the place, counted in source order (`NColSearchForRegionWithGap`, `src/ncolor/gapsearch.cpp`). With
+  the cases in the original's order all places where `node` (ebx) or the thread's pointer (edi) is borrowed agree with the
+  original, without a line. 106 forced lines were not needed any more, and 15 blocks came right by taking lines away.
+* **`(size - 1) & (at / 4)` in the queue** (0x10129cb0, 0x10129e14, 0x1012c98a, 0x102b585f): c2 overwrites a temporary that is
+  set once before it overwrites a variable, and the first operand before the second. With the size read into a local first and
+  no variable that is set twice, all four places have the original's registers without a line or a barrier.
+* **`P1_ADDRESS`**: both arms set `value`, and one `stack->tail = value` stands behind them (0x1012c173, 0x102b58d7).
 * The node's operator is in edx at the big switch (0x10129d18). One line for that fixed ten blocks.
 * **Drop old lines after a change of text.** Without some lines that had been right for earlier texts 11 more blocks have
   the original's registers.
@@ -109,21 +113,21 @@ Each was checked by building with the lines and comparing the block at the addre
 
 ## What is left
 
-1. Put the cases into the original's order (above) and carry the lines over: `L` keys follow the source lines, the `cK` of the
-   inlined callees and the numbered names follow the order in which the cases stand.
-2. The 16 blocks below, registers of 42 more blocks and slots of 12.
-3. The profile is guessed, not measured.
-4. The proof. The check has what it needs since #943 (c2scope 28171459, and RedWatchWanderer's change to `tools/lib/linked.py`
+1. The 14 blocks below, the registers of 6 more and the slots of 2.
+2. The profile is guessed, not measured.
+3. The proof. The check has what it needs since #943 (c2scope 28171459, and RedWatchWanderer's change to `tools/lib/linked.py`
    for the size of the cold piece).
 
 | block | difference | cause |
 |---|---|---|
-| 0x10129be0 | `je` and `jne` | block order |
+| 0x10129be0 | the first instructions: order, `je` and `jne` | block order |
 | 0x1012ca6f | the call of `_Xlen` | does not return; the walk does not reach it in ours |
 | 0x1012bd0e, 0x1012c269, 0x102b5780, 0x102b5788 | none but the name of the callee | functions the linker folded; `data/functions.csv` has our names at those addresses |
 | 0x1012afa5, 0x1012b031 | order of two stores | instruction order |
 | 0x1012a7da, 0x1012a7dc | place of `mov eax, ecx` | registers |
 | 0x1012b564 | the thread's pointer in ecx, the type in eax | registers |
-| 0x10129e14, 0x10129e1a | the size in ecx and the shift in eax, ours the other way round | registers |
-| 0x102b5a89 | ours has one more `mov ecx, eax` | registers |
 | 0x102b5d63, 0x102b6324 | a temporary in eax, ours in ecx or edx | registers |
+| 0x102b5d08 | not looked at yet | |
+| 0x1012b4cb, 0x1012b4d0 | `[ecx + edx]`, ours `[edx + ecx]` | order of the operands |
+| 0x102b59db, 0x102b6144, 0x102b62b1, 0x102b62b5 | a temporary in eax, ours in ecx or edx | registers |
+| 0x1012c115, 0x102b60e1 | a stack slot | slots |
