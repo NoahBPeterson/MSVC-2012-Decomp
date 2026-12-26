@@ -490,14 +490,16 @@ static __forceinline bool CompatibleTypes(const TupleType &use, const TupleType 
         return false;
     if (IsVectorType<1>(use) != IsVectorType<1>(def))
         return false;
-    return (reg->type.bits & 0x1f000) != 0x5000 || useSize <= 8;
+    if ((reg->type.bits & 0x1f000) != 0x5000)
+        return true;
+    return useSize <= 8;
 }
 
 static __forceinline bool CanReadFromGroup(Tuple *t, Tuple *src, Tuple *def, tagSYM *group)
 {
     if (!SameMemOpnd(src, def) || !MscCanReplaceMemWithReg(t, src, group, 1))
         return false;
-    if (def->type.Size() < src->type.Size())
+    if (src->type.Size() > def->type.Size())
         return false;
     if (src->type.Size() != def->type.Size() && (!IsIntegral(src->type) || !IsIntegral(def->type)))
         return false;
@@ -772,7 +774,31 @@ static __forceinline bool IsInGroups(tagSYM *groups, Tuple *leaf)
     return def != 0;
 }
 
-// @ 0x1013fa90 open 84% built for speed with the profile in the original; frame and stack slots agree with counts given; left: some registers, the order of the reloads at the loop end, the block order with its cold piece
+// Whether t puts a constant into a register: `immed` is the constant, `reg` the register.
+static __forceinline bool LoadsImmed(Tuple *t, tagSYM *groups, int inRegion, Tuple *&immed, tagSYM *&reg)
+{
+    unsigned long opcode = t->opcode;
+    tagSYM *defReg;
+    if (opcode == 0x13b && t->src->kind == 7 && t->dst->kind == 1 && t->dst->reg && t->dst->reg->kind == 1 &&
+        t->type.Size() >= 4 && t->src->value == (int)t->src->value && !IsUsedSoon(t, defReg = RegOf(t->dst))) {
+        immed = t->src;
+        reg = defReg;
+        ShortenLoad(t, t->opcode, groups, inRegion);
+        return true;
+    }
+    immed = MdmGetLoadedImmed(t, &reg);
+    return immed != 0;
+}
+
+// The value `source` is one more that the group of `reg` holds.
+// (The do-while is there for the code: it keeps the end of the loop body in MscClean a block of its own. In the original the
+// `continue`s and the turns that reach the end jump to different places; as a plain statement here both go to one.)
+#define ADD_TO_GROUPS(reg, source)                     \
+    do {                                               \
+        groups = AddToGroups(groups, (reg), (source)); \
+    } while (0)
+
+// @ 0x1013fa90 open 84% built for speed with the profile in the original; loop ends as in the original, frame and stack slots agree with counts given; left: some registers, the order of a few reloads, the block order with its cold piece
 void MscClean(tagFUNC *func)
 {
     tagSYM *groups = 0;
@@ -835,12 +861,10 @@ void MscClean(tagFUNC *func)
         }
 
         if (groups && ReplaceSource(t, groups, reg, next))
-            continue;
-
-        if (RemoveWritten(t, groups, isCopy, srcGroup, next))
-            continue;
-
-        if (isCopy) {
+            ;
+        else if (RemoveWritten(t, groups, isCopy, srcGroup, next))
+            ;
+        else if (isCopy) {
             isCopy = 0;
             if (srcGroup) {
                 dstReg->nextMember = srcReg->nextMember;
@@ -850,49 +874,38 @@ void MscClean(tagFUNC *func)
                 srcReg->nextGroup = groups;
                 srcReg->nextMember = dstReg;
                 dstReg->nextMember = 0;
-                srcReg->uses = 0;
-                dstReg->uses = 0;
+srcReg->uses = 0;
                 groups = srcReg;
+                dstReg->uses = 0;
             }
-            continue;
-        }
-
-        unsigned long opcode = t->opcode;
-        if (IsTupCopy<1>(t, t->opcode) && t->dst->kind == 1 && (t->src->kind == 6 || t->src->kind == 2)) {
-            if (!(t->src->operandFlags & 0x100) && !MemOpndNotValid(t->src, t->dst)) {
-                dstReg = t->dst->reg;
-                dstReg->nextGroup = groups;
-                dstReg->nextMember = 0;
-                t->src->link = 0;
-                dstReg->uses = t->src;
-                groups = dstReg;
-            }
-            continue;
-        }
-
-        Tuple *immed;
-        tagSYM *defReg;
-        if (opcode == 0x13b && t->src->kind == 7 && t->dst->kind == 1 && t->dst->reg && t->dst->reg->kind == 1 &&
-            t->type.Size() >= 4 && t->src->value == (int)t->src->value && !IsUsedSoon(t, defReg = RegOf(t->dst))) {
-            immed = t->src;
-            reg = defReg;
-            ShortenLoad(t, t->opcode, groups, inRegion);
-        } else {
-            immed = MdmGetLoadedImmed(t, &reg);
-            if (!immed) {
-                if (IsTupCopy<2>(t, t->opcode) && t->src->kind == 1 && (t->dst->kind == 6 || t->dst->kind == 2) &&
-                    !(t->dst->operandFlags & 0x100))
-                    groups = AddToGroups(groups, t->src->reg, t->dst);
+        } else if (IsTupCopy<1>(t, t->opcode) && t->dst->kind == 1 && (t->src->kind == 6 || t->src->kind == 2)) {
+            if (t->src->operandFlags & 0x100)
                 continue;
+            if (MemOpndNotValid(t->src, t->dst))
+                continue;
+            dstReg = t->dst->reg;
+            dstReg->nextGroup = groups;
+            dstReg->nextMember = 0;
+            Tuple *src = t->src;
+            src->link = 0;
+            groups = dstReg;
+            dstReg->uses = src;
+        } else {
+            Tuple *immed;
+            if (LoadsImmed(t, groups, inRegion, immed, reg)) {
+                if (!(immed->operandFlags & 0x40) && IsInGroups(groups, immed)) {
+                    Tuple *copy = Tuple::Copy(immed, MEMPOOL_ZERO);
+                    copy->next = immed->next;
+                    immed->next = copy;
+                    immed = copy;
+                }
+                groups = AddToGroups(groups, reg, immed);
+            } else if (IsTupCopy<2>(t, t->opcode) && t->src->kind == 1 && (t->dst->kind == 6 || t->dst->kind == 2)) {
+                if (t->dst->operandFlags & 0x100)
+                    continue;
+                ADD_TO_GROUPS(t->src->reg, t->dst);
             }
         }
-        if (!(immed->operandFlags & 0x40) && IsInGroups(groups, immed)) {
-            Tuple *copy = Tuple::Copy(immed, MEMPOOL_ZERO);
-            copy->next = immed->next;
-            immed->next = copy;
-            immed = copy;
-        }
-        groups = AddToGroups(groups, reg, immed);
     }
     MdmEndClean();
 }
