@@ -644,7 +644,7 @@ static __forceinline bool FoldRelation(Tuple *question, Tuple *yes, unsigned cha
     return true;
 }
 
-// @ 0x100aca70 open 87% regalloc: whole body, compared path by path. With lines.txt of docs/handoff/100aca70 forced 458 of 473 blocks have the original's instructions, 442 also its registers and slots. Left: registers and stack slots, the order of single instructions, some shared exits
+// @ 0x100aca70 open 87% regalloc: whole body, compared path by path. With lines.txt of docs/handoff/100aca70 forced 460 of 473 blocks have the original's instructions, 454 also its registers and slots. Left: registers and stack slots, the order of single instructions, some shared exits
 Tuple *OptPeeps(Tuple *t, Tuple *parent)
 {
     if (IS_LEAF(t))

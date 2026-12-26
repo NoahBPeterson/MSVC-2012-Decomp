@@ -5,7 +5,7 @@ proven. State of `src/optimize/subq_100aca70.cpp` with `lines.txt` forced, built
 
 | blocks with the original's instructions | also its registers and stack slots | bytes |
 |---|---|---|
-| 458 of 473 | 442 | 8508 of 8,555 |
+| 460 of 473 | 454 | 8479 of 8,555 |
 
 A block is what stands between two jump targets or jumps of the original. Both flow graphs are walked in step from the
 entry, so block order and copied endings do not count.
@@ -21,7 +21,7 @@ entry, so block order and copied endings do not count.
   `bi@N.0=0:0:0` marks a loop that the original tests at its head only (it jumps back to one test).
 * `frame`: the original aligns its stack (`and esp, -8`).
 * `cse`: the address of the inner type in `CanSkipConvert` is not kept in a register of its own.
-* `prio`, `reg`: 11 lines that put values into the original's registers. The names `t1234` and the numbers `#k` fit this
+* `prio`, `reg`: 15 lines that put values into the original's registers. The names `t1234` and the numbers `#k` fit this
   text only.
 * `layout`: the block order, by block number. It fits this text only.
 
@@ -35,6 +35,6 @@ The body of `_FMdiv` is a stand-in (the real one, src/fmath/real.cpp, writes the
 Blocks that differ:
 
 ```
-100acb93 100accdc 100ad3b6 100adc40 100adcbb 100add1f 100add22 100adfb4 100adfd5 100ae0ca 102af261 102af285
-102af384 102af475 102af506
+100acb93 100accdc 100ad3b6 100adc40 100adcbb 100add1f 100add22 100adfb4 100adfd5 100ae0ca 102af384 102af475
+102af506
 ```
