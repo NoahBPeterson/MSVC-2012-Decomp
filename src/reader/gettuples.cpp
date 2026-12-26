@@ -1730,7 +1730,8 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
                 }
                 stack->tail = Tuple::MakeTmpUnary(0x517, value->type, value, Tuple::InsertListAfter, stack->tail);
             } else {
-                AppendListCall(stack, value);
+                Tuple::InsertListAfter(stack->tail, value, 0);
+                stack->tail = value;
             }
             break;
         }
