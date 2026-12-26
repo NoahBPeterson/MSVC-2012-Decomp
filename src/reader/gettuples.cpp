@@ -1076,19 +1076,24 @@ static __forceinline Tuple *Generate(tagTUPSTACK *s, Tuple *where)
 // The value a tuple stands for: a leaf itself, or the result of an instruction.
 static __forceinline Tuple *Result(Tuple *t) { return IsKind(t->kind, LEAVES) ? t : Op(t)->dst; }
 
+// The module, read again: the original does not keep it from the test for rich types.
+static __forceinline tagMOD *ModuleAgain()
+{
+    tagMOD *&module = tls_0.state.module;
+    __assume(&module != 0);
+    return module;
+}
 // The rich type of a node, from the module's table.
 static __forceinline tagRICHTYPE *FindRichType(unsigned id)
 {
-    tagRICHTYPE *type;
-    RichTypeMap *types = Module()->types;
+    tagRICHTYPE *type = 0;
+    RichTypeMap *types = ModuleAgain()->types;
     if (types) {
         RichTypeHash::iterator it = types->lower_bound(id);
         if (it._Ptr != types->End())
             type = it._Ptr->_Myval.second;
         else
             type = 0;
-    } else {
-        type = 0;
     }
     return type;
 }
@@ -1111,16 +1116,14 @@ static __forceinline tagRICHTYPE *FindRichTypeCold(unsigned id)
 // and with everything in line
 static __forceinline tagRICHTYPE *FindRichTypeInline(unsigned id)
 {
-    tagRICHTYPE *type;
-    RichTypeMap *types = Module()->types;
+    tagRICHTYPE *type = 0;
+    RichTypeMap *types = ModuleAgain()->types;
     if (types) {
         RichTypeMap::Where it = types->FindEntry(id);
         if (it._Ptr != types->End())
             type = it._Ptr->_Myval.second;
         else
             type = 0;
-    } else {
-        type = 0;
     }
     return type;
 }
@@ -1160,8 +1163,8 @@ static __forceinline void RecordUnsafeCast(tagFUNC *func, tagNODE *node)
     int op = from->op;
     if (op == P1_NAME_VALUE && from->sym && from->sym->kind == 1 && from->sym->Access() == 3)
         local = 1;
-    tagRICHTYPE *target = TypeSystem::GetType(Module(), node->typeId);
-    tagRICHTYPE *source = TypeSystem::GetType(Module(), from->typeId);
+    tagRICHTYPE *target = TypeSystem::GetType(ModuleAgain(), node->typeId);
+    tagRICHTYPE *source = TypeSystem::GetType(ModuleAgain(), from->typeId);
     if ((op == P1_NAME || op == P1_NAME_BA) && !source && TypeSystem::SymbolRichTypesPopulated && from->sym)
         source = from->sym->richType;
     if (source && target)
