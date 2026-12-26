@@ -1339,10 +1339,12 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
         case P1_ANDAND:
         case P1_OROR: {
             // the left operand's label also serves here if that operand has the same operator
-            Tuple *label = 0;
+            Tuple *label;
             if ((stack->flags & ENTRY_CONDITION)
                 && (((stack->flags & ENTRY_AND) && node->op == P1_ANDAND) || (!(stack->flags & ENTRY_AND) && node->op == P1_OROR)))
                 label = stack->list;
+            else
+                label = 0;
             SwapTop(&stack);
             RdrShortCircuit(&stack, label, node);
             Tuple *list = stack->list;
@@ -1538,11 +1540,13 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
         case P1_SWITCH_CASE: {
             Tuple *value = RdrTupStackPop(&stack);
             casenode_st *made = (casenode_st *)getmem(MP_READER, sizeof(casenode_st));
-            lastCase->next = made;
+            casenode_st *before = lastCase;
             lastCase = made;
-            made->high = ValueOf(value);
-            made->low = ValueOf(value);
-            made->label = node->sym->label;
+            before->next = made;
+            __int64 number = ValueOf(value);
+            made->high = number;
+            made->low = number;
+            lastCase->label = node->sym->label;
             Tuple::Free(value);
             break;
         }
