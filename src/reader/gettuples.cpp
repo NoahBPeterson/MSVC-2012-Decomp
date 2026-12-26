@@ -921,6 +921,13 @@ static __forceinline Tuple *MakeExit(tagFUNC *func)
     t->line = CurrentLine();
     return t;
 }
+// The symbol of a node. The __assume makes the compiler read it again at each use, as the original does.
+static __forceinline tagSYMBOL *SymbolOf(tagNODE *node)
+{
+    tagSYMBOL *&sym = node->sym;
+    __assume(&sym != 0);
+    return sym;
+}
 static __forceinline Tuple *MakeLabel(tagSYMBOL *sym)
 {
     LabelTuple *t = AllocateTuple<LabelTuple>();
@@ -1492,7 +1499,7 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
         case P1_BRFALSE: {
             Tuple *label = node->sym->label;
             if (!label)
-                label = Tuple::MakeNewLabel(node->sym);
+                label = Tuple::MakeNewLabel(SymbolOf(node));
             unsigned char condition = RdrGetCondCode(&stack);
             if (node->op == P1_BRFALSE)
                 condition = TupCCInverse[condition];
@@ -1511,7 +1518,7 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
         case P1_GOTO: {
             Tuple *label = node->sym->label;
             if (!label)
-                label = MakeLabel(node->sym);
+                label = MakeLabel(SymbolOf(node));
             Push(&stack, MakeJump(label));
             break;
         }
@@ -1713,8 +1720,9 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
             Tuple *value = RdrTopStackDst(stack, 0, g_103ea4cc);
             if (stack->head->next) {
                 if (Tuple::HasVolatile(value)) {
-                    stack->tail = Tuple::MakeTmpUnary(0x511, value->type, value, Tuple::InsertListAfter, stack->tail);
-                    value = Op(stack->tail)->dst;
+                    Tuple *made = Tuple::MakeTmpUnary(0x511, value->type, value, Tuple::InsertListAfter, stack->tail);
+                    stack->tail = made;
+                    value = Op(made)->dst;
                 }
                 stack->tail = Tuple::MakeTmpUnary(0x517, value->type, value, Tuple::InsertListAfter, stack->tail);
             } else {
