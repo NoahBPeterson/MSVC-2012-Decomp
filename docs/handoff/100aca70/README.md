@@ -5,7 +5,7 @@ proven. State of `src/optimize/subq_100aca70.cpp` with `lines.txt` forced, built
 
 | blocks with the original's instructions | also its registers and stack slots | bytes |
 |---|---|---|
-| 469 of 473 | 469 | 8591 of 8,555 |
+| 469 of 473 | 470 | 8577 of 8,555 |
 
 A block is what stands between two jump targets or jumps of the original. Both flow graphs are walked in step from the
 entry, so block order and copied endings do not count.
@@ -35,5 +35,5 @@ The body of `_FMdiv` is a stand-in (the real one, src/fmath/real.cpp, writes the
 Blocks that differ:
 
 ```
-100acbfa 100add1f 100add22 100ae0ca
+100ad272 100add1f 100add22 100ae0ca
 ```
