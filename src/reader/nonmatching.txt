@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-1014a5a0  open  81% other: with a guessed profile and some registers forced (docs/handoff/1014a5a0) every block has the original instructions, registers and stack slots; the order of the blocks is left
