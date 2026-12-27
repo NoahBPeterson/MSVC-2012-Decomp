@@ -31,4 +31,3 @@ extern __declspec(thread) volatile int tls_11550;            // FILELIST field a
 tagLINERANGE *__fastcall LinVirtualToLineRange(unsigned long);
 char *__fastcall getmem(unsigned int, unsigned int);
 __declspec(noreturn) void __fastcall assert(const unsigned short *, int);
-extern const unsigned short g_1001a718[];           // L"vlines.cpp"

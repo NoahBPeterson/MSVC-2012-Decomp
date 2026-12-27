@@ -56,7 +56,6 @@ struct RTCFRAMEDESC {
 };
 extern TupleType g_103e79c4;
 extern TupleType g_103e79cc;
-extern const char g_10016844[];
 extern __declspec(thread) Tuple **tls_e0c0;
 extern __declspec(thread) int tls_1073c;
 extern __declspec(thread) unsigned tls_dca0;
@@ -78,7 +77,7 @@ void RtcUninitUse(Tuple *t, int index, tagSYM *sym)
     RTCFRAMEDESC *desc = RtcFindOrCreateSymDesc(sym->symbol);
     desc->field_8 = 0;
     Tuple *name = Tuple::MakeTmpUnary(0x50d, *(TupleType *)&tls_dca0, desc->name, Tuple::InsertBefore, t);
-    tagSYMBOL *check = libentry(g_10016844, 0, 0);
+    tagSYMBOL *check = libentry("_RTC_UninitUse", 0, 0);
     Tuple *call = Tuple::MakeCall(0x545, g_103e79cc, 0, Tuple::MakeCodeAddr(0x505, check), 0, Tuple::InsertBefore, t);
     Tuple::AppendSrc(call, name->dst);
     Tuple::InsertBefore(t, label);

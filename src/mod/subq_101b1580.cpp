@@ -35,7 +35,6 @@ extern AccessControlled<tagFILENAMEMAP *, ValidateNoWorkerWrite> PchMap;
 
 unsigned short *__fastcall p2wcsdup(const unsigned short *s);
 
-extern "C" const unsigned short g_10028ab0[];
 __declspec(noreturn) void assert(const unsigned short *, int);
 
 void __fastcall ModPchAdjustPath(tagPCHFILELIST *p)
@@ -49,7 +48,7 @@ void __fastcall ModPchAdjustPath(tagPCHFILELIST *p)
         for (e = PchMap.value; e != 0; e = e->next) {
             if (_wcsicmp(e->from, cur) == 0) {
                 if (wcslen(e->to) >= 0x104)
-                    assert(g_10028ab0, 0xa6d);
+                    assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\mod.c", 0xa6d);
                 wcscpy_s(tmp, 0x104, e->to);
                 p->path = (wchar_t *)p2wcsdup((const unsigned short *)tmp);
                 break;

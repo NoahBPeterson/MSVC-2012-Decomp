@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // Reads the function of a DPC invocation and runs the front half of the back end over it.
 struct tagSYMBOL;
 struct tagFLOWGRAPH;
@@ -48,7 +49,6 @@ extern volatile long AbortInProgress;
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
-extern const unsigned short g_100287c0[];
 
 // The thread's state.
 struct ThreadState {
@@ -89,7 +89,7 @@ tagFUNC *ReadDPCInvocation(tagSYMBOL *symbol)
     BEGIN_PASS();
     tagFUNC *func = RdrReadProc(tls_0.symbol);
     if (!func)
-        assert(g_100287c0, 0x52a);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\main.c", 0x52a);
     tls_0.func = func;
     END_PASS();
     tls_0.field_f704 = func->field_18;

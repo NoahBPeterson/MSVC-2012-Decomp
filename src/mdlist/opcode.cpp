@@ -10,9 +10,6 @@ extern const char *const Opcode_name[];
 extern const char *const CondCodeName[];
 extern const __int64 Opcode_dope[];
 extern const char Opcode_oprnum[];
-extern const char g_10028320[];     // "%s"
-extern const char g_1003f170[];
-extern const char g_1003f174[];
 
 // The thread's block: the listing column is at 0x98a0.
 #pragma pack(push, 1)
@@ -52,7 +49,7 @@ void __fastcall MdPrintOpcode(Tuple *t)
         break;
     case 0xff:
     case 0x100:
-        name = g_1003f170;
+        name = "j";
         suffix = CondCodeName[t->condition & 0x1f];
         break;
     case 0x158:
@@ -66,7 +63,7 @@ void __fastcall MdPrintOpcode(Tuple *t)
         name = Opcode_name[0x160];
         break;
     case 0x16a:
-        name = g_1003f174;
+        name = "npad";
         break;
     case 0x1d5:
     case 0x1fe:
@@ -94,9 +91,9 @@ void __fastcall MdPrintOpcode(Tuple *t)
         break;
     }
     int column = tls_0.column;
-    tls_0.column += LiPrint(g_10028320, name);
+    tls_0.column += LiPrint("%s", name);
     if (suffix)
-        tls_0.column += LiPrint(g_10028320, suffix);
+        tls_0.column += LiPrint("%s", suffix);
     if (Opcode_oprnum[t->opcode] > 0 || (Opcode_dope[t->opcode] & 0x100) || t->opcode == 0x16a)
         LiIndent(column - tls_0.column + 8);
 }

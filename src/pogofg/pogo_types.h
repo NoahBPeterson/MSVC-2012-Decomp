@@ -201,8 +201,6 @@ void *__fastcall GetCallFeSym(...);
 extern int PogoUsingSweepDataOrPGCSpaceOverflowed;
 extern int PogoIncrementalAllowed;
 extern int PogoNoMDSThunks;
-extern void *g_1003c8d0;
-extern void *g_1003c878;
 extern void *PogoProbeFlavorInstInstr[];
 extern void *g_10021198[];
 extern void (*imp__PogoDbWriteFlowGraphStart)(...);

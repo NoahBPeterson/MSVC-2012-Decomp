@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // Writes the finished listing buffers to a temporary file once they hold more than ten million bytes.
 class rwlock {
 public:
@@ -23,8 +24,6 @@ extern rwlock *ListingBufferSpillLock;
 extern rwlock *global_symtab_lock;
 extern unsigned g_103e7f58;
 extern _iobuf *g_103e7f5c;
-extern unsigned short g_10028340[];
-extern unsigned short g_10028358[];
 extern "C" __declspec(dllimport) unsigned short *__cdecl _wtempnam(const unsigned short *, const unsigned short *) throw();
 extern "C" __declspec(dllimport) int __cdecl _wfopen_s(_iobuf **, const unsigned short *, const unsigned short *) throw();
 extern "C" __declspec(dllimport) void __cdecl free(void *) throw();
@@ -41,12 +40,12 @@ void LiSpillBuffers()
         AutoWriteLock guard(ListingBufferSpillLock, 0, 0);
         if (g_103e7f58 > 10000000) {
             if (!g_103e7f5c) {
-                unsigned short *name = _wtempnam(0, g_10028340);
-                if (name && !_wfopen_s(&g_103e7f5c, name, g_10028358) && g_103e7f5c)
+                unsigned short *name = _wtempnam(0, L"AsmTempFile");
+                if (name && !_wfopen_s(&g_103e7f5c, name, L"w+bTD") && g_103e7f5c)
                     free(name);
                 else {
                     if (!name)
-                        name = pwcsdup(g_10028340, 8);
+                        name = pwcsdup(L"AsmTempFile", 8);
                     io_fatal(0x53, __NMSG_TEXT(0xd2), name);
                 }
             }

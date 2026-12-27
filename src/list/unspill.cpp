@@ -34,7 +34,6 @@ public:
 };
 
 extern LockedAccess<_iobuf *, ListingBufferSpillLock> ListingBufferSpillFile;
-extern char g_10028340[];                       // io_fatal's third argument here
 
 // Declared as their public names say: unsigned short *. io_fatal returns here (in coff.obj it does not):
 // the code after the call in Unspill is reached by falling through as well.
@@ -63,6 +62,6 @@ void LISTER_BUFFER::Unspill()
     fseek(ListingBufferSpillFile.value, filepos, SEEK_SET);
     fread((void *)text.c_str(), 1, length, ListingBufferSpillFile.value);
     if (ferror(ListingBufferSpillFile.value))
-        io_fatal(0x53, __NMSG_TEXT(0xd2), (unsigned short *)g_10028340);
+        io_fatal(0x53, __NMSG_TEXT(0xd2), (unsigned short *)L"AsmTempFile");
     spilled = 0;
 }

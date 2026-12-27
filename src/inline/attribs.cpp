@@ -10,7 +10,6 @@ public:
 };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 extern __declspec(thread) int tls_1073c;
-extern char g_1001695c[];
 void __fastcall PogoInlineWarn(tagFUNC *f, Tuple *t, char *msg);
 
 // @ 0x1017f980 forced 0,6,7,1,2,5/3,4
@@ -19,6 +18,6 @@ int __fastcall InlCheckInlineeAttribsPostCanon(tagFUNC *f, Tuple *t, int a, int 
     if (a == 0 || b == 0)
         return 1;
     if (NoCodeGenPass == 0 && tls_1073c == 2)
-        PogoInlineWarn(f, t, g_1001695c);
+        PogoInlineWarn(f, t, "EH/UDT conflict");
     return 0;
 }

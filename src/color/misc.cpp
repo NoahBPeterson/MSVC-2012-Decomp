@@ -1,10 +1,11 @@
+// build: /Zc:wchar_t-
 // Small helpers of the old register allocator.
 #include "color.h"
 
 // @ 0x101b6aa0 exact
 int __fastcall BetterToDefer(tagSYM *)
 {
-    assert(g_1001b2f0, 0x1bd);
+    assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\colormd.c", 0x1bd);
 }
 
 // The instruction block a tuple belongs to, skipping empty block markers.
@@ -30,7 +31,7 @@ int __fastcall BlockIsPred(tagBLOCK *block, tagBLOCK *pred)
 tagBV *__fastcall ProcessFoldableDefs(tagDEFLIST *defs, tagSYM *)
 {
     if (defs)
-        assert(g_1001b2f0, 0x1bd);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\colormd.c", 0x1bd);
     return 0;
 }
 

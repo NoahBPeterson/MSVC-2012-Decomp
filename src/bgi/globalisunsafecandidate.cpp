@@ -35,7 +35,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 #include <string.h>
-extern const char g_10027ec4[];
 
 // The real body (sym/promote.cpp), here so the linked build sees that it leaves ecx alone.
 __declspec(noinline) unsigned char FeSymIsReadOnly(tagSYMBOL *sym)
@@ -56,7 +55,7 @@ int GlobalIsUnsafeCandidate(tagSYMBOL *sym)
         unsigned char c = sym->field_35;
         if ((c == 0 || c == 0x24) && !(sym->flags & 0x1400000) && !FeSymIsReadOnly(sym)) {
             const char *name = (const char *)sym->field_4;
-            if (!name || strncmp(name, g_10027ec4, 13))
+            if (!name || strncmp(name, "___@@_PchSym_", 13))
                 return 1;
         }
     }

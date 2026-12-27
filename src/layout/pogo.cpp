@@ -1,4 +1,4 @@
-// build: ltcg
+// build: ltcg /Zc:wchar_t-
 // Pogo live-data marking and thread layout.
 extern "C" unsigned char _interlockedbittestandset(long volatile *, long);
 #pragma intrinsic(_interlockedbittestandset)
@@ -117,7 +117,6 @@ extern AccessControlled<tagLOGGRAPH *, ValidateNoWorkerWrite> LogGraph;
 // volatile: the original reads the graph pointer again at each use.
 #define LOG_GRAPH (*(tagLOGGRAPH *volatile *)&LogGraph.value)
 extern AccessControlled<int, ValidateNoWorkerWrite> LayoutPageSize;
-extern const unsigned short g_1003ca00[];
 __declspec(noreturn) void assert(const unsigned short *, int);
 extern "C" __declspec(dllimport) void __cdecl qsort(void *, unsigned, unsigned, int (__cdecl *)(const void *, const void *));
 int __cdecl LayoutEdgeCompare(const void *, const void *);
@@ -184,7 +183,7 @@ int LayoutThreadLayoutNodes(tagCALLGRAPHNODE **out)
             for (tagLOGEDGE *e = n->edges; e; e = e->next) {
                 edges[i++] = e;
                 if (i > g->edge_count)
-                    assert(g_1003ca00, 0x130);
+                    assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\layout.c", 0x130);
             }
         qsort(edges, g->edge_count, sizeof(tagLOGEDGE *), LayoutEdgeCompare);
         LayoutFormSegments(edges, g->edge_count, LayoutPageSize.value, 1);
@@ -210,7 +209,7 @@ int LayoutThreadLayoutNodes(tagCALLGRAPHNODE **out)
             prev = n;
         }
     } else if (LOG_GRAPH->first == 0)
-        assert(g_1003ca00, 0x166);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\layout.c", 0x166);
 
     tagLOGNODE *n = LOG_GRAPH->first;
     tagCALLGRAPHNODE *last = n->sym->cg;

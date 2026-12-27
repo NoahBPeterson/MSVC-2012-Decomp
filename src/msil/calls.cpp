@@ -99,7 +99,6 @@ class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> WvmIndirCallSymbol;
 extern TupleType g_103fa17c, g_103fa180, g_103fa184;
-extern const unsigned short g_1003be00[];
 __declspec(noreturn) void assert(const unsigned short *, int);
 
 // What the functions here read in the thread's block, seen from the state that starts at +8 there.

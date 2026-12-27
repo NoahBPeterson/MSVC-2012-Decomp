@@ -28,7 +28,6 @@ unsigned long __fastcall LinVirtualToPhysicalLine(unsigned long);
 int __cdecl PogoWriteLog(const char *, ...);
 extern const unsigned long TupCCExclude[];                // for each condition, the ones that cannot hold with it
 extern AccessControlled<_iobuf *, ValidateNoWorkerWrite> PogoLogFile;
-extern const char g_1003caa4[], g_1003cad8[], g_1003ca68[];
 extern __declspec(thread) unsigned tls_dcb0;              // the current line of the file
 extern __declspec(thread) unsigned tls_dcbc;              // the current line of the function
 
@@ -101,7 +100,7 @@ void __fastcall PogoOptBranchPairPeep(tagFUNC *func)
             if (PogoLogFile.value) {
                 SetCurrentLine(func, t);
                 tls_dcb0 = LinVirtualToPhysicalLine(tls_dcb0);
-                PogoWriteLog(g_1003cad8, tls_dcb0);
+                PogoWriteLog("PEEP:\tReordered conditional/unconditional branch pair near line %lu\n", tls_dcb0);
             }
         } else if (TupCCExclude[ConditionCode(t)] & (1 << ConditionCode(second))) {
             // Two branches that are never both taken: the more frequent one goes first.
@@ -117,7 +116,7 @@ void __fastcall PogoOptBranchPairPeep(tagFUNC *func)
             if (PogoLogFile.value) {
                 SetCurrentLine(func, t);
                 tls_dcb0 = LinVirtualToPhysicalLine(tls_dcb0);
-                PogoWriteLog(g_1003caa4, tls_dcb0);
+                PogoWriteLog("PEEP:\tConditional branches reordered near line %lu\n", tls_dcb0);
             }
         }
     }
@@ -215,7 +214,7 @@ void __fastcall PogoOptPeeps(tagFUNC *func)
                 if (t->next->line)
                     tls_dcb0 = t->next->line + func->lineBase;
                 tls_dcb0 = LinVirtualToPhysicalLine(tls_dcb0);
-                PogoWriteLog(g_1003ca68, tls_dcb0, secondTaken, taken);
+                PogoWriteLog("PEEP:\tComparisons reordered near line %lu (%I64u vs %I64u)\n", tls_dcb0, secondTaken, taken);
             }
         }
     } while (changed);

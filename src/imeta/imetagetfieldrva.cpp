@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // Metadata field RVA lookup.
 
 struct IMDInternalImport;
@@ -74,7 +75,6 @@ struct IMDInternalImport {
         unsigned long, unsigned long, unsigned long, unsigned long) = 0;
 };
 
-extern "C" unsigned short g_1003a830[];
 void __fastcall assert(const unsigned short *file, int line);
 
 // @ 0x101f01e0 forced 0,4,5,7,8,6,2,3,1
@@ -83,13 +83,13 @@ unsigned long __fastcall IMetaGetFieldRVA(tagCILMETASCOPE *scope, unsigned long 
     unsigned long flags;
     unsigned long rva;
     if (scope->p18->md_0xe4(token, 0, 0, 0, 0, &flags, 0, 0, 0, 0, 0) < 0) {
-        assert(g_1003a830, 0x139a);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\imeta.cpp", 0x139a);
         return 0;
     }
     if ((flags & 0x100) == 0)
         return 0;
     if (scope->p18->GetRVA(token, &rva, 0) < 0) {
-        assert(g_1003a830, 0x139f);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\imeta.cpp", 0x139f);
         return 0;
     }
     return rva;

@@ -1,4 +1,4 @@
-// build: ltcg /Ob1 /GS
+// build: ltcg /Ob1 /GS /Zc:wchar_t-
 // The end of a compilation: clean up and free what the main pass holds.
 #include <excpt.h>
 
@@ -6,7 +6,6 @@ class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> P2IsCOM;
 extern volatile long AbortInProgress;
-extern const unsigned short g_100287c0[];
 struct _EXCEPTION_POINTERS;
 int ExceptFilter(unsigned long, _EXCEPTION_POINTERS *);
 __declspec(noreturn) void assert(const unsigned short *, int);
@@ -30,7 +29,7 @@ void MainFinal()
             CoffDeleteSections();
         }
     } __except (ExceptFilter(GetExceptionCode(), GetExceptionInformation())) {
-        assert(g_100287c0, 0x299);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\main.c", 0x299);
     }
     ExitCleanup(0);
     FreeContext();

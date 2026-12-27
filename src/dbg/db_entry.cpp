@@ -128,7 +128,6 @@ struct ThreadState {
 };
 extern __declspec(thread) ThreadState tls_0;
 void assert(const unsigned short *, int);
-extern const unsigned short g_100278d8[];
 namespace DebugInfoClasses {
 // @ 0x10119210 forced 0,1,2,3,4,5,7,8,9,12,14,15,17,18,20,13,10,11,6/16,19; frame align pad; conv ?db_framecookie@DebugSSymbols@DebugInfoClasses@@AAEXPAUtagSYMBOL@@J@Z dead=2; conv ?db_sepstart@DebugSSymbols@DebugInfoClasses@@AAEXPAUtagSYMBOL@@0JJ@Z dead=3
 void DebugSSymbols::db_entry(tagFUNC *func, bool start)
@@ -137,7 +136,7 @@ void DebugSSymbols::db_entry(tagFUNC *func, bool start)
     if (!(sym->mod->flags & 0x1000))
         return;
     if (sym->storage != 4 || (sym->bits >> 5 & 0xf) != 5 && (sym->bits >> 5 & 0xf) != 3) {
-        assert(g_100278d8, 0x385);
+        assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\dbg.cpp", 0x385);
         __assume(0);
     }
     if (start) {

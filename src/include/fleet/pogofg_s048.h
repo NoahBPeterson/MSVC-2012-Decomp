@@ -135,8 +135,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> WpaBUPass;
 extern AccessControlled<int, ValidateNoWorkerWrite> FPogoDiagnose;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoUsingSweepDataOrPGCSpaceOverflowed;
 
-extern int g_1003c960;
-extern int g_1003c8e0;
 
 // Thread-local state used by these passes.
 extern __declspec(thread) int tls_1073c;

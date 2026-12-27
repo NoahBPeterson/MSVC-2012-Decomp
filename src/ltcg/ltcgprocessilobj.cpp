@@ -38,7 +38,6 @@ extern int g_103e78c0;
 extern int g_103fa1b0;
 extern unsigned char g_103e7f6c;
 extern unsigned long g_103e7f70;
-extern const char g_1001773c[];
 struct ThreadState { char field_0[0x850]; tagMOD *mod; char field_854[0x11560 - 0x854]; int field_11560; };
 extern __declspec(thread) ThreadState tls_0;
 extern "C" void __fastcall ExitPass(int);
@@ -82,7 +81,7 @@ void *LtcgProcessIlObj(unsigned short *name, unsigned long base, unsigned long s
             g_10304030 = 0;
         }
         if (!g_10304030) {
-            libentry(g_1001773c, 1, 0)->flags |= 0x2000;
+            libentry("__security_check_cookie", 1, 0)->flags |= 0x2000;
             g_10304030 = 1;
         }
     }

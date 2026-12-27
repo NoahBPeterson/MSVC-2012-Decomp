@@ -355,9 +355,6 @@ void __fastcall add_comment(int, char *);
 void __declspec(noreturn) __fastcall assert(const unsigned short *, int);
 extern "C" __declspec(dllimport) int __cdecl strcpy_s(char *dst, unsigned size, const char *src);
 extern "C" __declspec(dllimport) int __cdecl strcat_s(char *dst, unsigned size, const char *src);
-extern const unsigned short g_10028758[];
-extern const char g_100287ac[];
-extern const char g_100287b4[];
 
 // @ 0x101d1980 forced conv ?MSILInit@@YIXPAUtagMOD@@PAGPAPAUtagSYMBOL@@G@Z dead=3
 void *__fastcall LtcgProcessMSIlExe(unsigned short *name, unsigned long, unsigned long,
@@ -380,12 +377,12 @@ void *__fastcall LtcgProcessMSIlExe(unsigned short *name, unsigned long, unsigne
     if (sym) {
         size_t len = strlen(sym->name);
         if (len + 7 >= 0x1020)
-            assert(g_10028758, 0x2ce);
+            assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\ltcg.c", 0x2ce);
         char *buf = tls_0.name_buf;
-        strcpy_s(buf, 0x1020, g_100287ac);
+        strcpy_s(buf, 0x1020, "-entry:");
         strcat_s(buf, 0x1020, sym->name);
         add_comment(10, buf);
     }
-    add_comment(4, (char *)g_100287b4);
+    add_comment(4, "mscoree.lib");
     return tls_0.field_850;
 }

@@ -60,19 +60,13 @@ class HLSLEmitter {
     virtual void GenGroupVarStorageClass();
 };
 
-extern char g_100187a0[];
-extern char g_10021e68[];
-extern char g_10022030[];
-extern char g_100176cc[];
-extern char g_1002853c[];
-extern char g_1003afdc[];
 
 // @ 0x10235350 exact
 void DPCCodeEmitter::TextBuffer::NewLine()
 {
     TextBufferView *v = (TextBufferView *)this;
     std::ostream *out = this ? &v->streamObj : 0;
-    *out << g_100187a0;
+    *out << "\n";
     ++v->field_b0;
     v->field_b8 = 1;
 }
@@ -89,7 +83,7 @@ void DPCCodeEmitter::LoopFastOptCheckNests(tagLOOP *loop)
 // @ 0x102303d0 exact
 void HLSLEmitter::GenGroupVarStorageClass()
 {
-    buffer.Append(g_10021e68);
+    buffer.Append("groupshared ");
 }
 
 // @ 0x10226bb0 exact
@@ -110,13 +104,13 @@ template <> void DPCCodeEmitter::GenMemoryOp<3>(unsigned a, ptrInfo const &p, Tu
 // (also written as 0x1022f710 in src/p2dpc/defaulttype.cpp, exact there; that one counts)
 void DPCCodeEmitter::GenDefaultPrimType()
 {
-    buffer.Append(g_10022030);
-    buffer.Append(g_100176cc);
+    buffer.Append("uint");
+    buffer.Append(" ");
 }
 
 // @ 0x102314f0 exact
 void DPCCodeEmitter::GenMemResourceStoreComplete()
 {
-    buffer.Append(g_1002853c);
-    buffer.Append(g_1003afdc);
+    buffer.Append(")");
+    buffer.Append(";");
 }

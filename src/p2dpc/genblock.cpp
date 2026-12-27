@@ -104,30 +104,6 @@ struct EmissionInfo {
     Tuple *current;                       // 0x84
 };
 extern "C" EmissionInfo *sub_102342d0();
-extern char g_1003dda8[];
-extern char g_1003ddc8[];
-extern char g_10019430[];
-extern char g_1003dddc[];
-extern char g_1003dde4[];
-extern char g_1003de3c[];
-extern char g_1003de14[];
-extern char g_1003de44[];
-extern char g_1003da08[];
-extern char g_1003de18[];
-extern char g_1002d548[];
-extern char g_1003de2c[];
-extern char g_1003de50[];
-extern char g_1003de00[];
-extern char g_1003de08[];
-extern char g_1003de10[];
-extern char g_1003de20[];
-extern char g_1003de34[];
-extern char g_1003a644[];
-extern char g_1003da20[];
-extern char g_1003a648[];
-extern char g_1002853c[];
-extern char g_1003afdc[];
-extern char g_1003de5c[];
 
 static __forceinline tagSYM *SymOf(Tuple *t) { return t->sym; }
 // Is this one of the branches that test something?
@@ -201,8 +177,8 @@ protected:
         EndLine();
     }
     __forceinline void SetFlag(unsigned n, char *value) {
-        buf.Format(g_1003ddc8, n);
-        buf.Append(g_10019430);
+        buf.Format("__block_cond_var_%d", n);
+        buf.Append("=");
         Line(value);
     }
     __forceinline void EmitChild(CFInfo *parent, unsigned n) {
@@ -214,10 +190,10 @@ protected:
         if (flow[n].predecessors == 1 && FbvTestBit(parent->children, n)) {
             EmitChild(parent, n);
         } else if (flow[n].needsFlag) {
-            SetFlag(n, g_1003de18);
+            SetFlag(n, "true;");
         }
-        Line(g_1002d548);
-        Line(g_1003de2c);
+        Line("}");
+        Line("break;");
     }
     void GenTagOp(Tuple*);
     void GenOp(Tuple*, int);
@@ -253,7 +229,7 @@ void DPCCodeEmitter::GenMemoryOp(Tuple *t, unsigned, unsigned, BASE_TYPE_ID_TYPE
     GenVarUse(t->src, N, 0, 0);
 }
 
-// @ 0x1022d4b0 forced reg _k$1 dl; prio _cf$1 126; reg _left$1 ecx; prio _cmp$1 last; reg _cmp$1 edx; reg _compared$1 eax; prio t2038 first; prio t2016 last; prio s2280 last; spill s2293; cjoin _n$1$3860 _kind$1$3864; corder _cmp$1$3858 < _t$1$3873; slot _cmp$1$3858 -28; slot _mode$1$3881 -20; slot _dst$1 -20; prio _kind$1 last
+// @ 0x1022d4b0 forced reg _k$1 dl; prio _cf$1 126; reg _left$1 ecx; prio _cmp$1 last; reg _cmp$1 edx; reg _compared$1 eax; prio t2038 first; prio t2016 last; prio s2280 last; spill s2293; cjoin _n$1$3887 _kind$1$3891; corder _cmp$1$3885 < _t$1$3900; slot _cmp$1$3885 -28; slot _mode$1$3908 -20; slot _dst$1 -20; prio _kind$1 last
 void DPCCodeEmitter::GenBlock(tagBLOCK *block)
 {
     unsigned number = block->number;
@@ -264,17 +240,17 @@ void DPCCodeEmitter::GenBlock(tagBLOCK *block)
         SetCurrentTuple(sub_102342d0()->current);
         current = GetLastInstrTup(block);
         methods->beginBlock(this, number);
-        buf.Format(g_1003dda8, number);
+        buf.Format("while(__block_cond_var_%d) {", number);
         EndLine();
-        SetFlag(number, g_1003dddc);
+        SetFlag(number, "false;");
         for (tagBLOCK *b = block->loop->first; b != block->loop->last->next; b = b->next) {
             tagLOOP *loop = b->loop;
             // The blocks of this loop but its head, and the heads of the loops right inside it.
             if ((loop == block->loop && block->loop->first != b || loop->first == b && loop->parent == block->loop) &&
                 flow[b->number].needsFlag) {
-                buf.Format(g_1003dde4, b->number);
-                buf.Append(g_10019430);
-                Line(g_1003dddc);
+                buf.Format("bool __block_cond_var_%d", b->number);
+                buf.Append("=");
+                Line("false;");
             }
         }
     }
@@ -291,25 +267,25 @@ void DPCCodeEmitter::GenBlock(tagBLOCK *block)
         case 0x13: {
             CaseLabel *fallback = t->target;
             Tuple *selector = t->src;
-            buf.Append(g_1003de3c);
+            buf.Append("switch(");
             GenVarUse(selector, 1, 0, 0);
-            Line(g_1003de14);
+            Line(") {");
             SetCurrentTuple(sub_102342d0()->current);
             for (CaseRange *r = t->cases; r; r = r->next) {
                 unsigned n = r->label->block->number;
                 for (int i = r->low, high = r->high; i <= high; ++i) {
-                    buf.Format(g_1003de44, i);
+                    buf.Format("case %d:", i);
                     EndLine();
                 }
-                Line(g_1003da08);
+                Line("{");
                 EmitCase(cf, n);
             }
             if (fallback) {
-                Line(g_1003de50);
-                Line(g_1003da08);
+                Line("default:");
+                Line("{");
                 EmitCase(cf, fallback->block->number);
             }
-            Line(g_1002d548);
+            Line("}");
             break;
         }
         case 0x11: {
@@ -322,49 +298,49 @@ void DPCCodeEmitter::GenBlock(tagBLOCK *block)
                     SymOf(t->src->next) == SymOf(cmp->dst) &&
                     !IsTuplePtr(*(Tuple *volatile *)&cmp->src) &&     // read again there
                     !IsTuplePtr(compared->next)) {
-                    buf.Append(g_1003de00);
+                    buf.Append("if ( ");
                     if (kind == 1)
                         GenOpCmp(cmp, cmp->dst->NeedsDecl(), 1, 1);
                     else
                         GenOpCmp(cmp, cmp->dst->NeedsDecl(), 0, 1);
                 } else {
-                    buf.Append(g_1003de08);
+                    buf.Append(" if ( ");
                     if (kind == 1)
-                        buf.Append(g_1003de10);
+                        buf.Append("!");
                     GenVarUse(t->src->next, 1, 0, 0);
                 }
-                Line(g_1003de14);
+                Line(") {");
                 conditional = 1;
             } else {
                 kind = t->opcode == 0x54e ? 1 : kind;
             }
             unsigned n = kind == 3 || kind == 2 || cf->successors == 1 ? cf->target : number + 1;
             if (flow[n].needsFlag)
-                SetFlag(n, g_1003de18);
+                SetFlag(n, "true;");
             if (kind == 3) {
                 if (!cf->loopEnd)
-                    Line(g_1003de20);
+                    Line("continue;");
             } else if (kind == 2) {
                 if (!cf->loopEnd)
-                    Line(g_1003de2c);
+                    Line("break;");
             } else if (flow[n].predecessors == 1) {
                 EmitChild(cf, n);
             }
             if (cf->successors == 2) {
                 n = kind == 3 || kind == 2 ? number + 1 : cf->target;
                 if (flow[n].needsFlag) {
-                    Line(g_1002d548);
-                    Line(g_1003de34);
-                    SetFlag(n, g_1003de18);
+                    Line("}");
+                    Line("else {");
+                    SetFlag(n, "true;");
                 }
                 if (kind == 1 && flow[n].predecessors == 1) {
-                    Line(g_1002d548);
-                    Line(g_1003de34);
+                    Line("}");
+                    Line("else {");
                     EmitChild(cf, n);
                 }
             }
             if (conditional)
-                Line(g_1002d548);
+                Line("}");
             break;
         }
         case 0x10: {
@@ -375,21 +351,21 @@ void DPCCodeEmitter::GenBlock(tagBLOCK *block)
                 GenVarUse(dst, 0, 1, 0);
                 int close = GenAssignmentOperator(dst);
                 GenVarUse(t->src, 1, 0, 0);
-                buf.Append(g_1003a644);
+                buf.Append(" ? ");
                 Tuple *left = t->src->next;
                 Tuple *right = left->next;
                 if (IsTuplePtr(left))
                     GenVarUse(left, 1, 1, 0);
                 else
-                    buf.Append(g_1003da20);
-                buf.Append(g_1003a648);
+                    buf.Append("0");
+                buf.Append(" : ");
                 if (IsTuplePtr(right))
                     GenVarUse(right, 0, 1, 0);
                 else
-                    buf.Append(g_1003da20);
+                    buf.Append("0");
                 if (close)
-                    buf.Append(g_1002853c);
-                Line(g_1003afdc);
+                    buf.Append(")");
+                Line(";");
             }
             if (dst->NeedsDecl())
                 GenVarDecl(dst, 0);
@@ -397,13 +373,13 @@ void DPCCodeEmitter::GenBlock(tagBLOCK *block)
             GenVarUse(dst, 0, 0, 0);
             int close = GenAssignmentOperator(dst);
             GenVarUse(t->src, 1, 0, 0);
-            buf.Append(g_1003a644);
+            buf.Append(" ? ");
             GenVarUse(t->src->next, 1, 0, mode);
-            buf.Append(g_1003a648);
+            buf.Append(" : ");
             GenVarUse(t->src->next->next, 1, 0, mode);
             if (close)
-                buf.Append(g_1002853c);
-            Line(g_1003afdc);
+                buf.Append(")");
+            Line(";");
             break;
         }
         case 0xc: case 0xd: case 0x12: {
@@ -442,13 +418,13 @@ void DPCCodeEmitter::GenBlock(tagBLOCK *block)
     }
     if (!cf->branchKind && number != func->blocks->last->number && flow[number + 1].needsFlag) {
         SetCurrentTuple(GetLastInstrTup(block));
-        SetFlag(number + 1, g_1003de18);
+        SetFlag(number + 1, "true;");
     }
     if (cf->loopEnd)
         flow[block->loop->first->number].closing = block;
     if (loopHead && cf->closing) {
         SetCurrentTuple(GetLastInstrTup(cf->closing));
-        Line(g_1002d548);
+        Line("}");
         cf->closing = 0;
     }
     tagFBVNEXTPOS pos;
@@ -461,17 +437,17 @@ void DPCCodeEmitter::GenBlock(tagBLOCK *block)
                 SetCurrentTuple(GetLastInstrTup(Read_pred(child)->block));
             else
                 SetCurrentTuple(sub_102342d0()->current);
-            buf.Format(g_1003de5c, child->number);
+            buf.Format("if (__block_cond_var_%d) {", child->number);
             EndLine();
         } else {
             guard = 0;
         }
         GenBlock(child);
         if (guard)
-            Line(g_1002d548);
+            Line("}");
         if (loopHead && cf->closing) {
             SetCurrentTuple(GetLastInstrTup(cf->closing));
-            Line(g_1002d548);
+            Line("}");
             cf->closing = 0;
         }
     }

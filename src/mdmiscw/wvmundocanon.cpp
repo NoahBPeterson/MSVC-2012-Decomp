@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // Back from the operators of the global optimizer to those of the MSIL back end.
 #include "fleet/mdmiscw_wvm.h"
 
@@ -45,7 +46,7 @@ void WvmUndoCanonAssigns(tagFUNC *func)
         case OP_LEA: break;
         default:
             if (t->opcode != 0 && (unsigned)t->opcode < 0x4f5)
-                assert(g_1003b308, 0x127d);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdmiscw.c", 0x127d);
         }
         if (t->opcode != OP_CAST)
             continue;

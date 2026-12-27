@@ -1,4 +1,4 @@
-// build: ltcg
+// build: ltcg /Zc:wchar_t-
 // Writing a function's final flow graph to the profile database.
 #include "flow_counts.h"
 
@@ -49,7 +49,6 @@ enum POGOBRANCHSTATUS { POGOBRANCHSTATUS_NONE };
 enum POGO_PROBE_FLAVORS { POGO_PROBE_FLAVOR_NONE };
 extern const int PogoProbeFlavorInstInstr[][2];         // of the entry and of an exit
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoNoMDSThunks;
-extern unsigned short g_1003c878[];                     // the name of the source file
 
 int FuncHasScopeExitFlow(tagFUNC *);
 int FgFixScopeGotoFlow(tagFUNC *);
@@ -278,7 +277,7 @@ void PogoFgWriteFinalFG(tagFUNC *func)
                 while (to->number < -1) {
                     to = to->next;
                     if (!to)
-                        assert(g_1003c878, 705);
+                        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\pogofg.c", 705);
                 }
                 PogoDbWriteFlowGraphUncond(to->number);
             } else if (last->opcode == OP_EH_RETURN) {

@@ -1,4 +1,4 @@
-// build: /Ot /GS
+// build: /Ot /GS /Zc:wchar_t-
 // Encodes a function's instructions into the object file's code and data (encode.obj).
 #include "accessors.h"
 
@@ -132,7 +132,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoPagePacker;
 extern AccessControlled<void (__fastcall *)(tagSYMBOL *, DATABUF *), ValidateNoWorkerWrite> obj_entry;
 extern AccessControlled<void (__fastcall *)(tagSYMBOL *), ValidateNoWorkerWrite> obj_entryend;
-extern const unsigned short g_10016428[];
 
 extern "C" __declspec(dllimport) void *__cdecl memcpy(void *, const void *, unsigned);
 #pragma function(memcpy)
@@ -154,7 +153,7 @@ __forceinline void DATABUF::Append(const char *bytes, unsigned count, unsigned c
         unsigned start = used;
         mark = marked;
         if (count > size - start)
-            assert(g_10016428, 0xc68);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0xc68);
         const char *from = bytes;
         unsigned left = count;
         char *to = data + start;

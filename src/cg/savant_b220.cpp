@@ -256,7 +256,6 @@ tagSYMBOL *putsym(tagSYMTAB *, tagSYMBOL *, PutSymFlags);
 tagCALLGRAPHNODE *CgAddNode(tagSYMBOL *, int);
 char *pstrconcatdup(const char *left, const char *right, int);
 tagSYMBOL *CiChangeManagedEntryToUnmanaged(tagSYMBOL *sym, tagSYMBOL *entry, int flag);
-extern char g_10016380[];        // the "__t2m@" prefix
 
 tagSYMBOL *__fastcall CiCreateNativeEntrySymbol(tagSYMBOL *sym, int);
 
@@ -278,8 +277,6 @@ struct MdTls {
 };
 
 extern AccessControlled<int, ValidateNoWorkerWrite> DeferredDiagnosticPragma;
-extern char g_100177cc[];
-extern char g_1003b308[];
 
 extern "C" int __cdecl memcmp(const void *, const void *, unsigned);
 extern "C" __declspec(dllimport) int __stdcall MultiByteToWideChar(unsigned, unsigned long,

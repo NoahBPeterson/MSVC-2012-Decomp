@@ -45,12 +45,11 @@ extern __declspec(thread) THREAD tls_0;
 CHECKED_READ(file)
 CHECKED_READ(source)
 CHECKED_READ(line)
-extern const char g_10028500[];
 // @ 0x101ce8b0 exact
 int LiGetSrcLine(char *text, unsigned long line)
 {
     if (tls_0.source->missing) {
-        _snprintf_s(text, 2048, (unsigned)-1, g_10028500, tls_0.source->name);
+        _snprintf_s(text, 2048, (unsigned)-1, "Injected code %S", tls_0.source->name);
         return 0;
     }
     if (Read_file(&tls_0)) {

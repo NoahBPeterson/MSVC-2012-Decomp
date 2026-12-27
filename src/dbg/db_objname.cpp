@@ -99,7 +99,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> Self_build;
 extern "C" __declspec(dllimport) wchar_t *__cdecl _wfullpath(wchar_t *, const wchar_t *, unsigned);
 extern "C" __declspec(dllimport) int __stdcall WideCharToMultiByte(unsigned, unsigned long, const wchar_t *, int, char *, int, const char *, int *);
 void assert(const unsigned short *, int);
-extern const unsigned short g_100278d8[];
 namespace DebugInfoClasses {
 // @ 0x100fe960 forced 0,1,2,5,6,7/3,4; frame align pad
 void DebugSSymbols::db_objname(tagMOD *mod)
@@ -111,7 +110,7 @@ void DebugSSymbols::db_objname(tagMOD *mod)
     else if (_wfullpath(full, mod->name, 0x104))
         WideCharToMultiByte(0xfde9, 0, full, -1, name, sizeof(name), 0, 0);
     else {
-        assert(g_100278d8, 0xd3f);
+        assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\dbg.cpp", 0xd3f);
         WideCharToMultiByte(0xfde9, 0, mod->name, -1, name, sizeof(name), 0, 0);
     }
     unsigned len = strlen(name) + 1;

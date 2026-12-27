@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // Looking up and maintaining the global registers.
 #include "color.h"
 
@@ -34,7 +35,7 @@ tagSYM *__fastcall ColGetGlobreg(unsigned long reg)
             return sym;
         sym = sym->classNext;
     }
-    assert(g_100277b0, 0x1b15);
+    assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\color.c", 0x1b15);
 }
 
 // tagBV as this object's code walks into it: the layout of src/include/color.h (src/color/color.h only names it).

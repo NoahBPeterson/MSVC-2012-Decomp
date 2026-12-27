@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // Queues the header of a vectorizer diagnostic: the file and line of the tuple.
 class Tuple {
 public:
@@ -12,7 +13,6 @@ struct tagFUNCINFO {
 extern __declspec(thread) unsigned tls_dcbc, tls_dcb0, tls_dcb8;
 extern __declspec(thread) int tls_dcac;
 extern __declspec(thread) unsigned short *tls_dcc4, *tls_854;
-extern unsigned short g_10027964[], g_1002d4b0[], g_1002d4bc[], g_1002d4c4[], g_1002d4d0[];
 unsigned long LinVirtualToPhysicalExtended(unsigned long, unsigned short **, tagSOURCEHASH **);
 class VectorizerDiagnosticManager {
     int field_0;
@@ -42,10 +42,10 @@ void VectorizerDiagnosticManager::enqueueDiagnosticHeader(Tuple *t, int reason)
     if (!file)
         file = tls_854;
     if (file)
-        QueueDiagnostic(g_10027964, file);
+        QueueDiagnostic(L"%s", file);
     if (line)
-        QueueDiagnostic(g_1002d4b0, line);
+        QueueDiagnostic(L"(%d)", line);
     if (file || line)
-        QueueDiagnostic(g_1002d4bc);
-    QueueDiagnostic(g_1002d4d0, g_1002d4c4, reason);
+        QueueDiagnostic(L" : ");
+    QueueDiagnostic(L"%s C%d: ", L"info", reason);
 }

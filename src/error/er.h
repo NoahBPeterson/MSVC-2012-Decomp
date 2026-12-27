@@ -21,8 +21,6 @@ extern InterlockedCounter<long> Nerrors;
 extern int g_103fba44;
 extern void *g_103f9890;
 extern int ___security_cookie;
-extern unsigned short g_100176d8[];
-extern int g_100163bc;
 
 extern "C" {
 void __cdecl __security_check_cookie(void *);

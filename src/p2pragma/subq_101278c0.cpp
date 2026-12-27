@@ -66,7 +66,6 @@ extern pool_header g_pools[47];
 extern const IL_INFO Pragma_attrs[];
 enum { WARNINGS = 631 };
 extern const int UTC_KNOWN_WARNINGS[WARNINGS];
-extern const unsigned short g_10018810[], g_1001a6b8[];
 __declspec(noreturn) void assert(const unsigned short *, int);
 void read_comment(tagILMAP *, int);
 
@@ -144,7 +143,7 @@ __declspec(noinline) short lsread(tagILMAP *map, char *buf, int)
     short n = shread(map);
     int m = n;
     if (m > 0x1020)
-        assert(g_1001a6b8, 0x161);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\common\\ioin.c", 0x161);
     for (short i = 0; i < m; ++i) {
         char c = *map->cur;
         ++map->cur;
@@ -190,7 +189,7 @@ __declspec(noinline) int ReadWarningInfo(tagILMAP *map, warning_struct *out, int
             out->level = cread(map);
             ++out;
             if (++count >= WARNINGS)
-                assert(g_10018810, 0xc5);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2pragma.c", 0xc5);
         } else {
             ++map->cur;
         }
@@ -214,7 +213,7 @@ static __forceinline int ReadWarningsByLevel(tagILMAP *map, warning_struct *out)
                 out->level = level;
                 ++out;
                 if (++count >= WARNINGS)
-                    assert(g_10018810, 0xef);
+                    assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2pragma.c", 0xef);
             }
             distance = ReadLong(map);
         } while (distance);
@@ -255,7 +254,7 @@ void read_pragma_info(tagILMAP *map, tagNODE *node)
             break;
         }
         case 0xd:
-            assert(g_10018810, 0x56);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2pragma.c", 0x56);
         case 0xe:
             node->shortNumber = shread(map);
             break;
@@ -278,7 +277,7 @@ void read_pragma_info(tagILMAP *map, tagNODE *node)
             node->number = ReadShort(map);
             break;
         case 0x16:
-            assert(g_10018810, 0x6a);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2pragma.c", 0x6a);
         case 0x17: {
             int size = ReadWarningInfo(map, warnings, 0) * sizeof(warning_struct);
             node->data = getmem(0, size);
@@ -309,11 +308,11 @@ void read_pragma_info(tagILMAP *map, tagNODE *node)
             break;
         case 0x1d:
             if (!DeferredDiagnosticPragma.value)
-                assert(g_10018810, 0x9c);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2pragma.c", 0x9c);
             node->number = shread(map);
             break;
         default:
-            assert(g_10018810, 0xa2);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2pragma.c", 0xa2);
         }
     }
 }

@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // Control dependence edges in the scheduler's dependence graph.
 struct tagDAGNODE {
     tagDAGNODE *forward;                 // 0
@@ -8,7 +9,6 @@ struct tagDAGNODE {
 
 struct tagDAGEDGE;
 tagDAGEDGE *__fastcall DagMakeOrUpdateDep(tagDAGNODE *on, tagDAGNODE *node, unsigned mode);
-extern const unsigned short g_10027830[];
 void __declspec(noreturn) __fastcall assert(const unsigned short *text, int line);
 
 // Walk forwards from a node until an instruction marked as a control branch is found.
@@ -21,7 +21,7 @@ void __fastcall DagMakeForwardControlDep(tagDAGNODE *node)
             return;
         }
     }
-    assert(g_10027830, 0x405);
+    assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\dag.c", 0x405);
 }
 
 // Walk backwards from a node until an instruction marked as a control branch is found.
@@ -34,5 +34,5 @@ void __fastcall DagMakeBackwardControlDep(tagDAGNODE *node)
             return;
         }
     }
-    assert(g_10027830, 0x3f4);
+    assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\dag.c", 0x3f4);
 }

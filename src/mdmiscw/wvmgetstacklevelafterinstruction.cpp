@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // The depth of the evaluation stack after an instruction, given the depth before it.
 #include "wvm_opcodes.h"
 struct tagSYM;
@@ -36,7 +37,6 @@ public:
     unsigned short intrinNum;
 };
 static __forceinline bool IsKind(unsigned char kind, int wanted) { return kind == wanted; }
-extern const unsigned short g_1003b308[];
 extern const TupleType g_103fa13c;
 extern int g_103e784c;
 __declspec(noreturn) void assert(const unsigned short *, int);
@@ -60,13 +60,13 @@ int WvmGetStackLevelAfterInstruction(Tuple *t, int level)
             level--;
         level -= type->arguments;
         if (level < 0)
-            assert(g_1003b308, 0x3a5);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdmiscw.c", 0x3a5);
         if (!TupleType::EquivType(type->result, g_103fa13c))
             level++;
     } else if (opcode == 0x69b) {
         level--;
         if (level < 0)
-            assert(g_1003b308, 0x3b4);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdmiscw.c", 0x3b4);
     } else if (IsKind(t->kind, 0xf)) {
         if (g_103e784c) {
             if (level > 0)
@@ -75,18 +75,18 @@ int WvmGetStackLevelAfterInstruction(Tuple *t, int level)
             if (!TupleType::EquivType(t->type, g_103fa13c))
                 level--;
             if (level < 0)
-                assert(g_1003b308, 0x3ce);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdmiscw.c", 0x3ce);
         }
     } else {
         signed char pops = WvmInstrStackOperandsConsumed[opcode - WVM_FIRSTWVM];
         if (pops < 0)
-            assert(g_1003b308, 0x3d4);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdmiscw.c", 0x3d4);
         signed char pushes = WvmInstrStackOperandsProduced[opcode - WVM_FIRSTWVM];
         if (pushes < 0)
-            assert(g_1003b308, 0x3d5);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdmiscw.c", 0x3d5);
         level -= pops;
         if (level < 0)
-            assert(g_1003b308, 0x3da);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdmiscw.c", 0x3da);
         level += pushes;
     }
     return level;

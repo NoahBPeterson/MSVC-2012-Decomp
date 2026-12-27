@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // Laying out one section's data buffers before it is written (coffemit.obj).
 #include "coffemit.h"
 typedef struct _iobuf FILE;
@@ -89,7 +90,6 @@ extern BTree<10, tagCOFF_SYM> *g_103e6fe4;
 extern unsigned g_103e6fe8;     // bytes in all files
 extern FILE *g_103e6ff8;        // the temporary file
 extern void (__fastcall *g_103e6fb8)(int, const unsigned short *, int);
-extern const unsigned short g_10016428[];
 extern __declspec(thread) int tls_58f0;
 
 void *p2malloc(unsigned);
@@ -116,7 +116,7 @@ void CoffProcessSection(tagCOFF_PHYSSECT *phys)
         unsigned size = file->spill->size;
         contents = (unsigned char *)p2malloc(size);
         if (!g_103e6ff8)
-            g_103e6fb8(0xe, g_10016428, 0x1082);
+            g_103e6fb8(0xe, L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0x1082);
         fseek(g_103e6ff8, file->spill->position, 0);
         fread(contents, size, 1, g_103e6ff8);
     }

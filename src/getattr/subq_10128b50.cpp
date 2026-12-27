@@ -117,7 +117,6 @@ struct ThreadState {
     int field_12414;
 };
 __declspec(thread) ThreadState tls_0;
-extern const char g_10016774[];                                         // "__ImageBase"
 extern const TupleType g_103e7374;                                      // a float of four bytes
 extern const TupleType g_103e7378, g_103e737c, g_103e7380, g_103e7384, g_103e7388;
 extern const TupleType g_103e738c, g_103e7390, g_103e7394, g_103e7398;
@@ -457,7 +456,7 @@ tagNODE *__fastcall getattrib(tagILMAP *map, p1opcodes_e op, tagFUNC *func, tagN
     case 2:
         if (QuestionHasCorsig.value || op != 0x42) {
             node->symbol = LookUp(func->symtab, ReadKey(map));
-            if (node->symbol && node->symbol->name && strstr(node->symbol->name, g_10016774))
+            if (node->symbol && node->symbol->name && strstr(node->symbol->name, "__ImageBase"))
                 func->flags |= 0x8000;
         }
         break;

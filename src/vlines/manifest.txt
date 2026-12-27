@@ -2,5 +2,5 @@
 vlines/flatline.cpp  ?TupGetFlatLineNumber@@YIKPAVTuple@@@Z  100f8940
 vlines/resetinfo.cpp  ?LinResetInfo@@YIXXZ  10194ed0
 vlines/inlinedframe.cpp  ?TupGetInlinedFrame@@YIPAUInlinedFrame@@PAVTuple@@@Z  1019ae10
-vlines/lines.cpp  ?LinSetFilename@@YIKPAUtagFILELIST@@@Z  101ee040
+vlines/lines.cpp  ?LinSetFilename@@YIKPAUtagFILELIST@@@Z  101ee040  /Zc:wchar_t-
 vlines/linvirtualtophysicalline.cpp  ?LinVirtualToPhysicalLine@@YIKK@Z  101ee0a0  ltcg

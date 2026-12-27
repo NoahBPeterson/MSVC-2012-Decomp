@@ -10,7 +10,6 @@ unsigned short *__fastcall cxx_undnamew(char *name, int flag);
 char *__fastcall cxx_undname_aux(char *name, int flag1, int flag2);
 extern __declspec(thread) TagModule *tls_850;
 extern __declspec(thread) int tls_98a0;
-extern char g_10028320[];
 // @ 0x101d0960 forced frame align pad; reg _flag$GSCopy$1 edi; reg t206 esi
 int __fastcall LiUndnameComment(tagSYMBOL *sym, int flag)
 {
@@ -21,13 +20,13 @@ int __fastcall LiUndnameComment(tagSYMBOL *sym, int flag)
         if (undW[0]) {
             WideCharToMultiByte(0, 0, undW, -1, buf, sizeof(buf), 0, 0);
             flag = LiNextComment(flag);
-            tls_98a0 += LiPrint(g_10028320, buf);
+            tls_98a0 += LiPrint("%s", buf);
         }
     } else {
         char *und = cxx_undname_aux(name, 0, 1);
         if (und[0]) {
             flag = LiNextComment(flag);
-            tls_98a0 += LiPrint(g_10028320, und);
+            tls_98a0 += LiPrint("%s", und);
         }
     }
     return flag;

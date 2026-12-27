@@ -1,3 +1,3 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
-encode/intrins.cpp  ?EncExpandLateIntrins@@YIXPAUtagFUNC@@@Z  101c1de0
+encode/intrins.cpp  ?EncExpandLateIntrins@@YIXPAUtagFUNC@@@Z  101c1de0  /Zc:wchar_t-
 encode/initializers.cpp  sub_10256590  10256590

@@ -1,4 +1,4 @@
-// build: ltcg /Ob1
+// build: ltcg /Ob1 /Zc:wchar_t-
 // The old allocator's main entry point, choosing a physical register for a value.
 #include "tuple.h"
 
@@ -44,7 +44,6 @@ struct RegState {
 };
 __declspec(thread) RegState tls_0;
 extern const unsigned long RegAttrib[];
-extern const unsigned short g_1002a8a8[];
 void __declspec(noreturn) __fastcall assert(const unsigned short *, int);
 extern const BitWord BIT_masks[];
 tagSYM *RegAssigned(unsigned long, tagSYM *);
@@ -243,7 +242,7 @@ tagSYM *__fastcall RegAssign(Tuple *dst, Tuple *t)
                 break;
             ++p;
             if (r >= RegCount)
-                assert(g_1002a8a8, 0x26e);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\regasg.c", 0x26e);
             if (!tls_0.regmap[r] && usable(sym, r) && !SbvTestBit(tls_0.conflicts[r], n))
                 return RegAssigned(r, sym);
         } while (p);

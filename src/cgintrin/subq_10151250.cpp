@@ -1,4 +1,4 @@
-// build: ltcg /Ob1
+// build: ltcg /Ob1 /Zc:wchar_t-
 // Expands one MMX, SSE or AVX intrinsic into its instruction and whatever the instruction needs around it.
 #include "expand_b210.h"
 
@@ -47,7 +47,6 @@ struct tagINTRINOPCODEMAP {
     union { unsigned long setOpcode; unsigned immediateType; };     // 0x08: flag 8: setcc; flag 0x10: a type
 };
 extern tagINTRINOPCODEMAP IntrinOpcodeMap[];
-extern const unsigned short g_1001b240[];                           // the name of the original's source file
 
 struct RegisterTable {
     char field_0[0x89e4];
@@ -268,7 +267,7 @@ Tuple *CgiExpandMMIntrin(Tuple *instr, int count, Tuple **const args)
         unsigned flagsType = g_103fa608.bits;
         if (result->next) {
             if (result->type.bits == flagsType)
-                assert(g_1001b240, 0xb7e);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\cgintrin.c", 0xb7e);
             _ReadWriteBarrier();                    // the original loads it again
             result = result->next;
         }

@@ -1,4 +1,4 @@
-// build: ltcg
+// build: ltcg /Zc:wchar_t-
 // The scan of the instructions that stay in a partially inlined function (ptinl.obj).
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -111,7 +111,6 @@ struct SymbolFlags {
 };
 
 extern const unsigned long SymExtractOpcode[];
-extern const unsigned short g_1002a7c8[];           // the name of the source file
 
 __declspec(noreturn) void __fastcall assert(const unsigned short *file, int line);
 unsigned char SbvTestBit(tagBV *, unsigned long);
@@ -199,7 +198,7 @@ void PtInlProcessInstr(tagFUNC *func, Tuple *t, tagBV *parameters, tagBV *locals
         break;
     case 0x57b:
         if (State()->fromInlining)
-            assert(g_1002a7c8, 0xb4c);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\ptinl.c", 0xb4c);
         break;
     case 0x583:
         func->flags2 |= 0x20000;

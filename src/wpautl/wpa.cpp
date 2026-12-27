@@ -13,8 +13,6 @@ struct tagFUNC {
 extern __declspec(thread) unsigned long tls_dc50;
 extern int NoCodeGenPass;
 extern int CGnodes;
-extern int g_1002aa18;
-extern int g_1002aa24;
 
 void __fastcall FgFreeExistingGraph(tagFUNC *);
 void __fastcall FgBuildFlowGraphMinimal(tagFUNC *, bool);

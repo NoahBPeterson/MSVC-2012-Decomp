@@ -32,7 +32,6 @@ struct tagRICHTYPE {
 };
 struct _iobuf;
 class ValidateNoWorkerWrite {};
-extern char g_1002ab9c[];
 
 unsigned char SbvTestBit(tagBV *, unsigned long);
 unsigned char SbvOrWithChange(tagBV *, tagBV *);

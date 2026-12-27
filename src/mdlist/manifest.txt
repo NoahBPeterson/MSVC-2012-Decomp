@@ -1,15 +1,15 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
-mdlist/print.cpp  ?LiMdDefaultLibs@@YIXXZ  10251680
-mdlist/print.cpp  ?LiMdPrintValidInstr@@YIHPAVTuple@@0PAD@Z  102517c0
-mdlist/print.cpp  ?LiMdX86PrintSegDefHelper@@YIXPAUtagSYMBOL@@PADH@Z  102517f0
-mdlist/print.cpp  ?LiMdX86PrintSegEnd@@YIPAUtagSYMBOL@@PAU1@@Z  10251850
-mdlist/print.cpp  ?MdFuncEnd@@YIXPAUtagFUNC@@@Z  102518a0
-mdlist/print.cpp  ?MdGetOpcodeSuffix@@YIPADH@Z  10251900
-mdlist/print.cpp  ?MdGetSymStorageSz@@YIPADH@Z  10251940
-mdlist/print.cpp  ?MdModuleBegin@@YIXPAG@Z  10251980
-mdlist/print.cpp  ?MdModuleEnd@@YIXXZ  102519e0
+mdlist/print.cpp  ?LiMdDefaultLibs@@YIXXZ  10251680  /Zc:wchar_t-
+mdlist/print.cpp  ?LiMdPrintValidInstr@@YIHPAVTuple@@0PAD@Z  102517c0  /Zc:wchar_t-
+mdlist/print.cpp  ?LiMdX86PrintSegDefHelper@@YIXPAUtagSYMBOL@@PADH@Z  102517f0  /Zc:wchar_t-
+mdlist/print.cpp  ?LiMdX86PrintSegEnd@@YIPAUtagSYMBOL@@PAU1@@Z  10251850  /Zc:wchar_t-
+mdlist/print.cpp  ?MdFuncEnd@@YIXPAUtagFUNC@@@Z  102518a0  /Zc:wchar_t-
+mdlist/print.cpp  ?MdGetOpcodeSuffix@@YIPADH@Z  10251900  /Zc:wchar_t-
+mdlist/print.cpp  ?MdGetSymStorageSz@@YIPADH@Z  10251940  /Zc:wchar_t-
+mdlist/print.cpp  ?MdModuleBegin@@YIXPAG@Z  10251980  /Zc:wchar_t-
+mdlist/print.cpp  ?MdModuleEnd@@YIXXZ  102519e0  /Zc:wchar_t-
 mdlist/opcode.cpp  ?MdPrintOpcode@@YIXPAVTuple@@@Z  10251e10
-mdlist/print.cpp  ?MdPrintOrg@@YIXJ@Z  10252720
+mdlist/print.cpp  ?MdPrintOrg@@YIXJ@Z  10252720  /Zc:wchar_t-
 mdlist/initializers.cpp  sub_10297260  10297260
 mdlist/initializers.cpp  sub_10297270  10297270
 mdlist/initializers.cpp  sub_10297280  10297280

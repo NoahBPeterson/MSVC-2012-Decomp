@@ -1,4 +1,4 @@
-// build: ltcg
+// build: ltcg /Zc:wchar_t-
 // Splitting one symbol's live range in the old register allocator: walk its blocks backward, count the registers in
 // use, spill where there are too few, and split before each instruction that needs all of them. The rest of the
 // splitting code is in splits2.cpp.
@@ -91,7 +91,6 @@ struct tagDEFLIST {
     union { Tuple *instr; tagBV *used; };
 };
 extern const int RegClass[];
-extern const unsigned short g_100277b0[];
 // The thread's state starts at offset 8 of its block. The standalone link shows offsets in the block, so the block is
 // laid out here as in the original. The offsets below count from the start of the block.
 struct SplitState {
@@ -186,14 +185,13 @@ tagSYM *SpillPseudo(tagFUNC *, GLOBREGLASS_ENUM, Tuple *, tagBV *);
 Tuple *GrgChangeRegToImmed(Tuple *, Tuple *, tagSYM *);
 Tuple *ColMakeSplitPoint(Tuple *, tagBV *, tagBV *, tagBV *);
 void assert(const unsigned short *, int);
-extern const unsigned short g_1001b2f0[];
 
 // ProcessFoldableDefs (0x101bae30, color/misc.cpp) never reads `sym`; the whole-program link knows it, so
 // InsertSplitPoints does not load edx for the call.
 __declspec(noinline) tagBV *ProcessFoldableDefs(tagDEFLIST *defs, tagSYM *)
 {
     if (defs)
-        assert(g_1001b2f0, 0x1bd);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\colormd.c", 0x1bd);
     return 0;
 }
 
@@ -264,7 +262,7 @@ static __forceinline unsigned char SplitOf(Tuple *t)
     return split;
 }
 
-// @ 0x101ba150 forced reg _from$1 eax; conv ?SpillPseudo@@YIPAUtagSYM@@PAUtagFUNC@@W4GLOBREGLASS_ENUM@@PAVTuple@@PAUtagBV@@@Z dead=3; reg t1920 ecx; corder _net$1$3607<tv1988<_bv$1$3614
+// @ 0x101ba150 forced reg _from$1 eax; conv ?SpillPseudo@@YIPAUtagSYM@@PAUtagFUNC@@W4GLOBREGLASS_ENUM@@PAVTuple@@PAUtagBV@@@Z dead=3; reg t1920 ecx; corder _net$1$3609<tv1988<_bv$1$3616
 tagBV *InsertSplitPoints(tagFUNC *func, tagSYM *sym, GLOBREGLASS_ENUM cls, tagBV *candidates,
                          tagBV *conflicts, tagBV *exclude, int limit)
 {
@@ -386,7 +384,7 @@ tagBV *InsertSplitPoints(tagFUNC *func, tagSYM *sym, GLOBREGLASS_ENUM cls, tagBV
                         }
                         break;
                     default:
-                        assert(g_100277b0, 0x128a);
+                        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\color.c", 0x128a);
                         __assume(0);
                     }
                 } else if (dst->kind == 0xa) {
@@ -457,7 +455,7 @@ tagBV *InsertSplitPoints(tagFUNC *func, tagSYM *sym, GLOBREGLASS_ENUM cls, tagBV
                     }
                     break;
                 default:
-                    assert(g_100277b0, 0x137d);
+                    assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\color.c", 0x137d);
                     __assume(0);
                 }
             }

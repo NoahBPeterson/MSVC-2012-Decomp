@@ -1,8 +1,8 @@
+// build: /Zc:wchar_t-
 extern int g_103e78a4;
 extern int g_103e78b8;
 extern int (*g_103f9968)();
 extern unsigned short *g_103e77d4;
-extern unsigned short g_100165cc[];
 int DoStartupInits();
 void DllSetSystemAllocGranularityAndILMapThreshold();
 int LtcgUnmapAFileOrAnObj();
@@ -18,5 +18,5 @@ void DllInitLtcg()
     g_103e78b8 = 1;
     g_103f9968 = LtcgUnmapAFileOrAnObj;
     context_main(0, 0);
-    g_103e77d4 = g_100165cc;
+    g_103e77d4 = L"__ltcg.obj";
 }

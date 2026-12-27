@@ -23,9 +23,9 @@ int IsVaAList(Tuple *t, Tuple *t2)
 const char *ColorMemoryFunctionName(int len, PadType pad)
 {
     if (len == 2) {
-        if (pad == PAD_1) return g_10027dd4;
-        return g_10027dec;
+        if (pad == PAD_1) return "_guard_grant_write_pad";
+        return "_guard_grant_write";
     }
-    if (pad == PAD_1) return g_10027e00;
-    return g_10027e18;
+    if (pad == PAD_1) return "_guard_revoke_write_pad";
+    return "_guard_revoke_write";
 }

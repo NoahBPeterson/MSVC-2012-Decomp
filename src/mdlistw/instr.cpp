@@ -49,8 +49,6 @@ void WvmMdPrintCallsig(tagCALLSIGNATURE *signature);
 // _FMrt_r8, __cdecl by its name: the whole-program link passes its arguments in registers, so it is named by address.
 int __fastcall sub_100f7170(void *real, double *result);
 
-extern const char g_10028320[], g_1002d620[], g_1003a660[], g_1003af08[], g_10028750[], g_1003aefc[], g_1003aef0[],
-    g_1003aee4[], g_1003af18[], g_1003af70[], g_1003af3c[], g_1003af30[], g_1003af24[], g_1003aee0[];
 
 struct ThreadState { char pad_0[0x98a0]; int column; };
 extern __declspec(thread) ThreadState tls_0;
@@ -59,7 +57,7 @@ extern __declspec(thread) ThreadState tls_0;
 int WvmMdPrintInstr(Tuple *instr, long *state)
 {
     LiSetColumn(8);
-    tls_0.column += LiPrint(g_10028320, WvmInstrEncodeName[instr->opcode - WVM_FIRSTWVM]);
+    tls_0.column += LiPrint("%s", WvmInstrEncodeName[instr->opcode - WVM_FIRSTWVM]);
     LiSetColumn(0x18);
     Tuple *src = instr->src;
     if (src) {
@@ -67,7 +65,7 @@ int WvmMdPrintInstr(Tuple *instr, long *state)
         default: {
             double real;
             sub_100f7170(src->real, &real);
-            tls_0.column += LiPrint(g_1002d620, real);
+            tls_0.column += LiPrint("%f", real);
             break;
         }
         case 7: {
@@ -75,52 +73,52 @@ int WvmMdPrintInstr(Tuple *instr, long *state)
             switch (src->type.bits) {
             case 0x1001:
                 value = src->value;
-                tls_0.column += LiPrint(g_10028750, value.i1);
+                tls_0.column += LiPrint("%d", value.i1);
                 LiSetColumn(0x28);
                 value = src->value;
-                tls_0.column += LiPrint(g_1003aee4, value.i1);
+                tls_0.column += LiPrint("; i8 0x%x", value.i1);
                 break;
             case 0x1002:
                 value = src->value;
-                tls_0.column += LiPrint(g_10028750, value.i2);
+                tls_0.column += LiPrint("%d", value.i2);
                 LiSetColumn(0x28);
                 value = src->value;
-                tls_0.column += LiPrint(g_1003aef0, value.i2);
+                tls_0.column += LiPrint("; i16 0x%x", value.i2);
                 break;
             case 0x1004:
                 value = src->value;
-                tls_0.column += LiPrint(g_10028750, value.i4);
+                tls_0.column += LiPrint("%d", value.i4);
                 LiSetColumn(0x28);
                 value = src->value;
-                tls_0.column += LiPrint(g_1003aefc, value.i4);
+                tls_0.column += LiPrint("; i32 0x%x", value.i4);
                 break;
             case 0x1008:
-                tls_0.column += LiPrint(g_1003a660, src->value.i8);
+                tls_0.column += LiPrint("%I64d", src->value.i8);
                 LiSetColumn(0x28);
-                tls_0.column += LiPrint(g_1003af08, src->value.i8);
+                tls_0.column += LiPrint("; i64 0x%I64x", src->value.i8);
                 break;
             case 0x2001:
                 value = src->value;
-                tls_0.column += LiPrint(g_10028750, value.u1);
+                tls_0.column += LiPrint("%d", value.u1);
                 LiSetColumn(0x28);
-                tls_0.column += LiPrint(g_1003af18, src->value.i8);
+                tls_0.column += LiPrint("; u8 0x%x", src->value.i8);
                 break;
             case 0x2002:
                 value = src->value;
-                tls_0.column += LiPrint(g_10028750, value.u2);
+                tls_0.column += LiPrint("%d", value.u2);
                 LiSetColumn(0x28);
-                tls_0.column += LiPrint(g_1003af24, src->value.i8);
+                tls_0.column += LiPrint("; u16 0x%x", src->value.i8);
                 break;
             case 0x2004:
                 value = src->value;
-                tls_0.column += LiPrint(g_10028750, value.u4);
+                tls_0.column += LiPrint("%d", value.u4);
                 LiSetColumn(0x28);
-                tls_0.column += LiPrint(g_1003af30, src->value.i8);
+                tls_0.column += LiPrint("; u32 0x%x", src->value.i8);
                 break;
             case 0x2008:
-                tls_0.column += LiPrint(g_1003af70, src->value.i8);
+                tls_0.column += LiPrint("%I64u", src->value.i8);
                 LiSetColumn(0x28);
-                tls_0.column += LiPrint(g_1003af3c, src->value.i8);
+                tls_0.column += LiPrint("; u64 0x%I64x", src->value.i8);
                 break;
             default:
                 __assume(0);
@@ -141,10 +139,10 @@ int WvmMdPrintInstr(Tuple *instr, long *state)
             tagSYMBOL *symbol = sym->owner->symbol;
             if (sym->kind == 3 || sym->kind == 4 || sym->kind == 5 || sym->kind == 6) {
                 if (WvmInstrForm[instr->opcode - WVM_FIRSTWVM] != FORM_NONE)
-                    tls_0.column += LiPrint(g_10028750, sym->number);
+                    tls_0.column += LiPrint("%d", sym->number);
                 LiSetColumn(0x28);
                 if (symbol)
-                    tls_0.column += LiPrint(g_1003aee0);
+                    tls_0.column += LiPrint("; ");
             }
             if (symbol)
                 LiPrintFeSym(symbol);

@@ -1,4 +1,4 @@
-// build: ltcg /Ob1
+// build: ltcg /Ob1 /Zc:wchar_t-
 // MscProcessIntrinsic (misc.obj): turns an intrinsic of the front end into what the back end can take: a call of the
 // run-time library, a block copy, other operands, or the same tuple with typed arguments. Gives the tuple to go on from.
 // Members without a public name are named after what this function does with them, or after their offset.
@@ -266,7 +266,6 @@ void SymPromoteTmpvarInSymtab(tagSYM *sym, tagSYMTAB *symtab);
 Tuple *SduRemoveNoEffect(Tuple *t, int);
 void SduMoveTreeAfter(Tuple *where, Tuple *t);
 __declspec(noreturn) void assert(const unsigned short *file, int line);
-extern const unsigned short g_10028858[];           // the name of the source file
 
 static __forceinline int Log2(unsigned value)
 {
@@ -410,12 +409,12 @@ Tuple *MscProcessIntrinsic(tagFUNC *func, Tuple *t)
             if (dstAlign && srcAlign) {
                 Tuple *constant = dstAlign->sym->definition->src;
                 if (constant->kind != KIND_INT)
-                    assert(g_10028858, 0xab7);
+                    assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\misc.c", 0xab7);
                 __int64 alignment = Max(constant->value, 1);
                 dstAlignment = Min(AlignmentCode(alignment), AlignmentCode(8));
                 constant = srcAlign->sym->definition->src;
                 if (constant->kind != KIND_INT)
-                    assert(g_10028858, 0xac1);
+                    assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\misc.c", 0xac1);
                 alignment = Max(constant->value, 1);
                 srcAlignment = Min(AlignmentCode(alignment), AlignmentCode(8));
             }

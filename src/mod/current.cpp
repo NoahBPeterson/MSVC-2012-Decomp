@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 #include "mod.h"
 
 class ValidateNoWorkerWrite;
@@ -5,7 +6,6 @@ template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> LtcgModule;
 extern __declspec(thread) void *tls_854;
-extern "C" const unsigned short g_10028ab0[];
 void assert(const unsigned short *, int);
 void LtcgStartFunction(tagSYMBOL *);
 void ModSetModuleFlags(tagMOD *);
@@ -23,7 +23,7 @@ void ModStartFunction(tagSYMBOL *sym)
 void ModSaveLtcgModule()
 {
     if (LtcgModule.value)
-        assert(g_10028ab0, 0xf7);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\mod.c", 0xf7);
     else {
         LtcgModule.value = (tagMOD *)getmem(0, sizeof(tagMOD));
         ModSetModuleFlags(LtcgModule.value);

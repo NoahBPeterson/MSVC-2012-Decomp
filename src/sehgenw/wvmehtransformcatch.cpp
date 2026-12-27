@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 #include "accessors.h"
 CHECKED_READ(line)
 // Wraps a managed catch handler in a try with a fault handler, so that its states nest properly.
@@ -55,7 +56,6 @@ struct TLS0 {
 };
 extern __declspec(thread) TLS0 tls_0;
 extern TupleType g_103fa150;
-extern const unsigned short g_1003bda0[];
 char *getmem(unsigned pool, unsigned size);
 int WvmEHIsUnmanaged(tagSYMBOL *);
 __declspec(noreturn) void assert(const unsigned short *, int);
@@ -97,5 +97,5 @@ void WvmEHTransformCatch(Tuple *handler, Tuple *unused, Tuple *end, int depth)
     if (tls_0.count < depth)
         tls_0.count = depth;
     if (tls_0.count >= 0x1000)
-        assert(g_1003bda0, 0x181);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\sehgenw.c", 0x181);
 }

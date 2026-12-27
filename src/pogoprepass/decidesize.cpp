@@ -33,7 +33,7 @@ extern AccessControlled<int, ValidateNoWorkerWrite> PogoSpeedThreshold;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoHotRegionThreshold;
 extern tagCALLGRAPHNODE **g_103fa260;   // the nodes, PogoPrepNodeCount of them
 extern ProfileSummary *g_103fa244;
-extern const char g_1003ce50[], g_1003ce7c[], g_1003ceb8[], g_100163b1[];
+extern const char g_1003ce50[];
 
 extern "C" __declspec(dllimport) void __cdecl qsort(void *, unsigned, unsigned, int (__cdecl *)(const void *, const void *));
 int __cdecl FCmpNodeDynInstr(const void *a, const void *b);
@@ -73,5 +73,5 @@ void __fastcall PogoPrepDecideSizeSpeed()
     if (total == 0)
         dbprint(g_1003ce50);
     else
-        dbprint(g_1003ceb8, speed, total, (double)speed / (double)total * 100.0, speed == total ? g_100163b1 : g_1003ce7c);
+        dbprint("%lu of %lu (%6.2f%%) profiled functions will be compiled for speed%s\n", speed, total, (double)speed / (double)total * 100.0, speed == total ? "" : ", and the rest of the functions will be compiled for size");
 }

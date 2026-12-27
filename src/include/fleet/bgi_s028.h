@@ -188,13 +188,11 @@ extern int IsBetween(Tuple *a, Tuple *b, Tuple *c);
 extern int GlobalIsUnsafeCandidate(tagSYMBOL *sym);
 
 
-extern "C" char g_10027d18[], g_10027d24[];
 
 enum PadType { PAD_1 = 1, PAD_2 = 2, PAD_4 = 4 };
 
 extern _tag_NSYMLIST g_103e7954;
 extern void *g_103e79a4;
-extern "C" char g_10027dd4[], g_10027dec[], g_10027e00[], g_10027e18[];
 
 extern __declspec(thread) int tls_index;
 extern __declspec(thread) int tls_1073c;

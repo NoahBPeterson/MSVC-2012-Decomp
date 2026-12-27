@@ -48,8 +48,6 @@ struct THREAD {
     int column;
 };
 extern __declspec(thread) THREAD tls_0;
-extern const char g_10028320[], g_1002853c[], g_1002862c[], g_10028634[], g_10028638[], g_10028644[], g_1002864c[],
-    g_10028650[], g_10028654[], g_10028664[], g_1002866c[], g_10028674[];
 // @ 0x101cf2a0 forced frame align pad
 void LiPrintFloatObject(int type, char *data, long count)
 {
@@ -58,29 +56,29 @@ void LiPrintFloatObject(int type, char *data, long count)
         __assume(0);
     case 0x1008:
         LiSetColumn(8);
-        tls_0.column += LiPrint(g_10028650);
+        tls_0.column += LiPrint("DQ");
         LiSetColumn(16);
         if (count != 1)
-            tls_0.column += LiPrint(g_10028638, count);
-        tls_0.column += LiPrint(g_10028654, ((long *)data)[1], ((long *)data)[0]);
+            tls_0.column += LiPrint("%ld DUP(", count);
+        tls_0.column += LiPrint("0%.8lx%.8lxr", ((long *)data)[1], ((long *)data)[0]);
         if (count != 1)
-            tls_0.column += LiPrint(g_1002853c);
+            tls_0.column += LiPrint(")");
         LiSetColumn(48);
         LiStartComment();
-        tls_0.column += LiPrint(g_1002864c, *(double *)data);
+        tls_0.column += LiPrint(" %g", *(double *)data);
         break;
     case 0x1004:
         LiSetColumn(8);
-        tls_0.column += LiPrint(g_10028634);
+        tls_0.column += LiPrint("DD");
         LiSetColumn(16);
         if (count != 1)
-            tls_0.column += LiPrint(g_10028638, count);
-        tls_0.column += LiPrint(g_10028644, *(long *)data);
+            tls_0.column += LiPrint("%ld DUP(", count);
+        tls_0.column += LiPrint("0%.8lxr", *(long *)data);
         if (count != 1)
-            tls_0.column += LiPrint(g_1002853c);
+            tls_0.column += LiPrint(")");
         LiSetColumn(48);
         LiStartComment();
-        tls_0.column += LiPrint(g_1002864c, *(float *)data);
+        tls_0.column += LiPrint(" %g", *(float *)data);
         break;
     }
 }

@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // The back end after its options are read: opens the IL of every module, reads the global symbols, the types and the
 // initial values, then compiles.
 struct tagFILEMAPLIST;
@@ -33,8 +34,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> P2IsCOM, PogoMasterFlag, FPo
 extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> Basename;
 extern AccessControlled<unsigned char, ValidateNoWorkerWrite> AllModulesSynchronousEH, OneModuleTargetsWinRT;
 extern volatile long AbortInProgress;
-extern unsigned short g_100176e0[];
-extern char g_10017700[];
 
 class SymbolEmission {
 public:
@@ -105,7 +104,7 @@ void MainContReal()
 {
     if ((!CurrentModule() || !(CurrentModule()->flags388 & 4)) && !P2IsCOM.value) {
         unsigned short *name = Basename.value;
-        ilmap_open(name, g_100176e0,
+        ilmap_open(name, L"gl",
                    ModGetILMap(&tls_0.module->maps[0], Files(CurrentModule()), Objects(CurrentModule()), 0));
         read_gloil_header(ModGetILMap(&tls_0.module->maps[0], Files(CurrentModule()), Objects(CurrentModule()), 0));
     }
@@ -141,7 +140,7 @@ void MainContReal()
             for (tls_0.module = ModListHead.value; tls_0.module; tls_0.module = tls_0.module->next) {
                 tls_0.moduleName = tls_0.module->name;
                 IlOpen(ModGetILMap(&tls_0.module->maps[3], tls_0.module->files, tls_0.module->objects, 3),
-                       g_10017700);
+                       "in");
             }
         }
     }

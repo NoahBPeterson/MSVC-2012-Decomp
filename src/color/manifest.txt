@@ -1,13 +1,13 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 color/tupletype.cpp  ??0TupleType@@QAE@ABV0@@Z  101b6a40
-color/globregs.cpp  ?AddPref@@YIXPAUtagSYM@@0@Z  101b6a50
-color/misc.cpp  ?BetterToDefer@@YIHPAUtagSYM@@@Z  101b6aa0
-color/misc.cpp  ?BlockIsPred@@YIHPAUtagBLOCK@@0@Z  101b6ab0
+color/globregs.cpp  ?AddPref@@YIXPAUtagSYM@@0@Z  101b6a50  /Zc:wchar_t-
+color/misc.cpp  ?BetterToDefer@@YIHPAUtagSYM@@@Z  101b6aa0  /Zc:wchar_t-
+color/misc.cpp  ?BlockIsPred@@YIHPAUtagBLOCK@@0@Z  101b6ab0  /Zc:wchar_t-
 color/blocksplits.cpp  ?BlockSplits@@YIXPAUtagBLOCK@@PAUtagSYM@@PAUtagBV@@@Z  101b6ad0
 color/pseudoreg.cpp  ?CanColorPseudoreg@@YIHPAVTuple@@PAUtagSYM@@1@Z  101b6f70  ltcg
 color/liveranges.cpp  ?CanRecalc@@YIHPAVTuple@@@Z  101b70b0
 color/pools.cpp  ?ColFreeDefLists@@YIXPAUtagDEFLIST@@@Z  101b7430
-color/misc.cpp  ?ColGetInstrBlock@@YIPAUtagBLOCK@@PAVTuple@@@Z  101b74a0
+color/misc.cpp  ?ColGetInstrBlock@@YIPAUtagBLOCK@@PAVTuple@@@Z  101b74a0  /Zc:wchar_t-
 color/pools.cpp  ?ColGetNewBlockList@@YIPAUtagCOBLOCKLIST@@XZ  101b74c0
 color/pools.cpp  ?ColGetNewDefList@@YIPAUtagDEFLIST@@XZ  101b74f0
 color/advanced.cpp  ?ColMakeSplitPoint@@YIPAVTuple@@PAV1@PAUtagBV@@11@Z  101b7520
@@ -24,21 +24,21 @@ color/pools.cpp  ?FreeGlobList@@YIXPAUtagGLOBLIST@@@Z  101b8f70
 color/pools.cpp  ?GetGlobListNode@@YIPAUtagGLOBLIST@@XZ  101b8fa0
 color/pools.cpp  ?GetNewComponent@@YIPAUtagCOMPONENT@@XZ  101b8fd0
 color/advanced.cpp  ?HandleCurrUncolorable@@YIPAUtagBV@@PAUtagSYM@@W4GLOBREGLASS_ENUM@@@Z  101b9010
-color/splits2.cpp  ?InsertAdditionalSplitsOne@@YIXPAUtagSYM@@PAUtagBV@@@Z  101b9d50  ltcg
+color/splits2.cpp  ?InsertAdditionalSplitsOne@@YIXPAUtagSYM@@PAUtagBV@@@Z  101b9d50  ltcg /Zc:wchar_t-
 color/advanced.cpp  ?InsertByBenefit@@YIPAUtagSYM@@PAU1@0@Z  101b9fd0
 color/ordering.cpp  ?InsertInList@@YIPAUtagSYM@@PAU1@0@Z  101ba0a0
-color/globregs.cpp  ?InsertNewGlobregs@@YIPAUtagSYM@@PAUtagBV@@PAU1@@Z  101ba120
+color/globregs.cpp  ?InsertNewGlobregs@@YIPAUtagSYM@@PAUtagBV@@PAU1@@Z  101ba120  /Zc:wchar_t-
 color/lists.cpp  ?LiveAtLoopEdges@@YIHPAUtagLOOP@@I@Z  101baa60
-color/misc.cpp  ?MakeComponentsEquivalent@@YIXPAUtagCOMPONENT@@0@Z  101baa90
+color/misc.cpp  ?MakeComponentsEquivalent@@YIXPAUtagCOMPONENT@@0@Z  101baa90  /Zc:wchar_t-
 color/loops.cpp  ?NewLiveRanges@@YIXPAUtagSYM@@@Z  101baab0
 color/liveranges.cpp  ?NoOverlappingEnregisterableSyms@@YIHPAUtagSYM@@@Z  101bad10
 color/orderglobregs.cpp  ?OrderGlobregs@@YIPAUtagBV@@PAUtagFUNC@@W4GLOBREGLASS_ENUM@@PAU1@@Z  101bad50
-color/misc.cpp  ?ProcessFoldableDefs@@YIPAUtagBV@@PAUtagDEFLIST@@PAUtagSYM@@@Z  101bae30
+color/misc.cpp  ?ProcessFoldableDefs@@YIPAUtagBV@@PAUtagDEFLIST@@PAUtagSYM@@@Z  101bae30  /Zc:wchar_t-
 color/pools.cpp  ?RemoveFromList@@YIPAUtagSYM@@PAU1@0@Z  101bae50
-color/globregs.cpp  ?RemoveSplitGlobregs@@YIPAUtagSYM@@PAU1@@Z  101bae80
+color/globregs.cpp  ?RemoveSplitGlobregs@@YIPAUtagSYM@@PAU1@@Z  101bae80  /Zc:wchar_t-
 color/restricttoreg.cpp  ?RestrictToReg@@YIHPAUtagSYM@@@Z  101baec0
 color/subsumeglobregs_101bc2a0.cpp  ?SubsumeGlobregs@@YIXPAUtagFUNC@@QAPAUtagBV@@@Z  101bc2a0  ltcg
-color/subsumption.cpp  ?SubsumePseudos@@YIXPAUtagFUNC@@PAUtagDEFLIST@@@Z  101bc640  ltcg
+color/subsumption.cpp  ?SubsumePseudos@@YIXPAUtagFUNC@@PAUtagDEFLIST@@@Z  101bc640  ltcg /Zc:wchar_t-
 color/lists.cpp  ?UnlinkFromList@@YIPAUtagSYM@@PAU1@0@Z  101bcf40
 color/lists.cpp  ?UsedAgain@@YIHPAVTuple@@@Z  101bd0f0
 color/liveranges.cpp  ?UsedAgainPhysreg@@YIHPAVTuple@@@Z  101bd110

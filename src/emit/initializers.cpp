@@ -49,10 +49,6 @@ extern AccessControlled<void (__fastcall *)(tagSYMBOL *, tagSYMBOL *, int, unsig
 extern AccessControlled<long (__fastcall *)(initil *, tagSYMBOL *, tagSYMBOL *, int), ValidateNoWorkerWrite> pob_initrec;
 extern AccessControlled<void (__fastcall *)(tagSYMBOL *), ValidateNoWorkerWrite> pob_outputsymbol;
 extern AccessControlled<void (__fastcall *)(tagSYMBOL *, tagSYMBOL *, int, unsigned int), ValidateNoWorkerWrite> pob_tokenfuncptrreloc;
-extern const char g_10016658[];
-extern const char g_100163a4[];
-extern const char g_10016650[];
-extern const char g_10016660[];
 
 // @ 0x10256330 exact
 void sub_10256330()
@@ -63,7 +59,7 @@ void sub_10256330()
 // @ 0x10256340 exact
 void sub_10256340()
 {
-    BssName.value = g_10016658;
+    BssName.value = "_BSS";
 }
 
 // @ 0x10256350 exact
@@ -87,7 +83,7 @@ void sub_10256370()
 // @ 0x10256380 exact
 void sub_10256380()
 {
-    ConstName.value = g_100163a4;
+    ConstName.value = "CONST";
 }
 
 // @ 0x10256390 exact
@@ -105,7 +101,7 @@ void sub_102563a0()
 // @ 0x102563b0 exact
 void sub_102563b0()
 {
-    DataName.value = g_10016650;
+    DataName.value = "_DATA";
 }
 
 // @ 0x102563c0 exact
@@ -147,7 +143,7 @@ void sub_10256410()
 // @ 0x10256420 exact
 void sub_10256420()
 {
-    TextName.value = g_10016660;
+    TextName.value = ".text";
 }
 
 // @ 0x10256430 exact

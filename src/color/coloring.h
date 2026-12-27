@@ -181,7 +181,6 @@ struct CContext {
 };
 extern __declspec(thread) CContext tlsContext;
 
-extern const unsigned short g_1001b2f0[];
 extern const int RegClass[];                            // by base type
 
 void __declspec(noreturn) __fastcall assert(const unsigned short *text, int line);

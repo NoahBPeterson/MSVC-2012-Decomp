@@ -54,7 +54,6 @@ __declspec(noinline) void HashedArray<T, N, Hash, Alloc>::AppendHashed(const T &
 
 extern "C" unsigned __fastcall DbgAddStringToStringTable(const char *text);
 __declspec(noreturn) void __fastcall assert(const unsigned short *text, int line);
-extern const unsigned short g_100278d8[];
 extern const unsigned char g_100165a0[];
 
 // The original keeps the one-byte append out of line, count update included.
@@ -87,7 +86,7 @@ unsigned long DebugInfoClasses::ModFileHash::AddSourceFile(const char *name, uns
         if (!entries.Find(key, &rec)) {
             start = count;
             if (start & 3)
-                assert(g_100278d8, 0x1cb);
+                assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\dbg.cpp", 0x1cb);
             Append((const unsigned char *)&nameOff, 4);
             Append(hashLen);
             Append(hashType);

@@ -51,7 +51,6 @@ tagSYM *__fastcall SymMakeUserVar(tagSYMBOL *sym);
 tagSYM *__fastcall SSGetBESym(tagSYMBOL *sym);
 void __fastcall ItfAddPasForTmpVar(tagSYM *sym);
 
-extern char g_1003ede0[];
 extern __declspec(thread) tagFUNC *tls_dccc;
 extern __declspec(thread) tagSYMBOL *tls_115b4;
 
@@ -61,7 +60,7 @@ Tuple *__fastcall CgiReturnA(Tuple *instr)
     if (!(tls_dccc->flags_e8 & 0x40)) {
         unsigned short size = (unsigned short)(instr->type.bits & 0xfff);
         tls_115b4 = newname(iltype(instr->type), size, 3, MEMPOOL_0, 1, 0);
-        tls_115b4->name = g_1003ede0;
+        tls_115b4->name = "__$ReturnAddr";
         tls_115b4->field_18 = 0;
         tagSYM *be = SymMakeUserVar(tls_115b4);
         be->flags_a |= 4;

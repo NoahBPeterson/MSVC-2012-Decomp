@@ -18,8 +18,6 @@ public:
 };
 
 // Named by address: in a linked file the check also compares the padding behind a literal.
-extern const wchar_t g_1001ac90[];      // L"GetExceptionPointers"
-extern const wchar_t g_1001acc8[];      // L"System.Runtime.InteropServices.Marshal"
 
 typedef void (__fastcall *Insert)(Tuple *, Tuple *);
 
@@ -78,12 +76,12 @@ Tuple *__fastcall WvmEhMakeComCall(Tuple *dst, unsigned short *name, Insert inse
 
     sig[4] = 8;
     *(int *)sig = 1;
-    if (wcscmp((const wchar_t *)name, g_1001ac90) == 0) {
+    if (wcscmp((const wchar_t *)name, L"GetExceptionPointers") == 0) {
         sig[4] = 0x18;
         *(int *)sig = 1;
     }
     call = Tuple::MakeCall(0x545, dst->type, dst,
-        Tuple::MakeCodeAddr(0x505, GetCorMethodSym((const unsigned short *)g_1001acc8,
+        Tuple::MakeCodeAddr(0x505, GetCorMethodSym((const unsigned short *)L"System.Runtime.InteropServices.Marshal",
                                                name, 3, 0, (tagCORSIG *)sig, 0)),
         0xc, insert, where);
     if (dst->kind == 1) {

@@ -1,4 +1,3 @@
-extern char g_1001ac5c[];
 #pragma pack(push, 1)
 struct tagSYMBOL {
     int field_0;
@@ -20,7 +19,7 @@ void WvmChangeNativeToManagedThunkSegment(tagSYMBOL *thunk)
     unsigned long attributes;
     tagSYMBOL *section = thunk->section;
     section->kind = 0x1f;
-    section->name = g_1001ac5c;
+    section->name = ".nep";
     SsrMapSectionAttributes(section, 0, &attributes);
     section->attributes = attributes;
 }

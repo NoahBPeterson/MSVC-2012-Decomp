@@ -60,7 +60,6 @@ static __forceinline unsigned short LineOf(Tuple *t)
 }
 extern TupleType g_103e79a8;
 extern TupleType g_103e79ac;
-extern const char g_10027d68[];
 tagSYMBOL *libentry(const char *, int, unsigned long);
 Tuple *BreakSDSU(Tuple *);
 // @ 0x101c81e0 exact
@@ -70,7 +69,7 @@ void InsertWriteCheckLib(tagFUNC *fn, Tuple *t, Tuple *dst, Tuple *size)
     tls_0.offset = LineOf(at);
     if (at->line)
         tls_0.line = at->line + fn->lineBase;
-    tagSYMBOL *lib = libentry(g_10027d68, 0, 0);
+    tagSYMBOL *lib = libentry("_guard_check_write", 0, 0);
     Tuple *code = Tuple::MakeCodeAddr(0x505, lib);
     Tuple *call = Tuple::MakeCall(0x545, g_103e79a8, 0, code, 4, Tuple::InsertBefore, at);
     Tuple *arg = Tuple::MakeTmpUnary(0x50d, dst->type, dst, Tuple::InsertBefore, call);

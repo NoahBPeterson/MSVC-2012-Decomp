@@ -2,7 +2,6 @@
 void DestroyThreadPool();
 void assert(const unsigned short *, int);
 // The 42 wide characters end immediately before another string in the image.
-extern const unsigned short g_10027a10[42]; // f:\dd\vctools\compiler\utc\src\p2\dll.cpp
 typedef void (__cdecl *ExitFunction)();
 extern int g_103e7084;
 extern ExitFunction g_103e7088[128];
@@ -23,7 +22,7 @@ extern "C" int __cdecl OurAtExit(ExitFunction fn)
         g_103e7088[index] = fn;
         return 0;
     }
-    assert(g_10027a10, 242);
+    assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\dll.cpp", 242);
     __assume(0);
 }
 

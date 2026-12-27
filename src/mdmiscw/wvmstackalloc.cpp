@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // Counts the uses of the managed function's locals and gives each a number, the most used first.
 struct tagSYM;
 struct tagSYMBOL;
@@ -115,7 +116,6 @@ struct tagFUNC {
     BlockRange *blocks;
 };
 extern tagSYMTAB g_103e4e58;
-extern const unsigned short g_1003b308[];
 __declspec(noreturn) void assert(const unsigned short *, int);
 void WvmFreeLocals();
 void WvmAllocParams(tagFUNC *);
@@ -175,14 +175,14 @@ void WvmStackAlloc(tagFUNC *func)
         }
         if (IsKind(sym->kind, 4)) {
             if (!sym->symbol)
-                assert(g_1003b308, 0x2e5);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdmiscw.c", 0x2e5);
             if (Bit(sym->symbol->field_40, 0) && (sym->symbol->flags & 0x800)) {
                 tagSYMBOL *other = symtablook(&g_103e4e58, sym->symbol->key);
                 if (other)
                     other->flags &= ~0x800;
             }
             if (sym->symbol->flags & 0x800)
-                assert(g_1003b308, 0x2fd);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdmiscw.c", 0x2fd);
             sym->symbol->flags |= 0x800;
         }
         sym->field_9 |= 0x20;

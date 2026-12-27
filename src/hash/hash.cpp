@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // The value hash table of hash.obj: keys, the source list, the symbol lists and the assertion tables.
 #include "tuple.h"
 
@@ -50,7 +51,6 @@ extern __declspec(thread) void *tls_eabc;
 extern __declspec(thread) void *tls_eac0;
 extern __declspec(thread) char tls_e0f0[];              // the free-symbol bucket array
 
-extern const unsigned short g_100168a0[];
 extern const unsigned long g_100168f4[];
 extern const unsigned long g_10016904[];
 extern const unsigned long g_10016914[];
@@ -121,7 +121,7 @@ unsigned __fastcall HshGetKey(unsigned long key, TupleType type);
 void __cdecl HshMakeSrcList(unsigned count, ...)
 {
     if (count >= 0x200)
-        assert(g_100168a0, 0x2dd);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\hash.c", 0x2dd);
     unsigned i = 0;
     if (count) {
         unsigned *arg = &count;
@@ -139,7 +139,7 @@ void __cdecl HshMakeSrcList(unsigned count, ...)
 tagSYM *__cdecl HshEnterSrcList(unsigned long key, const TupleType type, unsigned count, ...)
 {
     if (count >= 0x200)
-        assert(g_100168a0, 0x36e);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\hash.c", 0x36e);
     unsigned i = 0;
     if (count) {
         unsigned *arg = &count;

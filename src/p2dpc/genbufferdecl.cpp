@@ -26,10 +26,6 @@ struct EmissionInfo {
     std::vector<Tuple *, UTCPoolAllocator<8, Tuple *> > *lines; // 0x7c
 };
 extern "C" EmissionInfo *sub_102342d0();
-extern char g_1001d630[], g_1001d624[], g_1003e100[], g_1002bb34[];
-extern char g_1001d644[], g_10022038[], g_100221d8[], g_100221e8[];
-extern char g_100221b8[], g_100221c8[], g_1003e108[], g_1003e110[];
-extern char g_100284f0[], g_100284d8[];
 
 void Use(void *);                        // takes an address, never called
 
@@ -67,28 +63,28 @@ void HLSLEmitter::GenBufferDecl()
         TagMap::iterator it = tags->find(tag);
         if (it->second.mode) {
             if (it->second.field_0) {
-                buf.Append(g_1001d630);
+                buf.Append("RWByteAddressBuffer");
             } else {
-                buf.Format(g_1003e100, g_1001d624, it->second.field_14);
+                buf.Format("%s%dD<", "RWTexture", it->second.field_14);
                 GenShortVectorType(it->second.type, it->second.width);
-                buf.Append(g_1002bb34);
+                buf.Append(">");
             }
             it->second.index = first++;
         } else {
             if (it->second.field_0) {
-                buf.Append(g_1001d644);
+                buf.Append("ByteAddressBuffer");
             } else {
-                buf.Format(g_1003e100, g_10022038, it->second.field_14);
+                buf.Format("%s%dD<", "Texture", it->second.field_14);
                 GenShortVectorType(it->second.type, it->second.width);
-                buf.Append(g_1002bb34);
+                buf.Append(">");
             }
             it->second.index = second++;
         }
         if (it->second.field_0)
-            buf.Format(g_1003e108, it->second.mode ? g_100221d8 : g_100221e8, it->second.index);
+            buf.Format(" %s%d", it->second.mode ? "_GV_buffer_rw_" : "_GV_buffer_ro_", it->second.index);
         else
-            buf.Format(g_1003e108, it->second.mode ? g_100221b8 : g_100221c8, it->second.index);
-        buf.Format(g_1003e110, it->second.mode ? g_100284f0 : g_100284d8, it->second.index);
+            buf.Format(" %s%d", it->second.mode ? "_GV_texture_rw_" : "_GV_texture_ro_", it->second.index);
+        buf.Format(": register(%s%d);", it->second.mode ? "u" : "t", it->second.index);
         info->lines->push_back(current);
         buf.NewLine();
         done = tag;

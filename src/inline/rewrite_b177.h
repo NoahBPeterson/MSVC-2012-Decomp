@@ -84,7 +84,6 @@ Tuple *MoveExpr(Tuple *t, int line);
 tagSYM *SymMakeEquiv(tagSYM *sym, TupleType type, unsigned long size, long offset);
 void SymSetAddrTaken(tagSYM *sym);
 void assert(const unsigned short *file, int line);
-extern const unsigned short g_10028228[];
 
 static __forceinline int IsRegOrSym(Tuple *t) { return (1 << t->kind) & 6; }
 static __forceinline bool IsKind3Or4(tagSYM *sym) { return sym->kind == 3 || sym->kind == 4; }

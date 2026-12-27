@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // Drops one reference to the stream and frees it with the last one.
 struct CMemoryIStream {
     virtual long __stdcall QueryInterface(const void *, void **);
@@ -9,7 +10,6 @@ struct CMemoryIStream {
     unsigned refcount;             // +10
 
 };
-extern const unsigned short g_1003ec80[];
 __declspec(noreturn) void __fastcall assert(const unsigned short *, int);
 // The global operator delete through its import; its own declaration cannot be repeated as dllimport (C2375).
 #pragma warning(disable: 4483)
@@ -18,7 +18,7 @@ extern "C" __declspec(dllimport) void __cdecl __identifier("??3@YAXPAX@Z")(void 
 unsigned long __stdcall CMemoryIStream::Release()
 {
     if (!refcount)
-        assert(g_1003ec80, 0x310);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2dpc.h", 0x310);
     unsigned long count = --refcount;
     if (!count) {
         __identifier("??3@YAXPAX@Z")(this);

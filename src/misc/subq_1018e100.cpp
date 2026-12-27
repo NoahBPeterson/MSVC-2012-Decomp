@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // MscTypeIntrinArgs from misc.obj: gives the arguments of an intrinsic call the types that the intrinsic takes.
 enum TyBaseType {};
 enum TyFEAlign {};
@@ -54,7 +55,6 @@ struct tagINTR_INFO {
     int field_14;
 };
 extern const tagINTR_INFO Intrin_attrs[];
-extern const unsigned short g_10028858[];
 extern TupleType g_103e8180;
 
 TupleType *MscGetIntrinArgType(int number);
@@ -92,7 +92,7 @@ void __fastcall MscTypeIntrinArgs(Tuple *t)
         }
         if (i >= 8) {
             if (Intrin_attrs[number].flags & 0x20)
-                assert(g_10028858, 0x1899);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\misc.c", 0x1899);
             type--;
         }
         def = leaf->sym->definition;

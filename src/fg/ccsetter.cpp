@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // Interference between an instruction and the nodes of a condition-code setter.
 #include "tuple.h"
 
@@ -17,15 +18,14 @@ extern __declspec(thread) tagSYM *tls_113f4;
 Tuple *__fastcall ItfDefInRange(Tuple *, Tuple *, Tuple *);
 Tuple *__fastcall ItfUseOrDefInRange(Tuple *, Tuple *, Tuple *);
 __declspec(noreturn) void __fastcall assert(const unsigned short *, int);
-extern const unsigned short g_10027b48[];
 
 // @ 0x1016c070 forced 0,3,5,8,9,6,7,11,12,13,14,15,16,34,17,18,32,33,28,30,35,36,37,38,19,10,20,21,22,23,24,25,26,27,29,31,4/1,2
 unsigned char __fastcall FgTupInterferesWithCCSetter(tagDAGNODE *a, tagDAGNODE *b, Tuple *t)
 {
     if (!a)
-        assert(g_10027b48, 0xd33);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\fg.c", 0xd33);
     if (!b)
-        assert(g_10027b48, 0xd34);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\fg.c", 0xd34);
     Tuple *first = a->atom;
     for (Tuple *p = first->src; p; p = p->next)
         if (ItfDefInRange(t, t, p))

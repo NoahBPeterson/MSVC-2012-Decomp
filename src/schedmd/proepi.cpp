@@ -1,4 +1,4 @@
-// build: ltcg /O1 /Ob1
+// build: ltcg /O1 /Ob1 /Zc:wchar_t-
 // Restore the scheduled function's prologue and epilogue.
 #include "tuple.h"
 #include "accessors.h"
@@ -28,7 +28,6 @@ struct Scheduler {
     int count;
 };
 __declspec(thread) Scheduler tls_0;
-extern unsigned short g_100420a8[];
 __declspec(noreturn) void assert(const unsigned short *, int);
 
 // The three list operations stand in this file because the scan relies on the
@@ -88,7 +87,7 @@ void SchmdRestoreProEpi(tagFUNC *func)
         Tuple::InsertAfter(State()->proAnchor, pro);
     } else {
         if (Read_proAnchor(State()) != Saved(0))
-            assert(g_100420a8, 0x1e7);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\schedmd.c", 0x1e7);
         Tuple *anchor = pro->prev;
         int i = 0;
         if (State()->count > i) {

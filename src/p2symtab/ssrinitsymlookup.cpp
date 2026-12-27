@@ -26,6 +26,5 @@ int share_namestring(tagSYMBOL *sym, int);
 void remove_segment(tagSYMBOL *sym);
 
 int compare_il_version_compatibility(int a, int b);
-extern const unsigned short g_10018870[];
 
 int SsrIsExternGlobal(tagSYMBOL *sym);

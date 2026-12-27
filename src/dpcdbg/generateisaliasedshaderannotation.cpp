@@ -62,15 +62,14 @@ public:
 }
 struct DPCState { char field_0[0x20]; int aliased; };
 extern "C" DPCState *__fastcall sub_102342d0();
-extern const wchar_t g_1003ecf0[];
 namespace DebugInfoClasses {
 // @ 0x1023ed90 exact
 void CDPCDbgInfoGenerator::GenerateIsAliasedShaderAnnotation()
 {
     if (sub_102342d0()->aliased) {
-        int size = WideCharToMultiByte(65001, 0, g_1003ecf0, -1, 0, 0, 0, 0);
+        int size = WideCharToMultiByte(65001, 0, L"__is_aliased_shader", -1, 0, 0, 0, 0);
         char *text = (char *)_alloca(size);
-        WideCharToMultiByte(65001, 0, g_1003ecf0, -1, text, size, 0, 0);
+        WideCharToMultiByte(65001, 0, L"__is_aliased_shader", -1, text, size, 0, 0);
         int length = size + 1;                      // with the end of the text
         AnnotationRecord record;
         record.length = length + 10;

@@ -32,7 +32,6 @@ struct tagRICHTYPE {
 };
 struct _iobuf;
 class ValidateNoWorkerWrite {};
-extern char g_1002ab9c[];
 
 unsigned char SbvTestBit(tagBV *, unsigned long);
 unsigned char SbvOrWithChange(tagBV *, tagBV *);
@@ -213,7 +212,7 @@ void __fastcall TypeSystem::DumpNamesOfAggregateTypes(struct _iobuf *file)
             break;
         tagRICHTYPE *t = *p;
         if (IsAggregate(t)) {
-            fprintf(file, g_1002ab9c, t->id, GetTypeName(t));
+            fprintf(file, "%5u %s\n", t->id, GetTypeName(t));
             table = typeTable;  // the original reads the table again after the one call that could have changed it
         }
     }

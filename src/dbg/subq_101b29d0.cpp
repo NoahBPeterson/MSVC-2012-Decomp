@@ -65,8 +65,6 @@ public:
 };
 extern AccessControlled<int, ValidateNoWorkerWrite> Self_build;
 
-extern const wchar_t g_10016590[], g_10016580[], g_10016570[], g_10016560[], g_10016550[];
-extern const char g_1002792c[], g_10016538[], g_10027930[], g_10027934[], g_10027938[];
 
 extern "C" __declspec(dllimport) int __cdecl _wdupenv_s(wchar_t **buffer, unsigned *count, const wchar_t *name);
 extern "C" __declspec(dllimport) void __cdecl free(void *block);
@@ -85,7 +83,7 @@ void DebugSSymbols::db_envblock(tagMOD *mod)
     if (!Self_build.value) {
         wchar_t *w1 = 0, *w2 = 0, *w3 = 0, *w4 = 0, *w5 = 0;
 
-        _wdupenv_s(&w1, 0, g_10016590);
+        _wdupenv_s(&w1, 0, L"enc_cwd");
         if (w1) {
             n1 = WideCharToMultiByte(0xfde9, 0, w1, -1, 0, 0, 0, 0);
             p1 = (char *)_alloca(n1);
@@ -93,7 +91,7 @@ void DebugSSymbols::db_envblock(tagMOD *mod)
             c1 = 4;
             free(w1);
         }
-        _wdupenv_s(&w2, 0, g_10016580);
+        _wdupenv_s(&w2, 0, L"enc_cl");
         if (w2) {
             n2 = WideCharToMultiByte(0xfde9, 0, w2, -1, 0, 0, 0, 0);
             p2 = (char *)_alloca(n2);
@@ -101,7 +99,7 @@ void DebugSSymbols::db_envblock(tagMOD *mod)
             c2 = 3;
             free(w2);
         }
-        _wdupenv_s(&w3, 0, g_10016570);
+        _wdupenv_s(&w3, 0, L"enc_cmd");
         if (w3) {
             n3 = WideCharToMultiByte(0xfde9, 0, w3, -1, 0, 0, 0, 0);
             p3 = (char *)_alloca(n3);
@@ -109,7 +107,7 @@ void DebugSSymbols::db_envblock(tagMOD *mod)
             c3 = 4;
             free(w3);
         }
-        _wdupenv_s(&w4, 0, g_10016560);
+        _wdupenv_s(&w4, 0, L"enc_src");
         if (w4) {
             n4 = WideCharToMultiByte(0xfde9, 0, w4, -1, 0, 0, 0, 0);
             p4 = (char *)_alloca(n4);
@@ -117,7 +115,7 @@ void DebugSSymbols::db_envblock(tagMOD *mod)
             c4 = 4;
             free(w4);
         }
-        _wdupenv_s(&w5, 0, g_10016550);
+        _wdupenv_s(&w5, 0, L"enc_pdb");
         if (w5) {
             n5 = WideCharToMultiByte(0xfde9, 0, w5, -1, 0, 0, 0, 0);
             p5 = (char *)_alloca(n5);
@@ -133,23 +131,23 @@ void DebugSSymbols::db_envblock(tagMOD *mod)
     bytes.AppendWord(0x113d);
     bytes.AppendByte(0);
     if (p1) {
-        bytes.Append((const unsigned char *)g_1002792c, c1);
+        bytes.Append((const unsigned char *)"cwd", c1);
         bytes.Append((const unsigned char *)p1, n1);
     }
     if (p2) {
-        bytes.Append((const unsigned char *)g_10016538, c2);
+        bytes.Append((const unsigned char *)"cl", c2);
         bytes.Append((const unsigned char *)p2, n2);
     }
     if (p3) {
-        bytes.Append((const unsigned char *)g_10027930, c3);
+        bytes.Append((const unsigned char *)"cmd", c3);
         bytes.Append((const unsigned char *)p3, n3);
     }
     if (p4) {
-        bytes.Append((const unsigned char *)g_10027934, c4);
+        bytes.Append((const unsigned char *)"src", c4);
         bytes.Append((const unsigned char *)p4, n4);
     }
     if (p5) {
-        bytes.Append((const unsigned char *)g_10027938, c5);
+        bytes.Append((const unsigned char *)"pdb", c5);
         bytes.Append((const unsigned char *)p5, n5);
     }
     bytes.AppendByte(0);

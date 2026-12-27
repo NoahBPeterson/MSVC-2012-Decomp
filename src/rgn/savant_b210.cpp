@@ -55,7 +55,6 @@ public:
 };
 
 unsigned long MapOpcode(unsigned long op);
-extern const char g_100193d8[];
 
 struct CallGraphNode {
     char field_0[0x50];
@@ -176,7 +175,7 @@ static __forceinline bool IsRedundant(tagFUNC *func, Tuple *t, Tuple *prev)
         if (IsFunction(callee) && IsNoReturnCandidate(callee)
             && GetBottomUp(Read_sym(prev->src))->get_ipIsNoReturn())
             return true;
-        if (!memcmp(prev->src->sym->name, g_100193d8, 14))
+        if (!memcmp(prev->src->sym->name, "_local_unwind", 14))
             return true;
     }
     return false;

@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // Vectorizer diagnostic messages: headers and message queues.
 
 class Tuple {
@@ -24,9 +25,6 @@ struct tagLOOP {
 };
 
 
-extern unsigned short g_1002d410[];
-extern unsigned short g_1002d450[];
-extern unsigned short g_1002d47c[];
 unsigned short *__fastcall __NMSG_TEXT(unsigned);
 
 extern __declspec(thread) unsigned long tls_123f4;
@@ -54,17 +52,17 @@ void VectorizerDiagnosticManager::QueueAbandonedPragmaDiagnostic(Tuple *t)
     if (t->opcode == 0x5b0 && field_10 > 0) {
         enqueueDiagnosticHeader(t, 0x139d);
         QueueDiagnostic(__NMSG_TEXT(0x11e));
-        QueueDiagnostic(g_1002d410);
+        QueueDiagnostic(L" #pragma loop(hint_parallel())\n");
     }
     if (t->opcode == 0x5b4 && field_10 > 0) {
         enqueueDiagnosticHeader(t, 0x139d);
         QueueDiagnostic(__NMSG_TEXT(0x11e));
-        QueueDiagnostic(g_1002d450);
+        QueueDiagnostic(L" #pragma loop(ivdep)\n");
     }
     if (t->opcode == 0x5b3 && field_c > 0) {
         enqueueDiagnosticHeader(t, 0x139d);
         QueueDiagnostic(__NMSG_TEXT(0x11e));
-        QueueDiagnostic(g_1002d47c);
+        QueueDiagnostic(L" #pragma loop(no_vector)\n");
     }
 }
 

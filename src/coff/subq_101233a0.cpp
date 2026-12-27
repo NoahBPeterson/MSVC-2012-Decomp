@@ -139,7 +139,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg, Fcvtcil;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> GlobalSegments, GlobalSegmentTail;
 extern int g_103ea430;
 extern tagSYMTAB Symtab0;
-extern const char g_100163e4[], g_100163ec[];
 // The thread's block: the free lists of the symbol kinds, the module that is read, the map of the front end's symbols.
 struct ThreadState {
     char field_0[0x3bc];
@@ -332,9 +331,9 @@ tagSYMBOL *new_assocseg(tagSYMBOL *base, tagSYMBOL *seg, int association)
         sym->alignment = seg->alignment;
     sym->attributes = seg->attributes;
     if (seg->sectionType == 1)
-        sym->name = g_100163e4;
+        sym->name = ".data";
     else if (seg->sectionType == 7)
-        sym->name = g_100163ec;
+        sym->name = ".sdata";
     else if (sym->sectionType == 0x12)
         sym->field_5a = new_assocseg(sym, seg->field_5a, 5);
     else if (sym->sectionType == 0x20) {

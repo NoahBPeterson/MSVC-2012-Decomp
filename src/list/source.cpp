@@ -13,10 +13,10 @@ void LiPrintRangeSrcLines(unsigned long first, unsigned long last)
         if (!line[0])
             return;
         LiStartComment();
-        tls_0.column += LiPrint(g_10028560, n, line);
+        tls_0.column += LiPrint(" %-5lu: %s", n, line);
         while (!done && line[0]) {
             done = !LiGetSrcLine(line, n);
-            tls_0.column += LiPrint(g_10028320, line);
+            tls_0.column += LiPrint("%s", line);
         }
     }
     tls_0.column = 0;

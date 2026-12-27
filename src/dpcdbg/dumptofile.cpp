@@ -4,8 +4,6 @@
 #include <stdlib.h>
 #include <wchar.h>
 #pragma intrinsic(wcslen)
-extern const unsigned short g_1003ec80[];
-extern const char g_1003ec78[];
 __declspec(noreturn) void __fastcall assert(const unsigned short *, int);
 void *__cdecl operator new[](size_t);
 __declspec(dllimport) void __cdecl operator delete[](void *);
@@ -24,8 +22,8 @@ void CMemoryIStream::DumpToFile(const unsigned short *filename)
     char *buf = new char[n];
     wcstombs_s(&converted, buf, n, (const wchar_t *)filename, (size_t)-1);
     FILE *f = 0;
-    if (fopen_s(&f, buf, g_1003ec78))
-        assert(g_1003ec80, 0x2ed);
+    if (fopen_s(&f, buf, "wb"))
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2dpc.h", 0x2ed);
     fwrite(data, 1, size, f);
     fclose(f);
     delete[] buf;

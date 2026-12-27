@@ -1,4 +1,4 @@
-// build: ltcg /Ob1 /GS
+// build: ltcg /Ob1 /GS /Zc:wchar_t-
 // MSIL calls: from the metadata's call-site signature to a call tuple with its arguments.
 #include <string.h>
 #pragma function(memset)
@@ -100,7 +100,6 @@ class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> WvmIndirCallSymbol;
 extern TupleType g_103fa17c, g_103fa180, g_103fa184;
-extern const unsigned short g_1003be00[];
 __declspec(noreturn) void assert(const unsigned short *, int);
 
 // What the functions here read in the thread's block, seen from the state that starts at +8 there.
@@ -174,7 +173,7 @@ Tuple *MSILLoweredCall(unsigned long opcode, tagCILMETASCOPE *scope, Tuple *call
         type = g_103fa180;
     }
     if (count > MAX_ARGUMENTS)
-        assert(g_1003be00, 0x190);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\msil.c", 0x190);
     CallTuple *call = (CallTuple *)Tuple::MakeCall(opcode, type, 0, callee, convention, Tuple::InsertBefore, where);
     tagCALLSIGNATURETYPE result(type, size);
     memset(arguments, 0, count * sizeof(arguments[0]));

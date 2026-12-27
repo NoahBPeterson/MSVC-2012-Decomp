@@ -18,7 +18,6 @@ struct DPCState {
     std::vector<Tuple *, UTCPoolAllocator<8, Tuple *> > *emittedTuples; // 0x7c
 };
 
-extern char g_1003dad8[];
 int __fastcall sub_10234380(Tuple *t, void *src, Tuple **outDef);
 
 class DPCCodeEmitter {
@@ -61,7 +60,7 @@ void DPCCodeEmitter::GenGetPhysicalId(Tuple *t)
         break;
     }
     text.Append<char *>((char *)".");
-    text.Append<char>(g_1003dad8[comp]);
+    text.Append<char>("xyz"[comp]);
     text.Append<char *>((char *)";");
     state->emittedTuples->push_back(current);
     text.NewLine();

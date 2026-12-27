@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // Hash table and assertion handling.
 #include "accessors.h"
 
@@ -51,7 +52,6 @@ static __forceinline HashState *State()
 
 tagSYM *__fastcall HshEnterLocal(unsigned long key, TupleType type);
 extern const TupleType g_103e79d0;
-extern const unsigned short g_100168a0[];
 __declspec(noreturn) void assert(const unsigned short *, int);
 
 // Enter an intrinsic call in the value table: its number and its arguments are the operands. An argument that was
@@ -93,7 +93,7 @@ tagSYM * __fastcall HshEnterArgList(Tuple *call)
         State()->args[n++] = def->src;
     }
     if (n >= 0x200)
-        assert(g_100168a0, 0x356);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\hash.c", 0x356);
     State()->args[n] = 0;
     return HshEnterLocal(call->opcode, call->type);
 }

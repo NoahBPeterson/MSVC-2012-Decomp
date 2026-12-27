@@ -65,7 +65,6 @@ template<class T> static __forceinline T Read(T &field)
     return field;
 }
 
-extern const unsigned short g_10018870[];
 __declspec(noreturn) void assert(const unsigned short *, int);
 char *getmem(unsigned, unsigned);
 unsigned long keyread(tagILMAP *);
@@ -193,7 +192,7 @@ void process_initil(tagILMAP *stream)
             case INIT_END:
                 return;
             default:
-                assert(g_10018870, 0x195a);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2symtab.c", 0x195a);
             }
             break;
         }

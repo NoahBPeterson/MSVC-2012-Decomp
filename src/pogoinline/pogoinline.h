@@ -213,7 +213,6 @@ extern void __fastcall SbvFreeList(tagBV *bv);
 struct FBVNEXTPOS { int field_0; int field_4; char pad[4]; };
 extern unsigned long __fastcall FbvNextEx(tagBV *bv, FBVNEXTPOS *pos);
 extern tagBLOCK *__fastcall FgFindBlock2(unsigned long bit, tagBLOCK *b);
-extern const char *g_1003c9a0;
 extern tagBLOCK *__fastcall FgFindBlockInGraph(tagFLOWGRAPH *fg, unsigned long bit);
 extern void __fastcall assert(const char *msg, int line);
 extern tagBV *__fastcall FbvCreate(tagMEMPOOL n);

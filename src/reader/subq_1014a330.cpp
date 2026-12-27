@@ -1,5 +1,5 @@
 // The reader's tuple stack: take the destination of the top expression.
-// build: /O2 /Oy
+// build: /O2 /Oy /Zc:wchar_t-
 #include "accessors.h"
 
 CHECKED_READ(src)
@@ -84,7 +84,6 @@ struct tagTUPSTACK {
 
 extern TupleType g_103ea4cc;
 extern TupleType g_103ea4bc;
-extern const unsigned short g_1002a820[];
 
 Tuple *RdrBitAccess(tagTUPSTACK *, TupleType);
 // noalias on these three: they get addresses of locals and do not keep them, which the original's link saw from their
@@ -155,7 +154,7 @@ Tuple *__fastcall RdrTopStackDst(tagTUPSTACK *s, int noQuestion, TupleType ty)
             RdrTupStackPush(&stack, Tuple::MakeIntConst(type, 0));
             RdrQuestionOp(&stack, 0, 0, 0);
             if (stack != s)
-                assert(g_1002a820, 0x2d45);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\reader.c", 0x2d45);
             t = RdrTopStackDst(s, 0, g_103ea4cc);
         } else {
             dst = t->dst;

@@ -124,11 +124,6 @@ struct ThreadState {
 };
 extern __declspec(thread) ThreadState tls_0;
 
-extern char g_1001695c[];
-extern char g_10028198[];
-extern char g_100281ac[];
-extern char g_100281bc[];
-extern char g_100281e0[];
 
 class ValidateNoWorkerWrite {};
 template <class T, class V> class AccessControlled {
@@ -203,7 +198,7 @@ int __fastcall PrepareInlinee(tagFUNC *func, tagFUNC *inlinee, tagCANDIDATES *ca
     if ((funcFlags & 0x40) && tls_0.optimizing) {
         if (MscCheckAsm(func) && !(cand->field_1c & 0x10)) {
             if (tls_0.pogoPhase == 2)
-                PogoInlineWarn(inlinee, call, g_10028198);
+                PogoInlineWarn(inlinee, call, "Inline asm has flow");
             return 0;
         }
         funcFlags = func->field_e4;
@@ -240,7 +235,7 @@ int __fastcall PrepareInlinee(tagFUNC *func, tagFUNC *inlinee, tagCANDIDATES *ca
             if (!(candFlags & 0x10)) {
                 if (!SSGetEEAlwaysPartialInline(func->sym)) {
                     if (tls_0.pogoPhase == 2)
-                        PogoInlineWarn(inlinee, call, g_100281ac);
+                        PogoInlineWarn(inlinee, call, "SEH/EH conflict");
                     return 0;
                 }
                 cand->field_1c = candFlags | 0x10;
@@ -283,8 +278,8 @@ int __fastcall PrepareInlinee(tagFUNC *func, tagFUNC *inlinee, tagCANDIDATES *ca
     } else if (Read_pogoPhase(&tls_0) == 1) {
         CallGraphNode *node = func->sym->node;
         char *name = und_name_aux(func->sym, 0, 1);
-        PogoPrint(0x7f, g_100281bc, name, node->instrCount);
-        PogoPrint(0x7f, g_100281e0, und_name_aux(inlinee->sym, 0, 1));
+        PogoPrint(0x7f, "INL:\tInlining %s (%d instrs) into ", name, node->instrCount);
+        PogoPrint(0x7f, "%s (linear flow)\n", und_name_aux(inlinee->sym, 0, 1));
     }
 
     // The flag is tested again after the call, which can clear it.
@@ -294,7 +289,7 @@ int __fastcall PrepareInlinee(tagFUNC *func, tagFUNC *inlinee, tagCANDIDATES *ca
         int returnsUDT = EntryHasReturnUDT(entry) != 0;
         if ((func->field_e4 & 0xa00000) && returnsUDT) {
             if (!NoCodeGenPass && tls_0.pogoPhase == 2)
-                PogoInlineWarn(inlinee, call, g_1001695c);
+                PogoInlineWarn(inlinee, call, "EH/UDT conflict");
             return 0;
         }
     }

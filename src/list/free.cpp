@@ -14,10 +14,10 @@ void LiPrintEnd()
 char *LiAlignToSz(int kind)
 {
     switch (kind) {
-    case 1: return g_100286f0;
-    case 2: return g_100286f8;
-    case 4: return g_10028700;
-    default: return g_10028728;
+    case 1: return "BYTE";
+    case 2: return "WORD";
+    case 4: return "DWORD";
+    default: return "PARA";
     }
 }
 
@@ -25,8 +25,8 @@ char *LiAlignToSz(int kind)
 char *MdGetSegName(tagSYMBOL *sym)
 {
     char *name = list_segnamestring(sym);
-    if (memcmp(name, g_10016660, 6) == 0)
-        return g_10028310;
+    if (memcmp(name, ".text", 6) == 0)
+        return "_TEXT";
     if (name[0] == '.') name++;
     return name;
 }

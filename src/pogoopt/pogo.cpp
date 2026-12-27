@@ -303,8 +303,6 @@ void __fastcall Unlink(tagBLOCK *);
 void __fastcall Free(tagBLOCK *);
 
 extern "C" __declspec(dllimport) int __cdecl strncpy_s(char *, unsigned, const char *, unsigned);
-extern char *g_1003ca58;
-extern char g_10016728;
 extern void *g_1001d510;
 extern void *g_1001d518;
 extern void *g_1001d51c;

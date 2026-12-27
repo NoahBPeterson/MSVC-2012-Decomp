@@ -8,8 +8,6 @@ struct tagMOD {
 };
 extern __declspec(thread) tagMOD *tls_850;
 extern AccessControlled<int, ValidateNoWorkerWrite> LibD, LibL, LibLd, LibDd, LibTd, LibT;
-extern char g_1001870c, g_10018714, g_1001871c;
-extern char g_100288bc, g_100288c4, g_100288d0, g_100288d8, g_100288e0;
 
 char *__fastcall default_lib()
 {
@@ -18,25 +16,25 @@ char *__fastcall default_lib()
         if (mf & 1)
             return 0;
         if (LibLd.value)
-            return &g_100288bc;
+            return "LIBCMTD";
         if (LibL.value)
-            return &g_1001870c;
+            return "LIBCMT";
     }
     if (LibDd.value)
-        return &g_10018714;
+        return "MSVCRTD";
     if (LibTd.value) {
         if (!(mf & 0x78000000))
-            return &g_100288bc;
-        return &g_100288c4;
+            return "LIBCMTD";
+        return "LIBCMTGD";
     }
     if (LibLd.value)
-        return &g_100288d0;
+        return "LIBCD";
     if (LibD.value)
-        return &g_1001871c;
+        return "MSVCRT";
     if (LibT.value) {
         if (mf & 0x78000000)
-            return &g_100288d8;
-        return &g_1001870c;
+            return "LIBCMTG";
+        return "LIBCMT";
     }
-    return LibL.value ? &g_100288e0 : 0;
+    return LibL.value ? "LIBC" : 0;
 }

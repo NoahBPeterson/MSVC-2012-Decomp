@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // @ 0x1013d790 forced 0,1,10/2,3,4,5,6,7,8,9; slot sig -4; slot cb -8; slot off -12
 // oograph.obj: the parent token of a generic-instance typespec.
 // Returns 0 when the parent is a typedef/typeref (usable), 1 when the spec is
@@ -10,7 +11,6 @@ CorElementType IMetaPeekElementType(const unsigned char *sig, unsigned long leng
 unsigned long CorSigUncompressToken(const unsigned char *sig, unsigned int *token);
 
 void __fastcall assert(const unsigned short *text, int line);
-extern const unsigned short g_1003abb0[];
 
 struct IMetaDataImport2Vtbl {
     void *slot[12];
@@ -41,7 +41,7 @@ long __fastcall ooParentFromTypeSpec(IMetaDataImport2 *imd, unsigned token, unsi
     if ((*parent & 0xff000000) != 0x1000000) {
         if (imd->vptr->GetTypeDefProps(imd, *parent, 0, 0, 0, flagsOut, 0) < 0)
             {
-            assert(g_1003abb0, 0x21b);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\oograph.cpp", 0x21b);
             __assume(0);
         }
     } else

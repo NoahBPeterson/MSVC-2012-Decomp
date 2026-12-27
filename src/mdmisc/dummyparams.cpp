@@ -6,7 +6,6 @@ struct tagFUNC;
 extern void *__fastcall newname(unsigned, int, int, int, int, unsigned char);
 extern long __fastcall datalloc(tagSYMBOL *);
 extern tagSYM *__fastcall SymMakeUserVar(tagSYMBOL *);
-extern void *g_100163b1;
 extern int g_103fa808;
 
 struct DummyFunc {

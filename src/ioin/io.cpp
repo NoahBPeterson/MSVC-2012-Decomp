@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // Reading numbers and strings from an IL map.
 struct tagILMAP {
     unsigned char *p;               // 0x00  the read cursor
@@ -43,13 +44,12 @@ __declspec(noreturn) void __fastcall ilmap_error(unsigned short *msg, unsigned c
 
 // @ 0x101edf30 forced prio _map$1 first; reg _map$1 ebx
 // The assert string is g_1001a6b8, whose contents are not in the public tables.
-extern "C" const unsigned short g_1001a6b8[];
 short __fastcall lsread(tagILMAP *map, char *buf, int)
 {
     short n = (short)shread(map);
     int m = n;
     if (m > 0x1020)
-        assert(g_1001a6b8, 0x161);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\common\\ioin.c", 0x161);
     for (short i = 0; i < m; ++i) {
         char c = (char)*map->p;
         ++map->p;

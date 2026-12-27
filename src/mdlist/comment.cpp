@@ -59,9 +59,6 @@ int __fastcall LiUndnameComment(tagSYMBOL *s, int n);
 extern const __int64 Opcode_dope[];
 extern const char Opcode_oprnum[];
 extern TupleType g_103fa7f4;
-extern const char g_1003af5c[];     // "bytes=%d"
-extern const char g_1003f1a8[];
-extern const char g_1003f1b4[];
 
 struct Options {
     char field_0[0x394];
@@ -93,7 +90,7 @@ void __fastcall MdPrintComment(Tuple *t, char *s, int n)
     Tuple *op = 0;
     if ((tls_0.options->field_394 & 8) && n > 0) {
         col = LiNextComment(col);
-        tls_0.column += LiPrint(g_1003af5c, n);
+        tls_0.column += LiPrint("bytes=%d", n);
     }
     for (n = 0; n < Opcode_oprnum[t->opcode]; n++) {
         if (op == 0) {
@@ -114,9 +111,9 @@ void __fastcall MdPrintComment(Tuple *t, char *s, int n)
             if (v >= 0x20 || v <= -0x20) {
                 col = LiNextComment(col);
                 if (Tuple::FixIval(v, g_103fa7f4) == v)
-                    tls_0.column += LiPrint(g_1003f1b4, v);
+                    tls_0.column += LiPrint("%.8lxH", v);
                 else
-                    tls_0.column += LiPrint(g_1003f1a8, v);
+                    tls_0.column += LiPrint("%.16I64xH", v);
             }
             break;
         }

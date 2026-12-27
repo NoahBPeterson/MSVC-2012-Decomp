@@ -1,4 +1,4 @@
-// build: ltcg
+// build: ltcg /Zc:wchar_t-
 // Miscellaneous MSIL lowering helpers.
 #include "msil.h"
 
@@ -6,7 +6,6 @@ struct RVAMapStruct {
     char pad[0x18];
     unsigned flags;
 };
-extern unsigned short g_1003be00[];
 void __fastcall assert(const unsigned short *file, int line);
 
 // LTCG lets the compiler see that this call leaves ecx (the `this` pointer) alone,
@@ -48,5 +47,5 @@ int __fastcall MSILGetSegType(RVAMapStruct *m)
         }
         return (x & 0x8000) ? 5 : 4;
     }
-    assert(g_1003be00, 0x1954);
+    assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\msil.c", 0x1954);
 }
