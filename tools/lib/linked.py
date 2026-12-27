@@ -49,6 +49,7 @@ class Image:
             s = Symbol()
             s.name, fn = self.names[va]
             s.value, s.section, s.type, s.cls = va - lo, sec, 0x20 if fn else 0, 2
+            s.va = va
             self.symbols[va] = s
         for lo, _hi, i in self._bounds:
             rel = []
@@ -77,7 +78,19 @@ class Image:
         lo, _hi, sec = self._where(va) or (va, 0, 0)
         s = Symbol()
         s.name, s.value, s.section, s.type, s.cls = "g_%08x_here" % va, va - lo, sec, 0, 3
+        s.va = va
         return s
+
+    def following(self, va):
+        """(name, distance) of the variables with a public name that come within 16 KB after an address. The map calls what the
+        file only declares a function, whatever it is; the decorated name tells: `@@3` is a global, `@@2` a static member."""
+        for i in range(bisect.bisect_right(self.starts, va), len(self.starts)):
+            d = self.starts[i] - va
+            if d > 0x4000:
+                return
+            name = self.names[self.starts[i]][0]
+            if re.match(r"\?[^?].*@@[23]", name):
+                yield name, d
 
     def _symbol(self, va):
         """(symbol, offset) an address belongs to."""
