@@ -2,6 +2,7 @@
 // Intrin_attrs (intrinfo.obj): what the compiler knows about each of its 3,086 intrinsic functions, by number. The entries
 // name the types of g_103e7ea0 and its neighbours, which are set when the compiler starts, so the table is filled in then
 // too. c2 does not optimise a start-up function of this size at /O2.
+#include "startup_table.h"
 class TupleType {
 public:
     unsigned bits;                      // the base type from bit 12 up, the size in bytes below

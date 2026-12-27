@@ -1,6 +1,7 @@
 // build: ltcg
 // globals.obj: the AccessControlled<T> runtime-check holder.
 
+#include "startup_table.h"
 class NoValidation {};
 
 template <class T, class V> class AccessControlled {

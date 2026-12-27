@@ -1,6 +1,7 @@
 // The table of conversion operations by source and destination base type, in lowerw.obj. Only one object of this type is
 // made, so the whole-program link builds its address and arguments into the constructor.
 // build: ltcg /Ob1
+#include "startup_table.h"
 #include "basetypemap.h"
 
 // @ 0x101f2340 exact

@@ -281,6 +281,8 @@ means:
 * strings and constants: write them, they are compared by contents.
 * a function that fills a global when the program starts (`dynamic initializer for 'x'`) has no public name. Write the
   global with its initialiser and put the marker above it: `src/regtab/registers.cpp` is an example.
+  The file has to include `startup_table.h` (`startup.h` does it), or the function is not in c2's own table: it runs once, and
+  c2 clears the variable afterwards.
   For one that sets a single constant, `src/include/startup.h` has the classes: `TupleType g_103fa108(TY_FLOAT, 4);`, or
   `AccessControlled<int, ValidateNoWorkerWrite> BGIChecks;` for a zero.
 * the function that destroys such a global at the end (`dynamic atexit destructor for 'x'`) has no public name either. It comes
@@ -303,7 +305,7 @@ does better when its callees are in the same file.
   macros have been expanded. Two exceptions, for these functions only: `IsStdoutConsole` (0x101e7c30) and
   `IsStderrConsole` (0x101944f0) may each have one `__asm { xchg LOCAL, eax }`, the original's memory barrier, which no C
   gives; and `StackExtendingFilter` (0x10224120) is assembly as a whole, because it moves `esp` to another stack, which no
-  C++ can say (`docs/acceptance.md`, *One function in assembly*). Sections: `#pragma init_seg` in `src/include/startup.h` is
+  C++ can say (`docs/acceptance.md`, *One function in assembly*). Sections: `#pragma init_seg` in `src/include/startup_table.h` is
   how the original has its exit functions registered, and `src/dll/borders.cpp` alone may place its variables, one word each,
   that mark where the table of start-up functions and c2's own data begin and end. No `#pragma comment` either, except
   `#pragma comment(linker, "/alternatename:NAME=NAME")`, which gives a function a second name.

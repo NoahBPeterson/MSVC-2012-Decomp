@@ -1,5 +1,6 @@
 // build: ltcg /EHs-c-
 // tagMOD::tagMOD: initializes the module table global MainMod (globals.obj).
+#include "startup_table.h"
 #include <new>
 
 template <class T> class InterlockedMax {

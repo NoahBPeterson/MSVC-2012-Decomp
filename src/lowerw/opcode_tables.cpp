@@ -2,6 +2,7 @@
 // stay 0. The functions and the tables have no public names, so they carry their addresses.
 // build: /O2
 // /O2: the original stores every constant directly; /O1 would share repeated ones in a register.
+#include "startup_table.h"
 #include "typemap.h"
 #include "opcodes.h"
 #include "wvm_opcodes.h"

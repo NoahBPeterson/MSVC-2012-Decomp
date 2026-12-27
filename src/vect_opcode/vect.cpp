@@ -1,5 +1,6 @@
 // build: ltcg /O2
 // The table of machine-specific vector intrinsics: how its known entries are filled.
+#include "startup_table.h"
 class Tuple;
 Tuple *VECT_CgMdTranslateSet64(Tuple *t);
 Tuple *VECT_CgMdTranslateReduce(Tuple *t);
