@@ -479,7 +479,7 @@ class ValidateNoWorkerAccess;
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: volatile T value; AccessControlled(); };
 template <class T, class V> AccessControlled<T, V>::AccessControlled() { value = 0; }
-template class AccessControlled<void (*)(), ValidateNoWorkerAccess>;
+template class AccessControlled<void (__cdecl *)(), ValidateNoWorkerAccess>;
 template class AccessControlled<unsigned short *, ValidateNoWorkerWrite>;
 
 class rwlock;
@@ -514,6 +514,9 @@ long CCOFFAuxSym::XCOFFAuxSym::MiscSize(unsigned long *) { return 0x80004001; }
 long CCOFFAuxSym::XCOFFAuxSym::FcnPLineNo(unsigned long *) { return 0x80004001; }
 long CCOFFAuxSym::XCOFFAuxSym::FcnPNextFcn(unsigned long *) { return 0x80004001; }
 long CEnumExternalFilenames::XEnumExternalFilenames2::Clone(IEnumExternalFilenames **) { return 0x80004001; }
+
+// One with two, of which it keeps CMemoryIStream::SetSize.
+long CCOFFAuxSym::XCOFFAuxSym::AryDim(unsigned long *, unsigned long) { return 0x80004001; }
 
 // Those without an argument, of which it keeps CMemoryIStream::Revert.
 long CC2::XCOFFObj::BeginOptCaching() { return 0x80004001; }

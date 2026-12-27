@@ -5,11 +5,7 @@
 #include <intrin.h>
 #include "accessors.h"
 
-// One member of Tuple that tuple.h does not declare yet, added by its own declaration line (as invariantargs.cpp does).
-#define QuerySideEffect(arg) QuerySideEffect(arg); static int QueryCallSsrSideEffect(tagSYMBOL *)
 #include "tuple.h"
-#undef QuerySideEffect
-
 CHECKED_READ(field_1c)
 
 struct tagSYMBOL;

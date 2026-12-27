@@ -223,8 +223,12 @@ void PropagateInFlightThrownTypesVisitor::VisitTry(CppEHRegionNode *node)
     VisitNodeHelper(node);
 }
 
-// The linker keeps one copy of this and of VisitTry.
+// The linker keeps one copy of these two and VisitTry.
 void PropagateInFlightThrownTypesVisitor::VisitRoot(CppEHRegionNode *node)
+{
+    VisitNodeHelper(node);
+}
+void PropagateInFlightThrownTypesVisitor::VisitCatch(CppEHRegionNode *node)
 {
     VisitNodeHelper(node);
 }

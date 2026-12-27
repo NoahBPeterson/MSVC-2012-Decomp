@@ -18,6 +18,7 @@ struct IUnknownBase {
     virtual unsigned long __stdcall Release() = 0;
 };
 struct IMetaDataImport : IUnknownBase {};
+struct IMetaDataImport2;
 struct IMetaDataAssemblyImport : IUnknownBase {
     SLOT(3) SLOT(4) SLOT(5) SLOT(6) SLOT(7) SLOT(8) SLOT(9) SLOT(10) SLOT(11)
     virtual long __stdcall GetAssemblyFromScope(unsigned *assembly) = 0;
@@ -89,7 +90,7 @@ struct __declspec(uuid("c8e77f39-3604-4fd4-85cf-38bdeb233ad5")) IALink3;
 
 unsigned short *IMetaGetAlternativeScopeName(unsigned short *path);
 unsigned short *IMetaGetStrongAssemblyName(tagCILMETASCOPE *scope, unsigned token, int);
-unsigned short *sub_1013c320(IMetaDataImport *import);      // the name of the module
+unsigned short *sub_1013c320(IMetaDataImport2 *import);      // the name of the module
 unsigned short *sub_1013db70(tagFILENAMEMAP *map, unsigned short *name);
 unsigned short *__NMSG_TEXT(unsigned id);
 char *getmem(unsigned pool, unsigned size);
@@ -163,7 +164,7 @@ void IMetaOpenImportedScope(tagASSEMBLYLIST *assembly, unsigned short *path)
         return;
     }
     if (!assembly->scope.assemblyImport) {
-        assembly->name = sub_1013c320(assembly->scope.import);
+        assembly->name = sub_1013c320((IMetaDataImport2 *)assembly->scope.import);
         return;
     }
 
@@ -182,7 +183,7 @@ void IMetaOpenImportedScope(tagASSEMBLYLIST *assembly, unsigned short *path)
             }
             ModuleScope *module = (ModuleScope *)getmem(0x20, sizeof(ModuleScope));
             module->import = import;
-            module->name = sub_1013c320(import);
+            module->name = sub_1013c320((IMetaDataImport2 *)import);
             module->next = 0;
             if (last)
                 last->next = module;

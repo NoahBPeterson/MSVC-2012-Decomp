@@ -6,7 +6,7 @@ struct tagFLOWGRAPH { tagBLOCK *first; tagBLOCK *last; };
 struct tagFUNC {
     char pad[8];
     tagFLOWGRAPH *graph;
-    struct tagLOOP *loops;
+    class Tuple *loops;
 };
 
 struct tagBV { char pad[4]; unsigned char pool; };
@@ -18,9 +18,10 @@ void __fastcall GdfInitFlowGraph(tagFUNC *, int);
 tagBV *__fastcall GdfCalcUserNonEquivBaseSyms(tagMEMPOOL);
 tagBV *__fastcall BvAllocPbv(tagMEMPOOL);
 void __fastcall GdfLiveVariableAnalysis(tagBLOCK *, tagBLOCK *);
-typedef tagLOOP *(__fastcall *LoopCallback)(tagFUNC *, tagLOOP *);
-void __fastcall sub_10087460(tagFUNC *, tagLOOP *, LoopCallback);     // calls it for every loop
-tagLOOP *__fastcall sub_10087490(tagFUNC *, tagLOOP *);
+class Tuple;                                       // a counted loop is one
+typedef Tuple *(__fastcall *LoopCallback)(tagFUNC *, Tuple *);
+void __fastcall sub_10087460(tagFUNC *, Tuple *, LoopCallback);     // calls it for every loop
+Tuple *__fastcall sub_10087490(tagFUNC *, Tuple *);
 void __fastcall VNF_ConstructDoLoopGraph(tagFUNC *, unsigned char);
 void __fastcall VNF_InitStmtForm(tagFUNC *);
 

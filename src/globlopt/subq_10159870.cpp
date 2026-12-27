@@ -3,10 +3,7 @@
 // build: ltcg /Zc:wchar_t-
 // Tuple::Copy's second parameter is a memory pool.
 enum tagMEMPOOL { MEMPOOL_DEFAULT };
-#define Copy(tupleArg, poolArg) Copy(tupleArg, tagMEMPOOL pool)
 #include "tuple.h"
-#undef Copy
-
 struct tagBV;
 struct tagBLOCK;
 struct tagLOOP;

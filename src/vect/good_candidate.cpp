@@ -1,5 +1,6 @@
 // Vectoriser: decide whether a loop is a good vectorisation candidate.
 // build: ltcg
+#define TUPLETYPE_COPY __forceinline
 #include "vect.h"
 #include "flowblocks.h"
 #include "accessors.h"
@@ -44,14 +45,6 @@ public:
 typedef std::pair<Tuple *, Tuple *> TuplePair;
 typedef std::_Tree<std::_Tmap_traits<int, TuplePair, std::less<int>,
                                      UTCPoolAllocator<33, std::pair<int, TuplePair> >, false> > AccessMap;
-
-// TupleType as an argument by value; the copy is in line in the original.
-class TypeArg {
-    unsigned bits;
-public:
-    explicit __forceinline TypeArg(unsigned type) : bits(type) {}
-    __forceinline TypeArg(const TypeArg &other) : bits(other.bits) {}
-};
 
 // The reasons a loop is turned down. The numbers are the original's, the names are guesses.
 enum LUR_ANALYSIS_RESULT {
@@ -131,7 +124,6 @@ struct AccessInfo {
 
 extern const TupleType g_103f38ac, g_103f38b0, g_103f38b4;
 
-__int64 __fastcall sub_100ae740(__int64 value, TypeArg type);                   // Tuple::FixIval
 bool __fastcall VECT_IsMemoryOperation(Tuple *t);
 bool __fastcall VECT_KilledInLoop(Tuple *loop, Tuple *t);
 bool __fastcall VECT_VectorizeMemoryAccess(Tuple *t, Tuple *loop, bool *contiguous);
@@ -242,8 +234,8 @@ bool __fastcall VECT_LoopIsGoodCandidate(Tuple *loop, int vectorBits)
         _ReadWriteBarrier();
         __int64 lower = ConstValue(info->lower);
         __int64 upper = ConstValue(info->upper);
-        TypeArg type(info->iv->type.bits);
-        if (sub_100ae740(upper, type) < sub_100ae740(lower, type))
+        TupleType type; type.bits = info->iv->type.bits;        // on one line: the forced counts go by the line
+        if (Tuple::FixIval(upper, type) < Tuple::FixIval(lower, type))
             return Report(loop, LOOP_TOO_SHORT);
         int count = (int)upper - (int)lower;
         info = RecordOf(loop);

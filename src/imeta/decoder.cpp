@@ -34,7 +34,6 @@ struct COR_ILMETHOD_DECODER {
 };
 
 // @ 0x101f20c0 exact
-void __fastcall sub_101f20c0(COR_ILMETHOD_DECODER *decoder, const unsigned char *code);
 void __fastcall sub_101f20c0(COR_ILMETHOD_DECODER *decoder, const unsigned char *code)
 {
     memset(decoder, 0, sizeof(*decoder));

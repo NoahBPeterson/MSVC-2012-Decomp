@@ -1,12 +1,6 @@
 // InlInvariantArgs (inline.obj): is every argument of a call that sits in a loop the same on each iteration?
 // The symbols the arguments read are collected (a fifth one gives up), then every instruction of the loop is checked for
 // a store to them, or for a change to memory when an argument is read through a pointer.
-// Two more members of Tuple, declared here through the name of a third. In tuple.h they would renumber the temporaries
-// of every file that includes it, and forced markers name those (NColSubsumption's `reg t642#1 ebx` stopped proving).
-#define QuerySideEffect(arg) \
-    QuerySideEffect(arg); \
-    static int QueryCallSideEffect(Tuple *call); \
-    static Tuple *FindMemRef(Tuple *t, Tuple *use, Tuple **found)
 #include "tuple.h"
 #include "accessors.h"
 
@@ -14,7 +8,6 @@ CHECKED_READ(kind)
 CHECKED_READ(info)
 CHECKED_READ(dst)
 
-#undef QuerySideEffect
 #include "bottomup.h"
 
 struct tagBV;

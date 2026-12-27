@@ -109,7 +109,7 @@ tagSYM *SymKeyToSym(unsigned long);
 tagSYM *SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);
 tagSYM *SymFindEquiv(tagSYM *, TupleType, unsigned long, long, tagSYM **);
 callStubInfo *sub_102342d0();
-__declspec(noalias) unsigned sub_10234380(Tuple *instr, Tuple *src, Tuple **def);           // the constant an operand holds; noalias as for FindDefSym
+__declspec(noalias) int sub_10234380(Tuple *instr, Tuple *src, Tuple **def);           // the constant an operand holds; noalias as for FindDefSym
 int sub_10234870(unsigned short intrinsic);
 int sub_102348c0(unsigned short intrinsic);
 int sub_102348f0(unsigned short intrinsic);

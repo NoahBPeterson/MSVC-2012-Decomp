@@ -1,5 +1,6 @@
 // build: /O2
 // Vectoriser: finish processing a function after a loop has been transformed.
+#define TUPLETYPE_COPY __forceinline
 #include "flowblocks.h"
 #include "accessors.h"
 
@@ -10,15 +11,6 @@ public:
     static VectorizerDiagnosticManager *__fastcall Init();
     void EmitAllDiagnostics();
     void QueueAbandonedPragmaDiagnostic(Tuple *t);
-};
-
-// TupleType as an argument by value. The calls below lie in code that the profile saw rarely, and there c2 does not
-// inline a plain constructor; the original has the copy in line.
-class TypeArg {
-    unsigned bits;
-public:
-    __forceinline TypeArg(const TupleType &type) : bits(type.bits) {}
-    __forceinline TypeArg(const TypeArg &other) : bits(other.bits) {}
 };
 
 struct tagSYM {
@@ -79,8 +71,7 @@ void __fastcall GoptSimpleConstantFoldFunc(tagFUNC *func);
 void __fastcall GoptCanonicalize(tagFUNC *func, unsigned char);
 void __fastcall GoptListTerm();
 unsigned long __fastcall MapOpcode(unsigned long op);
-tagSYM *__fastcall sub_10148340(tagSYM *sym, TypeArg type, unsigned long offset, long size);  // SymMakeEquiv
-Tuple *__fastcall sub_10146cd0(Tuple *leaf, TypeArg type);              // Tuple::ChangeLeafType
+tagSYM *__fastcall SymMakeEquiv(tagSYM *sym, TupleType type, unsigned long offset, long size);
 
 CHECKED_READ(kind)
 CHECKED_READ(flags)
@@ -161,17 +152,17 @@ void __fastcall Vectorize_Finish(tagFUNC *func)
                 Tuple *ref;
                 Tuple *mem = Tuple::FindMemRef(user, use, &ref);
                 Tuple::ChangeToExtract(leaf);
-                sub_10146cd0(leaf, mem->type);
+                Tuple::ChangeLeafType(leaf, mem->type);
                 if (mem->field_38) {
                     tagSYM *sym = leaf->sym;
-                    leaf->sym = sub_10148340(sym, sym->type, sym->offset, mem->field_38);
+                    leaf->sym = SymMakeEquiv(sym, sym->type, sym->offset, mem->field_38);
                 }
                 if (ref == Read_src(user))
                     Tuple::ReplaceSrc(user, mem, leaf);
                 else
                     Tuple::ReplaceDst(user, mem, leaf);
             } else {
-                sub_10146cd0(leaf, use->type);
+                Tuple::ChangeLeafType(leaf, use->type);
                 Tuple::ReplaceSrc(user, use, leaf);
             }
             folded = true;

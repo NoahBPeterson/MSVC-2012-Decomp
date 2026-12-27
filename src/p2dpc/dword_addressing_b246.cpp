@@ -65,7 +65,7 @@ __declspec(thread) ThreadBlock tls_0;
 
 int IsDPDebugInfoGenerationEnabled();
 callStubInfo *sub_102342d0();
-Tuple *sub_10234230(Tuple *t, int which);     // the address operand of an intrinsic
+Tuple *sub_10234230(Tuple *t, unsigned which);     // the address operand of an intrinsic
 int sub_10234a20(tagSYM *sym);                // can the symbol hold an address?
 int sub_102378b0(Tuple *t, Tuple *src);       // makes an operand count words
 tagSYM *SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);

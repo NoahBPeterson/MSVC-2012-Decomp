@@ -16,14 +16,19 @@ struct tagSYMBOL {
 };
 
 struct tagFUNC;
+struct initil;
 
 // The functions of an output that needs nothing done (obj_start_b33.cpp). The linker keeps one of those that take their
-// parameters away alike: enop_v for these three, enop_ul_psym_us for the next.
+// parameters away alike: enop_v for these five, enop_ul_psym_us for the next.
 void enop_func(tagFUNC *) {}
 void enop_psym(tagSYMBOL *) {}
 void enop_psym_pbuf(tagSYMBOL *, DATABUF *) {}
+void enop_psym_pc_i_l(tagSYMBOL *, int) {}
+void enop_pc_ui(const char *, unsigned) {}
 void enop_ul_psym_bool(unsigned long, tagSYMBOL *, unsigned char) {}
 void enop_ul_psym_psym_pbuf(unsigned long, tagSYMBOL *, tagSYMBOL *, DATABUF *) {}      // one copy with the next
+
+long enop_pinitil_psym_psym_i(initil *, tagSYMBOL *, tagSYMBOL *, int) { return 0; }       // one copy with CMemoryIStream::Commit
 
 // @ 0x101c1b80 exact
 // Two of the four arguments are passed in registers; the other two are on the stack.

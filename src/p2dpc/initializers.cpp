@@ -39,7 +39,7 @@ void sub_10296b40()
 
 // Runs at exit.
 // @ 0x10297880 exact
-void sub_10297880()
+void __cdecl sub_10297880()
 {
     g_103fa564.~reader_writer_lock();
 }

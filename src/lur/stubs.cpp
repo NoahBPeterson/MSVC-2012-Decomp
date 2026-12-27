@@ -1,12 +1,6 @@
 // Remaining lur.obj functions. Each is a placeholder awaiting a byte-exact implementation.
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
-// The shared Tuple layout declares Copy's pool as int; its public type is tagMEMPOOL. Two makers it lacks are added here.
-#define Copy(tupleArg, poolArg) Copy(tupleArg, tagMEMPOOL pool);                                                     \
-    static Tuple *MakeSymSet(unsigned pas);                                                                          \
-    static Tuple *MakeIntrinsic(unsigned long op, TupleType type, Tuple *a, Tuple *b, Tuple *c, Tuple *d, Tuple *e,  \
-                                unsigned short n, void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where)
 #include "tuple.h"
-#undef Copy
 #include "lur.h"
 #include "accessors.h"
 

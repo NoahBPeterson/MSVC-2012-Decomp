@@ -4,12 +4,15 @@
 
 char *__fastcall getmem(unsigned pool, unsigned size);
 void *sub_10226870();
+template<int Pool, class T> T *Allocate();
+template<int Pool, class T> T *AllocateArray(unsigned);
 
 struct D3DCompilerHandle { char field_0[16]; };
 struct IntrinsicsIncludeHandler { void *vptr; char pad[8]; };
 struct HLSLCodeSegLoc { int field_0[5]; };
 
-struct GroupSharedSymMap {
+class GroupSharedSymMap {
+public:
     void *field_0;
     GroupSharedSymMap();
 };
@@ -22,7 +25,7 @@ struct TupleToHLSLCodeSegLocMap {
 GroupSharedSymMap::GroupSharedSymMap() : field_0(0) {}
 
 // @ 0x102268d0 exact
-GroupSharedSymMap *__cdecl sub_102268d0()
+template<> GroupSharedSymMap *Allocate<0, GroupSharedSymMap>()
 {
     GroupSharedSymMap *p = (GroupSharedSymMap *)getmem(0, 4);
     if (p) {
@@ -37,7 +40,7 @@ GroupSharedSymMap *__cdecl sub_102268d0()
 inline void *__cdecl operator new[](unsigned size) { return getmem(8, size); }
 
 // @ 0x10226920 forced frame align pad
-unsigned short *__fastcall sub_10226920(unsigned n)
+template<> unsigned short *AllocateArray<8, unsigned short>(unsigned n)
 {
     unsigned short *p = new unsigned short[n];
     return p;
