@@ -2,13 +2,17 @@
 # function is byte-exact.
 # counts (24 lines): the profile. The numbers come from counting the original's blocks while it compiled 192 of this
 # repository's files (those of them that compile alone) with /O1, /O2, /Od and /O2 /GL: 476,568 calls. The lines of the
-# small functions are for the copies that are inlined here, one key per copy. Chosen by hand, not measured:
+# small functions are for the copies that are inlined here, one key per copy; their entry=1000000 is a scale, no count.
+# The original has one jump for the two tests of `relation` in FoldRelation: c1@17/c1@18 and c1@37/c1@38 both have its
+# whole numbers, 88 and 457. Chosen by hand, not measured:
 #   one run more for each of 104 edges of the hot piece that never ran; no runs in the cold piece (the measured flow
-#   entered it 4 times); 16 runs more through the test of MaxIntSize in the shift case (0x100ae2da, never run), and the
-#   two branches of MaxIntSize where our code has them without a jump;
+#   entered it 4 times);
+#   the six numbers of MaxIntSize: c4@5/c4@6, 16 and 1, the test in the shift case (0x100ae2da, never run), and @5/@6,
+#   1000 and 1, and c1@5/c1@6, 77 and 1, where our code has the test without a jump;
 #   the block at 0x100adc40, which reads the condition's question, has 60 runs less than measured (636 for 696, taken
-#   from the operands that are no question and from the arm where the inner tree is no compare): the allocator weighs a
-#   block by coarse steps of the hottest count, and with 696 it gives up another register at 0x100adccc;
+#   from the operands that are no question and from the arm where the inner tree is no compare): @1441 622 for 682,
+#   @1442 70697 for 70637, @1445 70683 for 70623, @1446 636 for 696, @1450 635 for 695, @1453 74 for 134. The allocator
+#   weighs a block by coarse steps of the hottest count, and with 696 it gives up another register at 0x100adccc;
 #   CanSkipConvert c1@93/c1@94 are 1 and 0 for the measured 1 and 2, c1@129/c1@130 are 0 and 1 for 2 and 1, and
 #   c1@45/c1@46, which had no numbers, are 1 and 0: they decide which side of three rare tests (0x100ae0eb, 0x100ae27d,
 #   0x102af562) gets the jump of its own;
