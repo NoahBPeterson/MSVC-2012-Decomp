@@ -115,6 +115,11 @@ template HostHolder::Holder(ICLRMetaHost *const &);
 template void HostHolder::Assign(ICLRMetaHost *const &);
 // @ 0x1013e3e0 forced 0,1,3,4,2
 template void HostHolder::Release();
+// The linker keeps one copy for the two interfaces.
+typedef Holder<ICLRMetaHostPolicy *, DoNothingHelper<ICLRMetaHostPolicy *>, ReleaseHelper<ICLRMetaHostPolicy *> > PolicyHolder;
+template PolicyHolder::Holder(ICLRMetaHostPolicy *const &);
+template void PolicyHolder::Assign(ICLRMetaHostPolicy *const &);
+template void PolicyHolder::Release();
 
 // @ 0x1013e4e0 exact
 template LibraryHolder::Holder(HINSTANCE__ *const &);

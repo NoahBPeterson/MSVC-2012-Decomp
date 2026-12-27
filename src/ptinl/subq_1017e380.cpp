@@ -44,8 +44,18 @@ void PtInlFindRemainderParams(tagFUNC *f, tagBLOCKLIST *entries, tagBV *used, ta
 bool SSGetEEAlwaysPartialInline(tagSYMBOL *symbol);
 tagSYM *SSGetBESym(tagSYMBOL *symbol);
 void LgFreeReachInfoGraph(tagFLOWGRAPH *graph);
-void PtInlClrAllInlineeBlocks(tagFLOWGRAPH *graph);
-void PtInlClrAllRemainderBlocks(tagFLOWGRAPH *graph);
+
+// The linker keeps one copy of these two and of GrInitUnvisited and GrInitUnvisited2 (graph/unvisited.cpp).
+__declspec(noinline) void PtInlClrAllInlineeBlocks(tagFLOWGRAPH *graph)
+{
+    for (tagBLOCK *block = graph->first; block; block = block->next)
+        block->flags &= ~1;
+}
+__declspec(noinline) void PtInlClrAllRemainderBlocks(tagFLOWGRAPH *graph)
+{
+    for (tagBLOCK *block = graph->first; block; block = block->next)
+        block->flags &= ~2;
+}
 int FgNumberBlocksHelper(tagFLOWGRAPH *graph, tagSYMBOL *symbol, int);
 void LgFindReachableGraph(tagFLOWGRAPH *graph);
 int PogoInlineDecodeInlineeShape(tagFUNC *f, tagPROBEINFO *probe, tagBLOCKLIST **entries, unsigned long *count);

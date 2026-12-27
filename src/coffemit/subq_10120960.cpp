@@ -7,6 +7,7 @@
 #include "pool.h"
 
 struct tagCOFF_SYM;
+struct tagSTRINGTABLEITEM;
 
 // A node above the leaves (height > 1) has leafSize slots and covers leafBits, a leaf nodeSize and nodeBits:
 // the header's names are the wrong way round.
@@ -58,3 +59,4 @@ void BTree<Pool, T>::Add(unsigned index, T *item)
 }
 
 template void BTree<10, tagCOFF_SYM>::Add(unsigned, tagCOFF_SYM *);
+template void BTree<10, tagSTRINGTABLEITEM>::Add(unsigned, tagSTRINGTABLEITEM *);     // the linker keeps one copy of the two

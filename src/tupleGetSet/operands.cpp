@@ -72,6 +72,12 @@ void Tuple::set_isGcPtrRef(unsigned char value)
     flags = (flags & 0x7f) | (value << 7);
 }
 
+// The same bit of another kind of tuple. The linker keeps one copy of the two.
+void Tuple::set_wasZeroTripTested(unsigned char value)
+{
+    flags = (flags & 0x7f) | (value << 7);
+}
+
 // @ 0x1008f5b0 exact
 void Tuple::set_ssa_DefNo(unsigned value)
 {

@@ -142,6 +142,7 @@ public:
     static Tuple *__fastcall AppendDst(Tuple *a, Tuple *b);
     static void __fastcall RemoveDst(Tuple *a, Tuple *b);
     void set_isGcPtrRef(unsigned char v);
+    void set_wasZeroTripTested(unsigned char v);
     static Tuple *InsertSrc1(Tuple *instr, Tuple *leaf);
     static int IsBeforeTup(Tuple *a, Tuple *b);
     static Tuple *FindAnAdjacentLabel(Tuple *t);

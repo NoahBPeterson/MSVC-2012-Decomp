@@ -75,6 +75,13 @@ bool RestrictSolver::InitializeTopDown(tagCALLGRAPHNODE *, bool)
     return false;
 }
 
+// Nothing goes from a caller to a callee here. The linker keeps one copy of this and of VECT_CgMdTranslateSet64.
+bool RestrictSolver::PropagateToCallee(tagCALLGRAPHNODE *, tagCALLGRAPHEDGE *, bool, bool)
+{
+    __debugbreak();
+    __assume(0);
+}
+
 // @ 0x10138440 exact
 void RestrictSolver::FinalizeNode(tagCALLGRAPHNODE *node)
 {

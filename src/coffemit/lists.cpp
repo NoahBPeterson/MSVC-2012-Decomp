@@ -7,6 +7,9 @@ struct tagTUPLIST {
     tagTUPLIST *next;
     Tuple *tuple;
 };
+struct tagCALLGRAPHNODE {
+    tagCALLGRAPHNODE *next;
+};
 struct tagSYMKEYLIST {
     tagSYMKEYLIST *next;
     unsigned long key;
@@ -39,6 +42,7 @@ void MscListUnlink(T *item, T **head)
 
 // @ 0x100f6640 forced 0,2,3,1
 template void MscListUnlink(tagTUPLIST *, tagTUPLIST **);
+template void MscListUnlink(tagCALLGRAPHNODE *, tagCALLGRAPHNODE **);        // the linker keeps one copy for all types
 
 template<class T>
 void MscListFreeList(T *list, T **freeList)

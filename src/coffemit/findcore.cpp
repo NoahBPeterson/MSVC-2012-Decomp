@@ -1,6 +1,7 @@
 #include "coffemit.h"
 
 struct tagCOFF_SYM;
+struct tagSTRINGTABLEITEM;
 template<int Pool, class T>
 T **BTree<Pool, T>::FindCore(unsigned index)
 {
@@ -27,3 +28,4 @@ T **BTree<Pool, T>::FindCore(unsigned index)
 template tagCOFF_SYM **BTree<10, tagCOFF_SYM>::FindCore(unsigned);
 // @ 0x100f5d80 forced 0,5,1,3,4,6,2; reg index ebx
 template tagCOFF_PHYSSECT **BTree<10, tagCOFF_PHYSSECT>::FindCore(unsigned);
+template tagSTRINGTABLEITEM **BTree<10, tagSTRINGTABLEITEM>::FindCore(unsigned);     // the linker keeps one copy of the two

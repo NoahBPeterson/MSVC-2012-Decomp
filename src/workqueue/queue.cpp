@@ -181,6 +181,12 @@ void WorkQueueBase<T>::Drain(unsigned long timeout)
         HardTerminate();
 }
 
+// The linker keeps one empty function with these parameters, enop_ul_psym_us.
+template<class T> void WorkQueueBase<T>::StartTiming(T) {}
+template<class T> void WorkQueueBase<T>::EndTiming(T) {}
+template void WorkQueueBase<tagSYMBOL *>::StartTiming(tagSYMBOL *);
+template void WorkQueueBase<tagSYMBOL *>::EndTiming(tagSYMBOL *);
+
 // @ 0x100f2ed0 exact
 template WorkQueueBase<tagSYMBOL *>::WorkQueueBase();
 // @ 0x100f3230 exact

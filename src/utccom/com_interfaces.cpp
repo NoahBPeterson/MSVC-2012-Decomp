@@ -414,8 +414,22 @@ long __stdcall CC2::XCOFFObj::CContrib(unsigned long *count)
     return 0;
 }
 
+// The linker keeps one copy of the two.
+long CC2::XObjFile2::CContrib(unsigned long *count)
+{
+    *count = g_103e6fe0->count;
+    return 0;
+}
+
 // @ 0x101b2e00 exact
 long __stdcall CC2::XCOFFObj::CSymbols(unsigned long *count)
+{
+    *count = g_103e6fe4->count;
+    return 0;
+}
+
+// The linker keeps one copy of the two.
+long CCOFF::XCOFFSymTabRW::CSymbols(unsigned long *count)
 {
     *count = g_103e6fe4->count;
     return 0;
@@ -460,10 +474,56 @@ template <class T> struct InterlockedMax { volatile T value; InterlockedMax(); }
 template <class T> InterlockedMax<T>::InterlockedMax() { value = 0; }
 template struct InterlockedMax<unsigned long>;
 
+// The other classes that hold one value and start with 0. The linker keeps one copy of these constructors.
+class ValidateNoWorkerAccess;
+class ValidateNoWorkerWrite;
+template <class T, class V> class AccessControlled { public: volatile T value; AccessControlled(); };
+template <class T, class V> AccessControlled<T, V>::AccessControlled() { value = 0; }
+template class AccessControlled<void (*)(), ValidateNoWorkerAccess>;
+template class AccessControlled<unsigned short *, ValidateNoWorkerWrite>;
+
+class rwlock;
+struct tagCALLSIGNATURE;
+extern rwlock *global_symtab_lock;
+template <class T, rwlock *&Lock> class LockedAccess { public: volatile T value; LockedAccess(); };
+template <class T, rwlock *&Lock> LockedAccess<T, Lock>::LockedAccess() { value = 0; }
+template class LockedAccess<tagSYMBOL *, global_symtab_lock>;
+template class LockedAccess<tagCALLSIGNATURE *, global_symtab_lock>;
+
 // ---- COFF object: methods --------------------------------------------------
 
 // @ 0x102242c0 exact
 long __stdcall CC2::XCOFFObj::Close(int) { return 0x80004001; }
+
+// The other functions with one argument that nobody has written (E_NOTIMPL). The linker keeps one copy of them all.
+long CC2::XObjFile2::CloseCache(int) { return 0x80004001; }
+long CC2::XEnumPublics::Skip(unsigned long) { return 0x80004001; }
+long CC2::XEnumPublics::Clone(IEnumPublics **) { return 0x80004001; }
+long CC2::XCOFFObj::COFFTimeStamp(unsigned long *) { return 0x80004001; }
+long CC2::XCOFFObj::GetStringTable(ILinkDataRO **) { return 0x80004001; }
+long CC2::XCOFFObj::TimeStamp(unsigned long *) { return 0x80004001; }
+long CCOFF::XEnumContrib::Clone(IEnumContrib **) { return 0x80004001; }
+long CCOFF::XEnumCOFFSymRO::Skip(unsigned long) { return 0x80004001; }
+long CCOFF::XEnumCOFFSymRO::Clone(IEnumCOFFSymRO **) { return 0x80004001; }
+long CCOFF::XEnumCOFFSymRW::Skip(unsigned long) { return 0x80004001; }
+long CCOFF::XEnumCOFFSymRW::Clone(IEnumCOFFSymRW **) { return 0x80004001; }
+long CCOFFSym::XEnumAuxSym::Skip(unsigned long) { return 0x80004001; }
+long CCOFFSym::XEnumAuxSym::Clone(IEnumAuxSym **) { return 0x80004001; }
+long CCOFFSym::XCOFFSymRW::SetType(unsigned short) { return 0x80004001; }
+long CCOFFAuxSym::XCOFFAuxSym::MiscSize(unsigned long *) { return 0x80004001; }
+long CCOFFAuxSym::XCOFFAuxSym::FcnPLineNo(unsigned long *) { return 0x80004001; }
+long CCOFFAuxSym::XCOFFAuxSym::FcnPNextFcn(unsigned long *) { return 0x80004001; }
+long CEnumExternalFilenames::XEnumExternalFilenames2::Clone(IEnumExternalFilenames **) { return 0x80004001; }
+
+// Those without an argument, of which it keeps CMemoryIStream::Revert.
+long CC2::XCOFFObj::BeginOptCaching() { return 0x80004001; }
+long CC2::XCOFFObj::EndOptCaching() { return 0x80004001; }
+
+// And one with five, of which it keeps XObjHandler6::Init.
+long CC2::XObjHandler6::RequestPchSymbol(unsigned short *, unsigned long, unsigned long, FileKind, ILinkDataRO **)
+{
+    return 0x80004001;
+}
 
 // @ 0x102248a0 exact
 long __stdcall CC2::XCOFFObj::QueryInterface(const _GUID &r, void **p)

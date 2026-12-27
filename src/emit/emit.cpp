@@ -15,6 +15,16 @@ struct tagSYMBOL {
     unsigned char flags_36;
 };
 
+struct tagFUNC;
+
+// The functions of an output that needs nothing done (obj_start_b33.cpp). The linker keeps one of those that take their
+// parameters away alike: enop_v for these three, enop_ul_psym_us for the next.
+void enop_func(tagFUNC *) {}
+void enop_psym(tagSYMBOL *) {}
+void enop_psym_pbuf(tagSYMBOL *, DATABUF *) {}
+void enop_ul_psym_bool(unsigned long, tagSYMBOL *, unsigned char) {}
+void enop_ul_psym_psym_pbuf(unsigned long, tagSYMBOL *, tagSYMBOL *, DATABUF *) {}      // one copy with the next
+
 // @ 0x101c1b80 exact
 // Two of the four arguments are passed in registers; the other two are on the stack.
 void __fastcall enop_psym_psym_i_u(tagSYMBOL *, tagSYMBOL *, int, unsigned)
