@@ -24,7 +24,9 @@ public:
     __forceinline unsigned Size() const { return bits & 0xfff; }
     __forceinline unsigned short ShortSize() const { return (unsigned short)bits & 0xfff; }
     __forceinline bool IsBlock() const { return BaseType() == TY_VECTOR || BaseType() == TY_STRUCT; }
-    __forceinline bool IsNonVectorBlock() const { TupleType t(*this); return t.IsBlock() && t.BaseType() != TY_VECTOR; }
+    // The other order than IsBlock: where a third test follows, the original has 6 first, and tests 7 a second time.
+    __forceinline bool IsStructOrVector() const { return BaseType() == TY_STRUCT || BaseType() == TY_VECTOR; }
+    __forceinline bool IsNonVectorBlock() const { TupleType t(*this); return t.IsStructOrVector() && t.BaseType() != TY_VECTOR; }
     __forceinline bool operator==(const TupleType &other) const { return bits == other.bits; }
 };
 
@@ -347,6 +349,7 @@ extern TupleType g_103ea4bc;                            // an int
 extern TupleType g_103ea4cc;                            // no type
 
 __forceinline void *operator new(unsigned, void *p) { return p; }
+extern "C" void _ReadWriteBarrier();
 extern "C" void *__cdecl memset(void *, int, unsigned);
 extern "C" int __cdecl strcmp(const char *, const char *);
 #pragma intrinsic(strcmp)
@@ -997,7 +1000,7 @@ static __forceinline int HasCopiedArgument(Tuple *call)
     return 0;
 }
 
-// @ 0x1014a5a0 open 81% other: with a guessed profile and some registers forced (docs/handoff/1014a5a0) 565 of 599 blocks have the original instructions, 554 also its registers; what is left is listed there
+// @ 0x1014a5a0 open 81% other: with a guessed profile and some registers forced (docs/handoff/1014a5a0) 579 of 600 blocks have the original instructions, 569 also its registers; what is left is listed there
 void RdrFunction(tagILMAP *ilmap, tagTUPSTACK **pstack, tagNODE *node, int nest, tagFUNC *func, int funcKind,
                  tagSYMBOL *funcSym, int thisOffset, tagRICHTYPE *devirtType, long devirtOffset, tagSYMBOL *devirtSym)
 {
@@ -1135,6 +1138,7 @@ void RdrFunction(tagILMAP *ilmap, tagTUPSTACK **pstack, tagNODE *node, int nest,
                     }
                     default:
                         calleeChecked = 0;
+                        _ReadWriteBarrier();        // stored before `callee` is read
                         break;
                     }
                 }
@@ -1153,7 +1157,7 @@ void RdrFunction(tagILMAP *ilmap, tagTUPSTACK **pstack, tagNODE *node, int nest,
             if (!symbol)
                 symbol = IndirectSymbol(callee);
             if ((symbol && IsNoReturn<false>(symbol) && !HasPendingCopy(stack)) ||
-                (state->managed && type.IsBlock() && type.BaseType() != TY_VECTOR)) {
+                (state->managed && type.IsStructOrVector() && type.BaseType() != TY_VECTOR)) {
                 dst = Tuple::MakeTmpVar(type);
                 if (state->managed && type.IsBlock() && !dst->sym->size && size)
                     dst->sym->size = size;
@@ -1260,9 +1264,7 @@ void RdrFunction(tagILMAP *ilmap, tagTUPSTACK **pstack, tagNODE *node, int nest,
             Tuple *function = DefinitionOf(DefinitionOf(last->sym)->src->sym)->src;
             if (HasDefinition(function))
                 function = function->sym->definition->src;
-            helper = function->symbol;
-            if (function->kind == KIND_VAR)
-                helper = function->sym->symbol;
+            helper = function->kind == KIND_VAR ? function->sym->symbol : function->symbol;
             RdrTupStackPop(&args);
         }
         if (call->kind == KIND_CALL) {
@@ -1285,6 +1287,7 @@ void RdrFunction(tagILMAP *ilmap, tagTUPSTACK **pstack, tagNODE *node, int nest,
             MergeTop<0>(&args, &right, &top, 0);
             if (call->get_kind() == KIND_CALL && !ConventionOf(call) && UntypedOf(right->sym->definition))
                 call->convention = 0x1c;
+            _ReadWriteBarrier();                    // `right` is read again here
             AppendSrc<1>(call, right);
         }
         tagTUPSTACK *post = args->postlist;

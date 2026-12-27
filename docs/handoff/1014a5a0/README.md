@@ -3,12 +3,12 @@
 Source: `src/reader/subq_1014a5a0.cpp`. It began as chaosen3's text (#932). `lines.txt` beside this file holds the c2force
 lines of the best build so far: a guessed profile, the 8-aligned frame and the registers found up to now.
 
-| 2026-12-26 17:50 | |
+| 2026-12-26 18:00 | |
 |---|---|
 | size of the original | 9,827 bytes: 8,341 hot, 1,486 cold; 413 branches |
-| blocks with the original's instructions, registers and stack slots left out | 565 of 599 |
-| the same with the original's registers | 554 |
-| the same with the original's stack slots | 461 |
+| blocks with the original's instructions, registers and stack slots left out | 579 of 600 |
+| the same with the original's registers | 569 |
+| the same with the original's stack slots | 471 |
 
 Build it with the lines (from c2scope):
 
@@ -24,7 +24,6 @@ Build it with the lines (from c2scope):
 * A branch of ours that has no partner in the original gets lopsided counts (990 to 10), not 0 to 0.
 * The two switches with a peeled first case: `v@1` and `v@3` with `vflags` 2. `switch@L..` needs the label number of the
   current source, so it changes when the source does. `v@2` switches the profile off; `v@4` adds a range check.
-* When both tests of `a == 6 || a == 7` are rare, they come out in the reverse of the source's order.
 * Where the original falls through forwards into a branch's other arm, that arm was the likelier one in Microsoft's training,
   whatever our own count says. Ten of 349 branches contradicted our count: the tuple pools were mostly empty there, and
   mostly filled in our run. Only with an empty pool on the way straight on does c2 know the pointer to be 0, and make the
@@ -34,9 +33,10 @@ Build it with the lines (from c2scope):
 * Where the inflow of a test is 0, c2 does not weigh it. Two arms that never ran in our count got a small one (`@454`,
   `@1434`): the training must have come there, because the order of the tests for 6 and 7 behind them is the reversed one.
 
-* The copies of `IsBlock` that are inlined behind 0x1014c3e3 and 0x1014c475 had counts of another branch. With the right ones 0x1014c3e3
-  tests 6 before 7, as the original does. Open: the second test for 7 in the cold piece (0x102b50ff, 0x102b54e0) that the original
-  keeps and c2 drops here. The counters `@433`, `@441` and those of `IsNonVectorBlock` (0 or not) do not bring it back.
+* A test for 6 or 7 with a second test for 7 behind it (0x1014c3e3, 0x1014c475): the original keeps both tests for 7. That came with the
+  source order 6, 7 (`IsStructOrVector`) and counts that make 6 the likelier one. With 7 first, c2 leads the first test for 7 past the
+  second one, whatever the counts or the branch status say. The plain tests (`IsBlock`) need the order 7, 6: with 6 first two of them
+  (0x1014a772, 0x102b512d) turn round.
 * Not the counts: `callee` is read again at 0x1014a762 in the original, one block earlier here (0x1014a73a). More calls through the
   arm at 0x1014c406 change nothing there, and fewer calls to symbols break 50 blocks and more.
 * 39 of 165 lines were taken out again because they had come to do harm; `t7580` first and in `eax` is new.
