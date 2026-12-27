@@ -33,22 +33,27 @@ def pick(image, objs, f):
 def start_up(image, objs, f):
     """The function that fills a global when the program starts, `dynamic initializer for 'x'` (??__Ex@@YAXXZ): it has no
     public name, and the compiler names ours after the variable. So it stands for a nameless f that refers to x: the
-    variable of the file with the most of f's references in it or behind it, up to the next one. This only chooses what
-    to compare: every byte and every address of it is checked like those of any other function."""
+    variable of the file with the most of f's references in it or behind it, up to the next one; of several, the one that
+    f refers to last, since a copy reads first and stores then. This only chooses what to compare: every byte and every
+    address of it is checked like those of any other function."""
     ours = {}
     for n, c in objs.functions.items():
         if n.startswith("??__E"):
-            x = n[5:].split("@@")[0]
-            va = target.address_in_name(x) or next((a for m, a in image.addr.items() if m.startswith("?%s@@3" % x)), None)
+            if n[5] == "?":                          # a static member: its whole name stands in there
+                va = image.addr.get(n[5:-len("@@YAXXZ")])
+            else:
+                x = n[5:].split("@@")[0]
+                va = target.address_in_name(x) or next((a for m, a in image.addr.items() if m.startswith("?%s@@3" % x)), None)
             if va:
                 ours[va] = c
-    votes = collections.Counter()
+    votes, last = collections.Counter(), {}
     for r in image.relocs(f.va, f.size):
         below = [va for va in ours if va <= image.dword(r)]
         if below:
             votes[max(below)] += 1
+            last[max(below)] = r
     if votes:
-        return ours[votes.most_common(1)[0][0]]
+        return ours[max(votes, key=lambda va: (votes[va], last[va]))]
     # a constructor that has only one object keeps the address to itself: what is left calls it, and that tells them apart
     for n, c in objs.functions.items():
         calls = [(o, image.addr.get(sym.name)) for o, (kind, sym) in c.rel.items() if kind == objfile.REL32]
