@@ -1,2 +1,2 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-1014a5a0  open  80% other: whole body: the same calls, stores and memory as the original on random inputs in an interpreter; left are the profile (block order, cold pieces, copied tails), registers, slots and the callees whose dead arguments are still passed.
+1014a5a0  open  81% other: with a guessed profile and some registers forced (docs/handoff/1014a5a0) 593 of 600 blocks have the original instructions, 579 also its registers; what is left is listed there
