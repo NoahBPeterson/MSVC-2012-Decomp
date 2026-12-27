@@ -84,8 +84,8 @@ extern AccessControlled<tagFILENAMEMAP *, ValidateNoWorkerWrite> WinmdMap;
 extern IMetaDataDispenserEx *g_103fa950;
 extern IALink *g_103f9984;
 extern int g_103f9990;                  // the runtime is version 1: no generics
-extern "C" const _GUID IID_IMetaDataImport, IID_IMetaDataImport2, MetaDataSetUpdate,
-    _GUID_c8e77f39_3604_4fd4_85cf_38bdeb233ad5;
+extern "C" const _GUID IID_IMetaDataImport, IID_IMetaDataImport2, MetaDataSetUpdate;
+struct __declspec(uuid("c8e77f39-3604-4fd4-85cf-38bdeb233ad5")) IALink3;
 
 unsigned short *IMetaGetAlternativeScopeName(unsigned short *path);
 unsigned short *IMetaGetStrongAssemblyName(tagCILMETASCOPE *scope, unsigned token, int);
@@ -144,7 +144,7 @@ void IMetaOpenImportedScope(tagASSEMBLYLIST *assembly, unsigned short *path)
 
     if (tls_850->flags_398 & 8) {
         IALink3 *link;
-        hr = g_103f9984->QueryInterface(_GUID_c8e77f39_3604_4fd4_85cf_38bdeb233ad5, (void **)&link);
+        hr = g_103f9984->QueryInterface(__uuidof(IALink3), (void **)&link);
         if (hr < 0)
             fatal(0x66, hr);
         hr = link->ImportFileEx(file, 0, 0, 0x1000, &assembly->scope.file, &assembly->scope.assemblyImport,

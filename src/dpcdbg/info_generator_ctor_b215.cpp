@@ -3,6 +3,7 @@
 #include "containers_b215.h"
 
 struct tagSYMBOL;
+struct tagLOCBLK;
 struct ptrInfo;
 class Tuple {
 public:
@@ -79,6 +80,7 @@ public:
     CDbgInfoGenerator(tagFUNC *func, DebugInfoClasses::DebugSOptimizedCodeSymbols *syms);
 protected:
     virtual void CollectBinaryAnnotation();
+    virtual void GenSymDbgInfoForLocBlk(tagLOCBLK *);
 };
 }
 
@@ -108,6 +110,7 @@ public:
     CDPCDbgInfoGenerator(tagFUNC *func, DPCDebugSSymbols *syms);
 protected:
     virtual void CollectBinaryAnnotation();
+    virtual void GenSymDbgInfoForLocBlk(tagLOCBLK *);
 };
 
 // @ 0x1023da00 forced counts entry=0 fill; speed off; frame align on; prio _loc$1 first
