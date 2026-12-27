@@ -23,7 +23,7 @@ struct tagSYM {
 };
 
 // A register operand as the free list hands it out: the base carries the vfptr.
-struct TupleBase {
+struct __declspec(novtable) TupleBase {
     virtual int virtual_function_to_aid_debuggability();
     TupleBase *next;
     int opcode;

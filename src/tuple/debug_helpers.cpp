@@ -1,5 +1,28 @@
 // The tuple subclasses each expose one virtual helper used by the debugger. The value identifies the tuple kind.
 // These never ran while the compiler was profiled: plain /O1 code, `mov eax, id; ret`.
+
+// The base class. No tuple is one, so the original has no table for it and this is not in it; our files name it in the table
+// that the compiler makes for the base while it builds one of the others.
+class Tuple {
+    virtual int virtual_function_to_aid_debuggability();
+};
+int Tuple::virtual_function_to_aid_debuggability() { return 0; }
+
+// The same for classes that stand between Tuple and the others in optimize/{pureexpr,subq_100aca70,rebuildtuples}.cpp and
+// reader/{subq_10148f10,gettuples}.cpp.
+struct TupleBase {
+    virtual int virtual_function_to_aid_debuggability();
+};
+int TupleBase::virtual_function_to_aid_debuggability() { return 0; }
+class TupleHead {
+    virtual int virtual_function_to_aid_debuggability();
+};
+int TupleHead::virtual_function_to_aid_debuggability() { return 0; }
+class ListTuple {
+    virtual int virtual_function_to_aid_debuggability();
+};
+int ListTuple::virtual_function_to_aid_debuggability() { return 0; }
+
 class BlockTuple {
     virtual int virtual_function_to_aid_debuggability();
 };

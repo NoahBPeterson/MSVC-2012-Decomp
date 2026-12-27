@@ -17,6 +17,11 @@ class ValidateNoWorkerWrite;
 template <class T, class Validation> class AccessControlled { public: T value; };
 template <class T, rwlock *&Lock> class LockedAccess { public: T value; };
 
+// Whether DoStartupInits (dll/startup.cpp) has yet to copy the variables as they are at the start.
+extern AccessControlled<int, ValidateNoWorkerWrite> DllFirstTime;
+// @ 0x102fa294 data
+AccessControlled<int, ValidateNoWorkerWrite> DllFirstTime = { 1 };
+
 AccessControlled<HANDLE, ValidateNoWorkerWrite> MainThread;
 AccessControlled<HINSTANCE__ *, ValidateNoWorkerWrite> P2Handle;
 AccessControlled<unsigned long, ValidateNoWorkerWrite> MainThreadId;

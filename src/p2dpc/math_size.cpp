@@ -10,11 +10,7 @@ protected:
     static unsigned GetMathOpPtrToSize(Tuple *);
 };
 
-struct OpcodeInfo {
-    unsigned __int64 flags;
-    char pad[0x10];
-};
-extern OpcodeInfo Intrin_attrs[];
+#include "intrinfo.h"
 
 __declspec(noinline) int sub_102349c0(unsigned short op)
 {

@@ -20,7 +20,7 @@ public:
 namespace std {
 
 template <class T> class allocator {};
-__declspec(noreturn) void _Xlength_error(const char *);
+__declspec(dllimport) __declspec(noreturn) void __cdecl _Xlength_error(const char *);
 
 template <class T, class A>
 class vector {

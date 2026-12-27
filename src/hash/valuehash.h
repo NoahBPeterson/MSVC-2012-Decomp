@@ -27,7 +27,9 @@ enum tagMEMPOOL { MEMPOOL_0 = 0 };
 class Tuple {
 public:
     __forceinline Tuple(unsigned char k) : kind(k) {}
+private:
     virtual int virtual_function_to_aid_debuggability();
+public:
 
     Tuple *next;                                   // 0x4
     unsigned long opcode;                          // 0x8
@@ -90,8 +92,9 @@ public:
 };
 #pragma pack(pop)
 class SymTuple : public Tuple {
-public:
+private:
     virtual int virtual_function_to_aid_debuggability();
+public:
     __forceinline SymTuple() : Tuple(2) {}
 };
 

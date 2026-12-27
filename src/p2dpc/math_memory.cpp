@@ -13,11 +13,7 @@ struct Output {
     std::vector<Tuple *, UTCPoolAllocator<8, Tuple *> > *lines;
 };
 extern TupleType g_103fa598;
-struct OpcodeInfo {
-    unsigned __int64 flags;
-    char pad[0x10];
-};
-extern OpcodeInfo Intrin_attrs[];
+#include "intrinfo.h"
 
 // As in math_size.cpp, LTCG sees the predicates and keeps the opcode in edx.
 __declspec(noinline) int sub_102349c0(unsigned short op)

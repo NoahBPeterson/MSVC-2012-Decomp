@@ -100,7 +100,7 @@ struct SparseWord {                         // a node of a sparse bit vector
     unsigned long bits[2];
     SparseWord *next;
 };
-extern const unsigned long BIT_masks[][2];
+#include "bit_masks.h"
 
 __declspec(noinline) unsigned char SbvTestBit(tagBV *bv, unsigned long bit)
 {
@@ -109,7 +109,7 @@ __declspec(noinline) unsigned char SbvTestBit(tagBV *bv, unsigned long bit)
         n = n->next;
     if (!n || n->firstBit != (bit & ~63))
         return 0;
-    return ((n->bits[0] & BIT_masks[bit & 63][0]) | (n->bits[1] & BIT_masks[bit & 63][1])) != 0;
+    return ((n->bits[0] & BIT_halves[bit & 63][0]) | (n->bits[1] & BIT_halves[bit & 63][1])) != 0;
 }
 
 __declspec(noinline) Tuple *Tuple::FindNext(Tuple *t, unsigned char kind)

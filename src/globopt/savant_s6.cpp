@@ -61,8 +61,10 @@ struct Instruction : Tuple {
     char field_38[8];
 };
 
-extern void *g_1002bad0;
-extern void *g_1002baa8;
+// The tables of virtual functions of other tuples, by their addresses: C++ has no name for one.
+extern void *g_1002bad0, *g_1002baa8;
+#pragma comment(linker, "/alternatename:?g_1002bad0@@3PAXA=??_7SymTuple@@6B@")
+#pragma comment(linker, "/alternatename:?g_1002baa8@@3PAXA=??_7OpTuple@@6B@")
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)

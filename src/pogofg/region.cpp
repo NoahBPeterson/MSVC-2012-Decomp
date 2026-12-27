@@ -5,7 +5,7 @@
 #include "context.h"
 
 typedef unsigned __int64 BitWord;
-extern BitWord BIT_masks[64];
+extern const BitWord BIT_masks[];
 struct tagBV {
     BitWord *words;
 };

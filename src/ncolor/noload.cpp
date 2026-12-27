@@ -35,7 +35,7 @@ struct BlockData {
     char pad[0x30];
 };
 
-extern unsigned __int64 BIT_masks[64];
+extern const unsigned __int64 BIT_masks[];
 #pragma pack(push, 4)
 struct SparseWord {
     unsigned long firstBit;

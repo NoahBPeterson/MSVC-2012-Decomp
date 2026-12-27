@@ -112,7 +112,7 @@ struct SparseWord {                                       // a node of a sparse 
     unsigned long bits[2];
     SparseWord *next;
 };
-extern const unsigned long BIT_masks[][2];
+#include "bit_masks.h"
 
 __declspec(noinline) unsigned char SbvTestBit(tagBV *bv, unsigned long bit)
 {
@@ -121,7 +121,7 @@ __declspec(noinline) unsigned char SbvTestBit(tagBV *bv, unsigned long bit)
         n = n->next;
     if (!n || n->firstBit != (bit & ~63))
         return 0;
-    return ((n->bits[0] & BIT_masks[bit & 63][0]) | (n->bits[1] & BIT_masks[bit & 63][1])) != 0;
+    return ((n->bits[0] & BIT_halves[bit & 63][0]) | (n->bits[1] & BIT_halves[bit & 63][1])) != 0;
 }
 
 __declspec(noinline) Tuple *RegFindInDstList(tagSYM *sym, Tuple *t)
@@ -671,7 +671,7 @@ static __forceinline bool JoinNeighbour(tagBLOCK *block, tagDEFLIST *groups, int
     return false;
 }
 
-// @ 0x101b9970 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,21,22,23,24,25,26,27,28,29,20,30,31,32,33,34,35,36,37,38,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,39,40,41,42,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86; corder _regs$1$5517 < _block$1$5528 < _block$1$5538 < _count$1$5523 < _groups$1$5521 < _bv$1$5542
+// @ 0x101b9970 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,21,22,23,24,25,26,27,28,29,20,30,31,32,33,34,35,36,37,38,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,39,40,41,42,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86; corder _regs$1$5520 < _block$1$5531 < _block$1$5541 < _count$1$5526 < _groups$1$5524 < _bv$1$5545
 void __fastcall InsertAdditionalSplits(tagFUNC *func, tagBV *regs, tagBV *available)
 {
     tagDEFLIST *groups = 0;

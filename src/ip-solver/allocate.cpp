@@ -16,7 +16,7 @@ public:
 // Something only the main thread may write: a guarded pointer.
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<CallGraph *, ValidateNoWorkerWrite> CallGraphInstance;
-extern AccessControlled<InterProceduralSolver::CallGraphPass *, ValidateNoWorkerWrite> GlobalCallGraphPass;
+namespace InterProceduralSolver { extern AccessControlled<CallGraphPass *, ValidateNoWorkerWrite> GlobalCallGraphPass; }
 char *getmem(unsigned, unsigned);
 
 // One object of the class, from the pool; nothing when the pool is empty.
@@ -37,5 +37,5 @@ template InterProceduralSolver::CallGraphPass *Allocate<43, InterProceduralSolve
 void RunAfterBottomUpPassInitialize()
 {
     if (CallGraphInstance.value)
-        GlobalCallGraphPass.value = Allocate<43, InterProceduralSolver::CallGraphPass>(CallGraphInstance);
+        InterProceduralSolver::GlobalCallGraphPass.value = Allocate<43, InterProceduralSolver::CallGraphPass>(CallGraphInstance);
 }

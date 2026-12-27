@@ -1,6 +1,9 @@
 // Lowering: making a temporary register operand.
 #include "fleet/lower_main.h"
 
+// The table of virtual functions of RegTuple, by its address: C++ has no name for it.
+#pragma comment(linker, "/alternatename:?g_1002bad4@@3DA=??_7RegTuple@@6B@")
+
 // @ 0x10046c20 forced 0,1,3/2
 Tuple * __fastcall LoMakeTmpVarReg(TupleType type)
 {

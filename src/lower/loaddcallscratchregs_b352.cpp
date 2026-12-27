@@ -94,7 +94,9 @@ public:
 
     __forceinline Tuple() {}
     __forceinline Tuple(unsigned char k) { kind = k; }
-    virtual void unknown_0();
+private:
+    virtual int virtual_function_to_aid_debuggability();
+public:
     static Tuple *__fastcall MakeIntConst(TupleType type, __int64 value);
     static Tuple *__fastcall FindUse(Tuple *t, Tuple **out);
     static Tuple *__fastcall ReplaceSrc(Tuple *t, Tuple *src, Tuple *with);
@@ -247,7 +249,9 @@ template<int Loop> static __forceinline bool Defines(Tuple *t, tagSYM *reg)
 class RegSetTuple : public Tuple {
 public:
     __forceinline RegSetTuple() : Tuple(0xa) { field_e |= 1; }
-    virtual void unknown_0();
+private:
+    virtual int virtual_function_to_aid_debuggability();
+public:
     static __forceinline void *operator new(unsigned size)
     {
         FreeTuple *p = (FreeTuple *)State()->freeTuples[0x28];

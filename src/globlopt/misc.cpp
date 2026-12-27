@@ -46,19 +46,6 @@ void __fastcall LoptOptimizeLandingPadPhase2(tagLOOP *loop, tagFUNC *fn)
     GoptOptimizeBlock(blk, fn);
 }
 
-Tuple *__fastcall LoptMakeIVorRC(TupleType type, const Tuple *a, const Tuple *b);
-void __fastcall LoptReInitRC(Tuple *t, tagLOOP *loop);
-
-// 0x101a6210 ?LoptLftrMakeRC@@YIPAVTuple@@VTupleType@@KPAV1@1PAUtagLOOP@@@Z: old-style const
-// mangling; not marked.
-Tuple *__fastcall LoptLftrMakeRC(TupleType type, Tuple * const a, Tuple * const b, tagLOOP *loop)
-{
-    Tuple *r = LoptMakeIVorRC(type, a, b);
-    if (r->field_24 != ((void *&)tlsContext.tls_ddd4))
-        LoptReInitRC(r, loop);
-    return r;
-}
-
 unsigned char __fastcall LoptIsLoopLiveOut(Tuple *t);
 struct LoopUse {
     LoopUse *next;

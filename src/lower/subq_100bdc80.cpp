@@ -10,6 +10,10 @@ inline void *__cdecl operator new(unsigned, void *p) { return p; }
 char *getmem(unsigned pool, unsigned size);
 unsigned long MapOpcode(unsigned long opcode);
 
+struct CContext;
+class Tuple;
+class TupleType;
+static __forceinline Tuple *PhysReg(CContext *state, unsigned long op, unsigned long number, TupleType type);
 enum TyBaseType { TyInt = 1 };
 enum TyFEAlign { TyAlignDefault };
 class TupleType {
@@ -22,6 +26,8 @@ public:
     __forceinline unsigned short Size() const { return bits & 0xfff; }
     // noalias: it keeps neither address, as the original's whole-program link knew.
     __declspec(noalias) static bool EquivType(const TupleType &, const TupleType &);
+private:
+    friend Tuple *PhysReg(CContext *, unsigned long, unsigned long, TupleType);
     void Init(TyBaseType, unsigned short, TyFEAlign);
 };
 
@@ -191,7 +197,7 @@ static __forceinline int In(unsigned char kind, int kinds)
     return found;
 }
 
-// @ 0x100bdc80 forced 0,1,2,3,4,5,10,27,28,30,31,33,34,36,35,6,9,7,8,15,23,25,26,29/11,12,24,13,14,16,17,19,18,20,21,22,32; frame align pad; cwidth $T4315 8
+// @ 0x100bdc80 forced 0,1,2,3,4,5,10,27,28,30,31,33,34,36,35,6,9,7,8,15,23,25,26,29/11,12,24,13,14,16,17,19,18,20,21,22,32; frame align pad; cwidth $T4325 8
 Tuple *LoLowerCall(Tuple *call)
 {
     CContext *state = &tlsContext;     // the original keeps its address in a register all through

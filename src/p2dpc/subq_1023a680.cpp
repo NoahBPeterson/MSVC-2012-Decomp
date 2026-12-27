@@ -8,7 +8,7 @@
 
 namespace std {
 
-void _Xlength_error(const char *);
+__declspec(dllimport) void __cdecl _Xlength_error(const char *);
 
 template<class T> class sub_match {
 public:

@@ -7,7 +7,9 @@
 #include "pool.h"
 #include "imports.h"
 
-extern char g_1001b1dc[];                                // basic_stringbuf<unsigned short, ..., pool 8>::vftable
+// The table of virtual functions of basic_stringbuf<unsigned short, ..., pool 8>, by its address: C++ has no name for it.
+extern char g_1001b1dc[];
+#pragma comment(linker, "/alternatename:?g_1001b1dc@@3PADA=??_7?$basic_stringbuf@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$07G@@@std@@6B@")
 
 namespace std {
     template <class _Elem> struct char_traits;
