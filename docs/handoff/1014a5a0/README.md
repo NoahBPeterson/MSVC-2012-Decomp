@@ -1,15 +1,17 @@
 # RdrFunction (0x1014a5a0): state of the work
 
-Source: `src/reader/subq_1014a5a0.cpp`. It began as chaosen3's text (#932). Nobody holds a claim on it since 2026-12-26 20:12 CST: whoever
-wants to finish it can go on from here. `lines.txt` beside this file holds the c2force
-lines of the best build so far: a guessed profile, the 8-aligned frame and the registers found up to now.
+Source: `src/reader/subq_1014a5a0.cpp`. It began as chaosen3's text (#932); NoahBPeterson took it to 593 of 600 blocks (#947).
+RedWatchWanderer holds it since 2026-12-27 and goes on from there. `lines.txt` beside this file holds the c2force lines of the best build so far.
 
-| 2026-12-26 20:12 CST | |
-|---|---|
-| size of the original | 9,827 bytes: 8,341 hot, 1,486 cold; 413 branches |
-| blocks with the original's instructions, registers and stack slots left out | 593 of 600 |
-| the same with the original's registers | 579 |
-| the same with the original's stack slots | 514 |
+| 2026-12-27 02:30 UTC | state of #947 | now |
+|---|---|---|
+| size (the original: 9,827 bytes, 8,341 hot, 1,486 cold; 413 branches) | 9,925 | 9,881 |
+| blocks with the original's instructions, registers and stack slots left out | 628 of 638 | 634 of 638 |
+| the same with the original's registers and stack slots | 604 | 635 |
+
+These figures are of another measure than the ones before (593 / 579 / 514 of 600 for the state of #947): it cuts the blocks finer. The
+two have not been compared block by block, and the two rows of the table are counted separately, so the second can be the higher one.
+A measure that pairs blocks by their contents does not see a branch that leads to the wrong place; those are listed under "What is left".
 
 Build it with the lines (from c2scope):
 
@@ -67,25 +69,36 @@ The link sees the callees. Four things in the original follow from that:
 
 ## What is left
 
-The 6 blocks whose instructions still differ:
+* **0x1014be56**: `mov eax, esi` .. `push eax` in the original, `push esi` in ours. About 30 spellings of the size argument were tried.
+  Nearest: `(short)resultType.Size()` gives `movsx eax, si` at that place.
+* Four branches lead to another place than in the original. For 0x1014b625, 0x102b54e3 and 0x1014c4ce it is a second copy of the same code,
+  for 0x1014c301 a `test ecx, ecx` more on the way. They look like shared tails; not proved.
+* The order of the blocks. No `layout` line yet, and nothing is proved.
 
-    1014a5a0 1014b168 1014ba82 1014be56 1014c16a 1014c567
+0x1014a711, 0x1014c45e and 102b5256 count as different in some measures, but only a name is written in another way there.
 
-102b5256 counts as different too, but only the name of a table is written in another way there.
+New on 2026-12-27:
 
-**Start here: four finds by RedWatchWanderer** (#947, 2026-12-27 02:02 UTC), measured on the state before this one (f038fddd). They are
-not in the source or in `lines.txt` yet. In that state they mend 1014a5a0, 1014afd6, 1014b168 and 1014ba82 and break nothing:
+* The entry (0x1014a5a0): the declarations stand in the order `object`, `isVoid`, `calleeChecked`. `calleeChecked` gets its 0 in `eax`, and
+  every `mov [m], 0` behind it becomes `mov [m], eax`.
+* The constructor arm (0x1014b168): the pointer type is read through a local, `reader`; `prio .. last` for one temporary.
+* The virtual-call arm (0x1014ba82): `prio .. last` for `tableType` and `objectType` in place of two `spill` lines. A `spill` makes c2 take a
+  register from another value by force; placed last, the two find none and go to the stack.
+* `HasPendingCopy` (0x1014c53c, 0x1014c567, 0x102b50f5): `KindOf(t) == KIND_INTRINSIC` in place of `t->kind`. The kind then has a register of its own in
+  the block of the test, the flag's piece in `eax` stops inside that block, `NColRangesCover` answers 0 where it answered 1 (measured), and
+  `found` takes `esi` from `stack`. No line is needed for it. The helper's own counters move: `@9` to `@13`, `@17` to `@21`, `@21` to `@25`.
+* `SkipToMustRunPost` (0x1014c2a0): a leaf of kind 0 goes straight to the next one, it does not reach the test for 6. The source had that wrong
+  before, and a comparison of block contents does not show it.
+* Stack slots: one `corder` pair (two values with 15 uses each, a tie) and three `slot` lines. The long `corder` line was refused as a whole.
+* 18 `reg`, `prio` and `spill` lines had no effect any more and are gone.
 
-1. The entry is exact when the declarations stand in the order `object`, `isVoid`, `calleeChecked`. `calleeChecked` gets its 0 in `eax`,
-   and c2 then turns every `mov [m], 0` behind it into `mov [m], eax`.
-2. 0x1014ba82: `prio F _tableType$1 last` and `prio F _objectType$1 last` in place of the two `spill` lines.
-3. 0x1014b168: `ReaderState *reader = &tls_0.reader; RdrAddCvts(&right, reader->pointerType, &stack->tail);`, and `prio F t7856 last`
-   in place of `reg F t7800#1 ebx`. The other temporaries in `lines.txt` then move by -2 (t7610, t7552, t7493).
-4. `reg F t7662#2 edx` (0x1014b9ba), and `prio F s8994 last` (0x1014afb9, 0x1014afd6, 0x1014b02a).
+## The lines, by kind
 
-This state changed the counts and the places in the queue since then, so the numbers may have to be found again.
+`lines.txt`: 88 `counts`, 14 `prio`, 12 `reg`, 4 `conv`, 3 `slot`, 1 `corder`, 1 `frame`; no `spill`, no `layout`, no flow line.
+Of the counts these are known to be chosen, not measured: `@369`/`@370` (a call that returns nothing: 1%, measured 25.7%) and the small inflow at `@454` and
+`@1434`, both explained in this file; and those of `HasPendingCopy`'s loop. The others were taken over from #947 and not measured again here.
 
-New in this state (20:12 CST):
+Earlier, 2026-12-26 20:12 CST:
 
 * Nearly all guessed counts (99:1) are replaced by measured ones. They did harm in one place above all: the *outer* test of an inlined
   helper. In `if (IsKind(x, 6))` the test inside `IsKind` has one pair and the `if` around the call has its own (`HasDefinition@5` false,
@@ -118,17 +131,6 @@ value is loaded again):
 
 Next to look at, with what is known:
 
-* `HasPendingCopy` (0x1014c316, 0x1014c53c to 0x1014c567, 0x102b50de, 0x102b50f5). The original has `s` in `edx`, `t` in `ecx` and the flag `found` in `esi`,
-  taken from `stack`, which is read again behind the loop. `lines.txt` has `prio F _t$1#6 447`: `found` gets `edx`, and `t`, placed last, takes
-  `esi` from `stack`. So the instructions are right and three registers are exchanged. Without that line the registers of 7 blocks are
-  right, `found` is in `eax`, and 0x1014c53c and 0x102b50f5 differ (591 blocks, 586 with registers, 521 with slots).
-  What has to happen: `t` and `s` are placed first, then `found`, and `found` steals `esi`. c2 steals only when the coverage of the best
-  free register is "lousy" (`NColIsLousyCoverage`). `eax` is free for `found` but for the block with the compare with 0xde. A gap that is a
-  whole block does not count as lousy (`NColRangesCover`); a gap that begins *inside* a block does (`stopsInside`,
-  `src/ncolor/copycluster.cpp`). So the constant 0xde may have to be made before the intrinsic's number is loaded, as a value parameter of
-  an inlined helper would do it (`IsIntrinsic(t, 0xde)`). That spelling brings 0x1014c53c and 0x102b50f5 right, but it changes the
-  numbers of the temporaries, and with the old numbers in `lines.txt` 28 other blocks break. It was not followed up. Other counts for the loop
-  change nothing here.
 * A read of a global switch moves in front of a store when the member is read directly; read through the class's operator
   it stays (0x1014b143, 0x1014bd5b, 0x1014c015). Two places are written so. Written so everywhere, c2 drops the profile: each call of
   the operator takes four counters, and the numbers behind it shift. Not tried again since.
@@ -149,8 +151,8 @@ Next to look at, with what is known:
    The loop over the post list (0x1014c246 to 0x1014c307) came right by order alone: the counter `pass` and `leafKind` first,
    `sym` before `kind`, `leaf` before the tuple pointer `t`.
    Open in the instructions: `leaf = right` in the argument loop is read one block early (0x1014ad29, 0x1014b37f; not the counts,
-   not a shared value or a code move that can be switched off); the size at 0x1014be5d is copied to `eax` before the push.
-2. Stack slots.
+   not a shared value or a code move that can be switched off).
+2. Stack slots: done, see above.
 3. The order of the blocks. A `layout` line with the original's order is accepted (675 blocks) and gave 8,301 of 8,341 bytes in
    the main piece and 1,483 of 1,486 in the cold one when it was tried at 458 blocks. It is not in `lines.txt` yet, because
    its numbers change with every other line.
