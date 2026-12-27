@@ -92,11 +92,11 @@ extern TupleType g_103fa89c;
 typedef std::vector<Tuple *, UTCPoolAllocator<8, Tuple *> > BaseVector;
 
 // The third argument of these is not used.
-Tuple *__fastcall sub_10254da0(BaseVector &, Tuple *, int, int, int);
-Tuple *__fastcall sub_10254e90(BaseVector &, Tuple *, int, int, int);
-Tuple *__fastcall sub_10178da0(BaseVector &, Tuple *, int, int, int);
+Tuple *sub_10254da0(BaseVector &, Tuple *, Tuple *, int, int);
+Tuple *sub_10254e90(BaseVector &, Tuple *, Tuple *, int, int);
+Tuple *sub_10178da0(BaseVector &, Tuple *, Tuple *, int, int);
 
-// @ 0x101777d0 forced 0,9,10,11,12,13,1,3,4,5,6,7/2,8; conv ?MakeTmpIntrinsic@Tuple@@SIPAV1@GVTupleType@@P6IXPAV1@1@Z1@Z dead=2; conv ?match@VectorOpcodeTable@@QBEGKVTupleType@@0HW4ISA_AVAILABILITY@@@Z dead=0,5; conv ?sub_10254da0@@YIPAVTuple@@AAV?$vector@PAVTuple@@V?$UTCPoolAllocator@$07PAVTuple@@@@@std@@PAV1@HHH@Z dead=2,4; conv ?sub_10254e90@@YIPAVTuple@@AAV?$vector@PAVTuple@@V?$UTCPoolAllocator@$07PAVTuple@@@@@std@@PAV1@HHH@Z dead=2; conv ?sub_10178da0@@YIPAVTuple@@AAV?$vector@PAVTuple@@V?$UTCPoolAllocator@$07PAVTuple@@@@@std@@PAV1@HHH@Z dead=2; reg t406 edx; reg t407 eax; spill _offset$1
+// @ 0x101777d0 forced 0,9,10,11,12,13,1,3,4,5,6,7/2,8; conv ?MakeTmpIntrinsic@Tuple@@SIPAV1@GVTupleType@@P6IXPAV1@1@Z1@Z dead=2; conv ?match@VectorOpcodeTable@@QBEGKVTupleType@@0HW4ISA_AVAILABILITY@@@Z dead=0,5; conv ?sub_10254da0@@YIPAVTuple@@AAV?$vector@PAVTuple@@V?$UTCPoolAllocator@$07PAVTuple@@@@@std@@PAV1@1HH@Z dead=2,4; conv ?sub_10254e90@@YIPAVTuple@@AAV?$vector@PAVTuple@@V?$UTCPoolAllocator@$07PAVTuple@@@@@std@@PAV1@1HH@Z dead=2; conv ?sub_10178da0@@YIPAVTuple@@AAV?$vector@PAVTuple@@V?$UTCPoolAllocator@$07PAVTuple@@@@@std@@PAV1@1HH@Z dead=2; reg t406 edx; reg t407 eax; spill _offset$1
 Tuple *__fastcall VECT_CgMdLoadNoncontiguous(BaseVector &bases, Tuple *t, int width,
                                              int pair_width, int stride, ISA_AVAILABILITY isa)
 {

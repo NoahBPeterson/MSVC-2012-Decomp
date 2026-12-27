@@ -1,9 +1,11 @@
 // build: /O1
 // Pool allocations of DPC helper objects.
 #include <new>
+#include <map>
+#include "pool.h"
 
 char *__fastcall getmem(unsigned pool, unsigned size);
-void *sub_10226870();
+typedef std::map<unsigned, unsigned, std::less<unsigned>, UTCPoolAllocator<0, std::pair<unsigned, unsigned> > > NumberMap;
 template<int Pool, class T> T *Allocate();
 template<int Pool, class T> T *AllocateArray(unsigned);
 
@@ -13,7 +15,7 @@ struct HLSLCodeSegLoc { int field_0[5]; };
 
 class GroupSharedSymMap {
 public:
-    void *field_0;
+    NumberMap *field_0;
     GroupSharedSymMap();
 };
 struct Tuple;
@@ -30,7 +32,7 @@ template<> GroupSharedSymMap *Allocate<0, GroupSharedSymMap>()
     GroupSharedSymMap *p = (GroupSharedSymMap *)getmem(0, 4);
     if (p) {
         p->field_0 = 0;
-        p->field_0 = sub_10226870();
+        p->field_0 = Allocate<0, NumberMap>();
     } else {
         p = 0;
     }

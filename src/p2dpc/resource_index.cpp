@@ -1,9 +1,10 @@
 // build: ltcg /EHs-c-
-// The last number of the ptrInfo record that a map holds for a key.
+// The symbol of the resource that a map holds for a tag.
 #include <map>
 #include "pool.h"
 
-struct ptrInfo { int v[9]; };
+struct tagSYM;
+struct ptrInfo { int field_0[8]; tagSYM *sym; };
 typedef std::map<unsigned int, ptrInfo, std::less<unsigned int>,
     UTCPoolAllocator<0, std::pair<unsigned int, ptrInfo> > > ptrInfoMap;
 
@@ -12,9 +13,9 @@ typedef std::map<unsigned int, ptrInfo, std::less<unsigned int>,
 bool IsEnd(const ptrInfoMap *, const ptrInfoMap::const_iterator &);
 
 // @ 0x10234300 exact
-int sub_10234300(unsigned int key, ptrInfoMap *infos)
+tagSYM *sub_10234300(unsigned int key, ptrInfoMap *infos)
 {
     ptrInfoMap::const_iterator it = infos->find(key);
     __assume(!IsEnd(infos, it));
-    return it->second.v[8];
+    return it->second.sym;
 }

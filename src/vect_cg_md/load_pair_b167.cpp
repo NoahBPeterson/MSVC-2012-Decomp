@@ -1,5 +1,8 @@
 // Loads the two elements of a vector from separate places and puts them together: one function for each kind of
 // element, all called from VECT_CgMdLoadNoncontiguous. The third argument is not used.
+#include <vector>
+#include "pool.h"
+
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 struct tagSYM;
@@ -51,11 +54,7 @@ public:
     static Tuple *MakeSymSet(unsigned);
     static Tuple *MakeIndir(unsigned long, TupleType, tagSYM *, long, Tuple *, Tuple *, unsigned, unsigned char);
 };
-// The start of std::vector<Tuple *, UTCPoolAllocator<8, Tuple *> >.
-struct TupleVector {
-    Tuple **first, **last, **end;
-    Tuple *&operator[](unsigned i) { return first[i]; }
-};
+typedef std::vector<Tuple *, UTCPoolAllocator<8, Tuple *> > TupleVector;
 TupleType VECT_CgVectorizeType(TupleType type, int width, TupleType *scalar);
 unsigned ItfNewPAS(unsigned, long, unsigned);
 // Copies the type out of the call's result, which then stays in memory until its first use.
@@ -71,7 +70,7 @@ extern const TupleType g_103fa884;      // a vector of two doubles
 
 // @ 0x10254da0 forced conv ?MakeTmpIntrinsic@Tuple@@SIPAV1@GVTupleType@@PAV1@P6IX11@Z1@Z dead=3; conv ?MakeTmpIntrinsic@Tuple@@SIPAV1@GVTupleType@@PAV1@1P6IX11@Z1@Z dead=4; frame align pad
 // Two doubles.
-void sub_10254da0(TupleVector &bases, Tuple *t, Tuple *, int width, int)
+Tuple *sub_10254da0(TupleVector &bases, Tuple *t, Tuple *, int width, int)
 {
     int count = *(volatile int *)&width;     // read before the call's other arguments: `vector` then takes its slot
     TupleType vector(Same(VECT_CgVectorizeType(t->type, count, 0)));
@@ -81,12 +80,12 @@ void sub_10254da0(TupleVector &bases, Tuple *t, Tuple *, int width, int)
     high = Tuple::MakeTmpIntrinsic(0x201, vector, high->dst, Tuple::InsertBefore, t);
     low = Tuple::MakeTmpUnary(0x50d, vector, low->dst, Tuple::InsertBefore, t);
     high = Tuple::MakeTmpUnary(0x50d, vector, high->dst, Tuple::InsertBefore, t);
-    Tuple::MakeTmpIntrinsic(0x1ec, vector, low->dst, high->dst, Tuple::InsertBefore, t);
+    return Tuple::MakeTmpIntrinsic(0x1ec, vector, low->dst, high->dst, Tuple::InsertBefore, t);
 }
 
-// @ 0x10254e90 forced conv ?MakeTmpIntrinsic@Tuple@@SIPAV1@GVTupleType@@PAV1@P6IX11@Z1@Z dead=3; conv ?MakeTmpIntrinsic@Tuple@@SIPAV1@GVTupleType@@PAV1@1P6IX11@Z1@Z dead=4; frame align pad; reg t503 edx; reg t495 edx; reg t496 eax
+// @ 0x10254e90 forced conv ?MakeTmpIntrinsic@Tuple@@SIPAV1@GVTupleType@@PAV1@P6IX11@Z1@Z dead=3; conv ?MakeTmpIntrinsic@Tuple@@SIPAV1@GVTupleType@@PAV1@1P6IX11@Z1@Z dead=4; frame align pad; reg t499 edx; reg t491 edx; reg t492 eax
 // Two integers of 4 bytes.
-void sub_10254e90(TupleVector &bases, Tuple *t, Tuple *, int width, int stride)
+Tuple *sub_10254e90(TupleVector &bases, Tuple *t, Tuple *, int width, int stride)
 {
     TupleType type = t->type;
     int count = *(volatile int *)&width;     // read before the call's other arguments: `vector` then takes its slot
@@ -103,12 +102,12 @@ void sub_10254e90(TupleVector &bases, Tuple *t, Tuple *, int width, int stride)
     Tuple *high = Tuple::MakeTmpIntrinsic(0x2f6, vector, value->dst, Tuple::InsertBefore, t);
     low = Tuple::MakeTmpUnary(0x50d, vector, low->dst, Tuple::InsertBefore, t);
     high = Tuple::MakeTmpUnary(0x50d, vector, high->dst, Tuple::InsertBefore, t);
-    Tuple::MakeTmpIntrinsic(0x307, vector, low->dst, high->dst, Tuple::InsertBefore, t);
+    return Tuple::MakeTmpIntrinsic(0x307, vector, low->dst, high->dst, Tuple::InsertBefore, t);
 }
 
-// @ 0x10178da0 forced conv ?MakeIntrinsic@Tuple@@SIPAV1@GVTupleType@@PAV1@111P6IX11@Z1@Z dead=6; frame align pad; reg t377 edx; reg t386 edx; order 1 4 < 1
+// @ 0x10178da0 forced conv ?MakeIntrinsic@Tuple@@SIPAV1@GVTupleType@@PAV1@111P6IX11@Z1@Z dead=6; frame align pad; reg t370 edx; reg t379 edx; order 1 4 < 1
 // Two integers of 8 bytes.
-void sub_10178da0(TupleVector &bases, Tuple *t, Tuple *, int width, int stride)
+Tuple *sub_10178da0(TupleVector &bases, Tuple *t, Tuple *, int width, int stride)
 {
     int count = *(volatile int *)&width;     // read before the call's other arguments: `vector` then takes its slot
     TupleType vector(Same(VECT_CgVectorizeType(t->type, count, 0)));
@@ -121,5 +120,5 @@ void sub_10178da0(TupleVector &bases, Tuple *t, Tuple *, int width, int stride)
     Tuple *low = Tuple::MakeTmpUnary(0x50d, vector, result, Tuple::InsertBefore, t);
     address = LoadCopy(bases, 1, t);
     memory = Tuple::MakeSymSet(ItfNewPAS(t->src->field_28, stride, t->type.Size()));
-    Tuple::MakeIntrinsic(0x2a9, g_103fa884, result, low->dst, address->dst, memory, Tuple::InsertBefore, t);
+    return Tuple::MakeIntrinsic(0x2a9, g_103fa884, result, low->dst, address->dst, memory, Tuple::InsertBefore, t);
 }

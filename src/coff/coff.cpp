@@ -23,6 +23,11 @@ struct tagMOD {
     unsigned char flags;
 };
 
+// Nothing to do for an object file. The linker keeps one empty function, enop_v, for these and those of emit.obj.
+struct DATABUF;
+void coff_entry(tagSYMBOL *, DATABUF *) {}
+void coff_entryend(tagSYMBOL *) {}
+
 // @ 0x101b64e0 exact
 unsigned short __fastcall coff_type(tagSYMBOL *s)
 {

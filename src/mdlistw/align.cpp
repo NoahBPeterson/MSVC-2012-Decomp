@@ -21,6 +21,9 @@ void __fastcall WvmMdPrintOrg(long origin)
     tlsContext.column += LiPrint("%d", origin);
 }
 
+// Nothing to do: one copy with enop_v.
+void WvmMdModuleEnd() {}
+
 // @ 0x101f49c0 exact
 
 void __fastcall WvmMdModuleBegin(unsigned short *name)

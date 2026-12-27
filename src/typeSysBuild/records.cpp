@@ -104,6 +104,20 @@ const lfVftable *PdbTRP::GetVftableRecord(unsigned id)
     return (const lfVftable *)GetTypeRecord(id, &size);
 }
 
+// Only the reader of a module's own records has anything to do before and after. The linker keeps one empty function for
+// these four, enop_v.
+void PdbTRP::StartReadingVftableRecords() {}
+void PdbTRP::EndReadingVftableRecords() {}
+void MergedTRP::StartReadingVftableRecords() {}
+void MergedTRP::EndReadingVftableRecords() {}
+
+// Never called: one copy with VECT_CgMdTranslateSet64, which is just as impossible.
+const lfVftable *MergedTRP::GetVftableRecord(unsigned)
+{
+    __debugbreak();
+    __assume(0);
+}
+
 // @ 0x10135d00 forced 0,1,2,4,3
 void ILTRP::EndReadingVftableRecords()
 {
@@ -112,6 +126,10 @@ void ILTRP::EndReadingVftableRecords()
     if (hasPchRecords)
         pchStream->cursor = pchStart;
 }
+
+// The merger compares a reader's function with this one before it calls it (the profile predicted that), and C++ has no way to
+// write the address of a virtual function. So those files call it sub_10131d90, and the linker is told which one that is.
+#pragma comment(linker, "/alternatename:?sub_10131d90@@YAPBUlfEasy@@XZ=?GetTypeRecord@ILTRP@TypeSystem@@UAEPBUlfEasy@@IPAH@Z")
 
 // @ 0x10131d90 exact
 const lfEasy *ILTRP::GetTypeRecord(unsigned id, int *size)
