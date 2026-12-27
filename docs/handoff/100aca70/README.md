@@ -5,7 +5,7 @@ proven. State of `src/optimize/subq_100aca70.cpp` with `lines.txt` forced, built
 
 | blocks with the original's instructions | also its registers and stack slots | bytes |
 |---|---|---|
-| 470 of 473 | 470 | 8563 of 8,555 |
+| 473 of 473 | 473 | 8551 of 8,555 |
 
 A block is what stands between two jump targets or jumps of the original. Both flow graphs are walked in step from the
 entry, so block order and copied endings do not count. The two block numbers come from two walks, one that ignores
@@ -24,7 +24,10 @@ the second number can be the greater one. It does not mean that a block has the 
   weighs a block by coarse steps of the hottest count, and with 696 it gives up another register at 0x100adccc. Six numbers of
   `CanSkipConvert` are chosen as well: `c1@93`/`c1@94` are 1 and 0 for the measured 1 and 2, `c1@129`/`c1@130` are 0 and 1
   for 2 and 1, and `c1@45`/`c1@46`, which had no numbers, are 1 and 0. They only decide which side of three rare tests
-  (0x100ae0eb, 0x100ae27d, 0x102af562) gets the jump of its own. `v@1` and `vflags` are the
+  (0x100ae0eb, 0x100ae27d, 0x102af562) gets the jump of its own. The two tests of the line with `FoldRelation`
+  leave no jump of their own, so nothing was measured for them. `@1473`/`@1474` are 1 and 550, as the jumps around them
+  say. `@1481`/`@1482` are 2 and 548; the jumps around them say 4 and 546, but then the second test of `relation` in
+  `FoldRelation` counts as mostly taken, and c2 does not share the load in front of 0x100add25 between the two tests. `v@1` and `vflags` are the
   values the two `switch`es with peeled cases saw.
   `bi@N.0=0:0:0` marks a loop that the original tests at its head only (it jumps back to one test).
 * `frame`: the original aligns its stack (`and esp, -8`).
@@ -46,5 +49,5 @@ The body of `_FMdiv` is a stand-in (the real one, src/fmath/real.cpp, writes the
 Blocks that differ:
 
 ```
-100add1f 100add22 100ae0ca
+
 ```
