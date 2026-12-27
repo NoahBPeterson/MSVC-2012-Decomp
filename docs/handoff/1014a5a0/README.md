@@ -1,14 +1,15 @@
 # RdrFunction (0x1014a5a0): state of the work
 
-Source: `src/reader/subq_1014a5a0.cpp`. It began as chaosen3's text (#932). `lines.txt` beside this file holds the c2force
+Source: `src/reader/subq_1014a5a0.cpp`. It began as chaosen3's text (#932). Nobody holds a claim on it since 2026-12-26 20:12 CST: whoever
+wants to finish it can go on from here. `lines.txt` beside this file holds the c2force
 lines of the best build so far: a guessed profile, the 8-aligned frame and the registers found up to now.
 
-| 2026-12-26 19:42 | |
+| 2026-12-26 20:12 CST | |
 |---|---|
 | size of the original | 9,827 bytes: 8,341 hot, 1,486 cold; 413 branches |
-| blocks with the original's instructions, registers and stack slots left out | 590 of 600 |
-| the same with the original's registers | 582 |
-| the same with the original's stack slots | 516 |
+| blocks with the original's instructions, registers and stack slots left out | 593 of 600 |
+| the same with the original's registers | 579 |
+| the same with the original's stack slots | 514 |
 
 Build it with the lines (from c2scope):
 
@@ -66,12 +67,38 @@ The link sees the callees. Four things in the original follow from that:
 
 ## What is left
 
-The 9 blocks whose instructions still differ:
+The 6 blocks whose instructions still differ:
 
-    1014a5a0 1014afd6 1014b168 1014ba82 1014be56 1014c16a
-    1014c53c 1014c567 102b50f5
+    1014a5a0 1014b168 1014ba82 1014be56 1014c16a 1014c567
 
 102b5256 counts as different too, but only the name of a table is written in another way there.
+
+**Start here: four finds by RedWatchWanderer** (#947, 2026-12-27 02:02 UTC), measured on the state before this one (f038fddd). They are
+not in the source or in `lines.txt` yet. In that state they mend 1014a5a0, 1014afd6, 1014b168 and 1014ba82 and break nothing:
+
+1. The entry is exact when the declarations stand in the order `object`, `isVoid`, `calleeChecked`. `calleeChecked` gets its 0 in `eax`,
+   and c2 then turns every `mov [m], 0` behind it into `mov [m], eax`.
+2. 0x1014ba82: `prio F _tableType$1 last` and `prio F _objectType$1 last` in place of the two `spill` lines.
+3. 0x1014b168: `ReaderState *reader = &tls_0.reader; RdrAddCvts(&right, reader->pointerType, &stack->tail);`, and `prio F t7856 last`
+   in place of `reg F t7800#1 ebx`. The other temporaries in `lines.txt` then move by -2 (t7610, t7552, t7493).
+4. `reg F t7662#2 edx` (0x1014b9ba), and `prio F s8994 last` (0x1014afb9, 0x1014afd6, 0x1014b02a).
+
+This state changed the counts and the places in the queue since then, so the numbers may have to be found again.
+
+New in this state (20:12 CST):
+
+* Nearly all guessed counts (99:1) are replaced by measured ones. They did harm in one place above all: the *outer* test of an inlined
+  helper. In `if (IsKind(x, 6))` the test inside `IsKind` has one pair and the `if` around the call has its own (`HasDefinition@5` false,
+  `@6` true); with 99:1 there, everything behind it counts as 1%.
+* One count is still not the measured one: `@369`/`@370`, how often a call returns nothing. We measured 25.7%. At 12.5% and above, 8 blocks
+  break (1014a5eb 1014a73a 1014b4fe 1014bcf6 1014bea6 1014c0e8 1014c4df 102b50ca), and at 6% 1014bfe9 and 1014c134; so `lines.txt` has 1%.
+  Microsoft's training may well have had fewer such calls than our files.
+* With the measured counts, `leaf` of the second operand (`AppendSrc`, 0x1014ac24 to 0x1014ae12) gets its register before `state` and takes
+  `edi`. The original places `state` first: `prio F _leaf$1#2 310` (308 to 310 work, 306 and 312 do not).
+* A `prio` line with a number is an absolute place in c2's queue. One value more or less in the function moves all of them. The sign of it:
+  1014c258 1014c260 1014c271 1014c284 1014c2d9 1014c2e2 102b5454 break together. Then move `_sym$1#5` (425 to 430 now) and `_t$1#5` (above it).
+* `HasCopiedArgument` reads the kind before the constant 1 (0x1014b096): `IsKindRead` and `IsDefined` in the source. `reg F _node$1#1 eax`
+  mends 0x1014afd6.
 
 Found on the evening of 2026-12-26, by printing every step of the register allocator (who gets a register, who loses it, where a
 value is loaded again):
@@ -91,15 +118,17 @@ value is loaded again):
 
 Next to look at, with what is known:
 
-* `HasPendingCopy` (0x1014c53c, 0x1014c567, 0x102b50f5): the flag should be in `esi`, taken from `stack`, which is read again
-  behind the loop. The text is right now (the flag becomes 0 behind the null test). c2 gives the flag `eax`, which is free but for
-  the compare with 0xde in the cold piece. It steals a register only when the coverage of a partly free one is "lousy"
-  (`src/ncolor/coverage.cpp`, `improve.cpp`). `prio F _found$1 first` with `reg F _found$1#1 esi` repairs 0x1014c53c and 0x102b50f5,
-  but then `stack` is loaded at 0x1014a7f6 instead of behind the loop. Five guesses at the loop's counts did not help.
-  Why the load is in the wrong place: `stack` is not used in the block at 0x1014a7e9, and c2 leaves such a block out of a piece when
-  an entry from outside has run (`NColBestCoverage`). When c2 steals the register instead, the piece keeps the block. So the
-  steal is what the original did, and the question is why ours does not count as lousy coverage: `NColRangesCover` does not see a
-  gap that is a whole block, here the one with the compare with 0xde.
+* `HasPendingCopy` (0x1014c316, 0x1014c53c to 0x1014c567, 0x102b50de, 0x102b50f5). The original has `s` in `edx`, `t` in `ecx` and the flag `found` in `esi`,
+  taken from `stack`, which is read again behind the loop. `lines.txt` has `prio F _t$1#6 447`: `found` gets `edx`, and `t`, placed last, takes
+  `esi` from `stack`. So the instructions are right and three registers are exchanged. Without that line the registers of 7 blocks are
+  right, `found` is in `eax`, and 0x1014c53c and 0x102b50f5 differ (591 blocks, 586 with registers, 521 with slots).
+  What has to happen: `t` and `s` are placed first, then `found`, and `found` steals `esi`. c2 steals only when the coverage of the best
+  free register is "lousy" (`NColIsLousyCoverage`). `eax` is free for `found` but for the block with the compare with 0xde. A gap that is a
+  whole block does not count as lousy (`NColRangesCover`); a gap that begins *inside* a block does (`stopsInside`,
+  `src/ncolor/copycluster.cpp`). So the constant 0xde may have to be made before the intrinsic's number is loaded, as a value parameter of
+  an inlined helper would do it (`IsIntrinsic(t, 0xde)`). That spelling brings 0x1014c53c and 0x102b50f5 right, but it changes the
+  numbers of the temporaries, and with the old numbers in `lines.txt` 28 other blocks break. It was not followed up. Other counts for the loop
+  change nothing here.
 * A read of a global switch moves in front of a store when the member is read directly; read through the class's operator
   it stays (0x1014b143, 0x1014bd5b, 0x1014c015). Two places are written so. Written so everywhere, c2 drops the profile: each call of
   the operator takes four counters, and the numbers behind it shift. Not tried again since.
