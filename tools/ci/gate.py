@@ -86,7 +86,7 @@ def main():
             bad.append("%s does not build:\n%s" % (p, e))
     for va, (state, _note, p) in sorted(marks.items()):
         f = image.by_va.get(va)
-        if not f or ":" in f.object:
+        if not f or ":" in f.object and not f.object.startswith("dnutils.lib:"):     # a library that nobody can get: written, too
             bad.append("%s: 0x%08x is not a function of this project" % (p, va))
             continue
         o = built[p][0]
