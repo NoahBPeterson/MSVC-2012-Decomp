@@ -12,36 +12,24 @@ tagSYMLIST *ModGetCurrModSsrList(tagMOD *mod);
 template<class T> class MainThreadValue {
     T value;
 public:
-    __forceinline MainThreadValue() {}
+    __forceinline MainThreadValue() { value = 0; }
     __forceinline MainThreadValue(T v) : value(v) {}
     __forceinline operator T() const { return value; }
     __forceinline T operator->() const { return value; }
     __forceinline void operator=(T v) { value = v; }
 };
 
-// These six are local statics of ModForeachSsr in the original, set up on its first call; g_103fa9d8 is the
-// compiler's own word with a bit for each that is done. They stand outside the function, and the word is spelled out,
-// only so that all of them can carry their addresses.
-extern unsigned g_103fa9d8;
-extern MainThreadValue<int> g_103fa9dc;               // bucket of the L2 table
-extern MainThreadValue<tagSYMBOL *> g_103fa9e0;       // current symbol
-extern MainThreadValue<tagSYMBOL *> g_103fa9e4;       // the one after it
-extern MainThreadValue<tagMOD *> g_103fa9e8;          // module
-extern MainThreadValue<tagSYMLIST *> g_103fa9ec;      // current list entry
-extern MainThreadValue<tagSYMLIST *> g_103fa9f0;      // the one after it
-#define FIRST_TIME(bit, var) if (!(g_103fa9d8 & (bit))) { g_103fa9d8 |= (bit); var = 0; }
-
 // Called with a module it starts the walk; called with 0 it returns the next symbol, or 0 at the end. A module that
 // keeps a list of its symbols is walked along that list, any other by looking through the whole L2 table.
 // @ 0x10117a00 forced 0,2,3,5,6,8,9,11,13,14,16,17,19,20,21,24,25,26,22,27,36,23,18,35,28,31,32,30,33,34,29,1,4,7,10,12,15
 tagSYMBOL *ModForeachSsr(tagMOD *mod)
 {
-    FIRST_TIME(1, g_103fa9dc);
-    FIRST_TIME(2, g_103fa9e0);
-    FIRST_TIME(4, g_103fa9e4);
-    FIRST_TIME(8, g_103fa9e8);
-    FIRST_TIME(0x10, g_103fa9ec);
-    FIRST_TIME(0x20, g_103fa9f0);
+    static MainThreadValue<int> g_103fa9dc;               // bucket of the L2 table
+    static MainThreadValue<tagSYMBOL *> g_103fa9e0;       // current symbol
+    static MainThreadValue<tagSYMBOL *> g_103fa9e4;       // the one after it
+    static MainThreadValue<tagMOD *> g_103fa9e8;          // module
+    static MainThreadValue<tagSYMLIST *> g_103fa9ec;      // current list entry
+    static MainThreadValue<tagSYMLIST *> g_103fa9f0;      // the one after it
 
     if (mod) {
         g_103fa9dc = -1;

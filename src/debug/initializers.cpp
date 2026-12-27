@@ -1,28 +1,29 @@
-// One-word global initialisers from debug.obj: each clears the wrapped
-// global it names. The functions carry their addresses. The std object
-// initialiser stores its vftable and registers what is to run at the end.
 // build: ltcg
+// Variables of debug.obj, and the start-up functions that set them.
+#include <system_error>
+#include <new>
+#include <intrin.h>
+#pragma intrinsic(_ReadWriteBarrier)
 #include "startup.h"
-
 #include "our_at_exit.h"
 
-extern char g_100279e8[], g_10027974[];
+// The library's error category for streams. `template std::_Iostream_error_category std::_Error_objects<int>::_Iostream_object;`
+// makes the two functions, but c2 then puts the address of the table of virtual functions into the data (startup.h) and only
+// the call is left. So the first is written out, with a barrier.
 void __cdecl sub_102977f0();
-namespace std {
-class _Iostream_error_category {};
-template <class T> class _Error_objects {
-public:
-    static _Iostream_error_category _Iostream_object;
-};
-} // namespace std
-
 // @ 0x102561f0 exact
 void sub_102561f0()
 {
-    // The std iostream error object gets its derived vftable; the thunk
-    // at 0x102977f0 restores the base vftable at exit.
-    *(void **)&std::_Error_objects<int>::_Iostream_object = g_100279e8;
+    _ReadWriteBarrier();
+    ::new (&std::_Error_objects<int>::_Iostream_object) std::_Iostream_error_category;
     OurAtExit(sub_102977f0);
+}
+
+// @ 0x102977f0 exact
+void __cdecl sub_102977f0()
+{
+    typedef std::_Iostream_error_category Category;
+    std::_Error_objects<int>::_Iostream_object.Category::~Category();
 }
 
 // @ 0x10256210 exact
@@ -31,13 +32,7 @@ AccessControlled<unsigned short *, ValidateNoWorkerWrite> DbLogFilename;
 // @ 0x10256220 exact
 AccessControlled<int, ValidateNoWorkerWrite> g_103e707c;
 
-// @ 0x102977f0 exact
-void __cdecl sub_102977f0()
-{
-    *(void **)&std::_Error_objects<int>::_Iostream_object = g_10027974;
-}
-
-// The program registers more functions than this one. A call with another has to be here, or the link puts the only address
+// The program registers more functions than these. A call with another has to be here, or the link puts the only address
 // into OurAtExit itself.
 void DebugRegister(ExitFunction fn)
 {

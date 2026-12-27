@@ -95,19 +95,19 @@ imeta/deque_uint.cpp  ?pop_back@?$deque@IV?$allocator@I@std@@@std@@QAEXXZ  101f2
 imeta/subq_101f2040.cpp  ?push_back@?$deque@IV?$allocator@I@std@@@std@@QAEXABI@Z  101f2040  ltcg
 imeta/decoder.cpp  _DecoderInit@8  101f20c0  /Oi
 imeta/all.cpp  _SectEH_EHClause@12  101f2160
-imeta/initializers.cpp  sub_10295420  10295420  ltcg
-imeta/initializers.cpp  sub_10295430  10295430  ltcg
-imeta/initializers.cpp  sub_10295440  10295440  ltcg
-imeta/initializers.cpp  sub_10295450  10295450  ltcg
-imeta/initializers.cpp  sub_10295460  10295460  ltcg
-imeta/initializers.cpp  sub_10295470  10295470  ltcg
-imeta/initializers.cpp  sub_10295480  10295480  ltcg
-imeta/initializers.cpp  sub_10295490  10295490  ltcg
-imeta/initializers.cpp  sub_102954a0  102954a0  ltcg
-imeta/initializers.cpp  sub_102954b0  102954b0  ltcg
-imeta/initializers.cpp  sub_102954c0  102954c0  ltcg
-imeta/thunks.cpp  sub_10297800  10297800
-imeta/thunks.cpp  sub_10297810  10297810
-imeta/thunks.cpp  sub_10297820  10297820
-imeta/thunks.cpp  sub_10297830  10297830
-imeta/thunks.cpp  sub_10297850  10297850
+imeta/initializers.cpp  sub_10295420  10295420
+imeta/initializers.cpp  sub_10295430  10295430
+imeta/initializers.cpp  sub_10295440  10295440
+imeta/initializers.cpp  sub_10295450  10295450
+imeta/shim_globals.cpp  sub_10295460  10295460  ltcg
+imeta/shim_globals.cpp  sub_10295470  10295470  ltcg
+imeta/shim_globals.cpp  sub_10295480  10295480  ltcg
+imeta/shim_globals.cpp  sub_10295490  10295490  ltcg
+imeta/shim_globals.cpp  sub_102954a0  102954a0  ltcg
+imeta/initializers.cpp  sub_102954b0  102954b0
+imeta/initializers.cpp  sub_102954c0  102954c0
+imeta/shim_globals.cpp  sub_10297800  10297800  ltcg
+imeta/shim_globals.cpp  sub_10297810  10297810  ltcg
+imeta/shim_globals.cpp  sub_10297820  10297820  ltcg
+imeta/shim_globals.cpp  sub_10297830  10297830  ltcg
+imeta/shim_globals.cpp  sub_10297850  10297850  ltcg

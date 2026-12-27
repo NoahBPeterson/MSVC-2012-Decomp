@@ -2,6 +2,7 @@
 // read_gloil_header (p2symtab.obj): check the 'g' stream header and set the IL-format feature flags.
 #include "tuple.h"
 #include "context.h"
+#include "staticvalue.h"
 
 struct tagMODULENAME {
     char field_0[8];
@@ -28,9 +29,6 @@ struct tagILMAP {
     unsigned char *end;             // 0x04
 };
 
-extern int g_103fa9f8;              // the flags already initialised
-extern int g_10304044;              // the version of the first file read
-extern tagMOD *g_10304048;       // and its module
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled {
@@ -124,20 +122,14 @@ static __forceinline void Read4(tagILMAP *map, Raw &raw)
     raw.bytes[3] = ReadByte(map);
 }
 
-// @ 0x1012f350 forced 0,1,2,3,4,7,9,10,17,39,49,50,51,52,53,54,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,79,80,81,82,83,85,86,87,88,89,91,92,95,96,98,99,100,11,14,16,78,84,8,97/5,55,6,12,15,13,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,40,41,42,43,44,45,46,47,48,90,93,94; reg t764 ecx; shrinkwrap off; order 5 17 < 10 < 19 < 18 < 20 < 22 < 26 < 21 < 23; order 14 14 < 7; order 19 14 < 7
+// @ 0x1012f350 forced 0,1,2,3,4,7,9,10,17,39,49,50,51,52,53,54,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,79,80,81,82,83,85,86,87,88,89,91,92,95,96,98,99,100,11,14,16,78,84,8,97/5,55,6,12,15,13,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,40,41,42,43,44,45,46,47,48,90,93,94; reg t771 ecx; shrinkwrap off; order 5 17 < 10 < 19 < 18 < 20 < 22 < 26 < 21 < 23; order 14 14 < 7; order 19 14 < 7
 void read_gloil_header(tagILMAP *map)
 {
     Raw magic, version, key, flags, trailer;
 
     // Two statics of the function, and the compiler's guard for them.
-    if (!(g_103fa9f8 & 1)) {
-        g_103fa9f8 |= 1;
-        g_10304044 = 0;
-    }
-    if (!(g_103fa9f8 & 2)) {
-        g_103fa9f8 |= 2;
-        g_10304048 = 0;
-    }
+    static StaticValue<int> g_10304044;                  // the version of the first file read
+    static StaticValue<tagMOD *> g_10304048;                  // and its module
     int hasFlags = 0;
     int hasTrailer = 0;
 
@@ -150,18 +142,18 @@ void read_gloil_header(tagILMAP *map)
     ClrCallIL.value = 0;
     g_103ea44c.value = 0;
     Read4(map, version);
-    int first = g_10304044;
+    int first = g_10304044.value;
     if (first == 0) {
-        g_10304044 = version.number;
+        g_10304044.value = version.number;
         CContext *state = &tlsContext;
         __assume(state != 0);
-        g_10304048 = state->module;
+        g_10304048.value = state->module;
     } else {
         int order = compare_il_version_compatibility(first, version.number);
         if (order > 0)
             fatal(0x2f, tlsContext.module->name->field_8);
         if (order < 0)
-            fatal(0x2f, g_10304048->name->field_8);
+            fatal(0x2f, g_10304048.value->name->field_8);
     }
 
     // Versions are dates. Each has what the ones before it had.

@@ -2,6 +2,7 @@
 // getsym (p2symtab.obj): reads the symbol records of a module, or of one function, from the IL and enters them into
 // the symbol tables.
 #include "context.h"
+#include "staticvalue.h"
 class ValidateNoWorkerWrite;
 class NoValidation;
 template<class T, class Policy> class AccessControlled { public: T value; };
@@ -159,8 +160,6 @@ extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> Eentry_list;
 extern AccessControlled<tagSYMBOL *, NoValidation> WvmSsrCallUnwindDtor, WvmSsrCallUnwindDelDtor, WvmSsrCallUnwindVecDtor;
 extern rwlock *global_symtab_lock;
 extern tagSYMTAB Symtab0;
-extern int g_103fa9f4;                                  // 1: the next one has its first value
-extern tagSYMBOL **g_10304040;                          // where the last entry point went into the list
 
 // None of these throws (the link of the original saw that): no unwind code for the lock.
 #define NOTHROW __declspec(nothrow)
@@ -456,21 +455,18 @@ void getsym(tagILMAP *map, tagFUNC *func)
             if (PogoMasterFlag.value && entered->IsDefined() && entered->IsImported())
                 PogoCgTrackImportEntry(entered);
             if (entered->KindOf() == 4 && entered->IsDefined() && !entered->IsImported()) {
-                if (!(g_103fa9f4 & 1)) {
-                    g_103fa9f4 |= 1;
-                    g_10304040 = 0;
-                }
-                if (Ltcg.value || !g_10304040 || OrderOf(*g_10304040) > entered->order)
-                    g_10304040 = &Eentry_list.value;
+                static StaticValue<tagSYMBOL **> g_10304040;                  // where the last entry point went into the list
+                if (Ltcg.value || !g_10304040.value || OrderOf(*g_10304040.value) > entered->order)
+                    g_10304040.value = &Eentry_list.value;
                 if (!Ltcg.value)
-                    while (*g_10304040 && OrderOf(*g_10304040) < entered->order)
-                        g_10304040 = &(*g_10304040)->nextEntry;
+                    while (*g_10304040.value && OrderOf(*g_10304040.value) < entered->order)
+                        g_10304040.value = &(*g_10304040.value)->nextEntry;
                 tagSYMBOL **link = &entered->nextEntry;
-                tagSYMBOL *next = *link = *g_10304040;
-                entered->previousEntry = g_10304040;
+                tagSYMBOL *next = *link = *g_10304040.value;
+                entered->previousEntry = g_10304040.value;
                 if (next)
                     next->previousEntry = link;
-                *g_10304040 = entered;
+                *g_10304040.value = entered;
             }
             if (entered->IsDefined()) {
                 switch (tlsContext.module->linkMode) {

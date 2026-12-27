@@ -1,3 +1,5 @@
+#include "staticvalue.h"
+
 struct tagSYMBOL;
 struct tagSYMLIST {
     tagSYMLIST *next;
@@ -22,22 +24,18 @@ template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoDataSort;
 extern AccessControlled<unsigned, ValidateNoWorkerWrite> DataSortLow, DataSortHigh;
 extern AccessControlled<tagSYMLIST *, ValidateNoWorkerWrite> ToBeAllocatedSegs;
-extern unsigned g_103fa9d0, g_10304038;
 tagSYMBOL *MdmGetShortSegment(tagSYMBOL *, tagSYMBOL *);
 void allocate(tagSYMBOL *);
 char *getmem(unsigned, unsigned);
 
-// @ 0x10064d20 forced 0,2,3,4,5,6,7,8,10,11,12,13,14,15,16,9~,1
+// @ 0x10064d20 forced 0,2,3,4,5,6,7,8,10,11,12,13,14,15,16,9~,1; reg ?g_10304038@?1??MscSortSsr@@YIHPAUtagSYMBOL@@H@Z@4V?$StaticValue@I@@A$1 esi
 int MscSortSsr(tagSYMBOL *sym, int advance)
 {
     unsigned index;
-    if (!(g_103fa9d0 & 1)) {
-        g_103fa9d0 |= 1;
-        g_10304038 = 0;
-    }
-    index = g_10304038 + 1;
+    static StaticValue<unsigned> g_10304038;
+    index = g_10304038.value + 1;
     if (advance)
-        g_10304038 = index;
+        g_10304038.value = index;
     tagSYMBOL *segment = sym->segment;
     unsigned char kind = segment->kind;
     if (kind == 0x1d || (sym->flags & 0x400000) || kind == 14 ||

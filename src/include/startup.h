@@ -7,6 +7,12 @@
 
 #define GLOBAL_WRAPPERS         // access.h has the same classes without constructors
 
+// c2 runs the start-up functions itself, more than once when a program calls it again (DoStartupInits): so their addresses
+// stand in a section of their own, and what has to run at the end is registered with c2's own function in place of atexit.
+extern "C" int __cdecl OurAtExit(void (__cdecl *function)());
+#pragma warning(disable: 4075)          // about the section
+#pragma init_seg(".rdata$init", OurAtExit)
+
 enum TyBaseType {
     TY_NONE, TY_SIGNED, TY_UNSIGNED, TY_POINTER, TY_4, TY_FLOAT, TY_BLOCK, TY_7, TY_VOID, TY_9, TY_A, TY_B,
     TY_VECTOR_FLOAT, TY_VECTOR_DOUBLE, TY_VECTOR_INT, TY_F,
