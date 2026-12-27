@@ -51,7 +51,10 @@ struct IntrinsicInfo { unsigned flags, field_4, field_8; };
 extern const IntrinsicInfo g_102faf5c[];
 extern const int Vex_Opcodes[];           // the VEX form of each opcode
 // The types of the XMM registers' contents, of the YMM registers' contents, and of an immediate byte.
-extern TupleType g_103fa5f4, g_103fa5f8, g_103fa5fc, g_103e8184, g_103e8188, g_103e818c, g_103fa5c4;
+extern TupleType g_103fa5f4, g_103fa5f8, g_103fa5fc, g_103fa5c4;
+extern const TupleType g_103e818c;
+extern const TupleType g_103e8188;
+extern const TupleType g_103e8184;
 
 // The pairs to join, in order; the last pair is joined by the instruction itself.
 extern const signed char g_1001b2d0[];              // 2 values

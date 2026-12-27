@@ -55,7 +55,7 @@ public:
     unsigned short match(unsigned long opcode, TupleType type, int width, ISA_AVAILABILITY isa) const;
 };
 extern VectorOpcodeTable g_10304000;
-extern TupleType g_103fa87c;
+extern const TupleType g_103fa87c;
 static __forceinline int kindMask(unsigned char kind)
 {
     int mask = (1u << kind) & 6;

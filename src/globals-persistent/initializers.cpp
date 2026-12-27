@@ -18,8 +18,8 @@ class InitLinkNotify;
 template <class T, rwlock *&Lock, class Init> class SingletonPtr {
 public:
     T volatile value;
+    SingletonPtr() { value = 0; }
 };
-extern SingletonPtr<ILinkNotify2 *, ErrorReportingLock, InitLinkNotify> pLinkNotify;
 
 void __cdecl sub_10297860();
 void __cdecl sub_10297870();
@@ -49,10 +49,7 @@ void sub_102964f0()
 }
 
 // @ 0x10296500 exact
-void sub_10296500()
-{
-    pLinkNotify.value = 0;
-}
+SingletonPtr<ILinkNotify2 *, ErrorReportingLock, InitLinkNotify> pLinkNotify;
 
 // @ 0x10297860 exact
 void __cdecl sub_10297860()

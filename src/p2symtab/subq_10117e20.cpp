@@ -120,8 +120,8 @@ extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 extern AccessControlled<tagSYMLIST *, ValidateNoWorkerWrite> ToBeAllocatedSegs;
 extern AccessControlled<tagSYMBOL *, NoValidation> WvmSsrCallUnwindDtor, WvmSsrCallUnwindDelDtor, WvmSsrCallUnwindVecDtor;
 extern tagL2NAMESYMTAB L2NameSymtab;
-extern tagMOD *g_103e81b4;
-extern tagSYMLIST *g_103e81a8;      // symbols that wait for something in module g_103e81b4
+extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> g_103e81b4;
+extern AccessControlled<tagSYMLIST *, ValidateNoWorkerWrite> g_103e81a8;      // symbols that wait for something in module g_103e81b4.value
 
 struct FreeLists {
     char field_0[0x444];
@@ -215,8 +215,8 @@ static __forceinline void RemoveName(tagSYMBOL *sym)
 
 static __forceinline void RemoveFromProgram(tagSYMBOL *sym)
 {
-    if (sym->module == g_103e81b4) {
-        for (tagSYMLIST *item = g_103e81a8; item; item = item->next) {
+    if (sym->module == g_103e81b4.value) {
+        for (tagSYMLIST *item = g_103e81a8.value; item; item = item->next) {
             if (item->symbol == sym) {
                 item->symbol = 0;
                 break;

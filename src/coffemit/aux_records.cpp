@@ -33,8 +33,8 @@ struct tagCOFF_SYM {
         tagCOFF_PHYSSECT *physical;
     };
 };
-extern BTree<10, tagCOFF_SYM> *g_103e6fe4;
-extern void *(__fastcall *g_103e6fb4)(unsigned);
+extern AccessControlled<BTree<10, tagCOFF_SYM> *, ValidateNoWorkerWrite> g_103e6fe4;
+extern AccessControlled<void *(__fastcall *)(unsigned), ValidateNoWorkerWrite> g_103e6fb4;
 unsigned long CoffEmitSymbol(char *, long, unsigned char, unsigned long, unsigned short, tagSYMBOL *);
 
 // @ 0x100f4b90 forced frame align pad
@@ -42,12 +42,12 @@ unsigned long CoffEmitSymAndAux(char *name, long section, unsigned char storage,
                                 unsigned short type, _IMAGE_AUX_SYMBOL **out, tagSYMBOL *symbol)
 {
     unsigned long index = CoffEmitSymbol(name, section, storage, value, type, symbol);
-    ++g_103e6fe4->Find(index)->record->auxCount;
-    tagCOFF_SYM *entry = (tagCOFF_SYM *)g_103e6fb4(sizeof(tagCOFF_SYM));
+    ++g_103e6fe4.value->Find(index)->record->auxCount;
+    tagCOFF_SYM *entry = (tagCOFF_SYM *)g_103e6fb4.value(sizeof(tagCOFF_SYM));
     entry->kind = 5;
-    entry->aux = (_IMAGE_AUX_SYMBOL *)g_103e6fb4(sizeof(_IMAGE_AUX_SYMBOL));
+    entry->aux = (_IMAGE_AUX_SYMBOL *)g_103e6fb4.value(sizeof(_IMAGE_AUX_SYMBOL));
     *out = entry->aux;
-    g_103e6fe4->Append(entry);
+    g_103e6fe4.value->Append(entry);
     return index;
 }
 

@@ -13,7 +13,7 @@ extern AccessControlled<int, ValidateNoWorkerWrite> InlineLog;
 extern AccessControlled<int, ValidateNoWorkerWrite> FPogoDiagnose;
 extern AccessControlled<int, ValidateNoWorkerWrite> FPogoNtoskrnl;
 extern AccessControlled<int, ValidateNoWorkerWrite> FPogoKmode;
-extern int g_103e7714;
+extern unsigned g_103e7714;
 
 extern "C" __declspec(dllimport) int __cdecl printf(const char *, ...);
 

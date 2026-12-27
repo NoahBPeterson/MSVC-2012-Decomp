@@ -22,7 +22,7 @@ struct BranchState {
     int field_123f4;
 };
 __declspec(thread) BranchState tls_0;
-extern const TupleType g_103e7364;
+extern TupleType g_103e7364;
 void MdmRemoveJumpTableCode(Tuple *);
 Tuple *SduRemoveNoEffectDef(Tuple *);
 void WvmDeleteExpression(Tuple *, unsigned long);

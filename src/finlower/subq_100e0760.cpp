@@ -100,7 +100,7 @@ struct ThreadBlock {
     ThreadState state;              // 0x08
 };
 __declspec(thread) ThreadBlock tls_0;                   // defined here so that the file's own link gives it offset 0
-extern const TupleType g_103fa654;                      // a four-byte integer
+extern TupleType g_103fa654;                      // a four-byte integer
 extern const TupleType g_103e7370, g_103e736c, g_103e7368;
 
 int MscWrnAvxSseMixing(tagFUNC *);

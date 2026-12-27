@@ -1,34 +1,19 @@
 // One-word global initialisers from ssapeeps.obj. Neither the
 // functions nor their globals have public names, so both carry their
 // addresses.
-extern int g_103fa2fc, g_103fa300, g_103fa30c, g_103fa308, g_103fa304;
+#include "startup.h"
 
 // @ 0x10296380 exact
-void sub_10296380()
-{
-    g_103fa2fc = 0x9000;
-}
+TupleType g_103fa2fc(TY_9, 0);
 
 // @ 0x10296390 exact
-void sub_10296390()
-{
-    g_103fa300 = 0x2004;
-}
+TupleType g_103fa300(TY_UNSIGNED, 4);
 
 // @ 0x102963a0 exact
-void sub_102963a0()
-{
-    g_103fa30c = 0xc020;
-}
+TupleType g_103fa30c(TY_VECTOR_FLOAT, 32);
 
 // @ 0x102963b0 exact
-void sub_102963b0()
-{
-    g_103fa308 = 0xd020;
-}
+TupleType g_103fa308(TY_VECTOR_DOUBLE, 32);
 
 // @ 0x102963c0 exact
-void sub_102963c0()
-{
-    g_103fa304 = 0xe020;
-}
+TupleType g_103fa304(TY_VECTOR_INT, 32);

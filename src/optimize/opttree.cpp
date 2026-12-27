@@ -48,8 +48,8 @@ static __forceinline int In(unsigned kind, int kinds)
 }
 struct TLSSTATE { char field_0[0xf6f0]; int pass; };
 extern __declspec(thread) TLSSTATE tls_8;
-extern int g_103e81f0;
-extern int g_103e81fc;
+extern TupleType g_103e81f0;
+extern TupleType g_103e81fc;
 enum FPMOperation { FPM_NONE };
 unsigned char FPMOperationIsAllowed(FPMOperation);
 void FactCanonSort(Tuple *);
@@ -89,7 +89,7 @@ Tuple *OptTree(Tuple *t, Tuple *parent)
                             return result;
                         }
                     }
-                    if (convert->type.bits == g_103e81f0 && convert->src->type.bits == g_103e81fc &&
+                    if (convert->type.bits == g_103e81f0.bits && convert->src->type.bits == g_103e81fc.bits &&
                         FPMOperationIsAllowed((FPMOperation)0x1f)) {
                         Tuple *result = OptPopFloatConvert(t, convert, parent);
                         if (result)

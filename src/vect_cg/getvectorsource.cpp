@@ -22,9 +22,9 @@ public:
     char field_28[0xc];
     Tuple *dst;
 };
-extern TupleType g_103e7368;
-extern TupleType g_103e736c;
-extern TupleType g_103e7370;
+extern const TupleType g_103e7368;
+extern const TupleType g_103e736c;
+extern const TupleType g_103e7370;
 
 // Finds the vector a scalar was taken from, or the operand itself when it is already a vector.
 // @ 0x101755b0 forced 0,1,2,3,5,7,9,11,8,10,6,4

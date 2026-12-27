@@ -29,7 +29,9 @@ struct s_list {
     void *items[200];       // 4
 };
 
-extern WChar *g_103f9894;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> g_103f9894;
 
 int __fastcall tailsubstr(const WChar *a, const WChar *b, int);
 int __fastcall getnumber(const WChar *text);
@@ -72,7 +74,7 @@ void __fastcall substr(const cmdtab *e, const WChar *arg, int)
                 }
             }
             if (row->ch == 0)
-                fatal(0x30, *arg, g_103f9894);
+                fatal(0x30, *arg, ((WChar *)g_103f9894.value));
             arg++;
             flag = *arg;
             if (flag == 0)
@@ -125,7 +127,7 @@ void __fastcall substr(const cmdtab *e, const WChar *arg, int)
                 }
                 p++;
             }
-            fatal(0x30, *arg, g_103f9894);
+            fatal(0x30, *arg, ((WChar *)g_103f9894.value));
         }
         default:
             assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\common\\getflags.c", 0x111);

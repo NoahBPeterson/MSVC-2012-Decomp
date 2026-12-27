@@ -33,7 +33,9 @@ static __forceinline int MarkInModule(tagSYMBOL *s)
     return s && s->module == tls_850 && ModMarkSymAsReferenced(s, 0);
 }
 
-extern unsigned char g_103e7f6c;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<unsigned char, ValidateNoWorkerWrite> ModuleGeneratesCode;
 void ModMarkSubsidiariesAsReferenced(tagSYMBOL *);
 int InlCanInlineDllImport(tagSYMBOL *, int);
 tagSYMBOL *symlook(unsigned long, tagMOD *);
@@ -42,7 +44,7 @@ void ModCheckReplacedSymtabReferences(tagSYMBOL *, unsigned short);
 // @ 0x10115e80 forced 0,9,10,11,12,14,22,15,17,18,19,21,23,16,20/1,2,3,4,5,6,7,8,13; conv ?ModMarkSymAsReferenced@@YIHPAUtagSYMBOL@@H@Z dead=1; frame align on
 void ModMarkExtEntryReferenced(tagSYMBOL *sym, int flags)
 {
-    g_103e7f6c = 1;
+    ModuleGeneratesCode.value = 1;
     if (sym->field_54) {
         if (MarkInModule(sym->sub92))
             ModAddNotReadyList(sym->sub92);

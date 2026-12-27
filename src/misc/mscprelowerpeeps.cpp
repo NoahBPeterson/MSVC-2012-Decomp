@@ -88,7 +88,9 @@ struct tagFUNC {
 };
 struct TLSSTATE { char field_0[0xdcec]; int field_dcec; };
 extern __declspec(thread) TLSSTATE tls_8;
-extern int g_103f99a4;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 #include "accessors.h"
 CHECKED_READ(def)
 int LoTrulySmallMB(Tuple *);
@@ -101,7 +103,7 @@ void MscPreLowerPeeps(tagFUNC *func)
     TLSSTATE *state = &tls_8;
     __assume(state != 0);
     bool optimize;
-    if (state->field_dcec && !g_103f99a4)
+    if (state->field_dcec && !FWvmSafe.value)
         optimize = true;
     else
         optimize = false;

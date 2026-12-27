@@ -6,7 +6,7 @@ struct msnode {
     MulOp op;
     msnode *next;
 };
-extern unsigned g_1001cb0c[];
+extern const unsigned g_1001cb0c[14];
 char *getmem(unsigned, unsigned);
 msnode *MsFindSequence(__int64, unsigned);
 

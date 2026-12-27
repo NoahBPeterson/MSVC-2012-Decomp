@@ -38,7 +38,7 @@ extern __declspec(thread) unsigned char tls_f5b4;  // set by Vectorize_Finish: e
 extern __declspec(thread) int tls_123f4;
 extern __declspec(thread) int tls_dcbc;            // the current tuple's line
 extern __declspec(thread) int tls_dcb0;            // the current source line
-extern unsigned g_103e81f0;                        // a TupleType word
+extern TupleType g_103e81f0;                        // a TupleType word
 
 Tuple *__fastcall OptExpr(Tuple *t);
 Tuple *__fastcall OptInstrExpr(Tuple *t);
@@ -98,7 +98,7 @@ void __fastcall OptFuncExpr(tagFUNC *func, int pass)
         switch (t->kind) {
         case 18:
             if (!tls_123f4 && !InDPStubProcessing() && FPMOperationIsAllowed((FPMOperation)0x1f)
-                && t->type.bits == g_103e81f0)
+                && t->type.bits == g_103e81f0.bits)
                 OptEliminateFloatIntrinCvts(t);
             // fall through
         case 12: case 13: case 14: case 16: case 20:

@@ -98,7 +98,7 @@ extern __declspec(thread) tagLOOP **tls_dc74;
 Tuple *LoMakeTmpVarReg(TupleType type);
 unsigned long MapOpcode(unsigned long opcode);
 Tuple *LoLowerTuple(Tuple *t);
-extern int g_103fa608;                                  // a TupleType
+extern TupleType g_103fa608;                                  // a TupleType
 
 // One of tagSYM's fields: the tuple a register symbol was defined as.
 struct tagSYM {
@@ -125,7 +125,7 @@ Tuple *__fastcall CgiOverflowCheck(Tuple *instr, Tuple **const args)
     if (type.BaseType() == 2 && t->opcode == 0x52e)
         t->opcode = MapOpcode(0x163);
     Tuple *lowered = LoLowerTuple(t);
-    Tuple *reg = Tuple::MakePhysRegTmpReg(0x161 /* the flags */, *(TupleType *)&g_103fa608);
+    Tuple *reg = Tuple::MakePhysRegTmpReg(0x161 /* the flags */, *(TupleType *)&g_103fa608.bits);
     Tuple::AppendDst(lowered, reg);
     reg->sym->field_18 = lowered;
     Tuple *tmp2 = LoMakeTmpVarReg(type);

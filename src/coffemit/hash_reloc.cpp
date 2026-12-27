@@ -38,7 +38,9 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 extern RelocNode *g_103e5fa0[1024];
-extern void *(__fastcall *g_103e6fb4)(unsigned);
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<void *(__fastcall *)(unsigned), ValidateNoWorkerWrite> g_103e6fb4;
 
 // @ 0x1011fb00 forced 0,1,2,3,4,8,5,7,6
 void HashRelocInsert(tagSYMBOL *sym, _IMAGE_RELOCATION *record)
@@ -46,7 +48,7 @@ void HashRelocInsert(tagSYMBOL *sym, _IMAGE_RELOCATION *record)
     rwlock *lock = global_symtab_lock;
     lock->AcquireExclusive();
     unsigned key = sym->key;
-    RelocNode *node = (RelocNode *)g_103e6fb4(sizeof(RelocNode));
+    RelocNode *node = (RelocNode *)g_103e6fb4.value(sizeof(RelocNode));
     node->key = key;
     node->record = record;
     if (sym->kind == 4 && (sym->flags & 0x8000)) {

@@ -52,7 +52,7 @@ int SzoFindHighZero(tagSYM *, unsigned);
 Tuple *SzoRetypeLeaf(Tuple *, TupleType, int);
 void SzoResetLeafHiZero(Tuple *);
 int SmdOpcodeIsShift(Tuple *);
-extern const unsigned g_103f337c;
+extern TupleType g_103f337c;
 
 // @ 0x101422a0 forced 0,1,14,15,2,7,8,10,11,13,12,9/3,4,5,6; prio _t$1 last; reg _t$1#1 ebx; reg _to$1 ebx; cse L22#2 off; order 2 7 < 4 < 8 < 6
 int __fastcall SzoUnnecessaryConvert(Tuple *t)
@@ -86,7 +86,7 @@ void __fastcall SzoResizeInstr(Tuple *t, int n)
     t->type = TupleType(t->type.base(), n);
     TupleType type = t->type;
     // A sentinel destination is left alone. Its sources can still change.
-    if (t->dst->type.bits != g_103f337c) {
+    if (t->dst->type.bits != g_103f337c.bits) {
         int defined = t->dst->sym->definition != 0;
         SzoRetypeLeaf(t->dst, TupleType(type.base(), n), 0);
         SzoResetLeafHiZero(t->dst);

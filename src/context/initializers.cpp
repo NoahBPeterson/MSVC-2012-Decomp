@@ -1,7 +1,8 @@
 // One-word global initialisers from context.obj: each stores one word to
 // the global it names. The functions carry their addresses.
 // build: /O2
-extern volatile int g_103e7004, g_103e7000;
+#include "startup.h"
+
 extern "C" void *__cdecl memset(void *, int, unsigned int);
 struct State {
     int field_0;
@@ -20,11 +21,12 @@ struct State {
     char field_31[0x33];
 };
 extern State g_103e7008;
+extern TupleType g_103e7000;
 
 // @ 0x10256100 exact
 void sub_10256100()
 {
-    g_103e7008.field_0 = g_103e7000;
+    g_103e7008.field_0 = g_103e7000.bits;
     g_103e7008.field_4 = 0;
     g_103e7008.field_8 = 2;
     g_103e7008.field_c = 0;
@@ -41,13 +43,7 @@ void sub_10256100()
 }
 
 // @ 0x102561a0 exact
-void sub_102561a0()
-{
-    g_103e7004 = 0x1004;
-}
+TupleType g_103e7004(TY_SIGNED, 4);
 
 // @ 0x102561b0 exact
-void sub_102561b0()
-{
-    g_103e7000 = 0x8000;
-}
+TupleType g_103e7000(TY_VOID, 0);

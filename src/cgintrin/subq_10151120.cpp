@@ -32,8 +32,16 @@ struct IntrinsicInfo {
 extern const IntrinsicInfo g_102faf5c[];
 struct IntrinsicType { TupleType type; int field_4[2]; };
 extern const IntrinsicType g_102faf60[];            // the same table from its second field on
-extern const TupleType g_103fa5d4, g_103fa5d8, g_103fa5e0, g_103fa5e4, g_103fa5e8, g_103fa5ec, g_103fa5f0, g_103fa5f4,
-    g_103fa5f8, g_103fa5fc;
+extern TupleType g_103fa5fc;
+extern TupleType g_103fa5f8;
+extern TupleType g_103fa5f4;
+extern TupleType g_103fa5f0;
+extern TupleType g_103fa5ec;
+extern TupleType g_103fa5e8;
+extern TupleType g_103fa5e4;
+extern TupleType g_103fa5e0;
+extern TupleType g_103fa5d8;
+extern TupleType g_103fa5d4;
 extern const TupleType g_103e7368, g_103e736c, g_103e7370;
 
 // The type picked so far, or the source's own when none is picked yet and the source has one of the MMX, SSE or AVX

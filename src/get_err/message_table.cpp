@@ -4,7 +4,9 @@ struct _message {
     unsigned short *text;
 };
 extern _message __MSGTAB[];
-extern int g_103f989c;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103f989c;
 class rwlock {
 public:
     void Release();
@@ -24,9 +26,9 @@ unsigned short *p2wcsdup(const unsigned short *);
 void preload_msgs()
 {
     AutoWriteLock guard(ErrorReportingLock, 0, 0);
-    if (!g_103f989c) {
+    if (!g_103f989c.value) {
         _message *entry = __MSGTAB;
-        g_103f989c = 1;
+        g_103f989c.value = 1;
         for (; entry->id; ++entry) {
             unsigned short *message = get_msg(entry->id, 0);
             if (message)

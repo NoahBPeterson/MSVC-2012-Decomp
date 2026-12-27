@@ -29,7 +29,7 @@ template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern __declspec(thread) int tls_dcf4;
-extern int g_103f9858;              // WpaSawIntrinsicAC
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103f9858;              // WpaSawIntrinsicAC
 
 void __fastcall PtInlProcessCallSite(tagFUNC *f, Tuple *t, tagSYMBOL *feSym);
 void __fastcall WpaTDEnterFunc(tagFUNC *f);
@@ -63,7 +63,7 @@ void __fastcall WpaTDProcessFunc(tagFUNC *f)
             if (!(t->flags & 1))
                 continue;
             if (t->kind == 0x12 && (IsIntrinsic(t, 0xac) || 0xad == t->intrinNum))
-                g_103f9858 = 1;
+                g_103f9858.value = 1;
             if (t->kind == 0xe)
                 WpaTDProcessCallInstructionTarget(f, blk, t, Tuple::GetCallFeSym(t));
         }

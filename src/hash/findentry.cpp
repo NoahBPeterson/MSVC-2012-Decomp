@@ -9,7 +9,7 @@ extern TupleType g_103f388c;
 
 // The callees as the whole program's build knows them: which registers they leave alone and that they only read the
 // types they are given. The first two stand in for the originals (tupleType/canenreg.cpp has them too).
-extern int g_10002820[];
+extern const int g_10002820[42];
 unsigned char TyMdCanEnReg(TupleType type);
 __declspec(noinline) int TupleType::GetIndex() const
 {

@@ -75,11 +75,13 @@ public:
     static void __fastcall ChangeMbOpToOp(Tuple *t, unsigned long op);
 };
 
-extern int g_100068d8[];
-extern int g_100068e8[];
-extern int g_100068f8[];
+extern const int g_100068d8[4];
+extern const int g_100068e8[4];
+extern const int g_100068f8[4];
 extern TupleType g_103fa7c0;
-extern TupleType g_103e7370, g_103e736c, g_103e7368;
+extern const TupleType g_103e7370;
+extern const TupleType g_103e736c;
+extern const TupleType g_103e7368;
 extern unsigned g_103ea52c;
 extern const int Vex_Opcodes[];
 extern "C" void _ReadWriteBarrier(void);

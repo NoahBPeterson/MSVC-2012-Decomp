@@ -3,7 +3,9 @@
 #include "metadata.h"
 
 void IMetaGetDefdFuncSyms(tagCILMETASCOPE *, unsigned long method, int);
-extern unsigned g_103f998c;                     // the type that defines the entry point
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103f998c;                     // the type that defines the entry point
 
 // @ 0x101ef480 forced conv ?IMetaGetDefdFuncSyms@@YIXPAUtagCILMETASCOPE@@KH@Z dead=2; frame align pad
 void IMetaEnumerateDefdMethods(tagCILMETASCOPE *scope, unsigned long entryPoint, int)
@@ -24,7 +26,7 @@ void IMetaEnumerateDefdMethods(tagCILMETASCOPE *scope, unsigned long entryPoint,
             }
             unsigned method = methods[j++];
             if (method == entryPoint)
-                g_103f998c = type;
+                g_103f998c.value = type;
             IMetaGetDefdFuncSyms(scope, method, 0);
         }
         if (methodEnum) {

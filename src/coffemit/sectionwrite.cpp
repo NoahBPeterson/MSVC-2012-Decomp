@@ -1,8 +1,10 @@
 // build: /GS /Zc:wchar_t-
 // Writes a section's header to the object file; a long name goes into the string table.
 typedef struct _iobuf FILE;
-extern FILE *g_103e6fa8;
-extern void (__fastcall *g_103e6fb8)(int, const unsigned short *, int);
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<_iobuf *, ValidateNoWorkerWrite> g_103e6fa8;
+extern AccessControlled<void (__fastcall *)(int, const unsigned short *, int), ValidateNoWorkerWrite> g_103e6fb8;
 extern "C" __declspec(dllimport) unsigned __cdecl fwrite(const void *, unsigned, unsigned, FILE *);
 extern "C" __declspec(dllimport) void *__cdecl memcpy(void *, const void *, unsigned);
 extern "C" unsigned __cdecl strlen(const char *);
@@ -80,6 +82,6 @@ void SectionWrite(tagCOFF_PHYSSECT *physical)
     header.flags = section->flags;
     if (physical->relocations >= 0xffff)
         header.flags |= 0x1000000;
-    if (fwrite(&header, sizeof(header), 1, g_103e6fa8) != 1)
-        g_103e6fb8(14, L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0xa65);
+    if (fwrite(&header, sizeof(header), 1, ((FILE *)g_103e6fa8.value)) != 1)
+        g_103e6fb8.value(14, L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0xa65);
 }

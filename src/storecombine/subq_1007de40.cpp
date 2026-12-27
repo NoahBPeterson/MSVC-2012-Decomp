@@ -18,7 +18,9 @@ struct tagFUNC {
     int firstLine;                  // 0x48
 };
 
-extern TupleType g_103e7370, g_103e736c, g_103e7368;
+extern const TupleType g_103e7370;
+extern const TupleType g_103e736c;
+extern const TupleType g_103e7368;
 extern __declspec(thread) int tls_1073c;
 extern __declspec(thread) unsigned tls_dc50;    // number of blocks
 extern __declspec(thread) int tls_dcb0;         // the current source line

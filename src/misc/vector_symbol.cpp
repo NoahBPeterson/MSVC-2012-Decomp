@@ -55,8 +55,10 @@ template<class T> struct VectorEntry {
     T value;
     tagSYMBOL *symbol;
 };
-extern VectorEntry<tagXMMVALTYPE> *g_103e800c;
-extern VectorEntry<tagYMMVALTYPE> *g_103e8014;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<VectorEntry<tagXMMVALTYPE> *, ValidateNoWorkerWrite> g_103e800c;
+extern AccessControlled<VectorEntry<tagYMMVALTYPE> *, ValidateNoWorkerWrite> g_103e8014;
 
 enum tagMEMPOOL { MEMPOOL_4 = 4 };
 enum INIT_TYPE { INIT_0 = 0, INIT_1 = 1 };
@@ -100,11 +102,11 @@ tagSYMBOL *MscMakeVectorFeSym(unsigned char *data, TupleType type)
     int size = type.Size();
     AutoWriteLock guard(global_symtab_lock, 0, 0);
     if (size == 16) {
-        for (VectorEntry<tagXMMVALTYPE> *entry = g_103e800c; entry; entry = entry->next)
+        for (VectorEntry<tagXMMVALTYPE> *entry = g_103e800c.value; entry; entry = entry->next)
             if (!memcmp(data, &entry->value, 16))
                 return entry->symbol;
     }
-    for (VectorEntry<tagYMMVALTYPE> *entry = g_103e8014; entry; entry = entry->next)
+    for (VectorEntry<tagYMMVALTYPE> *entry = g_103e8014.value; entry; entry = entry->next)
         if (!memcmp(data, &entry->value, size))
             return entry->symbol;
 

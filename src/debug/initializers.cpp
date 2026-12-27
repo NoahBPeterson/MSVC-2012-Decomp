@@ -2,6 +2,8 @@
 // global it names. The functions carry their addresses. The std object
 // initialiser stores its vftable and registers what is to run at the end.
 // build: ltcg
+#include "startup.h"
+
 #include "our_at_exit.h"
 
 extern char g_100279e8[], g_10027974[];
@@ -13,13 +15,6 @@ public:
     static _Iostream_error_category _Iostream_object;
 };
 } // namespace std
-class ValidateNoWorkerWrite {};
-template <class T, class V> class AccessControlled {
-public:
-    volatile T value;
-};
-extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> DbLogFilename;
-extern volatile int g_103e707c;
 
 // @ 0x102561f0 exact
 void sub_102561f0()
@@ -31,16 +26,10 @@ void sub_102561f0()
 }
 
 // @ 0x10256210 exact
-void sub_10256210()
-{
-    DbLogFilename.value = 0;
-}
+AccessControlled<unsigned short *, ValidateNoWorkerWrite> DbLogFilename;
 
 // @ 0x10256220 exact
-void sub_10256220()
-{
-    g_103e707c = 0;
-}
+AccessControlled<int, ValidateNoWorkerWrite> g_103e707c;
 
 // @ 0x102977f0 exact
 void __cdecl sub_102977f0()

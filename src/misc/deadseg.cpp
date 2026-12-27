@@ -9,7 +9,7 @@ public:
     operator T() const { return value; }
 };
 
-extern int g_103fa230;                              // PogoDataLayout
+extern AccessControlled<int, ValidateNoWorkerWrite> PogoDataLayout;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> Data;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> Const;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> Bss;
@@ -21,7 +21,7 @@ extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> DeadBss;
 void __fastcall MscSetDeadSegment(tagSYMBOL *sym)
 {
     tagSYMBOL *seg = *(tagSYMBOL **)((char *)sym + 0xc);
-    if (!g_103fa230)
+    if (!PogoDataLayout.value)
         return;
     if (!(*(unsigned char *)((char *)sym + 0x20) & 0x20)) {
         // Untagged symbol: point its segment at the matching dead segment.

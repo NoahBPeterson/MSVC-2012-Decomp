@@ -22,7 +22,9 @@ struct FloatEntry {
     tagSYMBOL *symbol;
     long offset;
 };
-extern FloatEntry *g_103e8008;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<FloatEntry *, ValidateNoWorkerWrite> g_103e8008;
 enum TyBaseType { FloatType = 5 };
 enum TyFEAlign { DefaultAlign = 0 };
 class TupleType {
@@ -41,7 +43,7 @@ tagSYM *MscFindFloatConst(s_realt *value, int size)
 {
     tagSYM *result = 0;
     AutoReadLock guard(global_symtab_lock, 0, 0);
-    for (FloatEntry *entry = g_103e8008; entry; entry = entry->next) {
+    for (FloatEntry *entry = g_103e8008.value; entry; entry = entry->next) {
         if (size == entry->size && !memcmp(value, &entry->value, sizeof(double))) {
             tagSYM *sym = SSGetBESym(entry->symbol);
             if (!sym)

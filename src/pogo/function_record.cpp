@@ -24,7 +24,7 @@ struct ProfileSummary {
     __int64 totalCount;                                 // 0x48
 };
 struct tagCALLGRAPHNODE : CallGraphNodeData {};
-extern ProfileSummary *g_103fa244;
+extern AccessControlled<ProfileSummary *, ValidateNoWorkerWrite> g_103fa244;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoDisableCompletely;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
@@ -109,7 +109,7 @@ int __fastcall PogoShouldSpeculativeInline(tagCALLGRAPHNODE *node, __int64 count
     if (!InlMightInlineEntry(symbol, caller) || !tls_dd08 || size > 100)
         return 0;
     __int64 weight = count * node->field_d3;
-    __int64 total = g_103fa244->totalCount;
+    __int64 total = g_103fa244.value->totalCount;
     if (weight < total / 15)
         return 0;
     if (weight / size < total / 50)

@@ -11,7 +11,7 @@ public:
     TupleType(const TupleType &other) : bits(other.bits) {}
     static bool EquivType(const TupleType &a, const TupleType &b);
 };
-extern const TupleType g_103fa804;
+extern TupleType g_103fa804;
 
 #pragma pack(push, 1)
 struct tagSYM {                                 // 100 bytes; registers are the first of a table

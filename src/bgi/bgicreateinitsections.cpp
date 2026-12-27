@@ -42,8 +42,10 @@ struct _tag_NSYMLIST {
 };
 struct tagMOD;
 extern __declspec(thread) tagMOD *tls_850;
-extern tagMOD *g_103e739c;
-extern int g_103e799c;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e799c;
 extern _tag_NSYMLIST g_103e7964;
 void AnalyzeModuleEmitLists(_tag_NSYMLIST *);
 void CreateGlobalInitializers(_tag_NSYMLIST *);
@@ -51,11 +53,11 @@ void CreateFunctionInitializers(_tag_NSYMLIST *);
 // @ 0x101c4050 forced frame align on
 void BGICreateInitSections()
 {
-    if (g_103e799c) {
+    if (g_103e799c.value) {
         tagMOD *saved = tls_850;
         _tag_NSYMLIST globals = { 0, 0, 0, 4 };
         AnalyzeModuleEmitLists(&globals);
-        tls_850 = g_103e739c;
+        tls_850 = ModListHead.value;
         CreateGlobalInitializers(&globals);
         CreateFunctionInitializers(&g_103e7964);
         g_103e7964.count = 0;

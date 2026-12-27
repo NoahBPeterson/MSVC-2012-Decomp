@@ -1,100 +1,49 @@
 // Start-up initialisers: each sets one constant of the object file.
+#include "startup.h"
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
-extern AccessControlled<unsigned int, ValidateNoWorkerWrite> NextDFSNumber;
-extern int g_103fa4f0, g_103fa544, g_103fa50c, g_103fa4cc, g_103fa53c,
-    g_103fa548, g_103fa4ec, g_103fa540, g_103fa4ac, g_103fa51c,
-    g_103fa4e4, g_103fa4dc, g_103fa534;
 // Volatile: the original stores the zero with mov, not and.
-extern volatile int g_103fa4b0;
 
 // @ 0x102967b0 exact
-void sub_102967b0()
-{
-    NextDFSNumber.value = 1;
-}
+AccessControlled<unsigned, ValidateNoWorkerWrite> NextDFSNumber(1);
 
 // @ 0x102967c0 exact
-void sub_102967c0()
-{
-    g_103fa4f0 = 0x9000;
-}
+TupleType g_103fa4f0(TY_9, 0);
 
 // @ 0x102967d0 exact
-void sub_102967d0()
-{
-    g_103fa544 = 0xa002;
-}
+TupleType g_103fa544(TY_A, 2);
 
 // @ 0x102967e0 exact
-void sub_102967e0()
-{
-    g_103fa50c = 0xb000;
-}
+TupleType g_103fa50c(TY_B, 0);
 
 // @ 0x102967f0 exact
-void sub_102967f0()
-{
-    g_103fa4cc = 0x5004;
-}
+TupleType g_103fa4cc(TY_FLOAT, 4);
 
 // @ 0x10296800 exact
-void sub_10296800()
-{
-    g_103fa53c = 0x5008;
-}
+TupleType g_103fa53c(TY_FLOAT, 8);
 
 // @ 0x10296810 exact
-void sub_10296810()
-{
-    g_103fa548 = 0x500a;
-}
+TupleType g_103fa548(TY_FLOAT, 10);
 
 // @ 0x10296820 exact
-void sub_10296820()
-{
-    g_103fa4ec = 0x7000;
-}
+TupleType g_103fa4ec(TY_7, 0);
 
 // @ 0x10296830 exact
-void sub_10296830()
-{
-    g_103fa4b0 = 0;
-}
+AccessControlled<int, ValidateNoWorkerWrite> g_103fa4b0;
 
 // @ 0x10296840 exact
-void sub_10296840()
-{
-    g_103fa540 = 0x1002;
-}
+TupleType g_103fa540(TY_SIGNED, 2);
 
 // @ 0x10296850 exact
-void sub_10296850()
-{
-    g_103fa4ac = 0x1003;
-}
+TupleType g_103fa4ac(TY_SIGNED, 3);
 
 // @ 0x10296860 exact
-void sub_10296860()
-{
-    g_103fa51c = 0x1004;
-}
+TupleType g_103fa51c(TY_SIGNED, 4);
 
 // @ 0x10296870 exact
-void sub_10296870()
-{
-    g_103fa4e4 = 0x1006;
-}
+TupleType g_103fa4e4(TY_SIGNED, 6);
 
 // @ 0x10296880 exact
-void sub_10296880()
-{
-    g_103fa4dc = 0x1008;
-}
+TupleType g_103fa4dc(TY_SIGNED, 8);
 
 // @ 0x10296a50 exact
-void sub_10296a50()
-{
-    g_103fa534 = 0xe020;
-}
+TupleType g_103fa534(TY_VECTOR_INT, 32);

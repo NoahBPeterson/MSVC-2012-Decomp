@@ -1,7 +1,11 @@
 // Copies bytes over part of a data buffer, in the temporary file when the buffer was moved there.
 typedef struct _iobuf FILE;
-extern FILE *g_103e6ff8;
-extern void (__fastcall *g_103e6fb8)(int, const unsigned short *, int);
+
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<_iobuf *, ValidateNoWorkerWrite> g_103e6ff8;
+class ValidateNoWorkerWrite;
+extern AccessControlled<void (__fastcall *)(int, const unsigned short *, int), ValidateNoWorkerWrite> g_103e6fb8;
 extern "C" __declspec(dllimport) unsigned __cdecl fwrite(const void *, unsigned, unsigned, FILE *);
 extern "C" __declspec(dllimport) unsigned __cdecl fread(void *, unsigned, unsigned, FILE *);
 extern "C" __declspec(dllimport) int __cdecl fseek(FILE *, long, int);
@@ -40,16 +44,16 @@ void DATABUF::Patch(tagSYMBOL *sym, const char *bytes, unsigned length, unsigned
 {
     if (flags & 0x40) {
         tagIFILE *file = sym->file;
-        fclose(g_103e6ff8);
-        g_103e6ff8 = 0;
-        if (_wfopen_s(&g_103e6ff8, g_103e6ffc, L"r+b"))
-            g_103e6fb8(14, (const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0xde3);
-        fseek(g_103e6ff8, file->spill->position + offset + base, 0);
-        if (fwrite(bytes, length, 1, g_103e6ff8) != 1)
-            g_103e6fb8(14, (const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0xde8);
-        fclose(g_103e6ff8);
-        g_103e6ff8 = 0;
-        _wfopen_s(&g_103e6ff8, g_103e6ffc, L"rb");
+        fclose(((FILE *)g_103e6ff8.value));
+        g_103e6ff8.value = 0;
+        if (_wfopen_s(&((FILE *)g_103e6ff8.value), g_103e6ffc, L"r+b"))
+            g_103e6fb8.value(14, (const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0xde3);
+        fseek(((FILE *)g_103e6ff8.value), file->spill->position + offset + base, 0);
+        if (fwrite(bytes, length, 1, ((FILE *)g_103e6ff8.value)) != 1)
+            g_103e6fb8.value(14, (const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0xde8);
+        fclose(((FILE *)g_103e6ff8.value));
+        g_103e6ff8.value = 0;
+        _wfopen_s(&((FILE *)g_103e6ff8.value), g_103e6ffc, L"rb");
     } else
         memcpy(data + offset, bytes, length);
 }

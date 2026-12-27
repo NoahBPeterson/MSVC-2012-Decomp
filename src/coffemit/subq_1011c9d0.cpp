@@ -32,7 +32,9 @@ extern __declspec(thread) tagIFILE *tls_58ec;
 extern __declspec(thread) volatile int tls_58f0;
 extern __declspec(thread) tagCOFF_VIRTSECT *tls_58e4;
 
-extern void *(__fastcall *g_103e6fb4)(unsigned);
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<void *(__fastcall *)(unsigned), ValidateNoWorkerWrite> g_103e6fb4;
 DATABUF *IfileAllocFixedBuf(unsigned long, int);
 void *p2malloc(unsigned);
 void __fastcall IFileUpdateCurUsed(tagIFILE *, unsigned);
@@ -91,7 +93,7 @@ void __fastcall SectionPutNbytes(const char *p, unsigned n)
             _ReadWriteBarrier();    // keeps the store in this branch: without it c2 stores 0x28 before the test
         } else
             size = n;
-        buf = (DATABUF *)g_103e6fb4(sizeof(DATABUF));
+        buf = (DATABUF *)g_103e6fb4.value(sizeof(DATABUF));
         if (size) {
             buf->buf = (char *)p2malloc(size);
             buf->cap = size;

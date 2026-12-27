@@ -76,7 +76,7 @@ public:
     T value;
 };
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> MscInitializerDummyFuncSymbol;
-extern tagSYMLIST *g_103e8164;                          // functions whose effects the dummy function takes over
+extern AccessControlled<tagSYMLIST *, ValidateNoWorkerWrite> g_103e8164;                          // functions whose effects the dummy function takes over
 
 struct tagBLOCK {
     char field_0[0x1c];
@@ -127,9 +127,9 @@ void MscGlobalCtorPrePass(tagFUNC *f)
                             MscInitializerDummyFuncSymbol.value->returnSize, 0, 0);
     Tuple *callee = Tuple::MakeCodeAddr(0x505, MscInitializerDummyFuncSymbol.value);
     tls_f5f0 = Tuple::MakeCall(0x545, type, 0, callee, 0, 0, 0);
-    while (tagSYMLIST *entry = g_103e8164) {
+    while (tagSYMLIST *entry = g_103e8164.value) {
         MscMergeFuncInterf(MscInitializerDummyFuncSymbol.value, entry->sym);
-        g_103e8164 = entry->next;
+        g_103e8164.value = entry->next;
         entry->next = tls_3b8;
         tls_3b8 = entry;
     }

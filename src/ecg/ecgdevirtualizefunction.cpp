@@ -113,7 +113,9 @@ struct tagFUNC {
 };
 struct TLSSTATE { char field_0[0xdcec]; int field_dcec; };
 extern __declspec(thread) TLSSTATE tls_8;
-extern int g_103f99a4;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 int ECGDontSelfDevirtualize(tagFUNC *);
 int LTCGCanSpeculativelyInline(Tuple *);
 int LTCGShouldSpeculativeInline(tagCALLGRAPHNODE *);
@@ -126,7 +128,7 @@ void ECGDevirtualizeFunction(tagFUNC *func)
 {
     TLSSTATE *state = &tls_8;
     __assume(state != 0);
-    if (!state->field_dcec || g_103f99a4)
+    if (!state->field_dcec || FWvmSafe.value)
         return;
     tagCALLGRAPHNODE *node = func->symbol->node;
     if (!(node->flags & 2))

@@ -104,8 +104,11 @@ struct RVAMapStruct {
     char field_8[24];
 };
 extern RVAMapStruct *g_103fa16c;
-extern int g_103fa170;
-extern unsigned g_103fa174, g_103fa178;
+
+template <class T, class V> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+struct RVAMapElem;
+extern AccessControlled<RVAMapElem *, ValidateNoWorkerWrite> g_103fa174;
 void *MSILRvaToVa(tagCILMETASCOPE *, Dword);
 int MSILRvaToSection(_IMAGE_SECTION_HEADER *, _IMAGE_NT_HEADERS64 *, void *, Dword, _IMAGE_SECTION_HEADER **);
 void MSILInitRvaMapElem(tagCILMETASCOPE *);
@@ -113,13 +116,17 @@ void MSILAddRVA(Dword, int);
 void IMetaExeReadInit(tagCILMETASCOPE *, Word *, void *, Dword);
 char *getmem(unsigned, unsigned);
 class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+struct RVAMapElem;
+extern AccessControlled<RVAMapElem *, ValidateNoWorkerWrite> g_103fa178;
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103fa170;
 extern AccessControlled<Dword, ValidateNoWorkerWrite> P2_Start_Key;
 template <class T> class InterlockedCounter { public: T value; };
 extern InterlockedCounter<Dword> Key;
 extern AccessControlled<int, ValidateNoWorkerWrite> MSILDebug, LongTypeIndex, FWvmSafe;
-extern Dword g_103fa160;
-extern tagSYMBOL *g_103fa164;
+extern AccessControlled<unsigned long, ValidateNoWorkerWrite> g_103fa160;
+extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> g_103fa164;
 __declspec(noreturn) void assert(const Word *, int);
 __declspec(noreturn) void io_fatal(int, Word *, Word *);
 
@@ -151,8 +158,8 @@ void MSILCreateGlobalVars(tagMOD *);
 void ShareState(void **out)
 {
     out[0] = &LongTypeIndex;
-    out[1] = &g_103fa178;
-    out[2] = &g_103fa174;
+    out[1] = &g_103fa178.value;
+    out[2] = &g_103fa174.value;
     out[3] = &tls_1a0;
 }
 
@@ -162,8 +169,8 @@ void __fastcall MSILInit(tagMOD *mod, Word *filename, tagSYMBOL **syms, Word cou
     tagCILMETASCOPE *scope = &mod->scope;
     if (!P2_Start_Key.value)
         Key.value = P2_Start_Key.value = 100;
-    g_103fa164 = 0;
-    g_103fa160 = 0;
+    g_103fa164.value = 0;
+    g_103fa160.value = 0;
     LongTypeIndex.value = 1;
     mod->debug = MSILDebug.value;
 
@@ -237,16 +244,16 @@ void __fastcall MSILInit(tagMOD *mod, Word *filename, tagSYMBOL **syms, Word cou
     if (entry == 0xcccccccc)
         entry = 0;
     else if (entry)
-        g_103fa160 = entry;
+        g_103fa160.value = entry;
 
     void *metadata = MSILRvaToVa(scope, cli->metadata.rva);
     if (!metadata)
         assert((unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\msil.c", 0x1660);
-    g_103fa170 = scope->header->file.sections;
-    g_103fa16c = (RVAMapStruct *)getmem(4, g_103fa170 * sizeof(RVAMapStruct));
+    g_103fa170.value = scope->header->file.sections;
+    g_103fa16c = (RVAMapStruct *)getmem(4, g_103fa170.value * sizeof(RVAMapStruct));
     MSILInitRvaMapElem(scope);
-    g_103fa178 = 0;
-    g_103fa174 = 0;
+    g_103fa178.value = 0;
+    g_103fa174.value = 0;
     MSILAddRVA(cli->metadata.rva, 0);
     OptionalHeader64 *optional = &scope->header->optional;
     Directory *dir = optional->options.dirs;
@@ -320,6 +327,6 @@ void __fastcall MSILInit(tagMOD *mod, Word *filename, tagSYMBOL **syms, Word cou
     tls_1a0.enumerating = 0;
     CloseHandle(mapping);
     CloseHandle(file);
-    *syms = g_103fa164;
+    *syms = g_103fa164.value;
     scope->header = 0;
 }

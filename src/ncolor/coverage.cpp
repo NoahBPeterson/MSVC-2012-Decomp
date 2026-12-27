@@ -4,7 +4,9 @@
 extern "C" int __tls_index;
 extern __declspec(thread) int tls_dcf4;
 extern __declspec(thread) char *tls_f648;
-extern "C" int g_103f99a4;   // FWvmSafe
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 struct tagNCOLREGION;
 struct Indexed { char pad[0xb8]; unsigned idx; };
@@ -17,7 +19,7 @@ int __fastcall NColEstablishBounds(tagNCOLREGION *, int, unsigned, unsigned, uns
 // @ 0x10190c70 exact
 int __fastcall NColIsLousyCoverage(tagNCOLREGION *region, int n, unsigned *p1, unsigned *p2, unsigned a5, unsigned a6)
 {
-    if (!tls_dcf4 || g_103f99a4)
+    if (!tls_dcf4 || FWvmSafe.value)
         return 0;
     tagLOOP *loop = NColFindDeepestRange(n);
     if (!loop)

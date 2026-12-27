@@ -10,7 +10,7 @@ public:
 
 struct CContext { char pad[0x12430]; Tuple *value; };
 extern __declspec(thread) CContext tlsContext;
-extern "C" void *g_103f99c4;
+extern TupleType g_103f99c4;
 
 class Tuple {
 public:
@@ -24,6 +24,6 @@ void __fastcall WvmMakeStackAdjust(int x)
 {
     CContext *state = &tlsContext;
     Tuple *tail = state->value;
-    Tuple::MakeInstr(0x6c1, *(TupleType *)&g_103f99c4, Tuple::InsertBefore, tail);
+    Tuple::MakeInstr(0x6c1, *(TupleType *)&g_103f99c4.bits, Tuple::InsertBefore, tail);
     (void)x;
 }

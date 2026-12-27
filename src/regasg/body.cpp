@@ -14,7 +14,9 @@ tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool);
 void __fastcall freemem(tagMEMPOOL pool);
 
 // ?FWvmSafe@@3V?$AccessControlled@HVValidateNoWorkerWrite@@@@A at 0x103f99a4.
-extern int g_103f99a4;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 // @ 0x101e3d40 exact
 void __fastcall RegSimpleAssignBody(tagFUNC *func)
@@ -27,7 +29,7 @@ void __fastcall RegSimpleAssignBody(tagFUNC *func)
         *sbv = bv;
         ++sbv;
     }
-    if (tls_0.field_dcf4 != 0 && !g_103f99a4 && !tls_0.field_f6d8) {
+    if (tls_0.field_dcf4 != 0 && !FWvmSafe.value && !tls_0.field_f6d8) {
         if (!tls_0.field_da24)
             RegBuildGlobalConflict(func);
         else
@@ -45,7 +47,7 @@ void __fastcall RegSimpleAssignBody(tagFUNC *func)
                 tls_0.field_dcb0 = line + *(int *)((char *)func + 0x48);
             RegAssignSrcs(t);
             RegAssignDsts(t);
-        } else if (t->kind == KIND_BLOCK && tls_0.field_dcf4 && !g_103f99a4 &&
+        } else if (t->kind == KIND_BLOCK && tls_0.field_dcf4 && !FWvmSafe.value &&
                    !tls_0.field_da24) {
             RegResetRegMap(t);
         }

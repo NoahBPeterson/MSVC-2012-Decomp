@@ -1,39 +1,21 @@
 // One-word global initialisers from ptinl.obj. Neither the functions nor
 // their globals have public names, so both carry their addresses.
-extern int g_103ea4a0, g_103ea498, g_103ea49c, g_103ea4a4, g_103ea4a8, g_103ea4ac;
+#include "startup.h"
 
 // @ 0x10284c50 exact
-void sub_10284c50()
-{
-    g_103ea4a0 = 0x1004;
-}
+TupleType g_103ea4a0(TY_SIGNED, 4);
 
 // @ 0x10284c60 exact
-void sub_10284c60()
-{
-    g_103ea498 = 0x3008;
-}
+TupleType g_103ea498(TY_POINTER, 8);
 
 // @ 0x10284c70 exact
-void sub_10284c70()
-{
-    g_103ea49c = 0x8000;
-}
+TupleType g_103ea49c(TY_VOID, 0);
 
 // @ 0x10284c80 exact
-void sub_10284c80()
-{
-    g_103ea4a4 = 0xc020;
-}
+TupleType g_103ea4a4(TY_VECTOR_FLOAT, 32);
 
 // @ 0x10284c90 exact
-void sub_10284c90()
-{
-    g_103ea4a8 = 0xd020;
-}
+TupleType g_103ea4a8(TY_VECTOR_DOUBLE, 32);
 
 // @ 0x10284ca0 exact
-void sub_10284ca0()
-{
-    g_103ea4ac = 0xe020;
-}
+TupleType g_103ea4ac(TY_VECTOR_INT, 32);

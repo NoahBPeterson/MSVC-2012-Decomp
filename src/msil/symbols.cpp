@@ -98,8 +98,8 @@ extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> Eentry_list;
 extern tagSYMTAB Symtab0;
 extern unsigned g_103fba2c;                           // whether g_10304054, a static variable of the function, is set up
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> g_10304054;                         // the last function put on the list
-extern unsigned long g_103fa160;                      // the token of the entry point
-extern tagSYMBOL *g_103fa164;                         // and its symbol
+extern AccessControlled<unsigned long, ValidateNoWorkerWrite> g_103fa160;                      // the token of the entry point
+extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> g_103fa164;                         // and its symbol
 
 struct tagMOD {
     char field_0[0x2e4];
@@ -186,8 +186,8 @@ void MSILCreateSsrExtEntry(char *className, char *name, unsigned flags, unsigned
             Eentry_list.value = sym;
         }
         g_10304054.value = sym;
-        if (token == g_103fa160)
-            g_103fa164 = sym;
+        if (token == g_103fa160.value)
+            g_103fa164.value = sym;
     }
 }
 

@@ -211,8 +211,10 @@ void ECGGetInvadingTypesFromCatch(Tuple *t, tagBV *types)
 }
 
 extern tagBV *g_103e7290; // invading types
-extern tagBV *g_103e72a0; // entry points
-extern tagBV *g_103e72a4; // address-taken functions
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<tagBV *, ValidateNoWorkerWrite> g_103e72a0; // entry points
+extern AccessControlled<tagBV *, ValidateNoWorkerWrite> g_103e72a4; // address-taken functions
 void SbvOr(tagBV *, tagBV *);
 void SbvSetBit(tagBV *, unsigned long);
 void walk_syms_with_context(int, void *, void (__fastcall *)(void *, tagSYMBOL *));
@@ -230,25 +232,25 @@ void ECGInvasionAnalysisProcessGlobals()
 // @ 0x10136210 forced 0,2,1
 void ECGAddEntryPoint(tagSYMBOL *entry)
 {
-    if (!g_103e72a0) {
+    if (!g_103e72a0.value) {
         tagBV *entries = BvAllocPbv((tagMEMPOOL)0x12);
         entries->pool = 0x12;
-        g_103e72a0 = entries;
+        g_103e72a0.value = entries;
     }
-    SbvSetBit(g_103e72a0, entry->id);
+    SbvSetBit(g_103e72a0.value, entry->id);
 }
 
 // @ 0x10071500 forced 0,1,4,2,3; frame align pad
 void ECGMarkAddressTakenFunction(tagSYMBOL *symbol)
 {
     if ((symbol->kind == 4 || symbol->kind == 0xe) && (symbol->flags & 0x8000))
-        SbvSetBit(g_103e72a4, symbol->id);
+        SbvSetBit(g_103e72a4.value, symbol->id);
 }
 
-extern unsigned __int64 g_103e72a8; // analysis complexity
+extern AccessControlled<unsigned __int64, ValidateNoWorkerWrite> g_103e72a8; // analysis complexity
 
 // @ 0x101b3100 forced 0,1,3,2
 int ECGComplexityExceedsThreshold()
 {
-    return g_103e72a8 > 100000000;
+    return g_103e72a8.value > 100000000;
 }

@@ -8,7 +8,7 @@ struct THREAD {
     int countMode;              // 0x1073c
 };
 extern __declspec(thread) THREAD tls_0;
-extern const char g_1001cb08[];     // szNewline
+extern const char szNewline[];
 int utcIsPrint(int c);
 // @ 0x101cf680 exact
 void LiPrintInitData(char *data, int count)
@@ -28,7 +28,7 @@ void LiPrintInitData(char *data, int count)
                 quoted = 0;
             }
             tls_0.column = 0;
-            LiPrint(g_1001cb08);
+            LiPrint(szNewline);
             LiSetColumn(8);
             tls_0.column += LiPrint("DB");
             tls_0.column += LiPrint("\t");

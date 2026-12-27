@@ -4,7 +4,7 @@
 struct tagCILMETASCOPE;
 struct RVAMapStruct;
 
-extern void *g_103fa184;
+extern TupleType g_103fa184;
 extern void *g_103fa16c;
 extern int g_103fa170;
 
@@ -33,7 +33,7 @@ Tuple *__fastcall MSILGenConst0(tagCILMETASCOPE *scope, unsigned char **a, unsig
 {
     TlsBlock *state = (TlsBlock *)(tls_0 + 8);
     if (!state->constCache)
-        return Tuple::MakeIntConst(*(TupleType *)&g_103fa184, 0);
+        return Tuple::MakeIntConst(*(TupleType *)&g_103fa184.bits, 0);
     return 0;
 }
 
@@ -42,7 +42,7 @@ Tuple *__fastcall MSILGenConst1(tagCILMETASCOPE *scope, unsigned char **a, unsig
 {
     TlsBlock *state = (TlsBlock *)(tls_0 + 8);
     if (!state->constCache)
-        return Tuple::MakeIntConst(*(TupleType *)&g_103fa184, 1);
+        return Tuple::MakeIntConst(*(TupleType *)&g_103fa184.bits, 1);
     return 0;
 }
 
@@ -51,7 +51,7 @@ Tuple *__fastcall MSILGenConst2(tagCILMETASCOPE *scope, unsigned char **a, unsig
 {
     TlsBlock *state = (TlsBlock *)(tls_0 + 8);
     if (!state->constCache)
-        return Tuple::MakeIntConst(*(TupleType *)&g_103fa184, 2);
+        return Tuple::MakeIntConst(*(TupleType *)&g_103fa184.bits, 2);
     return 0;
 }
 
@@ -60,7 +60,7 @@ Tuple *__fastcall MSILGenConst3(tagCILMETASCOPE *scope, unsigned char **a, unsig
 {
     TlsBlock *state = (TlsBlock *)(tls_0 + 8);
     if (!state->constCache)
-        return Tuple::MakeIntConst(*(TupleType *)&g_103fa184, 3);
+        return Tuple::MakeIntConst(*(TupleType *)&g_103fa184.bits, 3);
     return 0;
 }
 
@@ -69,7 +69,7 @@ Tuple *__fastcall MSILGenConst4(tagCILMETASCOPE *scope, unsigned char **a, unsig
 {
     TlsBlock *state = (TlsBlock *)(tls_0 + 8);
     if (!state->constCache)
-        return Tuple::MakeIntConst(*(TupleType *)&g_103fa184, 4);
+        return Tuple::MakeIntConst(*(TupleType *)&g_103fa184.bits, 4);
     return 0;
 }
 
@@ -78,7 +78,7 @@ Tuple *__fastcall MSILGenConst5(tagCILMETASCOPE *scope, unsigned char **a, unsig
 {
     TlsBlock *state = (TlsBlock *)(tls_0 + 8);
     if (!state->constCache)
-        return Tuple::MakeIntConst(*(TupleType *)&g_103fa184, 5);
+        return Tuple::MakeIntConst(*(TupleType *)&g_103fa184.bits, 5);
     return 0;
 }
 
@@ -87,7 +87,7 @@ Tuple *__fastcall MSILGenConst6(tagCILMETASCOPE *scope, unsigned char **a, unsig
 {
     TlsBlock *state = (TlsBlock *)(tls_0 + 8);
     if (!state->constCache)
-        return Tuple::MakeIntConst(*(TupleType *)&g_103fa184, 6);
+        return Tuple::MakeIntConst(*(TupleType *)&g_103fa184.bits, 6);
     return 0;
 }
 
@@ -96,7 +96,7 @@ Tuple *__fastcall MSILGenConst7(tagCILMETASCOPE *scope, unsigned char **a, unsig
 {
     TlsBlock *state = (TlsBlock *)(tls_0 + 8);
     if (!state->constCache)
-        return Tuple::MakeIntConst(*(TupleType *)&g_103fa184, 7);
+        return Tuple::MakeIntConst(*(TupleType *)&g_103fa184.bits, 7);
     return 0;
 }
 
@@ -105,7 +105,7 @@ Tuple *__fastcall MSILGenConst8(tagCILMETASCOPE *scope, unsigned char **a, unsig
 {
     TlsBlock *state = (TlsBlock *)(tls_0 + 8);
     if (!state->constCache)
-        return Tuple::MakeIntConst(*(TupleType *)&g_103fa184, 8);
+        return Tuple::MakeIntConst(*(TupleType *)&g_103fa184.bits, 8);
     return 0;
 }
 
@@ -114,6 +114,6 @@ Tuple *__fastcall MSILGenConstM1(tagCILMETASCOPE *scope, unsigned char **a, unsi
 {
     TlsBlock *state = (TlsBlock *)(tls_0 + 8);
     if (!state->constCache)
-        return Tuple::MakeIntConst(*(TupleType *)&g_103fa184, -1);
+        return Tuple::MakeIntConst(*(TupleType *)&g_103fa184.bits, -1);
     return 0;
 }

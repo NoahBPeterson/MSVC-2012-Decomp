@@ -43,11 +43,23 @@ template<class T, class rwlock *&Lock> class LockedAccess { public: T value; };
 extern rwlock *global_symtab_lock;
 extern LockedAccess<wchar_t *, global_symtab_lock> CoffTmpFile;
 
-extern unsigned g_103e6fe8;                          // bytes in memory, all sections
-extern tagIFILE *g_103e6fec, *g_103e6ff0;            // the sections that are not spilled yet: first, last
-extern unsigned g_103e6ff4;                          // bytes in the temporary file
-extern FILE *g_103e6ff8;
-extern void (__fastcall *g_103e6fb8)(int, const wchar_t *, int);
+                          // bytes in memory, all sections
+            // the sections that are not spilled yet: first, last
+                          // bytes in the temporary file
+
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<_iobuf *, ValidateNoWorkerWrite> g_103e6ff8;
+class ValidateNoWorkerWrite;
+extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103e6ff4;
+class ValidateNoWorkerWrite;
+extern AccessControlled<tagIFILE *, ValidateNoWorkerWrite> g_103e6ff0;
+class ValidateNoWorkerWrite;
+extern AccessControlled<tagIFILE *, ValidateNoWorkerWrite> g_103e6fec;
+class ValidateNoWorkerWrite;
+extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103e6fe8;
+class ValidateNoWorkerWrite;
+extern AccessControlled<void (__fastcall *)(int, const unsigned short *, int), ValidateNoWorkerWrite> g_103e6fb8;
 
 char *getmem(unsigned pool, unsigned size);
 
@@ -69,15 +81,15 @@ void CoffSpillIfileToTmpFile(tagIFILE *file)
     if (file->symbol && (file->symbol->field_4d & 2))
         return;
     file->spill = (IfileSpill *)getmem(POOL_FILE, sizeof(IfileSpill));
-    file->spill->position = g_103e6ff4;
+    file->spill->position = g_103e6ff4.value;
     DATABUF *buffer = file->last;
     if (buffer) {
         DATABUF *last = buffer;
         do {
             buffer = buffer->next;
             if (buffer->used) {
-                if (fwrite(buffer->data, buffer->used, 1, g_103e6ff8) != 1)
-                    g_103e6fb8(14, L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0xd34);
+                if (fwrite(buffer->data, buffer->used, 1, ((FILE *)g_103e6ff8.value)) != 1)
+                    g_103e6fb8.value(14, L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0xd34);
                 buffer->size = buffer->used;
                 buffer->spilled = 1;
                 free(buffer->data);
@@ -87,38 +99,38 @@ void CoffSpillIfileToTmpFile(tagIFILE *file)
     }
     unsigned size = file->size;
     file->spill->size = size;
-    g_103e6ff4 += size;
-    g_103e6fe8 -= size;
+    g_103e6ff4.value += size;
+    g_103e6fe8.value -= size;
     file->size = 0;
 }
 
 // @ 0x101b67b0 exact
 void CoffSpillIfilesToTmpFiles()
 {
-    tagIFILE *file = g_103e6fec;
+    tagIFILE *file = g_103e6fec.value;
     if (CoffTmpFile.value)
-        fclose(g_103e6ff8);
+        fclose(((FILE *)g_103e6ff8.value));
     else
         CoffTmpFile.value = CoffGetTmpFileName();
     if (!CoffTmpFile.value)
         return;
-    g_103e6ff8 = 0;
-    if (_wfopen_s(&g_103e6ff8, CoffTmpFile.value, L"ab"))
+    g_103e6ff8.value = 0;
+    if (_wfopen_s(&((FILE *)g_103e6ff8.value), CoffTmpFile.value, L"ab"))
         return;
     while (!file->spill) {
-        if (g_103e6fe8 <= SPILL_ABOVE)
+        if (g_103e6fe8.value <= SPILL_ABOVE)
             break;
         if (file->size > 0)
             CoffSpillIfileToTmpFile(file);
         if (file->next) {
-            g_103e6ff0->next = file;
-            g_103e6ff0 = file;
-            g_103e6fec = file->next;
+            g_103e6ff0.value->next = file;
+            g_103e6ff0.value = file;
+            g_103e6fec.value = file->next;
             file->next = 0;
         }
-        file = g_103e6fec;
+        file = g_103e6fec.value;
     }
-    fclose(g_103e6ff8);
-    g_103e6ff8 = 0;
-    _wfopen_s(&g_103e6ff8, CoffTmpFile.value, L"rb");
+    fclose(((FILE *)g_103e6ff8.value));
+    g_103e6ff8.value = 0;
+    _wfopen_s(&((FILE *)g_103e6ff8.value), CoffTmpFile.value, L"rb");
 }

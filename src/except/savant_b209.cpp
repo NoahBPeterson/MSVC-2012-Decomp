@@ -405,7 +405,7 @@ extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass, WpaTDPass, Po
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> Eentry_list;
 extern AccessControlled<tagBV *, ValidateNoWorkerAccess> WpaInitializedTrackableGlobals, WpaDynInitializerSideEffect;
 extern RaceToWrite<int, ValidateNoWorkerRead> FAnyGloboptEnabled;
-extern tagCALLGRAPHNODE *g_103e5f30;
+extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 
 char *__fastcall getmem(unsigned pool, unsigned size);
 void __fastcall freemem(tagMEMPOOL pool);
@@ -460,7 +460,7 @@ void __fastcall WpaTopDown(tagSYMLIST *list)
     NoCodeGenPass.value = 1;
     WpaTDPass.value = 1;
     savedModule = tls_0.module;
-    for (node = g_103e5f30; node; node = node->next)
+    for (node = CGnodes.value; node; node = node->next)
         node->flags &= ~0xc;
     if (PogoMasterFlag.value == 0) {
         for (sym = Eentry_list.value; sym; sym = sym->nextEentry) {
@@ -512,7 +512,7 @@ void __fastcall WpaTopDown(tagSYMLIST *list)
         }
         list = list->next;
     }
-    for (node = g_103e5f30; node; node = node->next) {
+    for (node = CGnodes.value; node; node = node->next) {
         if (PogoMasterFlag.value == 1) {
             sym = node->symbol;
             unsigned flags = FlagsAe(sym);

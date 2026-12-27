@@ -15,7 +15,8 @@ public:
 };
 
 unsigned char __fastcall OptDoubleConstCanMakeSingle(Tuple *t, s_realt *real);
-extern unsigned g_103e81fc;         // the TupleType word of the single-precision type
+class TupleType { public: unsigned bits; };
+extern TupleType g_103e81fc;         // the TupleType word of the single-precision type
 
 // When the double constant fits a single, store the rounded real and the single type in the tuple.
 // @ 0x100f7080 forced 0,1,3,2; frame align pad
@@ -29,6 +30,6 @@ int __fastcall OptDoubleConstMakeSingle(Tuple *t)
     if (!OptDoubleConstCanMakeSingle(t, &real))
         return 0;
     t->realValue = real;
-    t->typeWord = g_103e81fc;
+    t->typeWord = g_103e81fc.bits;
     return 1;
 }

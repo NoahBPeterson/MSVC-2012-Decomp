@@ -58,13 +58,15 @@ public:
 };
 
 extern TupleType g_103ea4b8;
-extern int g_103ea430;
+
 
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled {
 public:
     T value;
 };
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103ea430;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern AccessControlled<int, ValidateNoWorkerWrite> Fcvtcil;
 
@@ -93,7 +95,7 @@ void __fastcall SsrFixAaAddressed(tagSYMBOL *sym)
 {
     if (sym->flags & 0x2000)
         return;
-    if (!g_103ea430) {
+    if (!g_103ea430.value) {
         sym->flags |= 0x2000;
         return;
     }

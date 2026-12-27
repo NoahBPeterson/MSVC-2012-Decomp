@@ -16,7 +16,7 @@ extern __declspec(thread) MdTls tls_0;
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
-extern int g_1003f040[];
+extern const int g_1003f040[4];
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 extern const unsigned long RegAttrib[];

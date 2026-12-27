@@ -23,8 +23,11 @@ struct RvaMapEntry {
     unsigned characteristics;
     int field_1c;
 };
-extern RvaMapEntry *g_103fa16c;
-extern int g_103fa170;                                // the number of entries: one for each section
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+struct RVAMapStruct;
+extern AccessControlled<RVAMapStruct *, ValidateNoWorkerWrite> g_103fa16c;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103fa170;                                // the number of entries: one for each section
 char *getmem(unsigned pool, unsigned size);
 extern "C" __declspec(dllimport) int __cdecl strcpy_s(char *, unsigned, const char *);
 extern "C" unsigned __cdecl strlen(const char *);
@@ -34,23 +37,24 @@ extern "C" unsigned __cdecl strlen(const char *);
 void MSILInitRvaMapElem(tagCILMETASCOPE *scope)
 {
     SectionHeader *sections = scope->sections;
-    for (int i = 0; i < g_103fa170; ++i) {
-        g_103fa16c[i].rva = sections[i].rva;
-        g_103fa16c[i].rawOffset = sections[i].rawOffset;
-        g_103fa16c[i].rawSize = sections[i].rawSize;
-        g_103fa16c[i].virtualSize = sections[i].virtualSize;
+    for (int i = 0; i < g_103fa170.value; ++i) {
+        ((RvaMapEntry *)g_103fa16c.value)[i].rva = sections[i].rva;
+        ((RvaMapEntry *)g_103fa16c.value)[i].rawOffset = sections[i].rawOffset;
+        ((RvaMapEntry *)g_103fa16c.value)[i].rawSize = sections[i].rawSize;
+        ((RvaMapEntry *)g_103fa16c.value)[i].virtualSize = sections[i].virtualSize;
         char *name = sections[i].name;
         unsigned size = strlen(name) + 1;
-        RvaMapEntry *map = g_103fa16c;
+        RvaMapEntry *map = ((RvaMapEntry *)g_103fa16c.value);
         map[i].name = getmem(4, size);
-        strcpy_s(g_103fa16c[i].name, size, name);
-        g_103fa16c[i].characteristics = sections[i].characteristics;
+        strcpy_s(((RvaMapEntry *)g_103fa16c.value)[i].name, size, name);
+        ((RvaMapEntry *)g_103fa16c.value)[i].characteristics = sections[i].characteristics;
     }
 }
 
 typedef Tuple *(__fastcall *OperandReader)(tagCILMETASCOPE *, unsigned char **, unsigned *);
 extern OperandReader g_100211c8[];
-extern unsigned g_10021758[], g_100217e0[];
+extern const unsigned g_100217e0[225];
+extern const unsigned g_10021758[33];
 extern __declspec(thread) int tls_129b0;
 void assert(const unsigned short *, int);
 tagLABELOFFSETLIST *MSILAddLabelOffset(tagLABELOFFSETLIST *, unsigned, tagFUNC *);

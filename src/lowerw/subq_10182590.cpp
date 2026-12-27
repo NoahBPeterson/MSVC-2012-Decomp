@@ -54,7 +54,12 @@ struct tagSYM {
     unsigned char align;                            // 0x30
 };
 
-extern "C" TupleType g_103f99c4, g_103fa118, g_103fa10c, g_103fa128, g_103fa12c, g_103fa130;
+extern TupleType g_103f99c4;
+extern TupleType g_103fa130;
+extern TupleType g_103fa12c;
+extern TupleType g_103fa128;
+extern TupleType g_103fa118;
+extern TupleType g_103fa10c;
 
 CHECKED_READ(src)
 CHECKED_READ(kind)

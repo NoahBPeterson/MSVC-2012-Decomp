@@ -60,18 +60,18 @@ public:
     T value;
 };
 extern AccessControlled<int, ValidateNoWorkerWrite> ECoff, FWvmSafe;
-extern unsigned g_103e6fc4;        // number of sections that have room in the file
-extern long g_103e6fc0;            // where the object starts in the file
-extern _iobuf *g_103e6fa8;         // the object file
-extern BTree<10, tagCOFF_PHYSSECT> *g_103e6fe0;
-extern BTree<10, tagCOFF_SYM> *g_103e6fe4;
-extern BTree<10, tagSTRINGTABLEITEM> *g_103e6fcc;
-extern unsigned long g_103e6fd0;   // next offset in the string table
-extern tagIFILE *g_103e6fc8;
-extern unsigned long (__fastcall *g_103e6fbc)();    // time stamp
-extern void (__fastcall *g_103e6fb8)(int, const unsigned short *, int);    // error handler
+extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103e6fc4;        // number of sections that have room in the file
+extern AccessControlled<long, ValidateNoWorkerWrite> g_103e6fc0;            // where the object starts in the file
+extern AccessControlled<_iobuf *, ValidateNoWorkerWrite> g_103e6fa8;         // the object file
+extern AccessControlled<BTree<10, tagCOFF_PHYSSECT> *, ValidateNoWorkerWrite> g_103e6fe0;
+extern AccessControlled<BTree<10, tagCOFF_SYM> *, ValidateNoWorkerWrite> g_103e6fe4;
+extern AccessControlled<BTree<10, tagSTRINGTABLEITEM> *, ValidateNoWorkerWrite> g_103e6fcc;
+extern AccessControlled<unsigned long, ValidateNoWorkerWrite> g_103e6fd0;   // next offset in the string table
+extern AccessControlled<tagIFILE *, ValidateNoWorkerWrite> g_103e6fc8;
+extern AccessControlled<unsigned long (__fastcall *)(), ValidateNoWorkerWrite> g_103e6fbc;    // time stamp
+extern AccessControlled<void (__fastcall *)(int, const unsigned short *, int), ValidateNoWorkerWrite> g_103e6fb8;    // error handler
 extern int g_103e7760;
-extern unsigned short g_103e6fa0;
+extern AccessControlled<unsigned short, ValidateNoWorkerWrite> g_103e6fa0;
 extern const ClassId g_100015d4;
 
 __declspec(noreturn) void __cdecl fatal(int, ...);
@@ -110,7 +110,7 @@ static __forceinline T *Loaded(T *&tree)
 
 static __forceinline void Seek(long offset, int from)
 {
-    if (fseek(g_103e6fa8, offset, from))
+    if (fseek(g_103e6fa8.value, offset, from))
         fatal(0x25, "");
 }
 
@@ -124,13 +124,13 @@ void CoffTerm()
     unsigned long metaDataOffset = 0;
     unsigned long metaDataSize = 0;
 
-    if (!g_103e6fc4)
+    if (!g_103e6fc4.value)
         CoffSetSectionTableSize((unsigned short)metaDataOffset);
     long headerSize = ECoff.value ? sizeof(BigHeader) : sizeof(FileHeader);
-    long offset = g_103e6fc4 * 40;
+    long offset = g_103e6fc4.value * 40;
     offset += headerSize;
     __assume(offset != 1);    // keeps the order of the two additions
-    offset += g_103e6fc0;
+    offset += g_103e6fc0.value;
     Seek(offset, 0);
 
     g_103e6fdc->Foreach(true);
@@ -139,7 +139,7 @@ void CoffTerm()
             int isMetaData = 0;
             if ((section->flags & 0x200) && !memcmp(section->name, ".cormeta", 9)) {
                 isMetaData = 1;
-                metaDataOffset = ftell(g_103e6fa8);
+                metaDataOffset = ftell(g_103e6fa8.value);
             }
             FlushSection(section);
             if (isMetaData)
@@ -161,18 +161,18 @@ void CoffTerm()
     }
 
     if (ECoff.value)
-        big.Machine = g_103e6fa0;
+        big.Machine = g_103e6fa0.value;
     else
-        header.Machine = g_103e6fa0;
+        header.Machine = g_103e6fa0.value;
     if (ECoff.value)
-        big.NumberOfSections = g_103e6fe0->limit;
+        big.NumberOfSections = g_103e6fe0.value->limit;
     else
-        header.NumberOfSections = Word(Limit(g_103e6fe0));
+        header.NumberOfSections = Word(Limit(g_103e6fe0.value));
     CoffCheckNumberOfSections(ECoff.value ? big.NumberOfSections : header.NumberOfSections);
     if (ECoff.value)
-        big.TimeDateStamp = g_103e6fbc();
+        big.TimeDateStamp = g_103e6fbc.value();
     else
-        header.TimeDateStamp = g_103e6fbc();
+        header.TimeDateStamp = g_103e6fbc.value();
     if (ECoff.value) {
         big.Sig1 = 0;
         big.Sig2 = 0xffff;
@@ -195,29 +195,29 @@ void CoffTerm()
         header.Characteristics = 0;
     }
     if (ECoff.value)
-        big.NumberOfSymbols = g_103e6fe4->limit;
+        big.NumberOfSymbols = g_103e6fe4.value->limit;
     else
-        header.NumberOfSymbols = g_103e6fe4->limit;
-    long start = g_103e6fc0;
+        header.NumberOfSymbols = g_103e6fe4.value->limit;
+    long start = g_103e6fc0.value;
     if (ECoff.value)
-        big.PointerToSymbolTable = ftell(g_103e6fa8) - start;
+        big.PointerToSymbolTable = ftell(g_103e6fa8.value) - start;
     else
-        header.PointerToSymbolTable = ftell(g_103e6fa8) - start;
+        header.PointerToSymbolTable = ftell(g_103e6fa8.value) - start;
 
-    g_103e6fd0 = 4;
-    Loaded(g_103e6fe4)->Walk(SymbolWrite);
-    Seek(g_103e6fc0, 0);
+    g_103e6fd0.value = 4;
+    Loaded(g_103e6fe4.value)->Walk(SymbolWrite);
+    Seek(g_103e6fc0.value, 0);
     unsigned size = ECoff.value ? sizeof(BigHeader) : sizeof(FileHeader);
-    if (fwrite(ECoff.value ? (void *)&big : (void *)&header, size, 1, g_103e6fa8) != 1)
-        g_103e6fb8(14, L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0x2ec);
-    ftell(g_103e6fa8);
-    Loaded(g_103e6fe0)->Walk(SectionWrite);
+    if (fwrite(ECoff.value ? (void *)&big : (void *)&header, size, 1, g_103e6fa8.value) != 1)
+        g_103e6fb8.value(14, L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0x2ec);
+    ftell(g_103e6fa8.value);
+    Loaded(g_103e6fe0.value)->Walk(SectionWrite);
     Seek(0, 2);
-    if (fwrite(&g_103e6fd0, 4, 1, g_103e6fa8) != 1)
-        g_103e6fb8(14, L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0x2fd);
-    Loaded(g_103e6fcc)->Walk(StringWrite);
-    if (g_103e6fc8) {
+    if (fwrite(&g_103e6fd0.value, 4, 1, g_103e6fa8.value) != 1)
+        g_103e6fb8.value(14, L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0x2fd);
+    Loaded(g_103e6fcc.value)->Walk(StringWrite);
+    if (g_103e6fc8.value) {
         Seek(0, 2);
-        IfileWrite(g_103e6fc8);
+        IfileWrite(g_103e6fc8.value);
     }
 }

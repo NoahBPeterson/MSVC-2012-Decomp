@@ -173,7 +173,7 @@ enum { VT_UI4 = 0x13 };
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
-extern int g_103f9990;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103f9990;
 
 struct IMetaUnknown {
     virtual long __stdcall QueryInterface(const _GUID &, void **) = 0;
@@ -189,7 +189,7 @@ struct IMetaDataDispenser : IMetaUnknown {
                                      const _GUID &iid, void **out) = 0;
     virtual long __stdcall SetOption(const _GUID &option, VARIANT *value) = 0;
 };
-extern IMetaDataDispenser *g_103fa950;
+extern IMetaUnknown *g_103fa950;
 
 // The reader of the opened metadata; slot 55 finds an assembly reference by name and
 // slot 60 defines one.
@@ -271,20 +271,20 @@ void __fastcall IMetaOpenScope(tagCILMETASCOPE *scope, char *path, unsigned flag
     VARIANT value;
     value.vt = VT_UI4;
     value.ulVal = 4;
-    if (g_103fa950->SetOption(MetaDataSetUpdate, &value) < 0)
+    if (((IMetaDataDispenser *)g_103fa950)->SetOption(MetaDataSetUpdate, &value) < 0)
         fatal(0x161);
-    long hr = g_103fa950->OpenScope((unsigned short *)path, flags, extra,
+    long hr = ((IMetaDataDispenser *)g_103fa950)->OpenScope((unsigned short *)path, flags, extra,
                                     IID_IMetaDataImport2, (void **)&scope->metadata);
     if (hr < 0) {
-        hr = g_103fa950->OpenScope((unsigned short *)path, flags, extra,
+        hr = ((IMetaDataDispenser *)g_103fa950)->OpenScope((unsigned short *)path, flags, extra,
                                    IID_IMetaDataImport, (void **)&scope->metadata);
         if (hr < 0)
             fatal(0x161);
-        g_103f9990 = 1;
+        g_103f9990.value = 1;
         if (Ltcg.value)
             fatal(0x17f);
     }
-    if (g_103f9990)
+    if (g_103f9990.value)
         hr = scope->metadata->QueryInterface(IID_IMetaDataEmit, (void **)&scope->emit);
     else
         hr = scope->metadata->QueryInterface(IID_IMetaDataEmit2, (void **)&scope->emit);

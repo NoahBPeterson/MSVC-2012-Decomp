@@ -50,7 +50,9 @@ struct TLSSTATE {
 };
 extern __declspec(thread) TLSSTATE tls_8;
 extern const unsigned long RegAttrib[];
-extern int g_103e78cc;                                  // NoCodeGenPass
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
 char *getmem(unsigned pool, unsigned size);
 Tuple *SsaDeriveLvalDef(Tuple *def);
@@ -67,7 +69,7 @@ static __forceinline int IsKind(Tuple *t, int kinds)
 // Whether the leaf is a register or a local variable nobody else can change.
 static __forceinline bool HasSsaLink(Tuple *leaf)
 {
-    if (g_103e78cc)
+    if (NoCodeGenPass.value)
         return leaf->kind == 1 || (leaf->kind == 2 && (leaf->sym->field_44 & 4));
     if (leaf->kind == 1)
         return true;

@@ -22,7 +22,7 @@ struct TlsRoot {
 };
 
 extern __declspec(thread) TlsRoot tls_8;
-extern unsigned short g_10022368[];
+extern const unsigned short g_10022368[356];
 
 // @ 0x100fe0b0 forced 0,1,3/2
 CV_cookietype_e __fastcall MdmDebugCookieInfo(tagSYMBOL *sym, long *out, unsigned short *out2)

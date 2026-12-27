@@ -50,7 +50,7 @@ __declspec(noinline) void * __fastcall Tuple::operator new(unsigned n, tagMEMPOO
 
 extern char g_1002bab4;               // the address of the TextConstTuple vtable
 extern char g_1002ba68;               // the address of the SplitPointTuple vtable
-extern int g_103f3878;
+extern TupleType g_103f3878;
 extern __declspec(thread) char tls_8[];
 extern __declspec(thread) unsigned short tls_dcbc;
 
@@ -67,7 +67,7 @@ Tuple * __fastcall Tuple::MakeTextConst(char *text)
         t = 0;
     }
     t->opcode = MapOpcode(0x4fa);
-    unsigned typeBits = g_103f3878;
+    unsigned typeBits = g_103f3878.bits;
     t->field_24 = (int)text;
     t->type.bits = typeBits;
     return t;

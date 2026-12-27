@@ -82,7 +82,7 @@ struct TlsBlock {
 };
 extern __declspec(thread) TlsBlock tls_0;
 
-extern unsigned g_103fa6fc;
+extern TupleType g_103fa6fc;
 extern TupleType g_103fa7b8;
 
 void __fastcall LoLoadArgIntoReg(Tuple *t, Tuple *arg, Tuple *def, int n);
@@ -194,7 +194,7 @@ void __fastcall LoProcessArgs(Tuple *t)
             tagSYM *sym = r->sym;
             if (SymDef(sym) == 0)
                 continue;
-            if (r->type.bits == g_103fa6fc)
+            if (r->type.bits == g_103fa6fc.bits)
                 continue;
             if ((r->type.BaseType() == 6 || r->type.BaseType() == 7) && !LoTrulySmallMB(r))
                 continue;

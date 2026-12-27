@@ -80,7 +80,7 @@ struct OptState {
     int field_123f4;                // when set, a float paren keeps its convert
 };
 extern __declspec(thread) OptState tls_0;
-extern unsigned g_103e81f0;         // a TupleType word: the type of a float paren that OptPopParenConvert may pop
+extern TupleType g_103e81f0;         // a TupleType word: the type of a float paren that OptPopParenConvert may pop
 
 Tuple *__fastcall OptExpr(Tuple *t);
 Tuple *__fastcall OptExpr2(Tuple *t, int address);
@@ -340,7 +340,7 @@ Tuple *__fastcall OptExpr(Tuple *t)
             }
         }
         t = OptPureExpr(t, address);
-        if (t->opcode == OPPAREN && t->type.bits == g_103e81f0 && !tls_0.field_123f4)
+        if (t->opcode == OPPAREN && t->type.bits == g_103e81f0.bits && !tls_0.field_123f4)
             t = OptPopParenConvert(t);
     }
 

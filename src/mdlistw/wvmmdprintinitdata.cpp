@@ -1,7 +1,7 @@
 // Prints bytes as a quoted string in the listing, with escapes for the ones that do not print.
 int __cdecl LiPrint(const char *format, ...);
 void LiSetColumn(int column);
-extern const char g_1001cb08[];
+extern const char szNewline[];
 struct ThreadState {
     char field_0[0x98a0];
     int column;                     // 0x98a0
@@ -15,7 +15,7 @@ void WvmMdPrintInitData(char *data, int count)
     int first = 1;
     int quoted = 0;
     tls_0.column = 0;
-    LiPrint(g_1001cb08);
+    LiPrint(szNewline);
     LiSetColumn(8);
     tls_0.column += LiPrint(".ascii");
     LiSetColumn(16);
@@ -27,7 +27,7 @@ void WvmMdPrintInitData(char *data, int count)
                 quoted = 0;
             }
             tls_0.column = 0;
-            LiPrint(g_1001cb08);
+            LiPrint(szNewline);
             LiSetColumn(8);
             tls_0.column += LiPrint(".ascii\t");
             first = 1;

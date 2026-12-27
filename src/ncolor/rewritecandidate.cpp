@@ -125,7 +125,7 @@ struct ThreadBlock {
     CompilerState state;
 };
 __declspec(thread) ThreadBlock tls_0;
-extern const unsigned g_103ea52c;
+extern const TupleType g_103ea52c;
 extern const TupleType g_103e7368, g_103e736c, g_103e7370;
 
 Tuple *NColAttemptToSinkStore(Tuple *, unsigned, tagNCOLREGION *, tagNCOLLIFETIME *, Tuple *);
@@ -359,7 +359,7 @@ void NColRewriteCandidate(tagNCOLLIFETIME *life, tagFUNC *func)
                         int size = SIZE(leaf->type) * 8;
                         tagSYM *wanted = leaf->sym;
                         tagSYM *whole = reg;
-                        if ((whole->type.bits == g_103ea52c ||
+                        if ((whole->type.bits == g_103ea52c.bits ||
                              ((whole->type.bits & 0x1f000) == 0xd000 && SIZE(whole->type) <= 16)) &&
                             size <= 32)
                             whole = &tls_0.state.registers[whole->index + 16];

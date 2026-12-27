@@ -111,7 +111,7 @@ struct tagFUNC {
 };
 struct tagBV;
 struct tagSYMTAB;
-extern tagSYMTAB g_103e4e58;
+extern tagSYMTAB Symtab0;
 extern const unsigned long SymExtractOpcode[];
 unsigned long SbvNext(tagBV *);
 tagSYMBOL *symtablook(tagSYMTAB *, unsigned long);
@@ -138,7 +138,7 @@ void WpaGenEntryPointConstGlobInfoUse(tagFUNC *func, tagBV *globals)
     if (!where)
         where = entry;
     for (unsigned long n = SbvNext(globals); n != -1; n = SbvNext(0)) {
-        tagSYMBOL *symbol = symtablook(&g_103e4e58, n);
+        tagSYMBOL *symbol = symtablook(&Symtab0, n);
         tagSYM *sym = SymMakeUserVar(symbol);
         if (symbol->storage == 1 && ((symbol->bits & 0x1f) == 3 || (symbol->bits & 0x1f) == 4 || (symbol->bits & 0x1f) == 0xc))
             sym->field_b |= 0x20;

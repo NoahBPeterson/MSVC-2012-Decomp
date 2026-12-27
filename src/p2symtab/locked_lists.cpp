@@ -18,7 +18,9 @@ struct tagSYMLIST {
     tagSYMLIST *next;
     tagSYMBOL *symbol;
 };
-extern tagSYMLIST *g_103e821c;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<tagSYMLIST *, ValidateNoWorkerWrite> g_103e821c;
 extern __declspec(thread) tagSYMLIST *tls_3b8;
 tagSYMLIST *SsrRemoveFromSymList(tagSYMBOL *, tagSYMLIST **);
 tagSYMBOL *SsrFindInitializerSeg(tagSYMBOL *);
@@ -49,8 +51,8 @@ tagSYMBOL *SsrAddInitializerSeg(tagSYMBOL *sym)
     if (!found) {
         tagSYMLIST *item = (tagSYMLIST *)getmem(31, sizeof(tagSYMLIST));
         item->symbol = sym;
-        item->next = g_103e821c;
-        g_103e821c = item;
+        item->next = g_103e821c.value;
+        g_103e821c.value = item;
         found = sym;
     }
     return found;

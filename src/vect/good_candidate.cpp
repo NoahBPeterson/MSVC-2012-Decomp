@@ -122,7 +122,9 @@ struct AccessInfo {
     bool contiguous;                            // 0x30
 };
 
-extern const TupleType g_103f38ac, g_103f38b0, g_103f38b4;
+extern TupleType g_103f38b4;
+extern TupleType g_103f38b0;
+extern TupleType g_103f38ac;
 
 bool __fastcall VECT_IsMemoryOperation(Tuple *t);
 bool __fastcall VECT_KilledInLoop(Tuple *loop, Tuple *t);

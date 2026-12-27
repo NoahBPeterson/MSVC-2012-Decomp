@@ -18,7 +18,8 @@ struct State {
     char field_31[0x33];
 };
 
-extern volatile int g_103e7004;
+class TupleType { public: unsigned bits; };
+extern TupleType g_103e7004;
 extern State g_103e7008;
 extern int g_100015e4[], g_10001604[];
 
@@ -346,8 +347,8 @@ void __fastcall InitContextMembers(CContext *context)
     context->field_dc58 = 0;
     context->field_dc5c = 0;
     context->field_dc60 = 0;
-    context->field_dc98 = g_103e7004;
-    context->field_dc9c = g_103e7004;
+    context->field_dc98 = g_103e7004.bits;
+    context->field_dc9c = g_103e7004.bits;
     context->field_dca0 = 1;
     context->field_dca4 = 0;
     context->field_dca8 = 0;

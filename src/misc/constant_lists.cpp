@@ -33,7 +33,9 @@ template<class T> struct VectorEntry {
     T value;
     tagSYMBOL *symbol;
 };
-extern FloatEntry *g_103e8008;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<FloatEntry *, ValidateNoWorkerWrite> g_103e8008;
 extern VectorEntry<tagXMMVALTYPE> *g_103e800c;
 extern VectorEntry<tagYMMVALTYPE> *g_103e8014;
 
@@ -42,8 +44,8 @@ void MscAddFloatConstSsr(s_realt *value, tagSYMBOL *symbol, int size, long)
 {
     AutoWriteLock guard(global_symtab_lock, 0, 0);
     FloatEntry *entry = (FloatEntry *)getmem(5, sizeof(FloatEntry));
-    entry->next = g_103e8008;
-    g_103e8008 = entry;
+    entry->next = g_103e8008.value;
+    g_103e8008.value = entry;
     entry->value = *value;
     entry->offset = 0;
     FloatEntry *__restrict tail = entry; // guard does not alias the allocated entry
@@ -57,7 +59,7 @@ s_realt *MscFindFloatValue(tagSYMBOL *symbol, int size, long offset)
     rwlock *lock = global_symtab_lock;
     s_realt *result = 0;
     lock->AcquireShared();
-    for (FloatEntry *entry = g_103e8008; entry; entry = entry->next)
+    for (FloatEntry *entry = g_103e8008.value; entry; entry = entry->next)
         if (symbol == entry->symbol && entry->offset == offset && entry->size == size)
             result = &entry->value;
     lock->Release();

@@ -113,7 +113,9 @@ Tuple *__fastcall OptInstrExpr(Tuple *);
 void __fastcall PogoAnnotateValueBranch(Tuple *branch, __int64 notTaken, __int64 taken);
 int __cdecl PogoWriteLog(const char *fmt, ...);
 
-extern int g_103fa270;                              // set once the data sets were read
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> FPogoDataSetsRead;                              // set once the data sets were read
 extern __declspec(thread) tagFUNC *tls_dccc;        // the function being compiled
 
 // The thread's state; part of it is an object of its own at +8.
@@ -214,7 +216,7 @@ void __fastcall PogoValReadValueCountsEx(tagPROBEINFO **results)
                 j++;
                 if (data->count) {
                     total += data->count;
-                    if (!g_103fa270 && probe->kind == 9 && data->value) {
+                    if (!FPogoDataSetsRead.value && probe->kind == 9 && data->value) {
                         tagSYMBOL *sym = PogoGetVCallSymbol((unsigned)data->value - 1);
                         if (sym)
                             CgAddVirtualCallee(tls_dccc->sym->node, sym);

@@ -137,7 +137,7 @@ template<class T> class InterlockedCounter { public: volatile T value; };
 extern InterlockedCounter<unsigned long> Key, L2Key;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg, Fcvtcil;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> GlobalSegments, GlobalSegmentTail;
-extern int g_103ea430;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103ea430;
 extern tagSYMTAB Symtab0;
 // The thread's block: the free lists of the symbol kinds, the module that is read, the map of the front end's symbols.
 struct ThreadState {
@@ -217,7 +217,7 @@ static __forceinline void FixAddressTaken(tagSYMBOL *sym)
     unsigned flags = sym->flags;
     if (flags & 0x2000)
         return;
-    if (!g_103ea430) {
+    if (!g_103ea430.value) {
         sym->flags = flags | 0x2000;
         return;
     }

@@ -2,9 +2,9 @@
 // @ 0x101b3420 forced 0,18,1,4,11,17,5,6,7,8,10,12,19/2,3,9,13,14,15,16; frame align pad
 #include "tuple.h"
 
-extern "C" TupleType g_103f3360;
-extern "C" TupleType g_103f3364;
-extern "C" TupleType g_103f3368;
+extern TupleType g_103f3360;
+extern TupleType g_103f3364;
+extern TupleType g_103f3368;
 
 struct tagSYM {
     char pad_0[8];

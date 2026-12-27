@@ -39,20 +39,38 @@ struct tagILMAP {
 extern int g_103fa9f8;              // the flags already initialised
 extern int g_10304044;              // the version of the first file read
 extern tagMODULE *g_10304048;       // and its module
-extern int g_103ea448;
-extern int g_103ea44c;
-extern int g_103ea428;
-extern int g_103ea434;
-extern int g_103ea424;
-extern int g_103ea430;
-extern int g_103ea43c;
-extern int g_103ea440;
-extern int g_103ea438;
+
+
+
+
+
+
+
+
+
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled {
 public:
     T value;
 };
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103ea44c;
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103ea448;
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103ea440;
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103ea43c;
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103ea438;
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103ea434;
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103ea430;
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103ea428;
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103ea424;
 extern AccessControlled<int, ValidateNoWorkerWrite>
     AlignmentInfo, AlwaysOPfunctionTI, BitfieldoptSupported,
     ClrCallIL, DebugCallSiteInfo, DeferredDiagnosticPragma,
@@ -145,9 +163,9 @@ void read_gloil_header(tagILMAP *map)
     Read2(map, magic);
     if (magic.half != 0x1d46)
         fatal(0x389);
-    g_103ea448 = 0;
+    g_103ea448.value = 0;
     ClrCallIL.value = 0;
-    g_103ea44c = 0;
+    g_103ea44c.value = 0;
     Read4(map, version);
     int first = g_10304044;
     if (first == 0) {
@@ -180,7 +198,7 @@ void read_gloil_header(tagILMAP *map)
     case 20081106:
     case 20080116:
     case 20070207:
-        g_103ea424 = 1;
+        g_103ea424.value = 1;
     case 20060617:
         DeferredDiagnosticPragma.value = 1;
     case 20060201:
@@ -200,9 +218,9 @@ void read_gloil_header(tagILMAP *map)
         QuestionHasCorsig.value = 1;
         ExpectAssemblyLocations.value = 1;
     case 20031023:
-        g_103ea44c = 1;
+        g_103ea44c.value = 1;
     case 20030915:
-        g_103ea448 = 1;
+        g_103ea448.value = 1;
     case 20030813:
     case 20030807:
     case 20021211:
@@ -210,12 +228,12 @@ void read_gloil_header(tagILMAP *map)
         ClrCallIL.value = 1;
     case 20001025:
     case 20000717:
-        g_103ea43c = 1;
-        g_103ea440 = 1;
+        g_103ea43c.value = 1;
+        g_103ea440.value = 1;
     case 20000523:
-        g_103ea438 = 1;
+        g_103ea438.value = 1;
     case 19980831:
-        g_103ea430 = 1;
+        g_103ea430.value = 1;
     case 19991026:
         AlignmentInfo.value = 1;
     case 19970710:
@@ -247,15 +265,15 @@ void read_gloil_header(tagILMAP *map)
         if (flags.value & 4)
             IsCorModule.value = 1;
         if (flags.value & 0x10)
-            g_103ea428 = 1;
+            g_103ea428.value = 1;
         if (flags.value & 0x20)
-            g_103ea434 = 1;
+            g_103ea434.value = 1;
         if (!(flags.value & 0x200))
             tls_0.state.module->field_354 = 0;
         tls_0.state.module->field_3a4 = shread(map);
         tls_0.state.module->field_3a6 = shread(map);
         tls_0.state.module->field_3a8 = shread(map);
-        if (g_103ea424)
+        if (g_103ea424.value)
             tls_0.state.module->field_3aa = shread(map);
         else {
             _ReadWriteBarrier();

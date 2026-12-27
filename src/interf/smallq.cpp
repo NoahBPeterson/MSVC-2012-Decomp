@@ -17,7 +17,9 @@ struct tagFUNCBODY { char pad_0[0x1c]; Tuple *first; };
 struct tagFUNC { char pad_0[8]; tagFUNCBODY **body; };
 enum WPA_PHASE {};
 
-extern "C" int g_103e78cc;                    // NoCodeGenPass
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 extern __declspec(thread) unsigned tls_ec48;      // the pas number the map table starts at
 extern __declspec(thread) unsigned tls_ecc4;      // the next CSE value number
 
@@ -37,7 +39,7 @@ int ItfPasDirection(Tuple *t, Tuple *pas)
 // @ 0x1019d410 forced 0,2,1
 int FoundTooManyUsedUnaliasedGlobals(tagFUNC *func, int globals, int uses)
 {
-    if (g_103e78cc)
+    if (NoCodeGenPass.value)
         return 0;
     return globals * uses * 2 > 100000;
 }

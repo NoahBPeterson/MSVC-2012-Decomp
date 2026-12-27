@@ -58,7 +58,7 @@ struct TlsBlock {
 #pragma pack(pop)
 extern __declspec(thread) TlsBlock tls_0;
 // Displacement size (0, 1 or 4) -> ModRM mod bits.
-extern int g_1001b2dc[];
+extern const int g_1001b2dc[5];
 // The opcode of the symbol operand kind: SymExtractOpcode[kind].
 extern const unsigned long SymExtractOpcode[];
 

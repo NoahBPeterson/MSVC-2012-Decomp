@@ -7,7 +7,7 @@ template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
 extern const TupleType g_103e7fc0, g_103e7fcc, g_103e7fd0;
-extern "C" int g_103e7fc4;
+extern TupleType g_103e7fc4;
 
 // The symbol bytes the unroller's simple-variable test reads.
 struct SymLeafFlags {
@@ -20,7 +20,7 @@ struct SymLeafFlags {
 static __forceinline bool IsSi32(const TupleType &type)
 {
     return TupleType::EquivType(g_103e7fc0, type) || TupleType::EquivType(g_103e7fcc, type) ||
-           TupleType::EquivType(*(TupleType *)&g_103e7fc4, type) || TupleType::EquivType(g_103e7fd0, type);
+           TupleType::EquivType(*(TupleType *)&g_103e7fc4.bits, type) || TupleType::EquivType(g_103e7fd0, type);
 }
 
 // Whether the unroller can treat a leaf as a plain variable (lur.c: LurDeriveFinalSimpleLeaf): a register, or a symbol

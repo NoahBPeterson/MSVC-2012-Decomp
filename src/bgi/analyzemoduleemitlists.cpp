@@ -48,13 +48,15 @@ struct tagMOD {
 };
 struct ModState { tagMOD *module; void *symtab; };
 extern __declspec(thread) ModState tls_850;
-extern tagMOD *g_103e739c;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 void AnalyzeEmittedSymbol(tagSYMBOL *, _tag_NSYMLIST *);
 // @ 0x101c3e70 forced frame align pad
 void AnalyzeModuleEmitLists(_tag_NSYMLIST *list)
 {
     tagMOD *saved = tls_850.module;
-    for (tls_850.module = g_103e739c; tls_850.module; tls_850.module = tls_850.module->next) {
+    for (tls_850.module = ModListHead.value; tls_850.module; tls_850.module = tls_850.module->next) {
         tls_850.symtab = tls_850.module->symtab;
         for (tagSYMLIST *l = tls_850.module->emitted; l; l = l->next)
             AnalyzeEmittedSymbol(l->sym, list);

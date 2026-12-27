@@ -8,7 +8,8 @@ public:
 };
 
 extern AccessControlled<unsigned long, ValidateNoWorkerWrite> PogoPrepNodeCount;
-extern void *g_103fa260;
+struct tagCALLGRAPHNODE;
+extern AccessControlled<tagCALLGRAPHNODE **, ValidateNoWorkerWrite> g_103fa260;
 
 #pragma pack(push, 1)
 struct tagCALLGRAPHNODE {
@@ -34,7 +35,7 @@ void __fastcall PogoPrepAbort(tagFUNC *func)
     tagCALLGRAPHNODE *node = func->sym->node;
     if (node->pgd[0x68 / 4] != 0) {
         unsigned count = --PogoPrepNodeCount.value;
-        ((unsigned long *)g_103fa260)[count] = 0;
+        ((unsigned long *)((void *)g_103fa260.value))[count] = 0;
     }
     // The node is marked invalid whether or not it was still linked.
     node->pgd[0x68 / 4] = -1;

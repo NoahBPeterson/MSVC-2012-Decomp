@@ -99,7 +99,9 @@ struct ThreadState {
     TupleType addressType;
 };
 extern __declspec(thread) char tls_8[];
-extern int g_103f99a4; // FWvmSafe
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 static __forceinline void SetLocals(Tuple *t, tagSYM *locals)
 {
@@ -179,7 +181,7 @@ void __fastcall OmpStaticSchedule(unsigned char cond, tagBLKNEST *nest, Tuple *s
         RdrAddCvts(&value, index->type, &where);
     Tuple::MakeUnary(0x510, index->type, Tuple::MakeSymSimple(index), value, Tuple::InsertAfter, where);
     value = Tuple::MakeBranch(0x547, 0, test, 0, 0, Tuple::InsertBefore, step);
-    if (tls_dcf4 && !g_103f99a4 && !convert)
+    if (tls_dcf4 && !FWvmSafe.value && !convert)
         Tuple::InsertBefore(value, OmpMakeInnerLoopAssume(cond, index, upper));
 
     where = step;
@@ -227,7 +229,8 @@ extern const tagOMPHELPER OmpHelperArray[];
 extern const unsigned long SymExtractOpcode[];
 extern const OMPHELPER_ENUM g_1001cc68[][2];    // atomic update of a float: by operator, double
 extern const OMPHELPER_ENUM g_1001cb48[][2][4]; // of an integer: by operator, unsigned, log2 of the size
-extern volatile long g_103e81d8;               // numbers the call symbols
+class ValidateNoWorkerWrite;
+extern AccessControlled<long, ValidateNoWorkerWrite> g_103e81d8;               // numbers the call symbols
 extern TupleType g_103e81e0;
 
 // The kind of a reduction or an atomic update: its size and base type in the low byte, the operator above.
@@ -305,7 +308,7 @@ tagSYMBOL *OmpGetCallSymbolInfo(OMPHELPER_ENUM helper)
 {
     unsigned size = strlen(OmpHelperArray[helper].name) + 0x19;
     char *text = (char *)_alloca(size);
-    sprintf_s(text, size, "%s%s$%d", "$VarArgs$", OmpHelperArray[helper].name, _InterlockedIncrement(&g_103e81d8));
+    sprintf_s(text, size, "%s%s$%d", "$VarArgs$", OmpHelperArray[helper].name, _InterlockedIncrement(&g_103e81d8.value));
     tagSYMBOL *sym = newname(3, 4, 2, (tagMEMPOOL)4, 1, 0);
     sym->field_35 = 0;
     sym->name = pstrdup(text, (tagMEMPOOL)4);

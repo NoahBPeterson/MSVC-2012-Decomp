@@ -75,7 +75,9 @@ struct tagFILEMAPLIST {
 extern tagPCHFILELIST *g_103049f4;
 extern tagFILEMAPLIST *g_103049e0;
 extern tagFILEMAPLIST *g_103049d8;
-extern int g_103e78a4;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e78a4;
 void ilmap_close(tagILMAP *);
 int LtcgUnmapAFile(tagFILEMAPLIST *);
 // @ 0x100fb370 forced 0,9,10,22,11,21,12,14,15,17,18,19,20,16,1,2,3,5,6,8,4,7/13
@@ -83,7 +85,7 @@ void ModReleasePchs()
 {
     tagPCHFILELIST *pch = g_103049f4;
     while (pch) {
-        if (!g_103e78a4)
+        if (!g_103e78a4.value)
             ilmap_close(&pch->map);
         tagPCHFILELIST *done = pch;
         pch = pch->next;
@@ -94,7 +96,7 @@ void ModReleasePchs()
             free(done->path);
         free(done);
     }
-    if (g_103e78a4) {
+    if (g_103e78a4.value) {
         tagFILEMAPLIST *last = 0;
         for (tagFILEMAPLIST *f = g_103049e0; f;) {
             tagFILEMAPLIST *next = f->next;

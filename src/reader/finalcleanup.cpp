@@ -237,7 +237,9 @@ template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass, FWvmSafe, PogoMasterFlag;
 extern TupleType g_103ea4b8, g_103ea4bc;
-extern TupleType g_103e8184, g_103e8188, g_103e818c;    // the 32-byte vector types
+extern const TupleType g_103e818c;
+extern const TupleType g_103e8188;
+extern const TupleType g_103e8184;    // the 32-byte vector types
 extern TupleType g_103f3884, g_103f3888, g_103f388c;    // the 16-byte vector types
 
 int SduWalkTree2(Tuple *, unsigned char (*visit)(Tuple *, int *), int *);
@@ -273,7 +275,7 @@ __declspec(noinline) void TupleType::Init(TyBaseType b, unsigned short s, TyFEAl
 // Invented: a second caller, so that the link does not fold the constant base type into Init.
 void InitWithBase(TupleType *type, TyBaseType b) { *type = TupleType(b, 4, ALIGN_DEFAULT); }
 __declspec(noinline) bool TupleType::EquivType(const TupleType &a, const TupleType &b) { return a.bits == b.bits; }
-extern int g_10002820[];
+extern const int g_10002820[42];
 unsigned char TyMdCanEnReg(TupleType type);
 __declspec(noinline) int TupleType::GetIndex() const
 {

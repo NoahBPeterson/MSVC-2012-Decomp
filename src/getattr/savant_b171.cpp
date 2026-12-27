@@ -115,8 +115,11 @@ TupleType __fastcall p2type(unsigned kind, unsigned long size, unsigned short, u
 
 extern "C" __declspec(dllimport) void *__cdecl memcpy(void *, const void *, unsigned);
 #include <stdio.h>
-extern FILE *g_103e6fa8;
-extern void (__fastcall *g_103e6fb8)(int, const unsigned short *, int);
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+struct _iobuf;
+extern AccessControlled<_iobuf *, ValidateNoWorkerWrite> g_103e6fa8;
+extern AccessControlled<void (__fastcall *)(int, const unsigned short *, int), ValidateNoWorkerWrite> g_103e6fb8;
 
 #pragma pack(push, 2)
 struct _IMAGE_RELOCATION {
@@ -160,9 +163,9 @@ unsigned long __fastcall WriteReloc(tagCOFF_PHYSSECT *sect, unsigned long value,
             buffer += sizeof(head);
             total += sizeof(head);
         } else {
-            failed = fwrite(&head, sizeof(head), 1, g_103e6fa8) != 1;
+            failed = fwrite(&head, sizeof(head), 1, ((FILE *)g_103e6fa8.value)) != 1;
             if (failed)
-                g_103e6fb8(14, L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0xec8);
+                g_103e6fb8.value(14, L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0xec8);
         }
     }
     if (!sect->relocations)
@@ -186,8 +189,8 @@ unsigned long __fastcall WriteReloc(tagCOFF_PHYSSECT *sect, unsigned long value,
                         memcpy(buffer, chunk->entries, chunk->used * sizeof(_IMAGE_RELOCATION));
                         buffer += chunk->used * sizeof(_IMAGE_RELOCATION);
                         total += chunk->used * sizeof(_IMAGE_RELOCATION);
-                    } else if (fwrite(chunk->entries, sizeof(_IMAGE_RELOCATION), chunk->used, g_103e6fa8) != chunk->used) {
-                        g_103e6fb8(14, L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0xedc);
+                    } else if (fwrite(chunk->entries, sizeof(_IMAGE_RELOCATION), chunk->used, ((FILE *)g_103e6fa8.value)) != chunk->used) {
+                        g_103e6fb8.value(14, L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0xedc);
                     }
                 } while (chunk != end);
             }

@@ -22,7 +22,10 @@ struct tagL2SYMTAB { tagSYMBOL *buckets[0x4000]; };
 struct tagL2REPLACEDSYMTAB { tagSYMBOL *buckets[0x200]; };
 extern tagL2SYMTAB L2Symtab;
 extern tagL2REPLACEDSYMTAB L2ReplacedSymtab;
-extern tagMODULE *g_103e81b4;               // the module whose symbols are kept in a list
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+struct tagMOD;
+extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> g_103e81b4;               // the module whose symbols are kept in a list
 
 class FESYMMAP {
 public:
@@ -125,7 +128,7 @@ tagSYMBOL *__fastcall ModReplaceL2Ssr(tagSYMBOL *old, tagSYMBOL *replacement, in
              old->symbolClass == 4))
             SwapNames(old, replacement);
     }
-    if (replacement->module == g_103e81b4)
+    if (replacement->module == ((tagMODULE *)g_103e81b4.value))
         ModAddToSsrList(replacement);
     return replacement;
 }

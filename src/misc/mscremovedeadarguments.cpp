@@ -110,7 +110,9 @@ struct tagFUNC {
 };
 struct TLSSTATE { char field_0[0xdcf8]; int field_dcf8; };
 extern __declspec(thread) TLSSTATE tls_8;
-extern tagCALLGRAPHNODE *g_103e5f30;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 void MscRemoveDeadArgument(tagFUNC *, Tuple *, Tuple *);
 #include "accessors.h"
 CHECKED_READ(node)
@@ -130,7 +132,7 @@ static __forceinline Tuple *DefOf(tagSYM *sym)
 // What the whole program analysis knows of the function, when it may be read.
 static __forceinline unsigned KnownFlags(tagCALLGRAPHNODE *node)
 {
-    if (g_103e5f30) {
+    if (CGnodes.value) {
         TLSSTATE *state = &tls_8;
         __assume(state != 0);
         if (!state->field_dcf8 && BottomUpInformation::IsReadDeterministic(node->sym))

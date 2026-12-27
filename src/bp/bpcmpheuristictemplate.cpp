@@ -69,7 +69,7 @@ struct tagBLOCK {
     char field_24[0x94];
     unsigned number;
 };
-extern const __int64 g_10009fd8[];
+extern const __int64 Opcode_dope[];
 // @ 0x10083020 forced 0,1,9,10,11,14,2/3,4,5,6,7,8,12,13
 int BpCmpHeuristicTemplate(tagBLOCK *block, int (*heuristic)(Tuple *))
 {
@@ -83,7 +83,7 @@ int BpCmpHeuristicTemplate(tagBLOCK *block, int (*heuristic)(Tuple *))
         if (!(branch->flags & 8)) {
             Tuple *cmp = branch->src->next->sym->def;
             unsigned op = cmp->opcode;
-            if (op && op < 0x4f5 && (g_10009fd8[op] & 0x80000000))
+            if (op && op < 0x4f5 && (Opcode_dope[op] & 0x80000000))
                 return heuristic(cmp);
         }
     }

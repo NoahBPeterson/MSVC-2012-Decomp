@@ -9,9 +9,12 @@ extern "C" __declspec(dllimport) unsigned __cdecl fwrite(const void *, unsigned,
 extern "C" __declspec(dllimport) int __cdecl fseek(FILE *, long, int);
 extern "C" __declspec(dllimport) void __cdecl free(void *);
 
-extern FILE *g_103e6fa8;
-extern FILE *g_103e6ff8;
-extern void (__fastcall *g_103e6fb8)(int, const unsigned short *, int);
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+struct _iobuf;
+extern AccessControlled<_iobuf *, ValidateNoWorkerWrite> g_103e6fa8;
+extern AccessControlled<_iobuf *, ValidateNoWorkerWrite> g_103e6ff8;
+extern AccessControlled<void (__fastcall *)(int, const unsigned short *, int), ValidateNoWorkerWrite> g_103e6fb8;
 void *__fastcall p2malloc(unsigned);
 
 struct FileBuffer {
@@ -43,10 +46,10 @@ void __fastcall IfileCopyToBufferOrFile(int toFile, tagIFILE *file, char *buf, u
     if (file->spilled) {
         unsigned size = file->spilled->size;
         read = (char *)p2malloc(size);
-        if (!g_103e6ff8)
-            g_103e6fb8(14, (const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0xe18);
-        fseek(g_103e6ff8, file->spilled->position, 0);
-        fread(read, size, 1, g_103e6ff8);
+        if (!((FILE *)g_103e6ff8.value))
+            g_103e6fb8.value(14, (const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0xe18);
+        fseek(((FILE *)g_103e6ff8.value), file->spilled->position, 0);
+        fread(read, size, 1, ((FILE *)g_103e6ff8.value));
     }
     FileBuffer *b = file->last;
     unsigned offset = 0;
@@ -60,8 +63,8 @@ void __fastcall IfileCopyToBufferOrFile(int toFile, tagIFILE *file, char *buf, u
             if (b->spilled)
                 data = read + start;
             if (toFile) {
-                if (fwrite(data, b->used, 1, g_103e6fa8) != 1)
-                    g_103e6fb8(14, (const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0xe2c);
+                if (fwrite(data, b->used, 1, ((FILE *)g_103e6fa8.value)) != 1)
+                    g_103e6fb8.value(14, (const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0xe2c);
             } else {
                 memcpy(buf, data, b->used);
                 buf += b->used;

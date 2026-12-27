@@ -21,7 +21,9 @@ public:
     T ptr;
 };
 extern LockedAccess<tagFILEMAPLIST *, global_symtab_lock> FileMapListEnd;
-extern tagOBJMAPLIST *g_103e7f98;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<tagOBJMAPLIST *, ValidateNoWorkerWrite> g_103e7f98;
 int LtcgUnmapAFile(tagFILEMAPLIST *) throw();
 int LtcgUnmapAnObj(tagOBJMAPLIST *, int) throw();
 
@@ -36,7 +38,7 @@ int LtcgUnmapAFileOrAnObj()
             return 1;
         }
     }
-    for (tagOBJMAPLIST *o = g_103e7f98; o; o = o->prev) {
+    for (tagOBJMAPLIST *o = g_103e7f98.value; o; o = o->prev) {
         if (LtcgUnmapAnObj(o, 0)) {
             guard.release();
             return 1;

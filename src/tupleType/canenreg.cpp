@@ -10,7 +10,7 @@ public:
     int CanEnreg() const;
 };
 
-extern int g_10002820[];            // per-index enregistration results
+extern const int g_10002820[42];            // per-index enregistration results
 unsigned char __fastcall TyMdCanEnReg(TupleType type);
 
 // A stand-in for CanEnreg's sake with the callee's meaning, not the original's code (548 bytes; the real

@@ -38,7 +38,9 @@ public:
 };
 static __forceinline bool IsKind(unsigned char kind, int wanted) { return kind == wanted; }
 extern const TupleType g_103fa13c;
-extern int g_103e784c;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> MSILLowered;
 __declspec(noreturn) void assert(const unsigned short *, int);
 struct CallType {
     char field_0[0xc];
@@ -68,7 +70,7 @@ int WvmGetStackLevelAfterInstruction(Tuple *t, int level)
         if (level < 0)
             assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdmiscw.c", 0x3b4);
     } else if (IsKind(t->kind, 0xf)) {
-        if (g_103e784c) {
+        if (MSILLowered.value) {
             if (level > 0)
                 level--;
         } else {

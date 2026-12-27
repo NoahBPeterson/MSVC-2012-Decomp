@@ -38,7 +38,7 @@ SingletonPtr<T, Lock, Init>::operator T()
     return value;
 }
 
-extern int g_103e5f00;
+extern volatile int g_103e5f00;
 extern void *g_103e5f04[];
 // Keep allocation and Set visible to the link for their unused arguments.
 void *CLinkError::operator new(unsigned)

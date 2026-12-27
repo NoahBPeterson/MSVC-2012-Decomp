@@ -26,7 +26,7 @@ public:
     __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
     __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
 };
-extern unsigned g_103f9834;                             // the type "nothing"
+extern TupleType g_103f9834;                             // the type "nothing"
 
 #pragma pack(push, 1)
 struct _WPAANALYSIS;
@@ -273,7 +273,7 @@ static __forceinline bool IsEmptyClass(tagSYM *sym, TupleType type)
 {
     unsigned bits = type.bits;
     return sym->root == sym
-        && (bits == g_103f9834
+        && (bits == g_103f9834.bits
             || ((type.BaseType() == 6 || type.BaseType() == 7) && (bits & 0xfff) == 1));
 }
 

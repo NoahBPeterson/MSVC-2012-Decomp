@@ -4,7 +4,7 @@ struct tagCALLGRAPHNODE;
 
 class ValidateNoWorkerWrite {};
 template <class T, class V> class AccessControlled {
-    T value;
+    public: T value;
 public:
     __forceinline operator T() const { return value; }
     __forceinline T operator=(T other) { return value = other; }
@@ -76,7 +76,7 @@ extern AccessControlled<int, ValidateNoWorkerWrite> FPogoAnyVirtualCallees;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoIncrementalAllowed;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> Eentry_list;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
-extern tagCALLGRAPHNODE *g_103fa200;                    // the root of the call graph
+extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> g_103fa200;                    // the root of the call graph
 extern __declspec(thread) tagMOD *tls_850;              // the module at work
 extern __declspec(thread) int tls_dd08;
 extern __declspec(thread) int tls_1073c;                // this thread's copy of PogoMasterFlag
@@ -202,6 +202,6 @@ void PogoCgExamineCallGraph()
             }
         }
     }
-    PogoPrint(0x86, "\n%u call graph paths after duplication\n\n", g_103fa200->paths);
+    PogoPrint(0x86, "\n%u call graph paths after duplication\n\n", g_103fa200.value->paths);
     PogoCgDetermineAttributes();
 }

@@ -93,7 +93,7 @@ public:
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 
 extern __declspec(thread) tagMOD *tls_850;              // the module
-extern unsigned g_103e7f9c;                             // bytes of mapped views
+extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103e7f9c;                             // bytes of mapped views
 
 unsigned roundUp(unsigned size);
 void ModRepointILPtrs(unsigned long base);
@@ -128,7 +128,7 @@ tagILMAP *ModGetILMap(tagILMAP *map, tagFILEMAPLIST *file, tagOBJMAPLIST *object
             for (int i = 0; i < 8; i++) {
                 if (object->states[i] == i) {
                     UnmapViewOfFile(object->views[i]);
-                    g_103e7f9c -= roundUp(object->sizes[i]);
+                    g_103e7f9c.value -= roundUp(object->sizes[i]);
                 }
                 if (object->states[i] != -1)
                     object->states[i] = -1;

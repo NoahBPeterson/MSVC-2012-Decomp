@@ -32,7 +32,7 @@ struct MulshiftTls {
     msnode **hashTable;     // 0xf600
 };
 extern __declspec(thread) MulshiftTls tls_20;
-extern unsigned g_1001cb0c[];
+extern const unsigned g_1001cb0c[14];
 
 msnode *MsLookup(msnode **table, __int64 value);
 void MsTryOption(__int64 value, msnode *node, MulOp op, __int64);

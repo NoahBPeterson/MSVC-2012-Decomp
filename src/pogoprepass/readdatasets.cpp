@@ -185,7 +185,7 @@ public:
     }
 };
 extern AccessControlled<unsigned long, ValidateNoWorkerWrite> PogoPrepNodeCount;
-extern tagCALLGRAPHNODE **g_103fa260;   // the nodes, PogoPrepNodeCount of them
+extern AccessControlled<tagCALLGRAPHNODE **, ValidateNoWorkerWrite> g_103fa260;   // the nodes, PogoPrepNodeCount of them
 extern char *g_103fa258;                // the counts of the database
 extern tagPGDFUNCRECORD *g_10304058;    // the function record read last: a local static of this function
 extern int g_103fba30;                  // whether it has been initialised, in bit 0
@@ -342,7 +342,7 @@ void PogoPrepReadDataSets(tagFUNC *func)
     node->pogo->field_40 = info->field_0;
     node->pogo->field_44 = info->field_4;
     node->pogo->index = PogoPrepNodeCount.value;
-    g_103fa260[PogoPrepNodeCount++] = node;
+    g_103fa260.value[PogoPrepNodeCount++] = node;
     PogoPrepStaticInfo(node, graph);
     node->pogo->optionA = func->flags & 0x200000 || func->flags & 0x800000;
     node->pogo->returnsUDT = ReturnsUDT(func);

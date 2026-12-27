@@ -5,8 +5,8 @@ struct tagMOD {
 };
 extern __declspec(thread) tagMOD *tls_850;
 struct DiffSizeNode;
-extern DiffSizeNode *g_103e7f68;
-extern int g_103e81b8;
+
+
 extern int g_103e7760;
 enum tagMEMPOOL { POOL_DIFFERENT_SIZE = 0x11 };
 void freemem(tagMEMPOOL);
@@ -19,6 +19,10 @@ void build_Types_seg();
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<DiffSizeNode *, ValidateNoWorkerWrite> g_103e7f68;
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e81b8;
 extern AccessControlled<unsigned, ValidateNoWorkerWrite> AllocationGranularity;
 
 // @ 0x100fda20 exact
@@ -34,7 +38,7 @@ unsigned roundUp(unsigned size) throw()
 void LtcgCleanupPreviousModule()
 {
     LtcgWarnAboutDifferentSizeSymbols();
-    g_103e7f68 = 0;
+    g_103e7f68.value = 0;
     ModResetSsrList();
     ModResetReplacedSymtab();
     freemem(POOL_DIFFERENT_SIZE);
@@ -45,7 +49,7 @@ void LtcgInitCodegen()
 {
     tls_850 = 0;
     LtcgCleanupPreviousModule();
-    g_103e81b8 = 1;
+    g_103e81b8.value = 1;
 }
 
 // @ 0x100f2be0 exact

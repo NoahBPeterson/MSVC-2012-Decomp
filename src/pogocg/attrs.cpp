@@ -33,7 +33,7 @@ struct _iobuf;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 extern AccessControlled<_iobuf *, ValidateNoWorkerWrite> PogoLogFile;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
-extern tagCALLGRAPHNODE *g_103fa200;
+extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> g_103fa200;
 extern const char *const PogoProbeFlavorNames[];
 char *und_name_aux(tagSYMBOL *, int, int);
 int __cdecl PogoPrint(int, const char *, ...);
@@ -43,7 +43,7 @@ extern "C" void _ReadWriteBarrier();
 // @ 0x10208210 exact
 void __fastcall PogoCgDetermineAttributes()
 {
-    for (AttributeEdge *edge = g_103fa200->callees; edge; edge = edge->next) {
+    for (AttributeEdge *edge = g_103fa200.value->callees; edge; edge = edge->next) {
         tagCALLGRAPHNODE *node = edge->node;
         unsigned start = edge->path->start;
         node->optStart = start;

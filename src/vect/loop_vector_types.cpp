@@ -3,7 +3,9 @@
 
 struct tagFUNC;
 
-extern TupleType g_103e7368, g_103e736c, g_103e7370;    // the 8-byte vector types
+extern const TupleType g_103e7370;
+extern const TupleType g_103e736c;
+extern const TupleType g_103e7368;    // the 8-byte vector types
 extern __declspec(thread) int tls_1073c;                // 2: a profile is in use
 extern __declspec(thread) int tls_1075c;
 

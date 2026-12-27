@@ -90,10 +90,10 @@ __declspec(thread) ThreadBlock tls_0;
 
 char *getmem(unsigned pool, unsigned size);
 int initializers_available(tagSYMBOL *);
-extern int g_103fa1b0;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103fa1b0;
 __declspec(noinline) int MscCanReorderParams(tagSYMBOL *sym)
 {
-    if (g_103fa1b0 == 1 && (sym->flags_ae & 0x400))
+    if (g_103fa1b0.value == 1 && (sym->flags_ae & 0x400))
         sym = sym->original;
     return !(sym->flags & 0x2440);
 }

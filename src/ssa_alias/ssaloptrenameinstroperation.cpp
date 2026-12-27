@@ -61,12 +61,12 @@ struct tagSYM {
     int field_38;
     Tuple *last;
 };
-extern const unsigned long g_10001a40[];    // RegAttrib
+extern const unsigned long RegAttrib[];
 // Whether the leaf is a register or memory operand, apart from registers that are not tracked.
 static __forceinline bool IsTracked(Tuple *leaf)
 {
     return (1 << leaf->kind & 0x66)
-        && !(leaf->kind == 1 && leaf->reg && leaf->reg->kind == 1 && (g_10001a40[leaf->reg->number] & 4));
+        && !(leaf->kind == 1 && leaf->reg && leaf->reg->kind == 1 && (RegAttrib[leaf->reg->number] & 4));
 }
 enum SSACLASS { SSA_1 = 1, SSA_2 = 2, SSA_3 = 3 };
 struct tagBLOCK;

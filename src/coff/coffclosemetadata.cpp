@@ -38,8 +38,10 @@ struct tagMOD {
     char scope[0x94];
     unsigned char field_388;
 };
-extern void (*g_103e72d4)(tagSYMBOL *);
-extern int g_103f99b0;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<void (__fastcall *)(tagSYMBOL *), ValidateNoWorkerWrite> obj_setcurrent;
+extern AccessControlled<int, ValidateNoWorkerWrite> FWvmAmbientManaged;
 extern void (*g_10304094)();
 extern __declspec(thread) tagMOD *tls_850;
 unsigned long newkey();
@@ -54,9 +56,9 @@ void CoffCloseMetaData()
     tagSYMBOL *segment = newseg(".cormeta", "CORMETA", key, 0x1a, 1);
     seginit(segment);
     segment->alignment = 1;
-    g_103e72d4(segment);
+    obj_setcurrent.value(segment);
     tagMOD *mod = tls_850;
-    if ((mod->field_388 & 4) || g_103f99b0) {
+    if ((mod->field_388 & 4) || FWvmAmbientManaged.value) {
         if (mod->metadata)
             IMetaEmit((tagCILMETASCOPE *)mod->scope, 0);
         return;

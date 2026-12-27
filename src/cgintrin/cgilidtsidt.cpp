@@ -40,7 +40,9 @@ public:
 };
 extern TupleType g_103fa5e8;
 extern __declspec(thread) int tls_dcf4;
-extern int g_103f99a4;    // FWvmSafe
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 Tuple *CgiGenIndirectionResult(Tuple *, TupleType, Tuple *, int);
 // @ 0x1024b430 exact
 Tuple *CgiLidtSidt(Tuple *t, unsigned long opcode, Tuple **args)
@@ -51,7 +53,7 @@ Tuple *CgiLidtSidt(Tuple *t, unsigned long opcode, Tuple **args)
         Tuple::AppendSrc(instr, descriptor);
     else
         Tuple::AppendDst(instr, descriptor);
-    if (tls_dcf4 && !g_103f99a4) {
+    if (tls_dcf4 && !FWvmSafe.value) {
         Tuple::AppendSrc(instr, Tuple::MakeSymSet(1));
         Tuple::AppendDst(instr, Tuple::MakeSymSet(1));
     }

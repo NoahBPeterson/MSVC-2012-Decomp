@@ -1,6 +1,6 @@
 #include "tuple.h"
 
-extern "C" TupleType g_103f3360;
+extern TupleType g_103f3360;
 
 struct FuncListHead {
     int field_0;

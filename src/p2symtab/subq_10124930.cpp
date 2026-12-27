@@ -277,13 +277,13 @@ extern AccessControlled<tagSYMLISTOFKEYS *, ValidateNoWorkerAccess> InitRefList,
 extern AccessControlled<tagSYMKEYLIST *, ValidateNoWorkerAccess> SymKeyFreeList;
 extern InterlockedCounter<unsigned long> L2Key;
 extern InterlockedCounter<long> ExtNumber;
-extern int g_103ea428;                  // the segments have their attributes in the IL
-extern int g_103ea434;                  // variables have the keys of what they refer to
-extern int g_103ea43c;                  // the precompiled header has a signature
-extern int g_103ea440;                  // counts can be longer than 16 bits
-extern int g_103ea448;                  // files have a hash
-extern tagSYMINITLIST *g_103ea488;      // the symbols that go with another symbol
-extern tagSYMINITLIST *g_103ea48c;      // and the free entries of that list
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103ea428;                  // the segments have their attributes in the IL
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103ea434;                  // variables have the keys of what they refer to
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103ea43c;                  // the precompiled header has a signature
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103ea440;                  // counts can be longer than 16 bits
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103ea448;                  // files have a hash
+extern AccessControlled<tagSYMINITLIST *, ValidateNoWorkerWrite> g_103ea488;      // the symbols that go with another symbol
+extern AccessControlled<tagSYMINITLIST *, ValidateNoWorkerWrite> g_103ea48c;      // and the free entries of that list
 namespace TypeSystem { extern AccessControlled<int, ValidateNoWorkerWrite> sawVirtualFunction; }
 
 struct FESYMMAP {
@@ -474,7 +474,7 @@ template<int SITE> static __forceinline void ReadString(tagILMAP *map, char *dst
 // The type index of a symbol: one or two bytes in old files, any number in new ones.
 template<int SITE> static __forceinline unsigned ReadType(tagILMAP *map) { return LongTypeIndex.value ? loread(map) : shread(map); }
 // A list's count.
-template<int SITE> static __forceinline unsigned ReadCount(tagILMAP *map) { return g_103ea440 ? loread(map) : (unsigned short)shread(map); }
+template<int SITE> static __forceinline unsigned ReadCount(tagILMAP *map) { return g_103ea440.value ? loread(map) : (unsigned short)shread(map); }
 
 static __forceinline int KindOf(tagSYMBOL *sym)
 {
@@ -724,18 +724,18 @@ tagSYMBOL *readsym(tagILMAP *map, int inlined, int global, int headerOnly)
             tagSYMBOL *owner = symlook(keyread(map), tls_0.module);
             if (owner->flags & 0x20) {
                 foreign = owner->module != tls_0.module;
-                tagSYMINITLIST *item = MscListNew(POOL_0, &g_103ea48c);
+                tagSYMINITLIST *item = MscListNew(POOL_0, &g_103ea48c.value);
                 item->symbol = sym;
                 item->owner = owner;
-                item->next = g_103ea488;
-                g_103ea488 = item;
+                item->next = g_103ea488.value;
+                g_103ea488.value = item;
             } else {
                 foreign = 0;
             }
         } else {
             foreign = 0;
         }
-        if (g_103ea434 && (sym->flags & 0x80)) {
+        if (g_103ea434.value && (sym->flags & 0x80)) {
             unsigned count = ReadCount<1>(map);
             if (count) {
                 tagSYMLISTOFKEYS *list;
@@ -986,7 +986,7 @@ tagSYMBOL *readsym(tagILMAP *map, int inlined, int global, int headerOnly)
         sym->name = symnames(sym, tls_0.name, POOL_SYMBOLS);
         zsread(map, tls_0.name, LONGEST_NAME);
         sym->className = pstrdup(tls_0.name, POOL_SYMBOLS);
-        if (g_103ea428)
+        if (g_103ea428.value)
             sym->attributes = ReadWord(map);
         else
             sym->attributes = 0;
@@ -1003,7 +1003,7 @@ tagSYMBOL *readsym(tagILMAP *map, int inlined, int global, int headerOnly)
         }
         zswread(map, tls_0.wideName, 0x104);
         if (tls_0.wideName[0]) {
-            if (g_103ea43c) {
+            if (g_103ea43c.value) {
                 tls_0.module->field_2bc = loread(map);
                 nread(map, sizeof(tls_0.module->pchSignature), tls_0.module->pchSignature);
                 ModOpenPch(tls_0.wideName, tls_0.module->pchSignature);
@@ -1048,7 +1048,7 @@ tagSYMBOL *readsym(tagILMAP *map, int inlined, int global, int headerOnly)
         SSSetKey(sym, keyread(map));
         sym->field_36_4 = 1;
         zsread(map, State()->name, 0x30a);
-        if (g_103ea448) {
+        if (g_103ea448.value) {
             length = cread(map);
             hashKind = cread(map);
             if (length)

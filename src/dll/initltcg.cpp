@@ -1,8 +1,16 @@
 // build: /Zc:wchar_t-
-extern int g_103e78a4;
-extern int g_103e78b8;
-extern int (*g_103f9968)();
-extern unsigned short *g_103e77d4;
+
+
+
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<int (__fastcall *)(void), ValidateNoWorkerWrite> pfn_FreeOneMappedFile;
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> P2IsCOM;
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
+class ValidateNoWorkerWrite;
+extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> Obj_name;
 int DoStartupInits();
 void DllSetSystemAllocGranularityAndILMapThreshold();
 int LtcgUnmapAFileOrAnObj();
@@ -14,9 +22,9 @@ void DllInitLtcg()
 {
     DoStartupInits();
     DllSetSystemAllocGranularityAndILMapThreshold();
-    g_103e78a4 = 1;
-    g_103e78b8 = 1;
-    g_103f9968 = LtcgUnmapAFileOrAnObj;
+    Ltcg.value = 1;
+    P2IsCOM.value = 1;
+    pfn_FreeOneMappedFile.value = LtcgUnmapAFileOrAnObj;
     context_main(0, 0);
-    g_103e77d4 = L"__ltcg.obj";
+    Obj_name.value = L"__ltcg.obj";
 }

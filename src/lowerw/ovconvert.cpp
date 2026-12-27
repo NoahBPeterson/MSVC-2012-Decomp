@@ -20,7 +20,8 @@ public:
 };
 
 Tuple * __fastcall WvmMakeInstr(unsigned long opcode, TupleType type);
-extern "C" unsigned long g_103f9db8[], g_103f9e60[];
+extern unsigned long g_103f9db8[];
+extern unsigned long g_103f9e60[42];
 
 // GetIndex does not touch ECX; the whole-program link lets callers keep their `this` there across it.
 __declspec(noinline) int TupleType::GetIndex() const

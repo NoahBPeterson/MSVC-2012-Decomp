@@ -158,7 +158,7 @@ static __forceinline void AppendFormal(tagFUNC *func, int index, Tuple *entry, T
     last = arg;
 }
 
-extern tagSYMBOL *g_103fa164;
+extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> g_103fa164;
 tagSYMBOL *funcnewlabel(tagFUNC *);
 void MSILBytesToTuples(tagCILMETASCOPE *, tagFUNC *, unsigned char *, unsigned,
                        unsigned long, tagCOMEHMARKER *, COMLINEINFO *, unsigned);
@@ -323,7 +323,7 @@ tagFUNC *MSILReadProc(tagMOD *mod, tagSYMBOL *sym)
     if (!newMain)
         MSILBytesToTuples(&mod->scope, func, bytes, count, nMarkers, (tagCOMEHMARKER *)markers, lines, nLines);
     else
-        Tuple::MakeBranch(0x547, 0, Tuple::MakeCodeAddr(0x505, g_103fa164), 0, 0, Tuple::InsertBefore, exit);
+        Tuple::MakeBranch(0x547, 0, Tuple::MakeCodeAddr(0x505, g_103fa164.value), 0, 0, Tuple::InsertBefore, exit);
 
     SymList *list = 0;
     for (unsigned n = 0; n < nLocals; ++n) {

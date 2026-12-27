@@ -168,13 +168,14 @@ struct ThreadState {
 struct ThreadBlock { char field_0[8]; ThreadState state; };
 __declspec(thread) ThreadBlock tls_0;
 
-extern tagSYMLIST *g_103e8164;          // the initializer functions seen
-class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled {
-    T value;
+    public: T value;
 public:
     __forceinline operator T() const { return value; }
 };
+class ValidateNoWorkerWrite;
+extern AccessControlled<tagSYMLIST *, ValidateNoWorkerWrite> g_103e8164;          // the initializer functions seen
+class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 
 // Nothing here throws: the original has no unwinding record.
@@ -258,7 +259,7 @@ int MscGlobalCtorOpt(tagFUNC *func)
     tagSYMBOL *entry = func->entry;
     int left = 0;
     tagSYMLIST *seen = MscListNew<tagSYMLIST>(5, &tls_0.state.freeSymLists);
-    Push(seen, entry, g_103e8164);
+    Push(seen, entry, g_103e8164.value);
     int unneeded = 0;                   // behind the push: decides its register
 
     Tuple *block;

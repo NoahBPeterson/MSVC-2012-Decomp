@@ -112,10 +112,12 @@ static __forceinline int IsFixedReg(Tuple *leaf)
 struct tagWPARANGEDESC;
 struct tagWPACONSTINFO;
 struct tagWPARANGEPARAMINFO { unsigned char count; };
-extern int g_103fa1b0;
-extern int g_103e78a4;
-extern tagWPACONSTINFO *g_103f985c;
-extern tagWPARANGEDESC **g_103f9860;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
+extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
+extern AccessControlled<tagWPACONSTINFO *, ValidateNoWorkerWrite> g_103f985c;
+extern AccessControlled<tagWPARANGEDESC **, ValidateNoWorkerWrite> g_103f9860;
 // The real bodies: what they leave in ecx and edx decides this caller's registers.
 __declspec(noinline) int WpaEntryMightBeTrackable(tagSYMBOL *sym)
 {
@@ -125,7 +127,7 @@ __declspec(noinline) int WpaEntryMightBeTrackable(tagSYMBOL *sym)
 }
 __declspec(noinline) int MscCanReorderParams(tagSYMBOL *sym)
 {
-    if (g_103fa1b0 == 1 && (sym->flags_ae & 0x400))
+    if (PogoMasterFlag.value == 1 && (sym->flags_ae & 0x400))
         sym = sym->original;
     return !(sym->flags & 0x2440);
 }
@@ -139,7 +141,7 @@ void WpaClearRangeParamInfo(unsigned char, tagWPARANGEPARAMINFO *);
 void WpaCollectCallRangeParamInfo(tagFUNC *func, Tuple *call, tagSYMBOL *sym)
 {
     unsigned char index = 1;
-    if (g_103fa1b0 == 1 || !sym || !g_103e78a4 || !WpaEntryMightBeTrackable(sym) || !MscCanReorderParams(sym))
+    if (PogoMasterFlag.value == 1 || !sym || !Ltcg.value || !WpaEntryMightBeTrackable(sym) || !MscCanReorderParams(sym))
         return;
     if (MscNumActualParameters(call) != MscNumFormalParameters(sym) || (func->field_e8 & 0x800000)) {
         if (sym->info)
@@ -155,7 +157,7 @@ void WpaCollectCallRangeParamInfo(tagFUNC *func, Tuple *call, tagSYMBOL *sym)
         Tuple *def = arg->sym->def;
         if (!def || (def->opcode != 0x50d && def->opcode != 0x524))
             continue;
-        if (def->opcode == 0x50d && !WpaGetSSARangeInfo(def->dst, WpaGetRangeParameterInfo(info, index), g_103f985c, g_103f9860))
+        if (def->opcode == 0x50d && !WpaGetSSARangeInfo(def->dst, WpaGetRangeParameterInfo(info, index), g_103f985c.value, g_103f9860.value))
             WpaClearRangeParamInfo(index, info);
         index++;
     }

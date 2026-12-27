@@ -44,8 +44,10 @@ struct _IMAGE_SECTION_HEADER {
     unsigned virtAddr;
 };
 
-extern RVAMapStruct *g_103fa16c;
-extern int g_103fa170;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<RVAMapStruct *, ValidateNoWorkerWrite> g_103fa16c;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103fa170;
 extern int tls_index;
 
 Tuple *__fastcall MSILGetTargetLabel(tagLABELOFFSETLIST *, unsigned);
@@ -56,10 +58,10 @@ typedef void (__fastcall *PFN)(Tuple *, Tuple *);
 // @ 0x101fda40 forced 0,1,2,5,6,3,4; counts entry=1000 bi@1.0=0:0:0 fill; speed off; reg t163 edi; reg i esi; reg found edx; reg best ecx
 RVAMapStruct *__fastcall MSILGetRvaMapElem(unsigned long rva)
 {
-    RVAMapStruct *base = g_103fa16c;
+    RVAMapStruct *base = g_103fa16c.value;
     unsigned best = 0;
     int found = -1, i = 0;
-    for (; i < g_103fa170; ++i) {
+    for (; i < g_103fa170.value; ++i) {
         volatile RVAMapStruct &entry = base[i]; // Both comparisons read the table directly.
         if (entry.rva <= rva && entry.rva > best) {
             best = entry.rva;

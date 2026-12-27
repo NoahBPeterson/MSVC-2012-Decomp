@@ -114,7 +114,7 @@ void SbvSetAll(tagBV *bv, unsigned long count);
 void SbvCopy(tagBV *to, tagBV *from);
 void SbvAnd(tagBV *to, tagBV *from);
 void SbvMinus(tagBV *to, tagBV *from);
-extern const unsigned __int64 g_100013b0[];    // BIT_masks
+extern const unsigned __int64 BIT_masks[64];
 // The node that holds the bit, or 0.
 static __forceinline tagSBV *GetNode(tagBV *bv, unsigned long bit)
 {
@@ -133,7 +133,7 @@ __declspec(noinline) unsigned char SbvTestBit(tagBV *bv, unsigned long bit)
     tagSBV *node = GetNode(bv, bit);
     if (!node)
         return 0;
-    return (node->bits & g_100013b0[bit & 63]) != 0;
+    return (node->bits & BIT_masks[bit & 63]) != 0;
 }
 int LoopSharesExits(tagLOOP *loop);
 int LoopTailsBadFlow(tagLOOP *loop);

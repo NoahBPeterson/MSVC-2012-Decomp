@@ -71,8 +71,8 @@ struct tagFUNC {
 
 void SymSetSyDef(tagSYM *sym, Tuple *t);
 
-extern unsigned g_103e7930;             // the type of a 32-bit integer
-extern unsigned g_103e7934;             // the type of an address
+extern TupleType g_103e7930;             // the type of a 32-bit integer
+extern TupleType g_103e7934;             // the type of an address
 extern __declspec(thread) unsigned tls_dca0;    // the type of an address here
 #define AS_TYPE(bits) (*(TupleType *)&(bits))
 
@@ -120,7 +120,7 @@ static __forceinline int IsWord(TupleType &type)
     int mask = (1 << base) & 0x1e;
     if (mask)
         return 1;
-    if ((unsigned short)(type.bits & 0xfff) > (unsigned short)(g_103e7934 & 0xfff))
+    if ((unsigned short)(type.bits & 0xfff) > (unsigned short)(g_103e7934.bits & 0xfff))
         return 0;
     return 1;
 }
@@ -147,8 +147,8 @@ void GoptCanonicalizeMinMaxOpquestion(tagFUNC *func)
         Tuple::ChangeLeafType(Next(Src(op)), t->type);
         Tuple::ChangeLeafType(Next(Next(Src(op))), t->type);
         op->type = t->type;
-        Tuple::AppendSrc(op, Tuple::MakeIntConst(AS_TYPE(g_103e7930), t->src->offset));
-        Tuple::AppendSrc(op, Tuple::MakeIntConst(AS_TYPE(g_103e7930), Align(t->src)));
+        Tuple::AppendSrc(op, Tuple::MakeIntConst(AS_TYPE(g_103e7930.bits), t->src->offset));
+        Tuple::AppendSrc(op, Tuple::MakeIntConst(AS_TYPE(g_103e7930.bits), Align(t->src)));
         Tuple *old = op->dst;
         SetDef(Tuple::ReplaceDst(op, old, Tuple::UnlinkDst(t, t->dst)), op);
         Tuple::Remove(t);

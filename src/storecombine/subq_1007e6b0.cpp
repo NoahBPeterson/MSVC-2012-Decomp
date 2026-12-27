@@ -10,7 +10,9 @@ struct tagSYM {
 };
 
 extern const unsigned long RegAttrib[];
-extern TupleType g_103e7370, g_103e736c, g_103e7368;
+extern const TupleType g_103e7370;
+extern const TupleType g_103e736c;
+extern const TupleType g_103e7368;
 int PpSsaIsIntConst(Tuple *, __int64 *);
 int PpSsaIsMemLeaf(Tuple *, long *);
 

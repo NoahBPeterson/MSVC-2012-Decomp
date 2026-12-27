@@ -103,8 +103,11 @@ struct ThreadState {
 };
 __declspec(thread) ThreadState tls_0;
 
-extern "C" TupleType g_103fa868, g_103fa86c;
-extern "C" tagSYMBOL *g_103fa6d8;                   // ImageBaseSsr
+extern TupleType g_103fa86c;
+extern TupleType g_103fa868;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> ImageBaseSsr;
 tagSYM *__fastcall SymMakeUserVar(tagSYMBOL *);
 
 CHECKED_READ(tableIndex)
@@ -190,7 +193,7 @@ void __fastcall SwMdLowerJumpTable(Tuple *t, tagFUNC *func)
             where = where->prev;
     }
 
-    Tuple *base = Tuple::MakeDataAddr(0x4fd, SymMakeUserVar(g_103fa6d8));
+    Tuple *base = Tuple::MakeDataAddr(0x4fd, SymMakeUserVar(ImageBaseSsr.value));
     Tuple *branch;
     if (t->indexTable == 0) {
         branch = Tuple::MakeBranch(0x103, 0, t->src, 0, 0, Tuple::InsertBefore, t);

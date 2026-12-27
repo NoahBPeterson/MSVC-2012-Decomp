@@ -8,12 +8,13 @@ public:
     volatile T value;
 };
 
-extern InterlockedMax<unsigned long> g_103e5fa0[1024];
+struct RelocNode;
+extern RelocNode *g_103e5fa0[1024];
 
 // @ 0x102560d0 forced inline ??_H@YGXPAXIHP6EPAX0@Z@Z no
 void sub_102560d0()
 {
-    ::new ((void *)g_103e5fa0) InterlockedMax<unsigned long>[1024];
+    ::new ((void *)((RelocNode *)g_103e5fa0)) InterlockedMax<unsigned long>[1024];
 }
 
 // The compiler has more arrays of objects, of other sizes. One of them has to be here, or the link sees that the

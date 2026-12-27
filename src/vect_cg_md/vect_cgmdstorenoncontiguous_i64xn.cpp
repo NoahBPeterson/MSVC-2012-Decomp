@@ -43,7 +43,7 @@ public:
     static Tuple *MakeTmpIntrinsic(unsigned short, TupleType, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
     static Tuple *MakeTmpIntrinsic(unsigned short, TupleType, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
 };
-extern TupleType g_103fa87c;
+extern const TupleType g_103fa87c;
 static __forceinline void Check(const TupleType &t) { __assume(t.bits != 0); }
 static __forceinline bool Set(TupleType &t, const TupleType &f) { t.bits = f.bits; return true; }
 struct Pair { TupleType type; TupleType other; };

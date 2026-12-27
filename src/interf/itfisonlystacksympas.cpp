@@ -68,13 +68,15 @@ struct ITFSTATE {
     tagBV *field_ecfc;
 };
 extern __declspec(thread) ITFSTATE tls_0;
-extern int g_103f99a4;      // FWvmSafe
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 unsigned char SbvTestBit(tagBV *bv, unsigned long bit);
 // @ 0x1019abf0 forced 0,1,2,3,4,5,6,7,8,9,16,17,12,14,15,13,10,11
 int ItfIsOnlyStackSymPas(unsigned set)
 {
     int optimize = tls_0.field_dcf4;
-    if (set == 1 || !optimize || g_103f99a4 || !tls_0.field_ebc0)
+    if (set == 1 || !optimize || FWvmSafe.value || !tls_0.field_ebc0)
         return 0;
     if (set >= Read_firstIndir(&tls_0))
         set = tls_0.indirs[set - Read_firstIndir(&tls_0)].set;

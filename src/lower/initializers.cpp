@@ -2,23 +2,7 @@
 // One-word global initialisers from lower.obj: the tuple types that the file uses, and the table of add opcodes. The
 // functions and the types have no public names, so they carry their addresses.
 // Compiled for speed: /O1 would keep the 3 of the table in a register, the original stores it as an immediate.
-class TupleType {
-public:
-    unsigned bits;      // the base type from bit 12 up, the size in bytes below
-};
-
-extern TupleType g_103fa6fc;
-extern TupleType g_103fa7a8;
-extern TupleType g_103fa7ac;
-extern TupleType g_103fa7b0;
-extern TupleType g_103fa7b4;
-extern TupleType g_103fa7b8;
-extern TupleType g_103fa7bc;
-extern TupleType g_103fa7c0;
-extern TupleType g_103fa7d0;
-extern TupleType g_103fa7d4;
-extern TupleType g_103fa7d8;
-extern TupleType g_103fa7dc;
+#include "startup.h"
 
 // One value for each kind of tuple type, read at TupleType::GetIndex().
 template <class T> class TypeMap {
@@ -47,73 +31,37 @@ void sub_102970d0()
 }
 
 // @ 0x10297150 exact
-void sub_10297150()
-{
-    g_103fa6fc.bits = 0x9000;
-}
+TupleType g_103fa6fc(TY_9, 0);
 
 // @ 0x10297160 exact
-void sub_10297160()
-{
-    g_103fa7d8.bits = 0x5008;
-}
+TupleType g_103fa7d8(TY_FLOAT, 8);
 
 // @ 0x10297170 exact
-void sub_10297170()
-{
-    g_103fa7d0.bits = 0x1002;
-}
+TupleType g_103fa7d0(TY_SIGNED, 2);
 
 // @ 0x10297180 exact
-void sub_10297180()
-{
-    g_103fa7c0.bits = 0x1004;
-}
+TupleType g_103fa7c0(TY_SIGNED, 4);
 
 // @ 0x10297190 exact
-void sub_10297190()
-{
-    g_103fa7b8.bits = 0x1008;
-}
+TupleType g_103fa7b8(TY_SIGNED, 8);
 
 // @ 0x102971a0 exact
-void sub_102971a0()
-{
-    g_103fa7a8.bits = 0x1001;
-}
+TupleType g_103fa7a8(TY_SIGNED, 1);
 
 // @ 0x102971b0 exact
-void sub_102971b0()
-{
-    g_103fa7dc.bits = 0xf008;
-}
+TupleType g_103fa7dc(TY_F, 8);
 
 // @ 0x102971c0 exact
-void sub_102971c0()
-{
-    g_103fa7b0.bits = 0x2002;
-}
+TupleType g_103fa7b0(TY_UNSIGNED, 2);
 
 // @ 0x102971d0 exact
-void sub_102971d0()
-{
-    g_103fa7b4.bits = 0x2004;
-}
+TupleType g_103fa7b4(TY_UNSIGNED, 4);
 
 // @ 0x102971e0 exact
-void sub_102971e0()
-{
-    g_103fa7bc.bits = 0x2008;
-}
+TupleType g_103fa7bc(TY_UNSIGNED, 8);
 
 // @ 0x102971f0 exact
-void sub_102971f0()
-{
-    g_103fa7ac.bits = 0x2001;
-}
+TupleType g_103fa7ac(TY_UNSIGNED, 1);
 
 // @ 0x10297200 exact
-void sub_10297200()
-{
-    g_103fa7d4.bits = 0xc010;
-}
+TupleType g_103fa7d4(TY_VECTOR_FLOAT, 16);

@@ -8,7 +8,9 @@ struct tagSYM {
     tagSYM *field_c;                                // 0xc
 };
 
-extern tagSYM g_103fa314, g_103fa318, g_103fa31c;
+extern const TupleType g_103fa31c;
+extern const TupleType g_103fa318;
+extern const TupleType g_103fa314;
 extern __declspec(thread) void *tls_f660;
 
 struct SpillNode {
@@ -22,9 +24,9 @@ struct SpillNode {
 void NColAddToPhysregSpillList(tagSYM *sym, unsigned reg, unsigned position)
 {
     tagSYM *s = sym;
-    if (!TupleType::EquivType(*(TupleType *)sym, *(TupleType *)&g_103fa314) &&
-        !TupleType::EquivType(*(TupleType *)sym, *(TupleType *)&g_103fa318) &&
-        !TupleType::EquivType(*(TupleType *)sym, *(TupleType *)&g_103fa31c)) {
+    if (!TupleType::EquivType(*(TupleType *)sym, *(TupleType *)&g_103fa314.bits) &&
+        !TupleType::EquivType(*(TupleType *)sym, *(TupleType *)&g_103fa318.bits) &&
+        !TupleType::EquivType(*(TupleType *)sym, *(TupleType *)&g_103fa31c.bits)) {
         unsigned kind = (sym->bits >> 12) & 0x1f;
         if (!(kind == 12 && ((unsigned short)sym->bits & 0xfff) <= 0x10) &&
             !(kind == 13 && ((unsigned short)sym->bits & 0xfff) <= 0x10) &&

@@ -1,6 +1,8 @@
 #include "tuple.h"
 struct tagFUNC { char field_0[0xe8]; unsigned flags; };
-extern TupleType g_103e8184, g_103e8188, g_103e818c;
+extern const TupleType g_103e818c;
+extern const TupleType g_103e8188;
+extern const TupleType g_103e8184;
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 static __forceinline bool FitsXmm(const TupleType &type)

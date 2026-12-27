@@ -59,7 +59,9 @@ struct tagCALLGRAPHNODE {
     };
 };
 
-extern int g_103e5f50;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e5f50;
 extern __declspec(noreturn) void __fastcall assert(const unsigned short *msg, int line);
 void CgNodeStackPush(tagCGNLIST *stack, tagCALLGRAPHNODE *node);
 tagCGNSCC *CgAddNewCgnScc();
@@ -69,9 +71,9 @@ void __fastcall CgIdentifySccNode(tagCALLGRAPHNODE *node, tagCGNLIST *stack)
 {
     const unsigned mask = 0x7fffffff;
     node->flags_fc = (node->flags_fc & ~4u) | 8u;
-    node->index = g_103e5f50;
+    node->index = g_103e5f50.value;
     node->low = mask;
-    if (++g_103e5f50 >= mask)
+    if (++g_103e5f50.value >= mask)
         assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\cg.c", 0x50f);
     node->field_8c_31 = 0;
     node->down = 0;

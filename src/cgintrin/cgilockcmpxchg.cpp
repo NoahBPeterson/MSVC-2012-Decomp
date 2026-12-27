@@ -67,8 +67,10 @@ struct tagMOD {
 extern __declspec(thread) tagMOD *tls_850;
 extern __declspec(thread) int tls_dcf4;
 extern __declspec(thread) tagSYM *tls_113f4;
-extern int g_103fa670;
-extern int g_103f99a4;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> NoPrefetch;
+extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 Tuple *LoMakeTmpVarReg(TupleType);
 tagSYM *RegGetSubReg(tagSYM *, int, int);
 unsigned CgiGetSrcPasIndex(Tuple *);
@@ -85,7 +87,7 @@ Tuple *CgiLockCmpXchg(unsigned long op, Tuple *t, Tuple **srcs, int prefetch)
     Tuple::MakeUnary(0x13b, dest->type, address, dest, Tuple::InsertBefore, t);
     Tuple *mem = Tuple::MakeIndir(0x4fe, type, 0, 0, address, 0, CgiGetSrcPasIndex(t), 0xff);
     Mem(mem).isVolatile = 1;
-    if (!(tls_850->field_398 & 0x20) && prefetch && !g_103fa670 && tls_dcf4 && !g_103f99a4)
+    if (!(tls_850->field_398 & 0x20) && prefetch && !NoPrefetch.value && tls_dcf4 && !FWvmSafe.value)
         CgiAddPrefetchWForLockCmpXchg(t, srcs);
     tagSYM *reg = RegGetSubReg(&tls_113f4[1], (type.bits & 0xfff) * 8, 0);
     Tuple *accumulator = LoMakeTmpVarReg(type);

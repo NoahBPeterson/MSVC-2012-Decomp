@@ -40,7 +40,9 @@ public:
 };
 extern TupleType g_103fa5e8;
 extern __declspec(thread) int tls_dcf4;
-extern int g_103f99a4;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 unsigned MscGetSrcPasIndex(Tuple *);
 static __forceinline int IsKind(unsigned char kind, int wanted)
 {
@@ -56,7 +58,7 @@ Tuple *CgiReadCR(unsigned long reg, Tuple *t)
     if (kind == 0xb)
         return t->next;
     Tuple *move = Tuple::MakeUnary(0x158, g_103fa5e8, t->dst, Tuple::MakePhysReg(reg, g_103fa5e8), Tuple::InsertBefore, t);
-    if (tls_dcf4 && !g_103f99a4)
+    if (tls_dcf4 && !FWvmSafe.value)
         Tuple::AppendSrc(move, Tuple::MakeSymSet(MscGetSrcPasIndex(t)));
     return move;
 }

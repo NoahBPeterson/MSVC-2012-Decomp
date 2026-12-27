@@ -32,13 +32,13 @@ public:
     static Tuple *__fastcall AppendDst(Tuple *t, Tuple *leaf);
 };
 
-extern unsigned g_103fa2d8;
+extern TupleType g_103fa2d8;
 unsigned __fastcall SsaAddForwardEdge();
 
 // @ 0x1008ee60 forced frame align pad
 void __fastcall PpAddCcDst(Tuple *inst)
 {
-    TupleType type = *(TupleType *)&g_103fa2d8;
+    TupleType type = *(TupleType *)&g_103fa2d8.bits;
     Tuple *reg = Tuple::MakePhysReg(0x161, type);
     Tuple *dst = Tuple::AppendDst(inst, reg);
     unsigned edge = SsaAddForwardEdge();

@@ -15,7 +15,16 @@ struct tagINTRINOPCODEMAP {
 };
 
 tagINTRINOPCODEMAP IntrinOpcodeMap[3075];
-extern TupleType g_103fa5b4, g_103fa5b8, g_103fa5bc, g_103fa5c0, g_103fa5c4, g_103fa5c8, g_103fa5cc, g_103fa5d0, g_103fa5d4, g_103fa5d8;
+extern TupleType g_103fa5d8;
+extern TupleType g_103fa5d4;
+extern TupleType g_103fa5d0;
+extern TupleType g_103fa5cc;
+extern TupleType g_103fa5c8;
+extern TupleType g_103fa5c4;
+extern TupleType g_103fa5c0;
+extern TupleType g_103fa5bc;
+extern TupleType g_103fa5b8;
+extern TupleType g_103fa5b4;
 
 struct cgintrin_data_init {
     cgintrin_data_init();
@@ -1142,4 +1151,4 @@ cgintrin_data_init::cgintrin_data_init()
 
 // The only object of the class: its address stands in the constructor, which returns it.
 // @ 0x10296d30 exact
-cgintrin_data_init g_103fa4d6;
+cgintrin_data_init cgintrin_data_init_obj;

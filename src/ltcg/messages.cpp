@@ -15,7 +15,10 @@ struct SizeConflict {
     SizeConflict *next;
     tagSYMBOL *first, *second;
 };
-extern SizeConflict *g_103e7f68;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+struct DiffSizeNode;
+extern AccessControlled<DiffSizeNode *, ValidateNoWorkerWrite> g_103e7f68;
 extern __declspec(thread) tagMOD *tls_850;
 unsigned short *und_namew(tagSYMBOL *, int);
 void __cdecl warning(unsigned, int, ...);
@@ -42,7 +45,7 @@ void LtcgReportMessage(int level, unsigned short *message)
 void LtcgWarnAboutDifferentSizeSymbols()
 {
     tagMOD *saved = tls_850;
-    for (SizeConflict *p = g_103e7f68; p; p = p->next) {
+    for (SizeConflict *p = ((SizeConflict *)g_103e7f68.value); p; p = p->next) {
         tagSYMBOL *a = p->first, *b = p->second;
         tls_850 = a->module;
         if ((a->flags & 0x40) && (b->flags & 0x40))

@@ -31,11 +31,13 @@ struct tagMOD {
     unsigned char flags;            // +0x398
 };
 
-extern tagWPACONSTINFO *g_103f985c;
+
 extern __declspec(thread) tagMOD *tls_850;
 extern __declspec(thread) int tls_123f4;
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<tagWPACONSTINFO *, ValidateNoWorkerWrite> g_103f985c;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 
 void WpaTDPrepareFuncForConstPropAnalysis(tagFUNC *);
@@ -55,10 +57,10 @@ static __forceinline unsigned SsaNumber(Tuple *t)
 // note the SSA name for the on-the-fly pass when its record says it is one.
 static __forceinline int CollectConstInfo(Tuple *t, int mode)
 {
-    int r = WpaAnalyzeConstInfo(t, g_103f985c, mode);
+    int r = WpaAnalyzeConstInfo(t, g_103f985c.value, mode);
     if (r) {
         unsigned n = SsaNumber(t->dst);
-        unsigned char kind = g_103f985c[n].kind;
+        unsigned char kind = g_103f985c.value[n].kind;
         if (kind == 1 || kind == 2)
             WpaSSAConstPropOptOnFly(n);
     }

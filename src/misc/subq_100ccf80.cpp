@@ -12,7 +12,9 @@ struct tagSYM {
     char field_4[0x20];
     int field_24;           // 0x24  size in bytes
 };
-extern TupleType g_103e8184, g_103e8188, g_103e818c;
+extern const TupleType g_103e818c;
+extern const TupleType g_103e8188;
+extern const TupleType g_103e8184;
 extern const __int64 Opcode_dope[];
 extern const char Opcode_oprnum[];
 int MscOpcodeFaultsIfNotAligned(unsigned long opcode, int alignment);

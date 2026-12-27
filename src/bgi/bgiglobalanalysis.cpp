@@ -33,7 +33,9 @@ struct tagSYMBOL {
 struct tagMOD { char field_0[0x398]; unsigned flags; };
 struct TLSSTATE { tagMOD *module; };
 extern __declspec(thread) TLSSTATE tls_850;
-extern tagMOD *g_103e739c;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 void CreateBitmapReferences();
 void AnalyzeGlobal(tagSYMBOL *);
 void sub_1005efc0(void *, tagSYMBOL *);
@@ -46,7 +48,7 @@ void BGIGlobalAnalysis()
 {
     tagMOD *saved = tls_850.module;
     if (!saved) {
-        tls_850.module = g_103e739c;
+        tls_850.module = ModListHead.value;
     }
     CreateBitmapReferences();
     if (Level() >= 0x8000000 && Level() <= 0x18000000)

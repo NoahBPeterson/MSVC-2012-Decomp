@@ -41,7 +41,9 @@ public:
 };
 extern TupleType g_103fa5e8;
 extern __declspec(thread) int tls_dcf4;
-extern int g_103f99a4;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 // The state that starts at offset 8 of the thread block.
 struct State { char pad[0xdcec]; int field_dcec; };
 extern __declspec(thread) State tls_8;
@@ -66,7 +68,7 @@ Tuple *CgiReadDR(Tuple *t, Tuple **args)
     Tuple *dst = t->dst;
     Tuple *result;
     Tuple *to = dst;
-    if (Dcf4() && !g_103f99a4) {
+    if (Dcf4() && !FWvmSafe.value) {
         if (dst->kind == 0xb)
             to = Tuple::MakeTmpVar(g_103fa5e8);
         unsigned srcPas = MscGetSrcPasIndex(t);

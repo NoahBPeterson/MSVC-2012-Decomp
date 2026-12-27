@@ -6,7 +6,10 @@ public:
     bool exists(unsigned long key, TupleType type, int width, ISA_AVAILABILITY &isa) const;
 };
 extern const VectorOpcodeTable vectorOpcodeTable;
-extern const TupleType g_103f38a0, g_103f38a8, g_103f38bc, g_103f38c0;
+extern const TupleType g_103f38bc;
+extern TupleType g_103f38c0;
+extern TupleType g_103f38a8;
+extern TupleType g_103f38a0;
 
 // The assumptions keep this test apart from the one in SymMask().
 static __forceinline bool HasDefinition(Tuple *leaf)

@@ -41,7 +41,10 @@ tagSYMBOL *__fastcall putsym(tagSYMTAB *table, tagSYMBOL *sym);
 void __fastcall SsrChangeAlignment(tagSYMBOL *s, unsigned char align);
 
 extern tagSYMTAB Symtab0;
-extern import_st *g_103ea490;    // ImportList
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+struct tagIMPORT;
+extern AccessControlled<tagIMPORT *, ValidateNoWorkerWrite> g_103ea490;    // ImportList
 extern import_st *g_103ea494;    // ImportFree
 
 template <class T> T *__fastcall MscListNew(int pool, T **freeList);
@@ -84,7 +87,7 @@ tagSYMBOL *__fastcall add_import(tagSYMBOL *s)
     import_st *n = MscListNew<import_st>(4, &g_103ea494);
     n->imp = s;
     n->twin = r;
-    n->next = g_103ea490;
-    g_103ea490 = n;
+    n->next = ((import_st *)g_103ea490.value);
+    g_103ea490.value = (tagIMPORT *)(n);
     return r;
 }

@@ -59,9 +59,9 @@ extern InterlockedCounter<unsigned long> Key;
 extern tagL2SYMTAB L2Symtab;
 extern tagL2NAMESYMTAB L2NameSymtab;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> GlobTypedefList;
-extern tagMOD *g_103e81b4;
-extern tagSYMLIST *g_103e81ac;
-extern tagSYMLIST *g_103e81a8;
+extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> g_103e81b4;
+extern AccessControlled<tagSYMLIST *, ValidateNoWorkerWrite> g_103e81ac;
+extern AccessControlled<tagSYMLIST *, ValidateNoWorkerWrite> g_103e81a8;
 
 extern "C" long _InterlockedDecrement(volatile long *);
 #pragma intrinsic(_InterlockedDecrement)
@@ -212,11 +212,11 @@ static __forceinline void ModAddSsrInNameSymtab(tagSYMBOL *sym, unsigned long ha
 // Remembers a function or variable of the module being read.
 static __forceinline void ModAddToSsrList(tagSYMBOL *sym)
 {
-    if (sym->module == g_103e81b4 && (sym->kind == 4 || sym->kind == 1)) {
-        tagSYMLIST *entry = MscListNew(0x11, &g_103e81ac);
+    if (sym->module == g_103e81b4.value && (sym->kind == 4 || sym->kind == 1)) {
+        tagSYMLIST *entry = MscListNew(0x11, &g_103e81ac.value);
         entry->symbol = sym;
-        entry->next = g_103e81a8;
-        g_103e81a8 = entry;
+        entry->next = g_103e81a8.value;
+        g_103e81a8.value = entry;
     }
 }
 
@@ -259,7 +259,7 @@ tagSYMBOL *ModPutL2Ssr(tagSYMBOL *sym)
     unsigned bucket = (key ^ (key >> 16)) & 0x3fff;
     sym->nextL2 = L2Symtab.buckets[bucket];
     L2Symtab.buckets[bucket] = sym;
-    if (tls_850 == g_103e81b4)
+    if (tls_850 == g_103e81b4.value)
         ModAddToSsrList(sym);
     return sym;
 }

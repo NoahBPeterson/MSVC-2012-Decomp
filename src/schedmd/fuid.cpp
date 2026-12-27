@@ -10,7 +10,7 @@ struct OpInfo {
 struct DecoderState { char pad_0[0x11cac]; OpInfo *opInfo; };
 extern __declspec(thread) DecoderState tls_8;
 extern __declspec(thread) short tls_11c48;
-extern unsigned g_10016338[][5];
+extern const unsigned g_10016338[2][5];
 
 static __forceinline unsigned unitMask(unsigned opcode)
 {

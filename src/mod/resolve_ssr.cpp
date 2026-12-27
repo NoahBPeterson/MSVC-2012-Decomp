@@ -21,7 +21,9 @@ public:
     void Release();
 };
 extern rwlock *SsrMapLock;
-extern int g_103e81b8;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e81b8;
 struct tagSSRMAP {
     tagSSRMAP *next;
     unsigned long key;
@@ -55,7 +57,7 @@ tagSYMBOL *tagSSRMAP::GetL2Ssr(bool)
         return result;
     }
     tagSYMBOL *found = ModL2SymLook(l2Key);
-    if (g_103e81b8) {
+    if (g_103e81b8.value) {
         symbol = found;
         key = saved | mask;
     }

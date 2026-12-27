@@ -28,8 +28,9 @@ enum LUR_ANALYSIS_RESULT {
     LUR_NONE, LUR_ONE, LUR_TWO, LUR_THREE
 };
 
-extern unsigned short *g_1001d758[];
-extern unsigned short *g_1001d908[];
+extern const int g_1001d758[107];
+struct wchar_t;
+extern const wchar_t *const g_1001d908[107];
 unsigned short *__fastcall __NMSG_TEXT(unsigned);
 
 extern __declspec(thread) unsigned long tls_123f4;

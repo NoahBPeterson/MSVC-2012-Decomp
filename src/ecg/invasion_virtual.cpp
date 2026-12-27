@@ -44,7 +44,8 @@ public:
     const T operator+=(T);
 };
 extern AccessControlledBase<unsigned __int64, ValidateNoWorkerWrite> g_103e72a8;
-extern tagBV *g_103e728c;
+template <class T, class Validation> class AccessControlled { public: T value; };
+extern AccessControlled<tagBV *, ValidateNoWorkerWrite> g_103e728c;
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 tagRICHTYPE *ECGGetBaseAggregateType(tagVirtualCalleeMapEntry &);
@@ -69,7 +70,7 @@ tagBV *ECGInvasionAnalysisProcessVirtualCall(Tuple *call, tagCALLGRAPHNODE *node
     tagBV *types = 0;
     if (callee)
         g_103e72a8 += ECGGetBaseAggregateType(entry)->complexity;
-    if (callee && !SbvTestAndSetBit(g_103e728c, callee->id) &&
+    if (callee && !SbvTestAndSetBit(g_103e728c.value, callee->id) &&
         (!(callee->flags & 8) || !(CalleeFlags(callee) & 1))) {
         types = BvAllocPbv(GraphPool);
         types->pool = GraphPool;

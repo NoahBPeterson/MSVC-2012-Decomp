@@ -35,8 +35,12 @@ struct tagCGNLIST {
     long top;
     unsigned long capacity;
 };
-extern int g_103e78a4;
-extern int g_103fa1b0;
+
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 void CgNodeStackPush(tagCGNLIST *, tagCALLGRAPHNODE *);
 tagCALLGRAPHNODE **CgNodeStackTop(tagCGNLIST *);
 void PogoCgMarkRecursiveCallee(tagCALLGRAPHEDGE *);
@@ -50,7 +54,7 @@ void CgIdentifyRecursionInSccNode(tagCALLGRAPHNODE *node, tagCGNLIST *stack)
     unsigned char profiled = node->profiled;
     for (tagCALLGRAPHEDGE *e = node->callees; e; e = e->next) {
         if (e->flags & 1) {
-            if (g_103fa1b0)
+            if (PogoMasterFlag.value)
                 for (CallSite *s = e->sites; s; s = s->next)
                     s->count = -1;
             continue;
@@ -63,7 +67,7 @@ void CgIdentifyRecursionInSccNode(tagCALLGRAPHNODE *node, tagCGNLIST *stack)
             CgIdentifyRecursionInSccNode(callee, stack);
         } else if (state) {
             e->flags |= 1;
-            if (g_103e78a4) {
+            if (Ltcg.value) {
                 if (callee == node) {
                     node->recursion |= 1;
                 } else {
@@ -77,7 +81,7 @@ void CgIdentifyRecursionInSccNode(tagCALLGRAPHNODE *node, tagCGNLIST *stack)
                     }
                 }
             }
-            if (g_103fa1b0) {
+            if (PogoMasterFlag.value) {
                 PogoCgMarkRecursiveCallee(e);
                 PogoWriteLog("%s -> ", und_name_aux(node->symbol, 0, 1));
                 PogoWriteLog("%s is a recursive arc\n", und_name_aux(e->callee->symbol, 0, 1));

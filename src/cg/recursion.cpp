@@ -13,7 +13,7 @@ struct tagCGNSCC {
 };
 
 extern AccessControlled<tagCGNSCC *, ValidateNoWorkerWrite> CGNodeSccs;
-extern int g_103e5f54;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e5f54;
 char *getmem(unsigned pool, unsigned size);
 void CgIdentifyStronglyConnectedComponents();
 void CgIdentifyRecursionInSccNode(tagCALLGRAPHNODE *, tagCGNLIST *);
@@ -65,7 +65,7 @@ void CgIdentifyRecursionInScc(tagCGNSCC *component)
 void CgIdentifyRecursion()
 {
     CgIdentifyStronglyConnectedComponents();
-    g_103e5f54 = 0;
+    g_103e5f54.value = 0;
     for (tagCGNSCC *component = CGNodeSccs.value; component; component = component->next)
         CgIdentifyRecursionInScc(component);
 }

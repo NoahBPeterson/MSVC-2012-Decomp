@@ -8,8 +8,9 @@ public:
 };
 struct tagLOOP;
 enum LUR_ANALYSIS_RESULT { LUR_NONE };
-extern unsigned short *g_1001d758[];
-extern unsigned short *g_1001d908[];
+extern const int g_1001d758[107];
+struct wchar_t;
+extern const wchar_t *const g_1001d908[107];
 unsigned short *__NMSG_TEXT(unsigned);
 class VectorizerDiagnosticManager {
 public:

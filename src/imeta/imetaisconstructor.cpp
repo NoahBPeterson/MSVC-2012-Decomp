@@ -79,14 +79,16 @@ struct tagCILMETASCOPE {
 extern "C" int wcscmp(const unsigned short *, const unsigned short *);
 #pragma intrinsic(wcscmp)
 __declspec(noreturn) void __cdecl fatal(int error, ...);
-extern int g_103f9990;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103f9990;
 // @ 0x10181ab0 forced 0,4,5,7,8,9,10,11,12,14,6,13/1,2,3; shrinkwrap off
 int IMetaIsConstructor(tagCILMETASCOPE *scope, unsigned token)
 {
     unsigned short name[10];
     unsigned long length;
     if ((token & 0xff000000) == 0x2b000000) {
-        if (g_103f9990)
+        if (g_103f9990.value)
             fatal(0x162);
         scope->import->GetMethodSpecProps(token, &token, 0, 0);
     }

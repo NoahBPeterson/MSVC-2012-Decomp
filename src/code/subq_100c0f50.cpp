@@ -131,7 +131,7 @@ extern const OPBYTE_TEMPLATE Opcode_opbyte[];
 extern const char Opcode_byte2[];                   // the second opcode byte, or the opcode extension times 8
 extern const char Opcode_oprnum[];                  // the number of operands
 extern const __int64 Opcode_dope[];                 // flags
-extern const char *const g_10002764[];              // the nops of 1 to 15 bytes
+extern const unsigned char *const g_10002764[15];              // the nops of 1 to 15 bytes
 
 void makeEA(Tuple *instr, Tuple *op, int number, char *allRex, int extra, unsigned char flag);
 int immed(unsigned char opcode, Tuple *t, Tuple *u, int size, int extend, int extra, char trailing);
@@ -167,7 +167,9 @@ public:
 };
 extern rwlock *global_symtab_lock;
 extern RelocNode *g_103e5fa0[1024];
-extern void *(__fastcall *g_103e6fb4)(unsigned);
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<void *(__fastcall *)(unsigned), ValidateNoWorkerWrite> g_103e6fb4;
 
 static __forceinline int KindOf(tagSYMBOL *sym) { int kind = sym->kind; __assume(kind != 0); return kind; }
 
@@ -177,7 +179,7 @@ static __forceinline void InsertReloc(tagSYMBOL *sym, _IMAGE_RELOCATION *record)
     rwlock *lock = global_symtab_lock;
     lock->AcquireExclusive();
     unsigned key = sym->key;
-    RelocNode *node = (RelocNode *)g_103e6fb4(sizeof(RelocNode));
+    RelocNode *node = (RelocNode *)g_103e6fb4.value(sizeof(RelocNode));
     node->key = key;
     node->record = record;
     if (KindOf(sym) == 4 && sym->IsFlag15()) {

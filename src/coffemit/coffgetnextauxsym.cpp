@@ -40,7 +40,9 @@ struct tagCOFF_SYM {
     tagSYMBOL *symbol;
     _IMAGE_AUX_SYMBOL_EX *aux;
 };
-extern BTree<10, tagCOFF_SYM> *g_103e6fe4;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<BTree<10, tagCOFF_SYM> *, ValidateNoWorkerWrite> g_103e6fe4;
 extern __declspec(thread) _IMAGE_AUX_SYMBOL_EX tls_58fc;
 extern __declspec(thread) tagCOFF_SYM tls_5910;
 extern __declspec(thread) unsigned long tls_5920;
@@ -72,7 +74,7 @@ void *CoffGetNextAuxSym(unsigned long *index)
         tls_5920 = ~0ul;
         return 0;
     }
-    tagCOFF_SYM *sym = g_103e6fe4->Find(*index);
+    tagCOFF_SYM *sym = g_103e6fe4.value->Find(*index);
     switch (sym->kind) {
     case 2:
         if (tls_5920 == *index)

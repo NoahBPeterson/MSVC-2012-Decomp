@@ -3,7 +3,7 @@
 
 class TupleType;
 extern TupleType g_103f3884, g_103f3888, g_103f388c;     // the three vector types
-extern int g_10002820[];            // per-index enregistration results
+extern const int g_10002820[42];            // per-index enregistration results
 
 struct ThreadState {                // this file's own link puts the block at 0x40
     char field_40[0x123f4 - 0x40];

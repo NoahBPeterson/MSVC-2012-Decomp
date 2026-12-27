@@ -48,7 +48,9 @@ tagSYMBOL *extract_base_text_segm(tagSYMBOL *);
 tagSYMBOL *build_ehtext_segm(tagSYMBOL *);
 tagSYMBOL *get_assocseg(tagSYMBOL *, tagSYMBOL *, tagFUNC *);
 void SsrSegmap(tagSYMBOL *, int);
-extern int g_103fa1b0;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 extern __declspec(thread) tagSYMBOL *volatile tls_3f4;
 extern __declspec(thread) tagMOD *tls_850;
 extern __declspec(thread) tagFUNC *tls_dccc;
@@ -81,7 +83,7 @@ tagSYMBOL *RgnMakeFuncletEntry(char *name, tagSYMBOL *base, int)
     sym->isText = 1;
     _interlockedbittestandset(&sym->uses, 5);
     sym->uses |= 2;
-    if ((!g_103fa1b0 || (g_103fa1b0 == 2 && tls_107dc)) && !tls_123f4) {
+    if ((!PogoMasterFlag.value || (PogoMasterFlag.value == 2 && tls_107dc)) && !tls_123f4) {
         tagSYMBOL *entry = tls_dccc->sym;
         tagSYMBOL *segment = build_ehtext_segm(extract_base_text_segm(base));
         if (entry->flags & 0x20)

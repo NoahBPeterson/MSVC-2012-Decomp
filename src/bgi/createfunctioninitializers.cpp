@@ -59,8 +59,10 @@ public:
 };
 extern tagSYMTAB Symtab0;
 extern long g_103e7984;
-extern tagSYMBOL *g_103e7978;
-extern unsigned g_103e7990;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> g_103e7978;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e7990;
 char *getmem(unsigned, unsigned);
 tagSYMBOL *CreateInitializerSymbol(char *, tagSYMBOL *, long, unsigned char);
 initil *new_init(INIT_TYPE);
@@ -80,7 +82,7 @@ void CreateFunctionInitializers(_tag_NSYMLIST *list)
         int number = _InterlockedIncrement(&g_103e7984) - 1;
         char *name = getmem(4, 0x27);
         sprintf_s(name, 0x27, "%s_%u", "__guard_functions", number);
-        tagSYMBOL *sym = CreateInitializerSymbol(name, g_103e7978, list->count * g_103e7990, (unsigned char)g_103e7990);
+        tagSYMBOL *sym = CreateInitializerSymbol(name, g_103e7978.value, list->count * g_103e7990.value, (unsigned char)g_103e7990.value);
         initil *init = new_init((INIT_TYPE)0);
         init->field_10 = sym->field_24[1];
         initil **at = &init->next;

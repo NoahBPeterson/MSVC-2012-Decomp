@@ -11,16 +11,19 @@ extern "C" __declspec(dllimport) long __stdcall InterlockedExchange(volatile lon
 extern "C" __declspec(dllimport) long __stdcall InterlockedCompareExchange(volatile long *, long, long);
 extern "C" __declspec(dllimport) int __stdcall SwitchToThread();
 
-extern IMetaUnknown *g_103f9984;
-extern HINSTANCE__ *g_103f9988;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+struct IALink;
+extern AccessControlled<IALink *, ValidateNoWorkerWrite> g_103f9984;
+extern AccessControlled<HINSTANCE__ *, ValidateNoWorkerWrite> g_103f9988;
 extern IMetaUnknown *g_103fa950;
 
 // @ 0x101b35a0 exact
 void IMetaUnloadALink()
 {
-    g_103f9984->Release();
-    g_103f9984 = 0;
-    FreeLibrary(g_103f9988);
+    ((IMetaUnknown *)g_103f9984.value)->Release();
+    g_103f9984.value = 0;
+    FreeLibrary(g_103f9988.value);
 }
 
 // @ 0x101b3580 exact

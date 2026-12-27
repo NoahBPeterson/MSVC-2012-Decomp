@@ -14,7 +14,9 @@ tagSYMBOL *newsym(tagSSR_TYPE, tagMEMPOOL);
 char *pstrdup(const char *, tagMEMPOOL);
 unsigned long newkey();
 unsigned long SSSetKey(tagSYMBOL *, unsigned long);
-extern tagMOD *g_103e739c;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 struct ThreadState {
     char field_0[0x850];
     tagMOD *module;
@@ -36,7 +38,7 @@ template<size_t N> __declspec(noinline) int __cdecl wcstombs_s(size_t *converted
 {
     return wcstombs_s(converted, dst, N, src, count);
 }
-extern TypeSystem::Builder *g_103f33b8;
+extern AccessControlled<TypeSystem::Builder *, ValidateNoWorkerWrite> g_103f33b8;
 namespace TypeSystem {
 class LookupContext {
     tagSYMBOL *CreateTypeSymbol(unsigned short *name);
@@ -49,7 +51,7 @@ tagSYMBOL *LookupContext::CreateTypeSymbol(unsigned short *wide)
     wcstombs_s(&converted, name, wide, _TRUNCATE);
     tagMOD *mod = tls_0.module;
     if (!mod) {
-        mod = g_103e739c;
+        mod = ModListHead.value;
         if (mod)
             tls_0.symtab = mod->symtab;
         tls_0.module = mod;
@@ -57,7 +59,7 @@ tagSYMBOL *LookupContext::CreateTypeSymbol(unsigned short *wide)
     tagSYMBOL *sym = newsym(SSR_1, POOL_27);
     sym->name = pstrdup(name, POOL_27);
     SSSetKey(sym, newkey());
-    g_103f33b8->MemoizeSymbolInHashTables(sym);
+    g_103f33b8.value->MemoizeSymbolInHashTables(sym);
     tls_0.module = mod;
     return sym;
 }

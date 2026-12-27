@@ -6,7 +6,7 @@ struct tagCALLGRAPHNODE;
 
 class ValidateNoWorkerWrite {};
 template <class T, class V> class AccessControlled {
-    T value;
+    public: T value;
 public:
     __forceinline operator T() const { return value; }
     __forceinline T operator=(T other) { return value = other; }
@@ -78,9 +78,9 @@ extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> Eentry_list;
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> PogoPGDName;
-extern tagCALLGRAPHNODE *g_103fa200;                    // the root of the call graph
-extern tagSYMBOL **g_103fa21c;                          // the functions by the number of their symbol
-extern tagCALLGRAPHCALLSITE *g_103e5f4c;                // the free list
+extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> g_103fa200;                    // the root of the call graph
+extern AccessControlled<tagSYMBOL **, ValidateNoWorkerWrite> g_103fa21c;                          // the functions by the number of their symbol
+extern AccessControlled<tagCALLGRAPHCALLSITE *, ValidateNoWorkerWrite> g_103e5f4c;                // the free list
 extern __declspec(thread) tagMOD *tls_850;              // the module at work
 extern __declspec(thread) tagSYMBOL *tls_dd24;          // the function at work
 
@@ -104,7 +104,7 @@ __declspec(dllimport) void __stdcall PogoDbWriteModuleChecksum(unsigned long);
 __declspec(dllimport) unsigned long __stdcall PogoDbReadModuleChecksum();
 }
 
-// @ 0x10207fd0 forced prio ?g_103fa21c@@3PAPAUtagSYMBOL@@A$1 first; order 9 3 < 5
+// @ 0x10207fd0 forced prio ?g_103fa21c.value@@3PAPAUtagSYMBOL@@A$1 first; order 9 3 < 5
 unsigned long PogoCgBuildPogoSymIdToSsrMap()
 {
     unsigned long symbols = 0;
@@ -120,18 +120,18 @@ unsigned long PogoCgBuildPogoSymIdToSsrMap()
             name = record->name;
         }
     }
-    g_103fa21c = (tagSYMBOL **)getmem(4, symbols * sizeof(tagSYMBOL *));
+    g_103fa21c.value = (tagSYMBOL **)getmem(4, symbols * sizeof(tagSYMBOL *));
     unsigned long found = 0;
     for (tls_dd24 = Eentry_list; tls_dd24; tls_dd24 = tls_dd24->next) {
         tagPGDFUNCRECORD *function = PogoLocateFunction(tls_dd24, 0, tls_dd24->module);
         if (function) {
             unsigned long offset = function->symbol - PogoDbGetSymbolHashPrime();
-            tagSYMBOL *other = g_103fa21c[offset / sizeof(unsigned long)];
+            tagSYMBOL *other = g_103fa21c.value[offset / sizeof(unsigned long)];
             if (other) {
                 other->node->flags |= NODE_SHARED_NAME;
                 tls_dd24->node->flags |= NODE_SHARED_NAME;
             }
-            g_103fa21c[offset / sizeof(unsigned long)] = tls_dd24;
+            g_103fa21c.value[offset / sizeof(unsigned long)] = tls_dd24;
             found++;
         }
         PogoDbCloseFunction();
@@ -149,20 +149,20 @@ void PogoCgEnumCallGraphPaths()
         end = &node->next;
         nodes++;
     }
-    g_103fa200 = CgAllocNode();
+    g_103fa200.value = CgAllocNode();
     for (tagCALLGRAPHNODE *node = CGnodes; node; node = node->next) {
         if (node->symbol->flags & NO_CODE) {
             node->state = PATHS_COUNTED;
         } else {
             node->state = PATHS_OPEN;
             tagCALLGRAPHEDGE *edge = CgAllocCallee(node);
-            edge->next = g_103fa200->callees;
-            g_103fa200->callees = edge;
+            edge->next = g_103fa200.value->callees;
+            g_103fa200.value->callees = edge;
             node->fromRoot = edge;
-            edge->sites = MscListNew<tagCALLGRAPHCALLSITE>(8, &g_103e5f4c);
+            edge->sites = MscListNew<tagCALLGRAPHCALLSITE>(8, &g_103e5f4c.value);
         }
     }
-    *end = g_103fa200;
+    *end = g_103fa200.value;
     unsigned share = PATH_SPACE / (nodes + 1);
     unsigned spare = 0;
     PogoPrint(0x86, "%d call graph nodes; %u average path space\n", nodes, share);
@@ -179,7 +179,7 @@ void PogoCgEnumCallGraphPaths()
                 if (site->path == NO_PATH)
                     continue;
                 unsigned sum = below + paths;
-                if (sum > share + spare && node != g_103fa200) {
+                if (sum > share + spare && node != g_103fa200.value) {
                     node->flags |= NODE_CUT;
                     break;
                 }
@@ -203,7 +203,7 @@ void PogoCgEnumCallGraphPaths()
         node->state = PATHS_COUNTED;
         checksum = _lrotl(checksum, 5) ^ paths;
     }
-    PogoPrint(0x86, "%u call graph paths before duplication\n", g_103fa200->paths);
+    PogoPrint(0x86, "%u call graph paths before duplication\n", g_103fa200.value->paths);
     *end = 0;
     if (PogoMasterFlag == PROFILE_INSTRUMENT) {
         PogoDbWriteModuleChecksum(checksum);

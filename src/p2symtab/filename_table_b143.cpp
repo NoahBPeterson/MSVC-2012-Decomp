@@ -12,12 +12,13 @@ struct ArrayElement {
     ArrayElement();
     char pad[8];
 };
-extern InterlockedMax<unsigned long> g_103e8220[0x7ff];
+struct FILENAMESTRINGITEM;
+extern FILENAMESTRINGITEM *g_103e8220[0x7ff];
 
 // @ 0x10284a90 forced inline ??_H@YGXPAXIHP6EPAX0@Z@Z no
 void sub_10284a90()
 {
-    ::new ((void *)g_103e8220) InterlockedMax<unsigned long>[0x7ff];
+    ::new ((void *)((FILENAMESTRINGITEM *)g_103e8220)) InterlockedMax<unsigned long>[0x7ff];
 }
 
 // Another user of the vector constructor, with other arguments. Without one the link sees that this file always passes

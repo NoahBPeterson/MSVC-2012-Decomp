@@ -30,10 +30,11 @@ struct History {
     int kind;                                       // 0x20
 };
 
-extern int g_103fa248;                              // set once the database is open
-extern DbHeader *g_103fa244;
-extern unsigned *g_103fa24c;                        // the targets of virtual calls, and how many
-extern unsigned g_103fa250;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103fa248;                              // set once the database is open
+struct ProfileSummary;
+extern AccessControlled<ProfileSummary *, ValidateNoWorkerWrite> g_103fa244;
+extern AccessControlled<unsigned *, ValidateNoWorkerWrite> g_103fa24c;                        // the targets of virtual calls, and how many
+extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103fa250;
 
 extern "C" {
     __declspec(dllimport) unsigned __stdcall PogoDbGetDllVersion();
@@ -56,7 +57,7 @@ void __fastcall PogoOpenDatabase(Wide *pgd, Wide *object)
 {
     if (PogoDbGetDllVersion() != 0x2b)
         fatal(0x135);
-    if (g_103fa248) {
+    if (g_103fa248.value) {
         if (PogoDisableCompletely.value)
             PogoMasterFlag.value = 0;
         return;
@@ -71,26 +72,26 @@ void __fastcall PogoOpenDatabase(Wide *pgd, Wide *object)
         mode = Ltcg.value ? 1 : 2;
     if (!PogoDbOpen(PogoPGDName.value, mode, Ltcg.value))
         PogoDbFatal();
-    g_103fa248 = 1;
-    g_103fa244 = PogoDbReadHeader();
-    if (!g_103fa244) {
+    g_103fa248.value = 1;
+    g_103fa244.value = (ProfileSummary *)(PogoDbReadHeader());
+    if (!((DbHeader *)g_103fa244.value)) {
         if (PogoDbGetLastError() != 0x10)
             PogoDbFatal();
         if (PogoMasterFlag.value == 2)
             PogoDbFatal();
-        g_103fa244 = PogoDbCreateGlobalStreams();
-        if (!g_103fa244)
+        g_103fa244.value = (ProfileSummary *)(PogoDbCreateGlobalStreams());
+        if (!((DbHeader *)g_103fa244.value))
             PogoDbFatal();
-        g_103fa244->machine = 0x8664;
-    } else if (!FPogoOverride.value && g_103fa244->machine != 0x8664) {
+        ((DbHeader *)g_103fa244.value)->machine = 0x8664;
+    } else if (!FPogoOverride.value && ((DbHeader *)g_103fa244.value)->machine != 0x8664) {
         fatal(0x131, PogoPGDName.value);
     }
-    PogoUsingSweepDataOrPGCSpaceOverflowed.value = g_103fa244->flags & 0x22000000;
+    PogoUsingSweepDataOrPGCSpaceOverflowed.value = ((DbHeader *)g_103fa244.value)->flags & 0x22000000;
     if (PogoMasterFlag.value == 1 && FPogoNoShare.value)
-        g_103fa244->flags |= 0x1000000;
+        ((DbHeader *)g_103fa244.value)->flags |= 0x1000000;
     if (!PogoDbReadGlobalStreams())
         PogoDbFatal();
-    unsigned flags = g_103fa244->flags;
+    unsigned flags = ((DbHeader *)g_103fa244.value)->flags;
     if (flags & 0x40000000) {
         if (FPogoOverride.value)
             return;
@@ -120,6 +121,6 @@ void __fastcall PogoOpenDatabase(Wide *pgd, Wide *object)
             tls_850 = ModListHead.value;
             fatal(0x132, PogoPGDName.value);
         }
-        PogoDbReadVCallTargets(&g_103fa24c, &g_103fa250);
+        PogoDbReadVCallTargets(&g_103fa24c.value, &g_103fa250.value);
     }
 }

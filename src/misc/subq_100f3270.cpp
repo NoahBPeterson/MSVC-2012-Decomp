@@ -140,7 +140,7 @@ public:
     T value;
 };
 extern AccessControlled<MTDependencyGraph *, ValidateNoWorkerWrite> g_MTDependencyGraph;
-extern int g_103e815c;              // print the summary
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e815c;              // print the summary
 int __cdecl dbprint(const char *format, ...);
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceFrequency(_LARGE_INTEGER *frequency);
 
@@ -160,7 +160,7 @@ struct NoCapture { };              // an instance of a class with a lambda's nam
 // @ 0x100f3270 forced 0,33/1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32; counts entry=0 bi@41.0=0:0:0 bi@109.0=0:0:0 bi@133.0=0:0:0 bi@169.0=0:0:0 bi@209.0=0:0:0 fill; speed off; shrinkwrap off; frame align pad
 void GenerateCodeGenSummary(const TimingMap &timings, __int64 elapsed)
 {
-    if (!g_103e815c)
+    if (!g_103e815c.value)
         return;
 
     struct TimingInfo {

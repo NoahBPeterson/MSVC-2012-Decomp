@@ -15,19 +15,23 @@ struct CilSection {
     unsigned section;
 };
 #pragma pack(pop)
-extern CilSection *g_103e7f90;
-extern BTree<10, tagCOFF_PHYSSECT> *g_103e6fe0;
+
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<CilSection *, ValidateNoWorkerWrite> g_103e7f90;
+class ValidateNoWorkerWrite;
+extern AccessControlled<BTree<10, tagCOFF_PHYSSECT> *, ValidateNoWorkerWrite> g_103e6fe0;
 void UtcCOMWriteCilObjHeader(_iobuf *, unsigned long, unsigned long, unsigned long, unsigned long);
 
 // @ 0x101a95b0 forced 0,1,3,2; frame align pad; reg size ecx; reg first esi; reg file edi
 void LtcgWriteCilObjHeader(_iobuf *file, unsigned long first, unsigned long second)
 {
     unsigned long offset, size;
-    if (!g_103e7f90)
+    if (!g_103e7f90.value)
         offset = size = 0;
     else {
-        size = g_103e6fe0->Find(g_103e7f90->section)->field_1c;
-        offset = g_103e7f90->field_18;
+        size = g_103e6fe0.value->Find(g_103e7f90.value->section)->field_1c;
+        offset = g_103e7f90.value->field_18;
     }
     UtcCOMWriteCilObjHeader(file, first, second, offset, size);
 }

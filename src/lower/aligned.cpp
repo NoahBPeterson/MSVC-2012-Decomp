@@ -65,8 +65,8 @@ struct tagFUNC { char pad_0[8]; tagFLOWGRAPH *graph; };     // 8
 
 extern __declspec(thread) int tls_116bc;                    // argument registers taken so far
 extern __declspec(thread) tagSYM *tls_113f4;                // the register symbols, by number
-extern int g_100068e8[];                                    // register numbers for the arguments of base type 5
-extern int g_100068d8[];                                    // register numbers for the other arguments
+extern const int g_100068e8[4];                                    // register numbers for the arguments of base type 5
+extern const int g_100068d8[4];                                    // register numbers for the other arguments
 extern TupleType g_103fa6fc;                                // the type of the condition codes
 extern TupleType g_103fa7a8;                                // the type of a shift count
 extern TupleType g_103fa7c4, g_103fa7c8, g_103fa7cc;        // three vector types

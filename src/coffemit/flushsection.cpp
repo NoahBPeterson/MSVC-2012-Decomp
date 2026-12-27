@@ -29,8 +29,11 @@ struct tagCOFF_PHYSSECT {
 struct tagCOFF_VIRTSECT {
     tagCOFF_PHYSSECT *section;
 };
-extern FILE *g_103e6fa8;
-extern long g_103e6fc0;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+struct _iobuf;
+extern AccessControlled<_iobuf *, ValidateNoWorkerWrite> g_103e6fa8;
+extern AccessControlled<long, ValidateNoWorkerWrite> g_103e6fc0;
 int Opaque(int, const void *, char *);
 // Stand-in: the real one does not read the size when it writes to the file, and the link leaves it out.
 __declspec(noinline) void IfileCopyToBufferOrFile(int toFile, tagIFILE *file, char *buffer, unsigned) { Opaque(toFile, file, buffer); }
@@ -48,7 +51,7 @@ void FlushSection(tagCOFF_VIRTSECT *virt)
     tagCOFF_PHYSSECT *section = virt->section;
     unsigned size = section->file->size + (section->file->rest ? section->file->rest->size : 0);
     if (!Written(section->file))
-        section->position = Position(g_103e6fa8, g_103e6fc0);
+        section->position = Position(((FILE *)g_103e6fa8.value), g_103e6fc0.value);
     else
         section->position = 0;
     section->size = size;
@@ -58,7 +61,7 @@ void FlushSection(tagCOFF_VIRTSECT *virt)
     if (file && !Written(file))
         IfileCopyToBufferOrFile(1, file, 0, 0);
     if (section->relocs) {
-        section->relocPosition = Position(g_103e6fa8, g_103e6fc0);
+        section->relocPosition = Position(((FILE *)g_103e6fa8.value), g_103e6fc0.value);
         WriteReloc(section, section->relocCount, 0);
     } else {
         section->relocPosition = 0;

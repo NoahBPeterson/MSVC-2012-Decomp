@@ -75,8 +75,8 @@ public:
         return index;
     }
 };
-extern BTree<10, tagCOFF_VIRTSECT> *g_103e6fdc;
-extern void *(__fastcall *g_103e6fb4)(unsigned);
+extern AccessControlled<BTree<10, tagCOFF_VIRTSECT> *, ValidateNoWorkerWrite> g_103e6fdc;
+extern AccessControlled<void *(__fastcall *)(unsigned), ValidateNoWorkerWrite> g_103e6fb4;
 
 int __fastcall GetSegmentType(tagSYMBOL *);
 int __fastcall SsrMapSectionAttributes(tagSYMBOL *, char **, unsigned long *);
@@ -150,14 +150,14 @@ long coff_sectid(tagSYMBOL *sym)
             case 8: kind = (unsigned char)eight; break;
             default: __assume(0);
             }
-            tagCOFF_VIRTSECT *section = (tagCOFF_VIRTSECT *)g_103e6fb4(sizeof(tagCOFF_VIRTSECT));
+            tagCOFF_VIRTSECT *section = (tagCOFF_VIRTSECT *)g_103e6fb4.value(sizeof(tagCOFF_VIRTSECT));
             section->field_1c = 0;
             section->flags_14 |= 8;
             section->flags = attributes | 0x1000;
             section->field_18 = field_18;
             section->name = name;
             section->byte_16 = kind;
-            sectid = g_103e6fdc->Append(section);
+            sectid = g_103e6fdc.value->Append(section);
             section->index = sectid;
         } else {
             sectid = CoffCreateSection(name, attributes, eight);

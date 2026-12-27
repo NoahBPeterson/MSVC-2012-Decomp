@@ -18,7 +18,8 @@ tagSYMBOL *LtcgGetNextSym(tagMOD *);
 void *CoffGetNextAuxSym(unsigned long *);
 void *CoffGetSym(unsigned *, unsigned *);
 
-extern int g_103fa9c8, g_103fa9c4;          // 1 once the position below has been set up
+extern unsigned g_103fa9c8;
+extern unsigned g_103fa9c4;          // 1 once the position below has been set up
 extern unsigned long g_103fa9cc;            // where the enumeration of the auxiliary records stands
 extern unsigned g_10304034;                 // and the one of the symbols: both enumerators share it
 
@@ -54,7 +55,9 @@ public:
     T *Foreach(bool);
     T *Find(unsigned);
 };
-extern BTree<10, tagCOFF_PHYSSECT> *g_103e6fe0;                          // the sections of the object being made
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<BTree<10, tagCOFF_PHYSSECT> *, ValidateNoWorkerWrite> g_103e6fe0;                          // the sections of the object being made
 
 // Freed objects of each class, kept for the next one.
 
@@ -150,7 +153,7 @@ long __stdcall CCOFFSym::XEnumAuxSym::Next(unsigned long wanted, ICOFFAuxSym **o
 long __stdcall CC2::XCOFFObj::GetContribForISec(unsigned long index, IObjectContrib **out)
 {
     __try {
-        tagCOFF_PHYSSECT *section = g_103e6fe0->Find(index);
+        tagCOFF_PHYSSECT *section = g_103e6fe0.value->Find(index);
         if (!section)
             return 0x80004005;
         CObjectContrib *object = new CObjectContrib;
@@ -175,7 +178,7 @@ long __stdcall CCOFF::XEnumContrib::Next(unsigned long wanted, IObjectContrib **
         *fetched = 0;
         *out = 0;
         while (*fetched < wanted) {
-            tagCOFF_PHYSSECT *record = g_103e6fe0->Foreach(false);
+            tagCOFF_PHYSSECT *record = g_103e6fe0.value->Foreach(false);
             if (!record)
                 break;
             CObjectContrib *object = new (InPlace) CObjectContrib;

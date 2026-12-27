@@ -11,7 +11,9 @@ struct tagCALLGRAPHNODE {
     unsigned flags_fc;                   // 0xfc
 };
 
-extern tagCALLGRAPHNODE *g_103e5f30;     // CGnodes: all nodes of the call graph
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;     // CGnodes: all nodes of the call graph
 
 void ECGAddCallGraphEdges(tagCALLGRAPHNODE *node);
 void CgIdentifyRecursion();
@@ -20,7 +22,7 @@ void CgIdentifyRecursion();
 // @ 0x1013ab50 forced 0,5,1,4,2,3,6
 void ECGFinalizeExtendedCallGraph()
 {
-    for (tagCALLGRAPHNODE *node = g_103e5f30; node; node = node->next) {
+    for (tagCALLGRAPHNODE *node = CGnodes.value; node; node = node->next) {
         if (node->flags_b3 & 2 && node->countF4 != node->countF6)
             ECGAddCallGraphEdges(node);
         node->flags_fc &= ~0xc;

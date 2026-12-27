@@ -80,7 +80,9 @@ struct tagSYMLISTOFKEYS {
     tagSYMKEYLIST *keys;
     tagSYMBOL *sym;
 };
-extern tagSYMLISTOFKEYS *g_103ea47c;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerAccess;
+extern AccessControlled<tagSYMLISTOFKEYS *, ValidateNoWorkerAccess> InitRefList;
 void ModMarkSymKeyListAsReferenced(tagSYMKEYLIST *);
 // @ 0x10116340 forced 0,1,4,13,14,15,17,18,32,33,19,20,21,22,23,26,27,24,25,28,29,30,5,7,8,2,3,31,6/9,10,11,12,16; frame align on; reg t293 edi
 int ModMarkSymAsReferenced(tagSYMBOL *sym, int)
@@ -112,7 +114,7 @@ int ModMarkSymAsReferenced(tagSYMBOL *sym, int)
         if ((sym->flags & 0x20) && !(sym->flags & 0x40)) {
             sym->flags |= 0x40;
             if (sym->flags & 0x80)
-                for (tagSYMLISTOFKEYS *l = g_103ea47c; l; l = l->next)
+                for (tagSYMLISTOFKEYS *l = InitRefList.value; l; l = l->next)
                     if (l->sym == sym) {
                         ModMarkSymKeyListAsReferenced(l->keys);
                         break;

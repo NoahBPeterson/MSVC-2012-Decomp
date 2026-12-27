@@ -30,7 +30,9 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 struct tagFUNC { tagSYMBOL *sym; };
-extern int g_103ea470;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> DeferredDiagnosticPragma;
 extern __declspec(thread) tagMOD *tls_850;
 extern __declspec(thread) tagSYMBOL *tls_dd24;
 extern __declspec(thread) int tls_12410;
@@ -71,7 +73,7 @@ int WvmCheckFunc(tagFUNC *func)
         }
         return 1;
     }
-    if (g_103ea470) {
+    if (DeferredDiagnosticPragma.value) {
         unsigned saved = tls_12418;
         tls_12418 |= WvmGetUnsupportedMSIL(func);
         unsigned managed = tls_12418 & 0x2c7e9;

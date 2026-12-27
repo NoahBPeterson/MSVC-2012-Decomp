@@ -6,7 +6,7 @@ struct tagWPACONSTINFO {
     char field_1[7];
     __int64 value;
 };
-extern tagWPACONSTINFO *g_103f985c;
+extern AccessControlled<tagWPACONSTINFO *, ValidateNoWorkerWrite> g_103f985c;
 int SsrIsAllocateGlobal(tagSYMBOL *);
 int SsrIsExternGlobal(tagSYMBOL *);
 int MdmDataAlignment(tagSYMBOL *);
@@ -30,8 +30,8 @@ int WpaTDLeafIsConst(Tuple *leaf, __int64 *value)
     }
     if (NoCodeGenPass.value && trackedLeaf(leaf) && leaf->ud_link) {
         unsigned id = (unsigned)leaf->ud_link->field_14 >> 2;
-        if (id && g_103f985c[id].kind == 1) {
-            *value = g_103f985c[id].value;
+        if (id && g_103f985c.value[id].kind == 1) {
+            *value = g_103f985c.value[id].value;
             return 1;
         }
     }

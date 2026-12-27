@@ -101,7 +101,9 @@ struct RVAMapElem {
     tagSYMBOL *symbol;
     unsigned long token;
 };
-extern RVAMapElem *g_103fa174;                        // the tokens with an RVA, by RVA
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<RVAMapElem *, ValidateNoWorkerWrite> g_103fa174;                        // the tokens with an RVA, by RVA
 
 __declspec(noreturn) void assert(const unsigned short *, int);
 char *getmem(unsigned, unsigned);
@@ -118,10 +120,10 @@ long datalloc(tagSYMBOL *);
 int to_be_emitted(tagSYMBOL *, int);
 
 // The start of MSILAddRVA (0x101f9f20, control.cpp): it takes the address of the list's head, so the link has every store
-// through a pointer reach g_103fa174, and the loops below read it again.
+// through a pointer reach g_103fa174.value, and the loops below read it again.
 RVAMapElem *FindRvaPlace(unsigned long rva)
 {
-    RVAMapElem *before = (RVAMapElem *)&g_103fa174;
+    RVAMapElem *before = (RVAMapElem *)&g_103fa174.value;
     while (before->next && rva > before->next->rva)
         before = before->next;
     return before;
@@ -135,7 +137,7 @@ void MSILCreateGlobalVars(tagMOD *mod)
     unsigned imageBase = (unsigned)scope->header->imageBase;
     int index;
     RVAMapElem *elem;
-    for (elem = g_103fa174, index = 0; elem; elem = elem->next, ++index) {
+    for (elem = g_103fa174.value, index = 0; elem; elem = elem->next, ++index) {
         if (!elem->token)
             continue;
         RVAMapStruct *section = elem->section;
@@ -286,7 +288,7 @@ void MSILCreateGlobalVars(tagMOD *mod)
 
     // The addresses in the image become addresses in the variables. The test is on `list`, not on `elem`, because the
     // original tests that register.
-    RVAMapElem *list = g_103fa174;
+    RVAMapElem *list = g_103fa174.value;
     elem = list;
     if (list) do {
         if (!elem->symbol)
@@ -294,7 +296,7 @@ void MSILCreateGlobalVars(tagMOD *mod)
         for (initil *init = elem->symbol->initializer; init; init = init->next) {
             if (init->kind == INIT_ADDRESS && !init->address.size) {
                 unsigned rva = init->address.symbol;
-                RVAMapElem *first = g_103fa174;
+                RVAMapElem *first = g_103fa174.value;
                 RVAMapElem *found = 0;
                 for (RVAMapElem *candidate = first; candidate; candidate = candidate->next) {
                     if (candidate->rva > rva)

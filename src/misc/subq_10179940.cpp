@@ -123,9 +123,9 @@ struct ThreadState {
 __declspec(thread) ThreadState tls_0;
 
 extern TupleType g_103e8168;
-extern TupleType g_103e8184;
-extern TupleType g_103e8188;
-extern TupleType g_103e818c;
+extern const TupleType g_103e8184;
+extern const TupleType g_103e8188;
+extern const TupleType g_103e818c;
 extern const unsigned long SymExtractOpcode[];
 
 __declspec(noreturn) void assert(const unsigned short *, int);

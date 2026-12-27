@@ -73,7 +73,7 @@ class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> BGIOptTable, FWvmSafe;
 extern TupleType g_103e79a4, g_103e79b0;
-extern tagSYMBOL *g_103e797c;
+extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> g_103e797c;
 
 tagSYM *SSGetBESym(tagSYMBOL *);
 tagSYM *SymMakeUserVar(tagSYMBOL *);
@@ -158,7 +158,7 @@ void UncolorStack(tagFUNC *, _tag_NSYMLIST *list, _tag_NSYMLIST *, unsigned __in
     Tuple *index = Tuple::MakeTmpBinary(0x537, g_103e79a4, address, Tuple::MakeIntConst(g_103e79a4, 6),
                                        Tuple::InsertBefore, where);
     Tuple *table = Tuple::MakeTmpVar(g_103e79a4);
-    Tuple::MakeUnary(0x510, g_103e79a4, table, Tuple::MakeSymSimple(SymMakeUserVar(g_103e797c)),
+    Tuple::MakeUnary(0x510, g_103e79a4, table, Tuple::MakeSymSimple(SymMakeUserVar(g_103e797c.value)),
                      Tuple::InsertBefore, index);
     if (BGIOptTable.value) {
         Tuple *split = BreakSDSU(where);

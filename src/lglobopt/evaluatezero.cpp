@@ -129,7 +129,8 @@ extern const unsigned __int64 BIT_clear_masks[];
 extern const __int64 Opcode_dope[];
 // The flags of an opcode, read again at each test.
 static __forceinline const __int64 *DopeOf(unsigned opcode) { const __int64 *d = &Opcode_dope[opcode]; __assume(d != 0); return d; }
-extern TupleType g_103fa2b0, g_103fa2b8, g_103fa2bc, g_103fa2c0;
+extern TupleType g_103fa2b0, g_103fa2b8, g_103fa2bc;
+extern const TupleType g_103fa2c0;
 
 char *__fastcall getmem(unsigned pool, unsigned size);
 tagBV *__fastcall BvAllocPbv(enum tagMEMPOOL pool);

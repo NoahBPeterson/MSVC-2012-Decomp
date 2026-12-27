@@ -35,7 +35,7 @@ public:
 };
 
 extern AccessControlled<unsigned long, ValidateNoWorkerWrite> PogoPrepNodeCount;
-extern tagCALLGRAPHNODE **g_103fa260;   // the nodes, PogoPrepNodeCount of them
+extern AccessControlled<tagCALLGRAPHNODE **, ValidateNoWorkerWrite> g_103fa260;   // the nodes, PogoPrepNodeCount of them
 
 tagPOGOCOMP *__fastcall PogoLayoutGetComponent(tagCALLGRAPHNODE *node);
 tagPOGOCOMP *__fastcall PogoLayoutInsertComponent(tagPOGOCOMP *comp, tagPOGOCOMP *at, tagPOGOCOMP *head, int after);
@@ -50,12 +50,12 @@ tagPOGOCOMP *__fastcall PogoLayoutInsertComponents(unsigned long *count)
     unsigned long n = PogoPrepNodeCount.value;
     if (!n)
         return 0;
-    tagPOGOCOMP *at = PogoLayoutGetComponent(g_103fa260[0]);
+    tagPOGOCOMP *at = PogoLayoutGetComponent(g_103fa260.value[0]);
     tagPOGOCOMP *head = at;
     __int64 w = COMP_WEIGHT(at);
     *count = 1;
     for (unsigned long i = 1; i < n; i++) {
-        tagPOGOCOMP *comp = PogoLayoutGetComponent(g_103fa260[i]);
+        tagPOGOCOMP *comp = PogoLayoutGetComponent(g_103fa260.value[i]);
         __int64 cw = COMP_WEIGHT(comp);
         if (cw)
             ++*count;

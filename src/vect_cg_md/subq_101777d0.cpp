@@ -84,7 +84,7 @@ unsigned __fastcall ItfNewPAS(unsigned, long, unsigned);
 // first use.
 static __forceinline TupleType Same(TupleType type) { return type; }
 extern TupleType g_103f38c4;
-extern TupleType g_103fa87c;
+extern const TupleType g_103fa87c;
 extern TupleType g_103fa894;
 extern TupleType g_103fa898;
 extern TupleType g_103fa89c;

@@ -44,9 +44,13 @@ public:
     __declspec(noinline) AutoWriteLock(rwlock *lock, char *file, int line) throw() : lock(lock), held(true) { lock->AcquireExclusive(); }
     ~AutoWriteLock() { if (held) lock->Release(); }
 };
-extern int g_103e78a4;
-extern rwlock *g_10304f4c;
-extern tagSYMLIST *g_103e8164;
+
+extern rwlock *global_symtab_lock;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
+class ValidateNoWorkerWrite;
+extern AccessControlled<tagSYMLIST *, ValidateNoWorkerWrite> g_103e8164;
 struct SymbolThreadState {
     char field_0[0x3b8];
     tagSYMLIST *freeList;           // 0x3b8
@@ -64,10 +68,10 @@ static __forceinline void Push(tagSYMLIST *entry, tagSYMBOL *sym, tagSYMLIST *&h
 void MscUpdateSeenDynInitializers(tagFUNC *func)
 {
     tagSYMBOL *sym = func->sym;
-    if (!g_103e78a4 && (sym->bits & 0x1e0) != 0x60 && !is_entrypoint_helper(sym, 1)) {
-        AutoWriteLock lock(g_10304f4c, 0, 0);
+    if (!Ltcg.value && (sym->bits & 0x1e0) != 0x60 && !is_entrypoint_helper(sym, 1)) {
+        AutoWriteLock lock(global_symtab_lock, 0, 0);
         tagSYMLIST *entry = MscListNew<tagSYMLIST>(5, &tls_0.freeList);
-        Push(entry, sym, g_103e8164);
+        Push(entry, sym, g_103e8164.value);
     }
 }
 // Stands in for the other callers, which pass other locks.

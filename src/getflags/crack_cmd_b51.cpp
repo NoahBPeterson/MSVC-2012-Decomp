@@ -12,8 +12,10 @@ struct cmdtab {
 };
 
 extern cmdtab g_102f9928[];
-extern WChar *g_103f9894;
-extern WChar *g_103f9898;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> g_103f9894;
+extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> g_103f9898;
 
 unsigned short *__cdecl nextword();
 void __fastcall substr(const cmdtab *, const WChar *, int);
@@ -50,7 +52,7 @@ int __fastcall crack_cmd(const cmdtab *cmd, WChar *arg, WChar *(__cdecl *get)(vo
 {
     cmdtab *entry = g_102f9928;
     if (arg) {
-        g_103f9894 = arg;
+        g_103f9894.value = (unsigned short *)(arg);
         for (; entry->flags; ++entry) {
             WChar *p = arg;
             WChar *q = entry->name;
@@ -62,7 +64,7 @@ int __fastcall crack_cmd(const cmdtab *cmd, WChar *arg, WChar *(__cdecl *get)(vo
                         break;
                     if (entry->flags & 0x20) {
                         WChar *word = nextword();
-                        g_103f9898 = word;
+                        g_103f9898.value = (unsigned short *)(word);
                         substr(entry, word, flag);
                     } else if (entry->flags == 8) {
                         substr(entry, arg, flag);
@@ -79,7 +81,7 @@ int __fastcall crack_cmd(const cmdtab *cmd, WChar *arg, WChar *(__cdecl *get)(vo
                 case '#':
                     if (!*p) {
                         WChar *word = nextword();
-                        g_103f9898 = word;
+                        g_103f9898.value = (unsigned short *)(word);
                         substr(entry, word, flag);
                     } else {
                         substr(entry, p, flag);

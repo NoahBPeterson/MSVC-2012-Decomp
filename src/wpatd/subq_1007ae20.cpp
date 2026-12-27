@@ -33,7 +33,9 @@ struct SSAUSEVEC {
     SSAUSE *uses;               // 8
 };
 
-extern tagWPACONSTINFO *g_103f985c;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<tagWPACONSTINFO *, ValidateNoWorkerWrite> g_103f985c;
 extern __declspec(thread) SSAUSEVEC *tls_114cc;
 extern __declspec(thread) int tls_114e4;
 
@@ -69,14 +71,14 @@ void __fastcall WpaSSAConstPropOptOnFly(unsigned int n)
             Tuple *c;
             SsaRemoveAllUses(ins);
             Tuple **at = slot;
-            if (g_103f985c[n].kind == 1) {
+            if (g_103f985c.value[n].kind == 1) {
                 Tuple *op = *at;
                 __assume(op != 0);
-                c = Tuple::MakeIntConst(op->type, g_103f985c[n].v.ival);
+                c = Tuple::MakeIntConst(op->type, g_103f985c.value[n].v.ival);
             } else {
                 Tuple *op = *at;
                 __assume(op != 0);
-                c = Tuple::MakeFloatConst(op->type, g_103f985c[n].v.fval);
+                c = Tuple::MakeFloatConst(op->type, g_103f985c.value[n].v.fval);
             }
             Tuple::ReplaceSrc(ins, *slot, c);
             if (WpaSSAConstPropConstArgs(ins)) {

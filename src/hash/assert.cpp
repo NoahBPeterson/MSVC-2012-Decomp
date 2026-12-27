@@ -51,7 +51,7 @@ static __forceinline HashState *State()
 }
 
 tagSYM *__fastcall HshEnterLocal(unsigned long key, TupleType type);
-extern const TupleType g_103e79d0;
+extern TupleType g_103e79d0;
 __declspec(noreturn) void assert(const unsigned short *, int);
 
 // Enter an intrinsic call in the value table: its number and its arguments are the operands. An argument that was

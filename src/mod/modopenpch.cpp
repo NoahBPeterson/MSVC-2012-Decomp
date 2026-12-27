@@ -80,7 +80,9 @@ struct tagPCHFILELIST {
     void *signature;
 };
 extern tagPCHFILELIST *g_103049f4;
-extern int g_103e78a4;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e78a4;
 void *p2malloc(unsigned);
 unsigned short *p2wcsdup(const unsigned short *);
 int ModPchMatches(unsigned short *, char *, tagPCHFILELIST *);
@@ -112,7 +114,7 @@ void ModOpenPch(unsigned short *name, char *signature)
     pch->map.field_4 = 0;
     pch->map.field_8 = 0;
     tls_0.module->pch = pch;
-    if (!g_103e78a4)
+    if (!g_103e78a4.value)
         ModMapPch(pch);
     if (tls_0.module->flags388 & 0x40) {
         pch->owner = tls_0.module;
