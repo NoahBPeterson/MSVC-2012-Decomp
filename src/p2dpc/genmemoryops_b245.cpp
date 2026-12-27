@@ -5,6 +5,7 @@
 #include <vector>
 #include <intrin.h>
 #include "pool.h"
+#include "intrinfo.h"
 enum BASE_TYPE_ID_TYPE { BT_INVALID };
 struct tagBV;
 struct tagSBVNEXTPOS {
@@ -74,7 +75,7 @@ unsigned long SbvNext(tagBV *);
 unsigned long SbvNextEx(tagBV *, tagSBVNEXTPOS *);
 tagSYM *SymKeyToSym(unsigned long);
 int IsDPDebugCodegen();
-extern char *g_102f5c34;                // the name of the debug hook
+enum { SOURCE_MARK = 2450 };            // the number of the intrinsic function whose name the debug hook has
 
 class DPCCodeEmitter {
 public:
@@ -228,7 +229,7 @@ void DPCCodeEmitter::GenMemoryOp(Tuple *t, unsigned width, unsigned offset, BASE
     if (Op == 3)
         hooked = GenMathMemOpEpilog(t);
     if (nothingDone && !hooked && IsDPDebugCodegen()) {
-        text.Append<char *>(g_102f5c34);
+        text.Append<char *>((char *)Intrin_attrs[SOURCE_MARK].name);
         text.Append<char *>("();");
     }
 }

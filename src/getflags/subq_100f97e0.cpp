@@ -1,6 +1,8 @@
 // build: /Zc:wchar_t-
 // getflags: command-line cracking for the back end.
 // @ 0x100f97e0 forced 0,26,40,55,56,41,42,43,44,1,2,3,4,5,6,7,8,17,18,19,20,21,9,10,11,14,12,13,15,27,38,39,45,16,22/46,47,48,49,53,50,51,30,23,52,36,25,54,24,28,29,31,32,33,34,35,37; conv ?tailsubstr@@YIHPBG0H@Z dead=2; order 5 3 < 1
+#include "option_list.h"
+
 typedef unsigned short WChar;
 
 struct cmdtab {
@@ -22,11 +24,6 @@ struct subentry {
     int field_4;            // 4
     int *target;            // 8
     int value;              // c
-};
-
-struct s_list {
-    int count;              // 0
-    void *items[200];       // 4
 };
 
 template <class T, class Validation> class AccessControlled { public: T value; };
@@ -87,7 +84,7 @@ void __fastcall substr(const cmdtab *e, const WChar *arg, int)
             *(int *)e->m_target = getnumber(arg);
             break;
         case 0x26: {
-            s_list *l = (s_list *)e->m_target;
+            LIST *l = (LIST *)e->m_target;
             if (l->count >= 200)
                 fatal(0x5e, e->m_name, arg);
             l->items[l->count++] = (void *)arg;
