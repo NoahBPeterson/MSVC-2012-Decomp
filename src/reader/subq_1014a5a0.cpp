@@ -1,4 +1,4 @@
-// build: ltcg
+// build: ltcg /GR-
 // RdrFunction (reader.obj): reads a call, or an intrinsic, from the front end's expressions: makes its tuple, reads the
 // arguments and hangs them in, and leaves the result on the reader's stack.
 // Members without a public name are named after what this function does with them, or after their offset.
@@ -17,12 +17,18 @@ enum { OP_INTCONST = 0x4f7, OP_REG = 0x4fb, OP_ARGUMENT = 0x50d, OP_ASSIGN = 0x5
 
 class TupleType {
 public:
-    unsigned bits;                                      // bits 0..11: the size, 12..16: the base type
+    union {
+        unsigned bits;                                  // bits 0..11: the size, 12..16: the base type
+        struct {
+            unsigned short size : 12;
+            unsigned short : 4;
+        };
+    };
     TupleType() {}
     __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
     __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
     __forceinline unsigned Size() const { return bits & 0xfff; }
-    __forceinline unsigned short ShortSize() const { return (unsigned short)bits & 0xfff; }
+    __forceinline unsigned short ShortSize() const { return size; }
     __forceinline bool IsBlock() const { return BaseType() == TY_VECTOR || BaseType() == TY_STRUCT; }
     // The other order than IsBlock: where a third test follows, the original has 6 first, and tests 7 a second time.
     __forceinline bool IsStructOrVector() const { return BaseType() == TY_STRUCT || BaseType() == TY_VECTOR; }
@@ -858,7 +864,7 @@ static __forceinline int HasPendingCopy(tagTUPSTACK *stack)
     int found = 0;
     do {
         for (Tuple *t = s->head; t; t = t->next)
-            if (t->kind == KIND_INTRINSIC && IntrinsicOf(t) == 0xde)
+            if (KindOf(t) == KIND_INTRINSIC && IntrinsicOf(t) == 0xde)
                 found = 1;
         s = s->next;
     } while (s);
@@ -973,7 +979,7 @@ static __forceinline void SkipToMustRunPost(tagTUPSTACK *&post)
                         return;
                     if (sym->symbol && (sym->symbol->flags & 0x2000))
                         return;
-                } else if (leafKind == KIND_INDIR) {
+                } else if (leafKind != 0 && leafKind == KIND_INDIR) {    // kind 0 does not reach the test for 6
                     return;
                 }
             }
@@ -1011,15 +1017,15 @@ static __forceinline int HasCopiedArgument(Tuple *call)
     return 0;
 }
 
-// @ 0x1014a5a0 open 81% other: with a guessed profile and some registers forced (docs/handoff/1014a5a0) 593 of 600 blocks have the original instructions, 579 also its registers; what is left is listed there
+// @ 0x1014a5a0 forced 0,1,2,3,4,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,541,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,83,84,85,86,87,88,89,90,91,92,93,94,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,152,153,154,155,156,157,158,159,160,161,162,450,163,164,165,166,167,168,169,170,171,172,173,174,175,176,177,178,179,180,181,182,183,184,185,186,187,188,189,190,191,192,193,194,195,196,197,200,201,202,203,204,205,206,328,207,208,209,210,211,212,213,214,215,5,241,242,243,244,245,246,247,219,220,221,222,223,224,225,226,227,228,229,230,231,232,233,234,235,236,237,238,239,240,403,404,291,292,293,555,287,288,289,290,415,416,525,526,218,659,660,661,300,301,302,303,304,397,398,399,279,280,281,282,283,284,285,341,342,343,344,345,346,347,348,349,350,351,352,353,294,295,296,297,298,299,216,248,72,73,74,75,76,77,78,79,80,81,82~,249,250,441,251,252,253,333,334,468,469,477,470,478,270,271,519,337,254,255,256,257,258,259,260,261,262,263,264,265,266,267,268,269,370,273,274,602,275,276,277,217,272,310,311,461,462,560,286,312,278,327~,377,371,372,457,458,459,400,401,402,405,406,407,95,431,454,455,456,432,433,434,435,436,373,374,425,426,427,538,539,540~,375,376,71,305,313,307,308,309,322,451,452,453,314,315,316,423,424,387,395,396,381,382,548,317,318,319,330,331,332,338,339,329,359,360,408,409,410,320,321,442,443,368,369,498,499,500,501,429,430,365,366,367,474,475,536,537,559,323,324,445,467,446,547,306,340,325,326,361,362,363,364,354,355,356,357,358,662,663,664,665,533,534,535,335,336,439,388,389,390,391,392,393,394,428,383,384,447,448,480,481,482,486,493,494,483,489,490,484,485,502,524,495,496,492,487,545,488,449~,491~,505,517,512,582,513,515,471,472,473,531,532,503,504,523,497,385,386,417,418,419,411,412,413,414,378,379,521,380,198,199,420,421,422,438,466~,554,437,506,507,508,509,510,511~,514,546,440,444,543,549,550,476,522,553,557,558,463,460,561/565,566,567,568,569,570,583,584,552,585,571,572,573,574,575,576,577,578,516~,579,580,527,581,528,529,530,586,587,588,542,589,590,591,592,593,594,595,596,597,598,599,600,601~,603,604,605,606,607,608,609,610,611,612,613,614,615,616,617,618,619,620,621,622,623,624,625,551,626,627,628,629,630,631,632,633,634,635,636,520,637,638,639,640,556,641,642,643,644,645,646,647,544,648,464,465,649,650,651,652,653,654,655,656,657,518~,658,666,667,668,669,670,562,563,564,479; lines docs/forced/1014a5a0.txt
 void RdrFunction(tagILMAP *ilmap, tagTUPSTACK **pstack, tagNODE *node, int nest, tagFUNC *func, int funcKind,
                  tagSYMBOL *funcSym, int thisOffset, tagRICHTYPE *devirtType, long devirtOffset, tagSYMBOL *devirtSym)
 {
     tagTUPSTACK *stack = *pstack;
     TupleType type = node->type;
-    int calleeChecked = 0;
     Tuple *object = 0;                                  // the address of the object, for a member function
     int isVoid = 0;
+    int calleeChecked = 0;
     int managedPointer;
     if (node->flags & 0x1000)
         managedPointer = 1;
@@ -1059,7 +1065,8 @@ void RdrFunction(tagILMAP *ilmap, tagTUPSTACK **pstack, tagNODE *node, int nest,
             RdrEmitPostList(&stack, node);
         Tuple *function;
         RdrTopStackMerge(&stack, &function, &right, 0);
-        RdrAddCvts(&right, tls_0.reader.pointerType, &stack->tail);
+        ReaderState *reader = &tls_0.reader;
+        RdrAddCvts(&right, reader->pointerType, &stack->tail);
         Tuple *argument = MakeTmpUnary(OP_ARGUMENT, right->type, right, Tuple::InsertListAfter, stack->tail);
         object = argument->dst;
         Tuple::SetManagedInfoFromTuple(object, right);
@@ -1228,8 +1235,8 @@ void RdrFunction(tagILMAP *ilmap, tagTUPSTACK **pstack, tagNODE *node, int nest,
             stack->tail = call;
             if (MdmHoistIntrinsicCalls(intrinsic) && (intrinsic == 0xde || intrinsic == 0xdf)) {
                 // A block copy goes into a variable.
-                if (resultType.Size())
-                    dst = Tuple::MakeUserVar(newnametab(State()->func->symtab, 6, resultType.Size(), 1, MP_HEAP, 4, 0, 0));
+                if (resultType.ShortSize())
+                    dst = Tuple::MakeUserVar(newnametab(State()->func->symtab, 6, resultType.ShortSize(), 1, MP_HEAP, 4, 0, 0));
                 else
                     dst = Tuple::MakeUserVar(newnametab(State()->func->symtab, 6, node->size, 1, MP_HEAP, 4, 0, 0));
                 Tuple::ReplaceDst(stack->tail, stack->tail->dst, dst);
@@ -1305,8 +1312,9 @@ void RdrFunction(tagILMAP *ilmap, tagTUPSTACK **pstack, tagNODE *node, int nest,
         if (post) {
             if (call->kind == KIND_CALL && !state->managed && !(func->flags_e4 & 0x4800000))
                 SkipToMustRunPost(post);
-            _ReadWriteBarrier();                    // keeps the test below
-            if (post)
+            tagTUPSTACK *rest = post;               // the copy and the assertion keep the test below
+            __assume(args != 0);
+            if (rest)
                 RdrAppendPostList(args);
         }
         // The arguments' code goes before the call's.
