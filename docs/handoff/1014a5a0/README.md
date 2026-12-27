@@ -3,12 +3,12 @@
 Source: `src/reader/subq_1014a5a0.cpp`. It began as chaosen3's text (#932). `lines.txt` beside this file holds the c2force
 lines of the best build so far: a guessed profile, the 8-aligned frame and the registers found up to now.
 
-| 2026-12-26 18:28 | |
+| 2026-12-26 19:01 | |
 |---|---|
 | size of the original | 9,827 bytes: 8,341 hot, 1,486 cold; 413 branches |
-| blocks with the original's instructions, registers and stack slots left out | 584 of 600 |
-| the same with the original's registers | 576 |
-| the same with the original's stack slots | 474 |
+| blocks with the original's instructions, registers and stack slots left out | 589 of 600 |
+| the same with the original's registers | 581 |
+| the same with the original's stack slots | 476 |
 
 Build it with the lines (from c2scope):
 
@@ -66,12 +66,22 @@ The link sees the callees. Four things in the original follow from that:
 
 ## What is left
 
-The 15 blocks whose instructions still differ:
+The 10 blocks whose instructions still differ:
 
-    1014a5a0 1014aab4 1014ae2b 1014ae2f 1014afd6 1014b168 1014b32f 1014ba82
-    1014be56 1014c066 1014c16a 1014c246 1014c53c 1014c567 102b50f5
+    1014a5a0 1014afd6 1014b168 1014b32f 1014ba82 1014be56 1014c16a
+    1014c53c 1014c567 102b50f5
 
 102b5256 counts as different too, but only the name of a table is written in another way there.
+
+Found on the evening of 2026-12-26, by printing every step of the register allocator (who gets a register, who loses it, where a
+value is loaded again):
+
+* A `spill` line can do harm. It takes c2's pick away, and c2 then looks for a register by force and takes one from another value,
+  even while others are free. `spill F _helper$1` cost `stack` its `edi` at 0x1014aab4; `reg F _helper$1#1 ecx` in front of it
+  gives the original's code. `spill F _size$1#2` took away the very `esi` that the original has at 0x1014c066; it is gone.
+* `size = state->blockSize = node->size` with `state` taken first: the thread's block is then read before `node` (0x1014c066).
+* The helper that skips the post list takes `post` by reference (`SkipToMustRunPost`). By value it is a variable of its own,
+  which is stored too late (0x1014ae2b, 0x1014ae2f, 0x1014c246).
 
 Next to look at, with what is known:
 
@@ -80,6 +90,10 @@ Next to look at, with what is known:
   the compare with 0xde in the cold piece. It steals a register only when the coverage of a partly free one is "lousy"
   (`src/ncolor/coverage.cpp`, `improve.cpp`). `prio F _found$1 first` with `reg F _found$1#1 esi` repairs 0x1014c53c and 0x102b50f5,
   but then `stack` is loaded at 0x1014a7f6 instead of behind the loop. Five guesses at the loop's counts did not help.
+  Why the load is in the wrong place: `stack` is not used in the block at 0x1014a7e9, and c2 leaves such a block out of a piece when
+  an entry from outside has run (`NColBestCoverage`). When c2 steals the register instead, the piece keeps the block. So the
+  steal is what the original did, and the question is why ours does not count as lousy coverage: `NColRangesCover` does not see a
+  gap that is a whole block, here the one with the compare with 0xde.
 * A read of a global switch moves in front of a store when the member is read directly; read through the class's operator
   it stays (0x1014b143, 0x1014bd5b, 0x1014c015). Two places are written so. Written so everywhere, c2 drops the profile: each call of
   the operator takes four counters, and the numbers behind it shift. Not tried again since.

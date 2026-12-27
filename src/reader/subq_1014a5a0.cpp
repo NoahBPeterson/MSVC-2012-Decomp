@@ -956,7 +956,7 @@ __declspec(noinline) int MscHoistIntrinTuple(Tuple *t)
     }
 }
 // Can the code of a post list wait until after the call?
-static __forceinline tagTUPSTACK *FirstMustRunPost(tagTUPSTACK *post)
+static __forceinline void SkipToMustRunPost(tagTUPSTACK *&post)
 {
     for (; post; post = post->next) {
         Tuple *t;
@@ -970,18 +970,17 @@ static __forceinline tagTUPSTACK *FirstMustRunPost(tagTUPSTACK *post)
                     tagSYM *sym = leaf->sym;
                     unsigned char kind = sym->kind;
                     if (kind != 3 && kind != 4 && kind != 5 && kind != 6)
-                        return post;
+                        return;
                     if (sym->symbol && (sym->symbol->flags & 0x2000))
-                        return post;
+                        return;
                 } else if (leafKind == KIND_INDIR) {
-                    return post;
+                    return;
                 }
             }
         }
         if (t)
-            return post;
+            return;
     }
-    return 0;
 }
 // Is one of the arguments a block that intrinsic 0xdf copied?
 static __forceinline int HasCopiedArgument(Tuple *call)
@@ -1002,7 +1001,7 @@ static __forceinline int HasCopiedArgument(Tuple *call)
     return 0;
 }
 
-// @ 0x1014a5a0 open 81% other: with a guessed profile and some registers forced (docs/handoff/1014a5a0) 584 of 600 blocks have the original instructions, 576 also its registers; what is left is listed there
+// @ 0x1014a5a0 open 81% other: with a guessed profile and some registers forced (docs/handoff/1014a5a0) 589 of 600 blocks have the original instructions, 581 also its registers; what is left is listed there
 void RdrFunction(tagILMAP *ilmap, tagTUPSTACK **pstack, tagNODE *node, int nest, tagFUNC *func, int funcKind,
                  tagSYMBOL *funcSym, int thisOffset, tagRICHTYPE *devirtType, long devirtOffset, tagSYMBOL *devirtSym)
 {
@@ -1100,8 +1099,8 @@ void RdrFunction(tagILMAP *ilmap, tagTUPSTACK **pstack, tagNODE *node, int nest,
         intrinsic = 0;
     int size;                                           // of the result
     if (node->type.IsBlock()) {
-        size = node->size;
-        State()->blockSize = size;
+        ReaderState *state = State();               // the state first, as in the original
+        size = state->blockSize = node->size;
     } else {
         size = node->type.ShortSize();
     }
@@ -1295,7 +1294,8 @@ void RdrFunction(tagILMAP *ilmap, tagTUPSTACK **pstack, tagNODE *node, int nest,
         tagTUPSTACK *post = args->postlist;
         if (post) {
             if (call->kind == KIND_CALL && !state->managed && !(func->flags_e4 & 0x4800000))
-                post = FirstMustRunPost(post);
+                SkipToMustRunPost(post);
+            _ReadWriteBarrier();                    // keeps the test below
             if (post)
                 RdrAppendPostList(args);
         }
