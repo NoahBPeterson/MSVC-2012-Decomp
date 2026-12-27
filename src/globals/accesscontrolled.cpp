@@ -23,4 +23,5 @@ AccessControlled<volatile long, NoValidation>::AccessControlled(long v)
     (void)v;
 }
 
+// @ 0x10256c40 exact
 AccessControlled<volatile long, NoValidation> RtcInitEmitted(0);

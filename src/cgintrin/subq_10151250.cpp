@@ -28,17 +28,17 @@ class InitSSEConstantAbsFloatMask;
 class InitSSEConstantAbsDoubleMask;
 class InitSSEConstantAbsFloatMask256;
 class InitSSEConstantAbsDoubleMask256;
-#define MASK(name) extern SingletonPtr<tagSYMBOL *, global_symtab_lock, InitSSEConstant##name> MscSSE##name;
-MASK(NegFloatMask)
-MASK(NegDoubleMask)
-MASK(NegFloatMask256)
-MASK(NegDoubleMask256)
-MASK(AllOnesMask)
-MASK(AllOnesMask256)
-MASK(AbsFloatMask)
-MASK(AbsDoubleMask)
-MASK(AbsFloatMask256)
-MASK(AbsDoubleMask256)
+#define MASK(prefix, name) extern SingletonPtr<tagSYMBOL *, global_symtab_lock, InitSSEConstant##name> prefix##name;
+MASK(MscSSE, NegFloatMask)
+MASK(MscSSE, NegDoubleMask)
+MASK(MscSSE, NegFloatMask256)
+MASK(MscSSE, NegDoubleMask256)
+MASK(SSE, AllOnesMask)
+MASK(SSE, AllOnesMask256)
+MASK(SSE, AbsFloatMask)
+MASK(SSE, AbsDoubleMask)
+MASK(SSE, AbsFloatMask256)
+MASK(SSE, AbsDoubleMask256)
 
 // What an intrinsic becomes, and in flags what else it needs.
 struct tagINTRINOPCODEMAP {
@@ -187,12 +187,12 @@ Tuple *CgiExpandMMIntrin(Tuple *instr, int count, Tuple **const args)
     case 0xbf9: CgiAddMask(t, MscSSENegDoubleMask, args); break;
     case 0xbfa: CgiAddMask(t, MscSSENegFloatMask256, args); break;
     case 0xbfb: CgiAddMask(t, MscSSENegDoubleMask256, args); break;
-    case 0xbfc: CgiAddMask(t, MscSSEAllOnesMask, args); break;
-    case 0xbfd: CgiAddMask(t, MscSSEAllOnesMask256, args); break;
-    case 0xbff: CgiAddMask(t, MscSSEAbsFloatMask, args); break;
-    case 0xc00: CgiAddMask(t, MscSSEAbsDoubleMask, args); break;
-    case 0xc01: CgiAddMask(t, MscSSEAbsFloatMask256, args); break;
-    case 0xc02: CgiAddMask(t, MscSSEAbsDoubleMask256, args); break;
+    case 0xbfc: CgiAddMask(t, SSEAllOnesMask, args); break;
+    case 0xbfd: CgiAddMask(t, SSEAllOnesMask256, args); break;
+    case 0xbff: CgiAddMask(t, SSEAbsFloatMask, args); break;
+    case 0xc00: CgiAddMask(t, SSEAbsDoubleMask, args); break;
+    case 0xc01: CgiAddMask(t, SSEAbsFloatMask256, args); break;
+    case 0xc02: CgiAddMask(t, SSEAbsDoubleMask256, args); break;
     }
     // Compares a register with itself: all zeros or all ones.
     if ((t->opcode == 0x2b7 || t->opcode == 0x2b6) && !Tuple::CmpLeafs(args[0], args[1])) {

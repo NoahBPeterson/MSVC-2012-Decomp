@@ -30,20 +30,19 @@ struct DbTmpState {                            // from offset 0x20 on
 };
 extern __declspec(thread) DbTmpState tls_20;
 
-template <class T> T *__fastcall MscListNew(int size, T **freeList);
+// The pool is the same everywhere, so that the link puts it into the body and the caller leaves the argument alone.
+template <class T> T *__fastcall MscListNew(int pool, T **freeList);
 
 // @ 0x101bde10 exact
-extern "C" unsigned long __tls_index;
-
 symlist *__fastcall DbTmpNew()
 {
-    return MscListNew<symlist>(__tls_index, &tls_20.free);
+    return MscListNew<symlist>(0x15, &tls_20.free);
 }
 
 char *__fastcall getmem(unsigned pool, unsigned size);
 
 // @ 0x101bdce0 exact
-template <class T> __declspec(noinline) T *__fastcall MscListNew(int size, T **freeList)
+template <class T> __declspec(noinline) T *__fastcall MscListNew(int pool, T **freeList)
 {
     T *result;
     if (freeList && *freeList) {
@@ -52,7 +51,7 @@ template <class T> __declspec(noinline) T *__fastcall MscListNew(int size, T **f
         result->next = 0;
         result->sym = 0;
     } else {
-        result = (T *)getmem(0x15, sizeof(T));
+        result = (T *)getmem(pool, sizeof(T));
     }
     return result;
 }

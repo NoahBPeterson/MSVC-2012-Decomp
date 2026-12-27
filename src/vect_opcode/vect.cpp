@@ -125,4 +125,5 @@ VectorOpcodeTableMD::VectorOpcodeTableMD()
 
 // The only object of the class (vectorOpcodeTableMD in the symbol list): defined here so that the whole-program link
 // sees that the constructor is for it, as it did in the original.
+// @ 0x102951c0 exact
 const VectorOpcodeTableMD g_103f4fe0;

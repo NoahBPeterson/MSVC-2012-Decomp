@@ -101,7 +101,7 @@ extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> Eentry_list;
 
 void FinalizeWorkerThreadCount();
 int BuildInitialWorklist();
-void WorkerMain(ThreadPool::Thread *thread);
+void WorkerThreadMain(ThreadPool::Thread *thread);
 template <class T> T *HeapAllocate();
 void GenerateCodeGenSummary(const TimingMap &timings, __int64 elapsed);
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(_LARGE_INTEGER *);
@@ -121,7 +121,7 @@ void DoMultithreadedCompilation()
         if (!g_ThreadPool.value)
             g_ThreadPool.value = HeapAllocate<ThreadPool>();
         MEMALLO::ReserveMemoryAllocatorSlots(WorkerThreadCount.value);
-        g_ThreadPool.value->CreateWorkers(WorkerMain, WorkerThreadCount.value);
+        g_ThreadPool.value->CreateWorkers(WorkerThreadMain, WorkerThreadCount.value);
         queue.Start();
         queue.Drain(0xffffffff);
         if (graph.MarkFirstInitializerReady())

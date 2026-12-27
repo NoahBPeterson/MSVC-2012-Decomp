@@ -81,16 +81,17 @@ public:
 extern AccessControlled<Builder *, ValidateNoWorkerWrite> builder;
 }
 
-extern volatile long g_103e7fd8;
 class InterlockedBoolean {
+    volatile long value;
 public:
     bool CheckAndSet();
 };
-extern InterlockedBoolean CleanupDone;
-// Its own body (src/main/startup.cpp): the caller passes no `this`, as it is never read.
+extern InterlockedBoolean g_103e7fd8;               // whether the cleanup has begun
+// Its own body (src/main/startup.cpp). It has only this one object, so the link puts the address into it and the caller
+// passes no `this`.
 __declspec(noinline) bool InterlockedBoolean::CheckAndSet()
 {
-    long previous = _InterlockedOr(&g_103e7fd8, 1);
+    long previous = _InterlockedOr(&value, 1);
     return static_cast<bool>(previous);
 }
 
@@ -104,7 +105,7 @@ struct MEMALLO { template<class F> static F ForEachAllocator(F); };
 // @ 0x100fad00 forced 0,1,6,7,11,12,13,18,23,24,25,27,28,30,32,33,34,35,8,10,29,31/2,3,4,5,9,14,15,16,17,19,20,21,22,26; frame align on
 __declspec(noinline) void __cdecl ExitCleanup(int failed)
 {
-    if (CleanupDone.CheckAndSet())
+    if (g_103e7fd8.CheckAndSet())
         return;
     if (failed) {
         PassState *state = &tls_0.pass;

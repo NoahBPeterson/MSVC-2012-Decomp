@@ -152,6 +152,7 @@ tagMOD::tagMOD()
 }
 
 // The only object of the type. Its constructor call lets the link put the address of MainMod into the constructor.
+// @ 0x10256ac0 exact
 tagMOD MainMod;
 
 // The compiler has more arrays of objects, of other sizes. One of them has to be here, or the link sees that the

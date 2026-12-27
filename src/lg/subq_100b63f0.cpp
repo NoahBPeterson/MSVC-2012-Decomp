@@ -50,7 +50,7 @@ struct ThreadBlock {
     char field_ed08[0x1073c - 0xed08];
     int pgoMode;                   // 0x1073c
 };
-extern __declspec(thread) ThreadBlock AllThreadData;
+extern __declspec(thread) ThreadBlock tls_0;
 
 int LgFlowGraphMayHaveLoops(tagFUNC *);
 int LgFindLoops(tagFUNC *, int);
@@ -118,7 +118,7 @@ static __forceinline void ReexamineZtripTestFlags(tagLOOP *loop, tagFUNC *func)
 void LgBuildLoopGraph(tagFUNC *func, LG_OPTIONS options)
 {
     int changed = 0;
-    AllThreadData.maxLoopDepth = 0;
+    tls_0.maxLoopDepth = 0;
     unsigned char flags = (unsigned char)options;
     unsigned char ztrip = flags >> 1 & 1;
     unsigned char findZtrip = flags >> 2 & 1;
@@ -131,10 +131,10 @@ void LgBuildLoopGraph(tagFUNC *func, LG_OPTIONS options)
         func->loops = 0;
     for (tagBLOCK *b = func->graph->first; b; b = b->next)
         b->flags &= 0xe7ffffff;
-    AllThreadData.tailsFixed = 0;
+    tls_0.tailsFixed = 0;
     if (func->loops) {
         LgFixupTails(func->loops, func);
-        if (AllThreadData.tailsFixed) {
+        if (tls_0.tailsFixed) {
             changed = 1;
             FgNumberBlocksHelper(func->graph, func->entry, 1);
             if (func->flags & 0x4800000)
@@ -163,7 +163,7 @@ void LgBuildLoopGraph(tagFUNC *func, LG_OPTIONS options)
         FgNumberBlocksHelper(func->graph, func->entry, 1);
         FgFindDominatorsGraph(func->graph);
     }
-    if (flags && AllThreadData.pgoMode == 2)
+    if (flags && tls_0.pgoMode == 2)
         PogoLoopRecogDone(func);
-    AllThreadData.lineOffset = 0;
+    tls_0.lineOffset = 0;
 }

@@ -1,8 +1,5 @@
 // Static intrinsic opcode table initialiser (cgintrin.obj).
 // build: /O2 ltcg
-// Note: LTCG sees cgintrin_data_init_obj as the
-// sole instance, constant-propagating `this` to `mov eax, offset cgintrin_data_init_obj` at exit
-// and eliminating `push ebx; mov ebx, ecx` at entry.
 
 struct TupleType {
     unsigned bits;
@@ -24,8 +21,6 @@ struct cgintrin_data_init {
     cgintrin_data_init();
 };
 
-extern cgintrin_data_init cgintrin_data_init_obj;
-
 static __forceinline void SetIntrin(int id, unsigned opcode, unsigned flags, TupleType elementType)
 {
     IntrinOpcodeMap[id].opcode = opcode;
@@ -38,11 +33,6 @@ static __forceinline void SetIntrin(int id, unsigned opcode, unsigned flags, uns
     IntrinOpcodeMap[id].opcode = opcode;
     IntrinOpcodeMap[id].flags = flags;
     IntrinOpcodeMap[id].info = info;
-}
-
-void __declspec(dllexport) cgintrin_data_init_ltcg_entry()
-{
-    cgintrin_data_init_obj.cgintrin_data_init::cgintrin_data_init();
 }
 
 // @ 0x10240e50 exact
@@ -1149,3 +1139,7 @@ cgintrin_data_init::cgintrin_data_init()
     SetIntrin(3073, 0x2e5, 0x000000, 0u);
     SetIntrin(3074, 0x2e4, 0x000000, 0u);
 }
+
+// The only object of the class: its address stands in the constructor, which returns it.
+// @ 0x10296d30 exact
+cgintrin_data_init g_103fa4d6;

@@ -39,4 +39,5 @@ VectorOpcodeTable::VectorOpcodeTable()
 
 // The vectorizer's table proper (vectorOpcodeTable in the symbol list), and the only object of the class: defined
 // here so the whole-program link sees that the constructor is for it, as it did in the original.
+// @ 0x102951b0 exact
 const VectorOpcodeTable g_103f38f8;
