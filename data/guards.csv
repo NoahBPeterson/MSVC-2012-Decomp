@@ -1,0 +1,15 @@
+va,function
+103fa9b4,?DllGetObjHandler@@YGJPBU_GUID@@0PAPAX@Z
+103fa9b8,?LtcgProcessIlObj@@YIPAXPAGKK_K@Z
+103fa9bc,?LtcgGetNextSym@@YIPAUtagSYMBOL@@PAUtagMOD@@@Z
+103fa9c4,?LtcgGetNextCOFFSym@@YIPAXHPAK@Z
+103fa9c8,?LtcgGetNextCOFFAuxSym@@YIPAXK@Z
+103fa9d0,?MscSortSsr@@YIHPAUtagSYMBOL@@H@Z
+103fa9d4,?ModNew@@YIPAUtagMOD@@PAGH@Z
+103fa9d8,?ModForeachSsr@@YIPAUtagSYMBOL@@PAUtagMOD@@@Z
+103fa9f4,?getsym@@YIXPAUtagILMAP@@PAUtagFUNC@@@Z
+103fa9f8,?read_gloil_header@@YIXPAUtagILMAP@@@Z
+103fa9fc,?PtInlEstInstrCount@@YIIPAVTuple@@@Z
+103fba28,?MSILCreateNameFromSig@@YIXQADKPBEK@Z
+103fba2c,?MSILCreateSsrExtEntry@@YIXPAD0IIIPAUtagCORSIG@@HKPAXHDPBEK@Z
+103fba30,?PogoPrepReadDataSets@@YIXPAUtagFUNC@@@Z

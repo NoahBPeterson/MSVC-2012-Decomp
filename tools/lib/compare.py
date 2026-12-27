@@ -10,14 +10,16 @@ layout(...)  the two are the same program up to where the blocks stand: walking 
 Names. An object file refers to things by name; the original only has addresses. A reference is right when the name is
 known to live at the address the original uses (data/functions.csv, data/globals.csv, or a name that states the address
 itself, such as sub_1005ee40, g_102e3010, tls_dccc). Strings, constants and local data without a public name are
-compared by contents. A name nobody can place is an error, not a guess.
+compared by contents. A name nobody can place is an error, not a guess. Two kinds of names are the compiler's own: the
+word that says which static variables of a function are set up (data/guards.csv has their addresses), and the function
+that destroys a global object at the end, which is compared like any other.
 """
 import re, struct
 from functools import lru_cache
 
 import capstone
 
-from target import TLS_START, address_in_name
+from target import TLS_START, address_in_name, guarded
 
 MD = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
 DIR32, SECREL, REL32, SECTION = 6, 11, 20, 10
@@ -46,6 +48,8 @@ class Names:
             a = self.own.get(name)
         if a is None:
             a = self.im.addr.get(name)
+        if a is None:
+            a = self.im.guards.get(guarded(name))
         return a
 
     def check(self, obj, sym, addend, target, depth=0):
@@ -60,6 +64,8 @@ class Names:
             return "refers to %s, the original to %s" % (self.say(sym.name, addend), self.at(target))
         if sym.section > 0:
             name, raw, rel, flags = obj.sections[sym.section]
+            if sym.name.startswith("??__F") and addend == 0 and not depth and self.at_exit(obj, sym, target):
+                return None
             if flags & 0x20:
                 own = self.label(sym, addend, target) if depth and self.label else None
                 if own is not None:              # a scope table names the filter and handler inside its function
@@ -96,6 +102,12 @@ class Names:
             return None
         return "nobody knows where %s is (the original uses %s): use the public name, or a name with the address" % (
             sym.name, self.at(target))
+
+    def at_exit(self, obj, sym, target):
+        """`dynamic atexit destructor for 'x'`, which the start-up function of x registers: it has no public name. It is right
+        when the original registers a function without a name that is the same as ours."""
+        f, code = self.im.by_va.get(target), obj.functions.get(sym.name)
+        return bool(f and code and not f.names and not exact(self.im, f, code))
 
     def say(self, name, addend):
         return name + ("%+d" % addend if addend else "")
