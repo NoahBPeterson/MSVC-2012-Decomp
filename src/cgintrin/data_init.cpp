@@ -16,7 +16,7 @@ struct tagINTRINOPCODEMAP {
     };
 };
 
-tagINTRINOPCODEMAP IntrinOpcodeMap[3075];
+tagINTRINOPCODEMAP IntrinOpcodeMap[3086];            // one for each intrinsic, as Intrin_attrs has
 extern TupleType g_103fa5d8;
 extern TupleType g_103fa5d4;
 extern TupleType g_103fa5d0;

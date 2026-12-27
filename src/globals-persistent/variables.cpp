@@ -1,6 +1,8 @@
 // build: /Zc:wchar_t-
 // Variables that are zero at the start and that no start-up function sets. The first group keeps its value from one
 // source file to the next: it stands before BackendBssStart, where the memory begins that dll/startup.cpp clears.
+#include "option_list.h"
+
 typedef void *HANDLE;
 struct HINSTANCE__;
 struct IUnknown;
@@ -45,8 +47,6 @@ rwlock *SsrMapLock;
 rwlock *LtcgNonICFCandidateLock;
 rwlock *ErrorReportingLock;
 
-// The arguments of -Fl, the IL files of a /LTCG compilation (getflags/switches.cpp).
-struct LIST { void *head; };
 LIST CIl_List;
 
 // COM objects of nine kinds that may be used again (utccom/recycle_interfaces.cpp).

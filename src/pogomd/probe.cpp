@@ -132,7 +132,7 @@ extern const unsigned long SymExtractOpcode[];
 extern const unsigned char TupCCInverse[];
 extern const TypeMap<unsigned long> LoAddOpcode;
 extern AccessControlled<int, ValidateNoWorkerWrite> FPogoSafeMode;
-extern const char *const g_10021b68[4][3];      // the probe functions of the runtime library
+extern const char *const g_10021b68[7][3];      // the probe functions of the runtime library
 extern TupleType g_103fa294;
 extern TupleType g_103fa298;
 extern TupleType g_103fa29c;

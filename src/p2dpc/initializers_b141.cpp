@@ -9,7 +9,7 @@ public:
     reader_writer_lock();
     ~reader_writer_lock();
 private:
-    char field_0[0x24];
+    char field_0[0x28];         // the constructor in msvcr110.dll sets this much
 };
 }
 

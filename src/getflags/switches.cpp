@@ -1,5 +1,7 @@
 // The switches of the back end: cl.exe passes its own on in these words, and `/d2...` hands one over as it stands. crack_cmd() compares a
 // word with the names: # stands for the rest of the word (or the next one), * for anything. substr() then does what the entry says.
+#include "option_list.h"
+
 class ValidateNoWorkerWrite {};
 template <class T, class V> class AccessControlled { public: T value; };
 
@@ -31,7 +33,6 @@ struct word_value {
     void *target;
     int value;
 };
-struct LIST { void *head; };
 
 extern AccessControlled<int, ValidateNoWorkerWrite> ASynchronous_EH, AllowCompatibleILVersions, AnsiFlg,
     BGIChecks, CilToObjPass, CodeBasedStrings, CodeInComdat, DontTrapExceptions, DumpAmpShaderInfo, ECoff,
@@ -58,7 +59,6 @@ extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> Basename, CluiP
     MnUnmRatioFileName, Obj_name, PDBName, PogoLogFilename, TypeOptCfgFileName;
 extern AccessControlled<unsigned, ValidateNoWorkerWrite> DataSortHigh, DataSortLow, Debug_stackfill, ExtNamLen,
     InlLimitCount, InlLimitFuncId, LTCGSpeculativeInliningMaxCalleeInstructions, MTSchedLimit;
-extern LIST CIl_List;
 extern unsigned short *g_102fa364;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103e815c;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103e8158;

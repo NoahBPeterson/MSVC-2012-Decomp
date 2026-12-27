@@ -3,6 +3,7 @@
 // options of the module (MainMod).
 #include <stdlib.h>
 #include <string.h>
+#include "option_list.h"
 
 template <class T, class Validate> class AccessControlled {
 public:
@@ -162,8 +163,6 @@ extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> g_103e8044;
 extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> g_103e8040;
 extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> g_103e803c;
 extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> g_103e8038;   // the profile, one name for each use of it
-struct LIST { void *head; };
-extern LIST CIl_List;
 
 struct cmdtab;
 extern cmdtab g_102f9928[188];
@@ -326,7 +325,7 @@ void MscProcessSwitches()
         if (HaveOpenMP && PogoMasterFlag)
             fatal(0x136);
     }
-    if (CIl_List.head)
+    if (CIl_List.count)
         Ltcg = 1;
 
     MainMod.listing = g_103e80f8.value;

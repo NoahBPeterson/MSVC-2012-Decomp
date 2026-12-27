@@ -9,7 +9,7 @@ enum LoCvtOp {
 
 template <class T> class BaseTypeMap {
 public:
-    T map[7];
+    T map[16];                      // by base type, of which only the first seven have a conversion
     BaseTypeMap(T a0, T a1, T a2, T a3, T a4, T a5, T a6);
     T operator[](unsigned base) const { return map[base]; }
 };
