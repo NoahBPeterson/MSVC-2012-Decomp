@@ -56,7 +56,7 @@ struct tagSHOPMAP {
 };
 
 extern const OperandReader g_100211c8[WVM_OPCODE_COUNT];
-extern const unsigned g_100217e0[223], g_10021758[33];
+extern const unsigned g_100217e0[225], g_10021758[33];
 extern const RefOpcodeEntry g_10004410[294];
 extern const tagSHOPENTRY g_10005200[], g_10005258[], g_10005280[], g_100052a8[];
 extern const tagSHOPMAP WvmShortOpcodeMap[];
@@ -1902,7 +1902,7 @@ const OperandReader g_100211c8[WVM_OPCODE_COUNT] = {
 
 // The opcode of each byte code. WVM_FIRSTWVM: the standard leaves a gap there.
 // @ 0x100217e0 data
-const unsigned g_100217e0[223] = {
+const unsigned g_100217e0[225] = {
     WVM_NOP,              // 00
     WVM_BREAK,            // 01
     WVM_LDARG_0,          // 02
@@ -2126,6 +2126,8 @@ const unsigned g_100217e0[223] = {
     WVM_ENDFINALLY,       // dc
     WVM_LEAVE,            // dd
     WVM_LEAVE_S,          // de
+    WVM_STIND_I,          // df
+    WVM_CONV_U,           // e0
 };
 
 // The opcode of each byte code that comes after 0xfe.

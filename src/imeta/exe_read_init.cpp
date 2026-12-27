@@ -7,8 +7,8 @@ struct _GUID { unsigned long data1; unsigned short data2, data3; unsigned char d
 #pragma pack(pop)
 extern "C" __declspec(dllimport) long __stdcall CoCreateInstance(const _GUID &classId, IUnknownBase *outer,
                                                                  unsigned long context, const _GUID &iid, void **out);
-extern "C" const _GUID _GUID_0a29ff9e_7f9c_4437_8b11_f424491e3931;    // the class of the symbol binder
-extern "C" const _GUID _GUID_aa544d42_28cb_11d3_bd22_0000f80849bd;    // ISymUnmanagedBinder
+class __declspec(uuid("0a29ff9e-7f9c-4437-8b11-f424491e3931")) CorSymBinder_SxS;
+struct __declspec(uuid("aa544d42-28cb-11d3-bd22-0000f80849bd")) ISymUnmanagedBinder;
 extern "C" const _GUID IID_IMetaDataAssemblyImport;
 void IMetaInit();
 void IMetaOpenScope(tagCILMETASCOPE *, char *data, unsigned size);
@@ -20,8 +20,8 @@ void IMetaExeReadInit(tagCILMETASCOPE *scope, unsigned short *fileName, void *da
     IMetaInit();
     IMetaOpenScope(scope, (char *)data, size);
     ISymUnmanagedBinder *binder;
-    if (CoCreateInstance(_GUID_0a29ff9e_7f9c_4437_8b11_f424491e3931, 0, 1,
-                         _GUID_aa544d42_28cb_11d3_bd22_0000f80849bd, (void **)&binder) < 0)
+    if (CoCreateInstance(__uuidof(CorSymBinder_SxS), 0, 1,
+                         __uuidof(ISymUnmanagedBinder), (void **)&binder) < 0)
         fatal(353);
     if (binder->GetReaderForFile(scope->import, fileName, 0, &scope->symbolReader) < 0) {
         if (scope->symbolReader) {

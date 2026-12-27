@@ -1,9 +1,24 @@
 // Reads the line numbers and symbols of the shader from its PDB part, through a temporary file.
 struct _GUID;
+struct IStream;
+struct tagSTATSTG;
+union _LARGE_INTEGER { __int64 QuadPart; };
+union _ULARGE_INTEGER { unsigned __int64 QuadPart; };
 struct CMemoryIStream {
     virtual long __stdcall QueryInterface(const _GUID &, void **);
     virtual unsigned long __stdcall AddRef();
     virtual unsigned long __stdcall Release();
+    virtual long __stdcall Read(void *, unsigned long, unsigned long *);
+    virtual long __stdcall Write(const void *, unsigned long, unsigned long *);
+    virtual long __stdcall Seek(_LARGE_INTEGER, unsigned long, _ULARGE_INTEGER *);
+    virtual long __stdcall SetSize(_ULARGE_INTEGER);
+    virtual long __stdcall CopyTo(IStream *, _ULARGE_INTEGER, _ULARGE_INTEGER *, _ULARGE_INTEGER *);
+    virtual long __stdcall Commit(unsigned long);
+    virtual long __stdcall Revert();
+    virtual long __stdcall LockRegion(_ULARGE_INTEGER, _ULARGE_INTEGER, unsigned long);
+    virtual long __stdcall UnlockRegion(_ULARGE_INTEGER, _ULARGE_INTEGER, unsigned long);
+    virtual long __stdcall Stat(tagSTATSTG *, unsigned long);
+    virtual long __stdcall Clone(IStream **);
     unsigned size;
     void *data;
     unsigned position;
