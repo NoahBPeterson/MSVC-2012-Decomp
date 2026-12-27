@@ -4,8 +4,7 @@
 // the first source is not; 3 never; 4 by the kind of the source (3 or 4); 5 by the opcode; 6 when the second source is
 // not a register.
 #include "tuple.h"
-
-extern signed char g_1000690a[];
+#include "operandrules.h"
 
 // The bit of `kind` in a set of kinds. The assertion after the last step keeps the whole computation in one byte.
 static __forceinline unsigned char KindIn(unsigned char kind, unsigned char set)
@@ -23,7 +22,7 @@ unsigned char __fastcall LoMdSrcMustBeReg(Tuple *t, Tuple *src, int n)
     if (n > 2)
         return 0;
     unsigned char kind = src->kind;
-    switch (g_1000690a[opcode * 11 + (kind != 7) * 3 + n]) {
+    switch ((&g_10006908[opcode].constantSource[0])[(kind != 7) * 3 + n]) {
     case 0:
         return 1;
     case 1:

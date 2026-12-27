@@ -1,10 +1,5 @@
 #include "tuple.h"
-class VectorOpcodeTableMD {
-public:
-    Tuple *(*translate[3085])(Tuple *);             // by intrinsic number
-    unsigned short opcode[3085];
-};
-extern const VectorOpcodeTableMD vectorOpcodeTableMD;
+#include "vectoropcodetable.h"
 
 // Translates an intrinsic with the function the table has for its number, if any.
 // @ 0x10176d40 exact

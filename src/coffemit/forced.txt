@@ -66,4 +66,3 @@ coffemit/symtab.cpp  ?CoffGetSym@@YIPAXPAI0@Z  101b6600  frame align on
 coffemit/patchfile.cpp  ?FindByOffset@DATABUF@@SIPAU1@PAUtagSYMBOL@@IPAI1@Z  101b68a0  reg t224 eax; reg t225 eax; reg t231 eax; reg last ecx
 coffemit/ifile.cpp  ?IfileWrite@@YIXPAUtagIFILE@@@Z  101b69e0  frame align pad
 coffemit/section.cpp  ?SectionPatchNbytes@@YIXPADII@Z  101b6a10  conv ?IfilePatchNbytes@@YIXPADII@Z dead=1,2
-coffemit/max_table.cpp  sub_102560d0  102560d0  inline ??_H@YGXPAXIHP6EPAX0@Z@Z no

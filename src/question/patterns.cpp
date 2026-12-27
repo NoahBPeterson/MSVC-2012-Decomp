@@ -1,19 +1,11 @@
 // The ways to compute `condition ? a : b` without a jump: setcc gives 0 or 1, sbb 0 or -1, and the rest makes a and b of it.
 // QuesTrySetCCPattern, QuesTrySBBPattern and QuesTryCMovPattern compare what they cost.
 #include "opcodes.h"
-
-struct PatternChoice {
-    unsigned short pattern;
-    unsigned short exchange;        // a and b change places, and the condition is reversed
-};
-
-extern const unsigned char g_10006114[29][2];
-extern const unsigned long g_10012710[29];
-extern const PatternChoice g_100126d0[4][4];
+#include "patterns.h"
 
 // The cost of each, for speed and for size (there it is the bytes). 200: none.
 // @ 0x10006114 data
-const unsigned char g_10006114[29][2] = {
+const unsigned char g_10006114[PATTERN_COUNT][2] = {
     { 200, 200 }, // 0
     { 4, 4 },     // 1: setcc - b
     { 4, 5 },     // 2: setcc - 1
@@ -47,7 +39,7 @@ const unsigned char g_10006114[29][2] = {
 
 // The instruction that ends a pattern. OPCODE_COUNT: none, or one that the pattern's code names itself.
 // @ 0x10012710 data
-const unsigned long g_10012710[29] = {
+const unsigned long g_10012710[PATTERN_COUNT] = {
     OPCODE_COUNT, // 0
     OP_sub,       // 1: setcc - b
     OP_sub,       // 2: setcc - 1

@@ -1,6 +1,7 @@
 // build: ltcg /GS /Zc:wchar_t-
 // CoffTerm writes the object file: section data, symbol table, header, section headers, string table (coffemit.obj).
 #include "coffemit.h"
+#include "mainmod.h"
 
 struct _iobuf;
 extern "C" __declspec(dllimport) int __cdecl fseek(_iobuf *, long, int);
@@ -66,7 +67,6 @@ extern AccessControlled<unsigned long, ValidateNoWorkerWrite> g_103e6fd0;   // n
 extern AccessControlled<tagIFILE *, ValidateNoWorkerWrite> g_103e6fc8;
 extern AccessControlled<unsigned long (__fastcall *)(), ValidateNoWorkerWrite> g_103e6fbc;    // time stamp
 extern AccessControlled<void (__fastcall *)(int, const unsigned short *, int), ValidateNoWorkerWrite> g_103e6fb8;    // error handler
-extern int g_103e7760;
 extern AccessControlled<unsigned short, ValidateNoWorkerWrite> g_103e6fa0;
 extern const ClassId g_100015d4;
 
@@ -175,7 +175,7 @@ void CoffTerm()
         big.Version = 2;
         big.ClassID = g_100015d4;
         big.SizeOfData = 0;
-        int flags = g_103e7760;
+        int flags = MainMod.flags398;
         // The __assume lines keep the link from adding the parts in another order.
         unsigned bits = (unsigned char)flags >> 1 & 1;
         bits |= (flags & 8) && flags >= 0 ? 8 : 0;

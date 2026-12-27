@@ -2,8 +2,8 @@
 // build: ltcg
 // operator delete through its import slot (imp_??3@YAXPAX@Z): the compiler predeclares it, so it cannot be redeclared
 // dllimport, and a link with the name itself calls the thunk.
-extern void (__cdecl *g_103fc9b0)(void *);
 #include <deque>
+#include "imports.h"
 
 namespace std {
 // The original keeps these calls.
@@ -93,7 +93,7 @@ template<> void UintDeque::_Growmap(size_type _Count)
 
     std::_Destroy_range(this->_Map + _Myboff, this->_Map + this->_Mapsize, _Almap);
     if (this->_Map != _Mapptr())
-        g_103fc9b0(this->_Map);  // free storage for old
+        imported_delete(this->_Map);  // free storage for old
 
     this->_Map = _Newmap;   // point at new
     this->_Mapsize += _Count;

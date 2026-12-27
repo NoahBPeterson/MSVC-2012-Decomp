@@ -1,9 +1,9 @@
 // build: ltcg
 #include <regex>
+#include "imports.h"
 
 // The DLL imports operator new through its IAT entry.
-extern void *(__cdecl *g_103fc9c8)(unsigned);
-__forceinline void *__cdecl operator new(unsigned size) throw(std::bad_alloc) { return g_103fc9c8(size); }
+__forceinline void *__cdecl operator new(unsigned size) throw(std::bad_alloc) { return imported_new(size); }
 
 // @ 0x10229710 exact
 void use_builder()

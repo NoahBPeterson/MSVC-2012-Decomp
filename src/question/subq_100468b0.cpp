@@ -1,6 +1,7 @@
 // The cmov form of a ?: (question.obj): its cost, or the code: both values into registers, then a conditional move.
 #include "accessors.h"
 #include "context.h"
+#include "patterns.h"
 CHECKED_READ(kind)
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -48,10 +49,6 @@ struct tagSYM {
 };
 
 // Costs; the second of each pair is for forSpeed == 0.
-extern const unsigned char g_1000613a[2];           // a constant or a register to load
-extern const unsigned char g_1000613c[2];           // the same for a byte
-extern const unsigned char g_1000613e[2];           // the pattern itself
-extern const unsigned char g_1000614a[2];           // the constant 0
 extern const unsigned char TupCCUnsigned[];
 extern const unsigned char TupCCInverse[];
 extern const int TupCCEncode[];
@@ -97,13 +94,13 @@ Tuple *QuesTryCMovPattern(Tuple *t, unsigned *cost, int emit)
         *(unsigned char *)&unordered ^= 1;
     }
     if (!emit) {
-        unsigned total = g_1000613e[ForSize()];
+        unsigned total = g_10006114[PATTERN_CMOV][ForSize()];
         *cost = total;
-        unsigned load = t->type.bits == 1 ? g_1000613c[ForSize()] : g_1000613a[ForSize()];
+        unsigned load = t->type.bits == 1 ? g_10006114[PIECE_LOAD_BYTE][ForSize()] : g_10006114[PIECE_LOAD][ForSize()];
         if (b->kind == 7)
-            *cost = total + (b->value == 0 ? g_1000614a[ForSize()] : load);
+            *cost = total + (b->value == 0 ? g_10006114[PIECE_ZERO][ForSize()] : load);
         if (a->kind == 7)
-            *cost += a->value == 0 ? g_1000614a[ForSize()] : load;
+            *cost += a->value == 0 ? g_10006114[PIECE_ZERO][ForSize()] : load;
         return 0;
     }
 

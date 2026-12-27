@@ -1,5 +1,6 @@
 // The sbb form of a ?: (question.obj): `c ? a : b` from the carry flag of the compare, without a branch.
 #include "context.h"
+#include "patterns.h"
 struct tagSYM;
 class Tuple;
 
@@ -51,12 +52,6 @@ struct tagSYM {
 };
 
 // Costs; the second of each pair is for favorSpeed == 0.
-extern const unsigned char g_10006114[][2];         // the instructions of each pattern
-extern const unsigned char g_1000613a[2];
-extern const unsigned char g_10006142[2];
-extern const unsigned char g_10006146[2];
-extern const unsigned char g_10006148[2];
-extern const unsigned long g_10012710[];            // the opcode a pattern ends with
 
 Tuple *LoMakeTmpVarReg(TupleType type);
 void LoRemoveSDSU(Tuple *t);
@@ -222,12 +217,12 @@ Tuple *QuesTrySBBPattern(Tuple *t, unsigned *cost, int emit)
         if (isEquality) {
             int column = ForSize();
             int extraColumn = ForSize();
-            unsigned compareCost = needsCompare ? g_10006148[ForSize()] : 0;
-            total = g_10006146[extraColumn] + (g_10006114[pattern][column] - g_10006142[ForSize()] + compareCost);
+            unsigned compareCost = needsCompare ? g_10006114[PIECE_COMPARE_OPERAND][ForSize()] : 0;
+            total = g_10006114[PIECE_NEG][extraColumn] + (g_10006114[pattern][column] - g_10006114[PIECE_COMPARE][ForSize()] + compareCost);
         } else {
             int column = ForSize();
             total = g_10006114[pattern][column]
-                    + (constFirst && !swap || constSecond && swap ? g_1000613a[ForSize()] : 0);
+                    + (constFirst && !swap || constSecond && swap ? g_10006114[PIECE_LOAD][ForSize()] : 0);
         }
         if (tlsContext.favorSpeed == 0 && firstKind == 7 && a->value != 0 && b->kind == 7 && b->value != 0 && type.Size() >= 4) {
             switch (pattern) {
@@ -238,7 +233,7 @@ Tuple *QuesTrySBBPattern(Tuple *t, unsigned *cost, int emit)
                 break;
             }
             if (type.Size() == 8 && g_10012710[pattern] == 3)
-                total += g_1000613a[ForSize()];
+                total += g_10006114[PIECE_LOAD][ForSize()];
         }
         *cost = total;
         return 0;

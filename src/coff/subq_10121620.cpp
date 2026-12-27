@@ -2,6 +2,7 @@
 // The end of an object file (coff.obj): every section is aligned and padded, then the file is closed.
 // @ 0x10121620 forced 0,10,12,13,14,15,16,19,20,21,24,25,26,27,29,30,31,32,33,36,37,38,39,40,43,44,45,46,48,49,50,51,52,55,56,57,59,60,62,64,65,1,3,4,7,8,9,11,28,47,63,66,67,69,70,71,74,75,76,77,2~,72,73,61,58/5,6,17,18,22,23,34,35,41,42,53,54,68; frame align pad; cse L24#1 off
 #include "context.h"
+#include "mainmod.h"
 extern "C" long _InterlockedIncrement(volatile long *);
 #pragma intrinsic(_InterlockedIncrement)
 extern "C" long _InterlockedDecrement(volatile long *);
@@ -128,14 +129,16 @@ struct section_s {
     section_s *next;
     tagSYMBOL *symbol;
 };
-extern section_s *g_103e5f60[16];
+class rwlock;
+extern rwlock *global_symtab_lock;
+template <class T, rwlock *&Lock> class LockedAccess { public: T value; };
+extern LockedAccess<section_s *, global_symtab_lock> g_103e5f60[16];    // the sections, by name
 
 class ValidateNoWorkerWrite;
 struct _iobuf;
 extern AccessControlled<int, ValidateNoWorkerWrite> P2IsCOM, CilToObjPass, FWvmSafe, ObjDirty;
 extern AccessControlled<_iobuf *, ValidateNoWorkerWrite> Obj;
 // The flags of the intermediate language, as in ltcg/module.cpp.
-extern int g_103e7760;
 
 __declspec(noreturn) void assert(const unsigned short *, int);
 long coff_sectid(tagSYMBOL *);
@@ -201,7 +204,7 @@ static __forceinline void AlignSection(tagSYMBOL *segment)
 void coff_end()
 {
     for (int i = 0; i < 16; i++) {
-        for (section_s *node = g_103e5f60[i]; node; node = node->next) {
+        for (section_s *node = g_103e5f60[i].value; node; node = node->next) {
             tagSYMBOL *segment = node->symbol;
             int kind = segment->kind;
             if (kind == 0x1d && !segment->section)
@@ -219,7 +222,7 @@ void coff_end()
         CoffCleanupTmpFile();
         CoffDeleteSections();
         if (CilToObjPass) {
-            int flags = g_103e7760;
+            int flags = MainMod.flags398;
             unsigned long header = (unsigned char)flags >> 1 & 1;
             header |= ((unsigned char)flags & 1) << 1;
             header |= FWvmSafe ? 4 : 0;

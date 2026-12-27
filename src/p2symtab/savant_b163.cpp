@@ -1,6 +1,7 @@
 // p2symtab.obj: the symbol table's name lookup by string.
 // build: /Oi /Zc:wchar_t-
 #include "context.h"
+#include "access.h"
 
 class rwlock {
 public:
@@ -48,7 +49,7 @@ enum tagMEMPOOL { MEMPOOL_ZERO = 0 };
 enum PutSymFlags { PUT_DEFAULT = 0 };
 
 extern tagSYMTAB Symtab0;
-extern tagSYMBOL *g_103ea220[0x80];
+extern LockedAccess<tagSYMBOL *, global_symtab_lock> g_103ea220[128];
 
 unsigned long __fastcall ModHashName(const char *name);
 char *__fastcall pstrdup(const char *text, tagMEMPOOL pool);
@@ -75,9 +76,9 @@ tagSYMBOL *__fastcall libname(char *name, unsigned kind, long size, int flag)
     lock->AcquireExclusive();
     unsigned hash = ModHashName(name) & 0x7f;
     unsigned bucket = hash;
-    while (g_103ea220[bucket]) {
-        if (strcmp(g_103ea220[bucket]->name, name) == 0) {
-            tagSYMBOL *found = g_103ea220[bucket];
+    while (g_103ea220[bucket].value) {
+        if (strcmp(g_103ea220[bucket].value->name, name) == 0) {
+            tagSYMBOL *found = g_103ea220[bucket].value;
             if (flag)
                 to_be_emitted(found, (found->flags36 >> 5) & 1);
             lock->Release();
@@ -93,7 +94,7 @@ tagSYMBOL *__fastcall libname(char *name, unsigned kind, long size, int flag)
     if (SymClass(sym) != 2)
         sym->flags |= 0x2000;
     sym = putsym(&Symtab0, sym, PUT_DEFAULT);
-    g_103ea220[bucket] = sym;
+    g_103ea220[bucket].value = sym;
     if (flag)
         to_be_emitted(sym, (sym->flags36 >> 5) & 1);
     lock->Release();
@@ -161,8 +162,6 @@ struct initil {
 
 enum INIT_TYPE { INIT_ZERO = 0 };
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 struct SymbolEmission {
     static AccessControlled<bool, ValidateNoWorkerWrite> DeferSymbolEmission;
 };

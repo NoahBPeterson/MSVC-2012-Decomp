@@ -10,7 +10,6 @@ struct tagBV {
     tagSBV *head;
 };
 extern const unsigned __int64 BIT_masks[];
-extern const unsigned g_100013b4[];
 char *__fastcall getmem(unsigned pool, unsigned size);
 
 struct Aggregate {
@@ -49,6 +48,6 @@ unsigned __fastcall ItfGenAggregatePasIndex(tagBV *bv, int kind, int *out)
     tagSBV *node = SbvGetOrAddNode(tlsContext.tls_ecdc, bit);
     bit &= 63;
     node->low |= (unsigned)BIT_masks[bit];
-    node->high |= g_100013b4[bit * 2];
+    node->high |= ((const unsigned *)&BIT_masks[bit])[1];
     return entry->index;
 }

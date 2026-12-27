@@ -1,8 +1,7 @@
 // build: /Ob1
 #include <time.h>
+#include "access.h"
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Self_build;
 
 // @ 0x100f6e80 forced 0,2,3,1
@@ -33,7 +32,9 @@ struct section_s {
     section_s *next;
     tagSYMBOL *symbol;
 };
-extern section_s *g_103e5f60[16];
+class rwlock;
+extern rwlock *global_symtab_lock;
+extern LockedAccess<section_s *, global_symtab_lock> g_103e5f60[16];    // the sections, by name
 char *getmem(unsigned, unsigned);
 long coff_sectid(tagSYMBOL *);
 long CoffSetSection(long);
@@ -48,8 +49,8 @@ section_s *add_section(tagSYMBOL *sym)
     section_s *item = (section_s *)getmem(10, sizeof(section_s));
     item->symbol = sym;
     unsigned bucket = sym->key & 15;
-    item->next = g_103e5f60[bucket];
-    g_103e5f60[bucket] = item;
+    item->next = g_103e5f60[bucket].value;
+    g_103e5f60[bucket].value = item;
     return item;
 }
 

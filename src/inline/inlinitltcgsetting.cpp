@@ -2,7 +2,7 @@
 #include "context.h"
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
-struct tagINLINECONSTS { int field_0; int field_4; int field_8; int field_c[44]; };
+#include "inlineconsts.h"
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 extern tagINLINECONSTS InlNativeConsts;
 extern tagINLINECONSTS InlNativeByteConsts;
@@ -10,19 +10,19 @@ extern tagINLINECONSTS InlNativeByteConsts;
 void InlInitLtcgSetting(unsigned __int64 size)
 {
     if (size <= 50000) {
-        InlNativeByteConsts.field_4 += 20;
-        InlNativeByteConsts.field_8 += 10;
+        InlNativeByteConsts.speedLimit += 20;
+        InlNativeByteConsts.foldCmpSpeedWeight += 10;
     } else if (size <= 100000) {
-        InlNativeByteConsts.field_4 += 10;
-        InlNativeByteConsts.field_8 += 5;
+        InlNativeByteConsts.speedLimit += 10;
+        InlNativeByteConsts.foldCmpSpeedWeight += 5;
     } else if (size <= 500000)
-        InlNativeByteConsts.field_4 += 5;
+        InlNativeByteConsts.speedLimit += 5;
     else if (size <= 1500000)
-        InlNativeByteConsts.field_4 -= 3;
+        InlNativeByteConsts.speedLimit -= 3;
     else if (size <= 2500000)
-        InlNativeByteConsts.field_4 -= 5;
+        InlNativeByteConsts.speedLimit -= 5;
     else
-        InlNativeByteConsts.field_4 -= 10;
+        InlNativeByteConsts.speedLimit -= 10;
     if (PogoMasterFlag.value)
         (tagINLINECONSTS &)tlsContext.tls_eae4 = InlNativeConsts;
     else

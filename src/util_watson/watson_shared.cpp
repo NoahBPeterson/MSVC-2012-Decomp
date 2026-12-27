@@ -1,5 +1,7 @@
 // build: /Zc:wchar_t-
 // The path of the error reporting program, and the memory shared with it.
+#include "watson.h"
+
 extern "C" {
 __declspec(dllimport) long __stdcall RegOpenKeyExW(unsigned, const unsigned short *, unsigned, unsigned, unsigned *);
 __declspec(dllimport) long __stdcall RegQueryValueExW(unsigned, const unsigned short *, unsigned, unsigned *, unsigned char *, unsigned *);
@@ -11,14 +13,7 @@ __declspec(dllimport) int __stdcall CloseHandle(void *);
 }
 
 const unsigned HKEY_LOCAL_MACHINE = 0x80000002, KEY_READ = 0x20019, REG_SZ = 1, REG_EXPAND_SZ = 2;
-const unsigned MAX_PATH = 0x104;
 
-extern unsigned short g_103fbab8[MAX_PATH];     // the path
-struct SecurityAttributes { unsigned length; void *descriptor; int inherit; };
-extern SecurityAttributes g_103fba50;
-extern void *g_103fba3c;                        // the file mapping
-struct WatsonShared;
-extern WatsonShared *g_103fba40;                    // its view
 
 // @ 0x10224020 exact
 bool sub_10224020()

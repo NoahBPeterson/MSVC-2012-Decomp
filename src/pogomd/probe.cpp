@@ -132,7 +132,7 @@ extern const unsigned long SymExtractOpcode[];
 extern const unsigned char TupCCInverse[];
 extern const TypeMap<unsigned long> LoAddOpcode;
 extern AccessControlled<int, ValidateNoWorkerWrite> FPogoSafeMode;
-extern const char *g_10021b5c[];                // the probe functions of the runtime library
+extern const char *const g_10021b68[4][3];      // the probe functions of the runtime library
 extern TupleType g_103fa294;
 extern TupleType g_103fa298;
 extern TupleType g_103fa29c;
@@ -383,7 +383,7 @@ Tuple *__fastcall PogoMdGenLEA(Tuple *a, tagSYM *sym,
 // @ 0x1021dc80 exact
 void __fastcall PogoMdGenProbeCall(Tuple *t, Tuple *cookie, Tuple *args, POGO_VECTOR_ENUM v)
 {
-    const char *name = g_10021b5c[v];
+    const char *name = (&g_10021b68[0][0])[v - 3];
     Tuple *target;
     if (!name) {
         CContext *state = &tlsContext;

@@ -2,9 +2,9 @@
 // std::_Node_str<char> deleting destructor (??_E, ??_G folded).
 // The operator delete slot is the c2.dll IAT entry (imp_??3@YAXPAX@Z at 0x103fc9b0).
 #include <stdlib.h>
+#include "imports.h"
 
-extern void (__cdecl *g_103fc9b0)(void *);
-__forceinline void __cdecl operator delete(void *p) throw() { g_103fc9b0(p); }
+__forceinline void __cdecl operator delete(void *p) throw() { imported_delete(p); }
 
 namespace std {
 

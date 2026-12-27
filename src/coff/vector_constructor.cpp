@@ -2,6 +2,8 @@
 // The vector constructor iterator (??_H), emitted for arrays of two element types, and a caller
 // of it. They stand in one file so that the link sees calls with different sizes and counts and
 // passes all four arguments.
+#include "startup.h"
+
 char *__fastcall getmem(unsigned pool, unsigned size);
 
 struct ArrayElementA {
@@ -22,20 +24,12 @@ void *MakeArrays(unsigned n, int which)
     return which ? (void *)new ArrayElementA[n] : (void *)new ArrayElementB[n];
 }
 
-template <class T> struct InterlockedMax {
-    volatile T value;
-    InterlockedMax();
-};
-inline void *__cdecl operator new[](unsigned, void *where) { return where; }
+// The original calls the iterator that constructs the elements. Without the pragma it is inlined here.
+#pragma inline_depth(0)
+#pragma optimize("t", on)             // the original was compiled for speed
 
-// The section hash table (sections.cpp). The type is known by its constructor only, whose code
-// the linker may have folded with that of another class.
+// The sections, by the hash of their name (sections.cpp), and the start-up function of the table.
+extern rwlock *global_symtab_lock;
 struct section_s;
-extern section_s *g_103e5f60[16];
-
-// The dynamic initialiser of the table.
-// @ 0x10255f30 forced inline ??_H@YGXPAXIHP6EPAX0@Z@Z no; speed on
-void sub_10255f30()
-{
-    new (((section_s *)g_103e5f60)) InterlockedMax<unsigned long>[16];
-}
+// @ 0x10255f30 exact
+LockedAccess<section_s *, global_symtab_lock> g_103e5f60[16];

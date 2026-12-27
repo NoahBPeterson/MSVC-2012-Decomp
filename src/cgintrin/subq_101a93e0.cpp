@@ -14,7 +14,7 @@ struct tagINTRINOPCODEMAP {
     unsigned info;                  // a TupleType or, for a comparison, its condition
 };
 extern tagINTRINOPCODEMAP IntrinOpcodeMap[];
-extern const unsigned char g_10021c76[];
+extern const unsigned char MdCCToCC[];
 extern const unsigned char TupCCInverse[];
 
 static __forceinline __int64 ValueOf(Tuple *t) { return *(__int64 *)&t->field_28; }
@@ -65,7 +65,7 @@ Tuple *__fastcall CgiXmmCmpPeep(Tuple *t, Tuple **out)
     unsigned char cc = CCPTupCondcode(test);
     if (cc != 1 && cc != 2)
         return 0;
-    unsigned char newCC = g_10021c76[IntrinOpcodeMap[t->intrinNum].info];
+    unsigned char newCC = MdCCToCC[IntrinOpcodeMap[t->intrinNum].info - 0x22];
     if (cc == 2) {
         if (ValueOf(mem) == 1)
             newCC = TupCCInverse[newCC];

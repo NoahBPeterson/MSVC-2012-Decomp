@@ -1,7 +1,7 @@
 // _Builder<const char *, char, regex_traits<char> >::_Begin_capture_group, from <regex>.
 // Hand-declared std pieces; operator new goes through the DLL's IAT entry,
 // as the original does.
-extern void *(__cdecl *g_103fc9c8)(unsigned);
+#include "imports.h"
 
 namespace std {
 enum _Node_flags { _Fl_none = 0 };
@@ -9,7 +9,7 @@ enum _Node_type { _N_capture = 0 };
 
 class _Node_base {
 public:
-    static __forceinline void *operator new(unsigned size) { return g_103fc9c8(size); }
+    static __forceinline void *operator new(unsigned size) { return imported_new(size); }
     _Node_base(_Node_type _Ty, _Node_flags _Fl = _Fl_none)
         : _Kind(_Ty), _Flags(_Fl), _Next(0), _Prev(0) {}
     _Node_type _Kind;

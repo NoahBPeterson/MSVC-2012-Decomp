@@ -1,3 +1,5 @@
+#include "imports.h"
+
 // @ 0x10237e80 exact
 // _Builder<const char *, char, regex_traits<char>>::_Add_class from p2dpc.obj:
 // allocates an empty bracket-expression node and links it into the nfa.
@@ -7,7 +9,6 @@
 // build: ltcg
 
 // The operator new import slot of the DLL.
-extern void *(__cdecl *g_103fc9c8)(unsigned);
 
 namespace std {
 
@@ -37,7 +38,7 @@ template<class _Elem, class _RxTraits>
 class _Node_class : public _Node_base {
 public:
     __declspec(noinline) _Node_class(_Node_type _Ty = _N_class, _Node_flags _Fl = _Fl_none) throw();
-    __forceinline static void *operator new(unsigned int _Size) { return g_103fc9c8(_Size); }
+    __forceinline static void *operator new(unsigned int _Size) { return imported_new(_Size); }
     void *_Coll;
     void *_Small;
     void *_Large;

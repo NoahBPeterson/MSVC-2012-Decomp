@@ -9,6 +9,7 @@
 #include <vector>
 #include "pool.h"
 #include "context.h"
+#include "imports.h"
 extern "C" void *__cdecl memset(void *, int, unsigned);
 #pragma intrinsic(memset)
 extern "C" void _ReadWriteBarrier();
@@ -481,10 +482,8 @@ void RdrUnaryOp(tagTUPSTACK **, unsigned long);
 void RdrPragma(tagFUNC *, tagTUPSTACK **, tagNODE *, Tuple **);
 
 // The library's _Orphan_all, an import here: called through its slot of the import table.
-extern void (__thiscall *g_103fc7f8)(const void *);     // of _Container_base0, the vector's base
-extern void (__thiscall *g_103fc850)(const void *);     // of _Container_base12, the deque's base
-static __forceinline void OrphanAll0(const void *container) { g_103fc7f8(container); }
-static __forceinline void OrphanAll12(const void *container) { g_103fc850(container); }
+static __forceinline void OrphanAll0(const void *container) { imported_OrphanAll0(container); }
+static __forceinline void OrphanAll12(const void *container) { imported_OrphanAll12(container); }
 
 // getmem (0x10128440) for pool 28 and a constant size, as the original has it inline.
 template <unsigned Size>

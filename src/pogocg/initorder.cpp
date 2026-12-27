@@ -49,7 +49,7 @@ extern AccessControlled<ProfileSummary *, ValidateNoWorkerWrite> g_103fa244;
 extern AccessControlled<tagCALLGRAPHNODE **, ValidateNoWorkerWrite> g_103fa204; // the nodes by their place in the order list
 extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103fa208;           // its length
 extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103fa20c;           // the highest place in use
-extern volatile int g_103fa210, g_103fa214;
+extern AccessControlled<__int64, ValidateNoWorkerWrite> g_103fa210;
 
 char *getmem(unsigned pool, unsigned size);
 tagPGDFUNCRECORD *PogoLocateFunction(tagSYMBOL *, int, tagMOD *);
@@ -91,6 +91,5 @@ void PogoCgInitOrderList()
     }
     for (unsigned i = 1; i <= g_103fa20c.value; ++i)
         g_103fa204.value[i]->field_df = 0;
-    g_103fa210 = 0;
-    g_103fa214 = 0;
+    (volatile __int64 &)g_103fa210.value = 0;           // decides the registers of the table above
 }

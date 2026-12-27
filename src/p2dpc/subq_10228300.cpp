@@ -1,8 +1,8 @@
 // std::_Allocate<_Loop_vals_t> from p2dpc.obj.
 // Hand-declared std pieces: the allocation goes through the DLL's operator new
 // IAT entry and _Xbad_alloc is imported, as in the original.
+#include "imports.h"
 
-extern void *(__cdecl *g_103fc9c8)(unsigned);
 
 namespace std {
 struct _Loop_vals_t {
@@ -20,7 +20,7 @@ _Ty *_Allocate(unsigned _Count, _Ty *)
     if (_Count == 0)
         ;
     else if (((unsigned)(-1) / sizeof (_Ty) < _Count)
-        || (_Ptr = g_103fc9c8(_Count * sizeof (_Ty))) == 0)
+        || (_Ptr = imported_new(_Count * sizeof (_Ty))) == 0)
         _Xbad_alloc();	// report no memory
 
     return ((_Ty *)_Ptr);

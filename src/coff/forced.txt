@@ -30,4 +30,3 @@ coff/savant_b161.cpp  ?SehGetScopeGotoLabel@@YIPAVTuple@@PAV1@0HP6IX0@Z@Z  10183
 coff/segment_init.cpp  ?CoffWriteSegmentInit@@YIXPAUtagSYMBOL@@JPAD@Z  101b61e0  frame align pad
 coff/coff.cpp  ?align_from_coff_scn_align@@YIKK@Z  101b6240  0,10,12,13,14,15,16,17,18,19,20,21,22,23,24,11,1,2,3,4,5,6,7,8,9
 coff/fatal.cpp  ?coff_fatal@@YIXW4COFF_ERROR@@QAGH@Z  101b6350  0,1,2,4,5,6,7,8,3
-coff/vector_constructor.cpp  sub_10255f30  10255f30  inline ??_H@YGXPAXIHP6EPAX0@Z@Z no; speed on

@@ -2,8 +2,6 @@
 // 12). Neither the functions nor their globals have public names, so both carry their addresses.
 #include "startup.h"
 
-extern TupleType g_103f38cc;
-
 // @ 0x10295110 exact
 TupleType g_103f38e0(TY_FLOAT, 4);
 
@@ -11,11 +9,7 @@ TupleType g_103f38e0(TY_FLOAT, 4);
 TupleType g_103f38dc(TY_FLOAT, 8);
 
 // @ 0x10295130 exact
-void sub_10295130()
-{
-    // volatile for the plain store: without it the compiler clears the word with `and`.
-    *(volatile unsigned *)&g_103f38cc.bits = 0;
-}
+TupleType g_103f38cc(TY_NONE, 0);
 
 // @ 0x10295140 exact
 TupleType g_103f38e4(TY_SIGNED, 4);

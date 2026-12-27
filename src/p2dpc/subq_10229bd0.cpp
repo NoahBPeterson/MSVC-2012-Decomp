@@ -5,8 +5,8 @@
 // _Ptr/_Count (see subq_10239bf0.cpp). The imported streambuf base ctor and the
 // stringbuf vftable are referenced at the addresses they have in c2.dll.
 #include "pool.h"
+#include "imports.h"
 
-extern void (__thiscall *const g_103fc844)(void *);      // basic_streambuf<unsigned short>::basic_streambuf()
 extern char g_1001b1dc[];                                // basic_stringbuf<unsigned short, ..., pool 8>::vftable
 
 namespace std {
@@ -58,7 +58,7 @@ template <>
 std::basic_stringbuf<unsigned short, std::char_traits<unsigned short>,
     UTCPoolAllocator<8, unsigned short> >::basic_stringbuf(int _Mode)
 {
-    g_103fc844(this);
+    imported_WideStreambuf(this);
     *(void **)this = g_1001b1dc;
     // In the object the shared _Getstate clone carries the char specialization's name.
     _Init(0, 0, GetStateOf((basic_stringbuf<char, std::char_traits<char>,

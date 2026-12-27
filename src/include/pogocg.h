@@ -89,8 +89,6 @@ class ValidateNoWorkerWrite {};
 extern AccessControlled<tagCALLGRAPHNODE **, ValidateNoWorkerWrite> g_103fa204;
 extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103fa208;
 extern unsigned g_103fa20c;
-extern unsigned g_103fa210;
-extern unsigned g_103fa214;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> g_103fa218;
 extern AccessControlled<tagSYMBOL **, ValidateNoWorkerWrite> g_103fa21c;
 extern void *g_103fa244;

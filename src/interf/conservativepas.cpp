@@ -16,7 +16,6 @@ struct Aggregate {
     unsigned char conservative : 1;
 };
 extern const unsigned __int64 BIT_masks[];
-extern const unsigned g_100013b4[];
 unsigned long __fastcall SbvNext(tagBV *);
 unsigned char __fastcall SbvTestBit(tagBV *, unsigned long);
 tagSBV *__fastcall SbvGetOrAddNode(tagBV *, unsigned long);
@@ -38,7 +37,7 @@ void __fastcall ItfComputeConservativeAggregatePasIndices(tagBV *indirect)
                 tagSBV *node = SbvGetOrAddNode(tlsContext.tls_ec84, bit);
                 bit &= 63;
                 node->low |= (unsigned)BIT_masks[bit];
-                node->high |= g_100013b4[bit * 2];
+                node->high |= ((const unsigned *)&BIT_masks[bit])[1];
             }
             if (direct && conservative)
                 break;

@@ -1,4 +1,4 @@
-// build: ltcg /EHs-c-
+// build: ltcg /EHs-c- /O2
 // Initialisers of two global arrays from tuple.obj: the vector constructor iterator runs the element's empty constructor
 // over each.
 #include <new>
@@ -29,8 +29,11 @@ void ConstructOthers(void *memory, unsigned count)
     new (memory) OtherElement[count];
 }
 
-// @ 0x10294fb0 forced inline ??_H@YGXPAXIHP6EPAX0@Z@Z no; speed on
+// The original calls the iterator that constructs the elements. Without the pragma it is inlined here.
+#pragma inline_depth(0)
+
+// @ 0x10294fb0 exact
 LockedAccess<tagCALLSIGNATURE *, global_symtab_lock> TupCallSignatureList[128];
 
-// @ 0x10294fd0 forced inline ??_H@YGXPAXIHP6EPAX0@Z@Z no; speed on
+// @ 0x10294fd0 exact
 InterlockedMax<unsigned long> TupsMaxAllocated[32];

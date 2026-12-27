@@ -1,6 +1,7 @@
 // Lowering an operand of managed code: pushing its value (lowerw.obj); indir_addr_b349.cpp pushes the address it stands for.
 #include "accessors.h"
 #include "context.h"
+#include "typemap.h"
 
 struct tagFUNC;
 struct tagSYM;
@@ -83,7 +84,7 @@ static __forceinline CContext *CurrentThread()
 
 extern AccessControlled<int, ValidateNoWorkerWrite> ClrCallIL;
 extern TupleType g_103fa118, g_103fa108, g_103fa120, g_103fa124, g_103f99c4;
-extern unsigned long g_103f9b18[];          // the load instruction of each base type
+extern TypeMap<unsigned long> g_103f9b18;          // the load instruction of each base type
 
 unsigned char WvmLoIndirAddr(tagFUNC *, Tuple *, int);
 void WvmLoOperand(tagFUNC *, Tuple *);
@@ -140,7 +141,7 @@ static __forceinline int IsRegister(Tuple *t)
     return t != 0 && In(t->kind, 6);
 }
 
-// @ 0x100eb820 forced 0,1,2,46,3,45,4,5,6,7,11,12,13,14,15,16,18,42,19,20,21,30,31,32,44,33,34,43,22,23,25,27,28,24,26/8,9,10,17,29,35,36,37,38,39,40,41; frame align on; reg _user$1 esi; reg _symbol$1 ebx; reg _load$1 eax; order 8 10 < 9; reg t634 ecx; reg t635 ecx; reg t636 ecx; reg t637 ecx; reg t638 ecx; reg t639 ecx
+// @ 0x100eb820 forced 0,1,2,46,3,45,4,5,6,7,11,12,13,14,15,16,18,42,19,20,21,30,31,32,44,33,34,43,22,23,25,27,28,24,26/8,9,10,17,29,35,36,37,38,39,40,41; frame align on; reg _user$1 esi; reg _symbol$1 ebx; reg _load$1 eax; order 8 10 < 9; reg t667 ecx; reg t668 ecx; reg t669 ecx; reg t670 ecx; reg t671 ecx; reg t672 ecx
 void WvmLoOperand(tagFUNC *func, Tuple *t)
 {
     unsigned char kind = t->kind;

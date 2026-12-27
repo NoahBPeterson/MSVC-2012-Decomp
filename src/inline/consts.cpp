@@ -6,7 +6,7 @@ class ValidateNoWorkerWrite {};
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 
-struct tagINLINECONSTS { int values[0x30]; };
+#include "inlineconsts.h"
 extern tagINLINECONSTS InlWvmConsts, InlNativeByteConsts, InlNativeConsts;
 
 struct ProfileState {
@@ -30,5 +30,5 @@ void __fastcall InlSetConsts()
         }
     }
     for (int i = 0; i < 0x2f; ++i)
-        (&tlsContext.tls_eae4)[i] = src->values[i];
+        (&tlsContext.tls_eae4)[i] = ((const int *)src)[i];
 }

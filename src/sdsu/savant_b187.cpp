@@ -1,5 +1,6 @@
 // build: ltcg /Oi /Zc:wchar_t-
 // Batch 187: SduReplicateDeftree (sdsu.obj), libentry (p2symtab.obj), LmdBegin (lglobmd.obj).
+#include "access.h"
 
 struct tagSYM;
 
@@ -172,7 +173,7 @@ struct SymbolEmission {
     static void __fastcall MarkAsCompilerGenerated(tagSYMBOL *sym);
 };
 
-extern tagSYMBOL *g_103ea220[0x80];
+extern LockedAccess<tagSYMBOL *, global_symtab_lock> g_103ea220[128];
 
 unsigned long __fastcall ModHashName(const char *name);
 tagSYMBOL *__fastcall newsym(tagSSR_TYPE type, tagMEMPOOL pool);
@@ -203,11 +204,11 @@ tagSYMBOL *__fastcall libentry(const char *name, int type, unsigned long flags)
     lock->AcquireExclusive();
     unsigned hash = ModHashName(name) & 0x7f;
     unsigned bucket = hash;
-    while (tagSYMBOL *entry = g_103ea220[bucket]) {
+    while (tagSYMBOL *entry = g_103ea220[bucket].value) {
         const char *text = entry->name;
         __assume(text != 0);    // keeps the read apart from the comparison, so that it stays in front of it
         if (strcmp(text, name) == 0) {
-            tagSYMBOL *found = g_103ea220[bucket];
+            tagSYMBOL *found = g_103ea220[bucket].value;
             if (found->field_3b & 0x800) {
                 tagSYMBOL *imported = get_import_helper(found, 0);
                 lock->Release();
@@ -237,9 +238,9 @@ tagSYMBOL *__fastcall libentry(const char *name, int type, unsigned long flags)
             error(0x10c, und_namew(sym->field_3b & 0x400 ? get_nonimport(sym) : sym, 0), sym->module->field_8);
     }
     if (sym->field_3b & 0x400)
-        g_103ea220[bucket] = get_nonimport(sym);
+        g_103ea220[bucket].value = get_nonimport(sym);
     else
-        g_103ea220[bucket] = sym;
+        g_103ea220[bucket].value = sym;
     to_be_emitted(sym, (sym->flags36 >> 5) & 1);
     lock->Release();
     return sym;
@@ -268,8 +269,6 @@ struct tagFUNC {
     tagFUNCLists *field_8;                         // 0x08
 };
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
 tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool);

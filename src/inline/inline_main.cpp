@@ -2,6 +2,7 @@
 // the function's inline budget, run DoInline, update floating-point and PGO state, and clear symbol marks.
 #include "tuple.h"
 #include "context.h"
+#include "mainmod.h"
 
 class ValidateNoWorkerWrite {};
 template<class T, class V> class AccessControlled {
@@ -14,7 +15,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> InlineLog;
 extern AccessControlled<int, ValidateNoWorkerWrite> FPogoDiagnose;
 extern AccessControlled<int, ValidateNoWorkerWrite> FPogoNtoskrnl;
 extern AccessControlled<int, ValidateNoWorkerWrite> FPogoKmode;
-extern unsigned g_103e7714;
 
 extern "C" __declspec(dllimport) int __cdecl printf(const char *, ...);
 
@@ -100,7 +100,7 @@ void Inline(tagFUNC *func)
     if (MSILLowered.value)
         return;
 
-    if (!g_103e7714 && !InDPStubProcessing()) {
+    if (!MainMod.field_34c && !InDPStubProcessing()) {
         FlowGraph *fg = func->flowGraph;
         Tuple *end = fg->lastBlock->lastTuple;
         for (Tuple *t = fg->firstBlock->firstTuple->next; t != end; ) {

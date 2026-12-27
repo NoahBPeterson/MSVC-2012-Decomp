@@ -4,9 +4,9 @@
 // The original link folded identical vector<T>::_Reallocate bodies (ICF), so the kept
 // COMDAT calls the unsigned int helper instantiations; those are the ones reproduced.
 #include <new>
+#include "imports.h"
 
-extern void (__cdecl *g_103fc9b0)(void *);
-__forceinline void __cdecl operator delete(void *p) throw() { g_103fc9b0(p); }
+__forceinline void __cdecl operator delete(void *p) throw() { imported_delete(p); }
 
 namespace std {
 

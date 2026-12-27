@@ -21,8 +21,13 @@ class InitSSEConstantConvertUInt32Table {};
 union tagXMMVALTYPE;
 union tagYMMVALTYPE;
 template <class T> struct VectorEntry;
-extern InterlockedCounter<__int64> totalNumberOfFunc;
-extern InterlockedCounter<__int64> totalNumberOfMnFunc;
+
+// A 64-bit counter is cleared one word at a time.
+template <> __forceinline InterlockedCounter<__int64>::InterlockedCounter()
+{
+    ((volatile int *)&value)[0] = 0;
+    ((volatile int *)&value)[1] = 0;
+}
 
 // @ 0x10284110 exact
 AccessControlled<unsigned short *, ValidateNoWorkerWrite> g_103e80f0;
@@ -352,17 +357,7 @@ AccessControlled<unsigned short *, ValidateNoWorkerWrite> g_103e8044;
 AccessControlled<unsigned short *, ValidateNoWorkerWrite> g_103e8040;
 
 // @ 0x102847e0 exact
-void sub_102847e0()
-{
-    // The __int64 counter is cleared one word at a time.
-    ((volatile int *)&totalNumberOfFunc.value)[0] = 0;
-    ((volatile int *)&totalNumberOfFunc.value)[1] = 0;
-}
+InterlockedCounter<__int64> totalNumberOfFunc;
 
 // @ 0x10284800 exact
-void sub_10284800()
-{
-    // The __int64 counter is cleared one word at a time.
-    ((volatile int *)&totalNumberOfMnFunc.value)[0] = 0;
-    ((volatile int *)&totalNumberOfMnFunc.value)[1] = 0;
-}
+InterlockedCounter<__int64> totalNumberOfMnFunc;

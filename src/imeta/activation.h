@@ -38,7 +38,11 @@ namespace LegacyActivationShim { namespace Util {
 bool HasNewActivationAPIs();
 long GetMSCOREE(HINSTANCE__ **);
 long GetCLRStrongName(ICLRStrongName **);
-struct RuntimeInfo { ICLRRuntimeInfo *runtime; };
+struct RuntimeInfo {
+    ICLRRuntimeInfo *runtime;
+    unsigned long versionLength;        // the room for the version, then its length
+    unsigned short version[512];
+};
 long GetRuntimeInfo(RuntimeInfo **, const unsigned short *, IStream *, unsigned short *, unsigned long *);
 // The linked wrapper in shim.cpp ignores the optional arguments in these callers.
 long GetCLRRuntimeInfo(ICLRRuntimeInfo **out, const unsigned short *, IStream *,

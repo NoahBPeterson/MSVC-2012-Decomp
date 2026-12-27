@@ -1,26 +1,10 @@
 // build: ltcg /O2
 // The table of machine-specific vector intrinsics: how its known entries are filled.
 class Tuple;
-
 Tuple *VECT_CgMdTranslateSet64(Tuple *t);
 Tuple *VECT_CgMdTranslateReduce(Tuple *t);
 
-class VectorOpcodeTableMD {
-    enum { INTRINSICS = 3085 };
-    typedef Tuple *(__fastcall *Translate)(Tuple *);
-
-    // Both by intrinsic number: the function that translates the intrinsic (0: it needs none), and an opcode.
-    Translate translate[INTRINSICS];
-    unsigned short opcode[INTRINSICS];
-
-    __forceinline void Set(int intrinsic, unsigned short op, Translate function)
-    {
-        opcode[intrinsic] = op;
-        translate[intrinsic] = function;
-    }
-public:
-    VectorOpcodeTableMD();
-};
+#include "vectoropcodetable.h"
 
 // The object is static, so all of it is zero already; the entries are written all the same.
 // @ 0x101eb430 exact
@@ -123,7 +107,7 @@ VectorOpcodeTableMD::VectorOpcodeTableMD()
     Set(3081, 0, VECT_CgMdTranslateReduce);
 }
 
-// The only object of the class (vectorOpcodeTableMD in the symbol list): defined here so that the whole-program link
+// The only object of the class: defined here so that the whole-program link
 // sees that the constructor is for it, as it did in the original.
 // @ 0x102951c0 exact
-const VectorOpcodeTableMD g_103f4fe0;
+const VectorOpcodeTableMD vectorOpcodeTableMD;

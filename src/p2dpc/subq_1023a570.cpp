@@ -4,9 +4,9 @@
 // _Tgt_state_t::_Grp_t vector by identical-code folding). The 17.00.61030 headers had
 // _Reallocate call _Uninit_move directly, and _Container_base0::_Orphan_all was an import.
 #include <new>
+#include "imports.h"
 
-extern void (__cdecl *g_103fc9b0)(void *);
-__forceinline void __cdecl operator delete(void *p) throw() { g_103fc9b0(p); }
+__forceinline void __cdecl operator delete(void *p) throw() { imported_delete(p); }
 
 namespace std {
 

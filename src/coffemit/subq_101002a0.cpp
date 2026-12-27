@@ -61,12 +61,12 @@ class ValidateNoWorkerWrite;
 extern AccessControlled<unsigned short, ValidateNoWorkerWrite> g_103e6fa0;
 extern AccessControlled<int, ValidateNoWorkerWrite> CilToObjPass, Ltcg, Fcvtcil;
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
-extern int g_103e7760;
+extern tagMOD MainMod;
 
 // The body of src/ltcg/module.cpp: the link sees from it which registers the call below leaves alone.
 __declspec(noinline) unsigned long LtcgGetCilObjHeaderSize()
 {
-    int flags = g_103e7760;
+    int flags = MainMod.field_398;
     int version = (flags & 2) || ((flags & 8) && flags >= 0) ? 2 : 1;
     switch (version) {
     case 1: return 0x20;

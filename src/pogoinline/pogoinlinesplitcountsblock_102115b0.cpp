@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 #include "fleet/pogoinline_s056.h"
 #include "context.h"
+#include "pgdstreams.h"
 
 struct TargetCounts {
     char pad_0[0x10];
@@ -58,7 +59,6 @@ int PogoGetCallInfoCount(tagPROBEINFO *, POGOCALLPROBETYPES, __int64 *);
 void PogoSetCallInfoCount(tagPROBEINFO *, POGOCALLPROBETYPES, __int64);
 int PogoGetProfileCount(unsigned, __int64 *);
 void PogoSetBranchInfoCount(tagPROBEINFO *, POGOARCTYPES, __int64);
-extern char *g_103fa258;                                // the program's counts
 extern AccessControlled<int *, ValidateNoWorkerWrite> g_103fa254;     // where in them the data set starts
 
 struct PogoCountTable { __int64 counts[1]; };
@@ -98,7 +98,7 @@ void PogoSetBranchInfoCount(tagPROBEINFO *probe, POGOARCTYPES arc, __int64 count
 static __forceinline void selectCounts(tagPOGODATASET *ds)
 {
     // As a number and through the addresses: c2 then takes other stores to change them, as the original does.
-    *(int *)&g_103fa254 = (char *)ds->field_38 - *(char *const *)&g_103fa258;
+    *(int *)&g_103fa254 = (char *)ds->field_38 - *(char *const *)&g_103fa258.counts;
 }
 
 static __forceinline const __int64 &blockWeight(tagBLOCK *b)

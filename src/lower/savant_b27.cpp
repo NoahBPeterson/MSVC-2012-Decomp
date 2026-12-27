@@ -1,14 +1,13 @@
 // Legalizing the operands of a machine instruction (lower.obj).
 #include "tuple.h"
-
-extern signed char g_10006909[], g_10006911[], g_10006912[];
-extern signed char g_1000690a[], g_1000690b[], g_1000690c[];
+#include "operandrules.h"
 
 tagSYM *__fastcall SymMakeTmpVar(TupleType type);
 void __fastcall LoMdAddCopy(Tuple *a, Tuple *b, Tuple *c);
 unsigned long __fastcall LoMOVorLEA(Tuple *t);
 
-static __forceinline int Get(const signed char *table, int i) { int v = table[i]; __assume(i >= 0); return v; }
+// The assertion keeps the number in a register of its own.
+static __forceinline int Number(const signed char &field, int op) { int v = field; __assume(op >= 0); return v; }
 static __forceinline unsigned char KindOf(Tuple *t) { __assume(t != 0); return t->kind; }
 static __forceinline int IsMem(int kind) { int mask = (1 << kind) & 0x18; if (!mask) return 0; return mask; }
 
@@ -23,13 +22,13 @@ static __forceinline int NeedsReg(Tuple *t, Tuple *opr, int c)
 // @ 0x101468c0 forced 0,1,4,5,6,7,8,11,13,25,9,10,14,15,16,19,2,3,12,17,18/20,21,22,23,24
 void __fastcall LoMdLegalizeSimpleInstr(Tuple *t)
 {
-    int idx = t->opcode * 11;
+    int op = t->opcode;
     Tuple *opr;
     int c;
 
-    if (Get(g_10006911, idx)) {
+    if (Number((const signed char &)g_10006908[op].destinations, op)) {
         Tuple *dst = t->dst;
-        if (g_10006909[idx] == 0 && KindOf(dst) != 1) {
+        if (g_10006908[op].destination == 0 && KindOf(dst) != 1) {
             TupleType type = dst->type;
             Tuple *reg = Tuple::MakeReg(0x4fb, type, SymMakeTmpVar(type), 0);
             LoMdAddCopy(dst, reg, t);
@@ -37,12 +36,12 @@ void __fastcall LoMdLegalizeSimpleInstr(Tuple *t)
         }
     }
 
-    int n = Get(g_10006912, idx);
+    int n = Number(g_10006908[op].sources, op);
     if (n < 1)
         return;
 
     opr = t->src;
-    c = g_1000690a[idx + (opr->kind != 7) * 3];
+    c = (&g_10006908[op].constantSource[0])[(opr->kind != 7) * 3];
     if (opr->kind != 1) {
         if (NeedsReg(t, opr, c)) {
             TupleType type = opr->type;
@@ -57,7 +56,7 @@ void __fastcall LoMdLegalizeSimpleInstr(Tuple *t)
     if (n < 2)
         return;
     opr = opr->next;
-    c = g_1000690b[idx + (opr->kind != 7) * 3];
+    c = (&g_10006908[op].constantSource[1])[(opr->kind != 7) * 3];
     if (opr->kind != 1) {
         if (c == 0 || (c == 2 && KindOf(t->src) != 1)) {
             TupleType type = opr->type;
@@ -70,7 +69,7 @@ void __fastcall LoMdLegalizeSimpleInstr(Tuple *t)
     if (n < 3)
         return;
     opr = opr->next;
-    c = g_1000690c[idx + (opr->kind != 7) * 3];
+    c = (&g_10006908[op].constantSource[2])[(opr->kind != 7) * 3];
     if (opr->kind != 1) {
         if (c == 0 || (c == 6 && KindOf(t->src->next) != 1)) {
             TupleType type = opr->type;

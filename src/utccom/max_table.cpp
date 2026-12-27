@@ -1,21 +1,15 @@
 // build: ltcg /EHs-c- /O2
-// The initialiser of utccom.obj's table of 41 maxima.
+// The table of the objects behind the tokens of the metadata (TkHashAdd), and its start-up function.
+#include "startup.h"
 #include <new>
 
-template <class T> class InterlockedMax {
-public:
-    InterlockedMax();
-    volatile T value;
-};
+struct OBJTKHASH;
 
-struct TokenEntry;
-extern TokenEntry *g_103fa408[41];
+// The original calls the iterator that constructs the elements. Without this it is inlined here.
+#pragma inline_depth(0)
 
-// @ 0x10296a60 forced inline ??_H@YGXPAXIHP6EPAX0@Z@Z no
-void sub_10296a60()
-{
-    ::new ((void *)((TokenEntry *)g_103fa408)) InterlockedMax<unsigned long>[41];
-}
+// @ 0x10296a60 exact
+AccessControlled<OBJTKHASH *, ValidateNoWorkerAccess> g_103fa408[41];
 
 // The compiler has more arrays of objects, of other sizes. One of them has to be here, or the link sees that the
 // constructor iterator is always given the same values and stops passing them.

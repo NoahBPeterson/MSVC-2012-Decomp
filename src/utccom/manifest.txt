@@ -162,3 +162,4 @@ utccom/initializers_lane12.cpp  sub_10296a20  10296a20
 utccom/initializers_lane12.cpp  sub_10296a30  10296a30
 utccom/initializers_lane12.cpp  sub_10296a40  10296a40
 utccom/initializers.cpp  sub_10296a50  10296a50
+utccom/max_table.cpp  sub_10296a60  10296a60  ltcg /EHs-c- /O2

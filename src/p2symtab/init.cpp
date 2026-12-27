@@ -2,10 +2,13 @@
 // p2symtab.obj: initializer symbols and the symbol map.
 #include "symtab.h"
 #include "context.h"
+#include "access.h"
 
 class ValidateNoWorkerWrite;
 extern AccessControlled<tagIMPORT *, ValidateNoWorkerWrite> g_103ea490;
-extern tagSYMBOL *g_103ea220[0x80];
+class rwlock;
+extern rwlock *global_symtab_lock;
+extern LockedAccess<tagSYMBOL *, global_symtab_lock> g_103ea220[128];
 
 // @ 0x101e07d0 forced frame align pad
 void SsrRemoveInitializerSyms(tagSYMBOL *sym)
@@ -121,8 +124,8 @@ void remove_libentry(tagSYMBOL *sym)
     CContext *tls = &tlsContext;
     if (!tls || tls->tls_6ec == 0) {
         for (unsigned i = 0; i < 0x80; i++) {
-            if (g_103ea220[i] == sym) {
-                g_103ea220[i] = 0;
+            if (g_103ea220[i].value == sym) {
+                g_103ea220[i].value = 0;
                 return;
             }
         }

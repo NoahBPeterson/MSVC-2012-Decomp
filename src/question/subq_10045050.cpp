@@ -1,5 +1,6 @@
 // Decides whether the ?: in t is worth lowering without jumps.
 #include "context.h"
+#include "patterns.h"
 class Tuple;
 struct tagSYM {
     char field_0[8];
@@ -35,7 +36,6 @@ public:
     __forceinline operator T() const { return value; }
 };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
-extern unsigned char g_10006140[];
 typedef Tuple *(*Pattern)(Tuple *, unsigned *, int);
 extern Pattern const g_100060c4[3];
 
@@ -77,7 +77,7 @@ int __fastcall QuesNoJumpsNeeded(Tuple *t)
         unsigned cost;
         unsigned limit;
         g_100060c4[i](t, &cost, 0);
-        limit = g_10006140[((unsigned &)tlsContext.favorSpeed) == 0];
+        limit = g_10006114[PATTERN_LIMIT][((unsigned &)tlsContext.favorSpeed) == 0];
         if (cost < limit)
             return 1;
     }

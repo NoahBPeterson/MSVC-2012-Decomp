@@ -2,13 +2,12 @@
 
 #include "accessors.h"
 #include "context.h"
+#include "access.h"
 
 CHECKED_READ(field_62)
 CHECKED_READ(field_362)
 CHECKED_READ(storageClass)
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 
 // The COFF symbol the section functions read. Many of its fields are not
 // naturally aligned, so the record is packed as a whole.
@@ -46,7 +45,9 @@ struct section_s {
     section_s *next;
     tagSYMBOL *symbol;
 };
-extern section_s *g_103e5f60[16];
+class rwlock;
+extern rwlock *global_symtab_lock;
+extern LockedAccess<section_s *, global_symtab_lock> g_103e5f60[16];    // the sections, by name
 
 // A virtual section of the COFF writer.
 struct tagCOFF_VIRTSECT {
@@ -166,8 +167,8 @@ long coff_sectid(tagSYMBOL *sym)
         section_s *item = (section_s *)getmem(10, sizeof(section_s));
         item->symbol = sym;
         unsigned bucket = sym->key & 15;
-        item->next = g_103e5f60[bucket];
-        g_103e5f60[bucket] = item;
+        item->next = g_103e5f60[bucket].value;
+        g_103e5f60[bucket].value = item;
     }
     return sectid;
 }

@@ -1,6 +1,7 @@
 // std::_Allocate<char> from debug.obj.
+#include "imports.h"
+
 #pragma warning(disable: 4483)
-extern void *(__cdecl *g_103fc9c8)(unsigned);
 extern "C" __declspec(dllimport) __declspec(noreturn) void __cdecl __identifier("?_Xbad_alloc@std@@YAXXZ")();
 
 namespace std {
@@ -16,7 +17,7 @@ char *__fastcall _Allocate<char>(unsigned int _Count, char *)
     if (_Count == 0)
         ;
     else if (((size_t)(-1) / sizeof(char) < _Count)
-        || (_Ptr = g_103fc9c8(_Count * sizeof(char))) == 0)
+        || (_Ptr = imported_new(_Count * sizeof(char))) == 0)
         __identifier("?_Xbad_alloc@std@@YAXXZ")();
     return (char *)_Ptr;
 }

@@ -6,6 +6,8 @@ struct HINSTANCE__;
 struct IUnknown;
 struct tagFILENAMEMAP;
 struct tagPDBFILELIST;
+struct tagPCHFILELIST;
+struct tagFILEMAPLIST;
 class ThreadPool;
 class rwlock;
 extern rwlock *global_symtab_lock;
@@ -28,6 +30,8 @@ AccessControlled<IUnknown *, ValidateNoWorkerWrite> pLinkerIUnknown;
 AccessControlled<int, ValidateNoWorkerWrite> NoResetArgc;
 AccessControlled<tagFILENAMEMAP *, ValidateNoWorkerWrite> PdbMap;
 LockedAccess<tagPDBFILELIST *, global_symtab_lock> PdbList;
+LockedAccess<tagPCHFILELIST *, global_symtab_lock> PchList;
+LockedAccess<tagFILEMAPLIST *, global_symtab_lock> FileMapList, FileMapListEnd;
 
 // The locks of single tables and files. DestroyLocks (main/destroylocks.cpp) frees them.
 rwlock *DbLogOutputLock;
