@@ -62,7 +62,7 @@ struct ThreadState {                                // the file's own link puts 
 extern __declspec(thread) ThreadState tls_f0;
 
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag, Ltcg;
-extern int g_103fa1b0;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103fa1b0;
 extern const unsigned long RegAttrib[];
 
 extern "C" void _ReadWriteBarrier(void);
@@ -77,7 +77,7 @@ __declspec(noinline) int WpaEntryMightBeTrackable(tagSYMBOL *sym)
 }
 __declspec(noinline) int MscCanReorderParams(tagSYMBOL *sym)
 {
-    if (g_103fa1b0 == 1 && (sym->flags_ae & 0x400))
+    if (g_103fa1b0.value == 1 && (sym->flags_ae & 0x400))
         sym = sym->original;
     return !(sym->flags & 0x2440);
 }

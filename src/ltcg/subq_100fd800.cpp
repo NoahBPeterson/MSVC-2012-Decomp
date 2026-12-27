@@ -37,7 +37,9 @@ struct ThreadState {
     ModuleState *module;        // 0x850 of the thread's block
 };
 extern __declspec(thread) ThreadState tls_8;
-extern int g_103e7fac;          // the number of the next mapped file
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103e7fac;          // the number of the next mapped file
 
 char *FMapFile(wchar_t *name, unsigned *size, unsigned length, unsigned offset);
 void LtcgCachePolicy(unsigned, int);
@@ -48,7 +50,7 @@ void LtcgAddToMappedILByteCount(unsigned);
 
 static __forceinline int NextId()
 {
-    return g_103e7fac++;
+    return g_103e7fac.value++;
 }
 
 // @ 0x100fd800 forced 0,1,2,3,4,5,6,8,11,12,7,20,22,24,25,26,27,28,29,31,32,33,34,30/9,10,13,14,15,16,17,18,19,21,23; frame align on

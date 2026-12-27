@@ -29,17 +29,17 @@ public:
 template AccessControlled<char, ValidateNoWorkerWrite>::AccessControlled();
 
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
-extern unsigned g_103e6fe8;
+extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103e6fe8;
 void CoffSpillIfilesToTmpFiles();
 
 // @ 0x1011cb60 forced 0,2,1; speed on
 void IFileUpdateCurUsed(tagIFILE *file, unsigned bytes)
 {
     file->size += bytes;
-    g_103e6fe8 += bytes;
+    g_103e6fe8.value += bytes;
     if (!Ltcg.value)
         return;
-    if (g_103e6fe8 > 150000000)
+    if (g_103e6fe8.value > 150000000)
         CoffSpillIfilesToTmpFiles();
 }
 

@@ -78,7 +78,8 @@ struct ThreadBlock {
 __declspec(thread) ThreadBlock tls_0;
 
 extern const TupleType g_103fa2b4;                // 32 bytes of float
-extern const TupleType g_103fa2f4, g_103fa2f8;    // the packed types of a whole vector: float, double
+extern TupleType g_103fa2f8;
+extern TupleType g_103fa2f4;    // the packed types of a whole vector: float, double
 
 Tuple *PpSsaFindDef(Tuple *t, Tuple **def);
 int PpSsaIsMemLeaf(Tuple *t, long *offset);

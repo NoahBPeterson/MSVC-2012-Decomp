@@ -245,7 +245,9 @@ class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> WpaBUPass;
 namespace TypeSystem { int DoTypeOptimizations(); }
 
-extern const TupleType g_103e8168, g_103e816c, g_103e8170;     // an int, nothing, and a pointer
+extern TupleType g_103e8170;
+extern TupleType g_103e816c;
+extern TupleType g_103e8168;     // an int, nothing, and a pointer
 
 void MscTypeIntrinArgs(Tuple *t);
 Tuple *CgiIntrin(tagFUNC *func, Tuple *t);

@@ -24,9 +24,14 @@ struct TLSSTATE {
     int field_11560;
 };
 extern __declspec(thread) TLSSTATE tls_0;
-extern void *g_103e73b8;
-extern int g_103fa1b0;
-extern int g_103fa22c;
+
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+struct tagSYMBOL;
+extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> Eentry_list;
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
+extern AccessControlled<int, ValidateNoWorkerWrite> PogoPagePacker;
 void ResetContext() throw();
 unsigned __int64 LtcgInlClassify() throw();
 void InlInitLtcgSetting(unsigned __int64) throw();
@@ -49,13 +54,13 @@ void RunAfterBottomUpPass() throw();
 void WpaPrePass()
 {
     tagSYMLIST *list = 0;
-    if (!g_103e73b8)
+    if (!((void *)Eentry_list.value))
         return;
     WarningMap warnings(*tls_0.warnings);
     int saved = tls_0.field_11560;
     ResetContext();
     InlInitLtcgSetting(LtcgInlClassify());
-    if (g_103fa1b0 == 2 && g_103fa22c == 1)
+    if (PogoMasterFlag.value == 2 && PogoPagePacker.value == 1)
         LayoutCreateGraph();
     ECGInitializeBeforeWpaPrePass();
     enop_v();

@@ -52,13 +52,15 @@ struct ThreadState {                // in this file's own link it starts at 0x50
 };
 extern __declspec(thread) ThreadState tls_50;
 extern const TupleType g_103ea52c;
-extern const TupleType g_103f3884, g_103f3888, g_103f388c;
+extern TupleType g_103f388c;
+extern TupleType g_103f3888;
+extern TupleType g_103f3884;
 static __forceinline bool IsPow2(unsigned x)
 {
     return (x & (x - 1)) == 0;
 }
 
-extern int g_10002820[];            // per-index enregistration results
+extern const int g_10002820[42];            // per-index enregistration results
 unsigned char __fastcall TyMdCanEnReg(TupleType type);
 
 // The callees, kept as calls: the whole-program build knows from their bodies which registers and which memory a call

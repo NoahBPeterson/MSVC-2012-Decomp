@@ -56,7 +56,9 @@ template<int Pool, class T> class BTree {
 public:
     T *Find(unsigned index);
 };
-extern BTree<10, tagCOFF_SYM> *g_103e6fe4;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<BTree<10, tagCOFF_SYM> *, ValidateNoWorkerWrite> g_103e6fe4;
 
 template<int Pool, class T>
 __forceinline T *BTree<Pool, T>::Find(unsigned index)
@@ -109,7 +111,7 @@ __forceinline int CCOFFSym::ExternalQueryInterface(const _GUID *iid, void **out)
 // @ 0x1017c450 forced 0,3,4,5,6,8,9,10,11,12,15,16,18,19,21,23,24,29,30,31,32,17,7,20,22/1,2,13,14,25,26,27,28
 long __stdcall CCOFF::XCOFFSymTabRO::GetCOFFSymRO(unsigned long index, ICOFFSymRO **out)
 {
-    tagCOFF_SYM *record = g_103e6fe4->Find(index);
+    tagCOFF_SYM *record = g_103e6fe4.value->Find(index);
     CCOFFSym *object = new (InPlace) CCOFFSym;
     if (!object)
         return 0x8007000e;

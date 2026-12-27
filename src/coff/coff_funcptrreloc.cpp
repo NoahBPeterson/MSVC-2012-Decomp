@@ -41,7 +41,9 @@ struct TLSSTATE {
     int wvmOffsets;             // 0x123ec
 };
 extern __declspec(thread) TLSSTATE tls_8;
-extern unsigned long g_103f99b4;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<unsigned long, ValidateNoWorkerWrite> WvmFuncPtrRelocsKey;
 tagSYMBOL *symlook(unsigned long, tagMOD *);
 tagSYMBOL *new_assocseg(tagSYMBOL *, tagSYMBOL *, int);
 void coff_setsection(tagSYMBOL *);
@@ -64,9 +66,9 @@ void coff_funcptrreloc(tagSYMBOL *func, tagSYMBOL *target, int kind, unsigned fl
 {
     tagSYMBOL *seg;
     if (func->field_4b == 7)
-        seg = new_assocseg(func, symlook(g_103f99b4, State()->module), 5);
+        seg = new_assocseg(func, symlook(WvmFuncPtrRelocsKey.value, State()->module), 5);
     else
-        seg = symlook(g_103f99b4, State()->module);
+        seg = symlook(WvmFuncPtrRelocsKey.value, State()->module);
     coff_setsection(seg);
     if (State()->wvmOffsets)
         coff_fixWvmoffset(0, target, 0, 0, 1);

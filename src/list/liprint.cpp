@@ -11,7 +11,9 @@ struct ThreadState {
 };
 extern __declspec(thread) ThreadState tls_8;
 extern __declspec(thread) tagMOD *tls_850;
-extern bool g_103e7f6d;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<bool, ValidateNoWorkerWrite> g_103e7f6d;
 extern "C" __declspec(dllimport) int __cdecl _vsnprintf_s(char *, unsigned, unsigned, const char *, va_list);
 extern "C" __declspec(dllimport) int __cdecl vfprintf(_iobuf *, const char *, va_list);
 extern "C" __declspec(dllimport) void __cdecl free(void *);
@@ -25,7 +27,7 @@ int __cdecl LiPrint(const char *format, ...)
     int count;
     va_list args;
     ThreadState *state = &tls_8;
-    if (state && state->deferred && g_103e7f6d) {
+    if (state && state->deferred && g_103e7f6d.value) {
         char *heap = 0;
         char *text = buffer;
         int size = 0x200;

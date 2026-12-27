@@ -1,39 +1,21 @@
 // Initialisers of globlopt.obj's tuple types (class and size in one word). Neither the functions nor
 // their globals have public names, so both carry their addresses.
-extern int g_103e7908, g_103e78fc, g_103e7910, g_103e7904, g_103e7900, g_103e790c;
+#include "startup.h"
 
 // @ 0x10256da0 exact
-void sub_10256da0()
-{
-    g_103e7908 = 0x1004;
-}
+TupleType g_103e7908(TY_SIGNED, 4);
 
 // @ 0x10256db0 exact
-void sub_10256db0()
-{
-    g_103e78fc = 0x1008;
-}
+TupleType g_103e78fc(TY_SIGNED, 8);
 
 // @ 0x10256dc0 exact
-void sub_10256dc0()
-{
-    g_103e7910 = 0x1001;
-}
+TupleType g_103e7910(TY_SIGNED, 1);
 
 // @ 0x10256dd0 exact
-void sub_10256dd0()
-{
-    g_103e7904 = 0x2004;
-}
+TupleType g_103e7904(TY_UNSIGNED, 4);
 
 // @ 0x10256de0 exact
-void sub_10256de0()
-{
-    g_103e7900 = 0x2008;
-}
+TupleType g_103e7900(TY_UNSIGNED, 8);
 
 // @ 0x10256df0 exact
-void sub_10256df0()
-{
-    g_103e790c = 0x8000;
-}
+TupleType g_103e790c(TY_VOID, 0);

@@ -82,7 +82,8 @@ __declspec(thread) ThreadBlock tls_0;
 
 extern const TupleType g_103e7370, g_103e736c, g_103e7368;     // the 16-byte vector types
 extern const TupleType g_103e8184, g_103e8188, g_103e818c;     // the same in this object
-extern const TupleType g_103e8168, g_103e8198;                 // int, and a byte
+extern const TupleType g_103e8198;
+extern TupleType g_103e8168;                 // int, and a byte
 
 unsigned long LoMoveOpcode(TupleType type);
 unsigned long LoMOVorLEA(Tuple *leaf);

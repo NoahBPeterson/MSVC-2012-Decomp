@@ -86,23 +86,26 @@ long LoadALinkLibrary(HINSTANCE__ **module)
 struct IALink : ClrUnknown {
     virtual long __stdcall Init(ClrUnknown *, void *) = 0;
 };
-extern IALink *g_103f9984;
-extern HINSTANCE__ *g_103f9988;
-extern ClrUnknown *g_103fa950;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<IALink *, ValidateNoWorkerWrite> g_103f9984;
+extern AccessControlled<HINSTANCE__ *, ValidateNoWorkerWrite> g_103f9988;
+struct IMetaUnknown;
+extern IMetaUnknown *g_103fa950;
 __declspec(noreturn) void __cdecl fatal(int, ...);
 void IMetaUnloadALink();
 
 // @ 0x1013dd20 forced 0,3,6,8,1,5,4,2,7; shrinkwrap off
 void IMetaLoadALink()
 {
-    if (LegacyActivationShim::LoadLibraryShim(L"alink.dll", 0, 0, &g_103f9988) < 0)
+    if (LegacyActivationShim::LoadLibraryShim(L"alink.dll", 0, 0, &g_103f9988.value) < 0)
         fatal(108, L"alink.dll");
     typedef long (__stdcall *Create)(const _GUID &, IALink **);
-    Create create = (Create)GetProcAddress(g_103f9988, "CreateALink");
-    long hr = create(IID_IALink, &g_103f9984);
+    Create create = (Create)GetProcAddress(g_103f9988.value, "CreateALink");
+    long hr = create(IID_IALink, &g_103f9984.value);
     if (hr < 0)
         fatal(102, hr);
-    hr = g_103f9984->Init(g_103fa950, 0);
+    hr = g_103f9984.value->Init(((ClrUnknown *)g_103fa950), 0);
     if (hr < 0) {
         IMetaUnloadALink();
         fatal(102, hr);

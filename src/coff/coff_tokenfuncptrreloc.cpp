@@ -21,7 +21,9 @@ static __forceinline tagMOD *Module()
     __assume(state != 0);
     return state->module;
 }
-extern unsigned long g_103f99b4;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<unsigned long, ValidateNoWorkerWrite> WvmFuncPtrRelocsKey;
 tagSYMBOL *symlook(unsigned long, tagMOD *);
 tagSYMBOL *new_assocseg(tagSYMBOL *, tagSYMBOL *, int);
 void coff_setsection(tagSYMBOL *);
@@ -37,9 +39,9 @@ void coff_tokenfuncptrreloc(tagSYMBOL *func, tagSYMBOL *target, int kind, unsign
 {
     tagSYMBOL *seg;
     if (func->field_4b == 7)
-        seg = new_assocseg(func, symlook(g_103f99b4, Module()), 5);
+        seg = new_assocseg(func, symlook(WvmFuncPtrRelocsKey.value, Module()), 5);
     else
-        seg = symlook(g_103f99b4, Module());
+        seg = symlook(WvmFuncPtrRelocsKey.value, Module());
     coff_setsection(seg);
     coff_fixup(0, target, 3);
     long delta = func->offset - target->offset;

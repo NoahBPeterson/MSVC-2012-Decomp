@@ -28,15 +28,17 @@ template<class T> struct VectorEntry {
     T value;
     tagSYMBOL *symbol;
 };
-extern VectorEntry<tagXMMVALTYPE> *g_103e800c;
-extern VectorEntry<tagYMMVALTYPE> *g_103e8014;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<VectorEntry<tagXMMVALTYPE> *, ValidateNoWorkerWrite> g_103e800c;
+extern AccessControlled<VectorEntry<tagYMMVALTYPE> *, ValidateNoWorkerWrite> g_103e8014;
 
 // Keep separate releases on success and failure, as in the two original walks.
 // @ 0x100f4f00 forced 0,3,1,2,5,6,7,8,9,13,4,10,11,12; frame align pad; conv ??0AutoReadLock@@QAE@PAVrwlock@@PADH@Z dead=2,3
 tagSYMBOL *MscIsXmmConst(tagSYMBOL *symbol, tagXMMVALTYPE *value)
 {
     AutoReadLock guard(global_symtab_lock, 0, 0);
-    for (VectorEntry<tagXMMVALTYPE> *p = g_103e800c; p; p = p->next) {
+    for (VectorEntry<tagXMMVALTYPE> *p = g_103e800c.value; p; p = p->next) {
         if (symbol == p->symbol) {
             if (value)
                 *value = p->value;
@@ -52,7 +54,7 @@ tagSYMBOL *MscIsXmmConst(tagSYMBOL *symbol, tagXMMVALTYPE *value)
 tagSYMBOL *MscIsYmmConst(tagSYMBOL *symbol, tagYMMVALTYPE *value)
 {
     AutoReadLock guard(global_symtab_lock, 0, 0);
-    for (VectorEntry<tagYMMVALTYPE> *p = g_103e8014; p; p = p->next) {
+    for (VectorEntry<tagYMMVALTYPE> *p = g_103e8014.value; p; p = p->next) {
         if (symbol == p->symbol) {
             if (value)
                 *value = p->value;
@@ -79,8 +81,8 @@ void MscAddVectorConstSsr(unsigned char *data, tagSYMBOL *symbol, int size)
 {
     AutoWriteLock guard(global_symtab_lock, 0, 0);
     if (size == 32)
-        addVector(g_103e8014, data, symbol);
+        addVector(g_103e8014.value, data, symbol);
     else
-        addVector(g_103e800c, data, symbol);
+        addVector(g_103e800c.value, data, symbol);
     guard.release();
 }

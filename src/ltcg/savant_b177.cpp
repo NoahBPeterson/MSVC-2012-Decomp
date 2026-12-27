@@ -4,10 +4,12 @@
 #include <string.h>
 #pragma intrinsic(strlen)
 
-extern int g_103e7f8c;      // mbyte tracing enabled
+      // mbyte tracing enabled
 
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e7f8c;
 extern AccessControlled<int, ValidateNoWorkerWrite> DirectivesAreUTF8;
 
 void __fastcall LtcgWriteMbyte(const char *, int);
@@ -16,13 +18,13 @@ bool __stdcall IsMSILSymbol(const char *);
 
 // The body is here because the one-file LTCG link needs it to propagate the constants of the call in
 // LtcgDirective into it (pos = 0, count = 3); with it the call passes only the string.
-extern char *g_103e7f88;
+extern AccessControlled<char *, ValidateNoWorkerWrite> g_103e7f88;
 __declspec(noinline) void __fastcall LtcgPatchMbyte(const char *str, int pos, int count)
 {
-    if (g_103e7f8c) {
+    if (g_103e7f8c.value) {
         if (count) {
             do {
-                g_103e7f88[pos] = *str;
+                g_103e7f88.value[pos] = *str;
                 ++pos;
                 ++str;
             } while (--count);
@@ -38,7 +40,7 @@ void __fastcall LtcgDirective(const char *a, char *b, const char *c, int d)
     if (memcmp(a, "/EXPORT:", 9) == 0 && strstr(b, "__t2m@") == b)
         b += 6;
     LtcgWriteMbyte(a, strlen(a));
-    if (g_103e7f8c && !DirectivesAreUTF8.value) {
+    if (g_103e7f8c.value && !DirectivesAreUTF8.value) {
         if (UncStrIsUTF8(a) || UncStrIsUTF8(b) || UncStrIsUTF8(c)) {
             char bom[3] = {'\xef', '\xbb', '\xbf'};
             DirectivesAreUTF8.value = 1;

@@ -75,7 +75,7 @@ struct tagTHREADSTATE {
 __declspec(thread) tagTHREADSTATE tls_0;
 
 unsigned char __fastcall TyMdCanEnReg(TupleType type);
-extern int g_10002820[];
+extern const int g_10002820[42];
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled {
 public:

@@ -1,27 +1,15 @@
 // One-word global initialisers from sym.obj. Neither the functions nor
 // their globals have public names, so both carry their addresses.
-extern unsigned g_103f33a4, g_103f33a8, g_103f33ac, g_103f33b0;
+#include "startup.h"
 
 // @ 0x10294e00 exact
-void sub_10294e00()
-{
-    g_103f33a4 = 0x1004;
-}
+extern const TupleType g_103f33a4; const TupleType g_103f33a4(TY_SIGNED, 4);
 
 // @ 0x10294e10 exact
-void sub_10294e10()
-{
-    g_103f33a8 = 0xc020;
-}
+extern const TupleType g_103f33a8; const TupleType g_103f33a8(TY_VECTOR_FLOAT, 32);
 
 // @ 0x10294e20 exact
-void sub_10294e20()
-{
-    g_103f33ac = 0xd020;
-}
+extern const TupleType g_103f33ac; const TupleType g_103f33ac(TY_VECTOR_DOUBLE, 32);
 
 // @ 0x10294e30 exact
-void sub_10294e30()
-{
-    g_103f33b0 = 0xe020;
-}
+extern const TupleType g_103f33b0; const TupleType g_103f33b0(TY_VECTOR_INT, 32);

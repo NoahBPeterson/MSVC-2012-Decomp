@@ -98,7 +98,7 @@ static __forceinline OptState *State()
 }
 
 extern TupleType g_103e8200;        // the type of a 32-bit offset
-extern unsigned g_103e81f0;         // a TupleType word
+extern TupleType g_103e81f0;         // a TupleType word
 
 enum {
     OPADD = 0x52c,
@@ -264,7 +264,7 @@ Tuple *__fastcall OptInstrExpr(Tuple *t)
         switch (t->kind) {
         case 18:
             if (!tls_0.state.field_123f4 && !InDPStubProcessing() && FPMOperationIsAllowed((FPMOperation)0x1f)
-                && t->type.bits == g_103e81f0)
+                && t->type.bits == g_103e81f0.bits)
                 OptEliminateFloatIntrinCvts(t);
             // fall through
         case 12: case 13: case 14: case 16: case 20:

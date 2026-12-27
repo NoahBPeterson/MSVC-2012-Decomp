@@ -61,11 +61,13 @@ struct tagSYM {
     int field_38;
     Tuple *last;
 };
-extern int g_103e78cc;    // NoCodeGenPass
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 // Whether the leaf is a register or a local variable nobody else can change.
 static __forceinline bool HasSsaLink(Tuple *leaf)
 {
-    if (g_103e78cc) {
+    if (NoCodeGenPass.value) {
         if (leaf->kind == 1)
             return true;
         return leaf->kind == 2 && (((unsigned char *)leaf->sym)[0x44] & 4);

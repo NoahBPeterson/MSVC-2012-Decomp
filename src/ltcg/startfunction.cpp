@@ -7,7 +7,9 @@ struct tagSYMBOL {
     unsigned short ticks;   // 0x60: what the function adds to the tick total
 };
 
-extern unsigned __int64 g_103e7f78;   // the tick total, changed only through the compare-exchange
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<unsigned __int64, ValidateNoWorkerWrite> g_103e7f78;   // the tick total, changed only through the compare-exchange
 
 // @ 0x1019acd0 exact
 void __fastcall LtcgStartFunction(tagSYMBOL *sym)
@@ -15,6 +17,6 @@ void __fastcall LtcgStartFunction(tagSYMBOL *sym)
     __int64 add = (unsigned short)sym->ticks;
     unsigned __int64 old;
     do {
-        old = g_103e7f78;
-    } while (InterlockedCompareExchange64(&g_103e7f78, old + add, old) != old);
+        old = g_103e7f78.value;
+    } while (InterlockedCompareExchange64(&g_103e7f78.value, old + add, old) != old);
 }

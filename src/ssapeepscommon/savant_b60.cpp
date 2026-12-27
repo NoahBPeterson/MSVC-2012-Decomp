@@ -105,9 +105,9 @@ struct ThreadBlock { char pad_0[8]; SsaState state; };
 extern __declspec(thread) ThreadBlock tls_0;
 
 extern const unsigned long long BIT_masks[];
-extern TupleType g_103e7370;
-extern TupleType g_103e736c;
-extern TupleType g_103e7368;
+extern const TupleType g_103e7370;
+extern const TupleType g_103e736c;
+extern const TupleType g_103e7368;
 
 // ---------------------------------------------------------------------------------------------------------------
 // Helpers of the SSA peepholes and of the SSA rename.

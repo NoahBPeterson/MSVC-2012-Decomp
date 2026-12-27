@@ -167,8 +167,10 @@ static __forceinline ThreadState *State()
 }
 
 extern const unsigned __int64 BIT_masks[];
-extern tagSYMBOL *g_103e7a94;
-extern tagSYMBOL *g_103e7a98;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> g_103e7a94;
+extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> g_103e7a98;
 extern "C" __declspec(dllimport) int __cdecl isdigit(int);
 
 char *getmem(unsigned pool, unsigned size);
@@ -571,12 +573,12 @@ void MapPointsAtSets(Tuple *t, unsigned count, unsigned firstIndirect)
 
     tagBV *defined = BvAllocPbv(SymPool);
     defined->pool = SymPool;
-    SbvSetBit(tls_0.state.memoryPas, SSGetPASIndex(g_103e7a94));
-    SbvSetBit(tls_0.state.memoryPas, SSGetPASIndex(g_103e7a98));
-    SbvSetBit(tls_0.state.symbolPas, SSGetPASIndex(g_103e7a94));
-    SbvSetBit(tls_0.state.symbolPas, SSGetPASIndex(g_103e7a98));
-    SbvSetBit(defined, SSGetPASIndex(g_103e7a94));
-    SbvSetBit(defined, SSGetPASIndex(g_103e7a98));
+    SbvSetBit(tls_0.state.memoryPas, SSGetPASIndex(g_103e7a94.value));
+    SbvSetBit(tls_0.state.memoryPas, SSGetPASIndex(g_103e7a98.value));
+    SbvSetBit(tls_0.state.symbolPas, SSGetPASIndex(g_103e7a94.value));
+    SbvSetBit(tls_0.state.symbolPas, SSGetPASIndex(g_103e7a98.value));
+    SbvSetBit(defined, SSGetPASIndex(g_103e7a94.value));
+    SbvSetBit(defined, SSGetPASIndex(g_103e7a98.value));
     tagBV *values = BvAllocPbv(SetPool);
     values->pool = SetPool;
     tagBV *seen = BvAllocPbv(SetPool);

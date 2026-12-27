@@ -34,9 +34,13 @@ struct tagMOD {
     char field_0[0x398];
     unsigned char flags;
 };
-extern int g_103f99b0;
-extern int g_103e7794;
-extern int g_103e78cc;
+
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> FWvmAmbientManaged;
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> RTC_GZFlag;
+extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 #include "accessors.h"
 CHECKED_READ(flags)
 struct ThreadState {
@@ -63,7 +67,7 @@ void WvmMdInitEntry()
 {
     if (tls_0.f_123f4 && !tls_0.f_123f8)
         tls_0.f_123f4 = 0;
-    tls_0.f_12400 = g_103f99b0;
+    tls_0.f_12400 = FWvmAmbientManaged.value;
     if (Read_flags(tls_0.f_dd24) & 0x1000000) {
         if (tls_0.f_123f8) {
             tls_0.f_123f4 = 1;
@@ -87,14 +91,14 @@ void WvmMdInitEntry()
             tls_0.f_dd24->flags &= ~0x1000000;
             tls_0.f_dd24->flags |= 0x800000;
         }
-        if (!g_103e78cc)
+        if (!NoCodeGenPass.value)
             tls_0.f_dd24->flags |= 0x1000000;
     }
     if (tls_0.f_850->flags & 2) {
         tls_0.f_dce0 = 0;
         tls_0.f_dcdc = 0;
         tls_0.f_dcd8 = 0;
-        g_103e7794 = 0;
+        RTC_GZFlag.value = 0;
         tls_0.f_dcd4 = 0;
     }
 }

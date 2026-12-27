@@ -56,9 +56,9 @@ public:
 };
 
 extern const unsigned char TupCCInverse[];
-extern TupleType g_103e8184;
-extern TupleType g_103e8188;
-extern TupleType g_103e818c;
+extern const TupleType g_103e8184;
+extern const TupleType g_103e8188;
+extern const TupleType g_103e818c;
 
 int __fastcall MscQuestionToIntrinsic(Tuple *q, int a, Tuple **out);
 int __fastcall QuesNoJumpsNeeded(Tuple *q);

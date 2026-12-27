@@ -22,8 +22,11 @@ struct tagIFILE {
     tagIFILE *next;
     tagSYMBOL *section;
 };
-extern void *(__fastcall *g_103e6fb4)(unsigned);
-extern tagIFILE *g_103e6fec, *g_103e6ff0;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<void *(__fastcall *)(unsigned), ValidateNoWorkerWrite> g_103e6fb4;
+extern AccessControlled<tagIFILE *, ValidateNoWorkerWrite> g_103e6ff0;
+extern AccessControlled<tagIFILE *, ValidateNoWorkerWrite> g_103e6fec;
 class rwlock;
 extern rwlock *global_symtab_lock;
 template<class T, rwlock *&Lock> class LockedAccess { public: T value; };
@@ -33,7 +36,7 @@ void CoffCheckNumberOfSections(long);
 // @ 0x1011daa0 forced 0,1,2,4/3
 tagIFILE *IfileCreate(int, int deferred, tagSYMBOL *section)
 {
-    tagIFILE *file = (tagIFILE *)g_103e6fb4(sizeof(tagIFILE));
+    tagIFILE *file = (tagIFILE *)g_103e6fb4.value(sizeof(tagIFILE));
     file->section = section;
     if (section) {
         section->file = file;
@@ -42,10 +45,10 @@ tagIFILE *IfileCreate(int, int deferred, tagSYMBOL *section)
     file->size = 0;
     file->tail = 0;
     file->field_8 = 0;
-    if (!g_103e6fec)
-        g_103e6ff0 = file;
-    file->next = g_103e6fec;
-    g_103e6fec = file;
+    if (!g_103e6fec.value)
+        g_103e6ff0.value = file;
+    file->next = g_103e6fec.value;
+    g_103e6fec.value = file;
     CoffCheckNumberOfSections(++NumberOfSections.value);
     return file;
 }

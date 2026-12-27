@@ -9,8 +9,10 @@ enum tagSSR_TYPE {
     SSR_1 = 1, SSR_2 = 2, SSR_4 = 4, SSR_14 = 14, SSR_16 = 16
 };
 
-extern tagIMPORT *g_103ea490; // active aliases
-extern tagIMPORT *g_103ea494; // recycled aliases
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<tagIMPORT *, ValidateNoWorkerWrite> g_103ea490; // active aliases
+extern AccessControlled<tagIMPORT *, ValidateNoWorkerWrite> g_103ea494; // recycled aliases
 extern __declspec(thread) tagSYMLIST *tls_3b8;
 template<class T> T *MscListNew(int, T **);
 void InitFindGlobalReadySymsHelper(tagSYMBOL *);
@@ -46,15 +48,15 @@ tagSSR_TYPE SsrGetKind(tagSYMBOL *sym)
 // @ 0x101acb40 exact
 tagSYMBOL *remove_import(tagSYMBOL *alias)
 {
-    tagIMPORT **link = &g_103ea490;
+    tagIMPORT **link = &g_103ea490.value;
     tagIMPORT *p = *link;
     while (p) {
         tagIMPORT *next = p->next;
         if (p->importsym == alias) {
             *link = next;
             tagSYMBOL *sym = p->sym;
-            p->next = g_103ea494;
-            g_103ea494 = p;
+            p->next = g_103ea494.value;
+            g_103ea494.value = p;
             return sym;
         }
         // Test the successor before advancing both pointers, as in the linked loop.

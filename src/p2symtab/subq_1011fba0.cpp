@@ -56,7 +56,7 @@ template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 template<class T> class InterlockedCounter { public: volatile T value; };
 extern InterlockedCounter<unsigned long> L2Key;
-extern int g_103e81b8;      // resolved entries keep the symbol
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e81b8;      // resolved entries keep the symbol
 tagSYMBOL *symlook(unsigned long key, tagMOD *module);
 
 extern tagSYMBOL *L2Symtab[];
@@ -88,7 +88,7 @@ struct tagSSRMAP {
             mapLock->ReleaseInline();
         } else {
             result = ModL2SymLook(l2Key);
-            if (g_103e81b8) {
+            if (g_103e81b8.value) {
                 symbol = result;
                 key = saved | 0x80000000;
             }

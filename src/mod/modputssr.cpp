@@ -79,7 +79,9 @@ struct tagSSRMAP {
 };
 extern __declspec(thread) void *tls_854;
 extern __declspec(thread) tagSSRMAP *tls_448;
-extern tagMOD *g_103e739c;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 tagSYMBOL *ModPutL2Ssr(tagSYMBOL *);
 char *getmem(unsigned, unsigned);
 template<class T> static __forceinline T *ListNew(int pool, T **freeList)
@@ -112,7 +114,7 @@ tagSYMBOL *ModPutSsr(tagSYMBOL *sym)
         }
     } else {
         int first = 1;
-        for (tls_850 = g_103e739c; tls_850; tls_850 = tls_850->next) {
+        for (tls_850 = ModListHead.value; tls_850; tls_850 = tls_850->next) {
             tls_854 = tls_850->field_4;
             if (first) {
                 sym = ModPutSsr(sym);

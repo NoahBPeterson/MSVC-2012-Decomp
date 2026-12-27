@@ -218,7 +218,7 @@ __declspec(thread) ThreadState tls_0;      // the thread's block
 
 extern TupleType g_103f99c4;
 extern TupleType g_103fa10c;
-extern unsigned short g_103fa134;       // the low half of a TupleType
+extern TupleType g_103fa134;       // the low half of a TupleType
 
 char *getmem(unsigned pool, unsigned size);
 unsigned long MapOpcode(unsigned long opcode);
@@ -418,7 +418,7 @@ void __fastcall WvmFinLowerExcept(tagFUNC *func)
                 else
                     exit = t;
                 t = Tuple::MakeBranch(0x6ae, 0, exit->exitLabel, 0, 0, Tuple::InsertAfter, t);
-                t->field_44 = g_103fa134;
+                t->field_44 = g_103fa134.bits;
             }
             target = Tuple::FindOrMakeAnAdjacentLabel(t);
             SetUsed(target);

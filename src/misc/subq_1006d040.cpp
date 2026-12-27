@@ -19,7 +19,9 @@ struct tagSYM {
     char tail[0x64 - 0x2c];         // sizeof(tagSYM) = 0x64
 };
 extern __declspec(thread) tagSYM *tls_113f4;    // the registers
-extern TupleType g_103e8184, g_103e8188, g_103e818c;
+extern const TupleType g_103e818c;
+extern const TupleType g_103e8188;
+extern const TupleType g_103e8184;
 
 // The original reads the table's address again for every test, hence the volatile. A field reached through an inline
 // function that returns the entry has the operands of its address the other way round (esi + ecx).

@@ -106,7 +106,7 @@ static __forceinline bool IsKind(unsigned char kind, int wanted)
     __assume(copy <= 0x7f);
     return copy == wanted;
 }
-extern const unsigned long g_10001a40[];    // RegAttrib
+extern const unsigned long RegAttrib[];
 int LurInvariantTree(tagLOOP *loop, Tuple *t, int);
 int LurIsInstrInLoop(tagLOOP *loop, Tuple *t);
 // @ 0x100882d0 forced 0,1,2,3,4,5,22,25,26,23,24,28,29,6,7,8,9,10,11,27,12,13,15,19,20,21,14/16,17,18
@@ -131,7 +131,7 @@ int LurIsDoubleIndirLoad(tagLOOP *loop, Tuple *leaf)
                     return !LurInvariantTree(loop, base, 0);
                 if (!(bit & 6) && !(bit & 0x60))
                     return 1;
-                if (base->kind == 1 && base->reg && base->reg->kind == 1 && (g_10001a40[base->reg->number] & 4))
+                if (base->kind == 1 && base->reg && base->reg->kind == 1 && (RegAttrib[base->reg->number] & 4))
                     return 1;
                 Tuple *link = base->prev;
                 if (!link)

@@ -36,8 +36,10 @@ struct tagCILMETASCOPE {
     IMetaDataAssemblyImport *asmimport; // 0x20
 };
 
-extern unsigned short *g_103f9994; // locale buffer
-extern unsigned g_103f9998;        // locale buffer capacity
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> g_103f9994; // locale buffer
+extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103f9998;        // locale buffer capacity
 
 char *getmem(unsigned pool, unsigned size);
 int sub_1013d6d0(const unsigned char *src, unsigned cb, unsigned short *dst);
@@ -64,9 +66,9 @@ unsigned short *IMetaGetStrongAssemblyName(tagCILMETASCOPE *scope, unsigned toke
     unsigned long flags = 0;
     const void *key;
 
-    if (g_103f9994 == 0) {
-        g_103f9994 = (unsigned short *)getmem(0x20, 0x3c);
-        g_103f9998 = 0x1e;
+    if (g_103f9994.value == 0) {
+        g_103f9994.value = (unsigned short *)getmem(0x20, 0x3c);
+        g_103f9998.value = 0x1e;
     }
     ASSEMBLYMETADATA md = {};
 
@@ -74,9 +76,9 @@ unsigned short *IMetaGetStrongAssemblyName(tagCILMETASCOPE *scope, unsigned toke
         scope->asmimport->GetAssemblyProps(token, 0, &cbKey, 0, buf, 0x1000, &cch, &md, &flags);
         cch--;
         if (md.cbLocale != 0) {
-            if (md.cbLocale > g_103f9998)
-                g_103f9994 = (unsigned short *)getmem(0x20, md.cbLocale * 2);
-            md.szLocale = g_103f9994;
+            if (md.cbLocale > g_103f9998.value)
+                g_103f9994.value = (unsigned short *)getmem(0x20, md.cbLocale * 2);
+            md.szLocale = g_103f9994.value;
         } else {
             md.szLocale = 0;
         }
@@ -85,9 +87,9 @@ unsigned short *IMetaGetStrongAssemblyName(tagCILMETASCOPE *scope, unsigned toke
         scope->asmimport->GetAssemblyRefProps(token, 0, &cbKey, buf, 0x1000, &cch, &md, 0, 0, &flags);
         cch--;
         if (md.cbLocale != 0) {
-            if (md.cbLocale > g_103f9998)
-                g_103f9994 = (unsigned short *)getmem(0x20, md.cbLocale * 2);
-            md.szLocale = g_103f9994;
+            if (md.cbLocale > g_103f9998.value)
+                g_103f9994.value = (unsigned short *)getmem(0x20, md.cbLocale * 2);
+            md.szLocale = g_103f9994.value;
         } else {
             md.szLocale = 0;
         }

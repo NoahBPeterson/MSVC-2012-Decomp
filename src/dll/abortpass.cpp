@@ -12,7 +12,7 @@ template<class T, class V> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<void *, ValidateNoWorkerWrite> MainThread;
 extern volatile long AbortInProgress;
-extern void *g_103e7080;    // the event that says that the main thread has stopped
+extern AccessControlled<void *, ValidateNoWorkerWrite> g_103e7080;    // the event that says that the main thread has stopped
 
 enum { TimedOut = 0x102 };
 
@@ -22,18 +22,18 @@ extern "C" void __stdcall AbortCompilerPass(unsigned long)
 {
     if (_InterlockedOr(&AbortInProgress, 1))
         return;
-    g_103e7080 = CreateEventW(0, 1, 0, 0);
-    if (!g_103e7080)
+    g_103e7080.value = CreateEventW(0, 1, 0, 0);
+    if (!g_103e7080.value)
         HardTerminate();
     if (!QueueUserAPC(AbortCompileAPC, MainThread.value, 0))
         HardTerminate();
-    unsigned long result = WaitForSingleObject(g_103e7080, 400);
+    unsigned long result = WaitForSingleObject(g_103e7080.value, 400);
     if (result == TimedOut) {
         WriteMessage("Compiler terminating.  Please wait.");
         for (int i = 0; i < 10; ++i) {
             if (result != TimedOut)
                 break;
-            result = WaitForSingleObject(g_103e7080, 200);
+            result = WaitForSingleObject(g_103e7080.value, 200);
             WriteMessage(".");
         }
         WriteMessage(" Abort complete.\n");

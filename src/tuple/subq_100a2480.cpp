@@ -35,7 +35,7 @@ public:
 };
 extern TupleType g_103f3884, g_103f3888, g_103f388c;    // the three vector types
 
-extern int g_10002820[];                            // per-index enregistration results
+extern const int g_10002820[42];                            // per-index enregistration results
 unsigned char __fastcall TyMdCanEnReg(TupleType type);
 // Stand-ins for the real bodies, as in src/tupleType/subq_100a2ad0.cpp: with them the compiler sees which registers and
 // memory a call leaves alone.

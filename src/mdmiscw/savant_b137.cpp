@@ -160,13 +160,15 @@ struct IfileThread {
 };
 extern __declspec(thread) IfileThread tls_0;
 
-extern void *(__fastcall *g_103e6fb4)(unsigned);
+
 DATABUF *IfileAllocFixedBuf(unsigned long, int);
 extern "C" void *__cdecl memset(void *, int, unsigned);
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<void *(__fastcall *)(unsigned), ValidateNoWorkerWrite> g_103e6fb4;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
-extern unsigned g_103e6fe8;
+extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103e6fe8;
 void __fastcall CoffSpillIfilesToTmpFiles();
 void *p2malloc(unsigned);
 void __fastcall IFileUpdateCurUsed(tagIFILE *, unsigned);
@@ -237,7 +239,7 @@ void __fastcall IfilePutNbytes(const char *p, unsigned n, int fill)
             cap = 0x1f4;
         if (cap <= n)
             cap = n;
-        buf = (DATABUF *)g_103e6fb4(sizeof(DATABUF));
+        buf = (DATABUF *)g_103e6fb4.value(sizeof(DATABUF));
         if (cap) {
             buf->buf = (char *)p2malloc(cap);
             buf->cap = cap;
@@ -250,7 +252,7 @@ void __fastcall IfilePutNbytes(const char *p, unsigned n, int fill)
     BufPutNbytes(buf, p, n, fill);
     UpdateCheckSum(buf, n);
     file->size += n;
-    g_103e6fe8 += n;
-    if (Ltcg.value && g_103e6fe8 > 0x8f0d180)
+    g_103e6fe8.value += n;
+    if (Ltcg.value && g_103e6fe8.value > 0x8f0d180)
         CoffSpillIfilesToTmpFiles();
 }

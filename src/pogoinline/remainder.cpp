@@ -26,7 +26,9 @@ struct tagMOD {
 };
 struct TLSSTATE { char field_0[0xdc48]; unsigned long blocks; };
 extern __declspec(thread) TLSSTATE tls_8;
-extern tagBLOCKLIST *g_103fa220;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<tagBLOCKLIST *, ValidateNoWorkerWrite> g_103fa220;
 
 unsigned long FbvNextEx(tagBV *, tagFBVNEXTPOS *);
 void FbvMinus(tagBV *, tagBV *);
@@ -87,13 +89,13 @@ tagBLOCKLIST *PogoInlinePruneRmdr(tagFLOWGRAPH *graph, tagBV *shape, tagBV *rema
             if (FbvTestBit(remainder, first->number))
                 break;
             PogoInlinePruneArcsFromShape(first, shape);
-            ReleaseNext(entries, g_103fa220);
+            ReleaseNext(entries, g_103fa220.value);
         }
         for (tagBLOCKLIST *entry = entries; entry && entry->next; entry = entry->next) {
             tagBLOCK *block = entry->next->block;
             if (!FbvTestBit(remainder, block->number)) {
                 PogoInlinePruneArcsFromShape(block, shape);
-                ReleaseNext(entry->next, g_103fa220);
+                ReleaseNext(entry->next, g_103fa220.value);
             }
         }
     }

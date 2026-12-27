@@ -202,14 +202,24 @@ public:
         return index;
     }
 };
-extern BTree<10, tagCOFF_VIRTSECT> *g_103e6fdc;
-extern BTree<10, tagCOFF_SYM> *g_103e6fe4;
-extern BTree<10, tagSTRINGTABLEITEM> *g_103e6fcc;
-extern tagSTRINGTABLEITEM *g_103e6fd4;
-extern void *(__fastcall *g_103e6fb4)(unsigned);
+
+
+
+
+
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<BTree<10, tagCOFF_SYM> *, ValidateNoWorkerWrite> g_103e6fe4;
+class ValidateNoWorkerWrite;
+extern AccessControlled<BTree<10, tagCOFF_VIRTSECT> *, ValidateNoWorkerWrite> g_103e6fdc;
+class ValidateNoWorkerWrite;
+extern AccessControlled<tagSTRINGTABLEITEM *, ValidateNoWorkerWrite> g_103e6fd4;
+class ValidateNoWorkerWrite;
+extern AccessControlled<BTree<10, tagSTRINGTABLEITEM> *, ValidateNoWorkerWrite> g_103e6fcc;
+class ValidateNoWorkerWrite;
+extern AccessControlled<void *(__fastcall *)(unsigned), ValidateNoWorkerWrite> g_103e6fb4;
 class SymbolEmission {
 public:
     static AccessControlled<bool, ValidateNoWorkerWrite> DeferSymbolEmission;
@@ -300,20 +310,20 @@ static __forceinline char *SymbolName(tagSYMBOL *sym)
 // CoffAllocSTI, inlined.
 static __forceinline tagSTRINGTABLEITEM *AllocString(unsigned long *index)
 {
-    *index = g_103e6fcc->Count();
+    *index = g_103e6fcc.value->Count();
     // String table indices start at one. Allocate another page every 512 items.
     if ((*index & 511) == 1)
-        g_103e6fd4 = (tagSTRINGTABLEITEM *)getmem(4, 512 * sizeof(tagSTRINGTABLEITEM));
-    g_103e6fcc->Append(g_103e6fd4);
-    return g_103e6fd4++;
+        g_103e6fd4.value = (tagSTRINGTABLEITEM *)getmem(4, 512 * sizeof(tagSTRINGTABLEITEM));
+    g_103e6fcc.value->Append(g_103e6fd4.value);
+    return g_103e6fd4.value++;
 }
 
 // CoffEmitSymbol, inlined.
 static __forceinline unsigned long EmitSymbol(char *name, long section, unsigned char storage, unsigned long value,
                                               unsigned short type, tagSYMBOL *sym)
 {
-    tagCOFF_SYM *entry = (tagCOFF_SYM *)g_103e6fb4(sizeof(tagCOFF_SYM));
-    SymbolRecord *record = (SymbolRecord *)g_103e6fb4(sizeof(SymbolRecord));
+    tagCOFF_SYM *entry = (tagCOFF_SYM *)g_103e6fb4.value(sizeof(tagCOFF_SYM));
+    SymbolRecord *record = (SymbolRecord *)g_103e6fb4.value(sizeof(SymbolRecord));
     record->value = value;
     record->storageClass = storage;
     if (section == 0)
@@ -321,7 +331,7 @@ static __forceinline unsigned long EmitSymbol(char *name, long section, unsigned
     else if (section == -1)
         entry->section = -1;
     else
-        entry->section = g_103e6fdc->FindLocked(section)->physical->index;
+        entry->section = g_103e6fdc.value->FindLocked(section)->physical->index;
     record->auxCount = 0;
     record->type = type;
     int length = strlen(name);
@@ -339,7 +349,7 @@ static __forceinline unsigned long EmitSymbol(char *name, long section, unsigned
     entry->record = record;
     entry->kind = 3;
     entry->symbol = sym;
-    unsigned long index = g_103e6fe4->Append(entry);
+    unsigned long index = g_103e6fe4.value->Append(entry);
     if (sym)
         RemoveOrPatchReloc(sym, index, 1, 0);
     return index;

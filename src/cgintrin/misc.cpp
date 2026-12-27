@@ -4,7 +4,8 @@
 
 CHECKED_READ(field_22)
 
-extern unsigned g_103fa5bc, g_103fa5d8, g_103fa5dc, g_103fa5e4;
+extern unsigned g_103fa5bc , g_103fa5d8, g_103fa5e4;
+extern TupleType g_103fa5dc;
 extern __declspec(thread) int tls_dcf4;
 
 // @ 0x1024a350 forced conv ?MakePhysRegTmpReg@Tuple@@SIPAV1@KVTupleType@@@Z dead=0
@@ -16,7 +17,7 @@ Tuple *CgiExpandXtest(Tuple *instr, Tuple **args)
     Tuple *t = Tuple::MakeInstrNoSrc(0x4f4, *(TupleType *)&g_103fa608, reg, Tuple::InsertBefore, instr);
     // The new instruction is recorded on the temporary register's symbol.
     *(void **)((char *)reg->field_24 + 0x18) = t;
-    return Tuple::MakeUnary(0x27b, *(TupleType *)&g_103fa5dc, instr->dst, reg, Tuple::InsertBefore, instr);
+    return Tuple::MakeUnary(0x27b, *(TupleType *)&g_103fa5dc.bits, instr->dst, reg, Tuple::InsertBefore, instr);
 }
 
 // @ 0x1024ec20 exact

@@ -81,7 +81,9 @@ struct tagCALLGRAPHNODE {
     union { unsigned flags; struct { unsigned char field_fc; unsigned char field_fd; unsigned char field_fe; }; };
 };
 #pragma pack(pop)
-extern int g_103fa1d4;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> PogoInlineThreshold;
 tagPOGODATASET *PogoPrepAllocateDataSet(tagCALLGRAPHNODE *, unsigned long);
 void PogoPrepComputeStaticLiveInstCG(tagCALLGRAPHNODE *);
 int PogoInlineDecisionsFunc(tagCALLGRAPHNODE *, tagCALLGRAPHNODE *, tagPOGODATASET *, tagPOGODATASET *, int, int, tagBV *);
@@ -94,15 +96,15 @@ void PogoInlineDecisions(tagCALLGRAPHNODE *node)
     PogoNodeData *data;
     unsigned size;
     int limit;
-    if (g_103fa1d4 == 50) {
+    if (PogoInlineThreshold.value == 50) {
         data = node->data;
         size = data->size;
         limit = (int)(size * 11.0);
         if (limit < 100)
             limit = 100;
     } else {
-        double threshold = g_103fa1d4;
-        float ratio = (float)((double)g_103fa1d4 / 50.0);
+        double threshold = PogoInlineThreshold.value;
+        float ratio = (float)((double)PogoInlineThreshold.value / 50.0);
         int least = (int)(ratio * 100.0);
         data = node->data;
         size = data->size;

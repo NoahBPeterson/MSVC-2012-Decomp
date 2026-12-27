@@ -33,7 +33,9 @@ struct ThreadBlock {
     ListState state;
 };
 extern __declspec(thread) ThreadBlock tls_0;
-extern TupleType g_103e7370, g_103e736c, g_103e7368;
+extern const TupleType g_103e7370;
+extern const TupleType g_103e736c;
+extern const TupleType g_103e7368;
 
 int __cdecl LiPrint(const char *, ...);
 void LiPrintBeSym(tagSYM *);

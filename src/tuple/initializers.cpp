@@ -1,33 +1,18 @@
 // One-word global initialisers from tuple.obj. Neither the functions nor
 // their globals have public names, so both carry their addresses.
-extern int g_103f3870, g_103f3878, g_103f3880, g_103f387c, g_103f3874;
+#include "startup.h"
 
 // @ 0x10294f60 exact
-void sub_10294f60()
-{
-    g_103f3870 = 0x9000;
-}
+TupleType g_103f3870(TY_9, 0);
 
 // @ 0x10294f70 exact
-void sub_10294f70()
-{
-    g_103f3878 = 0x1004;
-}
+TupleType g_103f3878(TY_SIGNED, 4);
 
 // @ 0x10294f80 exact
-void sub_10294f80()
-{
-    g_103f3880 = 0x3004;
-}
+TupleType g_103f3880(TY_POINTER, 4);
 
 // @ 0x10294f90 exact
-void sub_10294f90()
-{
-    g_103f387c = 0x2004;
-}
+TupleType g_103f387c(TY_UNSIGNED, 4);
 
 // @ 0x10294fa0 exact
-void sub_10294fa0()
-{
-    g_103f3874 = 0x8000;
-}
+TupleType g_103f3874(TY_VOID, 0);

@@ -108,7 +108,7 @@ static __forceinline bool IsKind(unsigned char kind, int wanted)
     __assume(copy <= 0x7f);
     return copy == wanted;
 }
-extern const unsigned long g_10001a40[];    // RegAttrib
+extern const unsigned long RegAttrib[];
 
 struct PhaseState {
     char field_0[0x35c];
@@ -164,7 +164,7 @@ void LurInsertOnePrefetch(Tuple *t, tagLOOP *loop, int distance)
         for (Tuple *leaf = list[i]->src; leaf; leaf = leaf->next) {
             if (!IsRegOrSym(leaf) && !IsMemory(leaf))
                 continue;
-            if (leaf->kind == 1 && leaf->reg && leaf->reg->kind == 1 && (g_10001a40[leaf->reg->number] & 4))
+            if (leaf->kind == 1 && leaf->reg && leaf->reg->kind == 1 && (RegAttrib[leaf->reg->number] & 4))
                 continue;
             Tuple *link = leaf->prev;               // the definition that reaches the leaf
             if (!link)

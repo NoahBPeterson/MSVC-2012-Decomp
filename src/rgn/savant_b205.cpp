@@ -109,7 +109,7 @@ extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern AccessControlled<int, ValidateNoWorkerWrite> OptRef;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 extern AccessControlled<CallGraph *, ValidateNoWorkerWrite> CallGraphInstance;
-extern tagCALLGRAPHCALLSITE *g_103e5f4c;
+extern AccessControlled<tagCALLGRAPHCALLSITE *, ValidateNoWorkerWrite> g_103e5f4c;
 
 
 // The thread's state from the offset where this file's own variables start in a whole-program link.
@@ -201,7 +201,7 @@ void __fastcall CgBuildCallGraph()
                     tagCALLGRAPHEDGE *edge = CgAddCallEdgeInteral(node, sym, 0);
                     if (edge) {
                         tagCALLGRAPHCALLSITE *site =
-                            MscListNew<tagCALLGRAPHCALLSITE>(0x1e, &g_103e5f4c);
+                            MscListNew<tagCALLGRAPHCALLSITE>(0x1e, &g_103e5f4c.value);
                         site->next = edge->callSites;
                         edge->callSites = site;
                         site->position = (unsigned short)index;

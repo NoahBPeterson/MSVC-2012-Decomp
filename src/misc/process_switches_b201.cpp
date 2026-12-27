@@ -110,21 +110,63 @@ extern Switch Synchronous_EH, ASynchronous_EH, CodeInComdat, BGIChecks, LibSrchF
 extern NumberSwitch ExtNamLen;
 extern NameSwitch MnUnmRatioFileName, CluiPath, Basename, Obj_name, PDBName, PogoFilename, DiagnosticMutexHandleName;
 // Switches without a public name.
-extern int g_103e8070, g_103e8074, g_103e8078, g_103e807c, g_103e8080, g_103e8084, g_103e8088, g_103e808c,
-    g_103e8090, g_103e8094, g_103e8098, g_103e809c, g_103e80a0, g_103e80a4, g_103e80a8, g_103e80ac, g_103e80b0,
-    g_103e80b4, g_103e80b8, g_103e80bc, g_103e80c0, g_103e80c4, g_103e80c8, g_103e80d0, g_103e80d4, g_103e80d8,
-    g_103e80dc, g_103e80e0, g_103e80e4, g_103e80e8, g_103e80f8, g_103e80fc, g_103e8120, g_103e8124, g_103e8128,
-    g_103e812c, g_103e8130, g_103e8134, g_103e8148, g_103e814c, g_103e8150, g_103e8154;
-extern int g_103e801c, g_103e8030, g_103e8034;      // a precompiled header, program database or winmd map is given
-extern unsigned short *g_103e80f4;                  // the listing file, and the letters that say what goes into it
-extern unsigned short *g_103e80f0;
-extern unsigned short *g_103e80ec;                  // the source file
-extern unsigned short *g_103e803c, *g_103e8044, *g_103e8040, *g_103e8038;   // the profile, one name for each use of it
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e8154;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e8150;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e814c;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e8148;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e8134;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e8130;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e812c;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e8128;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e8124;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e8120;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e80fc;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e80f8;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e80e8;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e80e4;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e80e0;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e80dc;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e80d8;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e80d4;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e80d0;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e80c8;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e80c4;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e80c0;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e80bc;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e80b8;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e80b4;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e80b0;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e80ac;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e80a8;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e80a4;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e80a0;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e809c;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e8098;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e8094;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e8090;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e808c;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e8088;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e8084;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e8080;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e807c;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e8078;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e8074;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e8070;
+extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> g_103e8034;
+extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> g_103e8030;
+extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> g_103e801c;      // a precompiled header, program database or winmd map is given
+extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> g_103e80f4;                  // the listing file, and the letters that say what goes into it
+extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> g_103e80f0;
+extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> g_103e80ec;                  // the source file
+extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> g_103e8044;
+extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> g_103e8040;
+extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> g_103e803c;
+extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> g_103e8038;   // the profile, one name for each use of it
 struct LIST { void *head; };
 extern LIST CIl_List;
 
 struct cmdtab;
-extern const cmdtab g_102f9928[];
+extern cmdtab g_102f9928[188];
 unsigned short *__cdecl nextword();
 void MscProcessPchMap();
 void MscProcessPdbMap();
@@ -133,10 +175,10 @@ char *getmem(unsigned pool, unsigned size);
 __declspec(noreturn) void __cdecl fatal(int, ...);
 // Stand-ins for callees that live elsewhere: the link sees which of their arguments nobody reads, and passes the first
 // ones in registers.
-extern unsigned short *g_103f9894;
+extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> g_103f9894;
 __declspec(noinline) int crack_cmd(const cmdtab *, unsigned short *word, unsigned short *(__cdecl *)(), int)
 {
-    g_103f9894 = word;
+    g_103f9894.value = word;
     return word != 0;
 }
 extern unsigned short *g_102fa364;
@@ -155,10 +197,10 @@ __declspec(noinline) void ArchExtensionSupport::SetArchSupport(tagCPUIDENUM cpu,
 {
     field_4 = cpu;
 }
-extern int g_103f9890;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103f9890;
 __declspec(noinline) void __cdecl SetDiagnosticMutex(unsigned short *name)
 {
-    g_103f9890 = name != 0;
+    g_103f9890.value = name != 0;
 }
 
 // @ 0x100f8ea0 forced 0,1,2,4,6,8,9,10,12,14,15,16,17,19,21,23,25,26,29,31,32,33,34,35,36,38,40,41,43,45,46,57,59,62,72,74,79,80,82,84,85,47,49,51,53,55,56,60,5,7,37,42,44,48,50,52,54,73/3,11,13,18,20,22,24,27,28,30,39,61,63,64,65,66,67,68,69,70,71,75,76,77,78,58,81,83; frame align pad+callee; swap 277; reg t1183 ecx; reg ?MainMod@@3UtagMOD@@A$14 edx; reg t1184 ecx; reg t1185 ecx; order 0 21 < 22 < 23 < 24 < 25 < 26 < 19; order 21 18 < 12
@@ -169,60 +211,60 @@ void MscProcessSwitches()
     unsigned unknownWords[0x200] = { 0 };
     unsigned short (&unknown)[0x400] = (unsigned short (&)[0x400])unknownWords;
     memset(&MainMod, 0, sizeof MainMod);
-    // Placing g_103e80e8 = 1 before g_103e80bc = -1 lets the constant-1 setup (xor/inc edi) precede add esp, 0xc and
-    // or [g_103e80bc], -1; order 0 in docs/forced/100f8ea0.txt restores the store after g_103e80e4 = 0.
-    g_103e80e8 = 1;
-    g_103e80bc = -1;
-    g_103e80fc = 0;
-    g_103e80f8 = 0;
-    g_103e80f0 = 0;
-    g_103e80f4 = 0;
-    g_103e80e0 = 0;
-    g_103e80e4 = 0;
-    g_103e814c = 0;
-    g_103e80c8 = 0;
+    // Placing g_103e80e8.value = 1 before g_103e80bc.value = -1 lets the constant-1 setup (xor/inc edi) precede add esp, 0xc and
+    // or [g_103e80bc.value], -1; order 0 in docs/forced/100f8ea0.txt restores the store after g_103e80e4.value = 0.
+    g_103e80e8.value = 1;
+    g_103e80bc.value = -1;
+    g_103e80fc.value = 0;
+    g_103e80f8.value = 0;
+    g_103e80f0.value = 0;
+    g_103e80f4.value = 0;
+    g_103e80e0.value = 0;
+    g_103e80e4.value = 0;
+    g_103e814c.value = 0;
+    g_103e80c8.value = 0;
     Synchronous_EH = 0;
     ASynchronous_EH = 0;
     CodeInComdat = 0;
-    g_103e8150 = 3;
-    g_103e80d0 = 0;
-    g_103e80d4 = 0;
+    g_103e8150.value = 3;
+    g_103e80d0.value = 0;
+    g_103e80d4.value = 0;
     BGIChecks = 0;
-    g_103e8070 = 0;
-    g_103e8074 = 0;
-    g_103e8078 = 0;
-    g_103e8154 = 0;
-    g_103e807c = 0;
-    g_103e8080 = 0;
-    g_103e8084 = 0;
+    g_103e8070.value = 0;
+    g_103e8074.value = 0;
+    g_103e8078.value = 0;
+    g_103e8154.value = 0;
+    g_103e807c.value = 0;
+    g_103e8080.value = 0;
+    g_103e8084.value = 0;
     LibSrchFlg = 1;
-    g_103e80dc = 0;
-    g_103e80d8 = 0;
+    g_103e80dc.value = 0;
+    g_103e80d8.value = 0;
     CodeBasedStrings = 0;
     ExtNamLen = 0x101e;
     ForceVC6Debug = 0;
-    g_103e80b0 = 6;
+    g_103e80b0.value = 6;
     EpilogUnwind = 0;
-    g_103e8088 = 0;
-    g_103e808c = 0;
-    g_103e8090 = 0;
-    g_103e8094 = 0;
-    g_103e8098 = 0;
-    g_103e809c = 0;
-    g_103e80a0 = 0;
-    g_103e80a4 = 1;
-    g_103e80b8 = 1;
+    g_103e8088.value = 0;
+    g_103e808c.value = 0;
+    g_103e8090.value = 0;
+    g_103e8094.value = 0;
+    g_103e8098.value = 0;
+    g_103e809c.value = 0;
+    g_103e80a0.value = 0;
+    g_103e80a4.value = 1;
+    g_103e80b8.value = 1;
     MnUnmRatioFileName = 0;
     CluiPath = 0;
-    g_103e8120 = 0;
-    g_103e8124 = 0;
-    g_103e8128 = 0;
-    g_103e812c = 0;
-    g_103e80a8 = 1;
-    g_103e8130 = 0;
-    g_103e8134 = 0;
+    g_103e8120.value = 0;
+    g_103e8124.value = 0;
+    g_103e8128.value = 0;
+    g_103e812c.value = 0;
+    g_103e80a8.value = 1;
+    g_103e8130.value = 0;
+    g_103e8134.value = 0;
     TypedIL = 0;
-    g_103e8148 = 0;
+    g_103e8148.value = 0;
     LibLd = 0;
     LibL = 0;
     LibTd = 0;
@@ -239,11 +281,11 @@ void MscProcessSwitches()
             break;
         if (result == 6)
             wcsncpy_s(unknown, g_102fa364, (size_t)-1);
-        if (g_103e801c)
+        if (g_103e801c.value)
             MscProcessPchMap();
-        if (g_103e8030)
+        if (g_103e8030.value)
             MscProcessPdbMap();
-        if (g_103e8034)
+        if (g_103e8034.value)
             MscProcessWinmdMap();
     } while (result);
     if (unknown[0])
@@ -253,31 +295,31 @@ void MscProcessSwitches()
 
     check_filename(Basename, 0x104);
     check_filename(Obj_name, 0x104);
-    check_filename(g_103e80f4, 0x104);
-    if (g_103e80ec) {
-        unsigned short *name = g_103e80ec;
-        g_103e80ec = (unsigned short *)getmem(5, 0x208);
-        _wfullpath(g_103e80ec, name, 0x104);
+    check_filename(g_103e80f4.value, 0x104);
+    if (g_103e80ec.value) {
+        unsigned short *name = g_103e80ec.value;
+        g_103e80ec.value = (unsigned short *)getmem(5, 0x208);
+        _wfullpath(g_103e80ec.value, name, 0x104);
     }
-    check_filename(g_103e80ec, 0x104);
+    check_filename(g_103e80ec.value, 0x104);
     check_filename(PDBName, 0x104);
 
-    if (g_103e8134)
-        g_103e8130 = 0;
+    if (g_103e8134.value)
+        g_103e8130.value = 0;
     PogoNoMDSThunks = PogoNoMDSThunks | FPogoKmode;
     if (!PogoDisableCompletely) {
-        if (g_103e803c) {
-            PogoFilename = g_103e803c;
+        if (g_103e803c.value) {
+            PogoFilename = g_103e803c.value;
             PogoMasterFlag = 2;
-        } else if (g_103e8044) {
-            PogoFilename = g_103e8044;
+        } else if (g_103e8044.value) {
+            PogoFilename = g_103e8044.value;
             PogoMasterFlag = 2;
             PogoIncrementalAllowed = 1;
-        } else if (g_103e8040) {
-            PogoFilename = g_103e8040;
+        } else if (g_103e8040.value) {
+            PogoFilename = g_103e8040.value;
             FPogoOverride = 1;
-        } else if (g_103e8038) {
-            PogoFilename = g_103e8038;
+        } else if (g_103e8038.value) {
+            PogoFilename = g_103e8038.value;
             PogoMasterFlag = 1;
         }
         check_filename(PogoFilename, 0x104);
@@ -287,47 +329,47 @@ void MscProcessSwitches()
     if (CIl_List.head)
         Ltcg = 1;
 
-    MainMod.listing = g_103e80f8;
-    MainMod.listingName = g_103e80f4;
-    MainMod.flag394_5 = g_103e80fc;
-    MainMod.flag394_7 = g_103e80e8;
-    MainMod.flag394_10 = g_103e80e4;
-    MainMod.flag398_6 = g_103e814c;
-    MainMod.flag394_11 = g_103e80e0;
-    MainMod.flag394_12 = g_103e80c8;
+    MainMod.listing = g_103e80f8.value;
+    MainMod.listingName = g_103e80f4.value;
+    MainMod.flag394_5 = g_103e80fc.value;
+    MainMod.flag394_7 = g_103e80e8.value;
+    MainMod.flag394_10 = g_103e80e4.value;
+    MainMod.flag398_6 = g_103e814c.value;
+    MainMod.flag394_11 = g_103e80e0.value;
+    MainMod.flag394_12 = g_103e80c8.value;
     MainMod.onlySynchronousEh = Synchronous_EH && !ASynchronous_EH;
     MainMod.asynchronousEh = ASynchronous_EH;
     MainMod.codeInComdat = CodeInComdat;
-    MainMod.flag394_16 = g_103e80d0;
-    MainMod.flag394_17 = g_103e80d4;
+    MainMod.flag394_16 = g_103e80d0.value;
+    MainMod.flag394_17 = g_103e80d4.value;
     MainMod.bgiChecks = BGIChecks;
     BGIEnabled = BGIEnabled || BGIChecks;
     MainMod.librarySearch = LibSrchFlg;
     MainMod.objectName = Obj_name;
-    MainMod.sourceName = g_103e80ec;
+    MainMod.sourceName = g_103e80ec.value;
     MainMod.codeBasedStrings = CodeBasedStrings;
     MainMod.externalNameLength = ExtNamLen;
     MainMod.newDebugInfo = !ForceVC6Debug;
     if (PogoMasterFlag)
-        g_103e80bc = 2;
-    MainMod.field_34c = g_103e80bc;
-    MainMod.field_350 = g_103e80c0;
+        g_103e80bc.value = 2;
+    MainMod.field_34c = g_103e80bc.value;
+    MainMod.field_350 = g_103e80c0.value;
     MainMod.field_354 = TypedIL;
-    if (g_103e80b0 == 7)
+    if (g_103e80b0.value == 7)
         MainMod.arch.SetArchSupport((tagCPUIDENUM)7, 0);
-    else if (g_103e80b0 == 5)
+    else if (g_103e80b0.value == 5)
         MainMod.arch.SetArchSupport((tagCPUIDENUM)5, 0);
     else
         MainMod.arch.SetArchSupport((tagCPUIDENUM)4, 0);
 
-    MainMod.flag394_30 = g_103e8088;
-    int flag398_15 = !g_103e808c;
+    MainMod.flag394_30 = g_103e8088.value;
+    int flag398_15 = !g_103e808c.value;
     __assume(flag398_15 <= 1);
-    MainMod.flag398_16 = g_103e8090;
-    MainMod.flag398_20 = g_103e8094;
-    MainMod.flag398_21 = g_103e8098;
-    MainMod.flag398_22 = g_103e809c;
-    MainMod.flag398_23 = g_103e80a0;
+    MainMod.flag398_16 = g_103e8090.value;
+    MainMod.flag398_20 = g_103e8094.value;
+    MainMod.flag398_21 = g_103e8098.value;
+    MainMod.flag398_22 = g_103e809c.value;
+    MainMod.flag398_23 = g_103e80a0.value;
     MainMod.flag398_15 = flag398_15;
     if (LtcgModule) {
         if (!LtcgModule->flag398_15)
@@ -341,25 +383,25 @@ void MscProcessSwitches()
         if (LtcgModule->flag398_23 > 0)
             MainMod.flag398_23 = LtcgModule->flag398_23;
     }
-    MainMod.flag398_7 = g_103e8070;
-    MainMod.flag398_8 = g_103e8074;
-    MainMod.flag398_9 = g_103e8078;
-    MainMod.flag398_10 = g_103e807c;
-    MainMod.flag398_11 = g_103e8080;
-    MainMod.flag398_12 = g_103e8084;
-    MainMod.flag398_13 = g_103e80a4;
-    MainMod.flag398_14 = g_103e8154;
-    MainMod.flag394_25 = g_103e80a8;
-    MainMod.flag394_26 = g_103e80ac;
-    MainMod.field_35c = g_103e8150;
+    MainMod.flag398_7 = g_103e8070.value;
+    MainMod.flag398_8 = g_103e8074.value;
+    MainMod.flag398_9 = g_103e8078.value;
+    MainMod.flag398_10 = g_103e807c.value;
+    MainMod.flag398_11 = g_103e8080.value;
+    MainMod.flag398_12 = g_103e8084.value;
+    MainMod.flag398_13 = g_103e80a4.value;
+    MainMod.flag398_14 = g_103e8154.value;
+    MainMod.flag394_25 = g_103e80a8.value;
+    MainMod.flag394_26 = g_103e80ac.value;
+    MainMod.field_35c = g_103e8150.value;
     MainMod.homeParams = FHomeParams;
-    MainMod.flag394_28 = g_103e80b4;
+    MainMod.flag394_28 = g_103e80b4.value;
     MainMod.epilogUnwind = EpilogUnwind;
-    MainMod.flag394_31 = g_103e80b8;
+    MainMod.flag394_31 = g_103e80b8.value;
     MainMod.targetWinRt = TargetWinRT;
     MainMod.noNativeMetadata = NoNativeMetadata;
 
-    if (g_103e80c4) {
+    if (g_103e80c4.value) {
         MainMod.listingName = 0;
     } else {
         if (LtcgModule && LtcgModule->listing) {
@@ -368,15 +410,15 @@ void MscProcessSwitches()
             MainMod.listSource = LtcgModule->listSource;
             MainMod.listB = LtcgModule->listB;
             MainMod.listU = LtcgModule->listU;
-        } else if (g_103e80f0) {
+        } else if (g_103e80f0.value) {
             MainMod.listing = 1;
-            if (wcspbrk(g_103e80f0, L"cC"))
+            if (wcspbrk(g_103e80f0.value, L"cC"))
                 MainMod.listCode = 1;
-            if (wcspbrk(g_103e80f0, L"sS"))
+            if (wcspbrk(g_103e80f0.value, L"sS"))
                 MainMod.listSource = 1;
-            if (wcspbrk(g_103e80f0, L"bB"))
+            if (wcspbrk(g_103e80f0.value, L"bB"))
                 MainMod.listB = 1;
-            if (wcspbrk(g_103e80f0, L"uU"))
+            if (wcspbrk(g_103e80f0.value, L"uU"))
                 MainMod.listU = 1;
         }
         if (MainMod.listingName) {
@@ -394,21 +436,21 @@ void MscProcessSwitches()
         MainMod.flag394_0 = MainMod.listing | MainMod.listCode;
     }
 
-    MainMod.probes = g_103e80d8 | g_103e80dc << 1 | MainMod.flag398_11 << 2;
+    MainMod.probes = g_103e80d8.value | g_103e80dc.value << 1 | MainMod.flag398_11 << 2;
     if (MainMod.probes)
         UserProbe_Flag = 1;
-    MainMod.field_388_3 = !g_103e8128;
-    if (g_103e8128) {
+    MainMod.field_388_3 = !g_103e8128.value;
+    if (g_103e8128.value) {
         FWvmSafe = 1;
-        g_103e8120 = 1;
+        g_103e8120.value = 1;
     }
-    MainMod.flag398_0 = g_103e8120;
-    MainMod.flag398_1 = g_103e8124;
-    MainMod.flag398_2 = g_103e812c;
+    MainMod.flag398_0 = g_103e8120.value;
+    MainMod.flag398_1 = g_103e8124.value;
+    MainMod.flag398_2 = g_103e812c.value;
     MainMod.field_330 = 0;
     MainMod.field_334 = 0;
     MainMod.field_338 = 0;
-    MainMod.flag398_4 = g_103e8130;
-    MainMod.flag398_5 = g_103e8148;
+    MainMod.flag398_4 = g_103e8130.value;
+    MainMod.flag398_5 = g_103e8148.value;
     SetDiagnosticMutex(Ltcg ? 0 : (unsigned short *)DiagnosticMutexHandleName);
 }

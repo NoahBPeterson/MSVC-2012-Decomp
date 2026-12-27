@@ -38,7 +38,9 @@ struct TLSSTATE {
     int pasEnabled;
 };
 extern __declspec(thread) TLSSTATE tls_8;
-extern int g_103f99a4;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 unsigned MscGetSrcPasIndex(Tuple *);
 static __forceinline int IsKind(unsigned char kind, int wanted)
 {
@@ -49,7 +51,7 @@ unsigned CgiGetSrcPasIndex(Tuple *t)
 {
     TLSSTATE *state = &tls_8;
     __assume(state != 0);
-    if (!state->pasEnabled || g_103f99a4)
+    if (!state->pasEnabled || FWvmSafe.value)
         return 0;
     unsigned char kind = t->kind;
     if (kind != 0x12)

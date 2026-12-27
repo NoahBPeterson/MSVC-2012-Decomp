@@ -4,7 +4,11 @@ struct tagBV { void *head; unsigned char pool; };
 struct tagSBVNEXTPOS { unsigned state[3]; };
 struct tagL2SYMTAB { tagSYMBOL *buckets[0x4000]; };
 extern tagL2SYMTAB L2Symtab;
-extern tagBV *g_103e728c, *g_103e7290, *g_103e7294, *g_103e72a0;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern tagBV *g_103e7290, *g_103e7294;
+extern AccessControlled<tagBV *, ValidateNoWorkerWrite> g_103e72a0;
+extern AccessControlled<tagBV *, ValidateNoWorkerWrite> g_103e728c;
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvOr(tagBV *, tagBV *);
 void SbvFree(tagBV *);
@@ -30,7 +34,7 @@ int ECGInvasionAnalysisProcessInvadingCall(Tuple *call, tagBV *invading, tagBV *
         tagSYMBOL *symbol = Tuple::GetCallFeSym(call);
         tagRICHTYPE *type;
         if (symbol) {
-            if (SbvTestAndSetBit(g_103e728c, symbol->id))
+            if (SbvTestAndSetBit(g_103e728c.value, symbol->id))
                 return 1;
             type = symbol->type;
         } else {
@@ -79,11 +83,11 @@ void ECGAddThrowType(tagFUNC *, tagRICHTYPE *type)
 // @ 0x101360f0 forced 0,2,3,9,4,8,10,11,5,6,7/1; frame align pad
 void ECGCompleteEntryPointList()
 {
-    tagBV *entries = g_103e72a0;
+    tagBV *entries = g_103e72a0.value;
     if (!entries) {
         entries = BvAllocPbv(AnalysisPool);
         entries->pool = AnalysisPool;
-        g_103e72a0 = entries;
+        g_103e72a0.value = entries;
     }
     ECGInitializeExternalOutParameters(entries);
     // Signed bucket comparison as in mod/symbol_walks.cpp.

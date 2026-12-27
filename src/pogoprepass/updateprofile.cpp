@@ -73,7 +73,8 @@ void PogoPrepWriteLinearFlowInlinees(tagCALLGRAPHNODE *, tagPOGODATASET *);
 void PogoPrepWritePartialInlinee(tagCALLGRAPHNODE *, tagPOGODATASET *);
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoInlineThreshold;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoSpeedThreshold;
-extern void *g_103fa244;                    // the header of the database
+struct ProfileSummary;
+extern AccessControlled<ProfileSummary *, ValidateNoWorkerWrite> g_103fa244;                    // the header of the database
 extern char *g_103fa258;                    // the stream of counts
 extern tagPGDVALUEDATARECORD *g_103fa25c;   // the stream of values
 
@@ -132,7 +133,7 @@ void PogoPrepUpdateProfile()
     PgdDataSet *dataSets = 0;
     tagCALLGRAPHNODE *node;                 // not set before the first function
 
-    PogoDbStreamReplace(STREAM_FUNCTIONS, g_103fa244, 0x58);
+    PogoDbStreamReplace(STREAM_FUNCTIONS, ((void *)g_103fa244.value), 0x58);
     if (PogoIncrementalAllowed.value) {
         for (PgdFunction *function = PogoDbReadFunction(0); function; function = PogoDbReadFunction(function)) {
             if (function)

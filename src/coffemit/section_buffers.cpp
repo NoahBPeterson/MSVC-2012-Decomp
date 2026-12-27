@@ -65,7 +65,9 @@ public:
         return *slot;
     }
 };
-extern BTree<10, tagCOFF_VIRTSECT> *g_103e6fdc;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<BTree<10, tagCOFF_VIRTSECT> *, ValidateNoWorkerWrite> g_103e6fdc;
 unsigned long IfileSize(tagIFILE *);
 DATABUF *IfileAllocFixedBuf(unsigned long, int);
 void *p2malloc(unsigned);
@@ -75,7 +77,7 @@ void CoffEmitRelocationCommon(_IMAGE_RELOCATION *, tagSYMBOL *, unsigned long, u
 // @ 0x1011b0b0 forced 0,3,4,5,6,8,1,2,7
 long CoffSetSection(long index)
 {
-    tagCOFF_VIRTSECT *section = g_103e6fdc->FindLocked(index);
+    tagCOFF_VIRTSECT *section = g_103e6fdc.value->FindLocked(index);
     if (!section || !(section->flags & 2))
         return 0;
     long previous = tls_58e8;
@@ -91,9 +93,9 @@ unsigned long CoffGetOffset(long index)
     tagCOFF_VIRTSECT *section;
     if (!index) {
         section = tls_58e4;
-        g_103e6fdc->Find(tls_58e8);
+        g_103e6fdc.value->Find(tls_58e8);
     } else {
-        section = g_103e6fdc->Find(index);
+        section = g_103e6fdc.value->Find(index);
     }
     if (!section)
         assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0x74a);

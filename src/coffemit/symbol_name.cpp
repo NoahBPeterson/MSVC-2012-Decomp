@@ -38,7 +38,9 @@ public:
         return *slot;
     }
 };
-extern BTree<10, tagSTRINGTABLEITEM> *g_103e6fcc;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<BTree<10, tagSTRINGTABLEITEM> *, ValidateNoWorkerWrite> g_103e6fcc;
 struct CoffSymbol {
     union {
         char text[8];
@@ -68,7 +70,7 @@ int CoffGetSymName(void *handle, char **out)
     }
     CoffSymbol *record = sym->record;
     if (!record->longName.zero) {
-        tagSTRINGTABLEITEM *item = g_103e6fcc->FindLocked(record->longName.index);
+        tagSTRINGTABLEITEM *item = g_103e6fcc.value->FindLocked(record->longName.index);
         *out = item->text;
         return item->size;
     }

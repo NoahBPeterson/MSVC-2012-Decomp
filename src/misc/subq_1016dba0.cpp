@@ -118,7 +118,8 @@ struct ThreadBlock { char field_0[8]; char state[sizeof(ThreadState)]; };
 __declspec(thread) ThreadBlock tls_0;
 static __forceinline ThreadState &State() { return *(ThreadState *)tls_0.state; }
 
-extern const TupleType g_103e8168, g_103e8194;      // the 4-byte and the 8-byte integer
+extern const TupleType g_103e8194;
+extern TupleType g_103e8168;      // the 4-byte and the 8-byte integer
 
 // The compiler's own conversion of a floating-point constant. Its marker is in fmath/fmrt_r4.cpp, where the body reads
 // `value` as volatile; without that this function comes out the same.

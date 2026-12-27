@@ -1,6 +1,7 @@
 // One-word global initialisers from typeSysBuild.obj: each clears the
 // wrapped global it names. The functions carry their addresses.
-class ValidateNoWorkerWrite {};
+#include "startup.h"
+
 struct tagBV;
 struct tagRICHTYPE;
 template <int Pool, class T> class UTCPoolAllocator {
@@ -16,10 +17,6 @@ template <class T, class A> class vector {};
 }
 typedef std::vector<tagRICHTYPE *, UTCPoolAllocator<0x22, tagRICHTYPE *> > TypeTable;
 typedef std::unordered_map<unsigned int, tagRICHTYPE *, std::hash<unsigned int>, std::equal_to<unsigned int>, UTCPoolAllocator<0x25, std::pair<unsigned int, tagRICHTYPE *> > > PrimitiveTypeMap;
-template <class T, class V> class AccessControlled {
-public:
-    volatile T value;
-};
 namespace TypeSystem {
 class Builder;
 class LookupContext {
@@ -34,37 +31,19 @@ extern AccessControlled<TypeTable *, ValidateNoWorkerWrite> typeTable;
 }
 
 // @ 0x10294e60 exact
-void sub_10294e60()
-{
-    TypeSystem::LookupContext::primitiveTI2TypeMap.value = 0;
-}
+AccessControlled<PrimitiveTypeMap *, ValidateNoWorkerWrite> TypeSystem::LookupContext::primitiveTI2TypeMap;
 
 // @ 0x10294e70 exact
-void sub_10294e70()
-{
-    TypeSystem::SymbolRichTypesPopulated.value = 0;
-}
+AccessControlled<int, ValidateNoWorkerWrite> TypeSystem::SymbolRichTypesPopulated;
 
 // @ 0x10294e80 exact
-void sub_10294e80()
-{
-    TypeSystem::builder.value = 0;
-}
+AccessControlled<TypeSystem::Builder *, ValidateNoWorkerWrite> TypeSystem::builder;
 
 // @ 0x10294e90 exact
-void sub_10294e90()
-{
-    TypeSystem::conflictingTypeIDs.value = 0;
-}
+AccessControlled<tagBV *, ValidateNoWorkerWrite> TypeSystem::conflictingTypeIDs;
 
 // @ 0x10294ea0 exact
-void sub_10294ea0()
-{
-    TypeSystem::sawVirtualFunction.value = 0;
-}
+AccessControlled<int, ValidateNoWorkerWrite> TypeSystem::sawVirtualFunction;
 
 // @ 0x10294eb0 exact
-void sub_10294eb0()
-{
-    TypeSystem::typeTable.value = 0;
-}
+AccessControlled<TypeTable *, ValidateNoWorkerWrite> TypeSystem::typeTable;

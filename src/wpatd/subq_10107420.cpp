@@ -71,7 +71,7 @@ class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag, Ltcg;
 extern const unsigned long RegAttrib[];
-extern tagWPACONSTINFO *g_103f985c;                     // what is known of each SSA name's value
+extern AccessControlled<tagWPACONSTINFO *, ValidateNoWorkerWrite> g_103f985c;                     // what is known of each SSA name's value
 
 int MscNumActualParameters(Tuple *);
 int MscNumFormalParameters(tagSYMBOL *);
@@ -170,7 +170,7 @@ static __forceinline Tuple *DefOf(tagSYM *sym)
 }
 static __forceinline tagWPACONSTINFO *Constants()
 {
-    auto &constants = g_103f985c;
+    auto &constants = g_103f985c.value;
     __assume(&constants != 0);
     return constants;
 }
@@ -180,7 +180,7 @@ static __forceinline bool HasKnownConst(Tuple *dst, unsigned &number)
     if (!(IsVariable(dst) || IsMemory(dst)) || IsMachineReg(dst))
         return false;
     number = SsaNumber(dst);
-    return number && g_103f985c[number].kind != 0;
+    return number && g_103f985c.value[number].kind != 0;
 }
 
 // @ 0x10107420 forced 0,1,2,3,41,90,4,5,7,8,9,40,10,11,12,15,38,39,42,43,44,45,47,48,50,51,52,54,55,56,57,58,59,60,61,65,66,67,68,89,16,17,18,19,21,23,24,25,26,37,62,63,64,69,86,87,88,70,71,72,74,75,77,78,79,81,82,83,85,46~,13,14,27,28,36,29,30,31,32,33,34,35,84,73~,6,22/49,53,76,80,20; frame align pad; reg t1151#1 eax; reg t1121#1 eax; prio t1135 last; corder _listed$1 < _list$1 < _constants$1; slot _dst$1 -20; slot tv1135 -20; prio _count$1 50; reg _count$1#1 dh
@@ -212,8 +212,8 @@ void WpaCollectCallConstParamInfo(tagFUNC *func, Tuple *call, tagSYMBOL *sym)
                 Tuple *dst = def->dst;
                 unsigned number;
                 if (((1 << dst->kind) & 0x66) && !IsMachineReg(dst) && (number = SsaNumber(dst)) != 0 &&
-                    info[index].value.kind == g_103f985c[number].kind) {
-                    if (!WpaEqualConstInfo(&info[index].value, &g_103f985c[number]))
+                    info[index].value.kind == g_103f985c.value[number].kind) {
+                    if (!WpaEqualConstInfo(&info[index].value, &g_103f985c.value[number]))
                         WpaClearConstParamInfo(index, info);
                 } else if (info[index].value.kind == 5) {
                     Tuple *src = def->src;

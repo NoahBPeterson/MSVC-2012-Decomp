@@ -17,7 +17,10 @@ struct ProfileInfo {
     char field_0[0x48];
     __int64 count;                  // 0x48
 };
-extern "C" ProfileInfo *g_103fa244;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+struct ProfileSummary;
+extern AccessControlled<ProfileSummary *, ValidateNoWorkerWrite> g_103fa244;
 
 // In this file's own link the thread state starts at +0x90.
 struct ThreadState {
@@ -62,7 +65,7 @@ void LurUnroll(tagFUNC *func)
 {
     tls_90.hotCount = 0;
     if (tls_90.profileMode == 2) {
-        tls_90.hotCount = g_103fa244->count / 3;
+        tls_90.hotCount = ((ProfileInfo *)g_103fa244.value)->count / 3;
         if (tls_90.hotCount > 1000000)
             tls_90.hotCount = 1000000;
     }

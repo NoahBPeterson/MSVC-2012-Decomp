@@ -9,7 +9,10 @@ template <class T> class WorkQueueBase {
 public:
     void Enqueue(T item);
 };
-extern WorkQueueBase<tagSYMBOL *> *g_103f9840;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+class WorkQueue;
+extern AccessControlled<WorkQueue *, ValidateNoWorkerWrite> g_WorkQueue;
 class MTDependencyGraph {
     int MarkEdgeCompleted(tagSYMBOL *from, tagSYMBOL *to);
 };
@@ -20,6 +23,6 @@ int MTDependencyGraph::MarkEdgeCompleted(tagSYMBOL *, tagSYMBOL *to)
 {
     long left = InterlockedDecrement(&to->pendingEdges);
     if (left == 0)
-        g_103f9840->Enqueue(to);
+        ((WorkQueueBase<tagSYMBOL *> *)g_WorkQueue.value)->Enqueue(to);
     return left;
 }

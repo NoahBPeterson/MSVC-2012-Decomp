@@ -3,7 +3,9 @@
 // build: ltcg
 #include "symtab.h"
 
-extern tagIMPORT *g_103ea490;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<tagIMPORT *, ValidateNoWorkerWrite> g_103ea490;
 
 #pragma pack(push, 1)
 struct UnalignedDword { unsigned long value; };
@@ -17,7 +19,7 @@ __declspec(thread) struct AllTls {
 // A copy of the helper, so the whole-program link can see that its second argument is unused.
 __declspec(noinline) tagSYMBOL *get_nonimport_helper(tagSYMBOL *sym, int)
 {
-    tagIMPORT *p = g_103ea490;
+    tagIMPORT *p = g_103ea490.value;
     if (!p)
         return 0;
     do {

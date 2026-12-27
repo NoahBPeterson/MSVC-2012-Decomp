@@ -206,7 +206,7 @@ struct ThreadState {
     int field_123f4;
 };
 __declspec(thread) ThreadState tls_0;                // the thread's block
-extern const TupleType g_103e78fc;
+extern TupleType g_103e78fc;
 
 unsigned long __fastcall SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos);
 unsigned char __fastcall SbvTestBit(tagBV *bv, unsigned long bit);

@@ -81,9 +81,11 @@ struct tagSYMLISTOFKEYS {
 };
 struct tagL2REPLACEDSYMTAB { tagSYMBOL *buckets[512]; };
 extern tagL2REPLACEDSYMTAB L2ReplacedSymtab;
-extern tagSYMLISTOFKEYS *g_103ea47c;
-extern tagSYMLISTOFKEYS *g_103ea480;
-extern tagSYMKEYLIST *g_103ea484;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerAccess;
+extern AccessControlled<tagSYMLISTOFKEYS *, ValidateNoWorkerAccess> InitRefList;
+extern AccessControlled<tagSYMLISTOFKEYS *, ValidateNoWorkerAccess> InitRefFreeList;
+extern AccessControlled<tagSYMKEYLIST *, ValidateNoWorkerAccess> SymKeyFreeList;
 void ModMarkSymKeyListAsReferenced(tagSYMKEYLIST *);
 tagSYMBOL *ModForeachSsr(tagMOD *);
 void ModDoTransitiveReferenceClosure(tagSYMBOL *, int);
@@ -93,7 +95,7 @@ template<class T> void MscListFreeList(T *, T **);
 // @ 0x10117740 forced 0,4,1,3,2,5,7,6,8,9,19,10,11,18,20,21,22,23,24,12,13,14,15,16,17; conv ?ModDoTransitiveReferenceClosure@@YIXPAUtagSYMBOL@@H@Z dead=1; conv ?ModMarkExtEntryReferenced@@YIXPAUtagSYMBOL@@H@Z dead=1
 void ModTransitiveReferenceClosure()
 {
-    for (tagSYMLISTOFKEYS *l = g_103ea47c; l; l = l->next)
+    for (tagSYMLISTOFKEYS *l = InitRefList.value; l; l = l->next)
         if (l->sym->bits.initState != 1)
             ModMarkSymKeyListAsReferenced(l->keys);
     ModForeachSsr(tls_850);
@@ -108,10 +110,10 @@ void ModTransitiveReferenceClosure()
                 else if ((sym->typeInfo & 0x10000) && (sym->flags36 & 1))
                     ModMarkWeakEntryReferenced(sym, 1);
             }
-    if (g_103ea47c) {
-        for (tagSYMLISTOFKEYS *l = g_103ea47c; l; l = l->next)
-            MscListFreeList(l->keys, &g_103ea484);
-        MscListFreeList((tagSYMKEYLIST *)g_103ea47c, (tagSYMKEYLIST **)&g_103ea480);
-        g_103ea47c = 0;
+    if (InitRefList.value) {
+        for (tagSYMLISTOFKEYS *l = InitRefList.value; l; l = l->next)
+            MscListFreeList(l->keys, &SymKeyFreeList.value);
+        MscListFreeList((tagSYMKEYLIST *)InitRefList.value, (tagSYMKEYLIST **)&InitRefFreeList.value);
+        InitRefList.value = 0;
     }
 }

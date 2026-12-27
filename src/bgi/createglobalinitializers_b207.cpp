@@ -15,9 +15,9 @@ public:
 struct GuardedSymbol { char field_0[0x5d]; unsigned short references; };
 #pragma pack(pop)
 extern tagSYMTAB Symtab0;
-extern long g_103e7988;
-extern tagSYMBOL *g_103e7974;
-extern unsigned g_103e798c;
+extern AccessControlled<long, ValidateNoWorkerWrite> g_103e7988;
+extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> g_103e7974;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e798c;
 char *getmem(unsigned, unsigned);
 tagSYMBOL *CreateInitializerSymbol(char *, tagSYMBOL *, long, unsigned char);
 initil *new_init(INIT_TYPE);
@@ -41,10 +41,10 @@ void CreateGlobalInitializers(_tag_NSYMLIST *list)
 {
     if (!list->count || CheckMode() < 0x8000000 || CheckMode() > 0x18000000)
         return;
-    int number = _InterlockedIncrement(&g_103e7988) - 1;
+    int number = _InterlockedIncrement(&g_103e7988.value) - 1;
     char *name = getmem(4, 0x25);
     sprintf_s(name, 0x25, "%s_%u", "__guard_globals", number);
-    tagSYMBOL *sym = CreateInitializerSymbol(name, g_103e7974, list->count * g_103e798c, (unsigned char)g_103e798c);
+    tagSYMBOL *sym = CreateInitializerSymbol(name, g_103e7974.value, list->count * g_103e798c.value, (unsigned char)g_103e798c.value);
     initil *init = new_init(INIT_0);
     tagSYMLIST *l = list->head;
     *(int *)((char *)init + 0x10) = sym->field_24[1];

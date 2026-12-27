@@ -73,13 +73,15 @@ struct tagSYM {
     unsigned number;                // 0x20
 };
 
-extern tagWPARANGEDESC **g_103f9860;         // WpaSSARangeTab
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<tagWPARANGEDESC **, ValidateNoWorkerWrite> g_103f9860;         // WpaSSARangeTab
 extern const unsigned long RegAttrib[];
 char *__fastcall getmem(unsigned pool, unsigned size);
 
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
-// The bodies of these three tell the link which registers they leave alone and that they don't write g_103f9860.
+// The bodies of these three tell the link which registers they leave alone and that they don't write g_103f9860.value.
 __declspec(noinline) tagWPARANGEPARAMINFO *WpaEntryRangeParamInfo(tagSYMBOL *sym)
 {
     return sym->cg ? sym->cg->ranges : 0;
@@ -114,7 +116,7 @@ void __fastcall WpaTDPrepareFuncForRangePropAnalysis(tagFUNC *f)
 {
     // The table pointer has a local of its own: only the stores into the table can change it.
     tagWPARANGEDESC **tab = (tagWPARANGEDESC **)getmem(0, tls_30.ssaDefOrdinal * 4 + 4);
-    g_103f9860 = tab;
+    g_103f9860.value = tab;
     _ReadWriteBarrier();            // the store stays in front of the read of f->entry
     tagSYMBOL *entry = f->entry;
     tagWPARANGEPARAMINFO *info = WpaEntryRangeParamInfo(entry);
@@ -143,6 +145,6 @@ void __fastcall WpaTDPrepareFuncForRangePropAnalysis(tagFUNC *f)
         if (!ssa)
             continue;
         tab[ssa] = WpaGetRangeParameterInfo(info, pos);
-        tab = g_103f9860;           // the store may have changed it
+        tab = g_103f9860.value;           // the store may have changed it
     }
 }

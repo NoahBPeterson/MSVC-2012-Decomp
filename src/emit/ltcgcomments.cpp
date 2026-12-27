@@ -1,5 +1,7 @@
 struct comment;
-extern void (*g_103e7308)(comment *);
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<void (__fastcall *)(comment *), ValidateNoWorkerWrite> pob_comment;
 void coff_ltcg_comment(comment *c);
 void LtcgWriteMbyte(const char *p, int n);
 void obj_comments(int keep);
@@ -8,9 +10,9 @@ void obj_comments(int keep);
 // @ 0x101abf20 exact
 void obj_ltcg_comments(int keep)
 {
-    void (*saved)(comment *) = g_103e7308;
-    g_103e7308 = coff_ltcg_comment;
+    void (*saved)(comment *) = pob_comment.value;
+    pob_comment.value = coff_ltcg_comment;
     LtcgWriteMbyte("   ", 3);
     obj_comments(keep);
-    g_103e7308 = saved;
+    pob_comment.value = saved;
 }

@@ -2,7 +2,9 @@
 // p2symtab.obj: initializer symbols and the symbol map.
 #include "symtab.h"
 
-extern tagIMPORT *g_103ea490;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<tagIMPORT *, ValidateNoWorkerWrite> g_103ea490;
 extern tagSYMBOL *g_103ea220[0x80];
 
 // @ 0x101e07d0 forced frame align pad
@@ -14,7 +16,7 @@ void SsrRemoveInitializerSyms(tagSYMBOL *sym)
 // @ 0x101e08a0 exact
 tagSYMBOL *get_import_helper(tagSYMBOL *sym, int)
 {
-    tagIMPORT *p = g_103ea490;
+    tagIMPORT *p = g_103ea490.value;
     do {
         if (p->sym == sym)
             return p->importsym;
@@ -26,7 +28,7 @@ tagSYMBOL *get_import_helper(tagSYMBOL *sym, int)
 // @ 0x101e0910 exact
 tagSYMBOL *get_nonimport_helper(tagSYMBOL *sym, int)
 {
-    tagIMPORT *p = g_103ea490;
+    tagIMPORT *p = g_103ea490.value;
     if (!p)
         return 0;
     do {

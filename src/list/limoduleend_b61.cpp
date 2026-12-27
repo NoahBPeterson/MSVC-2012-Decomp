@@ -46,7 +46,7 @@ public:
 };
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 
-extern int g_103e7f64;           // non-zero when a listing is being written
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e7f64;           // non-zero when a listing is being written
 extern __declspec(thread) int tls_854;
 enum tagMEMPOOL;
 void freemem(tagMEMPOOL);
@@ -80,7 +80,7 @@ __forceinline void PrintBuffers(ListBufferSet::iterator it, const ListBufferSet:
 // @ 0x100f5450 forced 0,15/1,2,3,4,5,6,7,8,9,10,11,12,13,14; frame align on; inline ??_GLISTER_BUFFER@@QAEPAXI@Z no; conv ??_GLISTER_BUFFER@@QAEPAXI@Z dead=1; conv ??0?$_Tree_alloc@$0A@U?$_Tree_base_types@PAVLISTER_BUFFER@@V?$UTCPoolAllocator@$07PAVLISTER_BUFFER@@@@@std@@@std@@QAE@ABV?$UTCPoolAllocator@$07PAVLISTER_BUFFER@@@@@Z dead=1; conv ??0?$_Tree_alloc@$0A@U?$_Tree_base_types@U?$pair@QAUtagMOD@@V?$set@PAVLISTER_BUFFER@@UListBufferSorter@1@V?$UTCPoolAllocator@$07PAVLISTER_BUFFER@@@@@std@@@std@@V?$UTCPoolAllocator@$07U?$pair@PAUtagMOD@@V?$set@PAVLISTER_BUFFER@@UListBufferSorter@1@V?$UTCPoolAllocator@$07PAVLISTER_BUFFER@@@@@std@@@std@@@@@std@@@std@@QAE@ABV?$UTCPoolAllocator@$07U?$pair@PAUtagMOD@@V?$set@PAVLISTER_BUFFER@@UListBufferSorter@1@V?$UTCPoolAllocator@$07PAVLISTER_BUFFER@@@@@std@@@std@@@@@Z dead=1
 void LiModuleEnd()
 {
-    if (g_103e7f64) {
+    if (g_103e7f64.value) {
         ListBufferMap buffers;
         tls_989c = LiPrintSegEnd(tls_989c);
         for (tagMOD *mod = ModListHead.value; mod; mod = mod->next) {

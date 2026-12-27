@@ -63,7 +63,9 @@ int SSMarkIsInstantiate(tagSYMBOL *);
 tagBV *BvAllocPbv(tagMEMPOOL);
 tagSYMBOL *putsym(tagSYMTAB *, tagSYMBOL *, PutSymFlags);
 extern tagSYMTAB Symtab0;
-extern tagSYMBOL *g_103e8160;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> MscInitializerDummyFuncSymbol;
 // @ 0x100f1ae0 forced conv ?CanWriteRealValue@BottomUpInformation@@AAE_NXZ dead=0
 void MscMakeDummyFuncSymbol()
 {
@@ -99,5 +101,5 @@ void MscMakeDummyFuncSymbol()
     Read_info(sym)->bui.set_field_8(0);
     Read_info(sym)->bui.set_field_c(0);
     putsym(&Symtab0, sym, PUTSYM_NONE);
-    g_103e8160 = sym;
+    MscInitializerDummyFuncSymbol.value = sym;
 }

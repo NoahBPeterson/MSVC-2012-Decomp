@@ -12,7 +12,7 @@ public:
     volatile T value;
 };
 typedef LockedAccess<tagSYMBOL *, global_symtab_lock> SymbolSlot;
-extern SymbolSlot g_103ea220[0x80];
+extern tagSYMBOL *g_103ea220[0x80];
 
 // Keeps the iterator out of line, as in the original.
 #pragma inline_depth(0)
@@ -20,7 +20,7 @@ extern SymbolSlot g_103ea220[0x80];
 // @ 0x10284af0 exact
 void sub_10284af0()
 {
-    new ((void *)g_103ea220) SymbolSlot[0x80];
+    new ((void *)((tagSYMBOL *)g_103ea220)) SymbolSlot[0x80];
 }
 
 // A second array of another element type and an unknown length: without it the

@@ -23,7 +23,7 @@ struct ITFSTATE {
     unsigned firstIndir;    // 0xec48
 };
 extern __declspec(thread) ITFSTATE tls_0;
-extern const unsigned __int64 g_100013b0[];    // BIT_masks
+extern const unsigned __int64 BIT_masks[64];
 char *getmem(unsigned pool, unsigned size);
 void BuildPASListForIndex(unsigned set, unsigned next);
 // SbvGetNode, inlined: the node that holds the bit, or 0.
@@ -43,7 +43,7 @@ static __forceinline bool TestBit(tagBV *bv, unsigned long bit)
     tagSBV *node = GetNode(bv, bit);
     if (!node)
         return false;
-    return (node->bits & g_100013b0[bit & 63]) != 0;
+    return (node->bits & BIT_masks[bit & 63]) != 0;
 }
 // @ 0x10052670 forced 0,1,4,5,2,3,6,7,9,10,14,15,11,12,13,8
 void BuildPASLists()

@@ -10,7 +10,7 @@ public:
     T value;
 };
 
-extern int g_103e707c;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e707c;
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 extern __declspec(thread) int tls_850;          // flag for printing the warning
 
@@ -20,7 +20,7 @@ int __fastcall OutputToFile(_iobuf *, unsigned short const *);
 // @ 0x101bfd00 forced shrinkwrap off
 int __fastcall DbOutputToFile(_iobuf *file, unsigned short const *s)
 {
-    if (g_103e707c && (ModListHead.value || tls_850))
+    if (g_103e707c.value && (ModListHead.value || tls_850))
         return LiPrintW((unsigned short const *)L"%s", s);
     return OutputToFile(file, s);
 }

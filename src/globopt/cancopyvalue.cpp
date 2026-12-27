@@ -143,7 +143,7 @@ struct CanCopyTls {
 __declspec(thread) CanCopyTls tls_0;
 
 extern const unsigned __int64 BIT_masks[];
-extern int g_10002820[];                            // per type index: whether it can live in a register
+extern const int g_10002820[42];                            // per type index: whether it can live in a register
 
 unsigned char __fastcall TyMdCanEnReg(TupleType type);
 // A short form of the function in src/interf/partialinterf.cpp. Like that one it only reads, and leaves no scratch

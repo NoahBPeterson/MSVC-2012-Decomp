@@ -22,7 +22,9 @@ public:
 };
 extern rwlock *global_symtab_lock;
 struct tagCOFF_SYM { int kind; };
-extern BTree<10, tagCOFF_SYM> *g_103e6fe4;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<BTree<10, tagCOFF_SYM> *, ValidateNoWorkerWrite> g_103e6fe4;
 extern unsigned g_103fa9c8;
 extern unsigned long g_103fa9cc;
 struct ThreadState {
@@ -64,7 +66,7 @@ void *LtcgGetNextCOFFAuxSym(unsigned long index)
     ThreadState *state = &tls_8;
     __assume(state != 0); // Keep the TLS base calculation separate from the store.
     state->field_5918 = -1;
-    if (g_103e6fe4->Find(index)->kind != 2)
+    if (g_103e6fe4.value->Find(index)->kind != 2)
         ++index;
     g_103fa9cc = index;
     return 0;

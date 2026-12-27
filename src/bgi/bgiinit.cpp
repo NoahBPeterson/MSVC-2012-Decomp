@@ -33,17 +33,19 @@ struct tagSYMBOL {
 struct tagMOD { tagMOD *next; void *symtab; char field_8[0x390]; unsigned flags; };
 struct _tag_NSYMLIST { unsigned count; void *head; void *tail; unsigned pool; };
 extern __declspec(thread) void *tls_854;
-extern tagMOD *g_103e739c;
-extern int g_103e794c;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
+extern AccessControlled<int, ValidateNoWorkerWrite> BGIEnabled;
 extern _tag_NSYMLIST g_103e7954;
 extern _tag_NSYMLIST g_103e7964;
 extern int g_103e7994;
 extern char *g_103e7998;
-extern tagSYMBOL *g_103e7974;
-extern tagSYMBOL *g_103e7978;
-extern int g_103e798c;
-extern int g_103e7990;
-extern int g_103e799c;
+extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> g_103e7974;
+extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> g_103e7978;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e798c;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e7990;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e799c;
 bool CompileTargetsClr();
 char *getmem(unsigned, unsigned);
 unsigned long newkey();
@@ -52,8 +54,8 @@ tagSYMBOL *newseg(const char *, char *, unsigned long, int, int);
 void BGIInit()
 {
     if (CompileTargetsClr()) {
-        g_103e794c = 0;
-        for (tagMOD *m = g_103e739c; m; m = m->next) {
+        BGIEnabled.value = 0;
+        for (tagMOD *m = ModListHead.value; m; m = m->next) {
             tls_854 = m->symtab;
             m->flags &= 0x87ffffff;
         }
@@ -70,12 +72,12 @@ void BGIInit()
     g_103e7994 = 0x4a3;
     g_103e7998 = getmem(4, 0x128c);
     unsigned long key = newkey();
-    g_103e7974 = newseg(".ids$x", "CONST", key, 4, 1);
-    g_103e7974->field_47[4] = 0;
-    g_103e7974->alignment = g_103e798c;
+    g_103e7974.value = newseg(".ids$x", "CONST", key, 4, 1);
+    g_103e7974.value->field_47[4] = 0;
+    g_103e7974.value->alignment = g_103e798c.value;
     key = newkey();
-    g_103e7978 = newseg(".fids$x", "CONST", key, 4, 1);
-    g_103e7978->field_47[4] = 0;
-    g_103e7978->alignment = g_103e7990;
-    g_103e799c = 1;
+    g_103e7978.value = newseg(".fids$x", "CONST", key, 4, 1);
+    g_103e7978.value->field_47[4] = 0;
+    g_103e7978.value->alignment = g_103e7990.value;
+    g_103e799c.value = 1;
 }

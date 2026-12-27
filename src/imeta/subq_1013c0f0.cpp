@@ -82,9 +82,10 @@ struct tagFILENAMEMAP;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern AccessControlled<int, ValidateNoWorkerWrite> SearchAltPathForScope;
 extern AccessControlled<tagFILENAMEMAP *, ValidateNoWorkerWrite> WinmdMap;
-extern IMetaDataDispenserEx *g_103fa950;
-extern IALink *g_103f9984;
-extern int g_103f9990;                  // the runtime is version 1: no generics
+struct IMetaUnknown;
+extern IMetaUnknown *g_103fa950;
+extern AccessControlled<IALink *, ValidateNoWorkerWrite> g_103f9984;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103f9990;                  // the runtime is version 1: no generics
 extern "C" const _GUID IID_IMetaDataImport, IID_IMetaDataImport2, MetaDataSetUpdate;
 struct __declspec(uuid("c8e77f39-3604-4fd4-85cf-38bdeb233ad5")) IALink3;
 
@@ -119,23 +120,23 @@ void IMetaOpenImportedScope(tagASSEMBLYLIST *assembly, unsigned short *path)
     assembly->name = 0;
 
     long hr;
-    if (g_103f9990) {
-        hr = g_103fa950->OpenScope(file, flags, IID_IMetaDataImport, (IUnknownBase **)&assembly->scope.import);
+    if (g_103f9990.value) {
+        hr = ((IMetaDataDispenserEx *)g_103fa950)->OpenScope(file, flags, IID_IMetaDataImport, (IUnknownBase **)&assembly->scope.import);
     } else {
         VARIANT update;
         update.vt = VT_UI4;
         update.ulVal = 1;
-        if (g_103fa950->SetOption(MetaDataSetUpdate, &update) < 0)
+        if (((IMetaDataDispenserEx *)g_103fa950)->SetOption(MetaDataSetUpdate, &update) < 0)
             fatal(0x161);
-        hr = g_103fa950->OpenScope(file, flags, IID_IMetaDataImport2, (IUnknownBase **)&assembly->scope.import);
+        hr = ((IMetaDataDispenserEx *)g_103fa950)->OpenScope(file, flags, IID_IMetaDataImport2, (IUnknownBase **)&assembly->scope.import);
     }
     if (hr < 0) {
         if (SearchAltPathForScope.value) {
             file = IMetaGetAlternativeScopeName(file);
-            if (g_103f9990)
-                hr = g_103fa950->OpenScope(file, flags, IID_IMetaDataImport, (IUnknownBase **)&assembly->scope.import);
+            if (g_103f9990.value)
+                hr = ((IMetaDataDispenserEx *)g_103fa950)->OpenScope(file, flags, IID_IMetaDataImport, (IUnknownBase **)&assembly->scope.import);
             else
-                hr = g_103fa950->OpenScope(file, flags, IID_IMetaDataImport2, (IUnknownBase **)&assembly->scope.import);
+                hr = ((IMetaDataDispenserEx *)g_103fa950)->OpenScope(file, flags, IID_IMetaDataImport2, (IUnknownBase **)&assembly->scope.import);
         }
         if (hr < 0) {
             error(0x237, path, ReasonText(hr));
@@ -145,14 +146,14 @@ void IMetaOpenImportedScope(tagASSEMBLYLIST *assembly, unsigned short *path)
 
     if (tls_850->flags_398 & 8) {
         IALink3 *link;
-        hr = g_103f9984->QueryInterface(__uuidof(IALink3), (void **)&link);
+        hr = g_103f9984.value->QueryInterface(__uuidof(IALink3), (void **)&link);
         if (hr < 0)
             fatal(0x66, hr);
         hr = link->ImportFileEx(file, 0, 0, 0x1000, &assembly->scope.file, &assembly->scope.assemblyImport,
                                 &assembly->scope.scopeCount);
         link->Release();
     } else {
-        hr = g_103f9984->ImportFile(file, 0, 0, &assembly->scope.file, &assembly->scope.assemblyImport,
+        hr = g_103f9984.value->ImportFile(file, 0, 0, &assembly->scope.file, &assembly->scope.assemblyImport,
                                     &assembly->scope.scopeCount);
     }
     if (hr < 0) {
@@ -174,8 +175,8 @@ void IMetaOpenImportedScope(tagASSEMBLYLIST *assembly, unsigned short *path)
     ModuleScope *last = 0;
     for (unsigned long i = 0; i < assembly->scope.scopeCount; i++) {
         IMetaDataImport *import;
-        if (g_103f9984->GetScope(0x20000000, assembly->scope.file, i, &import) != 1 && import) {
-            if (!g_103f9990) {
+        if (g_103f9984.value->GetScope(0x20000000, assembly->scope.file, i, &import) != 1 && import) {
+            if (!g_103f9990.value) {
                 IMetaDataImport *import2;
                 import->QueryInterface(IID_IMetaDataImport2, (void **)&import2);
                 import->Release();

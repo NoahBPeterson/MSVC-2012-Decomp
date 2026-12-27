@@ -117,7 +117,7 @@ struct ThreadState {
     int field_12414;
 };
 __declspec(thread) ThreadState tls_0;
-extern const TupleType g_103e7374;                                      // a float of four bytes
+extern TupleType g_103e7374;                                      // a float of four bytes
 extern const TupleType g_103e7378, g_103e737c, g_103e7380, g_103e7384, g_103e7388;
 extern const TupleType g_103e738c, g_103e7390, g_103e7394, g_103e7398;
 extern const unsigned short Expdat_nodeattrib[];

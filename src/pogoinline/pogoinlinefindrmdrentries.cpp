@@ -168,7 +168,9 @@ struct tagCALLGRAPHNODE {
 };
 #pragma pack(pop)
 struct tagSBVNEXTPOS { int field_0[3]; };
-extern tagBLOCKLIST *g_103fa220;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<tagBLOCKLIST *, ValidateNoWorkerWrite> g_103fa220;
 char *getmem(unsigned, unsigned);
 unsigned long SbvCount(tagBV *);
 tagBV *SbvCreateFrom(tagBV *);
@@ -238,7 +240,7 @@ tagBLOCKLIST *PogoInlineFindRmdrEntries(tagFLOWGRAPH *graph, tagPOGODATASET *dat
         tagBLOCK *to = arc->to;
         tagBLOCKLIST *item;
         if (!FbvTestAndSetBit(entries, to->number)) {
-            item = MscListNew<tagBLOCKLIST>(8, &g_103fa220);
+            item = MscListNew<tagBLOCKLIST>(8, &g_103fa220.value);
             item->block = to;
             item->next = list;
             list = item;

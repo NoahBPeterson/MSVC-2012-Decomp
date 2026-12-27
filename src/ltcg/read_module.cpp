@@ -53,8 +53,9 @@ void LtcgReadGlobals(tagMOD *module)
 }
 
 class CLinkData { public: void *AllocBuffer(int); };
-extern int g_103e7f74, g_103e7f8c;
-extern char *g_103e7f88;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e7f8c;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e7f74;
+extern AccessControlled<char *, ValidateNoWorkerWrite> g_103e7f88;
 extern AccessControlled<int, ValidateNoWorkerWrite> DirectivesAreUTF8;
 void obj_add_comments();
 tagSYMBOL *LtcgGetNextSym(tagMOD *);
@@ -70,13 +71,13 @@ void LtcgGetDirectives(void *data, void *module)
     LtcgGetNextSym((tagMOD *)module);
     while (tagSYMBOL *sym = LtcgGetNextSym(0))
         coff_export_comment(sym);
-    g_103e7f74 = 0;
-    g_103e7f8c = 0;
+    g_103e7f74.value = 0;
+    g_103e7f8c.value = 0;
     obj_ltcg_comments(0);
     DirectivesAreUTF8.value = 0;
-    g_103e7f88 = (char *)((CLinkData *)data)->AllocBuffer(g_103e7f74 + 1);
-    g_103e7f74 = 0;
-    g_103e7f8c = 1;
+    g_103e7f88.value = (char *)((CLinkData *)data)->AllocBuffer(g_103e7f74.value + 1);
+    g_103e7f74.value = 0;
+    g_103e7f8c.value = 1;
     obj_ltcg_comments(1);
     LtcgWriteMbyte("", 1);
 }

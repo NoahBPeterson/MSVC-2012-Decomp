@@ -31,8 +31,8 @@ extern AccessControlled<__int64, ValidateNoWorkerWrite> PogoPrepTotalDynInst;
 extern AccessControlled<__int64, ValidateNoWorkerWrite> PogoPrepTotalStaInst;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoSpeedThreshold;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoHotRegionThreshold;
-extern tagCALLGRAPHNODE **g_103fa260;   // the nodes, PogoPrepNodeCount of them
-extern ProfileSummary *g_103fa244;
+extern AccessControlled<tagCALLGRAPHNODE **, ValidateNoWorkerWrite> g_103fa260;   // the nodes, PogoPrepNodeCount of them
+extern AccessControlled<ProfileSummary *, ValidateNoWorkerWrite> g_103fa244;
 extern const char g_1003ce50[];
 
 extern "C" __declspec(dllimport) void __cdecl qsort(void *, unsigned, unsigned, int (__cdecl *)(const void *, const void *));
@@ -47,10 +47,10 @@ void __fastcall PogoPrepDecideSizeSpeed()
     unsigned total = 0;
     unsigned speed = 0;
     unsigned i;
-    qsort(g_103fa260, PogoPrepNodeCount.value, sizeof(tagCALLGRAPHNODE *), FCmpNodeDynInstr);
+    qsort(g_103fa260.value, PogoPrepNodeCount.value, sizeof(tagCALLGRAPHNODE *), FCmpNodeDynInstr);
     __int64 sum = 0;
     for (i = 0; i < PogoPrepNodeCount.value; i++) {
-        tagCALLGRAPHNODE *node = g_103fa260[i];
+        tagCALLGRAPHNODE *node = g_103fa260.value[i];
         node->pgd->rank = i;
         sum += node->pgd->dynInst;
     }
@@ -59,7 +59,7 @@ void __fastcall PogoPrepDecideSizeSpeed()
     __int64 hotLimit = (__int64)((double)(PogoHotRegionThreshold.value * PogoPrepTotalDynInst.value) / 100.0);
     sum = 0;
     for (i = 0; i < PogoPrepNodeCount.value; i++) {
-        tagCALLGRAPHNODE *node = g_103fa260[i];
+        tagCALLGRAPHNODE *node = g_103fa260.value[i];
         tagPGDINFO *pgd = node->pgd;
         if (pgd->dynInst > speedLimit || PogoPrepTotalStaInst.value < MIN_STATIC_INSTRS) {
             node->flags |= NODE_FOR_SPEED;
@@ -67,7 +67,7 @@ void __fastcall PogoPrepDecideSizeSpeed()
         }
         total++;
         if (sum <= hotLimit)
-            g_103fa244->hotCount = pgd->dynInst;
+            g_103fa244.value->hotCount = pgd->dynInst;
         sum += node->pgd->dynInst;
     }
     if (total == 0)

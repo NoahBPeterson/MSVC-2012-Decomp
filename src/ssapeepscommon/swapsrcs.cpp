@@ -32,7 +32,9 @@ public:
 };
 extern const __int64 Opcode_dope[];
 extern const unsigned long RegAttrib[];
-extern TupleType g_103e7368, g_103e736c, g_103e7370;
+extern const TupleType g_103e7370;
+extern const TupleType g_103e736c;
+extern const TupleType g_103e7368;
 int MscIsPackedBitwiseOperationForScalar(Tuple *);
 void SsaAddAllUses(Tuple *);
 void SsaRemoveAllUses(Tuple *);

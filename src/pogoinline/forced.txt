@@ -17,7 +17,7 @@ pogoinline/pogoinlineprunebadpicallsites.cpp  ?PogoInlinePruneBadPICallSites@@YI
 pogoinline/pogoinlineprunecallsites.cpp  ?PogoInlinePruneCallSites@@YIXXZ  102111c0  shrinkwrap off; reg _callee$1 edi
 pogoinline/pogoinlinesplitcountsblock_102115b0.cpp  ?PogoInlineSplitCountsBlock@@YIXPAUtagBLOCK@@PAUtagPOGODATASET@@1_J@Z  102115b0  prio _i$1 65; reg _i$1 ebx; reg _to$1#1 ebx; reg _link$1#1 ecx
 pogoinline/split_dataset.cpp  ?PogoInlineSplitDataSet@@YIXPAUtagCALLGRAPHNODE@@PAUtagPOGODATASET@@PAUtagBV@@PAUtagBLOCKLIST@@@Z  10211a30  frame align on; order 2 11 < 9
-pogoinline/partial_inlinee.cpp  ?PogoInlineThwartedPath@@YIHPAUtagFUNC@@PAUtagBLOCK@@PAUtagBV@@2@Z  10211c00  prio _thwarted$1 last; reg _thwarted$1 eax; prio ?g_103fa220@@3PAUtagBLOCKLIST@@A$1 first; frame align pad
+pogoinline/partial_inlinee.cpp  ?PogoInlineThwartedPath@@YIHPAUtagFUNC@@PAUtagBLOCK@@PAUtagBV@@2@Z  10211c00  prio _thwarted$1 last; reg _thwarted$1 eax; prio ?g_103fa220.value@@3PAUtagBLOCKLIST@@A$1 first; frame align pad
 pogoinline/direct_params.cpp  ?PogoInlineTryDirectSubstParams@@YIXPAUtagFUNC@@@Z  10211df0  prio _node$1 first; reg _node$1 ebx; frame align pad; reg s318 eax
 pogoinline/undo_dataset.cpp  ?PogoInlineUndoPartialInlineDS@@YIXPAUtagCALLGRAPHNODE@@PAUtagPOGODATASET@@@Z  10211fd0  frame align pad
 pogoinline/undo_inlinee.cpp  ?PogoInlineUndoPartialInlinee@@YIXPAUtagSYMBOL@@@Z  10212010  frame align pad

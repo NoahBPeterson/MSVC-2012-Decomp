@@ -92,7 +92,9 @@ struct BranchInfo68 {
 };
 #pragma pack(pop)
 
-extern TupleType g_103e7370, g_103e736c, g_103e7368;
+extern const TupleType g_103e7370;
+extern const TupleType g_103e736c;
+extern const TupleType g_103e7368;
 
 // The link puts the first thread-local variable at 0xc0 of the thread's block: the name and the offsets start there.
 struct FgThread68 {

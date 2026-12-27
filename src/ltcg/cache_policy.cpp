@@ -35,11 +35,19 @@ public:
 };
 extern LockedAccess<tagFILEMAPLIST *, global_symtab_lock> FileMapList, FileMapListEnd;
 extern LockedAccess<tagPCHFILELIST *, global_symtab_lock> PchList;
-extern tagOBJMAPLIST *g_103e7f94, *g_103e7f98;
-extern unsigned g_103e7f9c; // mapped IL bytes
-extern int g_103e7fb0;
+
+ // mapped IL bytes
+
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e7fb0;
+class ValidateNoWorkerWrite;
+extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103e7f9c;
+class ValidateNoWorkerWrite;
+extern AccessControlled<tagOBJMAPLIST *, ValidateNoWorkerWrite> g_103e7f98;
+class ValidateNoWorkerWrite;
+extern AccessControlled<tagOBJMAPLIST *, ValidateNoWorkerWrite> g_103e7f94;
 extern AccessControlled<unsigned, ValidateNoWorkerWrite> ILMapThreshold;
 unsigned roundUp(unsigned);
 int LtcgUnmapAnObj(tagOBJMAPLIST *, int);
@@ -51,11 +59,11 @@ void LtcgUnmapAllFiles()
 {
     tagFILEMAPLIST *prev = 0;
     AutoWriteLock guard(global_symtab_lock, 0, 0);
-    for (tagOBJMAPLIST *obj = g_103e7f94, *next; obj; obj = next) {
+    for (tagOBJMAPLIST *obj = g_103e7f94.value, *next; obj; obj = next) {
         next = obj->next;
         LtcgUnmapAnObj(obj, 0);
     }
-    g_103e7f94 = g_103e7f98 = 0;
+    g_103e7f94.value = g_103e7f98.value = 0;
     tagFILEMAPLIST *file = FileMapList.ptr;
     FileMapList.ptr = FileMapListEnd.ptr = 0;
     while (file) {
@@ -82,14 +90,14 @@ void LtcgUnmapAllFiles()
     }
 }
 
-// @ 0x100fd990 forced 0,9,10,14,2,3,4,5,6,15,12,13,1/11,16,20,22,23,24,25,26,27,31,28,29,21~,30,17,18,19,7,8; counts entry=1000 bi@13.0=0:0:0 bi@53.0=0:0:0 fill; conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3; speed off; reg ?ILMapThreshold@@3V?$AccessControlled@IVValidateNoWorkerWrite@@@@A$1 ecx; reg ?g_103e7f9c@@3IA eax; reg t173 edx; reg t181 edx; shrinkwrap off
+// @ 0x100fd990 forced 0,9,10,14,2,3,4,5,6,15,12,13,1/11,16,20,22,23,24,25,26,27,31,28,29,21~,30,17,18,19,7,8; counts entry=1000 bi@13.0=0:0:0 bi@53.0=0:0:0 fill; conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3; speed off; reg ?ILMapThreshold@@3V?$AccessControlled@IVValidateNoWorkerWrite@@@@A$1 ecx; reg ?g_103e7f9c.value@@3IA eax; reg t173 edx; reg t181 edx; shrinkwrap off
 void LtcgCachePolicy(unsigned bytes, int keepFilePolicy)
 {
     AutoWriteLock guard(global_symtab_lock, 0, 0);
     unsigned needed = roundUp(bytes);
-    if (!g_103e7fb0) {
+    if (!g_103e7fb0.value) {
         tagFILEMAPLIST *file = FileMapListEnd.ptr;
-        while (g_103e7f9c + needed > ILMapThreshold.value) {
+        while (g_103e7f9c.value + needed > ILMapThreshold.value) {
             if (!file)
                 break;
             LtcgUnmapAFile(file);
@@ -104,9 +112,9 @@ void LtcgCachePolicy(unsigned bytes, int keepFilePolicy)
             }
             file = file->prev;
         }
-        if (!file && g_103e7f9c + needed > ILMapThreshold.value && !keepFilePolicy)
-            g_103e7fb0 = 1;
+        if (!file && g_103e7f9c.value + needed > ILMapThreshold.value && !keepFilePolicy)
+            g_103e7fb0.value = 1;
     }
-    for (tagOBJMAPLIST *obj = g_103e7f98; g_103e7f9c + needed > ILMapThreshold.value && obj; obj = obj->prev)
+    for (tagOBJMAPLIST *obj = g_103e7f98.value; g_103e7f9c.value + needed > ILMapThreshold.value && obj; obj = obj->prev)
         LtcgUnmapAnObj(obj, 0);
 }

@@ -14,7 +14,9 @@ struct tagCOFF_SYM {
     int field_4;
     tagSYMBOL *symbol;
 };
-extern BTree<10, tagCOFF_SYM>* g_103e6fe4;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<BTree<10, tagCOFF_SYM> *, ValidateNoWorkerWrite> g_103e6fe4;
 
 // @ 0x1011b010 exact
 unsigned __int64 CoffGetSymToken(void *item)
@@ -29,9 +31,9 @@ unsigned __int64 CoffGetSymToken(void *item)
 void* __fastcall CoffGetSym(unsigned* idx, unsigned* out)
 {
     for (;;) {
-        if (*idx >= g_103e6fe4->limit)
+        if (*idx >= g_103e6fe4.value->limit)
             break;
-        tagCOFF_SYM* p = g_103e6fe4->Find(*idx);
+        tagCOFF_SYM* p = g_103e6fe4.value->Find(*idx);
         ++*idx;
         if (p->field_0 > 4)
             continue;

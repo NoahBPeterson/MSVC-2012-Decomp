@@ -3,7 +3,9 @@
 
 __declspec(noreturn) void assert(const unsigned short *, int);
 __declspec(noreturn) void __cdecl fatal(int, ...);
-extern int g_103f9990;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103f9990;
 long __stdcall GetAssemblyRefForMSCORLIB(IMetaDataEmit *, unsigned *);
 IMetaDataImport2 *sub_1013ca50(tagCILMETASCOPE *, unsigned long);
 
@@ -30,7 +32,7 @@ unsigned IMetaGetClassFromMember(tagCILMETASCOPE *scope, unsigned member)
 // @ 0x101b3fc0 forced 0,2,4,1/3; speed off
 int IMetaTokenIsDefOfMethodSpec(tagCILMETASCOPE *scope, unsigned long token, unsigned long spec)
 {
-    if (g_103f9990)
+    if (g_103f9990.value)
         fatal(354);
     unsigned method;
     if (scope->p18->GetMethodSpecProps(spec, &method, 0, 0) < 0)

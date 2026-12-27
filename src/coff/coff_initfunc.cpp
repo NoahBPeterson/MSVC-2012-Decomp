@@ -51,8 +51,12 @@ struct ThreadState {
     int managed;                // 0x123f4
 };
 __declspec(thread) ThreadState tls_0;
-extern bool g_103e7f6d;         // SymbolEmission::g_103e7f6d
-extern int g_103f99ac;          // g_103f99ac
+         // SymbolEmission::g_103e7f6d
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<bool, ValidateNoWorkerWrite> g_103e7f6d;
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSIAuthor;          // FWvmSIAuthor.value
 void coff_symbol(tagSYMBOL *);
 extern "C" void __fastcall DbgGetDebugSSectionForSymbol(tagSYMBOL *, int);
 unsigned long CoffEmitTokenRef(tagSYMBOL *, unsigned long, unsigned short, unsigned char);
@@ -71,11 +75,11 @@ void coff_initfunc(tagSYMBOL *func, int)
     tls_0.field_58e8 = 0;
     tls_0.field_58e4 = 0;
     tls_0.field_58ec = 0;
-    if (!g_103e7f6d)
+    if (!g_103e7f6d.value)
         coff_symbol(func);
     if (tls_0.module->flags & 0x1000)
         DbgGetDebugSSectionForSymbol(func, 0);
-    if (g_103f99ac && (func->flags & 0x200000)) {
+    if (FWvmSIAuthor.value && (func->flags & 0x200000)) {
         CoffEmitTokenRef(0, func->extra->field_10, 0, 0);
         func->flags &= ~0x200000;
     }

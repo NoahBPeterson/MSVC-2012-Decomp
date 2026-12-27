@@ -313,9 +313,15 @@ public:
     }
 };
 
-extern BTree<10, tagCOFF_VIRTSECT> *g_103e6fdc;
-extern BTree<10, tagCOFF_SYM> *g_103e6fe4;
-extern void *(__fastcall *g_103e6fb4)(unsigned);
+
+
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<BTree<10, tagCOFF_SYM> *, ValidateNoWorkerWrite> g_103e6fe4;
+class ValidateNoWorkerWrite;
+extern AccessControlled<BTree<10, tagCOFF_VIRTSECT> *, ValidateNoWorkerWrite> g_103e6fdc;
+class ValidateNoWorkerWrite;
+extern AccessControlled<void *(__fastcall *)(unsigned), ValidateNoWorkerWrite> g_103e6fb4;
 tagSTRINGTABLEITEM *CoffAllocSTI(unsigned long *index);
 void RemoveOrPatchReloc(tagSYMBOL *sym, unsigned long index, int, int);
 
@@ -326,8 +332,8 @@ void RemoveOrPatchReloc(tagSYMBOL *sym, unsigned long index, int, int);
 unsigned long CoffEmitSymbol(char *name, long section, unsigned char storage,
                              unsigned long value, unsigned short type, tagSYMBOL *sym)
 {
-    tagCOFF_SYM *entry = (tagCOFF_SYM *)g_103e6fb4(sizeof(tagCOFF_SYM));
-    SymbolRecord *record = (SymbolRecord *)g_103e6fb4(sizeof(SymbolRecord));
+    tagCOFF_SYM *entry = (tagCOFF_SYM *)g_103e6fb4.value(sizeof(tagCOFF_SYM));
+    SymbolRecord *record = (SymbolRecord *)g_103e6fb4.value(sizeof(SymbolRecord));
     record->value = value;
     record->storageClass = storage;
     if (section == 0)
@@ -335,7 +341,7 @@ unsigned long CoffEmitSymbol(char *name, long section, unsigned char storage,
     else if (section == -1)
         entry->section = -1;
     else
-        entry->section = g_103e6fdc->FindLocked(section)->physical->index;
+        entry->section = g_103e6fdc.value->FindLocked(section)->physical->index;
     record->auxCount = 0;
     record->type = type;
     int len = strlen(name);
@@ -353,7 +359,7 @@ unsigned long CoffEmitSymbol(char *name, long section, unsigned char storage,
     entry->record = record;
     entry->kind = 3;
     entry->symbol = sym;
-    unsigned long index = g_103e6fe4->Append(entry);
+    unsigned long index = g_103e6fe4.value->Append(entry);
     if (sym)
         RemoveOrPatchReloc(sym, index, 1, 0);
     return index;

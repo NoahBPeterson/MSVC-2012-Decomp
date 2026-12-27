@@ -45,10 +45,11 @@ extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> Basename;
 extern AccessControlled<int, ValidateNoWorkerWrite> ECoff;
 extern AccessControlled<int, NoValidation> IsCorModule;
 extern tagMOD MainMod;
-extern unsigned g_103e7760;                         // the option bits
+extern int g_103e7760;                         // the option bits
 extern unsigned g_103e775c;
-extern int g_103e771c;
-extern tagSYMBOL *g_103e7f90;                       // the section of the metadata
+extern unsigned g_103e771c;
+struct CilSection;
+extern AccessControlled<CilSection *, ValidateNoWorkerWrite> g_103e7f90;                       // the section of the metadata
 extern PchInfo *g_103e7678;
 
 void *p2malloc(unsigned size);
@@ -138,10 +139,10 @@ void LtcgCilToObj(int count, unsigned short **names)
     symbol->field_18++;
     PutFile(Basename.value, L"ex", "ex", 0);
     PutFile(Basename.value, L"sy", "sy", 0);
-    g_103e7f90 = 0;
+    g_103e7f90.value = 0;
     if (((g_103e7760 & 8) && (int)g_103e7760 >= 0) || IsCorModule.value) {
         _iobuf *file = il_file(Basename.value, (unsigned short *)L"md", (unsigned short *)L"rb");
-        g_103e7f90 = CilToObj(file, "md", 0);
+        g_103e7f90.value = (CilSection *)(CilToObj(file, "md", 0));
         fclose(file);
     }
     if ((g_103e775c & 0x1000) || g_103e771c) {

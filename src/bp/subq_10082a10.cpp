@@ -46,7 +46,7 @@ struct BPheuristic {
     unsigned __int64 mask;                                   // 0x10
     const char *name;                                        // 0x18
 };
-extern BPheuristic g_100061b8[10];
+extern const BPheuristic g_100061b8[10];
 
 int BpLoopBranchHeuristic(tagBLOCK *, tagBLOCK *, tagBLOCK *);
 int BpRareCallHeuristic(tagBLOCK *, tagBLOCK *, tagBLOCK *);

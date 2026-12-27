@@ -14,7 +14,9 @@ void PogoInlineMarkDirectSubstParams(tagFUNC *, tagPOGODATASET *, tagBV *);
 int PtInlThwartedTup(tagFUNC *, Tuple *, int *);
 tagPOGOBRANCHINFO *PogoLookupBranchInfo(tagPROBEINFO *);
 tagBLOCK *PogoInlinePickFromWorklist(tagBLOCKLIST **);
-extern tagBLOCKLIST *g_103fa220;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<tagBLOCKLIST *, ValidateNoWorkerWrite> g_103fa220;
 extern "C" void *__cdecl memset(void *, int, unsigned);
 #pragma function(memset)
 
@@ -60,8 +62,8 @@ __declspec(noinline) tagBLOCK *PogoInlinePickFromWorklist(tagBLOCKLIST **list)
                 previous->next = item->next;
             else
                 *list = item->next;
-            item->next = g_103fa220;
-            g_103fa220 = item;
+            item->next = g_103fa220.value;
+            g_103fa220.value = item;
             return block;
         }
         previous = item;
@@ -189,7 +191,7 @@ static __forceinline int Walk(tagFUNC *func, tagBLOCK *block, tagBV *edges, tagB
             for (tagARC *arc = block->succs; arc; arc = arc->nextSucc) {
                 tagBLOCK *sink = arc->sink;
                 if (sink != skipped) {
-                    tagBLOCKLIST *item = MscListNew<tagBLOCKLIST>(8, &g_103fa220);
+                    tagBLOCKLIST *item = MscListNew<tagBLOCKLIST>(8, &g_103fa220.value);
                     item->next = worklist;
                     item->block = sink;
                     worklist = item;
@@ -201,7 +203,7 @@ static __forceinline int Walk(tagFUNC *func, tagBLOCK *block, tagBV *edges, tagB
     return 0;
 }
 // Whether something on the way that stays inlined keeps the function from being split.
-// @ 0x10211c00 forced prio _thwarted$1 last; reg _thwarted$1 eax; prio ?g_103fa220@@3PAUtagBLOCKLIST@@A$1 first; frame align pad
+// @ 0x10211c00 forced prio _thwarted$1 last; reg _thwarted$1 eax; prio ?g_103fa220.value@@3PAUtagBLOCKLIST@@A$1 first; frame align pad
 int PogoInlineThwartedPath(tagFUNC *func, tagBLOCK *block, tagBV *edges, tagBV *reached)
 {
     int calls = 0;
@@ -209,6 +211,6 @@ int PogoInlineThwartedPath(tagFUNC *func, tagBLOCK *block, tagBV *edges, tagBV *
     int thwarted = 0;
     if (block)
         thwarted = Walk(func, block, edges, reached, worklist, calls);
-    ReleaseList(worklist, &g_103fa220);
+    ReleaseList(worklist, &g_103fa220.value);
     return thwarted;
 }

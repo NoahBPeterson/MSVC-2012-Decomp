@@ -15,8 +15,11 @@ struct tagMOD {
     tagFILEMAPLIST *file;
     tagOBJMAPLIST *object;
 };
-extern tagOBJMAPLIST *g_103e7f94, *g_103e7f98;
-extern unsigned g_103e7f9c;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<tagOBJMAPLIST *, ValidateNoWorkerWrite> g_103e7f98;
+extern AccessControlled<tagOBJMAPLIST *, ValidateNoWorkerWrite> g_103e7f94;
+extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103e7f9c;
 char *getmem(unsigned, unsigned);
 unsigned roundUp(unsigned) throw();
 extern "C" __declspec(dllimport) int __stdcall UnmapViewOfFile(const void *);
@@ -29,13 +32,13 @@ tagOBJMAPLIST *LtcgNewObj(tagMOD *module)
         obj->sections[i] = obj->views[i] = 0;
         obj->owners[i] = -1;
     }
-    obj->next = g_103e7f94;
+    obj->next = g_103e7f94.value;
     obj->prev = 0;
-    g_103e7f94 = obj;
+    g_103e7f94.value = obj;
     if (obj->next)
         obj->next->prev = obj;
     else
-        g_103e7f98 = obj;
+        g_103e7f98.value = obj;
     module->object = obj;
     obj->file = module->file;
     return obj;
@@ -49,7 +52,7 @@ int LtcgUnmapAnObj(tagOBJMAPLIST *obj, int force)
         for (int i = 0; i < 8; ++i) {
             if (obj->owners[i] == i) {
                 UnmapViewOfFile(obj->views[i]);
-                g_103e7f9c -= roundUp(obj->mappedSizes[i]);
+                g_103e7f9c.value -= roundUp(obj->mappedSizes[i]);
                 unmapped = 1;
             }
             if (obj->owners[i] != -1)
@@ -59,7 +62,8 @@ int LtcgUnmapAnObj(tagOBJMAPLIST *obj, int force)
     return unmapped;
 }
 
-extern unsigned g_103fa9c4, g_10304034;
+extern unsigned g_10304034;
+extern unsigned g_103fa9c4;
 void *CoffGetSym(unsigned *, unsigned *);
 
 // @ 0x100f7540 forced 0,2,3,4,8,1,5,6/7

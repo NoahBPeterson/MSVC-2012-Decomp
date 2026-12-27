@@ -20,7 +20,10 @@ struct tagSYMBOL {
 #pragma pack(pop)
 struct tagSYMTAB;
 extern tagSYMTAB Symtab0;
-extern int g_103ea438, g_103ea44c;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103ea44c;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103ea438;
 unsigned long keyread(tagILMAP *);
 long loread(tagILMAP *);
 tagSYMBOL *symtablook(tagSYMTAB *, unsigned long);
@@ -34,8 +37,8 @@ void add_comment(int, char *);
 tagCORSIG *ReadCorSig(tagILMAP *map, int pool, int direct)
 {
     tagCORSIG *sig;
-    if (direct || !g_103ea438) {
-        int length = g_103ea44c ? loread(map) : map->read();
+    if (direct || !g_103ea438.value) {
+        int length = g_103ea44c.value ? loread(map) : map->read();
         sig = (tagCORSIG *)getmem(pool, sizeof(int) + length);
         sig->length = length;
         nread(map, length, sig->data);

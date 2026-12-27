@@ -1,7 +1,7 @@
 // interf.obj: place inline-assumption markers around a call tree.
 #include "internal.h"
 
-extern int g_103e7a9c;
+extern TupleType g_103e7a9c;
 void SduMoveTreeBefore(Tuple *where, Tuple *t);
 
 struct MarkerOwner { char pad_0[0x1c]; Tuple *first; };
@@ -18,7 +18,7 @@ void __fastcall ItfInlineAssumptions(tagFUNC *func)
         while (tail && tail->opcode != 0x58e)
             tail = tail->prev;
         TupleType type;
-        type.bits = (unsigned)g_103e7a9c;
+        type.bits = (unsigned)g_103e7a9c.bits;
         Tuple *except = Tuple::MakeExcept(0x58d, type);
         Tuple::InsertBefore(m, except);
         SduMoveTreeBefore(m, tail);

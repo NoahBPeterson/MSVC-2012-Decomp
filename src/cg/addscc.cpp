@@ -5,7 +5,9 @@ struct tagCGNSCC {
     tagCGNLIST nodes;
     tagCGNSCC *next;
 };
-extern tagCGNSCC *g_103e5f38;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<tagCGNSCC *, ValidateNoWorkerWrite> CGNodeSccs;
 char *getmem(unsigned pool, unsigned size);
 void CgNodeStackInit(tagCGNLIST *stack, unsigned long size);
 
@@ -15,7 +17,7 @@ tagCGNSCC *CgAddNewCgnScc()
 {
     tagCGNSCC *scc = (tagCGNSCC *)getmem(8, sizeof(tagCGNSCC));
     CgNodeStackInit(&scc->nodes, 8);
-    scc->next = g_103e5f38;
-    g_103e5f38 = scc;
+    scc->next = CGNodeSccs.value;
+    CGNodeSccs.value = scc;
     return scc;
 }

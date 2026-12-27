@@ -43,10 +43,11 @@ extern InterlockedCounter<int> PogoStaInstLiveCount;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoPagePacker;
 extern AccessControlled<int, ValidateNoWorkerWrite> FPogoSkipPGOPT;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
-extern tagMOD *g_103fa244;
-extern tagCALLGRAPHNODE **g_103fa204; // the nodes by their place in the order list
-extern unsigned g_103fa208;           // its length
-extern unsigned g_103fa20c;           // the highest place in use
+struct ProfileSummary;
+extern AccessControlled<ProfileSummary *, ValidateNoWorkerWrite> g_103fa244;
+extern AccessControlled<tagCALLGRAPHNODE **, ValidateNoWorkerWrite> g_103fa204; // the nodes by their place in the order list
+extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103fa208;           // its length
+extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103fa20c;           // the highest place in use
 extern unsigned g_103fa210, g_103fa214;
 extern __declspec(thread) tagPGDFUNCRECORD *tls_10814;
 
@@ -61,10 +62,10 @@ void PogoCgInitOrderList()
     PogoStaInstLiveCount = 0;
     if (PogoPagePacker.value)
         return;
-    unsigned length = g_103fa244->functions + 1;
-    g_103fa208 = length;
-    g_103fa204 = (tagCALLGRAPHNODE **)getmem(5, length * sizeof(tagCALLGRAPHNODE *));
-    g_103fa20c = 0;
+    unsigned length = ((tagMOD *)g_103fa244.value)->functions + 1;
+    g_103fa208.value = length;
+    g_103fa204.value = (tagCALLGRAPHNODE **)getmem(5, length * sizeof(tagCALLGRAPHNODE *));
+    g_103fa20c.value = 0;
     for (tagCALLGRAPHNODE *node = CGnodes.value; node; node = node->next) {
         if (node->field_fe & 1)
             continue;
@@ -82,14 +83,14 @@ void PogoCgInitOrderList()
         }
         if (order) {
             PogoStaInstLiveCount += node->liveCount;
-            if (order > g_103fa20c)
-                g_103fa20c = order;
+            if (order > g_103fa20c.value)
+                g_103fa20c.value = order;
             PogoCgAddToOrderList(node->sym, order);
         }
         PogoDbCloseFunction();
     }
-    for (unsigned i = 1; i <= g_103fa20c; ++i)
-        g_103fa204[i]->field_df = 0;
+    for (unsigned i = 1; i <= g_103fa20c.value; ++i)
+        g_103fa204.value[i]->field_df = 0;
     g_103fa210 = 0;
     g_103fa214 = 0;
 }

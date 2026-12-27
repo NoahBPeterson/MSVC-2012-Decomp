@@ -12,8 +12,12 @@ public:
     static bool EquivType(const TupleType &a, const TupleType &b);
     unsigned BaseType() const { return (bits >> 12) & 0x1f; }
 };
-extern TupleType g_103e7370, g_103e736c, g_103e7368;     // the 16-byte vector types
-extern TupleType g_103e8184, g_103e8188, g_103e818c;     // the 32-byte vector types
+extern const TupleType g_103e7370;
+extern const TupleType g_103e736c;
+extern const TupleType g_103e7368;     // the 16-byte vector types
+extern const TupleType g_103e818c;
+extern const TupleType g_103e8188;
+extern const TupleType g_103e8184;     // the 32-byte vector types
 
 struct tagSYM {
     char field_0[0x18];

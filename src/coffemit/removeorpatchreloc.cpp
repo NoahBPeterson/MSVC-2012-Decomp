@@ -28,7 +28,9 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 extern RelocNode *g_103e5fa0[1024];
-extern tagSYMBOL *g_103e733c;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> STls;
 // @ 0x10120a70 forced 0,3,5,6,20,23,25,26,7,8,17,18,19,9,10,11,16,1,2,21,22,4,24,12/13,14,15; reg t266 ebx
 void RemoveOrPatchReloc(tagSYMBOL *sym, unsigned long symbol, int patch, int sectionRelative)
 {
@@ -45,7 +47,7 @@ void RemoveOrPatchReloc(tagSYMBOL *sym, unsigned long symbol, int patch, int sec
         if (node->key == key && (!patch || (node->record->type == 0xd) == sectionRelative)) {
             if (patch) {
                 node->record->symbol = symbol;
-                if (sym->storage == 1 && (sym->flags & 0x1000) && sym->segment == g_103e733c && node->record->type == 0xb)
+                if (sym->storage == 1 && (sym->flags & 0x1000) && sym->segment == STls.value && node->record->type == 0xb)
                     node->record->type = 0xc;
             }
             *link = node->next;

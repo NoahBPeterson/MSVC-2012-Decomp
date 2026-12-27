@@ -198,8 +198,12 @@ public:
         return *slot;
     }
 };
-extern BTree<10, tagCOFF_VIRTSECT> *g_103e6fdc;
-extern void *(__fastcall *g_103e6fb4)(unsigned);        // allocates
+
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<BTree<10, tagCOFF_VIRTSECT> *, ValidateNoWorkerWrite> g_103e6fdc;
+class ValidateNoWorkerWrite;
+extern AccessControlled<void *(__fastcall *)(unsigned), ValidateNoWorkerWrite> g_103e6fb4;        // allocates
 
 __declspec(noreturn) void assert(const unsigned short *, int);
 __declspec(noreturn) void __cdecl fatal(int, ...);
@@ -283,10 +287,10 @@ static __forceinline unsigned long GetOffset(long index)
         ThreadState *state = State();
         section = state->section;
         index = state->sectionIndex;
-        tagCOFF_VIRTSECT *open = g_103e6fdc->Find(index);
+        tagCOFF_VIRTSECT *open = g_103e6fdc.value->Find(index);
         __assume(open == section);                  // keeps the walk through the tree, whose result nothing else reads
     } else {
-        section = g_103e6fdc->Find(index);
+        section = g_103e6fdc.value->Find(index);
     }
     return OffsetIn(section);
 }
@@ -294,7 +298,7 @@ static __forceinline unsigned long GetOffset(long index)
 // CoffSetSection, inlined.
 static __forceinline void SetSection(long index)
 {
-    tagCOFF_VIRTSECT *section = g_103e6fdc->Find(index);
+    tagCOFF_VIRTSECT *section = g_103e6fdc.value->Find(index);
     if (section && (section->flags & 2)) {
         tls_0.state.sectionIndex = index;
         tls_0.state.section = section;
@@ -324,7 +328,7 @@ static __forceinline tagCOFF_RELOC *GetNextReloc(tagCOFF_RELOC *chunk)
 {
     if (!chunk || chunk->count == chunk->capacity) {
         int capacity = chunk ? chunk->capacity * 2 : 10;
-        tagCOFF_RELOC *added = (tagCOFF_RELOC *)g_103e6fb4(capacity * 10 + 12);
+        tagCOFF_RELOC *added = (tagCOFF_RELOC *)g_103e6fb4.value(capacity * 10 + 12);
         added->count = 0;
         added->capacity = capacity;
         if (!chunk) {
@@ -423,7 +427,7 @@ long coff_initrec(initil *rec, tagSYMBOL *var, tagSYMBOL *seg, int managedFlags)
     if (!section)
         section = OpenSegment(seg);
     SetSection(section);
-    unsigned long at = OffsetIn(g_103e6fdc->Find(section));
+    unsigned long at = OffsetIn(g_103e6fdc.value->Find(section));
     if (at < seg->offset) {
         char zero = 0;
         IfilePutNbytes(&zero, seg->offset - at, 1);

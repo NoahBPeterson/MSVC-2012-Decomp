@@ -23,8 +23,9 @@ public:
 
 extern __declspec(thread) tagDAGSYMLIST *tls_da60;
 extern __declspec(thread) tagSYM *tls_113f4;
-extern unsigned g_103e706c;
-extern unsigned g_103e7070;
+class TupleType { public: unsigned bits; };
+extern TupleType g_103e706c;
+extern TupleType g_103e7070;
 
 int __fastcall ItfSymsPartialInterf(tagSYM *a, tagSYM *b);
 int __fastcall ItfSymsTotalInterf(tagSYM *a, tagSYM *b);
@@ -56,7 +57,7 @@ void __fastcall DagChkSymDefs(tagSYM *sym, tagDAGNODE *node, unsigned mode, Tupl
             DagMakeOrUpdateDep(e->node, node, mode);
         }
 
-        if (sym->typeBits == g_103e706c || sym->typeBits == g_103e7070) {
+        if (sym->typeBits == g_103e706c.bits || sym->typeBits == g_103e7070.bits) {
             if (tuple->kind == 0x11 || tuple->kind == 0xf)
                 return;
         }

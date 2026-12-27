@@ -57,9 +57,9 @@ public:
 };
 extern VectorOpcodeTable g_10304000;
 
-extern const TupleType g_103f38dc;
-extern const TupleType g_103f38e0;
-extern const TupleType g_103f38e4;
+extern TupleType g_103f38dc;
+extern TupleType g_103f38e0;
+extern TupleType g_103f38e4;
 
 // The scalar type behind a vector type (vect_cg.obj), here for the whole-program build.
 __declspec(noinline) TupleType __fastcall VECT_CgUnvectorizeType(TupleType type)

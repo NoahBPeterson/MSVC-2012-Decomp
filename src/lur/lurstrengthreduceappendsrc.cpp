@@ -91,7 +91,7 @@ static __forceinline GSTATE *State()
     __assume(state != 0);
     return state;
 }
-extern TupleType g_103e7fc0;
+extern const TupleType g_103e7fc0;
 int LurFindVar(Tuple *leaf, Tuple **vars, int count);
 Tuple *LurFindInIvHash(Tuple *def, tagBLOCK *block, int, SR_Action action);
 Tuple *LurAddToIvHash(Tuple *def, TupleType type, int, SR_Action action);

@@ -30,11 +30,12 @@ inline void *__cdecl operator new[](unsigned, void *where) { return where; }
 
 // The section hash table (sections.cpp). The type is known by its constructor only, whose code
 // the linker may have folded with that of another class.
-extern InterlockedMax<unsigned long> g_103e5f60[16];
+struct section_s;
+extern section_s *g_103e5f60[16];
 
 // The dynamic initialiser of the table.
 // @ 0x10255f30 forced inline ??_H@YGXPAXIHP6EPAX0@Z@Z no; speed on
 void sub_10255f30()
 {
-    new (g_103e5f60) InterlockedMax<unsigned long>[16];
+    new (((section_s *)g_103e5f60)) InterlockedMax<unsigned long>[16];
 }

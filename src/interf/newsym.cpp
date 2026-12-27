@@ -4,7 +4,9 @@
 extern __declspec(thread) int tls_index;
 extern __declspec(thread) int tls_dcf4;
 extern __declspec(thread) int tls_ebc0;
-extern "C" int g_103f99a4;                              // FWvmSafe, an AccessControlled<int>
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;                              // FWvmSafe, an AccessControlled<int>
 
 struct tagSYMBOL;
 struct SymBack { int field_0; tagSYMBOL *sym; };
@@ -15,7 +17,7 @@ unsigned ItfNewPASAux(unsigned counter, long a, unsigned b, unsigned c, unsigned
 unsigned __fastcall ItfNewSymPAS(tagSYM *sym, unsigned pas)
 {
     unsigned index = SSGetPASIndex(((SymBack *)sym->field_c)->sym);
-    if (tls_dcf4 && !g_103f99a4 && tls_ebc0 && sym->field_c->field_10)
+    if (tls_dcf4 && !FWvmSafe.value && tls_ebc0 && sym->field_c->field_10)
         return ItfNewPASAux(index, (unsigned)sym->field_28, pas, index, index, 0);
     return index;
 }

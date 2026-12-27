@@ -57,7 +57,7 @@ struct tagREGION {
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
-extern tagWPACONSTINFO *g_103f985c;
+extern AccessControlled<tagWPACONSTINFO *, ValidateNoWorkerWrite> g_103f985c;
 
 char *__fastcall getmem(unsigned pool, unsigned size);
 tagCONSTGLOBINFO *__fastcall WpaEntryConstGlobInfo(tagSYMBOL *symbol);
@@ -75,7 +75,7 @@ __declspec(noinline) int WpaEntryMightBeTrackable(tagSYMBOL *symbol)
 
 __declspec(noinline) int WpaSSAIsConstValidForGlobProp(unsigned number)
 {
-    unsigned char kind = g_103f985c[number].kind;
+    unsigned char kind = g_103f985c.value[number].kind;
     if (kind != 0 && kind <= 4)
         return 1;
     return 0;
@@ -98,7 +98,7 @@ void __fastcall WpaCollectCallConstGlobInfo(Tuple *call, tagSYMBOL *symbol)
         for (unsigned char i = 0; info[i].symbol; i++) {
             if (WpaFindSSAGlobArgInCall(call, info[i].symbol, &number)) {
                 if (!flag && (info[i].info.kind == 0 ||
-                              WpaEqualConstInfo(&info[i].info, &g_103f985c[number])))
+                              WpaEqualConstInfo(&info[i].info, &g_103f985c.value[number])))
                     continue;
             }
             info[i].info.kind = 0;
@@ -122,7 +122,7 @@ void __fastcall WpaCollectCallConstGlobInfo(Tuple *call, tagSYMBOL *symbol)
             unsigned value = number;
             if (WpaSSAIsConstValidForGlobProp(value)) {
                 result[j].symbol = leaf->sym->symbol;
-                result[j].info = g_103f985c[value];
+                result[j].info = g_103f985c.value[value];
                 j++;
             }
         }

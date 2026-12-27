@@ -68,7 +68,7 @@ extern __declspec(thread) ThreadState tls_8;
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass, PogoMasterFlag, FPogoOverride, RTC_GZFlag, FWvmSafe;
-extern int g_103e8100;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e8100;
 void WvmMdInitEntry();
 void PogoOverridePragStat(tagSYMBOL *function);
 
@@ -121,7 +121,7 @@ void __fastcall MscProcessPragstat(tagFUNC *function)
         if (!FWvmSafe.value)
             tls_8.field_dcfc = 1;
     }
-    if (g_103e8100) {
+    if (g_103e8100.value) {
         if (tls_8.function->field_5c & 0x100) {
             tls_8.noGlobalOpt = 1;
             tls_8.globalOpt = 0;

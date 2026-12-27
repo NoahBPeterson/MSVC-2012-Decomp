@@ -160,10 +160,10 @@ struct tagCOFF_SYM {
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg, Fcvtcil, ECoff;
-extern BTree<10, tagSTRINGTABLEITEM> *g_103e6fcc;
-extern FILE *g_103e6fa8;
-extern void (__fastcall *g_103e6fb8)(int, const unsigned short *, int);
-extern unsigned long g_103e6fd0; // bytes in the string table so far
+extern AccessControlled<BTree<10, tagSTRINGTABLEITEM> *, ValidateNoWorkerWrite> g_103e6fcc;
+extern AccessControlled<_iobuf *, ValidateNoWorkerWrite> g_103e6fa8;
+extern AccessControlled<void (__fastcall *)(int, const unsigned short *, int), ValidateNoWorkerWrite> g_103e6fb8;
+extern AccessControlled<unsigned long, ValidateNoWorkerWrite> g_103e6fd0; // bytes in the string table so far
 __declspec(noreturn) void __cdecl fatal(int, ...);
 __declspec(noreturn) void assert(const unsigned short *, int);
 unsigned long CoffAddString(char *, int);
@@ -179,10 +179,10 @@ static __forceinline char *NameOf(tagCOFF_VIRTSECT *section)
 
 static __forceinline unsigned long EmitString(int index)
 {
-    tagSTRINGTABLEITEM *item = g_103e6fcc->FindLocked(index);
+    tagSTRINGTABLEITEM *item = g_103e6fcc.value->FindLocked(index);
     item->emitted = 1;
-    unsigned long offset = g_103e6fd0;
-    g_103e6fd0 += item->size;
+    unsigned long offset = g_103e6fd0.value;
+    g_103e6fd0.value += item->size;
     return offset;
 }
 
@@ -232,12 +232,12 @@ void SymbolWrite(tagCOFF_SYM *sym)
             big.auxCount = (unsigned char)(length / sizeof(_IMAGE_SYMBOL_EX) + 1);
         else
             plain.auxCount = (unsigned char)(length / sizeof(_IMAGE_SYMBOL) + 1);
-        if (fwrite(RecordOf(plain, big), SymbolSize(), 1, g_103e6fa8) != 1)
-            g_103e6fb8(0xe, L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0x99e);
-        if (fwrite(sym->file->name, length + 1, 1, g_103e6fa8) != 1)
-            g_103e6fb8(0xe, L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0x9a2);
+        if (fwrite(RecordOf(plain, big), SymbolSize(), 1, ((FILE *)g_103e6fa8.value)) != 1)
+            g_103e6fb8.value(0xe, L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0x99e);
+        if (fwrite(sym->file->name, length + 1, 1, ((FILE *)g_103e6fa8.value)) != 1)
+            g_103e6fb8.value(0xe, L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0x9a2);
         for (int rest = (ECoff.value ? big.auxCount : plain.auxCount) * SymbolSize() - length - 1; rest; --rest)
-            fputc(0, g_103e6fa8);
+            fputc(0, ((FILE *)g_103e6fa8.value));
         break;
     }
     case 2: {
@@ -268,11 +268,11 @@ void SymbolWrite(tagCOFF_SYM *sym)
         SET_FIELD(type, 0);
         SET_FIELD(storage, 3);
         SET_FIELD(auxCount, 1);
-        if (fwrite(RecordOf(plain, big), SymbolSize(), 1, g_103e6fa8) != 1)
-            g_103e6fb8(0xe, L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0x9ca);
+        if (fwrite(RecordOf(plain, big), SymbolSize(), 1, ((FILE *)g_103e6fa8.value)) != 1)
+            g_103e6fb8.value(0xe, L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0x9ca);
         CoffGetSectionAuxSym(&bigAux, sym);
-        if (fwrite(&bigAux, ECoff.value ? sizeof(_IMAGE_SYMBOL_EX) : sizeof(_IMAGE_SYMBOL), 1, g_103e6fa8) != 1)
-            g_103e6fb8(0xe, L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0x9cd);
+        if (fwrite(&bigAux, ECoff.value ? sizeof(_IMAGE_SYMBOL_EX) : sizeof(_IMAGE_SYMBOL), 1, ((FILE *)g_103e6fa8.value)) != 1)
+            g_103e6fb8.value(0xe, L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0x9cd);
         break;
     }
     case 3: {
@@ -288,8 +288,8 @@ void SymbolWrite(tagCOFF_SYM *sym)
             SymbolName *name = SymbolNameOf(plain, big);
             name->index = EmitString(name->index);
         }
-        if (fwrite(RecordOf(plain, big), SymbolSize(), 1, g_103e6fa8) != 1)
-            g_103e6fb8(0xe, L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0x9f2);
+        if (fwrite(RecordOf(plain, big), SymbolSize(), 1, ((FILE *)g_103e6fa8.value)) != 1)
+            g_103e6fb8.value(0xe, L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0x9f2);
         break;
     }
     case 5: {
@@ -307,8 +307,8 @@ void SymbolWrite(tagCOFF_SYM *sym)
         } else {
             out = &plainAux;
         }
-        if (fwrite(out, size, 1, g_103e6fa8) != 1)
-            g_103e6fb8(0xe, L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0xa05);
+        if (fwrite(out, size, 1, ((FILE *)g_103e6fa8.value)) != 1)
+            g_103e6fb8.value(0xe, L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0xa05);
         break;
     }
     case 6:

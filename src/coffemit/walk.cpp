@@ -39,7 +39,7 @@ void CoffDeleteSections()
         sections->Walk(CoffDeleteSection);
 }
 
-extern int g_103e6fd8; // number of open sections
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e6fd8; // number of open sections
 
 // @ 0x100f61e0 forced 0,3,1,2,4; frame align pad
 void CoffCloseAllSections()
@@ -49,7 +49,7 @@ void CoffCloseAllSections()
         if (section->flags_14 & 2) {
             section->flags_14 &= ~2;
             // Decrement through the pointer so the flag store stays ahead of the count update.
-            int *openCount = &g_103e6fd8;
+            int *openCount = &g_103e6fd8.value;
             --*openCount;
         }
     }

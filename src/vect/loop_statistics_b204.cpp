@@ -1,7 +1,9 @@
 // What a loop's instructions are, counted: the unrolling of vectorised loops asks for it.
 #include "statements_b163.h"
 
-extern TupleType g_103e7368, g_103e736c, g_103e7370;    // the 8-byte vector types
+extern const TupleType g_103e7370;
+extern const TupleType g_103e736c;
+extern const TupleType g_103e7368;    // the 8-byte vector types
 
 bool VECT_IsAddressInstruction(Tuple *t);
 

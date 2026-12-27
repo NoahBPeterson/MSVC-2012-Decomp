@@ -89,7 +89,9 @@ static __forceinline tagSYMBOL *CalledAt(tagCALLGRAPHNODE *node, int at)
     return 0;
 }
 struct tagFBVNEXTPOS { int field_0[5]; };
-extern tagCALLGRAPHNODE *g_103e5f30;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 unsigned long FbvNextEx(tagBV *, tagFBVNEXTPOS *);
 tagCALLGRAPHEDGE *PogoCgFindCallGraphCallee(tagCALLGRAPHNODE *, tagSYMBOL *);
 tagCALLGRAPHCALLSITE *PogoCgFindCallGraphCallSite(tagCALLGRAPHEDGE *, unsigned);
@@ -107,7 +109,7 @@ static __forceinline void Undo(tagSYMBOL *sym, unsigned long id)
 // @ 0x102110a0 forced conv ?PogoInlineUndoPartialInlineDS@@YIXPAUtagCALLGRAPHNODE@@PAUtagPOGODATASET@@@Z dead=0; frame align pad
 void PogoInlinePruneBadPICallSites()
 {
-    for (tagCALLGRAPHNODE *node = g_103e5f30; node; node = node->next) {
+    for (tagCALLGRAPHNODE *node = CGnodes.value; node; node = node->next) {
         if ((node->field_fe & 1) || !node->data->callees)
             continue;
         tagFBVNEXTPOS pos;

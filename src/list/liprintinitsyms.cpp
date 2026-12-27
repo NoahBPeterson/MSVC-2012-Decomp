@@ -43,8 +43,12 @@ struct ListingTable {
     void (*printInit)(initil *);
 };
 tagSYMBOL *LiPrintSegEnd(tagSYMBOL *);
-extern int g_103e7f64;
-extern int g_103e78a4;
+
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e7f64;
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern __declspec(thread) tagMOD *tls_850;
 extern __declspec(thread) tagSYMBOL *tls_989c;
 extern __declspec(thread) ListingTable *tls_98a4;
@@ -53,11 +57,11 @@ extern __declspec(thread) int tls_dcb0;
 void LiPrintInitSyms(tagSYMLIST *list)
 {
     tagMOD *saved = tls_850;
-    if (g_103e7f64) {
+    if (g_103e7f64.value) {
         tls_dcb0 = 0;
         for (; list; list = list->next) {
             tls_850 = list->sym->mod;
-            if (!g_103e78a4 || (tls_850->flags & 1))
+            if (!Ltcg.value || (tls_850->flags & 1))
                 tls_98a4->printInit(list->sym->init);
         }
         if (tls_850 && (tls_850->flags & 1))

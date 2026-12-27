@@ -115,7 +115,7 @@ struct tagFUNC {
     int field_4;
     BlockRange *blocks;
 };
-extern tagSYMTAB g_103e4e58;
+extern tagSYMTAB Symtab0;
 __declspec(noreturn) void assert(const unsigned short *, int);
 void WvmFreeLocals();
 void WvmAllocParams(tagFUNC *);
@@ -177,7 +177,7 @@ void WvmStackAlloc(tagFUNC *func)
             if (!sym->symbol)
                 assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdmiscw.c", 0x2e5);
             if (Bit(sym->symbol->field_40, 0) && (sym->symbol->flags & 0x800)) {
-                tagSYMBOL *other = symtablook(&g_103e4e58, sym->symbol->key);
+                tagSYMBOL *other = symtablook(&Symtab0, sym->symbol->key);
                 if (other)
                     other->flags &= ~0x800;
             }

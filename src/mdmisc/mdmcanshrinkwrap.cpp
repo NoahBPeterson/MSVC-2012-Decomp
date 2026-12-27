@@ -8,7 +8,9 @@ struct TLSSTATE {
     int field_1073c;
 };
 extern __declspec(thread) TLSSTATE tls_0;
-extern int g_103f99a4;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 struct tagFUNC {
     char field_0[0x5c];
     unsigned char field_5c;
@@ -21,7 +23,7 @@ int MdmCanShrinkWrap(tagFUNC *func)
 {
     if (!tls_0.field_dcf4)
         return 0;
-    if (g_103f99a4 || !tls_0.field_dd08 || (func->field_e4 & 0x4000000) || (func->field_e8 & 0x60100)
+    if (FWvmSafe.value || !tls_0.field_dd08 || (func->field_e4 & 0x4000000) || (func->field_e8 & 0x60100)
         || (func->field_e4 & 0xa81800) || (func->field_5c & 1) || tls_0.field_1073c == 1 || (func->field_e8 & 0x2000000))
         return 0;
     return 1;

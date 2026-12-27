@@ -141,8 +141,8 @@ struct PureExprState {
     int wvm;                    // +0x123f4: converts are kept as lengthen and shorten pairs
 };
 extern __declspec(thread) PureExprState tls_0;
-extern unsigned g_103e81f0;     // two TupleType words: a float convert from the second to the first may be popped
-extern unsigned g_103e81fc;
+extern TupleType g_103e81f0;     // two TupleType words: a float convert from the second to the first may be popped
+extern TupleType g_103e81fc;
 
 __declspec(noreturn) void __cdecl fatal(int, ...);
 char *getmem(unsigned pool, unsigned bytes);
@@ -456,7 +456,7 @@ template <int Round> static __forceinline Tuple *OptRootTree(Tuple *t, Tuple *pa
                             return result;
                         }
                     }
-                    if (convert->type.bits == g_103e81f0 && convert->src->type.bits == g_103e81fc &&
+                    if (convert->type.bits == g_103e81f0.bits && convert->src->type.bits == g_103e81fc.bits &&
                         FPMOperationIsAllowed(FPM_POP_FLOAT_CONVERT)) {
                         Tuple *result = OptPopFloatConvert(t, convert, parent);
                         if (result)

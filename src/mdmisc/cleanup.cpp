@@ -9,7 +9,7 @@ tagSYMBOL *__fastcall newnametabwithname(char *, tagSYMTAB *, unsigned, __int64,
                                          unsigned short, tagMEMPOOL, int,
                                          unsigned long, unsigned char, int);
 extern char Symtab0[];
-extern int g_103fa808;
+extern TupleType g_103fa808;
 extern int ImageBaseSsr;
 
 struct MdmTlsState {
@@ -34,7 +34,7 @@ void __fastcall MdmEndClean()
 // @ 0x10141600 exact
 void __fastcall MdmInitClean()
 {
-    Tuple *c = Tuple::MakeIntConst(*(TupleType *)&g_103fa808, 0);
+    Tuple *c = Tuple::MakeIntConst(*(TupleType *)&g_103fa808.bits, 0);
     tls_0.cleanupList = c;
 }
 

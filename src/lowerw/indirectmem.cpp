@@ -10,7 +10,7 @@ class Tuple;
 void WvmMakeUnaligned(TupleType, int alignment);
 Tuple *WvmMakeInstr(unsigned long opcode, TupleType);
 extern "C" unsigned long g_103f9a70[], g_103f9bc0[];    // the load and store opcodes, by type index
-extern "C" TupleType g_103f99c4;
+extern TupleType g_103f99c4;
 
 // @ 0x101830b0 forced 0,2,3,5,4/1; frame align pad
 Tuple *WvmMakeIndirLoadStore(TupleType type, unsigned char alignment, int isVolatile, int isLoad)

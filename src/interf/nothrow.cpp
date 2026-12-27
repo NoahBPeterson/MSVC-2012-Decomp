@@ -3,7 +3,10 @@
 
 struct tagSYMBOL;
 
-extern int g_103e5f30;                          // CGnodes
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+struct tagCALLGRAPHNODE;
+extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 extern __declspec(thread) int tls_index;
 extern __declspec(thread) int tls_dd00;
 
@@ -28,7 +31,7 @@ struct BuiHolder {
 bool BottomUpInformation::get_ipIsNoThrow()
 {
     BuiHolder *holder = (BuiHolder *)((char *)this - 0x4c);
-    if (g_103e5f30 == 0 || tls_dd00 != 0 || !IsReadDeterministic(holder->sym))
+    if (CGnodes.value == 0 || tls_dd00 != 0 || !IsReadDeterministic(holder->sym))
         return false;
     return ipIsNoThrow;
 }

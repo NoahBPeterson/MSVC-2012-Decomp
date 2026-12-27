@@ -8,7 +8,7 @@ struct tagSYM {
     char field_b[0xd];
     Tuple *definition;
 };
-extern const TupleType g_103e7364;
+extern TupleType g_103e7364;
 
 // Its marker is in tupleGetSet/operands.cpp. Here so that the link knows that it leaves ecx alone.
 __declspec(noinline) void Tuple::set_isGcPtrRef(unsigned char value)

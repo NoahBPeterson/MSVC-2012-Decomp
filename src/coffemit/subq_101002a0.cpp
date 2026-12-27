@@ -30,16 +30,32 @@ struct COFF_INIT {
     unsigned char field_20;    // 0x20
 };
 
-extern unsigned short g_103e6fa0;
-extern unsigned char g_103e6fa2;
-extern unsigned long g_103e6fa4, g_103e6fa8, g_103e6fac, g_103e6fb4, g_103e6fb8, g_103e6fbc;
-extern int g_103e6fb0, g_103e6fc0, g_103e6fc4, g_103e6fd8;
-class ValidateNoWorkerWrite;
+
+
 template <class T, class Policy> class AccessControlled {
 public:
     T value;
     operator T() const { return value; }
 };
+class ValidateNoWorkerWrite;
+extern unsigned long g_103e6fa8, g_103e6fb4, g_103e6fb8, g_103e6fbc;
+extern AccessControlled<unsigned long, ValidateNoWorkerWrite> g_103e6fa4;
+
+class ValidateNoWorkerWrite;
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e6fd8;
+class ValidateNoWorkerWrite;
+extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103e6fc4;
+class ValidateNoWorkerWrite;
+extern AccessControlled<long, ValidateNoWorkerWrite> g_103e6fc0;
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e6fb0;
+class ValidateNoWorkerWrite;
+extern AccessControlled<unsigned long, ValidateNoWorkerWrite> g_103e6fac;
+class ValidateNoWorkerWrite;
+extern AccessControlled<unsigned char, ValidateNoWorkerWrite> g_103e6fa2;
+class ValidateNoWorkerWrite;
+extern AccessControlled<unsigned short, ValidateNoWorkerWrite> g_103e6fa0;
 extern AccessControlled<int, ValidateNoWorkerWrite> CilToObjPass, Ltcg, Fcvtcil;
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 extern int g_103e7760;
@@ -72,8 +88,9 @@ struct tagCOFF_PHYSSECT;
 struct tagCOFF_SYM;
 
 template <int N, class T> class BTree;
-extern BTree<10, tagCOFF_PHYSSECT> *g_103e6fcc, *g_103e6fdc, *g_103e6fe0;
-extern BTree<10, tagCOFF_SYM> *g_103e6fe4;
+extern BTree<10, tagCOFF_PHYSSECT> *g_103e6fcc, *g_103e6fdc;
+extern AccessControlled<BTree<10, tagCOFF_PHYSSECT> *, ValidateNoWorkerWrite> g_103e6fe0;
+extern AccessControlled<BTree<10, tagCOFF_SYM> *, ValidateNoWorkerWrite> g_103e6fe4;
 
 template <int N, class T, class A, class B, class C>
 T *__fastcall Allocate(A &&a, B &&b, C &&c);
@@ -85,27 +102,27 @@ int __fastcall CoffInit(COFF_INIT *ci)
 {
     if (ci->version != 1)
         return 0;
-    g_103e6fa0 = ci->machine;
-    g_103e6fa4 = ci->field_8;
+    g_103e6fa0.value = ci->machine;
+    g_103e6fa4.value = ci->field_8;
     g_103e6fa8 = ci->field_c;
-    g_103e6fac = ci->field_4;
+    g_103e6fac.value = ci->field_4;
     g_103e6fb4 = ci->field_10;
     g_103e6fb8 = ci->field_14;
     g_103e6fbc = ci->field_18;
-    g_103e6fa2 = ci->field_20;
+    g_103e6fa2.value = ci->field_20;
     if (CilToObjPass)
-        g_103e6fc0 = LtcgGetCilObjHeaderSize();
+        g_103e6fc0.value = LtcgGetCilObjHeaderSize();
     else
-        g_103e6fc0 = 0;
+        g_103e6fc0.value = 0;
     g_103e6fcc = Allocate<10, BTree<10, tagCOFF_PHYSSECT> >(7, 9, 1);
     g_103e6fdc = Allocate<10, BTree<10, tagCOFF_PHYSSECT> >(7, 8, 1);
-    g_103e6fe0 = Allocate<10, BTree<10, tagCOFF_PHYSSECT> >(7, 8, 1);
-    g_103e6fe4 = Allocate<10, BTree<10, tagCOFF_SYM> >(6, Ltcg && !Fcvtcil ? 0xe : 0xa);
-    g_103e6fc4 = 0;
-    g_103e6fd8 = 0;
+    g_103e6fe0.value = Allocate<10, BTree<10, tagCOFF_PHYSSECT> >(7, 8, 1);
+    g_103e6fe4.value = Allocate<10, BTree<10, tagCOFF_SYM> >(6, Ltcg && !Fcvtcil ? 0xe : 0xa);
+    g_103e6fc4.value = 0;
+    g_103e6fd8.value = 0;
     tls_0.field_58e8 = 0;
     tls_0.field_58e4 = 0;
-    g_103e6fb0 = 1;
+    g_103e6fb0.value = 1;
     tls_0.field_58ec = 0;
 
     if (ci->featValue != 0)

@@ -5,7 +5,9 @@
 
 void __fastcall LiInit();
 extern unsigned char g_103e78df;        // chMdComment
-extern int g_103e7f64;                  // Listing
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e7f64;                  // Listing
 extern const char COMPILER_VERSION[];
 
 // The first slot of the listing callback table (tls_98a4).
@@ -20,7 +22,7 @@ void __fastcall LiModuleBegin(unsigned short *name)
     bom[0] = (char)0xef; bom[1] = (char)0xbb; bom[2] = (char)0xbf; bom[3] = 0;
     if (!(tls_0.module->field_394 & 1))
         return;
-    g_103e7f64 = 1;
+    g_103e7f64.value = 1;
     LiInit();
     g_103e78df = ';';
     if (tls_0.module != 0 && (tls_0.module->field_394 & 0x40))

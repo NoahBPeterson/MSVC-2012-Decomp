@@ -48,7 +48,9 @@ template<int Pool, class T> class BTree {
 public:
     T **FindCore(unsigned);
 };
-extern BTree<10, tagCOFF_SYM> *g_103e6fe4;      // the symbols of the object
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<BTree<10, tagCOFF_SYM> *, ValidateNoWorkerWrite> g_103e6fe4;      // the symbols of the object
 
 template<int Pool, class T>
 __forceinline T **BTree<Pool, T>::FindCore(unsigned index)
@@ -75,7 +77,7 @@ template void EmitTables<CCOFF>(void *);
 long __stdcall CCOFF::XCOFFSymTabRW::GetCOFFSymRW(unsigned long index, ICOFFSymRW **out)
 {
     __try {
-        BTree<10, tagCOFF_SYM> *symbols = g_103e6fe4;
+        BTree<10, tagCOFF_SYM> *symbols = g_103e6fe4.value;
         tagCOFF_SYM **slot;
         {
             AutoReadLock guard(global_symtab_lock);

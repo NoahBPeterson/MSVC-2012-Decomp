@@ -41,7 +41,9 @@ struct TLSSTATE {
     TupleType pointerType;
 };
 extern __declspec(thread) TLSSTATE tls_0;
-extern int g_103e7818;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> GenFiber;
 // @ 0x1024a0e0 exact
 Tuple *CgiExpandTLS_Base(Tuple *t)
 {
@@ -51,7 +53,7 @@ Tuple *CgiExpandTLS_Base(Tuple *t)
     Tuple *base = Tuple::MakeIndir(0x504, tls_0.pointerType, 0, 0x58, 0, 0, 2, 0xff);
     unsigned flags = (unsigned)base->block & ~0x400 | 0x1800;
     *(unsigned *)&base->block = flags;
-    if (!g_103e7818)
+    if (!GenFiber.value)
         *(unsigned *)&base->block = flags | 0x200;
     return Tuple::MakeUnary(0x13b, tls_0.pointerType, dst, base, Tuple::InsertBefore, t);
 }

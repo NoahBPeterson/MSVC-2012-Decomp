@@ -28,7 +28,9 @@ struct ThreadState {                // starts at 0xc0 in the link
     SsaDefUses *defUses;            // 0x114cc
 };
 extern __declspec(thread) ThreadState tls_c0;
-extern TupleType g_103e7370, g_103e736c, g_103e7368;
+extern const TupleType g_103e7370;
+extern const TupleType g_103e736c;
+extern const TupleType g_103e7368;
 
 int MscCanResizeRegisterToSize(tagSYM *, unsigned);
 int MdmCanReplaceOperandWithReg(Tuple *, Tuple *, tagSYM *);

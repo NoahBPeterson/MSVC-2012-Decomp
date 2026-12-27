@@ -71,8 +71,8 @@ struct tagSYM {
 };
 
 extern const TupleType g_103e8184, g_103e8188, g_103e818c;
-extern const TupleType g_103fa2b8;                     // a whole XMM register
-extern const TupleType g_103fa2bc;                     // one of 8 bytes: two floats or a double
+extern TupleType g_103fa2b8;                     // a whole XMM register
+extern TupleType g_103fa2bc;                     // one of 8 bytes: two floats or a double
 extern const TupleType g_103fa2c0;
 
 tagSYM *__fastcall MscGetCorrespondingXMMRegister(tagSYM *, int);

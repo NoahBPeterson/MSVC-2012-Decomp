@@ -4,11 +4,12 @@
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg, Fcvtcil, ECoff;
-extern BTree<10, tagCOFF_PHYSSECT> *g_103e6fe0;
-extern unsigned g_103e6fc4; // reserved section count
-extern long g_103e6fc0; // object start
-extern FILE *g_103e6fa8;
-extern void *(__fastcall *g_103e6fb4)(unsigned);
+extern AccessControlled<BTree<10, tagCOFF_PHYSSECT> *, ValidateNoWorkerWrite> g_103e6fe0;
+extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103e6fc4; // reserved section count
+extern AccessControlled<long, ValidateNoWorkerWrite> g_103e6fc0; // object start
+struct _iobuf;
+extern AccessControlled<_iobuf *, ValidateNoWorkerWrite> g_103e6fa8;
+extern AccessControlled<void *(__fastcall *)(unsigned), ValidateNoWorkerWrite> g_103e6fb4;
 __declspec(noreturn) void __cdecl fatal(int, ...);
 void *p2malloc(unsigned);
 
@@ -22,7 +23,7 @@ void CoffCheckNumberOfSections(long count)
 // @ 0x101a3720 exact
 long CoffCreateSection(char *name, unsigned long flags, int)
 {
-    tagCOFF_VIRTSECT *section = (tagCOFF_VIRTSECT *)g_103e6fb4(sizeof(tagCOFF_VIRTSECT));
+    tagCOFF_VIRTSECT *section = (tagCOFF_VIRTSECT *)g_103e6fb4.value(sizeof(tagCOFF_VIRTSECT));
     section->flags_14 |= 8;
     section->flags = flags;
     unsigned index = g_103e6fdc->Append(section);
@@ -35,11 +36,11 @@ long CoffCreateSection(char *name, unsigned long flags, int)
 // @ 0x100f69f0 exact
 void CoffSetSectionTableSize(unsigned short)
 {
-    if (!g_103e6fc4) {
-        long start = g_103e6fc0;
+    if (!g_103e6fc4.value) {
+        long start = g_103e6fc0.value;
         unsigned headerSize = ECoff.value ? 56 : 20;
-        g_103e6fc4 = g_103e6fe0->limit;
-        if (fseek(g_103e6fa8, 40 * g_103e6fc4 + headerSize + start, SEEK_SET))
+        g_103e6fc4.value = g_103e6fe0.value->limit;
+        if (fseek(((FILE *)g_103e6fa8.value), 40 * g_103e6fc4.value + headerSize + start, SEEK_SET))
             fatal(0x25, "");
     }
 }
@@ -60,9 +61,9 @@ DATABUF *IfileAllocFixedBuf(unsigned long size, int extended)
 {
     DATABUF *buf;
     if (extended)
-        buf = (DATABUF *)g_103e6fb4(sizeof(ExtendedBuffer));
+        buf = (DATABUF *)g_103e6fb4.value(sizeof(ExtendedBuffer));
     else
-        buf = (DATABUF *)g_103e6fb4(sizeof(DATABUF));
+        buf = (DATABUF *)g_103e6fb4.value(sizeof(DATABUF));
     if (size) {
         buf->data = p2malloc(size);
         buf->size = size;

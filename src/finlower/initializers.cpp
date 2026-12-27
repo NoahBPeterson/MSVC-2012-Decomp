@@ -1,77 +1,33 @@
 // One-word global initialisers from finlower.obj: the tuple types that the file uses. Neither the functions nor their
 // globals have public names, so both carry their addresses.
-class TupleType {
-public:
-    unsigned bits;      // the base type from bit 12 up, the size in bytes below
-};
-
-extern TupleType g_103fa638;
-extern TupleType g_103fa63c;
-extern TupleType g_103fa640;
-extern TupleType g_103fa644;
-extern TupleType g_103fa648;
-extern TupleType g_103fa64c;
-extern TupleType g_103fa650;
-extern TupleType g_103fa654;
-extern TupleType g_103fa658;
-extern TupleType g_103fa65c;
+#include "startup.h"
 
 // @ 0x10296dc0 exact
-void sub_10296dc0()
-{
-    g_103fa63c.bits = 0x9000;
-}
+TupleType g_103fa63c(TY_9, 0);
 
 // @ 0x10296dd0 exact
-void sub_10296dd0()
-{
-    g_103fa638.bits = 0x1004;
-}
+TupleType g_103fa638(TY_SIGNED, 4);
 
 // @ 0x10296de0 exact
-void sub_10296de0()
-{
-    g_103fa650.bits = 0x2002;
-}
+TupleType g_103fa650(TY_UNSIGNED, 2);
 
 // @ 0x10296df0 exact
-void sub_10296df0()
-{
-    g_103fa654.bits = 0x2004;
-}
+TupleType g_103fa654(TY_UNSIGNED, 4);
 
 // @ 0x10296e00 exact
-void sub_10296e00()
-{
-    g_103fa65c.bits = 0x2008;
-}
+TupleType g_103fa65c(TY_UNSIGNED, 8);
 
 // @ 0x10296e10 exact
-void sub_10296e10()
-{
-    g_103fa64c.bits = 0x2001;
-}
+TupleType g_103fa64c(TY_UNSIGNED, 1);
 
 // @ 0x10296e20 exact
-void sub_10296e20()
-{
-    g_103fa658.bits = 0xc010;
-}
+TupleType g_103fa658(TY_VECTOR_FLOAT, 16);
 
 // @ 0x10296e30 exact
-void sub_10296e30()
-{
-    g_103fa648.bits = 0xc020;
-}
+TupleType g_103fa648(TY_VECTOR_FLOAT, 32);
 
 // @ 0x10296e40 exact
-void sub_10296e40()
-{
-    g_103fa644.bits = 0xd020;
-}
+TupleType g_103fa644(TY_VECTOR_DOUBLE, 32);
 
 // @ 0x10296e50 exact
-void sub_10296e50()
-{
-    g_103fa640.bits = 0xe020;
-}
+TupleType g_103fa640(TY_VECTOR_INT, 32);

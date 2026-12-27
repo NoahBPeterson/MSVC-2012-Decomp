@@ -4,7 +4,7 @@ struct tagSYMBOL;
 int __cdecl LiPrint(const char *format, ...);
 void LiSetColumn(int column);
 __declspec(noreturn) void assert(const unsigned short *file, int line);
-extern const char g_1001cb08[];
+extern const char szNewline[];
 #pragma pack(push, 1)
 struct initil {
     int kind;
@@ -62,7 +62,7 @@ void WvmMdPrintInitObject(initil *init)
     }
     do {
         tls_0.column = 0;
-        LiPrint(g_1001cb08);
+        LiPrint(szNewline);
         LiSetColumn(8);
         tls_0.column += LiPrint("%s", WvmMdGetSymStorageSz(value->size));
         LiSetColumn(16);

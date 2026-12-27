@@ -2,7 +2,7 @@
 struct tagSYMBOL;
 struct tagMOD;
 int __cdecl LiPrint(const char *format, ...);
-extern const char g_1001cb08[];
+extern const char szNewline[];
 #pragma pack(push, 1)
 struct initil {
     int kind;
@@ -62,7 +62,7 @@ void WvmMdPrintInitSym(initil *init)
     }
     WvmMdPrintInitSymNameSeg(sym, segment, align);
     tls_0.column = 0;
-    LiPrint(g_1001cb08);
+    LiPrint(szNewline);
     WvmMdPrintInitSymName(sym, init->offset, segment, align);
     if (sym->name && *sym->name == '?')
         LiUndnameComment(sym, 1);
@@ -73,7 +73,7 @@ void WvmMdPrintInitSym(initil *init)
             if (size) {
                 WvmMdPrintOrg(size);
                 tls_0.column = 0;
-                LiPrint(g_1001cb08);
+                LiPrint(szNewline);
                 segment->size += size;
             }
         } else {
@@ -83,5 +83,5 @@ void WvmMdPrintInitSym(initil *init)
         }
     }
     tls_0.column = 0;
-    LiPrint(g_1001cb08);
+    LiPrint(szNewline);
 }

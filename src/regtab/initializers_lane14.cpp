@@ -1,53 +1,28 @@
 // One-word global initialisers from regtab.obj. Neither the functions nor
 // their globals have public names, so both carry their addresses. g_103ea52c is
 // compared with symbol types (required_subreg.cpp); the others look alike.
-extern unsigned g_103ea50c, g_103ea504, g_103ea510, g_103ea508;
-extern unsigned g_103ea51c, g_103ea514, g_103ea4fc, g_103ea52c;
+#include "startup.h"
 
 // @ 0x10294c70 exact
-void sub_10294c70()
-{
-    g_103ea50c = 0xc008;
-}
+TupleType g_103ea50c(TY_VECTOR_FLOAT, 8);
 
 // @ 0x10294c80 exact
-void sub_10294c80()
-{
-    g_103ea504 = 0xd010;
-}
+TupleType g_103ea504(TY_VECTOR_DOUBLE, 16);
 
 // @ 0x10294c90 exact
-void sub_10294c90()
-{
-    g_103ea510 = 0xd008;
-}
+TupleType g_103ea510(TY_VECTOR_DOUBLE, 8);
 
 // @ 0x10294ca0 exact
-void sub_10294ca0()
-{
-    g_103ea508 = 0xe010;
-}
+TupleType g_103ea508(TY_VECTOR_INT, 16);
 
 // @ 0x10294cb0 exact
-void sub_10294cb0()
-{
-    g_103ea51c = 0xe004;
-}
+TupleType g_103ea51c(TY_VECTOR_INT, 4);
 
 // @ 0x10294cc0 exact
-void sub_10294cc0()
-{
-    g_103ea514 = 0xe008;
-}
+TupleType g_103ea514(TY_VECTOR_INT, 8);
 
 // @ 0x10294cd0 exact
-void sub_10294cd0()
-{
-    g_103ea4fc = 0xc020;
-}
+TupleType g_103ea4fc(TY_VECTOR_FLOAT, 32);
 
 // @ 0x10294ce0 exact
-void sub_10294ce0()
-{
-    g_103ea52c = 0xd020;
-}
+extern const TupleType g_103ea52c; const TupleType g_103ea52c(TY_VECTOR_DOUBLE, 32);

@@ -49,7 +49,9 @@ public:
     static Tuple *MakeUserAddr(tagSYMBOL *);
 };
 extern TupleType g_103fa5bc;
-extern int g_103f99a4;                              // FWvmSafe
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 // The state of the thread that starts at offset 8.
 struct ThreadState {
@@ -105,7 +107,7 @@ Tuple *CgiSetjmp(tagSYMBOL *function, Tuple *t, Tuple **args)
     Tuple::AppendSrc(call, buffer);
     Tuple::AppendSrc(call, frame);
     LoAddCallSrcDst(call);
-    if (tls_dcf4 && !g_103f99a4) {
+    if (tls_dcf4 && !FWvmSafe.value) {
         for (Tuple *leaf = t->dst; leaf; leaf = leaf->next) {
             if (leaf->kind == 0xb) {
                 Tuple::AppendDst(call, Tuple::MakeSymSet(leaf->pasIndex));

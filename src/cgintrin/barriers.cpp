@@ -8,7 +8,7 @@ public:
     __forceinline operator T() const { return value; }
 };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
-extern const TupleType g_103fa5ec;
+extern TupleType g_103fa5ec;
 
 // The thread's state from offset 8 on. Reached through its address, which the assumption keeps in a register of its own
 // (docs/codegen.md, "Thread-local state").

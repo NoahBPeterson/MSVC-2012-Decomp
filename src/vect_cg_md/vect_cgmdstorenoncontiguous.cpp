@@ -37,7 +37,7 @@ public:
     static Tuple *MakeTmpIntrinsic(unsigned short, TupleType, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
     static Tuple *MakeTmpIntrinsic(unsigned short, TupleType, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
 };
-extern TupleType g_103fa87c;
+extern const TupleType g_103fa87c;
 extern TupleType g_103fa894;
 void VECT_CgMdStoreNoncontiguous_f32x2(Tuple *, Tuple **, Tuple *);
 void VECT_CgMdStoreNoncontiguous_f32x4(Tuple *, Tuple **, Tuple *);

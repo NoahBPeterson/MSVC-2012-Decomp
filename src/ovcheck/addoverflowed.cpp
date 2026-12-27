@@ -4,7 +4,7 @@ public:
     unsigned Size() const { return value & 0xfff; }
     unsigned Kind() const { return value & 0x1f000; }
 };
-extern const __int64 g_100018e0[];
+extern const unsigned __int64 g_100018e0[8];
 extern const unsigned __int64 g_10001928[];
 
 // Says whether the sum of two constants overflows their type.

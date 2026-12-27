@@ -18,7 +18,7 @@ struct OpcodeInfo {
     unsigned __int64 flags;
     char pad[0x10];
 };
-extern OpcodeInfo g_102e7678[];
+extern OpcodeInfo Intrin_attrs[];
 
 // As in math_size.cpp, LTCG sees the predicates and keeps the opcode in edx.
 __declspec(noinline) int sub_102349c0(unsigned short op)
@@ -26,7 +26,7 @@ __declspec(noinline) int sub_102349c0(unsigned short op)
     if (op == 0x97b)
         return 1;
     int result = 0;
-    if ((g_102e7678[op].flags & 15) == 11)
+    if ((Intrin_attrs[op].flags & 15) == 11)
         result = 1;
     return result;
 }

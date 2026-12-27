@@ -13,7 +13,10 @@ Tuple *OmpDoSingle(Tuple *);
 Tuple *OmpDoBarrier(Tuple *);
 Tuple *OmpDoMaster(Tuple *);
 Tuple *OmpDoOrdered(Tuple *);
-extern int g_103e5f30; // CGnodes: there is a call graph
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+struct tagCALLGRAPHNODE;
+extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes; // CGnodes: there is a call graph
 extern __declspec(thread) void *tls_11568; // the outlined functions
 extern __declspec(thread) int tls_dd00;
 extern __declspec(thread) int tls_dd30;
@@ -48,7 +51,7 @@ int OmpTransform(tagFUNC *func)
                 }
             }
         }
-        result = OtlEnqueueOutlinedFuncs(func, g_103e5f30 && !tls_dd00);
+        result = OtlEnqueueOutlinedFuncs(func, CGnodes.value && !tls_dd00);
     } else {
         lower = 1;
     }

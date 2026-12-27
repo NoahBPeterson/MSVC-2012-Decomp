@@ -3,7 +3,9 @@ void DestroyThreadPool();
 void assert(const unsigned short *, int);
 // The 42 wide characters end immediately before another string in the image.
 typedef void (__cdecl *ExitFunction)();
-extern int g_103e7084;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e7084;
 extern ExitFunction g_103e7088[128];
 
 // @ 0x100f2360 exact
@@ -16,9 +18,9 @@ extern "C" int __stdcall CloseTypeServerPDB()
 // @ 0x101a60e0 forced 0,1,3/2; reg index edx
 extern "C" int __cdecl OurAtExit(ExitFunction fn)
 {
-    if (g_103e7084 < 128) {
-        int index = g_103e7084;
-        ++g_103e7084;
+    if (g_103e7084.value < 128) {
+        int index = g_103e7084.value;
+        ++g_103e7084.value;
         g_103e7088[index] = fn;
         return 0;
     }
@@ -30,9 +32,9 @@ extern "C" int __cdecl OurAtExit(ExitFunction fn)
 int DoAtExitFuncs()
 {
     int failed = 0;
-    while (g_103e7084 > 0) {
+    while (g_103e7084.value > 0) {
         __try {
-            ExitFunction fn = g_103e7088[--g_103e7084];
+            ExitFunction fn = g_103e7088[--g_103e7084.value];
             fn();
         } __except (0) {
             failed = 1;

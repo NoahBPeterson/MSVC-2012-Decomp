@@ -24,7 +24,9 @@ extern __declspec(thread) ThreadState tls_8;
 
 extern const __int64 Opcode_dope[];
 extern const int Vex_Opcodes[];
-extern TupleType g_103e8184, g_103e8188, g_103e818c;
+extern const TupleType g_103e818c;
+extern const TupleType g_103e8188;
+extern const TupleType g_103e8184;
 void __fastcall MscEmitWarning(tagFUNC *f, Tuple *t, unsigned long code);
 
 // Whether a type is one of the three 256-bit types.

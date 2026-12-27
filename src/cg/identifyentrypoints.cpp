@@ -10,7 +10,9 @@ struct tagCALLGRAPHNODE {
     unsigned number : 31;
     unsigned field_8c_31 : 1;
 };
-extern tagCALLGRAPHNODE *g_103e5f30;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 void FbvZeroAll(tagBV *bv);
 void FbvSetBit(tagBV *bv, unsigned long bit);
 class CallGraph {
@@ -27,7 +29,7 @@ private:
 void CallGraph::IdentifyEntryPoints()
 {
     FbvZeroAll(entryPoints);
-    for (tagCALLGRAPHNODE *n = g_103e5f30; n; n = n->next)
+    for (tagCALLGRAPHNODE *n = CGnodes.value; n; n = n->next)
         if (IsValidNode(n) && (n->symbol->flags_20 & 0x2040))
             FbvSetBit(entryPoints, n->number);
 }

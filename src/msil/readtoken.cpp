@@ -14,7 +14,9 @@ struct RVAMapElem {
     tagSYMBOL *symbol;                                // +0xc
     int token;                                        // +0x10
 };
-extern RVAMapElem *g_103fa174;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<RVAMapElem *, ValidateNoWorkerWrite> g_103fa174;
 
 // The state of the MSIL reader in the thread's block, seen from +8 there.
 struct TlsState {
@@ -58,7 +60,7 @@ Tuple *MSILReadRVA(tagCILMETASCOPE *scope, unsigned char **pp, unsigned int *cou
     TlsState *state = TLS_STATE;
     __assume(state != 0); // keeps the pointer to the state, and with it the add of 8, out of the field's offset
     if (!state->onlyScanning) {
-        RVAMapElem *p = g_103fa174;
+        RVAMapElem *p = g_103fa174.value;
         for (; p; p = p->next) {
             if (p->rva == rva)
                 break;

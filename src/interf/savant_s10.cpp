@@ -173,7 +173,10 @@ struct InterferenceState {
 };
 extern __declspec(thread) InterferenceState tls_0;
 
-extern tagSYMBOL *g_103e7a94, *g_103e7a98;
+template<class T, class V> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> g_103e7a98;
+extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> g_103e7a94;
 
 char *__fastcall getmem(unsigned pool, unsigned bytes);
 extern "C" void *__cdecl memcpy(void *dst, const void *src, unsigned bytes);
@@ -405,8 +408,8 @@ unsigned __fastcall AllocateSymAliasInfoStructs(int mergeAliases)
     st->field_ec44 = (tagSYM *)getmem(PERMANENT, sizeof(tagSYM));
     st->field_ec44->kind = 0xc;
     st->field_ec14 = NewVector(PERMANENT);
-    SymMakeUserVar(g_103e7a94);
-    SymMakeUserVar(g_103e7a98);
+    SymMakeUserVar(g_103e7a94.value);
+    SymMakeUserVar(g_103e7a98.value);
     st->symCount = 1;
     st->aliases = 0;
     tls_0.field_ecd8 = 0;
@@ -546,7 +549,6 @@ struct tagFUNC {
     unsigned flags;        // 0xe4
 };
 
-template<class T, class V> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 struct tagCALLGRAPHNODE;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;

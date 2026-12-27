@@ -9,7 +9,7 @@ class ValidateNoWorkerWrite {
 };
 // The __forceinline members here and in TupleType: under a guessed profile c2 leaves plain ones as calls.
 template<class T, class V> class AccessControlled {
-    T value;
+    public: T value;
 public:
     __forceinline operator T() const { return value; }
 };
@@ -207,7 +207,7 @@ public:
 };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern TupleType g_103e7350;
-extern void *(__fastcall *g_103e6fb4)(unsigned);        // allocates
+extern AccessControlled<void *(__fastcall *)(unsigned), ValidateNoWorkerWrite> g_103e6fb4;        // allocates
 
 char *getmem(unsigned, unsigned);
 int AlignmentWins(Tuple *, int);
@@ -244,7 +244,7 @@ static __forceinline DATABUF *GetBuffer(tagSYMBOL *segment)
         if (buffer->segment == segment)
             break;
     if (!buffer) {
-        buffer = (DATABUF *)g_103e6fb4(sizeof(DATABUF));
+        buffer = (DATABUF *)g_103e6fb4.value(sizeof(DATABUF));
         buffer->isFixed = 1;
         buffer->segment = segment;
         buffer->function = tls_0.state.function;

@@ -142,7 +142,8 @@ struct tagCALLGRAPHNODE;
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
-extern tagSYMBOL *g_103e7a94, *g_103e7a98;
+extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> g_103e7a98;
+extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> g_103e7a94;
 
 typedef Tuple *(*AppendSet)(Tuple *, unsigned);
 void ItfAddRestrictUserVarDerefSideEffect(Tuple *, tagBV *, unsigned, tagBLOCK *);
@@ -297,7 +298,7 @@ __declspec(noinline) void ItfBuildOneSideCallInterf(int known, AppendSet append,
         }
     } else {
         if (globals && !ItfAppendPasFromSsrTree(globals, tls_0.state.globals, call, append))
-            append(call, SSGetPASIndex(g_103e7a94));
+            append(call, SSGetPASIndex(g_103e7a94.value));
         for (; arg; arg = arg->next) {
             if (!IsPlainArgument(arg))
                 continue;
@@ -317,7 +318,7 @@ __declspec(noinline) void ItfBuildOneSideCallInterf(int known, AppendSet append,
         if (!member && safeSym->members)
             append(call, State()->safePas);
         else if (!ItfAppendPasFromSsrTree(safe, safeSym, call, append))
-            append(call, SSGetPASIndex(g_103e7a98));
+            append(call, SSGetPASIndex(g_103e7a98.value));
     }
 }
 

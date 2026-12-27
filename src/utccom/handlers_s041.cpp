@@ -1,13 +1,15 @@
 // COM handlers that forward into the LTCG object model.
 #include "utccom.h"
-extern int g_103e78bc;              // FDoingCodeGen
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> FDoingCodeGen;
 void __fastcall LtcgInitCodegen();
 void __fastcall LtcgMarkImportedSyms(unsigned long long *, int);
 
 // @ 0x102242f0 exact
 long __stdcall CC2::XObjHandler6::CodeGen2(int a, unsigned short **b, ILinkDataRO *c, ILinkDataRO *d, ILinkDataRO **e)
 {
-    g_103e78bc = 1;
+    FDoingCodeGen.value = 1;
     LtcgInitCodegen();
     unsigned long long *out;
     unsigned int n;

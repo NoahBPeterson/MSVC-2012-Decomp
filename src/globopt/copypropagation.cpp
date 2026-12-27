@@ -247,13 +247,15 @@ struct tagIMPORT {
     tagSYMBOL *importsym;                           // 0x04
     tagSYMBOL *sym;                                 // 0x08
 };
-extern tagIMPORT *g_103ea490;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<tagIMPORT *, ValidateNoWorkerWrite> g_103ea490;
 
 // p2symtab/init.cpp and fgopt/deadcode.cpp: the link sees their bodies, so the caller knows which registers and what memory they
 // leave alone.
 __declspec(noinline) tagSYMBOL *__fastcall get_import_helper(tagSYMBOL *sym, int)
 {
-    tagIMPORT *p = g_103ea490;
+    tagIMPORT *p = g_103ea490.value;
     do {
         if (p->sym == sym)
             return p->importsym;

@@ -5,8 +5,10 @@ struct tagSYMBOL {
     tagSYMBOL *next;
 };
 #pragma pack(pop)
-extern tagSYMBOL *g_103e72bc;
-extern void (*g_103e72f0)(tagSYMBOL *);
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> GlobalSegments;
+extern AccessControlled<void (__fastcall *)(tagSYMBOL *), ValidateNoWorkerWrite> pob_outputsymbol;
 class SymbolEmission {
     static void EmitGlobalSegments();
 };
@@ -15,7 +17,7 @@ class SymbolEmission {
 // @ 0x100f5380 forced 0,4,1,3,5,2
 void SymbolEmission::EmitGlobalSegments()
 {
-    for (tagSYMBOL *s = g_103e72bc; s; s = s->next)
+    for (tagSYMBOL *s = GlobalSegments.value; s; s = s->next)
         if (s->flags_36 & 1)
-            g_103e72f0(s);
+            pob_outputsymbol.value(s);
 }

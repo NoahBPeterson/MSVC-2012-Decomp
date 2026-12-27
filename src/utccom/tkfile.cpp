@@ -43,7 +43,9 @@ template<int Pool, class T> class BTree {
     friend struct CObjectContrib::XObjectContrib;
     T **FindCore(unsigned);
 };
-extern BTree<10, tagCOFF_SYM> *g_103e6fe4;
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<BTree<10, tagCOFF_SYM> *, ValidateNoWorkerWrite> g_103e6fe4;
 unsigned __int64 CoffGetSymToken(void *);
 
 // @ 0x1011af90 forced 0,2,6,1/3,4,5
@@ -52,7 +54,7 @@ long __stdcall CObjectContrib::XObjectContrib::TkFile(unsigned __int64 *out)
     CObjectContrib *self = OWNER(CObjectContrib, contribution);
     __try {
         unsigned index = self->section->symbolIndex;
-        BTree<10, tagCOFF_SYM> *tree = g_103e6fe4;
+        BTree<10, tagCOFF_SYM> *tree = g_103e6fe4.value;
         tagCOFF_SYM **slot;
         {
             AutoReadLock guard = { global_symtab_lock, true };

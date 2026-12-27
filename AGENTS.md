@@ -278,6 +278,8 @@ means:
 * strings and constants: write them, they are compared by contents.
 * a function that fills a global when the program starts (`dynamic initializer for 'x'`) has no public name. Write the
   global with its initialiser and put the marker above it: `src/regtab/registers.cpp` is an example.
+  For one that sets a single constant, `src/include/startup.h` has the classes: `TupleType g_103fa108(TY_FLOAT, 4);`, or
+  `AccessControlled<int, ValidateNoWorkerWrite> BGIChecks;` for a zero.
 
 A number where the original has an address fails, and so does an address where it has a number.
 

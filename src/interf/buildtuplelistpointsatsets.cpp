@@ -95,7 +95,7 @@ static __forceinline bool IsKind(unsigned char kind, int wanted)
     __assume(copy <= 0x7f);
     return copy == wanted;
 }
-extern const unsigned long g_100025b8[];    // SymExtractOpcode
+extern const unsigned long SymExtractOpcode[];
 void ProcessOprGoingGlobal(Tuple *t, tagBV *bv);
 void AdjustAsmInfoForCall(Tuple *t, tagASMINFO *info);
 // @ 0x101919b0 forced 0,3,4,47,5,12,46,13,14,15,16,17,18,22,23,24,25,26,27,28,19,20,21,48/1,2,6,7,8,9,10,11,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45; frame align pad
@@ -129,7 +129,7 @@ void BuildTupleListPointsAtSets(Tuple *first, Tuple *last, tagBV *global, int wr
                 if (sym && sym->kind != 3) {
                     info->read = AddToPas(info->read, (tagSYM *)sym->owner, 0);
                     if (global)
-                        ProcessOprGoingGlobal(Tuple::MakeSym(g_100025b8[sym->kind], src->type, sym), global);
+                        ProcessOprGoingGlobal(Tuple::MakeSym(SymExtractOpcode[sym->kind], src->type, sym), global);
                 }
             }
         if (writes) {

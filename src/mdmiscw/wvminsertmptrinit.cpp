@@ -120,7 +120,7 @@ struct SymPool {
     char field_0[0x10];
     SymChunk *chunks;
 };
-extern s_realt g_10304dc0;
+extern s_realt Flzero;
 int IMetaIsPtrOrByRef(tagCORSIG *);
 tagSYM *HshEnterAssign(Tuple *, unsigned char);
 struct ThreadState {
@@ -183,7 +183,7 @@ void WvmInsertMPtrInit(tagFUNC *func, int all)
                 continue;
             Tuple *zero;
             if ((sym->type.bits & 0x1f000) == 0x5000)
-                zero = Tuple::MakeFloatConst(sym->type, &g_10304dc0);
+                zero = Tuple::MakeFloatConst(sym->type, &Flzero);
             else
                 zero = Tuple::MakeIntConst(*(TupleType *)&tls_0.f_dca0, 0);
             Tuple *target = Tuple::MakeSym(0x4fc, sym->type, sym);

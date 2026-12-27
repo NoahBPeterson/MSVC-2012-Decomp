@@ -175,7 +175,7 @@ struct DagState {
 
 __declspec(thread) DagState tls_0;
 extern unsigned g_103e706c, g_103e7070;
-extern short g_1000648c[];
+extern const short g_1000648c[2];
 extern const unsigned __int64 BIT_clear_masks[];
 
 char *__fastcall getmem(unsigned, unsigned);

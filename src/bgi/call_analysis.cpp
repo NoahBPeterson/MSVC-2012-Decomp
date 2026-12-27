@@ -14,13 +14,15 @@ struct tagIMPORT {
     tagSYMBOL *sym;
 };
 
-extern tagIMPORT *g_103ea490;
-extern int g_103e794c;                              // BGIEnabled
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<tagIMPORT *, ValidateNoWorkerWrite> g_103ea490;
+extern AccessControlled<int, ValidateNoWorkerWrite> BGIEnabled;
 
 // The two real bodies (p2symtab/init.cpp, 0x101e0910, and p2symtab/nonimport.cpp, 0x101e08c0).
 __declspec(noinline) tagSYMBOL *get_nonimport_helper(tagSYMBOL *sym, int)
 {
-    for (tagIMPORT *p = g_103ea490; p; p = p->next)
+    for (tagIMPORT *p = g_103ea490.value; p; p = p->next)
         if (p->importsym == sym)
             return p->sym;
     return 0;
@@ -31,7 +33,7 @@ __declspec(noinline) tagSYMBOL *get_nonimport(tagSYMBOL *sym)
     tagGLOBALSTATE *state = *(tagGLOBALSTATE **)tls_850;
     if (state && (state->flags & 2) && sym->b34 == 4)
         return sym;
-    if (g_103e794c && (sym->flags_3b & 0x800))
+    if (BGIEnabled.value && (sym->flags_3b & 0x800))
         return sym;
     return get_nonimport_helper(sym, 0);
 }

@@ -19,7 +19,9 @@ tagSYMBOL *newsym(tagSSR_TYPE, tagMEMPOOL);
 char *pstrdup(const char *, tagMEMPOOL);
 unsigned long newkey();
 unsigned long SSSetKey(tagSYMBOL *, unsigned long);
-extern tagMOD *g_103e739c;                      // ModListHead
+template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 struct ThreadState {
     char field_0[0x850];
     tagMOD *module;
@@ -159,7 +161,7 @@ void Builder::CreateVftable(tagRICHTYPE *derivedType, Vftable *derived, unsigned
     if (!symbol) {
         tagMOD *module = tls_0.module;
         if (!module) {
-            module = g_103e739c;
+            module = ModListHead.value;
             if (module)
                 tls_0.symtab = module->symtab;
             tls_0.module = module;

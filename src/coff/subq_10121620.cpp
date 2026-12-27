@@ -105,7 +105,14 @@ public:
         return *slot;
     }
 };
-extern BTree<10, tagCOFF_VIRTSECT> *g_103e6fdc;     // the sections by number
+template<class T, class V> class AccessControlled {
+    public: T value;
+public:
+    operator T() const { return value; }
+    void operator=(T v) { value = v; }
+};
+class ValidateNoWorkerWrite;
+extern AccessControlled<BTree<10, tagCOFF_VIRTSECT> *, ValidateNoWorkerWrite> g_103e6fdc;     // the sections by number
 
 #pragma pack(push, 1)
 struct tagSYMBOL {
@@ -128,12 +135,6 @@ struct section_s {
 extern section_s *g_103e5f60[16];
 
 class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled {
-    T value;
-public:
-    operator T() const { return value; }
-    void operator=(T v) { value = v; }
-};
 struct _iobuf;
 extern AccessControlled<int, ValidateNoWorkerWrite> P2IsCOM, CilToObjPass, FWvmSafe, ObjDirty;
 extern AccessControlled<_iobuf *, ValidateNoWorkerWrite> Obj;
@@ -159,7 +160,7 @@ static __forceinline unsigned long IfileSize(tagIFILE *file)
 // CoffSetSection, inlined.
 static __forceinline void SetSection(long index)
 {
-    tagCOFF_VIRTSECT *section = g_103e6fdc->Find(index);
+    tagCOFF_VIRTSECT *section = g_103e6fdc.value->Find(index);
     if (section && (section->flags & 2)) {
         tls_58e8 = index;
         tls_58e4 = section;
@@ -170,7 +171,7 @@ static __forceinline void SetSection(long index)
 // CoffGetOffset, inlined.
 static __forceinline unsigned long GetOffset(long index)
 {
-    tagCOFF_VIRTSECT *section = g_103e6fdc->Find(index);
+    tagCOFF_VIRTSECT *section = g_103e6fdc.value->Find(index);
     if (!section)
         assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0x74a);
     if (section->flags & 1)
@@ -198,7 +199,7 @@ static __forceinline void AlignSection(tagSYMBOL *segment)
 {
     long index = segment->section;
     unsigned long alignment = coff_scn_align(segment->alignment);
-    g_103e6fdc->Find(index)->characteristics |= alignment;
+    g_103e6fdc.value->Find(index)->characteristics |= alignment;
 }
 
 void coff_end()

@@ -47,7 +47,7 @@ struct GloboptTls {
     int field_10734;             // 0x10734, the profile mode
 };
 extern __declspec(thread) GloboptTls tls_8;
-extern const TupleType g_103e7930;
+extern TupleType g_103e7930;
 
 // The state is asked for anew at each use, as an accessor would.
 static __forceinline GloboptTls *State()

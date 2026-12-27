@@ -3,8 +3,16 @@
 struct _GUID { unsigned long data1; unsigned short data2, data3; unsigned char data4[8]; };
 #pragma pack(pop)
 extern "C" int __cdecl memcmp(const void *, const void *, unsigned);
-extern "C" const _GUID g_1003ab54, g_1003ab44, g_1003ab34, g_1003ab24, g_1003ab14, g_1003ab04, g_1003aaf4, g_1003aae4,
-    g_1003aad4, g_1003aac4;
+extern const _GUID g_1003ab54;
+extern const _GUID g_1003ab44;
+extern const _GUID g_1003ab34;
+extern const _GUID g_1003ab24;
+extern const _GUID g_1003ab14;
+extern const _GUID g_1003ab04;
+extern const _GUID g_1003aaf4;
+extern const _GUID g_1003aae4;
+extern const _GUID g_1003aad4;
+extern const _GUID g_1003aac4;
 
 // @ 0x101f1890 exact
 int IMetaMapGuidToLanguage(_GUID *guid)

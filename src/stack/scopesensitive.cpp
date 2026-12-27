@@ -19,9 +19,9 @@ struct tagSYM {
     int size;                                       // +0x24
 };
 
-extern const TupleType g_103f3398;
-extern const TupleType g_103f339c;
-extern const TupleType g_103f33a0;
+extern TupleType g_103f3398;
+extern TupleType g_103f339c;
+extern TupleType g_103f33a0;
 
 // Whether the variable a symbol belongs to is a large local whose slot has to follow its scope.
 // @ 0x100cc8f0 forced 0,1,2,16,17,3,4,5,6,8,10,12,14,15,13,7,9,11
