@@ -17,7 +17,7 @@ import argparse, bisect, collections, csv, hashlib, json, os, re, shutil, struct
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(HERE, "lib"), HERE]
-import build, markers, objfile, target
+import build, markers, objfile, tables, target
 from objfile import BSS, CODE, DATA, RDATA
 
 WHOLE = os.path.join(target.ROOT, "work", "whole")
@@ -163,53 +163,20 @@ def keep(image, marks, va, code):
     os.replace(tmp, os.path.join(PIECES, "%08x.json" % va))
 
 
-def public_data(image, names, objs):
-    """The variables and tables with a public name (or an address in the name) that a source file defines, compared with
-    the original: {address: [name, bytes, [(offset, address there)], what is wrong or None]}"""
-    out = {}
-    for obj in objs if isinstance(objs, (list, tuple)) else [objs]:
-        symbols = [s for s in obj.symbols.values() if s and s.section > 0 and s.cls in (2, 3, 6)]
-        for s in symbols:
-            section, raw, rel, flags = obj.sections[s.section]
-            if (s.cls == 6 or flags & 0xA0 or section.startswith((".debug", ".drectve", ".xdata", ".CRT")) or
-                    s.name.startswith((".", "$", "__real@", "__xmm@", "??_C@"))):          # code, zeros, constants
-                continue
-            at = names.where(s.name)
-            if at is None:
-                continue
-            n = min([x.value for x in symbols if x.section == s.section and x.value > s.value] + [len(raw)]) - s.value
-            data, refs, wrong = bytearray(raw[s.value:s.value + n]), [], None
-            there = {r - at for r in image.relocs(at, n)}
-            for o, i, _t in rel:
-                if s.value <= o < s.value + n:
-                    o -= s.value
-                    to, add, sym = image.dword(at + o), struct.unpack_from("<i", data, o)[0], obj.symbols[i]
-                    e = names.check(obj, sym, add, to) if o in there else "an address where the original has none"
-                    wrong = wrong or e and "at +0x%x: %s" % (o, e)
-                    data[o:o + 4] = struct.pack("<I", to)
-                    refs.append((o, to))
-            old = image.bytes(at, n)
-            for o in range(n):
-                if not wrong and (data[o] != old[o] or o in there and o not in dict(refs)):
-                    wrong = "at +0x%x: other contents" % o
-            out["%x" % at] = [s.name, bytes(data).hex(), refs, wrong]
-    return out
-
-
 def data_file(path):
     return os.path.join(DEFINED, hashlib.sha256(path.encode()).hexdigest()[:20] + ".json")
 
 
 def data_key(path):
     text = open(os.path.join(target.ROOT, path), encoding="utf-8", errors="replace").read()
-    return hashlib.sha256("\0".join([path, text, build.headers_digest(path)]).encode()).hexdigest()[:20]
+    return hashlib.sha256("\0".join(["2", path, text, build.headers_digest(path)]).encode()).hexdigest()[:20]
 
 
 def load_data(marks):
-    """What public_data() found in the source files as they are now: {address: [name, bytes, refs, what is wrong, path]}, and the
+    """What tables.defined() found in the source files as they are now: {address: [name, bytes, refs, what is wrong, path]}, and the
     files it has not been asked about."""
     out, missing = {}, []
-    for path in sorted({m[2] for m in marks.values()}):
+    for path in sorted({m[2] for m in marks.values()} | set(markers.tables()[0].values())):
         try:
             d = json.load(open(data_file(path)))
         except (OSError, ValueError):
@@ -247,7 +214,7 @@ def collect(part, parts, forced):
         os.makedirs(DEFINED, exist_ok=True)
         names = compare.Names(image)
         for path in load_data(marks)[1][part::parts]:
-            json.dump({"key": data_key(path), "path": path, "data": public_data(image, names, build.build(path))}, open(data_file(path), "w"))
+            json.dump({"key": data_key(path), "path": path, "data": tables.defined(image, build.build(path), names)}, open(data_file(path), "w"))
         for path, vas in todo:
             objs = build.build(path)
             for va in vas:
