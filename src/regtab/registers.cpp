@@ -2,6 +2,7 @@
 // The registers (regtab.obj): one symbol for each of the 364 registers of x64 and their parts. RegCreateRegTable copies
 // the table for each thread. The symbols name the types of g_103ea4e0 and its neighbours, which are set when the compiler
 // starts, so the table is filled in then too. c2 does not optimise a start-up function of this size at /O2.
+#include "startup_table.h"
 class TupleType {
 public:
     unsigned bits;                      // the base type from bit 12 up, the size in bytes below

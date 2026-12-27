@@ -1,5 +1,6 @@
 // build: ltcg /EHs-c- /O2 /Ob1
 // The lists of initial values (ItfInsertInitValueRec), one for each of 256 kinds, and their start-up function.
+#include "startup_table.h"
 class rwlock;
 extern rwlock *global_symtab_lock;
 struct tagITFINITVALREC;

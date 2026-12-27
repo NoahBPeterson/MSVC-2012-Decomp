@@ -1,6 +1,7 @@
 // Static intrinsic opcode table initialiser (cgintrin.obj).
 // build: /O2 ltcg
 
+#include "startup_table.h"
 class TupleType {
 public:
     unsigned bits;

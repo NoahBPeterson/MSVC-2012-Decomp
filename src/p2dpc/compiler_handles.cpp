@@ -1,4 +1,5 @@
 // build: /EHs-c-
+#include "startup_table.h"
 class rwlock {
 public:
     void Release();

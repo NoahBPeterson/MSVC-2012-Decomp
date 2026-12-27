@@ -38,13 +38,13 @@ SingletonPtr<T, Lock, Init>::operator T()
     return value;
 }
 
-extern volatile int g_103e5f00;
-extern void *g_103e5f04[];
+// How many are kept to be used again (linkerror_s041.cpp).
+static __forceinline volatile int &Kept() { return RecycleData[RecycledLinkError].count; }
 // Keep allocation and Set visible to the link for their unused arguments.
 void *CLinkError::operator new(unsigned)
 {
-    if (g_103e5f00 > 0)
-        return g_103e5f04[--g_103e5f00];
+    if (Kept() > 0)
+        return RecycleData[RecycledLinkError].objects[--Kept()];
     return malloc(sizeof(CLinkError));
 }
 extern "C" __declspec(dllimport) void __stdcall SysFreeString(unsigned short *);

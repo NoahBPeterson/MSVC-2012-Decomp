@@ -1,6 +1,7 @@
 // The conversions from each base type, and their start-up functions.
 // build: /O2
 // /O2: the original stores every constant directly; /O1 would share repeated ones in a register.
+#include "startup_table.h"
 #include "basetypemap.h"
 
 template <class T> __forceinline BaseTypeMap<T>::BaseTypeMap(T a0, T a1, T a2, T a3, T a4, T a5, T a6)

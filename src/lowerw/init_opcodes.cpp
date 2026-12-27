@@ -1,5 +1,6 @@
 // build: /O2
 // Fills the run-time part of the table of store opcodes, by type index (WvmMakeIndirLoadStore reads it).
+#include "startup_table.h"
 #include "typemap.h"
 #include "wvm_opcodes.h"
 

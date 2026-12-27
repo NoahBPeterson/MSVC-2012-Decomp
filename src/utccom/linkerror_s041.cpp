@@ -3,16 +3,15 @@
 #include <cstring>
 #include "utccom.h"
 
-extern volatile int g_103e5f00;
-extern void *g_103e5f04[];
+static __forceinline volatile int &Kept() { return RecycleData[RecycledLinkError].count; }
 
 // @ 0x10224190 exact
 void CLinkError::operator delete(void *p)
 {
-    if (g_103e5f00 < 5) {
+    if (Kept() < 5) {
         memset(p, 0, 0x30);
-        g_103e5f04[g_103e5f00] = p;
-        g_103e5f00++;
+        RecycleData[RecycledLinkError].objects[Kept()] = p;
+        Kept()++;
     } else {
         free(p);
     }

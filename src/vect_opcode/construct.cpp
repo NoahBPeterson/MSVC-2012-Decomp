@@ -1,6 +1,7 @@
 // build: ltcg
 // vect_opcode.obj: how the vectorizer's table of opcodes is filled.
 
+#include "startup_table.h"
 #include <string.h>
 
 enum ISA_AVAILABILITY { ISA_NONE = 0 };

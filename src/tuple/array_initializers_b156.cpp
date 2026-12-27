@@ -1,6 +1,7 @@
 // build: ltcg /EHs-c- /O2
 // Initialisers of two global arrays from tuple.obj: the vector constructor iterator runs the element's empty constructor
 // over each.
+#include "startup_table.h"
 #include <new>
 
 class rwlock;

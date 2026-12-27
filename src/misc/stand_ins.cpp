@@ -21,6 +21,9 @@ void UseOthers(Other *) {}
 void UseOthers(OtherElement *) {}
 void UseCounted(Counted *) {}
 
+// Counts the calls of a stand-in for vector::_Xlen (dbg/subq_101bdfb0.cpp).
+namespace std { extern int g_tooLong; int g_tooLong; }
+
 // Addresses that get out.
 struct CContext;
 struct tagSYM;
@@ -33,6 +36,7 @@ void UseThreadBlock(CContext *) {}
 void Seen(tagSYMBOL **) {}
 void ltcg_keep_mbyte_buf_aliased(char **) {}
 void MscIsTupCopyExtern(Tuple *) {}
+void subq_101bebe0_sink(void *) {}
 void UseSyms(tagSYM *, tagSYM *) {}
 int IsKept(const volatile int *, int) { return 0; }
 
