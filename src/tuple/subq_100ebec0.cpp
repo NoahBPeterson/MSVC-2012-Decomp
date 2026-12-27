@@ -1,4 +1,4 @@
-// build: ltcg /GS
+// build: ltcg /GS /Zc:wchar_t-
 // Tuple::GetCallSignature: the types of a call's arguments and result, entered in the table of signatures (tuple.obj).
 enum { TYBT_STRUCT = 6, TYBT_BLOCK = 7, TYBT_GCREF = 0xc };                 // base types: 7 is also "no value"
 enum { KIND_CALL = 0xe, KIND_INTRINSIC = 0x12, KIND_ENTRY = 0x17 };         // kinds of tuples
@@ -104,7 +104,6 @@ TupleType p2type(unsigned kind, unsigned long size, unsigned short, unsigned sho
 void IMetaGetCallSiteInfo(tagCILMETASCOPE *scope, unsigned long token, unsigned *, unsigned *kind, unsigned *size,
                           int *, int *, unsigned **const, unsigned **const, tagCORSIG ***const, int, int *failed);
 __declspec(noreturn) void assert(const unsigned short *, int);
-extern const unsigned short g_1002ba08[];
 
 // Not 0 for the operand kinds 1 and 2, the symbols. The mask in a local, returned by value, keeps the full-width `and`
 // of the original (docs/codegen.md).
@@ -227,7 +226,7 @@ tagCALLSIGNATURE *Tuple::GetCallSignature(Tuple *t)
         break;
     }
     default:
-        assert(g_1002ba08, 0x1958);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\tuple.c", 0x1958);
     }
     WidenInteger(resultType);
     RoundStructure(resultType, resultSize);
@@ -241,7 +240,7 @@ tagCALLSIGNATURE *Tuple::GetCallSignature(Tuple *t)
         int size = 0;
         TupleType type;
         if (count >= 0x401)
-            assert(g_1002ba08, 0x19a3);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\tuple.c", 0x19a3);
         if (IsSymbol(arg) && (arg->sym->flags & 0x40)) {
             type = g_103f3880;
         } else {

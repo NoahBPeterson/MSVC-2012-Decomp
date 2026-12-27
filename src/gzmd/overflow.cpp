@@ -4,7 +4,6 @@
 
 struct tagSYMBOL;
 tagSYMBOL *__fastcall libentry(const char *, int, unsigned long);
-extern char g_1003efc8[];
 
 // @ 0x10251080 exact
 Tuple *__fastcall RtcMDGetOverflowFnName(Tuple *t)
@@ -13,7 +12,7 @@ Tuple *__fastcall RtcMDGetOverflowFnName(Tuple *t)
     char *p = name + 4;
     unsigned char c1 = (unsigned char)t->src->type.bits;
     for (int i = 0; i < 18; i++)
-        p[i] = g_1003efc8[i];
+        p[i] = "_RTC_Check_#_to_#"[i];
     *(unsigned short *)(p + 18) = 0;
     p[20] = 0;
     p[11] = c1 + '0';

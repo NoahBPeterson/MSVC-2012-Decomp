@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // The deepest evaluation stack reached from one instruction of a managed function on.
 struct tagSYM;
 struct tagSYMBOL;
@@ -60,7 +61,6 @@ extern __declspec(thread) tagMOD *tls_850;
 extern __declspec(thread) tagFUNC *tls_dccc;        // the function being compiled
 extern __declspec(thread) int tls_dcf4;
 extern __declspec(thread) int tls_12850;            // the stack level the search started from
-extern const unsigned short g_1003b308[];           // the name of c2's source file
 
 __declspec(noreturn) void assert(const unsigned short *, int);
 __declspec(noreturn) void __cdecl fatal(int, ...);
@@ -111,7 +111,7 @@ int WvmGetMaxStackLevelRecurse(Tuple *t, int level)
                 break;
             case 0x54a: case 0x570: case 0x575: case 0x587: case 0x58c:
                 if (level != 0)
-                    assert(g_1003b308, 0x436);
+                    assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdmiscw.c", 0x436);
                 if (tls_850->flags & 4) {
                     t->visited = 1;
                     return deepest;
@@ -122,7 +122,7 @@ int WvmGetMaxStackLevelRecurse(Tuple *t, int level)
                 break;
             default:
                 if (t->flags & 1)
-                    assert(g_1003b308, 0x442);
+                    assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdmiscw.c", 0x442);
                 break;
             }
         }
@@ -133,19 +133,19 @@ int WvmGetMaxStackLevelRecurse(Tuple *t, int level)
             t->labelInfo->level = level;
         } else if (kind == 0x11) {
             if (!Tuple::HasBranchLabel(t))
-                assert(g_1003b308, 0x45b);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdmiscw.c", 0x45b);
             Tuple *label = t->src->sym->label;
             if (IsVisited(label)) {
                 if (t->opcode == 0x6ae) {
                     if (tls_12850) {
                         if (label->labelInfo->level != 0)
-                            assert(g_1003b308, 0x466);
+                            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdmiscw.c", 0x466);
                         return deepest;
                     }
                     level = 0;
                 }
                 if (label->labelInfo->level != level)
-                    assert(g_1003b308, 0x46f);
+                    assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdmiscw.c", 0x46f);
             } else {
                 if (t->opcode == 0x6ae) {
                     if (tls_12850) {
@@ -166,7 +166,7 @@ int WvmGetMaxStackLevelRecurse(Tuple *t, int level)
                 Tuple *label = c->target;
                 if (IsVisited(label)) {
                     if (label->labelInfo->level != level)
-                        assert(g_1003b308, 0x49e);
+                        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdmiscw.c", 0x49e);
                 } else {
                     int depth = WvmGetMaxStackLevelRecurse(label, level);
                     deepest = MAX(deepest, depth);
@@ -178,25 +178,25 @@ int WvmGetMaxStackLevelRecurse(Tuple *t, int level)
                     fatal(0x160, SSGetUnameW(func->symbol), tls_850->name);
             } else {
                 if (level != 0 && (t->opcode != 0x6ac || level != 1))
-                    assert(g_1003b308, 0x4bf);
+                    assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdmiscw.c", 0x4bf);
             }
             t->visited = 1;
             return deepest;
         } else if (t->opcode == 0x675) {
             if (level != 0 && !(tls_850->flags & 4))
-                assert(g_1003b308, 0x4c8);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdmiscw.c", 0x4c8);
             t->visited = 1;
             return deepest;
         } else if (t->opcode == 0x5a1) {
             if (level != 0)
-                assert(g_1003b308, 0x4d0);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdmiscw.c", 0x4d0);
         } else if (t->opcode == 0x593) {
             Tuple *value = Tuple::FindPrev(t, 0x19)->evaluated;
             if (!value || (value->opcode && tls_dcf4)) {
                 if (tls_850->flags & 4)
                     fatal_sz(0x160, func->symbol->name, tls_850->name);
                 if (func->symbol->base != 0xe && !WvmFuncReturnsByRef(func->symbol))
-                    assert(g_1003b308, 0x4e2);
+                    assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdmiscw.c", 0x4e2);
             }
             return deepest;
         }
@@ -207,6 +207,6 @@ int WvmGetMaxStackLevelRecurse(Tuple *t, int level)
     unsigned base = func->symbol->base;
     __assume(func->symbol != 0);                    // keeps the comparison 32 bits wide, as in the original
     if (base != 0xe)
-        assert(g_1003b308, 0x4f3);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdmiscw.c", 0x4f3);
     return deepest;
 }

@@ -147,38 +147,6 @@ extern "C" int __stdcall WideCharToMultiByte(unsigned, unsigned, const wchar_t *
 void __fastcall assert(const unsigned short *, int);
 
 // Globals without a public name: the name carries the address.
-extern char g_10016660[6];                      // six-byte segment-name prefix
-extern char g_100176cc[];                       // newline / indent format
-extern char g_100176dc[];                       // tab format
-extern char g_10028310[];
-extern char g_10028320[];
-extern char g_10028340[];
-extern char g_10028404[];
-extern char g_10028408[];
-extern char g_1002840c[];
-extern char g_10028418[];
-extern char g_10028424[];
-extern char g_10028430[];
-extern char g_1002843c[];
-extern char g_10028444[];
-extern char g_1002844c[];
-extern char g_10028460[];
-extern char g_1002856c[];
-extern char g_10028574[];
-extern char g_10028578[];
-extern char g_100285c8[];
-extern char g_10028618[];
-extern char g_1002861c[];
-extern char g_100286f0[];
-extern char g_100286f8[];
-extern char g_10028700[];
-extern char g_10028708[];
-extern char g_10028710[];
-extern char g_10028718[];
-extern char g_10028720[];
-extern char g_10028728[];
-extern char g_10028730[];
-extern char g_10028744[];
 extern const char szNewline[];
 extern unsigned char g_103e78df;                // chMdComment
 extern void *g_103e7f54;                        // the listing file

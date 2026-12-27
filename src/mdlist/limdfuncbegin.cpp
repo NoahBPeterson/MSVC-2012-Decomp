@@ -68,8 +68,6 @@ struct tagSYMBOL {
 #pragma pack(pop)
 struct tagSYMBOL;
 extern const char szNewline[];
-extern const char g_100285d0[];
-extern const char g_1003f0c4[];
 int __cdecl LiPrint(const char *, ...);
 void LiSetColumn(int);
 int LiNextComment(int);
@@ -116,11 +114,11 @@ void LiMdFuncBegin(tagFUNC *func)
     MdPrintLocals();
     LiPrintFeSym(sym);
     LiSetColumn(8);
-    tls_0.column += LiPrint(g_100285d0);
+    tls_0.column += LiPrint("PROC");
     int column = *(char *)sym->field_4 == '?' ? LiUndnameComment(sym, 1) : 1;
     if (sym->flags & 0x20) {
         LiNextComment(column);
-        tls_0.column += LiPrint(g_1003f0c4);
+        tls_0.column += LiPrint("COMDAT");
     }
     tls_0.column = 0;
     LiPrint(szNewline);

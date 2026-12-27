@@ -52,7 +52,6 @@ struct PDB {
     virtual int Close();
     __declspec(dllimport) static int __cdecl OpenEx2W(const unsigned short *, const char *, long, long *, unsigned short *, unsigned, PDB **);
 };
-extern const char g_10019444[];
 extern "C" unsigned short *__fastcall sub_1023f680();
 extern "C" __declspec(dllimport) int __cdecl _wunlink(const unsigned short *);
 namespace DebugInfoClasses {
@@ -72,10 +71,10 @@ bool HLSLDbgInfo::ReadHLSLDebugInfoFromPDB(void *bytes, unsigned size)
         return false;
     stream.DumpToFile(path);
     long error;
-    if (PDB::OpenEx2W(path, g_10019444, 0x400, &error, 0, 0, &pdb) && pdb) {
+    if (PDB::OpenEx2W(path, "r", 0x400, &error, 0, 0, &pdb) && pdb) {
         if (pdb->QueryInterfaceVersion() >= 0x1312e94) {
             DBI *dbi = 0;
-            if (pdb->OpenDBI(0, g_10019444, &dbi) && dbi) {
+            if (pdb->OpenDBI(0, "r", &dbi) && dbi) {
                 Mod *mod = 0;
                 if (dbi->QueryNextMod(0, &mod) && mod) {
                     GSI *globals = 0;

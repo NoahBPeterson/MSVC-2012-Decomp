@@ -46,7 +46,6 @@ extern __declspec(thread) void *tls_eabc;
 extern __declspec(thread) void *tls_eac0;
 extern __declspec(thread) char tls_e0f0[];              // the free-symbol bucket array
 
-extern const unsigned short g_100168a0[];
 extern const unsigned long g_100168f4[];
 extern const unsigned long g_10016904[];
 extern const unsigned long g_10016914[];

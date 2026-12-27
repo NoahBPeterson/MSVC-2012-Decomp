@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // globlopt functions reconstructed from 17.00.61030: LoptCalcBinary, LoptFinishLoopCount,
 // LoptGenAddressModeExpression, LoptCanonInductionVariables.
 //
@@ -147,7 +148,6 @@ struct LoptTls {
 extern __declspec(thread) LoptTls tls_8;
 
 extern const unsigned __int64 BIT_masks[];  // ?BIT_masks@@3QB_KB
-extern const unsigned short g_10027c60[];
 
 void __fastcall LoptCalcClear();
 void __fastcall LoptChangeLeafType(Tuple *t, TupleType type);
@@ -335,7 +335,7 @@ Tuple *__fastcall LoptGenAddressModeExpression(Tuple *a, Tuple *b)
         break;
     }
     default:
-        assert(g_10027c60, 0x3121);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\globlopt.c", 0x3121);
     }
     return Tuple::Copy(src, MP_HEAP);
 }

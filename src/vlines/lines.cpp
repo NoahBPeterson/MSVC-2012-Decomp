@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // Translating virtual line numbers into physical ones, and the current file name.
 #include "vlines.h"
 #include <string.h>
@@ -14,7 +15,7 @@ unsigned long __fastcall LinSetFilename(tagFILELIST *file)
     unsigned long len = (unsigned long)(p - start);
     if (len < 0x104)
         return 0;
-    assert(g_1001a718, 0x74);
+    assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\common\\vlines.c", 0x74);
 }
 
 // @ 0x101edfc0 forced shrinkwrap off

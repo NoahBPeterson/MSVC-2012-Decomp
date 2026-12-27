@@ -1,14 +1,12 @@
-// build: /GS
+// build: /GS /Zc:wchar_t-
 // Writes a section's header to the object file; a long name goes into the string table.
 typedef struct _iobuf FILE;
 extern FILE *g_103e6fa8;
 extern void (__fastcall *g_103e6fb8)(int, const unsigned short *, int);
-extern const unsigned short g_10016428[];
 extern "C" __declspec(dllimport) unsigned __cdecl fwrite(const void *, unsigned, unsigned, FILE *);
 extern "C" __declspec(dllimport) void *__cdecl memcpy(void *, const void *, unsigned);
 extern "C" unsigned __cdecl strlen(const char *);
 #pragma intrinsic(strlen)
-extern const char g_10016498[];
 unsigned long CoffAddString(char *, int);
 unsigned long CoffEmitString(int);
 int our_ltoa(long number, char *out, int capacity, int radix);
@@ -66,7 +64,7 @@ void SectionWrite(tagCOFF_PHYSSECT *physical)
         } else {
             header.name[1] = '/';
             for (int i = 5; i >= 0; i--) {
-                header.name[2 + i] = g_10016498[offset & 0x3f];
+                header.name[2 + i] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"[offset & 0x3f];
                 offset >>= 6;
             }
         }
@@ -83,5 +81,5 @@ void SectionWrite(tagCOFF_PHYSSECT *physical)
     if (physical->relocations >= 0xffff)
         header.flags |= 0x1000000;
     if (fwrite(&header, sizeof(header), 1, g_103e6fa8) != 1)
-        g_103e6fb8(14, g_10016428, 0xa65);
+        g_103e6fb8(14, L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0xa65);
 }

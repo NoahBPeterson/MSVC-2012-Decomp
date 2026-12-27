@@ -14,7 +14,6 @@ void __cdecl print(const unsigned short *, ...);
 __declspec(noreturn) void ExitP2(int);
 __declspec(noreturn) void assert(const unsigned short *, int);
 unsigned short *pwcsdup(const unsigned short *, int);
-extern unsigned short g_100163bc[];
 
 // @ 0x100f7a50 forced 0,1,2,11,12,13,16,18/3,4,5,8,6,7,9,10,14,17,15
 unsigned short *get_message(const unsigned short *text)
@@ -64,5 +63,5 @@ unsigned short *get_msg(int id, int)
         if (*entry)
             return get_message(entry + 1);
     }
-    return g_100163bc;
+    return L"";
 }

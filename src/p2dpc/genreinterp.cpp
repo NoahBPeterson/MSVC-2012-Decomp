@@ -1,8 +1,4 @@
-extern char g_1003d9c4[];
-extern char g_1003d9bc[];
-extern char g_1003d9d4[];
-extern char g_1003d9cc[];
-extern const char g_1001b140[];
+// build: /Zc:wchar_t-
 __declspec(noreturn) void __fastcall assert(const unsigned short *msg, int line);
 
 class TupleType { public: unsigned value; };
@@ -22,14 +18,14 @@ void __thiscall DPCCodeEmitter::GenReinterpreter(TupleType t)
     unsigned v = t.value;
     switch (v) {
     default:
-        assert((const unsigned short *)g_1001b140, 0x14a3);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2dpc.cpp", 0x14a3);
     case 0x1001: case 0x1004: case 0x1008: case 0x9000:
-        buf.Append<char *>((char *)g_1003d9bc); break;
+        buf.Append<char *>("asint"); break;
     case 0x5008:
-        buf.Append<char *>((char *)g_1003d9d4); break;
+        buf.Append<char *>("asdouble"); break;
     case 0x5004:
-        buf.Append<char *>((char *)g_1003d9cc); break;
+        buf.Append<char *>("asfloat"); break;
     case 0x2001: case 0x2004: case 0x2008: case 0x3004: case 0x3008: case 0x6001: case 0x6004:
-        buf.Append<char *>((char *)g_1003d9c4); break;
+        buf.Append<char *>("asuint"); break;
     }
 }

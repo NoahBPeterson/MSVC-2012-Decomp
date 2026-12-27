@@ -75,7 +75,6 @@ struct STATE {
 };
 extern __declspec(thread) STATE tls_8;
 tagSYMBOL *libname(char *, unsigned int, long, int);
-extern char g_1003f26c[];
 static __forceinline unsigned short SizeOf(const TupleType &type)
 {
     return *(const unsigned short *)&type.bits & 0xfff;
@@ -90,7 +89,7 @@ void MdmAdjustTlsArrayBaseSafety(Tuple *t, int safe)
     t->intrinNum = 0xb9f;
     STATE *state = &tls_8;
     __assume(state != 0);
-    Tuple *var = Tuple::MakeUserVar(libname(g_1003f26c, 3, SizeOf(state->ptrType), 0));
+    Tuple *var = Tuple::MakeUserVar(libname("_tls_array", 3, SizeOf(state->ptrType), 0));
     Tuple *load = Tuple::MakeTmpUnary(0x50d, var->type, var, Tuple::InsertBefore, t);
     load->dst->sym->def = load;
     Tuple::AppendSrc(t, Tuple::Copy(load->dst, POOL_0));

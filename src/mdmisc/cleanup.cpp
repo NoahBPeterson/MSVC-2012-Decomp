@@ -9,7 +9,6 @@ tagSYMBOL *__fastcall newnametabwithname(char *, tagSYMTAB *, unsigned, __int64,
                                          unsigned short, tagMEMPOOL, int,
                                          unsigned long, unsigned char, int);
 extern char Symtab0[];
-extern char g_10016774[];
 extern int g_103fa808;
 extern int ImageBaseSsr;
 

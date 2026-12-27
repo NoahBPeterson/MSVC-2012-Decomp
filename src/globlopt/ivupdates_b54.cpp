@@ -1,4 +1,4 @@
-// build: ltcg
+// build: ltcg /Zc:wchar_t-
 // The updates of the induction variables that strength reduction made.
 #include "accessors.h"
 
@@ -100,7 +100,6 @@ struct LoptState {
 };
 extern __declspec(thread) LoptState tls_120;
 
-extern const unsigned short g_10027c60[];   // the name of the source file
 __declspec(noreturn) void assert(const unsigned short *file, int line);
 
 unsigned char LoptIsInductionVariable(Tuple *t);
@@ -265,7 +264,7 @@ void LoptInsertIVUpdates(tagFUNC *func, unsigned short line)
                     distribute = true;
                     break;
                 default:
-                    assert(g_10027c60, 0x1175);
+                    assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\globlopt.c", 0x1175);
                 }
             } else if (OpcodeOf(t) == 0x510 && HasAssign(t)) {
                 Tuple *old = Read_assign(Read_src(t)->sym);
@@ -289,7 +288,7 @@ void LoptInsertIVUpdates(tagFUNC *func, unsigned short line)
                 made = LoptMakeIVorRC(type, op, a, step);
                 distribute = false;
             } else {
-                assert(g_10027c60, 0x119e);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\globlopt.c", 0x119e);
             }
             if (distribute) {
                 made = LoptMakeIVorRC(type, op, a, step);

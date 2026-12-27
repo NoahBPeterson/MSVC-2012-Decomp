@@ -1,7 +1,7 @@
+// build: /Zc:wchar_t-
 #include "tuple.h"
 
 void __fastcall assert(const unsigned short *file, int line);
-extern "C" const unsigned short g_10028858[];      // the source file's name
 
 // @ 0x10153c00 forced 0,1,2,3,5,7/4,6; reg * ecx
 unsigned MscGetSrcPasIndex(Tuple *t)
@@ -10,7 +10,7 @@ unsigned MscGetSrcPasIndex(Tuple *t)
         if (t->kind == KIND_PAS)
             return t->field_24;
     }
-    assert(g_10028858, 0x1c72);
+    assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\misc.c", 0x1c72);
 }
 
 // The index of the memory-location set among an instruction's destinations.
@@ -21,5 +21,5 @@ unsigned MscGetDstPasIndex(Tuple *t)
         if (t->kind == KIND_PAS)
             return t->field_24;
     }
-    assert(g_10028858, 0x1c63);
+    assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\misc.c", 0x1c63);
 }

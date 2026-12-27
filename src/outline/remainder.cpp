@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // Remaining outline.obj functions, recorded as open pending a byte-exact source.
 #include <string.h>
 #pragma intrinsic(memset)
@@ -161,7 +162,6 @@ struct OutlineTls {
     int managed;                        // +0x123f4
 };
 extern __declspec(thread) OutlineTls tls_0;
-extern const unsigned short g_1002a6b0[];
 
 tagCORSIGBUILDER *__fastcall IMetaGetNewCorsigBuilder(unsigned long, int);
 unsigned long __fastcall WvmGetCorsigFromTupleList(tagCORSIGBUILDER *, Tuple *, unsigned char);
@@ -289,7 +289,7 @@ void __fastcall OtlCreateMetadataForOutlinee(tagFUNC *a, tagFUNC *b)
     if (md && md->kind >= 0 && md->kind <= 5) {
         to->metadata->kind = 3;
         IMetaAddCustomAttribute((tagCILMETASCOPE *)tls_0.mod->scope, to->metadata->token,
-                                &tls_0.mod->attributeCtor, 0, g_1002a6b0, 0);
+                                &tls_0.mod->attributeCtor, 0, L"System.Runtime.CompilerServices.SuppressMergeCheckAttribute", 0);
     } else
         to->metadata->kind = 6;
 }

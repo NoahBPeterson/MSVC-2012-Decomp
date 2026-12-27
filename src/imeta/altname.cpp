@@ -1,4 +1,4 @@
-// build: /Oi
+// build: /Oi /Zc:wchar_t-
 // IMetaGetAlternativeScopeName from imeta.obj.
 char *getmem(unsigned pool, unsigned size);
 
@@ -8,7 +8,6 @@ __declspec(dllimport) int __cdecl wcscat_s(unsigned short *, unsigned long, cons
 __declspec(dllimport) unsigned long __stdcall GetCurrentDirectoryW(unsigned long, unsigned short *);
 unsigned long __cdecl wcslen(const unsigned short *);
 }
-extern "C" unsigned short g_1001a84c[2];
 
 // @ 0x101efc10 exact
 unsigned short *IMetaGetAlternativeScopeName(unsigned short *name)
@@ -25,7 +24,7 @@ unsigned short *IMetaGetAlternativeScopeName(unsigned short *name)
     unsigned long total = wcslen(cur) + dirLen + 2;
     unsigned short *buf = (unsigned short *)getmem(0x20, total * 2);
     GetCurrentDirectoryW(dirLen, buf);
-    wcscat_s(buf, total, g_1001a84c);
+    wcscat_s(buf, total, L"\\");
     wcscat_s(buf, total, cur);
     return buf;
 }

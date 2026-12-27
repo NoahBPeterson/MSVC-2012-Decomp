@@ -20,7 +20,6 @@ struct tagSYM {
 };
 
 // Strings / constants with no public name, identified by their address.
-extern char g_10021e10[];
 
 struct DPCState;
 

@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // The MMX/SSE/AVX intrinsics whose instruction needs more than its operands in place: fixed registers, narrower operand
 // types, another opcode.
 extern "C" void _ReadWriteBarrier();
@@ -93,7 +94,6 @@ extern __declspec(thread) tagSYM *tls_113f4;        // ThreadState::registers
 extern TupleType g_103fa5bc, g_103fa5c4, g_103fa5d4, g_103fa5e4, g_103fa5e8, g_103fa5ec, g_103fa5f0, g_103fa600,
     g_103fa608, g_103fa60c;
 extern const int Vex_Opcodes[];
-extern const unsigned short g_1001b240[];           // the name of the original's source file
 
 __declspec(noreturn) void assert(const unsigned short *file, int line);
 tagBV *BvAllocPbv(tagMEMPOOL);
@@ -259,10 +259,10 @@ void CgiMMIntrinExtraWorkNeeded(int intrin, Tuple *instr, Tuple *, int, Tuple **
         if (Read_kind(source->next) == 1)
             break;
         if (!IsXmmType(source->next))
-            assert(g_1001b240, 0x690);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\cgintrin.c", 0x690);
         Tuple *second = source->next;
         if (Read_kind(second->next) != 7)
-            assert(g_1001b240, 0x691);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\cgintrin.c", 0x691);
         SzoRetypeLeaf(instr->src->next, g_103fa600, (second->next->value >> 6) * 4);
         instr->src->next->next->value &= 0x3f;
         break;
@@ -300,7 +300,7 @@ void CgiMMIntrinExtraWorkNeeded(int intrin, Tuple *instr, Tuple *, int, Tuple **
     case 0x7da: case 0x7dc: case 0x7de: case 0x7df: {
         Tuple *leaf = instr->src->next;
         if (Read_kind(leaf->next) != 7)
-            assert(g_1001b240, 0x7f8);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\cgintrin.c", 0x7f8);
         if (leaf->next->value > 7)
             instr->opcode = MapOpcode(Vex_Opcodes[instr->opcode]);
         break;

@@ -159,7 +159,6 @@ tagSYMBOL *funcnewlabel(tagFUNC *);
 Tuple *MSILCopyStack(Tuple *);
 Tuple *MSILHandleNonEmptyStack(Tuple *, unsigned, tag_TARGETFIXUPLIST **, Tuple *);
 Tuple *MSILGetTargetLabel(tagLABELOFFSETLIST *, unsigned);
-extern const unsigned short g_1003be00[];
 __declspec(noreturn) void assert(const unsigned short *, int);
 Tuple *MSILUntangleExprs(Tuple *, Tuple *);
 Tuple *RdrAddCvts(Tuple **, TupleType, Tuple **);
@@ -352,7 +351,7 @@ Tuple *MSILCondBranch(Tuple *top, unsigned char condition, Tuple *target, Tuple 
     if (below) {
         int distance = ((IntConstTuple *)target)->Value();
         if (distance < 0)
-            assert(g_1003be00, 0x939);
+            assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\msil.c", 0x939);
         below = MSILHandleNonEmptyStack(below, offset + distance, fixups, where);
     }
     TupleType type;

@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // @ 0x1004b6b0 forced 0,2,4,5,6,7,8,9,20,21,24,34,26,27,35,36,37,38,19,12,13,3,10,16,17,18,29,30,31,32,46,47,48,11,22,23,25,1,56,33,54,57,55/43,44,45,52,53,41,40,42,39,49,50,51,14,15,28; frame align pad; speed off; counts entry=1000 bi@1.0=0:0:0 bi@2.0=0:0:0 fill
 // Tuple::CopyOneUnique: copies one tuple and renames the single-definition temps it
 // defines or uses (tuple.obj). 2005: MSVC-2005-Decomp/c2/tuple.c TupCopyOneUnique.
@@ -63,7 +64,6 @@ tagSYM *SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);
 void SymSetSyDef(tagSYM *, Tuple *);
 void PogoTupCopy(Tuple *, Tuple *, int);
 __declspec(noreturn) void assert(const unsigned short *, int);
-extern const unsigned short g_1002ba08[];
 struct ThreadState {
     char field_0[0x1073c];
     int field_1073c;
@@ -134,7 +134,7 @@ Tuple *__fastcall Tuple::CopyOneUnique(Tuple *t, Tuple *)
                     SetDef(reg, n);
                 }
             } else if (!HasHardReg(l)) {
-                assert(g_1002ba08, 0x9f0);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\tuple.c", 0x9f0);
             }
         }
     }
@@ -155,7 +155,7 @@ Tuple *__fastcall Tuple::CopyOneUnique(Tuple *t, Tuple *)
                 else
                     l->reg = GetRenameTmpSym(reg);
             } else if (!HasHardReg(l)) {
-                assert(g_1002ba08, 0xa1b);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\tuple.c", 0xa1b);
             }
         }
     }

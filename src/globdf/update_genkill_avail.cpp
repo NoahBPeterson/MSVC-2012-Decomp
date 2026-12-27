@@ -59,7 +59,6 @@ static __forceinline ThreadBlock *State()
 
 extern const BitWord BIT_masks[];
 extern const BitWord BIT_clear_masks[];
-extern const unsigned short g_10027c08[];
 
 enum { OP_ASSIGN = 0x510, OP_CALL = 0x548 };
 enum { ASSIGN_COPY = 1, ASSIGN_NONE = 0x12 };    // Tuple::assignKind
@@ -594,7 +593,7 @@ void __fastcall GdfUpdateGenKillForAvail(Tuple *t)
             KillSet(State()->aliasSets[leaf->locations]);
             break;
         case KIND_PAS_A:
-            assert(g_10027c08, 0x1429);
+            assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\globdf.c", 0x1429);
         default:
             __assume(0);
         }

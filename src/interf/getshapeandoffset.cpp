@@ -1,4 +1,4 @@
-// build: ltcg /GS /Oi
+// build: ltcg /GS /Oi /Zc:wchar_t-
 // interf.obj: the shape of an address expression (register allocation).
 #include "tuple.h"
 #include "accessors.h"
@@ -35,7 +35,6 @@ struct SymInfo {
 };
 
 extern const char g_10003a18[];
-extern const unsigned short g_100194a0[];
 
 __declspec(noreturn) void assert(const unsigned short *, int);
 int our_ltoa(long number, char *out, int capacity, int radix);
@@ -59,7 +58,7 @@ static __forceinline int FormatNumber(long number, char *out, int capacity, int)
     unsigned long magnitude = number;
     if (number < 0) {
         if (capacity <= 0)
-            assert(g_100194a0, 0x335);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\common\\error.c", 0x335);
         *out++ = '-';
         --capacity;
         magnitude = -magnitude;
@@ -70,7 +69,7 @@ static __forceinline int FormatNumber(long number, char *out, int capacity, int)
         magnitude /= 10;
     } while (magnitude);
     if (capacity < end - digits)
-        assert(g_100194a0, 0x342);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\common\\error.c", 0x342);
     while ((*out = *--end) != 0) {
         ++out;
         ++count;

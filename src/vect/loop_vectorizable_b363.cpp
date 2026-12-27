@@ -116,9 +116,6 @@ struct _message {
     unsigned short *text;
 };
 extern _message __MSGTAB[];
-extern unsigned short g_100163bc[];     // L""
-extern unsigned short g_1002d408[];     // L" %s"
-extern unsigned short g_100176d8[];     // L"\n"
 extern unsigned short *g_1001d9e4[];   // the reasons in words: the table at 0x1001d908 from its entry WHY_BRANCH on
 void preload_msgs();
 
@@ -139,7 +136,7 @@ static __forceinline unsigned short *MessageText(unsigned id)
     while (entry->id && entry->id != id)
         ++entry;
     unsigned short *text = entry->text;
-    return text ? text : g_100163bc;
+    return text ? text : (unsigned short *)L"";
 }
 
 class VectorizerDiagnosticManager {
@@ -157,8 +154,8 @@ public:
         enqueueDiagnosticHeader(loop, 0x138a);
         QueueDiagnostic(MessageText(0x11b), number);
         if (level > 2)
-            QueueDiagnostic(g_1002d408, g_1001d9e4[why - WHY_BRANCH]);
-        QueueDiagnostic(g_100176d8);
+            QueueDiagnostic((unsigned short *)L" %s", g_1001d9e4[why - WHY_BRANCH]);
+        QueueDiagnostic((unsigned short *)L"\n");
     }
 private:
     void enqueueDiagnosticHeader(Tuple *loop, int number);

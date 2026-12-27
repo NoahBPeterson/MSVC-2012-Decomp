@@ -90,7 +90,6 @@ tagSYMBOL *symadd(tagSYMBOL *, int);
 char *pstrdup(const char *, tagMEMPOOL);
 tagSYM *SymMakeUserVar(tagSYMBOL *);
 void ItfAddPasForTmpVar(tagSYM *);
-extern const char g_100186c8[];
 
 typedef std::basic_string<char, std::char_traits<char>, UTCPoolAllocator<8, char> > PoolString;
 
@@ -118,7 +117,7 @@ void MscSetDeadParamMap(tagFUNC *func)
             SSSetBESym(copy, 0);
             symadd(copy, 1);
             PoolString name(symbol->name);
-            name.append(g_100186c8);
+            name.append("$dead");
             copy->name = pstrdup(name.c_str(), POOL_0);
             tagSYM *var = SymMakeUserVar(copy);
             p->sym = var;

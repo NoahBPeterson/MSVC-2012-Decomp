@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // @ 0x100649a0 forced 0,1,2,3,4,5,23,24,25,26,15,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,50,51,53,54,55,56,57,58,62,64,65,68,69,70,72,73,75,74,16,19,21,22,17,49,20,59,60,61,6,7,10,11,12,52,66,67,28,30/8,9,27,13,14~,18,29,63,71; speed off; shrinkwrap off; counts fill entry=1000 L2#1=1/0 @0=0; prio _state$1 29; prio t849 24; prio t839 34; prio _func$1 36
 // datalloc: give a data symbol its home (frame, parameter area or segment); returns its size.
 #include <stddef.h>
@@ -95,8 +96,6 @@ static __forceinline AllotTls *Allot() { return (AllotTls *)tls_0; }
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 extern AccessControlled<MTDependencyGraph *, ValidateNoWorkerWrite> g_MTDependencyGraph;
 
-extern const unsigned short g_1003f1f8[];
-extern const unsigned short g_1001b3e0[];
 // Not declared noreturn: after a failed assert the original goes on with the test of storage
 // class 5, which the calls of AddFlagged behind the asserts give.
 extern void __fastcall assert(const unsigned short *, int);
@@ -130,7 +129,7 @@ static __forceinline long allotemp(long size, long align)
     long end = result + aligned;
     Allot()->temp_base = end;
     if (end > 0x7a120000)
-        fatal(0x7e, g_1001b3e0);
+        fatal(0x7e, L"2G");
     return result;
 }
 
@@ -300,7 +299,7 @@ long __fastcall datalloc(tagSYMBOL *sym)
             }
             break;
         default:
-            assert(g_1003f1f8, 0x20e);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\mdmisc.c", 0x20e);
             AddFlagged(sym);
             break;
         }
@@ -318,7 +317,7 @@ long __fastcall datalloc(tagSYMBOL *sym)
         Allot()->allocParams += size;
         break;
     default:
-        assert(g_1003f1f8, 0x22c);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\mdmisc.c", 0x22c);
         // Falls through, as the original does.
     case 5:
         AddFlagged(sym);
@@ -330,7 +329,7 @@ long __fastcall datalloc(tagSYMBOL *sym)
             MscAddToSegment(sym);
             break;
         default:
-            assert(g_1003f1f8, 0x1eb);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\mdmisc.c", 0x1eb);
             AddFlagged(sym);
             break;
         }

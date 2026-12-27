@@ -48,14 +48,6 @@ void __fastcall LiStartComment();
 int __fastcall csize(tagFUNC *f, Tuple *t);
 
 extern const char szNewline[];
-extern char g_10028514[];
-extern char g_10028520[];
-extern char g_10028530[];
-extern char g_10028538[];
-extern char g_1002853c[];
-extern char g_10028540[];
-extern char g_10028548[];
-extern char g_10028750[];
 
 // Ends the listing line and starts the next at column 0.
 __forceinline void LiNewline()
@@ -77,32 +69,32 @@ void __fastcall LiPrintBlock(tagFUNC *f, tagBLOCK *block, long n)
     }
     LiNewline();
     LiStartComment();
-    tls_0.column += LiPrint(g_10028514, block->number);
+    tls_0.column += LiPrint(" Block(%d)", block->number);
     if (tls_0.listLevel == 2 && block->hasCount)
-        tls_0.column += LiPrint(g_10028520, block->countLow, block->countHigh);
+        tls_0.column += LiPrint(" Count(%I64d)", block->countLow, block->countHigh);
     if (block->preds) {
-        tls_0.column += LiPrint(g_10028530);
+        tls_0.column += LiPrint(" In(");
         PredEdge *e = block->preds;
         while (e) {
-            tls_0.column += LiPrint(g_10028750, e->from->number);
+            tls_0.column += LiPrint("%d", e->from->number);
             if (e->next)
-                tls_0.column += LiPrint(g_10028538);
+                tls_0.column += LiPrint(",");
             e = e->next;
         }
-        tls_0.column += LiPrint(g_1002853c);
+        tls_0.column += LiPrint(")");
     }
     if (block->succs) {
-        tls_0.column += LiPrint(g_10028540);
+        tls_0.column += LiPrint(" Out(");
         SuccEdge *e = block->succs;
         while (e) {
-            tls_0.column += LiPrint(g_10028750, e->to->number);
+            tls_0.column += LiPrint("%d", e->to->number);
             if (e->next)
-                tls_0.column += LiPrint(g_10028538);
+                tls_0.column += LiPrint(",");
             e = e->next;
         }
-        tls_0.column += LiPrint(g_1002853c);
+        tls_0.column += LiPrint(")");
     }
-    tls_0.column += LiPrint(g_10028548, instrs, bytes);
+    tls_0.column += LiPrint(" Instrs(%d) Bytes(%d)", instrs, bytes);
     LiNewline();
     LiNewline();
 }

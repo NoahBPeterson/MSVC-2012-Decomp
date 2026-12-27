@@ -81,9 +81,6 @@ struct tagFUNC {
     unsigned field_e8;              // 0xe8
 };
 
-extern char g_1001b468[];
-extern char g_1001b480[];
-extern char g_1001b494[];
 // The thread's state pointer lives 8 bytes into the TLS block.
 extern __declspec(thread) char tls_8[];
 
@@ -138,17 +135,17 @@ void __fastcall UWEmitGSHandlerChecks(tagWRAPRGN *region, initil ***out)
     unsigned char flags = region->flags;
 
     if (flags & 2) {
-        tagSYMBOL *handler = libentry(g_1001b468, 0, 0);
+        tagSYMBOL *handler = libentry("__GSHandlerCheck_SEH", 0, 0);
         list = InitCreateSymbolicSubrec(list, handler, 0, 4, (INIT_TYPE)0x12);
         RgnMdEmitSehXdata(func, region->field_54, &list, 0);
         where = list;
     } else if (flags & 4) {
-        tagSYMBOL *handler = libentry(g_1001b480, 0, 0);
+        tagSYMBOL *handler = libentry("__GSHandlerCheck_EH", 0, 0);
         list = InitCreateSymbolicSubrec(list, handler, 0, 4, (INIT_TYPE)0x12);
         RgnMdEmitCppXdata(func, &list);
         where = list;
     } else {
-        tagSYMBOL *handler = libentry(g_1001b494, 0, 0);
+        tagSYMBOL *handler = libentry("__GSHandlerCheck", 0, 0);
         where = InitCreateSymbolicSubrec(list, handler, 0, 4, (INIT_TYPE)0x12);
     }
 

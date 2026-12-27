@@ -1,5 +1,5 @@
 // p2symtab.obj: the symbol table's name lookup by string.
-// build: /Oi
+// build: /Oi /Zc:wchar_t-
 
 class rwlock {
 public:
@@ -48,7 +48,6 @@ enum PutSymFlags { PUT_DEFAULT = 0 };
 
 extern tagSYMTAB Symtab0;
 extern tagSYMBOL *g_103ea220[0x80];
-extern const unsigned short g_10018870[];
 
 unsigned long __fastcall ModHashName(const char *name);
 char *__fastcall pstrdup(const char *text, tagMEMPOOL pool);
@@ -85,7 +84,7 @@ tagSYMBOL *__fastcall libname(char *name, unsigned kind, long size, int flag)
         }
         bucket = (bucket + 1) & 0x7f;
         if (bucket == hash)
-            assert(g_10018870, 0x172a);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2symtab.c", 0x172a);
     }
     tagSYMBOL *sym = newnametabwithname(pstrdup(name, (tagMEMPOOL)4), &Symtab0, kind, size, 2,
                                         (tagMEMPOOL)4, 2, 0, 0, 0, 1);
@@ -168,7 +167,6 @@ struct SymbolEmission {
 };
 
 extern tagSYMTAB Symtab0;
-extern char g_100163a4[];
 extern __declspec(thread) char tls_0[];
 extern "C" __declspec(dllimport) int __cdecl strcpy_s(char *dst, unsigned size, const char *src);
 extern "C" __declspec(dllimport) int __cdecl strcat_s(char *dst, unsigned size, const char *src);
@@ -197,7 +195,7 @@ void __fastcall RtcEmitSymb(const char *name, char *className, tagSYMBOL *sym)
     char *buf = getmem(4, len);
     strcpy_s(buf, len, name);
     strcat_s(buf, len, className);
-    tagSYMBOL *comdat = newcomdat(className, g_100163a4, newkey(), 4, 2, sym, 0);
+    tagSYMBOL *comdat = newcomdat(className, "CONST", newkey(), 4, 2, sym, 0);
     tagSYMBOL *entry = libentry(name, 0, 0);
     initil *init = new_init(INIT_ZERO);
     tagSYMBOL *nametab = newnametabwithname(buf, table, 3, size, 2,

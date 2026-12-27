@@ -1,6 +1,4 @@
 // One-time initialization of the machine-dependent state.
-extern int g_10018770;
-extern int g_1003f1c8;
 extern "C++" int __fastcall libname(int, int, int, int);
 
 struct InitRoot {

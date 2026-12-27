@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // Vectorizer diagnostic messages: headers and message queues.
 
 class Tuple {
@@ -27,10 +28,8 @@ enum LUR_ANALYSIS_RESULT {
     LUR_NONE, LUR_ONE, LUR_TWO, LUR_THREE
 };
 
-extern unsigned short g_100176d8[];
 extern unsigned short *g_1001d758[];
 extern unsigned short *g_1001d908[];
-extern unsigned short g_1002d408[];
 unsigned short *__fastcall __NMSG_TEXT(unsigned);
 
 extern __declspec(thread) unsigned long tls_123f4;
@@ -58,14 +57,14 @@ void VectorizerDiagnosticManager::QueueParallelizationDiagnostic(Tuple *t, LUR_A
     if (result == 0) {
         enqueueDiagnosticHeader(t, 0x1393);
         QueueDiagnostic(__NMSG_TEXT(0x119));
-        QueueDiagnostic(g_100176d8);
+        QueueDiagnostic(L"\n");
     } else if (field_10 > 1) {
         enqueueDiagnosticHeader(t, 0x1394);
         unsigned short *text = __NMSG_TEXT(0x11c);
         QueueDiagnostic(text, g_1001d758[result]);
         if (field_10 > 2)
-            QueueDiagnostic(g_1002d408, g_1001d908[result]);
-        QueueDiagnostic(g_100176d8);
+            QueueDiagnostic(L" %s", g_1001d908[result]);
+        QueueDiagnostic(L"\n");
     }
 }
 

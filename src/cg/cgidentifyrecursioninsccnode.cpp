@@ -37,8 +37,6 @@ struct tagCGNLIST {
 };
 extern int g_103e78a4;
 extern int g_103fa1b0;
-extern char g_10027680[];
-extern char g_10027688[];
 void CgNodeStackPush(tagCGNLIST *, tagCALLGRAPHNODE *);
 tagCALLGRAPHNODE **CgNodeStackTop(tagCGNLIST *);
 void PogoCgMarkRecursiveCallee(tagCALLGRAPHEDGE *);
@@ -81,8 +79,8 @@ void CgIdentifyRecursionInSccNode(tagCALLGRAPHNODE *node, tagCGNLIST *stack)
             }
             if (g_103fa1b0) {
                 PogoCgMarkRecursiveCallee(e);
-                PogoWriteLog(g_10027680, und_name_aux(node->symbol, 0, 1));
-                PogoWriteLog(g_10027688, und_name_aux(e->callee->symbol, 0, 1));
+                PogoWriteLog("%s -> ", und_name_aux(node->symbol, 0, 1));
+                PogoWriteLog("%s is a recursive arc\n", und_name_aux(e->callee->symbol, 0, 1));
             }
         }
     }

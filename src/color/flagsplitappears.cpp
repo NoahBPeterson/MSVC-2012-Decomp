@@ -1,4 +1,4 @@
-// build: ltcg
+// build: ltcg /Zc:wchar_t-
 // Marking the first and last appearances of the split global registers in each block, after the liveness of the pieces
 // has been computed again (old register allocator).
 struct tagLOOP;
@@ -90,7 +90,6 @@ struct ThreadBlock {
 };
 __declspec(thread) ThreadBlock tls_0;
 
-extern const unsigned short g_1001b2f0[];
 void __declspec(noreturn) __fastcall assert(const unsigned short *text, int line);
 Tuple *__fastcall CmdInsertExit(tagSYM *sym, tagSYM *reg, Tuple *t);
 int __fastcall LiveAtLoopEdges(tagLOOP *loop, unsigned mask);
@@ -213,9 +212,9 @@ static __forceinline int FlagDsts(tagFUNC *func, tagBLOCK *block, Tuple *t,
                 if (!u->prev && u->type.Size() == VariableOf(u)->type.Size()) {
                     if (!(flags2 & OPND_AIRLOCK)) {
                         SetErrorLine(func, t);
-                        assert(g_1001b2f0, 0x25b);
+                        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\colormd.c", 0x25b);
                     }
-                    assert(g_1001b2f0, 0x1ac);
+                    assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\colormd.c", 0x1ac);
                 }
             }
             if (!(ended & mask)) {
@@ -267,7 +266,7 @@ static __forceinline Tuple *FlagInstr(tagFUNC *func, tagBLOCK *block, Tuple *t,
     return before;
 }
 
-// @ 0x101b8990 forced 0,1,2,3,59,60,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,30,31,32,65,70,69,29,33,34,35,36,37,38,39,40,42,43,44,45,46,47,41,48,49,50,51,52,53,54,55,56,57,58,61,62,63,64,71,72,66,67,68; reg _t$1 edi; corder _prev$1$3532<_func$1$3530<_list$1$3526<tv790
+// @ 0x101b8990 forced 0,1,2,3,59,60,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,30,31,32,65,70,69,29,33,34,35,36,37,38,39,40,42,43,44,45,46,47,41,48,49,50,51,52,53,54,55,56,57,58,61,62,63,64,71,72,66,67,68; reg _t$1 edi; corder _prev$1$3533<_func$1$3531<_list$1$3527<tv790
 void __fastcall FlagSplitAppears(tagFUNC *func, tagCOBLOCKLIST *list)
 {
     for (; list; list = list->next) {

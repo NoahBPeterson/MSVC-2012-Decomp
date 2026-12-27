@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 #include "accessors.h"
 CHECKED_READ(kind)
 // Copies a list of tuples and points the copied branches and switches at the copied labels.
@@ -54,7 +55,6 @@ struct LabelTls {
     int labelGeneration;
 };
 extern __declspec(thread) LabelTls tls_8;
-extern const unsigned short g_1002ba08[];
 __declspec(noreturn) void assert(const unsigned short *, int);
 // @ 0x1004b520 forced 0,1,2,5,6,7,12,18,19,21,3,4,8,9,10,11/13,14,15,16,17,20
 Tuple *Tuple::CopyUniqueList(Tuple *list, Tuple **map)
@@ -77,7 +77,7 @@ Tuple *Tuple::CopyUniqueList(Tuple *list, Tuple **map)
             if (HasBranchLabel(t)) {
                 Tuple *label = t->src->symbol->label;
                 if (Read_kind(label) != 0x1a)
-                    assert(g_1002ba08, 0x93d);
+                    assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\tuple.c", 0x93d);
                 if (label->field_3c == generation)
                 {
                     Tuple *copied = GetCopiedLabel(label, list, copy);

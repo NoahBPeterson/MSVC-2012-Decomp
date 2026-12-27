@@ -23,7 +23,6 @@ unsigned long __fastcall newkey();
 tagSYMBOL *__fastcall newseg(const char *name, char *attributes, unsigned long key, int, int);
 tagSYMBOL *__fastcall seginit(tagSYMBOL *);
 tagSYMBOL *__fastcall symadd(tagSYMBOL *, int);
-extern char g_10016728[];                                 // the attributes of a separated code segment
 __declspec(thread) ThreadBlock tls_0;
 
 // This walk preserves edx, in which the caller keeps the function.
@@ -61,7 +60,7 @@ void __fastcall PogoOptRelocateSepCode(tagFUNC *func, tagPOGOSEPCODE *sep)
             last = b;
         }
         Tuple *pragma = Tuple::MakePragma(0x59f);
-        tagSYMBOL *seg = newseg(name, g_10016728, newkey(), 0, 0);
+        tagSYMBOL *seg = newseg(name, "CODE", newkey(), 0, 0);
         seginit(seg);
         pragma->field_28 = (int)symadd(seg, 0);
         Tuple::InsertAfter(b->prev->last, pragma);

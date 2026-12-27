@@ -1,5 +1,4 @@
 extern "C" __declspec(dllimport) int __cdecl strncmp(const char *a, const char *b, unsigned n);
-extern const char g_1001945c[];
 extern unsigned char g_103e78dc;
 struct tagRICHTYPE;
 namespace TypeSystem {
@@ -12,7 +11,7 @@ int IsWinRTPlatformObject(tagRICHTYPE *type)
     if (!g_103e78dc)
         return 0;
     char *name = GetTypeName(type);
-    if (name && !strncmp(name, g_1001945c, 21))
+    if (name && !strncmp(name, ".?AVObject@Platform@@", 21))
         return 1;
     return 0;
 }

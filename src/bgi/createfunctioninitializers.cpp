@@ -61,8 +61,6 @@ extern tagSYMTAB Symtab0;
 extern long g_103e7984;
 extern tagSYMBOL *g_103e7978;
 extern unsigned g_103e7990;
-extern const char g_10016800[];
-extern const char g_10027eec[];
 char *getmem(unsigned, unsigned);
 tagSYMBOL *CreateInitializerSymbol(char *, tagSYMBOL *, long, unsigned char);
 initil *new_init(INIT_TYPE);
@@ -81,7 +79,7 @@ void CreateFunctionInitializers(_tag_NSYMLIST *list)
     if (list->count) {
         int number = _InterlockedIncrement(&g_103e7984) - 1;
         char *name = getmem(4, 0x27);
-        sprintf_s(name, 0x27, g_10016800, g_10027eec, number);
+        sprintf_s(name, 0x27, "%s_%u", "__guard_functions", number);
         tagSYMBOL *sym = CreateInitializerSymbol(name, g_103e7978, list->count * g_103e7990, (unsigned char)g_103e7990);
         initil *init = new_init((INIT_TYPE)0);
         init->field_10 = sym->field_24[1];

@@ -151,7 +151,7 @@ p2dpc/points_to_s015.cpp  ?FindSymToAddrOf@PointsToAnalysis@@CI?ATAddrOf@1@PBT21
 p2dpc/format.cpp  ?Format@TextBuffer@DPCCodeEmitter@@QAAXPBDZZ  1022d2c0  /GS
 p2dpc/basetype.cpp  ?GenBaseType@DPCCodeEmitter@@IAEXW4BASE_TYPE_ID_TYPE@@@Z  1022d420
 p2dpc/genbufferinterfacedecls.cpp  ?GenBufferInterfaceDecls@HLSLEmitter@@AAEXXZ  1022e820
-p2dpc/symdecl.cpp  ?GenDeclFromBaseSym@DPCCodeEmitter@@IAEXPAUtagSYM@@@Z  1022f3e0
+p2dpc/symdecl.cpp  ?GenDeclFromBaseSym@DPCCodeEmitter@@IAEXPAUtagSYM@@@Z  1022f3e0  /Zc:wchar_t-
 p2dpc/gendecls.cpp  ?GenDecls@DPCCodeEmitter@@IAEXXZ  1022f540
 p2dpc/defaulttype.cpp  ?GenDefaultPrimType@DPCCodeEmitter@@IAEXXZ  1022f710
 p2dpc/genfunc.cpp  ?GenFuncHeader@HLSLEmitter@@UAEXXZ  10230250
@@ -163,7 +163,7 @@ p2dpc/lvalue.cpp  ?GenLvalue@DPCCodeEmitter@@IAEXPAVTuple@@@Z  10230d10
 p2dpc/memresstore.cpp  ?GenMemResourceLoad@DPCCodeEmitter@@IAEXPAVTuple@@IH@Z  10231380
 p2dpc/emit.cpp  ?GenMemResourceStoreComplete@DPCCodeEmitter@@IAEXXZ  102314f0
 p2dpc/memresstore.cpp  ?GenMemResourceStoreStart@DPCCodeEmitter@@IAEXPAVTuple@@IH@Z  10231510
-p2dpc/symdecl.cpp  ?GenSideEffectsForSym@DPCCodeEmitter@@IAEXPAUtagSYM@@@Z  10232a60
+p2dpc/symdecl.cpp  ?GenSideEffectsForSym@DPCCodeEmitter@@IAEXPAUtagSYM@@@Z  10232a60  /Zc:wchar_t-
 p2dpc/reinterp.cpp  ?GenSrcOprReinterpreter@DPCCodeEmitter@@IAEHPAVTuple@@@Z  10232bd0
 p2dpc/gentagop.cpp  ?GenTagOp@DPCCodeEmitter@@IAEXPAVTuple@@@Z  10232c70
 p2dpc/genwritedouble.cpp  ?GenWriteDouble@DPCCodeEmitter@@IAEXPAVTuple@@0PBDI@Z  10233860

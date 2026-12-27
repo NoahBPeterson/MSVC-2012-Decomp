@@ -53,9 +53,6 @@ public:
 
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> Const;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> Data;
-extern "C" const char g_10016388[];
-extern "C" const char g_10016390[];
-extern "C" const char g_1001639c[];
 
 #pragma intrinsic(strlen)
 
@@ -66,17 +63,17 @@ tagSYMBOL *CiCreateUnmanagedEntryDataSymbol(tagSYMBOL *s, INIT_TYPE init)
     int size;
     switch (init) {
     case 2:
-        prefix = g_1001639c;
+        prefix = "__unep@";
         isConst = 1;
         size = 8;
         break;
     case 0x14:
-        prefix = g_10016390;
+        prefix = "__m2mep@";
         isConst = 0;
         size = 4;
         break;
     default:
-        prefix = g_10016388;
+        prefix = "__mep@";
         isConst = 0;
         size = 4;
         break;

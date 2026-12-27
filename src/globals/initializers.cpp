@@ -19,7 +19,6 @@ extern AccessControlled<unsigned short **, ValidateNoWorkerWrite> Argv;
 extern AccessControlled<tagASSEMBLYLIST *, NoValidation> AssemblyList;
 extern AccessControlled<int, ValidateNoWorkerWrite> BGIChecks;
 extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> Basename;
-extern unsigned short g_100163bc[];
 extern AccessControlled<int, ValidateNoWorkerWrite> CilToObjPass;
 extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> CluiPath;
 extern AccessControlled<int, ValidateNoWorkerWrite> CodeBasedStrings;
@@ -186,7 +185,7 @@ void sub_10256740()
 // @ 0x10256750 exact
 void sub_10256750()
 {
-    Basename.value = g_100163bc;
+    Basename.value = (unsigned short *)L"";
 }
 
 // @ 0x10256760 exact
@@ -774,5 +773,5 @@ void sub_10256d80()
 // @ 0x10256d90 exact
 void sub_10256d90()
 {
-    szPdbMap.value = g_100163bc;
+    szPdbMap.value = (unsigned short *)L"";
 }

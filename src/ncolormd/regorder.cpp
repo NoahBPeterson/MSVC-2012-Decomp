@@ -1,9 +1,9 @@
+// build: /Zc:wchar_t-
 // Select the physical register order for the symbol's base type and width.
 #include "tuple.h"
 
 struct tagSYM { TupleType type; };
 
-extern const unsigned short g_1003d200[];
 __declspec(noreturn) void __fastcall assert(const unsigned short *, int);
 unsigned long *__fastcall NColMdGetPrefRegOrder(tagSYM *);
 extern const unsigned long g_10005ea0[];
@@ -29,7 +29,7 @@ const unsigned long *__fastcall NColMdGetRegOrder(tagSYM *sym)
         if (width == 8) return g_10006080;
         if (width == 4) return g_10021c50;
         if (width == 32) return g_10005ea0;
-        assert(g_1003d200, 0x35c);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\ncolormd.c", 0x35c);
     } else if (base <= 12) {
         switch (base) {
         case 1:
@@ -41,10 +41,10 @@ const unsigned long *__fastcall NColMdGetRegOrder(tagSYM *sym)
             unsigned width = (unsigned short)sym->type.bits & 0xfff;
             if (width == 4) return g_10006150;
             if (width == 8) return g_100060d0;
-            assert(g_1003d200, 0x34c);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\ncolormd.c", 0x34c);
         }
         default:
-            assert(g_1003d200, 0x382);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\ncolormd.c", 0x382);
         }
     } else switch (base) {
     case 13: {
@@ -52,7 +52,7 @@ const unsigned long *__fastcall NColMdGetRegOrder(tagSYM *sym)
         if (width == 16) return g_10005fb8;
         if (width == 8) return g_10021c08;
         if (width == 32) return g_10005ea0;
-        assert(g_1003d200, 0x36c);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\ncolormd.c", 0x36c);
     }
     case 14: {
         unsigned width = (unsigned short)sym->type.bits & 0xfff;
@@ -60,11 +60,11 @@ const unsigned long *__fastcall NColMdGetRegOrder(tagSYM *sym)
         if (width == 8) return g_10005ee8;
         if (width == 4) return g_10021bc0;
         if (width == 32) return g_10005ea0;
-        assert(g_1003d200, 0x37d);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\ncolormd.c", 0x37d);
     }
     case 15:
         return g_1001d520;
     default:
-        assert(g_1003d200, 0x382);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\ncolormd.c", 0x382);
     }
 }

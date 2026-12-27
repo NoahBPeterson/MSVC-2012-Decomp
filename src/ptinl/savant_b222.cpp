@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // Functions of ptinl.obj and p2symtab.obj brought together in one file.
 #include "tuple.h"
 
@@ -134,7 +135,6 @@ extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> Eentry_list;
 extern __declspec(thread) tagMOD *tls_850;
 extern __declspec(thread) void *tls_854;
 
-extern const unsigned short g_10018870[];
 __declspec(noreturn) void __fastcall assert(const unsigned short *, int);
 char *__fastcall getmem(unsigned pool, unsigned size);
 tagSYMBOL *__fastcall SsrInitGetFirstSymbolic(tagSYMBOL *);
@@ -199,7 +199,7 @@ void __fastcall SsrSortInitializerEvalOrder(tagSYMBOL *first, tagSYMBOL *last)
         if (!sym)
             continue;
         if (IsReordered(sym))
-            assert(g_10018870, 0x1e91);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2symtab.c", 0x1e91);
         sym->reordered = 1;
         if (sym == first) {
             first = sym->eeNext;
@@ -207,7 +207,7 @@ void __fastcall SsrSortInitializerEvalOrder(tagSYMBOL *first, tagSYMBOL *last)
                 first->eeLink = 0;
         } else {
             if (!sym->eeLink)
-                assert(g_10018870, 0x1e9b);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2symtab.c", 0x1e9b);
             *sym->eeLink = sym->eeNext;
             if (sym->eeNext)
                 sym->eeNext->eeLink = sym->eeLink;

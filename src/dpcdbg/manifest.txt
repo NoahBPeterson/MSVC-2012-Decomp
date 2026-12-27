@@ -62,7 +62,7 @@ dpcdbg/sym_lookups.cpp  ?GetSymName@CDPCDbgInfoGenerator@DebugInfoClasses@@AAEPB
 dpcdbg/gettuplehlslcodeloc_1023fab0.cpp  ?GetTupleHLSLCodeLoc@TupleToHLSLCodeSegLocMap@@QAEPBUHLSLCodeSegLoc@@PAVTuple@@@Z  1023fab0
 dpcdbg/position_ranges.cpp  sub_1023faf0  1023faf0  ltcg
 dpcdbg/com_stubs.cpp  ?Init@XObjHandler6@CC2@@UAGJPAUIUnknown@@HHHPAPAG@Z  1023fb20  /O2
-dpcdbg/release.cpp  ?Release@CMemoryIStream@@UAGKXZ  102402f0
+dpcdbg/release.cpp  ?Release@CMemoryIStream@@UAGKXZ  102402f0  /Zc:wchar_t-
 dpcdbg/memory_stream.cpp  ?Revert@CMemoryIStream@@UAGJXZ  10240330  /O2
 dpcdbg/memory_stream_seek.cpp  ?Seek@CMemoryIStream@@UAGJT_LARGE_INTEGER@@KPAT_ULARGE_INTEGER@@@Z  10240340
 dpcdbg/memory_stream.cpp  ?AryDim@XCOFFAuxSym@CCOFFAuxSym@@UAGJPAKK@Z  102403f0  /O2

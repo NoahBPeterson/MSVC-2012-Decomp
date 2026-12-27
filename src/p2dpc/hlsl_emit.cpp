@@ -5,15 +5,15 @@
 void DPCCodeEmitter::GenReadDouble(Tuple *a, Tuple *b)
 {
     GenDoubleUse(a, 1);
-    text.Append(g_10019430);
+    text.Append("=");
     GenMemResourceLoad(b, 0, 0);
-    text.Append(g_1003afdc);
+    text.Append(";");
     tupleVecOwner->vec->push_back(first);
     text.NewLine();
     GenDoubleUse(a, 0);
-    text.Append(g_10019430);
+    text.Append("=");
     GenMemResourceLoad(b, 1, 0);
-    text.Append(g_1003afdc);
+    text.Append(";");
     tupleVecOwner->vec->push_back(first);
     text.NewLine();
 }

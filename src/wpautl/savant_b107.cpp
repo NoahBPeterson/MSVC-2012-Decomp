@@ -116,14 +116,6 @@ Tuple *Tuple::FindNext(Tuple *t, unsigned char kind)
     return t;
 }
 
-extern const char g_10016750[];
-extern const char g_10016614[];
-extern const char g_10016758[];
-extern const char g_10016660[];
-extern const char g_100163c8[];
-extern const char g_100163ec[];
-extern const char g_10016760[];
-extern const char g_1001660c[];
 
 // Maps a symbol's section type to the segment type number, by the segment's
 // name, for the code and unknown sections.

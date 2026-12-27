@@ -4,7 +4,6 @@ extern unsigned char g_103e78de;
 extern volatile int g_103e7f30, g_103e7f28, g_103e7f24, g_103e7f20, g_103e7f1c, g_103e7f44,
     g_103e7f38, g_103e7f40, g_103e7f3c, g_103e7f2c, g_103e7f34;
 extern const char *g_103e7f4c, *g_103e7f48;
-extern const char g_100176ac[], g_1001769c[];
 class ValidateNoWorkerWrite {};
 template <class T, class V> class AccessControlled {
 public:
@@ -68,13 +67,13 @@ void sub_10283e40()
 // @ 0x10283e50 exact
 void sub_10283e50()
 {
-    g_103e7f4c = g_100176ac;
+    g_103e7f4c = "__$MoCOMBufferFormal";
 }
 
 // @ 0x10283e60 exact
 void sub_10283e60()
 {
-    g_103e7f48 = g_1001769c;
+    g_103e7f48 = "__$MoCOMBuffer";
 }
 
 // @ 0x10283e70 exact

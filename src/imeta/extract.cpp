@@ -1,5 +1,5 @@
 // Extract the language of a scope through its module import at +0x28.
-// build: /GS
+// build: /GS /Zc:wchar_t-
 struct _GUID {
     unsigned long Data1;
     unsigned short Data2;
@@ -23,7 +23,6 @@ struct tagCILMETASCOPE {
     IMDGuidImport *import;
 };
 
-extern "C" int g_1003a830;
 void __fastcall assert(const unsigned short *, int);
 int __fastcall IMetaMapGuidToLanguage(_GUID *);
 
@@ -41,7 +40,7 @@ int __fastcall IMetaExtractLanguage(tagCILMETASCOPE *scope)
             object->ReleaseStub();
             return IMetaMapGuidToLanguage(&guid);
         }
-        assert((const unsigned short *)&g_1003a830, 0x160f);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\imeta.cpp", 0x160f);
     }
     return 15;
 }

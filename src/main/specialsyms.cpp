@@ -14,7 +14,6 @@ public:
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 extern __declspec(thread) tagMOD *tls_850;
 
-extern char g_10018770[];                               // "_fltused"
 
 void __fastcall MdmCreateImageBase();
 void __fastcall MscCreateGlobalSecurityCookie();
@@ -27,6 +26,6 @@ void __fastcall CreateSpecialSymbols()
     tls_850 = ModListHead.value;
     MdmCreateImageBase();
     MscCreateGlobalSecurityCookie();
-    libname(g_10018770, 1, 4, 0);
+    libname("_fltused", 1, 4, 0);
     MscCreateIsaAvailableSymbol();
 }

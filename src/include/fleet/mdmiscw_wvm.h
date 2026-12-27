@@ -257,6 +257,5 @@ static __forceinline Tuple *DefOf(tagSYM *sym) { Tuple *def = sym->field_18; __a
 static __forceinline unsigned char KindOf(Tuple *t) { unsigned char kind = t->kind; __assume(t != 0); return kind; }
 static __forceinline unsigned char PhiLiveOf(Tuple *t) { unsigned char live = t->phiLive; __assume(t != 0); return live; }
 
-extern const unsigned short g_1003b308[];
 __declspec(noreturn) void assert(const unsigned short *, int);
 char *getmem(unsigned pool, unsigned size);

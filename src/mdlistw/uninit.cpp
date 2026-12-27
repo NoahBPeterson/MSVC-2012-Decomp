@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // Printing an uninitialized-data symbol in the emitted listing.
 struct tagMOD;
 
@@ -47,10 +48,6 @@ void __fastcall MdPrintAlign(long align);
 void __fastcall assert(const unsigned short *file, int line);
 
 extern const char szNewline[];
-extern const char g_1003aec8[];             // ".locstat"
-extern const char g_1003aed4[];             // ",%d"
-extern const char g_1003aed8[];             // ".local"
-extern const unsigned short g_1003b0c0[];   // this file's name
 
 
 // Bits of a symbol, each checked to be in its range.
@@ -148,12 +145,12 @@ void __fastcall WvmMdPrintUninit(tagSYMBOL *symbol)
         case 4:
             break;
         default:
-            assert(g_1003b0c0, 0x5e3);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdlistw.c", 0x5e3);
         case 3:
-            tls_0.column += LiPrint(g_1003aec8);
+            tls_0.column += LiPrint(".locstat");
             LiSetColumn(8);
             LiPrintFeSym(symbol);
-            tls_0.column += LiPrint(g_1003aed4, count * elem);
+            tls_0.column += LiPrint(",%d", count * elem);
             if (symbol->name && *symbol->name == '?')
                 LiUndnameComment(symbol, 1);
             tls_0.column = 0;
@@ -171,11 +168,11 @@ void __fastcall WvmMdPrintUninit(tagSYMBOL *symbol)
         __assume(segment != 0);
         segment->bytes = (last + align) & ~(align - 1);
     }
-    tls_0.column += LiPrint(g_1003aed8);
+    tls_0.column += LiPrint(".local");
     LiSetColumn(8);
     LiPrintFeSym(symbol);
     int total = count * elem;
-    tls_0.column += LiPrint(g_1003aed4, total);
+    tls_0.column += LiPrint(",%d", total);
     if (symbol->name && *symbol->name == '?')
         LiUndnameComment(symbol, 1);
     tls_0.column = 0;

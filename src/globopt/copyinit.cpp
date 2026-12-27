@@ -1,4 +1,4 @@
-// build: ltcg /GS
+// build: ltcg /GS /Zc:wchar_t-
 // The initial value of a symbol as a constant or an address, from the front end's list of its initializers.
 #include "real_constant.h"
 
@@ -101,7 +101,6 @@ static __forceinline State *GetState()
 
 extern s_realt Flzero;
 extern const unsigned long SymAddressOpcode[];
-extern const unsigned short g_10027cc0[];
 extern "C" void *__cdecl memcpy(void *dst, const void *src, unsigned n);
 __declspec(noreturn) void __fastcall assert(const unsigned short *msg, int line);
 tagSYMBOL *__fastcall SsrInitSymLookup(tagFUNC *func, tagSYMBOL *symbol, int id);
@@ -213,7 +212,7 @@ Tuple *__fastcall GoptFindCopyInitValue(tagFUNC *func, tagSYM *sym, TupleType ty
                         char buffer[8];
                         offset -= at;
                         if (init->width <= offset)
-                            assert(g_10027cc0, 0x28de);
+                            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\globopt.c", 0x28de);
                         unsigned left = init->width - offset;
                         if (left >= 8)
                             left = 8;

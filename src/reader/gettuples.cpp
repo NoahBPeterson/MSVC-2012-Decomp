@@ -458,10 +458,8 @@ extern const unsigned short Expdat_nodeattrib[];
 extern const unsigned char TupCCInverse[];
 extern TupleType g_103ea4b0, g_103ea4bc, g_103ea4cc;    // a pointer, int, none
 extern TupleType g_103e81d4;                            // the type of a node without one
-extern const unsigned short g_1001a718[];               // L"...\\vlines.c"
-extern const unsigned short g_1002a820[];               // L"...\\reader.c"
-#define VLINES_C g_1001a718
-#define READER_C g_1002a820
+#define VLINES_C (const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\common\\vlines.c"
+#define READER_C (const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\reader.c"
 #define NODE_CPP L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\node.cpp"
 
 unsigned long MapOpcode(unsigned long);

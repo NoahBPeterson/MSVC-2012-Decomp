@@ -1,4 +1,4 @@
-// build: ltcg
+// build: ltcg /Zc:wchar_t-
 // Writes one list of initializer records (`initil`) into the segment of the symbol they belong to, through the record
 // writer of the object format in use (emit.obj).
 #include <intrin.h>
@@ -88,7 +88,6 @@ extern AccessControlled<void (__fastcall *)(tagSYMBOL *, tagSYMBOL *, int, unsig
     pob_funcptrreloc;
 extern AccessControlled<void (__fastcall *)(tagSYMBOL *, tagSYMBOL *, int, unsigned), ValidateNoWorkerWrite>
     pob_tokenfuncptrreloc;
-extern const unsigned short g_10016688[];
 
 tagSYMBOL *symlook(unsigned long, tagMOD *);
 tagSYMBOL *get_nonimport(tagSYMBOL *);
@@ -152,7 +151,7 @@ void obj_initializer(initil *first)
         segment = CurrentCompiland()->codeSegment;
         break;
     default:
-        assert(g_10016688, 0x2ac);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\emit.cpp", 0x2ac);
     }
 
     int position = segment ? segment->position : 0;

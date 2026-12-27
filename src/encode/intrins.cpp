@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // Expanding intrinsics after instruction selection.
 #include "encode.h"
 
@@ -11,7 +12,7 @@ void __fastcall EncExpandLateIntrins(tagFUNC *func)
             unsigned short n = instr->field_20;
             if (n)
                 tls_dcb0 = n + func->field_48;
-            assert(g_1001b240, 0x177d);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\cgintrin.c", 0x177d);
         }
         instr = instr->next;
     }

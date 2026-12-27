@@ -1,4 +1,4 @@
-// build: /O2
+// build: /O2 /Zc:wchar_t-
 // Lowering of one instruction of the middle's language into machine instructions.
 #include "accessors.h"
 
@@ -96,7 +96,6 @@ struct ThreadState {
 };
 extern __declspec(thread) ThreadState tls_0;
 
-extern const unsigned short g_1003efe0[];
 __declspec(noreturn) void assert(const unsigned short *file, int line);
 
 unsigned long MapOpcode(unsigned long opcode);
@@ -420,7 +419,7 @@ Tuple *LoLowerTuple(Tuple *t)
         break;
     }
     default:
-        assert(g_1003efe0, 0x203);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\lower.c", 0x203);
     }
     return t;
 }

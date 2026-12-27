@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // The types of an intrinsic's arguments, eight of them.
 class TupleType { public: unsigned bits; };
 struct INTRINSIC {
@@ -14,7 +15,6 @@ struct INTRINSICTYPES {
 };
 extern INTRINSIC g_102e7678[];
 extern INTRINSICTYPES g_102e3028[];
-extern const unsigned short g_10028858[];
 char *getmem(unsigned pool, unsigned size);
 __declspec(noreturn) void assert(const unsigned short *file, int line);
 // @ 0x1018e210 forced 0,1,2,11,3,4,5,6,7,9,10/8
@@ -29,7 +29,7 @@ TupleType *MscGetIntrinArgType(int number)
         while (g_102e3028[k].number && g_102e3028[k].number != number)
             k++;
         if (g_102e3028[k].number != number)
-            assert(g_10028858, 0x18c6);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\misc.c", 0x18c6);
         for (int i = 0; i < 8; i++)
             types[i] = g_102e3028[k].args[i];
     }

@@ -1,4 +1,4 @@
-// build: ltcg /O2
+// build: ltcg /O2 /Zc:wchar_t-
 // RdrReadProc (reader.obj): reads one function: makes its tagFUNC and an empty flow graph, turns its IL into tuples, and
 // runs the passes that belong to the reader.
 extern "C" void *__cdecl memset(void *, int, unsigned);
@@ -10,8 +10,7 @@ char *getmem(unsigned pool, unsigned size);
 enum tagMEMPOOL { MP_HEAP = 0, MP_FUNCTION = 3, MP_CONTEXTS = 28 };
 void freemem(tagMEMPOOL pool);
 __declspec(noreturn) void assert(const unsigned short *file, int line);
-extern const unsigned short g_1002a820[];                 // L"...\\reader.c"
-#define READER_C g_1002a820
+#define READER_C L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\reader.c"
 
 class ValidateNoWorkerWrite {};
 template<class T, class V> class AccessControlled {

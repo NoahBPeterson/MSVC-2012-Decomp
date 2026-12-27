@@ -10,9 +10,9 @@ void __fastcall WvmMdPrintFloatObject(int kind, char *data, long count)
             tls_98a0 = 0;
             LiPrint(szNewline);
             LiSetColumn(8);
-            tls_98a0 += LiPrint(g_1003ae6c);
+            tls_98a0 += LiPrint(".double");
             LiSetColumn(16);
-            tls_98a0 += LiPrint(g_1003aec4, *(double *)data);
+            tls_98a0 += LiPrint("%g", *(double *)data);
         } while (--count);
         break;
     case 0x1004:
@@ -20,9 +20,9 @@ void __fastcall WvmMdPrintFloatObject(int kind, char *data, long count)
             tls_98a0 = 0;
             LiPrint(szNewline);
             LiSetColumn(8);
-            tls_98a0 += LiPrint(g_1003aebc);
+            tls_98a0 += LiPrint(".float");
             LiSetColumn(16);
-            tls_98a0 += LiPrint(g_1003aec4, *(float *)data);
+            tls_98a0 += LiPrint("%g", *(float *)data);
         } while (--count);
         break;
     default:

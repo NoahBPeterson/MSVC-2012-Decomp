@@ -34,19 +34,6 @@ struct ThreadBlock {
 };
 extern __declspec(thread) ThreadBlock tls_0;
 extern TupleType g_103e7370, g_103e736c, g_103e7368;
-extern const char g_1003f1c4[];
-extern const char g_1003f184[];
-extern const char g_1003a660[];
-extern const char g_1003f188[];
-extern const char g_10028680[];
-extern const char g_100188ec[];
-extern const char g_1002bb38[];
-extern const char g_10028320[];
-extern const char g_1003f190[];
-extern const char g_1002d63c[];
-extern const char g_1003f194[];
-extern const char g_1002bb3c[];
-extern const char g_1003f198[];
 
 int __cdecl LiPrint(const char *, ...);
 void LiPrintBeSym(tagSYM *);
@@ -66,9 +53,9 @@ static __forceinline bool shortVector(const TupleType &type)
 
 static __forceinline void printOffsetPrefix()
 {
-    tls_0.state.column += LiPrint(g_1003f188);
+    tls_0.state.column += LiPrint("OFFSET ");
     if (Msdos.value)
-        tls_0.state.column += LiPrint(g_10028680);
+        tls_0.state.column += LiPrint("FLAT:");
 }
 
 static __forceinline unsigned indexNumber(Tuple *index)
@@ -86,10 +73,10 @@ static __forceinline void printScale(Tuple *o, int &column)
 {
     unsigned shift = o->operandFlags & 15;
     if (shift > 0)
-        column += LiPrint(g_1002d63c, 1 << shift);
+        column += LiPrint("*%d", 1 << shift);
 }
 
-// @ 0x10252030 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,43,44,45,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96; frame align pad+callee; reg _value$1 ecx; conv ?MdPrintOffset@@YIXJH@Z dead=1; slot _type$1$3670 -4; slot _type$1$3662 -4; slot _type$1$3659 -4; slot _reg$1$3672 8; slot _reg$1$3663 8; slot _reg$1$3657 8
+// @ 0x10252030 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,43,44,45,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96; frame align pad+callee; reg _value$1 ecx; conv ?MdPrintOffset@@YIXJH@Z dead=1; slot _type$1$3683 -4; slot _type$1$3675 -4; slot _type$1$3672 -4; slot _reg$1$3685 8; slot _reg$1$3676 8; slot _reg$1$3670 8
 void __fastcall MdPrintOperand(Tuple *t, Tuple *o, int n)
 {
     int *column;
@@ -111,9 +98,9 @@ void __fastcall MdPrintOperand(Tuple *t, Tuple *o, int n)
     case 0x4f7:
         if (((unsigned short)o->type.bits & 0xfff) == 8 && t->opcode == 0x13b &&
             t->dst->opcode == 0x4fb && t->src == o)
-            tls_0.state.column += LiPrint(g_1003a660, o->field_28, o->field_2c);
+            tls_0.state.column += LiPrint("%I64d", o->field_28, o->field_2c);
         else
-            tls_0.state.column += LiPrint(g_1003f1c4, o->field_28);
+            tls_0.state.column += LiPrint("%ld", o->field_28);
         return;
     case 0x504:
         if (o->indirectSym) {
@@ -121,12 +108,12 @@ void __fastcall MdPrintOperand(Tuple *t, Tuple *o, int n)
             MdPrintOffset(o->field_38, n);
         } else {
             if (!(o->operandFlags & 0x1c00))
-                tls_0.state.column += LiPrint(g_1003f184);
+                tls_0.state.column += LiPrint("ds:");
             Tuple *value = o->src;
             if (!value)
-                tls_0.state.column += LiPrint(g_1003f1c4, o->field_38);
+                tls_0.state.column += LiPrint("%ld", o->field_38);
             else
-                tls_0.state.column += LiPrint(g_1003a660, value->field_28, value->field_2c);
+                tls_0.state.column += LiPrint("%I64d", value->field_28, value->field_2c);
         }
         return;
     case 0x4fd:
@@ -140,7 +127,7 @@ void __fastcall MdPrintOperand(Tuple *t, Tuple *o, int n)
         if (o->indirectSym)
             LiPrintBeSym(o->indirectSym);
         else
-            tls_0.state.column += LiPrint(g_100188ec);
+            tls_0.state.column += LiPrint("$");
         MdPrintOffset(o->field_38, n);
         return;
     case 0x505:
@@ -153,7 +140,7 @@ void __fastcall MdPrintOperand(Tuple *t, Tuple *o, int n)
     case 0x4fe: {
         LiPrintBeSym(o->indirectSym);
         column = &tls_0.state.column;
-        *column += LiPrint(g_1003f194, RegName[o->src->reg->base->reg]);
+        *column += LiPrint("[%s", RegName[o->src->reg->base->reg]);
         place = o->field_38;
         break;
     }
@@ -161,12 +148,12 @@ void __fastcall MdPrintOperand(Tuple *t, Tuple *o, int n)
     case 0x501: {
         LiPrintBeSym(o->indirectSym);
         column = &tls_0.state.column;
-        *column += LiPrint(g_1002bb38);
+        *column += LiPrint("[");
         if (o->opcode == 0x4ff) {
-            *column += LiPrint(g_10028320, RegName[o->src->reg->base->reg]);
-            *column += LiPrint(g_1003f190, RegName[indexNumber(o->dst)]);
+            *column += LiPrint("%s", RegName[o->src->reg->base->reg]);
+            *column += LiPrint("+%s", RegName[indexNumber(o->dst)]);
         } else {
-            *column += LiPrint(g_10028320, RegName[indexNumber(o->dst)]);
+            *column += LiPrint("%s", RegName[indexNumber(o->dst)]);
         }
         printScale(o, *column);
         place = o->field_38;
@@ -179,11 +166,11 @@ void __fastcall MdPrintOperand(Tuple *t, Tuple *o, int n)
             tagSYM *base = get_local_base_reg(o, &offset);
             LiPrintBeSym(o->indirectSym);
             column = &tls_0.state.column;
-            *column += LiPrint(g_1002bb38);
-            *column += LiPrint(g_10028320, RegName[base->reg]);
+            *column += LiPrint("[");
+            *column += LiPrint("%s", RegName[base->reg]);
             place = offset - o->indirectSym->offset;
         }
-        *column += LiPrint(g_1003f190, RegName[indexNumber(o->dst)]);
+        *column += LiPrint("+%s", RegName[indexNumber(o->dst)]);
         printScale(o, *column);
         break;
     }
@@ -191,17 +178,17 @@ void __fastcall MdPrintOperand(Tuple *t, Tuple *o, int n)
         long offset;
         tagSYM *base = get_local_base_reg(o, &offset);
         LiPrintBeSym(o->sym);
-        tls_0.state.column += LiPrint(g_1002bb38);
-        tls_0.state.column += LiPrint(g_10028320, RegName[base->reg]);
+        tls_0.state.column += LiPrint("[");
+        tls_0.state.column += LiPrint("%s", RegName[base->reg]);
         MdPrintOffset(offset - o->sym->base->offset, n);
-        tls_0.state.column += LiPrint(g_1002bb3c);
+        tls_0.state.column += LiPrint("]");
         return;
     }
     case 0x508:
         if (o->field_38)
-            tls_0.state.column += LiPrint(g_1003f198, o->field_38);
+            tls_0.state.column += LiPrint("$+%d", o->field_38);
         else
-            tls_0.state.column += LiPrint(g_100188ec);
+            tls_0.state.column += LiPrint("$");
         return;
     default:
         // Only operand opcodes have entries in the dispatch table.
@@ -212,5 +199,5 @@ void __fastcall MdPrintOperand(Tuple *t, Tuple *o, int n)
         place += sym->offset - sym->base->offset;
     MdPrintOffset(place, n);
     // Through the thread variable, not `column`: the three cases then form its address with lea, as the original does.
-    tls_0.state.column += LiPrint(g_1002bb3c);
+    tls_0.state.column += LiPrint("]");
 }

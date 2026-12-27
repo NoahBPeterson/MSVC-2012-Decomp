@@ -114,7 +114,6 @@ void __fastcall PogoAnnotateValueBranch(Tuple *branch, __int64 notTaken, __int64
 int __cdecl PogoWriteLog(const char *fmt, ...);
 
 extern int g_103fa270;                              // set once the data sets were read
-extern const char g_1003d0a0[];
 extern __declspec(thread) tagFUNC *tls_dccc;        // the function being compiled
 
 // The thread's state; part of it is an object of its own at +8.
@@ -351,5 +350,5 @@ void __fastcall PogoInsertValueCheck(tagFUNC *func, Tuple *t, tagPROBEINFO *info
     }
     OptInstrExpr(copy);
     Tuple::MakeBranch(0x547, 0, end, 0, 0, Tuple::InsertBefore, other);
-    PogoWriteLog(g_1003d0a0, Block()->fileLine, second, value, count, total);
+    PogoWriteLog("OPT:\tAdded value check on %u of src %d for value %d (%I64d out of %I64d)\n", Block()->fileLine, second, value, count, total);
 }

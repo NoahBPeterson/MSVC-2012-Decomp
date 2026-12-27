@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // Metadata element type conversion: maps a CIL signature element type to the
 // compiler's type code and size, and reports whether it is a primitive type.
 
@@ -33,7 +34,6 @@ unsigned long IMetaSkipSigModifier(const unsigned char *, unsigned long);
 unsigned long CorSigUncompressData(const unsigned char *, unsigned long *);
 unsigned long CorSigUncompressToken(const unsigned char *sig, unsigned *token);
 unsigned IMetaGetClassSize(tagCILMETASCOPE *scope, unsigned long type, int *alignment);
-extern "C" unsigned short g_1003a830[];
 __declspec(noreturn) void __fastcall assert(const unsigned short *file, int line);
 
 // @ 0x100eedf0 forced 0,1,2,26,28,20,19,25,10,11,8/3,4,6,7,5,9,12,13,17,14,15,16,18,22,23,21,24,27; reg _used$1 edx; reg t247 ecx; reg t149 ecx; reg t150 ecx
@@ -180,7 +180,7 @@ int __fastcall IMetaConvertCorElemType(tagCILMETASCOPE *scope, const unsigned ch
         ok = 0;
         break;
     default:
-        assert(g_1003a830, 0xc99);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\imeta.cpp", 0xc99);
     }
     return ok;
 }

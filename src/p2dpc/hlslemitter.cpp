@@ -1,7 +1,6 @@
 // HLSLEmitter helpers from p2dpc.obj.
 #include "fleet/p2dpc_s018.h"
 
-extern char g_10021e68[];
 
 // HLSLEmitter derives from DPCCodeEmitter: the text buffer is at +0x18 (a vptr precedes it).
 struct HLSLEmitter {
@@ -12,4 +11,4 @@ private:
 };
 
 // (also written as 0x102303d0 in src/p2dpc/emit.cpp, exact there; that one counts)
-void HLSLEmitter::GenGroupVarStorageClass() { text.Append(g_10021e68); }
+void HLSLEmitter::GenGroupVarStorageClass() { text.Append("groupshared "); }

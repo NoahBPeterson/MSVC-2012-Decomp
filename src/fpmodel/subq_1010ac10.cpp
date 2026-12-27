@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // fpmodel.obj: whether a floating-point operation is allowed by the current
 // function's floating-point model.
 
@@ -25,7 +26,6 @@ struct tagFUNC {
 
 extern __declspec(thread) tagFUNC *tls_dcd0;
 extern __declspec(thread) int tls_123f4;
-extern unsigned short g_10027bb0[];
 void __fastcall assert(const unsigned short *msg, int line);
 
 // Each case tests its bit with `if (...) return 1; return 0;`: `(bits >> n) & 1` reads bit 16 from the byte at +0x22.
@@ -176,7 +176,7 @@ unsigned char __fastcall FPMOperationIsAllowed(FPMOperation operation)
     case 36:
         return tls_123f4 == 0;
     default:
-        assert(g_10027bb0, 0x1ed);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\fpmodel.c", 0x1ed);
         __assume(0);
     }
 }

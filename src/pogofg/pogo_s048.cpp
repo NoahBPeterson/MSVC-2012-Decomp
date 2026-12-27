@@ -130,7 +130,7 @@ int __fastcall PogoFgAllowTRE(Tuple *tuple)
     __int64 count;
     tls_107c0 = *(int *)counts;
     if (!PogoGetCallInfoCount((tagPROBEINFO *)counts, POGOCALLPROBETYPES_ZERO, &count)) {
-        PogoPrint(0x7f, (const char *)&g_1003c960, *(int *)((char *)counts + 8));
+        PogoPrint(0x7f, "WRN:\tTail recursion elimination suppressed for call number %d\n", *(int *)((char *)counts + 8));
         return 0;
     }
     return 1;

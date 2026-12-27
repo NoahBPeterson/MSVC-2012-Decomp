@@ -1,6 +1,6 @@
 // CxxEH_canons (ehexcept.obj): brings the tuples of C++ exception handling into their canonical form. It keeps the stack
 // of open tries while it walks the function, expands the state pushes and pops, and marks the jumps that leave a try.
-// build: ltcg
+// build: ltcg /Zc:wchar_t-
 #include "accessors.h"
 #include <intrin.h>
 
@@ -175,7 +175,6 @@ struct ThreadBlock {
 };
 __declspec(thread) ThreadBlock tls_0;
 extern TupleType g_103fa54c;    // the type of an int
-extern const unsigned short g_1003d878[];
 
 char *getmem(unsigned, unsigned);
 tagSYMBOL *newlabel();
@@ -389,5 +388,5 @@ void __fastcall CxxEH_canons(tagFUNC *func, int unshared)
     ThreadState *state = &tls_0.state;
     __assume(state != 0);
     if (state->current)
-        assert(g_1003d878, 0x3c5);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\ehexcept.c", 0x3c5);
 }

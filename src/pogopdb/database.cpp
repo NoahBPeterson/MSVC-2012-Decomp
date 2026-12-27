@@ -1,13 +1,12 @@
-// build: /GS /Oi /Oy
+// build: /GS /Oi /Oy /Zc:wchar_t-
 #include "pogopdb.h"
 #include <string.h>
 
 extern int g_103fa248;
-extern int g_102fad50;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoIncrementalAllowed;
 
-extern "C" __declspec(dllimport) void __stdcall PogoDbUpdateHistory(void *h, int *p);
+extern "C" __declspec(dllimport) void __stdcall PogoDbUpdateHistory(void *h, const unsigned short *tool);
 extern "C" __declspec(dllimport) void __stdcall PogoDbCloseModule();
 extern "C" __declspec(dllimport) void __stdcall PogoDbClose();
 void __fastcall PogoDumpPGUReport();
@@ -26,7 +25,7 @@ void __fastcall PogoCloseDatabase()
             for (int *p = (int *)h.bytes; p < (int *)(h.bytes + 0x28); ++p)
                 *p = 0;
             h.field_20 = 3;
-            PogoDbUpdateHistory(&h, &g_102fad50);
+            PogoDbUpdateHistory(&h, L"_LTCG_");
         }
         if (PogoMasterFlag.value == 2 && PogoIncrementalAllowed.value)
             PogoDumpPGUReport();

@@ -170,7 +170,6 @@ struct tagCILMETASCOPE {
 };
 
 extern int g_103f9990;
-extern const unsigned short *g_1001a874;
 __declspec(noreturn) void __cdecl fatal(int, ...);
 extern "C" int __cdecl wcscmp(const unsigned short *, const unsigned short *);
 #pragma intrinsic(wcscmp)

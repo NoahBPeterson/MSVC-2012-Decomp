@@ -1,4 +1,4 @@
-// build: ltcg
+// build: ltcg /Zc:wchar_t-
 // WvmEHTransformUnmanagedHandler: turns a C++ catch handler of code compiled to MSIL into a filter funclet, which asks
 // the C runtime whether the exception fits, and the handler itself.
 #include <intrin.h>
@@ -139,8 +139,6 @@ __declspec(thread) ThreadState tls_0;
 
 extern TupleType g_103fa150;            // int
 extern TupleType g_103fa154;            // void
-extern unsigned short g_1001ac90[];     // L"GetExceptionPointers"
-extern unsigned short g_1001ac6c[];     // L"GetExceptionCode"
 
 tagSYMBOL *newlabel();
 tagFUNC *EhMakeFunclet(tagSYMBOL *symbol, tagSYMTAB *symbols);
@@ -268,7 +266,7 @@ void WvmEHTransformUnmanagedHandler(Tuple *t, _eh_try_info *tryInfo, _catch_info
             }
         }
         line = t->line;
-        Tuple *pointers = WvmEhMakeComCall(Tuple::MakeTmpReg(g_103fa150), g_1001ac90, Tuple::InsertAfter, entry);
+        Tuple *pointers = WvmEhMakeComCall(Tuple::MakeTmpReg(g_103fa150), L"GetExceptionPointers", Tuple::InsertAfter, entry);
         Tuple *fits = WvmEhMakeCrtCall(Tuple::MakeTmpReg(g_103fa150), EXCEPTION_FILTER, Tuple::InsertAfter, pointers);
         PASS_LEAF(fits, g_103fa150, pointers->dst);
         Tuple *leaf;
@@ -284,7 +282,7 @@ void WvmEHTransformUnmanagedHandler(Tuple *t, _eh_try_info *tryInfo, _catch_info
             leaf = MakeNull(tls_0.pointerType);
         PASS_LEAF(fits, tls_0.pointerType, leaf);
         if (needsCode)
-            WvmEhMakeComCall(SYM(g_103fa150, code), g_1001ac6c, Tuple::InsertAfter, entry);
+            WvmEhMakeComCall(SYM(g_103fa150, code), L"GetExceptionCode", Tuple::InsertAfter, entry);
         Tuple *value = fits->dst;
         Tuple *result = Tuple::MakeExcept(0x580, g_103fa150);
         Tuple::AppendSrc(result, value);
@@ -297,7 +295,7 @@ void WvmEHTransformUnmanagedHandler(Tuple *t, _eh_try_info *tryInfo, _catch_info
         SET_LINE(start);
         Tuple *enter = Tuple::MakeExcept(0x588, tls_0.pointerType);
         Tuple::InsertBefore(start, enter);
-        Tuple *pointers = WvmEhMakeComCall(Tuple::MakeTmpReg(g_103fa150), g_1001ac90, Tuple::InsertAfter, enter);
+        Tuple *pointers = WvmEhMakeComCall(Tuple::MakeTmpReg(g_103fa150), L"GetExceptionPointers", Tuple::InsertAfter, enter);
         Tuple *call = WvmEhMakeCrtCall(Tuple::MakeTmpVar(g_103fa150), REGISTER_EXCEPTION, Tuple::InsertAfter, pointers);
         Tuple *copy = Tuple::MakeTmpUnary(0x50d, g_103fa150, pointers->dst, Tuple::InsertBefore, call);
         Tuple::AppendSrc(call, copy->dst);
@@ -311,7 +309,7 @@ void WvmEHTransformUnmanagedHandler(Tuple *t, _eh_try_info *tryInfo, _catch_info
         call = WvmEhMakeCrtCall(0, UNREGISTER_EXCEPTION, Tuple::InsertAfter, body);
         PASS_LEAF(call, tls_0.pointerType, SYM(tls_0.pointerType, storage));
         PASS_LEAF(call, g_103fa150, SYM(g_103fa150, rethrow));
-        pointers = WvmEhMakeComCall(Tuple::MakeTmpReg(g_103fa150), g_1001ac90, Tuple::InsertAfter, entry);
+        pointers = WvmEhMakeComCall(Tuple::MakeTmpReg(g_103fa150), L"GetExceptionPointers", Tuple::InsertAfter, entry);
         call = WvmEhMakeCrtCall(SYM(g_103fa150, rethrow), DETECT_RETHROW, Tuple::InsertAfter, pointers);
         PASS_LEAF(call, g_103fa150, pointers->dst);
         Tuple *value = call->dst;

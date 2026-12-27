@@ -130,7 +130,6 @@ Tuple *RdrTopStackDst(tagTUPSTACK *, int, TupleType);
 int RdrTopStackIsCall(tagTUPSTACK *);
 void RdrTupStackPush(tagTUPSTACK **, Tuple *);
 void RdrMemcpy(tagTUPSTACK **, tagNODE *);
-extern const unsigned short g_1002a820[];                         // the name of this source file
 
 // Bodies the link needs to see: Init does not read the alignment, p2type (in short) not its last two arguments, and
 // InsertListAfter leaves edx alone.
@@ -218,7 +217,7 @@ static __forceinline int HasStructParam(tagSYMBOL *symbol)
     return MscHasStructParam(attributes, p2type(base, size, 0, 0), size);
 }
 
-// @ 0x100bce90 forced 0,6,7,8,10,11,12,13,14,15,27,28,29,1,2,3,4,9,16,18,22,23,26/5,19,20,21,24,25,17; frame align pad; corder tv821 < _value$2882; corder _stack$1$3453 < _leaf$1$3458; slot $T3480 -24; reg _state$1 eax; reg __tls_index$1 eax; reg __tls_array$1 ecx; reg t821#4 ecx; order 0 15 < 16 < 8 < 10; order 22 22 < 19
+// @ 0x100bce90 forced 0,6,7,8,10,11,12,13,14,15,27,28,29,1,2,3,4,9,16,18,22,23,26/5,19,20,21,24,25,17; frame align pad; corder tv821 < _value$2881; corder _stack$1$3455 < _leaf$1$3460; slot $T3482 -24; reg _state$1 eax; reg __tls_index$1 eax; reg __tls_array$1 ecx; reg t821#4 ecx; order 0 15 < 16 < 8 < 10; order 22 22 < 19
 void RdrReturn(tagFUNC *func, tagTUPSTACK **pstack, tagNODE *node)
 {
     tagTUPSTACK *stack = *pstack;
@@ -240,7 +239,7 @@ void RdrReturn(tagFUNC *func, tagTUPSTACK **pstack, tagNODE *node)
         // The value goes where the caller wants it, and that address is what the function returns.
         TupleType address = g_103ea4b0;
         if (!func->returnParameter)
-            assert(g_1002a820, 0x1124);
+            assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\reader.c", 0x1124);
         func->returnParameter->baseType = TY_POINTER;
         Tuple *leaf = Tuple::MakeUserVar(func->returnParameter);
         if (node->size < 0x1000 || (State()->managed && RdrTopStackIsCall(stack))) {

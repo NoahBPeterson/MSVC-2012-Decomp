@@ -21,20 +21,20 @@ p2symtab/allocate.cpp  ?undname_freemem@@YAXPAX@Z  1019d840
 p2symtab/allocate.cpp  ?undname_getmem@@YAPAXI@Z  101a2970
 p2symtab/lookup.cpp  ?putsym@@YIPAUtagSYMBOL@@PAUtagSYMTAB@@PAU1@@Z  101a77a0
 p2symtab/symbols.cpp  ?remove_import@@YIPAUtagSYMBOL@@PAU1@@Z  101acb40
-p2symtab/init.cpp  ?BinHeaderGetIl@@YIXPAUtagILMAP@@PAD@Z  101e05f0
+p2symtab/init.cpp  ?BinHeaderGetIl@@YIXPAUtagILMAP@@PAD@Z  101e05f0  /Zc:wchar_t-
 p2symtab/shortname.cpp  ?GetShortFunctionName@@YIPADPAUtagSYMBOL@@PAUtagFUNC@@@Z  101e0630
-p2symtab/init.cpp  ?RemoveEntry@FESYMMAP@@QAEHPAUtagSYMBOL@@@Z  101e0780
-p2symtab/init.cpp  ?SetIsLocalWpaNoConst@FESYMMAP@@QAEXPAUtagSYMBOL@@H@Z  101e07a0
-p2symtab/init.cpp  ?TransferEntry@FESYMMAP@@QAEHPAUtagSYMBOL@@K@Z  101e07e0
-p2symtab/init.cpp  ?cxx_undnamew@@YIPAGPADH@Z  101e0830
-p2symtab/init.cpp  ?find_initil@@YIPAUinitil@@KPAUtagMOD@@@Z  101e0870
-p2symtab/init.cpp  ?get_import_helper@@YIPAUtagSYMBOL@@PAU1@H@Z  101e08a0
+p2symtab/init.cpp  ?RemoveEntry@FESYMMAP@@QAEHPAUtagSYMBOL@@@Z  101e0780  /Zc:wchar_t-
+p2symtab/init.cpp  ?SetIsLocalWpaNoConst@FESYMMAP@@QAEXPAUtagSYMBOL@@H@Z  101e07a0  /Zc:wchar_t-
+p2symtab/init.cpp  ?TransferEntry@FESYMMAP@@QAEHPAUtagSYMBOL@@K@Z  101e07e0  /Zc:wchar_t-
+p2symtab/init.cpp  ?cxx_undnamew@@YIPAGPADH@Z  101e0830  /Zc:wchar_t-
+p2symtab/init.cpp  ?find_initil@@YIPAUinitil@@KPAUtagMOD@@@Z  101e0870  /Zc:wchar_t-
+p2symtab/init.cpp  ?get_import_helper@@YIPAUtagSYMBOL@@PAU1@H@Z  101e08a0  /Zc:wchar_t-
 p2symtab/nonimport.cpp  ?get_nonimport@@YIPAUtagSYMBOL@@PAU1@@Z  101e08c0  ltcg
-p2symtab/init.cpp  ?get_nonimport_helper@@YIPAUtagSYMBOL@@PAU1@H@Z  101e0910
+p2symtab/init.cpp  ?get_nonimport_helper@@YIPAUtagSYMBOL@@PAU1@H@Z  101e0910  /Zc:wchar_t-
 p2symtab/list_names.cpp  ?list_namestring@@YIPADPAUtagSYMBOL@@@Z  101e0930  ltcg
 p2symtab/list_names.cpp  ?list_segnamestring@@YIPADPAUtagSYMBOL@@@Z  101e09c0  ltcg
-p2symtab/init.cpp  ?symcopy@@YIXPAUtagSYMBOL@@PAUtagSYMTAB@@@Z  101e0aa0
-p2symtab/init.cpp  ?symmove@@YIXPAUtagSYMBOL@@PAUtagSYMTAB@@1@Z  101e0ac0
+p2symtab/init.cpp  ?symcopy@@YIXPAUtagSYMBOL@@PAUtagSYMTAB@@@Z  101e0aa0  /Zc:wchar_t-
+p2symtab/init.cpp  ?symmove@@YIXPAUtagSYMBOL@@PAUtagSYMTAB@@1@Z  101e0ac0  /Zc:wchar_t-
 p2symtab/initializers_b143.cpp  sub_102849f0  102849f0
 p2symtab/initializers_b143.cpp  sub_10284a00  10284a00
 p2symtab/initializers_b143.cpp  sub_10284a10  10284a10

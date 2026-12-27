@@ -10,6 +10,6 @@ error/reporting.cpp  ?SetErrorReportingMode@@YIXXZ  101ed7f0
 error/sync.cpp  ?StartSyncDiagnostic@@YAXXZ  101ed840  ltcg
 error/filter.cpp  ?error_reporting_filter_core@@YAJPAU_EXCEPTION_POINTERS@@@Z  101ed8d0  ltcg
 error/our_lltoa.cpp  ?our_lltoa@@YIH_JPADHH@Z  101eda00  ltcg /GS /Oi /Zc:wchar_t-
-error/report_failure.cpp  ?report_failure@@YIXXZ  101edb00  ltcg /GS
+error/report_failure.cpp  ?report_failure@@YIXXZ  101edb00  ltcg /GS /Zc:wchar_t-
 error/remaining.cpp  ?warning_sz@@YAXIHZZ  101edba0  ltcg /Zc:wchar_t-
 error/initializers.cpp  sub_10295360  10295360

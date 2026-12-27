@@ -83,7 +83,6 @@ extern TupleType g_103fa7cc;
 struct s_realt { char bytes[10]; };
 extern s_realt Fltwopow64;
 extern s_realt Flmaxsignint64;
-extern const unsigned short g_1003efe0[];
 
 struct ThreadState {
     char field_8[0x113f4 - 8];
@@ -301,11 +300,11 @@ Tuple *LoConvert(Tuple *t)
         } else {
             if (isFirst || TupleType::EquivType(type, g_103fa7c8) || TupleType::EquivType(type, g_103fa7cc)) {
                 if (!IsWholeXmm(srcType))
-                    assert(g_1003efe0, 0x336);
+                    assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\lower.c", 0x336);
                 opcode = 0x327;
             } else {
                 if (!IsShortVector(srcType.BaseType(), srcType))
-                    assert(g_1003efe0, 0x33b);
+                    assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\lower.c", 0x33b);
                 opcode = 0x13d;
             }
             t->opcode = MapOpcode(opcode);

@@ -1,4 +1,4 @@
-// build: ltcg
+// build: ltcg /Zc:wchar_t-
 // Small msil.obj helpers.
 #include "tuple.h"
 
@@ -16,7 +16,6 @@ struct tagMEMPOOL;
 typedef void (__fastcall *PFN)(Tuple *, Tuple *);
 
 extern int tls_index;
-extern void *g_1003be00;
 extern unsigned g_103fa184;
 extern void *g_103fa16c;
 extern int g_103fa170;
@@ -81,7 +80,7 @@ Tuple *__fastcall MSILGetTargetLabel(tagLABELOFFSETLIST *list, unsigned off)
     for (tagLABELOFFSETLIST *p = list; ; p = p->next) {
         if (!p) {
             unsigned line = 0x864;
-            const unsigned short *msg = (const unsigned short *)&g_1003be00;
+            const unsigned short *msg = L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\msil.c";
             assert(msg, (int)line);
         }
         if (p->offset == off)

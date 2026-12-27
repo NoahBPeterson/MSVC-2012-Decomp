@@ -30,7 +30,6 @@ struct tagSYM {
 };
 void __fastcall SymSetSyDef(tagSYM *, Tuple *);
 tagSYMBOL *__fastcall libentry(const char *name, int, unsigned long);
-extern const char g_1003c488[];                         // "PgoRTClientUnload"
 extern TupleType g_103fa1f8;                            // int
 extern TupleType g_103fa1fc;                            // void
 extern AccessControlled<int, ValidateNoWorkerWrite> FPogoNoDllMainCallback;
@@ -96,7 +95,7 @@ void __fastcall PogoInsertPogoRTCallFromDllMain(tagFUNC *func)
         compare = Tuple::MakeTmpCompare(OP_COMPARE, g_103fa1f8, copy, value, Tuple::InsertBefore, t);
         Tuple *skip = Tuple::MakeLabel(newlabel());
         Tuple::MakeBranch(OP_CBRANCH, CC_NOT_EQUAL, skip, compare->dst, compare, Tuple::InsertBefore, t);
-        tagSYMBOL *unload = libentry(g_1003c488, 0, 0);
+        tagSYMBOL *unload = libentry("PgoRTClientUnload", 0, 0);
         Tuple::MakeCall(OP_CALL, g_103fa1fc, 0, Tuple::MakeUserAddr(unload), 0, Tuple::InsertBefore, t);
         Tuple::InsertBefore(t, skip);
         // The return value now lives across a call: its single definition no longer holds.

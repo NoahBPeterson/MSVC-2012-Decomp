@@ -190,7 +190,6 @@ struct CmdString {
 };
 
 extern WChar *g_103f9894;
-extern const WChar g_1003a688[];
 
 int __fastcall getnumber(const WChar *text);
 int __fastcall tailsubstr(const WChar *a, const WChar *b, int);

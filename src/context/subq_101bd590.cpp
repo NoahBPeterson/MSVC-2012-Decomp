@@ -35,7 +35,6 @@ struct tagMOD;
 class WARNING_TABLE { public: int first, second; };
 
 // The "invalid map/set<T> iterator" message, at its address in the original.
-extern const char g_10027804[];
 
 namespace std {
 
@@ -82,7 +81,7 @@ template <>
 _Mod_tree::iterator _Mod_tree::erase(_Mod_tree::const_iterator _Where)
 { // erase element at _Where
     if (this->_Isnil(_Where._Mynode()))
-        _Xout_of_range(g_10027804);
+        _Xout_of_range("invalid map/set<T> iterator");
     _Mod_node *_Erasednode = _Where._Mynode(); // node to erase
     ++_Where; // save successor iterator for return
 

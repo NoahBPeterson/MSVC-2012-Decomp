@@ -84,7 +84,6 @@ static __forceinline int In(unsigned kind, int kinds)
 struct tagSYMTAB;
 enum tagMEMPOOL { POOL_0, POOL_1 };
 struct tagFUNC { char field_0[0x18]; tagSYMTAB *symtab; };
-extern char g_100186d0[];
 struct ThreadState { char field_0[0xb918]; tagSYMBOL *placeholder; };
 extern __declspec(thread) ThreadState tls_0;
 #include "accessors.h"
@@ -106,7 +105,7 @@ void MscRemoveDeadArgument(tagFUNC *func, Tuple *, Tuple *arg)
         if (In(leaf->kind, 6) && leaf->sym->def)
             SduRemoveNoEffect(Read_def(leaf->sym), 0);
     if (!tls_0.placeholder) {
-        tls_0.placeholder = newnametabwithname(g_100186d0, func->symtab, 7, 0, 1, POOL_0, 1, 0, 0, 1);
+        tls_0.placeholder = newnametabwithname("deadArgument", func->symtab, 7, 0, 1, POOL_0, 1, 0, 0, 1);
         SymMakeUserVar(tls_0.placeholder);
     }
     tagSYM *sym = SymMakeEquiv(SSGetBESym(tls_0.placeholder), def->type, SizeOf(def->type), 0);

@@ -13,9 +13,6 @@ int __cdecl PogoWriteLog(const char *, ...);
 extern "C" __declspec(dllimport) int __cdecl _wfopen_s(_iobuf **, const wchar_t *, const wchar_t *);
 extern "C" __declspec(dllimport) void __cdecl _wperror(const wchar_t *);
 extern "C" __declspec(dllimport) int __cdecl _vsnprintf_s(char *, unsigned, unsigned, const char *, va_list);
-extern "C" char g_1003c2bc[];
-extern "C" char g_1003c2e0[];
-extern "C" char g_10028320[];
 
 // @ 0x10201500 exact
 void __fastcall PogoAddBranchStatus(tagPOGOCALLSITE *site, unsigned a, unsigned b, POGOBRANCHTYPE type, POGOBRANCHSTATUS status, int flag)
@@ -84,8 +81,8 @@ void __fastcall PogoDatabaseInit(unsigned short *name)
 void __fastcall PogoInlineWarn(tagFUNC *func, Tuple *t, char *name)
 {
     tagSYMBOL *sym = Tuple::GetCallFeSym(t);
-    PogoPrint(0x7f, &g_1003c2bc[0], und_name_aux(sym, 0, 1));
-    PogoPrint(0x7f, &g_1003c2e0[0], und_name_aux((tagSYMBOL *)func->field_0, 0, 1), name);
+    PogoPrint(0x7f, "ERR:\tPogo wants to inline %s into ", und_name_aux(sym, 0, 1));
+    PogoPrint(0x7f, "%s but can't: %s\n", und_name_aux((tagSYMBOL *)func->field_0, 0, 1), name);
 }
 
 // @ 0x10205d70 exact
@@ -95,7 +92,7 @@ int __cdecl PogoPrint(int level, const char *fmt, ...)
     va_list args;
     va_start(args, fmt);
     int result = _vsnprintf_s(buffer, 0x2080, -1, fmt, args);
-    PogoWriteLog(g_10028320, buffer);
+    PogoWriteLog("%s", buffer);
     return result;
 }
 

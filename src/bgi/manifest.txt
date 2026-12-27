@@ -13,7 +13,7 @@ bgi/globals.cpp  ?CeilDiv@@YIIII@Z  101c5c30
 bgi/globals.cpp  ?ChangeSymDef@@YIXPAUtagSYM@@PAVTuple@@@Z  101c5c40
 bgi/remaining.cpp  ?ChangeSymbolAlignment@@YIXPAUtagSYMBOL@@I@Z  101c5c50
 bgi/change_to_address.cpp  ?ChangeToAddress@@YIXPAVTuple@@@Z  101c5cf0  ltcg
-bgi/checksymwriteinbounds.cpp  ?CheckSymWriteInBounds@@YIXPAUtagSYM@@I@Z  101c5e40
+bgi/checksymwriteinbounds.cpp  ?CheckSymWriteInBounds@@YIXPAUtagSYM@@I@Z  101c5e40  /Zc:wchar_t-
 bgi/analysis.cpp  ?CollectCatchObjects@@YIXPAUtagSYMBOL@@@Z  101c5f00
 bgi/lists.cpp  ?CollectUnsafeGlobal@@YIXPAUtagSYMBOL@@@Z  101c5f40  ltcg
 bgi/predicates.cpp  ?ColorMemoryFunctionName@@YIPBDHW4PadType@@@Z  101c63f0

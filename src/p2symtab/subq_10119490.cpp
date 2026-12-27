@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 #include <string.h>
 #pragma intrinsic(strlen, strcpy, strcat)
 
@@ -6,9 +7,6 @@ extern "C" __declspec(dllimport) char *__cdecl __unDName(char *, const char *, i
 
 void *__cdecl undname_getmem(unsigned size);
 void __cdecl undname_freemem(void *memory);
-extern unsigned short g_10018870[];
-extern char g_100188d4[];
-extern char g_100188e0[];
 __declspec(noreturn) void assert(const unsigned short *, int);
 
 struct ThreadState {
@@ -43,17 +41,17 @@ char *__fastcall cxx_undname_aux(char *name, int a2, int a3)
 
     if (a2 == 0 && a3 != 0) {
         __unDName(out, name, size, undname_getmem, undname_freemem, 0);
-        adj = strstr(Undecorated(), g_100188d4);
+        adj = strstr(Undecorated(), "`adjustor");
         if (adj != 0) {
             char *quote = strchr(Undecorated(), '\'');
             if (quote == 0)
-                assert(g_10018870, 0xb42);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2symtab.c", 0xb42);
             quote[1] = 0;
             if (strlen(adj) >= 0x1020)
-                assert(g_10018870, 0xb46);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2symtab.c", 0xb46);
             strcpy_s(Adjustor(), 0x1020, adj);
             adj = Adjustor();
-            strcpy_s(Undecorated(), 0x1020, g_100188e0);
+            strcpy_s(Undecorated(), 0x1020, "[thunk]:");
             out = Undecorated() + 8;
             size = 0x1018;
         }
@@ -68,7 +66,7 @@ char *__fastcall cxx_undname_aux(char *name, int a2, int a3)
     if (adj != 0) {
         char *total = Undecorated();
         if (strlen(total) + strlen(adj) > 0x101e)
-            assert(g_10018870, 0xb5b);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2symtab.c", 0xb5b);
         strcat_s(total, 0x1020, adj);
     }
     return Undecorated();

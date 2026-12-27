@@ -18,8 +18,6 @@ enum tagMEMPOOL { MEMPOOL_DEFAULT = 0, POOL_FUNC = 8 };
 char *cxx_undname_aux(char *name, int, int);
 char *pstrdup(const char *s, tagMEMPOOL pool);
 
-extern char g_100163b1[];
-extern char g_1002a768[];
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 
@@ -31,15 +29,15 @@ char *GetShortFunctionName(tagSYMBOL *sym, tagFUNC *func)
     tagMEMPOOL pool = MEMPOOL_DEFAULT;
     int depth = 0;
     if (!sym)
-        return g_100163b1;
+        return "";
     if (func && func->name_short)
         return func->name_short;
     char *buf = cxx_undname_aux(sym->name, 0, 1);
     if (!buf)
-        buf = pstrdup(g_1002a768, POOL_FUNC);
+        buf = pstrdup("Decorated", POOL_FUNC);
     int len = strlen(buf);
     if (!len) {
-        buf = pstrdup(g_1002a768, POOL_FUNC);
+        buf = pstrdup("Decorated", POOL_FUNC);
         len = strlen(buf);
     }
     // Drop a template argument list at the end of the name.

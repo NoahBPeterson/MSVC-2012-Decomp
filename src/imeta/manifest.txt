@@ -46,9 +46,9 @@ imeta/define_members.cpp  ?IMetaDeleteMethodDef@@YIXPAUtagCILMETASCOPE@@HH@Z  10
 imeta/imeta.cpp  ?IMetaEmit@@YIXPAUtagCILMETASCOPE@@P6IKPAEK@Z@Z  101ef360  /Zc:wchar_t-
 imeta/imeta.cpp  ?IMetaEncodeByte@@YIXPAUtagCORSIGBUILDER@@E@Z  101ef3b0  /Zc:wchar_t-
 imeta/read.cpp  ?IMetaExeReadFinish@@YIXPAUtagCILMETASCOPE@@@Z  101ef5f0  ltcg
-imeta/extract.cpp  ?IMetaExtractLanguage@@YIHPAUtagCILMETASCOPE@@@Z  101efb00  /GS
+imeta/extract.cpp  ?IMetaExtractLanguage@@YIHPAUtagCILMETASCOPE@@@Z  101efb00  /GS /Zc:wchar_t-
 imeta/findtype.cpp  ?IMetaFindTypeFromScope@@YIIPAUtagCILMETASCOPE@@0I@Z  101efb80  /GS
-imeta/altname.cpp  ?IMetaGetAlternativeScopeName@@YIPAGPAG@Z  101efc10  /Oi
+imeta/altname.cpp  ?IMetaGetAlternativeScopeName@@YIPAGPAG@Z  101efc10  /Oi /Zc:wchar_t-
 imeta/member_queries.cpp  ?IMetaGetBaseTypeFromTypeSpec@@YI?AW4CorElementType@@PAUtagCILMETASCOPE@@IPAI@Z  101efcb0  /GS /Zc:wchar_t-
 imeta/enumerate.cpp  ?IMetaGetClassSize@@YIIPAUtagCILMETASCOPE@@KPAH@Z  101efd20  /GS /Zc:wchar_t-
 imeta/imeta.cpp  ?IMetaGetCorsigFromCorsigBuilder@@YIPAUtagCORSIG@@PAUtagCORSIGBUILDER@@H@Z  101eff10  /Zc:wchar_t-

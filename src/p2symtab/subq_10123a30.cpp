@@ -88,8 +88,6 @@ extern tagSYMTAB Symtab0;
 extern AssociatedSymbol *g_103ea488;    // the symbols whose segment goes with another symbol's
 extern AssociatedSymbol *g_103ea48c;    // and the free entries of that list
 // The class names of the segments.
-extern char g_10016728[], g_100163ac[], g_100166e0[], g_100163a4[], g_1002a790[], g_1002a788[], g_1002a780[],
-    g_1001671c[], g_1002a7a0[], g_1002a798[], g_1002a7a8[], g_1002a7b0[], g_1002a7b8[];
 
 extern __declspec(thread) tagMOD *tls_850;
 extern __declspec(thread) tagSYMBOL *tls_3e0;   // the free segment records
@@ -176,7 +174,7 @@ static __forceinline tagSYMBOL *NewFunctionSegment(char *name, unsigned long key
     SSSetKey(seg, key);
     seg->name = name;
     seg->segmentKind = (char)type;
-    seg->className = g_10016728;
+    seg->className = "CODE";
     seg->segmentClass = COMDAT_SEGMENT;
     seg->association = (unsigned char)association;
     seg->base = base;
@@ -287,42 +285,42 @@ void SsrSegmap(tagSYMBOL *sym, int copyName)
                 int association = sym->flags & 0x20000 ? 6 : sym->flags & 0x40000 ? 7 : 2;
                 switch (base->segmentKind) {
                 case 0:
-                    seg = newcomdat(NameFor(sym, copyName), g_10016728, key, 0, association, base, 0);
+                    seg = newcomdat(NameFor(sym, copyName), "CODE", key, 0, association, base, 0);
                     alignment = Seg_align.value;
                     break;
                 case 1:
-                    seg = newcomdat(NameFor(sym, copyName), g_100163ac, key, 1, association, base, 0);
+                    seg = newcomdat(NameFor(sym, copyName), "DATA", key, 1, association, base, 0);
                     break;
                 case 3:
-                    seg = newcomdat(NameFor(sym, copyName), g_100166e0, key, 3, association, base, 0);
+                    seg = newcomdat(NameFor(sym, copyName), "BSS", key, 3, association, base, 0);
                     break;
                 case 4:
-                    seg = newcomdat(NameFor(sym, copyName), g_100163a4, key, 4, association, base, 0);
+                    seg = newcomdat(NameFor(sym, copyName), "CONST", key, 4, association, base, 0);
                     break;
                 case 5:
-                    seg = newcomdat(NameFor(sym, copyName), g_1002a790, key, 5, association, base, 0);
+                    seg = newcomdat(NameFor(sym, copyName), "SCONST", key, 5, association, base, 0);
                     break;
                 case 6:
-                    seg = newcomdat(NameFor(sym, copyName), g_1002a788, key, 6, association, base, 0);
+                    seg = newcomdat(NameFor(sym, copyName), "SBSS", key, 6, association, base, 0);
                     break;
                 case 7:
-                    seg = newcomdat(NameFor(sym, copyName), g_1002a780, key, 7, association, base, 0);
+                    seg = newcomdat(NameFor(sym, copyName), "SDATA", key, 7, association, base, 0);
                     break;
                 case 0xb:
-                    seg = newcomdat(NameFor(sym, copyName), g_1001671c, key, 0xb, association, base, 0);
+                    seg = newcomdat(NameFor(sym, copyName), "TLS", key, 0xb, association, base, 0);
                     break;
                 case 0x16:
-                    seg = newcomdat(NameFor(sym, copyName), g_1002a7a0, key, 4, association, base, 0);
+                    seg = newcomdat(NameFor(sym, copyName), "CALLSIG", key, 4, association, base, 0);
                     alignment = 1;
                     break;
                 case 0x17:
-                    seg = newcomdat(NameFor(sym, copyName), g_1002a798, key, 4, association, base, 0);
+                    seg = newcomdat(NameFor(sym, copyName), "DESCR", key, 4, association, base, 0);
                     break;
                 case 0x18:
-                    seg = newcomdat(NameFor(sym, copyName), g_1002a7a8, key, 0x18, association, base, 0);
+                    seg = newcomdat(NameFor(sym, copyName), "RELWVM", key, 0x18, association, base, 0);
                     break;
                 case 0x19:
-                    seg = newcomdat(NameFor(sym, copyName), g_1002a7b0, key, 0x19, association, base, 0);
+                    seg = newcomdat(NameFor(sym, copyName), "IPMAP", key, 0x19, association, base, 0);
                     break;
                 case 0x1d:
                     if (sym->flags & 0x400000) {
@@ -341,7 +339,7 @@ void SsrSegmap(tagSYMBOL *sym, int copyName)
                                     0);
                     break;
                 case 0x1f:
-                    seg = newcomdat(NameFor(sym, copyName), g_1002a7b8, key, 0x1f, association, base, 0);
+                    seg = newcomdat(NameFor(sym, copyName), "NEP", key, 0x1f, association, base, 0);
                     break;
                 default:
                     __assume(0);

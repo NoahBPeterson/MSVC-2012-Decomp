@@ -286,8 +286,6 @@ struct DbgThreadBlock {
 
 class NoValidation;
 extern AccessControlled<int, NoValidation> IsCorModule;
-extern const char g_1002a7bc[];                  // "%s(%s)"
-extern const unsigned short g_10018870[];        // the file name assert reports
 extern "C" unsigned long __readfsdword(unsigned long);
 extern int tls_index;
 

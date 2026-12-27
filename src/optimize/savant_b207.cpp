@@ -1,7 +1,7 @@
 // Functions for batch 207: OptTryBinPopCvt (optimize.obj), IMetaOpenScope (imeta.obj) and
 // WvmGetUnsupportedIntrinsicFromMSIL (mdmiscw.obj). Each object sees its own layout of the shared
 // records, so every function declares what it needs here.
-// build: /GS
+// build: /GS /Zc:wchar_t-
 
 enum TyBaseType { };
 enum TyFEAlign { };
@@ -60,7 +60,6 @@ struct tagSYM {
     Tuple *field_18;                // 0x18
 };
 
-extern const unsigned short g_1002a638[];
 __declspec(noreturn) void __fastcall assert(const unsigned short *expr, int line);
 
 Tuple *__fastcall OptLiftSrc(Tuple *, Tuple *);
@@ -118,7 +117,7 @@ Tuple *__fastcall OptTryBinPopCvt(Tuple *instr, Tuple *src, TupleType type, Tupl
                     continue;
             } else {
                 if (!(s->opcode == 0x514 && !type.IsLessPreciseThan(s->src->type)))
-                    assert(g_1002a638, 0x914);
+                    assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\optimize.c", 0x914);
                 Tuple *inner = s->src;
                 if (TupleType::EquivType(inner->type, type)) {
                     s = OptLiftSrc(s, instr);
@@ -242,8 +241,6 @@ extern "C" const _GUID IID_IMetaDataEmit;
 extern "C" const _GUID IID_IMetaDataEmit2;
 extern "C" const _GUID IID_IMetaDataAssemblyImport;
 extern "C" const _GUID MetaDataSetUpdate;
-extern const unsigned short g_1001a7a4[];      // L"mscorlib"
-extern const unsigned short g_1001a7b8[];      // L"System.Runtime"
 extern const unsigned short *g_1001d4fc[3];    // the security transparent assemblies
 
 __declspec(noreturn) void __cdecl fatal(int code, ...);
@@ -308,10 +305,10 @@ void __fastcall IMetaOpenScope(tagCILMETASCOPE *scope, char *path, unsigned flag
                 if (Assembly(scope)->GetAssemblyRefProps(tokens[j], 0, 0, name, 0x20, &refFlags,
                                                          0, 0, 0, 0) < 0)
                     continue;
-                if (refFlags != 9 || wcscmp(name, g_1001a7a4) != 0)
+                if (refFlags != 9 || wcscmp(name, L"mscorlib") != 0)
                     continue;
                 unsigned found = 0;
-                if (scope->metadata->FindAssemblyRef(tokens[j], g_1001a7b8, &found) < 0)
+                if (scope->metadata->FindAssemblyRef(tokens[j], L"System.Runtime.CompilerServices.AssemblyAttributesGoHere", &found) < 0)
                     continue;
                 if (scope->metadata->DefineAssemblyRef(found, g_1001d4fc[i], 0, 0) == 0) {
                     scope->field_30 |= 2;

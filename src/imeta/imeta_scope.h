@@ -33,4 +33,3 @@ void __declspec(dllimport) __stdcall CoCreateInstance(
     const _GUID &iid, void **out);
 }
 
-extern int g_1003a830;
