@@ -3,8 +3,9 @@
 # counts (88 lines): the profile, every number times 100. Most of it comes from counting the original's blocks while it
 # compiled 22 source files with /O1 and /O2 (22,873 calls; measured by NoahBPeterson). The lines of the small functions
 # are for the copies that are inlined here, one key per copy; their entry=100000 is a scale, no count. Not measured:
-#   the pairs of 1 to 99 (1000 and 99000, 100 and 9900, and so on), 137 of the 675 pairs: guesses for tests that leave
-#   no jump of their own in the original, so that nothing could be counted for them. That is all of NeedsFunction;
+#   the pairs of 1 to 99 (1000 and 99000 and their multiples), 137 of the 675 pairs, all of NeedsFunction among them. These
+#   are guesses, most of them for tests that leave no jump of their own in the original, where nothing can be counted.
+#   The other pairs were taken over as measured and not counted again;
 #   @369/@370, how often a call returns nothing: 1% for the measured 25.7%. From 6% on other blocks change;
 #   a small inflow at @454 and @1434, two arms that never ran: with 0 the tests for 6 and 7 behind them stand in the
 #   other order.
