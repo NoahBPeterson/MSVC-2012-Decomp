@@ -12,7 +12,7 @@ known to live at the address the original uses (data/functions.csv, data/globals
 itself, such as sub_1005ee40, g_102e3010, tls_dccc). Strings, constants and local data without a public name are
 compared by contents. A name nobody can place is an error, not a guess.
 """
-import struct
+import re, struct
 from functools import lru_cache
 
 import capstone
@@ -23,6 +23,9 @@ MD = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
 DIR32, SECREL, REL32, SECTION = 6, 11, 20, 10
 INVERSE = {0x70 + i: 0x70 + (i ^ 1) for i in range(16)}
 NOPS = (b"\x90", b"\x8b\xff", b"\x8d\x49\x00", b"\x8d\x64\x24\x00", b"\x8d\x9b\x00\x00\x00\x00", b"\x8d\xa4\x24\x00\x00\x00\x00")
+
+
+HEX = str.maketrans("ABCDEFGHIJKLMNOP", "0123456789abcdef")         # the digits of numbers in decorated names
 
 
 class Names:
@@ -62,6 +65,10 @@ class Names:
             n = (min(ends) if ends else len(raw)) - start
             if sym.name.startswith("__sehtable$") and n > 16:
                 n -= (n - 16) % 12                   # four numbers and records of three; what is left over is padding
+            text = re.match(r"\?\?_C@_[01](?:(\d)|([A-P]+)@)", sym.name)      # a string's name says how many bytes it has
+            if text:
+                size = int(text[1]) + 1 if text[1] else int(text[2].translate(HEX), 16)
+                n = min(n, size)                     # a linked file has padding behind it
             if addend < 0 or addend > n:
                 return "offset %d lies outside %s" % (addend, sym.name)
             lo = target - addend

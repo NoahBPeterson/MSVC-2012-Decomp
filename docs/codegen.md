@@ -538,17 +538,11 @@ The check compares mangled names, so a callee declared with other types is a dif
     `MSILReadU4`).
 
   Which of these the original had is not known; asserts that are `__assume` in a release build would explain all of them.
-* In a `// build: ltcg` file the offsets of `extern __declspec(thread)` variables come from the file's own link: each
-  name gets the next 16 bytes, in the order of the names, so `tls_ed24` is compared as `+0xf0` and fails. Declare one
-  struct for the whole state instead, padded so that its members land on the original's offsets when the struct starts
-  where the link puts it, and name it after that start: `struct ThreadState { char field_e0[0xdcbc - 0xe0]; int
-  field_dcbc; ... }; extern __declspec(thread) ThreadState tls_e0;`. The start is the lowest offset `check.py` shows for
-  the separate variables; it changes when the file calls more functions it does not define. Done in `LateGlobalOptimize`
-  (0x1007bac0), `Tuple::ReplaceSrcMemOpt` (0x1004d0b0), `FgRemoveDeadCodeAfterBranchOrReturn` (0x100b4030) and
-  `PogoOptTraceIsDead` (0x10216310): nothing else about the offsets was wrong. To keep the struct at offset 0 in a
-  `// build: ltcg` file, **define** `__declspec(thread) ThreadState tls_0;` in the file rather than declaring it
-  `extern` (`makeEA`, 0x100c2d20; `InlCollectBlockCmpInfo`, 0x10083ba0; `MscAvoidStoreForwardStalls`, 0x10179940;
-  `RdrExtract`, 0x10148a80).
+* In a `// build: ltcg` file an `extern __declspec(thread)` variable stands at the offset its name says, as everywhere:
+  `tls_ed24` is `+0xed24`. (Until 2026-12-26 each name got the next 16 bytes of the file's own link. That is why many
+  files declare one struct for the whole state with a name such as `tls_e0`, padded so that its members land on the
+  original's offsets: it is still right, since the struct starts at 0xe0.) A struct that starts at 0 can also be **defined**
+  in the file, `__declspec(thread) ThreadState tls_0;` (`makeEA`, 0x100c2d20; `RdrExtract`, 0x10148a80).
 
 ## A large function, block by block
 

@@ -39,7 +39,8 @@ jobs:
       - name: Check out main (tools and workflow come from here)
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.repository.default_branch }}
+          # started by hand (only maintainers can): the branch it was started on, to try a change to the tools
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.ref || github.event.repository.default_branch }}
           fetch-depth: 0
           persist-credentials: false
 

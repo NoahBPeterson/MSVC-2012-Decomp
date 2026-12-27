@@ -178,23 +178,27 @@ def build(path, ltcg=None, extra=()):
     return coff.Object(obj)
 
 
-STUBS = 2                            # part of the cache key: change it with what _stub() writes
+STUBS = 3                            # part of the cache key: change it with what _stub() writes
 
 
 def _stub(path, names):
     """An object that defines each name as 16 bytes of its own, so that a link with missing pieces still says which
     name every reference meant. An array (`extern T name[]`) gets 256 bytes behind all the others, so that its later
-    entries are not taken for the next name; the others stay where they are, as thread-local offsets count on it."""
-    arrays = [n for n in names if re.match(r"\?(?!tls_)\w+@@3[PQ][AB]", n)]
-    place = {n: 16 * i for i, n in enumerate(names)}
-    place.update({n: 16 * len(names) + 256 * i for i, n in enumerate(arrays)})
-    data = (b"\xc3" + b"\xcc" * 15) * (len(names) + 16 * len(arrays))
+    entries are not taken for the next name. A thread-local variable `tls_1a0` stands at that offset of a section of its
+    own: the code holds the offset from the start of the section, whatever other names the file has."""
+    threads = {n: int(m.group(1), 16) for n in names for m in [re.match(r"\?tls_([0-9a-f]{1,8})@@3", n)] if m}
+    plain = [n for n in names if n not in threads]
+    arrays = [n for n in plain if re.match(r"\?\w+@@3[PQ][AB]", n)]
+    place = {n: 16 * i for i, n in enumerate(plain)}
+    place.update({n: 16 * len(plain) + 256 * i for i, n in enumerate(arrays)})
+    data = (b"\xc3" + b"\xcc" * 15) * (len(plain) + 16 * len(arrays) or 1)
     strings, syms = b"", b""
     for n in names:
-        syms += struct.pack("<IIIhHBB", 0, 4 + len(strings), place[n], 1, 0x20, 2, 0)
+        syms += struct.pack("<IIIhHBB", 0, 4 + len(strings), threads.get(n, place.get(n)), 2 if n in threads else 1, 0x20, 2, 0)
         strings += n.encode("latin1") + b"\0"
-    head = struct.pack("<HHIIIHH", 0x14C, 1, 0, 60 + len(data), len(names), 0, 0)
-    sec = b".stub\0\0\0" + struct.pack("<IIIIIIHHI", 0, 0, len(data), 60, 0, 0, 0, 0, 0x60500020)
+    head = struct.pack("<HHIIIHH", 0x14C, 2, 0, 100 + len(data), len(names), 0, 0)
+    sec = b".stub\0\0\0" + struct.pack("<IIIIIIHHI", 0, 0, len(data), 100, 0, 0, 0, 0, 0x60500020)
+    sec += b".tstub\0\0" + struct.pack("<IIIIIIHHI", 0, 0, max(threads.values(), default=0) + 16, 0, 0, 0, 0, 0, 0xC0500080)
     with open(path, "wb") as f:
         f.write(head + sec + data + syms + struct.pack("<I", 4 + len(strings)) + strings)
 

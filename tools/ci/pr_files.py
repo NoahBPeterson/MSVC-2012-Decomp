@@ -2,7 +2,8 @@
 """Bring a pull request's source files into a checkout of main, for the check.
 
 The check runs main's tools (pull_request_target), so a pull request cannot change what checks it. Only files under
-src/ with a source or header extension are taken from it. Documentation (docs/, and the .md files at the top) is
+src/ with a source or header extension are taken from it, and the lines of forced functions (docs/forced/ADDRESS.txt), which
+belong to the source: markers.py says what may stand in them. Documentation (the rest of docs/, and the .md files at the top) is
 listed for the maintainer who merges and left out; a pull request with nothing else passes with nothing compiled
 (--docs-only-out names a file written then, for the workflow to skip the compile). Anything else (tools/, data/,
 .github/, ...) fails the check with a message for a maintainer; with --maintainer (the `maintainer-change` label)
@@ -16,7 +17,7 @@ a branch cut from an older main would otherwise undo later work in the files it 
 import argparse, os, re, subprocess, sys
 
 DOCS = re.compile(r"docs/[A-Za-z0-9_./-]+\.(md|txt|png|svg|jpg)|[A-Za-z0-9_-]+\.md")
-ALLOWED = re.compile(r"src/[A-Za-z0-9_./-]+\.(cpp|c|h|hpp|inl)|src/[A-Za-z0-9_./-]+/(manifest|forced|nonmatching|partial)\.txt")
+ALLOWED = re.compile(r"src/[A-Za-z0-9_./-]+\.(cpp|c|h|hpp|inl)|src/[A-Za-z0-9_./-]+/(manifest|forced|nonmatching|partial)\.txt|docs/forced/[0-9a-f]{8}[a-z]?\.txt")
 
 
 def git(*a, **k):
