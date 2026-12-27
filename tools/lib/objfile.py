@@ -1,5 +1,5 @@
 """Write what link.exe reads: object files, libraries of them, import libraries, and a version resource."""
-import struct
+import re, struct
 
 CODE, RDATA, DATA, BSS = 0x60000020, 0x40000040, 0xC0000040, 0xC0000080
 DIR32, DIR32NB, SECREL, REL32 = 6, 7, 11, 20
@@ -172,6 +172,62 @@ def import_library(dll, functions):
         text = symbol.encode("latin1") + b"\0" + dll.encode() + b"\0"
         out.append((dll, struct.pack("<HHHHIIHH", 0, 0xffff, 0, 0x14c, 0, len(text), hint, kind << 2) + text, ["__imp_" + symbol, symbol]))
     return library(out)
+
+
+def compile_version(text):
+    """The version resource that a VERSIONINFO statement of an .rc file describes, as rc.exe makes it."""
+    text = re.sub(r"(?m)//.*$|^#.*$", "", text)
+    tokens = re.findall(r'"((?:[^"]|"")*)"|(\w+)', text)
+    tokens = [('"', s.replace('""', '"')) if not w else ("", w) for s, w in tokens]
+    at = [w for _q, w in tokens].index("VERSIONINFO") + 1
+
+    def node(key, value, text, children):
+        """A length, the length of the value (in letters when it is text), whether it is text, a name, the value, what is below"""
+        b = bytearray(struct.pack("<HHH", 0, len(value) // 2 if text else len(value), text) + (key + "\0").encode("utf-16le"))
+        for part in [value] + children:
+            if part:
+                b += b"\0" * (-len(b) % 4) + part
+        struct.pack_into("<H", b, 0, len(b))
+        return bytes(b)
+
+    def numbers():
+        nonlocal at
+        out = []
+        while re.match(r"\d", tokens[at][1]) and not tokens[at][0]:
+            out.append(int(tokens[at][1], 0))
+            at += 1
+        return out
+
+    def block():
+        nonlocal at
+        if tokens[at] != ("", "BEGIN"):
+            raise ValueError("BEGIN expected, not %s" % tokens[at][1])
+        at, out = at + 1, []
+        while tokens[at] != ("", "END"):
+            word, name = tokens[at][1], tokens[at + 1][1]
+            at += 2
+            if word == "BLOCK":
+                out.append(node(name, b"", 1, block()))
+            elif word == "VALUE" and tokens[at][0]:
+                out.append(node(name, (tokens[at][1] + "\0").encode("utf-16le"), 1, []))
+                at += 1
+            elif word == "VALUE":
+                out.append(node(name, b"".join(struct.pack("<H", n) for n in numbers()), 0, []))
+            else:
+                raise ValueError("BLOCK or VALUE expected, not %s" % word)
+        at += 1
+        return out
+
+    head = {}
+    while tokens[at] != ("", "BEGIN"):
+        word = tokens[at][1]
+        at += 1
+        head[word] = numbers()
+    a, b, c, d = head["FILEVERSION"]
+    e, f, g, h = head["PRODUCTVERSION"]
+    fixed = struct.pack("<13I", 0xFEEF04BD, 0x10000, a << 16 | b, c << 16 | d, e << 16 | f, g << 16 | h, head["FILEFLAGSMASK"][0],
+                        head["FILEFLAGS"][0], head["FILEOS"][0], head["FILETYPE"][0], head["FILESUBTYPE"][0], 0, 0)
+    return node("VS_VERSION_INFO", fixed, 0, block())
 
 
 def version_resource(data):

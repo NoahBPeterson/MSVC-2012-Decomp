@@ -1,0 +1,31 @@
+// What Explorer shows under Properties, Details. tools/lib/objfile.py reads this file; so does Microsoft's rc.exe.
+#pragma code_page(65001)
+
+1 VERSIONINFO
+FILEVERSION     17,0,61030,0
+PRODUCTVERSION  11,0,61030,0
+FILEFLAGSMASK   0x3f
+FILEFLAGS       0
+FILEOS          0x4                     // VOS__WINDOWS32
+FILETYPE        0x2                     // VFT_DLL
+FILESUBTYPE     0
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"                // US English, Unicode
+        BEGIN
+            VALUE "CompanyName", "Microsoft Corporation"
+            VALUE "FileDescription", "Microsoft® x64 Compiler Back End"
+            VALUE "FileVersion", "17.00.61030.0 built by: Q11REL"
+            VALUE "InternalName", "C2.DLL"
+            VALUE "LegalCopyright", "© Microsoft Corporation. All rights reserved."
+            VALUE "OriginalFilename", "C2.DLL"
+            VALUE "ProductName", "Microsoft® Visual Studio® 2012"
+            VALUE "ProductVersion", "11.00.61030.0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 0x4b0
+    END
+END
