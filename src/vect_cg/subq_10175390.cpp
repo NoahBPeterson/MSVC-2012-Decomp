@@ -64,7 +64,7 @@ class VectorOpcodeTable {
 public:
     unsigned short match(unsigned long, TupleType, int, ISA_AVAILABILITY) const;
 };
-extern VectorOpcodeTable g_10304000;
+extern const VectorOpcodeTable vectorOpcodeTable;
 extern const TupleType g_103e7370;
 extern const TupleType g_103e736c;
 extern const TupleType g_103e7368;
@@ -100,7 +100,7 @@ static __forceinline bool isVector(const TupleType &type, unsigned kind)
 void __fastcall VECT_GenOpIntrinsic(Tuple *t, int width, ISA_AVAILABILITY isa)
 {
     Tuple *first = 0, *second = 0;
-    unsigned short number = g_10304000.match(t->opcode, t->type, width, isa);
+    unsigned short number = vectorOpcodeTable.match(t->opcode, t->type, width, isa);
     TupleType type;
     {
         TupleType result = VECT_CgVectorizeType(t->type, width, 0);

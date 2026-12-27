@@ -1,6 +1,7 @@
 // Call graph (cg.obj). The nodes are functions, the edges are caller/callee relations, and each edge owns a list of
 // call sites (one for each place in the caller that calls the callee).
 #pragma once
+#include "access.h"
 
 struct tagCALLGRAPHNODE;
 struct CallGraphModule {
@@ -57,8 +58,6 @@ struct tagCALLGRAPHNODE {
     char field_96[0x6a];
 };
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 
 #pragma pack(push, 1)
 struct tagCALLGRAPHEDGE {
@@ -78,10 +77,10 @@ struct tagCALLGRAPHCALLSITE {
 #pragma pack(pop)
 
 // The pool heads: the first field of every pooled item is its link in the free list.
-extern tagCALLGRAPHEDGE *g_103e5f48;
-extern tagCALLGRAPHCALLSITE *g_103e5f4c;
+extern AccessControlled<tagCALLGRAPHEDGE *, ValidateNoWorkerWrite> g_103e5f48;
+extern AccessControlled<tagCALLGRAPHCALLSITE *, ValidateNoWorkerWrite> g_103e5f4c;
 // The global list of all call graph nodes (CGnodes in the original).
-extern tagCALLGRAPHNODE *g_103e5f30;
+extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 
 tagCALLGRAPHEDGE *CgFindCalleeEdge(tagCALLGRAPHNODE *caller, tagCALLGRAPHNODE *callee);
 tagCALLGRAPHEDGE *CgFindCallerEdge(tagCALLGRAPHNODE *callee, tagCALLGRAPHNODE *caller);

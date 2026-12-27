@@ -64,7 +64,6 @@ template tagCOFF_PHYSSECT *BTree<10, tagCOFF_PHYSSECT>::Find(unsigned);
 // @ 0x1011af60 exact
 template tagCOFF_VIRTSECT *BTree<10, tagCOFF_VIRTSECT>::Find(unsigned);
 
-template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<BTree<10, tagCOFF_PHYSSECT> *, ValidateNoWorkerWrite> g_103e6fe0;
 
@@ -77,7 +76,7 @@ void *CoffGetNextSection(int restart)
 // @ 0x101aefe0 exact
 void CoffUpdateSectionAlignment(long section, unsigned long alignment)
 {
-    g_103e6fdc->Find(section)->flags |= alignment;
+    g_103e6fdc.value->Find(section)->flags |= alignment;
 }
 
 struct tagSTRINGTABLEITEM {

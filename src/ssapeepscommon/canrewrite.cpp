@@ -6,12 +6,10 @@
 struct OpeqPair { int dst, src; };              // which destination and source have to be the same operand, from 1
 struct LOOPEQS { OpeqPair pairs[2]; };
 
-// What an opcode is; one entry of 11 bytes each.
-struct OpcodeInfo { unsigned char noRewrite; char field_1[10]; };
+#include "operandrules.h"
 
 extern const __int64 Opcode_dope[];
 extern const char Opcode_oprnum[];
-extern const OpcodeInfo g_10006910[];
 extern const TupleType g_103e7370, g_103e736c, g_103e7368;
 
 Tuple *ItfUseOrDefInRange(Tuple *, Tuple *, Tuple *);
@@ -151,7 +149,7 @@ int PpSsaCanRewrite(Tuple *copy, Tuple *use, Tuple *dst)
 
     int commutes = (int)DopeOf(op) & DOPE_COMMUTES;
     if (!Has(op, DOPE_OPEQ)) {
-        if (g_10006910[op].noRewrite)
+        if (g_10006908[op].fixedRegisters)
             return 0;
         if (Has(op, DOPE_VECTOR)) {
             if (!(TupleType::EquivType(type, g_103e7370) || TupleType::EquivType(type, g_103e736c) || TupleType::EquivType(type, g_103e7368))) {

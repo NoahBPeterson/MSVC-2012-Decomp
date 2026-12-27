@@ -132,7 +132,6 @@ struct pool_header {
 };
 
 extern "C" __declspec(dllimport) void *__stdcall InterlockedPushEntrySList(void *head, void *entry);
-extern char g_103f9978[];      // MEMALLO::FreedPools
 
 char *__fastcall getmem(unsigned pool, unsigned size);
 void __fastcall FreePoolList(pool *first, pool *last);

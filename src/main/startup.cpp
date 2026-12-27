@@ -128,17 +128,18 @@ void AddFunctionToEnclosingAggregateType(tagSYMBOL *function, tagRICHTYPE *type)
 
 extern "C" long __cdecl _InterlockedOr(volatile long *, long);
 #pragma intrinsic(_InterlockedOr)
-extern volatile long g_103e7fd8;
 class InterlockedBoolean {
 public:
+    volatile long value;
     bool CheckAndSet();
 };
+extern InterlockedBoolean g_103e7fd8;               // whether the cleanup has begun
 
 // The only instance used by this build is the process-wide flag.
 // @ 0x100fb560 exact
 bool InterlockedBoolean::CheckAndSet()
 {
-    long previous = _InterlockedOr(&g_103e7fd8, 1);
+    long previous = _InterlockedOr(&g_103e7fd8.value, 1);
     return static_cast<bool>(previous);
 }
 

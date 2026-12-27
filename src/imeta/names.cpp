@@ -55,7 +55,7 @@ char *IMetaGetName(tagCILMETASCOPE *scope, unsigned long token, char **className
         VERIFY_AT(0x1489, scope->import->GetMethodProps(token, &type, 0, 0, 0, 0, 0, 0, 0, 0) >= 0);
         break;
     case TK_MethodSpec:
-        if (g_103f9990)
+        if (g_103f9990.value)
             fatal(354);
         VERIFY_AT(0x1491, scope->import->GetMethodSpecProps(token, &type, 0, 0) >= 0);
         return IMetaGetName(scope, type, className);

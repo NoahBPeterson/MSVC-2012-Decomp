@@ -89,7 +89,7 @@ class VectorOpcodeTable {
 public:
     unsigned short match(unsigned long, TupleType, int, ISA_AVAILABILITY) const;
 };
-extern VectorOpcodeTable g_10304000;
+extern const VectorOpcodeTable vectorOpcodeTable;
 
 typedef std::vector<Tuple *, UTCPoolAllocator<8, Tuple *> > TupleVector;
 int VECT_CgGetMemoryOperationWidth(Tuple *, TupleType, int);
@@ -117,7 +117,7 @@ Tuple *VECT_GenLoadIntrinsic(Tuple *t, Tuple *leaf, int size, ISA_AVAILABILITY i
     }
     Tuple *result;
     if (VECT_ContiguousMemoryAccess(leaf, t)) {
-        unsigned short number = g_10304000.match(0x512, leaf->type, width, isa);
+        unsigned short number = vectorOpcodeTable.match(0x512, leaf->type, width, isa);
         Tuple *address = leaf->src->src;
         address = Tuple::MakeTmpUnary(0x50d, address->type, address, Tuple::InsertBefore, leaf);
         result = Tuple::MakeTmpIntrinsic(number, type, address->dst, Tuple::InsertBefore, leaf);

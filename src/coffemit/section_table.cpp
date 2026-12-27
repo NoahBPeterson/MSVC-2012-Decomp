@@ -2,7 +2,6 @@
 #include <stdio.h>
 
 class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg, Fcvtcil, ECoff;
 extern AccessControlled<BTree<10, tagCOFF_PHYSSECT> *, ValidateNoWorkerWrite> g_103e6fe0;
 extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103e6fc4; // reserved section count
@@ -26,7 +25,7 @@ long CoffCreateSection(char *name, unsigned long flags, int)
     tagCOFF_VIRTSECT *section = (tagCOFF_VIRTSECT *)g_103e6fb4.value(sizeof(tagCOFF_VIRTSECT));
     section->flags_14 |= 8;
     section->flags = flags;
-    unsigned index = g_103e6fdc->Append(section);
+    unsigned index = g_103e6fdc.value->Append(section);
     section->field_1c = 0;
     section->name = name;
     section->index = index;

@@ -7,7 +7,6 @@
 
 extern tagSYMTAB Symtab0;
 class ValidateNoWorkerWrite;
-template <class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 
 extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();

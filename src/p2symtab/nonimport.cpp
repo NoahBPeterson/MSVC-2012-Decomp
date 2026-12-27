@@ -4,7 +4,6 @@
 #include "symtab.h"
 #include "context.h"
 
-template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<tagIMPORT *, ValidateNoWorkerWrite> g_103ea490;
 
@@ -33,7 +32,7 @@ tagSYMBOL *get_nonimport(tagSYMBOL *sym)
     TagSymbolPacked *p = (TagSymbolPacked *)sym;
     if (gs && (gs->flags_398 & 2) && sym->field_34 == 4)
         return sym;
-    if (g_103e794c && (p->flags_3b & 0x800))
+    if (BGIEnabled.value && (p->flags_3b & 0x800))
         return sym;
     return get_nonimport_helper(sym, 0);
 }

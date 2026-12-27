@@ -104,11 +104,11 @@ struct RVAMapStruct {
     Dword rva;
     char field_8[24];
 };
-extern RVAMapStruct *g_103fa16c;
 
 template <class T, class V> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 struct RVAMapElem;
+extern AccessControlled<RVAMapStruct *, ValidateNoWorkerWrite> g_103fa16c;
 extern AccessControlled<RVAMapElem *, ValidateNoWorkerWrite> g_103fa174;
 void *MSILRvaToVa(tagCILMETASCOPE *, Dword);
 int MSILRvaToSection(_IMAGE_SECTION_HEADER *, _IMAGE_NT_HEADERS64 *, void *, Dword, _IMAGE_SECTION_HEADER **);
@@ -155,7 +155,7 @@ void ShareState(void **out)
     out[3] = &tlsContext;
 }
 
-// @ 0x101fdc80 forced 0,1,2,5,6,7,9,11,12,13,15,16,17,18,19,20,4,21,22,23,24,25,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,26,14,10,8,3; frame align on; conv ?MSILRvaToSection@@YIHPAU_IMAGE_SECTION_HEADER@@PAU_IMAGE_NT_HEADERS64@@PAXKPAPAU1@@Z dead=2; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; reg t1108 ecx; reg t1118 edx; reg t1122 edx; prio bytes 70; prio fixup 57; conv ?IMetaEnumerateDefdMethods@@YIXPAUtagCILMETASCOPE@@KH@Z dead=2
+// @ 0x101fdc80 forced 0,1,2,5,6,7,9,11,12,13,15,16,17,18,19,20,4,21,22,23,24,25,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,26,14,10,8,3; frame align on; conv ?MSILRvaToSection@@YIHPAU_IMAGE_SECTION_HEADER@@PAU_IMAGE_NT_HEADERS64@@PAXKPAPAU1@@Z dead=2; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; reg t1106 ecx; reg t1116 edx; reg t1120 edx; prio bytes 70; prio fixup 57; conv ?IMetaEnumerateDefdMethods@@YIXPAUtagCILMETASCOPE@@KH@Z dead=2
 void __fastcall MSILInit(tagMOD *mod, Word *filename, tagSYMBOL **syms, Word count)
 {
     tagCILMETASCOPE *scope = &mod->scope;
@@ -242,7 +242,7 @@ void __fastcall MSILInit(tagMOD *mod, Word *filename, tagSYMBOL **syms, Word cou
     if (!metadata)
         assert((unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\msil.c", 0x1660);
     g_103fa170.value = scope->header->file.sections;
-    g_103fa16c = (RVAMapStruct *)getmem(4, g_103fa170.value * sizeof(RVAMapStruct));
+    g_103fa16c.value = (RVAMapStruct *)getmem(4, g_103fa170.value * sizeof(RVAMapStruct));
     MSILInitRvaMapElem(scope);
     g_103fa178.value = 0;
     g_103fa174.value = 0;
@@ -265,7 +265,7 @@ void __fastcall MSILInit(tagMOD *mod, Word *filename, tagSYMBOL **syms, Word cou
             p = (Word *)(block + 1);
             remaining -= sizeof(RelocBlock);
             int index = MSILRvaToSection(scope->sections, scope->header, scope, page, &section);
-            Relocation *head = g_103fa16c[index].head;
+            Relocation *head = g_103fa16c.value[index].head;
             while (bytes) {
                 unsigned item = *p++;
                 bytes -= sizeof(Word);
@@ -282,7 +282,7 @@ void __fastcall MSILInit(tagMOD *mod, Word *filename, tagSYMBOL **syms, Word cou
                     head = node;
                 }
             }
-            g_103fa16c[index].head = head;
+            g_103fa16c.value[index].head = head;
         }
     }
 
@@ -296,7 +296,7 @@ void __fastcall MSILInit(tagMOD *mod, Word *filename, tagSYMBOL **syms, Word cou
             ++fixup;
             left -= sizeof(Fixup);
             int element = MSILRvaToSection(scope->sections, scope->header, scope, start, &fixupSection);
-            Relocation *chain = g_103fa16c[element].head;
+            Relocation *chain = g_103fa16c.value[element].head;
             for (unsigned i = 0; i < entries; ++i) {
                 Relocation *added = (Relocation *)getmem(8, sizeof(Relocation));
                 Dword target = 4 * i - fixupSection->rva + start;
@@ -305,7 +305,7 @@ void __fastcall MSILInit(tagMOD *mod, Word *filename, tagSYMBOL **syms, Word cou
                 added->fixup = 1;
                 chain = added;
             }
-            g_103fa16c[element].head = chain;
+            g_103fa16c.value[element].head = chain;
         }
     }
 

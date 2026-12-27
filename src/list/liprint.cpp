@@ -6,7 +6,10 @@ struct _iobuf;
 struct tagMOD;
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
-extern AccessControlled<bool, ValidateNoWorkerWrite> g_103e7f6d;
+class SymbolEmission {
+public:
+    static AccessControlled<bool, ValidateNoWorkerWrite> DeferSymbolEmission;
+};
 extern "C" __declspec(dllimport) int __cdecl _vsnprintf_s(char *, unsigned, unsigned, const char *, va_list);
 extern "C" __declspec(dllimport) int __cdecl vfprintf(_iobuf *, const char *, va_list);
 extern "C" __declspec(dllimport) void __cdecl free(void *);
@@ -20,7 +23,7 @@ int __cdecl LiPrint(const char *format, ...)
     int count;
     va_list args;
     CContext *state = &tlsContext;
-    if (state && state->tls_6ec && g_103e7f6d.value) {
+    if (state && state->tls_6ec && SymbolEmission::DeferSymbolEmission.value) {
         char *heap = 0;
         char *text = buffer;
         int size = 0x200;

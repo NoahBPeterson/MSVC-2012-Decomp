@@ -81,7 +81,7 @@ extern bool g_103fba48;                 // no type yet
 extern SecurityAttributes g_103fba50;
 extern StartupInfo g_103fba60;
 extern ProcessInformation g_103fbaa4;
-extern wchar_t g_103fbab8[MAX_PATH];    // the path of the error reporting program
+extern unsigned short g_103fbab8[MAX_PATH];    // the path of the error reporting program
 extern wchar_t g_103fbcc0[MAX_PATH];    // its command line
 
 bool __fastcall ErrorReportingDisabled();
@@ -140,7 +140,7 @@ static __forceinline void ReportError(_EXCEPTION_POINTERS *ep, void *alive, void
 
     memset(&g_103fba60, 0, sizeof(g_103fba60));
     g_103fba60.size = sizeof(g_103fba60);
-    if (!CreateProcessW(g_103fbab8, g_103fbcc0, 0, 0, 1, 0x4000020, 0, 0, &g_103fba60, &g_103fbaa4))
+    if (!CreateProcessW((const wchar_t *)g_103fbab8, g_103fbcc0, 0, 0, 1, 0x4000020, 0, 0, &g_103fba60, &g_103fbaa4))
         return;
     CloseHandle(g_103fbaa4.process);
     CloseHandle(g_103fbaa4.thread);

@@ -57,11 +57,7 @@ struct ptrInfo {
     unsigned count;
     unsigned symbol;
 };
-struct INTRINSICINFO {
-    char *name;
-    int field_4[5];
-};
-extern INTRINSICINFO g_102e7684[];
+#include "intrinfo.h"
 typedef std::vector<Tuple *, UTCPoolAllocator<8, Tuple *> > TupleVector;
 template<> void TupleVector::push_back(Tuple *const &);
 // The lookup in the map of buffers has the same code as the one in a map of longs, and the linker kept that name.
@@ -339,7 +335,7 @@ void HLSLEmitter::GenInterlockedOp(int indexed, tagSYM *sym, Tuple *t)
             else
                 text.Append<char *>(op == 0x96f ? "INTERLOCKED_OP_3_ARGS_WITH_FREE_FUNC" : "INTERLOCKED_OP_2_ARGS_WITH_FREE_FUNC");
             text.Append<char *>("(");
-            text.Append<char *>(g_102e7684[op].name);
+            text.Append<char *>((char *)Intrin_attrs[op].name);
             if (usesClasses && state->namedBuffers)
                 text.Append<char *>("Op");
             text.Append<char *>(", ");
@@ -349,7 +345,7 @@ void HLSLEmitter::GenInterlockedOp(int indexed, tagSYM *sym, Tuple *t)
             text.Append<char *>(", ");
             GenOffset(address, 0);
         } else {
-            text.Append<char *>(g_102e7684[op].name);
+            text.Append<char *>((char *)Intrin_attrs[op].name);
             text.Append<char *>("(");
             if (isSigned)
                 text.Append<char *>("(int)");

@@ -197,10 +197,10 @@ __declspec(noinline) void ArchExtensionSupport::SetArchSupport(tagCPUIDENUM cpu,
 {
     field_4 = cpu;
 }
-extern AccessControlled<int, ValidateNoWorkerWrite> g_103f9890;
+extern AccessControlled<void *, ValidateNoWorkerWrite> g_103f9890;
 __declspec(noinline) void __cdecl SetDiagnosticMutex(unsigned short *name)
 {
-    g_103f9890.value = name != 0;
+    (int &)g_103f9890.value = name != 0;
 }
 
 // @ 0x100f8ea0 forced 0,1,2,4,6,8,9,10,12,14,15,16,17,19,21,23,25,26,29,31,32,33,34,35,36,38,40,41,43,45,46,57,59,62,72,74,79,80,82,84,85,47,49,51,53,55,56,60,5,7,37,42,44,48,50,52,54,73/3,11,13,18,20,22,24,27,28,30,39,61,63,64,65,66,67,68,69,70,71,75,76,77,78,58,81,83; frame align pad+callee; swap 277; reg t1183 ecx; reg ?MainMod@@3UtagMOD@@A$14 edx; reg t1184 ecx; reg t1185 ecx; order 0 21 < 22 < 23 < 24 < 25 < 26 < 19; order 21 18 < 12

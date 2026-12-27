@@ -84,7 +84,7 @@ extern tagL2SYMTAB L2Symtab;
 // @ 0x10118420 forced 0,1,2,5,6,8,9,12,13,14,15,16,17,20,21,18,22,23,19/3,4,7,10,11; frame align pad; reg offset ecx; reg module edx
 void __fastcall ModDeleteSsrInL2Symtab(tagSYMBOL *sym)
 {
-    if (g_103e81b4) {
+    if (g_103e81b4.value) {
         // A byte offset: the shifted index is kept and both reads of the table use it unscaled.
         unsigned offset = (sym->field_10[1] & 0x3ff) * sizeof(tagSSRMAP *);
         tagMOD *module = sym->module;

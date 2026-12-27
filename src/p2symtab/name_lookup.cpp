@@ -7,7 +7,6 @@ tagSYMBOL *symtablook(tagSYMTAB *, unsigned long);
 tagSYMBOL *newnametabwithname(char *, tagSYMTAB *, unsigned, long, unsigned short,
                               tagMEMPOOL, int, unsigned long, unsigned char, int);
 class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg, AllowCompatibleILVersions;
 
 // @ 0x10090a00 forced 0,2,3/1; reg _size$1 edi; reg t130 esi; shrinkwrap off

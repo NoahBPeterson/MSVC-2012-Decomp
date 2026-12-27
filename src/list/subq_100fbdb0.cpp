@@ -5,8 +5,9 @@
 #include "context.h"
 
 void __fastcall LiInit();
-extern unsigned char g_103e78df;        // chMdComment
 template <class T, class Validation> class AccessControlled { public: T value; };
+class ValidateNoWorkerWrite;
+extern AccessControlled<char, ValidateNoWorkerWrite> g_103e78df;        // chMdComment
 class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103e7f64;                  // Listing
 extern const char COMPILER_VERSION[];
@@ -25,7 +26,7 @@ void __fastcall LiModuleBegin(unsigned short *name)
         return;
     g_103e7f64.value = 1;
     LiInit();
-    g_103e78df = ';';
+    g_103e78df.value = ';';
     if (((TagModule *&)tlsContext.module) != 0 && (((TagModule *)tlsContext.module)->field_394 & 0x40))
         LiPrint("%s", bom);
     LiStartComment();

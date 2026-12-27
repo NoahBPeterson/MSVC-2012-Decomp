@@ -1,10 +1,13 @@
+#include "access.h"
+
 extern "C" __declspec(dllimport) void *__stdcall InterlockedPushEntrySList(void *head, void *entry);
-extern char g_103f9978[];                           // MEMALLO::FreedPools
+union _SLIST_HEADER { unsigned __int64 Alignment; };
 struct pool {
     pool *next;
 };
 class MEMALLO {
 public:
+    static AccessControlled<_SLIST_HEADER, NoValidation> FreedPools;        // pools that are not in use
     static void FreePoolList(pool *first, pool *last);
 };
 
@@ -14,7 +17,7 @@ void MEMALLO::FreePoolList(pool *first, pool *)
 {
     while (first) {
         pool *next = first->next;
-        InterlockedPushEntrySList(g_103f9978, first);
+        InterlockedPushEntrySList(&MEMALLO::FreedPools, first);
         first = next;
     }
 }

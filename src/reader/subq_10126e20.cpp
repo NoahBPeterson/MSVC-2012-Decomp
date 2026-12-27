@@ -6,7 +6,6 @@ extern "C" void *__cdecl memset(void *, int, unsigned);
 extern "C" __declspec(dllimport) void __cdecl free(void *);
 extern "C" __declspec(dllimport) void *__stdcall InterlockedPushEntrySList(void *head, void *entry);
 __forceinline void *__cdecl operator new(unsigned, void *p) { return p; }
-extern char g_103f9978[];                               // MEMALLO::FreedPools
 char *getmem(unsigned pool, unsigned size);
 enum tagMEMPOOL { MP_HEAP = 0, MP_FUNCTION = 3, MP_CONTEXTS = 28 };
 void freemem(tagMEMPOOL pool);
@@ -20,6 +19,11 @@ public:
     __forceinline operator const T &() const { return value; }
 };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe, WpaBUPass, NoCodeGenPass;
+class NoValidation;
+union _SLIST_HEADER { unsigned __int64 Alignment; };
+struct MEMALLO {
+    static AccessControlled<_SLIST_HEADER, NoValidation> FreedPools;        // pools that are not in use
+};
 
 class TupleType {
 public:
@@ -287,7 +291,7 @@ static __forceinline void FreePool(int pool)
     if (prev) {
         while (first) {
             PoolBlock *next = first->next;
-            InterlockedPushEntrySList(g_103f9978, first);
+            InterlockedPushEntrySList(&MEMALLO::FreedPools, first);
             first = next;
         }
     }

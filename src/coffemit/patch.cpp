@@ -13,7 +13,13 @@ extern "C" __declspec(dllimport) int __cdecl fclose(FILE *);
 extern "C" __declspec(dllimport) void *__cdecl memcpy(void *, const void *, unsigned);
 extern "C" __declspec(dllimport) void __cdecl free(void *);
 extern "C" __declspec(dllimport) int __cdecl _wfopen_s(FILE **, const wchar_t *, const wchar_t *);
-extern const wchar_t *g_103e6ffc;
+class rwlock;
+extern rwlock *global_symtab_lock;
+template <class T, rwlock *&Lock> class LockedAccess {
+public:
+    T value;
+};
+extern LockedAccess<unsigned short *, global_symtab_lock> CoffTmpFile;
 struct IfileSpill {
     long position;
     unsigned size;
@@ -46,14 +52,14 @@ void DATABUF::Patch(tagSYMBOL *sym, const char *bytes, unsigned length, unsigned
         tagIFILE *file = sym->file;
         fclose(((FILE *)g_103e6ff8.value));
         g_103e6ff8.value = 0;
-        if (_wfopen_s(&((FILE *)g_103e6ff8.value), g_103e6ffc, L"r+b"))
+        if (_wfopen_s(&((FILE *)g_103e6ff8.value), (const wchar_t *)CoffTmpFile.value, L"r+b"))
             g_103e6fb8.value(14, (const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0xde3);
         fseek(((FILE *)g_103e6ff8.value), file->spill->position + offset + base, 0);
         if (fwrite(bytes, length, 1, ((FILE *)g_103e6ff8.value)) != 1)
             g_103e6fb8.value(14, (const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0xde8);
         fclose(((FILE *)g_103e6ff8.value));
         g_103e6ff8.value = 0;
-        _wfopen_s(&((FILE *)g_103e6ff8.value), g_103e6ffc, L"rb");
+        _wfopen_s(&((FILE *)g_103e6ff8.value), (const wchar_t *)CoffTmpFile.value, L"rb");
     } else
         memcpy(data + offset, bytes, length);
 }

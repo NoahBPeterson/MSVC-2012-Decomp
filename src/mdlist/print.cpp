@@ -37,7 +37,7 @@ void __fastcall LiMdDefaultLibs()
     char *libs = default_lib();
     if (libs != 0)
         LiPrint("INCLUDELIB %s\n", libs);
-    if (g_103e77ac == 0)
+    if (AnsiFlg.value == 0)
         LiPrint("INCLUDELIB OLDNAMES\n");
 }
 

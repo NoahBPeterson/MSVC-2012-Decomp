@@ -11,28 +11,34 @@ struct tagBV {
     unsigned char field_4;                  // the pool that owns the bit vector
 };
 
-struct InitValueRec {
+struct tagITFINITVALREC {
     tagSYMBOL *sym;                         // 0x00
     tagBV *bv;                              // 0x04
-    InitValueRec *next;                     // 0x08
+    tagITFINITVALREC *next;                     // 0x08
 };
 
 char *__fastcall getmem(unsigned pool, unsigned size);
 tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool);
 
-extern InitValueRec *g_103e7aa0[];
+class rwlock;
+extern rwlock *global_symtab_lock;
+template <class T, rwlock *&Lock> class LockedAccess {
+public:
+    T value;
+};
+extern LockedAccess<tagITFINITVALREC *, global_symtab_lock> g_103e7aa0[256];
 
 // @ 0x1012d440 exact
 tagBV *__fastcall ItfInsertInitValueRec(tagSYMBOL *sym)
 {
     unsigned raw = sym->field_28;
     unsigned kind = (unsigned char)raw;
-    InitValueRec *rec = (InitValueRec *)getmem(5, 0xc);
+    tagITFINITVALREC *rec = (tagITFINITVALREC *)getmem(5, 0xc);
     rec->sym = sym;
     tagBV *bv = BvAllocPbv((tagMEMPOOL)5);
     bv->field_4 = 5;
     rec->bv = bv;
-    rec->next = g_103e7aa0[kind];
-    g_103e7aa0[kind] = rec;
+    rec->next = g_103e7aa0[kind].value;
+    g_103e7aa0[kind].value = rec;
     return rec->bv;
 }

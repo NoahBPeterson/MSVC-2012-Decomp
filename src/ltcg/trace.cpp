@@ -22,7 +22,7 @@ class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103e7f74;        // next free byte in the mbyte buffer
 extern AccessControlled<char *, ValidateNoWorkerWrite> g_103e7f88;      // mbyte buffer
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103e7f8c;        // mbyte tracing enabled
-extern volatile unsigned g_103e7f78;   // status values for the COM notification
+extern AccessControlled<unsigned __int64, ValidateNoWorkerWrite> g_103e7f78;  // status values for the COM notification
 extern unsigned g_103e7f7c;
 extern AccessControlled<unsigned __int64, ValidateNoWorkerWrite> g_103e7f80;
 extern volatile unsigned g_103e7f84;
@@ -50,7 +50,7 @@ void __fastcall LtcgWriteMbyte(const char *bytes, int count)
 // @ 0x10194a90 forced frame align pad
 void __fastcall LtcgUpdateStatus(void)
 {
-    unsigned total = g_103e7f78;
+    unsigned total = (volatile unsigned &)g_103e7f78.value;
     volatile unsigned last = g_103e7f7c;
     unsigned current = g_103e7f80.value;
     (void)g_103e7f84;

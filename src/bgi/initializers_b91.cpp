@@ -13,12 +13,12 @@ struct _tag_NSYMLIST {
     tagSYMLIST *tail;
     unsigned pool;
 };
-struct StringHash {
+struct _tag_StringHashTable {
     unsigned size;                                     // BGIInit makes it 0x4a3
     char *buckets;                                     // +0x04
 };
 
-extern StringHash g_103e7994;
+extern _tag_StringHashTable g_103e7994;
 extern _tag_NSYMLIST g_103e7954;
 
 // @ 0x10256fb0 exact
@@ -36,7 +36,7 @@ AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> g_103e7980;
 // @ 0x10256ff0 exact
 void sub_10256ff0()
 {
-    g_103e7994 = StringHash();
+    g_103e7994 = _tag_StringHashTable();
 }
 
 // @ 0x10257000 exact

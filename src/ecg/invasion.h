@@ -1,4 +1,5 @@
 #pragma once
+#include "access.h"
 
 struct tagBV;
 struct tagCALLGRAPHNODE;
@@ -52,8 +53,6 @@ struct tagCALLGRAPHNODE {
 };
 #pragma pack(pop)
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 namespace TypeSystem {
 class Builder {
 public:
@@ -66,6 +65,10 @@ void ComputeTypeDerivedSizes();
 int IsPointerToPointerToVoid(tagRICHTYPE *);
 }
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
-extern tagBV *g_103e728c, *g_103e7290, *g_103e7294, *g_103e729c, *g_103e72a0, *g_103e72a4;
+extern AccessControlled<tagBV *, ValidateNoWorkerWrite> g_103e728c;
+extern AccessControlled<tagBV *, ValidateNoWorkerWrite> g_103e729c;
+extern AccessControlled<tagBV *, ValidateNoWorkerWrite> g_103e72a0;
+extern AccessControlled<tagBV *, ValidateNoWorkerWrite> g_103e72a4;
+extern tagBV *g_103e7290, *g_103e7294;
 enum tagMEMPOOL { GraphPool = 8, AnalysisPool = 18, Pool39 = 39, Pool42 = 42 };
 void SbvOr(tagBV *, tagBV *);

@@ -33,7 +33,7 @@ template<size_t N> __declspec(noinline) int __cdecl wcstombs_s(size_t *converted
 {
     return wcstombs_s(converted, dst, N, src, count);
 }
-extern AccessControlled<TypeSystem::Builder *, ValidateNoWorkerWrite> g_103f33b8;
+namespace TypeSystem { extern AccessControlled<Builder *, ValidateNoWorkerWrite> builder; }
 namespace TypeSystem {
 class LookupContext {
     tagSYMBOL *CreateTypeSymbol(unsigned short *name);
@@ -54,7 +54,7 @@ tagSYMBOL *LookupContext::CreateTypeSymbol(unsigned short *wide)
     tagSYMBOL *sym = newsym(SSR_1, POOL_27);
     sym->name = pstrdup(name, POOL_27);
     SSSetKey(sym, newkey());
-    g_103f33b8.value->MemoizeSymbolInHashTables(sym);
+    TypeSystem::builder.value->MemoizeSymbolInHashTables(sym);
     tlsContext.module = mod;
     return sym;
 }

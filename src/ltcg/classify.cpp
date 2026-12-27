@@ -10,20 +10,20 @@ struct tagSYMBOL {
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> Eentry_list;
-extern volatile unsigned __int64 g_103e7f80;
+extern AccessControlled<unsigned __int64, ValidateNoWorkerWrite> g_103e7f80;
 
 // @ 0x1019a050 exact
 unsigned __int64 LtcgInlClassify()
 {
-    g_103e7f80 = 0;
+    (volatile unsigned __int64 &)g_103e7f80.value = 0;
     for (tagSYMBOL *entry = Eentry_list.value; entry; entry = entry->nextEntry) {
         if (entry->flags & 0x20) {
             __int64 add = (unsigned short)entry->ticks;
             unsigned __int64 old;
             do {
-                old = g_103e7f80;
-            } while (InterlockedCompareExchange64(&g_103e7f80, old + add, old) != old);
+                old = (volatile unsigned __int64 &)g_103e7f80.value;
+            } while (InterlockedCompareExchange64(&g_103e7f80.value, old + add, old) != old);
         }
     }
-    return g_103e7f80;
+    return (volatile unsigned __int64 &)g_103e7f80.value;
 }

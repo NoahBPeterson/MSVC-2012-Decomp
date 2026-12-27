@@ -15,7 +15,6 @@ CHECKED_READ(field_20)
 
 typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
-extern const BitWord g_100013b4[];
 
 struct tagLOOP;
 
@@ -147,7 +146,7 @@ void __fastcall GoptBuildConservativeReaching(tagLOOP *loop)
             }
 
             node->low |= (unsigned)BIT_masks[bit & 63];
-            node->high |= (unsigned)g_100013b4[bit & 63];
+            node->high |= ((const unsigned *)&BIT_masks[bit & 63])[1];
         }
     }
 }

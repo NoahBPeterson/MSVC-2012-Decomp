@@ -58,9 +58,9 @@ public:
     static void AppendToModuleEmitList(tagSYMBOL *, tagMOD *);
 };
 extern tagSYMTAB Symtab0;
-extern long g_103e7984;
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103e7984;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> g_103e7978;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103e7990;
 char *getmem(unsigned, unsigned);
@@ -79,7 +79,7 @@ __declspec(noinline) unsigned long SSMarkWasUsed(tagSYMBOL *sym)
 void CreateFunctionInitializers(_tag_NSYMLIST *list)
 {
     if (list->count) {
-        int number = _InterlockedIncrement(&g_103e7984) - 1;
+        int number = _InterlockedIncrement((long *)&g_103e7984.value) - 1;
         char *name = getmem(4, 0x27);
         sprintf_s(name, 0x27, "%s_%u", "__guard_functions", number);
         tagSYMBOL *sym = CreateInitializerSymbol(name, g_103e7978.value, list->count * g_103e7990.value, (unsigned char)g_103e7990.value);

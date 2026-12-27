@@ -76,8 +76,8 @@ void ECGInvasionEscapeAnalysisIterate()
     tagBV *egressPoints = NewSet(GraphPool);
 
     TypeSystem::GetCOMInterfaceTypes(g_103e7290);
-    ECGGetEscapingTypesFromEntryPoints(g_103e72a0, g_103e7294);
-    ECGGetInvadingTypesFromEntryPoints(g_103e72a0, g_103e7290);
+    ECGGetEscapingTypesFromEntryPoints(g_103e72a0.value, g_103e7294);
+    ECGGetInvadingTypesFromEntryPoints(g_103e72a0.value, g_103e7290);
 
     tagBV *newEntryPoints = NewSet(GraphPool);
     int changed;
@@ -88,8 +88,8 @@ void ECGInvasionEscapeAnalysisIterate()
 
         SbvFreeList(entryPoints);
         ECGGetEntryPointsFromEscapingTypes(g_103e7294, entryPoints);
-        Difference(newEntryPoints, entryPoints, g_103e72a0);
-        if (SbvOrWithChange(g_103e72a0, entryPoints))
+        Difference(newEntryPoints, entryPoints, g_103e72a0.value);
+        if (SbvOrWithChange(g_103e72a0.value, entryPoints))
             changed = 1;
 
         SbvFreeList(escaping);
@@ -102,7 +102,7 @@ void ECGInvasionEscapeAnalysisIterate()
 
         SbvFreeList(egressPoints);
         ECGGetVirtualMemberFunctions(invading, egressPoints, EgressFilterFunction);
-        if (SbvOrWithChange(g_103e729c, egressPoints))
+        if (SbvOrWithChange(g_103e729c.value, egressPoints))
             changed = 1;
 
         SbvFreeList(newEscaping);

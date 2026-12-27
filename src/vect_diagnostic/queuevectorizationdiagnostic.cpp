@@ -10,7 +10,7 @@ struct tagLOOP;
 enum LUR_ANALYSIS_RESULT { LUR_NONE };
 extern const int g_1001d758[107];
 struct wchar_t;
-extern const wchar_t *const g_1001d908[107];
+extern const __wchar_t *const g_1001d908[107];
 unsigned short *__NMSG_TEXT(unsigned);
 class VectorizerDiagnosticManager {
 public:
@@ -41,7 +41,7 @@ void VectorizerDiagnosticManager::QueueVectorizationDiagnostic(Tuple *t, LUR_ANA
         unsigned short *text = __NMSG_TEXT(0x11b);
         QueueDiagnostic(text, g_1001d758[result]);
         if (field_c > 2)
-            QueueDiagnostic(L" %s", g_1001d908[result]);
+            QueueDiagnostic(L" %s", (const wchar_t *)g_1001d908[result]);
     }
     QueueDiagnostic(L"\n");
 }

@@ -107,8 +107,7 @@ extern long g_runtimeInfoIsInitialized;
 extern RuntimeInfo g_runtimeInfo;
 extern unsigned long g_103045a4;
 extern unsigned short g_103045a8[];
-typedef ZeroInitGlobalHolder<RuntimeInfo *, DoNothingHelper<RuntimeInfo *>, ReleaseHelper<RuntimeInfo *> > RuntimeInfoHolder;
-extern RuntimeInfoHolder g_103fba18;
+extern ZeroInitGlobalReleaseHolder<RuntimeInfo *> g_hRuntimeInfo;
 long GetCLRRuntimeInfoHelper(ICLRRuntimeInfo **, const unsigned short *, IStream *, unsigned short *, unsigned long *,
                              unsigned short *, unsigned long *);
 // @ 0x1013dff0 forced 0,6,7,1,2,4,5/3; conv ?GetCLRRuntimeInfoHelper@Util@LegacyActivationShim@@YIJPAPAUICLRRuntimeInfo@@PBGPAUIStream@@PAGPAK34@Z dead=1,2,3,4; conv ?Assign@?$ZeroInitGlobalHolder@PAURuntimeInfo@Util@LegacyActivationShim@@$1??$DoNothingHelper@PAURuntimeInfo@Util@LegacyActivationShim@@@23@YIXAAPAU123@@Z$1??$ReleaseHelper@PAURuntimeInfo@Util@LegacyActivationShim@@@23@YIX0@Z@Util@LegacyActivationShim@@QAEXABQAURuntimeInfo@23@@Z dead=0
@@ -124,8 +123,8 @@ long GetRuntimeInfo(RuntimeInfo **out, const unsigned short *version, IStream *s
             hr = GetCLRRuntimeInfoHelper(&g_runtimeInfo.runtime, version, stream, file, size, g_103045a8, &g_103045a4);
             if (hr < 0)
                 return hr;
-            g_103fba18.assigned = false;
-            g_103fba18.Assign(&g_runtimeInfo);
+            g_hRuntimeInfo.assigned = false;
+            g_hRuntimeInfo.Assign(&g_runtimeInfo);
             InterlockedExchange(&g_runtimeInfoIsInitialized, 1);
         }
     }

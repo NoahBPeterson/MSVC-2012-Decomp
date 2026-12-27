@@ -3,6 +3,7 @@
 // allocator, then build an empty graph again (fg.obj).
 #include "tuple.h"
 #include "context.h"
+#include "access.h"
 
 struct tagARC;
 struct tagBLOCK {
@@ -61,7 +62,10 @@ struct pool_header {
         field_c = field_10 = 0;
     }
 };
-extern char g_103f9978[];          // MEMALLO::FreedPools
+union _SLIST_HEADER { unsigned __int64 Alignment; };
+struct MEMALLO {
+    static AccessControlled<_SLIST_HEADER, NoValidation> FreedPools;        // pools that are not in use
+};
 extern "C" __declspec(dllimport) void *__stdcall InterlockedPushEntrySList(void *, void *);
 extern "C" __declspec(dllimport) void __cdecl free(void *);
 extern "C" void *__cdecl memset(void *, int, unsigned);
@@ -116,7 +120,7 @@ void __fastcall FgFreeExistingGraph(tagFUNC *f)
             if (prev3) {
                 while (first3) {
                     next3 = first3->next;
-                    InterlockedPushEntrySList(g_103f9978, first3);
+                    InterlockedPushEntrySList(&MEMALLO::FreedPools, first3);
                     first3 = next3;
                 }
             }
@@ -142,7 +146,7 @@ void __fastcall FgFreeExistingGraph(tagFUNC *f)
             if (prev2) {
                 while (first2) {
                     next2 = first2->next;
-                    InterlockedPushEntrySList(g_103f9978, first2);
+                    InterlockedPushEntrySList(&MEMALLO::FreedPools, first2);
                     first2 = next2;
                 }
             }

@@ -41,7 +41,6 @@ struct tagCOFF_SYM {
     tagSYMBOL *symbol;
     _IMAGE_AUX_SYMBOL_EX *aux;
 };
-template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<BTree<10, tagCOFF_SYM> *, ValidateNoWorkerWrite> g_103e6fe4;
 long CoffGetSectionAuxSym(_IMAGE_AUX_SYMBOL_EX *, tagCOFF_SYM *);

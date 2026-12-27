@@ -147,20 +147,14 @@ protected:
         return *(const ptrInfo *)&node->_Myval.second;
     }
 };
-struct OpcodeInfo {
-    unsigned __int64 flags;
-    int field_8;
-    char *name;
-    char field_10[8];
-};
-extern OpcodeInfo g_102e7678[];
+#include "intrinfo.h"
 int sub_102348f0(unsigned short);
 __declspec(noinline) int sub_102349c0(unsigned short op)
 {
     if (op == 0x97b)
         return 1;
     int result = 0;
-    if ((g_102e7678[op].flags & 15) == 11)
+    if ((Intrin_attrs[op].flags & 15) == 11)
         result = 1;
     return result;
 }
@@ -215,9 +209,9 @@ void HLSLEmitter::GenMathMemOpProlog(Tuple *t)
     }
     if (sub_102348f0(op)) {
         text.Append<char *>("__dpc_");
-        text.Append<char *>(g_102e7678[op].name);
+        text.Append<char *>((char *)Intrin_attrs[op].name);
     } else {
-        text.Append<char *>(g_102e7678[op].name);
+        text.Append<char *>((char *)Intrin_attrs[op].name);
     }
     text.Append<char *>("(");
     if (isDouble)

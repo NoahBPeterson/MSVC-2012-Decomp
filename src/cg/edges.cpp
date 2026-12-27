@@ -97,7 +97,7 @@ tagCALLGRAPHEDGE *CgFindCallerEdge(tagCALLGRAPHNODE *callee, tagCALLGRAPHNODE *c
 // @ 0x101b60d0 exact
 tagCALLGRAPHNODE *CgFindNode(tagSYMBOL *sym)
 {
-    for (tagCALLGRAPHNODE *n = g_103e5f30; n; n = n->next) {
+    for (tagCALLGRAPHNODE *n = CGnodes.value; n; n = n->next) {
         if (n->symbol == sym)
             return n;
     }

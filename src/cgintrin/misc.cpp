@@ -13,11 +13,11 @@ Tuple *CgiExpandXtest(Tuple *instr, Tuple **args)
 {
     if (instr->dst == 0)
         return instr->next;
-    Tuple *reg = Tuple::MakePhysRegTmpReg(REG_FLAGS, *(TupleType *)&g_103fa608);
-    Tuple *t = Tuple::MakeInstrNoSrc(0x4f4, *(TupleType *)&g_103fa608, reg, Tuple::InsertBefore, instr);
+    Tuple *reg = Tuple::MakePhysRegTmpReg(REG_FLAGS, g_103fa608);
+    Tuple *t = Tuple::MakeInstrNoSrc(0x4f4, g_103fa608, reg, Tuple::InsertBefore, instr);
     // The new instruction is recorded on the temporary register's symbol.
     *(void **)((char *)reg->field_24 + 0x18) = t;
-    return Tuple::MakeUnary(0x27b, *(TupleType *)&g_103fa5dc.bits, instr->dst, reg, Tuple::InsertBefore, instr);
+    return Tuple::MakeUnary(0x27b, g_103fa5dc, instr->dst, reg, Tuple::InsertBefore, instr);
 }
 
 // @ 0x1024ec20 exact
@@ -31,7 +31,7 @@ Tuple *CgiSegmentLimit(Tuple *instr, Tuple **args)
     if (dst == 0)
         dst = tmp;
     Tuple *t = Tuple::MakeUnary(0x12c, type, dst, tmp, Tuple::InsertBefore, instr);
-    Tuple::AppendDst(t, Tuple::MakePhysReg(0x161, *(TupleType *)&g_103fa608));
+    Tuple::AppendDst(t, Tuple::MakePhysReg(0x161, g_103fa608));
     return t;
 }
 

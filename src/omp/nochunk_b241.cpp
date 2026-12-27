@@ -61,7 +61,7 @@ void OmpStaticScheduleNoChunkSize(unsigned char cond, tagBLKNEST *nest, Tuple *s
         value = Tuple::MakeTmpCompare(OpCompare, upper->type(), Tuple::MakeSymSimple(upper),
                                       Tuple::MakeSymSimple(limit), Tuple::InsertBefore, inner->first);
         Tuple::MakeBranch(OpBranchIf, 2, skip, value->dst, value, Tuple::InsertAfter, value);
-        if (tlsContext.optimizing && !g_103f99a4) {
+        if (tlsContext.optimizing && !FWvmSafe.value) {
             value = Tuple::MakeTmpCompare(OpCompare, lower->type(), Tuple::MakeSymSimple(lower),
                                           Tuple::MakeSymSimple(upper), Tuple::InsertBefore, assign);
             Tuple::MakeBranch(OpBranchIf, cond, skip, value->dst, value, Tuple::InsertAfter, value);

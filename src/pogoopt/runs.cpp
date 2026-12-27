@@ -15,7 +15,7 @@ struct TRACEBLOCK { TRACEBLOCK *next; tagBLOCK *block; };
 struct tagTRACE { tagTRACE *next; TRACEBLOCK *blocks; };
 
 typedef tagTRACE *(__fastcall *TRACEORDER)(tagFUNC *, tagTRACE *, tagBLOCK *);
-extern TRACEORDER g_1001d518;           // the way to order the live traces
+extern const TRACEORDER g_1001d518;           // the way to order the live traces
 
 tagTRACE *__fastcall PogoOptFormTraces(tagFUNC *, tagBLOCK **);
 int __fastcall PogoOptTraceIsDead(tagTRACE *);

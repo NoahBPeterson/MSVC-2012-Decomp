@@ -19,7 +19,6 @@ struct tagSYMLIST {
     tagSYMLIST *next;
     tagSYMBOL *symbol;
 };
-template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<tagSYMLIST *, ValidateNoWorkerWrite> g_103e821c;
 tagSYMLIST *SsrRemoveFromSymList(tagSYMBOL *, tagSYMLIST **);

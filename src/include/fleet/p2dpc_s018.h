@@ -87,5 +87,4 @@ void __fastcall SetAddrOf(void *, void *, void *, int);
 
 // Global data and strings by address.
 extern void *g_103fa598;
-extern void *g_102e7684;
 extern int tls_index;

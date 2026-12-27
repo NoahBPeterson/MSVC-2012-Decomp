@@ -42,8 +42,8 @@ void LayoutFormSegments(tagLOGEDGE **const edges, int n, int maxDistance, __int6
             back = b;
         }
         LayoutCombineSegment(front->component, back);
-        if (g_103fa228->node_count == 1) {
-            g_103fa228->first_node = front->component;
+        if (LogGraph.value->node_count == 1) {
+            LogGraph.value->first_node = front->component;
             edges[i] = 0;
             return;
         }

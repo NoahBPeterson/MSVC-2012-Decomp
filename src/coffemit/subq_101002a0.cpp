@@ -77,7 +77,8 @@ struct tagCOFF_PHYSSECT;
 struct tagCOFF_SYM;
 
 template <int N, class T> class BTree;
-extern BTree<10, tagCOFF_PHYSSECT> *g_103e6fcc, *g_103e6fdc;
+extern BTree<10, tagCOFF_PHYSSECT> *g_103e6fcc;
+extern AccessControlled<BTree<10, tagCOFF_VIRTSECT> *, ValidateNoWorkerWrite> g_103e6fdc;
 extern AccessControlled<BTree<10, tagCOFF_PHYSSECT> *, ValidateNoWorkerWrite> g_103e6fe0;
 extern AccessControlled<BTree<10, tagCOFF_SYM> *, ValidateNoWorkerWrite> g_103e6fe4;
 
@@ -104,7 +105,7 @@ int __fastcall CoffInit(COFF_INIT *ci)
     else
         g_103e6fc0.value = 0;
     g_103e6fcc = Allocate<10, BTree<10, tagCOFF_PHYSSECT> >(7, 9, 1);
-    g_103e6fdc = Allocate<10, BTree<10, tagCOFF_PHYSSECT> >(7, 8, 1);
+    g_103e6fdc.value = (BTree<10, tagCOFF_VIRTSECT> *)(Allocate<10, BTree<10, tagCOFF_PHYSSECT> >(7, 8, 1));
     g_103e6fe0.value = Allocate<10, BTree<10, tagCOFF_PHYSSECT> >(7, 8, 1);
     g_103e6fe4.value = Allocate<10, BTree<10, tagCOFF_SYM> >(6, Ltcg && !Fcvtcil ? 0xe : 0xa);
     g_103e6fc4.value = 0;

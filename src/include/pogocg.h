@@ -1,6 +1,7 @@
 // Types and globals of the profile-guided code-ordering pass (pogocg.obj).
 // Offsets are read off the code of 17.00.61030.
 #include "context.h"
+#include "access.h"
 #pragma once
 
 #pragma pack(push, 1)
@@ -84,17 +85,16 @@ struct tagCALLGRAPHNODE {
 #pragma pack(pop)
 
 class ValidateNoWorkerWrite {};
-template<class T, class V> class AccessControlled { public: T value; };
 
-extern unsigned *g_103fa204;
-extern unsigned g_103fa208;
+extern AccessControlled<tagCALLGRAPHNODE **, ValidateNoWorkerWrite> g_103fa204;
+extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103fa208;
 extern unsigned g_103fa20c;
 extern unsigned g_103fa210;
 extern unsigned g_103fa214;
-extern tagSYMBOL *g_103fa218;
-extern unsigned *g_103fa21c;
+extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> g_103fa218;
+extern AccessControlled<tagSYMBOL **, ValidateNoWorkerWrite> g_103fa21c;
 extern void *g_103fa244;
-extern tagCALLGRAPHNODE *g_103fa200;
+extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> g_103fa200;
 
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 extern int Ltcg;

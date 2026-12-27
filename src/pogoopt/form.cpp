@@ -10,7 +10,8 @@ void __fastcall PogoOptPrepTraceFormation(tagFUNC *);
 void __fastcall PogoOptMergeSEHRegions(tagFUNC *);
 void __fastcall PogoOptMergeCatchRegions(tagFUNC *);
 char *__fastcall getmem(unsigned, unsigned);
-extern void *g_1001d510;
+typedef tagTRACE *(__fastcall *FORMTRACES)(tagTRACE *, tagBLOCK *, tagBLOCK *, tagBLOCK **, int);
+extern const FORMTRACES g_1001d510;
 
 enum tagMEMPOOL { MEMPOOL_8 = 8 };
 void __fastcall freemem(tagMEMPOOL);
@@ -48,6 +49,6 @@ tagTRACE *__fastcall PogoOptFormTraces(tagFUNC *func, tagBLOCK **blocks)
         PogoOptMergeSEHRegions(func);
     else if (flags & 0xa00000)
         PogoOptMergeCatchRegions(func);
-    return ((tagTRACE *(__fastcall *)(tagTRACE *, tagBLOCK *, tagBLOCK *, char *, int))g_1001d510)(
-        0, func->graph->first, func->graph->last, traces, 0);
+    return g_1001d510(
+        0, func->graph->first, func->graph->last, (tagBLOCK **)traces, 0);
 }

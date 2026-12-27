@@ -20,13 +20,13 @@ struct tagMOD {
     char field_0[0x364];
     unsigned char vex;
 };
-extern unsigned g_103f387c;
 class TupleType {
 public:
     unsigned bits;
     TupleType() {}
     TupleType(const TupleType &other) : bits(other.bits) {}
 };
+extern TupleType g_103f387c;
 class Tuple {
     virtual int virtual_function_to_aid_debuggability();
 public:
@@ -72,7 +72,7 @@ Tuple *Tuple::MakeDataAddr(unsigned long op, tagSYM *sym)
     t->opcode = mappedOpcode(op);
     tagSYMBOL *symbol = sym->symbol;
     if (symbol && symbol->kind == 1 && (symbol->flags & 0x1000) && !tlsContext.managed)
-        t->type.bits = g_103f387c;
+        t->type.bits = g_103f387c.bits;
     else
         t->type.bits = tlsContext.pointerType;
     t->sym = sym;

@@ -146,12 +146,12 @@ struct tagMOD {
 };
 
 // What each intrinsic is, by its number.
-struct IntrinsicInfo {
-    unsigned flags;
-    TupleType elementType;
-    unsigned field_8;
+struct tagINTRINOPCODEMAP {
+    unsigned opcode;
+    unsigned flags;                 // 0x400: the operands change places; 0x2c800: info is a type
+    unsigned info;                  // a TupleType or, for a comparison, its condition
 };
-extern const IntrinsicInfo g_102faf5c[];
+extern tagINTRINOPCODEMAP IntrinOpcodeMap[];
 extern const int Vex_Opcodes[];
 
 void __declspec(noreturn) assert(const wchar16 *file, int line);

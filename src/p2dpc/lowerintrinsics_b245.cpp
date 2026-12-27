@@ -66,16 +66,7 @@ struct EmissionInfo {
     TupleVector *lines;                  // 0x7c
 };
 enum BASE_TYPE_ID_TYPE { BT_INVALID, BT_1 };
-struct IntrinsicName {
-    char *name;
-    char field_4[0x14];
-};
-extern IntrinsicName g_102e7684[];
-struct IntrinsicAttrs {
-    unsigned flags;                      // the low four bits: the class
-    char field_4[0x14];
-};
-extern IntrinsicAttrs Intrin_attrs[];
+#include "intrinfo.h"
 
 __declspec(noinline) int sub_102348f0(unsigned short op)
 {
@@ -121,7 +112,7 @@ protected:
     }
 };
 
-// @ 0x10234c90 forced conv ??$GenMemoryOp@$01@DPCCodeEmitter@@IAEXPAVTuple@@IIW4BASE_TYPE_ID_TYPE@@I@Z dead=2,3,4,5; conv ??$GenMemoryOp@$02@DPCCodeEmitter@@IAEXPAVTuple@@IIW4BASE_TYPE_ID_TYPE@@I@Z dead=2,3,4,5; conv ?GenIntrinArgs@DPCCodeEmitter@@IAEXPAVTuple@@H@Z dead=2; prio _source$1 first; reg _source$1 esi; reg _this$1 ebx; spill _number$1; frame align pad; slot _arg$1$34202 -4; slot _number$1$34203 8
+// @ 0x10234c90 forced conv ??$GenMemoryOp@$01@DPCCodeEmitter@@IAEXPAVTuple@@IIW4BASE_TYPE_ID_TYPE@@I@Z dead=2,3,4,5; conv ??$GenMemoryOp@$02@DPCCodeEmitter@@IAEXPAVTuple@@IIW4BASE_TYPE_ID_TYPE@@I@Z dead=2,3,4,5; conv ?GenIntrinArgs@DPCCodeEmitter@@IAEXPAVTuple@@H@Z dead=2; prio _source$1 first; reg _source$1 esi; reg _this$1 ebx; spill _number$1; frame align pad; slot _arg$1$34211 -4; slot _number$1$34212 8
 void DPCCodeEmitter::LowerIntrinsics(int declare, Tuple *t)
 {
     unsigned short id = t->intrinNum;
@@ -165,7 +156,7 @@ void DPCCodeEmitter::LowerIntrinsics(int declare, Tuple *t)
                 EndLine();
             }
         }
-        text.Append(g_102e7684[id].name);
+        text.Append((char *)Intrin_attrs[id].name);
         text.Append((char *)"(\"");
         text.AppendStringLiteral(t->src->sym->definition->src->sym->initializer->value->constant->characters);
         text.Append((char *)"\"");
@@ -188,7 +179,7 @@ void DPCCodeEmitter::LowerIntrinsics(int declare, Tuple *t)
         GenDefaultPrimType();
         text.Append((char *)"_tmp_ret");
         text.Append((char *)"=");
-        text.Append(g_102e7684[id].name);
+        text.Append((char *)Intrin_attrs[id].name);
         GenIntrinArgs(t, 0);
         text.Append((char *)";");
         GenVarUse(dst, 0, 0, 0);
@@ -225,9 +216,9 @@ void DPCCodeEmitter::LowerIntrinsics(int declare, Tuple *t)
         }
         if (sub_102348f0(id)) {
             text.Append((char *)"__dpc_");
-            text.Append(g_102e7684[id].name);
+            text.Append((char *)Intrin_attrs[id].name);
         } else
-            text.Append(g_102e7684[id].name);
+            text.Append((char *)Intrin_attrs[id].name);
         GenIntrinArgs(t, 0);
         if (isDouble) {
             text.Append((char *)";");

@@ -3,7 +3,6 @@
 #include "lur.h"
 
 class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
 struct GCBlock { char pad_0[0xac]; void *field_ac; };  // 0xac

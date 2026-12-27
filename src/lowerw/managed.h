@@ -315,7 +315,7 @@ struct tagFUNC {
     };
 };
 
-struct INTRINSIC {
+struct tagINTR_INFO {
     char field_0[0x10];
     unsigned flags;
     int field_14;
@@ -328,7 +328,7 @@ enum CorElementType {
 
 extern TupleType g_103fa10c, g_103fa110, g_103fa114, g_103fa118, g_103fa11c;    // integers
 extern TupleType g_103fa120, g_103fa124, g_103fa128, g_103fa130, g_103fa134;
-extern INTRINSIC g_102e7678[];
+extern const tagINTR_INFO Intrin_attrs[3086];
 extern TupleType g_103f99c4;               // void
 
 char *getmem(unsigned pool, unsigned size);

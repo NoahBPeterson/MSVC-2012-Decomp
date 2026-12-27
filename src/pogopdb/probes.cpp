@@ -5,8 +5,8 @@
 tagPGDSIMPLEPROBERECORD * __fastcall PogoReadSimpleProbe(tagPGDSIMPLEPROBERECORD *probe, tagPGDSIMPLECOUNTRECORD **count)
 {
     void *value;
-    if (g_103fa254)
-        value = (void *)g_103fa254;
+    if (g_103fa254.value)
+        value = (void *)g_103fa254.value;
     else if (tlsContext.dataSet)
         value = tlsContext.dataSet->field_4;
     else
@@ -18,8 +18,8 @@ tagPGDSIMPLEPROBERECORD * __fastcall PogoReadSimpleProbe(tagPGDSIMPLEPROBERECORD
 tagPGDVALUEPROBERECORD * __fastcall PogoReadValueProbe(tagPGDVALUEPROBERECORD *probe, tagPGDVALUECOUNTRECORD **count)
 {
     void *value;
-    if (g_103fa254)
-        value = (void *)g_103fa254;
+    if (g_103fa254.value)
+        value = (void *)g_103fa254.value;
     else if (tlsContext.dataSet)
         value = tlsContext.dataSet->field_4;
     else

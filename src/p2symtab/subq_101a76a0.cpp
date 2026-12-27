@@ -44,7 +44,8 @@ template <class T, class Validation> class AccessControlled { public: T value; }
 class ValidateNoWorkerWrite;
 struct tagIMPORT;
 extern AccessControlled<tagIMPORT *, ValidateNoWorkerWrite> g_103ea490;    // ImportList
-extern import_st *g_103ea494;    // ImportFree
+struct tagIMPORT;
+extern AccessControlled<tagIMPORT *, ValidateNoWorkerWrite> g_103ea494;     // ImportFree
 
 template <class T> T *__fastcall MscListNew(int pool, T **freeList);
 
@@ -83,7 +84,7 @@ tagSYMBOL *__fastcall add_import(tagSYMBOL *s)
         return r;
     }
     r->flags |= 0x800;
-    import_st *n = MscListNew<import_st>(4, &g_103ea494);
+    import_st *n = MscListNew<import_st>(4, (import_st **)&g_103ea494.value);
     n->imp = s;
     n->twin = r;
     n->next = ((import_st *)g_103ea490.value);

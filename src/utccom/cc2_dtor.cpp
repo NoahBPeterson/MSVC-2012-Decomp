@@ -11,7 +11,6 @@ void DestroyThreadPool();
 void FreeAllRecycledObjects();
 
 class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<unsigned short **, ValidateNoWorkerWrite> NoResetArgv;
 extern AccessControlled<int, ValidateNoWorkerWrite> NoResetArgc;
 

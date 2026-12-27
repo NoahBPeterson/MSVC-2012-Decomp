@@ -5,21 +5,21 @@
 Tuple *CgiVmInstrWithDst(Tuple *instr, unsigned long opcode)
 {
     Tuple *self = instr;
-    return CgiVmInstrGenerateDst(self, Tuple::MakeInstr(opcode, *(TupleType *)&g_103fa5ec, Tuple::InsertAfter, self));
+    return CgiVmInstrGenerateDst(self, Tuple::MakeInstr(opcode, g_103fa5ec, Tuple::InsertAfter, self));
 }
 
 // @ 0x1024fb30 exact
 Tuple *CgiVmInstrWithDstAndSrc(Tuple *instr, unsigned long opcode, Tuple **args)
 {
-    TupleType indirectionType = *(TupleType *)&g_103fa5e8;
+    TupleType indirectionType = g_103fa5e8;
     Tuple *base = CgiGenIndirectionResult(*args, indirectionType, instr, 1);
-    return CgiVmInstrGenerateDst(instr, Tuple::MakeUnaryNoDst(opcode, *(TupleType *)&g_103fa5ec, base, Tuple::InsertAfter, instr));
+    return CgiVmInstrGenerateDst(instr, Tuple::MakeUnaryNoDst(opcode, g_103fa5ec, base, Tuple::InsertAfter, instr));
 }
 
 // @ 0x1024fc60 exact
 Tuple *CgiVmWrite(Tuple *instr, Tuple **args)
 {
-    TupleType instrType = *(TupleType *)&g_103fa5ec;
+    TupleType instrType = g_103fa5ec;
     Tuple *t = Tuple::MakeInstr(0x22e, instrType, Tuple::InsertAfter, instr);
     Tuple::AppendSrc(t, args[0]);
     Tuple::AppendSrc(t, args[1]);
@@ -29,9 +29,9 @@ Tuple *CgiVmWrite(Tuple *instr, Tuple **args)
 // @ 0x1024fbf0 exact
 Tuple *CgiVmRead(Tuple *instr, Tuple **args)
 {
-    TupleType indirectionType = *(TupleType *)&g_103fa5e8;
+    TupleType indirectionType = g_103fa5e8;
     Tuple *base = CgiGenIndirectionResult(args[1], indirectionType, instr, 0);
-    TupleType instrType = *(TupleType *)&g_103fa5e8;
+    TupleType instrType = g_103fa5e8;
     Tuple *t = Tuple::MakeInstr(0x22d, instrType, Tuple::InsertAfter, instr);
     Tuple::AppendSrc(t, args[0]);
     Tuple::AppendDst(t, base);

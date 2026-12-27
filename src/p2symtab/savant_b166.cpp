@@ -68,7 +68,6 @@ template <class T> T *__fastcall MscListNew(int, T **);
 
 extern tagSYMTAB Symtab0;
 extern import_st *g_103ea490;
-extern import_st *g_103ea494;
 
 // ---------------------------------------------------------------------------
 // encode.obj: re-encoding the condition codes of a flow graph's instructions.

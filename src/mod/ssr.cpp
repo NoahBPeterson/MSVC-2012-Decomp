@@ -14,29 +14,29 @@ tagSYMBOL *ModCheckLocalGlobalSsr(tagSYMBOL *sym)
 void ModAddPendingNativeSymsReplacedByManaged(tagSYMBOL *sym)
 {
     tagSYMLIST *node = (tagSYMLIST *)getmem(4, 8);
-    tagSYMLIST *head = g_103e81a0;
+    tagSYMLIST *head = g_103e81a0.value;
     node->symbol = sym;
     node->next = head;
-    g_103e81a0 = node;
+    g_103e81a0.value = node;
 }
 
 // @ 0x101d7210 exact
 void ModAddNotReadyList(tagSYMBOL *sym)
 {
-    tagSYMLIST *node = MscListNew<tagSYMLIST>(0x11, &g_103e81ac);
+    tagSYMLIST *node = MscListNew<tagSYMLIST>(0x11, &g_103e81ac.value);
     node->symbol = sym;
-    node->next = g_103e81b0;
-    g_103e81b0 = node;
+    node->next = g_103e81b0.value;
+    g_103e81b0.value = node;
 }
 
 // Unlink `sym` from the list of SSR symbols being replaced.
 // @ 0x101d7830 exact
 void ModRemoveFromSsrList(tagSYMBOL *sym)
 {
-    if (sym->module != g_103e81b4)
+    if (sym->module != g_103e81b4.value)
         return;
     tagSYMLIST *p;
-    for (p = g_103e81a8; p; p = p->next) {
+    for (p = g_103e81a8.value; p; p = p->next) {
         if (p->symbol == sym)
             break;
     }

@@ -5,14 +5,14 @@
 // @ 0x10207f20 exact
 void __fastcall PogoCgAddImportEntries()
 {
-    tagSYMBOL *sym = g_103fa218;
+    tagSYMBOL *sym = g_103fa218.value;
     if (sym) {
         for (; sym->field_80; sym = sym->field_80)
             ;
         sym->field_80 = Eentry_list.value;
         Eentry_list.value->field_84 = &sym->field_80;
         sym->field_84 = (tagSYMBOL **)&Eentry_list;
-        Eentry_list.value = g_103fa218;
+        Eentry_list.value = g_103fa218.value;
     }
 }
 

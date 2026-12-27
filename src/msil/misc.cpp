@@ -53,7 +53,7 @@ void MSILInitRvaMapElem(tagCILMETASCOPE *scope)
 }
 
 typedef Tuple *(__fastcall *OperandReader)(tagCILMETASCOPE *, unsigned char **, unsigned *);
-extern OperandReader g_100211c8[];
+extern const OperandReader g_100211c8[];
 extern const unsigned g_100217e0[225];
 extern const unsigned g_10021758[33];
 void assert(const unsigned short *, int);

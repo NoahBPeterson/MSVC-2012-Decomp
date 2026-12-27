@@ -13,7 +13,7 @@ class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<void (*)(tagSYMBOL *), ValidateNoWorkerWrite> obj_setcurrent;
 extern AccessControlled<void (*)(const char *, unsigned), ValidateNoWorkerWrite> obj_mbyte;
-extern const char g_100165a0[4];
+extern const unsigned char g_100165a0[4];       // zero padding
 namespace DebugInfoClasses { class V7DebugSSectionWriter; }
 struct tagFUNC {
     char field_0[0x104];
@@ -68,7 +68,7 @@ void V7DebugSSectionWriter::WriteSubsection(int kind, const void *data, unsigned
     obj_mbyte.value((const char *)data, size);
     section->offset += size;
     unsigned padding = -size & 3;
-    obj_mbyte.value(g_100165a0, padding);
+    obj_mbyte.value((const char *)g_100165a0, padding);
     section->offset += padding;
 }
 

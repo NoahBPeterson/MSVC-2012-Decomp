@@ -2,6 +2,7 @@
 // Gives zeroed memory from one pool of this thread, taking a new block when the current ones are full.
 #include <stdlib.h>
 #include "context.h"
+#include "access.h"
 struct pool_block {
     pool_block *next;
     unsigned size;
@@ -13,7 +14,10 @@ struct pool_header {
     char *spare;
     unsigned spareLeft;
 };
-extern char g_103f9978[];
+union _SLIST_HEADER { unsigned __int64 Alignment; };
+struct MEMALLO {
+    static AccessControlled<_SLIST_HEADER, NoValidation> FreedPools;        // pools that are not in use
+};
 extern "C" __declspec(dllimport) void *__stdcall InterlockedPushEntrySList(void *list, void *entry);
 extern "C" __declspec(dllimport) void *__stdcall InterlockedPopEntrySList(void *list);
 #include <string.h>
@@ -56,7 +60,7 @@ char *getmem(unsigned pool, unsigned size)
         memset(b, 0, size & ~3u);
         return (char *)b;
     }
-    pool_block *b = (pool_block *)InterlockedPopEntrySList(g_103f9978);
+    pool_block *b = (pool_block *)InterlockedPopEntrySList(&MEMALLO::FreedPools);
     if (!b) {
         b = (pool_block *)p2malloc(0x1000);
         b->size = 0xff8;

@@ -35,8 +35,8 @@ bool CgRemoveCallee(tagCALLGRAPHNODE *node, tagSYMBOL *sym)
             // The callee is re-read from the edge (not the loop's local copy).
             CgRemoveCallerEdge(e, (tagCALLGRAPHNODE *)e->callee);
             CgRemoveCallSites(e);
-            e->calleeNext = g_103e5f48;
-            g_103e5f48 = e;
+            e->calleeNext = g_103e5f48.value;
+            g_103e5f48.value = e;
             return true;
         }
         link = &e->calleeNext;
@@ -61,7 +61,7 @@ void CgAddVirtualCallee(tagCALLGRAPHNODE *node, tagSYMBOL *sym)
     e->calleeNext = oldHead;
     node->virtualCallees = e;
     // MscListNew does not read its pool argument.
-    e->callSites = MscListNew<tagCALLGRAPHCALLSITE>((int)oldHead, &g_103e5f4c);
+    e->callSites = MscListNew<tagCALLGRAPHCALLSITE>((int)oldHead, &g_103e5f4c.value);
 }
 
 // @ 0x101b6060 forced frame align pad

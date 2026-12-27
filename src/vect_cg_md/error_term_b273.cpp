@@ -70,7 +70,7 @@ class VectorOpcodeTable {
 public:
     unsigned short match(unsigned long opcode, TupleType type, int width, ISA_AVAILABILITY isa) const;
 };
-extern VectorOpcodeTable g_10304000;
+extern const VectorOpcodeTable vectorOpcodeTable;
 
 extern const TupleType g_103fa874;                  // the scalar float type
 extern s_realt Flthree, Flnegzeropointfive;
@@ -122,10 +122,10 @@ void __fastcall VECT_CgMdGenErrorTerm(Tuple *t, Tuple *where, ISA_AVAILABILITY i
             SymSetSyDef(SymOf(copy->dst), copy);
     }
 
-    unsigned short mul = g_10304000.match(0x52e, g_103fa874, width, isa);
-    unsigned short add = g_10304000.match(0x52c, g_103fa874, width, isa);
-    unsigned short sub = g_10304000.match(0x52d, g_103fa874, width, isa);
-    unsigned short splat = g_10304000.match(0x56b, g_103fa874, width, isa);
+    unsigned short mul = vectorOpcodeTable.match(0x52e, g_103fa874, width, isa);
+    unsigned short add = vectorOpcodeTable.match(0x52c, g_103fa874, width, isa);
+    unsigned short sub = vectorOpcodeTable.match(0x52d, g_103fa874, width, isa);
+    unsigned short splat = vectorOpcodeTable.match(0x56b, g_103fa874, width, isa);
 
     switch (t->intrinsic) {
     case 0x1c1:                                     // the reciprocal, 128 and 256 bits

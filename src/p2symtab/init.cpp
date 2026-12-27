@@ -3,7 +3,6 @@
 #include "symtab.h"
 #include "context.h"
 
-template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<tagIMPORT *, ValidateNoWorkerWrite> g_103ea490;
 extern tagSYMBOL *g_103ea220[0x80];

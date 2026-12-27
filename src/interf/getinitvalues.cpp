@@ -38,12 +38,18 @@ struct tagSYM {
     char pad_0[0xb];
     unsigned char flags;
 };
-struct InitValueRec {
+struct tagITFINITVALREC {
     tagSYMBOL *sym;
     tagBV *bv;
-    InitValueRec *next;
+    tagITFINITVALREC *next;
 };
-extern InitValueRec *g_103e7aa0[256];
+class rwlock;
+extern rwlock *global_symtab_lock;
+template <class T, rwlock *&Lock> class LockedAccess {
+public:
+    T value;
+};
+extern LockedAccess<tagITFINITVALREC *, global_symtab_lock> g_103e7aa0[256];
 struct BeSymEntry {
     BeSymEntry *next;
     tagSYMBOL *sym;
@@ -61,8 +67,8 @@ void __fastcall SbvOr(tagBV *dst, tagBV *src);
 
 __declspec(noinline) tagBV *ItfFindInitValueRec(tagSYMBOL *sym)
 {
-    InitValueRec *r;
-    for (r = g_103e7aa0[sym->hash]; r; r = r->next)
+    tagITFINITVALREC *r;
+    for (r = g_103e7aa0[sym->hash].value; r; r = r->next)
         if (r->sym == sym)
             break;
     if (!r)

@@ -5,14 +5,14 @@
 // @ 0x10207f70 exact
 void __fastcall PogoCgAddToOrderList(tagSYMBOL *sym, unsigned index)
 {
-    g_103fa204[index] = sym->field_58;
+    g_103fa204.value[index] = (tagCALLGRAPHNODE *)sym->field_58;
 }
 
 // @ 0x102096c0 exact
 tagSYMBOL *__fastcall PogoCgMapPogoSymIdToSsr(unsigned long id)
 {
     unsigned slot = (id - PogoDbGetSymbolHashPrime()) >> 2;
-    return (tagSYMBOL *)g_103fa21c[slot];
+    return (tagSYMBOL *)g_103fa21c.value[slot];
 }
 
 // @ 0x10209c40 forced frame align pad
@@ -27,13 +27,13 @@ void __fastcall PogoCgWpaPostPass()
 // @ 0x10209c10 exact
 void __fastcall PogoCgTrackImportEntry(tagSYMBOL *sym)
 {
-    tagSYMBOL *head = g_103fa218;
+    tagSYMBOL *head = g_103fa218.value;
     tagSYMBOL **link = &sym->field_80;
-    sym->field_84 = &g_103fa218;
+    sym->field_84 = &g_103fa218.value;
     *link = head;
     if (head)
         head->field_84 = link;
-    g_103fa218 = sym;
+    g_103fa218.value = sym;
 }
 
 // @ 0x10208300 exact
@@ -52,9 +52,9 @@ unsigned __fastcall PogoCgGenerateLTCGOrderList()
     tagSYMBOL **link = (tagSYMBOL **)&EntryOrderList;
     unsigned i = 0;
     for (++i; ; ++i) {
-        if (i >= g_103fa208)
+        if (i >= g_103fa208.value)
             break;
-        tagSYMBOL *sym = (tagSYMBOL *)g_103fa204[i];
+        tagSYMBOL *sym = (tagSYMBOL *)g_103fa204.value[i];
         if (!sym)
             break;
         *link = sym;

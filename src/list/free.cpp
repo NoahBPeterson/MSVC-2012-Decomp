@@ -4,9 +4,9 @@
 // @ 0x101cf130 exact
 void LiPrintEnd()
 {
-    void *f = g_103e7f54;
+    void *f = g_103e7f54.value;
     if (f) fclose((FILE *)f);
-    f = ListingBufferSpillFile;
+    f = ListingBufferSpillFile.value;
     if (f) fclose((FILE *)f);
 }
 

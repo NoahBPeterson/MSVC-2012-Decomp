@@ -77,7 +77,7 @@ Tuple *SzoRetypeLeaf(Tuple *t, TupleType type, int);
 // EquivType is the body of src/fgopt/equivtype.cpp, CanEnreg a stand-in with the meaning of src/tupleType/canenreg.cpp
 // (it finds the index itself). With them the link sees that the address they are given is not kept, and the type's stack
 // slot is free for another value after the last of these calls.
-extern int g_10002820[];
+extern const int g_10002820[42];
 unsigned char TyMdCanEnReg(TupleType type);
 
 __declspec(noinline) bool TupleType::EquivType(const TupleType &a, const TupleType &b)

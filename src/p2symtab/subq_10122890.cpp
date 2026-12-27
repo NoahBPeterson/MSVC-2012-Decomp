@@ -23,7 +23,7 @@ struct PredefInfo {
     unsigned field_11;          // 0x11
 };
 #pragma pack(pop)
-extern PredefInfo g_10001968[];
+extern const PredefInfo g_10001968[];
 
 extern "C" {
 int __cdecl strcmp(const char *, const char *);
@@ -43,7 +43,7 @@ void __fastcall SsrTryAddEntryPredefinedInfo(tagSYMBOL *s)
     if (!name)
         return;
     for (unsigned i = 0; i < 9; i++) {
-        PredefInfo *entry = &g_10001968[i];
+        const PredefInfo *entry = &g_10001968[i];
         switch (entry->field_4) {
         case 0:
             if (entry->field_d == 0) {

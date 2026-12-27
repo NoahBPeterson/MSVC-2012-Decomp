@@ -109,7 +109,7 @@ Tuple *WvmChangeToSystemMath(Tuple *t, const unsigned short *name, int count, in
         method = GetCorMethodSym(L"System.Math", name, 3, what, sig, 1, arg);
     } else {
         method = GetCorMethodSym(L"System.Math", name, 3, what, sig, 2, arg, arg);
-        if (g_102e7678[t->intrinNum].flags & 0x20) {
+        if (Intrin_attrs[t->intrinNum].flags & 0x20) {
             // The arguments of the call stand in the reverse order.
             Tuple *next;
             Tuple *src = t->src->next;

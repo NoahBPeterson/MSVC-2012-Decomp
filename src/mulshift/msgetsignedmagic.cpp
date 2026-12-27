@@ -4,12 +4,12 @@ struct smag {
     int multiplier;
     int shift;
 };
-extern smag g_10001868[];
+extern const smag g_10001868[];
 // @ 0x10157580 forced 0,3,5,6,8,10,11,13,15,16,9,1,2,4,14,7,12
 smag *MsGetSignedMagic(long d)
 {
     if ((unsigned long)d < 13 && d >= 3)
-        return &g_10001868[d - 3];
+        return (smag *)&g_10001868[d - 3];
     unsigned long ad = d;
     if (d < 0)
         ad = -d;

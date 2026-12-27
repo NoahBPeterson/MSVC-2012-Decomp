@@ -86,7 +86,8 @@ extern AccessControlled<unsigned long, ValidateNoWorkerWrite> Seg_align;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern InterlockedCounter<unsigned long> Key;
 extern tagSYMTAB Symtab0;
-extern AssociatedSymbol *g_103ea488;    // the symbols whose segment goes with another symbol's
+struct tagSYMINITLIST;
+extern AccessControlled<tagSYMINITLIST *, ValidateNoWorkerWrite> g_103ea488;      // the symbols whose segment goes with another symbol's
 struct tagSYMINITLIST;
 extern AccessControlled<tagSYMINITLIST *, ValidateNoWorkerWrite> g_103ea48c;    // and the free entries of that list
 // The class names of the segments.
@@ -322,11 +323,11 @@ void SsrSegmap(tagSYMBOL *sym, int copyName)
                     break;
                 case 0x1d:
                     if (sym->flags & 0x400000) {
-                        AssociatedSymbol *item = g_103ea488;
+                        AssociatedSymbol *item = (AssociatedSymbol *)g_103ea488.value;
                         while (item->symbol != sym)
                             item = item->next;
                         seg = get_assocseg(item->owner, sym, 0);
-                        MscListUnlink((tagTUPLIST *)item, (tagTUPLIST **)&g_103ea488);
+                        MscListUnlink((tagTUPLIST *)item, (tagTUPLIST **)&g_103ea488.value);
                         item->next = ((AssociatedSymbol *)g_103ea48c.value);
                         g_103ea48c.value = (tagSYMINITLIST *)(item);
                         sym->segment = seg;

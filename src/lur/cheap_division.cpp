@@ -25,7 +25,6 @@ struct DivisionBlock {
 enum FPMOperation { FPM_OP_11 = 11 };
 unsigned char FPMOperationIsAllowed(FPMOperation);
 class ValidateNoWorkerWrite {};
-template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
 // @ 0x101aa560 forced 0,3,20,1,2,4,9,10,11,12,16,18,19,13,14,15,17/5,6,7,8

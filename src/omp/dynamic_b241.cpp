@@ -62,7 +62,7 @@ void OmpDynamicSchedule(int flags, unsigned char cond, tagBLKNEST *nest, Tuple *
         value = Tuple::MakeTmpCompare(OpCompare, upper->type(), Tuple::MakeSymSimple(upper),
                                       Tuple::MakeSymSimple(limit), Tuple::InsertBefore, inner->first);
         Tuple::MakeBranch(OpBranchIf, 2, skip, value->dst, value, Tuple::InsertAfter, value);
-        if (tlsContext.optimizing && !g_103f99a4) {
+        if (tlsContext.optimizing && !FWvmSafe.value) {
             Tuple *entry = NewLabel();
             Tuple::InsertAfter(branch, entry);
             call = Tuple::MakeTmpCall(OpCall, g_103e81dc, Tuple::MakeUserAddr(advance), 0, Tuple::InsertBefore, loop);
@@ -81,7 +81,7 @@ void OmpDynamicSchedule(int flags, unsigned char cond, tagBLKNEST *nest, Tuple *
         RdrAddCvts(&value, index->type(), &where);
     Tuple::MakeUnary(OpAssign, index->type(), Tuple::MakeSymSimple(index), value, Tuple::InsertAfter, where);
     if (!single) {
-        if (tlsContext.optimizing && !g_103f99a4 && !convert)
+        if (tlsContext.optimizing && !FWvmSafe.value && !convert)
             Tuple::InsertBefore(test, OmpMakeInnerLoopAssume(cond, index, upper));
         where = test;
         value = Tuple::MakeSymSimple(index);

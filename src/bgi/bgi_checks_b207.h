@@ -2,6 +2,7 @@
 #pragma once
 #include "context.h"
 #include "accessors.h"
+#include "access.h"
 
 struct tagMOD { char field_0[0x398]; unsigned flags; };
 struct tagSYMTAB;
@@ -152,11 +153,10 @@ struct _tag_NSYMLIST {
 struct SymChunk { SymChunk *next; tagSYM *end; int field_8; tagSYM syms[1]; };
 struct SymPool { char field_0[0x10]; SymChunk *chunks; };
 
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> BGIOptTable, FWvmSafe;
 extern TupleType g_103e79a4, g_103e79a8, g_103e79ac;
-extern tagSYMBOL *g_103e797c, *g_103e7980;          // the tables of writable memory and of call targets
+extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> g_103e797c;
+extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> g_103e7980;
 
 tagSYM *SSGetBESym(tagSYMBOL *);
 tagSYM *SymMakeUserVar(tagSYMBOL *);

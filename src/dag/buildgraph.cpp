@@ -145,7 +145,8 @@ struct tagSBV {
 };
 #pragma pack(pop)
 
-extern unsigned g_103e706c, g_103e7070;
+class TupleType { public: unsigned bits; };
+extern TupleType g_103e706c, g_103e7070;
 extern const short g_1000648c[2];
 extern const unsigned __int64 BIT_clear_masks[];
 
@@ -455,7 +456,7 @@ static __forceinline void CheckRegOutput(tagSYM *reg, tagDAGNODE *n, Tuple *t)
             e->latency = (unsigned short)delay;
         if (reg->root == ConditionCodes())
             continue;
-        if ((reg->typeBits == g_103e706c || reg->typeBits == g_103e7070) &&
+        if ((reg->typeBits == g_103e706c.bits || reg->typeBits == g_103e7070.bits) &&
             (t->kind == 0x11 || t->kind == 0xf))
             break;
         if (ItfSymsTotalInterf(p->sym, reg))
@@ -662,7 +663,7 @@ void __fastcall DagBuildGraph(tagDAGGRAPH *graph, Tuple *first, Tuple *last)
                                 e->latency = 0;
                             else if (delay > e->latency)
                                 e->latency = (unsigned short)delay;
-                            if ((reg->typeBits == g_103e706c || reg->typeBits == g_103e7070) &&
+                            if ((reg->typeBits == g_103e706c.bits || reg->typeBits == g_103e7070.bits) &&
                                 (t->get_kind() == 0x11 || t->get_kind() == 0xf))
                                 break;
                             if (ItfSymsTotalInterf(p->sym, reg))

@@ -56,11 +56,11 @@ extern const unsigned char g_1000613a[2];           // a constant or a register 
 extern const unsigned char g_1000613c[2];           // the same for a byte
 extern const unsigned char g_1000614a[2];           // the constant 0
 extern const unsigned long g_10012710[];            // the opcode a pattern ends with
-struct SmallPair {
+struct PatternChoice {
     unsigned short pattern;
     unsigned short exchange;
 };
-extern const SmallPair g_100126d0[4][4];            // the pattern of two values from -1 to 2
+extern const PatternChoice g_100126d0[4][4];            // the pattern of two values from -1 to 2
 extern const unsigned char TupCCUnsigned[];
 extern const unsigned char TupCCInverse[];
 extern const int TupCCEncode[];

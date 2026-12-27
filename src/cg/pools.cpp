@@ -13,7 +13,7 @@ template tagCALLGRAPHCALLSITE *MscListNew(int, tagCALLGRAPHCALLSITE **);
 tagCALLGRAPHCALLSITE *CgAddCallSite(tagCALLGRAPHEDGE *edge, tagSYMBOL *sym, unsigned position)
 {
     // The pool is fixed in MscListNew, so the linked call leaves edge in ecx.
-    tagCALLGRAPHCALLSITE *site = MscListNew((int)edge, &g_103e5f4c);
+    tagCALLGRAPHCALLSITE *site = MscListNew((int)edge, &g_103e5f4c.value);
     site->next = edge->callSites;
     edge->callSites = site;
     site->position = (unsigned short)position;

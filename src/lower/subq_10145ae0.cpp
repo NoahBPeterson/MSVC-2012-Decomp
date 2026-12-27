@@ -17,7 +17,7 @@ struct LOOPEQS {
 };
 
 extern const __int64 Opcode_dope[];
-extern const unsigned char g_10006908[];
+#include "operandrules.h"
 
 Tuple *__fastcall LoMdReplaceOperand(Tuple *t, Tuple *op,
                                      Tuple *(__fastcall *replace)(Tuple *, Tuple *, Tuple *));
@@ -62,8 +62,8 @@ void __fastcall LoLegalize(Tuple *t)
         }
         p = LoMdReplaceOperand(t, p, Tuple::ReplaceSrc)->next;
     }
-    unsigned idx = op * 0xb;
-    if (g_10006908[idx] == 0)
+    unsigned idx = op * sizeof(OperandRules);        // the bytes need the product in a variable
+    if (((const OperandRules *)((const char *)g_10006908 + idx))->kind == 0)
         LoMdLegalizeSimpleInstr(t);
     else
         LoMdLegalizeNotSimpleInstr(t);

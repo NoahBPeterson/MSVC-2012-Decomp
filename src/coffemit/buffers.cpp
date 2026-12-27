@@ -1,5 +1,12 @@
 // build: /Ob1
 // A section's in-memory file is backed by a ring of buffers.
+#define GLOBAL_WRAPPERS         // in place of access.h: this file has the constructor as a function
+class ValidateNoWorkerWrite;
+template<class T, class V> class AccessControlled {
+public:
+    T value;
+    AccessControlled() : value(0) {}
+};
 #include "coffemit.h"
 extern "C" __declspec(dllimport) void *__cdecl memcpy(void *, const void *, unsigned);
 extern "C" __declspec(dllimport) void __cdecl free(void *);
@@ -19,12 +26,6 @@ struct tagIFILE {
 
 void IfilePutNbytes(const char *, unsigned, int);
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled {
-public:
-    T value;
-    AccessControlled() : value(0) {}
-};
 // @ 0x100ec980 exact
 template AccessControlled<char, ValidateNoWorkerWrite>::AccessControlled();
 

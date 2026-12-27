@@ -12,8 +12,7 @@ struct tagSYM {
 };
 extern TupleType g_103fa598;
 enum BASE_TYPE_ID_TYPE { BASE_DEFAULT = 0 };
-struct IntrinsicName { char *name; char pad[0x14]; };
-extern IntrinsicName g_102e7684[];
+#include "intrinfo.h"
 // As in dpcdbg/sym_lookups.cpp, leave the two out-of-line iterator operations
 // as declarations. The constant buffer map stores (buffer id, element count).
 namespace std {
@@ -233,7 +232,7 @@ void HLSLEmitter::GenTextureIndex(unsigned dim, Tuple *x, Tuple *y, Tuple *z)
 void HLSLEmitter::GenInterlockedMethodForInterface(unsigned short op)
 {
     text.Append("void ");
-    text.Append(g_102e7684[op].name);
+    text.Append((char *)Intrin_attrs[op].name);
     text.Append("Op");
     text.Append("(");
     GenDefaultPrimType();

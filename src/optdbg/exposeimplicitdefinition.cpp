@@ -31,7 +31,7 @@ public:
     static Tuple *__fastcall FindRegUseBB(Tuple *t, tagSYM *sym, Tuple **out);
 };
 int __fastcall MscIsTupCopy(Tuple *t, int);
-extern "C" const unsigned long g_10001a40[];       // RegAttrib: one attribute byte every 4 bytes
+extern const unsigned long RegAttrib[];            // one attribute byte every 4 bytes
 
 // The mask written twice keeps the full-width `and` of the original, without a local that would take a stack slot.
 static __forceinline int KindMask(unsigned char kind)
@@ -61,7 +61,7 @@ void CDbgInfoGenerator::ExposeImplicitDefinition(Tuple *t)
     if (!KindMask(dst->kind) || dst->sym == tag || dst->kind != 1)
         return;
     tagSYM *reg = dst->reg;
-    if (!reg || reg->kind != dst->kind || (((const unsigned char *)g_10001a40)[reg->aliases->attrib * 4] & 2))
+    if (!reg || reg->kind != dst->kind || (((const unsigned char *)RegAttrib)[reg->aliases->attrib * 4] & 2))
         return;
     if (tag->kind == 3 && tag->field_18 == 0 && !(dst->sym->kind == 3 && dst->sym->field_18 == 0)) {
         dst->sym = tag;

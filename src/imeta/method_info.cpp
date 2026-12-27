@@ -38,7 +38,7 @@ char *IMetaGetMethodInfo(tagCILMETASCOPE *scope, unsigned long token, unsigned *
     } else if (TokenKindOf(token) == TK_MethodDef) {
         VERIFY_AT(0x13f7, scope->import->GetMethodProps(token, &method, 0, 0, 0, 0, &sig, &sigSize, 0, 0) >= 0);
     } else {
-        if (g_103f9990)
+        if (g_103f9990.value)
             fatal(354);
         VERIFY_AT(0x13ff, scope->import->GetMethodSpecProps(token, &method, &sig, &sigSize) >= 0);
         return IMetaGetMethodInfo(scope, method, type, bytes, typeSig, parameters, className, kind);

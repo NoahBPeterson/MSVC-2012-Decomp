@@ -47,8 +47,12 @@ public:
     static Tuple *UseLeaf(Tuple *);
 };
 
-struct IntrinsicInfo { unsigned flags, field_4, field_8; };
-extern const IntrinsicInfo g_102faf5c[];
+struct tagINTRINOPCODEMAP {
+    unsigned opcode;
+    unsigned flags;                 // 0x400: the operands change places; 0x2c800: info is a type
+    unsigned info;                  // a TupleType or, for a comparison, its condition
+};
+extern tagINTRINOPCODEMAP IntrinOpcodeMap[];
 extern const int Vex_Opcodes[];           // the VEX form of each opcode
 // The types of the XMM registers' contents, of the YMM registers' contents, and of an immediate byte.
 extern TupleType g_103fa5f4, g_103fa5f8, g_103fa5fc, g_103fa5c4;
@@ -156,7 +160,7 @@ void CgiMMCombineArgsUsingUnpack(Tuple *instr, Tuple *call, int, Tuple **const a
     default:
         __assume(0);
     }
-    if (g_102faf5c[number].flags & 0x400) {
+    if (IntrinOpcodeMap[number].flags & 0x400) {
         CgiReverseArgs(args, count);
         bits = type.bits;
     }

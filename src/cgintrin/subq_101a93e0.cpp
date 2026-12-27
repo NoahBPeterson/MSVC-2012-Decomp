@@ -8,13 +8,12 @@ struct tagSYM {
     char pad_1c[0x48];
 };
 
-struct IntrinsicInfo {
-    unsigned flags;              // 0x00
-    unsigned field_4;            // 0x04
-    unsigned field_8;            // 0x08
+struct tagINTRINOPCODEMAP {
+    unsigned opcode;
+    unsigned flags;                 // 0x400: the operands change places; 0x2c800: info is a type
+    unsigned info;                  // a TupleType or, for a comparison, its condition
 };
-extern const IntrinsicInfo g_102faf5c[];
-extern const IntrinsicInfo g_102faf60[];
+extern tagINTRINOPCODEMAP IntrinOpcodeMap[];
 extern const unsigned char g_10021c76[];
 extern const unsigned char TupCCInverse[];
 
@@ -36,7 +35,7 @@ Tuple *__fastcall CgiLowerIntrin(Tuple *);
 // @ 0x101a93e0 forced 0,1,29/2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28; shrinkwrap off; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; headmerge L5#1 off; headmerge L20#1 off; prio _use$1 last
 Tuple *__fastcall CgiXmmCmpPeep(Tuple *t, Tuple **out)
 {
-    if (!(g_102faf5c[t->intrinNum].flags & 8))
+    if (!(IntrinOpcodeMap[t->intrinNum].flags & 8))
         return 0;
     Tuple *dst = t->dst;
     if (!dst)
@@ -66,7 +65,7 @@ Tuple *__fastcall CgiXmmCmpPeep(Tuple *t, Tuple **out)
     unsigned char cc = CCPTupCondcode(test);
     if (cc != 1 && cc != 2)
         return 0;
-    unsigned char newCC = g_10021c76[g_102faf60[t->intrinNum].flags];
+    unsigned char newCC = g_10021c76[IntrinOpcodeMap[t->intrinNum].info];
     if (cc == 2) {
         if (ValueOf(mem) == 1)
             newCC = TupCCInverse[newCC];

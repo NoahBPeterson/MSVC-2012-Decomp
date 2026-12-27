@@ -93,7 +93,7 @@ Tuple *WvmChangeIntrinToCall(Tuple *t, unsigned char)
     __assume(state != 0);                   // keeps the address as a value of its own
     if (!(state->module->flags_398 & 1))
         libentry(symbol->name, 0, 0);
-    if (g_102e7678[t->intrinNum].flags & 0x20) {
+    if (Intrin_attrs[t->intrinNum].flags & 0x20) {
         // The arguments of the call stand in the reverse order.
         Tuple *next;
         Tuple *src = t->src->next;

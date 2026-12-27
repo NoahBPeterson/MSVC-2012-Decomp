@@ -1,6 +1,7 @@
 // Emission support: null operations, symbol flags and segment association.
 #include "fleet/tuple_s082.h"
 #include "context.h"
+#include "access.h"
 
 struct DATABUF;
 
@@ -69,11 +70,13 @@ struct tagModEmit {
     void *field_1c;
 };
 
+struct tagMOD;
+extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
+
 // @ 0x101c1b00 exact
 void __fastcall EmitClearEmitList()
 {
-    extern tagModEmit *g_103e739c;                      // ModListHead
-    for (tagModEmit *mod = g_103e739c; mod; mod = mod->next) {
+    for (tagModEmit *mod = (tagModEmit *)ModListHead.value; mod; mod = mod->next) {
         tlsContext.moduleName = mod->field_4;
         for (EmitNode *n = mod->emitHead; n; n = n->next)
             n->symbol->flags_36 &= 0xfe;

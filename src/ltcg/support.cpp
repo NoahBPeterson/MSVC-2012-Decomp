@@ -1,5 +1,6 @@
 // Whole-program-link (LTCG) helpers in ltcg.obj.
 #include "context.h"
+#include "access.h"
 
 char *getmem(unsigned pool, unsigned size);
 
@@ -35,13 +36,13 @@ struct DiffSizeNode {
     tagSYMBOL *a;         // 4
     tagSYMBOL *b;         // 8
 };
-extern DiffSizeNode *g_103e7f68;   // head of the list of disagreeing pairs
+extern AccessControlled<DiffSizeNode *, ValidateNoWorkerWrite> g_103e7f68;      // head of the list of disagreeing pairs
 
 // @ 0x101d1b90 exact
 void __fastcall LtcgRemoveFromDifferentSizeSymbolList(tagSYMBOL *sym)
 {
     DiffSizeNode *prev = 0;
-    DiffSizeNode *cur = g_103e7f68;
+    DiffSizeNode *cur = g_103e7f68.value;
     while (cur && sym != cur->a && sym != cur->b) {
         prev = cur;
         cur = cur->next;
@@ -51,7 +52,7 @@ void __fastcall LtcgRemoveFromDifferentSizeSymbolList(tagSYMBOL *sym)
     if (prev)
         prev->next = cur->next;
     else
-        g_103e7f68 = cur->next;
+        g_103e7f68.value = cur->next;
 }
 
 // @ 0x101d1690 exact
@@ -60,8 +61,8 @@ void __fastcall LtcgAddToDifferentSizeSymbolList(tagSYMBOL *a, tagSYMBOL *b)
     DiffSizeNode *node = (DiffSizeNode *)getmem(0x11, 0xc);
     node->a = a;
     node->b = b;
-    node->next = g_103e7f68;
-    g_103e7f68 = node;
+    node->next = g_103e7f68.value;
+    g_103e7f68.value = node;
 }
 
 struct tagOBJMAPLIST {
@@ -112,10 +113,6 @@ struct tagPCHFILELIST;
 extern rwlock *global_symtab_lock;   // ?global_symtab_lock@@3PAVrwlock@@A
 
 // ?PchList@@3V?$LockedAccess@PAUtagPCHFILELIST@@$E?global_symtab_lock@@3PAVrwlock@@A@@A
-template <class T, rwlock *&Lock> class LockedAccess {
-public:
-    T ptr;
-};
 extern LockedAccess<tagPCHFILELIST *, global_symtab_lock> PchList;
 
 class AutoWriteLock {
@@ -126,8 +123,8 @@ public:
     char field_4;      // 4
 };
 
-extern tagOBJMAPLIST *g_103e7f94;
-extern tagOBJMAPLIST *g_103e7f98;
+extern AccessControlled<tagOBJMAPLIST *, ValidateNoWorkerWrite> g_103e7f94;
+extern AccessControlled<tagOBJMAPLIST *, ValidateNoWorkerWrite> g_103e7f98;
 
 // @ 0x101d1b20 forced shrinkwrap off; conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3
 void __fastcall LtcgPromoteObj(tagOBJMAPLIST *map)
@@ -138,11 +135,11 @@ void __fastcall LtcgPromoteObj(tagOBJMAPLIST *map)
         if (map->next)
             map->next->prev = map->prev;
         else
-            g_103e7f98 = g_103e7f98->prev;
-        map->next = g_103e7f94;
+            g_103e7f98.value = g_103e7f98.value->prev;
+        map->next = g_103e7f94.value;
         map->prev = 0;
-        g_103e7f94->prev = map;
-        g_103e7f94 = map;
+        g_103e7f94.value->prev = map;
+        g_103e7f94.value = map;
     }
 }
 
@@ -158,7 +155,7 @@ extern LockedAccess<tagFILEMAPLIST *, global_symtab_lock> FileMapList;
 extern LockedAccess<tagFILEMAPLIST *, global_symtab_lock> FileMapListEnd;
 
 extern "C" __declspec(dllimport) int __stdcall UnmapViewOfFile(const void *);
-extern unsigned g_103e7f9c; // mapped IL bytes
+extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103e7f9c;     // mapped IL bytes
 unsigned roundUp(unsigned) throw();
 
 // @ 0x100f2210 forced 0,2,3,1
@@ -167,7 +164,7 @@ int LtcgUnmapAFile(tagFILEMAPLIST *file) throw()
     if (!file->view)
         return 0;
     UnmapViewOfFile(file->view);
-    g_103e7f9c -= roundUp(file->size);
+    g_103e7f9c.value -= roundUp(file->size);
     file->view = 0;
     return 1;
 }
@@ -176,7 +173,7 @@ int LtcgUnmapAFile(tagFILEMAPLIST *file) throw()
 void LtcgAddToMappedILByteCount(unsigned bytes)
 {
     AutoWriteLock lock(global_symtab_lock, 0, 0);
-    g_103e7f9c += roundUp(bytes);
+    g_103e7f9c.value += roundUp(bytes);
 }
 
 int __fastcall LtcgUnmapAnObj(tagOBJMAPLIST *, int) throw();
@@ -190,7 +187,7 @@ struct PchNode {
 // @ 0x101d1bc0 exact
 void __fastcall LtcgResetPCHContainer()
 {
-    PchNode *p = (PchNode *)PchList.ptr;
+    PchNode *p = (PchNode *)PchList.value;
     if (!p)
         return;
     for (; p; p = p->next) {
@@ -213,10 +210,6 @@ struct WinMdModule {
 // ?ModListHead@@3V?$AccessControlled@PAUtagMOD@@VValidateNoWorkerWrite@@@@A
 struct tagMOD;
 class ValidateNoWorkerWrite { };
-template <class T, class V> class AccessControlled {
-public:
-    T ptr;
-};
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 
 extern AccessControlled<unsigned, ValidateNoWorkerWrite> AllocationGranularity;
@@ -246,7 +239,7 @@ char *__fastcall LtcgMapILSection(unsigned short *out, tagOBJMAPLIST *map, int i
             map->field_2c[idx] = map->field_2c[other];
         } else {
             unsigned size = map->field_6c[idx];
-            unsigned aligned = size - size % AllocationGranularity.ptr;
+            unsigned aligned = size - size % AllocationGranularity.value;
             mapped -= aligned;
             __assume(mapped != 0);  // keeps the subtraction apart from the addition in roundUp's argument
             char *addr = FMapFile(out, (unsigned *)&index, aligned, roundUp(size + mapped));
@@ -266,7 +259,7 @@ char *__fastcall LtcgMapILSection(unsigned short *out, tagOBJMAPLIST *map, int i
 void __fastcall LtcgGenerateWinMDOnly()
 {
     EncInit();
-    ((void *&)tlsContext.module) = ModListHead.ptr;
+    ((void *&)tlsContext.module) = ModListHead.value;
     while (((void *&)tlsContext.module)) {
         tlsContext.moduleName = ((WinMdModule *)((void *&)tlsContext.module))->field_4;
         unsigned flags = ((WinMdModule *)((void *&)tlsContext.module))->field_398;
@@ -356,7 +349,7 @@ void *__fastcall LtcgProcessMSIlExe(unsigned short *name, unsigned long, unsigne
     ((tagMOD *)((void *&)tlsContext.module))->token = token;
     ((tagMOD *)((void *&)tlsContext.module))->flags_388 |= 2;
     ModSetModuleFlags((tagMOD *)((void *&)tlsContext.module));
-    MSILLowered.ptr = MSILLoweredReader.ptr;
+    MSILLowered.value = MSILLoweredReader.value;
     ((tagMOD *)((void *&)tlsContext.module))->field_8 = ((tagMOD *)((void *&)tlsContext.module))->field_4;
     ((tagMOD *)((void *&)tlsContext.module))->flags_388 |= 4;
     ((tagMOD *)((void *&)tlsContext.module))->flags_398 |= 2;

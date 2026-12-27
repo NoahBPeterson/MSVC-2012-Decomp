@@ -328,7 +328,7 @@ void PogoPrepDynamicInfo()
     PogoPrepOptimization();
     PogoInlinePruneBadPICallSites();
     for (unsigned i = 0; IsNode(i); ++i) {
-        tagCALLGRAPHNODE *node = g_103fa260[i];
+        tagCALLGRAPHNODE *node = g_103fa260.value[i];
         if (node->pogo->data)
             PogoPrepDynamicInfoDataSet(node, node->pogo->data);
         __int64 count = 0;
@@ -342,5 +342,5 @@ void PogoPrepDynamicInfo()
     }
     PogoPrepTotalDynInst.value = 0;
     for (unsigned i = 0; IsNode(i); ++i)
-        PogoPrepTotalDynInst += g_103fa260[i]->pogo->dynamicInstructions;
+        PogoPrepTotalDynInst += g_103fa260.value[i]->pogo->dynamicInstructions;
 }

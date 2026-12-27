@@ -10,14 +10,10 @@ extern TupleType g_103e7ea0, g_103e7ea4, g_103e7ea8, g_103e7eac, g_103e7eb0, g_1
 extern TupleType g_103e7ec4, g_103e7ec8, g_103e7ecc, g_103e7ed4, g_103e7ed8, g_103e7edc, g_103e7ee0;
 extern TupleType g_103e7ee4, g_103e7ee8, g_103e7eec, g_103e7ef0;
 
-struct IntrinTypes {
-    unsigned short number;              // of the intrinsic function; 0 ends the table
-    unsigned long types[9];             // no entry gives the last three: the compiler clears them together
-};
-extern IntrinTypes g_102e3028[450];
+#include "intrinfo.h"
 
 // @ 0x10257420 exact
-IntrinTypes g_102e3028[450] = {
+const tagINTR_ARGS Diff_arg_intrinsics[450] = {
     { 0x5f2, { g_103e7eb8, g_103e7eb8, g_103e7eb8, g_103e7ed4, g_103e7ed8, g_103e7ed8 } },
     { 0x5f3, { g_103e7eb8, g_103e7eb8, g_103e7eb8, g_103e7ed4, g_103e7ed8, g_103e7ed8 } },
     { 0x5f4, { g_103e7eb8, g_103e7eb8, g_103e7eb8, g_103e7ec8, g_103e7ed8, g_103e7ed8 } },

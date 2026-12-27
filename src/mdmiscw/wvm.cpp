@@ -108,8 +108,6 @@ int WvmCanInlineManagedTypeMethod(tagSYMBOL *, tagSYMBOL *);
 // Data and thread-local state without public names.
 extern "C" {
 void *g_101f71cc[16];
-int g_103fa148;
-int g_103fa14c;
 const char g_100282ec[] = "";
 void *imp__sprintf_s;
 int FWvmSafe;

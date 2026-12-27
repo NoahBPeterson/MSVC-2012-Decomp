@@ -4,8 +4,8 @@
 // @ 0x10213490 exact
 tagLOGEDGE *LogMakeEdge(tagLOGNODE *from, tagLOGNODE *to, __int64 weight)
 {
-    tagLOGEDGE *e = (tagLOGEDGE *)GrAddEdge((tagGRAPH *)g_103fa228, (tagGRAPHNODE *)from, (tagGRAPHNODE *)to);
-    g_103fa228->edge_count++;
+    tagLOGEDGE *e = (tagLOGEDGE *)GrAddEdge((tagGRAPH *)LogGraph.value, (tagGRAPHNODE *)from, (tagGRAPHNODE *)to);
+    LogGraph.value->edge_count++;
     e->weight = weight;
     return e;
 }
@@ -27,12 +27,12 @@ tagLOGNODE *LogGetComponent(tagCALLGRAPHNODE *cg)
 {
     tagLOGNODE *n = cg->field_24;
     if (!n) {
-        n = (tagLOGNODE *)GrAddNode((tagGRAPH *)g_103fa228);
+        n = (tagLOGNODE *)GrAddNode((tagGRAPH *)LogGraph.value);
         n->sym = cg->field_4;
         n->component = n;
         n->field_28 = n;
         cg->field_24 = n;
-        g_103fa228->node_count++;
+        LogGraph.value->node_count++;
     }
     return n;
 }

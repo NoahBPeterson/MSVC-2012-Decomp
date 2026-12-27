@@ -88,10 +88,9 @@ struct tagCONSTPARAMINFO {
 
 char *getmem(unsigned pool, unsigned size);
 int initializers_available(tagSYMBOL *);
-extern AccessControlled<int, ValidateNoWorkerWrite> g_103fa1b0;
 __declspec(noinline) int MscCanReorderParams(tagSYMBOL *sym)
 {
-    if (g_103fa1b0.value == 1 && (sym->flags_ae & 0x400))
+    if (PogoMasterFlag.value == 1 && (sym->flags_ae & 0x400))
         sym = sym->original;
     return !(sym->flags & 0x2440);
 }
@@ -174,7 +173,7 @@ static __forceinline int InDPStub(CContext *state)
 
 static __forceinline int IsParam(Tuple *op) { return op->kind == 2 && op->sym->kind == 5; }
 
-// @ 0x10106c30 forced 0,1,103,2,3,5,6,10,11,15,16,17,34,42,43,85,101,86,99,100,102,18,19,21,22,23,24,41,87,94,95,96,98,12,13,14,26,35,38,39,40,88,89,90,92,91,97,27,28,29,30,31,32,33,44,45,46,47,64,65,69,70,72,73,74,79,80,84,81,82,83,66,67,75,76,77,78,7,9,8,48/4,20,36,37,25,68,71,49,50,51,52,53,54,55,56,57,60,61,62,63,58,59,93; frame align pad; reg _replaced$1#1 eax; reg _replaced$1#2 eax; recalc t976#1 off; reg t956 eax; reg t941 eax; reg t940 ecx; recalc t976#2 off; reg t976#2 edx
+// @ 0x10106c30 forced 0,1,103,2,3,5,6,10,11,15,16,17,34,42,43,85,101,86,99,100,102,18,19,21,22,23,24,41,87,94,95,96,98,12,13,14,26,35,38,39,40,88,89,90,92,91,97,27,28,29,30,31,32,33,44,45,46,47,64,65,69,70,72,73,74,79,80,84,81,82,83,66,67,75,76,77,78,7,9,8,48/4,20,36,37,25,68,71,49,50,51,52,53,54,55,56,57,60,61,62,63,58,59,93; frame align pad; reg _replaced$1#1 eax; reg _replaced$1#2 eax; recalc t977#1 off; reg t957 eax; reg t942 eax; reg t941 ecx; recalc t977#2 off; reg t977#2 edx
 void WpaGenConstParamInfoUse(tagFUNC *func)
 {
     if (PogoMasterFlag.value == 1)

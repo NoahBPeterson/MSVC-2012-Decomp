@@ -1,5 +1,6 @@
 // p2symtab.obj: the symbol table and the front-end symbol map. Offsets read off 17.00.61030.
 #pragma once
+#include "access.h"
 
 struct tagSYMBOL;
 struct tagSYM;
@@ -175,4 +176,4 @@ extern "C" {
     __declspec(dllimport) int __stdcall isalnum(int);
 }
 
-extern int g_103e794c;   // BGIEnabled
+extern AccessControlled<int, ValidateNoWorkerWrite> BGIEnabled;   // BGIEnabled

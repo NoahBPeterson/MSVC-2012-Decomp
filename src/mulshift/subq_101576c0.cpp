@@ -6,14 +6,14 @@ struct smag64 {
     unsigned __int64 multiplier;
     int shift;
 };
-extern smag64 g_10001750[];
+extern const smag64 g_10001750[];
 
 static const unsigned __int64 TWO63 = 0x8000000000000000ui64;
 
 smag64 *MsGetSignedMagic64(__int64 d)
 {
     if ((unsigned __int64)(d - 3) <= 9)
-        return &g_10001750[d - 3];
+        return (smag64 *)&g_10001750[d - 3];
     unsigned __int64 ad;
     if (d < 0)
         ad = -d;

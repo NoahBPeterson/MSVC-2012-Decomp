@@ -51,7 +51,8 @@ struct MEMALLO {
 };
 // The start of the thread's block: the memory pools stand at 8.
 
-extern const int g_103e81d4;        // the type of a node without one
+class TupleType { public: unsigned bits; };
+extern TupleType g_103e81d4;        // the type of a node without one
 extern const unsigned short Expdat_nodeattrib[];
 __declspec(noreturn) void __cdecl fatal(int, ...);
 tagNODE *__fastcall getattrib(tagILMAP *il, p1opcodes_e op, tagFUNC *func, tagNODE *node);
@@ -246,7 +247,7 @@ class ILReader {
             return 0;
         }
         node->field_c = 0;
-        node->type = g_103e81d4;
+        node->type = g_103e81d4.bits;
         return getattrib(il, (p1opcodes_e)op, func, node);
     }
     // The tree is passed by value: each push has a copy of its own in memory, whose address the vector gets.

@@ -110,7 +110,6 @@ TupleType __fastcall p2type(unsigned kind, unsigned long size, unsigned short, u
 
 extern "C" __declspec(dllimport) void *__cdecl memcpy(void *, const void *, unsigned);
 #include <stdio.h>
-template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 struct _iobuf;
 extern AccessControlled<_iobuf *, ValidateNoWorkerWrite> g_103e6fa8;

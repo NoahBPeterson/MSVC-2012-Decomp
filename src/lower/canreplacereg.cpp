@@ -1,7 +1,6 @@
 // Lowering: deciding whether one register operand may stand in for another.
 #include "tuple.h"
-
-extern unsigned char g_10006908[];
+#include "operandrules.h"
 
 // @ 0x1018f850 forced 0,1,2,3,4,5,7,6,8,9
 int __fastcall LoMdCanReplaceRegWithReg(Tuple *a, Tuple *b)
@@ -16,5 +15,5 @@ int __fastcall LoMdCanReplaceRegWithReg(Tuple *a, Tuple *b)
         if (operand->kind == 6 && operand->opcode == 0x504 && operand->src)
             return 0;
     }
-    return g_10006908[op * 11] != 2;
+    return g_10006908[op].kind != 2;
 }

@@ -10,7 +10,7 @@ Tuple *__fastcall MSILReadU4(tagCILMETASCOPE *scope, unsigned char **pp, unsigne
     CContext *state = &tlsContext;
     Tuple *t = 0;
     if (!state->noConsts)
-        t = Tuple::MakeIntConst(g_103fa1a4.type, *(unsigned *)*pp);
+        t = Tuple::MakeIntConst(g_103fa1a4, *(unsigned *)*pp);
     *counter -= 4;
     *pp += 4;
     return t;
@@ -22,7 +22,7 @@ Tuple *__fastcall MSILReadI1(tagCILMETASCOPE *scope, unsigned char **pp, unsigne
     CContext *state = &tlsContext;
     Tuple *t = 0;
     if (!state->noConsts)
-        t = Tuple::MakeIntConst(g_103fa184.type, *(signed char *)*pp);
+        t = Tuple::MakeIntConst(g_103fa184, *(signed char *)*pp);
     *counter -= 1;
     *pp += 1;
     return t;
@@ -34,7 +34,7 @@ Tuple *__fastcall MSILReadU1(tagCILMETASCOPE *scope, unsigned char **pp, unsigne
     CContext *state = &tlsContext;
     Tuple *t = 0;
     if (!state->noConsts)
-        t = Tuple::MakeIntConst(g_103fa1a4.type, **pp);
+        t = Tuple::MakeIntConst(g_103fa1a4, **pp);
     // The byte is consumed even when no tuple is made.
     *counter -= 1;
     *pp += 1;
@@ -47,7 +47,7 @@ Tuple *__fastcall MSILReadI4(tagCILMETASCOPE *scope, unsigned char **pp, unsigne
     CContext *state = &tlsContext;
     Tuple *t = 0;
     if (!state->noConsts)
-        t = Tuple::MakeIntConst(g_103fa184.type, *(int *)*pp);
+        t = Tuple::MakeIntConst(g_103fa184, *(int *)*pp);
     *counter -= 4;
     *pp += 4;
     return t;
@@ -59,7 +59,7 @@ Tuple *__fastcall MSILReadI8(tagCILMETASCOPE *scope, unsigned char **pp, unsigne
     CContext *state = &tlsContext;
     Tuple *t = 0;
     if (!state->noConsts)
-        t = Tuple::MakeIntConst(g_103fa190.type, *(__int64 *)*pp);
+        t = Tuple::MakeIntConst(g_103fa190, *(__int64 *)*pp);
     *counter -= 8;
     *pp += 8;
     return t;
@@ -71,7 +71,7 @@ Tuple *__fastcall MSILReadU2(tagCILMETASCOPE *scope, unsigned char **pp, unsigne
     CContext *state = &tlsContext;
     Tuple *t = 0;
     if (!state->noConsts)
-        t = Tuple::MakeIntConst(g_103fa1a4.type, *(unsigned short *)*pp);
+        t = Tuple::MakeIntConst(g_103fa1a4, *(unsigned short *)*pp);
     *counter -= 2;
     *pp += 2;
     return t;

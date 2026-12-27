@@ -20,7 +20,7 @@ void ColorMemory(tagFUNC *fn, Tuple *address, Tuple *size, int how, unsigned __i
         Tuple *index = Tuple::MakeTmpVar(g_103e79a4);
         index = Tuple::MakeBinary(0x537, g_103e79a4, index, address, Tuple::MakeIntConst(g_103e79a4, 6), Tuple::InsertBefore, where);
         Tuple *table = Tuple::MakeTmpVar(g_103e79a4);
-        Tuple::MakeUnary(0x510, g_103e79a4, table, Tuple::MakeSymSimple(SymMakeUserVar(g_103e797c)), Tuple::InsertBefore, index);
+        Tuple::MakeUnary(0x510, g_103e79a4, table, Tuple::MakeSymSimple(SymMakeUserVar(g_103e797c.value)), Tuple::InsertBefore, index);
         if (BGIOptTable.value) {
             Tuple *split = BreakSDSU(where);
             Tuple *label = Tuple::MakeLabel(newlabel());

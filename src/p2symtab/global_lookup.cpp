@@ -23,7 +23,6 @@ public:
 extern rwlock *global_symtab_lock;
 extern tagSYMTAB Symtab0;
 class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 template<class T> class InterlockedCounter { public: volatile T value; };
 extern InterlockedCounter<unsigned long> L2Key;

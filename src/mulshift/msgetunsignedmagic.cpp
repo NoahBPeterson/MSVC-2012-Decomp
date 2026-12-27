@@ -5,12 +5,12 @@ struct umag {
     int add;
     int shift;
 };
-extern umag g_100017f0[];
+extern const umag g_100017f0[];
 // @ 0x10195390 forced 0,1,18,2,3,5,6,10,12,13,14,15,17,7,9,4,11,16/8
 umag *MsGetUnsignedMagic(unsigned long d)
 {
     if (d >= 3 && d <= 12)
-        return &g_100017f0[d - 3];
+        return (umag *)&g_100017f0[d - 3];
     (*(umag *)tlsContext.unsignedMagic).add = 0;
     unsigned long nc = 0xffffffff - (0 - d) % d;
     int p = 31;

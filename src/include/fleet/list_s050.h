@@ -5,6 +5,7 @@
 #include "pool.h"
 #include <string>
 #include "context.h"
+#include "access.h"
 
 struct tagSYM {
     char pad_0[4];
@@ -28,7 +29,6 @@ public:
     bool locked;                                // +4
     AutoWriteLock(rwlock *, char *, int);
 };
-extern rwlock *ListingBufferSpillLock;
 struct tagSOURCEHASH;
 struct _iobuf;
 
@@ -59,6 +59,7 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 
+extern rwlock *ListingBufferSpillLock;
 class LISTER_BUFFER {
 public:
     void SetColumn(int);
@@ -72,6 +73,7 @@ public:
     unsigned char pad_1e[2];
     unsigned length;                            // +0x20
     unsigned filepos;                           // +0x24
+    static LockedAccess<unsigned, ListingBufferSpillLock> TotalListingBufferByteCount;      // of all buffers in memory
     // sizeof = 0x28
 
     LISTER_BUFFER(tagSYMBOL *);
@@ -149,12 +151,10 @@ void __fastcall assert(const unsigned short *, int);
 
 // Globals without a public name: the name carries the address.
 extern const char szNewline[];
-extern unsigned char g_103e78df;                // chMdComment
-extern void *g_103e7f54;                        // the listing file
-extern void *g_103e7f5c;                        // ListingBufferSpillFile
+extern AccessControlled<char, ValidateNoWorkerWrite> chMdComment;               // starts a comment in the listing
+extern AccessControlled<_iobuf *, ValidateNoWorkerWrite> g_103e7f54;       // the listing file
+extern LockedAccess<_iobuf *, ListingBufferSpillLock> ListingBufferSpillFile;   // where the listing goes when it is large
 extern int g_103e7f60;                          // ListingBufferSpillFileOffset
-extern unsigned g_103e7f58;                     // TotalListingBufferByteCount
-extern void *g_103e7f6d;                        // DeferSymbolEmission
 
 struct tagListFuncTable {                           // listing callbacks for segment symbols
     char pad[0x1c];
@@ -165,8 +165,5 @@ struct tagListFuncTable {                           // listing callbacks for seg
 extern const tagListFuncTable LiMdNativeFuncTable;
 extern const tagListFuncTable LiMdWvmFuncTable;
 
-#define chMdComment g_103e78df
-#define ListingBufferSpillFile g_103e7f5c
 #define ListingBufferSpillFileOffset g_103e7f60
-#define TotalListingBufferByteCount g_103e7f58
 #define DeferSymbolEmission g_103e7f6d

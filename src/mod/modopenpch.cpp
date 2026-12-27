@@ -78,10 +78,16 @@ struct tagPCHFILELIST {
     unsigned short *ownerName;
     void *signature;
 };
-extern tagPCHFILELIST *g_103049f4;
+class rwlock;
+extern rwlock *global_symtab_lock;
+template <class T, rwlock *&Lock> class LockedAccess {
+public:
+    T value;
+};
+extern LockedAccess<tagPCHFILELIST *, global_symtab_lock> PchList;
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
-extern AccessControlled<int, ValidateNoWorkerWrite> g_103e78a4;
+extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 void *p2malloc(unsigned);
 unsigned short *p2wcsdup(const unsigned short *);
 int ModPchMatches(unsigned short *, char *, tagPCHFILELIST *);
@@ -90,7 +96,7 @@ void __cdecl warning(unsigned, int, ...);
 // @ 0x101b13d0 forced 0,3,4,11,12,13,15,16,17,18,1,5,6,7,2/8,9,10,14
 void ModOpenPch(unsigned short *name, char *signature)
 {
-    for (tagPCHFILELIST *pch = g_103049f4; pch; pch = pch->next) {
+    for (tagPCHFILELIST *pch = PchList.value; pch; pch = pch->next) {
         if (ModPchMatches(name, signature, pch)) {
             tlsContext.module->pch = pch;
             if (tlsContext.module->flags388 & 0x40) {
@@ -113,7 +119,7 @@ void ModOpenPch(unsigned short *name, char *signature)
     pch->map.field_4 = 0;
     pch->map.field_8 = 0;
     tlsContext.module->pch = pch;
-    if (!g_103e78a4.value)
+    if (!Ltcg.value)
         ModMapPch(pch);
     if (tlsContext.module->flags388 & 0x40) {
         pch->owner = tlsContext.module;
@@ -123,6 +129,6 @@ void ModOpenPch(unsigned short *name, char *signature)
         pch->signature = p2malloc(8);
         memcpy_s(pch->signature, 8, signature, 8);
     }
-    pch->next = g_103049f4;
-    g_103049f4 = pch;
+    pch->next = PchList.value;
+    PchList.value = pch;
 }

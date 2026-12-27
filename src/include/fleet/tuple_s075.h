@@ -29,7 +29,7 @@ public:
     static bool __fastcall EquivType(const TupleType &a, const TupleType &b);
 };
 
-extern TupleType *g_103f9834;                       // the empty-class type
+extern TupleType g_103f9834;                       // the empty-class type
 
 class Tuple {
 public:

@@ -82,7 +82,7 @@ extern "C" unsigned __int64 __fastcall allshl(unsigned __int64 value, unsigned c
 extern unsigned long __tls_index;
 
 extern TupleType g_103fa7b8;
-extern int g_103fa6fc;
+extern TupleType g_103fa6fc;
 extern signed char g_10006909[];
 extern const long long Opcode_dope[];
 extern const unsigned char TupCCUnsigned[];

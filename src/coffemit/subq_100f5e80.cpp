@@ -55,10 +55,6 @@ struct BigHeader {                 // ANON_OBJECT_HEADER_BIGOBJ
 struct tagCOFF_SYM;
 struct tagSTRINGTABLEITEM;
 class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled {
-public:
-    T value;
-};
 extern AccessControlled<int, ValidateNoWorkerWrite> ECoff, FWvmSafe;
 extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103e6fc4;        // number of sections that have room in the file
 extern AccessControlled<long, ValidateNoWorkerWrite> g_103e6fc0;            // where the object starts in the file
@@ -133,8 +129,8 @@ void CoffTerm()
     offset += g_103e6fc0.value;
     Seek(offset, 0);
 
-    g_103e6fdc->Foreach(true);
-    while (tagCOFF_VIRTSECT *section = g_103e6fdc->Foreach(false)) {
+    g_103e6fdc.value->Foreach(true);
+    while (tagCOFF_VIRTSECT *section = g_103e6fdc.value->Foreach(false)) {
         if ((section->flags_14 & 1) && !(section->flags_14 & 4)) {
             int isMetaData = 0;
             if ((section->flags & 0x200) && !memcmp(section->name, ".cormeta", 9)) {

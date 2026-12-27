@@ -14,7 +14,7 @@ void LiMdMasmListSymbols()
 // @ 0x101d0930 exact
 void LiStartComment()
 {
-    tlsContext.column += LiPrint("%c", chMdComment);
+    tlsContext.column += LiPrint("%c", (unsigned char)chMdComment.value);
 }
 
 // @ 0x101cedd0 exact

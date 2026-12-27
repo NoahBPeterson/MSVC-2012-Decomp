@@ -259,9 +259,9 @@ void CgiMMCombineArgsUsingScalarStore(Tuple *t, Tuple *instr, int count, Tuple *
 {
     TupleType type = t->type;
     int intrinsic = instr->intrinNum;
-    int reversed = g_102faf5c[intrinsic].flags & 0x400;
+    int reversed = IntrinOpcodeMap[intrinsic].flags & 0x400;
     Tuple *slot = Tuple::MakeTmpVar(type);
-    int elementSize = g_102faf5c[intrinsic].elementType.Size();
+    int elementSize = ((const TupleType &)IntrinOpcodeMap[intrinsic].info).Size();
     slot->sym->field_b |= 0x10;
     CContext *state = &tlsContext;
     state->func->flags_e8 |= 8;
@@ -578,7 +578,7 @@ void CgiMMCombineArgsUsingInsert(Tuple *t, Tuple *instr, int count, Tuple **cons
     int perLane = size / elementSize;
     if (size == 0x20)
         perLane = count / 2;
-    if (!(g_102faf5c[intrinsic].flags & 0x400))
+    if (!(IntrinOpcodeMap[intrinsic].flags & 0x400))
         CgiReverseArgs(args, count);
 
     Tuple *low, *high, *lane;

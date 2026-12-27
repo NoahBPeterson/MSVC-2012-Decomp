@@ -17,8 +17,12 @@ public:
     static Tuple *PrependDst(Tuple *, Tuple *);
     static Tuple *AppendSrc(Tuple *, Tuple *);
 };
-struct IntrinsicInfo { unsigned flags, field_4, field_8; };
-extern const IntrinsicInfo g_102faf5c[];
+struct tagINTRINOPCODEMAP {
+    unsigned opcode;
+    unsigned flags;                 // 0x400: the operands change places; 0x2c800: info is a type
+    unsigned info;                  // a TupleType or, for a comparison, its condition
+};
+extern tagINTRINOPCODEMAP IntrinOpcodeMap[];
 Tuple *CgiGetConstArg(Tuple *, Tuple *);
 Tuple *MscMakeRepConstTuple(Tuple *, TupleType, TupleType);
 unsigned long LoMoveOpcode(TupleType);
@@ -49,7 +53,7 @@ int CgiMMReplicateConstantArg(Tuple *instr, Tuple *call, TupleType type, Tuple *
 void CgiMMCombineArgs(Tuple *instr, Tuple *call, int count, Tuple **const args)
 {
     if (CgiHasConstantArgSet(instr, count, args)) {
-        CgiMMCombineConstantArgs(instr, count, args, g_102faf5c[call->intrinNum].flags & 0x400);
+        CgiMMCombineConstantArgs(instr, count, args, IntrinOpcodeMap[call->intrinNum].flags & 0x400);
         Tuple::PrependDst(instr, call->dst);
     } else if (CgiRequireScalarStoresForPacking(call->intrinNum)) {
         CgiMMCombineArgsUsingScalarStore(instr, call, count, args);

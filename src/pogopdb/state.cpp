@@ -19,11 +19,11 @@ tagPGDBRANCHRECORD * __fastcall PogoReadBranchData(tagPGDBRANCHRECORD *rec)
 // @ 0x10217420 exact
 void __fastcall PogoSetPogoInstMemoryReservationMode(int on)
 {
-    if (g_103fa244) {
+    if (g_103fa244.value) {
         if (on)
-            g_103fa244->flags |= 0x08000000;
+            g_103fa244.value->flags |= 0x08000000;
         else
-            g_103fa244->flags &= 0xf7ffffff;
+            g_103fa244.value->flags &= 0xf7ffffff;
     }
 }
 
