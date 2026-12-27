@@ -7,6 +7,7 @@
 // _Orphan_all is an import here, so _Container_base0 declares it out of line.
 
 #include <new>
+#include "imports.h"
 
 namespace TypeSystem {
 struct Vftable;
@@ -28,7 +29,6 @@ public:
     void deallocate(pointer, size_type) const {}     // a pool is freed as a whole
 };
 
-extern void (__thiscall *g_103fc7f8)(void *); // __imp_?_Orphan_all@_Container_base0@std@@QAEXXZ
 
 namespace std {
 
@@ -66,7 +66,7 @@ void vector<T, A>::_Reallocate(size_type _Count)
         reinterpret_cast<unsigned int *>(this->_Mylast),
         reinterpret_cast<unsigned int *>(_Ptr));
     size_type _Size = this->_Mylast - this->_Myfirst;
-    g_103fc7f8(this);
+    imported_OrphanAll0(this);
     this->_Myend = _Ptr + _Count;
     this->_Mylast = _Ptr + _Size;
     this->_Myfirst = _Ptr;

@@ -3,9 +3,9 @@
 // import slot of the DLL (the toolchain's <new> declares it without dllimport).
 #include <memory>
 #include <new>
+#include "imports.h"
 
 // The operator new import slot of the DLL.
-extern void *(__cdecl *g_103fc9c8)(unsigned);
 
 namespace std {
 
@@ -14,7 +14,7 @@ template <> unsigned int *_Allocate<unsigned int>(size_t _Count, unsigned int *)
     if (_Count == 0)
         ;
     else if (((size_t)(-1) / sizeof(unsigned int) < _Count) ||
-             (_Ptr = g_103fc9c8(_Count * sizeof(unsigned int))) == 0)
+             (_Ptr = imported_new(_Count * sizeof(unsigned int))) == 0)
         _Xbad_alloc();
     return (unsigned int *)_Ptr;
 }

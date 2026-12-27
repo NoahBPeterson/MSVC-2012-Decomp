@@ -23,9 +23,7 @@ extern AccessControlled<int, ValidateNoWorkerWrite> g_103e7f74;        // next f
 extern AccessControlled<char *, ValidateNoWorkerWrite> g_103e7f88;      // mbyte buffer
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103e7f8c;        // mbyte tracing enabled
 extern AccessControlled<unsigned __int64, ValidateNoWorkerWrite> g_103e7f78;  // status values for the COM notification
-extern unsigned g_103e7f7c;
 extern AccessControlled<unsigned __int64, ValidateNoWorkerWrite> g_103e7f80;
-extern volatile unsigned g_103e7f84;
 void __fastcall UtcCOMUpdateStatus(unsigned long a, unsigned long b);
 
 // Takes the next free position of the mbyte buffer.
@@ -50,10 +48,11 @@ void __fastcall LtcgWriteMbyte(const char *bytes, int count)
 // @ 0x10194a90 forced frame align pad
 void __fastcall LtcgUpdateStatus(void)
 {
+    // The upper halves are read as well, and not used.
     unsigned total = (volatile unsigned &)g_103e7f78.value;
-    volatile unsigned last = g_103e7f7c;
+    volatile unsigned last = ((unsigned *)&g_103e7f78.value)[1];
     unsigned current = g_103e7f80.value;
-    (void)g_103e7f84;
+    (void)((volatile unsigned *)&g_103e7f80.value)[1];
     UtcCOMUpdateStatus(current, total);
 }
 

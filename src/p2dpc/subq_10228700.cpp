@@ -8,6 +8,7 @@
 // _Xlen call in source order, which the forced block order reproduces.
 #include <new>
 #include <string.h>
+#include "imports.h"
 
 namespace std {
 
@@ -111,8 +112,7 @@ __declspec(dllimport) __declspec(noreturn) void _Xlength_error(const char *);
 } // namespace std
 
 // The DLL imports operator delete through its IAT entry.
-extern void (__cdecl *g_103fc9b0)(void *);
-__forceinline void __cdecl operator delete(void *p) throw() { g_103fc9b0(p); }
+__forceinline void __cdecl operator delete(void *p) throw() { imported_delete(p); }
 
 __declspec(noinline)
 void std::vector<char, std::allocator<char> >::_Xlen() const

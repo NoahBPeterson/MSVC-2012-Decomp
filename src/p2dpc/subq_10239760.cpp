@@ -1,7 +1,7 @@
 // build: ltcg
 // _Builder<const char *, char, regex_traits<char> >::_End_group, from <regex>.
 // Hand-declared std pieces; operator new goes through the DLL's IAT entry.
-extern void *(__cdecl *g_103fc9c8)(unsigned);
+#include "imports.h"
 
 namespace std {
 enum _Node_flags { _Fl_none = 0 };
@@ -24,7 +24,7 @@ public:
 
 class _Node_end_group : public _Node_base {
 public:
-    static __forceinline void *operator new(unsigned size) { return g_103fc9c8(size); }
+    static __forceinline void *operator new(unsigned size) { return imported_new(size); }
     __declspec(noinline) _Node_end_group(_Node_type _Ty, _Node_flags _Fl, _Node_base *_Bx)
         : _Node_base(_Ty, _Fl), _Back(_Bx) {}
     _Node_base *_Back;

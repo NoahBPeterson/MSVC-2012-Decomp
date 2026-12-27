@@ -2,6 +2,7 @@
 // build: /GS /Zc:wchar_t-
 #include <excpt.h>
 #include <string.h>
+#include "imports.h"
 #pragma intrinsic(strlen)
 
 struct _EXCEPTION_RECORD {
@@ -19,8 +20,7 @@ extern "C" __declspec(dllimport) unsigned __stdcall GetACP();
 extern "C" __declspec(dllimport) int __stdcall MultiByteToWideChar(unsigned, unsigned long, const char *, int, unsigned short *, int);
 void *__cdecl operator new[](unsigned);
 // operator delete comes from the runtime library through the import table: its slot is called directly.
-extern void (__cdecl *const g_103fc9b0)(void *);
-__forceinline void __cdecl operator delete(void *p) throw() { g_103fc9b0(p); }
+__forceinline void __cdecl operator delete(void *p) throw() { imported_delete(p); }
 
 int DoStartupInits();
 int context_main(int, unsigned short **);

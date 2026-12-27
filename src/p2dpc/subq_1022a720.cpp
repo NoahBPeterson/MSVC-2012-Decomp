@@ -8,10 +8,10 @@
 // out of line; these headers define them inline, so everything is hand-declared here and
 // the calls re-created (the same convention as subq_10229090.cpp).
 #include "pool.h"
+#include "imports.h"
 
 // The DLL imports operator delete through its IAT entry.
-extern void (__cdecl *g_103fc9b0)(void *);
-__forceinline void __cdecl operator delete(void *p) throw() { g_103fc9b0(p); }
+__forceinline void __cdecl operator delete(void *p) throw() { imported_delete(p); }
 
 namespace std {
 

@@ -4,11 +4,11 @@
 // char_traits<unsigned short>, UTCPoolAllocator<8, unsigned short> >.
 #include <sstream>
 #include "pool.h"
+#include "imports.h"
 
 // The DLL imports the deallocator through the operator delete IAT entry;
 // forwarding through the pointer keeps that indirect call.
-extern void (__cdecl *g_103fc9b0)(void *);
 
-__forceinline void __cdecl operator delete(void *p) throw() { g_103fc9b0(p); }
+__forceinline void __cdecl operator delete(void *p) throw() { imported_delete(p); }
 
 template class std::basic_stringstream<unsigned short, std::char_traits<unsigned short>, UTCPoolAllocator<8, unsigned short> >;

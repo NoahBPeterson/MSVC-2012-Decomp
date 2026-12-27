@@ -1,3 +1,5 @@
+#include "imports.h"
+
 #pragma once
 
 struct _GUID;
@@ -18,7 +20,6 @@ union _ULARGE_INTEGER {
     unsigned __int64 QuadPart;
 };
 
-extern void *(__cdecl *g_103fc9c8)(unsigned);     // the import of operator new
 
 // The stream that the metadata of a /clr module is saved to: an IStream that hands every write to a function and does
 // hardly anything else.
@@ -28,7 +29,7 @@ public:
     unsigned long references;
     unsigned long length;               // what was written so far
 
-    static void *operator new(unsigned size) throw() { return g_103fc9c8(size); }
+    static void *operator new(unsigned size) throw() { return imported_new(size); }
     CStream() : references(1) {}
     virtual long __stdcall QueryInterface(const _GUID &, void **);
     virtual unsigned long __stdcall AddRef();

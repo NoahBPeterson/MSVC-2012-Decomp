@@ -1,3 +1,5 @@
+#include "imports.h"
+
 // @ 0x10237ce0 exact
 // _Builder<const char *, char, regex_traits<char>>::_Add_backreference from p2dpc.obj:
 // allocates a back-reference node and links it into the nfa.
@@ -5,7 +7,6 @@
 // dllimport, while the original allocates through the operator new import slot.
 
 // The operator new import slot of the DLL.
-extern void *(__cdecl *g_103fc9c8)(unsigned);
 
 namespace std {
 
@@ -22,7 +23,7 @@ class _Node_back : public _Node_base {
 public:
     _Node_back(unsigned int _Ix) throw();   // the real ctor only stores _Idx: it cannot throw
     unsigned int _Idx;
-    __forceinline static void *operator new(unsigned int _Size) { return g_103fc9c8(_Size); }
+    __forceinline static void *operator new(unsigned int _Size) { return imported_new(_Size); }
 };
 
 template<class _Elem> class regex_traits {

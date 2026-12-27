@@ -4,6 +4,7 @@
 // _Orphan_all is an import here, so it is called through its IAT slot.
 
 #include <new>
+#include "imports.h"
 
 char *__fastcall getmem(unsigned pool, unsigned size);
 
@@ -21,7 +22,6 @@ public:
     void deallocate(pointer, size_type) const {}     // a pool is freed as a whole
 };
 
-extern void (__thiscall *g_103fc7f8)(void *); // __imp_?_Orphan_all@_Container_base0@std@@QAEXXZ
 
 namespace std {
 
@@ -55,7 +55,7 @@ void vector<T, A>::_Reallocate(size_type _Count)
     pointer _Ptr = this->_Alval.allocate(_Count);
     this->_Umove(this->_Myfirst, this->_Mylast, _Ptr);
     size_type _Size = this->_Mylast - this->_Myfirst;
-    g_103fc7f8(this);
+    imported_OrphanAll0(this);
     this->_Myend = _Ptr + _Count;
     this->_Mylast = _Ptr + _Size;
     this->_Myfirst = _Ptr;

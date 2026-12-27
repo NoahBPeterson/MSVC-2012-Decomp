@@ -5,9 +5,9 @@
 // _Allocate, _Uninit_copy and rotate out of line, and calls
 // _Container_base0::_Orphan_all and operator delete through their imports.
 #include <cstring>
+#include "imports.h"
 
 // The DLL imports operator delete through its IAT entry.
-extern void (__cdecl *g_103fc9b0)(void *);
 
 void *__cdecl operator new(unsigned);
 
@@ -78,7 +78,7 @@ public:
     template <class _Uty> allocator(const allocator<_Uty> &) {}
     void deallocate(_Ty *_Ptr, unsigned)
     {
-        g_103fc9b0(_Ptr);
+        imported_delete(_Ptr);
     }
 };
 

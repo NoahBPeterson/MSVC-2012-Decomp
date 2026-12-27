@@ -1,5 +1,7 @@
 // build: ltcg /GS
 // The exception filter that has dw20.exe report an internal error.
+#include "watson.h"
+
 struct _EXCEPTION_RECORD {
     unsigned long ExceptionCode;
     unsigned long ExceptionFlags;
@@ -11,9 +13,6 @@ struct _EXCEPTION_POINTERS {
     void *ContextRecord;
 };
 
-struct SecurityAttributes { unsigned length; void *descriptor; int inherit; };
-struct StartupInfo { unsigned size; char field_4[0x40]; };
-struct ProcessInformation { void *process, *thread; unsigned processId, threadId; };
 
 extern "C" {
 __declspec(dllimport) void *__stdcall CreateEventW(SecurityAttributes *, int, int, const wchar_t *);
@@ -38,7 +37,7 @@ __declspec(dllimport) __declspec(noreturn) void __cdecl exit(int);
 void *__cdecl memset(void *, int, unsigned);
 }
 
-const unsigned MAX_PATH = 0x104, TRUNCATE = 0xffffffff;
+const unsigned TRUNCATE = 0xffffffff;
 const unsigned PROCESS_ALL_ACCESS = 0x1fffff, WAIT_ABANDONED = 0x80, WAIT_TIMEOUT = 0x102;
 
 // What the error reporting program, dw20.exe, reads from the memory shared with it.
@@ -73,15 +72,6 @@ struct WatsonShared {
     char field_221c[0x9c9c - 0x221c];
 };
 
-extern void *g_103fba38;                // the event that dw20.exe sets when it is done
-extern void *g_103fba3c;                // the file mapping
-extern WatsonShared *g_103fba40;        // its view
-extern int g_103fba44;                  // the error-reporting mode switch
-extern bool g_103fba48;                 // no type yet
-extern SecurityAttributes g_103fba50;
-extern StartupInfo g_103fba60;
-extern ProcessInformation g_103fbaa4;
-extern unsigned short g_103fbab8[MAX_PATH];    // the path of the error reporting program
 extern wchar_t g_103fbcc0[MAX_PATH];    // its command line
 
 bool __fastcall ErrorReportingDisabled();

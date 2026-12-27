@@ -68,7 +68,11 @@ namespace LegacyActivationShim { namespace Util {
 bool HasNewActivationAPIs();
 long GetMSCOREE(HINSTANCE__ **);
 long GetCLRStrongName(ICLRStrongName **);
-struct RuntimeInfo { ICLRRuntimeInfo *runtime; };
+struct RuntimeInfo {
+    ICLRRuntimeInfo *runtime;
+    unsigned long versionLength;        // the room for the version, then its length
+    unsigned short version[512];
+};
 long GetRuntimeInfo(RuntimeInfo **, const unsigned short *, IStream *, unsigned short *, unsigned long *);
 template<class T> void DoNothingHelper(T &);
 template<class T> void ReleaseHelper(T &);
@@ -105,8 +109,6 @@ public:
 ZeroInitGlobalSpinLock g_runtimeInfoLock;
 extern long g_runtimeInfoIsInitialized;
 extern RuntimeInfo g_runtimeInfo;
-extern unsigned long g_103045a4;
-extern unsigned short g_103045a8[];
 extern ZeroInitGlobalReleaseHolder<RuntimeInfo *> g_hRuntimeInfo;
 long GetCLRRuntimeInfoHelper(ICLRRuntimeInfo **, const unsigned short *, IStream *, unsigned short *, unsigned long *,
                              unsigned short *, unsigned long *);
@@ -118,9 +120,9 @@ long GetRuntimeInfo(RuntimeInfo **out, const unsigned short *version, IStream *s
         ZeroInitGlobalSpinLock::Guard guard(&g_runtimeInfoLock);
         if (!g_runtimeInfoIsInitialized) {
             g_runtimeInfo.runtime = 0;
-            g_103045a4 = 0x200;
-            g_103045a8[0] = 0;
-            hr = GetCLRRuntimeInfoHelper(&g_runtimeInfo.runtime, version, stream, file, size, g_103045a8, &g_103045a4);
+            g_runtimeInfo.versionLength = 0x200;
+            g_runtimeInfo.version[0] = 0;
+            hr = GetCLRRuntimeInfoHelper(&g_runtimeInfo.runtime, version, stream, file, size, g_runtimeInfo.version, &g_runtimeInfo.versionLength);
             if (hr < 0)
                 return hr;
             g_hRuntimeInfo.assigned = false;
