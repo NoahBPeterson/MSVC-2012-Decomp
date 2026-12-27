@@ -17,8 +17,10 @@ the function builds, and
 fails on every new or changed claim unless --forced-proven says they were proven: the pull-request workflow runs c2scope's
 tools/prove_layout.py on them first (docs/acceptance.md). A change that only touches comments (notes on open
 functions) needs no new match. --notes-only says that the caller has seen that; --cleanup that a maintainer allowed it.
+With --cleanup an `exact` function may also become `forced` when all its lines are `conv CALLEE dead=N`: its callee got its
+real parameters, and the original leaves out one that the callee does not read. The proof is asked for as for any other.
 """
-import argparse, json, os, sys, time
+import argparse, json, os, re, sys, time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -27,6 +29,12 @@ import build, check, markers, tables, target
 
 ORDER = {"open": 0, "layout": 1, "forced": 2, "exact": 3}
 STEP, FIRST = 2, 50          # points an open function has to gain over main; the least a first whole body has to reach
+
+
+def only_dropped_arguments(note):
+    """Whether a forced marker's note only says which arguments the original leaves out of a call."""
+    parts = [x.strip() for x in note.split(";")]
+    return all(re.match(r"conv \S+ dead=\d+(,\d+)*$", x) for x in parts)
 
 
 def main():
@@ -129,7 +137,9 @@ def main():
         claims = [va for va, m in sorted(marks.items()) if m[0] == "forced" and full.get(va) != "forced " + m[1]]
         for va, was in sorted(base.items()):
             now = marks.get(va, ("open",))[0]
-            if ORDER[now] < ORDER[was]:
+            if a.cleanup and now == "forced" and was == "exact" and only_dropped_arguments(marks[va][1]):
+                print("0x%08x was exact on main, its callee has its real parameters now: %s" % (va, marks[va][1]))
+            elif ORDER[now] < ORDER[was]:
                 bad.append("0x%08x was %s on main and is %s here" % (va, was, now if va in marks else "gone"))
         new = [va for va, m in marks.items() if ORDER[m[0]] and not ORDER[base.get(va, "open")] and ORDER[true.get(va, "open")] >= ORDER[m[0]]]
         better = [va for va, m in marks.items() if m[0] == true.get(va) and ORDER[base.get(va, "open")] and ORDER[m[0]] > ORDER[base[va]]]
