@@ -77,21 +77,6 @@ protected:
 
 // Unnamed helpers of p2dpc.obj (free functions, __fastcall).
 extern "C" {
-void __fastcall sub_102342d0();
-void __fastcall sub_10234230(Tuple *, unsigned);
-void __fastcall sub_10234380(void *, unsigned);
-void __fastcall sub_102348a0(tagSYM *);
-void __fastcall sub_102349c0(unsigned);
-void __fastcall sub_10234970(unsigned);
-void __fastcall sub_10234a20(tagSYM *);
-void __fastcall sub_10235210(void *, void *, void *);
-void __fastcall sub_10233c40(void *);
-void __fastcall sub_10236600(void *);
-void __fastcall sub_10236440(void *, unsigned);
-void __fastcall sub_10236040(void *, unsigned);
-void __fastcall sub_10236640(void *, void *);
-void __fastcall sub_10236f60(void *, unsigned);
-void __fastcall sub_1022c8a0(void *, void *);
 void __fastcall SbvNextEx(void *, void *);
 void __fastcall SbvTestBit(unsigned, unsigned);
 void __fastcall SymFindEquiv(void *, void *, int, int, void *);

@@ -1,7 +1,7 @@
 #include "fleet/tuple_s016.h"
 
 // Allocate<8, std::map<unsigned, unsigned> > (p2dpc.obj, 0x10226870)
-extern "C" void *sub_10226870();
+void *sub_10226870();
 
 class TupleToHLSLCodeSegLocMap {
 public:

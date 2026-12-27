@@ -8,6 +8,7 @@ struct tagFUNC;
 struct tagPROBEINFO;
 struct tagREGION;
 struct tagBV;
+enum tagMEMPOOL;
 
 // Tuple::kind
 enum {
@@ -20,13 +21,19 @@ enum {
 // Tuple::flags
 enum { TUPLE_IS_INSTR = 1 };
 
+// c2 does not put a plain constructor in line in code that the profile saw rarely. A file whose original has the copy in
+// line there too defines this as __forceinline before it includes the header.
+#ifndef TUPLETYPE_COPY
+#define TUPLETYPE_COPY
+#endif
+
 class TupleType {
 public:
     unsigned bits;                                  // bits 12..16: the base type
     static bool EquivType(const TupleType &a, const TupleType &b);
     unsigned BaseType() const { return (bits >> 12) & 0x1f; }
     TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
+    TUPLETYPE_COPY TupleType(const TupleType &other) : bits(other.bits) {}
     int IsCompatibleWith(TupleType other) const;    // ?IsCompatibleWith@TupleType@@QBEHV1@@Z
 };
 
@@ -135,12 +142,13 @@ public:
     static Tuple *MakeUnaryNoDst(unsigned long opcode, TupleType type, Tuple *t,
                                  void (__fastcall *fn)(Tuple *, Tuple *), Tuple *extra);
     static Tuple *MakeExcept(unsigned long code, TupleType type);
-    static Tuple *Copy(Tuple *t, int pool);
+    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
     static Tuple *AppendSrc(Tuple *t, Tuple *a, Tuple *b);
     static Tuple *__fastcall MakeRegSet(tagBV *bv);
     static Tuple *__fastcall AppendDst(Tuple *a, Tuple *b);
     static void __fastcall RemoveDst(Tuple *a, Tuple *b);
     void set_isGcPtrRef(unsigned char v);
+    void set_wasZeroTripTested(unsigned char v);
     static Tuple *InsertSrc1(Tuple *instr, Tuple *leaf);
     static int IsBeforeTup(Tuple *a, Tuple *b);
     static Tuple *FindAnAdjacentLabel(Tuple *t);
@@ -257,6 +265,17 @@ public:
     static Tuple *ReplaceAndUnlinkDst(Tuple *t, Tuple *a, Tuple *b);
     static Tuple *PrependSrc(Tuple *t, Tuple *a);
     static Tuple *MakePhysReg(unsigned long reg, TupleType type);
+    static Tuple *MakePhysRegTmpReg(unsigned long reg, TupleType type);
+    static Tuple *MakeUserAddr(tagSYMBOL *sym);
+    static Tuple *FindMemRef(Tuple *user, Tuple *use, Tuple **ref);
+    static Tuple *ChangeLeafType(Tuple *leaf, TupleType type);
+    static __int64 FixIval(__int64 value, TupleType type);
+    static Tuple *MakeSymSet(unsigned pas);
+    static Tuple *MakeIntrinsic(unsigned long opcode, TupleType type, Tuple *a, Tuple *b, Tuple *c, Tuple *d, Tuple *e,
+                                unsigned short n, void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
+    static int QueryCallSideEffect(Tuple *call);
+    static int QueryCallSsrSideEffect(tagSYMBOL *callee);
+    static void SetManagedInfoFromTuple(Tuple *to, Tuple *from);
     static Tuple *UnlinkSrc(Tuple *t, Tuple *src);
     static Tuple *ReplaceDst(Tuple *t, Tuple *a, Tuple *b);
     static Tuple *MakeBinary(unsigned long op, TupleType type, Tuple *a, Tuple *b, Tuple *c,

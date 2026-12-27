@@ -9,8 +9,10 @@ struct tagSBVNEXTPOS {
 };
 
 struct callStubInfo {
-    char pad_00[0x50];
-    tagBV *mathIncludes; // 0x50
+    char field_0[0x50];
+    tagBV *mathIncludes;                            // 0x50
+    char field_54[0x28];
+    std::vector<Tuple *, UTCPoolAllocator<8, Tuple *> > *emittedTuples;     // 0x7c
 };
 
 struct MathIncludeEntry {
@@ -18,10 +20,6 @@ struct MathIncludeEntry {
     char pad_04[0x14];
 };
 
-struct DPCState {
-    char pad_00[0x7c];
-    std::vector<Tuple *, UTCPoolAllocator<8, Tuple *> > *emittedTuples; // 0x7c
-};
 
 extern MathIncludeEntry g_102e7684[];
 callStubInfo *__fastcall sub_102342d0();
@@ -38,7 +36,7 @@ public:
     char pad_00[0x0c];
     Tuple *current;     // 0x0c
     char pad_10[0x04];
-    DPCState *state;    // 0x14
+    callStubInfo *state;    // 0x14
     TextBuffer text;    // 0x18
 };
 

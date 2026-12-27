@@ -43,7 +43,7 @@ struct tagFUNC {
     char field_c[0x3c];
     unsigned lineBase;                   // 0x48
 };
-struct ShaderState {
+struct callStubInfo {
     char field_0[0x5c];
     int dwordAddressing;                 // 0x5c
 };
@@ -64,10 +64,10 @@ struct ThreadBlock { char field_0[8]; ThreadState state; };
 __declspec(thread) ThreadBlock tls_0;
 
 int IsDPDebugInfoGenerationEnabled();
-extern "C" ShaderState *sub_102342d0();
-extern "C" Tuple *sub_10234230(Tuple *t, int which);     // the address operand of an intrinsic
-extern "C" int sub_10234a20(tagSYM *sym);                // can the symbol hold an address?
-extern "C" int sub_102378b0(Tuple *t, Tuple *src);       // makes an operand count words
+callStubInfo *sub_102342d0();
+Tuple *sub_10234230(Tuple *t, unsigned which);     // the address operand of an intrinsic
+int sub_10234a20(tagSYM *sym);                // can the symbol hold an address?
+int sub_102378b0(Tuple *t, Tuple *src);       // makes an operand count words
 tagSYM *SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);
 
 // Its body stands in sym/setdef.cpp. It is here because the linked caller keeps the tuple in edx over the call.

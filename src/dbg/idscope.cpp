@@ -1,5 +1,20 @@
 // IdScopeManager methods from dbg.obj.
-#include "dbg.h"
+#include <map>
+#include "pool.h"
+
+struct tagSYMBOL;
+struct tagMOD;
+typedef std::pair<unsigned long, unsigned long> FileLine;
+
+class IdScopeManager {
+    tagMOD *module;
+    char field_4[0x30];
+    std::map<tagSYMBOL *, FileLine, std::less<tagSYMBOL *>,
+             UTCPoolAllocator<4, std::pair<tagSYMBOL *, FileLine> > > sourceLines;          // 0x34
+public:
+    bool IsIdCrossScope(tagMOD *, unsigned long);
+    void SetFuncSourceFileLine(tagSYMBOL *, unsigned long, unsigned long);
+};
 
 struct TypeScope {
     char field_0[0x50];
@@ -25,6 +40,5 @@ bool IdScopeManager::IsIdCrossScope(tagMOD *source, unsigned long id)
 // @ 0x101beb00 exact
 void IdScopeManager::SetFuncSourceFileLine(tagSYMBOL *sym, unsigned long line1, unsigned long line2)
 {
-    struct Pair { tagSYMBOL *sym; unsigned long line1; unsigned long line2; } pair = {sym, line1, line2};
-    map.sub_101be5b0(&pair);
+    sourceLines.insert(std::make_pair(sym, std::make_pair(line1, line2)));
 }

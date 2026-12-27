@@ -24,7 +24,7 @@ struct tagSYM {
 };
 void SymSetSyDef(tagSYM *, Tuple *);
 typedef void (__fastcall *Insert)(Tuple *, Tuple *);
-extern "C" Tuple *sub_10235210(Tuple *, Tuple *, Tuple *, Insert, Tuple *);
+Tuple *sub_10235210(Tuple *, Tuple *, Tuple *, Insert, Tuple *);
 
 static __forceinline bool HasSymbol(Tuple *t)
 {
@@ -98,7 +98,7 @@ static __forceinline void UnlinkDef(Tuple *src)
     }
 }
 CHECKED_READ(line)
-// @ 0x1022c260 forced 0,1,2,3,4,5,6,7,8~,10,11,12,13,14,15,16,17,18,19,20,21,22,23,9,24,25; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv @sub_10235210@20 dead=0
+// @ 0x1022c260 forced 0,1,2,3,4,5,6,7,8~,10,11,12,13,14,15,16,17,18,19,20,21,22,23,9,24,25; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?sub_10235210@@YIPAVTuple@@PAV1@00P6IX00@Z0@Z dead=0
 void CleanupEHStates(tagFUNC *func)
 {
     Tuple *end = func->blocks->last->last;

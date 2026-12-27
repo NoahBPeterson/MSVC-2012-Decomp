@@ -1,9 +1,6 @@
 // build: ltcg /Ob1
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
-// The shared Tuple layout declares Copy's pool as int; its public type is tagMEMPOOL.
-#define Copy(tupleArg, poolArg) Copy(tupleArg, tagMEMPOOL pool)
 #include "tuple.h"
-#undef Copy
 #include "lur.h"
 #include "sym.h"
 

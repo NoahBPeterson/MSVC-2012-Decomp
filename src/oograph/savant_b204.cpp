@@ -47,26 +47,56 @@ struct tagMOD {
     tagOOHASH *typeHash;            // +0x328
 };
 
+struct tagGRAPHNODE;
+struct tagOONODE {                  // begins with a tagGRAPHNODE
+    char field_0[0x20];
+    unsigned token;                 // +0x20
+};
 struct tagGRAPH {
-    char field_0[0x34];
-    void *root;                     // +0x34
+    tagGRAPHNODE *first, *last;     // +0x00
+    unsigned nodes, edges, pool, nodeSize, edgeSize;
+    void *freeNodes, *freeEdges;    // +0x1c
+    char field_24[0x10];
+    tagOONODE *root;                // +0x34
+    tagOOHASH *hash;                // +0x38
 };
 struct tagOOHASH {
     tagOONODE *buckets[1000];
     tagGRAPH *graph;                // +0xfa0
 };
 
-tagOOHASH *__fastcall sub_1013dae0();
-// The linked ooCreateGraph (0x1013dae0) reads nothing of its argument: defining it here keeps the call
-// and lets the link drop the argument, as it did in the original.
-__declspec(noinline) tagOOHASH *__fastcall ooCreateGraph(int)
-{
-    return sub_1013dae0();
-}
-void __fastcall sub_1013c750(tagOOHASH *graph, tagCILMETASCOPE *scope, unsigned token);
+char *__fastcall getmem(unsigned pool, unsigned size);
+tagGRAPHNODE *__fastcall GrAllocNode(tagGRAPH *);
+tagGRAPHNODE *__fastcall GrInsertNode(tagGRAPH *, tagGRAPHNODE *);
+tagOONODE *__fastcall sub_1013c750(tagOOHASH *graph, tagCILMETASCOPE *scope, unsigned token);
 void __fastcall sub_1013d940(tagGRAPH *graph);
-void __fastcall sub_1013d8d0(void *node, int a, int b);
+void __fastcall sub_1013d8d0(tagOONODE *node, int a, int b);
 void __fastcall assert(const unsigned short *text, int line);
+
+// @ 0x1013dae0 exact
+tagOOHASH *__fastcall ooCreateGraph(int)
+{
+    tagGRAPH *graph = (tagGRAPH *)getmem(4, sizeof(tagGRAPH));
+    graph->first = 0;
+    graph->last = 0;
+    graph->nodes = 0;
+    graph->edges = 0;
+    graph->pool = 4;
+    graph->nodeSize = 0x38;
+    graph->edgeSize = 0x10;
+    graph->freeNodes = 0;
+    graph->freeEdges = 0;
+    tagOOHASH *hash = (tagOOHASH *)getmem(4, sizeof(tagOOHASH));
+    for (unsigned i = 0; i < 1000; ++i)
+        hash->buckets[i] = 0;
+    graph->hash = hash;
+    hash->graph = graph;
+    tagOONODE *root = (tagOONODE *)GrAllocNode(graph);
+    GrInsertNode(graph, (tagGRAPHNODE *)root);
+    graph->root = root;
+    root->token = 0;
+    return hash;
+}
 
 // Builds the inheritance graph of a module: for every type the metadata interface enumerates, the
 // type and its base types become nodes of the graph.

@@ -2,6 +2,7 @@
 // The in-memory IStream that collects the bytes of the generated debug information.
 struct IStream;
 struct _GUID { unsigned long a, b, c; unsigned char d[8]; };
+union _LARGE_INTEGER;
 struct tagSTATSTG {
     char fill0[4];
     unsigned long type;            // +4
@@ -26,11 +27,15 @@ struct CMemoryIStream {
     virtual unsigned long __stdcall Release();
     virtual long __stdcall Read(void *, unsigned long, unsigned long *);
     virtual long __stdcall Write(const void *, unsigned long, unsigned long *);
+    virtual long __stdcall Seek(_LARGE_INTEGER, unsigned long, _ULARGE_INTEGER *);
+    virtual long __stdcall SetSize(_ULARGE_INTEGER);
+    virtual long __stdcall CopyTo(IStream *, _ULARGE_INTEGER, _ULARGE_INTEGER *, _ULARGE_INTEGER *);
     virtual long __stdcall Commit(unsigned long);
     virtual long __stdcall Revert();
+    virtual long __stdcall LockRegion(_ULARGE_INTEGER, _ULARGE_INTEGER, unsigned long);
+    virtual long __stdcall UnlockRegion(_ULARGE_INTEGER, _ULARGE_INTEGER, unsigned long);
     virtual long __stdcall Stat(tagSTATSTG *, unsigned long);
     virtual long __stdcall Clone(IStream **);
-    virtual long __stdcall SetSize(_ULARGE_INTEGER);
 
     unsigned size;                 // +4: bytes in the buffer
     char *data;                    // +8: the buffer
@@ -53,6 +58,11 @@ long __stdcall CMemoryIStream::Clone(IStream **out)
 
 // @ 0x10240330 exact
 long __stdcall CMemoryIStream::Revert() { return 0x80004001; }
+
+// The linker keeps one copy of these three and XObjHandler6::Init (com_stubs.cpp).
+long CMemoryIStream::CopyTo(IStream *, _ULARGE_INTEGER, _ULARGE_INTEGER *, _ULARGE_INTEGER *) { return 0x80004001; }
+long CMemoryIStream::LockRegion(_ULARGE_INTEGER, _ULARGE_INTEGER, unsigned long) { return 0x80004001; }
+long CMemoryIStream::UnlockRegion(_ULARGE_INTEGER, _ULARGE_INTEGER, unsigned long) { return 0x80004001; }
 
 // @ 0x102403f0 exact
 long __stdcall CMemoryIStream::SetSize(_ULARGE_INTEGER) { return 0x80004001; }

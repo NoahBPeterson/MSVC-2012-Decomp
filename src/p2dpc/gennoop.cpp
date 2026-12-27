@@ -18,7 +18,7 @@ struct CompileUnit {
     Table *table;   // 0x8c
 };
 
-void *__fastcall sub_102342d0();
+struct callStubInfo *__fastcall sub_102342d0();
 
 struct DPCCodeEmitter {
     int pad[0xd8 / 4];

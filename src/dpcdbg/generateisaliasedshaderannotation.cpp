@@ -60,8 +60,8 @@ public:
     void GenerateIsAliasedShaderAnnotation();
 };
 }
-struct DPCState { char field_0[0x20]; int aliased; };
-extern "C" DPCState *__fastcall sub_102342d0();
+struct callStubInfo { char field_0[0x20]; int aliased; };
+callStubInfo *__fastcall sub_102342d0();
 namespace DebugInfoClasses {
 // @ 0x1023ed90 exact
 void CDPCDbgInfoGenerator::GenerateIsAliasedShaderAnnotation()

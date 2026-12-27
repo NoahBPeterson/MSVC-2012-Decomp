@@ -52,7 +52,7 @@ struct PDB {
     virtual int Close();
     __declspec(dllimport) static int __cdecl OpenEx2W(const unsigned short *, const char *, long, long *, unsigned short *, unsigned, PDB **);
 };
-extern "C" unsigned short *__fastcall sub_1023f680();
+unsigned short *__fastcall sub_1023f680();
 extern "C" __declspec(dllimport) int __cdecl _wunlink(const unsigned short *);
 namespace DebugInfoClasses {
 class HLSLDbgInfo {

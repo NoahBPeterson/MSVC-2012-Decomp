@@ -4,6 +4,7 @@
 // in index order, or the start of a walk when `restart`.
 #include <string.h>
 struct tagCOFF_PHYSSECT;
+struct tagCOFF_VIRTSECT;
 struct tagSYMKEYLIST;
 struct tagTUPLIST;
 char *getmem(unsigned, unsigned);
@@ -121,3 +122,4 @@ T *BTree<Pool, T>::Foreach(bool restart)
 }
 
 template tagCOFF_PHYSSECT *BTree<10, tagCOFF_PHYSSECT>::Foreach(bool);
+template tagCOFF_VIRTSECT *BTree<10, tagCOFF_VIRTSECT>::Foreach(bool);       // the linker keeps one copy of the two

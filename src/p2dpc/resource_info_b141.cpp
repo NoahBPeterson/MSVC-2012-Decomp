@@ -7,7 +7,7 @@
 
 struct tagBV { void *head; signed char pool; };
 enum tagMEMPOOL { Permanent };
-struct ShaderState {
+struct callStubInfo {
     char field_0[0x10];
     unsigned threads[3];                 // 0x10
     unsigned field_1c, field_20;
@@ -25,8 +25,8 @@ struct ptrInfo {
 typedef std::map<unsigned, ptrInfo, std::less<unsigned>,
                  UTCPoolAllocator<0, std::pair<unsigned, ptrInfo> > > TagMap;
 
-ShaderState *sub_102342d0();
-unsigned sub_10234380(Tuple *t, Tuple *src, Tuple **def);
+callStubInfo *sub_102342d0();
+int sub_10234380(Tuple *t, Tuple *src, Tuple **def);
 tagSYM *sub_10234300(unsigned tag, TagMap *map);
 tagSYM *sub_10230390();
 tagBV *BvAllocPbv(tagMEMPOOL);
@@ -37,7 +37,7 @@ __declspec(noreturn) void assert(const unsigned short *file, int line);
 void sub_10236360(Tuple *t)
 {
     unsigned args[5];
-    ShaderState *state = sub_102342d0();
+    callStubInfo *state = sub_102342d0();
     unsigned n = 0;
     for (Tuple *src = t->src; src; src = src->next) {
         Tuple *def = 0;
@@ -71,7 +71,7 @@ void sub_10236360(Tuple *t)
 tagSYM *sub_10236440(Tuple *t, int define, TagMap *map)
 {
     unsigned args[5];
-    ShaderState *state = sub_102342d0();
+    callStubInfo *state = sub_102342d0();
     unsigned n = 0;
     for (Tuple *src = t->src; src; ) {
         Tuple *next = src->next;

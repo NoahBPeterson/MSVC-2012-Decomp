@@ -32,7 +32,7 @@ typedef std::map<unsigned, unsigned, std::less<unsigned>,
                  UTCPoolAllocator<0, std::pair<unsigned, unsigned> > > TagMap;
 
 
-struct ShaderState {
+struct callStubInfo {
     char field_0[0x1c];
     int field_1c;
     int numberedBuffers;                 // 0x20
@@ -46,16 +46,16 @@ struct ShaderState {
 };
 
 template <int N, class T> T *__fastcall Allocate();
-ShaderState *sub_102342d0();
+callStubInfo *sub_102342d0();
 int IsDPDebugInfoGenerationEnabled();
-extern "C" void sub_1022c1f0(Tuple *operand);
-extern "C" tagSYM *sub_10236040(Tuple *t, int create, TagInfoMap *tags);
-extern "C" void sub_10236160(Tuple *t, TagMap *tags);
-extern "C" void sub_102361d0(Tuple *t);
-extern "C" void sub_10236310(Tuple *t);
-extern "C" void sub_10236360(Tuple *t);
-extern "C" tagSYM *sub_10236440(Tuple *t, int create, TagInfoMap *tags);
-extern "C" void sub_10236640(tagSYM *sym, Tuple *t);
+void sub_1022c1f0(Tuple *operand);
+tagSYM *sub_10236040(Tuple *t, int create, TagInfoMap *tags);
+void sub_10236160(Tuple *t, TagMap *tags);
+void sub_102361d0(Tuple *t);
+void sub_10236310(Tuple *t);
+void sub_10236360(Tuple *t);
+tagSYM *sub_10236440(Tuple *t, int create, TagInfoMap *tags);
+void sub_10236640(tagSYM *sym, Tuple *t);
 
 // @ 0x1022cb00 forced frame align on; reg t322 edx; prio tagInfo first; reg tagInfo ebx
 // Collects the buffer intrinsics of the stub into the two tag maps and reports static

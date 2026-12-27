@@ -18,8 +18,8 @@ struct IBlob {
     virtual void *__stdcall GetBufferPointer();
     virtual unsigned long __stdcall GetBufferSize();
 };
-struct DPCState { char field_0[0x58]; IBlob *shader; };
-extern "C" DPCState *__fastcall sub_102342d0();
+struct callStubInfo { char field_0[0x58]; IBlob *shader; };
+callStubInfo *__fastcall sub_102342d0();
 class rwlock;
 extern rwlock *global_symtab_lock;
 struct D3DCompilerBlobFuncsHandle {

@@ -44,7 +44,7 @@ struct tagLINERANGE {
     void *field_1c;
 };
 tagLINERANGE *LinVirtualToLineRange(unsigned long);
-extern "C" int sub_10234800(Tuple *);
+int sub_10234800(Tuple *);
 extern TupleType g_103fa5a4;
 extern __declspec(thread) unsigned tls_dcbc;        // the line that new tuples get
 extern __declspec(thread) unsigned tls_dcc0;        // its value before
@@ -75,7 +75,7 @@ static __forceinline Tuple *PrecedingMarker(Tuple *p, Tuple *t)
 }
 
 // @ 0x10234540 forced conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0
-extern "C" void sub_10234540(tagFUNC *func)
+void sub_10234540(tagFUNC *func)
 {
     Tuple *end = func->graph->last->last;
     Tuple *next;

@@ -1,7 +1,7 @@
 // How many extra entries an intrinsic of the DPC runtime adds to its block's count (sub_10236580 sums them up in the
 // emitter state's table at +0x88, and sub_10233c40 reads that table).
 // @ 0x10233e10 exact
-extern "C" unsigned sub_10233e10(unsigned short intrinsic)
+unsigned sub_10233e10(unsigned short intrinsic)
 {
     unsigned count = 0;
     switch (intrinsic) {

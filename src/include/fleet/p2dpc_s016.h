@@ -21,7 +21,7 @@ struct tagSYM {
 
 // Strings / constants with no public name, identified by their address.
 
-struct DPCState;
+struct callStubInfo;
 
 class DPCCodeEmitter {
 public:
@@ -36,7 +36,7 @@ public:
     char pad_0[0xc];
     Tuple *current;                            // 0xc: the tuple being emitted
     char pad_10[4];
-    DPCState *state;                           // 0x14
+    callStubInfo *state;                           // 0x14
     TextBuffer text;                           // 0x18
     char pad_19[0xaf];                         // to 0xc8
     unsigned c8;                               // 0xc8
@@ -81,7 +81,7 @@ protected:
     template <int N> void GenReadWrite(int a, unsigned int b, const ptrInfo &pi, Tuple *t);
 };
 
-struct DPCState {
+struct callStubInfo {
     char pad[0x7c];
     std::vector<Tuple *, UTCPoolAllocator<7, Tuple *> > *disabledRules; // 0x7c
 };

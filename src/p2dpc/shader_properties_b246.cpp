@@ -74,7 +74,7 @@ public:
 }
 typedef std::_Tree<std::_Tmap_traits<unsigned, ptrInfo, std::less<unsigned>,
                    UTCPoolAllocator<0, std::pair<unsigned, ptrInfo> >, false> > TagInfoMap;
-struct ShaderState {
+struct callStubInfo {
     char field_0[0x20];
     int numberedBuffers;                 // 0x20
     char field_24[0x28];
@@ -82,7 +82,7 @@ struct ShaderState {
     int field_50;
     TagInfoMap *tagInfo;                 // 0x54
 };
-ShaderState *sub_102342d0();
+callStubInfo *sub_102342d0();
 
 struct GUID;
 struct ID3D10Blob {
@@ -140,7 +140,8 @@ public:
 };
 extern SingletonPtr<D3DCompilerHandle *, global_symtab_lock, InitD3DCompilerHandle> d3dCompilerHandle;
 
-class ShaderDescriptor {
+struct ShaderDescriptor {
+private:
     char field_0[0x1c];
     unsigned flags;                      // 0x1c
     unsigned bufferCount;                // 0x20

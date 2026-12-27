@@ -1,11 +1,11 @@
 #include "imeta_internal.h"
 
-IMDInternalImport *sub_1013ca50(tagCILMETASCOPE *scope, unsigned long module);
+IMetaDataImport2 *sub_1013ca50(tagCILMETASCOPE *scope, unsigned long module);
 
 // @ 0x1013d380 exact
 unsigned long IMetaGetTypeDefFlags(tagCILMETASCOPE *scope, unsigned long module, unsigned token)
 {
-    IMDInternalImport *importer = sub_1013ca50(scope, module);
+    IMetaDataImport2 *importer = sub_1013ca50(scope, module);
     unsigned long flags = 0;
     importer->GetTypeDefProps(token, 0, 0, 0, &flags, 0);
     return flags;

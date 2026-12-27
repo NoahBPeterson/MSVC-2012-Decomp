@@ -16,14 +16,14 @@ namespace std {
         void push_back(const T &);
     };
 }
-struct EmissionInfo {
+struct callStubInfo {
     char pad[0x24];
     tagSYM *field_24;                     // 0x24
     char pad_28[0x54];
     std::vector<Tuple *, UTCPoolAllocator<8, Tuple *> > *lines; // 0x7c
 };
-extern "C" EmissionInfo *sub_102342d0();
-extern "C" int sub_102348a0(tagSYM *);
+callStubInfo *sub_102342d0();
+int sub_102348a0(tagSYM *);
 void assert(const unsigned short *, int);
 
 extern TupleType g_103fa598;
@@ -40,7 +40,7 @@ protected:
     char pad[0xc];
     Tuple *current;
     int field_10;                         // 0x10
-    EmissionInfo *info;
+    callStubInfo *info;
     TextBuffer buf;                       // 0x18
     char pad_dc[0x1c];
     int field_f8;                         // 0xf8

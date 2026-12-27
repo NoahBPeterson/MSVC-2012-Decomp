@@ -1,4 +1,6 @@
+// build: /Zc:wchar_t-
 // Looks a file name up in a list of renamed files.
+#include <stddef.h>
 struct tagFILENAMEMAP {
     tagFILENAMEMAP *next;
     const wchar_t *from;

@@ -1,9 +1,13 @@
 // build: ltcg
 // std::_Uninit_copy for vector<unsigned long, UTCPoolAllocator<8, unsigned long> > from dbg.obj.
-// The std pieces are hand-declared so the vector iterator's operator!= stays out of line;
-// the construct target is the shared address 0x100f2610, declared __stdcall so the caller
-// pushes both arguments and the callee pops them.
-#include "pool.h"
+// The std pieces are hand-declared so the vector iterator's operator!= stays out of line. The allocator's construct
+// is out of line too, in another file, and does not read `this`: the original leaves it out of the call.
+
+template<class T> class UTCPoolAllocatorBase {
+public:
+    template<class U> void construct(T *const p, U &&value) const;
+};
+template<int Pool, class T> class UTCPoolAllocator : public UTCPoolAllocatorBase<T> {};
 
 namespace std {
 
@@ -54,30 +58,20 @@ public:
 
 struct _Nonscalar_ptr_iterator_tag {};
 
-template <class _Alloc> struct _Wrap_alloc {};
-
-template <class _InIt, class _FwdIt, class _Alloc>
-_FwdIt _Uninit_copy(_InIt _First, _InIt _Last, _FwdIt _Dest,
-    _Wrap_alloc<_Alloc> &_Al, _Nonscalar_ptr_iterator_tag);
-
-}
-
-void __stdcall sub_100f2610(unsigned long *dest, const unsigned long &value);
-
-namespace std {
+template <class _Alloc> struct _Wrap_alloc : _Alloc {};
 
 template <class _InIt, class _FwdIt, class _Alloc>
 _FwdIt _Uninit_copy(_InIt _First, _InIt _Last, _FwdIt _Dest,
     _Wrap_alloc<_Alloc> &_Al, _Nonscalar_ptr_iterator_tag)
 {   // copy [_First, _Last) to raw _Dest, construct each element
     for (; _First != _Last; ++_Dest, ++_First)
-        sub_100f2610(_Dest, *_First);
+        _Al.construct(_Dest, *_First);
     return _Dest;
 }
 
 typedef _Vector_iterator<_Vector_val<_Simple_types<unsigned long> > > ULongIt;
 
-// @ 0x1018be70 forced counts entry=1000 bi@9.0=0:0:0 fill; speed off
+// @ 0x1018be70 forced counts entry=1000 bi@9.0=0:0:0 fill; speed off; conv ??$construct@AAK@?$UTCPoolAllocatorBase@K@@QBEXQAKAAK@Z dead=0
 template unsigned long *_Uninit_copy<ULongIt, unsigned long *, UTCPoolAllocator<8, unsigned long> >(
     ULongIt, ULongIt, unsigned long *, _Wrap_alloc<UTCPoolAllocator<8, unsigned long> > &,
     _Nonscalar_ptr_iterator_tag);

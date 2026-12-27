@@ -1,10 +1,7 @@
 // build: ltcg /Ob1
 // MscCxxIntrin (misc.obj): lowers the intrinsics 0x737..0x73b, the pointer conversions of C++ class hierarchies.
 enum tagMEMPOOL { };
-// tuple.h declares Tuple::Copy with an int; the public name has tagMEMPOOL there.
-#define Copy(tuple, pool) Copy(Tuple *t, tagMEMPOOL memoryPool)
 #include "tuple.h"
-#undef Copy
 #include "accessors.h"
 
 struct tagSYM {

@@ -1,10 +1,7 @@
 // build: ltcg
 // Putting a global register back into memory over the part of the function it was given.
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
-// The shared Tuple layout declares Copy's pool as int; its public type is tagMEMPOOL.
-#define Copy(tupleArg, poolArg) Copy(tupleArg, tagMEMPOOL pool)
 #include "tuple.h"
-#undef Copy
 #include "accessors.h"
 
 CHECKED_READ(field_28)

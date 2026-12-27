@@ -15,7 +15,14 @@ struct CatchInfo {
     char field_0[0x3c];
     CatchFlags *handler;
 };
-template<class T> T *MscListGetTail(T *);
+// The last one of a list. The linker keeps one copy for all types.
+template<class T> T *MscListGetTail(T *list)
+{
+    T *tail = 0;
+    for (; list; list = list->next)
+        tail = list;
+    return tail;
+}
 char *getmem(unsigned, unsigned);
 unsigned char SbvTestBit(tagBV *, unsigned long);
 void SbvOr(tagBV *dst, tagBV *src);
@@ -197,6 +204,12 @@ void PropagateThrownTypesVisitor::VisitRoot(CppEHRegionNode *node)
     VisitNodeHelperWithChange(node);
 }
 
+// The linker keeps one copy of this and of VisitRoot.
+void PropagateThrownTypesVisitor::VisitCatch(CppEHRegionNode *node)
+{
+    VisitNodeHelperWithChange(node);
+}
+
 // @ 0x10138850 exact
 void PropagateThrownTypesVisitor::VisitNodeHelperWithChange(CppEHRegionNode *node)
 {
@@ -206,6 +219,16 @@ void PropagateThrownTypesVisitor::VisitNodeHelperWithChange(CppEHRegionNode *nod
 
 // @ 0x10138ac0 exact
 void PropagateInFlightThrownTypesVisitor::VisitTry(CppEHRegionNode *node)
+{
+    VisitNodeHelper(node);
+}
+
+// The linker keeps one copy of these two and VisitTry.
+void PropagateInFlightThrownTypesVisitor::VisitRoot(CppEHRegionNode *node)
+{
+    VisitNodeHelper(node);
+}
+void PropagateInFlightThrownTypesVisitor::VisitCatch(CppEHRegionNode *node)
 {
     VisitNodeHelper(node);
 }

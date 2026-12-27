@@ -5,7 +5,7 @@ __declspec(noreturn) void assert(const unsigned short *, int);
 __declspec(noreturn) void __cdecl fatal(int, ...);
 extern int g_103f9990;
 long __stdcall GetAssemblyRefForMSCORLIB(IMetaDataEmit *, unsigned *);
-IMDInternalImport *sub_1013ca50(tagCILMETASCOPE *, unsigned long);
+IMetaDataImport2 *sub_1013ca50(tagCILMETASCOPE *, unsigned long);
 
 // @ 0x1013ca10 exact
 int IMetaTypeHasCCTor(tagCILMETASCOPE *scope, int module, unsigned type)

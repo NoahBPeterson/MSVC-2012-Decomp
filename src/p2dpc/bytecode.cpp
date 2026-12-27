@@ -1,6 +1,8 @@
 // HLSL bytecode emission for a function.
+struct tagSYMBOL;
+struct DATABUF;
 struct tagFUNC {
-    void *field_0;
+    tagSYMBOL *symbol;
 };
 
 // The blob interface by vtable slot (cf. VObj in shader.cpp).
@@ -12,13 +14,13 @@ struct Blob {
     virtual unsigned __stdcall v4();
 };
 
-struct GetterResult {
+struct callStubInfo {
     char pad_0[0x58];
     Blob *field_58;
 };
-extern "C" GetterResult *__fastcall sub_102342d0();
-extern "C" void *__fastcall sub_10236f60(void *a, unsigned b);
-extern "C" void __fastcall sub_1022c8a0(void *a, void *b);
+callStubInfo *__fastcall sub_102342d0();
+DATABUF *__fastcall sub_10236f60(tagSYMBOL *sym, int size);
+void __fastcall sub_1022c8a0(tagSYMBOL *sym, DATABUF *buffer);
 extern "C" void __fastcall DbgEmitDebugInfo(tagFUNC *func);
 
 void __fastcall DPCGenerateDebugInfoForFunc(tagFUNC *func);
@@ -45,18 +47,18 @@ public:
 void __fastcall WriteHLSLByteCode(tagFUNC *func)
 {
     DPCGenerateDebugInfoForFunc(func);
-    void *funcField0;
+    tagSYMBOL *symbol;
     Blob *blob = sub_102342d0()->field_58;
     unsigned blobSize = blob->v4();
     ShaderDescriptor *desc = ShaderDescriptor::CreateDescriptor();
     void *buffer = blob->v3();
-    funcField0 = func->field_0;
+    symbol = func->symbol;
     unsigned size = ShaderDescriptor::GetDescriptorSize(desc->field_20);
-    DATABUF *buf = (DATABUF *)sub_10236f60(funcField0, size + blobSize);
+    DATABUF *buf = sub_10236f60(symbol, size + blobSize);
     buf->Write((const char *)desc, ShaderDescriptor::GetDescriptorSize(desc->field_20));
     buf->Write((const char *)buffer, blobSize);
     DbgEmitDebugInfo(func);
-    sub_1022c8a0(funcField0, buf);
+    sub_1022c8a0(symbol, buf);
     blob->v2();
     tls_1158c = 0;
     tls_11590 = 0;

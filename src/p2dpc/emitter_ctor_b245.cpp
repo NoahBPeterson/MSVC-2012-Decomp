@@ -50,7 +50,7 @@ template<> __declspec(noinline) bool AnyIterator::operator!=(const AnyIterator &
     return _Ptr != other._Ptr;
 }
 template<> std::_Tree_unchecked_const_iterator<TagVal> &std::_Tree_unchecked_const_iterator<TagVal>::operator++();
-struct StubState {
+struct callStubInfo {
     char field_0[0x3c];
     unsigned bufferCount;                // 0x3c
     char field_40[0x14];
@@ -63,7 +63,7 @@ struct StubState {
     int field_80;
     Tuple *current;                      // 0x84
 };
-StubState *sub_102342d0();
+callStubInfo *sub_102342d0();
 int IsDPDebugInfoGenerationEnabled();
 int IsDPDebugCodegen();
 char *getmem(unsigned, unsigned);
@@ -101,7 +101,7 @@ protected:
     tagFUNC *func;                       // 0x8
     Tuple *current;                      // 0xc
     TagMap *infos;                       // 0x10
-    StubState *state;                    // 0x14
+    callStubInfo *state;                    // 0x14
     TextBuffer text;                     // 0x18
     unsigned bufferCount;                // 0xd8
     void *flow;                          // 0xdc
@@ -120,7 +120,7 @@ DPCCodeEmitter::DPCCodeEmitter(tagFUNC *f)
 {
     func = f;
     current = f->graph->first->first;
-    StubState *stub = sub_102342d0();
+    callStubInfo *stub = sub_102342d0();
     state = stub;
     infos = stub->infos;
     if (IsDPDebugInfoGenerationEnabled()) {

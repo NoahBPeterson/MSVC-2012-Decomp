@@ -15,6 +15,14 @@ int CgiGcpuMemcpyAlignedStringWorthIt(Tuple *, Tuple *[], int, unsigned __int64,
     return 0;
 }
 
+// The same answer for memset. The linker keeps one copy of the two.
+int CgiGcpuMemsetAlignedStringWorthIt(Tuple *, Tuple *[], int, unsigned __int64, int align)
+{
+    if (!align || align < 4)
+        return 0;
+    return 0;
+}
+
 // @ 0x101af0e0 forced 0,1,3,2
 int CgiGcpuMemcpyToLoopWorthIt(Tuple *, Tuple *[], int count, unsigned __int64, int, int)
 {

@@ -43,6 +43,12 @@ bool CallGraphPass::UnRegisterCallGraphSolver(CallGraphSolver *solver)
     return false;
 }
 
+// The linker keeps one copy of this and of Tuple::get_kind.
+bool CallGraphSolver::IsEnabled()
+{
+    return enabled;
+}
+
 // @ 0x10137ff0 forced 0,1,2,6,7,8,3,4,5,9,10; counts entry=1000 bi@17.0=0:0:0 fill; speed off; reg node edi; reg link esi
 void CallGraphPass::Finalize()
 {

@@ -13,3 +13,4 @@ void __thiscall DPCCodeEmitter::TextBuffer::Append(T v)
 }
 
 template void __thiscall DPCCodeEmitter::TextBuffer::Append<char *>(char *v);
+template void DPCCodeEmitter::TextBuffer::Append<const char *>(const char *v);        // the linker keeps one copy of the two

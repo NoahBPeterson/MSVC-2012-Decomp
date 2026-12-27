@@ -69,7 +69,7 @@ namespace std {
         void push_back(const T &);
     };
 }
-struct EmissionInfo {
+struct callStubInfo {
     char pad[0x24];
     tagSYM *field_24;                     // 0x24
     char pad_28[0xc];
@@ -77,7 +77,7 @@ struct EmissionInfo {
     char pad_38[0x44];
     std::vector<Tuple *, UTCPoolAllocator<8, Tuple *> > *lines; // 0x7c
 };
-extern "C" EmissionInfo *sub_102342d0();
+callStubInfo *sub_102342d0();
 extern TupleType g_103fa598;
 
 class DPCCodeEmitter {
@@ -92,7 +92,7 @@ protected:
     char pad[0xc];
     Tuple *current;
     int field_10;                         // 0x10
-    EmissionInfo *info;
+    callStubInfo *info;
     TextBuffer buf;                       // 0x18
     char field_dc[12];
     int field_e8;

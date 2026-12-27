@@ -1,26 +1,25 @@
+// build: ltcg
 // std::_Uninit_move for vector<unsigned long, UTCPoolAllocator<4, unsigned long> > from threadpool.obj.
-// The allocator's construct is out of line and does not read `this`, so the original leaves ecx as it
-// finds it. It is named by its address (0x100f2610, UTCPoolAllocatorBase<T>::construct).
+// The allocator's construct is out of line and does not read `this`: the whole-program link leaves it out of the call.
+#include <new>
 
-template<int Pool, class T> class UTCPoolAllocator;
+template<class T> class UTCPoolAllocatorBase {
+public:
+    template<class U> __declspec(noinline) void construct(T *const p, U &&value) const { ::new ((void *)p) T((U &&)value); }
+};
+template<int Pool, class T> class UTCPoolAllocator : public UTCPoolAllocatorBase<T> {};
 
 namespace std {
 
 struct _Nonscalar_ptr_iterator_tag {};
 
-template<class _Alloc> struct _Wrap_alloc {};
-
-}
-
-void __stdcall sub_100f2610(unsigned long *dest, const unsigned long &value);
-
-namespace std {
+template<class _Alloc> struct _Wrap_alloc : _Alloc {};
 
 template<class _InIt, class _FwdIt, class _Alloc, class _Valty>
 _FwdIt _Uninit_move(_InIt _First, _InIt _Last, _FwdIt _Dest, _Wrap_alloc<_Alloc> &_Al, _Valty *, _Nonscalar_ptr_iterator_tag)
 {
     for (; _First != _Last; ++_Dest, ++_First)
-        sub_100f2610(_Dest, *(_First));
+        _Al.construct(_Dest, *_First);
     return _Dest;
 }
 

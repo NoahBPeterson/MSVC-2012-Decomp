@@ -16,11 +16,11 @@ struct ptrInfo {
     char pad[0x14];
     tagSYM *sym;
 };
-struct DPCState {
+struct callStubInfo {
     char pad[0x20];
     int numberedBuffers;
 };
-DPCState *sub_102342d0();
+callStubInfo *sub_102342d0();
 
 // Keep the predicate visible to LTCG: it preserves the symbol in ecx for UseArray.
 __declspec(noinline) int sub_102348a0(tagSYM *s)

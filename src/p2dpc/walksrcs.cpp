@@ -34,12 +34,12 @@ public:
     Tuple *src, *dst;
     bool HasSymbol() const { return ((1u << kind) & 6) != 0; }
 };
-struct ShaderState {
+struct callStubInfo {
     char pad[0x8c];
     tagSYM *field_8c;                    // 0x8c
 };
-extern "C" ShaderState *sub_102342d0();
-extern "C" int sub_10234a50(Tuple *);
+callStubInfo *sub_102342d0();
+int sub_10234a50(Tuple *);
 
 // Whether one of the operands is the address of a symbol.
 static __forceinline int HasAddress(Tuple *operand)

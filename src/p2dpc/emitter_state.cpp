@@ -8,7 +8,7 @@ template<int Pool, class T> T *Allocate();
 extern __declspec(thread) callStubInfo *tls_1158c;
 
 // @ 0x102342d0 exact
-extern "C" callStubInfo *sub_102342d0()
+callStubInfo *sub_102342d0()
 {
     if (!tls_1158c)
         tls_1158c = Allocate<0, callStubInfo>();
@@ -16,7 +16,7 @@ extern "C" callStubInfo *sub_102342d0()
 }
 
 // @ 0x10233c40 exact
-extern "C" unsigned sub_10233c40(unsigned block)
+unsigned sub_10233c40(unsigned block)
 {
     callStubInfo *info = sub_102342d0();
     unsigned count = 0;

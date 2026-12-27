@@ -1,9 +1,9 @@
 // build: ltcg
-struct Context {
+struct callStubInfo {
     char pad[0x1c];
     unsigned field_1c;
 };
-extern "C" Context *sub_102342d0();
+callStubInfo *sub_102342d0();
 
 class Tuple {
 public:
@@ -24,7 +24,7 @@ struct tagLOOP {
     tagBLOCK *first, *last;
 };
 
-extern "C" __declspec(noinline) int sub_10234800(Tuple *t)
+__declspec(noinline) int sub_10234800(Tuple *t)
 {
     int result = 0;
     if (t->kind == 0x12) {

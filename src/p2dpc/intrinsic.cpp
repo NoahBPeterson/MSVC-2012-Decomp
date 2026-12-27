@@ -10,12 +10,12 @@ struct IntrinsicAttrs {
 };
 extern IntrinsicAttrs Intrin_attrs[];
 
-extern "C" __declspec(noinline) int __fastcall sub_102347e0(unsigned short op)
+__declspec(noinline) int __fastcall sub_102347e0(unsigned short op)
 {
     return (Intrin_attrs[op].flags & 0xf) == 9;
 }
 
-extern "C" __declspec(noinline) int __fastcall sub_102348f0(unsigned short op)
+__declspec(noinline) int __fastcall sub_102348f0(unsigned short op)
 {
     unsigned cls = Intrin_attrs[op].flags & 0xf;
     return cls == 0xa || cls == 0xb;

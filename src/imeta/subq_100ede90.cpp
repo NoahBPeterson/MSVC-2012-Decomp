@@ -11,7 +11,7 @@ unsigned long IMetaGetSigInfo(tagCILMETASCOPE *, const unsigned char *sig, unsig
                               unsigned *type, unsigned *bytes, tagCORSIG **typeSig, unsigned *parameters,
                               int *convention, int *hasThis, int pool, int *extra);
 
-int sub_101ee7c0(unsigned long);
+int sub_101ee7c0(int);
 int IMetaFindPinnedInSigModifier(const unsigned char *, unsigned long, const unsigned char **, unsigned long *);
 unsigned long IMetaSkipSubSignature(const unsigned char *, unsigned long);
 

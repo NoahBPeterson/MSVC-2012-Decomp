@@ -1,16 +1,16 @@
 // build: /Zc:wchar_t-
 // Metadata field RVA lookup.
 
-struct IMDInternalImport;
+struct IMetaDataImport2;
 
 struct tagCILMETASCOPE {
     unsigned char field_0[0x18];
-    IMDInternalImport *p18;
+    IMetaDataImport2 *p18;
 };
 
 // The metadata import interface. Slots are counted in dwords; only the ones
 // called here are named.
-struct IMDInternalImport {
+struct IMetaDataImport2 {
     virtual void vf0() = 0;
     virtual void vf1() = 0;
     virtual void vf2() = 0;

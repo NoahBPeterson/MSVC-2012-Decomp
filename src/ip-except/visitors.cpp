@@ -106,6 +106,20 @@ ThrownExceptionSolver::ThrownExceptionSolver()
     passLimit = 42;
 }
 
+// Nothing comes from the callers. The linker keeps one copy of this and of RestrictSolver::InitializeTopDown.
+bool ThrownExceptionSolver::InitializeTopDown(tagCALLGRAPHNODE *, bool)
+{
+    return false;
+}
+
+// What a visitor does at a region it has no function for: nothing. The linker keeps one empty function with these
+// parameters, enop_ul_psym_us.
+void CppEHRegionNodeVisitorBase::VisitRoot(CppEHRegionNode *) {}
+void CppEHRegionNodeVisitorBase::VisitDefault(CppEHRegionNode *) {}
+void CppEHRegionNodeVisitorBase::BeginVisitChildren(CppEHRegionNode *) {}
+void CppEHRegionNodeVisitorBase::EndVisitChildren(CppEHRegionNode *) {}
+void DeleteDeadCatchesVisitor::VisitTry(CppEHRegionNode *) {}
+
 // @ 0x10138780 exact
 void ThrownExceptionSolver::FinalizeNode(tagCALLGRAPHNODE *node)
 {

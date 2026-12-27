@@ -7,6 +7,11 @@ struct import_st {
     tagSYMBOL *importSymbol, *symbol;
     enum { pool = 4 };
 };
+struct tagSSRMAP {
+    tagSSRMAP *next;
+    char field_4[8];
+    enum { pool = 4 };
+};
 struct tagSYMKEYLIST {
     tagSYMKEYLIST *next;
     unsigned long key;
@@ -41,6 +46,7 @@ template<class T> T *MscListNew(int, T **freeList)
 
 // @ 0x101a7770 forced 0,1,3,4,2
 template import_st *MscListNew(int, import_st **);
+template tagSSRMAP *MscListNew(int, tagSSRMAP **);          // the linker keeps one copy of the two
 // @ 0x1019b140 forced 0,1,2,4,3; frame align pad
 template tagSYMLISTOFKEYS *MscListNew(int, tagSYMLISTOFKEYS **);
 // @ 0x10197690 forced 0,1,2,4,3

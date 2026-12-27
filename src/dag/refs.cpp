@@ -96,6 +96,11 @@ int DagGetNoFuncUnit(Tuple *)
 {
     return 0;
 }
+// The linker keeps one copy of the two.
+int DagGetNoLatency(tagDAGNODE *)
+{
+    return 0;
+}
 
 struct tagDAGMEMLIST {
     Tuple *tuple;               // 0

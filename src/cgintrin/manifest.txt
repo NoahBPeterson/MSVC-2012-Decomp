@@ -14,7 +14,6 @@ cgintrin/slwpcb.cpp  ?CgiExpandSLWPCB@@YIPAVTuple@@PAV1@PAPAV1@@Z  1024a040
 cgintrin/cgiexpandtls_base.cpp  ?CgiExpandTLS_Base@@YIPAVTuple@@PAV1@@Z  1024a0e0
 cgintrin/simple.cpp  ?CgiExpandXabort@@YIPAVTuple@@PAV1@PAPAV1@@Z  1024a170
 cgintrin/simple.cpp  ?CgiExpandXend@@YIPAVTuple@@PAV1@PAPAV1@@Z  1024a2e0
-cgintrin/misc.cpp  ?CgiExpandXtest@@YIPAVTuple@@PAV1@PAPAV1@@Z  1024a350
 cgintrin/cgigetcsr.cpp  ?CgiGetCSR@@YIPAVTuple@@PAV1@@Z  1024a960
 cgintrin/geteflags.cpp  ?CgiGetEflags@@YIPAVTuple@@PAV1@@Z  1024a9f0
 cgintrin/operands.cpp  ?CgiINVPCID@@YIPAVTuple@@PAV1@PAPAV1@@Z  1024aab0

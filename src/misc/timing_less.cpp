@@ -6,7 +6,7 @@ struct TimingInfo {
 };
 
 // @ 0x101d5560 exact
-extern "C" bool __stdcall sub_101d5560(const TimingInfo &left, const TimingInfo &right)
+bool __stdcall sub_101d5560(const TimingInfo &left, const TimingInfo &right)
 {
     return left.seconds > right.seconds;
 }

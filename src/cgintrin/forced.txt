@@ -85,6 +85,7 @@ cgintrin/cgiexpandfastfail.cpp  ?CgiExpandFastFail@@YIPAVTuple@@PAV1@PAPAV1@@Z  
 cgintrin/expand.cpp  ?CgiExpandLWPVAL@@YIPAVTuple@@PAV1@PAPAV1@@Z  10249e50  frame align pad
 cgintrin/expand.cpp  ?CgiExpandMMPrefetch@@YIPAVTuple@@PAV1@HQAPAV1@@Z  10249f00  frame align pad
 cgintrin/expand.cpp  ?CgiExpandXbegin@@YIPAVTuple@@PAV1@PAPAV1@@Z  1024a1e0  frame align on; reg _instr$1#2 ecx
+cgintrin/misc.cpp  ?CgiExpandXtest@@YIPAVTuple@@PAV1@PAPAV1@@Z  1024a350  conv ?MakePhysRegTmpReg@Tuple@@SIPAV1@KVTupleType@@@Z dead=0
 cgintrin/other.cpp  ?CgiExtractQuadImmediate@@YIPAVTuple@@PAV1@PAPAV1@@Z  1024a3c0  frame align on
 cgintrin/ordering.cpp  ?CgiFastStoreFence@@YIPAVTuple@@PAV1@@Z  1024a620  frame align on
 cgintrin/other.cpp  ?CgiFixVPROTI@@YIPAVTuple@@PAV1@PAPAV1@@Z  1024a6f0  frame align on
@@ -100,7 +101,7 @@ cgintrin/other.cpp  ?CgiMMCombineArgsUsingInsert@@YIXPAVTuple@@0HQAPAV1@@Z  1024
 cgintrin/other.cpp  ?CgiMMCombineArgsUsingScalarStore@@YIXPAVTuple@@0HQAPAV1@@Z  1024c160  reg _t$1#1 ecx
 cgintrin/simple.cpp  ?CgiMMIntrinFMA3Reorder@@YIXPAVTuple@@@Z  1024c3b0  frame align pad
 cgintrin/other.cpp  ?CgiMULX@@YIPAVTuple@@PAV1@PAPAV1@@Z  1024c400  frame align pad; reg _low$1 ecx; reg _leaf$1 ecx
-cgintrin/aligned_string.cpp  ?CgiMakeAlignedStringInstrConstCount@@YIPAVTuple@@KVTupleType@@PAV1@1_J1II@Z  1024c630  frame align on; conv ?MakeMultiSrc@Tuple@@SIPAV1@KVTupleType@@PAV1@1111P6IX11@Z1@Z dead=5,6,7; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; cse L4#1 off; csplit _nextSource$2850; csplit _count$1$3030; corder _count$1$3030 < _nextSource$2850; prio x first; reg x esi; reg type$2 ecx
+cgintrin/aligned_string.cpp  ?CgiMakeAlignedStringInstrConstCount@@YIPAVTuple@@KVTupleType@@PAV1@1_J1II@Z  1024c630  frame align on; conv ?MakeMultiSrc@Tuple@@SIPAV1@KVTupleType@@PAV1@1111P6IX11@Z1@Z dead=5,6,7; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; cse L4#1 off; csplit _nextSource$2855; csplit _count$1$3035; corder _count$1$3035 < _nextSource$2855; prio x first; reg x esi; reg type$2 ecx
 cgintrin/ordering.cpp  ?CgiMakeFence@@YIPAVTuple@@PAV1@@Z  1024c950  frame align pad; prio _instr$1 last; reg _src$1 ebx; reg _dst$1 edi
 cgintrin/other.cpp  ?CgiMathInlineFloorCeil@@YIPAVTuple@@PAV1@QAPAV1@@Z  1024ca20  frame align on; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; prio _sign$1 first; reg _mask$1 ebx; reg t871 ecx; reg s1031 edx
 cgintrin/other.cpp  ?CgiMemcmpLoopUnroll2@@YIPAVTuple@@PAV1@PAPAV1@HHH00@Z  1024ce70  frame align on; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; conv ?MakePhysRegTmpReg@Tuple@@SIPAV1@KVTupleType@@@Z dead=0

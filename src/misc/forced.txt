@@ -103,7 +103,7 @@ misc/sse_masks.cpp  ??B?$SingletonPtr@PAUtagSYMBOL@@$E?global_symtab_lock@@3PAVr
 misc/float_neg.cpp  ?MscSSEFloatNeg@@YIPAVTuple@@PAV1@@Z  1014ea10  0,1,3,2; frame align pad
 misc/sse_masks.cpp  ??B?$SingletonPtr@PAUtagSYMBOL@@$E?global_symtab_lock@@3PAVrwlock@@AVInitSSEConstantNegDoubleMask@@@@QAEPAUtagSYMBOL@@XZ  1014eab0  0,5,1,2,3,4; conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3; conv ?MscCreateSpecialSSEConstant@@YIPAUtagSYMBOL@@QADHHEE@Z dead=0
 misc/subq_1014eb70.cpp  ??0?$vector@EV?$UTCPoolAllocator@$07E@@@std@@QAE@IABE@Z  1014eb70  frame align pad
-misc/agentq03_vector_construct_n.cpp  ?_Construct_n@?$vector@EV?$UTCPoolAllocator@$07E@@@std@@QAEXIPBE@Z  1014ebc0  frame align pad
+misc/agentq03_vector_construct_n.cpp  ?_Construct_n@?$vector@EV?$UTCPoolAllocator@$07E@@@std@@QAEXIPBE@Z  1014ebc0  frame align pad; conv ?_Ufill@?$vector@EV?$UTCPoolAllocator@$07E@@@std@@IAEPAEPAEIPBE@Z dead=0
 misc/subq_1014ec60.cpp  ?_Buy@?$vector@EV?$UTCPoolAllocator@$07E@@@std@@IAE_NI@Z  1014ec60  0,2,4,5,1,3; frame align pad
 misc/srcnpas.cpp  ?MscGetSrcNPasIndex@@YIIPAVTuple@@H@Z  1014ecb0  0,1,3,4,5,2,6,8/7; reg _s$1 ecx; reg _count$1 esi
 misc/guarded_constants.cpp  ?MscAddVectorConstSsr@@YIXPAEPAUtagSYMBOL@@H@Z  1014ed60  0,2,3,4,5/1; frame align pad; conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3
@@ -193,9 +193,9 @@ misc/warning.cpp  ?MscEmitWarning@@YIXPAUtagFUNC@@PAVTuple@@K@Z  101d5f70  frame
 misc/guarded_constants.cpp  ?MscIsYmmConst@@YIPAUtagSYMBOL@@PAU1@PATtagYMMVALTYPE@@@Z  101d6060  conv ??0AutoReadLock@@QAE@PAVrwlock@@PADH@Z dead=2,3
 misc/mscmovefma3src3.cpp  ?MscMoveFMA3Src3@@YIHPAVTuple@@H@Z  101d60d0  frame align pad
 misc/process_map.cpp  sub_101d61a0  101d61a0  0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,21,19,22,20,23,24; shrinkwrap off
-misc/filename_maps.cpp  ?MscProcessPchMap@@YIXXZ  101d62e0  frame align pad; conv @sub_101d61a0@12 dead=2
-misc/filename_maps.cpp  ?MscProcessPdbMap@@YIXXZ  101d6300  frame align pad; conv @sub_101d61a0@12 dead=2
-misc/filename_maps.cpp  ?MscProcessWinmdMap@@YIXXZ  101d6320  frame align pad; conv @sub_101d61a0@12 dead=2
+misc/filename_maps.cpp  ?MscProcessPchMap@@YIXXZ  101d62e0  frame align pad; conv ?sub_101d61a0@@YIXPAPAGPAPAUtagFILENAMEMAP@@H@Z dead=2
+misc/filename_maps.cpp  ?MscProcessPdbMap@@YIXXZ  101d6300  frame align pad; conv ?sub_101d61a0@@YIXPAPAGPAPAUtagFILENAMEMAP@@H@Z dead=2
+misc/filename_maps.cpp  ?MscProcessWinmdMap@@YIXXZ  101d6320  frame align pad; conv ?sub_101d61a0@@YIXPAPAGPAPAUtagFILENAMEMAP@@H@Z dead=2
 misc/mscstringcat.cpp  ?MscStringCat@@YIPAVTuple@@PAUtagFUNC@@PAV1@@Z  101d6440  conv ?Free@Tuple@@SIXPAV1@@Z dead=0; frame align pad; reg t707 eax
 misc/mscstringlen.cpp  ?MscStringLen@@YIPAVTuple@@PAUtagFUNC@@PAV1@@Z  101d6780  conv ?Free@Tuple@@SIXPAV1@@Z dead=0; cse L14#7 off; cse L14#6 off; cse L14#5 off
 misc/stringset_b237.cpp  ?MscStringSet@@YIPAVTuple@@PAUtagFUNC@@PAV1@H@Z  101d69f0  frame align pad; conv ?Free@Tuple@@SIXPAV1@@Z dead=0; reg t567 edx; reg t568 ecx; reg s675 ecx; reg _t$1#2 ebx

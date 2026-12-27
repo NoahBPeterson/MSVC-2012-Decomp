@@ -1,12 +1,12 @@
 struct tagSYMWALKDATA;
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
-struct DPCState {
+struct callStubInfo {
     unsigned field_0, field_4, field_8;
     char pad[0x38];
     unsigned nextIndex;
 };
-DPCState *sub_102342d0();
+callStubInfo *sub_102342d0();
 
 #pragma pack(push, 1)
 struct NameInfo { char pad[0xe]; unsigned value; };
@@ -64,7 +64,7 @@ void DPPrepareForInlining(tagFUNC *func)
                 continue;
             }
             Tuple *src = t->src->sym->def->src;
-            DPCState *state = sub_102342d0();
+            callStubInfo *state = sub_102342d0();
             state->field_4 = src->sym->info->ref->info->value;
             state->field_8 = sub_10234380(t, t->src->next, 0);
             sub_10236600(t->src->sym->def);

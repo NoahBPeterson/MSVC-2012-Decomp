@@ -6,7 +6,7 @@ public:
     T value;
 };
 typedef unsigned short wchar;
-struct IOBUF {
+struct _iobuf {
     char *next;
     int count;
     char *base;
@@ -16,12 +16,12 @@ __declspec(dllimport) int __cdecl strcpy_s(char *to, unsigned size, const char *
 __declspec(dllimport) int __cdecl strcat_s(char *to, unsigned size, const char *from);
 __declspec(dllimport) int __cdecl _snprintf_s(char *to, unsigned size, unsigned count, const char *format, ...);
 __declspec(dllimport) int __cdecl _vsnwprintf_s(wchar *to, unsigned size, unsigned count, const wchar *format, char *args);
-__declspec(dllimport) int __cdecl fprintf(IOBUF *file, const char *format, ...);
-__declspec(dllimport) int __cdecl fgetc(IOBUF *file);
-__declspec(dllimport) int __cdecl ungetc(int c, IOBUF *file);
-__declspec(dllimport) char *__cdecl fgets(char *to, int size, IOBUF *file);
-__declspec(dllimport) int __cdecl fseek(IOBUF *file, long offset, int origin);
-__declspec(dllimport) long __cdecl ftell(IOBUF *file);
+__declspec(dllimport) int __cdecl fprintf(_iobuf *file, const char *format, ...);
+__declspec(dllimport) int __cdecl fgetc(_iobuf *file);
+__declspec(dllimport) int __cdecl ungetc(int c, _iobuf *file);
+__declspec(dllimport) char *__cdecl fgets(char *to, int size, _iobuf *file);
+__declspec(dllimport) int __cdecl fseek(_iobuf *file, long offset, int origin);
+__declspec(dllimport) long __cdecl ftell(_iobuf *file);
 __declspec(dllimport) char *__cdecl strchr(const char *text, int c);
 __declspec(dllimport) void __cdecl free(void *memory);
 __declspec(dllimport) int __stdcall WideCharToMultiByte(unsigned codepage, unsigned long flags, const wchar *from, int count, char *to, int size, const char *, int *);
@@ -46,7 +46,7 @@ struct THREAD {
 extern __declspec(thread) THREAD tls_8;
 #include "accessors.h"
 CHECKED_READ(module)
-IOBUF *sub_101ce7e0(tagMOD *module);
+_iobuf *sub_101ce7e0(tagMOD *module);
 void *p2malloc(unsigned size);
 int UncMaxStrLenInCodepage(const wchar *text, int codepage);
 int PrintToBuffer(char *text);

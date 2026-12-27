@@ -2,6 +2,20 @@
 #include "buffer.h"
 
 struct tagSYMBOL;
+struct tagLOCBLK;
+namespace CodeViewInfo { class BinaryAnnotation; }
+
+// The kinds of CodeView symbol records that dbg.obj writes.
+enum CodeViewRecord {
+    S_END = 6,
+    S_ANNOTATION = 0x1019,
+    S_LDATA32 = 0x110c,
+    S_SEPCODE = 0x1132,
+    S_BUILDINFO = 0x114c,
+    S_INLINESITE = 0x114d,
+    S_INLINESITE_END = 0x114e,
+    S_PROC_ID_END = 0x114f
+};
 struct CV_Line_t { unsigned long offset, flags; };
 struct CV_Column_t { unsigned short start, end; };
 
@@ -43,9 +57,17 @@ class DebugSSymbols : public DebugSSubsection {
     void db_frameproc_update(tagSYMBOL *);
     void db_constant(tagSYMBOL *);
     int db_numeric(char *, __int64);
+    void db_cconst(tagSYMBOL *);
+    void db_sepstart(tagSYMBOL *, tagSYMBOL *, long, long);
+    void db_annotation(tagSYMBOL *);
+    void MergeComequIntoSymbol(tagSYMBOL *, tagSYMBOL *, tagSYMBOL *);
 public:
     DebugSSymbols();
+    virtual void db_inlineSite(tagLOCBLK *, CodeViewInfo::BinaryAnnotation *);
     virtual void db_inlineSiteEnd();
+    void db_buildinfo(unsigned long);
+protected:
+    virtual void db_funcend();
 };
 
 template<class T>

@@ -18,8 +18,8 @@ struct COR_ILMETHOD_DECODER {
     unsigned EHCount() const;
 };
 // _DecoderInit@8 and _SectEH_EHClause@12: the whole-program link passes their arguments in registers.
-extern "C" void __fastcall sub_101f20c0(COR_ILMETHOD_DECODER *decoder, const void *header);
-extern "C" EHClause *__fastcall sub_101f2160(COR_ILMETHOD_SECT_EH *section, int index, EHClause *buffer);
+void __fastcall sub_101f20c0(COR_ILMETHOD_DECODER *decoder, const unsigned char *code);
+EHClause *__fastcall sub_101f2160(COR_ILMETHOD_SECT_EH *section, int index, EHClause *buffer);
 void IMetaBuildEHMarkers(unsigned short clauseCount, void *clauses, unsigned *markerCount, void **markers, int);
 void IMetaGetCallSiteInfo(tagCILMETASCOPE *, unsigned long token, unsigned *convention, unsigned *type, unsigned *bytes,
                           int *count, int *hasThis, unsigned **const types, unsigned **const sizes, tagCORSIG ***const sigs,
@@ -68,7 +68,7 @@ void IMetaGetFuncData(tagCILMETASCOPE *scope, void *header, unsigned long token,
                       unsigned *markerCount, void **markers, int unused)
 {
     COR_ILMETHOD_DECODER decoder;
-    sub_101f20c0(&decoder, header);
+    sub_101f20c0(&decoder, (const unsigned char *)header);
     *code = decoder.code;
     *codeSize = decoder.codeSize;
     *initLocals = decoder.initLocals;

@@ -109,7 +109,7 @@ public:
 struct Block { char pad[0x1c]; Tuple *first; };
 struct Blocks { Block *first; };
 struct tagFUNC { char pad[8]; Blocks *blocks; };
-struct ShaderState {
+struct callStubInfo {
     char pad[0x40];
     unsigned count;
     char pad_44[0x18];
@@ -129,13 +129,13 @@ typedef std::_Tree<std::_Tmap_traits<unsigned, ptrInfo, std::less<unsigned>, UTC
 template <> TagTree::iterator TagTree::find(const unsigned &);
 
 tagSYM *SymKeyToSym(unsigned long);
-extern "C" int sub_10234a50(Tuple *);
-extern "C" int sub_10234a20(tagSYM *);
-extern "C" ShaderState *sub_102342d0();
+int sub_10234a50(Tuple *);
+int sub_10234a20(tagSYM *);
+callStubInfo *sub_102342d0();
 
 // The intrinsic's argument number `which` (1 or 2) for the two-pointer copies, else the pointer argument.
 // @ 0x10234230 exact
-extern "C" __declspec(noinline) Tuple *sub_10234230(Tuple *t, unsigned which)
+__declspec(noinline) Tuple *sub_10234230(Tuple *t, unsigned which)
 {
     switch (t->intrinsic) {
     case 0x94e:
@@ -159,7 +159,7 @@ extern "C" __declspec(noinline) Tuple *sub_10234230(Tuple *t, unsigned which)
 
 // Intrinsics that read through their pointer argument.
 // @ 0x102348c0 exact
-extern "C" __declspec(noinline) int sub_102348c0(unsigned short id)
+__declspec(noinline) int sub_102348c0(unsigned short id)
 {
     switch (id) {
     case 0x96d: case 0x96e: case 0x96f: case 0x970: case 0x971: case 0x972:
@@ -170,7 +170,7 @@ extern "C" __declspec(noinline) int sub_102348c0(unsigned short id)
 }
 
 // @ 0x102348a0 exact
-extern "C" __declspec(noinline) int sub_102348a0(tagSYM *s)
+__declspec(noinline) int sub_102348a0(tagSYM *s)
 {
     SymInfo *info = s->base->info;
     if (info)

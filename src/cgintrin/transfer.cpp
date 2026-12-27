@@ -17,7 +17,7 @@ void CgiTransferDestinationPAS(Tuple *to, Tuple *from)
     if (state->field_dcec && !FWvmSafe) {
         for (Tuple *t = from->dst; t != 0; t = t->next) {
             if (t->kind == 0xb)
-                AppendDst(to, Copy(t, 0));
+                Tuple::AppendDst(to, Tuple::Copy(t, (tagMEMPOOL)0));
         }
     }
 }
@@ -30,7 +30,7 @@ void CgiTransferSourcePAS(Tuple *to, Tuple *from)
     if (state->field_dcec && !FWvmSafe) {
         for (Tuple *t = from->src; t != 0; t = t->next) {
             if (t->kind == 0xb)
-                AppendSrc(to, Copy(t, 0));
+                Tuple::AppendSrc(to, Tuple::Copy(t, (tagMEMPOOL)0));
         }
     }
 }

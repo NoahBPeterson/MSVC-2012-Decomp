@@ -38,7 +38,7 @@ static __forceinline void AddFileNameMap(tagFILENAMEMAP **map, wchar_t *from, wc
 
 // Parse the option `:from="to"`. The option's text is used up.
 // @ 0x101d61a0 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,21,19,22,20,23,24; shrinkwrap off
-extern "C" void __fastcall sub_101d61a0(wchar_t **option, tagFILENAMEMAP **map, int)
+void __fastcall sub_101d61a0(wchar_t **option, tagFILENAMEMAP **map, int)
 {
     wchar_t *text = *option;
     if (!text || !*text)

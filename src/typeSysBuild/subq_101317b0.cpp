@@ -247,7 +247,7 @@ namespace std {
 template<class _Kty, class _Ty, class _Hasher, class _Keyeq, class _Alloc> class unordered_map
     : public _Hash<_Umap_traits<_Kty, _Ty, _Uhash_compare<_Kty, _Hasher, _Keyeq>, _Alloc, false> > { };
 }
-extern "C" const lfEasy *__cdecl sub_10131d90();     // ILTRP::GetTypeRecord
+const lfEasy *__cdecl sub_10131d90();     // ILTRP::GetTypeRecord
 namespace TypeSystem {
 typedef std::unordered_map<unsigned, unsigned, std::hash<unsigned>, std::equal_to<unsigned>,
     UTCPoolAllocator<38, std::pair<unsigned, unsigned> > > IndexMap;

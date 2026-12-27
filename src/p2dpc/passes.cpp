@@ -1,4 +1,6 @@
+#include <map>
 #include "tuple.h"
+#include "pool.h"
 
 struct tagSYM {
     char pad[8];
@@ -42,22 +44,31 @@ struct tagFUNC {
 extern __declspec(thread) tagFUNC *tls_dccc;
 extern __declspec(thread) unsigned tls_dcbc, tls_dcb0;
 extern __declspec(thread) int tls_dcf4;
-struct ShaderState {
+struct ptrInfo {
+    int field_0;
+    int mode;                            // 0x4
+    int field_8;
+    int unused, readOnly;                // 0xc, 0x10
+    int field_14[3];
+    tagSYM *sym;                         // 0x20
+};
+typedef std::map<unsigned, ptrInfo, std::less<unsigned>, UTCPoolAllocator<0, std::pair<unsigned, ptrInfo> > > TagInfoMap;
+struct callStubInfo {
     char pad[0x20];
     int numberedBuffers;
     char field_24[0x24];
     unsigned tagCount;
     char field_4c[8];
-    void *resources;
+    TagInfoMap *tagInfo;
     char field_58[0x34];
     tagSYM *field_8c;
 };
-ShaderState *sub_102342d0();
+callStubInfo *sub_102342d0();
 tagSYM *sub_10230390();
 int sub_10234a20(tagSYM *);
-Tuple *sub_10236040(Tuple *, int, void *);
-Tuple *sub_10236440(Tuple *, int, void *);
-void sub_10236640(Tuple *, Tuple *);
+tagSYM *sub_10236040(Tuple *, int, TagInfoMap *);
+tagSYM *sub_10236440(Tuple *, int, TagInfoMap *);
+void sub_10236640(tagSYM *, Tuple *);
 void SbvSetBit(tagBV *, unsigned long);
 
 class PointsToAnalysis {
@@ -122,10 +133,10 @@ void PointsToAnalysis::PostProcessBufAndTexInfoIntrinsics(tagFUNC *fn)
                 __assume(op <= 0xffff);
                 switch (op) {
                 case 0x94c:
-                    sub_10236640(sub_10236040(t, 0, sub_102342d0()->resources), t);
+                    sub_10236640(sub_10236040(t, 0, sub_102342d0()->tagInfo), t);
                     break;
                 case 0xb7b:
-                    sub_10236640(sub_10236440(t, 0, sub_102342d0()->resources), t);
+                    sub_10236640(sub_10236440(t, 0, sub_102342d0()->tagInfo), t);
                     break;
                 }
             }

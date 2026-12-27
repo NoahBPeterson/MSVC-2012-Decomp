@@ -17,3 +17,8 @@ template<int Pool, class T> T *AllocateArray(unsigned count)
 }
 // @ 0x1016dab0 forced frame align pad
 template Tuple **AllocateArray<8, Tuple *>(unsigned);
+// The linker keeps one copy for all pointers.
+struct tagSYM;
+class PointsToAnalysis { public: union AddrOf; };
+template tagSYM **AllocateArray<8, tagSYM *>(unsigned);
+template PointsToAnalysis::AddrOf **AllocateArray<8, PointsToAnalysis::AddrOf *>(unsigned);

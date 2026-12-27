@@ -57,6 +57,40 @@ long CCOFFAuxSym::XCOFFAuxSym::Length(unsigned long *)
     }
 }
 
+// The linker keeps one copy of these three and Length.
+long CCOFFAuxSym::XCOFFAuxSym::CLineNo(unsigned long *)
+{
+    __try {
+        __assume(0);
+    }
+    __except (ComExceptFilter(GetExceptionCode(), GetExceptionInformation()))
+    {
+        return 0x80004004;
+    }
+}
+
+long CCOFFAuxSym::XCOFFAuxSym::CRelocs(unsigned long *)
+{
+    __try {
+        __assume(0);
+    }
+    __except (ComExceptFilter(GetExceptionCode(), GetExceptionInformation()))
+    {
+        return 0x80004004;
+    }
+}
+
+long CCOFFAuxSym::XCOFFAuxSym::ImgAuxSym(unsigned char *)
+{
+    __try {
+        __assume(0);
+    }
+    __except (ComExceptFilter(GetExceptionCode(), GetExceptionInformation()))
+    {
+        return 0x80004004;
+    }
+}
+
 // @ 0x102244d0 exact
 long CCOFFSym::XCOFFSymRO::FCOMSymbol(int *result)
 {

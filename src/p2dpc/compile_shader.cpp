@@ -55,9 +55,9 @@ extern AccessControlled<int, ValidateNoWorkerWrite> DumpAmpShaderInfo;
 extern __declspec(thread) int tls_dcf4;
 extern __declspec(thread) int tls_11598;
 int IsDPDebugInfoGenerationEnabled();
-extern "C" callStubInfo *sub_102342d0();
-extern "C" int sub_1022fb00(tagFUNC *, const char *messages);
-extern "C" void sub_1022cd10(ID3D10Blob *);
+callStubInfo *sub_102342d0();
+int sub_1022fb00(tagFUNC *, const char *messages);
+void sub_1022cd10(ID3D10Blob *);
 __declspec(noreturn) void __cdecl fatal(int, ...);
 
 enum {
@@ -77,7 +77,7 @@ static __forceinline long Compile(const char *source, IntrinsicsIncludeHandler *
 }
 
 // @ 0x1022c6f0 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24; frame align pad; conv ??B?$SingletonPtr@PAUD3DCompilerHandle@@$E?global_symtab_lock@@3PAVrwlock@@AUInitD3DCompilerHandle@@@@QAEPAUD3DCompilerHandle@@XZ dead=0
-extern "C" void sub_1022c6f0(tagFUNC *func, const char *source)
+void sub_1022c6f0(tagFUNC *func, const char *source)
 {
     int reported = 0;
     ID3D10Blob *code = 0;

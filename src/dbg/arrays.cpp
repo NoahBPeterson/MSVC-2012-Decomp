@@ -25,6 +25,7 @@ template Buffer<2048, PoolAlloc0>::Buffer();
 template Buffer<6144, PoolAlloc4>::Buffer();
 // @ 0x100fefc0 exact
 template Buffer<4096, PoolAlloc4>::Buffer();
+template Buffer<4096, PoolAlloc0>::Buffer();                // the linker keeps one copy of the two
 
 template<class T, int N, class Alloc>
 void Array<T, N, Alloc>::Append(const T items[], unsigned n)
@@ -41,6 +42,7 @@ template void Array<CV_Line_t, 256, PoolAlloc0>::Append(const CV_Line_t &);
 template void Array<unsigned char, 1024, PoolAlloc0>::Append(const unsigned char &);
 // @ 0x100fe480 exact
 template void Array<char, 4096, PoolAlloc4>::Append(const char [], unsigned);
+template void Array<unsigned char, 4096, PoolAlloc4>::Append(const unsigned char [], unsigned);     // and of these
 // @ 0x101a8740 exact
 template void Array<unsigned char, 4096, PoolAlloc0>::Append(const unsigned char [], unsigned);
 // @ 0x10119070 exact

@@ -120,7 +120,7 @@ template<typename T, typename V> void WalkDependenciesOfProcedureRecord(T *, V &
 template<typename T, typename V> void WalkDependenciesOfBaseSymbol(T *, V &);
 template<typename V> void WalkFieldList(const lfFieldList *, int, TRP *, V &);
 }
-extern "C" const lfEasy *__cdecl sub_10131d90();     // ILTRP::GetTypeRecord
+const lfEasy *__cdecl sub_10131d90();     // ILTRP::GetTypeRecord
 namespace TypeSystem {
 
 __forceinline const lfEasy *GetTypeRecord(TRP *trp, unsigned id, int *size)

@@ -18,7 +18,7 @@ __declspec(noreturn) void assert(const unsigned short *, int);
 #define P2DPC L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2dpc.cpp"
 
 // @ 0x10234380 forced 0,1,2,5,7,8,9,6,4,3; reg _def$1 ecx
-extern "C" int sub_10234380(Tuple *t, Tuple *operand, Tuple **definition)
+int sub_10234380(Tuple *t, Tuple *operand, Tuple **definition)
 {
     Tuple *def;
     if (operand->kind == 7) {

@@ -31,7 +31,7 @@ unsigned short *GetDPCallSiteInfoStr();
 void __cdecl error(int, ...);
 
 // Its body (matched in analyze.cpp) shows the link that it leaves ecx alone.
-extern "C" __declspec(noinline) int sub_102348a0(tagSYM *s)
+__declspec(noinline) int sub_102348a0(tagSYM *s)
 {
     tagSYMBOL *symbol = s->base->symbol;
     if (symbol)
@@ -41,7 +41,7 @@ extern "C" __declspec(noinline) int sub_102348a0(tagSYM *s)
 
 // Reports an operand that is a static variable, which DPC code may not use.
 // @ 0x1022c1f0 forced shrinkwrap off
-extern "C" void sub_1022c1f0(Tuple *operand)
+void sub_1022c1f0(Tuple *operand)
 {
     if (operand && (operand->kind == 2 || operand->kind == 3) && sub_102348a0(operand->sym)) {
         char *name = DebugInfoClasses::DebugSSymbols::GetLocalStaticSymName(operand->sym->symbol);
