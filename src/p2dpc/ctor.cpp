@@ -1,7 +1,9 @@
 #include "fleet/tuple_s016.h"
+#include <map>
+#include "pool.h"
 
-// Allocate<8, std::map<unsigned, unsigned> > (p2dpc.obj, 0x10226870)
-void *sub_10226870();
+typedef std::map<unsigned, unsigned, std::less<unsigned>, UTCPoolAllocator<0, std::pair<unsigned, unsigned> > > NumberMap;
+template<int Pool, class T> T *Allocate();             // subq_10226870.cpp has this one
 
 class TupleToHLSLCodeSegLocMap {
 public:
@@ -11,7 +13,7 @@ public:
     int field_8;
     short field_c;
     short field_e;
-    void *field_10;
+    NumberMap *field_10;
 };
 
 // @ 0x1022a0f0 exact
@@ -22,5 +24,5 @@ TupleToHLSLCodeSegLocMap::TupleToHLSLCodeSegLocMap(Tuple *t)
     tuple = t;
     field_8 = 1;
     field_c = 1;
-    field_10 = sub_10226870();
+    field_10 = Allocate<0, NumberMap>();
 }
