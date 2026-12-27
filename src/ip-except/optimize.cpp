@@ -1,3 +1,4 @@
+#include "exception_solver.h"
 struct tagBV;
 #pragma pack(push, 1)
 struct FunctionInfo {
@@ -17,7 +18,6 @@ struct ThreadState { char field_0[0xdcec]; int field_dcec; };
 
 namespace InterProceduralExceptionOptimization {
 bool IsEnabled();
-class CppEHRegionNodeVisitorBase;
 class CppEHRegionNode {
 public:
     enum Kind { Root = 1, Try, Catch };
@@ -26,21 +26,6 @@ public:
 typedef CppEHRegionNode *(__fastcall *NodeAllocator)(CppEHRegionNode::Kind, CppEHRegionNode *, unsigned);
 template<int Pool> CppEHRegionNode *AllocateNodeFunction(CppEHRegionNode::Kind, CppEHRegionNode *, unsigned);
 CppEHRegionNode *BuildCppRegionTree(tagFUNC *, NodeAllocator, bool);
-class CppEHRegionNodeVisitorBase {
-public:
-    virtual void VisitRoot(CppEHRegionNode *);
-    virtual void VisitTry(CppEHRegionNode *);
-    virtual void VisitCatch(CppEHRegionNode *);
-    virtual void VisitOther(CppEHRegionNode *);
-    virtual void Enter(CppEHRegionNode *);
-    virtual void Leave(CppEHRegionNode *);
-};
-class DeleteDeadCatchesVisitor : public CppEHRegionNodeVisitorBase {
-    tagBV *deadCatches;
-public:
-    __forceinline DeleteDeadCatchesVisitor(tagBV *dead) : deadCatches(dead) {}
-    virtual void VisitTry(CppEHRegionNode *);
-};
 
 // @ 0x1013a060 forced 0,1,2,3,4,6,7,5
 bool OptimizeFunction(tagFUNC *func)

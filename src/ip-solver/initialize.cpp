@@ -1,4 +1,5 @@
 // Empties both work lists and asks every enabled solver which call graph nodes to start from.
+#include "callgraph_solver.h"
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 struct tagBV;
@@ -55,20 +56,6 @@ public:
 };
 }
 namespace InterProceduralSolver {
-class CallGraphPass;
-class CallGraphSolver {
-public:
-    const char *name;
-    CallGraphPass *pass;
-    char field_c[4];
-    unsigned passLimit;
-    virtual bool IsEnabled();
-    virtual bool InitializeBottomUp(tagCALLGRAPHNODE *, bool);
-    virtual bool InitializeTopDown(tagCALLGRAPHNODE *);
-    virtual void FinalizeNode(tagCALLGRAPHNODE *);
-    virtual bool PropagateToCallee(tagCALLGRAPHNODE *, tagCALLGRAPHEDGE *, bool, bool);
-    virtual bool PropagateToCaller(tagCALLGRAPHNODE *, tagCALLGRAPHEDGE *, bool, bool);
-};
 struct SolverLink {
     SolverLink *next, *prev;
     CallGraphSolver *value;
@@ -105,7 +92,7 @@ public:
 };
 class CallGraphPass {
     CallGraph *graph;
-    UniqueCallGraphNodeList bottomUp, topDown;
+    UniqueCallGraphNodeList topDown, bottomUp;
     SolverList solvers;
     unsigned calleePasses, callerPasses;
 public:
@@ -115,8 +102,8 @@ public:
 // @ 0x10138050 forced 0,1,2,3,4,10,11,12,13,5,6,8,9/7
 void CallGraphPass::Initialize()
 {
-    bottomUp.Clear();
     topDown.Clear();
+    bottomUp.Clear();
     calleePasses = 0;
     callerPasses = 0;
     for (tagCALLGRAPHNODE *node = CGnodes.value; node; node = node->next) {
@@ -126,10 +113,10 @@ void CallGraphPass::Initialize()
                 CallGraphSolver *solver = *i;
                 if (!solver->IsEnabled())
                     continue;
-                if (solver->InitializeBottomUp(node, entry))
-                    bottomUp.Add(node);
-                if (solver->InitializeTopDown(node))
+                if (solver->InitializeTopDown(node, entry))
                     topDown.Add(node);
+                if (solver->InitializeBottomUp(node))
+                    bottomUp.Add(node);
             }
         }
     }

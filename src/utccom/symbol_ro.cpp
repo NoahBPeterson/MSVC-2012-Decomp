@@ -1,47 +1,14 @@
 // build: /GS
 #include <excpt.h>
+#include "utccom.h"
 
 struct _EXCEPTION_POINTERS;
 int ComExceptFilter(unsigned long, _EXCEPTION_POINTERS *);
-struct ILinkDataRO;
-struct IEnumAuxSym;
 
-// The read-only interface is followed by the read/write interface it delegates to.
-struct ICOFFSymRW {
-    virtual long __stdcall QueryInterface(const struct _GUID &, void **);
-    virtual unsigned long __stdcall AddRef();
-    virtual unsigned long __stdcall Release();
-    virtual long __stdcall CAuxSym(unsigned char *);
-    virtual long __stdcall ISection(int *);
-    virtual long __stdcall ISym(unsigned long *);
-    virtual long __stdcall StorageClass(unsigned char *);
-    virtual long __stdcall SzFile(ILinkDataRO **);
-    virtual long __stdcall SzName(ILinkDataRO **);
-    virtual long __stdcall TkFile(unsigned __int64 *);
-    virtual long __stdcall Type(unsigned short *);
-    virtual long __stdcall Value(unsigned long *);
-    virtual long __stdcall EnumAuxSym(IEnumAuxSym **);
-};
-
-struct CCOFFSym {
-    struct XCOFFSymRO {
-        ICOFFSymRW writable;
-        virtual long __stdcall CAuxSym(unsigned char *);
-        virtual long __stdcall ISection(int *);
-        virtual long __stdcall ISym(unsigned long *);
-        virtual long __stdcall StorageClass(unsigned char *);
-        virtual long __stdcall SzName(ILinkDataRO **);
-        virtual long __stdcall TkFile(unsigned __int64 *);
-        virtual long __stdcall Type(unsigned short *);
-        virtual long __stdcall Value(unsigned long *);
-        virtual long __stdcall EnumAuxSym(IEnumAuxSym **);
-    };
-};
-
-// The pointer in a local gives the original's registers (this + 4 in ecx, the table in eax).
+// The read-only interface passes everything on to the one that can also write. The pointer in a local gives the original's registers (this + 4 in ecx, the table in eax).
 // The cold handlers all return E_ABORT after the shared filter accepts the exception.
 #define FORWARD_SYMBOL(method, result) \
-    __try { ICOFFSymRW *rw = &writable; return rw->method(result); } \
+    __try { XCOFFSymRW *rw = &OWNER(CCOFFSym, symbolRO)->symbolRW; return rw->method(result); } \
     __except (ComExceptFilter(GetExceptionCode(), GetExceptionInformation())) { \
         return 0x80004004; \
     }

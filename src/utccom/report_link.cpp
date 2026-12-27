@@ -1,10 +1,7 @@
 // build: ltcg /Ob1 /EHs-c-
 #include <stdlib.h>
+#include "utccom.h"
 
-enum __MIDL___MIDL_itf_objint_0000_0022_0001 { kMessage = 2, kWarning, kError, kFatal };
-typedef __MIDL___MIDL_itf_objint_0000_0022_0001 ErrorKind;
-struct _GUID;
-struct __declspec(uuid("df2f6a78-24d1-4a62-b478-20f045764d1a")) ILinkError2;
 struct ILinkNotify2 {
     virtual long __stdcall QueryInterface(const _GUID &, void **) = 0;
     virtual unsigned long __stdcall AddRef() = 0;
@@ -43,26 +40,6 @@ SingletonPtr<T, Lock, Init>::operator T()
 
 extern int g_103e5f00;
 extern void *g_103e5f04[];
-class CLinkError {
-    ErrorKind kind;
-    unsigned __int64 address, size;
-    unsigned short *text;
-    int field_1c, valid, references;
-    class XLinkError2 {
-        virtual long __stdcall QueryInterface(const _GUID &, void **);
-    } error;
-public:
-    CLinkError()
-    {
-        references = 0;
-        valid = 0;
-        text = 0;
-    }
-    static void *operator new(unsigned);
-    int ExternalQueryInterface(const _GUID *, void **);
-    void Set(ErrorKind, unsigned __int64, unsigned __int64, unsigned short *, unsigned long);
-};
-
 // Keep allocation and Set visible to the link for their unused arguments.
 void *CLinkError::operator new(unsigned)
 {

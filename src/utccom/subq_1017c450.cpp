@@ -1,12 +1,7 @@
 // utccom.obj: CCOFF::XCOFFSymTabRO::GetCOFFSymRO - the read-only COM view of a COFF symbol.
 #include <stdlib.h>
 #include <string.h>
-
-struct _GUID {
-    unsigned long data1;
-    unsigned short data2, data3;
-    unsigned char data4[8];
-};
+#include "utccom.h"
 
 extern "C" long _InterlockedIncrement(volatile long *);
 extern "C" long _InterlockedDecrement(volatile long *);
@@ -18,9 +13,6 @@ extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockShared(void **);
 extern "C" __declspec(dllimport) void __stdcall ReleaseSRWLockShared(void **);
 extern "C" __declspec(dllimport) void __stdcall ReleaseSRWLockExclusive(void **);
 extern "C" const _GUID IID_IUnknown;
-extern "C" const _GUID _GUID_cbdfd0d1_b21f_11d1_a71b_0060083e8c78;  // ICOFFSymRO
-extern "C" const _GUID _GUID_b966f266_47c9_42ee_bf73_e8b006231883;  // ICOFFSymRW
-extern "C" const _GUID _GUID_083de150_b461_11d1_a71b_0060083e8c78;  // IEnumAuxSym
 
 class rwlock {
 public:
@@ -86,44 +78,13 @@ __forceinline T *BTree<Pool, T>::Find(unsigned index)
     return node->items[slot];
 }
 
-// The compiler keeps up to five freed objects of each kind for reuse.
-struct tagRECYCLEDATA {
-    int count;
-    void *objects[5];
-};
-extern tagRECYCLEDATA RecycleData[];
-
-struct ICOFFSymRO;
-struct tagINTERFACEENTRY {
-    const _GUID *iid;
-    unsigned offset;
-};
-
-struct CCOFFSym {
-    tagCOFF_SYM *record;  // 0
-    unsigned long index;  // 4
-    int mode;             // 8
-    long references;      // c
-    struct XEnumAuxSym { virtual unsigned long __stdcall Release(); } auxSyms;    // 10
-    struct XCOFFSymRO { virtual unsigned long __stdcall Release(); } symbolRO;    // 14
-    struct XCOFFSymRW { virtual unsigned long __stdcall Release(); } symbolRW;    // 18
-    static __forceinline void *operator new(unsigned size)
-    {
-        tagRECYCLEDATA &cache = RecycleData[2];
-        if (cache.count > 0)
-            return cache.objects[--cache.count];
-        return malloc(size);
-    }
-    __forceinline CCOFFSym() { references = 0; mode = 0; }
-    int ExternalQueryInterface(const _GUID *iid, void **out);
-};
-
-// Its definition is here because the compiler has the first entry's address folded into the search below.
+// This table is here because the compiler has the first entry's address folded into the search below.
+// @ 0x10005df4 data
 extern const tagINTERFACEENTRY _CCOFFSym_interfaceEntries[] = {
-    { &_GUID_cbdfd0d1_b21f_11d1_a71b_0060083e8c78, 0x14 },
-    { &_GUID_b966f266_47c9_42ee_bf73_e8b006231883, 0x18 },
-    { &_GUID_083de150_b461_11d1_a71b_0060083e8c78, 0x10 },
-    { 0, 0xffffffff },
+    { &__uuidof(ICOFFSymRO), offsetof(CCOFFSym, symbolRO) },
+    { &__uuidof(ICOFFSymRW), offsetof(CCOFFSym, symbolRW) },
+    { &__uuidof(IEnumAuxSym), offsetof(CCOFFSym, auxSyms) },
+    { 0, ~0u }
 };
 
 __forceinline int CCOFFSym::ExternalQueryInterface(const _GUID *iid, void **out)
@@ -145,22 +106,16 @@ __forceinline int CCOFFSym::ExternalQueryInterface(const _GUID *iid, void **out)
     return 0;
 }
 
-namespace CCOFF {
-struct XCOFFSymTabRO {
-    virtual long __stdcall GetCOFFSymRO(unsigned long index, ICOFFSymRO **out);
-};
-}
-
 // @ 0x1017c450 forced 0,3,4,5,6,8,9,10,11,12,15,16,18,19,21,23,24,29,30,31,32,17,7,20,22/1,2,13,14,25,26,27,28
 long __stdcall CCOFF::XCOFFSymTabRO::GetCOFFSymRO(unsigned long index, ICOFFSymRO **out)
 {
     tagCOFF_SYM *record = g_103e6fe4->Find(index);
-    CCOFFSym *object = new CCOFFSym;
+    CCOFFSym *object = new (InPlace) CCOFFSym;
     if (!object)
         return 0x8007000e;
     object->record = record;
     object->index = index;
-    object->mode = 1;
-    object->ExternalQueryInterface(&_GUID_cbdfd0d1_b21f_11d1_a71b_0060083e8c78, (void **)out);
+    object->field_8 = 1;
+    object->ExternalQueryInterface(&__uuidof(ICOFFSymRO), (void **)out);
     return 0;
 }

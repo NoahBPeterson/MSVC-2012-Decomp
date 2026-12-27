@@ -2,6 +2,8 @@
 // Emits a module's build-info record into its debug section (dbg.obj).
 struct tagMOD;
 struct tagSYMBOL;
+struct tagLOCBLK;
+namespace CodeViewInfo { class BinaryAnnotation; }
 extern "C" void __fastcall DbgEmitBuildInfo(tagMOD *mod);
 
 namespace CPPCollectionClasses {
@@ -79,8 +81,8 @@ class DebugSSymbols : public DebugSSubsection {
 public:
     DebugSSymbols();
     __forceinline ~DebugSSymbols() {}
+    virtual void db_inlineSite(tagLOCBLK *, CodeViewInfo::BinaryAnnotation *);
     virtual void db_inlineSiteEnd();
-    virtual void db_inlineSite(struct tagLOCBLK *, void *);
     void db_buildinfo(unsigned long id);
 protected:
     virtual void db_funcend();

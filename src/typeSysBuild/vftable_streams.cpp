@@ -1,3 +1,4 @@
+#include "type_records.h"
 struct tagILMAP { unsigned char *cursor; };
 struct tagFILEMAPLIST;
 struct tagOBJMAPLIST;
@@ -13,29 +14,19 @@ tagILMAP *ModGetILMap(tagILMAP *, tagFILEMAPLIST *, tagOBJMAPLIST *, int);
 tagILMAP *ModGetPchData(tagMOD *);
 
 namespace TypeSystem {
-class ILTRP {
-    char field_4[0x18];
-    tagMOD *module;
-    int hasRecords, hasPchRecords;
-    tagILMAP *streamA, *streamB;
-    unsigned char *startA, *startB;
-public:
-    virtual void StartReadingVftableRecords();
-};
-
 // @ 0x10135d30 forced 0,1,2,4/3; frame align pad
 void ILTRP::StartReadingVftableRecords()
 {
-    tls_850 = module;
-    streamA = 0;
-    streamB = 0;
+    tls_850 = owner;
+    stream = 0;
+    pchStream = 0;
     if (hasRecords) {
-        streamA = ModGetILMap(&module->map, module->files, module->objects, 4);
-        startA = streamA->cursor;
+        stream = ModGetILMap(&owner->map, owner->files, owner->objects, 4);
+        start = stream->cursor;
     }
     if (hasPchRecords) {
-        streamB = ModGetPchData(module);
-        startB = streamB->cursor;
+        pchStream = ModGetPchData(owner);
+        pchStart = pchStream->cursor;
     }
 }
 }

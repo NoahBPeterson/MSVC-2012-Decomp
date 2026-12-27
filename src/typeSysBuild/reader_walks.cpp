@@ -38,6 +38,8 @@ public:
 };
 }
 
+struct lfEasy;
+struct lfVftable;
 namespace TypeSystem {
 typedef std::pair<tagMOD *, tagSYMBOL *> ModuleSymbol;
 typedef std::_Uhash_compare<unsigned long, std::hash<unsigned long>, std::equal_to<unsigned long> > KeyCompare;
@@ -98,11 +100,11 @@ void Builder::DestroyIntermediateDataStructures()
 
 class TRP {
 public:
-    virtual void slot_0() = 0;
-    virtual void Begin() = 0;
-    virtual void slot_8() = 0;
-    virtual void End() = 0;
-    int field_4;
+    virtual const lfEasy *GetTypeRecord(unsigned, int *) = 0;
+    virtual void StartReadingVftableRecords() = 0;
+    virtual const lfVftable *GetVftableRecord(unsigned) = 0;
+    virtual void EndReadingVftableRecords() = 0;
+    void *merged;
     tagBV *indices;
 };
 struct ReaderVector : std::vector<TRP *, UTCPoolAllocator<34, TRP *> > {};
@@ -117,7 +119,7 @@ void Builder::ConnectVftablesWithTypes()
         if (!(it != end))
             break;
         TRP *reader = *p;
-        reader->Begin();
+        reader->StartReadingVftableRecords();
         tagSBVNEXTPOS pos;
         for (tagBV *indices = reader->indices; ; indices = 0) {
             unsigned long i = SbvNextEx(indices, &pos);
@@ -125,7 +127,7 @@ void Builder::ConnectVftablesWithTypes()
                 break;
             CreateVftable(0, 0, i, reader);
         }
-        reader->End();
+        reader->EndReadingVftableRecords();
         freemem(RecordPool);
     }
 }

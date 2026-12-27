@@ -1,14 +1,31 @@
 // Reading CodeView records and their variable-length fields.
 #include "type_builder.h"
-#include "pool.h"
+#include "type_records.h"
 
 extern "C" unsigned __cdecl strlen(const char *);
 #pragma intrinsic(strlen)
 
-struct lfEasy;
-struct lfVftable;
+struct tagILMAP { unsigned char *cursor; };
 unsigned short *MscUtf8Decode(unsigned char *, int);
 __declspec(noreturn) void io_fatal(int, unsigned short *, unsigned short *);
+
+class TPI {
+public:
+    virtual void slot0(); virtual void slot1(); virtual void slot2(); virtual void slot3();
+    virtual void slot4(); virtual void slot5(); virtual void slot6(); virtual void slot7();
+    virtual int Close();
+    virtual void slot9(); virtual void slot10(); virtual void slot11(); virtual void slot12();
+    virtual void slot13(); virtual void slot14(); virtual void slot15();
+    virtual int QueryRecord(unsigned, const unsigned short **);
+};
+
+class PDB {
+public:
+    virtual void slot0(); virtual void slot1(); virtual void slot2(); virtual void slot3();
+    virtual void slot4(); virtual void slot5(); virtual void slot6(); virtual void slot7();
+    virtual void slot8(); virtual void slot9(); virtual void slot10();
+    virtual int Close();
+};
 
 namespace TypeSystem {
 
@@ -61,32 +78,6 @@ const char *Builder::GetString(const char *&cursor)
     return start;
 }
 
-struct Tpi {
-    virtual void slot0(); virtual void slot1(); virtual void slot2(); virtual void slot3();
-    virtual void slot4(); virtual void slot5(); virtual void slot6(); virtual void slot7();
-    virtual int Close();
-    virtual void slot9(); virtual void slot10(); virtual void slot11(); virtual void slot12();
-    virtual void slot13(); virtual void slot14(); virtual void slot15();
-    virtual int QueryRecord(unsigned, const unsigned short **);
-};
-
-struct Pdb {
-    virtual void slot0(); virtual void slot1(); virtual void slot2(); virtual void slot3();
-    virtual void slot4(); virtual void slot5(); virtual void slot6(); virtual void slot7();
-    virtual void slot8(); virtual void slot9(); virtual void slot10();
-    virtual int Close();
-};
-
-class PdbTRP {
-    char field_4[0x10];
-    Pdb *pdb;
-    Tpi *types;
-public:
-    void Delete();
-    virtual const lfEasy *GetTypeRecord(unsigned id, int *size);
-    virtual const lfVftable *GetVftableRecord(unsigned id);
-};
-
 // @ 0x101302d0 forced 0,2/1
 const lfEasy *PdbTRP::GetTypeRecord(unsigned id, int *size)
 {
@@ -113,51 +104,19 @@ const lfVftable *PdbTRP::GetVftableRecord(unsigned id)
     return (const lfVftable *)GetTypeRecord(id, &size);
 }
 
-// CodeView indices below 0x1000 denote primitive types.
-struct TypeRecord {
-    const lfEasy *record;
-    int size;
-};
-
-class RecordProvider {
-    char field_4[0x10];
-protected:
-    TypeRecord **records;
-public:
-    virtual const lfEasy *GetTypeRecord(unsigned id, int *size) = 0;
-};
-
-class ILTRP : public RecordProvider {
-    char field_18[8];
-    int hasIL;
-    int hasPch;
-    void **ilMap;
-    void **pchMap;
-    void *savedIL;
-    void *savedPch;
-public:
-    virtual const lfEasy *GetTypeRecord(unsigned id, int *size);
-    virtual void EndReadingVftableRecords();
-};
-
 // @ 0x10135d00 forced 0,1,2,4,3
 void ILTRP::EndReadingVftableRecords()
 {
-    if (hasIL)
-        *ilMap = savedIL;
-    if (hasPch)
-        *pchMap = savedPch;
+    if (hasRecords)
+        stream->cursor = start;
+    if (hasPchRecords)
+        pchStream->cursor = pchStart;
 }
-
-class MergedTRP : public RecordProvider {
-public:
-    virtual const lfEasy *GetTypeRecord(unsigned id, int *size);
-};
 
 // @ 0x10131d90 exact
 const lfEasy *ILTRP::GetTypeRecord(unsigned id, int *size)
 {
-    unsigned index = id - 0x1000;
+    unsigned index = id - 0x1000;                   // the lower numbers are primitive types
     __assume(index < 0x80000000);                   // invented: reads `id` before the table, as the original does
     const TypeRecord &entry = (*records)[index];
     *size = entry.size;

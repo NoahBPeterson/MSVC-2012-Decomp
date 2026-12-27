@@ -1,34 +1,21 @@
 // build: /GS
 // Two SEH-wrapped methods of utccom: where a contribution is written, and the section of an auxiliary symbol.
 #include <excpt.h>
+#include "coffobject.h"
+#include "utccom.h"
 
 struct _EXCEPTION_POINTERS;
 int ComExceptFilter(unsigned long, _EXCEPTION_POINTERS *);
-extern int g_10304a2c;              // AbortInProgress
+extern volatile long AbortInProgress;
 extern "C" void __fastcall ExitPass(unsigned long);
 
-struct CObjectContrib {
-    struct XObjectContrib {
-        virtual long __stdcall VirtualAddress(unsigned long *out);
-    };
-};
-
-namespace CCOFFAuxSym {
-struct XCOFFAuxSym {
-    virtual long __stdcall ISection(int *out);
-};
-}
-
-// Each interface is embedded at offset 8 of its object, after a pointer back to it; both stop the compiler when a
-// cancel is in progress.
 // @ 0x10199cb0 forced 0,2,6,1/3,4,5
 long __stdcall CObjectContrib::XObjectContrib::VirtualAddress(unsigned long *out)
 {
-    char *self = (char *)this - 8;
+    CObjectContrib *self = OWNER(CObjectContrib, contribution);
     __try {
-        char *owner = *(char **)self;
-        *out = *(unsigned long *)(owner + 0x14);
-        if (g_10304a2c)
+        *out = self->section->virtualAddress;
+        if (AbortInProgress)
             ExitPass(0x80);
         return 0;
     }
@@ -41,11 +28,10 @@ long __stdcall CObjectContrib::XObjectContrib::VirtualAddress(unsigned long *out
 // @ 0x1019aba0 forced 0,2,6,1/3,4,5
 long __stdcall CCOFFAuxSym::XCOFFAuxSym::ISection(int *out)
 {
-    char *self = (char *)this - 8;
+    CCOFFAuxSym *self = OWNER(CCOFFAuxSym, aux);
     __try {
-        char *owner = *(char **)self;
-        *out = *(int *)(owner + 4);
-        if (g_10304a2c)
+        *out = self->record->section;
+        if (AbortInProgress)
             ExitPass(0x80);
         return 0;
     }

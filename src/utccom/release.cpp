@@ -1,30 +1,8 @@
 // build: ltcg /Ob0
 // Keep the scalar deleting destructors out of line. LTCG sees that their
 // delete flags are constant and reserves the argument slot without storing 1.
+#include "utccom.h"
 extern "C" __declspec(dllimport) long __stdcall InterlockedDecrement(volatile long *);
-
-struct CC2 {
-    char field_0[12];
-    volatile long references;
-    ~CC2();
-    unsigned long ExternalRelease();
-};
-
-struct CLinkData {
-    char field_0[16];
-    volatile long references;
-    ~CLinkData();
-    static void operator delete(void *);
-    unsigned long ExternalRelease();
-};
-
-struct CEnumExternalFilenames {
-    char field_0[16];
-    volatile long references;
-    ~CEnumExternalFilenames();
-    static void operator delete(void *);
-    unsigned long ExternalRelease();
-};
 
 // @ 0x100f2080 forced 0,1,4,2,3
 unsigned long CC2::ExternalRelease()

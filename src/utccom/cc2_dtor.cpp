@@ -2,17 +2,7 @@
 // tears down the thread pool when no worker state is active, and frees recycled objects.
 #include <stdlib.h>
 #include "symtab.h"
-
-struct CCOFF {
-    static void operator delete(void *);
-};
-
-struct CC2 {
-    int field_0;
-    CCOFF *coff;
-    int field_8;
-    ~CC2();
-};
+#include "utccom.h"
 
 void LtcgUnmapAllFiles();
 void MainFinal();

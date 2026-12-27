@@ -2,6 +2,7 @@
 // Decompiled functions from imeta.obj.
 #include "fleet/tuple_s035.h"
 #include "pool.h"
+#include "cstream.h"
 #include <stdarg.h>
 
 // ---- Signature compression -------------------------------------------------
@@ -456,17 +457,6 @@ unsigned long IMetaCopyTypeSig(tagCILMETASCOPE *a, tagCILMETASCOPE *b, const uns
     return n + IMetaCopySubSignature(a, b, p + n, end, limit - n, out);
 }
 
-// The DLL imports the allocator through the operator new IAT entry.
-extern void *(__cdecl *g_103fc9c8)(unsigned);
-class CStream {
-public:
-    static void *operator new(unsigned size) throw() { return g_103fc9c8(size); }
-    virtual unsigned long __stdcall AddRef();
-    unsigned long (__fastcall *write)(unsigned char *, unsigned long);
-    unsigned refs;
-    unsigned field_c;
-    CStream() : refs(1) {}
-};
 unsigned long CoffWriteMeta(unsigned char *, unsigned long);
 
 __declspec(noreturn) void __cdecl fatal(int, ...);

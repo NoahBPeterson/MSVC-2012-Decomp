@@ -2,6 +2,7 @@
 // InterProceduralExceptionOptimization::PropagateThrownTypesVisitor::VisitNodeHelper:
 // propagates the cumulative thrown types of a region node's children and callees.
 // build: ltcg /Ob1 /EHs-c-
+#include "exception_solver.h"
 struct tagBV { void *nodes; signed char width; };
 struct tagSBVNEXTPOS { void *node; unsigned bits0; unsigned bits1; };
 void SbvFreeList(tagBV *);
@@ -52,17 +53,6 @@ public:
     bool SetHasUnknownCumulativeThrownTypes(bool);
     bool GetHasUnknownInFlightThrownTypes();
     tagBV *GetInFlightThrowInfoSymbols();
-};
-
-class PropagateThrownTypesVisitor {
-    tagBV *types;                       // 0x04
-    tagBV *inFlight;                    // 0x08
-    unsigned char changed : 1;          // 0x0c
-    unsigned char field_c_1 : 1;
-    unsigned char requeue : 1;
-public:
-    virtual void VisitTry(CppEHRegionNode *);
-    bool VisitNodeHelper(CppEHRegionNode *node);
 };
 
 bool PropagateThrownTypesVisitor::VisitNodeHelper(CppEHRegionNode *node)

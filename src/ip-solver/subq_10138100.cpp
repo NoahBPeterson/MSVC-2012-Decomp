@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Lets every enabled solver propagate from a call graph node to its callers (ip-solver.obj).
+#include "callgraph_solver.h"
 struct tagBV;
 void FbvSetBit(tagBV *, unsigned long);
 struct tagCALLGRAPHEDGE;
@@ -100,23 +101,6 @@ __declspec(noinline) void CallGraph::EdgeIterator::SetLast()
 }
 
 namespace InterProceduralSolver {
-class CallGraphPass;
-class CallGraphSolver {
-public:
-    const char *name;
-    CallGraphPass *pass;
-    char field_c[4];
-    unsigned passLimit;
-    virtual bool IsEnabled();
-    virtual bool InitializeBottomUp(tagCALLGRAPHNODE *, bool);
-    virtual bool InitializeTopDown(tagCALLGRAPHNODE *);
-    virtual void FinalizeNode(tagCALLGRAPHNODE *);
-    virtual bool PropagateToCallee(tagCALLGRAPHNODE *, tagCALLGRAPHEDGE *, bool, bool);
-    virtual bool PropagateToCaller(tagCALLGRAPHNODE *, tagCALLGRAPHEDGE *, int, int);
-};
-// The assertion keeps the byte value apart from the argument it is widened to.
-static __forceinline bool isFirst(unsigned char f) { bool r = (f & 4) != 0; __assume(r <= 1); return r; }
-static __forceinline bool isLast(unsigned char f) { bool r = (f & 8) != 0; __assume(r <= 1); return r; }
 struct SolverLink {
     SolverLink *next, *prev;
     CallGraphSolver *value;
@@ -137,14 +121,14 @@ public:
 };
 class CallGraphPass {
     CallGraph *graph;
-    UniqueCallGraphNodeList bottomUp, topDown;
+    UniqueCallGraphNodeList topDown, bottomUp;
     SolverList solvers;
     unsigned calleePasses, callerPasses;
 public:
     void PropagateToAllCallers(tagCALLGRAPHNODE *);
 };
 
-// @ 0x10138100 forced counts entry=1000 bi@13.0=0:0:0 bi@53.0=0:0:0 fill; speed off; reg this eax; reg i esi; reg solver edi; reg t280 esi; order 1 5 < 2; order 3 7 < 6
+// @ 0x10138100 forced counts entry=1000 bi@13.0=0:0:0 bi@53.0=0:0:0 fill; speed off; reg this eax; reg i esi; reg solver edi; reg t264 esi; order 1 5 < 2; order 3 7 < 6
 void CallGraphPass::PropagateToAllCallers(tagCALLGRAPHNODE *node)
 {
     for (SolverLink *i = solvers.head->next; SolverIterator(i) != solvers.end(); i = i->next) {
@@ -162,8 +146,8 @@ void CallGraphPass::PropagateToAllCallers(tagCALLGRAPHNODE *node)
             unsigned char flags = it.flags;
             tagCALLGRAPHEDGE *edge = it.Edge();
             tagCALLGRAPHNODE *caller = edge->caller;
-            if (graph->IsValidNode(caller) && solver->PropagateToCaller(node, edge, isFirst(flags), isLast(flags)))
-                topDown.Add(caller);
+            if (graph->IsValidNode(caller) && solver->PropagateToCaller(node, edge, (flags >> 2) & 1, (flags >> 3) & 1))
+                bottomUp.Add(caller);
             it++;
         }
     }

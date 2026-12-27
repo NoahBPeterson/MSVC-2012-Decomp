@@ -8,11 +8,10 @@ namespace DebugInfoClasses {
 
 struct DebugSSymbols {
     DebugSSymbols();
-protected:
-    virtual void db_funcend();
-public:
     virtual void db_inlineSite(tagLOCBLK *, CodeViewInfo::BinaryAnnotation *);
     virtual void db_inlineSiteEnd();
+protected:
+    virtual void db_funcend();
 };
 
 // The patch offsets live in a second base: that is what puts the vftable store after the two zeroings in the ctor.

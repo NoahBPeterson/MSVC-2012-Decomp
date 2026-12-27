@@ -1,5 +1,6 @@
 // build: ltcg /Ob1 /EHs-c- /GR-
-enum tagMEMPOOL { DeadCatchPool = 5, ThrownTypePool = 44 };
+#include "callgraph_pass.h"
+#include "exception_solver.h"
 struct tagBV {
     void *head;
     char pool;
@@ -26,15 +27,8 @@ struct tagCALLGRAPHEDGE {
     char field_0[12];
     tagCALLGRAPHNODE *node;
 };
-struct WorkLists {
-    tagBV *field_0, *callers, *field_8, *callees;
-};
 
 namespace InterProceduralExceptionOptimization {
-class CppEHRegionNodeVisitorBase {
-public:
-    virtual void VisitTry(CppEHRegionNode *) = 0;
-};
 class CppEHRegionNode {
 public:
     CppEHRegionNode *next, *firstCatch;
@@ -57,13 +51,6 @@ void CppEHRegionNode::SetIsDead(bool)
     flags &= 0x7f;
 }
 
-class CollectDeadCatchesVisitor : public CppEHRegionNodeVisitorBase {
-public:
-    tagBV *deadCatches;
-    CollectDeadCatchesVisitor(tagMEMPOOL);
-    virtual void VisitTry(CppEHRegionNode *);
-};
-
 // @ 0x10138aa0 forced frame align pad
 CollectDeadCatchesVisitor::CollectDeadCatchesVisitor(tagMEMPOOL pool)
 {
@@ -81,17 +68,6 @@ void CollectDeadCatchesVisitor::VisitTry(CppEHRegionNode *node)
     }
 }
 
-class PropagateThrownTypesVisitor : public CppEHRegionNodeVisitorBase {
-public:
-    tagBV *types, *inFlight;
-    unsigned char changed : 1;
-    unsigned char field_c_1 : 1;
-    unsigned char requeue : 1;
-    void Reset() { changed = requeue = 0; }
-    PropagateThrownTypesVisitor(tagMEMPOOL);
-    virtual void VisitTry(CppEHRegionNode *);
-};
-
 // @ 0x1013be70 forced frame align pad
 PropagateThrownTypesVisitor::PropagateThrownTypesVisitor(tagMEMPOOL pool)
 {
@@ -100,20 +76,10 @@ PropagateThrownTypesVisitor::PropagateThrownTypesVisitor(tagMEMPOOL pool)
     types = bv;
     bv = BvAllocPbv(pool);
     bv->pool = (char)pool;
-    inFlight = bv;
+    previous = bv;
     changed = requeue = 0;
     field_c_1 = 1;
 }
-
-class PropagateInFlightThrownTypesVisitor : public CppEHRegionNodeVisitorBase {
-public:
-    tagCALLGRAPHNODE *node;
-    unsigned char changed : 1;
-    void Reset(tagCALLGRAPHNODE *target) { changed = 0; node = target; }
-    PropagateInFlightThrownTypesVisitor() : node(0) {}
-    void VisitNodeHelper(CppEHRegionNode *);
-    virtual void VisitTry(CppEHRegionNode *);
-};
 
 // @ 0x10138ad0 forced 0,1,2,3,10,11,4,5,6,7,8,9; spill unknown; reg types ebx
 void PropagateInFlightThrownTypesVisitor::VisitNodeHelper(CppEHRegionNode *region)
@@ -132,31 +98,12 @@ void PropagateInFlightThrownTypesVisitor::VisitNodeHelper(CppEHRegionNode *regio
     }
 }
 
-class SolverBase {
-protected:
-    const char *name;
-    WorkLists *work;
-    bool enabled;
-    unsigned field_10;
-    SolverBase(const char *label) : name(label) {}
-    virtual void FinalizeNode(tagCALLGRAPHNODE *) = 0;
-};
-class ThrownExceptionSolver : public SolverBase {
-    PropagateThrownTypesVisitor thrown;
-    PropagateInFlightThrownTypesVisitor inFlight;
-public:
-    ThrownExceptionSolver();
-    virtual void FinalizeNode(tagCALLGRAPHNODE *);
-    virtual bool PropagateToCaller(tagCALLGRAPHNODE *, tagCALLGRAPHEDGE *, bool, bool);
-    virtual bool PropagateToCallee(tagCALLGRAPHNODE *, tagCALLGRAPHEDGE *, bool, bool);
-};
-
 // @ 0x1013be30 exact
 ThrownExceptionSolver::ThrownExceptionSolver()
-    : SolverBase("ThrowExceptionSolver"), thrown(ThrownTypePool)
+    : CallGraphSolver("ThrowExceptionSolver"), thrown(ExceptionPool)
 {
     enabled = true;
-    field_10 = 42;
+    passLimit = 42;
 }
 
 // @ 0x10138780 exact
@@ -183,7 +130,7 @@ bool ThrownExceptionSolver::PropagateToCaller(tagCALLGRAPHNODE *node, tagCALLGRA
         }
         changed = thrown.changed;
         if (thrown.requeue)
-            FbvSetBit(work->callers, node->index);
+            FbvSetBit(pass->topDown.bits, node->index);
     }
     return changed;
 }
@@ -201,7 +148,7 @@ bool ThrownExceptionSolver::PropagateToCallee(tagCALLGRAPHNODE *node, tagCALLGRA
         root->PostOrderTraversal(&inFlight);
         changed = inFlight.changed;
         if (changed && target)
-            FbvSetBit(work->callees, target->index);
+            FbvSetBit(pass->bottomUp.bits, target->index);
     }
     return changed;
 }

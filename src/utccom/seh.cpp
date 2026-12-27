@@ -1,15 +1,10 @@
 // FCOMSymbol of the read/write COFF symbol (utccom.obj): not implemented.
 // build: /GS
 #include <excpt.h>
+#include "utccom.h"
 
 struct _EXCEPTION_POINTERS;
 int __fastcall ComExceptFilter(unsigned long, _EXCEPTION_POINTERS *);
-
-namespace CCOFFSym {
-struct XCOFFSymRW {
-    virtual long __stdcall FCOMSymbol(int *);
-};
-}
 
 // The original has the frame of a __try, but its scope table names no filter and no handler: the __try itself was
 // removed because nothing reaches it. What stood inside it is not known.

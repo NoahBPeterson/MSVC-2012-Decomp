@@ -4,6 +4,7 @@
 // and its valid real callees for the bottom-up pass.
 struct tagCALLGRAPHEDGE;
 
+#include "restrict_solver.h"
 namespace InterProceduralRestrictAnalysis {
 class RestrictToRestrictDependencyEdge {
 public:
@@ -90,35 +91,22 @@ class CallGraphPass {
 public:
     void AppendToBottomUpWorkList(tagCALLGRAPHNODE *);
 };
-class CallGraphSolver {
-protected:
-    const char *name;
-    CallGraphPass *pass;                            // +8
-    bool field_c;
-    unsigned field_10;
-    virtual bool PropagateToCaller(tagCALLGRAPHNODE *, tagCALLGRAPHEDGE *, bool, bool) = 0;
-};
 }
 
 namespace InterProceduralRestrictAnalysis {
-class RestrictSolver : public InterProceduralSolver::CallGraphSolver {
-    bool restricted;                                // +0x14
-public:
-    virtual bool PropagateToCaller(tagCALLGRAPHNODE *node, tagCALLGRAPHEDGE *edge, bool a, bool b);
-};
 
 bool RestrictSolver::PropagateToCaller(tagCALLGRAPHNODE *node, tagCALLGRAPHEDGE *edge, bool a, bool b)
 {
     if (!edge)
         return false;
     if (a) {
-        restricted = false;
+        changed = false;
         DependencyList *deps = node->restrict_info->dependencies;
         if (deps) {
             for (DependencyList::iterator it = deps->begin(); it != deps->end(); ++it)
-                restricted |= (*it)->UpdateRestrictness();
+                changed |= (*it)->UpdateRestrictness();
         }
-        if (restricted) {
+        if (changed) {
             pass->AppendToBottomUpWorkList(node);
             CallGraph::EdgeIterator i = CallGraphInstance.value->beginRealCalleeEdge(node);
             CallGraph::EdgeIterator e = CallGraphInstance.value->endRealCalleeEdge(node);
@@ -131,7 +119,7 @@ bool RestrictSolver::PropagateToCaller(tagCALLGRAPHNODE *node, tagCALLGRAPHEDGE 
     }
     DependencyList *callerDeps = edge->caller->restrict_info->dependencies;
     if (callerDeps && !callerDeps->empty())
-        return restricted;
+        return changed;
     return false;
 }
 }

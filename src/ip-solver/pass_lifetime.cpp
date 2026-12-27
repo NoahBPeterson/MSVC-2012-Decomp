@@ -12,7 +12,7 @@ inline CallGraphPass::WorkList::WorkList(unsigned n) : bits(FbvCreate(SolverPool
 
 // @ 0x101b22e0 exact
 CallGraphPass::CallGraphPass(CallGraph *cg)
-    : bottomUp(cg->count + 1), topDown(cg->count + 1)
+    : topDown(cg->count + 1), bottomUp(cg->count + 1)
 {
     graph = cg;
 }

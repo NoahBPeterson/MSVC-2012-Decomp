@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // ip-solver.obj: CallGraphPass::Run - runs the solvers over the work lists.
+#include "callgraph_solver.h"
 
 struct tagBV {
     unsigned __int64 *words;
@@ -28,15 +29,6 @@ struct tagCALLGRAPHNODE {
 };
 
 namespace InterProceduralSolver {
-class CallGraphPass;
-class CallGraphSolver {
-public:
-    const char *name;
-    CallGraphPass *pass;
-    char field_c[4];
-    unsigned passLimit;
-    virtual bool IsEnabled();
-};
 
 class UniqueCallGraphNodeList {
 public:
@@ -89,7 +81,7 @@ struct SolverList {
 
 class CallGraphPass {
     void *graph;
-    UniqueCallGraphNodeList bottomUp, topDown;
+    UniqueCallGraphNodeList topDown, bottomUp;
     SolverList solvers;
     unsigned calleePasses, callerPasses;
 public:
@@ -103,11 +95,11 @@ public:
 // @ 0x10137dd0 forced 0,1,2,3,4,11,5,6,12,7,8,9,10,13; frame align pad; counts entry=1000 bi@5.0=0:0:0 bi@33.0=0:0:0 bi@61.0=0:0:0 bi@89.0=0:0:0 fill; speed off
 void CallGraphPass::Run()
 {
-    while (!bottomUp.IsEmpty() || !topDown.IsEmpty()) {
-        for (UniqueCallGraphNodeList::iterator i = bottomUp.rbegin(); i != bottomUp.rend(); i--)
+    while (!topDown.IsEmpty() || !bottomUp.IsEmpty()) {
+        for (UniqueCallGraphNodeList::iterator i = topDown.rbegin(); i != topDown.rend(); i--)
             PropagateToAllCallees(i.pop());
         calleePasses++;
-        for (UniqueCallGraphNodeList::iterator i = topDown.begin(); i != topDown.end(); i++)
+        for (UniqueCallGraphNodeList::iterator i = bottomUp.begin(); i != bottomUp.end(); i++)
             PropagateToAllCallers(i.pop());
         callerPasses++;
         for (SolverIterator i = solvers.begin(); i != solvers.end(); ++i)

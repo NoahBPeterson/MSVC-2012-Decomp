@@ -44,9 +44,11 @@ template<int Pool, class T> class UTCPoolAllocator {};
 union _LARGE_INTEGER;
 template<class T> class WorkQueueBase {
     char field_4[0x40];
+    virtual void StartTiming(T);
+    virtual void EndTiming(T);
 public:
     WorkQueueBase();
-    virtual ~WorkQueueBase();
+    ~WorkQueueBase();
 };
 namespace std {
 template<class K, class V> struct pair;
@@ -72,9 +74,10 @@ typedef UTCPoolAllocator<48, std::pair<tagSYMBOL *, Timing> > TimingAllocator;
 typedef std::_Tree_base_types<std::pair<tagSYMBOL *const, Timing>, TimingAllocator> TimingTypes;
 class WorkQueue : public WorkQueueBase<tagSYMBOL *> {
     std::_Tree_alloc<false, TimingTypes> timings;
+    virtual void StartTiming(tagSYMBOL *);
+    virtual void EndTiming(tagSYMBOL *);
 public:
     WorkQueue();
-    virtual ~WorkQueue();
 };
 
 // @ 0x100f2eb0 exact

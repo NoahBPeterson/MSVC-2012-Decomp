@@ -23,9 +23,19 @@ D3DCompilerHandle *__fastcall Allocate<5, D3DCompilerHandle>()
     return 0;
 }
 
+enum _D3D_INCLUDE_TYPE;
+struct _GUID;
+
+// Hands the shader compiler the headers that the DLL carries with it.
 class IntrinsicsIncludeHandler {
-    char pad[8];
-    virtual void dummy();
+    void *files;
+    int count;
+public:
+    virtual long __stdcall Open(_D3D_INCLUDE_TYPE, const char *, const void *, const void **, unsigned *);
+    virtual long __stdcall Close(const void *);
+    virtual long __stdcall QueryInterface(_GUID &, void **);
+    virtual unsigned long __stdcall AddRef();
+    virtual unsigned long __stdcall Release();
 };
 
 // @ 0x102267a0 exact

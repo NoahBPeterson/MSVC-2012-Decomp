@@ -1,5 +1,6 @@
 // build: /Ob1 /EHs-c-
 // Exception regions and the visitors that propagate thrown-type information.
+#include "exception_solver.h"
 #include <new>
 struct tagBV;
 struct tagCALLGRAPHNODE {
@@ -190,15 +191,6 @@ void CppEHRegionNode::SetTryRegion(CppEHRegionNode *region)
         region->firstCatch = this;
 }
 
-class PropagateThrownTypesVisitor {
-    char field_4[8];
-    unsigned char changed : 1;
-public:
-    virtual void VisitRoot(CppEHRegionNode *node);
-    void VisitNodeHelperWithChange(CppEHRegionNode *node);
-    bool VisitNodeHelper(CppEHRegionNode *node);
-};
-
 // @ 0x10138840 exact
 void PropagateThrownTypesVisitor::VisitRoot(CppEHRegionNode *node)
 {
@@ -212,23 +204,11 @@ void PropagateThrownTypesVisitor::VisitNodeHelperWithChange(CppEHRegionNode *nod
         changed = 1;
 }
 
-class PropagateInFlightThrownTypesVisitor {
-public:
-    virtual void VisitTry(CppEHRegionNode *node);
-    void VisitNodeHelper(CppEHRegionNode *node);
-};
-
 // @ 0x10138ac0 exact
 void PropagateInFlightThrownTypesVisitor::VisitTry(CppEHRegionNode *node)
 {
     VisitNodeHelper(node);
 }
-
-class CollectDeadCatchesVisitor {
-    tagBV *deadCatches;
-public:
-    virtual void VisitCatch(CppEHRegionNode *node);
-};
 
 // @ 0x10139cf0 forced 0,2,1
 void CollectDeadCatchesVisitor::VisitCatch(CppEHRegionNode *node)
@@ -237,25 +217,12 @@ void CollectDeadCatchesVisitor::VisitCatch(CppEHRegionNode *node)
         SbvSetBit(deadCatches, node->regionNumber);
 }
 
-class DeleteDeadCatchesVisitor {
-    tagBV *deadCatches;
-public:
-    virtual void VisitCatch(CppEHRegionNode *node);
-};
-
 // @ 0x1013a570 exact
 void DeleteDeadCatchesVisitor::VisitCatch(CppEHRegionNode *node)
 {
     if (SbvTestBit(deadCatches, node->regionNumber))
         node->catchInfo->handler->flags |= 2;
 }
-
-class ThrownExceptionSolver {
-    char field_4[0x2c];
-public:
-    ThrownExceptionSolver();
-    virtual bool InitializeBottomUp(tagCALLGRAPHNODE *node);
-};
 
 // @ 0x10138770 exact
 bool ThrownExceptionSolver::InitializeBottomUp(tagCALLGRAPHNODE *)

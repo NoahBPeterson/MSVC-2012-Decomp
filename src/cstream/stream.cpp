@@ -1,34 +1,12 @@
 // The CStream COM stream interface: the unimplemented stubs and the two live methods.
+#include "cstream.h"
 void __fastcall assert(unsigned short const *, int);
 extern unsigned short const g_1003d360[]; // 0x1003d360
 
-struct IStream;
-union _ULARGE_INTEGER { unsigned long LowPart; unsigned long HighPart; };
-struct tagSTATSTG;
 struct _GUID { unsigned long Data1; unsigned short Data2; unsigned short Data3; unsigned char Data4[8]; };
 extern "C" _GUID const IID_IStream;  // 0x100010cc
 extern "C" _GUID const IID_IUnknown; // 0x100010bc
 extern "C" int __cdecl memcmp(void const *, void const *, unsigned int);
-
-struct CStream {
-    int field_4;
-    unsigned long refcount;
-
-    virtual long __stdcall QueryInterface(_GUID const &, void **);
-    virtual unsigned long __stdcall AddRef(void);
-    virtual unsigned long __stdcall Release(void);
-    virtual long __stdcall Read(void *, unsigned long, unsigned long *);
-    virtual long __stdcall Write(void const *, unsigned long, unsigned long *);
-    virtual long __stdcall Seek(long long, unsigned long, long long *);
-    virtual long __stdcall SetSize(_ULARGE_INTEGER);
-    virtual long __stdcall CopyTo(IStream *, _ULARGE_INTEGER, _ULARGE_INTEGER *, _ULARGE_INTEGER *);
-    virtual long __stdcall Commit(unsigned long);
-    virtual long __stdcall Revert(void);
-    virtual long __stdcall LockRegion(_ULARGE_INTEGER, _ULARGE_INTEGER, unsigned long);
-    virtual long __stdcall UnlockRegion(_ULARGE_INTEGER, _ULARGE_INTEGER, unsigned long);
-    virtual long __stdcall Stat(tagSTATSTG *, unsigned long);
-    virtual long __stdcall Clone(IStream **);
-};
 
 // @ 0x10223b50 exact
 long __stdcall CStream::Read(void *, unsigned long, unsigned long *) {
@@ -95,7 +73,7 @@ long __stdcall CStream::UnlockRegion(_ULARGE_INTEGER, _ULARGE_INTEGER, unsigned 
 
 // @ 0x10223aa0 exact
 unsigned long __stdcall CStream::AddRef(void) {
-    return ++refcount;
+    return ++references;
 }
 
 // @ 0x10223b00 forced 0,1,3,2,4

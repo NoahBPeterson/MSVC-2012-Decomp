@@ -1,6 +1,7 @@
-// @ 0x10137c50 forced 0,1,2,7,8,9,10,11,12,18,13,17,4,5,3,6,16,19,14,15; counts entry=1000 bi@13.0=0:0:0 bi@57.0=0:0:0 fill; speed off; reg t255 esi; reg i$1 esi; reg solver$1 edi; reg this$1 eax; slot $T2955 -8; slot $T2956 -16; order 1 5 < 2
+// @ 0x10137c50 forced 0,1,2,7,8,9,10,11,12,18,13,17,4,5,3,6,16,19,14,15; counts entry=1000 bi@13.0=0:0:0 bi@57.0=0:0:0 fill; speed off; reg t255 esi; reg i$1 esi; reg solver$1 edi; reg this$1 eax; slot $T2980 -8; slot $T2981 -16; order 1 5 < 2
 // build: ltcg /Ob1
 // Lets every enabled solver propagate from a call graph node to its callees (ip-solver.obj).
+#include "callgraph_solver.h"
 struct tagBV;
 void FbvSetBit(tagBV *, unsigned long);
 struct tagCALLGRAPHEDGE;
@@ -101,20 +102,6 @@ __declspec(noinline) void CallGraph::EdgeIterator::SetLast()
 }
 
 namespace InterProceduralSolver {
-class CallGraphPass;
-class CallGraphSolver {
-public:
-    const char *name;
-    CallGraphPass *pass;
-    char field_c[4];
-    unsigned passLimit;
-    virtual bool IsEnabled();
-    virtual bool InitializeBottomUp(tagCALLGRAPHNODE *, bool);
-    virtual bool InitializeTopDown(tagCALLGRAPHNODE *);
-    virtual void FinalizeNode(tagCALLGRAPHNODE *);
-    virtual bool PropagateToCallee(tagCALLGRAPHNODE *, tagCALLGRAPHEDGE *, bool, bool);
-    virtual bool PropagateToCaller(tagCALLGRAPHNODE *, tagCALLGRAPHEDGE *, bool, bool);
-};
 struct SolverLink {
     SolverLink *next, *prev;
     CallGraphSolver *value;
@@ -135,7 +122,7 @@ public:
 };
 class CallGraphPass {
     CallGraph *graph;
-    UniqueCallGraphNodeList bottomUp, topDown;
+    UniqueCallGraphNodeList topDown, bottomUp;
     SolverList solvers;
     unsigned calleePasses, callerPasses;
 public:
@@ -161,7 +148,7 @@ void CallGraphPass::PropagateToAllCallees(tagCALLGRAPHNODE *node)
             if (graph->IsValidNode(callee)) {
                 bool a = (e.flags >> 2) & 1, b = (e.flags >> 3) & 1;
                 if (solver->PropagateToCallee(node, edge, a, b))
-                    bottomUp.Add(callee);
+                    topDown.Add(callee);
             }
         }
     }

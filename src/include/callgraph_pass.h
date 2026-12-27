@@ -1,12 +1,12 @@
 #pragma once
+#include "callgraph_solver.h"
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 template<int Pool, class T> class UTCPoolAllocator {};
 template<int Pool, class T> T *Allocate();
-enum tagMEMPOOL { SolverPool = 43, ExceptionPool = 44, RestrictPool = 45 };
+enum tagMEMPOOL { DeadCatchPool = 5, SolverPool = 43, ExceptionPool = 44, RestrictPool = 45 };
 void freemem(tagMEMPOOL);
 struct tagBV;
-struct tagCALLGRAPHNODE;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 class CallGraph {
 public:
@@ -42,27 +42,16 @@ public:
 }
 
 namespace InterProceduralSolver {
-class CallGraphPass;
-class CallGraphSolver {
-public:
-    const char *name;
-    CallGraphPass *pass;
-    char field_c[8];
-    virtual bool IsEnabled();
-    virtual bool InitializeBottomUp(tagCALLGRAPHNODE *);
-    virtual void Run(tagCALLGRAPHNODE *);
-    virtual void FinalizeNode(tagCALLGRAPHNODE *);
-};
 class CallGraphPass {
+public:
     CallGraph *graph;
-    struct WorkList {
+    struct WorkList {               // the functions still to visit, by number
         tagBV *bits;
         unsigned size;
         WorkList(unsigned);
-    } bottomUp, topDown;
+    } topDown, bottomUp;
     typedef std::list<CallGraphSolver *, UTCPoolAllocator<43, CallGraphSolver *> > Solvers;
     Solvers solvers;
-public:
     CallGraphPass(CallGraph *);
     bool RegisterCallGraphSolver(CallGraphSolver *);
     bool UnRegisterCallGraphSolver(CallGraphSolver *);
