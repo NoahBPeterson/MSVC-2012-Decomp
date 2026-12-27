@@ -41,7 +41,7 @@ debug/error_category.cpp  ?name@_Iostream_error_category@std@@UBEPBDXZ  101c09d0
 debug/buffer.cpp  ?str@?$basic_stringbuf@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$0DA@G@@@std@@QAEXABV?$basic_string@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$0DA@G@@@2@@Z  101c09e0  /Zc:wchar_t-
 debug/library_string.cpp  ?swap@?$basic_stringbuf@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$0DA@G@@@std@@QAEXAAV12@@Z  101c0ae0  ltcg /Zc:wchar_t-
 debug/library_string.cpp  ?swap@?$basic_stringstream@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$0DA@G@@@std@@QAEXAAV12@@Z  101c0b20  ltcg /Zc:wchar_t-
-debug/initializers.cpp  sub_102561f0  102561f0
-debug/initializers.cpp  sub_10256210  10256210
-debug/initializers.cpp  sub_10256220  10256220
-debug/initializers.cpp  sub_102977f0  102977f0
+debug/initializers.cpp  sub_102561f0  102561f0  ltcg
+debug/initializers.cpp  sub_10256210  10256210  ltcg
+debug/initializers.cpp  sub_10256220  10256220  ltcg
+debug/initializers.cpp  sub_102977f0  102977f0  ltcg

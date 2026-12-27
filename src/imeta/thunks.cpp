@@ -1,7 +1,5 @@
-// Destructor thunks registered by the imeta initialisers in
-// initializers.cpp: the atexit machinery presets ecx with the holder
-// object, and each thunk tail-calls its destructor. The functions carry
-// their addresses.
+// What runs at the end for the holders of imeta.obj, registered in initializers.cpp. Each only jumps to the destructor of its
+// holder, which has the address of the only object in it: nobody passes an object. The functions carry their addresses.
 struct ICLRMetaHost;
 struct ICLRMetaHostPolicy;
 struct ICLRStrongName;
