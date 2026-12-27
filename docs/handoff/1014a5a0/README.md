@@ -64,6 +64,13 @@ The link sees the callees. Four things in the original follow from that:
 
 ## What is left
 
+The 20 blocks whose instructions still differ:
+
+    1014a5a0 1014a73a 1014a762 1014aab4 1014ae2b 1014ae2f 1014afd6 1014b168 1014b32f 1014b97d
+    1014ba82 1014be56 1014bea6 1014c066 1014c15a 1014c16a 1014c246 1014c53c 1014c567 102b50f5
+
+102b5256 counts as different too, but only the name of a table is written in another way there.
+
 Next to look at, with what is known:
 
 * `HasPendingCopy` (0x1014c53c, 0x1014c567, 0x102b50f5): the flag should be in `esi`, taken from `stack`, which is read again
