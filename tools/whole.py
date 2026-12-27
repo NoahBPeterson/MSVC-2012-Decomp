@@ -39,7 +39,8 @@ FILLED = [(0x10001090, 0x100010b0, "a", ".rdata", 16), (0x10001008, 0x1000101c, 
           (0x102e3028, 0x102fa350, "b", ".data", 8), (0x102fa354, 0x1030406c, "b", ".data$a", 4)]
 EMPTY = [(0x103045a0, 0x10304a04, "b", ".bss", 8), (0x10304a20, 0x103fbec8, "b", ".bss$a", 16),
          (0x10400004, 0x104129b8, "b", ".tls$", 4)]
-RESOURCE = (0x10413060, 0x1041304c)                 # the version resource; where its length stands
+STARTUP = [(0x10001008, 0x1000101c), (0x1001b580, 0x1001c858)]     # addresses of the initialisers of global variables
+RESOURCE = os.path.join(target.ROOT, "src", "c2.rc") # the version resource
 # variables of the runtime libraries that our code uses
 SHARED = {0x10000000: "___ImageBase", 0x102e3010: "___security_cookie", 0x102e3014: "___security_cookie_complement",
           0x102e3020: "___native_dllmain_reason", 0x102fa350: "___isa_enabled", 0x10304a04: "__tls_index",
@@ -136,6 +137,7 @@ def keep(image, marks, va, code):
         _n, raw, rel, _flags = obj.sections[sym.section]
         ends = [s.value for s in obj.symbols.values() if s.section == sym.section and s.value > sym.value and s.cls in (2, 3, 6)]
         n = (min(ends) if ends else len(raw)) - sym.value
+        n = min(n, compare.string_size(sym.name) or n)
         if sym.name.startswith("__sehtable$") and n > 16:
             n -= (n - 16) % 12
         inner = []
@@ -310,9 +312,16 @@ def ask(image, dlls, objs):
     objs["b"].section(".drectve", " ".join("/INCLUDE:" + n for n in LATE).encode(), 0xa00)
 
 
-def our_data(pieces, defined):
-    """{address: (bytes, [(offset, address there)])}: what came with the functions, and what has a public name and is right"""
+def our_data(image, pieces, defined):
+    """{address: (bytes, [(offset, address there)])}: what came with the functions, what has a public name and is right, and what
+    follows from the functions: the compiler's constants, whose names are their values, and the lists of what runs at the start"""
     own = {int(a, 16): (bytes.fromhex(d), refs) for p in pieces.values() for a, (_n, d, refs) in p["data"].items()}
+    for to in {t for p in pieces.values() for _o, _k, t in p["refs"]}:
+        for m in (re.match(r"__real@([0-9a-f]+)$", n) for n in image.names.get(to, ())):
+            if m:
+                own[to] = bytes.fromhex(m.group(1))[::-1], []
+    for lo, hi in STARTUP:                                # the linker makes them from the objects: a pointer from each variable
+        own.update({a: (struct.pack("<I", image.dword(a)), [(0, image.dword(a))]) for a in range(lo, hi, 4) if image.dword(a) in pieces})
     own.update({a: (bytes.fromhex(d), refs) for a, (_n, d, refs, wrong, _p) in defined.items() if not wrong})
     return own
 
@@ -359,7 +368,7 @@ def link(image, pieces, defined, out):
             bytes.fromhex(p["bytes"])[off:off + n] if p else None,
             [(o - off, k, t) for o, k, t in p["refs"] if off <= o < off + n] if p else None)
     # data: borrowed, with what our source defines laid over it
-    own = our_data(pieces, defined)
+    own = our_data(image, pieces, defined)
     for lo, hi, obj, name, align in FILLED:
         data, ours = bytearray(image.bytes(lo, hi - lo)), bytearray(hi - lo)
         refs = {r: image.dword(r) for r in image.relocs(lo, hi - lo)}
@@ -428,7 +437,9 @@ def link(image, pieces, defined, out):
     dropped = b.comdat(n, "dropped")
     for i in range(DROPPED):
         b.reloc(n, 4 * i, dropped, objfile.DIR32)
-    count["version resource, borrowed"] = image.dword(RESOURCE[1])
+    with open(RESOURCE, encoding="utf-8") as h:
+        resource = objfile.compile_version(h.read())
+    count["version resource, ours"] = len(resource)
 
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(out)
@@ -443,7 +454,7 @@ def link(image, pieces, defined, out):
         libs[lib] = objfile.library([(obj + ".obj", objs[obj].bytes(), [s[0] for s in objs[obj].symbols if s[4] == 105 or s[2] > 0 and s[4] == 2])])
     for f in ("msvcprt.lib", "delayimp.lib"):
         shutil.copyfile(os.path.join(LIBS, f), os.path.join(out, f))
-    files = dict(libs, **{"a.obj": objs["a"].bytes(), "c2.res": objfile.version_resource(bytes(image.bytes(RESOURCE[0], image.dword(RESOURCE[1]))))})
+    files = dict(libs, **{"a.obj": objs["a"].bytes(), "c2.res": objfile.version_resource(resource)})
     for f, data in files.items():
         with open(os.path.join(out, f), "wb") as h:
             h.write(data)
@@ -527,7 +538,7 @@ def stamped(dll, out):
 
 def rest(image, pieces, defined):
     """The data that no function's build brought along: [(address, size, kind, name)], the largest first."""
-    own = sorted((a, len(d)) for a, (d, _r) in our_data(pieces, defined).items())
+    own = sorted((a, len(d)) for a, (d, _r) in our_data(image, pieces, defined).items())
     marks, out = sorted({a for a in image.names} | {image.dword(r) for r in image.rel}), []
     for lo, hi, obj, section, _align in FILLED:
         at = lo

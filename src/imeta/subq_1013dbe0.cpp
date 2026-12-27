@@ -29,10 +29,9 @@ public:
     void Release();
 };
 
-extern "C" char g_1003a80c[];
 template <class T> const char *delayFuncName();
 template <> const char *delayFuncName<int __stdcall(
-    unsigned char *, unsigned long, unsigned char **, unsigned long *)>() { return g_1003a80c; }
+    unsigned char *, unsigned long, unsigned char **, unsigned long *)>() { return "StrongNameTokenFromPublicKey"; }
 
 template<class Fn> struct DelayLoadFunctor {
     Holder<HINSTANCE__ *, DoNothingHelper<HINSTANCE__ *>, FreeLibraryHelper> library;

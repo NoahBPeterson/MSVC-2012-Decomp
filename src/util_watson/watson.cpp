@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // Error reporting policy: read from the registry on older versions of Windows.
 extern "C" {
 __declspec(dllimport) unsigned long __stdcall GetVersion();
@@ -9,8 +10,6 @@ __declspec(dllimport) long __stdcall RegCloseKey(unsigned);
 const unsigned HKEY_CURRENT_USER = 0x80000001, KEY_READ = 0x20019, REG_DWORD = 4;
 
 extern int g_103fba44;                  // the error-reporting mode switch
-extern unsigned short g_1003d3c0[];     // the registry key for the opt-in
-extern unsigned short g_1003d418[];     // the opt-in value name
 
 bool __fastcall ErrorReportingCheckOptIn();
 
@@ -36,10 +35,10 @@ bool __fastcall ErrorReportingCheckOptIn()
     if (major >= 6)
         return true;
     unsigned key;
-    if (RegOpenKeyExW(HKEY_CURRENT_USER, g_1003d3c0, 0, KEY_READ, &key) == 0) {
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\Microsoft\\VisualStudio\\9.0\\General", 0, KEY_READ, &key) == 0) {
         unsigned size = 4;
         unsigned type, value;
-        long error = RegQueryValueExW(key, g_1003d418, 0, &type, (unsigned char *)&value, &size);
+        long error = RegQueryValueExW(key, L"UserCanAutoSendErrorReport", 0, &type, (unsigned char *)&value, &size);
         RegCloseKey(key);
         if (error == 0 && type == REG_DWORD && size == 4)
             return value == 1;

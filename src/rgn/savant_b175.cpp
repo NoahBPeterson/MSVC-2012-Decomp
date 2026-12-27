@@ -183,7 +183,6 @@ struct FuncState {
 
 extern __declspec(thread) FuncState *tls_dccc;
 extern __declspec(thread) unsigned tls_dbd4;
-extern const unsigned short g_100278d8[];
 __declspec(noreturn) void __fastcall assert(const unsigned short *, int);
 
 namespace DebugInfoClasses {

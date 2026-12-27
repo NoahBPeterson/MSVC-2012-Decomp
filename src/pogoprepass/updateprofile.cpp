@@ -1,4 +1,4 @@
-// build: /GS
+// build: /GS /Zc:wchar_t-
 // Write the optimized functions' data sets back into the profile database: the counts of the paths that inlining
 // created, which of the old paths were used, and what was inlined where.
 #include "datasets.h"
@@ -76,7 +76,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> PogoSpeedThreshold;
 extern void *g_103fa244;                    // the header of the database
 extern char *g_103fa258;                    // the stream of counts
 extern tagPGDVALUEDATARECORD *g_103fa25c;   // the stream of values
-extern const Wide g_1003cf00[];
 
 static __forceinline unsigned IsFunction(tagSYMBOL *symbol)
 {
@@ -346,7 +345,7 @@ void PogoPrepUpdateProfile()
     }
 
     Wide message[31];
-    swprintf_s(message, g_1003cf00, PogoSpeedThreshold.value, PogoInlineThreshold.value);
+    swprintf_s(message, L"/Speed %d, /Inline %d", PogoSpeedThreshold.value, PogoInlineThreshold.value);
     memset(&history, 0, sizeof history);
     history.kind = 4;
     PogoDbUpdateHistory(&history, message);

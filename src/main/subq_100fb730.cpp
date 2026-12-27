@@ -42,8 +42,6 @@ extern RaceToWrite<int, ValidateNoWorkerRead> FAnyGloboptEnabled;
 extern InterlockedCounter<__int64> totalNumberOfMnFunc;
 extern InterlockedCounter<__int64> totalNumberOfFunc;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
-extern char g_1001770c[];
-extern char g_10017718[];
 
 void __fastcall CreateSpecialSymbols();
 extern "C" void __fastcall ExitPass(unsigned long);
@@ -93,8 +91,8 @@ void dop2()
             tls_854 = tls_850->name;
         _ReadWriteBarrier();    // the module is loaded again after this store, not before it
             if (!(tls_850->flags_388 & 4)) {
-                IlOpen(ModGetILMap(&tls_850->field_274, tls_850->files, tls_850->objects, 2), g_1001770c);
-                IlOpen(ModGetILMap(&tls_850->field_268, tls_850->files, tls_850->objects, 1), g_10017718);
+                IlOpen(ModGetILMap(&tls_850->field_274, tls_850->files, tls_850->objects, 2), "ex");
+                IlOpen(ModGetILMap(&tls_850->field_268, tls_850->files, tls_850->objects, 1), "sy");
             }
         }
     }

@@ -60,7 +60,6 @@ class SymbolEmission {
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
-extern char g_10019408[];
 extern "C" __declspec(dllimport) int __cdecl strncmp(const char *, const char *, unsigned);
 char *getmem(unsigned, unsigned);
 
@@ -154,7 +153,7 @@ void __fastcall SymbolEmission::EmitGlobalSymbol(void *section, tagSYMBOL *sym)
     tagSYMLIST *entry = (tagSYMLIST *)getmem(0x28, sizeof(tagSYMLIST));
     entry->next = 0;
     entry->symbol = sym;
-    if (sym->name && !strncmp(sym->name, g_10019408, 12)) {
+    if (sym->name && !strncmp(sym->name, "__@@_PchSym_", 12)) {
         entry->next = module->emitHead;
         module->emitHead = entry;
         if (!module->emitTail)

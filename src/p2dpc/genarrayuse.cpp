@@ -1,8 +1,5 @@
 struct tagSYM { int pad[0x50 / 4]; unsigned char field_50; };
 extern __declspec(thread) int tls_dcf4;
-extern char g_1003da24[];
-extern char g_1003da00[];
-extern char g_1001d544[];
 int __fastcall sub_102348a0(tagSYM *);
 
 struct DPCCodeEmitter {
@@ -25,14 +22,14 @@ void __thiscall DPCCodeEmitter::GenArrayUse(tagSYM *sym, unsigned index, int arg
         GenSymName(sym, arg);
         const char *fmt;
         if (!tls_dcf4 || sub_102348a0(sym)) {
-            fmt = g_1003da00;
+            fmt = "[%d]";
         } else {
-            fmt = g_1003da24;
+            fmt = "_%d";
             if (sym->field_50 & 8)
-                fmt = g_1003da00;
+                fmt = "[%d]";
         }
         buf.Format(fmt, index);
     } else {
-        buf.Append<char *>(g_1001d544);
+        buf.Append<char *>("__dummy_oob");
     }
 }

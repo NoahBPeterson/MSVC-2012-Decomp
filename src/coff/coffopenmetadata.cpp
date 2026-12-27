@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // Opens the IL map of the module and the metadata scope it holds.
 struct tagFILEMAPLIST;
 struct tagOBJMAPLIST;
@@ -25,7 +26,6 @@ class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> Basename;
-extern unsigned short g_100163f4[];
 tagILMAP *ModGetILMap(tagILMAP *, tagFILEMAPLIST *, tagOBJMAPLIST *, int);
 void ilmap_open(unsigned short *, unsigned short *, tagILMAP *);
 void ilmap_close(tagILMAP *);
@@ -47,7 +47,7 @@ void CoffOpenMetaData()
 {
     if (!Ltcg.value) {
         unsigned short *base = Basename.value;
-        ilmap_open(base, g_100163f4, ILMap());
+        ilmap_open(base, L"md", ILMap());
     }
     IMetaInit();
     OpenScope(tls_0.module->files, tls_0.module->objs);

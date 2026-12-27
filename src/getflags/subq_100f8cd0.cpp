@@ -1,4 +1,4 @@
-// build: /Oi
+// build: /Oi /Zc:wchar_t-
 // Splits the wide command line into Argv entries: spaces split, double quotes group and are removed, \" is a literal
 // quote.
 typedef unsigned short WChar;
@@ -8,7 +8,6 @@ template <class T, class V> class AccessControlled { public: T value; };
 
 
 extern AccessControlled<int, ValidateNoWorkerWrite> Argc;
-extern const WChar g_1003a688[];        // the name of this source file
 
 __declspec(noreturn) void __fastcall assert(const WChar *file, int line);
 char *__fastcall getmem(unsigned, unsigned);
@@ -32,7 +31,7 @@ void __fastcall unconcat(WChar *p)
         WChar *w = p;
         WChar *arg = p;
         if (Argc.value >= 0x32) {
-            assert(g_1003a688, 0x19d);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\common\\getflags.c", 0x19d);
         }
         Argc.value++;
         while (*p) {

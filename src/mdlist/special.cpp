@@ -8,11 +8,6 @@ int __cdecl LiPrint(const char *fmt, ...);
 extern const char *const RegName[];
 extern const __int64 Opcode_dope[];
 extern const char Opcode_oprnum[];
-extern const char g_10028578[];     // ", "
-extern const char g_10028750[];
-extern const char g_1003afd4[];
-extern const char g_1003f15c[];
-extern const char g_1003f164[];
 
 struct tagSYM {
     char field_0[0x20];
@@ -62,21 +57,21 @@ unsigned char __fastcall MdPrintSpecial(Tuple *t)
     case 0x100:
     case 0x107:
         MdPrintOpcode(t);
-        tls_0.column += LiPrint(g_1003f15c);
+        tls_0.column += LiPrint("SHORT ");
         MdPrintOperand(t, t->src, 4);
         break;
     case 0xf7:
         return 0;
     case 0xf6:
         MdPrintOpcode(t);
-        tls_0.column += LiPrint(g_1003afd4, RegName[Sym(t->dst)->reg]);
+        tls_0.column += LiPrint("%s, ", RegName[Sym(t->dst)->reg]);
         MdPrintOperand(t, t->src, Size(t));
-        tls_0.column += LiPrint(g_10028578);
+        tls_0.column += LiPrint(", ");
         MdPrintOperand(t, t->src->next, Size(t));
         break;
     case 0x16a:
         MdPrintOpcode(t);
-        tls_0.column += LiPrint(g_10028750, *(unsigned char *)&t->field_24);
+        tls_0.column += LiPrint("%d", *(unsigned char *)&t->field_24);
         break;
     default:
         if (!(Opcode_dope[t->opcode] & 1))
@@ -90,16 +85,16 @@ unsigned char __fastcall MdPrintSpecial(Tuple *t)
         break;
     case 0x4e1:
         MdPrintOpcode(t);
-        tls_0.column += LiPrint(g_1003f164, RegName[Sym(t->dst)->reg], RegName[Sym(t->dst->next)->reg]);
+        tls_0.column += LiPrint("%s, %s, ", RegName[Sym(t->dst)->reg], RegName[Sym(t->dst->next)->reg]);
         MdPrintOperand(t, t->src, Size(t));
         break;
     case 0x289:
     case 0x28b:
         MdPrintOpcode(t);
         MdPrintOperand(t, t->src, Size(t));
-        tls_0.column += LiPrint(g_10028578);
+        tls_0.column += LiPrint(", ");
         MdPrintOperand(t, t->src->next, Size(t));
-        tls_0.column += LiPrint(g_10028578);
+        tls_0.column += LiPrint(", ");
         MdPrintOperand(t, t->src->next->next, 1);
         break;
     case 0x54e:

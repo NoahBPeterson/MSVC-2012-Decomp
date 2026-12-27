@@ -174,8 +174,6 @@ Tuple *__fastcall RegFindInSrcList(tagSYM *sym, Tuple *list, tagSYM *end);
 tagSYM *__fastcall RegGetSubReg(tagSYM *sym, int a, int b);
 void __fastcall InsertAdditionalSplits(tagFUNC *func, tagBV *a, tagBV *b);
 
-extern const unsigned short g_1001b2f0[];
-extern const unsigned short g_100277b0[];
 extern const int RegClass[];
 
 // Thread-local state of the old allocator.

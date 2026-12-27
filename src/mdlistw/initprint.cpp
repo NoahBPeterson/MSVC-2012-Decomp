@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // Printing initializer data in the emitted listing.
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
@@ -45,8 +46,7 @@ void MdPrintAlign(long align);
 void WvmMdPrintInitData(char *data, int count);
 void WvmMdPrintInitObject(initil *init);
 
-extern const unsigned short g_1003b0c0[];
-extern const char szNewline[], g_100286a8[], g_10016484[], g_10028320[], g_10028690[], g_10028688[];
+extern const char szNewline[];
 
 // The thread's listing state.
 struct ThreadState {
@@ -62,7 +62,7 @@ extern __declspec(thread) ThreadState tls_0;
 #define NEW_LINE() (tls_0.column = 0, LiPrint(szNewline))
 
 // The barrier keeps the call a call: without it the compiler makes a jump of it.
-#define ASSERT_AT(line) do { assert(g_1003b0c0, line); _ReadWriteBarrier(); __assume(0); } while (0)
+#define ASSERT_AT(line) do { assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdlistw.c", line); _ReadWriteBarrier(); __assume(0); } while (0)
 
 // @ 0x101f4e20 exact
 long WvmMdPrintInit(initil *init)
@@ -88,14 +88,14 @@ long WvmMdPrintInit(initil *init)
         NEW_LINE();
         size = ((initilAddress *)init)->size;
         LiSetColumn(8);
-        tls_0.column += LiPrint(g_10028320, MdGetSymStorageSz(size));
+        tls_0.column += LiPrint("%s", MdGetSymStorageSz(size));
         LiSetColumn(0x10);
         tagSYMBOL *symbol = symlook(init->key, tls_0.module);
         if ((symbol->kind == 4 || symbol->kind == 1) && (symbol->flags3b & 0x400))
             symbol = get_nonimport(symbol);
         LiPrintFeSym(symbol);
         if (init->offset)
-            tls_0.column += LiPrint(g_10028688, init->offset);
+            tls_0.column += LiPrint("%+ld", init->offset);
         break;
     }
     case 4: {
@@ -116,19 +116,19 @@ long WvmMdPrintInit(initil *init)
     case 0x12:
         size = ((initilAddress *)init)->size;
         LiSetColumn(8);
-        tls_0.column += LiPrint(g_10028320, MdGetSymStorageSz(size));
+        tls_0.column += LiPrint("%s", MdGetSymStorageSz(size));
         LiSetColumn(0x10);
-        tls_0.column += LiPrint(g_10028690, list_namestring(symlook(init->key, tls_0.module)));
+        tls_0.column += LiPrint("imagerel %s", list_namestring(symlook(init->key, tls_0.module)));
         if (init->offset)
-            tls_0.column += LiPrint(g_10028688, init->offset);
+            tls_0.column += LiPrint("%+ld", init->offset);
         break;
     case 0x1a: {
         NEW_LINE();
         LiSetColumn(8);
-        tls_0.column += LiPrint(g_100286a8);
+        tls_0.column += LiPrint("TOKEN");
         LiSetColumn(0x10);
         tagSYMBOL *symbol = symlook(init->key, tls_0.module);
-        tls_0.column += LiPrint(g_10016484, symbol->kind == 4 ? symbol->tokens->token : symbol->token);
+        tls_0.column += LiPrint("%08X", symbol->kind == 4 ? symbol->tokens->token : symbol->token);
         break;
     }
     default:

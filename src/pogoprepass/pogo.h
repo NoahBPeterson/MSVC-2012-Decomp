@@ -165,7 +165,7 @@ LONGLONG sub_ftol2(void);
 // Globals named by their address.
 extern int g_103fa244, g_103fa254, g_103fa258, g_103fa25c, g_103fa260, g_103fa27c, g_103fa284;
 extern int g_10304058;
-extern char g_1003ce50, g_1003ce7c, g_1003ceb8, g_1003cf00, g_100163b1;
+extern char g_1003ce50;
 extern const double g_100421b0;
 
 #pragma pack(pop)

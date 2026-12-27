@@ -9,7 +9,6 @@ void __fastcall MdPrintOperand(Tuple *t, Tuple *o, int n);
 
 extern const __int64 Opcode_dope[];
 extern const char Opcode_oprnum[];
-extern const char g_10028578[];     // ", "
 
 // The thread's block: the listing column is at 0x98a0.
 #pragma pack(push, 1)
@@ -31,7 +30,7 @@ int __fastcall MdPrintInstr(Tuple *t, char *s)
             Tuple *op = (Opcode_dope[t->opcode] & 0x800) ? t->dst : t->src;
             MdPrintOperand(t, op, *(unsigned short *)&op->type & 0xfff);
             if (n > 1) {
-                tls_0.column += LiPrint(g_10028578);
+                tls_0.column += LiPrint(", ");
                 if (op == t->dst)
                     op = t->src;
                 else
@@ -39,7 +38,7 @@ int __fastcall MdPrintInstr(Tuple *t, char *s)
                 MdPrintOperand(t, op, *(unsigned short *)&op->type & 0xfff);
                 --n;
                 while (--n) {
-                    tls_0.column += LiPrint(g_10028578);
+                    tls_0.column += LiPrint(", ");
                     op = op->next;
                     MdPrintOperand(t, op, *(unsigned short *)&op->type & 0xfff);
                 }

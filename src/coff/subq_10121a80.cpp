@@ -214,7 +214,6 @@ class SymbolEmission {
 public:
     static AccessControlled<bool, ValidateNoWorkerWrite> DeferSymbolEmission;
 };
-extern const char g_1001639c[];
 struct FunctionState {
     char field_0[0xe0];
     unsigned long tokenSymbol;  // 0xe0
@@ -503,7 +502,7 @@ static __forceinline void EmitData(tagSYMBOL *sym, unsigned char &storage)
     case STORAGE_1:
         storage = 2;
         value = sym->flags & 0x80000 ? sym->init->next->offset : sym->offset;
-        if (HasFieldToken(sym) && strncmp(sym->name, g_1001639c, 7) != 0) {
+        if (HasFieldToken(sym) && strncmp(sym->name, "__unep@", 7) != 0) {
             UseOtherOffset(sym, section, value);
         } else {
             section = coff_sectid(sym->segment);

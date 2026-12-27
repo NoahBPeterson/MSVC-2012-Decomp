@@ -229,7 +229,6 @@ struct tagINTR_INFO {
 };
 extern const tagINTR_INFO Intrin_attrs[];
 extern const unsigned __int64 BIT_masks[];
-extern const unsigned short g_100168a0[];
 extern TupleType g_103e79d0;                 // the type of the made-up integer constants
 extern TupleType g_103e79d4;                 // no type
 

@@ -1,4 +1,4 @@
-// build: ltcg /Ob1 /Oy /GS
+// build: ltcg /Ob1 /Oy /GS /Zc:wchar_t-
 // MSIL module initialisation: the variables that the module's data sections hold.
 #include <stdio.h>
 #include <string.h>
@@ -102,7 +102,6 @@ struct RVAMapElem {
     unsigned long token;
 };
 extern RVAMapElem *g_103fa174;                        // the tokens with an RVA, by RVA
-extern const unsigned short g_1003be00[];
 
 __declspec(noreturn) void assert(const unsigned short *, int);
 char *getmem(unsigned, unsigned);
@@ -195,7 +194,7 @@ void MSILCreateGlobalVars(tagMOD *mod)
         if (dataSize) {
             char *data = getmem(4, dataSize);
             if (section->characteristics & SECTION_UNINITIALIZED)
-                assert(g_1003be00, 0x1883);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\msil.c", 0x1883);
             memcpy(data, image + fileOffset, dataSize);
             // With the promise c2 reads the key before it writes to the head.
             initil *__restrict head = new_init(INIT_HEADER);

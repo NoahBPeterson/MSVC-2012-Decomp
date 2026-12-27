@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // Other MSIL helpers: metadata, stack fixups and label tables.
 #include "fleet/tuple_s026.h"
 #include "wvm_opcodes.h"
@@ -51,7 +52,6 @@ typedef Tuple *(__fastcall *OperandReader)(tagCILMETASCOPE *, unsigned char **, 
 extern OperandReader g_100211c8[];
 extern unsigned g_10021758[], g_100217e0[];
 extern __declspec(thread) int tls_129b0;
-extern const unsigned short g_1003be00[];
 void assert(const unsigned short *, int);
 tagLABELOFFSETLIST *MSILAddLabelOffset(tagLABELOFFSETLIST *, unsigned, tagFUNC *);
 
@@ -70,7 +70,7 @@ tagLABELOFFSETLIST *__fastcall MSILBuildLabelOffsetList(tagCILMETASCOPE *scope, 
             --count;
             op = *p++;
             if (op >= 0x21) {
-                assert(g_1003be00, 0x7ee);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\msil.c", 0x7ee);
                 __assume(0);
             }
             op = g_10021758[op];
@@ -78,7 +78,7 @@ tagLABELOFFSETLIST *__fastcall MSILBuildLabelOffsetList(tagCILMETASCOPE *scope, 
             op = g_100217e0[op];
         }
         if (op == 0x5bb) {
-            assert(g_1003be00, 0x7f4);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\msil.c", 0x7f4);
             __assume(0);
         }
 

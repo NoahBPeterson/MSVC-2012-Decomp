@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // Compiler diagnostic message tables.
 // The public names encode the text pointer as `unsigned short *` (PAG); keep that spelling so the symbols match.
 #include "fleet/tuple_s084.h"
@@ -10,7 +11,6 @@ struct _message {
 };
 
 extern _message __MSGTAB[];
-extern MsgChar g_100163bc[];
 
 void preload_msgs();
 MsgChar *__fastcall get_msg(int, int);
@@ -29,7 +29,7 @@ MsgChar *__fastcall __NMSG_TEXT(unsigned id)
 {
     preload_msgs();
     MsgChar *text = __NMSG_FIND(id);
-    return text ? text : g_100163bc;
+    return text ? text : L"";
 }
 
 // @ 0x101edd50 forced frame align on; conv ?get_msg@@YIPAGHH@Z dead=1

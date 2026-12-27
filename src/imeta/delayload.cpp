@@ -4,15 +4,13 @@
 struct HINSTANCE__;
 extern "C" __declspec(dllimport) void *__stdcall GetProcAddress(void *, const char *);
 extern "C" __declspec(dllimport) unsigned long __stdcall GetLastError();
-extern "C" char g_1003a80c[];
-extern "C" char g_1003a7f4[];
 
 namespace LegacyActivationShim { namespace Util {
 
 long GetMSCOREE(HINSTANCE__ **);
 template <class T> const char *delayFuncName();
-template <> const char *delayFuncName<int __stdcall(unsigned char *, unsigned long, unsigned char **, unsigned long *)>() { return g_1003a80c; }
-template <> const char *delayFuncName<void __stdcall(unsigned char *)>() { return g_1003a7f4; }
+template <> const char *delayFuncName<int __stdcall(unsigned char *, unsigned long, unsigned char **, unsigned long *)>() { return "StrongNameTokenFromPublicKey"; }
+template <> const char *delayFuncName<void __stdcall(unsigned char *)>() { return "StrongNameFreeBuffer"; }
 
 template <class T> struct DelayLoadFunctor {
     void *field_0;

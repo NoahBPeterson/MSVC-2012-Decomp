@@ -17,7 +17,6 @@ struct TypeSigNode {
     char bytes[1];                                   // +0xc
 };
 extern __declspec(thread) tagMOD *tls_850;           // the module being compiled
-extern char g_100163b1[];                            // ""
 
 // @ 0x101f75d0 exact
 tagSYMBOL *WvmGetTypeSigHash(char *sig, unsigned length)
@@ -48,7 +47,7 @@ tagSYMBOL *WvmGetTypeSigHash(char *sig, unsigned length)
     if (!sym) {
         sym = newname(3, 4, 2, (tagMEMPOOL)4, 1, 0x1200000);
         sym->token4d = token;
-        sym->name = g_100163b1;
+        sym->name = "";
         to_be_emitted(sym);
         WvmHashStoreToken(token, sym);
     }

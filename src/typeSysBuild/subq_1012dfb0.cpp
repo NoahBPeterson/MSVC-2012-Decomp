@@ -10,7 +10,6 @@
 #include "pool.h"
 #include <utility>
 
-extern const char g_100282f4[];   // "invalid hash bucket count", a named global in the original
 
 namespace std {
 
@@ -102,7 +101,7 @@ public:
         for (; _Newsize < _Buckets && _Newsize < _Maxsize; )
             _Newsize *= 2;                  // double until big enough
         if (_Newsize < _Buckets)
-            _Xout_of_range(g_100282f4);
+            _Xout_of_range("invalid hash bucket count");
         for (float _Size = (float)size();
             max_load_factor() < _Size / _Newsize && _Newsize < _Maxsize; )
             _Newsize *= 2;                  // double until load factor okay

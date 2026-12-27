@@ -1,4 +1,4 @@
-// build: ltcg
+// build: ltcg /Zc:wchar_t-
 // SSA peephole: retargets an add-immediate onto the operand that feeds it.
 // Reconstructed from the disassembly of 0x10075800 in ssapeepscommon.obj.
 
@@ -83,7 +83,6 @@ struct ThreadState {
 
 extern __declspec(thread) ThreadState tls_140;
 extern const unsigned long RegAttrib[];
-extern const unsigned short g_1001ad30[];
 __declspec(noreturn) void assert(const unsigned short *, int);
 
 int __fastcall PpSsaDependencyDepth(Tuple *, int);
@@ -273,7 +272,7 @@ int __fastcall PpSsaRetargetAddImmed(Tuple *t, Tuple **out)
         return 0;
     if (!isAddress) {
         if (Read_reg(dst)->base != Read_reg(src)->base)
-            assert(g_1001ad30, 0x183f);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\ssapeepscommon.c", 0x183f);
     } else if (Read_reg(dst)->base == Read_reg(src)->base) {
         return 0;
     }
@@ -422,7 +421,7 @@ int __fastcall PpSsaRetargetAddImmed(Tuple *t, Tuple **out)
                 } else if (t->opcode == OP_SUB) {
                     Tuple::ReplaceSrc(t, t->src->next, Tuple::MakeIntConst(t->type, -scaled));
                 } else {
-                    assert(g_1001ad30, 0x190b);
+                    assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\ssapeepscommon.c", 0x190b);
                 }
                 Tuple *flags = Tuple::FindDstRegInterf(t, &tls_140.symTable[REG_FLAGS]);
                 flags->reg = &Read_symTable(&tls_140)[REG_FLAGS];

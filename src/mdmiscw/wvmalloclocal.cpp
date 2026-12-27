@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // Gives a local variable its number and adds its type to the signature of the locals.
 #pragma pack(push, 1)
 struct tagSYMBOL {
@@ -63,7 +64,6 @@ extern "C" void *__cdecl memcpy(void *, const void *, unsigned);
 READER(capacity)
 READER(length)
 READER(locals)
-extern const unsigned short g_1003b308[];
 __declspec(noreturn) void assert(const unsigned short *, int);
 char *getmem(unsigned pool, unsigned size);
 int WvmWriteSig(unsigned char *, unsigned long, tagSYM *);
@@ -91,7 +91,7 @@ void WvmAllocLocal(tagSYM *sym)
     }
     tls_8.length += WvmWriteSig(tls_8.length + Read_buffer(), Read_capacity() - Read_length(), sym);
     if (Read_length() >= Read_capacity())
-        assert(g_1003b308, 0x272);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdmiscw.c", 0x272);
     if (sym->kind == 3) {
         sym->index = Read_locals();
         tls_8.locals++;

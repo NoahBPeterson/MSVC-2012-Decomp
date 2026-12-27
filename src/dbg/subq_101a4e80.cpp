@@ -1,4 +1,4 @@
-// build: /GS /Ob1 /EHs-c- /Oi
+// build: /GS /Ob1 /EHs-c- /Oi /Zc:wchar_t-
 // @ 0x101a4e80 forced 0,1,7,9,10,11,12,2,6,3,5,8/4; frame align on; conv ?db_numeric@DebugSSymbols@DebugInfoClasses@@AAEHPAD_J@Z dead=0; reg _number$1 edi
 // DebugInfoClasses::DebugSSymbols::db_constant(tagSYMBOL *): S_CONSTANT (0x1107) record:
 // length, type, the numeric leaf of the value and the name.
@@ -13,7 +13,6 @@ struct tagSYMBOL {
     short valueSize;                // +0x70
 };
 char *und_name_aux(tagSYMBOL *, int, int);
-extern const unsigned short g_100278d8[];
 __declspec(noreturn) void assert(const unsigned short *, int);
 
 union ConstantValue {
@@ -61,7 +60,7 @@ void DebugSSymbols::db_constant(tagSYMBOL *symbol)
         number = value.whole;
         break;
     default:
-        assert(g_100278d8, 0xc2f);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\dbg.cpp", 0xc2f);
     }
 
     const char *name = und_name_aux(symbol, 0, 1);

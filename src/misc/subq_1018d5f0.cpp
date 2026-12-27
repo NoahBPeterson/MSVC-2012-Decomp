@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // @ 0x1018d5f0 forced 0,2,3,4,5,6,14,7,8,9,10,11,13,15,16,1/12; codemotion L22 on
 // TupleType MscGetIntrinReturnType(int) from misc.obj.
 class TupleType {
@@ -23,7 +24,6 @@ extern const tagINTR_INFO Intrin_attrs[];
 extern const tagINTR_ARGS Diff_arg_intrinsics[];
 extern TupleType g_103e8170;
 extern __declspec(thread) char tls_8[];
-extern const unsigned short g_10028858[];
 __declspec(noreturn) void __fastcall assert(const unsigned short *file, int line);
 
 // One result object with one store for both table lookups: the original delays the save of edi past the early results.
@@ -46,7 +46,7 @@ TupleType __fastcall MscGetIntrinReturnType(int intrin)
                 while (Diff_arg_intrinsics[k].number && Diff_arg_intrinsics[k].number != intrin)
                     k++;
                 if (Diff_arg_intrinsics[k].number != intrin)
-                    assert(g_10028858, 0x18ef);
+                    assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\misc.c", 0x18ef);
                 bits = Diff_arg_intrinsics[k].ret.bits;
             }
             result.bits = bits;

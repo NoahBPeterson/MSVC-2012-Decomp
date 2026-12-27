@@ -2,7 +2,6 @@
 typedef struct _iobuf FILE;
 extern FILE *g_103e6ff8;
 extern void (__fastcall *g_103e6fb8)(int, const unsigned short *, int);
-extern const unsigned short g_10016428[];
 extern "C" __declspec(dllimport) unsigned __cdecl fwrite(const void *, unsigned, unsigned, FILE *);
 extern "C" __declspec(dllimport) unsigned __cdecl fread(void *, unsigned, unsigned, FILE *);
 extern "C" __declspec(dllimport) int __cdecl fseek(FILE *, long, int);
@@ -11,8 +10,6 @@ extern "C" __declspec(dllimport) void *__cdecl memcpy(void *, const void *, unsi
 extern "C" __declspec(dllimport) void __cdecl free(void *);
 extern "C" __declspec(dllimport) int __cdecl _wfopen_s(FILE **, const wchar_t *, const wchar_t *);
 extern const wchar_t *g_103e6ffc;
-extern const wchar_t g_100277a0[];
-extern const wchar_t g_1001648c[];
 struct IfileSpill {
     long position;
     unsigned size;
@@ -45,14 +42,14 @@ void DATABUF::Patch(tagSYMBOL *sym, const char *bytes, unsigned length, unsigned
         tagIFILE *file = sym->file;
         fclose(g_103e6ff8);
         g_103e6ff8 = 0;
-        if (_wfopen_s(&g_103e6ff8, g_103e6ffc, g_100277a0))
-            g_103e6fb8(14, g_10016428, 0xde3);
+        if (_wfopen_s(&g_103e6ff8, g_103e6ffc, L"r+b"))
+            g_103e6fb8(14, (const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0xde3);
         fseek(g_103e6ff8, file->spill->position + offset + base, 0);
         if (fwrite(bytes, length, 1, g_103e6ff8) != 1)
-            g_103e6fb8(14, g_10016428, 0xde8);
+            g_103e6fb8(14, (const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0xde8);
         fclose(g_103e6ff8);
         g_103e6ff8 = 0;
-        _wfopen_s(&g_103e6ff8, g_103e6ffc, g_1001648c);
+        _wfopen_s(&g_103e6ff8, g_103e6ffc, L"rb");
     } else
         memcpy(data + offset, bytes, length);
 }

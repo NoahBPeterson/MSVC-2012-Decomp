@@ -1,4 +1,4 @@
-// build: ltcg
+// build: ltcg /Zc:wchar_t-
 // What each value costs in memory and how early it is coloured, one block after the other.
 #include "threadblock.h"
 #include "coloring.h"
@@ -180,7 +180,7 @@ void __fastcall Spillcosts(tagFUNC *func, GLOBREGLASS_ENUM cls, tagBV *globregs)
                             AddPref(t->dst->reg, sym->phys);
                     } else if (IsCandidate(sym)) {
                         if (t->opcode != OP_STORE)
-                            assert(g_1001b2f0, 0xbb);
+                            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\colormd.c", 0xbb);
                         // The profile's set of the block, if there is one, says which variables are really stored in it.
                         PogoBlockSets *sets;
                         if (!tlsContext.favorSpeed || !(sets = block->pogoSets) || !PogoBitOf(op->sym) ||
@@ -250,7 +250,7 @@ void __fastcall Spillcosts(tagFUNC *func, GLOBREGLASS_ENUM cls, tagBV *globregs)
                             }
                         } else if (IsCandidate(sym)) {
                             if (t->opcode != OP_LOAD)
-                                assert(g_1001b2f0, 0xbb);
+                                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\colormd.c", 0xbb);
                             sym->benefit -= CmdLoadCost(op->sym) * weight;
                             sym->flags |= GLOBREG_HAS_REFS;
                             if (op->flags2 & OPND_AIRLOCK)

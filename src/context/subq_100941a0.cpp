@@ -18,11 +18,9 @@ struct State {
     char field_31[0x33];
 };
 
-extern char g_100164dc[];
 extern volatile int g_103e7004;
 extern State g_103e7008;
 extern int g_100015e4[], g_10001604[];
-extern char g_10001624[];
 
 struct CContext {
     char pad_0[0x9864];
@@ -319,7 +317,7 @@ struct CContext {
 // @ 0x100941a0 exact
 void __fastcall InitContextMembers(CContext *context)
 {
-    context->field_9864 = g_100164dc;
+    context->field_9864 = "Unknown";
     context->field_b92c = 0;
     context->field_b934 = 0;
     context->field_b938 = 0;
@@ -438,7 +436,7 @@ void __fastcall InitContextMembers(CContext *context)
     context->field_e0bc = 0;
     context->field_e0c0 = 0;
     for (int i = 0; i < 0x15; ++i)
-        context->field_e0c8[i] = g_10001624[i];
+        context->field_e0c8[i] = "@_RTC_Check_#_to_#@#"[i];
     context->field_e0e0 = 0;
     context->field_e27c = 0;
     context->field_eab0 = 0;

@@ -98,7 +98,7 @@ struct RTCUNINIT {
     RTCUNINIT *next;                                // 0x08
 };
 
-// The thread's state; members are named after their offsets in it. The link of this file puts the variable at 0xf0.
+// The thread's state; members are named after their offsets in it. The struct starts at 0xf0 of the block.
 struct TlsBlock {
     char field_0[0xdcb0 - 0xf0];
     int lineNumber;                                 // 0xdcb0
@@ -111,7 +111,7 @@ struct TlsBlock {
     Tuple **rtcFlags;                               // 0xe0c0
 };
 
-extern __declspec(thread) TlsBlock tls_100;
+extern __declspec(thread) TlsBlock tls_f0;
 extern TupleType g_103e79c4, g_103e79c8;
 
 extern tagBV *FbvCreate(tagMEMPOOL, unsigned long);
@@ -174,7 +174,7 @@ __declspec(noinline) unsigned char FbvTestBit(tagBV *bv, unsigned long bit)
 
 __declspec(noinline) void __fastcall RtcUninitDef(Tuple *t, int idx, tagSYM *)
 {
-    Tuple::MakeUnary(0x510, g_103e79c4, tls_100.rtcFlags[idx], Tuple::MakeIntConst(g_103e79c4, 1), Tuple::InsertBefore, t);
+    Tuple::MakeUnary(0x510, g_103e79c4, tls_f0.rtcFlags[idx], Tuple::MakeIntConst(g_103e79c4, 1), Tuple::InsertBefore, t);
 }
 
 // Invented: a second caller (the original has many). With only one, the link builds g_103e79c8 into EquivType.
@@ -215,35 +215,35 @@ static __forceinline bool IsUncheckedType(Tuple *t)
 void __fastcall RtcUninitMakeChecks(tagFUNC *f)
 {
     int depth = 0;
-    if (Read_rtcCount(&tls_100) == 0)
+    if (Read_rtcCount(&tls_f0) == 0)
         return;
-    tagBV *tracked = FbvCreate(MEMPOOL_8, Read_rtcCount(&tls_100));
-    int *indexOf = (int *)_alloca((tls_100.rtcMaxKey + 1) * sizeof(int));
-    tls_100.rtcFlags = (Tuple **)getmem(8, Read_rtcCount(&tls_100) * sizeof(Tuple *));
-    for (unsigned i = 0; i <= tls_100.rtcMaxKey; i++)
+    tagBV *tracked = FbvCreate(MEMPOOL_8, Read_rtcCount(&tls_f0));
+    int *indexOf = (int *)_alloca((tls_f0.rtcMaxKey + 1) * sizeof(int));
+    tls_f0.rtcFlags = (Tuple **)getmem(8, Read_rtcCount(&tls_f0) * sizeof(Tuple *));
+    for (unsigned i = 0; i <= tls_f0.rtcMaxKey; i++)
         indexOf[i] = -1;
-    for (RTCUNINIT *n = tls_100.rtcSymList; n; n = n->next) {
+    for (RTCUNINIT *n = tls_f0.rtcSymList; n; n = n->next) {
         FbvSetBit(tracked, n->idx);
         indexOf[n->sym->key] = n->idx;
     }
-    for (unsigned i = 0; i < tls_100.rtcCount; i++)
-        tls_100.rtcFlags[i] = Tuple::MakeUserVar(newname(2, 1, 1, MEMPOOL_0, 4, 0));
+    for (unsigned i = 0; i < tls_f0.rtcCount; i++)
+        tls_f0.rtcFlags[i] = Tuple::MakeUserVar(newname(2, 1, 1, MEMPOOL_0, 4, 0));
 
     Tuple *end = f->graph->last->last;
     Tuple *next;
     for (Tuple *cur = f->graph->first->marker->next; cur != end; cur = next) {
         next = cur->next;
-        tls_100.lineOffset = Read_line(cur);
+        tls_f0.lineOffset = Read_line(cur);
         if (Read_line(cur) != 0)
-            tls_100.lineNumber = Read_line(cur) + f->baseLine;
+            tls_f0.lineNumber = Read_line(cur) + f->baseLine;
         if (cur->kind == 0x16 && cur->opcode == 0x598) {
             // the pragma that opens a scope: clear the flags of its locals
             for (SCOPELOCAL *local = cur->locals; local; local = local->next) {
                 for (tagSYM *member = SSGetBESym(local->symbol); member; member = member->equivNext) {
-                    if (member->key <= Read_rtcMaxKey(&tls_100)) {
+                    if (member->key <= Read_rtcMaxKey(&tls_f0)) {
                         int flag = indexOf[member->key];
                         if (flag != -1 && FbvTestBit(tracked, flag))
-                            Tuple::MakeUnary(0x510, g_103e79c4, tls_100.rtcFlags[flag],
+                            Tuple::MakeUnary(0x510, g_103e79c4, tls_f0.rtcFlags[flag],
                                              Tuple::MakeIntConst(g_103e79c4, 0), Tuple::InsertAfter, cur);
                     }
                 }
@@ -267,7 +267,7 @@ void __fastcall RtcUninitMakeChecks(tagFUNC *f)
                                     depth--;
                                 continue;
                             } else {
-                                if (used->key <= tls_100.rtcMaxKey) {
+                                if (used->key <= tls_f0.rtcMaxKey) {
                                     int index = indexOf[used->key];
                                     if (index != -1 && FbvTestBit(tracked, index)) {
                                         // walk back to the instruction where the value on the stack of
@@ -301,7 +301,7 @@ void __fastcall RtcUninitMakeChecks(tagFUNC *f)
                             }
                         } else if (kind == 3) {
                             for (tagSYM *part = leaf->sym->base; part; part = part->equivNext) {
-                                if (part->key <= tls_100.rtcMaxKey && indexOf[part->key] != -1
+                                if (part->key <= tls_f0.rtcMaxKey && indexOf[part->key] != -1
                                     && FbvTestBit(tracked, indexOf[part->key]))
                                     RtcUninitDef(cur, indexOf[part->key], part);
                             }
@@ -315,7 +315,7 @@ void __fastcall RtcUninitMakeChecks(tagFUNC *f)
                         if (leaf->kind == 2) {
                             tagSYM *defined = SymbolOf(leaf);
                             for (tagSYM *other = defined->base; other; other = other->equivNext) {
-                                if (other->key <= tls_100.rtcMaxKey
+                                if (other->key <= tls_f0.rtcMaxKey
                                     && (defined == other || (defined->offset < other->size + other->offset
                                                          && other->offset < defined->size + defined->offset))
                                     && indexOf[other->key] != -1 && FbvTestBit(tracked, indexOf[other->key]))
@@ -328,7 +328,7 @@ void __fastcall RtcUninitMakeChecks(tagFUNC *f)
         }
     }
     BvFreePbv(tracked);
-    tls_100.rtcSymList = 0;
-    tls_100.rtcCount = 0;
-    tls_100.rtcMaxKey = 0;
+    tls_f0.rtcSymList = 0;
+    tls_f0.rtcCount = 0;
+    tls_f0.rtcMaxKey = 0;
 }

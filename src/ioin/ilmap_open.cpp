@@ -7,7 +7,6 @@ extern "C" __declspec(dllimport) int __cdecl wcscpy_s(unsigned short *, unsigned
 extern "C" __declspec(dllimport) int __cdecl wcscat_s(unsigned short *, unsigned, const unsigned short *);
 extern "C" __declspec(dllimport) int __cdecl _wfopen_s(_iobuf **, const unsigned short *, const unsigned short *);
 __declspec(noreturn) void assert(const unsigned short *, int);
-extern const unsigned short g_1001a6b8[];
 struct tagILMAP {
     char *cur;
     char *start;
@@ -19,7 +18,7 @@ void ilmap_open(unsigned short *base, unsigned short *suffix, tagILMAP *map)
 {
     unsigned short path[260];
     if (wcslen(base) + wcslen(suffix) >= 260)
-        assert(g_1001a6b8, 0x1f8);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\common\\ioin.c", 0x1f8);
     wcscpy_s(path, 260, base);
     wcscat_s(path, 260, suffix);
     map->cur = map->start = FMapFile(path, &map->size, 0, 0);

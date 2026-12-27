@@ -119,7 +119,6 @@ __forceinline Tuple *Tuple::MakePhysReg(ThreadState *state, unsigned long op, un
 
 extern TupleType g_103fa7b8;                    // a 32-bit integer
 extern TupleType g_103fa7c4, g_103fa7c8, g_103fa7cc, g_103fa7d4, g_103fa7d8, g_103fa7dc, g_103fa7e0, g_103fa7e4;
-extern const unsigned short g_1003efe0[];        // the name of this source file
 
 Tuple *LoMakeTmpVarReg(TupleType);
 tagSYM *RegGetSubReg(tagSYM *, int, int);
@@ -178,7 +177,7 @@ static __forceinline tagSYM *ReturnRegister(TupleType type, TupleType &regType)
         regType = g_103fa7dc;
         break;
     default:
-        assert(g_1003efe0, 0x8cc);
+        assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\lower.c", 0x8cc);
     }
     return reg;
 }
@@ -200,7 +199,7 @@ static __forceinline int In(unsigned char kind, int kinds)
     return found;
 }
 
-// @ 0x100bdc80 forced 0,1,2,3,4,5,10,27,28,30,31,33,34,36,35,6,9,7,8,15,23,25,26,29/11,12,24,13,14,16,17,19,18,20,21,22,32; frame align pad; cwidth $T3218 8
+// @ 0x100bdc80 forced 0,1,2,3,4,5,10,27,28,30,31,33,34,36,35,6,9,7,8,15,23,25,26,29/11,12,24,13,14,16,17,19,18,20,21,22,32; frame align pad; cwidth $T3220 8
 Tuple *LoLowerCall(Tuple *call)
 {
     ThreadState *state = &tls_0;     // the original keeps its address in a register all through

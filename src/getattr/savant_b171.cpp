@@ -117,7 +117,6 @@ extern "C" __declspec(dllimport) void *__cdecl memcpy(void *, const void *, unsi
 #include <stdio.h>
 extern FILE *g_103e6fa8;
 extern void (__fastcall *g_103e6fb8)(int, const unsigned short *, int);
-extern const unsigned short g_10016428[];
 
 #pragma pack(push, 2)
 struct _IMAGE_RELOCATION {
@@ -163,7 +162,7 @@ unsigned long __fastcall WriteReloc(tagCOFF_PHYSSECT *sect, unsigned long value,
         } else {
             failed = fwrite(&head, sizeof(head), 1, g_103e6fa8) != 1;
             if (failed)
-                g_103e6fb8(14, g_10016428, 0xec8);
+                g_103e6fb8(14, L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0xec8);
         }
     }
     if (!sect->relocations)
@@ -188,7 +187,7 @@ unsigned long __fastcall WriteReloc(tagCOFF_PHYSSECT *sect, unsigned long value,
                         buffer += chunk->used * sizeof(_IMAGE_RELOCATION);
                         total += chunk->used * sizeof(_IMAGE_RELOCATION);
                     } else if (fwrite(chunk->entries, sizeof(_IMAGE_RELOCATION), chunk->used, g_103e6fa8) != chunk->used) {
-                        g_103e6fb8(14, g_10016428, 0xedc);
+                        g_103e6fb8(14, L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0xedc);
                     }
                 } while (chunk != end);
             }

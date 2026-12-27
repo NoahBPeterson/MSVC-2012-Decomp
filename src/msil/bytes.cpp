@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // MSIL procedure reading and byte-to-tuple decoding (msil.obj).
 #include "wvm_opcodes.h"
 struct tagCILMETASCOPE;
@@ -113,7 +114,6 @@ extern unsigned g_10021758[], g_100217e0[];
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> MSILLowered;
-extern const unsigned short g_1003be00[];
 extern TupleType g_103fa180, g_103fa184, g_103fa188, g_103fa18c, g_103fa190, g_103fa194;
 extern TupleType g_103fa198, g_103fa19c, g_103fa1a0, g_103fa1a4, g_103fa1a8;
 // The thread's state, which starts at 8 in the thread's block. The comments give offsets in the block.
@@ -388,7 +388,7 @@ void __fastcall MSILBytesToTuples(tagCILMETASCOPE *scope, tagFUNC *func, unsigne
             op = g_100217e0[op];
         }
         if (op == 0x5bb)
-            assert(g_1003be00, 0x3a3);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\msil.c", 0x3a3);
         Tuple *operand;
         if (g_100211c8[op - WVM_FIRSTWVM])
             operand = g_100211c8[op - WVM_FIRSTWVM](scope, &bytes, &count);
@@ -575,7 +575,7 @@ void __fastcall MSILBytesToTuples(tagCILMETASCOPE *scope, tagFUNC *func, unsigne
             case 0x627: case 0x63f: case 0x6ae: case 0x6af:
                 if (stack) {
                     if (operand->value < 0)
-                        assert(g_1003be00, 0x56c);
+                        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\msil.c", 0x56c);
                     MSILHandleNonEmptyStack(stack, operand->value + offset, &fixups, where);
                     stack = 0;
                 }
@@ -1001,7 +1001,7 @@ void __fastcall MSILBytesToTuples(tagCILMETASCOPE *scope, tagFUNC *func, unsigne
             case 0x6bc: case 0x6c0:
                 break;
             default:
-                assert(g_1003be00, 0x790);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\msil.c", 0x790);
                 break;
             }
         }

@@ -104,7 +104,6 @@ extern __declspec(thread) TLSSTATE tls_8;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> Eentry_list;
 extern InterlockedCounter<long> ExtNumber;
 extern tagSYMTAB Symtab0;
-extern char g_10016380[];          // "__t2m@"
 
 extern "C" long __cdecl _InterlockedIncrement(volatile long *);
 #pragma intrinsic(_InterlockedIncrement)
@@ -195,7 +194,7 @@ tagSYMBOL *__fastcall CiCreateNativeEntrySymbol(tagSYMBOL *s, int flag)
         n->field_a6 = 0;
         SsrSegmap(n, 0);
         if ((s->flags & 0x20) && s->field_b2 == 0 && n->segment->field_62 != 1) {
-            n->name = pstrconcatdup(g_10016380, name, (int)n->segment);
+            n->name = pstrconcatdup("__t2m@", name, (int)n->segment);
             n->field_8c |= 0x10;
         }
     }

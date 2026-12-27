@@ -1,11 +1,11 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
-cstream/stream.cpp  ?AddRef@CStream@@UAGKXZ  10223aa0
-cstream/stream.cpp  ?Clone@CStream@@UAGJPAPAUIStream@@@Z  10223ac0
-cstream/stream.cpp  ?Commit@CStream@@UAGJK@Z  10223ad0
-cstream/stream.cpp  ?CopyTo@CStream@@UAGJPAUIStream@@T_ULARGE_INTEGER@@PAT3@2@Z  10223ae0
-cstream/stream.cpp  ?LockRegion@CStream@@UAGJT_ULARGE_INTEGER@@0K@Z  10223af0
-cstream/stream.cpp  ?Read@CStream@@UAGJPAXKPAK@Z  10223b50
-cstream/stream.cpp  ?Revert@CStream@@UAGJXZ  10223b60
-cstream/stream.cpp  ?SetSize@CStream@@UAGJT_ULARGE_INTEGER@@@Z  10223b70
-cstream/stream.cpp  ?Stat@CStream@@UAGJPAUtagSTATSTG@@K@Z  10223b80
-cstream/stream.cpp  ?UnlockRegion@CStream@@UAGJT_ULARGE_INTEGER@@0K@Z  10223b90
+cstream/stream.cpp  ?AddRef@CStream@@UAGKXZ  10223aa0  /Zc:wchar_t-
+cstream/stream.cpp  ?Clone@CStream@@UAGJPAPAUIStream@@@Z  10223ac0  /Zc:wchar_t-
+cstream/stream.cpp  ?Commit@CStream@@UAGJK@Z  10223ad0  /Zc:wchar_t-
+cstream/stream.cpp  ?CopyTo@CStream@@UAGJPAUIStream@@T_ULARGE_INTEGER@@PAT3@2@Z  10223ae0  /Zc:wchar_t-
+cstream/stream.cpp  ?LockRegion@CStream@@UAGJT_ULARGE_INTEGER@@0K@Z  10223af0  /Zc:wchar_t-
+cstream/stream.cpp  ?Read@CStream@@UAGJPAXKPAK@Z  10223b50  /Zc:wchar_t-
+cstream/stream.cpp  ?Revert@CStream@@UAGJXZ  10223b60  /Zc:wchar_t-
+cstream/stream.cpp  ?SetSize@CStream@@UAGJT_ULARGE_INTEGER@@@Z  10223b70  /Zc:wchar_t-
+cstream/stream.cpp  ?Stat@CStream@@UAGJPAUtagSTATSTG@@K@Z  10223b80  /Zc:wchar_t-
+cstream/stream.cpp  ?UnlockRegion@CStream@@UAGJT_ULARGE_INTEGER@@0K@Z  10223b90  /Zc:wchar_t-

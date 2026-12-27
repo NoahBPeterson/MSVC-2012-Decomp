@@ -65,8 +65,6 @@ protected:
     static unsigned GetSymHLSLSize(tagSYM *);
 };
 
-extern char g_1003eac0[];
-extern char g_1003eac4[];
 
 // The compiler's integer template-argument encoding is unusual: N=0 becomes
 // $0A and N=1..4 become $00..$03.
@@ -100,9 +98,9 @@ void DPCCodeEmitter::GenSizeCheck(Tuple *t, unsigned key, BASE_TYPE_ID_TYPE bt, 
         symsize >>= 2;
         tupsize >>= 2;
     }
-    text.Append(g_1003eac0);
+    text.Append("if(");
     GenVarUse(tv, 1, 0, 0);
-    text.Format(g_1003eac4, symsize - tupsize);
+    text.Format("<=%d) {", symsize - tupsize);
     tupleVecOwner->vec->push_back(first);
     text.NewLine();
 }

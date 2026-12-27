@@ -1,4 +1,4 @@
-// build: ltcg /Oi
+// build: ltcg /Oi /Zc:wchar_t-
 // Batch 187: SduReplicateDeftree (sdsu.obj), libentry (p2symtab.obj), LmdBegin (lglobmd.obj).
 
 struct tagSYM;
@@ -173,7 +173,6 @@ struct SymbolEmission {
 };
 
 extern tagSYMBOL *g_103ea220[0x80];
-extern const unsigned short g_10018870[];
 
 unsigned long __fastcall ModHashName(const char *name);
 tagSYMBOL *__fastcall newsym(tagSSR_TYPE type, tagMEMPOOL pool);
@@ -219,7 +218,7 @@ tagSYMBOL *__fastcall libentry(const char *name, int type, unsigned long flags)
         }
         bucket = (bucket + 1) & 0x7f;
         if (bucket == hash)
-            assert(g_10018870, 0x1784);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2symtab.c", 0x1784);
     }
     tagSYMBOL *sym = newsym((tagSSR_TYPE)4, (tagMEMPOOL)4);
     SSSetKey(sym, newkey());

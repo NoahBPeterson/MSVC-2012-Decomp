@@ -13,7 +13,7 @@ struct DisabledRuleState {
 // @ 0x1022f730 forced frame align pad
 void HLSLEmitter::GenDisabledRules()
 {
-    text.Append(g_10021e10);
+    text.Append("#pragma ruledisable \"Conservative correctness checking\"");
     ((DisabledRuleState *)state)->disabledRules->push_back(current);
     text.NewLine();
 }

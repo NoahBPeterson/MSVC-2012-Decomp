@@ -15,7 +15,7 @@ DIFFERS the first difference, then both listings side by side (yours on the righ
 import argparse, collections, difflib, os, re, sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
-import build, compare, markers, tables, target
+import build, compare, markers, objfile, tables, target
 from target import ROOT
 
 
@@ -47,7 +47,15 @@ def start_up(image, objs, f):
         below = [va for va in ours if va <= image.dword(r)]
         if below:
             votes[max(below)] += 1
-    return ours[votes.most_common(1)[0][0]] if votes else None
+    if votes:
+        return ours[votes.most_common(1)[0][0]]
+    # a constructor that has only one object keeps the address to itself: what is left calls it, and that tells them apart
+    for n, c in objs.functions.items():
+        calls = [(o, image.addr.get(sym.name)) for o, (kind, sym) in c.rel.items() if kind == objfile.REL32]
+        if n.startswith("??__E") and calls and all(
+                o + 4 <= f.size and to == (f.va + o + 4 + image.dword(f.va + o)) & 0xffffffff for o, to in calls):
+            return c
+    return None
 
 
 REG = re.compile(r"\b(?:[re]?(?:ax|bx|cx|dx|si|di|bp|sp)|[abcd][lh]|[sd]il|r(?:8|9|1[0-5])[dwb]?|[xy]mm\d+|st\(\d\))\b")

@@ -4,10 +4,9 @@
 // specialized the one out-of-line copy for that constant pointer.
 #include <string>
 
-extern char g_1001b198[];
 
 // @ 0x10240940 exact
 void subq_10240940(std::string &s)
 {
-    s.append(g_1001b198);
+    s.append("_tag");
 }

@@ -19,9 +19,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 
-extern const char *g_10016750;
-extern char *g_100163a4;
-extern void *g_1003a668;
 
 unsigned long __fastcall newkey();
 tagSYMBOL *__fastcall newseg(const char *name, char *secname, unsigned key, int a4, int a5);

@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // Listing one initial value of a data symbol. Returns the number of bytes it takes.
 struct tagMOD;
 
@@ -64,7 +65,6 @@ private:
     T value;
 };
 extern AccessControlled<int, ValidateNoWorkerWrite> Msdos;
-extern const unsigned short g_10028460[];       // the source file's name
 extern const char szNewline[];
 
 struct ThreadState {
@@ -106,7 +106,7 @@ long LiPrintInit(initil *init)
         size = init->size * count;
         if (init->dataKind == 6) {
             if (count < 1)
-                assert(g_10028460, 0x913);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\list.c", 0x913);
             while (count) {
                 LiPrintInitData(init->text, init->size);
                 if (--count) {
@@ -158,7 +158,7 @@ long LiPrintInit(initil *init)
             State()->column += LiPrint("%+ld", init->offset);
         break;
     default:
-        assert(g_10028460, 0x958);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\list.c", 0x958);
     }
     return size;
 }

@@ -315,7 +315,6 @@ void SymSetSyDef(tagSYM *, Tuple *);
 unsigned long MapOpcode(unsigned long);
 enum FPMOperation { FPM_OP_15 = 0x15 };
 unsigned char FPMOperationIsAllowed(FPMOperation);
-extern const unsigned short g_10027c08[];               // the name of this source file
 __declspec(noreturn) void assert(const unsigned short *, int);
 
 static __forceinline tagBV *NewSet()
@@ -895,7 +894,7 @@ void GdfRemoveDeadStores(tagBLOCK *first, tagBLOCK *last)
     GdfTermGenKillForAvail(0);
 }
 
-#define VERIFY(line, condition) if (!(condition)) assert(g_10027c08, line)
+#define VERIFY(line, condition) if (!(condition)) assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\globdf.c", line)
 
 CHECKED_READ(next)
 CHECKED_READ(dst)
@@ -1525,7 +1524,7 @@ static __forceinline void ReadOperands(Tuple *t, tagBV *live, tagBV *dead)
             KeepDeadIndirs(src->pas);
             break;
         case 10:
-            assert(g_10027c08, 0xe9e);
+            assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\globdf.c", 0xe9e);
         case 3: case 4: case 5: case 7: case 8: case 9:
             break;
         default:

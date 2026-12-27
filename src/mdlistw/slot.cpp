@@ -29,10 +29,6 @@ char *list_namestring(tagSYMBOL *);
 char *WvmMdGetType(TupleType, long, int);
 tagCORSIG *ModGetCorSig(tagSYMBOL *, int);
 void WvmMdPrintSig(tagCORSIG *, unsigned long);
-extern const char g_1003afdc[];
-extern const char g_1003b12c[];
-extern const char g_1003b134[];
-extern const char g_1003b13c[];
 extern const char szNewline[];
 struct ThreadState { char pad_0[0x98a0]; int column; };
 extern __declspec(thread) ThreadState tls_0;
@@ -57,7 +53,7 @@ void WvmMdPrintSlotLocal(tagSYMBOL *symbol)
     int storage = Read_flags3f(symbol) >> 1 & 7;
     if (storage != 1)
         return;
-    tls_0.column += LiPrint(g_1003afdc);
+    tls_0.column += LiPrint(";");
     LiSetColumn(8);
     TupleType type = Copy(p2type(symbol->flags3b & 0x1f, symbol->argType, 0, 0));
     long size;
@@ -65,13 +61,13 @@ void WvmMdPrintSlotLocal(tagSYMBOL *symbol)
         size = symbol->argType;
     else
         size = type.bits & 0xfff;
-    tls_0.column += LiPrint(g_1003b13c, WvmMdGetType(type, size, BaseOf(symbol) == 0xc));
+    tls_0.column += LiPrint(".local.%s", WvmMdGetType(type, size, BaseOf(symbol) == 0xc));
     LiSetColumn(8);
     int offset = symbol->offset;
-    tls_0.column += LiPrint(g_1003b12c, offset, list_namestring(symbol));
+    tls_0.column += LiPrint("%d,\"%s\"", offset, list_namestring(symbol));
     if (symbol->flags & 0x2000000) {
         LiSetColumn(8);
-        LiPrint(g_1003b134);
+        LiPrint("SIG: ");
         WvmMdPrintSig(ModGetCorSig(symbol, 0), 0);
     }
     tls_0.column = 0;

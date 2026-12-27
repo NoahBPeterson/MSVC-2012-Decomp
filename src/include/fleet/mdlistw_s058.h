@@ -44,41 +44,6 @@ int LiPrintW(const unsigned short *format, ...);               // 0x101d0400, li
 
 extern const char szNewline[];                                 // 0x1001cb08
 
-extern char g_1003af68[];                                      // format strings
-extern char g_10028750[];
-extern char g_1003ae74[];
-extern char g_1003af5c[];
-extern char g_10028404[];
-extern char g_1003ae6c[];
-extern char g_1003ae64[];
-extern char g_1003ae5c[];
-extern char g_1003ae54[];
-extern const unsigned short g_1003b0c0[];
-extern char g_1003af78[];
-extern unsigned short g_1003afa8[];
-extern char g_1003afc0[];
-extern char g_1003aec4[];
-extern char g_1003aebc[];
-extern char g_1001ac50[];
-extern char g_1003b2bc[];
-extern char g_1003b2c8[];
-extern char g_1003b2c4[];
-extern char g_1003b2c0[];
-extern char g_1002b9f8[];
-extern char g_1003b2b4[];
-extern char g_1003af4c[];
-extern char g_1003af54[];
-extern char g_100176cc[];
-extern char g_1003b2b0[];
-extern char g_10028320[];
-extern char g_1002bb2c[];
-extern char g_1002853c[];
-extern char g_1003b148[];
-extern char g_1003afdc[];
-extern char g_1003b150[];
-extern char g_1003b12c[];
-extern char g_1003b134[];
-extern char g_1003b13c[];
 
 struct tagCALLSIGNATURE {
     int field_0;
@@ -138,10 +103,6 @@ char *__fastcall list_segnamestring(tagSYMBOL *symbol);          // 0x101e09c0, 
 char *__fastcall list_namestring(tagSYMBOL *symbol);             // 0x101e0930, p2symtab.obj
 char *__fastcall WvmMdGetType2(TupleType type, long value);       // 0x101f4810
 
-extern const char g_1003b2f8[];
-extern const char g_1003ae4c[];
-extern const char g_1003b2ec[];
-extern const char g_1003b2e0[];
 
 // The thread's output state; the column counter lives at 0x98a0 in it.
 struct tagTLSOUTPUT {

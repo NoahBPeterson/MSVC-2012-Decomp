@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // und_name_aux (p2symtab.obj): the name to show for a symbol.
 extern "C" {
 unsigned __cdecl strlen(const char *);
@@ -38,8 +39,6 @@ struct ThreadState {
     char managedName[NAME_SIZE];     // 0x2878
 };
 extern __declspec(thread) ThreadState tls_0;
-extern const unsigned short g_10018870[];
-extern char g_1002a744[];            // "::"
 
 __declspec(noreturn) void assert(const unsigned short *file, int line);
 char *cxx_undname_aux(char *name, int, int);
@@ -49,7 +48,7 @@ static __forceinline char *CutAtSign(int line)
 {
     char *at = strchr(tls_0.copy, '@');
     if (!at)
-        assert(g_10018870, line);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2symtab.c", line);
     *at = 0;
     return tls_0.copy;
 }
@@ -60,7 +59,7 @@ static __forceinline char *ManagedName(char *name)
     int hasPart = 0;
     unsigned room = NAME_SIZE;
     if (strlen(name) >= NAME_SIZE)
-        assert(g_10018870, 0xa13);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2symtab.c", 0xa13);
     strcpy_s(tls_0.copy, NAME_SIZE, name + 1);
     char *next = CutAtSign(0xa16);
     char *part = next;
@@ -74,12 +73,12 @@ static __forceinline char *ManagedName(char *name)
         }
         if (!hasPart) {
             if (room <= strlen(part))
-                assert(g_10018870, 0xa23);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2symtab.c", 0xa23);
             hasPart = 1;
         } else {
             if (room <= strlen(part) + 2)
-                assert(g_10018870, 0xa26);
-            strcat_s(tls_0.managedName, room, g_1002a744);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2symtab.c", 0xa26);
+            strcat_s(tls_0.managedName, room, "::");
             room -= 2;
         }
         strcat_s(tls_0.managedName, room, part);
@@ -91,7 +90,7 @@ static __forceinline char *ManagedName(char *name)
         }
     } while (dot && room > 0);
     if (!room)
-        assert(g_10018870, 0xa38);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2symtab.c", 0xa38);
     return tls_0.managedName;
 }
 
@@ -121,15 +120,15 @@ static __forceinline char *PlainName(tagSYMBOL *sym, char *name)
     if (IsLocalFunction(sym)) {
         if (tls_0.module->flags_398 & 2) {
             if (strlen(name) >= NAME_SIZE)
-                assert(g_10018870, 0xacf);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2symtab.c", 0xacf);
             strcpy_s(tls_0.copy, NAME_SIZE, name);
         } else if (InScope(sym, 0x10)) {
             if (strlen(name) >= NAME_SIZE)
-                assert(g_10018870, 0xadb);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2symtab.c", 0xadb);
             strcpy_s(tls_0.copy, NAME_SIZE, name);
         } else {
             if (strlen(name) - 1 >= NAME_SIZE)
-                assert(g_10018870, 0xae2);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2symtab.c", 0xae2);
             strcpy_s(tls_0.copy, NAME_SIZE, name + 1);
         }
         return CutAtSign(0xaed);
@@ -146,7 +145,7 @@ static __forceinline char *NameOf(tagSYMBOL *sym, int a2, int a3)
     char *name = sym->name;
     char *result;
     if (!name)
-        assert(g_10018870, 0xa01);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2symtab.c", 0xa01);
     if (*name != '?') {
         result = PlainName(sym, name);
     } else {

@@ -72,7 +72,6 @@ struct tagSYMBOL {
 struct tagSYMTAB { int field_0; };
 extern tagSYMTAB Symtab0;
 extern AccessControlled<int, ValidateNoWorkerWrite> UseOldHandlers;
-extern const char g_1001b4a8[], g_1001b4b0[];
 
 struct tagMOD {
     char field_0[0x396];
@@ -140,7 +139,7 @@ void __fastcall UWAllocateUnwindSym(tagFUNC *func, tagWRAPRGN *rgn, int index, t
     if (rgn->version != 2)
         rgn->version = 1;
 
-    const char *prefix = parent ? g_1001b4a8 : g_1001b4b0;
+    const char *prefix = parent ? "chain" : "unwind";
     if (parent == 0) {
         if (!UseOldHandlers.value && (tls_0.mod->flags & 1) && func->cookie && !tls_0.field_123f4) {
             extra = (rgn->handlerSize == 0) ? 1 : 0;

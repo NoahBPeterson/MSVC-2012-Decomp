@@ -1,4 +1,4 @@
-// build: ltcg
+// build: ltcg /Zc:wchar_t-
 // Subsumption and recalculation in the old register allocator.
 struct tagFUNC;
 struct tagBLOCK;
@@ -71,7 +71,6 @@ struct tagBLOCK {
 int ItfPartialInterf(Tuple *, Tuple *);
 void SymSetSyDef(tagSYM *, Tuple *);
 void __declspec(noreturn) __fastcall assert(const unsigned short *, int);
-extern const unsigned short g_1001b2f0[];
 
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvSetBit(tagBV *, unsigned long);
@@ -218,7 +217,7 @@ static __forceinline Tuple *ReplaceUses(Tuple *&t, tagSYM *pseudo, tagSYM *reg, 
             next = d->next;
             if (IsReg(d) && d->reg == pseudo) {
                 d->operandFlags &= ~15u;
-                assert(g_1001b2f0, 585);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\colormd.c", 585);
             }
         }
     }

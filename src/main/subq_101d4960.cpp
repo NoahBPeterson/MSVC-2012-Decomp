@@ -38,7 +38,6 @@ union _LARGE_INTEGER { struct { unsigned LowPart; long HighPart; } u; long long 
 class WARNING_TABLE { public: int first, second; };
 
 // The "invalid map/set<T> iterator" message, at its address in the original.
-extern const char g_10027804[];
 
 namespace std {
 
@@ -87,7 +86,7 @@ template <>
 _Sym_tree::iterator _Sym_tree::erase(_Sym_tree::const_iterator _Where)
 { // erase element at _Where
     if (this->_Isnil(_Where._Mynode()))
-        _Xout_of_range(g_10027804);
+        _Xout_of_range("invalid map/set<T> iterator");
     _Sym_node *_Erasednode = _Where._Mynode(); // node to erase
     ++_Where; // save successor iterator for return
 

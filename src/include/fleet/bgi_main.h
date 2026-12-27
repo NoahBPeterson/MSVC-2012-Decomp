@@ -30,5 +30,3 @@ extern void *Symtab0;
 extern int g_103e7984;
 extern int g_103e7990;
 extern int g_103e7978;
-extern void *g_10027eec;
-extern void *g_10016800;

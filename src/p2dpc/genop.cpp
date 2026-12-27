@@ -79,23 +79,6 @@ struct EmissionInfo {
 };
 extern "C" EmissionInfo *sub_102342d0();
 extern TupleType g_103fa598;
-extern char g_1003da08[];
-extern char g_1003dd54[];
-extern char g_1003dd5c[];
-extern char g_10019430[];
-extern char g_1003dd68[];
-extern char g_1003afdc[];
-extern char g_1003dd74[];
-extern char g_10028578[];
-extern char g_1003dac8[];
-extern char g_1002d548[];
-extern char g_1002bb2c[];
-extern char g_1002853c[];
-extern char g_1003dd38[];
-extern char g_1003dd80[];
-extern char g_1003dd90[];
-extern char g_1003dd44[];
-extern char g_1003dd9c[];
 
 class DPCCodeEmitter {
 protected:
@@ -178,62 +161,62 @@ void DPCCodeEmitter::GenOp(Tuple *t, int declare)
         if (dst->type.bits == 0x5008) {
             if (declare)
                 GenVarDecl(dst, 0);
-            buf.Append(g_1003da08);
-            buf.Append(g_1003dd54);
-            buf.Append(g_1003dd5c);
-            buf.Append(g_10019430);
-            buf.Append(g_1003dd68);
+            buf.Append("{");
+            buf.Append("double ");
+            buf.Append("_tmp_dfp");
+            buf.Append("=");
+            buf.Append("(double)");
             GenVarUse(src, 1, 0, 0);
-            buf.Append(g_1003afdc);
+            buf.Append(";");
             EndLine();
             GenReinterpreter(g_103fa598);
-            buf.Append(g_1003dd74);
+            buf.Append("(_tmp_dfp, ");
             GenDoubleUse(dst, 1);
-            buf.Append(g_10028578);
+            buf.Append(", ");
             GenDoubleUse(dst, 0);
-            buf.Append(g_1003dac8);
+            buf.Append(");");
             EndLine();
-            buf.Append(g_1002d548);
+            buf.Append("}");
             EndLine();
             return;
         } else if (src->type.bits == 0x5008) {
             if (declare)
                 GenVarDecl(dst, 0);
-            buf.Append(g_1003da08);
+            buf.Append("{");
             GenDoubleOpOperandsInit(t);
             GenVarUse(dst, 0, 0, 0);
-            buf.Append(g_10019430);
+            buf.Append("=");
             if (UseArray(base)) {
                 GenReinterpreter(g_103fa598);
-                buf.Append(g_1002bb2c);
+                buf.Append("(");
             }
-            buf.Append(g_1002bb2c);
+            buf.Append("(");
             GenPrimType(dst->type);
-            buf.Append(g_1002853c);
-            buf.Append(g_1003dd38);
+            buf.Append(")");
+            buf.Append("_tmp_dfp_0");
             if (UseArray(base))
-                buf.Append(g_1002853c);
-            buf.Append(g_1003afdc);
+                buf.Append(")");
+            buf.Append(";");
             EndLine();
-            buf.Append(g_1002d548);
+            buf.Append("}");
             EndLine();
             return;
         } else {
             if (declare)
                 GenVarDecl(dst, 0);
             GenVarUse(dst, 0, 0, 0);
-            buf.Append(g_10019430);
+            buf.Append("=");
             if (UseArray(base)) {
                 GenReinterpreter(g_103fa598);
-                buf.Append(g_1002bb2c);
+                buf.Append("(");
             }
-            buf.Append(g_1002bb2c);
+            buf.Append("(");
             GenPrimType(dst->type);
-            buf.Append(g_1002853c);
+            buf.Append(")");
             GenVarUse(src, 1, 0, 0);
             if (UseArray(base))
-                buf.Append(g_1002853c);
-            buf.Append(g_1003afdc);
+                buf.Append(")");
+            buf.Append(";");
             EndLine();
         }
         return;
@@ -267,8 +250,8 @@ void DPCCodeEmitter::GenOp(Tuple *t, int declare)
                 GenOperator(ops[i]);
                 GenVarUse(rhs, 1, 0, 0);
                 if (close)
-                    buf.Append(g_1002853c);
-                buf.Append(g_1003afdc);
+                    buf.Append(")");
+                buf.Append(";");
             }
         } else {
             if (op == 0x510 && dst->hasSymbol() && Read_sym(dst)->base == sub_102342d0()->field_24) {
@@ -291,8 +274,8 @@ void DPCCodeEmitter::GenOp(Tuple *t, int declare)
                 GenVarUse(src, 1, 0, mode);
             }
             if (close)
-                buf.Append(g_1002853c);
-            buf.Append(g_1003afdc);
+                buf.Append(")");
+            buf.Append(";");
         }
     } else if (dst->type.bits == 0x5008) {
         if (declare)
@@ -300,31 +283,31 @@ void DPCCodeEmitter::GenOp(Tuple *t, int declare)
         if (t->opcode == 0x510) {
             GenDoubleAssign(dst, t->src);
         } else {
-            buf.Append(g_1003da08);
+            buf.Append("{");
             EndLine();
             GenDoubleOpOperandsInit(t);
             EndLine();
-            buf.Append(g_1003dd80);
-            buf.Append(g_10019430);
+            buf.Append("double _tmp_dfp");
+            buf.Append("=");
             if (Tuple::IsOpcodeBinary(op)) {
-                buf.Append(g_1003dd90);
+                buf.Append("_tmp_dfp_0 ");
                 GenOperator(op);
-                buf.Append(g_1003dd44);
+                buf.Append("_tmp_dfp_1");
             } else if (Tuple::IsOpcodeUnary(op)) {
                 GenOperator(op);
-                buf.Append(g_1003dd90);
+                buf.Append("_tmp_dfp_0 ");
             }
-            buf.Append(g_1003afdc);
+            buf.Append(";");
             EndLine();
             GenReinterpreter(g_103fa598);
-            buf.Append(g_1002bb2c);
-            buf.Append(g_1003dd9c);
+            buf.Append("(");
+            buf.Append("_tmp_dfp, ");
             GenDoubleUse(dst, 1);
-            buf.Append(g_10028578);
+            buf.Append(", ");
             GenDoubleUse(dst, 0);
-            buf.Append(g_1003dac8);
+            buf.Append(");");
             EndLine();
-            buf.Append(g_1002d548);
+            buf.Append("}");
         }
     } else {
         if (declare)

@@ -1,4 +1,4 @@
-// build: ltcg
+// build: ltcg /Zc:wchar_t-
 // Hoist a constant or symbol displacement into the definition of an add operand.
 #include "accessors.h"
 
@@ -76,7 +76,6 @@ struct HoistTls {
 extern __declspec(thread) HoistTls tls_140;
 extern const unsigned long RegAttrib[];
 extern const int Vex_Opcodes[];
-extern const unsigned short g_1001ad30[];
 __declspec(noreturn) void assert(const unsigned short *, int);
 int PpCanPropagateForward(Tuple *, Tuple *, Tuple *);
 int PpSsaOperandTupleIsLive(Tuple *, Tuple *);
@@ -323,9 +322,9 @@ int PpSsaHoistAddImmed(Tuple *t, Tuple **out)
             return 0;
         Tuple *dst = t->dst;
         if (!IsReg(dst))
-            assert(g_1001ad30, 0x168b);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\ssapeepscommon.c", 0x168b);
         if (dst->reg != src->reg)
-            assert(g_1001ad30, 0x168c);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\ssapeepscommon.c", 0x168c);
     }
     if (t->dst->reg->number == 5)
         return 0;
@@ -462,9 +461,9 @@ int PpSsaHoistAddImmed(Tuple *t, Tuple **out)
         Tuple *left = prev->src;
         Tuple *right = left->next;
         if (!IsReg(left))
-            assert(g_1001ad30, 0x178c);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\ssapeepscommon.c", 0x178c);
         if (left->reg->number != use->reg->number)
-            assert(g_1001ad30, 0x178d);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\ssapeepscommon.c", 0x178d);
         if (outerEa) {
             if (right->kind != 1 || src->src->type.Size() != right->type.Size())
                 return 0;

@@ -13,7 +13,7 @@ struct tagInitCount {
 void __fastcall WvmMdPrintInitSymName(tagSYMBOL *sym, long value, tagSYMBOL *state, initil *init)
 {
     LiPrintFeSym(sym);
-    tls_98a0 += LiPrint(g_10028404);
+    tls_98a0 += LiPrint(":");
     tagInitCount *count = (tagInitCount *)state;
     if (!value) {
         // Adding zero to the count is a no-op; the prints below only
@@ -24,9 +24,9 @@ void __fastcall WvmMdPrintInitSymName(tagSYMBOL *sym, long value, tagSYMBOL *sta
     tls_98a0 = 0;
     LiPrint(szNewline);
     LiSetColumn(8);
-    tls_98a0 += LiPrint(g_1003ae74);
+    tls_98a0 += LiPrint(".space");
     LiSetColumn(16);
-    tls_98a0 += LiPrint(g_10028750, value);
+    tls_98a0 += LiPrint("%d", value);
     count->count += value;
 }
 

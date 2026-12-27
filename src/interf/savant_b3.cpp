@@ -196,8 +196,6 @@ struct ThreadState {
 
 extern __declspec(thread) ThreadState tls_0;
 extern const unsigned __int64 BIT_masks[];
-extern const char g_10016800[];
-extern const char g_1001696c[];
 extern "C" __declspec(dllimport) int __cdecl sprintf_s(char *, unsigned, const char *, ...);
 
 char *__fastcall getmem(unsigned pool, unsigned size);
@@ -509,7 +507,7 @@ void __fastcall ComputePointsAtSets(unsigned count, unsigned unused, unsigned fi
     for (unsigned i = SbvNextEx(T.field_ecf8, &pos); i != -1; i = SbvNextEx(0, &pos)) {
         if (!T.pasAt[i]) {
             char *name = getmem(Pool4, 0x21);
-            sprintf_s(name, 0x21, g_10016800, g_1001696c, i);
+            sprintf_s(name, 0x21, "%s_%u", "RestrictPAS", i);
             tagSYMBOL *symbol = newnametabwithname(name, T.symtab, 2, 8, 1, Pool0, 4, 0, 0, 1);
             SSSetPASIndex(symbol, i);
             tagSYM *sym = SymMakeUserVar(symbol);

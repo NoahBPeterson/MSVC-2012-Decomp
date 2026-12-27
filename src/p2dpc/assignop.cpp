@@ -1,14 +1,12 @@
 #include "fleet/p2dpc_s016.h"
 
-extern char g_10019430[];
-extern char g_1002bb2c[];
 
 // @ 0x1022d3e0 forced frame align pad
 int DPCCodeEmitter::GenAssignmentOperator(Tuple *t)
 {
-    text.Append(g_10019430);
+    text.Append("=");
     int r = GenDstOprReinterpreter(t);
     if (r)
-        text.Append(g_1002bb2c);
+        text.Append("(");
     return r;
 }

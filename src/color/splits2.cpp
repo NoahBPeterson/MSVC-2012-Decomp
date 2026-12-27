@@ -1,4 +1,4 @@
-// build: ltcg
+// build: ltcg /Zc:wchar_t-
 // Splitting live ranges in the old register allocator. Scan instructions backward to
 // find pressure peaks, then put additional splits on control-flow boundaries.
 enum GLOBREGLASS_ENUM { GLOBREGLASS_I, GLOBREGLASS_F };
@@ -90,7 +90,6 @@ struct tagDEFLIST {
     union { Tuple *instr; tagBV *used; };
 };
 extern const int RegClass[];
-extern const unsigned short g_100277b0[];
 // The thread's state starts at offset 8 of its block. The standalone link shows offsets in the block, so the block is
 // laid out here as in the original. The offsets below count from the start of the block.
 struct SplitState {
@@ -223,14 +222,13 @@ tagSYM *SpillPseudo(tagFUNC *, GLOBREGLASS_ENUM, Tuple *, tagBV *);
 Tuple *GrgChangeRegToImmed(Tuple *, Tuple *, tagSYM *);
 Tuple *ColMakeSplitPoint(Tuple *, tagBV *, tagBV *, tagBV *);
 void assert(const unsigned short *, int);
-extern const unsigned short g_1001b2f0[];
 
 // ProcessFoldableDefs (0x101bae30, color/misc.cpp) never reads `sym`; the whole-program link knows it, so
 // InsertSplitPoints does not load edx for the call.
 __declspec(noinline) tagBV *ProcessFoldableDefs(tagDEFLIST *defs, tagSYM *)
 {
     if (defs)
-        assert(g_1001b2f0, 0x1bd);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\colormd.c", 0x1bd);
     return 0;
 }
 
@@ -392,7 +390,7 @@ tagBV *__fastcall InitialSplitPoints(tagFUNC *func, GLOBREGLASS_ENUM cls, tagBV 
                         }
                         break;
                     default:
-                        assert(g_100277b0, 0x519);
+                        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\color.c", 0x519);
                         __assume(0);
                     }
                     if (redundantLoad)
@@ -486,7 +484,7 @@ tagBV *__fastcall InitialSplitPoints(tagFUNC *func, GLOBREGLASS_ENUM cls, tagBV 
                     }
                     break;
                 default:
-                    assert(g_100277b0, 0x638);
+                    assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\color.c", 0x638);
                     __assume(0);
                 }
             }
@@ -693,7 +691,7 @@ static __forceinline bool JoinNeighbour(tagBLOCK *block, tagDEFLIST *groups, int
     return false;
 }
 
-// @ 0x101b9970 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,21,22,23,24,25,26,27,28,29,20,30,31,32,33,34,35,36,37,38,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,39,40,41,42,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86; corder _regs$1$4322 < _block$1$4333 < _block$1$4343 < _count$1$4328 < _groups$1$4326 < _bv$1$4347
+// @ 0x101b9970 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,21,22,23,24,25,26,27,28,29,20,30,31,32,33,34,35,36,37,38,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,39,40,41,42,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86; corder _regs$1$4324 < _block$1$4335 < _block$1$4345 < _count$1$4330 < _groups$1$4328 < _bv$1$4349
 void __fastcall InsertAdditionalSplits(tagFUNC *func, tagBV *regs, tagBV *available)
 {
     tagDEFLIST *groups = 0;

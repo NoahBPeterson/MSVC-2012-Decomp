@@ -1,16 +1,16 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 mdlistw/list.cpp  ?LiMdWvmListSymbols@@YIXXZ  101f42e0
-mdlistw/align.cpp  ?MdPrintAlign@@YIXJ@Z  101f4320
+mdlistw/align.cpp  ?MdPrintAlign@@YIXJ@Z  101f4320  /Zc:wchar_t-
 mdlistw/segment.cpp  ?WvmMdGetSegDirective@@YIPBDPAUtagSYMBOL@@@Z  101f4740  /Oi
-mdlistw/storage.cpp  ?WvmMdGetSymStorageSz@@YIPADH@Z  101f47d0
+mdlistw/storage.cpp  ?WvmMdGetSymStorageSz@@YIPADH@Z  101f47d0  /Zc:wchar_t-
 mdlistw/types.cpp  ?WvmMdGetType@@YIPADVTupleType@@JH@Z  101f48c0
-mdlistw/align.cpp  ?WvmMdModuleBegin@@YIXPAG@Z  101f49c0
+mdlistw/align.cpp  ?WvmMdModuleBegin@@YIXPAG@Z  101f49c0  /Zc:wchar_t-
 mdlistw/wvmmdprintcallsig.cpp  ?WvmMdPrintCallsig@@YIXPAUtagCALLSIGNATURE@@@Z  101f4a10
 mdlistw/codebytes.cpp  ?MdPrintCodeBytes@@YIXJHPAD@Z  101f4b00
 mdlistw/comments.cpp  ?WvmMdPrintComment@@YIXPAVTuple@@PADH@Z  101f4bc0
 mdlistw/float.cpp  ?WvmMdPrintFloatObject@@YIXHPADJ@Z  101f4c10
-mdlistw/initprint.cpp  ?WvmMdPrintInit@@YIJPAUinitil@@@Z  101f4e20
+mdlistw/initprint.cpp  ?WvmMdPrintInit@@YIJPAUinitil@@@Z  101f4e20  /Zc:wchar_t-
 mdlistw/wvmmdprintinitdata.cpp  ?WvmMdPrintInitData@@YIXPADH@Z  101f50a0
 mdlistw/init.cpp  ?WvmMdPrintInitSymName@@YIXPAUtagSYMBOL@@J0PAUinitil@@@Z  101f54c0
 mdlistw/init.cpp  ?WvmMdPrintInitSymNameSeg@@YIXPAUtagSYMBOL@@0PAUinitil@@@Z  101f5550
-mdlistw/align.cpp  ?WvmMdPrintOrg@@YIXJ@Z  101f58e0
+mdlistw/align.cpp  ?WvmMdPrintOrg@@YIXJ@Z  101f58e0  /Zc:wchar_t-

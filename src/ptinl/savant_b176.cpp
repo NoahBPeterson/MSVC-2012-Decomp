@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // Functions of ptinl.obj and codew.obj (batch 176).
 #include "tuple.h"
 #include "accessors.h"
@@ -78,7 +79,6 @@ struct tagSHOPMAP {
 };
 
 extern const tagSHOPMAP WvmShortOpcodeMap[];
-extern const unsigned short g_1003ac28[];
 
 unsigned long __fastcall MapOpcode(unsigned long op);
 __declspec(noreturn) void __fastcall assert(const unsigned short *, int);
@@ -120,7 +120,7 @@ void __fastcall WvmOptimizeOpcodes(tagFUNC *func)
         case FORM_ARG2: {
             tagSYM *sym = src->sym;
             if (*(volatile long *)&sym->offset > 0xffff)
-                assert(g_1003ac28, 0x43b);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\codew.c", 0x43b);
             value = sym->offset;
             break;
         }

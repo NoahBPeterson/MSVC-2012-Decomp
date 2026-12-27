@@ -1,4 +1,4 @@
-// build: ltcg
+// build: ltcg /Zc:wchar_t-
 // The hash table of global registers of the old allocator (color.obj).
 #include <string.h>
 
@@ -68,7 +68,6 @@ __declspec(noinline) void __fastcall SbvFreeList(tagBV *bv)
     }
 }
 void __fastcall BvFreePbv(tagBV *bv);
-extern const unsigned short g_100277b0[];
 
 // LTCG keeps the saved vector in ecx. The assertion and list removal paths are cold in the original.
 // @ 0x10197a70 forced 0,2,5,8,9,6,10,12,7,1/3,4,11
@@ -87,7 +86,7 @@ void __fastcall ColRemoveGlobregFromHashTable(tagSYM *sym, int removeFromList)
     tagSYM **link = &tls.hash[regno & 0x3ff];
     for (;;) {
         if (!*link)
-            assert(g_100277b0, 0x1b06);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\color.c", 0x1b06);
         if (*link == sym) {
             *link = sym->classNext;
             unsigned saved = sym->globalRegno;

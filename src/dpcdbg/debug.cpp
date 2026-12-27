@@ -6,8 +6,6 @@
 #include <cwchar>
 #include <new>
 
-extern const wchar_t g_1003ec80[];
-extern const char g_1003ec78[];
 extern "C" void __declspec(noreturn) __fastcall assert(const wchar_t *, int);
 
 struct CMemoryIStream {

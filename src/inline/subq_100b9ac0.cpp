@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // Puts the actual argument where an inlinee's instruction uses the formal (inline.obj).
 #include "rewrite_b177.h"
 
@@ -108,7 +109,7 @@ void RewriteFormal(Tuple *instr, Tuple *formal, Tuple *(*replace)(Tuple *, Tuple
             replace(instr, formal, Tuple::MakeFloatConst(formal->type, (s_realt *)&actual->real));
             break;
         default:
-            assert(g_10028228, 0x1cbf);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\inline.c", 0x1cbf);
             __assume(0);
         }
     }

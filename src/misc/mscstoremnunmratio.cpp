@@ -10,10 +10,6 @@ extern "C" __declspec(dllimport) __int64 __stdcall InterlockedCompareExchange64(
 extern wchar_t *g_103e7868;
 extern volatile __int64 g_103e8020;
 extern volatile __int64 g_103e8028;
-extern const wchar_t g_100288f4[];
-extern const wchar_t g_10028918[];
-extern const char g_100288fc[];
-extern const char g_1002891c[];
 static __forceinline __int64 Get(volatile __int64 &counter) { return counter; }
 static __forceinline void Add(volatile __int64 *counter, __int64 amount)
 {
@@ -27,18 +23,18 @@ void MscStoreMnUnmRatio()
 {
     _iobuf *file = 0;
     if (g_103e7868) {
-        if (!_wfopen_s(&file, g_103e7868, g_100288f4)) {
+        if (!_wfopen_s(&file, g_103e7868, L"r+")) {
             __int64 native = 0;
             __int64 total = 0;
-            fscanf_s(file, g_100288fc, &total, &native);
+            fscanf_s(file, "total %I64d managed %I64d", &total, &native);
             Add(&g_103e8020, total);
             Add(&g_103e8028, native);
             rewind(file);
-        } else if (_wfopen_s(&file, g_103e7868, g_10028918)) {
-            fprintf(&__iob_func()[2], g_1002891c);
+        } else if (_wfopen_s(&file, g_103e7868, L"w")) {
+            fprintf(&__iob_func()[2], "Cannot open managed-unmanaged ratio file\n");
             return;
         }
-        fprintf(file, g_100288fc, Get(g_103e8020), Get(g_103e8028));
+        fprintf(file, "total %I64d managed %I64d", Get(g_103e8020), Get(g_103e8028));
         fclose(file);
     }
 }

@@ -7,7 +7,6 @@ struct DPCState {
 };
 
 extern "C" DPCState *__fastcall sub_102342d0();
-extern const unsigned short g_1003ec80[];
 __declspec(noreturn) void __fastcall assert(const unsigned short *, int);
 
 namespace DebugInfoClasses {
@@ -36,7 +35,7 @@ class CDPCDbgInfoGenerator {
 void CDPCDbgInfoGenerator::AddSymTagMapping(unsigned symbol, long tag)
 {
     if (!(symbol <= sub_102342d0()->maxSymbol && sourceTags->find(symbol) != sourceTags->end()))
-        assert(g_1003ec80, 1188);
+        assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2dpc.h", 1188);
     symTags->insert(std::make_pair(symbol, tag));
 }
 

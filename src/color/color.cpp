@@ -1,4 +1,4 @@
-// build: ltcg
+// build: ltcg /Zc:wchar_t-
 // Spilling one global register across the old allocator's live blocks.
 struct tagBV { void *head; unsigned char pool; };
 struct tagBLOCK;
@@ -86,7 +86,6 @@ struct ThreadBlock {
 __declspec(thread) ThreadBlock tls_0;
 
 extern const int RegClass[];
-extern const unsigned short g_1001b2f0[];
 void __declspec(noreturn) assert(const unsigned short *, int);
 unsigned char SbvTestBit(tagBV *, unsigned long);
 void SbvClrBit(tagBV *, unsigned long);
@@ -213,7 +212,7 @@ static __forceinline void SpillReferences(tagFUNC *func, tagSYM *sym)
                         if (p->flags2 & 0x80)
                             needLegal = 1;
                         else if (p->flags2 & 0x20000)
-                            assert(g_1001b2f0, 0x1ac);
+                            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\colormd.c", 0x1ac);
                         else
                             needFix = 1;
 

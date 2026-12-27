@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // Prints a run of equal initializer values to the listing.
 typedef unsigned short wchar;
 struct IOBUF {
@@ -48,9 +49,6 @@ struct THREAD {
     int column;
 };
 extern __declspec(thread) THREAD tls_0;
-extern const wchar g_10028460[];     // the source file's name
-extern const char g_10028320[], g_1002853c[], g_1002862c[], g_10028634[], g_10028638[], g_10028644[], g_1002864c[],
-    g_10028650[], g_10028654[], g_10028664[], g_1002866c[], g_10028674[];
 void LiPrintFloatObject(int type, char *data, long count);
 char *MdGetSymStorageSz(int size);
 // @ 0x101cf830 forced 0,1,2,3,4,5,6,8,9,10,11,12,13,14,15,16,17,18,19,7,20,21,22; frame align on; blockmove L13#1 off; blockmove L12#1 off
@@ -63,7 +61,7 @@ void LiPrintInitObject(initil *init)
             LiPrintFloatObject(0x1004, (char *)&init->data, count);
             break;
         default:
-            assert(g_10028460, 0x8d8);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\list.c", 0x8d8);
         case 8:
             LiPrintFloatObject(0x1008, (char *)&init->data, count);
             break;
@@ -71,26 +69,26 @@ void LiPrintInitObject(initil *init)
         return;
     }
     LiSetColumn(8);
-    tls_0.column += LiPrint(g_10028320, MdGetSymStorageSz(init->size));
+    tls_0.column += LiPrint("%s", MdGetSymStorageSz(init->size));
     LiSetColumn(16);
     if (count > 1)
-        tls_0.column += LiPrint(g_10028638, count);
+        tls_0.column += LiPrint("%ld DUP(", count);
     switch (init->size) {
     case 1:
-        tls_0.column += LiPrint(g_10028664, init->data.byte);
+        tls_0.column += LiPrint("0%01xH", init->data.byte);
         break;
     case 2:
-        tls_0.column += LiPrint(g_1002862c, init->data.word);
+        tls_0.column += LiPrint("0%xH", init->data.word);
         break;
     case 4:
-        tls_0.column += LiPrint(g_1002866c, init->data.number);
+        tls_0.column += LiPrint("0%lxH", init->data.number);
         break;
     case 8:
-        tls_0.column += LiPrint(g_10028674, init->data.pair.high, init->data.pair.low);
+        tls_0.column += LiPrint("%08lx%08lxH", init->data.pair.high, init->data.pair.low);
         break;
     default:
-        assert(g_10028460, 0x8f3);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\list.c", 0x8f3);
     }
     if (count > 1)
-        tls_0.column += LiPrint(g_1002853c);
+        tls_0.column += LiPrint(")");
 }

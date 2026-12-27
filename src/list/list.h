@@ -78,8 +78,3 @@ void __cdecl assert(char *msg, int line);
 char *__fastcall list_namestring(tagSYMBOL *sym);
 
 extern const char szNewline[];
-extern char g_10028560[];
-extern char g_10028320[];
-extern char g_100285d0[];
-extern char g_100285d8[];
-extern char g_100285e0[];

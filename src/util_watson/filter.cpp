@@ -73,7 +73,6 @@ struct WatsonShared {
     char field_221c[0x9c9c - 0x221c];
 };
 
-extern const wchar_t g_100163bc[];      // L""
 extern void *g_103fba38;                // the event that dw20.exe sets when it is done
 extern void *g_103fba3c;                // the file mapping
 extern WatsonShared *g_103fba40;        // its view
@@ -132,11 +131,11 @@ static __forceinline void ReportError(_EXCEPTION_POINTERS *ep, void *alive, void
     g_103fba40->field_3c = 0;
     g_103fba40->field_44 = 1;
     g_103fba40->field_4c = (g_103fba48 ? 0x10 : 0) | 1;
-    wcsncpy_s(g_103fba40->field_21ac, 0x38, g_100163bc, TRUNCATE);
+    wcsncpy_s(g_103fba40->field_21ac, 0x38, L"", TRUNCATE);
     wcsncpy_s(g_103fba40->module, MAX_PATH, _wpgmptr, TRUNCATE);
     char key[] = "HKLM\\Software\\Microsoft\\Internet Explorer\\Registration\\DigitalProductID";
     memcpy_s(g_103fba40->registrationKey, sizeof(g_103fba40->registrationKey), key, sizeof(key));
-    wcsncpy_s(g_103fba40->field_7a4, MAX_PATH, g_100163bc, TRUNCATE);
+    wcsncpy_s(g_103fba40->field_7a4, MAX_PATH, L"", TRUNCATE);
     swprintf_s(g_103fbcc0, MAX_PATH, L"dw20.exe -x -s %u", g_103fba3c);
 
     memset(&g_103fba60, 0, sizeof(g_103fba60));

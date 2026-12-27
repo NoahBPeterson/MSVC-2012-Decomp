@@ -38,10 +38,6 @@ struct tagCILMETASCOPE {
 
 extern unsigned short *g_103f9994; // locale buffer
 extern unsigned g_103f9998;        // locale buffer capacity
-extern unsigned short g_1001a880[]; // L"neutral"
-extern unsigned short g_1001a890[]; // format with the public key token
-extern unsigned short g_1001a900[]; // format without it
-extern unsigned short g_1003a8c8[]; // L", Retargetable=Yes"
 
 char *getmem(unsigned pool, unsigned size);
 int sub_1013d6d0(const unsigned char *src, unsigned cb, unsigned short *dst);
@@ -99,8 +95,8 @@ unsigned short *IMetaGetStrongAssemblyName(tagCILMETASCOPE *scope, unsigned toke
     }
     const unsigned short *culture = md.szLocale;
     if (culture == 0 || *culture == 0)
-        culture = g_1001a880;
-    cch += _snwprintf_s(buf + cch, 0x1000 - cch, (unsigned)-1, cbKey != 0 ? g_1001a890 : g_1001a900,
+        culture = L"neutral";
+    cch += _snwprintf_s(buf + cch, 0x1000 - cch, (unsigned)-1, cbKey != 0 ? L", Version=%hu.%hu.%hu.%hu, Culture=%ws, PublicKeyToken=" : L", Version=%hu.%hu.%hu.%hu, Culture=%ws",
                         md.usMajorVersion, md.usMinorVersion, md.usBuildNumber, md.usRevisionNumber, culture);
     unsigned long at = cch;
     if (cbKey != 0) {
@@ -118,7 +114,7 @@ unsigned short *IMetaGetStrongAssemblyName(tagCILMETASCOPE *scope, unsigned toke
             at = cch;
         }    }
     if (flags & 0x100) {
-        wcscat_s(buf + at, 0x1000 - at, g_1003a8c8);
+        wcscat_s(buf + at, 0x1000 - at, L", Retargetable=Yes");
         at = cch;
         at += 0x12; // wcslen(L", Retargetable=Yes")
     }

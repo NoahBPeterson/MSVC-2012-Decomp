@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // Opening the profile database for a compilation.
 typedef unsigned short Wide;
 struct tagMOD {
@@ -33,7 +34,6 @@ extern int g_103fa248;                              // set once the database is 
 extern DbHeader *g_103fa244;
 extern unsigned *g_103fa24c;                        // the targets of virtual calls, and how many
 extern unsigned g_103fa250;
-extern Wide g_102fad50[0x104];                      // the module's name in the database
 
 extern "C" {
     __declspec(dllimport) unsigned __stdcall PogoDbGetDllVersion();
@@ -109,8 +109,8 @@ void __fastcall PogoOpenDatabase(Wide *pgd, Wide *object)
         }
     }
     if (!Ltcg.value)
-        PogoDbGenerateModuleName(PogoPGDName.value, object, g_102fad50, 0x104);
-    if (!PogoDbSetModule(g_102fad50))
+        PogoDbGenerateModuleName(PogoPGDName.value, object, L"_LTCG_", 0x104);
+    if (!PogoDbSetModule(L"_LTCG_"))
         fatal(0x12e, tls_850->name, PogoPGDName.value);
     if (PogoMasterFlag.value == 2) {
         int kind = 5;

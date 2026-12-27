@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // Collapses a chain of unwind regions into the one region that continues it.
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -83,7 +84,6 @@ struct tagWRAPRGN {
 };
 
 int __fastcall UWIsSepSeg(tagSEGDSCR *);
-extern const unsigned short g_10042110[];
 __declspec(noreturn) void assert(const unsigned short *, int);
 
 // Walks up from `region` while the parent stands in the same segment. True when an ancestor stands in another one.
@@ -92,7 +92,7 @@ static __forceinline bool LeavesSegment(tagWRAPRGN *inner)
     while (inner->parent) {
         if (inner->parent->segment != inner->segment) {
             if (!UWIsSepSeg(inner->segment))
-                assert(g_10042110, 0x99c);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\unwindmd.c", 0x99c);
             return true;
         }
         inner = inner->parent;

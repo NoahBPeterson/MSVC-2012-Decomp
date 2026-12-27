@@ -1,5 +1,5 @@
 // Two functions, from oograph.obj and sym.obj.
-// build: ltcg /GS
+// build: ltcg /GS /Zc:wchar_t-
 #include "tuple.h"
 #include "flowblocks.h"
 
@@ -67,7 +67,6 @@ void __fastcall sub_1013c750(tagOOHASH *graph, tagCILMETASCOPE *scope, unsigned 
 void __fastcall sub_1013d940(tagGRAPH *graph);
 void __fastcall sub_1013d8d0(void *node, int a, int b);
 void __fastcall assert(const unsigned short *text, int line);
-extern const unsigned short g_1003abb0[];
 
 // Builds the inheritance graph of a module: for every type the metadata interface enumerates, the
 // type and its base types become nodes of the graph.
@@ -87,42 +86,42 @@ void __fastcall ooBuildInheritanceGraph(tagMOD *mod)
     sub_1013c750(graph, scope, 0x2000001);
     x = 0;
     if (intf->vtbl->method_20(intf, &x, buf, sizeof(buf) / sizeof(buf[0]), &count) < 0) {
-        assert(g_1003abb0, 0x69);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\oograph.cpp", 0x69);
         __assume(0);
         }
     while (count) {
         for (int i = 0; i < count; i++)
             sub_1013c750(graph, scope, buf[i]);
         if (intf->vtbl->method_20(intf, &x, buf, sizeof(buf) / sizeof(buf[0]), &count) < 0) {
-            assert(g_1003abb0, 0x6f);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\oograph.cpp", 0x6f);
             __assume(0);
             }
     }
     intf->vtbl->method_c(intf, x);
     x = 0;
     if (intf->vtbl->method_18(intf, &x, buf, sizeof(buf) / sizeof(buf[0]), &count) < 0) {
-        assert(g_1003abb0, 0x76);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\oograph.cpp", 0x76);
         __assume(0);
         }
     while (count) {
         for (int i = 0; i < count; i++)
             sub_1013c750(graph, scope, buf[i]);
         if (intf->vtbl->method_18(intf, &x, buf, sizeof(buf) / sizeof(buf[0]), &count) < 0) {
-            assert(g_1003abb0, 0x7c);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\oograph.cpp", 0x7c);
             __assume(0);
             }
     }
     intf->vtbl->method_c(intf, x);
     x = 0;
     if (intf->vtbl->method_c8(intf, &x, buf, sizeof(buf) / sizeof(buf[0]), &count) < 0) {
-        assert(g_1003abb0, 0x83);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\oograph.cpp", 0x83);
         __assume(0);
         }
     while (count) {
         for (int i = 0; i < count; i++)
             sub_1013c750(graph, scope, buf[i]);
         if (intf->vtbl->method_c8(intf, &x, buf, sizeof(buf) / sizeof(buf[0]), &count) < 0) {
-            assert(g_1003abb0, 0x89);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\oograph.cpp", 0x89);
             __assume(0);
             }
     }

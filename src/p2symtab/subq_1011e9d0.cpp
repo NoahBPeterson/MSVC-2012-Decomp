@@ -93,7 +93,6 @@ template<class T> static __forceinline T Read(T &field)
 }
 
 struct _DOUBLE { long lo, hi; };
-extern const unsigned short g_10018870[];
 __declspec(noreturn) void assert(const unsigned short *, int);
 char *getmem(unsigned, unsigned);
 long loread(tagILMAP *);
@@ -255,7 +254,7 @@ static __forceinline void ReadPrefixes(tagILMAP *map, initil *init)
 static __forceinline void Join(initil *run, initil *init)
 {
     if (run->kind != INIT_BYTES)
-        assert(g_10018870, 0x1a56);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2symtab.c", 0x1a56);
     unsigned short size = run->size;
     char *first = run->type == TYPE_POINTED ? run->data : run->bytes;
     char *second = init->type == TYPE_POINTED ? init->data : init->bytes;
@@ -298,7 +297,7 @@ void init_values(tagILMAP *map, initil *head)
             joining = 1;
             c = cread(map);
             if (c != INIT_BYTES && c != INIT_STRING)
-                assert(g_10018870, 0x198a);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2symtab.c", 0x198a);
             init->kind = INIT_BYTES;
             if (c == INIT_BYTES) {
                 if (0) {
@@ -335,7 +334,7 @@ void init_values(tagILMAP *map, initil *head)
             ReadCountedString(map, init);
             break;
         default:
-            assert(g_10018870, 0x1a49);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2symtab.c", 0x1a49);
         }
         if (joining) {
             if (run)
@@ -346,7 +345,7 @@ void init_values(tagILMAP *map, initil *head)
             last->next = init;
             last = init;
             if (run)
-                assert(g_10018870, 0x1a4e);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2symtab.c", 0x1a4e);
         }
     }
 }

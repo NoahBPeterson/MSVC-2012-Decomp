@@ -6,7 +6,6 @@
 // inline_depth(0) would keep them as calls too.
 #include <string>
 
-extern char g_1001b198[];
 
 typedef std::basic_string<char, std::char_traits<char>, std::allocator<char> > CharString;
 
@@ -14,15 +13,15 @@ typedef std::basic_string<char, std::char_traits<char>, std::allocator<char> > C
 template<>
 CharString &CharString::append(const char *, CharString::size_type _Count)
 {
-    if (_Inside(g_1001b198))
-        return append(*this, g_1001b198 - (_BUF_SIZE <= this->_Myres ? this->_Bx._Ptr : this->_Bx._Buf), _Count);
+    if (_Inside("_tag"))
+        return append(*this, "_tag" - (_BUF_SIZE <= this->_Myres ? this->_Bx._Ptr : this->_Bx._Buf), _Count);
     if (npos - this->_Mysize <= _Count)
         _Xlen();
     size_type _Num;
     if (0 < _Count && _Grow(_Num = this->_Mysize + _Count))
         {
         traits_type::copy((_BUF_SIZE <= this->_Myres ? this->_Bx._Ptr : this->_Bx._Buf) + this->_Mysize,
-                          g_1001b198, _Count);
+                          "_tag", _Count);
         this->_Mysize = _Num;
         (_BUF_SIZE <= this->_Myres ? this->_Bx._Ptr : this->_Bx._Buf)[this->_Mysize] = char();
         }

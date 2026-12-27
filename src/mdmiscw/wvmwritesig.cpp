@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // Writes the metadata signature of a symbol's type.
 class TupleType {
 public:
@@ -33,7 +34,6 @@ struct tagMOD {
 };
 struct TLSSTATE { char field_0[0x848]; tagMOD *module; };
 extern __declspec(thread) TLSSTATE tls_8;
-extern const unsigned short g_1003b308[];
 extern "C" void *__cdecl memcpy(void *, const void *, unsigned);
 #pragma function(memcpy)
 __declspec(noreturn) void assert(const unsigned short *, int);
@@ -48,7 +48,7 @@ int WvmWriteSig(unsigned char *out, unsigned long size, tagSYM *sym)
     if (link->symbol && (link->symbol->flags & 0x2000000)) {
         tagCORSIG *sig = ModGetCorSig(link->symbol, 0);
         if (sig->length >= size)
-            assert(g_1003b308, 0x203);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdmiscw.c", 0x203);
         memcpy(out, sig->bytes, sig->length);
         return sig->length;
     }
@@ -60,7 +60,7 @@ int WvmWriteSig(unsigned char *out, unsigned long size, tagSYM *sym)
         __assume(state != 0);
         IMetaCreateUniqStruct((tagCILMETASCOPE *)state->module->scope, sig, 0, index);
         if (sig->length >= size)
-            assert(g_1003b308, 0x213);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdmiscw.c", 0x213);
         memcpy(out, sig->bytes, sig->length);
         return sig->length;
     }

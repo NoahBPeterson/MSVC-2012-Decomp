@@ -1,10 +1,9 @@
-// build: ltcg /GS
+// build: ltcg /GS /Zc:wchar_t-
 // Reporting a fatal failure with the module name.
 extern "C" {
 __declspec(dllimport) unsigned long __stdcall GetModuleFileNameW(void *, unsigned short *, unsigned long);
 void *__cdecl memset(void *, int, unsigned int);
 extern int ___security_cookie;
-extern unsigned short g_100176d8[];
 void __cdecl __security_check_cookie(void *);
 }
 void __cdecl print(const unsigned short *, ...);
@@ -37,5 +36,5 @@ void __fastcall report_failure()
     memset(buf, 0, 0x208);
     GetModuleFileNameW(0, buf, 0x104);
     print(msg, buf);
-    print(g_100176d8);
+    print(L"\n");
 }

@@ -1,4 +1,4 @@
-// build: /Ob1 /EHs-c- /Oi
+// build: /Ob1 /EHs-c- /Oi /Zc:wchar_t-
 #include "record_layout.h"
 #include <string.h>
 
@@ -22,7 +22,6 @@ struct DATABUF {
     static DATABUF *FindByEntry(tagSYMBOL *, tagSYMBOL *, unsigned *);
     void Patch(tagSYMBOL *, const char *, unsigned, unsigned, unsigned);
 };
-extern const unsigned short g_100278d8[];
 __declspec(noreturn) void assert(const unsigned short *, int);
 
 namespace DebugInfoClasses {
@@ -45,7 +44,7 @@ void DebugSLines::ResetFileBlock(unsigned long id)
     lines.Reset();
     columns.Reset();
     if (blockSize != 12)
-        assert(g_100278d8, 0x22c);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\dbg.cpp", 0x22c);
 }
 
 // @ 0x10119ab0 exact

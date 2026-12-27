@@ -8,7 +8,6 @@
 struct tagSYMBOL;
 
 __declspec(noreturn) void assert(const unsigned short *, int);
-extern const unsigned short g_100278d8[];
 
 namespace CPPCollectionClasses {
 
@@ -101,7 +100,7 @@ unsigned long V7DebugSSectionWriter::AddSubsection(DebugSSubsection &sub)
         lastSubsection = bytes.Count();
         pos = lastSubsection + 8;
         if (pos & 3)
-            assert(g_100278d8, 0x119);
+            assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\dbg.cpp", 0x119);
         bytes.AppendDWord(sub.Type());
         bytes.AppendDWord(sub.bytes.Count());
         bytes.Append(sub.bytes.Items(), sub.bytes.Count());

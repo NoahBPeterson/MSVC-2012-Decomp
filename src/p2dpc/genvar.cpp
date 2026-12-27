@@ -47,8 +47,6 @@ union RealBits {
     unsigned singleBits;
 };
 
-extern char g_100176cc[], g_1002bb2c[], g_1002853c[], g_10028750[], g_1002a958[];
-extern char g_1003da40[], g_1003da44[], g_1003da54[];
 class DPCCodeEmitter {
 protected:
     class TextBuffer {
@@ -97,7 +95,7 @@ void DPCCodeEmitter::GenVar(Tuple *t, int declare, int, int alternate, int scale
                     GenDefaultPrimType();
                 } else {
                     GenPrimType(base->type);
-                    buf.Append(g_100176cc);
+                    buf.Append(" ");
                 }
             }
             GenSymName(base, alternate);
@@ -110,32 +108,32 @@ void DPCCodeEmitter::GenVar(Tuple *t, int declare, int, int alternate, int scale
     }
     case 3:
         if (alternate) {
-            buf.Format(g_10028750, t->sym->base->field_38);
+            buf.Format("%d", t->sym->base->field_38);
         } else {
             unsigned offset = t->sym->offset;
             if (scale && offset)
                 offset >>= 2;
-            buf.Format(g_1002a958, offset);
+            buf.Format("%d ", offset);
         }
         break;
     case 7:
-        buf.Append(g_1002bb2c);
+        buf.Append("(");
         buf.Append(t->integer);
         if (t->type.bits == 0x2001 || t->type.bits == 0x2004)
-            buf.Append(g_1003da40);
-        buf.Append(g_1002853c);
+            buf.Append("U");
+        buf.Append(")");
         break;
     default:
-        buf.Append(g_1002bb2c);
+        buf.Append("(");
         if (((unsigned short)t->type.bits & 0xfff) != 4) {
             RealBits wide;
             wide.value = t->real.value;
-            buf.Format(g_1003da54, wide.bits);
+            buf.Format("asdouble((uint)0x%x, (uint)0x%x)", wide.bits);
         } else {
             RealBits single;
             _FMrt_r4(&t->real, &single.single);
-            buf.Format(g_1003da44, single.singleBits);
+            buf.Format("asfloat(0x%x)", single.singleBits);
         }
-        buf.Append(g_1002853c);
+        buf.Append(")");
     }
 }

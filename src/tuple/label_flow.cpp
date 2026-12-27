@@ -1,4 +1,4 @@
-// build: /Ob1
+// build: /Ob1 /Zc:wchar_t-
 #include "tuple.h"
 
 #pragma pack(push, 1)
@@ -13,7 +13,6 @@ struct tagSYMBOL {
 #pragma pack(pop)
 
 extern __declspec(thread) tagFUNC *tls_dccc;
-extern const unsigned short g_1002ba08[];
 __declspec(noreturn) void assert(const unsigned short *, int);
 void EhFreeLabel(tagSYMBOL *);
 void free_seh_label(tagFUNC *, tagSYMBOL *);
@@ -38,7 +37,7 @@ Tuple *Tuple::GetCopiedLabel(Tuple *label, Tuple *first, Tuple *copy)
         copy = copy->next;
     }
     if (copy->kind != KIND_LABEL)
-        assert(g_1002ba08, 0x9b7);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\tuple.c", 0x9b7);
     return copy;
 }
 
