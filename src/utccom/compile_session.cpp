@@ -1,24 +1,12 @@
 // How the linker drives the compiler: start a session, hand in each object, and compile the whole program.
-// build: ltcg /Ob1 /EHs-c- /GS /Zc:wchar_t-
+// build: ltcg /Ob1 /EHs-c- /GS /GR- /Zc:wchar_t-
 #include <excpt.h>
+#include "utccom.h"
 
 struct _EXCEPTION_POINTERS;
 int ComExceptFilter(unsigned long, _EXCEPTION_POINTERS *);
 extern volatile long AbortInProgress;
 extern "C" void __fastcall ExitPass(unsigned long);
-extern "C" __declspec(dllimport) void *__cdecl malloc(unsigned);
-struct _GUID;
-extern "C" const _GUID _GUID_0ce9b320_ae0f_11d1_a719_0060083e8c78;       // ILinkDataRO
-extern "C" const _GUID _GUID_f50e9475_9cf9_4cb2_b082_a1b18461128e;       // IObjFile2
-struct IUnknown;
-struct IObjFile2;
-struct ILinkDataRO {
-    virtual long __stdcall QueryInterface(const _GUID &, void **);
-    virtual unsigned long __stdcall AddRef();
-    virtual unsigned long __stdcall Release();
-    virtual long __stdcall GetDataPointer(unsigned char **, int *);
-};
-
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 template<class T> class InterlockedCounter { public: volatile T value; };
@@ -55,76 +43,14 @@ class __identifier("<lambda_37e09a82e5576e7dadd302889fe8f668>") { };
 typedef __identifier("<lambda_37e09a82e5576e7dadd302889fe8f668>") ReleaseAllocator;
 struct MEMALLO { template<class F> static F ForEachAllocator(F); };
 
-enum __MIDL___MIDL_itf_objint_0000_0000_0002 { IlObject = 0, MsilModule = 2 };
-typedef __MIDL___MIDL_itf_objint_0000_0000_0002 FileKind;
+void *CLinkData::operator new(unsigned size) { return NewRecycled(RecycledLinkData, size); }
 
-struct tagRECYCLEDATA {
-    int count;
-    void *objects[5];
-};
-extern tagRECYCLEDATA RecycleData[];
-static __forceinline void *Recycled(int kind, unsigned size)
-{
-    tagRECYCLEDATA &cache = RecycleData[kind];
-    if (cache.count > 0)
-        return cache.objects[--cache.count];
-    return malloc(size);
-}
+void *CCOFF::operator new(unsigned size) { return NewRecycled(RecycledCOFF, size); }
 
-struct CLinkData {
-    void *buffer;
-    int size, ownsData, mode;
-    long references;
-    struct XLinkDataRO { virtual long __stdcall QueryInterface(const _GUID &, void **); } ro;
-    struct XLinkDataRW { virtual long __stdcall QueryInterface(const _GUID &, void **); } rw;
-    static void *operator new(unsigned);
-    int ExternalQueryInterface(const _GUID *, void **);
-    __forceinline CLinkData() {
-        references = 0;
-        buffer = 0;
-        ownsData = 0;
-        mode = 0;
-    }
-};
-void *CLinkData::operator new(unsigned size) { return Recycled(6, size); }
+// The whole-program link must see the tables of the interfaces, to leave their functions the stdcall convention.
+template void EmitTables<CC2>(void *);
 
-struct CCOFF {
-    long references;
-    struct XEnumContrib { virtual unsigned long __stdcall Release(); } contributions;
-    struct XEnumCOFFSymRO { virtual unsigned long __stdcall Release(); } symbolsRO;
-    struct XEnumCOFFSymRW { virtual unsigned long __stdcall Release(); } symbolsRW;
-    struct XCOFFSymTabRO { virtual unsigned long __stdcall Release(); } tableRO;
-    struct XCOFFSymTabRW { virtual unsigned long __stdcall Release(); } tableRW;
-    static void *operator new(unsigned);
-    __forceinline CCOFF() { references = 1; }
-};
-void *CCOFF::operator new(unsigned size) { return Recycled(0, size); }
-
-struct CC2 {
-    CC2();
-    void *module;
-    CCOFF *coff;
-    IObjFile2 *file2;                            // the interface handed out for every object
-    long references;
-    struct XObjFile2 { virtual unsigned long __stdcall Release(); } file;
-    struct XObjHandler6 {
-        virtual long __stdcall QueryInterface(const _GUID &, void **);
-        virtual long __stdcall Init(IUnknown *, int, int, unsigned short **);
-        virtual long __stdcall CodeGenCore(int, unsigned short **, ILinkDataRO *, ILinkDataRO **, ILinkDataRO **);
-        virtual long __stdcall IObjFileForFile(unsigned short *, unsigned short, unsigned long, unsigned long,
-                                               unsigned __int64, FileKind, IObjFile2 **);
-    } handler;
-};
-// Out of line, it emits the tables of the interfaces, so that the whole-program link leaves the methods their public
-// stdcall convention.
-CC2::CC2() {}
-
-template<class T, class I>
-__forceinline T *owner(I *iface, unsigned offset)
-{
-    return (T *)((char *)iface - offset);
-}
-#define SELF owner<CC2>(this, 0x14)
+#define SELF OWNER(CC2, handler)
 
 // @ 0x100f7850 forced 0,1,3,5,6,7,8,9,11,15,2,10/4,12,13,14
 long __stdcall CC2::XObjHandler6::Init(IUnknown *linker, int resetForEachObj, int argc, unsigned short **argv)
@@ -182,14 +108,14 @@ long __stdcall CC2::XObjHandler6::CodeGenCore(int argc, unsigned short **argv, I
             if (!data)
                 return 0x8007000e;
             data->mode = 1;
-            data->ExternalQueryInterface(&_GUID_0ce9b320_ae0f_11d1_a719_0060083e8c78, (void **)order);
+            data->ExternalQueryInterface(&__uuidof(ILinkDataRO), (void **)order);
             LtcgGetOrderList(data);
             if (noFolding) {
                 data = new CLinkData;
                 if (!data)
                     return 0x8007000e;
                 data->mode = 1;
-                data->ExternalQueryInterface(&_GUID_0ce9b320_ae0f_11d1_a719_0060083e8c78, (void **)noFolding);
+                data->ExternalQueryInterface(&__uuidof(ILinkDataRO), (void **)noFolding);
                 LtcgGetNonICFCandidateList(data);
             }
             freemem(tagMEMPOOL(30));
@@ -229,7 +155,7 @@ long __stdcall CC2::XObjHandler6::IObjFileForFile(unsigned short *name, unsigned
     if (self->file2) {
         *out = self->file2;
     } else {
-        long result = QueryInterface(_GUID_f50e9475_9cf9_4cb2_b082_a1b18461128e, (void **)out);
+        long result = QueryInterface(__uuidof(IObjFile2), (void **)out);
         if (result < 0)
             return result;
         self->file2 = *out;
@@ -249,7 +175,7 @@ long __stdcall CC2::XObjHandler6::IObjFileForFile(unsigned short *name, unsigned
             return 0x80004004;
         }
         TkHashAdd(token, module);
-        self->module = module;
+        self->module = (tagMOD *)module;
     }
     return 0;
 }

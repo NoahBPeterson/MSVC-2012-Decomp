@@ -21,12 +21,11 @@ bytes come from:
 
 | | bytes |
 |---|---|
-| code compiled from our source: 10,052 functions | 2,653,743 |
-| code borrowed: `RdrFunction`, the one function that is not finished | 9,827 |
+| code compiled from our source: all 10,053 functions | 2,663,570 |
 | code and constants borrowed: `dnutils.lib`, a library of Microsoft's that is on no disc (6 functions) | 1,789 |
-| data our source defines | 251,021 |
-| data borrowed: tables, strings, constants | 106,862 |
-| zeros in initialised data that no source defines yet | 46,301 |
+| data our source defines | 252,681 |
+| data borrowed: tables, strings, constants | 105,322 |
+| zeros in initialised data that no source defines yet | 46,181 |
 | the version resource, borrowed | 892 |
 
 *Borrowed* means: read from the `c2.dll` on your own disk while the program is being linked. Nothing of it is in this
@@ -74,8 +73,9 @@ copies them, with the page of headers, from the original. Then every byte of the
 
 ## How to help
 
-* **Finish `RdrFunction`** (`docs/handoff/1014a5a0/README.md`).
 * **Define a table.** `--rest` lists them by size; [`AGENTS.md`](../AGENTS.md#data) says how to write one. A table of names brings its
   strings along.
-* **Correct a virtual function table.** `--rest` ends with the ones that name another function than the original, mostly because the class in our
-  source has placeholders, or virtual functions in another order. A function's own check cannot see this.
+* **Keep the virtual function tables right.** All of them are now. When a class in our source has placeholders, or its virtual
+  functions in another order, `--rest` ends with its table. A function's own check cannot see this. In a file with
+  `// build: ltcg`, a table can also come out too long by the pointer to type information that stands in front of the next one:
+  the original has none, and `/GR-` on the `build` line leaves it out.

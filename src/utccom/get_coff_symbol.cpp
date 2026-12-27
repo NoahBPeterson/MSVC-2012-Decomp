@@ -1,6 +1,7 @@
 // Hands out one symbol of the object being made, by its index.
 // build: ltcg /Ob1 /EHs-c- /GS
 #include <excpt.h>
+#include "utccom.h"
 
 struct _EXCEPTION_POINTERS;
 int ComExceptFilter(unsigned long, _EXCEPTION_POINTERS *);
@@ -11,9 +12,6 @@ __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
 __declspec(dllimport) void __stdcall AcquireSRWLockShared(void **);
 __declspec(dllimport) void *__cdecl malloc(unsigned);
 }
-struct _GUID;
-extern "C" const _GUID _GUID_b966f266_47c9_42ee_bf73_e8b006231883;       // ICOFFSymRW
-struct ICOFFSymRW;
 
 class rwlock {
     void *lock;
@@ -40,7 +38,6 @@ struct AutoReadLock {
     __forceinline ~AutoReadLock() { if (locked) lock->Release(); }
 };
 
-struct tagCOFF_SYM { int kind; };
 // As in coffemit.h, with the lookup open to the method below, which has it expanded in place.
 template<int Pool, class T> class BTree {
     void *root;
@@ -69,39 +66,10 @@ __forceinline T **BTree<Pool, T>::FindCore(unsigned index)
     return &node->items[index - node->base];
 }
 
-struct tagRECYCLEDATA {
-    int count;
-    void *objects[5];
-};
-extern tagRECYCLEDATA RecycleData[];
+void *CCOFFSym::operator new(unsigned size) { return NewRecycled(RecycledCOFFSym, size); }
 
-struct CCOFFSym {
-    tagCOFF_SYM *record;
-    unsigned long index;
-    int field_8;
-    long references;
-    struct XEnumAuxSym { virtual unsigned long __stdcall Release(); } auxSyms;
-    struct XCOFFSymRO { virtual unsigned long __stdcall Release(); } symbolRO;
-    struct XCOFFSymRW { virtual unsigned long __stdcall Release(); } symbolRW;
-    static void *operator new(unsigned);
-    __forceinline CCOFFSym() { references = 0; field_8 = 0; }
-    int ExternalQueryInterface(const _GUID *, void **);
-};
-void *CCOFFSym::operator new(unsigned size)
-{
-    tagRECYCLEDATA &cache = RecycleData[2];
-    if (cache.count > 0)
-        return cache.objects[--cache.count];
-    return malloc(size);
-}
-
-struct CCOFF {
-    CCOFF();
-    struct XCOFFSymTabRW { virtual long __stdcall GetCOFFSymRW(unsigned long, ICOFFSymRW **); } tableRW;
-};
-// Out of line, it emits the table of the interface, so that the whole-program link leaves the method its public
-// stdcall convention.
-CCOFF::CCOFF() {}
+// The whole-program link must see the table of the interface, to leave its functions the stdcall convention.
+template void EmitTables<CCOFF>(void *);
 
 // @ 0x1011e590 forced 0,3,4,5,10,11,12,13,15,17,21,6,8,9,7,14/1,2,16,18,19,20
 long __stdcall CCOFF::XCOFFSymTabRW::GetCOFFSymRW(unsigned long index, ICOFFSymRW **out)
@@ -120,7 +88,7 @@ long __stdcall CCOFF::XCOFFSymTabRW::GetCOFFSymRW(unsigned long index, ICOFFSymR
         object->record = record;
         object->index = index;
         object->field_8 = 2;
-        object->ExternalQueryInterface(&_GUID_b966f266_47c9_42ee_bf73_e8b006231883, (void **)out);
+        object->ExternalQueryInterface(&__uuidof(ICOFFSymRW), (void **)out);
         return 0;
     } __except (ComExceptFilter(GetExceptionCode(), GetExceptionInformation())) {
         return 0x80004004;

@@ -1,15 +1,10 @@
-#include "interface_owners.h"
 #include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
+#include "utccom.h"
 #pragma intrinsic(memset)
 
 extern "C" __declspec(dllimport) long __stdcall InterlockedDecrement(volatile long *);
-struct tagRECYCLEDATA {
-    int count;
-    void *objects[5];
-};
-extern tagRECYCLEDATA RecycleData[];
 
 template<class T> static __forceinline void releaseContents(T *) {}
 static __forceinline void releaseContents(CLinkData *owner)
@@ -42,34 +37,32 @@ static __forceinline unsigned long releaseOwner(T *owner, tagRECYCLEDATA &cache)
     return remaining;
 }
 
-#define OWNER(type, member) ((type *)((char *)this - offsetof(type, member)))
-
 // @ 0x10187500 forced 0,1,2,3,6,5/4; prio remaining first; reg remaining esi
 unsigned long __stdcall CCOFFSym::XCOFFSymRO::Release()
 {
-    return releaseOwner(OWNER(CCOFFSym, symbolRO), RecycleData[2]);
+    return releaseOwner(OWNER(CCOFFSym, symbolRO), RecycleData[RecycledCOFFSym]);
 }
 
 // @ 0x1018a5e0 forced 0,1,2,3,6,5/4; prio remaining first; reg remaining esi
 unsigned long __stdcall CCOFFSym::XCOFFSymRW::Release()
 {
-    return releaseOwner(OWNER(CCOFFSym, symbolRW), RecycleData[2]);
+    return releaseOwner(OWNER(CCOFFSym, symbolRW), RecycleData[RecycledCOFFSym]);
 }
 
 // @ 0x10190fd0 forced 0,1,2,3,6,5/4
 unsigned long __stdcall CCOFFAuxSym::XCOFFAuxSym::Release()
 {
-    return releaseOwner(OWNER(CCOFFAuxSym, aux), RecycleData[3]);
+    return releaseOwner(OWNER(CCOFFAuxSym, aux), RecycleData[RecycledCOFFAuxSym]);
 }
 
 // @ 0x1018a2c0 forced 0,1,2,3,6,4,5
 unsigned long __stdcall CObjectContrib::XObjectContrib::Release()
 {
-    return releaseOwner(OWNER(CObjectContrib, contribution), RecycleData[1]);
+    return releaseOwner(OWNER(CObjectContrib, contribution), RecycleData[RecycledObjectContrib]);
 }
 
 // @ 0x1018a320 forced 0,1,2,5,6,9,8,3,4,7; prio remaining first; reg remaining esi
 unsigned long __stdcall CLinkData::XLinkDataRO::Release()
 {
-    return releaseOwner(OWNER(CLinkData, dataRO), RecycleData[6]);
+    return releaseOwner(OWNER(CLinkData, dataRO), RecycleData[RecycledLinkData]);
 }

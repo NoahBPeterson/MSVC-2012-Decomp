@@ -1,4 +1,5 @@
 #include "callgraph_pass.h"
+#include "restrict_solver.h"
 namespace std {
 template<class T> struct _Simple_types;
 template<class T> class _Vector_val;
@@ -37,11 +38,6 @@ struct tagCALLGRAPHNODE {
 namespace InterProceduralRestrictAnalysis {
 using namespace InterProceduralSolver;
 bool IsEnabled();
-class RestrictSolver : public CallGraphSolver {
-    bool changed;
-public:
-    virtual bool InitializeBottomUp(tagCALLGRAPHNODE *);
-};
 
 // @ 0x10138470 forced 0,1,3,4,5,9,10,6,7,8,2; counts entry=1000 bi@9.0=0:0:0 fill; speed off; slot _it$2848 -4; slot _end$2849 -8
 bool RestrictSolver::InitializeBottomUp(tagCALLGRAPHNODE *node)

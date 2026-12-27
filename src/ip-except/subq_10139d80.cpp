@@ -1,6 +1,6 @@
 // build: ltcg /Ob1 /EHs-c-
 // ip-except.obj: the types that a try region's body throws, passed on to its handlers.
-struct tagBV;
+#include "exception_solver.h"
 struct tagSYMBOL;
 struct tagSBVNEXTPOS {
     int field_0, field_4, field_8;
@@ -56,16 +56,6 @@ bool CppEHRegionNode::SetHasUnknownInFlightThrownTypes()
     unknownInFlight = 1;
     return !wasUnknown;
 }
-
-class PropagateThrownTypesVisitor {
-    tagBV *types, *previous;
-    unsigned char changed : 1;
-    unsigned char field_c_1 : 1;
-    unsigned char requeue : 1;
-public:
-    virtual void VisitTry(CppEHRegionNode *);
-    bool VisitNodeHelper(CppEHRegionNode *);
-};
 
 // @ 0x10139d80 forced 0,2,31,3,4,11,12,13,14,15,16,17,30,32,34,35,37,39,18,19,20,21,22,23,24,27,28,29,25,26,33~,5,6,7,8,9,10,36,38,1; frame align on; reg index ecx
 // Collects what the body throws, then gives each handler the types it catches and takes them out of the region's own

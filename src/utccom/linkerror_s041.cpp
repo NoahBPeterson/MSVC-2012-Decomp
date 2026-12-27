@@ -1,13 +1,10 @@
 // A fixed pool of recently-freed CLinkError objects: reuse them instead of freeing.
 #include <cstdlib>
 #include <cstring>
+#include "utccom.h"
 
 extern volatile int g_103e5f00;
 extern void *g_103e5f04[];
-
-struct CLinkError {
-    static void operator delete(void *p);
-};
 
 // @ 0x10224190 exact
 void CLinkError::operator delete(void *p)

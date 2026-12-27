@@ -2,9 +2,9 @@
 // The original's frame comes from SEH_prolog4, which is only used with the security cookie.
 // build: /GS
 #include <excpt.h>
+#include "utccom.h"
 
 struct _EXCEPTION_POINTERS;
-struct tagSYMBOL;
 struct tagMOD;
 
 int __fastcall ComExceptFilter(unsigned long code, _EXCEPTION_POINTERS *info);
@@ -15,19 +15,6 @@ void *__fastcall LtcgGetNextCOFFAuxSym(unsigned long state);
 
 extern volatile long AbortInProgress;                    // set when a pass is being abandoned
 extern "C" void __fastcall ExitPass(unsigned long code);
-
-namespace CCOFF {
-struct XEnumContrib { virtual long __stdcall Reset(); };
-struct XEnumCOFFSymRO { virtual long __stdcall Reset(); };
-struct XEnumCOFFSymRW { virtual long __stdcall Reset(); };
-}
-namespace CC2 {
-struct XEnumPublics { virtual long __stdcall Reset(); };
-}
-namespace CCOFFSym {
-struct XEnumAuxSym { virtual long __stdcall Reset(); };
-struct XCOFFSymRW { virtual long __stdcall ISym(unsigned long *out); };
-}
 
 // Back to the first contribution.
 // @ 0x100f7350 forced 0,2,6,1/3,4,5
@@ -81,9 +68,9 @@ long __stdcall CCOFF::XEnumCOFFSymRW::Reset()
 // @ 0x100f81b0 forced 0,2,6,1/3,4,5
 long __stdcall CC2::XEnumPublics::Reset()
 {
-    char *self = (char *)this - 0x18;
+    CC2 *self = OWNER(CC2, publics);
     __try {
-        LtcgGetNextSym(*(tagMOD **)self);
+        LtcgGetNextSym(self->module);
         if (AbortInProgress)
             ExitPass(0x80);
     }
@@ -98,9 +85,9 @@ long __stdcall CC2::XEnumPublics::Reset()
 // @ 0x1011e200 forced 0,2,6,1/3,4,5
 long __stdcall CCOFFSym::XEnumAuxSym::Reset()
 {
-    char *self = (char *)this - 0x18;
+    CCOFFSym *self = OWNER(CCOFFSym, auxSyms);
     __try {
-        LtcgGetNextCOFFAuxSym(*(unsigned long *)(self + 0xc));
+        LtcgGetNextCOFFAuxSym(self->index);
         if (AbortInProgress)
             ExitPass(0x80);
     }
@@ -115,8 +102,8 @@ long __stdcall CCOFFSym::XEnumAuxSym::Reset()
 // @ 0x1018f500 forced 0,2,6,1/3,4,5
 long __stdcall CCOFFSym::XCOFFSymRW::ISym(unsigned long *out)
 {
-    char *self = (char *)this - 0x18;
-    *out = *(unsigned long *)(self + 0x4);
+    CCOFFSym *self = OWNER(CCOFFSym, symbolRW);
+    *out = self->index;
     __try {
         if (AbortInProgress)
             ExitPass(0x80);

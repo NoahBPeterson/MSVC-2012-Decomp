@@ -87,7 +87,16 @@ public:
     };
     DPCCodeEmitter(tagFUNC *);
 protected:
-    virtual void Slot0();
+    // What a target language writes: HLSLEmitter is the only one.
+    virtual void GenFuncHeader() = 0;
+    virtual void GenGroupVarStorageClass() = 0;
+    virtual void GenLoopAnnotation(int) = 0;
+    virtual void GenInterlockedOp(int, tagSYM *, Tuple *) = 0;
+    virtual void GenMathMemOpProlog(Tuple *) = 0;
+    virtual void GenMathMemOpWrite(int, unsigned, const ptrInfo &, Tuple *) = 0;
+    virtual int GenMathMemOpEpilog(Tuple *) = 0;
+    virtual void GenTextureRead(int, unsigned, const ptrInfo &, Tuple *, unsigned, unsigned, BASE_TYPE_ID_TYPE, unsigned) = 0;
+    virtual void GenTextureWrite(int, unsigned, const ptrInfo &, Tuple *, unsigned, unsigned, BASE_TYPE_ID_TYPE, unsigned) = 0;
     int field_4;
     tagFUNC *func;                       // 0x8
     Tuple *current;                      // 0xc

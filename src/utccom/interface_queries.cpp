@@ -1,21 +1,8 @@
-#include "interface_owners.h"
 #include <string.h>
+#include "utccom.h"
 
-struct _GUID {
-    unsigned long data1;
-    unsigned short data2, data3;
-    unsigned char data4[8];
-};
 extern "C" const _GUID IID_IUnknown;
 extern "C" __declspec(dllimport) long __stdcall InterlockedIncrement(volatile long *);
-struct tagINTERFACEENTRY {
-    const _GUID *iid;
-    unsigned offset;
-};
-extern const tagINTERFACEENTRY _CC2_interfaceEntries[], _CCOFF_interfaceEntries[],
-    _CCOFFSym_interfaceEntries[], _CCOFFAuxSym_interfaceEntries[], _CLinkData_interfaceEntries[],
-    _CLinkError_interfaceEntries[], _CObjectContrib_interfaceEntries[], _CPublicSym_interfaceEntries[],
-    _CEnumExternalFilenames_interfaceEntries[];
 
 // Keep the returns in the member itself: an inlined helper reserves another
 // register for its result. IUnknown falls back to the primary interface.
@@ -81,7 +68,7 @@ int CObjectContrib::ExternalQueryInterface(const _GUID *iid, void **out)
 // @ 0x10118610 forced 0,3,4,1,5,6,10,2/7,8,9
 int CPublicSym::ExternalQueryInterface(const _GUID *iid, void **out)
 {
-    QUERY_INTERFACES(_CPublicSym_interfaceEntries, symbol);
+    QUERY_INTERFACES(_CPublicSym_interfaceEntries, publicSym);
 }
 
 // @ 0x101949d0 forced 0,3,4,1,5,6,10,2/7,8,9

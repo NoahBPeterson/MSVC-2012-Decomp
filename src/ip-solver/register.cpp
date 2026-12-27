@@ -53,10 +53,10 @@ void RunAfterBottomUpPassInitialize()
 // @ 0x10137590 forced 0,1,3,2; frame align pad
 bool CallGraphPass::RegisterCallGraphSolver(CallGraphSolver *solver)
 {
-    if (solver->field_10 > 0) {
+    if (solver->passLimit > 0) {
         CallGraphSolver *registered = solver;
         solvers.push_back(solver);
-        registered->field_8 = this;
+        registered->pass = this;
     } else {
         return false;
     }

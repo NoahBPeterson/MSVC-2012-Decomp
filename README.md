@@ -9,7 +9,7 @@ front end understood into x64 instructions. It picks the registers, orders the i
 places the blocks. If you are matching a program that was built with this compiler and a function will not come out
 right, the reason is in here.
 
-**State:** 10,052 of the 10,053 functions are done; the last one, `RdrFunction`, is nearly there. All of them link into a
+**State:** all 10,053 functions are done, the last one, `RdrFunction`, on 26 December 2026. They link into a
 `c2.dll` that is the original's, byte for byte, but for its build stamps and signature, and that compiles programs. Some of
 its data is still taken from the original: [`docs/whole.md`](docs/whole.md) has the numbers and says what is left.
 

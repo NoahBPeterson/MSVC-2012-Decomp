@@ -1,35 +1,18 @@
 // Enumeration helpers for external filenames.
-namespace CEnumExternalFilenames {
-struct EnumData {
-    void *vtable;
-    wchar_t *names;
-    int field_14;
-    int limit;
-    int index;
-    int field_8;
-    int field_4;
-    virtual void dummy();
-};
-struct IEnum {
-    virtual long __stdcall Skip(unsigned long);
-};
-struct XEnumExternalFilenames2 : EnumData, IEnum {
-    long __stdcall Skip(unsigned long);
-};
+#include "utccom.h"
 
 // @ 0x10224b70 exact
-long __stdcall XEnumExternalFilenames2::Skip(unsigned long n)
+long __stdcall CEnumExternalFilenames::XEnumExternalFilenames2::Skip(unsigned long n)
 {
-    XEnumExternalFilenames2 *self = this;
+    CEnumExternalFilenames *files = OWNER(CEnumExternalFilenames, names2);
     while (n) {
         n--;
-        if (self->index >= self->limit)
+        if (files->position >= files->length)
             break;
-        self->index += 2;
-        while (self->names[self->index])
-            self->index++;
-        self->index++;
+        files->position += 2;           // the kind of the file, before its name
+        while (files->buffer[files->position])
+            files->position++;
+        files->position++;
     }
     return 0;
-}
 }

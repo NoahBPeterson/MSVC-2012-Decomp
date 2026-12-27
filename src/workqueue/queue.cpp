@@ -96,8 +96,8 @@ template<class T> class WorkQueueBase {
     void *drained;
     int waiting, active;
     bool started, stopping;
-    virtual void StartTiming(T) = 0;
-    virtual void EndTiming(T) = 0;
+    virtual void StartTiming(T);         // nothing here: WorkQueue measures
+    virtual void EndTiming(T);
     // Enqueue inlines the wake-up test; Start and Stop tail-call it.
     __forceinline void SignalIfWaiting() {
         if (started && waiting > 0)
