@@ -46,6 +46,9 @@ shows it.
   right that way. The count starts at 0, and a hidden pointer for a returned struct is argument 0
   (`WvmAttachTypeSigSym`, 0x101f62c0: `p2type`). The same line removes a `sub esp, N` that stands where the last
   arguments would be pushed (`CgiStos`, 0x1024f130; `CgiMwait`, 0x1024da40).
+  The line is only true when the *original's* callee does not read the argument, so look there first. If it does read it, the
+  value is computed somewhere you have not seen (a register that still holds it), and the line hides that your source
+  passes a wrong one: `LoCmp` (0x101860b0) and `RdrOpThunkX` (0x1008bee0) passed 0 that way, byte-exact and wrong.
 * A call as an argument of another call (`MakeUnary(..., MakeIntConst(...), InsertBefore, t)`) is made after the later
   arguments are pushed (`PogoMdLowerMultiProbe`, 0x1021e000; `PogoMdPassProbeCookie`, 0x1021e4a0). With the inner result
   in a named local they are pushed after the inner call (`PogoMdInlinePathProbeThunk`, 0x1021ddc0;

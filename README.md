@@ -10,8 +10,9 @@ places the blocks. If you are matching a program that was built with this compil
 right, the reason is in here.
 
 **State:** all 10,053 functions are done, the last one, `RdrFunction`, on 26 December 2026. They link into a
-`c2.dll` that is the original's, byte for byte, but for its build stamps and signature, and that compiles programs. Some of
-its data is still taken from the original: [`docs/whole.md`](docs/whole.md) has the numbers and says what is left.
+`c2.dll` that is the original's, byte for byte, but for its build stamps and signature, and that compiles programs. A second
+`c2.dll`, made from the same source by the ordinary compiler with nothing forced, compiles every program tried so far as the original
+does. 275 bytes of data and one library function are still taken from the original: [`docs/whole.md`](docs/whole.md) has the numbers and says what is left.
 
 **Nothing from Microsoft is in this repository**: no binaries, no headers, no listings. `tools/setup.py` fetches the
 compiler and the DLL from Microsoft's own download server and checks them. `data/functions.csv` holds names, addresses
