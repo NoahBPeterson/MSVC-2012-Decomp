@@ -1,5 +1,6 @@
 // Functions of mod.obj, wpabu.obj and reader.obj (batch 148).
 #include "tuple.h"
+#include "staticvalue.h"
 
 class ValidateNoWorkerWrite {};
 template <class T, class V> class AccessControlled { public: T value; };
@@ -102,8 +103,6 @@ struct tagBUINFO {
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 extern tagMOD MainMod;
-extern tagMOD *g_1030403c;
-extern int g_103fa9d4;
 
 extern "C" unsigned long __readfsdword(unsigned long);
 extern "C" void _ReadWriteBarrier();
@@ -124,10 +123,7 @@ extern "C" __declspec(dllimport) void __stdcall PogoDbCloseFunction();
 // @ 0x100f7f00 forced 0,2,3,5,6,8,1,7/4
 tagMOD *__fastcall ModNew(unsigned short *name, int fresh)
 {
-    if (!(g_103fa9d4 & 1)) {
-        g_103fa9d4 |= 1;
-        g_1030403c = 0;
-    }
+    static StaticValue<tagMOD *> g_1030403c;                  // the last one of the list
     tagMOD *mod = (tagMOD *)getmem(4, sizeof(tagMOD));
     if (fresh) {
         mod->ssrMap = (tagSSRMAP **)getmem(4, 0x1000);
@@ -156,10 +152,10 @@ tagMOD *__fastcall ModNew(unsigned short *name, int fresh)
     mod->field_2a8 = 0;
     mod->field_2b0 = 0;
     if (ModListHead.value)
-        g_1030403c->next = mod;
+        g_1030403c.value->next = mod;
     else
         ModListHead.value = mod;
-    g_1030403c = mod;
+    g_1030403c.value = mod;
     return mod;
 }
 

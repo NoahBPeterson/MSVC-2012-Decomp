@@ -1,5 +1,7 @@
 // build: ltcg /Ob1
 // Writes a signature as hex digits, cut short with a running counter appended when the buffer is too small.
+#include "staticvalue.h"
+
 __declspec(noinline) int MSIL_itoa_Hex(char *const buf, unsigned char v)
 {
     unsigned char hi = v >> 4;
@@ -11,15 +13,10 @@ __declspec(noinline) int MSIL_itoa_Hex(char *const buf, unsigned char v)
     buf[2] = 0;
     return 2;
 }
-extern unsigned g_103fba28;
-extern unsigned short g_10304050;
 // @ 0x101fce40 exact
 void MSILCreateNameFromSig(char *const buf, unsigned long size, const unsigned char *sig, unsigned long len)
 {
-    if (!(g_103fba28 & 1)) {
-        g_103fba28 |= 1;
-        g_10304050 = 0;
-    }
+    static StaticValue<unsigned short> g_10304050;                  // the number of the next truncated name
     int truncated = 0;
     char *p = buf;
     if (size <= len * 2 + 1) {
@@ -32,11 +29,11 @@ void MSILCreateNameFromSig(char *const buf, unsigned long size, const unsigned c
         sig++;
     }
     if (truncated) {
-        MSIL_itoa_Hex(p, ((unsigned char *)&g_10304050)[0]);
+        MSIL_itoa_Hex(p, ((unsigned char *)&g_10304050.value)[0]);
         p += 2;
-        MSIL_itoa_Hex(p, ((unsigned char *)&g_10304050)[1]);
+        MSIL_itoa_Hex(p, ((unsigned char *)&g_10304050.value)[1]);
         p += 2;
-        g_10304050++;
+        g_10304050.value++;
     }
     *p = 0;
 }

@@ -1,4 +1,5 @@
 // LtcgGetNextSym (ltcg.obj): walks the module's symbol table and hands out the symbols worth keeping.
+#include "staticvalue.h"
 
 struct tagSYMBOL;
 struct tagMOD;
@@ -39,8 +40,6 @@ class NoValidation;
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 
-extern int g_103fa9bc;               // walk state bits
-extern tagMOD *g_103fa9c0;           // the module being walked
 extern AccessControlled<tagSYMBOL *, NoValidation> WvmSsrCallUnwindDtor;
 extern AccessControlled<tagSYMBOL *, NoValidation> WvmSsrCallUnwindVecDtor;
 extern AccessControlled<tagSYMBOL *, NoValidation> WvmSsrCallUnwindDelDtor;
@@ -72,23 +71,20 @@ static __forceinline unsigned char isReferenced(tagSYMBOL *sym)
     return value;
 }
 
-static __forceinline void discard(tagSYMBOL *sym)
+static __forceinline void discard(tagSYMBOL *sym, const StaticValue<tagMOD *> &module)
 {
     if (sym->field_4c & 1)
-        TypeSystem::builder.value->StoreVirtualFuncSymbol(sym, g_103fa9c0);
+        TypeSystem::builder.value->StoreVirtualFuncSymbol(sym, module.value);
     SsrFree(sym);
 }
 
-// @ 0x10117830 forced 0,2,6,7,8,9,10,23,24,25,11,16,12,13,14,15,5,26,27,44,47,48,53~,17,18,42,20,21,31,32,33,39,40,41~,22,45,46,28,29,30,34,43,3,4,49,50,1/19~,35,36,37,38,51,52,54,55; counts entry=1000 bi@17.0=0:0:0 v@1=1:1,4:1 v@2=1:1 v@3=1:1,4:1 fill; speed off; recalc k0 off; reg k0 edi; reg t352 cl; reg t354 cl; reg ?g_103fa9c0@@3PAUtagMOD@@A$1 eax; reg ?g_103fa9c0@@3PAUtagMOD@@A$2 eax
+// @ 0x10117830 forced 0,2,7,8,9,10,11,23,24,25,12,17,13,14,15,16,5,26,27,45,48,49,54~,18,19,40,21,6,31,32,33,37,38,39~,22,46,47,28,29,30,34,41,3,4,50,51,1/20~,35,36,42,43,44,52,53,55,56; counts entry=1000 bi@17.0=0:0:0 v@1=1:1,4:1 v@2=1:1 v@3=1:1,4:1 fill; speed off; recalc k0 off; reg k0 edi; reg t352 cl; reg t354 cl; reg ?g_103fa9c0@?1??LtcgGetNextSym@@YIPAUtagSYMBOL@@PAUtagMOD@@@Z@4V?$StaticValue@PAUtagMOD@@@@A$1 eax; reg ?g_103fa9c0@?1??LtcgGetNextSym@@YIPAUtagSYMBOL@@PAUtagMOD@@@Z@4V?$StaticValue@PAUtagMOD@@@@A$2 eax
 tagSYMBOL *LtcgGetNextSym(tagMOD *mod)
 {
-    if (!(g_103fa9bc & 1)) {
-        g_103fa9bc |= 1;
-        g_103fa9c0 = 0;
-    }
+    static StaticValue<tagMOD *> g_103fa9c0;                  // the module being walked
     if (mod) {
         ModForeachSsr(mod);
-        g_103fa9c0 = mod;
+        g_103fa9c0.value = mod;
         return 0;
     }
     while (tagSYMBOL *sym = ModForeachSsr(0)) {
@@ -111,7 +107,7 @@ tagSYMBOL *LtcgGetNextSym(tagMOD *mod)
                 }
                 // fall through
             case 2:
-                if (g_103fa9c0->field_388 & 4)
+                if (g_103fa9c0.value->field_388 & 4)
                     continue;
                 if (isReferenced(sym)) {
                     sym->field_14 = 0;
@@ -133,7 +129,7 @@ tagSYMBOL *LtcgGetNextSym(tagMOD *mod)
             case 4:
                 if (flag(flags, 11))
                     continue;
-                if (g_103fa9c0->field_388 & 4)
+                if (g_103fa9c0.value->field_388 & 4)
                     continue;
                 if (isReferenced(sym)) {
                     if (sym->field_20 & 0x200000) {
@@ -149,14 +145,14 @@ tagSYMBOL *LtcgGetNextSym(tagMOD *mod)
                 }
                 if (sym != WvmSsrCallUnwindDtor.value && sym != WvmSsrCallUnwindVecDtor.value &&
                     sym != WvmSsrCallUnwindDelDtor.value)
-                    discard(sym);
+                    discard(sym, g_103fa9c0);
                 continue;
 
             case 3:
             case 5:
-                if ((flag(flags, 15) && !(sym->field_5c & 0x20) && !(g_103fa9c0->field_388 & 4)) ||
+                if ((flag(flags, 15) && !(sym->field_5c & 0x20) && !(g_103fa9c0.value->field_388 & 4)) ||
                     (flag(flags, 16) && !isReferenced(sym))) {
-                    discard(sym);
+                    discard(sym, g_103fa9c0);
                     continue;
                 }
                 sym->field_14 = 0;

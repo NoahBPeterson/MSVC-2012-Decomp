@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "context.h"
+#include "staticvalue.h"
 #pragma function(memcpy, memcmp)
 struct tagSYMTAB;
 struct tagCILMETASCOPE;
@@ -97,8 +98,6 @@ template <class T> class InterlockedCounter { public: volatile T value; };
 extern InterlockedCounter<long> ExtNumber;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> Eentry_list;
 extern tagSYMTAB Symtab0;
-extern unsigned g_103fba2c;                           // whether g_10304054, a static variable of the function, is set up
-extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> g_10304054;                         // the last function put on the list
 extern AccessControlled<unsigned long, ValidateNoWorkerWrite> g_103fa160;                      // the token of the entry point
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> g_103fa164;                         // and its symbol
 
@@ -139,10 +138,7 @@ void MSILCreateSsrExtEntry(char *className, char *name, unsigned flags, unsigned
                            int callConv, unsigned long token, void *header, int hasThis, char hasExplicitThis,
                            const unsigned char *methodSig, unsigned long methodSigSize)
 {
-    if (!(g_103fba2c & 1)) {
-        g_103fba2c |= 1;
-        new (&g_10304054) AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite>(0);
-    }
+    static StaticValue<tagSYMBOL *> g_10304054;                  // the last function put on the list
     tagSYMBOL *sym = newsym(SSR_FUNCTION, MEMPOOL_4);
     sym->storage = 4;
     SSSetKey(sym, newkey());

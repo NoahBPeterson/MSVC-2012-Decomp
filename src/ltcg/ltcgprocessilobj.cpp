@@ -3,6 +3,7 @@
 #include <share.h>
 #include <fcntl.h>
 #include "context.h"
+#include "staticvalue.h"
 struct tagMOD;
 #pragma pack(push, 1)
 struct tagSYMBOL {
@@ -53,8 +54,6 @@ void LtcgReadGlobals(tagMOD *);
 void CoffOpenMetaData();
 void PogoEmitWarnings();
 tagSYMBOL *libentry(const char *, int, unsigned long);
-extern unsigned g_103fa9b8;
-extern int g_10304030;
 // @ 0x100f7d90 forced 0,2,3,4,5,6,8,15,10,18,19,20,22,23,27,25,11,12,24,26,16,17,9/1,13,14,21,7; counts entry=1000 fill; speed off; frame align pad; copyprop L5#5 off
 void *LtcgProcessIlObj(unsigned short *name, unsigned long base, unsigned long size, unsigned __int64 timestamp)
 {
@@ -81,13 +80,10 @@ void *LtcgProcessIlObj(unsigned short *name, unsigned long base, unsigned long s
         CoffOpenMetaData();
     LtcgReadGlobals(tlsContext.module);
     if (!Fcvtcil.value && (tlsContext.module->field_396 & 1) && !(tlsContext.module->field_398 & 2) && ModuleGeneratesCode.value) {
-        if (!(g_103fa9b8 & 1)) {
-            g_103fa9b8 |= 1;
-            g_10304030 = 0;
-        }
-        if (!g_10304030) {
+        static StaticValue<int> g_10304030;                  // whether the cookie check is entered
+        if (!g_10304030.value) {
             libentry("__security_check_cookie", 1, 0)->flags |= 0x2000;
-            g_10304030 = 1;
+            g_10304030.value = 1;
         }
     }
     LtcgModuleCount.value++;

@@ -3,6 +3,7 @@
 #include "accessors.h"
 #include "context.h"
 #include "pgdstreams.h"
+#include "staticvalue.h"
 
 struct tagFUNC;
 struct tagSYM;
@@ -181,8 +182,6 @@ public:
 };
 extern AccessControlled<unsigned long, ValidateNoWorkerWrite> PogoPrepNodeCount;
 extern AccessControlled<tagCALLGRAPHNODE **, ValidateNoWorkerWrite> g_103fa260;   // the nodes, PogoPrepNodeCount of them
-extern tagPGDFUNCRECORD *g_10304058;    // the function record read last: a local static of this function
-extern int g_103fba30;                  // whether it has been initialised, in bit 0
 
 extern "C" {
 void _ReadWriteBarrier();
@@ -269,10 +268,7 @@ static __forceinline int ReturnsUDT(tagFUNC *func)
 void PogoPrepReadDataSets(tagFUNC *func)
 {
     // static tagPGDFUNCRECORD *record, initialised at the first call
-    if (!(g_103fba30 & 1)) {
-        g_103fba30 |= 1;
-        g_10304058 = 0;
-    }
+    static StaticValue<tagPGDFUNCRECORD *> g_10304058;                  // the function record read last
     tagSYMBOL *symbol = func->symbol;
     tagCALLGRAPHNODE *node = symbol->node;
     if (node->deleted) {
@@ -292,11 +288,11 @@ void PogoPrepReadDataSets(tagFUNC *func)
     tagPGDFLOWGRAPHINFO *cachedInfo;
     if (!PogoPrepLookupFG(symbol, &cachedGraph, &cachedRecord, &cachedInfo)) {
         for (;;) {
-            g_10304058 = PogoDbReadFunction(g_10304058);
-            if (g_10304058) {
-                tagSYMBOL *found = PogoCgMapPogoSymIdToSsr(g_10304058->symbol);
+            g_10304058.value = PogoDbReadFunction(g_10304058.value);
+            if (g_10304058.value) {
+                tagSYMBOL *found = PogoCgMapPogoSymIdToSsr(g_10304058.value->symbol);
                 if (found && IsFunction(found) && found->node && !(((unsigned char *)found->node)[0xfe] & 1)) {
-                    PogoPrepCacheFG(found, g_10304058);
+                    PogoPrepCacheFG(found, g_10304058.value);
                     if (found == symbol)
                         break;
                 }
@@ -305,7 +301,7 @@ void PogoPrepReadDataSets(tagFUNC *func)
         }
         graph = PogoPrepReadFG();
         info = PogoDbReadFlowGraphInfo();
-        record = g_10304058;
+        record = g_10304058.value;
     } else {
         info = cachedInfo;
         graph = cachedGraph;

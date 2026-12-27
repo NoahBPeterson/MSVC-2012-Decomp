@@ -1,4 +1,6 @@
 // Hands out the object handler of the compiler, made on the first request.
+#include "staticvalue.h"
+
 struct _GUID {
     unsigned long data[4];
 };
@@ -18,22 +20,17 @@ public:
     __forceinline CC2() { refs = 0; field_c = 0; field_4 = 0; field_8 = 0; }
     int ExternalQueryInterface(const _GUID *, void **);
 };
-extern unsigned g_103fa9b4;
-extern CC2 *g_1030402c;
 extern const _GUID g_1000164c, g_1000163c;
 // @ 0x100f8280 forced 0,1,2,3,5,6,8,10,12,13,4,7,9,11
 long __stdcall DllGetObjHandler(const _GUID *clsid, const _GUID *iid, void **out)
 {
-    if (!(g_103fa9b4 & 1)) {
-        g_103fa9b4 |= 1;
-        g_1030402c = 0;
-    }
+    static StaticValue<CC2 *> g_1030402c;
     if (memcmp(&g_1000164c, clsid, 16) && memcmp(&g_1000163c, clsid, 16))
         return 0x80040111;
-    g_1030402c = new CC2;
-    if (!g_1030402c)
+    g_1030402c.value = new CC2;
+    if (!g_1030402c.value)
         return 0x8007000e;
-    if (!g_1030402c->ExternalQueryInterface(iid, out))
+    if (!g_1030402c.value->ExternalQueryInterface(iid, out))
         return 0x80004002;
     DllInitLtcg();
     return 0;
