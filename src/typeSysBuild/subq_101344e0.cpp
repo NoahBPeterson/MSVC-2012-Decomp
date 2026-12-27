@@ -45,12 +45,12 @@ struct ThreadBlock {
     char pad_0[8];
     MEMALLO memory;                             // 8
 };
-__declspec(thread) ThreadBlock tls_block;
+__declspec(thread) ThreadBlock tls_0;
 void *p2malloc(unsigned size);
 
 static __forceinline char *GetMemory(unsigned pool_number, unsigned size)
 {
-    MEMALLO *m = &tls_block.memory;
+    MEMALLO *m = &tls_0.memory;
     __assume(m != 0);
     pool_header *h = &m->pools[pool_number];
     size = (size + 7) & ~7u;

@@ -70,7 +70,7 @@ struct ThreadBlock {
     char field_0[8];
     ThreadState state;              // 0x08
 };
-__declspec(thread) ThreadBlock tls_block;
+__declspec(thread) ThreadBlock tls_0;
 
 unsigned long MapOpcode(unsigned long op);
 unsigned SsaAddForwardEdge();
@@ -212,7 +212,7 @@ static __forceinline void MakeAdd(Tuple *t)
 // a register search do not come near (109 instructions still differ at best), so doubt the source: the original reads t->src again several times
 int PpSsaSplitComplexLea(Tuple *t, Tuple **out)
 {
-    ThreadState *state = &tls_block.state;
+    ThreadState *state = &tls_0.state;
     if (!state->splitLeas)
         return 0;
     Tuple *dst = t->dst;

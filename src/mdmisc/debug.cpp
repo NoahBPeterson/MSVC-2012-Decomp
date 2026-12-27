@@ -21,7 +21,6 @@ struct TlsRoot {
     CookieRoot *root;                               // +0xdcc4
 };
 
-__declspec(thread) __int64 tls_pad;                 // occupies the first 8 bytes
 extern __declspec(thread) TlsRoot tls_8;
 extern unsigned short g_10022368[];
 

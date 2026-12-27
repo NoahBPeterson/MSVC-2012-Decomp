@@ -117,7 +117,7 @@ struct AllocatorTls {
     char pad_0[8];
     AllocatorState state;                           // 0x8
 };
-__declspec(thread) AllocatorTls tls;
+__declspec(thread) AllocatorTls tls_0;
 
 void NColMergeLists(tagNCOLTUPNUMLIST **, tagNCOLTUPNUMLIST *);
 void NColMergeTupleRegions(tagNCOLTUPRGN **, tagNCOLTUPRGN *, int);
@@ -228,7 +228,7 @@ template<Place P> static __forceinline unsigned char TransferSetBit(tagBV *bv, u
 static __forceinline void ReplaceLivenessBits(unsigned first, unsigned last, unsigned from, unsigned to)
 {
     for (unsigned block = first; block <= last; ++block) {
-        BlockData *table = tls.state.blockData;
+        BlockData *table = tls_0.state.blockData;
         __assume(table != 0);
         BlockData *data = &table[block];
         __assume(data != 0);
@@ -264,14 +264,14 @@ void NColCombineLifetimes(tagNCOLLIFETIME *keep, tagNCOLLIFETIME *gone)
     }
 
     for (tagNCOLTUPNUMLIST *use = gone->uses; use; use = use->next) {
-        AllocatorState *state = &tls.state;
+        AllocatorState *state = &tls_0.state;
         __assume(state != 0);
         Tuple *opr = FindSrcOperand(state->tuples[use->position], goneSym);
         opr->sym = SymMakeEquiv(keepSym, opr->sym->type, opr->sym->size, opr->sym->offset);
     }
 
     for (tagNCOLTUPNUMLIST *def = gone->defs; def; def = def->next) {
-        AllocatorState *state = &tls.state;
+        AllocatorState *state = &tls_0.state;
         __assume(state != 0);
         Tuple *t = state->tuples[def->position];
         Tuple *opr = Tuple::FindDstSym(t, goneSym);
@@ -294,7 +294,7 @@ void NColCombineLifetimes(tagNCOLLIFETIME *keep, tagNCOLLIFETIME *gone)
     }
 
     for (tagNCOLTUPRGN *range = gone->ranges; range; range = range->next)
-        ReplaceLivenessBits(tls.state.blockOf[range->start], tls.state.blockOf[range->end], goneSym->candidate, keepSym->candidate);
+        ReplaceLivenessBits(tls_0.state.blockOf[range->start], tls_0.state.blockOf[range->end], goneSym->candidate, keepSym->candidate);
 
     NColMergeLists(&keep->uses, gone->uses);
     NColMergeLists(&keep->defs, gone->defs);

@@ -73,7 +73,7 @@ struct ThreadBlock {
     char field_0[8];
     ThreadState state;
 };
-__declspec(thread) ThreadBlock tls_block;
+__declspec(thread) ThreadBlock tls_0;
 
 Tuple *SzoMakeRetypeLeaf(Tuple *leaf, TupleType type, int size);
 int SmdShortenReplace(Tuple *t, int size);
@@ -101,7 +101,7 @@ static __forceinline unsigned char Kind(Tuple *t)
 
 static __forceinline unsigned GlobalFlags()
 {
-    ThreadState *state = &tls_block.state;
+    ThreadState *state = &tls_0.state;
     __assume(state != 0);
     return state->field_850->flags;
 }

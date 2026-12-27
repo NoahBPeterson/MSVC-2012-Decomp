@@ -32,7 +32,7 @@ struct ThreadBlock {
     int field_f5bc;
     int references;                                 // 0xf5c0
 };
-__declspec(thread) ThreadBlock tls_block;
+__declspec(thread) ThreadBlock tls_0;
 char *getmem(unsigned, unsigned);
 class DataDependence {
     static bool DD_DetermineCommonLoops(tagDDReference *, tagDDReference *, Tuple **const, int *);
@@ -220,7 +220,7 @@ void DataDependence::DD_TestReferences(tagFUNC *, Tuple *loop, bool *failed)
                     past = true;
                     continue;
                 }
-                if (tls_block.edges->count > 10 * tls_block.references || tls_block.edges->count > 2048) {
+                if (tls_0.edges->count > 10 * tls_0.references || tls_0.edges->count > 2048) {
                     *failed = true;
                     return;
                 }

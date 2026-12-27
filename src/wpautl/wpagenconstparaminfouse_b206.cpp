@@ -86,7 +86,7 @@ struct tagCONSTPARAMINFO {
 };
 struct ThreadState { char field_0[0x10734]; int inDPStub; };
 struct ThreadBlock { char field_0[8]; ThreadState state; };
-__declspec(thread) ThreadBlock tls_block;
+__declspec(thread) ThreadBlock tls_0;
 
 char *getmem(unsigned pool, unsigned size);
 int initializers_available(tagSYMBOL *);
@@ -220,7 +220,7 @@ void WpaGenConstParamInfoUse(tagFUNC *func)
                 if (!(1 << type & 0x1e))
                     WpaClearConstParamInfo(index, info);
             } else if (kind == 3) {
-                if (!NoCodeGenPass.value && !(sym->field_9 & 6) && !sym->owner->field_10 && !InDPStub(&tls_block.state)) {
+                if (!NoCodeGenPass.value && !(sym->field_9 & 6) && !sym->owner->field_10 && !InDPStub(&tls_0.state)) {
                     if (!addresses) {
                         addresses = BvAllocPbv(MEMPOOL_9);
                         addresses->pool = MEMPOOL_9;

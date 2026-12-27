@@ -10,14 +10,14 @@ __declspec(thread) struct DeadStoresTls {
     unsigned dc50;
     char pad_dc54[0x11cc8 - 0xdc54];
     int flag_11cc8;
-} ds_tls;
+} tls_0;
 
 // @ 0x1007cec0 forced 0,1,2,4,3~
 void __fastcall PpSsaDeadStores(tagFUNC *func)
 {
-    if (ds_tls.dc50 >= 0x7d0)
+    if (tls_0.dc50 >= 0x7d0)
         return;
-    ds_tls.flag_11cc8 = 0;
+    tls_0.flag_11cc8 = 0;
     tagTUPLIST *list;
     do {
         list = PpSsaStCollectCandidates(func);

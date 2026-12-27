@@ -92,8 +92,8 @@ struct LowerState {
     int argRegisters;                       // 0x116bc: argument registers taken so far
 };
 struct ThreadBlock { char field_0[8]; LowerState state; };
-__declspec(thread) ThreadBlock tls_block;
-static __forceinline LowerState *State() { LowerState *state = &tls_block.state; __assume(state != 0); return state; }
+__declspec(thread) ThreadBlock tls_0;
+static __forceinline LowerState *State() { LowerState *state = &tls_0.state; __assume(state != 0); return state; }
 
 extern const int g_100068d8[];              // register numbers of the arguments
 extern const int g_100068e8[];              // and of those of base type 5
@@ -109,7 +109,7 @@ unsigned SSGetPASIndex(tagSYMBOL *symbol);
 extern const int Vex_Opcodes[];
 __declspec(noinline) unsigned long MapOpcode(unsigned long opcode)
 {
-    LowerState *state = &tls_block.state;
+    LowerState *state = &tls_0.state;
     __assume(state != 0);
     if (state->module->vex && opcode - 1 <= 0x4f3)
         return Vex_Opcodes[opcode];

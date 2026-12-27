@@ -63,11 +63,11 @@ struct ThreadBlock {
     char field_0[8];
     ThreadState state;
 };
-__declspec(thread) ThreadBlock tls_block;
+__declspec(thread) ThreadBlock tls_0;
 
 static __forceinline tagMOD *CurrentModule()
 {
-    ThreadState *state = &tls_block.state;
+    ThreadState *state = &tls_0.state;
     __assume(state != 0);
     return state->module;
 }

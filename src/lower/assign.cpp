@@ -60,8 +60,8 @@ struct ThreadBlock {
     char field_0[8];
     LowerState state;                               // 0x8
 };
-__declspec(thread) ThreadBlock tls_block;
-static __forceinline LowerState *State() { LowerState *state = &tls_block.state; __assume(state != 0); return state; }
+__declspec(thread) ThreadBlock tls_0;
+static __forceinline LowerState *State() { LowerState *state = &tls_0.state; __assume(state != 0); return state; }
 
 extern TupleType g_103fa7bc;                        // the type of an address
 extern const int Vex_Opcodes[];

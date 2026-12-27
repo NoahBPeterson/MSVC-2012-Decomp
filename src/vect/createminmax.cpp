@@ -91,7 +91,7 @@ struct CmmTls {
     char pad_1[0x114cc - 0xdcd0];
     CmmSsaUses *uses;               // 0x114cc
 };
-__declspec(thread) CmmTls cmm_tls;
+__declspec(thread) CmmTls tls_0;
 
 struct tagGRAPH;
 struct tagGRAPHEDGE;
@@ -228,7 +228,7 @@ void __fastcall VECT_CreateMinMaxStmt(Tuple *t, QuestionInfo &q, unsigned long o
                 bkt++;
             }
         } else if (ud->kind == 2 && (dd->field_14 & 3)) {
-            CmmSsaUses *uses = &cmm_tls.uses[(unsigned)dd->field_14 >> 2];
+            CmmSsaUses *uses = &tls_0.uses[(unsigned)dd->field_14 >> 2];
             Tuple *use;                 // the original leaves it unset too when there is no use
             if (uses->count > 0)
                 use = uses->list[0].instr;
@@ -245,12 +245,12 @@ void __fastcall VECT_CreateMinMaxStmt(Tuple *t, QuestionInfo &q, unsigned long o
     first->field_28 = 0;
     if (first->kind == 0x11) {
         CmmBlock *from = BlockOf(first);
-        GrDeleteEdge((tagGRAPH *)cmm_tls.dccc->graph, (tagGRAPHEDGE *)FindEdge(from, TargetOf(first)));
+        GrDeleteEdge((tagGRAPH *)tls_0.dccc->graph, (tagGRAPHEDGE *)FindEdge(from, TargetOf(first)));
         Tuple *second = branches[1];
         if (second) {
             CmmBlock *from = BlockOf(second);
-            GrDeleteEdge((tagGRAPH *)cmm_tls.dccc->graph, (tagGRAPHEDGE *)FindEdge(from, TargetOf(second)));
-            FgAddArc((tagFUNC *)cmm_tls.dccc, (tagBLOCK *)from, (tagBLOCK *)from->next);
+            GrDeleteEdge((tagGRAPH *)tls_0.dccc->graph, (tagGRAPHEDGE *)FindEdge(from, TargetOf(second)));
+            FgAddArc((tagFUNC *)tls_0.dccc, (tagBLOCK *)from, (tagBLOCK *)from->next);
         }
         MscQuestionRemoveBranch(q);
     } else {
