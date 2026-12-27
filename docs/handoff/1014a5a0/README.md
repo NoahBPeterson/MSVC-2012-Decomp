@@ -6,11 +6,11 @@ RedWatchWanderer holds it since 2026-12-27 and goes on from there. `lines.txt` b
 | 2026-12-27 02:30 UTC | state of #947 | now |
 |---|---|---|
 | size (the original: 9,827 bytes, 8,341 hot, 1,486 cold; 413 branches) | 9,925 | 9,881 |
-| blocks with the original's instructions, registers and stack slots left out | 628 of 638 | 634 of 638 |
-| the same with the original's registers and stack slots | 604 | 635 |
+| blocks with the original's instructions, registers and stack slots left out | 628 of 638 | 635 of 638 |
+| the same with the original's registers and stack slots | 604 | 636 |
 
 These figures are of another measure than the ones before (593 / 579 / 514 of 600 for the state of #947): it cuts the blocks finer. The
-two have not been compared block by block, and the two rows of the table are counted separately, so the second can be the higher one.
+two have not been compared block by block, and the two rows of the table are counted separately, so the second can be the higher one. The blocks left differ in a name only, or are paired wrongly by the measure (0x1014a609), read by hand.
 A measure that pairs blocks by their contents does not see a branch that leads to the wrong place; those are listed under "What is left".
 
 Build it with the lines (from c2scope):
@@ -69,11 +69,10 @@ The link sees the callees. Four things in the original follow from that:
 
 ## What is left
 
-* **0x1014be56**: `mov eax, esi` .. `push eax` in the original, `push esi` in ours. About 30 spellings of the size argument were tried.
-  Nearest: `(short)resultType.Size()` gives `movsx eax, si` at that place.
-* The order of the blocks. No `layout` line yet, and nothing is proved.
+* Only the order of the blocks: every block has the original's instructions, registers and stack slots, and every branch leads to the right
+  one. No `layout` line yet, and nothing is proved.
 
-0x1014a711, 0x1014c45e and 102b5256 count as different in some measures, but only a name is written in another way there.
+0x1014a711, 0x1014c45e and 102b5256 count as different in our measure, but only a name is written in another way there.
 
 New on 2026-12-27:
 
@@ -82,6 +81,9 @@ New on 2026-12-27:
 * The constructor arm (0x1014b168): the pointer type is read through a local, `reader`; `prio .. last` for one temporary.
 * The virtual-call arm (0x1014ba82): `prio .. last` for `tableType` and `objectType` in place of two `spill` lines. A `spill` makes c2 take a
   register from another value by force; placed last, the two find none and go to the stack.
+* The size of a copied block (0x1014be56, `mov eax, esi` .. `push eax`): the size is read as a 12-bit `unsigned short` field of the type
+  (`ShortSize`, in the test and in the argument). Its conversion to the parameter's `long` is the `mov`. A mask (`bits & 0xfff`), whatever
+  its type, gives `push esi`, `movzx` or `movsx`; about 80 spellings were tried.
 * `HasPendingCopy` (0x1014c53c, 0x1014c567, 0x102b50f5): `KindOf(t) == KIND_INTRINSIC` in place of `t->kind`. The kind then has a register of its own in
   the block of the test, the flag's piece in `eax` stops inside that block, `NColRangesCover` answers 0 where it answered 1 (measured), and
   `found` takes `esi` from `stack`. No line is needed for it. The helper's own counters move: `@9` to `@13`, `@17` to `@21`, `@21` to `@25`.

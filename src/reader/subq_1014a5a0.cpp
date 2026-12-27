@@ -17,12 +17,18 @@ enum { OP_INTCONST = 0x4f7, OP_REG = 0x4fb, OP_ARGUMENT = 0x50d, OP_ASSIGN = 0x5
 
 class TupleType {
 public:
-    unsigned bits;                                      // bits 0..11: the size, 12..16: the base type
+    union {
+        unsigned bits;                                  // bits 0..11: the size, 12..16: the base type
+        struct {
+            unsigned short size : 12;
+            unsigned short : 4;
+        };
+    };
     TupleType() {}
     __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
     __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
     __forceinline unsigned Size() const { return bits & 0xfff; }
-    __forceinline unsigned short ShortSize() const { return (unsigned short)bits & 0xfff; }
+    __forceinline unsigned short ShortSize() const { return size; }
     __forceinline bool IsBlock() const { return BaseType() == TY_VECTOR || BaseType() == TY_STRUCT; }
     // The other order than IsBlock: where a third test follows, the original has 6 first, and tests 7 a second time.
     __forceinline bool IsStructOrVector() const { return BaseType() == TY_STRUCT || BaseType() == TY_VECTOR; }
@@ -1011,7 +1017,7 @@ static __forceinline int HasCopiedArgument(Tuple *call)
     return 0;
 }
 
-// @ 0x1014a5a0 open 81% other: with a guessed profile and some registers forced (docs/handoff/1014a5a0) 634 of 638 blocks have the original instructions, nearly all also its registers and stack slots; what is left is listed there
+// @ 0x1014a5a0 open 81% other: with a guessed profile and some registers forced (docs/handoff/1014a5a0) every block has the original instructions, registers and stack slots; the order of the blocks is left
 void RdrFunction(tagILMAP *ilmap, tagTUPSTACK **pstack, tagNODE *node, int nest, tagFUNC *func, int funcKind,
                  tagSYMBOL *funcSym, int thisOffset, tagRICHTYPE *devirtType, long devirtOffset, tagSYMBOL *devirtSym)
 {
@@ -1229,8 +1235,8 @@ void RdrFunction(tagILMAP *ilmap, tagTUPSTACK **pstack, tagNODE *node, int nest,
             stack->tail = call;
             if (MdmHoistIntrinsicCalls(intrinsic) && (intrinsic == 0xde || intrinsic == 0xdf)) {
                 // A block copy goes into a variable.
-                if (resultType.Size())
-                    dst = Tuple::MakeUserVar(newnametab(State()->func->symtab, 6, resultType.Size(), 1, MP_HEAP, 4, 0, 0));
+                if (resultType.ShortSize())
+                    dst = Tuple::MakeUserVar(newnametab(State()->func->symtab, 6, resultType.ShortSize(), 1, MP_HEAP, 4, 0, 0));
                 else
                     dst = Tuple::MakeUserVar(newnametab(State()->func->symtab, 6, node->size, 1, MP_HEAP, 4, 0, 0));
                 Tuple::ReplaceDst(stack->tail, stack->tail->dst, dst);
