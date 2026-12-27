@@ -858,7 +858,7 @@ static __forceinline int HasPendingCopy(tagTUPSTACK *stack)
     int found = 0;
     do {
         for (Tuple *t = s->head; t; t = t->next)
-            if (t->kind == KIND_INTRINSIC && IntrinsicOf(t) == 0xde)
+            if (KindOf(t) == KIND_INTRINSIC && IntrinsicOf(t) == 0xde)
                 found = 1;
         s = s->next;
     } while (s);
@@ -1007,9 +1007,9 @@ void RdrFunction(tagILMAP *ilmap, tagTUPSTACK **pstack, tagNODE *node, int nest,
 {
     tagTUPSTACK *stack = *pstack;
     TupleType type = node->type;
-    int calleeChecked = 0;
     Tuple *object = 0;                                  // the address of the object, for a member function
     int isVoid = 0;
+    int calleeChecked = 0;
     int managedPointer;
     if (node->flags & 0x1000)
         managedPointer = 1;
@@ -1049,7 +1049,8 @@ void RdrFunction(tagILMAP *ilmap, tagTUPSTACK **pstack, tagNODE *node, int nest,
             RdrEmitPostList(&stack, node);
         Tuple *function;
         RdrTopStackMerge(&stack, &function, &right, 0);
-        RdrAddCvts(&right, tls_0.reader.pointerType, &stack->tail);
+        ReaderState *reader = &tls_0.reader;
+        RdrAddCvts(&right, reader->pointerType, &stack->tail);
         Tuple *argument = MakeTmpUnary(OP_ARGUMENT, right->type, right, Tuple::InsertListAfter, stack->tail);
         object = argument->dst;
         Tuple::SetManagedInfoFromTuple(object, right);
