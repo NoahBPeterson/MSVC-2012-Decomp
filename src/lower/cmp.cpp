@@ -162,7 +162,7 @@ static __forceinline int IsUnordered(Tuple *t) { return t->unordered; }
 
 static __forceinline tagSYM *FlagsReg() { return &tls_block.registers[0x161]; }
 
-// @ 0x101860b0 forced 0,5,6,15,2,3,18,4,14,19,33,13,7,8,9,21,22,38,44,45,12,16,17,31,32,1,20,23,34,35,37,39/36,10,24,25,40,26,27,28,41,42,43,46,47,48,29,30,11; counts entry=1000 fill; speed off; conv ?MakeBranch@Tuple@@SIPAV1@KEPAV1@00P6IX00@Z0@Z dead=3; prio _use$1 first; reg _use$1 ebx; reg _t$1 edi; reg _is$1 ecx; reg _dst$1 ecx; reg t494 ecx; reg t495 eax; order 0 13 < 7; reg _flags$1 ecx
+// @ 0x101860b0 forced 0,5,6,15,2,3,18,4,14,19,33,13,7,8,9,21,22,38,44,45,12,16,17,31,32,1,20,23,34,35,37,39/36,10,24,25,40,26,27,28,41,42,43,46,47,48,29,30,11; counts entry=1000 fill; speed off; prio _use$1 first; reg _use$1 ebx; reg _t$1 edi; reg _is$1 ecx; reg _dst$1 ecx; reg t494 ecx; reg t495 eax; order 0 13 < 7; reg _flags$1 ecx
 Tuple *LoCmp(Tuple *t)
 {
     TupleType type = t->type;
@@ -213,7 +213,7 @@ Tuple *LoCmp(Tuple *t)
         Tuple *old = leaf;
         flags->sym->def = 0;
         Tuple::UnlinkSrc(use, old);
-        Tuple *branch = Tuple::MakeBranch(0xff, 0xd, target, 0, dst->sym->def, Tuple::InsertBefore, use);
+        Tuple *branch = Tuple::MakeBranch(0xff, 0xd, target, dst, dst->sym->def, Tuple::InsertBefore, use);
         if (tls_block.field_1073c)
             PogoMdProbeFloatCmp(branch, use);
         Tuple *instr = Tuple::MakeInstr(0x10c, g_103fa6fc, Tuple::InsertBefore, use);

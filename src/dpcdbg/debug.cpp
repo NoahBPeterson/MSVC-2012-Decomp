@@ -25,29 +25,40 @@ template<class T, int N, class Alloc> struct Array {
 }
 struct Buffer { char pad[8]; CPPCollectionClasses::Array<unsigned char, 1024, CPPCollectionClasses::PooledMemoryAllocator<0> > base; };
 namespace DebugInfoClasses { struct DPCDebugSSymbols { void UpdateOffset(); }; }
-using DebugInfoClasses::DPCDebugSSymbols;
-struct CDPCDbgInfoGenerator {
+namespace DebugInfoClasses {
+class CDPCDbgInfoGenerator {
+public:
     void *vtable;
     Buffer *buffer;
     char filler[0x38];
     DPCDebugSSymbols *hlsl;
+protected:
+    void GenerateGroupSharedLocalSym(unsigned long type, CV_LVARFLAGS flags, unsigned short slot, unsigned short offset,
+                                     const char *name);
 };
-namespace DebugInfoClasses { typedef CDPCDbgInfoGenerator Gen; }
+}
 
 // @ 0x1023ecf0 exact
-void __fastcall sub_1023ecf0(DebugInfoClasses::Gen *self, unsigned dummy, unsigned a1, unsigned flags, unsigned a3, unsigned a4, const char *name)
+void DebugInfoClasses::CDPCDbgInfoGenerator::GenerateGroupSharedLocalSym(unsigned long type, CV_LVARFLAGS flags,
+                                                                         unsigned short slot, unsigned short offset,
+                                                                         const char *name)
 {
     size_t len = strlen(name) + 1;
 #pragma pack(push, 2)
-    struct Sym { unsigned short a, b; unsigned c; unsigned short d, e, f; } sym = {};
+    struct Sym {
+        unsigned short length, kind;
+        unsigned long type;
+        CV_LVARFLAGS flags;
+        unsigned short slot, offset;
+    } sym = {};
 #pragma pack(pop)
-    sym.a = (unsigned short)(len + 12);
-    sym.b = 0x1154;
-    sym.c = a1;
-    sym.d = (unsigned short)flags;
-    sym.e = (unsigned short)a3;
-    sym.f = (unsigned short)a4;
-    self->buffer->base.Append((const unsigned char *)&sym, 0xe);
-    self->buffer->base.Append((const unsigned char *)name, len);
-    self->hlsl->UpdateOffset();
+    sym.length = (unsigned short)(len + 12);
+    sym.kind = 0x1154;
+    sym.type = type;
+    sym.flags = flags;
+    sym.slot = slot;
+    sym.offset = offset;
+    buffer->base.Append((const unsigned char *)&sym, 0xe);
+    buffer->base.Append((const unsigned char *)name, len);
+    hlsl->UpdateOffset();
 }

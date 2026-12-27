@@ -242,7 +242,7 @@ __declspec(noinline) Tuple *RdrPopArgSrc(tagTUPSTACK **stack)
 // MakeReturn's third argument is one that the link dropped, so what the original passed there is not known.
 // The counts: what the original's branches did while it compiled classes with several bases, times 100; the path for equal
 // sizes and the free of a loose `this` never ran there, but stand in the original's main piece and got a small share.
-// @ 0x1008bee0 forced 0,1,37,34,35,9,38,39,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,7,8,31,2,3,4,5,6,32,33/36,40,41,42,43,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,44,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82; speed off; frame align pad; reg _tableOffset$1#3 edx; order 19 2 < 1; conv ?p2type@@YI?AVTupleType@@IKGG@Z dead=3,4; conv ?MakeReturn@Tuple@@SIPAV1@KVTupleType@@PAV1@1P6IX11@Z1@Z dead=2; conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0,3; counts entry=121200 fill L12#1=121200/0 L21#1=104400/0 L25#1=104400/0 L31#1=104400/0 L36#1=104400/0 L47#1=104400/0 L58#1=0/104400 L60#1=104400/0 L73#1=104191/209 L76#1=104400/0 L106#1=104400/0 L108#1=104191/209 L117#1=2400/0 L123#1=2400/0 L183#1=0/2400 L202#1=14400/0
+// @ 0x1008bee0 forced 0,1,37,34,35,9,38,39,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,7,8,31,2,3,4,5,6,32,33/36,40,41,42,43,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,44,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82; speed off; frame align pad; reg _tableOffset$1#3 edx; order 19 2 < 1; conv ?p2type@@YI?AVTupleType@@IKGG@Z dead=3,4; conv ?MakeReturn@Tuple@@SIPAV1@KVTupleType@@PAV1@1P6IX11@Z1@Z dead=2; conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0; counts entry=121200 fill L12#1=121200/0 L21#1=104400/0 L25#1=104400/0 L31#1=104400/0 L36#1=104400/0 L47#1=104400/0 L58#1=0/104400 L60#1=104400/0 L73#1=104191/209 L76#1=104400/0 L106#1=104400/0 L108#1=104191/209 L117#1=2400/0 L123#1=2400/0 L183#1=0/2400 L202#1=14400/0
 void RdrOpThunkX(tagILMAP *map, tagTUPSTACK **stackPointer, int count, tagFUNC *func)
 {
     tagTUPSTACK *stack = *stackPointer;
@@ -337,7 +337,7 @@ void RdrOpThunkX(tagILMAP *map, tagTUPSTACK **stackPointer, int count, tagFUNC *
                 Tuple *whole = Tuple::MakeIntConst(g_103ea4d4, ValueOf(delta) + ValueOf(baseOffset));
                 Tuple::MakeBinary(0x52c, g_103ea4b0, object, object, whole, Tuple::InsertListAfter, after);
             } else {
-                Tuple::MakeIntrinsic(0x543, g_103ea4b0, object, 0, baseOffset, tableOffset, delta, 0xbb7,
+                Tuple::MakeIntrinsic(0x543, g_103ea4b0, object, base, baseOffset, tableOffset, delta, 0xbb7,
                                      Tuple::InsertListAfter, table);
             }
             RdrTupStackPush(&stack, first);
