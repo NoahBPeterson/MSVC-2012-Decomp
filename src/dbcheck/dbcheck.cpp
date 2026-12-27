@@ -22,13 +22,13 @@ struct symtable {
 };
 
 // The thread's free list of temporaries lives at offset 0xdb0c in its block.
-struct DbTmpState {
+struct DbTmpState {                            // from offset 0x20 on
     unsigned char pad[0xdae0];
     symtable *table;
     unsigned char field_daf4[8];
     symlist *free;
 };
-extern __declspec(thread) DbTmpState tls_0;
+extern __declspec(thread) DbTmpState tls_20;
 
 template <class T> T *__fastcall MscListNew(int size, T **freeList);
 
@@ -37,7 +37,7 @@ extern "C" unsigned long __tls_index;
 
 symlist *__fastcall DbTmpNew()
 {
-    return MscListNew<symlist>(__tls_index, &tls_0.free);
+    return MscListNew<symlist>(__tls_index, &tls_20.free);
 }
 
 char *__fastcall getmem(unsigned pool, unsigned size);
@@ -88,7 +88,7 @@ int __fastcall removetmp(symtable *table, tagSYM *sym)
         return 0;
     if (p->sym->field_c == info && p->sym->field_18 == sym->field_18) {
         table->buckets[index] = p->next;
-        MscListFree(p, &tls_0.free);
+        MscListFree(p, &tls_20.free);
         --table->count;
         return 1;
     }
@@ -96,7 +96,7 @@ int __fastcall removetmp(symtable *table, tagSYM *sym)
         if (p->next->sym->field_c == info && p->next->sym->field_18 == sym->field_18) {
             symlist *n = p->next;
             p->next = n->next;
-            MscListFree(n, &tls_0.free);
+            MscListFree(n, &tls_20.free);
             --table->count;
             return 1;
         }
@@ -118,7 +118,7 @@ static __forceinline int IsSymLeaf(Tuple *leaf)
 
 static __forceinline int CheckRange(Tuple *first, Tuple *last)
 {
-    DbTmpState *state = &tls_0;
+    DbTmpState *state = &tls_20;
     for (; first != last->next; first = first->next) {
         if (first->flags & TUPLE_IS_INSTR) {
             for (Tuple *leaf = first->src; leaf; leaf = leaf->next) {
@@ -146,7 +146,7 @@ static __forceinline int CheckRange(Tuple *first, Tuple *last)
 int __fastcall DbCheckSdsuRange(Tuple *first, Tuple *last)
 {
     int ok = 0;
-    DbTmpState *state = &tls_0;
+    DbTmpState *state = &tls_20;
     state->table = (symtable *)getmem(POOL_DBCHECK, sizeof(symtable));
     state->free = 0;
     if (CheckRange(first, last))

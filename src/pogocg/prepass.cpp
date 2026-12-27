@@ -50,7 +50,7 @@ int __fastcall MscCheckAsm(tagFUNC *func);
 // The thread's block.
 #pragma pack(push, 1)
 struct TlsState {
-    char pad_0[0xdc5c];          // the linked block has 0x70 bytes in front
+    char pad_0[0xdc5c];          // the struct starts at 0x70 of the block
     tagFUNC *func;               // 0xdccc
     char pad_dcd0[0x24];
     int global_opts;             // 0xdcf4
@@ -64,13 +64,13 @@ struct TlsState {
     int wvm;                     // 0x123f4
 };
 #pragma pack(pop)
-extern __declspec(thread) TlsState tls_0;
-#define tls_dccc  (tls_0.func)
-#define tls_dcf4  (tls_0.global_opts)
-#define tls_dd24  (tls_0.sym)
-#define tls_1073c (tls_0.pogo_mode)
-#define tls_10814 (tls_0.pgd)
-#define tls_123f4 (tls_0.wvm)
+extern __declspec(thread) TlsState tls_70;
+#define tls_dccc  (tls_70.func)
+#define tls_dcf4  (tls_70.global_opts)
+#define tls_dd24  (tls_70.sym)
+#define tls_1073c (tls_70.pogo_mode)
+#define tls_10814 (tls_70.pgd)
+#define tls_123f4 (tls_70.wvm)
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
