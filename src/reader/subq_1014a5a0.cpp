@@ -966,15 +966,17 @@ static __forceinline void SkipToMustRunPost(tagTUPSTACK *&post)
             int pass = 0;
             for (Tuple *leaf = t->src; leaf || (pass++ == 0 && (leaf = t->dst)); leaf = leaf->next) {
                 unsigned char leafKind = leaf->kind;
-                if (leafKind == 2 || (leafKind != 0 && leafKind <= 4)) {
-                    tagSYM *sym = leaf->sym;
-                    unsigned char kind = sym->kind;
-                    if (kind != 3 && kind != 4 && kind != 5 && kind != 6)
+                if (leafKind == 2 || leafKind != 0) {         // kind 0 does not reach the test for 6
+                    if (leafKind <= 4) {
+                        tagSYM *sym = leaf->sym;
+                        unsigned char kind = sym->kind;
+                        if (kind != 3 && kind != 4 && kind != 5 && kind != 6)
+                            return;
+                        if (sym->symbol && (sym->symbol->flags & 0x2000))
+                            return;
+                    } else if (leafKind == KIND_INDIR) {
                         return;
-                    if (sym->symbol && (sym->symbol->flags & 0x2000))
-                        return;
-                } else if (leafKind == KIND_INDIR) {
-                    return;
+                    }
                 }
             }
         }
