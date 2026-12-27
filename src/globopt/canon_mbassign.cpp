@@ -74,11 +74,11 @@ struct ThreadBlock {
     unsigned char field_0[8];
     ThreadState state;              // 0x08
 };
-__declspec(thread) ThreadBlock tls_block;
+__declspec(thread) ThreadBlock tls_0;
 
 static __forceinline int IsWvm()
 {
-    ThreadState *state = &tls_block.state;
+    ThreadState *state = &tls_0.state;
     __assume(state != 0);           // keeps the pointer's own addition, as the original has it
     return state->isWvm;
 }

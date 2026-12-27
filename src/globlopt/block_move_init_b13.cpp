@@ -95,7 +95,7 @@ struct ThreadBlock {
     unsigned char field_10758[0x123f4 - 0x10758];
     int wvm;                        // 0x123f4: managed code
 };
-__declspec(thread) ThreadBlock tls_block;
+__declspec(thread) ThreadBlock tls_0;
 
 int InDPStubProcessing();
 int CgiIntrinProducesFlow(unsigned intrin);
@@ -165,14 +165,14 @@ __declspec(noinline) tagGOPTLIST *GoptListRemove(tagGOPTLIST *list, void *item)
 __declspec(noinline) void PogoLoptBlockMoveInit(Tuple *a, Tuple *b, __int64 count, tagLOOP *loop)
 {
     if (CgiIntrinProducesFlow(a->intrinNum))
-        tls_block.pogoFlow = 1;
+        tls_0.pogoFlow = 1;
 }
 
 // The barrier keeps c2 from joining two reads, or a read and the compare after it.
 static __forceinline unsigned short LineOf(Tuple *t) { unsigned short line = t->line; _ReadWriteBarrier(); return line; }
 static __forceinline unsigned char KindOf(Tuple *t) { unsigned char kind = t->kind; _ReadWriteBarrier(); return kind; }
 static __forceinline unsigned short IntrinOf(Tuple *t) { unsigned short intrin = t->intrinNum; _ReadWriteBarrier(); return intrin; }
-static __forceinline Tuple *InsertPoint() { return tls_block.insertPoint; }
+static __forceinline Tuple *InsertPoint() { return tls_0.insertPoint; }
 
 // Whether the leaf is a symbol or a register.
 static __forceinline int IsSymLeaf(Tuple *t)
@@ -198,24 +198,24 @@ void LoptBlockMoveInit(tagLOOP *loop, tagFUNC *func)
 
     if (InDPStubProcessing())
         return;
-    if (tls_block.wvm && FWvmSafe.value)
+    if (tls_0.wvm && FWvmSafe.value)
         return;
     if (!loop->count)
         return;
-    tls_block.candidates = 0;
-    tls_block.scratch = 0;
-    tls_block.field_ddc8 = 0;
-    tls_block.field_ddcc = 0;
-    tls_block.field_ddd0 = -1;
-    tls_block.field_ddd4 = -1;
+    tls_0.candidates = 0;
+    tls_0.scratch = 0;
+    tls_0.field_ddc8 = 0;
+    tls_0.field_ddcc = 0;
+    tls_0.field_ddd0 = -1;
+    tls_0.field_ddd4 = -1;
     if (!LoptFindCandidates(loop, 3))
         return;
 
     while (Tuple *cand = LoptGetCandidate()) {
-        tls_block.line = LineOf(cand);
+        tls_0.line = LineOf(cand);
         unsigned short line = LineOf(cand);
         if (line)
-            tls_block.sourceLine = line + func->firstLine;
+            tls_0.sourceLine = line + func->firstLine;
         if (!LoptBlockDominatesAllExits(Tuple::FindBlock(cand), loop))
             continue;
 
@@ -286,7 +286,7 @@ void LoptBlockMoveInit(tagLOOP *loop, tagFUNC *func)
                 srcStep = LoptGetRegionConstantValue(srcInc->src->next, loop);
                 srcIncBlock = Tuple::FindBlock(srcInc);
             }
-            if (tls_block.wvm && isSet && (unsigned short)srcType.Size() != 1) {
+            if (tls_0.wvm && isSet && (unsigned short)srcType.Size() != 1) {
                 if (value->kind != 7 || value->value != 0)
                     continue;
             }
@@ -366,7 +366,7 @@ void LoptBlockMoveInit(tagLOOP *loop, tagFUNC *func)
         Tuple *dstRef = copy ? copy->dst : LoptFindSymSet(instr->dst);
         Tuple *srcRef = isSet ? 0 : srcInstr ? srcInstr->src : copy ? copy->src : LoptFindSymSet(instr->src);
         unsigned char isVolatile;
-        if (tls_block.wvm) {
+        if (tls_0.wvm) {
             if (isSet) {
                 unsigned base = value->type.Base();
                 if (base == 6 || base == 7)
@@ -409,7 +409,7 @@ void LoptBlockMoveInit(tagLOOP *loop, tagFUNC *func)
                 Tuple::Remove(srcInstr, 0);
             }
         }
-        if (tls_block.pogoMode == 2)
+        if (tls_0.pogoMode == 2)
             PogoLoptBlockMoveInit(result, copy, size, loop);
         result->isVolatile = isVolatile;
         if (copy) {

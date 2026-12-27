@@ -56,7 +56,7 @@ struct AllocatorTls {
     char pad_f654[0x14];
     tagNCOLRANGE *input, *residual;
 };
-__declspec(thread) AllocatorTls tls;
+__declspec(thread) AllocatorTls tls_0;
 
 char *getmem(unsigned, unsigned);
 tagNCOLTUPRGN *NColRangesToMinTupleRegions(tagNCOLLIFETIME *, tagNCOLRANGE *, int, int);
@@ -85,12 +85,12 @@ void __fastcall NColAddTransferLoads(tagNCOLLIFETIME *life, tagNCOLREGION *regio
                                       unsigned reg, tagNCOLLIFETIME *srcLife,
                                       unsigned first, unsigned last)
 {
-    unsigned number = tls.blockOf[reg];
-    BlockForTransfer *block = tls.blocks[number];
+    unsigned number = tls_0.blockOf[reg];
+    BlockForTransfer *block = tls_0.blocks[number];
     for (BlockNest *nest = block->nests; nest; nest = nest->next) {
         unsigned cluster = nest->nested->cluster;
         if (cluster > last || cluster < first) {
-            unsigned point = tls.data[cluster].field_24;
+            unsigned point = tls_0.data[cluster].field_24;
             tagNCOLTUPRGN *tup = NColTupInRegion(region, point);
             if (tup) {
                 unsigned oldEnd = tup->end;
@@ -112,7 +112,7 @@ void __fastcall NColAddTransferLoads(tagNCOLLIFETIME *life, tagNCOLREGION *regio
 tagNCOLREGION *NColSeparateProcessedRegion(tagNCOLLIFETIME *life, tagNCOLREGION *region,
                                           tagNCOLREGION *pending, int count)
 {
-    tagNCOLRANGE *input = tls.input;
+    tagNCOLRANGE *input = tls_0.input;
     tagNCOLTUPRGN *processed = NColRangesToMinTupleRegions(life, input, count, 1);
     int n = 0;
     tagNCOLTUPRGN *p = processed;
@@ -122,7 +122,7 @@ tagNCOLREGION *NColSeparateProcessedRegion(tagNCOLLIFETIME *life, tagNCOLREGION 
         p = p->next;
         ++n;
     } while (p);
-    tagNCOLRANGE *rest = tls.residual;
+    tagNCOLRANGE *rest = tls_0.residual;
     n = NColSubtractRangesFromTupRegions(input, n, region->ranges, rest);
     region->ranges = processed;
     if (!n || !NColFillInRangesAppears(life->positions, rest, n))

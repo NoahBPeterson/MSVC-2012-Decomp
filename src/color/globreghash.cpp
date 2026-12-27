@@ -45,7 +45,7 @@ struct ColorState {
     char pad_da24[0xdf20 - 0xda24];
     tagSYM *free;
 };
-__declspec(thread) ColorState tls;
+__declspec(thread) ColorState tls_0;
 
 void __declspec(noreturn) __fastcall assert(const unsigned short *text, int line);
 tagSYM *__fastcall RemoveFromList(tagSYM *sym, tagSYM *list);
@@ -80,10 +80,10 @@ void __fastcall ColRemoveGlobregFromHashTable(tagSYM *sym, int removeFromList)
         SbvFreeList(live);
         BvFreePbv(live);
     }
-    if (removeFromList && tls.uncolored)
-        tls.uncolored = RemoveFromList(sym, tls.uncolored);
+    if (removeFromList && tls_0.uncolored)
+        tls_0.uncolored = RemoveFromList(sym, tls_0.uncolored);
 
-    tagSYM **link = &tls.hash[regno & 0x3ff];
+    tagSYM **link = &tls_0.hash[regno & 0x3ff];
     for (;;) {
         if (!*link)
             assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\color.c", 0x1b06);
@@ -91,8 +91,8 @@ void __fastcall ColRemoveGlobregFromHashTable(tagSYM *sym, int removeFromList)
             *link = sym->classNext;
             unsigned saved = sym->globalRegno;
             memset(sym, 0, sizeof(tagSYM));
-            sym->classNext = tls.free;
-            tls.free = sym;
+            sym->classNext = tls_0.free;
+            tls_0.free = sym;
             sym->globalRegno = saved;
             return;
         }
