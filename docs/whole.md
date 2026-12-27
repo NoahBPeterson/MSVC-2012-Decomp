@@ -75,8 +75,7 @@ copies them, with the page of headers, from the original. Then every byte of the
 ## How to help
 
 * **Finish `RdrFunction`** (`docs/handoff/1014a5a0/README.md`).
-* **Define a table.** `--rest` lists them by size. Write it in the file of the functions that use it, with its public name and a real
-  type: an array of structures with named fields and enumerators, not a list of numbers. The next run compares its contents
-  and counts it. A table of names brings its strings along.
+* **Define a table.** `--rest` lists them by size; [`AGENTS.md`](../AGENTS.md#data) says how to write one. A table of names brings its
+  strings along.
 * **Correct a virtual function table.** `--rest` ends with the ones that name another function than the original, mostly because the class in our
   source has placeholders, or virtual functions in another order. A function's own check cannot see this.

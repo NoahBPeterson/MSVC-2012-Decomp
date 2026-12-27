@@ -7,7 +7,8 @@
   python3 tools/ci/gate.py --list FILE           only write the markers of this tree
 
 Passes when every `exact` and `layout` marker is true, no function that had a match on main has fallen back, and at least
-one function is new or has moved up (layout, forced, exact), or an open function has measurably come closer: an open
+one function is new or has moved up (layout, forced, exact), a table with a `data` marker is new (every one of them is
+compared with the original's contents), or an open function has measurably come closer: an open
 marker may record how close it is (`open 36% frame: ...`, tools/check.py --record), which is checked like the states.
 It counts when it is at least STEP points above main's figure for that function, or, for a function main has no
 marker for at all, when a whole body (not `partial:`) reaches FIRST percent. A `forced` marker says that the function is byte-exact with
@@ -22,7 +23,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(HERE, "..", "lib"), os.path.join(HERE, "..")]
-import build, check, markers, target
+import build, check, markers, tables, target
 
 ORDER = {"open": 0, "layout": 1, "forced": 2, "exact": 3}
 STEP, FIRST = 2, 50          # points an open function has to gain over main; the least a first whole body has to reach
@@ -42,6 +43,8 @@ def main():
     ap.add_argument("--summary", help="append a table in Markdown to this file")
     a = ap.parse_args()
     marks, bad = markers.read()
+    data, more = markers.tables()
+    bad += more
     import manifests                     # the bookkeeping files of src/ follow the markers (tools/manifests.py)
     if not a.list:
         want = manifests.wanted()
@@ -51,12 +54,12 @@ def main():
              or open(os.path.join(target.ROOT, p), encoding="utf-8").read() != t])]
     if a.list:
         with open(a.list, "w") as f:
-            json.dump({"%08x" % va: m[0] + (" " + m[1] if m[0] == "forced" else "") + (
+            json.dump(dict({"data": sorted(data)}, **{"%08x" % va: m[0] + (" " + m[1] if m[0] == "forced" else "") + (
                 " %d%%" % markers.percent(m[1]) if m[0] == "open" and markers.percent(m[1]) is not None else "")
-                for va, m in marks.items()}, f)
+                for va, m in marks.items()}), f)
         return 0
     image = target.Image()
-    files = sorted({m[2] for m in marks.values()})
+    files = sorted({m[2] for m in marks.values()} | set(data.values()))
 
     def compile_one(p):
         try:
@@ -108,9 +111,20 @@ def main():
             bad.append("%s: 0x%08x %s is marked %s but is not:\n    %s" % (p, va, check.short(f.name), state, "\n    ".join(why[:3])))
         elif ORDER[true[va]] > ORDER[state]:
             print("%s: 0x%08x %s is %s, its marker says %s: run tools/check.py --record" % (p, va, check.short(f.name), true[va], state))
-    new = better = claims = closer = []
+    sizes = {}
+    for p in sorted(set(data.values())):
+        found = tables.defined(image, built[p][0]) if built[p][0] else None
+        for va in [va for va in sorted(data) if data[va] == p] if found is not None else ():
+            sizes[va], wrong = tables.judge(image, found, va)
+            if wrong:
+                bad.append("%s: the table at 0x%08x is not the original's: %s" % (p, va, wrong))
+    new = better = claims = closer = new_data = []
     if a.base:
-        full = {int(k, 16): v for k, v in json.load(open(a.base)).items()}
+        full = json.load(open(a.base))
+        base_data = full.pop("data", [])
+        new_data = [va for va in sorted(sizes) if va not in base_data]
+        bad += ["the table at 0x%08x is on main and is gone here" % va for va in base_data if va not in data]
+        full = {int(k, 16): v for k, v in full.items()}
         base = {va: v.split()[0] for va, v in full.items()}
         claims = [va for va, m in sorted(marks.items()) if m[0] == "forced" and full.get(va) != "forced " + m[1]]
         for va, was in sorted(base.items()):
@@ -135,12 +149,15 @@ def main():
         if claims and not a.forced_proven:
             bad.append("new or changed forced markers, not proven: %s. The pull-request check proves them with c2scope's "
                        "tools/prove_layout.py (or a maintainer does, with the label forced-proven)" % " ".join("0x%08x" % va for va in claims))
-        if not (new or better or closer or a.notes_only or a.cleanup):
-            bad.append("no function is new here: a pull request needs at least one new match, an open function at least "
+        if not (new or better or closer or new_data or a.notes_only or a.cleanup):
+            bad.append("nothing is new here: a pull request needs at least one new match or new table, an open function at least "
                        "%d points closer than on main (a first whole body: %d%%), or has to change only comments" % (STEP, FIRST))
     n = lambda s: sum(1 for m in marks.values() if m[0] == s)
     print("%d exact, %d forced, %d layout, %d open; new here: %d, moved up: %d, closer: %d" % (
         n("exact"), n("forced"), n("layout"), n("open"), len(new), len(better), len(closer)))
+    if data:
+        print("%d tables of data, %d bytes; new here: %d, %d bytes" % (
+            len(data), sum(sizes.values()), len(new_data), sum(sizes[va] for va in new_data)))
     for va, was, now in closer:
         print("0x%08x %s: open, %s%d%%" % (va, check.short(image.by_va[va].name), "first body, " if was is None else "%d%% on main, now " % was, now))
     if claims:
@@ -152,6 +169,8 @@ def main():
             for va in sorted(new + better):
                 f = image.by_va[va]
                 s.write("- `0x%08x` `%s`: %s, %d bytes\n" % (va, check.short(f.name), marks[va][0], f.total))
+            for va in new_data:
+                s.write("- `0x%08x` `%s`: data, %d bytes\n" % (va, check.short(image.names.get(va, ["no public name"])[0]), sizes[va]))
             for va, was, now in closer:
                 f = image.by_va[va]
                 s.write("- `0x%08x` `%s`: open, %s%d%% of its instructions in ours, %d bytes\n" % (

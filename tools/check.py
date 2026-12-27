@@ -3,6 +3,7 @@
 
   python3 tools/check.py 0x101d6c70            the function with that marker in src/ (a name works too)
   python3 tools/check.py src/misc/swap.cpp     every function marked in that file
+  python3 tools/check.py 0x10012788            a table with a `data` marker: its contents
   python3 tools/check.py 0x101d6c70 --record   also write the result into the marker (for an open one: how close, 36%)
   python3 tools/check.py 0x101d6c70 --try      if it is not exact, try the other ways to build it
   python3 tools/check.py 0x101d6c70 --file work/scratch/a.cpp      build that file instead (it needs no marker)
@@ -14,7 +15,7 @@ DIFFERS the first difference, then both listings side by side (yours on the righ
 import argparse, collections, difflib, os, re, sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
-import build, compare, markers, target
+import build, compare, markers, tables, target
 from target import ROOT
 
 
@@ -147,6 +148,19 @@ def show(image, f, code, limit=400):
                 return
 
 
+def check_table(image, va, path):
+    """Compare a table with a `data` marker. Returns whether it is wrong."""
+    try:
+        n, wrong = tables.judge(image, tables.defined(image, build.build(path)), va)
+    except build.BuildError as e:
+        n, wrong = 0, "%s does not build:\n%s" % (path, e)
+    name = image.names.get(va, ["no public name"])[0]
+    print("%-7s 0x%08x %s (data, %d bytes, %s)" % ("DIFFERS" if wrong else "EXACT", va, short(name), n, path))
+    if wrong:
+        print("        " + wrong)
+    return bool(wrong)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("what", nargs="+", help="addresses, names or source files")
@@ -159,14 +173,18 @@ def main():
     marks, problems = markers.read()
     for p in problems:
         print(p)
-    todo = []
+    todo, data, bad = [], markers.tables()[0], 0
     for w in a.what:
         p = os.path.relpath(os.path.abspath(w), ROOT).replace(os.sep, "/")
         if os.path.isfile(w):
             mine = [va for va, m in marks.items() if m[2] == p]
-            if not mine:
+            here = [va for va in sorted(data) if data[va] == p]
+            bad += sum(check_table(image, va, p) for va in here)
+            if not mine and not here:
                 sys.exit("%s has no marker line (`// @ 0x1018b490 open`)" % p)
             todo += sorted(mine)
+        elif re.fullmatch(r"(0x)?[0-9a-fA-F]{8}", w) and int(w, 16) in data:
+            bad += check_table(image, int(w, 16), data[int(w, 16)])
         else:
             f = image.find(w)
             if a.file:
@@ -175,7 +193,6 @@ def main():
             if f.va not in marks:
                 sys.exit("no file in src/ has a marker for 0x%08x: run `python3 tools/task.py 0x%08x`" % (f.va, f.va))
             todo.append(f.va)
-    bad = 0
     for va in todo:
         f, (state, note, path) = image.by_va.get(va), marks[va]
         if not f:

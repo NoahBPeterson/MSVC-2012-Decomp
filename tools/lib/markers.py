@@ -9,6 +9,8 @@
   // @ 0x1006d150 open 86% frame: ...          86% of the original's instructions are in ours (order, registers and
                                               offsets left out: tools/check.py closeness); check.py --record writes it
 
+  // @ 0x10012788 data                        a table or variable with its contents; the whole definition stands below
+
 A file may start with `// build: ...` lines that choose how it is compiled (tools/lib/build.py).
 """
 import functools
@@ -17,6 +19,7 @@ import os, re
 from target import ROOT
 
 LINE = re.compile(r"^\s*//\s*@\s*0x([0-9a-fA-F]{8})\s+(exact|forced|layout|open)\b[ \t]*(.*?)\s*$", re.M)
+TABLE = re.compile(r"^\s*//\s*@\s*0x([0-9a-fA-F]{8})\s+data\b[ \t]*(.*?)\s*$", re.M)
 ANY = re.compile(r"^\s*//\s*@\s*(.*)$", re.M)
 # a forced marker's block order; after a slash, the cold blocks; `2~`: block 2 tests its condition the other way round;
 # `2^`: the conditional jump that is all of the block after 2 comes before the one that ends block 2
@@ -91,7 +94,7 @@ def source_files(root=ROOT):
 def parse(text):
     """[(va, state, note)] of one file, and the marker lines that make no sense."""
     good = [(int(m.group(1), 16), m.group(2), m.group(3)) for m in LINE.finditer(text)]
-    bad = [m.group(0).strip() for m in ANY.finditer(text) if not LINE.match(m.group(0))]
+    bad = [m.group(0).strip() for m in ANY.finditer(text) if not LINE.match(m.group(0)) and not TABLE.match(m.group(0))]
     bad += ["// @ 0x%08x forced: give the block order and the other forced lines, as tools/prove_layout.py of c2scope "
             "writes them (kinds: %s)" % (va, ", ".join(KINDS + WHOLE))
             for va, state, note in good if state == "forced" and forced_parts(note) is None]
@@ -114,6 +117,18 @@ def read(root=ROOT):
             if state == "forced" and va in trained() and untrained_pad(note):
                 problems.append("%s: 0x%08x: `frame align pad+untrained` is only for a function that the profile never saw "
                                 "run (`n` under `trained` in data/functions.csv)" % (p, va))
+    return out, problems
+
+
+def tables(root=ROOT):
+    """{va: file} of the `data` markers, and a list of problems."""
+    out, problems = {}, []
+    for p in source_files(root):
+        for m in TABLE.finditer(open(os.path.join(root, p), encoding="utf-8", errors="replace").read()):
+            va = int(m.group(1), 16)
+            if va in out:
+                problems.append("%s: 0x%08x is already in %s" % (p, va, out[va]))
+            out.setdefault(va, p)
     return out, problems
 
 
