@@ -24,9 +24,9 @@ bytes come from:
 | code compiled from our source: 10,052 functions | 2,653,743 |
 | code borrowed: `RdrFunction`, the one function that is not finished | 9,827 |
 | code and constants borrowed: `dnutils.lib`, a library of Microsoft's that is on no disc (6 functions) | 1,789 |
-| data our source defines | 157,233 |
-| data borrowed: tables, strings, constants | 143,666 |
-| zeros in initialised data that no source defines yet | 103,285 |
+| data our source defines | 251,021 |
+| data borrowed: tables, strings, constants | 106,862 |
+| zeros in initialised data that no source defines yet | 46,301 |
 | the version resource, borrowed | 892 |
 
 *Borrowed* means: read from the `c2.dll` on your own disk while the program is being linked. Nothing of it is in this
