@@ -158,6 +158,12 @@ class Code:
                 s, add = (self.sym, main + t - lo) if lo <= t < hi else im._symbol(t)      # its own jump table
                 rel[main + r - lo] = (6, s)
                 struct.pack_into("<i", b, main + r - lo, add)
+            # a case of the main piece's own jump table that stands in the cold piece: an offset of this function, too
+            for r in im.rel[bisect.bisect_left(im.rel, va):bisect.bisect_left(im.rel, va + main)]:
+                t = struct.unpack_from("<I", raw, r - va)[0]
+                if lo <= t < hi:
+                    rel[r - va] = (6, self.sym)
+                    struct.pack_into("<i", b, r - va, main + t - lo)
         # jumps and calls between the two pieces, and from the cold piece out: references to this function's offsets
         # (the cold piece counted after the main one), or to the symbol they reach, as in an object file
         for base, at, code in ((0, va, bytes(raw)), (main, lo, bytes(b[main:])) if lo else (0, 0, b"")):
