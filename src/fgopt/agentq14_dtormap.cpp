@@ -19,7 +19,7 @@ typedef std::_Tree_val<std::_Tree_simple_types<DtorEntry> > DtorTree;
 template <> __declspec(noinline)
 std::_Tree_node<DtorEntry, void *> *DtorTree::_Min(std::_Tree_node<DtorEntry, void *> *_Pnode)
 {
-    while (!_Pnode->_Isnil)
+    while (!_Pnode->_Left->_Isnil)
         _Pnode = _Pnode->_Left;
     return _Pnode;
 }

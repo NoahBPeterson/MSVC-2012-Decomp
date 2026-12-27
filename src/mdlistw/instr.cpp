@@ -1,6 +1,8 @@
+// build: ltcg
 // Printing one emitted instruction in the listing.
 #include "wvm_opcodes.h"
 #include "context.h"
+#include "real_constant.h"
 struct tagSYMBOL;
 struct tagCALLSIGNATURE;
 struct SignatureRef { int field_0; tagCALLSIGNATURE *signature; };
@@ -47,8 +49,12 @@ int __cdecl LiPrint(const char *format, ...);
 void LiSetColumn(int column);
 void LiPrintFeSym(tagSYMBOL *symbol);
 void WvmMdPrintCallsig(tagCALLSIGNATURE *signature);
-// _FMrt_r8, __cdecl by its name: the whole-program link passes its arguments in registers, so it is named by address.
-int __fastcall sub_100f7170(void *real, double *result);
+// The conversion of fmath.obj: the link lets it take its arguments in registers.
+extern "C" __declspec(noinline) int __cdecl _FMrt_r8(const s_realt *src, double *out)
+{
+    *out = src->value;
+    return 0;
+}
 
 // @ 0x101f55e0 forced 0,1,2,3,4,23,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,25,26,27,28,29,30,31,32,33,34,35,36,37; frame align pad
 int WvmMdPrintInstr(Tuple *instr, long *state)
@@ -61,7 +67,7 @@ int WvmMdPrintInstr(Tuple *instr, long *state)
         switch (src->kind) {
         default: {
             double real;
-            sub_100f7170(src->real, &real);
+            _FMrt_r8((const s_realt *)src->real, &real);
             tlsContext.column += LiPrint("%f", real);
             break;
         }

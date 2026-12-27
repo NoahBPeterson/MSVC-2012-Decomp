@@ -4,7 +4,8 @@
 #include "startup.h"
 
 extern "C" void *__cdecl memset(void *, int, unsigned int);
-extern TupleType g_103e7000;
+// @ 0x102561b0 exact
+TupleType g_103e7000(TY_VOID, 0);
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 struct State {
@@ -47,5 +48,3 @@ State g_103e7008;
 // @ 0x102561a0 exact
 TupleType g_103e7004(TY_SIGNED, 4);
 
-// @ 0x102561b0 exact
-TupleType g_103e7000(TY_VOID, 0);
