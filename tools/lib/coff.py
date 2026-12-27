@@ -3,7 +3,7 @@ import struct
 
 
 class Symbol:
-    __slots__ = ("name", "value", "section", "type", "cls")
+    __slots__ = ("name", "value", "section", "type", "cls", "va")
 
 
 class Object:

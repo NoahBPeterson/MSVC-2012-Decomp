@@ -54,6 +54,19 @@ class Names:
 
     def check(self, obj, sym, addend, target, depth=0):
         """None when the reference is right, else what is wrong with it."""
+        wrong = self.reference(obj, sym, addend, target, depth)
+        return None if wrong and not depth and self.in_front(obj, sym, addend, target) else wrong
+
+    def in_front(self, obj, sym, addend, target):
+        """`table[opcode - 1357]` uses an address in front of the table. An object file says which table is meant; a linked file
+        has the address alone, and what happens to stand there is something else. It is right when a table with a public name
+        comes after it, as far away as in the original."""
+        va = getattr(sym, "va", None)
+        if va is None or target in self.im.by_va or addend < 16 and not sym.name.endswith("_here"):
+            return False       # an object file; a call; or 16 bytes from a name on, the room it has in the linked file: that is meant
+        return any(self.where(name) == target + d for name, d in obj.following(va + addend))
+
+    def reference(self, obj, sym, addend, target, depth):
         im = self.im
         known = self.where(sym.name)
         if known is not None:
