@@ -58,7 +58,7 @@ struct AllocatorTls {
     char pad_f644[0x10];
     Tuple **tuples;                                 // 0xf654
 };
-__declspec(thread) AllocatorTls tls;
+__declspec(thread) AllocatorTls tls_0;
 
 char *getmem(unsigned pool, unsigned size);
 unsigned char SbvTestBit(tagBV *, unsigned long);
@@ -107,9 +107,9 @@ void NColHandleFolds(tagNCOLLIFETIME *life)
                     folded->end = position > folded->end ? position : folded->end;
                     last = range;
                 } else {
-                    for (Tuple *t = tls.tuples[position]->src; t; t = t->next)
+                    for (Tuple *t = tls_0.tuples[position]->src; t; t = t->next)
                         if (t->kind == KIND_REG)
-                            NColRemoveUse(&tls.candidates[t->sym->home->candidate], position);
+                            NColRemoveUse(&tls_0.candidates[t->sym->home->candidate], position);
                 }
                 use = use->next;
             } while (use);

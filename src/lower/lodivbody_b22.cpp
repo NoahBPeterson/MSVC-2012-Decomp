@@ -80,7 +80,7 @@ struct ThreadBlock {
     char field_0[8];
     ThreadState state;
 };
-__declspec(thread) ThreadBlock tls_block;
+__declspec(thread) ThreadBlock tls_0;
 
 extern TupleType g_103fa7ac;
 extern TupleType g_103fa7b0;
@@ -128,9 +128,9 @@ static __forceinline bool HasOneBit(__int64 value)
     return lower == 0;
 }
 static __forceinline __int64 ValueOf(Tuple *t) { __int64 value = t->value; __assume(t != 0); return value; }
-static __forceinline ThreadState *State() { ThreadState *state = &tls_block.state; __assume(state != 0); return state; }
-static __forceinline tagSYM *Register(int number) { return &tls_block.state.regTable[number]; }
-static __forceinline unsigned long PhysicalLine(Tuple *t) { return LinVirtualToPhysicalLine(t->line + tls_block.state.firstLine); }
+static __forceinline ThreadState *State() { ThreadState *state = &tls_0.state; __assume(state != 0); return state; }
+static __forceinline tagSYM *Register(int number) { return &tls_0.state.regTable[number]; }
+static __forceinline unsigned long PhysicalLine(Tuple *t) { return LinVirtualToPhysicalLine(t->line + tls_0.state.firstLine); }
 
 // The float case stands last: the original keeps its rare blocks in this order, and the constant 1 gets its registers from it.
 // @ 0x1014db90 forced 0,1,11,2,13,14,27,21,22,23,37,38,39,40,47,48,4,5,6,7,41,46,3,8,17,18,19,20,9,10,28,15/12,24,31,42,43,32,25,35,44,36,33,45,34,26,29,30,16; speed off; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; frame align pad; counts entry=100000 fill; reg t995 ebx; reg _size$1#4 ecx; reg s1278 edx; reg _dividend$1#4 edx; order 15 36 < 34; order 15 71 < 65; order 19 12 < 11; order 19 24 < 23
@@ -142,18 +142,18 @@ int __fastcall LoDivBody(Tuple *t, Tuple **out)
     if ((1 << base) & 0x1e) {
         if (divisor->kind == 7 && divisor->value == 0) {
             if (t->opcode == 0x534) {
-                if (!(t->field_26 & 1) || !SbvTestBit(tls_block.state.divideWarned, PhysicalLine(t))) {
+                if (!(t->field_26 & 1) || !SbvTestBit(tls_0.state.divideWarned, PhysicalLine(t))) {
                     warning(3, 0x2d3);
-                    SbvSetBit(tls_block.state.divideWarned, PhysicalLine(t));
+                    SbvSetBit(tls_0.state.divideWarned, PhysicalLine(t));
                 }
             } else {
-                if (!(t->field_26 & 1) || !SbvTestBit(tls_block.state.moduloWarned, PhysicalLine(t))) {
+                if (!(t->field_26 & 1) || !SbvTestBit(tls_0.state.moduloWarned, PhysicalLine(t))) {
                     warning(3, 0x2d4);
-                    SbvSetBit(tls_block.state.moduloWarned, PhysicalLine(t));
+                    SbvSetBit(tls_0.state.moduloWarned, PhysicalLine(t));
                 }
             }
         }
-        if (divisor->kind == 7 && (tls_block.state.field_dd08 || tls_block.state.field_1073c != 2)) {
+        if (divisor->kind == 7 && (tls_0.state.field_dd08 || tls_0.state.field_1073c != 2)) {
             __int64 value = ValueOf(divisor);
             if (value != 0 && value != -1 && our_abs64(value) > 0 && HasOneBit(value)) {
                 Tuple *lowered = LoDivOrRemByPow2(t);

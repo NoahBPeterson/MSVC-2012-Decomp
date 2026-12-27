@@ -88,7 +88,7 @@ struct DeadStoreTls {
     char pad_2[0xec84 - 0xec6c];
     tagBV *ec84;                    // 0xec84
 };
-__declspec(thread) DeadStoreTls ds_itf_tls;
+__declspec(thread) DeadStoreTls tls_0;
 
 // @ 0x101cc830 exact
 void __fastcall ItfCheckForDeadStorable(tagFUNC *func, tagBV *bv)
@@ -144,9 +144,9 @@ void __fastcall ItfCheckForDeadStorable(tagFUNC *func, tagBV *bv)
                                     continue;
                                 }
 
-                                if (pas < ds_itf_tls.ec68)
+                                if (pas < tls_0.ec68)
                                     return;
-                                if (pas >= ds_itf_tls.ec2c) {
+                                if (pas >= tls_0.ec2c) {
                                     if (ItfIsAggregatePasIndex(pas)) {
                                         int a, b;
                                         ItfCheckConservAggregatePasIndex(pas, &a, &b);
@@ -155,7 +155,7 @@ void __fastcall ItfCheckForDeadStorable(tagFUNC *func, tagBV *bv)
                                     } else {
                                         if (!SbvTestBit(bv, pas))
                                             return;
-                                        if (SbvTestBit(ds_itf_tls.ec84, pas))
+                                        if (SbvTestBit(tls_0.ec84, pas))
                                             return;
                                     }
                                 }

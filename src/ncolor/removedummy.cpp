@@ -24,7 +24,7 @@ struct AllocatorTls {
     char pad_0[0xf640];
     tagNCOLLIFETIME *candidates;
 };
-__declspec(thread) AllocatorTls tls;
+__declspec(thread) AllocatorTls tls_0;
 void NColRemoveFromTupList(tagNCOLTUPNUMLIST **, unsigned);
 void NColRemoveRegionUse(tagNCOLLIFETIME *, unsigned);
 
@@ -44,7 +44,7 @@ void NColRemoveDummyComponentUses(Tuple *def, Tuple *t, unsigned pos)
         }
         Tuple::RemoveSrc(def, match);
         if (pos) {
-            tagNCOLLIFETIME *life = &tls.candidates[id];
+            tagNCOLLIFETIME *life = &tls_0.candidates[id];
             NColRemoveFromTupList(&life->uses, pos);
             NColRemoveFromTupList(&life->otherUses, pos);
             if (life->regions)

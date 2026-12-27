@@ -87,7 +87,7 @@ struct AllocatorTls {
     unsigned *blockOf;                              // 0xf650, the number of the block a tuple is in
     Tuple **tuples;                                 // 0xf654, the tuple at a position
 };
-__declspec(thread) AllocatorTls tls;
+__declspec(thread) AllocatorTls tls_0;
 
 void NColCombineLifetimes(tagNCOLLIFETIME *, tagNCOLLIFETIME *);
 void NColTupRemove(Tuple *, unsigned, int);
@@ -159,7 +159,7 @@ __declspec(noinline) void NColRemoveFromTupList(tagNCOLTUPNUMLIST **link, unsign
 // src/ncolor/noload.cpp
 __declspec(noinline) int NColIsNoLoadDef(tagNCOLLIFETIME *life, unsigned position)
 {
-    Tuple *t = tls.tuples[position];
+    Tuple *t = tls_0.tuples[position];
     if (!(t->flags & TUPLE_IS_INSTR))
         return 0;
     tagSYM *sym = life->sym;
@@ -179,13 +179,13 @@ __declspec(noinline) int NColIsNoLoadDef(tagNCOLLIFETIME *life, unsigned positio
         return 1;
     if (life->field_2c && SbvTestBit(life->field_2c, position))
         return 1;
-    unsigned block = tls.blockOf[position];
-    if (SbvTestBit(tls.blockData[block].live, sym->candidate))
+    unsigned block = tls_0.blockOf[position];
+    if (SbvTestBit(tls_0.blockData[block].live, sym->candidate))
         return 0;
     for (tagNCOLTUPNUMLIST *def = life->defs; def; def = def->next) {
         if (def->position == position)
             break;
-        if (tls.blockOf[def->position] == block)
+        if (tls_0.blockOf[def->position] == block)
             return 0;
     }
     return 1;
@@ -196,7 +196,7 @@ __declspec(noinline) int NColIsNoLoadDef(tagNCOLLIFETIME *life, unsigned positio
 // @ 0x101a4af0 forced 0,1,2,3,4,5,6,7,8,9,10,12,11; prio t 8; reg sym$1 edx
 __declspec(noinline) int NColIgnoreSubsumptionPoint(tagNCOLLIFETIME *a, tagNCOLLIFETIME *b, unsigned position)
 {
-    Tuple *t = tls.tuples[position];
+    Tuple *t = tls_0.tuples[position];
     if (!NColMdIsCopyInstr(t))
         return 0;
     Tuple *dst = t->dst;
@@ -228,7 +228,7 @@ __declspec(noinline) int NColCandModifiedInLife(tagNCOLLIFETIME *a, tagNCOLLIFET
                 return 1;
             if (NColIgnoreSubsumptionPoint(a, b, position))
                 continue;
-            Tuple *t = tls.tuples[position];
+            Tuple *t = tls_0.tuples[position];
             if (!(t->flags & TUPLE_IS_INSTR) || !Tuple::FindSrcSym(t, b->sym))
                 return 1;
             if (range->next && range->next->start <= position + 1)
@@ -269,10 +269,10 @@ __declspec(noinline) int NColCandUsedInLife(tagNCOLLIFETIME *a, tagNCOLLIFETIME 
 void NColSubsumption(unsigned count)
 {
     for (unsigned i = 1; i <= count; ++i) {
-        tagNCOLLIFETIME *to = &tls.candidates[i];
+        tagNCOLLIFETIME *to = &tls_0.candidates[i];
         for (tagNCOLTUPNUMLIST *def = to->defs; def; def = def->next) {
             unsigned position = def->position;
-            Tuple *copy = tls.tuples[position];
+            Tuple *copy = tls_0.tuples[position];
             if (!IsCopyInstr(copy))
                 continue;
             // Both sides are whole registers: the destination a value of its own, the source at offset 0 of one.
@@ -281,7 +281,7 @@ void NColSubsumption(unsigned count)
             Tuple *src = copy->src;
             if (src->kind != KIND_REG || src->reg || src->sym->offset)
                 continue;
-            tagNCOLLIFETIME *from = &tls.candidates[src->sym->home->candidate];
+            tagNCOLLIFETIME *from = &tls_0.candidates[src->sym->home->candidate];
             if (to->registerClass != from->registerClass)
                 continue;
             if (NColCandModifiedInLife(to, from, position, 1))
@@ -293,7 +293,7 @@ void NColSubsumption(unsigned count)
                     continue;
                 if (NColCandUsedInLife(to, from))
                     continue;
-                if (tls.blockOf[from->defs->position] != tls.blockOf[position])
+                if (tls_0.blockOf[from->defs->position] != tls_0.blockOf[position])
                     continue;
             }
 
@@ -343,5 +343,5 @@ void NColSubsumption(unsigned count)
 // The other caller of NColCandModifiedInLife, cut down to its call: without it ignoreLast would always be 1 and go away.
 int NColCanRecalc(tagNCOLLIFETIME *life, unsigned position)
 {
-    return !NColCandModifiedInLife(life, &tls.candidates[life->sym->candidate], position, 0);
+    return !NColCandModifiedInLife(life, &tls_0.candidates[life->sym->candidate], position, 0);
 }

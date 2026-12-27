@@ -78,7 +78,7 @@ struct RegisterTls {
     char pad_0[0x113f4];
     tagSYM *volatile regs;  // 0x113f4; volatile: the original reads it again for the second operand
 };
-__declspec(thread) RegisterTls tls;
+__declspec(thread) RegisterTls tls_0;
 
 unsigned long MapOpcode(unsigned long op);
 void LoMakeCmpAdjacent(Tuple *a, Tuple *b);
@@ -102,7 +102,7 @@ static __forceinline __int64 ValueOf(Tuple *t) { __assume(t != 0); __int64 value
 static __forceinline Tuple *ReadNext(Tuple *p) { Tuple *next = p->next; __assume(p != 0); return next; }
 static __forceinline tagSYM *SymOf(Tuple *p) { __assume(p != 0); return p->sym; }
 // The physical register table entry the add-with-carry rewrite gives both operands.
-static __forceinline tagSYM *Reg353() { tagSYM *reg = &tls.regs[353]; __assume(reg != 0); return reg; }
+static __forceinline tagSYM *Reg353() { tagSYM *reg = &tls_0.regs[353]; __assume(reg != 0); return reg; }
 
 // The first source operand that shares storage with a symbol (src/tuple/findsrcsym.cpp). Its body stands here because
 // MscAddWithCarry keeps the symbol in edx over the calls in its loop: the link knows that this function leaves it alone.

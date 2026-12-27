@@ -97,7 +97,7 @@ struct ThreadState {
     int realConstants;                              // 0x116a8: real constants other than zero seen
 };
 struct ThreadBlock { char field_0[8]; ThreadState state; };
-__declspec(thread) ThreadBlock tls_block;
+__declspec(thread) ThreadBlock tls_0;
 
 extern s_realt Flzero;
 
@@ -168,14 +168,14 @@ int __fastcall LoSpecialDivRem(Tuple *t)
         }
         if (again == TyInt) {
             Tuple *src = t->src;
-            if (IsIntConst(Divisor(src)) && (tls_block.state.field_dd08 || tls_block.state.field_1073c != 2) &&
+            if (IsIntConst(Divisor(src)) && (tls_0.state.field_dd08 || tls_0.state.field_1073c != 2) &&
                 our_abs64(Read_value(Divisor(src))) == 2)
                 return 1;
         }
         return 0;
     }
     case 0x535:
-        return (tls_block.state.field_dd08 || tls_block.state.field_1073c != 2) && t->type.IsBase(TyInt) &&
+        return (tls_0.state.field_dd08 || tls_0.state.field_1073c != 2) && t->type.IsBase(TyInt) &&
                IsByTwo(t->src);
     }
     return 0;
@@ -183,7 +183,7 @@ int __fastcall LoSpecialDivRem(Tuple *t)
 
 // Kinds 1 and 2 are the operands that have a symbol.
 static __forceinline bool HasSymbol(Tuple *t) { return ((1 << t->kind) & 6) != 0; }
-static __forceinline ThreadState *State() { ThreadState *state = &tls_block.state; __assume(state != 0); return state; }
+static __forceinline ThreadState *State() { ThreadState *state = &tls_0.state; __assume(state != 0); return state; }
 
 // A move of a real that only copies memory is done with integers of the same size.
 // @ 0x1014dfb0 forced 0,1,2,10,25,26,11,12,13,18,20,21,22,3,4,5,8,9,6,7,14,15,17,19,16/23,24; frame align pad; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3

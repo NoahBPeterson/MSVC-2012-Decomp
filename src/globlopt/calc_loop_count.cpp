@@ -87,7 +87,7 @@ struct ThreadBlock {
     unsigned char field_0[8];
     ThreadState state;              // 0x08
 };
-__declspec(thread) ThreadBlock tls_block;
+__declspec(thread) ThreadBlock tls_0;
 
 static __forceinline int IsNumber(TupleType type)
 {
@@ -165,7 +165,7 @@ unsigned char LoptCalcLoopCount(tagLOOP *loop, tagFUNC *func)
                         } else {
                             loop->count = Tuple::UseLeaf(count);
                             if (((unsigned short)iv->type.bits & 0xfff) < 8 && LoptConsistentTypes(iv) && !mayWrap) {
-                                ThreadState *state = &tls_block.state;
+                                ThreadState *state = &tls_0.state;
                                 __assume(state != 0);
                                 SbvSetBit(state->countedIVs, iv->sym->key);
                             }
@@ -182,7 +182,7 @@ unsigned char LoptCalcLoopCount(tagLOOP *loop, tagFUNC *func)
         loop->compare = compare;
     } else {
         Tuple::Remove(compare, 0);
-        if (tls_block.state.pogoMode)
+        if (tls_0.state.pogoMode)
             PogoTupCondToUncondBranch(branch, 0);
         Tuple::RemoveBranch(branch);
         GoptDeleteFlowArc(last, first, func, 0);

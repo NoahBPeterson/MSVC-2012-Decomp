@@ -71,7 +71,7 @@ struct FullThreadBlock {
     char pad_0[8];
     CreateThreadState state;
 };
-__declspec(thread) FullThreadBlock tls_block;
+__declspec(thread) FullThreadBlock tls_0;
 
 extern const int RegClass[];
 void __fastcall ColRemoveGlobregFromHashTable(tagSYM *sym, int flag);
@@ -96,21 +96,21 @@ static __forceinline void BvFreePbvInline(tagBV *bv)
     if (bv) {
         SbvFreeList(bv);
         int pool = bv->pool;
-        bv->head = tls_block.state.bvFreeLists[pool];
-        tls_block.state.bvFreeLists[pool] = bv;
+        bv->head = tls_0.state.bvFreeLists[pool];
+        tls_0.state.bvFreeLists[pool] = bv;
     }
 }
 
 // @ 0x100e18c0 forced 0,1,8,9,2,4,5,6,7,25,26,27,10,24,11,23,12,13,14,15,16,17,18,19,20,21,22/3
 void __fastcall CreateGlobregs(tagSYM **result)
 {
-    char *state = (char *)&tls_block.state;
+    char *state = (char *)&tls_0.state;
     for (unsigned off = offsetof(CreateThreadState, immedHash);
-         off < offsetof(CreateThreadState, immedHash) + sizeof(tls_block.state.immedHash);
+         off < offsetof(CreateThreadState, immedHash) + sizeof(tls_0.state.immedHash);
          off += sizeof(ImmedHashNode *)) {
         for (ImmedHashNode *node = *(ImmedHashNode **)(state + off); node; node = node->next) {
             tagSYM *sym = node->sym;
-            if (tls_block.state.pogoMode == 2 && sym->kind != 0xd)
+            if (tls_0.state.pogoMode == 2 && sym->kind != 0xd)
                 continue;
             SymGrInfo *grInfo = (SymGrInfo *)sym->info;
             if (grInfo->field_14 < 1) {
@@ -118,12 +118,12 @@ void __fastcall CreateGlobregs(tagSYM **result)
                 int cls = RegClass[(*glob->typePtr >> 12) & 0x1f];
                 grInfo->globreg = 0;
                 ColRemoveGlobregFromHashTable(glob, 0);
-                SbvClrBit(tls_block.state.regSets[cls], glob->bit);
+                SbvClrBit(tls_0.state.regSets[cls], glob->bit);
             }
         }
     }
 
-    for (SymChunk *chunk = tls_block.state.symTable->head; chunk; chunk = chunk->next) {
+    for (SymChunk *chunk = tls_0.state.symTable->head; chunk; chunk = chunk->next) {
         for (tagSYM *sym = (tagSYM *)((char *)chunk + 0xc); sym < chunk->end; sym = (tagSYM *)((char *)sym + 0x64)) {
             if (sym->kind == 0x10)
                 continue;
