@@ -10,7 +10,7 @@ mod/current.cpp  ?ModSaveLtcgModule@@YIXXZ  100f7820  0,2/1
 mod/savant_b148.cpp  ?ModNew@@YIPAUtagMOD@@PAGH@Z  100f7f00  0,2,3,5,6,8,1,7/4
 mod/pch_data.cpp  ?ModGetPchData@@YIPAUtagILMAP@@PAUtagMOD@@@Z  100fb190  0,2,3,5,1,4; frame align pad
 mod/modreleasepchs.cpp  ?ModReleasePchs@@YIXXZ  100fb370  0,9,10,22,11,21,12,14,15,17,18,19,20,16,1,2,3,5,6,8,4,7/13
-mod/subq_100fdad0.cpp  ?ModSetModuleFlags@@YIXPAUtagMOD@@@Z  100fdad0  swap 342; swap 345; swap 360; swap 380; swap 383; swap 386
+mod/subq_100fdad0.cpp  ?ModSetModuleFlags@@YIXPAUtagMOD@@@Z  100fdad0  swap 360; swap 380; swap 383; swap 386
 mod/hash.cpp  ?ModHashFileName@@YIKPAG@Z  100ff890  0,2,3,4,6,7,1,5
 mod/replaced_symbols.cpp  ?ModMarkSymKeyListAsReferenced@@YIXPAUtagSYMKEYLIST@@@Z  10114ed0  0,1,2,3,9,10,11,4,5/6,7,8; shrinkwrap off
 mod/modmarkextentryreferenced.cpp  ?ModMarkExtEntryReferenced@@YIXPAUtagSYMBOL@@H@Z  10115e80  0,9,10,11,12,14,22,15,17,18,19,21,23,16,20/1,2,3,4,5,6,7,8,13; conv ?ModMarkSymAsReferenced@@YIHPAUtagSYMBOL@@H@Z dead=1; frame align on

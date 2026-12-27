@@ -4,8 +4,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "mainmod.h"
 
-struct tagMOD;
 struct tagSYMBOL {
     char field_0[0x18];
     int field_18;           // 0x18
@@ -30,11 +30,6 @@ struct PchHeader {
     char field_44[0x14];
 };
 
-struct PchInfo {
-    char field_0[0x14];
-    unsigned short *name;   // 0x14
-};
-
 class ValidateNoWorkerWrite;
 class NoValidation;
 template <class T, class V> class AccessControlled {
@@ -44,14 +39,8 @@ public:
 extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> Basename;
 extern AccessControlled<int, ValidateNoWorkerWrite> ECoff;
 extern AccessControlled<int, NoValidation> IsCorModule;
-extern tagMOD MainMod;
-extern int g_103e7760;                         // the option bits
-struct ModuleFlags394;
-extern ModuleFlags394 g_103e775c;
-extern unsigned g_103e771c;
 struct CilSection;
 extern AccessControlled<CilSection *, ValidateNoWorkerWrite> g_103e7f90;                       // the section of the metadata
-extern PchInfo *g_103e7678;
 
 void *p2malloc(unsigned size);
 unsigned short *p2wcsdup(const unsigned short *s);
@@ -97,14 +86,14 @@ void LtcgCilToObj(int count, unsigned short **names)
     ECoff.value = 0;
     ilmap_open(Basename.value, (unsigned short *)L"gl", &map);
     read_gloil_header(&map);
-    if (g_103e7760 & 0x10) {
+    if (MainMod.flags398 & 0x10) {
         tagILMAP *pch = ModGetPchData(&MainMod);
         pch->cursor = pch->start;
         PchHeader header;
         nread(pch, sizeof(header), (char *)&header);
         pchSize = header.field_40 + header.field_30 + header.field_28 + header.field_34 + header.field_2c +
                   header.field_38;
-        pchName = p2wcsdup(g_103e7678->name);
+        pchName = p2wcsdup(MainMod.precompiledHeader->name);
         ModReleasePchs();
     }
     ilmap_close(&map);
@@ -141,17 +130,17 @@ void LtcgCilToObj(int count, unsigned short **names)
     PutFile(Basename.value, L"ex", "ex", 0);
     PutFile(Basename.value, L"sy", "sy", 0);
     g_103e7f90.value = 0;
-    if (((g_103e7760 & 8) && (int)g_103e7760 >= 0) || IsCorModule.value) {
+    if (((MainMod.flags398 & 8) && MainMod.flags398 >= 0) || IsCorModule.value) {
         _iobuf *file = il_file(Basename.value, (unsigned short *)L"md", (unsigned short *)L"rb");
         g_103e7f90.value = (CilSection *)(CilToObj(file, "md", 0));
         fclose(file);
     }
-    if (((unsigned &)g_103e775c & 0x1000) || g_103e771c) {
+    if ((MainMod.flags394 & 0x1000) || MainMod.field_354) {
         symbol = PutFile(Basename.value, L"db", "db", 0);
         PutByte(0xf);
         symbol->field_18++;
     }
-    if (g_103e7760 & 0x10) {
+    if (MainMod.flags398 & 0x10) {
         PutFile(pchName, L"", "pch", pchSize);
         ModReleasePchs();
         free(pchName);

@@ -1,11 +1,12 @@
 // Lowering: whether an instruction's destination has to be a register.
 #include "fleet/lower_main.h"
+#include "operandrules.h"
 
 // @ 0x101aab60 forced 0,1,13,15,2,7,8,5,6,9,10,11,12,14/3,4
 unsigned char __fastcall LoMdDstMustBeReg(Tuple *t, Tuple *other, int arg)
 {
     unsigned op = t->opcode;
-    int cls = g_10006909[op * 11];
+    int cls = g_10006908[op].destination;
     switch (cls) {
     case 0:
         return 1;

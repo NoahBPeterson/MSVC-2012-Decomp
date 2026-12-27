@@ -30,7 +30,9 @@ struct tagCILMETASCOPE {
     _IMAGE_SECTION_HEADER *sections;
 };
 struct tagMOD {
-    char field_0[0x2f4];
+    tagMOD *next;
+    void *name;
+    char field_8[0x2f4 - 8];
     tagCILMETASCOPE scope;
     char field_300[0x48];
     int language;
@@ -140,7 +142,7 @@ public:
     TupleType(TyBaseType type, Word size) { Init(type, size, DefaultAlign); }
 };
 
-extern unsigned g_103e73cc;
+extern tagMOD MainMod;
 int IMetaExtractLanguage(tagCILMETASCOPE *);
 void IMetaEnumerateDefdMethods(tagCILMETASCOPE *, Dword, int);
 void MSILCreateGlobalVars(tagMOD *);
@@ -311,7 +313,7 @@ void __fastcall MSILInit(tagMOD *mod, Word *filename, tagSYMBOL **syms, Word cou
 
     TupleType integer(IntegerType, 8);
     tlsContext.pointerType = integer.bits;
-    ((unsigned &)tlsContext.tls_dcc4) = g_103e73cc;
+    ((unsigned &)tlsContext.tls_dcc4) = (unsigned)MainMod.name;
     mod->language = IMetaExtractLanguage(scope);
     tlsContext.noConsts = 1;
     IMetaEnumerateDefdMethods(scope, entry, count);

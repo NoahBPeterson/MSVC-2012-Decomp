@@ -2,12 +2,7 @@
 #include "internal.h"
 #include "context.h"
 
-struct tagINTR_INFO {
-    unsigned flags;                         // 0x200000: leaf-PAS merge, 2: the other table
-    char pad[0x14];
-};
-extern const tagINTR_INFO Intrin_attrs[];
-extern const tagINTR_INFO g_102e767c[];
+#include "intrinfo.h"
 
 static __forceinline int needLeafPasMergeFlag()
 {
@@ -23,7 +18,7 @@ int __fastcall ItfInstrNeedLeafPasIndexMerging(Tuple *t)
     int result = 0;
     if ((kind == 0xe && needLeafPasMergeFlag()) ||
         (kind == 0x12 &&
-         ((Intrin_attrs[t->intrinNum].flags & 0x200000) | (g_102e767c[t->intrinNum].flags & 2))))
+         (Intrin_attrs[t->intrinNum].flags & 0x200200000)))
         result = 1;
     return result;
 }

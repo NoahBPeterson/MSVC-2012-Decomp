@@ -3,10 +3,11 @@
 struct tagMOD {
     char field_0[0x394];
     unsigned flags;
+    int flags398;
 };
 struct DiffSizeNode;
 
-extern int g_103e7760;
+extern tagMOD MainMod;
 enum tagMEMPOOL { POOL_DIFFERENT_SIZE = 0x11 };
 void freemem(tagMEMPOOL);
 void LtcgWarnAboutDifferentSizeSymbols();
@@ -63,7 +64,7 @@ void LtcgBuildSegments()
 // @ 0x101ad8c0 forced 0,1,3,5,7,8,2,4,6
 unsigned long LtcgGetCilObjHeaderSize()
 {
-    int flags = g_103e7760;
+    int flags = MainMod.flags398;
     int version = (flags & 2) || ((flags & 8) && flags >= 0) ? 2 : 1;
     switch (version) {
     case 1: return 0x20;

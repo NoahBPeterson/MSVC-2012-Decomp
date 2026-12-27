@@ -83,7 +83,6 @@ extern unsigned long __tls_index;
 
 extern TupleType g_103fa7b8;
 extern TupleType g_103fa6fc;
-extern signed char g_10006909[];
 extern const long long Opcode_dope[];
 extern const unsigned char TupCCUnsigned[];
 extern int g_100068e8[];

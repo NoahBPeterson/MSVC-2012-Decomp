@@ -1,6 +1,7 @@
 // The setcc form of a ?: (question.obj): its cost, or the code: the flag as 0 or 1, then arithmetic that makes the two
 // values of it.
 #include "context.h"
+#include "patterns.h"
 struct tagSYM;
 class Tuple;
 
@@ -51,16 +52,6 @@ struct tagSYM {
 };
 
 // Costs; the second of each pair is for forSpeed == 0.
-extern const unsigned char g_10006114[][2];         // the instructions of each pattern
-extern const unsigned char g_1000613a[2];           // a constant or a register to load
-extern const unsigned char g_1000613c[2];           // the same for a byte
-extern const unsigned char g_1000614a[2];           // the constant 0
-extern const unsigned long g_10012710[];            // the opcode a pattern ends with
-struct PatternChoice {
-    unsigned short pattern;
-    unsigned short exchange;
-};
-extern const PatternChoice g_100126d0[4][4];            // the pattern of two values from -1 to 2
 extern const unsigned char TupCCUnsigned[];
 extern const unsigned char TupCCInverse[];
 extern const int TupCCEncode[];
@@ -81,7 +72,7 @@ static __forceinline CContext *State()
 // The column of the cost tables; the original asks again for every table.
 static __forceinline int ForSize() { return State()->favorSpeed == 0; }
 
-// @ 0x10045940 forced 0,12,1,2,3,4,5,6,22,23,24,25,28,29,30,31,32,17,18,19,13,14,15,16,20,21,11,50,51,69,70,35,49,37,39,40,41,42,43,71,78,79,46,47,48,33,60,34,110,7,8,9,10,52,53,54,55,56,81,82,83,86,87,88,89,90,91,92,77,26,27,84,59,36,38,63,64,65,66,67,107,68,57,61,104,74,75,76,62,45,58,44/102,103,105,106,111,112,113,114,115,116,117,118,119,120,80,93,94,95,96,108,97,98,99,100,109,101,85,72,73; frame align on; counts entry=1000 @17=1 @18=3 @21=1 @22=3 @25=1 @26=3 @29=1 @30=3 @33=1 @34=3 @37=1 @38=3 @41=3 @42=1 @49=3 @50=1 @57=99 @58=1 @61=1 @62=0 @65=99 @66=1 @69=1 @70=0 @73=1 @74=9 @77=1 @78=9 @101=0 @102=1 @121=1 @122=9 @125=9 @126=1 @141=1 @142=3 @165=1 @166=3 @177=1 @178=0 @285=1 @286=9 fill; speed off; reg _condition$1 esi; reg _a$1 edi; reg t1139 ecx; reg _a$1#3 eax
+// @ 0x10045940 forced 0,12,1,2,3,4,5,6,22,23,24,25,28,29,30,31,32,17,18,19,13,14,15,16,20,21,11,50,51,69,70,35,49,37,39,40,41,42,43,71,78,79,46,47,48,33,60,34,110,7,8,9,10,52,53,54,55,56,81,82,83,86,87,88,89,90,91,92,77,26,27,84,59,36,38,63,64,65,66,67,107,68,57,61,104,74,75,76,62,45,58,44/102,103,105,106,111,112,113,114,115,116,117,118,119,120,80,93,94,95,96,108,97,98,99,100,109,101,85,72,73; frame align on; counts entry=1000 @17=1 @18=3 @21=1 @22=3 @25=1 @26=3 @29=1 @30=3 @33=1 @34=3 @37=1 @38=3 @41=3 @42=1 @49=3 @50=1 @57=99 @58=1 @61=1 @62=0 @65=99 @66=1 @69=1 @70=0 @73=1 @74=9 @77=1 @78=9 @101=0 @102=1 @121=1 @122=9 @125=9 @126=1 @141=1 @142=3 @165=1 @166=3 @177=1 @178=0 @285=1 @286=9 fill; speed off; reg _condition$1 esi; reg _a$1 edi; reg t1171 ecx; reg _a$1#3 eax
 Tuple *QuesTrySetCCPattern(Tuple *t, unsigned *cost, int emit)
 {
     Tuple *condition = t->src;
@@ -149,14 +140,14 @@ Tuple *QuesTrySetCCPattern(Tuple *t, unsigned *cost, int emit)
     if (!emit) {
         unsigned total = g_10006114[pattern][ForSize()];
         if (pattern == 0x18)
-            total += (g_1000613a[ForSize()] - g_1000613c[ForSize()]) * (isByte == 0);
+            total += (g_10006114[PIECE_LOAD][ForSize()] - g_10006114[PIECE_LOAD_BYTE][ForSize()]) * (isByte == 0);
         else
-            total += isByte ? 0 : g_1000614a[ForSize()];
+            total += isByte ? 0 : g_10006114[PIECE_ZERO][ForSize()];
         if (ForSize() && a->kind == 7 && a->value != 0 && b->kind == 7 && b->value != 0 && type.Size() >= 4) {
             if (pattern >= 1 && pattern <= 4)
                 total -= type.Size();
             if (type.Size() == 8 && g_10012710[pattern] == 3)
-                total += g_1000613a[ForSize()];
+                total += g_10006114[PIECE_LOAD][ForSize()];
         }
         *cost = total;
         return 0;

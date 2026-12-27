@@ -1,6 +1,7 @@
 // @ 0x10151710 forced 0,1,2,3,4,5,15,20,8,6,11,12,13,14~/7,9,10,16,17,18,19; frame align pad; conv ?MakeUserAddr@Tuple@@SIPAV1@PAUtagSYMBOL@@@Z align
 // Changes a floating-point intrinsic tuple into a call of its library function:
 // picks the library name by intrinsic number and lowers the new call.
+#include "omp_helpers.h"
 
 struct tagSYMBOL;
 class Tuple {
@@ -32,7 +33,7 @@ struct tagINTR_INFO {
 };
 
 extern const tagINTR_INFO Intrin_attrs[];
-extern const char *g_1001cd00, *g_1001cd18;
+extern const tagOMPHELPER OmpHelperArray[OMPH_COUNT];
 
 tagSYMBOL *__fastcall libentry(const char *name, int, unsigned long);
 Tuple *__fastcall LoLowerCall(Tuple *t);
@@ -63,10 +64,10 @@ Tuple *__fastcall CgiChangeToCall(Tuple *t)
         name = "wcslen";
         break;
     case 0x5fd:
-        name = g_1001cd18;
+        name = OmpHelperArray[OMPH_FORK].name;
         break;
     case 0xbb2:
-        name = g_1001cd00;
+        name = OmpHelperArray[OMPH_FLUSH].name;
         break;
     default:
         name = Intrin_attrs[t->intrinNum].name;
