@@ -9,8 +9,9 @@ front end understood into x64 instructions. It picks the registers, orders the i
 places the blocks. If you are matching a program that was built with this compiler and a function will not come out
 right, the reason is in here.
 
-**State:** just started. A handful of functions are done; the tools work. [`docs/PLAN.md`](docs/PLAN.md) says what
-comes first and how far this can realistically go.
+**State:** 10,052 of the 10,053 functions are done; the last one, `RdrFunction`, is nearly there. All of them link into a
+`c2.dll` that is the original's, byte for byte, but for its build stamps and signature, and that compiles programs. Some of
+its data is still taken from the original: [`docs/whole.md`](docs/whole.md) has the numbers and says what is left.
 
 **Nothing from Microsoft is in this repository**: no binaries, no headers, no listings. `tools/setup.py` fetches the
 compiler and the DLL from Microsoft's own download server and checks them. `data/functions.csv` holds names, addresses

@@ -140,8 +140,9 @@ def vs_root(x):
     sys.exit("the unpacked installers have no Microsoft Visual Studio 11.0 folder with VC/bin/cl.exe in %s" % x)
 
 
-def unpack(img, tmp):
-    for pkg in PACKAGES:
+def fetch(img, tmp, packages):
+    """Download these packages and unpack them. Returns the folder they are in, tmp/x."""
+    for pkg in packages:
         d = os.path.join(tmp, *pkg.split("/"))         # msiexec opens no path with a forward slash in it
         os.makedirs(d)
         entries = img.listdir(img.find(pkg))
@@ -166,7 +167,11 @@ def unpack(img, tmp):
         else:
             subprocess.run(["msiextract", "-C", os.path.join(tmp, "x"), msi[0]], cwd=d, check=True, timeout=600,
                            stdout=subprocess.DEVNULL)
-    vs = vs_root(os.path.join(tmp, "x"))
+    return os.path.join(tmp, "x")
+
+
+def unpack(img, tmp):
+    vs = vs_root(fetch(img, tmp, PACKAGES))
     out = os.path.join(tmp, "out")
     os.makedirs(os.path.join(out, "vc11", "bin", "1033"))
     os.makedirs(os.path.join(out, "target"))

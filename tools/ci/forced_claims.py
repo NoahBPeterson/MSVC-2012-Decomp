@@ -12,7 +12,7 @@ import build, markers
 
 def claims(base=None, changed=()):
     marks = markers.read()[0]
-    full = {int(k, 16): v for k, v in json.load(open(base)).items()} if base else {}
+    full = {int(k, 16): v for k, v in json.load(open(base)).items() if k != "data"} if base else {}
     heads = {p.lower() for p in changed if not p.endswith((".cpp", ".c", ".txt"))}
     hit = {}
 

@@ -67,7 +67,7 @@ After 10 honest tries, stop. Leave the function in `src/` as `open` with a note 
 word for the cause: `regalloc:`, `schedule:`, `frame:`, `inline:`, `layout:`, `type:` or `other:`; or `partial:` when the
 body is not the whole function yet (it then goes to `partial.txt`). Run `check.py --record` on it so the marker
 also says how close it is. A pull request that only adds or improves notes is welcome. A pull request that changes code
-needs at least one new match, or an open function that came measurably closer (*Closer counts*).
+needs at least one new match, a new table (*Data*), or an open function that came measurably closer (*Closer counts*).
 
 ### Closer counts
 
@@ -243,6 +243,27 @@ uv run tools/c2force.py --c2 17.00-x86 test.cpp --func f --force spill:x --run d
 `--run` links the plain and the forced version with a driver and compares what they print (`-`: the file has its own
 `main`). `--asm-vs FILE` compares with a disassembly, `--write-directives FILE` saves the lines that applied, and
 `--directives FILE` reads them back.
+
+## Data
+
+The functions are nearly all done; the tables they read are not. `python3 tools/whole.py --rest` lists the ones no source
+defines yet, the largest first, and [`docs/whole.md`](docs/whole.md) says how the whole program is linked and what of it is still borrowed.
+
+A table is written like a function, with a marker above the whole definition:
+
+```cpp
+// @ 0x10012788 data
+const tagOPSCHEDINFO OpSchedInfoK8[OPCODE_COUNT] = { ... };
+```
+
+* `python3 tools/check.py 0x10012788` compares its contents and every address in it. The gate does the same for each `data`
+  marker. A new table is enough for a pull request. For how to claim tables, put their addresses on the claim line like those of functions.
+* Use the public name, or a name with the address (`g_10006908`). A `const` table needs an `extern` declaration in front, or the
+  compiler keeps its name to the file.
+* **Say what the numbers mean.** A row is a structure with named fields, flags have enumerators, and a comment names what the row is
+  about: `src/opcodes/` is an example. What the fields are for is in the functions that read them. A list of bare numbers
+  is not accepted. Leave a value whose meaning you do not know as a number, and do not guess a name.
+* Strings come with the table that points at them. A variable that a start-up function fills needs that function's marker, as before.
 
 ## How names are checked
 
