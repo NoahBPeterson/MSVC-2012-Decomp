@@ -178,22 +178,22 @@ def build(path, ltcg=None, extra=()):
     return coff.Object(obj)
 
 
-STUBS = 4                            # part of the cache key: change it with what _stub() writes
+STUBS = 6                            # part of the cache key: change it with what _stub() writes
 
 
 def _stub(path, names):
     """An object that defines each name as 16 bytes of its own, so that a link with missing pieces still says which
-    name every reference meant. An array (`extern T name[]`) gets 256 bytes behind all the others, so that its later
-    entries are not taken for the next name. A thread-local variable `tls_1a0` stands at that offset of a section of its
-    own: the code holds the offset from the start of the section, whatever other names the file has. So does tlsContext,
-    the structure that all of them are members of."""
+    name every reference meant. An array (`extern T name[]`) or a structure gets 4,096 bytes behind all the others, so that
+    its later entries or members are not taken for the next name. A thread-local variable `tls_1a0` stands at that offset
+    of a section of its own: the code holds the offset from the start of the section, whatever other names the file has.
+    So does tlsContext, the structure that all of them are members of."""
     threads = {n: int(m.group(1), 16) for n in names for m in [re.match(r"\?tls_([0-9a-f]{1,8})@@3", n)] if m}
     threads.update({n: 8 for n in names if n == "?tlsContext@@3UCContext@@A"})       # where the original has it
     plain = [n for n in names if n not in threads]
-    arrays = [n for n in plain if re.match(r"\?\w+@@3[PQ][AB]", n)]
+    large = [n for n in plain if re.match(r"\?\w+@@3(?:[PQ][AB]|[UV]\w)", n)]
     place = {n: 16 * i for i, n in enumerate(plain)}
-    place.update({n: 16 * len(plain) + 256 * i for i, n in enumerate(arrays)})
-    data = (b"\xc3" + b"\xcc" * 15) * (len(plain) + 16 * len(arrays) or 1)
+    place.update({n: 16 * len(plain) + 4096 * i for i, n in enumerate(large)})
+    data = (b"\xc3" + b"\xcc" * 15) * (len(plain) + 256 * len(large) or 1)
     strings, syms = b"", b""
     for n in names:
         syms += struct.pack("<IIIhHBB", 0, 4 + len(strings), threads.get(n, place.get(n)), 2 if n in threads else 1, 0x20, 2, 0)
