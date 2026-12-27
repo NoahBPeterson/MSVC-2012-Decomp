@@ -5,10 +5,12 @@ proven. State of `src/optimize/subq_100aca70.cpp` with `lines.txt` forced, built
 
 | blocks with the original's instructions | also its registers and stack slots | bytes |
 |---|---|---|
-| 469 of 473 | 470 | 8577 of 8,555 |
+| 472 of 473 | 473 | 8599 of 8,555 |
 
 A block is what stands between two jump targets or jumps of the original. Both flow graphs are walked in step from the
-entry, so block order and copied endings do not count.
+entry, so block order and copied endings do not count. The two block numbers come from two walks, one that ignores
+registers and one that uses them to choose between two copies of a block. They can pair a copied ending differently, so
+the second number can be the greater one. It does not mean that a block has the registers without the instructions.
 
 ## The lines
 
@@ -16,13 +18,20 @@ entry, so block order and copied endings do not count.
   files (those of them that compile alone) with `/O1`, `/O2`, `/Od` and `/O2 /GL`: 476,568 calls. Chosen, not measured:
   one run more for each of 104 edges of the hot piece that never ran, no runs in the cold piece (the measured flow entered
   it 4 times), 16 runs more through the test of `MaxIntSize` in the shift case (0x100ae2da, never run: with even odds it
-  loses its jump), and the two branches of `MaxIntSize` where our code has them without a jump. `v@1` and `vflags` are the
+  loses its jump), and the two branches of `MaxIntSize` where our code has them without a jump. One measured number was
+  lowered by hand: the block at 0x100adc40, which reads the condition's question, has 60 runs less than measured (636 for
+  696, taken from the operands that are no question and from the arm where the inner tree is no compare). The allocator
+  weighs a block by coarse steps of the hottest count, and with 696 it gives up another register at 0x100adccc. `v@1` and `vflags` are the
   values the two `switch`es with peeled cases saw.
   `bi@N.0=0:0:0` marks a loop that the original tests at its head only (it jumps back to one test).
 * `frame`: the original aligns its stack (`and esp, -8`).
 * `cse`: the address of the inner type in `CanSkipConvert` is not kept in a register of its own.
-* `prio`, `reg`: 16 lines that put values into the original's registers. The names `t1234` and the numbers `#k` fit this
-  text only.
+* `reg`: 13 lines: a register for one web of a value.
+* `prio`: 3 lines: the place of a web in the order of colouring, all of them last: the constant 1, the parameter `parent` and one temporary.
+* `order`: 2 lines: two instructions of one block the other way round.
+* `tailmerge`: 3 lines: two equal endings are not joined (off) or joined (on).
+* `codemotion`: 2 lines: a small join stays where it is (off) or is copied over the jump to it (on).
+  The names `t1234` and the numbers `#k` fit this text only. There is no other kind of line.
 * `layout`: the block order, by block number. It fits this text only.
 
 A recursive call at the end becomes a jump under a profile only when the call itself has a count (`@ID=n`).
@@ -35,5 +44,5 @@ The body of `_FMdiv` is a stand-in (the real one, src/fmath/real.cpp, writes the
 Blocks that differ:
 
 ```
-100ad272 100add1f 100add22 100ae0ca
+100ad272
 ```
