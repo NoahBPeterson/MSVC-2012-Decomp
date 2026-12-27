@@ -5,7 +5,7 @@ proven. State of `src/optimize/subq_100aca70.cpp` with `lines.txt` forced, built
 
 | blocks with the original's instructions | also its registers and stack slots | bytes |
 |---|---|---|
-| 473 of 473 | 473 | 8551 of 8,555 |
+| 473 of 473 | 473 | 8555 of 8,555 |
 
 A block is what stands between two jump targets or jumps of the original. Both flow graphs are walked in step from the
 entry, so block order and copied endings do not count. The two block numbers come from two walks, one that ignores
@@ -35,7 +35,7 @@ the second number can be the greater one. It does not mean that a block has the 
 * `reg`: 13 lines: a register for one web of a value.
 * `prio`: 3 lines: the place of a web in the order of colouring, all of them last: the constant 1, the parameter `parent` and one temporary.
 * `tailmerge`: 3 lines: two equal endings are not joined (off) or joined (on).
-* `codemotion`: 4 lines: a small join stays where it is (off) or is copied over the jump to it (on).
+* `codemotion`: 3 lines: a small join stays where it is (off) or is copied over the jump to it (on).
   The names `t1234` and the numbers `#k` fit this text only. There is no other kind of line.
 * `layout`: the block order, by block number. It fits this text only.
 

@@ -1185,7 +1185,7 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
                 tree = paren = src;
             while (tree->opcode == OPPAREN)
                 tree = tree->src;
-            if (tree->opcode >= OPADD && tree->opcode <= OPMUL || tree->opcode == OPDIV) {
+            if (tree->opcode >= OPADD && (tree->opcode <= OPMUL || tree->opcode == OPDIV)) {
                 Tuple *left = tree->src;
                 if (left->Next()->Kind() == KIND_FLOAT_CONST && (left->flags & 1) && left->opcode == OPCONVERT
                     && left->src->type.bits == g_103e81fc.bits && !left->next->next
