@@ -966,17 +966,15 @@ static __forceinline void SkipToMustRunPost(tagTUPSTACK *&post)
             int pass = 0;
             for (Tuple *leaf = t->src; leaf || (pass++ == 0 && (leaf = t->dst)); leaf = leaf->next) {
                 unsigned char leafKind = leaf->kind;
-                if (leafKind == 2 || leafKind != 0) {         // kind 0 does not reach the test for 6
-                    if (leafKind <= 4) {
-                        tagSYM *sym = leaf->sym;
-                        unsigned char kind = sym->kind;
-                        if (kind != 3 && kind != 4 && kind != 5 && kind != 6)
-                            return;
-                        if (sym->symbol && (sym->symbol->flags & 0x2000))
-                            return;
-                    } else if (leafKind == KIND_INDIR) {
+                if (leafKind == 2 || (leafKind != 0 && leafKind <= 4)) {
+                    tagSYM *sym = leaf->sym;
+                    unsigned char kind = sym->kind;
+                    if (kind != 3 && kind != 4 && kind != 5 && kind != 6)
                         return;
-                    }
+                    if (sym->symbol && (sym->symbol->flags & 0x2000))
+                        return;
+                } else if (leafKind != 0 && leafKind == KIND_INDIR) {    // kind 0 does not reach the test for 6
+                    return;
                 }
             }
         }
@@ -984,6 +982,16 @@ static __forceinline void SkipToMustRunPost(tagTUPSTACK *&post)
             return;
     }
 }
+// The same with the kind read first.
+static __forceinline int IsKindRead(Tuple *t, int kinds)
+{
+    unsigned char kind = t->kind;
+    int mask = (1 << kind) & kinds;
+    if (!mask)
+        return 0;
+    return mask;
+}
+static __forceinline int IsDefined(Tuple *leaf) { return IsKindRead(leaf, 6) && DefinitionOf(leaf->sym); }
 // Is one of the arguments a block that intrinsic 0xdf copied?
 static __forceinline int HasCopiedArgument(Tuple *call)
 {
@@ -992,7 +1000,7 @@ static __forceinline int HasCopiedArgument(Tuple *call)
             unsigned long defOp = OpcodeOf(DefinitionOf(arg->sym));
             if (defOp == OP_ARGUMENT || defOp == OP_BLOCK_ARGUMENT) {
             Tuple *from = DefinitionOf(arg->sym)->src;
-                if (HasDefinition(from) && KindOf(DefinitionOf(from->sym)) == KIND_INTRINSIC) {
+                if (IsDefined(from) && KindOf(DefinitionOf(from->sym)) == KIND_INTRINSIC) {
                     _ReadWriteBarrier();            // the definition is read again here
                     if (IntrinsicOf(DefinitionOf(from->sym)) == 0xdf)
                         return 1;
@@ -1003,7 +1011,7 @@ static __forceinline int HasCopiedArgument(Tuple *call)
     return 0;
 }
 
-// @ 0x1014a5a0 open 81% other: with a guessed profile and some registers forced (docs/handoff/1014a5a0) 590 of 600 blocks have the original instructions, 582 also its registers; what is left is listed there
+// @ 0x1014a5a0 open 81% other: with a guessed profile and some registers forced (docs/handoff/1014a5a0) 593 of 600 blocks have the original instructions, 579 also its registers; what is left is listed there
 void RdrFunction(tagILMAP *ilmap, tagTUPSTACK **pstack, tagNODE *node, int nest, tagFUNC *func, int funcKind,
                  tagSYMBOL *funcSym, int thisOffset, tagRICHTYPE *devirtType, long devirtOffset, tagSYMBOL *devirtSym)
 {
