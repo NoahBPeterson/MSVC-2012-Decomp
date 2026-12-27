@@ -1,7 +1,9 @@
 """Tables and variables with contents: what a source file defines, compared with the original."""
+import functools
 import struct
 
 import compare
+import markers
 
 
 def defined(image, objs, names=None):
@@ -19,6 +21,8 @@ def defined(image, objs, names=None):
     def one(obj, s, at, depth=0):
         _section, raw, rel, _flags = obj.sections[s.section]
         n = min([x.value for x in symbols if x.section == s.section and x.value > s.value] + [len(raw)]) - s.value
+        used = max([o - s.value + 4 for o, _i, _t in rel if s.value <= o < s.value + n] + [1])
+        n -= padding(image, raw[s.value:s.value + n], at, used) if s.value + n < len(raw) else 0
         data, refs, wrong, inner = bytearray(raw[s.value:s.value + n]), {}, None, []
         there = {r - at for r in image.relocs(at, n)}
         for o, i, _t in rel:
@@ -48,6 +52,23 @@ def defined(image, objs, names=None):
     return out
 
 
+def padding(image, ours, at, used):
+    """How many zeros at the end of `ours` are the compiler's and not the table's: it aligns the next variable of the same file to 8
+    bytes, and in the original another one can stand right behind. An object file does not say how long a variable is. A last
+    entry that is missing is found all the same: goes_on() then sees that the original's table is longer. The first `used` bytes
+    are certainly the table's: an address is zero in an object file."""
+    n = len(ours)
+    there = bytes(image.bytes(at, n))
+    end = next((o for o in range(max(n - 7, used), n) if there[o] != ours[o] and not any(ours[o:])), n)
+    return n - max(end & ~3, used) if end < n and not any(ours[end & ~3:]) else n - end
+
+
+@functools.lru_cache(None)
+def marked():
+    """The addresses with a `data` marker: each is the beginning of a table, though no code may refer to it there."""
+    return frozenset(markers.tables()[0])
+
+
 def judge(image, found, va):
     """(length, what is wrong or None) of the table a `data` marker names."""
     x = found.get("%x" % va)
@@ -59,6 +80,7 @@ def judge(image, found, va):
 
 def goes_on(image, va, n):
     """Where the next known place is, when the original has more than zeros between the end of the table and that."""
-    known = {a for a in image.names if a >= va + n} | {t for t in map(image.dword, image.rel) if t >= va + n}
+    known = {a for a in image.names if a >= va + n} | {t for t in map(image.dword, image.rel) if t >= va + n} | \
+        {a for a in marked() if a >= va + n}
     end = min(known, default=va + n)
     return end - va if any(image.bytes(va + n, end - va - n)) else 0
