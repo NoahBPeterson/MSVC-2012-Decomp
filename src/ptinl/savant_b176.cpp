@@ -1,6 +1,7 @@
 // Functions of ptinl.obj and codew.obj (batch 176).
 #include "tuple.h"
 #include "accessors.h"
+#include "wvm_opcodes.h"
 CHECKED_READ(offset)
 CHECKED_READ(field_28)
 
@@ -77,9 +78,6 @@ struct tagSHOPMAP {
 };
 
 extern const tagSHOPMAP WvmShortOpcodeMap[];
-// The opcode tables. The byte table is volatile so that its load stays a separate movzx.
-extern volatile unsigned char g_10004e1d[];
-extern unsigned g_10003e7c[];
 extern const unsigned short g_1003ac28[];
 
 unsigned long __fastcall MapOpcode(unsigned long op);
@@ -92,7 +90,7 @@ static __forceinline int LowWord(Tuple *t)
     return (short)v;
 }
 
-// @ 0x101a6670 forced 0,1,2,3,4,5,6,7,8,9,10,16,18,19,20,21,22,25,26,23,24,27,28,29,31,32,11,12,13,17~/14,15,30; reg t340 ecx
+// @ 0x101a6670 forced 0,1,2,3,4,5,6,7,8,9,10,16,18,19,20,21,22,25,26,23,24,27,28,29,31,32,11,12,13,17~/14,15,30; reg t343 ecx
 void __fastcall WvmOptimizeOpcodes(tagFUNC *func)
 {
     for (Tuple *t = func->graph->first->first; t; t = t->next) {
@@ -101,25 +99,25 @@ void __fastcall WvmOptimizeOpcodes(tagFUNC *func)
         if (t->kind == 0x11)
             continue;
         unsigned op = t->opcode;
-        int info = g_10004e1d[op];
+        int info = ((const volatile unsigned char *)WvmInstrDope)[op - WVM_FIRSTWVM];    // volatile keeps the load a movzx of its own
         if (!(info & 1))
             continue;
         Tuple *src = t->src;
         int value = -2;
-        switch (g_10003e7c[op]) {
-        case 3:
+        switch (WvmInstrForm[op - WVM_FIRSTWVM]) {
+        case FORM_I2:
             value = LowWord(src);
             break;
-        case 4:
+        case FORM_I4:
             if (src->kind == 7)
                 value = src->field_28;
             else
                 value = src->sym->offset - src->sym->equiv->offset;
             break;
-        case 7:
+        case FORM_VAR2:
             value = src->sym->offset;
             break;
-        case 9: {
+        case FORM_ARG2: {
             tagSYM *sym = src->sym;
             if (*(volatile long *)&sym->offset > 0xffff)
                 assert(g_1003ac28, 0x43b);
@@ -130,15 +128,15 @@ void __fastcall WvmOptimizeOpcodes(tagFUNC *func)
         if ((value & 0xffffff80) != 0 && (value & 0xffffff80) != 0xffffff80)
             continue;
         const tagSHOPMAP *map = WvmShortOpcodeMap;
-        unsigned shortOpcode = 0x5c8;
+        unsigned shortOpcode = WVM_LDLOC;
         do {
             if (shortOpcode == op)
                 break;
             shortOpcode = (++map)->opcode;
-        } while (shortOpcode != 0x5bb);
+        } while (shortOpcode != WVM_FIRSTWVM);
         t->opcode = MapOpcode(map->mapped);
         if (map->entries) {
-            for (const tagSHOPENTRY *e = map->entries; e->opcode != 0x5bb; e++) {
+            for (const tagSHOPENTRY *e = map->entries; e->opcode != WVM_FIRSTWVM; e++) {
                 if (e->value == value) {
                     t->opcode = MapOpcode(e->opcode);
                     break;

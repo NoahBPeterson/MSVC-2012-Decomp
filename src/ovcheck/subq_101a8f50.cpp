@@ -9,7 +9,7 @@ public:
     unsigned Kind() const { return value & 0x1f000; }
 };
 
-extern const unsigned __int64 g_10001920[];
+extern const unsigned __int64 g_10001928[];
 
 int OvMultiplyOverflowed(__int64 a, __int64 b, TupleType type)
 {
@@ -22,7 +22,7 @@ int OvMultiplyOverflowed(__int64 a, __int64 b, TupleType type)
             q = (a * b) << shift >> shift;
             q /= a;
         } else
-            q = (unsigned __int64)((a * b) & g_10001920[size]) / (unsigned __int64)a;
+            q = (unsigned __int64)((a * b) & g_10001928[size - 1]) / (unsigned __int64)a;
         if (q != b)
             overflow = 1;
     }

@@ -1,5 +1,6 @@
 // Other MSIL helpers: metadata, stack fixups and label tables.
 #include "fleet/tuple_s026.h"
+#include "wvm_opcodes.h"
 
 struct tagCORSIG;
 
@@ -47,7 +48,7 @@ void MSILInitRvaMapElem(tagCILMETASCOPE *scope)
 }
 
 typedef Tuple *(__fastcall *OperandReader)(tagCILMETASCOPE *, unsigned char **, unsigned *);
-extern OperandReader g_1001fadc[];
+extern OperandReader g_100211c8[];
 extern unsigned g_10021758[], g_100217e0[];
 extern __declspec(thread) int tls_129b0;
 extern const unsigned short g_1003be00[];
@@ -113,8 +114,8 @@ tagLABELOFFSETLIST *__fastcall MSILBuildLabelOffsetList(tagCILMETASCOPE *scope, 
             break;
         }
         default:
-            if (g_1001fadc[op])
-                g_1001fadc[op](scope, &p, &count);
+            if (g_100211c8[op - WVM_FIRSTWVM])
+                g_100211c8[op - WVM_FIRSTWVM](scope, &p, &count);
             break;
         }
         offset += before - count;

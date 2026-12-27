@@ -1,4 +1,5 @@
 // The depth of the evaluation stack after an instruction, given the depth before it.
+#include "wvm_opcodes.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -35,8 +36,6 @@ public:
     unsigned short intrinNum;
 };
 static __forceinline bool IsKind(unsigned char kind, int wanted) { return kind == wanted; }
-extern const signed char g_100056d5[];
-extern const signed char g_10005545[];
 extern const unsigned short g_1003b308[];
 extern const TupleType g_103fa13c;
 extern int g_103e784c;
@@ -79,10 +78,10 @@ int WvmGetStackLevelAfterInstruction(Tuple *t, int level)
                 assert(g_1003b308, 0x3ce);
         }
     } else {
-        signed char pops = g_100056d5[opcode];
+        signed char pops = WvmInstrStackOperandsConsumed[opcode - WVM_FIRSTWVM];
         if (pops < 0)
             assert(g_1003b308, 0x3d4);
-        signed char pushes = g_10005545[opcode];
+        signed char pushes = WvmInstrStackOperandsProduced[opcode - WVM_FIRSTWVM];
         if (pushes < 0)
             assert(g_1003b308, 0x3d5);
         level -= pops;

@@ -67,7 +67,7 @@ ptinl/ptinlreplaceexitgotos.cpp  ?PtInlReplaceExitGotos@@YIXPAUtagFUNC@@@Z  1018
 ptinl/callassigned.cpp  ?PtInlTupCallAssignedInNextTuple@@YIHPAVTuple@@@Z  10181940  0,5,6,1,2/3,4
 ptinl/stack.cpp  ?PtInlHasBigStackHelper@@YIXPAUtagSYMBOL@@@Z  1019d810  0,3,1,2
 ptinl/transfer_targets.cpp  ?PtInlRetargetInlineeTransfer@@YIXPAVTuple@@@Z  101a51f0  0,1,2,3,7/4,5,6; reg src ecx; reg sym eax; speed off
-ptinl/savant_b176.cpp  ?WvmOptimizeOpcodes@@YIXPAUtagFUNC@@@Z  101a6670  0,1,2,3,4,5,6,7,8,9,10,16,18,19,20,21,22,25,26,23,24,27,28,29,31,32,11,12,13,17~/14,15,30; reg t340 ecx
+ptinl/savant_b176.cpp  ?WvmOptimizeOpcodes@@YIXPAUtagFUNC@@@Z  101a6670  0,1,2,3,4,5,6,7,8,9,10,16,18,19,20,21,22,25,26,23,24,27,28,29,31,32,11,12,13,17~/14,15,30; reg t343 ecx
 ptinl/callee_paths.cpp  ?PtInlCGPathMixesSegments@@YIHPAUtagCALLGRAPHNODE@@0@Z  101a9190  0,2,3,4,5,1,15,16/6,7,8,9,10,11,12,13,14
 ptinl/eligibility.cpp  ?PtInlCGPathMixesPrecision@@YIHPAUtagCALLGRAPHNODE@@0@Z  101a9d30  0,3,4,5,6,1,2
 ptinl/callee_paths.cpp  ?PtInlMarkInlinedCallees@@YIXPAUtagFUNC@@@Z  101aa770  0,14,1,13,2,12,3,11,15,4,5,6,7,8,9,10; frame align pad

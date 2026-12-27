@@ -3,13 +3,13 @@ struct smag {
     int multiplier;
     int shift;
 };
-extern smag g_10001850[];
+extern smag g_10001868[];
 extern __declspec(thread) smag tls_f604;
 // @ 0x10157580 forced 0,3,5,6,8,10,11,13,15,16,9,1,2,4,14,7,12
 smag *MsGetSignedMagic(long d)
 {
     if ((unsigned long)d < 13 && d >= 3)
-        return &g_10001850[d];
+        return &g_10001868[d - 3];
     unsigned long ad = d;
     if (d < 0)
         ad = -d;

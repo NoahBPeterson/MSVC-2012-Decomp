@@ -1,4 +1,5 @@
 // MSIL procedure reading and byte-to-tuple decoding (msil.obj).
+#include "wvm_opcodes.h"
 struct tagCILMETASCOPE;
 struct tagFUNC;
 struct tagMOD;
@@ -107,7 +108,7 @@ struct tagFILELIST {
 };
 
 typedef Tuple *(__fastcall *OperandReader)(tagCILMETASCOPE *, unsigned char **, unsigned *);
-extern OperandReader g_1001fadc[];
+extern OperandReader g_100211c8[];
 extern unsigned g_10021758[], g_100217e0[];
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; };
@@ -389,8 +390,8 @@ void __fastcall MSILBytesToTuples(tagCILMETASCOPE *scope, tagFUNC *func, unsigne
         if (op == 0x5bb)
             assert(g_1003be00, 0x3a3);
         Tuple *operand;
-        if (g_1001fadc[op])
-            operand = g_1001fadc[op](scope, &bytes, &count);
+        if (g_100211c8[op - WVM_FIRSTWVM])
+            operand = g_100211c8[op - WVM_FIRSTWVM](scope, &bytes, &count);
         else
             operand = 0;
         unsigned length = before - count;
