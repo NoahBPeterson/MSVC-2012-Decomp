@@ -64,167 +64,188 @@ static bool __stdcall sub_101b4cf4(const char *name, bool native)
     return result;
 }
 
-// Behind the name of an operator, "??_G@$F.." or ".??_G@$F..": the mark follows without a name.
-static __forceinline bool OperatorMark(const char *s, const char **mark)
+// @ 0x101b4740 forced headmerge L49#1 off
+static bool __stdcall sub_101b4740(const char *name, char *native, unsigned machine)
 {
-    int i;
-    if (s[0] == '?' && s[1] == '?')
-        i = 2;
-    else if (s[0] == '.' && s[1] == '?' && s[2] == '?')
-        i = 3;
-    else
+    if (!name || !native)
         return false;
-    if (s[i] == '_')
-        i++;
-    i++;
-    if (s[i] != '@')
-        return false;
-    if (s[i + 1] == '$')
-        *mark = s + 2 + i;
-    return true;
-}
 
-// @ 0x101b4740 open 91% regalloc: with `reg _file$1 edx; reg t967 cl` forced one byte is left, base and index of the read s[i + 1]
-static bool __stdcall sub_101b4740(const char *name, char *out, unsigned machine)
-{
-    if (!name || !out)
-        return false;
-    bool ia64 = machine == MACHINE_IA64;            // its code symbols start with a dot
-    bool amd64 = machine == MACHINE_AMD64;
-    bool arm = machine == MACHINE_ARM;
+    bool isItanium = machine == MACHINE_IA64;               // its code symbols start with a dot
+    bool isX64 = machine == MACHINE_AMD64;
+    bool isArm = machine == MACHINE_ARM;
 
-    const char *p = strstr(name, "@$$");
+    const char *mark = strstr(name, "@$$");
     for (;;) {
-        if (!p) {
-            p = strstr(name, "@$");
-            if (!p) {
-                if (!OperatorMark(name, &p))
-                    return false;
+        if (!mark) {
+            mark = strstr(name, "@$");
+            if (!mark)
                 break;
-            }
-            p--;
-            if (*p != 'Z' && !isdigit((unsigned char)*p))
+            --mark;
+            if (*mark != 'Z' && !isdigit((unsigned char)*mark))
                 return false;
-        } else {
-            p += 3;
-            if (*p >= 'F' && *p <= 'P')
-                break;
-            p = strstr(p, "@$$");
+            continue;
         }
+        mark += 3;
+        if (*mark >= 'F' && *mark <= 'P')
+            break;
+        mark = strstr(mark, "@$$");
     }
-    if (!p)
-        return false;
-    const char *s = name;
-    bool pointer = false;
-    if (*p == 'P')
-        pointer = true;
-    const char *mark = p - 2;                       // "$$F"
-    if (pointer)
-        p++;
 
-    switch (*p) {
-    case 'N': case 'O':                             // up to the @ in front of it
-    {
-        int length = p - s;
-        if (length < 4)
+    const char *in;                                 // both branches set it: a copy after the `if` stays in name's register
+    if (!mark) {                                    // behind the name of an operator, "??_G@$F..": no name before the mark
+        in = name;
+        int length;
+        if (in[0] == '?' && in[1] == '?')
+            length = 2;
+        else if (in[0] == '.' && in[1] == '?' && in[2] == '?')
+            length = 3;
+        else
             return false;
-        int end = length - 4;
-        strncpy(out, s, end);
-        out[end] = 0;
+        if (in[length] == '_')
+            length++;
+        length++;
+        if (in[length] != '@')
+            return false;
+        const char *next = in + 1;
+        __assume(next != 0);                        // keeps `in + 1` the base of the address, as in the original
+        if (next[length] != '$')
+            return false;
+        mark = in + 2 + length;
+    } else {
+        in = name;
+    }
+    if (!mark)
+        return false;
+
+    bool skipLetter = false;
+    if (*mark == 'P')
+        skipLetter++;
+    const char *end = mark - 2;
+    if (skipLetter)
+        mark++;
+
+    switch (*mark) {
+    case 'N':
+    case 'O': {                                     // up to the @ in front of it
+        if (mark - in < 4)
+            return false;
+        int length = mark - in - 4;
+        strncpy(native, in, length);
+        native[length] = 0;
         break;
     }
-    case 'L': case 'M':                             // without the mark
-        strncpy(out, s, mark - s);
-        strcpy(out + (mark - s), p + 1);
+
+    case 'L':
+    case 'M': {                                     // without the mark
+        int length = end - in;
+        strncpy(native, in, length);
+        strcpy(native + length, mark + 1);
         break;
-    case 'J': case 'K': {                           // extern "C": then the size of the parameters, as a count of digits and the digits
-        p++;
-        char digits = *p - '0';
+    }
+
+    case 'J':
+    case 'K': {                                     // extern "C": then the size of the parameters, as a count of digits and the digits
+        mark++;
+        char digits = *mark - '0';
         const char *type;
         if (digits) {
-            p++;
-            type = p + digits;
+            mark++;
+            type = mark + digits;
         } else {
-            type = p + 1;
+            type = mark + 1;
         }
-        bool noSize = false;
-        char prefix;
-        if (!ia64 && !amd64 && !arm) {
-            prefix = 1;
-            char first;
+
+        bool isCdecl = false;
+        bool hasPrefix;
+        if (!isItanium && !isX64 && !isArm) {
+            hasPrefix = true;
+            char prefix;
             switch (type[1]) {                      // the calling convention
-            case 'A': case 'M':                     // __cdecl, __clrcall
-                noSize = true;
-                first = '_';
+            case 'A':                               // __cdecl
+            case 'M':                               // __clrcall
+                isCdecl = true;
+                prefix = '_';
                 break;
             case 'G':                               // __stdcall
-                first = '_';
+                prefix = '_';
                 break;
-            case 'I': case 'O':                     // __fastcall
-                first = '@';
+            case 'I':                               // __fastcall
+            case 'O':
+                prefix = '@';
                 break;
             default:
                 return false;
             }
-            out[0] = first;
+            *native = prefix;
         } else {
-            prefix = 0;
+            hasPrefix = false;
         }
-        char *o = out + (prefix != 0);
-        if (ia64 && *s == '.')
-            s += 2;
+
+        char *out = native + (hasPrefix ? 1 : 0);
+        if (isItanium && *in == '.')
+            in += 2;
         else
-            s++;
-        do
-            *o++ = *s++;
-        while (*s != '@');
-        const char *file = strstr(s, "?A0x");    // in an unnamed namespace: the number of the file
-        if (file) {
-            *o++ = '@';
-            *o++ = file[2];
-            *o++ = file[3];
-            file += 4;
-            for (int i = 0; i < 8; i++) {          // eight more digits
-                if (!isxdigit(*file)) {
-                    out[0] = 0;
+            in++;
+        do {
+            *out++ = *in++;
+        } while (*in != '@');
+
+        const char *space = strstr(in, "?A0x");     // in an unnamed namespace: ten characters name the file
+        if (space) {
+            *out++ = '@';
+            space += 2;
+            *out++ = *space++;
+            *out++ = *space++;
+            for (int i = 0; i < 8; i++) {
+                if (!isxdigit(*space)) {
+                    *native = 0;
                     return false;
                 }
-                *o++ = *file++;
+                *out++ = *space++;
             }
         }
-        if (!ia64 && !amd64 && !arm && !noSize) {
-            *o++ = '@';
+
+        if (!isItanium && !isX64 && !isArm && !isCdecl) {
+            *out++ = '@';
             if (digits) {
-                do
-                    *o++ = *p++;
-                while (--digits > 0);
+                do {
+                    *out++ = *mark++;
+                    digits--;
+                } while (digits > 0);
             } else {
-                *o++ = '0';
+                *out++ = '0';
             }
         }
-        *o = 0;
+        *out = 0;
         break;
     }
-    case 'H': case 'I': {                           // where a program starts
-        const char *start = ia64 && *s == '.' ? s + 2 : s + 1;
-        if (!strncmp(start, "main", 4))
-            strcpy(out, ia64 ? ".main" : amd64 || arm ? "main" : "_main");
-        else if (!strncmp(start, "wmain", 5))
-            strcpy(out, ia64 ? ".wmain" : amd64 || arm ? "wmain" : "_wmain");
-        else if (!strncmp(start, "WinMain", 7))
-            strcpy(out, ia64 ? ".WinMain" : amd64 || arm ? "WinMain" : "_WinMain@16");
-        else if (!strncmp(start, "wWinMain", 8))
-            strcpy(out, ia64 ? ".wWinMain" : amd64 || arm ? "wWinMain" : "_wWinMain@16");
-        else if (!strncmp(start, "DllMain", 7))
-            strcpy(out, ia64 ? ".DllMain" : amd64 || arm ? "DllMain" : "_DllMain@12");
+
+    case 'H':
+    case 'I': {                                     // where a program starts
+        const char *plain = isItanium && *in == '.' ? in + 2 : in + 1;
+        if (strncmp(plain, "main", 4) == 0)
+            strcpy(native, isItanium ? ".main" : isX64 || isArm ? "main" : "_main");
+        else if (strncmp(plain, "wmain", 5) == 0)
+            strcpy(native, isItanium ? ".wmain" : isX64 || isArm ? "wmain" : "_wmain");
+        else if (strncmp(plain, "WinMain", 7) == 0)
+            strcpy(native, isItanium ? ".WinMain" : isX64 || isArm ? "WinMain" : "_WinMain@16");
+        else if (strncmp(plain, "wWinMain", 8) == 0)
+            strcpy(native, isItanium ? ".wWinMain" : isX64 || isArm ? "wWinMain" : "_wWinMain@16");
+        else if (strncmp(plain, "DllMain", 7) == 0)
+            strcpy(native, isItanium ? ".DllMain" : isX64 || isArm ? "DllMain" : "_DllMain@12");
         else
             return false;
         break;
     }
-    case 'F': case 'G':                             // without the mark
-        strncpy(out, s, mark - s);
-        strcpy(out + (mark - s), p + 1);
+
+    case 'F':
+    case 'G': {                                     // without the mark
+        int length = end - in;
+        strncpy(native, in, length);
+        strcpy(native + length, mark + 1);
         break;
+    }
+
     default:
         return false;
     }
