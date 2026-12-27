@@ -140,7 +140,7 @@ __declspec(noinline) int crack_cmd(const cmdtab *, unsigned short *word, unsigne
     return word != 0;
 }
 extern unsigned short *g_102fa364;
-// @ 0x101d5300 open
+// @ 0x101d5300 exact
 template <>
 __declspec(noinline) errno_t __cdecl wcsncpy_s<0x400>(unsigned short (&to)[0x400], const unsigned short *, size_t)
 {
