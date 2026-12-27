@@ -54,7 +54,6 @@ Tuple *RdrTopStackDst(tagTUPSTACK *);
 Tuple *MakeTmpUnary(int, int *);
 extern int g_103ea4cc;
 extern int GenApplication;
-extern int g_1002a898;
 extern int tls_index;
 int libname(int, int, int);
 void RdrAddCvts(tagTUPSTACK *, int *, int *);

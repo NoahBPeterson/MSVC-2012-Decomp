@@ -13,5 +13,5 @@ int HasVaAListName(tagSYM *sym)
     char *name = (char *)s->field_4;
     if (!name)
         return 0;
-    return memcmp(name, g_10027d18, 9) == 0 || memcmp(name, g_10027d24, 10) == 0;
+    return memcmp(name, "va_alist", 9) == 0 || memcmp(name, "_va_alist", 10) == 0;
 }

@@ -9,8 +9,7 @@
 #include "pool.h"
 
 // "invalid map/set<T> iterator", at its address in the original.
-extern const char g_10027804[];
-#define _Xout_of_range(x) _Xout_of_range(g_10027804)
+#define _Xout_of_range(x) _Xout_of_range("invalid map/set<T> iterator")
 #include <map>
 #undef _Xout_of_range
 #include <set>

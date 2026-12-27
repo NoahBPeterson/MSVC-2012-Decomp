@@ -60,15 +60,14 @@ public:
     void GenerateEntryPointAnnotation();
 };
 }
-extern const wchar_t g_1003ece0[];
 namespace DebugInfoClasses {
 // @ 0x1023ec10 exact
 void CDPCDbgInfoGenerator::GenerateEntryPointAnnotation()
 {
     if (entryPoint) {
-        int size = WideCharToMultiByte(65001, 0, g_1003ece0, -1, 0, 0, 0, 0);
+        int size = WideCharToMultiByte(65001, 0, L"__entry", -1, 0, 0, 0, 0);
         char *text = (char *)_alloca(size);
-        WideCharToMultiByte(65001, 0, g_1003ece0, -1, text, size, 0, 0);
+        WideCharToMultiByte(65001, 0, L"__entry", -1, text, size, 0, 0);
         int length = size + 1;                      // with the end of the text
         AnnotationRecord record;
         record.length = length + 10;

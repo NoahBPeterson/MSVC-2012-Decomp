@@ -143,7 +143,6 @@ static __forceinline CanonState *State() { CanonState *state = &tls_0.state; __a
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe, UseCands;
-extern const char g_1001ad98[];
 extern "C" __declspec(dllimport) int __cdecl sprintf_s(char *, unsigned, const char *, ...);
 int SymGarbageCollection(tagFUNC *);
 tagSYM *SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);
@@ -234,7 +233,7 @@ static __forceinline tagSYM *copySymbol(tagSYM *source)
     if (old->name) {
         unsigned length = strlen(old->name) + 11;
         char *text = getmem(0, length);
-        sprintf_s(text, length, g_1001ad98, old->name, serial);
+        sprintf_s(text, length, "%s$%u", old->name, serial);
         name->name = text;
     }
     FESYMMAP *symbols = &State()->symbols;

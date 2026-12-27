@@ -1,8 +1,4 @@
 class Tuple;
-extern char g_1003afdc[];
-extern char g_1003dabc[];
-extern char g_10028538[];
-extern char g_1003dac8[];
 
 struct DPCCodeEmitter {
     struct TextBuffer {
@@ -21,12 +17,12 @@ void __thiscall DPCCodeEmitter::GenDoubleAssignRhs(Tuple *t)
 {
     if (*(unsigned char *)((char *)t + 0xc) == 8) {
         GenVarUse(t, 1, 0, 0);
-        buf.Append<char *>(g_1003afdc);
+        buf.Append<char *>(";");
         return;
     }
-    buf.Append<char *>(g_1003dabc);
+    buf.Append<char *>("asdouble(");
     GenDoubleUse(t, 1);
-    buf.Append<char *>(g_10028538);
+    buf.Append<char *>(",");
     GenDoubleUse(t, 0);
-    buf.Append<char *>(g_1003dac8);
+    buf.Append<char *>(");");
 }

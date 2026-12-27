@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // Puts the callee's return value where the call used its result (inline.obj).
 //
 // The declarations are this file's own and not those of rewrite_b177.h, because FindUseSym has to be noalias here.
@@ -68,7 +69,6 @@ struct tagSYM {
 Tuple *MoveExpr(Tuple *t, int line);
 tagSYM *SymMakeEquiv(tagSYM *sym, TupleType type, unsigned long size, long offset);
 void assert(const unsigned short *file, int line);
-extern const unsigned short g_10028228[];
 
 static __forceinline int IsRegOrSym(Tuple *t) { return (1 << t->kind) & 6; }
 static __forceinline bool IsKind3Or4(tagSYM *sym) { return sym->kind == 3 || sym->kind == 4; }
@@ -156,7 +156,7 @@ Tuple *SubstituteReturnExpr(Tuple *instr, Tuple *&value)
         break;
     }
     default:
-        assert(g_10028228, 0x1f1b);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\inline.c", 0x1f1b);
         __assume(0);
     }
     Tuple::ReplaceSrc(owner, use, from);

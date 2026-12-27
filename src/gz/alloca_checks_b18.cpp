@@ -79,8 +79,6 @@ enum tagMEMPOOL { POOL_0 };
 extern __declspec(thread) unsigned tls_dca0;        // a TupleType: that of an address
 extern __declspec(thread) tagSYMBOL *tls_e0ec;      // the local that holds the list of blocks
 
-extern const char g_10028064[];                     // the name of that local
-extern const char g_10028074[];                     // the name of the library function
 extern TupleType g_103e79cc;
 extern const unsigned long SymExtractOpcode[];
 
@@ -118,7 +116,7 @@ void RtcInsertAllocaChecks(tagFUNC *func)
             Tuple *entry = Tuple::FindNext(func->graph->first->marker, 0x17);
             TupleType type = (TupleType &)tls_dca0;
             tls_e0ec = newname(3, 8, 1, POOL_0, 4, 0);
-            tls_e0ec->name = g_10028064;
+            tls_e0ec->name = "__$AllocaPad$";
             list = Tuple::MakeUserVar(tls_e0ec);
             Tuple::MakeUnary(0x510, type, list, Tuple::MakeIntConst(type, 0), Tuple::InsertAfter, entry);
         }
@@ -141,7 +139,7 @@ void RtcInsertAllocaChecks(tagFUNC *func)
             Tuple::MakeDataAddr(SymExtractOpcode[list->sym->kind], list->sym), Tuple::InsertBefore, next);
         Tuple *sizeArg = Tuple::MakeTmpUnary(0x50d, size->type, size, Tuple::InsertBefore, next);
         Tuple *blockArg = Tuple::MakeTmpUnary(0x50d, block->type, block, Tuple::InsertBefore, next);
-        tagSYMBOL *link = libentry(g_10028074, 0, 0);
+        tagSYMBOL *link = libentry("_RTC_AllocaHelper", 0, 0);
         Tuple *call = Tuple::MakeCall(0x545, g_103e79cc, 0, Tuple::MakeCodeAddr(0x505, link), 4,
                                       Tuple::InsertBefore, next);
         Tuple::AppendSrc(call, blockArg->dst);

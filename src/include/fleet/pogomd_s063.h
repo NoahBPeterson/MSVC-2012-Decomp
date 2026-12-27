@@ -36,7 +36,6 @@ extern TupleType g_103fa29c;
 extern TupleType g_103fa2a0;
 extern unsigned g_103fa2a8;
 extern unsigned g_10021b5c[];
-extern tagSYMBOL *g_1003d1ec;
 
 extern __declspec(thread) int tls_1073c;
 extern __declspec(thread) int tls_10734;

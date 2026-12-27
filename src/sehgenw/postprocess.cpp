@@ -1,4 +1,4 @@
-// build: ltcg
+// build: ltcg /Zc:wchar_t-
 // Post-process SEH scopes and control transfers.
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -131,7 +131,6 @@ enum tagMEMPOOL { PoolZero };
 tagSYMBOL *newname(unsigned, long, unsigned short, tagMEMPOOL, int, unsigned long);
 void SymSetAddrTaken(tagSYM *);
 Tuple *ExceptPrevInstrOrLab(Tuple *);
-extern unsigned short g_1001ac6c[], g_1001ac90[];
 tagSEHINFO *find_ti(tagSEHINFO *, int);
 Tuple *WvmEhMakeComCall(Tuple *, unsigned short *, Insert, Tuple *);
 void SymSetSyDef(tagSYM *, Tuple *);
@@ -290,7 +289,7 @@ void __fastcall WvmPostProcessSEH(tagFUNC *func)
                 Tuple::Remove(t, 0);
                 break;
             case 0xda:
-                WvmEhMakeComCall(t->dst, g_1001ac90, Tuple::InsertBefore, t);
+                WvmEhMakeComCall(t->dst, L"GetExceptionPointers", Tuple::InsertBefore, t);
                 Tuple::Remove(t, 0);
                 break;
             case 0xd9: {
@@ -301,7 +300,7 @@ void __fastcall WvmPostProcessSEH(tagFUNC *func)
                     int state = info->field_14 > info->field_18 ? info->field_14 : info->field_18;
                     info = find_ti(tls_1a0.tries, state);
                 }
-                WvmEhMakeComCall(t->dst, g_1001ac6c, Tuple::InsertBefore, t);
+                WvmEhMakeComCall(t->dst, L"GetExceptionCode", Tuple::InsertBefore, t);
                 Tuple::Remove(t, 0);
                 break;
             }

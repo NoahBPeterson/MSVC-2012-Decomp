@@ -1,4 +1,4 @@
-// build: /GS
+// build: /GS /Zc:wchar_t-
 // RdrPragma (reader.obj): reads a PRAGMA node: line numbers, warnings, inlining and optimisation settings, and the
 // markers that later phases look for.
 #pragma pack(push, 1)
@@ -139,7 +139,6 @@ static __forceinline ReaderState *State()
 }
 extern TupleType g_103ea4bc;                            // the type of an int constant
 extern AccessControlled<int, ValidateNoWorkerWrite> DeferredDiagnosticPragma;
-extern const unsigned short g_1002a820[];               // the name of this source file
 
 extern "C" void *__cdecl memset(void *, int, unsigned);
 extern "C" __declspec(dllimport) int __cdecl wcscpy_s(unsigned short *, unsigned, const unsigned short *);
@@ -350,7 +349,7 @@ void RdrPragma(tagFUNC *func, tagTUPSTACK **pstack, tagNODE *node, Tuple **posit
         break;
     case 0x32: {                                        // a warning that waited until the function is compiled
         if (!DeferredDiagnosticPragma.value)
-            assert(g_1002a820, 0x1201);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\reader.c", 0x1201);
         tagSYMBOL *symbol = func->symbol;
         unsigned imported = symbol->imported;           // in a variable: the original shifts the bit down to test it
         if (imported)
@@ -367,7 +366,7 @@ void RdrPragma(tagFUNC *func, tagTUPSTACK **pstack, tagNODE *node, Tuple **posit
         } else if (!tls_0.state.managed && (State()->module->flags & 2)) {
             warning(3, 0x319, name, message);
         } else {
-            assert(g_1002a820, 0x11fc);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\reader.c", 0x11fc);
         }
         break;
     }
@@ -394,7 +393,7 @@ void RdrPragma(tagFUNC *func, tagTUPSTACK **pstack, tagNODE *node, Tuple **posit
         RdrTupStackPush(&stack, Tuple::MakePragma(0x5b5));
         break;
     default:
-        assert(g_1002a820, 0x12cf);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\reader.c", 0x12cf);
     }
     *pstack = stack;
 }

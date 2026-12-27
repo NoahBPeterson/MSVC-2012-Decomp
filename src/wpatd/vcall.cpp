@@ -9,8 +9,8 @@ unsigned long __fastcall SSSetKey(tagSYMBOL *sym, unsigned long key);
 void __fastcall PogoCreateVCallTableSymbol(int key)
 {
     unsigned long k = newkey();
-    char *secname = (char *)&g_100163a4;
-    const char *name = (const char *)&g_10016750;
+    char *secname = "CONST";
+    const char *name = ".rdata";
     tagSYMBOL *seg = newseg(name, secname, k, 4, 1);
     seginit(seg);
     *(int *)((char *)seg + 0x43) = 8;
@@ -20,7 +20,7 @@ void __fastcall PogoCreateVCallTableSymbol(int key)
     sym->field_1c = flags;
     unsigned int b = sym->field_3b & 0xfffffe23;
     unsigned char c = sym->field_3f & 0xf9;
-    sym->section = &g_1003a668;
+    sym->section = "__PogoVCallTable";
     sym->seg = seg;
     sym->field_3b = b | 0x23;
     sym->field_3f = c | 8;

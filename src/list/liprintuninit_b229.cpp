@@ -1,4 +1,4 @@
-// build: ltcg
+// build: ltcg /Zc:wchar_t-
 // Listing data symbols without an initial value: a COMM directive or a DUP (?) in their segment.
 struct TagModule {
     char field_0[0x394];
@@ -41,7 +41,6 @@ char *MdGetSymStorageSz(int size);
 char *list_namestring(tagSYMBOL *sym);
 __declspec(noreturn) void assert(const unsigned short *file, int line);
 
-extern const unsigned short g_10028460[];       // the source file's name
 extern const char szNewline[];
 struct ThreadState {                            // named after the offset at which this file's link puts it
     char field_90[0x7c0];
@@ -115,7 +114,7 @@ void LiPrintUninit(tagSYMBOL *sym)
     case 2:
         switch (type.storage) {
         default:
-            assert(g_10028460, 0x7bb);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\list.c", 0x7bb);
         case 3:
             LiPrint("COMM\t%s:%s", list_namestring(sym), LiSizeToMasmSz(type.base, size));
             if (count > 1)

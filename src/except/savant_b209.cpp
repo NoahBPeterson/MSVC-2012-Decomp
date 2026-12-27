@@ -1,5 +1,5 @@
 // except.obj, p2symtab.obj and wpatd.obj pieces (batch 209).
-// build: /EHs-c- /GS
+// build: /EHs-c- /GS /Zc:wchar_t-
 #include "tuple.h"
 
 struct tagMOD;
@@ -276,8 +276,6 @@ struct tagSYMTAB {
 };
 
 extern tagSYMTAB Symtab0;
-extern const unsigned short g_10018870[];
-extern const unsigned short g_10016688[];
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
@@ -555,7 +553,7 @@ static __forceinline tagSYMBOL *NextSymbol(tagSYMTAB *table, tagSYMBOL *previous
 {
     tagSYMBOL *result = 0;
     if (tls_0.symCur != previous || tls_0.symTab != table)
-        assert(g_10018870, 0x1873);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2symtab.c", 0x1873);
     if (previous->next)
         result = tls_0.symCur = previous->next;
     else {
@@ -611,7 +609,7 @@ static __forceinline void EmitSymbol(void *context, tagSYMBOL *sym)
     symbols.db_symbol(sym, false);
     if (symbols.bytes.count) {
         if (!context)
-            assert(g_10016688, 0x3c7);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\emit.cpp", 0x3c7);
         tagSYMBOL *section = DbgGetDebugSSectionForSymbol(sym, 0);
         V7DebugSSectionWriter *writer = (V7DebugSSectionWriter *)context;
         if (section != writer->section) {

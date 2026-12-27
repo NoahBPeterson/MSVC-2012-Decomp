@@ -29,14 +29,13 @@ unsigned long __fastcall SSMarkWasUsed(tagSYMBOL *);
 template <class T, class V> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> WvmIndirCallSymbol;
-extern "C" char g_1001ac44[];
 
 // @ 0x101974f0 exact
 void __fastcall WvmCreateIndirCallSymbol()
 {
     tagSYMBOL *sym = newsym(SSR_ONE, MEMPOOL_FOUR);
     SSSetKey(sym, newkey());
-    sym->field_4 = pstrdup(g_1001ac44, MEMPOOL_FOUR);
+    sym->field_4 = pstrdup("<indirect>", MEMPOOL_FOUR);
     sym->flags_3f = (unsigned char)((sym->flags_3f & 0xf5) | 4);
     sym->flags_3b = (sym->flags_3b & 0xfffffe47) | 0x47;
     SSMarkWasUsed(sym);

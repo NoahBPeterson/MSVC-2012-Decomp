@@ -1,6 +1,6 @@
 // Finishes the loop-count computation for an induction variable: the IV must have one def, in this loop,
 // executed every iteration, of the form iv = iv +/- step. From globlopt.obj (2005: LoptFinishLoopCount).
-// build: ltcg
+// build: ltcg /Zc:wchar_t-
 // Tuple::Copy's second parameter is a memory pool.
 enum tagMEMPOOL { MEMPOOL_DEFAULT };
 #define Copy(tupleArg, poolArg) Copy(tupleArg, tagMEMPOOL pool)
@@ -49,7 +49,6 @@ int __fastcall LoptOverflowIV(Tuple *cmp, Tuple *iv, Tuple *bound, tagLOOP *loop
 Tuple *__fastcall LoptGetInitValue(Tuple *t, tagLOOP *loop);
 Tuple *__fastcall LoptCalcLoopLength(tagLOOP *loop, Tuple *init, Tuple *limit, Tuple *step,
                                      unsigned char dom, Tuple *branch);
-extern const unsigned short g_10027c60[];
 __declspec(noreturn) void assert(const unsigned short *file, int line);
 
 static __forceinline unsigned short width(const TupleType &type)
@@ -95,7 +94,7 @@ Tuple *__fastcall LoptFinishLoopCount(tagLOOP *loop, Tuple *iv, Tuple *cmp, Tupl
     def = (Tuple *)defs->data;
     block = Tuple::FindBlock(def);
     if (block->loop != loop)
-        assert(g_10027c60, 0x1a09);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\globlopt.c", 0x1a09);
     if (!FbvTestBit(loop->tail->dom, block->number))
         return 0;
     incr = def->prev;

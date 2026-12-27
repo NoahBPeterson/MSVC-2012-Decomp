@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // HLSL symbol declarations.
 #include "tuple.h"
 
@@ -24,12 +25,8 @@ struct EmissionInfo {
 extern "C" EmissionInfo *sub_102342d0();
 extern "C" int sub_102348a0(tagSYM *);
 void assert(const unsigned short *, int);
-extern const unsigned short g_1001b140[];
-extern char g_100176cc[], g_10019430[], g_1003da30[], g_1003afdc[];
-extern char g_1003da34[], g_1003da3c[];
 
 extern TupleType g_103fa598;
-extern char g_1003de78[], g_1002bb2c[], g_1003dac8[];
 
 class DPCCodeEmitter {
 protected:
@@ -70,24 +67,24 @@ void DPCCodeEmitter::GenDeclFromBaseSym(tagSYM *sym)
     int array = UseArray(sym);
     if (!array && sym != sub_102342d0()->field_24) {
         GenPrimType(sym->type);
-        buf.Append(g_100176cc);
+        buf.Append(" ");
         GenSymName(sym, 0);
         if (field_f8) {
-            buf.Append(g_10019430);
+            buf.Append("=");
             GenReinterpreter(sym->type);
-            buf.Append(g_1003da30);
+            buf.Append("(0)");
         }
-        buf.Append(g_1003afdc);
+        buf.Append(";");
     } else {
         if (!array)
-            assert(g_1001b140, 0x15b2);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2dpc.cpp", 0x15b2);
         unsigned size = GetSymHLSLArraySize(sym);
         if (!sub_102348a0(sym)) {
             GenDeclForSymUsingArray(sym, 0);
         } else {
             GenDefaultPrimType();
             GenSymName(sym, 0);
-            buf.Format(g_1003da34, size);
+            buf.Format("[%d];", size);
         }
     }
     EndLine();
@@ -97,8 +94,8 @@ void DPCCodeEmitter::GenDeclFromBaseSym(tagSYM *sym)
             return;
         GenDefaultPrimType();
         GenSymName(sym, 1);
-        buf.Append(g_10019430);
-        buf.Append(g_1003da3c);
+        buf.Append("=");
+        buf.Append("0;");
     } else {
         if (!(sym->flags & 4))
             return;
@@ -113,28 +110,28 @@ void DPCCodeEmitter::GenSideEffectsForSym(tagSYM *sym)
     if (UseArray(sym)) {
         unsigned size = GetSymHLSLArraySize(sym);
         for (unsigned i = 0; i < size; ++i) {
-            buf.Append(g_1003de78);
+            buf.Append("__tmp_sum += ");
             GenArrayUse(sym, i, 0);
-            buf.Append(g_1003afdc);
+            buf.Append(";");
             EndLine();
             if (sym->flags & 5) {
-                buf.Append(g_1003de78);
+                buf.Append("__tmp_sum += ");
                 GenArrayUse(sym, i, 1);
-                buf.Append(g_1003afdc);
+                buf.Append(";");
                 EndLine();
             }
         }
     } else {
-        buf.Append(g_1003de78);
+        buf.Append("__tmp_sum += ");
         GenReinterpreter(g_103fa598);
-        buf.Append(g_1002bb2c);
+        buf.Append("(");
         GenSymName(sym, 0);
-        buf.Append(g_1003dac8);
+        buf.Append(");");
         EndLine();
         if (sym->flags & 1) {
-            buf.Append(g_1003de78);
+            buf.Append("__tmp_sum += ");
             GenSymName(sym, 1);
-            buf.Append(g_1003afdc);
+            buf.Append(";");
             EndLine();
         }
     }

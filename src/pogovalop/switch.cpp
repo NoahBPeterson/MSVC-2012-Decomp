@@ -29,7 +29,6 @@ struct SwitchData {
 };
 
 int __cdecl PogoPrint(int, const char *, ...);
-extern char g_1003d060[];
 
 // @ 0x1021c190 exact
 void __fastcall PogoSwCombineCase(casenode_st *a, casenode_st *b, int mode)
@@ -42,7 +41,7 @@ void __fastcall PogoSwCombineCase(casenode_st *a, casenode_st *b, int mode)
             p->field_38 += a->delta.value;
     } else if (mode == 2) {
         if (a->delta.value != 0) {
-            PogoPrint(0x85, g_1003d060, a->field_8, a->field_c, a->field_10,
+            PogoPrint(0x85, "ERR:\tCase %d-%d is UNREACHED, yet has non-zero count %I64d!\n", a->field_8, a->field_c, a->field_10,
                       a->field_14, a->delta.parts.low, a->delta.parts.high);
         }
     }

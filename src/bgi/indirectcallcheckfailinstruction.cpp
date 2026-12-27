@@ -47,7 +47,6 @@ extern __declspec(thread) TLSSTATE tls_8;
 enum tagMEMPOOL { POOL_0 };
 struct tagMOD { char field_0[0x398]; unsigned flags; };
 extern TupleType g_103e79a8;
-extern const char g_10027d4c[];
 tagSYMBOL *libentry(const char *, int, unsigned long);
 // @ 0x101c7010 forced conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0
 Tuple *IndirectCallCheckFailInstruction(Tuple *t, Tuple *where)
@@ -56,7 +55,7 @@ Tuple *IndirectCallCheckFailInstruction(Tuple *t, Tuple *where)
     __assume(state != 0);
     Tuple *result;
     if ((state->module->flags & 0x78000000) == 0x18000000) {
-        tagSYMBOL *lib = libentry(g_10027d4c, 0, 0);
+        tagSYMBOL *lib = libentry("_guard_icall_check_failed", 0, 0);
         Tuple *code = Tuple::MakeCodeAddr(0x505, lib);
         Tuple *call = Tuple::MakeCall(0x545, g_103e79a8, 0, code, 4, Tuple::InsertBefore, where);
         result = Tuple::MakeTmpUnary(0x50d, t->type, Tuple::Copy(t, POOL_0), Tuple::InsertBefore, call);

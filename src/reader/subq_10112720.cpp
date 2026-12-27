@@ -1,4 +1,4 @@
-// build: ltcg /O1
+// build: ltcg /O1 /Zc:wchar_t-
 // RdrQuestionOp (reader.obj): reads the conditional operator a ? b : c, whose three operands are the top entries of the
 // stack: as one QUESTION instruction where that is safe and cheap, else as two branches that assign a result.
 #pragma pack(push, 1)
@@ -148,7 +148,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> QuestionHasCorsig;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern const unsigned char TupCCInverse[];
-extern const unsigned short g_1002a820[];               // the name of this source file
 
 __declspec(noreturn) void assert(const unsigned short *file, int line);
 Tuple *RdrCmpToSub(tagTUPSTACK **, Tuple *);
@@ -335,7 +334,7 @@ void RdrQuestionOp(tagTUPSTACK **stack, Tuple *t, tagNODE *node, int always)
         test->list = 0;
         condition = 0;
         if (test->postlist)
-            assert(g_1002a820, 0x22a0);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\reader.c", 0x22a0);
     } else {
         cc = RdrGetCondCode(&test);
         arm->next = test;
@@ -409,7 +408,7 @@ void RdrQuestionOp(tagTUPSTACK **stack, Tuple *t, tagNODE *node, int always)
             isVolatile = (value2 && (value2->operandFlags & 0x100)) || (value1 && (value1->operandFlags & 0x100));
             if (value1) {
                 if (IsTemporary(value1))
-                    assert(g_1002a820, 0x2322);
+                    assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\reader.c", 0x2322);
                 RdrTupStackPush(stack, value1);
                 RdrUnextract(*stack, &found1, &offset1);
                 value1 = RdrTupStackPop(stack);
@@ -443,7 +442,7 @@ void RdrQuestionOp(tagTUPSTACK **stack, Tuple *t, tagNODE *node, int always)
         // The second arm.
         if (special && value2) {
             if (IsTemporary(value2))
-                assert(g_1002a820, 0x236c);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\reader.c", 0x236c);
             RdrTupStackPush(stack, value2);
             RdrUnextract(*stack, &found2, &offset2);
             value2 = RdrTupStackPop(stack);
@@ -491,7 +490,7 @@ void RdrQuestionOp(tagTUPSTACK **stack, Tuple *t, tagNODE *node, int always)
         // The subtraction goes before the comparison it was made from.
         tagTUPSTACK *entry = *stack;
         if (!condition || !IsDefined(condition))
-            assert(g_1002a820, 0x23d6);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\reader.c", 0x23d6);
         Tuple *definition = condition->sym->definition;
         for (; entry; entry = entry->next) {
             if (entry->prelist && entry->prelist->head->next == definition) {
@@ -502,7 +501,7 @@ void RdrQuestionOp(tagTUPSTACK **stack, Tuple *t, tagNODE *node, int always)
                 break;
         }
         if (!entry)
-            assert(g_1002a820, 0x23e5);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\reader.c", 0x23e5);
         sub->next = definition;
         sub->prev = definition->prev;
         definition->prev = sub;

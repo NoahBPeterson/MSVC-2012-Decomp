@@ -25,7 +25,7 @@ list/dtor.cpp  ??_GLISTER_BUFFER@@QAEPAXI@Z  101ce3f0
 list/methods.cpp  ?Append@LISTER_BUFFER@@QAEHPAD@Z  101ce410
 list/liaddlinenum_101ce470.cpp  ?LiAddLineNum@@YIXK@Z  101ce470
 list/free.cpp  ?LiAlignToSz@@YIPADH@Z  101ce530
-list/comdat.cpp  ?LiComdatAttrib@@YIPADE@Z  101ce560
+list/comdat.cpp  ?LiComdatAttrib@@YIPADE@Z  101ce560  /Zc:wchar_t-
 list/lifsetnewfile_101ce730.cpp  ?LiFSetNewFile@@YIEXZ  101ce730  /Zc:wchar_t-
 list/openlisting.cpp  sub_101ce7e0  101ce7e0  /Zc:wchar_t-
 list/ligetsrcline.cpp  ?LiGetSrcLine@@YIHPADK@Z  101ce8b0

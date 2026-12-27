@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // Start with a private copy of the register set for the type's class and width.
 #include "tuple.h"
 
@@ -27,7 +28,6 @@ extern __declspec(thread) tagBV *tls_119a0;
 extern __declspec(thread) tagBV *tls_119a4;
 extern __declspec(thread) tagBV *tls_119ac;
 extern __declspec(thread) tagBV *tls_119b0;
-extern const unsigned short g_1003d200[];
 void __fastcall assert(const unsigned short *, int);
 void __fastcall SbvCopy(tagBV *, tagBV *);
 
@@ -51,7 +51,7 @@ tagBV *__fastcall NColMdGetInitialRegisters(TupleType type)
         else if (width == 32) src = tls_11984;
         else if (width == 16) src = tls_11988;
         else {
-            assert(g_1003d200, 0x290);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\ncolormd.c", 0x290);
             src = tls_11990;
         }
     } else if (base <= 12) {
@@ -66,7 +66,7 @@ tagBV *__fastcall NColMdGetInitialRegisters(TupleType type)
             case 4: src = tls_11974; break;
             case 8: src = tls_11970; break;
             default:
-                assert(g_1003d200, 0x276);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\ncolormd.c", 0x276);
                 src = tls_11990;
             }
             break;
@@ -75,13 +75,13 @@ tagBV *__fastcall NColMdGetInitialRegisters(TupleType type)
             if (width == 4) src = tls_119ac;
             else if (width == 8) src = tls_119b0;
             else {
-                assert(g_1003d200, 0x282);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\ncolormd.c", 0x282);
                 src = tls_11990;
             }
             break;
         }
         default:
-            assert(g_1003d200, 0x2af);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\ncolormd.c", 0x2af);
             src = tls_11990;
         }
     } else switch (base) {
@@ -91,7 +91,7 @@ tagBV *__fastcall NColMdGetInitialRegisters(TupleType type)
         else if (width == 16) src = tls_119a0;
         else if (width == 32) src = tls_11984;
         else {
-            assert(g_1003d200, 0x29d);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\ncolormd.c", 0x29d);
             src = tls_11990;
         }
         break;
@@ -103,7 +103,7 @@ tagBV *__fastcall NColMdGetInitialRegisters(TupleType type)
         else if (width == 16) src = tls_11994;
         else if (width == 32) src = tls_11984;
         else {
-            assert(g_1003d200, 0x2ab);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\ncolormd.c", 0x2ab);
             src = tls_11990;
         }
         break;
@@ -112,7 +112,7 @@ tagBV *__fastcall NColMdGetInitialRegisters(TupleType type)
         src = tls_11980;
         break;
     default:
-        assert(g_1003d200, 0x2af);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\ncolormd.c", 0x2af);
         src = tls_11990;
     }
     SbvCopy(result, src);

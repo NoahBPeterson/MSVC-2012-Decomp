@@ -181,7 +181,6 @@ extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> PogoLogFilename
 extern AccessControlled<_iobuf *, ValidateNoWorkerWrite> PogoLogFile;
 
 extern "C" volatile TupleType g_103fa1f4;          // the default tuple type of a probe temporary
-extern "C" const char g_1003c478[];                // the name pattern an ignored call has
 
 extern const unsigned char TupCCInverse[];         // the inverse of each condition code
 extern const unsigned char TupCCUnsigned[];        // the unsigned form of each condition code

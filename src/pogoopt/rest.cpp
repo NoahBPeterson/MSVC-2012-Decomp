@@ -163,7 +163,6 @@ int __fastcall RgnIs1ContainedBy2(tagREGION *, tagREGION *);
 struct tagFBVNEXTPOS { int field_0[5]; };
 unsigned long __fastcall FbvNextEx(tagBV *, tagFBVNEXTPOS *);
 char __fastcall FbvTestBit(tagBV *, unsigned long);
-extern char g_10016728[];                                 // the attributes of a separated code segment
 typedef tagBLOCK *(__fastcall *NEXTINTRACE)(tagBLOCK *, tagBLOCK *first, tagBLOCK *last, int);
 extern NEXTINTRACE g_1001d514;                            // the block to put before a trace
 extern NEXTINTRACE g_1001d51c;                            // the block to put after a trace
@@ -279,7 +278,7 @@ void __fastcall PogoOptSeparateDeadCode(tagFUNC *func, tagBLOCK *b)
 
 void __fastcall PogoOptHandleCodesegInFuncEntrance(tagFUNC *func);
 
-// @ 0x10213730 forced 0,1,2,3,4,6,5,7,8,9,10,11,13,14,12,15,16,17,18,19,20,21,22,23,24,25,26,27,28; conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1; prio _segs$1 first; reg _segs$1 ebx; reg t338 ecx; slot _firstSeg$1$4072 -8; slot _found$1$4073 -4
+// @ 0x10213730 forced 0,1,2,3,4,6,5,7,8,9,10,11,13,14,12,15,16,17,18,19,20,21,22,23,24,25,26,27,28; conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1; prio _segs$1 first; reg _segs$1 ebx; reg t338 ecx; slot _firstSeg$1$4071 -8; slot _found$1$4072 -4
 void __fastcall PogoOptAnnotationDirectedCodeMotion(tagFUNC *func)
 {
     if (!tls_1077c)

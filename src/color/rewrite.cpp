@@ -1,4 +1,4 @@
-// build: ltcg /Ob1
+// build: ltcg /Ob1 /Zc:wchar_t-
 // Rewriting pseudo-registers and split global registers.
 enum tagMEMPOOL { MEMPOOL_9 = 9 };
 struct tagBV { void *head; unsigned char pool; };
@@ -79,7 +79,6 @@ struct ThreadBlock {
 };
 __declspec(thread) ThreadBlock tls_0;
 #define tls tls_0.state
-extern const unsigned short g_1001b2f0[];
 __declspec(noreturn) void assert(const unsigned short *, int);
 unsigned char SbvTestBit(tagBV *, unsigned long);
 int HoistOutOfLoop(tagLOOP *, Tuple *, tagSYM *, tagFUNC *);
@@ -153,11 +152,11 @@ void __fastcall RewriteAsReal(tagFUNC *func)
                 // No load or store of a globreg may be left.
                 if (t->opcode == 0x518) {
                     SetLine(func, t);
-                    assert(g_1001b2f0, 0x78);
+                    assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\colormd.c", 0x78);
                 }
                 if (t->opcode == 0x519) {
                     SetLine(func, t);
-                    assert(g_1001b2f0, 0x80);
+                    assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\colormd.c", 0x80);
                 }
             } else if (t->kind == 0x1b) {
                 Tuple::Remove(t, 0);
@@ -252,9 +251,9 @@ void __fastcall RewriteSplitGlobregs(tagFUNC *func, tagCOBLOCKLIST *list, tagBV 
                         if ((src->flags2 & 0x4000) && !(src->flags2 & 15)) {
                             if (src->sym->kind != 0xd) {
                                 if (src->flags2 & 0x20000) {
-                                    assert(g_1001b2f0, 0x1ac);
+                                    assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\colormd.c", 0x1ac);
                                 }
-                                assert(g_1001b2f0, 0x252);
+                                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\colormd.c", 0x252);
                             }
                             src = GrgChangeRegToImmed(t, src, src->sym);
                             continue;

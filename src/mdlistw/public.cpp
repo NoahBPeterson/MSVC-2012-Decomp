@@ -6,7 +6,7 @@ void __fastcall WvmMdPrintPublicEntry(tagSYMBOL *symbol)
 {
     tagMDOPTIONS *opts = tls_850;
     if (symbol->module == opts) {
-        tls_98a0 += LiPrint(g_1003afc0);
+        tls_98a0 += LiPrint(".global");
         LiSetColumn(8);
         LiPrintFeSym(symbol);
         LiMdWvmUndnameComment(symbol, 1);
@@ -55,7 +55,6 @@ SYMBOL_BIT(unsigned, AliasBits, isAlias)
 
 int __fastcall to_be_emitted(tagSYMBOL *symbol, int flag);         // 0x1011d450, emit.obj
 int __fastcall SSMarkIsInstantiate(tagSYMBOL *symbol);             // 0x100f1930
-extern char g_1003afc8[], g_1003afd4[];
 
 // @ 0x101f5930 forced frame align on; reg t304 esi
 void __fastcall WvmMdPrintPublic(tagSYMBOL *symbol)
@@ -65,7 +64,7 @@ void __fastcall WvmMdPrintPublic(tagSYMBOL *symbol)
     if (!Get_used(symbol) || Get_imported(symbol))
         return;
     if (Get_kind(symbol) == 1 && Get_storageClass(symbol) == 1) {
-        tls_98a0 += LiPrint(g_1003afc0);
+        tls_98a0 += LiPrint(".global");
         LiSetColumn(8);
         LiPrintFeSym(symbol);
         if (symbol->name[0] == '?')
@@ -74,10 +73,10 @@ void __fastcall WvmMdPrintPublic(tagSYMBOL *symbol)
         tagSYMBOL *alias = symlook(((AliasBits *)symbol)->key, (tagMOD *)symbol->module);
         to_be_emitted(alias, (alias->flags36 >> 5) & 1);
         SSMarkIsInstantiate(alias);
-        tls_98a0 += LiPrint(g_1003afc8);
+        tls_98a0 += LiPrint(".weakextern");
         LiSetColumn(8);
-        tls_98a0 += LiPrint(g_1003afd4, list_namestring(symbol));
-        tls_98a0 += LiPrint(g_10028320, list_namestring(alias));
+        tls_98a0 += LiPrint("%s, ", list_namestring(symbol));
+        tls_98a0 += LiPrint("%s", list_namestring(alias));
         int multi = 1;
         if (LiMdWvmUndnameComment(symbol, 1))
             multi = 0;

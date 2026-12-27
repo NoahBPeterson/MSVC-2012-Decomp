@@ -9,8 +9,6 @@ extern "C" __declspec(dllimport) int __cdecl _wfopen_s(_iobuf **, const unsigned
 __declspec(noreturn) void assert(const unsigned short *, int);
 unsigned short *__NMSG_TEXT(unsigned);
 __declspec(noreturn) void io_fatal(int, unsigned short *, unsigned short *);
-extern const unsigned short g_1001a6b8[];
-extern const unsigned short g_1001648c[];
 struct tagILMAP {
     char *cur;
     char *start;
@@ -24,9 +22,9 @@ _iobuf *il_file(unsigned short *base, unsigned short *suffix, unsigned short *)
     if (wcslen(base) + wcslen(suffix) < 260) {
         wcscpy_s(path, 260, base);
         wcscat_s(path, 260, suffix);
-        if (_wfopen_s(&file, path, g_1001648c))
+        if (_wfopen_s(&file, path, L"rb"))
             io_fatal(0x53, __NMSG_TEXT(0xd3), path);
         return file;
     }
-    assert(g_1001a6b8, 0x21c);
+    assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\common\\ioin.c", 0x21c);
 }

@@ -27,8 +27,6 @@ extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmAmbientManaged;
 extern AccessControlled<unsigned long, ValidateNoWorkerWrite> WvmFuncPtrRelocsKey;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmMbRequiresIndir;
-extern "C" const char g_1001661c[];
-extern "C" char g_1001ac30[];
 
 // @ 0x10197400 forced 0,1,2,3,4,5,7,6; shrinkwrap off
 void __fastcall WvmInit()
@@ -48,7 +46,7 @@ void __fastcall WvmInit()
     WvmCreateIndirCallSymbol();
     unsigned long key = newkey();
     WvmFuncPtrRelocsKey.value = key;
-    tagSYMBOL *seg = newseg(g_1001661c, g_1001ac30, key, 0x18, 1);
+    tagSYMBOL *seg = newseg(".rdata$ilfixup", "WVMFUNCPTRRELOCS", key, 0x18, 1);
     seginit(seg);
     *(int *)((char *)seg + 0x43) = 4;
     FWvmMbRequiresIndir.value = 0;

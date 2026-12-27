@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // Lowering: aligned loads and stores.
 class Tuple;
 enum tagMEMPOOL { MP_HEAP = 0 };
@@ -74,7 +75,6 @@ tagSYM *RegGetSubReg(tagSYM *reg, int bits, int offset);
 Tuple *LoMakeTmpVarReg(TupleType type);
 tagSYM *SymMakeEquiv(tagSYM *sym, TupleType type, unsigned long size, long offset);
 void assert(const unsigned short *file, int line);
-extern const unsigned short g_1003efe0[];                   // the name of this source file
 
 static __forceinline void SetsFlags(Tuple *t) { Tuple::AppendDst(t, Tuple::MakePhysReg(0x161, g_103fa6fc)); }
 
@@ -128,7 +128,7 @@ Tuple *LoDoAlignedLoad(Tuple *t, Tuple *src, unsigned size)
         op = 0x162;
         break;
     default:
-        assert(g_1003efe0, 0x112a);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\lower.c", 0x112a);
     case 4:
         op = 0x161;
         break;

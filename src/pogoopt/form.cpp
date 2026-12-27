@@ -19,7 +19,6 @@ __int64 __fastcall PogoOptTotalTaken(tagFUNC *, char *, __int64 &);
 void __fastcall PogoOptPeeps(tagFUNC *);
 void __fastcall PogoOptBranchPairPeep(tagFUNC *);
 tagTRACE *__fastcall PogoOptBuildRuns(tagFUNC *);
-extern char g_1003ca58;
 extern __declspec(thread) int tls_107c8;
 
 // @ 0x10213fc0 exact
@@ -33,7 +32,7 @@ void __fastcall PogoOptCodeMotion(tagFUNC *func)
         PogoOptBuildRuns(func);
         if (!tls_1073c)
             return;
-        PogoOptTotalTaken(func, &g_1003ca58, total);
+        PogoOptTotalTaken(func, "Trace formation", total);
         PogoOptBranchPairPeep(func);
     }
     freemem(MEMPOOL_8);

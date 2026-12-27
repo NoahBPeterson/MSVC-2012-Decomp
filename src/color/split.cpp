@@ -1,4 +1,4 @@
-// build: ltcg
+// build: ltcg /Zc:wchar_t-
 // Splitting and folding of global registers in the old register allocator.
 struct tagBV {
     void *head;                                         // 0x00
@@ -131,7 +131,6 @@ struct ThreadBlock {
 
 __declspec(thread) ThreadBlock tls_0;
 
-extern const unsigned short g_1001b2f0[];
 void __declspec(noreturn) __fastcall assert(const unsigned short *text, int line);
 
 void __fastcall SbvFree(tagBV *bv);
@@ -370,7 +369,7 @@ void __fastcall FoldTooCheapDefs(tagFUNC *func, tagBV *)
                 continue;
             if (u->flags2 & 0x80) {
                 if (reg->def)
-                    assert(g_1001b2f0, 0x1fb);
+                    assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\colormd.c", 0x1fb);
                 reg->flags |= GLOBREG_NO_FOLD;
             } else if (MscIsTupCopy(t, 0) && IsReg(t->dst) && !t->dst->next && !t->src->next && reg->def &&
                        Context()->favorSpeed && RegFindInSrcList(t->dst->reg, reg->def)) {
@@ -387,7 +386,7 @@ void __fastcall FoldTooCheapDefs(tagFUNC *func, tagBV *)
                 if (!MscIsTupCopy(t, 0) || !IsRegOrMem(t->src) || !SymOf(t->src)->copyTuple ||
                     SymOf(t->src)->copyTuple != prev)
                     RegOf(u)->def = t;
-                assert(g_1001b2f0, 0x1f2);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\colormd.c", 0x1f2);
             }
             if (!(RegOf(u)->flags & GLOBREG_NO_FOLD) &&
                 (RegOf(u)->def->opcode != t->opcode || Tuple::CmpInstrs(RegOf(u)->def, t)))
@@ -403,7 +402,7 @@ void __fastcall FoldTooCheapDefs(tagFUNC *func, tagBV *)
                 tagBLOCK *block = s->lastBlock;
                 if (SbvTestBit(block->liveOut, s->regno))
                     s->copyTuple = block->last;
-                assert(g_1001b2f0, 0x203);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\colormd.c", 0x203);
             }
         }
     }

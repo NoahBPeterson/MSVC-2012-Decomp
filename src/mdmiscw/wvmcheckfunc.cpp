@@ -31,8 +31,6 @@ struct tagSYMBOL {
 #pragma pack(pop)
 struct tagFUNC { tagSYMBOL *sym; };
 extern int g_103ea470;
-extern const char g_100177cc[];
-extern const unsigned short g_1003b308[];
 extern __declspec(thread) tagMOD *tls_850;
 extern __declspec(thread) tagSYMBOL *tls_dd24;
 extern __declspec(thread) int tls_12410;
@@ -65,9 +63,9 @@ int WvmCheckFunc(tagFUNC *func)
 {
     tagSYMBOL *sym = func->sym;
     if (Bit(sym->bits, 17)) {
-        if (memcmp(sym->name, g_100177cc, 8) == 0) {
+        if (memcmp(sym->name, "DllMain", 8) == 0) {
             wchar_t name[100];
-            MultiByteToWideChar(65001, 0, g_100177cc, 7, name, 100);
+            MultiByteToWideChar(65001, 0, "DllMain", 7, name, 100);
             name[7] = 0;
             warning(1, 0x2eb, name);
         }
@@ -93,7 +91,7 @@ int WvmCheckFunc(tagFUNC *func)
                 }
             }
             if ((sym->field_5c & 0x10000) && !(sym->mod->field_398 & 1))
-                assert(g_1003b308, 0xa7e);
+                assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdmiscw.c", 0xa7e);
         }
         if (tls_12410)
             return 0;

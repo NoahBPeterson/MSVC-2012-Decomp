@@ -20,14 +20,14 @@ int utcIsPrint(int c)
 char *LiSizeToMasmSz(unsigned v, int size)
 {
     switch (size) {
-    case 1: return g_100286f0;
-    case 2: return g_100286f8;
-    case 4: return g_10028700;
+    case 1: return "BYTE";
+    case 2: return "WORD";
+    case 4: return "DWORD";
     case 8:
-        if (v == 13) return g_10028708;
-        return g_10028710;
-    case 16: return (unsigned)(v - 17) <= 2 ? g_10028718 : 0;
-    case 32: return (unsigned)(v - 20) <= 2 ? g_10028720 : 0;
+        if (v == 13) return "MMWORD";
+        return "QWORD";
+    case 16: return (unsigned)(v - 17) <= 2 ? "XMMWORD" : 0;
+    case 32: return (unsigned)(v - 20) <= 2 ? "YMMWORD" : 0;
     }
     return 0;
 }

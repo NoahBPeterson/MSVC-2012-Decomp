@@ -6,8 +6,7 @@
 #include "pool.h"
 
 // "map/set<T> too long": the original's merged string blob, named by its address.
-extern const char g_1002793c[];
-#define _Xlength_error(x) _Xlength_error(g_1002793c)
+#define _Xlength_error(x) _Xlength_error("map/set<T> too long")
 #include <set>
 #undef _Xlength_error
 

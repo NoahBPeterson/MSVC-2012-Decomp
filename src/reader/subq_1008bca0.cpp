@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // Handles && and || while reading a statement: turns the pending compare into a
 // branch and patches the short-circuit target.
 struct tagSYMBOL;
@@ -62,7 +63,6 @@ struct tagTUPSTACK {
 
 extern const unsigned char TupCCInverse[];
 extern TupleType g_103ea4cc;
-extern const unsigned short g_1002a820[];        // L"...\\reader.c"
 
 struct ReaderState {
     char field_8[0xdcc8];
@@ -139,7 +139,7 @@ void __fastcall RdrShortCircuit(tagTUPSTACK **pstk, Tuple *t, tagNODE *n)
                 }
             }
             if (branch->opcode != 0x546 || (*pstk)->postlist)
-                assert(g_1002a820, 0x273d);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\reader.c", 0x273d);
             Tuple::InvertCBranch(branch);
             Tuple::ReplaceBranchTarget(branch, label, 0);
             Tuple::InsertListAfter(branch, (*pstk)->label, 0);

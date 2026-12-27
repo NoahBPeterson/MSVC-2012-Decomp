@@ -34,7 +34,6 @@ extern unsigned short g_103e6fa0;
 extern unsigned char g_103e6fa2;
 extern unsigned long g_103e6fa4, g_103e6fa8, g_103e6fac, g_103e6fb4, g_103e6fb8, g_103e6fbc;
 extern int g_103e6fb0, g_103e6fc0, g_103e6fc4, g_103e6fd8;
-extern char g_10016410[], g_1001641c[];    // symbol names
 class ValidateNoWorkerWrite;
 template <class T, class Policy> class AccessControlled {
 public:
@@ -110,7 +109,7 @@ int __fastcall CoffInit(COFF_INIT *ci)
     tls_0.field_58ec = 0;
 
     if (ci->featValue != 0)
-        CoffEmitSymbol(g_10016410, -1, 3, ci->featValue, 0, 0);
+        CoffEmitSymbol("@comp.id", -1, 3, ci->featValue, 0, 0);
 
     unsigned long feat = 0;
     tagMOD *mod;
@@ -157,6 +156,6 @@ int __fastcall CoffInit(COFF_INIT *ci)
     }
     if (!mod)
         feat |= 0x200;
-    CoffEmitSymbol(g_1001641c, -1, 3, feat, 0, 0);
+    CoffEmitSymbol("@feat.00", -1, 3, feat, 0, 0);
     return 1;
 }

@@ -15,8 +15,6 @@ extern __declspec(thread) tagGLOBALSTATE *tls_850;
 extern __declspec(thread) int tls_dd08;             // the function is compiled for size
 extern __declspec(thread) tagSYMBOL *tls_dd24;      // the function being compiled
 
-extern const char g_1001b2b0[];
-extern const char g_1001b2b8[];
 
 extern "C" int __cdecl memcmp(const void *, const void *, unsigned);
 void MscMemCpyWarning(Tuple *, Tuple *, int);
@@ -51,11 +49,11 @@ Tuple *CgiBlockIntrin(Tuple *instr, Tuple **const args, int *isCall)
     switch (IntrinsicOf(instr) - 0x96) {            // the original subtracts before it tests
     case 0:
         fill = 0;
-        check = check && memcmp(tls_dd24->name, g_1001b2b8, 7) != 0;
+        check = check && memcmp(tls_dd24->name, "memcpy", 7) != 0;
         break;
     default:
         fill = 1;
-        check = check && memcmp(tls_dd24->name, g_1001b2b0, 7) != 0;
+        check = check && memcmp(tls_dd24->name, "memset", 7) != 0;
         break;
     }
     if (IntrinsicOf(instr) == 0x97 && ((unsigned char *)&instr->field_4a)[1] != 0)

@@ -1,10 +1,8 @@
+// build: /Zc:wchar_t-
 // Functions of misc.obj, optimize.obj and p2symtab.obj.
 #include <string.h>
 #include "tuple.h"
 
-extern const unsigned short g_10018870[];
-extern char g_10017754[];
-extern char g_10017758[];
 __declspec(noreturn) void assert(const unsigned short *expr, int line);
 char *getmem(unsigned pool, unsigned size);
 #pragma intrinsic(strlen)
@@ -60,12 +58,14 @@ static __forceinline NameState *State() { NameState *state = (NameState *)tls_8;
 
 // The name a symbol gets in the object file, copied into `pool`: with '@' or '$' in front, or with __imp_ for an import.
 // The copy starts at the buffer's second byte, so that one character can go before it.
+struct ImportPrefix { char text[6]; };      // copied as one value: the original reads the text from memory
+
 // @ 0x10126580 forced 0,1,2,5,6,11,23,27,26,28,34,35,36,37,24,25~,12,16,17,7,8,9,29,30,31,33,13,15,14,32/10,18,19,20,21,22,3,4
 char *__fastcall symnames(tagSYMBOL *sym, char *name, int pool)
 {
     char *p = State()->name + 1;
     if (p - State()->name + strlen(name) + 1 > sizeof(State()->name))
-        assert(g_10018870, 0xd21);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2symtab.c", 0xd21);
     strcpy_s(p, State()->name + sizeof(State()->name) - p, name);
     if (*name != '?') {
         if (!(sym->flags & 0x200000)
@@ -90,10 +90,9 @@ char *__fastcall symnames(tagSYMBOL *sym, char *name, int pool)
         if (IsImported(sym)) {
             unsigned length = strlen(p);
             if (p - State()->name + length + 7 > sizeof(State()->name))
-                assert(g_10018870, 0xd79);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2symtab.c", 0xd79);
             memmove(p + 6, p, length + 1);
-            *(unsigned *)p = *(unsigned *)g_10017754;                       // "__im"
-            *(unsigned short *)(p + 4) = *(unsigned short *)g_10017758;     // "p_"
+            *(ImportPrefix *)p = *(const ImportPrefix *)"__imp_";
         }
     }
     unsigned size = strlen(p) + 1;

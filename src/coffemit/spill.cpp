@@ -48,7 +48,6 @@ extern tagIFILE *g_103e6fec, *g_103e6ff0;            // the sections that are no
 extern unsigned g_103e6ff4;                          // bytes in the temporary file
 extern FILE *g_103e6ff8;
 extern void (__fastcall *g_103e6fb8)(int, const wchar_t *, int);
-extern const wchar_t g_10016428[];                   // this file's name
 
 char *getmem(unsigned pool, unsigned size);
 
@@ -78,7 +77,7 @@ void CoffSpillIfileToTmpFile(tagIFILE *file)
             buffer = buffer->next;
             if (buffer->used) {
                 if (fwrite(buffer->data, buffer->used, 1, g_103e6ff8) != 1)
-                    g_103e6fb8(14, g_10016428, 0xd34);
+                    g_103e6fb8(14, L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0xd34);
                 buffer->size = buffer->used;
                 buffer->spilled = 1;
                 free(buffer->data);

@@ -1,4 +1,4 @@
-// build: ltcg /EHs-c-
+// build: ltcg /EHs-c- /Zc:wchar_t-
 // obj_start of emit.obj: chooses the functions that write the object file and starts it.
 #include "tuple.h"
 
@@ -129,8 +129,6 @@ struct ThreadState {
     void *context;                 // 854
 };
 __declspec(thread) ThreadState tls_0;
-extern char g_10016768[], g_10027ae8[], g_10016770[];
-extern const unsigned short g_10016688[];
 
 // One empty function for each type of callback. The linker of the original put those with the same code at one address.
 void __fastcall enop_v();
@@ -199,9 +197,9 @@ static __forceinline tagILMAP *CurrentILMap()
 // @ 0x100ffe40 forced 0,2,5,6,7,8,9,10,11,12,25,26,13,14,15,17,18,19,20,27,16,21,4,22,23,24,28,29,30,31,32,1/3,33; counts entry=1000 fill; speed off; frame align on
 void obj_start()
 {
-    char *group = g_10016768;
+    char *group = "FLAT";
     if (!Msdos.value)
-        group = g_10027ae8;
+        group = "DGROUP";
     DGroupName.value = group;
     if (Obj_name.value) {
         dbg_entry.value = sub_1011d7e0;
@@ -265,9 +263,9 @@ void obj_start()
                     if (!(Module()->flags_388 & 4))
                         process_initil(CurrentILMap());
                 } else {
-                    IlOpen(CurrentILMap(), g_10016770);
+                    IlOpen(CurrentILMap(), "db");
                     if (!CurrentILMap()->start)
-                        assert(g_10016688, 0x825);
+                        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\emit.cpp", 0x825);
                     process_initil(CurrentILMap());
                     IlClose(CurrentILMap());
                 }

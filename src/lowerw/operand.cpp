@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // Operand and address lowering helpers in lowerw.obj.
 #include "fleet/lowerw_s007.h"
 
@@ -8,7 +9,6 @@ unsigned char __fastcall WvmLoIndirAddr(tagFUNC *func, Tuple *t, int flag);
 tagSYM *__fastcall SymMakeUserVar(tagSYMBOL *sym);
 tagSYMBOL *__fastcall WvmLoGetFuncDescrSym(tagSYMBOL *sym, unsigned char flag);
 __declspec(noreturn) void __fastcall assert(const unsigned short *text, int code);
-extern const unsigned short g_1003ac88[];
 
 struct LowSym {
     char pad0[4];
@@ -58,9 +58,9 @@ void __fastcall WvmLoAddr(tagFUNC *func, Tuple *t)
             LowSym *sym = (LowSym *)SymMakeUserVar((tagSYMBOL *)t->field_24);
             if (t->opcode - 0x505 == 0) {
                 WvmLoGetFuncDescrSym((tagSYMBOL *)sym->field_4, 0);
-                assert(g_1003ac88, 0x12a6);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\lowerw.c", 0x12a6);
             } else {
-                assert(g_1003ac88, 0x12ab);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\lowerw.c", 0x12ab);
             }
         }
         WvmLoIndirAddr(func, t, 1);

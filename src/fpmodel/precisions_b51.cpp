@@ -21,7 +21,6 @@ struct tagFUNC {
 class Tuple;
 
 extern __declspec(thread) int tls_1073c;
-extern char g_10027b98[];
 
 void __fastcall PogoInlineWarn(tagFUNC *f, Tuple *t, char *msg);
 
@@ -49,7 +48,7 @@ unsigned char __fastcall FPMPrecisionsMatch(tagFUNC *a, tagFUNC *b, Tuple *t)
         ((Bit16(a) != Bit16(b)) && ((a->flags_e4 & 0x800000) || (b->flags_e4 & 0x800000))) ||
         (Bit7(a) != Bit7(b))) {
         if (tls_1073c == 2)
-            PogoInlineWarn(a, t, g_10027b98);
+            PogoInlineWarn(a, t, "Precisions don't match");
         return 0;
     }
     return 1;

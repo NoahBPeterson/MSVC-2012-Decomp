@@ -59,9 +59,6 @@ TupleType __fastcall p2type(unsigned int a, unsigned long b, unsigned short c, u
 char *__fastcall WvmMdGetType(TupleType type, long value, int flag);
 
 extern const char szNewline[];
-extern char g_1003b148[];
-extern char g_1003afdc[];
-extern char g_1003b150[];
 
 // The thread's listing state.
 struct ThreadState {
@@ -92,14 +89,14 @@ __forceinline unsigned BaseOf(tagSYMBOL *symbol)
 void __fastcall WvmMdFuncEnd(tagFUNC *func)
 {
     LiSetColumn(0);
-    tls_0.column += LiPrint(g_1003b148);
+    tls_0.column += LiPrint(".end ");
     LiPrintFeSym(tls_0.function);
     LiMdWvmUndnameComment(tls_0.function, 1);
     tls_98a0 = 0;
     LiPrint(szNewline);
-    tls_0.column += LiPrint(g_1003afdc);
+    tls_0.column += LiPrint(";");
     LiSetColumn(8);
-    tls_0.column += LiPrint(g_1003b150);
+    tls_0.column += LiPrint(".proc.end.");
     unsigned long funcType = tls_0.function->funcType;
     TupleType type = Copy(p2type(BaseOf(tls_0.function), funcType, 0, 0));
     unsigned baseType = tls_0.function->flags3b & 0x1f;
@@ -114,8 +111,6 @@ void __fastcall WvmMdPrintCallsig(tagCALLSIGNATURE *signature);
 void __fastcall WvmMdPrintFormal(tagSYMBOL *symbol);
 void __fastcall WvmMdPrintSlotLocal(tagSYMBOL *symbol);
 tagSYMBOL *__fastcall symlook(unsigned long key, tagMOD *module);
-extern char g_10028404[], g_1003afe0[], g_1003afec[], g_1003b000[], g_1003b014[], g_1003b02c[], g_1003b048[],
-    g_1003b064[], g_1003b07c[], g_1003b0b0[];
 
 // Ends the line.
 #define NEW_LINE() (tls_0.column = 0, LiPrint(szNewline))
@@ -128,42 +123,42 @@ void __fastcall WvmMdFuncBegin(tagFUNC *func)
     tls_0.segment = LiPrintSegDef(segment, 0);
     WvmMdPrintPublicEntry(tls_0.function);
     LiPrintFeSym(tls_0.function);
-    tls_0.column += LiPrint(g_10028404);
+    tls_0.column += LiPrint(":");
     LiMdWvmUndnameComment(tls_0.function, 1);
     NEW_LINE();
     Tuple *entry = Tuple::FindNext(func->blocks->head->first, 0x17);
-    tls_0.column += LiPrint(g_1003afdc);
+    tls_0.column += LiPrint(";");
     LiSetColumn(8);
-    tls_0.column += LiPrint(g_1003afe0);
+    tls_0.column += LiPrint(".proc.def");
     LiSetColumn(0x18);
     if (entry->src)
         WvmMdPrintCallsig(entry->src->signature);
     else
-        tls_0.column += LiPrint(g_1003afec);
+        tls_0.column += LiPrint("<signature unknown>");
     NEW_LINE();
     NEW_LINE();
-    tls_0.column += LiPrint(g_1003afdc);
-    LiPrint(g_1003b000);
+    tls_0.column += LiPrint(";");
+    LiPrint(" Function Header:");
     NEW_LINE();
-    tls_0.column += LiPrint(g_1003afdc);
-    LiPrint(g_1003b014, func->field_c8);
+    tls_0.column += LiPrint(";");
+    LiPrint(" max stack depth = %d", func->field_c8);
     NEW_LINE();
-    tls_0.column += LiPrint(g_1003afdc);
-    LiPrint(g_1003b02c, func->field_6c);
+    tls_0.column += LiPrint(";");
+    LiPrint(" function size = %d bytes", func->field_6c);
     NEW_LINE();
-    tls_0.column += LiPrint(g_1003afdc);
+    tls_0.column += LiPrint(";");
     tagSYMBOL *symbol = func->symbol;
     tagSYMBOL *localSig = symlook(symbol->localSigKey, symbol->module);
     if (localSig)
-        tls_0.column += LiPrint(g_1003b048, localSig->token);
+        tls_0.column += LiPrint(" local varsig tk = 0x%X ", localSig->token);
     else
-        tls_0.column += LiPrint(g_1003b048, 0);
+        tls_0.column += LiPrint(" local varsig tk = 0x%X ", 0);
     NEW_LINE();
-    tls_0.column += LiPrint(g_1003afdc);
-    LiPrint(g_1003b064);
+    tls_0.column += LiPrint(";");
+    LiPrint(" Exception Information:");
     NEW_LINE();
-    tls_0.column += LiPrint(g_1003afdc);
-    LiPrint(g_1003b07c, tls_0.field_12424);
+    tls_0.column += LiPrint(";");
+    LiPrint(" %d handlers, each consisting of filtered handlers", tls_0.field_12424);
     NEW_LINE();
     NEW_LINE();
     for (SymChunk *chunk = tls_0.symtab->chunks; chunk; chunk = chunk->next)
@@ -177,8 +172,8 @@ void __fastcall WvmMdFuncBegin(tagFUNC *func)
             }
         }
     NEW_LINE();
-    tls_0.column += LiPrint(g_1003afdc);
+    tls_0.column += LiPrint(";");
     LiSetColumn(8);
-    LiPrint(g_1003b0b0);
+    LiPrint(".proc.beg");
     NEW_LINE();
 }

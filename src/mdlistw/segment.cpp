@@ -9,10 +9,10 @@ const char *__fastcall WvmMdGetSegDirective(tagSYMBOL *symbol)
     const char *name;
     const char *result;
     switch (symbol->segKind) {
-    case 4: name = ConstName.value; result = g_1003b2f8; break;
-    case 3: name = BssName.value;   result = g_1003ae4c; break;
-    case 1: name = DataName.value;  result = g_1003b2ec; break;
-    case 0: name = TextName.value;  result = g_1003b2e0; break;
+    case 4: name = ConstName.value; result = ".rdataseg"; break;
+    case 3: name = BssName.value;   result = ".bssseg"; break;
+    case 1: name = DataName.value;  result = ".dataseg"; break;
+    case 0: name = TextName.value;  result = ".textseg"; break;
     default: return 0;
     }
     if (strcmp(list_segnamestring(symbol), name))

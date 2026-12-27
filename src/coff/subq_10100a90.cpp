@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // coff_start opens the object file and fills the block that CoffInit reads (coff.obj).
 typedef unsigned short wchar;
 struct _iobuf;
@@ -57,9 +58,6 @@ extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> Drectve;
 extern AccessControlled<void (__fastcall *)(tagSYMBOL *), ValidateNoWorkerWrite> obj_setcurrent;
 extern AccessControlled<void (__fastcall *)(const char *, unsigned), ValidateNoWorkerWrite> obj_mbyte;
-extern wchar g_100163bc[], g_10027730[];
-extern const wchar g_100163b4[];
-extern const char g_100163c0[], g_100163c8[], g_100163d4[];
 extern __declspec(thread) tagMOD *tls_850;     // the module at hand
 extern __declspec(thread) wchar *volatile tls_854;      // and its name (volatile: the original loads it again after testing it)
 
@@ -78,7 +76,7 @@ void coff_start()
 {
     if (!P2IsCOM.value) {
         Obj.value = 0;
-        if (_wfopen_s(&Obj.value, Obj_name.value, g_100163b4))
+        if (_wfopen_s(&Obj.value, Obj_name.value, L"wb"))
             io_fatal(0x53, __NMSG_TEXT(0xd2), Obj_name.value);
     }
     ObjDirty.value = 1;
@@ -118,7 +116,7 @@ void coff_start()
         machine = 0x8664;
     ci->machine = machine;
     ci->field_4 = -1;
-    ci->moduleName = tls_854 ? pwcsdup(tls_854, 10) : g_100163bc;
+    ci->moduleName = tls_854 ? pwcsdup(tls_854, 10) : L"";
     ci->fatal = coff_fatal;
     ci->allocate = coff_memallo;
     ci->getTime = coff_gettime;
@@ -139,15 +137,15 @@ void coff_start()
         next = tls_850->next;
     }
     if (!CoffInit(ci))
-        assert(g_10027730, 0x11d);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coff.c", 0x11d);
     if (!Fcvtcil.value) {
         unsigned long key = newkey();
-        Drectve.value = newseg(g_100163c8, (char *)g_100163c0, key, 10, 1);
+        Drectve.value = newseg(".drectve", "DRECTVE", key, 10, 1);
         Drectve.value->field_43 = 1;
         Drectve.value->field_4b = 0;
         if (!Fcvtcil.value) {
             obj_setcurrent.value(Drectve.value);
-            obj_mbyte.value(g_100163d4, 3);
+            obj_mbyte.value("   ", 3);
             Drectve.value->field_18 += 3;
             obj_comments(0);
         }

@@ -157,7 +157,6 @@ unsigned short *__fastcall und_namew(tagSYMBOL *sym, int flags);
 unsigned short *__fastcall GetDPCallSiteInfoStr();
 void __cdecl error(int number, ...);
 
-extern char g_10028148[];
 
 static __forceinline unsigned KindMask(Tuple *leaf)
 {
@@ -232,7 +231,7 @@ int __fastcall InlCallTupleIsCandidate(Tuple *call, tagFUNC *func, int a3, int f
     unsigned forced = callee->field_5c & 0x2000;
     if (!forced && (callee->field_5c & 0x200) && state->field_dcf4 && !FWvmSafe.value) {
         if (state->field_1073c == 2)
-            PogoInlineWarn(func, call, g_10028148);
+            PogoInlineWarn(func, call, "EH/Global opts conflict");
         return 0;
     }
     if (state->field_1073c == 2 && !PogoIsNormalInlinee(call))

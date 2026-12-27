@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // Printing the machine description of instructions.
 #include "fleet/mdlist_s065.h"
 
@@ -18,7 +19,7 @@ int __fastcall LiMdPrintValidInstr(Tuple *t1, Tuple *t2, char *s)
 // @ 0x10252720 exact
 void __fastcall MdPrintOrg(long v)
 {
-    tls_98a0 += LiPrint((const char *)&g_1003f078, (int)v);
+    tls_98a0 += LiPrint("\tORG $%+ld", (int)v);
 }
 
 // @ 0x10251de0 forced frame align pad
@@ -26,7 +27,7 @@ void __fastcall MdPrintOffset(long off, int n)
 {
     if (off == 0)
         return;
-    tls_98a0 += LiPrint((const char *)&g_1003f1a0, off);
+    tls_98a0 += LiPrint("%-+ld", off);
 }
 
 // @ 0x10251680 exact
@@ -34,21 +35,21 @@ void __fastcall LiMdDefaultLibs()
 {
     char *libs = default_lib();
     if (libs != 0)
-        LiPrint((const char *)&g_1003f098, libs);
+        LiPrint("INCLUDELIB %s\n", libs);
     if (g_103e77ac == 0)
-        LiPrint((const char *)&g_1003f0a8);
+        LiPrint("INCLUDELIB OLDNAMES\n");
 }
 
 // @ 0x10251900 exact
 char *__fastcall MdGetOpcodeSuffix(int n)
 {
     switch (n) {
-    case 1:  return (char *)&g_1001ae98;
-    case 2:  return (char *)&g_1003a7c8;
-    case 4:  return (char *)&g_100284d4;
-    case 8:  return (char *)&g_1001aea4;
+    case 1:  return "b";
+    case 2:  return "w";
+    case 4:  return "d";
+    case 8:  return "q";
     }
-    assert((const unsigned short *)&g_1003f0f8, 0x2fd);
+    assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\mdlist.c", 0x2fd);
     return 0;
 }
 
@@ -56,13 +57,13 @@ char *__fastcall MdGetOpcodeSuffix(int n)
 char *__fastcall MdGetSymStorageSz(int n)
 {
     switch (n) {
-    case 1: return (char *)&g_10028618;
-    case 2: return (char *)&g_1003f0ec;
-    case 4: return (char *)&g_10028634;
-    case 6: return (char *)&g_1003f0f0;
-    case 8: return (char *)&g_10028650;
+    case 1: return "DB";
+    case 2: return "DW";
+    case 4: return "DD";
+    case 6: return "DF";
+    case 8: return "DQ";
     }
-    assert((const unsigned short *)&g_1003f0f8, 0x169);
+    assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\mdlist.c", 0x169);
     return 0;
 }
 
@@ -70,7 +71,7 @@ char *__fastcall MdGetSymStorageSz(int n)
 void __fastcall MdModuleEnd()
 {
     tls_989c = (int)LiPrintSegEnd((tagSYMBOL *)tls_989c);
-    LiPrint((const char *)&g_1003f0c0);
+    LiPrint("END");
     tls_98a0 = 0;
     LiPrint(szNewline);
 }
@@ -86,7 +87,7 @@ tagSYMBOL *__fastcall LiMdX86PrintSegEnd(tagSYMBOL *s)
         if (v != 5 && v != 8)
             s = (tagSYMBOL *)s->field_5e;
     }
-    LiPrint((const char *)&g_1003f1bc, MdGetSegName(s));
+    LiPrint("%s\tENDS", MdGetSegName(s));
     tls_98a0 = 0;
     LiPrint(szNewline);
     return 0;
@@ -98,7 +99,7 @@ void __fastcall MdFuncEnd(tagFUNC *f)
     tagSYM *sym = f->field_0;
     LiPrintFeSym((tagSYMBOL *)sym);
     LiSetColumn(8);
-    tls_98a0 += LiPrint((const char *)&g_1003f0cc);
+    tls_98a0 += LiPrint("ENDP");
     char *name = (char *)sym->field_4;
     if (*name == 0x3f)
         LiUndnameComment((tagSYMBOL *)sym, 1);
@@ -111,7 +112,7 @@ void __fastcall MdModuleBegin(unsigned short *name)
 {
     int *p = &tls_98a0;
     int *q = &tls_989c;
-    LiPrint((const char *)&g_1003f084);
+    LiPrint("include listing.inc");
     *p = 0;
     LiPrint(szNewline);
     *p = 0;
@@ -125,9 +126,9 @@ void __fastcall MdModuleBegin(unsigned short *name)
 // @ 0x102517f0 exact
 void __fastcall LiMdX86PrintSegDefHelper(tagSYMBOL *s, char *p, int n)
 {
-    tls_98a0 += LiPrint((const char *)&g_100286d8, MdGetSegName(s));
+    tls_98a0 += LiPrint("%s\tSEGMENT", MdGetSegName(s));
     if (n != 0) {
-        tls_98a0 += LiPrint((const char *)&g_100286e4, LiAlignToSz(s->field_43), p, s->field_3b);
+        tls_98a0 += LiPrint("\t%s%s '%s'", LiAlignToSz(s->field_43), p, s->field_3b);
     }
 }
 
@@ -138,7 +139,7 @@ void __fastcall MdPrintLocals()
     while (s != 0) {
         unsigned char kind = s->field_8;
         if (kind == 3) {
-            tls_98a0 += LiPrint((const char *)&g_1003f0d4, s->field_20, s->field_28);
+            tls_98a0 += LiPrint("tv%d = %ld", s->field_20, s->field_28);
         } else {
             LocalInfo *p = s->field_4;
             if (kind == 5) {
@@ -148,7 +149,7 @@ void __fastcall MdPrintLocals()
                     continue;
                 }
             }
-            tls_98a0 += LiPrint((const char *)&g_1003f0e0, list_namestring((tagSYMBOL *)p), p->field_18);
+            tls_98a0 += LiPrint("%s = %ld", list_namestring((tagSYMBOL *)p), p->field_18);
         }
         tls_98a0 = 0;
         LiPrint(szNewline);

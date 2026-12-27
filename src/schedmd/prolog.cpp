@@ -1,8 +1,8 @@
+// build: /Zc:wchar_t-
 // The scheduler's prolog list: the tuples that must stay at the top of a scheduled block.
 #include "tuple.h"
 
 extern int tls_index;
-extern const unsigned short g_100420a8[];
 __declspec(noreturn) void assert(const unsigned short *, int);
 extern "C" __declspec(dllimport) void *__cdecl memmove(void *, const void *, size_t);
 
@@ -48,6 +48,6 @@ void __fastcall SchmdUpdateProLogList(Tuple *a, Tuple *b)
                 return;
             }
         }
-        assert(g_100420a8, line);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\schedmd.c", line);
     }
 }

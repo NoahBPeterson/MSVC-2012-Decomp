@@ -117,7 +117,6 @@ struct tagSYMBOL {
 void LayoutAddEdge(tagSYMBOL *from, tagSYMBOL *to, __int64 weight, int unused);
 void LayoutCombineSegment(tagLOGNODE *a, tagLOGNODE *b);
 __declspec(noreturn) void __fastcall assert(const char *, int);
-extern const char g_1003ca00[];
 void LayoutFormSegments(tagLOGEDGE ** const, int, int, __int64);
 void LayoutSetPogoLiveData(tagFUNC *);
 void LayoutInline(tagSYMBOL *, tagSYMBOL *, tagPOGODATASET *, __int64);

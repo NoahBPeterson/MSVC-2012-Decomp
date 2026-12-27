@@ -5,9 +5,9 @@
 const char *__fastcall WriteCheckFailFunctionName(unsigned __int64 which)
 {
     switch (which) {
-    case 1:  return g_10027e2c;
-    case 2:  return g_10027e48;
-    case 4:  return g_10027e64;
-    default: return g_10027e80;
+    case 1:  return "_guard_check_write_failed1";
+    case 2:  return "_guard_check_write_failed2";
+    case 4:  return "_guard_check_write_failed4";
+    default: return "_guard_check_write_failed";
     }
 }

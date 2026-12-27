@@ -3,8 +3,6 @@ public:
     char pad[0xc];
     unsigned char kind;
 };
-extern char g_1002bb2c[];
-extern char g_1002853c[];
 
 struct DPCCodeEmitter {
     struct TextBuffer {
@@ -24,10 +22,10 @@ void __thiscall DPCCodeEmitter::GenVarUse(Tuple *t, int a, int b, int c)
     int flag;
     if (b == 0 && a != 0 && t->kind != 3 && GenSrcOprReinterpreter(t)) {
         flag = 1;
-        buf.Append<char *>(g_1002bb2c);
+        buf.Append<char *>("(");
     } else
         flag = 0;
     GenVar(t, 0, a, b, c);
     if (flag)
-        buf.Append<char *>(g_1002853c);
+        buf.Append<char *>(")");
 }

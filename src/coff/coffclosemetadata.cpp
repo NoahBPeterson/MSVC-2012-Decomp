@@ -38,8 +38,6 @@ struct tagMOD {
     char scope[0x94];
     unsigned char field_388;
 };
-extern const char g_10016404[];
-extern const char g_100163fc[];
 extern void (*g_103e72d4)(tagSYMBOL *);
 extern int g_103f99b0;
 extern void (*g_10304094)();
@@ -53,7 +51,7 @@ void IMetaEmit(tagCILMETASCOPE *, unsigned long (*)(unsigned char *, unsigned lo
 void CoffCloseMetaData()
 {
     unsigned long key = newkey();
-    tagSYMBOL *segment = newseg(g_10016404, (char *)g_100163fc, key, 0x1a, 1);
+    tagSYMBOL *segment = newseg(".cormeta", "CORMETA", key, 0x1a, 1);
     seginit(segment);
     segment->alignment = 1;
     g_103e72d4(segment);

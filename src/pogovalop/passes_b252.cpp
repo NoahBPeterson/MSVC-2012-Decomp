@@ -163,7 +163,6 @@ extern rwlock *LtcgNonICFCandidateLock;
 extern LockedAccess<tagSYMLIST *, LtcgNonICFCandidateLock> LtcgNonICFCandidateList;
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 extern ProfileSummary *g_103fa244;
-extern const char g_1003d0f0[];
 
 // Part of the thread's state is an object of its own at 8.
 struct PogoState {
@@ -366,7 +365,7 @@ void PogoAnalyzeVCallProbe(tagFUNC *func, Tuple *t)
                     LtcgNonICFCandidateList.value = item;
                 }
                 first = 0;
-                PogoWriteLog(g_1003d0f0, tls_0.fileLine, sym->name, count, total, sym->node->id);
+                PogoWriteLog("OPT:\tAdded VCall check on line %u for '%s' (%I64d out of %I64d; %d instrs)\n", tls_0.fileLine, sym->name, count, total, sym->node->id);
                 if (++split >= 5)
                     break;
             }

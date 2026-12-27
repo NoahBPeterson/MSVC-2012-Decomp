@@ -1,4 +1,4 @@
-// build: ltcg
+// build: ltcg /Zc:wchar_t-
 // read_gloil_header (p2symtab.obj): check the 'g' stream header and set the IL-format feature flags.
 #include "tuple.h"
 
@@ -70,7 +70,6 @@ public:
 };
 extern InterlockedCounter<unsigned long> Key;
 
-extern const char g_1002a734[], g_1002a73c[];
 
 __declspec(noreturn) void __cdecl fatal(int, ...);
 short shread(tagILMAP *map);
@@ -142,7 +141,7 @@ void read_gloil_header(tagILMAP *map)
     int hasTrailer = 0;
 
     if (ReadByte(map) != 0x11)
-        fatal(0x384, g_1002a73c, 0, g_1002a734, 19980831);
+        fatal(0x384, L"P1", 0, L"P2", 19980831);
     Read2(map, magic);
     if (magic.half != 0x1d46)
         fatal(0x389);
@@ -231,7 +230,7 @@ void read_gloil_header(tagILMAP *map)
         LongTypeIndex.value = 0;
         break;
     default:
-        fatal(0x384, g_1002a73c, version.number, g_1002a734, 20100826);
+        fatal(0x384, L"P1", version.number, L"P2", 20100826);
     }
 
     Read4(map, key);

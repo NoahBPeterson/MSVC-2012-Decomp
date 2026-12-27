@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // getflags: command-line cracking for the back end.
 // @ 0x100f97e0 forced 0,26,40,55,56,41,42,43,44,1,2,3,4,5,6,7,8,17,18,19,20,21,9,10,11,14,12,13,15,27,38,39,45,16,22/46,47,48,49,53,50,51,30,23,52,36,25,54,24,28,29,31,32,33,34,35,37; conv ?tailsubstr@@YIHPBG0H@Z dead=2; order 5 3 < 1
 typedef unsigned short WChar;
@@ -29,7 +30,6 @@ struct s_list {
 };
 
 extern WChar *g_103f9894;
-extern const WChar g_1003a688[];        // the name of this source file
 
 int __fastcall tailsubstr(const WChar *a, const WChar *b, int);
 int __fastcall getnumber(const WChar *text);
@@ -66,7 +66,7 @@ void __fastcall substr(const cmdtab *e, const WChar *arg, int)
                         arg--;
                         break;
                     default:
-                        assert(g_1003a688, 0xf8);
+                        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\common\\getflags.c", 0xf8);
                     }
                     break;
                 }
@@ -101,7 +101,7 @@ void __fastcall substr(const cmdtab *e, const WChar *arg, int)
             *(const WChar **)*(void *const volatile *)&e->m_target = arg;
             break;
         default:
-            assert(g_1003a688, 0x111);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\common\\getflags.c", 0x111);
         }
     } else {
         switch (kind) {
@@ -119,7 +119,7 @@ void __fastcall substr(const cmdtab *e, const WChar *arg, int)
             while (p->name) {
                 if (tailsubstr(p->name, arg, 0)) {
                     if (p->field_4 != 8)
-                        assert(g_1003a688, 0x109);
+                        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\common\\getflags.c", 0x109);
                     *p->target = p->value;
                     return;
                 }
@@ -128,7 +128,7 @@ void __fastcall substr(const cmdtab *e, const WChar *arg, int)
             fatal(0x30, *arg, g_103f9894);
         }
         default:
-            assert(g_1003a688, 0x111);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\common\\getflags.c", 0x111);
         }
     }
 }

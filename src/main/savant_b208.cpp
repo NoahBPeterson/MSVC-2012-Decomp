@@ -1,4 +1,4 @@
-// build: /GS
+// build: /GS /Zc:wchar_t-
 // Functions of c2.dll reconstructed from its code.
 //
 // dop2_EncodeAndRelated (main.obj): the passes that encode a function's flow graph and those that follow them.
@@ -217,7 +217,6 @@ int our_ltoa(long value, char *out, int capacity, int radix);
 char *GetShortFunctionName(tagSYMBOL *sym, tagFUNC *func);
 unsigned long SSGetFunctionAssignedID(tagSYMBOL *sym);
 
-extern const unsigned short g_10018870[];
 extern "C" __declspec(dllimport) int __cdecl strcpy_s(char *dst, unsigned size, const char *src);
 extern "C" __declspec(dllimport) int __cdecl strcat_s(char *dst, unsigned size, const char *src);
 #pragma intrinsic(strlen)
@@ -254,11 +253,11 @@ char *namestring2(tagSYMBOL *sym, unsigned char longName)
     bool unnamed = false;
     if (sym->name) {
         if (strlen(sym->name) >= size)
-            assert(g_10018870, 0xbd6);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2symtab.c", 0xbd6);
         strcpy_s(State().name, sym->name);
         if (State().module && NameLimit(State().module) > 0) {
             if (NameLimit(State().module) >= size)
-                assert(g_10018870, 0xbe0);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2symtab.c", 0xbe0);
             State().name[NameLimit(State().module)] = 0;
         }
         if (State().name[0] == '?')
@@ -276,7 +275,7 @@ char *namestring2(tagSYMBOL *sym, unsigned char longName)
                     continue;
                 len = strlen(State().name);
                 if (len + 1 >= size)
-                    assert(g_10018870, 0xc09);
+                    assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2symtab.c", 0xc09);
                 strcpy_s(State().name + len, size - len, "$");
                 if (sym->field_63 <= 2)
                     continue;
@@ -294,7 +293,7 @@ char *namestring2(tagSYMBOL *sym, unsigned char longName)
         case 3:
             if (sym->field_35 == 0) {
                 if (strlen(State().name) >= size - 1)
-                    assert(g_10018870, 0xc24);
+                    assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2symtab.c", 0xc24);
                 strcat_s(State().name, "$");
             } else if (sym->field_35 == 'Z') {
                 strcpy_s(State().name, "__annotation$");
@@ -364,7 +363,6 @@ void ModSetModuleFlags(tagMOD *);
 void LtcgBuildSegments();
 extern "C" __declspec(dllimport) int __stdcall MultiByteToWideChar(
     unsigned, unsigned long, const char *, int, unsigned short *, int);
-extern const unsigned short g_10028758[];
 
 // The callee (see src/ioin/wide_string.cpp): the compiler sees that it does not keep the address of the map.
 __declspec(noinline) void zswread(tagILMAP *map, unsigned short *out, int capacity)
@@ -389,7 +387,7 @@ void LtcgProcessSection(char *name, unsigned char *data, unsigned size)
 {
     if (strncmp(".cil$", name, 5) != 0) {
         if (memcmp(name, ".drectve", 9) != 0)
-            assert(g_10028758, 0x374);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\ltcg.c", 0x374);
         return;
     }
     int c = name[5];

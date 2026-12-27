@@ -16,12 +16,11 @@ public:
     };
 };
 
-extern const char g_100163b1[];
 
 // @ 0x1022a080 forced frame align pad; conv ??0?$basic_stringstream@DU?$char_traits@D@std@@V?$UTCPoolAllocator@$07D@@@std@@QAE@H@Z dead=1,2
 DPCCodeEmitter::TextBuffer::TextBuffer()
 {
-    PoolString init(g_100163b1);
+    PoolString init("");
     streamObj.rdbuf()->str(init);
     // Keep the out-of-line cleanup call.
     typedef void (PoolString::*TidyFn)(bool, unsigned);

@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // Copies a signature's modifiers and the element type after them, and says how many bytes that read.
 struct IMetaDataImport {
     virtual long __stdcall slot0() = 0;
@@ -96,7 +97,6 @@ struct tagCILMETASCOPE {
     IMetaDataImport *import;
     IMetaDataEmit *emit;
 };
-extern const unsigned short g_1003a830[];                   // the path of the source file
 __declspec(noreturn) void assert(const unsigned short *file, int line);
 extern "C" void *__cdecl memcpy(void *, const void *, unsigned);
 
@@ -114,6 +114,6 @@ unsigned long IMetaCopyElementType(tagCILMETASCOPE *from, tagCILMETASCOPE *to, c
     read += length;
     *used = at + length;
     if (read > size)
-        assert(g_1003a830, 0xae5);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\imeta.cpp", 0xae5);
     return read;
 }

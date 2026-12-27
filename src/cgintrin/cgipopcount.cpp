@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 #include "accessors.h"
 CHECKED_READ(kind)
 // Lowers the population count intrinsic to a POPCNT that also defines the flags.
@@ -48,7 +49,6 @@ static __forceinline int In(unsigned kind, int kinds)
     return found;
 }
 extern TupleType g_103fa608;
-extern const unsigned short g_1001b240[];
 __declspec(noreturn) void assert(const unsigned short *, int);
 Tuple *LoMakeTmpVarReg(TupleType);
 unsigned long LoMOVorLEA(Tuple *);
@@ -60,7 +60,7 @@ Tuple *CgiPopCount(Tuple *call, Tuple **args)
     Tuple *flags = Tuple::MakePhysReg(0x161, g_103fa608);
     Tuple *value = src;
     if (!In(Read_kind(dst), 6))
-        assert(g_1001b240, 0x145d);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\cgintrin.c", 0x145d);
     if (!In(src->kind, 6) && src->kind != 6) {
         value = LoMakeTmpVarReg(src->type);
         Tuple::MakeUnary(LoMOVorLEA(src), src->type, value, src, Tuple::InsertBefore, call);

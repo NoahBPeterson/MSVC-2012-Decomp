@@ -39,7 +39,6 @@ extern "C" int g_103fa10c;
 extern "C" unsigned char g_102e7688[];
 extern "C" void *g_103f99c4, *g_103fa120, *g_103fa124, *g_103fa128;
 extern "C" void *g_103fa118, *g_103fa11c, *g_103fa114, *g_103fa110;
-extern "C" void *g_1003ac88, *g_1003adf8, *g_1003ae34;
 extern "C" int tls_index;
 extern "C" Tuple *g_103f9db8[], *g_103f9e60[];
 

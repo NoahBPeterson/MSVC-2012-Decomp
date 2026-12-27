@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // cg.obj: numbers the call-graph nodes and groups cycles into SCCs (Tarjan).
 struct tagCALLGRAPHNODE;
 struct tagCALLGRAPHEDGE;
@@ -59,7 +60,6 @@ struct tagCALLGRAPHNODE {
 };
 
 extern int g_103e5f50;
-extern const unsigned short g_100276a0[];
 extern __declspec(noreturn) void __fastcall assert(const unsigned short *msg, int line);
 void CgNodeStackPush(tagCGNLIST *stack, tagCALLGRAPHNODE *node);
 tagCGNSCC *CgAddNewCgnScc();
@@ -72,7 +72,7 @@ void __fastcall CgIdentifySccNode(tagCALLGRAPHNODE *node, tagCGNLIST *stack)
     node->index = g_103e5f50;
     node->low = mask;
     if (++g_103e5f50 >= mask)
-        assert(g_100276a0, 0x50f);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\cg.c", 0x50f);
     node->field_8c_31 = 0;
     node->down = 0;
     node->field_4c = 0;

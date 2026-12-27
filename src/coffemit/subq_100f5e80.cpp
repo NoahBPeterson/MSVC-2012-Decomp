@@ -1,4 +1,4 @@
-// build: ltcg /GS
+// build: ltcg /GS /Zc:wchar_t-
 // CoffTerm writes the object file: section data, symbol table, header, section headers, string table (coffemit.obj).
 #include "coffemit.h"
 
@@ -72,9 +72,6 @@ extern unsigned long (__fastcall *g_103e6fbc)();    // time stamp
 extern void (__fastcall *g_103e6fb8)(int, const unsigned short *, int);    // error handler
 extern int g_103e7760;
 extern unsigned short g_103e6fa0;
-extern const char g_10016404[];
-extern const unsigned short g_10016428[];
-extern const char g_100163bc[];
 extern const ClassId g_100015d4;
 
 __declspec(noreturn) void __cdecl fatal(int, ...);
@@ -114,7 +111,7 @@ static __forceinline T *Loaded(T *&tree)
 static __forceinline void Seek(long offset, int from)
 {
     if (fseek(g_103e6fa8, offset, from))
-        fatal(0x25, g_100163bc);
+        fatal(0x25, "");
 }
 
 static __forceinline unsigned short Word(unsigned value) { return (unsigned short)value; }
@@ -140,7 +137,7 @@ void CoffTerm()
     while (tagCOFF_VIRTSECT *section = g_103e6fdc->Foreach(false)) {
         if ((section->flags_14 & 1) && !(section->flags_14 & 4)) {
             int isMetaData = 0;
-            if ((section->flags & 0x200) && !memcmp(section->name, g_10016404, 9)) {
+            if ((section->flags & 0x200) && !memcmp(section->name, ".cormeta", 9)) {
                 isMetaData = 1;
                 metaDataOffset = ftell(g_103e6fa8);
             }
@@ -212,12 +209,12 @@ void CoffTerm()
     Seek(g_103e6fc0, 0);
     unsigned size = ECoff.value ? sizeof(BigHeader) : sizeof(FileHeader);
     if (fwrite(ECoff.value ? (void *)&big : (void *)&header, size, 1, g_103e6fa8) != 1)
-        g_103e6fb8(14, g_10016428, 0x2ec);
+        g_103e6fb8(14, L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0x2ec);
     ftell(g_103e6fa8);
     Loaded(g_103e6fe0)->Walk(SectionWrite);
     Seek(0, 2);
     if (fwrite(&g_103e6fd0, 4, 1, g_103e6fa8) != 1)
-        g_103e6fb8(14, g_10016428, 0x2fd);
+        g_103e6fb8(14, L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0x2fd);
     Loaded(g_103e6fcc)->Walk(StringWrite);
     if (g_103e6fc8) {
         Seek(0, 2);

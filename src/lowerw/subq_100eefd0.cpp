@@ -130,7 +130,6 @@ __declspec(thread) ThreadBlock tls_0;                                // defined 
 
 extern TupleType g_103fa10c, g_103fa118, g_103fa120, g_103fa128;    // integers and pointers
 extern TupleType g_103f99c4;                                        // void
-extern const unsigned short g_1003ac88[];                           // the name of this source file
 
 __declspec(noreturn) void assert(const unsigned short *, int);
 char *getmem(unsigned pool, unsigned size);
@@ -284,12 +283,12 @@ void WvmLoIntrin(tagFUNC *func, Tuple *t)
         if (first && second) {
             Tuple *value = DefinedBy(first);
             if (value->kind != 7)
-                assert(g_1003ac88, 0x1bcd);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\lowerw.c", 0x1bcd);
             __int64 a = Read_constant(value);
             alignment = (unsigned)a < 8 ? (int)a : 8;
             value = DefinedBy(second);
             if (value->kind != 7)
-                assert(g_1003ac88, 0x1bd4);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\lowerw.c", 0x1bd4);
             unsigned b = (unsigned)value->constant;
             other = b < 8 ? b : 8;
         } else {
@@ -317,7 +316,7 @@ void WvmLoIntrin(tagFUNC *func, Tuple *t)
         if (first && LeafKindMask(first) && Read_definition(first->sym)) {
             Tuple *value = DefinedBy(first);
             if (value->kind != 7)
-                assert(g_1003ac88, 0x1c0b);
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\lowerw.c", 0x1c0b);
             __int64 a = Read_constant(value);
             alignment = (unsigned)a < 8 ? (int)a : 8;
         } else {
@@ -623,7 +622,7 @@ void WvmLoIntrin(tagFUNC *func, Tuple *t)
         WvmMakeUnary(0x708, g_103fa120, IntrinArg(t->src)->src);
         return;
     default:
-        assert(g_1003ac88, 0x2082);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\lowerw.c", 0x2082);
     }
     if (!t->dst)
         WvmMakeInstr(0x671, g_103f99c4);                // the value is not used

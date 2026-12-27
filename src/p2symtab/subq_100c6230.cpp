@@ -1,7 +1,7 @@
 // The library entry for a managed-code helper method name ("Class::name(sig)"),
 // defining the method in the module's metadata emitter the first time
 // (p2symtab.obj).
-// build: /GS
+// build: /GS /Zc:wchar_t-
 
 #include <stdarg.h>
 
@@ -31,7 +31,6 @@ struct tagMOD {
 };
 
 extern __declspec(thread) tagMOD *tls_850;   // Module
-extern const unsigned short g_10018870[];
 class NoValidation;
 template <class T, class Validate> class AccessControlled {
     T value;
@@ -74,7 +73,7 @@ tagSYMBOL *__cdecl GetCorMethodSym(const unsigned short *name, const unsigned sh
     char *nm = IMetaMakePrettyName(name, cls);
     if (a4 != 0) {
         if (_snprintf_s(pretty, 0x400, -1, "%s(%s)", nm, a4) <= 0) {
-            assert(g_10018870, 0x1f6d);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2symtab.c", 0x1f6d);
             __assume(0);
         }
         nm = pretty;
@@ -89,7 +88,7 @@ tagSYMBOL *__cdecl GetCorMethodSym(const unsigned short *name, const unsigned sh
             blob[0] = 0x20;
         blob[1] = (unsigned char)nargs;
         if (sig->len + 2 >= 0x400) {
-            assert(g_10018870, 0x1f94);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2symtab.c", 0x1f94);
             __assume(0);
         }
         memcpy(blob + 2, sig->data, sig->len);

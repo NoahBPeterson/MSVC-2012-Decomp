@@ -4,5 +4,4 @@
 
 extern "C" __declspec(dllimport) int __cdecl _vsnprintf_s(char *, size_t, size_t, const char *, va_list);
 int PogoWriteLog(const char *format, ...);
-extern char g_10028320[];
 

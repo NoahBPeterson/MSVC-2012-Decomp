@@ -1,10 +1,5 @@
 // Notes which instruction set extensions may be used, and the name of the option for them.
 enum tagCPUIDENUM { CPUID_NONE };
-extern const char g_100187a4[];
-extern const char g_10028a94[];
-extern const char g_10028a98[];
-extern const char g_10028aa0[];
-extern const char g_10028aa4[];
 class ArchExtensionSupport {
     bool field_0;
     bool field_1;
@@ -26,30 +21,30 @@ void ArchExtensionSupport::SetArchSupport(tagCPUIDENUM arch, unsigned)
     switch ((int)arch) {
     case 0:
         field_0 = true;
-        name = g_10028aa4;
+        name = "IA32";
         break;
     case 2:
     case 3:
         field_1 = true;
-        name = g_10028aa0;
+        name = "SSE";
         break;
     case 5:
         field_3 = true;
         field_2 = true;
         field_1 = true;
-        name = g_10028a98;
+        name = "SSE42";
         break;
     case 7:
         field_4 = true;
         field_3 = true;
         field_2 = true;
         field_1 = true;
-        name = g_10028a94;
+        name = "AVX";
         break;
     default:
         field_2 = true;
         field_1 = true;
-        name = g_100187a4;
+        name = "SSE2";
         break;
     }
     field_5 = true;

@@ -29,7 +29,7 @@ cgintrin/expand.cpp  ?CgiMemcmpReplaceMemcmpDst@@YIXPAVTuple@@0@Z  1024d5f0
 cgintrin/memcmpzero.cpp  ?CgiMemcmpReturnZero@@YIPAVTuple@@PAV1@@Z  1024d690  ltcg
 cgintrin/movs.cpp  ?CgiMovs@@YIPAVTuple@@VTupleType@@PAV1@PAPAV1@@Z  1024d7d0  ltcg
 cgintrin/rest.cpp  ?CgiMulH@@YIPAVTuple@@KPAV1@PAPAV1@@Z  1024d9b0
-cgintrin/cgipopcount.cpp  ?CgiPopCount@@YIPAVTuple@@PAV1@PAPAV1@@Z  1024dc50
+cgintrin/cgipopcount.cpp  ?CgiPopCount@@YIPAVTuple@@PAV1@PAPAV1@@Z  1024dc50  /Zc:wchar_t-
 cgintrin/other.cpp  ?CgiRdWrXMSR@@YIPAVTuple@@PAV1@KPAPAV1@@Z  1024dd10
 cgintrin/barriers.cpp  ?CgiReadBarrier@@YIPAVTuple@@PAV1@@Z  1024dfa0
 cgintrin/cgireadfsgsbase.cpp  ?CgiReadFSGSBase@@YIPAVTuple@@PAV1@@Z  1024e2f0

@@ -190,10 +190,6 @@ struct tagCILMETASCOPE {
 
 extern unsigned short *g_103f9994;   // the buffer for the locale of the assembly
 extern unsigned g_103f9998;          // its capacity, in wide characters
-extern unsigned short g_1001a880[];  // "neutral"
-extern unsigned short g_1001a890[];  // the format with a public key token
-extern unsigned short g_1001a900[];  // the format with a public key
-extern unsigned short g_1003a8c8[];  // ", ProcessorArchitecture=..."
 
 namespace LegacyActivationShim {
 unsigned int __fastcall StrongNameTokenFromPublicKey(unsigned char *, unsigned long,

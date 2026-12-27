@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // MscAssignWarning from misc.obj: warns (C4789) about an assignment past the end of a variable.
 struct tagSYMBOL {
     int field_0;
@@ -54,7 +55,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 int MscFoldConstantAddress(Tuple *address, bool *constant);
 unsigned short *und_namew(tagSYMBOL *symbol, int flags);
 void __cdecl warning(unsigned int level, int number, ...);
-extern unsigned short g_100163bc[];         // the name of a variable without one
 
 static __forceinline bool IsSym(Tuple *t) { return ((1 << t->kind) & 6) != 0; }
 static __forceinline Tuple *Definition(Tuple *t)
@@ -108,6 +108,6 @@ void __fastcall MscAssignWarning(Tuple *t, __int64 size)
         return;
     if (available < offset ||
         available - offset < size) {
-        warning(1, 0x315, symbol->name ? und_namew(symbol, 0) : g_100163bc, available, (int)size, (int)offset);
+        warning(1, 0x315, symbol->name ? und_namew(symbol, 0) : L"", available, (int)size, (int)offset);
     }
 }

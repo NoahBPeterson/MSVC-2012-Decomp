@@ -14,7 +14,7 @@ Tuple *__fastcall FindPrevInstrBB(Tuple *t);
 // Never called in practice: it asserts.
 __declspec(noinline) int __fastcall BetterToDefer(tagSYM *)
 {
-    assert(g_1001b2f0, 0x1bd);
+    assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\colormd.c", 0x1bd);
 }
 
 __declspec(noinline) void __fastcall FoldTooCheapDefs(tagFUNC *func, tagBV *)

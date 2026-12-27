@@ -46,7 +46,6 @@ struct THREAD {
 extern __declspec(thread) THREAD tls_8;
 #include "accessors.h"
 CHECKED_READ(module)
-extern const char g_10028320[];
 IOBUF *sub_101ce7e0(tagMOD *module);
 void *p2malloc(unsigned size);
 int UncMaxStrLenInCodepage(const wchar *text, int codepage);
@@ -89,7 +88,7 @@ int __cdecl LiPrintW(const wchar *format, ...)
     if (state && state->buffer && SymbolEmission::DeferSymbolEmission.value)
         count = PrintToBuffer(bytes);
     else
-        count = fprintf(sub_101ce7e0(module), g_10028320, bytes);
+        count = fprintf(sub_101ce7e0(module), "%s", bytes);
     free(bytes);
     free(heap);
     return count;

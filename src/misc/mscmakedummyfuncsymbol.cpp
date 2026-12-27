@@ -64,7 +64,6 @@ tagBV *BvAllocPbv(tagMEMPOOL);
 tagSYMBOL *putsym(tagSYMTAB *, tagSYMBOL *, PutSymFlags);
 extern tagSYMTAB Symtab0;
 extern tagSYMBOL *g_103e8160;
-extern const char g_10018730[];
 // @ 0x100f1ae0 forced conv ?CanWriteRealValue@BottomUpInformation@@AAE_NXZ dead=0
 void MscMakeDummyFuncSymbol()
 {
@@ -75,7 +74,7 @@ void MscMakeDummyFuncSymbol()
     sym->info = node;
     sym->storage = 4;
     SSSetKey(sym, newkey());
-    sym->name = pstrdup(g_10018730, MP_4);
+    sym->name = pstrdup("__MscInitializerDummyFuncSymbolUniqueName1", MP_4);
     sym->flags = 0;
     sym->field_36 |= 6;
     sym->bits = sym->bits & 0xfffffe67 | 0x4067;

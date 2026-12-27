@@ -38,7 +38,6 @@ struct LiState {
 extern __declspec(thread) LiState tls_0;
 
 extern const char szNewline[];
-extern char g_10028404[];
 
 int __cdecl LiPrint(const char *fmt, ...);
 unsigned long __fastcall LinVirtualToPhysicalExtended(unsigned long, unsigned short **, tagSOURCEHASH **);
@@ -69,7 +68,7 @@ long __fastcall LiPrintLabel(tagFUNC *f, Tuple *t, int *p, unsigned long *q)
             LiPrintLineNum(cur);
     }
     LiPrintFeSym((tagSYMBOL *)t->field_2c);
-    LiPrint(g_10028404);
+    LiPrint(":");
     tls_0.column = 0;
     LiPrint(szNewline);
     return off;

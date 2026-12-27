@@ -120,7 +120,6 @@ extern InterlockedCounter<Dword> Key;
 extern AccessControlled<int, ValidateNoWorkerWrite> MSILDebug, LongTypeIndex, FWvmSafe;
 extern Dword g_103fa160;
 extern tagSYMBOL *g_103fa164;
-extern Word g_1003be00[], g_1003be84[];
 __declspec(noreturn) void assert(const Word *, int);
 __declspec(noreturn) void io_fatal(int, Word *, Word *);
 
@@ -171,16 +170,16 @@ void __fastcall MSILInit(tagMOD *mod, Word *filename, tagSYMBOL **syms, Word cou
     _IMAGE_SECTION_HEADER *section, *fixupSection;
     Word path[260], *part;
     if (!GetFullPathNameW(filename, 260, path, &part))
-        assert(g_1003be00, 0x1618);
+        assert((unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\msil.c", 0x1618);
     Handle file = CreateFileW(path, 0x80000000, 1, 0, 3, 0, 0);
     if (file == (Handle)-1)
-        io_fatal(0x53, g_1003be84, filename);
+        io_fatal(0x53, (unsigned short *)L"Unable to open file", filename);
     Handle mapping = CreateFileMappingW(file, 0, 2, 0, 0, 0);
     if (!mapping)
-        assert(g_1003be00, 0x1620);
+        assert((unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\msil.c", 0x1620);
     Image *image = (Image *)MapViewOfFile(mapping, 4, 0, 0, 0);
     if (!image)
-        assert(g_1003be00, 0x1623);
+        assert((unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\msil.c", 0x1623);
     scope->image = image;
     _IMAGE_NT_HEADERS64 *nt = (_IMAGE_NT_HEADERS64 *)((char *)image + image->ntOffset);
     scope->sections = (_IMAGE_SECTION_HEADER *)((char *)&nt->optional + nt->file.optionalSize);
@@ -224,7 +223,7 @@ void __fastcall MSILInit(tagMOD *mod, Word *filename, tagSYMBOL **syms, Word cou
     }
     scope->header = nt;
     if (nt->optional.options.dirCount <= 14)
-        assert(g_1003be00, 0x1642);
+        assert((unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\msil.c", 0x1642);
     CliHeader *cli = (CliHeader *)MSILRvaToVa(scope, nt->optional.options.dirs[14].rva);
     if (!(cli->flags & 2) && nt->file.machine == 0x14c)
         mod->flags &= ~8;
@@ -233,7 +232,7 @@ void __fastcall MSILInit(tagMOD *mod, Word *filename, tagSYMBOL **syms, Word cou
         mod->flags |= 8;
     }
     if (!(cli->flags & 1))
-        assert(g_1003be00, 0x1655);
+        assert((unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\msil.c", 0x1655);
     Dword entry = cli->entry;
     if (entry == 0xcccccccc)
         entry = 0;
@@ -242,7 +241,7 @@ void __fastcall MSILInit(tagMOD *mod, Word *filename, tagSYMBOL **syms, Word cou
 
     void *metadata = MSILRvaToVa(scope, cli->metadata.rva);
     if (!metadata)
-        assert(g_1003be00, 0x1660);
+        assert((unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\msil.c", 0x1660);
     g_103fa170 = scope->header->file.sections;
     g_103fa16c = (RVAMapStruct *)getmem(4, g_103fa170 * sizeof(RVAMapStruct));
     MSILInitRvaMapElem(scope);

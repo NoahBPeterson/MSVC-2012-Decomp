@@ -1,7 +1,7 @@
 // canon_OPDTORACTION (ehexcept.obj): turns one "destroy" tuple into what it stands for. It walks the stack of exception
 // states, copies the destructor calls of each state behind the tuple, tests the flag of the states that have one, and
 // puts a pair of markers around each group of states that can be destroyed together.
-// build: ltcg
+// build: ltcg /Zc:wchar_t-
 // (ltcg: the original knows which registers InsertListAfter and SetLinenumbers leave alone.)
 
 class Tuple;
@@ -115,7 +115,6 @@ _eh_list *ehlist_add(_eh_list *, _eh_info *);
 char *getmem(unsigned, unsigned);
 tagSYMBOL *newlabel();
 __declspec(noreturn) void assert(const unsigned short *, int);
-extern const unsigned short g_1003d878[];
 
 // Two callees with their bodies, for the registers they leave alone.
 void Tuple::InsertListAfter(Tuple *where, Tuple *list, Tuple *tail)
@@ -194,12 +193,12 @@ Tuple *canon_OPDTORACTION(Tuple *t)
     Tuple *leave = 0;
 
     if (!tls_0.states)
-        assert(g_1003d878, 0x5d0);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\ehexcept.c", 0x5d0);
     Tuple *result = t->next;
     _eh_info *info = pops ? ehstate_pop() : TopState();
     for (;;) {
         if (!info)
-            assert(g_1003d878, 0x5d8);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\ehexcept.c", 0x5d8);
         if (info->kind != kind) {
             switch (info->kind) {
             case 1:

@@ -1,6 +1,6 @@
 // The wide name of a CodeView type record: the record's leaf kind says where
 // its name sits, and a pointer record names the type it refers to.
-// build: /Oi
+// build: /Oi /Zc:wchar_t-
 #include "type_builder.h"
 
 namespace TypeSystem {
@@ -21,7 +21,6 @@ public:
 } // namespace TypeSystem
 
 char *getmem(unsigned pool, unsigned size);
-extern "C" unsigned short g_1002aaf8[4];
 extern "C" {
 __declspec(dllimport) int __cdecl wcscpy_s(unsigned short *, unsigned, const unsigned short *);
 __declspec(dllimport) int __cdecl wcscat_s(unsigned short *, unsigned, const unsigned short *);
@@ -46,7 +45,7 @@ unsigned short *TypeSystem::LookupContext::GetTypeName(unsigned index)
         unsigned total = wcslen(name) + 4;
         unsigned short *result = (unsigned short *)getmem(0x26, total * 2);
         wcscpy_s(result, total, name);
-        wcscat_s(result, total, g_1002aaf8);
+        wcscat_s(result, total, L"::*");
         return result;
     }
     if (leaf <= 0x1505) {

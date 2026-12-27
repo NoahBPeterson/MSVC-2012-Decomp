@@ -1,3 +1,4 @@
+// build: /Zc:wchar_t-
 // NumOPDTORACTION (ehexcept.obj): gives the states a destructor action unwinds their numbers, or only counts
 // their uses.
 struct tagSYM;
@@ -90,7 +91,6 @@ extern __declspec(thread) TLSSTATE tls_8;
 
 extern __declspec(thread) _eh_info *tls_db40;   // TLSSTATE::current
 extern TupleType g_103fa54c;
-extern const unsigned short g_1003d878[];                 // the name of the source file
 
 char *getmem(unsigned, unsigned);
 __declspec(noreturn) void assert(const unsigned short *, int);
@@ -167,7 +167,7 @@ int NumOPDTORACTION(Tuple *t, int numbering, int sync)
         else
             info = info->next;
         if (!info)
-            assert(g_1003d878, 0x103b);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\ehexcept.c", 0x103b);
         if (info->kind == 6) {
             onTop = 0;
             continue;

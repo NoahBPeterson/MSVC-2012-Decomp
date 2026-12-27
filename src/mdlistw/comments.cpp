@@ -6,6 +6,6 @@ void __fastcall WvmMdPrintComment(Tuple *instr, char *text, int count)
 {
     if ((tls_850->flags & 8) && count > 0) {
         LiNextComment(1);
-        tls_98a0 += LiPrint(g_1003af5c, count);
+        tls_98a0 += LiPrint("bytes=%d", count);
     }
 }

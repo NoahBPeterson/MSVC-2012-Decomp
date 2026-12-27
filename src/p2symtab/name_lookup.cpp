@@ -1,4 +1,4 @@
-// build: /Oi
+// build: /Oi /Zc:wchar_t-
 #include "symtab.h"
 extern "C" unsigned __cdecl strlen(const char *);
 extern __declspec(thread) tagSYMTAB *tls_f704;
@@ -84,7 +84,6 @@ int compare_il_version_compatibility(int a, int b)
     return a - b;
 }
 
-extern const unsigned short g_10018870[];
 
 // @ 0x1007b020 forced 0,1,12,13,2,3,4,6,7,11,5/8,9,10
 int SsrIsExternGlobal(tagSYMBOL *sym)
@@ -106,7 +105,7 @@ int SsrIsExternGlobal(tagSYMBOL *sym)
         case 2:
             return 1;
         default:
-            assert(g_10018870, 0xf1d);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2symtab.c", 0xf1d);
         }
         break;
     default:

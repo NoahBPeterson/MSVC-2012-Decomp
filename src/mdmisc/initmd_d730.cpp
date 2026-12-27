@@ -11,8 +11,6 @@ struct tagFUNC {
     char field_0[0xe8];
     unsigned flags;
 };
-extern char g_10018770[];
-extern char g_1003f1c8[];
 struct TLSSTATE {
     char field_0[0x850];
     Options *options;
@@ -28,8 +26,8 @@ void initMD()
     if (tls_0.usesFloat) {
         Options *opts = tls_0.options;
         if (!(opts->bit1 && opts->bit0) && (!opts->bit1 || (opts->field_394 & 0x40000)))
-            libname(g_10018770, 1, 4, 1);
+            libname("_fltused", 1, 4, 1);
     }
     if (tls_0.func->flags & 0x800000)
-        libname(g_1003f1c8, 1, 4, 1);
+        libname("_You_must_link_with_Microsoft_OpenMP_library", 1, 4, 1);
 }

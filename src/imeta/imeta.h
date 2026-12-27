@@ -53,4 +53,3 @@ unsigned long __fastcall CorSigUncompressSignedInt(const unsigned char *, int *)
 
 extern "C" void * __cdecl memcpy(void *, const void *, unsigned int);
 __declspec(noreturn) void __fastcall assert(const unsigned short *, int);
-extern void *g_1003a830;

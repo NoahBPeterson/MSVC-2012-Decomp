@@ -125,7 +125,6 @@ public:
 extern BaseTypeMap<const BaseTypeMap<LoCvtOp> *> g_103fa0c8;
 extern TupleType g_103fa108, g_103fa10c, g_103fa114, g_103fa118, g_103fa11c, g_103fa124, g_103fa128, g_103fa12c;
 extern unsigned long g_103f9d10[];
-extern const unsigned short g_1003ac88[];
 
 Tuple *WvmMakeInstr(unsigned long opcode, TupleType type);
 Tuple *WvmMakeUnary(unsigned long opcode, TupleType type, Tuple *src);
@@ -186,7 +185,7 @@ void WvmLoConvert(Tuple *t, unsigned char force)
             if (TupleType::EquivType(TupleType(toValue.Size()), TupleType((unsigned short)4)))
                 WvmMakeInstr(0x646, g_103fa118);
             else
-                assert(g_1003ac88, 0x15ac);
+                assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\lowerw.c", 0x15ac);
         }
         if (toValue.Size() < 4 || force)
             WvmMakeInstr(g_103f9d10[to.GetIndex()], toValue);

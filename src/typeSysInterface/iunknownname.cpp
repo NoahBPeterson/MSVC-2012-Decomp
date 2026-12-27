@@ -1,5 +1,4 @@
 extern "C" __declspec(dllimport) int __cdecl strncmp(const char *a, const char *b, unsigned n);
-extern const char g_1001944c[];
 struct tagRICHTYPE;
 namespace TypeSystem {
 char *GetTypeName(tagRICHTYPE *type);
@@ -9,7 +8,7 @@ char *GetTypeName(tagRICHTYPE *type);
 int IsCOMIUnknown(tagRICHTYPE *type)
 {
     char *name = GetTypeName(type);
-    if (name && !strncmp(name, g_1001944c, 14))
+    if (name && !strncmp(name, ".?AUIUnknown@@", 14))
         return 1;
     return 0;
 }

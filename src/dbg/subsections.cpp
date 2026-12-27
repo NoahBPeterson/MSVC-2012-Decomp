@@ -11,7 +11,6 @@ namespace CPPCollectionClasses {
 template<> void Array<CV_Line_t, 256, PoolAlloc0>::Append(const CV_Line_t &);
 }
 __declspec(noreturn) void assert(const unsigned short *, int);
-extern const unsigned short g_10027880[], g_100278d8[];
 extern const unsigned char g_100165a0[4]; // zero padding
 
 namespace DebugInfoClasses {
@@ -54,9 +53,9 @@ DebugSSectionWriter::DebugSSectionWriter(tagSYMBOL *sym)
 void V7DebugSSectionWriter::db_signature()
 {
     if (bytes.count)
-        assert(g_10027880, 145);
+        assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\dbgcpp.h", 145);
     if (lastSubsection != ~0u)
-        assert(g_10027880, 146);
+        assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\dbgcpp.h", 146);
     bytes.AppendDWord(4); // CV_SIGNATURE_C13
 }
 
@@ -78,7 +77,7 @@ struct SubsectionHeader {
 unsigned long &V7DebugSSectionWriter::LastSubsectionLength()
 {
     if (lastSubsection == ~0u)
-        assert(g_100278d8, 248);
+        assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\dbg.cpp", 248);
     unsigned char *start = (unsigned char *)bytes.data + lastSubsection;
     return ((SubsectionHeader *)start)->length;
 }

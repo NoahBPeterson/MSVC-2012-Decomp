@@ -319,7 +319,6 @@ enum { LONGEST_NAME = 0x1020 };
 
 __declspec(noreturn) void assert(const unsigned short *, int);
 void __cdecl warning_sz(unsigned, int, ...);
-extern const unsigned short g_1002a728[];  // L".tls$" (4-byte aligned in c2.dll .rdata before L"P2")
 char *getmem(unsigned pool, unsigned size);
 char *pstrdup(const char *, tagMEMPOOL);
 template<class T> T *MscListNew(int pool, T **freeList);
@@ -686,7 +685,7 @@ tagSYMBOL *readsym(tagILMAP *map, int inlined, int global, int headerOnly)
                 buffer.flags |= 0x200;
                 buffer.segment = Tls.value;
             } else if (strncmp(segment->name, ".tls$", 5) != 0) {
-                warning_sz(1, 0x31a, State()->name, SSGetUnameW(segment), g_1002a728);
+                warning_sz(1, 0x31a, State()->name, SSGetUnameW(segment), L".tls$");
                 buffer.segment = Tls.value;
             }
         }

@@ -1,4 +1,4 @@
-// build: /Ob1
+// build: /Ob1 /Zc:wchar_t-
 #include "unwind.h"
 
 extern __declspec(thread) int tls_11bfc;
@@ -90,7 +90,6 @@ void UWPropagateLiveRegs(tagFUNC *func)
     } while (changed);
 }
 
-extern const unsigned short g_10042110[];
 __declspec(noreturn) void assert(const unsigned short *, int);
 
 // @ 0x101148f0 forced 0,1,7,8,11,4,5,6,9,10/2,3
@@ -101,13 +100,13 @@ void UWVerifyUnwindInfo(tagFUNC *func)
         return;
     tagWRAPRGN *region = list->region;
     if (list->next)
-        assert(g_10042110, 0x9f);
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\unwindmd.c", 0x9f);
     while (region->flags & 8) {
         list = region->children;
         if (!list)
-            assert(g_10042110, 0xa4);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\unwindmd.c", 0xa4);
         if (list->next)
-            assert(g_10042110, 0xa5);
+            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\unwindmd.c", 0xa5);
         region = list->region;
     }
 }

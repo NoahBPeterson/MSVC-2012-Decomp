@@ -394,7 +394,7 @@ int __fastcall PogoIgnoreCallTuple(Tuple *t)
     tagSymNameInner *inner = name->inner;
     if (!inner)
         return 0;
-    return strstr(inner->text, g_1003c478) != 0;
+    return strstr(inner->text, "PogoAutoSweep") != 0;
 }
 
 // @ 0x10201590 exact

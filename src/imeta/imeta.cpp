@@ -518,16 +518,13 @@ struct HINSTANCE__;
 extern "C" __declspec(dllimport) void *__stdcall GetProcAddress(void *, const char *);
 extern "C" __declspec(dllimport) unsigned long __stdcall GetLastError();
 extern int GetMSCOREE(void **);
-extern "C" char g_1003a80c[];
-extern "C" char g_1003a7dc[];
-extern "C" char g_1003a7f4[];
 
 namespace LegacyActivationShim { namespace Util {
 
 template <class T> const char *delayFuncName();
-template <> const char *delayFuncName<int __stdcall(unsigned char *, unsigned long, unsigned char **, unsigned long *)>() { return g_1003a80c; }
-template <> const char *delayFuncName<long __stdcall(const unsigned short *, const unsigned short *, const unsigned short *, unsigned long, unsigned long, unsigned short *, unsigned long, unsigned long *, unsigned short *, unsigned long, unsigned long *)>() { return g_1003a7dc; }
-template <> const char *delayFuncName<void __stdcall(unsigned char *)>() { return g_1003a7f4; }
+template <> const char *delayFuncName<int __stdcall(unsigned char *, unsigned long, unsigned char **, unsigned long *)>() { return "StrongNameTokenFromPublicKey"; }
+template <> const char *delayFuncName<long __stdcall(const unsigned short *, const unsigned short *, const unsigned short *, unsigned long, unsigned long, unsigned short *, unsigned long, unsigned long *, unsigned short *, unsigned long, unsigned long *)>() { return "GetRequestedRuntimeInfo"; }
+template <> const char *delayFuncName<void __stdcall(unsigned char *)>() { return "StrongNameFreeBuffer"; }
 
 template <class T> struct DelayLoadFunctor {
     void *field_0;

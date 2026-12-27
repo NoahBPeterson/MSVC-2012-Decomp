@@ -1,11 +1,9 @@
+// build: /Zc:wchar_t-
 // p2symtab.obj: initializer symbols and the symbol map.
 #include "symtab.h"
 
 extern tagIMPORT *g_103ea490;
-extern const unsigned short g_10018870[];
 extern tagSYMBOL *g_103ea220[0x80];
-extern char g_100163b1[];
-extern char g_1002a768[];
 
 // @ 0x101e07d0 forced frame align pad
 void SsrRemoveInitializerSyms(tagSYMBOL *sym)
@@ -143,5 +141,5 @@ initil *find_initil(unsigned long key, tagMOD *mod)
         if (i->value == key)
             return i;
     }
-    assert(g_10018870, 0x1a7d);
+    assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2symtab.c", 0x1a7d);
 }

@@ -224,7 +224,6 @@ tagFUNC *__fastcall dop2_GetInitialTuples()
 // ---------------------------------------------------------------------------
 // dbg.obj: AddSubsection
 // ---------------------------------------------------------------------------
-extern const unsigned short g_100278d8[];
 __declspec(noreturn) void __fastcall assert(const unsigned short *, int);
 
 namespace DebugInfoClasses {
