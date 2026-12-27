@@ -19,14 +19,21 @@ See *Start* in [`README.md`](README.md). `python3 tools/setup.py --check` says w
    neighbours in `src/` and the headers in `src/include/`.
 3. **Claim.** Open a draft pull request early with a line `claim: 0x100c6910 0x100c8770` in its text. Those functions
    then disappear from everybody else's list. **Claim at most 2 functions at a time**, over all your open pull requests
-   together; functions that match in your pull request don't count any more. This holds for everybody: only about 40
+   together; functions that match in your pull request don't count any more. This holds for everybody: only the last few
    functions are left. A pull request may hold any number of functions: when your 2 match, claim 2 more in the same one.
    If you get stuck on one, take it off the claim line and claim another.
 
-   **A claim nobody has worked on for 2 hours is free again.** Work is a commit in the pull request, or a comment that says
-   how far you are. If a draft with such claims holds something that passes the check (a match, or a function that came
-   closer), a maintainer merges it under your name, and the claim ends with that; if not, the draft is closed. You can
-   open it again.
+   **A claim holds for 2 hours.** When they are over, push what you have, finished or not: the source with its figure
+   (`check.py --record`), and what you found out and what is left, in the pull request's text or in
+   `docs/handoff/<address>/`. From then on **anybody may finish the function and submit it**. Start from the claimer's
+   branch and keep their commits, so that both names are on the work, and say in their pull request that you are at it.
+
+   The exception: you say in your pull request that you are close, and what is still missing. Then the function stays
+   yours for 2 more hours.
+
+   When a claim is over and the draft holds something that passes the check (a match, or a function that came closer), a
+   maintainer merges it under your name. A draft without any work is closed; you can open it again. `tools/task.py` hides
+   a function for as long as a pull request claims it, also after the 2 hours: look at the pull request.
 
    A function your pull request adds a marker for is claimed too,
    with or without the claim line. A function that main has only as an attempt (open, layout or forced) may still be

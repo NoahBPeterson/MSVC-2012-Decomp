@@ -550,6 +550,78 @@ The check compares mangled names, so a callee declared with other types is a dif
   `extern` (`makeEA`, 0x100c2d20; `InlCollectBlockCmpInfo`, 0x10083ba0; `MscAvoidStoreForwardStalls`, 0x10179940;
   `RdrExtract`, 0x10148a80).
 
+## A large function, block by block
+
+How three large functions are worked on: `RdrGetTuples` (0x10129be0, 16,731 bytes, proven: all 710 blocks), `OptPeeps`
+(0x100aca70) and `RdrFunction` (0x1014a5a0). One wrong register or one moved block shifts everything behind it, so a
+comparison from top to bottom says little here. Compare block by block, and in this order: profile, instructions,
+registers, stack slots, block order.
+
+**Pair the blocks.** A block is what stands between two jumps or jump targets of the original.
+
+* Walk both flow graphs in step, from the entry and from each entry of a jump table. An unconditional `jmp` is
+  followed, not compared, so block order, the cold piece and endings that c2 copied or shared do not count.
+* At a conditional jump the two sides may test the opposite condition (`je A` for `jne B`). Pair the arms by what
+  follows them, two branches deep, and by the condition code. If one side has a test more, step over it when an arm
+  behind it fits better. Tests of one value against several constants (`kind == 6 || kind == 7`) are paired by the
+  constant.
+* Compare the instructions of a pair in their order, with registers, memory offsets and addresses replaced by a
+  letter. Names stay. Two spellings of one thing have to become equal first (`fs:[0x2c]` and `fs:[__tls_array]`), or
+  good blocks count as wrong.
+* Each block gets one of four marks: other instructions; the same instructions; also the same registers; also the same
+  stack slots. The three totals are the state of the work.
+
+**Judge a change by the blocks it repairs and the blocks it breaks**, against the build before it and with all c2force
+lines carried over. A total hides a change that repairs five blocks and breaks four. The plain build alone misleads: a
+source that is right can score lower there, because the wrong registers follow from something else.
+
+**First the profile.** Wrong counts look like wrong source: when c2 drops the profile of `RdrFunction`, the blocks
+with the original's instructions fall from 556 to about 310 of 599, with the same source.
+
+* Count the original: c2scope's `tools/c2count.py` runs the real compiler over ordinary source files and counts every
+  block and branch of the function. Give the counts to our branches through the pairs above, in a `counts` line for
+  the function and one for each inlined helper (`countslog:` lists the counters). Pair again with the new build and
+  repeat once: better counts give better pairs.
+* Our source files are not the ones Microsoft trained with, so the original's code has the last word. What stands in
+  the cold piece (0x102.....) has the count 0. What stands in the hot piece ran, even where our count says 0. An arm
+  that the original reaches by falling through was the likelier one.
+* A branch without a partner gets lopsided counts, such as 990 to 10. 0 to 0 reads as even odds (in `RdrFunction` this
+  alone was worth 14 blocks; `MaxIntSize` in `OptPeeps` loses its jump with even odds).
+* Multiply all counts by 100, or small ones round to 0 in inlined helpers and their code goes cold.
+* Every edit of the source can renumber the counters, the labels in `switch@L` and the temporaries `t1234`. Pair again
+  before you judge the edit. A line for a helper that is gone, or a new helper without a line, makes c2 drop the whole
+  profile; hundreds of blocks break at once then.
+
+**Then the instructions**, which is the source. What helped most, beyond the rules in the sections above:
+
+* The link saw the callees. A field that the original keeps over a call means that the callee does not write it: give
+  the callee its body in the file, `__declspec(noinline)`. An argument set to rubbish (`push ecx`) or not at all is
+  one that the callee never reads: `conv CALLEE dead=N`.
+* Write the cases of a `switch` in the original's source order. Code with the count 0 keeps that order, so read it off
+  the cold piece. In `RdrGetTuples` this made 106 forced lines unnecessary.
+
+**Then the registers.** Take the first block, from the top, whose instructions are right and whose registers are not:
+what comes later often follows from it.
+
+* When no register is free over a stretch, c2 takes one from a value that is not used there: the cheapest one to
+  store, where a value that is stored already costs nothing, and among equals the one with the longest gap between two
+  uses (`src/ncolor/gapsearch.cpp`). So one wrong spill leads to others, and one `spill` or `reg` line can repair many
+  blocks.
+* Many differences go away with the order in which the values get their registers (`prio`), without naming a register.
+* `VAR#k` counts differently: in a `reg` or `spill` line the times c2 picks a register for the value, those included
+  that a `spill` line takes away; in a `prio` line its places in the order. If a new line breaks blocks that an older
+  line for the same value had repaired, the older line's number has moved.
+* Take each line out again from time to time. A line that helped early can do harm once something else is right
+  (`RdrFunction`: 126 of 165 lines were left, the instructions were as good as before, and 29 more blocks had their
+  slots).
+
+**Stack slots and block order last**, once, because every other change moves them: one `corder` chain and a few `slot`
+lines, then the `layout` line, read off the pairs. `prove_layout.py` decides; until it says byte-exact, the totals are
+only a measure of the way there.
+
+The profile is a guess that fits the code, not Microsoft's own, and the lines prove that c2 can make these bytes from
+this source, not that the source was written so.
+
 ## Open
 
 * After a loop `while (t) ...; return 0;` the original sets `eax` to 0 again although the loop just found it to be 0.
