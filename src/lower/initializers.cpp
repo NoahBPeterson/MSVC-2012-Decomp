@@ -3,35 +3,15 @@
 // functions and the types have no public names, so they carry their addresses.
 // Compiled for speed: /O1 would keep the 3 of the table in a register, the original stores it as an immediate.
 #include "startup.h"
-
-// One value for each kind of tuple type, read at TupleType::GetIndex().
-template <class T> class TypeMap {
-public:
-    T values[18];
-    TypeMap();
-};
-
-// The add opcodes; the entries left out stay 0.
-template <> __forceinline TypeMap<unsigned long>::TypeMap()
-{
-    volatile unsigned long *value = values;                  // as in startup.h
-    value[1] = 3;
-    value[2] = 3;
-    value[4] = 3;
-    value[6] = 3;
-    value[7] = 3;
-    value[8] = 3;
-    value[10] = 3;
-    value[12] = 3;
-    value[13] = 7;
-    value[14] = 6;
-    value[16] = 3;
-    value[17] = 3;
-}
+#include "typemap.h"
+#include "opcodes.h"
 
 // @ 0x102970d0 exact
 extern const TypeMap<unsigned long> LoAddOpcode;
-const TypeMap<unsigned long> LoAddOpcode;
+const TypeMap<unsigned long> LoAddOpcode(
+    OP_add, OP_add, OP_add, OP_add,
+    OP_add, OP_add, OP_add, OP_add,
+    OP_addss, OP_addsd, OP_add, OP_add);
 
 // @ 0x10297150 exact
 TupleType g_103fa6fc(TY_9, 0);

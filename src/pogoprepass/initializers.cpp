@@ -3,12 +3,21 @@
 // globals have public names.
 // build: /O2 /Oi
 #include "startup.h"
+#include "pgdstreams.h"
+#include <string.h>
+#include <intrin.h>
+#pragma intrinsic(_ReadWriteBarrier)
 
 struct tagCALLGRAPHNODE;
 
-extern char *g_103fa258;
-extern "C" void *__cdecl memset(void *, int, unsigned int);
 struct tagPOGODATASET;
+
+// Without the barrier c2 puts the zeros into the data when it compiles the file (startup.h).
+__forceinline PgdStreams::PgdStreams()
+{
+    _ReadWriteBarrier();
+    memset(this, 0, sizeof *this);
+}
 
 // The __int64 counters are cleared one word at a time.
 template <> __forceinline AccessControlled<__int64, ValidateNoWorkerWrite>::AccessControlled()
@@ -30,11 +39,7 @@ AccessControlled<int, ValidateNoWorkerWrite> FPogoSkipPGOPT;
 AccessControlled<tagPOGODATASET *, ValidateNoWorkerWrite> PogoDataSetsFreeList;
 
 // @ 0x10296140 exact
-void sub_10296140()
-{
-    // The 8-byte global is cleared with memset.
-    memset(&g_103fa258, 0, 8);
-}
+PgdStreams g_103fa258;
 
 // @ 0x10296150 exact
 AccessControlled<tagCALLGRAPHNODE **, ValidateNoWorkerWrite> g_103fa260;

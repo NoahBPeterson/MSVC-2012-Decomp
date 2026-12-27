@@ -2,6 +2,7 @@
 // build: ltcg /Ob1
 #include "accessors.h"
 #include "context.h"
+#include "pgdstreams.h"
 
 struct tagFUNC;
 struct tagSYM;
@@ -180,7 +181,6 @@ public:
 };
 extern AccessControlled<unsigned long, ValidateNoWorkerWrite> PogoPrepNodeCount;
 extern AccessControlled<tagCALLGRAPHNODE **, ValidateNoWorkerWrite> g_103fa260;   // the nodes, PogoPrepNodeCount of them
-extern char *g_103fa258;                // the counts of the database
 extern tagPGDFUNCRECORD *g_10304058;    // the function record read last: a local static of this function
 extern int g_103fba30;                  // whether it has been initialised, in bit 0
 
@@ -313,7 +313,7 @@ void PogoPrepReadDataSets(tagFUNC *func)
     }
 
     node->pogo->graph = graph;
-    node->pogo->counts = (tagPGDSIMPLECOUNTRECORD *)(g_103fa258 + record->countOffset);
+    node->pogo->counts = (tagPGDSIMPLECOUNTRECORD *)(g_103fa258.counts + record->countOffset);
     if (record->perPath)
         node->pogo->simpleProbes = record->newSimpleProbes;
     else
@@ -383,7 +383,7 @@ void PogoPrepReadDataSets(tagFUNC *func)
                 PogoPrepAnnotateFlowGraph(graph);
                 tagPOGODATASET *data = PogoPrepAllocateDataSet(node, set->path & 0x3fffffff);
                 PogoPrepAnnotateDataSet(node->symbol, data, graph);
-                data->counts = g_103fa258 + set->countOffset;
+                data->counts = g_103fa258.counts + set->countOffset;
                 if (SSGetEEAlwaysPartialInline(node->symbol) && !PogoInlineFindPartialInlinee(func, data))
                     SbvFreeList(data->callers);
             }

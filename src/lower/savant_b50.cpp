@@ -3,6 +3,8 @@
 
 #include <string.h>
 #include "context.h"
+#include "typemap.h"
+#include "basetypemap.h"
 #pragma intrinsic(memset)
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -111,21 +113,8 @@ public:
 };
 #pragma pack(pop)
 
-// The conversion: g_103fa0c8[source base type]->map[destination base type].
-enum LoCvtOp {
-    LO_CVT_0, LO_CVT_1, LO_CVT_2, LO_CVT_3, LO_CVT_4, LO_CVT_5, LO_CVT_6, LO_CVT_7,
-    LO_CVT_8, LO_CVT_9, LO_CVT_A, LO_CVT_B, LO_CVT_C, LO_CVT_D, LO_CVT_E, LO_CVT_F,
-};
-
-template <class T> class BaseTypeMap {
-public:
-    T map[7];
-    T operator[](unsigned base) const { return map[base]; }
-};
-
-extern BaseTypeMap<const BaseTypeMap<LoCvtOp> *> g_103fa0c8;
 extern TupleType g_103fa108, g_103fa10c, g_103fa114, g_103fa118, g_103fa11c, g_103fa124, g_103fa128, g_103fa12c;
-extern unsigned long g_103f9d10[];
+extern TypeMap<unsigned long> g_103f9d10;        // the opcode that converts to a type
 
 Tuple *WvmMakeInstr(unsigned long opcode, TupleType type);
 Tuple *WvmMakeUnary(unsigned long opcode, TupleType type, Tuple *src);

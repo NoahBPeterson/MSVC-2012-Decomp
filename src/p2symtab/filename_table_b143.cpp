@@ -1,29 +1,24 @@
 // build: ltcg /O2 /EHs-c-
-// The global initialiser that constructs the hash table of file names (g_103e8220, 0x7ff buckets; see
-// filenamestring.cpp). The link folded the bucket's own constructor with the one of InterlockedMax<unsigned long>,
-// which also only clears one word, so that is the name the original carries.
+// The table of the file names, by their hash (LookupFilenameString), and its start-up function.
+#include "startup.h"
 #include <new>
-template <class T> class InterlockedMax {
-public:
-    InterlockedMax();
-    volatile T value;
-};
+
+struct FILENAMESTRINGITEM;
+
+// The original calls the iterator that constructs the elements. Without this it is inlined here.
+#pragma inline_depth(0)
+
+// @ 0x10284a90 exact
+AccessControlled<FILENAMESTRINGITEM *, ValidateNoWorkerAccess> g_103e8220[0x7ff];
+
+// The compiler has more arrays of objects, of other sizes. One of them has to be here, or the link sees that the
+// constructor iterator is always given the same values and stops passing them.
 struct ArrayElement {
     ArrayElement();
-    char pad[8];
+    char pad[12];
 };
-struct FILENAMESTRINGITEM;
-extern FILENAMESTRINGITEM *g_103e8220[0x7ff];
 
-// @ 0x10284a90 forced inline ??_H@YGXPAXIHP6EPAX0@Z@Z no
-void sub_10284a90()
+void *MakeArray(void *memory, unsigned n)
 {
-    ::new ((void *)((FILENAMESTRINGITEM *)g_103e8220)) InterlockedMax<unsigned long>[0x7ff];
-}
-
-// Another user of the vector constructor, with other arguments. Without one the link sees that this file always passes
-// the same four and drops them from the call.
-ArrayElement *MakeArray(void *memory, unsigned count)
-{
-    return ::new (memory) ArrayElement[count];
+    return ::new (memory) ArrayElement[n];
 }

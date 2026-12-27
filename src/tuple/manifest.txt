@@ -108,3 +108,5 @@ tuple/initializers.cpp  sub_10294f70  10294f70
 tuple/initializers.cpp  sub_10294f80  10294f80
 tuple/initializers.cpp  sub_10294f90  10294f90
 tuple/initializers.cpp  sub_10294fa0  10294fa0
+tuple/array_initializers_b156.cpp  sub_10294fb0  10294fb0  ltcg /EHs-c- /O2
+tuple/array_initializers_b156.cpp  sub_10294fd0  10294fd0  ltcg /EHs-c- /O2

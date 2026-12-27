@@ -1,5 +1,6 @@
 // Lowering of integer constants, the branch opcodes, and the per-function start-up (lowerw.obj).
 #include "context.h"
+#include "typemap.h"
 struct tagSYMBOL;
 struct tagFUNC;
 
@@ -53,7 +54,7 @@ template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> MSILLowered;
 extern AccessControlled<unsigned short, ValidateNoWorkerWrite> g_103e6fa0;                   // the machine type of the object file
 extern TupleType g_103fa10c, g_103fa120, g_103fa128;
-extern unsigned long g_103f99c8[];                  // the opcode that loads a constant, by type index
+extern TypeMap<unsigned long> g_103f99c8;                  // the opcode that loads a constant, by type index
 struct LowerState {
     Tuple *block;                           // what the lowerer builds
     Tuple *position;                        // where it inserts

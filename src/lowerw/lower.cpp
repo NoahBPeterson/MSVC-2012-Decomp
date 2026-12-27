@@ -2,6 +2,7 @@
 // build: /Zc:wchar_t-
 #include "managed.h"
 #include "context.h"
+#include "typemap.h"
 
 unsigned long IMetaSkipSigModifier(const unsigned char *, unsigned long);
 
@@ -89,7 +90,7 @@ void WvmLoSwitch(tagFUNC *func, Tuple *t, unsigned char expand)
 }
 
 // The opcode that loads an element, by TupleType::GetIndex.
-extern unsigned long g_103f9c68[];
+extern TypeMap<unsigned long> g_103f9c68;
 
 // The opcode that loads the array element at `address`, which stands for the call of the array's address method.
 // @ 0x101b27f0 forced 0,2,4,5,6,7,8,9,10,12,13,14,21,23,24,25,31,32,3,1,11,15,16,17,18,19,20,22,26/27,28,29,30; shrinkwrap off; reg _array$1 ecx

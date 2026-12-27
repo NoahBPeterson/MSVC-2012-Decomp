@@ -1,18 +1,21 @@
-struct TokenEntry {
+// The objects behind the tokens of the metadata.
+#include "access.h"
+
+struct OBJTKHASH {
     unsigned __int64 token;
     void *object;
-    TokenEntry *next;
+    OBJTKHASH *next;
 };
-extern TokenEntry *g_103fa408[41];
+extern AccessControlled<OBJTKHASH *, ValidateNoWorkerAccess> g_103fa408[41];
 char *getmem(unsigned, unsigned);
 
 // @ 0x100f7d30 exact
 void TkHashAdd(unsigned __int64 token, void *object)
 {
     unsigned bucket = (unsigned)((token >> 2) % 41);
-    TokenEntry *entry = (TokenEntry *)getmem(4, sizeof(TokenEntry));
-    entry->next = g_103fa408[bucket];
-    g_103fa408[bucket] = entry;
+    OBJTKHASH *entry = (OBJTKHASH *)getmem(4, sizeof(OBJTKHASH));
+    entry->next = g_103fa408[bucket].value;
+    g_103fa408[bucket].value = entry;
     entry->token = token;
     entry->object = object;
 }

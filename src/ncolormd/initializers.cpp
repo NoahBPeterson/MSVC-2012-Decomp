@@ -4,8 +4,6 @@
 // public names, so both carry their addresses.
 #include "startup.h"
 
-extern TupleType g_103fa330[3];                 // indexed by register class
-
 // @ 0x10296420 exact
 TupleType g_103fa324(TY_SIGNED, 8);
 
@@ -25,9 +23,4 @@ TupleType g_103fa344(TY_VECTOR_DOUBLE, 32);
 TupleType g_103fa340(TY_VECTOR_INT, 32);
 
 // @ 0x10296480 exact
-void sub_10296480()
-{
-    g_103fa330[0] = g_103fa324;
-    g_103fa330[1] = g_103fa328;
-    g_103fa330[2] = g_103fa32c;
-}
+TupleType g_103fa330[3] = { g_103fa324, g_103fa328, g_103fa32c };      // by register class

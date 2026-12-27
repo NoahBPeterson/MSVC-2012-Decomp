@@ -1,6 +1,7 @@
 // build: /O2 /GS /Zc:wchar_t-
 // The encoder of the x64 code generator (code.obj): writes the machine code of one instruction.
 #include "context.h"
+#include "access.h"
 
 class TupleType {
 public:
@@ -16,10 +17,10 @@ struct tagMOD {
 };
 
 struct _IMAGE_RELOCATION;
-struct RelocNode {
+struct tagRELOC_HASH {
     unsigned key;
     _IMAGE_RELOCATION *record;
-    RelocNode *next;
+    tagRELOC_HASH *next;
 };
 
 #pragma pack(push, 1)
@@ -36,9 +37,9 @@ struct tagSYMBOL {
     unsigned flag15 : 1;                            // 0x3b, bit 15
     __forceinline int IsFlag15() const { int f = flag15; __assume(f <= 1); return f; }
     char field_3f[15];
-    RelocNode *relocs;                              // 0x4e
+    tagRELOC_HASH *relocs;                              // 0x4e
     char field_52[0x54];
-    RelocNode *extraRelocs;                         // 0xa6
+    tagRELOC_HASH *extraRelocs;                         // 0xa6
 };
 #pragma pack(pop)
 
@@ -147,9 +148,7 @@ public:
     void Release();
 };
 extern rwlock *global_symtab_lock;
-extern RelocNode *g_103e5fa0[1024];
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
+extern LockedAccess<tagRELOC_HASH *, global_symtab_lock> g_103e5fa0[1024];    // the relocations, by the key of their symbol
 extern AccessControlled<void *(__fastcall *)(unsigned), ValidateNoWorkerWrite> g_103e6fb4;
 
 static __forceinline int KindOf(tagSYMBOL *sym) { int kind = sym->kind; __assume(kind != 0); return kind; }
@@ -160,7 +159,7 @@ static __forceinline void InsertReloc(tagSYMBOL *sym, _IMAGE_RELOCATION *record)
     rwlock *lock = global_symtab_lock;
     lock->AcquireExclusive();
     unsigned key = sym->key;
-    RelocNode *node = (RelocNode *)g_103e6fb4.value(sizeof(RelocNode));
+    tagRELOC_HASH *node = (tagRELOC_HASH *)g_103e6fb4.value(sizeof(tagRELOC_HASH));
     node->key = key;
     node->record = record;
     if (KindOf(sym) == 4 && sym->IsFlag15()) {
@@ -171,8 +170,8 @@ static __forceinline void InsertReloc(tagSYMBOL *sym, _IMAGE_RELOCATION *record)
         sym->relocs = node;
     } else {
         unsigned bucket = key & 1023;
-        node->next = g_103e5fa0[bucket];
-        g_103e5fa0[bucket] = node;
+        node->next = g_103e5fa0[bucket].value;
+        g_103e5fa0[bucket].value = node;
     }
     lock->Release();
 }

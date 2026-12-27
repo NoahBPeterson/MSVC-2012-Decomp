@@ -209,5 +209,3 @@ tuple/leaf.cpp  ?ExtractLeaf@Tuple@@SIPAV1@PAV1@VTupleType@@IP6IX00@Z0@Z  101e74
 tuple/makers.cpp  ?MakeTextConst@Tuple@@SIPAV1@PAD@Z  101e77b0  frame align pad
 tuple/intrinsic_makers.cpp  ?MakeTmpIntrinsic@Tuple@@SIPAV1@GVTupleType@@PAV1@11P6IX11@Z1@Z  101e7800  frame align pad
 tuple/branch.cpp  ?ReplaceJumpTableTarget@Tuple@@SIXPAV1@00@Z  101e78e0  frame align pad
-tuple/array_initializers_b156.cpp  sub_10294fb0  10294fb0  inline ??_H@YGXPAXIHP6EPAX0@Z@Z no; speed on
-tuple/array_initializers_b156.cpp  sub_10294fd0  10294fd0  inline ??_H@YGXPAXIHP6EPAX0@Z@Z no; speed on

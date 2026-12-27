@@ -4,8 +4,10 @@
 // public names, so both carry their addresses. The stores
 // keep their immediates (0, and the same opcode twice), where /O1 would write an `and` or share a register: /O2.
 #include "startup.h"
+#include "typemap.h"
+#include "opcodes.h"
+#include "wvm_opcodes.h"
 
-extern unsigned long g_103f9d10[];     // by TupleType::GetIndex: the opcode that converts to that type
 
 // @ 0x10295570 exact
 TupleType g_103fa108(TY_FLOAT, 4);
@@ -47,19 +49,9 @@ TupleType g_103fa110(TY_UNSIGNED, 1);
 TupleType g_103f99c4(TY_VOID, 0);
 
 // The indexes left out here have no conversion opcode.
+// What converts to the type.
 // @ 0x10295640 exact
-void sub_10295640()
-{
-    g_103f9d10[1] = 0x644;
-    g_103f9d10[2] = 0x645;
-    g_103f9d10[4] = 0x646;
-    g_103f9d10[6] = 0x647;
-    g_103f9d10[7] = 0x64a;
-    g_103f9d10[8] = 0x64b;
-    g_103f9d10[10] = 0x64c;
-    g_103f9d10[12] = 0x64d;
-    g_103f9d10[13] = 0x648;
-    g_103f9d10[14] = 0x649;
-    g_103f9d10[16] = 0x4f6;
-    g_103f9d10[17] = 0x4f6;
-}
+TypeMap<unsigned long> g_103f9d10(
+    WVM_CONV_I1, WVM_CONV_I2, WVM_CONV_I4, WVM_CONV_I8,
+    WVM_CONV_U1, WVM_CONV_U2, WVM_CONV_U4, WVM_CONV_U8,
+    WVM_CONV_R4, WVM_CONV_R8, OPCODE_COUNT, OPCODE_COUNT);

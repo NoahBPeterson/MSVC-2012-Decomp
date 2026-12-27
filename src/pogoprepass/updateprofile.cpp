@@ -2,6 +2,7 @@
 // Write the optimized functions' data sets back into the profile database: the counts of the paths that inlining
 // created, which of the old paths were used, and what was inlined where.
 #include "datasets.h"
+#include "pgdstreams.h"
 
 typedef unsigned short Wide;
 
@@ -75,8 +76,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> PogoInlineThreshold;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoSpeedThreshold;
 struct ProfileSummary;
 extern AccessControlled<ProfileSummary *, ValidateNoWorkerWrite> g_103fa244;                    // the header of the database
-extern char *g_103fa258;                    // the stream of counts
-extern tagPGDVALUEDATARECORD *g_103fa25c;   // the stream of values
 
 static __forceinline unsigned IsFunction(tagSYMBOL *symbol)
 {
@@ -121,7 +120,7 @@ static __forceinline int IsDeleted(tagCALLGRAPHNODE *node)
 
 static __forceinline void OutputValues(void *counts, PgdFunction *function, int offset)
 {
-    PogoPrepOutputValueData((tagPGDVALUECOUNTRECORD *)counts, g_103fa25c, (tagPGDFUNCRECORD *)function, offset);
+    PogoPrepOutputValueData((tagPGDVALUECOUNTRECORD *)counts, g_103fa258.values, (tagPGDFUNCRECORD *)function, offset);
 }
 
 // @ 0x1021a3b0 forced frame align pad; swap 193; spill k0#21
@@ -221,17 +220,17 @@ void PogoPrepUpdateProfile()
     if (rewriteValues) {
         PogoDbStreamTruncate(STREAM_VALUES, 0);
         for (PgdFunction *function = PogoDbReadFunction(0); function; function = PogoDbReadFunction(function))
-            OutputValues(g_103fa258, function, function->counts);
+            OutputValues(g_103fa258.counts, function, function->counts);
         for (PgdFunction *function = PogoDbReadFunction(0); function; function = PogoDbReadFunction(function)) {
             if (function->dataSetCount) {
                 PogoDbOpenFunction(function);
                 for (PgdDataSet *set = PogoDbReadDataSet(0); set; set = PogoDbReadDataSet(set))
                     if (!set->created)
-                        OutputValues(g_103fa258, function, set->counts);
+                        OutputValues(g_103fa258.counts, function, set->counts);
                 PogoDbCloseFunction();
             }
         }
-        PogoDbStreamReplace(STREAM_COUNTS, g_103fa258, countsEnd);
+        PogoDbStreamReplace(STREAM_COUNTS, g_103fa258.counts, countsEnd);
     } else if (dropped) {
         PogoDbStreamTruncate(STREAM_COUNTS, countsEnd);
         PogoDbStreamTruncate(STREAM_VALUES, valuesEnd << 4);
@@ -289,14 +288,14 @@ void PogoPrepUpdateProfile()
                 }
                 set->used = used;
                 if (set->counts >= countsStart) {
-                    PogoDbStreamAppend(STREAM_COUNTS, g_103fa258 + set->counts, size);
+                    PogoDbStreamAppend(STREAM_COUNTS, g_103fa258.counts + set->counts, size);
                     set->counts = countsEnd;
                     countsEnd += size;
                 }
                 if (!rewriteValues && function->valueProbes) {
-                    value = (PgdValueCount *)((char *)((PgdValueCount *)g_103fa258 + function->simpleProbes) + CountsOf(set));
+                    value = (PgdValueCount *)((char *)((PgdValueCount *)g_103fa258.counts + function->simpleProbes) + CountsOf(set));
                     if (value->values >= valuesEnd)
-                        OutputValues(g_103fa258, function, set->counts);
+                        OutputValues(g_103fa258.counts, function, set->counts);
                 }
                 *next++ = *set;
             }

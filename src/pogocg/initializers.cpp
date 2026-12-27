@@ -6,7 +6,12 @@
 struct tagCALLGRAPHNODE;
 struct tagSYMBOL;
 
-extern volatile int g_103fa210, g_103fa214;
+// A 64-bit counter is cleared one word at a time.
+template <> __forceinline AccessControlled<__int64, ValidateNoWorkerWrite>::AccessControlled()
+{
+    ((volatile int *)&value)[0] = 0;
+    ((volatile int *)&value)[1] = 0;
+}
 
 // @ 0x10295fa0 exact
 AccessControlled<tagSYMBOL **, ValidateNoWorkerWrite> g_103fa21c;
@@ -21,11 +26,7 @@ AccessControlled<tagCALLGRAPHNODE **, ValidateNoWorkerWrite> g_103fa204;
 AccessControlled<unsigned, ValidateNoWorkerWrite> g_103fa208;
 
 // @ 0x10295fe0 exact
-void sub_10295fe0()
-{
-    g_103fa210 = 0;
-    g_103fa214 = 0;
-}
+AccessControlled<__int64, ValidateNoWorkerWrite> g_103fa210;
 
 // @ 0x10296000 exact
 AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> g_103fa218;

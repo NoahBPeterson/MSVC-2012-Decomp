@@ -129,7 +129,10 @@ struct section_s {
     section_s *next;
     tagSYMBOL *symbol;
 };
-extern section_s *g_103e5f60[16];
+class rwlock;
+extern rwlock *global_symtab_lock;
+template <class T, rwlock *&Lock> class LockedAccess { public: T value; };
+extern LockedAccess<section_s *, global_symtab_lock> g_103e5f60[16];    // the sections, by name
 
 class ValidateNoWorkerWrite;
 struct _iobuf;
@@ -201,7 +204,7 @@ static __forceinline void AlignSection(tagSYMBOL *segment)
 void coff_end()
 {
     for (int i = 0; i < 16; i++) {
-        for (section_s *node = g_103e5f60[i]; node; node = node->next) {
+        for (section_s *node = g_103e5f60[i].value; node; node = node->next) {
             tagSYMBOL *segment = node->symbol;
             int kind = segment->kind;
             if (kind == 0x1d && !segment->section)

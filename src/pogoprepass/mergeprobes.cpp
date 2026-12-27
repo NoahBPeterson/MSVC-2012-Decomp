@@ -1,5 +1,7 @@
 // Merge the value records of two sets of value probes, run by run, into a newly allocated block.
 // tagPGDVALUECOUNTRECORD is a union in the original (mangling uses T, not U).
+#include "pgdstreams.h"
+
 #pragma pack(push, 1)
 
 union tagPGDVALUECOUNTRECORD {
@@ -27,7 +29,6 @@ struct tagPGDVALUEBLOCK {
 extern "C" __declspec(dllimport) void __cdecl free(void *);
 void *p2malloc(unsigned);
 tagPGDVALUEDATARECORD *PogoPrepReadValueCountAux(tagPGDVALUECOUNTRECORD *, unsigned *);
-extern tagPGDVALUEDATARECORD *g_103fa25c; // the value data of the database
 
 // Copy one value record to the merged block and move past it; the count only when counts are merged.
 #define COPY_VALUE(out, in, addCounts) \
@@ -45,7 +46,7 @@ static __forceinline int CompareNext(const tagPGDVALUEDATARECORD *a, unsigned le
 void PogoPrepMergeValueProbes(unsigned short runs, tagPGDVALUECOUNTRECORD *into,
                               tagPGDVALUECOUNTRECORD *from, int addCounts)
 {
-    tagPGDVALUEDATARECORD *const data = g_103fa25c;
+    tagPGDVALUEDATARECORD *const data = g_103fa258.values;
     while (runs != 0) {
         --runs;
         unsigned fromCount, intoCount;

@@ -12,6 +12,8 @@ typeSysInterface/subq_101e7210.cpp  ?erase@?$vector@IV?$UTCPoolAllocator@$07I@@@
 typeSysInterface/initializers.cpp  sub_10294ec0  10294ec0
 typeSysInterface/initializers.cpp  sub_10294ed0  10294ed0
 typeSysInterface/initializers.cpp  sub_10294ee0  10294ee0
+typeSysInterface/array_initializers_b156.cpp  sub_10294ef0  10294ef0  ltcg /EHs-c- /O2
 typeSysInterface/initializers.cpp  sub_10294f10  10294f10
 typeSysInterface/initializers.cpp  sub_10294f20  10294f20
+typeSysInterface/array_initializers_b156.cpp  sub_10294f30  10294f30  ltcg /EHs-c- /O2
 typeSysInterface/initializers.cpp  sub_10294f50  10294f50

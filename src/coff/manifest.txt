@@ -14,3 +14,4 @@ coff/coff.cpp  ?coff_comdat_type@@YIEE@Z  101b6300
 coff/coff.cpp  ?coff_type@@YIGPAUtagSYMBOL@@@Z  101b64e0
 coff/initializers.cpp  sub_10255f10  10255f10
 coff/initializers.cpp  sub_10255f20  10255f20
+coff/vector_constructor.cpp  sub_10255f30  10255f30  ltcg /EHs-c-

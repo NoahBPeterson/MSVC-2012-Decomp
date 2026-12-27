@@ -2,6 +2,7 @@
 // instruction counts of the blocks that ran.
 #include "context.h"
 #include "access.h"
+#include "pgdstreams.h"
 struct tagFUNC;
 struct tagSYMBOL;
 struct tagFLOWGRAPH;
@@ -77,7 +78,6 @@ struct tagPogoInfo {
 };
 
 extern AccessControlled<int *, ValidateNoWorkerWrite> g_103fa254;
-extern char *g_103fa258;
 
 extern "C" {
 __declspec(dllimport) void __stdcall PogoDbOpenFunction(tagPGDFUNCRECORD *);
@@ -120,7 +120,7 @@ void PogoPrepComputeStaticLiveInstDS(tagCALLGRAPHNODE *cg, tagPOGODATASET *ds)
     ((tagPogoInfo * volatile&)tlsContext.callsite)->field_28 = second;
     tlsContext.tls_10814 = handle;
     memset(((tagPogoInfo * volatile&)tlsContext.callsite)->counts, 0, ((tagPogoInfo * volatile&)tlsContext.callsite)->numCounts * 4);
-    int base = ds->field_38 ? ds->field_38 - (int)g_103fa258 : 0;
+    int base = ds->field_38 ? ds->field_38 - (int)g_103fa258.counts : 0;
     g_103fa254.value = (int *)base;
     PogoPrepReadCounts(cg, fg);
     g_103fa254.value = 0;

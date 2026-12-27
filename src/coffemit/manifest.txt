@@ -58,4 +58,5 @@ coffemit/initializers.cpp  sub_10256090  10256090
 coffemit/initializers.cpp  sub_102560a0  102560a0
 coffemit/initializers.cpp  sub_102560b0  102560b0
 coffemit/initializers.cpp  sub_102560c0  102560c0
+coffemit/max_table.cpp  sub_102560d0  102560d0  ltcg /EHs-c- /O2
 coffemit/initializers.cpp  sub_102560f0  102560f0

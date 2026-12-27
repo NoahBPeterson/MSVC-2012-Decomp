@@ -1,5 +1,7 @@
 // build: ltcg
 // Overflow instruction conversion in the MSIL lowering pass.
+#include "typemap.h"
+
 class TupleType {
 public:
     unsigned bits;
@@ -20,8 +22,7 @@ public:
 };
 
 Tuple * __fastcall WvmMakeInstr(unsigned long opcode, TupleType type);
-extern unsigned long g_103f9db8[];
-extern unsigned long g_103f9e60[42];
+extern TypeMap<unsigned long> g_103f9db8, g_103f9e60;
 
 // GetIndex does not touch ECX; the whole-program link lets callers keep their `this` there across it.
 __declspec(noinline) int TupleType::GetIndex() const
