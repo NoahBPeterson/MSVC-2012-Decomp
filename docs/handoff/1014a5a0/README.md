@@ -3,12 +3,12 @@
 Source: `src/reader/subq_1014a5a0.cpp`. It began as chaosen3's text (#932). `lines.txt` beside this file holds the c2force
 lines of the best build so far: a guessed profile, the 8-aligned frame and the registers found up to now.
 
-| 2026-12-26 19:01 | |
+| 2026-12-26 19:42 | |
 |---|---|
 | size of the original | 9,827 bytes: 8,341 hot, 1,486 cold; 413 branches |
-| blocks with the original's instructions, registers and stack slots left out | 589 of 600 |
-| the same with the original's registers | 581 |
-| the same with the original's stack slots | 476 |
+| blocks with the original's instructions, registers and stack slots left out | 590 of 600 |
+| the same with the original's registers | 582 |
+| the same with the original's stack slots | 516 |
 
 Build it with the lines (from c2scope):
 
@@ -66,9 +66,9 @@ The link sees the callees. Four things in the original follow from that:
 
 ## What is left
 
-The 10 blocks whose instructions still differ:
+The 9 blocks whose instructions still differ:
 
-    1014a5a0 1014afd6 1014b168 1014b32f 1014ba82 1014be56 1014c16a
+    1014a5a0 1014afd6 1014b168 1014ba82 1014be56 1014c16a
     1014c53c 1014c567 102b50f5
 
 102b5256 counts as different too, but only the name of a table is written in another way there.
@@ -79,6 +79,12 @@ value is loaded again):
 * A `spill` line can do harm. It takes c2's pick away, and c2 then looks for a register by force and takes one from another value,
   even while others are free. `spill F _helper$1` cost `stack` its `edi` at 0x1014aab4; `reg F _helper$1#1 ecx` in front of it
   gives the original's code. `spill F _size$1#2` took away the very `esi` that the original has at 0x1014c066; it is gone.
+* A branch that the original never takes needs a real 0, not the 99:1 that a guess usually gets. The one percent went to
+  `tail = 0` in `TailBeforeAuxiliaries`; so the value behind it (`after`) was entered from outside, was left out of the block at
+  0x1014b32f, and had to be read from the stack again. With 0, the read is gone and 40 more blocks have the original's stack slots.
+* The same 1% had hidden a wrong order in the source: c2 turns two tests round when the block behind them has run. `IsAuxiliary` asks
+  for `KIND_PAS` first, as `AppendSrc` does, and nothing is turned round (0x1014ab98, 0x1014adab, 0x1014add5, 0x1014b307, 0x1014b60d,
+  0x102b5176).
 * `size = state->blockSize = node->size` with `state` taken first: the thread's block is then read before `node` (0x1014c066).
 * The helper that skips the post list takes `post` by reference (`SkipToMustRunPost`). By value it is a variable of its own,
   which is stored too late (0x1014ae2b, 0x1014ae2f, 0x1014c246).

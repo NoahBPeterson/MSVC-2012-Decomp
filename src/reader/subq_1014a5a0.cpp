@@ -661,7 +661,7 @@ static __forceinline Tuple *MakeBlock()
 // Tuple::AppendSrc (0x100bebc0) and what it uses.
 template<int SITE> static __forceinline bool IsAuxiliary(Tuple *t)
 {
-    return (IsKind(t, 0xffe) && (t->operandFlags & 0x80)) || t->kind == KIND_REGSET || t->kind == KIND_PAS;
+    return (IsKind(t, 0xffe) && (t->operandFlags & 0x80)) || t->kind == KIND_PAS || t->kind == KIND_REGSET;
 }
 template<int SITE> static __forceinline Tuple *LastBeforeAuxiliary(Tuple *list)
 {
@@ -1001,7 +1001,7 @@ static __forceinline int HasCopiedArgument(Tuple *call)
     return 0;
 }
 
-// @ 0x1014a5a0 open 81% other: with a guessed profile and some registers forced (docs/handoff/1014a5a0) 589 of 600 blocks have the original instructions, 581 also its registers; what is left is listed there
+// @ 0x1014a5a0 open 81% other: with a guessed profile and some registers forced (docs/handoff/1014a5a0) 590 of 600 blocks have the original instructions, 582 also its registers; what is left is listed there
 void RdrFunction(tagILMAP *ilmap, tagTUPSTACK **pstack, tagNODE *node, int nest, tagFUNC *func, int funcKind,
                  tagSYMBOL *funcSym, int thisOffset, tagRICHTYPE *devirtType, long devirtOffset, tagSYMBOL *devirtSym)
 {
