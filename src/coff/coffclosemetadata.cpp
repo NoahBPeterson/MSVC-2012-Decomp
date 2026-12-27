@@ -43,7 +43,7 @@ template <class T, class Validation> class AccessControlled { public: T value; }
 class ValidateNoWorkerWrite;
 extern AccessControlled<void (__fastcall *)(tagSYMBOL *), ValidateNoWorkerWrite> obj_setcurrent;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmAmbientManaged;
-extern void (*g_10304094)();
+extern "C" __declspec(dllimport) void __stdcall CoUninitialize();
 unsigned long newkey();
 tagSYMBOL *newseg(const char *, char *, unsigned long, int, int);
 tagSYMBOL *seginit(tagSYMBOL *);
@@ -65,5 +65,5 @@ void CoffCloseMetaData()
     }
     if (mod->metadata)
         IMetaWrite((tagCILMETASCOPE *)mod->scope);
-    g_10304094();
+    CoUninitialize();
 }

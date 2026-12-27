@@ -1,4 +1,5 @@
 // Pogo layout's pool of free arcs: a singly linked free list.
+#include "access.h"
 struct tagCOMPARC {
     int field_0;
     int field_4;
@@ -7,11 +8,11 @@ struct tagCOMPARC {
     tagCOMPARC *next;                               // 0x10
 };
 
-tagCOMPARC *g_103fa224;                             // head of the free list
+extern AccessControlled<tagCOMPARC *, ValidateNoWorkerWrite> g_103fa224;     // head of the free list
 
 // @ 0x10212620 exact
 void __fastcall PogoLayoutFreeArc(tagCOMPARC *arc)
 {
-    arc->next = g_103fa224;
-    g_103fa224 = arc;
+    arc->next = g_103fa224.value;
+    g_103fa224.value = arc;
 }

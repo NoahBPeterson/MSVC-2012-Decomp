@@ -212,7 +212,6 @@ int __fastcall BLKIntrinsicIsSafe(tagFUNC *fn, Tuple *t);
 unsigned __int64 __fastcall BitPattern(__int64 value, MemoryType mt, int n);
 
 // ---- globals (address-named) ----
-extern unsigned char g_103e7f6d;                    // SymbolEmission::DeferSymbolEmission
 extern int g_103e7f6c;                              // padding ahead of it
 extern int g_103e78a4;                              // Ltcg
 extern int g_103e79a0;

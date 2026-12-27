@@ -75,19 +75,19 @@ void ECGInvasionEscapeAnalysisIterate()
     tagBV *entryPoints = NewSet(GraphPool);
     tagBV *egressPoints = NewSet(GraphPool);
 
-    TypeSystem::GetCOMInterfaceTypes(g_103e7290);
-    ECGGetEscapingTypesFromEntryPoints(g_103e72a0.value, g_103e7294);
-    ECGGetInvadingTypesFromEntryPoints(g_103e72a0.value, g_103e7290);
+    TypeSystem::GetCOMInterfaceTypes(g_103e7290.value);
+    ECGGetEscapingTypesFromEntryPoints(g_103e72a0.value, g_103e7294.value);
+    ECGGetInvadingTypesFromEntryPoints(g_103e72a0.value, g_103e7290.value);
 
     tagBV *newEntryPoints = NewSet(GraphPool);
     int changed;
     do {
         changed = 0;
         SbvFreeList(invading);
-        ECGInvasionRelationClosure(g_103e7290, invading);
+        ECGInvasionRelationClosure(g_103e7290.value, invading);
 
         SbvFreeList(entryPoints);
-        ECGGetEntryPointsFromEscapingTypes(g_103e7294, entryPoints);
+        ECGGetEntryPointsFromEscapingTypes(g_103e7294.value, entryPoints);
         Difference(newEntryPoints, entryPoints, g_103e72a0.value);
         if (SbvOrWithChange(g_103e72a0.value, entryPoints))
             changed = 1;
@@ -97,7 +97,7 @@ void ECGInvasionEscapeAnalysisIterate()
         SbvFreeList(newInvading);
         ECGGetInvadingTypesFromEntryPoints(newEntryPoints, newInvading);
         SbvOr(invading, newInvading);
-        if (SbvOrWithChange(g_103e7290, invading))
+        if (SbvOrWithChange(g_103e7290.value, invading))
             changed = 1;
 
         SbvFreeList(egressPoints);
@@ -108,11 +108,11 @@ void ECGInvasionEscapeAnalysisIterate()
         SbvFreeList(newEscaping);
         ECGGetEscapingTypesFromEgressPoints(egressPoints, newEscaping);
         SbvOr(escaping, newEscaping);
-        if (SbvOrWithChange(g_103e7294, escaping))
+        if (SbvOrWithChange(g_103e7294.value, escaping))
             changed = 1;
     } while (changed);
 
     SbvFree(newEntryPoints);
-    TypeSystem::AnnotateDetectedOpenTypes(g_103e7290);
+    TypeSystem::AnnotateDetectedOpenTypes(g_103e7290.value);
     freemem(GraphPool);
 }

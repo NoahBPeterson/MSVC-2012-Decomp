@@ -46,7 +46,7 @@ void __fastcall PogoSetFunctionSegment(tagSYMBOL *symbol)
 {
     if (!PogoLocateFunction(symbol, 0, symbol->field_8))
         return;
-    g_103040a8();
+    PogoDbCloseFunction();
 }
 
 // @ 0x10203ab0 exact
@@ -213,9 +213,9 @@ void __fastcall PogoFunctionDone(tagFUNC *func)
     tagSYMBOL *symbol = *(tagSYMBOL *volatile *)func;
     if (flag == 1) {
         if (!(symbol->flags_ae[0] & 0x80))
-            g_103040c0();
+            PogoDbFinishFunction();
     } else if (flag == 2) {
-        g_103040a8();
+        PogoDbCloseFunction();
     }
 }
 

@@ -73,8 +73,6 @@ struct tagCALLGRAPHNODE {
 };
 #pragma pack(pop)
 
-struct tagBV *g_103e7290;
-struct tagBV *g_103e7294;
 
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvOr(tagBV *, tagBV *);
@@ -94,6 +92,8 @@ void ECGGetInvadingTypesFromCatch(Tuple *, tagBV *);
 void ECGMarkAddressTakenFunction(tagSYMBOL *);
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
+extern AccessControlled<tagBV *, ValidateNoWorkerWrite> g_103e7290;
+extern AccessControlled<tagBV *, ValidateNoWorkerWrite> g_103e7294;
 
 namespace TypeSystem {
 class Builder { public: int hasTypes; };
@@ -216,8 +216,8 @@ void __fastcall ECGAnalyzeCallInstructions(tagFUNC *f)
             if (SbvTestBit(vftableCallees, e->callee->symbol->id))
                 e->flags |= 8;
     }
-    SbvOr(g_103e7290, invading);
-    SbvOr(g_103e7294, invaded);
+    SbvOr(g_103e7290.value, invading);
+    SbvOr(g_103e7294.value, invaded);
     SbvFree(invading);
     SbvFree(invaded);
     SbvFree(constructors);
