@@ -63,6 +63,8 @@ template<class T, int N, class A> struct Array : Buffer<N * sizeof(T), A> {
 }
 typedef CPPCollectionClasses::PooledMemoryAllocator<0> PoolAlloc0;
 
+struct tagLOCBLK;
+namespace CodeViewInfo { class BinaryAnnotation; }
 namespace DebugInfoClasses {
 using CPPCollectionClasses::Array;
 template<int N> class SymbolBuffer : public Array<unsigned char, N, PoolAlloc0> {
@@ -83,14 +85,17 @@ class DebugSSymbols : public DebugSSubsection {
 public:
     DebugSSymbols();
     __forceinline ~DebugSSymbols() {}
+    virtual void db_inlineSite(tagLOCBLK *, CodeViewInfo::BinaryAnnotation *);
     virtual void db_inlineSiteEnd();
+protected:
+    virtual void db_funcend();
+public:
     void db_entry(tagFUNC *, bool);
     char field_530[8];
 };
 class DebugSOptimizedCodeSymbols : public DebugSSymbols {
 public:
     __forceinline ~DebugSOptimizedCodeSymbols() {}
-    virtual void db_inlineSiteEnd();
     void db_entry(tagFUNC *);
 };
 class V7DebugSSectionWriter {

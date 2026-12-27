@@ -75,7 +75,7 @@ public:
 };
 
 // What a new register operand is made of; its table of virtual functions is the original's.
-class TupleBase {
+class __declspec(novtable) TupleBase {
     virtual int virtual_function_to_aid_debuggability();
 public:
     Tuple *next;

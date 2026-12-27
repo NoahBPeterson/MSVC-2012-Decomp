@@ -64,7 +64,7 @@ struct tagBESYMTAB {
 };
 extern const int g_10002820[];
 extern const unsigned __int64 BIT_masks[];
-extern const unsigned g_100013b4[];
+#include "bit_masks.h"
 
 tagSYM *__fastcall FindMapSym(tagSYM *, tagSYM *);
 tagSBV *__fastcall SbvGetOrAddNode(tagBV *, unsigned long);
@@ -190,7 +190,7 @@ int __fastcall EnumerateSymbols(unsigned long next)
                             tagSBV *node = SbvGetOrAddNode(members, next);
                             unsigned bit = next & 63;
                             node->low |= (unsigned)BIT_masks[bit];
-                            node->high |= g_100013b4[bit * 2];
+                            node->high |= BIT_halves[bit][1];
                         }
                         Number(s, next);
                     }

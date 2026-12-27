@@ -473,6 +473,8 @@ static __forceinline unsigned LinkageOf(tagSYMBOL *sym) { unsigned l = sym->link
 // share it.
 struct ThreadVariables { int field_0[2]; CContext context; };
 extern __declspec(thread) ThreadVariables tls_0;
+// The C runtime's name for it:
+#pragma comment(linker, "/alternatename:?tls_0@@3UThreadVariables@@A=__tls_start")
 static __forceinline ThreadVariables *State() { ThreadVariables *s = &tls_0; __assume(s != 0); return s; }
 static __forceinline void SetPrimitive(tagSYMBOL *sym, unsigned primitive)
 {

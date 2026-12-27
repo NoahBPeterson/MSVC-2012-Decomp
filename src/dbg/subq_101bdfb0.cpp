@@ -94,7 +94,7 @@ struct _Nonscalar_ptr_iterator_tag {
     explicit _Nonscalar_ptr_iterator_tag(unsigned _Val) : _Value(_Val) {}
 };
 
-__declspec(dllimport) void _Xlength_error(const char *);
+__declspec(dllimport) void __cdecl _Xlength_error(const char *);
 
 template <class _Alloc>
 struct _Wrap_alloc : public _Alloc {

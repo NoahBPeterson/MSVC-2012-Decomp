@@ -251,10 +251,7 @@ struct BitNode {
     unsigned bits[2];                               // 0x4
     BitNode *next;                                  // 0xc
 };
-struct BitMask {
-    unsigned bits[2];
-};
-extern BitMask BIT_masks[64];
+#include "bit_masks.h"
 __declspec(noinline) unsigned char __fastcall SbvTestBit(tagBV *set, unsigned long bit)
 {
     BitNode *node = *(BitNode **)set;
@@ -266,7 +263,7 @@ __declspec(noinline) unsigned char __fastcall SbvTestBit(tagBV *set, unsigned lo
     if (!node)
         return 0;
     bit &= 63;
-    return ((BIT_masks[bit].bits[0] & node->bits[0]) | (BIT_masks[bit].bits[1] & node->bits[1])) != 0;
+    return ((BIT_halves[bit][0] & node->bits[0]) | (BIT_halves[bit][1] & node->bits[1])) != 0;
 }
 static __forceinline bool Overlaps(Symbol *a, Symbol *b)
 {

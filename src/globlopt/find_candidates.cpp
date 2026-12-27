@@ -216,7 +216,7 @@ Tuple *__fastcall LoptGetArg(int n, Tuple *call);
 Tuple *__fastcall LoptFindSymSet(Tuple *t);
 int __fastcall ItfPartialInterf(Tuple *a, Tuple *b);
 
-extern const unsigned long BIT_masks[64][2];
+#include "bit_masks.h"
 
 // The bodies of what LoptFindCandidates calls: the link sees which registers each leaves alone, and that it only reads.
 
@@ -228,7 +228,7 @@ __declspec(noinline) unsigned char __fastcall SbvTestBit(tagBV *bv, unsigned lon
         n = n->next;
     if (!n || n->firstBit != (bit & ~63))
         return 0;
-    return ((n->bits[0] & BIT_masks[bit & 63][0]) | (n->bits[1] & BIT_masks[bit & 63][1])) != 0;
+    return ((n->bits[0] & BIT_halves[bit & 63][0]) | (n->bits[1] & BIT_halves[bit & 63][1])) != 0;
 }
 
 static __forceinline bool Overlaps(const tagSYM *a, const tagSYM *b)
@@ -271,7 +271,7 @@ __forceinline unsigned char TestBit(tagBV *bv, unsigned long bit)
         n = n->next;
     if (!n || n->firstBit != (bit & ~63))
         return 0;
-    return ((n->bits[0] & BIT_masks[bit & 63][0]) | (n->bits[1] & BIT_masks[bit & 63][1])) != 0;
+    return ((n->bits[0] & BIT_halves[bit & 63][0]) | (n->bits[1] & BIT_halves[bit & 63][1])) != 0;
 }
 
 __declspec(noinline) unsigned char __fastcall LoptIsRegionConstant(Tuple *t)

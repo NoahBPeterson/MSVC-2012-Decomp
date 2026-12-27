@@ -42,7 +42,9 @@ public:
     tagSYM *sym;                    // 0x24
 
     __forceinline Tuple(unsigned char k) : kind(k) {}
+private:
     virtual int virtual_function_to_aid_debuggability();
+public:
     static Tuple *Copy(Tuple *, tagMEMPOOL);
     static int HasVolatileSrc(Tuple *);
     static int HasVolatileDst(Tuple *);
@@ -65,6 +67,7 @@ public:
     tagSYM *reg;                    // 0x28
     __forceinline RegTuple() : Tuple(1) {}
     static RegTuple *Make();
+private:
     virtual int virtual_function_to_aid_debuggability();
 };
 __forceinline RegTuple *RegTuple::Make()

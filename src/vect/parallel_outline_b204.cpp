@@ -37,7 +37,7 @@ struct tagBESYMTAB { char field_0[0x10]; SymbolChunk *chunks; };
 
 extern TupleType g_103f38a0, g_103f38a4, g_103f38a8;
 
-int sub_101e7ce0(tagFUNC *func, Tuple *loop, tagBV *written, Tuple **badInstr, Tuple **badLeaf, unsigned *unroll);
+int sub_101e7ce0(tagFUNC *func, Tuple *loop, tagBV *written, Tuple **__restrict badInstr, Tuple **__restrict badLeaf, int *unroll);
 bool sub_101e8a90(Tuple *loop);
 tagBV *BvAllocPbv(tagMEMPOOL pool);
 void SbvFreeList(tagBV *);
@@ -101,8 +101,8 @@ int LoopIsLegal(tagFUNC *func, Tuple *loop);
 
 // A stand-in for the function in legality_b163.cpp, much shorter than that one: all that matters here is that the link
 // sees that it writes through the last three arguments and does not keep them.
-__declspec(noinline) int sub_101e7ce0(tagFUNC *func, Tuple *loop, tagBV *written, Tuple **badInstr, Tuple **badLeaf,
-                                      unsigned *unroll)
+__declspec(noinline) int sub_101e7ce0(tagFUNC *func, Tuple *loop, tagBV *written, Tuple **__restrict badInstr,
+                                      Tuple **__restrict badLeaf, int *unroll)
 {
     *badInstr = 0;
     *badLeaf = 0;
@@ -200,7 +200,7 @@ Tuple *sub_101e81c0(tagFUNC *func, Tuple *loop)
     written->pool = MEMPOOL_LOOP_BV;
     SbvFreeList(written);
     unsigned unroll = 0;
-    int reason = sub_101e7ce0(func, loop, written, &badInstr, (Tuple **)&schedule, &unroll);
+    int reason = sub_101e7ce0(func, loop, written, &badInstr, (Tuple **)&schedule, (int *)&unroll);
     if (reason) {
         Diagnostics()->QueueParallelizationDiagnostic(loop, (LUR_ANALYSIS_RESULT)reason);
         return InfoOf(loop)->sibling;

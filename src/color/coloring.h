@@ -21,7 +21,7 @@ class TupleType {
 public:
     unsigned bits;                                      // 0x00
     unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    static unsigned char __fastcall EquivType(const TupleType &a, const TupleType &b);
+    static bool __fastcall EquivType(const TupleType &a, const TupleType &b);
 };
 
 // A register that would suit a value, and how often something asked for it.

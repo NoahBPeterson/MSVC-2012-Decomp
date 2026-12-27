@@ -33,9 +33,7 @@ struct Node {
     void *kill;                  // 0x3c
 };
 
-extern int BIT_masks[];
 extern int BIT_clear_masks[];
-extern int g_100013b4[];
 extern int g_100011b4[];
 
 struct tagBV;

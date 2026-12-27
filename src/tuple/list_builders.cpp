@@ -2,7 +2,11 @@
 #include <string.h>
 #include "context.h"
 
-extern char g_1002ba5c, g_1002ba70, g_1002bab0; // CondSetterList, Block and RegSet vtables
+// The tables of virtual functions of other tuples, by their addresses: C++ has no name for one.
+extern char g_1002ba5c, g_1002ba70, g_1002bab0;
+#pragma comment(linker, "/alternatename:?g_1002ba5c@@3DA=??_7CondSetterListTuple@@6B@")
+#pragma comment(linker, "/alternatename:?g_1002ba70@@3DA=??_7BlockTuple@@6B@")
+#pragma comment(linker, "/alternatename:?g_1002bab0@@3DA=??_7RegSetTuple@@6B@")
 char *getmem(unsigned, unsigned);
 
 // @ 0x1004b8e0 forced 0,1,3/2; frame align pad

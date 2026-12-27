@@ -45,7 +45,6 @@ public:
 };
 
 extern const unsigned __int64 BIT_masks[];
-extern const unsigned __int64 g_100013b4[];        // the high half of each BIT_masks entry
 
 static __forceinline tagSYM **&SymTab()
 {

@@ -24,8 +24,9 @@ public:
 };
 
 class Tuple {
-public:
+private:
     virtual int virtual_function_to_aid_debuggability();
+public:
     Tuple *next;                                   // 0x4
     int opcode;                                    // 0x8
     unsigned char kind;                            // 0xc

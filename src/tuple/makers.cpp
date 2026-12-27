@@ -49,8 +49,10 @@ unsigned long __fastcall MapOpcode(unsigned long op);
 
 __declspec(noinline) void * __fastcall Tuple::operator new(unsigned n, tagMEMPOOL pool) { (void)n; (void)pool; return 0; }
 
-extern char g_1002bab4;               // the address of the TextConstTuple vtable
-extern char g_1002ba68;               // the address of the SplitPointTuple vtable
+// The tables of virtual functions of other tuples, by their addresses: C++ has no name for one.
+extern char g_1002bab4, g_1002ba68;
+#pragma comment(linker, "/alternatename:?g_1002bab4@@3DA=??_7TextConstTuple@@6B@")
+#pragma comment(linker, "/alternatename:?g_1002ba68@@3DA=??_7SplitPointTuple@@6B@")
 extern TupleType g_103f3878;
 
 // @ 0x101e77b0 forced frame align pad

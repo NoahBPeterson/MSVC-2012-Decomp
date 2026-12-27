@@ -115,6 +115,8 @@ bool ThrownExceptionSolver::InitializeTopDown(tagCALLGRAPHNODE *, bool)
 // What a visitor does at a region it has no function for: nothing. The linker keeps one empty function with these
 // parameters, enop_ul_psym_us.
 void CppEHRegionNodeVisitorBase::VisitRoot(CppEHRegionNode *) {}
+void CppEHRegionNodeVisitorBase::VisitTry(CppEHRegionNode *) {}
+void CppEHRegionNodeVisitorBase::VisitCatch(CppEHRegionNode *) {}
 void CppEHRegionNodeVisitorBase::VisitDefault(CppEHRegionNode *) {}
 void CppEHRegionNodeVisitorBase::BeginVisitChildren(CppEHRegionNode *) {}
 void CppEHRegionNodeVisitorBase::EndVisitChildren(CppEHRegionNode *) {}

@@ -98,7 +98,9 @@ public:
     Tuple *dst;                                     // +0x34
 
     Tuple() {}
-    virtual void unknown_0();
+private:
+    virtual int virtual_function_to_aid_debuggability();
+public:
     static Tuple *__fastcall MakeIntConst(TupleType type, __int64 value);
     static __declspec(noalias) Tuple *__fastcall FindUse(Tuple *t, Tuple **out);
     static Tuple *__fastcall ReplaceSrc(Tuple *t, Tuple *src, Tuple *with);

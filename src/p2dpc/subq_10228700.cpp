@@ -107,7 +107,7 @@ inline void _Distance(char *_First, char *_Last, unsigned int &_Off)
     _Off += _Last - _First;
 }
 
-__declspec(dllimport) __declspec(noreturn) void _Xlength_error(const char *);
+__declspec(dllimport) __declspec(noreturn) void __cdecl _Xlength_error(const char *);
 
 } // namespace std
 

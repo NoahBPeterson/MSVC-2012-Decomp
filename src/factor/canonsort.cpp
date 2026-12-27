@@ -128,7 +128,7 @@ static __forceinline int OptCmpHashVal(Tuple *a, Tuple *b)
 
 // An integer constant. The first 0x24 bytes of a tuple, as its constructors see them, stand in a class of their own:
 // the view of Tuple above is larger than the 0x30 bytes of an integer constant.
-class TupleHead {
+class __declspec(novtable) TupleHead {
     virtual int virtual_function_to_aid_debuggability();
 public:
     Tuple *next;

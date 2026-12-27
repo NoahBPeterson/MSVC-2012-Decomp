@@ -11,7 +11,9 @@ public:
     static void SetKind(Tuple *t, unsigned char kind);
     static void ChangeToExtract(Tuple *t);
     static Tuple *ChangeToReg(Tuple *t, tagSYM *reg);
-    virtual void unknown_0();                    // the vftables are only named here, never made
+private:
+    virtual int virtual_function_to_aid_debuggability();
+public:
     int field_4;
     unsigned long opcode;
     unsigned char kind;
@@ -22,37 +24,37 @@ protected:
 };
 
 // One class for each kind: each constructor stores the vftable of its class.
-class RegTuple : public Tuple { public: __forceinline RegTuple() : Tuple(0x1) {} virtual void unknown_0(); };
-class SymTuple : public Tuple { public: __forceinline SymTuple() : Tuple(0x2) {} virtual void unknown_0(); };
-class DataAddrTuple : public Tuple { public: __forceinline DataAddrTuple() : Tuple(0x3) {} virtual void unknown_0(); };
-class CodeAddrTuple : public Tuple { public: __forceinline CodeAddrTuple() : Tuple(0x4) {} virtual void unknown_0(); };
-class EaTuple : public Tuple { public: __forceinline EaTuple() : Tuple(0x5) {} virtual void unknown_0(); };
-class IndirTuple : public Tuple { public: __forceinline IndirTuple() : Tuple(0x6) {} virtual void unknown_0(); };
-class IntConstTuple : public Tuple { public: __forceinline IntConstTuple() : Tuple(0x7) {} virtual void unknown_0(); };
-class FloatConstTuple : public Tuple { public: __forceinline FloatConstTuple() : Tuple(0x8) {} virtual void unknown_0(); };
-class TextConstTuple : public Tuple { public: __forceinline TextConstTuple() : Tuple(0x9) {} virtual void unknown_0(); };
-class RegSetTuple : public Tuple { public: __forceinline RegSetTuple() : Tuple(0xa) {} virtual void unknown_0(); };
-class SymSetTuple : public Tuple { public: __forceinline SymSetTuple() : Tuple(0xb) {} virtual void unknown_0(); };
-class OpTuple : public Tuple { public: __forceinline OpTuple() : Tuple(0xc) {} virtual void unknown_0(); };
-class MbOpTuple : public Tuple { public: __forceinline MbOpTuple() : Tuple(0xd) {} virtual void unknown_0(); };
-class CallTuple : public Tuple { public: __forceinline CallTuple() : Tuple(0xe) {} virtual void unknown_0(); };
-class ReturnTuple : public Tuple { public: __forceinline ReturnTuple() : Tuple(0xf) {} virtual void unknown_0(); };
-class QuestionTuple : public Tuple { public: __forceinline QuestionTuple() : Tuple(0x10) {} virtual void unknown_0(); };
-class BranchTuple : public Tuple { public: __forceinline BranchTuple() : Tuple(0x11) {} virtual void unknown_0(); };
-class IntrinsicTuple : public Tuple { public: __forceinline IntrinsicTuple() : Tuple(0x12) {} virtual void unknown_0(); };
-class SwitchTuple : public Tuple { public: __forceinline SwitchTuple() : Tuple(0x13) {} virtual void unknown_0(); };
-class ExceptTuple : public Tuple { public: __forceinline ExceptTuple() : Tuple(0x14) {} virtual void unknown_0(); };
-class TupListTuple : public Tuple { public: __forceinline TupListTuple() : Tuple(0x15) {} virtual void unknown_0(); };
-class PragmaTuple : public Tuple { public: __forceinline PragmaTuple() : Tuple(0x16) {} virtual void unknown_0(); };
-class EntryTuple : public Tuple { public: __forceinline EntryTuple() : Tuple(0x17) {} virtual void unknown_0(); };
-class ExitTuple : public Tuple { public: __forceinline ExitTuple() : Tuple(0x18) {} virtual void unknown_0(); };
-class BlockTuple : public Tuple { public: __forceinline BlockTuple() : Tuple(0x19) {} virtual void unknown_0(); };
-class LabelTuple : public Tuple { public: __forceinline LabelTuple() : Tuple(0x1a) {} virtual void unknown_0(); };
-class SplitPointTuple : public Tuple { public: __forceinline SplitPointTuple() : Tuple(0x1b) {} virtual void unknown_0(); };
-class BranchListTuple : public Tuple { public: __forceinline BranchListTuple() : Tuple(0x1c) {} virtual void unknown_0(); };
-class CaseListTuple : public Tuple { public: __forceinline CaseListTuple() : Tuple(0x1d) {} virtual void unknown_0(); };
-class CondSetterListTuple : public Tuple { public: __forceinline CondSetterListTuple() : Tuple(0x1e) {} virtual void unknown_0(); };
-class DoLoopTuple : public Tuple { public: __forceinline DoLoopTuple() : Tuple(0x1f) {} virtual void unknown_0(); };
+class RegTuple : public Tuple { public: __forceinline RegTuple() : Tuple(0x1) {} private: virtual int virtual_function_to_aid_debuggability(); };
+class SymTuple : public Tuple { public: __forceinline SymTuple() : Tuple(0x2) {} private: virtual int virtual_function_to_aid_debuggability(); };
+class DataAddrTuple : public Tuple { public: __forceinline DataAddrTuple() : Tuple(0x3) {} private: virtual int virtual_function_to_aid_debuggability(); };
+class CodeAddrTuple : public Tuple { public: __forceinline CodeAddrTuple() : Tuple(0x4) {} private: virtual int virtual_function_to_aid_debuggability(); };
+class EaTuple : public Tuple { public: __forceinline EaTuple() : Tuple(0x5) {} private: virtual int virtual_function_to_aid_debuggability(); };
+class IndirTuple : public Tuple { public: __forceinline IndirTuple() : Tuple(0x6) {} private: virtual int virtual_function_to_aid_debuggability(); };
+class IntConstTuple : public Tuple { public: __forceinline IntConstTuple() : Tuple(0x7) {} private: virtual int virtual_function_to_aid_debuggability(); };
+class FloatConstTuple : public Tuple { public: __forceinline FloatConstTuple() : Tuple(0x8) {} private: virtual int virtual_function_to_aid_debuggability(); };
+class TextConstTuple : public Tuple { public: __forceinline TextConstTuple() : Tuple(0x9) {} private: virtual int virtual_function_to_aid_debuggability(); };
+class RegSetTuple : public Tuple { public: __forceinline RegSetTuple() : Tuple(0xa) {} private: virtual int virtual_function_to_aid_debuggability(); };
+class SymSetTuple : public Tuple { public: __forceinline SymSetTuple() : Tuple(0xb) {} private: virtual int virtual_function_to_aid_debuggability(); };
+class OpTuple : public Tuple { public: __forceinline OpTuple() : Tuple(0xc) {} private: virtual int virtual_function_to_aid_debuggability(); };
+class MbOpTuple : public Tuple { public: __forceinline MbOpTuple() : Tuple(0xd) {} private: virtual int virtual_function_to_aid_debuggability(); };
+class CallTuple : public Tuple { public: __forceinline CallTuple() : Tuple(0xe) {} private: virtual int virtual_function_to_aid_debuggability(); };
+class ReturnTuple : public Tuple { public: __forceinline ReturnTuple() : Tuple(0xf) {} private: virtual int virtual_function_to_aid_debuggability(); };
+class QuestionTuple : public Tuple { public: __forceinline QuestionTuple() : Tuple(0x10) {} private: virtual int virtual_function_to_aid_debuggability(); };
+class BranchTuple : public Tuple { public: __forceinline BranchTuple() : Tuple(0x11) {} private: virtual int virtual_function_to_aid_debuggability(); };
+class IntrinsicTuple : public Tuple { public: __forceinline IntrinsicTuple() : Tuple(0x12) {} private: virtual int virtual_function_to_aid_debuggability(); };
+class SwitchTuple : public Tuple { public: __forceinline SwitchTuple() : Tuple(0x13) {} private: virtual int virtual_function_to_aid_debuggability(); };
+class ExceptTuple : public Tuple { public: __forceinline ExceptTuple() : Tuple(0x14) {} private: virtual int virtual_function_to_aid_debuggability(); };
+class TupListTuple : public Tuple { public: __forceinline TupListTuple() : Tuple(0x15) {} private: virtual int virtual_function_to_aid_debuggability(); };
+class PragmaTuple : public Tuple { public: __forceinline PragmaTuple() : Tuple(0x16) {} private: virtual int virtual_function_to_aid_debuggability(); };
+class EntryTuple : public Tuple { public: __forceinline EntryTuple() : Tuple(0x17) {} private: virtual int virtual_function_to_aid_debuggability(); };
+class ExitTuple : public Tuple { public: __forceinline ExitTuple() : Tuple(0x18) {} private: virtual int virtual_function_to_aid_debuggability(); };
+class BlockTuple : public Tuple { public: __forceinline BlockTuple() : Tuple(0x19) {} private: virtual int virtual_function_to_aid_debuggability(); };
+class LabelTuple : public Tuple { public: __forceinline LabelTuple() : Tuple(0x1a) {} private: virtual int virtual_function_to_aid_debuggability(); };
+class SplitPointTuple : public Tuple { public: __forceinline SplitPointTuple() : Tuple(0x1b) {} private: virtual int virtual_function_to_aid_debuggability(); };
+class BranchListTuple : public Tuple { public: __forceinline BranchListTuple() : Tuple(0x1c) {} private: virtual int virtual_function_to_aid_debuggability(); };
+class CaseListTuple : public Tuple { public: __forceinline CaseListTuple() : Tuple(0x1d) {} private: virtual int virtual_function_to_aid_debuggability(); };
+class CondSetterListTuple : public Tuple { public: __forceinline CondSetterListTuple() : Tuple(0x1e) {} private: virtual int virtual_function_to_aid_debuggability(); };
+class DoLoopTuple : public Tuple { public: __forceinline DoLoopTuple() : Tuple(0x1f) {} private: virtual int virtual_function_to_aid_debuggability(); };
 
 // @ 0x10148220 forced 0,1,4,5,64,2,3,24,25,10,11,12,13,26,27,28,29,36,37,6,7/8,9,14,15,16,17,18,19,20,21,22,23,30,31,32,33,34,35,38,39,40,41,42,43,62,63,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61
 __declspec(noinline) void Tuple::SetKind(Tuple *t, unsigned char kind)

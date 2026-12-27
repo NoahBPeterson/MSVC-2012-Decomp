@@ -79,7 +79,7 @@ struct SparseWord {                                 // a node of a sparse bit ve
 struct tagBV {
     SparseWord *head;
 };
-extern const unsigned long BIT_masks[][2];
+#include "bit_masks.h"
 
 // As in src/color/callees.h: with the body in sight c2 knows, as the link did, that a test writes nothing.
 __declspec(noinline) unsigned char SbvTestBit(tagBV *bv, unsigned long bit)
@@ -89,7 +89,7 @@ __declspec(noinline) unsigned char SbvTestBit(tagBV *bv, unsigned long bit)
         n = n->next;
     if (!n || n->firstBit != (bit & ~63))
         return 0;
-    return ((n->bits[0] & BIT_masks[bit & 63][0]) | (n->bits[1] & BIT_masks[bit & 63][1])) != 0;
+    return ((n->bits[0] & BIT_halves[bit & 63][0]) | (n->bits[1] & BIT_halves[bit & 63][1])) != 0;
 }
 
 int ItfKilledInRange(Tuple *, Tuple *, Tuple *);
