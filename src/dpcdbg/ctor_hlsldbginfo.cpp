@@ -27,14 +27,15 @@ struct D3DCompilerBlobFuncsHandle {
 };
 struct InitD3DCompilerBlobFuncsHandle;
 struct InitD3DCompilerHandle;
-template <class T, rwlock *&Lock, class Init> struct SingletonPtr {
+template <class T, rwlock *&Lock, class Init> class SingletonPtr {
+public:
     operator T();
 };
 struct D3DCompilerHandle {
     char field_0[0xc];
     SingletonPtr<D3DCompilerBlobFuncsHandle *, global_symtab_lock, InitD3DCompilerBlobFuncsHandle> blobFuncs;
 };
-extern SingletonPtr<D3DCompilerHandle *, global_symtab_lock, InitD3DCompilerHandle> g_compiler;
+extern SingletonPtr<D3DCompilerHandle *, global_symtab_lock, InitD3DCompilerHandle> d3dCompilerHandle;
 unsigned short *__fastcall GetDPCallSiteInfoStr();
 __declspec(noreturn) void __cdecl fatal(int, ...);
 namespace DebugInfoClasses {
@@ -64,7 +65,7 @@ HLSLDbgInfo::HLSLDbgInfo()
     unsigned long size = shader->GetBufferSize();
     void *bytes = shader->GetBufferPointer();
     IBlob *pdb = 0;
-    D3DCompilerHandle *compiler = g_compiler;
+    D3DCompilerHandle *compiler = d3dCompilerHandle;
     D3DCompilerBlobFuncsHandle *funcs = compiler->blobFuncs;
     if (funcs->getBlobPart(bytes, size, 9, 0, &pdb) || !pdb
         || !ReadHLSLDebugInfoFromPDB(pdb->GetBufferPointer(), pdb->GetBufferSize()))

@@ -40,14 +40,15 @@ struct D3DCompilerBlobFuncsHandle {
 enum { BLOB_PRIVATE_DATA = 10, STRIP_DEBUG_INFO = 2, KERNEL_NAME_ID = 0x8000000d };
 struct InitD3DCompilerBlobFuncsHandle;
 struct InitD3DCompilerHandle;
-template <class T, rwlock *&Lock, class Init> struct SingletonPtr {
+template <class T, rwlock *&Lock, class Init> class SingletonPtr {
+public:
     operator T();
 };
 struct D3DCompilerHandle {
     char field_0[0xc];
     SingletonPtr<D3DCompilerBlobFuncsHandle *, global_symtab_lock, InitD3DCompilerBlobFuncsHandle> blobFuncs;
 };
-extern SingletonPtr<D3DCompilerHandle *, global_symtab_lock, InitD3DCompilerHandle> g_compiler;
+extern SingletonPtr<D3DCompilerHandle *, global_symtab_lock, InitD3DCompilerHandle> d3dCompilerHandle;
 
 struct DPCState {
     char field_0[0x58];
@@ -141,7 +142,7 @@ void DPCGenerateDebugInfoForFunc(tagFUNC *func)
             unsigned long size = shader->GetBufferSize();
             void *bytes = shader->GetBufferPointer();
             stripped = 0;
-            D3DCompilerHandle *compiler = g_compiler;
+            D3DCompilerHandle *compiler = d3dCompilerHandle;
             D3DCompilerBlobFuncsHandle *funcs = compiler->blobFuncs;
             funcs->stripShader(bytes, size, STRIP_DEBUG_INFO, &stripped);
             shader->Release();
@@ -168,7 +169,7 @@ void DPCGenerateDebugInfoForFunc(tagFUNC *func)
             unsigned long size = shader->GetBufferSize();
             void *bytes = shader->GetBufferPointer();
             named = 0;
-            D3DCompilerHandle *compiler = g_compiler;
+            D3DCompilerHandle *compiler = d3dCompilerHandle;
             D3DCompilerBlobFuncsHandle *funcs = compiler->blobFuncs;
             funcs->setBlobPart(bytes, size, BLOB_PRIVATE_DATA, 0, name, nameSize, &named);
             shader->Release();

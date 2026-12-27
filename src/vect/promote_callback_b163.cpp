@@ -83,8 +83,7 @@ public:
 typedef std::pair<Tuple *, Tuple *> TuplePair;
 typedef std::_Tree<std::_Tmap_traits<int, TuplePair, std::less<int>, UTCPoolAllocator<33, std::pair<int, TuplePair> >, false> > PromoteMap;
 
-// The link of this file gives the thread-local names it does not define their places in alphabetical order, so this one
-// comes second, at 0x10.
+// The thread's block from 0x10 on.
 struct ThreadBlock {
     char field_10[0xf5c4 - 0x10];
     PromoteMap *bySymbol;
@@ -92,7 +91,7 @@ struct ThreadBlock {
     PromoteMap *forSet;
     tagBV *promoted;               // 0xf5d0
 };
-extern __declspec(thread) ThreadBlock AllThreadData;
+extern __declspec(thread) ThreadBlock tls_10;
 
 // The original builds the iterator of either branch in the same stack slot.
 static __forceinline void *operator new(size_t, PromoteMap::iterator *where) { return where; }
@@ -107,14 +106,14 @@ void __fastcall sub_10174e50(tagSYMWALKDATA *data)
         return;
     {
         int ssa = (unsigned)def->field_14 >> 2;
-        if (SbvTestBit(AllThreadData.promoted, ssa)) {
+        if (SbvTestBit(tls_10.promoted, ssa)) {
             Tuple *value;
             PromoteMap::iterator it;
             if (VECT_CgMdUseSetIntrinsic(instr, leaf)) {
-                new (&it) PromoteMap::iterator(AllThreadData.forSet->find(ssa));
+                new (&it) PromoteMap::iterator(tls_10.forSet->find(ssa));
                 value = it->second.second;
             } else {
-                new (&it) PromoteMap::iterator(AllThreadData.byVersion->find(ssa));
+                new (&it) PromoteMap::iterator(tls_10.byVersion->find(ssa));
                 value = it->second.second;
             }
             Tuple::ReplaceSrc(instr, leaf, value);
@@ -124,7 +123,7 @@ void __fastcall sub_10174e50(tagSYMWALKDATA *data)
     if ((1 << leaf->kind) & 6) {
         tagSYM *sym = leaf->sym;
         if (sym->def && Tuple::FindSrcSym(instr, sym)) {
-            PromoteMap *map = AllThreadData.bySymbol;
+            PromoteMap *map = tls_10.bySymbol;
             PromoteMap::iterator it = map->find(sym->number);
             if (it != map->end()) {
                 TuplePair value = it->second;

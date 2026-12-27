@@ -35,7 +35,7 @@ struct ThreadBlock {
     char pad_0[8];
     ThreadState state;
 };
-extern __declspec(thread) ThreadBlock AllThreadData;
+extern __declspec(thread) ThreadBlock tls_0;
 
 // Stands here because the caller relies on ecx and edx, which it leaves alone.
 __declspec(noinline) int MscCorManagedMemAccessIntrin(unsigned short op)
@@ -54,7 +54,7 @@ CHECKED_READ(intrinNum)
 
 static __forceinline int ManagedMode()
 {
-    ThreadState *state = &AllThreadData.state;
+    ThreadState *state = &tls_0.state;
     __assume(state != 0);
     return state->field_123ec;
 }

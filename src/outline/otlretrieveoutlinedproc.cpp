@@ -36,12 +36,12 @@ struct ThreadState {
     int field_12414; int field_12418;
 };
 extern __declspec(thread) ThreadState tls_0;
-struct MTDependencyGraph { void MarkCalleesBottomupSafe(tagSYMBOL *); };
-extern MTDependencyGraph g_dependencies;
+class MTDependencyGraph { public: void MarkCalleesBottomupSafe(tagSYMBOL *); };
 struct tagCALLGRAPHNODE;
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
+extern AccessControlled<MTDependencyGraph *, ValidateNoWorkerWrite> g_MTDependencyGraph;
 void SymReset();
 bool CompileTargetsClr();
 void MscProcessPragstat(tagFUNC *);
@@ -89,7 +89,7 @@ tagFUNC *OtlRetrieveOutlinedProc(tagSYMBOL *symbol)
     MscProcessWarnings(func->warnings);
     walk_syms_with_context(1, func, OtlReallocLocals);
     if (CGnodes.value && SSGetIsOutlined(symbol)) {
-        g_dependencies.MarkCalleesBottomupSafe(symbol->outlined->symbol);
+        g_MTDependencyGraph.value->MarkCalleesBottomupSafe(symbol->outlined->symbol);
         SSMarkIsBottomUpSafe(symbol);
     }
     return func;

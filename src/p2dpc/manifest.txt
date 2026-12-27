@@ -320,11 +320,11 @@ p2dpc/subq_1023c450.cpp  ?transform@?$collate@D@std@@QBE?AV?$basic_string@DU?$ch
 p2dpc/subq_1023c4e0.cpp  ?underflow@?$basic_stringbuf@DU?$char_traits@D@std@@V?$UTCPoolAllocator@$07D@@@std@@MAEHXZ  1023c4e0  ltcg
 p2dpc/subq_1023c590.cpp  ?underflow@?$basic_stringbuf@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$07G@@@std@@MAEGXZ  1023c590  ltcg
 p2dpc/library_regex.cpp  ?value@?$regex_traits@D@std@@QBEHDH@Z  1023c640
-p2dpc/initializers_b141.cpp  sub_10296ab0  10296ab0
-p2dpc/initializers_b141.cpp  sub_10296ad0  10296ad0
-p2dpc/initializers_b141.cpp  sub_10296ae0  10296ae0
-p2dpc/initializers_b141.cpp  sub_10296af0  10296af0
-p2dpc/initializers_b141.cpp  sub_10296b00  10296b00
+p2dpc/initializers_b141.cpp  sub_10296ab0  10296ab0  ltcg
+p2dpc/initializers_b141.cpp  sub_10296ad0  10296ad0  ltcg
+p2dpc/initializers_b141.cpp  sub_10296ae0  10296ae0  ltcg
+p2dpc/initializers_b141.cpp  sub_10296af0  10296af0  ltcg
+p2dpc/initializers_b141.cpp  sub_10296b00  10296b00  ltcg
 p2dpc/initializers.cpp  sub_10296b10  10296b10
 p2dpc/initializers.cpp  sub_10296b20  10296b20
 p2dpc/initializers.cpp  sub_10296b30  10296b30

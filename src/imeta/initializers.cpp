@@ -1,15 +1,14 @@
 // One-word global initialisers from imeta.obj. Neither the functions nor
-// their globals have public names, so both carry their addresses. The
-// atexit registrars call _OurAtExit (dll.obj) by address: its public C
-// name has no fastcall decoration, so a declaration under that name
-// would mangle as @_OurAtExit@4 instead.
+// their globals have public names, so both carry their addresses.
+// build: ltcg
+#include "our_at_exit.h"
+
 extern volatile int g_103f998c, g_103f9984, g_103f9988, g_103f9990, g_103f9994, g_103f9998;
-void __fastcall sub_101a60e0(void (*fn)());
-void sub_10297800();
-void sub_10297810();
-void sub_10297820();
-void sub_10297830();
-void sub_10297850();
+void __cdecl sub_10297800();
+void __cdecl sub_10297810();
+void __cdecl sub_10297820();
+void __cdecl sub_10297830();
+void __cdecl sub_10297850();
 
 // @ 0x10295420 exact
 void sub_10295420()
@@ -38,31 +37,31 @@ void sub_10295450()
 // @ 0x10295460 exact
 void sub_10295460()
 {
-    sub_101a60e0(sub_10297800);
+    OurAtExit(sub_10297800);
 }
 
 // @ 0x10295470 exact
 void sub_10295470()
 {
-    sub_101a60e0(sub_10297810);
+    OurAtExit(sub_10297810);
 }
 
 // @ 0x10295480 exact
 void sub_10295480()
 {
-    sub_101a60e0(sub_10297820);
+    OurAtExit(sub_10297820);
 }
 
 // @ 0x10295490 exact
 void sub_10295490()
 {
-    sub_101a60e0(sub_10297830);
+    OurAtExit(sub_10297830);
 }
 
 // @ 0x102954a0 exact
 void sub_102954a0()
 {
-    sub_101a60e0(sub_10297850);
+    OurAtExit(sub_10297850);
 }
 
 // @ 0x102954b0 exact

@@ -79,14 +79,14 @@ struct ThreadBlock {
     char field_dcd0[0x113f4 - 0xdcd0];
     tagSYM *regs;                            // 0x113f4
 };
-extern __declspec(thread) ThreadBlock AllThreadData;
+extern __declspec(thread) ThreadBlock tls_0;
 extern const TupleType g_103fa2b4, g_103fa2b0, g_103fa2ac;
 TupleType p2type(unsigned, unsigned long, unsigned short, unsigned short);
 
 // Accessors with an assertion (accessors.h): the original reads these again at each use.
 static __forceinline tagSYM *Register(unsigned number)
 {
-    ThreadBlock *block = &AllThreadData;
+    ThreadBlock *block = &tls_0;
     __assume(block != 0);
     tagSYM *sym = &block->regs[number];
     __assume(sym != 0);
@@ -95,14 +95,14 @@ static __forceinline tagSYM *Register(unsigned number)
 
 static __forceinline unsigned ReturnKind()
 {
-    ThreadBlock *block = &AllThreadData;
+    ThreadBlock *block = &tls_0;
     __assume(block != 0);
     return block->func->symbol->returnType & 31;
 }
 
 static __forceinline unsigned long ReturnSize()
 {
-    ThreadBlock *block = &AllThreadData;
+    ThreadBlock *block = &tls_0;
     __assume(block != 0);
     return block->func->symbol->returnSize;
 }
