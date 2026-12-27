@@ -6,7 +6,10 @@
       original (MemoryBarrier() is inline assembly itself); no C gives it. Decided 2026-12-24.
       And: the one function of HAND_WRITTEN, whole, as a naked function with a single __asm block and no _emit in it. The
       original of it is assembly: it moves esp to another stack. Decided 2026-12-25; docs/acceptance.md says why.
+  data or code placed in a section by hand
+      Except: one-word variables in the files of BORDERS, which mark where a table or c2's own memory begins and ends.
   #pragma comment, #import, #using                                          they make the tools load or write files
+      Except: #pragma comment(linker, "/alternatename:NAME=NAME"), a second name for a function and nothing else.
   #include of anything but src/ and the compiler's own headers
 
 Each file is read twice: as written, and as the compiler sees it after macros and includes (cl /E), so that a word put
@@ -40,9 +43,21 @@ HAND_WRITTEN = {"src/util_watson/stack_filter_b271.cpp": "StackExtendingFilter"}
 NAKED = r"\b__declspec\s*\(\s*naked\s*\)[\w\s]*\b%s\s*\([^{};]*\)\s*\{\s*__asm\s*\{((?:(?!\b(?:__?emit|__?asm)\b)[^{}])*)\}\s*\}"
 
 
+# Where the table of start-up functions and c2's own data begin and end. In the original these are variables of dll.obj, each in
+# a section of its own whose name the linker sorts to the right place, as the C runtime does for its tables. C++ has no
+# other way to say it. Only data: a section with `execute` stays forbidden, and so does everything else in these files.
+BORDERS = {"src/dll/borders.cpp"}
+SECTION = re.compile(r'#\s*pragma\s+section\s*\(\s*""\s*,\s*read\s*(,\s*write\s*)?\)|\b__declspec\s*\(\s*allocate\s*\(\s*""\s*\)\s*\)')
+
+# A second name for something. The names are letters, digits, _ ? @ and $, so no other option of the linker fits in.
+ALIAS = re.compile(r'^[ \t]*#[ \t]*pragma[ \t]+comment[ \t]*\([ \t]*linker[ \t]*,[ \t]*"/alternatename:[\w?@$]+=[\w?@$]+"[ \t]*\)[ \t]*$', re.M | re.A)
+
+
 def allowed(path, code):
-    """code without the one barrier, or the one function in assembly, that path may have."""
+    """code without the one barrier, the one function in assembly or the borders of sections that path may have."""
     path = os.path.normpath(path).replace("\\", "/")
+    if path in BORDERS:
+        return SECTION.sub("", code)
     if path in HAND_WRITTEN:
         return re.sub(NAKED % HAND_WRITTEN[path], lambda m: "\n" * m.group(0).count("\n"), code, count=1)
     if path not in BARRIER:
@@ -64,7 +79,7 @@ def check(path):
         p = m.group(1).replace("\\", "/")
         if p.startswith("/") or ":" in p or ".." in p.split("/"):
             out.append("%s: #include of %s" % (path, p))
-    code = allowed(path, strip(raw))
+    code = allowed(path, strip(ALIAS.sub("", raw)))
     for rx, what in WORDS + [(DIRECTIVES, "a directive that makes the tools load or write files")]:
         for m in rx.finditer(code):
             out.append("%s:%d: %s: %s" % (path, code.count("\n", 0, m.start()) + 1, what, m.group(0).strip()))
@@ -81,7 +96,7 @@ def check(path):
         elif here and "vc11/include" not in here:
             part.setdefault(here, []).append(l)
     for f, ls in part.items():
-        code = strip("\n".join(ls))
+        code = strip(ALIAS.sub("", "\n".join(ls)))
         if f.endswith(path.lower()):
             code = allowed(path, code)
         for rx, what in WORDS + [(DIRECTIVES, "a directive that makes the tools load or write files")]:
@@ -106,6 +121,8 @@ def only_comments(ref, paths):
 def main():
     if sys.argv[1:2] == ["--only-comments"]:
         return 0 if only_comments(sys.argv[2], sys.argv[3:]) else 1
+    if not sys.argv[1:]:
+        sys.exit("name the files to check: nothing was checked")
 
     def one(p):
         try:
