@@ -1,5 +1,6 @@
 // The code after a loop whose reductions were split over its unrolled copies (lur.obj): the partial results are added up,
 // and the sum is moved into the reduction's own destination.
+#include "context.h"
 
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 
@@ -57,21 +58,14 @@ struct PartialResult {
     PartialResult *next;            // 0x08
 };
 
-// The thread's state from offset 8 on.
-struct LurThreadState {
-    char field_0[0xf054];
-    PartialResult *partials[1];     // 0xf054: the partial results, by the reduction's place in the loop's list
-};
-extern __declspec(thread) LurThreadState tls_8;
-
 // @ 0x101b1120 forced frame align pad
 void __fastcall LurFinalReductionCode(tagLOOP *loop, Tuple *where)
 {
     int i = 0;
     for (Reduction *r = loop->lur->reductions; r; i++, r = r->next) {
-        LurThreadState *state = &tls_8;
+        CContext *state = &tlsContext;
         Tuple *dst = r->instr->dst;
-        PartialResult *p = state->partials[i];
+        PartialResult *p = ((PartialResult **)state->tls_f05c)[i];
         Tuple *sum = Tuple::MakeTmpBinary(0x52c, dst->type, Tuple::Copy(dst, MEMPOOL_DEFAULT),
                                           Tuple::Copy(p->tuple, MEMPOOL_DEFAULT), Tuple::InsertAfter, where);
         for (p = p->next; p; p = p->next) {

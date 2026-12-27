@@ -2,6 +2,7 @@
 // Killing the values that an instruction's destinations may overwrite.
 #include "tuple.h"
 #include <intrin.h>
+#include "context.h"
 #pragma intrinsic(_BitScanForward, _ReadWriteBarrier)
 
 typedef unsigned __int64 BitWord;
@@ -51,15 +52,6 @@ struct tagOPTRENAME {
     tagKillAct *killActions;                            // 0x14
     tagOPTRENAME *older;                                // 0x18
 };
-struct ThreadState {
-    char field_50[0x11460 - 0x50];                      // 0x50, where the file's own link puts it
-    tagOPTRENAME ** renames;                             // 0x11460, the top of the rename stacks, by number
-    int field_11464;
-    tagOPTRENAME **definitions;                         // 0x11468
-    int field_1146c[3];
-    tagBV *killed;                                      // 0x11478, the numbers that a store may kill
-};
-extern __declspec(thread) ThreadState tls_50;
 
 int ItfPartialInterf(Tuple *a, Tuple *b);
 void SsaOptKillWithCall(Tuple *call, tagBLOCK *block, SSACLASS cls);
@@ -183,7 +175,7 @@ __declspec(noinline) void SsaOptKillWithRegSet(Tuple *regSet, Tuple *, tagBLOCK 
 {
     tagSBVNEXTPOS pos;
     for (unsigned long i = SbvNextEx((tagBV *)regSet->sym, &pos); i != ~0UL; i = NextInSet(&pos)) {
-        tagOPTRENAME *top = tls_50.definitions[i];
+        tagOPTRENAME *top = tlsContext.tls_11468[i];
         if (top && top->state != 3) {
             top->state = 3;
             if (top->killActions)
@@ -199,9 +191,9 @@ static __forceinline Tuple *ValueLeaf(tagOPTRENAME *top)
     if (leaf->kind == 7) {
         Tuple *instr = leaf->ud_link;
         int number = leaf->field_28;
-        // Through a pointer: with tls_50 named twice the two loads of the tables share more than in the original.
-        ThreadState *state = &tls_50;
-        tagOPTRENAME **table = (instr->flags & 8) ? state->renames : state->definitions;
+        // Through a pointer: with tlsContext named twice the two loads of the tables share more than in the original.
+        CContext *state = &tlsContext;
+        tagOPTRENAME **table = (instr->flags & 8) ? state->stacks : state->tls_11468;
         tagOPTRENAME *value = table[number];
         while (value && KindOf(value->leaf) == 7)
             value = value->older;
@@ -228,8 +220,8 @@ void SsaOptKillReaching(Tuple *t, tagBLOCK *block, SSACLASS cls)
         if (dst->kind == 6 || dst->kind == 0xb || IsKind(dst->kind, 2) && !IsUnaliased(dst)) {
             tagSBVNEXTPOS pos;
             // The barrier keeps the end test one place that every path of NextInSet comes to.
-            for (unsigned long i = SbvNextEx(tls_50.killed, &pos); i != ~0UL; i = NextInSet(&pos), _ReadWriteBarrier()) {
-                tagOPTRENAME *top = tls_50.renames[i];
+            for (unsigned long i = SbvNextEx(tlsContext.tls_11478, &pos); i != ~0UL; i = NextInSet(&pos), _ReadWriteBarrier()) {
+                tagOPTRENAME *top = tlsContext.stacks[i];
                 if (top && top->state != 3 && ItfPartialInterf(dst, ValueLeaf(top))) {
                     top->state = 3;
                     if (top->killActions)

@@ -1,6 +1,7 @@
 // The probes of branches: placing one on an arc, binding the ones that are lowered late, and the counts of branches the
 // compiler makes itself.
 #include "probe_info.h"
+#include "context.h"
 
 CHECKED_READ(line)
 CHECKED_READ(kind)
@@ -31,7 +32,7 @@ void __fastcall PogoFixOPEXITGOTOs(tagFUNC *func)
         }
     }
     if (changed) {
-        tls_1074c = 1;
+        tlsContext.rebuilding = 1;
         FgFreeExistingGraph(func);
         Tuple *first = func->graph->first->first;
         for (Tuple *t = func->graph->last->last->prev, *prev; t != first; t = prev) {
@@ -47,7 +48,7 @@ void __fastcall PogoFixOPEXITGOTOs(tagFUNC *func)
         FgNumberBlocksHelper(func->graph, func->symbol, 1);
         FgFindDominatorsGraph(func->graph);
         LgBuildLoopGraph(func, LG_NONE);
-        tls_1074c = 0;
+        tlsContext.rebuilding = 0;
         PogoFgAnnotateFlowGraph(func);
     }
 }
@@ -65,13 +66,13 @@ static __forceinline unsigned char StorageOf(Tuple *label)
     return storage;
 }
 
-// @ 0x10205dd0 forced reg t451 edx; reg t441 ecx; reg _id$1 ecx; reg _info$1 eax; conv ?PogoPlaceMultiProbeAssignments@@YIXPAUtagLOOP@@PAVTuple@@11@Z dead=0
+// @ 0x10205dd0 forced reg t483 edx; reg t473 ecx; reg _id$1 ecx; reg _info$1 eax; conv ?PogoPlaceMultiProbeAssignments@@YIXPAUtagLOOP@@PAVTuple@@11@Z dead=0
 void __fastcall PogoProbeArc(tagFUNC *func, tagBLOCK *block, Tuple *branch, POGOARCTYPES arc)
 {
     tagPROBEINFO *info = ProbeOf(branch);
-    tls_dcbc = Read_line(branch);
+    tlsContext.line = Read_line(branch);
     if (Read_line(branch))
-        tls_dcb0 = Read_line(branch) + func->firstLine;
+        ((unsigned &)tlsContext.sourceLine) = Read_line(branch) + func->firstLine;
     Tuple *probe = Tuple::MakeProbeWithInfo(PogoAllocProbeInfoFromPool(PROBE_CALL, 0));
     Tuple *where;
     if (arc == ARC_FALLTHROUGH) {

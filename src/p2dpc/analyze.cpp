@@ -2,6 +2,7 @@
 // Points-to sets for the data-parallel code generator.
 #include "pool.h"
 #include <map>
+#include "context.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -70,12 +71,7 @@ struct SymChunk {
     int field_8;
     tagSYM symbols[1];
 };
-struct SymTable { char pad[0x10]; SymChunk *chunks; };
-struct AnalyzeTls {
-    char field_0[0x11534];
-    SymTable *symbols;                   // 0x11534
-};
-__declspec(thread) AnalyzeTls tls_0;       // defined here so that the file's own link gives it offset 0
+struct tagBESYMTAB { char pad[0x10]; SymChunk *chunks; };
 class Tuple {
 public:
     void *vtable;
@@ -287,7 +283,7 @@ static __forceinline int Merge(tagBV *&set, tagBV *other, tagBV *&scratch)
 // @ 0x1022b360 forced reg _dst$1#2 edi; prio _set$1 14; prio t2944 last; reg t2944 eax; spill t2975; corder _loads$ < _values$ < _from$ < _to$ < _reads$ < _indirect$ < _direct$ < _targets$ < _pos$ < _symbols$; corder _member$ < _stores$
 void PointsToAnalysis::Analyze()
 {
-    for (SymChunk *chunk = tls_0.symbols->chunks; chunk; chunk = chunk->next) {
+    for (SymChunk *chunk = tlsContext.symtab->chunks; chunk; chunk = chunk->next) {
         for (tagSYM *s = chunk->symbols; s < chunk->end; ++s) {
             if (s->kind == 0x10)
                 continue;
@@ -487,7 +483,7 @@ void PointsToAnalysis::Analyze()
     tagBV *notRead = FbvCreate(Scratch, count + 1);
     FbvSetAll(notRead, count + 1);
     FbvClrBit(notRead, 0);
-    for (SymChunk *chunk = tls_0.symbols->chunks; chunk; chunk = chunk->next) {
+    for (SymChunk *chunk = tlsContext.symtab->chunks; chunk; chunk = chunk->next) {
         for (tagSYM *s = chunk->symbols; s < chunk->end; ++s) {
             if (s->kind == 0x10)
                 continue;
@@ -621,7 +617,7 @@ void PointsToAnalysis::Analyze()
         }
     }
     if (t) {
-        for (SymChunk *chunk = tls_0.symbols->chunks; chunk; chunk = chunk->next) {
+        for (SymChunk *chunk = tlsContext.symtab->chunks; chunk; chunk = chunk->next) {
             for (tagSYM *s = chunk->symbols; s < chunk->end; ++s) {
                 if (s->kind == 0x10 || sub_102348a0(s))
                     continue;

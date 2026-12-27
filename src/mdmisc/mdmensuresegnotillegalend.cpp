@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Ends the function's last segment with a no-op when it would otherwise end on a label or inside a try region.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagREGION;
@@ -48,11 +49,10 @@ struct tagFUNC {
     char field_0[0x2c];
     tagREGION *region;
 };
-extern __declspec(thread) int tls_123f4;
 // The real body (as in rgn/setregionblock_ltcg.cpp): it leaves ecx, the tuple, alone.
 __declspec(noinline) void Tuple::set_region(tagREGION *region)
 {
-    block = (tagBLOCK *)(tls_123f4 ? 0 : region);
+    block = (tagBLOCK *)(tlsContext.managed ? 0 : region);
 }
 extern TupleType g_103fa80c;
 extern TupleType g_103fa814;

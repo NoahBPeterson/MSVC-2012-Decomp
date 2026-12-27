@@ -1,5 +1,6 @@
 // The listing's comment line in front of each basic block: its number, profile counts, predecessors and successors.
 #include "fleet/tuple_s065.h"
+#include "context.h"
 
 struct tagFUNC;
 
@@ -34,14 +35,7 @@ struct tagBLOCK {
 
 // The thread's block: the listing column is at 0x98a0, the listing level at 0x1073c.
 #pragma pack(push, 1)
-struct TlsState {
-    char pad1[0x98a0];
-    int column;
-    char pad2[0x1073c - 0x98a4];
-    int listLevel;
-};
 #pragma pack(pop)
-extern __declspec(thread) TlsState tls_0;
 
 int __cdecl LiPrint(const char *fmt, ...);
 void __fastcall LiStartComment();
@@ -52,7 +46,7 @@ extern const char szNewline[];
 // Ends the listing line and starts the next at column 0.
 __forceinline void LiNewline()
 {
-    tls_0.column = 0;
+    tlsContext.column = 0;
     LiPrint(szNewline);
 }
 
@@ -69,32 +63,32 @@ void __fastcall LiPrintBlock(tagFUNC *f, tagBLOCK *block, long n)
     }
     LiNewline();
     LiStartComment();
-    tls_0.column += LiPrint(" Block(%d)", block->number);
-    if (tls_0.listLevel == 2 && block->hasCount)
-        tls_0.column += LiPrint(" Count(%I64d)", block->countLow, block->countHigh);
+    tlsContext.column += LiPrint(" Block(%d)", block->number);
+    if (tlsContext.profileMode == 2 && block->hasCount)
+        tlsContext.column += LiPrint(" Count(%I64d)", block->countLow, block->countHigh);
     if (block->preds) {
-        tls_0.column += LiPrint(" In(");
+        tlsContext.column += LiPrint(" In(");
         PredEdge *e = block->preds;
         while (e) {
-            tls_0.column += LiPrint("%d", e->from->number);
+            tlsContext.column += LiPrint("%d", e->from->number);
             if (e->next)
-                tls_0.column += LiPrint(",");
+                tlsContext.column += LiPrint(",");
             e = e->next;
         }
-        tls_0.column += LiPrint(")");
+        tlsContext.column += LiPrint(")");
     }
     if (block->succs) {
-        tls_0.column += LiPrint(" Out(");
+        tlsContext.column += LiPrint(" Out(");
         SuccEdge *e = block->succs;
         while (e) {
-            tls_0.column += LiPrint("%d", e->to->number);
+            tlsContext.column += LiPrint("%d", e->to->number);
             if (e->next)
-                tls_0.column += LiPrint(",");
+                tlsContext.column += LiPrint(",");
             e = e->next;
         }
-        tls_0.column += LiPrint(")");
+        tlsContext.column += LiPrint(")");
     }
-    tls_0.column += LiPrint(" Instrs(%d) Bytes(%d)", instrs, bytes);
+    tlsContext.column += LiPrint(" Instrs(%d) Bytes(%d)", instrs, bytes);
     LiNewline();
     LiNewline();
 }

@@ -1,4 +1,5 @@
 #include "type_records.h"
+#include "context.h"
 struct tagILMAP { unsigned char *cursor; };
 struct tagFILEMAPLIST;
 struct tagOBJMAPLIST;
@@ -9,7 +10,6 @@ struct tagMOD {
     char field_25c[0x30];
     tagILMAP map;
 };
-extern __declspec(thread) tagMOD *tls_850;
 tagILMAP *ModGetILMap(tagILMAP *, tagFILEMAPLIST *, tagOBJMAPLIST *, int);
 tagILMAP *ModGetPchData(tagMOD *);
 
@@ -17,7 +17,7 @@ namespace TypeSystem {
 // @ 0x10135d30 forced 0,1,2,4/3; frame align pad
 void ILTRP::StartReadingVftableRecords()
 {
-    tls_850 = owner;
+    tlsContext.module = owner;
     stream = 0;
     pchStream = 0;
     if (hasRecords) {

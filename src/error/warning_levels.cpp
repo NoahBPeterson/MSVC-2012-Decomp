@@ -1,10 +1,10 @@
 // build: /Zc:wchar_t-
+#include "context.h"
 struct tagMOD {
     char field_0[0x394];
     unsigned flags;
     unsigned warningLevel() const { return (flags >> 7) & 7; }
 };
-extern __declspec(thread) tagMOD *tls_850;
 int GetWarnLevel(int);
 __declspec(noreturn) void assert(const unsigned short *, int);
 
@@ -16,7 +16,7 @@ int WillEmitWarning(unsigned level, int code)
     int setting = GetWarnLevel(code);
     switch (setting) {
     case Default:
-        if (tls_850->flags & 0x400)
+        if (tlsContext.module->flags & 0x400)
             return 1;
         break;
     case 1: case 2: case 3: case 4:
@@ -30,13 +30,13 @@ int WillEmitWarning(unsigned level, int code)
             return 1;
         assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\common\\error.c", 0xa0);
     }
-    return tls_850->warningLevel() >= level && level != 6;
+    return tlsContext.module->warningLevel() >= level && level != 6;
 }
 
 // @ 0x101aaad0 forced 0,1,2,5,6,13,14,15,16,17,20,27,18,19,25,3,4,21,23/7,8,9,10,26,24,11,12,22
 short MergeInlineeWarning(short caller, short inlinee)
 {
-    short level = !caller ? tls_850->warningLevel() ? (short)tls_850->warningLevel() : Disabled : caller;
+    short level = !caller ? tlsContext.module->warningLevel() ? (short)tlsContext.module->warningLevel() : Disabled : caller;
     switch (level) {
     case 1: case 2: case 3: case 4:
         switch (inlinee) {

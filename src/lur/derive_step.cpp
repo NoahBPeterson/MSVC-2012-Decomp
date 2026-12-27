@@ -1,4 +1,5 @@
 // The step of an induction variable (lur.obj), from the cycle of its definitions.
+#include "context.h"
 class Tuple {
 public:
     void *vtable;                   // 0x00
@@ -16,13 +17,6 @@ struct tagCONS_CELL {
     void *field_4;
     tagCONS_CELL *next;             // 0x08
 };
-
-// The thread's state from offset 8 on.
-struct LurThreadState {
-    char field_0[0xf5a7];
-    unsigned char field_f5a7;       // 0xf5a7: a conversion may end the cycle
-};
-extern __declspec(thread) LurThreadState tls_8;
 
 int LurAdmissibleConstIvInc(Tuple *t);
 __int64 LurObtainConstIvInc(Tuple *t, Tuple **constant);
@@ -45,9 +39,9 @@ Tuple *LurDeriveStep(tagCONS_CELL *cycle, __int64 *step)
     Tuple *constant = 0;
     Tuple *increment = 0;
     if (cycle) {
-        LurThreadState *state = &tls_8;
+        CContext *state = &tlsContext;
         __assume(state != 0);       // keeps the state's address in a register, as in the original
-        unsigned char mayConvert = state->field_f5a7;
+        unsigned char mayConvert = state->allowConversion;
         for (; cycle; cycle = cycle->next) {
             if (mayConvert && cycle->tuple->opcode == 0x514 && !cycle->next)
                 break;

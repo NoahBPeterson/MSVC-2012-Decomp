@@ -1,5 +1,6 @@
 // build: ltcg
 // Replaces a use of a renamed variable by its new name and loads the new name in front of it.
+#include "context.h"
 enum tagMEMPOOL { MEMPOOL_0 };
 struct tagSYM;
 struct tagBLOCK;
@@ -46,11 +47,6 @@ struct tagMOD {
     char field_0[0x364];
     unsigned char vex;
 };
-struct ThreadState {
-    char field_0[0x850];
-    tagMOD *module;
-};
-__declspec(thread) ThreadState tls_0;
 extern const int Vex_Opcodes[];
 
 // The body from src/tupleGetSet/operands.cpp: it leaves ecx alone.
@@ -67,7 +63,7 @@ void SetDefNoElsewhere(Tuple *t, unsigned value)
 // The body from src/tuple/builder_symbols.cpp: it leaves ecx alone.
 __declspec(noinline) unsigned long MapOpcode(unsigned long opcode)
 {
-    ThreadState *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     if (state->module->vex && opcode - 1 <= 0x4f3)
         return Vex_Opcodes[opcode];

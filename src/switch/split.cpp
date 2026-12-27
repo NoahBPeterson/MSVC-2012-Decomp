@@ -1,5 +1,6 @@
 // Splitting a switch's case list into smaller pieces.
 #include "pool.h"
+#include "context.h"
 
 class Tuple;
 
@@ -16,7 +17,6 @@ struct casenode_st {
 struct tagPROBEINFO;
 
 // The original rechecks the switch mode for each parameter lookup.
-extern __declspec(thread) volatile int tls_dd08;
 extern const unsigned Switch_Parameters[][4];
 
 long __fastcall SwSplit(casenode_st *, long, long, unsigned __int64);

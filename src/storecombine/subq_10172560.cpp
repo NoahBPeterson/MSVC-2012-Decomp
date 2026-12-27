@@ -1,6 +1,7 @@
 // build: ltcg
 // storecombine.obj: whether two binary ops compute the same SSA values over compatible memories.
 #include "chain_table.h"
+#include "context.h"
 
 extern "C" void _ReadBarrier(void);
 #pragma intrinsic(_ReadBarrier)
@@ -17,10 +18,7 @@ struct tagSYM {
 extern const long long Opcode_dope[];                  // ?Opcode_dope@@3QB_JB
 extern const unsigned long RegAttrib[];                 // ?RegAttrib@@3QBKB
 
-struct DefInfo { int uses; int field_4, field_8; };
-// One struct for the thread state, named after where the link of this file starts it (docs/codegen.md).
-struct ThreadState { char field_90[0x114cc - 0x90]; DefInfo *definitions; };
-extern __declspec(thread) ThreadState tls_90;
+struct SsaDefUses { int uses; int field_4, field_8; };
 
 Tuple *PpSsaFindDef(Tuple *, Tuple **);
 int MscIsTupCopy(Tuple *, int);
@@ -132,7 +130,7 @@ int __fastcall PpSsaAreBinaryOpsMatched(Tuple *a, Tuple *b, Chaintbl &table)
         def1 = PpSsaFindDef(b->src, &use);
         if (!def1 || !MscIsTupCopy(def1, 0))
             return 0;
-        DefInfo **definitions = &tls_90.definitions;
+        SsaDefUses **definitions = &tlsContext.uses;
         unsigned number = (unsigned)use->field_14 >> 2;
         if ((*definitions)[number].uses != 1)
             return 0;
@@ -144,7 +142,7 @@ int __fastcall PpSsaAreBinaryOpsMatched(Tuple *a, Tuple *b, Chaintbl &table)
         def2 = PpSsaFindDef(a->src, &use);
         if (!def2 || !MscIsTupCopy(def1, 0))
             return 0;
-        DefInfo **definitions = &tls_90.definitions;
+        SsaDefUses **definitions = &tlsContext.uses;
         unsigned number = (unsigned)use->field_14 >> 2;
         if ((*definitions)[number].uses != 1)
             return 0;

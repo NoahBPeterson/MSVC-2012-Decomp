@@ -1,5 +1,6 @@
 // Zero-trip test inserted before a vectorised loop: the branch around the loop when it runs no times.
 #include "accessors.h"
+#include "context.h"
 CHECKED_READ(info)
 
 struct tagSYMBOL;
@@ -67,11 +68,6 @@ struct DoLoopInfo {
     int region;                                         // 0xb8
 };
 
-struct ThreadState {
-    char field_0[0x10734];
-    int field_10734;
-};
-extern __declspec(thread) ThreadState tls_8;
 extern const unsigned char TupCCInverse[];
 
 Tuple *VNF_ConvertSrc(Tuple *, TupleType, Tuple *);
@@ -88,9 +84,9 @@ static __forceinline bool HasLabel(unsigned long op)
 
 static __forceinline int CurrentPhase()
 {
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->field_10734;
+    return state->profileMode;
 }
 
 // @ 0x10163c40 forced 0,12,14,16,1,2,3,4,10/5,6,7,8,9,11,13,15

@@ -1,4 +1,5 @@
 // Constructor calls whose `this` nothing else points to.
+#include "context.h"
 
 #pragma pack(push, 1)
 struct tagCALLGRAPHNODE;
@@ -39,8 +40,6 @@ public:
 };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
-extern __declspec(thread) int tls_dd00;
-extern __declspec(thread) tagSYMBOL *tls_dd24;      // the function being compiled
 
 int WpaTupIsCtorCall(Tuple *call);
 int WpaWpaParamIsRestrict(tagSYMBOL *function, unsigned char parameter);
@@ -59,7 +58,7 @@ int WpaIsWvmRestrictCall(Tuple *call)
     int isRestrict = 0;
     if (NoCodeGenPass) {
         isRestrict = WpaWpaParamIsRestrict(callee, 1);
-    } else if (CGnodes && !tls_dd00 && callee != tls_dd24 && callee->hasBottomUpInformation) {
+    } else if (CGnodes && !tlsContext.tls_dd00 && callee != tlsContext.funcSymbol && callee->hasBottomUpInformation) {
         // Holding the node in a local before the member call keeps `lea ecx, [ecx + 0x50]` instead of `add ecx, 0x50`.
         tagCALLGRAPHNODE *node = callee->node;
         tagBV *notGlobal = node->bottomUp.get_ipNotGlobalParamsBv();

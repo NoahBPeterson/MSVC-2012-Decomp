@@ -1,8 +1,7 @@
 // In a common block, the symbol offsets are directly comparable. Across
 // blocks, adjust both for the location assigned to their enclosing block.
 #include "internal.h"
-
-extern __declspec(thread) unsigned tls_ebdc;
+#include "context.h"
 
 static __forceinline int location(tagSYM *sym)
 {
@@ -20,7 +19,7 @@ int __fastcall ItfSymsTotalInterf(tagSYM *a, tagSYM *b)
             return 1;
         return 0;
     }
-    if (!tls_ebdc)
+    if (!((unsigned &)tlsContext.stacked))
         return 0;
     unsigned char ka = a->byte_8;
     if (ka != 4 && ka != 3 && ka != 5 && ka != 6)
@@ -42,7 +41,7 @@ int __fastcall ItfSymsPartialInterf(tagSYM *a, tagSYM *b)
         return a->field_28 < b->field_24 + b->field_28 &&
                b->field_28 < a->field_24 + a->field_28;
     }
-    if (!tls_ebdc)
+    if (!((unsigned &)tlsContext.stacked))
         return 0;
     unsigned char ka = a->byte_8;
     if (ka != 4 && ka != 3 && ka != 5 && ka != 6)

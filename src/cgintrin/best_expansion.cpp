@@ -1,5 +1,6 @@
 // Chooses how a block copy or fill is expanded.
 #include "memory_args.h"
+#include "context.h"
 
 // Reads the kind into a register before the compare.
 static __forceinline int IsKind(Tuple *t, int wanted)
@@ -16,8 +17,6 @@ struct tagMOD {
     char field_0[0x363];
     char field_363;
 };
-extern __declspec(thread) tagMOD *tls_850;
-extern __declspec(thread) int tls_dcf4;
 
 unsigned __int64 CgiFindMemIntrinBlockSizeInBytes(unsigned short op, Tuple *t, Tuple **const args);
 int CgiFindMemIntrinAlignmentInBytes(unsigned short op, Tuple *t, Tuple **const args);
@@ -73,11 +72,11 @@ int CgiBestBlockIntrinExpansionMethod(Tuple *t, Tuple **const args, int allowCal
             return LOOP;
         return CgiGcpuBlkInitOrMovToCallWorthIt(t, args, align, allowCall) ? CALL : ALIGNED_STRING;
     case 0xac:
-        if (!tls_dcf4 || FWvmSafe.value)
+        if (!tlsContext.optimizing || FWvmSafe.value)
             return STRING;
         if (XmmUnrollWorthIt(t, args, blockClass, size))
             return UNROLL_XMM;
-        if (blockClass >= 1 && blockClass <= 4 && (allowCall || tls_850->field_363))
+        if (blockClass >= 1 && blockClass <= 4 && (allowCall || tlsContext.module->field_363))
             return FAST_CALL;
         if (CgiGcpuMemcpyUnrollWorthIt(t, args, blockClass, size, align))
             return UNROLL;
@@ -87,7 +86,7 @@ int CgiBestBlockIntrinExpansionMethod(Tuple *t, Tuple **const args, int allowCal
             return LOOP;
         return method;
     default:
-        if (!tls_dcf4 || FWvmSafe.value)
+        if (!tlsContext.optimizing || FWvmSafe.value)
             return STRING;
         if (CgiGcpuMemsetUnrollWorthIt(t, args, blockClass, size, align))
             return UNROLL;

@@ -1,6 +1,7 @@
 // build: ltcg
 // Gives the counts of the profile to a flow graph that was read from the database: to its blocks, its arcs and its calls.
 #include <string.h>
+#include "context.h"
 
 struct tagFLOWGRAPH;
 struct tagGRAPHNODE;
@@ -88,22 +89,11 @@ struct tagFLOWGRAPH {
     tagBLOCK *first;                                    // 0x00
     tagBLOCK *last;                                     // 0x04
 };
-struct ProbeCounters {
+struct tagPOGOCALLSITE {
     char field_0[0x1c];
     __int64 *values;                                    // 0x1c
     unsigned *callProbes;                               // 0x20
 };
-struct ThreadState {
-    char field_0[0xdc50];
-    unsigned blockCount;                                // 0xdc50
-    char field_dc54[0x107c0 - 0xdc54];
-    ProbeCounters *current;                             // 0x107c0
-    char field_107c4[0x10868 - 0x107c4];
-    int *blockEntered;                                  // 0x10868, by block number: the block's calls say how often it ran
-    int field_1086c[2];
-    __int64 *blockLeft;                                 // 0x10874, by block number: how often its last call came back
-};
-__declspec(thread) ThreadState tls_0;
 
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; __forceinline void Set(T v) { value = v; } };
@@ -120,7 +110,7 @@ void PogoPrepAnnotateBranches(tagFLOWGRAPH *);
 // not keep the addresses they are given.
 __declspec(noinline) int PogoGetProfileCount(unsigned index, __int64 *out)
 {
-    __int64 count = tls_0.current->values[index];
+    __int64 count = tlsContext.callsite->values[index];
     if (count != -1) {
         *out = count;
         return 1;
@@ -129,7 +119,7 @@ __declspec(noinline) int PogoGetProfileCount(unsigned index, __int64 *out)
 }
 __declspec(noinline) int PogoIsCallProbe(unsigned index)
 {
-    return (tls_0.current->callProbes[index] >> 29) & 1;
+    return (tlsContext.callsite->callProbes[index] >> 29) & 1;
 }
 __declspec(noinline) void PogoPrepSetFGCount(tagBLOCK *block, __int64 count)
 {
@@ -160,8 +150,8 @@ static __forceinline tagARC *FindArc(tagBLOCK *from, tagBLOCK *to)
 // @ 0x10217eb0 forced frame align on; conv _memset align; conv ?PogoFgPropagateCountsRegion@@YIXPAUtagFLOWGRAPH@@PAUtagBLOCK@@1H@Z dead=0; copyprop L43#11 off; copyprop L12#1 off; reg _link$1#1 edx; prio _probe$1 last; reg _left$1 edi; reg _left$2 ebx; prio _left$1 first; prio _left$2 2; swap 187; recalcload _targets$1 off; tailmerge L20,L40#1 off; order 3 2 < 1; order 5 1 < 2; order 26 2 < 1; order 27 2 < 1
 void PogoPrepAnnotateFlowGraph(tagFLOWGRAPH *graph)
 {
-    memset(tls_0.blockEntered, 0, tls_0.blockCount * sizeof(int));
-    memset(tls_0.blockLeft, 0, tls_0.blockCount * sizeof(__int64));
+    memset(tlsContext.blockEntered, 0, tlsContext.blockCount * sizeof(int));
+    memset(tlsContext.blockLeft, 0, tlsContext.blockCount * sizeof(__int64));
     FPogoHasEH.Set(0);
     for (tagBLOCK *block = graph->first; block; block = block->next) {
         // What comes out of one call goes into the next.
@@ -201,9 +191,9 @@ void PogoPrepAnnotateFlowGraph(tagFLOWGRAPH *graph)
                     entered = leftCount;
             }
             left = leftCount;
-            tls_0.blockLeft[block->number] = left;
+            tlsContext.blockLeft[block->number] = left;
             if (!block->counted) {
-                tls_0.blockEntered[block->number] = 1;
+                tlsContext.blockEntered[block->number] = 1;
                 PogoPrepSetFGCount(block, entered);
             }
             probe->notTaken = entered - left;

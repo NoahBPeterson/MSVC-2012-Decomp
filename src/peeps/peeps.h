@@ -3,6 +3,7 @@
 // below are the ones the reconstructions call with, and are kept local to this directory.
 #pragma once
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYM {
     int field_0;
@@ -48,17 +49,6 @@ struct tagTUPLIST {
     tagTUPLIST *next;
 };
 
-extern __declspec(thread) int tls_index;
-extern __declspec(thread) int tls_113ec;
-extern __declspec(thread) unsigned char *tls_113f4;
-extern __declspec(thread) int tls_114dc;
-extern __declspec(thread) int tls_1152c;
-extern __declspec(thread) int tls_11534;
-extern __declspec(thread) int tls_850;
-extern __declspec(thread) int tls_b950;
-extern __declspec(thread) int tls_dcf4;
-extern __declspec(thread) int tls_dd08;
-extern __declspec(thread) int tls_1073c;
 extern int ImageBaseSsr;
 extern int FWvmSafe;
 extern int g_103fa82c;

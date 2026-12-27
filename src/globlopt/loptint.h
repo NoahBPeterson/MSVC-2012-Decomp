@@ -3,6 +3,7 @@
 // disassembly of 17.00.61030, and the callees are the public names in that image.
 #pragma once
 #include "tuple.h"
+#include "context.h"
 
 struct tagBV;
 struct tagBLOCK;
@@ -84,48 +85,6 @@ struct tagFUNC {
 };
 
 #pragma pack(pop)
-
-// The bit vectors the optimiser threads through its phases.
-extern __declspec(thread) int tls_index;
-extern __declspec(thread) void *tls_dd90;
-extern __declspec(thread) tagBV *tls_dd8c;
-extern __declspec(thread) tagBV *tls_dd94;
-extern __declspec(thread) tagBV *tls_dd98;
-extern __declspec(thread) tagBV *tls_dd9c;
-extern __declspec(thread) tagBV *tls_dda0;
-extern __declspec(thread) tagBV *tls_dda4;
-extern __declspec(thread) tagBV *tls_dda8;
-extern __declspec(thread) tagBV *tls_ddac;
-extern __declspec(thread) tagBV *tls_ddb0;
-extern __declspec(thread) tagBV *tls_ddb4;
-extern __declspec(thread) tagBV *tls_ddb8;
-extern __declspec(thread) tagBV *tls_ddbc;
-extern __declspec(thread) tagGOPTLIST *tls_ddc0;
-extern __declspec(thread) tagGOPTLIST *tls_ddc4;
-extern __declspec(thread) tagGOPTLIST *tls_ddc8;
-extern __declspec(thread) tagGOPTLIST *tls_ddcc;
-extern __declspec(thread) Tuple *tls_ddd0;
-extern __declspec(thread) Tuple *tls_ddd4;
-extern __declspec(thread) int tls_dcbc;
-extern __declspec(thread) int tls_dcb0;
-extern __declspec(thread) unsigned char tls_dde0;
-extern __declspec(thread) unsigned char tls_de58;
-extern __declspec(thread) unsigned char tls_de60;
-extern __declspec(thread) unsigned char tls_de04;
-extern __declspec(thread) unsigned char tls_de5f;
-extern __declspec(thread) unsigned char tls_de63;
-extern __declspec(thread) void *tls_ddf8;
-extern __declspec(thread) int tls_de00;
-extern __declspec(thread) tagBV *tls_de14;
-extern __declspec(thread) tagBV *tls_de18;
-extern __declspec(thread) tagBV *tls_de1c;
-extern __declspec(thread) tagBV *tls_de20;
-extern __declspec(thread) int tls_de24;
-extern __declspec(thread) tagBV *tls_de28;
-extern __declspec(thread) tagBV *tls_de2c;
-extern __declspec(thread) Tuple *tls_de54;
-extern __declspec(thread) int tls_123f4;
-extern __declspec(thread) void *tls_e2a8;
 
 // Callees. Signatures are the minimum needed to compile the call sites.
 void HshRemoveInductionVariables();

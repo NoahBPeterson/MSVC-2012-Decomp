@@ -1,4 +1,5 @@
 // Replaces the carry flag a rotate writes by a fresh physical register when the flags are not live.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 union tagYMMVALTYPE { unsigned words[8]; };
@@ -63,7 +64,6 @@ struct SsaDefUses {
     unsigned capacity;
     SsaUse *list;
 };
-extern __declspec(thread) SsaDefUses *tls_114cc;
 int PpCcLiveAtTuple(Tuple *);
 void PpSsaTupReplaceSpecificDst(Tuple *, Tuple *, Tuple *);
 extern TupleType g_103fa2d8;

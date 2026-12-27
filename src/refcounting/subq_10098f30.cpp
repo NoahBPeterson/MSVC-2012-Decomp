@@ -1,6 +1,7 @@
 // refcounting.obj: RefCounting::CompleteRefInstrFromInliner - puts the reference instruction back in front of the
 // statements that were inlined for its call, and marks where they begin and end.
 // build: ltcg
+#include "context.h"
 
 struct tagARGMAP {
     tagARGMAP *next;
@@ -62,12 +63,6 @@ public:
 Tuple *SduTreeTop(Tuple *t);
 Tuple *SduTreeRoot(Tuple *t);
 Tuple *SduMoveExpr(Tuple *t);
-
-struct ThreadState {
-    char field_0[0x108f1];
-    bool field_108f1;
-};
-__declspec(thread) ThreadState tls_0;
 
 class RefCounting {
     static Tuple *CopySdsuLeaf(Tuple *leaf, Tuple *ref, Tuple **where);
@@ -169,7 +164,7 @@ void RefCounting::CompleteRefInstrFromInliner(Tuple *ref, Tuple *call, Tuple *fi
                         if ((scan->flags & 1) && SduTreeRoot(scan) != use) {
                             // A flagged instruction in between that is not part of the use's tree: put `ref` back,
                             // with an empty range.
-                            tls_0.field_108f1 = true;
+                            tlsContext.tls_108f1 = true;
                             Tuple::InsertBefore(first, ref);
                             Tuple::InsertBefore(first, Tuple::MakePragma(PRAGMA_BEGIN));
                             Tuple::InsertBefore(first, Tuple::MakePragma(PRAGMA_END));

@@ -1,6 +1,7 @@
 // build: ltcg
 // Folds a load into every use of its result, when each use accepts the memory operand in place of the register. The
 // load goes away then.
+#include "context.h"
 
 struct tagSYM {
     char field_0[8];
@@ -40,17 +41,7 @@ public:
 
 struct SsaUse { Tuple **link; Tuple *instr; };
 struct SsaDefUses { unsigned count, capacity; SsaUse *list; };
-struct TargetOptions { char field_0[0x398]; unsigned char flags; };
-
-struct ThreadState {
-    char field_0[0x850];
-    TargetOptions *options;                      // 0x850
-    char field_854[0x1073c - 0x854];
-    int profileUse;                              // 0x1073c, the name is the one in src/ncolor
-    char field_10740[0x114cc - 0x10740];
-    SsaDefUses *uses;                            // 0x114cc: the uses of each SSA definition
-};
-__declspec(thread) ThreadState tls_0;
+struct tagMOD { char field_0[0x398]; unsigned char flags; };
 
 extern const unsigned long RegAttrib[];
 extern const __int64 Opcode_dope[];
@@ -74,9 +65,9 @@ __declspec(noinline) long log2(unsigned long value)
 }
 
 // The state of the compiling thread, checked at each use: the original computes the fields' addresses again.
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -224,9 +215,9 @@ int __fastcall PpSsaMovIndir(Tuple *t, unsigned, Tuple **out)
     unsigned alignment = 1;
     unsigned needed = 1;
     unsigned limit = 2;
-    if (State()->options->flags & 0x40)
+    if (State()->module->flags & 0x40)
         limit = 4;
-    if (State()->profileUse == 1)
+    if (State()->profileMode == 1)
         return 0;
     Tuple *dst = t->dst;
     if (!IsPhysReg(dst))
@@ -425,7 +416,7 @@ int __fastcall PpSsaMovIndir(Tuple *t, unsigned, Tuple **out)
             }
             if (!HasTrait(op, 0x800))
                 return 0;
-            if ((use->type.bits & 0x1f000) == 0x5000 && !(State()->options->flags & 0x40))
+            if ((use->type.bits & 0x1f000) == 0x5000 && !(State()->module->flags & 0x40))
                 return 0;
             if (leaf != first)
                 return 0;

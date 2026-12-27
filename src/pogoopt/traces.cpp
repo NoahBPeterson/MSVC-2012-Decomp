@@ -1,5 +1,6 @@
 // Preparing the flow graph for trace formation.
 #include "tuple.h"
+#include "context.h"
 
 struct tagARC {
     tagARC *nextSucc;
@@ -34,8 +35,6 @@ void __fastcall RgnPropagateRegionsThruFlowGraph(tagFUNC *);
 void __fastcall RgnRethreadRegions(tagFUNC *, int);
 void __fastcall PogoOptCanonFlowGraph(tagFUNC *);
 void __fastcall FgFindDominatorsGraph(tagFLOWGRAPH *);
-extern __declspec(thread) int tls_dc54;
-extern __declspec(thread) int tls_1073c;
 
 // @ 0x10215480 forced 0,1,2,3,5,4,6,7,8,10,11,9,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45; conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1; spill k0; reg _b$1#2 ecx; reg t572 ecx
 void __fastcall PogoOptPrepTraceFormation(tagFUNC *func)
@@ -48,9 +47,9 @@ void __fastcall PogoOptPrepTraceFormation(tagFUNC *func)
         }
     }
 
-    tls_dc54 = 1;
+    tlsContext.tls_dc54 = 1;
     FgBuildFlowGraphMinimal(func, false);
-    tls_dc54 = 0;
+    tlsContext.tls_dc54 = 0;
     if (func->flags & 0xa00000) {
         RgnPropagateRegionsThruFlowGraph(func);
         RgnRethreadRegions(func, 1);
@@ -58,10 +57,10 @@ void __fastcall PogoOptPrepTraceFormation(tagFUNC *func)
         RgnPropagateRegionsThruFlowGraph(func);
         RgnRethreadRegions(func, 0);
     }
-    tls_dc54 = 1;
+    tlsContext.tls_dc54 = 1;
     FgBuildFlowGraphMinimal(func, false);
-    tls_dc54 = 0;
-    if (!tls_1073c)
+    tlsContext.tls_dc54 = 0;
+    if (!tlsContext.profileMode)
         return;
 
     PogoOptCanonFlowGraph(func);

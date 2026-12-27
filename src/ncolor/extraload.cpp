@@ -2,6 +2,7 @@
 // Reload a lifetime at a transfer point. When every reaching definition
 // can be recomputed, keep a copy of the defining instruction on the load.
 #include <malloc.h>
+#include "context.h"
 
 struct tagBV;
 struct tagSYM {
@@ -58,13 +59,6 @@ struct tagNCOLLIFETIME {
     unsigned flags;
 };
 
-struct LoadState {
-    char field_0[0xf650];
-    unsigned *blocks;
-    Tuple **tuples;
-};
-extern __declspec(thread) LoadState tls_0;
-
 unsigned char SbvTestBit(tagBV *, unsigned long);
 void SbvSetBit(tagBV *, unsigned long);
 void NColAddLoad(tagNCOLREGION *, unsigned, unsigned, unsigned, unsigned);
@@ -96,7 +90,7 @@ void NColExtraLoad(tagNCOLLIFETIME *life, tagNCOLREGION *region, unsigned point,
 {
     int haveKills = 0;
     unsigned flags = 0;
-    Tuple *t = tls_0.tuples[point];
+    Tuple *t = tlsContext.tuples[point];
     if (KindOf(t) == 0x1a) {
         while (!IsInstr(t)) {
             if (KindOf(t) == 0x19) {
@@ -134,7 +128,7 @@ void NColExtraLoad(tagNCOLLIFETIME *life, tagNCOLREGION *region, unsigned point,
                 if (!NColCanRecalc(life, 0))
                     break;
                 def = life->defs->position;
-                instr = tls_0.tuples[def];
+                instr = tlsContext.tuples[def];
                 if (Tuple::FindSrcSym(instr, srcLife->sym) ||
                     !NColLoadCanBeRecalcd(life, load, def) ||
                     NColPhysregLoadInterf(srcLife, load, def) ||
@@ -147,7 +141,7 @@ void NColExtraLoad(tagNCOLLIFETIME *life, tagNCOLREGION *region, unsigned point,
                 def = defs[0];
                 if (!def)
                     break;
-                instr = tls_0.tuples[def];
+                instr = tlsContext.tuples[def];
                 if (Tuple::FindSrcSym(instr, srcLife->sym) || !NColCanRecalc(life, def) ||
                     NColPhysregLoadInterf(srcLife, load, def) || NColCheckForUncolored(def, check))
                     break;
@@ -183,10 +177,10 @@ void NColExtraLoad(tagNCOLLIFETIME *life, tagNCOLREGION *region, unsigned point,
             continue;
         if (!haveKills) {
             tagNCOLTUPRGN *range = life->ranges;
-            first = tls_0.blocks[range->start];
+            first = tlsContext.blockOf[range->start];
             while (range->next)
                 range = range->next;
-            last = tls_0.blocks[range->end];
+            last = tlsContext.blockOf[range->end];
             NColSetKillPoints(life, first, last);
             haveKills = 1;
         }

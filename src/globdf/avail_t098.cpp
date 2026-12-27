@@ -1,16 +1,11 @@
 // Global data-flow: compute the gen/kill sets of a block for available expressions.
 #include "globopt.h"
+#include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
 void __fastcall GdfZeroGenKillForAvail();
 void __fastcall GdfUpdateGenKillForAvail(Tuple *t);
-
-struct AvailState {
-    char pad_0[0xdd64];
-    void *field_dd64, *field_dd68, *field_dd6c;
-};
-extern __declspec(thread) AvailState tls_0;
 
 struct BlockExt {
     char pad_0[0x44];
@@ -28,15 +23,15 @@ void __fastcall GdfCalcGenKillForAvail(tagBLOCK *block)
     void *c = b->field_48;
     void *d = b->field_4c;
     _ReadWriteBarrier(); // Fetch all three block fields before assigning TLS.
-    tls_0.field_dd64 = a;
-    tls_0.field_dd68 = c;
-    tls_0.field_dd6c = d;
+    ((void *&)tlsContext.availableAtEnd) = a;
+    ((void *&)tlsContext.tls_dd68) = c;
+    ((void *&)tlsContext.killedInBlock) = d;
     GdfZeroGenKillForAvail();
     for (Tuple *t = ((Head *)block->field_1c)->first; t != block->first; t = t->next) {
         if (t->flags & TUPLE_IS_INSTR)
             GdfUpdateGenKillForAvail(t);
     }
-    tls_0.field_dd64 = 0;
-    tls_0.field_dd68 = 0;
-    tls_0.field_dd6c = 0;
+    tlsContext.availableAtEnd = 0;
+    tlsContext.tls_dd68 = 0;
+    tlsContext.killedInBlock = 0;
 }

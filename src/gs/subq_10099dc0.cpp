@@ -1,6 +1,7 @@
 // GSOptAnalyzeFunc (gs.obj): finds the buffers and pointer parameters of a function whose uses are not known to stay in
 // bounds, and what is written through each pointer parameter.
 // build: ltcg /Ob1
+#include "context.h"
 
 class TupleType {
 public:
@@ -83,13 +84,6 @@ struct tagPARAMPTRGSINFO {
 struct tagBV {
     void *head;
 };
-struct ThreadState {
-    char field_0[0xdcb0];
-    unsigned sourceLine;                    // 0xdcb0
-    char field_dcb4[8];
-    unsigned line;                          // 0xdcbc
-};
-__declspec(thread) ThreadState tls_0;
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -201,10 +195,10 @@ bool GSOptAnalyzeFunc(tagFUNC *func, int, tagPARAMPTRGSINFO *const infos, tagBV 
     for (Tuple *t = first; t; t = t->next) {
         if (!t->isInstr)
             continue;
-        tls_0.line = t->line;
+        ((unsigned &)tlsContext.line) = t->line;
         _ReadWriteBarrier();
         if (Line(t))
-            tls_0.sourceLine = Line(t) + func->firstLine;
+            ((unsigned &)tlsContext.sourceLine) = Line(t) + func->firstLine;
 
         for (Tuple *leaf = t->dst; leaf; leaf = leaf->next) {
             unsigned char kind = leaf->kind;

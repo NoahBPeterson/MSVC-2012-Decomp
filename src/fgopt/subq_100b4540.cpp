@@ -2,6 +2,7 @@
 // FgTryHeadMerge: the code after a conditional jump and the code after its label start the same way: moves the equal
 // instructions of both to the front of their blocks and merges them before the jump, where they do not disturb it.
 #include "tuple.h"
+#include "context.h"
 
 struct tagDAGNODE {
     char field_0[0x10];
@@ -33,15 +34,6 @@ struct MdRegisters {
     char conditionCodes[4];   // 0x89e4: the symbol of the flags register
 };
 
-// The thread's block, defined whole: the link of this one file then gives its members their offsets in the original.
-struct ThreadBlock {
-    char field_0[0x1073c];
-    int profileMode;      // 0x1073c: 1: the profile is being collected
-    char field_10740[0xcb4];
-    MdRegisters *registers;   // 0x113f4
-};
-__declspec(thread) ThreadBlock tls_0;
-
 Tuple *__fastcall FgDagFindEndTuple(Tuple *, Tuple *);
 unsigned char __fastcall FgOnePathToLabel(Tuple *);
 void __fastcall FgDagInitializeGraphHelper(tagFGDAGGRAPH *, int);
@@ -71,7 +63,7 @@ __declspec(noinline) void __fastcall FgDagRemoveFromReadyList(tagFGDAGGRAPH *gra
 int __fastcall FgTryHeadMerge(Tuple *jcc, tagFGDAGGRAPH *ga, tagFGDAGGRAPH *gb, int *init)
 {
     int merged = 0;
-    if (tls_0.profileMode == 1)
+    if (tlsContext.profileMode == 1)
         return 0;
     Tuple *label = ((BranchTargetSym *)jcc->src->sym)->label;
     if (!FgOnePathToLabel(label))
@@ -96,7 +88,7 @@ int __fastcall FgTryHeadMerge(Tuple *jcc, tagFGDAGGRAPH *ga, tagFGDAGGRAPH *gb, 
     Tuple *insertAt = jcc->prev;
     int beforeSetter;
     if ((insertAt->flags & TUPLE_IS_INSTR) && FgTupInterferesWithJcc(insertAt, jcc) &&
-        !Tuple::FindSrcRegInterf(insertAt, (tagSYM *)tls_0.registers->conditionCodes))
+        !Tuple::FindSrcRegInterf(insertAt, (tagSYM *)((MdRegisters *)tlsContext.registers)->conditionCodes))
         beforeSetter = 1;
     else {
         insertAt = jcc;

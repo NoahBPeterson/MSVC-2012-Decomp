@@ -3,6 +3,7 @@
 // itself (warn.obj).
 
 #include "bottomup.h"
+#include "context.h"
 
 struct tagSYM;
 struct tagBV;
@@ -136,13 +137,6 @@ Tuple *__fastcall SehGetScopeGotoLabel(Tuple *, Tuple *, int, void (__fastcall *
 int __fastcall IMetaTokenIsDefOfMethodSpec(tagCILMETASCOPE *, unsigned long, unsigned long);
 void __fastcall FbvSetBit(tagBV *, unsigned long);
 
-__declspec(thread) struct ThreadBlock {
-    char field_0[0x850];
-    char *module;                           // 0x850
-    char field_854[0x123f4 - 0x854];
-    int managed;                            // 0x123f4: compiling managed code
-} tls_0;
-
 __declspec(noinline) void BottomUpInformation::set_ipRecursive(bool)
 {   // only ever sets the bit
     if (!CanWriteRealValue())
@@ -213,7 +207,7 @@ int __fastcall WrnMarkReturnBlocks(tagFUNC *func, tagBV *exits)
 {
     int found = 0;
     tagSYM *udt;
-    if (tls_0.managed)
+    if (tlsContext.managed)
         udt = EntryHasReturnUDT(Tuple::FindNext((*func->blocks)->first, 0x17));
     else
         udt = 0;
@@ -247,9 +241,9 @@ int __fastcall WrnMarkReturnBlocks(tagFUNC *func, tagBV *exits)
                     if (sym == func->symbol) {
                         bits |= PATH_RECURSES;
                         func->symbol->Info()->bottomUp.set_ipRecursive(true);
-                    } else if (tls_0.managed && sym && sym->storage == 4 && (sym->flags & 0x200000)
+                    } else if (tlsContext.managed && sym && sym->storage == 4 && (sym->flags & 0x200000)
                                && (sym->meta->token & 0xff000000) == 0x2b000000
-                               && IMetaTokenIsDefOfMethodSpec((tagCILMETASCOPE *)(tls_0.module + 0x2f4), func->symbol->token,
+                               && IMetaTokenIsDefOfMethodSpec((tagCILMETASCOPE *)(((char *&)tlsContext.module) + 0x2f4), func->symbol->token,
                                                               sym->meta->token)) {
                         bits |= PATH_RECURSES;
                         func->symbol->Info()->bottomUp.set_ipRecursive(true);

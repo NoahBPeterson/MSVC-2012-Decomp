@@ -1,4 +1,5 @@
 #include "flowblocks.h"
+#include "context.h"
 
 struct INTERVAL_LIST {
     __int64 low, high, cost;
@@ -42,8 +43,6 @@ tagBV *BvAllocPbv(tagMEMPOOL);
 void freemem(tagMEMPOOL);
 void GoptRebuildFlowGraph(tagFUNC *, unsigned char);
 void GdfInitFlowGraph(tagFUNC *, int);
-extern __declspec(thread) int tls_1073c;
-extern __declspec(thread) unsigned char tls_de50;
 
 // @ 0x10042610 forced 0,1,3,2
 int btopt::BtIsSunflowerOffsetAtFirstArg(unsigned __int64 a, unsigned __int64 b)
@@ -78,7 +77,7 @@ INTERVAL_LIST *btopt::addNewInterval(__int64 low, __int64 high, __int64 cost, IN
 btopt::btopt(tagFUNC *f)
 {
     func = f;
-    field_2da8 = tls_1073c == 2;
+    field_2da8 = tlsContext.profileMode == 2;
     freeIntervals = 0;
     tagBV *bv = BvAllocPbv(IntervalPool);
     bv->pool = IntervalPool;
@@ -91,7 +90,7 @@ btopt::btopt(tagFUNC *f)
             BtCodeGen();
     }
     freemem(IntervalPool);
-    if (tls_de50) {
+    if (tlsContext.rebuildGraph) {
         GoptRebuildFlowGraph(f, 0);
         GdfInitFlowGraph(f, 1);
     }

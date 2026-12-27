@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 #include "fleet/pogoinline_s056.h"
+#include "context.h"
 
 struct TargetCounts {
     char pad_0[0x10];
@@ -61,12 +62,11 @@ extern char *g_103fa258[];
 extern int g_103fa254[];
 
 struct PogoCountTable { __int64 counts[1]; };
-struct PogoCounts { int field_0[7]; PogoCountTable *table; };
-extern __declspec(thread) PogoCounts *tls_107c0;
+struct tagPOGOCALLSITE { int field_0[7]; PogoCountTable *table; };
 
 int PogoGetProfileCount(unsigned index, __int64 *out)
 {
-    __int64 count = tls_107c0->table->counts[index];
+    __int64 count = tlsContext.callsite->table->counts[index];
     if (count == -1)
         return 0;
     *out = count;
@@ -87,12 +87,12 @@ int PogoGetCallInfoCount(tagPROBEINFO *probe, POGOCALLPROBETYPES type, __int64 *
 
 void PogoSetCallInfoCount(tagPROBEINFO *probe, POGOCALLPROBETYPES type, __int64 count)
 {
-    tls_107c0->table->counts[probe->base + probe->call * 2 + type] = count;
+    tlsContext.callsite->table->counts[probe->base + probe->call * 2 + type] = count;
 }
 
 void PogoSetBranchInfoCount(tagPROBEINFO *probe, POGOARCTYPES arc, __int64 count)
 {
-    tls_107c0->table->counts[probe->base + probe->branch * 2 + arc] = count;
+    tlsContext.callsite->table->counts[probe->base + probe->branch * 2 + arc] = count;
 }
 
 static __forceinline void selectCounts(tagPOGODATASET *ds)

@@ -1,6 +1,7 @@
 // build: ltcg /O2 /Oy-
 // hash.obj: looks up an expression in the value hash table.
 #include "valuehash.h"
+#include "context.h"
 
 // three types that may be shared with each other and with short vector types
 extern TupleType g_103f3884;
@@ -83,13 +84,13 @@ static __forceinline bool HshTypesMatch(tagHASHENTRY *entry, TupleType want)
     if (IsInteger(entry->type)) {
         if (!IsInteger(want)) {
             unsigned base = want.BaseType();
-            if (tls_0.state.strictTypes || (base != 6 && base != 7) || !want.CanEnreg())
+            if (tlsContext.managed || (base != 6 && base != 7) || !want.CanEnreg())
                 return false;
         }
         return entry->type.Size() == want.Size();
     }
     if (entry->type.BaseType() == 6 || entry->type.BaseType() == 7) {
-        if (!(IsInteger(want) && !tls_0.state.strictTypes && entry->type.CanEnreg())
+        if (!(IsInteger(want) && !tlsContext.managed && entry->type.CanEnreg())
             && want.BaseType() != 6 && want.BaseType() != 7)
             return false;
         return entry->type.Size() == want.Size();
@@ -110,19 +111,19 @@ tagHASHENTRY *HshFindEntry(unsigned hash, unsigned long opcode, TupleType type)
     Tuple *src, *key;
     switch (opcode) {
     default:
-        for (entry = tls_0.state.buckets[hash]; entry; entry = entry->next) {
+        for (entry = ((tagHASHENTRY **)tlsContext.tls_e0f0)[hash]; entry; entry = entry->next) {
             if (entry->opcode == opcode && HshTypesMatch(entry, type)) {
                 for (src = entry->src, i = 0; src; src = src->next, ++i) {
-                    if (!tls_0.state.sources[i])
+                    if (!tlsContext.keySources[i])
                         break;
-                    if (LeafsDiffer(src, tls_0.state.sources[i]))
+                    if (LeafsDiffer(src, tlsContext.keySources[i]))
                         break;
                 }
-                if (!src && !tls_0.state.sources[i])
+                if (!src && !tlsContext.keySources[i])
                     break;
                 // the operands of a commutative operator the other way round
-                if (Tuple::IsOpcodeCommutative(opcode) && !LeafsDiffer(entry->src, tls_0.state.sources[1]) &&
-                    !LeafsDiffer(NextOf(entry->src), tls_0.state.sources[0]))
+                if (Tuple::IsOpcodeCommutative(opcode) && !LeafsDiffer(entry->src, tlsContext.keySources[1]) &&
+                    !LeafsDiffer(NextOf(entry->src), tlsContext.keySources[0]))
                     break;
             }
         }
@@ -141,28 +142,28 @@ tagHASHENTRY *HshFindEntry(unsigned hash, unsigned long opcode, TupleType type)
     case 0x544:
         if (opcode != 0x514) {
             // the same search as above but for the comparison of the types
-            for (entry = tls_0.state.buckets[hash]; entry; entry = entry->next) {
+            for (entry = ((tagHASHENTRY **)tlsContext.tls_e0f0)[hash]; entry; entry = entry->next) {
                 if (entry->opcode == opcode && entry->type.bits == type.bits) {
                     for (src = entry->src, i = 0; src; src = src->next, ++i) {
-                        if (!tls_0.state.sources[i])
+                        if (!tlsContext.keySources[i])
                             break;
-                        if (LeafsDiffer(src, tls_0.state.sources[i]))
+                        if (LeafsDiffer(src, tlsContext.keySources[i]))
                             break;
                     }
-                    if (!src && !tls_0.state.sources[i])
+                    if (!src && !tlsContext.keySources[i])
                         break;
-                    if (Tuple::IsOpcodeCommutative(opcode) && !LeafsDiffer(entry->src, tls_0.state.sources[1]) &&
-                        !LeafsDiffer(NextOf(entry->src), tls_0.state.sources[0]))
+                    if (Tuple::IsOpcodeCommutative(opcode) && !LeafsDiffer(entry->src, tlsContext.keySources[1]) &&
+                        !LeafsDiffer(NextOf(entry->src), tlsContext.keySources[0]))
                         break;
                 }
             }
             break;
         }
-        for (entry = State()->buckets[hash]; entry; entry = entry->next) {
+        for (entry = ((tagHASHENTRY **)State()->tls_e0f0)[hash]; entry; entry = entry->next) {
             if (entry->opcode == 0x514 && entry->type.IsCompatibleWith(type) &&
-                !LeafsDiffer(entry->src, tls_0.state.sources[0]) &&
-                TupleType::EquivType(entry->src->type, (key = tls_0.state.sources[0])->type)) {
-                if (!(key->type.BaseType() == 5 && IsInteger(type)) && !tls_0.state.strictTypes)
+                !LeafsDiffer(entry->src, tlsContext.keySources[0]) &&
+                TupleType::EquivType(entry->src->type, (key = tlsContext.keySources[0])->type)) {
+                if (!(key->type.BaseType() == 5 && IsInteger(type)) && !tlsContext.managed)
                     break;
                 if ((entry->type.BaseType() == 1) == (type.BaseType() == 1))
                     break;

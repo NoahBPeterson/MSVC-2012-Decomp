@@ -1,5 +1,6 @@
 // Second phase of optimizing a landing pad: rebuild the available set over a range.
 #include "tuple.h"
+#include "context.h"
 
 struct tagBV {
     char pad[4];
@@ -25,21 +26,15 @@ unsigned char __fastcall GoptCopyPropagation(Tuple *t);
 void __fastcall GoptUpdateAvail(Tuple *t, int arg);
 void __fastcall GoptOptimizeExpressionRange(Tuple *first, Tuple *last, tagFUNC *func);
 
-struct AvailState {
-    char pad[0xde08];
-    tagBV *available;
-};
-extern __declspec(thread) AvailState tls_0;
-
 // @ 0x101a65e0 forced counts entry=1000 bi@9.0=0:0:0 fill; speed off
 void __fastcall LoptOptimizeLandingPadRange(Tuple *first, Tuple *last, tagLOOP *loop, tagFUNC *func)
 {
     tagFUNC *f = loop->func;
-    tls_0.available = f->field_50;
+    tlsContext.available = f->field_50;
     tagBV *bv = BvAllocPbv((tagMEMPOOL)9);
     bv->field_4 = 9;
     SbvCopy(bv, f->field_50);
-    tls_0.available = bv;
+    tlsContext.available = bv;
     Tuple *current = first;
     while (current != last->next) {
         if (current->flags & TUPLE_IS_INSTR) {
@@ -48,6 +43,6 @@ void __fastcall LoptOptimizeLandingPadRange(Tuple *first, Tuple *last, tagLOOP *
         }
         current = current->next;
     }
-    SbvFree(tls_0.available);
+    SbvFree(tlsContext.available);
     GoptOptimizeExpressionRange(first, last, func);
 }

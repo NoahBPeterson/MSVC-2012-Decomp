@@ -1,5 +1,6 @@
 // SSA alias/optimization peepholes and driver functions.
 // Offsets are read from the code of 17.00.61030.
+#include "context.h"
 #pragma once
 
 struct tagBLOCK;
@@ -154,11 +155,6 @@ void __fastcall SsaLoptRenameLval(Tuple *t, Tuple *t2, tagBLOCK *block, int arg)
 // SsaPotentialPRE (0x1008ee20) is in ssa_alias/potentialpre_ltcg.cpp: it needs the whole-program link.
 
 enum SSACLASS { SSACLASS_TWO = 2 };
-extern __declspec(thread) unsigned tls_114dc;
-extern __declspec(thread) void **tls_11460;
-extern __declspec(thread) void **tls_11468;
-extern __declspec(thread) void **tls_1148c;
-extern __declspec(thread) int tls_114e4;
 
 void __fastcall SsaVisitExpressionTree(Tuple *t);
 
@@ -189,7 +185,7 @@ int __fastcall SsaOptLookupIndir(Tuple *t, int hash);
 // @ 0x1017bdb0 forced 0,4,5,1,2,3,7,8,6; frame align pad
 int __fastcall SsaOptLookupIndir(Tuple *t, int hash)
 {
-    SsaIndirEntry *e = (SsaIndirEntry *)tls_1148c[hash];
+    SsaIndirEntry *e = (SsaIndirEntry *)((void **&)tlsContext.tls_1148c)[hash];
     while (e) {
         Tuple *cand = e->field_8;
         if (cand->kind == 6) {
@@ -210,8 +206,8 @@ tagOPTRENAME *__fastcall SsaGoptProbeTos(Tuple *t, tagBLOCK *block)
     if (p->kind == 7) {
         int index = p->field_28;
         if (t->flags & 8)
-            return (tagOPTRENAME *)tls_11460[index];
-        return (tagOPTRENAME *)tls_11468[index];
+            return (tagOPTRENAME *)((void **&)tlsContext.stacks)[index];
+        return (tagOPTRENAME *)((void **&)tlsContext.tls_11468)[index];
     }
     return SsaOptTos(SsaOptHshLeaf(p), p);
 }
@@ -227,7 +223,7 @@ void __fastcall SsaOptPutPhiInTupleStream(Tuple *t, tagBLOCK *block, SSACLASS cl
     Tuple::InsertBefore(p, t);
     block->field_18 |= 2;
     if (cls == SSACLASS_TWO) {
-        unsigned n = ++tls_114dc;
+        unsigned n = ++tlsContext.lastDefinition;
         t->set_ssa_DefNo(n);
         t->field_14 = (t->field_14 & ~2) | 1;
     } else {
@@ -254,7 +250,7 @@ void __fastcall SsaOptCleanup(tagFUNC *func, int a, int b)
     freemem(MEMPOOL_18);
     freemem(MEMPOOL_19);
     freemem(MEMPOOL_1a);
-    tls_114e4 = 1;
+    tlsContext.tls_114e4 = 1;
 }
 
 struct SsaWebNode {

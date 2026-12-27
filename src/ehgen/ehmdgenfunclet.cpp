@@ -1,4 +1,5 @@
 // Generates the code of an exception handler funclet as a function of its own, once.
+#include "context.h"
 class Tuple;
 struct tagBLOCK {
     char field_0[0x1c];
@@ -51,21 +52,6 @@ class ValidateNoWorkerWrite {};
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
-struct ThreadState {
-    char field_0[0xdcb0];
-    int field_dcb0;
-    char field_dcb4[8];
-    int field_dcbc;
-    char field_dcc0[0xc];
-    tagFUNC *field_dccc;
-    char field_dcd0[0x24];
-    int field_dcf4;
-    char field_dcf8[8];
-    int field_dd00;
-    char field_dd04[0x40];
-    int field_dd44;
-};
-extern __declspec(thread) ThreadState tls_0;
 void MscConvertVolatileOps(tagFUNC *);
 void Lower(tagFUNC *);
 void NColor(tagFUNC *);
@@ -81,30 +67,30 @@ int EhMdGenFunclet(Tuple *t)
         return 0;
     owner->field_e4 |= 0x100000;
     tagFUNC *f = t->eh->state->func;
-    tls_0.field_dcb0 = 0;
-    tls_0.field_dcbc = 0;
+    tlsContext.sourceLine = 0;
+    tlsContext.line = 0;
     MscConvertVolatileOps(f);
-    tls_0.field_dd44 = 1;
-    int wvm = tls_0.field_dcf4 && !FWvmSafe.value;
-    tls_0.field_dd00 = 1;
-    tls_0.field_dcf4 = 0;
+    tlsContext.tls_dd44 = 1;
+    int wvm = tlsContext.optimizing && !FWvmSafe.value;
+    tlsContext.tls_dd00 = 1;
+    tlsContext.optimizing = 0;
     if (!NoCodeGenPass.value) {
-        tagFUNC *saved = tls_0.field_dccc;
-        tls_0.field_dccc = f;
+        tagFUNC *saved = tlsContext.func;
+        tlsContext.func = f;
         Lower(f);
         NColor(f);
         FgDoLateFlowOpts(f, FG_MERGE_NONE);
         LoFinalLower(f);
         LoFinalRunAtEnd(f);
-        tls_0.field_dccc = saved;
+        tlsContext.func = saved;
     }
-    tls_0.field_dd00 = wvm == 0;
-    tls_0.field_dcf4 = wvm;
+    tlsContext.tls_dd00 = wvm == 0;
+    tlsContext.optimizing = wvm;
     tagFUNCLETLIST *link = (tagFUNCLETLIST *)getmem(0, 8);
     tagEHFUNCLET *funclet = (tagEHFUNCLET *)getmem(0, 0x64);
-    link->next = tls_0.field_dccc->funclets;
+    link->next = tlsContext.func->funclets;
     link->funclet = funclet;
-    tls_0.field_dccc->funclets = link;
+    tlsContext.func->funclets = link;
     funclet->kind = 7;
     funclet->head = (*f->blocks)->head;
     funclet->next = 0;

@@ -1,4 +1,5 @@
 #include <string.h>
+#include "context.h"
 enum tagMEMPOOL { SymbolPool = 4, AlternatePool = 5 };
 enum tagSSR_TYPE { Function = 4, Function14 = 14, Function16 = 16 };
 struct tagMOD {
@@ -16,8 +17,6 @@ struct tagSYMBOL {
     char field_37[0x1d];
     char *data;
 };
-extern __declspec(thread) tagSYMBOL *tls_3bc[];
-extern __declspec(thread) tagMOD *tls_850;
 int ssr_sizeof(tagSSR_TYPE);
 char *getmem(unsigned, unsigned);
 
@@ -27,14 +26,14 @@ tagSYMBOL *newsym(tagSSR_TYPE kind, tagMEMPOOL pool)
     int size = ssr_sizeof(kind);
     int permanent = pool == SymbolPool || pool == AlternatePool;
     tagSYMBOL *sym;
-    if (pool == SymbolPool && (sym = tls_3bc[kind]) != 0) {
-        tls_3bc[kind] = sym->next;
+    if (pool == SymbolPool && (sym = tlsContext.freeSymbols[kind]) != 0) {
+        tlsContext.freeSymbols[kind] = sym->next;
         memset(sym, 0, size);
     } else
         sym = (tagSYMBOL *)getmem(pool, size);
     sym->kind = (unsigned char)kind;
-    sym->module = tls_850;
-    if ((kind == Function14 || kind == Function || kind == Function16) && (tls_850->flags & 2))
+    sym->module = tlsContext.module;
+    if ((kind == Function14 || kind == Function || kind == Function16) && (tlsContext.module->flags & 2))
         sym->data = getmem(SymbolPool, 29);
     sym->permanent = permanent;
     return sym;

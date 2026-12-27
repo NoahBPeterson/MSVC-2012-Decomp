@@ -4,6 +4,7 @@
 // the expression ends there.
 // The profile had OptExpr2 compiled for size and OptEndOfPureExpr for speed: the pragmas around OptEndOfPureExpr give
 // each function the original's choice.
+#include "context.h"
 class TupleType {
 public:
     unsigned bits;                  // bits 12..16: the base type (6 and 7: blocks); bits 0..11: the size in bytes
@@ -59,16 +60,6 @@ struct tagSYM {
     long offset;                    // +0x28
 };
 
-// The compiler's thread-local state, from the start of the thread's block, with the fields used here.
-struct OptState {
-    char field_0[0xf6f0];
-    unsigned char field_f6f0;       // when set, every pure tree ends at its root
-    char field_f6f1[3];
-    int optPass;                    // +0xf6f4: the OptFuncExpr pass (1 or 2) while it runs, else 0
-    char field_f6f8[0x123f4 - 0xf6f8];
-    int field_123f4;                // when set, a float paren keeps its convert
-};
-extern __declspec(thread) OptState tls_0;
 extern TupleType g_103e81f0;         // a TupleType word: the type of a float paren that OptPopParenConvert may pop
 
 Tuple *__fastcall OptExpr2(Tuple *t, int address);
@@ -205,7 +196,7 @@ Tuple *__fastcall OptExpr2(Tuple *t, int address)
         }
     }
     t = OptPureExpr(t, address);
-    if (t->opcode == OPPAREN && t->type.bits == g_103e81f0.bits && !tls_0.field_123f4)
+    if (t->opcode == OPPAREN && t->type.bits == g_103e81f0.bits && !tlsContext.managed)
         t = OptPopParenConvert(t);
     return t;
 }
@@ -245,9 +236,9 @@ int __fastcall OptEndOfPureExpr(Tuple *t, Tuple *use)
     // A pure expression (mode 2). It still ends here for a block type or more than one destination; outside
     // OptFuncExpr, an operand at an offset makes it a kept tuple after all.
     t->mode = 2;
-    if (tls_0.field_f6f0 || t->type.BaseType() == 6 || t->type.BaseType() == 7 || dst->next)
+    if (tlsContext.tls_f6f0 || t->type.BaseType() == 6 || t->type.BaseType() == 7 || dst->next)
         return 1;
-    if (!tls_0.optPass) {
+    if (!tlsContext.optPass) {
         for (Tuple *s = t->src; s; s = s->next)
             if (HAS_DEF2(s) && s->sym->offset) {
                 t->mode = 1;

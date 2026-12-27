@@ -1,4 +1,5 @@
 // build: /EHs-c-
+#include "context.h"
 struct tagSYMBOL;
 struct TextVariants {
     tagSYMBOL *dead, *separate, *eh;
@@ -19,7 +20,6 @@ struct tagMOD {
     char field_0[0x2e4];
     tagSYMBOL *text;
 };
-extern __declspec(thread) tagMOD *tls_850;
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
@@ -53,10 +53,10 @@ static __forceinline tagSYMBOL *textVariant(tagSYMBOL *base)
         else
             seg = Separate ? base->variants->separate : base->variants->dead;
         if (!seg) {
-            unsigned long key = base == tls_850->text ? (Separate ? 22 : 25) : newkey();
+            unsigned long key = base == tlsContext.module->text ? (Separate ? 22 : 25) : newkey();
             seg = newseg(add_sect_completer(base, Separate ? "$zy" : "$zz"),
                          "CODE", key, Separate ? 32 : 27, 0);
-            key = base == tls_850->text ? (Separate ? 23 : 26) : newkey();
+            key = base == tlsContext.module->text ? (Separate ? 23 : 26) : newkey();
             seg->pdata = build_PData_seg(seg, key, 1);
             seg->field_56 = base->field_56;
             seg->segmentKind = 0;

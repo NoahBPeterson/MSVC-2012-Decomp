@@ -3,6 +3,7 @@
 // The whole-program build sees that Tuple::IsOpcodeCommutative leaves edx alone.
 #include "tuple.h"
 #include "accessors.h"
+#include "context.h"
 
 struct tagBV;
 char *getmem(unsigned pool, unsigned size);
@@ -37,7 +38,7 @@ struct tagFUNC {
     tagBLOCK **blocks;                     // 0x08
 };
 
-struct LeafValue {
+struct CseEntry {
     unsigned char kind;                    // 0x00
     char pad_1[3];
     union {
@@ -62,27 +63,10 @@ struct SymChunk {
     tagSYM symbols[1];                     // 0x0c
 };
 
-struct SymTable {
+struct tagBESYMTAB {
     char pad_0[0x10];
     SymChunk *head;                        // 0x10
 };
-
-struct TlsState {
-    char pad_0[0xec70];
-    int mergeAliases;                      // 0xec70
-    char pad_ec74[0xecb4 - 0xec74];
-    LeafValue *values;                     // 0xecb4
-    ItfSymNode *head;                      // 0xecb8
-    ItfSymNode *tail;                      // 0xecbc
-    ItfSymNode *freeList;                  // 0xecc0
-    unsigned nextValue;                    // 0xecc4
-    CseRef **refs;                         // 0xecc8
-    unsigned refCount;                     // 0xeccc
-    char pad_ecd0[0x11534 - 0xecd0];
-    SymTable *syms;                        // 0x11534
-};
-// Defined here, so that the build knows its address.
-__declspec(thread) TlsState tls_0;
 
 // Stands in for the original (tuple/edits.cpp has it).
 __declspec(noinline) unsigned char Tuple::IsOpcodeCommutative(unsigned long op)
@@ -130,7 +114,7 @@ void ItfCSERewriteInterf();
 unsigned char ItfIndirPasIsPtr(unsigned pas);
 unsigned char ItfIndirPasIsFP(unsigned pas);
 
-CHECKED_READ(values)
+CHECKED_READ(valueTable)
 CHECKED_READ(nextValue)
 CHECKED_READ(freeList)
 CHECKED_READ(next)
@@ -146,38 +130,38 @@ static __forceinline unsigned char KindOf(CTuple *t)
 // The value number of a two-operand tuple, a new one when no earlier tuple computes the same.
 static __forceinline unsigned GetBinaryVal(int opcode, unsigned left, unsigned right)
 {
-    for (unsigned n = 1; n < Read_nextValue(&tls_0); n++) {
-        if (Read_values(&tls_0)[n].kind == 3 && opcode == Read_values(&tls_0)[n].opcode) {
-            if (left == Read_values(&tls_0)[n].field_8 && right == Read_values(&tls_0)[n].field_c)
+    for (unsigned n = 1; n < Read_nextValue(&tlsContext); n++) {
+        if (((CseEntry *)Read_valueTable(&tlsContext))[n].kind == 3 && opcode == ((CseEntry *)Read_valueTable(&tlsContext))[n].opcode) {
+            if (left == ((CseEntry *)Read_valueTable(&tlsContext))[n].field_8 && right == ((CseEntry *)Read_valueTable(&tlsContext))[n].field_c)
                 return n;
-            if (Tuple::IsOpcodeCommutative(opcode) && left == Read_values(&tls_0)[n].field_c &&
-                right == Read_values(&tls_0)[n].field_8)
+            if (Tuple::IsOpcodeCommutative(opcode) && left == ((CseEntry *)Read_valueTable(&tlsContext))[n].field_c &&
+                right == ((CseEntry *)Read_valueTable(&tlsContext))[n].field_8)
                 return n;
         }
     }
     unsigned n = ItfCSEGetNextValNum();
     if (n) {
-        Read_values(&tls_0)[n].kind = 3;
-        Read_values(&tls_0)[n].opcode = opcode;
-        Read_values(&tls_0)[n].field_8 = left;
-        Read_values(&tls_0)[n].field_c = right;
+        ((CseEntry *)Read_valueTable(&tlsContext))[n].kind = 3;
+        ((CseEntry *)Read_valueTable(&tlsContext))[n].opcode = opcode;
+        ((CseEntry *)Read_valueTable(&tlsContext))[n].field_8 = left;
+        ((CseEntry *)Read_valueTable(&tlsContext))[n].field_c = right;
     }
     return n;
 }
 
 static __forceinline unsigned GetUnaryVal(int opcode, unsigned operand)
 {
-    for (unsigned n = 1; n < Read_nextValue(&tls_0); n++) {
-        if (Read_values(&tls_0)[n].kind == 3 && opcode == Read_values(&tls_0)[n].opcode &&
-            operand == Read_values(&tls_0)[n].field_8 && Read_values(&tls_0)[n].field_c == 0)
+    for (unsigned n = 1; n < Read_nextValue(&tlsContext); n++) {
+        if (((CseEntry *)Read_valueTable(&tlsContext))[n].kind == 3 && opcode == ((CseEntry *)Read_valueTable(&tlsContext))[n].opcode &&
+            operand == ((CseEntry *)Read_valueTable(&tlsContext))[n].field_8 && ((CseEntry *)Read_valueTable(&tlsContext))[n].field_c == 0)
             return n;
     }
     unsigned n = ItfCSEGetNextValNum();
     if (n) {
-        Read_values(&tls_0)[n].kind = 3;
-        Read_values(&tls_0)[n].opcode = opcode;
-        Read_values(&tls_0)[n].field_8 = operand;
-        Read_values(&tls_0)[n].field_c = 0;
+        ((CseEntry *)Read_valueTable(&tlsContext))[n].kind = 3;
+        ((CseEntry *)Read_valueTable(&tlsContext))[n].opcode = opcode;
+        ((CseEntry *)Read_valueTable(&tlsContext))[n].field_8 = operand;
+        ((CseEntry *)Read_valueTable(&tlsContext))[n].field_c = 0;
     }
     return n;
 }
@@ -187,17 +171,17 @@ static __forceinline void SetSymValue(tagSYM *sym, unsigned value)
 {
     if (!sym->value) {
         ItfSymNode *node;
-        if (Read_freeList(&tls_0)) {
-            node = Read_freeList(&tls_0);
-            tls_0.freeList = node->next;
+        if (Read_freeList(&tlsContext)) {
+            node = Read_freeList(&tlsContext);
+            tlsContext.freeList = node->next;
         } else {
             node = (ItfSymNode *)getmem(8, sizeof(ItfSymNode));
         }
-        if (!tls_0.tail)
-            tls_0.tail = node;
+        if (!tlsContext.tls_ecbc)
+            tlsContext.tls_ecbc = node;
         node->sym = sym;
-        node->next = tls_0.head;
-        tls_0.head = node;
+        node->next = tlsContext.tls_ecb8;
+        tlsContext.tls_ecb8 = node;
     }
     sym->value = value;
 }
@@ -234,31 +218,31 @@ static __forceinline void ClearDestInfo(CTuple *dst)
 
 static __forceinline void ClearSymValues()
 {
-    for (ItfSymNode *p = tls_0.head; p; p = p->next)
+    for (ItfSymNode *p = tlsContext.tls_ecb8; p; p = p->next)
         p->sym->value = 0;
-    if (tls_0.head) {
-        tls_0.tail->next = tls_0.freeList;
-        tls_0.freeList = tls_0.head;
-        tls_0.head = 0;
-        tls_0.tail = 0;
+    if (tlsContext.tls_ecb8) {
+        tlsContext.tls_ecbc->next = tlsContext.freeList;
+        tlsContext.freeList = tlsContext.tls_ecb8;
+        tlsContext.tls_ecb8 = 0;
+        tlsContext.tls_ecbc = 0;
     }
-    tls_0.nextValue = 1;
+    tlsContext.nextValue = 1;
 }
 
 // @ 0x100a42e0 forced lines docs/forced/100a42e0.txt
 void __fastcall ItfCSERefineInfo(tagFUNC *func)
 {
-    if (tls_0.mergeAliases)
+    if (tlsContext.mergeAliases)
         return;
-    tls_0.values = (LeafValue *)getmem(8, 0x1000);
-    tls_0.refs = (CseRef **)getmem(8, 0x1000);
-    tls_0.refCount = 0;
-    tls_0.head = 0;
-    tls_0.tail = 0;
-    tls_0.freeList = 0;
-    tls_0.nextValue = 1;
+    tlsContext.valueTable = (CseEntry *)getmem(8, 0x1000);
+    tlsContext.tls_ecc8 = (CseRef **)getmem(8, 0x1000);
+    tlsContext.refCount = 0;
+    tlsContext.tls_ecb8 = 0;
+    tlsContext.tls_ecbc = 0;
+    tlsContext.freeList = 0;
+    tlsContext.nextValue = 1;
     Tuple *first = 0;
-    for (SymChunk *chunk = tls_0.syms->head; chunk; chunk = chunk->next)
+    for (SymChunk *chunk = tlsContext.symtab->head; chunk; chunk = chunk->next)
         for (tagSYM *e = chunk->symbols; e < chunk->end; e++)
             if (e->kind != 0x10)
                 e->value = 0;

@@ -1,4 +1,5 @@
 // Replaces an outer loop's counter that an inner loop's counter already runs through.
+#include "context.h"
 struct tagFUNC;
 struct tagLOOP;
 struct tagGOPTLIST;
@@ -30,14 +31,6 @@ struct tagLOOP {
 };
 enum { KIND_INTCONST = 7 };
 
-// The optimiser's work lists of one thread.
-extern __declspec(thread) tagGOPTLIST *tls_ddc0;
-extern __declspec(thread) tagGOPTLIST *tls_ddc4;
-extern __declspec(thread) tagGOPTLIST *tls_ddc8;
-extern __declspec(thread) tagGOPTLIST *tls_ddcc;
-extern __declspec(thread) int tls_ddd0;
-extern __declspec(thread) int tls_ddd4;
-
 tagGOPTLIST *LoptFindCandidates(tagLOOP *loop, int which);
 Tuple *LoptGetCandidate();
 Tuple *LoptGetSubsumeInfo(Tuple *leaf, tagLOOP *loop);
@@ -52,12 +45,12 @@ void LoptSubsumeInductionVariables(tagLOOP *loop, tagFUNC *)
     for (tagLOOP *inner = loop->nested; inner; inner = inner->next) {
         if (!inner->subsumeInfo)
             continue;
-        tls_ddc0 = 0;
-        tls_ddc4 = 0;
-        tls_ddc8 = 0;
-        tls_ddcc = 0;
-        tls_ddd0 = -1;
-        tls_ddd4 = -1;
+        tlsContext.tls_ddc0 = 0;
+        tlsContext.tls_ddc4 = 0;
+        tlsContext.tls_ddc8 = 0;
+        tlsContext.tls_ddcc = 0;
+        ((int &)tlsContext.tls_ddd0) = -1;
+        ((int &)tlsContext.tls_ddd4) = -1;
         LoptFindCandidates(inner, 5);
         while (Tuple *cand = LoptGetCandidate()) {
             Tuple *counter = cand->dst;

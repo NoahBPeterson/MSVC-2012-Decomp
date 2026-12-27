@@ -1,5 +1,6 @@
 // build: /Oi /Zc:wchar_t-
 #include <string.h>
+#include "context.h"
 struct tagMOD;
 #pragma pack(push, 1)
 struct tagSYMBOL {
@@ -14,8 +15,6 @@ struct tagSYMBOL {
     unsigned attributes;
 };
 #pragma pack(pop)
-extern __declspec(thread) tagMOD *tls_850;
-extern __declspec(thread) char tls_1858[0x1020];
 enum tagMEMPOOL { SymbolPool = 4 };
 char *pstrdup(const char *, tagMEMPOOL);
 tagSYMBOL *add_import(tagSYMBOL *);
@@ -38,15 +37,15 @@ void LtcgMarkImportedSyms(unsigned __int64 *symbols, int count)
         if (sym->kind == 4 && !Imported(sym) && !(sym->flags & 0x200000)
             && (_ReadWriteBarrier(), !(sym->flags & 0x1000000))) {
             char *name = sym->name;
-            if (strlen(name) + 6 >= sizeof(tls_1858) - 2)
+            if (strlen(name) + 6 >= sizeof(tlsContext.nameBuffer) - 2)
                 assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\ltcg.c", 1187);
-            strcpy_s(tls_1858, sizeof(tls_1858), "__imp_");
-            strcat_s(tls_1858, sizeof(tls_1858), name);
-            sym->name = pstrdup(tls_1858, SymbolPool);
+            strcpy_s(tlsContext.nameBuffer, sizeof(tlsContext.nameBuffer), "__imp_");
+            strcat_s(tlsContext.nameBuffer, sizeof(tlsContext.nameBuffer), name);
+            sym->name = pstrdup(tlsContext.nameBuffer, SymbolPool);
             sym->attributes |= 0x400;
-            tls_850 = sym->module;
+            tlsContext.module = sym->module;
             add_import(sym);
         }
-        tls_850 = 0;
+        tlsContext.module = 0;
     }
 }

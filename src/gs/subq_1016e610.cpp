@@ -1,6 +1,7 @@
 // build: ltcg /Zc:wchar_t-
 // GSMakeProtectedCopy from gs.obj: make a "<name>$GSCopy" local and copy the parameter into it, so that a buffer
 // overrun cannot reach the copy that the function uses.
+#include "context.h"
 
 struct tagSYM;
 struct tagSYMTAB;
@@ -92,22 +93,10 @@ struct ByRefParameter {
     int size;
 };
 
-struct ThreadState {                               // thread-local, at 8
-    char field_0[0xdc98];
-    TupleType pointerType;                         // 0xdc98
-    char field_dc9c[0x10728 - 0xdc9c];
-    ByRefParameter *byRefParameters;               // 0x10728
-    char field_1072c[0x10734 - 0x1072c];
-    int probing;                                   // 0x10734
-    char field_10738[0x1074c - 0x10738];
-    int intrinsicIsCall;                           // 0x1074c
-};
 // Defined here so that the link of this file alone puts it at the start of the thread-local block, as c2.dll has it.
-struct ThreadBlock { char field_0[8]; ThreadState state; };
-__declspec(thread) ThreadBlock tls_0;
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -144,7 +133,7 @@ extern TupleType g_103e79b4, g_103e79b8;           // the integer types of 4 byt
 
 static __forceinline ByRefParameter *FindByRefParameter(tagSYMBOL *symbol)
 {
-    ByRefParameter *p = State()->byRefParameters;
+    ByRefParameter *p = ((ByRefParameter * &)State()->addressed);
     while (p != 0) {
         if (p->symbol == symbol)
             break;
@@ -200,17 +189,17 @@ void __fastcall GSMakeProtectedCopy(tagFUNC *func, Tuple *, tagSYM *sym, Tuple *
                                                Tuple::InsertBefore, before)->dst;
             Tuple *from;
             if (source != operand)
-                from = Tuple::MakeTmpUnary(0x50d, State()->pointerType, Tuple::Copy(operand, POOL_FUNCTION),
+                from = Tuple::MakeTmpUnary(0x50d, ((TupleType &)State()->pointerType), Tuple::Copy(operand, POOL_FUNCTION),
                                            Tuple::InsertBefore, before);
             else
-                from = Tuple::MakeTmpUnary(0x50d, State()->pointerType,
+                from = Tuple::MakeTmpUnary(0x50d, ((TupleType &)State()->pointerType),
                                            Tuple::MakeDataAddr(SymExtractOpcode[sym->kind], sym),
                                            Tuple::InsertBefore, before);
             from = from->dst;
-            Tuple *to = Tuple::MakeTmpUnary(0x50d, State()->pointerType,
+            Tuple *to = Tuple::MakeTmpUnary(0x50d, ((TupleType &)State()->pointerType),
                                             Tuple::MakeDataAddr(SymExtractOpcode[equiv->kind], equiv),
                                             Tuple::InsertBefore, before)->dst;
-            Tuple *call = Tuple::MakeIntrinsic(0, State()->pointerType, 0, to, from, count, 0, 0xac,
+            Tuple *call = Tuple::MakeIntrinsic(0, ((TupleType &)State()->pointerType), 0, to, from, count, 0, 0xac,
                                                Tuple::InsertBefore, before);
             if (source != operand) {
                 unsigned targetAlign = LoGetCorrectOprAlignment(target, 8, 8);
@@ -222,17 +211,17 @@ void __fastcall GSMakeProtectedCopy(tagFUNC *func, Tuple *, tagSYM *sym, Tuple *
                 Tuple::AppendSrc(call, first->dst);
                 Tuple::AppendSrc(call, second->dst);
             }
-            if (State()->probing != 0 && (PogoMdIntrinIsCall(0xac) || CgiIntrinProducesFlow(0xac))) {
-                State()->intrinsicIsCall = 1;
+            if (State()->profileMode != 0 && (PogoMdIntrinIsCall(0xac) || CgiIntrinProducesFlow(0xac))) {
+                State()->graphChanges = 1;
                 PogoSetCallIntrInfo(call, 0)->field_49 |= 0x20;
             }
         }
     } else {
         Tuple::MakeUnary(0x510, type, target, operand, Tuple::InsertBefore, before);
     }
-    if (TupleType::EquivType(State()->pointerType, operandType)) {
+    if (TupleType::EquivType(((TupleType &)State()->pointerType), operandType)) {
         if (*except == 0) {
-            Tuple *handler = Tuple::MakeExcept(0x577, State()->pointerType);
+            Tuple *handler = Tuple::MakeExcept(0x577, ((TupleType &)State()->pointerType));
             handler->field_3c |= 2;
             *except = handler;
         }

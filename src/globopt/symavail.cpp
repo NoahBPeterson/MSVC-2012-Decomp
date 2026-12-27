@@ -1,4 +1,5 @@
 // Whether a symbol's bit is set in the sparse bit vector of available symbols.
+#include "context.h"
 typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
 
@@ -20,8 +21,6 @@ struct tagSYM {
     unsigned field_20;              // 0x20  (bit index)
 };
 
-extern __declspec(thread) tagBV *tls_de08;          // the symbols that are available
-
 // The node that holds the 64 bits from firstBit on; the list is sorted.
 static __forceinline tagSBV *FindNode(tagBV *bv, unsigned long firstBit)
 {
@@ -39,7 +38,7 @@ unsigned char __fastcall GoptIsSymAvail(tagSYM *sym)
 {
     unsigned bit = sym->field_20;
     if (!sym->field_18) {
-        tagSBV *node = FindNode(tls_de08, bit & ~63);
+        tagSBV *node = FindNode(tlsContext.available, bit & ~63);
         if (node && (BIT_masks[bit & 63] & node->bits))
             return 1;
     }

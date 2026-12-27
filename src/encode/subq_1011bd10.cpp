@@ -2,6 +2,7 @@
 // Gives every instruction, label and function its offset in its segment, and adds the padding for alignment
 // (encode.obj).
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(line)
 
@@ -173,34 +174,6 @@ struct tagMOD {
     unsigned field_394_26 : 6;
 };
 
-// The thread's state starts at offset 8 of its block. The link of this file alone shows offsets in the block, so the
-// block is laid out here.
-struct ThreadState {
-    char field_8[0x850 - 8];
-    tagMOD *compiland;              // 850
-    char field_854[0xca04 - 0x854];
-    DATABUF *buffers;               // ca04
-    char field_ca08[0xdcb0 - 0xca08];
-    int sourceLine;                 // dcb0
-    char field_dcb4[0xdcbc - 0xdcb4];
-    int line;                       // dcbc
-    char field_dcc0[0xdcf4 - 0xdcc0];
-    int field_dcf4;
-    char field_dcf8[0xdd08 - 0xdcf8];
-    int field_dd08;
-    char field_dd0c[0xdd24 - 0xdd0c];
-    tagSYMBOL *function;            // dd24
-    char field_dd28[0x123f4 - 0xdd28];
-    int isManaged;                  // 123f4: the function becomes IL
-    char field_123f8[0x12424 - 0x123f8];
-    int ehClauses;                  // 12424
-};
-struct ThreadBlock {
-    int field_0[2];
-    ThreadState state;
-};
-__declspec(thread) ThreadBlock tls_0;
-
 class SymbolEmission {
 public:
     static AccessControlled<bool, ValidateNoWorkerWrite> DeferSymbolEmission;
@@ -232,7 +205,7 @@ __declspec(noinline) Tuple *Tuple::FindNextInstrSegment(Tuple *t)
 // The line the messages name. The state is read through a pointer here, unlike in the same store of KIND_DATA.
 static __forceinline void SetSourceLine(const tagFUNC *func, int line)
 {
-    ThreadState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     state->sourceLine = line + func->firstLine;
 }
 
@@ -240,16 +213,16 @@ static __forceinline void SetSourceLine(const tagFUNC *func, int line)
 static __forceinline DATABUF *GetBuffer(tagSYMBOL *segment)
 {
     DATABUF *buffer;
-    for (buffer = tls_0.state.buffers; buffer; buffer = buffer->next)
+    for (buffer = tlsContext.tls_ca04; buffer; buffer = buffer->next)
         if (buffer->segment == segment)
             break;
     if (!buffer) {
         buffer = (DATABUF *)g_103e6fb4.value(sizeof(DATABUF));
         buffer->isFixed = 1;
         buffer->segment = segment;
-        buffer->function = tls_0.state.function;
-        buffer->next = tls_0.state.buffers;
-        tls_0.state.buffers = buffer;
+        buffer->function = tlsContext.funcSymbol;
+        buffer->next = tlsContext.tls_ca04;
+        tlsContext.tls_ca04 = buffer;
     }
     return buffer;
 }
@@ -294,7 +267,7 @@ static __forceinline void InsertPadding(Tuple *t, int size, unsigned char flags)
     padding->size = size;
 }
 
-// @ 0x1011bd10 forced 0,1,2,3,4,5,44,6,7,8,9,10,42,43,18,61,62,63,64,90,91,11,12,13,14,15,16,17,107,59,60,78,79,80,81,19,20,100,45,46,82,83,48,49,50,65,66,67,68,69,70,72,73,74,75,76,97,51,52,53,54,56,57,58,99,39,40,86,71,84,85,47,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,92,93,94,77,87,88,89,55,41,98,95,96,101,102,103,104,105,106,21,22/139,140,131,132,133,134,135,136,137,138,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; corder _inProlog$1 < _epilogOpen$1 < _other$1 < _savedOffset$1 < _entry$1; reg t1350 ecx; reg t1328 ecx; reg t1302 eax; counts entry=1000 fill @1=1 @2=100 @33=99 @34=1 @49=0 @50=1 @53=1 @54=30 @61=1 @62=0 @77=1 @78=9 @89=1 @90=0 @177=1 @178=0 @189=1 @190=9 @201=1 @202=3 @213=99 @214=1 @233=1 @234=3 @237=99 @238=1 @241=9 @242=1 @245=1 @246=0 @253=1 @254=0 @269=9 @270=1 @273=9 @274=1 @281=3 @282=1 @289=1 @290=9 @293=1 @294=30 @297=1 @298=3 @301=1 @302=3 @309=1 @310=99 @313=1 @314=9 @325=1 @326=99 @329=1 @330=9 @341=9 @342=1 @345=9 @346=1 @357=1 @358=3 @361=0 @362=1 @373=1 @374=0 @381=9 @382=1 @385=9 @386=1 switch@L24=0:1000,10:100,11:10,12:10,14:200,default:0 switch@L35=0:10,2:10,3:5,4:5,5:30,7:0,10:0,default:0
+// @ 0x1011bd10 forced 0,1,2,3,4,5,44,6,7,8,9,10,42,43,18,61,62,63,64,90,91,11,12,13,14,15,16,17,107,59,60,78,79,80,81,19,20,100,45,46,82,83,48,49,50,65,66,67,68,69,70,72,73,74,75,76,97,51,52,53,54,56,57,58,99,39,40,86,71,84,85,47,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,92,93,94,77,87,88,89,55,41,98,95,96,101,102,103,104,105,106,21,22/139,140,131,132,133,134,135,136,137,138,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; corder _inProlog$1 < _epilogOpen$1 < _other$1 < _savedOffset$1 < _entry$1; reg t1318 ecx; reg t1296 ecx; reg t1270 eax; counts entry=1000 fill @1=1 @2=100 @33=99 @34=1 @49=0 @50=1 @53=1 @54=30 @61=1 @62=0 @77=1 @78=9 @89=1 @90=0 @177=1 @178=0 @189=1 @190=9 @201=1 @202=3 @213=99 @214=1 @233=1 @234=3 @237=99 @238=1 @241=9 @242=1 @245=1 @246=0 @253=1 @254=0 @269=9 @270=1 @273=9 @274=1 @281=3 @282=1 @289=1 @290=9 @293=1 @294=30 @297=1 @298=3 @301=1 @302=3 @309=1 @310=99 @313=1 @314=9 @325=1 @326=99 @329=1 @330=9 @341=9 @342=1 @345=9 @346=1 @357=1 @358=3 @361=0 @362=1 @373=1 @374=0 @381=9 @382=1 @385=9 @386=1 switch@L24=0:1000,10:100,11:10,12:10,14:200,default:0 switch@L35=0:10,2:10,3:5,4:5,5:30,7:0,10:0,default:0
 void EncSetOffsets(tagFUNC *func, unsigned char insert, unsigned char)
 {
     int saved78 = func->field_78;
@@ -323,9 +296,9 @@ void EncSetOffsets(tagFUNC *func, unsigned char insert, unsigned char)
         case 0x0c: case 0x0d: case 0x0e: case 0x0f: case 0x10:
         case 0x11: case 0x12: case 0x13: case 0x14: case 0x15:
         case KIND_DATA:
-            tls_0.state.line = Read_line(t);
+            tlsContext.line = Read_line(t);
             if (Read_line(t))
-                tls_0.state.sourceLine = Read_line(t) + func->firstLine;
+                tlsContext.sourceLine = Read_line(t) + func->firstLine;
             offset += t->size;
             break;
 
@@ -345,13 +318,13 @@ void EncSetOffsets(tagFUNC *func, unsigned char insert, unsigned char)
                 break;
 
             case OPBLOCKSTART:
-                if (insert && (!tls_0.state.field_dcf4 || FWvmSafe) && tls_0.state.compiland->debugBlocks &&
+                if (insert && (!tlsContext.optimizing || FWvmSafe) && tlsContext.module->debugBlocks &&
                     t->lexicalBlock)
                     LexicalBlockAddBlockBinaryLocation(t->lexicalBlock, symbol, offset);
                 break;
 
             case OPBLOCKEND:
-                if (insert && (!tls_0.state.field_dcf4 || FWvmSafe) && tls_0.state.compiland->debugBlocks &&
+                if (insert && (!tlsContext.optimizing || FWvmSafe) && tlsContext.module->debugBlocks &&
                     t->lexicalBlock)
                     LexicalBlockUpdateBlockBinaryLocation(t->lexicalBlock, symbol, offset);
                 break;
@@ -419,23 +392,23 @@ void EncSetOffsets(tagFUNC *func, unsigned char insert, unsigned char)
                 if (SymbolEmission::DeferSymbolEmission) {
                     if (func->flags & FUNC_COMDAT) {
                         out->isComdat = 1;
-                        out->isManaged = tls_0.state.isManaged;
-                        out->field_14_4 = tls_0.state.compiland->field_394_25;
+                        out->isManaged = tlsContext.managed;
+                        out->field_14_4 = tlsContext.module->field_394_25;
                         out->isFree = !func->isPagePacked;
                     }
                 } else {
                     offset = MdmAlignFuncStartForHotPatch(offset, segment, func->ehFlags & FUNC_PAGE_PACKED ? 0 : 1,
-                                                          tls_0.state.isManaged);
+                                                          tlsContext.managed);
                 }
                 if (!(func->flags & FUNC_COMDAT)) {
                     offset += out->size;
-                    offset = MdmAlignFuncStartForHotPatch(offset, segment, 0, tls_0.state.isManaged);
+                    offset = MdmAlignFuncStartForHotPatch(offset, segment, 0, tlsContext.managed);
                 }
                 inProlog = 1;
             }
             if (!SymbolEmission::DeferSymbolEmission || func->isPagePacked)
                 entry->position = offset;
-            if (tls_0.state.isManaged)
+            if (tlsContext.managed)
                 offset += 0xc;
             break;
         }
@@ -455,7 +428,7 @@ void EncSetOffsets(tagFUNC *func, unsigned char insert, unsigned char)
             }
             out->size = InBuffer(offset, segment);
             func->length = offset - symbol->position;
-            if (tls_0.state.isManaged)
+            if (tlsContext.managed)
                 func->length -= 0xc;
             if (epilogOpen)
                 symbol->epilogStart = func->length;
@@ -463,8 +436,8 @@ void EncSetOffsets(tagFUNC *func, unsigned char insert, unsigned char)
 
         case KIND_LABEL: {
             int labelKind = t->label->labelKind;
-            if (IsAligned(t->label) && !IsUnaligned(t->label) && !tls_0.state.isManaged && tls_0.state.field_dd08 &&
-                tls_0.state.field_dcf4 && !FWvmSafe && offset % 16 > 0 && AlignmentWins(t, offset % 16) &&
+            if (IsAligned(t->label) && !IsUnaligned(t->label) && !tlsContext.managed && tlsContext.favorSpeed &&
+                tlsContext.optimizing && !FWvmSafe && offset % 16 > 0 && AlignmentWins(t, offset % 16) &&
                 segment == symbol->segment) {
                 int pad = -offset & 0xf;
                 if (pad) {
@@ -492,13 +465,13 @@ void EncSetOffsets(tagFUNC *func, unsigned char insert, unsigned char)
     }
 
     out->size = InBuffer(offset, segment);
-    tls_0.state.sourceLine = 0;
-    if (tls_0.state.isManaged && (func->ehFlags & FUNC_EH)) {
+    tlsContext.sourceLine = 0;
+    if (tlsContext.managed && (func->ehFlags & FUNC_EH)) {
         // The table of the exception clauses follows the code, aligned to 4.
         out = CoffGetDataBuffer(func->symbol->segment, 0);
         int end = func->symbol->segment->position + out->size;
         end += (4 - end % 4) % 4;
-        out->size = end + tls_0.state.ehClauses * 24 + 4;
+        out->size = end + tlsContext.tls_12424 * 24 + 4;
     }
     func->field_74 = saved74;
     func->field_78 = saved78;

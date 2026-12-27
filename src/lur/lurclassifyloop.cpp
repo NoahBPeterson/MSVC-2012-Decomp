@@ -1,4 +1,5 @@
 // Sorts a loop into the class that says how it may be unrolled.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -100,8 +101,6 @@ void LurSecondaryIvPositions(tagLOOP *);
 int LurMultipleExits(tagLOOP *);
 int LurReductionsPresent(tagLOOP *);
 int LurNothingToRename(tagLOOP *);
-struct TLSBLOCK { char field_0[0xef98]; int reductions; };
-extern __declspec(thread) TLSBLOCK tls_0;
 // @ 0x10088700 forced 0,2,4,5,6,7,8,9,10,11,12,14,15,19,16,18,1,17,13,3
 lurClassTag LurClassifyLoop(tagLOOP *loop, __int64 *step)
 {
@@ -119,7 +118,7 @@ lurClassTag LurClassifyLoop(tagLOOP *loop, __int64 *step)
                 if (test && branch->prev == test && LurLinearTest(loop, test, step)) {
                     LurObtainSecondaryIvs(loop);
                     LurSecondaryIvPositions(loop);
-                    if (!LurMultipleExits(loop) && tls_0.reductions && LurReductionsPresent(loop))
+                    if (!LurMultipleExits(loop) && tlsContext.tls_ef98 && LurReductionsPresent(loop))
                         return LUR_4;
                     return LUR_DO;
                 }

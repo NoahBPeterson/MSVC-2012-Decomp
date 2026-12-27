@@ -1,32 +1,31 @@
-struct PrevLine {
+#include "context.h"
+struct tagSYMBOL {
     unsigned long line;
-    PrevLine *next;
+    tagSYMBOL *next;
 };
 
-extern __declspec(thread) PrevLine *volatile tls_987c;
-extern __declspec(thread) PrevLine *tls_9880;
 char *__fastcall getmem(unsigned, unsigned);
 
 // @ 0x101ce470 exact
 void __fastcall LiAddLineNum(unsigned long line)
 {
-    if (!tls_987c || tls_987c->line > line) {
-        PrevLine *entry = reinterpret_cast<PrevLine *>(getmem(sizeof(PrevLine), 8));
+    if (!((tagSYMBOL * volatile&)tlsContext.firstLine) || ((tagSYMBOL * volatile&)tlsContext.firstLine)->line > line) {
+        tagSYMBOL *entry = reinterpret_cast<tagSYMBOL *>(getmem(sizeof(tagSYMBOL), 8));
         entry->line = line;
-        entry->next = tls_987c;
-        tls_9880 = entry;
-        tls_987c = entry;
+        entry->next = ((tagSYMBOL * volatile&)tlsContext.firstLine);
+        tlsContext.curLine = entry;
+        ((tagSYMBOL * volatile&)tlsContext.firstLine) = entry;
     } else {
-        if (tls_9880->line > line)
-            tls_9880 = tls_987c;
-        while (tls_9880->next && tls_9880->next->line <= line)
-            tls_9880 = tls_9880->next;
-        if (tls_9880->line != line) {
-            PrevLine *entry = reinterpret_cast<PrevLine *>(getmem(sizeof(PrevLine), 8));
+        if (tlsContext.curLine->line > line)
+            tlsContext.curLine = ((tagSYMBOL * volatile&)tlsContext.firstLine);
+        while (tlsContext.curLine->next && tlsContext.curLine->next->line <= line)
+            tlsContext.curLine = tlsContext.curLine->next;
+        if (tlsContext.curLine->line != line) {
+            tagSYMBOL *entry = reinterpret_cast<tagSYMBOL *>(getmem(sizeof(tagSYMBOL), 8));
             entry->line = line;
-            entry->next = tls_9880->next;
-            tls_9880->next = entry;
-            tls_9880 = entry;
+            entry->next = tlsContext.curLine->next;
+            tlsContext.curLine->next = entry;
+            tlsContext.curLine = entry;
         }
     }
 }

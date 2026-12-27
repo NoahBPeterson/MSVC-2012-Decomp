@@ -1,5 +1,6 @@
 // Choose the opcode of the move (or lea) that brings an operand into a register.
 #include "accessors.h"
+#include "context.h"
 
 class TupleType {
 public:
@@ -42,28 +43,22 @@ public:
     operator T() const { return value; }
 };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
-extern __declspec(thread) int tls_dcf4;
 
 unsigned long LoMoveOpcode(TupleType type);
 unsigned long LoUnalignedMoveOpcode(TupleType type);
 
 extern const int Vex_Opcodes[];
 
-struct MachineOptions {
+struct tagMOD {
     char field_0[0x364];
     unsigned char useVex;          // 0x364
 };
-struct ThreadState {
-    char field_0[0x848];
-    MachineOptions *options;       // 0x850 of the thread's block
-};
-extern __declspec(thread) ThreadState tls_8;
 
 static __forceinline unsigned long MapVex(unsigned long op)
 {
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    if (state->options->useVex)
+    if (state->module->useVex)
         op = Vex_Opcodes[op];
     return op;
 }
@@ -142,7 +137,7 @@ unsigned long LoMOVorLEA(Tuple *t)
     TupleType type = t->type;
     unsigned char alignment;
     if (Read_kind(t) == 6) {
-        if (!tls_dcf4 || FWvmSafe)
+        if (!tlsContext.optimizing || FWvmSafe)
             return LoUnalignedMoveOpcode(type);
         alignment = t->alignment;
     } else if (Read_kind(t) == 2) {

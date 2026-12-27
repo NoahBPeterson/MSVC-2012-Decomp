@@ -1,6 +1,7 @@
 // Whether anything in a loop interferes with a block move that is to replace an initialising assignment (globlopt.obj).
 
 #include "accessors.h"
+#include "context.h"
 
 // Something recorded about a symbol. Only its operation is read here.
 struct SymRecord {
@@ -43,8 +44,6 @@ struct tagLOOP {
 
 int ItfPartialInterf(Tuple *a, Tuple *b);
 
-extern __declspec(thread) unsigned char tls_ec7c;   // a mode of the interference test, off while the loop is walked
-
 static __forceinline int IsSymOrReg(Tuple *t)
 {
     int mask = (1 << t->kind) & 6;
@@ -57,8 +56,8 @@ static __forceinline int IsSymOrReg(Tuple *t)
 unsigned char LoptCheckBlockMoveInitInterf(Tuple *dst, Tuple *src, Tuple *init, tagLOOP *loop, unsigned char *needsMode)
 {
     unsigned char interferes = 0;
-    unsigned char saved = tls_ec7c;
-    tls_ec7c = 0;
+    unsigned char saved = tlsContext.compareFields;
+    tlsContext.compareFields = 0;
     if (!src) {
         for (tagBLOCK *block = loop->first, *end = loop->last->next; block != end; block = block->next) {
             for (Tuple *t = block->first->next; t != block->last; t = t->next) {
@@ -95,12 +94,12 @@ unsigned char LoptCheckBlockMoveInitInterf(Tuple *dst, Tuple *src, Tuple *init, 
                     if (src == op && op->kind == 6) {
                         if (ItfPartialInterf(dst, op))
                             *needsMode = 1;
-                        tls_ec7c = saved;
+                        tlsContext.compareFields = saved;
                         if (ItfPartialInterf(dst, op)) {
                             interferes = 1;
                             break;
                         }
-                        tls_ec7c = 0;
+                        tlsContext.compareFields = 0;
                     } else if (ItfPartialInterf(dst, op)) {
                         interferes = 1;
                         break;
@@ -128,6 +127,6 @@ unsigned char LoptCheckBlockMoveInitInterf(Tuple *dst, Tuple *src, Tuple *init, 
                 break;
         }
     }
-    tls_ec7c = saved;
+    tlsContext.compareFields = saved;
     return interferes;
 }

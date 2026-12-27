@@ -6,6 +6,7 @@
 // members that overlap at different offsets.
 
 #include "accessors.h"
+#include "context.h"
 
 enum tagMEMPOOL { POOL_LOPT = 9 };
 typedef unsigned __int64 BitWord;
@@ -97,19 +98,9 @@ struct tagBV {
     unsigned char pool;             // 0x04
 };
 
-// The optimizer's part of the thread's state, 8 bytes behind its start.
-struct LoptState {
-    char field_0[0xdd94];
-    tagBV *notInduction;            // 0xdd94: variables known not to be induction variables
-    tagBV *notPropagated;           // 0xdd98: variables that cannot be copy-propagated
-    char field_dd9c[0x18];
-    tagBV *referenced;              // 0xddb4: symbols referenced by the loop
-};
-struct ThreadState { char field_0[8]; LoptState lopt; };
-__declspec(thread) ThreadState tls_0;
-static __forceinline LoptState *State()
+static __forceinline CContext *State()
 {
-    LoptState *state = &tls_0.lopt;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -207,7 +198,7 @@ template<int At> static __forceinline void MarkPas(tagPAS *pas)
             s = pas->sym;
         }
         for (tagSYM *m = s->base; m; m = m->equivNext)
-            SetBit<At>(State()->notInduction, m->key);
+            SetBit<At>(State()->tls_dd9c, m->key);
         pas = pas->next;
         if (!pas && outer) {
             pas = outer->next;
@@ -216,7 +207,7 @@ template<int At> static __forceinline void MarkPas(tagPAS *pas)
     }
 }
 
-// @ 0x100d2990 forced 0,1,2,3,4,5,56,114,115,116,117,118,132,119,131,120,25,26,27,42,43,44,45,46,47,106,107,48,50,91,52,53,54,28,29,32,33,37,38,39,40,41,61,62,63,64,65,66,67,68,58,59,60,110,111,112,113,51,6,7,8,11,12,13,14,15,16,18,17,19,20,21,22,134,135,24~,9,10,69,70,71,122,74,75,79,80,81,82,83,93,84,92,85,86,87,88,89,90~,76,78,94,95,96,57,72,73,23,34,36,55,108,109,123,124,125,126,127,128,129,130,97,100,101,102,103,104,105,98,99,121,133,30,31,35,77,49; counts entry=1000 fill L10#1=1000/7861 L11#1=661/7201 L11#2=7083/118 L14#1=7083/8249 L16#1=1237/7012 L18#1=37/1200 L21#1=11/26 L21#2=3/23 L24#1=23/1 L32#1=7083/6378 L34#1=957/5421 L35#1=2168/3253 L44#1=928/29 L46#1=11/917 L57#1=5859/1224 L57#2=20/1205 L57#3=1185/19 L67#1=7083/290 L68#1=289/248 L69#1=2/246 L77#1=2833/4250 L88#1=1000/12492 L91#1=12492/13491 L93#1=8095/5397 L93#2=5149/248 L93#3=7914/429 L93#5=7920/80 L96#1=70/10 L99#1=10/323; reg t1687 edx; reg t1677 edx; reg t1686 edx; reg s1876 eax; lines docs/forced/100d2990.txt
+// @ 0x100d2990 forced 0,1,2,3,4,5,56,114,115,116,117,118,132,119,131,120,25,26,27,42,43,44,45,46,47,106,107,48,50,91,52,53,54,28,29,32,33,37,38,39,40,41,61,62,63,64,65,66,67,68,58,59,60,110,111,112,113,51,6,7,8,11,12,13,14,15,16,18,17,19,20,21,22,134,135,24~,9,10,69,70,71,122,74,75,79,80,81,82,83,93,84,92,85,86,87,88,89,90~,76,78,94,95,96,57,72,73,23,34,36,55,108,109,123,124,125,126,127,128,129,130,97,100,101,102,103,104,105,98,99,121,133,30,31,35,77,49; counts entry=1000 fill L10#1=1000/7861 L11#1=661/7201 L11#2=7083/118 L14#1=7083/8249 L16#1=1237/7012 L18#1=37/1200 L21#1=11/26 L21#2=3/23 L24#1=23/1 L32#1=7083/6378 L34#1=957/5421 L35#1=2168/3253 L44#1=928/29 L46#1=11/917 L57#1=5859/1224 L57#2=20/1205 L57#3=1185/19 L67#1=7083/290 L68#1=289/248 L69#1=2/246 L77#1=2833/4250 L88#1=1000/12492 L91#1=12492/13491 L93#1=8095/5397 L93#2=5149/248 L93#3=7914/429 L93#5=7920/80 L96#1=70/10 L99#1=10/323; reg t1655 edx; reg t1645 edx; reg t1654 edx; reg s1844 eax; lines docs/forced/100d2990.txt
 void __fastcall LoptFindNonInductionVariables(tagLOOP *loop)
 {
     union {                         // one stack slot, first for the loop, then for the walk after it
@@ -240,9 +231,9 @@ void __fastcall LoptFindNonInductionVariables(tagLOOP *loop)
                 } else {
                     if (KindIn(use, 6) && !use->sym->field_18) {
                         unsigned k = use->sym->key;
-                        SetBit<0>(State()->referenced, k);
+                        SetBit<0>(State()->tls_ddbc, k);
                         if (Tuple::QuerySideEffectHelper(use, 1))
-                            SbvSetBit(State()->notInduction, k);
+                            SbvSetBit(State()->tls_dd9c, k);
                     }
                     continue;
                 }
@@ -256,9 +247,9 @@ void __fastcall LoptFindNonInductionVariables(tagLOOP *loop)
                         unsigned k = def->sym->key;
                         SetBit<1>(seen, k);
                         if (Tuple::QuerySideEffectDst(def))
-                            SbvSetBit(State()->notInduction, k);
+                            SbvSetBit(State()->tls_dd9c, k);
                         if (nested)
-                            SbvSetBit(State()->notInduction, k);
+                            SbvSetBit(State()->tls_dd9c, k);
                     }
                     continue;
                 } else if (def->kind == 6) {
@@ -288,38 +279,38 @@ void __fastcall LoptFindNonInductionVariables(tagLOOP *loop)
                 for (tagSYM *m = s->base; m; m = m->equivNext) {
                     if (m == s || SymOverlap<0>(m, s)) {
                         unsigned key = m->key;
-                        SbvSetBit(State()->notInduction, key);
-                        SbvSetBit(State()->notPropagated, key);
+                        SbvSetBit(State()->tls_dd9c, key);
+                        SbvSetBit(State()->cantCopyProp, key);
                     }
                 }
             }
 
             if (t->kind == 0x10) {   // ?: the two value operands
                 if (Kind(Read_next(t->src)) == 2)
-                    SbvSetBit(State()->notInduction, VariableOf(Read_next(t->src))->key);
+                    SbvSetBit(State()->tls_dd9c, VariableOf(Read_next(t->src))->key);
                 // The original reaches the set without the pointer to the state in this one place.
                 if (Kind(Read_next(t->src->next)) == 2)
-                    SbvSetBit(tls_0.lopt.notInduction, VariableOf(Read_next(t->src->next))->key);
+                    SbvSetBit(tlsContext.tls_dd9c, VariableOf(Read_next(t->src->next))->key);
             }
         }
     }
 
     // Referenced user variables whose class members overlap at other offsets.
-    for (unsigned k = SbvNextEx(State()->referenced, &it); k != (unsigned)-1; k = SbvNextEx(0, &it)) {
+    for (unsigned k = SbvNextEx(State()->tls_ddbc, &it); k != (unsigned)-1; k = SbvNextEx(0, &it)) {
         tagSYM *s = SymKeyToSym(k);
         tagSYM *base = s->base;
         for (tagSYM *m = base; m; m = m->equivNext) {
-            if ((SbvTestBit(State()->referenced, m->key) || SbvTestBit(seen, m->key))
+            if ((SbvTestBit(State()->tls_ddbc, m->key) || SbvTestBit(seen, m->key))
                 && (s == m || SymOverlap<1>(s, m)) && s->offset != m->offset) {
-                SbvSetBit(State()->notInduction, k);
-                SbvSetBit(State()->notPropagated, k);
+                SbvSetBit(State()->tls_dd9c, k);
+                SbvSetBit(State()->cantCopyProp, k);
                 if (m->type.CanEnreg()) {
-                    SbvSetBit(State()->notInduction, m->key);
-                    SbvSetBit(State()->notPropagated, m->key);
+                    SbvSetBit(State()->tls_dd9c, m->key);
+                    SbvSetBit(State()->cantCopyProp, m->key);
                     for (tagSYM *n = base; n; n = n->equivNext) {
                         if ((m == n || SymOverlap<2>(m, n)) && n->type.CanEnreg()) {
-                            SbvSetBit(State()->notInduction, n->key);
-                            SbvSetBit(State()->notPropagated, n->key);
+                            SbvSetBit(State()->tls_dd9c, n->key);
+                            SbvSetBit(State()->cantCopyProp, n->key);
                         }
                     }
                 }

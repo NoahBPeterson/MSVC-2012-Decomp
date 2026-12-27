@@ -2,6 +2,7 @@
 // pool layout as bitvect/storage.h. Local helpers mirror the inlined operations.
 // ComputeReachingDefs is in computereachingdefs.cpp.
 #include "internal.h"
+#include "context.h"
 
 #pragma pack(push, 4)
 struct tagSBV {
@@ -20,7 +21,6 @@ struct VectorPools {
     tagSBV *last[47];
     tagBV *vectors[47];
 };
-extern __declspec(thread) VectorPools tls_450;
 extern const unsigned __int64 BIT_masks[];
 
 char *__fastcall getmem(unsigned, unsigned);
@@ -30,9 +30,9 @@ void __fastcall SbvAnd(tagBV *, tagBV *);
 
 static __forceinline tagBV *NewSet(int pool)
 {
-    tagBV *bv = tls_450.vectors[pool];
+    tagBV *bv = (*(VectorPools *)tlsContext.firstFreeNode).vectors[pool];
     if (bv) {
-        tls_450.vectors[pool] = bv->nextFree;
+        (*(VectorPools *)tlsContext.firstFreeNode).vectors[pool] = bv->nextFree;
         bv->head = 0;
     } else {
         bv = (tagBV *)getmem(pool, sizeof(tagBV));
@@ -44,19 +44,19 @@ static __forceinline tagBV *NewSet(int pool)
 static __forceinline tagSBV *TakeNode(tagBV *bv)
 {
     int pool = bv->pool;
-    tagSBV *node = tls_450.first[pool];
+    tagSBV *node = (*(VectorPools *)tlsContext.firstFreeNode).first[pool];
     if (node) {
-        tls_450.first[pool] = node->next;
+        (*(VectorPools *)tlsContext.firstFreeNode).first[pool] = node->next;
     } else {
         node = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
         tagSBV *item = node + 1;
         tagSBV *end = node + 9;
-        tls_450.first[pool] = item;
+        (*(VectorPools *)tlsContext.firstFreeNode).first[pool] = item;
         while (item < end) {
             item->next = item + 1;
             ++item;
         }
-        tls_450.last[pool] = end;
+        (*(VectorPools *)tlsContext.firstFreeNode).last[pool] = end;
         end->next = 0;
     }
     node->firstBit = 0;
@@ -69,13 +69,13 @@ static __forceinline void EmptySet(tagBV *bv)
 {
     if (bv->head) {
         int pool = bv->pool;
-        if (tls_450.first[pool])
-            tls_450.last[pool]->next = bv->head;
+        if ((*(VectorPools *)tlsContext.firstFreeNode).first[pool])
+            (*(VectorPools *)tlsContext.firstFreeNode).last[pool]->next = bv->head;
         else
-            tls_450.first[pool] = bv->head;
+            (*(VectorPools *)tlsContext.firstFreeNode).first[pool] = bv->head;
         for (tagSBV *node = bv->head; node; node = node->next) {
             if (!node->next) {
-                tls_450.last[pool] = node;
+                (*(VectorPools *)tlsContext.firstFreeNode).last[pool] = node;
                 break;
             }
         }
@@ -140,8 +140,8 @@ tagBV *__fastcall SymReachingDefs(tagSYM *sym, tagBV *reaching)
             SbvOr(result, defs);
             EmptySet(defs);
             int pool = defs->pool;
-            defs->nextFree = tls_450.vectors[pool];
-            tls_450.vectors[pool] = defs;
+            defs->nextFree = (*(VectorPools *)tlsContext.firstFreeNode).vectors[pool];
+            (*(VectorPools *)tlsContext.firstFreeNode).vectors[pool] = defs;
         }
     }
     return result;

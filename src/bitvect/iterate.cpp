@@ -1,6 +1,7 @@
 #include "storage.h"
 #include <intrin.h>
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(head)
 CHECKED_READ(firstBit)
@@ -27,13 +28,7 @@ union ScanWord {
     struct { unsigned long low, high; } halves;
 };
 #pragma pack(push, 4)
-struct ThreadState {
-    char pad_0[0xb9b4];
-    tagSBV *node;
-    ScanWord remaining;
-};
 #pragma pack(pop)
-extern __declspec(thread) ThreadState tls_0;
 
 static __forceinline unsigned long nextSetPos(BitWord bits)
 {
@@ -94,16 +89,16 @@ unsigned long SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos)
 }
 
 // The accessors keep each read of the node apart; the test for null compares with the register that holds zero.
-static __forceinline tagSBV *NodeOf(ThreadState *state)
+static __forceinline tagSBV *NodeOf(CContext *state)
 {
-    tagSBV *node = state->node;
+    tagSBV *node = state->tls_b9b4;
     __assume(state != 0);
     return node;
 }
-static __forceinline bool HasNode(ThreadState *state)
+static __forceinline bool HasNode(CContext *state)
 {
     __assume(state != 0);
-    return state->node != 0;
+    return state->tls_b9b4 != 0;
 }
 
 // Read the upper half only if the lower one is zero.
@@ -111,24 +106,24 @@ static __forceinline bool HasNode(ThreadState *state)
 unsigned long SbvNext(tagBV *bv)
 {
     if (bv) {
-        tls_0.node = bv->head;
-        if (HasNode(&tls_0))
-            tls_0.remaining.bits = NodeOf(&tls_0)->bits;
+        tlsContext.tls_b9b4 = bv->head;
+        if (HasNode(&tlsContext))
+            (*(ScanWord *)tlsContext.tls_b9b8).bits = NodeOf(&tlsContext)->bits;
         else
-            tls_0.remaining.bits = 0;
-    } else if (!tls_0.remaining.bits) {
-        if (!tls_0.node)
+            (*(ScanWord *)tlsContext.tls_b9b8).bits = 0;
+    } else if (!(*(ScanWord *)tlsContext.tls_b9b8).bits) {
+        if (!tlsContext.tls_b9b4)
             return ~0UL;
         _ReadWriteBarrier();
-        tls_0.node = tls_0.node->next;
-        if (!NodeOf(&tls_0))
+        tlsContext.tls_b9b4 = tlsContext.tls_b9b4->next;
+        if (!NodeOf(&tlsContext))
             return ~0UL;
-        tls_0.remaining.bits = NodeOf(&tls_0)->bits;
+        (*(ScanWord *)tlsContext.tls_b9b8).bits = NodeOf(&tlsContext)->bits;
     }
-    unsigned long word = tls_0.remaining.halves.low;
+    unsigned long word = (*(ScanWord *)tlsContext.tls_b9b8).halves.low;
     unsigned long bit = 0;
     if (!word) {
-        word = tls_0.remaining.halves.high;
+        word = (*(ScanWord *)tlsContext.tls_b9b8).halves.high;
         bit = 32;
     }
     unsigned long offset;
@@ -137,8 +132,8 @@ unsigned long SbvNext(tagBV *bv)
     else
         bit = ~0UL;
     if (bit != ~0UL) {
-        bit += Read_firstBit(tls_0.node);
-        tls_0.remaining.bits &= BIT_clear_masks[bit & 63];
+        bit += Read_firstBit(tlsContext.tls_b9b4);
+        (*(ScanWord *)tlsContext.tls_b9b8).bits &= BIT_clear_masks[bit & 63];
     }
     return bit;
 }

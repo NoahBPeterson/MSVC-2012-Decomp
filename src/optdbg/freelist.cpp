@@ -1,6 +1,5 @@
 #include "fleet/optdbg_s039.h"
-
-extern __declspec(thread) char tls_6a0[];
+#include "context.h"
 
 namespace CPPCollectionClasses {
 
@@ -8,7 +7,7 @@ namespace CPPCollectionClasses {
 PooledMemoryAllocatorFreelist *PooledMemoryAllocator<8>::GetFreeListInstance(tagMEMPOOL pool)
 {
     (void)pool;
-    return (PooledMemoryAllocatorFreelist *)tls_6a0;
+    return (PooledMemoryAllocatorFreelist *)((char *)&tlsContext.freeList6a0);
 }
 
 } // namespace CPPCollectionClasses

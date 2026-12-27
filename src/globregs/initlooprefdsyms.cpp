@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Finds the symbols no block of each loop uses, and lists the loops with an indexed switch over such a symbol.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -103,11 +104,6 @@ struct tagLOOP {
     char field_3c[0x10];
     unsigned char flags;
 };
-struct GRGSTATE {
-    char field_0[0xdf24];
-    tagLOOP *loops;
-};
-__declspec(thread) GRGSTATE tls_0;
 tagBV *BvAllocPbv(tagMEMPOOL pool);
 void SbvFree(tagBV *bv);
 void SbvSetAll(tagBV *bv, unsigned long count);
@@ -172,8 +168,8 @@ void InitLoopRefdSyms(tagLOOP *loop, unsigned long count)
                     }
                 }
                 if (t != last) {
-                    loop->link = tls_0.loops;
-                    tls_0.loops = loop;
+                    loop->link = tlsContext.loops;
+                    tlsContext.loops = loop;
                 }
             }
         }

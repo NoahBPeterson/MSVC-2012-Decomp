@@ -1,4 +1,5 @@
 // Whether a physical register can be used at a lifetime's end point.
+#include "context.h"
 
 // A block as read here: bit 0 of flags at 0xd, the instruction list at 0x34.
 struct tagBLOCK {
@@ -21,19 +22,13 @@ public:
 
 int NColPhysregInOprList(Tuple *t, unsigned block, tagSYM *sym);
 
-struct ThreadState {
-    char pad[0xf64c];
-    tagBLOCK **f654;                                // 0xf654 = 8 + 0xf64c
-};
-extern __declspec(thread) ThreadState tls_8;
-
 // Reached through the address of the thread's state, which the assumption keeps in a register of its own
 // (docs/codegen.md, "Thread-local state").
 static __forceinline tagBLOCK **&State_f654()
 {
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->f654;
+    return ((tagBLOCK **&)state->tuples);
 }
 
 // @ 0x101925c0 forced 0,1,2,4,5,3

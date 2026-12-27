@@ -1,5 +1,6 @@
 // SSA peepholes: late pattern rewrites.
 #include "tuple.h"
+#include "context.h"
 
 // @ 0x10112630 forced 0,1,2,4,5,3
 void SsaMarkIndirPhi(Tuple *phi, Tuple *operand)
@@ -69,12 +70,10 @@ struct tagBLOCK;
 
 int SsaOptHshRegOrUnaliasedSym(tagSYM *sym);
 
-extern __declspec(thread) SsaKillObject **tls_11464;   // kill objects by symbol hash
-
 // @ 0x101e5f90 forced frame align pad
 void SsaOptKillRegSetElement(tagSYM *sym, Tuple *t1, Tuple *t2, tagBLOCK *block)
 {
-    SsaKillObject *obj = tls_11464[SsaOptHshRegOrUnaliasedSym(sym)];
+    SsaKillObject *obj = ((SsaKillObject **&)tlsContext.killsBySymbol)[SsaOptHshRegOrUnaliasedSym(sym)];
     if (obj)
         obj->state = 3;
 }
@@ -91,13 +90,6 @@ Tuple *SsaObtainTosAndOperandsForPhi(Tuple *t, tagOPTRENAME **out);
 
 int SsaOptHshLeaf(Tuple *t);
 tagOPTRENAME *SsaOptTos(int hash, Tuple *t);
-
-extern __declspec(thread) void **tls_11460;
-extern __declspec(thread) char **tls_11468;
-extern __declspec(thread) int tls_11498;
-extern __declspec(thread) void **tls_11490;
-extern __declspec(thread) int tls_114a0;
-extern __declspec(thread) int tls_114b8;
 
 // @ 0x101e60a0 exact
 void SsaOptRenamePhiArg(Tuple *t, int n)
@@ -124,9 +116,9 @@ Tuple *SsaObtainTosAndOperandsForPhi(Tuple *phi, tagOPTRENAME **out)
     if (src->kind == 7) {
         int idx = src->field_28;
         if (phi->flags & 8)
-            *out = (tagOPTRENAME *)tls_11460[idx];
+            *out = (tagOPTRENAME *)((void **&)tlsContext.stacks)[idx];
         else
-            *out = (tagOPTRENAME *)tls_11468[idx];
+            *out = (tagOPTRENAME *)((char **&)tlsContext.tls_11468)[idx];
     } else {
         *out = SsaOptTos(SsaOptHshLeaf(src), src);
     }
@@ -158,7 +150,6 @@ void SsaOptRenameOperation(Tuple *t, tagBLOCK *block)
     SsaThreadKillActions(t, renamed, 1);
 }
 
-extern __declspec(thread) tagSYM **tls_11488;
 int SsaGoptDeriveRvalDefNo(Tuple *t);
 
 // @ 0x101e57b0 forced shrinkwrap off
@@ -169,7 +160,7 @@ void SsaGoptRenameOperation(Tuple *t, tagBLOCK *block)
     if (!(t->field_14 & ~3u))
         return;
     int defno = SsaGoptDeriveRvalDefNo(t);
-    tagSYM *sym = tls_11488[defno];
+    tagSYM *sym = ((tagSYM **&)tlsContext.definitionHash)[defno];
     int hash = (int)sym;
     tagOPTRENAME *def = SsaOptTos(hash, t);
     if (def && def->state != 3) {
@@ -184,34 +175,25 @@ void SsaGoptRenameOperation(Tuple *t, tagBLOCK *block)
 char *__fastcall getmem(unsigned pool, unsigned size);
 extern "C" void *__cdecl memcpy(void *dst, const void *src, unsigned n);
 
-// The thread block slots used below, reached from the block start (`tls_0`).
-struct SsaTls {
-    char pad_11460[0x11460];
-    void **table1;                                    // 0x11460
-    SsaKillObject **killObjects;                      // 0x11464
-    char **table2;                                    // 0x11468
-    char pad_11498[0x11498 - 0x1146c];
-    int limit;                                        // 0x11498
-};
-extern __declspec(thread) SsaTls tls_0;
+// The thread block slots used below, reached from the block start (`tlsContext`).
 
 // @ 0x101e5830 exact
 void SsaIncreaseCurrentVarLimit()
 {
-    int newLimit = tls_0.limit * 2;
-    if (tls_0.table1) {
-        void **old = tls_0.table1;
+    int newLimit = tlsContext.tls_11498 * 2;
+    if (((void **&)tlsContext.stacks)) {
+        void **old = ((void **&)tlsContext.stacks);
         void **arr = (void **)getmem(0x18, newLimit * 4);
-        tls_0.table1 = arr;
-        memcpy(arr, old, tls_0.limit * 4);
+        ((void **&)tlsContext.stacks) = arr;
+        memcpy(arr, old, tlsContext.tls_11498 * 4);
     }
-    if (tls_0.table2) {
-        char **old = tls_0.table2;
+    if (((char **&)tlsContext.tls_11468)) {
+        char **old = ((char **&)tlsContext.tls_11468);
         char **arr = (char **)getmem(0x18, newLimit * 4);
-        tls_0.table2 = arr;
-        memcpy(arr, old, tls_0.limit * 4);
+        ((char **&)tlsContext.tls_11468) = arr;
+        memcpy(arr, old, tlsContext.tls_11498 * 4);
     }
-    tls_0.limit = newLimit;
+    tlsContext.tls_11498 = newLimit;
 }
 
 struct tagSYM {
@@ -246,13 +228,13 @@ tagSYM *SsaOptUnaliasedScalarSym(Tuple *t);
 void SsaKillCurrentUnaliasedScalars(Tuple *t)
 {
     int hash = SsaOptHshLeaf(t);
-    SsaKillObject *obj = tls_0.killObjects[hash];
+    SsaKillObject *obj = ((SsaKillObject **&)tlsContext.killsBySymbol)[hash];
     if (obj && obj->child)
         SsaOptKillWith(obj->child);
     ScalarList *p = (ScalarList *)SsaOptUnaliasedScalarSym(t)->field_c;
     while (p) {
         int h2 = SsaOptHshLeaf(t);
-        SsaKillObject *obj2 = tls_0.killObjects[h2];
+        SsaKillObject *obj2 = ((SsaKillObject **&)tlsContext.killsBySymbol)[h2];
         if (obj2 && ItfPartialInterf((Tuple *)obj->field_4[1], (Tuple *)obj2->field_4[1]))
             SsaOptKillWith(obj2->child);
         p = p->field_10;
@@ -271,10 +253,10 @@ int SsaOptHshRegOrUnaliasedSym(tagSYM *sym)
     void **pfield = &sym->field_c;
     tagSYM *field_c = (tagSYM *)*pfield;
     unsigned bucket = field_c->field_20 % 0xd3;
-    HshEntry *p = (HshEntry *)tls_11490[bucket];
+    HshEntry *p = (HshEntry *)((void **&)tlsContext.tls_11490)[bucket];
     while (p) {
         tagSYM *k = (tagSYM *)p->field_8;
-        if (tls_114b8) {
+        if (tlsContext.renamesParts) {
             if (field_c->field_20 == k->field_20 && ((tagSYM *)*pfield)->kind == k->kind)
                 return p->field_4;
         } else {
@@ -284,18 +266,17 @@ int SsaOptHshRegOrUnaliasedSym(tagSYM *sym)
         p = p->field_0;
     }
     HshEntry *n = (HshEntry *)getmem(0x17, 0xc);
-    tls_114a0++;
-    n->field_4 = tls_114a0;
-    n->field_8 = tls_114b8 ? *pfield : (void *)sym;
-    n->field_0 = (HshEntry *)tls_11490[bucket];
-    tls_11490[bucket] = n;
-    return tls_114a0;
+    tlsContext.lastSymbol++;
+    n->field_4 = tlsContext.lastSymbol;
+    n->field_8 = tlsContext.renamesParts ? *pfield : (void *)sym;
+    n->field_0 = (HshEntry *)((void **&)tlsContext.tls_11490)[bucket];
+    ((void **&)tlsContext.tls_11490)[bucket] = n;
+    return tlsContext.lastSymbol;
 }
 
 struct tagSBVNEXTPOS { int field_0, field_4, field_8; };
 struct tagBV { int field_0[9]; };
 unsigned long SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos);
-extern __declspec(thread) char *tls_113f4;
 
 // @ 0x101e5ff0 forced conv ?SsaOptKillRegSetElement@@YIXPAUtagSYM@@PAVTuple@@1PAUtagBLOCK@@@Z dead=1,2,3; frame align pad
 void SsaOptKillWithRegSet(Tuple *t1, Tuple *t2, tagBLOCK *block)
@@ -304,7 +285,7 @@ void SsaOptKillWithRegSet(Tuple *t1, Tuple *t2, tagBLOCK *block)
     tagSBVNEXTPOS pos;
     unsigned long idx = SbvNextEx(bv, &pos);
     while (idx != -1) {
-        tagSYM *sym = (tagSYM *)(tls_113f4 + idx * 100);
+        tagSYM *sym = (tagSYM *)(((char *&)tlsContext.registers) + idx * 100);
         SsaOptKillRegSetElement(sym, t1, t2, block);
         idx = SbvNextEx(0, &pos);
     }
@@ -332,26 +313,23 @@ struct SsaHashNode {
     Tuple *tuple;                                     // 0x8
 };
 
-extern __declspec(thread) SsaHashNode **tls_11494;
-extern __declspec(thread) int tls_114a4;
-
 // @ 0x101e5a80 exact
 int SsaOptHshEa(Tuple *t)
 {
     int bucket = SsaDetermineIndirBucket(t);
-    SsaHashNode *p = tls_11494[bucket];
+    SsaHashNode *p = ((SsaHashNode **&)tlsContext.tls_11494)[bucket];
     while (p) {
         if (p->tuple->kind == 5 && SsaCmpTupleTrees(t, p->tuple) != 0)
             return p->hash;
         p = p->next;
     }
     SsaHashNode *n = (SsaHashNode *)getmem(0x17, 0xc);
-    tls_114a4++;
-    n->hash = tls_114a4;
+    tlsContext.tls_114a4++;
+    n->hash = tlsContext.tls_114a4;
     n->tuple = t;
-    n->next = tls_11494[bucket];
-    tls_11494[bucket] = n;
-    return tls_114a4;
+    n->next = ((SsaHashNode **&)tlsContext.tls_11494)[bucket];
+    ((SsaHashNode **&)tlsContext.tls_11494)[bucket] = n;
+    return tlsContext.tls_114a4;
 }
 
 extern const unsigned long RegAttrib[];
@@ -389,7 +367,6 @@ static __forceinline bool TrackedSource(Tuple *leaf)
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
-extern __declspec(thread) SsaKillObject **tls_11484;
 
 static __forceinline bool ScalarSource(Tuple *leaf)
 {

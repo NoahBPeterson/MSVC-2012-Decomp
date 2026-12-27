@@ -2,6 +2,7 @@
 // The tuple layout is read off 17.00.61030; it repeats what ssa.h has, plus the members these functions call.
 
 #include "accessors.h"
+#include "context.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -104,18 +105,7 @@ struct tagSYMLIST {
 enum tagMEMPOOL { MEMPOOL_PHI = 0x19 };
 
 extern const unsigned int RegAttrib[];
-extern __declspec(thread) int tls_0;
 
-// The compiler's thread state: the SSA part starts 8 bytes in; 0x114c0 is the field this pass reads.
-struct SsaTls {
-    char field_0[0x114c0];
-    int field_114c0;
-};
-struct ThreadBlock {
-    char field_0[8];
-    SsaTls ssa;
-};
-#define TLS ((ThreadBlock *)(&tls_0))
 
 void __fastcall SsaClearPhiVisited(tagFUNC *func);
 void __fastcall SsaRemoveAllUses(Tuple *t);
@@ -126,16 +116,6 @@ template tagSYMLIST *__fastcall MscListNew<tagSYMLIST>(int, tagSYMLIST **);
 // ---------------------------------------------------------------------------------------------------------------
 // Late size optimisation
 
-// The thread state this pass touches.
-struct LineTls {
-    char field_0[0xdcb0];
-    int field_dcb0;                 // 0xdcb0: the line of the tuple being made plus the function's base
-    char field_dcb4[8];
-    int field_dcbc;                 // 0xdcbc: that line
-    char field_dcc0[0xc];
-    tagFUNC *function;              // 0xdccc: the function being compiled
-};
-#define LINETLS ((LineTls *)&tls_0)
 
 extern TupleType g_103e7370;
 extern TupleType g_103e736c;
@@ -253,9 +233,9 @@ int __fastcall SzoHiZero(tagBLOCK *block)
             continue;
 
         // The line of the tuple, for the diagnostics that follow it.
-        LINETLS->field_dcbc = Read_line(t);
+        tlsContext.line = Read_line(t);
         if (Read_line(t))
-            LINETLS->field_dcb0 = t->line + LINETLS->function->lineBase;
+            tlsContext.sourceLine = t->line + tlsContext.func->lineBase;
 
         Tuple *compared = 0;
         if (t->kind == 0x11) {
@@ -325,13 +305,6 @@ struct tagTUPLIST {
     Tuple *tuple;                   // 0x04
 };
 
-// The thread state this pass reads: the "indirects touched" flag and the free list of tuple list nodes.
-struct CollectTls {
-    char field_0[0x11cc4];
-    int field_11cc4;                // 0x11cc4
-    tagTUPLIST *freeList;           // 0x11cc8
-};
-#define CTLS ((CollectTls *)&tls_0)
 
 extern TupleType g_103e7370;
 extern TupleType g_103e736c;
@@ -420,8 +393,8 @@ static __forceinline int EndsCandidate(Tuple *t, Tuple *cand)
 static __forceinline void Unlink(tagTUPLIST **link, tagTUPLIST *node)
 {
     *link = node->next;
-    node->next = CTLS->freeList;
-    CTLS->freeList = node;
+    node->next = tlsContext.tls_11cc8;
+    tlsContext.tls_11cc8 = node;
 }
 
 // @ 0x1007cf10 forced 0,1,2,84,3,4,26,27,28,37,70,82,83,29,65,64,66,67,68,69,71,72,73,74,78,80,81,30,31,32,33,34,35,36~,85,91,92,93,5,13,6,7,8,12,14,15,19,20,23,24,25,16,18,17,21,22,9,10,11,61,62,60,63~,86,88,89,90,79,87,38,39,40,41,44,45,47,48,49,50,51,52,55,56,58,59~/42,43,46,53,54,57,75,76,77; slot _list -16; slot _link$1 -12; slot _def$1 -20; reg t777 ecx
@@ -456,14 +429,14 @@ tagTUPLIST *__fastcall PpSsaStCollectCandidates(tagFUNC *func)
                 continue;
             if (saved == 3)
                 continue;
-            if (CTLS->field_11cc4 == 0) {
+            if (tlsContext.tls_11cc4 == 0) {
                 Tuple *base = dst->src;
                 if (base->kind == 1 && base->field_28 && ((tagSYM *)base->field_28)->kind == 1)
                     continue;
             }
-            tagTUPLIST *node = CTLS->freeList;
+            tagTUPLIST *node = tlsContext.tls_11cc8;
             if (node)
-                CTLS->freeList = node->next;
+                tlsContext.tls_11cc8 = node->next;
             else
                 node = (tagTUPLIST *)getmem(8, 8);
             t->field_24 = 1;

@@ -2,6 +2,7 @@
 // uses it. The symbol's alignment code is the one of src/sym/temporary.cpp; the free list of
 // register tuples is at TLS+0x7ac (src/globopt/canonicalize.cpp).
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYM {
     TupleType type;                              // 0x00
@@ -40,16 +41,6 @@ public:
     tagSYM *sym;                                // 0x24
     tagSYM *reg;                                // 0x28
 };
-
-struct ThreadState {
-    unsigned char field_8[0x7ac - 0x8];
-    TupleBase *freeRegTuples;                   // 0x7ac
-};
-struct ThreadBlock {
-    int field_0[2];
-    ThreadState state;                          // 0x08
-};
-extern __declspec(thread) ThreadBlock tls_0;
 
 tagSYM *__fastcall SymAlloc(unsigned char pool);
 char *__fastcall getmem(unsigned pool, unsigned size);
@@ -91,9 +82,9 @@ Tuple *Tuple::MakeTmpReg(TupleType type)
 
     // Reload the operand type after the temporary symbol has been initialized.
     TupleType regType(type);
-    TupleBase *p = tls_0.state.freeRegTuples;
+    TupleBase *p = ((TupleBase *&)tlsContext.freeTuples[0x2c]);
     if (p) {
-        tls_0.state.freeRegTuples = p->next;
+        ((TupleBase *&)tlsContext.freeTuples[0x2c]) = p->next;
         memset(p, 0, sizeof(RegTuple));
     } else {
         p = (TupleBase *)getmem(0, sizeof(RegTuple));

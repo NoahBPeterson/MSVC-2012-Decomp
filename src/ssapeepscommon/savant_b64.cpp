@@ -2,6 +2,7 @@
 // Late SSA peepholes: a shift by a constant is folded into the scale of the addresses that use it.
 //
 // The layouts are read off 17.00.61030. Linked by itself: the same source comes out nearer that way (93% against 89% when that was tried).
+#include "context.h"
 
 class Tuple;
 
@@ -81,23 +82,6 @@ public:
     void set_ssa_DefNo(unsigned);
 };
 
-// The compiler's per-thread state. Defined here so that the file's own link gives it offset 0.
-struct PeepState {
-    char field_8[0x850 - 8];
-    char *options;                  // 0x850
-    char field_854[0x1073c - 0x854];
-    int field_1073c;                // 0x1073c
-    char field_10740[0x113f4 - 0x10740];
-    char *regs;                     // 0x113f4
-    char field_113f8[0x114cc - 0x113f8];
-    SsaDefUses *uses;               // 0x114cc
-};
-struct ThreadBlock {
-    char field_0[8];
-    PeepState peeps;                // 0x08
-};
-__declspec(thread) ThreadBlock tls_0;
-
 unsigned long __fastcall MapOpcode(unsigned long);
 void __fastcall SsaRemoveAllUses(Tuple *);
 void __fastcall SsaAddAllUses(Tuple *);
@@ -111,10 +95,10 @@ __forceinline bool IsReg(Tuple *leaf) { return leaf->kind == 1 && leaf->reg && l
 // The local keeps the load of the kind apart from its compare.
 __forceinline bool IsIntConst(Tuple *leaf) { unsigned char kind = leaf->kind; return kind == 7; }
 // One pointer to the thread's state with an assertion: the original loads the table again at each use.
-__forceinline PeepState *State() { PeepState *state = &tls_0.peeps; __assume(state != 0); return state; }
+__forceinline CContext *State() { CContext *state = &tlsContext; __assume(state != 0); return state; }
 __forceinline unsigned CountAgain(unsigned def) { return State()->uses[def].count; }
 __forceinline SsaUse *ListAgain(unsigned def) { return State()->uses[def].list; }
-__forceinline tagSYM *Flags() { return (tagSYM *)(State()->regs + 0x89e4); }
+__forceinline tagSYM *Flags() { return (tagSYM *)(((char *&)State()->registers) + 0x89e4); }
 
 // The kind tests hand out their mask: the compiler then leaves the `shl`/`and` pair alone instead of turning it into a
 // `test` (docs/codegen.md). `return mask;` alone does not do it.
@@ -231,7 +215,7 @@ int __fastcall PpSsaFoldShl(Tuple *t, Tuple **out)
                 Tuple *r = Tuple::ReplaceSrc(use, leaf->dst, srcDef);
                 if (r->type.size != type.size) {
                     Tuple::ChangeLeafType(r, type);
-                    r->reg = RegGetSubReg((tagSYM *)(State()->regs + r->reg->base->number * 0x64), type.size << 3, 0);
+                    r->reg = RegGetSubReg((tagSYM *)(((char *&)State()->registers) + r->reg->base->number * 0x64), type.size << 3, 0);
                 }
                 r->defKind = 0;
                 r->set_ssa_DefNo(0);

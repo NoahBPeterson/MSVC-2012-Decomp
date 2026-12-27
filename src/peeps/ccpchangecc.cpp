@@ -1,5 +1,6 @@
 // build: ltcg
 // Changes the condition code that an instruction tests.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -64,11 +65,6 @@ struct tagSYM {
     int writes;                     // 0x40
     int uses;                       // 0x44
 };
-struct ThreadState {
-    char field_0[0x1073c];
-    int tls_1073c;
-};
-__declspec(thread) ThreadState tls_0;
 extern const int TupCCEncode[];
 extern const unsigned long MdCCToSetccInstr[];
 extern const unsigned long MdCCToCMovccInstr[];
@@ -143,7 +139,7 @@ void CCPChangeCC(Tuple *t, unsigned char condition)
         t->mark = condition;
         break;
     case 0x11:
-        if (tls_0.tls_1073c)
+        if (tlsContext.profileMode)
             PogoFixCBranch(t, condition);
         t->condition = condition;
         break;

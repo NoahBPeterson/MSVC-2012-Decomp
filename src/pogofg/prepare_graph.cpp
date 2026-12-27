@@ -2,8 +2,8 @@
 // What the flow graph goes through before and after the counts: arcs that cannot run or say nothing, blocks split at
 // probes, and the arcs that stand for exceptions.
 #include "flow_counts.h"
+#include "context.h"
 
-__declspec(thread) ThreadBlock tls_0;
 void PogoFgMergeBlockInternal(tagFUNC *, tagBLOCK *, tagBLOCK *, int);
 
 // These are marked in other files; the linker needs to see here which registers they leave alone.
@@ -90,7 +90,7 @@ void PogoFgInitIgnoredArcs(tagFUNC *func)
                     arc->counted = 1;
                     arc->count = 0;
                 } else if (arc->count) {
-                    State()->inconsistent = 1;
+                    State()->badCounts = 1;
                 }
             } else {
                 ignored = 0;
@@ -109,7 +109,7 @@ void PogoFgInitIgnoredArcs(tagFUNC *func)
                     arc->counted = 1;
                     arc->count = 0;
                 } else if (arc->count) {
-                    tls_0.state.inconsistent = 1;
+                    tlsContext.badCounts = 1;
                 }
             } else {
                 ignored = 0;
@@ -131,7 +131,7 @@ void PogoFgPrepFinalFG(tagFUNC *func)
         tagBLOCK *block = next;
         next = next->next;
         block->number = -1;
-        if (State()->splitAtProbes) {
+        if (State()->hasSwitches) {
             for (Tuple *t = block->first->next; t != block->last; t = t->next) {
                 if (IsProbe(t, PROBE_SPLIT)) {
                     if (Tuple::FindPrevInstrBB(t)) {
@@ -160,8 +160,8 @@ void PogoFgPrepFinalFG(tagFUNC *func)
 int PogoFgRemoveSimulatedSEHFlow(tagFUNC *func)
 {
     int changed = 0;
-    if (tls_0.state.simulatedFlow) {
-        for (Scope *scope = tls_0.state.scopes; scope; scope = scope->next) {
+    if (tlsContext.tls_10884) {
+        for (Scope *scope = ((Scope *&)tlsContext.tries); scope; scope = scope->next) {
             if (scope->kind != 2)
                 continue;
             Tuple *handler = scope->handler;
@@ -225,7 +225,7 @@ void PogoFgThresholdComputation(tagFUNC *);
 // @ 0x1020a250 forced conv ?PogoFgPrepForAnnotation@@YIXPAUtagFUNC@@H@Z dead=0,1; conv ?PogoFgInitFlowGraph@@YIXPAUtagFUNC@@H@Z dead=1; prio _entry$1 first; reg _entry$1 edi
 int PogoFgAnnotationPropagation(tagFUNC *func)
 {
-    tls_0.state.secondPass = 0;
+    tlsContext.tls_1087c = 0;
     FgNumberBlocksHelper(func->graph, func->symbol, 1);
     PogoFgInitFlowGraph(func, 1);
     if (PogoFgExpandFlow(func))
@@ -238,14 +238,14 @@ int PogoFgAnnotationPropagation(tagFUNC *func)
     if (counted) {
         PogoAnnotateBranches(func);
         PogoFgScaleCounts(func);
-        tls_0.state.regions = 0;
-        if (tls_0.state.keepRegions)
+        tlsContext.tls_10880 = 0;
+        if (tlsContext.tls_1075c)
             PogoFgPropagateCounts(func);
     }
-    if (tls_0.state.keepRegions)
+    if (tlsContext.tls_1075c)
         PogoFgDisengageProbabilityMode(func);
-    PogoFgCheckCountsAux(func, tls_0.state.probabilities);
-    tls_0.state.line = 0;
+    PogoFgCheckCountsAux(func, tlsContext.flakyCounts);
+    tlsContext.line = 0;
     if (FuncHasScopeExitFlow(func))
         FgUnFixScopeGotoFlow(func);
     PogoAnnotateBranches(func);
@@ -260,13 +260,13 @@ int PogoFgAnnotationPropagation(tagFUNC *func)
             FgFindDominatorsGraph(func->graph);
         }
     }
-    if (tls_0.state.inconsistent) {
+    if (tlsContext.badCounts) {
         PogoFgInconsistencyAbort(func);
         return 0;
     }
     PogoFgThresholdComputation(func);
-    tls_0.state.entryNeverRan = entry->count == 0;
-    if (!tls_0.state.entryNeverRan) {
+    tlsContext.tls_107c8 = entry->count == 0;
+    if (!tlsContext.tls_107c8) {
         if (entry->count)
             entry->next->count = entry->next->count > entry->count ? entry->next->count : entry->count;
         else

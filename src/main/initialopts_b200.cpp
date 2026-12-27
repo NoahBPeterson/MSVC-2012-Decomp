@@ -1,5 +1,6 @@
 // The first passes over a function: buffer checks, inlining, exception handling set-up, warnings and the run-time
 // checks, then the flow graph when the global optimiser is on.
+#include "context.h"
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; };
 struct tagSYMBOL {
@@ -52,30 +53,6 @@ struct tagMOD {
     unsigned char flags_397;
     unsigned flags_398;
 };
-struct ThreadState {
-    char field_0[0x850];
-    tagMOD *module;                         // 0x850
-    char field_854[0xdc50 - 0x854];
-    unsigned blockCount;                    // 0xdc50
-    char field_dc54[0xdcbc - 0xdc54];
-    int pass;                               // 0xdcbc
-    char field_dcc0[0xdcd0 - 0xdcc0];
-    tagFUNC *func;                          // 0xdcd0
-    char field_dcd4[0xdcdc - 0xdcd4];
-    int field_dcdc;
-    int uninitChecks;                       // 0xdce0
-    char field_dce4[0xdcf4 - 0xdce4];
-    int globalOpt;                          // 0xdcf4
-    char field_dcf8[0xdd00 - 0xdcf8];
-    int tooManyBlocks;                      // 0xdd00
-    char field_dd04[0x1073c - 0xdd04];
-    int pogo;                               // 0x1073c
-    char field_10740[0x10748 - 0x10740];
-    int field_10748;
-    char field_1074c[0x123f4 - 0x1074c];
-    int msil;                               // 0x123f4
-};
-__declspec(thread) ThreadState tls_0;
 
 extern volatile long AbortInProgress;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
@@ -133,9 +110,9 @@ static __forceinline void BeginPass()
 {
     if (AbortInProgress)
         ExitPass(0x80);
-    tls_0.pass = 0;
+    tlsContext.line = 0;
 }
-static __forceinline void EndPass() { tls_0.pass = 0; }
+static __forceinline void EndPass() { tlsContext.line = 0; }
 
 // @ 0x100961b0 forced 0,4,5,7,8,12,16,25,27,37,41,42,44,45,49,50,51,55,56,60,61,62,76,77,79,81,83,87,88,92,97,100,108,110,125,28,29,31,32,33,34,36,101,103,105,107,111,112,114,115,116,118,120,122,124,66,68,70,71,72,74,75,57,59,93,94,96,84,86,89,91,13,15,78,82,9,11,17,19,20,21,22,23,24,38,39,40,67~,52,54,63,65,53,64/1,2,3,6,10,14,18,26,30,35,43,46,47,48,58,69,73,80,85,90,95,98,99,102,104,106,109,113,117,119,121,123; conv ?DetectCantPack@StackPack@@QAEXPAUtagFUNC@@@Z dead=0; conv ?FgBuildFlowGraph@@YIXPAUtagFUNC@@H@Z dead=1; conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1
 void dop2_InitialOptsAndSetup(tagFUNC *func)
@@ -145,7 +122,7 @@ void dop2_InitialOptsAndSetup(tagFUNC *func)
         PogoDecorateFG(func);
         EndPass();
     }
-    if (tls_0.module->flags_396 & 1) {
+    if (tlsContext.module->flags_396 & 1) {
         BeginPass();
         GSOpt(func, 0);
         EndPass();
@@ -160,7 +137,7 @@ void dop2_InitialOptsAndSetup(tagFUNC *func)
         MscGlobalCtorPrePass(func);
         EndPass();
     }
-    if (tls_0.msil) {
+    if (tlsContext.managed) {
         BeginPass();
         tagFLOWGRAPH *blocks = func->blocks;
         int changed = 0;
@@ -179,18 +156,18 @@ void dop2_InitialOptsAndSetup(tagFUNC *func)
     Inline(func);
     EndPass();
 
-    if (tls_0.globalOpt) {
+    if (tlsContext.optimizing) {
         if (!FWvmSafe.value) {
             FgBuildFlowGraphMinimal(func, false);
             FgNumberBlocksHelper(func->blocks, func->symbol, 1);
-            if (tls_0.blockCount >= 98000) {
-                tls_0.tooManyBlocks = 1;
-                tls_0.globalOpt = 0;
+            if (tlsContext.blockCount >= 98000) {
+                tlsContext.tls_dd00 = 1;
+                tlsContext.optimizing = 0;
             }
             FgFreeExistingGraph(func);
         }
         _ReadWriteBarrier();                // the original reads FWvmSafe again
-        if (tls_0.globalOpt && !FWvmSafe.value) {
+        if (tlsContext.optimizing && !FWvmSafe.value) {
             BeginPass();
             ((StackPack *)0)->DetectCantPack(func);
             EndPass();
@@ -198,29 +175,29 @@ void dop2_InitialOptsAndSetup(tagFUNC *func)
     }
     func->ehBefore = func->eh;
     func->bit_25 = func->bit_24;
-    if (tls_0.msil) {
-        if (!FWvmSafe.value && !(tls_0.module->flags_388 & 4))
+    if (tlsContext.managed) {
+        if (!FWvmSafe.value && !(tlsContext.module->flags_388 & 4))
             WvmInsertMPtrInit(func, 0);
     }
-    tls_0.func = func;
-    if (tls_0.module->flags_396 & 1) {
+    tlsContext.tls_dcd0 = func;
+    if (tlsContext.module->flags_396 & 1) {
         BeginPass();
         GSShadowPtrParams(func);
         EndPass();
     }
-    if (tls_0.module->flags_398 & 0x78000000) {
+    if (tlsContext.module->flags_398 & 0x78000000) {
         BeginPass();
         BGISecondPass(func);
         EndPass();
     }
-    if (!tls_0.msil)
+    if (!tlsContext.managed)
         RgnCreateRegionTree(func);
 
     if (func->flags & 0x4000000) {
         BeginPass();
         postprocess_SEH(func);
         EndPass();
-    } else if (!tls_0.msil && (func->flags & 0xa00000)) {
+    } else if (!tlsContext.managed && (func->flags & 0xa00000)) {
         BeginPass();
         EndPass();
     }
@@ -256,12 +233,12 @@ void dop2_InitialOptsAndSetup(tagFUNC *func)
     if (func->flags2 & 0x80000000)
         SetUserWarningLevel(0x2be, (short)level);
     MscFixGotoLinenumber(func);
-    if (tls_0.uninitChecks) {
+    if (tlsContext.uninitChecks) {
         BeginPass();
         RtcUninitMakeChecks(func);
         EndPass();
     }
-    if (tls_0.field_dcdc || RTC_GZFlag.value) {
+    if (tlsContext.rtcStackVerify || RTC_GZFlag.value) {
         BeginPass();
         RtcInsertAllocaChecks(func);
         EndPass();
@@ -277,11 +254,11 @@ void dop2_InitialOptsAndSetup(tagFUNC *func)
         if (!memcmp(func->symbol->name, "DllMain", 8))
             PogoInsertPogoRTCallFromDllMain(func);
     }
-    if (tls_0.globalOpt) {
+    if (tlsContext.optimizing) {
         BeginPass();
         FgSimpleFoldCmps(func);
-        if (tls_0.pogo == 2)
-            tls_0.field_10748 = 1;
+        if (tlsContext.profileMode == 2)
+            tlsContext.tls_10748 = 1;
         FgBuildFlowGraph(func, 0);
         EndPass();
         BeginPass();
@@ -291,13 +268,13 @@ void dop2_InitialOptsAndSetup(tagFUNC *func)
     BeginPass();
     MscRemoveDeadArguments(func);
     EndPass();
-    if (tls_0.globalOpt) {
-        if (tls_0.pogo != 1) {
+    if (tlsContext.optimizing) {
+        if (tlsContext.profileMode != 1) {
             BeginPass();
             FgEliminateTailRecursions(func);
             EndPass();
         }
-        if (tls_0.globalOpt) {
+        if (tlsContext.optimizing) {
             BeginPass();
             RefCounting::FillRefInstrs(func);
             EndPass();

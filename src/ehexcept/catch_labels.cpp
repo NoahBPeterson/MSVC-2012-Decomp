@@ -1,6 +1,7 @@
 // build: /Oi
 #include "catch_records.h"
 #include <string.h>
+#include "context.h"
 extern "C" __declspec(dllimport) int __cdecl sprintf_s(char *, unsigned, const char *, ...);
 #pragma pack(push, 1)
 struct tagSYMBOL {
@@ -13,8 +14,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 struct tagFUNC { tagSYMBOL *symbol; };
-extern __declspec(thread) tagFUNC *tls_dccc;
-extern __declspec(thread) int tls_db48, tls_123f4;
 tagSYMBOL *newlabel();
 int WvmEHIsUnmanaged(tagSYMBOL *);
 void WvmEHTransformUnmanagedHandler(Tuple *, _eh_try_info *, _catch_info *);
@@ -25,9 +24,9 @@ tagSYMBOL *EhNewCatchLabel()
     tagSYMBOL *label = newlabel();
     label->flags |= 1;
     label->kind = 0x56;
-    unsigned size = strlen(tls_dccc->symbol->name) + 21;
+    unsigned size = strlen(tlsContext.func->symbol->name) + 21;
     char *name = getmem(4, size);
-    sprintf_s(name, size, "__catch$%s$%d", tls_dccc->symbol->name, tls_db48++);
+    sprintf_s(name, size, "__catch$%s$%d", tlsContext.func->symbol->name, tlsContext.funcletCount++);
     label->name = name;
     return label;
 }
@@ -49,7 +48,7 @@ _catch_info *new_catch(Tuple *t, _eh_try_info *owner, unsigned long flags,
         owner->last->next = handler;
     ++owner->count;
     owner->last = handler;
-    if (tls_123f4 && WvmEHIsUnmanaged(type))
+    if (tlsContext.managed && WvmEHIsUnmanaged(type))
         WvmEHTransformUnmanagedHandler(t, owner, handler);
     else
         handler->funclet = 0;

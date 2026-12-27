@@ -4,6 +4,7 @@
 #include <intrin.h>
 #include "tuple.h"
 #include "sym.h"
+#include "context.h"
 
 // Views of the function and its flow graph with the fields read here.
 struct tagBLOCK {
@@ -32,12 +33,6 @@ enum {
 
 enum FPMOperation { FPM_OPERATION_UNKNOWN = 0 };
 
-extern __declspec(thread) int tls_f6f4;            // the OptFuncExpr pass (1 or 2) while it runs, else 0
-extern __declspec(thread) unsigned char tls_f6fc;  // cleared before each expression
-extern __declspec(thread) unsigned char tls_f5b4;  // set by Vectorize_Finish: expressions may be optimised
-extern __declspec(thread) int tls_123f4;
-extern __declspec(thread) int tls_dcbc;            // the current tuple's line
-extern __declspec(thread) int tls_dcb0;            // the current source line
 extern TupleType g_103e81f0;                        // a TupleType word
 
 Tuple *__fastcall OptExpr(Tuple *t);
@@ -64,7 +59,7 @@ static __forceinline int KindMask(const Tuple *t, int kinds)
 // @ 0x100a74b0 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,19,20,22,18,21,23,24,31,32,25,26,27,28,29,30/33,34; counts entry=10 fill L3#1=1/100 L15#1=1/100 L20#1=1000/1 L40#1=9/10 @23=1 @24=9 L40#3=10/9 @3=0 @4=1 L8#3=1/10 vflags@1=2 v@1=2:3000,12:10,14:10; frame align pad; prio t437 first; reg t446 eax; reg t457 ecx; reg t445 ecx
 void __fastcall OptFuncExpr(tagFUNC *func, int pass)
 {
-    tls_f6f4 = pass;
+    tlsContext.optPass = pass;
     for (Tuple *t = func->graph->first->marker; t; t = t->next) {
         t->field_14 = 0;
         if (t->flags & TUPLE_IS_INSTR) {
@@ -79,9 +74,9 @@ void __fastcall OptFuncExpr(tagFUNC *func, int pass)
     Tuple *next;
     for (Tuple *t = func->graph->first->marker->next; t != last; t = next) {
         next = t->next;
-        tls_dcbc = t->line;
+        tlsContext.line = t->line;
         if (t->line)
-            tls_dcb0 = t->line + func->baseLine;
+            tlsContext.sourceLine = t->line + func->baseLine;
         if (t->opcode == OPPAREN) {
             Tuple *use;
             use = Tuple::FindUseSym(t, t->dst->sym, &use);
@@ -91,13 +86,13 @@ void __fastcall OptFuncExpr(tagFUNC *func, int pass)
                 continue;
             }
         }
-        tls_f6fc = 0;
+        tlsContext.tls_f6fc = 0;
         _ReadWriteBarrier();            // the original stores the flag before it reads the next one
-        if (!tls_f5b4)
+        if (!((unsigned char &)tlsContext.tls_f5b4))
             continue;
         switch (t->kind) {
         case 18:
-            if (!tls_123f4 && !InDPStubProcessing() && FPMOperationIsAllowed((FPMOperation)0x1f)
+            if (!tlsContext.managed && !InDPStubProcessing() && FPMOperationIsAllowed((FPMOperation)0x1f)
                 && t->type.bits == g_103e81f0.bits)
                 OptEliminateFloatIntrinCvts(t);
             // fall through
@@ -114,5 +109,5 @@ void __fastcall OptFuncExpr(tagFUNC *func, int pass)
             __assume(0);
         }
     }
-    tls_f6f4 = 0;
+    tlsContext.optPass = 0;
 }

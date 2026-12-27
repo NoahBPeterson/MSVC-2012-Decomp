@@ -1,4 +1,5 @@
 // build: /Zc:wchar_t- /Ob1
+#include "context.h"
 struct tagFILEMAPLIST;
 struct tagOBJMAPLIST;
 struct tagMOD;
@@ -31,7 +32,6 @@ struct tagMOD {
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
-extern __declspec(thread) tagMOD *tls_850;
 extern "C" __declspec(dllimport) unsigned long __stdcall GetLastError();
 void ModPchAdjustPath(tagPCHFILELIST *);
 void ilmap_open(unsigned short *, unsigned short *, tagILMAP *);
@@ -61,10 +61,10 @@ tagILMAP *ModGetPchData(tagMOD *module)
         return &pch->map;
     if (pch->module) {
         tagMOD *owner = pch->module;
-        tagMOD *saved = tls_850;
-        tls_850 = owner;
+        tagMOD *saved = tlsContext.module;
+        tlsContext.module = owner;
         tagILMAP *map = ModGetILMap(&owner->map, owner->file, owner->object, 7);
-        tls_850 = saved;
+        tlsContext.module = saved;
         return map;
     }
     return ModMapPch(pch);

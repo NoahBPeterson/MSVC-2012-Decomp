@@ -1,4 +1,5 @@
 // Scalar-replacement hash of a symbol.
+#include "context.h"
 
 struct tagHASHENTRY;
 struct tagSYM {
@@ -15,7 +16,6 @@ struct tagHASHENTRY {
     tagHASHENTRY *field_8;
 };
 char *__fastcall getmem(unsigned a, unsigned b);
-extern __declspec(thread) tagHASHENTRY *tls_de80[32];
 
 // @ 0x101b0ba0 exact
 void __fastcall LoptAddToScalarReplaceHash(tagSYM *sym, tagHASHENTRY *h)
@@ -25,6 +25,6 @@ void __fastcall LoptAddToScalarReplaceHash(tagSYM *sym, tagHASHENTRY *h)
     tagHASHENTRY *e = (tagHASHENTRY *)getmem(13, 12);
     e->field_0 = s;
     e->field_4 = h;
-    e->field_8 = tls_de80[idx];
-    tls_de80[idx] = e;
+    e->field_8 = tlsContext.tls_de80[idx];
+    tlsContext.tls_de80[idx] = e;
 }

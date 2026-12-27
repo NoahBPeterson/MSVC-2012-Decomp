@@ -2,6 +2,7 @@
 // Forward substitution of single-definition, single-use values: when an instruction defines a variable whose one
 // use can be moved to, both are renamed to a new register; then the sets of the backward scan are brought up to date
 // for the instruction's destinations and sources.
+#include "context.h"
 extern "C" void *__cdecl memset(void *, int, unsigned);
 __forceinline void *__cdecl operator new(unsigned, void *p) { return p; }
 
@@ -92,26 +93,9 @@ public:
     __forceinline RegTuple() : TupleBase(1) {}
 };
 
-struct ThreadState {
-    char pad_0[0x448];
-    tagSBV *first[47];
-    tagSBV *last[47];
-    char pad_5c0[0x7a4 - 0x5c0];
-    Tuple *freeRegs;                // 0x7a4
-    char pad_7a8[0xdd7c - 0x7a8];
-    unsigned char field_dd7c;
-    char pad_dd7d[0x123ec - 0xdd7d];
-    int checkSpecialOverlap;        // 0x123ec
-};
-struct ThreadBlock {
-    char pad_0[8];                  // another module's
-    ThreadState state;
-};
-__declspec(thread) ThreadBlock tls_0;
-
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -142,19 +126,19 @@ template <int Site>
 static __forceinline tagSBV *AllocateWord(tagBV *bv)
 {
     int pool = bv->pool;
-    tagSBV *node = State()->first[pool];
+    tagSBV *node = State()->firstFreeNode[pool];
     if (node) {
-        State()->first[pool] = node->next;
+        State()->firstFreeNode[pool] = node->next;
     } else {
         node = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
         tagSBV *item = node + 1;
         tagSBV *end = node + 9;
-        State()->first[pool] = item;
+        State()->firstFreeNode[pool] = item;
         while (item < end) {
             item->next = item + 1;
             ++item;
         }
-        State()->last[pool] = end;
+        State()->lastFreeNode[pool] = end;
         end->next = 0;
     }
     node->next = 0;
@@ -174,11 +158,11 @@ static __forceinline void FreeWord(tagBV *bv, tagSBV *node)
         bv->head = node->next;
 
     node->next = 0;
-    if (tls_0.state.first[pool])
-        State()->last[pool]->next = node;
+    if (tlsContext.firstFreeNode[pool])
+        State()->lastFreeNode[pool]->next = node;
     else
-        State()->first[pool] = node;
-    State()->last[pool] = node;
+        State()->firstFreeNode[pool] = node;
+    State()->lastFreeNode[pool] = node;
 }
 
 template <int Site>
@@ -262,9 +246,9 @@ static __forceinline int memRefKindMask(int kind)
 
 static __forceinline Tuple *makeReg(unsigned long op, TupleType type, tagSYM *sym, tagSYM *reg)
 {
-    Tuple *p = tls_0.state.freeRegs;
+    Tuple *p = tlsContext.freeTuples[0x2c];
     if (p) {
-        tls_0.state.freeRegs = p->next;
+        tlsContext.freeTuples[0x2c] = p->next;
         memset(p, 0, sizeof(RegTuple));
     } else {
         p = (Tuple *)getmem(0, sizeof(RegTuple));
@@ -379,7 +363,8 @@ static __forceinline bool contains(tagSYM *sym, tagSYM *part)
 {
     if (sym->offset > part->offset)
         return false;
-    return sym->offset + sym->size >= part->offset + part->size;
+    int partEnd = part->offset + part->size;
+    return sym->offset + sym->size >= partEnd;
 }
 
 static __forceinline bool overlaps(tagSYM *sym, tagSYM *other)
@@ -415,7 +400,7 @@ static __forceinline void clearLastUse(Tuple *leaf)
 static __forceinline void markIfDead(Tuple *leaf, tagSYM *sym, tagBV *live)
 {
     if (!isLive<3>(sym, live)) {
-        if (!State()->field_dd7c)
+        if (!State()->tls_dd84)
             leaf->operandFlags |= 0x4000;
     }
 }
@@ -531,7 +516,7 @@ void GdfInstrSdsu(Tuple *instr, tagBV *live, tagBV *kill, tagBV *avail, Tuple **
                     unsigned index = p->index;
                     if (p == sym || overlaps(sym, p))
                         ClearBit<12, AsCall>(kill, index);
-                    if (State()->checkSpecialOverlap && WvmIsMBSpecialOverlap(p, sym))
+                    if (State()->managed && WvmIsMBSpecialOverlap(p, sym))
                         SbvSetBit(live, index);
                 }
             }

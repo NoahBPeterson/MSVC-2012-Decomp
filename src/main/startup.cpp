@@ -1,6 +1,7 @@
 // build: /Ob1
 #include "workers.h"
 #include <stdlib.h>
+#include "context.h"
 
 class ValidateNoWorkerWrite;
 class NoValidation;
@@ -25,14 +26,12 @@ struct tagMOD {
     unsigned char targetFlags;
 };
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
-extern __declspec(thread) tagMOD *tls_850;
-extern __declspec(thread) void *tls_854;
 
 // @ 0x100fbca0 exact
 bool CompileTargetsWinRT()
 {
     for (tagMOD *mod = ModListHead.value; mod; mod = mod->next) {
-        tls_854 = mod->context;
+        tlsContext.moduleName = mod->context;
         if (mod->targetFlags & 8)
             return true;
     }
@@ -43,7 +42,7 @@ bool CompileTargetsWinRT()
 bool CompileTargetsClr()
 {
     for (tagMOD *mod = ModListHead.value; mod; mod = mod->next) {
-        tls_854 = mod->context;
+        tlsContext.moduleName = mod->context;
         if (mod->targetFlags & 2)
             return true;
     }
@@ -60,7 +59,7 @@ void ilmap_close(tagILMAP *);
 void IlClose(tagILMAP *map)
 {
     if (map->data) {
-        if (tls_850->ilFlags & 1)
+        if (tlsContext.module->ilFlags & 1)
             free(map->data);
         else
             ilmap_close(map);
@@ -183,7 +182,6 @@ void MEMALLO::RegisterAllocator(MEMALLO *allocator, unsigned long worker)
     allocators.value->first[worker + 1] = allocator;
 }
 
-extern __declspec(thread) MEMALLO tls_8;
 void AllocateContext();
 void ResetContext();
 
@@ -193,5 +191,5 @@ void InitializeMainThread()
     create_locks();
     AllocateContext();
     ResetContext();
-    MEMALLO::RegisterAllocator(&tls_8, ~0UL);
+    MEMALLO::RegisterAllocator(&((MEMALLO &)*tlsContext.pools), ~0UL);
 }

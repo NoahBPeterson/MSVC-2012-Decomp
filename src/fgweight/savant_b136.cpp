@@ -1,6 +1,7 @@
-﻿// fgweight.obj, cgintrin.obj and warn.obj functions: the weighted flow graph, an
+// fgweight.obj, cgintrin.obj and warn.obj functions: the weighted flow graph, an
 // intrinsic expansion, and forward set propagation.
 #include "tuple.h"
+#include "context.h"
 
 struct tagLOOP;
 struct tagNATURALLOOP;
@@ -90,10 +91,6 @@ unsigned char SbvCmp(tagBV *a, tagBV *b);
 void SbvFree(tagBV *bv);
 int LpIsParentLoop(tagNATURALLOOP *inner, tagNATURALLOOP *outer);
 
-// Per-block marks and per-arc loop weights of the thread, allocated by the passes.
-extern __declspec(thread) char *tls_dc70;
-extern __declspec(thread) tagLOOP **tls_dc74;
-
 // cgintrin.obj helpers (lower.obj and tuple.obj).
 Tuple *LoMakeTmpVarReg(TupleType type);
 unsigned long MapOpcode(unsigned long opcode);
@@ -141,7 +138,7 @@ void __fastcall WGIdentifyBackArcs(tagFUNC *func)
 {
     for (tagBLOCK *block = func->graph->first; block; block = block->next) {
         int number = block->number;
-        if (tls_dc70[number]) {
+        if (((char *&)tlsContext.loopEntries)[number]) {
             tagBLOCK *cur = block;
             int found = 0;
             do {
@@ -149,7 +146,7 @@ void __fastcall WGIdentifyBackArcs(tagFUNC *func)
                 if (arc) {
                     do {
                         if (arc->source->number >= block->number) {
-                            tls_dc74[arc->id] = block->field_ac;
+                            tlsContext.backArcs[arc->id] = block->field_ac;
                             tagARC *a = arc;
                             found = 1;
                             while (a->destination->outgoing) {
@@ -157,7 +154,7 @@ void __fastcall WGIdentifyBackArcs(tagFUNC *func)
                                     break;
                                 if (!a->source->incoming || a->source->incoming->nextIn)
                                     break;
-                                tls_dc74[a->id] = block->field_ac;
+                                tlsContext.backArcs[a->id] = block->field_ac;
                                 a = a->destination->outgoing;
                                 if (a == arc)
                                     break;
@@ -171,7 +168,7 @@ void __fastcall WGIdentifyBackArcs(tagFUNC *func)
                 cur = cur->prev;
             } while (cur && cur->field_ac == block->field_ac);
             if (!found)
-                tls_dc70[number] = 0;
+                ((char *&)tlsContext.loopEntries)[number] = 0;
         }
     }
 }

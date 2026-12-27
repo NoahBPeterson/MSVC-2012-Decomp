@@ -3,6 +3,7 @@
 #include <intrin.h>
 #pragma intrinsic(_BitScanForward)
 #include "valuehash.h"
+#include "context.h"
 
 // Where a walk over the bits of a vector stands.
 #pragma pack(push, 4)
@@ -85,19 +86,19 @@ static __forceinline unsigned long NextBit(tagSBVNEXTPOS *pos)
 static __forceinline tagSBV *AllocateNode(tagBV *bv)
 {
     int pool = bv->pool;
-    tagSBV *node = State()->pools.first[pool];
+    tagSBV *node = State()->firstFreeNode[pool];
     if (node) {
-        State()->pools.first[pool] = node->next;
+        State()->firstFreeNode[pool] = node->next;
     } else {
         node = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
         tagSBV *end = node + 9;
         tagSBV *item = node + 1;
-        State()->pools.first[pool] = item;
+        State()->firstFreeNode[pool] = item;
         while (item < end) {
             item->next = item + 1;
             ++item;
         }
-        State()->pools.last[pool] = end;
+        State()->lastFreeNode[pool] = end;
         end->next = 0;
     }
     node->firstBit = 0;
@@ -152,13 +153,13 @@ static __forceinline void FreeList(tagBV *bv)
 {
     if (bv->head) {
         int pool = bv->pool;
-        if (State()->pools.first[pool])
-            State()->pools.last[pool]->next = bv->head;
+        if (State()->firstFreeNode[pool])
+            State()->lastFreeNode[pool]->next = bv->head;
         else
-            State()->pools.first[pool] = bv->head;
+            State()->firstFreeNode[pool] = bv->head;
         for (tagSBV *node = bv->head; node; node = node->next) {
             if (!node->next) {
-                State()->pools.last[pool] = node;
+                State()->lastFreeNode[pool] = node;
                 break;
             }
         }
@@ -243,7 +244,7 @@ template<class Nodes> static __forceinline void Or(tagBV *dst, tagBV *src)
 
 // Writing `owner` kills the value `sym`.  With the first value that `owner` kills beside others, the kill vector of
 // all stores through pointers is put together again.
-// @ 0x100d85a0 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,39,40,41,42,43,44,45,46,47,48,49,50,56,52,53,54,55,62,70,71,72,29,30,31,32,33,34,35,36,37,38,102,51,57,58,83,84,85,86,87,88,59,60,61,63,82,79,80,81~,64,74,75,76,77,78,73,96,95,94~,65,66,67,68,69,97,98,99,100,101,89,90,91,92,93,103,104/105,106,107,108,109,110,111,112,113,114; counts entry=10000000 fill L9#1=3089879/6910121 L15#1=7806783/2193217 L22#1=7763039/2236961 L24#1=7747513/15526 @71=15495 @72=7732018 @69=7732018 @70=37164981 @99=15495 @100=7732018 @97=258821 @98=129151477; prio _item$1#4 last; prio _end$1#3 last; prio base$1#2 last; prio prev$1 27; prio _end$1#3 70; prio _pos$2#1 last; prio _item$1#2 last; prio _pool$1#3 last; prio _end$1#1 last; prio _item$1#4 70; prio _state$1#2 last; reg _item$1#4 edx; reg t1769#1 ecx; lines docs/forced/100d85a0.txt
+// @ 0x100d85a0 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,39,40,41,42,43,44,45,46,47,48,49,50,56,52,53,54,55,62,70,71,72,29,30,31,32,33,34,35,36,37,38,102,51,57,58,83,84,85,86,87,88,59,60,61,63,82,79,80,81~,64,74,75,76,77,78,73,96,95,94~,65,66,67,68,69,97,98,99,100,101,89,90,91,92,93,103,104/105,106,107,108,109,110,111,112,113,114; counts entry=10000000 fill L9#1=3089879/6910121 L15#1=7806783/2193217 L22#1=7763039/2236961 L24#1=7747513/15526 @71=15495 @72=7732018 @69=7732018 @70=37164981 @99=15495 @100=7732018 @97=258821 @98=129151477; prio _item$1#4 last; prio _end$1#3 last; prio base$1#2 last; prio prev$1 27; prio _end$1#3 70; prio _pos$2#1 last; prio _item$1#2 last; prio _pool$1#3 last; prio _end$1#1 last; prio _item$1#4 70; prio _state$1#2 last; reg _item$1#4 edx; reg t1705#1 ecx; lines docs/forced/100d85a0.txt
 void HshInsertKill(tagSYM *owner, tagSYM *sym)
 {
     KillNode *kill = (KillNode *)getmem(0xc, sizeof(KillNode));
@@ -266,14 +267,14 @@ void HshInsertKill(tagSYM *owner, tagSYM *sym)
         SbvSetBit(bv, owner->id);
     }
     HshUpdateKillVectors(sym);
-    if (State()->field_eab0)
+    if (State()->tls_eab8)
         return;
-    if (!State()->indirKills)
+    if (!State()->tls_e2a4)
         return;
-    FreeList(State()->indirKills);
+    FreeList(State()->tls_e2a4);
     tagSBVNEXTPOS pos;
-    for (unsigned long bit = SbvNextEx(State()->indirSymbols[0], &pos); bit != ~0UL; bit = SbvNextEx(0, &pos))
-        Or<InLine>(State()->indirKills, State()->killVectors[bit]);
-    for (unsigned long bit = SbvNextEx(State()->indirSymbols[1], &pos); bit != ~0UL; bit = NextBit(&pos))
-        Or<Called>(State()->indirKills, State()->killVectors[bit]);
+    for (unsigned long bit = SbvNextEx(((tagBV **)&State()->tls_ebfc)[0], &pos); bit != ~0UL; bit = SbvNextEx(0, &pos))
+        Or<InLine>(State()->tls_e2a4, State()->aliasSets[bit]);
+    for (unsigned long bit = SbvNextEx(((tagBV **)&State()->tls_ebfc)[1], &pos); bit != ~0UL; bit = NextBit(&pos))
+        Or<Called>(State()->tls_e2a4, State()->aliasSets[bit]);
 }

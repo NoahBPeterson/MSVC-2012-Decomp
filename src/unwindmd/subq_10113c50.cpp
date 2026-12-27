@@ -1,5 +1,6 @@
 // UWBuildUnwindInfo (unwindmd.obj): makes one unwind region for every code segment of a function.
 #include "tuple.h"
+#include "context.h"
 
 struct tagBLOCK {
     char field_0[0x1c];
@@ -90,21 +91,6 @@ struct tagWRAPRGN {
     unsigned char hasState : 1;
 };
 
-// The thread state; only the fields this function touches.
-struct ThreadState {
-    char field_0[0xdccc];
-    tagFUNC *func;                  // 0xdccc
-    char field_dcd0[0x119f0 - 0xdcd0];
-    tagFUNCLOC *location;           // 0x119f0
-    int segments;                   // 0x119f4
-    tagSEGDSCR *segment;            // 0x119f8
-    char field_119fc[0x200];
-    int regions;                    // 0x11bfc
-    char field_11c00[0x123f4 - 0x11c00];
-    int singleFunction;             // 0x123f4
-};
-extern __declspec(thread) ThreadState tls_0;
-
 char *getmem(unsigned pool, unsigned size);
 unsigned char RgnMdFindChildFlags(tagREGION *, unsigned char);
 
@@ -145,12 +131,12 @@ static __forceinline Tuple *NextInstr(Tuple *t)
 }
 static __forceinline tagFUNCLOC *FuncLoc(Tuple *t)
 {
-    return t->field_2c == -1 ? 0 : &tls_0.location[t->field_2c];
+    return t->field_2c == -1 ? 0 : &tlsContext.tls_119f0[t->field_2c];
 }
 static __forceinline int NextRegionId()
 {
-    int id = tls_0.regions;
-    tls_0.regions = id + 1;
+    int id = tlsContext.tls_11bfc;
+    tlsContext.tls_11bfc = id + 1;
     return id;
 }
 static __forceinline unsigned HasOwnUnwindInfo(tagSYMBOL *s)
@@ -163,14 +149,14 @@ static __forceinline unsigned HasOwnUnwindInfo(tagSYMBOL *s)
 // @ 0x10113c50 forced 0,1,3,4,5,6,13,36,37,38,7,14,20,23,24,25,26,27,28,30,31,32,34,35,33,2,15,19,21,22,16,17,18,29/8,9,10,11,12~; conv ?UWBuildUnwindCodes@@YIHPAUtagFUNC@@PAUtagWRAPRGN@@PAUtagSEGDSCR@@PAVTuple@@@Z dead=2; shrinkwrap off; corder _state < _symbol$1 < tv562 < _node$1 < _region$1 < _more$1 < _first$1 < _type < _link$1; reg _tail$1 ecx; reg t546 al
 void UWBuildUnwindInfo(tagFUNC *func)
 {
-    tagFUNC *saved = tls_0.func;
-    if (tls_0.singleFunction)
+    tagFUNC *saved = tlsContext.func;
+    if (tlsContext.managed)
         return;
 
     int scopes = 0;
     int type, state;
     int words;          // not set here when the function has a type: every segment sets it then
-    tls_0.func = func;
+    tlsContext.func = func;
     tagWRAPLST **link = &func->regions;
     unsigned char handlerFlags = RgnMdFindChildFlags(func->region, 0);
     RgnMdDetermineEHType(func, handlerFlags, &type, &state);
@@ -181,8 +167,8 @@ void UWBuildUnwindInfo(tagFUNC *func)
 
     Tuple *first = func->graph->first->head;
     int more = 0;
-    for (int i = 0; i < tls_0.segments; i++) {
-        tagSEGDSCR *seg = &tls_0.segment[i];
+    for (int i = 0; i < tlsContext.tls_119f4; i++) {
+        tagSEGDSCR *seg = &tlsContext.tls_119f8[i];
         if (seg->func != func)
             continue;
         tagWRAPLST *node = (tagWRAPLST *)getmem(0, sizeof(tagWRAPLST));
@@ -231,5 +217,5 @@ void UWBuildUnwindInfo(tagFUNC *func)
         link = &node->next;
         *tail = node;
     }
-    tls_0.func = saved;
+    tlsContext.func = saved;
 }

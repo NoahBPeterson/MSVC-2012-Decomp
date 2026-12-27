@@ -1,5 +1,6 @@
 // Whole-program inlining decisions.
 #include "fleet/tuple_s084.h"
+#include "context.h"
 
 struct tagFUNC;
 struct tagCALLGRAPHNODE;
@@ -15,7 +16,6 @@ int __fastcall InlMightInlineEntry(tagSYMBOL *, tagSYMBOL *);
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<unsigned, ValidateNoWorkerWrite> LTCGSpeculativeInliningMaxCalleeInstructions;
-extern __declspec(thread) int tls_dd08;
 
 struct tagSYMBOL {
     char field_0[0x20];
@@ -55,7 +55,7 @@ static __forceinline int IsCheapToInline(tagCALLGRAPHNODE *node)
         return 0;
     if (!InlMightInlineEntry(node->field_4, 0))
         return 0;
-    return tls_dd08 != 0;
+    return tlsContext.favorSpeed != 0;
 }
 
 // @ 0x101c1840 exact

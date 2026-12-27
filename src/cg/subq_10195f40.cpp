@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // Mark reachable functions to a fixed point, then undo the reference
 // counts contributed by raw calls from unreachable functions.
+#include "context.h"
 struct tagMOD;
 #pragma pack(push, 1)
 struct tagSYMBOL {
@@ -62,12 +63,7 @@ public:
 };
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 extern AccessControlled<int, ValidateNoWorkerWrite> UserProbe_Flag;
-// In the standalone LTCG link this state begins at +0x50.
-struct ThreadState {
-    char field_50[0x1073c - 0x50];
-    int pogoFlag;
-};
-extern __declspec(thread) ThreadState tls_50;
+
 tagSYMBOL *symlook(unsigned long, tagMOD *);
 int InlCanInlineDllImport(tagSYMBOL *, int);
 char *und_name_aux(tagSYMBOL *, int, int);
@@ -137,7 +133,7 @@ void CgRemoveUnreachable()
             }
         }
         e->instantiationFlags &= ~0x20u;
-        if (tls_50.pogoFlag) {
+        if (tlsContext.profileMode) {
             e->profileFlags |= 0x100;
             PogoPrint(0x86, "INF:\t%s not allowed to be inlined (globally unreferenced)\n",
                       und_name_aux(e, 0, 1));

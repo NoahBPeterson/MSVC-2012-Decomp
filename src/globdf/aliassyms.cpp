@@ -1,7 +1,8 @@
 // Mark referenced symbols live and remove the whole alias chain from the kill set.
 #include "accessors.h"
+#include "context.h"
 
-CHECKED_READ(count)
+CHECKED_READ(tls_ec48)
 
 typedef unsigned __int64 BitWord;
 
@@ -26,7 +27,7 @@ struct SymbolInfo {
     unsigned flags;
 };
 
-struct AliasLink;
+struct tagPAS;
 
 struct tagSYM {
     char pad_0[4];
@@ -40,7 +41,7 @@ struct tagSYM {
     int field_1c;
     unsigned index;
     char pad_24[0x14];
-    union { AliasLink *children; unsigned char marked; };
+    union { tagPAS *children; unsigned char marked; };
 };
 
 static __forceinline bool IgnoreBase(tagSYM *base)
@@ -48,23 +49,14 @@ static __forceinline bool IgnoreBase(tagSYM *base)
     return base->base->info && base->info && (base->info->flags & 0x400);
 }
 
-struct AliasLink {
-    AliasLink *next;
+struct tagPAS {
+    tagPAS *next;
     tagSYM *symbol;
 };
 struct AliasIndex {
     unsigned index;
     char pad_4[12];
 };
-struct AliasTable {
-    char pad_0[0xebf0];
-    AliasLink **groups;
-    char pad_ebf4[0xec1c - 0xebf4];
-    AliasIndex *extra;
-    char pad_ec20[0xec48 - 0xec20];
-    unsigned count;
-};
-extern __declspec(thread) AliasTable tls_0;
 
 extern const BitWord BIT_masks[];
 extern const BitWord BIT_clear_masks[];
@@ -118,11 +110,11 @@ static __forceinline bool TestBit(tagBV *v, unsigned index)
 // @ 0x1016e980 forced 0,1,2,3,4,11,12,5,6,7,28,34,35,13,29,30,36,37,14,15,16,21,22,25,26,27,31,32,33,23,24,17,18,19,20,8,9,10,38,41,42,46,47,48,43,49,50,44,51,39,40,45; counts entry=1000 L2=999/1 L9=950/50 L22=990/10 L21=990/10 fill; shrinkwrap off; reg _alias$1 ebx; prio _node$1 first; reg _node$1 edx; reg _wordBit$1 edi; prio _wordBit$1 2; prio _place$1 last; prio _live$1 last; reg _place$1 eax; reg t482 eax; reg t491 ecx; blockmove L0#1 off
 void GdfSetAliasSymsLive(unsigned index, tagBV *live, tagBV *kill)
 {
-    if (index >= Read_count(&tls_0))
-        index = tls_0.extra[index - Read_count(&tls_0)].index;
+    if (index >= Read_tls_ec48(&tlsContext))
+        index = ((AliasIndex *&)tlsContext.pasMap)[index - Read_tls_ec48(&tlsContext)].index;
 
-    AliasLink *alias = tls_0.groups[index];
-    AliasLink *parent = 0;
+    tagPAS *alias = tlsContext.pasLists[index];
+    tagPAS *parent = 0;
     while (alias) {
         tagSYM *symbol = alias->symbol;
         if (symbol->kind == 0xc) {

@@ -1,6 +1,7 @@
 // build: ltcg
 // MSIL lowering: the exception instruction 0x574, which the reader makes for operator 0x6ac (msil/bytes.cpp), becomes a
 // return tuple with that operator.
+#include "context.h"
 class Tuple;
 enum tagMEMPOOL { MP_HEAP = 0 };
 
@@ -64,7 +65,6 @@ struct tagFUNC {
     unsigned flags;                                   // +0xe4
 };
 extern TupleType g_103fa180;
-extern __declspec(thread) unsigned short tls_dcbc;
 unsigned long MapOpcode(unsigned long);
 
 // The original was linked knowing that MakeReturn does not read its third argument, nor Remove its second. Both
@@ -81,7 +81,7 @@ __declspec(noinline) Tuple *Tuple::MakeReturn(unsigned long op, TupleType type, 
     AppendSrcInstrMemRefRegs(t);
     if (insert)
         insert(where, t);
-    t->line = tls_dcbc;
+    t->line = ((unsigned short &)tlsContext.line);
     return t;
 }
 

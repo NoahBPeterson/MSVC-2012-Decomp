@@ -3,6 +3,7 @@
 // has to see for that.
 // The Tuple layout is read off 17.00.61030, as in src/include/tuple.h; the
 // members are declared here so their public names come out right.
+#include "context.h"
 
 struct tagSYM;
 
@@ -87,25 +88,15 @@ struct SsaDefUses {
     SsaUse *list;                   // 8
 };
 
-struct DcccInfo {
+struct tagFUNC {
     char pad_0[0x58];
     unsigned field_58;              // 0x58
     char pad_5c[0xe8 - 0x5c];
     unsigned field_e8;              // 0xe8
 };
 
-struct ThreadState {
-    char pad_100[0xdccc - 0x100];
-    DcccInfo *field_dccc;           // 0xdccc
-    char pad_dcd0[0x113f4 - 0xdcd0];
-    tagSYM *regs;                   // 0x113f4
-    char pad_113f8[0x114cc - 0x113f8];
-    SsaDefUses *defUses;            // 0x114cc
-};
 #pragma pack(pop)
 
-// The block of thread-local state; the link of this file alone needs it to start at 0x100, not at 0, for the same offsets.
-extern __declspec(thread) ThreadState tls_100;
 extern const unsigned long RegAttrib[];
 int __fastcall PpCanPropagateForward(Tuple *a, Tuple *b, Tuple *c);
 void __fastcall SsaRemoveAllUses(Tuple *t);
@@ -209,16 +200,16 @@ __forceinline Tuple *SsaDef(Tuple *leaf)
     return leaf->prev;
 }
 
-__forceinline DcccInfo *Dccc(ThreadState *state)
+__forceinline tagFUNC *Dccc(CContext *state)
 {
     __assume(state != 0);
-    return state->field_dccc;
+    return state->func;
 }
 
-__forceinline SsaDefUses *DefUses(ThreadState *state)
+__forceinline SsaDefUses *DefUses(CContext *state)
 {
     __assume(state != 0);
-    return state->defUses;
+    return state->uses;
 }
 
 extern TupleType g_103fa300;
@@ -265,7 +256,7 @@ int __fastcall PpSsaMov(Tuple *t, Tuple **out)
         tagSYM *sym = dst->sym;
         if (dst->operandFlags & 0x2100)
             return 0;
-        if (tls_100.defUses[dst->field_14 >> 2].count == 0 && PpSsaMdCanDelete(t) && sym->kind == 4 &&
+        if (tlsContext.uses[dst->field_14 >> 2].count == 0 && PpSsaMdCanDelete(t) && sym->kind == 4 &&
             !(sym->flags_9 & 2)) {
             *out = t->next;
             PpSsaTupRemove(t);
@@ -274,10 +265,10 @@ int __fastcall PpSsaMov(Tuple *t, Tuple **out)
         return 0;
     }
 
-    if (Dccc(&tls_100)->field_58 && Number(dst->reg) == Dccc(&tls_100)->field_58)
+    if (Dccc(&tlsContext)->field_58 && Number(dst->reg) == Dccc(&tlsContext)->field_58)
         return 0;
-    if (((Dccc(&tls_100)->field_e8 & 0x4000000) || (Dccc(&tls_100)->field_e8 & 0x8000000)) &&
-        dst->reg == &tls_100.regs[6])
+    if (((Dccc(&tlsContext)->field_e8 & 0x4000000) || (Dccc(&tlsContext)->field_e8 & 0x8000000)) &&
+        dst->reg == &tlsContext.registers[6])
         return 0;
 
     Tuple *srcDef = src->prev;
@@ -287,9 +278,9 @@ int __fastcall PpSsaMov(Tuple *t, Tuple **out)
     int ignoreHigh = IgnoresHigh(t, src);
 
     unsigned i = 0;
-    while (i < tls_100.defUses[idx].count) {
-        Tuple **sym = DefUses(&tls_100)[idx].list[i].sym;
-        Tuple *use = DefUses(&tls_100)[idx].list[i].use;
+    while (i < tlsContext.uses[idx].count) {
+        Tuple **sym = DefUses(&tlsContext)[idx].list[i].sym;
+        Tuple *use = DefUses(&tlsContext)[idx].list[i].use;
         Tuple *name = *sym;
         do {
             if (name->type.Size() > size) {
@@ -301,7 +292,7 @@ int __fastcall PpSsaMov(Tuple *t, Tuple **out)
             if (!(name->operandFlags & 0x80) || !ignoreHigh) {
                 if (!PpSsaCanReplaceByAnotherRegister(use, name))
                     break;
-                if (!IsPhysReg(use->dst) && (t->opcode != 0x13b || tls_100.defUses[idx].count != 1))
+                if (!IsPhysReg(use->dst) && (t->opcode != 0x13b || tlsContext.uses[idx].count != 1))
                     break;
                 if (t->field_2c != use->field_2c)
                     break;
@@ -315,7 +306,7 @@ int __fastcall PpSsaMov(Tuple *t, Tuple **out)
                 use->opcode = MapOpcode(0x161);
                 Tuple::ChangeLeafType(use->src, g_103fa300);
                 Tuple *wide = use->src;
-                wide->reg = RegGetSubReg(&tls_100.regs[wide->reg->root->number], 0x20, 0);
+                wide->reg = RegGetSubReg(&tlsContext.registers[wide->reg->root->number], 0x20, 0);
             }
             Tuple *next;
             for (Tuple *p = use->src; p; p = next) {
@@ -334,13 +325,13 @@ int __fastcall PpSsaMov(Tuple *t, Tuple **out)
             }
             SsaAddAllUses(use);
         } while (0);
-        if (tls_100.defUses[idx].list[i].sym == sym)
+        if (tlsContext.uses[idx].list[i].sym == sym)
             ++i;
     }
 
     if (result)
         *out = t->next;
-    if (DefUses(&tls_100)[idx].count == 0) {
+    if (DefUses(&tlsContext)[idx].count == 0) {
         *out = t->next;
         PpSsaTupRemove(t);
         result = 1;

@@ -1,9 +1,8 @@
 // Adding an inlined pure function to the per-thread local list.
+#include "context.h"
 struct tagSYMBOL;
 
 char *__fastcall getmem(unsigned pool, unsigned size);
-
-extern __declspec(thread) void *tls_eba4;
 
 struct PureFunctionNode {
     PureFunctionNode *next;
@@ -15,6 +14,6 @@ void __fastcall InlAddToLocalInlinedPureFunctionList(tagSYMBOL *s)
 {
     PureFunctionNode *node = (PureFunctionNode *)getmem(8, 8);
     node->sym = s;
-    node->next = (PureFunctionNode *)tls_eba4;
-    tls_eba4 = node;
+    node->next = (PureFunctionNode *)((void *&)tlsContext.tls_eba4);
+    ((void *&)tlsContext.tls_eba4) = node;
 }

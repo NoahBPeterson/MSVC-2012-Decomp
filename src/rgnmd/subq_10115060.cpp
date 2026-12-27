@@ -2,6 +2,7 @@
 // RgnMdEmitIpToStateMap: makes the table that gives the exception state of each code address of
 // a function and its funclets, and enters it into the C++ function-info record.
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYMTAB { int field_0; };
 struct tagFUNC;
@@ -94,22 +95,6 @@ initil **InitCreateSymbolicSubrec(initil **, tagSYMBOL *, long, char, INIT_TYPE)
 initil *put_init(initil *, tagSYMBOL *);
 tagSYMBOL *putsym(tagSYMTAB *, tagSYMBOL *, PutSymFlags);
 
-struct ThreadState {
-    char field_0[0xdccc];
-    tagFUNC *func;              // 0xdccc
-    SectionOwner *owner;        // 0xdcd0
-    char field_dcd4[0xf704 - 0xdcd4];
-    tagSYMTAB *symtab;          // 0xf704
-    char field_f708[0x107fc - 0xf708];
-    int separateCode;           // 0x107fc
-    char field_10800[0x119f0 - 0x10800];
-    tagFUNCLOC *locations;      // 0x119f0
-    char field_119f4[0x123f4 - 0x119f4];
-    int noFunclets;             // 0x123f4
-};
-// Defined here, so that the link puts it at the start of the thread block.
-__declspec(thread) ThreadState tls_0;
-
 // Appends a four-byte integer to a list of initialisers.
 #define FILL_INT(where, number) \
     { \
@@ -140,13 +125,13 @@ static __forceinline bool IsFunclet(int kind)
 // Read again at each use in the original. Through a reference it is; two plain reads become one.
 static __forceinline int NoFunclets()
 {
-    auto &value = tls_0.noFunclets;
+    auto &value = tlsContext.managed;
     return value;
 }
 
 static __forceinline tagFUNCLOC *LocationOf(Tuple *t)
 {
-    return t->field_2c == -1 ? 0 : &tls_0.locations[t->field_2c];
+    return t->field_2c == -1 ? 0 : &tlsContext.tls_119f0[t->field_2c];
 }
 
 // The function of unwindmd/locations.cpp, for the link to see that it writes no memory.
@@ -176,13 +161,13 @@ void RgnMdEmitIpToStateMap(initil ***record, tagFUNC *func)
     int count = 0;
     int state = -2;
     RegionList *next = func->regions;
-    tagFUNC *saved = tls_0.func;
+    tagFUNC *saved = tlsContext.func;
     tagFUNC *current = func;
     do {
-        tls_0.func = current;
+        tlsContext.func = current;
         if (current->region->kind != 7) {
             for (Tuple *t = current->graph->first->first; t; t = t->next) {
-                if (tls_0.separateCode && !(current->flags & 0x80000)) {
+                if (tlsContext.separated && !(current->flags & 0x80000)) {
                     if (t->kind == 0x16 && t->opcode == 0x59f) {
                         if (pieces)
                             ends[pieces - 1] = t->prev;
@@ -218,7 +203,7 @@ void RgnMdEmitIpToStateMap(initil ***record, tagFUNC *func)
         } while (!NoFunclets() && next && !IsFunclet(next->region->kind));
         current = next && !NoFunclets() ? next->region->funclet : 0;
     } while (current);
-    tls_0.func = saved;
+    tlsContext.func = saved;
 
     for (unsigned i = 0; i < pieces; i++)
         RgnMdEmitSepCodeIpToStateMap(starts[i], ends[i], &state, &at, &count);
@@ -226,17 +211,17 @@ void RgnMdEmitIpToStateMap(initil ***record, tagFUNC *func)
     if (count) {
         bool defer = SymbolEmission::DeferSymbolEmission.value;
         tagMEMPOOL pool = defer ? POOL_4 : POOL_0;
-        tagSYMTAB *symtab = defer ? &Symtab0 : tls_0.symtab;
+        tagSYMTAB *symtab = defer ? &Symtab0 : tlsContext.funcSymtab;
         unsigned size = count * 8;
         __assume(size != 0);                         // computed before the arguments are pushed
         tagSYMBOL *map = newnametabwithname(0, symtab, 6, size, 4, pool, 4, 0x80, 0, 0, 0);
         RgnMdMakeSymName(map, "ip2state", func->symbol->name, 0);
-        map->section = tls_0.owner->symbol->info->section;
+        map->section = ((SectionOwner *)tlsContext.tls_dcd0)->symbol->info->section;
         SymbolEmission::AssociateInitSymbol(map);
         SsrChangeAlignment(map, Log2(4));
         head->symbolSize = map->size;
         put_init(head, map);
-        putsym(SymbolEmission::DeferSymbolEmission.value ? &Symtab0 : tls_0.symtab, map, PUT_2);
+        putsym(SymbolEmission::DeferSymbolEmission.value ? &Symtab0 : tlsContext.funcSymtab, map, PUT_2);
         initil *made = new_init(INIT_1);
         initil **where = *record;
         *where = made;

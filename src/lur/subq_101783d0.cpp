@@ -1,6 +1,7 @@
 // The candidate assignment `*a = *b` can become a block move when the two ranges cannot overlap (lur.obj).
 #include "tuple.h"
 #include "accessors.h"
+#include "context.h"
 
 struct tagSYM {
     char field_0[0x18];
@@ -21,7 +22,6 @@ struct tagLOOP {
 
 Tuple *SduReplicatePureTree(tagSYM *t, Tuple **outList, Tuple **outTail);
 Tuple *OptExpr(Tuple *t);
-extern __declspec(thread) int tls_114e4;  // SsaFormIsValid
 
 static __forceinline int IsVarLeaf(Tuple *t)
 {
@@ -72,9 +72,9 @@ int __fastcall LurBlockCandidateValid(Tuple *instr, tagLOOP *loop)
                 }
                 Tuple *end = Tuple::MakeBlock();
                 Tuple::InsertListAfter(sub, end, 0);
-                tls_114e4 = 0;
+                tlsContext.tls_114e4 = 0;
                 r = OptExpr(sub);
-                tls_114e4 = 1;
+                tlsContext.tls_114e4 = 1;
                 if (r->opcode != 0x52d || (IsVarLeaf(r->src) && r->src->sym->def != 0) ||
                     (((1 << r->src->next->kind) & 6) && r->src->next->sym->def != 0)) {
                     Tuple::FreeList(blk);

@@ -1,7 +1,5 @@
 // Inserts all the checks of a function and marks its unsafe locals (the first pass).
 // build: ltcg
-#define TLS_START 0xd0
-#define TLS_STATE tls_d0
 #include "bgi_checks_b207.h"
 int ShouldNotInstrument(tagFUNC *);
 void RecomputeSafety(tagFUNC *);
@@ -35,12 +33,12 @@ void BGIInsertChecks(tagFUNC *fn)
     Tuple *address = 0, *size = 0;
     unsigned argumentBytes = 0;
     int multiple = 0;
-    TLS_STATE.field_b958 = 0;
-    TLS_STATE.hasGuards = 0;
-    TLS_STATE.field_b97c = 0;
+    tlsContext.tls_b954[1] = 0;
+    tlsContext.hasGuards = 0;
+    tlsContext.tls_b97c = 0;
     if (ShouldNotInstrument(fn)) {
-        TLS_STATE.secondPass = 0;
-        TLS_STATE.unsafe.Clear();
+        tlsContext.tls_b954[0] = 0;
+        ((_tag_NSYMLIST &)tlsContext.unsafeLocals).Clear();
         return;
     }
     if (CheckMode() >= 0x8000000 && CheckMode() <= 0x18000000) {
@@ -70,11 +68,11 @@ void BGIInsertChecks(tagFUNC *fn)
         multiple = CFGInsertChecks(fn);
     if (fn->symbol->field_5c & 0x4000000)
         InsertEntrypointWrapperCalls(fn, multiple);
-    if (TLS_STATE.field_1073c == 2) {
-        TLS_STATE.field_1074c = 0;
-        TLS_STATE.field_10760 = 1;
+    if (tlsContext.profileMode == 2) {
+        tlsContext.rebuilding = 0;
+        tlsContext.flakyCounts = 1;
     }
-    if (TLS_STATE.enabled && !FWvmSafe.value) {
+    if (tlsContext.optimizing && !FWvmSafe.value) {
         FgBuildFlowGraph(fn, 0);
         FgLoopRecog(fn, 0);
     }

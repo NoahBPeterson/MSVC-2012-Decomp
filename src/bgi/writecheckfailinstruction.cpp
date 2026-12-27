@@ -1,4 +1,5 @@
 // Makes the tuple that reports a failed write check: a library call for the size, or a trap intrinsic.
+#include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -44,8 +45,6 @@ public:
     static Tuple *MakeIntConst(TupleType, __int64);
 };
 struct tagMOD;
-struct TLSSTATE { char field_0[0x848]; tagMOD *module; };
-extern __declspec(thread) TLSSTATE tls_8;
 enum tagMEMPOOL { POOL_0 };
 struct tagMOD { char field_0[0x398]; unsigned flags; };
 extern TupleType g_103e79a8;
@@ -55,7 +54,7 @@ const char *WriteCheckFailFunctionName(unsigned __int64);
 // @ 0x101c9830 forced conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0
 Tuple *WriteCheckFailInstruction(Tuple *t, unsigned size, Tuple *where)
 {
-    TLSSTATE *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     Tuple *result;
     if ((state->module->flags & 0x78000000) == 0x18000000) {

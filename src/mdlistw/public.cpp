@@ -1,16 +1,17 @@
 // Printing public symbols in the emitted listing.
 #include "fleet/mdlistw_s058.h"
+#include "context.h"
 
 // @ 0x101f5a90 forced frame align pad
 void __fastcall WvmMdPrintPublicEntry(tagSYMBOL *symbol)
 {
-    tagMDOPTIONS *opts = tls_850;
+    tagMDOPTIONS *opts = ((tagMDOPTIONS *&)tlsContext.module);
     if (symbol->module == opts) {
-        tls_98a0 += LiPrint(".global");
+        tlsContext.column += LiPrint(".global");
         LiSetColumn(8);
         LiPrintFeSym(symbol);
         LiMdWvmUndnameComment(symbol, 1);
-        tls_98a0 = 0;
+        tlsContext.column = 0;
         LiPrint(szNewline);
     }
 }
@@ -56,15 +57,15 @@ SYMBOL_BIT(unsigned, AliasBits, isAlias)
 int __fastcall to_be_emitted(tagSYMBOL *symbol, int flag);         // 0x1011d450, emit.obj
 int __fastcall SSMarkIsInstantiate(tagSYMBOL *symbol);             // 0x100f1930
 
-// @ 0x101f5930 forced frame align on; reg t304 esi
+// @ 0x101f5930 forced frame align on; reg t336 esi
 void __fastcall WvmMdPrintPublic(tagSYMBOL *symbol)
 {
-    if (symbol->module != tls_850)
+    if (symbol->module != ((tagMDOPTIONS *&)tlsContext.module))
         return;
     if (!Get_used(symbol) || Get_imported(symbol))
         return;
     if (Get_kind(symbol) == 1 && Get_storageClass(symbol) == 1) {
-        tls_98a0 += LiPrint(".global");
+        tlsContext.column += LiPrint(".global");
         LiSetColumn(8);
         LiPrintFeSym(symbol);
         if (symbol->name[0] == '?')
@@ -73,16 +74,16 @@ void __fastcall WvmMdPrintPublic(tagSYMBOL *symbol)
         tagSYMBOL *alias = symlook(((AliasBits *)symbol)->key, (tagMOD *)symbol->module);
         to_be_emitted(alias, (alias->flags36 >> 5) & 1);
         SSMarkIsInstantiate(alias);
-        tls_98a0 += LiPrint(".weakextern");
+        tlsContext.column += LiPrint(".weakextern");
         LiSetColumn(8);
-        tls_98a0 += LiPrint("%s, ", list_namestring(symbol));
-        tls_98a0 += LiPrint("%s", list_namestring(alias));
+        tlsContext.column += LiPrint("%s, ", list_namestring(symbol));
+        tlsContext.column += LiPrint("%s", list_namestring(alias));
         int multi = 1;
         if (LiMdWvmUndnameComment(symbol, 1))
             multi = 0;
         LiMdWvmUndnameComment(alias, multi);
     } else
         return;
-    tls_98a0 = 0;
+    tlsContext.column = 0;
     LiPrint(szNewline);
 }

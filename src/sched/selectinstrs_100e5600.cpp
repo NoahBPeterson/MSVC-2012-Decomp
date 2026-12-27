@@ -1,5 +1,6 @@
 // The list scheduler's choice: which ready instructions are issued in this cycle.
 #include "tuple.h"      // Tuple
+#include "context.h"
 
 struct tagDAGNODE;
 
@@ -48,34 +49,6 @@ struct FuncUnit {
 };
 
 // The scheduler's part of the thread's state, seen from offset 8 of the thread's block.
-struct SchedTls {
-    char field_0[0x11418];
-    tagDAGNODE *readyHead;          // 0x11418 (tls_11420)
-    tagDAGNODE *readyTail;          // 0x1141c
-    int readyCount;                 // 0x11420
-    tagDAGNODE *selected[4];        // 0x11424: the instructions issued in this cycle
-    tagDAGNODE *first;              // 0x11434
-    tagDAGNODE *last;               // 0x11438: the artificial node that ends the graph
-    int issued;                     // 0x1143c (tls_11444)
-    int field_11440;
-    int cycle;                      // 0x11444 (tls_1144c)
-    int beforeRegalloc;             // 0x11448
-    tagDAGNODE *lastIssued;         // 0x1144c (tls_11454)
-    char field_11450[0x11bf8 - 0x11450];
-    FuncUnit units[5];              // 0x11bf8 (tls_11c00)
-    short issueWidth;               // 0x11c34
-    short field_11c36;
-    short unitCount;                // 0x11c38
-    short field_11c3a;
-    short (*getFuncUnit)(tagDAGNODE *node, tagDAGNODE **selected, int count);   // 0x11c3c
-    int field_11c40;
-    int separateIndex;              // 0x11c44: one more than the place of the last separately issued instruction
-    int separateCycle;              // 0x11c48: and its cycle
-};
-
-extern __declspec(thread) SchedTls tls_8;
-extern __declspec(thread) tagDAGNODE *tls_11454;    // SchedTls::lastIssued
-extern __declspec(thread) short tls_11c3c;          // SchedTls::issueWidth
 
 void SchmdComputeDynamicPriority(tagDAGNODE *ready, unsigned cycle);
 int SchmdShouldDelayForMacroFusion(tagDAGNODE *node);
@@ -101,7 +74,7 @@ static __forceinline bool FindPlace(tagDAGNODE *node, tagDAGNODE *head, tagDAGNO
 }
 
 // SchAddToReadyList (readylist.cpp), as the original has it inlined where the list is sorted again.
-static __forceinline void InsertReady(SchedTls *state, tagDAGNODE *node)
+static __forceinline void InsertReady(CContext *state, tagDAGNODE *node)
 {
     ++state->readyCount;
     if (!state->readyHead) {
@@ -147,14 +120,14 @@ static __forceinline bool WaitsForReadyProducer(tagDAGNODE *node, unsigned cycle
 // of the loop and from the pointer before it.
 static __forceinline int IssueWidth()
 {
-    SchedTls *state = &tls_8;
+    CContext *state = &tlsContext;
     return state->issueWidth;
 }
 
 // @ 0x100e5600 forced 0,19,20,21,22,23,24,25,31,26,30,32,34,35,36,37,62,38,40,46,47,50,51,52,53,54,56,57,59,60,61,33,58,1,2,4,5,6,9,10,11,16,17,18,7,8,12,13,15,3,48,49,27,28,29~,55,14,41,42,43,44,45,39; cse L37#4 off; cse L68#3 off; cse L13#9 off; cse L69#2 off; swap 195
 int __fastcall SchSelectInstrs(unsigned cycle)
 {
-    SchedTls *state = &tls_8;
+    CContext *state = &tlsContext;
     SchmdComputeDynamicPriority(state->readyHead, cycle);
 
     // The priorities have changed: sort the list again.
@@ -173,23 +146,23 @@ int __fastcall SchSelectInstrs(unsigned cycle)
     int count = 0;
     if (count < state->issueWidth) {
         do {
-            SchedTls *state = &tls_8;       // again: this keeps the index of `selected` a number, as in the original
+            CContext *state = &tlsContext;       // again: this keeps the index of `selected` a number, as in the original
 
             // The first instruction on the list that can be issued now.
             int unit;
             int delay;
             for (node = state->readyHead; node; node = node->next) {
-                if (node == state->last)
+                if (node == state->tls_11440)
                     return count;
-                unit = state->getFuncUnit(node, state->selected, count);
+                unit = ((short (*)(tagDAGNODE *, tagDAGNODE **, int))state->getFuncUnit)(node, state->selected, count);
                 if (unit < 0)
                     continue;
                 if (SchmdShouldDelayForMacroFusion(node))
                     continue;
                 if (WaitsForReadyProducer(node, cycle))
                     continue;
-                if (state->units[unit].avail > 0)
-                    delay = state->units[unit].avail;
+                if (((FuncUnit *)state->functionalUnits)[unit].avail > 0)
+                    delay = ((FuncUnit *)state->functionalUnits)[unit].avail;
                 else
                     delay = 0;
                 if (node->position <= cycle + delay)
@@ -199,8 +172,8 @@ int __fastcall SchSelectInstrs(unsigned cycle)
                 return count;
 
             if (SchmdTupRequiresSeparaterResource(node->atom)) {
-                state->separateCycle = state->cycle;
-                state->separateIndex = state->issued + 1 + count;
+                state->separateCycle = state->tls_1144c;
+                state->separateIndex = state->tls_11444 + 1 + count;
             }
             SchRemoveFromReadyList(node);
             state->selected[count] = node;
@@ -242,7 +215,7 @@ int __fastcall SchSelectInstrs(unsigned cycle)
                 if (!wasReady && dependent->count_a == dependent->count_b)
                     SchAddToReadyList(dependent);
             }
-            tls_11454 = node;
+            tlsContext.lastIssued = node;
         } while (++count < IssueWidth());
     }
     return count;

@@ -1,6 +1,7 @@
 // build: /Ob1
 // Takes a branch out of the list of branches that a label keeps.
 #include "tuple.h"
+#include "context.h"
 
 #pragma pack(push, 1)
 struct tagSYMBOL {
@@ -12,8 +13,6 @@ struct tagSYMBOL {
     int branchCount;
 };
 #pragma pack(pop)
-
-extern __declspec(thread) tagFUNC *tls_dccc;
 
 // Branch-list entries use the type and field_14 slots for the branch and
 // the tail pointer. Only the head carries the tail.

@@ -1,5 +1,5 @@
 #include "emission.h"
-
+#include "context.h"
 
 extern "C" __declspec(dllimport) int __cdecl strncmp(const char *, const char *, unsigned);
 void data_cache_opt(tagSYMLIST *);
@@ -33,17 +33,17 @@ void SymbolEmission::AppendToModuleEmitList(tagSYMBOL *sym, tagMOD *module)
 // @ 0x100f2c10 forced 0,1,2,5,3,4,6,7,8
 void SymbolEmission::EmitAllSegments()
 {
-    tagMOD *saved = tls_850;
-    for (tls_850 = ModListHead.value; tls_850; tls_850 = tls_850->next) {
-        tls_854 = tls_850->id;
-        tagSYMLIST *entry = tls_850->emitHead;
+    tagMOD *saved = tlsContext.module;
+    for (tlsContext.module = ModListHead.value; tlsContext.module; tlsContext.module = tlsContext.module->next) {
+        ((unsigned &)tlsContext.moduleName) = tlsContext.module->id;
+        tagSYMLIST *entry = tlsContext.module->emitHead;
         while (entry && entry->symbol->kind == 9) {
             pob_outputsymbol.value(entry->symbol);
             entry = entry->next;
         }
-        tls_850->emitHead = entry;
+        tlsContext.module->emitHead = entry;
     }
-    tls_850 = saved;
+    tlsContext.module = saved;
 }
 
 // Two returns keep the shift and mask as values (docs/codegen.md, "A kind test").
@@ -86,14 +86,14 @@ void SymbolEmission::EmitSymbols()
 {
     if (BGIEnabled.value)
         BGICreateInitSections();
-    tagMOD *saved = tls_850;
+    tagMOD *saved = tlsContext.module;
     tagSYMLIST *list = MscAllocateSegments(AllocInitSymbols(ProcessModuleLists()));
     obj_startcode.value();
-    for (tls_850 = ModListHead.value; tls_850; tls_850 = tls_850->next) {
-        tls_854 = tls_850->id;
-        EmitSymbolList(tls_850->emitHead);
+    for (tlsContext.module = ModListHead.value; tlsContext.module; tlsContext.module = tlsContext.module->next) {
+        ((unsigned &)tlsContext.moduleName) = tlsContext.module->id;
+        EmitSymbolList(tlsContext.module->emitHead);
     }
-    tls_850 = saved;
+    tlsContext.module = saved;
     obj_initsyms(list);
     LiPrintInitSyms(list);
     obj_stopcode.value();

@@ -1,4 +1,5 @@
 // Marks line changes with no-op intrinsics (0x992).
+#include "context.h"
 struct tagSYM;
 class TupleType {
 public:
@@ -46,16 +47,14 @@ struct tagLINERANGE {
 tagLINERANGE *LinVirtualToLineRange(unsigned long);
 int sub_10234800(Tuple *);
 extern TupleType g_103fa5a4;
-extern __declspec(thread) unsigned tls_dcbc;        // the line that new tuples get
-extern __declspec(thread) unsigned tls_dcc0;        // its value before
 enum { LineMarker = 0x992 };
 
 static __forceinline void MakeMarker(Tuple *t, Tuple::Insert insert, Tuple *where)
 {
-    tls_dcc0 = tls_dcbc;
-    tls_dcbc = t->line;
+    tlsContext.savedLine = ((unsigned &)tlsContext.line);
+    ((unsigned &)tlsContext.line) = t->line;
     Tuple::MakeIntrinsicNoDst(LineMarker, g_103fa5a4, insert, where);
-    tls_dcbc = tls_dcc0;
+    ((unsigned &)tlsContext.line) = tlsContext.savedLine;
 }
 
 static __forceinline unsigned short LineOf(Tuple *t) { __assume(t != 0); return t->line; }

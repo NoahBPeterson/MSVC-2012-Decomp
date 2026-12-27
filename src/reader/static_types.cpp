@@ -1,23 +1,14 @@
 #include "tuple.h"
+#include "context.h"
 
 struct tagMOD {
     char field_0[0x398];
     unsigned flags;
 };
-struct ReaderState {
-    char field_8[0x848];
-    tagMOD *module;
-};
-// The thread's block has eight bytes before the compiler's context at offset 8 (?tlsContext@@3UCContext@@A).
-struct ThreadBlock {
-    int field_0[2];
-    ReaderState state;
-};
-extern __declspec(thread) ThreadBlock tls_0;
 
-static __forceinline ReaderState *CurrentState()
+static __forceinline CContext *CurrentState()
 {
-    ReaderState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }

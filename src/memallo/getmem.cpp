@@ -1,6 +1,7 @@
 // build: /O2
 // Gives zeroed memory from one pool of this thread, taking a new block when the current ones are full.
 #include <stdlib.h>
+#include "context.h"
 struct pool_block {
     pool_block *next;
     unsigned size;
@@ -12,14 +13,6 @@ struct pool_header {
     char *spare;
     unsigned spareLeft;
 };
-struct MEMALLO {
-    pool_header pools[47];
-    char field_3ac[0x9c];
-    unsigned field_448[47];
-    unsigned field_504[47];
-    unsigned field_5c0[47];
-};
-extern __declspec(thread) MEMALLO tls_8;
 extern char g_103f9978[];
 extern "C" __declspec(dllimport) void *__stdcall InterlockedPushEntrySList(void *list, void *entry);
 extern "C" __declspec(dllimport) void *__stdcall InterlockedPopEntrySList(void *list);
@@ -29,9 +22,9 @@ __declspec(noreturn) void __cdecl fatal(int, ...);
 // @ 0x10128440 forced 0,2,3,4,11,13,15,16,17,1,5,7,8,10,9,12,14,6; frame align on; reg t254 edx; reg t253 edx; reg t267 eax; reg t268 eax
 char *getmem(unsigned pool, unsigned size)
 {
-    MEMALLO *m = &tls_8;
+    CContext *m = &tlsContext;
     __assume(m != 0);
-    pool_header *h = &m->pools[pool];
+    pool_header *h = &((pool_header *)m->pools)[pool];
     size = (size + 7) & ~7u;
     if (size <= h->spareLeft) {
         char *p = h->spare;

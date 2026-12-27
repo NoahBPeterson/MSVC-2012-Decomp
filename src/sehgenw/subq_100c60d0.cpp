@@ -3,6 +3,7 @@
 // WvmEhMakeCrtCall(Tuple *dst, int idx, TUPINSERTFN insert, Tuple *where) from sehgenw.obj,
 // following the 2005 reference (MSVC-2005-Decomp/c2/sehgenw.c): call the CRT/EH helper
 // ssrCxxEHTokens[idx], insert the call after `where`, and define `dst` when it is a register.
+#include "context.h"
 struct Tuple;
 struct tagSYMBOL;
 struct tagSYM;
@@ -16,13 +17,6 @@ public:
 extern TupleType g_103fa154;                    // the void type, 0x8000
 typedef void (__fastcall *TUPINSERTFN)(Tuple *, Tuple *);
 
-struct TLSSTATE {
-    char field_0[0x12960];
-    tagSYMBOL *ssrCxxEHTokens[1];
-};
-struct ThreadBlock { int field_0[2]; TLSSTATE state; };
-// Defined here, so that the link puts it at the start of the thread block.
-__declspec(thread) ThreadBlock tls_0;
 
 struct tagSYM {
     char field_0[0xc];
@@ -60,9 +54,9 @@ __declspec(noinline) void SymSetSyDef(tagSYM *sym, Tuple *def)
 Tuple *__fastcall WvmEhMakeCrtCall(Tuple *dst, int idx, TUPINSERTFN insert, Tuple *where)
 {
     const TupleType &ty = dst ? dst->type : g_103fa154;
-    TLSSTATE *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    Tuple *call = Tuple::MakeCall(0x545, ty, dst, Tuple::MakeCodeAddr(0x505, state->ssrCxxEHTokens[idx]), 0, Tuple::InsertAfter, where);
+    Tuple *call = Tuple::MakeCall(0x545, ty, dst, Tuple::MakeCodeAddr(0x505, ((tagSYMBOL **)state->cxxEhTokens)[idx]), 0, Tuple::InsertAfter, where);
     if (dst && dst->kind == 1) {
         tagSYM *s = dst->sym;
         if (s->root->nextEquiv == 0)

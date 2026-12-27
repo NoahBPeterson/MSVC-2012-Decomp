@@ -1,3 +1,4 @@
+#include "context.h"
 #pragma once
 class Tuple;
 struct tagBLOCK {
@@ -46,10 +47,4 @@ struct WvmOptions {
     unsigned flags;
     unsigned char mode;
 };
-extern __declspec(thread) WvmOptions *tls_850;
-struct WvmFunctionFlags {
-    int managed, field_4, native, field_c;
-    int field_10, field_14, field_18, field_1c, field_20, field_24;
-};
-extern __declspec(thread) WvmFunctionFlags tls_123f4;
 void WvmAttachTypeSigSym(tagSYMBOL *);

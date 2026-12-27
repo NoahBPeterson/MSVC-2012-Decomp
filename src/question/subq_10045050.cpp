@@ -1,4 +1,5 @@
 // Decides whether the ?: in t is worth lowering without jumps.
+#include "context.h"
 class Tuple;
 struct tagSYM {
     char field_0[8];
@@ -26,16 +27,6 @@ public:
     char field_38[4];
     unsigned char field_3c;                     // 3c
 };
-
-struct ThreadState {
-    char pad_0[0xdcf4];
-    unsigned field_dcf4;                        // dcf4
-    char pad_1[0x10];
-    unsigned field_dd08;                        // dd08
-    char pad_2[0x123f4 - 0xdd0c];
-    unsigned field_123f4;                       // 123f4
-};
-extern __declspec(thread) ThreadState tls_0;
 
 class ValidateNoWorkerWrite {};
 template <class T, class V> class AccessControlled {
@@ -68,11 +59,11 @@ int __fastcall QuesNoJumpsNeeded(Tuple *t)
     Tuple *l;
     Tuple *d;
 
-    if (tls_0.field_dcf4 == 0 || FWvmSafe != 0)
+    if (((unsigned &)tlsContext.optimizing) == 0 || FWvmSafe != 0)
         return 0;
     if (!IsInt(t->src->sym->def->type) && (t->field_3c == 1 || t->field_3c == 2))
         return 0;
-    if (!IsInt(t->src->sym->def->type) && tls_0.field_123f4 != 0)
+    if (!IsInt(t->src->sym->def->type) && ((unsigned &)tlsContext.managed) != 0)
         return 0;
     if (!IsInt(t->dst->type))
         return 0;
@@ -80,13 +71,13 @@ int __fastcall QuesNoJumpsNeeded(Tuple *t)
     d = l->next;
     if (LoIsAlignedLoadCandidate(l) || LoIsAlignedLoadCandidate(d))
         return 0;
-    if (tls_0.field_dd08 != 0 && (IsDefinedLeaf(l) || IsDefinedLeaf(d)))
+    if (((unsigned &)tlsContext.favorSpeed) != 0 && (IsDefinedLeaf(l) || IsDefinedLeaf(d)))
         return 0;
     for (unsigned i = 0; i < 3; ++i) {
         unsigned cost;
         unsigned limit;
         g_100060c4[i](t, &cost, 0);
-        limit = g_10006140[tls_0.field_dd08 == 0];
+        limit = g_10006140[((unsigned &)tlsContext.favorSpeed) == 0];
         if (cost < limit)
             return 1;
     }

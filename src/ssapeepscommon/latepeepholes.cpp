@@ -1,17 +1,15 @@
 #include "ssa.h"
+#include "context.h"
 
 struct TupleType { unsigned value; };
 
 extern const unsigned long RegAttrib[];
-extern __declspec(thread) int tls_index;
 struct tagSYM { char field_0[0x64]; };
 struct SsaDefUses {
     unsigned count;
     unsigned capacity;
     void *list;
 };
-extern __declspec(thread) tagSYM *tls_113f4;
-extern __declspec(thread) SsaDefUses *tls_114cc;
 
 int __fastcall CCPTupCondcode(Tuple *);
 unsigned char __fastcall CCPChangeCC(Tuple *, unsigned char);
@@ -60,8 +58,8 @@ bool __fastcall IsDeadStoreableOperation(Tuple *t)
     } else if (op < 0x16c || (op > 0x16d && op != 0x29e && op != 0x2b5)) {
         return false;
     }
-    Tuple *interf = Tuple::FindDstRegInterf(t, &tls_113f4[0x161]);
-    if (interf && tls_114cc[interf->field_14 >> 2].count)
+    Tuple *interf = Tuple::FindDstRegInterf(t, &tlsContext.registers[0x161]);
+    if (interf && tlsContext.uses[interf->field_14 >> 2].count)
         return false;
     return Tuple::QuerySideEffectHelper(t, 1) ? false : true;
 }

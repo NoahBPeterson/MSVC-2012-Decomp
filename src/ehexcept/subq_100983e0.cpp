@@ -1,6 +1,7 @@
 // build: /Zc:wchar_t-
 // NumOPDTORACTION (ehexcept.obj): gives the states a destructor action unwinds their numbers, or only counts
 // their uses.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -83,13 +84,7 @@ struct EHPUSH {
 };
 static __forceinline EHPOP *Pop(Tuple *t) { return (EHPOP *)t->field_3c; }
 static __forceinline EHPUSH *Push(Tuple *t) { return (EHPUSH *)t->field_3c; }
-struct TLSSTATE {
-    char field_0[0xdb38];
-    _eh_info *current;
-};
-extern __declspec(thread) TLSSTATE tls_8;
 
-extern __declspec(thread) _eh_info *tls_db40;   // TLSSTATE::current
 extern TupleType g_103fa54c;
 
 char *getmem(unsigned, unsigned);
@@ -106,15 +101,15 @@ template <class T> T *MscRevList(T *);
 
 static __forceinline _eh_info *CurrentState()
 {
-    TLSSTATE *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->current;
+    return state->ehState;
 }
 
 // What ehstate_pop does, at the one call that is inlined.
 static __forceinline void PopState()
 {
-    tls_db40 = tls_db40->next;
+    tlsContext.ehState = tlsContext.ehState->next;
 }
 
 // Takes the next tuple of the list out, and returns the one before it.
@@ -155,7 +150,7 @@ int NumOPDTORACTION(Tuple *t, int numbering, int sync)
         Pop(t)->list = list;
     if (!list) {
         if (numbering)
-            Push(end)->info = tls_db40;
+            Push(end)->info = tlsContext.ehState;
         return -1;
     }
 
@@ -209,7 +204,7 @@ int NumOPDTORACTION(Tuple *t, int numbering, int sync)
                 PushCopy(uses, popped->info);
                 count++;
             }
-            info = tls_db40;
+            info = tlsContext.ehState;
             Tuple *before = RemoveUse(uses);
             Tuple *update = EhgUpdateEhState(info->state, from, info, before);
             Pop(update)->count = 1;
@@ -221,7 +216,7 @@ int NumOPDTORACTION(Tuple *t, int numbering, int sync)
                 Pop(update)->count = 1;
                 Pop(update)->info = info->next;
             }
-            Push(end)->info = tls_db40;
+            Push(end)->info = tlsContext.ehState;
             return -1;
         }
 
@@ -257,7 +252,7 @@ int NumOPDTORACTION(Tuple *t, int numbering, int sync)
     }
 
     if (numbering) {
-        Push(end)->info = tls_db40;
+        Push(end)->info = tlsContext.ehState;
         return -1;
     }
     return dead * 2 | alive;

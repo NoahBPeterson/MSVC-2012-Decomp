@@ -3,6 +3,7 @@
 // give one copy of it behind the label. The mirror of FgDoCommonTailMerge (commonTail.cpp).
 // Built at link time: the original knows that MdmCanShrinkWrap leaves ecx alone.
 #include "decls.h"
+#include "context.h"
 
 enum {
     KIND_CALL = 0x0e,
@@ -41,26 +42,9 @@ struct BranchTargetSym {     // the symbol of a branch's target operand (src +0x
 };
 #pragma pack(pop)
 
-// The thread's state from offset 8 on.
-struct FgState {
-    char pad_0[0xdcc4];
-    tagFUNC *func;           // 0xdccc of the thread's block: the function being compiled
-    char pad_1[0xdcec - 0xdcc8];
-    int field_dcf4;
-    char pad_2[0xdd00 - 0xdcf0];
-    int field_dd08;
-    char pad_3[0x10734 - 0xdd04];
-    int profileMode;         // 0x1073c
-};
-struct ThreadState {
-    char pad_0[8];
-    FgState state;
-};
-__declspec(thread) ThreadState tls_0;
-
-static __forceinline FgState *State()
+static __forceinline CContext *State()
 {
-    FgState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -68,10 +52,10 @@ static __forceinline FgState *State()
 // Its body tells the link that ecx is left alone.
 __declspec(noinline) int __fastcall MdmCanShrinkWrap(tagFUNC *func)
 {
-    if (!tls_0.state.field_dcf4)
+    if (!tlsContext.optimizing)
         return 0;
-    if (FWvmSafe || !tls_0.state.field_dd08 || (func->attr & 0x4000000) || (func->attr2 & 0x60100)
-        || (func->attr & 0xa81800) || (func->field_5c & 1) || tls_0.state.profileMode == 1
+    if (FWvmSafe || !tlsContext.favorSpeed || (func->attr & 0x4000000) || (func->attr2 & 0x60100)
+        || (func->attr & 0xa81800) || (func->field_5c & 1) || tlsContext.profileMode == 1
         || (func->attr2 & 0x2000000))
         return 0;
     return 1;

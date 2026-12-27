@@ -1,21 +1,17 @@
 // The register slots and used bit are the same as in MdmRegArgInfoSave.
-struct RegTableEntry {
+#include "context.h"
+struct tagSYM {
     unsigned char field_0[9];
     unsigned char used;
     unsigned char field_a[90];
 };
-struct MdmTlsState {
-    char field_0[0x113f4];
-    RegTableEntry *table;
-};
-extern __declspec(thread) MdmTlsState tls_0;
 
 void __fastcall MdmRegArgInfoClear();
 
 static __forceinline void MarkUsed(unsigned long reg)
 {
     __assume(reg != 0);
-    tls_0.table[reg].used |= 0x10;
+    tlsContext.registers[reg].used |= 0x10;
 }
 
 // The register is passed by value: a local of the loop turns the index into a pointer that steps through the array.

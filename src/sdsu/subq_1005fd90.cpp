@@ -1,4 +1,5 @@
 // Walks backwards from a tuple to the first tuple of the tree it belongs to.
+#include "context.h"
 class TupleType {
 public:
     unsigned bits;
@@ -44,21 +45,6 @@ struct PoolHeader {
     unsigned field_0, field_4, field_8, field_c, field_10;
 };
 
-// The compiler's thread-local working state for SSA deconstruction.
-struct SdsuState {
-    char pad_0[0x80];
-    PoolHeader pool80;                          // 80
-    char pad_1[0x468 - 0x94];
-    unsigned field_468;                         // 468
-    char pad_2[0x524 - 0x46c];
-    unsigned field_524;                         // 524
-    char pad_3[0x5e0 - 0x528];
-    unsigned field_5e0;                         // 5e0
-    char pad_4[0x11458 - 0x5e4];
-    SDUTMP *treeTopTmps;                        // 11458
-};
-extern __declspec(thread) SdsuState tls_0;
-
 struct MEMALLO;
 struct pool_header;
 char *getmem(unsigned pool, unsigned size);
@@ -72,7 +58,7 @@ static __forceinline int In(unsigned kind, int kinds)
     return mask;
 }
 
-static __forceinline SDUTMP *Tmps() { SdsuState *state = &tls_0; __assume(state != 0); return state->treeTopTmps; }
+static __forceinline SDUTMP *Tmps() { CContext *state = &tlsContext; __assume(state != 0); return state->treeTopTmps; }
 static __forceinline SDUTMP *Next(SDUTMP *p) { __assume(p != 0); return p->next; }
 // Takes the temp for s off SduTreeTop's pending list (same equivalence base and def).
 static __forceinline int RemoveSym(tagSYM *s)
@@ -80,7 +66,7 @@ static __forceinline int RemoveSym(tagSYM *s)
     if (Tmps() == 0)
         return 0;
     if (Tmps()->sym->uses == s->uses && Tmps()->sym->def == s->def) {
-        tls_0.treeTopTmps = Tmps()->next;
+        tlsContext.treeTopTmps = Tmps()->next;
         return 1;
     }
     for (SDUTMP *p = Tmps(); Next(p) != 0; p = Next(p)) {
@@ -101,7 +87,7 @@ Tuple *__fastcall SduTreeTop(Tuple *t)
     Tuple *d;
     SDUTMP *n;
 
-    tls_0.treeTopTmps = 0;
+    tlsContext.treeTopTmps = 0;
     do {
         if (first
             || ((t->marks & 1) && (d = t->dst) != 0 && In(d->kind, 6) && d->sym->def != 0 && RemoveSym(d->sym))) {
@@ -114,21 +100,21 @@ Tuple *__fastcall SduTreeTop(Tuple *t)
                     continue;
                 n = (SDUTMP *)getmem(6, sizeof(SDUTMP));
                 n->sym = sym;
-                n->next = tls_0.treeTopTmps;
-                tls_0.treeTopTmps = n;
+                n->next = tlsContext.treeTopTmps;
+                tlsContext.treeTopTmps = n;
             }
         }
         t = t->prev;
-    } while (tls_0.treeTopTmps != 0);
-    PoolHeader *header = &tls_0.pool80;
+    } while (tlsContext.treeTopTmps != 0);
+    PoolHeader *header = &((PoolHeader &)tlsContext.pools[0x1e]);
     freelst((MEMALLO *)6, (pool_header *)header);
     header->field_0 = 0;
     header->field_8 = 0;
     header->field_4 = 0;
     header->field_10 = 0;
     header->field_c = 0;
-    tls_0.field_468 = 0;
-    tls_0.field_524 = 0;
-    tls_0.field_5e0 = 0;
+    ((unsigned &)tlsContext.firstFreeNode[6]) = 0;
+    ((unsigned &)tlsContext.lastFreeNode[6]) = 0;
+    ((unsigned &)tlsContext.freeVectors[6]) = 0;
     return t;
 }

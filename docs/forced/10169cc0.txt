@@ -20,11 +20,11 @@ counts ?NewWorkItem@@YIPAUSSABLKLIST@@XZ entry=1000000 @5=1 @6=0 @9=1 @10=99 @17
 # The order in which the values get their registers. The masked bit number comes before the scan word's high half and before the
 # work list, so it has edi over the whole scan; the slot number then takes edx from the high half, which is stored already.
 prio ?SsaInsertVirtualDominanceFrontier@@YIXPAUtagOPTRENAME@@PAUtagBLOCK@@H@Z _page$1 2
-prio ?SsaInsertVirtualDominanceFrontier@@YIXPAUtagOPTRENAME@@PAUtagBLOCK@@H@Z t1109 last
+prio ?SsaInsertVirtualDominanceFrontier@@YIXPAUtagOPTRENAME@@PAUtagBLOCK@@H@Z t1141 last
 prio ?SsaInsertVirtualDominanceFrontier@@YIXPAUtagOPTRENAME@@PAUtagBLOCK@@H@Z _first$1 40
 prio ?SsaInsertVirtualDominanceFrontier@@YIXPAUtagOPTRENAME@@PAUtagBLOCK@@H@Z _cur$1 48
 prio ?SsaInsertVirtualDominanceFrontier@@YIXPAUtagOPTRENAME@@PAUtagBLOCK@@H@Z _state$1 70
 prio ?SsaInsertVirtualDominanceFrontier@@YIXPAUtagOPTRENAME@@PAUtagBLOCK@@H@Z _x$1 70
 # Two values whose register the order alone does not give.
 reg ?SsaInsertVirtualDominanceFrontier@@YIXPAUtagOPTRENAME@@PAUtagBLOCK@@H@Z _page$1 edx
-reg ?SsaInsertVirtualDominanceFrontier@@YIXPAUtagOPTRENAME@@PAUtagBLOCK@@H@Z t1108 ecx
+reg ?SsaInsertVirtualDominanceFrontier@@YIXPAUtagOPTRENAME@@PAUtagBLOCK@@H@Z t1140 ecx

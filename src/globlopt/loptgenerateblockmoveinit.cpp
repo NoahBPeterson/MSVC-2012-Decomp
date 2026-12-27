@@ -1,4 +1,5 @@
 // Makes the block fill or block copy that a loop is replaced by, with its operands converted and its type recorded.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -73,11 +74,9 @@ struct tagSYM {
 unsigned char LoptIsRegionConstant(Tuple *);
 extern TupleType g_103e7908;
 extern TupleType g_103e7910;
-struct ThreadState { char field_0[0xdc98]; TupleType pointerType; char field_dc9c[0x4750]; int small; };
-extern __declspec(thread) ThreadState tls_8;
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -91,16 +90,16 @@ Tuple *LoptGenerateBlockMoveInit(Tuple *target, unsigned targetPas, unsigned cha
     TupleType valueType;
     if (LoptIsRegionConstant(source)) {
         intrinsic = 0xad;
-        valueType = State()->small ? g_103e7910 : type;
+        valueType = State()->managed ? g_103e7910 : type;
     } else {
         intrinsic = 0xac;
-        valueType = State()->pointerType;
+        valueType = ((TupleType &)State()->pointerType);
     }
     TupleType lengthType;
-    lengthType = TupleType((TyBaseType)2, State()->small == 0 ? 8 : 4);
+    lengthType = TupleType((TyBaseType)2, State()->managed == 0 ? 8 : 4);
     length = GoptGenerateConvert(lengthType, length, instr);
     source = GoptGenerateConvert(valueType, source, instr);
-    target = GoptGenerateConvert(State()->pointerType, target, instr);
+    target = GoptGenerateConvert(((TupleType &)State()->pointerType), target, instr);
     Tuple *size = Tuple::MakeTmpUnary(0x50d, lengthType, length, Tuple::InsertBefore, instr);
     unsigned base = valueType.bits >> 12 & 0x1f;
     Tuple *value;
@@ -111,7 +110,7 @@ Tuple *LoptGenerateBlockMoveInit(Tuple *target, unsigned targetPas, unsigned cha
         reg->sym->def = value;
     } else
         value = Tuple::MakeTmpUnary(0x50d, valueType, source, Tuple::InsertBefore, instr);
-    Tuple *address = Tuple::MakeTmpUnary(0x50d, State()->pointerType, target, Tuple::InsertBefore, instr);
+    Tuple *address = Tuple::MakeTmpUnary(0x50d, ((TupleType &)State()->pointerType), target, Tuple::InsertBefore, instr);
     Tuple *call = Tuple::MakeIntrinsic(0, g_103e7908, 0, address->dst, value->dst, size->dst, 0, intrinsic, Tuple::InsertBefore, instr);
     Tuple *alignment = Tuple::MakeTmpUnary(0x50d, g_103e7908, Tuple::MakeIntConst(g_103e7908, (__int64)1 << (unsigned char)(targetLog - 1)), Tuple::InsertBefore, size);
     Tuple::AppendSrc(call, alignment->dst);

@@ -1,8 +1,6 @@
 // Dropping locals that are not address-trackable from the PAS records (interf.obj).
 #include "fleet/tuple_s062.h"
-
-extern __declspec(thread) int tls_index;
-extern __declspec(thread) struct PasRec *tls_ec44;
+#include "context.h"
 
 // A symbol: byte 9 holds flag bits, bit 4 is set on an address-trackable local.
 struct tagSYM {
@@ -27,7 +25,7 @@ struct PasRec {
 // @ 0x10051f40 forced 0,1,2,6,3,4,7,8,9,5
 void __fastcall RemoveAddressTrackableLocals()
 {
-    for (PasRec *rec = tls_ec44; rec; rec = rec->next) {
+    for (PasRec *rec = ((PasRec *&)tlsContext.scopeSyms); rec; rec = rec->next) {
         PasSym *link = (PasSym *)&rec->symbols;
         while (link->next) {
             PasSym *cur = link->next;

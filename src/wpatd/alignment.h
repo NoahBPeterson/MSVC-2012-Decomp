@@ -1,5 +1,6 @@
 #pragma once
 #include "tuple.h"
+#include "context.h"
 
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
@@ -8,8 +9,6 @@ struct tagMOD {
     char field_0[0x398];
     unsigned char flags;
 };
-extern __declspec(thread) tagMOD *tls_850;
-extern __declspec(thread) int tls_123f4, tls_dcf4;
 struct tagCALLGRAPHNODE {
     char field_0[0xfc];
     unsigned flags;
@@ -38,7 +37,7 @@ struct tagSYM {
 
 __forceinline bool skipAlignment()
 {
-    return tls_123f4 && (tls_850->flags & 1);
+    return tlsContext.managed && (tlsContext.module->flags & 1);
 }
 
 // Alignment is stored as one plus the base-two logarithm.

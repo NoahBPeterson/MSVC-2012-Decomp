@@ -1,3 +1,4 @@
+#include "context.h"
 struct tagFILEMAPLIST;
 struct tagOBJMAPLIST;
 struct tagILMAP { char *cursor; };
@@ -26,8 +27,6 @@ template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> Eentry_list;
 extern AccessControlled<int, ValidateNoWorkerWrite> Fcvtcil;
-extern __declspec(thread) tagMOD *tls_850;
-extern __declspec(thread) void *tls_854;
 tagILMAP *ModGetILMap(tagILMAP *, tagFILEMAPLIST *, tagOBJMAPLIST *, int);
 void process_initil(tagILMAP *);
 void SsrSortInitializerEvalOrder(tagSYMBOL *, tagSYMBOL *);
@@ -35,12 +34,12 @@ void SsrSortInitializerEvalOrder(tagSYMBOL *, tagSYMBOL *);
 // @ 0x100fbc30 forced 0,6,1,3,4,5,7/2; speed off
 void read_initil()
 {
-    for (tls_850 = ModListHead.value; tls_850; tls_850 = tls_850->next) {
-        tls_854 = tls_850->context;
-        if (Fcvtcil.value && !(tls_850->flags & 2))
+    for (tlsContext.module = ModListHead.value; tlsContext.module; tlsContext.module = tlsContext.module->next) {
+        tlsContext.moduleName = tlsContext.module->context;
+        if (Fcvtcil.value && !(tlsContext.module->flags & 2))
             continue;
-        if (!(tls_850->flags & 4))
-            process_initil(ModGetILMap(&tls_850->map, tls_850->files, tls_850->objects, 3));
+        if (!(tlsContext.module->flags & 4))
+            process_initil(ModGetILMap(&tlsContext.module->map, tlsContext.module->files, tlsContext.module->objects, 3));
     }
 }
 

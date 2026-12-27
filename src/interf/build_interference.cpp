@@ -1,5 +1,6 @@
 // Build per-function interference and points-at information.
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYM {
     char pad_0[8];
@@ -14,7 +15,7 @@ struct SymChunk {
     char pad_8[4];
     tagSYM symbols[1];
 };
-struct SymTable {
+struct tagBESYMTAB {
     char pad_0[0x10];
     SymChunk *head;
 };
@@ -74,70 +75,6 @@ struct tagCALLGRAPHNODE;
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
-struct InterferenceState {
-    char pad_0[0xdd00];
-    int field_dd00;                        // 0xdd00
-    char pad_dd04[0x20];
-    CurrentSymbol *current;                // 0xdd24
-    char pad_dd28[0xe98];
-    int built;                             // 0xebc0
-    char pad_ebc4[0x8];
-    int summarized;                        // 0xebcc
-    char pad_ebd0[0x10];
-    int field_ebe0;                        // 0xebe0
-    char pad_ebe4[0x14];
-    tagBV *field_ebf8;                     // 0xebf8
-    tagBV *field_ebfc;                     // 0xebfc
-    tagBV *field_ec00;                     // 0xec00
-    tagBV *modeTwo;                        // 0xec04
-    tagBV *modeOne;                        // 0xec08
-    char pad_ec0c[0x1c];
-    DEFINFO *definitions;                  // 0xec28
-    unsigned firstIndirect;                // 0xec2c
-    char pad_ec30[0xc];
-    unsigned field_ec3c;                   // 0xec3c
-    unsigned field_ec40;                   // 0xec40
-    char pad_ec44[0x4];
-    unsigned pasCount;                     // 0xec48
-    unsigned lastAddressPas;               // 0xec4c
-    unsigned symCount;                     // 0xec50
-    char pad_ec54[0x4];
-    unsigned field_ec58;                   // 0xec58
-    unsigned field_ec5c;                   // 0xec5c
-    unsigned reaches;                      // 0xec60
-    unsigned defCount;                     // 0xec64
-    unsigned field_ec68;                   // 0xec68
-    unsigned field_ec6c;                   // 0xec6c
-    int mergeAliases;                      // 0xec70
-    int field_ec74;                        // 0xec74
-    char *field_ec78;                      // 0xec78
-    char pad_ec7c[0x4];
-    RemovedTuple *removals;                // 0xec80
-    tagBV *field_ec84;                     // 0xec84
-    tagBV *field_ec88;                     // 0xec88
-    tagBV *field_ec8c;                     // 0xec8c
-    unsigned field_ec90;                   // 0xec90
-    tagBV *field_ec94;                     // 0xec94
-    tagBV *field_ec98;                     // 0xec98
-    char pad_ec9c[0x8];
-    unsigned field_eca4;                   // 0xeca4
-    unsigned field_eca8;                   // 0xeca8
-    unsigned field_ecac;                   // 0xecac
-    unsigned field_ecb0;                   // 0xecb0
-    char pad_ecb4[0x20];
-    int field_ecd4;                        // 0xecd4
-    char pad_ecd8[0x8];
-    int field_ece0;                        // 0xece0
-    char pad_ece4[0x8];
-    int field_ecec;                        // 0xecec
-    tagBV *field_ecf0;                     // 0xecf0
-    char pad_ecf4[0x4];
-    tagBV *field_ecf8;                     // 0xecf8
-    tagBV *field_ecfc;                     // 0xecfc
-    char pad_ed00[0x2834];
-    SymTable *syms;                        // 0x11534
-};
-extern __declspec(thread) InterferenceState tls_0;
 
 void __fastcall WpaBottomUpLocalProcessFunc(tagFUNC *);
 void __fastcall ItfRepairScopes(tagFUNC *);
@@ -187,7 +124,7 @@ static __forceinline tagBV *NewVector(tagMEMPOOL pool)
 void __fastcall ItfBuildInterference(tagFUNC *func)
 {
     WpaBottomUpLocalProcessFunc(func);
-    for (SymChunk *chunk = tls_0.syms->head; chunk; chunk = chunk->next) {
+    for (SymChunk *chunk = tlsContext.symtab->head; chunk; chunk = chunk->next) {
         for (tagSYM *sym = chunk->symbols; sym < chunk->end; ++sym) {
             if (sym->kind != 0x10) {
                 sym->flags &= ~8;
@@ -195,7 +132,7 @@ void __fastcall ItfBuildInterference(tagFUNC *func)
             }
         }
     }
-    if (tls_0.current->prior && tls_0.current->prior->field_4) {
+    if (((CurrentSymbol *)tlsContext.funcSymbol)->prior && ((CurrentSymbol *)tlsContext.funcSymbol)->prior->field_4) {
         for (Tuple *t = (*func->blocks)->first; t; t = t->next) {
             if (t->flags & TUPLE_IS_INSTR) {
                 Tuple *next;
@@ -213,23 +150,23 @@ void __fastcall ItfBuildInterference(tagFUNC *func)
         }
     }
     ItfRepairScopes(func);
-    tls_0.summarized = 0;
+    tlsContext.tls_ebcc = 0;
     ItfInlineAssumptions(func);
     freemem(INTERF);
     freemem(TEMP);
-    tls_0.mergeAliases = 0;
-    tls_0.field_ebe0 = 0;
-    tls_0.field_ec74 = 0;
-    tls_0.field_ecec = 0;
-    tls_0.field_ece0 = (func->flags & 0x800) == 0;
+    tlsContext.mergeAliases = 0;
+    tlsContext.unknownEffect = 0;
+    tlsContext.hasBarrier = 0;
+    tlsContext.tls_ecec = 0;
+    tlsContext.leafPasMerge = (func->flags & 0x800) == 0;
 
     unsigned taken = ComputeAddressTaken(func, (*func->blocks)->first);
-    tls_0.pasCount = 3 * taken + 7;
-    tls_0.lastAddressPas = tls_0.pasCount - 1;
-    tls_0.modeTwo = NewVector(TEMP);
-    tls_0.modeOne = NewVector(TEMP);
-    tls_0.field_ec8c = NewVector(TEMP);
-    tls_0.field_ecf0 = NewVector(PERMANENT);
+    tlsContext.tls_ec48 = 3 * taken + 7;
+    tlsContext.lastAddressPas = tlsContext.tls_ec48 - 1;
+    tlsContext.modeTwo = NewVector(TEMP);
+    tlsContext.modeOne = NewVector(TEMP);
+    tlsContext.tls_ec8c = NewVector(TEMP);
+    tlsContext.tls_ecf0 = NewVector(PERMANENT);
 
     // The later use repeats the 0x800 guard and assumes the bit stays fixed for the pass.
     tagSETJMPLIST *jumps;
@@ -252,59 +189,59 @@ void __fastcall ItfBuildInterference(tagFUNC *func)
         SbvFree(rest);
     }
 
-    tls_0.field_ec3c = tls_0.pasCount++;
-    tls_0.field_ec40 = tls_0.pasCount++;
-    tls_0.field_ec68 = tls_0.pasCount;
+    tlsContext.safePas = tlsContext.tls_ec48++;
+    tlsContext.volatileSet = tlsContext.tls_ec48++;
+    tlsContext.tls_ec68 = tlsContext.tls_ec48;
     InsertGlobalDummyDefs(func);
-    unsigned symbols = AllocateSymAliasInfoStructs(tls_0.mergeAliases);
+    unsigned symbols = AllocateSymAliasInfoStructs(tlsContext.mergeAliases);
     InsertRestrictUserVarEntryDefs(func);
-    if (tls_0.mergeAliases)
+    if (tlsContext.mergeAliases)
         MergeAliasedSyms(func);
 
-    tls_0.firstIndirect = tls_0.pasCount;
+    tlsContext.firstIndirect = tlsContext.tls_ec48;
     unsigned defs = EnumerateDefinitions((*func->blocks)->first, symbols);
-    tls_0.definitions = ComputeReachingDefs(func, symbols, defs);
-    tls_0.field_ec78 = getmem(INTERF, tls_0.firstIndirect * sizeof(unsigned));
-    tls_0.field_ec58 = 0;
-    tls_0.field_ec5c = 0;
-    tls_0.defCount = defs;
-    tls_0.field_ec6c = 0;
-    if (CGnodes.value && !tls_0.field_dd00) {
-        tls_0.field_ec88 = NewVector(TEMP);
-        tls_0.field_ec90 = 3;
-        tls_0.field_ec94 = NewVector(TEMP);
-        tls_0.field_ec98 = NewVector(TEMP);
+    ((DEFINFO *&)tlsContext.pasDefinitions) = ComputeReachingDefs(func, symbols, defs);
+    tlsContext.tls_ec78 = getmem(INTERF, tlsContext.firstIndirect * sizeof(unsigned));
+    tlsContext.tls_ec58 = 0;
+    tlsContext.tls_ec5c = 0;
+    tlsContext.defCount = defs;
+    tlsContext.volatileSymbolPas = 0;
+    if (CGnodes.value && !tlsContext.tls_dd00) {
+        tlsContext.pasInterf = NewVector(TEMP);
+        tlsContext.tls_ec90 = 3;
+        tlsContext.tls_ec94 = NewVector(TEMP);
+        tlsContext.tls_ec98 = NewVector(TEMP);
     }
-    tls_0.field_ebf8 = NewVector(PERMANENT);
-    tls_0.field_ebfc = NewVector(PERMANENT);
-    tls_0.field_ec00 = NewVector(PERMANENT);
-    tls_0.field_ecf8 = NewVector(TEMP);
-    tls_0.field_ecfc = NewVector(PERMANENT);
+    tlsContext.symSets = NewVector(PERMANENT);
+    tlsContext.tls_ebfc = NewVector(PERMANENT);
+    tlsContext.activeSymSets = NewVector(PERMANENT);
+    tlsContext.tls_ecf8 = NewVector(TEMP);
+    tlsContext.tls_ecfc = NewVector(PERMANENT);
 
     unsigned reaches = ComputeReachesAndAliases(func, *func->blocks, taken);
-    tls_0.reaches = reaches;
+    tlsContext.lower = reaches;
     ComputeDefAliasesClosure(symbols, defs);
     RemoveAddressTrackableLocals();
-    unsigned pasBase = tls_0.pasCount;
-    tls_0.field_eca4 = pasBase;
-    tls_0.field_ecac = pasBase;
-    unsigned symBase = tls_0.symCount;
-    tls_0.field_eca8 = symBase;
-    tls_0.field_ecb0 = symBase;
-    tls_0.pasCount += 16;
-    tls_0.symCount += 16;
-    tls_0.field_ec84 = NewVector(PERMANENT);
+    unsigned pasBase = tlsContext.tls_ec48;
+    tlsContext.tls_eca4 = pasBase;
+    tlsContext.tls_ecac = pasBase;
+    unsigned symBase = tlsContext.symCount;
+    tlsContext.tls_eca8 = symBase;
+    tlsContext.tls_ecb0 = symBase;
+    tlsContext.tls_ec48 += 16;
+    tlsContext.symCount += 16;
+    tlsContext.tls_ec84 = NewVector(PERMANENT);
     // The linked ComputePointsAtSets reads its first and two stack arguments only.
-    ComputePointsAtSets(reaches, defs, symbols, tls_0.symCount);
+    ComputePointsAtSets(reaches, defs, symbols, tlsContext.symCount);
     if (func->flags & 0x800)
-        AddSetjmpPointsAtSets(jumps, interference, tls_0.symCount);
+        AddSetjmpPointsAtSets(jumps, interference, tlsContext.symCount);
 
-    tls_0.field_ecd4 = 0;
-    if (CGnodes.value && !tls_0.field_dd00) {
-        if (!tls_0.mergeAliases) {
+    tlsContext.paramCount = 0;
+    if (CGnodes.value && !tlsContext.tls_dd00) {
+        if (!tlsContext.mergeAliases) {
             ItfFlagParamsGoingGlobal(func, symbols, defs);
             ItfSummarizeFuncInterf(func, symbols, defs);
-            tls_0.summarized = 1;
+            tlsContext.tls_ebcc = 1;
         } else {
             func->sym->info->bottomUp.set_ipSafeGlobalNotKilled(false);
             func->sym->info->bottomUp.set_ipSafeGlobalNotRefd(false);
@@ -313,25 +250,25 @@ void __fastcall ItfBuildInterference(tagFUNC *func)
             func->sym->info->bottomUp.set_ipNoGlobalStateMods(false);
             func->sym->info->bottomUp.set_ipNoGlobalStateRefs(false);
         }
-        SbvFree(tls_0.field_ec88);
-        tls_0.field_ec88 = 0;
-        SbvFree(tls_0.field_ec94);
-        tls_0.field_ec94 = 0;
-        SbvFree(tls_0.field_ec98);
-        tls_0.field_ec98 = 0;
+        SbvFree(tlsContext.pasInterf);
+        tlsContext.pasInterf = 0;
+        SbvFree(tlsContext.tls_ec94);
+        tlsContext.tls_ec94 = 0;
+        SbvFree(tlsContext.tls_ec98);
+        tlsContext.tls_ec98 = 0;
     }
 
-    MapPointsAtSets((*func->blocks)->first, tls_0.pasCount, tls_0.firstIndirect);
+    MapPointsAtSets((*func->blocks)->first, tlsContext.tls_ec48, tlsContext.firstIndirect);
     BuildPasTypeTables();
     BuildPASLists();
-    while (tls_0.removals) {
-        Tuple::Remove(tls_0.removals->tuple, 0);
-        tls_0.removals = tls_0.removals->next;
+    while (tlsContext.tls_ec80) {
+        Tuple::Remove(tlsContext.tls_ec80->tuple, 0);
+        tlsContext.tls_ec80 = tlsContext.tls_ec80->next;
     }
     freemem(INTERF);
     freemem(TEMP);
     ItfOutlineAssumptions(func);
     ItfRemoveScopes(func);
-    tls_0.built = 1;
+    tlsContext.hasPas = 1;
     ItfCSERefineInfo(func);
 }

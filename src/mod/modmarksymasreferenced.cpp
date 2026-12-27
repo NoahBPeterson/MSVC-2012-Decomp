@@ -1,4 +1,5 @@
 // Marks a symbol as referenced and queues it for emission, following a managed reference to its definition.
+#include "context.h"
 #pragma pack(push, 1)
 struct tagMOD;
 struct tagGLOBALREF;
@@ -69,7 +70,6 @@ struct tagMOD {
     unsigned flags398;              // 0x398
     char field_39c[0x3b0 - 0x39c];
 };
-extern __declspec(thread) tagMOD *tls_850;
 int to_be_emitted(tagSYMBOL *, int);
 int SSMarkIsInstantiate(tagSYMBOL *);
 void ModMarkExtEntryReferenced(tagSYMBOL *, int);

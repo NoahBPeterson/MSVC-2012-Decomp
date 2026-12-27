@@ -1,4 +1,5 @@
 #include "tuple.h"
+#include "context.h"
 
 struct _eh_try_info;
 struct _eh_info {
@@ -30,7 +31,6 @@ static __forceinline ExceptData *exceptData(Tuple *t)
 {
     return (ExceptData *)t->field_3c;
 }
-extern __declspec(thread) _eh_info *tls_db3c;
 char *getmem(unsigned, unsigned);
 void allocate_ehflag(unsigned long *, tagSYM **);
 void ehstate_push(_eh_info *);
@@ -40,8 +40,8 @@ _eh_info *ehstate_pop();
 _eh_info *new_ehinfo(unsigned kind, unsigned hasFlag, unsigned flag2)
 {
     _eh_info *info = (_eh_info *)getmem(0, sizeof(_eh_info));
-    info->next = tls_db3c;
-    tls_db3c = info;
+    info->next = tlsContext.tls_db3c;
+    tlsContext.tls_db3c = info;
     info->kind = kind;
     info->hasFlag = hasFlag;
     if (hasFlag)
@@ -81,8 +81,6 @@ struct StateEntry {
     int state;
     StateEntry *next;
 };
-extern __declspec(thread) StateEntry *tls_dbfc;
-extern __declspec(thread) int tls_dbf8;
 struct tagREGION {
     char field_0[8];
     Tuple *start;
@@ -106,11 +104,11 @@ void EhPushState(Tuple *t, tagBLOCK *)
     entry->tuple = t;
     entry->state = state;
     entry->next = 0;
-    if (tls_dbfc)
-        entry->next = tls_dbfc;
-    tls_dbfc = entry;
+    if (tlsContext.tls_dbfc)
+        entry->next = tlsContext.tls_dbfc;
+    tlsContext.tls_dbfc = entry;
     // Keep the current-state write after the new stack head is installed.
-    (volatile int &)tls_dbf8 = state;
+    (volatile int &)tlsContext.tls_dbf8 = state;
 }
 
 int RdrProcessPushState(Tuple *, int *, tagFUNC *);

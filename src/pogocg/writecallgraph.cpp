@@ -1,3 +1,4 @@
+#include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 // Writes the POGO call graph, virtual call targets, and inline savings to the PGD database.
@@ -126,14 +127,6 @@ int __fastcall to_be_emitted(tagSYMBOL *sym);
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 
-extern __declspec(thread) tagMOD *tls_850;
-extern __declspec(thread) void *tls_854;
-extern __declspec(thread) int tls_eaf0;
-extern __declspec(thread) int tls_eb44;
-extern __declspec(thread) int tls_eb48;
-extern __declspec(thread) int tls_eb4c;
-extern __declspec(thread) int tls_eb60;
-
 static __forceinline bool IsInline(tagSYMBOL *sym, unsigned kind)
 {
     unsigned symFlags = sym->flags_ae;
@@ -179,10 +172,10 @@ void __fastcall PogoCgWriteCallGraph()
 
         if (Ltcg.value) {
             tagMOD *mod = sym->mod_08;
-            tls_850 = mod;
-            tls_854 = mod->field_04;
+            tlsContext.module = mod;
+            tlsContext.moduleName = mod->field_04;
             _ReadWriteBarrier();                    // the original reads the thread's module again here
-            PogoDbSetLogicalModule(tls_850->id_2f0);
+            PogoDbSetLogicalModule(tlsContext.module->id_2f0);
         }
 
         if (node->alias_08)
@@ -242,11 +235,11 @@ void __fastcall PogoCgWriteCallGraph()
 
                     tagSYMBOL *tsym = e->target_0c->sym_04;
                     if (tsym->field_8e == 1 && !(tsym->flags_20 & 0x2000)) {
-                        if ((sav->s10 && tls_eaf0)
-                            || (sav->s14 && tls_eb4c)
-                            || (sav->s18 && tls_eb48)
-                            || (sav->s1c && tls_eb44)
-                            || (sav->s20 && tls_eb60)) {
+                        if ((sav->s10 && tlsContext.tls_eaf0)
+                            || (sav->s14 && tlsContext.tls_eb4c)
+                            || (sav->s18 && tlsContext.tls_eb48)
+                            || (sav->s1c && tlsContext.tls_eb44)
+                            || (sav->s20 && tlsContext.tls_eb60)) {
                             if (!extraOpen) {
                                 PogoDbWriteExtraInlSavingsStart(node->id_e3);
                                 extraOpen = 1;
@@ -272,10 +265,10 @@ void __fastcall PogoCgWriteCallGraph()
         }
     }
 
-    tagMOD *saved = tls_850;
-    tls_850 = vcallSym->mod_08;
+    tagMOD *saved = tlsContext.module;
+    tlsContext.module = vcallSym->mod_08;
     put_init(init, vcallSym);
     to_be_emitted(vcallSym);
-    tls_850 = saved;
+    tlsContext.module = saved;
     PogoDbWriteCallGraphEnd();
 }

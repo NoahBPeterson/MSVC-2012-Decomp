@@ -1,6 +1,7 @@
 // build: /Zc:wchar_t-
 // Hash table and assertion handling.
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(intrinNum) // read a second time behind the call
 
@@ -36,16 +37,10 @@ struct tagSYM {
     Tuple *def;                  // 0x18
 };
 
-struct HashState {
-    char pad_0[0xe2ac];
-    Tuple *args[0x200];          // the operands of the expression looked up next, a null behind the last
-};
-extern __declspec(thread) HashState tls_8;
-
 // The state is asked for anew at each use, as an accessor would.
-static __forceinline HashState *State()
+static __forceinline CContext *State()
 {
-    HashState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -62,15 +57,15 @@ tagSYM * __fastcall HshEnterArgList(Tuple *call)
     unsigned n;
     Tuple *src = call->src;
     if (call->kind == 0xe) {
-        State()->args[0] = src;
+        State()->keySources[0] = src;
         n = 1;
         src = src->next;
     } else {
         Tuple *intrin = Tuple::MakeIntConst(g_103e79d0, call->intrinNum);
-        tls_8.args[0] = intrin;
+        tlsContext.keySources[0] = intrin;
         n = 1;
         if (Read_intrinNum(call) == 0xba4) {
-            State()->args[1] = src;
+            State()->keySources[1] = src;
             n = 2;
             src = src->next;
         }
@@ -79,21 +74,21 @@ tagSYM * __fastcall HshEnterArgList(Tuple *call)
         if (src->operandFlags & 0x80)
             continue;
         if (src->kind == 0x0b) {
-            State()->args[n++] = src;
+            State()->keySources[n++] = src;
             continue;
         }
         Tuple *def = src->sym->def;
         if (def->opcode != 0x50d && def->opcode != 0x524) {
             if (def->opcode == 0x57a) {
-                State()->args[n++] = src;
+                State()->keySources[n++] = src;
                 continue;
             }
             def = def->src->sym->def;
         }
-        State()->args[n++] = def->src;
+        State()->keySources[n++] = def->src;
     }
     if (n >= 0x200)
         assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\hash.c", 0x356);
-    State()->args[n] = 0;
+    State()->keySources[n] = 0;
     return HshEnterLocal(call->opcode, call->type);
 }

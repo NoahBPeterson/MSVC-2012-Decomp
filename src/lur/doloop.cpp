@@ -1,4 +1,5 @@
 // build: ltcg /Ob1
+#include "context.h"
 enum TyBaseType { TyInteger = 2 };
 enum TyFEAlign { TyDefaultAlign = 0 };
 
@@ -108,11 +109,6 @@ int __fastcall ItfPartialInterf(Tuple *, Tuple *);
 Tuple *__fastcall ItfDefInRange(Tuple *, Tuple *, Tuple *);
 TupleType __fastcall type_aryth(TupleType, TupleType);
 void __fastcall PogoHandleLateIntrinsicBranch(Tuple *, int);
-struct LoopThreadState {
-    char field_0[0x1073c];
-    int profileMode;
-};
-__declspec(thread) LoopThreadState tls_0;
 
 static __forceinline unsigned integralType(const TupleType &type)
 {
@@ -172,7 +168,7 @@ int __fastcall LurTransformDoLoopWithOneIfIteration(tagLOOP *loop)
     Tuple *limitBranch = Tuple::MakeBranch(0x546, condition, label, cmp->dst, cmp, Tuple::InsertBefore, where);
     cmp = Tuple::MakeTmpCompare(0x53d, type_aryth(bound->type, start->type), bound, start, Tuple::InsertBefore, where);
     Tuple *startBranch = Tuple::MakeBranch(0x546, direction, label, cmp->dst, cmp, Tuple::InsertBefore, where);
-    if (tls_0.profileMode == 2) {
+    if (tlsContext.profileMode == 2) {
         PogoHandleLateIntrinsicBranch(limitBranch, 0);
         PogoHandleLateIntrinsicBranch(startBranch, 0);
     }
@@ -203,7 +199,7 @@ int __fastcall LurTransformDoLoopWithOneIfIteration(tagLOOP *loop)
     tagSYMBOL *newTarget = label->labelSymbol;
     backEdge->get_src1()->set_labelSymbol(newTarget);
     Tuple::AddToBranchList(label, backEdge);
-    if (tls_0.profileMode == 2 && !oldLabel->src)
+    if (tlsContext.profileMode == 2 && !oldLabel->src)
         oldLabel->field_38 = 0;
     return 1;
 }

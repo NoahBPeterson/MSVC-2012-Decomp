@@ -1,5 +1,6 @@
 // FgAdjustJumpToExitGoto (fgopt.obj): a jump to a label whose first instruction is an exit goto.
 #include "accessors.h"
+#include "context.h"
 
 struct tagREGION;
 enum tagMEMPOOL;
@@ -39,7 +40,6 @@ public:
     static Tuple *Copy(Tuple *, tagMEMPOOL);
     static void InsertBefore(Tuple *, Tuple *);
 };
-extern __declspec(thread) int tls_1073c;      // the profile mode
 void PogoTupCondToUncondBranch(Tuple *, int);
 void FgRemoveBranch(Tuple *);
 
@@ -80,7 +80,7 @@ int FgAdjustJumpToExitGoto(Tuple *t)
         exit = Tuple::FindNextInstr(exit);
     if (exit && (Read_opcode(exit) == 0x54e || Read_opcode(exit) == 0x54c)) {
         if (t->kind == 0x11 && (t->field_3c != 0 || !IsOtherBranch(t->opcode))) {
-            if (tls_1073c)
+            if (tlsContext.profileMode)
                 PogoTupCondToUncondBranch(t, 0);
             FgRemoveBranch(t);
             return 1;

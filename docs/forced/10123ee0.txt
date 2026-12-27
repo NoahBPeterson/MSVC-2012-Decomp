@@ -21,12 +21,12 @@ reg ?getsym@@YIXPAUtagILMAP@@PAUtagFUNC@@@Z ?Ltcg@@3V?$AccessControlled@HVValida
 cwidth ?getsym@@YIXPAUtagILMAP@@PAUtagFUNC@@@Z _global$1 2
 ftail ?getsym@@YIXPAUtagILMAP@@PAUtagFUNC@@@Z L12 off
 tailmerge ?getsym@@YIXPAUtagILMAP@@PAUtagFUNC@@@Z L10,L12 on
-reg ?getsym@@YIXPAUtagILMAP@@PAUtagFUNC@@@Z t1917 eax
-reg ?getsym@@YIXPAUtagILMAP@@PAUtagFUNC@@@Z t1918 eax
-reg ?getsym@@YIXPAUtagILMAP@@PAUtagFUNC@@@Z t1919 eax
-reg ?getsym@@YIXPAUtagILMAP@@PAUtagFUNC@@@Z t1924 ecx
-reg ?getsym@@YIXPAUtagILMAP@@PAUtagFUNC@@@Z t1925 ecx
-reg ?getsym@@YIXPAUtagILMAP@@PAUtagFUNC@@@Z s2376 ecx
-reg ?getsym@@YIXPAUtagILMAP@@PAUtagFUNC@@@Z t1952 ecx
+reg ?getsym@@YIXPAUtagILMAP@@PAUtagFUNC@@@Z t1885 eax
+reg ?getsym@@YIXPAUtagILMAP@@PAUtagFUNC@@@Z t1886 eax
+reg ?getsym@@YIXPAUtagILMAP@@PAUtagFUNC@@@Z t1887 eax
+reg ?getsym@@YIXPAUtagILMAP@@PAUtagFUNC@@@Z t1892 ecx
+reg ?getsym@@YIXPAUtagILMAP@@PAUtagFUNC@@@Z t1893 ecx
+reg ?getsym@@YIXPAUtagILMAP@@PAUtagFUNC@@@Z s2344 ecx
+reg ?getsym@@YIXPAUtagILMAP@@PAUtagFUNC@@@Z t1920 ecx
 swap ?getsym@@YIXPAUtagILMAP@@PAUtagFUNC@@@Z 526
 swap ?getsym@@YIXPAUtagILMAP@@PAUtagFUNC@@@Z 534

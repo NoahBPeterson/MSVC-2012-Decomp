@@ -1,4 +1,5 @@
 // Breaks the single-definition links of a tuple's sources, copying through a temporary where the definition is a call result.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -69,8 +70,6 @@ struct tagSYM {
 };
 enum tagMEMPOOL { POOL_0 };
 struct tagFUNC { char field_0[0xe8]; unsigned flags; };
-struct BgiState { char field_0[0xdcc4]; tagFUNC *func; };
-extern __declspec(thread) BgiState tls_8;
 void ChangeSymDef(tagSYM *, Tuple *);
 #include "accessors.h"
 CHECKED_READ(def)
@@ -92,7 +91,7 @@ void BreakSrcSDSU(Tuple *t)
             if (def->kind == 0x12) {
                 Tuple *tmp = Tuple::MakeTmpVar(s->type);
                 if (((unsigned short)tmp->type.bits & 0xfff) >= 0x10) {
-                    BgiState *state = &tls_8;
+                    CContext *state = &tlsContext;
                     __assume(state != 0);
                     state->func->flags |= 8;
                 }

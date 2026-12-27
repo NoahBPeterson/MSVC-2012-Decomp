@@ -1,5 +1,6 @@
 // build: ltcg
 // Copies a block with the memcpy intrinsic: aligns both addresses, adds the size, and puts the call on the stack.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 class TupleType {
@@ -71,15 +72,6 @@ struct tagNODE {
     unsigned char align;
 };
 struct tagFUNC;
-struct ThreadState {
-    char field_0[0xdca0];
-    TupleType pointerType;
-    char field_dca4[0xdcd0 - 0xdca4];
-    tagFUNC *function;
-    char field_dcd4[0x108c4 - 0xdcd4];
-    unsigned long size;
-};
-__declspec(thread) ThreadState tls_0;
 // The real body (0x100bd910): it keeps its second argument in edx, and the caller below goes on using it.
 __declspec(noinline) void Tuple::InsertListAfter(Tuple *where, Tuple *list, Tuple *tail)
 {
@@ -129,20 +121,20 @@ void RdrMemcpy(tagTUPSTACK **stack, tagNODE *node)
     Tuple *toAlign = t->dst;
     (*stack)->tail = t;
     RdrTopStackMerge(stack, 0, 0, 1);
-    Tuple *size = Tuple::MakeIntConst(g_103ea4bc, tls_0.size);
+    Tuple *size = Tuple::MakeIntConst(g_103ea4bc, tlsContext.tls_108c4);
     size = Tuple::MakeTmpUnary(0x50d, g_103ea4bc, size, Tuple::InsertListAfter, (*stack)->tail);
     (*stack)->tail = size;
     (*stack)->tail = Tuple::MakeTmpUnary(0x50d, from->type, from, Tuple::InsertListAfter, (*stack)->tail);
     Tuple *source = (*stack)->tail->dst;
     (*stack)->tail = Tuple::MakeTmpUnary(0x50d, to->type, to, Tuple::InsertListAfter, (*stack)->tail);
-    Tuple *call = Tuple::MakeIntrinsic(0, tls_0.pointerType, 0, (*stack)->tail->dst, source, size->dst, 0, 0xac, Tuple::InsertListAfter, (*stack)->tail);
+    Tuple *call = Tuple::MakeIntrinsic(0, ((TupleType &)tlsContext.pointerType), 0, (*stack)->tail->dst, source, size->dst, 0, 0xac, Tuple::InsertListAfter, (*stack)->tail);
     Tuple::AppendSrc(call, toAlign);
     Tuple::AppendSrc(call, fromAlign);
-    (*stack)->tail = MscProcessIntrinsic(tls_0.function, call);
+    (*stack)->tail = MscProcessIntrinsic(tlsContext.tls_dcd0, call);
     RdrHoistTupStack(*stack);
     Tuple *last = (*stack)->tail;
     Tuple::InsertListAfter(last, copy, 0);
     (*stack)->tail = Tuple::GetListTail(copy);
-    RdrExtract(*stack, node->type, tls_0.size, node->field_c, node->align);
+    RdrExtract(*stack, node->type, tlsContext.tls_108c4, node->field_c, node->align);
     (*stack)->flags |= 0x20;
 }

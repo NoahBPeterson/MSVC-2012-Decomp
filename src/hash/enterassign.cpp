@@ -5,6 +5,7 @@
 #pragma intrinsic(_BitScanForward)
 
 #include "valuehash.h"
+#include "context.h"
 
 typedef unsigned __int64 BitWord;
 extern const BitWord BIT_clear_masks[];
@@ -56,19 +57,19 @@ __declspec(noinline) unsigned long SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos)
 template <bool FindsEmpty> __forceinline tagSBV *allocateNode(tagBV *bv)
 {
     int pool = bv->pool;
-    tagSBV *node = State()->pools.first[pool];
+    tagSBV *node = State()->firstFreeNode[pool];
     if (node) {
-        State()->pools.first[pool] = node->next;
+        State()->firstFreeNode[pool] = node->next;
     } else {
         node = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
         tagSBV *end = node + 9;
         tagSBV *item = node + 1;
-        State()->pools.first[pool] = item;
+        State()->firstFreeNode[pool] = item;
         while (item < end) {
             item->next = item + 1;
             ++item;
         }
-        State()->pools.last[pool] = end;
+        State()->lastFreeNode[pool] = end;
         end->next = 0;
     }
     node->firstBit = 0;
@@ -202,13 +203,13 @@ __forceinline void ClearVector(tagBV *bv)
 {
     if (bv->head) {
         int pool = bv->pool;
-        if (State()->pools.first[pool])
-            State()->pools.last[pool]->next = bv->head;
+        if (State()->firstFreeNode[pool])
+            State()->lastFreeNode[pool]->next = bv->head;
         else
-            State()->pools.first[pool] = bv->head;
+            State()->firstFreeNode[pool] = bv->head;
         for (tagSBV *node = bv->head; node; node = node->next) {
             if (!node->next) {
-                State()->pools.last[pool] = node;
+                State()->lastFreeNode[pool] = node;
                 break;
             }
         }
@@ -250,14 +251,14 @@ template <bool First> __forceinline unsigned long ScanNext(tagSBVNEXTPOS *pos)
 // HshRebuildAllAliasIndirKillVector (0x10139940), inlined.
 __forceinline void RebuildIndirKillVector()
 {
-    if (State()->indirKills) {
-        ClearVector(State()->indirKills);
+    if (State()->tls_e2a4) {
+        ClearVector(State()->tls_e2a4);
         tagSBVNEXTPOS pos;
-        for (unsigned long i = SbvNextEx(State()->indirSymbols[0], &pos); i != ~0UL; i = ScanNext<true>(&pos))
-            OrVector<true>(State()->indirKills, State()->killVectors[i]);
+        for (unsigned long i = SbvNextEx(((tagBV **)&State()->tls_ebfc)[0], &pos); i != ~0UL; i = ScanNext<true>(&pos))
+            OrVector<true>(State()->tls_e2a4, State()->aliasSets[i]);
         tagSBVNEXTPOS other;
-        for (unsigned long j = SbvNextEx(State()->indirSymbols[1], &other); j != ~0UL; j = ScanNext<false>(&other))
-            OrVector<false>(State()->indirKills, State()->killVectors[j]);
+        for (unsigned long j = SbvNextEx(((tagBV **)&State()->tls_ebfc)[1], &other); j != ~0UL; j = ScanNext<false>(&other))
+            OrVector<false>(State()->tls_e2a4, State()->aliasSets[j]);
     }
 }
 
@@ -298,7 +299,7 @@ template <bool First> __forceinline void AddToKillList(tagSYM *sym, tagSYM *kill
             SetBit<InNewVector>(bv, sym->id);
     }
     HshUpdateKillVectors(kill);
-    if (!State()->field_eab0)
+    if (!State()->tls_eab8)
         RebuildIndirKillVector();
 }
 
@@ -350,8 +351,8 @@ __forceinline unsigned LeafValue(Tuple *t)
 __forceinline unsigned KeySlot(unsigned long opcode, TupleType type)
 {
     unsigned sum = opcode + (type.bits & 0xfff);
-    for (int i = 0; State()->sources[i]; ++i)
-        sum += LeafValue(State()->sources[i]);
+    for (int i = 0; State()->keySources[i]; ++i)
+        sum += LeafValue(State()->keySources[i]);
     return sum % 101;
 }
 
@@ -449,24 +450,24 @@ __forceinline tagHASHENTRY *InsertEntry(unsigned slot, unsigned long opcode, Tup
 {
     tagHASHENTRY *entry = (tagHASHENTRY *)getmem(13, sizeof(tagHASHENTRY));
     tagSYM *sym = MakeHashVar(opcode == 0x53d ? g_103e79d4 : type);
-    SetBit<InHashSymbols>(State()->hashSymbols, sym->id);
+    SetBit<InHashSymbols>(State()->tls_e2b0, sym->id);
     entry->sym = sym;
     sym->entry = entry;
     entry->opcode = opcode;
     entry->type = type;
 
-    Tuple *operands = KeepOperand(State()->sources[0]);
+    Tuple *operands = KeepOperand(State()->keySources[0]);
     Tuple *last = operands;
-    for (int i = 1; State()->sources[i]; ++i) {
-        Tuple *operand = KeepOperand(State()->sources[i]);
+    for (int i = 1; State()->keySources[i]; ++i) {
+        Tuple *operand = KeepOperand(State()->keySources[i]);
         last->next = operand;
         last = operand;
     }
     entry->src = operands;
 
-    entry->next = State()->buckets[slot];
-    State()->buckets[slot] = entry;
-    ++State()->entries;
+    entry->next = ((tagHASHENTRY **)State()->tls_e0f0)[slot];
+    ((tagHASHENTRY **)State()->tls_e0f0)[slot] = entry;
+    ++((int &)State()->tls_e284);
     return entry;
 }
 
@@ -494,9 +495,9 @@ tagSYM *HshEnterAssign(Tuple *t, unsigned char recordCopy)
             AddToKillList<true>(sourceSym, entrySym);
             AddDependent<InSourceDependents>(sourceSym, entrySym);
             if (sourceSym->kind == 3)
-                SbvSetBit(State()->hashCopies, entrySym->id);
+                SbvSetBit(State()->killedByCalls, entrySym->id);
         }
-        SetBit<InAssignments>(State()->assignments, entrySym->id);
+        SetBit<InAssignments>(State()->tls_e2a8, entrySym->id);
         AddToKillList<false>(targetSym, entrySym);
         AddDependent<InTargetDependents>(targetSym, entrySym);
         if (recordCopy && sourceSym != targetSym) {

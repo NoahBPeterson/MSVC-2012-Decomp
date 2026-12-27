@@ -1,6 +1,6 @@
 // Profile-guided code ordering (pogocg.obj).
 #include "pogocg.h"
-
+#include "context.h"
 
 // @ 0x10207f70 exact
 void __fastcall PogoCgAddToOrderList(tagSYMBOL *sym, unsigned index)
@@ -39,8 +39,8 @@ void __fastcall PogoCgTrackImportEntry(tagSYMBOL *sym)
 // @ 0x10208300 exact
 void __fastcall PogoCgDontProbe(tagSYMBOL *sym)
 {
-    if (tls_1073c == 2)
-        tls_1073c = 0;
+    if (tlsContext.profileMode == 2)
+        tlsContext.profileMode = 0;
     sym->flags_ae |= 0x900;
 }
 

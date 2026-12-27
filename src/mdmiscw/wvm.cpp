@@ -9,6 +9,7 @@
 #include <string.h>
 #include <malloc.h>
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(field_1c)
 CHECKED_READ(field_14)
@@ -115,15 +116,6 @@ int FWvmSafe;
 void *CGnodes;
 int security_cookie;
 }
-extern __declspec(thread) int tls_index;
-extern __declspec(thread) int tls_850;
-extern __declspec(thread) int tls_114dc;
-extern __declspec(thread) int tls_11534;
-extern __declspec(thread) int tls_123ec;
-extern __declspec(thread) int tls_dcb0;
-extern __declspec(thread) int tls_dcb4;
-extern __declspec(thread) int tls_dcbc;
-extern __declspec(thread) int tls_dd24;
 
 // Local helpers to read fields at byte offsets where the exact struct is not
 // known; this keeps the source readable without inventing field names.

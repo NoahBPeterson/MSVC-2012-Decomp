@@ -1,4 +1,5 @@
 #include "alignment.h"
+#include "context.h"
 struct tagBLOCK;
 void PtInlProcessCallSiteInvariantArgs(tagBLOCK *, Tuple *, tagSYMBOL *);
 void WpaCollectCallConstGlobInfo(Tuple *, tagSYMBOL *);
@@ -22,7 +23,7 @@ void WpaTDProcessCallInstructionTarget(tagFUNC *func, tagBLOCK *block, Tuple *ca
 
 __forceinline bool useAlignment()
 {
-    return !skipAlignment() && tls_dcf4 && !FWvmSafe.value && Ltcg.value && PogoMasterFlag.value != 1;
+    return !skipAlignment() && tlsContext.optimizing && !FWvmSafe.value && Ltcg.value && PogoMasterFlag.value != 1;
 }
 
 // @ 0x10079ac0 forced 0,2,3,4,5,6,7/1; frame align pad

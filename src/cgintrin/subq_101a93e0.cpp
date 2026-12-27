@@ -1,12 +1,12 @@
 // Peephole for an XMM compare whose result feeds a conditional branch.
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYM {
     char pad_00[0x18];
     Tuple *field_18;             // 0x18
     char pad_1c[0x48];
 };
-extern __declspec(thread) tagSYM *tls_113f4;   // the physical registers
 
 struct IntrinsicInfo {
     unsigned flags;              // 0x00
@@ -76,8 +76,8 @@ Tuple *__fastcall CgiXmmCmpPeep(Tuple *t, Tuple **out)
     }
     CCPChangeCC(test, newCC);
     Tuple *newDst = Tuple::ReplaceDst(t, dst, useDst);
-    newDst->reg = &tls_113f4[353];
-    tagSYM *reg = &tls_113f4[353];
+    newDst->reg = &tlsContext.registers[353];
+    tagSYM *reg = &tlsContext.registers[353];
     Tuple *flags = test->src;
     if (test->opcode != 0x552)
         flags = flags->next;

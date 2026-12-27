@@ -1,4 +1,5 @@
 #include "accessors.h"
+#include "context.h"
 CHECKED_READ(name)
 CHECKED_READ(module)
 // Finds or opens the precompiled header a module uses and records it in the module.
@@ -65,8 +66,6 @@ struct tagMOD {
     unsigned flags398;              // 0x398
     char field_39c[0x3b0 - 0x39c];
 };
-struct ThreadState { char field_0[0x850]; tagMOD *module; };
-extern __declspec(thread) ThreadState tls_0;
 #include <string.h>
 struct tagILMAP { int field_0, field_4, field_8; };
 struct tagPCHFILELIST {
@@ -93,12 +92,12 @@ void ModOpenPch(unsigned short *name, char *signature)
 {
     for (tagPCHFILELIST *pch = g_103049f4; pch; pch = pch->next) {
         if (ModPchMatches(name, signature, pch)) {
-            tls_0.module->pch = pch;
-            if (tls_0.module->flags388 & 0x40) {
+            tlsContext.module->pch = pch;
+            if (tlsContext.module->flags388 & 0x40) {
                 if (!pch->owner)
-                    pch->owner = tls_0.module;
+                    pch->owner = tlsContext.module;
                 else
-                    warning(1, 0x2d7, name, Read_module(&tls_0)->name, pch->ownerName ? pch->ownerName : pch->owner->name);
+                    warning(1, 0x2d7, name, Read_module(&tlsContext)->name, pch->ownerName ? pch->ownerName : pch->owner->name);
             }
             return;
         }
@@ -113,12 +112,12 @@ void ModOpenPch(unsigned short *name, char *signature)
     pch->map.field_0 = 0;
     pch->map.field_4 = 0;
     pch->map.field_8 = 0;
-    tls_0.module->pch = pch;
+    tlsContext.module->pch = pch;
     if (!g_103e78a4.value)
         ModMapPch(pch);
-    if (tls_0.module->flags388 & 0x40) {
-        pch->owner = tls_0.module;
-        pch->ownerName = p2wcsdup(Read_name(tls_0.module));
+    if (tlsContext.module->flags388 & 0x40) {
+        pch->owner = tlsContext.module;
+        pch->ownerName = p2wcsdup(Read_name(tlsContext.module));
     }
     if (signature) {
         pch->signature = p2malloc(8);

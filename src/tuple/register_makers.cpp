@@ -1,8 +1,7 @@
 #include "control_types.h"
+#include "context.h"
 extern "C" void *__cdecl memset(void *, int, unsigned);
 inline void *__cdecl operator new(unsigned, void *p) { return p; }
-extern __declspec(thread) Tuple *tls_7ac, *tls_7fc;
-extern __declspec(thread) tagSYM *tls_113f4;
 tagSYM *SymMakeTmpReg(TupleType);
 
 class RegTuple : public Tuple {
@@ -20,12 +19,12 @@ public:
     LabelTuple() : Tuple(26) {}
 };
 
-// Bind the free list at compile time so its TLS offset stays in the load.
-template<class T, Tuple *&list> __forceinline T *allocateNode()
+// The free list goes by the size of the tuple.
+template<class T> __forceinline T *allocateNode()
 {
-    Tuple *p = list;
+    Tuple *p = tlsContext.freeTuples[sizeof(T)];
     if (p) {
-        list = p->next;
+        tlsContext.freeTuples[sizeof(T)] = p->next;
         memset(p, 0, sizeof(T));
     } else {
         p = (Tuple *)getmem(MP_HEAP, sizeof(T));
@@ -35,10 +34,10 @@ template<class T, Tuple *&list> __forceinline T *allocateNode()
     return ::new(p) T;
 }
 
-// @ 0x10113930 forced 0,2,3,1; frame align pad; reg t224 ecx; speed off
+// @ 0x10113930 forced 0,2,3,1; frame align pad; reg t256 ecx; speed off
 Tuple *Tuple::MakeLabel(tagSYMBOL *sym)
 {
-    LabelTuple *t = allocateNode<LabelTuple, tls_7fc>();
+    LabelTuple *t = allocateNode<LabelTuple>();
     t->symbol = sym;
     t->opcode = 0x590;
     sym->label = t;
@@ -49,9 +48,9 @@ Tuple *Tuple::MakeLabel(tagSYMBOL *sym)
 // @ 0x100b0030 forced 0,2,3,1
 Tuple *Tuple::MakePhysReg(unsigned long number, TupleType type)
 {
-    tagSYM *sym = &tls_113f4[number];
+    tagSYM *sym = &tlsContext.registers[number];
     TupleType saved = type;
-    RegTuple *t = allocateNode<RegTuple, tls_7ac>();
+    RegTuple *t = allocateNode<RegTuple>();
     t->type = saved;
     t->sym = sym;
     t->reg = sym;
@@ -64,7 +63,7 @@ Tuple *Tuple::MakeTmpUnary(unsigned long op, TupleType type, Tuple *src, Insert 
 {
     TupleType saved = type;
     tagSYM *sym = SymMakeTmpReg(saved);
-    RegTuple *dst = allocateNode<RegTuple, tls_7ac>();
+    RegTuple *dst = allocateNode<RegTuple>();
     dst->opcode = MapOpcode(0x4fb);
     dst->type = saved;
     dst->sym = sym;

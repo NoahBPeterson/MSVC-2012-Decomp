@@ -3,6 +3,7 @@
 #include "tuple.h"
 #include <malloc.h>
 #include <string.h>
+#include "context.h"
 #pragma intrinsic(memset)
 
 typedef unsigned __int64 BitWord;
@@ -97,7 +98,7 @@ struct tagNCOLCLUSTER {
     int cost;                                       // 0x1c, the weight of the loads on the way in
 };
 // What the clusters have of a block.
-struct BlockCluster {
+struct ClusterSlot {
     unsigned entry;                                 // the cluster that has its entry
     unsigned exit;                                  // 0x4, the one that goes on out of it
     unsigned start;                                 // 0x8
@@ -108,47 +109,10 @@ struct BlockCluster {
 struct tagNCOLRANGE;
 enum { NUM_REGS = 364, MANY_APPEARANCES = 1000 };
 
-// The back end's variables of one thread, as far as they are known here.
-struct ThreadState {
-    char pad_8[0xdcec];
-    int optimize;                                   // 0xdcf4
-    char pad_dcf8[0x10];
-    int speed;                                      // 0xdd08, favour speed over size
-    char pad_dd0c[0x193c];
-    BlockData *blocks;                              // 0xf648
-    tagBLOCK **flowBlocks;                          // 0xf64c
-    unsigned *blockOf;                              // 0xf650, the number of the block a tuple is in
-    Tuple **tuples;                                 // 0xf654, the tuple at a position
-    char pad_f658[0x4];
-    tagNCOLTUPRGN **freeRanges;                     // 0xf65c, for each block and register, the free range to start at
-    char pad_f660[0x8];
-    tagNCOLRANGE *pieces;                           // 0xf668
-    char pad_f66c[0x8];
-    unsigned *depth;                                // 0xf674, the depth at a position
-    tagNCOLTUPRGN **rangeAt;                        // 0xf678, the region's range that a block or an appearance starts in
-    unsigned tupleCount;                            // 0xf67c
-    BlockCluster *blockClusters;                    // 0xf680, one for each block
-    tagNCOLTUPNUMLIST **appearsIn;                  // 0xf684, a block's appearances
-    char pad_f688[0x8];
-    unsigned blockCount;                            // 0xf690
-    char pad_f694[0x1c];
-    int (*mayPass)(tagBLOCK *, unsigned);           // 0xf6b0, may a block without an appearance join
-    char pad_f6b4[0x1088];
-    int profileUse;                                 // 0x1073c, 2: a recorded profile is in use
-    char pad_10740[0xcb4];
-    tagSYM *physregs;                               // 0x113f4, the physical registers
-};
-struct ThreadBlock {
-    int field_0;
-    int field_4;
-    ThreadState state;                              // 0x8
-};
-__declspec(thread) ThreadBlock tls_0;
-
 // The address is never null; saying so keeps every read a read of its own.
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -172,7 +136,7 @@ unsigned NColFillInRangesAppears(tagNCOLTUPNUMLIST *, tagNCOLRANGE *, int);
 // The tables below are never null; saying so where a reader takes one keeps its load at the reading.
 static __forceinline unsigned FirstPosition(unsigned block)
 {
-    BlockData *data = State()->blocks;
+    BlockData *data = State()->blockData;
     __assume(data != 0);
     return data[block].firstPosition;
 }
@@ -202,12 +166,12 @@ static __forceinline void ClearFull(tagBV *bv, unsigned long bit)
 }
 static __forceinline int FavorSpeed()
 {
-    return State()->optimize && !FWvmSafe && State()->speed;
+    return State()->optimizing && !FWvmSafe && State()->favorSpeed;
 }
 
 static __forceinline tagNCOLTUPRGN *FreeRangeAt(unsigned row)
 {
-    tagNCOLTUPRGN **table = State()->freeRanges;
+    tagNCOLTUPRGN **table = State()->avail;
     __assume(table != 0);
     return table[row];
 }
@@ -221,9 +185,9 @@ static __forceinline tagNCOLTUPRGN *FirstOverlapping(tagSYM *reg, unsigned first
     for (;;) {
         ++inBlock;
         row += NUM_REGS;
-        if (inBlock >= State()->blockCount)
+        if (inBlock >= State()->tls_f690)
             break;
-        tagNCOLTUPRGN *later = State()->freeRanges[row];
+        tagNCOLTUPRGN *later = State()->avail[row];
         if (later && first <= later->end) {
             if (first > (later->end + candidate->start) / 2) {
                 tagNCOLTUPRGN *found = 0;
@@ -266,22 +230,22 @@ static __forceinline int CanUseAtEnd(unsigned position, tagSYM *reg, tagNCOLLIFE
 // How often the block runs, as far as a profile tells; 1 without one.
 static __forceinline __int64 TimesRun(tagBLOCK *block)
 {
-    return State()->profileUse == 2 && FavorSpeed() ? block->count : 1;
+    return State()->profileMode == 2 && FavorSpeed() ? block->count : 1;
 }
 
 // For each register of the candidate's order that is usable, the blocks in which it is free grow into clusters from the
 // places where the candidate appears. The register whose best cluster saves the most wins, the first one on a tie; that
-// cluster's pieces go to State()->pieces, their number to *pieces.
+// cluster's pieces go to State()->tls_f668, their number to *pieces.
 // @ 0x1006a030 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,35,25,26,27,28,29,30,31,32,33,34,36,38,39,40,41,42,43,44,45,46,47,48,49,57,58,59,60,61,62,63,64,65,203,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,200,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,162,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,152,153,154,155,104,105,106,209,210,269,156,157,158,159,160,161,177,178,236,163,164,165,166,167,168,169,267,268,53,54,55,56,250,251,272,196,197,187,171,172,173,174,175,176,181,182,183,184,185,186,50,248,205,206,207,208,179,180,204,198,199,235,216,188,189,190,191,192,193,194,195,211,215,217,254,255,213,214,257,258,259,231,232,51,52,221,218,219,201,202,220,234,37,262,237,238,239,240,243,244,245,246,247,241,242,256,260,261,263,264,265,266,252,253,222,223,224,225,226,227,228,229,230,233,270,271,273,170,274,275,66,276,212,129,249/277,278,279,280,281,282,283,284,285,286,287,288,289,290,291,292; lines docs/forced/1006a030.txt
 tagSYM *NColBestCoverage(tagNCOLLIFETIME *life, tagNCOLREGION *region, tagBV *useable, unsigned first, unsigned last,
                          int *pieces)
 {
-    memset(&State()->rangeAt[first], 0, (last - first + 1) * sizeof(*State()->rangeAt));
+    memset(&((tagNCOLTUPRGN **&)State()->tls_f678)[first], 0, (last - first + 1) * sizeof(*((tagNCOLTUPRGN **&)State()->tls_f678)));
     for (tagNCOLTUPRGN *piece = region->ranges; piece; piece = piece->next) {
-        State()->rangeAt[piece->start] = piece;
+        ((tagNCOLTUPRGN **&)State()->tls_f678)[piece->start] = piece;
         unsigned lastOfRange = State()->blockOf[piece->end];
         for (unsigned inRange = State()->blockOf[piece->start] + 1; inRange <= lastOfRange; ++inRange)
-            State()->rangeAt[FirstPosition(inRange)] = piece;
+            ((tagNCOLTUPRGN **&)State()->tls_f678)[FirstPosition(inRange)] = piece;
     }
     tagNCOLTUPNUMLIST *appears = life->appears;
     while (appears->position != region->first)
@@ -299,8 +263,8 @@ tagSYM *NColBestCoverage(tagNCOLLIFETIME *life, tagNCOLREGION *region, tagBV *us
     for (unsigned i = 0, number; (number = order[i]) != 0; ++i) {
         if (!TestSparse(useable, number))
             continue;
-        tagSYM *reg = &State()->physregs[number];
-        memset(&State()->blockClusters[firstBlock], 0, (lastBlock - firstBlock + 1) * sizeof(*State()->blockClusters));
+        tagSYM *reg = &State()->registers[number];
+        memset(&State()->tls_f680[firstBlock], 0, (lastBlock - firstBlock + 1) * sizeof(*State()->tls_f680));
         for (tagNCOLTUPNUMLIST *def = region->defs; def; def = def->next)
             SetFull(uncovered, def->position);
         for (tagNCOLTUPNUMLIST *use = region->uses; use; use = use->next)
@@ -308,7 +272,7 @@ tagSYM *NColBestCoverage(tagNCOLLIFETIME *life, tagNCOLREGION *region, tagBV *us
         NColGetPhysregAvail(avail, reg, first - 1, last + 1);
 
         if (!listed) {
-            memset(&State()->appearsIn[firstBlock], 0, (lastBlock - firstBlock + 1) * sizeof(*State()->appearsIn));
+            memset(&State()->appearances[firstBlock], 0, (lastBlock - firstBlock + 1) * sizeof(*State()->appearances));
             tagNCOLTUPRGN *itemRange = region->ranges;
             tagNCOLTUPNUMLIST *tail = 0;
             unsigned tailBlock = 0;
@@ -320,7 +284,7 @@ tagSYM *NColBestCoverage(tagNCOLLIFETIME *life, tagNCOLREGION *region, tagBV *us
                     continue;
                 while (itemRange->end < itemPosition)
                     itemRange = itemRange->next;
-                State()->rangeAt[itemPosition] = itemRange;
+                ((tagNCOLTUPRGN **&)State()->tls_f678)[itemPosition] = itemRange;
                 tagNCOLTUPNUMLIST *node = (tagNCOLTUPNUMLIST *)_alloca(sizeof(*node));
                 node->position = itemPosition;
                 node->next = 0;
@@ -328,7 +292,7 @@ tagSYM *NColBestCoverage(tagNCOLLIFETIME *life, tagNCOLREGION *region, tagBV *us
                 if (itemBlock == tailBlock)
                     tail->next = node;
                 else
-                    State()->appearsIn[itemBlock] = node;
+                    State()->appearances[itemBlock] = node;
                 ++count;
                 tailBlock = itemBlock;
                 tail = node;
@@ -365,7 +329,7 @@ tagSYM *NColBestCoverage(tagNCOLLIFETIME *life, tagNCOLREGION *region, tagBV *us
             unsigned block = State()->blockOf[position];
             cluster->firstBlock = block;
             cluster->lastBlock = block;
-            tagNCOLTUPRGN *range = State()->rangeAt[position];
+            tagNCOLTUPRGN *range = ((tagNCOLTUPRGN **&)State()->tls_f678)[position];
             unsigned start;
             if (NColIsNoLoadDef(life, position)) {
                 start = position;
@@ -379,11 +343,11 @@ tagSYM *NColBestCoverage(tagNCOLLIFETIME *life, tagNCOLREGION *region, tagBV *us
                     if (!NColCanUsePhysregAtStartPoint(start, reg, life))
                         ++start;
                 }
-                cluster->cost = FavorSpeed() ? 1 << 2 * State()->depth[position] : 1;
+                cluster->cost = FavorSpeed() ? 1 << 2 * State()->zoneDepth[position] : 1;
             }
             cluster->start = start;
             if (start == FirstPosition(block))
-                State()->blockClusters[block].entry = id;
+                State()->tls_f680[block].entry = id;
 
             unsigned end = range->end;
             unsigned freeEnd = free->end;
@@ -408,7 +372,7 @@ tagSYM *NColBestCoverage(tagNCOLLIFETIME *life, tagNCOLREGION *region, tagBV *us
                 }
             }
             cluster->end = end;
-            tagNCOLTUPNUMLIST *u = State()->appearsIn[block];
+            tagNCOLTUPNUMLIST *u = State()->appearances[block];
             while (u && u->position < start)
                 u = u->next;
             int benefit = 0;
@@ -417,25 +381,25 @@ tagSYM *NColBestCoverage(tagNCOLLIFETIME *life, tagNCOLREGION *region, tagBV *us
                 ++benefit;
             }
             if (FavorSpeed())
-                benefit <<= 2 * State()->depth[end];
+                benefit <<= 2 * State()->zoneDepth[end];
             cluster->benefit = benefit;
 
-            if (goesOn && State()->optimize && !FWvmSafe) {
-                State()->blockClusters[block].exit = id;
-                State()->blockClusters[block].start = start;
+            if (goesOn && State()->optimizing && !FWvmSafe) {
+                State()->tls_f680[block].exit = id;
+                State()->tls_f680[block].start = start;
                 unsigned next;
                 for (unsigned b = NColMarkSuccessors(block, reg, id, first, last); b <= lastBlock; b = next) {
                     next = b + 1;
-                    if (!State()->blockClusters[b].marked)
+                    if (!State()->tls_f680[b].marked)
                         continue;
-                    State()->blockClusters[b].marked = 0;
-                    if (State()->blockClusters[b].entry && State()->blockClusters[b].entry != id) {
+                    State()->tls_f680[b].marked = 0;
+                    if (State()->tls_f680[b].entry && State()->tls_f680[b].entry != id) {
                         clusters = NColMergeClusters(clusters, cluster, b, 1);
                         continue;
                     }
                     unsigned blockStart = FirstPosition(b);
                     tagNCOLTUPRGN *freeHere = FirstOverlapping(reg, blockStart, blockStart);
-                    unsigned stop = State()->rangeAt[blockStart]->end;
+                    unsigned stop = ((tagNCOLTUPRGN **&)State()->tls_f678)[blockStart]->end;
                     unsigned freeStop = freeHere->end;
                     unsigned blockStop = FirstPosition(b + 1) - 1;
                     int leaves;
@@ -458,12 +422,12 @@ tagSYM *NColBestCoverage(tagNCOLLIFETIME *life, tagNCOLREGION *region, tagBV *us
                         }
                     }
                     if (!leaves) {
-                        if (!State()->appearsIn[b] || State()->appearsIn[b]->position > stop)
+                        if (!State()->appearances[b] || State()->appearances[b]->position > stop)
                             continue;
                     }
 
                     // How the block is reached: from outside the cluster, by a load, or from other clusters.
-                    tagBLOCK *blk = State()->flowBlocks[b];
+                    tagBLOCK *blk = State()->blocks[b];
                     __int64 entryCount = 0;
                     int passThrough = 0;
                     int entries = 0;
@@ -475,10 +439,10 @@ tagSYM *NColBestCoverage(tagNCOLLIFETIME *life, tagNCOLREGION *region, tagBV *us
                         if (n < firstBlock || n > lastBlock) {
                             entryCount += TimesRun(from);
                             ++entries;
-                        } else if (State()->blockClusters[n].exit == id) {
-                            if (State()->blockClusters[n].passThrough)
+                        } else if (State()->tls_f680[n].exit == id) {
+                            if (State()->tls_f680[n].passThrough)
                                 passThrough = 1;
-                        } else if (State()->blockClusters[n].exit) {
+                        } else if (State()->tls_f680[n].exit) {
                             ++others;
                         } else if (n < b || !NColRegAvailAtExit(reg, n)) {
                             entryCount += TimesRun(from);
@@ -488,7 +452,7 @@ tagSYM *NColBestCoverage(tagNCOLLIFETIME *life, tagNCOLREGION *region, tagBV *us
                     int loads;
                     if (entryCount) {
                         __int64 blockCount = TimesRun(blk);
-                        loads = blockCount <= entryCount || !State()->appearsIn[blk->number];
+                        loads = blockCount <= entryCount || !State()->appearances[blk->number];
                     } else {
                         loads = 0;
                     }
@@ -496,7 +460,7 @@ tagSYM *NColBestCoverage(tagNCOLLIFETIME *life, tagNCOLREGION *region, tagBV *us
                         if (others && !loads && !passThrough) {
                             for (Arc *other = predecessors; other; other = other->nextPredecessor) {
                                 unsigned from = other->from->number;
-                                if (from >= firstBlock && from <= lastBlock && State()->blockClusters[from].exit && State()->blockClusters[from].exit != id)
+                                if (from >= firstBlock && from <= lastBlock && State()->tls_f680[from].exit && State()->tls_f680[from].exit != id)
                                     clusters = NColMergeClusters(clusters, cluster, from, 0);
                             }
                         } else {
@@ -504,23 +468,23 @@ tagSYM *NColBestCoverage(tagNCOLLIFETIME *life, tagNCOLREGION *region, tagBV *us
                                 entries += others;
                             if (passThrough)
                                 continue;
-                            if (!State()->appearsIn[b]) {
-                                if (State()->mayPass(blk, id))
+                            if (!State()->appearances[b]) {
+                                if (State()->clusterCallback(blk, id))
                                     continue;
                                 passThrough = 1;
                             }
                         }
                     } else if (passThrough) {
-                        if (State()->appearsIn[b])
+                        if (State()->appearances[b])
                             passThrough = 0;
                     }
 
-                    State()->blockClusters[b].entry = id;
+                    State()->tls_f680[b].entry = id;
                     if (b > cluster->lastBlock)
                         cluster->lastBlock = b;
                     if (b < cluster->firstBlock)
                         cluster->firstBlock = b;
-                    tagNCOLTUPNUMLIST *covered = State()->appearsIn[b];
+                    tagNCOLTUPNUMLIST *covered = State()->appearances[b];
                     while (covered && covered->position < start)
                         covered = covered->next;
                     int gain = 0;
@@ -528,37 +492,37 @@ tagSYM *NColBestCoverage(tagNCOLLIFETIME *life, tagNCOLREGION *region, tagBV *us
                         FbvClrBit(uncovered, covered->position);
                         ++gain;
                     }
-                    if (State()->speed) {
-                        gain <<= 2 * State()->depth[stop];
-                        entries <<= 2 * State()->depth[stop];
+                    if (State()->favorSpeed) {
+                        gain <<= 2 * State()->zoneDepth[stop];
+                        entries <<= 2 * State()->zoneDepth[stop];
                     }
                     cluster->benefit += gain;
                     if (gain)
                         cluster->cost += entries;
                     if (!leaves) {
-                        State()->blockClusters[b].stop = stop;
+                        State()->tls_f680[b].stop = stop;
                         continue;
                     }
-                    State()->blockClusters[b].exit = id;
-                    State()->blockClusters[b].passThrough = passThrough;
-                    for (Arc *out = State()->flowBlocks[b]->successors; out; out = out->nextSuccessor) {
+                    State()->tls_f680[b].exit = id;
+                    State()->tls_f680[b].passThrough = passThrough;
+                    for (Arc *out = State()->blocks[b]->successors; out; out = out->nextSuccessor) {
                         unsigned to = out->to->number;
                         unsigned toStart = FirstPosition(to);
-                        if (toStart > last || toStart < first || !State()->rangeAt[toStart])
+                        if (toStart > last || toStart < first || !((tagNCOLTUPRGN **&)State()->tls_f678)[toStart])
                             continue;
-                        if (State()->blockClusters[to].entry == id)
+                        if (State()->tls_f680[to].entry == id)
                             continue;
                         if (!FirstOverlapping(reg, toStart, toStart))
                             continue;
                         if (to < next)
                             next = to;
-                        State()->blockClusters[to].marked = 1;
+                        State()->tls_f680[to].marked = 1;
                     }
                 }
                 if (count > MANY_APPEARANCES)
                     break;
-            } else if (State()->blockClusters[block].entry == id) {
-                State()->blockClusters[block].stop = end;
+            } else if (State()->tls_f680[block].entry == id) {
+                State()->tls_f680[block].stop = end;
             }
         }
 
@@ -573,7 +537,7 @@ tagSYM *NColBestCoverage(tagNCOLLIFETIME *life, tagNCOLREGION *region, tagBV *us
         if (score > bestScore) {
             best = reg;
             bestScore = score;
-            *pieces = NColCopyClusterToRangesArray(State()->pieces, bestCluster);
+            *pieces = NColCopyClusterToRangesArray(State()->tls_f668, bestCluster);
             if (count > MANY_APPEARANCES)
                 break;
         }
@@ -581,6 +545,6 @@ tagSYM *NColBestCoverage(tagNCOLLIFETIME *life, tagNCOLREGION *region, tagBV *us
     BvFreePbv(uncovered);
     BvFreePbv(avail);
     if (best)
-        NColFillInRangesAppears(appears, State()->pieces, *pieces);
+        NColFillInRangesAppears(appears, State()->tls_f668, *pieces);
     return best;
 }

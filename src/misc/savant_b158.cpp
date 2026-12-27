@@ -1,4 +1,5 @@
 // misc.obj: MscCxxGenChkHelper and MscFixGotoLinenumber; getflags.obj: substr.
+#include "context.h"
 
 struct tagFUNC;
 struct tagSYMBOL;
@@ -87,11 +88,6 @@ struct tagMOD {
         unsigned char flagByte;                 // its low byte, read on its own
     };
 };
-struct ThreadState {
-    char field_0[0x850];
-    tagMOD *mod;                                // 0x850
-};
-extern __declspec(thread) ThreadState tls_0;
 
 struct tagFUNC {
     tagSYMBOL *symbol;                          // 0x00
@@ -135,7 +131,7 @@ static __forceinline bool HasLaterBranch(Tuple *label, Tuple *next)
 // @ 0x10096bd0 forced 0,1,42,2,3,4,39,40,41,5,6,7,13,14,15,16,25,26,27,28,38,29,30,31,37,32,33,36,17,18,19,34,35/8,9,10,11,12,20,21,22,23,24; reg _nextInstr$1 edi; reg t426 edx
 void __fastcall MscFixGotoLinenumber(tagFUNC *func)
 {
-    if (!(tls_0.mod->flags & 0x1000) && !(tls_0.mod->flagByte & 1))
+    if (!(tlsContext.module->flags & 0x1000) && !(tlsContext.module->flagByte & 1))
         return;
     for (Tuple *t = func->graph->last->last; t; t = t->prev) {
         if (!IS_GOTO(t))

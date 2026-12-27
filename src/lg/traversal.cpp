@@ -1,5 +1,6 @@
 // Loop trees are sibling lists. Transform nested loops before their parents.
 #include "tuple.h"
+#include "context.h"
 
 struct tagLOOP;
 struct tagARC {
@@ -53,7 +54,6 @@ int LgMakeLandingPad1(tagLOOP *, tagFUNC *);
 int LgZtripTest1(tagLOOP *, tagFUNC *);
 void LgReexamineZtripTestFlags1(tagLOOP *);
 void LgFindExitBlocks1(tagLOOP *, tagFUNC *, int);
-extern __declspec(thread) int tls_ed00; // maximum loop depth
 char *getmem(unsigned, unsigned);
 tagBLOCK *FgJumpInvert(tagBLOCK *, tagFUNC *);
 Tuple *FgIsTransferTarget(Tuple *, Tuple *);
@@ -128,8 +128,8 @@ void LgFindExitBlocks1(tagLOOP *loop, tagFUNC *, int depth)
     for (tagBLOCK *block = loop->header; block != loop->latch->next; block = block->next) {
         if (block->loop == loop) {
             block->loopDepth = (unsigned short)depth;
-            if (tls_ed00 < depth)
-                tls_ed00 = depth;
+            if (tlsContext.maxLoopDepth < depth)
+                tlsContext.maxLoopDepth = depth;
         }
         for (tagARC *arc = block->outgoing; arc; arc = arc->nextOutgoing) {
             if (!ContainsBlock(loop, arc->sink)) {

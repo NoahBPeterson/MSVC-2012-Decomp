@@ -2,6 +2,7 @@
 // FgFlowOpts: one walk over the blocks of a function. A branch that only leads to the next block goes, a conditional
 // branch around a jump is turned round, neighbouring labels become one, unused labels go, and a block that only the one
 // before it enters is joined to it. Returns whether anything changed.
+#include "context.h"
 class Tuple;
 struct tagBLOCK;
 struct tagGRAPHNODE {};
@@ -99,22 +100,9 @@ struct tagFUNC {
     int field_0[2];
     tagFLOWGRAPH *graph;            // 0x08
 };
-struct FlowState {
-    char field_0[0xdca0];
-    int keepOneSpecialLabel;        // 0xdca0
-    char field_dca4[0x2a90];
-    int profileMode;                // 0x10734: 1: the profile is being collected, 2: it is used
-    char field_10738[8];
-    int field_10740;
-};
 // The thread's block, defined whole: the link of this one file then gives its members their offsets in the original.
-struct ThreadBlock {
-    char field_0[8];
-    FlowState flow;                 // 0x08
-};
-__declspec(thread) ThreadBlock tls_0;
 // Its address is known outside of this file, so that a store there can change a tuple.
-ThreadBlock *ThreadState() { return &tls_0; }
+CContext *ThreadState() { return &tlsContext; }
 
 tagGRAPHEDGE *GrFindEdge(tagGRAPHNODE *, tagGRAPHNODE *);
 void GrDeleteEdge(tagGRAPH *, tagGRAPHEDGE *);
@@ -128,9 +116,9 @@ void FgMergeBlock(tagFUNC *, tagBLOCK *, tagBLOCK *);
 
 enum { TUPLE_IS_INSTR = 1, KIND_PRAGMA = 0x14, KIND_LINE = 0x16, KIND_BLOCK = 0x19, KIND_LABEL = 0x1a };
 
-static __forceinline FlowState *State()
+static __forceinline CContext *State()
 {
-    FlowState *state = &tls_0.flow;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -304,7 +292,6 @@ static __forceinline bool RemoveTransfer(tagBLOCK *block, tagBLOCK *next, tagFUN
     return false;
 }
 
-
 // @ 0x100b6600 forced 0,1,2,3,4,9,10,11,13,14,15,16,17,18,20,21,22,36,37,38,94,39,40,41,42,43,44,45,46,47,48,70,84,85,86,49,71,72,73,88,89,50,51,23,64,24,25,27,28,29,30,31,33,34,35,92,93,80,81,52,53,54,55,56,57,58,59,60,61,62,5,6,8,126,127,128,129,95,96,63~,12,131,26~,19,74,75,90,91,147,148,116,117,82,83,7,65,66,67,68,102,103,104,105,106,107,108,109,110,111,112,87,97,98,99,100,78,79,101,32,113,114,115,76,77,130,69,118/119,120,121,122,123,124,125,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,149,150,151,152,153,154,155,156,157,158,159,160,161,162,163,164,165; lines docs/forced/100b6600.txt
 int FgFlowOpts(tagFUNC *func)
 {
@@ -356,8 +343,8 @@ int FgFlowOpts(tagFUNC *func)
             if (after && StartsLoop<2>(after))
                 break;
             tagSYMBOL *sym = label->labelSym;
-            if (NonBranch(sym) || tls_0.flow.profileMode && label->field_38
-                || IsSpecialLabel(sym) && tls_0.flow.keepOneSpecialLabel) {
+            if (NonBranch(sym) || tlsContext.profileMode && label->field_38
+                || IsSpecialLabel(sym) && tlsContext.keepOneSpecialLabel) {
                 if (haveSpecial)
                     break;
                 haveSpecial = 1;
@@ -386,7 +373,7 @@ int FgFlowOpts(tagFUNC *func)
                 Tuple::Unlink(jump);
                 Tuple::Free(jump);
             }
-            if (!(tls_0.flow.profileMode == 2 && tls_0.flow.field_10740
+            if (!(tlsContext.profileMode == 2 && tlsContext.tls_10748
                   && (IsPragma<1>(Tuple::FindPrevInstr(label), 0xf) || IsPragma<2>(Tuple::FindNextInstr(label), 0x10)))
                 && label->labelSym->refs == 0 && !NonBranch(label->labelSym)) {
                 Tuple::RemoveLabel(label);

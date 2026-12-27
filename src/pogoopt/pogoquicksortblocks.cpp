@@ -1,4 +1,5 @@
 // Quicksorts blocks by count, highest first, ties by their order.
+#include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -82,8 +83,6 @@ struct tagREGION {
     char pad_14[0x5c - 0x14];
     Tuple *begin;
 };
-extern __declspec(thread) tagFUNC *tls_dccc;
-extern __declspec(thread) int tls_dc50;
 // @ 0x10216390 forced 0,12,1,2,3,4,5,6,7,8,9,10,11,13; shrinkwrap off
 void PogoQuickSortBlocks(tagBLOCK **blocks, long lo, long hi)
 {

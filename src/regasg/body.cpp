@@ -1,6 +1,7 @@
 // The old allocator's pass over a function's tuples.
 #include "regasg.h"
 #include "tuple.h"
+#include "context.h"
 
 extern "C" void *__cdecl memset(void *, int, unsigned);
 void __fastcall RegBuildConflict(tagFUNC *);
@@ -21,16 +22,16 @@ extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 // @ 0x101e3d40 exact
 void __fastcall RegSimpleAssignBody(tagFUNC *func)
 {
-    memset(tls_0.regmap, 0, 0x580);
-    void **sbv = tls_0.sbv;
+    memset(tlsContext.regmap, 0, 0x580);
+    void **sbv = ((void **)&tlsContext.conflicts[1]);
     for (int i = 0x15f; i; --i) {
         tagBV *bv = BvAllocPbv(MEMPOOL_DEFAULT);
         *((unsigned char *)bv + 4) = 9;
         *sbv = bv;
         ++sbv;
     }
-    if (tls_0.field_dcf4 != 0 && !FWvmSafe.value && !tls_0.field_f6d8) {
-        if (!tls_0.field_da24)
+    if (tlsContext.optimizing != 0 && !FWvmSafe.value && !tlsContext.tls_f6d8) {
+        if (!tlsContext.nothingToColor)
             RegBuildGlobalConflict(func);
         else
             RegBuildConflict(func);
@@ -41,14 +42,14 @@ void __fastcall RegSimpleAssignBody(tagFUNC *func)
     for (; t; t = t->next) {
         if (t->flags & TUPLE_IS_INSTR) {
             unsigned short line = *(unsigned short *)((char *)t + 0x20);
-            tls_0.field_dcbc = line;
+            tlsContext.line = line;
             line = *(unsigned short *)((char *)t + 0x20);
             if (line)
-                tls_0.field_dcb0 = line + *(int *)((char *)func + 0x48);
+                tlsContext.sourceLine = line + *(int *)((char *)func + 0x48);
             RegAssignSrcs(t);
             RegAssignDsts(t);
-        } else if (t->kind == KIND_BLOCK && tls_0.field_dcf4 && !FWvmSafe.value &&
-                   !tls_0.field_da24) {
+        } else if (t->kind == KIND_BLOCK && tlsContext.optimizing && !FWvmSafe.value &&
+                   !tlsContext.nothingToColor) {
             RegResetRegMap(t);
         }
     }

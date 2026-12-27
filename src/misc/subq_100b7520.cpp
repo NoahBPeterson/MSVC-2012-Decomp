@@ -2,6 +2,7 @@
 // MscProcessIntrinsic (misc.obj): turns an intrinsic of the front end into what the back end can take: a call of the
 // run-time library, a block copy, other operands, or the same tuple with typed arguments. Gives the tuple to go on from.
 // Members without a public name are named after what this function does with them, or after their offset.
+#include "context.h"
 enum TyBaseType { TyUInt = 2, TyBlock = 6, TyMultiByte = 7 };
 enum TyFEAlign { TyAlignDefault = 0 };
 enum tagMEMPOOL { POOL_0 };
@@ -84,7 +85,9 @@ struct tagSYMBOL {
 
 struct tagFUNC {
     tagSYMBOL *symbol;                              // 0x00
-    char field_4[0xe0];
+    char field_4[0x14];
+    tagSYMTAB *symtab;                              // 0x18
+    char field_1c[0xc8];
     unsigned : 23;                                  // 0xe4
     unsigned flag_e4_23 : 1;
     unsigned : 8;
@@ -198,42 +201,23 @@ __declspec(noinline) void TupleType::Init(TyBaseType base, unsigned short size, 
 TupleType AnyType(TyBaseType base, unsigned short size) { return TupleType(base, size); }
 
 struct tagSYMTAB;
-struct SymtabHolder {
-    char field_0[0x18];
-    tagSYMTAB *symtab;                              // 0x18
-};
 struct tagMOD {
     char field_0[0x398];
     unsigned char flag_398_0 : 1;                   // 0x398
 };
-struct ThreadState {
-    char field_0[0x848];
-    tagMOD *module;                                 // 0x848
-    char field_84c[0xdc98 - 0x84c];
-    TupleType pointerType;                          // 0xdc98
-    char field_dc9c[0xdcc4 - 0xdc9c];
-    tagFUNC *func;                                  // 0xdcc4
-    SymtabHolder *field_dcc8;                       // 0xdcc8
-    char field_dccc[0x123ec - 0xdccc];
-    int field_123ec;                                // 0x123ec: the front end chose the helpers
-    char field_123f0[0x12410 - 0x123f0];
-    unsigned : 13;                                  // 0x12410
-    unsigned flag_12410_13 : 1;
-    unsigned : 18;
-    ThreadState();
-
-    REF_READ(tagFUNC *, Func, func)
-};
-// The thread's block, defined here so that this file's own link gives the state its real place, 8 bytes in.
-struct ThreadBlock { char field_0[8]; char state[sizeof(ThreadState)]; };
-__declspec(thread) ThreadBlock tls_0;
-static __forceinline ThreadState &State() { return *(ThreadState *)tls_0.state; }
+static __forceinline CContext &State() { return tlsContext; }
+static __forceinline tagFUNC *FuncOf(CContext &state)
+{
+    tagFUNC *&func = state.func;
+    __assume(&func != 0);
+    return func;
+}
 // Through a pointer that is not folded into the read.
 static __forceinline int HelperChosen()
 {
-    ThreadState *state = &State();
+    CContext *state = &State();
     __assume(state != 0);
-    return state->field_123ec;
+    return state->managed;
 }
 
 template <class T, class Validate> class AccessControlled {
@@ -299,8 +283,8 @@ static __forceinline int IsConstant(Tuple *leaf)
 // choice, which keeps the pointer to the thread's state unfolded; before it, other registers come out.
 static __forceinline tagSYMBOL *ChooseHelper(Tuple *t, const char *name)
 {
-    ThreadState *state = &State();
-    tagSYMBOL *helper = state->field_123ec ? t->helper : libentry(name, 0, 0);
+    CContext *state = &State();
+    tagSYMBOL *helper = state->managed ? t->helper : libentry(name, 0, 0);
     __assume(state != 0);
     return helper;
 }
@@ -321,7 +305,7 @@ static __forceinline Tuple *Dst(Tuple *t)
         Tuple::AppendSrc(call, leaf);       \
     }
 
-// @ 0x100b7520 forced 0,29,30,31,32,33,34,35,36,37,38,26,27,28,1,2,14,51,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,15,16,17,18,19,20,21,22,23~,3,4,39,40,41,42,11,12,13,24,25,5,6,7,8,9,10,67,68,69,124,125,126,127,65,66,104,105,106,107,108,109,110,116,117,118,119,120,121,152,133,135,136,137,138,154,139,140,141,142,143,155,145,147,148,149,150,151,162,130,131,123,56,57,70,59,60,61,62,63,103,290,64,52,53,54,55,100,101,134,146,144,99,158,159,160,163,164,165,153~,161~,43,44,45,46,47,48,49,50,87,88,89,90,91,92,93,94,95,96,97,98,111,112,113,128,129,114,115,172,122,132,173,156/181,182,183,184,185,186,187,171,157,188,189,166,167,168,169,170,190,191,192,193,194,102,195,196,197,198,199,200,201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,218,219,220,221,222,223,224,225,226,58,227,228,229,230,231,232,233,234,235,236,237,174,238,239,240,241,242,175,243,244,245,247,246,248,249,251,250,252,253,176,254,255,256,257,258,177,259,260,178,261,262,263,264,179,265,266,267,268,269,270,271,180,272,274,273,275,276,277,278,279,280,281,282,283,284,285,286,287,288,289~; counts entry=4520000 fill v@1=1:20000,2:100000,3:20000,4:100000,5:20000,6:100000,7:20000,8:100000,9:20000,10:100000,11:20000,12:100000,13:20000,14:100000,15:20000,16:100000,17:20000,18:100000,19:20000,20:100000,21:20000,22:100000,23:20000,24:100000,25:20000,27:20000,28:100000,29:20000,30:100000,32:100000,34:100000,37:20000,38:100000,40:100000,42:100000,43:20000,44:100000,46:100000,49:20000,50:100000,51:20000,52:100000,56:100000,60:100000,61:20000,62:100000,66:100000,68:100000,70:100000,71:20000,73:20000,79:20000,80:100000,81:20000,82:100000,83:20000,84:100000,85:20000,86:100000,88:100000,90:100000,92:100000,94:100000,96:100000,98:100000,100:100000 @9=700 @10=0 @65=700 @66=300 @69=300 @70=700 @73=300 @74=700 @89=300 @90=700 @93=700 @94=300 @129=300 @130=700 @133=300 @134=700 @137=700 @138=0 @157=300 @158=700 @169=700 @170=300 @189=300 @190=700 @237=700 @238=0 @305=700 @306=300 @309=300 @310=700 @321=700 @322=300 @337=700 @338=300 @353=300 @354=700 @361=300 @362=700 @369=700 @370=300 @385=300 @386=700 @393=0 @394=700 @397=300 @398=700 @405=700 @406=0 @433=700 @434=300 @525=700 @526=0 @549=0 @550=700 @557=0 @558=700 @565=700 @566=0 @621=300 @622=700 @625=300 @626=700 @633=700 @634=300 @653=700 @654=0 @969=700 @970=300 @1033=300 @1034=700; frame align pad; speed off; conv ?MakeCodeAddr@Tuple@@SIPAV1@KPAUtagSYMBOL@@@Z align; conv ?MakeTmpIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@111GP6IX11@Z1@Z dead=0,5; conv ?ECGAddThrowType@@YIXPAUtagFUNC@@PAUtagRICHTYPE@@@Z dead=0; prio t4222 first; reg k0#9 esi; prio s5108 last; prio t4231 first; reg t4232 edx; reg t3992 ecx
+// @ 0x100b7520 forced 0,29,30,31,32,33,34,35,36,37,38,26,27,28,1,2,14,51,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,15,16,17,18,19,20,21,22,23~,3,4,39,40,41,42,11,12,13,24,25,5,6,7,8,9,10,67,68,69,124,125,126,127,65,66,104,105,106,107,108,109,110,116,117,118,119,120,121,152,133,135,136,137,138,154,139,140,141,142,143,155,145,147,148,149,150,151,162,130,131,123,56,57,70,59,60,61,62,63,103,290,64,52,53,54,55,100,101,134,146,144,99,158,159,160,163,164,165,153~,161~,43,44,45,46,47,48,49,50,87,88,89,90,91,92,93,94,95,96,97,98,111,112,113,128,129,114,115,172,122,132,173,156/181,182,183,184,185,186,187,171,157,188,189,166,167,168,169,170,190,191,192,193,194,102,195,196,197,198,199,200,201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,218,219,220,221,222,223,224,225,226,58,227,228,229,230,231,232,233,234,235,236,237,174,238,239,240,241,242,175,243,244,245,247,246,248,249,251,250,252,253,176,254,255,256,257,258,177,259,260,178,261,262,263,264,179,265,266,267,268,269,270,271,180,272,274,273,275,276,277,278,279,280,281,282,283,284,285,286,287,288,289~; counts entry=4520000 fill v@1=1:20000,2:100000,3:20000,4:100000,5:20000,6:100000,7:20000,8:100000,9:20000,10:100000,11:20000,12:100000,13:20000,14:100000,15:20000,16:100000,17:20000,18:100000,19:20000,20:100000,21:20000,22:100000,23:20000,24:100000,25:20000,27:20000,28:100000,29:20000,30:100000,32:100000,34:100000,37:20000,38:100000,40:100000,42:100000,43:20000,44:100000,46:100000,49:20000,50:100000,51:20000,52:100000,56:100000,60:100000,61:20000,62:100000,66:100000,68:100000,70:100000,71:20000,73:20000,79:20000,80:100000,81:20000,82:100000,83:20000,84:100000,85:20000,86:100000,88:100000,90:100000,92:100000,94:100000,96:100000,98:100000,100:100000 @9=700 @10=0 @65=700 @66=300 @69=300 @70=700 @73=300 @74=700 @89=300 @90=700 @93=700 @94=300 @129=300 @130=700 @133=300 @134=700 @137=700 @138=0 @157=300 @158=700 @169=700 @170=300 @189=300 @190=700 @237=700 @238=0 @305=700 @306=300 @309=300 @310=700 @321=700 @322=300 @337=700 @338=300 @353=300 @354=700 @361=300 @362=700 @369=700 @370=300 @385=300 @386=700 @393=0 @394=700 @397=300 @398=700 @405=700 @406=0 @433=700 @434=300 @525=700 @526=0 @549=0 @550=700 @557=0 @558=700 @565=700 @566=0 @621=300 @622=700 @625=300 @626=700 @633=700 @634=300 @653=700 @654=0 @969=700 @970=300 @1033=300 @1034=700; frame align pad; speed off; conv ?MakeCodeAddr@Tuple@@SIPAV1@KPAUtagSYMBOL@@@Z align; conv ?MakeTmpIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@111GP6IX11@Z1@Z dead=0,5; conv ?ECGAddThrowType@@YIXPAUtagFUNC@@PAUtagRICHTYPE@@@Z dead=0; prio t4190 first; reg k0#9 esi; prio s5076 last; prio t4199 first; reg t4200 edx; reg t3960 ecx
 Tuple *MscProcessIntrinsic(tagFUNC *func, Tuple *t)
 {
     Tuple *result = t;
@@ -358,7 +342,7 @@ Tuple *MscProcessIntrinsic(tagFUNC *func, Tuple *t)
     case 0xe6:
     case 0xe7:
     case 0xe8:
-        if (State().field_123ec && State().module->flag_398_0) {
+        if (State().managed && State().module->flag_398_0) {
             MscTypeIntrinArgs(t);
             result = WvmRetypeSingleFloatAsDouble(t);
             break;
@@ -403,9 +387,9 @@ Tuple *MscProcessIntrinsic(tagFUNC *func, Tuple *t)
             } else {
                 srcAlign = 0;
             }
-            Tuple *address = Tuple::MakeTmpVar(State().pointerType);
+            Tuple *address = Tuple::MakeTmpVar(((TupleType &)State().pointerType));
             Tuple *definition = t->src->sym->definition;
-            Tuple::MakeUnary(OP_ASSIGN, State().pointerType, address, definition->src, Tuple::InsertBefore, definition);
+            Tuple::MakeUnary(OP_ASSIGN, ((TupleType &)State().pointerType), address, definition->src, Tuple::InsertBefore, definition);
             Tuple::ReplaceSrc(definition, definition->src, address);
             Tuple::RemoveDst(t, t->dst);
             if (dstAlign && srcAlign) {
@@ -449,7 +433,7 @@ Tuple *MscProcessIntrinsic(tagFUNC *func, Tuple *t)
     }
 
     case 0xdf:
-        if (!State().field_123ec)
+        if (!State().managed)
             CgiIntrin(func, t);
         break;
 
@@ -461,7 +445,7 @@ Tuple *MscProcessIntrinsic(tagFUNC *func, Tuple *t)
             type = type->next;
         Tuple *src = type->sym->definition->src;
         if (src->kind == KIND_ADDRESS) {
-            src->sym->base->flag_a_2 |= (State().Func() ? State().Func() : func)->flag_e4_23;
+            src->sym->base->flag_a_2 |= (FuncOf(State()) ? FuncOf(State()) : func)->flag_e4_23;
             if (WpaBUPass && TypeSystem::DoTypeOptimizations() && src->sym->base->Symbol()) {
                 tagRICHTYPE *richType = src->sym->base->Symbol()->richType;
                 if (richType)
@@ -592,7 +576,7 @@ Tuple *MscProcessIntrinsic(tagFUNC *func, Tuple *t)
         result = Tuple::ChangeToCall(t, OP_CALL, Tuple::MakeCodeAddr(OP_CODE_ADDRESS, callee), callee->Convention());
         if (isFirst) {
             result->flag_41_3 = 1;
-            State().flag_12410_13 = 1;
+            State().tls_12418 |= 0x2000;
         }
         result->flag_41_2 = byMetadata;
         break;
@@ -615,7 +599,7 @@ Tuple *MscProcessIntrinsic(tagFUNC *func, Tuple *t)
                 src = Tuple::MakeIndir(OP_INDIR, t->type, 0, 0, address->dst, 0, 0, 0xff);
             }
             Tuple *variable = Tuple::MakeTmpVar(t->type);
-            SymPromoteTmpvarInSymtab(variable->sym, State().field_dcc8->symtab);
+            SymPromoteTmpvarInSymtab(variable->sym, State().tls_dcd0->symtab);
             copy = Tuple::MakeMbUnary(OP_BLOCK_ASSIGN, t->type, variable, src, Tuple::MakeIntConst(g_103e8168, t->type.Size()),
                                       Tuple::InsertBefore, t);
         }

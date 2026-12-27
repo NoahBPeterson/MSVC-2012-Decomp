@@ -1,4 +1,5 @@
 // Marks the subsidiary symbols of a symbol as referenced when they belong to the current module.
+#include "context.h"
 struct tagMOD;
 struct tagSYMBOL;
 struct tagSUBS {
@@ -19,12 +20,11 @@ struct tagSYMBOL {
     tagSYMBOL *sub9a;
 };
 #pragma pack(pop)
-extern __declspec(thread) tagMOD *tls_850;
 int ModMarkSymAsReferenced(tagSYMBOL *sym, int flags);
 void ModAddNotReadyList(tagSYMBOL *sym);
 static __forceinline int MarkInModule(tagSYMBOL *s)
 {
-    return s && s->module == tls_850 && ModMarkSymAsReferenced(s, 0);
+    return s && s->module == tlsContext.module && ModMarkSymAsReferenced(s, 0);
 }
 
 // @ 0x10116460 forced 0,22/1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21; conv ?ModMarkSymAsReferenced@@YIHPAUtagSYMBOL@@H@Z dead=1; frame align pad

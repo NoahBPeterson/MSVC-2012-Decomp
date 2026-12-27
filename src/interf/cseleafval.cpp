@@ -1,6 +1,7 @@
 // CSE leaf value numbering. The two symbol cases use different inline
 // decisions for the number allocator and the valued-symbol list.
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYM {
     char pad_0[0x38];
@@ -10,21 +11,12 @@ struct ItfSymNode {
     ItfSymNode *next;
     tagSYM *sym;
 };
-struct LeafValue {
+struct CseEntry {
     unsigned char kind;
     char pad_1[3];
     tagSYM *sym;
     char pad_8[8];
 };
-struct CseState {
-    char pad_0[0xecb4];
-    LeafValue *values;
-    ItfSymNode *head;
-    ItfSymNode *tail;
-    ItfSymNode *freeList;
-    unsigned nextValue;
-};
-extern __declspec(thread) CseState tls_0;
 char *getmem(unsigned, unsigned);
 unsigned ItfCSEGetNextValNum();
 void ItfCSEAddSymValued(tagSYM *);
@@ -46,8 +38,8 @@ unsigned ItfCSEGetLeafVal(Tuple *t)
             if (value) {
                 sym->value = value;
                 ItfCSEAddSymValued(sym);
-                tls_0.values[value].kind = 2;
-                tls_0.values[value].sym = sym;
+                tlsContext.valueTable[value].kind = 2;
+                tlsContext.valueTable[value].sym = sym;
             }
         }
         break;
@@ -56,21 +48,21 @@ unsigned ItfCSEGetLeafVal(Tuple *t)
         tagSYM *sym = t->sym;
         value = sym->value;
         if (!value) {
-            value = tls_0.nextValue < 255 ? tls_0.nextValue++ : 0;
+            value = tlsContext.nextValue < 255 ? tlsContext.nextValue++ : 0;
             if (value) {
                 sym->value = value;
-                ItfSymNode *node = tls_0.freeList;
+                ItfSymNode *node = tlsContext.freeList;
                 if (node)
-                    tls_0.freeList = node->next;
+                    tlsContext.freeList = node->next;
                 else
                     node = (ItfSymNode *)getmem(8, sizeof(ItfSymNode));
-                if (!tls_0.tail)
-                    tls_0.tail = node;
+                if (!tlsContext.tls_ecbc)
+                    tlsContext.tls_ecbc = node;
                 node->sym = sym;
-                node->next = tls_0.head;
-                tls_0.head = node;
-                tls_0.values[value].kind = 2;
-                tls_0.values[value].sym = sym;
+                node->next = tlsContext.tls_ecb8;
+                tlsContext.tls_ecb8 = node;
+                tlsContext.valueTable[value].kind = 2;
+                tlsContext.valueTable[value].sym = sym;
             }
         }
         break;

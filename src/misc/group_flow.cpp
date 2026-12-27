@@ -1,4 +1,5 @@
 #include "flowblocks.h"
+#include "context.h"
 
 struct tagSYM {
     char field_0[0x34];
@@ -64,7 +65,6 @@ struct tagREGION {
     int field_0, kind, field_8;
     RegionLink *children;
 };
-extern __declspec(thread) tagFUNC *tls_dccc;
 Tuple *RgnNextTupInRgn(Tuple *, tagREGION *);
 
 // @ 0x100c71b0 forced 0,3,4,9,11,12,1,2,5,8,6,7,10; speed off; reg t193 ecx
@@ -76,7 +76,7 @@ tagREGION *MscGetNearestEnclosingTryRegion(Tuple *target, tagREGION *region)
             return found;
     }
     if (region->kind == 3) {
-        Tuple *t = tls_dccc->graph->first->marker;
+        Tuple *t = tlsContext.func->graph->first->marker;
         while ((t = RgnNextTupInRgn(t, region)) != 0)
             if (target == t)
                 return region;

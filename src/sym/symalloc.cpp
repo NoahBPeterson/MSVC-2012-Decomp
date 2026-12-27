@@ -1,6 +1,7 @@
 // build: /O2
 // Back-end symbol keys: every symbol of a function's table has a key, handed out in blocks of 32.
 #include <string.h>
+#include "context.h"
 
 // The bit-vector declarations this file uses, as src/bitvect/storage.h has them.
 typedef unsigned __int64 BitWord;
@@ -70,15 +71,6 @@ struct tagBESYMTAB {
     tagBV *globalKeys;                      // +0x44: the keys of the globals
 };
 
-// The compiling thread's state, from offset 8 of its thread-local block.
-struct CContext {
-    char field_0[0x448];
-    VectorPools pools;                      // +0x448
-    char field_67c[0x1152c - 0x448 - sizeof(VectorPools)];
-    tagBESYMTAB *symtab;                    // +0x1152c (thread offset 0x11534): the current function's table
-};
-extern __declspec(thread) CContext tls_8;
-
 // A new block of 32 symbols with the next 32 keys, appended to the table's list and to its key map.
 // @ 0x10093a80 forced 0,1,2,3,5,7,8,6,4
 tagSYMPOOL *__fastcall SymAllocPool()
@@ -88,27 +80,27 @@ tagSYMPOOL *__fastcall SymAllocPool()
     pool->free = pool->slots;
     pool->end = pool->slots + 32;
     for (tagSYM *s = pool->free; s < pool->end; s++) {
-        CContext *state = &tls_8;  // keeps the original's `add esi, 8` (docs/codegen.md, thread-local state)
+        CContext *state = &tlsContext;  // keeps the original's `add esi, 8` (docs/codegen.md, thread-local state)
         __assume(state != 0);
         tagBESYMTAB *t = state->symtab;
         s->key = t->nextKey++;
     }
 
-    tagBESYMTAB *tab = tls_8.symtab;
+    tagBESYMTAB *tab = tlsContext.symtab;
     if (tab->blocksEnd == tab->blocksLimit) {
         int count = tab->blocksLimit - tab->blocks;
         tagSYMPOOL **blocks = (tagSYMPOOL **)getmem(0, count * 2 * sizeof(tagSYMPOOL *));
-        memcpy(blocks, tls_8.symtab->blocks, count * sizeof(tagSYMPOOL *));
-        tls_8.symtab->blocks = blocks;
-        tls_8.symtab->blocksEnd = tls_8.symtab->blocks + count;
-        tls_8.symtab->blocksLimit = tls_8.symtab->blocks + count * 2;
+        memcpy(blocks, tlsContext.symtab->blocks, count * sizeof(tagSYMPOOL *));
+        tlsContext.symtab->blocks = blocks;
+        tlsContext.symtab->blocksEnd = tlsContext.symtab->blocks + count;
+        tlsContext.symtab->blocksLimit = tlsContext.symtab->blocks + count * 2;
     }
-    if (tls_8.symtab->firstPool == 0)
-        tls_8.symtab->firstPool = pool;
+    if (tlsContext.symtab->firstPool == 0)
+        tlsContext.symtab->firstPool = pool;
     else
-        tls_8.symtab->lastPool->next = pool;
-    tls_8.symtab->lastPool = pool;
-    tab = tls_8.symtab;            // the table is read once more for the map's end
+        tlsContext.symtab->lastPool->next = pool;
+    tlsContext.symtab->lastPool = pool;
+    tab = tlsContext.symtab;            // the table is read once more for the map's end
     *tab->blocksEnd++ = pool;
     return pool;
 }
@@ -117,7 +109,7 @@ tagSYMPOOL *__fastcall SymAllocPool()
 // and works out a pool's address again at each use. This gives both; the null check is a guess.
 static __forceinline CContext &Context()
 {
-    CContext &context = tls_8;
+    CContext &context = tlsContext;
     __assume(&context != 0);
     return context;
 }
@@ -129,19 +121,19 @@ tagSBV *__fastcall SbvAlloc(tagBV *bv);
 static __forceinline tagSBV *InlineSbvAlloc(tagBV *bv)
 {
     int pool = bv->pool;
-    tagSBV *node = Context().pools.first[pool];
+    tagSBV *node = Context().firstFreeNode[pool];
     if (node) {
-        Context().pools.first[pool] = node->next;
+        Context().firstFreeNode[pool] = node->next;
     } else {
         node = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
         tagSBV *item = node + 1;
         tagSBV *end = node + 9;
-        Context().pools.first[pool] = item;
+        Context().firstFreeNode[pool] = item;
         while (item < end) {
             item->next = item + 1;
             ++item;
         }
-        Context().pools.last[pool] = end;
+        Context().lastFreeNode[pool] = end;
         end->next = 0;
     }
     node->firstBit = 0;
@@ -188,20 +180,20 @@ tagSYM *__fastcall SymAlloc(unsigned char kind)
     tagSYM *s;
     switch (kind) {
     case 3: case 6:                     // temporaries
-        s = tls_8.symtab->freeTemps;
+        s = tlsContext.symtab->freeTemps;
         if (s) {
-            tls_8.symtab->freeTemps = s->nextFree;
+            tlsContext.symtab->freeTemps = s->nextFree;
             unsigned long key = s->key;
             memset(s, 0, sizeof(tagSYM));
             s->key = key;
         } else {
-            if (tls_8.symtab->tempPool->free >= tls_8.symtab->tempPool->end)
-                tls_8.symtab->tempPool = SymAllocPool();
-            s = tls_8.symtab->tempPool->free++;
+            if (tlsContext.symtab->tempPool->free >= tlsContext.symtab->tempPool->end)
+                tlsContext.symtab->tempPool = SymAllocPool();
+            s = tlsContext.symtab->tempPool->free++;
         }
         break;
     case 4: case 5: case 13:            // frame symbols
-        s = tls_8.symtab->freeFrame;  // read directly, unlike the rest of this case
+        s = tlsContext.symtab->freeFrame;  // read directly, unlike the rest of this case
         if (s) {
             Context().symtab->freeFrame = s->nextFree;
             unsigned long key = s->key;
@@ -229,22 +221,22 @@ tagSYM *__fastcall SymAlloc(unsigned char kind)
         SetBit<SbvAlloc>(Context().symtab->globalKeys, s->key);
         break;
     case 9: case 10: case 11:           // labels, functions and the rest
-        s = tls_8.symtab->freeOther;
+        s = tlsContext.symtab->freeOther;
         if (s) {
-            tls_8.symtab->freeOther = s->nextFree;
+            tlsContext.symtab->freeOther = s->nextFree;
             unsigned long key = s->key;
             memset(s, 0, sizeof(tagSYM));
             s->key = key;
         } else {
-            if (tls_8.symtab->otherPool->free >= tls_8.symtab->otherPool->end)
-                tls_8.symtab->otherPool = SymAllocPool();
-            s = tls_8.symtab->otherPool->free++;
+            if (tlsContext.symtab->otherPool->free >= tlsContext.symtab->otherPool->end)
+                tlsContext.symtab->otherPool = SymAllocPool();
+            s = tlsContext.symtab->otherPool->free++;
         }
         break;
     case 15:                            // the optimiser's value temporaries
-        if (!tls_8.symtab->hashPool || tls_8.symtab->hashPool->free >= tls_8.symtab->hashPool->end)
-            tls_8.symtab->hashPool = SymAllocPool();
-        s = tls_8.symtab->hashPool->free++;
+        if (!tlsContext.symtab->hashPool || tlsContext.symtab->hashPool->free >= tlsContext.symtab->hashPool->end)
+            tlsContext.symtab->hashPool = SymAllocPool();
+        s = tlsContext.symtab->hashPool->free++;
         break;
     default:                            // no other kind comes here: the original checks no range
         __assume(0);

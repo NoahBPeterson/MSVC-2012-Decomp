@@ -2,6 +2,7 @@
 // Begin available ranges for registers left after removing conflicts.
 #include "tuple.h"
 #include "accessors.h"
+#include "context.h"
 CHECKED_READ(next)
 CHECKED_READ(reg)
 CHECKED_READ(index)
@@ -197,30 +198,18 @@ struct tagNCOLTUPRGN {
     unsigned start, end;
 };
 
-struct AllocatorTls {
-    char pad_0[0xa8];
-    pool *pools;
-    char *cursor;
-    unsigned remaining;
-    char *spare;
-    unsigned spareRemaining;
-    char pad_bc[0xf658 - 0xbc];
-    tagNCOLTUPRGN **available;
-};
-__declspec(thread) AllocatorTls tls_0;
-
 // The original reads the thread state again where one plain access would be read once. Reached through a checked pointer
 // (State) a field is a value of its own beside the direct read; which read uses which form was found by comparing the code.
-static __forceinline AllocatorTls *State()
+static __forceinline CContext *State()
 {
-    AllocatorTls *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
 // Where the first free range of a register is kept; the store reads the table again.
 static __forceinline tagNCOLTUPRGN **Slot(unsigned long reg)
 {
-    tagNCOLTUPRGN **slot = &tls_0.available[reg];
+    tagNCOLTUPRGN **slot = &tlsContext.tls_f658[reg];
     __assume(slot != 0);
     return slot;
 }
@@ -230,38 +219,38 @@ static __forceinline tagNCOLTUPRGN **Slot(unsigned long reg)
 static __forceinline tagNCOLTUPRGN *newRange()
 {
     const unsigned bytes = sizeof(tagNCOLTUPRGN);
-    unsigned space = tls_0.spareRemaining;
+    unsigned space = ((unsigned &)tlsContext.pools[0x2c]);
     if (space >= bytes) {
-        char *p = tls_0.spare;
-        tls_0.spare += bytes;
-        State()->spareRemaining = space - bytes;
+        char *p = ((char *&)tlsContext.pools[0x2b]);
+        ((char *&)tlsContext.pools[0x2b]) += bytes;
+        ((unsigned &)State()->pools[0x2c]) = space - bytes;
         return (tagNCOLTUPRGN *)p;
     }
-    space = tls_0.remaining;
+    space = ((unsigned &)tlsContext.pools[0x2a]);
     if (space >= bytes) {
-        char *p = tls_0.cursor;
-        tls_0.cursor += bytes;
-        tls_0.remaining = space - bytes;
+        char *p = ((char *&)tlsContext.pools[0x29]);
+        ((char *&)tlsContext.pools[0x29]) += bytes;
+        ((unsigned &)tlsContext.pools[0x2a]) = space - bytes;
         return (tagNCOLTUPRGN *)p;
     }
     pool *page = MEMALLO::GetPool();
     char *p = (char *)(page + 1);
-    if (State()->remaining > 4096 - sizeof(pool) - bytes) {
-        page->next = State()->pools->next;
-        tls_0.pools->next = page;
-        State()->spareRemaining = page->size - bytes;
+    if (((unsigned &)State()->pools[0x2a]) > 4096 - sizeof(pool) - bytes) {
+        page->next = ((pool *&)State()->pools[0x28])->next;
+        ((pool *&)tlsContext.pools[0x28])->next = page;
+        ((unsigned &)State()->pools[0x2c]) = page->size - bytes;
         memset(p, 0, page->size & ~3u);
-        State()->spare = p + bytes;
+        ((char *&)State()->pools[0x2b]) = p + bytes;
     } else {
-        page->next = tls_0.pools;
-        unsigned left = tls_0.remaining;
-        tls_0.spare = tls_0.cursor;
-        tls_0.pools = page;
-        tls_0.spareRemaining = left;
-        tls_0.cursor = p;
-        tls_0.remaining = page->size - bytes;
+        page->next = ((pool *&)tlsContext.pools[0x28]);
+        unsigned left = ((unsigned &)tlsContext.pools[0x2a]);
+        ((char *&)tlsContext.pools[0x2b]) = ((char *&)tlsContext.pools[0x29]);
+        ((pool *&)tlsContext.pools[0x28]) = page;
+        ((unsigned &)tlsContext.pools[0x2c]) = left;
+        ((char *&)tlsContext.pools[0x29]) = p;
+        ((unsigned &)tlsContext.pools[0x2a]) = page->size - bytes;
         memset(p, 0, page->size & ~3u);
-        tls_0.cursor += bytes;
+        ((char *&)tlsContext.pools[0x29]) += bytes;
     }
     return (tagNCOLTUPRGN *)p;
 }
@@ -288,7 +277,7 @@ void NColStartAvailability(tagBV *available, tagBV *excluded, Tuple *t, unsigned
     for (unsigned long reg = SbvNextEx(available, &free); reg != ~0UL; reg = NextOf(&free)) {
         tagNCOLTUPRGN *range = newRange();
         range->end = end;
-        range->next = tls_0.available[reg];
+        range->next = tlsContext.tls_f658[reg];
         range->next->prev = range;
         *Slot(reg) = range;
     }

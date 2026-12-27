@@ -1,5 +1,6 @@
 // Pogo value-profile optimisation: reading the value counts, choosing the value an instruction is specialised
 // for, and the test for that value. The remaining passes are still being reconstructed.
+#include "context.h"
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -116,32 +117,19 @@ int __cdecl PogoWriteLog(const char *fmt, ...);
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> FPogoDataSetsRead;                              // set once the data sets were read
-extern __declspec(thread) tagFUNC *tls_dccc;        // the function being compiled
 
 // The thread's state; part of it is an object of its own at +8.
-struct ThreadBlock {
-    char field_0[0xdcb0];
-    unsigned fileLine;                              // 0xdcb0: line of the tuple at work, from the file's start
-    int field_dcb4[2];
-    unsigned line;                                  // 0xdcbc: the same line, from the function's
-};
-extern __declspec(thread) ThreadBlock tls_0;
-struct PogoState {
-    char pad_0[0xdd00];
-    int useValues;                                  // 0xdd00
-};
-extern __declspec(thread) PogoState tls_8;
 
-static __forceinline PogoState *State(PogoState *state)
+static __forceinline CContext *State(CContext *state)
 {
     __assume(state != 0);
     _ReadWriteBarrier();
     return state;
 }
 
-static __forceinline ThreadBlock *Block()
+static __forceinline CContext *Block()
 {
-    ThreadBlock *block = &tls_0;
+    CContext *block = &tlsContext;
     __assume(block != 0);
     return block;
 }
@@ -156,9 +144,9 @@ static __forceinline unsigned short Read_line(Tuple *t)
 // The log line and the probes made next get the line of t.
 static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 {
-    Block()->line = Read_line(t);
+    ((unsigned &)Block()->line) = Read_line(t);
     if (Read_line(t))
-        Block()->fileLine = Read_line(t) + func->firstLine;
+        ((unsigned &)Block()->sourceLine) = Read_line(t) + func->firstLine;
 }
 
 static __forceinline Tuple *DefOf(tagSYM *sym)
@@ -219,7 +207,7 @@ void __fastcall PogoValReadValueCountsEx(tagPROBEINFO **results)
                     if (!FPogoDataSetsRead.value && probe->kind == 9 && data->value) {
                         tagSYMBOL *sym = PogoGetVCallSymbol((unsigned)data->value - 1);
                         if (sym)
-                            CgAddVirtualCallee(tls_dccc->sym->node, sym);
+                            CgAddVirtualCallee(tlsContext.func->sym->node, sym);
                     }
                 }
             }
@@ -240,7 +228,7 @@ void __fastcall PogoAnalyzeValueProbe(tagFUNC *func, Tuple *t)
 {
     tagPROBEINFO *info = t->probe;
     t->probe = 0;
-    if (!State(&tls_8)->useValues)
+    if (!State(&tlsContext)->favorSpeed)
         return;
     __int64 best = 0;
     unsigned set, index;
@@ -352,5 +340,5 @@ void __fastcall PogoInsertValueCheck(tagFUNC *func, Tuple *t, tagPROBEINFO *info
     }
     OptInstrExpr(copy);
     Tuple::MakeBranch(0x547, 0, end, 0, 0, Tuple::InsertBefore, other);
-    PogoWriteLog("OPT:\tAdded value check on %u of src %d for value %d (%I64d out of %I64d)\n", Block()->fileLine, second, value, count, total);
+    PogoWriteLog("OPT:\tAdded value check on %u of src %d for value %d (%I64d out of %I64d)\n", ((unsigned &)Block()->sourceLine), second, value, count, total);
 }

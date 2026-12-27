@@ -1,11 +1,11 @@
 // build: /Ob1
 // Checked coefficient arithmetic used by vector dependence analysis.
 #include <limits.h>
+#include "context.h"
 
-extern __declspec(thread) bool tls_f5d6; // overflow during dependence analysis
 class DDSafeIntException {
 public:
-    static void Overflow() { tls_f5d6 = true; }
+    static void Overflow() { tlsContext.overflow = true; }
 };
 
 namespace msl { namespace utilities {

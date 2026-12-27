@@ -1,6 +1,7 @@
 // @ 0x10116db0 forced 0,1,2,3,4,5,9,10,12,13,14,16,6,7,8/11,15; frame align on; reg _pool esi; reg __tls_index eax; order 6 12 < 4; order 6 14 < 6
 // UWAllocateUnwindSym: makes the unwind-data symbol of a region, registers it and
 // builds its pdata record (unwindmd.obj).
+#include "context.h"
 struct tagFUNC;
 struct tagSYMBOL;
 struct tagSYMTAB;
@@ -78,27 +79,6 @@ struct tagMOD {
     unsigned char flags;             // 0x396
 };
 
-// The thread state; only the fields this function touches.
-struct ThreadState {
-    char pad_0[0x850];
-    tagMOD *mod;                     // 0x850
-    char pad_854[0xdcd0 - 0x854];
-    tagFUNC *func;                   // 0xdcd0
-    char pad_dcd4[0xf704 - 0xdcd4];
-    tagSYMTAB *field_f704;           // 0xf704
-    char pad_f708[0x123f4 - 0xf708];
-    int field_123f4;                 // 0x123f4
-};
-extern __declspec(thread) ThreadState tls_0;
-
-// The same state as seen from its member at offset 8.
-struct ThreadState8 {
-    char pad_8[0xf6fc];
-    tagSYMTAB *symtab;               // 0xf704 of the state
-};
-extern __declspec(thread) ThreadState8 tls_8;
-
-
 class SymbolEmission {
 public:
     static AccessControlled<bool, ValidateNoWorkerWrite> DeferSymbolEmission;
@@ -120,9 +100,9 @@ static __forceinline tagSYMTAB *TargetSymtab()
 {
     if (SymbolEmission::DeferSymbolEmission.value)
         return &Symtab0;
-    ThreadState8 *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->symtab;
+    return state->funcSymtab;
 }
 
 static __forceinline unsigned char Log2(unsigned value)
@@ -141,7 +121,7 @@ void __fastcall UWAllocateUnwindSym(tagFUNC *func, tagWRAPRGN *rgn, int index, t
 
     const char *prefix = parent ? "chain" : "unwind";
     if (parent == 0) {
-        if (!UseOldHandlers.value && (tls_0.mod->flags & 1) && func->cookie && !tls_0.field_123f4) {
+        if (!UseOldHandlers.value && (tlsContext.module->flags & 1) && func->cookie && !tlsContext.managed) {
             extra = (rgn->handlerSize == 0) ? 1 : 0;
             extra++;
             if (func->flags & 1)
@@ -157,7 +137,7 @@ void __fastcall UWAllocateUnwindSym(tagFUNC *func, tagWRAPRGN *rgn, int index, t
                                       4, 0x80, 0, 0, 0);
     RgnMdMakeSymName(sym, prefix, func->sym->name, index);
     SsrChangeAlignment(sym, Log2(4));
-    sym->segment = tls_0.func->sym->segment->field_56;
+    sym->segment = tlsContext.tls_dcd0->sym->segment->field_56;
     SymbolEmission::AssociateInitSymbol(sym);
     putsym(TargetSymtab(), sym, PUT_2);
     rgn->unwindSym = sym;

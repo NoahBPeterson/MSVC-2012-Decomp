@@ -3,6 +3,7 @@
 // Each symbol of the set gets a user variable named after it with "$p" added; the walk over the function then
 // swaps every use of the symbol for that variable (PAR_ReplaceSymsCallback).
 // The string is the compiler's pool string; its members are out of line in the original, so only declared here.
+#include "context.h"
 template <int Pool, class T> class UTCPoolAllocator;     // the compiler's pool allocator
 
 namespace std {
@@ -64,13 +65,6 @@ struct tagSYM {
     char pad_3e[2];
     tagSYM *replacement;                                // 0x40
 };
-struct TLSSTATE {
-    char field_0[0xf5d0];
-    tagBV *promoted;                                    // 0xf5d0
-    char field_f5d4[0xf6fc - 0xf5d4];
-    tagSYMTAB *symtab;                                  // 0xf6fc
-};
-extern __declspec(thread) TLSSTATE tls_8;
 
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvSetBit(tagBV *, unsigned long);
@@ -92,7 +86,7 @@ void PAR_ReplaceSyms(tagFUNC *func, tagBV *syms)
 
     tagBV *promoted = BvAllocPbv((tagMEMPOOL)8);
     promoted->pool = 8;
-    tls_8.promoted = promoted;
+    tlsContext.promoted = promoted;
     for (unsigned long key = SbvNextEx(syms, &pos); key != (unsigned long)-1; key = SbvNextEx(0, &pos)) {
         tagSYM *sym = SymKeyToSym(key);
         tagSYM *var;
@@ -103,7 +97,7 @@ void PAR_ReplaceSyms(tagFUNC *func, tagBV *syms)
             long type = whole.bits & 0xfff;
             unsigned il = iltype(whole);
             const char *text = name.c_str();
-            tagSYMTAB *symtab = tls_8.symtab;
+            tagSYMTAB *symtab = tlsContext.funcSymtab;
             char *copy = pstrdup(text, (tagMEMPOOL)0);
             var = SymMakeUserVar(newnametabwithname(copy, symtab, il, type, 1, (tagMEMPOOL)0, 4, 0x100, 0, 1, 0));
             var->field_3d = 1;
@@ -111,8 +105,8 @@ void PAR_ReplaceSyms(tagFUNC *func, tagBV *syms)
                 part->field_8 = 4;
         }
         sym->base->replacement = var;
-        SbvSetBit(tls_8.promoted, sym->base->number);
+        SbvSetBit(tlsContext.promoted, sym->base->number);
     }
     SymWalkFunction(func, PAR_ReplaceSymsCallback, 0);
-    SbvFree(tls_8.promoted);
+    SbvFree(tlsContext.promoted);
 }

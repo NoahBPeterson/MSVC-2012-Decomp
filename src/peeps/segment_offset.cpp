@@ -1,17 +1,9 @@
 // Addresses with a constant base: the constant that a move before put into a register goes into the address itself, and
 // the address operand becomes one of opcode 0x504 (PpCreateSegOff: segment and offset).
 #include "peep_types.h"
+#include "context.h"
 
 enum { OP_MOV = 0x13b, OP_REG = 0x4fb, OP_INDIR = 0x4fe, OP_SEGOFF = 0x504, FIRST_REG = 1, PART_OF_ADDRESS = 0x80 };
-
-extern __declspec(thread) tagSYM *tls_113f4;    // the registers
-
-// The same table through the state's address, as the original reads it for the new temporary.
-struct PeepState {
-    char field_0[0x113ec];
-    tagSYM *regs;                               // 0x113f4 of the thread's block
-};
-extern __declspec(thread) PeepState tls_8;
 
 CHECKED_READ(sym)
 
@@ -42,7 +34,7 @@ static __forceinline int SizeOf(Tuple *t)
 // The __assume keeps the table pointer a value of its own, which decides the order of the instructions.
 static __forceinline void SetReg(Tuple *t)
 {
-    tagSYM *regs = tls_113f4;
+    tagSYM *regs = tlsContext.registers;
     __assume(regs != 0);
     t->reg = RegGetSubReg(&regs[FIRST_REG], SizeOf(t) * 8, 0);
 }
@@ -51,9 +43,9 @@ static __forceinline void SetReg(Tuple *t)
 static __forceinline Tuple *MakeTmp(tagSYM *sym, TupleType type)
 {
     int size = type.bits & 0xfff;
-    PeepState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return Tuple::MakeReg(OP_REG, type, sym, RegGetSubReg(&state->regs[FIRST_REG], size * 8, 0));
+    return Tuple::MakeReg(OP_REG, type, sym, RegGetSubReg(&state->registers[FIRST_REG], size * 8, 0));
 }
 
 // @ 0x10080950 forced 0,2,5,1,3,4,9,10,11,12,13,18,19,20,24,25,26,6,7,8,14,15,16,17,21,22,23,27,28/29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?ReplaceSrcVolatile@Tuple@@SIPAV1@PAV1@0H0H@Z dead=4; speed off; counts entry=1000 fill; reg _def$1 edi; prio _def$1 first; prio _dstKind$1 last

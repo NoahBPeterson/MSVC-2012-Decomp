@@ -1,6 +1,7 @@
 // Batch 175: RgnPropagateRegionInfo (rgn.obj), db_entry (dbg.obj) and type_aryth (reader.obj).
 // Every object file sees its own layout of the shared records, so what each function needs is declared here.
 // tuple.h is not included: type_aryth calls TupleType::Init, which that header keeps private.
+#include "context.h"
 
 struct tagREGION;
 struct tagBLOCK;
@@ -40,21 +41,19 @@ private:
 unsigned char __fastcall FPMOperationIsAllowed(FPMOperation);
 extern TupleType g_103ea4d8;
 
-// The thread block, reached through tls_8; tls_850 is its module at 0x850.
+// The thread block, reached through tls_8; ((Tls850 *&)tlsContext.module) is its module at 0x850.
 struct Tls850 {
     char field_0[0x388];
     unsigned char field_388;    // 0x388
     char field_389[0xd];        // 0x389
     unsigned char field_396;    // 0x396
 };
-extern __declspec(thread) char tls_8[];
-extern __declspec(thread) Tls850 *tls_850;
 
 static __forceinline Tls850 *&State_850()
 {
-    char *state = tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return *(Tls850 **)(state + 0x848);
+    return ((Tls850 *&)state->module);
 }
 
 TupleType __fastcall type_aryth(TupleType a, TupleType b);
@@ -92,7 +91,6 @@ struct tagFUNC {
     long field_68;              // 0x68
 };
 
-extern __declspec(thread) int tls_123f4;
 Tuple *__fastcall RgnBacktrackFromLabelForRgnTup(Tuple *);
 
 // The next instruction or label that has a region, if the code can run on into it.
@@ -136,7 +134,7 @@ void __fastcall RgnPropagateRegionInfo(tagFUNC *func)
                 if (prev && prev->kind != KIND_LABEL && !Tuple::HasFallThrough(prev)) {
                     region = FindRegionBelow(next, t);
                 }
-                t->region = tls_123f4 ? 0 : region;
+                t->region = tlsContext.managed ? 0 : region;
             }
             prev = t;
         }
@@ -181,8 +179,6 @@ struct FuncState {
     SepInfo *field_f8;          // 0xf8
 };
 
-extern __declspec(thread) FuncState *tls_dccc;
-extern __declspec(thread) unsigned tls_dbd4;
 __declspec(noreturn) void __fastcall assert(const unsigned short *, int);
 
 namespace DebugInfoClasses {

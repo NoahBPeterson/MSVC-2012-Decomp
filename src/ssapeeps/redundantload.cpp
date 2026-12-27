@@ -1,6 +1,7 @@
 // build: ltcg
 // CleanSsaMdIsRedundantLoad: an SSA peephole that finds a load of a value the register already holds.
 // The link sees the bodies of get_dst and get_src here (they leave ecx alone) and that Init does not read its last argument.
+#include "context.h"
 
 class Tuple;
 struct tagBLOCK;
@@ -74,8 +75,6 @@ struct SsaState {                                       // the thread's SSA stat
     unsigned sets[(0x123e0 - 0x11ccc) / 4];             // 0x11ccc: symbol number -> register set
     unsigned *members;                                   // 0x123e0
 };
-// The link of this file puts the first thread-local variable at 0xb0; the state starts 8 bytes into the thread's block.
-extern __declspec(thread) char tls_b0[];
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -113,7 +112,7 @@ void OtherTypes(TupleType *type, unsigned short size)
 static __forceinline bool NoDef(unsigned def) { return def == -1 || def == 0; }
 
 // Called at every use: the address then stays a lea and one pointer is kept, as in the original.
-static __forceinline SsaState *State() { SsaState *state = (SsaState *)(tls_b0 - 0xa8); __assume(state != 0); return state; }
+static __forceinline SsaState *State() { SsaState *state = (SsaState *)(((char *)&tlsContext.pools[0x2a]) - 0xa8); __assume(state != 0); return state; }
 static __forceinline unsigned MemberOf(unsigned def) { unsigned member = State()->members[def]; __assume(def != 0); return member; }
 
 // Whether one of the definitions first..last-1 proves that the two definitions hold the same value.

@@ -1,4 +1,5 @@
 // Replaces an argument that nobody reads by a dummy variable, and removes what computed it.
+#include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -84,8 +85,6 @@ static __forceinline int In(unsigned kind, int kinds)
 struct tagSYMTAB;
 enum tagMEMPOOL { POOL_0, POOL_1 };
 struct tagFUNC { char field_0[0x18]; tagSYMTAB *symtab; };
-struct ThreadState { char field_0[0xb918]; tagSYMBOL *placeholder; };
-extern __declspec(thread) ThreadState tls_0;
 #include "accessors.h"
 CHECKED_READ(def)
 tagSYMBOL *newnametabwithname(char *, tagSYMTAB *, unsigned, long, unsigned short, tagMEMPOOL, int, unsigned long, unsigned char, int);
@@ -104,10 +103,10 @@ void MscRemoveDeadArgument(tagFUNC *func, Tuple *, Tuple *arg)
     for (Tuple *leaf = def->src; leaf; leaf = leaf->next)
         if (In(leaf->kind, 6) && leaf->sym->def)
             SduRemoveNoEffect(Read_def(leaf->sym), 0);
-    if (!tls_0.placeholder) {
-        tls_0.placeholder = newnametabwithname("deadArgument", func->symtab, 7, 0, 1, POOL_0, 1, 0, 0, 1);
-        SymMakeUserVar(tls_0.placeholder);
+    if (!tlsContext.forwardedSym) {
+        tlsContext.forwardedSym = newnametabwithname("deadArgument", func->symtab, 7, 0, 1, POOL_0, 1, 0, 0, 1);
+        SymMakeUserVar(tlsContext.forwardedSym);
     }
-    tagSYM *sym = SymMakeEquiv(SSGetBESym(tls_0.placeholder), def->type, SizeOf(def->type), 0);
+    tagSYM *sym = SymMakeEquiv(SSGetBESym(tlsContext.forwardedSym), def->type, SizeOf(def->type), 0);
     Tuple::ReplaceSrc(def, def->src, Tuple::MakeSym(0x4fc, def->type, sym));
 }

@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // MscCxxIntrin (misc.obj): lowers the intrinsics 0x737..0x73b, the pointer conversions of C++ class hierarchies.
+#include "context.h"
 enum tagMEMPOOL { };
 #include "tuple.h"
 #include "accessors.h"
@@ -17,14 +18,6 @@ struct tagSYM {
     int size;                           // 0x24
     int offset;                         // 0x28
 };
-
-struct ThreadState {
-    char field_8[0x10734];
-    int pogoInstrument;                 // 0x10734
-};
-// The thread's block, defined here so that this file's own link gives the state its real place, 8 bytes in.
-struct ThreadBlock { char field_0[8]; ThreadState state; };
-__declspec(thread) ThreadBlock tls_0;
 
 enum {
     CXX_CAST_CHECKED = 0x737,           // a null pointer stays null
@@ -78,7 +71,6 @@ __declspec(noinline) void Tuple::Unlink(Tuple *t)
     t->prev = 0;
     t->next = 0;
 }
-
 
 // Takes the constant after the first operand away; its value.
 #define TAKE_CONSTANT(value, remove)                    \
@@ -181,11 +173,11 @@ Tuple *MscCxxIntrin(tagFUNC *func, Tuple *t)
                     s->definition = instr;
     }
     RemoveInline(objectDef);
-    ThreadState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     Tuple *prev = t->prev;
     __assume(state != 0);
-    if (state->pogoInstrument)
+    if (state->profileMode)
         PogoTupRemove(t);
     Tuple::Unlink(t);
     Tuple::Free(t);

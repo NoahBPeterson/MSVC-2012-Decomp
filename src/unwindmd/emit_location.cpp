@@ -1,6 +1,7 @@
 // build: ltcg
 // UWEmitLocBeforeFL (unwindmd.obj): the location in front of a function's instruction.
 #include "unwind.h"
+#include "context.h"
 
 struct initil;
 enum INIT_TYPE { IT_12 = 0x12 };
@@ -10,7 +11,7 @@ initil **InitCreateSymbolicSubrec(initil **out, tagSYMBOL *symbol, long offset, 
 // leave alone.
 __declspec(noinline) tagSEGDSCR *UWGetSegDesc(int segment)
 {
-    return &tls_119f8[segment];
+    return &tlsContext.tls_119f8[segment];
 }
 
 __declspec(noinline) int UWIsSepSeg(tagSEGDSCR *segment)

@@ -1,5 +1,6 @@
 #include "tuple.h"
 #include "accessors.h"
+#include "context.h"
 
 struct tagSYM {
     char field_0[8];
@@ -9,8 +10,6 @@ struct tagSYM {
 };
 struct SsaUse { Tuple **link; Tuple *instruction; };
 struct SsaDefUses { unsigned count, capacity; SsaUse *list; };
-extern __declspec(thread) int tls_1073c;
-extern __declspec(thread) SsaDefUses *tls_114cc;
 extern const unsigned long RegAttrib[];
 
 CHECKED_READ(kind)
@@ -65,7 +64,7 @@ static __forceinline unsigned Uses(Tuple *operand)
 {
     unsigned id = (unsigned)operand->field_14 >> 2;
     __assume(id != 0);
-    return tls_114cc[id].count;
+    return tlsContext.uses[id].count;
 }
 
 // Whether a branch on condition cc gives the same answer for the operand before its extension.
@@ -91,7 +90,7 @@ static __forceinline bool Allowed(unsigned char cc, int upper)
 // @ 0x1007fd00 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,42,43,19,20,21,22,23,24,25,27,28,29,30,31,32,35,36,37,38,39,41,26,40/33,34; reg _upper$1 edx; reg t579 ecx; reg t597 ecx; reg t582 ecx; reg t615#3 edx
 int PpSsaSrcTest(Tuple *t, Tuple **out)
 {
-    if (tls_1073c == 1)
+    if (tlsContext.profileMode == 1)
         return 0;
     Tuple *src = t->src;
     Tuple *second;
@@ -101,9 +100,9 @@ int PpSsaSrcTest(Tuple *t, Tuple **out)
     if (number != second->reg->number || !HasDefinition(src, number))
         return 0;
     unsigned id = (unsigned)t->dst->field_14 >> 2;
-    if (tls_114cc[id].count != 1)
+    if (tlsContext.uses[id].count != 1)
         return 0;
-    Tuple *use = tls_114cc[id].list[0].instruction;
+    Tuple *use = tlsContext.uses[id].list[0].instruction;
     if (!use)
         return 0;
     unsigned char cc = CCPTupCondcode(use);

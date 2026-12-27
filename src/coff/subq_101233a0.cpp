@@ -1,5 +1,6 @@
 // build: /O2
 // The segment that belongs to another one, such as the exception data of a COMDAT function (coff.obj).
+#include "context.h"
 extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
 extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockExclusive(void **);
 extern "C" __declspec(dllimport) void __stdcall ReleaseSRWLockExclusive(void **);
@@ -139,17 +140,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg, Fcvtcil;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> GlobalSegments, GlobalSegmentTail;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103ea430;
 extern tagSYMTAB Symtab0;
-// The thread's block: the free lists of the symbol kinds, the module that is read, the map of the front end's symbols.
-struct ThreadState {
-    char field_0[0x3bc];
-    tagSYMBOL *freeSymbols[0x125]; // 0x3bc
-    tagMOD *module;             // 0x850
-    int field_854;
-    FESYMMAP symbols;           // 0x858
-    char field_859[0x5924 - 0x859];
-    tagSYMBOL symbol_5924;      // 0x5924
-};
-extern __declspec(thread) ThreadState tls_0;
 
 enum tagSSR_TYPE { SSR_SEGMENT = 9 };
 __declspec(noreturn) void __cdecl fatal(int, ...);
@@ -175,7 +165,7 @@ static __forceinline unsigned long NewKey()
 // The assertion keeps the read of the test and the one after it apart: the original loads the head of the list twice.
 static __forceinline tagSYMBOL *FreeSymbols()
 {
-    ThreadState *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state->freeSymbols[SSR_SEGMENT];
 }
@@ -186,13 +176,13 @@ static __forceinline tagSYMBOL *NewSegment()
     tagSYMBOL *sym;
     if (FreeSymbols()) {
         sym = FreeSymbols();
-        tls_0.freeSymbols[SSR_SEGMENT] = sym->next;
+        tlsContext.freeSymbols[SSR_SEGMENT] = sym->next;
         memset(sym, 0, size);
     } else {
         sym = (tagSYMBOL *)getmem(4, size);
     }
     sym->kind = SSR_SEGMENT;
-    sym->module = tls_0.module;
+    sym->module = tlsContext.module;
     sym->permanent = 1;
     return sym;
 }
@@ -200,8 +190,8 @@ static __forceinline tagSYMBOL *NewSegment()
 static __forceinline void SetKey(tagSYMBOL *sym, unsigned long key)
 {
     if (sym->key != key) {
-        if (sym->key && key && sym != &tls_0.symbol_5924) {
-            tls_0.symbols.TransferEntry(sym, key);
+        if (sym->key && key && sym != &(*(tagSYMBOL *)tlsContext.tls_5924)) {
+            (*(FESYMMAP *)tlsContext.symbolMap).TransferEntry(sym, key);
             if ((sym->flags & 0x480) && sym->init)
                 sym->init->owner = key;
             if (!Ltcg.value || key < L2Key.value)

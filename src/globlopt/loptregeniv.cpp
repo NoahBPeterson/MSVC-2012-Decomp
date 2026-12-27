@@ -1,4 +1,5 @@
 // Makes a new induction variable for an expression, set before the loop and updated after each update of the old one.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -92,11 +93,6 @@ struct tagLOOP {
     int field_2c;
     int hasCount;                   // 0x30
 };
-struct ThreadState {
-    char field_0[0xde54];
-    Tuple *insertPoint;             // 0xde54
-};
-extern __declspec(thread) ThreadState tls_0;
 
 struct tagFUNC;
 Tuple *LoptGenExpression(TupleType type, Tuple *t, Tuple *where, unsigned char flag);
@@ -110,11 +106,11 @@ Tuple *LoptRegenIV(Tuple *iv, TupleType type, Tuple *step, unsigned long opcode,
     Tuple *candidate = 0;
     tagSYM *sym = iv->sym;
     Tuple *begin = Tuple::MakeBlock();
-    Tuple::InsertBefore(tls_0.insertPoint, begin);
-    Tuple *value = LoptGenExpression(type, iv, tls_0.insertPoint, 0);
-    Tuple::MakeUnary(0x510, type, iv, value, Tuple::InsertBefore, tls_0.insertPoint);
+    Tuple::InsertBefore(tlsContext.initializerPlace, begin);
+    Tuple *value = LoptGenExpression(type, iv, tlsContext.initializerPlace, 0);
+    Tuple::MakeUnary(0x510, type, iv, value, Tuple::InsertBefore, tlsContext.initializerPlace);
     Tuple *end = Tuple::MakeBlock();
-    Tuple::InsertBefore(tls_0.insertPoint, end);
+    Tuple::InsertBefore(tlsContext.initializerPlace, end);
     LoptOptimizeLandingPadRange(begin, end, loop, func);
     if (reuse) {
         Tuple *last = end->prev;

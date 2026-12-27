@@ -1,3 +1,4 @@
+#include "context.h"
 #pragma once
 struct tagBV;
 struct tagSYM {
@@ -54,4 +55,3 @@ public:
     static Tuple *ChangeLeafType(Tuple *, TupleType);
     static __int64 FixIval(__int64, TupleType);
 };
-extern __declspec(thread) int tls_ec38;

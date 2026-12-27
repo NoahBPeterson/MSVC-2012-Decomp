@@ -1,5 +1,6 @@
 // The loop optimiser: eliminating induction variables, the variable for a loop's count, and the pass over its blocks.
 #include "accessors.h"
+#include "context.h"
 
 struct tagSYM;
 
@@ -112,22 +113,6 @@ struct tagFUNC {
     int firstLine;                  // 0x48
 };
 
-extern __declspec(thread) int tls_dcb0;        // the current line
-extern __declspec(thread) int tls_dcbc;        // the same, counted from the function's first line
-extern __declspec(thread) tagBV *tls_dd8c;     // the induction variables
-extern __declspec(thread) tagBV *tls_ddb0;
-extern __declspec(thread) tagBV *tls_ddb4;
-extern __declspec(thread) Tuple *tls_ddf8;     // the variable that holds the loop count
-extern __declspec(thread) unsigned tls_de00;   // the type of the loop count, a TupleType (which has a constructor)
-extern __declspec(thread) tagBV *tls_de14;
-extern __declspec(thread) int tls_de24;
-extern __declspec(thread) Tuple *tls_de54;     // where new initialisations go
-extern __declspec(thread) unsigned char tls_de58;
-extern __declspec(thread) unsigned char tls_de60;
-extern __declspec(thread) unsigned char tls_de63;
-extern __declspec(thread) tagBV *tls_e2a8;
-extern __declspec(thread) int tls_123f4;
-
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -148,16 +133,16 @@ enum { OP_ASSIGN = 0x510 };
 CHECKED_READ(line)
 static __forceinline void SetCurrentLine(tagFUNC *func, Tuple *t)
 {
-    tls_dcbc = Read_line(t);
+    tlsContext.line = Read_line(t);
     if (Read_line(t))
-        tls_dcb0 = Read_line(t) + func->firstLine;
+        tlsContext.sourceLine = Read_line(t) + func->firstLine;
 }
 
-static __forceinline TupleType &CountType() { return (TupleType &)tls_de00; }
+static __forceinline TupleType &CountType() { return (TupleType &)tlsContext.tls_de00; }
 // Read at every use, also in a loop.
 static __forceinline Tuple *LoopCount()
 {
-    return *(Tuple *volatile *)&tls_ddf8;
+    return *(Tuple *volatile *)&tlsContext.tls_ddf8;
 }
 static __forceinline unsigned short TypeSize(Tuple *t)
 {
@@ -167,7 +152,7 @@ static __forceinline unsigned short TypeSize(Tuple *t)
 }
 static __forceinline int PointerSize()
 {
-    int narrow = tls_123f4 == 0;
+    int narrow = tlsContext.managed == 0;
     __assume(narrow <= 1);
     return narrow * 4 + 4;
 }
@@ -175,9 +160,9 @@ static __forceinline int PointerSize()
 // @ 0x1015edb0 forced 0,1,2,3,4,5,14,16,17,18,19,20,21,22,6,13,7,8,9,10,11,12,15; frame align pad; reg t312 eax
 void LoptEliminateInductionVariables(tagLOOP *loop, tagFUNC *func)
 {
-    if (tls_dd8c->head) {
-        tls_de58 = 0;
-        tls_de60 = 1;
+    if (tlsContext.tls_dd8c->head) {
+        tlsContext.sharesCse = 0;
+        tlsContext.tls_de60 = 1;
         for (tagBLOCK *block = loop->firstBlock; block != loop->lastBlock->next; block = block->next) {
             GoptOptimizeBlock(block, func);
             Tuple *next;
@@ -200,11 +185,11 @@ void LoptEliminateInductionVariables(tagLOOP *loop, tagFUNC *func)
                     t->state = 0;
             }
         }
-        tls_de60 = 0;
+        tlsContext.tls_de60 = 0;
         do {
-            tls_de63 = 0;
+            tlsContext.tls_de63 = 0;
             LoptDeadStores(loop, 3);
-        } while (tls_de63);
+        } while (tlsContext.tls_de63);
     }
 }
 
@@ -213,16 +198,16 @@ void LoptOptimizeBlocks(tagLOOP *loop, tagFUNC *func, int flags)
 {
     tagBLOCK *first = (flags & 1) ? loop->preheader : loop->firstBlock;
     tagBLOCK *last = LoptGetLastBlock(loop);
-    if (tls_ddb0->head) {
+    if (tlsContext.tls_ddb0->head) {
         for (BlockList *p = loop->firstBlock->predecessors; p; p = p->next)
-            SbvOr(p->block->available, tls_ddb0);
+            SbvOr(p->block->available, tlsContext.tls_ddb0);
         LoptNestedInit(loop->inner, 1);
     }
     if (flags & 4) {
-        SbvAnd(first->prev->available, tls_e2a8);
-        tls_de58 = 1;
+        SbvAnd(first->prev->available, tlsContext.tls_e2a8);
+        tlsContext.sharesCse = 1;
     } else {
-        tls_de60 = 1;
+        tlsContext.tls_de60 = 1;
     }
     tagBLOCK *end = last->next;
     for (tagBLOCK *block = first; block != end; block = block->next) {
@@ -231,14 +216,14 @@ void LoptOptimizeBlocks(tagLOOP *loop, tagFUNC *func, int flags)
             if (l == loop)
                 inside = 1;
         }
-        tls_de24 = !inside;
+        tlsContext.trackLiveOut = !inside;
         GoptOptimizeBlock(block, func);
-        tls_de24 = 0;
+        tlsContext.trackLiveOut = 0;
     }
     if (flags & 4)
-        tls_de58 = 0;
+        tlsContext.sharesCse = 0;
     else
-        tls_de60 = 0;
+        tlsContext.tls_de60 = 0;
     tagBLOCK *stop = last->next;
     for (tagBLOCK *block = first; block != stop; block = block->next) {
         for (Tuple *t = block->first->next; t != block->last; t = t->next) {
@@ -246,21 +231,21 @@ void LoptOptimizeBlocks(tagLOOP *loop, tagFUNC *func, int flags)
                 tagSYM *sym = t->indirectSym;
                 _ReadWriteBarrier();        // tested in a register, and read again below
                 if (sym && LoptIsInductionVariable(t->dst))
-                    SbvSetBit(tls_ddb4, t->indirectSym->key);
+                    SbvSetBit(tlsContext.tls_ddb4, t->indirectSym->key);
             }
         }
     }
-    if (tls_ddb0->head) {
+    if (tlsContext.tls_ddb0->head) {
         for (BlockList *p = loop->firstBlock->predecessors; p; p = p->next)
-            SbvMinus(p->block->available, tls_ddb0);
+            SbvMinus(p->block->available, tlsContext.tls_ddb0);
         LoptNestedInit(loop->inner, 0);
     }
 }
 
-// @ 0x10157b50 forced 0,8,9,11,12,13,14,1,7,2,3,6,4,5~/10; frame align pad; reg _t$1 edx; reg _preheader$1 ecx; reg _dst$1 ecx; reg t458 ecx; reg t467 ecx
+// @ 0x10157b50 forced 0,8,9,11,12,13,14,1,7,2,3,6,4,5~/10; frame align pad; reg _t$1 edx; reg _preheader$1 ecx; reg _dst$1 ecx; reg t490 ecx; reg t499 ecx
 Tuple *LoptMakeLoopCountTemp(tagLOOP *loop, tagFUNC *func)
 {
-    if (tls_ddf8) {
+    if (tlsContext.tls_ddf8) {
         tagBLOCK *preheader = loop->preheader;
         Tuple *end = preheader->last;
         for (Tuple *t = preheader->first->next; t != end; t = t->next) {
@@ -280,13 +265,13 @@ Tuple *LoptMakeLoopCountTemp(tagLOOP *loop, tagFUNC *func)
     Tuple *count = Tuple::MakeTmpVar(CountType());
     tagSYM *sym = count->sym;
     sym->flags |= 1;
-    SbvSetBit(tls_dd8c, sym->key);
-    SbvSetBit(tls_de14, sym->key);
-    tls_de54 = loop->preheader->last;
+    SbvSetBit(tlsContext.tls_dd8c, sym->key);
+    SbvSetBit(tlsContext.tls_de14, sym->key);
+    tlsContext.initializerPlace = loop->preheader->last;
     SetCurrentLine(func, Tuple::FindNextInstr(loop->header->first));
-    Tuple *value = LoptGenExpression(CountType(), loop->count, tls_de54, 0);
-    Tuple::MakeUnary(OP_ASSIGN, CountType(), count, value, Tuple::InsertBefore, tls_de54);
-    tls_ddf8 = Tuple::UseLeaf(count);
+    Tuple *value = LoptGenExpression(CountType(), loop->count, tlsContext.initializerPlace, 0);
+    Tuple::MakeUnary(OP_ASSIGN, CountType(), count, value, Tuple::InsertBefore, tlsContext.initializerPlace);
+    tlsContext.tls_ddf8 = Tuple::UseLeaf(count);
     return count;
 }
 

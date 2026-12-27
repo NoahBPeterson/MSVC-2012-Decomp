@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 #include "ssa.h"
+#include "context.h"
 
 struct tagPPSSAWORKLIST {
     Tuple *items[100];
@@ -19,7 +20,6 @@ struct SsaDefUses {
     unsigned capacity;
     void *list;
 };
-extern __declspec(thread) SsaDefUses *tls_114cc;
 extern const unsigned long RegAttrib[];
 
 namespace PpSsaFoldMemOpEqNS {

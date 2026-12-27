@@ -3,6 +3,7 @@
 // PtInlDupInlineeBlock (ptinl.obj). Each declares what it needs locally.
 
 #include "coffemit.h"
+#include "context.h"
 
 // ---------------------------------------------------------------------------------------------------------------
 // getattr.obj: a packed type descriptor into a TupleType.
@@ -31,16 +32,10 @@ struct TypeBits {
     unsigned base : 5;
     unsigned rest : 15;
 };
-struct ThreadState {
-    char field_0[0xdc98];
-    TypeBits pointerType;               // 0xdc98
-};
-extern __declspec(thread) ThreadState tls_8;
-extern __declspec(thread) TypeBits tls_dca4;
 TupleType ParsePackLength(unsigned long, unsigned short, unsigned short);
 __declspec(noreturn) void assert(const unsigned short *, int);
 
-static __forceinline ThreadState *State() { ThreadState *s = &tls_8; __assume(s != 0); return s; }
+static __forceinline CContext *State() { CContext *s = &tlsContext; __assume(s != 0); return s; }
 static __forceinline TyBaseType BaseOf(const TypeBits *t) { unsigned b = t->base; __assume(t != 0); return (TyBaseType)b; }
 
 // @ 0x100be420 forced 0,1,4,21,23,8,9,3,2,7,6,12,11,5,10,14,15,16,17,18,19,20/13,22; conv ?ParsePackLength@@YI?AVTupleType@@KGG@Z dead=2,3; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; inline ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z#1 yes; inline ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z#2 no; inline ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z#3 no; inline ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z#4 no; inline ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z#5 no
@@ -61,13 +56,13 @@ TupleType __fastcall p2type(unsigned kind, unsigned long size, unsigned short, u
     case 11:
     case 12: {
         TupleType t;
-        t.Init(BaseOf(&State()->pointerType), (unsigned short)size, DefaultAlign);
+        t.Init(BaseOf(&((TypeBits &)State()->pointerType)), (unsigned short)size, DefaultAlign);
         type = t;
         break;
     }
     case 4: {
         TupleType t;
-        t.Init((TyBaseType)tls_dca4.base, (unsigned short)size, DefaultAlign);
+        t.Init((TyBaseType)((TypeBits &)tlsContext.referenceType).base, (unsigned short)size, DefaultAlign);
         type = t;
         break;
     }
@@ -251,8 +246,6 @@ struct tagFUNC;
 tagBLOCK *FgInsertBlock(tagFUNC *func, tagBLOCK *block, Tuple *a, Tuple *b);
 tagARC *FgAddArc(tagFUNC *func, tagBLOCK *src, tagBLOCK *dst);
 void PtInlDeleteBlockStartEnd(tagBLOCK *block);
-
-extern __declspec(thread) int tls_dd30;
 
 void __fastcall PtInlDupInlineeBlock(tagFUNC *func, tagBLOCK *block);
 

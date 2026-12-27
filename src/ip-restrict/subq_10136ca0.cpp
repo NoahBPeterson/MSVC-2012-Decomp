@@ -1,6 +1,7 @@
 // @ 0x10136ca0 forced 0,2,4,5,1,3; frame align on; reg symbol$1 ebx
 // The restrictness node of a symbol, made on first use (ip-restrict.obj).
 #include "nodes.h"
+#include "context.h"
 
 template<int Pool, class T> class UTCPoolAllocator;
 template<int Pool, class T> T *Allocate();
@@ -37,7 +38,6 @@ struct tagCALLGRAPHNODE {
 };
 #pragma pack(pop)
 struct tagFUNC { tagSYMBOL *symbol; };
-extern __declspec(thread) tagFUNC *tls_dccc;
 
 namespace InterProceduralRestrictAnalysis {
 
@@ -46,7 +46,7 @@ static __forceinline unsigned long Id(tagSYMBOL *symbol) { return symbol->id; }
 
 RestrictnessNode *GetSymbolRestrictnessNode(tagSYMBOL *symbol)
 {
-    tagCALLGRAPHNODE *entry = tls_dccc->symbol->entry;
+    tagCALLGRAPHNODE *entry = tlsContext.func->symbol->entry;
     tagSYMBOL *created = symbol;            // a copy: its address is taken
     if (!entry->pending->symbols)
         entry->pending->symbols = Allocate<45, SymbolMap>();

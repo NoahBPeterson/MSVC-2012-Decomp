@@ -1,14 +1,13 @@
 // build: /Ob1
 #include "unwind.h"
+#include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
-
-extern __declspec(thread) tagFUNCLOC *tls_119f0;
 
 // @ 0x10115b60 exact
 tagSEGDSCR *UWGetSegDesc(int segment)
 {
-    return &tls_119f8[segment];
+    return &tlsContext.tls_119f8[segment];
 }
 
 // @ 0x10117050 forced 0,2,3,1
@@ -25,7 +24,7 @@ tagFUNCLOC *UWGetFuncLoc(Tuple *t)
     int index = t->field_2c;
     if (index == -1)
         return 0;
-    return &tls_119f0[index];
+    return &tlsContext.tls_119f0[index];
 }
 
 // @ 0x101985f0 forced reg t ecx
@@ -59,14 +58,12 @@ struct RegisterEntry {
     unsigned encoding;
     char field_30[0x34];
 };
-extern __declspec(thread) RegisterEntry *tls_113f4;
-extern __declspec(thread) tagUWLIST tls_119fc[];
 
 // @ 0x10198520 exact
 tagUWLIST *UWGetSaveItem(unsigned long reg)
 {
     unsigned index = reg > 16 ? 16 : 0;
     __assume(index <= 16); // Keep the bank selection ahead of the encoding lookup.
-    index += tls_113f4[reg].encoding;
-    return tls_119fc + index;
+    index += ((RegisterEntry *&)tlsContext.registers)[reg].encoding;
+    return ((tagUWLIST *)tlsContext.unwindLists) + index;
 }

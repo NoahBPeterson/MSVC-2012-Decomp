@@ -3,6 +3,7 @@
 #define TUPLETYPE_COPY __forceinline
 #include "flowblocks.h"
 #include "accessors.h"
+#include "context.h"
 
 enum tagMEMPOOL { VectorizerPool = 0x21 };
 
@@ -42,26 +43,15 @@ struct PoolChunk {
     PoolItem items[1];              // 0x0c
 };
 
-struct PoolHeader {
+struct tagBESYMTAB {
     char pad_0[0x10];
     PoolChunk *chunks;              // 0x10
 };
 
-struct GlobalOptions {
+struct tagMOD {
     char pad_0[0x398];
     unsigned flags;                 // 0x398
 };
-
-struct ThreadState {
-    char pad_0[0x850];
-    GlobalOptions *options;         // 0x00850
-    char pad_854[0xf5b0 - 0x854];
-    VectorizerDiagnosticManager *diagnostics;   // 0x0f5b0
-    bool finished;                  // 0x0f5b4
-    char pad_f5b5[0x11534 - 0xf5b5];
-    PoolHeader *symbols;            // 0x11534
-};
-extern __declspec(thread) ThreadState tls_0;
 
 void __fastcall freemem(tagMEMPOOL pool);
 void __fastcall VNF_SimpleDeadStores(tagFUNC *func);
@@ -116,16 +106,16 @@ void __fastcall Vectorize_Finish(tagFUNC *func)
     for (Tuple *t = func->graph->first->marker->next; t != end; t = next) {
         next = t->next;
         if (t->kind == 0x16 && IsVectorPragma(t)) {
-            if ((Read_flags(tls_0.options) & 0x8000) || (Read_flags(tls_0.options) & 0x400000))
-                tls_0.diagnostics->QueueAbandonedPragmaDiagnostic(t);
+            if ((Read_flags(tlsContext.module) & 0x8000) || (Read_flags(tlsContext.module) & 0x400000))
+                tlsContext.diagnostics->QueueAbandonedPragmaDiagnostic(t);
             Tuple::RemoveEx(t);
         }
     }
 
-    tls_0.diagnostics->EmitAllDiagnostics();
-    tls_0.diagnostics = 0;
+    tlsContext.diagnostics->EmitAllDiagnostics();
+    tlsContext.diagnostics = 0;
     freemem(VectorizerPool);
-    tls_0.finished = true;
+    tlsContext.tls_f5b4 = true;
 
     // x = y + 0 becomes a plain copy, folded into the use of x.
     end = func->graph->last->last;
@@ -188,7 +178,7 @@ void __fastcall Vectorize_Finish(tagFUNC *func)
     GoptCanonicalize(func, 0);
     GoptListTerm();
 
-    for (PoolChunk *chunk = tls_0.symbols->chunks; chunk; chunk = chunk->next) {
+    for (PoolChunk *chunk = tlsContext.symtab->chunks; chunk; chunk = chunk->next) {
         for (PoolItem *item = chunk->items; item < chunk->end; item++) {
             if (item->kind != 0x10) {
                 item->field_34 = 0;

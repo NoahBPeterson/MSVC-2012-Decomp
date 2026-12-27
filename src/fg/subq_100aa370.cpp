@@ -2,6 +2,7 @@
 // Freeing the old flow graph: drop the block markers, hand the memory pools' free lists back to the
 // allocator, then build an empty graph again (fg.obj).
 #include "tuple.h"
+#include "context.h"
 
 struct tagARC;
 struct tagBLOCK {
@@ -60,21 +61,6 @@ struct pool_header {
         field_c = field_10 = 0;
     }
 };
-struct ThreadState {
-    char pad_0[8];
-    pool_header pools[47];         // 0x008
-    char pad_3b4[0x450 - 0x3b4];
-    unsigned used[47];             // 0x450
-    unsigned peak[47];             // 0x50c
-    unsigned count[47];            // 0x5c8
-    char pad_684[0xdc48 - 0x684];
-    int blocks;                    // 0xdc48
-    int field_dc4c;
-    int maxNumber;                 // 0xdc50
-    char pad_dc54[0xdd30 - 0xdc54];
-    int keepPools;                 // 0xdd30
-};
-extern __declspec(thread) ThreadState tls_0;
 extern char g_103f9978[];          // MEMALLO::FreedPools
 extern "C" __declspec(dllimport) void *__stdcall InterlockedPushEntrySList(void *, void *);
 extern "C" __declspec(dllimport) void __cdecl free(void *);
@@ -111,9 +97,9 @@ void __fastcall FgFreeExistingGraph(tagFUNC *f)
         if (head != tail)
             FgBuildNullFlowGraph(f, first, last, 0);
     } else {
-        if (!tls_0.keepPools) {
+        if (!tlsContext.compilingInlinee) {
             // MEMALLO::freemem(3), inlined by the profile: hand the pool's blocks back, big ones to the heap.
-            pool *first3 = tls_0.pools[3].first;
+            pool *first3 = ((pool_header *)tlsContext.pools)[3].first;
             pool *prev3 = 0;
             pool *next3;
             for (pool *p3 = first3; p3; p3 = next3) {
@@ -134,12 +120,12 @@ void __fastcall FgFreeExistingGraph(tagFUNC *f)
                     first3 = next3;
                 }
             }
-            tls_0.pools[3].Clear();
-            tls_0.used[3] = 0;
-            tls_0.peak[3] = 0;
-            tls_0.count[3] = 0;
+            ((pool_header *)tlsContext.pools)[3].Clear();
+            ((unsigned *)tlsContext.firstFreeNode)[3] = 0;
+            ((unsigned *)tlsContext.lastFreeNode)[3] = 0;
+            ((unsigned *)tlsContext.freeVectors)[3] = 0;
             // MEMALLO::freemem(2) likewise.
-            pool *first2 = tls_0.pools[2].first;
+            pool *first2 = ((pool_header *)tlsContext.pools)[2].first;
             pool *prev2 = 0;
             pool *next2;
             for (pool *p2 = first2; p2; p2 = next2) {
@@ -160,14 +146,14 @@ void __fastcall FgFreeExistingGraph(tagFUNC *f)
                     first2 = next2;
                 }
             }
-            tls_0.pools[2].Clear();
-            tls_0.used[2] = 0;
-            tls_0.peak[2] = 0;
-            tls_0.count[2] = 0;
+            ((pool_header *)tlsContext.pools)[2].Clear();
+            ((unsigned *)tlsContext.firstFreeNode)[2] = 0;
+            ((unsigned *)tlsContext.lastFreeNode)[2] = 0;
+            ((unsigned *)tlsContext.freeVectors)[2] = 0;
         }
         // FgBuildNullFlowGraph with FgInitialize and FgInsertBlock inlined.
-        tls_0.maxNumber = 0;
-        tls_0.blocks = 0;
+        tlsContext.blockCount = 0;
+        tlsContext.arcCount = 0;
         tagFLOWGRAPH *graph = (tagFLOWGRAPH *)getmem(3, sizeof(tagFLOWGRAPH));
         graph->first = 0;
         graph->last = 0;

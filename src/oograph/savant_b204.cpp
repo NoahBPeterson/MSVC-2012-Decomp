@@ -2,6 +2,7 @@
 // build: ltcg /GS /Zc:wchar_t-
 #include "tuple.h"
 #include "flowblocks.h"
+#include "context.h"
 
 // ---- oograph.obj -----------------------------------------------------------------------------------------
 
@@ -193,13 +194,6 @@ struct tagSYMFUNC {
     signed char field_55;           // +0x55
     char field_56[2];
 };
-// The thread's state. The link of this file gives the variable the offset 0x90, so the struct starts there and the
-// padding puts the member where the original has it.
-struct ThreadState {
-    char field_90[0xdccc - 0x90];
-    tagSYMFUNC *field_dccc;         // +0xdccc
-};
-extern __declspec(thread) ThreadState tls_90;
 
 // Small accessors that check their pointer (an __assume in the release build).
 static __forceinline long OffsetOf(tagSYMBOL *s) { __assume(s != 0); return s->offset; }
@@ -253,7 +247,7 @@ int __fastcall SymCmpSym(tagSYM *a, tagSYM *b)
         unsigned long ao, bo;
         ao = OffsetFromRoot(a);
         bo = OffsetFromRoot(b);
-        tagSYMFUNC *func = tls_90.field_dccc;
+        tagSYMFUNC *func = ((tagSYMFUNC *&)tlsContext.func);
         ao += a->storage == 5 ? func->field_55 : func->field_54;
         bo += b->storage == 5 ? func->field_55 : func->field_54;
         if (ao == bo)

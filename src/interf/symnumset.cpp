@@ -1,10 +1,8 @@
 // Giving a symbol its number, and the list that remembers it.
 #include "internal.h"
+#include "context.h"
 
 char *getmem(unsigned pool, unsigned size);
-
-extern __declspec(thread) int tls_index;
-extern __declspec(thread) void *tls_ecec;          // the list of symbol numbers
 
 struct SymNumber {
     SymNumber *next;
@@ -16,7 +14,7 @@ struct SymNumber {
 void ItfSetSymNum(tagSYM *sym, unsigned number)
 {
     sym->field_3c = (tagSYM *)number;
-    SymNumber *n = (SymNumber *)tls_ecec;
+    SymNumber *n = (SymNumber *)((void *&)tlsContext.tls_ecec);
     while (n) {
         if (n->sym == (unsigned)sym) {
             n->number = number;
@@ -27,6 +25,6 @@ void ItfSetSymNum(tagSYM *sym, unsigned number)
     n = (SymNumber *)getmem(0, 12);
     n->sym = (unsigned)sym;
     n->number = number;
-    n->next = (SymNumber *)tls_ecec;
-    tls_ecec = n;
+    n->next = (SymNumber *)((void *&)tlsContext.tls_ecec);
+    ((void *&)tlsContext.tls_ecec) = n;
 }

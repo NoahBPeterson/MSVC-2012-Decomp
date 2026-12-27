@@ -1,6 +1,7 @@
 // build: ltcg
 // Removing a jump whose target is the next instruction.
 #include "tuple.h"
+#include "context.h"
 
 #pragma pack(push, 1)
 struct JumpLabel {
@@ -11,11 +12,6 @@ struct JumpLabel {
 };
 #pragma pack(pop)
 
-struct JumpState {
-    char field_0[0x1073c];
-    int profile;
-};
-__declspec(thread) JumpState tls_0;
 void __fastcall FgRemoveBranch(Tuple *);
 void __fastcall PogoTupCondToUncondBranch(Tuple *, int);
 
@@ -63,7 +59,7 @@ int __fastcall FgRemoveJumpToNextInstr(Tuple *jump, Tuple **out)
             continue;
         }
 
-        if (tls_0.profile && !IsPlainBranch(jump))
+        if (tlsContext.profileMode && !IsPlainBranch(jump))
             PogoTupCondToUncondBranch(jump, 0);
         FgRemoveBranch(jump);
         if (cleanup) {

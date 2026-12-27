@@ -1,6 +1,7 @@
 // build: ltcg
 // A reverse pass over each block, with register candidates represented
 // by a distinguished placeholder symbol until assignment.
+#include "context.h"
 class TupleType {
 public:
     unsigned bits;
@@ -77,23 +78,10 @@ struct tagBLOCK {
 };
 struct Blocks { tagBLOCK *first; };
 struct tagFUNC { char field_0[8]; Blocks *blocks; };
-struct ThreadState {
-    char field_0[0xdd00];
-    int optimize;
-    char field_dd04[0xdf2c - 0xdd04];
-    tagSYM placeholder;
-    int field_df90;
-    tagSYM **byId;
-};
-struct ThreadBlock {
-    char field_0[8];
-    ThreadState state;
-};
-__declspec(thread) ThreadBlock tls_0;
 
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -283,7 +271,7 @@ static __forceinline bool WideType(const TupleType &type)
 
 // A symbol operand of kind 2 may have become a register (kind 1) by the time its bits are set; tuple kinds are
 // below 32, which the __assume states.
-// @ 0x100d1e80 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,154,20,126,21,22,23,24,25,26,27,28,29,30,31,32,33,41,34,35,36,37,38,39,40,44,45,110,111,82,83,84,85,86,87,88,89,92,93,160,94,101,102,103,104,105,115,61,78,90,91,95,96,99,100,97,98,168,112,113,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,139,140,116,117,118,119,114,125~,161,79,80,121,122,129,130,62,127,128,43,107,108,109,136,137,149,150,106,124,123,81,46,47,48,49,50,51,52,53,54,55,166,56,57,167,58,59,60~,134,135,151,152,162,120,131,132,133,155,138,159~,42,141,142,143,144,145,146,147,148,153~,156,163,164,165~,169,170,157,158,171,172,173,174,175,176,177,178,179,180/181,182,183,184,185; prio _entry$1#1 2; prio _added$1#1 4; prio _index$1#1 14; prio _first$1#1 8; prio _written$1#1 13; prio _opcode$1#1 1; prio _memId$1#1 25; prio _src$1#1 14; prio _first$1#2 22; prio _parent$1#1 17; prio _t$1#1 27; prio _set$1#3 36; reg _aliased$1#1 esi; prio _dst$1#1 12; prio _used$1#1 37; prio t1752#1 8; prio t1691#1 first; prio s1982#1 14; prio _wanted$1 14; reg _link$1 eax; prio t1754#1 1; reg _pas$1 eax; tailmerge L55,L78 off; slot _slot$1 -32; slot _outer$1 -36; counts entry=5178 fill vflags@2=2 v@2=2:77070,4:11222,5:4507,6:8399,8:4710 v@1=2:20,3:20,13:5348,14:300,15:370 @1=5178 @2=31549 @3=1 @4=5177 @17=34854 @18=97206 @19=1873 @20=34854 @21=100387 @22=31673 @25=6046 @26=94341 @29=12 @30=94329 @33=94328 @34=1 @49=84712 @50=21196 @51=15675 @52=84712 @57=15362 @58=61708 @61=16094 @62=45614 @65=16093 @66=1 @73=499 @74=15595 @97=1 @98=11221 @101=1 @102=11220 @105=204 @106=11016 @109=1 @110=11015 @113=11014 @114=1 @137=10982 @138=32 @145=1 @146=31 @153=10981 @154=32 @161=1 @162=31 @169=1 @170=10984 @173=1 @174=10983 @193=204 @194=10812 @197=10780 @198=32 @229=27316 @230=12905 @241=100386 @242=1 @245=94752 @246=73435 @247=5635 @248=94752 @249=52514 @250=115673 @253=100245 @254=15428 @257=62768 @258=37477 @261=62559 @262=209 @265=53258 @266=9510 @269=6229 @270=3281 @273=2979 @274=302 @277=75 @278=227 @289=3625 @290=55937 @301=51969 @302=545 @309=544 @310=1 @313=544 @314=1 @345=1 @346=421 @349=367 @350=55 @93=350 @94=15744 @217=232 @218=10785; lines docs/forced/100d1e80.txt
+// @ 0x100d1e80 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,154,20,126,21,22,23,24,25,26,27,28,29,30,31,32,33,41,34,35,36,37,38,39,40,44,45,110,111,82,83,84,85,86,87,88,89,92,93,160,94,101,102,103,104,105,115,61,78,90,91,95,96,99,100,97,98,168,112,113,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,139,140,116,117,118,119,114,125~,161,79,80,121,122,129,130,62,127,128,43,107,108,109,136,137,149,150,106,124,123,81,46,47,48,49,50,51,52,53,54,55,166,56,57,167,58,59,60~,134,135,151,152,162,120,131,132,133,155,138,159~,42,141,142,143,144,145,146,147,148,153~,156,163,164,165~,169,170,157,158,171,172,173,174,175,176,177,178,179,180/181,182,183,184,185; prio _entry$1#1 2; prio _added$1#1 4; prio _index$1#1 14; prio _first$1#1 8; prio _written$1#1 13; prio _opcode$1#1 1; prio _memId$1#1 25; prio _src$1#1 14; prio _first$1#2 22; prio _parent$1#1 17; prio _t$1#1 27; prio _set$1#3 36; reg _aliased$1#1 esi; prio _dst$1#1 12; prio _used$1#1 37; prio t1720#1 8; prio t1659#1 first; prio s1982#1 14; prio _wanted$1 14; reg _link$1 eax; prio t1722#1 1; reg _pas$1 eax; tailmerge L55,L78 off; slot _slot$1 -32; slot _outer$1 -36; counts entry=5178 fill vflags@2=2 v@2=2:77070,4:11222,5:4507,6:8399,8:4710 v@1=2:20,3:20,13:5348,14:300,15:370 @1=5178 @2=31549 @3=1 @4=5177 @17=34854 @18=97206 @19=1873 @20=34854 @21=100387 @22=31673 @25=6046 @26=94341 @29=12 @30=94329 @33=94328 @34=1 @49=84712 @50=21196 @51=15675 @52=84712 @57=15362 @58=61708 @61=16094 @62=45614 @65=16093 @66=1 @73=499 @74=15595 @97=1 @98=11221 @101=1 @102=11220 @105=204 @106=11016 @109=1 @110=11015 @113=11014 @114=1 @137=10982 @138=32 @145=1 @146=31 @153=10981 @154=32 @161=1 @162=31 @169=1 @170=10984 @173=1 @174=10983 @193=204 @194=10812 @197=10780 @198=32 @229=27316 @230=12905 @241=100386 @242=1 @245=94752 @246=73435 @247=5635 @248=94752 @249=52514 @250=115673 @253=100245 @254=15428 @257=62768 @258=37477 @261=62559 @262=209 @265=53258 @266=9510 @269=6229 @270=3281 @273=2979 @274=302 @277=75 @278=227 @289=3625 @290=55937 @301=51969 @302=545 @309=544 @310=1 @313=544 @314=1 @345=1 @346=421 @349=367 @350=55 @93=350 @94=15744 @217=232 @218=10785; lines docs/forced/100d1e80.txt
 void ReachingOccurGenKill(tagFUNC *func, int lastId)
 {
     for (tagBLOCK *block = func->blocks->first; block; block = block->next) {
@@ -312,13 +300,13 @@ void ReachingOccurGenKill(tagFUNC *func, int lastId)
                 switch (dst->kind) {
                 case 1: {
                     dst->operandFlags &= ~15u;
-                    if (!dst->reg || dst->reg != &tls_0.state.placeholder)
+                    if (!dst->reg || dst->reg != &(*(tagSYM *)tlsContext.noreg))
                         continue;
                     written = dst->sym;
                     if (written->parent)
                         written = written->parent;
                     unsigned regId = written->info->id;
-                    tls_0.state.byId[regId] = written;
+                    tlsContext.tls_df9c[regId] = written;
                     if (!SbvTestBit(kill, regId)) {
                         AddBit(exposed, regId);
                         AddBit(kill, regId);
@@ -344,11 +332,11 @@ void ReachingOccurGenKill(tagFUNC *func, int lastId)
                             if (!(t->get_opcode() == 0x577 && t->get_scopeEntryKill()) &&
                                 !(t->get_opcode() == 0x577 && t->get_securitySideEffect()) &&
                                 MscCanReplaceMemWithReg(t, dst, written, 0) && opcode != 0x577) {
-                                Tuple::ChangeToReg(dst, &State()->placeholder);
+                                Tuple::ChangeToReg(dst, &(*(tagSYM *)State()->noreg));
                                 dst->operandFlags &= ~15u;
                             }
                             unsigned memId = written->info->id;
-                            State()->byId[memId] = written;
+                            State()->tls_df9c[memId] = written;
                             if (!SbvTestBit(kill, memId)) {
                                 unsigned char kind = dst->kind;
                                 __assume(kind < 32);
@@ -386,14 +374,14 @@ void ReachingOccurGenKill(tagFUNC *func, int lastId)
                     if (!src->reg)
                         continue;
                     src->operandFlags &= ~15u;
-                    if (src->reg != &tls_0.state.placeholder)
+                    if (src->reg != &(*(tagSYM *)tlsContext.noreg))
                         continue;
                     tagSYM *read = src->sym;
                     if (read->parent)
                         read = read->parent;
                     unsigned readId = read->info->id;
-                    tls_0.state.byId[readId] = read;
-                    if (read->kind == 13 && !(read->flags & 0x10) && (!block->loop || !tls_0.state.optimize)) {
+                    tlsContext.tls_df9c[readId] = read;
+                    if (read->kind == 13 && !(read->flags & 0x10) && (!block->loop || !tlsContext.favorSpeed)) {
                         src = GrgChangeRegToImmed(t, src, read);
                         continue;
                     }
@@ -411,10 +399,10 @@ void ReachingOccurGenKill(tagFUNC *func, int lastId)
                         used = parent;
                     if (!used->info || !used->info->id || (src->operandFlags & 0x100))
                         continue;
-                    Tuple::ChangeToReg(src, &tls_0.state.placeholder);
+                    Tuple::ChangeToReg(src, &(*(tagSYM *)tlsContext.noreg));
                     src->operandFlags &= ~15u;
                     unsigned usedId = used->info->id;
-                    tls_0.state.byId[usedId] = used;
+                    tlsContext.tls_df9c[usedId] = used;
                     if (!SbvTestBit(kill, usedId))
                         SbvSetBit(exposed, usedId);
                     SbvSetBit(gen, usedId);

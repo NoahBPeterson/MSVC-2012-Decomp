@@ -1,16 +1,16 @@
 // build: ltcg /Ob1
 #include "flowblocks.h"
 #include "bottomup.h"
+#include "context.h"
 
 struct tagCALLGRAPHNODE;
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
-extern __declspec(thread) int tls_dd00;
 // Whether real values may be written (gs/realvalue.cpp), here so the linked build sees it writes no memory.
 __declspec(noinline) bool BottomUpInformation::CanWriteRealValue()
 {
-    return CGnodes.value != 0 && tls_dd00 == 0;
+    return CGnodes.value != 0 && tlsContext.tls_dd00 == 0;
 }
 struct tagBV {
     void *head;
@@ -51,7 +51,6 @@ struct tagSYM {
 };
 
 int MscCanCollectInterProcRegInfo(tagFUNC *func);
-
 
 tagBV *MscCollectUsedRegs(tagFUNC *func, int *status);
 

@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // Reading a record's type and alignment from the IL.
+#include "context.h"
 struct tagILMAP;
 unsigned primtype_read(tagILMAP *);
 
@@ -19,11 +20,6 @@ struct tagSYMBOL {
     unsigned char explicitAlignment : 1;
 };
 #pragma pack(pop)
-struct ThreadState {
-    char field_0[0x12404];
-    int hasExplicitAlignment;
-};
-extern __declspec(thread) ThreadState tls_8;
 
 // The two __assumes below always hold: one keeps the tests of the kind apart, as the original has them, the other gives
 // the bit-field store of a checked value.
@@ -56,7 +52,7 @@ void read_015(tagILMAP *map, tagSYMBOL *sym)
         unsigned char alignment = (type >> 9) & 15;
         if (type & 0x10000) {
             sym->explicitAlignment = 1;
-            ThreadState *state = &tls_8;
+            CContext *state = &tlsContext;
             __assume(state != 0);
             state->hasExplicitAlignment = 1;
         }

@@ -1,9 +1,8 @@
 // Scan backwards at most 30 tuples. A boundary excludes the current
 // tuple, whereas a mergeable conditional branch starts the range.
 #include "tuple.h"
+#include "context.h"
 
-extern __declspec(thread) int tls_dd08;
-extern __declspec(thread) int tls_1073c;
 int __fastcall PogoFgTailMergeCondBranch(Tuple *);
 
 static __forceinline bool IsBranchOpcode(unsigned op)
@@ -27,8 +26,8 @@ Tuple *__fastcall FgDagFindStartTuple(Tuple *t, Tuple *limit)
             t = t->next;
             break;
         }
-        if (t->kind == 0x11 && (t->field_3c || IsBranchOpcode(t->opcode)) && tls_dd08) {
-            if (tls_1073c == 2 && !PogoFgTailMergeCondBranch(t))
+        if (t->kind == 0x11 && (t->field_3c || IsBranchOpcode(t->opcode)) && tlsContext.favorSpeed) {
+            if (tlsContext.profileMode == 2 && !PogoFgTailMergeCondBranch(t))
                 t = t->next;
             break;
         }

@@ -1,6 +1,7 @@
 // build: ltcg
 // Deciding how to lower a switch: jump table versus linear search.
 #include "pool.h"
+#include "context.h"
 
 class Tuple {
 public:
@@ -28,16 +29,10 @@ struct casenode_st {
 
 struct tagSYM;
 
-extern __declspec(thread) int tls_dd08;
 // The thread's state from where this file's link puts it (docs/codegen.md, "Thread-local state"): the list mode
 // is at 0x1073c.
-struct ThreadState {
-    char field_0[0x1073c];
-    int listMode;           // +0x1073c
-};
-extern __declspec(thread) ThreadState tls_0;
 // volatile: the original reads the mode again at each use, although the search writes nothing.
-#define LIST_MODE (*(volatile int *)&tls_0.listMode)
+#define LIST_MODE (*(volatile int *)&tlsContext.profileMode)
 
 unsigned long __fastcall SwMdJumpTableSize(long, unsigned long, unsigned int);
 unsigned long __fastcall SwMdLinearSearchSize(casenode_st *, int);

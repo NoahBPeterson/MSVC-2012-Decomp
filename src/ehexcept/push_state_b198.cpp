@@ -1,6 +1,7 @@
 // canon_OPPUSHSTATE (ehexcept.obj): expands an OPPUSHSTATE tuple. The tuples of the state's unwind action become a
 // funclet of their own, and the state record that names it goes on the state stack.
 #include "accessors.h"
+#include "context.h"
 
 class Tuple;
 struct tagSYM;
@@ -152,25 +153,6 @@ enum {
     EXCEPT_SEPARATOR = 0x100,
 };
 
-struct ThreadState {
-    char field_0[0xdb34];
-    _eh_info *shared;           // db34: the state of kind 4 that later ones share
-    char field_db38[0xdb44 - 0xdb38];
-    int dtorCount;              // db44
-    int funcletCount;           // db48
-    char field_db4c[0xdcbc - 0xdb4c];
-    int line;                   // dcbc
-    char field_dcc0[0xdccc - 0xdcc0];
-    tagFUNC *func;              // dccc
-    char field_dcd0[0xdcf4 - 0xdcd0];
-    int optimizing;             // dcf4
-    char field_dcf8[0x1073c - 0xdcf8];
-    int probing;                // 1073c
-    char field_10740[0x123f4 - 0x10740];
-    int wvm;                    // 123f4
-};
-extern __declspec(thread) ThreadState tls_0;
-
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern AccessControlled<tagSYMBOL *, NoValidation> WvmSsrCallUnwindDtor;
@@ -245,7 +227,7 @@ static __forceinline int IsSymbolOperand(const Tuple *t)
 
 static __forceinline _eh_info *SharedState()
 {
-    return *(_eh_info *const volatile *)&tls_0.shared;
+    return *(_eh_info *const volatile *)&tlsContext.asynchronousEh;
 }
 
 // Makes the call in the unwind action `list` go through the runtime's helper for destructors, when it calls a
@@ -316,7 +298,7 @@ int canon_OPPUSHSTATE(tagFUNC *func, Tuple *t, int unshared)
                 if (callee && IsAlwaysInline(callee))
                     SSSetEEAlwaysPartialInline(callee, false);
             }
-            if (tls_0.optimizing && !FWvmSafe.value && !(NoCodeGenPass.value && tls_0.probing) && kind != 2 &&
+            if (tlsContext.optimizing && !FWvmSafe.value && !(NoCodeGenPass.value && tlsContext.profileMode) && kind != 2 &&
                 !Tuple::QueryCallSideEffect(p))
                 t->except->flags |= EXCEPT_DISCARD;
         }
@@ -328,7 +310,7 @@ int canon_OPPUSHSTATE(tagFUNC *func, Tuple *t, int unshared)
     if (Read_flags(t->except) & EXCEPT_SEPARATOR) {
         ehstate_push(new_ehinfo(7, 0, 0));
         Tuple::Remove(t, 0);
-        return tls_0.wvm == 0;
+        return tlsContext.managed == 0;
     }
 
     _eh_info *info;
@@ -352,7 +334,7 @@ int canon_OPPUSHSTATE(tagFUNC *func, Tuple *t, int unshared)
         Tuple *result = t->dst;
         if (result && Is(result, 2) && !result->sym->uses->others && !Tuple::FindUse(t, 0))
             Tuple::RemoveDst(t, result);
-        if (tls_0.probing && !(func->symbol->field_ae & 0x800))
+        if (tlsContext.profileMode && !(func->symbol->field_ae & 0x800))
             t->opcode = MapOpcode(0x4f6);
         else
             SduRemoveTuple(t);
@@ -375,7 +357,7 @@ int canon_OPPUSHSTATE(tagFUNC *func, Tuple *t, int unshared)
         Tuple *last = 0;
         for (Tuple *p = copy; p; p = p->next)
             last = p;
-        if (tls_0.wvm)
+        if (tlsContext.managed)
             CallThroughHelper(copy);
 
         Tuple *end = Tuple::MakeExcept(0x580, g_103fa54c);
@@ -385,22 +367,22 @@ int canon_OPPUSHSTATE(tagFUNC *func, Tuple *t, int unshared)
         entry->label->flags |= 1;
         Tuple::InsertListAfter(entry, copy, 0);
 
-        unsigned size = strlen(tls_0.func->symbol->name) + 0x1d;
+        unsigned size = strlen(tlsContext.func->symbol->name) + 0x1d;
         char *name = getmem(4, size);
-        sprintf_s(name, size, "__unwindfunclet$%s$%d", tls_0.func->symbol->name, tls_0.funcletCount++);
+        sprintf_s(name, size, "__unwindfunclet$%s$%d", tlsContext.func->symbol->name, tlsContext.funcletCount++);
         entry->label->name = name;
-        name = RgnMakeScopedName(tls_0.func->symbol->name, "dtor", tls_0.dtorCount++);
-        tagSYMBOL *symbol = symadd(RgnMakeFuncletEntry(name, Read_func(&tls_0)->symbol->parent, 0), 0);
-        tagFUNC *funclet = EhMakeFunclet(symbol, Read_func(&tls_0)->symtab);
+        name = RgnMakeScopedName(tlsContext.func->symbol->name, "dtor", tlsContext.dtorCount++);
+        tagSYMBOL *symbol = symadd(RgnMakeFuncletEntry(name, Read_func(&tlsContext)->symbol->parent, 0), 0);
+        tagFUNC *funclet = EhMakeFunclet(symbol, Read_func(&tlsContext)->symtab);
         Tuple::InsertListAfter(funclet->blocks->first->first, entry, 0);
         EhRemoveTuples(funclet, 0);
 
         if (conditional) {
-            tls_0.line = 0;
+            tlsContext.line = 0;
             if (kind == 4) {
                 info = new_ehinfo(4, 1, 0);
                 if (!unshared)
-                    tls_0.shared = info;
+                    tlsContext.asynchronousEh = info;
             }
             // The funclet begins with: if (flags & bit) { flags &= ~bit; the action }
             Tuple *skip = Tuple::MakeLabel(newlabel());

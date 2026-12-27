@@ -1,13 +1,14 @@
 // build: ltcg
 // Adding loads where a value moves between traces: for each nested block whose cluster lies outside the
 // given window, the point recorded for that cluster is split out of its region and loaded.
-struct BlockForTransfer;
+#include "context.h"
+struct tagBLOCK;
 struct BlockNest {
     BlockNest *next;                        // 0
     char pad[8];                            // 4
-    BlockForTransfer *nested;               // 0xc
+    tagBLOCK *nested;               // 0xc
 };
-struct BlockForTransfer {
+struct tagBLOCK {
     char pad[0xc];
     BlockNest *nests;                       // 0xc
     char pad2[0xb8 - 0x10];
@@ -48,16 +49,6 @@ struct BlockData {
     char pad2[0x34 - 0x28];                 // the array is strided 0x34
 };
 
-struct AllocatorTls {
-    char pad_0[0xf648];
-    BlockData *data;
-    BlockForTransfer **blocks;
-    unsigned *blockOf;
-    char pad_f654[0x14];
-    tagNCOLRANGE *input, *residual;
-};
-__declspec(thread) AllocatorTls tls_0;
-
 char *getmem(unsigned, unsigned);
 tagNCOLTUPRGN *NColRangesToMinTupleRegions(tagNCOLLIFETIME *, tagNCOLRANGE *, int, int);
 int NColSubtractRangesFromTupRegions(tagNCOLRANGE *, int, tagNCOLTUPRGN *, tagNCOLRANGE *);
@@ -85,12 +76,12 @@ void __fastcall NColAddTransferLoads(tagNCOLLIFETIME *life, tagNCOLREGION *regio
                                       unsigned reg, tagNCOLLIFETIME *srcLife,
                                       unsigned first, unsigned last)
 {
-    unsigned number = tls_0.blockOf[reg];
-    BlockForTransfer *block = tls_0.blocks[number];
+    unsigned number = tlsContext.blockOf[reg];
+    tagBLOCK *block = tlsContext.blocks[number];
     for (BlockNest *nest = block->nests; nest; nest = nest->next) {
         unsigned cluster = nest->nested->cluster;
         if (cluster > last || cluster < first) {
-            unsigned point = tls_0.data[cluster].field_24;
+            unsigned point = tlsContext.blockData[cluster].field_24;
             tagNCOLTUPRGN *tup = NColTupInRegion(region, point);
             if (tup) {
                 unsigned oldEnd = tup->end;
@@ -112,7 +103,7 @@ void __fastcall NColAddTransferLoads(tagNCOLLIFETIME *life, tagNCOLREGION *regio
 tagNCOLREGION *NColSeparateProcessedRegion(tagNCOLLIFETIME *life, tagNCOLREGION *region,
                                           tagNCOLREGION *pending, int count)
 {
-    tagNCOLRANGE *input = tls_0.input;
+    tagNCOLRANGE *input = tlsContext.tls_f668;
     tagNCOLTUPRGN *processed = NColRangesToMinTupleRegions(life, input, count, 1);
     int n = 0;
     tagNCOLTUPRGN *p = processed;
@@ -122,7 +113,7 @@ tagNCOLREGION *NColSeparateProcessedRegion(tagNCOLLIFETIME *life, tagNCOLREGION 
         p = p->next;
         ++n;
     } while (p);
-    tagNCOLRANGE *rest = tls_0.residual;
+    tagNCOLRANGE *rest = tlsContext.tls_f66c;
     n = NColSubtractRangesFromTupRegions(input, n, region->ranges, rest);
     region->ranges = processed;
     if (!n || !NColFillInRangesAppears(life->positions, rest, n))

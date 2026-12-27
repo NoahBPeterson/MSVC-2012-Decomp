@@ -2,6 +2,7 @@
 // WvmEHTransformUnmanagedHandler: turns a C++ catch handler of code compiled to MSIL into a filter funclet, which asks
 // the C runtime whether the exception fits, and the handler itself.
 #include <intrin.h>
+#include "context.h"
 
 class Tuple;
 struct tagSYM;
@@ -116,27 +117,6 @@ struct _catch_info {
     tagFUNC *filter;                    // 0x30
 };
 
-struct ThreadState {
-    char field_0[0xdca0];
-    TupleType pointerType;              // 0xdca0
-    char field_dca4[0xc];
-    int line;                           // 0xdcb0: of the file
-    char field_dcb4[8];
-    int lineInFunction;                 // 0xdcbc
-    char field_dcc0[0xc];
-    tagFUNC *func;                      // 0xdccc
-    char field_dcd0[0x14];
-    tagSYM **rethrowVars;               // 0xdce4: by handler index, as the next two
-    tagSYM **storageVars;               // 0xdce8
-    tagSYM **codeVars;                  // 0xdcec
-    char field_dcf0[0x1297c - 0xdcf0];
-    int handlerCount;                   // 0x1297c
-    tagSYM *frameSizeVar;               // 0x12980
-    int storageMade;                    // 0x12984
-};
-// Defined here, so that the link puts it at the start of the thread block.
-__declspec(thread) ThreadState tls_0;
-
 extern TupleType g_103fa150;            // int
 extern TupleType g_103fa154;            // void
 
@@ -154,9 +134,9 @@ enum { EXCEPTION_FILTER = 0, REGISTER_EXCEPTION = 1, DETECT_RETHROW = 2, QUERY_E
 // New tuples take the line of this one.
 #define SET_LINE(t) \
     { \
-        tls_0.lineInFunction = (t)->line; \
+        tlsContext.line = (t)->line; \
         if ((t)->line) \
-            tls_0.line = tls_0.func->firstLine + (t)->line; \
+            tlsContext.sourceLine = tlsContext.func->firstLine + (t)->line; \
     }
 #define SYM(type, sym) Tuple::MakeSym(0x4fc, type, sym)
 
@@ -179,32 +159,32 @@ void WvmEHTransformUnmanagedHandler(Tuple *t, _eh_try_info *tryInfo, _catch_info
     int index = t->handler->index - 1;
     int needsCode = 1;
     int isCatchAll = 0;
-    if (!tls_0.storageMade) {
+    if (!tlsContext.storageMade) {
         // Once in a function: the storage for the runtime's record of an exception, allocated on entry.
-        tls_0.frameSizeVar = WvmEHMakeVar(2, tls_0.pointerType.Size(), "fr_size", 0);
-        tls_0.storageVars[tls_0.handlerCount - 1] = WvmEHMakeVar(3, 8, "storage", tls_0.handlerCount - 1);
-        Tuple *first = Tuple::FindNextInstr(tls_0.func->blocks->head->first);
-        tls_0.lineInFunction = first->line;
+        tlsContext.frameSizeVar = WvmEHMakeVar(2, ((TupleType &)tlsContext.pointerType).Size(), "fr_size", 0);
+        tlsContext.storageVars[tlsContext.handlerCount - 1] = WvmEHMakeVar(3, 8, "storage", tlsContext.handlerCount - 1);
+        Tuple *first = Tuple::FindNextInstr(tlsContext.func->blocks->head->first);
+        tlsContext.line = first->line;
         if (first->line) {
             // As SET_LINE, but the original copies the line before it loads the function.
             int number = first->line;
             _ReadWriteBarrier();
-            number += tls_0.func->firstLine;
-            tls_0.line = number;
+            number += tlsContext.func->firstLine;
+            tlsContext.sourceLine = number;
         }
-        Tuple *at = tls_0.func->blocks->head->first->next;
+        Tuple *at = tlsContext.func->blocks->head->first->next;
         while (at != first && !(at->kind == KIND_LABEL && at->src))
             at = at->next;
-        Tuple *size = WvmEhMakeCrtCall(SYM(tls_0.pointerType, tls_0.frameSizeVar), QUERY_EXCEPTION_SIZE,
+        Tuple *size = WvmEhMakeCrtCall(SYM(((TupleType &)tlsContext.pointerType), tlsContext.frameSizeVar), QUERY_EXCEPTION_SIZE,
                                        Tuple::InsertAfter, at->prev);
-        Tuple *total = Tuple::MakeTmpBinary(0x52e, tls_0.pointerType, size->dst,
-                                            Tuple::MakeIntConst(tls_0.pointerType, tls_0.handlerCount),
+        Tuple *total = Tuple::MakeTmpBinary(0x52e, ((TupleType &)tlsContext.pointerType), size->dst,
+                                            Tuple::MakeIntConst(((TupleType &)tlsContext.pointerType), tlsContext.handlerCount),
                                             Tuple::InsertAfter, size);
-        total = Tuple::MakeTmpUnary(0x50d, tls_0.pointerType, total->dst, Tuple::InsertAfter, total);
+        total = Tuple::MakeTmpUnary(0x50d, ((TupleType &)tlsContext.pointerType), total->dst, Tuple::InsertAfter, total);
         // Nobody reads the opcode, so the original does not show which one it passes.
-        Tuple::MakeIntrinsic(0, g_103fa150, SYM(tls_0.pointerType, tls_0.storageVars[tls_0.handlerCount - 1]),
+        Tuple::MakeIntrinsic(0, g_103fa150, SYM(((TupleType &)tlsContext.pointerType), tlsContext.storageVars[tlsContext.handlerCount - 1]),
                              total->dst, 0, 0, 0, 0xd8, Tuple::InsertAfter, total);
-        tls_0.storageMade = 1;
+        tlsContext.storageMade = 1;
     }
     if (!info->type) {
         if (info->object) {
@@ -224,24 +204,24 @@ void WvmEHTransformUnmanagedHandler(Tuple *t, _eh_try_info *tryInfo, _catch_info
     info->filterLabel = label;
     label->label->field_35 = 0x54;
     label->label->labelFlags |= 1;
-    tagSYMBOL *symbol = tls_0.func->symbol;     // loaded before the symbol table
-    tagFUNC *filter = EhMakeFunclet(symbol, tls_0.func->symtab);
+    tagSYMBOL *symbol = tlsContext.func->symbol;     // loaded before the symbol table
+    tagFUNC *filter = EhMakeFunclet(symbol, tlsContext.func->symtab);
     info->filter = filter;
     Tuple::InsertListAfter(filter->blocks->head->first, label, 0);
     SET_LINE(label);
-    Tuple *entry = Tuple::MakeExcept(0x588, tls_0.pointerType);
+    Tuple *entry = Tuple::MakeExcept(0x588, ((TupleType &)tlsContext.pointerType));
     Tuple::InsertListAfter(label, entry, 0);
 
-    if (needsCode && !tls_0.codeVars[index])
-        tls_0.codeVars[index] = WvmEHMakeVar(2, 4, "excode", index);
-    if (!tls_0.rethrowVars[index]) {
-        tls_0.rethrowVars[index] = WvmEHMakeVar(2, 4, "rethrow", index);
-        if (index != tls_0.handlerCount - 1)
-            tls_0.storageVars[index] = WvmEHMakeVar(3, 8, "storage", index);
+    if (needsCode && !tlsContext.codeVars[index])
+        tlsContext.codeVars[index] = WvmEHMakeVar(2, 4, "excode", index);
+    if (!tlsContext.rethrowVars[index]) {
+        tlsContext.rethrowVars[index] = WvmEHMakeVar(2, 4, "rethrow", index);
+        if (index != tlsContext.handlerCount - 1)
+            tlsContext.storageVars[index] = WvmEHMakeVar(3, 8, "storage", index);
     }
-    tagSYM *rethrow = tls_0.rethrowVars[index];
-    tagSYM *storage = tls_0.storageVars[index];
-    tagSYM *code = tls_0.codeVars[index];
+    tagSYM *rethrow = tlsContext.rethrowVars[index];
+    tagSYM *storage = tlsContext.storageVars[index];
+    tagSYM *code = tlsContext.codeVars[index];
     int line;
 
     if (!isCatchAll) {
@@ -250,18 +230,18 @@ void WvmEHTransformUnmanagedHandler(Tuple *t, _eh_try_info *tryInfo, _catch_info
             // The storage of this handler lies behind that of the handlers inside it.
             SET_LINE(end);
             end->handler->index = -1 - index;
-            int inside = tls_0.handlerCount - index - 1;
+            int inside = tlsContext.handlerCount - index - 1;
             if (inside) {
                 Tuple *offset;
                 if (inside == 1) {
-                    offset = SYM(tls_0.pointerType, tls_0.frameSizeVar);
+                    offset = SYM(((TupleType &)tlsContext.pointerType), tlsContext.frameSizeVar);
                 } else {
-                    end = Tuple::MakeTmpBinary(0x52e, tls_0.pointerType, SYM(tls_0.pointerType, tls_0.frameSizeVar),
-                                               Tuple::MakeIntConst(tls_0.pointerType, inside), Tuple::InsertAfter, end);
+                    end = Tuple::MakeTmpBinary(0x52e, ((TupleType &)tlsContext.pointerType), SYM(((TupleType &)tlsContext.pointerType), tlsContext.frameSizeVar),
+                                               Tuple::MakeIntConst(((TupleType &)tlsContext.pointerType), inside), Tuple::InsertAfter, end);
                     offset = end->dst;
                 }
-                Tuple::MakeBinary(0x52c, tls_0.pointerType, SYM(tls_0.pointerType, storage),
-                                  SYM(tls_0.pointerType, tls_0.storageVars[tls_0.handlerCount - 1]), offset,
+                Tuple::MakeBinary(0x52c, ((TupleType &)tlsContext.pointerType), SYM(((TupleType &)tlsContext.pointerType), storage),
+                                  SYM(((TupleType &)tlsContext.pointerType), tlsContext.storageVars[tlsContext.handlerCount - 1]), offset,
                                   Tuple::InsertAfter, end);
             }
         }
@@ -273,14 +253,14 @@ void WvmEHTransformUnmanagedHandler(Tuple *t, _eh_try_info *tryInfo, _catch_info
         if (info->type)
             leaf = Tuple::MakeDataAddr(0x4fd, SymMakeUserVar(info->type));
         else
-            leaf = MakeNull(tls_0.pointerType);
-        PASS_LEAF(fits, tls_0.pointerType, leaf);
+            leaf = MakeNull(((TupleType &)tlsContext.pointerType));
+        PASS_LEAF(fits, ((TupleType &)tlsContext.pointerType), leaf);
         PASS_LEAF(fits, g_103fa150, Tuple::MakeIntConst(g_103fa150, info->adjectives));
         if (info->object)
             leaf = Tuple::MakeUserAddr(info->object);
         else
-            leaf = MakeNull(tls_0.pointerType);
-        PASS_LEAF(fits, tls_0.pointerType, leaf);
+            leaf = MakeNull(((TupleType &)tlsContext.pointerType));
+        PASS_LEAF(fits, ((TupleType &)tlsContext.pointerType), leaf);
         if (needsCode)
             WvmEhMakeComCall(SYM(g_103fa150, code), L"GetExceptionCode", Tuple::InsertAfter, entry);
         Tuple *value = fits->dst;
@@ -293,13 +273,13 @@ void WvmEHTransformUnmanagedHandler(Tuple *t, _eh_try_info *tryInfo, _catch_info
         Tuple *start = tryInfo->end->prev;
         Tuple *body = t->next->next;
         SET_LINE(start);
-        Tuple *enter = Tuple::MakeExcept(0x588, tls_0.pointerType);
+        Tuple *enter = Tuple::MakeExcept(0x588, ((TupleType &)tlsContext.pointerType));
         Tuple::InsertBefore(start, enter);
         Tuple *pointers = WvmEhMakeComCall(Tuple::MakeTmpReg(g_103fa150), L"GetExceptionPointers", Tuple::InsertAfter, enter);
         Tuple *call = WvmEhMakeCrtCall(Tuple::MakeTmpVar(g_103fa150), REGISTER_EXCEPTION, Tuple::InsertAfter, pointers);
         Tuple *copy = Tuple::MakeTmpUnary(0x50d, g_103fa150, pointers->dst, Tuple::InsertBefore, call);
         Tuple::AppendSrc(call, copy->dst);
-        Tuple *record = Tuple::MakeTmpUnary(0x50d, tls_0.pointerType, SYM(tls_0.pointerType, storage),
+        Tuple *record = Tuple::MakeTmpUnary(0x50d, ((TupleType &)tlsContext.pointerType), SYM(((TupleType &)tlsContext.pointerType), storage),
                                             Tuple::InsertAfter, pointers);
         Tuple::AppendSrc(call, record->dst);
         Tuple::MakeUnary(0x510, g_103fa150, SYM(g_103fa150, rethrow), Tuple::MakeIntConst(g_103fa150, 0),
@@ -307,7 +287,7 @@ void WvmEHTransformUnmanagedHandler(Tuple *t, _eh_try_info *tryInfo, _catch_info
         SET_LINE(body);
         line = body->line;
         call = WvmEhMakeCrtCall(0, UNREGISTER_EXCEPTION, Tuple::InsertAfter, body);
-        PASS_LEAF(call, tls_0.pointerType, SYM(tls_0.pointerType, storage));
+        PASS_LEAF(call, ((TupleType &)tlsContext.pointerType), SYM(((TupleType &)tlsContext.pointerType), storage));
         PASS_LEAF(call, g_103fa150, SYM(g_103fa150, rethrow));
         pointers = WvmEhMakeComCall(Tuple::MakeTmpReg(g_103fa150), L"GetExceptionPointers", Tuple::InsertAfter, entry);
         call = WvmEhMakeCrtCall(SYM(g_103fa150, rethrow), DETECT_RETHROW, Tuple::InsertAfter, pointers);

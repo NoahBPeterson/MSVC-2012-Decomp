@@ -1,6 +1,7 @@
 // Unwind metadata (unwindmd.obj).
 #pragma once
 #include "tuple.h"
+#include "context.h"
 
 struct tagFUNCLOC {
     Tuple *tuple;
@@ -58,4 +59,3 @@ struct tagSEGDSCR {
 };
 
 char *__fastcall getmem(unsigned pool, unsigned size);
-extern __declspec(thread) tagSEGDSCR *tls_119f8;

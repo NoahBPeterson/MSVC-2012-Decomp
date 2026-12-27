@@ -1,6 +1,7 @@
 // build: /O2
 // The merge sort that puts the operands of a commutative operator in order (factor.obj). The profile had it compiled for
 // speed and inlined Tuple::MakeIntConst and the merge.
+#include "context.h"
 extern "C" void *__cdecl memset(void *, int, unsigned);
 __forceinline void *__cdecl operator new(unsigned, void *p) { return p; }
 inline void __cdecl operator delete(void *, void *) {}
@@ -36,15 +37,14 @@ public:
     __forceinline IntConstTuple() : Tuple(7) {}
 };
 extern TupleType g_103e7354;                // an integer type, set at startup
-extern __declspec(thread) Tuple *tls_7bc;   // recycled tuples of 0x30 bytes
 
 // tuple.obj's Tuple::MakeIntConst (0x100ae7a0), but with one store of the value at the end. With a store in each arm, as
 // that function's own source has it, the unsigned arm stores its 0 as an immediate, where the original has it in registers.
 __forceinline Tuple *Tuple::MakeIntConst(TupleType type, __int64 value)
 {
-    Tuple *p = tls_7bc;
+    Tuple *p = tlsContext.freeTuples[0x30];
     if (p) {
-        tls_7bc = p->next;
+        tlsContext.freeTuples[0x30] = p->next;
         memset(p, 0, sizeof(IntConstTuple));
     } else {
         p = (Tuple *)getmem(0, sizeof(IntConstTuple));

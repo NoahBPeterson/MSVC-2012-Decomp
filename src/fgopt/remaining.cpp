@@ -1,4 +1,5 @@
 // Other fgopt.obj routines.
+#include "context.h"
 #pragma pack(push, 1)
 struct tagSYM;
 class Tuple;
@@ -29,8 +30,6 @@ public:
     static int HasBranchLabel(Tuple *t);
 };
 
-extern __declspec(thread) int tls_1073c;      // the profile mode
-extern __declspec(thread) char *tls_113f4;    // the table of physical registers
 extern const unsigned long TupCCChain[];
 extern const unsigned char TupCCInverse[];
 unsigned char FgCanRemoveLabel(Tuple *t);
@@ -73,7 +72,6 @@ static __forceinline tagSYM *FlagsReg(Tuple *branch)
     return NextOf(branch->src) ? NextOf(branch->src)->reg : 0;
 }
 
-
 // @ 0x101c2520 forced 0,1,2,3,4,5,6,7,8,9,10,52,53,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,31,32,27,28,29,30,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51; frame align pad; prio _cc$1 first; prio _kind$1 first; reg _op$1 ebx; reg _kind$1 bl; reg _cc$1 bl; reg _t$1 edi
 Tuple *FgRemoveRedundantJcc(Tuple *t)
 {
@@ -89,7 +87,7 @@ Tuple *FgRemoveRedundantJcc(Tuple *t)
                     if (IsOtherBranch(op) && Tuple::HasBranchLabel(s) && op != 0x54e && op != 0x54c &&
                         TargetOf(s) == TargetOf(t)) {
                         Tuple *next = t->next;
-                        if (tls_1073c)
+                        if (tlsContext.profileMode)
                             PogoTupCondToUncondBranch(t, 0);
                         FgRemoveBranch(t);
                         return next;
@@ -97,7 +95,7 @@ Tuple *FgRemoveRedundantJcc(Tuple *t)
                 }
                 if (s->opcode == 0x54e || s->opcode == 0x54c) {
                     Tuple *jump = FgMakeGoto(TargetOf(t), t->next);
-                    if (tls_1073c)
+                    if (tlsContext.profileMode)
                         PogoTupCondToUncondBranch(t, 1);
                     FgRemoveBranch(t);
                     return jump;
@@ -111,7 +109,7 @@ Tuple *FgRemoveRedundantJcc(Tuple *t)
                 tagSYM *b = FlagsReg(s);
                 tagSYM *a = FlagsReg(t);
                 if (!b || !a || ItfSymsTotalInterf(a, b)) {
-                    if (tls_1073c == 2)
+                    if (tlsContext.profileMode == 2)
                         PogoTupCondToUncondBranch(s, 1);
                     FgRemoveBranch(s);
                     return t;
@@ -119,7 +117,7 @@ Tuple *FgRemoveRedundantJcc(Tuple *t)
             }
             if (TupCCInverse[other] == (cc & 0x1f)) {
                 Tuple *jump = FgMakeGoto(TargetOf(s), s->next);
-                if (tls_1073c)
+                if (tlsContext.profileMode)
                     PogoTupCondToUncondBranch(s, 1);
                 FgRemoveBranch(s);
                 return jump;
@@ -127,7 +125,7 @@ Tuple *FgRemoveRedundantJcc(Tuple *t)
             return 0;
         }
         if (s->flags & 1) {
-            if (Tuple::FindDstRegInterf(s, (tagSYM *)(tls_113f4 + 0x89e4)))
+            if (Tuple::FindDstRegInterf(s, (tagSYM *)(((char *&)tlsContext.registers) + 0x89e4)))
                 return 0;
             seenInstr = 1;
         }

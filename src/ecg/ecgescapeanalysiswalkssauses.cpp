@@ -2,6 +2,7 @@
 // Escape analysis: follows values from use to use through the SSA form and notes the class types
 // that pointers among them let escape.
 #include "pool.h"
+#include "context.h"
 
 struct tagFUNC;
 struct tagRICHTYPE {
@@ -39,11 +40,7 @@ public:
     char field_2c[4];
     Tuple *results;
 };
-struct ThreadState {
-    char field_0[8];
-    struct SsaState { char field_0[0x114d4]; unsigned definitionCount; } ssa; // at +8
-};
-__declspec(thread) ThreadState tls_0;
+
 extern const unsigned long RegAttrib[];
 tagBV *FbvCreate(tagMEMPOOL, unsigned long);
 void FbvSetBit(tagBV *, unsigned long);
@@ -165,9 +162,9 @@ typedef std::list<Tuple *, UTCPoolAllocator<8, Tuple *> > TupleList;
 
 static __forceinline unsigned DefinitionCount()
 {
-    ThreadState::SsaState *state = &tls_0.ssa;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->definitionCount;
+    return state->lastDefinition;
 }
 
 // @ 0x1018a920 forced 0,5,1,2,6,3,7,12,8,9,10,11,15,16,17,25,18,19,20,21,26,14,4,13,22,23/24; counts entry=1000 bi@1.0=0:0:0 bi@2.0=0:0:0 bi@3.0=0:0:0 fill; speed off; frame align pad; reg s484 edx; reg _state$1 edx

@@ -1,12 +1,13 @@
 // Reads and writes relative to the gs segment.
 #include "expand.h"
+#include "context.h"
 
 // @ 0x1024e360 forced frame align pad; spill k0; reg _pas$1 ecx; reg _address$1 edx; reg _instr$1#2 eax
 Tuple *CgiReadGS(Tuple *instr, Tuple **args)
 {
-    ThreadState *state = (ThreadState *)tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    unsigned pas = state->wvm && !FWvmSafe.value ? MscGetSrcPasIndex(instr) : 1;
+    unsigned pas = state->optimizing && !FWvmSafe.value ? MscGetSrcPasIndex(instr) : 1;
     Tuple *address = args[0];
     TupleType type = instr->type;
     Tuple *memory;
@@ -24,9 +25,9 @@ Tuple *CgiReadGS(Tuple *instr, Tuple **args)
 // @ 0x1024ffa0 forced frame align pad; reg k0 edi; reg _pas$1 ecx; reg _address$1 edx
 Tuple *CgiWriteGS(Tuple *instr, Tuple **args)
 {
-    ThreadState *state = (ThreadState *)tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    unsigned pas = state->wvm && !FWvmSafe.value ? MscGetDstPasIndex(instr) : 1;
+    unsigned pas = state->optimizing && !FWvmSafe.value ? MscGetDstPasIndex(instr) : 1;
     Tuple *address = args[0];
     TupleType type = args[1]->type;
     Tuple *memory;
@@ -45,8 +46,8 @@ Tuple *CgiWriteGS(Tuple *instr, Tuple **args)
 // @ 0x1024ad20 forced frame align pad
 Tuple *CgiIncAddGS(Tuple *instr, Tuple *address, Tuple *addend, TupleType type)
 {
-    ThreadState *state = (ThreadState *)tls_8;
-    unsigned pas = state->wvm && !FWvmSafe.value ? MscGetDstPasIndex(instr) : 1;
+    CContext *state = &tlsContext;
+    unsigned pas = state->optimizing && !FWvmSafe.value ? MscGetDstPasIndex(instr) : 1;
     Tuple *memory;
     if (address->kind == KIND_CONST)
         memory = Tuple::MakeIndir(0x504, type, 0, (long)address->value, 0, 0, pas, 0xff);

@@ -1,4 +1,5 @@
 #include "fleet/bgi_s028.h"
+#include "context.h"
 
 extern int external_unknown();
 __declspec(noinline) void PogoHandleLateIntrinsicBranch(Tuple *t, int kind)
@@ -10,6 +11,6 @@ __declspec(noinline) void PogoHandleLateIntrinsicBranch(Tuple *t, int kind)
 // @ 0x101c6d50 forced frame align pad
 void HandlePogo(Tuple *t)
 {
-    if (tls_1073c)
+    if (tlsContext.profileMode)
         PogoHandleLateIntrinsicBranch(t, 1);
 }

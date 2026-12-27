@@ -1,5 +1,6 @@
 // build: ltcg
 // Searching the other lifetimes' regions for one whose register is free over a window (a "gap").
+#include "context.h"
 typedef unsigned __int64 BitWord;
 
 #pragma pack(push, 4)
@@ -126,29 +127,6 @@ public:
     static Tuple *FindSrcRegInterf(Tuple *, tagSYM *);
 };
 
-// Register symbols and the fields used by the coloring pass share the
-// thread's compiler state. Offsets here are relative to its base at TLS+8.
-struct TlsAt8 {
-    char pad_0[0xf638];
-    tagNCOLLIFETIME *lifetimes;                     // 0xf638
-    unsigned field_f63c;
-    BlockData *blockData;                           // 0xf640
-    tagBLOCK **blocks;                              // 0xf644
-    unsigned *blockOf;                              // 0xf648
-    Tuple **tuples;                                 // 0xf64c
-    char pad_f650[0x1c];
-    unsigned *weights;                              // 0xf66c
-    char pad_f670[0x40];
-    unsigned count;                                 // 0xf6b0
-    char pad_f6b4[0x113ec - 0xf6b4];
-    tagSYM *regs;                                   // 0x113ec
-};
-struct ThreadBlock {
-    char pad_0[8];
-    TlsAt8 state;
-};
-__declspec(thread) ThreadBlock tls_0;               // the thread's compiler state
-
 extern const BitWord BIT_masks[];
 
 tagBV *BvAllocPbv(tagMEMPOOL);
@@ -243,7 +221,7 @@ template<Place P> static __forceinline tagNCOLTUPNUMLIST *PointInWindow(tagNCOLT
 // The definition behind `def` that hides it from the window: a later one in its block or on every way out of it, or 0.
 static __forceinline tagNCOLTUPNUMLIST *HidingDef(tagNCOLTUPNUMLIST *def, unsigned start)
 {
-    unsigned *blockAt = tls_0.state.blockOf;
+    unsigned *blockAt = tlsContext.blockOf;
     unsigned block = blockAt[def->position];
     tagNCOLTUPNUMLIST *later;
     for (later = def->next; later; later = later->next) {
@@ -308,9 +286,9 @@ tagNCOLREGION *NColSearchForRegionWithGap(unsigned start, unsigned end, unsigned
     tagBV *overlapping = BvAllocPbv(MP_8);
     overlapping->pool = 8;
     for (unsigned long r = SbvNextEx(regs, &pos); r != (unsigned long)-1; r = SbvNextEx(0, &pos)) {
-        TlsAt8 *state = &tls_0.state;
+        CContext *state = &tlsContext;
         __assume(state != 0);
-        tagSYM *phys = &state->regs[r];
+        tagSYM *phys = &state->registers[r];
         tagSYM *alias = phys->aliases;
         while (alias) {
             if (alias == phys || OVERLAPS(alias, phys))
@@ -322,10 +300,10 @@ tagNCOLREGION *NColSearchForRegionWithGap(unsigned start, unsigned end, unsigned
     // The hot zone around the window, if it has one.
     unsigned zoneStart;
     unsigned zoneEnd;
-    tagHOTZONE *zone = tls_0.state.blocks[tls_0.state.blockOf[start]]->zone;
+    tagHOTZONE *zone = tlsContext.blocks[tlsContext.blockOf[start]]->zone;
     if (zone && !NColZoneIsProblematic(zone)) {
-        zoneStart = tls_0.state.blockData[zone->first->cluster].start;
-        zoneEnd = tls_0.state.blockData[zone->last->cluster + 1].start - 1;
+        zoneStart = tlsContext.blockData[zone->first->cluster].start;
+        zoneEnd = tlsContext.blockData[zone->last->cluster + 1].start - 1;
     } else {
         zoneEnd = zoneStart = 0;
     }
@@ -334,8 +312,8 @@ tagNCOLREGION *NColSearchForRegionWithGap(unsigned start, unsigned end, unsigned
     unsigned bestEnd = 0;
     unsigned bestStart = 0;
     int bestCost = 0x7fffffff;
-    for (unsigned i = 1; i <= tls_0.state.count; i++) {
-        tagNCOLLIFETIME *life = &tls_0.state.lifetimes[i];
+    for (unsigned i = 1; i <= tlsContext.candidateCount; i++) {
+        tagNCOLLIFETIME *life = &tlsContext.candidates[i];
         if (life->flags & 1)
             continue;
         for (tagNCOLREGION *region = life->regions; region; region = region->next) {
@@ -354,12 +332,12 @@ tagNCOLREGION *NColSearchForRegionWithGap(unsigned start, unsigned end, unsigned
                 continue;
             if (PointInWindow<DEFS>(region->field_14, start, end) || PointInWindow<USES>(region->field_18, start, end))
                 continue;
-            unsigned *blockOf = tls_0.state.blockOf;
+            unsigned *blockOf = tlsContext.blockOf;
             if (blockOf[start] == blockOf[end]) {
                 // Inside one block: no tuple of the window may read the register.
                 unsigned p = start;
                 if (p <= end) {
-                    Tuple **tuple = &tls_0.state.tuples[start];
+                    Tuple **tuple = &tlsContext.tuples[start];
                     do {
                         Tuple *t = *tuple;
                         if ((t->flags_d & 1) && Tuple::FindSrcRegInterf(t, avail))
@@ -406,10 +384,10 @@ tagNCOLREGION *NColSearchForRegionWithGap(unsigned start, unsigned end, unsigned
             unsigned gapStart = previous ? previous + 1 : region->start;
 
             // Do not start the gap inside a loop that ends before the window.
-            tagBLOCK **blocks = tls_0.state.blocks;
+            tagBLOCK **blocks = tlsContext.blocks;
             tagLOOP *loop = blocks[blockOf[gapStart]]->loop;
             if (loop) {
-                BlockData *data = tls_0.state.blockData;
+                BlockData *data = tlsContext.blockData;
                 do {
                     tagBLOCK *last = loop->lastBlock;
                     if (loop->flags & 1) {
@@ -452,7 +430,7 @@ tagNCOLREGION *NColSearchForRegionWithGap(unsigned start, unsigned end, unsigned
                 for (tagNCOLTUPNUMLIST *def = life->defs; def; def = def->next) {
                     if (SbvTestBit(life->field_20, def->position) || !NColPointReachesPoint(def->position, start) || HidingDef(def, start))
                         continue;
-                    cost += 1 << tls_0.state.weights[def->position];
+                    cost += 1 << tlsContext.zoneDepth[def->position];
                 }
             }
             if (IsBetter(gapStart, gapEnd, cost, bestStart, bestEnd, &bestCost, zoneStart, zoneEnd)) {

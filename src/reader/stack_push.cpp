@@ -1,6 +1,7 @@
 // build: /Oi
 #include "tuple.h"
 #include <string.h>
+#include "context.h"
 struct tagTUPSTACK {
     tagTUPSTACK *next;
     Tuple *head, *tail;
@@ -8,7 +9,6 @@ struct tagTUPSTACK {
     Tuple *list;
     tagTUPSTACK *prelist, *postlist;
 };
-extern __declspec(thread) tagTUPSTACK *tls_108e8;
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 char *getmem(unsigned, unsigned);
@@ -17,10 +17,10 @@ char *getmem(unsigned, unsigned);
 void RdrTupStackPush(tagTUPSTACK **stack, Tuple *list)
 {
     tagTUPSTACK *s;
-    if (tls_108e8) {
+    if (tlsContext.freeStacks) {
         _ReadWriteBarrier(); // As in RdrNewTupStack, test the free list before loading it.
-        s = tls_108e8;
-        tls_108e8 = s->next;
+        s = tlsContext.freeStacks;
+        tlsContext.freeStacks = s->next;
         Tuple *head = s->head;
         memset(s, 0, sizeof(*s));
         s->head = s->tail = head;

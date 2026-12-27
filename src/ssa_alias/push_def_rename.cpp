@@ -1,28 +1,7 @@
 // build: ltcg /O2
 // A new definition on a rename stack.
 #include "decls.h"
-
-// The compiler's thread block; the members stand at their offsets.
-struct ThreadState {
-    char field_0[8];
-    MEMALLO memory;                                     // 0x8
-    char field_3b4[0x450 - 0x3b4];
-    VectorPools vectors;                                // 0x450
-    char field_5c8[0x11460 - 0x5c8];
-    tagOPTRENAME **stacks[3];                           // 0x11460, the rename stacks,
-    int field_1146c[2];
-    tagBV *stacksInUse[3];                              // 0x11474, and which of them are in use
-    int field_11480;
-    tagOPTRENAME **renames;                             // 0x11484, by definition number
-    int *values;                                        // 0x11488, definition number -> hash value
-    char field_1148c[0x114a8 - 0x1148c];
-    unsigned capacity;                                  // 0x114a8
-    char field_114ac[0x114b8 - 0x114ac];
-    int renamesParts;                                   // 0x114b8, parts of a symbol are renamed with it
-    char field_114bc[0x114dc - 0x114bc];
-    unsigned lastNumber;                                // 0x114dc, the last definition number
-};
-__declspec(thread) ThreadState tls_0;                   // defined here, so that the link knows the offsets in it
+#include "context.h"
 
 // ---- which operands are renamed ----
 
@@ -54,23 +33,23 @@ __declspec(noinline) tagOPTRENAME **SsaObtainStackAndBv(Tuple *instr, Tuple *lea
     tagOPTRENAME **stacks;
     tagBV *inUse;
     if (IsUnaliased(leaf)) {
-        stacks = tls_0.stacks[1];
-        inUse = tls_0.stacksInUse[0];
+        stacks = ((tagOPTRENAME ***)&tlsContext.stacks)[1];
+        inUse = ((tagBV **)&tlsContext.stacksInUse)[0];
     } else if (leaf->flags & 1) {
-        stacks = tls_0.stacks[2];
-        inUse = tls_0.stacksInUse[2];
+        stacks = ((tagOPTRENAME ***)&tlsContext.stacks)[2];
+        inUse = ((tagBV **)&tlsContext.stacksInUse)[2];
     } else if (leaf->kind == 2 || leaf->kind == 6) {
-        stacks = tls_0.stacks[0];
-        inUse = tls_0.stacksInUse[1];
+        stacks = ((tagOPTRENAME ***)&tlsContext.stacks)[0];
+        inUse = ((tagBV **)&tlsContext.stacksInUse)[1];
     } else if (leaf->kind == 5) {
-        stacks = tls_0.stacks[2];
-        inUse = tls_0.stacksInUse[2];
+        stacks = ((tagOPTRENAME ***)&tlsContext.stacks)[2];
+        inUse = ((tagBV **)&tlsContext.stacksInUse)[2];
     } else if (instr->flags & 8) {
-        stacks = tls_0.stacks[0];
-        inUse = tls_0.stacksInUse[1];
+        stacks = ((tagOPTRENAME ***)&tlsContext.stacks)[0];
+        inUse = ((tagBV **)&tlsContext.stacksInUse)[1];
     } else {
-        stacks = tls_0.stacks[2];
-        inUse = tls_0.stacksInUse[1];
+        stacks = ((tagOPTRENAME ***)&tlsContext.stacks)[2];
+        inUse = ((tagBV **)&tlsContext.stacksInUse)[1];
     }
     *bvOut = inUse;
     return stacks;
@@ -83,7 +62,7 @@ __declspec(noinline) tagOPTRENAME **SsaObtainStackAndBv(Tuple *instr, Tuple *lea
 static __forceinline tagOPTRENAME *NewRename(char *&record)
 {
     const unsigned size = sizeof(tagOPTRENAME);
-    pool_header *h = &tls_0.memory.pools[MEMPOOL_18];
+    pool_header *h = &(*(MEMALLO *)tlsContext.pools).pools[MEMPOOL_18];
     if (size <= *(volatile unsigned *)&h->spareLeft) {
         record = h->spare;
         h->spare = record + size;
@@ -124,19 +103,19 @@ static __forceinline tagOPTRENAME *NewRename(char *&record)
 static __forceinline tagSBV *AllocateNode(tagBV *bv)
 {
     int pool = bv->pool;
-    tagSBV *node = tls_0.vectors.first[pool];
+    tagSBV *node = (*(VectorPools *)tlsContext.firstFreeNode).first[pool];
     if (node) {
-        tls_0.vectors.first[pool] = node->next;
+        (*(VectorPools *)tlsContext.firstFreeNode).first[pool] = node->next;
     } else {
         node = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
         tagSBV *item = node + 1;
         tagSBV *end = node + 9;
-        tls_0.vectors.first[pool] = item;
+        (*(VectorPools *)tlsContext.firstFreeNode).first[pool] = item;
         while (item < end) {
             item->next = item + 1;
             ++item;
         }
-        tls_0.vectors.last[pool] = end;
+        (*(VectorPools *)tlsContext.firstFreeNode).last[pool] = end;
         end->next = 0;
     }
     node->firstBit = 0;
@@ -170,7 +149,7 @@ static __forceinline tagSBV *GetOrAddNode(tagBV *bv, unsigned long bit)
 // The assertion keeps this read apart from the comparison in front of it.
 static __forceinline unsigned Capacity()
 {
-    unsigned *capacity = &tls_0.capacity;
+    unsigned *capacity = &((unsigned &)tlsContext.tls_114a8);
     __assume(capacity != 0);
     return *capacity;
 }
@@ -178,7 +157,7 @@ static __forceinline unsigned Capacity()
 // The next definition number. With the assertion c2 counts in memory and reads the result back, as the original does.
 static __forceinline unsigned NextNumber()
 {
-    unsigned *lastNumber = &tls_0.lastNumber;
+    unsigned *lastNumber = &tlsContext.lastDefinition;
     __assume(lastNumber != 0);
     ++*lastNumber;
     return *lastNumber;
@@ -197,10 +176,10 @@ static __forceinline void PushDef(Tuple *t, SSA_CONTEXT context, Tuple *leaf, in
         leaf->ssaKind = context;
         if (context == SSA_CONTEXT_TWO)
             leaf->ud_link = t;
-        if (tls_0.lastNumber >= tls_0.capacity)
+        if (tlsContext.lastDefinition >= ((unsigned &)tlsContext.tls_114a8))
             SsaRealloc(Capacity(), 1);
     }
-    tls_0.values[leaf->defNo] = hash;
+    tlsContext.definitionHash[leaf->defNo] = hash;
 }
 
 // The rename stack of a hash value. The assertion makes the stacks a value of its own, as the registers of the original
@@ -228,7 +207,7 @@ tagOPTRENAME *SsaOptPushDefRename(Tuple *t, SSA_CONTEXT context, Tuple *leaf, in
     fresh->block = block;
     fresh->prev = old;
     fresh->uses = 0;
-    if (tls_0.renamesParts)
+    if (tlsContext.renamesParts)
         ren = SsaOptMaintainAssociateSet(leaf, t, hash, fresh, old, block);
     tagOPTRENAME *below = *stack;
     ren->prev = below;
@@ -236,6 +215,6 @@ tagOPTRENAME *SsaOptPushDefRename(Tuple *t, SSA_CONTEXT context, Tuple *leaf, in
     GetOrAddNode(inUse, hash)->bits |= BIT_masks[hash & 63];
     if (t->opcode == 0x529)
         ren->killActions = below->killActions;
-    tls_0.renames[leaf->defNo] = ren;
+    tlsContext.renames[leaf->defNo] = ren;
     return ren;
 }

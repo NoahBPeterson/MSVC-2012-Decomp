@@ -1,5 +1,5 @@
+#include "context.h"
 struct tagSYM { int pad[0x50 / 4]; unsigned char field_50; };
-extern __declspec(thread) int tls_dcf4;
 int __fastcall sub_102348a0(tagSYM *);
 
 struct DPCCodeEmitter {
@@ -21,7 +21,7 @@ void __thiscall DPCCodeEmitter::GenArrayUse(tagSYM *sym, unsigned index, int arg
     if (index < GetSymHLSLArraySize(sym)) {
         GenSymName(sym, arg);
         const char *fmt;
-        if (!tls_dcf4 || sub_102348a0(sym)) {
+        if (!tlsContext.optimizing || sub_102348a0(sym)) {
             fmt = "[%d]";
         } else {
             fmt = "_%d";

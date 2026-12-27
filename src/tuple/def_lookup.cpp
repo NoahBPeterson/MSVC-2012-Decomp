@@ -1,12 +1,7 @@
 // build: ltcg /Ob1
 #include "sym.h"
+#include "context.h"
 
-// In the standalone LTCG link this part of the TLS block begins at +0x20.
-struct ProfileState {
-    char field_20[0x1073c - 0x20];
-    int active;
-};
-extern __declspec(thread) ProfileState tls_20;
 void PogoTupRemove(Tuple *);
 
 // As in splice.cpp, Unlink leaves its argument in ecx for Free.
@@ -23,7 +18,7 @@ void Tuple::Unlink(Tuple *t)
 // @ 0x100b9800 forced 0,2,1
 void Tuple::RemoveEx(Tuple *t)
 {
-    if (tls_20.active)
+    if (tlsContext.profileMode)
         PogoTupRemove(t);
     Unlink(t);
     Free(t);

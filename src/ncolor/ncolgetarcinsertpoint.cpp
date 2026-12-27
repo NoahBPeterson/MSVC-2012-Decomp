@@ -1,4 +1,5 @@
 #include "accessors.h"
+#include "context.h"
 CHECKED_READ(target)
 // Choose the block in which to insert a load for an existing control-flow arc.
 class Tuple;
@@ -26,7 +27,6 @@ struct tagNCOLLOAD {
     unsigned to;
 };
 
-extern __declspec(thread) tagBLOCK **tls_f64c;
 Tuple *NColGetBlockLoadPosition(tagBLOCK *);
 unsigned char NColMdRequiresSingleSuccAirlock(tagSYM *, tagBLOCK *);
 tagBLOCK *FgInsertAirlockBlock(tagFUNC *, tagARC *, tagBLOCK *, tagBLOCK *);
@@ -37,7 +37,7 @@ Tuple *__fastcall NColGetArcInsertPoint(tagNCOLLOAD *load, tagFUNC *func, tagBLO
 {
     unsigned fromIndex = load->from;
     unsigned toIndex = load->to;
-    tagBLOCK **blocks = tls_f64c;
+    tagBLOCK **blocks = tlsContext.blocks;
     tagBLOCK *from = blocks[fromIndex];
     tagBLOCK *to = blocks[toIndex];
     tagARC *arc = from->succ;

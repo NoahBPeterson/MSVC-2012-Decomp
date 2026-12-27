@@ -79,7 +79,6 @@ unsigned __fastcall LoFindArgReg();
 
 extern "C" unsigned __int64 __fastcall allshl(unsigned __int64 value, unsigned char shift);
 
-extern __declspec(thread) unsigned char tls_0[0x13000];
 extern unsigned long __tls_index;
 
 extern TupleType g_103fa7b8;

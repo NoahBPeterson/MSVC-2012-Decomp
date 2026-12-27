@@ -1,5 +1,6 @@
 // RtcInsertAllocaChecks (gz.obj), for /RTC: every block that the function gets from _alloca is made 0x24 bytes larger,
 // and a library function writes a header in front of it that keeps the blocks in a list.
+#include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -76,9 +77,6 @@ struct tagFUNC {
 
 enum tagMEMPOOL { POOL_0 };
 
-extern __declspec(thread) unsigned tls_dca0;        // a TupleType: that of an address
-extern __declspec(thread) tagSYMBOL *tls_e0ec;      // the local that holds the list of blocks
-
 extern TupleType g_103e79cc;
 extern const unsigned long SymExtractOpcode[];
 
@@ -100,24 +98,24 @@ static __forceinline int kindMask(Tuple *t, int kinds)
     return mask;
 }
 
-// @ 0x101a9cb0 forced 0,13/1,2,3,4,5,6,7,8,9,10,11,12; spill k0; reg t661 ecx; reg t662 ecx; reg s778 edx; reg s779 edx
+// @ 0x101a9cb0 forced 0,13/1,2,3,4,5,6,7,8,9,10,11,12; spill k0; reg t693 ecx; reg t694 ecx; reg s810 edx; reg s811 edx
 void RtcInsertAllocaChecks(tagFUNC *func)
 {
     if (!(func->flags & 0x1000))
         return;
 
-    tls_e0ec = 0;
+    ((tagSYMBOL *&)tlsContext.tls_e0e8[1]) = 0;
     Tuple *list = 0;
     for (Tuple *t = func->graph->first->marker; t; t = t->next) {
         if (t->kind != 0x12 || intrinsicOf(t) != 0xd8 || !t->dst)
             continue;
 
-        if (!tls_e0ec) {
+        if (!((tagSYMBOL *&)tlsContext.tls_e0e8[1])) {
             Tuple *entry = Tuple::FindNext(func->graph->first->marker, 0x17);
-            TupleType type = (TupleType &)tls_dca0;
-            tls_e0ec = newname(3, 8, 1, POOL_0, 4, 0);
-            tls_e0ec->name = "__$AllocaPad$";
-            list = Tuple::MakeUserVar(tls_e0ec);
+            TupleType type = (TupleType &)tlsContext.pointerType;
+            ((tagSYMBOL *&)tlsContext.tls_e0e8[1]) = newname(3, 8, 1, POOL_0, 4, 0);
+            ((tagSYMBOL *&)tlsContext.tls_e0e8[1])->name = "__$AllocaPad$";
+            list = Tuple::MakeUserVar(((tagSYMBOL *&)tlsContext.tls_e0e8[1]));
             Tuple::MakeUnary(0x510, type, list, Tuple::MakeIntConst(type, 0), Tuple::InsertAfter, entry);
         }
 
@@ -135,7 +133,7 @@ void RtcInsertAllocaChecks(tagFUNC *func)
             Tuple::ChangeSDSUtoSDMU(t);
 
         // f(block, size, &list), then the block starts behind its header
-        Tuple *listArg = Tuple::MakeTmpUnary(0x50d, (TupleType &)tls_dca0,
+        Tuple *listArg = Tuple::MakeTmpUnary(0x50d, (TupleType &)tlsContext.pointerType,
             Tuple::MakeDataAddr(SymExtractOpcode[list->sym->kind], list->sym), Tuple::InsertBefore, next);
         Tuple *sizeArg = Tuple::MakeTmpUnary(0x50d, size->type, size, Tuple::InsertBefore, next);
         Tuple *blockArg = Tuple::MakeTmpUnary(0x50d, block->type, block, Tuple::InsertBefore, next);

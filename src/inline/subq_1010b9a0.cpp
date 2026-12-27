@@ -2,6 +2,7 @@
 // ConsiderCandidate (inline.obj): decides whether one call is put in line, and does it.
 // InDPStubProcessing and LinReleaseInlineeLineNumber have their bodies here because ConsiderCandidate relies on the
 // registers and the argument that they leave alone.
+#include "context.h"
 struct tagFUNC;
 struct tagTUPLELIST;
 
@@ -84,28 +85,6 @@ struct DpContext {
     unsigned field_5c;
 };
 
-struct ThreadState {
-    char field_0[0x850];
-    tagMOD *module;                 // 0x850
-    char field_854[0xdcb0 - 0x854];
-    int absoluteLine;               // 0xdcb0
-    char field_dcb4[8];
-    int line;                       // 0xdcbc
-    char field_dcc0[0xdd24 - 0xdcc0];
-    DpContext *dpContext;           // 0xdd24
-    char field_dd28[0x11538 - 0xdd28];
-    tagLINERANGE *freeRanges;       // 0x11538
-    tagLINERANGE *firstRange;       // 0x1153c
-    tagLINERANGE *currentRange;     // 0x11540
-    int field_11544;
-    unsigned long virtualLine;      // 0x11548
-    unsigned short *fileName;       // 0x1154c
-    char field_11550[4];
-    tagCANDIDATES *candidate;       // 0x11554
-};
-// Defined here, not extern: the linked image then has it at offset 0, as the original has.
-__declspec(thread) ThreadState tls_0;
-
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> InlineLog;
@@ -128,12 +107,12 @@ void RemoveBESyms(tagFUNC *, int);
 bool SSGetEEAlwaysPartialInline(tagSYMBOL *);
 
 static __forceinline unsigned short LineOf(Tuple *t) { __assume(t != 0); return t->line; }
-static __forceinline tagMOD *Module() { tagMOD *module = tls_0.module; __assume(module != 0); return module; }
+static __forceinline tagMOD *Module() { tagMOD *module = tlsContext.module; __assume(module != 0); return module; }
 
 // Is a stub for a data-parallel region being compiled? (src/p2dpc/stubprocessing.cpp)
 __declspec(noinline) int InDPStubProcessing()
 {
-    DpContext *ctx = tls_0.dpContext;
+    DpContext *ctx = ((DpContext *&)tlsContext.funcSymbol);
     if (ctx && (ctx->field_5c & 0x8000000))
         return 1;
     return 0;
@@ -146,23 +125,23 @@ __declspec(noinline) void LinReleaseInlineeLineNumber(tagFUNC *, unsigned long l
     if (range)
         range->next = 0;
     else
-        tls_0.freeRanges = 0;
-    tls_0.firstRange = range;
-    tls_0.currentRange = range;
-    tls_0.fileName = filename;
-    tls_0.field_11544 = 1;
-    tls_0.virtualLine = line;
-    tls_0.candidate = 0;
+        tlsContext.freeRanges = 0;
+    tlsContext.firstRange = range;
+    tlsContext.lastRange = range;
+    ((unsigned short *&)tlsContext.fileName) = filename;
+    tlsContext.tls_11544 = 1;
+    tlsContext.highestVirtualLine = line;
+    tlsContext.tls_11554 = 0;
 }
 
-// @ 0x1010b9a0 forced 0,1,2,3,4,5,36,6,7,8,9,10,11,12,13,14,15,16,17,18,19,28,29,20,21,22,23,24,25,26,27,32,33,40,37,30,31,34,35,41,44,38,39,42/43,45,46,47,48,49,50,51,52,53; conv ?ShouldInlineCallTuple@@YIHPAUtagCANDIDATES@@PAUtagFUNC@@HHJE_J@Z dead=6; conv ?InlineInlinee@@YIHPAUtagFUNC@@0PAVTuple@@11HHPAPAUtagTUPLELIST@@@Z dead=5; frame align pad; speed off; counts entry=100000 fill L4#1=1/100 L7#1=1/1000 L11#1=1/100 L11#2=100/1 L11#3=100/1 L11#4=2/1 L11#5=100/10 L12#1=1/100 L20#1=100/1 L27#1=100/1 L31#1=1/100 L31#2=1000/1 L34#1=100/1 L36#1=100/1 L38#1=100/1 L40#1=100/1 L42#1=100/1 L45#1=1/10 L52#1=1/100 L53#1=1000/1 L57#1=1/50 L57#2=1/50 L60#1=1000/1 bi@137.0=0:0:0; cse L4#2 off; reg _depth$1 ebx; prio _callee$1 26; reg t599 ecx; reg t610 ecx; reg t611#1 esi; reg _entry$1 edx; prio _depth$1 20; order 0 13 < 5 < 14 < 15 < 4
+// @ 0x1010b9a0 forced 0,1,2,3,4,5,36,6,7,8,9,10,11,12,13,14,15,16,17,18,19,28,29,20,21,22,23,24,25,26,27,32,33,40,37,30,31,34,35,41,44,38,39,42/43,45,46,47,48,49,50,51,52,53; conv ?ShouldInlineCallTuple@@YIHPAUtagCANDIDATES@@PAUtagFUNC@@HHJE_J@Z dead=6; conv ?InlineInlinee@@YIHPAUtagFUNC@@0PAVTuple@@11HHPAPAUtagTUPLELIST@@@Z dead=5; frame align pad; speed off; counts entry=100000 fill L4#1=1/100 L7#1=1/1000 L11#1=1/100 L11#2=100/1 L11#3=100/1 L11#4=2/1 L11#5=100/10 L12#1=1/100 L20#1=100/1 L27#1=100/1 L31#1=1/100 L31#2=1000/1 L34#1=100/1 L36#1=100/1 L38#1=100/1 L40#1=100/1 L42#1=100/1 L45#1=1/10 L52#1=1/100 L53#1=1000/1 L57#1=1/50 L57#2=1/50 L60#1=1000/1 bi@137.0=0:0:0; cse L4#2 off; reg _depth$1 ebx; prio _callee$1 26; reg t593 ecx; reg t604 ecx; reg t605#1 esi; reg _entry$1 edx; prio _depth$1 20; order 0 13 < 5 < 14 < 15 < 4
 int ConsiderCandidate(tagCANDIDATES *cand, tagFUNC *func, int depth, int b, long *savings, unsigned char *count,
                       int options, int f, __int64 g, tagTUPLELIST **removed)
 {
     Tuple *call = cand->call;
-    tls_0.line = LineOf(call);
+    tlsContext.line = LineOf(call);
     if (LineOf(call))
-        tls_0.absoluteLine = LineOf(call) + func->baseLine;
+        tlsContext.sourceLine = LineOf(call) + func->baseLine;
 
     tagSYMBOL *callee = call->src->kind == 4 ? call->src->symbol : call->src->sym->info->symbol;
     tagMOD *module = Module();
@@ -180,9 +159,9 @@ int ConsiderCandidate(tagCANDIDATES *cand, tagFUNC *func, int depth, int b, long
         if (!insertion)
             return 0;
 
-        unsigned long line = tls_0.virtualLine;
-        unsigned short *fileName = tls_0.fileName;
-        tls_0.candidate = cand;
+        unsigned long line = tlsContext.highestVirtualLine;
+        unsigned short *fileName = ((unsigned short *&)tlsContext.fileName);
+        tlsContext.tls_11554 = cand;
         tagFUNC *inlinee = GetInlinee(cand, func, savings, depth, f, options, where);
         if (!inlinee)
             return 0;
@@ -210,7 +189,7 @@ int ConsiderCandidate(tagCANDIDATES *cand, tagFUNC *func, int depth, int b, long
             MergeInlineeLexicalScope(inlinee, call, lines);
 
             if (InlineInlinee(inlinee, func, entry, insertion, call, where, options, removed)) {
-                if (tls_0.module->flags_398 & 2) {
+                if (tlsContext.module->flags_398 & 2) {
                     unsigned total = inlinee->field_dc + *count;
                     *count = (unsigned char)(total < 0xffffffff ? total : 0xffffffff);
                 }

@@ -1,4 +1,5 @@
 #include "tuple.h"
+#include "context.h"
 
 struct tagARC;
 struct tagLOOP;
@@ -27,13 +28,6 @@ tagARC *FgAddArc(tagFUNC *, tagBLOCK *, tagBLOCK *);
 tagSYMBOL *newlabel();
 Tuple *FgMakeLabelInBlock(tagSYMBOL *, tagBLOCK *);
 Tuple *FgMakeGoto(Tuple *, Tuple *);
-struct SourceState {
-    char field_0[0xdcb0];
-    unsigned line;
-    char field_dcb4[8];
-    unsigned relativeLine;
-};
-extern __declspec(thread) SourceState tls_0;
 
 // @ 0x101070e0 forced 0,1,2,10,11,12,23,24,3,4,5,18,20,21,22,19,6,7,8,9/13,14,15,16,17; frame align pad; reg _last$1 ecx
 tagBLOCK *FgBreakFallThrough(tagBLOCK *from, tagBLOCK *to, Tuple *last, tagFUNC *func)
@@ -68,9 +62,9 @@ tagBLOCK *FgBreakFallThrough(tagBLOCK *from, tagBLOCK *to, Tuple *last, tagFUNC 
     Tuple *label = to->marker->next;
     if (label->opcode != 0x590)
         label = FgMakeLabelInBlock(newlabel(), to);
-    tls_0.relativeLine = from->last->prev->line;
+    ((unsigned &)tlsContext.line) = from->last->prev->line;
     if (from->last->prev->line)
-        tls_0.line = from->last->prev->line + func->lineBase;
+        ((unsigned &)tlsContext.sourceLine) = from->last->prev->line + func->lineBase;
     Tuple *jump = FgMakeGoto(label, from->last);
     tagBLOCK *split = FgSplitBlock(func, from, jump);
     split->loop = to->loop;

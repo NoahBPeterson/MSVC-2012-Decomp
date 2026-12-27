@@ -1,5 +1,6 @@
 // The registers an instruction names, added to its block's gen set (mdmisc.obj).
 #include <intrin.h>
+#include "context.h"
 #pragma intrinsic(_BitScanForward)
 
 typedef unsigned __int64 BitWord;
@@ -47,13 +48,6 @@ struct tagBLOCK {
     unsigned char field_0[0x24];
     unsigned long gen;              // 0x24
 };
-
-struct ThreadState {
-    unsigned char field_0[0x113ec];
-    tagSYM *registers;              // 0x113ec (0x113f4 of the thread's block)
-};
-extern __declspec(thread) ThreadState tls_8;
-extern __declspec(thread) tagSYM *tls_113f4;    // the same table, by its own address
 
 extern const unsigned long RegAttrib[];     // bit 0: a vector register
 extern const BitWord BIT_clear_masks[];
@@ -133,14 +127,14 @@ void MdmAddToGenSet(Tuple *t, tagBLOCK *block)
             unsigned long number = MscGetCorrespondingXMMRegister(p->reg, 0)->number;
             if (RegAttrib[number] & 1) {
                 int high = HighBank(number);
-                block->gen |= 1 << (tls_113f4[number].encoding + high);
+                block->gen |= 1 << (tlsContext.registers[number].encoding + high);
             }
         } else if (p->kind == 10) {
             tagSBVNEXTPOS pos;
             for (unsigned long number = SbvNextEx(p->set, &pos); number != ~0UL; number = NextInSet(&pos)) {
                 if (RegAttrib[number] & 1) {
                     int high = HighBank(number);
-                    ThreadState *state = &tls_8;
+                    CContext *state = &tlsContext;
                     __assume(state != 0);
                     block->gen |= 1 << (state->registers[number].encoding + high);
                 }

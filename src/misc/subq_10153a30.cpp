@@ -1,5 +1,6 @@
 // MscCheckForLargeTypeCoverage from misc.obj: whether the 8-byte parts of a large symbol cover all of it.
 // The 2005 compiler has it as CgiCheckForLargeTypeCoverage.
+#include "context.h"
 struct tagSYMBOL {
     char field_0[0x3f];
     unsigned char flags3f;                          // 0x3f, bit 0x40 tested
@@ -20,8 +21,6 @@ struct tagMOD {
     char field_0[0x363];
     unsigned char field_363;
 };
-struct ThreadState { char field_0[0x848]; tagMOD *module; };
-extern __declspec(thread) ThreadState tls_8;
 
 struct tagBV;
 enum tagMEMPOOL {};
@@ -45,7 +44,7 @@ int __fastcall MscCheckForLargeTypeCoverage(tagSYM *base, int *allFloat)
 
     if (base->base != base)
         return 0;
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     if (state->module->field_363)
         return 0x10;

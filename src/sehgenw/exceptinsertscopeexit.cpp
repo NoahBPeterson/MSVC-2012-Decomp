@@ -1,4 +1,5 @@
 // Sends a branch or a switch case that leaves a scope through a new case of the scope's exit switches.
+#include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -46,8 +47,6 @@ public:
 struct tagSYMBOL { char field_0[0x37]; Tuple *label; char field_3b[0xc]; unsigned short flags; };
 #pragma pack(pop)
 struct CaseNode { int field_0; CaseNode *next; int field_8[2]; int value; int field_14; Tuple *target; };
-struct TLS0 { char field_0[0xdd48]; int field_dd48; };
-extern __declspec(thread) TLS0 tls_0;
 extern TupleType g_103fa150;
 static __forceinline int Bit(unsigned flags, int at)
 {
@@ -81,9 +80,9 @@ void ExceptInsertScopeExit(Tuple *branch, Tuple *caseTuple, Tuple *exitSwitch, T
                 ;
     } else {
         value = exitSwitch->cases ? exitSwitch->cases->value + 1 : 0;
-        Tuple::MakeCaseListNext(exitSwitch, target, tls_0.field_dd48, value, (Tuple *)exitSwitch->cases);
+        Tuple::MakeCaseListNext(exitSwitch, target, tlsContext.level, value, (Tuple *)exitSwitch->cases);
         if (outerSwitch)
-            Tuple::MakeCaseListNext(outerSwitch, target, tls_0.field_dd48, value, (Tuple *)outerSwitch->cases);
+            Tuple::MakeCaseListNext(outerSwitch, target, tlsContext.level, value, (Tuple *)outerSwitch->cases);
     }
     if (branch->kind == 0x11) {
         Tuple::ReplaceBranchTarget(branch, label, 0);

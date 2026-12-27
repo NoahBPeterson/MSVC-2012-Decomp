@@ -1,4 +1,5 @@
 // build: /O2
+#include "context.h"
 struct tagMOD;
 #pragma pack(push, 1)
 struct initil {
@@ -85,9 +86,6 @@ public:
         return entry != 0;
     }
 };
-extern __declspec(thread) tagMOD *tls_850;          // the current module
-extern __declspec(thread) FESYMMAP tls_858;
-extern __declspec(thread) char tls_5924[0x70];      // a symbol that is in no map
 
 enum PutSymFlags { PUTSYM_NONE };
 tagSYMBOL *putsym(tagSYMTAB *, tagSYMBOL *, PutSymFlags);
@@ -104,8 +102,8 @@ static __forceinline void SetKey(tagSYMBOL *sym, unsigned long key)
 {
     unsigned long old = sym->key;
     if (old != key) {
-        if (old && key && sym != (tagSYMBOL *)&tls_5924) {
-            tls_858.TransferEntry(sym, old, key);
+        if (old && key && sym != (tagSYMBOL *)&tlsContext.tls_5924) {
+            (*(FESYMMAP *)tlsContext.symbolMap).TransferEntry(sym, old, key);
             if ((sym->flags & 0x480) && sym->init)
                 sym->init->owner = key;
             if (!Ltcg.value || key < L2Key.value)
@@ -137,7 +135,7 @@ void MergeSymTab(tagSYMTAB *to, tagSYMTAB *from)
             if (sym->storage == 1 && sym->scope == 1)
                 sym->copies++;
             if (!(sym->flags & 0x2000000))
-                sym->mod = tls_850;
+                sym->mod = tlsContext.module;
             putsym(to, sym, PUTSYM_NONE);
             if (sym->storage == 1 && !(sym->field_36 & 0x20))
                 sym->field_3f_0 = 0;

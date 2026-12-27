@@ -1,11 +1,12 @@
 // Expansions of the intrinsics that reach the machine's own registers: control registers, flags, ports, MSRs.
 #include "expand.h"
+#include "context.h"
 
 // @ 0x1024d720 forced conv ?MakeMultiSrc@Tuple@@SIPAV1@KVTupleType@@PAV1@1111P6IX11@Z1@Z dead=5,6,7; frame align pad
 Tuple *CgiMonitor(Tuple *instr, Tuple **const args)
 {
-    ThreadState *state = (ThreadState *)tls_8;
-    Tuple *address = CgiLoadPrecolored(1, state->addressType, args[0], instr);
+    CContext *state = &tlsContext;
+    Tuple *address = CgiLoadPrecolored(1, ((TupleType &)state->pointerType), args[0], instr);
     Tuple *extensions = CgiLoadPrecolored(2, g_103fa5e4, args[1], instr);
     Tuple *hints = CgiLoadPrecolored(3, g_103fa5e4, args[2], instr);
     Tuple *t = Tuple::MakeMultiSrc(0x13a, g_103fa5e4, address, extensions, hints, 0, 0, Tuple::InsertBefore, instr);
@@ -16,11 +17,11 @@ Tuple *CgiMonitor(Tuple *instr, Tuple **const args)
 // @ 0x1024b1d0 forced frame align pad; reg _instr$1 ecx
 Tuple *CgiInvlpga(Tuple *instr, Tuple **args)
 {
-    Tuple *address = CgiLoadPrecolored(1, *(TupleType *)&tls_dca0, args[0], instr);
+    Tuple *address = CgiLoadPrecolored(1, *(TupleType *)&tlsContext.pointerType, args[0], instr);
     Tuple *space = CgiLoadPrecolored(2, g_103fa5c4, args[1], instr);
     Tuple *t = Tuple::MakeUnaryNoDst(0x220, g_103fa5ec, address, Tuple::InsertAfter, instr);
     Tuple::AppendSrc(t, space);
-    if (tls_dcf4 && !FWvmSafe.value) {
+    if (tlsContext.optimizing && !FWvmSafe.value) {
         Tuple::AppendSrc(t, Tuple::MakeSymSet(1));
         Tuple::AppendDst(t, Tuple::MakeSymSet(1));
     }
@@ -38,7 +39,7 @@ Tuple *CgiWriteCR(unsigned long reg, Tuple *instr, Tuple **args)
     }
     Tuple *t = Tuple::MakeUnary(0x158, g_103fa5e8, Tuple::MakePhysReg(reg, g_103fa5e8), value, Tuple::InsertBefore,
                                 instr);
-    if (tls_dcf4 && !FWvmSafe.value)
+    if (tlsContext.optimizing && !FWvmSafe.value)
         Tuple::AppendDst(t, Tuple::MakeSymSet(MscGetDstPasIndex(instr)));
     return t;
 }
@@ -65,7 +66,7 @@ Tuple *CgiInOutString(Tuple *instr, Tuple **args, TupleType type, unsigned long 
 {
     Tuple *t = Tuple::MakeMultiSrc(opcode, type, LoForceOprToType(args[0], g_103fa5e0, instr), args[1],
                                    LoForceOprToType(args[2], g_103fa5e8, instr), 0, 0, Tuple::InsertBefore, instr);
-    if (tls_dcf4 && !FWvmSafe.value) {
+    if (tlsContext.optimizing && !FWvmSafe.value) {
         Tuple *leaf;
         for (leaf = instr->src; leaf; leaf = leaf->next)
             if (leaf->kind == KIND_SYMSET)
@@ -92,7 +93,7 @@ Tuple *CgiReadEflags(Tuple *instr)
     Tuple *t = Tuple::MakeUnary(0x1d4, g_103fa5e8, instr->dst, Tuple::MakePhysReg(5, g_103fa5e8), Tuple::InsertBefore,
                                 instr);
     Tuple::AppendDst(t, Tuple::MakePhysReg(5, g_103fa5e8));
-    if (tls_dcf4 && !FWvmSafe.value)
+    if (tlsContext.optimizing && !FWvmSafe.value)
         Tuple::AppendSrc(t, Tuple::MakeSymSet(MscGetSrcPasIndex(instr)));
     return t;
 }
@@ -111,7 +112,7 @@ Tuple *CgiWriteEflags(Tuple *instr, Tuple **args)
     Tuple *t = Tuple::MakeUnary(0x1d5, g_103fa5e8, Tuple::MakePhysReg(0x161, g_103fa608), value, Tuple::InsertBefore,
                                 instr);
     Tuple::AppendDst(t, Tuple::MakePhysReg(5, g_103fa5e8));
-    if (tls_dcf4 && !FWvmSafe.value)
+    if (tlsContext.optimizing && !FWvmSafe.value)
         Tuple::AppendDst(t, Tuple::MakeSymSet(MscGetDstPasIndex(instr)));
     return t;
 }
@@ -121,10 +122,10 @@ Tuple *CgiInP(Tuple *instr, Tuple **args)
 {
     TupleType type = instr->type;
     Tuple *result = LoMakeTmpVarReg(type);
-    result->reg = RegGetSubReg(&tls_113f4[1], (type.bits & 0xfff) * 8, 0);
+    result->reg = RegGetSubReg(&tlsContext.registers[1], (type.bits & 0xfff) * 8, 0);
     Tuple *t = Tuple::MakeUnary(0xf8, type, result, LoForceOprToType(args[0], g_103fa5e0, instr), Tuple::InsertBefore,
                                 instr);
-    if (tls_dcf4 && !FWvmSafe.value) {
+    if (tlsContext.optimizing && !FWvmSafe.value) {
         Tuple::AppendSrc(t, Tuple::MakeSymSet(MscGetSrcPasIndex(instr)));
         Tuple::AppendDst(t, Tuple::MakeSymSet(MscGetDstPasIndex(instr)));
     }

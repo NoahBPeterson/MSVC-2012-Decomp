@@ -1,4 +1,5 @@
 // Global data-flow: kill the assignments that may reach a symbol.
+#include "context.h"
 struct tagBV;
 #pragma pack(push, 1)
 struct tagSYM {
@@ -15,18 +16,15 @@ struct tagSYM {
 
 void __fastcall SbvOr(tagBV *, tagBV *);
 void __fastcall SbvMinus(tagBV *, tagBV *);
-extern __declspec(thread) tagBV *tls_dd6c;
-extern __declspec(thread) tagBV *tls_dd68;
-extern __declspec(thread) tagBV *tls_dd64;
 
 // @ 0x101a55d0 forced 0,1,2,9,3/4,5,6,7,8
 void __fastcall GdfKillAssigns(tagSYM *a, tagSYM *b)
 {
     tagBV *p = a->field_4c;
     if (p) {
-        SbvOr(tls_dd6c, p);
-        SbvOr(tls_dd68, p);
-        SbvMinus(tls_dd64, p);
+        SbvOr(tlsContext.killedInBlock, p);
+        SbvOr(tlsContext.tls_dd68, p);
+        SbvMinus(tlsContext.availableAtEnd, p);
     }
     tagSYM *head = a->field_c;
     if (head != b) {

@@ -1,4 +1,5 @@
 // Emits the .xdata initialiser records for the SEH handlers of a function's regions.
+#include "context.h"
 struct tagSYMBOL;
 struct tagFUNCLOC;
 class Tuple;
@@ -11,8 +12,6 @@ public:
     char field_0[0x396];
     unsigned char flags;
 };
-extern __declspec(thread) MTDependencyGraph *tls_850;
-extern __declspec(thread) int tls_123f4;
 
 #pragma pack(push, 1)
 struct initil {
@@ -91,7 +90,7 @@ struct tagFUNC {
 void __fastcall RgnMdEmitSehXdata(tagFUNC *func, int a2, initil ***out, int a4)
 {
     initil **where = *out;
-    if (UseOldHandlers.value || !(tls_850->flags & 1) || !func->field_68 || tls_123f4) {
+    if (UseOldHandlers.value || !(((MTDependencyGraph *)tlsContext.module)->flags & 1) || !func->field_68 || tlsContext.managed) {
         tagSYMBOL *handler = libentry("__C_specific_handler", 0, 0);
         where = InitCreateSymbolicSubrec(where, handler, 0, 4, handlerReference);
     }

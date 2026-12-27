@@ -1,4 +1,5 @@
 // Order-list initialization (pogocg.obj).
+#include "context.h"
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long *, long);
 #pragma intrinsic(_InterlockedExchangeAdd)
 
@@ -49,7 +50,6 @@ extern AccessControlled<tagCALLGRAPHNODE **, ValidateNoWorkerWrite> g_103fa204; 
 extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103fa208;           // its length
 extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103fa20c;           // the highest place in use
 extern unsigned g_103fa210, g_103fa214;
-extern __declspec(thread) tagPGDFUNCRECORD *tls_10814;
 
 char *getmem(unsigned pool, unsigned size);
 tagPGDFUNCRECORD *PogoLocateFunction(tagSYMBOL *, int, tagMOD *);
@@ -75,9 +75,9 @@ void PogoCgInitOrderList()
         }
         unsigned order;
         if (FPogoSkipPGOPT.value) {
-            order = tls_10814->order;
+            order = tlsContext.tls_10814->order;
             node->order = order;
-            node->liveCount = tls_10814->liveCount;
+            node->liveCount = tlsContext.tls_10814->liveCount;
         } else {
             order = node->order;
         }

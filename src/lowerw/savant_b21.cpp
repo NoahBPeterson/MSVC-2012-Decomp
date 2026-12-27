@@ -1,27 +1,12 @@
 // Functions of lur.obj and lowerw.obj that share the compiler's thread state.
 #include "lur.h"
+#include "context.h"
 
 // The thread-local block, as far as these functions reach into it.
 struct TlsDccc {
     char pad_0[0xe4];
     int field_e4;                                  // 0xe4
 };
-
-struct LurTls {
-    char pad_0[0xdccc];
-    TlsDccc *field_dccc;                           // 0xdccc
-    char pad_dcd0[0xdd08 - 0xdcd0];
-    int field_dd08;                                // 0xdd08
-    char pad_dd0c[0xef70 - 0xdd0c];
-    int field_ef70;                                // 0xef70
-    int field_ef74;                                // 0xef74
-    Tuple *field_ef78;                             // 0xef78
-    char pad_ef7c[0xef94 - 0xef7c];
-    int field_ef94;                                // 0xef94
-    char pad_ef98[0x1073c - 0xef98];
-    int field_1073c;                               // 0x1073c
-};
-extern __declspec(thread) LurTls tls_0;
 
 enum lurClassTag { LCT_None = 0 };
 
@@ -56,22 +41,22 @@ int __fastcall LurClassifyNests(tagFUNC *func, tagLOOP *loop)
 {
     int result = 0;
     Tuple *tuple;
-    ++tls_0.field_ef70;
+    ++tlsContext.tls_ef70;
     for (; loop; loop = loop->next) {
         LurHoistConverts(loop);
-        if (tls_0.field_dd08 != 0 && tls_0.field_ef94 != 0 && (loop->flags_4c & 2) == 0 && loop->nested != 0) {
-            tls_0.field_ef78 = LurFindInsertionPoint(loop);
-            if (tls_0.field_ef78 != 0 && (tls_0.field_dccc->field_e4 & 0x4a00000) == 0)
+        if (tlsContext.favorSpeed != 0 && tlsContext.tls_ef94 != 0 && (loop->flags_4c & 2) == 0 && loop->nested != 0) {
+            tlsContext.tls_ef78 = LurFindInsertionPoint(loop);
+            if (tlsContext.tls_ef78 != 0 && (((TlsDccc *)tlsContext.func)->field_e4 & 0x4a00000) == 0)
                 LurPreProcessDoWhile(loop, loop->latch);
-        } else if ((loop->flags_4c & 2) != 0 && (tls_0.field_dccc->field_e4 & 0x4a00000) == 0) {
+        } else if ((loop->flags_4c & 2) != 0 && (((TlsDccc *)tlsContext.func)->field_e4 & 0x4a00000) == 0) {
             LurPreprocessFor(loop, loop->latch, tuple);
         }
         result |= LurClassifyNests(func, loop->nested);
-        if (tls_0.field_dd08 != 0) {
+        if (tlsContext.favorSpeed != 0) {
             __int64 trip = 0;                      // named before iv, but cleared after it
             __int64 iv = 0;
             trip = 0;
-            if (tls_0.field_1073c == 2) {
+            if (tlsContext.profileMode == 2) {
                 trip = LurPogoBasedTripCount(loop, &iv);
                 if (trip * iv < 100)
                     continue;
@@ -108,6 +93,6 @@ int __fastcall LurClassifyNests(tagFUNC *func, tagLOOP *loop)
                 LurCollectModified(loop);
         }
     }
-    --tls_0.field_ef70;
+    --tlsContext.tls_ef70;
     return result;
 }

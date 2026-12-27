@@ -1,5 +1,6 @@
 // Number the two classes of symbol roots and weight memory references in loops.
 #include "tuple.h"
+#include "context.h"
 
 struct tagBLOCK {
     char pad_0[0x1c];
@@ -21,8 +22,6 @@ struct tagSYM {
     unsigned field_3c;
     unsigned weight;
 };
-extern __declspec(thread) unsigned tls_f6a4;
-extern __declspec(thread) Tuple *tls_f6a8;
 
 // @ 0x1017a350 forced 0,1,2,3,5,6,7,8,9,10,11,12,15,17,18,19,20,28,29,30,4,13,14,21,23,25,26,27,16,22,24
 unsigned NColInitializeSyms(tagFUNC *func, unsigned *assigned, unsigned *tuples)
@@ -48,9 +47,9 @@ unsigned NColInitializeSyms(tagFUNC *func, unsigned *assigned, unsigned *tuples)
                 }
             }
         } else if (t->kind == 0x17) {
-            tls_f6a8 = t;
+            tlsContext.tls_f6a8 = t;
         } else if (t->opcode == 0x595) {
-            tls_f6a4 = position;
+            tlsContext.entryEnd = position;
         } else if (t->kind == KIND_BLOCK && t->field_28) {
             inLoop = ((tagBLOCK *)t->field_28)->loop != 0;
         }

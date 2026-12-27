@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 #include <string.h>
+#include "context.h"
 #pragma intrinsic(strlen, strcpy, strcat)
 
 extern "C" __declspec(dllimport) char *__cdecl __unDName(char *, const char *, int,
@@ -9,25 +10,18 @@ void *__cdecl undname_getmem(unsigned size);
 void __cdecl undname_freemem(void *memory);
 __declspec(noreturn) void assert(const unsigned short *, int);
 
-struct ThreadState {
-    char field_0[0x1858];
-    char name[0x1020];                   // 0x1858: the undecorated name
-    char adjustor[0x1020];               // 0x2878: the adjustor part of it
-};
-extern __declspec(thread) ThreadState tls_0;
-
 static __forceinline char *Undecorated()
 {
-    ThreadState *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->name;
+    return state->nameBuffer;
 }
 
 static __forceinline char *Adjustor()
 {
-    ThreadState *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->adjustor;
+    return state->managedName;
 }
 
 // @ 0x10119490 forced 0,1,12,14,22,2,11,3,6,7,8,10,15,16,17,18,19,21,9,4,13/20,5

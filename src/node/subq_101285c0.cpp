@@ -6,6 +6,7 @@
 #include <deque>
 #include <vector>
 #include "pool.h"
+#include "context.h"
 
 struct tagFUNC;
 struct tagNODE;
@@ -49,11 +50,6 @@ struct MEMALLO {
     static pool *__fastcall GetPool();
 };
 // The start of the thread's block: the memory pools stand at 8.
-struct ThreadBlock {
-    int field_0[2];
-    MEMALLO memory;
-};
-__declspec(thread) ThreadBlock tls_0;
 
 extern const int g_103e81d4;        // the type of a node without one
 extern const unsigned short Expdat_nodeattrib[];
@@ -68,7 +64,7 @@ extern "C" void *__cdecl memset(void *, int, unsigned);
 template <unsigned Size>
 static __forceinline char *GetMem28()
 {
-    pool_header *h = &tls_0.memory.pools[28];
+    pool_header *h = &((MEMALLO &)*tlsContext.pools).pools[28];
     if (Size <= h->spareLeft) {
         char *p = h->spare;
         h->spare = p + Size;

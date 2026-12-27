@@ -1,6 +1,7 @@
 // SSA alias analysis: rewriting of aliased definitions, push of new definitions,
 // range checks and the rename-stack initialisation.
 #include "tuple.h"
+#include "context.h"
 
 extern char *__fastcall getmem(unsigned fixed, unsigned size);
 extern "C" void *__cdecl memcpy(void *dst, const void *src, unsigned n);
@@ -32,19 +33,6 @@ struct tagOPTRENAME { int state; int field_4; Tuple *field_8; int field_c; int f
 enum SSA_CONTEXT { SSA_CONTEXT_1 = 1, SSA_CONTEXT_2 = 2 };
 enum SSACLASS { SSACLASS_ONE = 1 };
 
-extern __declspec(thread) void *tls_11480;
-extern __declspec(thread) void *tls_11484;
-extern __declspec(thread) void *tls_11488;
-extern __declspec(thread) void *tls_1148c;
-extern __declspec(thread) void *tls_11490;
-extern __declspec(thread) void *tls_11494;
-extern __declspec(thread) int tls_114a8;
-extern __declspec(thread) int tls_1149c;
-extern __declspec(thread) int tls_114a0;
-extern __declspec(thread) int tls_114a4;
-extern __declspec(thread) int tls_114dc;
-extern __declspec(thread) void **tls_114c0;
-extern __declspec(thread) void **tls_114c4;
 extern int NoCodeGenPass;
 extern int g_103f3394;
 
@@ -90,16 +78,16 @@ void SsaOptRenameInit(tagFUNC *func, int n)
     freemem(MEMPOOL_18);
     tagBV *bv = BvAllocPbv(MEMPOOL_17);
     bv->field_4 = 0x17;
-    tls_11480 = bv;
+    ((void *&)tlsContext.undefined) = bv;
     unsigned size = 0x34c;
-    tls_11490 = getmem(0x17, size);
-    tls_1148c = getmem(0x17, size);
-    tls_11494 = getmem(0x17, size);
-    tls_11488 = getmem(0x17, (unsigned)tls_114a8 * 4);
-    tls_114dc = 0;
-    tls_1149c = 0;
-    tls_114a0 = 0;
-    tls_114a4 = 0;
+    ((void *&)tlsContext.tls_11490) = getmem(0x17, size);
+    ((void *&)tlsContext.tls_1148c) = getmem(0x17, size);
+    ((void *&)tlsContext.tls_11494) = getmem(0x17, size);
+    ((void *&)tlsContext.definitionHash) = getmem(0x17, (unsigned)tlsContext.tls_114a8 * 4);
+    tlsContext.lastDefinition = 0;
+    tlsContext.lastOperand = 0;
+    tlsContext.lastSymbol = 0;
+    tlsContext.tls_114a4 = 0;
     SsaFuncNode *node = func->field_8;
     while ((node = node->next) != 0) {
         *(unsigned *)((char *)node + 0x18) &= ~1u;

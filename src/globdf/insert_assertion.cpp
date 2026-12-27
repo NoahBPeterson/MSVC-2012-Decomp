@@ -3,6 +3,7 @@
 // assertion tuples: one at the head of the block that the branch goes to, one at the head of the block that follows.
 // The layouts are the field offsets read off c2.dll 17.00.61030; the tuple and hash steps that the original has in line
 // are the library's (src/tuple, src/hash).
+#include "context.h"
 
 enum tagMEMPOOL { MEMPOOL_TUPLE = 0 };
 
@@ -166,18 +167,9 @@ struct tagBLOCK {
     Tuple *first;                           // 0x1c
 };
 
-struct ThreadState {
-    char field_0[0xdcb0];
-    unsigned sourceLine;                    // 0xdcb0
-    char field_dcb4[8];
-    unsigned line;                          // 0xdcbc: the line that new tuples get
-    char field_dcc0[0x13000 - 0xdcc0];
-};
-__declspec(thread) ThreadState tls_0;
-
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -302,7 +294,7 @@ __forceinline Tuple *Tuple::MakeBinaryInl(unsigned long op, TupleType type, Tupl
     AppendSrcInstrMemRefRegs(t);
     if (insert)
         insert(where, t);
-    t->line = (unsigned short)tls_0.line;
+    t->line = (unsigned short)((unsigned &)tlsContext.line);
     return t;
 }
 
@@ -377,14 +369,14 @@ static __forceinline bool IsSharedLabel(Tuple *t)
 // The line of t becomes the current one: relative to the function for new tuples, absolute for messages.
 static __forceinline void SetCurrentLine(unsigned short line)
 {
-    State()->line = line;
+    ((unsigned &)State()->line) = line;
 }
 static __forceinline unsigned short LineOf(Tuple *t) { return t->line; }
 static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 {
     SetCurrentLine(t->line);
     if (LineOf(t))
-        State()->sourceLine = LineOf(t) + func->firstLine;
+        ((unsigned &)State()->sourceLine) = LineOf(t) + func->firstLine;
 }
 static __forceinline void AssertAfter(Tuple *where, unsigned long op, TupleType type, Tuple *left, Tuple *right)
 {

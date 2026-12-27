@@ -1,5 +1,6 @@
 // Target-specific scheduling: a dependence-graph node's latency.
 #include "tuple.h"
+#include "context.h"
 
 struct tagDAGNODE {
     char fill_0[0x1c];
@@ -13,11 +14,10 @@ struct OpInfo {
     int field_4;
     int field_8;
 };
-extern __declspec(thread) OpInfo *tls_11cb4;
 
 static __forceinline int LatencyInfo(unsigned opcode)
 {
-    return opcode < 0x4f5 ? tls_11cb4[opcode].latency : 0;
+    return opcode < 0x4f5 ? ((OpInfo *&)tlsContext.opInfo)[opcode].latency : 0;
 }
 
 static __forceinline bool NeedsLatency(unsigned char kind)

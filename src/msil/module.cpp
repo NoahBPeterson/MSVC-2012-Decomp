@@ -1,6 +1,7 @@
 // build: ltcg /Ob1 /Oy /GS /Oi
 // Read a managed image and construct the module's metadata and RVA maps.
 #include <string.h>
+#include "context.h"
 
 typedef unsigned short Word;
 typedef unsigned long Dword;
@@ -138,16 +139,7 @@ public:
     unsigned bits;
     TupleType(TyBaseType type, Word size) { Init(type, size, DefaultAlign); }
 };
-// The thread block from the offset at which the link places this one variable.
-struct ReaderState {
-    char field_0[0xdca0 - 0x1a0];
-    unsigned type;                                     // 0xdca0
-    char field_dca4[0x20];
-    unsigned field_dcc4;                                 // 0xdcc4
-    char field_dcc8[0x129b0 - 0xdcc8];
-    int enumerating;                                   // 0x129b0
-};
-extern __declspec(thread) ReaderState tls_1a0;
+
 extern unsigned g_103e73cc;
 int IMetaExtractLanguage(tagCILMETASCOPE *);
 void IMetaEnumerateDefdMethods(tagCILMETASCOPE *, Dword, int);
@@ -160,7 +152,7 @@ void ShareState(void **out)
     out[0] = &LongTypeIndex;
     out[1] = &g_103fa178.value;
     out[2] = &g_103fa174.value;
-    out[3] = &tls_1a0;
+    out[3] = &tlsContext;
 }
 
 // @ 0x101fdc80 forced 0,1,2,5,6,7,9,11,12,13,15,16,17,18,19,20,4,21,22,23,24,25,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,26,14,10,8,3; frame align on; conv ?MSILRvaToSection@@YIHPAU_IMAGE_SECTION_HEADER@@PAU_IMAGE_NT_HEADERS64@@PAXKPAPAU1@@Z dead=2; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; reg t1108 ecx; reg t1118 edx; reg t1122 edx; prio bytes 70; prio fixup 57; conv ?IMetaEnumerateDefdMethods@@YIXPAUtagCILMETASCOPE@@KH@Z dead=2
@@ -318,13 +310,13 @@ void __fastcall MSILInit(tagMOD *mod, Word *filename, tagSYMBOL **syms, Word cou
     }
 
     TupleType integer(IntegerType, 8);
-    tls_1a0.type = integer.bits;
-    tls_1a0.field_dcc4 = g_103e73cc;
+    tlsContext.pointerType = integer.bits;
+    ((unsigned &)tlsContext.tls_dcc4) = g_103e73cc;
     mod->language = IMetaExtractLanguage(scope);
-    tls_1a0.enumerating = 1;
+    tlsContext.noConsts = 1;
     IMetaEnumerateDefdMethods(scope, entry, count);
     MSILCreateGlobalVars(mod);
-    tls_1a0.enumerating = 0;
+    tlsContext.noConsts = 0;
     CloseHandle(mapping);
     CloseHandle(file);
     *syms = g_103fa164.value;

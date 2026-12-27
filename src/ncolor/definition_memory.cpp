@@ -1,5 +1,6 @@
 // build: ltcg
 #include "tuple.h"
+#include "context.h"
 struct Definition {
     Definition *next;
     unsigned position;
@@ -19,21 +20,12 @@ struct tagSYM {
     char field_2c[0xc];
     unsigned lifetime;
 };
-struct ExtraReg {
-    ExtraReg *next;
+struct tagNCOLPHYSREGAVAILS {
+    tagNCOLPHYSREGAVAILS *next;
     struct tagNCOLTUPRGN *range;
     tagSYM *reg;
 };
-// In a one-file LTCG link the thread offsets are resolved here.
-struct ThreadState {
-    char field_0[0xf640];
-    tagNCOLLIFETIME *lifetimes;
-    char field_f644[0x10];
-    Tuple **instructions;
-    char field_f658[0x84];
-    ExtraReg *extraRegs;
-};
-__declspec(thread) ThreadState tls_0;
+
 tagSYM *NColGetPhysregAssignedAtAppear(unsigned, tagNCOLLIFETIME *);
 
 // As in peeps/storedst.cpp, the link sees that MscIsTupCopy ignores its second argument.
@@ -72,7 +64,7 @@ int NColAllDefsSameMem(tagNCOLLIFETIME *life, Tuple *store)
     Definition *d = life->defs;
     if (d) {
         do {
-            Tuple *t = tls_0.instructions[d->position];
+            Tuple *t = tlsContext.tuples[d->position];
             if (!MscIsTupCopy(t, 0) || t->dst->kind != KIND_REG ||
                 (t->src->kind != 6 && t->src->kind != 2) || t->dst->next ||
                 Tuple::CmpLeafs(t->src, mem)) {
@@ -91,16 +83,16 @@ int NColAllDefsSameMem(tagNCOLLIFETIME *life, Tuple *store)
 // @ 0x100c78d0 forced 0,1,2,3,4,6,7,8,9,10,11,12,13,14,15,5,16,17,18,19,20; speed off; counts entry=10000 fill L3#1=45/55 L5#1=45/55 L7#1=30/70 L10#1=1/99 L13#1=99/1 L16#1=1/99 L16#2=1/99 L21#1=99/1 L21#2=50/50 L21#3=1/99 L21#4=1/99 L24#1=80/20; prio _extra$1 last; prio t282 16; spill _extra$1#2
 int NColRecalcUsesExtraReg(tagNCOLLIFETIME *life, unsigned pos)
 {
-    ExtraReg *extra = tls_0.extraRegs;
+    tagNCOLPHYSREGAVAILS *extra = tlsContext.extraRegs;
     if (!pos)
         pos = life->defs->position;
-    for (Tuple *src = tls_0.instructions[pos]->src; src; src = src->next) {
-        ExtraReg *p = extra;
+    for (Tuple *src = tlsContext.tuples[pos]->src; src; src = src->next) {
+        tagNCOLPHYSREGAVAILS *p = extra;
         if (src->kind != KIND_REG)
             continue;
         tagSYM *reg = src->reg;
         if (!reg) {
-            reg = NColGetPhysregAssignedAtAppear(pos, &tls_0.lifetimes[src->sym->lifetime]);
+            reg = NColGetPhysregAssignedAtAppear(pos, &tlsContext.candidates[src->sym->lifetime]);
             p = extra; // no change of value: the original loads it again after the call
             if (!reg)
                 continue;

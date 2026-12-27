@@ -2,6 +2,7 @@
 // Propagate one variable through the iterated dominance frontier.
 #include "tuple.h"
 #include <intrin.h>
+#include "context.h"
 #pragma intrinsic(_BitScanForward)
 extern "C" void *__cdecl memset(void *, int, unsigned);
 #pragma function(memset)
@@ -88,26 +89,11 @@ struct WorkPool {
     char *spare;
     unsigned spareRemaining;
 };
-// The SSA passes address these fields from the compiler state at TLS + 8.
-struct ThreadState {
-    char field_0[0x1f4];
-    WorkPool work;
-    char field_208[0x448 - 0x208];
-    VectorPools vectors;
-    char field_67c[0x11464 - 0x448 - sizeof(VectorPools)];
-    tagBV *symbols;
-    tagBV *filteredSymbols;
-    char field_1146c[0x114e4 - 0x1146c];
-    tagBLOCK **byNumber;
-    char field_114e8[8];
-    unsigned phiCount;
-};
-extern __declspec(thread) ThreadState tls_8;
 
 // The address is never null; saying so gives the original's lea for it.
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -116,40 +102,40 @@ static __forceinline ThreadState *State()
 static __forceinline SSABLKLIST *NewWorkItem()
 {
     const unsigned bytes = 16;
-    ThreadState *state = State();
-    unsigned space = state->work.spareRemaining;
+    CContext *state = State();
+    unsigned space = ((WorkPool &)state->pools[0x7d]).spareRemaining;
     if (space >= bytes) {
-        char *p = state->work.spare;
-        state->work.spare += bytes;
-        state->work.spareRemaining = space - bytes;
+        char *p = ((WorkPool &)state->pools[0x7d]).spare;
+        ((WorkPool &)state->pools[0x7d]).spare += bytes;
+        ((WorkPool &)state->pools[0x7d]).spareRemaining = space - bytes;
         return (SSABLKLIST *)p;
     }
-    space = state->work.remaining;
+    space = ((WorkPool &)state->pools[0x7d]).remaining;
     if (space >= bytes) {
-        char *p = state->work.cursor;
-        state->work.cursor += bytes;
-        state->work.remaining = space - bytes;
+        char *p = ((WorkPool &)state->pools[0x7d]).cursor;
+        ((WorkPool &)state->pools[0x7d]).cursor += bytes;
+        ((WorkPool &)state->pools[0x7d]).remaining = space - bytes;
         return (SSABLKLIST *)p;
     }
     pool *page = MEMALLO::GetPool();
     char *p;
-    if (state->work.remaining > 4096 - sizeof(pool) - bytes) {
+    if (((WorkPool &)state->pools[0x7d]).remaining > 4096 - sizeof(pool) - bytes) {
         p = (char *)(page + 1);
-        page->next = state->work.pools->next;
-        state->work.pools->next = page;
-        state->work.spareRemaining = page->size - bytes;
+        page->next = ((WorkPool &)state->pools[0x7d]).pools->next;
+        ((WorkPool &)state->pools[0x7d]).pools->next = page;
+        ((WorkPool &)state->pools[0x7d]).spareRemaining = page->size - bytes;
         memset(p, 0, page->size & ~3u);
-        state->work.spare = p + bytes;
+        ((WorkPool &)state->pools[0x7d]).spare = p + bytes;
     } else {
-        page->next = state->work.pools;
-        state->work.spareRemaining = state->work.remaining;
-        state->work.pools = page;
-        state->work.spare = state->work.cursor;
+        page->next = ((WorkPool &)state->pools[0x7d]).pools;
+        ((WorkPool &)state->pools[0x7d]).spareRemaining = ((WorkPool &)state->pools[0x7d]).remaining;
+        ((WorkPool &)state->pools[0x7d]).pools = page;
+        ((WorkPool &)state->pools[0x7d]).spare = ((WorkPool &)state->pools[0x7d]).cursor;
         p = (char *)(page + 1);
-        state->work.cursor = p;
-        state->work.remaining = page->size - bytes;
+        ((WorkPool &)state->pools[0x7d]).cursor = p;
+        ((WorkPool &)state->pools[0x7d]).remaining = page->size - bytes;
         memset(p, 0, page->size & ~3u);
-        state->work.cursor += bytes;
+        ((WorkPool &)state->pools[0x7d]).cursor += bytes;
     }
     return (SSABLKLIST *)p;
 }
@@ -221,19 +207,19 @@ static __forceinline unsigned long SbvNext(tagSBVNEXTPOS *pos)
 static __forceinline tagSBV *AllocateNode(tagBV *bv)
 {
     int pool = bv->pool;
-    tagSBV *node = State()->vectors.first[pool];
+    tagSBV *node = (*(VectorPools *)State()->firstFreeNode).first[pool];
     if (node) {
-        State()->vectors.first[pool] = node->next;
+        (*(VectorPools *)State()->firstFreeNode).first[pool] = node->next;
     } else {
         node = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
         tagSBV *item = node + 1;
         tagSBV *end = node + 9;
-        State()->vectors.first[pool] = item;
+        (*(VectorPools *)State()->firstFreeNode).first[pool] = item;
         while (item < end) {
             item->next = item + 1;
             ++item;
         }
-        State()->vectors.last[pool] = end;
+        (*(VectorPools *)State()->firstFreeNode).last[pool] = end;
         end->next = 0;
     }
     node->next = 0;
@@ -306,7 +292,7 @@ void SsaInsertVirtualDominanceFrontier(tagOPTRENAME *rn, tagBLOCK *b, int kind)
         if (x->df) {
             tagSBVNEXTPOS pos;
             for (unsigned long bit = SbvFirst(x->df, &pos); bit != ~0UL; bit = SbvNext(&pos)) {
-                ThreadState *state = State();
+                CContext *state = State();
                 tagBLOCK *y = state->byNumber[bit];
                 tagBV *set;
                 if (kind == 1)
@@ -335,17 +321,17 @@ void SsaInsertVirtualDominanceFrontier(tagOPTRENAME *rn, tagBLOCK *b, int kind)
                 if (kind == 4 && y->field_98 >= 500 && rn->instruction->opcode == 0x4fc) {
                     tagSYM *sym = rn->instruction->sym;
                     if (!(sym->flags9 & 2)) {
-                        if (!state->symbols) {
-                            state->symbols = NewVector(SymbolPool);
+                        if (!state->activeSymbols) {
+                            state->activeSymbols = NewVector(SymbolPool);
                             state->filteredSymbols = NewVector(SymbolPool);
                         }
-                        SbvSetBit(state->symbols, sym->number);
+                        SbvSetBit(state->activeSymbols, sym->number);
                         if (!(sym->flagsA & 0x80))
                             SbvSetBit(state->filteredSymbols, sym->number);
                     }
                 }
                 SetBit(set, n);
-                ++state->phiCount;
+                ++((unsigned &)state->phiCount);
                 if (y->phiMark != (((b->number | (n << 14)) << 2) | kind)) {
                     SSABLKLIST *node = NewWorkItem();
                     node->block = y;

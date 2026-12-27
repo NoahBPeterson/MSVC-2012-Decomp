@@ -1,4 +1,5 @@
 // What the signed and the unsigned rewrite of a divide by a constant (MsSignedDivide, MsUnsignedDivide) share.
+#include "context.h"
 #pragma once
 
 enum {
@@ -73,15 +74,6 @@ Tuple *MsCreateMulHi(TupleType type, Tuple *dst, Tuple *a, Tuple *b, Tuple *wher
 int MsGenMulShift(Tuple *t);
 Tuple *SzoRetypeLeaf(Tuple *t, TupleType type, int);
 
-// The thread's state from offset 0xe0 on, where the link of one file puts it.
-struct ThreadState {
-    char field_e0[0xdcd8 - 0xe0];
-    int field_dcd8;
-    char field_dcdc[0x123f4 - 0xdcdc];
-    int field_123f4;
-};
-extern __declspec(thread) ThreadState tls_e0;
-
 // EquivType is the body of src/fgopt/equivtype.cpp, CanEnreg a stand-in with the meaning of src/tupleType/canenreg.cpp
 // (it finds the index itself). With them the link sees that the address they are given is not kept, and the type's stack
 // slot is free for another value after the last of these calls.
@@ -104,9 +96,9 @@ __declspec(noinline) int TupleType::CanEnreg() const
 // quotient there over the call, as the original does.
 __declspec(noinline) int MdmPutShorteningConverts()
 {
-    if (tls_e0.field_123f4 != 0)
+    if (tlsContext.managed != 0)
         return 1;
-    return tls_e0.field_dcd8;
+    return tlsContext.putShorteningConverts;
 }
 
 // The link sees that Remove ignores its second argument.

@@ -1,5 +1,6 @@
 // Marks a symbol as used and puts it on the list of those to write out; gives 0 when nothing is to be done.
 #include <intrin.h>
+#include "context.h"
 struct tagSYMBOL;
 struct tagMOD;
 #pragma pack(push, 1)
@@ -40,8 +41,6 @@ public:
     static void AppendToModuleEmitList(tagSYMBOL *sym, tagMOD *mod);
     static int CanAddToEmitList(tagSYMBOL *sym);
 };
-extern __declspec(thread) tagSYMLIST *tls_dbd8;
-extern __declspec(thread) tagSYMLIST *tls_dbdc;
 char *getmem(unsigned, unsigned);
 void consider_initializer(tagSYMBOL *, tagMOD *);
 // Appends the symbol to the thread's list of symbols whose emission is deferred.
@@ -50,12 +49,12 @@ static __forceinline void Defer(tagSYMBOL *sym)
     tagSYMLIST *entry = (tagSYMLIST *)getmem(0, sizeof(tagSYMLIST));
     entry->next = 0;
     entry->sym = sym;
-    if (tls_dbdc)
-        tls_dbdc->next = entry;
-    tls_dbdc = entry;
+    if (tlsContext.lastDeferred)
+        tlsContext.lastDeferred->next = entry;
+    tlsContext.lastDeferred = entry;
     _ReadWriteBarrier();
-    if (!tls_dbd8)
-        tls_dbd8 = entry;
+    if (!tlsContext.firstDeferred)
+        tlsContext.firstDeferred = entry;
 }
 static __forceinline int MarkWasUsed(tagSYMBOL *sym)
 {

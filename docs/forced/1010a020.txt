@@ -18,9 +18,9 @@ counts ?EhStateNumbering@@YIXPAUtagFUNC@@@Z entry=10000000 fill L13#1=10000000/0
 counts ?CalledFunction@@YIPAUtagSYMBOL@@PBVTuple@@@Z entry=10317505 fill @1=10316473 @2=1032 @13=10316440 @14=10 @21=10 @22=0
 counts ??$KindMask@$0BE@@@YIHPBVTuple@@H@Z entry=10316473 fill @1=10316450 @2=23
 counts ??$HasUsedResult@$00@@YI_NPBVTuple@@@Z entry=1864035 fill @1=55921 @2=1808114 @13=526161 @14=1227710
-counts ?RecordCall@@YIXPAVTuple@@PAUThreadState@@H@Z entry=2 fill @3=1 @4=1 @13=0 @14=2 @21=1 @22=1 @5=2 @6=0 @1=1 @2=1
+counts ?RecordCall@@YIXPAVTuple@@PAUCContext@@H@Z entry=2 fill @3=1 @4=1 @13=0 @14=2 @21=1 @22=1 @5=2 @6=0 @1=1 @2=1
 counts ??$HasUsedResult@$01@@YI_NPBVTuple@@@Z entry=4 fill @1=1 @2=3 @13=1 @14=1
-counts ??$IsWvmCompiland@$01@@YI_NPBUThreadState@@@Z entry=2 fill @1=1 @2=1 @5=0 @6=1
+counts ??$IsWvmCompiland@$01@@YI_NPBUCContext@@@Z entry=2 fill @1=1 @2=1 @5=0 @6=1
 counts ??$IsBefore@$00@@YI_NPBVTuple@@0@Z entry=580927 fill @1=580926 @2=1
 counts ??$MarkResults@$00@@YIXPAVTuple@@0@Z entry=580926 fill @9=580924 @10=2 @15=1 @16=1 @25=1319275 @26=3970 @13=1 @14=1323247
 counts ??$KindMask@$0L@@@YIHPBVTuple@@H@Z entry=1323248 fill @1=1323245 @2=3

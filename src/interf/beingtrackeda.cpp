@@ -1,6 +1,7 @@
 // Merge tracked definitions and points-at information for an operand.
 // Preserve the flag only through the supported expression opcodes.
 #include "tuple.h"
+#include "context.h"
 
 struct tagBV {
     tagBV *nextFree;
@@ -31,7 +32,6 @@ struct DEFINFO {
     tagBV *defs;
 };
 enum tagMEMPOOL { DefPool = 9 };
-extern __declspec(thread) tagBV *tls_5c8[];
 tagBV *BvAllocPbv(tagMEMPOOL);
 tagBV *SymReachingDefs(tagSYM *, tagBV *);
 void SbvOr(tagBV *, tagBV *);
@@ -134,8 +134,8 @@ int ProcessOprBeingTrackedAux(Tuple *t, tagBV *bv, DEFINFO *info, int flag, int 
     if (defs) {
         SbvFreeList(defs);
         int bucket = defs->pool;
-        defs->nextFree = tls_5c8[bucket];
-        tls_5c8[bucket] = defs;
+        defs->nextFree = tlsContext.freeVectors[bucket];
+        tlsContext.freeVectors[bucket] = defs;
     }
     return 0;
 }

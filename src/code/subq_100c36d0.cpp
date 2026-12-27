@@ -1,6 +1,7 @@
 // build: /O2 /Oy
 // The last part of an instruction in the x64 code generator (code.obj): its displacement or its immediate.
 #include "accessors.h"
+#include "context.h"
 
 struct tagSYMBOL {
     char field_0[0x18];
@@ -61,22 +62,6 @@ struct tagFUNC {
     unsigned flags_e8;                              // 0xe8
 };
 
-// The compiler's thread state.
-struct ThreadState {
-    char field_0[0xdccc];
-    tagFUNC *func;                                  // 0xdccc
-    char field_dcd0[0xdd24 - 0xdcd0];
-    tagSYMBOL *field_dd24;                          // 0xdd24
-    char field_dd28[0x113f4 - 0xdd28];
-    char *registers;                                // 0x113f4
-    char field_113f8[0x115bc - 0x113f8];
-    char *next;                                     // 0x115bc: where the next byte goes
-    char *start;                                    // 0x115c0: the instruction's first byte
-    int fixups;                                     // 0x115c4
-    unsigned offset;                                // 0x115c8: the instruction's offset in the section
-};
-extern __declspec(thread) ThreadState tls_0;
-
 void code_fixrelative(unsigned long offset, tagSYMBOL *sym);
 void code_fixoffset(unsigned long offset, tagSYMBOL *sym, unsigned short size, unsigned short);
 void code_fixaddr32nb(unsigned long offset, tagSYMBOL *sym, unsigned short size, unsigned short);
@@ -88,13 +73,13 @@ static __forceinline void PutValue(__int64 number, int size)
 {
     switch (size) {
     case 0: return;
-    case 1: *tls_0.next = (char)number; break;
-    case 2: *(short *)tls_0.next = (short)number; break;
-    case 4: *(long *)tls_0.next = (long)number; break;
-    case 8: *(__int64 *)tls_0.next = number; break;
+    case 1: *tlsContext.codeCursor = (char)number; break;
+    case 2: *(short *)tlsContext.codeCursor = (short)number; break;
+    case 4: *(long *)tlsContext.codeCursor = (long)number; break;
+    case 8: *(__int64 *)tlsContext.codeCursor = number; break;
     default: __assume(0);
     }
-    tls_0.next += size;
+    tlsContext.codeCursor += size;
 }
 
 static __forceinline bool FitsByte(int number)
@@ -104,7 +89,7 @@ static __forceinline bool FitsByte(int number)
 
 static __forceinline tagFUNC *Func()
 {
-    ThreadState *state = &tls_0;
+    CContext *state = &tlsContext;
     return state->func;
 }
 
@@ -150,7 +135,7 @@ CHECKED_READ(symbol)
 // @ 0x100c36d0 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,33,34,35,36,86,87,37,38,39,40,41,44,45,46,47,48,49,31,81,82,53,54,93,94,105,96,52,55,56,57,58,59,42,43,64,65,66,60,61,62,63,74,100,75,101,32,67,68,69,79,80,71,103,72,76,50,51,83,88,89,90,91,92,70,97,98,99,84,85,102~,95,77,78/118,104,115,116,117,106,107,108,109,110,111,112,73,113,114,119,120,121,122,123,124,125,126,127,128,129,130,131,132; lines docs/forced/100c36d0.txt
 int immed(unsigned char opcode, Tuple *t, Tuple *u, int size, int extend, int, char trailing)
 {
-    int written = (int)(tls_0.next - tls_0.start);
+    int written = (int)(tlsContext.codeCursor - tlsContext.tls_115c0);
     int op = Read_opcode(u);
     __int64 number = 0;
     int resolved = 0;                               // no relative fixup is needed
@@ -189,7 +174,7 @@ int immed(unsigned char opcode, Tuple *t, Tuple *u, int size, int extend, int, c
             if (!FitsByte(offset) || FitsByte(other))
                 offset = other;
         } else if (!(Func()->flags_e4 & 0x80000) && (Func()->flags_e8 & 0x4000000) &&
-                   !(Func()->field_5c & 1) && base != tls_0.registers + 0x258) {
+                   !(Func()->field_5c & 1) && base != ((char *&)tlsContext.registers) + 0x258) {
             int other = offset - Func()->field_c0;
             if ((offset < -0x80 || offset > 0x7f) && FitsByte(other))
                 offset = other;
@@ -214,7 +199,7 @@ int immed(unsigned char opcode, Tuple *t, Tuple *u, int size, int extend, int, c
         if (symbol->kind == 4) {
             number = 0;
         } else {
-            number = symbol->offset - tls_0.offset - (trailing != 0) - written - size;
+            number = symbol->offset - ((unsigned &)tlsContext.tls_115c8) - (trailing != 0) - written - size;
             symbol = 0;
         }
         break;
@@ -225,7 +210,7 @@ int immed(unsigned char opcode, Tuple *t, Tuple *u, int size, int extend, int, c
         if (symbol->kind == 4 || t->opcode == 0x114) {
             number = 0;
         } else {
-            number = symbol->offset - tls_0.offset - (trailing ? 1 : 0) - written - size;
+            number = symbol->offset - ((unsigned &)tlsContext.tls_115c8) - (trailing ? 1 : 0) - written - size;
             symbol = 0;
         }
         break;
@@ -236,7 +221,7 @@ int immed(unsigned char opcode, Tuple *t, Tuple *u, int size, int extend, int, c
             number = u->displacement;
         } else {
             symbol = 0;
-            number = u->displacement - tls_0.offset - (trailing != 0) - written - size + Offset(Read_symbol(u->base));
+            number = u->displacement - ((unsigned &)tlsContext.tls_115c8) - (trailing != 0) - written - size + Offset(Read_symbol(u->base));
             resolved = 1;
         }
         break;
@@ -249,7 +234,7 @@ int immed(unsigned char opcode, Tuple *t, Tuple *u, int size, int extend, int, c
 
     case 0x502:
         if (!u->base)
-            number = tls_0.offset - tls_0.field_dd24->offset;
+            number = ((unsigned &)tlsContext.tls_115c8) - tlsContext.funcSymbol->offset;
         // and then as for the others
     default:
         number += u->displacement;
@@ -271,10 +256,10 @@ int immed(unsigned char opcode, Tuple *t, Tuple *u, int size, int extend, int, c
         break;
     }
 
-    if (tls_0.fixups) {
+    if (tlsContext.fixups) {
         if (!symbol || IsPlaced(symbol) || size <= 1) {
             if (Read_opcode(u) == 0x502 && !u->base)
-                code_fixoffset(written, tls_0.field_dd24, size, 0);
+                code_fixoffset(written, tlsContext.funcSymbol, size, 0);
             else if (symbol && (symbol->flags & 0x1000) && size == 1)
                 code_fixoffset(written, symbol, size, 0);
         } else {
@@ -310,7 +295,7 @@ int immed(unsigned char opcode, Tuple *t, Tuple *u, int size, int extend, int, c
         shortened = 2;
     }
 
-    if (tls_0.fixups && extend == -1 && size == 1 && ((int)number < -0x80 || (int)number > 0x7f)) {
+    if (tlsContext.fixups && extend == -1 && size == 1 && ((int)number < -0x80 || (int)number > 0x7f)) {
         fatal(0x25b, number > 0x7f ? number - 0x7f : -0x80 - number);
         __assume(0);
     }

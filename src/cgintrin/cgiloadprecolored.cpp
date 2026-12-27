@@ -1,4 +1,5 @@
 // Loads an operand into a temporary that is bound to one machine register.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -38,7 +39,6 @@ public:
 struct tagSYM {
     unsigned char field_0[0x64];
 };
-extern __declspec(thread) tagSYM *tls_113f4;    // the machine registers
 Tuple *LoMakeTmpVarReg(TupleType);
 Tuple *LoForceOprToType(Tuple *, TupleType, Tuple *);
 unsigned long LoMOVorLEA(Tuple *);
@@ -50,6 +50,6 @@ Tuple *CgiLoadPrecolored(unsigned long reg, TupleType type, Tuple *operand, Tupl
         operand = LoForceOprToType(operand, type, t);
     Tuple *result = LoMakeTmpVarReg(type);
     Tuple::MakeUnary(LoMOVorLEA(operand), type, result, operand, Tuple::InsertBefore, t);
-    result->reg = RegGetSubReg(&tls_113f4[reg], (type.bits & 0xfff) * 8, 0);
+    result->reg = RegGetSubReg(&tlsContext.registers[reg], (type.bits & 0xfff) * 8, 0);
     return result;
 }

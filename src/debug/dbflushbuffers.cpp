@@ -1,5 +1,6 @@
 // build: /EHs-c- /GS
 // Writes every buffered debug output to its file and drops the buffers.
+#include "context.h"
 struct _iobuf;
 class LISTER_BUFFER;
 template<int Pool, class T> class UTCPoolAllocator;
@@ -68,8 +69,6 @@ typedef std::_Tree<std::_Tmap_traits<_iobuf *, WideStream, std::less<_iobuf *>, 
 typedef std::_String_const_iterator<std::_String_val<std::_Simple_types<char> > > StringIterator;
 typedef std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<LISTER_BUFFER *> >, std::_Iterator_base0> TreeIterator;
 struct Iterator { Buffers::Node *node; };
-struct ThreadState { char pad_0[0x6ac]; Buffers *buffers; };
-extern __declspec(thread) ThreadState tls_0;
 int DbOutputToFile(_iobuf *, const unsigned short *);
 // Whether two positions differ.
 __forceinline bool Differs(const Iterator &a, const Iterator &b)
@@ -79,7 +78,7 @@ __forceinline bool Differs(const Iterator &a, const Iterator &b)
 // @ 0x101c0430 forced 0,1,2,6,3,4,5,7,8; frame align pad; reg t175 esi
 void dbflushbuffers()
 {
-    Buffers *buffers = tls_0.buffers;
+    Buffers *buffers = ((Buffers *&)tlsContext.streams);
     if (!buffers || !buffers->size)
         return;
     Iterator it = { buffers->head->left };

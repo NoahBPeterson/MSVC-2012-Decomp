@@ -1,3 +1,4 @@
+#include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 // MscExpandRestoreLoc: move a restore location to the common post-dominator of the current ones.
@@ -55,15 +56,13 @@ struct tagFUNC {
 
 struct tagREGSYM { char field_0[0x2c]; int field_2c; char field_30[0x34]; };
 
-extern __declspec(thread) unsigned long tls_dc50;       // number of blocks
-extern __declspec(thread) tagREGSYM *tls_113f4;         // the registers
 extern const unsigned long long BIT_masks[];
 
 void __fastcall FbvSetAll(tagBV *bv, unsigned long bits);
 void __fastcall FbvAnd(tagBV *dst, tagBV *src);
 unsigned char __fastcall FbvTestBit(tagBV *bv, unsigned long bit);
 
-static __forceinline tagREGSYM *RegSym(unsigned long reg) { return &tls_113f4[reg]; }
+static __forceinline tagREGSYM *RegSym(unsigned long reg) { return &((tagREGSYM *&)tlsContext.registers)[reg]; }
 
 // The register's bit in tagBLOCK::spIn. The original computes it again at each use: an if statement gives that for the
 // offset, where the result of ?: would be shared, and the barrier gives it for the load.
@@ -92,7 +91,7 @@ static __forceinline unsigned long HighOffset(unsigned long reg)
 
 static __forceinline unsigned long LoopBit(unsigned long reg, unsigned long hi)
 {
-    return 1u << ((*(tagREGSYM *volatile *)&tls_113f4)[reg].field_2c + hi);
+    return 1u << ((*(tagREGSYM *volatile *)&((tagREGSYM *&)tlsContext.registers))[reg].field_2c + hi);
 }
 
 static __forceinline unsigned long LoopBitOf(unsigned long reg) { return LoopBit(reg, HighOffset(reg)); }
@@ -118,7 +117,7 @@ int __fastcall MscExpandRestoreLoc(tagFUNC *f, tagBV *tmp, tagSHRINKLOC **saves,
     int changed = 0;
     int result = 0;
 
-    FbvSetAll(tmp, tls_dc50);
+    FbvSetAll(tmp, ((unsigned long &)tlsContext.blockCount));
     for (tagSHRINKLOC *p = restores[reg]; p; p = p->next)
         FbvAnd(tmp, (p->block ? p->block : p->edge->target)->postDominators);
     tagBLOCK *b;

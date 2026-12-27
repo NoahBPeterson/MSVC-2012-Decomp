@@ -1,6 +1,7 @@
 // build: ltcg /GS
 // Pairwise data-dependence tests on the references in each alias class.
 #include "vect.h"
+#include "context.h"
 struct tagBLOCK {
     char field_0[0xac];
     Tuple *loop;
@@ -25,14 +26,7 @@ struct tagDDEdge {
     char field_0[0x20];
     int count;
 };
-// The compiler's thread state. Defined here, not extern, so that this file's own link leaves it at offset 0.
-struct ThreadBlock {
-    char field_0[0xf5b8];
-    tagDDEdge *edges;                               // 0xf5b8
-    int field_f5bc;
-    int references;                                 // 0xf5c0
-};
-__declspec(thread) ThreadBlock tls_0;
+
 char *getmem(unsigned, unsigned);
 class DataDependence {
     static bool DD_DetermineCommonLoops(tagDDReference *, tagDDReference *, Tuple **const, int *);
@@ -61,7 +55,7 @@ static __forceinline unsigned char DimensionMask(Subscript *s)
 
 // Start with one group per real dimension. Coefficients that mention
 // the same loop join groups and no longer use the separable test.
-// @ 0x100ed150 forced 0,1,11,12,14,15,2,3,4,5,6,16,17,20,21,27,28,22,23,24,18,19,7,8,9,10,13,25,26/29,30,31,32; counts entry=1000 fill L7#2=1/9 L32#1=1/99; speed off; reg _bit$1 ebx; reg _i$1 esi; prio _first$1 16; slot tv493 -12; slot _y$2$3847 -8; order 2 2 < 1
+// @ 0x100ed150 forced 0,1,11,12,14,15,2,3,4,5,6,16,17,20,21,27,28,22,23,24,18,19,7,8,9,10,13,25,26/29,30,31,32; counts entry=1000 fill L7#2=1/9 L32#1=1/99; speed off; reg _bit$1 ebx; reg _i$1 esi; prio _first$1 16; slot tv493 -12; slot _y$2$5060 -8; order 2 2 < 1
 int DataDependence::DD_PartitionSubscripts(unsigned char *const groups, tagDDReference *a,
                                           tagDDReference *b, int depth, Tuple **const)
 {
@@ -194,7 +188,7 @@ void DataDependence::DD_TestAndAddEdges(tagDDReference *a, tagDDReference *b, Tu
     DD_CreateReferencePairEdges2(a, b, depth, loops, list, loop, dimension);
 }
 
-// @ 0x100ec9f0 forced 0,1,2,3,4,5,10,6,7,8,9,11,12,13,14,20,23,24,25,26,27,28,29,30,16,17,18,19,22,15,31,32,21; frame align pad; counts entry=1000 fill L29#1=1/999 L29#2=1/999 L29#3=999/1; speed off; slot _scratch$1$3891 -8; slot _fallback$1$3894 -12; slot tv387 -16; order 0 8 < 6
+// @ 0x100ec9f0 forced 0,1,2,3,4,5,10,6,7,8,9,11,12,13,14,20,23,24,25,26,27,28,29,30,16,17,18,19,22,15,31,32,21; frame align pad; counts entry=1000 fill L29#1=1/999 L29#2=1/999 L29#3=999/1; speed off; slot _scratch$1$5104 -8; slot _fallback$1$5107 -12; slot tv387 -16; order 0 8 < 6
 void DataDependence::DD_TestReferences(tagFUNC *, Tuple *loop, bool *failed)
 {
     AliasClass *table = (AliasClass *)((VectInfo *)loop->field_3c)->field_a4;
@@ -220,7 +214,7 @@ void DataDependence::DD_TestReferences(tagFUNC *, Tuple *loop, bool *failed)
                     past = true;
                     continue;
                 }
-                if (tls_0.edges->count > 10 * tls_0.references || tls_0.edges->count > 2048) {
+                if (tlsContext.tls_f5b8->count > 10 * ((int &)tlsContext.tls_f5c0) || tlsContext.tls_f5b8->count > 2048) {
                     *failed = true;
                     return;
                 }

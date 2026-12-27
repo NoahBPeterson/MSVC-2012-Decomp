@@ -1,5 +1,6 @@
 // misc.obj: whether a symbol can skip a global refetch.
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYMBOL {
     char field_0[0x3f];
@@ -12,11 +13,10 @@ struct tagSYM {
     char field_9[3];
     tagSYM *field_c;        // 0x0c
 };
-struct ModuleOptions {
+struct tagMOD {
     char field_0[0x398];
     unsigned flags;         // 0x398
 };
-extern __declspec(thread) ModuleOptions *tls_850;
 
 #pragma warning(disable: 4483)
 extern "C" tagSYMBOL *__cdecl __identifier("??B?$SingletonPtr@PAUtagSYMBOL@@$E?global_symtab_lock@@3PAVrwlock@@AVInitSSEConstantAbsDoubleMask@@@@QAEPAUtagSYMBOL@@XZ")();
@@ -44,7 +44,7 @@ __forceinline tagSYMBOL *NegDoubleMask256() { return __identifier("??B?$Singleto
 // @ 0x101a7d20 forced 0,16,17/1,2,3,5,6,7,8,9,10,11,12,13,14,15,4; frame align on
 unsigned char __fastcall MscAvoidGlobalRefetchingSym(tagSYM *sym)
 {
-    if (!(tls_850->flags & 0x4000))
+    if (!(tlsContext.module->flags & 0x4000))
         return 0;
     if (sym->kind != 7)
         return 0;

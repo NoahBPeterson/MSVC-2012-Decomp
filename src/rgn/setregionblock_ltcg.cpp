@@ -3,12 +3,11 @@
 // the walk keeps the tuple in ecx over the call; the body below is the real set_region (tupleGetSet/region.cpp,
 // 0x1004d720), which does the same.
 #include "tuple.h"
-
-extern __declspec(thread) int tls_123f4;
+#include "context.h"
 
 __declspec(noinline) void Tuple::set_region(tagREGION *region)
 {
-    block = (tagBLOCK *)(tls_123f4 ? 0 : region);
+    block = (tagBLOCK *)(tlsContext.managed ? 0 : region);
 }
 
 struct RgnList { char pad[4]; Tuple *head; };

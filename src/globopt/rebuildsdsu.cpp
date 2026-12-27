@@ -1,4 +1,5 @@
 // Rebuild the static/dynamic summary used by the global optimiser after restoring WVM state.
+#include "context.h"
 struct tagFUNC;
 struct tagBLOCK;
 struct tagBV;
@@ -19,21 +20,17 @@ void __fastcall GdfLiveVariableAnalysis(tagBLOCK *first, tagBLOCK *last);
 void __fastcall GdfBuildSdsu(tagFUNC *fn, tagBLOCK *first, tagBLOCK *last);
 void __fastcall SbvFree(tagBV *bv);
 
-extern __declspec(thread) tagBV *tls_dd74;
-extern __declspec(thread) unsigned char tls_de62;
-extern __declspec(thread) unsigned char tls_de61;
-
 // @ 0x1009b970 exact
 void __fastcall GoptRebuildSdsu(tagFUNC *fn)
 {
     tagFLOWGRAPH *g = fn->graph;
-    tls_de62 = 0;
+    tlsContext.skipFour = 0;
     // The original build dropped this callee's dead pool argument, leaving fn in ecx; passing the live
     // value here reproduces that register state without an extra instruction.
-    tls_dd74 = GdfCalcUserNonEquivBaseSyms((tagMEMPOOL)(unsigned)fn);
+    tlsContext.tls_dd74 = GdfCalcUserNonEquivBaseSyms((tagMEMPOOL)(unsigned)fn);
     GdfWvmRestoreSdsu(fn);
     GdfLiveVariableAnalysis(g->first, g->last);
     GdfBuildSdsu(fn, g->first, g->last);
-    SbvFree(tls_dd74);
-    tls_de61 = 1;
+    SbvFree(tlsContext.tls_dd74);
+    tlsContext.tls_de61 = 1;
 }

@@ -1,5 +1,6 @@
 // build: ltcg /Zc:wchar_t-
 // The scan of the instructions that stay in a partially inlined function (ptinl.obj).
+#include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -13,16 +14,6 @@ public:
     __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
     unsigned short Size() const { return bits & 0xfff; }
 };
-
-struct ThreadState {
-    char field_0[0xdd28];
-    int fromInlining;                               // 0xdd28
-};
-struct ThreadBlock {
-    int field_0[2];
-    ThreadState state;                              // 0x08
-};
-__declspec(thread) ThreadBlock tls_0;
 
 struct tagCALL {
     tagCALL *next;                                  // 0x00
@@ -120,9 +111,9 @@ void RdrSetXmmFlagsFromTuple(tagFUNC *, Tuple *);
 void WpaBUProcessUses(tagFUNC *, Tuple *, WPA_PHASE, int);
 unsigned SSGetIsWpaNoRestrict(tagSYMBOL *);
 
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -191,13 +182,13 @@ void PtInlProcessInstr(tagFUNC *func, Tuple *t, tagBV *parameters, tagBV *locals
         }
         break;
     case 0x57a:
-        if (State()->fromInlining) {
+        if (State()->compilingInlinee) {
             Tuple::Remove(t, 0);
             return;
         }
         break;
     case 0x57b:
-        if (State()->fromInlining)
+        if (State()->compilingInlinee)
             assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\ptinl.c", 0xb4c);
         break;
     case 0x583:
@@ -205,7 +196,7 @@ void PtInlProcessInstr(tagFUNC *func, Tuple *t, tagBV *parameters, tagBV *locals
         break;
     }
 
-    if (t->kind == 0xe && State()->fromInlining && InlIsNormalCall(t)) {
+    if (t->kind == 0xe && State()->compilingInlinee && InlIsNormalCall(t)) {
         tagCALLGRAPHNODE *callee = GetCandidateEntry(t)->node;
         for (tagCALL *call = func->symbol->node->calls; call; call = call->next)
             if (call->callee == callee) {

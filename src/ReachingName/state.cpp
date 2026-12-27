@@ -1,5 +1,6 @@
 // Naming-state updates for reaching definitions.
 #include "fleet/reachingname_s070.h"
+#include "context.h"
 
 // A node in the PAS list returned by ItfGetPas.
 struct TagPasNode {
@@ -198,11 +199,6 @@ struct DefinitionRegister {
     char field_10[0x54];
 };
 // The compiler's per-thread state; it starts 8 bytes into the thread's block.
-struct RegisterState {
-    char pad_0[0x113ec];
-    DefinitionRegister *registers;              // +0x113ec
-};
-extern __declspec(thread) RegisterState tls_8;
 // The three PAS walks below call the unsigned-int overload in the public symbols.
 tagPAS *__fastcall ItfGetPas(unsigned);
 
@@ -325,9 +321,9 @@ void ReachingName::ReachingNameAnalyzer::GetGenKillSet(tagBV *gen, tagBV *kill, 
         tagSBVNEXTPOS pos;
         unsigned long key = SbvNextEx((tagBV *)t->field_24, &pos);
         while (key != ~0ul) {
-            RegisterState *state = &tls_8;
+            CContext *state = &tlsContext;
             __assume(state != 0);
-            tagBV *bv = state->registers[key].base->definitions;
+            tagBV *bv = ((DefinitionRegister *&)state->registers)[key].base->definitions;
             if (bv)
                 SbvOr(kill, bv);
             key = SbvNextEx(0, &pos);

@@ -2,6 +2,7 @@
 // ItfFuncInterf2 (interf.obj): walks a function's code once more after ItfSummarizeFuncInterf and records for its
 // callers which globals it writes and reads, directly or through what it calls, and whether it always returns.
 #include "accessors.h"
+#include "context.h"
 
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
@@ -180,25 +181,6 @@ struct ModuleState {
     char field_0[0x38];
     int field_38;                   // 0x38
 };
-struct ThreadState {
-    char field_0[0xdcb0];
-    int fileLine;                   // 0xdcb0: the current line, from the start of the file
-    char field_dcb4[8];
-    int line;                       // 0xdcbc: from the start of the function
-    char field_dcc0[0xdd00 - 0xdcc0];
-    int field_dd00;
-    char field_dd04[0xebcc - 0xdd04];
-    int field_ebcc;
-    char field_ebd0[0xec34 - 0xebd0];
-    ModuleState *field_ec34;
-    char field_ec38[0xecd0 - 0xec38];
-    tagBV **paramPas;               // 0xecd0: what each parameter leads to
-    int paramCount;                 // 0xecd4
-    char field_ecd8[0x1073c - 0xecd8];
-    int field_1073c;
-};
-// Defined here, not extern: the linked image then has it at offset 0, as the original has.
-__declspec(thread) ThreadState tls_0;
 
 char *getmem(unsigned, unsigned);
 tagBV *BvAllocPbv(tagMEMPOOL);
@@ -233,7 +215,7 @@ extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 // code in bottomup.cpp only sets the bit.
 __declspec(noinline) bool BottomUpInformation::CanWriteRealValue()
 {
-    return CGnodes.value != 0 && tls_0.field_dd00 == 0;
+    return CGnodes.value != 0 && tlsContext.tls_dd00 == 0;
 }
 __declspec(noinline) void BottomUpInformation::set_ipNoGlobalStateMods(bool value)
 {
@@ -371,14 +353,14 @@ static __forceinline BottomUpInformation *Info(tagSYMBOL *symbol)
 // after it, and loads nothing before it.
 static __forceinline void SetLine(int line)
 {
-    tls_0.line = line;
+    tlsContext.line = line;
     _ReadWriteBarrier();
 }
 
 // Whether a callee's use of this global can be left out of what blocks an optimisation of the caller.
 static __forceinline bool IsSafeGlobal(tagSYMBOL *symbol)
 {
-    return !(symbol->flags & 0x2000) && tls_0.field_ec34->field_38 != 0;
+    return !(symbol->flags & 0x2000) && ((ModuleState *)tlsContext.tls_ec34)->field_38 != 0;
 }
 
 // Whether control may stay at this instruction for ever: a jump to the label right before it, or a call that does.
@@ -407,7 +389,7 @@ static __forceinline bool IsInfiniteLoop(Tuple *t)
 void ItfFuncInterf2(tagFUNC *func)
 {
     int infinite = 0;
-    if (!tls_0.field_ebcc)
+    if (!tlsContext.tls_ebcc)
         return;
     int willReturn = 1;                                 // unless one of three flags is set, each with a test of its own
     if ((func->flags & 0x4000000) || (func->flags & 0x800000) || (func->flags & 0x200000)) {
@@ -441,7 +423,7 @@ void ItfFuncInterf2(tagFUNC *func)
             continue;
         SetLine(t->line);
         if (LineOf(t))
-            tls_0.fileLine = LineOf(t) + func->baseLine;
+            tlsContext.sourceLine = LineOf(t) + func->baseLine;
         if (t->opcode == 0x58d) {
             do
                 t = t->next;
@@ -458,7 +440,7 @@ void ItfFuncInterf2(tagFUNC *func)
 
         if (Read_kind(t) == 0xe) {
             callee = Tuple::GetCallFeSym(t);
-            if (callee == symbol || (tls_0.field_1073c == 1 && callee && callee == symbol->field_aa)) {
+            if (callee == symbol || (tlsContext.profileMode == 1 && callee && callee == symbol->field_aa)) {
                 RecursiveCall *call = (RecursiveCall *)getmem(MEMPOOL_LOCAL, sizeof(RecursiveCall));
                 call->call = t;
                 call->next = calls;
@@ -508,7 +490,7 @@ void ItfFuncInterf2(tagFUNC *func)
                 otherIntrinsics = 1;
         }
 
-        if (tls_0.field_1073c == 1 && willReturn) {
+        if (tlsContext.profileMode == 1 && willReturn) {
             if (t->kind == 0xe) {
                 if (!callee || !HasSummary(callee) || !Info(callee)->get_ipPogoWillReturn())
                     willReturn = 0;
@@ -637,7 +619,7 @@ void ItfFuncInterf2(tagFUNC *func)
             infinite = IsInfiniteLoop(t);
     }
 
-    if (tls_0.field_1073c == 1 && willReturn)
+    if (tlsContext.profileMode == 1 && willReturn)
         Info(symbol)->set_ipPogoWillReturn(true);
     if (infinite)
         Info(symbol)->set_hasInfiniteLoop(true);
@@ -668,20 +650,20 @@ void ItfFuncInterf2(tagFUNC *func)
         tagBV *params = Info(symbol)->get_ipKillDerefParamsBv();
         tagSBVNEXTPOS pos;
         for (unsigned long i = SbvNextEx(params, &pos); i != (unsigned long)-1; i = SbvNextEx(0, &pos))
-            if (!SbvAnyCommon(tls_0.paramPas[i], killPas))
+            if (!SbvAnyCommon(tlsContext.paramPas[i], killPas))
                 SbvClrBit(params, i);
     }
     if (!unknownRefs && !globalRefs) {
         tagBV *params = Info(symbol)->get_ipRefDerefParamsBv();
         tagSBVNEXTPOS pos;
         for (unsigned long i = SbvNextEx(params, &pos); i != (unsigned long)-1; i = SbvNextEx(0, &pos))
-            if (!SbvAnyCommon(tls_0.paramPas[i], refPas))
+            if (!SbvAnyCommon(tlsContext.paramPas[i], refPas))
                 SbvClrBit(params, i);
     }
     SbvFree(killPas);
     SbvFree(refPas);
-    for (int i = 0; i < tls_0.paramCount; ++i)
-        SbvFree(tls_0.paramPas[i]);
+    for (int i = 0; i < tlsContext.paramCount; ++i)
+        SbvFree(tlsContext.paramPas[i]);
 
     // Nothing is written, or read: the calls of the function by itself need no sets of locations for that.
     if (!unknownKills && !globalMods && !killTree && !Info(symbol)->get_ipKillDerefParamsBv()->first && !safeKillTree) {

@@ -2,6 +2,7 @@
 // GSShadowPtrParams from gs.obj: copies the pointer parameters that an overrun could reach to protected locals.
 #include "tuple.h"
 #include "bottomup.h"
+#include "context.h"
 
 struct ShadowSym;
 #pragma pack(push, 1)
@@ -31,7 +32,7 @@ struct SymbolChunk {
     int field_8;
     tagSYM symbols[1];              // 0x0c
 };
-struct SymbolPool {
+struct tagBESYMTAB {
     char field_0[0x10];
     SymbolChunk *chunks;            // 0x10
 };
@@ -46,17 +47,6 @@ struct tagFUNC {
     unsigned field_e4_1 : 31;
 };
 struct tagMOD { char field_0[0x396]; unsigned char flags; };
-struct ThreadState {
-    char field_0[0x850];
-    tagMOD *module;                 // 0x850
-    char field_854[0xdca0 - 0x854];
-    unsigned ptrType;               // 0xdca0, the bits of a TupleType
-    char field_dca4[0xdcf4 - 0xdca4];
-    int optimizing;                 // 0xdcf4
-    char field_dcf8[0x11534 - 0xdcf8];
-    SymbolPool *symbols;            // 0x11534
-};
-__declspec(thread) ThreadState tls_0;
 
 class ValidateNoWorkerWrite {};
 template<class T, class Policy> class AccessControlled { public: T value; };
@@ -98,16 +88,16 @@ void GSShadowPtrParams(tagFUNC *func)
 {
     int lastIsSpecial = func->symbol->flags & 0x40;
     func->madeCopy = 0;
-    if (!tls_0.optimizing || FWvmSafe.value)
+    if (!tlsContext.optimizing || FWvmSafe.value)
         return;
-    for (SymbolChunk *chunk = tls_0.symbols->chunks; chunk; chunk = chunk->next) {
+    for (SymbolChunk *chunk = tlsContext.symtab->chunks; chunk; chunk = chunk->next) {
         for (tagSYM *sym = chunk->symbols; sym < chunk->end; ++sym) {
             if (sym->kind != 0x10 && (sym->field_b & 0x20))
                 sym->flags |= 8;
         }
     }
     LoRecordGSShadowFormalParams(func);
-    if (!(tls_0.module->flags & 1) || !GSIsPtrParamCandidateFunction(func))
+    if (!(tlsContext.module->flags & 1) || !GSIsPtrParamCandidateFunction(func))
         return;
 
     Tuple *entry = Tuple::FindNext(func->graph->first->first, 0x17);
@@ -133,7 +123,7 @@ void GSShadowPtrParams(tagFUNC *func)
     if (func->hiddenParam && SSGetBESym(func->hiddenParam) &&
         SSGetBESym(func->hiddenParam)->equiv->vulnerable) {
         tagSYM *var = SymMakeUserVar(func->hiddenParam);
-        Tuple *leaf = Tuple::MakeSym(0x4fc, *(TupleType *)&tls_0.ptrType, var);
+        Tuple *leaf = Tuple::MakeSym(0x4fc, *(TupleType *)&tlsContext.pointerType, var);
         GSMakeProtectedCopy(func, entry, var, leaf, where, &copies);
     }
     if (func->madeCopy) {

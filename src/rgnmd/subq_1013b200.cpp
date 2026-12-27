@@ -3,6 +3,7 @@
 // of its catch handlers.
 #include <malloc.h>
 #include <stdlib.h>
+#include "context.h"
 struct tagSYMBOL;
 struct tagSYMTAB { int field_0; };
 struct tagFUNC;
@@ -108,17 +109,6 @@ long log2(unsigned long);
 int __cdecl RgnMdTrySortInvertedNesting(const void *, const void *);
 tagSYMBOL *putsym(tagSYMTAB *, tagSYMBOL *, PutSymFlags);
 
-struct EmitState {
-    char field_0[0xdcc8];
-    tagFUNC *func;              // 0xdcc8
-    char field_dccc[0xf6fc - 0xdccc];
-    tagSYMTAB *symtab;          // 0xf6fc
-    char field_f700[0x113ec - 0xf700];
-    RegisterSymbol *registers;  // 0x113ec
-};
-struct ThreadState { int field_0[2]; EmitState state; };
-// Defined here, so that the link puts it at the start of the thread block.
-__declspec(thread) ThreadState tls_0;
 
 // Appends a four-byte integer to a list of initialisers and steps to the place of the next one.
 #define APPEND_INT(where, number) \
@@ -141,9 +131,9 @@ static __forceinline unsigned char Log2(unsigned n)
 
 static __forceinline tagSYMTAB *DeferredTable()
 {
-    EmitState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->symtab;
+    return state->funcSymtab;
 }
 
 // It stands here because the original moves the call out of the loop, knowing that it has no effects.
@@ -161,10 +151,10 @@ unsigned char AlignmentOf(tagSYMBOL *sym)
     return (unsigned char)log2(sym->size);
 }
 
-#define SymbolTable() (SymbolEmission::DeferSymbolEmission.value ? &Symtab0 : tls_0.state.symtab)
+#define SymbolTable() (SymbolEmission::DeferSymbolEmission.value ? &Symtab0 : tlsContext.funcSymtab)
 
 // count is the number of try blocks in the table.
-// @ 0x1013b200 forced speed off; counts entry=1000 L6#2=1/9 L12#1=0/1 L25#1=0/1 L39#1=9/1 L44#1=9/1 L45#1=0/1 L58#1=9/1 L65#1=0/1 L74#1=0/1 fill; reg _i$1#2 ecx; reg t910#1 ecx; prio t826 last; reg t927#4 ecx
+// @ 0x1013b200 forced speed off; counts entry=1000 L6#2=1/9 L12#1=0/1 L25#1=0/1 L39#1=9/1 L44#1=9/1 L45#1=0/1 L58#1=9/1 L65#1=0/1 L74#1=0/1 fill; reg _i$1#2 ecx; reg t878#1 ecx; prio t794 last; reg t895#4 ecx
 tagSYMBOL *RgnMdMakeTryBlockMap(tagSTATETABLE *table, int count, tagFUNC *func)
 {
     tagREGION **tries = (tagREGION **)_alloca(count * sizeof(tagREGION *));
@@ -190,10 +180,10 @@ tagSYMBOL *RgnMdMakeTryBlockMap(tagSTATETABLE *table, int count, tagFUNC *func)
         tagREGION *region = tries[i];
         bool defer = SymbolEmission::DeferSymbolEmission.value;
         tagMEMPOOL pool = defer ? POOL_4 : POOL_0;
-        tagSYMTAB *symtab = defer ? &Symtab0 : tls_0.state.symtab;
+        tagSYMTAB *symtab = defer ? &Symtab0 : tlsContext.funcSymtab;
         tagSYMBOL *handlers = newnametabwithname(0, symtab, 6, region->handlerCount * 0x14, 4, pool, 4, 0x80, 0, 0);
         SsrChangeAlignment(handlers, (unsigned char)log2(4));
-        handlers->section = tls_0.state.func->symbol->info->section;
+        handlers->section = tlsContext.tls_dcd0->symbol->info->section;
         SymbolEmission::AssociateInitSymbol(handlers);
         i++;
         RgnMdMakeSymName(handlers, "handlerMap", func->symbol->name, i);
@@ -215,7 +205,7 @@ tagSYMBOL *RgnMdMakeTryBlockMap(tagSTATETABLE *table, int count, tagFUNC *func)
                 } else {
                     unsigned base = func->region->frameBase;
                     if (func->flags & 0x4000000)
-                        base = func->frameRegister != &tls_0.state.registers[6] ? base : 0;
+                        base = func->frameRegister != &((RegisterSymbol * &)tlsContext.registers)[6] ? base : 0;
                     APPEND_INT(at, handler->catchObject->frameOffset + base);
                 }
             } else {

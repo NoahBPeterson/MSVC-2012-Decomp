@@ -1,5 +1,6 @@
 // Target-specific scheduling: functional units, issue ports and throughput.
 #include "dag.h"
+#include "context.h"
 
 class Tuple {
 public:
@@ -18,16 +19,11 @@ public:
     int field_24;
 };
 
-extern __declspec(thread) short tls_11c00[0x4f5 * 6];
-extern __declspec(thread) unsigned char tls_11cb4;
-extern __declspec(thread) unsigned char tls_850;
-extern int tls_index;
-
 // Is a functional unit available at the current cycle?
 // @ 0x10253ca0 exact
 int SchmdFuncUnitAvailable(int unit)
 {
-    short *p = &tls_11c00[unit * 6];
+    short *p = &((short *)tlsContext.functionalUnits)[unit * 6];
     return *(int *)(p + 4) < p[0];
 }
 

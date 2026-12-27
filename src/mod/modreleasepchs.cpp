@@ -1,4 +1,5 @@
 // Closes and frees every precompiled header, then drops the mapped files that are not kept for code generation.
+#include "context.h"
 #pragma pack(push, 1)
 struct tagMOD;
 struct tagGLOBALREF;
@@ -52,7 +53,6 @@ struct tagMOD {
     unsigned flags398;              // 0x398
     char field_39c[0x3b0 - 0x39c];
 };
-extern __declspec(thread) tagMOD *tls_850;
 #include <stdlib.h>
 struct tagILMAP { int field_0, field_4, field_8; };
 struct tagPCHFILELIST {

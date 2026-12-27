@@ -3,6 +3,7 @@
 // candidate limit (50), overlay locals whose live ranges never meet and hand the groups back.
 // Shape and algorithm from the 2005 reference source (MSVC-2005-Decomp c2/mdmiscw.c);
 // the offsets are read from this binary's disassembly.
+#include "context.h"
 struct tagSYM;
 struct tagFUNC;
 struct tagWVMOVERLAY;
@@ -54,11 +55,6 @@ struct tagFUNC {
 struct tagWVMOVERLAY {
     tagWVMOVERLAY *next;
 };
-struct InlineState {
-    char field_0[0xdcec];
-    int field_dcec;                           // globopt flag
-};
-extern __declspec(thread) InlineState tls_8;
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
@@ -72,9 +68,9 @@ tagSYM *__fastcall WvmReinsertRegCandidates(tagSYM *, tagWVMOVERLAY *);
 tagSYM *__fastcall WvmStackPack(tagFUNC *f, tagSYM *locals, tagWVMOVERLAY **overlays)
 {
     *overlays = 0;
-    InlineState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    if (state->field_dcec == 0)
+    if (state->optimizing == 0)
         return locals;
     if (FWvmSafe.value == 0 && (f->flags & 0x4a00800) == 0) {
         int ngroups = 0;

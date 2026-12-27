@@ -1,4 +1,5 @@
 // The ready list: nodes whose dependencies are all resolved, kept ordered by priority.
+#include "context.h"
 struct tagDAGNODE {
     int field_0;
     int field_4;
@@ -18,27 +19,19 @@ struct tagDAGNODE {
     unsigned short field_3a; // 0x3a
 };
 
-// The ready-list state is one TLS record: head at +0, tail at +4, count at +8.
-struct ReadyListState {
-    tagDAGNODE *head;   // tls_11420
-    tagDAGNODE *tail;   // tls_11424
-    int count;          // tls_11428
-};
-extern __declspec(thread) ReadyListState tls_11420;
-
 // Take a node off the ready list, stitching its neighbours together.
 // Reading the links in their branches lets c2 keep the node in esi and use
 // ecx to stitch the neighbours together without register overrides.
 // @ 0x100e5e40 forced 0,1,3,4,6,5,2
 void SchRemoveFromReadyList(tagDAGNODE *node)
 {
-    --tls_11420.count;
-    if (tls_11420.head == node)
-        tls_11420.head = node->next;
+    --tlsContext.readyCount;
+    if (tlsContext.readyHead == node)
+        tlsContext.readyHead = node->next;
     else
         node->prev->next = node->next;
-    if (tls_11420.tail == node)
-        tls_11420.tail = node->prev;
+    if (tlsContext.readyTail == node)
+        tlsContext.readyTail = node->prev;
     else
         node->next->prev = node->prev;
     node->next = 0;
@@ -49,11 +42,11 @@ void SchRemoveFromReadyList(tagDAGNODE *node)
 // @ 0x100e5ea0 forced 0,1,2,3,4,6,7,8,10,11,12,13,5~,9
 void SchAddToReadyList(tagDAGNODE *node)
 {
-    ++tls_11420.count;
-    tagDAGNODE *cur = tls_11420.head;
+    ++tlsContext.readyCount;
+    tagDAGNODE *cur = tlsContext.readyHead;
     if (!cur) {
-        tls_11420.tail = node;
-        tls_11420.head = node;
+        tlsContext.readyTail = node;
+        tlsContext.readyHead = node;
         node->next = 0;
         node->prev = 0;
         return;
@@ -68,9 +61,9 @@ void SchAddToReadyList(tagDAGNODE *node)
         cur = cur->next;
     } while (cur);
     if (!ins) {
-        tls_11420.tail->next = node;
-        node->prev = tls_11420.tail;
-        tls_11420.tail = node;
+        tlsContext.readyTail->next = node;
+        node->prev = tlsContext.readyTail;
+        tlsContext.readyTail = node;
         node->next = 0;
         return;
     }
@@ -79,6 +72,6 @@ void SchAddToReadyList(tagDAGNODE *node)
     if (ins->prev)
         ins->prev->next = node;
     else
-        tls_11420.head = node;
+        tlsContext.readyHead = node;
     ins->prev = node;
 }

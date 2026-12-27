@@ -4,6 +4,7 @@
 #include <map>
 #include <intrin.h>
 #include "pool.h"
+#include "context.h"
 
 struct tagFUNC;
 struct tagLOOP;
@@ -173,23 +174,7 @@ template<> __declspec(noinline) CopyTree::iterator CopyTree::find(const int &key
     return place == end() || key < place->first ? end() : place;
 }
 
-struct ModuleInfo { char field_0[0x398]; unsigned flags; };
-
-// The compiler's thread-local state. The link of this file places its variables in the order of their names, and the $
-// puts this one first, at offset 0, so that the offsets of its members are the original's.
-struct ThreadState {
-    char field_0[0x850];
-    ModuleInfo *module;                 // 0x850
-    char field_854[0xdd08 - 0x854];
-    int favorSpeed;                     // 0xdd08
-    char field_dd0c[0xf5b0 - 0xdd0c];
-    VectorizerDiagnosticManager *diagnostics;   // 0xf5b0
-    char field_f5b4[0x10];
-    CopyMap *copies;                    // 0xf5c4
-    char field_f5c8[8];
-    tagBV *invariants;                  // 0xf5d0: the SSA definitions that do not change in the loop
-};
-extern __declspec(thread) ThreadState $_tls_0;
+struct tagMOD { char field_0[0x398]; unsigned flags; };
 
 extern TupleType g_103f38ac, g_103f38b0, g_103f38b4;    // vector types
 extern TupleType g_103f38b8;                            // no type yet
@@ -342,7 +327,7 @@ static __forceinline bool IsInductionUse(Tuple *leaf, Tuple *loop, DoLoop *curre
     return PrevOf(leaf) == InfoOf(PrevOf(PrevOf(leaf)))->iv && InfoOf(loop)->iv == PrevOf(leaf);
 }
 
-static __forceinline CopyMap *Copies() { return *(CopyMap *volatile *)&$_tls_0.copies; }
+static __forceinline CopyMap *Copies() { return *(CopyMap *volatile *)&((CopyMap *&)tlsContext.tls_f5c4); }
 
 static __forceinline bool IsSource(Tuple *t, Tuple *leaf)
 {
@@ -355,12 +340,12 @@ static __forceinline bool IsSource(Tuple *t, Tuple *leaf)
 
 static __forceinline bool IsInvariantDef(Tuple *def)
 {
-    return def->ssaBits >> 2 && SbvTestBit($_tls_0.invariants, def->ssaBits >> 2);
+    return def->ssaBits >> 2 && SbvTestBit(tlsContext.tls_f5d0, def->ssaBits >> 2);
 }
 
 #define FAIL(why, number)                                                                                                   \
     do {                                                                                                                    \
-        $_tls_0.diagnostics->QueueReason(loop, why, number);                                                                \
+        tlsContext.diagnostics->QueueReason(loop, why, number);                                                                \
         return false;                                                                                                       \
     } while (0)
 
@@ -371,7 +356,7 @@ bool __fastcall sub_101e8af0(tagFUNC *, Tuple *loop, int width, ISA_AVAILABILITY
     bool hasComputation = false;
     if (!loop)
         return false;
-    if (!$_tls_0.favorSpeed)
+    if (!tlsContext.favorSpeed)
         FAIL(WHY_SIZE, 1404);
 
     TupleType elementType = g_103f38b8;
@@ -400,7 +385,7 @@ bool __fastcall sub_101e8af0(tagFUNC *, Tuple *loop, int width, ISA_AVAILABILITY
                 if (t->opcode == 0x512 && IsSym(t->dst) && SymOf(t->dst)->def) {
                     int number = t->dst->sym->number;
                     CopyMap::iterator none = Copies()->end();
-                    if ($_tls_0.copies->find(number) != none)
+                    if (((CopyMap *)tlsContext.tls_f5c4)->find(number) != none)
                         continue;
                 }
                 MemoryReference *memory = t->memory;
@@ -473,7 +458,7 @@ bool __fastcall sub_101e8af0(tagFUNC *, Tuple *loop, int width, ISA_AVAILABILITY
                 Tuple *amount = t->src->next;
                 unsigned char kind = amount->kind;
                 bool invariant = kind == KIND_SYM && PrevOf(amount) && PrevOf(amount)->ssaBits & ~3
-                    && SbvTestBit($_tls_0.invariants, SsaNumberOf(PrevOf(amount)))
+                    && SbvTestBit(tlsContext.tls_f5d0, SsaNumberOf(PrevOf(amount)))
                     && (KindOf(PrevOf(PrevOf(amount))) == KIND_ENTRY || PrevOf(PrevOf(amount))->statement->loop != loop);
                 if (!KindMask(kind, 0x180) && !invariant)
                     FAIL(WHY_SHIFT_AMOUNT, 1103);
@@ -578,7 +563,7 @@ bool __fastcall sub_101e8af0(tagFUNC *, Tuple *loop, int width, ISA_AVAILABILITY
             }
         }
     }
-    if ($_tls_0.module->flags & 0x100000 && isa > ISA_SSE2)
+    if (tlsContext.module->flags & 0x100000 && isa > ISA_SSE2)
         FAIL(WHY_SSE2_ONLY, 1401);
     return true;
 }

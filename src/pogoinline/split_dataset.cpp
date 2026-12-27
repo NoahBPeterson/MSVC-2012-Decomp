@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // Divides the counts of a partly inlined function between the part that is inlined and the remainder.
 #include "partial_inline.h"
+#include "context.h"
 
 tagPOGODATASET *PogoPrepAllocateDataSet(tagCALLGRAPHNODE *, unsigned long);
 tagPGDSIMPLECOUNTRECORD *PogoPrepCreatePGDDataSet(tagCALLGRAPHNODE *);
@@ -16,16 +17,6 @@ int PogoInlineThwartedPath(tagFUNC *, tagBLOCK *, tagBV *, tagBV *);
 void PogoInlineMarkDirectSubstParams(tagFUNC *, tagPOGODATASET *, tagBV *);
 extern "C" void *__cdecl memcpy(void *, const void *, unsigned);
 #pragma function(memcpy)
-
-struct PogoState {
-    char field_0[0xdc48];
-    unsigned long blocks;                               // the size of a set of blocks
-};
-// Defined here, so that the linker gives it the offset it has in the thread's block.
-__declspec(thread) struct ThreadState {
-    char field_0[8];
-    PogoState pogo;                                     // 0x8
-} tls_0;
 
 // @ 0x10211a30 forced frame align on; order 2 11 < 9
 void PogoInlineSplitDataSet(tagCALLGRAPHNODE *node, tagPOGODATASET *data, tagBV *entries, tagBLOCKLIST *)
@@ -48,9 +39,9 @@ void PogoInlineSplitDataSet(tagCALLGRAPHNODE *node, tagPOGODATASET *data, tagBV 
     data->remainder = rest;
     tagPGDVALUECOUNTRECORD *from = data->record->counts + node->data->valueCounts;
     PogoPrepMergeValueProbes(node->data->values, rest->record->counts + node->data->valueCounts, from, 0);
-    PogoState *state = &tls_0.pogo;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    tagBV *reach = FbvCreate((tagMEMPOOL)8, state->blocks);
+    tagBV *reach = FbvCreate((tagMEMPOOL)8, ((unsigned long &)state->blockCount));
     for (tagBLOCK *block = graph->first; block; block = block->next) {
         if (block->flags & BLOCK_INLINED) {
             FbvCopy(reach, block->dominators);
@@ -89,9 +80,9 @@ int PogoInlineFindPartialInlinee(tagFUNC *func, tagPOGODATASET *data)
         if (!PogoInlineMarkPtInlBlocks(graph, graph->first, 0, node->depth, edges, &ends) || !edges->words || !ends)
             return 0;
     }
-    tls_0.pogo.blocks = graph->last->number;
-    tls_0.pogo.blocks++;
-    unsigned long size = tls_0.pogo.blocks;
+    ((unsigned long &)tlsContext.blockCount) = graph->last->number;
+    ((unsigned long &)tlsContext.blockCount)++;
+    unsigned long size = ((unsigned long &)tlsContext.blockCount);
     tagBV *entries = FbvCreate((tagMEMPOOL)POOL_LOCAL, size);
     tagBLOCKLIST *list = PogoInlineFindRmdrEntries(graph, data, edges, entries);
     if (!list)
@@ -105,8 +96,8 @@ int PogoInlineFindPartialInlinee(tagFUNC *func, tagPOGODATASET *data)
         return 0;
     PogoInlineSplitDataSet(node, data, entries, list);
     PogoInlineMarkDirectSubstParams(func, data, reached);
-    tls_0.pogo.blocks = graph->last->number;
-    ++tls_0.pogo.blocks;
+    ((unsigned long &)tlsContext.blockCount) = graph->last->number;
+    ++((unsigned long &)tlsContext.blockCount);
     BvFreePbv(reached);
     return 1;
 }

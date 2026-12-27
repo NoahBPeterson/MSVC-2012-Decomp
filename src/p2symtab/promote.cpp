@@ -1,3 +1,4 @@
+#include "context.h"
 struct tagSYMTAB;
 struct tagFUNC;
 struct KeyList {
@@ -21,11 +22,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 struct tagFUNC { tagSYMBOL *symbol; };
-struct SymbolState {
-    char field_0[0xf700];
-    unsigned nextId;
-};
-extern __declspec(thread) char tls_0[];
 class ValidateNoWorkerWrite {};
 template<class T, class Policy> class AccessControlled { public: T value; };
 class SymbolEmission {
@@ -56,9 +52,9 @@ tagSYMBOL *SsrPromote(tagSYMBOL *sym, tagFUNC *func)
         copy->name = pstrdup(sym->name, SymbolPool);
     copy->owner = func->symbol;
     if (!copy->id) {
-        SymbolState *state = (SymbolState *)(tls_0 + 8);
-        unsigned id = state->nextId;
-        state->nextId = id + 1;
+        CContext *state = &tlsContext;
+        unsigned id = ((unsigned &)state->labelNumber);
+        ((unsigned &)state->labelNumber) = id + 1;
         copy->id = id;
     }
     putsym(&Symtab0, copy, DefaultFlags);

@@ -1,10 +1,11 @@
 #include "fleet/pogo_s021.h"
+#include "context.h"
 
 // The recorded count at an index; -1 means there is none.
 // @ 0x102043e0 exact
 int __fastcall PogoGetProfileCount(unsigned index, __int64 *out)
 {
-    __int64 count = tls_107c0->table->counts[index];
+    __int64 count = ((PogoCounts *)tlsContext.callsite)->table->counts[index];
     if (count != -1) {
         *out = count;
         return 1;
@@ -36,6 +37,6 @@ void __fastcall PogoProbedTupleMismatch(tagFUNC *func)
     FuncFlags *flags = ((SymbolFlagsHolder *)func->field_0)->flags;
     if (NoCodeGenPass.value != 0)
         flags->flags &= ~0x2000;
-    tls_1073c = 0;
+    tlsContext.profileMode = 0;
     PogoEarlyBailout(func);
 }

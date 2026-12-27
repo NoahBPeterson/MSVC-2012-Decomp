@@ -3,6 +3,7 @@
 // Whether a store chain can be turned into a broadcast: every use of the first store's
 // definition has to be a copy of a single element or a compare against a float constant.
 #include <string.h>
+#include "context.h"
 
 struct tagSYM;
 class TupleType {
@@ -71,11 +72,6 @@ struct SsaDefUses {
     unsigned capacity;
     SsaUse *list;
 };
-struct ThreadState {
-    char pad_0[0x114cc];
-    SsaDefUses *ssaDefUses;         // 0x114cc
-};
-extern __declspec(thread) ThreadState tls_0;
 extern const unsigned long RegAttrib[];
 
 int PpSsaIsBroadcast(Tuple *, int);
@@ -121,9 +117,9 @@ int __fastcall PpSsaCanBroadcast(Tuple *t, Chaintbl &chain)
     }
     unsigned index = t->dst->defNo;
     unsigned i = 0;
-    unsigned count = tls_0.ssaDefUses[index].count;
+    unsigned count = tlsContext.uses[index].count;
     if (count) {
-        SsaUse *use = tls_0.ssaDefUses[index].list;
+        SsaUse *use = tlsContext.uses[index].list;
         do {
             Tuple *user = use->use;
             if (user->opcode == 0x52a)

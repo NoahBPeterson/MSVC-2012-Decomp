@@ -1,10 +1,10 @@
 #include "accessors.h"
+#include "context.h"
 
 extern const unsigned long RegAttrib[];
 
 struct SsaUse { void *sym; class Tuple *use; };
 struct SsaDefUses { unsigned count; unsigned capacity; SsaUse *list; };
-extern __declspec(thread) SsaDefUses *tls_114cc;
 
 struct tagSYM {
     char field_0[8];
@@ -50,8 +50,8 @@ int __fastcall PpSsaMdSubstWorthIt(Tuple *t, Tuple *)
         && !(dst->kind == 1 && dst->reg && dst->reg->kind == 1 && (RegAttrib[dst->reg->number] & 4))
         && dst->prev) {
         unsigned id = dst->field_14 >> 2;
-        if (tls_114cc[id].count == 1) {
-            Tuple *use = tls_114cc[id].list->use;
+        if (tlsContext.uses[id].count == 1) {
+            Tuple *use = tlsContext.uses[id].list->use;
             if (use->opcode == 0x529) {
                 // Suppress substitution only if every phi input is a tail-merge candidate.
                 for (Tuple *src = use->src; src; src = src->next) {

@@ -1,5 +1,6 @@
 // build: /Ob1 /Zc:wchar_t-
 #include "tuple.h"
+#include "context.h"
 
 #pragma pack(push, 1)
 struct tagSYMBOL {
@@ -12,7 +13,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 
-extern __declspec(thread) tagFUNC *tls_dccc;
 __declspec(noreturn) void assert(const unsigned short *, int);
 void EhFreeLabel(tagSYMBOL *);
 void free_seh_label(tagFUNC *, tagSYMBOL *);
@@ -24,7 +24,7 @@ void Tuple::RemoveNBRefLabel(Tuple *label)
     tagSYMBOL *sym = (tagSYMBOL *)label->field_2c;
     switch (sym->labelKind) {
     case 'G': return;
-    case 'S': free_seh_label(tls_dccc, sym); break;
+    case 'S': free_seh_label(tlsContext.func, sym); break;
     case 'V': EhFreeLabel(sym); break;
     }
 }

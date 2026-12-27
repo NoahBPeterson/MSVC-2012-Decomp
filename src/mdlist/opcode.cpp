@@ -1,5 +1,6 @@
 // Printing the name of an instruction, with its size suffix or condition.
 #include "fleet/tuple_s065.h"
+#include "context.h"
 
 char *__fastcall MdGetOpcodeSuffix(int n);
 char *__fastcall MdGetSymStorageSz(int n);
@@ -13,12 +14,7 @@ extern const char Opcode_oprnum[];
 
 // The thread's block: the listing column is at 0x98a0.
 #pragma pack(push, 1)
-struct TlsState {
-    char pad1[0x98a0];
-    int column;
-};
 #pragma pack(pop)
-extern __declspec(thread) TlsState tls_0;
 
 static inline unsigned short TypeSize(Tuple *t)
 {
@@ -90,10 +86,10 @@ void __fastcall MdPrintOpcode(Tuple *t)
         name = Opcode_name[t->opcode];
         break;
     }
-    int column = tls_0.column;
-    tls_0.column += LiPrint("%s", name);
+    int column = tlsContext.column;
+    tlsContext.column += LiPrint("%s", name);
     if (suffix)
-        tls_0.column += LiPrint("%s", suffix);
+        tlsContext.column += LiPrint("%s", suffix);
     if (Opcode_oprnum[t->opcode] > 0 || (Opcode_dope[t->opcode] & 0x100) || t->opcode == 0x16a)
-        LiIndent(column - tls_0.column + 8);
+        LiIndent(column - tlsContext.column + 8);
 }

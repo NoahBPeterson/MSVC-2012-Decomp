@@ -1,4 +1,5 @@
 // @ 0x1004ef00 forced 0,2,4,6,8,10,12,22,23,24,25,26,28,29,30,32,33,35,36,38,39,41,42,44,45,47,48,50,51,53,54,55,56,58,59,60,27,13,15,16,18,19,21,14,17,20/1,3,5,7,9,11,31,34,37,40,43,46,49,52,57; conv ?LiMdFuncInit@@YIXPAUtagFUNC@@@Z dead=0; order 9 2 < 1
+#include "context.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -8,10 +9,6 @@ class Tuple;
 
 extern volatile long AbortInProgress;
 extern "C" void __fastcall ExitPass(unsigned long);
-extern __declspec(thread) int tls_dcbc;   // line offset, reset around every pass
-extern __declspec(thread) int tls_123f4;  // mode flag: the native-only passes are skipped when set
-extern __declspec(thread) int tls_1073c;  // Pogo flag
-extern __declspec(thread) int tls_dd44;   // volatile ops converted
 
 // SymbolEmission's flag is a bool that only the main thread may write; reading it is a plain load.
 class ValidateNoWorkerWrite;
@@ -85,8 +82,8 @@ static __forceinline Tuple *NextOf(Tuple *t)
 }
 
 // The barriers below keep the line offset's store in front of what follows it, as the original has it.
-#define CHK() do { if (AbortInProgress) ExitPass(0x80); tls_dcbc = 0; } while (0)
-#define LO0() (tls_dcbc = 0)
+#define CHK() do { if (AbortInProgress) ExitPass(0x80); tlsContext.line = 0; } while (0)
+#define LO0() (tlsContext.line = 0)
 
 int dop2_PreLowerGlobalOpts(tagFUNC *func)
 {
@@ -106,7 +103,7 @@ int dop2_PreLowerGlobalOpts(tagFUNC *func)
     OptFuncExpr(func, 2);
     LO0();
     _ReadWriteBarrier();
-    if (tls_1073c == 2)
+    if (tlsContext.profileMode == 2)
         PogoOptimizeValueProbes(func);
     if (MscInitializerOptsAreAllowed(func)) {
         CHK();
@@ -126,7 +123,7 @@ int dop2_PreLowerGlobalOpts(tagFUNC *func)
     } else {
         MscUpdateSeenDynInitializers(func);
     }
-    if (!tls_123f4) {
+    if (!tlsContext.managed) {
         tagBLOCK *lastBlock = func->entry->field_4;
         Tuple *end = lastBlock->last;
         Tuple *next;
@@ -143,7 +140,7 @@ int dop2_PreLowerGlobalOpts(tagFUNC *func)
     CHK();
     ItfFuncInterf2(func);
     LO0();
-    if (!tls_123f4) {
+    if (!tlsContext.managed) {
         CHK();
         GrgIdentifyCandidates(func);
         LO0();
@@ -151,11 +148,11 @@ int dop2_PreLowerGlobalOpts(tagFUNC *func)
     CHK();
     Opeq(func);
     LO0();
-    if (!tls_123f4) {
+    if (!tlsContext.managed) {
         CHK();
         SizeOpt(func);
         LO0();
-        if (!tls_123f4) {
+        if (!tlsContext.managed) {
             CHK();
             Mul2Shift(func);
             LO0();
@@ -164,9 +161,9 @@ int dop2_PreLowerGlobalOpts(tagFUNC *func)
     dop2_InsertProfileProbes(func);
     CHK();
     MscConvertVolatileOps(func);
-    tls_dd44 = 1;
+    tlsContext.tls_dd44 = 1;
     LO0();
-    if (!tls_123f4) {
+    if (!tlsContext.managed) {
         CHK();
         AddrModes(func);
         LO0();
@@ -176,7 +173,7 @@ int dop2_PreLowerGlobalOpts(tagFUNC *func)
         ;
     LO0();
     _ReadWriteBarrier();
-    if (tls_1073c != 1) {
+    if (tlsContext.profileMode != 1) {
         CHK();
         MscBuildQuestion(func);
         LO0();

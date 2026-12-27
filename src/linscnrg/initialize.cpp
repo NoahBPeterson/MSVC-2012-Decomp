@@ -2,6 +2,7 @@
 // Set up linear scan's instruction arrays and one interval for each distinct virtual register.
 #include "tuple.h"
 #include "accessors.h"
+#include "context.h"
 // Inlined operations on the sparse bit vectors from bitvect/storage.h.
 typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
@@ -65,28 +66,10 @@ struct tagSBVNEXTPOS {
 
 extern const BitWord BIT_clear_masks[];
 extern const unsigned long RegAttrib[];
-struct LsraState {
-    VectorPools pools;
-    char pad_67c[0xed2c - sizeof(VectorPools)];
-    int physicalDefs;
-    int instructionCount;
-    Tuple **instructions;
-    unsigned *blockByPosition;
-    int symbolCount;
-    tagSYM *symbols;
-    int field_ed4c;
-    char pad_ed50[0x1196c - 0xed50];
-    int field_1196c;
-};
-struct ThreadState {
-    char pad_0[8];
-    LsraState state;
-};
-__declspec(thread) ThreadState tls_0;           // defined here: the whole-program link knows its place
 
-static __forceinline LsraState *State()
+static __forceinline CContext *State()
 {
-    LsraState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -228,50 +211,50 @@ void LsraInitialize(tagFUNC *func)
     // The callee ignores the bool: nothing sets edx for it.
     FgBuildFlowGraphMinimal(func, true);
     FgNumberBlocksHelper(func->graph, func->symbol, 1);
-    tls_0.state.field_1196c = 0;
+    tlsContext.tls_1196c = 0;
     NColCanon(func);
     NColMdPerFuncInit(func);
     // Count instructions, distinct virtual registers and individual hard-register definitions.
-    tls_0.state.instructionCount = 0;
-    tls_0.state.symbolCount = 0;
-    tls_0.state.physicalDefs = 0;
-    tls_0.state.field_ed4c = 0;
-    tls_0.state.symbols = 0;
+    tlsContext.instructionCount = 0;
+    tlsContext.symbolCount = 0;
+    tlsContext.physicalDefs = 0;
+    tlsContext.freeRefs = 0;
+    tlsContext.tls_ed48 = 0;
 
     tagBV *seen = BvAllocPbv((tagMEMPOOL)8);
     seen->pool = 8;
     for (Tuple *t = func->graph->head->first; t; t = t->next) {
         if (!(t->flags & TUPLE_IS_INSTR))
             continue;
-        ++tls_0.state.instructionCount;
+        ++tlsContext.instructionCount;
         for (Tuple *dst = t->dst; dst; dst = dst->next) {
             if (Read_kind(dst) == KIND_REG && (!Read_reg(dst) || hasMachineRegister(dst))) {
                 tagSYM *sym = dst->sym;
                 if (sym->kind == 1) {
                     if (!(RegAttrib[sym->number] & 2))
-                        ++tls_0.state.physicalDefs;
+                        ++tlsContext.physicalDefs;
                 } else if (!dst->reg || !(RegAttrib[dst->reg->number] & 2)) {
                     tagSYM *base = sym->base;
                     if (!testAndSet(seen, base->number)) {
-                        ++tls_0.state.symbolCount;
-                        base->next = tls_0.state.symbols;
-                        tls_0.state.symbols = base;
+                        ++tlsContext.symbolCount;
+                        base->next = ((tagSYM * &)tlsContext.tls_ed48);
+                        ((tagSYM * &)tlsContext.tls_ed48) = base;
                     }
                 }
             } else if (dst->kind == 0xa) {
                 tagSBVNEXTPOS pos;
                 for (unsigned long bit = SbvNextEx((tagBV *)dst->sym, &pos);
                      bit != ~0UL; bit = nextBit(&pos))
-                    ++tls_0.state.physicalDefs;
+                    ++tlsContext.physicalDefs;
             }
         }
     }
     SbvFreeList(seen);
     int pool = seen->pool;
-    seen->nextFree = State()->pools.vectors[pool];
-    State()->pools.vectors[pool] = seen;
+    seen->nextFree = ((VectorPools &)State()->pools).vectors[pool];
+    ((VectorPools &)State()->pools).vectors[pool] = seen;
 
-    for (tagSYM *sym = tls_0.state.symbols; sym; sym = sym->next) {
+    for (tagSYM *sym = ((tagSYM * &)tlsContext.tls_ed48); sym; sym = sym->next) {
         sym->index = 0;
         tagLSRAINTERVAL *iv = (tagLSRAINTERVAL *)getmem(8, sizeof(tagLSRAINTERVAL));
         iv->sym = sym;
@@ -279,9 +262,9 @@ void LsraInitialize(tagFUNC *func)
         iv->end = Point();
         sym->interval = iv;
     }
-    if (tls_0.state.instructionCount > 0) {
-        tls_0.state.instructions = (Tuple **)getmem(8, tls_0.state.instructionCount * sizeof(Tuple *));
+    if ((int)tlsContext.instructionCount > 0) {
+        tlsContext.tls_ed3c = (Tuple **)getmem(8, tlsContext.instructionCount * sizeof(Tuple *));
         // The global interval pass indexes the block number by instruction position.
-        tls_0.state.blockByPosition = (unsigned *)getmem(8, tls_0.state.instructionCount * sizeof(unsigned));
+        tlsContext.blockByPosition = (unsigned *)getmem(8, tlsContext.instructionCount * sizeof(unsigned));
     }
 }

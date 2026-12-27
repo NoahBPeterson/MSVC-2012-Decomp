@@ -1,6 +1,7 @@
 // Loads of symbols and copies of structs in managed code (lowerw.obj).
 // build: /Zc:wchar_t-
 #include "managed.h"
+#include "context.h"
 
 enum { OPERAND_VOLATILE = 0x100 };          // Tuple::operandFlags
 
@@ -33,9 +34,9 @@ void WvmLoLoadSym(Tuple *t)
     tagSYM *sym = t->sym;
     TupleType type = t->type;
     tagSYMBOL *symbol = sym->base->symbol;
-    TLSSTATE *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);                   // keeps the address as a value of its own
-    Tuple *prev = Tuple::FindPrevInstrBB(state->position);
+    Tuple *prev = Tuple::FindPrevInstrBB(state->insertPlace);
     if (prev && (prev->opcode == 0x5d5 || prev->opcode == 0x5c8 || prev->opcode == 0x691 || prev->opcode == 0x693)
             && sym == prev->src->sym) {
         WvmMakeInstr(0x670, g_103f99c4);    // the value just stored is still there

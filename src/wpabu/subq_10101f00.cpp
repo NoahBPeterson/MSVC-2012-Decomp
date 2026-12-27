@@ -1,6 +1,7 @@
-// @ 0x10101f00 forced 0,3,4,5,12,26,27,6,7,8,9,10,11,1,2,13,17,18,19,20,21,14/15,16,22,23,24,25; shrinkwrap off; reg t311 eax; reg t312 eax; slot function -12; slot tv319 -4; slot _node$1 -8; slot $T3460 -4; slot $T3481 -12; slot _mask -12
+// @ 0x10101f00 forced 0,3,4,5,12,26,27,6,7,8,9,10,11,1,2,13,17,18,19,20,21,14/15,16,22,23,24,25; shrinkwrap off; reg t311 eax; reg t312 eax; slot function -12; slot tv319 -4; slot _node$1 -8; slot $T4562 -4; slot $T4583 -12; slot _mask -12
 // WpaReturnIsRestrict from wpabu.obj: whether the value a return tuple returns is restrict.
 #include "tuple.h"
+#include "context.h"
 
 struct tagCALLGRAPHNODE;
 struct tagFUNC { tagSYMBOL *symbol; };
@@ -41,8 +42,6 @@ void AddRestrictToRestrictDependencyEdge(tagCALLGRAPHNODE *node, RestrictnessNod
                                          RestrictnessNode *source);
 }
 
-extern __declspec(thread) tagFUNC *tls_dccc;    // the function being compiled
-
 int WpaSymIsRestrict(tagSYM *sym, int user);
 int WpaTupIsRestrictCall(Tuple *t);
 int WpaCallIsUnvisited(Tuple *call);
@@ -68,7 +67,7 @@ static __forceinline RestrictnessNode *NewReturnNode(tagSYMBOL *function)
 // The function being compiled returns something restrict only if `source` is.
 static __forceinline void AddReturnDependency(tagCALLGRAPHNODE *node, tagSYMBOL *symbol)
 {
-    RestrictnessNode *dependent = NewReturnNode(tls_dccc->symbol);
+    RestrictnessNode *dependent = NewReturnNode(tlsContext.func->symbol);
     AddRestrictToRestrictDependencyEdge(node, dependent, GetSymbolRestrictnessNode(symbol));
 }
 
@@ -77,13 +76,13 @@ static __forceinline void AddCallDependency(tagCALLGRAPHNODE *node, Tuple *call)
 {
     tagSYMBOL *function = Tuple::GetCallFeSym(call);
     RestrictnessNode *source = Allocate<45, FunctionRestrictnessNode>(function);
-    function = tls_dccc->symbol;
+    function = tlsContext.func->symbol;
     AddRestrictToRestrictDependencyEdge(node, Allocate<45, FunctionRestrictnessNode>(function), source);
 }
 
 bool __fastcall WpaReturnIsRestrict(Tuple *t)
 {
-    tagCALLGRAPHNODE *node = tls_dccc->symbol->entry;
+    tagCALLGRAPHNODE *node = tlsContext.func->symbol->entry;
     Tuple *leaf = t->src;
 
     if (leaf->kind == 7 && *(__int64 *)&leaf->field_28 == 0)

@@ -1,5 +1,6 @@
 // OpenMP lowering (omp.obj): copyin. The threads other than the master copy the listed variables from it.
 #include "lowering_b241.h"
+#include "context.h"
 
 static __forceinline unsigned short IntrinOf(Tuple *t)
 {
@@ -25,7 +26,7 @@ Tuple *OmpDoCopyIn(Tuple *t, Tuple *parallel)
                                         Tuple::InsertAfter, call);
     Tuple::MakeBranch(OpBranchIf, 1, skip, test->dst, test, Tuple::InsertAfter, test);
     OmpMakeHelperCall(HelperFlush, Tuple::InsertAfter, skip);
-    tls_108c0 = 0;
+    tlsContext.tls_108c0 = 0;
     Tuple *stop = end->next;
     Tuple *next;
     for (Tuple *p = first; p != stop; p = next) {
@@ -39,20 +40,20 @@ Tuple *OmpDoCopyIn(Tuple *t, Tuple *parallel)
             Tuple *var = Tuple::MakeUserVar(sym);
             Tuple::ReplaceDst(def, def->dst, var);
             SduMoveTreeBefore(parallel, def);
-            if (tls_123f4) {
+            if (tlsContext.managed) {
                 tagCORSIG *signature = WvmGetCorsigFromLeafTuple(def->src);
                 sym->flags |= 0x2000000;
                 sym->signature = signature;
             }
             if (count == 1)
-                temps = tls_108c0;
+                temps = tlsContext.tls_108c0;
             Tuple *user = Tuple::FindUse(p, &use);
             Tuple::ReplaceSrc(user, use, var);
             Tuple::Remove(p, 0);
         }
     }
     temps->next = nest->parent->first->locals;
-    nest->parent->first->locals = tls_108c0;
-    nest->parent->last->locals = tls_108c0;
+    nest->parent->first->locals = tlsContext.tls_108c0;
+    nest->parent->last->locals = tlsContext.tls_108c0;
     return first;
 }

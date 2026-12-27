@@ -1,6 +1,7 @@
 // What the expansions of whole intrinsics use: CgiMemcmpLoop, CgiMemcmp, CgiUnrollBlockIntrin and CgiExpandMMIntrin.
 #pragma once
 #include "accessors.h"
+#include "context.h"
 typedef unsigned short wchar16;
 struct tagSYM;
 class Tuple;
@@ -151,13 +152,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 // The types of constants, operands and the flags (g_103fa608).
 extern TupleType g_103fa5bc, g_103fa5c4, g_103fa5dc, g_103fa5e0, g_103fa5e4, g_103fa5e8, g_103fa608;
 
-// The state of the thread, reached through a pointer to its offset 8.
-struct ThreadState {
-    char field_0[0xdcec];
-    int wvm;
-};
-extern __declspec(thread) char tls_8[];
-
 tagSYMBOL *newlabel();
 unsigned MscGetSrcPasIndex(Tuple *);
 unsigned MscGetSrcNPasIndex(Tuple *, int);
@@ -188,9 +182,9 @@ CHECKED_READ(def)
 
 static __forceinline int IsWvm()
 {
-    ThreadState *state = (ThreadState *)tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->wvm;
+    return state->optimizing;
 }
 
 // Reads the kind into a register before the compare.

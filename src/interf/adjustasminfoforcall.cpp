@@ -1,5 +1,6 @@
 // Merge the callee's killed globals into the points-at set of a call.
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(info)
 
@@ -57,8 +58,6 @@ struct tagCALLGRAPHNODE;
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
-extern __declspec(thread) int tls_dd00;
-extern __declspec(thread) SymList *tls_ec34;
 tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool);
 void __fastcall SsrTreePopulateBvSyms(tagSSRTREE *tree, tagBV *bv);
 unsigned char __fastcall SbvTestBit(tagBV *bv, unsigned long bit);
@@ -76,14 +75,14 @@ static __forceinline int Bit(unsigned bits, int at)
 void __fastcall AdjustAsmInfoForCall(Tuple *t, tagASMINFO *info)
 {
     tagSYMBOL *sym;
-    if (CGnodes.value && !tls_dd00 && (sym = Tuple::GetCallFeSym(t)) != 0 &&
+    if (CGnodes.value && !tlsContext.tls_dd00 && (sym = Tuple::GetCallFeSym(t)) != 0 &&
         sym->kind == 4 && Bit(sym->flags3b, 15) &&
         Read_info(sym)->facts.get_ipSafeGlobalNotKilled()) {
         if (Read_info(sym)->facts.get_ipKilledSafeGlobs()) {
             tagBV *bv = BvAllocPbv(Pool8);
             bv->pool = 8;
             SsrTreePopulateBvSyms(Read_info(sym)->facts.get_ipKilledSafeGlobs(), bv);
-            for (SymLink *link = tls_ec34->head; link; link = link->next) {
+            for (SymLink *link = ((SymList *)tlsContext.tls_ec34)->head; link; link = link->next) {
                 if (SbvTestBit(bv, link->sym->symbol->bit))
                     info->pas = AddToPas(info->pas, link->sym, 0);
             }

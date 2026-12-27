@@ -3,6 +3,7 @@
 #include "accessors.h"
 #include <malloc.h>
 #include <string.h>
+#include "context.h"
 #pragma intrinsic(strlen)
 
 struct tagSYM;
@@ -70,7 +71,7 @@ struct SymbolPage {
     int field_8;
     tagSYM symbols[1];
 };
-struct SymbolTable {
+struct tagBESYMTAB {
     char field_0[0x10];
     SymbolPage *pages;
 };
@@ -114,32 +115,7 @@ public:
     __forceinline void SetPASIndex(tagSYMBOL *symbol, unsigned index) { GetEntry(symbol, true, false)->pasIndex = index; }
 };
 
-struct CanonState {
-    char field_0[0x850];
-    FESYMMAP symbols;
-    char field_1858[0xca20 - 0x1858];
-    tagSYM *buckets[1024];
-    char field_da20[0xdcb0 - 0xda20];
-    unsigned absoluteLine;
-    char field_dcb4[8];
-    unsigned line;
-    char field_dcc0[0xdcf4 - 0xdcc0];
-    int field_dcf4;
-    char field_dcf8[0xdf98 - 0xdcf8];
-    unsigned count;
-    char field_df9c[0xf704 - 0xdf9c];
-    struct tagSYMTAB *symbolTable;
-    char field_f708[0x11534 - 0xf708];
-    SymbolTable *table;
-    char field_11538[0x1196c - 0x11538];
-    unsigned memoryCost;
-};
-struct ThreadBlock {
-    char field_0[8];
-    CanonState state;
-};
-__declspec(thread) ThreadBlock tls_0;
-static __forceinline CanonState *State() { CanonState *state = &tls_0.state; __assume(state != 0); return state; }
+static __forceinline CContext *State() { CContext *state = &tlsContext; __assume(state != 0); return state; }
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe, UseCands;
@@ -155,7 +131,7 @@ tagSYMBOL *newnametab(tagSYMTAB *table, unsigned kind, long size, unsigned short
 __declspec(noinline) tagSYMBOL *newname_mustalign(unsigned kind, long size, unsigned short, tagMEMPOOL, int storage,
                                                   unsigned long, unsigned char alignment)
 {
-    return newnametab(tls_0.state.symbolTable, kind, size, 1, DefaultPool, storage, 0, alignment);
+    return newnametab(tlsContext.funcSymtab, kind, size, 1, DefaultPool, storage, 0, alignment);
 }
 // Other callers pass other storage classes, so the callee has to read the argument.
 tagSYMBOL *newname_other(int storage) { return newname_mustalign(1, 4, 1, DefaultPool, storage, 0, 3); }
@@ -236,7 +212,7 @@ static __forceinline tagSYM *copySymbol(tagSYM *source)
         sprintf_s(text, length, "%s$%u", old->name, serial);
         name->name = text;
     }
-    FESYMMAP *symbols = &State()->symbols;
+    FESYMMAP *symbols = &(*(FESYMMAP *)State()->symbolMap);
     symbols->SetPASIndex(name, symbols->GetPASIndex(old));
     tagSYM *result = SymMakeUserVar(name);
     if (source->flags & 2) {
@@ -332,20 +308,20 @@ static __forceinline void countMemory(Tuple *leaf)
     if ((leaf->kind == 6 || leaf->kind == 5) && leaf->indirect) {
         unsigned char kind = leaf->indirect->kind;
         if (kind == 4 || kind == 3 || kind == 5) {
-            tls_0.state.memoryCost += 6;
+            tlsContext.tls_1196c += 6;
             return;
         }
         // The original has a second copy of the addition for this kind.
         if (kind == 6) {
-            tls_0.state.memoryCost += 6;
+            tlsContext.tls_1196c += 6;
             return;
         }
     }
     if (leaf->opcode == 0x4fc || leaf->opcode == 0x500) {
         if (leaf->sym->base->flags & 2)
-            tls_0.state.memoryCost += 6;
+            tlsContext.tls_1196c += 6;
         else
-            ++tls_0.state.memoryCost;
+            ++tlsContext.tls_1196c;
     }
 }
 
@@ -354,20 +330,20 @@ void NColCanon(tagFUNC *func)
 {
     tagSYM **replacements;
 
-    if (tls_0.state.field_dcf4 && !FWvmSafe.value && !UseCands.value) {
-        replacements = (tagSYM **)_alloca(tls_0.state.count * sizeof(tagSYM *));
+    if (tlsContext.optimizing && !FWvmSafe.value && !UseCands.value) {
+        replacements = (tagSYM **)_alloca(tlsContext.counter * sizeof(tagSYM *));
         for (int i = 0; i < 1024; ++i)
-            for (tagSYM *p = State()->buckets[i]; p; p = p->next)
+            for (tagSYM *p = State()->globregs[i]; p; p = p->next)
                 replacements[p->index] = copySymbol(p->source);
     } else {
         replacements = 0;
     }
-    if (tls_0.state.field_dcf4 && !FWvmSafe.value) {
+    if (tlsContext.optimizing && !FWvmSafe.value) {
         for (Tuple *t = func->graph->first->marker; t; ) {
             Tuple *next = t->next;
-            tls_0.state.line = Read_line(t);
+            ((unsigned &)tlsContext.line) = Read_line(t);
             if (Read_line(t))
-                tls_0.state.absoluteLine = func->lineBase + Read_line(t);
+                ((unsigned &)tlsContext.sourceLine) = func->lineBase + Read_line(t);
             if (t->opcode == 0x518)
                 NColMdTransformEnterload(t);
             else if (t->opcode == 0x519)
@@ -404,7 +380,7 @@ void NColCanon(tagFUNC *func)
     }
 
     if (!(func->flags & 0x20000)) {
-        for (SymbolPage *p = tls_0.state.table->pages; p; p = p->next)
+        for (SymbolPage *p = tlsContext.symtab->pages; p; p = p->next)
             for (tagSYM *s = p->symbols; s < p->end; ++s)
                 if (s->kind != 0x10)
                     s->flags_a &= ~2;

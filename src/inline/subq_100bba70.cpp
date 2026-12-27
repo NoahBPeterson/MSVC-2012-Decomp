@@ -4,6 +4,7 @@
 // their uses.
 // InDPStubProcessing has its body here because GetInlineCandidates relies on the registers that it leaves alone.
 #include "accessors.h"
+#include "context.h"
 
 extern "C" void _ReadWriteBarrier(void);        // makes the line be read again after its first store
 #pragma intrinsic(_ReadWriteBarrier)
@@ -136,25 +137,6 @@ struct DpContext {
     unsigned field_5c;
 };
 
-struct ThreadState {
-    char field_0[0x858];
-    SymbolEntry *symbols[0x400];    // 0x858
-    char field_1858[0xdcb0 - 0x1858];
-    int absoluteLine;               // 0xdcb0
-    char field_dcb4[8];
-    int line;                       // 0xdcbc
-    char field_dcc0[0xdd24 - 0xdcc0];
-    DpContext *dpContext;           // 0xdd24
-    char field_dd28[0xeae0 - 0xdd28];
-    int instrCount;                 // 0xeae0
-    char field_eae4[0x11598 - 0xeae4];
-    int field_11598;                // the stub has an error
-    char field_1159c[0x123f4 - 0x1159c];
-    int hasMetadata;                // 0x123f4
-};
-// Defined here, not extern: the linked image then has it at offset 0, as the original has.
-__declspec(thread) ThreadState tls_0;
-
 char *getmem(unsigned, unsigned);
 int InlIsNormalCall(Tuple *);
 int InlCallTupleIsCandidate(Tuple *, tagFUNC *, int, int, int);
@@ -174,7 +156,7 @@ int sub_102349a0(tagSYMBOL *);       // a function call operator?
 // Is a stub for a data-parallel region being compiled? (src/p2dpc/stubprocessing.cpp)
 __declspec(noinline) int InDPStubProcessing()
 {
-    DpContext *ctx = tls_0.dpContext;
+    DpContext *ctx = ((DpContext *&)tlsContext.funcSymbol);
     if (ctx && (ctx->field_5c & 0x8000000))
         return 1;
     return 0;
@@ -191,9 +173,9 @@ static __forceinline unsigned char KindOf(Pragma *p) { unsigned char kind = p->k
 static __forceinline unsigned short LineOf(Tuple *t) { unsigned short line = t->line; __assume(t != 0); return line; }
 static __forceinline void SetLine(Tuple *t, tagFUNC *func)
 {
-    tls_0.line = t->line;
+    tlsContext.line = t->line;
     if (LineOf(t))
-        tls_0.absoluteLine = LineOf(t) + func->baseLine;
+        tlsContext.sourceLine = LineOf(t) + func->baseLine;
 }
 
 static __forceinline tagSYMBOL *CalleeOf(Tuple *call)
@@ -216,7 +198,7 @@ static __forceinline int IsExprTemp(Tuple *t) { return IsRegister(t) && t->sym->
 static __forceinline SymbolEntry *FindEntry(tagSYMBOL *symbol)
 {
     SymbolEntry *e;
-    for (e = tls_0.symbols[symbol->number & 0x3ff]; e; e = e->next)
+    for (e = ((SymbolEntry **)tlsContext.symbolMap)[symbol->number & 0x3ff]; e; e = e->next)
         if (e->symbol == symbol)
             break;
     return e;
@@ -370,12 +352,12 @@ tagCANDIDATES *GetInlineCandidates(tagFUNC *func, int *count, int inlineFlag, in
             SetLine(t, func);
             if (!InlIsNormalCall(t)) {
                 if (InDPStubProcessing()) {
-                    if (tls_0.hasMetadata)
+                    if (tlsContext.managed)
                         assert((const WCHAR *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\inline.c", 0x16ca);
                     Tuple *target = t->src;
                     tagSYMBOL *callee = target->kind == 4 ? target->symbol : target->sym->symbol;
                     int atCallSite;
-                    if (tls_0.dpContext == (DpContext *)func->symbol
+                    if (((DpContext *&)tlsContext.funcSymbol) == (DpContext *)func->symbol
                         && ((callee->flags & 0x20000000) || sub_102349a0(callee))) {
                         atCallSite = 1;
                         SetVLineToDPCallSite();
@@ -384,7 +366,7 @@ tagCANDIDATES *GetInlineCandidates(tagFUNC *func, int *count, int inlineFlag, in
                     }
                     WCHAR *name = und_namew(callee, 1);
                     error(0x618, name, GetDPCallSiteInfoStr());
-                    tls_0.field_11598 = 1;
+                    tlsContext.tls_11598 = 1;
                     if (atCallSite)
                         SetLine(t, func);
                 }
@@ -473,10 +455,10 @@ tagCANDIDATES *GetInlineCandidates(tagFUNC *func, int *count, int inlineFlag, in
         }
     }
 
-    if (tls_0.instrCount == -1)
-        tls_0.instrCount = instrs;
+    if (tlsContext.instrCount == -1)
+        tlsContext.instrCount = instrs;
     for (tagCANDIDATES *c = first; c; c = c->next) {
-        SymbolEntry **table = tls_0.symbols;
+        SymbolEntry **table = ((SymbolEntry **)tlsContext.symbolMap);
         tagSYMBOL *callee = CalleeOf(c->call);
         if (CountsCalls(callee, table)) {
             for (CalleeCount *n = callees; n; n = n->next)

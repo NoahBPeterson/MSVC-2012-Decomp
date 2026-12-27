@@ -1,5 +1,6 @@
 // Global data-flow: killing lists of symbols.
 #include "globopt.h"
+#include "context.h"
 
 void GdfKillSym(tagSYM *sym);
 
@@ -16,4 +17,3 @@ void GdfKillSymList(tagSYM *sym)
         GdfKillSym(p->sym);
 }
 
-extern __declspec(thread) unsigned char tls_0[0xdf00];

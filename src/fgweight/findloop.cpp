@@ -1,4 +1,5 @@
 // fgweight.obj: finding a loop among the loop exits.
+#include "context.h"
 
 struct tagLOOP;
 
@@ -8,13 +9,11 @@ struct LoopExitStruct {
     tagLOOP *loop;                        // 0x04
 };
 
-extern __declspec(thread) unsigned char tls_0[];      // the thread state, read by offset
-
 // The first exit of the thread's list that leaves this loop; 0 when there is none.
 // @ 0x10199320 forced 0,3,1,2,4,5
 LoopExitStruct *__fastcall WGFindLoop(tagLOOP *loop)
 {
-    for (LoopExitStruct *e = *(LoopExitStruct **)&tls_0[0xdc6c]; e; e = e->next) {
+    for (LoopExitStruct *e = tlsContext.loopExits; e; e = e->next) {
         if (e->loop == loop)
             return e;
     }

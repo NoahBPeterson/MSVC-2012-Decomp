@@ -1,11 +1,9 @@
 // The loop live-out test used by the induction-variable combination data.
 #include "tuple.h"
+#include "context.h"
 
 struct tagBV;
 unsigned char __fastcall SbvTestBit(tagBV *bv, unsigned long bit);
-
-extern __declspec(thread) int tls_index;
-extern __declspec(thread) tagBV *tls_de20;  // the loop live-out bit vector
 
 // The part of a symbol's equivalence chain that the live-out test walks.
 struct LoopOutSym {
@@ -30,7 +28,7 @@ unsigned char __fastcall LoptIsLoopLiveOut(Tuple *t)
             if (sym == other ||
                 (sym->size < other->base + other->size &&
                  other->size < sym->base + sym->size)) {
-                if (SbvTestBit(tls_de20, other->bitIndex)) {
+                if (SbvTestBit(tlsContext.liveOut, other->bitIndex)) {
                     result = 1;
                     break;
                 }

@@ -1,5 +1,6 @@
 // Cleaning up a loop whose induction variables were replaced: the loop's test is given another variable that is
 // already there, or the loop's copies are propagated again (globlopt.obj).
+#include "context.h"
 class Tuple;
 struct tagBV;
 struct tagFUNC;
@@ -91,9 +92,6 @@ struct tagSBVNEXTPOS {
 };
 #pragma pack(pop)
 
-extern __declspec(thread) tagBV *tls_dd8c;  // the induction variables
-extern __declspec(thread) tagBV *tls_de08;
-extern __declspec(thread) int tls_de44;
 extern TupleType g_103e78fc;
 
 tagBV *BvAllocPbv(tagMEMPOOL pool);
@@ -138,13 +136,13 @@ void LoptCleanUpLoop(tagLOOP *loop, tagFUNC *)
                 if (bottomCompare && bottomCompare->opcode == 0x53d && compare->type.IsCompatibleWith(g_103e78fc)) {
                     // A comparison with a constant: compare a variable that the loop has anyway.
                     Tuple *leaf = 0;
-                    tls_de08 = loop->test->field_54;
+                    tlsContext.available = loop->test->field_54;
                     for (Tuple *src = compare->src, *next; src; src = next) {
                         next = src->next;
                         if (src->kind != 7 || !src->value)
                             continue;
                         tagSBVNEXTPOS pos;
-                        for (unsigned long bit = SbvNextEx(tls_de08, &pos); bit != ~0UL; bit = SbvNextEx(0, &pos)) {
+                        for (unsigned long bit = SbvNextEx(tlsContext.available, &pos); bit != ~0UL; bit = SbvNextEx(0, &pos)) {
                             tagHSH *expression = SymKeyToSym(bit)->expression;
                             if (expression->opcode != 0x510)
                                 continue;
@@ -167,10 +165,10 @@ void LoptCleanUpLoop(tagLOOP *loop, tagFUNC *)
         }
     }
 
-    if (tls_dd8c->first) {
+    if (tlsContext.tls_dd8c->first) {
         tagBV *available = BvAllocPbv(MEMPOOL_GOPT);
         available->pool = MEMPOOL_GOPT;
-        tls_de08 = available;
+        tlsContext.available = available;
         tagBLOCK *preheader = loop->preheader;
         for (Tuple *end = preheader->last, *t = preheader->first->next, *next; t != end; t = next) {
             next = t->next;
@@ -189,7 +187,7 @@ void LoptCleanUpLoop(tagLOOP *loop, tagFUNC *)
             for (Tuple *t = block->first->next; t != block->last; t = t->next)
                 if (t->flags & 1)
                     GoptCopyPropagation(t);
-            tls_de44 = 0;
+            tlsContext.tls_de44 = 0;
         }
 
         for (tagBLOCK *block = loop->first; block != loop->last->next; block = block->next) {

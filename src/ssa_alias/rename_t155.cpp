@@ -1,5 +1,6 @@
 // Global rename of a right-hand-side operand, and the choice of the rename stack for an operand.
 #include "accessors.h"
+#include "context.h"
 
 struct tagBV;
 
@@ -56,14 +57,6 @@ public:
 };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
-extern __declspec(thread) int *tls_11488;               // definition number -> hash value
-extern __declspec(thread) tagOPTRENAME **tls_11460;     // the rename stacks and which of them are in use:
-extern __declspec(thread) tagOPTRENAME **tls_11464;
-extern __declspec(thread) tagOPTRENAME **tls_11468;
-extern __declspec(thread) tagBV *tls_11474;             // with tls_11464
-extern __declspec(thread) tagBV *tls_11478;
-extern __declspec(thread) tagBV *tls_1147c;
-
 CHECKED_READ(ssaState)
 CHECKED_READ(defNo)
 CHECKED_READ(ud_link)
@@ -96,7 +89,6 @@ static __forceinline bool IsUnaliased(Tuple *t)
     }
     return false;
 }
-
 
 static __forceinline unsigned DefNoOf(Tuple *leaf, Tuple *def)
 {
@@ -131,7 +123,7 @@ void SsaGoptRenameRval(tagBLOCK *block, Tuple *instr, Tuple *leaf, int)
     } else {
         defNo = leaf->defNo;
     }
-    int hash = tls_11488[defNo];
+    int hash = tlsContext.definitionHash[defNo];
     tagOPTRENAME *top = SsaOptTos(hash, leaf);
     if (!top || top->state == 3 || !FbvTestBit(block->dominators, top->block->number)) {
         if (!IsUnaliased(leaf))
@@ -148,23 +140,23 @@ tagOPTRENAME **SsaObtainStackAndBv(Tuple *instr, Tuple *leaf, tagBV **bvOut)
     tagOPTRENAME **stacks;
     tagBV *inUse;
     if (IsUnaliased(leaf)) {
-        stacks = tls_11464;
-        inUse = tls_11474;
+        stacks = tlsContext.killsBySymbol;
+        inUse = tlsContext.stacksInUse;
     } else if (leaf->flags & 1) {
-        stacks = tls_11468;
-        inUse = tls_1147c;
+        stacks = tlsContext.tls_11468;
+        inUse = tlsContext.indirects;
     } else if (leaf->kind == 2 || leaf->kind == 6) {
-        stacks = tls_11460;
-        inUse = tls_11478;
+        stacks = tlsContext.stacks;
+        inUse = tlsContext.tls_11478;
     } else if (leaf->kind == 5) {
-        stacks = tls_11468;
-        inUse = tls_1147c;
+        stacks = tlsContext.tls_11468;
+        inUse = tlsContext.indirects;
     } else if (instr->flags & 8) {
-        stacks = tls_11460;
-        inUse = tls_11478;
+        stacks = tlsContext.stacks;
+        inUse = tlsContext.tls_11478;
     } else {
-        stacks = tls_11468;
-        inUse = tls_11478;
+        stacks = tlsContext.tls_11468;
+        inUse = tlsContext.tls_11478;
     }
     *bvOut = inUse;
     return stacks;

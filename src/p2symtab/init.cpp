@@ -1,6 +1,7 @@
 // build: /Zc:wchar_t-
 // p2symtab.obj: initializer symbols and the symbol map.
 #include "symtab.h"
+#include "context.h"
 
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
@@ -76,15 +77,17 @@ int FESYMMAP::TransferEntry(tagSYMBOL *sym, unsigned long hash)
 unsigned short *cxx_undnamew(char *name, int)
 {
     char *und = cxx_undname_aux(name, 0, 1);
-    MultiByteToWideChar(0xfde9, 0, und, -1, tls_3898, 0x1020);
-    return (unsigned short *)(tls_0 + 0x3898);
+    MultiByteToWideChar(0xfde9, 0, und, -1, tlsContext.wideName, 0x1020);
+    CContext *state = &tlsContext;
+    __assume(state != 0);
+    return state->wideName;
 }
 
 // @ 0x101e05f0 exact
 void BinHeaderGetIl(tagILMAP *map, char *buf)
 {
     struct EndSlot { unsigned int pad; unsigned int end; } slot;
-    tagGLOBALSTATE *gs = tls_850;
+    tagGLOBALSTATE *gs = (tagGLOBALSTATE *)tlsContext.module;
     tagILPDB *pdb = gs->pdb;
     char *p = GetMoreIL(pdb, buf, &slot.end);
     map->start = p;
@@ -116,8 +119,8 @@ void remove_libentry(tagSYMBOL *sym)
     TagSymbolPacked *p = (TagSymbolPacked *)sym;
     if (p->flags_3b & 0x400)
         sym = get_nonimport(sym);
-    tagTLS8 *tls = (tagTLS8 *)((char *)tls_0 + 8);
-    if (!tls || tls->field_6e4 == 0) {
+    CContext *tls = &tlsContext;
+    if (!tls || tls->tls_6ec == 0) {
         for (unsigned i = 0; i < 0x80; i++) {
             if (g_103ea220[i] == sym) {
                 g_103ea220[i] = 0;

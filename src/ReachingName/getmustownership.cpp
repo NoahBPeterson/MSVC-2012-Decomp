@@ -1,6 +1,7 @@
 // build: ltcg
 // ReachingNameAnalyzer::GetMustOwnership (ReachingName.obj): linked with SbvFreeList so LTCG keeps ecx across the call.
 #include "fleet/reachingname_s070.h"
+#include "context.h"
 
 struct tagSBV {
     char pad_0[0xc];
@@ -14,7 +15,6 @@ struct SbvFreePools {
     tagSBV *first[47];
     tagSBV *last[47];
 };
-extern __declspec(thread) SbvFreePools tls_450;
 
 // Real SbvFreeList body (src/bitvect/storage.cpp): leaves ecx untouched across the call.
 __declspec(noinline) void SbvFreeList(tagBV *bvArg)
@@ -22,13 +22,13 @@ __declspec(noinline) void SbvFreeList(tagBV *bvArg)
     tagBVList *bv = (tagBVList *)bvArg;
     if (bv->head) {
         int pool = bv->pool;
-        if (tls_450.first[pool])
-            tls_450.last[pool]->next = bv->head;
+        if ((*(SbvFreePools *)tlsContext.firstFreeNode).first[pool])
+            (*(SbvFreePools *)tlsContext.firstFreeNode).last[pool]->next = bv->head;
         else
-            tls_450.first[pool] = bv->head;
+            (*(SbvFreePools *)tlsContext.firstFreeNode).first[pool] = bv->head;
         for (tagSBV *node = bv->head; node; node = node->next) {
             if (!node->next) {
-                tls_450.last[pool] = node;
+                (*(SbvFreePools *)tlsContext.firstFreeNode).last[pool] = node;
                 break;
             }
         }

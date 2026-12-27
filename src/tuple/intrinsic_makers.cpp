@@ -1,6 +1,7 @@
 // build: ltcg /Ob1 /EHs-c-
 #include <new>
 #include <string.h>
+#include "context.h"
 
 class TupleType {
 public:
@@ -53,8 +54,6 @@ public:
     unsigned short intrinNum;
     char field_4a[6];
 };
-extern __declspec(thread) Tuple *tls_83c;
-extern __declspec(thread) unsigned short tls_dcbc;
 char *getmem(unsigned, unsigned);
 unsigned long MapOpcode(unsigned long);
 
@@ -63,9 +62,9 @@ unsigned long MapOpcode(unsigned long);
 Tuple *Tuple::MakeIntrinsic(unsigned long, TupleType type, Tuple *dest, Tuple *a, Tuple *b,
                             Tuple *c, Tuple *d, unsigned short number, Insert insert, Tuple *where)
 {
-    void *storage = tls_83c;
+    void *storage = tlsContext.freeTuples[0x50];
     if (storage) {
-        tls_83c = tls_83c->next;
+        tlsContext.freeTuples[0x50] = tlsContext.freeTuples[0x50]->next;
         memset(storage, 0, sizeof(IntrinsicTuple));
     } else {
         storage = getmem(0, sizeof(IntrinsicTuple));
@@ -90,7 +89,7 @@ Tuple *Tuple::MakeIntrinsic(unsigned long, TupleType type, Tuple *dest, Tuple *a
     AppendSrcInstrMemRefRegs(t);
     if (insert)
         insert(where, t);
-    t->line = tls_dcbc;
+    t->line = ((unsigned short &)tlsContext.line);
     return t;
 }
 

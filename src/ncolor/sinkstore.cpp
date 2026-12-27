@@ -1,5 +1,6 @@
 // build: ltcg
 // Attempting to sink a store out of a hot zone to after the zone's exit block.
+#include "context.h"
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled {
@@ -92,28 +93,13 @@ struct BlockData {
     char pad_28[0xc];
 };
 
-struct SinkNode {
-    SinkNode *next;                                 // 0x00
+struct TupleRefs {
+    TupleRefs *next;                                 // 0x00
     Tuple *store;                                   // 0x04
     Tuple *where;                                   // 0x08
     Tuple *first;                                   // 0x0c
     Tuple *end;                                     // 0x10
 };
-
-// In a one-file LTCG link the thread offsets are resolved from this layout.
-struct ThreadState {
-    char pad_0[0xdcf4];
-    int dcf4;                                       // 0xdcf4
-    char pad_dcf8[0x1950];
-    BlockData *blockData;                           // 0xf648
-    tagBLOCK **blocks;                              // 0xf64c
-    unsigned *tupBlock;                             // 0xf650
-    Tuple **tups;                                   // 0xf654
-    char pad_f658[0x7c];
-    SinkNode *sinkList;                             // 0xf6d4
-};
-
-__declspec(thread) ThreadState tls_0;
 
 // Kept out of line so whole-program optimization sees that it leaves ecx (zone) intact.
 __declspec(noinline) int __fastcall NColHotZoneIsParent(tagHOTZONE *photz, tagHOTZONE *photzWalk)
@@ -155,7 +141,7 @@ char *__fastcall getmem(unsigned int, unsigned int);
 // @ 0x100c7270 forced 0,1,2,3,4,5,6,7,8,37,38,9,10,11,20,21,22,23,24,25,26,27,28,29,31,32,33,34,35,36,12,18,13,15,16,17,19,14,30; frame align pad; cse L55#5 off; reg t497 edx; reg t500 edx; order 18 7 < 8 < 9 < 10 < 11 < 12 < 13
 Tuple *__fastcall NColAttemptToSinkStore(Tuple *t, unsigned int tupNum, tagNCOLREGION *region, tagNCOLLIFETIME *life, Tuple *store)
 {
-    if (!tls_0.dcf4 || FWvmSafe)
+    if (!tlsContext.optimizing || FWvmSafe)
         return t;
 
     if (store) {
@@ -165,16 +151,16 @@ Tuple *__fastcall NColAttemptToSinkStore(Tuple *t, unsigned int tupNum, tagNCOLR
         }
     }
 
-    unsigned blkNum = tls_0.tupBlock[tupNum];
-    tagHOTZONE *zone = tls_0.blocks[blkNum]->zone;
+    unsigned blkNum = tlsContext.blockOf[tupNum];
+    tagHOTZONE *zone = tlsContext.blocks[blkNum]->zone;
     if (!zone || NColZoneIsProblematic(zone))
         return t;
 
-    unsigned firstTup = tls_0.blockData[zone->firstBlock->number].firstTup;
+    unsigned firstTup = tlsContext.blockData[zone->firstBlock->number].firstTup;
     if (!NColTupInRegion(region, firstTup))
         return t;
 
-    unsigned lastTup = tls_0.blockData[zone->lastBlock->number + 1].firstTup - 1;
+    unsigned lastTup = tlsContext.blockData[zone->lastBlock->number + 1].firstTup - 1;
 
     for (tagNCOLREGION *r = life->regions; r; r = r->next) {
         for (RegionLoad *ld = r->loads; ld; ld = ld->next) {
@@ -188,7 +174,7 @@ Tuple *__fastcall NColAttemptToSinkStore(Tuple *t, unsigned int tupNum, tagNCOLR
 
     for (ZoneExit *ex = zone->exits; ex; ex = ex->next) {
         unsigned exNum = ex->block->number;
-        unsigned exEnd = tls_0.blockData[exNum + 1].firstTup - 1;
+        unsigned exEnd = tlsContext.blockData[exNum + 1].firstTup - 1;
         if ((tupNum > exEnd || !NColBlDominatesBl(blkNum, exNum)) && store && !NColAllDefsSameMem(life, store))
             return t;
         if (!NColTupInRegion(region, exEnd))
@@ -204,13 +190,13 @@ Tuple *__fastcall NColAttemptToSinkStore(Tuple *t, unsigned int tupNum, tagNCOLR
         where = where->prev;
 
     if (store) {
-        SinkNode *node = (SinkNode *)getmem(8, sizeof(SinkNode));
+        TupleRefs *node = (TupleRefs *)getmem(8, sizeof(TupleRefs));
         node->store = store;
         node->where = where;
-        node->first = tls_0.tups[firstTup];
-        node->end = tls_0.tups[lastTup];
-        node->next = tls_0.sinkList;
-        tls_0.sinkList = node;
+        node->first = tlsContext.tuples[firstTup];
+        node->end = tlsContext.tuples[lastTup];
+        node->next = tlsContext.sinkList;
+        tlsContext.sinkList = node;
     }
 
     return where;

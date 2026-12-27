@@ -1,5 +1,6 @@
 // Two-level jump table decision.
 // @ 0x10155540 forced 0,1,2,3,4,5,6,7,8,9,11,12,13,14,10
+#include "context.h"
 class Tuple {
 public:
     char pad[0x24];
@@ -15,7 +16,6 @@ struct CaseNode {
     int field_14;
     Tuple *t;
 };
-extern __declspec(thread) int tls_dd08;
 
 int __fastcall SwMdTwoLevelJumpTable(Tuple *t)
 {
@@ -41,7 +41,7 @@ int __fastcall SwMdTwoLevelJumpTable(Tuple *t)
         return 0;
     unsigned scaled = (unsigned)val * 4;
     unsigned limit = (unsigned)val + (count + 4) * 4;
-    if (tls_dd08 != 0)
+    if (tlsContext.favorSpeed != 0)
         limit += 0x19;
     return limit < scaled;
 }

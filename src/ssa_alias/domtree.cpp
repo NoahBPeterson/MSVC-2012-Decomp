@@ -1,4 +1,5 @@
 // The dominator tree, and a new entry in the table of definitions for a forward edge.
+#include "context.h"
 struct tagBLOCK {
     tagBLOCK *next;                                     // 0x00
     tagBLOCK *prev;                                     // 0x04
@@ -31,16 +32,6 @@ struct SsaDefUses {
     SsaUse *list;                                       // 0x8, two words each
 };
 
-extern __declspec(thread) unsigned tls_dc50;            // the number of blocks
-extern __declspec(thread) SsaDefUses *tls_114cc;        // the uses, by definition number
-extern __declspec(thread) tagBLOCK **tls_114d0;         // blocks without a field_70
-extern __declspec(thread) unsigned tls_114d4;           // and how many
-extern __declspec(thread) unsigned tls_114dc;           // the last definition number
-extern __declspec(thread) unsigned tls_114e0;           // the room in tls_114cc
-extern __declspec(thread) char *tls_114ec;
-extern __declspec(thread) char *tls_114f0;
-extern __declspec(thread) tagBV *tls_114f4;
-
 char *getmem(unsigned pool, unsigned size);
 extern "C" void *__cdecl memcpy(void *dst, const void *src, unsigned n);
 tagBV *BvAllocPbv(tagMEMPOOL pool);
@@ -51,20 +42,20 @@ void SsaDeriveDomTree(tagBLOCK *block);
 // @ 0x10084c10 forced 0,4,1,3,2,5; frame align pad; order 0 13 < 14; order 0 7 < 8; order 0 19 < 20
 void SsaComputeDomTree(tagFUNC *func)
 {
-    tls_114d4 = 0;
-    tls_114d0 = (tagBLOCK **)getmem(MEMPOOL_17, tls_dc50 * sizeof(tagBLOCK *));
-    tls_114ec = getmem(MEMPOOL_17, tls_dc50 * 4);
-    tls_114f0 = getmem(MEMPOOL_17, tls_dc50 * 4);
+    tlsContext.pathLength = 0;
+    tlsContext.tls_114d0 = (tagBLOCK **)getmem(MEMPOOL_17, tlsContext.blockCount * sizeof(tagBLOCK *));
+    ((char *&)tlsContext.byNumber) = getmem(MEMPOOL_17, tlsContext.blockCount * 4);
+    ((char *&)tlsContext.children) = getmem(MEMPOOL_17, tlsContext.blockCount * 4);
     tagBV *bv = BvAllocPbv(MEMPOOL_17);
     bv->pool = MEMPOOL_17;
-    tls_114f4 = bv;
+    tlsContext.tls_114f4 = bv;
     GrInitUnvisited(func->graph);
     GrInitUnvisited2(func->graph);
     SsaDeriveDomTree(func->graph->first);
     for (tagBLOCK *block = func->graph->last; block; block = block->prev) {
         if (!block->field_70) {
-            tls_114d0[tls_114d4] = block;
-            ++tls_114d4;
+            tlsContext.tls_114d0[((unsigned &)tlsContext.pathLength)] = block;
+            ++((unsigned &)tlsContext.pathLength);
         }
     }
 }

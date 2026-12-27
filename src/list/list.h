@@ -1,6 +1,7 @@
 // Shared declarations for the listing code (list.obj).
 #pragma once
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYMBOL;
 struct TagModule {
@@ -42,8 +43,6 @@ struct LiState {
     char field_dd0c[0x2a30];
     int debugFlag;                                  // 0x1073c
 };
-
-extern __declspec(thread) LiState tls_0;
 
 // Extra thread-local fields used by the still-open functions.  These are overlaid on the same TLS block at the
 // offsets the disassembly shows; a separate view keeps the matched functions' field offsets unchanged.

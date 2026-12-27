@@ -2,6 +2,7 @@
 // Copy propagation on one instruction (globopt.obj): replace each source operand that GoptFindCopyValue has a
 // value for with that value, turn a store-value whose operand allows it back into an assignment, and do the
 // bookkeeping a changed instruction needs.
+#include "context.h"
 
 class Tuple;
 struct tagSYM;
@@ -141,23 +142,10 @@ struct tagGOPTLIST {
 struct tagBV;
 
 // The module's settings.
-struct CopyPropModule {
+struct tagMOD {
     char field_0[0x398];
     unsigned flags_398;                             // 0x398
 };
-
-struct CopyPropTls {
-    char pad_0[0x850];
-    CopyPropModule *module;                         // 0x850
-    char pad_854[0xde20 - 0x854];
-    tagBV *liveOut;                                 // 0xde20
-    int trackLiveOut;                               // 0xde24
-    char pad_de28[0x1c];
-    tagGOPTLIST *condUses;                          // 0xde44
-    char pad_de48[0x1f];
-    unsigned char field_de67;                       // 0xde67
-};
-__declspec(thread) CopyPropTls tls_0;
 
 CHECKED_READ(kind)
 CHECKED_READ(sym)
@@ -313,7 +301,7 @@ unsigned char __fastcall GoptCopyPropagation(Tuple *t)
             unsigned char kind = val->kind;
             if (kind == 6 && IsSymRef(val->src) && val->src->sym->definition)
                 continue;
-            if (tls_0.module->flags_398 & 0x4000) {
+            if (tlsContext.module->flags_398 & 0x4000) {
                 if (kind == 2) {
                     if (MscAvoidGlobalRefetchingSym(val->sym))
                         continue;
@@ -321,7 +309,7 @@ unsigned char __fastcall GoptCopyPropagation(Tuple *t)
                     continue;
                 }
             }
-            if (tls_0.module->flags_398 & 0x78000000) {
+            if (tlsContext.module->flags_398 & 0x78000000) {
                 if (t->opcode == 0x545 && src == t->src && val->kind == 4 && val->feSym &&
                     val->feSym->IsImported() && val->feSym->HasHelper()) {
                     tagSYMBOL *helper = get_import_helper(val->feSym, 0);
@@ -334,11 +322,11 @@ unsigned char __fastcall GoptCopyPropagation(Tuple *t)
             TupleType type = src->type;
             if (val->kind == 7)
                 val = GoptConvertConstant(type, val);
-            if (tls_0.trackLiveOut && val->kind == 2 && src->kind == 2) {
+            if (tlsContext.trackLiveOut && val->kind == 2 && src->kind == 2) {
                 unsigned long number = src->sym->number;
                 unsigned long newNumber = val->sym->number;
-                if (SbvTestBit(tls_0.liveOut, number))
-                    SbvSetBit(tls_0.liveOut, newNumber);
+                if (SbvTestBit(tlsContext.liveOut, number))
+                    SbvSetBit(tlsContext.liveOut, newNumber);
             }
             int isGcPtr = 0;
             if (src->kind == 6 && val->kind == 6 && src->isGcPtrRef)
@@ -382,7 +370,7 @@ unsigned char __fastcall GoptCopyPropagation(Tuple *t)
                 if (dstSym != sym && dstSym->value && dstSym->value->target->kind == 6) {
                     HshAddToKillList(sym, dstSym->value->target->sym);
                     if (sym->field_9 & 2)
-                        tls_0.field_de67 = 1;
+                        tlsContext.tls_de67 = 1;
                 }
             }
         }
@@ -393,9 +381,9 @@ unsigned char __fastcall GoptCopyPropagation(Tuple *t)
             Tuple *out;
             Tuple *use = Tuple::FindUse(t, &out);
             if (use->kind == 0x12) {
-                tagGOPTLIST *list = tls_0.condUses;
+                tagGOPTLIST *list = tlsContext.tls_de44;
                 if (!list || list->tuple != use)
-                    tls_0.condUses = GoptListPush(list, use);
+                    tlsContext.tls_de44 = GoptListPush(list, use);
             }
         } else if (t->opcode == 0x545) {
             if (!Tuple::QuerySideEffectHelper(t, 1)) {

@@ -1,3 +1,4 @@
+#include "context.h"
 struct tagSYMBOL;
 struct tagSYM {
     unsigned type;
@@ -131,7 +132,6 @@ void Tuple::ClearRenameTmpSyms(Tuple *t)
     }
 }
 
-extern __declspec(thread) int tls_dd40, tls_dd3c;
 int SymCmpSym(tagSYM *, tagSYM *);
 
 // @ 0x1017c0b0 forced 0,2,3,4,6,7,9,8,10,11,5~,1; reg _x$1 edi; reg _y$1 ebx; reg _x$2 eax; reg _y$2 ecx; reg t223 cl; reg t222 bl; speed off
@@ -146,9 +146,9 @@ int Tuple::CmpMemRefFields(Tuple *a, Tuple *b)
     y = b->operandFlags & 15;
     if (x != y)
         return x < y ? -1 : 1;
-    if (tls_dd40 && a->field_3c != b->field_3c)
+    if (tlsContext.tls_dd40 && a->field_3c != b->field_3c)
         return a->field_3c < b->field_3c ? -1 : 1;
-    if (tls_dd3c && a->address != b->address)
+    if (tlsContext.tls_dd3c && a->address != b->address)
         return a->address < b->address ? -1 : 1;
     return SymCmpSym(a->indirectSym, b->indirectSym);
 }

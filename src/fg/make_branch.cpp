@@ -1,4 +1,5 @@
 // Making goto branches.
+#include "context.h"
 class Tuple {
 public:
     void *vtable;
@@ -27,11 +28,9 @@ public:
     static void __fastcall InsertBefore(Tuple *, Tuple *);
 };
 
-extern __declspec(thread) int tls_123f4;
-
 // @ 0x10048440 forced frame align pad
 Tuple *__fastcall FgMakeGoto(Tuple *a, Tuple *b)
 {
-    unsigned long opcode = 0x103 + (tls_123f4 ? 0x444 : 0);
+    unsigned long opcode = 0x103 + (tlsContext.managed ? 0x444 : 0);
     return Tuple::MakeBranch(opcode, 0, a, nullptr, nullptr, Tuple::InsertBefore, b);
 }

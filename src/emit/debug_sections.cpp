@@ -1,5 +1,6 @@
 // build: /GS /EHs-c- /Zc:wchar_t-
 // Writing the debug symbols that belong to no function: globals, typedefs, file hashes, strings (emit.obj).
+#include "context.h"
 struct tagSYMBOL;
 struct tagMOD;
 class ValidateNoWorkerWrite;
@@ -135,14 +136,9 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 
-struct TLSSTATE {
-    char field_0[0x848];
-    tagMOD *mod;
-};
-extern __declspec(thread) TLSSTATE tls_8;
-inline TLSSTATE *State()
+inline CContext *State()
 {
-    TLSSTATE *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -153,9 +149,9 @@ void sub_1011d820(tagSYMBOL *sym, void *context)
     PoolAlloc0::GetFreeListInstance((tagMEMPOOL)0)->first = 0;
     PoolAlloc0::GetFreeListInstance((tagMEMPOOL)0)->next = 0;
     tagMOD *mod = sym->mod;
-    TLSSTATE *state = State();
-    state->mod = mod;
-    if (state->mod && (sym->mod->flags & 0x1000)) {
+    CContext *state = State();
+    state->module = mod;
+    if (state->module && (sym->mod->flags & 0x1000)) {
         DebugInfoClasses::DebugSSymbols symbols;
         symbols.db_symbol(sym, false);
         if (symbols.bytes.count) {
@@ -177,12 +173,6 @@ void sub_1011d820(tagSYMBOL *sym, void *context)
 
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> GlobTypedefList;
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
-struct ThreadState {
-    char field_0[0x850];
-    tagMOD *mod;
-    void *context;
-};
-extern __declspec(thread) ThreadState tls_0;
 
 // @ 0x100fdf80 forced 0,1,2,3,6,9,13,10,12,14,11,7,8/4,5; frame align pad
 void sub_100fdf80()
@@ -196,12 +186,12 @@ void sub_100fdf80()
         writer.EmitSection();
     }
     freemem((tagMEMPOOL)0);
-    for (tls_0.mod = ModListHead.value; tls_0.mod; tls_0.mod = tls_0.mod->next) {
-        tls_0.context = tls_0.mod->context;
-        if (tls_0.mod->flags & 0x1000) {
-            tls_0.mod->fileHashes->EmitFileHashes();
-            DbgEmitStringTable(tls_0.mod);
-            DbgEmitBuildInfo(tls_0.mod);
+    for (tlsContext.module = ModListHead.value; tlsContext.module; tlsContext.module = tlsContext.module->next) {
+        tlsContext.moduleName = tlsContext.module->context;
+        if (tlsContext.module->flags & 0x1000) {
+            tlsContext.module->fileHashes->EmitFileHashes();
+            DbgEmitStringTable(tlsContext.module);
+            DbgEmitBuildInfo(tlsContext.module);
             freemem((tagMEMPOOL)8);
         }
     }

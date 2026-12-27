@@ -1,14 +1,13 @@
 // The warning passes' symbol lists.
 #include "fleet/warn_s075.h"
-
-extern __declspec(thread) WRNSYMLIST *tls_1155c;    // the list of free nodes
+#include "context.h"
 
 // @ 0x101ecb20 exact
 WRNSYMLIST *__fastcall WrnSymListNodeAlloc()
 {
-    WRNSYMLIST *p = tls_1155c;
+    WRNSYMLIST *p = tlsContext.tls_1155c;
     if (p) {
-        tls_1155c = p->next;
+        tlsContext.tls_1155c = p->next;
     } else {
         p = (WRNSYMLIST *)getmem(8, 8);
     }
@@ -18,8 +17,8 @@ WRNSYMLIST *__fastcall WrnSymListNodeAlloc()
 // @ 0x101ecb60 exact
 void __fastcall WrnSymListNodeFree(WRNSYMLIST *p)
 {
-    p->next = tls_1155c;
-    tls_1155c = p;
+    p->next = tlsContext.tls_1155c;
+    tlsContext.tls_1155c = p;
 }
 
 // @ 0x101ec690 exact

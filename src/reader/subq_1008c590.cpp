@@ -1,4 +1,5 @@
 // RdrOpEq (reader.obj): a op= b: evaluate the lvalue once, then assign (lhs op rhs) to it.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 class TupleType {
@@ -59,7 +60,6 @@ struct tagNODE {
 enum { ENTRY_SHARED_LIST = 4, ENTRY_ASSIGNED = 0x40, ENTRY_SCALED = 0x100 };
 
 extern TupleType g_103ea4cc, g_103ea4bc;
-extern __declspec(thread) unsigned long tls_108c4;      // size of the block type at hand
 
 Tuple *RdrRegenTupVal(tagTUPSTACK *);
 void RdrTupStackPush(tagTUPSTACK **, Tuple *);
@@ -135,7 +135,7 @@ void RdrOpEq(tagTUPSTACK **stack, unsigned long op, tagNODE *node)
     }
     RdrExtract(*stack, node->type, node->size, node->field_c, node->align);
     if ((node->type.bits & 0xffffff00) == 0x8000)
-        tls_108c4 = node->size;
+        tlsContext.tls_108c4 = node->size;
     Tuple *address = RdrTopStackDst(*stack, 0, g_103ea4cc);
     SwapTop(stack);
     Tuple *operand = RdrTopStackDst(*stack, 0, g_103ea4cc);

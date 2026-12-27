@@ -1,5 +1,6 @@
 // Unwind metadata (unwindmd.obj).
 #include "unwind.h"
+#include "context.h"
 
 // @ 0x10254490 exact
 tagWRAPRGN *__fastcall UWFindEmittedParent(tagWRAPRGN *r)
@@ -39,7 +40,7 @@ template tagUWLIST *__fastcall MscRevList<tagUWLIST>(tagUWLIST *);
 // @ 0x102544e0 exact
 int __fastcall UWGetSegNum(tagSEGDSCR *s)
 {
-    return s - tls_119f8;
+    return s - tlsContext.tls_119f8;
 }
 
 // @ 0x102544b0 exact

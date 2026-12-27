@@ -1,13 +1,7 @@
 // build: ltcg
 // Turning a test of one shifted bit into a bit test.
 #include "peep_types.h"
-
-// The thread block; the whole program is one link, so the places in it are constants.
-struct ThreadState {
-    char pad_0[0xdcf4];
-    int field_dcf4;             // 0xdcf4
-};
-__declspec(thread) ThreadState tls_0;
+#include "context.h"
 
 // The original was linked knowing that this one leaves edx alone. (It is matched in nulluse.cpp.)
 __declspec(noinline) void PpNullUseTup(Tuple *t)
@@ -135,9 +129,9 @@ static __forceinline int IsMemRefKind(unsigned char kind)
 // Read through the address of the state, 8 bytes into the thread block, as in the original.
 static __forceinline int StateField()
 {
-    char *state = (char *)&tls_0 + 8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return *(int *)(state + 0xdcec);
+    return state->optimizing;
 }
 
 // `x & (1 << n)` compared with zero: use the bit test, and the carry flag in the user of the comparison.

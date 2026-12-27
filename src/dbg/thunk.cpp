@@ -1,12 +1,12 @@
 // build: /Oi
 #include <string.h>
+#include "context.h"
 struct tagSYMBOL;
 char *und_name_aux(tagSYMBOL *, int, int);
 struct tagFUNC {
     char field_0[0x6c];
     unsigned codeSize;
 };
-extern __declspec(thread) tagFUNC *tls_dccc;
 namespace CPPCollectionClasses {
 template<int Pool> class PooledMemoryAllocator;
 template<class T, int N, class Alloc> class Array {
@@ -46,7 +46,7 @@ void DebugSSymbols::db_thunk(tagSYMBOL *sym)
     GenerateReloc(0, sym, 0);
     buffer.AppendDWord(0);
     buffer.AppendWord(0);
-    buffer.AppendWord(tls_dccc->codeSize);
+    buffer.AppendWord(tlsContext.func->codeSize);
     // The byte argument reuses the aligned symbol parameter slot.
     {
         __declspec(align(4)) unsigned char ordinal = 3;

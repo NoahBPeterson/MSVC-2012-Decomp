@@ -4,6 +4,7 @@
 // and so has a leaf that is an instruction or of kind 5 after those tests; without the code generation pass the
 // constant leaf is told by bit 2 at +0x44 of its symbol.
 #include "tuple.h"
+#include "context.h"
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled {
@@ -14,9 +15,6 @@ public:
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
 struct tagOPTRENAME;
-extern __declspec(thread) tagOPTRENAME **tls_11460;   // the thread's renames, a table each
-extern __declspec(thread) tagOPTRENAME **tls_11464;
-extern __declspec(thread) tagOPTRENAME **tls_11468;
 
 struct Base {
     char pad_0[0x10];
@@ -57,8 +55,8 @@ tagOPTRENAME *SsaOptTos(int n, Tuple *t)
     else
         special = kind == 1 || (kind == 2 && notRenamed((tagSYM *)t->sym));
     if (special)
-        return tls_11464[n];
+        return tlsContext.killsBySymbol[n];
     if ((t->flags & TUPLE_IS_INSTR) || kind == 5)
-        return tls_11468[n];
-    return tls_11460[n];
+        return tlsContext.tls_11468[n];
+    return tlsContext.stacks[n];
 }

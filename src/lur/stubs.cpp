@@ -1,4 +1,5 @@
 // Remaining lur.obj functions. Each is a placeholder awaiting a byte-exact implementation.
+#include "context.h"
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 #include "tuple.h"
 #include "lur.h"
@@ -7,18 +8,7 @@ enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 struct tagFUNC;
 
 // The address that the disambiguator is taking apart: base + offset + the sum of the terms.
-struct DisamState {
-    tagTERM sum;                                   // 0xf300
-    tagTERM terms[16];                             // 0xf328
-    int sign;                                      // 0xf5a8: the factor of the subexpression, 0 for none
-};
-extern __declspec(thread) DisamState tls_f300;
 // The same state, reached through the pointer to the thread's data at offset 8.
-struct DisamThread {
-    char field_0[0xf5a0];
-    int sign;                                      // 0xf5a0 (tls_f300.sign)
-};
-extern __declspec(thread) DisamThread tls_8;
 
 static __forceinline __int64 &ConstValue(Tuple *t) { return *(__int64 *)&t->field_28; }
 
@@ -35,9 +25,9 @@ static __forceinline int IsConst(Tuple *t)
 // the `__assume`, true of any address, keeps the compiler from merging the three.
 static __forceinline tagTERM *EndOfTerms()
 {
-    DisamState *state = &tls_f300;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return &state->terms[16];
+    return &((tagTERM *)state->addressTerms)[16];
 }
 
 static __forceinline void DropTermIfZero(tagTERM *t)
@@ -54,23 +44,23 @@ static __forceinline int IsClear(tagTERM *t)
 // @ 0x101d1e80 exact
 int __fastcall DisamParseTerminal(Tuple *t)
 {
-    DisamState *state = &tls_f300;
+    CContext *state = &tlsContext;
     if ((1 << t->kind) & 0x180) {
-        if (tls_f300.sign)
-            tls_f300.sum.offset += ConstValue(t) * tls_f300.sign;
+        if (tlsContext.tls_f5a8)
+            ((__int64 &)tlsContext.addressSum[6]) += ConstValue(t) * tlsContext.tls_f5a8;
         else
-            tls_f300.sum.offset += ConstValue(t);
+            ((__int64 &)tlsContext.addressSum[6]) += ConstValue(t);
         return 1;
     }
     if (t->kind == 2) {
-        Tuple *base = state->sum.base;
+        Tuple *base = ((Tuple *&)state->addressSum[8]);
         if (base) {
-            if (tls_f300.sign == 0)
+            if (tlsContext.tls_f5a8 == 0)
                 return 0;
             if (base->sym == t->sym)
-                tls_f300.sum.base = 0;
+                ((Tuple *&)tlsContext.addressSum[8]) = 0;
         } else {
-            tls_f300.sum.base = Tuple::Copy(t, MEMPOOL_DEFAULT);
+            ((Tuple *&)tlsContext.addressSum[8]) = Tuple::Copy(t, MEMPOOL_DEFAULT);
         }
         return 1;
     }
@@ -81,7 +71,7 @@ int __fastcall DisamParseTerminal(Tuple *t)
 int __fastcall DisamMultiplierResolution(Tuple *t, tagTERM *term)
 {
     if (IsConst(t)) {
-        if (tls_f300.sign == -1)
+        if (tlsContext.tls_f5a8 == -1)
             term->multiplier -= ConstValue(t);
         else
             term->multiplier += ConstValue(t);
@@ -89,9 +79,9 @@ int __fastcall DisamMultiplierResolution(Tuple *t, tagTERM *term)
         return 1;
     }
     if (t->kind == 2) {
-        DisamThread *state = &tls_8;
+        CContext *state = &tlsContext;
         __assume(state != 0);
-        if (state->sign) {
+        if (state->tls_f5a8) {
             if (term->multiplierSym != t->sym)
                 return 0;
             term->multiplierSym = 0;
@@ -110,21 +100,21 @@ int __fastcall DisamMultiplierResolution(Tuple *t, tagTERM *term)
 // @ 0x101d1c90 forced frame align pad
 Tuple *__fastcall DisamFinalValue()
 {
-    for (tagTERM *t = tls_f300.terms; t < EndOfTerms(); ++t)
+    for (tagTERM *t = ((tagTERM *)tlsContext.addressTerms); t < EndOfTerms(); ++t)
         if (!IsClear(t))
             return 0;
-    if (tls_f300.sum.multiplierSym || tls_f300.sum.multiplier || tls_f300.sum.sym || tls_f300.sum.base)
+    if ((*(tagSYM * *)tlsContext.addressSum) || ((__int64 &)tlsContext.addressSum[2]) || ((tagSYM *&)tlsContext.addressSum[4]) || ((Tuple *&)tlsContext.addressSum[8]))
         return 0;
-    if (tls_f300.sum.offset == 0)
+    if (((__int64 &)tlsContext.addressSum[6]) == 0)
         return 0;
-    return Tuple::MakeIntConst(*(TupleType *)&g_103e7fc4, tls_f300.sum.offset);
+    return Tuple::MakeIntConst(*(TupleType *)&g_103e7fc4, ((__int64 &)tlsContext.addressSum[6]));
 }
 
 // @ 0x101d1dd0 exact
 int __fastcall DisamParseMultTerms(Tuple *multiplier, Tuple *t)
 {
     tagTERM *term;
-    for (term = tls_f300.terms; term < EndOfTerms(); ++term) {
+    for (term = ((tagTERM *)tlsContext.addressTerms); term < EndOfTerms(); ++term) {
         if (term->sym && t->sym == term->sym)
             break;
     }
@@ -244,7 +234,6 @@ struct LurPulledTable {
     int count;                                     // 0xef74
     Tuple *where;                                  // 0xef78: they are moved in front of this instruction
 };
-extern __declspec(thread) LurPulledTable tls_ed70;
 
 // Kinds 1 and 2 have a symbol. The mask is kept in a local for the original's `and` (docs/codegen.md).
 static __forceinline int HasSym(Tuple *t)
@@ -371,19 +360,18 @@ int __fastcall LurIndirBasePulled(Tuple *t)
         return 0;
     if (link->ud_link->kind == KIND_SSA_DEF)
         return 1;
-    int count = tls_ed70.count;
+    int count = (*(LurPulledTable *)tlsContext.pulled).count;
     for (int i = 0; i < count; i++)
-        if ((unsigned)tls_ed70.entries[i].instr->dst->field_14 >> 2 == (unsigned)link->field_14 >> 2)
+        if ((unsigned)(*(LurPulledTable *)tlsContext.pulled).entries[i].instr->dst->field_14 >> 2 == (unsigned)link->field_14 >> 2)
             return 1;
     return 0;
 }
-extern __declspec(thread) unsigned tls_114dc;      // the number of the newest definition in the SSA graph
 
 // The low two bits of field_14 say how an operand hangs in the SSA graph; ud_link is the other end.
 static __forceinline void LinkDef(Tuple *instr)
 {
-    ++tls_114dc;
-    instr->dst->set_ssa_DefNo(tls_114dc);
+    ++tlsContext.lastDefinition;
+    instr->dst->set_ssa_DefNo(tlsContext.lastDefinition);
     instr->dst->field_14 = instr->dst->field_14 & ~3 | 2;
     instr->dst->ud_link = instr;
 }
@@ -475,29 +463,25 @@ int __fastcall LurLoopTailIsTrivial(tagLOOP *loop)
     }
     return 0;
 }
-// The table of pulled definitions, reached through the pointer to the thread's data at offset 8.
-struct PulledThread {
-    char field_0[0xed68];
-    LurInvariantEntry pulled[64];                  // 0xed68 (tls_ed70)
-};
+
 static __forceinline Tuple *PulledInstr(int i)
 {
-    PulledThread *state = (PulledThread *)&tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->pulled[i].instr;
+    return ((LurInvariantEntry *)state->pulled)[i].instr;
 }
 
 static __forceinline int PulledCount()
 {
-    LurPulledTable *table = &tls_ed70;
+    LurPulledTable *table = &(*(LurPulledTable *)tlsContext.pulled);
     __assume(table != 0);
     return table->count;
 }
 static __forceinline int IsPulledDup(int i)
 {
-    PulledThread *state = (PulledThread *)&tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->pulled[i].dup;
+    return ((LurInvariantEntry *)state->pulled)[i].dup;
 }
 
 // The loop that a block belongs to.
@@ -527,7 +511,7 @@ void __fastcall LurOptimizeBlock(tagLOOP *loop, tagBLOCK *block)
 {
     if (((BlockOwner *)block)->loop != loop || !FbvTestBit((tagBV *)block->domBits, loop->header->number))
         return;
-    tls_ed70.count = 0;
+    (*(LurPulledTable *)tlsContext.pulled).count = 0;
     Tuple *head = block->field_1c;
     Tuple *end = block->field_20;
     Tuple *next;
@@ -540,7 +524,7 @@ void __fastcall LurOptimizeBlock(tagLOOP *loop, tagBLOCK *block)
         }
     }
     if (PulledCount() > 0) {
-        for (int i = 0; i < tls_ed70.count; i++) {
+        for (int i = 0; i < (*(LurPulledTable *)tlsContext.pulled).count; i++) {
             if (IsPulledDup(i))
                 continue;
             Tuple *dst = PulledInstr(i)->dst;
@@ -592,24 +576,24 @@ void __fastcall LurPullInvariantInstr(tagLOOP *loop, Tuple *t)
 {
     if (!loop->header)
         return;
-    if (tls_ed70.count >= 64)
+    if ((*(LurPulledTable *)tlsContext.pulled).count >= 64)
         return;
     for (Tuple *src = t->src; src; src = src->next) {
         if (HasSym(src) && src->sym->field_18) {
-            for (int i = 0; i < tls_ed70.count; i++) {
+            for (int i = 0; i < (*(LurPulledTable *)tlsContext.pulled).count; i++) {
                 Tuple *dst = PulledInstr(i)->dst;
                 if (HasSym(dst) && dst->sym->field_18 && LurSymsEqual(src->sym, dst->sym)) {
-                    tls_ed70.entries[i].dup = 1;
+                    (*(LurPulledTable *)tlsContext.pulled).entries[i].dup = 1;
                     break;
                 }
             }
         }
     }
-    tls_ed70.entries[tls_ed70.count].instr = t;
-    tls_ed70.entries[tls_ed70.count].dup = 0;
-    tls_ed70.count++;
+    (*(LurPulledTable *)tlsContext.pulled).entries[(*(LurPulledTable *)tlsContext.pulled).count].instr = t;
+    (*(LurPulledTable *)tlsContext.pulled).entries[(*(LurPulledTable *)tlsContext.pulled).count].dup = 0;
+    (*(LurPulledTable *)tlsContext.pulled).count++;
     Tuple::Unlink(t);
-    Tuple::InsertBefore(tls_ed70.where, t);
+    Tuple::InsertBefore((*(LurPulledTable *)tlsContext.pulled).where, t);
 }
 // An edge in a block's list of successors (block + 0xc).
 struct SuccEdge {

@@ -1,5 +1,6 @@
 // build: ltcg
 // Push a short convert into its user (optimize.obj).
+#include "context.h"
 class TupleType {
 public:
     unsigned bits;
@@ -67,24 +68,13 @@ Tuple *OptInsertConvert(Tuple *src, Tuple *parent, TupleType type);
 void OptChangeDstType(Tuple *dst, TupleType type);
 void OptChangeSrcType(Tuple *src, TupleType type);
 extern TupleType g_103e81f4, g_103e81f8;
-// The thread's state from offset 0x80 on, where the link of this file puts the variable: one struct, so that its members
-// have the original's offsets.
-struct ThreadState {
-    char field_80[0xdcd8 - 0x80];
-    int field_dcd8;                                 // 0xdcd8
-    char field_dcdc[0xf6ec - 0xdcdc];
-    int changed;                                    // 0xf6ec, set by a pass that changed something
-    char field_f6f0[0x123f4 - 0xf6f0];
-    int field_123f4;                                // 0x123f4
-};
-extern __declspec(thread) ThreadState tls_80;
 
 // Its body tells the compiler that the call leaves edx alone, on which the original relies.
 __declspec(noinline) int __fastcall MdmPutShorteningConverts()
 {
-    if (tls_80.field_123f4)
+    if (tlsContext.managed)
         return 1;
-    return tls_80.field_dcd8;
+    return tlsContext.putShorteningConverts;
 }
 
 extern "C" void _ReadWriteBarrier(void);
@@ -116,7 +106,7 @@ static __forceinline void FinishConvert(Tuple *t)
     }
 }
 
-// @ 0x1004c6a0 forced 0,74,1,2,3,4,5,6,7,8,15,16,17,18,22,43,44,51,19,45,46,47,48,49,50,73,59,61,66,67,72,9,10,11,12,13,14,52,54,58,23,25,26,27,28,34,35,36,42,68,69,70,71~/24,29,30,31,32,33,37,38,39,40,41,20,21,53,55,56,57,60,62,63,64,65; ftail L61#1 off; prio _fromBase$1 first; reg _toBits$1 esi; reg _t$1 ebx; recalc s1000 off; reg s1004 eax; reg s1005 eax; prio s1013 last; reg s1012 edi; reg t787 ebx; cjoin $T3029 _toBase$1; cjoin $T3026 _parent$1; corder _t$1 < tv829 < _toBits$1 < _toBase$1
+// @ 0x1004c6a0 forced 0,74,1,2,3,4,5,6,7,8,15,16,17,18,22,43,44,51,19,45,46,47,48,49,50,73,59,61,66,67,72,9,10,11,12,13,14,52,54,58,23,25,26,27,28,34,35,36,42,68,69,70,71~/24,29,30,31,32,33,37,38,39,40,41,20,21,53,55,56,57,60,62,63,64,65; ftail L61#1 off; prio _fromBase$1 first; reg _toBits$1 esi; reg _t$1 ebx; recalc s1000 off; reg s1004 eax; reg s1005 eax; prio s1013 last; reg s1012 edi; reg t787 ebx; cjoin $T4249 _toBase$1; cjoin $T4246 _parent$1; corder _t$1 < tv829 < _toBits$1 < _toBase$1
 Tuple *__fastcall OptPushShortConvert(Tuple *t, Tuple *parent)
 {
     TupleType toType = t->type;
@@ -145,22 +135,22 @@ Tuple *__fastcall OptPushShortConvert(Tuple *t, Tuple *parent)
     case 4:
         if (MdmPutShorteningConverts() && toSize < fromSize)
             return t;
-        if (tls_80.field_123f4 && toSize == fromSize && toType.Size() < 4 && (toBase == 1) != (fromBase == 1))
+        if (tlsContext.managed && toSize == fromSize && toType.Size() < 4 && (toBase == 1) != (fromBase == 1))
             break;
         if (kind == 1 && t->src->reg && t->src->sym->kind == 3 && t->src->sym->def && t->src->type.Size() > 8)
             return t;
         t = OptLiftSrc(t, parent);
         OptChangeSrcType(t, toType);
-        tls_80.changed = 1;
+        tlsContext.changed = 1;
         break;
     case 6:
         if (MdmPutShorteningConverts() && toSize < fromSize)
             return t;
-        if (tls_80.field_123f4 && toSize == fromSize && toType.Size() < 4 && (toBase == 1) != (fromBase == 1))
+        if (tlsContext.managed && toSize == fromSize && toType.Size() < 4 && (toBase == 1) != (fromBase == 1))
             return t;
         t = OptLiftSrc(t, parent);
         t->type = toType;
-        tls_80.changed = 1;
+        tlsContext.changed = 1;
         break;
     case 7:
     case 8:
@@ -176,10 +166,10 @@ Tuple *__fastcall OptPushShortConvert(Tuple *t, Tuple *parent)
             if (opcode <= OPADD - 1)
                 return t;
             if (opcode <= OPMUL) {
-                if (tls_80.field_123f4 && fromSize > toSize)
+                if (tlsContext.managed && fromSize > toSize)
                     break;
             } else if (opcode == OPSHL) {
-                if (tls_80.field_123f4 && fromSize > toSize)
+                if (tlsContext.managed && fromSize > toSize)
                     return t;
                 if (toSize >= 4) {
                     _ReadWriteBarrier();
@@ -204,7 +194,7 @@ Tuple *__fastcall OptPushShortConvert(Tuple *t, Tuple *parent)
                 FinishConvert(OptInsertConvert(t->src, t, toType));
                 if (fromSize > 8 && toSize <= 8)
                     FinishConvert(OptInsertConvert(NextOf(t->src), t, toBase == 1 ? g_103e81f4 : g_103e81f8));
-                tls_80.changed = 1;
+                tlsContext.changed = 1;
                 break;
             } else if (opcode <= OPSHL) {
                 return t;
@@ -220,7 +210,7 @@ Tuple *__fastcall OptPushShortConvert(Tuple *t, Tuple *parent)
             next = operand->next;
             FinishConvert(OptInsertConvert(operand, t, toType));
         }
-        tls_80.changed = 1;
+        tlsContext.changed = 1;
         break;
     }
     case 16:
@@ -230,7 +220,7 @@ Tuple *__fastcall OptPushShortConvert(Tuple *t, Tuple *parent)
         OptChangeDstType(dst, toType);
         FinishConvert(OptInsertConvert(NextOf(t->src), t, toType));
         FinishConvert(OptInsertConvert(NextOf(t->src->next), t, toType));
-        tls_80.changed = 1;
+        tlsContext.changed = 1;
         break;
     default:
         return t;

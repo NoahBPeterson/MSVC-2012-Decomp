@@ -1,4 +1,5 @@
 #include "invasion.h"
+#include "context.h"
 
 struct tagCALLGRAPHNODELIST {
     tagCALLGRAPHNODELIST *next;
@@ -10,7 +11,6 @@ struct tagSYMLIST {
 };
 extern AccessControlled<tagCALLGRAPHNODELIST *, ValidateNoWorkerWrite> CGEntryPoints;
 extern AccessControlled<int, ValidateNoWorkerWrite> ECGBuilt;
-extern __declspec(thread) tagSYMBOL *tls_dd24;
 char *getmem(unsigned, unsigned);
 void freemem(tagMEMPOOL);
 void ECGCompleteEntryPointList();
@@ -69,7 +69,7 @@ void ECGFinalizeAfterWpaTopDown()
         return;
     ECGInvasionEscapeAnalysisIterate();
     for (tagCALLGRAPHNODE *node = CGnodes.value; node; node = node->next) {
-        tls_dd24 = node->symbol;
+        tlsContext.funcSymbol = node->symbol;
         ECGDecideDevirtualization(node);
     }
     ECGFinalizeExtendedCallGraph();

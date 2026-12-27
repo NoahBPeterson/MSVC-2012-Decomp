@@ -3,6 +3,7 @@
 // intrinsics that only the reader knows.
 // build: ltcg /O2
 #include "accessors.h"
+#include "context.h"
 CHECKED_READ(next)
 CHECKED_READ(dst)
 CHECKED_READ(sym)
@@ -191,43 +192,10 @@ public:
 };
 #pragma pack(pop)
 
-struct ReaderState {
-    char field_8[0x6ec - 8];                            // the names count from the start of the thread's block
-    int field_6ec;                                      // 0x6ec
-    char field_6f0[0x850 - 0x6f0];
-    tagOPTIONS *options;                                // 0x850
-    int field_854;
-    tagHASHENTRY *functions[0x400];                     // 0x858
-    char field_1858[0xdcb0 - 0x1858];
-    int sourceLine;                                     // 0xdcb0
-    char field_dcb4[8];
-    int line;                                           // 0xdcbc
-    char field_dcc0[0xdcf0 - 0xdcc0];
-    unsigned char usesFloat;                            // 0xdcf0
-    char field_dcf1[3];
-    int optimizing;                                     // 0xdcf4
-    char field_dcf8[8];
-    int field_dd00;                                     // 0xdd00
-    char field_dd04[0x1077c - 0xdd04];
-    int hasSegmentPragma;                               // 0x1077c
-    char field_10780[0x108d8 - 0x10780];
-    int maxAlignment;                                   // 0x108d8
-    char field_108dc[0x11534 - 0x108dc];
-    tagBESYMTAB *symbols;                               // 0x11534
-    char field_11538[0x123f4 - 0x11538];
-    int managed;                                        // 0x123f4
-    char field_123f8[0x12418 - 0x123f8];
-    int unsupportedIntrinsics;                          // 0x12418
-};
-struct ThreadState {
-    char field_0[8];
-    ReaderState reader;
-};
-__declspec(thread) ThreadState tls_0;
 // The assertion keeps the pointer a value of its own, so the fields are read at an offset from it.
-static __forceinline ReaderState *State()
+static __forceinline CContext *State()
 {
-    ReaderState *state = &tls_0.reader;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -517,21 +485,21 @@ static __forceinline unsigned IsDirect(tagSYMBOL *symbol) { unsigned value = sym
 static __forceinline unsigned IsDefined(tagSYMBOL *symbol) { unsigned value = symbol->isDefined; __assume(value <= 1); return value; }
 static __forceinline unsigned IsKept(tagHASHENTRY *entry) { unsigned value = entry->isKept; __assume(value <= 1); return value; }
 
-static __forceinline tagHASHENTRY *FindFunction(ReaderState *state, tagSYMBOL *key)
+static __forceinline tagHASHENTRY *FindFunction(CContext *state, tagSYMBOL *key)
 {
-    tagHASHENTRY *entry = state->functions[key->hash & 0x3ff];
+    tagHASHENTRY *entry = ((tagHASHENTRY **)state->symbolMap)[key->hash & 0x3ff];
     while (entry && entry->key != key)
         entry = entry->next;
     return entry;
 }
 
 // Whether a function is known to have no side effects.
-static __forceinline bool IsPureFunction(ReaderState *state, tagFUNCINFO *info)
+static __forceinline bool IsPureFunction(CContext *state, tagFUNCINFO *info)
 {
-    if (state->field_dd00)
+    if (state->tls_dd00)
         return false;
-    state = &tls_0.reader;                              // not through State(): its assertion would drop the test
-    if (state && state->field_6ec && !CompilingDynamicInitializer()) {
+    state = &tlsContext;                              // not through State(): its assertion would drop the test
+    if (state && state->tls_6ec && !CompilingDynamicInitializer()) {
         tagHASHENTRY *entry = FindFunction(state, info->symbol);
         if (!entry || !IsKept(entry))
             return false;
@@ -540,9 +508,9 @@ static __forceinline bool IsPureFunction(ReaderState *state, tagFUNCINFO *info)
 }
 
 // Whether a call is known to have no side effects.
-static __forceinline bool IsPureCall(ReaderState *state, Tuple *call)
+static __forceinline bool IsPureCall(CContext *state, Tuple *call)
 {
-    if (!CGnodes.value || state->field_dd00)
+    if (!CGnodes.value || state->tls_dd00)
         return false;
     Tuple *callee = call->src;
     tagSYMBOL *symbol;
@@ -589,7 +557,7 @@ void RdrFinalCleanup(tagFUNC *func, Tuple *t, int *pure, int depth)
         next = t->next;
         if (t->flags & 1) {
             unsigned short line = Read_line(t);
-            ReaderState *state = State();
+            CContext *state = State();
             state->line = line;
             if (Read_line(t))
                 state->sourceLine = Read_line(t) + func->firstLine;
@@ -682,7 +650,7 @@ void RdrFinalCleanup(tagFUNC *func, Tuple *t, int *pure, int depth)
             if (t->type.BaseType() == 3 || t->type.BaseType() == 4)
                 t->type.SetSizeAndBase(TupleType::Of(((const TupleType &)integer).BaseType(), t->type.Size()));
             else if (t->type.BaseType() == 5 && !isNested)
-                state->usesFloat = 1;
+                state->optLevel = 1;
 
             int isDst = 0;                              // the operands: first the sources, then the destinations
             Tuple *nextOperand;
@@ -787,7 +755,7 @@ void RdrFinalCleanup(tagFUNC *func, Tuple *t, int *pure, int depth)
                             unsigned short pragmaLine = t->line;
                             pragma->line = pragmaLine;
                             Tuple::InsertBefore(t, pragma);
-                            state->hasSegmentPragma = 1;
+                            state->tls_1077c = 1;
                         } else {
                             warning(1, 0x3c6, und_namew(func->symbol, 0));
                         }
@@ -812,10 +780,10 @@ void RdrFinalCleanup(tagFUNC *func, Tuple *t, int *pure, int depth)
                     break;
                 }
             }
-            if (state->options->flags & 2) {
+            if (((tagOPTIONS *)state->module)->flags & 2) {
                 if (t->opcode == 0x553) {
                     if (int unsupported = WvmGetUnsupportedIntrinsicFromMSIL(t))
-                        state->unsupportedIntrinsics |= unsupported;
+                        state->tls_12418 |= unsupported;
                 } else if (KindOf(t) == 0xe && t->dst) {
                     tagSYMBOL *symbol = t->dst->sym->symbol;
                     if (symbol && !(symbol->flags & 0x2000000)) {
@@ -915,7 +883,7 @@ void RdrFinalCleanup(tagFUNC *func, Tuple *t, int *pure, int depth)
     }
 
     if (!isNested) {
-        for (tagSYMPOOL *pool = State()->symbols->pools; pool; pool = pool->next)
+        for (tagSYMPOOL *pool = State()->symtab->pools; pool; pool = pool->next)
             for (tagSYM *sym = pool->symbols; sym < pool->end; sym++) {
                 if (sym->storage == 0x10)
                     continue;

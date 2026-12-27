@@ -1,12 +1,7 @@
 // build: ltcg
 // Counting the uses and definitions of every variable before the SSA peepholes.
 #include "peep_types.h"
-
-struct ThreadState {
-    char field_0[8];
-    struct State { char field_0[0x1152c]; tagSYMTABLE *syms; } state;
-};
-extern __declspec(thread) ThreadState tls_0;
+#include "context.h"
 
 __declspec(noinline) unsigned char Tuple::get_kind() { return kind; }
 
@@ -41,9 +36,9 @@ static __forceinline int DstUsedInAddr(Tuple *t, Tuple *dst)
 // @ 0x1017b110 forced 0,7,1,2,3,4,6,5,8,9,10,14,15,20,25,26,33,34,35,22,23,16,17,18,19,27,28,29,24,11,12,13,21,30,31,32,36,37,38,40,41,39; counts entry=1000 bi@1.0=0:0:0 bi@5.0=0:0:0 bi@21.0=0:0:0 bi@69.0=0:0:0 fill; speed off
 void PpGatherInfo(tagFUNC *func)
 {
-    ThreadState::State *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    for (tagSYMCHUNK *chunk = state->syms->chunks; chunk; chunk = chunk->next) {
+    for (tagSYMCHUNK *chunk = ((tagSYMTABLE *)state->symtab)->chunks; chunk; chunk = chunk->next) {
         for (tagSYM *sym = chunk->syms; sym < chunk->end; sym++) {
             if (sym->kind != 0x10) {
                 sym->uses = 0;

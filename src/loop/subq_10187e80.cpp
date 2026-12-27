@@ -1,5 +1,6 @@
 // LpFindNaturalLoop from loop.obj: builds the natural loop of a back edge
 // by walking predecessors from the latch. The worklist cells are recycled through TLS.
+#include "context.h"
 struct tagBLOCK; struct tagFUNC;
 struct GREDGE { int field_0; GREDGE *next_pred; tagBLOCK *src; };
 struct LoopBlock { tagBLOCK *block; LoopBlock *next; int field_8; };
@@ -21,8 +22,6 @@ struct tagBLOCK {
 };
 struct tagBLOCKSTACK { tagBLOCK *block; tagBLOCKSTACK *next; };
 
-extern __declspec(thread) tagBLOCKSTACK *tls_ed58;
-
 char *getmem(unsigned, unsigned);
 void LpInitializeLoop(tagNATURALLOOP *, tagBLOCK *, tagBLOCK *);
 void LpInsertBlockInLoop(tagNATURALLOOP *, tagBLOCKSTACK **, tagBLOCK *);
@@ -38,7 +37,7 @@ static __forceinline bool InLoop(tagBLOCK *block, tagNATURALLOOP *loop)
     return false;
 }
 
-// @ 0x10187e80 forced 0,7,2,3,4,9,10,13,6~,11,12,5,8,1; counts entry=1000 bi@13.0=0:0:0 fill; speed off; frame align pad; reg t252 edx
+// @ 0x10187e80 forced 0,7,2,3,4,9,10,13,6~,11,12,5,8,1; counts entry=1000 bi@13.0=0:0:0 fill; speed off; frame align pad; reg t284 edx
 tagNATURALLOOP *__fastcall LpFindNaturalLoop(tagFUNC *f, tagBLOCK *header, tagBLOCK *latch)
 {
     tagBLOCKSTACK *stack = 0;
@@ -54,8 +53,8 @@ tagNATURALLOOP *__fastcall LpFindNaturalLoop(tagFUNC *f, tagBLOCK *header, tagBL
         tagBLOCK *b = top->block;
 
         pending = top->next;
-        top->next = tls_ed58;
-        tls_ed58 = top;
+        top->next = tlsContext.tls_ed58;
+        tlsContext.tls_ed58 = top;
         for (GREDGE *e = b->preds; e != 0; e = e->next_pred) {
             tagBLOCK *p = e->src;
             if (p->number == -1)

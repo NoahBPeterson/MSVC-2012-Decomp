@@ -1,8 +1,9 @@
-﻿// Batch 231: dop2_Codegen (main.obj) and WpaRangeGlobopt (wpautl.obj).
+// Batch 231: dop2_Codegen (main.obj) and WpaRangeGlobopt (wpautl.obj).
 //
 // The back-end types these functions read are declared here as the code uses them, with
 // 17.00.61030's offsets; the static members keep the compiler's own signatures so the calls
 // carry the original names.
+#include "context.h"
 
 struct tagFUNC;
 struct tagSYMBOL;
@@ -98,33 +99,6 @@ struct tagFUNC {
     unsigned flags_e4;                             // 0xe4
 };
 
-// The compiler's per-thread state, at its offsets in the thread's block.
-struct ThreadState {
-    char field_0[0x850];                           // 0x0000
-    tagMOD *mod;                                   // 0x0850
-    char field_854[0xdcbc - 0x854];                 // 0x0854
-    int field_dcbc;                                // 0xdcbc
-    char field_dcc0[0xdcd0 - 0xdcc0];               // 0xdcc0
-    tagSYMTAB *field_dcd0;                          // 0xdcd0
-    char field_dcd4[0xdce0 - 0xdcd4];               // 0xdcd4
-    int field_dce0;                                // 0xdce0
-    char field_dce4[0xdcf4 - 0xdce4];               // 0xdce4
-    int field_dcf4;                                // 0xdcf4
-    char field_dcf8[0xdd44 - 0xdcf8];               // 0xdcf8
-    int field_dd44;                                // 0xdd44
-    char field_dd48[0xec38 - 0xdd48];               // 0xdd48
-    int field_ec38;                                // 0xec38
-    char field_ec3c[0xf5e0 - 0xec3c];               // 0xec3c
-    int field_f5e0;                                // 0xf5e0
-    char field_f5e4[0xf6d8 - 0xf5e4];               // 0xf5e4
-    unsigned char field_f6d8;                      // 0xf6d8
-    char field_f6d9[0x114dc - 0xf6d9];              // 0xf6d9
-    int field_114dc;                               // 0x114dc
-    char field_114e0[0x123f4 - 0x114e0];            // 0x114e0
-    int field_123f4;                               // 0x123f4
-};
-extern __declspec(thread) ThreadState tls_0;
-
 void __fastcall BGIInsertChecks(tagFUNC *);
 void __fastcall dop2_InsertProfileProbes(tagFUNC *);
 void __fastcall MscConvertVolatileOps(tagFUNC *);
@@ -149,107 +123,107 @@ void __fastcall LoProcessFormalParams(tagFUNC *);
 // @ 0x100971a0 forced 0,4,6,7,9,11,12,14,15,17,23,31,36,38,40,42,53,55,57,59,61,62,5,10,18,20,21,22,32,33,35,43,44,45,47,48,49,50,52,58,41,24,28,30,16,29,51/1,2,3,8,13,19,25,26,27,34,37,39,46,54,56,60; prio k0 first; reg k0 ebx; cse L102#4 off
 int __fastcall dop2_Codegen(tagFUNC *func)
 {
-    if (tls_0.mod->field_398 & 0x78000000) {
+    if (tlsContext.module->field_398 & 0x78000000) {
         if (AbortInProgress)
             ExitPass(0x80);
-        tls_0.field_dcbc = 0;
+        tlsContext.line = 0;
         BGIInsertChecks(func);
-        tls_0.field_dcbc = 0;
+        tlsContext.line = 0;
     }
-    if (!tls_0.field_dcf4 || FWvmSafe.value)
+    if (!tlsContext.optimizing || FWvmSafe.value)
         dop2_InsertProfileProbes(func);
     if (AbortInProgress)
         ExitPass(0x80);
-    tls_0.field_dcbc = 0;
+    tlsContext.line = 0;
     MscConvertVolatileOps(func);
-    tls_0.field_dcbc = 0;
-    tls_0.field_dd44 = 1;
-    if ((!tls_0.field_dcf4 || FWvmSafe.value) && tls_0.field_123f4 == 0) {
+    tlsContext.line = 0;
+    tlsContext.tls_dd44 = 1;
+    if ((!tlsContext.optimizing || FWvmSafe.value) && tlsContext.managed == 0) {
         if (AbortInProgress)
             ExitPass(0x80);
-        tls_0.field_dcbc = 0;
+        tlsContext.line = 0;
         AddrModes(func);
-        tls_0.field_dcbc = 0;
+        tlsContext.line = 0;
     }
     if (func->flags_e4 & 0x4000000)
-        tls_0.field_dcbc = 0;
-    if (tls_0.field_dcf4) {
+        tlsContext.line = 0;
+    if (tlsContext.optimizing) {
         if (AbortInProgress)
             ExitPass(0x80);
-        tls_0.field_dcbc = 0;
+        tlsContext.line = 0;
         if (!SSGetEEAlwaysPartialInline(func->symbol))
             InlCollectInfo(func);
-        tls_0.field_dcbc = 0;
+        tlsContext.line = 0;
     }
-    if (tls_0.field_123f4) {
-        if (tls_0.field_dcf4) {
+    if (tlsContext.managed) {
+        if (tlsContext.optimizing) {
             if (AbortInProgress)
                 ExitPass(0x80);
-            tls_0.field_dcbc = 0;
+            tlsContext.line = 0;
             WvmUndoCSEs(func);
-            tls_0.field_dcbc = 0;
+            tlsContext.line = 0;
         }
         if (AbortInProgress)
             ExitPass(0x80);
-        tls_0.field_dcbc = 0;
+        tlsContext.line = 0;
         GCPropogateGCRefs(func);
         WvmCodegen(func);
-        tls_0.field_dcbc = 0;
+        tlsContext.line = 0;
         return 1;
     }
-    if (tls_0.field_dcf4 && !FWvmSafe.value) {
+    if (tlsContext.optimizing && !FWvmSafe.value) {
         if (AbortInProgress)
             ExitPass(0x80);
-        tls_0.field_dcbc = 0;
+        tlsContext.line = 0;
         FgReturnValueMerge(func);
-        tls_0.field_dcbc = 0;
+        tlsContext.line = 0;
     }
-    tls_0.field_f6d8 = 0;
+    tlsContext.tls_f6d8 = 0;
     if (AbortInProgress)
         ExitPass(0x80);
-    tls_0.field_dcbc = 0;
+    tlsContext.line = 0;
     VECT_CgTranslateToMachineDependent(func);
-    tls_0.field_dcbc = 0;
+    tlsContext.line = 0;
     if (AbortInProgress)
         ExitPass(0x80);
-    tls_0.field_dcbc = 0;
-    tls_0.field_f5e0 = 0;
+    tlsContext.line = 0;
+    tlsContext.paramUsed = 0;
     MscTrackParameterAndFunctionUsage(func);
-    if (tls_0.field_f5e0)
+    if (tlsContext.paramUsed)
         MscCleanupParameterAppearances(func);
-    tls_0.field_dcbc = 0;
-    if (tls_0.field_dcf4 && !FWvmSafe.value && !SSGetEEAlwaysPartialInline(func->symbol)) {
+    tlsContext.line = 0;
+    if (tlsContext.optimizing && !FWvmSafe.value && !SSGetEEAlwaysPartialInline(func->symbol)) {
         if (AbortInProgress)
             ExitPass(0x80);
-        tls_0.field_dcbc = 0;
+        tlsContext.line = 0;
         MscSetDeadParamMap(func);
-        tls_0.field_dcbc = 0;
+        tlsContext.line = 0;
     }
-    if (tls_0.field_dcf4 && !FWvmSafe.value) {
+    if (tlsContext.optimizing && !FWvmSafe.value) {
         if (AbortInProgress)
             ExitPass(0x80);
-        tls_0.field_dcbc = 0;
+        tlsContext.line = 0;
         GSRecordVulnerableParameters(func);
-        tls_0.field_dcbc = 0;
+        tlsContext.line = 0;
     }
     if (AbortInProgress)
         ExitPass(0x80);
-    tls_0.field_dcbc = 0;
+    tlsContext.line = 0;
     MscPreLowerPeeps(func);
-    tls_0.field_dcbc = 0;
+    tlsContext.line = 0;
     if (AbortInProgress)
         ExitPass(0x80);
-    tls_0.field_dcbc = 0;
+    tlsContext.line = 0;
     FgInsertPragmas(func);
     Lower(func);
-    if (tls_0.field_ec38)
+    if (((int &)tlsContext.aliasSym))
         MscVolatileCleanup(func);
-    tls_0.field_dcbc = 0;
+    tlsContext.line = 0;
     if (AbortInProgress)
         ExitPass(0x80);
-    tls_0.field_dcbc = 0;
+    tlsContext.line = 0;
     LoProcessFormalParams(func);
-    tls_0.field_dcbc = 0;
+    tlsContext.line = 0;
     return 0;
 }
 
@@ -353,11 +327,11 @@ static __forceinline Tuple *NextOf(Tuple *t)
     return next;
 }
 
-// @ 0x1012d5b0 forced 0,2,3,38,39,1~,4,7,9,10,11,13,17,18,19,20,21,23,24,26,27,29,30,31,36,37,25,40,5,6,8,14,15,12,28,22/16,32,33,34,35; conv ?WpaGenRangeFromAssume@@YIEPAVTuple@@PAUtagWPACONSTINFO@@PAPAUtagWPARANGEDESC@@@Z dead=1; spill k0x180; reg _t$1 esi; reg _value$1 edi; prio _swapped$1 after:_condition$1; prio k1 after:_swapped$1; reg k1 edx; prio t493 last; reg t498 eax; reg t497 ecx; corder _low$1 < _high$1; corder _high$1 < _constant$1$3103; corder _constant$1$3103 < _relation$1
+// @ 0x1012d5b0 forced 0,2,3,38,39,1~,4,7,9,10,11,13,17,18,19,20,21,23,24,26,27,29,30,31,36,37,25,40,5,6,8,14,15,12,28,22/16,32,33,34,35; conv ?WpaGenRangeFromAssume@@YIEPAVTuple@@PAUtagWPACONSTINFO@@PAPAUtagWPARANGEDESC@@@Z dead=1; spill k0x180; reg _t$1 esi; reg _value$1 edi; prio _swapped$1 after:_condition$1; prio k1 after:_swapped$1; reg k1 edx; prio t493 last; reg t498 eax; reg t497 ecx; corder _low$1 < _high$1; corder _high$1 < _constant$1$4178; corder _constant$1$4178 < _relation$1
 void __fastcall WpaRangeGlobopt(tagFUNC *func)
 {
-    tagWPARANGEDESC **ranges = (tagWPARANGEDESC **)getmem(0, (tls_0.field_114dc + 1) * 4);
-    tagWPACONSTINFO *consts = (tagWPACONSTINFO *)getmem(0, (tls_0.field_114dc + 1) * 16);
+    tagWPARANGEDESC **ranges = (tagWPARANGEDESC **)getmem(0, (((int &)tlsContext.lastDefinition) + 1) * 4);
+    tagWPACONSTINFO *consts = (tagWPACONSTINFO *)getmem(0, (((int &)tlsContext.lastDefinition) + 1) * 16);
     for (tagBLOCK *block = func->graph->first; block; block = block->next) {
         Tuple *end = block->last;
         Tuple *next;

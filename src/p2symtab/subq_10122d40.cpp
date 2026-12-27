@@ -1,3 +1,4 @@
+#include "context.h"
 
 #pragma pack(push, 1)
 struct tagSYMBOL;
@@ -61,15 +62,12 @@ extern InterlockedCounter<unsigned long> Key;
 extern InterlockedCounter<unsigned long> L2Key;
 extern "C" long _InterlockedIncrement(volatile long *);
 #pragma intrinsic(_InterlockedIncrement)
-extern __declspec(thread) char tls_0[];
 extern tagSYMTAB Symtab0;
 class FESYMMAP {
 public:
     char field_0[0x1000];
     int TransferEntry(tagSYMBOL *, unsigned long);
 };
-extern __declspec(thread) FESYMMAP tls_858;
-extern __declspec(thread) char tls_5924[0x70];
 
 int ssr_sizeof(tagSSR_TYPE);
 char *getmem(unsigned, unsigned);
@@ -97,8 +95,8 @@ static __forceinline unsigned long NewKey()
 static __forceinline void SetKey(tagSYMBOL *sym, unsigned long key)
 {
     if (sym->key != key) {
-        if (sym->key && key && sym != (tagSYMBOL *)&tls_5924) {
-            tls_858.TransferEntry(sym, key);
+        if (sym->key && key && sym != (tagSYMBOL *)&tlsContext.tls_5924) {
+            (*(FESYMMAP *)tlsContext.symbolMap).TransferEntry(sym, key);
             if ((sym->flags & 0x480) && sym->init)
                 sym->init->owner = key;
             if (!Ltcg.value || key < L2Key.value)
@@ -108,18 +106,17 @@ static __forceinline void SetKey(tagSYMBOL *sym, unsigned long key)
     }
 }
 
-struct SSRLISTNODE {
-    SSRLISTNODE *next;
+struct tagSYM {
+    tagSYM *next;
     tagSYMBOL *sym;
 };
 // The first released symbol of the temporary pool; the __assume keeps the test apart from the later read.
 static __forceinline tagSYMBOL *FirstFree()
 {
-    char *state = tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return *(tagSYMBOL **)(state + 0x3c0);
+    return state->freeSymbols[1];
 }
-#define tls_3c0 (*(tagSYMBOL **)(tls_0 + 0x3c0))
 
 static __forceinline unsigned char Sclass(tagSYMBOL *s) { return (s->field_3f >> 1) & 7; }
 static __forceinline void SetSclass(tagSYMBOL *s, char c)
@@ -140,16 +137,16 @@ tagSYMBOL *__fastcall newnametabwithname(char *name, tagSYMTAB *tab, unsigned in
     int temporary = pool == 4 || pool == 5;
     tagSYMBOL *s;
     if (pool == 4 && FirstFree()) {
-        s = tls_3c0;
-        tls_3c0 = s->link;
+        s = tlsContext.freeSymbols[1];
+        tlsContext.freeSymbols[1] = s->link;
         memset(s, 0, bytes);
     } else
         s = (tagSYMBOL *)getmem(pool, bytes);
     int base = (char)basetype;
     __assume(s != 0);
-    char *state = tls_0;
+    CContext *state = &tlsContext;
     s->storage = 1;
-    s->mod = *(void **)(state + 0x850);
+    s->mod = ((void *&)state->module);
     s->name = name;
     SetSclass(s, (char)sclass);
     int seg = (char)segclass;
@@ -185,10 +182,10 @@ tagSYMBOL *__fastcall newnametabwithname(char *name, tagSYMTAB *tab, unsigned in
             datalloc(s);
     }
     if (tab != &Symtab0 && sclass != 3) {
-        SSRLISTNODE *node = (SSRLISTNODE *)getmem(0, 8);
+        tagSYM *node = (tagSYM *)getmem(0, 8);
         node->sym = s;
-        node->next = *(SSRLISTNODE **)(state + 0x108c0);
-        *(SSRLISTNODE **)(state + 0x108c0) = node;
+        node->next = state->tls_108c0;
+        state->tls_108c0 = node;
     }
     if (enter)
         s = putsym(tab, s, PUTSYM_NONE);

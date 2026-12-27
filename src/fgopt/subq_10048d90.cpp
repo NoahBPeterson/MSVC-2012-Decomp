@@ -1,6 +1,7 @@
 // build: ltcg
 // Code motion over the tuple list (fgopt.obj): moves the code behind a jump next to its only way in, replaces a jump to
 // a short tail with a copy of that tail, and collects code that ends in a call that does not return at the function's end.
+#include "context.h"
 
 class Tuple;
 class BottomUpInformation {
@@ -111,19 +112,6 @@ struct tagFUNC {
     char pad_c[0xe4 - 0xc];
     unsigned attr;                 // 0xe4
 };
-
-// The thread's state, from its first byte on.
-struct ThreadState {
-    char pad_0[0xdd08];
-    int favorSpeed;                // 0xdd08
-    char pad_dd0c[0xdd24 - 0xdd0c];
-    tagSYM *funcSym;               // 0xdd24: the function being compiled
-    char pad_dd28[0x1073c - 0xdd28];
-    int profileMode;               // 0x1073c: 1 instrument, 2 optimize
-    char pad_10740[0x107fc - 0x10740];
-    unsigned segments;             // 0x107fc: how many code segments are in use
-};
-__declspec(thread) ThreadState tls_0;
 
 tagSYMBOL *newlabel();
 void PogoFgSetSegmentLoc(tagFUNC *f);
@@ -236,20 +224,20 @@ static __forceinline Tuple *TargetOf(Tuple *branch)
 
 static __forceinline int ProfileMode()
 {
-    int *mode = &tls_0.profileMode;
+    int *mode = &tlsContext.profileMode;
     __assume(mode != 0);
     return *mode;
 }
 
 static __forceinline int FavorsSpeed()
 {
-    return tls_0.favorSpeed;
+    return tlsContext.favorSpeed;
 }
 
 // The same flag through a reference: the original reads it a second time, and c2 joins two reads that are written alike.
 static __forceinline int FavorsSpeedAgain()
 {
-    int &speed = tls_0.favorSpeed;
+    int &speed = tlsContext.favorSpeed;
     __assume(&speed != 0);
     return speed;
 }
@@ -263,7 +251,7 @@ static __forceinline unsigned char SegmentOf(Tuple *t)
 
 static __forceinline unsigned Segments()
 {
-    unsigned segments = tls_0.segments;
+    unsigned segments = ((unsigned &)tlsContext.separated);
     __assume(1);
     return segments;
 }
@@ -294,7 +282,7 @@ static __forceinline tagSYM *SymOf(Tuple *t)
 }
 static __forceinline tagSYM *FuncSym()
 {
-    tagSYM *&sym = tls_0.funcSym;
+    tagSYM *&sym = ((tagSYM *&)tlsContext.funcSymbol);
     __assume(&sym != 0);
     return sym;
 }
@@ -426,7 +414,7 @@ __declspec(noinline) int FgRemoveJumpToNextInstr(Tuple *jump, Tuple **out)
                 crossedLabel = 1;
             continue;
         }
-        if (tls_0.profileMode && !IsGoto(jump))
+        if (tlsContext.profileMode && !IsGoto(jump))
             PogoTupCondToUncondBranch(jump, 0);
         FgRemoveBranch(jump);
         if (cleanup) {

@@ -1,5 +1,6 @@
 // build: ltcg /O2
 // Dead code elimination: collects the instructions that can be deleted and marks the trees they are part of.
+#include "context.h"
 
 struct tagSYMBOL {
     char field_0[0x10];
@@ -53,15 +54,8 @@ void freemem(tagMEMPOOL pool);
 class ValidateNoWorkerWrite;
 template<class T, class Validator> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
-struct ThreadState {                                // named after the offset at which this file's link puts it
-    char field_80[0xed2c - 0x80];
-    tagTUPLIST *field_ed2c;                         // free list nodes
-    char field_ed30[0x114c8 - 0xed30];
-    int field_114c8;
-};
-extern __declspec(thread) ThreadState tls_80;
 
-static __forceinline ThreadState *State() { ThreadState *state = &tls_80; __assume(state != 0); return state; }
+static __forceinline CContext *State() { CContext *state = &tlsContext; __assume(state != 0); return state; }
 static __forceinline unsigned char Visited(Tuple *t) { unsigned char v = t->visited; __assume(t != 0); return v; }
 static __forceinline unsigned char StorageOf(tagSYM *s) { return *(unsigned char volatile *)&s->storage; }
 static __forceinline unsigned char IntrinsicOf(Tuple *t) { unsigned char i = t->intrinsic; __assume(t != 0); return i; }
@@ -83,7 +77,7 @@ static __forceinline bool IsCandidate(Tuple *t)
                 || t->opcode == 0x571 || t->opcode == 0x56f || t->opcode == 0x573))
             return false;
     }
-    if (tls_80.field_114c8 && IntrinsicOf(t) == 0x12)
+    if (tlsContext.haveDead && IntrinsicOf(t) == 0x12)
         return false;
     if (t->kind == 0x11)
         return false;
@@ -118,7 +112,7 @@ static __forceinline unsigned char IsTracked(Tuple *leaf, int pass)
 void LgoDeadCode(tagFUNC *func)
 {
     int marker = 0;
-    State()->field_ed2c = 0;
+    State()->tls_ed2c = 0;
     tagTUPLIST *kill = 0;
 
     Tuple *t = (*func->body)->first;
@@ -133,7 +127,7 @@ void LgoDeadCode(tagFUNC *func)
             if (LmdIsSpecialInstr(t) || Tuple::QuerySideEffectHelper(t, 0))
                 continue;
             if (LgoCanDeleteTup(t)) {
-                tagTUPLIST *node = (tagTUPLIST *)MscListNew<tagSYMLIST>(8, (tagSYMLIST **)&State()->field_ed2c);
+                tagTUPLIST *node = (tagTUPLIST *)MscListNew<tagSYMLIST>(8, (tagSYMLIST **)&((tagTUPLIST *&)State()->tls_ed2c));
                 node->next = kill;
                 node->tuple = t;
                 kill = node;
@@ -146,8 +140,8 @@ void LgoDeadCode(tagFUNC *func)
         tagTUPLIST *item = work;
         MscListUnlink<tagTUPLIST>(item, &work);
         LgoMarkTreeVisited(item->tuple, &work);
-        item->next = State()->field_ed2c;
-        State()->field_ed2c = item;
+        item->next = ((tagTUPLIST *&)State()->tls_ed2c);
+        ((tagTUPLIST *&)State()->tls_ed2c) = item;
     }
 
     Tuple *first = (*func->body)->first;

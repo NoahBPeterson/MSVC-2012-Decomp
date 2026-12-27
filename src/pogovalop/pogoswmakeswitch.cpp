@@ -1,4 +1,5 @@
 // Makes a switch from a list of cases and gives it a value probe.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -45,8 +46,6 @@ struct VALUECASE { VALUECASE *next; VALUECASE *prev; __int64 low; __int64 high; 
 struct casenode_st { casenode_st *next; int field_4; __int64 low; __int64 high; Tuple *target; };
 struct VALUETABLE { int field_0; unsigned short count; unsigned short is64Bit : 1; unsigned short isSigned : 1; unsigned short field_6 : 14; int values[1]; };
 struct tagPOGOVALUEPROBE { tagPOGOVALUEPROBE *next; Tuple *label; char field_8[0xc]; VALUECASE *cases; char field_18[8]; VALUETABLE *table; int isDefaultOnly; int isSwitch; };
-struct TLSBLOCK { char field_0[0x1073c]; int instrument; char field_10740[0x174]; int hasSwitches; };
-extern __declspec(thread) TLSBLOCK tls_0;
 char *getmem(unsigned, unsigned);
 long SwTidyCases(casenode_st *, int);
 void PogoAppendValueProbe(tagPOGOVALUEPROBE *);
@@ -55,7 +54,7 @@ Tuple *PogoSwMakeSwitch(casenode_st *cases, Tuple *, Tuple *t)
 {
     Tuple *value = t->dst;
     Tuple *target = cases->target;
-    tls_0.hasSwitches = 1;
+    tlsContext.hasSwitches = 1;
     tagPOGOVALUEPROBE *probe = (tagPOGOVALUEPROBE *)getmem(0, sizeof(tagPOGOVALUEPROBE));
     probe->isSwitch = 1;
     probe->label = t;
@@ -71,7 +70,7 @@ Tuple *PogoSwMakeSwitch(casenode_st *cases, Tuple *, Tuple *t)
     int index;
     int *values;
     __int64 *wideValues;
-    if (tls_0.instrument == 1) {
+    if (tlsContext.profileMode == 1) {
         size = value->type.Size();
         size = size < 4 ? 4 : size;
         VALUETABLE *table = (VALUETABLE *)getmem(0, size * count + 8);
@@ -100,7 +99,7 @@ Tuple *PogoSwMakeSwitch(casenode_st *cases, Tuple *, Tuple *t)
             probe->cases = added;
         added->prev = last;
         last = added;
-        if (tls_0.instrument == 1) {
+        if (tlsContext.profileMode == 1) {
             if (index > -1) {
                 if (size == 8)
                     wideValues[index] = added->low;

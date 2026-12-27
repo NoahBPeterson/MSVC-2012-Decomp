@@ -1,5 +1,6 @@
 // finlower.obj: a call followed only by the return becomes a jump to the callee.
 // build: ltcg
+#include "context.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -126,24 +127,6 @@ extern const unsigned long SymExtractOpcode[];
 extern AccessControlled<int, ValidateNoWorkerWrite> DebugCallSiteInfo;
 
 // The thread's state starts at offset 8 of the thread's block.
-struct ThreadState {
-    char field_0[0x848];
-    Options *options;               // 0x848
-    char field_84c[0xd45c];
-    unsigned fileLine;              // 0xdca8: the line being compiled, in its file
-    char field_dcac[8];
-    unsigned functionLine;          // 0xdcb4: and in its function
-    char field_dcb8[0x48];
-    int speed;                      // 0xdd00
-    char field_dd04[0x46e8];
-    int field_123ec;                // 0x123ec
-};
-
-struct ThreadBlock {
-    char field_0[8];
-    ThreadState state;
-};
-__declspec(thread) ThreadBlock tls_0;       // defined here so that the file's own link gives it offset 0
 
 int LoCheckCallRetToJmp(Tuple *ret, tagFUNC *func, Tuple *call, Tuple **last, Tuple ***args);
 int csize(tagFUNC *func, Tuple *t);
@@ -180,9 +163,9 @@ static __forceinline unsigned char LoadKind(Tuple *t)
     return *(volatile unsigned char *)&t->kind;
 }
 
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -247,7 +230,7 @@ bool __fastcall LoFinalTryCallRetToJmp(Tuple *t, tagFUNC *func)
         }
         if (StackHasOnlyArgumentArea(func))
             size -= 4;
-        if (!State()->speed && size > 0)
+        if (!State()->favorSpeed && size > 0)
             return false;
         if (size > 7)
             return false;
@@ -317,13 +300,13 @@ bool __fastcall LoFinalTryCallRetToJmp(Tuple *t, tagFUNC *func)
     }
 
     unsigned long opcode = LoadKind(p->src) == 4 ? 0x103 : 0x104;
-    tls_0.state.functionLine = p->line;
+    ((unsigned &)tlsContext.line) = p->line;
     _ReadWriteBarrier();            // the original loads the line again
     unsigned short line = p->line;
     if (line)
-        tls_0.state.fileLine = line + func->firstLine;
+        ((unsigned &)tlsContext.sourceLine) = line + func->firstLine;
     Tuple *jump = Tuple::MakeBranch(opcode, 0, Tuple::UnlinkSrc(p, p->src), 0, 0, Tuple::InsertBefore, end);
-    if (DebugCallSiteInfo && !tls_0.state.field_123ec && (tls_0.state.options->field_394 & 0x1000))
+    if (DebugCallSiteInfo && !tlsContext.managed && (((Options *)tlsContext.module)->field_394 & 0x1000))
         jump->field_40 = p->field_44;
     MscCollectRegsKilledByTailcall(p, func);
     Tuple::TransferSrcs(jump, p);

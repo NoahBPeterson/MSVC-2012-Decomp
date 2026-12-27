@@ -1,5 +1,6 @@
 // tuple.h as fleet session s026 wrote it; its files build with this one (to be merged into tuple.h)
 // The instruction list. Offsets are read off the code of 17.00.61030; say in the pull request which function shows a new one.
+#include "context.h"
 #pragma once
 
 struct tagSYM;
@@ -108,6 +109,3 @@ Tuple * __fastcall RdrAddCvts(Tuple **, TupleType, Tuple **);
 tagSYM * __fastcall SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);
 Tuple * __fastcall MSILGetTargetLabel(tagLABELOFFSETLIST *, unsigned int);
 
-// Thread-local state of the compiler, by offset in the thread's block.
-extern __declspec(thread) TupleType tls_dca0;
-extern __declspec(thread) TupleType tls_dc98;

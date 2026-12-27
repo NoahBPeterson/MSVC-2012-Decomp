@@ -1,5 +1,6 @@
 // Combining induction variables in a loop (globlopt.obj).
 #include "tuple.h"
+#include "context.h"
 
 struct tagLOOP;
 struct tagGOPTLIST;
@@ -45,29 +46,15 @@ int __fastcall GoptListCount(tagGOPTLIST *list);
 bool __fastcall LoptCombineInductionVariables(tagLOOP *loop, tagFUNC *func,
                                               IVCombineData &a, IVCombineData &b, bool flag);
 
-struct LoptTls {
-    char pad_0[0xdd88];
-    unsigned dd88;                          // 0xdd88
-    char pad_dd8c[0x34];
-    int ddc0;                               // 0xddc0
-    int ddc4;                               // 0xddc4
-    int ddc8;                               // 0xddc8
-    int ddcc;                               // 0xddcc
-    int ddd0;                               // 0xddd0
-    int ddd4;                               // 0xddd4
-};
-
-extern __declspec(thread) LoptTls tls_0;
-
 // @ 0x1015f1c0 forced 0,31,1,27,28,30,29,2,3,4,5,6,8,10,13,14,15,16,17,18,32,33,34,36,37,35,7,25,24,26,11,12,19,20,22,21,23~,9~; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; frame align pad; tailmerge L45,L54#1 off; prio _b8$1 first; reg _b8$1 ebx; reg t429 eax; prio t430 last; reg _cand1$1 edi; spill _a$1; spill _a$2; spill _changed$1; reg _a$3 al; reg _a$4 al
 unsigned char __fastcall LoptCombineInductionVariables(tagLOOP *loop, tagFUNC *func)
 {
-    tls_0.ddc0 = 0;
-    tls_0.ddc4 = 0;
-    tls_0.ddc8 = 0;
-    tls_0.ddcc = 0;
-    tls_0.ddd0 = -1;
-    tls_0.ddd4 = -1;
+    tlsContext.tls_ddc0 = 0;
+    tlsContext.tls_ddc4 = 0;
+    tlsContext.tls_ddc8 = 0;
+    tlsContext.tls_ddcc = 0;
+    ((int &)tlsContext.tls_ddd0) = -1;
+    ((int &)tlsContext.tls_ddd4) = -1;
     unsigned char changed = 0;
 
     LoptFindCandidates(loop, 4);
@@ -96,7 +83,7 @@ unsigned char __fastcall LoptCombineInductionVariables(tagLOOP *loop, tagFUNC *f
                     !(a.isLiveOut && b.isLiveOut) &&
                     !(a.field_10 && b.field_10)) {
                     if ((a.useCount > b.useCount || a.isLiveOut || a.field_10) &&
-                        tls_0.dd88 != b.sym->field_20) {
+                        tlsContext.tls_dd88 != b.sym->field_20) {
                         bool combined = LoptCombineInductionVariables(loop, func, a, b, false);
                         if (a.field_18 || b.field_18) {
                             changed = 1;
@@ -105,7 +92,7 @@ unsigned char __fastcall LoptCombineInductionVariables(tagLOOP *loop, tagFUNC *f
                         }
                         if (combined)
                             continue;
-                    } else if (tls_0.dd88 != a.sym->field_20) {
+                    } else if (tlsContext.tls_dd88 != a.sym->field_20) {
                         bool combined = LoptCombineInductionVariables(loop, func, b, a, true);
                         if (a.field_18 || b.field_18) {
                             changed = 1;

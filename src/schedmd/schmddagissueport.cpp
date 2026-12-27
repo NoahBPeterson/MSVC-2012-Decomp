@@ -1,5 +1,6 @@
 // Target-specific scheduling: the issue port of a dependence-graph node.
 #include "tuple.h"
+#include "context.h"
 
 struct tagDAGNODE {
     int field_0;
@@ -15,22 +16,20 @@ struct tagDAGNODE {
 
 // The thread-local decoder and the instruction port table.
 struct OpInfo { int field_0, field_4, ports; };
-struct DecoderState { char pad_0[0x11cac]; OpInfo *opInfo; };
-extern __declspec(thread) DecoderState tls_8;
 
 static __forceinline OpInfo *table()
 {
     // Keep the decoder base separate from the table field, as in fuid.cpp.
-    DecoderState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->opInfo;
+    return ((OpInfo *&)state->opInfo);
 }
 
 static __forceinline int ports(unsigned opcode)
 {
-    DecoderState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->opInfo[opcode].ports;
+    return ((OpInfo *&)state->opInfo)[opcode].ports;
 }
 int SchmdPortCallbacks(Tuple *atom);
 int SchmdHasMemoryAccesses(Tuple *atom, int scanDst, int scanSrc);

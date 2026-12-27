@@ -1,4 +1,5 @@
 // Finishes the signature of the function's local variables and writes it to the metadata.
+#include "context.h"
 struct tagCILMETASCOPE;
 #pragma pack(push, 1)
 struct tagSYMBOL {
@@ -32,22 +33,10 @@ struct tagMOD {
     unsigned flags;
 };
 enum tagMEMPOOL {};
-struct ThreadState {
-    char pad_8[0x848];
-    tagMOD *module;
-    char pad_854[0xd4d0];
-    tagSYMBOL *function;
-    char pad_dd28[0x4b18];
-    unsigned char *buffer;
-    unsigned capacity;
-    unsigned length;
-    unsigned locals;
-};
-extern __declspec(thread) ThreadState tls_8;
 extern "C" void *__cdecl memcpy(void *, const void *, unsigned);
 #pragma function(memcpy)
-#define READER(v) static __forceinline unsigned Read_##v() { unsigned *p = &tls_8.v; __assume(p != 0); return *p; }
-READER(locals)
+#define READER(name, member) static __forceinline unsigned Read_##name() { unsigned *p = &tlsContext.member; __assume(p != 0); return *p; }
+READER(locals, wvmLocals)
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
@@ -60,18 +49,18 @@ static __forceinline tagMEMPOOL PoolOf(int ltcg) { return ltcg ? (tagMEMPOOL)4 :
 // @ 0x100f0230 forced 0,1,2,3,5,4; reg t239 edi; reg t252 eax
 void WvmVarSigEnd()
 {
-    if (tls_8.locals) {
+    if (tlsContext.wvmLocals) {
         unsigned count = 0;
         unsigned bytes = CorSigCompressData(Read_locals(), &count);
         unsigned start = 4 - bytes;
-        memcpy(tls_8.buffer + 1 + start, &count, bytes);
-        tls_8.buffer[start] = 7;
-        tagSYMBOL *sym = symlook(tls_8.function->localSignature, tls_8.function->mod);
+        memcpy(tlsContext.wvmBuffer + 1 + start, &count, bytes);
+        tlsContext.wvmBuffer[start] = 7;
+        tagSYMBOL *sym = symlook(tlsContext.funcSymbol->localSignature, tlsContext.funcSymbol->mod);
         if (!sym) {
             sym = newname(7, 0, 2, PoolOf(Ltcg.value), 4, 0x200000);
-            tls_8.function->localSignature = sym->key;
+            tlsContext.funcSymbol->localSignature = sym->key;
         }
-        sym->field_4d = IMetaEmitSig((tagCILMETASCOPE *)tls_8.module->scope, tls_8.buffer + start, tls_8.length - start);
+        sym->field_4d = IMetaEmitSig((tagCILMETASCOPE *)tlsContext.module->scope, tlsContext.wvmBuffer + start, tlsContext.wvmLength - start);
     } else
-        tls_8.function->localSignature = 0;
+        tlsContext.funcSymbol->localSignature = 0;
 }

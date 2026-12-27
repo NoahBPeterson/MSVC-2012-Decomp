@@ -2,6 +2,7 @@
 // addresses, and the scratch registers of a call.
 
 #include <string.h>
+#include "context.h"
 #pragma intrinsic(memset)
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -279,27 +280,8 @@ struct tagBV {
 };
 struct FreeTuple { void *vtable; FreeTuple *next; };
 struct GlobalState { char field_0[0xe8]; unsigned char flags_e8; };
-struct ThreadState {                                // the block's variables from offset 8 on
-    char field_8[0x448];
-    SetNode *freeNodes[0x2f];                       // +0x450, by memory pool
-    SetNode *lastNodes[0x30];                       // +0x50c
-    tagBV *freeSets;                                // +0x5cc
-    char field_5d0[0x1cc];
-    FreeTuple *freeTuples;                          // +0x79c, of 0x28 bytes
-    char field_7a0[0xd52c];
-    GlobalState *field_dccc;
-    char field_dcd0[0x30];
-    int field_dd00;
-    char field_dd04[0x36f0];
-    tagSYM *registers;                              // +0x113f4
-    char field_113f8[0xe4];
-    unsigned ssaNumber;                             // +0x114dc
-};
 #pragma pack(pop)
-extern __declspec(thread) ThreadState tls_8;
-extern __declspec(thread) tagBV *tls_5cc;
 extern const unsigned long RegAttrib[];
-
 
 // Accessors that c2 did not merge: the original loads these members again at each use. The barrier makes no code; a
 // volatile read would keep the function's locals from sharing stack slots.
@@ -330,7 +312,7 @@ static __forceinline bool IsFixedReg(Tuple *t)
     return t->kind == 1 && t->reg && t->reg->storage == 1 && (RegAttrib[t->reg->number] & 4);
 }
 
-static __forceinline ThreadState &State() { ThreadState *state = &tls_8; __assume(state != 0); return *state; }
+static __forceinline CContext &State() { CContext *state = &tlsContext; __assume(state != 0); return *state; }
 
 // @ 0x1019c280 forced 0,79,1,2,3,5,9,10,13,14,15,16,64,66,67,68,70,71,78,11,12,17,18,19,29,30,31,6,7,65,43,44,45,46,53,54,55,57,61,62,63~,47,48,58,59,20,21,23,24,25,27,28/4,8,22,26,32,33,34,35,37,39,41,40,38,36,42,49,51,52,50,56,60,69,72,73,74,75,76,77; copyprop L71#2 off; copyprop L93#9 off; frame align pad; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; slot _use$1 -4; slot _leafType -12; slot _srcType -12; cse L13#2 off; prio _def$3 first; reg _low$1 ecx
 void LurTryReplaceShiftByRotate(tagLOOP *loop, Tuple *t)
@@ -452,7 +434,7 @@ void LurTryReplaceShiftByRotate(tagLOOP *loop, Tuple *t)
         convert->extra = t->extra;
         convert->src->def = reduced;
         convert->src->field_14 &= ~3;
-        convert->dst->set_ssa_DefNo(++State().ssaNumber);
+        convert->dst->set_ssa_DefNo(++State().lastDefinition);
         convert->dst->field_14 = (convert->dst->field_14 & ~1) | 2;
         convert->dst->def = convert;
         reduced = convert->dst;

@@ -1,4 +1,5 @@
 // Inlines the tuples of every reference instruction and drops the instructions' source trees, then rebuilds the flow graph when asked.
+#include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -93,7 +94,6 @@ public:
 };
 class RefCountingOpt : public RefCounting {
 };
-extern __declspec(thread) bool tls_108f0;
 void FgBuildFlowGraph(tagFUNC *, int);
 void FgDFOReorderLoopRecogEx(tagFUNC *, int, int);
 void MscRemoveAcyclicScopeEntryKills(tagFUNC *);
@@ -101,7 +101,7 @@ void SduRemoveTree(Tuple *);
 // @ 0x1008d4e0 forced 0,22,1,2,3,4,5,6,18,19,20,21,7,8,9,10,11,12,14,15,16,17,13; reg t273 ecx; conv ?FgBuildFlowGraph@@YIXPAUtagFUNC@@H@Z dead=1
 void RefCounting::InlineRefInstrs(tagFUNC *func, bool rebuild)
 {
-    if (!tls_108f0)
+    if (!tlsContext.hasRefs)
         return;
     Tuple *end = func->graph->last->end;
     Tuple *next;
@@ -120,7 +120,7 @@ void RefCounting::InlineRefInstrs(tagFUNC *func, bool rebuild)
                 Tuple::InlineTupList(t);
         }
     }
-    tls_108f0 = false;
+    tlsContext.hasRefs = false;
     if (rebuild) {
         FgBuildFlowGraph(func, 0);
         FgDFOReorderLoopRecogEx(func, 0, 0);

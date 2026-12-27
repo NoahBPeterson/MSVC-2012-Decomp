@@ -1,5 +1,6 @@
 // Condition-code liveness tests (finlower.obj).
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYM {
     char pad_0[0xc];
@@ -10,14 +11,13 @@ struct tagSYM {
     int field_24;
     int field_28;
 };
-extern __declspec(thread) char *tls_113f4;
 
 // @ 0x10196db0 exact
 int __fastcall LoCheckCCLiveness(Tuple *t)
 {
     while (t) {
         if (t->flags & TUPLE_IS_INSTR) {
-            tagSYM *sym = (tagSYM *)((char *)tls_113f4 + 0x89e4);
+            tagSYM *sym = (tagSYM *)((char *)((char *&)tlsContext.registers) + 0x89e4);
             if (Tuple::FindSrcRegInterf(t, sym))
                 return 1;
             if (t->kind == KIND_LABEL)

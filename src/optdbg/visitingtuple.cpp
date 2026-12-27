@@ -3,6 +3,7 @@
 // binary annotation of an inlined frame, opening the frame's own source file on the first line seen.
 // AutoWriteLock's constructor is defined here (not inlined) only so that the link sees that it ignores
 // its last two arguments; the original passes whatever ecx holds for them.
+#include "context.h"
 class Tuple;
 struct tagSYMBOL;
 
@@ -37,8 +38,6 @@ struct tagMOD {
     IdScopeManager *scopes;        // 0x2c8
     rwlock *lock;                  // 0x2cc
 };
-struct TlsState { char field_0[0x850]; tagMOD *module; };
-__declspec(thread) TlsState tls_0;
 
 struct tagSOURCEHASH {
     unsigned char kind;            // 0x00
@@ -112,9 +111,9 @@ public:
 void BinaryAnnotationEmitter::VisitingTuple(Tuple *, unsigned long line, int offset, int size)
 {
     if (!emit && line) {
-        AutoWriteLock lock(tls_0.module->lock, 0, 0);
+        AutoWriteLock lock(tlsContext.module->lock, 0, 0);
         emit = true;
-        IdScopeManager *scopes = tls_0.module->scopes;
+        IdScopeManager *scopes = tlsContext.module->scopes;
         if (!scopes->GetFuncSourceFileLine(frame->sym, &frameFile, &frameLine)) {
             unsigned short *path = 0;
             tagSOURCEHASH *hash = 0;
@@ -138,8 +137,8 @@ void BinaryAnnotationEmitter::VisitingTuple(Tuple *, unsigned long line, int off
         if (path != lastPath) {
             unsigned long file = DbgNewSourceFileW(path, hash->kind, hash->size, hash->checksum);
             if (SwitchFile(file)) {
-                AutoWriteLock lock(tls_0.module->lock, 0, 0);
-                tls_0.module->scopes->RecordExtraFile(frame->sym, file);
+                AutoWriteLock lock(tlsContext.module->lock, 0, 0);
+                tlsContext.module->scopes->RecordExtraFile(frame->sym, file);
             }
             lastPath = path;
         }

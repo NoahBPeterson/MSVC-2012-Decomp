@@ -3,6 +3,7 @@
 // records what every tracked definition may point at, gives every indirect access, call, intrinsic and inline assembly
 // block its points-at sets, and marks the values that escape. Returns the next free scope number.
 #include "accessors.h"
+#include "context.h"
 
 extern "C" void *__cdecl memset(void *, int, unsigned);
 
@@ -244,74 +245,6 @@ struct TupleLink {
     TupleLink *next;
     Tuple *tuple;
 };
-struct ThreadState {
-    char field_0[0x5c8];
-    tagBV *vectors[47];                         // 5c8: the freed bit vectors of each pool
-    char field_684[0x79c - 0x684];
-    Tuple *freeSymSets;                         // 79c
-    char field_7a0[0xc];
-    Tuple *freeSyms;                            // 7ac
-    char field_7b0[0x858 - 0x7b0];
-    SymMapEntry *symbols[0x400];                // 858
-    char field_1858[0xdb10 - 0x1858];
-    TupleLink *exits;                           // db10
-    char field_db14[0x20];
-    int asynchronousEh;                         // db34
-    char field_db38[0xdbf4 - 0xdb38];
-    tagSEHINFO *tries;                          // dbf4
-    char field_dbf8[0xdcb0 - 0xdbf8];
-    unsigned line;                              // dcb0: the current line in the file
-    char field_dcb4[8];
-    unsigned lineInFunction;                    // dcbc
-    char field_dcc0[0xc];
-    tagFUNC *function;                          // dccc
-    char field_dcd0[0x14];
-    ManagedLocal **localsEnd;                   // dce4
-    int field_dce8;
-    ManagedLocal **arguments;                   // dcec
-    char field_dcf0[0x10];
-    int withoutSummaries;                       // dd00
-    char field_dd04[0x44];
-    int noTry;                                  // dd48
-    char field_dd4c[0xebe0 - 0xdd4c];
-    int unknownEffect;                          // ebe0
-    char field_ebe4[0x14];
-    tagBV *symSets;                             // ebf8
-    int field_ebfc;
-    tagBV *activeSymSets;                       // ec00
-    tagBV *modeTwo, *modeOne;                   // ec04, ec08
-    char field_ec0c[0x18];
-    PasMapping *volatilePas;                    // ec24
-    DEFINFO *definitions;                       // ec28
-    unsigned firstIndirect;                     // ec2c
-    tagSYM *unknown;                            // ec30: stands for all that is not known
-    tagSYM *safeGlobals;                        // ec34
-    int field_ec38;
-    unsigned safePas, volatileSet;              // ec3c, ec40
-    tagSYM *scopeSyms;                          // ec44
-    unsigned pasCount;                          // ec48
-    char field_ec4c[0x1c];
-    unsigned firstSymbolPas;                    // ec68
-    unsigned volatileSymbolPas;                 // ec6c
-    int mergeAliases;                           // ec70
-    int hasBarrier;                             // ec74
-    char field_ec78[0x10];
-    tagBV *field_ec88;
-    int field_ec8c;
-    unsigned side;                              // ec90
-    char field_ec94[0x5c];
-    tagBV *asmSets;                             // ecf0
-    tagASMINFO *asmInfo;                        // ecf4
-    char field_ecf8[0xf5f0 - 0xecf8];
-    Tuple *initializerCall;                     // f5f0
-    char field_f5f4[0x11534 - 0xf5f4];
-    SymTable *symTable;                         // 11534
-    char field_11538[0x1168c - 0x11538];
-    tagSYM *ehState;                            // 1168c
-    char field_11690[0x123f4 - 0x11690];
-    int wvm;                                    // 123f4
-};
-extern __declspec(thread) ThreadState tls_0;
 
 struct tagINTR_INFO {
     unsigned __int64 flags;
@@ -416,7 +349,7 @@ static __forceinline tagPAS *AddToList(tagPAS *list, tagSYM *sym, int pool)
 // SSGetPASIndex where the original has it in line.
 static __forceinline SymMapEntry *FindSymbol(tagSYMBOL *symbol)
 {
-    SymMapEntry *entry = tls_0.symbols[symbol->hash & 0x3ff];
+    SymMapEntry *entry = ((SymMapEntry **)tlsContext.symbolMap)[symbol->hash & 0x3ff];
     if (entry) {
         do {
             if (entry->symbol == symbol)
@@ -449,19 +382,19 @@ template<unsigned Size> static __forceinline void *AllocateTuple(Tuple *&freeLis
 // Tuple::MakeSymSet where the original has it in line.
 static __forceinline Tuple *NewSymSet(unsigned pas)
 {
-    SymSetTuple *t = ::new(AllocateTuple<sizeof(SymSetTuple)>(tls_0.freeSymSets)) SymSetTuple;
+    SymSetTuple *t = ::new(AllocateTuple<sizeof(SymSetTuple)>(tlsContext.freeTuples[0x28])) SymSetTuple;
     t->opcode = 0x50c;
     t->type = g_103f3874;
     t->index = pas;
-    if (tls_0.activeSymSets)
-        SbvSetBit(Read_activeSymSets(&tls_0), pas);
-    if (tls_0.symSets)
-        SbvSetBit(Read_symSets(&tls_0), pas);
+    if (tlsContext.activeSymSets)
+        SbvSetBit(Read_activeSymSets(&tlsContext), pas);
+    if (tlsContext.symSets)
+        SbvSetBit(Read_symSets(&tlsContext), pas);
     return t;
 }
 static __forceinline Tuple *NewSym(TupleType type, tagSYM *sym)
 {
-    SymTuple *t = ::new(AllocateTuple<sizeof(SymTuple)>(tls_0.freeSyms)) SymTuple;
+    SymTuple *t = ::new(AllocateTuple<sizeof(SymTuple)>(tlsContext.freeTuples[0x2c])) SymTuple;
     t->opcode = 0x4fc;
     t->type = type;
     t->sym = sym;
@@ -501,7 +434,7 @@ static __forceinline void UpdateReaching(OpTuple *dst, tagBV *bv)
 // find_ti (except.obj)
 static __forceinline tagSEHINFO *FindTry(tagSEHINFO *info, int level)
 {
-    if (level == tls_0.noTry)
+    if (level == tlsContext.level)
         return 0;
     for (; info; info = info->next)
         if (info->level == level)
@@ -542,8 +475,8 @@ static __forceinline Tuple *FindNextInstr(Tuple *t)
 static __forceinline tagASMINFO *NewAsmInfo() { return (tagASMINFO *)getmem(8, sizeof(tagASMINFO)); }
 static __forceinline void LinkAsmInfo(tagASMINFO *info)
 {
-    info->next = tls_0.asmInfo;
-    tls_0.asmInfo = info;
+    info->next = tlsContext.asmInfo;
+    tlsContext.asmInfo = info;
 }
 
 static __forceinline void AppendLocalSet(Tuple *t, ManagedLocal *local)
@@ -562,7 +495,7 @@ static __forceinline bool AddAsynchronousPas(tagFUNC *func, OpTuple *t, tagBV *b
 
 static __forceinline bool IsWholeFunctionEh(tagFUNC *func)
 {
-    return (func->flags_e8 & 2) || ((func->flags & 0x800000) && tls_0.wvm);
+    return (func->flags_e8 & 2) || ((func->flags & 0x800000) && tlsContext.managed);
 }
 
 static __forceinline unsigned StorageOf(tagSYMBOL *symbol)
@@ -598,10 +531,10 @@ unsigned ComputeReachesAndAliases(tagFUNC *func, tagBLOCK *block, unsigned scope
 {
     unsigned top = 0;
     SCOPESTACK *scopes = (SCOPESTACK *)getmem(8, scopeCount * sizeof(SCOPESTACK));
-    scopes[0].sym = tls_0.scopeSyms;
+    scopes[0].sym = tlsContext.scopeSyms;
     scopes[0].pas = 7;
-    SbvSetBit(tls_0.modeOne, 8);
-    SbvSetBit(tls_0.modeTwo, 9);
+    SbvSetBit(tlsContext.modeOne, 8);
+    SbvSetBit(tlsContext.modeTwo, 9);
     unsigned nextPas = 10;
     OpTuple *ehTuple;                           // the last instruction that opened an asynchronous scope
 
@@ -610,9 +543,9 @@ unsigned ComputeReachesAndAliases(tagFUNC *func, tagBLOCK *block, unsigned scope
         OpTuple *next;
         for (OpTuple *t = static_cast<OpTuple *>(block->first); ; t = next) {
             next = t->Next();
-            tls_0.lineInFunction = t->line;
+            ((unsigned &)tlsContext.line) = t->line;
             if (Read_line(t))
-                tls_0.line = t->line + tls_0.function->firstLine;
+                ((unsigned &)tlsContext.sourceLine) = t->line + tlsContext.func->firstLine;
 
             if (t->flags & 1) {
                 if (t->opcode == OP_ASSIGN) {
@@ -628,11 +561,11 @@ unsigned ComputeReachesAndAliases(tagFUNC *func, tagBLOCK *block, unsigned scope
                 }
 
                 if (t->opcode == OP_ASM) {
-                    tls_0.hasBarrier = 1;
+                    tlsContext.hasBarrier = 1;
                     for (OpTuple *dst = t->dst; dst; dst = dst->Next()) {
                         if (dst->definition) {
-                            DEFINFO *def = &tls_0.definitions[dst->definition];
-                            def->pas = AddToList(def->pas, tls_0.unknown, 8);
+                            DEFINFO *def = &((DEFINFO * &)tlsContext.pasDefinitions)[dst->definition];
+                            def->pas = AddToList(def->pas, tlsContext.tls_ec30, 8);
                             def->pas = AddToList(def->pas, scopes[top].sym, 8);
                             UpdateReaching(dst, bv);
                         }
@@ -679,34 +612,34 @@ unsigned ComputeReachesAndAliases(tagFUNC *func, tagBLOCK *block, unsigned scope
                     // Invented: a loop that runs once. The original has padding here as in front of a loop, and c2 leaves
                     // it for a loop whose test it folds late. Which loop stood here is not known.
                     for (bool first = true; first; first = false) {
-                        Tuple::AppendDstSymSet(t, tls_0.pasCount);
-                        info->writtenPas = tls_0.pasCount++;
+                        Tuple::AppendDstSymSet(t, tlsContext.tls_ec48);
+                        info->writtenPas = tlsContext.tls_ec48++;
                     }
-                    Tuple::AppendSrcSymSet(t, tls_0.pasCount);
-                    info->readPas = tls_0.pasCount++;
+                    Tuple::AppendSrcSymSet(t, tlsContext.tls_ec48);
+                    info->readPas = tlsContext.tls_ec48++;
                     info->scope = scopes[top].sym;
                     LinkAsmInfo(info);
                     continue;
                 }
 
-                if (t->opcode == 0x528 && CGnodes.value && !tls_0.withoutSummaries) {
+                if (t->opcode == 0x528 && CGnodes.value && !tlsContext.tls_dd00) {
                     OpTuple *src = t->src;
                     if (Read_kind(src) == KIND_SYM) {
                         if (src->sym->flags & 8) {
                             tagBV *defs = SymReachingDefs(src->sym, bv);
-                            SbvOr(tls_0.field_ec88, defs);
+                            SbvOr(tlsContext.pasInterf, defs);
                             SbvFree(defs);
                         }
                     } else if (IsSymLeaf(t->src) && Read_definition(src->sym)) {
                         tagSYM *last;
                         int flagged = 0;
-                        GetUserVarsAux(SymAgain(src), bv, &last, &tls_0.field_ec88, &flagged);
+                        GetUserVarsAux(SymAgain(src), bv, &last, &tlsContext.pasInterf, &flagged);
                     }
                 }
 
                 for (unsigned pass = 0; pass < 2; ++pass) {
                     OpTuple *leaf = pass == 0 ? t->dst : t->src;
-                    tls_0.side = pass + 1;
+                    tlsContext.tls_ec90 = pass + 1;
                     for (; leaf; leaf = leaf->Next()) {
                         if (IsIndirLeaf(leaf)) {
                             if (!leaf->src) {
@@ -721,13 +654,13 @@ unsigned ComputeReachesAndAliases(tagFUNC *func, tagBLOCK *block, unsigned scope
                                     pas = scopes[top].pas;
                                 leaf->pasIndex = IndirPas(leaf, bv, pas, block);
                             }
-                            if ((leaf->operandFlags & 0x200) && !tls_0.mergeAliases) {
-                                if (leaf->pasIndex < tls_0.firstSymbolPas) {
-                                    if (!tls_0.volatileSymbolPas)
-                                        tls_0.volatileSymbolPas = tls_0.pasCount++;
-                                    leaf->pasIndex = tls_0.volatileSymbolPas;
-                                } else if (leaf->pasIndex >= tls_0.firstIndirect) {
-                                    PasMapping *map = tls_0.volatilePas;
+                            if ((leaf->operandFlags & 0x200) && !tlsContext.mergeAliases) {
+                                if (leaf->pasIndex < tlsContext.tls_ec68) {
+                                    if (!tlsContext.volatileSymbolPas)
+                                        tlsContext.volatileSymbolPas = tlsContext.tls_ec48++;
+                                    leaf->pasIndex = tlsContext.volatileSymbolPas;
+                                } else if (leaf->pasIndex >= tlsContext.firstIndirect) {
+                                    PasMapping *map = ((PasMapping * &)tlsContext.removals);
                                     while (map && map->from != leaf->pasIndex)
                                         map = map->next;
                                     if (map) {
@@ -735,11 +668,11 @@ unsigned ComputeReachesAndAliases(tagFUNC *func, tagBLOCK *block, unsigned scope
                                     } else {
                                         map = (PasMapping *)getmem(8, sizeof(PasMapping));
                                         map->from = leaf->pasIndex;
-                                        map->to = tls_0.pasCount;
-                                        map->next = tls_0.volatilePas;
-                                        tls_0.volatilePas = map;
-                                        unsigned fresh = tls_0.pasCount;
-                                        tls_0.pasCount = fresh + 1;
+                                        map->to = tlsContext.tls_ec48;
+                                        map->next = ((PasMapping * &)tlsContext.removals);
+                                        ((PasMapping * &)tlsContext.removals) = map;
+                                        unsigned fresh = tlsContext.tls_ec48;
+                                        tlsContext.tls_ec48 = fresh + 1;
                                         leaf->pasIndex = fresh;
                                     }
                                 }
@@ -747,12 +680,12 @@ unsigned ComputeReachesAndAliases(tagFUNC *func, tagBLOCK *block, unsigned scope
                         }
                         if ((IsIndirLeaf(leaf) || leaf->kind == KIND_SYM) && (leaf->operandFlags & 0x100)) {
                             if (pass == 0)
-                                Tuple::AppendSrcSymSet(t, tls_0.volatileSet)->operandFlags |= 0x100;
-                            Tuple::AppendDstSymSet(t, tls_0.volatileSet)->operandFlags |= 0x100;
+                                Tuple::AppendSrcSymSet(t, tlsContext.volatileSet)->operandFlags |= 0x100;
+                            Tuple::AppendDstSymSet(t, tlsContext.volatileSet)->operandFlags |= 0x100;
                         }
                     }
                 }
-                tls_0.side = 3;
+                tlsContext.tls_ec90 = 3;
 
                 // What the instruction does. `continue` in here goes on with the kills and definitions behind the block.
                 do {
@@ -767,7 +700,7 @@ unsigned ComputeReachesAndAliases(tagFUNC *func, tagBLOCK *block, unsigned scope
                         SetWorstPasForTrackingDef(t, scopes[top].sym);
                         if (Intrin_attrs[t->intrinNum].flags & 0x200000000) {
                             // It writes the parameters whose address is not taken.
-                            for (SymChunk *chunk = tls_0.symTable->head; chunk; chunk = chunk->next) {
+                            for (SymChunk *chunk = ((SymTable *)tlsContext.symtab)->head; chunk; chunk = chunk->next) {
                                 for (tagSYM *sym = chunk->symbols; sym < chunk->end; ++sym) {
                                     if (sym->kind == SYM_FREE || sym != sym->root || !sym->symbol || (sym->flags & 2))
                                         continue;
@@ -846,20 +779,20 @@ unsigned ComputeReachesAndAliases(tagFUNC *func, tagBLOCK *block, unsigned scope
                         if (writesAll)
                             Tuple::AppendDst(t, Tuple::MakeSymSet(scopes[top].pas));
                         if (Intrin_attrs[intrin].flags & 0x200200000) {
-                            tls_0.hasBarrier = 1;
+                            tlsContext.hasBarrier = 1;
                             ItfAddRestrictUserVarDerefSideEffectBarrier(t, bv, scopes[top].pas, block);
                         }
 
                         switch (intrin) {
                         case 0x15f: case 0x162: case 0x20e: case 0x218: case 0x5d0:
-                            if (tls_0.safeGlobals->members)
-                                Tuple::AppendSrc(t, Tuple::MakeSymSet(tls_0.safePas));
+                            if (tlsContext.tls_ec34->members)
+                                Tuple::AppendSrc(t, Tuple::MakeSymSet(tlsContext.safePas));
                             break;
                         case 0x15e: case 0x164: case 0x165:
                         case 0x16a: case 0x16b: case 0x16c: case 0x16d: case 0x16e: case 0x16f: case 0x170:
                         case 0x172: case 0x173: case 0x219: case 0x325: case 0x61b: case 0x688:
-                            if (tls_0.safeGlobals->members) {
-                                Tuple *set = Tuple::MakeSymSet(tls_0.safePas);
+                            if (tlsContext.tls_ec34->members) {
+                                Tuple *set = Tuple::MakeSymSet(tlsContext.safePas);
                                 Tuple::AppendDst(t, set);
                                 Tuple::AppendSrc(t, set);
                             }
@@ -868,8 +801,8 @@ unsigned ComputeReachesAndAliases(tagFUNC *func, tagBLOCK *block, unsigned scope
                             ItfBuildCallInterf(t, bv, scopes[top].pas, scopes[top].sym, block);
                             break;
                         case 0xdb: case 0x324: case 0x5f9:
-                            if (tls_0.safeGlobals->members)
-                                Tuple::AppendDst(t, Tuple::MakeSymSet(tls_0.safePas));
+                            if (tlsContext.tls_ec34->members)
+                                Tuple::AppendDst(t, Tuple::MakeSymSet(tlsContext.safePas));
                             break;
                         case 0xdd:
                             for (OpTuple *src = t->src->Next(); src; src = src->Next())
@@ -881,7 +814,7 @@ unsigned ComputeReachesAndAliases(tagFUNC *func, tagBLOCK *block, unsigned scope
                         case 0xb72: case 0xb73: case 0xb74: case 0xb75: case 0xb76: case 0xb77: case 0xb78: case 0xb79:
                             Tuple::AppendDst(t, Tuple::MakeSymSet(1));
                             Tuple::AppendSrc(t, Tuple::MakeSymSet(1));
-                            tls_0.unknownEffect = 1;
+                            tlsContext.unknownEffect = 1;
                             break;
                         case 0x791:
                             Tuple::AppendDst(t, Tuple::MakeSymSet(5));
@@ -889,7 +822,7 @@ unsigned ComputeReachesAndAliases(tagFUNC *func, tagBLOCK *block, unsigned scope
                         case 0x17f: case 0x7eb: case 0x7ec:
                             Tuple::PrependDst(t, NewSymSet(1));
                             Tuple::PrependSrc(t, Tuple::MakeSymSet(1));
-                            tls_0.unknownEffect = 1;
+                            tlsContext.unknownEffect = 1;
                             break;
                         case 0xb94: {
                             // A local unwind: it runs the __finally blocks between here and the target.
@@ -904,25 +837,25 @@ unsigned ComputeReachesAndAliases(tagFUNC *func, tagBLOCK *block, unsigned scope
                                     OpTuple *first = info->handlerLabel->label, *last = info->endLabel->label;
                                     BuildTupleListPointsAtSets(first, last, 0, 1, 1,
                                                                sets, true);
-                                    Tuple::AppendSrcSymSet(t, tls_0.pasCount);
-                                    sets->readPas = tls_0.pasCount++;
+                                    Tuple::AppendSrcSymSet(t, tlsContext.tls_ec48);
+                                    sets->readPas = tlsContext.tls_ec48++;
                                     Tuple *landing = Tuple::MakeExcept(0x576, g_103e7a9c);
                                     InsertAfter(t->src->sym->definition->src->label->label, landing);
-                                    Tuple::AppendDst(landing, Tuple::MakeSymSet(tls_0.pasCount));
-                                    sets->writtenPas = tls_0.pasCount++;
+                                    Tuple::AppendDst(landing, Tuple::MakeSymSet(tlsContext.tls_ec48));
+                                    sets->writtenPas = tlsContext.tls_ec48++;
                                     sets->scope = scopes[top].sym;
                                     LinkAsmInfo(sets);
                                     unsigned pas = scopes[top].pas;
                                     Tuple::AppendDstSymSet(landing, pas);
                                     Tuple::AppendSrcSymSet(t, pas);
                                 }
-                                info = FindTry(tls_0.tries, info->parent);
+                                info = FindTry(tlsContext.tries, info->parent);
                             }
                             break;
                         }
                         case 0xbb3: case 0xbb4:
-                            Tuple::AppendSrc(t, Tuple::MakeSymSet(tls_0.volatileSet));
-                            Tuple::AppendDst(t, Tuple::MakeSymSet(tls_0.volatileSet));
+                            Tuple::AppendSrc(t, Tuple::MakeSymSet(tlsContext.volatileSet));
+                            Tuple::AppendDst(t, Tuple::MakeSymSet(tlsContext.volatileSet));
                             break;
                         case 0xbb2:
                             for (OpTuple *src = t->src; src; src = src->Next()) {
@@ -936,10 +869,10 @@ unsigned ComputeReachesAndAliases(tagFUNC *func, tagBLOCK *block, unsigned scope
                         case 0xba0:
                             if (Read_definition(t->dst)) {
                                 OpTuple *src = t->src;
-                                DEFINFO *def = &tls_0.definitions[Read_definition(t->dst)];
+                                DEFINFO *def = &((DEFINFO * &)tlsContext.pasDefinitions)[Read_definition(t->dst)];
                                 if (IsSymLeaf(src) && Read_definition(src->sym) &&
                                     ProcessOprBeingTracked(Read_src(src->sym->definition), bv, def)) {
-                                    def->pas = AddToPas(def->pas, tls_0.unknown, 8);
+                                    def->pas = AddToPas(def->pas, tlsContext.tls_ec30, 8);
                                     def->pas = AddToPas(def->pas, scopes[top].sym, 8);
                                 }
                             }
@@ -966,9 +899,9 @@ unsigned ComputeReachesAndAliases(tagFUNC *func, tagBLOCK *block, unsigned scope
                             }
                             if (!old->dst)
                                 break;
-                            if (tls_0.ehState)
+                            if (tlsContext.tls_1168c)
                                 Tuple::AppendDst(old, Tuple::MakeSymSet(
-                                    IndirPasAux(tls_0.ehState, bv, scopes[top].pas, block, 0)));
+                                    IndirPasAux(tlsContext.tls_1168c, bv, scopes[top].pas, block, 0)));
                             t = old;
                             // and on into the next case
                         }
@@ -996,17 +929,17 @@ unsigned ComputeReachesAndAliases(tagFUNC *func, tagBLOCK *block, unsigned scope
                                                            info, true);
                                 if (object)
                                     info->written = AddToPas(info->written, SSGetBESym(object)->root, 0);
-                                Tuple::AppendDst(t, Tuple::MakeSymSet(tls_0.pasCount));
-                                info->writtenPas = tls_0.pasCount++;
+                                Tuple::AppendDst(t, Tuple::MakeSymSet(tlsContext.tls_ec48));
+                                info->writtenPas = tlsContext.tls_ec48++;
                                 info->scope = scopes[top].sym;
                                 LinkAsmInfo(info);
                             }
-                            if (tls_0.wvm) {
+                            if (tlsContext.managed) {
                                 int number = t->except->parameter;
                                 if (!Read_filter(Read_type(t->except)) && number > 0)
-                                    AppendLocalSet(t, tls_0.arguments[number - 1]);
+                                    AppendLocalSet(t, ((ManagedLocal ** &)tlsContext.codeVars)[number - 1]);
                                 else if (!Read_filter(Read_type(t->except)) && number < 0)
-                                    AppendLocalSet(t, *(tls_0.localsEnd - (number + 1)));
+                                    AppendLocalSet(t, *(((ManagedLocal ** &)tlsContext.rethrowVars) - (number + 1)));
                             }
                             break;
                         }
@@ -1015,16 +948,16 @@ unsigned ComputeReachesAndAliases(tagFUNC *func, tagBLOCK *block, unsigned scope
                                 tagSYM *var = SymMakeUserVar(Read_filterVar(t->except));
                                 info = NewAsmInfo();
                                 info->written = AddToPas(info->written, var, 0);
-                                Tuple::AppendDst(t, Tuple::MakeSymSet(tls_0.pasCount));
-                                info->writtenPas = tls_0.pasCount++;
+                                Tuple::AppendDst(t, Tuple::MakeSymSet(tlsContext.tls_ec48));
+                                info->writtenPas = tlsContext.tls_ec48++;
                                 info->scope = scopes[top].sym;
                                 LinkAsmInfo(info);
                             }
                             info = NewAsmInfo();
                             Tuple *first = IsWholeFunctionEh(func) ? t->except->record->first : t->except->first;
                             BuildTupleListPointsAtSets(first, t, 0, 1, 0, info, true);
-                            Tuple::AppendDst(t, Tuple::MakeSymSet(tls_0.pasCount));
-                            info->writtenPas = tls_0.pasCount++;
+                            Tuple::AppendDst(t, Tuple::MakeSymSet(tlsContext.tls_ec48));
+                            info->writtenPas = tlsContext.tls_ec48++;
                             info->scope = scopes[top].sym;
                             LinkAsmInfo(info);
                             break;
@@ -1037,18 +970,18 @@ unsigned ComputeReachesAndAliases(tagFUNC *func, tagBLOCK *block, unsigned scope
                             else
                                 first = FindNextInstr(t->except->beginLabel->label);
                             BuildTupleListPointsAtSets(first, t, 0, 1, 1, info, true);
-                            Tuple::AppendDst(first, Tuple::MakeSymSet(tls_0.pasCount));
-                            SbvSetBit(tls_0.asmSets, tls_0.pasCount);
-                            info->readPas = tls_0.pasCount++;
+                            Tuple::AppendDst(first, Tuple::MakeSymSet(tlsContext.tls_ec48));
+                            SbvSetBit(tlsContext.tls_ecf0, tlsContext.tls_ec48);
+                            info->readPas = tlsContext.tls_ec48++;
                             info->scope = scopes[top].sym;
-                            info->next = tls_0.asmInfo;
+                            info->next = tlsContext.asmInfo;
                             if (t->opcode == 0x570 && (t->except->flags & 2)) {
-                                Tuple::AppendSrc(t, Tuple::MakeSymSet(tls_0.pasCount));
-                                info->writtenPas = tls_0.pasCount++;
+                                Tuple::AppendSrc(t, Tuple::MakeSymSet(tlsContext.tls_ec48));
+                                info->writtenPas = tlsContext.tls_ec48++;
                                 info->scope = scopes[top].sym;
-                                info->next = tls_0.asmInfo;
+                                info->next = tlsContext.asmInfo;
                             }
-                            tls_0.asmInfo = info;
+                            tlsContext.asmInfo = info;
                             Tuple::AppendSrcSymSet(t, scopes[top].pas);
                             break;
                         }
@@ -1058,8 +991,8 @@ unsigned ComputeReachesAndAliases(tagFUNC *func, tagBLOCK *block, unsigned scope
                                 if (link->object)
                                     info->written = AddToPas(info->written, SSGetBESym(link->object)->root, 0);
                             if (info->written) {
-                                Tuple::AppendDst(t, Tuple::MakeSymSet(tls_0.pasCount));
-                                info->writtenPas = tls_0.pasCount++;
+                                Tuple::AppendDst(t, Tuple::MakeSymSet(tlsContext.tls_ec48));
+                                info->writtenPas = tlsContext.tls_ec48++;
                                 info->scope = scopes[top].sym;
                                 LinkAsmInfo(info);
                             }
@@ -1070,10 +1003,10 @@ unsigned ComputeReachesAndAliases(tagFUNC *func, tagBLOCK *block, unsigned scope
                             break;
                         }
                         if (info && info->writtenPas)
-                            SbvSetBit(tls_0.asmSets, info->writtenPas);
+                            SbvSetBit(tlsContext.tls_ecf0, info->writtenPas);
                         if (done)
                             continue;
-                    } else if (t->opcode == 0x528 && !(func->flags & 0x20) && tls_0.asynchronousEh) {
+                    } else if (t->opcode == 0x528 && !(func->flags & 0x20) && ((int &)tlsContext.asynchronousEh)) {
                         SetAsynchronousEhPas(t, bv, Read_info(ehTuple->except), scopes[top]);
                         continue;
                     }
@@ -1085,7 +1018,7 @@ unsigned ComputeReachesAndAliases(tagFUNC *func, tagBLOCK *block, unsigned scope
                                 ProcessOprGoingGlobal(src, bv);
                         if (!dst->definition)
                             continue;
-                        DEFINFO *def = &tls_0.definitions[dst->definition];
+                        DEFINFO *def = &((DEFINFO * &)tlsContext.pasDefinitions)[dst->definition];
                         int unknown = 0;
                         if (t->opcode == OP_ASSIGN && t->src->kind == KIND_CONST && t->src->value) {
                             unknown = 1;
@@ -1109,7 +1042,7 @@ unsigned ComputeReachesAndAliases(tagFUNC *func, tagBLOCK *block, unsigned scope
                             for (OpTuple *src = t->src; src; src = src->Next())
                                 ProcessOprGoingGlobal(src, bv);
                         if (unknown) {
-                            def->pas = AddToPas(def->pas, tls_0.unknown, 8);
+                            def->pas = AddToPas(def->pas, tlsContext.tls_ec30, 8);
                             def->pas = AddToPas(def->pas, scopes[top].sym, 8);
                         }
                     }
@@ -1137,8 +1070,8 @@ unsigned ComputeReachesAndAliases(tagFUNC *func, tagBLOCK *block, unsigned scope
                         tagSYM *scope = (tagSYM *)getmem(0, sizeof(tagSYM));
                         scope->kind = SYM_SCOPE;
                         scope->members = members;
-                        scope->outerScope = tls_0.scopeSyms;
-                        tls_0.scopeSyms = scope;
+                        scope->outerScope = tlsContext.scopeSyms;
+                        tlsContext.scopeSyms = scope;
                         for (tagPAS *outer = scopes[top].sym->members; outer; outer = outer->next) {
                             tagPAS *member = (tagPAS *)getmem(0, sizeof(tagPAS));
                             member->sym = outer->sym;
@@ -1148,8 +1081,8 @@ unsigned ComputeReachesAndAliases(tagFUNC *func, tagBLOCK *block, unsigned scope
                         ++top;
                         scopes[top].sym = scope;
                         scopes[top].pas = nextPas;
-                        SbvSetBit(tls_0.modeOne, nextPas + 1);
-                        SbvSetBit(tls_0.modeTwo, nextPas + 2);
+                        SbvSetBit(tlsContext.modeOne, nextPas + 1);
+                        SbvSetBit(tlsContext.modeTwo, nextPas + 2);
                         nextPas += 3;
                     }
                 } else if (t->opcode == OP_SCOPE_END) {
@@ -1174,29 +1107,29 @@ unsigned ComputeReachesAndAliases(tagFUNC *func, tagBLOCK *block, unsigned scope
         block->out = 0;
     }
 
-    if (((Read_flags(tls_0.function) & 0x200000) || (Read_flags(tls_0.function) & 0x800000)) && tls_0.exits && tls_0.ehState) {
-        tagSYM *state = tls_0.ehState;
+    if (((Read_flags(tlsContext.func) & 0x200000) || (Read_flags(tlsContext.func) & 0x800000)) && tlsContext.tls_db10 && tlsContext.tls_1168c) {
+        tagSYM *state = tlsContext.tls_1168c;
         tagASMINFO *info = NewAsmInfo();
         info->read = AddToPas(info->read, state->root, 0);
-        info->readPas = tls_0.pasCount;
-        info->scope = tls_0.scopeSyms;
+        info->readPas = tlsContext.tls_ec48;
+        info->scope = tlsContext.scopeSyms;
         LinkAsmInfo(info);
         do {
-            Tuple::AppendSrcSymSet(tls_0.exits->tuple, tls_0.pasCount);
-            tls_0.exits = tls_0.exits->next;
-        } while (tls_0.exits);
-        ++tls_0.pasCount;
+            Tuple::AppendSrcSymSet(tlsContext.tls_db10->tuple, tlsContext.tls_ec48);
+            tlsContext.tls_db10 = tlsContext.tls_db10->next;
+        } while (tlsContext.tls_db10);
+        ++tlsContext.tls_ec48;
     }
     if (MscInitializerOptsAreAllowed(func)) {
-        tagBV *none = tls_0.vectors[8];
+        tagBV *none = tlsContext.freeVectors[8];
         if (none) {
-            tls_0.vectors[8] = none->nextFree;
+            tlsContext.freeVectors[8] = none->nextFree;
             none->head = 0;
         } else {
             none = (tagBV *)getmem(8, sizeof(tagBV));
         }
         none->pool = 8;
-        ItfBuildCallInterf(tls_0.initializerCall, none, 7, 0, 0);
+        ItfBuildCallInterf(tlsContext.initializerCall, none, 7, 0, 0);
     }
     return nextPas;
 }

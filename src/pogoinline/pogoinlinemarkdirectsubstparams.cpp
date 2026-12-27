@@ -1,4 +1,5 @@
 // Marks the parameters of a function that its hot part passes on unchanged.
+#include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -176,7 +177,6 @@ static __forceinline tagBV *NewSet(int pool)
     return set;
 }
 #include "accessors.h"
-extern __declspec(thread) unsigned long tls_dc50;
 tagSYM *SSGetBESym(tagSYMBOL *);
 void LgFindReachableGraph(tagFLOWGRAPH *);
 unsigned char FbvAnyCommon(tagBV *, tagBV *);
@@ -214,7 +214,7 @@ void PogoInlineMarkDirectSubstParams(tagFUNC *func, tagPOGODATASET *data, tagBV 
         return;
     tagBV *used = NewSet(0x14);
     tagBV *changed = NewSet(9);
-    tls_dc50 = func->blocks->last->number + 1;
+    ((unsigned long &)tlsContext.blockCount) = func->blocks->last->number + 1;
     LgFindReachableGraph(func->blocks);
     for (tagBLOCK *block = func->blocks->first; block; block = block->next)
         PogoInlineMarkSubstParamsBlock(block, result, entry, used, changed, FbvAnyCommon(block->dominators, reach));

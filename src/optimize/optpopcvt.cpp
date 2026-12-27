@@ -1,4 +1,5 @@
 // Takes a conversion off an operand and puts it on the result of the instruction.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -66,7 +67,6 @@ struct tagSYM {
 #include "accessors.h"
 CHECKED_READ(src)
 CHECKED_READ(dst)
-extern __declspec(thread) int tls_f6ec;
 Tuple *OptLiftSrc(Tuple *, Tuple *);
 Tuple *OptInsertConvert(Tuple *, Tuple *, TupleType);
 void OptChangeDstType(Tuple *, TupleType);
@@ -106,6 +106,6 @@ Tuple *OptPopCvt(Tuple *t, Tuple *convert, TupleType type, Tuple *parent)
         Tuple::DetachInstrMemRefRegs(result);
         result->size = 2;
     }
-    tls_f6ec = 1;
+    tlsContext.changed = 1;
     return result;
 }

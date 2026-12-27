@@ -1,6 +1,7 @@
 // LurIsLinearAddress: decide whether a tuple's address is a linear expression of the loop.
 
 #include "lur.h"
+#include "context.h"
 
 class ValidateNoWorkerWrite {};
 template <class T, class V> class AccessControlled {
@@ -23,8 +24,6 @@ struct LIIndirSym {
 struct LIIndirInfo { char pad_0[0x10]; int field_10; };
 struct LILoop { char pad_0[0x40]; int field_40; };
 
-extern __declspec(thread) int tls_efc8;
-
 int __fastcall LurAddressExpressionIsLinear(tagLOOP *loop, Tuple *t, __int64 *step);
 
 // A symbol in memory whose address is known here.
@@ -41,13 +40,13 @@ int __fastcall LurIsLinearAddress(tagLOOP *loop, Tuple *t)
     __int64 step;
     if (((LILoop *)loop)->field_40 == 0)
         return 0;
-    tls_efc8 = 0;
+    tlsContext.tls_efc8 = 0;
     Tuple *base = t->src;
     if ((NoCodeGenPass
          ? base->kind == 1 || base->kind == 2 && (((LIIndirSym *)base->sym)->flags_44 & 4)
          : base->kind == 1 || base->kind == 2 && IsMemorySym((LIIndirSym *)base->sym))
         && base->prev && LurAddressExpressionIsLinear(loop, base->prev->prev, &step)
-        && tls_efc8 && step == ((unsigned short)t->type.bits & 0xfff))
+        && tlsContext.tls_efc8 && step == ((unsigned short)t->type.bits & 0xfff))
         return 1;
     return 0;
 }

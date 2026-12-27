@@ -1,7 +1,6 @@
 // Interference of calls and restrict dereferences through pointer arguments.
 #include "internal.h"
-
-extern __declspec(thread) int tls_index;
+#include "context.h"
 
 struct ItfArgInfo {
     char pad_0[0xb];
@@ -9,11 +8,10 @@ struct ItfArgInfo {
     char pad_c[0xc];
     int field_18;
 };
-struct ItfListEntry {
-    ItfListEntry *next;
+struct GlobalNode {
+    GlobalNode *next;
     tagSYM *item;
 };
-extern __declspec(thread) ItfListEntry *tls_ebe8;
 
 unsigned __fastcall IndirPasAux(tagSYM *item, tagBV *bv, unsigned arg, tagBLOCK *block, int *out);
 unsigned __fastcall ItfIntrinArgInterf(Tuple *t, tagBV *bv, unsigned arg, tagBLOCK *block);
@@ -23,7 +21,7 @@ void __fastcall ItfAddRestrictUserVarDerefSideEffectBarrier(Tuple *t, tagBV *bv,
 {
     // The slot of the second field is what IndirPasAux gets; the frame is 4 bytes bigger than one int would need.
     struct { int a, b; } out;
-    for (ItfListEntry *e = tls_ebe8; e; e = e->next) {
+    for (GlobalNode *e = tlsContext.tls_ebe8; e; e = e->next) {
         if (e->item->byte_8 != 4) {
             unsigned pas = IndirPasAux(e->item, bv, arg, block, &out.b);
             Tuple::AppendDstSymSet(t, pas);

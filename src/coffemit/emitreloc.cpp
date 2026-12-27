@@ -1,4 +1,5 @@
 // Populates a COFF relocation record and inserts it into the relocation hash when symbol index is zero.
+#include "context.h"
 struct tagSYMBOL;
 
 #pragma pack(push, 2)
@@ -10,13 +11,12 @@ struct _IMAGE_RELOCATION {
 #pragma pack(pop)
 
 void __fastcall HashRelocInsert(tagSYMBOL *sym, _IMAGE_RELOCATION *reloc);
-extern __declspec(thread) _IMAGE_RELOCATION *tls_58f8;
 
 // @ 0x1011a580 forced 0,2,1; frame align pad
 void __fastcall CoffEmitRelocationCommon(
     _IMAGE_RELOCATION *reloc, tagSYMBOL *sym, unsigned long va, unsigned long symIdx, unsigned short type)
 {
-    tls_58f8 = reloc;
+    tlsContext.newReloc = reloc;
     reloc->VirtualAddress = va;
     reloc->SymbolTableIndex = symIdx;
     reloc->Type = type;

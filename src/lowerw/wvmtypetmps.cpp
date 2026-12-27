@@ -1,5 +1,6 @@
 // Gives each temporary of a function the type signature of the value that is first assigned to it.
 #include "accessors.h"
+#include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -55,15 +56,6 @@ struct tagFUNC {
     char field_4c[0x98];
     unsigned flags;
 };
-struct THREADSTATE {
-    char field_0[0xdcb0];
-    int line;
-    int field_dcb4[2];
-    int lineOffset;
-    int field_dcc0[3];
-    struct tagFUNC *func;
-};
-extern __declspec(thread) THREADSTATE tls_0;
 // Whether the leaf's kind is one of the kinds in the mask.
 static __forceinline int InSigned(int kind, int kinds)
 {
@@ -128,9 +120,9 @@ void WvmTypeTmps(tagFUNC *func)
     for (Tuple *t = func->graph->first->first; t; t = t->next) {
         if (!(t->flags & 1))
             continue;
-        tls_0.lineOffset = Read_lineOffset(t);
+        tlsContext.line = Read_lineOffset(t);
         if (Read_lineOffset(t))
-            tls_0.line = Read_lineOffset(t) + func->firstLine;
+            tlsContext.sourceLine = Read_lineOffset(t) + func->firstLine;
         for (Tuple *dst = t->dst; dst; dst = dst->next) {
             if (!IsKind(dst, 2) || (In(dst->kind, 6) && dst->sym->def))
                 continue;

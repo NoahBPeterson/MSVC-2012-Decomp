@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYM {
     TupleType type;
@@ -151,7 +152,6 @@ struct tagFUNC {
     char field_4c[0x98];
     unsigned flags;
 };
-extern __declspec(thread) unsigned tls_dcbc, tls_dcb0;
 
 static __forceinline void UnlinkDef(Tuple *src)
 {

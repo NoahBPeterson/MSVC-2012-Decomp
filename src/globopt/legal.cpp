@@ -1,4 +1,5 @@
 // Legality of folding a single-use copy (globopt.obj).
+#include "context.h"
 struct tagSYM;
 
 class Tuple {
@@ -39,7 +40,6 @@ int __fastcall ItfMovableInRange(Tuple *, Tuple *, Tuple *);
 unsigned char __fastcall GoptWvmCanCopyProp(Tuple *, Tuple *);
 unsigned char __fastcall GoptWvmCanCopyPropInto(Tuple *, Tuple *);
 unsigned char __fastcall GoptWvmCanCopyPropValue(tagSYM *, tagSYM *, Tuple *);
-extern __declspec(thread) char tls_8[];
 
 // @ 0x1009b880 forced 0,2,3,5,6,7,8,9,14,15,4,1/10,11,12,13; frame align pad; prio result first
 unsigned char __fastcall GoptSingleUseCopyPropLegal(Tuple *def, Tuple *use, tagSYM *sym)
@@ -69,9 +69,9 @@ unsigned char __fastcall GoptSingleUseCopyPropLegal(Tuple *def, Tuple *use, tagS
     }
     Tuple::Free(sum2);
     Tuple::Free(sum1);
-    char *state = tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    if (*(int *)(state + 0x123ec)) {
+    if (state->managed) {
         Tuple *ss = Tuple::FindSrcSym(use, sym);
         if (!GoptWvmCanCopyProp(use, def) ||
             !GoptWvmCanCopyPropValue((tagSYM *)ss->sym, sym, def->src) ||

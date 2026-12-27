@@ -1,6 +1,7 @@
 // build: /O2 /EHs-c-
 // The symbol lookup by key: the global table, then the table of the current function.
 #include "symtab.h"
+#include "context.h"
 extern "C" long _InterlockedIncrement(volatile long *);
 extern "C" long _InterlockedDecrement(volatile long *);
 #pragma intrinsic(_InterlockedIncrement, _InterlockedDecrement)
@@ -59,8 +60,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 template<class T> class InterlockedCounter { public: volatile T value; };
 extern InterlockedCounter<unsigned long> L2Key;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103e81b8;      // resolved entries keep the symbol
-extern __declspec(thread) tagSYMBOL *tls_dd24;      // the current function's symbol
-extern __declspec(thread) tagSYMTAB *tls_f704;      // the current function's table
 tagSYMBOL *ModL2SymLook(unsigned long);
 tagSYMBOL *symlooklocal(tagSYMTAB *table, unsigned long key, tagMOD *module);
 
@@ -147,11 +146,11 @@ tagSYMBOL *symlook(unsigned long key, tagMOD *module)
         if (Ltcg.value) {
             if (!key)
                 return 0;
-            if (tls_dd24 && tls_dd24->module != module)
+            if (tlsContext.funcSymbol && tlsContext.funcSymbol->module != module)
                 return 0;
         }
-        if (tls_f704)
-            result = symlooklocal(tls_f704, key, module);
+        if (tlsContext.funcSymtab)
+            result = symlooklocal(tlsContext.funcSymtab, key, module);
     }
     return result;
 }

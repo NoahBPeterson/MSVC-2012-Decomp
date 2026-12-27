@@ -1,5 +1,6 @@
 // build: /O2
 // Saving register-argument information into the caller's array.
+#include "context.h"
 extern const unsigned long RegAttrib[];
 
 // One of the 0x64-byte slots of the register table.
@@ -8,7 +9,6 @@ struct RegTableEntry {
     unsigned char used;
     unsigned char field_a[90];
 };
-extern __declspec(thread) RegTableEntry *tls_113f4;
 
 struct tagSYM {
     unsigned char field_0[0x20];
@@ -21,13 +21,13 @@ void __fastcall MdmRegArgInfoClear()
 {
     for (unsigned i = 320; i <= 335; i++) {
         if ((RegAttrib[i] & 3) == 1) {
-            RegTableEntry *table = tls_113f4;
+            RegTableEntry *table = ((RegTableEntry *&)tlsContext.registers);
             table[MscGetCorrespondingXMMRegister((tagSYM *)(table + i), 1)->field_20].used &= ~0x10;
         }
     }
     for (unsigned i = 1; i <= 16; i++) {
         if ((RegAttrib[i] & 3) == 1)
-            tls_113f4[i].used &= ~0x10;
+            ((RegTableEntry *&)tlsContext.registers)[i].used &= ~0x10;
     }
 }
 
@@ -39,7 +39,7 @@ void __fastcall MdmRegArgInfoSave(unsigned long *regs)
 
     for (unsigned i = 320; i <= 335; i++) {
         if ((RegAttrib[i] & 3) == 1) {
-            RegTableEntry *table = tls_113f4;
+            RegTableEntry *table = ((RegTableEntry *&)tlsContext.registers);
             int reg = MscGetCorrespondingXMMRegister((tagSYM *)(table + i), 1)->field_20;
             if (table[reg].used & 0x10) {
                 int n = count + 1;
@@ -51,7 +51,7 @@ void __fastcall MdmRegArgInfoSave(unsigned long *regs)
 
     for (unsigned i = 1; i <= 16; i++) {
         if ((RegAttrib[i] & 3) == 1) {
-            if (tls_113f4[i].used & 0x10) {
+            if (((RegTableEntry *&)tlsContext.registers)[i].used & 0x10) {
                 int n = count + 1;
                 regs[n - 1] = i;
                 count = n;

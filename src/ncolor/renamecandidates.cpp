@@ -1,6 +1,7 @@
 // build: ltcg
 // Replace legal dead-store candidates on both operand lists. Keep the next
 // links before each edit since the tuple routines splice the current entry out.
+#include "context.h"
 struct tagSYM;
 class TupleType {
 public:
@@ -56,12 +57,6 @@ struct tagNCOLDDSSYM {
     int field_8;
     tagNCOLDDSSYM *next;
 };
-struct AllocatorTls {
-    char pad_0[0xf6bc];
-    tagNCOLDDSSYM tail;                             // 0xf6bc: ends the list
-    tagNCOLDDSSYM *groups;                          // 0xf6cc
-};
-__declspec(thread) AllocatorTls tls_0;
 
 // Its own body (tuple/list_edits.cpp): the link drops the argument that it does not read.
 __declspec(noinline) void Tuple::Remove(Tuple *t, int)
@@ -74,7 +69,7 @@ __declspec(noinline) void Tuple::Remove(Tuple *t, int)
 // Its own body, so that the link knows that it leaves ecx alone.
 __declspec(noinline) int NColDdsStillLegal(tagSYM *sym)
 {
-    for (tagNCOLDDSSYM *d = tls_0.groups; d != &tls_0.tail; d = d->next)
+    for (tagNCOLDDSSYM *d = tlsContext.groups; d != &(*(tagNCOLDDSSYM *)tlsContext.tls_f6bc); d = d->next)
         if (d->first == sym)
             return 1;
     return 0;

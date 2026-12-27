@@ -1,4 +1,5 @@
 // fpmodel.obj: the floating-point model checks.
+#include "context.h"
 
 struct tagMOD {
     char field_0[0x398];
@@ -19,8 +20,6 @@ struct tagFUNC {
 };
 
 class Tuple;
-
-extern __declspec(thread) int tls_1073c;
 
 void __fastcall PogoInlineWarn(tagFUNC *f, Tuple *t, char *msg);
 
@@ -47,7 +46,7 @@ unsigned char __fastcall FPMPrecisionsMatch(tagFUNC *a, tagFUNC *b, Tuple *t)
         (Bit12(a) != Bit12(b)) ||
         ((Bit16(a) != Bit16(b)) && ((a->flags_e4 & 0x800000) || (b->flags_e4 & 0x800000))) ||
         (Bit7(a) != Bit7(b))) {
-        if (tls_1073c == 2)
+        if (tlsContext.profileMode == 2)
             PogoInlineWarn(a, t, "Precisions don't match");
         return 0;
     }

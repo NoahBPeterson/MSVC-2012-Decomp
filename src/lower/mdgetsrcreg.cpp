@@ -1,18 +1,14 @@
 // Lowering: the machine register required at each source operand.
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYM { char field_0[0x64]; };
-struct ThreadState {
-    char field_0[0x113f4];
-    tagSYM *regs;                                       // 0x113f4, the machine register table
-};
-extern __declspec(thread) ThreadState tls_0;
 tagSYM *RegGetSubReg(tagSYM *reg, int width, int offset);
 
 // Spelled as in LoMdGetDstRegConstraint (savant_b57.cpp).
 #define SizeOf(t) ((unsigned short)(t)->type.bits & 0xfff)
 static __forceinline int BitsOf(Tuple *t) { return ((unsigned short)t->type.bits & 0xfff) << 3; }
-#define REG_AT(number) (&tls_0.regs[number])
+#define REG_AT(number) (&tlsContext.registers[number])
 
 // Each case returns by itself; one variable for the result gives other code.
 // @ 0x1019d480 forced 0,1,2,3,4,45,46,47,48,49,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,71,27,65,66,67,68,69,70,131,132,133,134,135,136,5,6,7,8,9,10,11,94,98,100,101,76,77,54,55,56,57,82,83,84,153,154,53,93,99,28,29,30,72,73,74,75,112,113,147,148,159,117,118,119,103,87,31,32,33,34,78,124,126,120,114,79/95,96,97,125,50,51,52,127,128,121,129,130,160,161,108,122,123,109,110,111,88,89,90,91,92,171,137~,140,141,138,139,142,143,144,145,146,162,149,150,86,151,152,163,80,81,85,35,36,37,38,39,40,41,42,43,44,104,105,106,155,156,164,165,168,169,157,158,58,59,60,61,62,63,64,166,167,170,115,116,107,102; lines docs/forced/1019d480.txt

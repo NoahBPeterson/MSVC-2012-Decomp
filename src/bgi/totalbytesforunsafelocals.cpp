@@ -1,4 +1,5 @@
 // Lays out the unsafe locals in guarded slots and gives the bytes they take.
+#include "context.h"
 struct tagMOD;
 struct tagSYMBOL;
 struct initil;
@@ -47,14 +48,6 @@ struct tagSYM {
     long size;
 };
 struct tagFUNC { char field_0[0x4c]; int stackAlign; };
-struct BgiTls {
-    char field_0[0xb960];
-    tagSYMLIST *unsafeHead;
-    tagSYMLIST *unsafeTail;
-    char field_b968[0xdccc - 0xb968];
-    tagFUNC *func;
-};
-extern __declspec(thread) BgiTls tls_0;
 #include "accessors.h"
 CHECKED_READ(func)
 void SetStackAlignment(tagFUNC *);
@@ -68,9 +61,9 @@ long TotalBytesForUnsafeLocals(_tag_NSYMLIST *list)
 {
     if (!list->count)
         return 0;
-    BgiTls *state = &tls_0;
-    int saved = Read_func(&tls_0)->stackAlign;
-    SetStackAlignment(Read_func(&tls_0));
+    CContext *state = &tlsContext;
+    int saved = Read_func(&tlsContext)->stackAlign;
+    SetStackAlignment(Read_func(&tlsContext));
     for (tagSYMLIST *l = ReverseList(list)->head; l; l = l->next) {
         tagSYMBOL *sym = l->sym;
         tagSYM *s = SSGetBESym(sym);
@@ -78,7 +71,7 @@ long TotalBytesForUnsafeLocals(_tag_NSYMLIST *list)
         sym->offset = allotemp(s->base->size, 1 << (sym->field_40 >> 4));
         InsertGuardAfter(sym, 0);
     }
-    long total = state->unsafeHead->sym->offset - state->unsafeTail->sym->offset;
+    long total = ((tagSYMLIST *&)state->unsafeLocals[1])->sym->offset - ((tagSYMLIST *&)state->unsafeLocals[2])->sym->offset;
     state->func->stackAlign = saved;
     return total;
 }

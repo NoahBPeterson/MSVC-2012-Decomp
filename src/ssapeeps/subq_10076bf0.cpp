@@ -1,5 +1,6 @@
 // build: ltcg
 // Runs the SSA peephole patterns over a function, last instruction first, and again while something changed.
+#include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 struct tagSYM;
@@ -49,14 +50,6 @@ struct tagFUNC {
     char field_c[0x3c];
     int firstLine;              // 0x48
 };
-
-struct ThreadBlock {
-    char field_0[0xdcb0];
-    unsigned line;                  // 0xdcb0: the source line, in the file
-    char field_dcb4[8];
-    unsigned relativeLine;          // 0xdcbc: and in the function
-};
-__declspec(thread) ThreadBlock tls_0;
 
 int PpSsaAddImmed(Tuple *t, Tuple **next);
 int PpSsaAddReg(Tuple *t, Tuple **next);
@@ -317,10 +310,10 @@ void SsaPeepIterations(tagFUNC *func)
         while (t != first) {
             Tuple *following = t->prev;
             if (t->flags & 1) {
-                tls_0.relativeLine = LineOf(t);
+                ((unsigned &)tlsContext.line) = LineOf(t);
                 _ReadWriteBarrier();                        // reads the line again
                 if (LineOf(t))
-                    tls_0.line = LineOf(t) + func->firstLine;
+                    ((unsigned &)tlsContext.sourceLine) = LineOf(t) + func->firstLine;
                 Tuple *next;
                 if (MatchTuple(t, &next, round)) {
                     changed = 1;

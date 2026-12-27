@@ -1,3 +1,4 @@
+#include "context.h"
 class TupleType {
 public:
     unsigned bits;
@@ -28,7 +29,6 @@ struct tagTUPSTACK {
 };
 
 extern TupleType g_103ea4cc;                            // no type
-extern __declspec(thread) tagTUPSTACK *tls_108e8;       // the free stack entries
 
 Tuple *RdrTopStackDst(tagTUPSTACK *, int, TupleType);
 
@@ -44,8 +44,8 @@ static __forceinline Tuple *PopStack(tagTUPSTACK **stack)
         Tuple::FreeList(s->list);
     s->head->next = 0;
     s->tail = s->head;
-    s->next = tls_108e8;
-    tls_108e8 = s;
+    s->next = tlsContext.freeStacks;
+    tlsContext.freeStacks = s;
     return list;
 }
 

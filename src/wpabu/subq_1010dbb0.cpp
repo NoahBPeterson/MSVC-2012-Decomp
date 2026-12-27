@@ -1,6 +1,7 @@
 // Whole-program alias analysis: mark the symbols an instruction uses as not restrict.
 // build: ltcg
 #include "tuple.h"
+#include "context.h"
 
 enum WPA_PHASE { WPAP_BEGIN, WPAP_BOTTOMUP = 2 };
 
@@ -36,10 +37,6 @@ Tuple *EhFuncletTuples(Tuple *);
 void WpaBUSetNotRestrictAddrExprChain(Tuple *, Tuple *, WPA_PHASE);
 
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
-__declspec(thread) struct ThreadBlock {
-    char field_0[0x115a8];
-    unsigned char field_115a8;
-} tls_0;
 
 // These three are called without the arguments they do not read, and the callers rely on the registers they leave alone,
 // so their bodies have to be here. The originals are elsewhere in src/wpautl and src/wpabu.
@@ -97,10 +94,10 @@ void WpaBUProcessUses(tagFUNC *func, Tuple *t, WPA_PHASE phase, int inPushState)
         for (Tuple *inner = EhFuncletTuples(t); inner; inner = inner->next) {
             if (inner->flags & 1) {
                 if (!NoCodeGenPass.value)
-                    tls_0.field_115a8 = 1;
+                    tlsContext.tls_115a8 = 1;
                 WpaBUProcessUses(func, inner, phase, 1);
                 if (!NoCodeGenPass.value)
-                    tls_0.field_115a8 = 0;
+                    tlsContext.tls_115a8 = 0;
             }
         }
         break;

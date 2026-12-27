@@ -1,5 +1,6 @@
-// Transfer spill code, the copies inserted at block boundaries.
+// SpillRangeNode spill code, the copies inserted at block boundaries.
 #include "accessors.h"
+#include "context.h"
 CHECKED_READ(dst)
 CHECKED_READ(kind)
 CHECKED_READ(next)
@@ -59,31 +60,18 @@ struct tagNCOLTRANSFERSPILL {
     unsigned block;
     Tuple *first, *last;
 };
-struct Transfer {
-    Transfer *next;
+struct SpillRangeNode {
+    SpillRangeNode *next;
     tagSYM *reg;
     int field_8;
     unsigned position;
 };
-struct AllocatorState {
-    char pad_0[0xf640];
-    BlockData *data;
-    int field_f64c;
-    unsigned *blocks;
-    Tuple **tuples;
-    char pad_f658[8];
-    Transfer *transfers;
-};
-struct ThreadBlock {
-    char pad_0[8];
-    AllocatorState state;
-};
-__declspec(thread) ThreadBlock tls_0;
+
 // The original reads the thread state again where one plain access would be read once. Reached through a checked pointer
 // (State) a field is a value of its own beside the direct read; which read uses which form was found by comparing the code.
-static __forceinline AllocatorState *State()
+static __forceinline CContext *State()
 {
-    AllocatorState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -94,13 +82,13 @@ char *getmem(unsigned, unsigned);
 tagNCOLTRANSFERSPILL *NColBuildTransferSpillCodeList()
 {
     tagNCOLTRANSFERSPILL *list = 0;
-    for (Transfer *p = State()->transfers; p; p = p->next) {
+    for (SpillRangeNode *p = State()->tls_f660; p; p = p->next) {
         unsigned pos = p->position;
-        Tuple *boundary = tls_0.state.tuples[pos];
+        Tuple *boundary = tlsContext.tuples[pos];
         unsigned starts = (1u << Read_kind(boundary)) & 0xa0000;
         if (!starts)
             continue;
-        unsigned block = tls_0.state.blocks[pos];
+        unsigned block = tlsContext.blockOf[pos];
         Tuple *first = boundary->next;
         if (!(first->flags & TUPLE_IS_INSTR))
             continue;
@@ -130,18 +118,18 @@ unsigned char NColMdRequiresSingleSuccAirlock(tagSYM *, tagBLOCK *);
 tagBLOCK *FgInsertAirlockBlock(tagFUNC *, tagARC *, tagBLOCK *, tagBLOCK *);
 
 // Move the original sequence down the first edge needing it, copying it for further edges.
-// @ 0x10220fd0 forced 0,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,22,21,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,1,48; speed off; frame align pad; counts entry=0 fill bi@5.0=0:0:0 bi@137.0=0:0:0 bi@149.0=0:0:0; prio pos$1 2; prio p$1 28; reg t569#1 edx
+// @ 0x10220fd0 forced 0,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,22,21,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,1,48; speed off; frame align pad; counts entry=0 fill bi@5.0=0:0:0 bi@137.0=0:0:0 bi@149.0=0:0:0; prio pos$1 2; prio p$1 28; reg t537#1 edx
 void NColAdjustTransferSpills(tagFUNC *func)
 {
     tagNCOLTRANSFERSPILL *list = NColBuildTransferSpillCodeList();
-    for (Transfer *p = tls_0.state.transfers; p; p = p->next) {
+    for (SpillRangeNode *p = tlsContext.tls_f660; p; p = p->next) {
         unsigned pos = p->position;
-        Tuple *boundary = tls_0.state.tuples[pos];
+        Tuple *boundary = tlsContext.tuples[pos];
         unsigned starts = (1u << boundary->kind) & 0xa0000;
         if (!starts)
             continue;
         tagSYM *reg = p->reg;
-        tagNCOLTRANSFERSPILL *spill = NColGetTransferSpillCode(list, tls_0.state.blocks[pos]);
+        tagNCOLTRANSFERSPILL *spill = NColGetTransferSpillCode(list, tlsContext.blockOf[pos]);
         Tuple *first = Read_first(spill);
         Tuple *last = spill->last;
         while (!last->dst || Read_kind(last->dst) != KIND_REG || last->dst->reg != reg)
@@ -167,7 +155,7 @@ void NColAdjustTransferSpills(tagFUNC *func)
             if (number < 0)
                 number = to->succ->target->number;
             if (number > 0) {
-                unsigned start = tls_0.state.data[number].firstPosition;
+                unsigned start = tlsContext.blockData[number].firstPosition;
                 if (NColFindFirstOverlappingAvailRegion(reg, start, start))
                     continue;
             }

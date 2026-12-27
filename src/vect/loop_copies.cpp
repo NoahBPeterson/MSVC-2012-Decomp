@@ -1,5 +1,6 @@
 // Clean-up of a loop's body before the vectoriser looks at it.
 #include "loopinfo.h"
+#include "context.h"
 
 struct tagFUNC { char field_0[0x48]; int firstLine; };
 enum ISA_AVAILABILITY { ISA_NONE };
@@ -10,15 +11,11 @@ void __fastcall SsaAddAllUses(Tuple *t);
 Tuple *__fastcall VECT_DemoteIntConvert(Tuple *t, int width);
 void __fastcall sub_101ea580(Tuple *t, int width, ISA_AVAILABILITY &isa);
 
-extern __declspec(thread) int tls_dcb0;             // the current line
-extern __declspec(thread) int tls_dcbc;
-extern __declspec(thread) tagOPTIONS *tls_dccc;     // the current function
-
 static __forceinline bool IsInteger(TupleType type) { return ((1 << type.BaseType()) & 0x1e) != 0; }
 
 static __forceinline tagOPTIONS *CurrentFunction()
 {
-    tagOPTIONS *function = tls_dccc;
+    tagOPTIONS *function = ((tagOPTIONS *&)tlsContext.func);
     __assume(function != 0);
     return function;
 }
@@ -35,9 +32,9 @@ void __fastcall sub_10161c80(Tuple *loop, int width, ISA_AVAILABILITY &isa)
             prev = t->prev;
             if (t->flags & TUPLE_IS_INSTR && !VECT_IsAddressInstruction(t)) {
                 if (!(CurrentFunction()->flags & 0x1000) && t->opcode == 0x514) {
-                    tls_dcbc = t->line;
+                    tlsContext.line = t->line;
                     if (t->line)
-                        tls_dcb0 = t->line + CurrentFunction()->firstLine;
+                        tlsContext.sourceLine = t->line + CurrentFunction()->firstLine;
                     sub_101ea580(t, width, isa);
                 } else if (IsInteger(t->type)) {
                     Tuple *demoted = VECT_DemoteIntConvert(t, width);

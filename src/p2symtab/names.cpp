@@ -1,7 +1,7 @@
 // build: /Ob1
 #include "symtab.h"
+#include "context.h"
 
-extern __declspec(thread) tagSYMTAB *tls_f704; // current function's table
 tagSYMBOL *newlabel();
 tagSYMBOL *newnametabwithname(char *, tagSYMTAB *, unsigned, long, unsigned short,
                               tagMEMPOOL, int, unsigned long, unsigned char, int, int);
@@ -26,15 +26,15 @@ tagSYMBOL *newnametab(tagSYMTAB *table, unsigned kind, long size, unsigned short
 tagSYMBOL *newname_mustalign(unsigned kind, long size, unsigned short, tagMEMPOOL,
                              int storage, unsigned long, unsigned char alignment)
 {
-    return newnametab(tls_f704, kind, size, 1, MEMPOOL_ZERO, storage, 0, alignment);
+    return newnametab(tlsContext.funcSymtab, kind, size, 1, MEMPOOL_ZERO, storage, 0, alignment);
 }
 
 // @ 0x1008cf40 forced frame align pad
 tagSYMBOL *funcnewlabel(tagFUNC *func)
 {
-    tagSYMTAB *saved = tls_f704;
-    tls_f704 = func->symbols;
+    tagSYMTAB *saved = tlsContext.funcSymtab;
+    tlsContext.funcSymtab = func->symbols;
     tagSYMBOL *label = newlabel();
-    tls_f704 = saved;
+    tlsContext.funcSymtab = saved;
     return label;
 }

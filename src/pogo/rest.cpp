@@ -1,6 +1,7 @@
 // build: /GS
 #include "fleet/pogo_s021.h"
 #include <stdarg.h>
+#include "context.h"
 
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> Eentry_list;
 extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> PogoFilename;
@@ -109,15 +110,13 @@ void __fastcall PogoSetBranchProb(Tuple *t)
         *(__int64 *)(probe + 0x30) = (taken * 100000000) / total;
 }
 
-extern __declspec(thread) char tls_8[];
-
 // Reached through the address of the thread's state, which the assumption keeps in a register of its own
 // (docs/codegen.md, "Thread-local state").
-static __forceinline decltype(tls_1073c) &State_1073c()
+static __forceinline decltype(tlsContext.profileMode) &State_1073c()
 {
-    char *state = tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return *(decltype(tls_1073c) *)(state + 0x10734);
+    return ((decltype (tlsContext.profileMode)&)state->profileMode);
 }
 
 // @ 0x10207890 exact

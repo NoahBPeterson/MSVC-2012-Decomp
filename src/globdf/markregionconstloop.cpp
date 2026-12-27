@@ -3,6 +3,7 @@
 // PASes the loop may write, then mark the source operands whose value cannot
 // change inside it (four passes over the loop body).
 #include "tuple.h"
+#include "context.h"
 
 struct tagLOOP;
 struct tagBLOCK;
@@ -68,25 +69,10 @@ struct tagSYM {
     tagPAS *pasList;               // 0x38, of kind 0xc: it stands for a set of its own
 };
 
-// The thread's block.
-struct GdfState {
-    char field_0[0xdd68];
-    tagBV *userSyms;               // 0xdd70 of the block: the user's variables
-    int field_dd74;
-    tagBV *altered;                // 0xdd78: the variables the loop alters
-    tagBV *alteredPas;             // 0xdd7c: the points-at sets it has seen altered
-};
-struct ThreadBlock {
-    int field_0;
-    int field_4;
-    GdfState state;                // 0x8
-};
-__declspec(thread) ThreadBlock tls_0;
-
 // One read of the altered variables goes through the state's address.
 static __forceinline tagBV *Altered()
 {
-    GdfState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state->altered;
 }
@@ -245,7 +231,7 @@ static __forceinline void MarkAlteredPas(unsigned index)
         }
         for (tagSYM *m = sym->base; m; m = m->equivNext) {
             if (m == sym || SymOverlap(m, sym))
-                SetBit(tls_0.state.altered, m->key);
+                SetBit(tlsContext.altered, m->key);
         }
         walk.Next();
     }
@@ -275,7 +261,7 @@ static __forceinline int PasAltered(PasWalk &walk)
             sym = walk.pas->sym;
         }
         for (tagSYM *m = sym->base; m; m = m->equivNext) {
-            if (TestBit(tls_0.state.altered, m->key))
+            if (TestBit(tlsContext.altered, m->key))
                 return 1;
         }
         walk.Next();
@@ -283,7 +269,7 @@ static __forceinline int PasAltered(PasWalk &walk)
     return 0;
 }
 
-// @ 0x10099830 forced 0,1,2,3,5,6,7,8,9,10,40,48,39,49,50,51,52,53,54,55,56,57,58,59,60,61,62,41,42,43,46,47,44,45,11,12,14,15,36,37,38,16,20,21,22,25,28,26,27,30,32,33,34,35,23,24~,17,19,13,63,64,105,106,107,108,109,110,111,65,68,66,67,70,71,73,74,103,104,75,76,80,81,82,85,83,87,88,90,91,92,93,94,95,96,97,98,99,100,101,102,84,77,79,86,89,126,127,128,112,113,125,114,115,116,117,118,119,122,120,124,121,123,4,129,29,31,69,72,18,78; shrinkwrap off; prio _flags$1 64; reg _kind$1 cl; prio _state$1 last; prio __tls_index$1 64; reg __tls_array$1#2 edx; reg t1330 eax; slot _b$1$4465 -8; slot _t$1$4466 -16
+// @ 0x10099830 forced 0,1,2,3,5,6,7,8,9,10,40,48,39,49,50,51,52,53,54,55,56,57,58,59,60,61,62,41,42,43,46,47,44,45,11,12,14,15,36,37,38,16,20,21,22,25,28,26,27,30,32,33,34,35,23,24~,17,19,13,63,64,105,106,107,108,109,110,111,65,68,66,67,70,71,73,74,103,104,75,76,80,81,82,85,83,87,88,90,91,92,93,94,95,96,97,98,99,100,101,102,84,77,79,86,89,126,127,128,112,113,125,114,115,116,117,118,119,122,120,124,121,123,4,129,29,31,69,72,18,78; shrinkwrap off; prio _flags$1 64; reg _kind$1 cl; prio _state$1 last; prio __tls_index$1 64; reg __tls_array$1#2 edx; reg t1330 eax; slot _b$1$5661 -8; slot _t$1$5662 -16
 void __fastcall GdfMarkRegionConstantsLoop(tagLOOP *loop)
 {
     for (tagLOOP *inner = loop->child; inner; inner = inner->next)
@@ -306,7 +292,7 @@ void __fastcall GdfMarkRegionConstantsLoop(tagLOOP *loop)
             for (Tuple *l = t->dst; l; l = l->next) {
                 if (l->kind > 2) {
                     unsigned pas = l->kind == 6 ? l->field_28 : l->field_24;
-                    if (!SbvTestAndSetBit(tls_0.state.alteredPas, pas))
+                    if (!SbvTestAndSetBit(tlsContext.alteredPas, pas))
                         MarkAlteredPas(pas);
                 } else if (!l->sym->def) {
                     MarkAlteredSym(l->sym);
@@ -317,8 +303,8 @@ void __fastcall GdfMarkRegionConstantsLoop(tagLOOP *loop)
 
     // The variables that stay as they are.
     loop->regConst = CreateBV(POOL_GDF);
-    SbvCopy(loop->regConst, tls_0.state.userSyms);
-    SbvMinus(loop->regConst, tls_0.state.altered);
+    SbvCopy(loop->regConst, tlsContext.tls_dd70);
+    SbvMinus(loop->regConst, tlsContext.altered);
 
     // The source operands that are constant in the loop.
     tagBLOCK *end2 = tail->next;
@@ -335,7 +321,7 @@ void __fastcall GdfMarkRegionConstantsLoop(tagLOOP *loop)
                 switch (kind) {
                 case 1:
                 case 2:
-                    if (IsTemporary(l, l->kind) || TestBit(tls_0.state.altered, l->sym->key))
+                    if (IsTemporary(l, l->kind) || TestBit(tlsContext.altered, l->sym->key))
                         continue;
                     break;
                 case 6:
@@ -350,7 +336,7 @@ void __fastcall GdfMarkRegionConstantsLoop(tagLOOP *loop)
                     // fall through
                 case 5:
                     if (l->opcode == 0x4fe) {
-                        if (IsTemporary(l->src, l->src->kind) || SbvTestBit(tls_0.state.altered, l->src->sym->key))
+                        if (IsTemporary(l->src, l->src->kind) || SbvTestBit(tlsContext.altered, l->src->sym->key))
                             continue;
                     }
                     break;

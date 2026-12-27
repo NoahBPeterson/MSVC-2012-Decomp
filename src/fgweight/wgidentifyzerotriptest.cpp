@@ -1,4 +1,5 @@
 // Marks the block that tests for zero trips before a loop: a two-way branch whose taken side enters the loop's end part directly.
+#include "context.h"
 struct tagLOOP;
 struct tagBLOCK;
 struct tagARC {
@@ -23,12 +24,6 @@ struct tagLOOP {
     char field_0[0x18];
     tagBLOCK *last;
 };
-struct ThreadState {
-    char field_0[0xdc78];
-    char *arcs;
-    char *blocks;
-};
-extern __declspec(thread) ThreadState tls_0;
 void FgTakenNotTaken(tagBLOCK *, tagARC **, tagARC **);
 // @ 0x101c2af0 exact
 void WGIdentifyZeroTripTest(tagARC *arc, tagLOOP *loop)
@@ -50,7 +45,7 @@ void WGIdentifyZeroTripTest(tagARC *arc, tagLOOP *loop)
         return;
     if (loop && entered->number < loop->last->number)
         return;
-    if (tls_0.arcs[taken->number])
+    if (((char *&)tlsContext.lastExits)[taken->number])
         return;
-    tls_0.blocks[block->number] = 1;
+    tlsContext.zeroTripTests[block->number] = 1;
 }

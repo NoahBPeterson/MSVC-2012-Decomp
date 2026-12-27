@@ -1,9 +1,7 @@
 // build: /Ob1
 #include "flowblocks.h"
+#include "context.h"
 
-extern __declspec(thread) unsigned long tls_dc50;
-extern __declspec(thread) unsigned char tls_de62;
-extern __declspec(thread) unsigned char tls_de64;
 void GdfRemoveDeadStores(tagBLOCK *, tagBLOCK *);
 void GoptConstantFoldCompareBlk(tagBLOCK *, tagFUNC *, int);
 void GoptRehashLexicalHelper(Tuple *, unsigned char, unsigned char, unsigned char, unsigned char);
@@ -27,7 +25,7 @@ void SbvOr(tagBV *, tagBV *);
 // @ 0x1009c250 exact
 int GoptFuncIsHuge()
 {
-    return tls_dc50 >= 10000;
+    return ((unsigned long &)tlsContext.blockCount) >= 10000;
 }
 
 // @ 0x101119c0 forced frame align pad
@@ -43,8 +41,8 @@ void GoptDeadStores(tagFUNC *func)
 {
     tagBLOCK *first = func->graph->first;
     tagBLOCK *last = func->graph->last;
-    tls_de64 = 0;
-    tls_de62 = 0;
+    tlsContext.storeDied = 0;
+    tlsContext.skipFour = 0;
     GdfRemoveDeadStores(first, last);
 }
 

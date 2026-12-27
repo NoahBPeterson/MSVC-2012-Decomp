@@ -1,4 +1,5 @@
 // Builds the flow graph and loops again and enters the assignments in the hash table when asked to.
+#include "context.h"
 enum tagMEMPOOL { POOL_NONE };
 struct tagSYM;
 struct tagBLOCK;
@@ -45,18 +46,16 @@ void FgLoopRecog(tagFUNC *, int);
 int PogoFgAnnotateFlowGraph(tagFUNC *);
 tagSYM *HshEnterAssign(Tuple *, unsigned char);
 void HshCompareAssertion(Tuple *);
-struct TLSBLOCK { char field_0[0xde50]; unsigned char changed; char field_de51[0x1073c - 0xde51]; int pogo; char field_10740[0xc]; int rebuilding; };
-extern __declspec(thread) TLSBLOCK tls_0;
 // @ 0x10164e90 forced 0,2,4,12,5,11,6,8,10,7,9/1,3; conv ?FgBuildFlowGraph@@YIXPAUtagFUNC@@H@Z dead=1
 void GoptRebuildFlowGraph(tagFUNC *func, unsigned char rehash)
 {
     freemem((tagMEMPOOL)9);
-    if (tls_0.pogo == 2)
-        tls_0.rebuilding = 1;
+    if (tlsContext.profileMode == 2)
+        tlsContext.rebuilding = 1;
     FgBuildFlowGraph(func, 0);
     FgLoopRecog(func, 0);
-    if (tls_0.pogo == 2) {
-        tls_0.rebuilding = 0;
+    if (tlsContext.profileMode == 2) {
+        tlsContext.rebuilding = 0;
         PogoFgAnnotateFlowGraph(func);
     }
     if (rehash)
@@ -66,5 +65,5 @@ void GoptRebuildFlowGraph(tagFUNC *func, unsigned char rehash)
             else if (t->opcode == 0x53d)
                 HshCompareAssertion(t);
         }
-    tls_0.changed = 0;
+    tlsContext.rebuildGraph = 0;
 }

@@ -1,4 +1,5 @@
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYMBOL {
     char field_0[0x20];
@@ -19,7 +20,6 @@ int MscHasStructParam(int, TupleType, unsigned long);
 void PtInlHasBigStackHelper(tagSYMBOL *);
 void sub_1005efc0(void *, tagSYMBOL *);
 void walk_syms_with_context(int, void *, void (*)(void *, tagSYMBOL *));
-extern __declspec(thread) unsigned tls_11530;
 struct tagFUNC;
 
 // @ 0x1017f950 exact
@@ -31,9 +31,9 @@ bool PtInlHasStructParam(tagSYMBOL *sym, TupleType type)
 // @ 0x1017f910 exact
 int PtInlHasBigStack(tagFUNC *)
 {
-    tls_11530 = 0;
+    tlsContext.tls_11530 = 0;
     walk_syms_with_context(1, (void *)PtInlHasBigStackHelper, sub_1005efc0);
-    return (int)tls_11530 > 0x2000;
+    return (int)tlsContext.tls_11530 > 0x2000;
 }
 
 // @ 0x101a9d30 forced 0,3,4,5,6,1,2

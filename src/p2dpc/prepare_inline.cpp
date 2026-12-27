@@ -1,3 +1,4 @@
+#include "context.h"
 struct tagSYMWALKDATA;
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -81,8 +82,7 @@ struct SymChunk {
     unsigned field_8;
     tagSYM items[1];
 };
-struct SymTable { char pad[0x10]; SymChunk *head; };
-extern __declspec(thread) SymTable *tls_11534;
+struct tagBESYMTAB { char pad[0x10]; SymChunk *head; };
 void SymWalkFunction(tagFUNC *, void (__fastcall *)(tagSYMWALKDATA *), int);
 void sub_10235590(tagSYMWALKDATA *);
 template<int Pool, class T> T *AllocateArray(unsigned);
@@ -100,7 +100,7 @@ void PointsToAnalysis::PrepareForAddrOfAnalysis()
     SymWalkFunction(func, sub_10235590, 0);
     count = sub_102342d0()->nextIndex - 1;
     symbols = AllocateArray<8, tagSYM *>(count);
-    for (SymChunk *chunk = tls_11534->head; chunk; chunk = chunk->next)
+    for (SymChunk *chunk = tlsContext.symtab->head; chunk; chunk = chunk->next)
         for (tagSYM *s = chunk->items; s < chunk->end; ++s)
             if (s->kind != 0x10 && s->index)
                 symbols[s->index - 1] = s;

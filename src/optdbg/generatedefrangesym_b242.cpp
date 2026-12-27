@@ -4,6 +4,7 @@
 // A file of its own: the original calls Append, GenerateReloc and the generator's other methods.
 #include <string.h>
 #include <stddef.h>
+#include "context.h"
 #pragma intrinsic(memset)
 #pragma pack(push, 1)
 struct tagSYMBOL {
@@ -113,14 +114,9 @@ public:
     DebugSSubsection sub;
 };
 }
-struct DebugState {
-    char field_0[0x107f4];
-    unsigned field_107f4;
-};
-extern __declspec(thread) DebugState tls_8;
-static __forceinline DebugState *State()
+static __forceinline CContext *State()
 {
-    DebugState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -199,7 +195,7 @@ void CDbgInfoGenerator::GenerateDefRangeSym(SYM_ENUM_e type, unsigned packed, un
     }
     case S_DEFRANGE_FRAMEPOINTER_REL: {
         if (symbol == func->coldSymbol && range->cbRange == func->coldLength && gapSize == 0 &&
-            State()->field_107f4 <= 1) {
+            ((unsigned &)State()->separated) <= 1) {
             sepCode = 1;
             sepCodeOffset = offset;
             return;

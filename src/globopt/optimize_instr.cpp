@@ -4,6 +4,7 @@
 #include "pool.h"
 #include <map>
 #include <intrin.h>
+#include "context.h"
 #undef assert
 #pragma intrinsic(_BitScanForward)
 
@@ -115,28 +116,9 @@ struct PointerIterator {
 extern const unsigned __int64 BIT_masks[];
 extern const unsigned __int64 BIT_clear_masks[];
 
-struct ThreadState {
-    char field_0[0xdde0];
-    unsigned char field_dde0;
-    char field_dde1[0xde08 - 0xdde1];
-    tagBV *available;                               // 0xde08: values that are available
-    char field_de0c[0xde44 - 0xde0c];
-    tagGOPTLIST *foldAgain;                         // 0xde44: instructions waiting to be folded again
-    char field_de48[0xde58 - 0xde48];
-    unsigned char shareValues;                      // 0xde58: common-subexpression elimination is on
-    unsigned char shareCompares;                    // 0xde59: only compares are shared
-    char field_de5a[0xde60 - 0xde5a];
-    unsigned char field_de60;
-    char field_de61[0xe298 - 0xde61];
-    tagBV **liveSets;                               // 0xe298: the live set of each alias
-    char field_e29c[0xeac4 - 0xe29c];
-    PointerMap *equalPointers;                      // 0xeac4: for a base pointer, the symbols equal to it
-};
-__declspec(thread) ThreadState tls_0;
-
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -310,7 +292,7 @@ static __forceinline unsigned char Kind(const Tuple *operand)
 // @ 0x1005a7a0 forced lines docs/forced/1005a7a0.txt
 void __fastcall GoptOptimizeInstr(Tuple *t, tagBLOCK *blk, tagFUNC *func)
 {
-    if (State()->shareValues || (State()->shareCompares && t->opcode == OP_COMPARE)) {
+    if (State()->sharesCse || (State()->comparesOnly && t->opcode == OP_COMPARE)) {
         t = GoptCommonSubExpression(t, blk, func);
         if (!t)
             return;
@@ -322,21 +304,21 @@ void __fastcall GoptOptimizeInstr(Tuple *t, tagBLOCK *blk, tagFUNC *func)
         if (!t)
             return;
         GoptRehashLexicalHelper(t, 0, 0, 0, 1);
-        if (!State()->shareValues && !State()->field_dde0)
+        if (!State()->sharesCse && !State()->tls_dde0)
             GoptRangeCmpFold(t, func);
     }
 
-    if (GoptCopyPropagation(t) || (State()->foldAgain && State()->foldAgain->tuple == t)) {
-        if (State()->foldAgain && State()->foldAgain->tuple == t) {
+    if (GoptCopyPropagation(t) || (State()->tls_de44 && State()->tls_de44->tuple == t)) {
+        if (State()->tls_de44 && State()->tls_de44->tuple == t) {
             void *item;
-            State()->foldAgain = GoptListPop(State()->foldAgain, &item);
+            State()->tls_de44 = GoptListPop(State()->tls_de44, &item);
         }
         t = GoptConstantFold(t, blk, func);
         if (!t)
             return;
-        unsigned char flag = State()->field_de60;
+        unsigned char flag = State()->tls_de60;
         GoptRehashLexicalHelper(t, 0, flag, 0, 1);
-        if (State()->shareValues || (State()->shareCompares && t->opcode == OP_COMPARE)) {
+        if (State()->sharesCse || (State()->comparesOnly && t->opcode == OP_COMPARE)) {
             t = GoptCommonSubExpression(t, blk, func);
             if (!t)
                 return;
@@ -365,7 +347,7 @@ void __fastcall GoptOptimizeInstr(Tuple *t, tagBLOCK *blk, tagFUNC *func)
         }
         if (Kind(s) == KIND_MEM) {
             if (!SbvTest(State()->available, s->sym->number)) {
-                PointerMap *map = State()->equalPointers;
+                PointerMap *map = ((PointerMap *&)State()->tls_eac4);
                 unsigned long base = s->src->sym->number;
                 if (Find(map, base).node != End(map).node) {
                     tagBV *equals = At(map, base);
@@ -381,7 +363,7 @@ void __fastcall GoptOptimizeInstr(Tuple *t, tagBLOCK *blk, tagFUNC *func)
                             AliasRef ref = other->value->operands->next->ref;
                             if (other->value->type.size != s->type.size)
                                 continue;
-                            tagBV **liveSets = State()->liveSets;
+                            tagBV **liveSets = State()->aliasSets;
                             int oldCount = SbvCount(liveSets[s->ref.alias]);
                             int newCount = SbvCount(liveSets[ref.alias]);
                             if (newCount - oldCount <= 30) {

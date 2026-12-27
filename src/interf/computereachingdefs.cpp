@@ -1,6 +1,7 @@
 // build: ltcg
 // ComputeReachingDefs: the GEN, KILL, IN and OUT sets of every block and the table of all definitions. The helpers are
 // the sparse bit vector operations that the original has in line.
+#include "context.h"
 
 typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
@@ -87,24 +88,16 @@ struct SymbolChunk {
     int field_8;
     __forceinline tagSYM *Symbols() { return (tagSYM *)(this + 1); }
 };
-struct SymbolTable { char field_0[0x10]; SymbolChunk *chunks; };
+struct tagBESYMTAB { char field_0[0x10]; SymbolChunk *chunks; };
 
 struct VectorPools {
     tagSBV *first[47], *last[47];
     tagBV *vectors[47];
 };
-struct ThreadState {
-    char field_0[0x448];
-    VectorPools pools;
-    char field_67c[0x1152c - 0x67c];
-    SymbolTable *symbols;
-};
-struct ThreadBlock { char field_0[8]; ThreadState state; };
-__declspec(thread) ThreadBlock tls_0;
 
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -122,9 +115,9 @@ void GrInitDFOWalk(tagGRAPH *);
 
 static __forceinline tagBV *NewSet(int pool)
 {
-    tagBV *set = State()->pools.vectors[pool];
+    tagBV *set = (*(VectorPools *)State()->firstFreeNode).vectors[pool];
     if (set) {
-        State()->pools.vectors[pool] = set->nextFree;
+        (*(VectorPools *)State()->firstFreeNode).vectors[pool] = set->nextFree;
         set->head = 0;
     } else {
         set = (tagBV *)getmem(pool, sizeof(tagBV));
@@ -136,19 +129,19 @@ static __forceinline tagBV *NewSet(int pool)
 static __forceinline tagSBV *allocateNode(tagBV *bv)
 {
     int pool = bv->pool;
-    tagSBV *node = State()->pools.first[pool];
+    tagSBV *node = (*(VectorPools *)State()->firstFreeNode).first[pool];
     if (node) {
-        State()->pools.first[pool] = node->next;
+        (*(VectorPools *)State()->firstFreeNode).first[pool] = node->next;
     } else {
         node = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
         tagSBV *end = node + 9;
         tagSBV *item = node + 1;
-        State()->pools.first[pool] = item;
+        (*(VectorPools *)State()->firstFreeNode).first[pool] = item;
         while (item < end) {
             item->next = item + 1;
             ++item;
         }
-        State()->pools.last[pool] = end;
+        (*(VectorPools *)State()->firstFreeNode).last[pool] = end;
         end->next = 0;
     }
     node->firstBit = 0;
@@ -161,13 +154,13 @@ static __forceinline void EmptySet(tagBV *bv)
 {
     if (bv->head) {
         int listPool = bv->pool;
-        if (State()->pools.first[listPool])
-            State()->pools.last[listPool]->next = bv->head;
+        if ((*(VectorPools *)State()->firstFreeNode).first[listPool])
+            (*(VectorPools *)State()->firstFreeNode).last[listPool]->next = bv->head;
         else
-            State()->pools.first[listPool] = bv->head;
+            (*(VectorPools *)State()->firstFreeNode).first[listPool] = bv->head;
         for (tagSBV *tail = bv->head; tail; tail = tail->next) {
             if (!tail->next) {
-                State()->pools.last[listPool] = tail;
+                (*(VectorPools *)State()->firstFreeNode).last[listPool] = tail;
                 break;
             }
         }
@@ -406,7 +399,7 @@ DEFINFO *ComputeReachingDefs(tagFUNC *func, unsigned firstDef, unsigned count)
     SbvFree(incoming);
 
     unsigned index = 1;
-    for (SymbolChunk *chunk = State()->symbols->chunks; chunk; chunk = chunk->next) {
+    for (SymbolChunk *chunk = State()->symtab->chunks; chunk; chunk = chunk->next) {
         for (tagSYM *symbol = chunk->Symbols(); symbol < chunk->end; ++symbol) {
             if (symbol->kind != 0x10 && (symbol->flags & 8))
                 defs[index++].sym = symbol;

@@ -2,6 +2,7 @@
 // Whether a lifetime's definition at a position needs no load.
 #include "fleet/ncolor_internal_s003.h"
 #include "accessors.h"
+#include "context.h"
 CHECKED_READ(sym)
 CHECKED_READ(field_14)
 
@@ -29,22 +30,10 @@ struct tagNCOLLIFETIME {
     tagBV *field_2c;                                // 0x2c
 };
 
-struct BlockLiveness {
+struct BlockData {
     tagBV *live;                                    // 0x0
     char pad[0x30];
 };
-struct AllocatorTls {
-    char pad_0[0xf640];
-    BlockLiveness *liveness;
-    char pad_f64c[4];
-    unsigned *blockOf;
-    Tuple **instructions;
-};
-struct ThreadBlock {
-    char pad_0[8];
-    AllocatorTls state;
-};
-__declspec(thread) ThreadBlock tls_0;
 
 extern unsigned __int64 BIT_masks[64];
 #pragma pack(push, 4)
@@ -82,7 +71,7 @@ static __forceinline int IsRegOrMem(Tuple *t)
 // @ 0x1006b660 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,19,20,21,22,23,24,33,34,25,26,27,28,29,18,35,36,30,31,32; speed off; counts entry=10000000 fill L3#1=9877297/122703 @11=19755 @12=9857542 L8#1=57553/9822789 L10#1=346288/9476501 L10#2=9442532/33969 L14#1=9476493/381049 @43=41449 @44=9435044 L20#1=18249/9106424 L20#2=9088212/18212 L24#1=9416174/18870 L26#1=32172/9425451 @9=381177 @10=22800 L31#1=17161/3080 @99=34 @100=17127 L34#1=35/17101; copyprop L10#12 off; reg dst$1 esi
 int NColIsNoLoadDef(tagNCOLLIFETIME *life, unsigned position)
 {
-    Tuple *t = tls_0.state.instructions[position];
+    Tuple *t = tlsContext.tuples[position];
     if (!(t->flags & TUPLE_IS_INSTR))
         return 0;
     tagSYM *sym = Read_sym(life);
@@ -110,13 +99,13 @@ int NColIsNoLoadDef(tagNCOLLIFETIME *life, unsigned position)
         return 1;
     if (life->field_2c && SbvTestBit(life->field_2c, position))
         return 1;
-    unsigned block = tls_0.state.blockOf[position];
-    if (SbvTestBit(tls_0.state.liveness[block].live, sym->candidate))
+    unsigned block = tlsContext.blockOf[position];
+    if (SbvTestBit(tlsContext.blockData[block].live, sym->candidate))
         return 0;
     for (tagNCOLTUPNUMLIST *use = Read_field_14(life); use; use = use->next) {
         if (use->position == position)
             break;
-        if (tls_0.state.blockOf[use->position] == block)
+        if (tlsContext.blockOf[use->position] == block)
             return 0;
     }
     return 1;

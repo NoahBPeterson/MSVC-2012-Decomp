@@ -2,9 +2,10 @@
 // Collecting the tuples (or induction variables) of a loop that one of the loop optimisations may work on.
 // The kind selects the optimisation; the result is the candidate list.
 #include "accessors.h"
+#include "context.h"
 
-CHECKED_READ(field_dd8c)
-CHECKED_READ(field_de1c)
+CHECKED_READ(tls_dd8c)
+CHECKED_READ(tls_de1c)
 CHECKED_READ(kind)
 CHECKED_READ(type)
 CHECKED_READ(src)
@@ -189,23 +190,6 @@ struct tagLOOP {
     Tuple *field_2c;            // 0x2c
 };
 
-struct ThreadState {
-    char field_0[0xdd8c];
-    tagBV *field_dd8c;
-    char field_dd90[0xdda4 - 0xdd90];
-    tagBV *field_dda4;
-    char field_dda8[0xddc0 - 0xdda8];
-    tagGOPTLIST *candidates;    // 0xddc0
-    char field_ddc4[0xde14 - 0xddc4];
-    tagBV *field_de14;
-    tagBV *field_de18;
-    tagBV *field_de1c;
-    char field_de20[8];
-    tagBV *field_de28;
-    char field_de2c[0x123f4 - 0xde2c];
-    int field_123f4;
-};
-__declspec(thread) ThreadState tls_0;                // the thread's block
 extern TupleType g_103e78fc;
 
 unsigned long __fastcall SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos);
@@ -276,7 +260,7 @@ __declspec(noinline) unsigned char __fastcall LoptCanWidenInductionVariable(Tupl
 {
     tagSYM *sym = t->sym;
     if ((*(unsigned short *)&t->type & 0xfff) >= sym->size)
-        return SbvTestBit(tls_0.field_dda4, sym->number) != 0;
+        return SbvTestBit(tlsContext.tls_dda4, sym->number) != 0;
     return 0;
 }
 
@@ -299,9 +283,9 @@ __declspec(noinline) unsigned char __fastcall LoptIsRegionConstant(Tuple *t)
         return 0;
     tagSYM *sym = t->sym;
     if (!(sym->flags3a & 2)) {
-        if (sym->def || TestBit(tls_0.field_de14, sym->number))
+        if (sym->def || TestBit(tlsContext.tls_de14, sym->number))
             return 0;
-        if (sym->kind == 3 && !SbvTestBit(tls_0.field_de28, sym->number))
+        if (sym->kind == 3 && !SbvTestBit(tlsContext.headerSet, sym->number))
             return 0;
     }
     return 1;
@@ -311,7 +295,7 @@ __declspec(noinline) unsigned char __fastcall LoptIsInductionVariableSafe(Tuple 
 {
     if (IsSymLeaf(t)) {
         tagSYM *sym = t->sym;
-        if (TestBit(tls_0.field_dd8c, sym->number) && (sym->ivDef || SbvTestBit(tls_0.field_de18, sym->number)))
+        if (TestBit(tlsContext.tls_dd8c, sym->number) && (sym->ivDef || SbvTestBit(tlsContext.tls_de18, sym->number)))
             return 1;
     }
     return 0;
@@ -326,7 +310,7 @@ bool SameType(Tuple *a, Tuple *b)
 // @ 0x1010e7f0 forced speed off; counts entry=1000000000 fill L225#1=9/1 L2#1=99/1 L273#1=1/999 L274#1=1/9 L280#2=8/500 L247#1=1/9 L248#1=7/9999 L11#1=5/999 L50#1=9/8 L51#1=1/0 L13#1=1/50 L201#1=1/200 L200#1=2/1 L202#1=8/5 L204#1=5/99 L223#1=99999/1 L204#3=1/999 L206#1=1/99 L211#1=7/3 L211#2=1/9 L211#5=1/99 L182#1=2/50 L183#1=7/2 L186#1=99/1 L186#2=3/2 L186#3=1/99 L186#4=2/3 L188#1=99/3 L189#1=1/7 L65#1=1/6 L67#1=4/1 L85#1=2/999 L86#1=1/30 L94#1=8/3 L16#1=1/999 L19#1=9/8 L21#2=3/2 L128#1=999/2 L136#2=7/3 L100#1=9999/1 L102#1=9999/3 L111#2=7/3 L215#2=99/1 L21#1=999/4 L29#1=688/1 L36#1=2/3 L38#1=6/5 L43#2=1/99 L43#3=9999/2 L43#4=3/2 L72#1=5/7 L74#1=8/9 L79#3=999/4 L79#6=3/7 L183#2=3/2 L295#3=1/8 bi@985.0=0:0:0 v@1=2:297000000,4:4410000,6:1750000,8:680000000,10:82400,11:6790000 v@2=1:250000000000,2:8240000000,4:8240000000,5:17700000000,6:133000000 v@3=1:23100000000,2:314000000,4:3720000000,6:46600000000,8:466000000,9:23100000000 v@4=1:1,2:6240000,4:1280,6:674000,7:17800; reg t2127 eax; reg t2159 eax; reg t2136 eax; reg _factorSym$1 eax; reg _cmp$1 edi; prio _derived$1 80; reg _derived$1 edi; reg t2171 eax; reg t2219#2 eax
 tagGOPTLIST *__fastcall LoptFindCandidates(tagLOOP *loop, int kind)
 {
-    if (!Read_field_dd8c(&tls_0)->first)
+    if (!Read_tls_dd8c(&tlsContext)->first)
         return 0;
 
     tagSBVNEXTPOS pos;
@@ -335,7 +319,7 @@ tagGOPTLIST *__fastcall LoptFindCandidates(tagLOOP *loop, int kind)
         // induction variables: give each one that needs it a copy in the preheader
         tagBLOCK *preheader = loop->preheader;
         Tuple *where = preheader->first->next;
-        for (unsigned long key = SbvNextEx(Read_field_dd8c(&tls_0), &pos); key != -1; key = SbvNextEx(0, &pos)) {
+        for (unsigned long key = SbvNextEx(Read_tls_dd8c(&tlsContext), &pos); key != -1; key = SbvNextEx(0, &pos)) {
             tagSYM *basic = SymKeyToSym(key);
             if (!SbvTestBit(preheader->field_2c, key))
                 continue;
@@ -360,7 +344,7 @@ tagGOPTLIST *__fastcall LoptFindCandidates(tagLOOP *loop, int kind)
             }
         }
         // an add or subtract followed by the copy back into its own operand: the pair needs no work
-        for (unsigned long key = SbvNextEx(Read_field_dd8c(&tls_0), &pos); key != -1; key = SbvNextEx(0, &pos)) {
+        for (unsigned long key = SbvNextEx(Read_tls_dd8c(&tlsContext), &pos); key != -1; key = SbvNextEx(0, &pos)) {
             tagSYM *sym = SymKeyToSym(key);
             for (tagGOPTLIST *node = sym->defs; node; node = node->next) {
                 Tuple *copy = (Tuple *)node->item;
@@ -375,7 +359,7 @@ tagGOPTLIST *__fastcall LoptFindCandidates(tagLOOP *loop, int kind)
         }
         for (Tuple *t = preheader->first->next; t != preheader->last; t = t->next) {
             if (t->opcode == 0x510 && t->cseState != 1) {
-                if (tls_0.field_123f4 && Read_kind(t->src) == 3)
+                if (tlsContext.managed && Read_kind(t->src) == 3)
                     break;
                 if (LoptIsInductionVariable(t->dst)) {
                     tagGOPTLIST *defs = t->dst->sym->defs;
@@ -396,7 +380,7 @@ tagGOPTLIST *__fastcall LoptFindCandidates(tagLOOP *loop, int kind)
             }
         }
         // an add or subtract followed by the copy back into its own operand: the pair needs no work
-        for (unsigned long key = SbvNextEx(Read_field_dd8c(&tls_0), &pos); key != -1; key = SbvNextEx(0, &pos)) {
+        for (unsigned long key = SbvNextEx(Read_tls_dd8c(&tlsContext), &pos); key != -1; key = SbvNextEx(0, &pos)) {
             tagSYM *sym = SymKeyToSym(key);
             for (tagGOPTLIST *node = sym->defs; node; node = node->next) {
                 Tuple *copy = (Tuple *)node->item;
@@ -459,7 +443,7 @@ tagGOPTLIST *__fastcall LoptFindCandidates(tagLOOP *loop, int kind)
                         if (LoptSrcIsBadSRCandidateMul(factor))
                             continue;
                         tagSYM *factorSym = factor->sym;
-                        tagBV *bv = Read_field_de1c(&tls_0);
+                        tagBV *bv = Read_tls_de1c(&tlsContext);
                         if (SbvTestBit(bv, factorSym->number) || SbvTestBit(bv, t->dst->sym->number))
                             continue;
                     } else if (LoptIsRegionConstant(factor) && LoptIsInductionVariableSafe(factor->next)) {
@@ -469,7 +453,7 @@ tagGOPTLIST *__fastcall LoptFindCandidates(tagLOOP *loop, int kind)
                         if (LoptSrcIsBadSRCandidateMul(factor->next))
                             continue;
                         tagSYM *factorSym = factor->next->sym;
-                        tagBV *bv = Read_field_de1c(&tls_0);
+                        tagBV *bv = Read_tls_de1c(&tlsContext);
                         if (SbvTestBit(bv, factorSym->number) || SbvTestBit(bv, t->dst->sym->number))
                             continue;
                         Tuple::SwapSrcs(t);
@@ -488,7 +472,7 @@ tagGOPTLIST *__fastcall LoptFindCandidates(tagLOOP *loop, int kind)
                         tagSYM *narrowSym = narrow->sym;
                         if (((Read_bits(&Read_src(t)->type) & 0x1f000) == 0x2000 && !(flags & 4))
                             || ((Read_bits(&Read_src(t)->type) & 0x1f000) == 0x1000 && (narrowSym->type.bits & 0x1f000) == 0x2000)) {
-                            SbvClrBit(tls_0.field_dda4, narrowSym->number);
+                            SbvClrBit(tlsContext.tls_dda4, narrowSym->number);
                             continue;
                         }
                     }
@@ -627,5 +611,5 @@ tagGOPTLIST *__fastcall LoptFindCandidates(tagLOOP *loop, int kind)
         break;
     }
     }
-    return tls_0.candidates;
+    return tlsContext.tls_ddc0;
 }

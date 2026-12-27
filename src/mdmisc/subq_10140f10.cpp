@@ -1,4 +1,5 @@
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYMBOL;
 
@@ -12,8 +13,6 @@ struct tagSYM { char pad_0[0x37]; Tuple *label; };
 #pragma pack(pop)
 
 struct RegisterTable { char pad_0[0x89e4]; char flags[4]; };
-extern __declspec(thread) RegisterTable *tls_113f4;
-extern __declspec(thread) tagFUNC *tls_dccc;            // the function being compiled
 
 tagSYMBOL *__fastcall newlabel();
 void __fastcall CCPChangeCC(Tuple *t, unsigned char cc);
@@ -22,7 +21,7 @@ int __fastcall ItfPartialInterf(Tuple *a, Tuple *b);
 
 static __forceinline tagSYM *FlagsRegister()
 {
-    return (tagSYM *)tls_113f4->flags;
+    return (tagSYM *)((RegisterTable *)tlsContext.registers)->flags;
 }
 
 static __forceinline int IsVMInstr(unsigned long opcode)
@@ -125,7 +124,7 @@ int __fastcall MdmOptimizeVMInstr(Tuple *instr)
             Tuple::MoveBefore(at, test);
             Tuple::MoveAfter(test, restore);
         } else {
-            Tuple *last = Tuple::FindPrev(tls_dccc->flow->lastBlock->last, 0x18);
+            Tuple *last = Tuple::FindPrev(tlsContext.func->flow->lastBlock->last, 0x18);
             Tuple *label = Tuple::MakeLabel(newlabel());
             Tuple::InsertBefore(last, label);
             Tuple::MoveAfter(label, test);

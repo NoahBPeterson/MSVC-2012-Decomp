@@ -1,5 +1,6 @@
 // build: /O2
 // Find the symbols overlaid on a stack location (stack.obj).
+#include "context.h"
 
 struct tagSYM {
     char pad_0[4];
@@ -20,13 +21,12 @@ struct tagSYMLIST {
     tagSYM *sym;
 };
 
-struct OverlayRange {                               // a piece of the frame and the symbols that share it
+struct Overlay {                               // a piece of the frame and the symbols that share it
     int start;
     int length;
     tagSYMLIST *symbols;
-    OverlayRange *next;
+    Overlay *next;
 };
-extern __declspec(thread) OverlayRange *tls_11500;
 
 // @ 0x100914e0 forced 0,2,3,4,5,9,12,13,6,7,11,8,10,1; reg _variable ebx; reg _begin esi; reg _size edi; reg _range eax; reg _entry ecx; reg t218 ecx; reg t219 ecx; reg t220 edx
 tagSYMLIST *StkGetOverlayedSyms(tagSYM *sym)
@@ -34,7 +34,7 @@ tagSYMLIST *StkGetOverlayedSyms(tagSYM *sym)
     tagSYM *variable = sym->owner;
     int begin = variable->kind == 3 ? variable->offset : variable->location->stackOffset;
     int size = variable->size;
-    for (OverlayRange *range = tls_11500; range; range = range->next) {
+    for (Overlay *range = tlsContext.tls_11500; range; range = range->next) {
         if (begin < range->start + range->length && range->start < begin + size) {
             for (tagSYMLIST *entry = range->symbols; entry; entry = entry->next) {
                 if (entry->sym == variable)

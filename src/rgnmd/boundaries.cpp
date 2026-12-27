@@ -1,5 +1,5 @@
 #include "regions.h"
-extern __declspec(thread) Boundary *tls_119e0, *tls_119e4;
+#include "context.h"
 char *getmem(unsigned, unsigned);
 tagFUNCLOC *UWGetFuncLoc(Tuple *);
 void RgnMdOpenSehRegion(Tuple *, tagREGION *);
@@ -14,11 +14,11 @@ void RgnMdCloseSehRegion(Tuple *t, tagREGION *region)
     entry->last = UWGetFuncLoc(Tuple::FindPrevInstr(t));
     entry->region = region;
     entry->next = 0;
-    if (!tls_119e0)
-        tls_119e0 = tls_119e4 = entry;
+    if (!tlsContext.tls_119e0)
+        tlsContext.tls_119e0 = tlsContext.tls_119e4 = entry;
     else {
-        tls_119e4->next = entry;
-        tls_119e4 = entry;
+        tlsContext.tls_119e4->next = entry;
+        tlsContext.tls_119e4 = entry;
     }
     region->start = 0;
 }
@@ -29,7 +29,7 @@ void RgnMdFindSEHBoundaries(tagFUNC *func)
     for (RegionList *p = func->regions; p; p = p->next)
         if (p->region->kind == 4)
             p->region->location = 0;
-    tls_119e0 = tls_119e4 = 0;
+    tlsContext.tls_119e0 = tlsContext.tls_119e4 = 0;
     RgnWalkRegionBoundaries(func, RgnMdOpenSehRegion, RgnMdCloseSehRegion, 1, (func->flags >> 19) & 1, 1);
-    func->boundaries = tls_119e0;
+    func->boundaries = tlsContext.tls_119e0;
 }

@@ -1,6 +1,7 @@
 // Read all profile data sets of a function: its flow graph, its probes and the counts of every path to it.
 // build: ltcg /Ob1
 #include "accessors.h"
+#include "context.h"
 
 struct tagFUNC;
 struct tagSYM;
@@ -123,7 +124,7 @@ struct tagPGDFUNCRECORD {
 };
 
 // One data set as the database keeps it.
-struct PgdDataSet {
+struct InlineData {
     unsigned path;                      // +0x00, 0x80000000: not in use
     int countOffset;                    // +0x04
 };
@@ -162,18 +163,11 @@ struct tagFUNC {
     unsigned flags;                     // +0xe4
 };
 
-struct tagPogoInfo {
+struct tagPOGOCALLSITE {
     char field_0[0x24];
     int simpleCount;                    // +0x24
     int valueCount;                     // +0x28
 };
-struct PogoPrepTlsState {
-    char field_2a0[0x107c0 - 0x2a0];
-    tagPogoInfo *info;                  // +0x107c0
-    char field_107c4[0x1081c - 0x107c4];
-    PgdDataSet *dataSet;                // +0x1081c
-};
-extern __declspec(thread) PogoPrepTlsState tls_2a0;
 
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled {
@@ -197,7 +191,7 @@ __declspec(dllimport) void *__stdcall PogoDbGetLastFG();
 __declspec(dllimport) void __stdcall PogoDbSetLastFG(void *);
 __declspec(dllimport) tagPGDFUNCRECORD *__stdcall PogoDbReadFunction(tagPGDFUNCRECORD *);
 __declspec(dllimport) tagPGDFLOWGRAPHINFO *__stdcall PogoDbReadFlowGraphInfo();
-__declspec(dllimport) PgdDataSet *__stdcall PogoDbReadDataSet(PgdDataSet *);
+__declspec(dllimport) InlineData *__stdcall PogoDbReadDataSet(InlineData *);
 }
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvFreeList(tagBV *);
@@ -359,17 +353,17 @@ void PogoPrepReadDataSets(tagFUNC *func)
         FgFindDominatorsGraph(graph);
         FgFindDominatedGraph(graph);
         LgFindReachableGraph(graph);
-        tls_2a0.info->simpleCount = record->simpleCount;
+        tlsContext.callsite->simpleCount = record->simpleCount;
         _ReadWriteBarrier();
-        tls_2a0.info->valueCount = record->valueCount;
+        tlsContext.callsite->valueCount = record->valueCount;
         PogoFgPrepForAnnotation(0, 0);          // neither argument is ever read
         if (record->perPath) {
             node->pogo->data = PogoPrepAllocateDataSet(node, -1);
             PogoPrepClearPGDDataSet(node, node->pogo->data);
-            for (PgdDataSet *set = PogoDbReadDataSet(0); set; set = PogoDbReadDataSet(set)) {
+            for (InlineData *set = PogoDbReadDataSet(0); set; set = PogoDbReadDataSet(set)) {
                 if (!(set->path & 0x3fffffff) || set->path & 0x80000000)
                     continue;
-                tls_2a0.dataSet = set;
+                tlsContext.dataSet = set;
                 if (!PogoPrepReadCounts(node, graph)) {
                     DropProfile(func);
                     return;
@@ -395,7 +389,7 @@ void PogoPrepReadDataSets(tagFUNC *func)
             }
             FgFreeDomInfoGraph(graph);
             LgFreeReachInfoGraph(graph);
-            tls_2a0.dataSet = 0;
+            tlsContext.dataSet = 0;
         } else {
             SSSetEEAlwaysPartialInline(node->symbol, false);
             if (!PogoPrepReadCounts(node, graph)) {

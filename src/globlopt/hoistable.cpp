@@ -1,4 +1,5 @@
 // Marking the conversions in a loop that can be hoisted out of it (globlopt.obj).
+#include "context.h"
 class Tuple;
 
 enum tagMEMPOOL { MEMPOOL_LOPT = 9 };
@@ -77,9 +78,6 @@ struct tagLOOP {
     tagBLOCK *last;                         // 0x18
 };
 
-extern __declspec(thread) tagBV *tls_dda4;
-extern __declspec(thread) Tuple *tls_ddf0;  // the end of the scratch chain that LoptGenExpression writes to
-
 tagBV *BvAllocPbv(tagMEMPOOL pool);
 void SbvFree(tagBV *bv);
 void SbvSetBit(tagBV *bv, unsigned long bit);
@@ -108,7 +106,7 @@ static __forceinline tagBV *NewSet()
 unsigned char LoptMarkHoistableConverts(tagLOOP *loop)
 {
     tagSBVNEXTPOS outer, pos;
-    if (!tls_dda4->first)
+    if (!tlsContext.tls_dda4->first)
         return 0;
 
     // The symbols that a candidate in the loop defines.
@@ -139,9 +137,9 @@ unsigned char LoptMarkHoistableConverts(tagLOOP *loop)
     for (unsigned long bit = SbvNextEx(marks, &pos); bit != ~0UL; bit = SbvNextEx(0, &pos)) {
         LoptScratchClear();
         Tuple *src = SymKeyToSym(bit)->expression->src;
-        LoptGenExpression(src->type, src, tls_ddf0, 0);
+        LoptGenExpression(src->type, src, tlsContext.tls_ddf0, 0);
         bool ok = true;
-        Tuple *t = tls_ddf0->prev;
+        Tuple *t = tlsContext.tls_ddf0->prev;
         if (t->kind == 0x19)
             continue;
         do {
@@ -179,15 +177,15 @@ unsigned char LoptMarkHoistableConverts(tagLOOP *loop)
     for (unsigned long bit = SbvNextEx(after, &outer); bit != ~0UL; bit = SbvNextEx(0, &outer)) {
         LoptScratchClear();
         Tuple *src = SymKeyToSym(bit)->expression->src;
-        Tuple *have = LoptGenExpression(src->type, src, tls_ddf0, 0);
-        Tuple *end = tls_ddf0->prev;
+        Tuple *have = LoptGenExpression(src->type, src, tlsContext.tls_ddf0, 0);
+        Tuple *end = tlsContext.tls_ddf0->prev;
         for (unsigned long other = SbvNextEx(marks, &pos); other != ~0UL; other = SbvNextEx(0, &pos)) {
             if (bit == other || SbvTestBit(after, other) || SbvTestBit(more, other))
                 continue;
             Tuple *wanted = SymKeyToSym(other)->expression->src;
             if (!have->type.IsCompatibleWith(wanted->type))
                 continue;
-            Tuple *generated = LoptGenExpression(wanted->type, wanted, tls_ddf0, 0);
+            Tuple *generated = LoptGenExpression(wanted->type, wanted, tlsContext.tls_ddf0, 0);
             Tuple *t = LoptCalcBinary(generated, have, 0x52d);
             bool ok = true;
             do {

@@ -1,6 +1,7 @@
 // build: ltcg /O2
 // The driver of the lowering: every instruction of a function, last to first, then the legalization and the
 // condition codes.
+#include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -92,43 +93,13 @@ extern AccessControlled<int, ValidateNoWorkerWrite> RTC_GZFlag;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern TupleType g_103fa6fc;
 
-// The thread's state, from offset 8 of its block.
-struct LowerState {
-    char field_8[0x5c8 - 8];
-    tagBV *freeSets[(0x850 - 0x5c8) / 4];           // 0x5c8: free bit vectors, by pool
-    tagMOD *module;                                 // 0x850
-    char field_854[0xdcb0 - 0x854];
-    int line;                                       // 0xdcb0: the current line
-    char field_dcb4[8];
-    int lineInFunction;                             // 0xdcbc
-    char field_dcc0[0xdcdc - 0xdcc0];
-    int field_dcdc;                                 // 0xdcdc
-    char field_dce0[0xdcf4 - 0xdce0];
-    int managed;                                    // 0xdcf4
-    char field_dcf8[0xed60 - 0xdcf8];
-    tagBV *set_ed60;                                // 0xed60
-    tagBV *set_ed64;                                // 0xed64
-    char field_ed68[0x1073c - 0xed68];
-    int field_1073c;                                // 0x1073c
-    char field_10740[0x116a8 - 0x10740];
-    int realConstants;                              // 0x116a8: real constants other than zero seen
-    int field_116ac;                                // 0x116ac
-    int field_116b0;                                // 0x116b0
-    int field_116b4;                                // 0x116b4
-    int field_116b8;                                // 0x116b8
-};
-struct ThreadBlock {
-    char field_0[8];
-    LowerState state;                               // 0x8
-};
-__declspec(thread) ThreadBlock tls_0;
 
 tagBV *BvAllocPbv(tagMEMPOOL pool);
 // A stand-in for bitvect.obj's (0x100d7150): its body tells the link that it leaves ecx alone.
 __declspec(noinline) void SbvFreeList(tagBV *bv)
 {
     if (bv->next) {
-        tls_0.state.freeSets[bv->pool] = bv->next;
+        tlsContext.freeVectors[bv->pool] = bv->next;
         bv->next = 0;
     }
 }
@@ -153,9 +124,9 @@ static __forceinline tagBV *NewSbv(tagMEMPOOL pool)
 }
 
 // The two sets are freed alike, but the original adds the 8 of the state's own offset at each use for the first one.
-static __forceinline LowerState *State()
+static __forceinline CContext *State()
 {
-    LowerState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -165,8 +136,8 @@ static __forceinline void FreeFirstSbv(tagBV *bv)
     if (bv) {
         SbvFreeList(bv);
         int pool = bv->pool;
-        bv->next = State()->freeSets[pool];
-        State()->freeSets[pool] = bv;
+        bv->next = State()->freeVectors[pool];
+        State()->freeVectors[pool] = bv;
     }
 }
 
@@ -175,8 +146,8 @@ static __forceinline void FreeSbv(tagBV *bv)
     if (bv) {
         SbvFreeList(bv);
         int pool = bv->pool;
-        bv->next = tls_0.state.freeSets[pool];
-        tls_0.state.freeSets[pool] = bv;
+        bv->next = tlsContext.freeVectors[pool];
+        tlsContext.freeVectors[pool] = bv;
     }
 }
 
@@ -204,11 +175,11 @@ static __forceinline unsigned LineOf(Tuple *t)
 
 static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 {
-    tls_0.state.lineInFunction = LineOf(t);
+    tlsContext.line = LineOf(t);
     _ReadWriteBarrier();                            // the original reads the line a second time
     unsigned short number = t->line;
     if (number)
-        tls_0.state.line = number + func->firstLine;
+        tlsContext.sourceLine = number + func->firstLine;
 }
 
 static __forceinline bool SymOverlap(tagSYM *a, tagSYM *b)
@@ -271,14 +242,14 @@ static __forceinline tagSYMBOL *SymbolOf(Tuple *t)
 // @ 0x10144c70 forced 0,68,69,88,89,106,2,70,85,86,87,71,82,83,3,4,5,6,7,8,9,10,16,18,19,23,24,25,36,37,39,20,21,31,33,34,35,29,30,12,13,14,56,74,92,93,94,57,59,15,60,61,76,77,78,62,63,64,65,66,67,22,28,40,41,42,46,50,51,52,53,54,55,95,47,49,17,32,45,79,98,113,99,100,101,102,110,111,43,44,11,80,103,104,105,112~,1,72,73,90,91,107,48,108,109,114,115,96,97,26,27,38,75,58/81,84; lines docs/forced/10144c70.txt
 void Lower(tagFUNC *func)
 {
-    tls_0.state.field_116b0 = 0;
-    tls_0.state.field_116ac = 0;
-    tls_0.state.field_116b4 = 0;
-    tls_0.state.realConstants = 0;
-    tls_0.state.field_116b8 =
-        tls_0.state.module->flags_394 & 0x8000000 || tls_0.state.field_dcdc || RTC_GZFlag.value;
-    tls_0.state.set_ed60 = NewSbv(MEMPOOL_9);
-    tls_0.state.set_ed64 = NewSbv(MEMPOOL_9);
+    tlsContext.usesX87 = 0;
+    tlsContext.usesXmm = 0;
+    tlsContext.resultReg = 0;
+    tlsContext.realConstants = 0;
+    tlsContext.tls_116b8 =
+        tlsContext.module->flags_394 & 0x8000000 || tlsContext.rtcStackVerify || RTC_GZFlag.value;
+    tlsContext.divisionLines = NewSbv(MEMPOOL_9);
+    tlsContext.remainderLines = NewSbv(MEMPOOL_9);
 
     if (!(func->flags_e4 & 0x80000)) {
         for (RegionList *list = func->regions; list; list = list->next) {
@@ -289,9 +260,9 @@ void Lower(tagFUNC *func)
             }
         }
     }
-    if (!(func->flags_e4 & 0x80000) && tls_0.state.field_1073c)
+    if (!(func->flags_e4 & 0x80000) && tlsContext.profileMode)
         PogoPreLower(func);
-    if (tls_0.state.managed && !FWvmSafe.value && func->flags_e4 & 0x80)
+    if (tlsContext.optimizing && !FWvmSafe.value && func->flags_e4 & 0x80)
         LoTurnFloatIntoInt(func);
 
     for (Tuple *t = func->graph->last->lastTuple; t; t = t->prev) {
@@ -348,7 +319,7 @@ void Lower(tagFUNC *func)
         }
     }
 
-    FreeFirstSbv(tls_0.state.set_ed60);
-    FreeSbv(tls_0.state.set_ed64);
+    FreeFirstSbv(tlsContext.divisionLines);
+    FreeSbv(tlsContext.remainderLines);
     freemem(MEMPOOL_9);
 }

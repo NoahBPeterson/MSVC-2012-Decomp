@@ -3,6 +3,7 @@
 #include <new>
 #include <stdio.h>
 #include <string.h>
+#include "context.h"
 #pragma function(memcpy, memcmp)
 struct tagSYMTAB;
 struct tagCILMETASCOPE;
@@ -113,13 +114,6 @@ struct tagFUNC {
     tagSYMBOL **locals;
     tagSYMBOL **arguments;
 };
-struct ThreadBlock {
-    char field_0[0x850];
-    tagMOD *module;
-    char field_854[0x1858 - 0x854];
-    char name[0x1020];
-};
-__declspec(thread) ThreadBlock tls_0;
 
 extern "C" long __cdecl _InterlockedIncrement(volatile long *);
 #pragma intrinsic(_InterlockedIncrement)
@@ -160,7 +154,7 @@ void MSILCreateSsrExtEntry(char *className, char *name, unsigned flags, unsigned
         sym->managed->signature = signature;
         sym->flags |= SYMFLAG_SIGNATURE;
     }
-    sym->owner = tls_0.module->field_2e4;
+    sym->owner = tlsContext.module->field_2e4;
     sym->section = 5;
     sym->defined = 1;
     sym->field_5c = 0x10000;
@@ -172,9 +166,9 @@ void MSILCreateSsrExtEntry(char *className, char *name, unsigned flags, unsigned
     sym->managed->hasExplicitThis = hasExplicitThis;
     sym->hasThis = hasThis;
     sym->number = _InterlockedIncrement(&ExtNumber.value);
-    MSILCreateSymbolName(tls_0.name, 0x101f, className, name, methodSig, methodSigSize);
-    tls_0.name[0x101f] = 0;
-    sym->name = symnames(sym, tls_0.name, 4);
+    MSILCreateSymbolName(tlsContext.nameBuffer, 0x101f, className, name, methodSig, methodSigSize);
+    tlsContext.nameBuffer[0x101f] = 0;
+    sym->name = symnames(sym, tlsContext.nameBuffer, 4);
     if (putsym(&Symtab0, sym, PUTSYM_DEFAULT) == sym) {
         SsrSegmap(sym, 0);
         WvmHashStoreToken(token, sym);
@@ -279,7 +273,7 @@ tagSYMBOL *MSILMakeTokenSym(tagCILMETASCOPE *scope, unsigned long token, int isM
                 sym->managed->signature = signature;
                 sym->flags |= SYMFLAG_SIGNATURE;
             }
-            sym->owner = tls_0.module->field_2e4;
+            sym->owner = tlsContext.module->field_2e4;
             sym->section = 4;
             sym->managed->token = token;
             sym->managed->hasExplicitThis = IMetaGetMethodType(scope, token);

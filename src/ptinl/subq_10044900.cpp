@@ -1,6 +1,7 @@
 // Duplicating an inlinee block: the duplicate is wrapped in inline markers and
 // spliced in front of the original (ptinl.obj).
 #include "tuple.h"
+#include "context.h"
 
 struct tagARC {
     tagARC *nextOut;                // 0x00
@@ -26,18 +27,11 @@ struct tagFUNC {
     void *graph;                    // 0x08
 };
 
-// What the compiler keeps per thread, from the variable's start (thread offset 8).
-struct ThreadState {
-    char field_0[0xdd28];
-    int inlining;                   // 0xdd30 in the thread's block
-};
-extern __declspec(thread) ThreadState tls_8;
-
 // The thread's state as a pointer known not to be null: that keeps `add eax, 8` before the field
 // (docs/codegen.md, Thread-local state).
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -105,7 +99,7 @@ void __fastcall PtInlDupInlineeBlock(tagFUNC *f, tagBLOCK *blk)
     blk->last->prev->next = blk->last;
     dup->flags |= 2;
     blk->flags &= ~2;
-    if (State()->inlining == 0) {
+    if (State()->compilingInlinee == 0) {
         PtInlDeleteBlockStartEnd(blk);
         Tuple *end = blk->last;
         Tuple *next;

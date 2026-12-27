@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // coff_start opens the object file and fills the block that CoffInit reads (coff.obj).
+#include "context.h"
 typedef unsigned short wchar;
 struct _iobuf;
 extern "C" __declspec(dllimport) int __cdecl _wfopen_s(_iobuf **file, const wchar *name, const wchar *mode);
@@ -58,8 +59,6 @@ extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> Drectve;
 extern AccessControlled<void (__fastcall *)(tagSYMBOL *), ValidateNoWorkerWrite> obj_setcurrent;
 extern AccessControlled<void (__fastcall *)(const char *, unsigned), ValidateNoWorkerWrite> obj_mbyte;
-extern __declspec(thread) tagMOD *tls_850;     // the module at hand
-extern __declspec(thread) wchar *volatile tls_854;      // and its name (volatile: the original loads it again after testing it)
 
 char *getmem(unsigned pool, unsigned size);
 wchar *pwcsdup(const wchar *text, int pool);
@@ -116,7 +115,7 @@ void coff_start()
         machine = 0x8664;
     ci->machine = machine;
     ci->field_4 = -1;
-    ci->moduleName = tls_854 ? pwcsdup(tls_854, 10) : L"";
+    ci->moduleName = ((wchar * volatile&)tlsContext.moduleName) ? pwcsdup(((wchar * volatile&)tlsContext.moduleName), 10) : L"";
     ci->fatal = coff_fatal;
     ci->allocate = coff_memallo;
     ci->getTime = coff_gettime;
@@ -126,15 +125,15 @@ void coff_start()
         ci->stamp = 0;
     tagMOD *next = ModListHead.value;
     for (;;) {
-        tls_850 = next;
+        tlsContext.module = next;
         if (!next)
             break;
-        tls_854 = next->name;
-        if (tls_850->flags394 & 0x1000) {
+        ((wchar * volatile&)tlsContext.moduleName) = next->name;
+        if (tlsContext.module->flags394 & 0x1000) {
             ci->ltcgMeta = 1;
             break;
         }
-        next = tls_850->next;
+        next = tlsContext.module->next;
     }
     if (!CoffInit(ci))
         assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coff.c", 0x11d);

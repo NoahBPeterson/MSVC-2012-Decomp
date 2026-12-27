@@ -1,4 +1,5 @@
 // Expands strlen or wcslen as a loop that counts characters until it finds a zero.
+#include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -58,8 +59,6 @@ struct tagSYM {
     int offset;
     char field_2c[0x38];
 };
-struct ThreadState { char field_0[0xdca0]; TupleType sizeType; char field_dca4[0x50]; int hasPas; char field_dcf8[0x36fc]; tagSYM *regs; };
-extern __declspec(thread) ThreadState tls_0;
 template <class T, class V> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
@@ -89,21 +88,21 @@ Tuple *CgiStringLengthMain(Tuple *instr, Tuple **const args, int wide)
     Tuple *text = Tuple::MakeTmpUnary(LoMOVorLEA(args[0]), pointerType, args[0], Tuple::InsertBefore, instr);
     Tuple *start = Tuple::MakeTmpVar(pointerType);
     Tuple::MakeUnary(0x13b, pointerType, start, text->dst, Tuple::InsertBefore, instr);
-    Tuple *count = Tuple::MakeTmpVar(tls_0.sizeType);
-    Tuple::MakeUnary(0x13b, tls_0.sizeType, count, Tuple::MakeIntConst(tls_0.sizeType, -1), Tuple::InsertBefore, instr);
+    Tuple *count = Tuple::MakeTmpVar(((TupleType &)tlsContext.pointerType));
+    Tuple::MakeUnary(0x13b, ((TupleType &)tlsContext.pointerType), count, Tuple::MakeIntConst(((TupleType &)tlsContext.pointerType), -1), Tuple::InsertBefore, instr);
     Tuple *loop = Tuple::MakeLabel(newlabel());
     loop->label->labelFlags |= 4;
     Tuple::InsertBefore(instr, loop);
-    Tuple::MakeUnary(0xf7, tls_0.sizeType, count, count, Tuple::InsertBefore, instr);
+    Tuple::MakeUnary(0xf7, ((TupleType &)tlsContext.pointerType), count, count, Tuple::InsertBefore, instr);
     Tuple *base = Tuple::MakeTmpUnary(0x13b, pointerType, start, Tuple::InsertBefore, instr)->dst;
-    Tuple *index = Tuple::MakeTmpUnary(0x13b, tls_0.sizeType, count, Tuple::InsertBefore, instr)->dst;
-    Tuple *element = Tuple::MakeIndir(0x4ff, charType, 0, 0, base, index, tls_0.hasPas && !FWvmSafe.value ? MscGetSrcPasIndex(instr) : 0, 0xff);
+    Tuple *index = Tuple::MakeTmpUnary(0x13b, ((TupleType &)tlsContext.pointerType), count, Tuple::InsertBefore, instr)->dst;
+    Tuple *element = Tuple::MakeIndir(0x4ff, charType, 0, 0, base, index, tlsContext.optimizing && !FWvmSafe.value ? MscGetSrcPasIndex(instr) : 0, 0xff);
     element->scale = scale;
     Tuple *flags = Tuple::MakeTmpReg(g_103fa608);
-    flags->reg = &tls_0.regs[353];
+    flags->reg = &tlsContext.registers[353];
     Tuple *compare = Tuple::MakeBinary(0x32, charType, flags, element, Tuple::MakeIntConst(charType, 0), Tuple::InsertBefore, instr);
     flags->sym->def = compare;
     Tuple::MakeBranch(0xff, 2, loop, compare->dst, compare, Tuple::InsertBefore, instr);
-    Tuple *length = Tuple::MakeTmpUnary(0x13b, tls_0.sizeType, count, Tuple::InsertBefore, instr);
+    Tuple *length = Tuple::MakeTmpUnary(0x13b, ((TupleType &)tlsContext.pointerType), count, Tuple::InsertBefore, instr);
     return LoAssignResult(instr->dst, length->dst, instr);
 }

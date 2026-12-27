@@ -2,6 +2,7 @@
 // SSA setup and web marking, from ssa_alias.obj.
 #include "tuple.h"
 #include <intrin.h>
+#include "context.h"
 
 struct tagARC {
     tagARC *nextOut;        // 0x0
@@ -52,25 +53,6 @@ struct tagSYM {
     unsigned field_20;      // 0x20
 };
 
-// The SSA part of the thread's data block.
-struct SsaTls {
-    char pad_11498[0x11498];
-    int field_11498;        // 0x11498
-    char pad_1149c[0x114a8 - 0x1149c];
-    int field_114a8;        // 0x114a8
-    int field_114ac;        // 0x114ac
-    int field_114b0;        // 0x114b0
-    int field_114b4;        // 0x114b4
-    char pad_114b8[0x114d4 - 0x114b8];
-    int field_114d4;        // 0x114d4
-    int field_114d8;        // 0x114d8
-    char pad_114dc[0x114e4 - 0x114dc];
-    int field_114e4;        // 0x114e4
-    char pad_114e8[0x114f8 - 0x114e8];
-    int field_114f8;        // 0x114f8
-};
-
-extern __declspec(thread) SsaTls tls_0;
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -94,16 +76,16 @@ void __fastcall SsaOptInitialize(tagFUNC *func, int *firstOut, int *secondOut, i
     // __restrict: the original moves the accesses to *out2 past stores to the thread's block and to *out1.
     int *__restrict out1 = firstOut;
     int *__restrict out2 = secondOut;
-    tls_0.field_114d4 = 0;
-    tls_0.field_114d8 = 0;
+    tlsContext.pathLength = 0;
+    tlsContext.tls_114d8 = 0;
     *out2 = 0;
     int max = 0;
-    tls_0.field_114f8 = 0;
-    tls_0.field_114a8 = 0;
-    tls_0.field_114ac = 0;
-    tls_0.field_114b0 = 0;
-    tls_0.field_114b4 = 0;
-    tls_0.field_11498 = 0;
+    tlsContext.phiCount = 0;
+    tlsContext.tls_114a8 = 0;
+    tlsContext.nameCount = 0;
+    tlsContext.tls_114b0 = 0;
+    tlsContext.tls_114b4 = 0;
+    tlsContext.tls_11498 = 0;
     for (tagBLOCK *block = func->graph->first; block; block = block->next) {
         block->field_6c = 0;
         block->field_74 = 0;
@@ -146,19 +128,19 @@ void __fastcall SsaOptInitialize(tagFUNC *func, int *firstOut, int *secondOut, i
             }
         }
     }
-    tls_0.field_114a8 += max + 0x20;
+    tlsContext.tls_114a8 += max + 0x20;
     _ReadWriteBarrier();
-    tls_0.field_114a8 *= 2;
-    tls_0.field_114ac = tls_0.field_114a8 / 2;
+    tlsContext.tls_114a8 *= 2;
+    tlsContext.nameCount = tlsContext.tls_114a8 / 2;
     _ReadWriteBarrier();
     if (flag)
-        tls_0.field_114a8 *= 2;
+        tlsContext.tls_114a8 *= 2;
     _ReadWriteBarrier();
-    tls_0.field_11498 = tls_0.field_114a8;
-    tls_0.field_114e4 = 0;
-    *out1 = tls_0.field_114d4;
+    tlsContext.tls_11498 = tlsContext.tls_114a8;
+    tlsContext.tls_114e4 = 0;
+    *out1 = tlsContext.pathLength;
     if (*out2) {
         SsaComputeDomTree(func);
-        *out1 = tls_0.field_114d4;
+        *out1 = tlsContext.pathLength;
     }
 }

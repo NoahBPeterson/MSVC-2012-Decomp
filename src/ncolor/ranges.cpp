@@ -2,6 +2,7 @@
 // Building new lifetime ranges from an availability window.
 #include "fleet/ncolor_internal_s003.h"
 #include "fleet/ncolor_s003.h"
+#include "context.h"
 
 struct RgnLink {
     RgnLink *next;                                  // 0x0
@@ -23,17 +24,11 @@ struct tagNCOLRANGE {
     int field_14;                                   // 0x14
 };
 
-struct AllocatorState {
-    char pad_0[0xf668];
-    tagNCOLRANGE *ranges;                           // 0xf668
-};
-__declspec(thread) AllocatorState tls_0;
-
 // The allocator's state, read through a pointer: its address is worked out once, and a store through another pointer
 // makes the fields be read again.
-static __forceinline AllocatorState *State()
+static __forceinline CContext *State()
 {
-    AllocatorState *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -44,7 +39,7 @@ unsigned NColFillInRangesAppears(tagNCOLTUPNUMLIST *, tagNCOLRANGE *, int);
 void NColNewTupleRangesFromWindow(unsigned first, unsigned last,
         tagNCOLLIFETIME *life, tagNCOLREGION *rgn, int *count)
 {
-    tagNCOLRANGE *out = State()->ranges;
+    tagNCOLRANGE *out = State()->tls_f668;
     int n = 0;
     for (RgnLink *r = (RgnLink *)rgn->field_10; r; r = r->next) {
         if (r->start > last)
@@ -63,7 +58,7 @@ void NColNewTupleRangesFromWindow(unsigned first, unsigned last,
         out++;
         n++;
     }
-    tagNCOLRANGE *ranges = State()->ranges;
+    tagNCOLRANGE *ranges = State()->tls_f668;
     tagNCOLTUPNUMLIST *appears = life->appears;
     *count = n;
     NColFillInRangesAppears(appears, ranges, n);

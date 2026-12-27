@@ -1,5 +1,6 @@
 // Walking a function's tuples backwards, extending the dead ranges of selected opcodes.
 #include "tuple.h"
+#include "context.h"
 
 struct tagBLOCK {
     char field_0[0x20];
@@ -16,9 +17,6 @@ struct tagFUNC {
     unsigned lineBase;                         // +0x48
 };
 
-extern __declspec(thread) unsigned tls_dcbc;
-extern __declspec(thread) unsigned tls_dcb0;
-
 void __fastcall LgoGenerateDUChains(tagFUNC *func);
 void __fastcall LmdTryDeadExtendOpt(Tuple *t, unsigned size);
 void __fastcall LgoFreeDUChains(tagFUNC *func);
@@ -29,9 +27,9 @@ void __fastcall LgoOptimizeBackward(tagFUNC *func, int)
     LgoGenerateDUChains(func);
     for (Tuple *t = func->graph->last->last; t; t = t->prev) {
         if ((t->flags & TUPLE_IS_INSTR) && t->opcode != 0x529 && t->opcode != 0x52a) {
-            tls_dcbc = t->line;
+            ((unsigned &)tlsContext.line) = t->line;
             if (t->line)
-                tls_dcb0 = t->line + func->lineBase;
+                ((unsigned &)tlsContext.sourceLine) = t->line + func->lineBase;
             switch (t->opcode) {
             case 0x15b: case 0x160:
                 LmdTryDeadExtendOpt(t, 8);

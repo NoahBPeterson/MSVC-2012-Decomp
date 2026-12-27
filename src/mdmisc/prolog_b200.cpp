@@ -1,6 +1,7 @@
 // build: ltcg
 // The code at the start of a function (mdmisc.obj). The callees with a body here are the ones the whole-program link
 // looked into: FindNextOpcode leaves its first argument in ecx, and Remove ignores its last one.
+#include "context.h"
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; };
 
@@ -138,27 +139,6 @@ struct tagFUNC {
     unsigned flags2;                // 0xe8
 };
 struct tagMOD { char field_0[0x396]; unsigned char flags_396; };
-struct ThreadState {
-    char field_0[0x850];
-    tagMOD *module;                 // 0x850
-    char field_854[0xdcb0 - 0x854];
-    int field_dcb0;
-    char field_dcb4[0xdcbc - 0xdcb4];
-    int line;                       // 0xdcbc
-    char field_dcc0[0xdcdc - 0xdcc0];
-    int field_dcdc;
-    char field_dce0[0x1073c - 0xdce0];
-    int pogo;                       // 0x1073c
-    char field_10740[0x113f4 - 0x10740];
-    tagSYM *registers;              // 0x113f4
-    char field_113f8[0x116bc - 0x113f8];
-    int field_116bc;
-    int field_116c0;
-    int field_116c4;
-    char field_116c8[0x11964 - 0x116c8];
-    int pushes;                     // 0x11964
-};
-__declspec(thread) ThreadState tls_0;
 
 extern AccessControlled<int, ValidateNoWorkerWrite> RTC_GZFlag;
 extern AccessControlled<long, ValidateNoWorkerWrite> StackThreshold;
@@ -184,7 +164,7 @@ static __forceinline Tuple *PhysRegOperand(unsigned long reg, TupleType type)
 {
     if (reg == 0 && TupleType::EquivType(type, g_103fa804))
         return 0;
-    tagSYM *sym = &tls_0.registers[reg];
+    tagSYM *sym = &tlsContext.registers[reg];
     return Tuple::MakeReg(0x4fb, type, sym, sym);
 }
 
@@ -199,20 +179,20 @@ static __forceinline unsigned short LineOf(Tuple *t) { unsigned short n = t->lin
 unsigned long MdmGenProlog(tagFUNC *func)
 {
     tagSYMBOL *symbol = func->symbol;
-    tls_0.pushes = 0;
+    tlsContext.tls_11964 = 0;
     Tuple *t = func->blocks->first->first->next;
     while (t && t->kind != 0x16)
         t = t->next;
     while (!IsMark(t))
         t = t->next;
     Tuple *where = t->prev;
-    tls_0.line = where->line;
+    tlsContext.line = where->line;
     if (LineOf(where))
-        tls_0.field_dcb0 = LineOf(where) + func->firstLine;
+        tlsContext.sourceLine = LineOf(where) + func->firstLine;
 
     if (symbol->flags & 0x40) {
-        int offset = tls_0.field_116c0;
-        tls_0.field_116bc = tls_0.field_116c4;
+        int offset = tlsContext.tls_116c0;
+        tlsContext.argRegisters = tlsContext.tls_116c4;
         int arg;
         while ((arg = LoFindArgReg()) != -1) {
             Tuple *reg = Tuple::MakePhysReg(g_10009fc8[arg], g_103fa808);
@@ -228,9 +208,9 @@ unsigned long MdmGenProlog(tagFUNC *func)
         where = Tuple::MakeUnary(0x1fe, g_103fa804, Tuple::MakePhysReg(REG_SP, g_103fa808),
                                  Tuple::MakePhysReg(REG_SP, g_103fa808), Tuple::InsertAfter, where);
         Tuple::AppendSrc(where, Tuple::MakePhysReg(REG_FLAGS, g_103fa810));
-        tls_0.pushes = 1;
+        tlsContext.tls_11964 = 1;
     } else {
-        tls_0.pushes = 0;
+        tlsContext.tls_11964 = 0;
     }
 
     Tuple *at = SavePushCallees(func, where, func->field_9d);
@@ -264,9 +244,9 @@ unsigned long MdmGenProlog(tagFUNC *func)
                                   Tuple::InsertAfter, at);
     }
     if (func->flags2 & 0x4000000)
-        func->field_c0 = func->frameSize + Slots(tls_0.pushes - 1);
+        func->field_c0 = func->frameSize + Slots(tlsContext.tls_11964 - 1);
     if (func->flags2 & 0x8000000) {
-        int pushes = tls_0.pushes - 1;
+        int pushes = tlsContext.tls_11964 - 1;
         TupleType type(TY_MULTIBYTE, 16);
         int offset = Slots(pushes);
         Tuple *sp = Tuple::MakePhysReg(REG_SP, g_103fa808);
@@ -297,11 +277,11 @@ unsigned long MdmGenProlog(tagFUNC *func)
         at = Tuple::Volatilize(Tuple::MakeUnary(0x141, vector, slot, xmm, Tuple::InsertAfter, at), 1);
     }
 
-    if ((func->flags2 & 0x4000000) && func->paramBase == &tls_0.registers[REG_BP]) {
+    if ((func->flags2 & 0x4000000) && func->paramBase == &tlsContext.registers[REG_BP]) {
         int offset = func->field_b8 - func->field_c0;
         if (!(func->flags & 0x80000))
             func->regions->frameOffset = offset;
-    } else if (func->paramBase != &tls_0.registers[REG_SP]) {
+    } else if (func->paramBase != &tlsContext.registers[REG_SP]) {
         int offset = func->field_b8;
         if (offset) {
             at = Tuple::MakeUnary(0x114, g_103fa808,
@@ -327,7 +307,7 @@ unsigned long MdmGenProlog(tagFUNC *func)
         mark = Tuple::FindNextOpcode(other, 0x595);
         Tuple::Remove(other, 0);
     }
-    if (tls_0.pogo == 1) {
+    if (tlsContext.profileMode == 1) {
         if (!(func->flags & 0x80000))
             PogoGenEntry(func, mark->next);
     }
@@ -344,11 +324,11 @@ unsigned long MdmGenProlog(tagFUNC *func)
                                  Tuple::MakeIntConst(g_103fa808, -func->alignment), Tuple::InsertAfter, last);
         Tuple::AppendDst(last, Tuple::MakePhysReg(REG_FLAGS, g_103fa810));
     }
-    if (tls_0.field_dcdc || RTC_GZFlag.value) {
+    if (tlsContext.rtcStackVerify || RTC_GZFlag.value) {
         if (saved > 0)
             last = RtcMDInsertStackInitialization(func, last, saved);
     }
-    if ((tls_0.module->flags_396 & 1) && func->cookie) {
+    if ((tlsContext.module->flags_396 & 1) && func->cookie) {
         Tuple *reg = Tuple::MakePhysReg(REG_AX, g_103fa808);
         last = Tuple::MakeUnary(0x13b, g_103fa808, reg, Tuple::MakeUserVar(SecurityCookie.value), Tuple::InsertAfter,
                                 last);

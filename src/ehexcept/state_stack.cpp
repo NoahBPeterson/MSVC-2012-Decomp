@@ -1,4 +1,5 @@
 #include "flowblocks.h"
+#include "context.h"
 
 struct StateEntry {
     struct _eh_info *info;
@@ -9,9 +10,6 @@ struct CondVar {
     CondVar *next;
     tagSYM *sym;
 };
-extern __declspec(thread) CondVar *tls_db4c;
-extern __declspec(thread) int tls_dbf8;
-extern __declspec(thread) StateEntry *tls_dbfc;
 
 enum tagMEMPOOL { StatePool = 0x1a };
 char *getmem(unsigned, unsigned);
@@ -30,18 +28,18 @@ void EhPushInitialState()
     entry->info = 0;
     entry->state = -1;
     entry->next = 0;
-    if (tls_dbfc)
-        entry->next = tls_dbfc;
-    tls_dbfc = entry;
+    if (tlsContext.tls_dbfc)
+        entry->next = tlsContext.tls_dbfc;
+    tlsContext.tls_dbfc = entry;
     _ReadWriteBarrier(); // Publish the head before resetting the current state.
-    tls_dbf8 = -1;
+    tlsContext.tls_dbf8 = -1;
 }
 
 // @ 0x10085090 exact
 void EhTopologicalEhState(tagFUNC *func)
 {
     GrInitUnvisited((tagGRAPH *)func->graph);
-    tls_dbfc = 0;
+    tlsContext.tls_dbfc = 0;
     freemem(StatePool);
     EhInitializeBlocks(func);
     EhPushInitialState();
@@ -52,17 +50,17 @@ void EhTopologicalEhState(tagFUNC *func)
 // @ 0x10085240 exact
 void EhPopState(Tuple *, tagBLOCK *)
 {
-    tls_dbfc = tls_dbfc->next;
-    if (tls_dbfc->info)
-        tls_dbf8 = tls_dbfc->state;
+    tlsContext.tls_dbfc = tlsContext.tls_dbfc->next;
+    if (tlsContext.tls_dbfc->info)
+        tlsContext.tls_dbf8 = tlsContext.tls_dbfc->state;
     else
-        tls_dbf8 = -1;
+        tlsContext.tls_dbf8 = -1;
 }
 
 // @ 0x1018e970 forced 0,3,4,6,7,1,2/5
 int SymIsEHCondVar(tagSYM *sym)
 {
-    for (CondVar *item = tls_db4c; item; item = item->next)
+    for (CondVar *item = ((CondVar *&)tlsContext.ehFlags); item; item = item->next)
         if (item->sym == sym)
             return 1;
     return 0;

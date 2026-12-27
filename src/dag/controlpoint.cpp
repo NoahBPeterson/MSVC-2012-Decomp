@@ -1,5 +1,6 @@
 // Marking a control point in the scheduling DAG (dag.obj).
 #include "tuple.h"
+#include "context.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -55,20 +56,9 @@ typedef void (__fastcall *DagDepFn)(tagDAGNODE *, tagDAGNODE *, tagDAGEDGE *, un
 char *__fastcall getmem(unsigned pool, unsigned size);
 tagDAGEDGE *__fastcall DagMakeOrUpdateDep(tagDAGNODE *on, tagDAGNODE *node, unsigned mode);
 
-extern __declspec(thread) tagDAGGRAPH *tls_da30;
-extern __declspec(thread) tagDAGNODE *tls_da3c;
-extern __declspec(thread) int tls_da4c;
-extern __declspec(thread) DagDepFn tls_da54;
-extern __declspec(thread) tagDAGSYMLIST *tls_da58;
-extern __declspec(thread) tagDAGSYMLIST *tls_da60;
-extern __declspec(thread) tagDAGSYMQUEUE tls_da68;
-extern __declspec(thread) tagDAGSYMQUEUE tls_da70;
-extern __declspec(thread) tagDAGSYMLIST *tls_684;
-extern __declspec(thread) tagDAGSYMLIST *tls_688;
-
 static __forceinline void DagMakeDepInline(tagDAGNODE *from, tagDAGNODE *to, unsigned mode)
 {
-    tagDAGGRAPH *g = tls_da30;
+    tagDAGGRAPH *g = tlsContext.graph;
     tagDAGEDGE *e = g->freeEdges;
     // Test for an empty free list first. This keeps the edge in edx without
     // spilling the graph pointer on the allocation path.
@@ -104,10 +94,10 @@ static __forceinline void DagMakeDepInline(tagDAGNODE *from, tagDAGNODE *to, uns
     e->latency = 0;
     from->succCount++;
     to->predCount++;
-    tls_da4c++;
-    if (tls_da54) {
+    tlsContext.nEdges++;
+    if (((DagDepFn &)tlsContext.edgeFn)) {
         _ReadWriteBarrier();
-        tls_da54(from, to, e, mode);
+        ((DagDepFn &)tlsContext.edgeFn)(from, to, e, mode);
     }
 }
 
@@ -115,8 +105,8 @@ static __forceinline void FreeQueue(tagDAGSYMQUEUE &q)
 {
     tagDAGSYMQUEUE copy = q;
     if (copy.head) {
-        copy.tail->next = tls_688;
-        tls_688 = copy.head;
+        copy.tail->next = ((tagDAGSYMLIST *&)tlsContext.freeDagMemRefs);
+        ((tagDAGSYMLIST *&)tlsContext.freeDagMemRefs) = copy.head;
     }
     q.tail = 0;
     _ReadWriteBarrier();
@@ -127,7 +117,7 @@ static __forceinline void FreeQueue(tagDAGSYMQUEUE &q)
 void __fastcall DagMakeControlPoint(tagDAGNODE *node, int flag)
 {
     (void)flag;
-    for (tagDAGNODE *p = tls_da3c; p; p = p->forward) {
+    for (tagDAGNODE *p = tlsContext.tls_da3c; p; p = p->forward) {
         if (!p->successors && p != node)
             DagMakeDepInline(p, node, 0x80000);
     }
@@ -136,32 +126,32 @@ void __fastcall DagMakeControlPoint(tagDAGNODE *node, int flag)
         unsigned char k = t->kind;
         _ReadWriteBarrier();
         if (k == KIND_LABEL) {
-            Tuple *prev = tls_da3c->tuple;
+            Tuple *prev = tlsContext.tls_da3c->tuple;
             if (prev) {
                 unsigned char pk = prev->kind;
                 _ReadWriteBarrier();
                 if (pk == KIND_LABEL)
-                    DagMakeOrUpdateDep(tls_da3c, node, 0x80000);
+                    DagMakeOrUpdateDep(tlsContext.tls_da3c, node, 0x80000);
             }
         }
     }
-    tls_da3c = node;
+    tlsContext.tls_da3c = node;
     node->flags |= 0x20;
-    for (tagDAGSYMLIST *p = tls_da58, *next; p; p = next) {
+    for (tagDAGSYMLIST *p = tlsContext.references, *next; p; p = next) {
         next = p->next;
-        p->next = tls_684;
-        tls_684 = p;
+        p->next = tlsContext.freeDagSyms;
+        tlsContext.freeDagSyms = p;
     }
-    tls_da58 = 0;
+    tlsContext.references = 0;
     _ReadWriteBarrier();
-    for (tagDAGSYMLIST *p = tls_da60, *next; p; p = next) {
+    for (tagDAGSYMLIST *p = tlsContext.tls_da60, *next; p; p = next) {
         next = p->next;
-        p->next = tls_684;
-        tls_684 = p;
+        p->next = tlsContext.freeDagSyms;
+        tlsContext.freeDagSyms = p;
     }
-    tls_da60 = 0;
+    tlsContext.tls_da60 = 0;
     _ReadWriteBarrier();
-    FreeQueue(tls_da68);
+    FreeQueue((*(tagDAGSYMQUEUE *)tlsContext.memoryReads));
     _ReadWriteBarrier();
-    FreeQueue(tls_da70);
+    FreeQueue((*(tagDAGSYMQUEUE *)tlsContext.memoryWrites));
 }

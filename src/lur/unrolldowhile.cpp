@@ -1,5 +1,6 @@
 // Unrolling a do-while loop (lur.obj).
 #include "lur.h"
+#include "context.h"
 
 struct tagFUNC;
 
@@ -14,8 +15,6 @@ int __fastcall LurCompletelyUnroll(tagLOOP *loop, __int64 trip);
 void __fastcall LurCompletelyUnrollLoop(tagLOOP *loop, __int64 count);
 void __fastcall LurUnrollDoFixedAmount(tagLOOP *loop, int amount, int flag);
 void __fastcall LurUnrollWhileLoop(tagLOOP *loop, tagLUR *lur, tagFUNC *func);
-
-extern __declspec(thread) int tls_ef88;
 
 // Testing low and high halves separately reproduces `test eax, eax / jne / test edx, edx / je`
 // instead of `or eax, edx / je` after `__allrem`.
@@ -36,7 +35,7 @@ int __fastcall LurUnrollDoWhileLoop(tagLOOP *loop, tagFUNC *fn)
             int complete = LurCompletelyUnroll(loop, trip);
             if (complete) {
                 LurCompletelyUnrollLoop(loop, complete);
-                ++tls_ef88;
+                ++tlsContext.tls_ef88;
                 return 1;
             }
             int amount = ((LurDoWhileInfo *)lur)->unrollAmount;

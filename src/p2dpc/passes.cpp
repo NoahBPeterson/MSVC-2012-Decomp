@@ -1,6 +1,7 @@
 #include <map>
 #include "tuple.h"
 #include "pool.h"
+#include "context.h"
 
 struct tagSYM {
     char pad[8];
@@ -21,9 +22,7 @@ struct SymChunk {
     unsigned field_8;
     tagSYM items[1];
 };
-struct SymTable { char pad[0x10]; SymChunk *head; };
-struct ThreadState { char pad[0x1152c]; SymTable *symbols; };
-extern __declspec(thread) ThreadState tls_8;
+struct tagBESYMTAB { char pad[0x10]; SymChunk *head; };
 
 struct tagBLOCK {
     tagBLOCK *next;
@@ -41,9 +40,6 @@ struct tagFUNC {
     char field_c[0x3c];
     unsigned lineBase;
 };
-extern __declspec(thread) tagFUNC *tls_dccc;
-extern __declspec(thread) unsigned tls_dcbc, tls_dcb0;
-extern __declspec(thread) int tls_dcf4;
 struct ptrInfo {
     int field_0;
     int mode;                            // 0x4
@@ -88,9 +84,9 @@ public:
 // @ 0x10234470 forced 0,5,7,8,9,6,10,1,2,4,11,14,21,22,18,19,20,23,16,17,15,12,3,13; frame align on; counts entry=1000 fill; speed off
 void PointsToAnalysis::InitializeTags()
 {
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    for (SymChunk *chunk = state->symbols->head; chunk; chunk = chunk->next)
+    for (SymChunk *chunk = state->symtab->head; chunk; chunk = chunk->next)
         for (tagSYM *s = chunk->items; s < chunk->end; ++s)
             if (s->kind != 0x10)
                 s->flags &= ~8;
@@ -125,9 +121,9 @@ void PointsToAnalysis::PostProcessBufAndTexInfoIntrinsics(tagFUNC *fn)
     for (Tuple *t = fn->blocks->first->first->next; t != end; ) {
         Tuple *next = t->next;
         if (t->flags & TUPLE_IS_INSTR) {
-            tls_dcbc = t->line;
+            ((unsigned &)tlsContext.line) = t->line;
             if (t->line)
-                tls_dcb0 = tls_dccc->lineBase + t->line;
+                ((unsigned &)tlsContext.sourceLine) = tlsContext.func->lineBase + t->line;
             if (t->kind == 0x12) {
                 unsigned op = t->intrinNum;
                 __assume(op <= 0xffff);
@@ -200,7 +196,7 @@ public:
 // @ 0x10234b40 exact
 void DPCCodeEmitter::LoopFastOptCheck(tagLOOP *loop)
 {
-    if (!tls_dcf4) {
+    if (!tlsContext.optimizing) {
         info[loop->first->index].fast = 1;
         return;
     }

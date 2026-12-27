@@ -1,6 +1,7 @@
 // build: /O2
 // SymbolEmission::CompareSymOrderInternal: sort order of two symbols.
 #include <string.h>
+#include "context.h"
 #pragma intrinsic(strcmp)
 
 struct tagMOD {
@@ -55,8 +56,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 
-extern __declspec(thread) unsigned tls_f70c;    // the last emission id given out
-
 class SymbolEmission {
     static int CompareSymOrderInternal(tagSYMBOL *a, tagSYMBOL *b);
 };
@@ -85,7 +84,7 @@ static __forceinline tagSYMBOL *ParentOf(tagSYMBOL *s)
 static __forceinline unsigned EmissionIdOf(tagSYMBOL *s)
 {
     if (s->emissionId == 0)
-        s->emissionId = ++tls_f70c;
+        s->emissionId = ++tlsContext.tls_f70c;
     return s->emissionId;
 }
 

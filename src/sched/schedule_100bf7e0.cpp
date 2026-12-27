@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // The top-level scheduler: cut the function into blocks, build a dependency graph for each, schedule it, then splice
 // the new instruction order back into the tuple chain.
+#include "context.h"
 class Tuple {
 public:
     void *vtable;
@@ -61,30 +62,6 @@ struct tagMOD {
     unsigned flags;             // 394
 };
 
-struct SchedTls {
-    char pad_0[0x850];
-    tagMOD *module;             // 850
-    char pad_854[0xda50 - 0x854];
-    int field_da50;             // da50
-    int field_da54;             // da54
-    char pad_da58[0xdcbc - 0xda58];
-    int field_dcbc;             // dcbc, cleared around every pass
-    char pad_dcc0[0xdccc - 0xdcc0];
-    tagFUNC *func;              // dccc
-    char pad_dcd0[0xdcf4 - 0xdcd0];
-    int optimize;               // dcf4
-    char pad_dcf8[0x1073c - 0xdcf8];
-    int profileMode;            // 1073c
-    char pad_10740[0x11410 - 0x10740];
-    tagDAGGRAPH *graph;         // 11410
-    Tuple *blockHead;           // 11414
-    Tuple *blockTail;           // 11418
-    Tuple *schedTail;           // 1141c
-    char pad_11420[0x11450 - 0x11420];
-    int preSchedule;            // 11450
-};
-__declspec(thread) SchedTls tls_0;
-
 typedef void (__fastcall *DagWalkFn)(tagDAGNODE *);
 typedef void (__fastcall *DagDepFn)(tagDAGNODE *, tagDAGNODE *, tagDAGEDGE *, unsigned);
 
@@ -111,7 +88,7 @@ extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 // Neither parameter is read, so nothing is passed for the second one of Schedule.
 __declspec(noinline) int __fastcall SchmdFuncNeedSchedule(tagFUNC *func, int flag)
 {
-    return tls_0.profileMode != 1;
+    return tlsContext.profileMode != 1;
 }
 
 // Neither callback is read, so Schedule does not load them.
@@ -127,8 +104,8 @@ __declspec(noinline) tagDAGGRAPH *__fastcall DagCreateGraph(DagWalkFn walk, DagD
     g->pool = 8;
     g->nodeSize = 0x44;
     g->edgeSize = 0x18;
-    tls_0.field_da50 = 0;
-    tls_0.field_da54 = 0;
+    ((int &)tlsContext.nodeFn) = 0;
+    ((int &)tlsContext.edgeFn) = 0;
     return g;
 }
 
@@ -223,16 +200,16 @@ __declspec(noinline) Tuple *__fastcall SchBlockTail(Tuple *start)
         last = t;
         steps++;
     }
-    if (tls_0.preSchedule && last)
+    if (tlsContext.beforeRegalloc && last)
         return SchmdBlockTailForPreSched(first, last);
     return last;
 }
 
 // The thread state through a pointer that is known to be good. Schedule tests the block's head and tail this way just
 // after it stored them: c2 then forwards the stored register into the compare too late to fold it (cmp ebx, ebx).
-static __forceinline SchedTls *SchState()
+static __forceinline CContext *SchState()
 {
-    SchedTls *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -243,44 +220,44 @@ void __fastcall Schedule(tagFUNC *func, int flag)
     if (!SchmdFuncNeedSchedule(func, flag))
         return;
 
-    tls_0.preSchedule = 0;
-    tls_0.graph = DagCreateGraph(0, 0);      // what is passed cannot be seen: neither argument is loaded
+    tlsContext.beforeRegalloc = 0;
+    tlsContext.tls_11410 = DagCreateGraph(0, 0);      // what is passed cannot be seen: neither argument is loaded
     SchmdInitialize(func);
     SchmdAdjustProEpi(func);
 
     Tuple *t;
     for (t = func->blocks->first->first;; t = t->next) {
-        tls_0.schedTail = t;
+        tlsContext.scheduledTail = t;
         if (t->opcode == 0x595)
             break;
     }
 
     Tuple *cur = t->next;
     while (cur->opcode != 0x593) {
-        tls_0.blockHead = cur;
+        tlsContext.blockHead = cur;
         if (SchState()->blockHead != cur) {
-            tls_0.schedTail->next = cur;
-            cur->prev = tls_0.schedTail;
-            tls_0.schedTail = tls_0.blockHead->prev;
+            tlsContext.scheduledTail->next = cur;
+            cur->prev = tlsContext.scheduledTail;
+            tlsContext.scheduledTail = tlsContext.blockHead->prev;
         }
-        tls_0.blockTail = SchBlockTail(tls_0.blockHead);
+        tlsContext.blockTail = SchBlockTail(tlsContext.blockHead);
         if (!SchState()->blockTail) {
-            cur = tls_0.blockHead;
+            cur = tlsContext.blockHead;
             continue;
         }
-        Tuple *nextBlock = tls_0.blockTail->next;
-        if (SchNeedSchedule(tls_0.blockHead, tls_0.blockTail)) {
-            DagInitializeGraph(tls_0.graph, 1);
-            Tuple *prevTail = tls_0.schedTail;
-            DagBuildGraph(tls_0.graph, tls_0.blockHead, tls_0.blockTail);
-            SchComputeStaticPriority(tls_0.graph);
-            SchSchedGraph(tls_0.graph);
+        Tuple *nextBlock = tlsContext.blockTail->next;
+        if (SchNeedSchedule(tlsContext.blockHead, tlsContext.blockTail)) {
+            DagInitializeGraph(tlsContext.tls_11410, 1);
+            Tuple *prevTail = tlsContext.scheduledTail;
+            DagBuildGraph(tlsContext.tls_11410, tlsContext.blockHead, tlsContext.blockTail);
+            SchComputeStaticPriority(tlsContext.tls_11410);
+            SchSchedGraph(tlsContext.tls_11410);
 
             // The instructions have moved: give each one a line that does not run backwards.
             int firstTuple = 1;
-            tls_0.schedTail->next = 0;
+            tlsContext.scheduledTail->next = 0;
             for (Tuple *p = prevTail->next; p; p = p->next) {
-                unsigned long line = p->line + tls_0.func->firstLine;
+                unsigned long line = p->line + tlsContext.func->firstLine;
                 tagLINERANGE *range = LinVirtualToLineRange(line);
                 if (range && range->firstLine - range->firstVirtual + line == 0xfeefee)
                     continue;
@@ -305,15 +282,15 @@ void __fastcall Schedule(tagFUNC *func, int flag)
                 }
             }
         } else {
-            tls_0.schedTail->next = tls_0.blockHead;
-            tls_0.blockHead->prev = tls_0.schedTail;
-            tls_0.schedTail = tls_0.blockTail;
+            tlsContext.scheduledTail->next = tlsContext.blockHead;
+            tlsContext.blockHead->prev = tlsContext.scheduledTail;
+            tlsContext.scheduledTail = tlsContext.blockTail;
         }
         cur = nextBlock;
     }
 
-    tls_0.schedTail->next = cur;
-    cur->prev = tls_0.schedTail;
+    tlsContext.scheduledTail->next = cur;
+    cur->prev = tlsContext.scheduledTail;
     SchmdRestoreProEpi(func);
     freemem(MEMPOOL_SCHED);
 }

@@ -3,6 +3,7 @@
 // of the functions that were inlined.
 // The bodies of callees below are here because the whole-program link has seen the real ones: it leaves out arguments
 // that they do not read, and keeps values in the registers that they leave alone.
+#include "context.h"
 struct tagMOD;
 struct InlinedFrame;
 class Tuple;
@@ -141,10 +142,6 @@ struct BeSymEntry {
 struct BeSymMap {
     BeSymEntry *buckets[0x400];
 };
-extern __declspec(thread) BeSymMap tls_858;
-extern __declspec(thread) tagLINERANGE *tls_1153c;  // the first range
-extern __declspec(thread) tagLINERANGE *tls_11540;  // the range found last
-extern __declspec(thread) unsigned long tls_11548;  // the last virtual line
 
 char *getmem(unsigned pool, unsigned size);
 extern "C" __declspec(dllimport) char *__cdecl strstr(const char *text, const char *pattern);
@@ -153,7 +150,7 @@ __forceinline void *operator new(unsigned size, int pool) { return getmem(pool, 
 // (0x1005fc70, p2symtab)
 __declspec(noinline) tagSYM *SSGetBESym(tagSYMBOL *sym)
 {
-    BeSymMap *map = &tls_858;
+    BeSymMap *map = &(*(BeSymMap *)tlsContext.symbolMap);
     __assume(map != 0);
     BeSymEntry *entry = map->buckets[sym->hash & 0x3ff];
     while (entry && entry->sym != sym)
@@ -164,16 +161,16 @@ __declspec(noinline) tagSYM *SSGetBESym(tagSYMBOL *sym)
 // (0x100c0220, vlines)
 __declspec(noinline) tagLINERANGE *LinVirtualToLineRange(unsigned long line)
 {
-    if (!line || line > tls_11548)
+    if (!line || line > tlsContext.highestVirtualLine)
         return 0;
-    tagLINERANGE *range = tls_11540 ? tls_11540 : tls_1153c;
+    tagLINERANGE *range = tlsContext.lastRange ? tlsContext.lastRange : tlsContext.firstRange;
     while (line < range->start || line > range->end) {
         if (line < range->start)
             range = range->prev;
         else if (line > range->end)
             range = range->next;
     }
-    tls_11540 = range;
+    tlsContext.lastRange = range;
     return range;
 }
 

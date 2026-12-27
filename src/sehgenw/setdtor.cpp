@@ -1,5 +1,6 @@
 // build: ltcg
 // Sets the flag that says whether an object has to be destroyed when an exception is thrown.
+#include "context.h"
 class TupleType {
 public:
     unsigned bits;
@@ -40,12 +41,7 @@ struct TryNest {
     TryNest *previous;
     Tuple *start;       // 0x04
 };
-// The thread's block from its start: a build linked by itself needs the variable at its place in it.
-struct ThreadState {
-    char field_0[0x1299c];
-    TryNest *tryNest;   // 0x1299c
-};
-__declspec(thread) ThreadState tls_0;
+
 extern TupleType g_103fa150;
 extern TupleType g_103fa15c;
 
@@ -62,7 +58,7 @@ __declspec(noinline) Tuple *Tuple::FindNextInstr(Tuple *t)
 // code, but it keeps each read a value of its own: the original loads the pointer again after the test.
 static __forceinline TryNest *CurrentTry()
 {
-    auto &nest = tls_0.tryNest;
+    auto &nest = tlsContext.tryNest;
     __assume(&nest != 0);
     return nest;
 }

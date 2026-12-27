@@ -1,12 +1,10 @@
 // Removing a comparison whose result is known, together with the branch or the setter that reads it.
 #include "flowblocks.h"
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(sym)
 CHECKED_READ(label)
-
-extern __declspec(thread) int tls_1073c;        // nonzero while a profile is being applied
-extern __declspec(thread) Tuple *tls_de40;      // where the pass goes on
 
 void GoptRemove(Tuple *t);
 void GoptDeleteFlowArc(tagBLOCK *from, tagBLOCK *to, tagFUNC *func, int flag);
@@ -52,15 +50,15 @@ static __forceinline tagBLOCK *LabelBlock(Tuple *t)
 Tuple *GoptRemoveRedundantCmp(Tuple *cmp, Tuple *user, Tuple *setter, tagBLOCK *block, tagFUNC *func, int taken)
 {
     if (user->kind == 0x11) {
-        if (tls_1073c)
+        if (tlsContext.profileMode)
             PogoTupCondToUncondBranch(user, taken);
         Tuple::RemoveFromCondSetterList(user, cmp);
         GoptRemove(cmp);
         tagBLOCK *dead;
         if (!taken) {
             dead = LabelBlock(user);
-            if (tls_de40 == user)
-                tls_de40 = user->next;
+            if (tlsContext.nextTuple == user)
+                tlsContext.nextTuple = user->next;
             GoptRemove(user);
         } else {
             dead = block->next;
@@ -88,6 +86,6 @@ Tuple *GoptRemoveRedundantCmp(Tuple *cmp, Tuple *user, Tuple *setter, tagBLOCK *
     }
     GoptRemove(cmp);
     GoptRemove(user);
-    tls_de40 = copy->next;
+    tlsContext.nextTuple = copy->next;
     return copy;
 }

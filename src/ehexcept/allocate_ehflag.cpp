@@ -1,4 +1,5 @@
 // Finds a free bit in the flag variables that tell which objects need their destructor, and makes a new variable when all are used.
+#include "context.h"
 enum tagMEMPOOL { POOL_0, POOL_SYMBOLS = 0x12 };
 struct tagSYM;
 struct tagSYMBOL;
@@ -102,17 +103,6 @@ struct EHFLAG {
     tagSYM *sym;
     unsigned long mask;
 };
-struct TLSSTATE {
-    char field_0[0xdb0c];
-    Tuple *insert;
-    char field_db10[0x10];
-    tagSYM *flag_sym;
-    char field_db24[0x20];
-    EHFLAG *flags;
-    char field_db48[0x17c];
-    tagFUNC *func;
-};
-extern __declspec(thread) TLSSTATE tls_8;
 
 #include "accessors.h"
 extern TupleType g_103fa54c;
@@ -120,26 +110,26 @@ char *getmem(unsigned pool, unsigned size);
 tagSYMBOL *newname(unsigned, long, unsigned short, tagMEMPOOL, int, unsigned long);
 tagSYM *SymMakeUserVar(tagSYMBOL *);
 // @ 0x101931c0 forced 0,3,4,6,7,1,2,5; frame align on; copyprop L11#7 off
-static __forceinline tagSYM *FlagSym(TLSSTATE *state) { return state->flag_sym; }
+static __forceinline tagSYM *FlagSym(CContext *state) { return ((tagSYM *&)state->tls_db28); }
 void allocate_ehflag(unsigned long *mask, tagSYM **sym)
 {
-    EHFLAG *flag = tls_8.flags;
+    EHFLAG *flag = ((EHFLAG *&)tlsContext.ehFlags);
     if (!flag || !(flag->mask << 1)) {
         flag = (EHFLAG *)getmem(POOL_0, sizeof(EHFLAG));
-        flag->next = tls_8.flags;
+        flag->next = ((EHFLAG *&)tlsContext.ehFlags);
         flag->mask = 1;
         flag->sym = SymMakeUserVar(newname(2, 4, 1, POOL_0, 4, 0));
-        tls_8.flag_sym = flag->sym;
-        tagFUNC *func = tls_8.func;
+        ((tagSYM *&)tlsContext.tls_db28) = flag->sym;
+        tagFUNC *func = tlsContext.func;
         if (func->flags & 0x200000 && !(func->low & 0x20)) {
-            FlagSym(&tls_8)->field_a |= 4;
-            tls_8.flag_sym->field_a |= 1;
+            FlagSym(&tlsContext)->field_a |= 4;
+            ((tagSYM *)tlsContext.tls_db28)->field_a |= 1;
         }
-        tls_8.flags = flag;
-        tls_8.insert = Tuple::MakeUnary(0x510, g_103fa54c, Tuple::MakeSym(0x4fc, g_103fa54c, flag->sym),
-                                        Tuple::MakeIntConst(g_103fa54c, 0), Tuple::InsertAfter, tls_8.insert);
-        *(unsigned short *)&tls_8.insert->line = 0;
-        *(unsigned *)&tls_8.insert->dst->block |= 0x2000;
+        ((EHFLAG *&)tlsContext.ehFlags) = flag;
+        tlsContext.ehFlagInits = Tuple::MakeUnary(0x510, g_103fa54c, Tuple::MakeSym(0x4fc, g_103fa54c, flag->sym),
+                                        Tuple::MakeIntConst(g_103fa54c, 0), Tuple::InsertAfter, tlsContext.ehFlagInits);
+        *(unsigned short *)&tlsContext.ehFlagInits->line = 0;
+        *(unsigned *)&tlsContext.ehFlagInits->dst->block |= 0x2000;
     } else
         flag->mask <<= 1;
     *mask = flag->mask;

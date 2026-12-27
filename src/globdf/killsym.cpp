@@ -4,6 +4,7 @@
 //
 // The steps on the sparse bit vectors are the library's (src/bitvect), which the original has in line here. They are
 // templates over the pass (0: kill and live, 1: the same for aliases) only to give the two copies their own counts.
+#include "context.h"
 typedef unsigned __int64 BitWord;
 
 #pragma pack(push, 4)
@@ -43,21 +44,10 @@ struct tagSYM {
 void GdfKillSymList(tagSYM *);
 char *getmem(unsigned pool, unsigned bytes);
 
-// The thread's block.
-struct ThreadBlock {
-    char pad_0[0x450];
-    tagSBV *first[47];                          // 0x450: the free nodes by pool
-    tagSBV *last[47];                           // 0x50c
-    char pad_5c8[0xdd54 - 0x5c8];
-    tagBV *live, *kill, *aliasKill, *aliasLive; // 0xdd54
-    char pad_dd64[0x13000 - 0xdd64];
-};
-__declspec(thread) ThreadBlock tls_0;
-
 // The state is asked for anew at each use, as an accessor would.
-static __forceinline ThreadBlock *State()
+static __forceinline CContext *State()
 {
-    ThreadBlock *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -70,19 +60,19 @@ template <int Pass>
 static __forceinline tagSBV *AllocateNode(tagBV *v)
 {
     int pool = v->pool;
-    tagSBV *node = State()->first[pool];
+    tagSBV *node = State()->firstFreeNode[pool];
     if (node) {
-        State()->first[pool] = node->next;
+        State()->firstFreeNode[pool] = node->next;
     } else {
         node = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
         tagSBV *end = node + 9;
         tagSBV *item = node + 1;
-        State()->first[pool] = item;
+        State()->firstFreeNode[pool] = item;
         while (item < end) {
             item->next = item + 1;
             ++item;
         }
-        State()->last[pool] = end;
+        State()->lastFreeNode[pool] = end;
         end->next = 0;
     }
     node->firstBit = 0;
@@ -104,12 +94,12 @@ static __forceinline void FreeNode(tagBV *v, tagSBV *node)
     else
         v->head = node->next;
     node->next = 0;
-    if (!State()->first[pool]) {
-        State()->first[pool] = node;
-        State()->last[pool] = node;
+    if (!State()->firstFreeNode[pool]) {
+        State()->firstFreeNode[pool] = node;
+        State()->lastFreeNode[pool] = node;
     } else {
-        State()->last[pool]->next = node;
-        State()->last[pool] = node;
+        State()->lastFreeNode[pool]->next = node;
+        State()->lastFreeNode[pool] = node;
     }
 }
 
@@ -174,10 +164,10 @@ void GdfKillSym(tagSYM *sym)
         if (sym->offset > s->offset || sym->offset + sym->size < s->offset + s->size)
             continue;
         unsigned index = s->index;
-        SetBit<0>(tls_0.kill, index);
-        ClearBit<0>(tls_0.live, index);
-        SetBit<1>(tls_0.aliasKill, index);
-        ClearBit<1>(tls_0.aliasLive, index);
+        SetBit<0>(tlsContext.tls_dd58, index);
+        ClearBit<0>(tlsContext.tls_dd54, index);
+        SetBit<1>(tlsContext.aliasKill, index);
+        ClearBit<1>(tlsContext.aliasLive, index);
     }
     if (sym->list && sym->list->opcode == 0x4fe)
         GdfKillSymList(sym);

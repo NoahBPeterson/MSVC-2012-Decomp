@@ -1,4 +1,5 @@
 // Lowers the string intrinsics, the memory comparison and va_start.
+#include "context.h"
 struct tagFUNC;
 struct tagSYM;
 class Tuple;
@@ -58,12 +59,6 @@ struct tagFUNC {
     FunctionTuples *tuples;                        // 0x08
 };
 
-// The thread's state from its byte 8 on.
-struct ThreadState {
-    char field_0[0x123ec];
-    int expandStrings;                             // 0x123f4 of the thread's block
-};
-extern __declspec(thread) ThreadState tls_8;
 extern TupleType g_103fa5bc, g_103fa5cc;
 
 Tuple *MscCompare(tagFUNC *, Tuple *);
@@ -78,9 +73,9 @@ __declspec(noreturn) void __cdecl fatal(int, ...);
 
 static __forceinline int ExpandStrings()
 {
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->expandStrings;
+    return state->managed;
 }
 
 // The operand after this one. The assertion keeps the test and the use apart: each reads the field, as in the original.

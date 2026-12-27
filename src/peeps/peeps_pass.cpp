@@ -1,10 +1,8 @@
 // The late peephole pass over a function's instructions.
 #include "peep_types.h"
+#include "context.h"
 
 CHECKED_READ(line)
-
-extern __declspec(thread) int tls_dcb0;         // the current line
-extern __declspec(thread) int tls_dcbc;         // the same, counted from the function's first
 
 // The switch's value counts (v@1) are chosen after the order of its compares in the original: value 2 * n is the n-th case
 // value in order, 2 * n + 1 the gap after it.
@@ -17,11 +15,11 @@ void Peeps(tagFUNC *func)
     Tuple *next;
     for (Tuple *t = func->blocks->first->first->next; t != last; t = next) {
         next = t->next;
-        tls_dcbc = Read_line(t);
+        tlsContext.line = Read_line(t);
         unsigned short line = Read_line(t);
         Tuple *after = next;
         if (line)
-            tls_dcb0 = line + func->firstLine;
+            tlsContext.sourceLine = line + func->firstLine;
         if (!(t->flags & 1))
             continue;
         switch (t->opcode) {

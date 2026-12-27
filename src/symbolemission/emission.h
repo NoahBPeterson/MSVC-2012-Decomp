@@ -1,3 +1,4 @@
+#include "context.h"
 #pragma once
 struct tagSYMBOL;
 struct tagSYMLIST {
@@ -89,11 +90,6 @@ extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> Eentry_list;
 extern AccessControlled<int, ValidateNoWorkerWrite> BGIEnabled, Ltcg;
 extern AccessControlled<void (__fastcall *)(), ValidateNoWorkerWrite> obj_startcode, obj_stopcode;
 extern AccessControlled<void (__fastcall *)(tagSYMBOL *), ValidateNoWorkerWrite> pob_outputsymbol;
-extern __declspec(thread) tagMOD *tls_850;
-extern __declspec(thread) unsigned tls_854, tls_f70c;
-extern __declspec(thread) tagSYMLIST *tls_3b8;
-extern __declspec(thread) tagFUNC *tls_dccc, *tls_dcd0;
-extern __declspec(thread) int tls_123f4;
 char *getmem(unsigned, unsigned);
 long datalloc(tagSYMBOL *);
 

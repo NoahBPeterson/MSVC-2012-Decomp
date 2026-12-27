@@ -3,6 +3,7 @@
 // converted count (LoptConvertLoopCount) times the count itself, or times its logarithm when the count is a power
 // of two (a product, 0x52e, or a shift, 0x530). The type is unsigned, 8 bytes without the code generation pass and
 // 4 with it.
+#include "context.h"
 enum TyBaseType { TyUnsigned = 2 };
 enum TyFEAlign { TyAlignDefault = 0 };
 
@@ -39,8 +40,6 @@ struct tagLOOP {
 
 enum { KIND_INT_CONST = 7 };
 
-extern __declspec(thread) unsigned char tls_0[0xdf00];   // the thread's block
-
 Tuple *__fastcall LoptConvertLoopCount(tagLOOP *loop, TupleType type, tagFUNC *fn);
 extern TupleType g_103e7904;                            // the type of a constant in a block move
 
@@ -52,7 +51,7 @@ Tuple *__fastcall LoptCalcBlockLength(tagLOOP *loop, __int64 n, tagFUNC *func)
     TupleType type;
     {
         // A second object for the type: the original reads it once more into a register, and its stack slot is free after that.
-        TupleType made(TyUnsigned, *(int *)(tls_0 + 0x123f4) == 0 ? 8 : 4);   // 1 while the code generation pass runs
+        TupleType made(TyUnsigned, tlsContext.managed == 0 ? 8 : 4);   // 1 while the code generation pass runs
         Tuple *count = loop->field_28;
         if (count->kind == KIND_INT_CONST)
             return Tuple::MakeIntConst(made, n * count->value);
@@ -66,8 +65,8 @@ Tuple *__fastcall LoptCalcBlockLength(tagLOOP *loop, __int64 n, tagFUNC *func)
             log++;
         return Tuple::MakeTmpBinary(0x530, type, converted,
                                     Tuple::MakeIntConst(g_103e7904, (__int64)log), Tuple::InsertBefore,
-                                    *(Tuple **)(tls_0 + 0xde54))->dst;     // +0xde54: where a new tuple goes before
+                                    tlsContext.initializerPlace)->dst;     // +0xde54: where a new tuple goes before
     }
     return Tuple::MakeTmpBinary(0x52e, type, converted, Tuple::MakeIntConst(g_103e7904, n),
-                                Tuple::InsertBefore, *(Tuple **)(tls_0 + 0xde54))->dst;
+                                Tuple::InsertBefore, tlsContext.initializerPlace)->dst;
 }

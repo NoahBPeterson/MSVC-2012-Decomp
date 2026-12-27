@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // Numbers the paths through the call graph, so that a counter can tell in which call context it was reached.
+#include "context.h"
 struct tagMOD;
 struct tagSYMBOL;
 struct tagCALLGRAPHNODE;
@@ -81,8 +82,6 @@ extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> PogoPGDName;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> g_103fa200;                    // the root of the call graph
 extern AccessControlled<tagSYMBOL **, ValidateNoWorkerWrite> g_103fa21c;                          // the functions by the number of their symbol
 extern AccessControlled<tagCALLGRAPHCALLSITE *, ValidateNoWorkerWrite> g_103e5f4c;                // the free list
-extern __declspec(thread) tagMOD *tls_850;              // the module at work
-extern __declspec(thread) tagSYMBOL *tls_dd24;          // the function at work
 
 extern "C" unsigned long __cdecl _lrotl(unsigned long, int);
 #pragma intrinsic(_lrotl)
@@ -122,16 +121,16 @@ unsigned long PogoCgBuildPogoSymIdToSsrMap()
     }
     g_103fa21c.value = (tagSYMBOL **)getmem(4, symbols * sizeof(tagSYMBOL *));
     unsigned long found = 0;
-    for (tls_dd24 = Eentry_list; tls_dd24; tls_dd24 = tls_dd24->next) {
-        tagPGDFUNCRECORD *function = PogoLocateFunction(tls_dd24, 0, tls_dd24->module);
+    for (tlsContext.funcSymbol = Eentry_list; tlsContext.funcSymbol; tlsContext.funcSymbol = tlsContext.funcSymbol->next) {
+        tagPGDFUNCRECORD *function = PogoLocateFunction(tlsContext.funcSymbol, 0, tlsContext.funcSymbol->module);
         if (function) {
             unsigned long offset = function->symbol - PogoDbGetSymbolHashPrime();
             tagSYMBOL *other = g_103fa21c.value[offset / sizeof(unsigned long)];
             if (other) {
                 other->node->flags |= NODE_SHARED_NAME;
-                tls_dd24->node->flags |= NODE_SHARED_NAME;
+                tlsContext.funcSymbol->node->flags |= NODE_SHARED_NAME;
             }
-            g_103fa21c.value[offset / sizeof(unsigned long)] = tls_dd24;
+            g_103fa21c.value[offset / sizeof(unsigned long)] = tlsContext.funcSymbol;
             found++;
         }
         PogoDbCloseFunction();
@@ -208,7 +207,7 @@ void PogoCgEnumCallGraphPaths()
     if (PogoMasterFlag == PROFILE_INSTRUMENT) {
         PogoDbWriteModuleChecksum(checksum);
     } else if (PogoDbReadModuleChecksum() != checksum) {
-        tls_850 = ModListHead;
+        tlsContext.module = ModListHead;
         fatal(0x133, (unsigned short *)PogoPGDName);
     }
 }

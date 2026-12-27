@@ -2,6 +2,7 @@
 // CleanSsaMdSubstConst relies on what the whole-program link knows of its callees: Tuple::set_ssa_DefNo leaves ecx alone,
 // and MdmCanReplaceImmedWithReg and PpSsaMdSubstWorthIt do not read their last argument. set_ssa_DefNo is the real body
 // (tupleGetSet/operands.cpp); the other two are short stand-ins that read what the real ones read first.
+#include "context.h"
 struct tagBLOCK;
 struct tagSYM { char field_0[0x14]; };
 enum tagMEMPOOL { MEMPOOL_0 };
@@ -26,17 +27,6 @@ public:
     static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
 };
 
-// The state of the thread; its start is where the link of this file puts it.
-struct ThreadState {
-    char field_30[0x113f4 - 0x30];
-    tagSYM *registers;              // 0x113f4
-    char field_113f8[0x11cd0 - 0x113f8];
-    Tuple **def_tuples;             // 0x11cd0: by definition number
-    char field_11cd4[0x123e8 - 0x11cd4];
-    unsigned *def_values;           // 0x123e8: by definition number
-};
-extern __declspec(thread) ThreadState tls_30;
-
 int CleanSsaProveDef1EqLeaf(unsigned def1, unsigned type, unsigned def2, Tuple *leaf);
 void PpSsaTupReplaceSrc(Tuple *t, Tuple *old, Tuple *with);
 
@@ -51,7 +41,7 @@ __declspec(noinline) int MdmCanReplaceImmedWithReg(Tuple *t, Tuple *imm, tagSYM 
     if (op == 0 || op >= 0x4f5 || (imm->field_1c & 0x80))
         return 0;
     if (op == 0x2c0)
-        return t->dst->kind != 1 || t->dst->reg != tls_30.registers + 25;
+        return t->dst->kind != 1 || t->dst->reg != tlsContext.registers + 25;
     return 1;
 }
 
@@ -74,9 +64,9 @@ int CleanSsaMdSubstConst(Tuple *t, tagBLOCK *, Tuple *src, unsigned *defs)
         if (def == 0xffffffff || def == 0)
             continue;
         unsigned short type = (unsigned short)src->type & 0xfff;
-        if (!CleanSsaProveDef1EqLeaf(tls_30.def_values[def], type, def, src))
+        if (!CleanSsaProveDef1EqLeaf(tlsContext.setOf[def], type, def, src))
             continue;
-        Tuple *reg = tls_30.def_tuples[def];
+        Tuple *reg = tlsContext.tls_11cd0[def];
         if (MdmCanReplaceImmedWithReg(t, src, (tagSYM *)reg) && PpSsaMdSubstWorthIt(t, src)) {
             Tuple *copy = Tuple::Copy(reg, MEMPOOL_0);
             copy->field_14 &= ~3;

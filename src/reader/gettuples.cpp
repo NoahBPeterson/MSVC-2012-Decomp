@@ -8,6 +8,7 @@
 #include <unordered_map>
 #include <vector>
 #include "pool.h"
+#include "context.h"
 extern "C" void *__cdecl memset(void *, int, unsigned);
 #pragma intrinsic(memset)
 extern "C" void _ReadWriteBarrier();
@@ -386,56 +387,17 @@ struct MEMALLO {
     static pool *__fastcall GetPool();
 };
 class ILReader;
-struct ReaderState {                                    // offsets and names count from the start of the thread's block
-    MEMALLO memory;                                     // 0x08
-    char field_3b4[0x6fc - 0x3b4];
-    Tuple *freeTuples[0x55];                            // 0x6fc, by size
-    tagMOD *module;                                     // 0x850
-    char field_854[0xdcb0 - 0x854];
-    int field_dcb0;                                     // 0xdcb0
-    char field_dcb4[0xdcbc - 0xdcb4];
-    int line;                                           // 0xdcbc
-    char field_dcc0[0xdce0 - 0xdcc0];
-    int field_dce0;                                     // 0xdce0
-    char field_dce4[0x1073c - 0xdce4];
-    int profiling;                                      // 0x1073c
-    char field_10740[0x108bc - 0x10740];
-    Scope *scope;                                       // 0x108bc
-    int statementScope;                                 // 0x108c0
-    unsigned long blockSize;                            // 0x108c4
-    Tuple *endLabel;                                    // 0x108c8, of the function
-    bool endLabelUsed;                                  // 0x108cc
-    char field_108cd[3];
-    Tuple *exceptParent, *exceptTail;                   // 0x108d0
-    int field_108d8;
-    ILReader *reader;                                   // 0x108dc
-    tagNODE *node;                                      // 0x108e0
-    int constructorOffset;                              // 0x108e4
-    tagTUPSTACK *freeStacks;                            // 0x108e8
-    casenode_st *cases;                                 // 0x108ec
-    char field_108f0[0x1154c - 0x108f0];
-    unsigned short *fileName;                           // 0x1154c
-    int field_11550;                                    // 0x11550
-    char field_11554[0x123f4 - 0x11554];
-    int managed;                                        // 0x123f4
-};
 // Two accessors in line, one for the block and one for the state in it: they bring the function over 10,000 tuples when
 // ComputeAddressTaken (0x1010be60) counts them, and it then calls the function too big. Under a profile c2 keeps only the
 // address of the thread's slot from there on and loads the block again at each use, as the original does. With one
 // accessor the count is about 8,500, and the block's address stays in a register.
-struct ThreadBlock { ReaderState state; };
 // The thread's block of variables; it starts at 8. Defined here because the comparison counts from the start.
-struct ThreadArea {
-    int start[2];
-    ThreadBlock block;
-};
-__declspec(thread) ThreadArea tls_0;
-static __forceinline ThreadBlock *Block() { ThreadBlock *block = &tls_0.block; __assume(block != 0); return block; }
-static __forceinline ReaderState *State() { ThreadBlock *block = Block(); __assume(block != 0); ReaderState *state = &block->state; __assume(state != 0); return state; }
+
+static __forceinline CContext *Block() { CContext *block = &tlsContext; __assume(block != 0); return block; }
+static __forceinline CContext *State() { CContext *block = Block(); __assume(block != 0); CContext *state = block; __assume(state != 0); return state; }
 // The module at work. The original reads it straight from the block in the helpers for types, and through State()
 // in the cases themselves.
-static __forceinline tagMOD *Module() { return tls_0.block.state.module; }
-
+static __forceinline tagMOD *Module() { return tlsContext.module; }
 
 class ValidateNoWorkerWrite {};
 template<class T, class V> class AccessControlled {
@@ -528,7 +490,7 @@ static __forceinline void OrphanAll12(const void *container) { g_103fc850(contai
 template <unsigned Size>
 static __forceinline char *GetMem28()
 {
-    pool_header *h = &State()->memory.pools[28];
+    pool_header *h = &((MEMALLO *)State()->pools)->pools[28];
     if (Size <= h->spareLeft) {
         char *p = h->spare;
         h->spare = p + Size;
@@ -1243,7 +1205,7 @@ __declspec(noinline) tagRICHTYPE *TypeSystem::GetType(tagMOD *module, unsigned i
 // The module, read again: the original does not keep it from the test for rich types.
 static __forceinline tagMOD *ModuleAgain()
 {
-    tagMOD *&module = tls_0.block.state.module;
+    tagMOD *&module = tlsContext.module;
     __assume(&module != 0);
     return module;
 }
@@ -1438,8 +1400,8 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
 
     for (;;) {
         tagNODE *node = State()->reader->Next();
-        State()->node = node;
-        if (((State()->field_dce0 && node->op == P1_ARGUMENT) || (Expdat_nodeattrib[node->op] & NEEDS_POSTLIST))
+        State()->tls_108e0 = node;
+        if (((State()->uninitChecks && node->op == P1_ARGUMENT) || (Expdat_nodeattrib[node->op] & NEEDS_POSTLIST))
             && stack && stack->postlist && node->op != P1_CALL_BD && node->op != P1_CALL)
             RdrEmitPostList(&stack, node);
 
@@ -1535,7 +1497,7 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
             RdrOpName(&stack, node, func);
             RdrExtract(stack, node->type, node->size, node->flags, node->align);
             if (node->type.IsBlock())
-                State()->blockSize = node->size;
+                State()->tls_108c4 = node->size;
             if (Module()->hasRichTypes) {
                 Tuple *t = stack->tail;
                 if (t->kind == KIND_SYM && (SymOf(t)->field_9 & 1)) {
@@ -1637,7 +1599,7 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
                     Op(made)->dst->operandFlags |= 0x200;
             }
             if (node->type.IsBlock())
-                State()->blockSize = node->size;
+                State()->tls_108c4 = node->size;
             SetRichType(stack, node);
             if (WpaBUPass && node->op == P1_EXTRACT)
                 RecordUnsafeCast(func, node);
@@ -1682,16 +1644,16 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
             Tuple *label = node->sym->label;
             if (!label)
                 label = Tuple::MakeLabel(node->sym);
-            if (State()->exceptParent) {
+            if (State()->listStart) {
                 label->flags |= 2;
-                if (!State()->exceptTail) {
-                    State()->exceptTail = label;
-                    Tuple *first = State()->exceptTail;
-                    Op(State()->exceptParent)->list = first;
+                if (!State()->listEnd) {
+                    State()->listEnd = label;
+                    Tuple *first = State()->listEnd;
+                    Op(State()->listStart)->list = first;
                 } else {
-                    State()->exceptTail->next = label;
-                    label->prev = State()->exceptTail;
-                    State()->exceptTail = label;
+                    State()->listEnd->next = label;
+                    label->prev = State()->listEnd;
+                    State()->listEnd = label;
                 }
             } else {
                 Push(&stack, label);
@@ -1772,7 +1734,7 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
             code->prev = 0;
             unsigned short endLine = State()->line;
             State()->line = line;
-            if (State()->profiling)
+            if (State()->profileMode)
                 stack->tail = PogoSwMakeSwitch(State()->cases, code, stack->tail);
             else
                 stack->tail = SwGenSwitch(State()->cases, stack->tail);
@@ -1834,7 +1796,7 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
             break;
         case P1_EXIT:
             PushNew(&stack, MakeExit(func));
-            if (State()->endLabelUsed) {
+            if (State()->exitUsed) {
                 Tuple::InsertBefore(stack->tail, State()->endLabel);
             } else {
                 Tuple::Free(State()->endLabel);
@@ -2090,7 +2052,7 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
                 AppendValueForCaller(&stack, node, tuple);
                 if (tuple->kind == KIND_INTCONST && ValueOf(tuple) == 0) {
                     stack->tail = Tuple::MakeBranch(0x54e, 0, State()->endLabel, 0, 0, Tuple::InsertListAfter, stack->tail);
-                    State()->endLabelUsed = true;
+                    State()->exitUsed = true;
                 }
             }
             for (tagILTREE *tree = node->tree->parent; tree; tree = tree->parent) {
@@ -2113,10 +2075,10 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
         case P1_FILE: {
             tagSYMBOL *file = node->sym;
             State()->fileName = file->name;
-            State()->field_11550 = file->field_c;
+            State()->tls_11550 = file->field_c;
             if (wcslen((const wchar_t *)State()->fileName) >= 0x104)
                 assert(VLINES_C, 0x74);
-            State()->field_dcb0 = 0;
+            State()->sourceLine = 0;
             State()->line = 0;
             break;
         }
@@ -2131,9 +2093,9 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
             if (!stack)
                 continue;
             // the statement is complete: its tuples go behind `cur`
-            if (State()->statementScope && emitPragma) {
+            if (State()->tls_108c0 && emitPragma) {
                 PragmaTuple *t = (PragmaTuple *)Tuple::MakePragma(0x598);
-                t->scope = State()->statementScope;
+                t->scope = (int)State()->tls_108c0;
                 t->field_24 = 1;
                 Tuple::InsertListAfter(cur, t, 0);
                 cur = t;
@@ -2152,13 +2114,13 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
             }
             stack->postlist = 0;
             Drop(&stack);
-            if (State()->statementScope && emitPragma) {
+            if (State()->tls_108c0 && emitPragma) {
                 PragmaTuple *t = (PragmaTuple *)Tuple::MakePragma(0x599);
-                t->scope = State()->statementScope;
+                t->scope = (int)State()->tls_108c0;
                 t->field_24 = 1;
                 Tuple::InsertListAfter(cur, t, 0);
                 cur = t;
-                tls_0.block.state.statementScope = 0;
+                tlsContext.tls_108c0 = 0;
             }
         } else if (done) {
             break;

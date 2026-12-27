@@ -2,6 +2,7 @@
 // Encodes one instruction of the managed code generator: opcode bytes, then the operand that its form asks for.
 #include "accessors.h"
 #include "wvm_opcodes.h"
+#include "context.h"
 
 struct tagSYMBOL;
 struct DATABUF;
@@ -54,20 +55,9 @@ struct tagMOD {
     unsigned char field_398;
 };
 
-// The compiler's thread state. Defined here, not extern, so that this file's own link leaves it at offset 0.
-struct ThreadState {
-    char field_8[0x848];
-    tagMOD *module;                                 // 0x850
-};
-struct ThreadBlock {
-    char field_0[8];
-    ThreadState state;
-};
-__declspec(thread) ThreadBlock tls_0;
-
 static __forceinline tagMOD *CurrentModule()
 {
-    ThreadState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state->module;
 }

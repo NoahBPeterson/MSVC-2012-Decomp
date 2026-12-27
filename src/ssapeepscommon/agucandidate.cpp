@@ -1,5 +1,6 @@
 #include "tuple.h"
 #include "accessors.h"
+#include "context.h"
 
 struct tagSYM {
     char field_0[8];
@@ -51,22 +52,11 @@ static __forceinline bool HasDefinition(Tuple *operand)
     return true;
 }
 
-struct Options {
+struct tagMOD {
     char field_0[0x398];
     unsigned char flags;
 };
 // The compiler's thread block; the members stand at their offsets.
-struct CompilerState {
-    char field_0[0x848];
-    Options *options;                                   // 0x850 of the block
-};
-struct ThreadState {
-    char field_0[8];
-    CompilerState compiler;                             // 0x8
-    char field_854[0x114cc - 0x854];
-    SsaDefUses *defUses;                                // 0x114cc
-};
-extern __declspec(thread) ThreadState tls_0;
 struct tagBLOCK {
     char field_0[0x1c];
     Tuple *first, *last;
@@ -75,16 +65,16 @@ struct tagBLOCK {
 // Read the active SSA table at each use, as in the source and destination walks.
 static __forceinline SsaDefUses *Uses()
 {
-    SsaDefUses **uses = &tls_0.defUses;
+    SsaDefUses **uses = &tlsContext.uses;
     __assume(uses != 0);
     return *uses;
 }
 
-static __forceinline Options *CurrentOptions()
+static __forceinline tagMOD *CurrentOptions()
 {
-    CompilerState *state = &tls_0.compiler;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->options;
+    return state->module;
 }
 
 // Stepping a local pointer, not indexing, gives the original's base and index registers.
@@ -160,14 +150,14 @@ int PpSsaIsAGUOperationCandidate(Tuple *t)
         if (use->opcode != 0x529)
             return 0;
         if (use->field_2c != t->field_2c) {
-            if (!(tls_0.compiler.options->flags & 0x40))
+            if (!(tlsContext.module->flags & 0x40))
                 return 0;
         } else if (HasOtherUse(use->dst, t)) {
             return 0;
         }
     }
 
-    if (!(tls_0.compiler.options->flags & 0x40)) {
+    if (!(tlsContext.module->flags & 0x40)) {
         tagBLOCK *block = (tagBLOCK *)t->field_2c;
         for (Tuple *p = block->first->next; p != block->last; p = p->next) {
             if (!(p->flags & TUPLE_IS_INSTR))

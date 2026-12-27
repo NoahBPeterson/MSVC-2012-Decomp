@@ -3,6 +3,7 @@
 // The back-end types these functions read are declared here as the code uses them, with
 // 17.00.61030's offsets; the static members keep the compiler's own signatures so the calls
 // carry the original names.
+#include "context.h"
 
 struct tagSYM;
 struct tagSYMBOL;
@@ -97,11 +98,6 @@ struct tagSYMTAB {
     char field_0[0x18];                             // 0x00
     tagSYMTAB *field_18;                            // 0x18
 };
-struct ThreadState {
-    char field_0[0xdcc8];                           // 0x0000
-    tagSYMTAB *field_dcc8;                          // 0xdcc8
-};
-extern __declspec(thread) char tls_0[];
 
 // ---- reader.obj ----
 

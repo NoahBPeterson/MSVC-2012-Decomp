@@ -2,6 +2,7 @@
 // each function needs is declared here.
 // build: ltcg
 #include "tuple.h"
+#include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -111,17 +112,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 extern AccessControlled<CallGraph *, ValidateNoWorkerWrite> CallGraphInstance;
 extern AccessControlled<tagCALLGRAPHCALLSITE *, ValidateNoWorkerWrite> g_103e5f4c;
 
-
-// The thread's state from the offset where this file's own variables start in a whole-program link.
-struct ThreadState {
-    char field_0[0x850 - 0x130];
-    tagMOD *module;                                 // 0x850
-    int field_854;                                  // 0x854
-    char field_858[0xdd24 - 0x858];
-    tagSYMBOL *walked;                              // 0xdd24
-};
-extern __declspec(thread) ThreadState tls_130;
-
 tagSYMBOL *__fastcall symlook(unsigned long key, tagMOD *mod);
 tagCALLGRAPHEDGE *__fastcall CgAddCallEdgeInteral(tagCALLGRAPHNODE *caller, tagSYMBOL *callee, int flag);
 unsigned short __fastcall InterlockedSaturatedAdd16(volatile unsigned short *p, unsigned short amount);
@@ -160,7 +150,7 @@ static __forceinline tagSYMBOL *ResolveWeak(CgWeakRef *ref, tagSYMBOL *sym, tagM
 void __fastcall Seen(tagSYMBOL **symbol);
 void __fastcall NoteWalk()
 {
-    Seen(&tls_130.walked);
+    Seen(&tlsContext.funcSymbol);
 }
 
 // Builds the call graph: one node per entry, its weak references resolved, the
@@ -179,9 +169,9 @@ void __fastcall CgBuildCallGraph()
             node->field_96 = getmem(0x12, 0x20);
         else
             node->field_96 = 0;
-        tls_130.module = node->symbol->module;
-        tagMOD *mod = tls_130.module;
-        tls_130.field_854 = tls_130.module->field_4;
+        tlsContext.module = node->symbol->module;
+        tagMOD *mod = tlsContext.module;
+        ((int &)tlsContext.moduleName) = tlsContext.module->field_4;
         int index = 0;
         for (CgWeakRef *wl = node->weakRefs; wl; wl = wl->next) {
             tagSYMBOL *sym = wl->symbol;
@@ -236,9 +226,9 @@ void __fastcall CgBuildCallGraph()
     if (PogoMasterFlag.value) {
         CGnodes.value = 0;
         tagCALLGRAPHNODE **link = &CGnodes.value;
-        for (tls_130.walked = Eentry_list.value; tls_130.walked; tls_130.walked = tls_130.walked->field_80) {
-            tagCALLGRAPHNODE *n = (tagCALLGRAPHNODE *)tls_130.walked->entry;
-            tls_130.walked->field_8e = 0;
+        for (tlsContext.funcSymbol = Eentry_list.value; tlsContext.funcSymbol; tlsContext.funcSymbol = tlsContext.funcSymbol->field_80) {
+            tagCALLGRAPHNODE *n = (tagCALLGRAPHNODE *)tlsContext.funcSymbol->entry;
+            tlsContext.funcSymbol->field_8e = 0;
             *link = n;
             link = &n->next;
         }

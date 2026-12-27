@@ -2,6 +2,7 @@
 // What the program database keeps of modules and functions: opening the module, a function's record and override, and
 // inlining by the profile's counts.
 #include "probe_info.h"
+#include "context.h"
 
 CHECKED_READ(node)
 
@@ -28,9 +29,6 @@ extern AccessControlled<ProfileSummary *, ValidateNoWorkerWrite> g_103fa244;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoDisableCompletely;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
-extern __declspec(thread) tagMOD *tls_850;
-extern __declspec(thread) int tls_dd08;                 // optimise the function for speed
-extern __declspec(thread) int tls_10740;
 enum { MAX_PATH_LENGTH = 0x104 };
 enum { ERROR_NO_MODULE = 0xd };
 
@@ -59,8 +57,8 @@ void __fastcall PogoModuleInit(tagMOD *module, unsigned short *database)
         PogoCloseDatabase();
         return;
     }
-    tls_10740 = tls_dd08;
-    tls_1073c = PogoMasterFlag.value;
+    tlsContext.pogoSpeed = tlsContext.favorSpeed;
+    tlsContext.profileMode = PogoMasterFlag.value;
     if (!Ltcg.value)
         return;
     const unsigned short *name = module->name;
@@ -80,12 +78,12 @@ void __fastcall PogoOverridePragStat(tagSYMBOL *symbol)
 {
     unsigned short name[MAX_PATH_LENGTH];
     FunctionOverride setting;
-    tagMOD *module = tls_850;
+    tagMOD *module = tlsContext.module;
     if (!PogoDbGenerateModuleName(PogoPGDName.value, module->name, name, MAX_PATH_LENGTH) || !PogoDbSetModule(name))
         return;
     if (PogoDbSetFunction(symbol->name, 0)) {
         if (PogoDbReadFunctionOverride(&setting) && setting.hasSpeed)
-            tls_dd08 = setting.optimizeSpeed;
+            tlsContext.favorSpeed = setting.optimizeSpeed;
         PogoDbCloseFunction();
     }
     PogoDbCloseModule();
@@ -106,7 +104,7 @@ int __fastcall PogoShouldSpeculativeInline(tagCALLGRAPHNODE *node, __int64 count
         return 0;
     if (symbol->field_34 == 4 && (symbol->field_3b & 0x8000) && Read_node(symbol)->bui.get_ipIsNoReturn())
         return 0;
-    if (!InlMightInlineEntry(symbol, caller) || !tls_dd08 || size > 100)
+    if (!InlMightInlineEntry(symbol, caller) || !tlsContext.favorSpeed || size > 100)
         return 0;
     __int64 weight = count * node->field_d3;
     __int64 total = g_103fa244.value->totalCount;
@@ -135,6 +133,6 @@ void __fastcall PogoWriteFunctionInfo(tagFUNC *func, long entryCounter, int fiel
     const char *name = symbol->name;
     int noRefs = Read_node(symbol)->bui.get_ipNoGlobalStateRefs() && !Read_node(symbol)->bui.get_ipRefDerefParamsBv()->head;
     int noMods = Read_node(symbol)->bui.get_ipNoGlobalStateMods() && !Read_node(symbol)->bui.get_ipKillDerefParamsBv()->head;
-    PogoDbWriteFunctionInfo(PogoLineNumber(func, 0), tls_107c0->countCount, tls_107c0->field_32, entryCounter,
+    PogoDbWriteFunctionInfo(PogoLineNumber(func, 0), tlsContext.callsite->countCount, tlsContext.callsite->field_32, entryCounter,
                             name, flags, field_6, node->bit_4, node->bit_5, noMods, noRefs, 0);
 }

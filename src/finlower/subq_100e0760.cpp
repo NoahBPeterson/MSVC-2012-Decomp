@@ -4,6 +4,7 @@
 #include <string.h>
 #include "accessors.h"
 #include <intrin.h>
+#include "context.h"
 #pragma intrinsic(memset, _BitScanForward)
 
 struct tagBLOCK;
@@ -89,17 +90,6 @@ struct tagFUNC {
     unsigned flagsE4;               // 0xe4
 };
 
-struct ThreadState {
-    char field_0[0xdd00];
-    int extendBytes;                // 0xdd00: extend moves of a byte, too
-    char field_dd04[0x113ec - 0xdd04];
-    tagSYM *registers;              // 0x113ec
-};
-struct ThreadBlock {
-    char field_0[8];
-    ThreadState state;              // 0x08
-};
-__declspec(thread) ThreadBlock tls_0;                   // defined here so that the file's own link gives it offset 0
 extern TupleType g_103fa654;                      // a four-byte integer
 extern const TupleType g_103e7370, g_103e736c, g_103e7368;
 
@@ -122,7 +112,7 @@ CHECKED_READ(kind)
 CHECKED_READ(reg)
 
 // The original keeps the pointer to the thread's state here, and reads the kinds below into a register.
-static __forceinline ThreadState *State() { ThreadState *state = &tls_0.state; __assume(state != 0); return state; }
+static __forceinline CContext *State() { CContext *state = &tlsContext; __assume(state != 0); return state; }
 static __forceinline unsigned char KindOf(Tuple *leaf) { unsigned char kind = leaf->kind; __assume(leaf != 0); return kind; }
 // Read again at each use.
 static __forceinline Tuple *NextOf(Tuple *leaf) { __assume(leaf != 0); return leaf->next; }
@@ -135,7 +125,7 @@ static __forceinline int IsRegOrTemporary(unsigned char kind)
 // Whether the upper half of the leaf's register is known to be zero. The state is read before the register's number.
 static __forceinline bool IsZeroExtended(const unsigned char *zeroExtended, Tuple *leaf)
 {
-    ThreadState *state = State();
+    CContext *state = State();
     unsigned long reg = leaf->reg->number;
     return zeroExtended[state->registers[reg].number - 1] != 0;
 }
@@ -344,7 +334,7 @@ void LoFinalRunAtEnd(tagFUNC *func)
                 break;
             if (kind != KIND_MEMORY && !IsRegOrTemporary(kind))
                 break;
-            if (!(t->type.Size() == 2 || t->type.Size() == 1 && State()->extendBytes))
+            if (!(t->type.Size() == 2 || t->type.Size() == 1 && State()->favorSpeed))
                 break;
             if (kind == KIND_MEMORY && src->opcode == 0x504)
                 break;

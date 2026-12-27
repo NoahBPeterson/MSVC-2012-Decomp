@@ -1,7 +1,8 @@
 // The dynamic part of the list scheduler's priorities: raise the ready instructions that can be decoded together in
 // this cycle, or that must be issued on their own.
 #include "tuple.h"      // Tuple
-#include "symtab.h"     // tls_850; tagGLOBALSTATE
+#include "symtab.h"     // tagGLOBALSTATE
+#include "context.h"
 
 struct tagDAGNODE;
 
@@ -44,20 +45,6 @@ struct FuncUnit {
     int avail;                      // 8: cycles until the unit is free
 };
 
-// The target's side of the scheduler, one thread-local record.
-struct SchedTarget {
-    FuncUnit units[5];
-    short issueWidth;               // 0x3c
-    short field_3e;
-    short unitCount;                // 0x40
-};
-
-extern __declspec(thread) PairingHeuristics *tls_1140c;
-extern __declspec(thread) int tls_11450;        // scheduling before register allocation
-extern __declspec(thread) SchedTarget tls_11c00;
-extern __declspec(thread) short tls_11cb0;
-extern __declspec(thread) short tls_11cb2;
-
 void SchAtomPairing(tagDAGNODE *node, unsigned cycle);
 int SchmdTupRequiresSeparaterResource(Tuple *atom);
 int SchmdDagDecoder(tagDAGNODE *node);
@@ -88,26 +75,26 @@ static __forceinline bool FindPartner(tagDAGNODE *node, tagDAGNODE *ready, unsig
 // @ 0x100e5be0 forced 0,2,3,53,4,5,6,22,23,24,25,27,28,29,30,39,40,44,45,47,48,50,42,52,31,32,37,33,36,38,51,34,35,43,41,26,46,49/1,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21
 void __fastcall SchmdComputeDynamicPriority(tagDAGNODE *ready, unsigned cycle)
 {
-    if (tls_850->flags_398 & 0x40) {
+    if (((tagGLOBALSTATE *)tlsContext.module)->flags_398 & 0x40) {
         SchAtomPairing(ready, cycle);
         return;
     }
     if (!ready || !ready->nextReady)
         return;
-    if (!tls_11450 && tls_1140c->field_8 < 0)
+    if (!tlsContext.beforeRegalloc && tlsContext.tls_1140c->field_8 < 0)
         return;
 
-    if (tls_11450) {
-        if (tls_11cb0 + tls_11cb2 >= 8 && ready->priority != 0) {
+    if (tlsContext.beforeRegalloc) {
+        if (tlsContext.tls_11cb0 + tlsContext.tls_11cb2 >= 8 && ready->priority != 0) {
             for (tagDAGNODE *node = ready; node; node = node->nextReady) {
                 if (node->atom) {
                     node->priority = 0;
                     node->position = cycle;
                 }
             }
-            for (int i = 0; i < tls_11c00.unitCount; ++i)
-                tls_11c00.units[i].avail = 0;
-        } else if (ready->priority == 0 && tls_11cb0 + 2 < 8) {
+            for (int i = 0; i < tlsContext.unitCount; ++i)
+                ((FuncUnit *)tlsContext.functionalUnits)[i].avail = 0;
+        } else if (ready->priority == 0 && tlsContext.tls_11cb0 + 2 < 8) {
             for (tagDAGNODE *node = ready; node; node = node->nextReady) {
                 if (node->atom)
                     node->priority = node->heuristic;
@@ -134,8 +121,8 @@ void __fastcall SchmdComputeDynamicPriority(tagDAGNODE *ready, unsigned cycle)
         int decoder = SchmdDagDecoder(node);
         int otherDecoder = SchmdDagDecoder(other);
         if ((decoder != 3 && otherDecoder != 3) || (decoder == 3 && otherDecoder == 3)) {
-            node->priority = heuristic + HeurVal(1, tls_1140c->field_8);
-            other->priority = other->heuristic + HeurVal(1, tls_1140c->field_8);
+            node->priority = heuristic + HeurVal(1, tlsContext.tls_1140c->field_8);
+            other->priority = other->heuristic + HeurVal(1, tlsContext.tls_1140c->field_8);
         }
     }
 }

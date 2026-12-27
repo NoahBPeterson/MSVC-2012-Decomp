@@ -1,4 +1,5 @@
 // Warns about paths that end a function without a return value.
+#include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -107,16 +108,12 @@ tagSYM *EntryHasReturnUDT(Tuple *);
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Wrn4715;
-extern __declspec(thread) unsigned long tls_dc50;
-extern __declspec(thread) int tls_dd34;
-extern __declspec(thread) int tls_dd0c;
-extern __declspec(thread) int tls_123f4;
 // @ 0x10070cc0 forced 0,1,2,4,5,22,23,6,10,12,13,11,14,16,19,20,17,21,15,18/3,7,8,9
 void WrnReturn(tagFUNC *func)
 {
     if ((func->flags_e8 & 1) || !(func->graph->last->flags & 1))
         return;
-    tagBV *visited = FbvInit(BvAllocPbv((tagMEMPOOL)9), (tagMEMPOOL)9, tls_dc50);
+    tagBV *visited = FbvInit(BvAllocPbv((tagMEMPOOL)9), (tagMEMPOOL)9, ((unsigned long &)tlsContext.blockCount));
     int returns = WrnMarkReturnBlocks(func, visited);
     tagBLOCK *last = func->graph->last;
     unsigned ends = last->flags & 0x11;
@@ -125,15 +122,15 @@ void WrnReturn(tagFUNC *func)
         WrnReturnEmitWarning(func, 0x2cd);
     if (returns && (last->flags & 0x1000))
         return;
-    if (tls_dd34) {
-        if ((last->flags & 1) && !tls_123f4)
+    if (tlsContext.tls_dd34) {
+        if ((last->flags & 1) && !tlsContext.managed)
             WrnInjectReturn0(func, last, returns, visited);
         return;
     }
     unsigned kind = func->symbol->bits & 0x1f;
     __assume(kind <= 0x1f);
-    if ((unsigned char)kind == 7 || tls_dd0c) {
-        if (!tls_123f4 || !EntryHasReturnUDT(Tuple::FindNext(func->graph->first->marker, 0x17)))
+    if ((unsigned char)kind == 7 || tlsContext.defaultInt) {
+        if (!tlsContext.managed || !EntryHasReturnUDT(Tuple::FindNext(func->graph->first->marker, 0x17)))
             return;
     }
     if (!Wrn4715.value && returns)

@@ -1,4 +1,5 @@
 // The start of a function: clears what Pogo keeps for it, and finds its profile.
+#include "context.h"
 struct tagSYMBOL;
 #pragma pack(push, 1)
 struct tagMOD {
@@ -57,57 +58,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> PogoUsingSweepDataOrPGCSpace
 extern AccessControlled<int, ValidateNoWorkerWrite> WpaBUPass;
 extern AccessControlled<int, ValidateNoWorkerWrite> WpaTDPass;
 
-struct ThreadBlock {
-    char field_0[0x850];
-    tagMOD *module;                                     // 0x850
-    char field_854[0xdd08 - 0x854];
-    int optimizeSpeed;                                  // 0xdd08
-    char field_dd0c[0x1073c - 0xdd0c];
-    int mode;                                           // 0x1073c: PogoMasterFlag, or 0 for a function Pogo leaves alone
-    int field_10740;
-    int field_10744;
-    int field_10748;
-    int field_1074c;
-    int field_10750;
-    int field_10754;
-    int field_10758;
-    int field_1075c;
-    int usingSweepData;                                 // 0x10760
-    int field_10764;
-    int field_10768[2];
-    int field_10770;
-    int field_10774;
-    int field_10778;
-    int field_1077c;
-    tagPOGOCALLSITE ownSite;                            // 0x10780: the call site of functions that are not inlined
-    int field_107bc;
-    tagPOGOCALLSITE *callsite;                          // 0x107c0
-    int field_107c4;
-    int field_107c8;
-    int field_107cc;
-    int field_107d0;
-    int field_107d4;
-    int field_107d8;
-    int linkOrder;                                      // 0x107dc
-    int field_107e0;
-    int field_107e4;
-    int field_107e8;
-    int field_107ec;
-    int field_107f0;
-    int field_107f4;
-    int field_107f8;
-    int field_107fc;
-    int field_10800;
-    int field_10804;
-    int notProfiled;                                    // 0x10808
-    int field_1080c;
-    int field_10810;
-    PGDFunctionHeader *profile;                         // 0x10814
-    char field_10818[0x108b4 - 0x10818];
-    int field_108b4;
-};
-extern __declspec(thread) ThreadBlock tls_0;
-
 char *und_name_aux(tagSYMBOL *, int, int);
 int __cdecl PogoWriteLog(const char *, ...);
 int __cdecl PogoPrint(int, const char *, ...);
@@ -125,40 +75,40 @@ static __forceinline void LogCompiling(const char *undecorated, const char *name
 // @ 0x10203ec0 exact
 void PogoFunctionInit(tagSYMBOL *symbol)
 {
-    tls_0.callsite = &tls_0.ownSite;
-    tls_0.callsite->field_0 = 0;
-    tls_0.callsite->field_4 = 0;
-    tls_0.callsite->field_10 = 0;
-    tls_0.callsite->flags_38 &= ~2;
-    tls_0.field_10778 = 0;
-    tls_0.field_1077c = 0;
-    tls_0.field_1080c = 0;
-    tls_0.field_10748 = 0;
-    tls_0.field_107ec = 0;
-    tls_0.field_107c8 = 0;
-    tls_0.field_10744 = 0;
-    tls_0.field_107fc = 0;
-    tls_0.field_1074c = 0;
-    tls_0.field_107cc = 0;
-    tls_0.field_107d0 = 0;
-    tls_0.field_107d4 = 0;
-    tls_0.field_10750 = 0;
-    tls_0.usingSweepData = PogoUsingSweepDataOrPGCSpaceOverflowed.value;
-    tls_0.field_10764 = 0;
-    tls_0.field_107e0 = 0;
-    tls_0.field_1075c = 0;
-    tls_0.field_107e4 = 0;
-    tls_0.field_10800 = 0;
-    tls_0.field_10758 = 0;
-    tls_0.field_10754 = 0;
-    tls_0.field_10810 = 0;
-    tls_0.field_107f0 = 0;
-    tls_0.field_108b4 = 0;
-    tls_0.field_10770 = 0;
-    tls_0.field_107f4 = 0;
-    tls_0.notProfiled = 0;
-    tls_0.callsite->field_1c = 0;
-    tls_0.callsite->field_20 = 0;
+    tlsContext.callsite = &(*(tagPOGOCALLSITE *)tlsContext.ownSite);
+    tlsContext.callsite->field_0 = 0;
+    tlsContext.callsite->field_4 = 0;
+    tlsContext.callsite->field_10 = 0;
+    tlsContext.callsite->flags_38 &= ~2;
+    tlsContext.tls_10778 = 0;
+    tlsContext.tls_1077c = 0;
+    tlsContext.decorated = 0;
+    tlsContext.tls_10748 = 0;
+    tlsContext.tls_107ec = 0;
+    tlsContext.tls_107c8 = 0;
+    tlsContext.countsOnly = 0;
+    tlsContext.separated = 0;
+    tlsContext.rebuilding = 0;
+    tlsContext.tls_107cc = 0;
+    tlsContext.tls_107d0 = 0;
+    tlsContext.tls_107d4 = 0;
+    tlsContext.tls_10750 = 0;
+    tlsContext.flakyCounts = PogoUsingSweepDataOrPGCSpaceOverflowed.value;
+    tlsContext.tls_10764 = 0;
+    tlsContext.tls_107e0 = 0;
+    tlsContext.tls_1075c = 0;
+    tlsContext.tls_107e4 = 0;
+    tlsContext.zeroTripCounters = 0;
+    tlsContext.tls_10758 = 0;
+    tlsContext.graphChanges = 0;
+    tlsContext.tls_10810 = 0;
+    tlsContext.tls_107f0 = 0;
+    tlsContext.hasSwitches = 0;
+    tlsContext.dummyFlow = 0;
+    tlsContext.splitCall = 0;
+    tlsContext.notProfiled = 0;
+    tlsContext.callsite->field_1c = 0;
+    tlsContext.callsite->field_20 = 0;
     LogCompiling(und_name_aux(symbol, 0, 1), symbol->name, symbol->module);
 
     if (symbol->flags_ae & SYM_NO_POGO) {
@@ -166,36 +116,36 @@ void PogoFunctionInit(tagSYMBOL *symbol)
             PogoPrint(LOG_ALL, "ERR:\t%s was not profiled; Pogo disabled\n", und_name_aux(symbol, 0, 1));
         if (WpaBUPass.value)
             symbol->node->flags_fc |= CGN_NO_DECISIONS;
-        tls_0.mode = 0;
+        tlsContext.profileMode = 0;
         return;
     }
-    tls_0.mode = PogoMasterFlag.value;
-    if (tls_0.mode == 1) {
+    tlsContext.profileMode = PogoMasterFlag.value;
+    if (tlsContext.profileMode == 1) {
         if (Ltcg.value)
-            PogoDbSetLogicalModule(tls_0.module->database);
+            PogoDbSetLogicalModule(tlsContext.module->database);
         PogoDbStartNewFunction();
         return;
     }
     if (!PogoLocateFunction(symbol, 0, symbol->module)) {
         if (Ltcg.value || !(symbol->node->flags_fc & CGN_800)) {
             symbol->node->flags_fc |= CGN_NO_DECISIONS;
-            tls_0.notProfiled = 1;
+            tlsContext.notProfiled = 1;
             PogoPrint(LOG_ALL, "ERR:\t%s was not profiled; Pogo disabled\n", und_name_aux(symbol, 0, 1));
         }
-        tls_0.mode = 0;
+        tlsContext.profileMode = 0;
         return;
     }
     if (!NoCodeGenPass.value) {
         PGDFunctionFlags flags;
-        flags.all = tls_0.profile->flags;
-        tls_0.optimizeSpeed = flags.speed;
+        flags.all = ((PGDFunctionHeader *)tlsContext.tls_10814)->flags;
+        tlsContext.favorSpeed = flags.speed;
     }
-    PogoPrint(LOG_ALL, "OPT:\tOptimizing for %s\n", tls_0.optimizeSpeed ? "Speed" : "Size");
-    tls_0.linkOrder = tls_0.profile->linkOrder;
+    PogoPrint(LOG_ALL, "OPT:\tOptimizing for %s\n", tlsContext.favorSpeed ? "Speed" : "Size");
+    tlsContext.linkOrder = ((PGDFunctionHeader *)tlsContext.tls_10814)->linkOrder;
     if (Ltcg.value && WpaTDPass.value)
-        PogoPrint(LOG_ALL, "OPT:\tLink order %d\n", tls_0.linkOrder);
+        PogoPrint(LOG_ALL, "OPT:\tLink order %d\n", tlsContext.linkOrder);
     if (symbol->flags_ae & SYM_NOT_PROBED) {
         PogoPrint(LOG_ALL, "WRN:\t%s was not probed; Pogo disabled\n", und_name_aux(symbol, 0, 1));
-        tls_0.mode = 0;
+        tlsContext.profileMode = 0;
     }
 }

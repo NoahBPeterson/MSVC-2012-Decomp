@@ -25,5 +25,5 @@ counts ?joinLifetimes@@YIXPAUtagSYM@@PAUtagBV@@@Z entry=10047 fill @3=774 @4=927
 counts ?anyCommon@@YI_NPAUtagBV@@0@Z entry=45319 fill @1=0 @2=45319 @5=2200 @6=43119 @21=14011 @22=28950 @9=14169 @10=42
 counts ?findFrom@@YIPAUtagSBV@@PAUtagBV@@PAU1@K@Z entry=43069 fill @1=43099 @2=62 @5=30 @6=43069 @13=706 @14=42961 @9=138 @10=568
 counts ?testBit@@YIEPAUtagBV@@K@Z entry=28868 fill @9=3822 @10=25046
-counts ?addAliases@@YIXPAUtagBV@@PAUPasMember@@@Z entry=10356 fill @3=5144 @4=5212 @5=592 @6=11212 @9=11188 @10=24 @1=5212 @2=6592
+counts ?addAliases@@YIXPAUtagBV@@PAUtagPAS@@@Z entry=10356 fill @3=5144 @4=5212 @5=592 @6=11212 @9=11188 @10=24 @1=5212 @2=6592
 counts ?freeSetDirect@@YIXPAUtagBV@@@Z entry=1000 fill @1=0 @2=36757

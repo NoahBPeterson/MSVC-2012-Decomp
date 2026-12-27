@@ -1,5 +1,6 @@
 // Lowering: the extra register masks passed to calls with packed float operands.
 // Tuple is declared here and not taken from tuple.h: LoUseYMMXHRegsInCall needs its private operator new.
+#include "context.h"
 enum tagMEMPOOL { MP_HEAP = 0 };
 struct tagSYM { char field_0[0x64]; };      // a register's symbol: those stand in a table
 struct tagBV;
@@ -65,14 +66,6 @@ struct tagBV {
 };
 struct tagSBVNEXTPOS { char data[12]; };
 
-extern __declspec(thread) void *tls_113f4;       // the physical registers, 0x64 bytes each
-// The thread's state from offset 8 on, with the same table.
-struct ThreadState {
-    char field_8[0x113f4 - 8];
-    tagSYM *registers;
-};
-extern __declspec(thread) ThreadState tls_8;
-
 tagBV *BvAllocPbv(tagMEMPOOL pool);
 tagSBV *SbvAlloc(tagBV *bv);
 void SbvFree(tagBV *bv);
@@ -88,7 +81,7 @@ void __fastcall LoAddCallXMMXHRegs(Tuple *t)
     bv->field_4 = 1;
     for (unsigned i = 0xc0; i <= 0xcf; ++i) {
         if ((RegAttrib[i] & 3) != 1) {
-            if (!Tuple::FindDstRegInterf(t, (tagSYM *)((char *)tls_113f4 + i * 0x64)))
+            if (!Tuple::FindDstRegInterf(t, (tagSYM *)((char *)((void *&)tlsContext.registers) + i * 0x64)))
                 SbvSetBit(bv, i);
         }
     }
@@ -134,7 +127,7 @@ __forceinline Tuple *Tuple::MakePhysRegInline(unsigned long op, unsigned long nu
     TupleType saved = type;
     if (op == 0 && TupleType::EquivType(type, g_103fa7e4))
         return 0;
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     tagSYM *reg = &state->registers[number];
     RegTuple *leaf = new(MP_HEAP) RegTuple;

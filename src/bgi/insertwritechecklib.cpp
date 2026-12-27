@@ -1,4 +1,5 @@
 // Inserts a call to the library's write check for a destination and a size before a tuple.
+#include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -43,13 +44,6 @@ public:
     static Tuple *MakeCodeAddr(unsigned long, tagSYMBOL *);
 };
 struct tagFUNC { char field_0[0x48]; int lineBase; };
-struct ThreadState {
-    char field_0[0xdcb0];
-    unsigned line;
-    int field_dcb4[2];
-    unsigned offset;
-};
-extern __declspec(thread) ThreadState tls_0;
 // The line of the first use below. The reference and the __assume are invented: they keep this read apart from the next
 // one, and move that one out of the ten instructions after BreakSDSU in which the compiler leaves eax to its result.
 static __forceinline unsigned short LineOf(Tuple *t)
@@ -66,9 +60,9 @@ Tuple *BreakSDSU(Tuple *);
 void InsertWriteCheckLib(tagFUNC *fn, Tuple *t, Tuple *dst, Tuple *size)
 {
     Tuple *at = BreakSDSU(t);
-    tls_0.offset = LineOf(at);
+    ((unsigned &)tlsContext.line) = LineOf(at);
     if (at->line)
-        tls_0.line = at->line + fn->lineBase;
+        ((unsigned &)tlsContext.sourceLine) = at->line + fn->lineBase;
     tagSYMBOL *lib = libentry("_guard_check_write", 0, 0);
     Tuple *code = Tuple::MakeCodeAddr(0x505, lib);
     Tuple *call = Tuple::MakeCall(0x545, g_103e79a8, 0, code, 4, Tuple::InsertBefore, at);

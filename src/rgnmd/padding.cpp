@@ -1,15 +1,15 @@
 // build: ltcg /Ob1
 #include "tuple.h"
+#include "context.h"
 
 enum RegionTransitionType { RegionOpen, RegionClose };
 void RgnMdPadEhCommon(Tuple *, tagREGION *, RegionTransitionType);
 extern TupleType g_103fa844;
-extern __declspec(thread) int tls_123f4;
 
 // The linked setter preserves the new instruction in ecx.
 void Tuple::set_region(tagREGION *region)
 {
-    block = tls_123f4 ? 0 : (tagBLOCK *)region;
+    block = tlsContext.managed ? 0 : (tagBLOCK *)region;
 }
 
 // @ 0x101b2d00 exact

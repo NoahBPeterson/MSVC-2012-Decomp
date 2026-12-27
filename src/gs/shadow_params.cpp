@@ -1,5 +1,6 @@
 // build: ltcg
 #include "tuple.h"
+#include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 enum tagMEMPOOL { FunctionPool = 8 };
@@ -22,21 +23,13 @@ struct SymbolChunk {
     int field_8;
     tagSYM symbols[1];
 };
-struct SymbolPool { char field_0[0x10]; SymbolChunk *chunks; };
+struct tagBESYMTAB { char field_0[0x10]; SymbolChunk *chunks; };
 // Keep the symbol store before the TLS head load when linking a new parameter.
 struct ParamList { ParamList *next; tagSYM *volatile sym; };
 #pragma pack(push, 1)
 struct tagSYMBOL { char field_0[0x20]; unsigned flags; char field_24[0x17]; unsigned type; };
 #pragma pack(pop)
 struct tagFUNC { tagSYMBOL *symbol; };
-struct ThreadState {
-    char field_0[0xf5e4];
-    ParamList *volatile params;
-    tagBV *set;
-    char field_f5ec[0x11534 - 0xf5ec];
-    SymbolPool *symbols;
-};
-__declspec(thread) ThreadState tls_0;
 
 // The linked pointer test preserves edx on the path that skips allocation.
 __declspec(noinline) int GSIsPtr(tagSYM *s)
@@ -63,7 +56,7 @@ static __forceinline tagBV *NewSet()
 void GSInitShadowParams(tagFUNC *func, Tuple *entry)
 {
     unsigned special = func->symbol->flags & 0x40;
-    for (SymbolChunk *chunk = tls_0.symbols->chunks; chunk; chunk = chunk->next) {
+    for (SymbolChunk *chunk = tlsContext.symtab->chunks; chunk; chunk = chunk->next) {
         for (tagSYM *symbol = chunk->symbols; symbol < chunk->end; ++symbol) {
             if (symbol->kind != 0x10) {
                 symbol->field_3c = 0;
@@ -73,7 +66,7 @@ void GSInitShadowParams(tagFUNC *func, Tuple *entry)
             }
         }
     }
-    tls_0.params = 0;
+    ((ParamList * volatile&)tlsContext.tls_f5e4) = 0;
     _ReadWriteBarrier(); // Keep the list stores ahead of the following loads.
     for (Tuple *p = entry->parameters; p; p = p->next) {
         tagSYM *s = p->sym->equiv;
@@ -84,11 +77,11 @@ void GSInitShadowParams(tagFUNC *func, Tuple *entry)
             SbvSetBit(s->shadowParams, s->number);
             ParamList *item = (ParamList *)getmem(FunctionPool, sizeof(ParamList));
             item->sym = s;
-            item->next = tls_0.params;
-            tls_0.params = item;
+            item->next = ((ParamList * volatile&)tlsContext.tls_f5e4);
+            ((ParamList * volatile&)tlsContext.tls_f5e4) = item;
         }
     }
     tagBV *set = NewSet();
     _ReadWriteBarrier();
-    tls_0.set = set;
+    tlsContext.shadowParams = set;
 }

@@ -1,6 +1,7 @@
 // Functions of bp.obj, sehgenw.obj and ptinl.obj. The instruction list and the
 // thread state are declared here as each function reads them.
 #include "accessors.h"
+#include "context.h"
 
 class TupleType {
 public:
@@ -127,24 +128,6 @@ struct DbListEntry {
     char field_10[0xc];      // 0x10
     Tuple *field_1c;         // 0x1c
 };
-struct ThreadBlock {
-    char field_0[0xdb14];
-    Tuple *field_db14;       // 0xdb14
-    char field_db18[0x34];
-    DbListEntry *field_db4c; // 0xdb4c
-    char field_db50[0xdd48 - 0xdb50];
-    int field_dd48;          // 0xdd48
-    char field_dd4c[0x1073c - 0xdd4c];
-    int field_1073c;         // 0x1073c
-    char field_10740[0x12988 - 0x10740];
-    CommonState *field_12988; // 0x12988
-    CommonState *field_1298c; // 0x1298c
-    int field_12990;         // 0x12990
-    char field_12994[0x129a4 - 0x12994];
-    tagSEHINFO *field_129a4;  // 0x129a4
-    tagSEHINFO *field_129a8;  // 0x129a8
-};
-__declspec(thread) ThreadBlock tls_0;
 
 // One branch-prediction heuristic and the profile bits it sets
 typedef int (__fastcall *BpTestFn)(tagBLOCK *, tagBLOCK *);
@@ -238,33 +221,33 @@ unsigned long __fastcall MapOpcode(unsigned long);
 
 static __forceinline CommonState *EhPop()
 {
-    CommonState *p = tls_0.field_1298c;
-    tls_0.field_1298c = p->next;
-    p->next = tls_0.field_12988;
-    tls_0.field_12988 = p;
+    CommonState *p = tlsContext.tls_1298c;
+    tlsContext.tls_1298c = p->next;
+    p->next = tlsContext.tls_12988;
+    tlsContext.tls_12988 = p;
     return p;
 }
 
 // Read through an accessor: the original loads the list head once and then copies it to a second register.
-CHECKED_READ(field_129a4)
+CHECKED_READ(clauses)
 
 // Closes the innermost __try or catch: its record goes to the list of closed ones.
 static __forceinline void TCFpop()
 {
-    tagSEHINFO *outer = Read_field_129a4(&tls_0)->outer;
-    Read_field_129a4(&tls_0)->outer = tls_0.field_129a8;
-    tls_0.field_129a8 = tls_0.field_129a4;
-    tls_0.field_129a4 = outer;
+    tagSEHINFO *outer = Read_clauses(&tlsContext)->outer;
+    Read_clauses(&tlsContext)->outer = tlsContext.freeClauses;
+    tlsContext.freeClauses = tlsContext.clauses;
+    tlsContext.clauses = outer;
 }
 
 // @ 0x10183b80 forced 0,1,2,3,27,28,51,29,31,50,4,5,6,26,30,32,33,45,46,43,44,49,47,48,52/7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,34,35,36,37,38,39,40,41,42; frame align pad; reg t802 ecx; reg t808 ecx; reg t813 ecx; reg _found$1 eax; reg _depth$1 ecx
 void __fastcall ComEhRecalcStates(tagFUNC *func)
 {
-    tls_0.field_1298c = 0;
-    tls_0.field_12988 = 0;
-    tls_0.field_12990 = tls_0.field_dd48;
-    tls_0.field_129a8 = 0;
-    tls_0.field_129a4 = 0;
+    tlsContext.tls_1298c = 0;
+    tlsContext.tls_12988 = 0;
+    tlsContext.tls_12990 = tlsContext.level;
+    tlsContext.freeClauses = 0;
+    tlsContext.clauses = 0;
     Tuple *end = func->blocks->last->end;
     Tuple *t = func->blocks->first->first->next;
     while (t != end) {
@@ -324,9 +307,9 @@ void __fastcall ComEhRecalcStates(tagFUNC *func)
                 tagSEHINFO *enclosing;
                 r->field_c = ComEHStatePush();
                 enclosing = TCFenclosingSEHTry();
-                r->field_14 = enclosing ? enclosing->field_c : tls_0.field_dd48;
+                r->field_14 = enclosing ? enclosing->field_c : tlsContext.level;
                 enclosing = TCFenclosingSEHTryOrHandler();
-                r->field_18 = enclosing ? enclosing->field_c : tls_0.field_dd48;
+                r->field_18 = enclosing ? enclosing->field_c : tlsContext.level;
                 TCFpushSEH((tagSEHINFO *)t->field_3c);
                 ((tagSEHINFO *)t->field_3c)->flags &= ~8;
                 break;

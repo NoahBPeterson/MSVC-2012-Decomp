@@ -2,6 +2,7 @@
 // WvmGetUnsupportedIntrinsicFromMSIL (mdmiscw.obj). Each object sees its own layout of the shared
 // records, so every function declares what it needs here.
 // build: /GS /Zc:wchar_t-
+#include "context.h"
 
 enum TyBaseType { };
 enum TyFEAlign { };
@@ -341,7 +342,6 @@ struct tagGLOBALSTATE {
     char field_0[0x398];
     unsigned char field_398;
 };
-extern __declspec(thread) tagGLOBALSTATE *tls_850;
 
 // @ 0x101ad250 forced 0,1,3,7,54,55,56,66/2,4,49,5,6,8,9,10~,12,13,14,15,16,17,18,19,20,21,22,48,23,24,52,53,25,26,27,28,29,30,31,32,33,34,35,36,37,43,38,39,40,41,42,44,45,46,47,50,11,51,57,58,59,60,61,62,63,64,65
 int __fastcall WvmGetUnsupportedIntrinsicFromMSIL(Tuple *t)
@@ -351,7 +351,7 @@ int __fastcall WvmGetUnsupportedIntrinsicFromMSIL(Tuple *t)
     if (DeferredDiagnosticPragma.value) {
         if (FWvmSafe.value && !((flags = Intrin_attrs[t->intrinNum].flags) & 0x8000000)) {
             result = 0x40;
-        } else if (tls_850->field_398 & 1) {
+        } else if (((tagGLOBALSTATE *)tlsContext.module)->field_398 & 1) {
             flags = Intrin_attrs[t->intrinNum].flags;
             if (!(flags & 0x4000000))
                 result = 0x40;
@@ -384,11 +384,11 @@ int __fastcall WvmGetUnsupportedIntrinsicFromMSIL(Tuple *t)
                     result = 0x40;
                 break;
             case 0xdc: case 0xdd: case 0x221:
-                if (!(tls_850->field_398 & 1))
+                if (!(((tagGLOBALSTATE *)tlsContext.module)->field_398 & 1))
                     result = 0x100;
                 break;
             case 0x610:
-                if (!(tls_850->field_398 & 1))
+                if (!(((tagGLOBALSTATE *)tlsContext.module)->field_398 & 1))
                     result = 0x40;
                 break;
             }

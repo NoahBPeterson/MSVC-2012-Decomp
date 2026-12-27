@@ -1,7 +1,6 @@
 // Lowering: patch the allocation tuples of a function.
 #include "fleet/lower_main.h"
-
-extern __declspec(thread) char *tls_113f4;
+#include "context.h"
 
 struct PatchFuncBody { char pad[0x1c]; Tuple *first; };
 struct PatchFunc {
@@ -21,7 +20,7 @@ void __fastcall LoPatchAlloca(tagFUNC *func)
         Tuple *src = t->src;
         if (src->kind != 5 || !src->src || src->src->kind != 1)
             continue;
-        if (src->src->reg != (tagSYM *)(void *)(tls_113f4 + 0x1f4))
+        if (src->src->reg != (tagSYM *)(void *)(((char *&)tlsContext.registers) + 0x1f4))
             continue;
         if (f->field_a4) {
             src->field_38 = f->field_a4;

@@ -1,5 +1,5 @@
 // Resetting the sink-pad flags before the block is optimised.
-extern __declspec(thread) unsigned char tls_de58, tls_de60;
+#include "context.h"
 
 struct tagBLOCK;
 struct tagFUNC;
@@ -14,7 +14,7 @@ void __fastcall GoptOptimizeBlock(tagBLOCK *b, tagFUNC *f);
 void __fastcall LoptOptimizeSinkPad(tagLOOP *loop, tagFUNC *func)
 {
     tagBLOCK *block = loop->block;
-    tls_de58 = 0;
-    tls_de60 = 0;
+    tlsContext.sharesCse = 0;
+    tlsContext.tls_de60 = 0;
     GoptOptimizeBlock(block, func);
 }

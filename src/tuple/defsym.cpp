@@ -1,6 +1,7 @@
 // build: ltcg
 // Finding the defining symbol in a block. The whole-program link knows that Tuple::FindDstSym leaves edx (the symbol)
 // alone; the body below is the real FindDstSym (tuple/finddstsym.cpp, 0x10069360), which does the same.
+#include "context.h"
 enum { KIND_BLOCK = 0x19, TUPLE_IS_INSTR = 1 };
 struct tagSYM;
 class Tuple {
@@ -49,17 +50,6 @@ public:
 };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
-// The thread's block; the state at offset 8 is reached through its address (docs/codegen.md, "Thread-local state").
-struct ThreadState {
-    char pad_0[0xdcec];
-    int field_dcec;                                 // 0xdcf4 of the thread's block
-};
-struct ThreadBlock {
-    int field_0[2];
-    ThreadState state;                              // 0x08
-};
-__declspec(thread) ThreadBlock tls_0;
-
 // @ 0x101e7540 exact
 Tuple * __fastcall Tuple::FindProperDefSymBBLimited(Tuple *t, tagSYM *sym, Tuple **, int)
 {
@@ -72,9 +62,9 @@ Tuple * __fastcall Tuple::FindProperDefSymBBLimited(Tuple *t, tagSYM *sym, Tuple
         if (p->flags & TUPLE_IS_INSTR) {
             if (FindDstSym(p, sym))
                 return p;
-            ThreadState *state = &tls_0.state;
+            CContext *state = &tlsContext;
             __assume(state != 0);
-            if (!state->field_dcec || FWvmSafe.value)
+            if (!state->optimizing || FWvmSafe.value)
                 break;
             for (Tuple *dst = p->dst; dst; dst = dst->next)
                 if (ItfPartialInterfSymLeaf(sym, dst))

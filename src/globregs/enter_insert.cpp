@@ -1,4 +1,5 @@
 // Locate the instruction where the global-register pass inserts an entry load.
+#include "context.h"
 struct tagSYM;
 class Tuple {
 public:
@@ -35,8 +36,6 @@ struct tagFUNC {
     char pad_0[0x48];
     int lineBase;
 };
-extern __declspec(thread) int tls_dcbc;
-extern __declspec(thread) int tls_dcb0;
 
 #include "accessors.h"
 Tuple *__fastcall ItfDefInRange(Tuple *first, Tuple *last, Tuple *operand);
@@ -78,9 +77,9 @@ Tuple *__fastcall GetEnterInsertPoint(tagBLOCK *block, tagSYM *sym, tagFUNC *fun
         }
     }
     if (pos->flags & 1) {
-        tls_dcbc = Read_line(pos);
+        tlsContext.line = Read_line(pos);
         if (Read_line(pos))
-            tls_dcb0 = Read_line(pos) + func->lineBase;
+            tlsContext.sourceLine = Read_line(pos) + func->lineBase;
     } else {
         Tuple *line = pos->prev;
         while (line && !(line->flags & 1))
@@ -90,9 +89,9 @@ Tuple *__fastcall GetEnterInsertPoint(tagBLOCK *block, tagSYM *sym, tagFUNC *fun
             while (!(line->flags & 1))
                 line = line->next;
         }
-        tls_dcbc = Read_line(line);
+        tlsContext.line = Read_line(line);
         if (Read_line(line))
-            tls_dcb0 = Read_line(line) + func->lineBase;
+            tlsContext.sourceLine = Read_line(line) + func->lineBase;
     }
     if (pos->kind == 0x11 &&
         (pos->field_3c || pos->opcode == 0x54d ||

@@ -1,5 +1,6 @@
 // build: /Ob1
 #include "memory_args.h"
+#include "context.h"
 
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled {
@@ -7,13 +8,12 @@ public:
     T value;
 };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
-extern __declspec(thread) int tls_dcf4;
 unsigned LoGetCorrectOprAlignment(Tuple *, unsigned, unsigned);
 
 // @ 0x10153740 forced 0,1,2,8,3,4,5,6,7
 void CgiPromoteMemIntrinOprAlignIfPossible(Tuple *operand, Tuple *constant, int limit, int *alignment)
 {
-    if (tls_dcf4 && !FWvmSafe.value && operand->kind == 3) {
+    if (tlsContext.optimizing && !FWvmSafe.value && operand->kind == 3) {
         int actual = (int)(1ui64 << (unsigned char)(operand->sym->alignment - 1));
         if (actual < limit && actual > constant->value) {
             constant->value = actual;

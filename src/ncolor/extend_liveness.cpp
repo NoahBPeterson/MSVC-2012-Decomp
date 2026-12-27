@@ -1,5 +1,6 @@
 // build: ltcg
 // Extend a value back through its predecessor blocks to a known appearance.
+#include "context.h"
 struct tagBV {
     void *head;
     unsigned char pool;
@@ -41,13 +42,6 @@ struct BlockData {
     unsigned first;
     char pad_28[0xc];
 };
-struct AllocatorTls {
-    char pad_0[0xf648];
-    BlockData *info;
-    tagBLOCK **blocks;
-    unsigned *blockOf;
-};
-__declspec(thread) AllocatorTls tls_0;
 
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvFree(tagBV *);
@@ -87,7 +81,7 @@ static __forceinline tagBV *newSet()
 // The original computes the entry's address by itself in these places.
 static __forceinline BlockData *InfoOf(unsigned block)
 {
-    BlockData *info = &tls_0.info[block];
+    BlockData *info = &tlsContext.blockData[block];
     __assume(info != 0);
     return info;
 }
@@ -97,10 +91,10 @@ void NColExtendLiveness(tagNCOLLIFETIME *life, unsigned pos)
 {
     unsigned bit = life->sym->candidate;
     tagBV *pending = newSet();
-    unsigned block = tls_0.blockOf[pos];
-    BlockData *info = &tls_0.info[block];
+    unsigned block = tlsContext.blockOf[pos];
+    BlockData *info = &tlsContext.blockData[block];
     SbvSetBit(info->liveIn, bit);
-    for (Edge *edge = tls_0.blocks[block]->predecessors; edge; edge = edge->nextPred) {
+    for (Edge *edge = tlsContext.blocks[block]->predecessors; edge; edge = edge->nextPred) {
         unsigned pred = edge->from->number;
         tagBV *out = InfoOf(pred)->liveOut;
         if (!SbvTestBit(out, bit)) {
@@ -114,7 +108,7 @@ void NColExtendLiveness(tagNCOLLIFETIME *life, unsigned pos)
     tagBV *known = newSet();
     SbvSetBit(known, block);
     for (tagNCOLTUPNUMLIST *p = life->appears; p; p = p->next)
-        SbvSetBit(known, tls_0.blockOf[p->position]);
+        SbvSetBit(known, tlsContext.blockOf[p->position]);
 
     // Other predecessors become live throughout the block.
     tagBV *through = newSet();
@@ -126,8 +120,8 @@ void NColExtendLiveness(tagNCOLLIFETIME *life, unsigned pos)
             NColFindNearestRange(life->ranges, last)->end = last;
         } else {
             SbvSetBit(through, b);
-            SbvSetBit(tls_0.info[b].liveIn, bit);
-            for (Edge *edge = tls_0.blocks[b]->predecessors; edge; edge = edge->nextPred) {
+            SbvSetBit(tlsContext.blockData[b].liveIn, bit);
+            for (Edge *edge = tlsContext.blocks[b]->predecessors; edge; edge = edge->nextPred) {
                 unsigned pred = edge->from->number;
                 tagBV *out = InfoOf(pred)->liveOut;
                 if (!SbvTestBit(out, bit)) {
@@ -143,8 +137,8 @@ void NColExtendLiveness(tagNCOLLIFETIME *life, unsigned pos)
     // Walk the through blocks in order and join adjacent ranges across real edges.
     tagNCOLTUPRGN *range = 0;
     for (unsigned number = SbvNext(through); number != ~0u; number = SbvNext(0)) {
-        BlockData *data = &tls_0.info[number];
-        tagBLOCK *current = tls_0.blocks[number];
+        BlockData *data = &tlsContext.blockData[number];
+        tagBLOCK *current = tlsContext.blocks[number];
         if (range && range->end + 1 == data->first && NColBlIsSucc(current, current->prev))
             range->end = data[1].first - 1;
         else

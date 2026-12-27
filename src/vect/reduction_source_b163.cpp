@@ -1,7 +1,7 @@
 // Scalar reductions: may the sum's source stay in the loop?
 #include "statements_b163.h"
+#include "context.h"
 
-extern __declspec(thread) tagBV *tls_f5d0;
 unsigned char SbvTestBit(tagBV *, unsigned long);
 
 // Does the value of t come from the symbol and loop invariants only?
@@ -16,7 +16,7 @@ bool __fastcall sub_10177220(tagSYM *sym, Tuple *t)
         if (leaf->kind == 2) {
             if (leaf->prev) {
                 unsigned ssa = (unsigned)leaf->prev->field_14 >> 2;
-                if (ssa && SbvTestBit(tls_f5d0, ssa))
+                if (ssa && SbvTestBit(tlsContext.tls_f5d0, ssa))
                     continue;
             }
             if (leaf->sym->number != sym->number)

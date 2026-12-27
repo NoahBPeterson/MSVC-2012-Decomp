@@ -2,6 +2,7 @@
 // ItfSummarizeFuncInterf (interf.obj): after a function is compiled, records for its callers which parameters it
 // dereferences, writes through and returns, and whether it touches memory that the parameters do not lead to.
 #include "accessors.h"
+#include "context.h"
 
 extern "C" void _ReadWriteBarrier(void);        // makes the line be read again after its first store
 #pragma intrinsic(_ReadWriteBarrier)
@@ -161,39 +162,6 @@ struct tagOONODE {
     unsigned char flags;            // 0x34: 1 when it has a finalizer
 };
 
-struct ThreadState {
-    char field_0[0x850 - 0x0];
-    tagMOD *field_850;
-    char field_854[0xdcb0 - 0x854];
-    int field_dcb0;             // the current line, from the start of the file
-    char field_dcb4[0xdcbc - 0xdcb4];
-    int field_dcbc;             // the current line, from the start of the function
-    char field_dcc0[0xdd00 - 0xdcc0];
-    int field_dd00;
-    char field_dd04[0xec28 - 0xdd04];
-    Definition *field_ec28;
-    unsigned field_ec2c;        // the first index of a set of locations
-    char field_ec30[0xec5c - 0xec30];
-    tagSYM *field_ec5c;
-    char field_ec60[0xec68 - 0xec60];
-    unsigned field_ec68;        // the first index that belongs to a symbol
-    char field_ec6c[0xec84 - 0xec6c];
-    tagBV *field_ec84;
-    tagBV *field_ec88;
-    char field_ec8c[0xec94 - 0xec8c];
-    tagBV *field_ec94;
-    tagBV *field_ec98;
-    char field_ec9c[0xecd0 - 0xec9c];
-    tagBV **field_ecd0;         // what each parameter leads to
-    int field_ecd4;             // the number of parameters
-    char field_ecd8[0x1073c - 0xecd8];
-    int field_1073c;
-    char field_10740[0x123f4 - 0x10740];
-    int field_123f4;            // whether the module has metadata
-};
-// Defined here, not extern: the linked image then has it at offset 0, as the original has.
-__declspec(thread) ThreadState tls_0;
-
 char *getmem(unsigned, unsigned);
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvSetBit(tagBV *, unsigned long);
@@ -223,7 +191,7 @@ extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 // c2 knows that CanWriteRealValue does not read `this`, and how a bool is passed.
 __declspec(noinline) bool BottomUpInformation::CanWriteRealValue()
 {
-    return CGnodes.value != 0 && tls_0.field_dd00 == 0;
+    return CGnodes.value != 0 && tlsContext.tls_dd00 == 0;
 }
 __declspec(noinline) void BottomUpInformation::set_ipNoGlobalStateMods(bool value)
 {
@@ -283,10 +251,10 @@ static __forceinline BottomUpInformation *Known(tagSYMBOL *symbol)
     return &summary->bottomUp;
 }
 
-// The thread block through a checked pointer; most places name tls_0 directly.
-static __forceinline ThreadState *State()
+// The thread block through a checked pointer; most places name tlsContext directly.
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -325,22 +293,22 @@ void ItfSummarizeFuncInterf(tagFUNC *func, unsigned firstDef, unsigned endDef)
     tagBV *known = NewBv(MEMPOOL_LOCAL);
     int isCtor;
     tagBV *throughThis;
-    if (tls_0.field_123f4) {
+    if (tlsContext.managed) {
         isCtor = WpaSsrIsCtor(symbol);
         throughThis = NewBv(MEMPOOL_LOCAL);
     }
 
-    tls_0.field_ecd4 = count;
+    tlsContext.paramCount = count;
     if (count > 0)
-        tls_0.field_ecd0 = (tagBV **)getmem(MEMPOOL_FUNC, count * sizeof(tagBV *));
-    for (int i = 0; i < tls_0.field_ecd4; ++i)
-        tls_0.field_ecd0[i] = NewBv(MEMPOOL_FUNC);
+        tlsContext.paramPas = (tagBV **)getmem(MEMPOOL_FUNC, count * sizeof(tagBV *));
+    for (int i = 0; i < tlsContext.paramCount; ++i)
+        tlsContext.paramPas[i] = NewBv(MEMPOOL_FUNC);
 
     if (pointers) {
         if (number) {
             for (PasEntry *e = SSGetBESym(func->returnAddress)->pointsTo->entries; e; e = e->next) {
                 SbvSetBit(known, e->index);
-                SbvSetBit(tls_0.field_ecd0[0], ItfGetRealIndex(e->index));
+                SbvSetBit(tlsContext.paramPas[0], ItfGetRealIndex(e->index));
             }
             SbvSetBit(Known(symbol)->get_ipKillDerefParamsBv(), 0);
             SbvSetBit(Known(symbol)->get_ipReturnedParamsBv(), 0);
@@ -350,7 +318,7 @@ void ItfSummarizeFuncInterf(tagFUNC *func, unsigned firstDef, unsigned endDef)
             tagSYM *param = p->sym->base;
             if (!IsPointer(param->symbol))
                 continue;
-            int isThis = tls_0.field_123f4 && isCtor ? WpaIsCtorThisParam(func, entry, param) : 0;
+            int isThis = tlsContext.managed && isCtor ? WpaIsCtorThisParam(func, entry, param) : 0;
             if ((func->symbol->flags & 0x400) || (param->flags & 2) || param->base->field_10) {
                 SbvSetBit(Known(symbol)->get_ipKillDerefParamsBv(), number);
                 SbvSetBit(Known(symbol)->get_ipRefDerefParamsBv(), number);
@@ -359,13 +327,13 @@ void ItfSummarizeFuncInterf(tagFUNC *func, unsigned firstDef, unsigned endDef)
 
             unsigned dummy = ItfGetDummyDefNo(param);
             unsigned char killed = 0, referenced = 0;
-            if (SbvTestBit(tls_0.field_ec88, dummy))
+            if (SbvTestBit(tlsContext.pasInterf, dummy))
                 SbvSetBit(Known(symbol)->get_ipReturnedParamsBv(), number);
-            if (SbvTestBit(tls_0.field_ec94, dummy)) {
+            if (SbvTestBit(tlsContext.tls_ec94, dummy)) {
                 SbvSetBit(Known(symbol)->get_ipKillDerefParamsBv(), number);
                 killed = 1;
             }
-            if (SbvTestBit(tls_0.field_ec98, dummy)) {
+            if (SbvTestBit(tlsContext.tls_ec98, dummy)) {
                 SbvSetBit(Known(symbol)->get_ipRefDerefParamsBv(), number);
                 referenced = 1;
             }
@@ -375,7 +343,7 @@ void ItfSummarizeFuncInterf(tagFUNC *func, unsigned firstDef, unsigned endDef)
                 && SbvTestBit(Known(symbol)->get_ipNotGlobalParamsBv(), number)) {
                 if (!killed || !referenced) {
                     for (unsigned d = firstDef; d < endDef; ++d) {
-                        if (State()->field_ec28[d].killed && SbvAnyCommon(State()->field_ec28[d].killed, definitions)
+                        if (((Definition *&)State()->pasDefinitions)[d].killed && SbvAnyCommon(((Definition *&)State()->pasDefinitions)[d].killed, definitions)
                             && !SbvTestBit(definitions, d)) {
                             SbvSetBit(Known(symbol)->get_ipKillDerefParamsBv(), number);
                             SbvSetBit(Known(symbol)->get_ipRefDerefParamsBv(), number);
@@ -392,7 +360,7 @@ void ItfSummarizeFuncInterf(tagFUNC *func, unsigned firstDef, unsigned endDef)
             tagSBVNEXTPOS pos;
             unsigned long d;
             for (tagBV *set = definitions; (d = SbvNextEx(set, &pos)) != (unsigned long)-1; set = 0) {
-                Tuple *t = tls_0.field_ec28[d].instr;
+                Tuple *t = ((Definition *&)tlsContext.pasDefinitions)[d].instr;
                 if (!t || NoRefs(t))
                     continue;
                 if (t->opcode != 0x510 || !IsRegister(t->src) || !t->src->sym->definition) {
@@ -409,17 +377,17 @@ void ItfSummarizeFuncInterf(tagFUNC *func, unsigned firstDef, unsigned endDef)
             if (definitions) {
                 for (PasEntry *e = param->pointsTo->entries; e; e = e->next) {
                     SbvSetBit(known, e->index);
-                    if (tls_0.field_123f4 && isThis)
+                    if (tlsContext.managed && isThis)
                         SbvSetBit(throughThis, e->index);
-                    SbvSetBit(tls_0.field_ecd0[number], ItfGetRealIndex(e->index));
+                    SbvSetBit(tlsContext.paramPas[number], ItfGetRealIndex(e->index));
                 }
-                if (tls_0.field_ec5c) {
-                    for (PasEntry *e = State()->field_ec5c->pointsTo->entries; e; e = e->next) {
+                if (tlsContext.tls_ec5c) {
+                    for (PasEntry *e = State()->tls_ec5c->pointsTo->entries; e; e = e->next) {
                         if (SbvAnyCommon(definitions, e->definitions))
                             SbvSetBit(known, e->index);
-                        if (tls_0.field_123f4 && isThis)
+                        if (tlsContext.managed && isThis)
                             SbvSetBit(throughThis, e->index);
-                        SbvSetBit(tls_0.field_ecd0[number], ItfGetRealIndex(e->index));
+                        SbvSetBit(tlsContext.paramPas[number], ItfGetRealIndex(e->index));
                     }
                 }
             }
@@ -428,26 +396,26 @@ void ItfSummarizeFuncInterf(tagFUNC *func, unsigned firstDef, unsigned endDef)
     ItfComputeConservativeAggregatePasIndices(known);
 
     int unknownKills = 0, unknownRefs = 0, globalKills = 0, globalRefs = 0;
-    if (tls_0.field_123f4) {
+    if (tlsContext.managed) {
         unsigned token = func->symbol->memberToken;
-        unsigned type = IMetaGetClassFromMember(&tls_0.field_850->scope, token);
+        unsigned type = IMetaGetClassFromMember(&tlsContext.module->scope, token);
         if (isCtor) {
-            if (ooFindType(tls_0.field_850->scope.types, type)->flags & 1)
+            if (ooFindType(tlsContext.module->scope.types, type)->flags & 1)
                 unknownKills = 1;
             else
                 ItfCheckForDeadStorable(func, throughThis);
         }
-        if ((IMetaGetMemberFlags(&tls_0.field_850->scope, token) & 0x10) && (type & 0xffffff))
+        if ((IMetaGetMemberFlags(&tlsContext.module->scope, token) & 0x10) && (type & 0xffffff))
             unknownKills = 1;
     }
 
     for (Tuple *t = func->blocks->first->first; t; t = t->next) {
         if (!(t->flags & 1))
             continue;
-        tls_0.field_dcbc = t->line;
+        tlsContext.line = t->line;
         _ReadWriteBarrier();
         if (LineOf(t))
-            tls_0.field_dcb0 = LineOf(t) + func->baseLine;
+            tlsContext.sourceLine = LineOf(t) + func->baseLine;
         if (t->opcode == 0x58d) {
             do
                 t = t->next;
@@ -458,7 +426,7 @@ void ItfSummarizeFuncInterf(tagFUNC *func, unsigned firstDef, unsigned endDef)
             tagSYMBOL *callee = Tuple::GetCallFeSym(t);
             if (callee == symbol)
                 continue;
-            if (tls_0.field_1073c == 1 && callee && callee == symbol->field_aa)
+            if (tlsContext.profileMode == 1 && callee && callee == symbol->field_aa)
                 continue;
         }
         if (!NoKills(t) && (!globalKills || !unknownKills)) {
@@ -480,9 +448,9 @@ void ItfSummarizeFuncInterf(tagFUNC *func, unsigned firstDef, unsigned endDef)
                     }
                     continue;
                 }
-                if (pas < tls_0.field_ec68) {
+                if (pas < tlsContext.tls_ec68) {
                     unknownKills = 1;
-                } else if (pas >= tls_0.field_ec2c) {
+                } else if (pas >= tlsContext.firstIndirect) {
                     if (ItfIsAggregatePasIndex(pas)) {
                         int unknown, global;
                         ItfCheckConservAggregatePasIndex(pas, &unknown, &global);
@@ -492,7 +460,7 @@ void ItfSummarizeFuncInterf(tagFUNC *func, unsigned firstDef, unsigned endDef)
                             globalKills = 1;
                     } else if (!SbvTestBit(known, pas)) {
                         unknownKills = 1;
-                    } else if (SbvTestBit(tls_0.field_ec84, pas)) {
+                    } else if (SbvTestBit(tlsContext.tls_ec84, pas)) {
                         globalKills = 1;
                     }
                 }
@@ -517,9 +485,9 @@ void ItfSummarizeFuncInterf(tagFUNC *func, unsigned firstDef, unsigned endDef)
                     }
                     continue;
                 }
-                if (pas < tls_0.field_ec68) {
+                if (pas < tlsContext.tls_ec68) {
                     unknownRefs = 1;
-                } else if (pas >= tls_0.field_ec2c) {
+                } else if (pas >= tlsContext.firstIndirect) {
                     if (ItfIsAggregatePasIndex(pas)) {
                         int unknown, global;
                         ItfCheckConservAggregatePasIndex(pas, &unknown, &global);
@@ -529,7 +497,7 @@ void ItfSummarizeFuncInterf(tagFUNC *func, unsigned firstDef, unsigned endDef)
                             globalRefs = 1;
                     } else if (!SbvTestBit(known, pas)) {
                         unknownRefs = 1;
-                    } else if (SbvTestBit(tls_0.field_ec84, pas)) {
+                    } else if (SbvTestBit(tlsContext.tls_ec84, pas)) {
                         globalRefs = 1;
                     }
                 }
@@ -538,11 +506,11 @@ void ItfSummarizeFuncInterf(tagFUNC *func, unsigned firstDef, unsigned endDef)
     }
 
     SbvFree(known);
-    if (tls_0.field_123f4)
+    if (tlsContext.managed)
         SbvFree(throughThis);
     Info(symbol)->set_ipNoGlobalStateMods(!unknownKills && !globalKills);
     Info(symbol)->set_ipNoGlobalStateRefs(!unknownRefs && !globalRefs);
     Info(symbol)->set_ipNoUnknownKills(!unknownKills);
     Info(symbol)->set_ipNoUnknownRefs(!unknownRefs);
-    tls_0.field_dcbc = 0;
+    tlsContext.line = 0;
 }

@@ -1,10 +1,9 @@
 // build: ltcg /Ob1
+#include "context.h"
 struct tagBLOCK;
 struct Graph { tagBLOCK *first, *last; };
 struct tagFUNC { char field_0[8]; Graph *graph; };
 struct tagMOD { char field_0[0x354]; int field_354; };
-struct ThreadState { char field_0[0x850]; tagMOD *module; };
-__declspec(thread) ThreadState tls_0;
 void FgBuildFlowGraphMinimal(tagFUNC *, bool);
 void FgFreeExistingGraph(tagFUNC *);
 class ValidateNoWorkerWrite;
@@ -41,7 +40,7 @@ void CleanMarkedElements(tagFUNC *);
 void SummarizeFunction(tagFUNC *func)
 {
     bool built = false;
-    if (IsEnabled() && tls_0.module->field_354 && TypeSystem::DoTypeOptimizations()) {
+    if (IsEnabled() && tlsContext.module->field_354 && TypeSystem::DoTypeOptimizations()) {
         unsigned long marked = MarkDoublePointers(func);
         if (marked) {
             if (func->graph->first == func->graph->last) {

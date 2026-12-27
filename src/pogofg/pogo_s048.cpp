@@ -1,5 +1,6 @@
 // Profile-guided flow-graph fixes and count propagation (pogofg.obj).
 #include "fleet/pogofg_s048.h"
+#include "context.h"
 
 // Whether two conditional branches can share a tail.
 // @ 0x1020ed50 exact
@@ -23,7 +24,7 @@ void __fastcall PogoFgFixLoopInversion(Tuple *first, Tuple *second)
 // @ 0x1020e2f0 exact
 void __fastcall PogoFgScaleCounts(tagFUNC *func)
 {
-    if (tls_107c4)
+    if (tlsContext.tls_107c4)
         PogoFgScaleCountsPropagation(func);
     else
         PogoFgScaleCountsProbability(func);
@@ -128,7 +129,7 @@ int __fastcall PogoFgAllowTRE(Tuple *tuple)
     if (!counts)
         return 0;
     __int64 count;
-    tls_107c0 = *(int *)counts;
+    ((int &)tlsContext.callsite) = *(int *)counts;
     if (!PogoGetCallInfoCount((tagPROBEINFO *)counts, POGOCALLPROBETYPES_ZERO, &count)) {
         PogoPrint(0x7f, "WRN:\tTail recursion elimination suppressed for call number %d\n", *(int *)((char *)counts + 8));
         return 0;
@@ -155,14 +156,14 @@ void __fastcall PogoFgDisengageProbabilityMode(tagFUNC *func)
             t->field_38 = 0;
         t = t->next;
     }
-    tls_1075c = 0;
+    tlsContext.tls_1075c = 0;
 }
 
 // @ 0x1020a210 forced frame align pad
 int __fastcall PogoFgAnnotateFlowGraph(tagFUNC *func)
 {
-    tls_10774 = 0;
-    if (!tls_10744 || tls_1074c)
+    tlsContext.badCounts = 0;
+    if (!tlsContext.countsOnly || tlsContext.rebuilding)
         return 0;
     return PogoFgAnnotationPropagation(func);
 }
@@ -171,7 +172,7 @@ int __fastcall PogoFgAnnotateFlowGraph(tagFUNC *func)
 // @ 0x1020f6a0 exact
 int __fastcall PogoReadFG(tagFUNC *func)
 {
-    unsigned expected = PogoDbReadFunctionChecksum(tls_10814);
+    unsigned expected = PogoDbReadFunctionChecksum(((int &)tlsContext.tls_10814));
     unsigned actual = PogoFgComputeChecksum(func);
     return expected == actual;
 }

@@ -1,5 +1,6 @@
 // build: ltcg /O2 /Oy-
 #include "accessors.h"
+#include "context.h"
 typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
 extern const BitWord BIT_clear_masks[];
@@ -92,27 +93,6 @@ struct tagSYM {
     int position;
 };
 
-struct ThreadState {
-    char field_0[0x448];
-    tagSBV *first[47];
-    tagSBV *last[47];
-    tagBV *vectors[47];
-};
-
-struct ThreadBlock {
-    char field_0[8];
-    ThreadState state;
-    char field_684[0xdcb0 - 8 - sizeof(ThreadState)];
-    int absoluteLine;
-    char field_dcb4[8];
-    int line;
-    char field_dcc0[0xdf34 - 0xdcc0];
-    tagSYM noreg;
-    char field_df80[0xdf9c - 0xdf34 - sizeof(tagSYM)];
-    tagSYM **candidates;
-};
-__declspec(thread) ThreadBlock tls_0;
-
 CHECKED_READ(line)
 
 // The register of a register operand; its accessor asserts the kind.
@@ -132,19 +112,19 @@ static __forceinline unsigned char KindOf(const Tuple *operand)
 
 static __forceinline void setLine(tagFUNC *func, Tuple *instr)
 {
-    tls_0.line = Read_line(instr);
+    tlsContext.line = Read_line(instr);
     if (Read_line(instr))
-        tls_0.absoluteLine = func->lineBase + Read_line(instr);
+        tlsContext.sourceLine = func->lineBase + Read_line(instr);
 }
 
 void SbvOr(tagBV *, tagBV *);
 Tuple *CmdInsertExit(tagSYM *, tagSYM *, Tuple *);
 
-static __forceinline ThreadState *getState()
+static __forceinline CContext *getState()
 {
     // The embedded context cannot be null. Stating this keeps the pool
     // accesses relative to the context at TLS + 8.
-    ThreadState *s = &tls_0.state;
+    CContext *s = &tlsContext;
     __assume(s != 0);
     return s;
 }
@@ -154,13 +134,13 @@ static __forceinline void freeNodes(tagBV *set)
 {
     if (set->head) {
         int pool = set->pool;
-        if (getState()->first[pool])
-            getState()->last[pool]->next = set->head;
+        if (getState()->firstFreeNode[pool])
+            getState()->lastFreeNode[pool]->next = set->head;
         else
-            getState()->first[pool] = set->head;
+            getState()->firstFreeNode[pool] = set->head;
         for (tagSBV *p = set->head; p; p = p->next) {
             if (!p->next) {
-                getState()->last[pool] = p;
+                getState()->lastFreeNode[pool] = p;
                 break;
             }
         }
@@ -174,8 +154,8 @@ static __forceinline void release(tagBV *set)
         return;
     freeNodes(set);
     int pool = set->pool;
-    set->nextFree = getState()->vectors[pool];
-    getState()->vectors[pool] = set;
+    set->nextFree = getState()->freeVectors[pool];
+    getState()->freeVectors[pool] = set;
 }
 
 static __forceinline void clearBit(tagBV *set, unsigned long bit)
@@ -313,7 +293,7 @@ void RewriteAsGlobregs(tagFUNC *func, tagSYM **globregs)
             for (Tuple *op = t->dst; op; op = op->next) {
                 tagSYM *sym;
                 tagSYM *overlapping;
-                if (KindOf(op) == KIND_REG && RegOf(op) == &tls_0.noreg) {
+                if (KindOf(op) == KIND_REG && RegOf(op) == &(*(tagSYM *)tlsContext.noreg)) {
                     sym = op->sym;
                     if (sym->parent)
                         sym = sym->parent;
@@ -354,7 +334,7 @@ void RewriteAsGlobregs(tagFUNC *func, tagSYM **globregs)
                 unsigned index;
                 switch (KindOf(op)) {
                 case KIND_REG:
-                    if (RegOf(op) == &tls_0.noreg) {
+                    if (RegOf(op) == &(*(tagSYM *)tlsContext.noreg)) {
                         tagSYM *reg = globregs[op->candidate];
                         op->candidate = 0;
                         op->reg = reg;
@@ -393,8 +373,8 @@ void RewriteAsGlobregs(tagFUNC *func, tagSYM **globregs)
             freeNodes(set);
             // This one addresses the free list directly.
             int pool = set->pool;
-            set->nextFree = tls_0.state.vectors[pool];
-            tls_0.state.vectors[pool] = set;
+            set->nextFree = tlsContext.freeVectors[pool];
+            tlsContext.freeVectors[pool] = set;
         }
         block->candidateOut = 0;
     }

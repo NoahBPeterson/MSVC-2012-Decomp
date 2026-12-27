@@ -1,7 +1,7 @@
 // build: /Oi /Zc:wchar_t-
 #include "symtab.h"
+#include "context.h"
 extern "C" unsigned __cdecl strlen(const char *);
-extern __declspec(thread) tagSYMTAB *tls_f704;
 extern tagSYMTAB Symtab0;
 tagSYMBOL *symtablook(tagSYMTAB *, unsigned long);
 tagSYMBOL *newnametabwithname(char *, tagSYMTAB *, unsigned, long, unsigned short,
@@ -14,7 +14,7 @@ extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg, AllowCompatibleILVersi
 tagSYMBOL *newname(unsigned kind, long size, unsigned short type, tagMEMPOOL pool,
                    int storage, unsigned long flags)
 {
-    tagSYMTAB *table = pool == 4 ? &Symtab0 : tls_f704;
+    tagSYMTAB *table = pool == 4 ? &Symtab0 : tlsContext.funcSymtab;
     return newnametabwithname(0, table, kind, size, type, pool, storage, flags, 0, 1);
 }
 
@@ -24,7 +24,7 @@ int share_namestring(tagSYMBOL *sym, int)
     char *name = sym->name;
     if (!name)
         return 0;
-    unsigned limit = tls_850->maxSharedName;
+    unsigned limit = ((tagGLOBALSTATE *)tlsContext.module)->maxSharedName;
     if (limit && strlen(name) > limit)
         return 0;
     switch (sym->field_34) {
@@ -83,7 +83,6 @@ int compare_il_version_compatibility(int a, int b)
     }
     return a - b;
 }
-
 
 // @ 0x1007b020 forced 0,1,12,13,2,3,4,6,7,11,5/8,9,10
 int SsrIsExternGlobal(tagSYMBOL *sym)

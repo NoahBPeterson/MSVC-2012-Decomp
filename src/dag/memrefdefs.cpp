@@ -1,5 +1,6 @@
 // Dependence graph: checking definitions of memory references against earlier definitions.
 #include "tuple.h"
+#include "context.h"
 
 struct tagDAGNODE;
 
@@ -25,8 +26,6 @@ struct tagDAGMEMREFLIST {
 };
 
 typedef int (__fastcall *VolFilter)(Tuple *, Tuple *);
-
-extern __declspec(thread) tagDAGMEMREFLIST *tls_da70;
 
 int __fastcall ItfPartialInterf(Tuple *a, Tuple *b);
 int __fastcall ItfTotalInterf(Tuple *a, Tuple *b);
@@ -71,7 +70,7 @@ int __fastcall ItfInterfVolatileFilter(Tuple *a, Tuple *b, Tuple *c, Tuple *d, V
 // @ 0x100e1450 forced 0,29,1,3,5,9,14,20,27,28,31,30,32,21,22,23,24,26,15,16,17,18,4~,10,11,13,19~,25,2~,12,6,7,8; inline ?ItfInterfVolatileFilter@@YIHPAVTuple@@000P6IH00@Z@Z#2 yes; inline ?DagMakeOrUpdateDep@@YIPAUtagDAGEDGE@@PAUtagDAGNODE@@0I@Z#3 yes; frame align pad
 void __fastcall DagChkMemrefDefs(Tuple *tuple, tagDAGNODE *node, unsigned int mode, Tuple *extra)
 {
-    for (tagDAGMEMREFLIST *e = tls_da70; e; e = e->next) {
+    for (tagDAGMEMREFLIST *e = (*(tagDAGMEMREFLIST * *)tlsContext.memoryWrites); e; e = e->next) {
         if (tuple->kind == 6 && tuple->field_28 == 2)
             return;
         if (tuple->kind == 2) {

@@ -1,6 +1,7 @@
 // build: ltcg /EHs-c-
 // dpcdbg.obj: the line annotations of the functions that were inlined into a shader.
 #include "containers_b215.h"
+#include "context.h"
 
 struct tagMOD;
 struct tagSYMBOL {
@@ -42,28 +43,20 @@ struct tagLINERANGE {
     void *sourceHash;
     InlinedFrame *frame;                            // +0x1c
 };
-struct ThreadState {
-    char field_0[0x1153c];
-    tagLINERANGE *firstRange;                       // +0x1153c
-    tagLINERANGE *recentRange;                      // +0x11540
-    char field_11544[4];
-    unsigned long lastLine;                         // +0x11548
-};
-__declspec(thread) ThreadState tls_0;
 
 // Its body is in vlines/ranges.cpp. The caller relies on this one keeping the line in ecx and changing edx.
 __declspec(noinline) tagLINERANGE *LinVirtualToLineRange(unsigned long line)
 {
-    if (!line || line > tls_0.lastLine)
+    if (!line || line > tlsContext.highestVirtualLine)
         return 0;
-    tagLINERANGE *range = tls_0.recentRange ? tls_0.recentRange : tls_0.firstRange;
+    tagLINERANGE *range = tlsContext.lastRange ? tlsContext.lastRange : tlsContext.firstRange;
     while (line < range->start || line > range->end) {
         if (line < range->start)
             range = range->prev;
         else if (line > range->end)
             range = range->next;
     }
-    tls_0.recentRange = range;
+    tlsContext.lastRange = range;
     return range;
 }
 

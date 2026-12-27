@@ -1,5 +1,6 @@
 // Immediate-value hash table of the global-register pass.
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(sym)
 
@@ -9,8 +10,6 @@ struct tagIMMEDHASH {
     tagSYM *sym;                                    // 0x4
     char pad_8[0x20];                               // 0x8
 };
-extern __declspec(thread) tagIMMEDHASH *tls_dfa0[1]; // 0xdfa0 in the thread block
-
 
 // The flags at +0x3b are read as an unaligned dword.
 class Tuple;

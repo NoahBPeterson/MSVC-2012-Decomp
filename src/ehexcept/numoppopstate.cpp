@@ -1,4 +1,5 @@
 // Turns a pop of exception states into the store of the state that is left, and returns -1 when the tuple is gone.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -82,11 +83,6 @@ struct EHPUSH {
 static __forceinline EHPOP *Pop(Tuple *t) { return (EHPOP *)t->field_3c; }
 static __forceinline EHPUSH *Push(Tuple *t) { return (EHPUSH *)t->field_3c; }
 static __forceinline _eh_info *Canonical(_eh_info *info) { return info->canonical ? info->canonical : info; }
-struct TLSSTATE {
-    char field_0[0xdb38];
-    _eh_info *current;
-};
-extern __declspec(thread) TLSSTATE tls_8;
 
 unsigned long MapOpcode(unsigned long);
 int pop_mbargs(Tuple *, int, int);
@@ -109,9 +105,9 @@ int NumOPPOPSTATE(Tuple *t, int count, int flag)
     t->opcode = MapOpcode(0x4f6);
     _eh_list *list = analyze_dtorlist(Pop(t)->list, Pop(t)->count);
     if (list) {
-        TLSSTATE *state = &tls_8;
+        CContext *state = &tlsContext;
         __assume(state != 0);
-        int from = state->current->state;
+        int from = state->ehState->state;
         _eh_info *info;
         do {
             info = ehstate_pop();

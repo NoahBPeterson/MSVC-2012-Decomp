@@ -1,21 +1,17 @@
 // build: ltcg /Ob1
 #include "cg.h"
 #include "pool_items.h"
+#include "context.h"
 
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
-// The standalone LTCG link places this part of the thread block at +0x40.
-struct CallGraphTls {
-    char field_40[0x68c - 0x40];
-    tagCALLGRAPHNODE *freeNodes;
-};
-extern __declspec(thread) CallGraphTls tls_40;
+
 void CgRemoveOneCallee(tagCALLGRAPHEDGE *);
 template<class T> void MscListUnlink(T *, T **);
 
 // @ 0x100ee630 exact
 tagCALLGRAPHNODE *CgAllocNode()
 {
-    return MscListNew(30, &tls_40.freeNodes);
+    return MscListNew(30, &tlsContext.freeCallNodes);
 }
 
 // The build.cpp and order.cpp helpers preserve ecx for the following unlink.
@@ -60,7 +56,7 @@ void CgRemoveNode(tagCALLGRAPHNODE *node)
     CgRemoveCallees(node);
     CgRemoveFromOrderList(node);
     MscListUnlink(node, &CGnodes.value);
-    tagCALLGRAPHNODE **freeList = &tls_40.freeNodes;
+    tagCALLGRAPHNODE **freeList = &tlsContext.freeCallNodes;
     node->next = *freeList;
     *freeList = node;
 }

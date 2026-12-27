@@ -1,4 +1,5 @@
 // Makes an address-of-data leaf from the recycled node pool.
+#include "context.h"
 extern "C" void *__cdecl memset(void *, int, unsigned);
 inline void *__cdecl operator new(unsigned, void *p) { return p; }
 char *getmem(unsigned, unsigned);
@@ -19,9 +20,6 @@ struct tagMOD {
     char field_0[0x364];
     unsigned char vex;
 };
-extern __declspec(thread) tagMOD *tls_850;
-extern __declspec(thread) unsigned tls_dca0;
-extern __declspec(thread) int tls_123f4;
 extern unsigned g_103f387c;
 class TupleType {
 public:
@@ -41,7 +39,6 @@ public:
     Tuple(unsigned char k) : kind(k) {}
     static Tuple *MakeDataAddr(unsigned long, tagSYM *);
 };
-extern __declspec(thread) Tuple *tls_7ac;
 class DataAddrTuple : public Tuple {
     virtual int virtual_function_to_aid_debuggability();
 public:
@@ -64,20 +61,20 @@ template<class T> __forceinline T *allocateTuple(Tuple *&freeList)
 }
 __forceinline unsigned long mappedOpcode(unsigned long op)
 {
-    if (tls_850->vex && op - 1 <= 0x4f3)
+    if (tlsContext.module->vex && op - 1 <= 0x4f3)
         op = Vex_Opcodes[op];
     return op;
 }
 // @ 0x10048080 forced 0,2,3,6,7,8,10,11,1/4,5,9
 Tuple *Tuple::MakeDataAddr(unsigned long op, tagSYM *sym)
 {
-    DataAddrTuple *t = allocateTuple<DataAddrTuple>(tls_7ac);
+    DataAddrTuple *t = allocateTuple<DataAddrTuple>(tlsContext.freeTuples[0x2c]);
     t->opcode = mappedOpcode(op);
     tagSYMBOL *symbol = sym->symbol;
-    if (symbol && symbol->kind == 1 && (symbol->flags & 0x1000) && !tls_123f4)
+    if (symbol && symbol->kind == 1 && (symbol->flags & 0x1000) && !tlsContext.managed)
         t->type.bits = g_103f387c;
     else
-        t->type.bits = tls_dca0;
+        t->type.bits = tlsContext.pointerType;
     t->sym = sym;
     return t;
 }

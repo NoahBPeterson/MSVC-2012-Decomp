@@ -1,6 +1,7 @@
 // build: ltcg
 // @ 0x10105410 forced 0,11,1,6,77,12,3,5,4,10~,13,44,45,55,56,14,41,57,42,47,58,59,51,52,53,46,54,2,15,36,18,19,37,21,31,33,34,23,24,17,61,20,16,7,8,9,29,25,26,28,30,38/32,35,22,27,39,40,65,66,67,68,76,60,69,70,71,78,79,80,81,48,49,62,63,64,72,73,74,75,82,83,84,50,43; counts entry=1000000 bi@25.0=0:0:0 bi@89.0=0:0:0 fill; speed off; reg sw ecx; prio k0x71d first; reg k0x5bb ecx; reg region edx; reg k0x71d edi
 #include "handlers.h"
+#include "context.h"
 
 tagSYMBOL *newlabel();
 unsigned long __fastcall MapOpcode(unsigned long);
@@ -14,12 +15,10 @@ struct tagSYM {
 };
 #pragma pack(pop)
 
-extern __declspec(thread) int tls_123f4;
-
 // Has its body here because RgnCleanupTransfer relies on it leaving ecx alone.
 __declspec(noinline) void Tuple::set_region(tagREGION *r)
 {
-    region = tls_123f4 ? 0 : r;
+    region = tlsContext.managed ? 0 : r;
 }
 
 static __forceinline tagREGION *GetOuterRegion(tagREGION *region)

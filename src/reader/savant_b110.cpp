@@ -1,5 +1,6 @@
 // Three functions of different object files, worked on together (batch 110).
 #include "tuple.h"
+#include "context.h"
 
 // The reader's stack of tuples (reader.obj).
 struct tagTUPSTACK {
@@ -59,7 +60,6 @@ public:
 
 extern TupleType g_103ea4b8;
 
-
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled {
 public:
@@ -88,7 +88,6 @@ static inline int IsNoReturnArm(Tuple *t)
         return 0;
     return ((BottomUpInformation *)(sym->entry + 0x50))->get_ipIsNoReturn();
 }
-
 
 // @ 0x10123280 forced 0,1,2,3,23,4,7,8,11,12,15,16,17,18,20,21,19,22,5,6~,13,14~/9,10; shrinkwrap off
 void __fastcall SsrFixAaAddressed(tagSYMBOL *sym)
@@ -177,18 +176,8 @@ struct tagFUNC {
     unsigned field_e4;  // 0xe4
 };
 
-// The compiler's thread block at offset 0: only what this function reads.
-struct TlsState {
-    char pad_0[0xdccc];
-    tagFUNC *field_dccc;        // 0xdccc
-    char pad_dd30[0xdd30 - 0xdd00];
-    int field_dd30;             // 0xdd30
-};
-extern __declspec(thread) TlsState tls_0;
-
 static inline int IsBranchOpcode(unsigned op)
 {
     return op >= 0x71d || op == 0x627 || op == 0x63f || op == 0x6ae || op == 0x6af;
 }
-
 

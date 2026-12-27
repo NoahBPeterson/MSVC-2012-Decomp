@@ -1,6 +1,7 @@
 // build: ltcg
 // Finishing the remainder of a partially inlined function: replace the inlinee's
 // body with the remainder and wire the entries through a switch.
+#include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -114,17 +115,6 @@ char *getmem(unsigned, unsigned);
 
 extern TupleType g_103ea4a0;                     // the common tuple type 0x1004
 
-// The thread's compiler state, as far as it is used here.
-struct ThreadState {
-    char field_0[0xdb14];
-    Tuple *ehFlagInits;             // 0xdb14: the last instruction that clears an EH flag
-    char field_db18[0xdb4c - 0xdb18];
-    tagEHFLAG *ehFlags;             // 0xdb4c
-    char field_db50[0x1073c - 0xdb50];
-    int profileMode;                // 0x1073c: 0 none, 2 a profile is used
-};
-__declspec(thread) ThreadState tls_0;
-
 // src/tuple/finddstsym.cpp. Its body is here because the link then knows that the call writes no memory: `sym` stays
 // valid over it in the inner loop below, and is read again from the flag where c2 has no register for it.
 __declspec(noinline) Tuple *Tuple::FindDstSym(Tuple *t, tagSYM *sym)
@@ -147,7 +137,7 @@ void PtInlFinishRemainder(tagFUNC *f, tagBLOCKLIST *list, unsigned long count)
     {
         tagBLOCKLIST *entries = list;
         start = Tuple::FindNext(f->graph->first->marker, 0x17);
-        for (tagEHFLAG *flag = tls_0.ehFlags; flag; flag = flag->next) {
+        for (tagEHFLAG *flag = ((tagEHFLAG *&)tlsContext.ehFlags); flag; flag = flag->next) {
             tagSYM *sym = flag->sym;
             for (Tuple *t = start->next; t; t = t->next) {
                 if ((t->flags & TUPLE_IS_INSTR) && Tuple::FindDstSym(t, sym)) {
@@ -156,7 +146,7 @@ void PtInlFinishRemainder(tagFUNC *f, tagBLOCKLIST *list, unsigned long count)
                 }
             }
         }
-        if (tls_0.profileMode == 0)
+        if (tlsContext.profileMode == 0)
             PtInlCodeMotion(f, &entries, &count);
         entry = entries;
     }
@@ -189,17 +179,17 @@ void PtInlFinishRemainder(tagFUNC *f, tagBLOCKLIST *list, unsigned long count)
     }
     SbvFree(defined);
     SbvFree(dropped);
-    tls_0.ehFlagInits = start;
-    for (tagEHFLAG *flag = tls_0.ehFlags; flag; flag = flag->next) {
+    tlsContext.ehFlagInits = start;
+    for (tagEHFLAG *flag = ((tagEHFLAG *&)tlsContext.ehFlags); flag; flag = flag->next) {
         Tuple *init = Tuple::MakeUnary(0x510, g_103ea4a0, Tuple::MakeSym(0x4fc, g_103ea4a0, flag->sym),
-                                       Tuple::MakeIntConst(g_103ea4a0, 0), Tuple::InsertAfter, tls_0.ehFlagInits);
-        tls_0.ehFlagInits = init;
+                                       Tuple::MakeIntConst(g_103ea4a0, 0), Tuple::InsertAfter, tlsContext.ehFlagInits);
+        tlsContext.ehFlagInits = init;
         _ReadWriteBarrier();            // the pointer is read from the thread's block again below
         init->line = 0;
-        tls_0.ehFlagInits->dst->operandFlags |= 0x2000;
+        tlsContext.ehFlagInits->dst->operandFlags |= 0x2000;
     }
     if (count > 1) {
-        if (tls_0.profileMode == 2) {
+        if (tlsContext.profileMode == 2) {
             // A chain of compares, each with its count: `total` is what is left for the entries behind it.
             __int64 total;
             PogoGetProfileCount(0, &total);

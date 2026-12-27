@@ -92,60 +92,6 @@ struct tagPROBEINFO {
     union { int field_4; int nextOff; }; // 0x4c - convenience alias
 };
 
-// The bulk of the compiler's profile state is thread local.  Accesses through
-// fs:[2Ch] + tls_index + offset are reads of members of this object.
-struct PogoState {
-    char pad_0[0xdbf4];
-    void *fdbf4;                  // 0xdbf4
-    char pad_dbf8[0xdc50 - 0xdbf8];
-    int fdc50;                    // 0xdc50
-    int fdc54;                    // 0xdc54
-    char pad_dc58[0xdccc - 0xdc58];
-    void *fdccc;                  // 0xdccc
-    char pad_dcd0[0xdd24 - 0xdcd0];
-    void *fdd24;                  // 0xdd24
-    char pad_dd28[0xdd30 - 0xdd28];
-    int fdd30;                    // 0xdd30
-    char pad_dd34[0x10744 - 0xdd34];
-    int f10744;
-    char pad_10748[0x10754 - 0x10748];
-    int f10754;
-    char pad_10758[0x1075c - 0x10758];
-    int f1075c;
-    int f10760;
-    int f10764;
-    char pad_10768[0x1076c - 0x10768];
-    int f1076c;
-    int f10770;
-    int f10774;
-    char pad_10778[0x107c0 - 0x10778];
-    void *f107c0;
-    int f107c4;
-    char pad_107c8[0x10810 - 0x107c8];
-    int f10810;
-    char pad_10814[0x10818 - 0x10814];
-    int f10818;
-    char pad_1081c[0x10820 - 0x1081c];
-    __int64 f10820[1];
-    char pad_10828[0x10858 - 0x10828];
-    int f10858;
-    char pad_1085c[0x10860 - 0x1085c];
-    int f10860;
-    int f10864;
-    int f10868[1];
-    int f1086c[1];
-    int f10870[1];
-    __int64 f10874[1];
-    __int64 f10878[1];
-    int f1087c;
-    char pad_10880[0x10884 - 0x10880];
-    int f10884;
-};
-
-extern __declspec(thread) PogoState pogo;
-
-extern int tls_index;
-
 // Helpers.
 int  __fastcall GrFindEdge(void *a, void *b);
 void __fastcall FgTakenNotTaken(...);

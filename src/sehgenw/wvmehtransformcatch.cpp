@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 #include "accessors.h"
+#include "context.h"
 CHECKED_READ(line)
 // Wraps a managed catch handler in a try with a fault handler, so that its states nest properly.
 struct tagSYM;
@@ -44,17 +45,6 @@ public:
 };
 struct EhLink { int state; tagSYMBOL *sym; int field_8[3]; int depth; unsigned char flags; char field_19[3]; };
 struct tagFUNC { char field_0[0x48]; int field_48; };
-struct TLS0 {
-    char field_0[0xdcb0];
-    int line0;
-    char field_dcb4[0xdcbc - 0xdcb4];
-    int line;
-    char field_dcc0[0xdccc - 0xdcc0];
-    tagFUNC *func;
-    char field_dcd0[0x1297c - 0xdcd0];
-    int count;
-};
-extern __declspec(thread) TLS0 tls_0;
 extern TupleType g_103fa150;
 char *getmem(unsigned pool, unsigned size);
 int WvmEHIsUnmanaged(tagSYMBOL *);
@@ -73,15 +63,15 @@ void WvmEHTransformCatch(Tuple *handler, Tuple *unused, Tuple *end, int depth)
     if (!WvmEHIsUnmanaged(handler->link->sym))
         return;
     unsigned short line = handler->line;
-    tls_0.line = line;
+    tlsContext.line = line;
     if (handler->line)
-        tls_0.line0 = handler->line + tls_0.func->field_48;
+        tlsContext.sourceLine = handler->line + tlsContext.func->field_48;
     Tuple::InsertAfter(handler, MakeEh(0x57d));
     Tuple::InsertAfter(handler, MakeEh(0x57d));
     Tuple *last = Tuple::FindPrevInstr(end);
-    tls_0.line = last->line;
+    tlsContext.line = last->line;
     if (last->line)
-        tls_0.line0 = Read_line(last) + tls_0.func->field_48;
+        tlsContext.sourceLine = Read_line(last) + tlsContext.func->field_48;
     Tuple *catchTuple = Tuple::MakeExcept(0x57e, g_103fa150);
     catchTuple->done = 1;
     catchTuple->link = (EhLink *)getmem(0, sizeof(EhLink));
@@ -94,8 +84,8 @@ void WvmEHTransformCatch(Tuple *handler, Tuple *unused, Tuple *end, int depth)
     Tuple::InsertBefore(end, MakeEh(0x57f));
     Tuple::InsertBefore(end, MakeEh(0x586));
     Tuple::InsertBefore(end, MakeEh(0x57f));
-    if (tls_0.count < depth)
-        tls_0.count = depth;
-    if (tls_0.count >= 0x1000)
+    if (tlsContext.handlerCount < depth)
+        tlsContext.handlerCount = depth;
+    if (tlsContext.handlerCount >= 0x1000)
         assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\sehgenw.c", 0x181);
 }

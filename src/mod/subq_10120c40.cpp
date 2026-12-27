@@ -1,6 +1,7 @@
 // build: /O2
 // ModPutL2Ssr: gives a symbol its key in the L2 symbol table, unless the table has the symbol already.
 #include <string.h>
+#include "context.h"
 #pragma intrinsic(memset)
 
 struct tagSYMBOL;
@@ -115,17 +116,6 @@ public:
     }
 };
 
-// The thread's state from offset 8 on.
-struct ThreadState {
-    char field_0[0x444];
-    tagHASHBUCKET *freeBuckets;         // 0x444
-};
-
-extern __declspec(thread) ThreadState tls_8;
-extern __declspec(thread) tagMOD *tls_850;
-extern __declspec(thread) FESYMMAP tls_858;
-extern __declspec(thread) tagSYMBOL tls_5924;
-
 __declspec(noreturn) void assert(const unsigned short *, int);
 tagSYMBOL *ModFindL2Ssr(tagSYMBOL *sym, unsigned long hash, int flags);
 char *getmem(unsigned pool, unsigned size);
@@ -200,7 +190,7 @@ static __forceinline void ModAddSsrInNameSymtab(tagSYMBOL *sym, unsigned long ha
 {
     if (ModDontMergeSymbol(sym))
         return;
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     tagHASHBUCKET *entry = MscListNew(4, &state->freeBuckets);
     entry->hash = hash;
     unsigned bucket = (hash ^ (hash >> 16)) % 0x33d91;
@@ -225,8 +215,8 @@ static __forceinline void SetKey(tagSYMBOL *sym, unsigned long key)
 {
     unsigned long own = sym->key;
     if (own != key) {
-        if (own && key && sym != &tls_5924) {
-            tls_858.TransferEntry(sym, own, key);
+        if (own && key && sym != &(*(tagSYMBOL *)tlsContext.tls_5924)) {
+            (*(FESYMMAP *)tlsContext.symbolMap).TransferEntry(sym, own, key);
             if ((sym->flags & 0x480) && sym->init)
                 sym->init->owner = key;
             if (!Ltcg.value || key < L2Key.value)
@@ -249,7 +239,7 @@ tagSYMBOL *ModPutL2Ssr(tagSYMBOL *sym)
     if (sym->kind == 0xb) {
         sym->nextL2 = GlobTypedefList.value;
         GlobTypedefList.value = sym;
-        sym->module = tls_850;
+        sym->module = tlsContext.module;
         return sym;
     }
     unsigned long key = _InterlockedDecrement((volatile long *)&L2Key.value);
@@ -259,7 +249,7 @@ tagSYMBOL *ModPutL2Ssr(tagSYMBOL *sym)
     unsigned bucket = (key ^ (key >> 16)) & 0x3fff;
     sym->nextL2 = L2Symtab.buckets[bucket];
     L2Symtab.buckets[bucket] = sym;
-    if (tls_850 == g_103e81b4.value)
+    if (tlsContext.module == g_103e81b4.value)
         ModAddToSsrList(sym);
     return sym;
 }

@@ -2,12 +2,12 @@
 // SsrAlignParam (p2symtab.obj). The callees' bodies stand in this file because the whole-program link knows which
 // registers they leave alone: sym stays in ecx across both of them.
 #include "symtab.h"
+#include "context.h"
 
 struct tagSYM {
     char field_0[12];
     tagSYM *base;
 };
-extern __declspec(thread) FESYMMAP tls_858;
 void SymChangeAlignment(tagSYM *, unsigned char);
 void SsrChangeAlignment(tagSYMBOL *, unsigned char);
 
@@ -38,7 +38,7 @@ __declspec(noinline) unsigned long MdmParamAlignment(tagSYMBOL *sym)
 // As in p2symtab-accessors/attributes.cpp.
 __declspec(noinline) tagSYM *SSGetBESym(tagSYMBOL *sym)
 {
-    FESYMMAP *map = &tls_858;
+    FESYMMAP *map = &(*(FESYMMAP *)tlsContext.symbolMap);
     __assume(map != 0);
     FESYMMAP::MapEntry *entry = map->buckets[sym->hash & 0x3ff];
     while (entry && entry->sym != sym)

@@ -9,6 +9,7 @@
 #include "tuple.h"
 #include "accessors.h"
 #include <intrin.h>
+#include "context.h"
 #pragma intrinsic(_BitScanForward)
 
 typedef unsigned __int64 BitWord;
@@ -84,40 +85,18 @@ struct tagNCOLLIFETIME {
     unsigned operandFlags, preferredAt;
     int field_58;
 };
-struct Physical {
+struct SpillRange {
     tagSYM *reg;
     unsigned first, last;
 };
-struct Availability {
+struct tagNCOLTUPRGN {
     int field_0, field_4;
     unsigned last;
 };
-struct PoolState {
-    char field_8[0x450 - 8];
-    tagSBV *first[47], *last[47];
-    tagBV *vectors[47];
-};
-struct BuildState {
-    char field_0[8];
-    PoolState pools;
-    char field_684[0xf640 - 0x684];
-    tagNCOLLIFETIME *lifetimes;
-    Physical *physical;
-    BlockData *data;
-    tagBLOCK **blocks;
-    char field_f650[8];
-    Availability **availability;
-    char field_f65c[0xf698 - 0xf65c];
-    int maxPressure;
-    int *pressure;
-    char field_f6a0[0x113f4 - 0xf6a0];
-    tagSYM *registers;
-};
-__declspec(thread) BuildState tls_0;
 
 enum tagMEMPOOL { AnalysisPool = 8 };
 // The pools are reached through a pointer the compiler knows to be set.
-static __forceinline PoolState *Pools() { PoolState *pools = &tls_0.pools; __assume(pools != 0); return pools; }
+static __forceinline CContext *Pools() { CContext *pools = &tlsContext; __assume(pools != 0); return pools; }
 char *getmem(unsigned, unsigned);
 tagBV *BvAllocPbv(tagMEMPOOL);
 tagSBV *SbvAlloc(tagBV *);
@@ -282,13 +261,13 @@ template<int At> static __forceinline void ReturnNodes(tagBV *set)
 {
     if (set->head) {
         int pool = set->pool;
-        if (Pools()->first[pool])
-            Pools()->last[pool]->next = set->head;
+        if (Pools()->firstFreeNode[pool])
+            Pools()->lastFreeNode[pool]->next = set->head;
         else
-            Pools()->first[pool] = set->head;
+            Pools()->firstFreeNode[pool] = set->head;
         for (tagSBV *node = set->head; node; node = node->next) {
             if (!node->next) {
-                Pools()->last[pool] = node;
+                Pools()->lastFreeNode[pool] = node;
                 break;
             }
         }
@@ -299,26 +278,26 @@ template<int At> static __forceinline void ReturnNodes(tagBV *set)
 // The set itself goes back to the pool's free sets.
 static __forceinline void ReturnHeader(tagBV *set)
 {
-    set->nextFree = Pools()->vectors[set->pool];
-    Pools()->vectors[set->pool] = set;
+    set->nextFree = Pools()->freeVectors[set->pool];
+    Pools()->freeVectors[set->pool] = set;
 }
 
 static __forceinline tagSBV *NewNode(tagBV *set)
 {
     int pool = set->pool;
-    tagSBV *node = tls_0.pools.first[pool];
+    tagSBV *node = tlsContext.firstFreeNode[pool];
     if (node) {
-        tls_0.pools.first[pool] = node->next;
+        tlsContext.firstFreeNode[pool] = node->next;
     } else {
         node = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
         tagSBV *item = node + 1;
         tagSBV *end = node + 9;
-        tls_0.pools.first[pool] = item;
+        tlsContext.firstFreeNode[pool] = item;
         while (item < end) {
             item->next = item + 1;
             ++item;
         }
-        tls_0.pools.last[pool] = end;
+        tlsContext.lastFreeNode[pool] = end;
         end->next = 0;
     }
     node->firstBit = 0;
@@ -461,7 +440,7 @@ template<int At> static __forceinline unsigned long NextBit(tagSBVNEXTPOS *pos)
     return next;
 }
 
-static __forceinline tagNCOLLIFETIME *Life(unsigned index) { tagNCOLLIFETIME *life = tls_0.lifetimes + index; __assume(life != 0); return life; }
+static __forceinline tagNCOLLIFETIME *Life(unsigned index) { tagNCOLLIFETIME *life = tlsContext.candidates + index; __assume(life != 0); return life; }
 static __forceinline Range *Read_ranges(const tagNCOLLIFETIME *life) { return life->ranges; }
 template<int At> static __forceinline void OpenRange(tagNCOLLIFETIME *life, unsigned position)
 {
@@ -516,7 +495,7 @@ template<int At> static __forceinline void Terminate(tagBV *set, unsigned positi
 {
     tagSBVNEXTPOS pos;
     for (unsigned long bit = SbvNextEx(set, &pos); bit != ~0UL; bit = NextBit<At>(&pos)) {
-        Availability *avail = tls_0.availability[bit];
+        tagNCOLTUPRGN *avail = tlsContext.tls_f658[bit];
         if (!avail->last)
             avail->last = position;
     }
@@ -528,7 +507,7 @@ template<int At> static __forceinline tagBV *RegistersOf(tagBV *bits, unsigned l
     tagBV *result = NewSet();
     tagSBVNEXTPOS pos;
     for (unsigned long bit = SbvNextEx(bits, &pos); bit != ~0UL; bit = SbvNextEx(0, &pos)) {
-        tagSYM *reg = tls_0.physical[bit - lastCandidate].reg;
+        tagSYM *reg = tlsContext.tls_f644[bit - lastCandidate].reg;
         SbvSetBit(result, reg->regnum);
     }
     return result;
@@ -549,9 +528,9 @@ template<int At> static __forceinline void Reconcile(tagBV *out, tagBV *live, ta
         tagSBVNEXTPOS entering;
         for (unsigned long bit = SbvNextEx(scratch, &entering); bit != ~0UL; bit = SbvNextEx(0, &entering)) {
             if (connected && bit <= lastCandidate) {
-                OpenRange<At + 10>(tls_0.lifetimes + bit, position - 1);
+                OpenRange<At + 10>(tlsContext.candidates + bit, position - 1);
             } else {
-                tagSYM *reg = tls_0.physical[bit - lastCandidate].reg;
+                tagSYM *reg = tlsContext.tls_f644[bit - lastCandidate].reg;
                 NColTerminateAvailability(NColPhysregOverlapsBvs[reg->regnum], position);
                 SbvSetBit(busy, reg->regnum);
             }
@@ -565,7 +544,7 @@ template<int At> static __forceinline void Reconcile(tagBV *out, tagBV *live, ta
             if (connected && bit <= lastCandidate) {
                 Life(bit)->ranges->first = position;
             } else {
-                tagSYM *reg = tls_0.physical[bit - lastCandidate].reg;
+                tagSYM *reg = tlsContext.tls_f644[bit - lastCandidate].reg;
                 SbvOr(changed, NColPhysregOverlapsBvs[reg->regnum]);
                 SbvClrBit(busy, reg->regnum);
             }
@@ -586,7 +565,7 @@ void NColBuildInfo(tagFUNC *func, unsigned position, unsigned lastCandidate)
     tagBV *candidateBits = NewSet();
     SbvSetAll(candidateBits, lastCandidate + 1);
     int pressure = 0;
-    tls_0.maxPressure = 0;
+    tlsContext.maxPressure = 0;
 
     for (Tuple *t = func->blocks->last->last; t; t = t->prev, --position) {
         if (!(t->flags & TUPLE_IS_INSTR)) {
@@ -595,17 +574,17 @@ void NColBuildInfo(tagFUNC *func, unsigned position, unsigned lastCandidate)
                 continue;
             // Count each new source made live since the last boundary. A kill
             // removes its bit without decrementing this pressure counter.
-            tls_0.pressure[block] = pressure;
-            if (pressure > tls_0.maxPressure)
-                tls_0.maxPressure = pressure;
+            ((int *&)tlsContext.pressure)[block] = pressure;
+            if (pressure > tlsContext.maxPressure)
+                tlsContext.maxPressure = pressure;
 
             // The previous block can extend ranges through this marker only
             // if its successor list actually reaches the block we just scanned.
             --block;
-            BlockData *data = tls_0.data + block;
+            BlockData *data = tlsContext.blockData + block;
             const tagBLOCK *next = BlockOf(t);
             int connected;     // does control flow from this block straight into the next one?
-            for (const Edge *edge = tls_0.blocks[block]->outgoing; ; edge = edge->nextOut) {
+            for (const Edge *edge = tlsContext.blocks[block]->outgoing; ; edge = edge->nextOut) {
                 if (!edge) {
                     connected = 0;
                     break;
@@ -648,7 +627,7 @@ void NColBuildInfo(tagFUNC *func, unsigned position, unsigned lastCandidate)
                 Reconcile<2>(out, live, scratch, candidateBits, changed, busy, position, lastCandidate, true);
             } else {
                 // Break all candidate ranges across the gap, including common
-                // bits. Physical availability only changes at differences.
+                // bits. SpillRange availability only changes at differences.
                 SbvCopy(scratch, live);
                 SbvAnd(scratch, candidateBits);
                 tagSBVNEXTPOS closing;
@@ -659,7 +638,7 @@ void NColBuildInfo(tagFUNC *func, unsigned position, unsigned lastCandidate)
                 SbvAnd(scratch, candidateBits);
                 tagSBVNEXTPOS opening;
                 for (unsigned long bit = SbvNextEx(scratch, &opening); bit != ~0UL; bit = SbvNextEx(0, &opening))
-                    OpenRange<3>(tls_0.lifetimes + bit, position - 1);
+                    OpenRange<3>(tlsContext.candidates + bit, position - 1);
                 Reconcile<1>(out, live, scratch, candidateBits, changed, busy, position, lastCandidate, false);
             }
             if (changed->head) {
@@ -689,8 +668,8 @@ void NColBuildInfo(tagFUNC *func, unsigned position, unsigned lastCandidate)
                     tagSBVNEXTPOS pos;
                     for (unsigned long bit = SbvNextEx(mask, &pos); bit != ~0UL; bit = NextBit<9>(&pos)) {
                         if (!(RegAttrib[bit] & 2))
-                            tls_0.registers[bit].flags |= 0x10;
-                        unsigned number = Read_regnum(&tls_0.registers[bit]);
+                            tlsContext.registers[bit].flags |= 0x10;
+                        unsigned number = Read_regnum(&tlsContext.registers[bit]);
                         if (number < 0x161 && (number > 0x57 || number < 0x53))
                             IncludeSet(changed, Overlaps<2>()[bit]);
                     }
@@ -701,7 +680,7 @@ void NColBuildInfo(tagFUNC *func, unsigned position, unsigned lastCandidate)
             unsigned index = sym->root->index;
             if (!RegOf(dst)) {
                 // A candidate: a symbol that has no register yet.
-                tagNCOLLIFETIME *life = tls_0.lifetimes + index;
+                tagNCOLLIFETIME *life = tlsContext.candidates + index;
                 if (life->operandFlags) {
                     unsigned &flags = t->src->operandFlags;
                     flags = (flags & ~0x1c00u) | ((life->operandFlags << 10) & 0x1c00);
@@ -725,14 +704,14 @@ void NColBuildInfo(tagFUNC *func, unsigned position, unsigned lastCandidate)
                 if (!IS_TRACKED(RegOf(dst)))
                     continue;
                 if (!(RegAttrib[RootOf(RegOf(dst))] & 2)) {
-                    tls_0.registers[RootOf(RegOf(dst))].flags |= 0x10;
-                    tls_0.registers[Read_regnum(RegOf(dst))].flags |= 0x10;
+                    tlsContext.registers[RootOf(RegOf(dst))].flags |= 0x10;
+                    tlsContext.registers[Read_regnum(RegOf(dst))].flags |= 0x10;
                 }
                 tagBV *overlaps;
                 if (sym->kind == 1) {
                     overlaps = OverlapsOf(RegOf(dst));
                 } else {
-                    tagSYM *reg = tls_0.physical[index].reg;
+                    tagSYM *reg = tlsContext.tls_f644[index].reg;
                     if (Tuple::FindSrcSym(t, sym) || (sym->root != sym &&
                         (SbvTestBit(liveIn, lastCandidate + index) || NColSymHasPrecedingDefInSameBlock(sym, t))))
                         continue;
@@ -757,7 +736,7 @@ void NColBuildInfo(tagFUNC *func, unsigned position, unsigned lastCandidate)
             unsigned index = sym->index;
             if (!RegOf(src)) {
                 // A candidate, as above: its live range starts or goes on here.
-                tagNCOLLIFETIME *life = tls_0.lifetimes + index;
+                tagNCOLLIFETIME *life = tlsContext.candidates + index;
                 life->operandFlags = (src->operandFlags >> 10) & 7;
                 src->operandFlags &= ~0x1c00u;
                 src->ud_link = 0;
@@ -781,7 +760,7 @@ void NColBuildInfo(tagFUNC *func, unsigned position, unsigned lastCandidate)
                 if (!IsSet<2>(live, bit)) {
                     AddBit<1>(live, bit);
                     ++pressure;
-                    tagSYM *reg = tls_0.physical[index].reg;
+                    tagSYM *reg = tlsContext.tls_f644[index].reg;
                     Terminate<2>(Overlaps<2>()[reg->regnum], position);
                     AddBit<2>(busy, reg->regnum);
                 }

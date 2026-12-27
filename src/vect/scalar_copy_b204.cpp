@@ -2,18 +2,7 @@
 // tests in front of the first whether it has anything to do.
 // build: ltcg
 #include "loop_split_b204.h"
-
-struct ThreadState {
-    char field_8[0x10734];
-    int profile;                        // 0x1073c; 2: a profile is in use
-    char field_10740[0x1c];
-    int field_1075c;
-    char field_10760[0x114e4 - 0x10760];
-    int field_114e4;
-};
-struct ThreadBlock { int field_0[2]; ThreadState state; };
-__declspec(thread) ThreadBlock tls_0;
-#define tls tls_0.state
+#include "context.h"
 
 extern const unsigned char TupCCInverse[];
 
@@ -70,7 +59,7 @@ Tuple *sub_101a6a10(tagFUNC *func, Tuple *loop, int count)
 {
     LoopInfo *info = loop->loop;
     info->field_14 = Tuple::Copy(info->upper, MEMPOOL_0);
-    tls.field_114e4 = 0;
+    tlsContext.tls_114e4 = 0;
     Tuple *copy = Tuple::Copy(loop, MEMPOOL_0);
     loop->loop->field_44 = true;
     copy->loop->field_44 = true;
@@ -124,7 +113,7 @@ Tuple *sub_101a6a10(tagFUNC *func, Tuple *loop, int count)
     VNF_InsertStmtBlock(func, Tuple::FindBlock(copy), copy);
     FgNumberBlocksHelper(func->graph, func->symbol, 1);
 
-    if (tls.profile == 2 && !tls.field_1075c) {
+    if (tlsContext.profileMode == 2 && !tlsContext.tls_1075c) {
         LoopCounts *counts = loop->loop->counts;
         if (counts->flags & 0x10)
             counts->count /= step;
@@ -158,7 +147,7 @@ Tuple *sub_101a6a10(tagFUNC *func, Tuple *loop, int count)
     Tuple *branch = Tuple::MakeBranch(OP_BRANCH, TupCCInverse[loop->loop->condition], label, compare->dst, compare,
                                       Tuple::InsertBefore, before);
     VNF_CopyDebugTagsAndRegion(branch, loop->loop->origin);
-    if (tls.profile == 2 && loop->loop->branchCounts) {
+    if (tlsContext.profileMode == 2 && loop->loop->branchCounts) {
         branch->counts = (LoopCounts *)getmem(0, sizeof(LoopCounts));
         *branch->counts = *loop->loop->branchCounts;
     }
@@ -174,7 +163,7 @@ Tuple *sub_101a6a10(tagFUNC *func, Tuple *loop, int count)
     branch = Tuple::MakeBranch(OP_BRANCH, 3, label, compare->dst, compare, Tuple::InsertBefore, before);
     branch->src->next->operandFlags |= 0x4000;
     VNF_CopyDebugTagsAndRegion(branch, loop->loop->origin);
-    if (tls.profile == 2 && loop->loop->branchCounts) {
+    if (tlsContext.profileMode == 2 && loop->loop->branchCounts) {
         branch->counts = (LoopCounts *)getmem(0, sizeof(LoopCounts));
         *branch->counts = *loop->loop->branchCounts;
         branch->counts->field_15 = branch->condition & 0x1f;

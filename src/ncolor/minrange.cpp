@@ -1,5 +1,6 @@
 // build: /O2
 // What a split region keeps of its pieces: the per-block marks NColRangesToMinTupleRegions turns into tuple ranges.
+#include "context.h"
 
 // A piece of a lifetime (NColBestCoverage's f668 entries, 0x18 bytes).
 struct tagNCOLRANGE {
@@ -77,25 +78,16 @@ struct tagNCOLTUPINFO {
     unsigned char flags;                            // 0xd, bit 0: an instruction
 };
 
-extern __declspec(thread) tagNCOLBLOCKDATA *tls_f648;
-extern __declspec(thread) tagBLOCK **tls_f64c;
-extern __declspec(thread) unsigned *tls_f650;      // tuple -> block
-extern __declspec(thread) tagNCOLTUPINFO **tls_f654;
-extern __declspec(thread) tagNCOLMINLIVE *tls_f68c;
-extern __declspec(thread) int tls_dcf4;
-
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
-extern __declspec(thread) unsigned *tls_f670;       // tuple -> loop depth
-
 // The first tuple of the loop that a tuple is in (its own marker is in loopstart.cpp).
-// Its body has to be here: that it stores nothing lets the compiler keep tls_f68c over the call.
+// Its body has to be here: that it stores nothing lets the compiler keep tlsContext.tls_f68c over the call.
 __declspec(noinline) unsigned NColGetLoopStart(unsigned tup)
 {
-    tagNCOLBLOCKDATA *blocks = tls_f648;
-    unsigned *levels = tls_f670;
+    tagNCOLBLOCKDATA *blocks = ((tagNCOLBLOCKDATA *&)tlsContext.blockData);
+    unsigned *levels = tlsContext.loopDepth;
     unsigned res = blocks[tup].start;
     --tup;
     __assume(tup != (unsigned)-1);
@@ -124,42 +116,42 @@ tagNCOLRANGE *NColMinimizeRangeLiveness(tagNCOLLIFETIME *life, tagNCOLRANGE *ran
             best = p;
         }
         unsigned lo = p->begin;
-        unsigned bb = tls_f650[lo];
+        unsigned bb = tlsContext.blockOf[lo];
         unsigned hi = p->end;
-        unsigned be = tls_f650[hi];
-        if (lo > tls_f648[bb].start) {
-            if (!tls_f68c[bb].first)
-                tls_f68c[bb].first = lo - 1;
-            tls_f68c[bb].last = lo - 1;
+        unsigned be = tlsContext.blockOf[hi];
+        if (lo > ((tagNCOLBLOCKDATA *&)tlsContext.blockData)[bb].start) {
+            if (!tlsContext.tls_f68c[bb].first)
+                tlsContext.tls_f68c[bb].first = lo - 1;
+            tlsContext.tls_f68c[bb].last = lo - 1;
         }
-        if (hi < tls_f648[be + 1].start - 1) {
-            if (!tls_f68c[be].first)
-                tls_f68c[be].first = hi + 1;
-            tls_f68c[be].last = hi + 1;
+        if (hi < ((tagNCOLBLOCKDATA *&)tlsContext.blockData)[be + 1].start - 1) {
+            if (!tlsContext.tls_f68c[be].first)
+                tlsContext.tls_f68c[be].first = hi + 1;
+            tlsContext.tls_f68c[be].last = hi + 1;
         }
         for (unsigned b = bb + 1; b < be; b++) {
-            tls_f68c[b].entered = 1;
-            tls_f68c[b].left = 1;
+            tlsContext.tls_f68c[b].entered = 1;
+            tlsContext.tls_f68c[b].left = 1;
         }
         if (bb != be) {
-            tls_f68c[bb].left = 1;
-            tls_f68c[be].entered = 1;
+            tlsContext.tls_f68c[bb].left = 1;
+            tlsContext.tls_f68c[be].entered = 1;
         }
-        if (lo == tls_f648[bb].start)
-            tls_f68c[bb].entered = 1;
-        if (hi == tls_f648[be + 1].start - 1 && !p->stopsInside)
-            tls_f68c[be].left = 1;
+        if (lo == ((tagNCOLBLOCKDATA *&)tlsContext.blockData)[bb].start)
+            tlsContext.tls_f68c[bb].entered = 1;
+        if (hi == ((tagNCOLBLOCKDATA *&)tlsContext.blockData)[be + 1].start - 1 && !p->stopsInside)
+            tlsContext.tls_f68c[be].left = 1;
         // A piece after which the value is not live on, inside a loop it entered through the header: when no
         // appearance lies in the loop, the value waits in memory over it.
-        if (tls_dcf4 && !FWvmSafe.value && (p->stopsInside || i + 1 == n || ranges[i + 1].begin > hi + 1)) {
-            for (tagLOOP *loop = tls_f64c[be]->loop; loop; loop = loop->parent) {
-                unsigned lastT = tls_f648[loop->last->cluster + 1].start - 1;
+        if (tlsContext.optimizing && !FWvmSafe.value && (p->stopsInside || i + 1 == n || ranges[i + 1].begin > hi + 1)) {
+            for (tagLOOP *loop = tlsContext.blocks[be]->loop; loop; loop = loop->parent) {
+                unsigned lastT = ((tagNCOLBLOCKDATA *&)tlsContext.blockData)[loop->last->cluster + 1].start - 1;
                 if (lastT == hi)
                     continue;
                 unsigned header = loop->header->cluster;
-                if (!tls_f68c[header].entered)
+                if (!tlsContext.tls_f68c[header].entered)
                     break;
-                unsigned hfirst = tls_f648[header].start;
+                unsigned hfirst = ((tagNCOLBLOCKDATA *&)tlsContext.blockData)[header].start;
                 int j;
                 for (j = i; ; j--) {
                     tagNCOLRANGE *q = &ranges[j];
@@ -170,7 +162,7 @@ tagNCOLRANGE *NColMinimizeRangeLiveness(tagNCOLLIFETIME *life, tagNCOLRANGE *ran
                     }
                     if (q->lastAppear <= hfirst)
                         break;
-                    if (tls_f650[q->begin] != tls_f650[q->end] || !(tls_f654[q->begin]->flags & 1)) {
+                    if (tlsContext.blockOf[q->begin] != tlsContext.blockOf[q->end] || !(((tagNCOLTUPINFO **&)tlsContext.tuples)[q->begin]->flags & 1)) {
                         j = i + 1;
                         break;
                     }
@@ -185,7 +177,7 @@ tagNCOLRANGE *NColMinimizeRangeLiveness(tagNCOLLIFETIME *life, tagNCOLRANGE *ran
                     if (q->firstAppear) {
                         if (q->firstAppear <= lastT)
                             break;
-                        if (tls_f650[q->begin] != tls_f650[q->end] || !(tls_f654[q->begin]->flags & 1)) {
+                        if (tlsContext.blockOf[q->begin] != tlsContext.blockOf[q->end] || !(((tagNCOLTUPINFO **&)tlsContext.tuples)[q->begin]->flags & 1)) {
                             k = n;
                             break;
                         }
@@ -193,11 +185,11 @@ tagNCOLRANGE *NColMinimizeRangeLiveness(tagNCOLLIFETIME *life, tagNCOLRANGE *ran
                 }
                 if (k != n)
                     break;
-                unsigned hb = tls_f650[hfirst];
-                tls_f68c[hb].first = hfirst;
-                unsigned lb = tls_f650[lastT];
+                unsigned hb = tlsContext.blockOf[hfirst];
+                tlsContext.tls_f68c[hb].first = hfirst;
+                unsigned lb = tlsContext.blockOf[lastT];
                 for (unsigned b = hb; b <= lb; b++)
-                    tls_f68c[b].entered = 0;
+                    tlsContext.tls_f68c[b].entered = 0;
             }
         }
     }
@@ -207,13 +199,13 @@ tagNCOLRANGE *NColMinimizeRangeLiveness(tagNCOLLIFETIME *life, tagNCOLRANGE *ran
             continue;
         if (pos > last)
             break;
-        unsigned b = tls_f650[pos];
-        if (tls_f68c[b].last < pos) {
-            tls_f68c[b].last = pos;
-            if (tls_f68c[b].left)
-                tls_f68c[b].exitTouched = 1;
+        unsigned b = tlsContext.blockOf[pos];
+        if (tlsContext.tls_f68c[b].last < pos) {
+            tlsContext.tls_f68c[b].last = pos;
+            if (tlsContext.tls_f68c[b].left)
+                tlsContext.tls_f68c[b].exitTouched = 1;
         }
-        tagNCOLMINLIVE *e = &tls_f68c[b];
+        tagNCOLMINLIVE *e = &tlsContext.tls_f68c[b];
         if (!e->first || e->first > pos + 1)
             e->first = pos + 1;
     }
@@ -223,27 +215,27 @@ tagNCOLRANGE *NColMinimizeRangeLiveness(tagNCOLLIFETIME *life, tagNCOLRANGE *ran
             continue;
         if (pos > last)
             break;
-        unsigned b = tls_f650[pos];
-        if (tls_f68c[b].entered) {
-            unsigned f = tls_f68c[b].first;
+        unsigned b = tlsContext.blockOf[pos];
+        if (tlsContext.tls_f68c[b].entered) {
+            unsigned f = tlsContext.tls_f68c[b].first;
             if (!f || f > pos)
-                tls_f68c[b].entryUsed = 1;
+                tlsContext.tls_f68c[b].entryUsed = 1;
         }
-        if (tls_f68c[b].left && tls_f68c[b].last < pos)
-            tls_f68c[b].exitTouched = 1;
+        if (tlsContext.tls_f68c[b].left && tlsContext.tls_f68c[b].last < pos)
+            tlsContext.tls_f68c[b].exitTouched = 1;
     }
     // Backward: a left block a successor of which uses its entry value keeps its exit value.
     int changed;
     do {
         changed = 0;
         for (unsigned b = b1; b >= b0; b--) {
-            if (tls_f68c[b].exitKept || !tls_f68c[b].left)
+            if (tlsContext.tls_f68c[b].exitKept || !tlsContext.tls_f68c[b].left)
                 continue;
-            for (tagEDGE *s = tls_f64c[b]->succs; s; s = s->nextSucc) {
-                if (tls_f68c[s->to->cluster].entryUsed) {
-                    tls_f68c[b].exitKept = 1;
-                    if (tls_f68c[b].entered && !tls_f68c[b].entryUsed && !tls_f68c[b].first) {
-                        tls_f68c[b].entryUsed = 1;
+            for (tagEDGE *s = tlsContext.blocks[b]->succs; s; s = s->nextSucc) {
+                if (tlsContext.tls_f68c[s->to->cluster].entryUsed) {
+                    tlsContext.tls_f68c[b].exitKept = 1;
+                    if (tlsContext.tls_f68c[b].entered && !tlsContext.tls_f68c[b].entryUsed && !tlsContext.tls_f68c[b].first) {
+                        tlsContext.tls_f68c[b].entryUsed = 1;
                         changed = 1;
                     }
                     break;
@@ -255,21 +247,21 @@ tagNCOLRANGE *NColMinimizeRangeLiveness(tagNCOLLIFETIME *life, tagNCOLRANGE *ran
     do {
         changed = 0;
         for (unsigned b = b0; b <= b1; b++) {
-            if (tls_f648[b].depth == 1) {
-                if (!tls_f68c[b].exitTouched && !tls_f68c[b].last && tls_f68c[b].exitKept && b < b1
-                    && tls_f648[b + 1].depth == 0 && tls_f68c[b + 1].entryUsed) {
-                    unsigned start = tls_f650[NColGetLoopStart(b)];
-                    if (tls_f68c[start].entryKept && tls_f68c[start].entryUsed)
-                        tls_f68c[b].exitTouched = 1;
+            if (((tagNCOLBLOCKDATA *&)tlsContext.blockData)[b].depth == 1) {
+                if (!tlsContext.tls_f68c[b].exitTouched && !tlsContext.tls_f68c[b].last && tlsContext.tls_f68c[b].exitKept && b < b1
+                    && ((tagNCOLBLOCKDATA *&)tlsContext.blockData)[b + 1].depth == 0 && tlsContext.tls_f68c[b + 1].entryUsed) {
+                    unsigned start = tlsContext.blockOf[NColGetLoopStart(b)];
+                    if (tlsContext.tls_f68c[start].entryKept && tlsContext.tls_f68c[start].entryUsed)
+                        tlsContext.tls_f68c[b].exitTouched = 1;
                 }
             }
-            if (tls_f68c[b].entryKept || !tls_f68c[b].entered)
+            if (tlsContext.tls_f68c[b].entryKept || !tlsContext.tls_f68c[b].entered)
                 continue;
-            for (tagEDGE *pr = tls_f64c[b]->preds; pr; pr = pr->nextPred) {
-                if (tls_f68c[pr->from->cluster].exitTouched) {
-                    tls_f68c[b].entryKept = 1;
-                    if (tls_f68c[b].left && !tls_f68c[b].exitTouched && !tls_f68c[b].first) {
-                        tls_f68c[b].exitTouched = 1;
+            for (tagEDGE *pr = tlsContext.blocks[b]->preds; pr; pr = pr->nextPred) {
+                if (tlsContext.tls_f68c[pr->from->cluster].exitTouched) {
+                    tlsContext.tls_f68c[b].entryKept = 1;
+                    if (tlsContext.tls_f68c[b].left && !tlsContext.tls_f68c[b].exitTouched && !tlsContext.tls_f68c[b].first) {
+                        tlsContext.tls_f68c[b].exitTouched = 1;
                         changed = 1;
                     }
                     break;
@@ -278,8 +270,8 @@ tagNCOLRANGE *NColMinimizeRangeLiveness(tagNCOLLIFETIME *life, tagNCOLRANGE *ran
         }
     } while (changed);
     for (unsigned b = b0; b <= b1; b++) {
-        tls_f68c[b].entryKept &= tls_f68c[b].entryUsed;
-        tls_f68c[b].exitKept &= tls_f68c[b].exitTouched;
+        tlsContext.tls_f68c[b].entryKept &= tlsContext.tls_f68c[b].entryUsed;
+        tlsContext.tls_f68c[b].exitKept &= tlsContext.tls_f68c[b].exitTouched;
     }
     return best;
 }

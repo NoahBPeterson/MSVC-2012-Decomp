@@ -3,6 +3,7 @@
 // link has to see that SbvTestBit changes nothing, and it places the thread's variables at offset 0xd0.
 
 #include <string.h>
+#include "context.h"
 #pragma intrinsic(memset)
 
 enum TyBaseType { TBT_INT = 2 };
@@ -112,7 +113,6 @@ static __forceinline int Flag15(tagSYMBOL *s) { int r = (s->field_3b >> 15) & 1;
 static __forceinline int Flag10(tagSYMBOL *s) { int r = (s->field_3b >> 10) & 1; __assume(s != 0); return r; }
 static __forceinline int IsCallKind(Tuple *t) { int r = (1 << t->kind) & 0x1e; __assume(t != 0); return r; }
 
-
 #pragma pack(push, 4)
 struct SetNode {
     unsigned index;
@@ -125,37 +125,14 @@ struct tagBV {
 };
 struct FreeTuple { void *vtable; FreeTuple *next; };
 struct GlobalState { char field_0[0xe8]; unsigned char flags_e8; };
-struct ThreadState {                                // the block's variables from offset 8 on
-    char field_8[0x448];
-    SetNode *freeNodes[0x2f];                       // +0x450, by memory pool
-    SetNode *lastNodes[0x30];                       // +0x50c
-    tagBV *freeSets;                                // +0x5cc
-    char field_5d0[0x1cc];
-    FreeTuple *freeTuples;                          // +0x79c, of 0x28 bytes
-    char field_7a0[0xd52c];
-    GlobalState *field_dccc;
-    char field_dcd0[0x30];
-    int field_dd00;
-    char field_dd04[0x36f0];
-    tagSYM *registers;                              // +0x113f4
-    char field_113f8[0xe4];
-    unsigned ssaNumber;                             // +0x114dc
-};
 #pragma pack(pop)
-struct ThreadBlock {                                // the block from offset 0xd0 on: where this file's own link puts it
-    char field_d0[0x5cc - 0xd0];
-    tagBV *freeSets;                                // +0x5cc
-    char field_5d0[0x114e4 - 0x5d0];
-};
-extern __declspec(thread) ThreadBlock tls_d0;
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = (ThreadState *)((char *)&tls_d0 - (0xd0 - 8));
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
 extern const unsigned long RegAttrib[];
-
 
 char *getmem(unsigned pool, unsigned size);
 void SbvFree(tagBV *set);
@@ -169,7 +146,6 @@ public:
     __forceinline operator T() const { return value; }
 };
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
-
 
 // Seen by the link, which then knows that the call changes nothing.
 static __forceinline SetNode *FindNode(tagBV *set, unsigned long bit)
@@ -194,17 +170,17 @@ __declspec(noinline) unsigned char SbvTestBit(tagBV *set, unsigned long bit)
 
 // Macros and not functions: each copy has rare parts of its own.
 #define NEW_NODE(node, pool)                                                                                    \
-    node = state->freeNodes[pool];                                                                              \
+    node = (SetNode *)state->firstFreeNode[pool];                                                                              \
     if (node) {                                                                                                \
-        state->freeNodes[pool] = node->next;                                                                    \
+        ((SetNode *&)state->firstFreeNode[pool]) = node->next;                                                                    \
     } else {                                                                                                   \
         node = (SetNode *)getmem(pool, 0xa0);                                                                  \
         SetNode *last = node + 9;                                                                              \
         SetNode *n = node + 1;                                                                                 \
-        state->freeNodes[pool] = n;                                                                             \
+        ((SetNode *&)state->firstFreeNode[pool]) = n;                                                                             \
         for (; n < last; n = n->next)                                                                          \
             n->next = n + 1;                                                                                   \
-        state->lastNodes[pool] = last;                                                                          \
+        ((SetNode *&)state->lastFreeNode[pool]) = last;                                                                          \
         last->next = 0;                                                                                        \
     }                                                                                                          \
     node->next = 0;                                                                                            \
@@ -274,9 +250,9 @@ public:
     virtual void unknown_0();
     static __forceinline void *operator new(unsigned size)
     {
-        FreeTuple *p = State()->freeTuples;
+        FreeTuple *p = (FreeTuple *)State()->freeTuples[0x28];
         if (p) {
-            State()->freeTuples = p->next;
+            ((FreeTuple *&)State()->freeTuples[0x28]) = p->next;
             memset(p, 0, 0x28);
         } else {
             p = (FreeTuple *)getmem(0, 0x28);
@@ -287,7 +263,7 @@ public:
 };
 
 // The registers that the called function is known to change, if it is known.
-static __forceinline tagBV *KilledRegs(ThreadState *state, Tuple *callee)
+static __forceinline tagBV *KilledRegs(CContext *state, Tuple *callee)
 {
     tagSYMBOL *symbol;
     // The function that is called: named directly, or through a variable that is known to hold it.
@@ -305,8 +281,8 @@ static __forceinline tagBV *KilledRegs(ThreadState *state, Tuple *callee)
     CallInfo *info = symbol->info;
     if (!CGnodes)
         return 0;
-    if (state->field_dd00 || !BottomUpInformation::IsReadDeterministic(info->symbol) || !info->field_60
-            || (state->field_dccc->flags_e8 & 0x20))
+    if (state->tls_dd00 || !BottomUpInformation::IsReadDeterministic(info->symbol) || !info->field_60
+            || (((GlobalState *)state->func)->flags_e8 & 0x20))
         return 0;
     CallInfo *node = symbol->info;
     __assume(node != 0);
@@ -316,10 +292,10 @@ static __forceinline tagBV *KilledRegs(ThreadState *state, Tuple *callee)
 // @ 0x100be5f0 forced 0,1,2,3,4,5,6,81,106,7,8,9,10,11,12,29,30,31,45,49,50,47,48,32,33,34,35,36,37,13,14,15,23,24,17,18,19,20,21,22,16~,38,39,40,41,42,43,44,59,60,88,90,91,46~,61,62,63,64,68,66,67,26,27,28,52,53,54,55,56,57,58,25,71,72,96,97,98,107,73,74,75,76,69,70,65,82,83,84,85,86,77,78,79,80,99,51,92,93,94,95,89,100,101,102,103,104,87,105/108,109,110,111,112,113; lines docs/forced/100be5f0.txt
 void LoAddCallScratchRegs(Tuple *t)
 {
-    ThreadState *state = State();
-    tagBV *scratch = tls_d0.freeSets;                       // state->freeSets
+    CContext *state = State();
+    tagBV *scratch = tlsContext.freeVectors[1];
     if (scratch) {
-        state->freeSets = (tagBV *)scratch->first;
+        state->freeVectors[1] = (tagBV *)scratch->first;
         scratch->first = 0;
     } else {
         scratch = (tagBV *)getmem(1, 8);

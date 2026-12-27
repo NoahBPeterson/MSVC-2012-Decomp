@@ -1,8 +1,6 @@
 #include "catch_records.h"
-extern __declspec(thread) int tls_12428;
+#include "context.h"
 // Preserve the decrement before the list head is read.
-extern __declspec(thread) volatile int tls_db30;
-extern __declspec(thread) _eh_try_info *volatile tls_db38;
 void EhFreeLabel(tagSYMBOL *);
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -12,13 +10,13 @@ void EhFreeOPEHTRY(Tuple *t)
 {
     _eh_try_info *owner = exceptData(t)->tryInfo;
     _eh_info *info = owner->info;
-    if (tls_12428)
+    if (tlsContext.tls_12428)
         return;
     owner->field_28 = 0;
-    --tls_db30;
-    _eh_try_info *p = tls_db38;
+    --((volatile int &)tlsContext.tls_db30);
+    _eh_try_info *p = ((_eh_try_info * volatile&)tlsContext.tls_db38);
     if (owner == p) {
-        tls_db38 = p->next;
+        ((_eh_try_info * volatile&)tlsContext.tls_db38) = p->next;
     } else {
         do {
             if (p->next == owner)

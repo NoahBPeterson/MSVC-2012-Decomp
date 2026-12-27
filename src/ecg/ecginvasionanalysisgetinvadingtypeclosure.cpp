@@ -1,4 +1,5 @@
 // Adds the types that can come in through a value of a type, base classes included, to a set.
+#include "context.h"
 struct tagMOD;
 struct tagSYMBOL;
 struct tagCALLGRAPHNODE;
@@ -128,7 +129,6 @@ static __forceinline TypeList *BasesOf(tagRICHTYPE *type)
 }
 void SbvFreeList(tagBV *);
 unsigned long SbvNextEx(tagBV *, tagSBVNEXTPOS *);
-extern __declspec(thread) tagBV *tls_5c8[];
 namespace TypeSystem {
 tagRICHTYPE *GetTypeWithId(unsigned id);
 void FieldTypeClosure(tagRICHTYPE *type, tagBV *types, unsigned char include);
@@ -151,7 +151,7 @@ tagRICHTYPE *ECGInvasionAnalysisGetInvadingTypeClosure(tagRICHTYPE *type, tagBV 
             SbvSetBit(types, id);
     }
     SbvFreeList(set);
-    tagBV **freeList = &tls_5c8[set->pool];
+    tagBV **freeList = &tlsContext.freeVectors[set->pool];
     set->nextFree = *freeList;
     *freeList = set;
     return result;

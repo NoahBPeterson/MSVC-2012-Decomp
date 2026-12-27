@@ -1,6 +1,7 @@
 // build: ltcg /Zc:wchar_t-
 // Listing data symbols without an initial value: a COMM directive or a DUP (?) in their segment.
-struct TagModule {
+#include "context.h"
+struct tagMOD {
     char field_0[0x394];
     unsigned char listing : 1;                  // +0x394
 };
@@ -11,7 +12,7 @@ struct SymbolType { unsigned base : 5, storage : 4; };
 struct tagSYMBOL {
     void *field_0;
     char *name;                                 // +4
-    TagModule *module;                          // +8
+    tagMOD *module;                          // +8
     tagSYMBOL *segment;                         // +0xc
     char field_10[0xc];
     int size;                                   // +0x1c
@@ -42,17 +43,9 @@ char *list_namestring(tagSYMBOL *sym);
 __declspec(noreturn) void assert(const unsigned short *file, int line);
 
 extern const char szNewline[];
-struct ThreadState {                            // named after the offset at which this file's link puts it
-    char field_90[0x7c0];
-    TagModule *module;                          // +0x850
-    char field_854[0x9048];
-    tagSYMBOL *segment;                         // +0x989c, the one being listed
-    int column;                                 // +0x98a0
-};
-extern __declspec(thread) ThreadState tls_90;
 
 // Every read through this accessor stays a read of its own.
-static __forceinline ThreadState *State() { ThreadState *state = &tls_90; __assume(state != 0); return state; }
+static __forceinline CContext *State() { CContext *state = &tlsContext; __assume(state != 0); return state; }
 
 static __forceinline unsigned char IsDefined(tagSYMBOL *sym) { unsigned char v = sym->defined; __assume(sym != 0); return v; }
 static __forceinline unsigned char IsImported(tagSYMBOL *sym) { unsigned char v = sym->imported; __assume(sym != 0); return v; }
@@ -67,22 +60,21 @@ static __forceinline void NewLine()
     LiPrint(szNewline);
 }
 
-struct ListFuncTable {
+struct tagListFuncTable {
     char field_0[0x1c];
     tagSYMBOL *(__fastcall *segdef)(tagSYMBOL *, int);
 };
-extern __declspec(thread) ListFuncTable *tls_98a4;
 __declspec(noinline) tagSYMBOL *LiPrintSegDef(tagSYMBOL *sym, int)
 {
-    if (!sym) return tls_90.segment;
-    if (sym->module != tls_90.module) return sym;
-    return tls_98a4->segdef(sym, 0);
+    if (!sym) return tlsContext.segment;
+    if (sym->module != tlsContext.module) return sym;
+    return tlsContext.tls_98a4->segdef(sym, 0);
 }
 
 // @ 0x101d0130 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,24,20,21,23,22,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46
 void LiPrintUninit(tagSYMBOL *sym)
 {
-    TagModule *module = sym->module;
+    tagMOD *module = sym->module;
     if (module != State()->module || !IsDefined(sym) || IsImported(sym) || !State()->module->listing)
         return;
     if (sym->kind != 1 || StorageOf(sym) == 2)

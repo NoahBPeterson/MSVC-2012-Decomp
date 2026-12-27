@@ -1,4 +1,5 @@
 // Deciding whether a tuple may be deleted after global optimisation.
+#include "context.h"
 
 struct tagSYMBOL {
     char field_0[0x10];
@@ -42,13 +43,9 @@ struct tagVALTABLEENTRY {
     int count;                              // +4
     Tuple *tuple;                           // +8
 };
-struct PhysRegs {
+struct tagFUNC {
     char field_0[0x78];
     tagSYM *field_78, *field_7c, *field_80, *field_84;
-};
-struct ThreadState {
-    char field_8[0xed04];
-    tagVALTABLEENTRY *values;               // +0xed0c
 };
 
 extern const unsigned long RegAttrib[];
@@ -60,8 +57,6 @@ private:
     T value;
 };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
-extern __declspec(thread) ThreadState tls_8;
-extern __declspec(thread) PhysRegs *tls_dccc;
 
 static __forceinline int RegMaskOf(unsigned char kind)
 {
@@ -128,13 +123,13 @@ int __fastcall LgoCanDeleteTup(Tuple *t)
             { result = 0; break; }
         if (kind == 1 && dst->reg && dst->reg->storage == 1) {
             tagSYM *reg = dst->reg;
-            if (reg == tls_dccc->field_7c || reg == tls_dccc->field_78 || reg == tls_dccc->field_80
-                    || reg == tls_dccc->field_84)
+            if (reg == tlsContext.func->field_7c || reg == tlsContext.func->field_78 || reg == tlsContext.func->field_80
+                    || reg == tlsContext.func->field_84)
                 { result = 0; break; }
         }
-        ThreadState *state = &tls_8;
+        CContext *state = &tlsContext;
         __assume(state != 0);
-        if (CountOf(state->values, index))
+        if (CountOf(state->tls_ed0c, index))
             { result = 0; break; }
     }
     return result;

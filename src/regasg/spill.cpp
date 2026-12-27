@@ -1,5 +1,6 @@
 // Spilling a value from a register into memory.
 #include "regasg.h"
+#include "context.h"
 
 enum { OP_REG = 0x4fb };                                // the opcode of a register operand
 enum { SYM_PHYSREG = 1, SYM_VARIABLE = 3 };
@@ -24,7 +25,7 @@ static __forceinline int IsSkipKind(Tuple *t)
 void __fastcall RegSpill(unsigned long reg, Tuple *t, Tuple *where)
 {
     // `temp` is the table of the physical registers' symbols, 0x64 bytes each; the shared header types it otherwise.
-    tagSYM *phys = (tagSYM *)&tls_0.temp[reg];
+    tagSYM *phys = (tagSYM *)&((REGTEMP *&)tlsContext.registers)[reg];
     Tuple *def = 0;
     for (Tuple *p = t->prev; p; p = p->prev) {
         if (p->kind == KIND_BLOCK)
@@ -65,13 +66,13 @@ void __fastcall RegSpill(unsigned long reg, Tuple *t, Tuple *where)
     Tuple *spill = Tuple::MakeUnary(LoMoveOpcode(type), type, tmp, def, Tuple::InsertBefore, t);
     if (use->reg->field_8 != SYM_PHYSREG) {
         Tuple *src = spill->src;
-        src->reg = RegGetSubReg((tagSYM *)&tls_0.temp[reg], ((unsigned short)src->type.bits & 0xfff) * 8, 0);
+        src->reg = RegGetSubReg((tagSYM *)&((REGTEMP *&)tlsContext.registers)[reg], ((unsigned short)src->type.bits & 0xfff) * 8, 0);
     }
 
     Tuple *reload;
     if (use->sym->field_8 == SYM_VARIABLE && use->sym->field_18) {
         reload = Tuple::MakeTmpUnary(LoMoveOpcode(type), type, tmp, Tuple::InsertBefore, where);
-        reload->dst->reg = tls_0.regmap[reg];
+        reload->dst->reg = tlsContext.regmap[reg];
         if (use->sym != def->sym) {
             unsigned short size = (unsigned short)use->type.bits & 0xfff;
             use->sym = SymMakeEquiv(reload->dst->sym, use->type, size,

@@ -1,4 +1,5 @@
 // Opening a segment in the assembly listing.
+#include "context.h"
 
 #pragma pack(push, 1)
 struct tagSYMBOL {                                  // here always a segment
@@ -16,7 +17,7 @@ struct tagSYMBOL {                                  // here always a segment
 };
 #pragma pack(pop)
 
-struct ListingFunctions {
+struct tagListFuncTable {
     char pad_0[0x20];
     void (*printSegDef)(tagSYMBOL *segment, const char *combine, int flag);
 };
@@ -30,16 +31,11 @@ char *MdGetSegName(tagSYMBOL *segment);
 tagSYMBOL *LiPrintSegEnd(tagSYMBOL *segment);
 
 extern const char szNewline[];
-extern __declspec(thread) tagSYMBOL *tls_989c;      // the segment the listing is in
-extern __declspec(thread) int tls_98a0;             // the listing's column
-extern __declspec(thread) ListingFunctions *tls_98a4;
-extern __declspec(thread) int tls_dcb0;
-extern __declspec(thread) unsigned tls_11698;       // the least alignment of a COMDAT
 
 // The __assume, which always holds, makes the compiler read the variable again for the call after the test.
 static __forceinline tagSYMBOL *CurrentSegment()
 {
-    tagSYMBOL **current = &tls_989c;
+    tagSYMBOL **current = &tlsContext.segment;
     __assume(current != 0);
     return *current;
 }
@@ -51,17 +47,17 @@ tagSYMBOL *LiMdMasmPrintSegDef(tagSYMBOL *segment, int flag)
     if (!segment)
         assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\list.c", 0x9cc);
     if (segment != CurrentSegment()) {
-        tls_989c = LiPrintSegEnd(tls_989c);
+        tlsContext.segment = LiPrintSegEnd(tlsContext.segment);
         switch (segment->combine) {
         case 0:
-            tls_98a4->printSegDef(segment, "", flag);
+            tlsContext.tls_98a4->printSegDef(segment, "", flag);
             break;
         case 2:
-            tls_98a4->printSegDef(segment, " PUBLIC", flag);
+            tlsContext.tls_98a4->printSegDef(segment, " PUBLIC", flag);
             break;
         case 6:
             segment->pos = 0;
-            tls_98a4->printSegDef(segment, " COMMON", flag);
+            tlsContext.tls_98a4->printSegDef(segment, " COMMON", flag);
             break;
         default:
             ;                                       // an empty statement: the switch still counts down to 7
@@ -73,20 +69,20 @@ tagSYMBOL *LiMdMasmPrintSegDef(tagSYMBOL *segment, int flag)
                 leader = segment;
             LiStartComment();
             if (!segment->name)
-                tls_98a0 += LiPrint("\tCOMDAT\n");
+                tlsContext.column += LiPrint("\tCOMDAT\n");
             else
-                tls_98a0 += LiPrint("\tCOMDAT %s\n", MdGetSegName(segment));
-            if (tls_dcb0)
+                tlsContext.column += LiPrint("\tCOMDAT %s\n", MdGetSegName(segment));
+            if (tlsContext.sourceLine)
                 LiFSetNewFile();
-            tls_98a0 += LiPrint("%s\tSEGMENT", MdGetSegName(leader));
+            tlsContext.column += LiPrint("%s\tSEGMENT", MdGetSegName(leader));
             if (flag)
-                tls_98a0 += LiPrint("\t%s%s '%s'",
-                                    LiAlignToSz(tls_11698 > leader->align ? tls_11698 : leader->align), " PUBLIC",
+                tlsContext.column += LiPrint("\t%s%s '%s'",
+                                    LiAlignToSz(((unsigned &)tlsContext.default_align) > leader->align ? ((unsigned &)tlsContext.default_align) : leader->align), " PUBLIC",
                                     leader->className);
             break;
         }
         }
-        tls_98a0 = 0;
+        tlsContext.column = 0;
         LiPrint(szNewline);
     }
     return segment;

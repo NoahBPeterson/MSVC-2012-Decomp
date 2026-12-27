@@ -1,6 +1,7 @@
 // Remaining mdmiscw.obj lowering helpers.
 #include <string.h>
 #include "accessors.h"
+#include "context.h"
 
 struct tagSYM;
 struct tagSYMBOL;
@@ -319,47 +320,28 @@ struct SymChunk {
     char field_8[4];
     tagSYM syms[1];                                  // +0xc
 };
-struct SymPool {
+struct tagBESYMTAB {
     char field_0[0x10];
     SymChunk *chunks;
 };
-
-// The compiler state consulted for inlining and liveness queries.
-struct MdTls {
-    char field_0[0x850];
-    void *field_850;
-    char field_854[0xdcb0 - 0x854];
-    unsigned field_dcb0;
-    char field_dcb4[0xdcbc - 0xdcb4];
-    unsigned field_dcbc;
-    char field_dcc0[0xdcf4 - 0xdcbc - 4];
-    int flag_dcf4;
-    char field_dcf8[0x11534 - 0xdcf8];
-    SymPool *symPool;                                // +0x11534
-    char field_11538[0x123f4 - 0x11538];
-    int flag_123f4;
-    char field_123f8[0x12418 - 0x123f8];
-    unsigned flags_12418;
-};
-extern __declspec(thread) MdTls tls_0;
 
 // @ 0x101f64c0 exact
 int WvmCanInlineFunc(tagFUNC *func)
 {
     tagSYMBOL *sym = func->symbol;
-    tls_0.flags_12418 |= WvmGetUnsupportedMSIL(func);
-    unsigned flags = tls_0.flags_12418;
+    ((unsigned &)tlsContext.tls_12418) |= WvmGetUnsupportedMSIL(func);
+    unsigned flags = ((unsigned &)tlsContext.tls_12418);
     int msil_clear = (flags & 0x2c7e9) == 0;
-    if (!tls_0.flag_123f4) {
-        if (!(*(unsigned char *)((char *)tls_0.field_850 + 0x398) & 1)) {
+    if (!tlsContext.managed) {
+        if (!(*(unsigned char *)((char *)((void *&)tlsContext.module) + 0x398) & 1)) {
             if (msil_clear)
                 return 0;
             if (!(*(unsigned *)((char *)sym + 0x5c) & 0x10000))
                 return 1;
             flags &= 0xfffd3816;
-            tls_0.flags_12418 = flags;
+            ((unsigned &)tlsContext.tls_12418) = flags;
             unsigned all = WvmGetUnsupportedNativeFromMSIL(func) | flags;
-            tls_0.flags_12418 = all;
+            ((unsigned &)tlsContext.tls_12418) = all;
             return (all & 0x50810) == 0;
         }
     }
@@ -455,18 +437,8 @@ unsigned char WvmComputeMaxLifeTimes(tagFUNC *func)
     return count;
 }
 
-struct RpState {
-    char field_0[0xdcec];
-    int flag_dcec;
-    char field_dcf0[0xdd28 - 0xdcf0];
-    int flag_dd28;
-};
-extern __declspec(thread) RpState tls_8;
 void WvmRPComputeLocalLiveness(tagFUNC *f, void *buf);
 unsigned char WvmRPComputeHighWaterMarks(tagFUNC *f, void *buf, RpCallback cb, unsigned char n);
-
-// What the target supports of native code called from managed code.
-extern __declspec(thread) int tls_12404, tls_12408;
 
 // @ 0x101f74e0 forced frame align on
 void WvmGetRelatedDefs(tagSYM *sym, tagBV *defs, Tuple *t)
@@ -503,9 +475,9 @@ int WvmGetUnsupportedNativeFromMSIL(tagFUNC *func)
     tagSYMBOL *sym = func->symbol;
     if (StorageOf(sym) == 3 && (!sym->field_b2 || sym->field_b2->field_4 == 0))
         flags = 0x10;
-    if (tls_12404)
+    if (tlsContext.tls_12404)
         flags |= 0x800;
-    if (tls_12408)
+    if (tlsContext.tls_12408)
         flags |= 0x10000;
     if (func->field_e8 & 2)
         flags |= 0x800;
@@ -524,9 +496,9 @@ tagSYMBOL *WvmMdMapSsrEntry(tagSYMBOL *sym, tagFUNC *func)
     auto scope = sym->function.scope;
     sym = saved;
     if (scope->field_14 == 7) {
-        RpState *state = &tls_8;
+        CContext *state = &tlsContext;
         __assume(state != 0); // Keeps the address of the state apart from its use, as in the original.
-        if (!state->flag_dd28)
+        if (!state->compilingInlinee)
             warning(3, 0x318, und_namew(Bit3c_2Of(sym) ? get_nonimport(sym) : sym, 0));
     }
     func = savedFunc;
@@ -653,7 +625,7 @@ void WvmUndoCSEs(tagFUNC *func)
     WvmUndoRemoveDeadPhis(func);
     WvmRenameLifetimes(func);
 
-    for (SymChunk *chunk = tls_0.symPool->chunks; chunk; chunk = chunk->next)
+    for (SymChunk *chunk = tlsContext.symtab->chunks; chunk; chunk = chunk->next)
         for (tagSYM *sym = chunk->syms; sym < chunk->end; sym++)
             if (sym->kind != 0x10)
                 sym->undoInfo = 0;
@@ -667,9 +639,9 @@ void WvmUndoCSEs(tagFUNC *func)
     for (Tuple *t = func->graph->firstBlock->first; t; t = next) {
         next = t->next;
         if (t->opcode == OP_LEA) {
-            tls_0.field_dcbc = t->line;
+            ((unsigned &)tlsContext.line) = t->line;
             if (t->line)
-                tls_0.field_dcb0 = t->line + func->firstLine;
+                ((unsigned &)tlsContext.sourceLine) = t->line + func->firstLine;
             WvmUndoBreakupLEA(t);
         }
     }

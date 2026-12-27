@@ -1,5 +1,6 @@
 // Small list helpers of the global optimiser.
 #include "tuple.h"
+#include "context.h"
 
 struct tagGOPTLIST {
     tagGOPTLIST *next;
@@ -19,8 +20,6 @@ tagGOPTLIST *GoptListPop(tagGOPTLIST *list, void **item);
 struct tagBV;
 unsigned char SbvTestBit(tagBV *, unsigned long);
 void SbvSetBit(tagBV *, unsigned long);
-extern __declspec(thread) tagBV *tls_de08;
-extern __declspec(thread) unsigned char tls_de5a;
 
 // @ 0x1015f130 forced 0,1,2,3,7,4,5,6
 tagGOPTLIST *GoptListRemove(tagGOPTLIST *list, void *item)
@@ -70,8 +69,8 @@ tagSYM *GoptGetAvailbleAssign(tagSYM *sym, tagBV *available)
 // @ 0x1015cda0 forced 0,2,1
 void GoptGenSym(tagSYM *sym)
 {
-    if (!tls_de5a)
-        SbvSetBit(tls_de08, sym->number);
+    if (!tlsContext.inCodeMotion)
+        SbvSetBit(tlsContext.available, sym->number);
 }
 
 // @ 0x1015e140 exact

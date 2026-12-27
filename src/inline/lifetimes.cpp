@@ -1,9 +1,8 @@
 // Lifetime count of a callee in an inline candidate.
 #include "fleet/tuple_s012.h"
+#include "context.h"
 
 struct tagSYMBOL;
-
-extern __declspec(thread) unsigned char tls_0[0xeb6d];
 
 class ValidateNoWorkerWrite {
 };
@@ -25,9 +24,9 @@ extern int __fastcall SSGetIsExpanding(tagSYMBOL *s);
 unsigned char __fastcall InlGetCalleeMaxLifeTimes(Tuple *t)
 {
     tagSYMBOL *sym = GetCandidateEntry(t);
-    if (sym && *(int *)(tls_0 + 0xdcf4) != 0 && *(int *)((char *)sym + 0x58) != 0) {
+    if (sym && tlsContext.optimizing != 0 && *(int *)((char *)sym + 0x58) != 0) {
         if ((BottomUpInformation::IsReadDeterministic(sym) || NoCodeGenPass != 0) && !SSGetIsExpanding(sym))
             return *(unsigned char *)((char *)*(void **)((char *)sym + 0x58) + 0xf2);
     }
-    return tls_0[0xeb6c];
+    return tlsContext.tls_eb6c;
 }

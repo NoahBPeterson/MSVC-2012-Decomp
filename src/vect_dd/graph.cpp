@@ -1,5 +1,6 @@
 // build: /Ob1
 #include "vect.h"
+#include "context.h"
 
 struct tagBLOCK {
     tagBLOCK *next, *prev;
@@ -26,9 +27,6 @@ struct tagDDEdge {
     int count;
     char field_24[0x10];
 };
-extern __declspec(thread) tagDDEdge *tls_f5b8;
-extern __declspec(thread) unsigned tls_f5c0; // reference count
-extern __declspec(thread) bool tls_f5d5;     // dependence graph available
 char *getmem(unsigned, unsigned);
 int FgNumberBlocksHelper(tagFLOWGRAPH *, tagSYMBOL *, int);
 void SsaSetContainingBlocks(tagFUNC *);
@@ -113,8 +111,8 @@ void DataDependence::DD_BuildSCC(tagFUNC *func)
 // @ 0x100ec990 forced 0,1,2,3,5,6,4; frame align pad; conv ?DD_TestReferences@DataDependence@@CIXPAUtagFUNC@@PAVTuple@@PA_N@Z dead=0
 bool DataDependence::DD_BuildLoopCarriedGraph(tagFUNC *func)
 {
-    tls_f5b8 = (tagDDEdge *)getmem(0x21, 4096 * sizeof(tagDDEdge));
-    tls_f5b8->count = 1;
+    tlsContext.tls_f5b8 = (tagDDEdge *)getmem(0x21, 4096 * sizeof(tagDDEdge));
+    tlsContext.tls_f5b8->count = 1;
     Tuple *next;
     for (Tuple *loop = func->loops; loop; loop = next) {
         next = LoopInfo(loop)->sibling;
@@ -129,8 +127,8 @@ bool DataDependence::DD_BuildLoopCarriedGraph(tagFUNC *func)
 // @ 0x1015f5b0 forced 0,1,2,3,4,6,5; hold 0 12 < 10; hold 0 11 < 9
 bool DataDependence::DD_BuildGraph(tagFUNC *func)
 {
-    tls_f5d5 = true;
-    tls_f5c0 = 0;
+    tlsContext.tls_f5d5 = true;
+    tlsContext.tls_f5c0 = 0;
     DD_SetDoLoopLevels(func->loops, 1);
     VNF_WalkLoopsHelper(func, func->loops, DD_TrapezoidalAnalysis);
     for (tagBLOCK *b = func->graph->last; b; b = b->prev)
@@ -138,6 +136,6 @@ bool DataDependence::DD_BuildGraph(tagFUNC *func)
     VNF_WalkLoopsHelper(func, func->loops, DD_ConvertPointersToArrays);
     if (DD_BuildLoopCarriedGraph(func))
         return true;
-    tls_f5d5 = false;
+    tlsContext.tls_f5d5 = false;
     return false;
 }

@@ -4,6 +4,7 @@
 // branch (or other flag user) that consumed them.
 #include <stddef.h>
 #include <intrin.h>
+#include "context.h"
 
 struct tagSYM;
 struct tagBLOCK;
@@ -142,7 +143,6 @@ void __fastcall PogoFixCBranch(Tuple *t, unsigned char cc);
 void __fastcall PpSsaTupRemove(Tuple *t);
 void __fastcall PpSsaTupReplaceSrc(Tuple *t, Tuple *oldSrc, Tuple *newSrc);
 
-extern int tls_index;
 class ValidateNoWorkerWrite;
 template <class T, class Validate> class AccessControlled {
     T value;
@@ -152,27 +152,11 @@ public:
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern const unsigned long RegAttrib[];
 extern const unsigned char TupCCInverse[];
-// The standalone LTCG link places this part of the thread block at +0x200.
-struct ThreadState {
-    char field_200[0x850 - 0x200];
-    char *field_850;
-    char pad_854[0xdcf4 - 0x854];
-    int field_dcf4;
-    char pad_dcf8[0xdd28 - 0xdcf8];
-    int field_dd28;
-    char pad_dd2c[0x1073c - 0xdd2c];
-    int field_1073c;
-    char pad_10740[0x113f4 - 0x10740];
-    unsigned char *field_113f4;
-    char pad_113f8[0x114cc - 0x113f8];
-    char *field_114cc;
-};
-extern __declspec(thread) ThreadState tls_200;
 
 // The flags register symbol, and the register-symbol set it belongs to.
 static __forceinline tagSYM *FlagsSym()
 {
-    return (tagSYM *)(tls_200.field_113f4 + 0x89e4);
+    return (tagSYM *)(((unsigned char *&)tlsContext.registers) + 0x89e4);
 }
 
 static __forceinline unsigned char KindOf(Tuple *leaf)
@@ -191,8 +175,8 @@ static __forceinline unsigned char KindRead(Tuple *t)
 
 static __forceinline unsigned short ShiftModel()
 {
-    unsigned short model = *(unsigned short *)(tls_200.field_850 + 0x35c);
-    __assume(tls_200.field_850 != 0);
+    unsigned short model = *(unsigned short *)(((char *&)tlsContext.module) + 0x35c);
+    __assume(((char *&)tlsContext.module) != 0);
     return model;
 }
 
@@ -258,7 +242,7 @@ __declspec(noinline) void __fastcall Tuple::Remove(Tuple *t, int)
 // How many uses the definition with this number has.
 static __forceinline unsigned SsaUseCount(Tuple *t)
 {
-    return ((SsaDefUses *)tls_200.field_114cc)[(unsigned)t->field_14 >> 2].count;
+    return ((SsaDefUses *)((char *&)tlsContext.uses))[(unsigned)t->field_14 >> 2].count;
 }
 
 // A register or memory operand, not a physical register, with a link to its definition.
@@ -290,7 +274,7 @@ static __forceinline __int64 IntValue(Tuple *leaf)
 // Whether the instruction writes the operand, or a register its address is made of.
 static __forceinline int MayWriteLeaf(Tuple *def, Tuple *operand, Tuple *saved, int safe)
 {
-    if (tls_200.field_dcf4 == 0 || safe != 0)
+    if (tlsContext.optimizing == 0 || safe != 0)
         return 1;
     Tuple *base = 0;
     Tuple *index = 0;
@@ -313,7 +297,7 @@ static __forceinline int MayWriteLeaf(Tuple *def, Tuple *operand, Tuple *saved, 
 static __forceinline unsigned char *ThreadRegs()
 {
     _ReadWriteBarrier();
-    return tls_200.field_113f4;
+    return ((unsigned char *&)tlsContext.registers);
 }
 
 // The register the original compares the flags with, read again at every use.
@@ -331,7 +315,7 @@ static __forceinline int RegEnd(tagSYM *reg)
 // The barrier stands behind the read: the next register is read again, and its load may still move up.
 static __forceinline int WholeFlagsEnd()
 {
-    int end = WholeFlagsSym()->field_24 + ((tagSYM *)(tls_200.field_113f4 + 0x8d68))->field_28;
+    int end = WholeFlagsSym()->field_24 + ((tagSYM *)(((unsigned char *&)tlsContext.registers) + 0x8d68))->field_28;
     _ReadWriteBarrier();
     return end;
 }
@@ -339,7 +323,7 @@ static __forceinline int WholeFlagsEnd()
 // Takes the other end by value: the original computes it before it reads this register.
 static __forceinline int FlagsStartBefore(int end)
 {
-    return ((tagSYM *)(tls_200.field_113f4 + 0x8d68))->field_28 < end;
+    return ((tagSYM *)(((unsigned char *&)tlsContext.registers) + 0x8d68))->field_28 < end;
 }
 
 static __forceinline int RegEndNow(tagSYM *reg)
@@ -384,7 +368,7 @@ static __forceinline FlagKind KindOfFlag(tagSYM *flag)
     return FLAG_OTHER;
 }
 
-// @ 0x100b17c0 forced 0,3,4,5,6,14,15,16,17,18,27,8,21,9,10,22,23,24,33,34,36,37,38,39,46,43,44,45,50,60,52,53,54,55,56,35,69,70,11,12,13,28,29,30,40,41,42,215,216,217,218,160,161,162,167,168,1,2,57,58,59,68,65,66,19,20~,47,48,49,64,62,7,51,32~,169,170,180,181,182,183,192,185,186,187,188,189,194,195,207,208,209,196,197,198,200,201,210,211,212,202,203,25,26,31,61,163,164,73,74,227,228,229,230,231,233,75,76,77,78,84,85,80,81,82,83,86,90,91,92,93,234,235,106,107,108,109,110,113,114,115,116,117,118,131,132,133,142,143,144,150,151,152,158,159,121,122,123,124,134,135,136,137,149,173,174,176,177,165,166,67~,221,222,223,224,226,171,172,178,179,242,308,309,310,311,312,313,148,315,316,317,318,320,321,322,323,324,325,139,236,237,238,239,240,241,147~,326,327,335,153,154,155,63~,156,157,243,244,245,246,302,303,304,305,306,307,314,247,248,251,252,253,263,265,266,267,268,269,270,271,273,274,275,276,277,278,279,94,95,96,105,145,146,319,328,334,280,281,282,283,284,285,286,287,288,289,291,292,293,297,298,299,300,301,249,71,72,225,97,98,99,100,125,126,127,128,138~,79,290~,254,184,190,191~,294,295,296,129,130,232/213,214,193,199,204,205,206,175,219,220,87,88,101,102,103,104,119,120,89,250,255,256,257,258,259,260,261,262,264,272,329,330,331,332,333,336,337,338,339,340,341,342,111,112,140,141,343; counts entry=2000000000 L368#1=3/1 L380#1=3/1 L391#2=1/0 L43#5=1/0 L50#1=3/1 L55#2=1/3 L97#1=0/1 v@5=32:900,36:500,34:10 fill; speed off; prio _safe$1 first; cse L111#5 off; cse L118#5 off; cse L252#6 off; cse L254#6 off; cse L257#5 off; cse L320#13 off; prio _constant$1 first; reg _other$1#2 ecx; cjoin _flagSrc$1 _dst$1; corder _dst$1 < _resultDst$8725 < _t$1 < _saved$1 < _tsrc$1 < _flagDst$1; reg _setter$2#2 ecx; reg t2487 edx; reg t2489 eax; reg s3145 edx; reg _storedCC$1#1 al; reg _storedCC$1#2 al; reg k1#35 edx; order 0 4 < 5 < 10; swap 552
+// @ 0x100b17c0 forced 0,3,4,5,6,14,15,16,17,18,27,8,21,9,10,22,23,24,33,34,36,37,38,39,46,43,44,45,50,60,52,53,54,55,56,35,69,70,11,12,13,28,29,30,40,41,42,215,216,217,218,160,161,162,167,168,1,2,57,58,59,68,65,66,19,20~,47,48,49,64,62,7,51,32~,169,170,180,181,182,183,192,185,186,187,188,189,194,195,207,208,209,196,197,198,200,201,210,211,212,202,203,25,26,31,61,163,164,73,74,227,228,229,230,231,233,75,76,77,78,84,85,80,81,82,83,86,90,91,92,93,234,235,106,107,108,109,110,113,114,115,116,117,118,131,132,133,142,143,144,150,151,152,158,159,121,122,123,124,134,135,136,137,149,173,174,176,177,165,166,67~,221,222,223,224,226,171,172,178,179,242,308,309,310,311,312,313,148,315,316,317,318,320,321,322,323,324,325,139,236,237,238,239,240,241,147~,326,327,335,153,154,155,63~,156,157,243,244,245,246,302,303,304,305,306,307,314,247,248,251,252,253,263,265,266,267,268,269,270,271,273,274,275,276,277,278,279,94,95,96,105,145,146,319,328,334,280,281,282,283,284,285,286,287,288,289,291,292,293,297,298,299,300,301,249,71,72,225,97,98,99,100,125,126,127,128,138~,79,290~,254,184,190,191~,294,295,296,129,130,232/213,214,193,199,204,205,206,175,219,220,87,88,101,102,103,104,119,120,89,250,255,256,257,258,259,260,261,262,264,272,329,330,331,332,333,336,337,338,339,340,341,342,111,112,140,141,343; counts entry=2000000000 L368#1=3/1 L380#1=3/1 L391#2=1/0 L43#5=1/0 L50#1=3/1 L55#2=1/3 L97#1=0/1 v@5=32:900,36:500,34:10 fill; speed off; prio _safe$1 first; cse L111#5 off; cse L118#5 off; cse L252#6 off; cse L254#6 off; cse L257#5 off; cse L320#13 off; prio _constant$1 first; reg _other$1#2 ecx; cjoin _flagSrc$1 _dst$1; corder _dst$1 < _resultDst$8725 < _t$1 < _saved$1 < _tsrc$1 < _flagDst$1; reg _setter$2#2 ecx; reg t2489 edx; reg t2491 eax; reg s3145 edx; reg _storedCC$1#1 al; reg _storedCC$1#2 al; reg k1#35 edx; order 0 4 < 5 < 10; swap 552
 Tuple *__fastcall PpExtraCompare(Tuple *t, tagSYM **pend, int a, int b, int *out)
 {
     Tuple *flagDst = 0;
@@ -397,7 +381,7 @@ Tuple *__fastcall PpExtraCompare(Tuple *t, tagSYM **pend, int a, int b, int *out
     Tuple *setter = 0;
     Tuple *resultDst, *found; // found: the call's own result; the original compares it from its register
 
-    if (tls_200.field_dcf4 == 0)
+    if (tlsContext.optimizing == 0)
         return next;
     int safe = FWvmSafe;
     if (safe != 0)
@@ -568,7 +552,7 @@ Tuple *__fastcall PpExtraCompare(Tuple *t, tagSYM **pend, int a, int b, int *out
             return next;
         *out = 1;
         Tuple::InvertCBranchCondCode(user);
-        if (tls_200.field_1073c != 0)
+        if (tlsContext.profileMode != 0)
             PogoFixCBranch(user, TupCCInverse[user->condition & 0x1f]);
     }
     Tuple *flagSrc = Tuple::FindSrcRegInterf(user, FlagsSym());
@@ -720,7 +704,7 @@ Tuple *__fastcall PpExtraCompare(Tuple *t, tagSYM **pend, int a, int b, int *out
                     return next;
                 if (user == next)
                     next = user->next;
-                if (tls_200.field_1073c != 0)
+                if (tlsContext.profileMode != 0)
                     PogoTupCondToUncondBranch(user, 0);
                 *pend = 0;
                 FgRemoveBranch(user);
@@ -736,7 +720,7 @@ Tuple *__fastcall PpExtraCompare(Tuple *t, tagSYM **pend, int a, int b, int *out
                     return next;
                 Tuple *target = *(Tuple **)((char *)user->src->sym + 0x37);
                 next = user->next;
-                if (tls_200.field_1073c != 0)
+                if (tlsContext.profileMode != 0)
                     PogoTupCondToUncondBranch(user, 1);
                 FgRemoveBranch(user);
                 Tuple::MakeBranch(0x103, 0, target, 0, 0, Tuple::InsertBefore, next);
@@ -763,7 +747,7 @@ Tuple *__fastcall PpExtraCompare(Tuple *t, tagSYM **pend, int a, int b, int *out
         flagDst->sym = flagSrc->sym;
         *pend = flagSrc->sym;
     }
-    if (tls_200.field_dd28 != 0)
+    if (tlsContext.inlining != 0)
         flagDst->sym->def = def;
     if (b != 0)
         PpSsaTupRemove(t);
@@ -787,7 +771,7 @@ Tuple *__fastcall PpExtraCompare(Tuple *t, tagSYM **pend, int a, int b, int *out
     // A subtraction with only the flags left is a compare.
     if (def->opcode == 0xa && def->dst == flagDst && flagDst->next == 0 && b == 0) {
         def->opcode = MapOpcode(0x2a4);
-        if (tls_200.field_1073c != 1)
+        if (tlsContext.profileMode != 1)
             next = PpTestFold(def, next);
     }
     return next;

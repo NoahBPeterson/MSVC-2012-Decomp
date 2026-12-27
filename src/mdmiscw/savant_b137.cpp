@@ -1,4 +1,5 @@
 #include "tuple.h"
+#include "context.h"
 
 // What a branch's target operand (a kind-4 tuple) points at: a label symbol.
 #pragma pack(push, 1)
@@ -151,16 +152,6 @@ struct tagCOFF_VIRTSECT {
     unsigned long field_1c;  // 0x1c
 };
 
-struct IfileThread {
-    char field_0[0x58e4];
-    tagCOFF_VIRTSECT *section;  // 0x58e4
-    char field_58e8[4];
-    tagIFILE *file;             // 0x58ec
-    volatile int mode;          // 0x58f0
-};
-extern __declspec(thread) IfileThread tls_0;
-
-
 DATABUF *IfileAllocFixedBuf(unsigned long, int);
 extern "C" void *__cdecl memset(void *, int, unsigned);
 class ValidateNoWorkerWrite;
@@ -203,12 +194,12 @@ static __forceinline void BufPutNbytes(DATABUF *buf, const char *p, unsigned n, 
 
 static __forceinline void UpdateCheckSum(DATABUF *buf, unsigned n)
 {
-    if (tls_0.mode) {
+    if (((volatile int &)tlsContext.makesChecksums)) {
         const char *data = buf->buf + buf->pos - n;
-        if (tls_0.mode != 1)
+        if (((volatile int &)tlsContext.makesChecksums) != 1)
             assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0x79e);
-        if (tls_0.section)
-            tls_0.section->field_1c = SigForPbCb((const unsigned char *)data, n, tls_0.section->field_1c);
+        if (tlsContext.section)
+            tlsContext.section->field_1c = SigForPbCb((const unsigned char *)data, n, tlsContext.section->field_1c);
     }
 }
 
@@ -217,7 +208,7 @@ void __fastcall IfilePutNbytes(const char *p, unsigned n, int fill)
 {
     if (n == 0)
         return;
-    tagIFILE *file = tls_0.file;
+    tagIFILE *file = tlsContext.tls_58ec;
     if (file->state && (file->state->flags & 2)) {
         file->size += n;
         return;

@@ -1,6 +1,7 @@
 // Fold away the regions assigned to this physical register. A veto ends the whole scan.
 #include "tuple.h"
 #include <string.h>
+#include "context.h"
 #pragma intrinsic(memset)
 
 struct tagNCOLTUPNUMLIST {
@@ -29,15 +30,6 @@ struct tagNCOLLIFETIME {
     tagBV *field_24;
     char pad_28[0x34];
 };
-struct State {
-    char pad_0[0xf640];
-    tagNCOLLIFETIME *candidates;
-    char pad_f644[0x10];
-    Tuple **tuples;
-    char pad_f658[0x60];
-    unsigned count;
-};
-extern __declspec(thread) State tls_0;
 tagSYM *MscGetCorrespondingXMMRegister(tagSYM *, int);
 int NColMdNoFoldBenefit(Tuple *, Tuple *, tagSYM *, unsigned char);
 int NColLoadCanBeRecalcd(tagNCOLLIFETIME *, tagNCOLLOAD *, unsigned);
@@ -48,22 +40,22 @@ void NColSpillAllocatedReg(tagSYM *sym)
 {
     tagNCOLLOAD load;
     memset(&load, 0, sizeof(load));
-    for (unsigned i = 1; i <= tls_0.count; ++i) {
-        tagNCOLLIFETIME *life = &tls_0.candidates[i];
+    for (unsigned i = 1; i <= tlsContext.candidateCount; ++i) {
+        tagNCOLLIFETIME *life = &tlsContext.candidates[i];
         if (life->field_24)
             return;
         for (tagNCOLREGION *r = life->regions; r; r = r->next) {
             if (!r->reg || MscGetCorrespondingXMMRegister(r->reg, 0) != sym)
                 continue;
             unsigned def = life->defs->position;
-            Tuple *instr = tls_0.tuples[def];
+            Tuple *instr = tlsContext.tuples[def];
             Tuple *src = instr->src;
             while (src && src->kind != KIND_REG)
                 src = src->next;
             tagSYM *candidate = life->sym;
             for (tagNCOLTUPNUMLIST *use = life->uses; use; use = use->next) {
                 unsigned pos = use->position;
-                if (NColMdNoFoldBenefit(tls_0.tuples[pos], instr, candidate, 0) == 0x7fffffff)
+                if (NColMdNoFoldBenefit(tlsContext.tuples[pos], instr, candidate, 0) == 0x7fffffff)
                     return;
                 if (src) {
                     load.position = pos;

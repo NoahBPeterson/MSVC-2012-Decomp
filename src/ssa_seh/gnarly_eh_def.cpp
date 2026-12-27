@@ -3,6 +3,7 @@
 // SsaBasedGnarlyEhDefTD from ssa_seh.obj: a definition inside a __try is made write-through when one of its uses
 // can be reached through the handler, and the write-through bit is marked on the try regions that need it.
 #include "tuple.h"
+#include "context.h"
 
 #pragma pack(push, 1)
 struct tagSYM {
@@ -49,12 +50,11 @@ struct CondVar {
     CondVar *next;
     tagSYM *sym;
 };
-extern __declspec(thread) CondVar *tls_db4c;
 
 // The body for the link, which sees from it that the search leaves ecx (the symbol) alone.
 __declspec(noinline) int __fastcall SymIsEHCondVar(tagSYM *sym)
 {
-    for (CondVar *item = tls_db4c; item; item = item->next)
+    for (CondVar *item = ((CondVar *&)tlsContext.ehFlags); item; item = item->next)
         if (item->sym == sym)
             return 1;
     return 0;

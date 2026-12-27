@@ -2,6 +2,7 @@
 // Visit the saves that generate this block's live register set. A save
 // opens a child region starting at the instruction's function location.
 #include "tuple.h"
+#include "context.h"
 
 struct tagBLOCK {
     char field_0[0x1c];
@@ -32,11 +33,6 @@ struct RegisterEntry {
     unsigned index;
     char field_30[0x34];
 };
-struct ThreadState { // starts at 0x40 in the link
-    char field_40[0x113f4 - 0x40];
-    RegisterEntry *registers;
-};
-extern __declspec(thread) ThreadState tls_40;
 tagSYM *MscGetCorrespondingXMMRegister(tagSYM *, int);
 tagFUNCLOC *UWGetFuncLoc(Tuple *);
 tagWRAPRGN *UWCreateNewWrapRegion(tagWRAPRGN *, tagFUNCLOC *, long, int);
@@ -45,7 +41,7 @@ int UWInsertUnwindOpcode(tagFUNC *, Tuple *, tagWRAPRGN *, int, int);
 static __forceinline unsigned Bank(unsigned number) { if (number > 16) return 16; return 0; }
 static __forceinline unsigned RegisterBit(unsigned number)
 {
-    return 1u << (tls_40.registers[number].index + Bank(number));
+    return 1u << (((RegisterEntry *&)tlsContext.registers)[number].index + Bank(number));
 }
 
 // @ 0x10198670 forced 0,1,2,3,5,6,7,8,4

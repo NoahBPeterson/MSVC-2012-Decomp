@@ -1,6 +1,7 @@
 // The signature of what an intrinsic returns (lowerw.obj).
 // build: /Zc:wchar_t-
 #include "managed.h"
+#include "context.h"
 
 unsigned long IMetaClassToken(tagCILMETASCOPE *, const unsigned short *name);
 void IMetaMakeValueTypeOrClassSig(tagCORSIG *, int, unsigned char, int token);
@@ -21,7 +22,7 @@ tagCORSIG *WvmGetTypeSigIntrinsic(Tuple *t, int flag)
     }
     case 0x21d: {
         tagCORSIG *sig = (tagCORSIG *)getmem(0, 9);
-        TLSSTATE *state = &tls_8;
+        CContext *state = &tlsContext;
         __assume(state != 0);                   // keeps the address as a value of its own
         unsigned long token = IMetaClassToken((tagCILMETASCOPE *)state->module->metaScope, L"System.ValueType");
         IMetaMakeValueTypeOrClassSig(sig, 1, 0, token);

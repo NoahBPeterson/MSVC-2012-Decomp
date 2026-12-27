@@ -1,4 +1,5 @@
 // Building the hot zones from a function's blocks.
+#include "context.h"
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled {
@@ -41,11 +42,6 @@ struct tagFUNC {
     tagBLOCK *firstBlock;                           // 0x08
 };
 
-extern __declspec(thread) int tls_dcf4;
-extern __declspec(thread) int tls_dd08;
-extern __declspec(thread) tagHOTZONE *tls_f6ac;
-extern __declspec(thread) int tls_1073c;
-
 unsigned int __fastcall PogoFgScaleCount(__int64);
 tagHOTZONE *__fastcall NColLeaveLoopZone(tagHOTZONE *, tagBLOCK *);
 tagHOTZONE *__fastcall NColEnterHotZone(tagHOTZONE *, tagBLOCK *, long);
@@ -59,7 +55,7 @@ void __fastcall NColBuildHotZones(tagFUNC *func)
     unsigned curWeight = 0;
 
     for (tagBLOCK *blk = func->firstBlock->next; blk; blk = blk->next) {
-        if (tls_1073c == 2 && tls_dcf4 && !FWvmSafe && tls_dd08) {
+        if (tlsContext.profileMode == 2 && tlsContext.optimizing && !FWvmSafe && tlsContext.favorSpeed) {
             tagBLOCK *prev = blk->prev;
             if (prev && prev->loop && prev->loop->tail == prev) {
                 zone = NColLeaveLoopZone(zone, prev);
@@ -93,5 +89,5 @@ void __fastcall NColBuildHotZones(tagFUNC *func)
     while (zone)
         zone = NColLeaveHotZone(zone, func->firstBlock->prev, 0);
 
-    NColFindHotZoneEntryExits(tls_f6ac);
+    NColFindHotZoneEntryExits(tlsContext.zones);
 }

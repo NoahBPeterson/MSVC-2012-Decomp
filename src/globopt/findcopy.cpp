@@ -1,5 +1,6 @@
 // build: ltcg
 // Look for a value that a copy can propagate into an operand (globopt.obj).
+#include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -91,16 +92,6 @@ struct tagBV {
     tagSBVNODE *head;
 };
 
-struct FindCopyTls {
-    char pad_0[0xdccc];
-    tagFUNC *func;                                  // 0xdccc
-    char pad_dcd0[0x138];
-    tagBV *available;                               // 0xde08
-    char pad_de0c[0x45e8];
-    int wvmMode;                                    // 0x123f4
-};
-
-__declspec(thread) FindCopyTls tls_0;
 extern const unsigned __int64 BIT_masks[];
 
 unsigned char __fastcall GoptWvmCanCopyProp(Tuple *, Tuple *);
@@ -150,7 +141,7 @@ static __forceinline int IsAvail(tagSYM *sym)
     unsigned long bit = sym->number;
     if (sym->definition)
         return 0;
-    return SbvTest(tls_0.available, bit);
+    return SbvTest(tlsContext.available, bit);
 }
 
 static __forceinline tagSYM *GetCopySym(Tuple *leaf)
@@ -201,7 +192,7 @@ Tuple *__fastcall GoptFindCopyValue(Tuple *a, Tuple *b)
         Tuple::QuerySideEffectHelper(b, 1) || (b->flags & 8))
         return 0;
 
-    if (tls_0.wvmMode && !GoptWvmCanCopyProp(a, 0))
+    if (tlsContext.managed && !GoptWvmCanCopyProp(a, 0))
         return 0;
 
     if (a->cseState == 0x12)
@@ -230,7 +221,7 @@ Tuple *__fastcall GoptFindCopyValue(Tuple *a, Tuple *b)
                     }
                 }
             }
-            if (tls_0.wvmMode &&
+            if (tlsContext.managed &&
                 (!GoptWvmCanCopyPropValue(sym, s, val) || !GoptWvmCanCopyPropInto(a, val)))
                 return 0;
             Tuple *res = GoptCanCopyValue(a, b, sym, s, val);
@@ -243,7 +234,7 @@ Tuple *__fastcall GoptFindCopyValue(Tuple *a, Tuple *b)
 
     tagSYMBOL *feSym = sym->root->symbol;
     if (feSym && (feSym->flags & 0x80)) {
-        Tuple *init = GoptFindCopyInitValue(tls_0.func, sym, b->type, 1);
+        Tuple *init = GoptFindCopyInitValue(tlsContext.func, sym, b->type, 1);
         if (init)
             return GoptCanCopyValue(a, b, sym, sym, init);
     }

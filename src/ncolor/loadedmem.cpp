@@ -1,6 +1,7 @@
 // A register candidate that is only a copy of one variable: when all its definitions load that variable or are stored to
 // it, the loads go away and the uses may read the variable itself.
 // build: ltcg
+#include "context.h"
 
 enum { KIND_REG = 1 };
 struct tagSYM;
@@ -62,12 +63,6 @@ struct tagNCOLLIFETIME {
     char field_38[8];
     unsigned start, end, field_48, flags;
 };
-struct ThreadBlock {
-    char field_0[0xf650];
-    tagBLOCK **blocks;
-    Tuple **tuples;
-};
-__declspec(thread) ThreadBlock tls_0;
 extern const TupleType g_103fa314, g_103fa318, g_103fa31c;
 int NColAttemptToReuseParamHome(tagNCOLLIFETIME *);
 unsigned char MscAvoidGlobalRefetching(Tuple *);
@@ -108,9 +103,9 @@ static __forceinline unsigned short SizeOf(const TupleType &type)
      (((type).bits & 0x1f000) == 0xe000 && SizeOf(type) <= 16))
 
 // The thread's block through a pointer: stores through other pointers may change it, so its fields are read again.
-static __forceinline ThreadBlock *State()
+static __forceinline CContext *State()
 {
-    return &tls_0;
+    return &tlsContext;
 }
 
 // The link sees that the copy test ignores its second argument.
@@ -139,7 +134,7 @@ void NColCheckCanUseLoadedMemOpr(tagNCOLLIFETIME *life)
         return;
 
     tagSYM *sym = life->sym;
-    Tuple *first = tls_0.tuples[life->defs->position];
+    Tuple *first = tlsContext.tuples[life->defs->position];
     Tuple *dst = first->dst;
     if (!dst || dst->kind != KIND_REG || dst->sym != sym)
         return;
@@ -173,7 +168,7 @@ void NColCheckCanUseLoadedMemOpr(tagNCOLLIFETIME *life)
     if (home->field_40 != 1 || (home->kind != 5 && home->kind != 4 &&
         home->kind != 6 && home->kind != 3) || (home->flags & 2)) {
         for (tagNCOLTUPNUMLIST *p = life->defs; p; p = p->next) {
-            Tuple *def = tls_0.tuples[p->position];
+            Tuple *def = tlsContext.tuples[p->position];
             if (IS_LOAD(def) && !def->dst->next && !Tuple::CmpLeafs(def->src, memory))
                 continue;
             Tuple *store = def;
@@ -203,7 +198,7 @@ void NColCheckCanUseLoadedMemOpr(tagNCOLLIFETIME *life)
     for (tagNCOLTUPNUMLIST *p = life->defs; p; ) {
         tagNCOLTUPNUMLIST *next = p->next;
         unsigned pos = p->position;
-        Tuple *def = tls_0.tuples[pos];
+        Tuple *def = tlsContext.tuples[pos];
         if (IS_LOAD(def) && !def->dst->next && !Tuple::CmpLeafs(def->src, saved)) {
             if (prev)
                 prev->next = next;
@@ -221,8 +216,8 @@ void NColCheckCanUseLoadedMemOpr(tagNCOLLIFETIME *life)
             NColTupRemove(def, pos, 0);
             tagNCOLLOAD *load = (tagNCOLLOAD *)getmem(8, sizeof(tagNCOLLOAD));
             load->position = pos;
-            load->from = State()->blocks[pos];
-            load->to = State()->blocks[pos];
+            load->from = ((tagBLOCK **&)State()->blockOf)[pos];
+            load->to = ((tagBLOCK **&)State()->blockOf)[pos];
             load->next = life->loads;
             life->loads = load;
             life->flags |= 8;

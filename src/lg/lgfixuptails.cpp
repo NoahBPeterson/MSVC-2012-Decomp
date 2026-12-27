@@ -1,4 +1,5 @@
 // Makes each loop's tail the last block of the loop in layout order, splitting off a new tail block that jumps back to the header where an inner loop ends later.
+#include "context.h"
 struct tagSYMBOL;
 struct tagFUNC;
 struct tagARC;
@@ -31,7 +32,6 @@ struct tagLOOP {
     tagBLOCK *header;           // 0x14
     tagBLOCK *tail;             // 0x18
 };
-extern __declspec(thread) int tls_ed04;
 tagGRAPHEDGE *GrFindEdge(tagGRAPHNODE *, tagGRAPHNODE *);
 tagBLOCK *FgBreakFallThrough(tagBLOCK *, tagBLOCK *, Tuple *, tagFUNC *);
 tagSYMBOL *newlabel();
@@ -64,7 +64,7 @@ tagBLOCK *LgFixupTails(tagLOOP *loop, tagFUNC *func)
                 tail->order = order;
                 FgMakeGoto(loop->header->first->next, tail->last);
                 FgAddArc(func, tail, loop->header);
-                tls_ed04 = 1;
+                tlsContext.tailsFixed = 1;
             }
         } else
             tail = loop->tail;

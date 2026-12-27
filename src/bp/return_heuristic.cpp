@@ -1,4 +1,5 @@
 #include "tuple.h"
+#include "context.h"
 struct Edge {
     Edge *next;
     int field_4[2];
@@ -12,7 +13,6 @@ struct tagBLOCK {
     char field_24[0x94];
     unsigned long number;
 };
-extern __declspec(thread) tagBV **tls_b9c0;
 unsigned char FbvTestBit(tagBV *, unsigned long);
 
 static __forceinline Tuple *Follow(tagBLOCK *&block)
@@ -39,7 +39,7 @@ int BpReturnHeuristic(tagBLOCK *, tagBLOCK *left, tagBLOCK *right)
         return -1;
     if (!rightReturns) {
         unsigned long index = right->number;
-        return FbvTestBit(tls_b9c0[index], left->number) ? -1 : 0;
+        return FbvTestBit(tlsContext.postDoms[index], left->number) ? -1 : 0;
     }
-    return FbvTestBit(tls_b9c0[left->number], right->number) ? -1 : 1;
+    return FbvTestBit(tlsContext.postDoms[left->number], right->number) ? -1 : 1;
 }

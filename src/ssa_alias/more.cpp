@@ -1,4 +1,5 @@
 // More SSA peepholes, late rewrites and hash-table helpers.
+#include "context.h"
 
 class TupleType {
 public:
@@ -93,12 +94,6 @@ void __fastcall SsaAllocateForwardVects();
 void __fastcall SsaFillForwardVects(tagFUNC *func);
 void __fastcall InsertAfter(Tuple *where, Tuple *t);
 
-extern __declspec(thread) int tls_114b8;
-extern __declspec(thread) void *tls_114bc;
-extern __declspec(thread) volatile int tls_114dc;
-extern __declspec(thread) volatile int tls_114e0;
-extern __declspec(thread) void *tls_114cc;
-
 // Return the phi's new definition after rewriting each incoming value.
 // @ 0x10158720 forced frame align pad
 Tuple *__fastcall SsaRewritePhiLval(Tuple *t, Tuple *a, Tuple *c, int d, Tuple **out)
@@ -119,7 +114,7 @@ Tuple *__fastcall SsaRewritePhiLval(Tuple *t, Tuple *a, Tuple *c, int d, Tuple *
 // @ 0x1008f1a0 forced 0,2,3,4,5,6,7/1
 void __fastcall SsaOptWireRvalUse(Tuple *t, Tuple *t2, int arg, tagBLOCK *block, tagOPTRENAME *ren)
 {
-    if (tls_114b8)
+    if (tlsContext.renamesParts)
         ren = SsaOptCheckAssociateDef(ren, t, t2, block, arg);
     if (ren) {
         if (FbvTestBit(block->field_9c, ren->block->field_b8)) {
@@ -143,13 +138,13 @@ struct RangeEntry {
 // @ 0x1017b7f0 forced conv ?SsaIsIndirRangeChecked@@YI_NPAVTuple@@PAUtagBLOCK@@I_N@Z dead=0
 void __fastcall SsaOptRangeCheck(tagFUNC *func)
 {
-    RangeEntry *p = (RangeEntry *)tls_114bc;
+    RangeEntry *p = (RangeEntry *)((void *&)tlsContext.tls_114bc);
     while (p) {
         p->field_c = SsaOptHshLeaf(p->tuple);
         p = p->next;
     }
     SsaBuildIndirBvs(func);
-    p = (RangeEntry *)tls_114bc;
+    p = (RangeEntry *)((void *&)tlsContext.tls_114bc);
     while (p) {
         Tuple *tup = p->tuple;
         tup->tail[5] ^= (SsaIsIndirRangeChecked((Tuple *)func, (tagBLOCK *)p->field_8,
@@ -159,13 +154,11 @@ void __fastcall SsaOptRangeCheck(tagFUNC *func)
     }
 }
 
-struct IndirEntry {
+struct HshEntry {
     int field_0;
     int id;
     Tuple *tuple;
 };
-extern __declspec(thread) IndirEntry **tls_1148c;
-extern __declspec(thread) int tls_1149c;
 
 // Look up an indirect tuple, inserting a fresh entry with a new serial number when absent.
 // @ 0x1017bc10 forced shrinkwrap off
@@ -175,13 +168,13 @@ int __fastcall SsaOptHshIndir(Tuple *t)
     int found = SsaOptLookupIndir(t, bucket);
     if (found)
         return found;
-    IndirEntry *e = (IndirEntry *)getmem(0x17, 0xc);
+    HshEntry *e = (HshEntry *)getmem(0x17, 0xc);
     e->tuple = t;
-    e->field_0 = (int)tls_1148c[bucket];
-    ++tls_1149c;
-    e->id = tls_1149c;
-    tls_1148c[bucket] = e;
-    return tls_1149c;
+    e->field_0 = (int)tlsContext.tls_1148c[bucket];
+    ++tlsContext.lastOperand;
+    e->id = tlsContext.lastOperand;
+    tlsContext.tls_1148c[bucket] = e;
+    return tlsContext.lastOperand;
 }
 
 // Drop phi definitions that have no real uses, unlinking their source and destination lists.
@@ -210,9 +203,9 @@ void __fastcall SsaComputeForwardVectSizes(tagBLOCK *first);
 // @ 0x10168f10 forced frame align pad
 void __fastcall SsaComputeForwardEdges(tagFUNC *func)
 {
-    int count = tls_114dc + 2;
-    tls_114e0 = count;
-    tls_114cc = getmem(0x1a, (tls_114dc + 2) * 12);
+    int count = ((volatile int &)tlsContext.lastDefinition) + 2;
+    ((volatile int &)tlsContext.defCapacity) = count;
+    ((void *&)tlsContext.uses) = getmem(0x1a, (((volatile int &)tlsContext.lastDefinition) + 2) * 12);
     tagBLOCK *p = (tagBLOCK *)func->head;
     while ((p = p->next) != 0) {
         p->field_18 &= ~1;

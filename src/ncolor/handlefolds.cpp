@@ -1,6 +1,7 @@
 // build: ltcg
 // Handling the fold candidates of a lifetime.
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYM {
     char pad[0xc];
@@ -51,15 +52,6 @@ struct tagNCOLLIFETIME {
 
 struct tagNCOLUSEBENEFITS;
 
-// Defined here so that the members keep the original's offsets in this file's own link.
-struct AllocatorTls {
-    char pad_0[0xf640];
-    tagNCOLLIFETIME *candidates;                    // 0xf640
-    char pad_f644[0x10];
-    Tuple **tuples;                                 // 0xf654
-};
-__declspec(thread) AllocatorTls tls_0;
-
 char *getmem(unsigned pool, unsigned size);
 unsigned char SbvTestBit(tagBV *, unsigned long);
 void NColRemoveUse(tagNCOLLIFETIME *, unsigned);
@@ -107,9 +99,9 @@ void NColHandleFolds(tagNCOLLIFETIME *life)
                     folded->end = position > folded->end ? position : folded->end;
                     last = range;
                 } else {
-                    for (Tuple *t = tls_0.tuples[position]->src; t; t = t->next)
+                    for (Tuple *t = tlsContext.tuples[position]->src; t; t = t->next)
                         if (t->kind == KIND_REG)
-                            NColRemoveUse(&tls_0.candidates[t->sym->home->candidate], position);
+                            NColRemoveUse(&tlsContext.candidates[t->sym->home->candidate], position);
                 }
                 use = use->next;
             } while (use);

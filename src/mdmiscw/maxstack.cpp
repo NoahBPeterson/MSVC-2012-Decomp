@@ -2,23 +2,21 @@
 // mdmiscw.obj: the deepest stack a managed function's evaluation needs.
 
 #include <excpt.h>
+#include "context.h"
 
 __declspec(noreturn) void __cdecl fatal(int, ...);
 
 class Tuple;
 
-extern __declspec(thread) int tls_12850;     // the stack level the search starts from
 int WvmGetMaxStackLevelRecurse(Tuple *t, int level);
-
-extern __declspec(thread) char tls_8[];
 
 // Reached through the address of the thread's state, which the assumption keeps in a register of its own
 // (docs/codegen.md, "Thread-local state").
-static __forceinline decltype(tls_12850) &State_12850()
+static __forceinline decltype(tlsContext.tls_12850) &State_12850()
 {
-    char *state = tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return *(decltype(tls_12850) *)(state + 0x12848);
+    return ((decltype (tlsContext.tls_12850)&)state->tls_12850);
 }
 
 // The verdict goes through a variable, as in the original (0xc00000fd: STATUS_STACK_OVERFLOW).

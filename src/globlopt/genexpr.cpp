@@ -1,12 +1,12 @@
 // Building the address-mode expression of a tuple: a data address or an integer constant, then an add.
 #include "tuple.h"
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(sym)
 
 struct tagBV { char pad_0[4]; unsigned char pool_kind; };
 void __fastcall SbvSetBit(tagBV *bv, unsigned long bit);
-extern __declspec(thread) tagBV *tls_dd94;
 
 extern const unsigned long SymAddressOpcode[];
 
@@ -35,7 +35,7 @@ Tuple *LoptGenAddressModeExpressionCommon(Tuple *a, Tuple *b, TupleType type)
             Tuple *sum = Tuple::MakeHshBinary(0x52c, type, data, offset, Tuple::InsertBefore, a);
             data = sum->dst;
             ((tagSYM *)Read_sym(data))->field_3a |= 2;
-            SbvSetBit(tls_dd94, (unsigned long)((tagSYM *)Read_sym(data))->field_20);
+            SbvSetBit(tlsContext.inductionVariables, (unsigned long)((tagSYM *)Read_sym(data))->field_20);
         }
     } else
         data = offset;

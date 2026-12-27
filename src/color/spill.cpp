@@ -1,6 +1,6 @@
 // build: ltcg
 // Decisions about spilling or deferring a pseudo-register.
-#include "threadblock.h"
+#include "coloring.h"
 
 int __fastcall RestrictToReg(tagSYM *sym);
 tagSYM *__fastcall InsertByBenefit(tagSYM *a, tagSYM *b);
@@ -16,34 +16,34 @@ __declspec(noinline) void __fastcall CorrectDeadBits(tagFUNC *func, GLOBREGLASS_
 
 static __forceinline tagSYM *Uncoloured()
 {
-    tagSYM **field = &tlsContext.uncoloured;
+    tagSYM **field = &tlsContext.uncolored;
     return *field ? *field : 0;
 }
 
-// @ 0x101bb570 forced reg t434 eax
+// @ 0x101bb570 forced reg t402 eax
 tagBV *__fastcall SpillOrDefer(tagSYM *sym, tagFUNC *func, GLOBREGLASS_ENUM regclass)
 {
     if (!(sym->marks & MARK_AIRLOCK) && RestrictToReg(sym)) {
-        sym->nextList = tlsContext.uncoloured;
-        if (tlsContext.uncoloured)
-            tlsContext.uncoloured->prevList = sym;
-        tlsContext.uncoloured = sym;
+        sym->nextList = tlsContext.uncolored;
+        if (tlsContext.uncolored)
+            tlsContext.uncolored->prevList = sym;
+        tlsContext.uncolored = sym;
         return 0;
     }
 
     tagBV *bv = 0;
-    if (!(sym->flags & 0x40) && tlsContext.uncoloured) {
+    if (!(sym->flags & 0x40) && tlsContext.uncolored) {
         sym->flags |= 0x40;
-        tlsContext.uncoloured = InsertByBenefit(tlsContext.uncoloured, sym);
+        tlsContext.uncolored = InsertByBenefit(tlsContext.uncolored, sym);
     } else if ((sym->marks & MARK_AIRLOCK) || (sym->firstBlock != sym->lastBlock && sym->storeCount > 0)) {
         if (sym->marks & MARK_AIRLOCK)
             ForceNoAirlocks(sym);
         else
             ForceSingleBlockLives(sym);
-        sym->nextList = tlsContext.uncoloured;
+        sym->nextList = tlsContext.uncolored;
         if (Uncoloured())
             Uncoloured()->prevList = sym;
-        tlsContext.uncoloured = sym;
+        tlsContext.uncolored = sym;
         bv = BvAllocPbv(MEMPOOL_COLOR_BV);
         bv->pool = MEMPOOL_COLOR_BV;
         SbvSetBit(bv, sym->regno);

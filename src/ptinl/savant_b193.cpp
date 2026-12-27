@@ -1,6 +1,7 @@
 // Functions of ptinl.obj brought together in one file.
 #include "tuple.h"
 #include "ptinl.h"
+#include "context.h"
 
 struct tagBV;
 struct tagSYMBOL;
@@ -137,8 +138,6 @@ int __fastcall FgNumberBlocksHelper(tagFLOWGRAPH *, tagSYMBOL *, int);
 void __fastcall LgFindReachableGraph(tagFLOWGRAPH *);
 int __fastcall PogoInlineDecodeInlineeShape(tagFUNC *, tagPROBEINFO *, tagBLOCKLIST **, unsigned int *);
 
-extern __declspec(thread) int tls_1073c;
-
 // @ 0x1017fb10 forced 0,1,6,7,8,9,18,19,20,21,39,28,29,30,40,14,15,16,17,2,3,4,5,31,32,33,10,11,12,13,22,23,24,25,26,27/34,35,36,37,38; counts entry=100000 fill bi@21.0=0:0:0 L8#1=1000/1; speed off; reg _t$1 edi
 int __fastcall PtInlFindInitialPartialInlineeAux(tagFUNC *func, tagBV *bv, int *out)
 {
@@ -273,5 +272,4 @@ unsigned int __fastcall PtInlProcessRmdrBlockForBenefit(tagBLOCK *block, tagBV *
     }
     return n;
 }
-
 

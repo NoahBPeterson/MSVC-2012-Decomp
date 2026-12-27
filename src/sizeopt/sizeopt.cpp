@@ -1,7 +1,7 @@
 #include <string.h>
+#include "context.h"
 
 // Run the late size optimiser over every block of a function.
-extern __declspec(thread) int tls_index;
 
 struct Item {
     char filler[8];                 // 0..7
@@ -17,11 +17,10 @@ struct tagBLOCK {
     Item items[1];                  // 0xc
 };
 
-struct OptState {
+struct tagBESYMTAB {
     char filler[0x10];              // 0..0xf
     tagBLOCK *blocks;               // 0x10
 };
-extern __declspec(thread) OptState *tls_11534;
 
 struct tagFUNC {
     char filler[8];                 // 0..7
@@ -33,7 +32,7 @@ extern void __fastcall SizeOptBlock(tagBLOCK *);
 // @ 0x10143160 forced 0,1,2,6,3,5,4,7,8,9,10,11,12
 void __fastcall SizeOpt(tagFUNC *func)
 {
-    tagBLOCK *b = tls_11534->blocks;
+    tagBLOCK *b = tlsContext.symtab->blocks;
     while (b) {
         Item *p = b->items;
         if (p < b->end) {

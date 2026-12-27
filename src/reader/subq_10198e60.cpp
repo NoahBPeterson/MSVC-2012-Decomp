@@ -2,6 +2,7 @@
 // reader.obj: rewrite cmp(sub(x, y), 0) pairs into a subtract.
 // Ported from the 2005 compiler's reader.c (reader.obj), with the 2012 names
 // and offsets read off this function's disassembly.
+#include "context.h"
 
 struct tagSYM;
 struct tagTUPSTACK;
@@ -63,15 +64,6 @@ struct tagTUPSTACK {
     Tuple *tail;                    // +8
 };
 
-// The state of the thread, from where this file's own link puts it.
-struct ThreadState {
-    char pad_d0[0xdcf4 - 0xd0];
-    int field_dcf4;
-    char pad_dcf8[0xdd08 - 0xdcf8];
-    int field_dd08;
-};
-extern __declspec(thread) ThreadState tls_d0;
-
 class ValidateNoWorkerWrite;
 template <class T, class Validate> class AccessControlled {
 public:
@@ -120,7 +112,7 @@ unsigned OtherType(TyBaseType base, unsigned short size)
 Tuple *__fastcall RdrCmpToSub(tagTUPSTACK **pstk, Tuple *t)
 {
     tagTUPSTACK *first = *pstk;
-    if (!tls_d0.field_dcf4 || FWvmSafe || !tls_d0.field_dd08)
+    if (!tlsContext.optimizing || FWvmSafe || !tlsContext.favorSpeed)
         return 0;
     if (!first)
         return 0;

@@ -1,4 +1,5 @@
 // Drives the work on the call graph for a profiled build: what is instrumented, and the order the functions go in.
+#include "context.h"
 struct tagMOD;
 struct tagCALLGRAPHNODE;
 
@@ -77,9 +78,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> PogoIncrementalAllowed;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> Eentry_list;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> g_103fa200;                    // the root of the call graph
-extern __declspec(thread) tagMOD *tls_850;              // the module at work
-extern __declspec(thread) int tls_dd08;
-extern __declspec(thread) int tls_1073c;                // this thread's copy of PogoMasterFlag
 
 char *und_name_aux(tagSYMBOL *, int, int);
 int __cdecl PogoPrint(int, const char *, ...);
@@ -138,8 +136,8 @@ static __forceinline int Imported(tagSYMBOL *symbol)
 // @ 0x102086e0 forced conv ?MarkForInstantiation@MTDependencyGraph@@QAEXPAUtagSYMBOL@@@Z dead=0; frame align pad; order 0 10 < 3
 void PogoCgExamineCallGraph()
 {
-    tls_dd08 = 1;
-    tls_1073c = PogoMasterFlag;
+    tlsContext.favorSpeed = 1;
+    tlsContext.profileMode = PogoMasterFlag;
     for (tagSYMBOL *symbol = Eentry_list; symbol; symbol = symbol->next) {
         if (!Ltcg)
             PogoCgPrePassNoLTCG(symbol);
@@ -179,7 +177,7 @@ void PogoCgExamineCallGraph()
     int instrument = PogoMasterFlag == PROFILE_INSTRUMENT;
     for (tagCALLGRAPHNODE *node = CGnodes; node; node = node->next) {
         tagSYMBOL *symbol = node->symbol;
-        tls_850 = symbol->module;
+        tlsContext.module = symbol->module;
         if (symbol->flags & NO_CODE)
             continue;
         if (!symbol->field_8e) {

@@ -1,5 +1,6 @@
 // The fill operand of an XMM memset: a byte repeated over a register.
 #include "accessors.h"
+#include "context.h"
 
 class Tuple;
 struct tagSYM {
@@ -40,20 +41,13 @@ public:
 
 extern TupleType g_103fa5dc, g_103fa5e0, g_103fa5e8, g_103fa5ec;
 
-// The thread's state from its byte 8 on.
-struct ThreadState {
-    char field_0[0x113ec];
-    tagSYM *registers;                             // 0x113f4 of the thread's block
-};
-extern __declspec(thread) ThreadState tls_8;
-
 Tuple *LoForceOprToType(Tuple *, TupleType, Tuple *where);
 Tuple *LoMakeTmpVarReg(TupleType);
 tagSYM *RegGetSubReg(tagSYM *, int bits, int offset);
 
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }

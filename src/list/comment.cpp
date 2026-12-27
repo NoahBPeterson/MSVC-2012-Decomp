@@ -1,5 +1,6 @@
 // Comment and symbol listing helpers.
 #include "fleet/list_s050.h"
+#include "context.h"
 
 // @ 0x101cec50 exact
 void LiMdMasmListSymbols()
@@ -13,7 +14,7 @@ void LiMdMasmListSymbols()
 // @ 0x101d0930 exact
 void LiStartComment()
 {
-    tls_98a0 += LiPrint("%c", chMdComment);
+    tlsContext.column += LiPrint("%c", chMdComment);
 }
 
 // @ 0x101cedd0 exact
@@ -22,9 +23,9 @@ int LiNextComment(int flag)
     if (flag) {
         LiSetColumn(0x38);
         LiStartComment();
-        tls_98a0 += LiPrint(" ");
+        tlsContext.column += LiPrint(" ");
     } else {
-        tls_98a0 += LiPrint(", ");
+        tlsContext.column += LiPrint(", ");
     }
     return 0;
 }
@@ -34,7 +35,7 @@ void LiPrintFeSym(tagSYMBOL *sym)
 {
     if (!sym) return;
     char *name = list_namestring(sym);
-    tls_98a0 += LiPrint("%s", name);
+    tlsContext.column += LiPrint("%s", name);
 }
 
 // @ 0x101cef20 forced 0,1,2,3,5,6,4; frame align pad
@@ -48,14 +49,14 @@ void LiPrintBeSym(tagSYM *sym)
         LiPrintFeSym(q);
         return;
     }
-    tls_98a0 += LiPrint("tv%d", p->field_20);
+    tlsContext.column += LiPrint("tv%d", p->field_20);
 }
 
 // @ 0x101cfe90 exact
 unsigned long LiPrintLineNum(unsigned long n)
 {
     LiPrint("; Line %ld", n);
-    tls_98a0 = 0;
+    tlsContext.column = 0;
     LiPrint(szNewline);
     return n;
 }

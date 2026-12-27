@@ -2,6 +2,7 @@
 // branch-prediction heuristics combined pairwise with Dempster-Shafer.
 
 #include "tuple.h"
+#include "context.h"
 
 struct tagBLOCK;
 struct tagARC;
@@ -29,13 +30,6 @@ struct tagBLOCK {
     char field_bc[0x14];
     unsigned __int64 heuristicMask; // 0xd0
 };
-
-// The thread's state; PogoFlag lives at tls_1073c, 8 bytes into the block.
-struct ThreadState {
-    char field_0[0x10734];
-    int pogoFlag;
-};
-extern __declspec(thread) char tls_0[];
 
 // Tuple::kind values used here.
 enum { KIND_BRANCH = 0x11, KIND_SWITCH = 0x13 };
@@ -72,9 +66,9 @@ void BpAnnotateSwitchTuple(Tuple *, tagBLOCK *);
 // @ 0x10082a10 forced 0,1,2,3,4,5,6,7,8,9,10,12,15,16,17,18,19,20,21,22,23,24,25,26,33,34,36,27,28,29,30,31,53,51,52,39,40,41,42,48,45,46,47,44,49,50,11~,35~,37,38,43,32/54,55,56,57,58,59,60,13,14,61,62,63,64,65,66,67,68,69,70; speed off; frame align pad; counts entry=10000 fill @5=1 @6=3 @9=1 @10=0 @13=1 @14=3 @21=0 @22=1 @25=1 @26=999 @29=1 @30=99 @37=1 @38=0 @67=3 @68=1 @69=9 @70=1 @73=3 @74=1 @85=9 @86=1 @107=1 @108=0 @133=99 @134=1 @145=1 @146=0 @177=999 @178=1; reg _last$1 ecx; order 24 3 < 2
 void __fastcall BpBlockProbabilities(tagBLOCK *b)
 {
-    ThreadState *state = (ThreadState *)(tls_0 + 8);
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    int noPogo = state->pogoFlag == 0;
+    int noPogo = state->profileMode == 0;
     int nsucc = 0;
     int nback = 0;
     Tuple *last = b->last->prev;

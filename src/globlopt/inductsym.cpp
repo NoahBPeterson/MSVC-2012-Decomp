@@ -1,5 +1,6 @@
 // Test whether a symbol has an induction-variable bit in the loop table.
 #include "globopt.h"
+#include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -14,21 +15,15 @@ struct InductTable {
     InductNode *head;                           // +0
 };
 
-struct InnerState {
-    char pad_0[0xdd84];
-    InductTable *table;                         // +0xdd84
-};
-extern __declspec(thread) InnerState tls_8;
-
 extern const unsigned __int64 BIT_masks[];
 
 // Previous attempt for 0x1010ff40 lives in src/globlopt/loptisinductionvariablesym.cpp (superseding this one).
 unsigned char LoptIsInductionVariableSym(tagSYM *sym)
 {
     unsigned idx = sym->field_20;
-    InnerState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    InductNode *node = state->table->head;
+    InductNode *node = ((InductTable *)state->tls_dd8c)->head;
     unsigned bucket = idx & 0xffffffc0;
     while (node && node->key < bucket)
         node = node->next;

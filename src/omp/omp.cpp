@@ -1,5 +1,6 @@
 // build: /GS
 // OpenMP lowering: the static loop schedule and the helpers that build calls of the runtime.
+#include "context.h"
 
 class TupleType {
 public:
@@ -91,14 +92,7 @@ void OmpAddSymArg(Tuple *, tagSYM *);
 void OmpAddIntConstArg(Tuple *, TupleType, __int64);
 Tuple *OmpMakeInnerLoopAssume(unsigned char, tagSYM *, tagSYM *);
 Tuple *RdrAddCvts(Tuple **, TupleType, Tuple **);
-extern __declspec(thread) tagSYM *tls_108c0;
-extern __declspec(thread) int tls_dcf4;
-// The state of the thread, reached through a pointer to its offset 8.
-struct ThreadState {
-    char field_0[0xdc98];
-    TupleType addressType;
-};
-extern __declspec(thread) char tls_8[];
+
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
@@ -120,17 +114,17 @@ void __fastcall OmpStaticSchedule(unsigned char cond, tagBLKNEST *nest, Tuple *s
                                   tagSYM *increment, tagSYM *chunk, __int64 chunkSize,
                                   int size, int convert)
 {
-    tls_108c0 = 0;
+    tlsContext.tls_108c0 = 0;
     tagSYM *count = scheduleTemp(size);
-    tagSYM *temps = tls_108c0;
+    tagSYM *temps = tlsContext.tls_108c0;
     tagSYM *lower = scheduleTemp(size);
     tagSYM *upper = scheduleTemp(size);
     tagSYM *stride = scheduleTemp(size);
     tagSYM *bound = scheduleTemp(size);
 
     ((SymList *)temps)->next = nest->first->locals;
-    SetLocals(nest->first, tls_108c0);
-    SetLocals(nest->last, tls_108c0);
+    SetLocals(nest->first, tlsContext.tls_108c0);
+    SetLocals(nest->last, tlsContext.tls_108c0);
     OMPHELPER_ENUM helper = (OMPHELPER_ENUM)(Static32 + (size != 4));
     OmpLibHelper(helper, 0x8000000);
     Tuple *call = OmpMakeHelperCall(helper, Tuple::InsertBefore, start);
@@ -181,7 +175,7 @@ void __fastcall OmpStaticSchedule(unsigned char cond, tagBLKNEST *nest, Tuple *s
         RdrAddCvts(&value, index->type, &where);
     Tuple::MakeUnary(0x510, index->type, Tuple::MakeSymSimple(index), value, Tuple::InsertAfter, where);
     value = Tuple::MakeBranch(0x547, 0, test, 0, 0, Tuple::InsertBefore, step);
-    if (tls_dcf4 && !FWvmSafe.value && !convert)
+    if (tlsContext.optimizing && !FWvmSafe.value && !convert)
         Tuple::InsertBefore(value, OmpMakeInnerLoopAssume(cond, index, upper));
 
     where = step;
@@ -243,8 +237,8 @@ static __forceinline unsigned KindOf(Tuple *t)
 // @ 0x101d7b70 forced frame align pad
 void OmpAddSymAddrArg(Tuple *t, tagSYM *sym)
 {
-    ThreadState *state = (ThreadState *)tls_8;
-    Tuple *address = Tuple::MakeTmpUnary(0x50d, state->addressType, Tuple::MakeDataAddr(SymExtractOpcode[sym->storage], sym),
+    CContext *state = &tlsContext;
+    Tuple *address = Tuple::MakeTmpUnary(0x50d, ((TupleType &)state->pointerType), Tuple::MakeDataAddr(SymExtractOpcode[sym->storage], sym),
                                          Tuple::InsertBefore, t);
     address->dst->sym->flags |= 0x20;
     Tuple::InsertSrc2(t, Tuple::UseLeaf(address->dst));

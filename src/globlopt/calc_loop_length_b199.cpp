@@ -1,6 +1,7 @@
 // build: ltcg
 // How often a counted loop runs, as a tuple (globlopt.obj): the count is built on the calculation list from the
 // loop's initial value, limit and step, folded there, and checked against overflow.
+#include "context.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -67,14 +68,6 @@ struct tagSYM {
     char field_10[0x18];
     int offset;                                 // 0x28
 };
-
-// The start of the thread's block.
-struct ThreadBlock {
-    char field_0[0xdde4];
-    Tuple *calcBegin;                           // 0xdde4: the block tuples around the calculation list
-    Tuple *calcEnd;                             // 0xdde8
-};
-__declspec(thread) ThreadBlock tls_0;
 
 extern const unsigned char TupCCReverse[];
 
@@ -308,7 +301,7 @@ Tuple *LoptCalcLoopLength(tagLOOP *, Tuple *init, Tuple *limit, Tuple *step, uns
         if (instr->opcode == OP_ASSIGN && IsOperand(instr->src)) {
             count = instr->src;
         } else {
-            for (Tuple *t = tls_0.calcBegin->next; t != tls_0.calcEnd; t = t->next)
+            for (Tuple *t = tlsContext.calcBegin->next; t != tlsContext.calcList; t = t->next)
                 if (t->opcode != OP_ASSIGN)
                     GoptRehashLexicalHelper(t, 1, 0, 0, 0);
             Tuple::Remove(next->prev, 0);

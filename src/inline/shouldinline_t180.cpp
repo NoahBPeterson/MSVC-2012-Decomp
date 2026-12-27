@@ -1,5 +1,6 @@
 // The final decision whether one call is inlined.
 #include "inl_b226.h"
+#include "context.h"
 
 struct tagCALLGRAPHNODE;
 #pragma pack(push, 1)
@@ -44,21 +45,6 @@ struct FuncEntry {
     int field_8;
     unsigned char isBusy : 1;                           // 0x0c
 };
-struct TLSSTATE {
-    char field_0[0x858];
-    FuncEntry *funcs[1024];                             // 0x858
-    char field_1858[0xdcf4 - 0x1858];
-    int bottomUp;                                       // 0xdcf4
-    char field_dcf8[0xdd24 - 0xdcf8];
-    tagFUNC *func;                                      // 0xdd24
-    char field_dd28[0xeadc - 0xdd28];
-    int inlinedSize;                                    // 0xeadc
-    char field_eae0[0xeba0 - 0xeae0];
-    int baseDepth;                                      // 0xeba0
-    char field_eba4[0x1073c - 0xeba4];
-    int pogo;                                           // 0x1073c
-};
-extern __declspec(thread) TLSSTATE tls_0;
 
 class ValidateNoWorkerWrite {};
 template<class T, class V> class AccessControlled { public: T value; };
@@ -89,7 +75,7 @@ static __forceinline tagSYMBOL *CalleeOf(Tuple *call)
 }
 static __forceinline int IsBusy(tagSYMBOL *symbol)
 {
-    FuncEntry *entry = tls_0.funcs[symbol->number & 0x3ff];
+    FuncEntry *entry = ((FuncEntry **)tlsContext.symbolMap)[symbol->number & 0x3ff];
     while (entry) {
         if (entry->symbol == symbol)
             break;
@@ -102,15 +88,15 @@ static __forceinline int IsBusy(tagSYMBOL *symbol)
 
 static __forceinline tagFUNC *CurrentFunc()
 {
-    TLSSTATE *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->func;
+    return ((tagFUNC *&)state->funcSymbol);
 }
 static __forceinline bool PogoIs(int n)
 {
-    TLSSTATE *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->pogo == n;
+    return state->profileMode == n;
 }
 
 // @ 0x1010bc30 forced 0,1,3,4,5,7,8,10,11,13,14,15,16,17,18,30,32,35,36,38,39,41,42,43,44,48,49,45,46,47,25,9,6,12/2,19,20,21,22,23,24,26,27,28,29,31,33,34,37~,40; conv ?MarkCalleesBottomupSafe@MTDependencyGraph@@QAEXPAUtagSYMBOL@@@Z dead=0; conv ?InlBadCandidate@@YIHPAUtagCALLGRAPHNODE@@PAVTuple@@HPAUtagFUNC@@@Z dead=3; reg _target$1 esi; reg t553 ecx; reg _depth$1 edx
@@ -120,7 +106,7 @@ int ShouldInlineCallTuple(tagCANDIDATES *candidate, tagFUNC *func, int depth, in
     Tuple *call = candidate->call;
     tagSYMBOL *callee = CalleeOf(call);
     tagCALLGRAPHNODE *node = 0;
-    if (tls_0.bottomUp && callee->node &&
+    if (tlsContext.optimizing && callee->node &&
         (BottomUpInformation::IsReadDeterministic(callee) || NoCodeGenPass.value) && !IsBusy(callee)) {
         node = callee->node;
         ((MTDependencyGraph *)0)->MarkCalleesBottomupSafe(callee);
@@ -146,7 +132,7 @@ int ShouldInlineCallTuple(tagCANDIDATES *candidate, tagFUNC *func, int depth, in
         } else {
             if (callee->flags & 0x2000)
                 return 1;
-            if (!(tls_0.func->info->flags & 0x40000))
+            if (!(((tagFUNC *)tlsContext.funcSymbol)->info->flags & 0x40000))
                 return 0;
             if (!call->call)
                 return 0;
@@ -156,8 +142,8 @@ int ShouldInlineCallTuple(tagCANDIDATES *candidate, tagFUNC *func, int depth, in
         if (PogoAlwaysInline(callee))
             return 1;
     }
-    if (tls_0.baseDepth) {
-        int below = depth - tls_0.baseDepth;
+    if (tlsContext.baseDepth) {
+        int below = depth - tlsContext.baseDepth;
         if (below > 0x10 || below > limit)
             return 0;
     }
@@ -168,11 +154,11 @@ int ShouldInlineCallTuple(tagCANDIDATES *candidate, tagFUNC *func, int depth, in
     if ((callee->bits & 0x400) && !InlCanInlineDllImport(callee, 1))
         return 0;
     if (node) {
-        if (tls_0.inlinedSize > 70000 || !InlCallGraphDecision(node, candidate, func, flag))
+        if (tlsContext.inlineSize > 70000 || !InlCallGraphDecision(node, candidate, func, flag))
             return 0;
         return 1;
     }
-    if (tls_0.inlinedSize > 35000)
+    if (tlsContext.inlineSize > 35000)
         return 0;
     if (size < callee->size && callee->size > 0x28)
         return 0;

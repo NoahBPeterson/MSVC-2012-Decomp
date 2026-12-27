@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Computes the first value of a strength-reduced induction variable in front of the loop.
+#include "context.h"
 enum SR_Action { SR_None = 0 };
 enum TyBaseType { TY_INT = 1 };
 enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };
@@ -58,13 +59,6 @@ struct tagSYM {
     char field_0[8];
     unsigned char kind;
 };
-struct ThreadState {
-    char field_0[0xf2dc];
-    tagBV *reducedIvs;              // 0xf2dc
-    char field_f2e0[0x114dc - 0xf2e0];
-    unsigned lastDefNo;             // 0x114dc
-};
-__declspec(thread) ThreadState tls_0;
 extern const TupleType g_103e7fc0;  // the type of a shift count
 
 Tuple *LurFindIvWidenInsertionPoint(tagBLOCK *block);
@@ -91,7 +85,7 @@ Tuple *LurStrengthReduceInitialValue(tagLOOP *, Tuple *iv, Tuple *leaf, tagBLOCK
     Tuple *result;
     iv->isAddress = 0;
     Tuple *where = LurFindIvWidenInsertionPoint(block);
-    SbvSetBit(tls_0.reducedIvs, iv->defNo);
+    SbvSetBit(tlsContext.tls_f2dc, iv->defNo);
     if (!action) {
         if (leaf->type.BaseType() == 6 || leaf->type.BaseType() == 7) {
             tagSYM *sym = leaf->sym;
@@ -108,7 +102,7 @@ Tuple *LurStrengthReduceInitialValue(tagLOOP *, Tuple *iv, Tuple *leaf, tagBLOCK
     } else {
         Tuple *one = Tuple::MakeTmpUnary(0x50d, type, Tuple::MakeIntConst(type, 1), Tuple::InsertAfter, where);
         one->owner = block;
-        one->dst->set_ssa_DefNo(++tls_0.lastDefNo);
+        one->dst->set_ssa_DefNo(++tlsContext.lastDefinition);
         one->dst->link = 2;
         one->dst->prev = one;
         Tuple *value = leaf;
@@ -117,7 +111,7 @@ Tuple *LurStrengthReduceInitialValue(tagLOOP *, Tuple *iv, Tuple *leaf, tagBLOCK
             convert->owner = block;
             convert->src->prev = leaf;
             convert->src->link = 0;
-            convert->dst->set_ssa_DefNo(++tls_0.lastDefNo);
+            convert->dst->set_ssa_DefNo(++tlsContext.lastDefinition);
             convert->dst->link = 2;
             convert->dst->prev = convert;
             value = convert->dst;
@@ -126,7 +120,7 @@ Tuple *LurStrengthReduceInitialValue(tagLOOP *, Tuple *iv, Tuple *leaf, tagBLOCK
         one->owner = block;
         count->src->prev = value;
         count->src->link = 0;
-        count->dst->set_ssa_DefNo(++tls_0.lastDefNo);
+        count->dst->set_ssa_DefNo(++tlsContext.lastDefinition);
         count->dst->link = 2;
         count->dst->prev = count;
         TupleType copy(type);

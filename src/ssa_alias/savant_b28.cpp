@@ -1,19 +1,19 @@
 // The vectors of forward edges, and the end of the partial definitions in a block.
 #include "decls.h"
+#include "context.h"
 
-struct SsaForwardVect {
+struct SsaDefUses {
     int field_0;                                        // 0x0
     unsigned count;                                     // 0x4, forward edges of this definition
     char *vect;                                         // 0x8
 };
-extern __declspec(thread) SsaForwardVect *tls_114cc;    // by definition number
 
 // PoolAlloc of decls.h with its last part arranged for this function. The arm that makes the new block the current one
 // stands first: then c2 shares the end of the other arm with the block of its own size. `data` is computed in each arm,
 // which keeps 0xff8 in a register up to its compare, and spareLeft is set after blocks, for the order of the stores.
 static __forceinline char *PoolAlloc2(int index, unsigned size)
 {
-    MEMALLO *m = &tls_8;
+    MEMALLO *m = &((MEMALLO &)*tlsContext.pools);
     pool_header *h = &m->pools[index];
     size = (size + 7) & ~7u;
     if (size <= h->spareLeft) {
@@ -70,13 +70,13 @@ static __forceinline char *PoolAlloc2(int index, unsigned size)
 // @ 0x10169170 forced 0,1,2,4,5,16,17,18,6,11,12,15,3,13,14,7,8,10/9; frame align on; ftail L9#1 off; reg t386 eax; reg t387 eax; reg t393 ecx
 void SsaAllocateForwardVects()
 {
-    for (unsigned i = 0; i <= tls_114dc; ++i) {
-        SsaForwardVect &v = tls_114cc[i];
+    for (unsigned i = 0; i <= tlsContext.lastDefinition; ++i) {
+        SsaDefUses &v = tlsContext.uses[i];
         unsigned n = v.count;
         if (n) {
             v.count = ++n;
             // The reference makes the table the base register of the store, and the offset of the element its index.
-            SsaForwardVect *&vects = tls_114cc;
+            SsaDefUses *&vects = tlsContext.uses;
             vects[i].vect = PoolAlloc2(0x1a, n * 8);
         }
     }
@@ -129,13 +129,13 @@ static __forceinline unsigned long NextBit3(tagSBV *&node, BitWord &bits)
 void SsaLoptTerminatePartials(tagBLOCK *block)
 {
     tagSBVNEXTPOS pos;
-    unsigned long i = SbvNextEx(tls_11474, &pos);
+    unsigned long i = SbvNextEx(tlsContext.stacksInUse, &pos);
     if (i == ~0UL)
         return;
     BitWord bits = pos.bits;
     tagSBV *node = pos.node;
     for (; i != ~0UL; i = NextBit3(node, bits)) {
-        tagOPTRENAME *ren = tls_11464[i];
+        tagOPTRENAME *ren = tlsContext.killsBySymbol[i];
         Tuple *def = ren->def;
         if (def->ssaKind != 1) {
             tagSYM *sym = UnaliasedScalarSym(def);

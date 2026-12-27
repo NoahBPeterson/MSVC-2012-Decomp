@@ -1,11 +1,12 @@
 // Choosing a physical register to make available.
 #include "fleet/ncolor_internal_s003.h"
+#include "context.h"
 
 struct tagNCOLLIFETIME {
     char pad[0x5c];
 };
 
-// A symbol; the physical registers are an array of these at tls_113f4.
+// A symbol; the physical registers are an array of these at tlsContext.registers.
 struct tagSYM {
     unsigned bits;
     int field_4;
@@ -24,10 +25,6 @@ struct tagSYM {
     unsigned candidate;                             // 0x38: candidate index
     char pad[0x64 - 0x3c];
 };
-
-extern __declspec(thread) tagNCOLLIFETIME *tls_f640;
-extern __declspec(thread) tagBV **tls_f688;
-extern __declspec(thread) tagSYM *tls_113f4;
 
 unsigned char SbvTestBit(tagBV *, unsigned long);
 void SbvClrBit(tagBV *, unsigned long);
@@ -62,11 +59,11 @@ tagSYM *NColSelectPhysregToMakeAvail(tagSYM *sym, unsigned start, unsigned end, 
     tagSBVNEXTPOS pos;
     Tuple *t;
     Tuple *leaf;
-    Tuple *stop = tls_f654[end]->next;
+    Tuple *stop = tlsContext.tuples[end]->next;
     unsigned remaining = SbvCount(bv);
     unsigned point = start;
     int found = 0;
-    t = tls_f654[start];
+    t = tlsContext.tuples[start];
     *out = start;
     for (; t != stop; t = t->next, point++) {
         if (!(t->flags & TUPLE_IS_INSTR)) {
@@ -81,7 +78,7 @@ tagSYM *NColSelectPhysregToMakeAvail(tagSYM *sym, unsigned start, unsigned end, 
                     if (leaf->field_28) {
                         reg = (tagSYM *)leaf->field_28;
                     } else if (BaseOf((tagSYM *)leaf->field_24) != sym) {
-                        reg = NColGetPhysregAssignedAtAppear(point, &tls_f640[BaseOf((tagSYM *)leaf->field_24)->candidate]);
+                        reg = NColGetPhysregAssignedAtAppear(point, &tlsContext.candidates[BaseOf((tagSYM *)leaf->field_24)->candidate]);
                     } else {
                         reg = 0;
                         found = 1;
@@ -97,7 +94,7 @@ tagSYM *NColSelectPhysregToMakeAvail(tagSYM *sym, unsigned start, unsigned end, 
                 } else if (leaf->kind == 0xa) {
                     for (unsigned long bit = SbvNextEx((tagBV *)leaf->field_24, &pos); bit != (unsigned long)-1;
                          bit = SbvNextEx(0, &pos)) {
-                        for (tagSYM *r = tls_113f4[bit].home; r; r = r->nextAlias) {
+                        for (tagSYM *r = tlsContext.registers[bit].home; r; r = r->nextAlias) {
                             if (RemoveCandidate(bv, r) && --remaining < 1)
                                 return r;
                         }
@@ -116,16 +113,16 @@ tagSYM *NColSelectPhysregToMakeAvail(tagSYM *sym, unsigned start, unsigned end, 
     }
     unsigned long bit = SbvNext(bv);
     unsigned at = *out;
-    tagBV **prefs = tls_f688;
+    tagBV **prefs = tlsContext.tls_f688;
     if (prefs && prefs[at]) {
         tagBV *pref = prefs[at];
         unsigned long first = bit;
         do {
             if (!SbvTestBit(pref, bit))
-                return &tls_113f4[bit];
+                return &tlsContext.registers[bit];
             bit = SbvNext(0);
         } while (bit != (unsigned long)-1);
-        return &tls_113f4[first];
+        return &tlsContext.registers[first];
     }
-    return &tls_113f4[bit];
+    return &tlsContext.registers[bit];
 }

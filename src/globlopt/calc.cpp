@@ -1,4 +1,5 @@
 // Lifetime of the Lopt calculation scratch tuples.
+#include "context.h"
 
 class Tuple {
 public:
@@ -11,35 +12,30 @@ public:
 };
 void __fastcall LoptCalcClear();
 
-extern __declspec(thread) Tuple *tls_dde4;
-extern __declspec(thread) Tuple *tls_dde8;
-extern __declspec(thread) Tuple *tls_ddec;
-extern __declspec(thread) Tuple *tls_ddf0;
-
 // @ 0x1015be90 exact
 void __fastcall LoptCalcTerm()
 {
     LoptCalcClear();
-    Tuple::Free(tls_dde4);
-    Tuple::Free(tls_dde8);
-    tls_dde4 = 0;
-    tls_dde8 = 0;
+    Tuple::Free(tlsContext.calcBegin);
+    Tuple::Free(tlsContext.calcList);
+    tlsContext.calcBegin = 0;
+    tlsContext.calcList = 0;
 }
 
-// @ 0x1015be10 forced reg t140 ecx; order 0 8 < 9
+// @ 0x1015be10 forced reg t172 ecx; order 0 8 < 9
 void __fastcall LoptScratchInit()
 {
-    tls_ddec = Tuple::MakeBlock();
-    tls_ddf0 = Tuple::MakeBlock();
-    tls_ddf0->field_18 = tls_ddec;
-    tls_ddec->next = tls_ddf0;
+    tlsContext.tls_ddec = Tuple::MakeBlock();
+    tlsContext.tls_ddf0 = Tuple::MakeBlock();
+    tlsContext.tls_ddf0->field_18 = tlsContext.tls_ddec;
+    tlsContext.tls_ddec->next = tlsContext.tls_ddf0;
 }
 
-// @ 0x1015be50 forced reg t140 ecx; order 0 8 < 9
+// @ 0x1015be50 forced reg t172 ecx; order 0 8 < 9
 void __fastcall LoptCalcInit()
 {
-    tls_dde4 = Tuple::MakeBlock();
-    tls_dde8 = Tuple::MakeBlock();
-    tls_dde8->field_18 = tls_dde4;
-    tls_dde4->next = tls_dde8;
+    tlsContext.calcBegin = Tuple::MakeBlock();
+    tlsContext.calcList = Tuple::MakeBlock();
+    tlsContext.calcList->field_18 = tlsContext.calcBegin;
+    tlsContext.calcBegin->next = tlsContext.calcList;
 }

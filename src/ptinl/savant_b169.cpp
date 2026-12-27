@@ -3,6 +3,7 @@
 // and the remainder that partial inlining leaves in a function.
 #include "tuple.h"
 #include "accessors.h"
+#include "context.h"
 CHECKED_READ(kind)
 CHECKED_READ(reg)
 
@@ -98,20 +99,11 @@ public:
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 
-// What the compiler keeps per thread, from the variable's start (thread offset 8).
-struct InlineState {
-    char field_0[0xdcf8];
-    int field_dcf8;             // 0xdcf8
-    char field_dcfc[0x10734 - 0xdcfc];
-    int field_10734;            // 0x10734
-};
-extern __declspec(thread) InlineState tls_8;
-
 // The thread's state as a pointer known not to be null: that keeps `add eax, 8` before the field
 // (docs/codegen.md, Thread-local state).
-static __forceinline InlineState *ThreadState()
+static __forceinline CContext *ThreadState()
 {
-    InlineState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -144,7 +136,6 @@ void __fastcall LgFreeReachInfoGraph(tagFLOWGRAPH *graph);
 void __fastcall FgFreeDomInfoGraph(tagFLOWGRAPH *graph);
 void __fastcall FgFreeExistingGraph(tagFUNC *func);
 void __fastcall PtInlReplaceExitGotos(tagFUNC *func);
-
 
 // A symbol of the backend: the fields the redefinition walk reads.
 #pragma pack(push, 1)

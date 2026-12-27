@@ -4,6 +4,7 @@
 // instruction `t`, or turns `t` itself into the cheapest instruction that computes it.
 
 #include "accessors.h"
+#include "context.h"
 struct tagSYM;
 struct SymInfo {
     char field_0[0x10];
@@ -121,22 +122,7 @@ class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
-// The part of the thread's data that is reached here.
-struct ThreadState {
-    char field_8[0xdcf4 - 0x8];
-    int field_dcf4;
-    char field_dcf8[0x115b0 - 0xdcf8];
-    int field_115b0;
-    char field_115b4[0x123f4 - 0x115b4];
-    int field_123f4;
-};
-struct ThreadBlock {
-    int field_0[2];
-    ThreadState state;
-};
-__declspec(thread) ThreadBlock tls_0;
-
-static __forceinline ThreadState *State() { ThreadState *state = &tls_0.state; __assume(state != 0); return state; }
+static __forceinline CContext *State() { CContext *state = &tlsContext; __assume(state != 0); return state; }
 
 extern TupleType g_103fa5ac;
 extern TupleType g_103fa5b0;
@@ -282,7 +268,7 @@ __declspec(noinline) int AdrKilledBetween(Tuple *address, Tuple *start, Tuple *e
             Tuple *dst = t->dst;
             if (!dst)
                 continue;
-            int enabled = tls_0.state.field_dcf4;
+            int enabled = tlsContext.optimizing;
             do {
                 if (!enabled || FWvmSafe.value || ItfPartialInterf(dst, address))
                     return 1;
@@ -722,7 +708,7 @@ void BuildAddr(Tuple *t, Tuple *a, Tuple *ref, __int64 offset,
                 __int64 factor = Read_next(a->src)->value;
                 if (factor != 1 && factor != 2 && factor != 4 && factor != 8)
                     break;
-                if (State()->field_123f4 && a->src->next->type.Size() > 4)
+                if (State()->managed && a->src->next->type.Size() > 4)
                     break;
                 FOLD_SCALED((int)factor);
             }
@@ -730,7 +716,7 @@ void BuildAddr(Tuple *t, Tuple *a, Tuple *ref, __int64 offset,
 
         case 0x530:             // shift left
             if (Kind(a->src->next) == KIND_CONST) {
-                if (State()->field_123f4 && FWvmSafe.value)
+                if (State()->managed && FWvmSafe.value)
                     break;
                 if (!IsReg(a->src) && Read_kind(a->src) != KIND_MEM)
                     break;
@@ -934,8 +920,8 @@ void BuildAddr(Tuple *t, Tuple *a, Tuple *ref, __int64 offset,
             }
             break;
         case 0x4ff:
-            if (scale <= 1 && (State()->field_115b0 || offset == 0)
-                && !(State()->field_115b0 && !FitsInt32(offset))
+            if (scale <= 1 && (State()->tls_115b0 || offset == 0)
+                && !(State()->tls_115b0 && !FitsInt32(offset))
                 && (HAS_DEF(t->dst) || base->kind == KIND_REG || t->dst->sym != base->sym)
                 && !(base->kind == KIND_REG && index->kind == KIND_REG && t->dst->kind == KIND_REG
                      && ((t->dst->reg && Read_reg(t->dst)->field_8 == 2) || (base->reg && Read_reg(base)->field_8 == 2))
@@ -954,7 +940,7 @@ void BuildAddr(Tuple *t, Tuple *a, Tuple *ref, __int64 offset,
                         Tuple::Remove(def, 0);
                     }
                 }
-            } else if (State()->field_115b0 && offset != 0 && FITS_INT32(offset)) {
+            } else if (State()->tls_115b0 && offset != 0 && FITS_INT32(offset)) {
                 TupleType type = t->type;
                 Tuple *operand;
                 if (scale == 1) {
@@ -975,7 +961,7 @@ void BuildAddr(Tuple *t, Tuple *a, Tuple *ref, __int64 offset,
             }
             break;
         case 0x500:
-            if (State()->field_115b0 && FITS_INT32(offset)) {
+            if (State()->tls_115b0 && FITS_INT32(offset)) {
                 Tuple *part;
                 if (offset == 0)
                     part = Tuple::MakeTmpUnary(0x114, t->type, base, Tuple::InsertBefore, t);

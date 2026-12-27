@@ -1,6 +1,7 @@
 // build: ltcg
 // Fills in the reference-counting instructions of a function's tuples
 // (refcounting.obj).
+#include "context.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -53,14 +54,6 @@ struct tagFUNC {
     char field_0[8];
     tagFLOWGRAPH *graph;    // 0x08
 };
-
-// The compiler's state in the thread's block, as one struct: a whole-program build gives each variable a place of its own.
-struct ThreadState {
-    char field_0[0x108f0];
-    char field_108f0;       // 0x108f0: a reference instruction was made from a call
-    char field_108f1;       // 0x108f1: one of them has no instructions of its own: expand it
-};
-__declspec(thread) ThreadState tls_0;
 
 class RefCountingOpt {
 public:
@@ -137,7 +130,7 @@ void RefCounting::FillRefInstrs(tagFUNC *f)
                 continue;
             CompleteRefInstrFromCall(ref, t);
             SummarizeAndCleanupRefInstr(ref);
-            tls_0.field_108f0 = 1;
+            ((char &)tlsContext.hasRefs) = 1;
             _ReadWriteBarrier();        // keeps the load below the store, as in the original
             next = ref->next;
         } else if (t->opcode == 0x521 || t->opcode == 0x520 || t->opcode == 0x522 || t->opcode == 0x523) {
@@ -147,7 +140,7 @@ void RefCounting::FillRefInstrs(tagFUNC *f)
             next = found;
             other = found;
             if (first == next) {
-                tls_0.field_108f1 = 1;
+                ((char &)tlsContext.tls_108f1) = 1;
             } else {
                 t->field_3c = first;
                 Tuple::UnlinkList(first, next->prev);
@@ -158,8 +151,8 @@ void RefCounting::FillRefInstrs(tagFUNC *f)
             SummarizeAndCleanupRefInstr(t);
         }
     }
-    if (tls_0.field_108f0) {
-        if (tls_0.field_108f1)
+    if (((char &)tlsContext.hasRefs)) {
+        if (((char &)tlsContext.tls_108f1))
             InlineRefInstrs(f, false);
         FgBuildFlowGraph(f, 0);
     }

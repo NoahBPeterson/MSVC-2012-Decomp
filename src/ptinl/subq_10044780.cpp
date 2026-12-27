@@ -1,6 +1,7 @@
 // Closing the remainder entry selection: mark every block the entries reach,
 // duplicate the blocks shared with the inlinee and renumber (ptinl.obj).
 #include "tuple.h"
+#include "context.h"
 
 struct tagBV;
 struct tagSYM {
@@ -37,9 +38,6 @@ struct tagFUNC {
     char field_c[0xe4 - 0xc];
     unsigned field_e4;              // 0xe4
 };
-
-extern __declspec(thread) int tls_dd30;       // set while blocks are inlined
-extern __declspec(thread) int tls_1073c;      // set in a build that uses a profile
 
 void LgFreeReachInfoGraph(tagFLOWGRAPH *graph);
 void LgFindReachableGraph(tagFLOWGRAPH *graph);
@@ -92,14 +90,14 @@ void __fastcall PtInlDoRemainderClosure(tagFUNC *f, tagBLOCKLIST *list)
             continue;
         Tuple *last;
         b->flags = fl | 2;
-        if (tls_1073c == 0 && b->succs != 0 && (b->flags & 1) != 0) {
+        if (tlsContext.profileMode == 0 && b->succs != 0 && (b->flags & 1) != 0) {
             d = (tagBLOCKLIST *)getmem(8, sizeof(tagBLOCKLIST));
             d->block = b;
             d->next = dups;
             dups = d;
         }
         last = b->last->prev;
-        if (tls_dd30 == 0 && (f->field_e4 & 0x10000000) == 0 && last->kind == 0x11 &&
+        if (tlsContext.compilingInlinee == 0 && (f->field_e4 & 0x10000000) == 0 && last->kind == 0x11 &&
             IsUncondBranch(last) && last->src->kind == 4 &&
             Subclass((tagSYM *)last->src->sym) == 'G' && b->next != 0)
             b->next->flags |= 2;
@@ -114,5 +112,4 @@ void __fastcall PtInlDoRemainderClosure(tagFUNC *f, tagBLOCKLIST *list)
         LgFindReachableGraph(f->graph);
     }
 }
-
 

@@ -8,29 +8,29 @@ counts ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z entry=1000 fill L2#1=1/20 
 conv ?SsaOptKillReaching@@YIXPAVTuple@@PAUtagBLOCK@@W4SSACLASS@@@Z dead=1
 conv ?SsaOptEnd@@YIXPAUtagBLOCK@@HHW4SSACLASS@@@Z dead=2
 conv ?SsaLoptRenameLval@@YIXPAVTuple@@0PAUtagBLOCK@@H@Z dead=3
-reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z t752 bl
-prio ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z t752 first
-reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z t750 dl
+reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z t784 bl
+prio ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z t784 first
+reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z t782 dl
 reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z _isInstr$1 ecx
 reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z _t$1 esi
 reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z s31 ecx
 reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z s837 ecx
-reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z t733 eax
-reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z t735 eax
-reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z t743 esi
-reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z t740 edx
+reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z t765 eax
+reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z t767 eax
+reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z t775 esi
+reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z t772 edx
 reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z _node$1 eax
 reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z _head$1#1 esi
 reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z _head$1#2 edx
 prio ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z _block$1 last
 prio ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z _cls$1 28
 reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z _cls$1 edi
-reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z t747 ebx
+reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z t779 ebx
 reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z _pool$1#1 edx
 reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z _pool$1#2 esi
-reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z t731 eax
+reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z t763 eax
 shrinkwrap ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z off
-reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z t747#2 ecx
+reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z t779#2 ecx
 tailmerge ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z L7,L7#1 on
 tailmerge ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z L7,L7#2 on
 tailmerge ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z L7,L7#3 on

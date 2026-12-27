@@ -1,5 +1,6 @@
 // Operations on basic blocks and block bit vectors.
 #include "color.h"
+#include "context.h"
 
 // The nodes of a symbol's "single block lives" list.
 struct SymLife {
@@ -45,6 +46,6 @@ void __fastcall CreateBlockBvs(tagFUNC *func)
         bv = BvAllocPbv((tagMEMPOOL)9);
         ((unsigned char *)bv)[4] = 9;
         block->bv54 = bv;
-        tls_ca18++;
+        tlsContext.colorBlockCount++;
     }
 }

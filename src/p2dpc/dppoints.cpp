@@ -1,5 +1,5 @@
+#include "context.h"
 struct tagFUNC;
-extern __declspec(thread) int tls_dcf4;
 int __fastcall IsDPDebugCodegen();
 void __fastcall sub_10234540(tagFUNC *);
 void __fastcall FgSimpleFoldCmps(tagFUNC *);
@@ -23,11 +23,11 @@ void __fastcall DPPointsToAnalysis(tagFUNC *func)
         sub_10234540(func);
     FgSimpleFoldCmps(func);
     FgBuildFlowGraph(func, 0);
-    FgDFOReorderLoopRecogEx(func, tls_dcf4 == 0, 0);
+    FgDFOReorderLoopRecogEx(func, tlsContext.optimizing == 0, 0);
     MscRemoveAcyclicScopeEntryKills(func);
     PointsToAnalysis pta(func);
     pta.Preprocess();
-    if (!tls_dcf4)
+    if (!tlsContext.optimizing)
         pta.AddressOfPropagation();
     pta.InitializeTags();
     pta.Analyze();

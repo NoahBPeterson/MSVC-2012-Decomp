@@ -1,22 +1,11 @@
 // Functions of ssa_alias.obj and inline.obj reconstructed in this batch.
 #include "tuple.h"
+#include "context.h"
 
 struct tagFUNC;
 struct tagBLOCK;
 
-// The compiler's TLS block; members are named after their offsets in it.
-struct TlsBlock {
-    char pad_0[0xdccc];
-    struct tagSYMBOL **segments;                    // 0xdccc: the segment list of the current function
-    char pad_dcd0[0x1073c - 0xdcd0];
-    int pgoInline;                                  // 0x1073c: whole-program inlining is on (1: PGO)
-    char pad_10740[0x11488 - 0x10740];
-    Tuple **renames;                                // 0x11488: SSA def number -> tuple
-};
 
-extern "C" unsigned long __readfsdword(unsigned long offset);
-extern int tls_index;                               // __tls_index: the module's TLS slot
-extern __declspec(thread) TlsBlock tls_0;
 
 // The original declares this as a class template instance, which changes its public name.
 class ValidateNoWorkerWrite;
@@ -156,14 +145,14 @@ void __fastcall SsaGoptPushEntry(tagFUNC *func, SSACLASS cls)
             if (isUnaliased(p, kind))
                 continue;
             p->prev = label;
-            SsaOptPushDefRename(label, SSA_CONTEXT_ONE, p, (int)tls_0.renames[(unsigned)p->field_14 >> 2], block);
+            SsaOptPushDefRename(label, SSA_CONTEXT_ONE, p, tlsContext.definitionHash[(unsigned)p->field_14 >> 2], block);
         }
     } else if (cls == SSACLASS_THREE) {
         for (Tuple *p = label->parameters; p; p = p->next) {
             if (!isUnaliased(p, p->kind))
                 continue;
             p->prev = label;
-            SsaOptPushDefRename(label, SSA_CONTEXT_ONE, p, (int)tls_0.renames[(unsigned)p->field_14 >> 2], block);
+            SsaOptPushDefRename(label, SSA_CONTEXT_ONE, p, tlsContext.definitionHash[(unsigned)p->field_14 >> 2], block);
         }
     } else {
         for (Tuple *p = label->parameters; p; p = p->next) {
@@ -171,7 +160,7 @@ void __fastcall SsaGoptPushEntry(tagFUNC *func, SSACLASS cls)
             if (!isRenamedKind(kind) || (kind == 1 && isFixedRegister(p)))
                 continue;
             p->prev = label;
-            SsaOptPushDefRename(label, SSA_CONTEXT_ONE, p, (int)tls_0.renames[(unsigned)p->field_14 >> 2], block);
+            SsaOptPushDefRename(label, SSA_CONTEXT_ONE, p, tlsContext.definitionHash[(unsigned)p->field_14 >> 2], block);
         }
     }
 }

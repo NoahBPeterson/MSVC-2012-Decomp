@@ -1,13 +1,12 @@
 // Computing the high dead bits of a tuple's destination.
 #include "tuple.h"
+#include "context.h"
 
-struct DeadNode {
-    DeadNode *next;
-    Tuple *field_4;
-    Tuple *field_8;
+struct Use {
+    Use *next;
+    Tuple *leaf;
+    Tuple *user;                // the instruction the leaf is in
 };
-extern __declspec(thread) DeadNode **tls_ed10;
-extern __declspec(thread) unsigned char *tls_ed14;
 
 unsigned __fastcall LmdComputeSrcHighDead(Tuple *, Tuple *);
 
@@ -15,21 +14,21 @@ unsigned __fastcall LmdComputeSrcHighDead(Tuple *, Tuple *);
 unsigned __fastcall LgoGetDstHighDead(Tuple *t)
 {
     unsigned idx = (unsigned)t->field_14 >> 2;
-    if (tls_ed14[idx] == 0xff) {
+    if (tlsContext.tls_ed14[idx] == 0xff) {
         unsigned result = 0x40;
-        DeadNode *p = tls_ed10[idx];
+        Use *p = (Use *)tlsContext.chains[idx];
         while (p) {
-            unsigned d = LmdComputeSrcHighDead(p->field_8, p->field_4);
+            unsigned d = LmdComputeSrcHighDead(p->user, p->leaf);
             if (result >= d)
                 result = d;
             if (!result)
                 break;
             p = p->next;
         }
-        tls_ed14[idx] = (unsigned char)result;
+        tlsContext.tls_ed14[idx] = (unsigned char)result;
         return result;
     }
-    unsigned char *cache = tls_ed14;
+    unsigned char *cache = tlsContext.tls_ed14;
     __assume(cache != 0); // Keeps this read apart from the one in the test.
     return cache[idx];
 }

@@ -1,10 +1,10 @@
 // build: ltcg
 // A compare whose outcome is known on one way into its block is jumped over on that way: the counts follow.
 #include "flow_counts.h"
+#include "context.h"
 
 CHECKED_READ(kind)
 
-__declspec(thread) ThreadBlock tls_0;
 enum POGOBRANCHSTATUS { BRANCH_NORMAL, BRANCH_REVERSED, BRANCH_NEVER_TAKEN, BRANCH_ALWAYS_TAKEN, BRANCH_DEAD };
 struct tagPOGOBRANCHINFO {
     tagPOGOBRANCHINFO *next;
@@ -163,7 +163,7 @@ void PogoFgFixRedirectedCompare(Tuple *from, Tuple *branch, int taken, int falls
         }
         __int64 moved = 0;
         for (;;) {
-            if (from->kind == KIND_BLOCK && !State()->keepRegions) {
+            if (from->kind == KIND_BLOCK && !State()->tls_1075c) {
                 if (!counted)
                     count = from->block->count + moved;
                 break;
@@ -177,7 +177,7 @@ void PogoFgFixRedirectedCompare(Tuple *from, Tuple *branch, int taken, int falls
             if (passed->kind == PROBE_BRANCH) {
                 count = passed->notTaken + moved;
                 counted = 1;
-                if (State()->keepRegions)
+                if (State()->tls_1075c)
                     break;
             } else if (passed->kind == PROBE_INTRINSIC) {
                 moved -= passed->notTaken;
@@ -220,6 +220,6 @@ void PogoFgFixRedirectedCompare(Tuple *from, Tuple *branch, int taken, int falls
         probe->taken -= count;
     else
         probe->notTaken -= count;
-    if (!State()->keepRegions && block->count >= count)
+    if (!State()->tls_1075c && block->count >= count)
         block->count -= count;
 }

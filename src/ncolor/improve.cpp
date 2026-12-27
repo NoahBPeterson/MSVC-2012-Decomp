@@ -1,6 +1,7 @@
 // build: ltcg
 // Trying to improve an allocation by using a gap in a physical register's availability.
 #include "tuple.h"
+#include "context.h"
 
 struct tagBV;
 struct tagBLOCK;
@@ -59,18 +60,6 @@ struct BlockData {
     unsigned start;                                 // 0x24
     char pad_28[0xc];
 };
-struct AllocatorState {
-    char pad_0[0xdcf4];
-    int optimize;                                   // 0xdcf4
-    char pad_dcf8[0xf648 - 0xdcf8];
-    BlockData *blockData;                           // 0xf648
-    tagBLOCK **blocks;                              // 0xf64c
-    unsigned *blockOf;                              // 0xf650, the number of the block a tuple is in
-    Tuple **tuples;                                 // 0xf654
-    char pad_f658[0xf670 - 0xf658];
-    unsigned *loopDepth;                            // 0xf670, at a tuple
-};
-__declspec(thread) AllocatorState tls_0;
 
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled {
@@ -101,11 +90,11 @@ __declspec(noinline) void NColAdjustWindow(unsigned *first, unsigned *last, unsi
 {
     unsigned end = *last;
     unsigned begin = *first;
-    unsigned *blockOf = tls_0.blockOf;
+    unsigned *blockOf = tlsContext.blockOf;
     // The gap's blocks. The register allocator repeats these two loads at most of their uses.
     unsigned limit = blockOf[gapEnd];
     unsigned lower = blockOf[gapStart];
-    tagBLOCK **blocks = tls_0.blocks;
+    tagBLOCK **blocks = tlsContext.blocks;
 
     for (tagHOTZONE *zone = blocks[blockOf[begin]]->zone; zone; zone = zone->parent) {
         if (NColZoneIsProblematic(zone))
@@ -114,8 +103,8 @@ __declspec(noinline) void NColAdjustWindow(unsigned *first, unsigned *last, unsi
         unsigned b = zone->last->cluster;
         if (lower >= a || limit <= b)
             break;
-        begin = tls_0.blockData[a].start - 1;
-        end = tls_0.blockData[b + 1].start;
+        begin = tlsContext.blockData[a].start - 1;
+        end = tlsContext.blockData[b + 1].start;
     }
 
     unsigned hi = blockOf[end];
@@ -171,8 +160,8 @@ __declspec(noinline) void NColAdjustWindow(unsigned *first, unsigned *last, unsi
         lo = j;
     }
 
-    unsigned finalFirst = lo == lower ? gapStart : tls_0.blockData[lo].start;
-    unsigned finalLast = hi == limit ? gapEnd : tls_0.blockData[hi + 1].start - 1;
+    unsigned finalFirst = lo == lower ? gapStart : tlsContext.blockData[lo].start;
+    unsigned finalLast = hi == limit ? gapEnd : tlsContext.blockData[hi + 1].start - 1;
     *first = finalFirst;
     *last = finalLast;
 }
@@ -181,7 +170,7 @@ __declspec(noinline) void NColSubtractWindowFromRegion(tagNCOLLIFETIME *life, ta
                                   tagNCOLLIFETIME *other, unsigned first, unsigned *lastPos)
 {
     unsigned last = *lastPos;
-    Tuple *t = tls_0.tuples[last];
+    Tuple *t = tlsContext.tuples[last];
     unsigned reload;
     if ((1u << t->kind) & 0xa0000) {
         if (Tuple::FindSrcSym(t, other->sym) || Tuple::FindDstSym(t, other->sym)) {
@@ -235,13 +224,13 @@ __declspec(noinline) void NColSubtractWindowFromRegion(tagNCOLLIFETIME *life, ta
         after = load->next;
         unsigned pos = load->position;
         if (load->flags & 1) {
-            unsigned finish = tls_0.blockOf[last];
+            unsigned finish = tlsContext.blockOf[last];
             unsigned block = load->block;
             if (finish != block && !NColBlPostDominatesBl(finish, block)) {
                 prior = load;
                 continue;
             }
-            pos = tls_0.blockData[block].start;
+            pos = tlsContext.blockData[block].start;
         }
         if (pos >= first && pos <= last) {
             NColCleanupLoad(load);
@@ -262,13 +251,13 @@ __declspec(noinline) void NColSubtractWindowFromRegion(tagNCOLLIFETIME *life, ta
             if (r->start <= reload && r->end >= reload)
                 break;
         if (r)
-            NColExtraLoad(life, region, reload, tls_0.blockOf[last], other);
+            NColExtraLoad(life, region, reload, tlsContext.blockOf[last], other);
     }
 
-    unsigned finish = tls_0.blockOf[last];
-    unsigned start = tls_0.blockOf[first];
+    unsigned finish = tlsContext.blockOf[last];
+    unsigned start = tlsContext.blockOf[first];
     for (unsigned block = start; block < finish; ++block)
-        NColAddTransferLoads(life, region, tls_0.blockData[block].start, other, start, finish);
+        NColAddTransferLoads(life, region, tlsContext.blockData[block].start, other, start, finish);
 }
 
 // Takes a register away from a value that does not use it in [first, last]. Unless `always`, only when that spares a use
@@ -277,7 +266,7 @@ __declspec(noinline) void NColSubtractWindowFromRegion(tagNCOLLIFETIME *life, ta
 tagSYM *NColTryToImproveAllocation(tagNCOLLIFETIME *life, tagNCOLREGION *region, tagBV *useable,
                                    unsigned first, unsigned last, int *cost, int always)
 {
-    if (!tls_0.optimize || FWvmSafe)
+    if (!tlsContext.optimizing || FWvmSafe)
         return 0;
     tagSYM *sym = life->sym;
     unsigned size = sym->size;
@@ -289,7 +278,7 @@ tagSYM *NColTryToImproveAllocation(tagNCOLLIFETIME *life, tagNCOLREGION *region,
     if (!found)
         return 0;
     NColAdjustWindow(&first, &last, gapStart, gapEnd);
-    if (!always && (tls_0.loopDepth[last] == tls_0.loopDepth[wantedLast] || !NColUsesInWindow(region, first, last)))
+    if (!always && (tlsContext.loopDepth[last] == tlsContext.loopDepth[wantedLast] || !NColUsesInWindow(region, first, last)))
         return 0;
     NColSubtractWindowFromRegion(owner, found, life, first, &last);
     tagSYM *reg = found->reg;

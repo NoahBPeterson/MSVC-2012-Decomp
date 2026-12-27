@@ -1,3 +1,4 @@
+#include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 struct tagSYMBOL;
@@ -14,8 +15,6 @@ class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 extern AccessControlled<int, ValidateNoWorkerWrite> CilToObjPass;
-extern __declspec(thread) tagMOD *tls_850;
-extern __declspec(thread) void *tls_854;
 enum tagMEMPOOL { EmitPool = 40 };
 void freemem(tagMEMPOOL);
 char *add_default_libs();
@@ -25,7 +24,7 @@ void add_comment(int, char *);
 void EmitResetEmitLists()
 {
     for (tagMOD *mod = ModListHead.value; mod; mod = mod->next) {
-        tls_854 = mod->context;
+        tlsContext.moduleName = mod->context;
         mod->emitHead = 0;
         mod->emitTail = 0;
     }
@@ -35,9 +34,9 @@ void EmitResetEmitLists()
 // @ 0x101879e0 forced 0,1,2,3,5,4; shrinkwrap off
 void obj_add_comments()
 {
-    if ((tls_850->flags_394 & 0x40000) && !CilToObjPass.value)
+    if ((tlsContext.module->flags_394 & 0x40000) && !CilToObjPass.value)
         add_default_libs();
-    if (tls_850->flags_398 & 0x1c00)
+    if (tlsContext.module->flags_398 & 0x1c00)
         add_comment(10, "/INCREMENTAL:NO");
 }
 

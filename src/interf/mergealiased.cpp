@@ -1,5 +1,6 @@
 // Move symbols named by alias pragmas to the shared PAS record.
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYM {
     char pad_0[9];
@@ -24,7 +25,6 @@ struct FuncRec {
 struct FuncSlots { FuncRec *rec; };
 struct tagFUNC { char pad_0[8]; FuncSlots *field_8; };
 
-extern __declspec(thread) PasRecord *tls_ec44;
 tagSYM *__fastcall SSGetBESym(tagSYMBOL *sym);
 char *__fastcall getmem(unsigned pool, unsigned bytes);
 
@@ -41,8 +41,8 @@ void __fastcall MergeAliasedSyms(tagFUNC *func)
                 if (SSGetBESym(n->sym) && (SSGetBESym(n->sym)->flags & 2)) {
                     PasIndexEntry *p = (PasIndexEntry *)getmem(0, sizeof(PasIndexEntry));
                     p->sym = SSGetBESym(n->sym);
-                    p->next = tls_ec44->symbols;
-                    tls_ec44->symbols = p;
+                    p->next = ((PasRecord *)tlsContext.scopeSyms)->symbols;
+                    ((PasRecord *)tlsContext.scopeSyms)->symbols = p;
                 }
             }
         } else if (t->opcode != 0x599) {

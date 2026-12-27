@@ -6,6 +6,7 @@
 #include "accessors.h"
 #include <map>
 #include <string.h>
+#include "context.h"
 
 struct tagSYM {
     TupleType type;
@@ -57,7 +58,7 @@ struct SymChunk {
     unsigned field_8;
     tagSYM items[1];
 };
-struct SymTable { char field_0[0x10]; SymChunk *head; };
+struct tagBESYMTAB { char field_0[0x10]; SymChunk *head; };
 
 struct ptrInfo {
     int field_0[8];
@@ -80,20 +81,6 @@ struct callStubInfo {
     int field_4c;
 };
 
-// The thread's block, whole: this file is linked by itself, and the offsets have to come out right.
-struct PointsToTls {
-    char pad_0[0xdcb0];
-    unsigned currentLine;        // 0xdcb0
-    char pad_1[0xdcbc - 0xdcb4];
-    unsigned lineOffset;         // 0xdcbc
-    char pad_2[0xdccc - 0xdcc0];
-    tagFUNC *func;               // 0xdccc
-    char pad_3[0xdcf4 - 0xdcd0];
-    int globopt;                 // 0xdcf4
-    char pad_4[0x11534 - 0xdcf8];
-    SymTable *symTable;          // 0x11534
-};
-__declspec(thread) PointsToTls tls_0;
 extern TupleType g_103fa594, g_103fa59c, g_103fa5a0;
 extern const unsigned long SymExtractOpcode[];
 
@@ -185,10 +172,10 @@ static __forceinline unsigned short SizeOf(Tuple *t)
 // The barrier keeps the two reads of the line apart, as they are in the original.
 static __forceinline void SetCurrentLine(Tuple *t)
 {
-    tls_0.lineOffset = Read_line(t);
+    ((unsigned &)tlsContext.line) = Read_line(t);
     _ReadWriteBarrier();
     if (Read_line(t))
-        tls_0.currentLine = t->line + Read_lineBase(tls_0.func);
+        ((unsigned &)tlsContext.sourceLine) = t->line + Read_lineBase(tlsContext.func);
 }
 
 // The leaf's kind, if it is one that names a symbol. The local keeps the `and`, which the original has.
@@ -298,9 +285,9 @@ void PointsToAnalysis::AddressOfPropagation()
         for (Tuple *t = block->first->next; t != block->last; t = t->next) {
             if (t->flags & TUPLE_IS_INSTR) {
                 // SetCurrentLine once more; with a volatile first read the thread's block is loaded before the line.
-                tls_0.lineOffset = *(volatile unsigned short *)&t->line;
+                ((unsigned &)tlsContext.line) = *(volatile unsigned short *)&t->line;
                 if (Read_line(t))
-                    tls_0.currentLine = t->line + Read_lineBase(tls_0.func);
+                    ((unsigned &)tlsContext.sourceLine) = t->line + Read_lineBase(tlsContext.func);
                 ProcessInstrForAddrOfPropagation(t, in[index]);
                 ReplaceDerefInInstr(t, in[index]);
             }
@@ -387,7 +374,7 @@ static __forceinline __int64 ValueOf(Tuple *leaf)
     return value;
 }
 
-// @ 0x1022afd0 forced conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; frame align pad; prio _op$1 first; reg _op$1 esi; reg t943 eax; reg s1130 edx; reg s1128 esi; reg _other$1 ecx; reg _p$1 edx; reg _address$1#1 ecx; prio _src$1 last; reg s1131 ecx; reg t947 ecx; reg t944 eax; reg _src$1#1 edx; copyprop L36#4 off
+// @ 0x1022afd0 forced conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; frame align pad; prio _op$1 first; reg _op$1 esi; reg t958 eax; reg s1130 edx; reg s1128 esi; reg _other$1 ecx; reg _p$1 edx; reg _address$1#1 ecx; prio _src$1 last; reg s1131 ecx; reg t962 ecx; reg t959 eax; reg _src$1#1 edx; copyprop L36#4 off
 void PointsToAnalysis::AddressOfPropagationPhase1()
 {
     Tuple *end = func->blocks->last->last;
@@ -656,7 +643,7 @@ static __forceinline bool More(TagInfoMap::iterator &it, TagInfoMap *tags)
 void PointsToAnalysis::Preprocess()
 {
     nextTag = firstTag;
-    for (SymChunk *chunk = tls_0.symTable->head; chunk; chunk = chunk->next) {
+    for (SymChunk *chunk = tlsContext.symtab->head; chunk; chunk = chunk->next) {
         for (tagSYM *s = chunk->items; s < chunk->end; ++s) {
             if (s->kind != 0x10) {
                 s->flags &= 0xd5;
@@ -717,7 +704,7 @@ void PointsToAnalysis::Preprocess()
                 continue;
             }
 
-            if (tls_0.globopt) {
+            if (tlsContext.optimizing) {
                 Tuple *dst = t->dst;
                 if (dst && SymbolKind(dst) && (dst->sym->base->flags & 2))
                     Tuple::ReplaceDst(t, dst, MakeIndirect(dst, t));

@@ -44,10 +44,7 @@ struct tagBLOCK {
     unsigned cluster;                               // 0xb8
 };
 
-// The allocator's TLS state, at offsets within the per-thread block.
-extern __declspec(thread) unsigned char tls_state[0x11400];
-
-// The per-block data array, at TLS offset 0xf648.
+// What the allocator keeps for a block (tlsContext.blockData).
 struct tagNCOLBLOCKDATA {
     int field_0;
     int field_4;
@@ -66,11 +63,6 @@ struct tagNCOLBLOCKDATA {
         tagNCOLTRACE *nextTrace;
     };
 };
-
-// Pointers to two tables indexed by a tuple's position in the function. Every function that reads them loads the pointer
-// first and indexes the result; nothing indexes the thread's block itself.
-extern __declspec(thread) unsigned *tls_f650;       // the number of the block the tuple is in
-extern __declspec(thread) Tuple **tls_f654;         // the tuple
 
 // Lifetime ranges and the allocator's symbols and functions are defined in the files that use them.
 struct tagNCOLLIFETIME;

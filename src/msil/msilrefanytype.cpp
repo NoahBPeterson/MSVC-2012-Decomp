@@ -1,4 +1,5 @@
 // Lowers refanytype: an intrinsic that reads the type handle out of a typed reference.
+#include "context.h"
 enum tagMEMPOOL { MEMPOOL_DEFAULT };
 struct tagSYM;
 struct tagSYMBOL;
@@ -78,16 +79,15 @@ struct tagSYM {
     Tuple *last;
 };
 struct TLSPTR { TupleType type; };
-extern __declspec(thread) TLSPTR tls_dca0;
 extern TupleType g_103fa184;
 // @ 0x102006a0 forced frame align pad; reg s25 ecx
 Tuple *MSILRefAnyType(Tuple *ref, Tuple *where)
 {
     Tuple *saved = ref->prev;
-    Tuple *tmp = Tuple::MakeTmpReg(tls_dca0.type);
+    Tuple *tmp = Tuple::MakeTmpReg(((TLSPTR &)tlsContext.pointerType).type);
     unsigned short size = ref->type.Size();
     Tuple *part = Tuple::MakeTmpMbUnary(0x524, ref->type, ref, Tuple::MakeIntConst(g_103fa184, size), Tuple::InsertBefore, where);
-    tmp->sym->def = Tuple::MakeIntrinsic(0, tls_dca0.type, tmp, part->dst, 0, 0, 0, 0xbac, Tuple::InsertBefore, where);
+    tmp->sym->def = Tuple::MakeIntrinsic(0, ((TLSPTR &)tlsContext.pointerType).type, tmp, part->dst, 0, 0, 0, 0xbac, Tuple::InsertBefore, where);
     Tuple *copy = Tuple::Copy(tmp, MEMPOOL_DEFAULT);
     copy->prev = saved;
     return copy;

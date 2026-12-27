@@ -1,4 +1,8 @@
 // Printing the start and end of a function in the emitted listing.
+#include "context.h"
+
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 class TupleType {
 public:
     unsigned bits;                                  // bits 12..16: the base type
@@ -49,7 +53,7 @@ struct tagSYM {
     char field_9[0x5b];
 };
 struct SymChunk { SymChunk *next; tagSYM *end; int field_8; tagSYM syms[1]; };
-struct SymTable { char field_0[0x10]; SymChunk *chunks; };
+struct tagBESYMTAB { char field_0[0x10]; SymChunk *chunks; };
 
 void __fastcall LiSetColumn(int column);
 int LiPrint(const char *format, ...);
@@ -59,21 +63,6 @@ TupleType __fastcall p2type(unsigned int a, unsigned long b, unsigned short c, u
 char *__fastcall WvmMdGetType(TupleType type, long value, int flag);
 
 extern const char szNewline[];
-
-// The thread's listing state.
-struct ThreadState {
-    char pad_0[0x989c];
-    tagSYMBOL *segment;                             // 0x989c: the segment being listed
-    int column;                                     // 0x98a0: current output column
-    char pad_98a4[0xdd24 - 0x98a4];
-    tagSYMBOL *function;                            // 0xdd24: the function being listed
-    char pad_dd28[0x11534 - 0xdd28];
-    SymTable *symtab;                               // 0x11534: the function's symbols
-    char pad_11538[0x12424 - 0x11538];
-    int field_12424;
-};
-extern __declspec(thread) ThreadState tls_0;
-extern __declspec(thread) int tls_98a0;             // the column again, as list.obj names it
 
 // The type that a call returned.
 __forceinline TupleType Copy(const TupleType &type) { return type; }
@@ -89,19 +78,21 @@ __forceinline unsigned BaseOf(tagSYMBOL *symbol)
 void __fastcall WvmMdFuncEnd(tagFUNC *func)
 {
     LiSetColumn(0);
-    tls_0.column += LiPrint(".end ");
-    LiPrintFeSym(tls_0.function);
-    LiMdWvmUndnameComment(tls_0.function, 1);
-    tls_98a0 = 0;
+    tlsContext.column += LiPrint(".end ");
+    LiPrintFeSym(tlsContext.funcSymbol);
+    LiMdWvmUndnameComment(tlsContext.funcSymbol, 1);
+    _ReadWriteBarrier();            // the sum above is stored all the same
+    tlsContext.column = 0;
     LiPrint(szNewline);
-    tls_0.column += LiPrint(";");
+    tlsContext.column += LiPrint(";");
     LiSetColumn(8);
-    tls_0.column += LiPrint(".proc.end.");
-    unsigned long funcType = tls_0.function->funcType;
-    TupleType type = Copy(p2type(BaseOf(tls_0.function), funcType, 0, 0));
-    unsigned baseType = tls_0.function->flags3b & 0x1f;
-    tls_0.column += LiPrint(WvmMdGetType(type, funcType, baseType == 0xc));
-    tls_98a0 = 0;
+    tlsContext.column += LiPrint(".proc.end.");
+    unsigned long funcType = tlsContext.funcSymbol->funcType;
+    TupleType type = Copy(p2type(BaseOf(tlsContext.funcSymbol), funcType, 0, 0));
+    unsigned baseType = tlsContext.funcSymbol->flags3b & 0x1f;
+    tlsContext.column += LiPrint(WvmMdGetType(type, funcType, baseType == 0xc));
+    _ReadWriteBarrier();            // the sum above is stored all the same
+    tlsContext.column = 0;
     LiPrint(szNewline);
 }
 
@@ -113,55 +104,55 @@ void __fastcall WvmMdPrintSlotLocal(tagSYMBOL *symbol);
 tagSYMBOL *__fastcall symlook(unsigned long key, tagMOD *module);
 
 // Ends the line.
-#define NEW_LINE() (tls_0.column = 0, LiPrint(szNewline))
+#define NEW_LINE() (tlsContext.column = 0, LiPrint(szNewline))
 
 // @ 0x101f4370 forced conv ?LiPrintSegDef@@YIPAUtagSYMBOL@@PAU1@H@Z dead=1; frame align pad+callee; reg _symbol$1 eax
 void __fastcall WvmMdFuncBegin(tagFUNC *func)
 {
     tagSYMBOL *segment = func->symbol->segment;
     __assume(segment != 0);             // keeps the load in front of the thread block's address
-    tls_0.segment = LiPrintSegDef(segment, 0);
-    WvmMdPrintPublicEntry(tls_0.function);
-    LiPrintFeSym(tls_0.function);
-    tls_0.column += LiPrint(":");
-    LiMdWvmUndnameComment(tls_0.function, 1);
+    tlsContext.segment = LiPrintSegDef(segment, 0);
+    WvmMdPrintPublicEntry(tlsContext.funcSymbol);
+    LiPrintFeSym(tlsContext.funcSymbol);
+    tlsContext.column += LiPrint(":");
+    LiMdWvmUndnameComment(tlsContext.funcSymbol, 1);
     NEW_LINE();
     Tuple *entry = Tuple::FindNext(func->blocks->head->first, 0x17);
-    tls_0.column += LiPrint(";");
+    tlsContext.column += LiPrint(";");
     LiSetColumn(8);
-    tls_0.column += LiPrint(".proc.def");
+    tlsContext.column += LiPrint(".proc.def");
     LiSetColumn(0x18);
     if (entry->src)
         WvmMdPrintCallsig(entry->src->signature);
     else
-        tls_0.column += LiPrint("<signature unknown>");
+        tlsContext.column += LiPrint("<signature unknown>");
     NEW_LINE();
     NEW_LINE();
-    tls_0.column += LiPrint(";");
+    tlsContext.column += LiPrint(";");
     LiPrint(" Function Header:");
     NEW_LINE();
-    tls_0.column += LiPrint(";");
+    tlsContext.column += LiPrint(";");
     LiPrint(" max stack depth = %d", func->field_c8);
     NEW_LINE();
-    tls_0.column += LiPrint(";");
+    tlsContext.column += LiPrint(";");
     LiPrint(" function size = %d bytes", func->field_6c);
     NEW_LINE();
-    tls_0.column += LiPrint(";");
+    tlsContext.column += LiPrint(";");
     tagSYMBOL *symbol = func->symbol;
     tagSYMBOL *localSig = symlook(symbol->localSigKey, symbol->module);
     if (localSig)
-        tls_0.column += LiPrint(" local varsig tk = 0x%X ", localSig->token);
+        tlsContext.column += LiPrint(" local varsig tk = 0x%X ", localSig->token);
     else
-        tls_0.column += LiPrint(" local varsig tk = 0x%X ", 0);
+        tlsContext.column += LiPrint(" local varsig tk = 0x%X ", 0);
     NEW_LINE();
-    tls_0.column += LiPrint(";");
+    tlsContext.column += LiPrint(";");
     LiPrint(" Exception Information:");
     NEW_LINE();
-    tls_0.column += LiPrint(";");
-    LiPrint(" %d handlers, each consisting of filtered handlers", tls_0.field_12424);
+    tlsContext.column += LiPrint(";");
+    LiPrint(" %d handlers, each consisting of filtered handlers", tlsContext.tls_12424);
     NEW_LINE();
     NEW_LINE();
-    for (SymChunk *chunk = tls_0.symtab->chunks; chunk; chunk = chunk->next)
+    for (SymChunk *chunk = tlsContext.symtab->chunks; chunk; chunk = chunk->next)
         for (tagSYM *sym = chunk->syms; sym < chunk->end; sym++) {
             if (sym->kind == 0x10)
                 continue;
@@ -172,7 +163,7 @@ void __fastcall WvmMdFuncBegin(tagFUNC *func)
             }
         }
     NEW_LINE();
-    tls_0.column += LiPrint(";");
+    tlsContext.column += LiPrint(";");
     LiSetColumn(8);
     LiPrint(".proc.beg");
     NEW_LINE();

@@ -1,5 +1,6 @@
 // Splitting a basic block at a tuple.
 #include <string.h>
+#include "context.h"
 
 enum tagMEMPOOL { Heap = 0 };
 struct tagBLOCK;
@@ -66,7 +67,6 @@ struct tagFUNC {
     tagGRAPH *graph;
 };
 
-extern __declspec(thread) int tls_1073c;
 char *getmem(unsigned, unsigned);
 tagGRAPHNODE *GrAddNode(tagGRAPH *);
 void PogoFgSplitBlock(tagBLOCK *, tagBLOCK *, Tuple *);
@@ -115,7 +115,7 @@ tagBLOCK *FgSplitBlock(tagFUNC *func, tagBLOCK *block, Tuple *at)
     split->field_c0 = block->field_c0;
     if (at->kind == 0x1a)
         at->block = split;
-    if (tls_1073c == 2 && block->profiled)
+    if (tlsContext.profileMode == 2 && block->profiled)
         PogoFgSplitBlock(split, block, at);
     return split;
 }

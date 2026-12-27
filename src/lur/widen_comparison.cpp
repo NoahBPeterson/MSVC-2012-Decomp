@@ -3,6 +3,7 @@
 // new assignment of opcode 0x514 after the loop's insertion point), and the constants are fixed up for the type.
 // The type is the global at 0x103e7fc4; the line worked on is noted for the thread, and the bits of the induction
 // variables in use get the variable's bit.
+#include "context.h"
 struct tagBV;
 enum SR_Action { SR_None = 0 };
 
@@ -60,8 +61,6 @@ struct tagLOOP {
 };
 
 extern TupleType g_103e7fc4;
-extern __declspec(thread) unsigned tls_dcbc;           // the line being worked on
-extern __declspec(thread) tagBV *tls_f2dc;              // the bits of the induction variables in use
 
 Tuple *__fastcall LurFindInIvHash(Tuple *t, tagBLOCK *block, int action, SR_Action sr);
 Tuple *__fastcall LurAddToIvHash(Tuple *t, TupleType type, int action, SR_Action sr);
@@ -77,7 +76,7 @@ int __fastcall LurWidenComparison(tagLOOP *loop, Tuple *t)
     if (loop->field_4c & 2)
         b = b->inner->inner;
     for (Tuple *s = t->src; s; s = s->next) {
-        tls_dcbc = t->line;
+        ((unsigned &)tlsContext.line) = t->line;
         if (s->kind == 7) {
             s->value = Tuple::FixIval(s->value, type);
         } else {
@@ -91,7 +90,7 @@ int __fastcall LurWidenComparison(tagLOOP *loop, Tuple *t)
                 u->src->iv = x;
                 u->src->field_14 &= ~3;
                 iv->iv = u;
-                SbvSetBit(tls_f2dc, iv->field_14 >> 2);
+                SbvSetBit(tlsContext.tls_f2dc, iv->field_14 >> 2);
             }
             s = Tuple::ReplaceSrc(t, s, iv);
             s->field_14 &= ~3;

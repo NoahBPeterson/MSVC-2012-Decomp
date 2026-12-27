@@ -1,6 +1,7 @@
 // build: ltcg
 // Physical registers and overlapping subregisters in an operand list.
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYM {
     char pad_0[0xc];
@@ -31,20 +32,12 @@ struct tagNCOLLIFETIME {
     unsigned flags;
     char pad_50[0xc];
 };
-struct ThreadState {
-    char pad_0[0xf638];
-    tagNCOLLIFETIME *lifetimes;
-};
-struct ThreadBlock {
-    char pad_0[8];
-    ThreadState state;
-};
-__declspec(thread) ThreadBlock tls_0;
+
 // The original reads the thread state again where one plain access would be read once. Reached through a checked pointer
 // (State) a field is a value of its own beside the direct read; which read uses which form was found by comparing the code.
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -132,7 +125,7 @@ int NColPhysregInOprList(Tuple *cur, unsigned pos, tagSYM *sym)
         if (kind == KIND_REG) {
             tagSYM *reg = cur->reg;
             if (!reg) {
-                tagNCOLLIFETIME *life = &State()->lifetimes[cur->sym->home->candidate];
+                tagNCOLLIFETIME *life = &State()->candidates[cur->sym->home->candidate];
                 tagNCOLREGION *region = findRegion(life, pos);
                 if (!region || !region->physreg)
                     continue;

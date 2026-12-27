@@ -3,6 +3,7 @@
 #include "accessors.h"
 #include <malloc.h>
 #include <intrin.h>
+#include "context.h"
 #pragma intrinsic(_ReadWriteBarrier)
 
 struct tagBV;
@@ -65,17 +66,6 @@ struct tagFUNC {
     tagBLOCK *blocks;
 };
 
-struct ThreadState {
-    char pad_0[0xdc50];
-    unsigned blockCount;
-    char pad_dc54[0x10ec];
-    unsigned *blockByPosition;
-    char pad_ed44[0xc];
-    int globalCount;
-    Global **volatile globals;      // volatile: the original reads the table again for each use
-};
-__declspec(thread) ThreadState tls_0;
-
 // These walks from tuple/navigation.cpp leave edx free for the interval in the caller.
 __declspec(noinline) Tuple *Tuple::FindNextInstrBB(Tuple *t)
 {
@@ -102,7 +92,7 @@ __declspec(noinline) Tuple *Tuple::FindPrevInstrBB(Tuple *t)
 // The global that a bit of the live sets stands for.
 static __forceinline Global *GetGlobal(int i)
 {
-    Global **table = tls_0.globals;
+    Global **table = ((Global ** volatile&)tlsContext.tls_ed54);
     __assume(table != 0);
     return table[i];
 }
@@ -131,27 +121,27 @@ static __forceinline void ExtendInterval(tagLSRAINTERVAL *iv, tagBLOCK *block)
 // @ 0x100c9320 forced 0,1,2,3,4,5,6,7,8,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,26,27,28,29,9,25,30,31,32,33,34,35,48,49,50,51,36,37,38,39,40,42,43,44,45,47/41,46; prio _iv$1 last
 void LsraBuildGlobalIntervals(tagFUNC *func)
 {
-    tagBLOCK **blocks = (tagBLOCK **)_alloca(tls_0.blockCount * sizeof(tagBLOCK *));
-    tagBV *out = FbvCreate(MP_8, tls_0.globalCount);
-    tagBV *in = FbvCreate(MP_8, tls_0.globalCount);
+    tagBLOCK **blocks = (tagBLOCK **)_alloca(tlsContext.blockCount * sizeof(tagBLOCK *));
+    tagBV *out = FbvCreate(MP_8, tlsContext.globalCount);
+    tagBV *in = FbvCreate(MP_8, tlsContext.globalCount);
     for (tagBLOCK *b = func->blocks->prev; b; b = b->prev) {
         // The barriers keep each store ahead of the next read of globalCount, as in the original.
-        b->defs = FbvCreate(MP_8, tls_0.globalCount);
+        b->defs = FbvCreate(MP_8, tlsContext.globalCount);
         _ReadWriteBarrier();
-        b->liveOut = FbvCreate(MP_8, tls_0.globalCount);
+        b->liveOut = FbvCreate(MP_8, tlsContext.globalCount);
         _ReadWriteBarrier();
-        b->uses = FbvCreate(MP_8, tls_0.globalCount);
+        b->uses = FbvCreate(MP_8, tlsContext.globalCount);
         _ReadWriteBarrier();
-        b->liveIn = FbvCreate(MP_8, tls_0.globalCount);
+        b->liveIn = FbvCreate(MP_8, tlsContext.globalCount);
         blocks[b->number] = b;
     }
 
-    for (int i = 0; i < tls_0.globalCount; ++i) {
+    for (int i = 0; i < tlsContext.globalCount; ++i) {
         unsigned index = GetGlobal(i)->index;
         tagLSRAINTERVAL *iv = GetGlobal(i)->interval;
         for (int j = 0; j < iv->count; ++j) {
             Point *ref = &iv->refs[j];
-            tagBLOCK *b = blocks[tls_0.blockByPosition[ref->number]];
+            tagBLOCK *b = blocks[tlsContext.blockByPosition[ref->number]];
             if (ref->kind == 1)
                 FbvSetBit(b->uses, index);
             else {
@@ -163,9 +153,9 @@ void LsraBuildGlobalIntervals(tagFUNC *func)
 
     // The second walk allocates fresh live sets and writes the block table again.
     for (tagBLOCK *b = func->blocks->prev; b; b = b->prev) {
-        b->liveOut = FbvCreate(MP_8, tls_0.globalCount);
+        b->liveOut = FbvCreate(MP_8, tlsContext.globalCount);
         _ReadWriteBarrier();
-        b->liveIn = FbvCreate(MP_8, tls_0.globalCount);
+        b->liveIn = FbvCreate(MP_8, tlsContext.globalCount);
         FbvCopy(b->liveIn, b->uses);
         blocks[b->number] = b;
     }

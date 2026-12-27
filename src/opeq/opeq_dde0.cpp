@@ -1,4 +1,5 @@
 // Looks at every assignment and unary copy of a function for operator-assignment rewrites.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -63,8 +64,6 @@ struct tagSYM {
 };
 #include "accessors.h"
 CHECKED_READ(line)
-extern __declspec(thread) int tls_dcb0;
-extern __declspec(thread) int tls_dcbc;
 // Whether the leaf is a register whose only definition is known.
 static __forceinline bool IsSdu(Tuple *leaf)
 {
@@ -95,9 +94,9 @@ void Opeq(tagFUNC *func)
     deep_search_info info;
     for (Tuple *t = (*func->body)->first, *next; t; t = next) {
         next = t->next;
-        tls_dcbc = t->line;
+        tlsContext.line = t->line;
         if (Read_line(t))
-            tls_dcb0 = Read_line(t) + func->lineBase;
+            tlsContext.sourceLine = Read_line(t) + func->lineBase;
         if ((t->opcode == 0x510 || t->opcode == 0x511) && !IsSdu(t->dst))
             opeq_tuple(t, &info);
     }

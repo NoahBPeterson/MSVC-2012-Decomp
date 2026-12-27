@@ -1,5 +1,6 @@
 // Looking for immediate operands.
 #include "fleet/tuple_s003.h"
+#include "context.h"
 
 struct tagSYM {
     char pad[0xc];
@@ -13,7 +14,7 @@ struct NColSymRec {
     int field_4;
 };
 
-struct NColSymTableEntry {
+struct tagNCOLLIFETIME {
     char pad[0x14];
     NColSymRec *rec;
     char pad2[0x5c - 0x18];
@@ -23,9 +24,6 @@ struct NColRegEntry {
     char pad[0x30];
     Tuple *field_30;
 };
-
-extern __declspec(thread) NColSymTableEntry *tls_f640;
-extern __declspec(thread) NColRegEntry **tls_f654;
 
 // @ 0x102222b0 exact
 Tuple *NColInstrContainsImmed(Tuple *instr, Tuple *a)
@@ -44,12 +42,12 @@ Tuple *NColInstrContainsImmed(Tuple *instr, Tuple *a)
         tagSYM *sym = (tagSYM *)t->field_24;
         tagSYM *classSym = (tagSYM *)sym->field_c;
         unsigned index = (unsigned)classSym->field_38;
-        NColSymRec *rec = tls_f640[index].rec;
+        NColSymRec *rec = tlsContext.candidates[index].rec;
         if (!rec)
             continue;
         if (rec->field_0 != 0)
             continue;
-        NColRegEntry *reg = tls_f654[rec->field_4];
+        NColRegEntry *reg = ((NColRegEntry **&)tlsContext.tuples)[rec->field_4];
         Tuple *u = reg->field_30;
         if (!u)
             continue;

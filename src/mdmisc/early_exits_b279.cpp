@@ -1,5 +1,6 @@
 // build: ltcg
 // MdmEarlyExits, linked with Tuple::FindNextInstr, which leaves edx alone.
+#include "context.h"
 struct tagFUNC;
 struct tagSYMBOL;
 
@@ -95,23 +96,6 @@ struct tagMOD {
     char field_0[0x394];
     unsigned flags;                         // 0x394
 };
-struct TLSSTATE {
-    char field_0[0x850];
-    tagMOD *module;                         // 0x850
-    char field_854[0xdcb0 - 0x854];
-    int profileLine;
-    char field_dcb4[0xdcbc - 0xdcb4];
-    int entryLine;
-    char field_dcc0[0xdd24 - 0xdcc0];
-    struct { char field_0[0x20]; int flags; } *field_dd24;
-    char field_dd28[0x1073c - 0xdd28];
-    int field_1073c;
-    char field_10740[0x113f4 - 0x10740];
-    tagSYM *registers;                      // 0x113f4
-    char field_113f8[0x116b4 - 0x113f8];
-    int field_116b4;                        // a register number
-};
-__declspec(thread) TLSSTATE tls_0;       // defined here, so that the link keeps the offsets
 
 extern TupleType g_103e7364;                // the type of the condition codes in a leaf
 extern const unsigned long RegAttrib[];
@@ -165,11 +149,11 @@ __declspec(noinline) Tuple *Tuple::FindNextInstr(Tuple *t)
 // @ 0x10252c60 forced prio compare last; reg set ebx; reg flagsType esi; reg compare#1 edx; reg useReg ebx; reg q edi; reg p edi; reg setReg ecx; copyprop L10#2 off; copyprop L98#11 off
 void MdmEarlyExits(tagFUNC *func)
 {
-    if (func->frameReg != &(*(tagSYM *volatile *)&tls_0.registers)[5])
+    if (func->frameReg != &(*(tagSYM *volatile *)&tlsContext.registers)[5])
         return;
-    if (tls_0.field_1073c == 1)
+    if (tlsContext.profileMode == 1)
         return;
-    int saved = MscGetCorrespondingXMMRegister(&tls_0.registers[tls_0.field_116b4], 0)->storage;
+    int saved = MscGetCorrespondingXMMRegister(&tlsContext.registers[tlsContext.resultReg], 0)->storage;
     int count = 0;
     Tuple *first = func->blocks->first->first;
     Tuple *t;

@@ -1,4 +1,5 @@
 // Marks the definition a dereferenced by-reference parameter stands for, so that the alias analysis sees the use.
+#include "context.h"
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 struct tagCALLGRAPHNODE;
@@ -13,8 +14,6 @@ struct tagSBV { unsigned first; unsigned __int64 bits; tagSBV *next; };
 #pragma pack(pop)
 struct tagBV;
 extern const unsigned __int64 BIT_masks[64];
-struct ItfState { char field_0[0xdd00]; int field_dd00; char field_dd04[0xf8c]; unsigned char mode; char field_ec91[3]; tagBV *defined; tagBV *used; };
-extern __declspec(thread) ItfState tls_0;
 unsigned ItfGetDummyDefNo(tagSYM *);
 tagSBV *SbvGetOrAddNode(tagBV *, unsigned long);
 void SbvSetBit(tagBV *, unsigned long);
@@ -22,18 +21,18 @@ void SbvSetBit(tagBV *, unsigned long);
 // @ 0x100d36e0 forced 0,2,3,1,4,5,6,8,10,11,9,7,12,13; frame align pad; counts entry=1000 fill; speed off
 void ItfMarkParamDeref(tagSYM *sym)
 {
-    if (!CGnodes.value || tls_0.field_dd00)
+    if (!CGnodes.value || tlsContext.tls_dd00)
         return;
     if (sym->kind != 5 || !(sym->flags & 8) || sym->base->field_10)
         return;
     unsigned storage = sym->symbol->storage;
     if (storage != 3 && storage != 0xc && storage != 4)
         return;
-    if (tls_0.mode & 1)
-        SbvSetBit(tls_0.defined, ItfGetDummyDefNo(sym));
-    if (tls_0.mode & 2) {
+    if (((unsigned char &)tlsContext.tls_ec90) & 1)
+        SbvSetBit(tlsContext.tls_ec94, ItfGetDummyDefNo(sym));
+    if (((unsigned char &)tlsContext.tls_ec90) & 2) {
         unsigned number = ItfGetDummyDefNo(sym);
-        tagSBV *node = SbvGetOrAddNode(tls_0.used, number);
+        tagSBV *node = SbvGetOrAddNode(tlsContext.tls_ec98, number);
         node->bits |= BIT_masks[number & 0x3f];
     }
 }

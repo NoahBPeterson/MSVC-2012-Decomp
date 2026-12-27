@@ -4,6 +4,7 @@
 // build: /GS /Zc:wchar_t-
 
 #include <stdarg.h>
+#include "context.h"
 
 #pragma pack(push, 1)
 struct SymbolMethod {               // the managed-code half of a symbol
@@ -30,7 +31,6 @@ struct tagMOD {
     char scope[0x40];               // 0x2f4: a tagCILMETASCOPE
 };
 
-extern __declspec(thread) tagMOD *tls_850;   // Module
 class NoValidation;
 template <class T, class Validate> class AccessControlled {
     T value;
@@ -98,7 +98,7 @@ tagSYMBOL *__cdecl GetCorMethodSym(const unsigned short *name, const unsigned sh
         for (int k = 0; k < nargs; k++)
             n += WvmWriteSig(blob + n, 0x3ff - n, va_arg(args, tagSYM *));
         va_end(args);
-        IMetaGetSystemMethod((tagCILMETASCOPE *)tls_850->scope, name, cls, blob, n, &token);
+        IMetaGetSystemMethod((tagCILMETASCOPE *)tlsContext.module->scope, name, cls, blob, n, &token);
         e->flags |= 0x20000c;
         e->method = (SymbolMethod *)getmem(4, 0x1d);
         e->method->kind = kind;

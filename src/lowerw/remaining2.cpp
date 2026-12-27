@@ -1,6 +1,7 @@
 // Lowering for managed code (lowerw.obj): operands into temporaries, pops, calls, rotates, liveness.
 // build: /Zc:wchar_t-
 #include "managed.h"
+#include "context.h"
 
 // @ 0x101f3270 forced frame align on; conv ?CiGetFormalDescrSym@@YIPAUtagSYMBOL@@PAU1@H@Z dead=1
 tagSYMBOL *WvmLoGetFuncDescrSym(tagSYMBOL *sym, unsigned char flag)
@@ -137,7 +138,7 @@ Tuple *WvmChangeToInterlocked(Tuple *t, const unsigned short *name, int count, C
 
     tagSYM *address = SymMakeTmpReg(g_103fa120);
     tagSYMBOL *symbol = newsym(SSR_ONE, FunctionPool);
-    symbol->module = tls_850;
+    symbol->module = tlsContext.module;
     symbol->flags = 0x2000000;
     symbol->signature = byRef;
     address->symbol = symbol;

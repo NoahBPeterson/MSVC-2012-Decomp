@@ -1,6 +1,7 @@
 // build: ltcg /O2
 // SymFindEquiv (sym.obj): the piece of a symbol that has a given type, size and offset. Without a size, the largest
 // floating-point piece at the offset. When there is none, *pprev is the piece after which a new one belongs.
+#include "context.h"
 
 class TupleType {
 public:
@@ -44,13 +45,6 @@ struct tagSYM {
     __forceinline tagSYM *Next() const { return equivNext; }
 };
 
-struct ThreadState {                // in this file's own link it starts at 0x50 of the thread's block
-    char field_50[0x113f4 - 0x50];
-    tagSYM *regSyms;                // 0x113f4
-    char field_113f8[0x123f4 - 0x113f8];
-    int separateRegFiles;           // 0x123f4
-};
-extern __declspec(thread) ThreadState tls_50;
 extern const TupleType g_103ea52c;
 extern TupleType g_103f388c;
 extern TupleType g_103f3888;
@@ -82,7 +76,7 @@ __declspec(noinline) int TupleType::GetIndex() const
 // 0x100e0170, with the meaning of its matched body (src/mdmisc/tymdcanenreg.cpp) in this file's words.
 __declspec(noinline) unsigned char __fastcall TyMdCanEnReg(TupleType type)
 {
-    if (type.IsFloat() && type.Size() && type.Size() <= 8 && IsPow2(type.bits & 0xfff) && !tls_50.separateRegFiles)
+    if (type.IsFloat() && type.Size() && type.Size() <= 8 && IsPow2(type.bits & 0xfff) && !tlsContext.managed)
         return 1;
     return 0;
 }
@@ -109,7 +103,7 @@ __forceinline int TupleType::IsCompatibleWith(TupleType other) const
     if (bits == other.bits)
         return 1;
     if (IsInt()) {
-        if (other.IsInt() || (tls_50.separateRegFiles == 0 && other.IsFloat() && other.CanEnreg())) {
+        if (other.IsInt() || (tlsContext.managed == 0 && other.IsFloat() && other.CanEnreg())) {
             if (Size() != other.Size())
                 return 0;
             return 1;
@@ -117,7 +111,7 @@ __forceinline int TupleType::IsCompatibleWith(TupleType other) const
         return 0;
     }
     if (IsFloat()) {
-        if ((other.IsInt() && tls_50.separateRegFiles == 0 && CanEnreg()) || other.IsFloat()) {
+        if ((other.IsInt() && tlsContext.managed == 0 && CanEnreg()) || other.IsFloat()) {
             if (Size() != other.Size())
                 return 0;
             return 1;
@@ -138,7 +132,7 @@ tagSYM *__fastcall SymFindEquiv(tagSYM *sym, TupleType type, unsigned long size,
         int bits = size * 8;
         if ((root->type.bits == g_103ea52c.bits || (root->type.BaseType() == 0xd && root->type.Size() <= 0x10))
             && bits <= 0x20)
-            root = &tls_50.regSyms[root->id + 16];
+            root = &tlsContext.registers[root->id + 16];
         // Sizes and offsets of a register's pieces are in bits.
         for (piece = root->root; ; piece = piece->equivNext) {
             if (bits == piece->size && offset * 8 == piece->offset && root->type.BaseType() == piece->type.BaseType())
@@ -148,7 +142,7 @@ tagSYM *__fastcall SymFindEquiv(tagSYM *sym, TupleType type, unsigned long size,
     if (size != 0) {
         for (piece = root; piece; piece = piece->Next()) {
             if (piece->offset == offset && piece->size == size && piece->type.IsCompatibleWith(type)
-                && (tls_50.separateRegFiles == 0 || type.IsFloat() == piece->type.IsFloat()))
+                && (tlsContext.managed == 0 || type.IsFloat() == piece->type.IsFloat()))
                 return piece;
             if (!piece->Next() || piece->Next()->offset < offset) {
                 prev = piece;

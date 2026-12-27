@@ -1,6 +1,7 @@
 // GSOpt (gs.obj): works out whether a function needs its /GS cookie at all, and records for its callers which of its
 // pointer parameters are written through within known bounds.
 // build: ltcg /GS /Ob1
+#include "context.h"
 struct tagSYM;
 struct tagSYMTAB;
 enum tagMEMPOOL { MEMPOOL_FUNC = 5, MEMPOOL_GS = 6 };
@@ -121,17 +122,6 @@ private:
     MapEntry *GetEntry(tagSYMBOL *sym, bool insert, bool remove);
     friend tagSYM *GetBackendSym(tagSYMBOL *sym);
 };
-struct ThreadState {
-    char field_0[0x858];
-    FESYMMAP symbols;                       // 0x858
-    char field_1858[0xdcf4 - 0x1858];
-    int optimizing;                         // 0xdcf4
-    char field_dcf8[8];
-    int field_dd00;                         // 0xdd00
-    char field_dd04[0x123f4 - 0xdd04];
-    int field_123f4;                        // 0x123f4
-};
-__declspec(thread) ThreadState tls_0;
 struct tagCALLGRAPHNODE;
 class ValidateNoWorkerWrite {};
 template <class T, class Policy> class AccessControlled {
@@ -190,7 +180,7 @@ __declspec(noinline) int Tuple::GetParameterNumberFromSym(Tuple *entry, tagSYM *
 
 __declspec(noinline) tagSYM *SSGetBESym(tagSYMBOL *sym)
 {
-    FESYMMAP *map = &tls_0.symbols;
+    FESYMMAP *map = &(*(FESYMMAP *)tlsContext.symbolMap);
     __assume(map != 0);
     FESYMMAP::MapEntry *entry = map->buckets[sym->hash & 0x3ff];
     while (entry && entry->sym != sym)
@@ -210,7 +200,7 @@ __declspec(noinline) tagSYM *Tuple::GetParameter(Tuple *entry, int index)
 // SSGetBESym in line.
 __forceinline tagSYM *GetBackendSym(tagSYMBOL *sym)
 {
-    FESYMMAP::MapEntry *entry = tls_0.symbols.GetEntry(sym, false, false);
+    FESYMMAP::MapEntry *entry = (*(FESYMMAP *)tlsContext.symbolMap).GetEntry(sym, false, false);
     return entry ? entry->beSym : 0;
 }
 // By-value reads of a symbol; the __assume keeps them int-sized compares, as in the original.
@@ -236,9 +226,9 @@ static __forceinline int IsParameter(int kind, tagSYMBOL *sym) { return kind == 
 void GSOpt(tagFUNC *func, int keepInfo)
 {
     int count = 0;
-    if (func->field_e4_16 || !tls_0.optimizing)
+    if (func->field_e4_16 || !tlsContext.optimizing)
         return;
-    if (FWvmSafe.value || tls_0.field_123f4)
+    if (FWvmSafe.value || tlsContext.managed)
         return;
     Tuple *entry = Tuple::FindNext(func->blocks[0]->first, 0x17);
     for (Tuple *param = entry->parameters; param; param = param->next)
@@ -261,7 +251,7 @@ void GSOpt(tagFUNC *func, int keepInfo)
     if (func->hasUnsafeUse)
         dropCookie = 0;
     int record;
-    if (keepInfo || !CGnodes.value || tls_0.field_dd00)
+    if (keepInfo || !CGnodes.value || tlsContext.tls_dd00)
         record = 0;
     else
         record = 1;

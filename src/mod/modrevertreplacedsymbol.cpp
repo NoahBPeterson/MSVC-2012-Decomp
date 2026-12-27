@@ -1,4 +1,5 @@
 // Takes a symbol back out of the table of replaced symbols and restores it.
+#include "context.h"
 struct tagMOD;
 #pragma pack(push, 1)
 struct tagSYMBOL {
@@ -16,7 +17,6 @@ struct tagSYMBOL {
 #pragma pack(pop)
 struct tagL2REPLACEDSYMTAB { tagSYMBOL *buckets[0x200]; };
 extern tagL2REPLACEDSYMTAB L2ReplacedSymtab;
-extern __declspec(thread) tagMOD *tls_850;
 void MscSwapSsrToBeAllocatedSegs(tagSYMBOL *, tagSYMBOL *);
 tagSYMBOL *ModReplaceL2Ssr(tagSYMBOL *, tagSYMBOL *, int);
 unsigned SSSetIsWpaNoRestrict(tagSYMBOL *, unsigned);
@@ -50,10 +50,10 @@ int ModRevertReplacedSymbol(tagSYMBOL *sym)
             }
             if ((r->typeInfo & 0x400) && !(r->typeInfo & 0x800)) {
                 ModDeleteSsrInNameSymtab(sym);
-                tagMOD *saved = tls_850;
-                tls_850 = r->module;
+                tagMOD *saved = tlsContext.module;
+                tlsContext.module = r->module;
                 add_import(r);
-                tls_850 = saved;
+                tlsContext.module = saved;
                 ModAddSsrInNameSymtab(r, ModHashName(r->name));
             } else
                 ModReplaceSsrInNameSymtab(sym, r);

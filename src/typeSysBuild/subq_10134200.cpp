@@ -1,5 +1,6 @@
 // build: ltcg
 // TypeSystem::Builder::CreateVftable: makes the vftable of a rich type, or reuses one.
+#include "context.h"
 namespace TypeSystem { struct Vftable; }
 struct tagRICHTYPE {
     char field_0[0x20];
@@ -22,12 +23,6 @@ unsigned long SSSetKey(tagSYMBOL *, unsigned long);
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
-struct ThreadState {
-    char field_0[0x850];
-    tagMOD *module;
-    void *symtab;
-};
-__declspec(thread) ThreadState tls_0;
 
 char *getmem(unsigned pool, unsigned size);
 template<int Pool, class T> class UTCPoolAllocator;
@@ -159,18 +154,18 @@ void Builder::CreateVftable(tagRICHTYPE *derivedType, Vftable *derived, unsigned
     tagRICHTYPE *owner = it.ptr->value.second;
     tagSYMBOL *symbol = GetSymbol(record->names);
     if (!symbol) {
-        tagMOD *module = tls_0.module;
+        tagMOD *module = tlsContext.module;
         if (!module) {
             module = ModListHead.value;
             if (module)
-                tls_0.symtab = module->symtab;
-            tls_0.module = module;
+                tlsContext.moduleName = module->symtab;
+            tlsContext.module = module;
         }
         symbol = newsym(SSR_1, POOL_27);
         symbol->name = pstrdup(record->names, POOL_27);
         SSSetKey(symbol, newkey());
         MemoizeSymbolInHashTables(symbol);
-        tls_0.module = module;
+        tlsContext.module = module;
     }
     unsigned long offset = record->offsetInObjectLayout;
     Vftable *table = VftableAtOffset(owner, offset);

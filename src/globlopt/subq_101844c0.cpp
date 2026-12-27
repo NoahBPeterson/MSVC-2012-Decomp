@@ -1,5 +1,6 @@
 // LoptRemoveEmptyLoop: delete a loop whose body only steps induction variables toward a
 // region-constant bound (globlopt.obj). Adapted from the 2005 source.
+#include "context.h"
 class Tuple;
 struct tagSYM;
 struct tagGOPTLIST;
@@ -80,18 +81,6 @@ struct tagSYM {
 
 struct tagBV { void *head; };
 
-struct TlsState {
-    char field_0[0xdd8c];
-    tagBV *inductionVariable;  // 0xdd8c
-    char field_dd90[0xddfc - 0xdd90];
-    Tuple *finalCtl;           // 0xddfc
-    char field_de00[0xde50 - 0xde00];
-    unsigned char field_de50;  // 0xde50
-    char field_de51[0x1073c - 0xde51];
-    int profile;               // 0x1073c
-};
-extern __declspec(thread) TlsState tls_0;
-
 unsigned char LoptIsLoopLiveOut(Tuple *t);
 unsigned char LoptIsInductionVariable(Tuple *t);
 unsigned char LoptIsRegionConstant(Tuple *t);
@@ -114,7 +103,7 @@ static __forceinline int KindMask(Tuple *t)
 // The assignment that carries the variable's last value out of the loop, or none.
 static __forceinline Tuple *FinalValue()
 {
-    TlsState *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state->finalCtl;
 }
@@ -170,7 +159,7 @@ unsigned char LoptRemoveEmptyLoop(tagLOOP *loop, tagFUNC *func)
     Tuple *src;
     Tuple *br;
 
-    if (!tls_0.inductionVariable->head)
+    if (!tlsContext.tls_dd8c->head)
         return 0;
     bool empty = false;
     tagBLOCK *b = loop->head;
@@ -201,10 +190,10 @@ unsigned char LoptRemoveEmptyLoop(tagLOOP *loop, tagFUNC *func)
     Tuple::Remove(GoptGetDef(sym), 0);
     Tuple::Remove(t, 0);
     Tuple *branch = br;
-    if (tls_0.profile)
+    if (tlsContext.profileMode)
         PogoTupCondToUncondBranch(branch, 0);
     Tuple::RemoveBranch(branch);
-    tls_0.field_de50 = 1;
+    tlsContext.rebuildGraph = 1;
     b = tail->next;
     for (Tuple *n = b->first->next; n != b->end; n = n->next)
         if (n->field_24b[1] == 1 && n->dst->sym == sym)

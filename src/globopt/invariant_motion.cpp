@@ -3,6 +3,7 @@
 
 // build: ltcg
 #include "accessors.h"
+#include "context.h"
 
 class Tuple;
 struct tagBV;
@@ -91,25 +92,6 @@ struct tagINTR_INFO {
 extern const tagINTR_INFO Intrin_attrs[];
 extern const unsigned __int64 BIT_masks[];
 
-struct ThreadState {
-    char field_0[0xde08];
-    tagBV *available;                               // 0xde08: values that are available
-    char field_de0c[0xde18 - 0xde0c];
-    tagBV *field_de18;                              // 0xde18
-    tagBV *field_de1c;                              // 0xde1c
-    char field_de20[8];
-    tagBV *invariant;                               // 0xde28: symbols invariant in the loop
-    tagBV *field_de2c;                              // 0xde2c
-    tagBV *safe;                                    // 0xde30: symbols safe to compute where the block dominates the exits
-    char field_de34[4];
-    tagBV *field_de38;                              // 0xde38
-    char field_de3c[0xde54 - 0xde3c];
-    Tuple *landingPad;                              // 0xde54: the insertion point in the landing pad
-    char field_de58[0x1073c - 0xde58];
-    int probeKind;                                  // 0x1073c
-};
-__declspec(thread) ThreadState tls_0;
-
 CHECKED_READ(kind)
 CHECKED_READ(sym)
 CHECKED_READ(definition)
@@ -163,7 +145,7 @@ static __forceinline void HoistDefinitions(Tuple *t)
     for (Tuple *s = t->src; s; s = s->next) {
         if (IsSymRef(s) && Read_definition(Read_sym(s))) {
             Tuple::Unlink(Read_definition(Read_sym(s)));
-            Tuple::InsertBefore(tls_0.landingPad, Read_definition(Read_sym(s)));
+            Tuple::InsertBefore(tlsContext.initializerPlace, Read_definition(Read_sym(s)));
         }
     }
 }
@@ -206,17 +188,17 @@ Tuple *__fastcall GoptInvariantCodeMotion(Tuple *t, tagLOOP *loop, unsigned char
         if (IsSymRef(dst) && dst->sym->definition)
             return t;
         sym = t->resultSym;
-        if (!IsSymRef(dst) || GoptEquivClassIsLive(dst->sym, tls_0.field_de18, tls_0.field_de38))
+        if (!IsSymRef(dst) || GoptEquivClassIsLive(dst->sym, tlsContext.tls_de18, tlsContext.tls_de38))
             return t;
     }
 
     unsigned long number = sym->number;
-    if (!SbvTest(tls_0.available, number))
+    if (!SbvTest(tlsContext.available, number))
         return t;
 
-    if (!(dominates && SbvTestBit(tls_0.safe, number))
-        && !SbvTestBit(tls_0.invariant, number)
-        && !(tls_0.field_de2c && SbvTestBit(tls_0.field_de2c, number)))
+    if (!(dominates && SbvTestBit(tlsContext.tls_de30, number))
+        && !SbvTestBit(tlsContext.headerSet, number)
+        && !(tlsContext.exitSet && SbvTestBit(tlsContext.exitSet, number)))
         return t;
 
     if (Tuple::QuerySideEffectHelper(t, 1))
@@ -226,7 +208,7 @@ Tuple *__fastcall GoptInvariantCodeMotion(Tuple *t, tagLOOP *loop, unsigned char
         unsigned short op = t->intrinNum;
         if (((Intrin_attrs[op].flags & 0x40) || MscCanCSEIntrin(op, t))
             && MscWantToCSEIntrin(t)
-            && tls_0.probeKind == 1) {
+            && tlsContext.profileMode == 1) {
             if (PogoMdIntrinIsCall(op) || CgiIntrinProducesFlow(op))
                 return t;
         }
@@ -259,7 +241,7 @@ Tuple *__fastcall GoptInvariantCodeMotion(Tuple *t, tagLOOP *loop, unsigned char
             } else if (s->kind == 6) {
                 // A load through a pointer that may be skipped must not use a base defined inside the loop.
                 Tuple *address = s->src;
-                if (address && !dominates && !SbvTestBit(tls_0.invariant, number)) {
+                if (address && !dominates && !SbvTestBit(tlsContext.headerSet, number)) {
                     unsigned long base = address->sym->number;
                     tagBLOCK *b = loop->first;
                     for (tagBLOCK *end = loop->last->next; b != end; b = b->next) {
@@ -283,18 +265,18 @@ Tuple *__fastcall GoptInvariantCodeMotion(Tuple *t, tagLOOP *loop, unsigned char
     else if (t->kind == 0x10)
         HoistDefinitions(t);
 
-    Tuple::InsertBefore(tls_0.landingPad, t);
+    Tuple::InsertBefore(tlsContext.initializerPlace, t);
     GoptGenSym(sym);
     SbvSetBit(loop->first->hoisted, number);
-    SbvSetBit(tls_0.invariant, number);
-    SbvSetBit(tls_0.field_de1c, number);
+    SbvSetBit(tlsContext.headerSet, number);
+    SbvSetBit(tlsContext.tls_de1c, number);
 
     if (t->opcode == OP_ASSIGN) {
         if (IsSymRef(dst) && dst->sym->value) {
             unsigned long dstNumber = t->dst->sym->number;
             SbvSetBit(loop->first->hoisted, dstNumber);
-            SbvSetBit(tls_0.invariant, dstNumber);
-            SbvSetBit(tls_0.field_de1c, dstNumber);
+            SbvSetBit(tlsContext.headerSet, dstNumber);
+            SbvSetBit(tlsContext.tls_de1c, dstNumber);
         }
     } else {
         t->line = 0;

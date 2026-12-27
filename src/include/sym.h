@@ -35,7 +35,6 @@ struct tagSYMWALKDATA {
     tagSYM *field_0;                                // the slot the walk visits
 };
 
-extern __declspec(thread) int tls_f5d8;
 
 unsigned char __fastcall SbvTestBit(tagBV *bv, unsigned long bit);
 tagSYM *__fastcall SymMakeEquiv(tagSYM *a, tagSYM *b, TupleType type, unsigned long, long);

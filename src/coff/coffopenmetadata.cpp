@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // Opens the IL map of the module and the metadata scope it holds.
+#include "context.h"
 struct tagFILEMAPLIST;
 struct tagOBJMAPLIST;
 struct tagCILMETASCOPE { int field_0; };
@@ -8,7 +9,7 @@ struct tagILMAP {
     char *data;
     unsigned size;
 };
-struct tagMODULE {
+struct tagMOD {
     char field_0[0x254];
     tagFILEMAPLIST *files;
     tagOBJMAPLIST *objs;
@@ -17,11 +18,6 @@ struct tagMODULE {
     char field_2a4[0x50];
     tagCILMETASCOPE scope;
 };
-struct ThreadState {
-    char field_0[0x850];
-    tagMODULE *module;          // 0x850
-};
-extern __declspec(thread) ThreadState tls_0;
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
@@ -34,13 +30,13 @@ void IMetaOpenScope(tagCILMETASCOPE *, char *, unsigned);
 // The IL map of the current module.
 static __forceinline tagILMAP *ILMap()
 {
-    return ModGetILMap(&tls_0.module->ilmap, tls_0.module->files, tls_0.module->objs, 5);
+    return ModGetILMap(&tlsContext.module->ilmap, tlsContext.module->files, tlsContext.module->objs, 5);
 }
 // Opens the metadata scope of the module on the data of its IL map.
 static __forceinline void OpenScope(tagFILEMAPLIST *files, tagOBJMAPLIST *objs)
 {
-    IMetaOpenScope(&tls_0.module->scope, ModGetILMap(&tls_0.module->ilmap, files, objs, 5)->data,
-                   ModGetILMap(&tls_0.module->ilmap, files, objs, 5)->size);
+    IMetaOpenScope(&tlsContext.module->scope, ModGetILMap(&tlsContext.module->ilmap, files, objs, 5)->data,
+                   ModGetILMap(&tlsContext.module->ilmap, files, objs, 5)->size);
 }
 // @ 0x1013de10 forced frame align on
 void CoffOpenMetaData()
@@ -50,7 +46,7 @@ void CoffOpenMetaData()
         ilmap_open(base, L"md", ILMap());
     }
     IMetaInit();
-    OpenScope(tls_0.module->files, tls_0.module->objs);
+    OpenScope(tlsContext.module->files, tlsContext.module->objs);
     if (!Ltcg.value)
         ilmap_close(ILMap());
 }

@@ -1,4 +1,5 @@
 // Reads how a partly inlined function was split and rebuilds the list of entries to the rest.
+#include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -117,8 +118,6 @@ struct tagBLOCKLIST {
     int weight;
 };
 enum POGOCALLPROBETYPES { CALLPROBE_0 };
-struct TLSSTATE { char field_0[0xdc48]; unsigned long blocks; };
-extern __declspec(thread) TLSSTATE tls_8;
 struct ProbeSite {
     char field_0[0x14];
     unsigned long id;
@@ -145,9 +144,9 @@ void PtInlDoRemainderClosure(tagFUNC *, tagBLOCKLIST *);
 int PogoInlineDecodeInlineeShape(tagFUNC *func, tagPROBEINFO *probe, tagBLOCKLIST **out, unsigned long *count)
 {
     tagSYMBOL *sym = func->sym;
-    TLSSTATE *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    tagBV *seen = FbvCreate((tagMEMPOOL)9, state->blocks);
+    tagBV *seen = FbvCreate((tagMEMPOOL)9, ((unsigned long &)state->blockCount));
     tagBLOCKLIST *list = 0;
     Tuple *t = func->blocks->first->first;
     *count = 0;

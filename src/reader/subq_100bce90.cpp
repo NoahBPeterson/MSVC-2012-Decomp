@@ -1,5 +1,6 @@
 // build: ltcg
 // RdrReturn (reader.obj): makes the return instruction for the value on top of the reader's stack.
+#include "context.h"
 #pragma pack(push, 1)
 struct tagSYMBOL {
     char field_0[0x20];
@@ -97,25 +98,7 @@ struct tagNODE {
     int field_14[7];
     unsigned char align;                                // 0x30
 };
-struct ReaderState {                                    // names count from the start of the thread's block
-    char field_8[0x7fc - 8];
-    Tuple *freeReturnTuples;                            // 0x7fc
-    char field_800[0xdcbc - 0x800];
-    unsigned short line;                                // 0xdcbc
-    char field_dcbe[0xdd0c - 0xdcbe];
-    int returnType;                                     // 0xdd0c
-    char field_dd10[0xdd30 - 0xdd10];
-    int inlining;                                       // 0xdd30
-    char field_dd34[0x108c4 - 0xdd34];
-    unsigned size;                                      // 0x108c4, of the value on top of the stack
-    char field_108c8[0x123f4 - 0x108c8];
-    int managed;                                        // 0x123f4
-};
-struct ThreadState {
-    char field_0[8];
-    ReaderState state;
-};
-__declspec(thread) ThreadState tls_0;
+
 extern TupleType g_103ea4cc;                            // no type
 extern TupleType g_103ea4bc;                            // the type of an int constant
 extern TupleType g_103ea4b0;                            // the type of an address
@@ -161,9 +144,9 @@ __declspec(noinline) void Tuple::InsertListAfter(Tuple *where, Tuple *list, Tupl
 
 template<int Use> static __forceinline Tuple *MakeReturn(unsigned long op, TupleType type, Tuple *src, Tuple::Insert insert, Tuple *where)
 {
-    Tuple *p = tls_0.state.freeReturnTuples;
+    Tuple *p = tlsContext.freeTuples[0x40];
     if (p) {
-        tls_0.state.freeReturnTuples = p->next;
+        tlsContext.freeTuples[0x40] = p->next;
         memset(p, 0, sizeof(ReturnTuple));
     } else {
         p = (Tuple *)getmem(MP_HEAP, sizeof(ReturnTuple));
@@ -181,7 +164,7 @@ template<int Use> static __forceinline Tuple *MakeReturn(unsigned long op, Tuple
     Tuple::AppendSrcInstrMemRefRegs(t);
     if (insert)
         insert(where, t);
-    t->line = tls_0.state.line;
+    t->line = ((unsigned short &)tlsContext.line);
     return t;
 }
 // The real one is in tuple/control_makers.cpp: the link sees that it does not read its third argument.
@@ -197,9 +180,9 @@ unsigned SetTypeAndInsert(Tuple *where, Tuple *list, Tuple *tail, TyBaseType bas
     return TupleType(base, size).bits;
 }
 
-static __forceinline ReaderState *State()
+static __forceinline CContext *State()
 {
-    ReaderState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -217,7 +200,7 @@ static __forceinline int HasStructParam(tagSYMBOL *symbol)
     return MscHasStructParam(attributes, p2type(base, size, 0, 0), size);
 }
 
-// @ 0x100bce90 forced 0,6,7,8,10,11,12,13,14,15,27,28,29,1,2,3,4,9,16,18,22,23,26/5,19,20,21,24,25,17; frame align pad; corder tv821 < _value$2881; corder _stack$1$3455 < _leaf$1$3460; slot $T3482 -24; reg _state$1 eax; reg __tls_index$1 eax; reg __tls_array$1 ecx; reg t821#4 ecx; order 0 15 < 16 < 8 < 10; order 22 22 < 19
+// @ 0x100bce90 forced 0,6,7,8,10,11,12,13,14,15,27,28,29,1,2,3,4,9,16,18,22,23,26/5,19,20,21,24,25,17; frame align pad; corder tv821 < _value$3957; corder _stack$1$4664 < _leaf$1$4660; slot $T4682 -24; reg _state$1 eax; reg __tls_index$1 eax; reg __tls_array$1 ecx; reg t821#4 ecx; order 0 15 < 16 < 8 < 10; order 22 22 < 19
 void RdrReturn(tagFUNC *func, tagTUPSTACK **pstack, tagNODE *node)
 {
     tagTUPSTACK *stack = *pstack;
@@ -260,13 +243,13 @@ void RdrReturn(tagFUNC *func, tagTUPSTACK **pstack, tagNODE *node)
             RdrMemcpy(&top, node);
             RdrTopStackDst(stack = top, 0, g_103ea4cc);
         }
-        tls_0.state.size = node->size;
-        if (tls_0.state.size >= 0x1000 && tls_0.state.managed)
-            tls_0.state.size = 0;
+        ((unsigned &)tlsContext.tls_108c4) = node->size;
+        if (((unsigned &)tlsContext.tls_108c4) >= 0x1000 && tlsContext.managed)
+            tlsContext.tls_108c4 = 0;
         value = Tuple::Copy(leaf, MP_HEAP);
         stack->tail = Tuple::MakeReturn(0x528, address, 0, value, Tuple::InsertListAfter, stack->tail);
     }
-    if (!tls_0.state.inlining)
-        tls_0.state.returnType = 0;
+    if (!tlsContext.compilingInlinee)
+        tlsContext.defaultInt = 0;
     *pstack = stack;
 }

@@ -3,6 +3,7 @@
 #define _HAS_EXCEPTIONS 0
 #include "pool.h"
 #include <set>
+#include "context.h"
 
 struct tagSYMBOL;
 
@@ -37,16 +38,6 @@ struct tagFUNC {
     unsigned flags_e4;                           // 0xe4
 };
 
-// The thread's data from offset 8 on.
-struct ThreadState {
-    char field_0[0xdbd4 - 8];
-    tagLOCBLK *block;                            // 0xdbd4: the block being written
-    char field_dbd8[0xf4];
-    tagFUNC *function;                           // 0xdccc: the function being compiled
-    char field_dcd0[0x24];
-    int globalOpt;                               // 0xdcf4
-};
-extern __declspec(thread) ThreadState tls_8;
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
@@ -62,9 +53,9 @@ int LexicalBlockFindBinaryLocationByFunction(tagLOCBLK *block, tagSYMBOL *functi
 // Read this way the block is loaded again at each of these places, as in the original (docs/codegen.md, *Reading fields*).
 static __forceinline tagLOCBLK *CurrentBlock()
 {
-    ThreadState &state = tls_8;
+    CContext &state = tlsContext;
     __assume(&state != 0);
-    return state.block;
+    return state.lineBase;
 }
 
 namespace DebugInfoClasses {
@@ -83,7 +74,7 @@ int DebugSSymbols::db_locals(tagSYMBOL *function, int count)
 {
     if (!CurrentBlock())
         return count;
-    int whole = tls_8.globalOpt && !FWvmSafe.value;
+    int whole = tlsContext.optimizing && !FWvmSafe.value;
     int outer = CurrentBlock()->level;
     // A guarded do-while, because the two tests differ in the original: the first shares the read of `outer`, the last one
     // reads the variable itself. A plain while gave the same kind of read for both.
@@ -93,37 +84,37 @@ int DebugSSymbols::db_locals(tagSYMBOL *function, int count)
         unsigned long start, end;
         int opened;
         if (whole || LexicalBlockFindBinaryLocationByFunction(CurrentBlock(), function, &start, &end)) {
-            if (tls_8.block->locals && tls_8.block->level > 2 && !whole) {
+            if (tlsContext.lineBase->locals && tlsContext.lineBase->level > 2 && !whole) {
                 opened = 1;
                 db_blockstart(function, start, end - start);
-            } else if (!tls_8.block->code) {
+            } else if (!tlsContext.lineBase->code) {
                 opened = 0;
             } else {
-                tls_8.block = tls_8.block->next;
+                tlsContext.lineBase = tlsContext.lineBase->next;
                 continue;
             }
-        } else if (CurrentBlock()->locals && (tls_8.function->flags_e4 & 0x80000)
-                   && Contains(tls_8.function->regions->parentBlocks, tls_8.block)) {
+        } else if (CurrentBlock()->locals && (tlsContext.func->flags_e4 & 0x80000)
+                   && Contains(tlsContext.func->regions->parentBlocks, tlsContext.lineBase)) {
             opened = 0;
         } else {
-            tls_8.block = tls_8.block->next;
+            tlsContext.lineBase = tlsContext.lineBase->next;
             continue;
         }
-        int level = tls_8.block->level;
-        for (LocalSymbol *local = tls_8.block->locals; local; local = local->next) {
-            if (count >= 500 && (tls_8.function->flags_e4 & 0x80000))
+        int level = tlsContext.lineBase->level;
+        for (LocalSymbol *local = tlsContext.lineBase->locals; local; local = local->next) {
+            if (count >= 500 && (tlsContext.func->flags_e4 & 0x80000))
                 break;
             ++count;
             bool outermost = level == 1;
             __assume(outermost <= 1);            // a guess: it keeps the flag a byte in a slot, where c2 else widens it in eax
             db_symbol(local->symbol, outermost);
         }
-        tls_8.block = tls_8.block->next;
-        if (tls_8.block && level < tls_8.block->level)
+        tlsContext.lineBase = tlsContext.lineBase->next;
+        if (tlsContext.lineBase && level < tlsContext.lineBase->level)
             count = db_locals(function, count);
         if (opened)
             db_blockend();
-    } while (tls_8.block);
+    } while (tlsContext.lineBase);
     return count;
 }
 }

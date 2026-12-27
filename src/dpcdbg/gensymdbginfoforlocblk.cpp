@@ -1,6 +1,7 @@
 // Writes the debug records of the symbols of a lexical block.
 #include <map>
 #include "pool.h"
+#include "context.h"
 struct tagSYMBOL { char field_0[4]; unsigned char *name; char field_8[0x2c]; unsigned char storage; };
 struct tagSYM { int field_0; tagSYMBOL *symbol; unsigned char kind; };
 struct SymLink { SymLink *next; tagSYMBOL *sym; };
@@ -16,7 +17,6 @@ typedef std::map<unsigned, long, std::less<unsigned>,
                  UTCPoolAllocator<8, std::pair<unsigned, long> > > SymMap;
 typedef SymMap::const_iterator SymIterator;
 template <> bool SymIterator::operator!=(const SymIterator &) const;
-extern __declspec(thread) SymMap *tls_11590;
 namespace DebugInfoClasses {
 struct DPCDebugSSymbols { void db_typedef(tagSYMBOL *, unsigned long); };
 class CDPCDbgInfoGenerator {
@@ -45,7 +45,7 @@ void CDPCDbgInfoGenerator::GenSymDbgInfoForLocBlk(tagLOCBLK *blk)
         bool mapped = false;
         if (bs)
             sym = bs->symbol;
-        else if (SymMap *map = tls_11590) {
+        else if (SymMap *map = ((SymMap *&)tlsContext.substitutes)) {
             SymMap::iterator it = map->find(key);
             if (it != map->end() && ((tagSYM *)it->second)->kind != 0x10) {
                 bs = (tagSYM *)it->second;

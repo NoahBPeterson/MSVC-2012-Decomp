@@ -2,6 +2,7 @@
 // PtInlFinishInlinee (ptinl.obj): partial inlining, the part that stays a function. It makes a new entry for each place
 // where the inlined part leaves off, with the call that continues there, and deletes the blocks that nothing keeps.
 #include "tuple.h"
+#include "context.h"
 
 enum tagMEMPOOL { POOL_9 = 9 };
 enum { KIND_ENTRY = 0x17 };         // the kind of a function's entry instruction
@@ -67,13 +68,6 @@ void PtInlClearFuncAttribs(tagFUNC *f);
 void PtInlDeleteBlock(tagFUNC *f, tagBLOCK *block, Tuple **pending, int);
 void PtInlKeepBlock(tagFUNC *f, tagBLOCK *block, Tuple *pending, tagBV *, tagBV *);
 
-// The thread's compiler state, as far as it is used here.
-struct ThreadState {
-    char field_0[0x1073c];
-    int profileMode;                // 0x1073c: 0 none, 2 a profile is used
-};
-__declspec(thread) ThreadState tls_0;
-
 static __forceinline void SetPool(tagBV *set, unsigned char pool) { set->pool = pool; }
 
 // A stand-in: the real one is in ptinlcodemotion.cpp. The link has to see that it does not keep the addresses it gets,
@@ -93,7 +87,7 @@ void PtInlFinishInlinee(tagFUNC *f, tagBLOCKLIST *list, unsigned long count, Tup
     tagBLOCKLIST *entry;
     {
         tagBLOCKLIST *entries = list;
-        if (tls_0.profileMode == 0)
+        if (tlsContext.profileMode == 0)
             PtInlCodeMotion(f, &entries, &count);
         entry = entries;
     }
@@ -112,7 +106,7 @@ void PtInlFinishInlinee(tagFUNC *f, tagBLOCKLIST *list, unsigned long count, Tup
     }
     {
         tagBLOCKLIST *decoded;
-        if (tls_0.profileMode == 2) {
+        if (tlsContext.profileMode == 2) {
             LgFreeReachInfoGraph(f->graph);
             PtInlClrAllInlineeBlocks(f->graph);
             PtInlClrAllRemainderBlocks(f->graph);
@@ -124,7 +118,7 @@ void PtInlFinishInlinee(tagFUNC *f, tagBLOCKLIST *list, unsigned long count, Tup
         }
         int index = 0;
         for (; entry; entry = entry->next, index++) {
-            if (tls_0.profileMode == 2) {
+            if (tlsContext.profileMode == 2) {
                 if (decoded == 0)
                     break;
                 if (PtInlFindInRealEntryList(entry, &decoded) == 0)

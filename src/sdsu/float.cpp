@@ -1,6 +1,7 @@
 // Float (base type 5) detection over the expression tree.
 #include "fleet/tuple_s084.h"
 #include "accessors.h"
+#include "context.h"
 CHECKED_READ(kind)
 CHECKED_READ(line)
 CHECKED_READ(next)
@@ -44,14 +45,6 @@ struct tagFUNC {
 };
 
 Tuple *__fastcall SduMoveExpr(Tuple *instr);
-// The thread's state: the line being processed.
-struct ThreadState {
-    char pad_0[0xdcb0];
-    int absLine;                        // 0xdcb0: the absolute line
-    char pad_dcb4[8];
-    int line;                           // 0xdcbc: the line of the tuple being processed
-};
-extern __declspec(thread) ThreadState tls_0;
 
 // The mask in a local, returned by value, keeps the full-width `and` of the original.
 static __forceinline int KindMask(unsigned char kind)
@@ -77,9 +70,9 @@ void __fastcall SduUnnestTrees(tagFUNC *func)
     int inTree = 0;
     for (Tuple *t = func->entry->body->first; t; t = t->next) {
         if (t->flags & TUPLE_IS_INSTR) {
-            tls_0.line = Read_line(t);
+            tlsContext.line = Read_line(t);
             if (Read_line(t))
-                tls_0.absLine = Read_line(t) + func->lineBase;
+                tlsContext.sourceLine = Read_line(t) + func->lineBase;
             for (Tuple *s = t->src; s; s = s->next) {
                 if (IS_TREE_LEAF(s))
                     --depth;
@@ -109,5 +102,5 @@ void __fastcall SduUnnestTrees(tagFUNC *func)
             }
         }
     }
-    tls_0.line = 0;
+    tlsContext.line = 0;
 }

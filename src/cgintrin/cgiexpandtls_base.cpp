@@ -1,4 +1,5 @@
 // Expands the thread's TLS base into a load from fs:[0x58], marked as not to be moved unless fibers are generated.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -36,11 +37,6 @@ public:
     static void InsertBefore(Tuple *, Tuple *);
     static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
 };
-struct TLSSTATE {
-    char field_0[0xdca0];
-    TupleType pointerType;
-};
-extern __declspec(thread) TLSSTATE tls_0;
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> GenFiber;
@@ -50,10 +46,10 @@ Tuple *CgiExpandTLS_Base(Tuple *t)
     Tuple *dst = t->dst;
     if (!dst)
         return t->next;
-    Tuple *base = Tuple::MakeIndir(0x504, tls_0.pointerType, 0, 0x58, 0, 0, 2, 0xff);
+    Tuple *base = Tuple::MakeIndir(0x504, ((TupleType &)tlsContext.pointerType), 0, 0x58, 0, 0, 2, 0xff);
     unsigned flags = (unsigned)base->block & ~0x400 | 0x1800;
     *(unsigned *)&base->block = flags;
     if (!GenFiber.value)
         *(unsigned *)&base->block = flags | 0x200;
-    return Tuple::MakeUnary(0x13b, tls_0.pointerType, dst, base, Tuple::InsertBefore, t);
+    return Tuple::MakeUnary(0x13b, ((TupleType &)tlsContext.pointerType), dst, base, Tuple::InsertBefore, t);
 }

@@ -1,6 +1,7 @@
 // build: ltcg
 // A singleton can fold only when its definition and use lists permit replacing the register.
 #include "tuple.h"
+#include "context.h"
 struct tagBV;
 struct tagNCOLTUPNUMLIST {
     tagNCOLTUPNUMLIST *next;
@@ -25,19 +26,11 @@ struct tagNCOLLIFETIME {
     char pad_34[0x18];
     unsigned flags;
 };
-struct AllocatorTls {
-    char pad_0[0xf64c];
-    Tuple **instructions;
-};
-struct ThreadBlock {
-    char pad_0[8];
-    AllocatorTls state;
-};
-__declspec(thread) ThreadBlock tls_0;
+
 // The original reaches one read through a pointer to the state; the others name the variable.
-static __forceinline AllocatorTls *State()
+static __forceinline CContext *State()
 {
-    AllocatorTls *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -93,11 +86,11 @@ int NColIsFoldableSingleton(tagNCOLREGION *region, tagNCOLLIFETIME *life)
     if (def && def->next)
         return 0;
     if ((life->flags & 0x80) && def) {
-        Tuple *t = tls_0.state.instructions[def->position];
+        Tuple *t = tlsContext.tuples[def->position];
         if (region->uses && !region->uses->next &&
             !(MscIsTupCopy(t, 0) && t->dst->kind == KIND_REG &&
               (t->src->kind == 2 || t->src->kind == 6) && !t->dst->next) &&
-            t != tls_0.state.instructions[region->uses->position])
+            t != tlsContext.tuples[region->uses->position])
             return 0;
     }
     tagNCOLTUPNUMLIST *use = region->uses;
@@ -105,7 +98,7 @@ int NColIsFoldableSingleton(tagNCOLREGION *region, tagNCOLLIFETIME *life)
         use = use->next;
         if (use->next)
             return 0;
-        Tuple *t = State()->instructions[use->position];
+        Tuple *t = State()->tuples[use->position];
         if (!MscIsTupCopy(t, 0) || KindOf(t->src) != KIND_REG ||
             (t->dst->kind != 2 && t->dst->kind != 6) || Tuple::CmpLeafs(t->dst, life->mem))
             return 0;

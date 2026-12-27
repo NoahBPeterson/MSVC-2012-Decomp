@@ -1,6 +1,7 @@
 // Functions of wpautl.obj, gz.obj and emit.obj brought together in one file.
 // build: ltcg
 #include "tuple.h"
+#include "context.h"
 
 // The symbol layout these functions read: the symbol's name string at +4, a
 // type word at +0x20, its kind at +0x34, the storage attributes at +0x3b,
@@ -70,19 +71,6 @@ struct BeSymMap {
     BeSymEntry *buckets[0x400];
 };
 
-// The thread block, at the offsets the original reaches: the front-end symbol
-// map at 0x858, the function being compiled at 0xdccc, and at 0xe0ec the local
-// whose address was taken.
-struct ThreadBlock {
-    char field_0[0x858];
-    BeSymMap symmap;            // 0x858
-    char field_1858[0xdccc - 0x1858];
-    tagFUNC *func;              // 0xdccc
-    char field_dcd0[0xe0ec - 0xdcd0];
-    tagSYMBOL *addrTakenSym;    // 0xe0ec
-};
-__declspec(thread) ThreadBlock tls_0;
-
 extern const unsigned long SymExtractOpcode[];
 extern tagSYMTAB Symtab0;
 
@@ -98,7 +86,7 @@ RTCFRAMEDESC *RtcFindOrCreateSymDesc(tagSYMBOL *sym);
 // argument, alone.
 __declspec(noinline) tagSYM *SSGetBESym(tagSYMBOL *sym)
 {
-    BeSymMap *map = &tls_0.symmap;
+    BeSymMap *map = &(*(BeSymMap *)tlsContext.symbolMap);
     __assume(map != 0);
     BeSymEntry *entry = map->buckets[sym->hash & 0x3ff];
     while (entry && entry->sym != sym)
@@ -116,16 +104,15 @@ Tuple *Tuple::FindNext(Tuple *t, unsigned char kind)
     return t;
 }
 
-
 // Maps a symbol's section type to the segment type number, by the segment's
 // name, for the code and unknown sections.
 // @ 0x10047ed0 forced 0,1,2,5,8,9,13,14,10,3,4/11,6,7,12
 void RtcReallocateLocal(tagSYMBOL *sym)
 {
-    if (sym != tls_0.addrTakenSym) {
+    if (sym != ((tagSYMBOL *&)tlsContext.tls_e0e8[1])) {
         if (!sym->name)
             return;
-        if ((tls_0.func->field_5c & 1) && sym->kind == 1 && (sym->field_42 & 0x80))
+        if ((tlsContext.func->field_5c & 1) && sym->kind == 1 && (sym->field_42 & 0x80))
             return;
         if (!SSGetBESym(sym)) {
             if (!(sym->field_20 & 0x2000) && (sym->attributes & 0x1f) != 6)

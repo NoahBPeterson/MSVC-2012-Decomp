@@ -2,6 +2,7 @@
 // 2005 skeleton: MSVC-2005-Decomp/c2/misc.c, MscGSReplaceVulnerableAppearances (10b9bed0).
 
 #include "accessors.h"
+#include "context.h"
 struct tagSYMBOL;
 struct tagFUNC;
 
@@ -66,8 +67,8 @@ struct tagSYMBOL {
     unsigned char flags_20;
 };
 
-struct SymEntry {
-    SymEntry *next;                                 // 0
+struct SYMBOLNODE {
+    SYMBOLNODE *next;                                 // 0
     tagSYMBOL *symbol;                              // 4
     tagSYM *backend;                                // 8
 };
@@ -88,7 +89,6 @@ static __forceinline Tuple *SrcOf(Tuple *t)
 }
 
 CHECKED_READ(field_38)
-extern __declspec(thread) char tls_8[];
 extern const unsigned long SymExtractOpcode[];
 tagSYM *__fastcall SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);
 
@@ -121,9 +121,9 @@ void __fastcall GSReplaceVulnerableAppearances(tagFUNC *, Tuple *, Tuple *t)
                         cur->sym = eq;
                     tagSYMBOL *ssr = base->field_4;
                     if (ssr->flags_20 & 8) {
-                        char *state = tls_8;
+                        CContext *state = &tlsContext;
                         __assume(state != 0);
-                        SymEntry *e = *(SymEntry **)(state + 0x10728);   // tls_10730
+                        SYMBOLNODE *e = state->addressed;   // tls_10730
                         while (e && e->symbol != ssr)
                             e = e->next;
                         if (e && cur->kind != 3) {

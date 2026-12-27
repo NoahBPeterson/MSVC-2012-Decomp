@@ -1,5 +1,6 @@
 // Allocates stack space for everything a function's instructions use.
 #include "accessors.h"
+#include "context.h"
 CHECKED_READ(line)
 static __forceinline bool IsKind(unsigned char kind, int wanted) { return kind == wanted; }
 #include "tuple.h"
@@ -22,11 +23,7 @@ struct tagFUNC {
     char field_4c[0x98];
     unsigned flags;
 };
-extern __declspec(thread) unsigned tls_dcb0;
-extern __declspec(thread) unsigned tls_dcbc;
-extern __declspec(thread) int tls_1073c;
 struct ProfileState { tagSYM *profileSym; };
-extern __declspec(thread) ProfileState tls_107e8;
 CHECKED_READ(profileSym)
 
 class StackPack {
@@ -49,9 +46,9 @@ static __forceinline bool isProfileBranch(Tuple *t)
 void StackPack::StkAllocateLocals(tagFUNC *func, int allocate)
 {
     for (Tuple *t = func->graph->first->marker; t; t = t->next) {
-        tls_dcbc = t->line;
+        ((unsigned &)tlsContext.line) = t->line;
         if (Read_line(t))
-            tls_dcb0 = Read_line(t) + func->lineBase;
+            ((unsigned &)tlsContext.sourceLine) = Read_line(t) + func->lineBase;
         if (t->flags & TUPLE_IS_INSTR) {
             StkAllocateInstrLocals(t, allocate);
             if (t->opcode == 0x57e) {
@@ -59,7 +56,7 @@ void StackPack::StkAllocateLocals(tagFUNC *func, int allocate)
                 if (extra->symbol && allocate)
                     StkAllocateAutomatic(extra->symbol);
             }
-            if (tls_1073c == 1) {
+            if (tlsContext.profileMode == 1) {
                 ProfileOperands *ops;
                 tagSYM *a = 0, *b = 0;
                 if (IsKind(t->kind, 0x11) && isProfileBranch(t)) {
@@ -92,12 +89,12 @@ void StackPack::StkAllocateLocals(tagFUNC *func, int allocate)
                     StkAllocateInstrLocals(in, allocate);
     }
 
-    if (tls_1073c && Read_profileSym(&tls_107e8) && !(func->flags & 0x80000)) {
-        tagSYM *sym = Read_profileSym(&tls_107e8);
+    if (tlsContext.profileMode && Read_profileSym(&((ProfileState &)tlsContext.tls_107e8)) && !(func->flags & 0x80000)) {
+        tagSYM *sym = Read_profileSym(&((ProfileState &)tlsContext.tls_107e8));
         if (sym->kind == 3)
             StkAllocateTemp(sym);
         else if (allocate)
             StkAllocateAutomatic(sym->symbol);
     }
-    tls_dcbc = 0;
+    tlsContext.line = 0;
 }

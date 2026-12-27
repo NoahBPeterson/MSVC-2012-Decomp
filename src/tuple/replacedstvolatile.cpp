@@ -1,4 +1,5 @@
 // Replaces a destination operand and brings the volatile memory sets of the instruction up to date.
+#include "context.h"
 class Tuple;
 struct tagSYM { char field_0[12]; tagSYM *base; char field_10[16]; int number; long size, offset; };
 class BottomUpInformation {
@@ -46,11 +47,10 @@ public:
     static void AddVolatilePAS(Tuple *, int, Tuple *(__fastcall *)(Tuple *, unsigned));
     static void RemoveVolatilePASes(Tuple *, int);
 };
-extern __declspec(thread) int tls_ec38;
 // @ 0x101a2440 forced 0,1,2,3,5,8,10,4/6,7,9; frame align pad
 Tuple *Tuple::ReplaceDstVolatile(Tuple *t, Tuple *old, int, Tuple *dst, int)
 {
-    if (tls_ec38) {
+    if (((int &)tlsContext.aliasSym)) {
         int oldVolatile = HasVolatile(old);
         int newVolatile = HasVolatile(dst);
         ReplaceDst(t, old, dst);

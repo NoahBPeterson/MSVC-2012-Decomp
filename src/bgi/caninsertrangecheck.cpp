@@ -1,4 +1,5 @@
 // Whether a check of a buffer access against the size of the buffer can go before it.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -80,16 +81,14 @@ class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 struct tagFUNC;
-struct TLSSTATE { char field_0[0xdcec]; int enabled; };
-extern __declspec(thread) TLSSTATE tls_8;
 tagSYM *ItfSimplePasIndex(unsigned index);
 int CanInsertRangeCheckForSym(tagFUNC *func, tagSYM *sym, Tuple *t, Tuple *leaf, __int64 size);
 int CanInsertRangeCheckForFixupSym(tagFUNC *func, tagSYM *sym, Tuple *t, Tuple *leaf, __int64 size);
 static __forceinline int IsEnabled()
 {
-    TLSSTATE *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->enabled;
+    return state->optimizing;
 }
 // @ 0x101c5870 forced conv ?FindDefSymBBLimited@Tuple@@SIPAV1@PAV1@PAUtagSYM@@PAPAV1@H@Z dead=3; conv ?CanInsertRangeCheckForSym@@YIHPAUtagFUNC@@PAUtagSYM@@PAVTuple@@2_J@Z dead=0; conv ?CanInsertRangeCheckForFixupSym@@YIHPAUtagFUNC@@PAUtagSYM@@PAVTuple@@2_J@Z dead=0; reg _index$1 ecx; reg _def$1 edx; reg _address$1 edi; reg t272 edx
 int CanInsertRangeCheck(tagFUNC *func, Tuple *t, Tuple *leaf, __int64 size)

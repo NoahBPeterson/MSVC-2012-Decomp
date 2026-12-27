@@ -1,6 +1,7 @@
 // Structures shared by the global data-flow functions in globdf.obj.
 #pragma once
 #include "globopt.h"
+#include "context.h"
 
 struct tagBV {
     unsigned *bits;
@@ -19,8 +20,6 @@ void __fastcall SbvMinus(tagBV *a, tagBV *b);
 void __fastcall SbvFreeList(tagBV *bv);
 void __fastcall SbvCalcDataFlow(tagBV *a, tagBV *b, tagBV *c, tagBV *d,
                                 unsigned char *changed);
-
-extern __declspec(thread) unsigned char tls_0[0x13000];
 
 struct tagFUNC {
     char field_0[8];

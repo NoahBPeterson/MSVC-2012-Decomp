@@ -1,12 +1,7 @@
 // OpenMP lowering (omp.obj): a static loop schedule with chunks of one iteration. The runtime gives a thread its first
 // iteration, the distance to the next one and their number.
 #include "lowering_b241.h"
-
-struct ThreadState {
-    char field_0[0xdca0];
-    TupleType addressType;
-};
-extern __declspec(thread) ThreadState tls_0;
+#include "context.h"
 
 static __forceinline tagSYM *ScheduleTemp(int size)
 {
@@ -18,21 +13,21 @@ void OmpStaticScheduleChunkSizeOne(unsigned char cond, tagBLKNEST *nest, Tuple *
                                    Tuple *body, tagBLKNEST *inner, Tuple *end, tagSYM *index, tagSYM *initial,
                                    tagSYM *limit, tagSYM *increment, int size, int convert)
 {
-    tls_108c0 = 0;
+    tlsContext.tls_108c0 = 0;
     tagSYM *count = ScheduleTemp(size);
-    tagSYM *temps = tls_108c0;
+    tagSYM *temps = tlsContext.tls_108c0;
     tagSYM *lower = ScheduleTemp(size);
     tagSYM *stride = ScheduleTemp(size);
     temps->next = nest->first->locals;
-    SetLocals(nest->first, tls_108c0);
-    SetLocals(nest->last, tls_108c0);
+    SetLocals(nest->first, tlsContext.tls_108c0);
+    SetLocals(nest->last, tlsContext.tls_108c0);
     OMPHELPER_ENUM helper = (OMPHELPER_ENUM)(HelperStaticChunkOne + (size != 4));
     OmpLibHelper(helper, 0x8000000);
     Tuple *call = OmpMakeHelperCall(helper, Tuple::InsertBefore, start);
-    OmpAddIntConstArg(call, tls_0.addressType, 0);
+    OmpAddIntConstArg(call, ((TupleType &)tlsContext.pointerType), 0);
     OmpAddSymAddrArg(call, stride);
     OmpAddSymAddrArg(call, lower);
-    OmpAddIntConstArg(call, tls_0.addressType, 0);
+    OmpAddIntConstArg(call, ((TupleType &)tlsContext.pointerType), 0);
     OmpAddSymAddrArg(call, count);
     OmpAddIntConstArg(call, count->type(), 1);
     OmpAddSymArg(call, increment);

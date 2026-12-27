@@ -1,4 +1,5 @@
 // Prints the warnings that were put off while functions were inlined.
+#include "context.h"
 struct tagMOD;
 struct tagSYMBOL;
 struct initil;
@@ -30,8 +31,8 @@ struct tagSYMBOL {
     unsigned field_5c;
 };
 #pragma pack(pop)
-struct tagWARNING {
-    tagWARNING *next;
+struct tagINL_WARNING {
+    tagINL_WARNING *next;
     unsigned number;
     int level;
     tagSYMBOL *sym;
@@ -40,19 +41,6 @@ struct tagWARNING {
     tagMOD *module;
     void *symtab;
 };
-struct TLSSTATE {
-    char field_0[0x850];
-    tagMOD *module;
-    void *symtab;
-    char field_858[0xdcb0 - 0x858];
-    int line;
-    int field_dcb4;
-    void *file;
-    char field_dcbc[0xeba8 - 0xdcbc];
-    tagWARNING *warnings;
-    tagWARNING **lastWarning;
-};
-extern __declspec(thread) TLSSTATE tls_0;
 int WillEmitWarning(unsigned, int);
 void __cdecl warning(unsigned, int, ...);
 unsigned short *und_namew(tagSYMBOL *, int);
@@ -60,15 +48,15 @@ tagSYMBOL *get_nonimport(tagSYMBOL *);
 // @ 0x100fa420 forced 0,7,1,5,6/2,3,4
 void InlEmitAllWarnings()
 {
-    void *file = tls_0.file;
-    int line = tls_0.line;
-    tagMOD *module = tls_0.module;
-    void *symtab = tls_0.symtab;
-    for (tagWARNING *item = tls_0.warnings; item; item = item->next) {
-        tls_0.file = item->file;
-        tls_0.line = item->line;
-        tls_0.module = item->module;
-        tls_0.symtab = item->symtab;
+    void *file = ((void *&)tlsContext.tls_dcb8);
+    int line = tlsContext.sourceLine;
+    tagMOD *module = tlsContext.module;
+    void *symtab = tlsContext.moduleName;
+    for (tagINL_WARNING *item = tlsContext.warningHead; item; item = item->next) {
+        ((void *&)tlsContext.tls_dcb8) = item->file;
+        tlsContext.sourceLine = item->line;
+        tlsContext.module = item->module;
+        tlsContext.moduleName = item->symtab;
         tagSYMBOL *sym = item->sym;
         if (WillEmitWarning(item->number, item->level)) {
             if (sym->bits & 0x400)
@@ -76,10 +64,10 @@ void InlEmitAllWarnings()
             warning(item->number, item->level, und_namew(sym, 1));
         }
     }
-    tls_0.file = file;
-    tls_0.line = line;
-    tls_0.module = module;
-    tls_0.symtab = symtab;
-    tls_0.warnings = 0;
-    tls_0.lastWarning = &tls_0.warnings;
+    ((void *&)tlsContext.tls_dcb8) = file;
+    tlsContext.sourceLine = line;
+    tlsContext.module = module;
+    tlsContext.moduleName = symtab;
+    tlsContext.warningHead = 0;
+    tlsContext.warningTail = &tlsContext.warningHead;
 }

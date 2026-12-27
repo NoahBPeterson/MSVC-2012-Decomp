@@ -1,5 +1,6 @@
 // build: ltcg
 // PpSsaSignZeroExtendProp (ssapeeps.obj): joins a sign or zero extension with the move or extension that made its source.
+#include "context.h"
 struct TupleType {
     unsigned bits;                  // 0..11 the size in bytes, 12..16 the base type
     __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
@@ -33,11 +34,6 @@ public:
 };
 
 extern const unsigned long RegAttrib[];
-struct ThreadState {
-    char field_0[0x113f4];
-    tagSYM *registers;              // 0x113f4
-};
-__declspec(thread) ThreadState tls_0;
 
 unsigned long __fastcall MapOpcode(unsigned long op);
 tagSYM *__fastcall RegGetSubReg(tagSYM *reg, int bits, int part);
@@ -99,7 +95,7 @@ static __forceinline int IsSignExtend(unsigned op)
 // The part of an operand's register that has the size of another operand.
 static __forceinline tagSYM *SubRegister(Tuple *t, Tuple *like)
 {
-    return RegGetSubReg(&tls_0.registers[t->reg->base->number], Bytes(like) * 8, 0);
+    return RegGetSubReg(&tlsContext.registers[t->reg->base->number], Bytes(like) * 8, 0);
 }
 
 // @ 0x100816e0 forced 0,3,4,50,51,52,53,54,1,2,55,64,65,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,26,27,28,29,30,31,32,33,34,35,36,37,49,39,40,41,42,43,44,45,59,60,46,47,48,61,62,63,25~,66,56,57,58,5,38/67,68,69,70,71,72,73,74,75; shrinkwrap off; speed off; counts entry=2000 L7#1=100/1900 L10#1=900/1000 L11#2=4/991 L11#4=2/189 L11#6=40/147 L17#1=10/1740 L20#2=795/35 L21#1=10/925 L23#2=0/0 L25#2=0/0 L25#3=0/0 L27#2=205/10 L30#1=10/1690 L38#2=291/679 L39#1=347/565 L42#1=174/173 L44#1=26/42 L47#1=13/13 L57#2=10/1660 L57#3=10/1650 L64#1=30/1650; prio __tls_index$1 44; prio _changed$1 48; lines docs/forced/100816e0.txt

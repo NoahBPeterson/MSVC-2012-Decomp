@@ -3,6 +3,7 @@
 // picks the partial-inline shape from the entry function's attributes).
 
 #include <intrin.h>
+#include "context.h"
 
 class TupleType {
 public:
@@ -61,7 +62,6 @@ class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe, PogoMasterFlag;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoIncrementalAllowed;
-extern __declspec(thread) int tls_123f4, tls_dcf4;
 
 TupleType MscFunctionReturnType(tagSYMBOL *);
 int PtInlHasBigStack(tagFUNC *);
@@ -90,7 +90,7 @@ void PtInlInitialTest(tagFUNC *f)
     TupleType retType = MscFunctionReturnType((tagSYMBOL *)f->entry);
     int ok;
     bool partial;
-    if (tls_dcf4 != 0 && FWvmSafe.value == 0 && PogoMasterFlag.value != 1 && PogoIncrementalAllowed.value == 0
+    if (tlsContext.optimizing != 0 && FWvmSafe.value == 0 && PogoMasterFlag.value != 1 && PogoIncrementalAllowed.value == 0
         && (PogoMasterFlag.value == 0 || (f->entry->cg->field_fe & 1) == 0)
         && (f->entry->flags & 0x3440) == 0
         && (f->entry->flags50 & 0x40) != 0
@@ -101,7 +101,7 @@ void PtInlInitialTest(tagFUNC *f)
         && !PtInlHasBigStack(f)
         && !PtInlHasStructParam((tagSYMBOL *)f->entry, retType)
         && AttributesAllow(f)
-        && tls_123f4 == 0
+        && tlsContext.managed == 0
         && (f->entry->flags50 & 0x10000000) == 0) {
         ok = 1;
         partial = true;

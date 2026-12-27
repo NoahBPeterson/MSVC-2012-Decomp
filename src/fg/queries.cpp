@@ -1,7 +1,7 @@
 // build: /Ob1
 #include "flowblocks.h"
+#include "context.h"
 
-extern __declspec(thread) tagFUNC *tls_dccc;
 struct tagGRAPH;
 struct tagGRAPHEDGE;
 void GrDeleteEdge(tagGRAPH *, tagGRAPHEDGE *);
@@ -20,7 +20,7 @@ tagBLOCK *FgFindBlockInGraph(tagFLOWGRAPH *graph, int number)
 // @ 0x101ad430 exact
 tagBLOCK *FgFindBlock(int number)
 {
-    return FgFindBlockInGraph(tls_dccc->graph, number);
+    return FgFindBlockInGraph(tlsContext.func->graph, number);
 }
 
 // @ 0x10084760 forced 0,4,5,1,7,9,2,6,8,3

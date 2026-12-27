@@ -5,6 +5,7 @@
 // line are the library's (src/bitvect).
 
 #include "accessors.h"
+#include "context.h"
 CHECKED_READ(assignKind)
 CHECKED_READ(kind)
 CHECKED_READ(storage)
@@ -32,27 +33,11 @@ struct VectorPools {
     tagSBV *last[47];
     tagBV *vectors[47];
 };
-struct ThreadBlock {
-    char field_0[0x450];
-    VectorPools pools;                     // 0x450
-    char field_684[0xdd64 - 0x684];
-    tagBV *generated;                      // 0xdd64: the values that are available at the end of the block
-    tagBV *killed;                         // 0xdd68: killed and not computed again
-    tagBV *altered;                        // 0xdd6c: killed somewhere in the block
-    char field_dd70[0xde4c - 0xdd70];
-    unsigned generation;                   // 0xde4c: one number for each instruction
-    char field_de50[0xe298 - 0xde50];
-    tagBV **aliasSets;                     // 0xe298: the symbols that a set of memory locations covers
-    char field_e29c[0xe2b0 - 0xe29c];
-    tagBV *killedByCalls;                  // 0xe2b0
-    char field_e2b4[0x13000 - 0xe2b4];
-};
-__declspec(thread) ThreadBlock tls_0;
 
 // The state is asked for anew at each use, as an accessor would.
-static __forceinline ThreadBlock *State()
+static __forceinline CContext *State()
 {
-    ThreadBlock *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -137,19 +122,19 @@ bool __fastcall GoptIsCompromisedExpression(Tuple *t);
 __declspec(noinline) tagSBV *__fastcall SbvAlloc(tagBV *bv)
 {
     int pool = bv->pool;
-    tagSBV *node = tls_0.pools.first[pool];
+    tagSBV *node = (*(VectorPools *)tlsContext.firstFreeNode).first[pool];
     if (node) {
-        tls_0.pools.first[pool] = node->next;
+        (*(VectorPools *)tlsContext.firstFreeNode).first[pool] = node->next;
     } else {
         node = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
         tagSBV *item = node + 1;
         tagSBV *end = node + 9;
-        tls_0.pools.first[pool] = item;
+        (*(VectorPools *)tlsContext.firstFreeNode).first[pool] = item;
         while (item < end) {
             item->next = item + 1;
             ++item;
         }
-        tls_0.pools.last[pool] = end;
+        (*(VectorPools *)tlsContext.firstFreeNode).last[pool] = end;
         end->next = 0;
     }
     node->firstBit = 0;
@@ -162,19 +147,19 @@ template <int Site>
 static __forceinline tagSBV *SbvAllocInl(tagBV *bv)
 {
     int nodePool = bv->pool;
-    tagSBV *fresh = State()->pools.first[nodePool];
+    tagSBV *fresh = (*(VectorPools *)State()->firstFreeNode).first[nodePool];
     if (fresh) {
-        State()->pools.first[nodePool] = fresh->next;
+        (*(VectorPools *)State()->firstFreeNode).first[nodePool] = fresh->next;
     } else {
         fresh = (tagSBV *)getmem(nodePool, 10 * sizeof(tagSBV));
         tagSBV *end = fresh + 9;
         tagSBV *item = fresh + 1;
-        State()->pools.first[nodePool] = item;
+        (*(VectorPools *)State()->firstFreeNode).first[nodePool] = item;
         while (item < end) {
             item->next = item + 1;
             ++item;
         }
-        State()->pools.last[nodePool] = end;
+        (*(VectorPools *)State()->firstFreeNode).last[nodePool] = end;
         end->next = 0;
     }
     fresh->firstBit = 0;
@@ -217,24 +202,24 @@ __declspec(noinline) void __fastcall SbvFreeNode(tagBV *bv, tagSBV *node)
         bv->head = node->next;
 
     node->next = 0;
-    if (tls_0.pools.first[pool])
-        tls_0.pools.last[pool]->next = node;
+    if ((*(VectorPools *)tlsContext.firstFreeNode).first[pool])
+        (*(VectorPools *)tlsContext.firstFreeNode).last[pool]->next = node;
     else
-        tls_0.pools.first[pool] = node;
-    tls_0.pools.last[pool] = node;
+        (*(VectorPools *)tlsContext.firstFreeNode).first[pool] = node;
+    (*(VectorPools *)tlsContext.firstFreeNode).last[pool] = node;
 }
 
 __declspec(noinline) void __fastcall SbvFreeList(tagBV *bv)
 {
     if (bv->head) {
         int pool = bv->pool;
-        if (tls_0.pools.first[pool])
-            tls_0.pools.last[pool]->next = bv->head;
+        if ((*(VectorPools *)tlsContext.firstFreeNode).first[pool])
+            (*(VectorPools *)tlsContext.firstFreeNode).last[pool]->next = bv->head;
         else
-            tls_0.pools.first[pool] = bv->head;
+            (*(VectorPools *)tlsContext.firstFreeNode).first[pool] = bv->head;
         for (tagSBV *node = bv->head; node; node = node->next) {
             if (!node->next) {
-                tls_0.pools.last[pool] = node;
+                (*(VectorPools *)tlsContext.firstFreeNode).last[pool] = node;
                 break;
             }
         }
@@ -476,16 +461,16 @@ template <int Site, class Alloc>
 static __forceinline void GenSym(tagSYM *sym)
 {
     unsigned long bit = sym->number;
-    SbvSetBitInl<Site, Alloc>(State()->generated, bit);
-    SbvClrBitInl<Site>(State()->killed, bit);
+    SbvSetBitInl<Site, Alloc>(State()->availableAtEnd, bit);
+    SbvClrBitInl<Site>(State()->tls_dd68, bit);
 }
 
 // Every value of a set is killed.
 static __forceinline void KillSet(tagBV *set)
 {
-    SbvOr(State()->altered, set);
-    SbvOr(State()->killed, set);
-    SbvMinus(State()->generated, set);
+    SbvOr(State()->killedInBlock, set);
+    SbvOr(State()->tls_dd68, set);
+    SbvMinus(State()->availableAtEnd, set);
 }
 
 static __forceinline int IsStorage(tagSYM *sym, unsigned char storage)
@@ -508,9 +493,9 @@ static __forceinline void GdfKillExprInl(tagSYM *sym, tagSYM *parent)
     if (sym->generation == State()->generation)
         return;
     if (sym->expressions) {
-        SbvOrInl<1, AllocInline<1>, CopyCalled>(State()->altered, sym->expressions);
-        SbvOrInl<2, AllocInline<2>, CopyCalled>(State()->killed, sym->expressions);
-        SbvMinusInl<1>(State()->generated, sym->expressions);
+        SbvOrInl<1, AllocInline<1>, CopyCalled>(State()->killedInBlock, sym->expressions);
+        SbvOrInl<2, AllocInline<2>, CopyCalled>(State()->tls_dd68, sym->expressions);
+        SbvMinusInl<1>(State()->availableAtEnd, sym->expressions);
         sym->generation = State()->generation;
     }
     tagSYM *first = sym->overlaps;
@@ -525,9 +510,9 @@ static __forceinline void GdfKillAssignsInl(tagSYM *sym, tagSYM *parent)
 {
     tagBV *assignments = sym->assignments;
     if (assignments) {
-        SbvOrInl<3, AllocCalled, CopyInline<3> >(State()->altered, assignments);
-        SbvOrInl<4, AllocCalled, CopyInline<4> >(State()->killed, assignments);
-        SbvMinusInl<2>(State()->generated, assignments);
+        SbvOrInl<3, AllocCalled, CopyInline<3> >(State()->killedInBlock, assignments);
+        SbvOrInl<4, AllocCalled, CopyInline<4> >(State()->tls_dd68, assignments);
+        SbvMinusInl<2>(State()->availableAtEnd, assignments);
     }
     tagSYM *first = sym->overlaps;
     if (first == parent)
@@ -550,23 +535,23 @@ void __fastcall GdfUpdateGenKillForAvail(Tuple *t)
     if (t->assignKind == ASSIGN_NONE)
         return;
     tagSYM *storedTo = 0;
-    tls_0.generation++;
+    tlsContext.generation++;
 
     if (t->opcode == OP_ASSIGN) {
         Tuple *dst = t->dst;
         if (dst->kind == KIND_INDIR && !(IsSymRef(dst->src) && dst->src->sym->definition)) {
             storedTo = dst->src->sym;
             unsigned long bit = storedTo->number;
-            storedGenerated = SbvTestBitInl<1>(State()->generated, bit);
-            storedAltered = SbvTestBitInl<2>(State()->altered, bit);
-            SbvSetBitInl<1, AllocCalled>(State()->generated, bit);
+            storedGenerated = SbvTestBitInl<1>(State()->availableAtEnd, bit);
+            storedAltered = SbvTestBitInl<2>(State()->killedInBlock, bit);
+            SbvSetBitInl<1, AllocCalled>(State()->availableAtEnd, bit);
         }
         Tuple *src = t->src;
         if (src->kind == KIND_INDIR && !(IsSymRef(src->src) && src->src->sym->definition)) {
             loadedFrom = src->src->sym;
-            loadedGenerated = SbvTestBit(State()->generated, loadedFrom->number);
-            loadedAltered = SbvTestBit(State()->altered, loadedFrom->number);
-            SbvSetBit(State()->generated, loadedFrom->number);
+            loadedGenerated = SbvTestBit(State()->availableAtEnd, loadedFrom->number);
+            loadedAltered = SbvTestBit(State()->killedInBlock, loadedFrom->number);
+            SbvSetBit(State()->availableAtEnd, loadedFrom->number);
         }
     }
 
@@ -607,25 +592,25 @@ void __fastcall GdfUpdateGenKillForAvail(Tuple *t)
                 GenSym<3, AllocInline<3> >(dst->sym);
         } else if (storedTo) {
             unsigned long bit = storedTo->number;
-            unsigned char available = SbvTestBitInl<3>(State()->generated, bit);
+            unsigned char available = SbvTestBitInl<3>(State()->availableAtEnd, bit);
             if (!available)
                 valid = 0;
             if (!storedGenerated && available)
-                SbvClrBit(State()->generated, bit);
-            unsigned char altered = SbvTestBitInl<4>(State()->altered, bit);
+                SbvClrBit(State()->availableAtEnd, bit);
+            unsigned char altered = SbvTestBitInl<4>(State()->killedInBlock, bit);
             if (!storedAltered && altered)
-                SbvClrBit(State()->altered, bit);
+                SbvClrBit(State()->killedInBlock, bit);
         }
     }
     if (t->src && loadedFrom) {
         unsigned long bit = loadedFrom->number;
-        unsigned char available = SbvTestBit(State()->generated, bit);
+        unsigned char available = SbvTestBit(State()->availableAtEnd, bit);
         if (!available)
             valid = 0;
         if (!loadedGenerated && available)
-            SbvClrBit(State()->generated, bit);
-        if (!loadedAltered && SbvTestBit(State()->altered, bit))
-            SbvClrBit(State()->altered, bit);
+            SbvClrBit(State()->availableAtEnd, bit);
+        if (!loadedAltered && SbvTestBit(State()->killedInBlock, bit))
+            SbvClrBit(State()->killedInBlock, bit);
     }
     if (t->opcode == OP_ASSIGN && valid && t->loadedSym)
         GenSym<4, AllocInline<4> >(t->loadedSym);
@@ -643,9 +628,9 @@ void __fastcall GdfUpdateGenKillForAvail(Tuple *t)
         case 0x586:
         case 0x587:
         case 0x589:
-            SbvOr(State()->altered, State()->killedByCalls);
-            SbvOr(State()->killed, State()->killedByCalls);
-            SbvMinus(State()->generated, State()->killedByCalls);
+            SbvOr(State()->killedInBlock, State()->tls_e2b0);
+            SbvOr(State()->tls_dd68, State()->tls_e2b0);
+            SbvMinus(State()->availableAtEnd, State()->tls_e2b0);
             break;
         }
     }

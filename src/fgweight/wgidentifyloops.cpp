@@ -1,4 +1,5 @@
 // Marks the blocks that are entered by an arc from outside their loop and finds the exits of every loop.
+#include "context.h"
 struct tagLOOP {
     char field_0[8];
     tagLOOP *parent;
@@ -29,11 +30,6 @@ struct tagFUNC {
     char field_0[8];
     tagGRAPH *graph;
 };
-struct ThreadState {
-    char field_0[0xdc70];
-    unsigned char *volatile field_dc70;
-};
-extern __declspec(thread) ThreadState tls_0;
 struct tagGRAPH;
 int LgIsParentLoop(tagLOOP *, tagLOOP *);
 void GrInitUnvisited(tagGRAPH *);
@@ -49,7 +45,7 @@ void WGIdentifyLoops(tagFUNC *func, int zeroTrip)
             if (from == to)
                 continue;
             if (!from || LgIsParentLoop(to, from) || (to && !LgIsParentLoop(from, to))) {
-                tls_0.field_dc70[a->to->id] = 1;
+                ((unsigned char * volatile&)tlsContext.loopEntries)[a->to->id] = 1;
                 if (zeroTrip && !(to->flags & 1))
                     WGIdentifyZeroTripTest(a, from);
             }

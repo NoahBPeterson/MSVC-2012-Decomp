@@ -1,6 +1,7 @@
 // src/include/bgi.h as fleet session s028 wrote it; its files build with this one
 // The buffer-security (/GS) helpers in bgi.obj, 17.00.61030.
 // Offsets are read off the code; `field_NN` means a field whose meaning is not known yet.
+#include "context.h"
 #pragma once
 
 struct tagSYM;
@@ -187,16 +188,8 @@ extern unsigned NumZeroBits(tagSYMBOL *a, tagSYMBOL *b);
 extern int IsBetween(Tuple *a, Tuple *b, Tuple *c);
 extern int GlobalIsUnsafeCandidate(tagSYMBOL *sym);
 
-
-
 enum PadType { PAD_1 = 1, PAD_2 = 2, PAD_4 = 4 };
 
 extern _tag_NSYMLIST g_103e7954;
 extern void *g_103e79a4;
 
-extern __declspec(thread) int tls_index;
-extern __declspec(thread) int tls_1073c;
-extern __declspec(thread) int tls_b95c;
-extern __declspec(thread) int tls_b960;
-extern __declspec(thread) int tls_b964;
-extern __declspec(thread) int tls_b97c;

@@ -1,6 +1,7 @@
 // Entry of an exception handler: the callee-saved registers get a definition there, so that nothing is kept in them
 // over the handler (lglobmd.obj).
 #include <string.h>
+#include "context.h"
 
 enum tagMEMPOOL { MP_HEAP = 0 };
 
@@ -54,12 +55,9 @@ public:
     RegTuple() : Tuple(1) {}
 };
 
-extern __declspec(thread) Tuple *tls_7ac;       // free RegTuples
-extern __declspec(thread) tagSYM *tls_113f4;    // the registers' symbols
-
 // Read again for the flags: the original loads the table's address twice, both times before it reads through the first.
 // A barrier between two plain reads keeps the second behind the read of the number, so this one stays volatile.
-static __forceinline int RegNumber(unsigned r) { return (*(tagSYM *volatile *)&tls_113f4)[r].regNumber; }
+static __forceinline int RegNumber(unsigned r) { return (*(tagSYM *volatile *)&tlsContext.registers)[r].regNumber; }
 
 inline void *__cdecl operator new(unsigned, void *p) { return p; }
 
@@ -76,9 +74,9 @@ static __forceinline RegTuple *NewReg(unsigned long op, TupleType type, tagSYM *
 
 static __forceinline RegTuple *NewRegInline(unsigned long op, TupleType type, tagSYM *sym)
 {
-    Tuple *p = tls_7ac;
+    Tuple *p = tlsContext.freeTuples[0x2c];
     if (p) {
-        tls_7ac = p->next;
+        tlsContext.freeTuples[0x2c] = p->next;
         memset(p, 0, sizeof(RegTuple));
     } else {
         p = (Tuple *)getmem(MP_HEAP, sizeof(RegTuple));
@@ -100,30 +98,30 @@ static __forceinline Tuple *PhysReg(unsigned long op, unsigned number, const Tup
 {
     if (op == 0 && TupleType::EquivType(type, g_103fa804))
         return 0;
-    return NewReg(op, type, &tls_113f4[number]);
+    return NewReg(op, type, &tlsContext.registers[number]);
 }
 static __forceinline Tuple *PhysRegInline(unsigned long op, unsigned number, const TupleType &type)
 {
     if (op == 0 && TupleType::EquivType(type, g_103fa804))
         return 0;
-    return NewRegInline(op, type, &tls_113f4[number]);
+    return NewRegInline(op, type, &tlsContext.registers[number]);
 }
 
-// @ 0x100bfa00 forced 0,1,8,9,10,11,12,13,14,16,18,19,20,21,22,2,3,5,7,15,6,17,4; cse L11#2 off; cse L23#2 off; swap 138; swap 151; reg t675 ecx; reg t680 ecx; reg s370 ecx; reg s373 ecx; reg t691 edx; reg t692 edx
+// @ 0x100bfa00 forced 0,1,8,9,10,11,12,13,14,16,18,19,20,21,22,2,3,5,7,15,6,17,4; cse L11#2 off; cse L23#2 off; swap 138; swap 151; reg t675 ecx; reg t680 ecx; reg s402 ecx; reg s405 ecx; reg t691 edx; reg t692 edx
 void LmdBeginHandleEntry(Tuple *entry)
 {
     TupleType type;                             // one for both loops: the original has one stack slot for it
-    Tuple *instr = Tuple::MakeExcept(0x577, tls_113f4[5].type);
-    Tuple::AppendDst(instr, Tuple::MakePhysReg(5, tls_113f4[5].type));
+    Tuple *instr = Tuple::MakeExcept(0x577, tlsContext.registers[5].type);
+    Tuple::AppendDst(instr, Tuple::MakePhysReg(5, tlsContext.registers[5].type));
     Tuple::InsertAfter(entry, instr);
 
     instr = 0;
     for (unsigned r = 1; r <= 16; ++r)
-        if (tls_113f4[RegNumber(r)].flags_9 & 0x10) {
-            type = tls_113f4[r].type;
+        if (tlsContext.registers[RegNumber(r)].flags_9 & 0x10) {
+            type = tlsContext.registers[r].type;
             Tuple *reg = PhysReg(0x4fb, r, type);
             if (!instr)
-                instr = Tuple::MakeExcept(0x577, tls_113f4[1].type);
+                instr = Tuple::MakeExcept(0x577, tlsContext.registers[1].type);
             Tuple::AppendDst(instr, reg);
         }
     if (instr)
@@ -131,17 +129,17 @@ void LmdBeginHandleEntry(Tuple *entry)
 
     instr = 0;
     for (unsigned r = 0x70; r <= 0x7f; ++r)
-        if (tls_113f4[RegNumber(r)].flags_9 & 0x10) {
-            type = tls_113f4[r].type;
+        if (tlsContext.registers[RegNumber(r)].flags_9 & 0x10) {
+            type = tlsContext.registers[r].type;
             Tuple *reg = PhysRegInline(0x4fb, r, type);
             if (!instr)
-                instr = Tuple::MakeExcept(0x577, tls_113f4[r].type);
+                instr = Tuple::MakeExcept(0x577, tlsContext.registers[r].type);
             Tuple::AppendDst(instr, reg);
         }
     if (instr)
         Tuple::InsertAfter(entry, instr);
 
-    instr = Tuple::MakeExcept(0x577, tls_113f4[0x161].type);
-    Tuple::AppendDst(instr, Tuple::MakePhysReg(0x161, tls_113f4[0x161].type));
+    instr = Tuple::MakeExcept(0x577, tlsContext.registers[0x161].type);
+    Tuple::AppendDst(instr, Tuple::MakePhysReg(0x161, tlsContext.registers[0x161].type));
     Tuple::InsertAfter(entry, instr);
 }

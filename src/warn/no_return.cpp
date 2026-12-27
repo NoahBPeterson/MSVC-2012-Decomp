@@ -1,6 +1,5 @@
 #include "analysis_types.h"
-extern __declspec(thread) unsigned tls_dcbc;
-extern __declspec(thread) unsigned long tls_dcb0;
+#include "context.h"
 unsigned short *und_namew(tagSYMBOL *, int);
 void __cdecl warning(unsigned, int, ...);
 
@@ -23,8 +22,8 @@ void WrnNoReturn(tagFUNC *func)
             return;
     }
     Tuple *t = Tuple::FindPrev(func->graph->last->last, 0x18);
-    tls_dcbc = t->line;
+    ((unsigned &)tlsContext.line) = t->line;
     if (t->line)
-        tls_dcb0 = func->lineBase + t->line;
+        ((unsigned long &)tlsContext.sourceLine) = func->lineBase + t->line;
     warning(1, 0x2d2, und_namew(func->symbol, 0));
 }

@@ -1,4 +1,5 @@
 // The size and segment of a memory operand in the assembly listing: "DWORD PTR", "fs:".
+#include "context.h"
 
 class TupleType {
 public:
@@ -29,7 +30,6 @@ char *LiSizeToMasmSz(unsigned type, int size);
 int iltype(TupleType type);
 
 extern const char *const RegName[];
-extern __declspec(thread) int tls_98a0;             // the listing's column
 
 // @ 0x10252750 forced frame align pad
 void MdPrintPrefix(Tuple *, Tuple *operand, int size)
@@ -57,8 +57,8 @@ void MdPrintPrefix(Tuple *, Tuple *operand, int size)
         case 0x16: type = 0x11; break;
         }
     }
-    tls_98a0 += LiPrint("%s PTR ", LiSizeToMasmSz(type, size));
+    tlsContext.column += LiPrint("%s PTR ", LiSizeToMasmSz(type, size));
     unsigned segment = operand->segment;
     if (segment)
-        tls_98a0 += LiPrint("%s:", RegName[(unsigned short)(FirstSegmentRegister + segment)]);
+        tlsContext.column += LiPrint("%s:", RegName[(unsigned short)(FirstSegmentRegister + segment)]);
 }

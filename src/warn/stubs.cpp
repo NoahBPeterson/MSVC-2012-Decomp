@@ -1,5 +1,6 @@
 // Warning passes (warn.obj): the search for uses of a symbol after an instruction, and the recursive use search.
 // The declarations are written out here, as far as these functions use them.
+#include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 #include "accessors.h"
@@ -198,11 +199,6 @@ struct tagFUNC {
     int firstLine;                                      // 0x48
 };
 
-extern __declspec(thread) unsigned long tls_dcb0;       // the line for messages
-extern __declspec(thread) unsigned tls_dcbc;            // the line of the current instruction
-extern __declspec(thread) int tls_dce0;                 // whether uninitialised uses are recorded for /RTCu
-extern __declspec(thread) tagSYM **tls_11558;           // the symbols by index
-
 int ApparentlyLegalUseBeforeDef(Tuple *t, Tuple *use);
 void RtcUninitAddSym(tagSYM *sym);
 tagSYM *SSGetBESym(tagSYMBOL *symbol);
@@ -226,7 +222,7 @@ static __forceinline bool Overlaps(tagSYM *a, tagSYM *b)
 // read of its own, as in the original.
 static __forceinline tagSYM *AutoSym(unsigned long index)
 {
-    tagSYM **&syms = tls_11558;
+    tagSYM **&syms = tlsContext.syms;
     __assume(&syms != 0);
     return syms[index];
 }
@@ -274,23 +270,23 @@ int RecursivelyFindUseWithoutDef(tagFUNC *func, tagBLOCK *block, unsigned long i
             continue;
         if (!(t->flags & TUPLE_IS_INSTR) || !(Read_uses(t) || Read_sets(t)))
             continue;
-        tls_dcbc = Read_line(t);
+        ((unsigned &)tlsContext.line) = Read_line(t);
         if (Read_line(t))
-            tls_dcb0 = Read_line(t) + func->firstLine;
+            ((unsigned long &)tlsContext.sourceLine) = Read_line(t) + func->firstLine;
         if (Read_uses(t) || Read_sets(t) && (Read_sets(t) & 2)) {
             for (Tuple *src = t->src; src; src = src->next) {
                 if ((src->kind == 2 || src->kind == 3 && !(Read_sets(t) & 2)) && Read_sym(src)->index) {
                     if (Read_sym(src)->index != index)
                         continue;
-                    unsigned long base = tls_11558[index]->base->index;
+                    unsigned long base = tlsContext.syms[index]->base->index;
                     if (!ApparentlyLegalUseBeforeDef(t, src)) {
-                        if (tls_dce0) {
-                            RtcUninitAddSym(tls_11558[index]);
-                            if (tls_11558[base]->base->symbol->field_3f_5)
+                        if (tlsContext.uninitChecks) {
+                            RtcUninitAddSym(tlsContext.syms[index]);
+                            if (tlsContext.syms[base]->base->symbol->field_3f_5)
                                 return 1;
                         }
-                        warning(4, 0x2bd, und_namew(tls_11558[base]->symbol, 1));
-                        tagSYMBOL *symbol = tls_11558[base]->symbol;
+                        warning(4, 0x2bd, und_namew(tlsContext.syms[base]->symbol, 1));
+                        tagSYMBOL *symbol = tlsContext.syms[base]->symbol;
                         if (symbol->storageClass == 3 || symbol->storageClass == 4 || symbol->storageClass == 0xc)
                             warning(4, 0x2bf, und_namew(symbol, 1));
                     }
@@ -300,7 +296,7 @@ int RecursivelyFindUseWithoutDef(tagFUNC *func, tagBLOCK *block, unsigned long i
                     tagSYM *sym = src->sym;
                     if (!sym->index)
                         continue;
-                    if (tls_dce0 && sym->base->symbol->IsRecorded())
+                    if (tlsContext.uninitChecks && sym->base->symbol->IsRecorded())
                         return 1;
                     if (sym->base == AutoSym(index)->base && (sym == AutoSym(index) || SharesBytes(sym, index))
                         && t->opcode != 0x52b)
@@ -310,7 +306,7 @@ int RecursivelyFindUseWithoutDef(tagFUNC *func, tagBLOCK *block, unsigned long i
         }
         unsigned char sets = Read_sets(t);
         if (sets) {
-            tagSYM *sym = tls_11558[index];
+            tagSYM *sym = tlsContext.syms[index];
             if (sets & 8)
                 return 0;
             if (sets & 4) {

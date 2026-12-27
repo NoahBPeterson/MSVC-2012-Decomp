@@ -4,6 +4,7 @@
 // the places, moves them until nothing changes any more, and writes the saves and restores. The shape is the 2005 source's.
 #include <intrin.h>
 #include <string.h>
+#include "context.h"
 #pragma intrinsic(memset)
 
 struct tagBLOCK;
@@ -78,7 +79,7 @@ public:
     static Tuple *FindNextLabelOrInstrBB(Tuple *t);
 };
 
-struct RegEntry {
+struct tagSYM {
     char field_0[9];
     unsigned char flags;                            // 0x09, 0x10: used in this function
     char field_a[0x22];
@@ -92,22 +93,6 @@ enum { KIND_BRANCH = 0x11, KIND_BLOCK = 0x19, KIND_LABEL = 0x1a };
 enum { FIRST_XMM = 0x90, LAST_REG = 0x9f, REG_COUNT = 161 };
 
 extern const unsigned long RegAttrib[];
-// The thread's own data. One struct keeps the members at their places in the whole program.
-struct ThreadBlock {
-    char field_0[0xdc50];
-    int blockCount;                                 // 0xdc50
-    char field_dc54[0x68];
-    int field_dcbc;                                 // 0xdcbc
-    char field_dcc0[0x48];
-    int field_dd08;                                 // 0xdd08
-    char field_dd0c[0x18f0];
-    unsigned long calleeSaved;                      // 0xf5fc, the callee-saved registers this function uses
-    char field_f600[0x1df4];
-    RegEntry *registers;                            // 0x113f4
-    char field_113f8[0x2dc];
-    int onlyXmmSaved;                               // 0x116d4, only the XMM registers are saved here
-};
-__declspec(thread) ThreadBlock tls_0;
 
 void MscFixOpexitGoto(tagFUNC *);
 void GrInitDFOWalk(tagGRAPH *);
@@ -159,7 +144,7 @@ static __forceinline unsigned long BitOf(unsigned long reg)
 {
     unsigned long hi = reg > 16 ? 16 : 0;
     __assume(hi != 1);
-    RegEntry *regs = tls_0.registers;
+    tagSYM *regs = tlsContext.registers;
     __assume(regs != 0);
     int n = regs[reg].bit;
     __assume(n < 32);
@@ -263,14 +248,14 @@ Tuple *MscShrinkWrap(tagFUNC *func, Tuple *entry)
     if (!(func->graph->last->reached & 1))
         return entry;
 
-    tls_0.calleeSaved = 0;
+    tlsContext.calleeSaved = 0;
     for (reg = 1; reg <= LAST_REG; reg = NextReg(reg)) {
-        if (IsCalleeSaved(reg) && (tls_0.registers[reg].flags & 0x10) && (!tls_0.onlyXmmSaved || reg >= FIRST_XMM))
-            tls_0.calleeSaved |= BitOf(reg);
+        if (IsCalleeSaved(reg) && (tlsContext.registers[reg].flags & 0x10) && (!tlsContext.onlyXmmSaved || reg >= FIRST_XMM))
+            tlsContext.calleeSaved |= BitOf(reg);
     }
     if (func->frameRegister)
-        tls_0.calleeSaved &= ~BitOf(func->frameRegister);
-    if (!tls_0.calleeSaved)
+        tlsContext.calleeSaved &= ~BitOf(func->frameRegister);
+    if (!tlsContext.calleeSaved)
         return entry;
 
     FgBuildFlowGraphMinimal(func, false);
@@ -279,11 +264,11 @@ Tuple *MscShrinkWrap(tagFUNC *func, Tuple *entry)
     FgNumberBlocksHelper(func->graph, func->symbol, 1);
     FgFindDominatorsGraph(func->graph);
     LgBuildLoopGraphMinimal(func, LG_ALL);
-    tls_0.field_dcbc = 0;
+    tlsContext.line = 0;
     GrInitDFOWalk(func->graph);
     FgNumberBlocksHelper(func->graph, func->symbol, 1);
     int count = func->graph->last->number;
-    tagBV *bv = FbvCreate(POOL_8, tls_0.blockCount);
+    tagBV *bv = FbvCreate(POOL_8, ((int &)tlsContext.blockCount));
     for (b = func->graph->first; b; b = b->next) {
         if (b->last->prev->opcode == 0x54e) {
             FbvSetBit(bv, b->number);
@@ -293,7 +278,7 @@ Tuple *MscShrinkWrap(tagFUNC *func, Tuple *entry)
         }
     }
 
-    if (tls_0.field_dd08) {
+    if (tlsContext.favorSpeed) {
         tagARC *arc = func->graph->last->incoming;
         if (arc && !arc->nextPred) {
             Tuple *label = arc->source->first;
@@ -308,8 +293,8 @@ Tuple *MscShrinkWrap(tagFUNC *func, Tuple *entry)
     FgFindDominatorsGraph(func->graph);
     LgFindReachableGraph(func->graph);
     FgFindPostDominators2(func);
-    bv = FbvCreate(POOL_8, tls_0.blockCount);
-    if (MscSWGatherLiveness(func, entry, tls_0.calleeSaved)) {
+    bv = FbvCreate(POOL_8, ((int &)tlsContext.blockCount));
+    if (MscSWGatherLiveness(func, entry, tlsContext.calleeSaved)) {
         int changed;
         do {
             for (b = func->graph->first; b; b = b->next) {

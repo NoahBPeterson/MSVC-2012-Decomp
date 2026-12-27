@@ -2,17 +2,10 @@
 // Undoes common subexpressions, a computation again at each of its uses, where too much would be live otherwise.
 #include "fleet/mdmiscw_wvm.h"
 #include "accessors.h"
+#include "context.h"
 CHECKED_READ(line)
 
 void WvmUndoAttemptUndo(tagSYM *sym, Tuple *t, tagWVMUNDOINFO *undo, int recalc);
-
-struct LineState {
-    char field_0[0xdcb0];
-    unsigned line;                                   // +0xdcb0
-    char field_dcb4[0xdcbc - 0xdcb4];
-    unsigned lineInFunction;                         // +0xdcbc
-};
-__declspec(thread) LineState tls_0;                  // defined here, so that the link of this file puts it at offset 0
 
 // The body of src/mdmiscw/lifetimes.cpp: the walk below relies on this callee leaving edx alone.
 __declspec(noinline) tagWVMUNDOINFO *WvmUndoGetUndoInfo(tagSYM *sym, Tuple *t)
@@ -51,11 +44,11 @@ void WvmUndoRecalcs(tagFUNC *func)
                 break;
         if (point == end)
             continue;
-        unsigned *p = &tls_0.lineInFunction; // The original finds the variable before it reads the line.
+        unsigned *p = &((unsigned &)tlsContext.line); // The original finds the variable before it reads the line.
         *p = Read_line(t);
         unsigned short line = Read_line(t);
         if (line)
-            tls_0.line = line + func->firstLine;
+            ((unsigned &)tlsContext.sourceLine) = line + func->firstLine;
         WvmUndoAttemptUndo(sym, t, undo, 1);
     }
 }
@@ -79,11 +72,11 @@ void WvmUndoAddrCSEs(tagFUNC *func)
         tagWVMUNDOINFO *undo = WvmUndoGetUndoInfo(sym, t);
         if (undo->uses < 2 || undo->valueUses || (undo->flags & UNDO_NO))
             continue;
-        unsigned *p = &tls_0.lineInFunction; __assume(p != 0); // The original finds the variable before it reads the line.
+        unsigned *p = &((unsigned &)tlsContext.line); __assume(p != 0); // The original finds the variable before it reads the line.
         *p = t->line;
         unsigned short line = Read_line(t);
         if (line)
-            tls_0.line = line + func->firstLine;
+            ((unsigned &)tlsContext.sourceLine) = line + func->firstLine;
         WvmUndoAttemptUndo(sym, t, undo, 0);
     }
 }

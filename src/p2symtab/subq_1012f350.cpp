@@ -1,13 +1,14 @@
 // build: ltcg /Zc:wchar_t-
 // read_gloil_header (p2symtab.obj): check the 'g' stream header and set the IL-format feature flags.
 #include "tuple.h"
+#include "context.h"
 
 struct tagMODULENAME {
     char field_0[8];
     int field_8;
 };
 
-struct tagMODULE {
+struct tagMOD {
     char field_0[0x254];
     tagMODULENAME *name;            // 0x254
     char field_258[0x348 - 0x258];
@@ -22,15 +23,6 @@ struct tagMODULE {
     unsigned short field_3aa;       // 0x3aa
 };
 
-struct ThreadState {
-    char field_0[8];
-    struct State {
-        char field_0[0x848];
-        tagMODULE *module;          // the one being read
-    } state;                        // 0x8
-};
-__declspec(thread) ThreadState tls_0;
-
 struct tagILMAP {
     unsigned char *cur;             // 0x00
     unsigned char *end;             // 0x04
@@ -38,15 +30,7 @@ struct tagILMAP {
 
 extern int g_103fa9f8;              // the flags already initialised
 extern int g_10304044;              // the version of the first file read
-extern tagMODULE *g_10304048;       // and its module
-
-
-
-
-
-
-
-
+extern tagMOD *g_10304048;       // and its module
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled {
@@ -87,7 +71,6 @@ public:
     volatile T value;
 };
 extern InterlockedCounter<unsigned long> Key;
-
 
 __declspec(noreturn) void __cdecl fatal(int, ...);
 short shread(tagILMAP *map);
@@ -170,13 +153,13 @@ void read_gloil_header(tagILMAP *map)
     int first = g_10304044;
     if (first == 0) {
         g_10304044 = version.number;
-        ThreadState::State *state = &tls_0.state;
+        CContext *state = &tlsContext;
         __assume(state != 0);
         g_10304048 = state->module;
     } else {
         int order = compare_il_version_compatibility(first, version.number);
         if (order > 0)
-            fatal(0x2f, tls_0.state.module->name->field_8);
+            fatal(0x2f, tlsContext.module->name->field_8);
         if (order < 0)
             fatal(0x2f, g_10304048->name->field_8);
     }
@@ -185,7 +168,7 @@ void read_gloil_header(tagILMAP *map)
     switch (version.number) {
     case 20100826:
     {
-        ThreadState::State *state = &tls_0.state;
+        CContext *state = &tlsContext;
         __assume(state != 0);       // keeps the block's address in a register of its own
         state->module->field_358 = 1;
     }
@@ -257,7 +240,7 @@ void read_gloil_header(tagILMAP *map)
     Key.value = start;
 
     _ReadWriteBarrier();
-    tls_0.state.module->language = (signed char)ReadByte(map);
+    tlsContext.module->language = (signed char)ReadByte(map);
     if (hasFlags) {
         Read4(map, flags);
         if (flags.value & 2)
@@ -269,19 +252,19 @@ void read_gloil_header(tagILMAP *map)
         if (flags.value & 0x20)
             g_103ea434.value = 1;
         if (!(flags.value & 0x200))
-            tls_0.state.module->field_354 = 0;
-        tls_0.state.module->field_3a4 = shread(map);
-        tls_0.state.module->field_3a6 = shread(map);
-        tls_0.state.module->field_3a8 = shread(map);
+            tlsContext.module->field_354 = 0;
+        tlsContext.module->field_3a4 = shread(map);
+        tlsContext.module->field_3a6 = shread(map);
+        tlsContext.module->field_3a8 = shread(map);
         if (g_103ea424.value)
-            tls_0.state.module->field_3aa = shread(map);
+            tlsContext.module->field_3aa = shread(map);
         else {
             _ReadWriteBarrier();
-            tls_0.state.module->field_3aa = 0;
+            tlsContext.module->field_3aa = 0;
         }
     } else {
         _ReadWriteBarrier();
-        tls_0.state.module->language = 0;
+        tlsContext.module->language = 0;
     }
 
     int offset;

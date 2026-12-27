@@ -1,23 +1,24 @@
 #include "storage.h"
+#include "context.h"
 
 // Inlined SbvAlloc: a refill reserves ten nodes and returns the first. SbvGetOrAddNode has its own spelling below: its bytes
 // need the refill in a helper of its own and `end` set after the store.
 static __forceinline tagSBV *allocateNode(tagBV *bv)
 {
     int pool = bv->pool;
-    tagSBV *node = tls_450.first[pool];
+    tagSBV *node = (*(VectorPools *)tlsContext.firstFreeNode).first[pool];
     if (node) {
-        tls_450.first[pool] = node->next;
+        (*(VectorPools *)tlsContext.firstFreeNode).first[pool] = node->next;
     } else {
         node = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
         tagSBV *item = node + 1;
         tagSBV *end = node + 9;
-        tls_450.first[pool] = item;
+        (*(VectorPools *)tlsContext.firstFreeNode).first[pool] = item;
         while (item < end) {
             item->next = item + 1;
             ++item;
         }
-        tls_450.last[pool] = end;
+        (*(VectorPools *)tlsContext.firstFreeNode).last[pool] = end;
         end->next = 0;
     }
     node->firstBit = 0;
@@ -45,13 +46,13 @@ static __forceinline tagSBV *refillPool(int pool)
 {
     tagSBV *node = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
     tagSBV *item = node + 1;
-    tls_450.first[pool] = item;
+    (*(VectorPools *)tlsContext.firstFreeNode).first[pool] = item;
     tagSBV *end = node + 9;
     while (item < end) {
         item->next = item + 1;
         ++item;
     }
-    tls_450.last[pool] = end;
+    (*(VectorPools *)tlsContext.firstFreeNode).last[pool] = end;
     end->next = 0;
     return node;
 }
@@ -74,9 +75,9 @@ __forceinline tagSBV *SbvGetOrAddNode(tagBV *bv, unsigned long bit)
         link = &node->next;
         node = *link;
     }
-    node = tls_450.first[bv->pool];
+    node = (*(VectorPools *)tlsContext.firstFreeNode).first[bv->pool];
     if (node)
-        tls_450.first[bv->pool] = node->next;
+        (*(VectorPools *)tlsContext.firstFreeNode).first[bv->pool] = node->next;
     else
         node = refillPool(bv->pool);
     node->firstBit = 0;

@@ -3,6 +3,7 @@
 // holds, DiscoverTrackingLocalSyms the symbols that have one home for the whole function.
 // GetDbgSymbol's matched body is here so that the whole-program link sees that it does not read `this`.
 #include "accessors.h"
+#include "context.h"
 #pragma pack(push, 1)
 struct tagSYMBOL {
     char field_0[0x18];
@@ -93,10 +94,10 @@ struct SymNode {
     SymNode *next;
     tagSYM *sym;
 };
-struct SymGroup {
+struct Overlay {
     int field_0[2];
     SymNode *syms;                                  // 0x08
-    SymGroup *next;                                 // 0x0c
+    Overlay *next;                                 // 0x0c
 };
 struct SymChunk {
     SymChunk *next;
@@ -104,17 +105,10 @@ struct SymChunk {
     int field_8;
     tagSYM syms[1];                                 // 0x0c
 };
-struct SymTable {
+struct tagBESYMTAB {
     char field_0[0x10];
     SymChunk *chunks;                               // 0x10
 };
-struct ThreadState {
-    char field_0[0x11500];
-    SymGroup *groups;                               // 0x11500: the groups of symbols that share a home
-    char field_11504[0x30];
-    SymTable *symbols;                              // 0x11534: the back end's symbols
-};
-__declspec(thread) ThreadState tls_0;
 
 namespace ReachingName {
 struct ReachingNamingDefInfo {
@@ -276,7 +270,7 @@ void CDbgInfoGenerator::CollectDefRange(ReachingName::ReachingNamingDefInfo *def
 // @ 0x101db6b0 forced reg _chunk$1 ebx; reg k0#1 ecx; spill k0#4; reg t862 edx; reg t850 ecx; reg t849 ecx
 void CDbgInfoGenerator::DiscoverTrackingLocalSyms()
 {
-    SymGroup *group = tls_0.groups;
+    Overlay *group = tlsContext.tls_11500;
     if (group) do {
         SymNode *first = group->syms;
         if (!first || !first->next)
@@ -302,7 +296,7 @@ void CDbgInfoGenerator::DiscoverTrackingLocalSyms()
         all = 1;
     else
         all = 0;
-    for (SymChunk *chunk = tls_0.symbols->chunks; chunk; chunk = chunk->next) {
+    for (SymChunk *chunk = tlsContext.symtab->chunks; chunk; chunk = chunk->next) {
         for (tagSYM *sym = chunk->syms; sym < chunk->end; sym++) {
             if (sym->kind == 0x10)
                 continue;

@@ -1,5 +1,6 @@
 #include <string.h>
 #include <new>
+#include "context.h"
 #pragma intrinsic(memset)
 
 enum tagMEMPOOL { MP_HEAP = 0 };
@@ -45,16 +46,15 @@ public:
     char field_10[0x2c];
     CondSetterListTuple *setters;
 };
-extern __declspec(thread) Tuple *tls_76c;
 char *getmem(unsigned, unsigned);
 
 // @ 0x10048b60 forced 0,1,3,4,6,5,2; frame align pad
 Tuple *Tuple::AddToBranchList(Tuple *target, Tuple *branch)
 {
     LabelTuple *label = (LabelTuple *)target;
-    void *storage = tls_76c;
+    void *storage = tlsContext.freeTuples[0x1c];
     if (storage) {
-        tls_76c = tls_76c->next;
+        tlsContext.freeTuples[0x1c] = tlsContext.freeTuples[0x1c]->next;
         memset(storage, 0, sizeof(BranchListTuple));
     } else {
         storage = getmem(MP_HEAP, sizeof(BranchListTuple));

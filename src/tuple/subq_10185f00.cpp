@@ -1,7 +1,6 @@
 // Whether a register is used along the instruction list and the blocks it branches to.
 #include "sym.h"
-
-extern __declspec(thread) volatile int tls_11508;
+#include "context.h"
 
 static __forceinline int IsUnconditionalOp(unsigned op)
 {
@@ -40,9 +39,9 @@ int Tuple::ListUsesRegInternal(Tuple *list, tagSYM *reg)
         }
         if (list->kind == KIND_LABEL) {      // mark a label once per walk
             int seen = list->field_3c;
-            if (seen == tls_11508)
+            if (seen == ((volatile int &)tlsContext.labelGeneration))
                 return 0;
-            list->field_3c = tls_11508;
+            list->field_3c = ((volatile int &)tlsContext.labelGeneration);
         }
     }
     return 0;

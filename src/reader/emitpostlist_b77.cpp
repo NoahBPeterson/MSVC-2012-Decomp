@@ -1,6 +1,7 @@
 // build: ltcg
 // RdrEmitPostList: puts the top of the reader's stack, copied if it has to be, and its post list into the code
 // (reader.obj).
+#include "context.h"
 
 struct tagSYMBOL;
 class ValidateNoWorkerWrite;
@@ -96,21 +97,6 @@ enum tagMEMPOOL { MEMPOOL_ZERO = 0 };
 
 extern TupleType g_103ea4cc, g_103ea4bc;
 
-// The compiler's per-thread state, at its offsets in the thread's block.
-struct ThreadState {
-    char field_0[0xdcd0];                           // 0x0000
-    tagSYMTAB *field_dcd0;                          // 0xdcd0
-    char field_dcd4[0xdce0 - 0xdcd4];               // 0xdcd4
-    int field_dce0;                                 // 0xdce0
-    char field_dce4[0xdcf4 - 0xdce4];               // 0xdce4
-    int field_dcf4;                                 // 0xdcf4
-    char field_dcf8[0xdd44 - 0xdcf8];               // 0xdcf8
-    int field_dd44;                                 // 0xdd44
-    char field_dd48[0x123f4 - 0xdd48];              // 0xdd48
-    int field_123f4;                                // 0x123f4
-};
-__declspec(thread) ThreadState tls_0;
-
 tagSYMBOL *__fastcall newnametab(tagSYMTAB *, unsigned int, long, unsigned short, tagMEMPOOL, int,
                                 unsigned long, unsigned char);
 Tuple *__fastcall RdrTopStackDst(tagTUPSTACK *, int, TupleType);
@@ -137,7 +123,7 @@ static __forceinline int IsRegisterSize(unsigned bits, unsigned size, unsigned s
     unsigned value = WideSizeOf(bits);
     if (value & (value - 1))
         return 0;
-    if (tls_0.field_123f4 != 0)
+    if (tlsContext.managed != 0)
         return 0;
     return 1;
 }
@@ -149,25 +135,25 @@ static __forceinline unsigned KindBits(Tuple *t, unsigned kinds)
     return mask;
 }
 
-// @ 0x1016c9d0 forced 0,1,2,4,5,6,7,8,9,10,11,12,13,14,15,20,21,22,44,45,46,51,52,3,47,48,49,50/16,17,18,19,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43; reg _s$1 ebx; reg _t$1 edi; prio _copy$1 last; prio _block$1 last; cse L33#1 off; cse L33#2 off; reg _bits$1 esi; cse L36#1 off; cse L47#1 off; frame align pad; cjoin _block$1$3050 _top$2766; cjoin _copy$1$3053 _top$2766; reg t675 esi; reg t715 eax; order 25 10 < 9
+// @ 0x1016c9d0 forced 0,1,2,4,5,6,7,8,9,10,11,12,13,14,15,20,21,22,44,45,46,51,52,3,47,48,49,50/16,17,18,19,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43; reg _s$1 ebx; reg _t$1 edi; prio _copy$1 last; prio _block$1 last; cse L33#1 off; cse L33#2 off; reg _bits$1 esi; cse L36#1 off; cse L47#1 off; frame align pad; cjoin _block$1$4260 _top$3853; cjoin _copy$1$4263 _top$3853; reg t675 esi; reg t715 eax; order 25 10 < 9
 void __fastcall RdrEmitPostList(tagTUPSTACK **stack, tagNODE *node)
 {
     tagTUPSTACK *top = *stack;
     tagTUPSTACK *s = top;
     int flag = 0;
-    if (!tls_0.field_dce0 && (node->opcode == 0x38 || node->opcode == 0x39)) {
+    if (!tlsContext.uninitChecks && (node->opcode == 0x38 || node->opcode == 0x39)) {
         RdrGetCondCode(&top);
         s = top;
         flag = 1;
     }
     Tuple *t = RdrTopStackDst(s, flag, g_103ea4cc);
-    if (tls_0.field_dce0 || node->opcode == 0xbd || node->opcode == 0x41 || node->opcode == 0x3b ||
+    if (tlsContext.uninitChecks || node->opcode == 0xbd || node->opcode == 0x41 || node->opcode == 0x3b ||
         node->opcode == 0x3e || node->opcode == 0x40) {
         if (!(KindBits(t, 6) && t->sym->field_8 == 3) || t->sym->definition != 0) {
             if (t->type.BaseType() == 6 || t->type.BaseType() == 7) {
-                Tuple *block = Tuple::MakeUserVar(newnametab(tls_0.field_dcd0->field_18, 6, t->type.size(), 1,
+                Tuple *block = Tuple::MakeUserVar(newnametab(((tagSYMTAB *)tlsContext.tls_dcd0)->field_18, 6, t->type.size(), 1,
                                                             MEMPOOL_ZERO, 4, 0, 0));
-                unsigned long opcode = tls_0.field_dd44 ? 0x525 : (Tuple::HasVolatile(t) ? 0x527 : 0x525);
+                unsigned long opcode = tlsContext.tls_dd44 ? 0x525 : (Tuple::HasVolatile(t) ? 0x527 : 0x525);
                 s->tail = Tuple::MakeMbUnary(opcode, t->type, block, t,
                                              Tuple::MakeIntConst(g_103ea4bc, t->type.size()),
                                              Tuple::InsertListAfter, s->tail);
@@ -190,7 +176,7 @@ void __fastcall RdrEmitPostList(tagTUPSTACK **stack, tagNODE *node)
                 block = Tuple::MakeTmpReg(TupleType(bits));
             } else {
                 size = bits & 0xfff;
-                block = Tuple::MakeUserVar(newnametab(tls_0.field_dcd0->field_18, 6, (unsigned short)size, 1,
+                block = Tuple::MakeUserVar(newnametab(((tagSYMTAB *)tlsContext.tls_dcd0)->field_18, 6, (unsigned short)size, 1,
                                                       MEMPOOL_ZERO, 4, 0, 0));
             }
             Tuple *move = Tuple::MakeMbUnary(0x525, TupleType(bits), block, t,
@@ -209,7 +195,7 @@ void __fastcall RdrEmitPostList(tagTUPSTACK **stack, tagNODE *node)
     RdrAppendPostList(s);
     if ((1 << t->kind) & 6) {
         Tuple *definition = t->sym->definition;
-        if (definition && definition->opcode == 0x53d && (!tls_0.field_dcf4 || FWvmSafe.value)) {
+        if (definition && definition->opcode == 0x53d && (!tlsContext.optimizing || FWvmSafe.value)) {
             RdrMoveCmpToBranch(definition, s);
             return;
         }

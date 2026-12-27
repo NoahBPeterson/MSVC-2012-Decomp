@@ -1,6 +1,7 @@
 // build: ltcg /EHs-c- /Zc:wchar_t-
 // obj_start of emit.obj: chooses the functions that write the object file and starts it.
 #include "tuple.h"
+#include "context.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -121,14 +122,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> Msdos, P2IsCOM, CilToObjPass
 extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> Obj_name;
 extern AccessControlled<char *, ValidateNoWorkerWrite> DGroupName;
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
-// The compiler's thread-local state. The standalone link puts this definition at offset 0 of the thread's block, so the
-// offsets in the block are the original's.
-struct ThreadState {
-    char field_0[0x850];
-    tagMOD *module;                // 850
-    void *context;                 // 854
-};
-__declspec(thread) ThreadState tls_0;
 
 // One empty function for each type of callback. The linker of the original put those with the same code at one address.
 void __fastcall enop_v();
@@ -178,14 +171,14 @@ __declspec(noreturn) void __fastcall assert(const unsigned short *, int);
 // The module being written: read again at every use, which the compiler keeps because of the assertion.
 static __forceinline tagMOD *Module()
 {
-    tagMOD *mod = tls_0.module;
+    tagMOD *mod = tlsContext.module;
     __assume(mod != 0);
     return mod;
 }
 
 static __forceinline void SetContext()
 {
-    tls_0.context = Module()->context;
+    tlsContext.moduleName = Module()->context;
     _ReadWriteBarrier();
 }
 
@@ -246,7 +239,7 @@ void obj_start()
     }
 
     if (!P2IsCOM.value) {
-        for (tls_0.module = ModListHead.value; tls_0.module; tls_0.module = Module()->next) {
+        for (tlsContext.module = ModListHead.value; tlsContext.module; tlsContext.module = Module()->next) {
             SetContext();
             if (Module()->flags_388 & 2)
                 obj_add_comments();
@@ -254,10 +247,10 @@ void obj_start()
     }
 
     coff_start();
-    for (tls_0.module = ModListHead.value; tls_0.module; tls_0.module = Module()->next) {
+    for (tlsContext.module = ModListHead.value; tlsContext.module; tlsContext.module = Module()->next) {
         SetContext();
         if ((Module()->flags_388 & 2) && !CilToObjPass.value) {
-            DbgInitModuleDebugInfo(tls_0.module);
+            DbgInitModuleDebugInfo(tlsContext.module);
             if (Module()->flags_394 & 0x1000) {
                 if (Ltcg.value) {
                     if (!(Module()->flags_388 & 4))
@@ -270,12 +263,12 @@ void obj_start()
                     IlClose(CurrentILMap());
                 }
             }
-            DbgInitIdScopeManager(tls_0.module);
+            DbgInitIdScopeManager(tlsContext.module);
         }
     }
 
     std::map<_GUID, tagMOD *, IdScopeManager::LessGuid, UTCPoolAllocator<4, std::pair<_GUID, tagMOD *> > > map;
-    for (tls_0.module = ModListHead.value; tls_0.module; tls_0.module = Module()->next) {
+    for (tlsContext.module = ModListHead.value; tlsContext.module; tlsContext.module = Module()->next) {
         SetContext();
         if ((Module()->flags_388 & 2) && !CilToObjPass.value)
             Module()->idScope->PopulateIdScope(&map);

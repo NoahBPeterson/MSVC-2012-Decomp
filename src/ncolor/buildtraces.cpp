@@ -1,5 +1,6 @@
 // The two sets at +0x10 and +0x14 of a block's allocation record track
 // which neighbours have been seen and which can propagate through the block.
+#include "context.h"
 enum tagMEMPOOL { MP_8 = 8, MP_9 = 9 };
 struct tagBV {
     void *head;
@@ -35,20 +36,12 @@ union tagNCOLTRACE {
     tagBV *blocks;
     tagNCOLTRACE *next;
 };
-struct tagNCOLBLOCKDATA {
+struct BlockData {
     int field_0[4];
     tagBV *seen, *propagate;
     char field_18[0x18];
     tagNCOLTRACE *trace;
 };
-struct TraceState {
-    char pad[0xf648];
-    tagNCOLBLOCKDATA *data;
-    tagBLOCK **blocks;
-    char field_f650[0x64];
-    tagNCOLTRACE *freeTraces;
-};
-extern __declspec(thread) TraceState tls_0;
 
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvFree(tagBV *);
@@ -70,9 +63,9 @@ static __forceinline tagBV *NewSet(tagMEMPOOL pool)
 // @ 0x102211e0 exact
 void NColBuildTraces(tagFUNC *func)
 {
-    tls_0.freeTraces = 0;
+    tlsContext.freeTraces = 0;
     for (tagBLOCK *b = func->graph->first; b; b = b->next) {
-        tagNCOLBLOCKDATA *data = &tls_0.data[b->number];
+        BlockData *data = &tlsContext.blockData[b->number];
         if (data->seen) {
             SbvFreeList(data->seen);
             SbvFreeList(data->propagate);
@@ -92,18 +85,18 @@ void NColBuildTraces(tagFUNC *func)
         for (tagBLOCK *b = func->graph->first; b; b = b->next) {
             SbvFreeList(pending);
             int number = b->number;
-            tagNCOLBLOCKDATA *data = &tls_0.data[number];
+            BlockData *data = &tlsContext.blockData[number];
             for (tagARC *a = b->incoming; a; a = a->nextIn)
-                SbvOr(pending, tls_0.data[a->from->number].propagate);
+                SbvOr(pending, tlsContext.blockData[a->from->number].propagate);
             for (tagARC *a = b->outgoing; a; a = a->nextOut)
-                SbvOr(pending, tls_0.data[a->to->number].propagate);
+                SbvOr(pending, tlsContext.blockData[a->to->number].propagate);
             SbvMinus(pending, data->seen);
             if (data->trace)
                 SbvMinus(pending, data->trace->blocks);
             if (pending->head) {
                 SbvOr(data->seen, pending);
                 for (int i = SbvNextEx(pending, &pos); i != -1; i = SbvNextEx(0, &pos)) {
-                    tagBLOCK *other = tls_0.blocks[i];
+                    tagBLOCK *other = tlsContext.blocks[i];
                     if (other->weight == b->weight)
                         NColMergeTraces(i, number);
                     else if (other->weight > b->weight) {
@@ -118,11 +111,11 @@ void NColBuildTraces(tagFUNC *func)
     // Only strictly heavier neighbours outside the merged trace remain eligible.
     for (tagBLOCK *b = func->graph->first; b; b = b->next) {
         int number = b->number;
-        tagNCOLBLOCKDATA *data = &tls_0.data[number];
+        BlockData *data = &tlsContext.blockData[number];
         if (data->trace)
             SbvMinus(data->seen, data->trace->blocks);
         for (int i = SbvNextEx(data->seen, &pos); i != -1; i = SbvNextEx(0, &pos))
-            if (tls_0.blocks[i]->weight > b->weight)
+            if (tlsContext.blocks[i]->weight > b->weight)
                 NColInheritTrace(number, i);
     }
     SbvFree(pending);

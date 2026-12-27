@@ -1,5 +1,6 @@
 // build: ltcg
 // Drops the exception marks of regions that need none, then removes the instructions and labels of dead regions.
+#include "context.h"
 struct tagSYM {
     char field_0[0x2c];
     int field_2c;
@@ -44,15 +45,7 @@ struct tagFUNC {
     char field_c[0x24];
     tagREGIONLIST *regions;
 };
-struct RgnTls {
-    char field_0[0x10734];
-    int mode;
-};
-struct ThreadState {
-    int field_0[2];
-    RgnTls rgn;
-};
-__declspec(thread) ThreadState tls_0;
+
 int RgnMdIsExcept1(tagREGION *);
 // Remove ignores its second argument.
 __declspec(noinline) void Tuple::Remove(Tuple *t, int)
@@ -64,9 +57,9 @@ __declspec(noinline) void Tuple::Remove(Tuple *t, int)
 // @ 0x10187900 forced 0,1,2,6,7,8,9,11,12,16,17,10~/3,4,5,13,15,14; frame align pad
 void RgnMdOptimize(tagFUNC *func)
 {
-    RgnTls *state = &tls_0.rgn;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    if (state->mode == 1)
+    if (state->profileMode == 1)
         return;
     for (tagREGIONLIST *l = func->regions; l; l = l->next) {
         tagREGION *region = l->region;

@@ -1,4 +1,5 @@
 // The loop optimiser's scratch list: clear it, and free it for good.
+#include "context.h"
 class Tuple {
 public:
     void *vtable;
@@ -8,10 +9,6 @@ public:
     static void __fastcall Remove(Tuple *t, int how);
     static void __fastcall Free(Tuple *t);
 };
-
-extern __declspec(thread) Tuple *tls_ddec;   // scratch list
-extern __declspec(thread) Tuple *tls_ddf0;   // scratch tail
-extern __declspec(thread) Tuple *tls_dde4;   // the calculation list
 
 // LoptScratchClear (0x1015bbb0) is in loptscratchclear_1015bbb0_ltcg.cpp.
 

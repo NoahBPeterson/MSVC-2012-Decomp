@@ -1,5 +1,6 @@
 // Byte-exact and block-layout matches in mdmisc.obj.
 #include "sym.h"
+#include "context.h"
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
@@ -23,9 +24,6 @@ struct tagFUNC {
     char pad_30[0xb4];
     unsigned long field_e4;
 };
-
-extern __declspec(thread) int tls_dcd8;
-extern __declspec(thread) int tls_123f4;
 
 void __fastcall coff_fixup(unsigned long, tagSYMBOL *, unsigned short);
 
@@ -83,9 +81,9 @@ int __fastcall MdmRegsEqual(tagSYM *a, tagSYM *b)
 // @ 0x1019a720 forced 0,2,3,1
 int __fastcall MdmPutShorteningConverts()
 {
-    if (tls_123f4 != 0)
+    if (tlsContext.managed != 0)
         return 1;
-    return tls_dcd8;
+    return tlsContext.putShorteningConverts;
 }
 
 int __fastcall MdmRegArgInfoUpdate(tagFUNC *fn);

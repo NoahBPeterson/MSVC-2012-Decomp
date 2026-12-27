@@ -1,4 +1,5 @@
 // ModReplaceL2Ssr from mod.obj: puts a symbol into the place of another one in the module's symbol table.
+#include "context.h"
 
 struct tagMODULE {
     char field_0[0x398];
@@ -31,7 +32,6 @@ class FESYMMAP {
 public:
     int RemoveEntry(tagSYMBOL *symbol);
 };
-extern __declspec(thread) FESYMMAP tls_858;
 
 void ModMergeL2Ssr(tagSYMBOL *to, tagSYMBOL *from);
 tagSYMBOL *get_import_helper(tagSYMBOL *symbol, int);
@@ -63,7 +63,7 @@ static __forceinline void SwapNames(tagSYMBOL *old, tagSYMBOL *replacement)
 
 static __forceinline void FreeSymbol(tagSYMBOL *symbol)
 {
-    tls_858.RemoveEntry(symbol);
+    (*(FESYMMAP *)tlsContext.symbolMap).RemoveEntry(symbol);
     SSSetKey(symbol, 0);
     SsrFree(symbol);
 }

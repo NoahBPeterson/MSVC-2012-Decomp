@@ -1,10 +1,10 @@
 // The multiplier and shift that divide a signed number by a constant (Hacker's Delight, figure 10-1).
+#include "context.h"
 struct smag {
     int multiplier;
     int shift;
 };
 extern smag g_10001868[];
-extern __declspec(thread) smag tls_f604;
 // @ 0x10157580 forced 0,3,5,6,8,10,11,13,15,16,9,1,2,4,14,7,12
 smag *MsGetSignedMagic(long d)
 {
@@ -37,9 +37,9 @@ smag *MsGetSignedMagic(long d)
         }
         delta = ad - r2;
     } while (q1 < delta || (q1 == delta && r1 == 0));
-    tls_f604.multiplier = q2 + 1;
+    (*(smag *)tlsContext.signedMagic).multiplier = q2 + 1;
     if (d < 0)
-        tls_f604.multiplier = -tls_f604.multiplier;
-    tls_f604.shift = p - 32;
-    return &tls_f604;
+        (*(smag *)tlsContext.signedMagic).multiplier = -(*(smag *)tlsContext.signedMagic).multiplier;
+    (*(smag *)tlsContext.signedMagic).shift = p - 32;
+    return &(*(smag *)tlsContext.signedMagic);
 }

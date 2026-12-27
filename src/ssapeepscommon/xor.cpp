@@ -1,4 +1,5 @@
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYM {
     char field_0[8];
@@ -12,7 +13,6 @@ struct tagSYM {
 
 struct SsaUse { Tuple **link; Tuple *instruction; };
 struct SsaDefUses { unsigned count, capacity; SsaUse *list; };
-extern __declspec(thread) SsaDefUses *tls_114cc;
 void SsaRemoveUse(unsigned id, Tuple **link);
 void PpSsaTupRemove(Tuple *instruction);
 extern const unsigned long RegAttrib[];
@@ -42,7 +42,7 @@ int PpSsaXOR(Tuple *t, Tuple **out)
     // Check the entire use list before unlinking any of its operands. The barrier makes each round load the
     // thread-local table again, once.
     unsigned id = (unsigned)dst->field_14 >> 2;
-    SsaDefUses *table = tls_114cc;
+    SsaDefUses *table = tlsContext.uses;
     unsigned i = 0;
     if (i < table[id].count) {
         SsaUse *use = table[id].list;
@@ -67,7 +67,7 @@ int PpSsaXOR(Tuple *t, Tuple **out)
             }
             _ReadWriteBarrier();
             ++i;
-            table = tls_114cc;
+            table = tlsContext.uses;
             ++use;
         } while (i < table[id].count);
     }
@@ -76,7 +76,7 @@ int PpSsaXOR(Tuple *t, Tuple **out)
         Tuple **link = table[id].list[i].link;
         SsaRemoveUse(id, link);
         (*link)->prev = 0;
-        table = tls_114cc;
+        table = tlsContext.uses;
         if (table[id].list[i].link == link)
             ++i;
     }

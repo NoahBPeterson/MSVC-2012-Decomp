@@ -1,4 +1,5 @@
 // Checking the references of every symbol in a register set.
+#include "context.h"
 
 struct tagBV;
 struct tagSYM;
@@ -13,8 +14,6 @@ struct tagDAGNODE {
 unsigned long SbvNext(tagBV *bv);
 void DagChkSymRefs(tagSYM *sym, tagDAGNODE *node, unsigned int mode, Tuple *tuple);
 
-extern __declspec(thread) unsigned char *tls_113f4;
-
 // Check references of every symbol in a bit vector, with mode 2.
 // DagChkSymRefs does not read its fourth argument, so the original
 // call passes whatever ecx holds for it instead of loading `tuple`;
@@ -26,7 +25,7 @@ void DagChkRegsetRefs(tagBV *bv, tagDAGNODE *node, unsigned int mode, Tuple *tup
     if (index == -1)
         return;
     do {
-        tagSYM *sym = (tagSYM *)(tls_113f4 + index * 0x64);
+        tagSYM *sym = (tagSYM *)(((unsigned char *&)tlsContext.registers) + index * 0x64);
         DagChkSymRefs(sym, node, 2, tuple);
     } while ((index = SbvNext(0)) != -1);
 }

@@ -1,4 +1,5 @@
 // Handles the push-state marker of an inlined call: notes whether the inlinee needs its exception state saved and clears the marker.
+#include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -71,8 +72,6 @@ struct tagFUNC { tagSYMBOL *sym; char field_4[0xe0]; unsigned flags; };
 struct InlineInfo { char field_0[8]; unsigned flags; int field_c; unsigned char state; };
 #include "accessors.h"
 CHECKED_READ(info)
-struct ThreadState { char field_0[0xdccc]; tagFUNC *func; };
-extern __declspec(thread) ThreadState tls_0;
 static __forceinline bool NoThrow(tagSYMBOL *sym)
 {
     return (sym->flags & 0x800) || sym->storage == 4 && (sym->bits & 0x8000) && Read_info(sym)->bui.get_ipIsNoThrow();
@@ -92,7 +91,7 @@ int RdrProcessPushState(Tuple *t, int *pushed, tagFUNC *func)
             *pushed = 1;
     } else if (func->flags & 0x20) {
         if (NoThrow(func->sym) && !(func->flags & 0x800000)
-            || tls_0.func && NoThrow(tls_0.func->sym) && !(tls_0.func->flags & 0x800000)) {
+            || tlsContext.func && NoThrow(tlsContext.func->sym) && !(tlsContext.func->flags & 0x800000)) {
             if (pushed)
                 *pushed = 1;
             ((InlineInfo *)t->field_3c)->flags |= 0x10;

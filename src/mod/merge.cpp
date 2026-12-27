@@ -1,5 +1,6 @@
 // Rules deciding whether two symbols can be merged.
 #include "mod.h"
+#include "context.h"
 
 // True when one symbol is a native pointer-to-member and the other a managed
 // one. The two cases are asymmetric in the symbol's TypeInfo bits.
@@ -45,7 +46,7 @@ int ModIsBuildtinVectorSymbol(tagSYMBOL *a, tagSYMBOL *b)
 // @ 0x101d77d0 exact
 int ModManagedGlobalRefLinkWithNativeOnlyGlobalDef(tagSYMBOL *sym)
 {
-    unsigned flags = tls_850->flags398;
+    unsigned flags = tlsContext.module->flags398;
     if (!(flags & 2) || (flags & 1))
         return 0;
     if (sym->typeInfo & 0x8000)

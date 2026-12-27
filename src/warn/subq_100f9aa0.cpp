@@ -1,5 +1,6 @@
 // Warning passes (warn.obj): walk a function's blocks and warn about uses of variables that nothing has initialised yet.
 #include "accessors.h"
+#include "context.h"
 
 struct tagSBV;
 struct tagBV {
@@ -51,9 +52,6 @@ struct tagFUNC {
     tagFLOWGRAPH *graph;                                // 0x08
 };
 
-extern __declspec(thread) int tls_dce0;
-extern __declspec(thread) tagSYM **tls_11558;           // the symbols by index
-
 CHECKED_READ(opcode)
 
 tagBV *BvAllocPbv(tagMEMPOOL);
@@ -74,7 +72,7 @@ static __forceinline unsigned char KindOf(Tuple *t)
 
 static __forceinline tagSYM *SymbolAt(unsigned long index)
 {
-    tagSYM **syms = tls_11558;
+    tagSYM **syms = tlsContext.syms;
     __assume(syms != 0);
     return syms[index];
 }
@@ -125,6 +123,6 @@ void EmitUninitWarnings(tagFUNC *func, tagBV *undefined, unsigned long count, in
         if (!undefined->head)
             return;
     }
-    if (undefined->head && (WillEmitWarning(4, 0x2bd) || WillEmitWarning(4, 0x2bf) || tls_dce0))
+    if (undefined->head && (WillEmitWarning(4, 0x2bd) || WillEmitWarning(4, 0x2bf) || tlsContext.uninitChecks))
         Emit4701_or_4703(func, undefined, count);
 }

@@ -4,6 +4,7 @@
 // MakeCondSetterList are inlined.
 #include <string.h>
 #include <new>
+#include "context.h"
 #pragma intrinsic(memset)
 
 enum tagMEMPOOL { MP_HEAP = 0 };
@@ -80,17 +81,14 @@ public:
     BranchTuple() : TypedTuple(0x11) {}
 };
 
-extern __declspec(thread) Tuple *tls_6fc[];     // freed tuples by size
-extern __declspec(thread) tagMOD *tls_850;
-extern __declspec(thread) unsigned short tls_dcbc;
 extern const int Vex_Opcodes[];
 char *getmem(unsigned, unsigned);
 
 template<class T> static __forceinline T *MakeTuple()
 {
-    Tuple *t = tls_6fc[sizeof(T)];
+    Tuple *t = tlsContext.freeTuples[sizeof(T)];
     if (t) {
-        tls_6fc[sizeof(T)] = t->next;
+        tlsContext.freeTuples[sizeof(T)] = t->next;
         memset(t, 0, sizeof(T));
     } else {
         t = (Tuple *)getmem(MP_HEAP, sizeof(T));
@@ -109,7 +107,7 @@ static __forceinline unsigned char IsVex(tagMOD *module)
 
 static __forceinline unsigned long MapOpcode(unsigned long opcode)
 {
-    if (IsVex(tls_850) && opcode - 1 <= 0x4f3)
+    if (IsVex(tlsContext.module) && opcode - 1 <= 0x4f3)
         return Vex_Opcodes[opcode];
     return opcode;
 }
@@ -204,6 +202,6 @@ Tuple *Tuple::MakeBranch(unsigned long opcode, unsigned char condition, Tuple *l
     AppendMemRefRegs(branch, branch->dst);
     if (insert)
         insert(where, branch);
-    branch->line = tls_dcbc;
+    branch->line = ((unsigned short &)tlsContext.line);
     return branch;
 }

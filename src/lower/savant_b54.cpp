@@ -1,4 +1,5 @@
 // Lowering: whether an assignment of 16 bytes of memory can be a move through an xmm register (lower.obj).
+#include "context.h"
 
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
@@ -130,18 +131,14 @@ extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 void __fastcall SsrChangeAlignment(tagSYMBOL *sym, unsigned char align);
 
 // The compiler's per-thread state. What the flags stand for is not known.
-struct TargetInfo {
+struct tagMOD {
     char field_0[0x394];
     unsigned field_394;
 };
-struct FunctionFlags {
+struct tagFUNC {
     char field_0[0xe8];
     unsigned field_e8;
 };
-extern __declspec(thread) TargetInfo *tls_850;
-extern __declspec(thread) FunctionFlags *tls_dccc;
-extern __declspec(thread) int tls_dcf4;
-extern __declspec(thread) int tls_dd08;
 
 // How c2 numbers an alignment: the position of its highest bit, counted from 1.
 static __forceinline unsigned AlignmentCode()
@@ -184,7 +181,7 @@ static __forceinline bool HasOtherAlignment(tagSYMBOL *user)
 static __forceinline void AlignSymbol(tagSYM *sym, tagSYMBOL *user)
 {
     SsrChangeAlignment(user, (unsigned char)AlignmentCode());
-    tls_dccc->field_e8 |= 8;
+    tlsContext.func->field_e8 |= 8;
     user->field_42 |= 0x20;
     do {
         sym->field_b |= 0x10;
@@ -228,7 +225,7 @@ int __fastcall LoIsXmmMbMove(Tuple *t)
         srcVector = 1;
     }
 
-    if (tls_dcf4 && !FWvmSafe.value && !(srcAligned && dstAligned) && (dstKind & 0xc) && (srcKind & 0xc)) {
+    if (tlsContext.optimizing && !FWvmSafe.value && !(srcAligned && dstAligned) && (dstKind & 0xc) && (srcKind & 0xc)) {
         tagSYM *d = t->dst->sym;
         if (IsSymbolOperandKind(d->field_8)) {
             tagSYM *s = src->sym;
@@ -265,7 +262,7 @@ int __fastcall LoIsXmmMbMove(Tuple *t)
         return 1;
     if (dstVector || srcVector)
         return 2;
-    if (!(tls_850->field_394 & 0x10000000) && !tls_dd08)
+    if (!(tlsContext.module->field_394 & 0x10000000) && !tlsContext.favorSpeed)
         return 2;
     return 0;
 }

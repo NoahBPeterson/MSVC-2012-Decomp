@@ -2,6 +2,7 @@
 // Tracking the 32-bit parts of the XMM registers that are zero at the end of each block, to a fixed point over the
 // flow graph. LgoEvaluateZero does one block.
 #include "accessors.h"
+#include "context.h"
 
 class Tuple;
 struct tagBLOCK;
@@ -46,20 +47,12 @@ struct tagBlkInfo {
     int upperOut;                            // +0x18
 };
 
-struct GlobalState {
+struct tagMOD {
     char field_0[0x364];
     unsigned char field_364;
 };
 
 enum tagMEMPOOL : int;
-
-struct ThreadState {                         // named after the offset at which this file's link puts it
-    char field_90[0x850 - 0x90];
-    GlobalState *field_850;
-    char field_854[0xed28 - 0x854];
-    Node *field_ed28;                        // free list of Node
-};
-extern __declspec(thread) ThreadState tls_90;
 
 char *getmem(unsigned pool, unsigned size);
 tagBV *BvAllocPbv(tagMEMPOOL pool);
@@ -72,7 +65,7 @@ int LgoEvaluateUpperBits(tagBLOCK *block, tagBlkInfo *info, int upper);
 void LgoEvaluateZero(tagBLOCK *block, tagBlkInfo *info, tagBV *zero);
 void LgoPostProcess(Tuple *t);
 
-static __forceinline unsigned char Flag364(GlobalState *g)
+static __forceinline unsigned char Flag364(tagMOD *g)
 {
     unsigned char flag = g->field_364;
     __assume(g != 0);
@@ -140,7 +133,7 @@ void LgoTrackZero(tagFUNC *func)
         info->upperOut = 0;
     }
 
-    tls_90.field_ed28 = 0;
+    tlsContext.tls_ed28 = 0;
     tagBV *zero = FbvCreate((tagMEMPOOL)9, 0x40);
     int changed;
     do {
@@ -157,7 +150,7 @@ void LgoTrackZero(tagFUNC *func)
                 }
             else
                 FbvZeroAll(zero);
-            if (Flag364(tls_90.field_850)) {
+            if (Flag364(tlsContext.module)) {
                 if (!info->visited || upper != info->upperIn) {
                     info->upperIn = upper;
                     if (!info->visited || upper)

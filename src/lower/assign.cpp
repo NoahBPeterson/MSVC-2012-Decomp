@@ -1,5 +1,6 @@
 // build: ltcg
 // Lowering: turning an assignment into a move, or into several where memory is copied that is not aligned for one.
+#include "context.h"
 class Tuple;
 enum TyBaseType { TY_UINT = 2 };
 enum TyFEAlign { ALIGN_DEFAULT = 0 };
@@ -45,23 +46,14 @@ public:
     static void Remove(Tuple *t, int);
 };
 
-struct Module {
+struct tagMOD {
     char field_0[0x364];
     bool vex;                                       // 0x364: AVX encodings
     char field_365[0x394 - 0x365];
     unsigned flags_394;
 };
-// The thread's state, reached through a pointer to its offset 8.
-struct LowerState {
-    char field_8[0x850 - 8];
-    Module *module;                                 // 0x850
-};
-struct ThreadBlock {
-    char field_0[8];
-    LowerState state;                               // 0x8
-};
-__declspec(thread) ThreadBlock tls_0;
-static __forceinline LowerState *State() { LowerState *state = &tls_0.state; __assume(state != 0); return state; }
+
+static __forceinline CContext *State() { CContext *state = &tlsContext; __assume(state != 0); return state; }
 
 extern TupleType g_103fa7bc;                        // the type of an address
 extern const int Vex_Opcodes[];

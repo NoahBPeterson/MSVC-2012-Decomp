@@ -1,15 +1,10 @@
 // Prints the source lines that belong to a line of the listing.
 // build: ltcg
-struct SourceLine {
+#include "context.h"
+struct tagSYMBOL {
     unsigned long line;
-    SourceLine *next;
+    tagSYMBOL *next;
 };
-struct ThreadState {
-    char field_0[0x987c];
-    SourceLine *firstLine;      // the listed lines in ascending order
-    SourceLine *curLine;        // where the last lookup stopped
-};
-__declspec(thread) ThreadState tls_0;
 
 void LiPrintRangeSrcLines(unsigned long, unsigned long);
 
@@ -18,18 +13,18 @@ void LiPrintRangeSrcLines(unsigned long, unsigned long);
 // written with ?: does here, with an if it does not.
 __declspec(noinline) unsigned long LiGetPrevLine(unsigned long line)
 {
-    if (tls_0.firstLine->line == line)
-        return tls_0.firstLine->line - 1;
+    if (tlsContext.firstLine->line == line)
+        return tlsContext.firstLine->line - 1;
     // Start over when the last stop does not lie before the line.
-    tls_0.curLine = tls_0.curLine->line >= line ? tls_0.firstLine : tls_0.curLine;
-    while (tls_0.curLine->next->line < line)
-        tls_0.curLine = tls_0.curLine->next;
-    return tls_0.curLine->line;
+    tlsContext.curLine = tlsContext.curLine->line >= line ? tlsContext.firstLine : tlsContext.curLine;
+    while (tlsContext.curLine->next->line < line)
+        tlsContext.curLine = tlsContext.curLine->next;
+    return tlsContext.curLine->line;
 }
 
 // @ 0x101ceee0 forced frame align pad
 void LiPrintAssocSrcLines(unsigned long line)
 {
-    if (tls_0.curLine && tls_0.firstLine)
+    if (tlsContext.curLine && tlsContext.firstLine)
         LiPrintRangeSrcLines(LiGetPrevLine(line) + 1, line);
 }

@@ -1,4 +1,5 @@
 // Vectoriser (vect.obj): the shallow copy of a do-loop record.
+#include "context.h"
 
 struct tagBV {
     void *head;
@@ -20,15 +21,6 @@ public:
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvCopy(tagBV *, tagBV *);
 char *getmem(unsigned pool, unsigned size);
-
-// The compiler's per-thread state.
-struct ThreadBlock {
-    char field_0[0xf5bc];
-    int field_f5bc;                                     // 0xf5bc: the last loop number given out
-    char field_f5c0[0x1073c - 0xf5c0];
-    int field_1073c;                                    // 0x1073c: 2 while optimising with a profile
-};
-extern __declspec(thread) ThreadBlock tls_0;
 
 struct InfoPart { int words[20]; };             // 0x50 bytes
 
@@ -95,8 +87,8 @@ void __fastcall Vectorize_ShallowCopyDoLoop(Tuple *a, Tuple *b)
         infoOf(b)->field_7c = Tuple::Copy(infoOf(a)->field_7c, POOL_0);
 
     infoOf(b)->field_44 = 1;
-    ThreadBlock *tls = &tls_0;
-    infoOf(b)->field_30 = tls->field_f5bc++;
+    CContext *tls = &tlsContext;
+    infoOf(b)->field_30 = tls->doLoopNumber++;
     infoOf(b)->field_38 = infoOf(a)->field_38;
     infoOf(b)->field_39 = infoOf(a)->field_39;
     infoOf(b)->field_3c = infoOf(a)->field_3c;
@@ -116,7 +108,7 @@ void __fastcall Vectorize_ShallowCopyDoLoop(Tuple *a, Tuple *b)
     infoOf(b)->field_60 = x;
     infoOf(b)->field_64 = y;
 
-    if (tls_0.field_1073c == 2) {
+    if (tlsContext.profileMode == 2) {
         if (infoOf(a)->field_38) {
             infoOf(b)->field_b8 = (InfoPart *)getmem(0, sizeof(InfoPart));
             *infoOf(b)->field_b8 = *infoOf(a)->field_b8;

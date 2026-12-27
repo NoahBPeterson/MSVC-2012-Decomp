@@ -3,12 +3,12 @@
 // see src/globdf/gdf.h, src/globdf/_internal.h and src/globlopt/loptint.h.
 
 #include "accessors.h"
+#include "context.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
 // The compiler's thread block; the thread-local offsets are relative to it.
-extern __declspec(thread) unsigned char tls_0[0x13000];
 
 char *__fastcall getmem(unsigned pool, unsigned bytes);
 
@@ -261,29 +261,19 @@ static __forceinline unsigned char KindOf(Tuple *t)
 
 // ---- LoptScalarReplace ----
 
-// The optimiser's thread state: its fields are addressed from the start of the thread block.
-#define THREAD_BV(offset) (*(tagBV **)&tls_0[offset])
 
-static __forceinline tagBV *ThreadBv(int offset)
+static __forceinline tagBV *ThreadBv(tagBV *&member)
 {
-    tagBV *set = THREAD_BV(offset);
-    __assume(offset != 0);
+    tagBV *set = member;
     _ReadWriteBarrier();
     return set;
 }
 
-// Part of that state is an object of its own at +8.
-struct WvmState {
-    char pad_0[0x123ec];
-    int wvm;                       // 0x123ec
-};
-extern __declspec(thread) WvmState tls_8;
-
-static __forceinline int IsWvm(WvmState *state)
+static __forceinline int IsWvm(CContext *state)
 {
     __assume(state != 0);
     _ReadWriteBarrier();
-    return state->wvm;
+    return state->managed;
 }
 
 extern TupleType g_103e7908;
@@ -320,7 +310,7 @@ static __forceinline bool IsRegisterSized(TupleType type)
 {
     unsigned base = type.BaseType();
     return (base == 6 || base == 7) && type.size() != 0 && type.size() <= 8
-        && isPowerOfTwo(type.bits & 0xfff) && !IsWvm(&tls_8);
+        && isPowerOfTwo(type.bits & 0xfff) && !IsWvm(&tlsContext);
 }
 
 // An assignment of `leaf` to itself, in no list: it stands for the symbol while its accesses are looked at.
@@ -509,8 +499,8 @@ unsigned char __fastcall LoptScalarReplace(tagLOOP *loop, tagFUNC *func)
                     noDefs = 1;
                 tagSYM *tmp = SymMakeTmpVar(ivd->type);
                 tmp->flags_3a |= 0x80;
-                SbvSetBit(THREAD_BV(0xdd98), tmp->number);
-                SbvSetBit(THREAD_BV(0xde14), tmp->number);
+                SbvSetBit(tlsContext.tls_dd98, tmp->number);
+                SbvSetBit(tlsContext.tls_de14, tmp->number);
                 tmp->field_b |= 4;
 
                 Tuple *load = 0;
@@ -527,7 +517,7 @@ unsigned char __fastcall LoptScalarReplace(tagLOOP *loop, tagFUNC *func)
                 GoptListFree(uses);
                 if (!*defs) {
                     tmp->flags_3a |= 2;
-                    SbvSetBit(THREAD_BV(0xdd94), tmp->number);
+                    SbvSetBit(tlsContext.inductionVariables, tmp->number);
                 }
 
                 Tuple *store = 0;
@@ -539,7 +529,7 @@ unsigned char __fastcall LoptScalarReplace(tagLOOP *loop, tagFUNC *func)
                     if (!keepDefs && !store)
                         store = Tuple::Copy(leaf, MEMPOOL_ZERO);
                     tagSYM *symbol = t->field_2c;
-                    if (SbvTestBit(ThreadBv(0xde2c), symbol->number) && !source) {
+                    if (SbvTestBit(ThreadBv(tlsContext.exitSet), symbol->number) && !source) {
                         Tuple *x = t->src;
                         if (KindMask(x, 6) && x->sym->ivDef)
                             source = Tuple::Copy(x, MEMPOOL_ZERO);
@@ -555,8 +545,8 @@ unsigned char __fastcall LoptScalarReplace(tagLOOP *loop, tagFUNC *func)
 
                 if (load) {
                     // Load it in front of the loop.
-                    *(Tuple **)&tls_0[0xde54] = loop->field_10->last;
-                    Tuple *where = *(Tuple **)&tls_0[0xde54];
+                    tlsContext.initializerPlace = loop->field_10->last;
+                    Tuple *where = tlsContext.initializerPlace;
                     TupleType type = load->type;
                     Tuple *u = Tuple::MakeHshUnary(0x512, type, load, Tuple::InsertBefore, where);
                     u->line = 0;
@@ -568,7 +558,7 @@ unsigned char __fastcall LoptScalarReplace(tagLOOP *loop, tagFUNC *func)
                     SbvSetBit(set, tmp->number);
                     if (noDefs)
                         SbvSetBit(loop->field_10->bv_54, tmp->number);
-                    SbvSetBit(THREAD_BV(0xde18), tmp->number);
+                    SbvSetBit(tlsContext.tls_de18, tmp->number);
                 }
                 if (store) {
                     // Store it behind the loop.
@@ -583,8 +573,8 @@ unsigned char __fastcall LoptScalarReplace(tagLOOP *loop, tagFUNC *func)
                     changed = 1;
                     SbvSetBit(set, address->number);
                     SbvSetBit(loop->field_1c->bv_2c, tmp->number);
-                    SbvSetBit(THREAD_BV(0xde20), address->number);
-                    SbvSetBit(THREAD_BV(0xde20), tmp->number);
+                    SbvSetBit(tlsContext.liveOut, address->number);
+                    SbvSetBit(tlsContext.liveOut, tmp->number);
                 }
             }
             LoptOptimizeSinkPad(loop, func);

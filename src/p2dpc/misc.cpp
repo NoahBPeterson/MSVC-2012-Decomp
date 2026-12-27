@@ -3,6 +3,7 @@
 #include "tuple.h"
 #include "pool.h"
 #include <map>
+#include "context.h"
 
 struct tagBLOCK_ {
     char field_0[0x1c];
@@ -15,8 +16,6 @@ struct tagFUNC {
     char field_c[0x3c];
     unsigned lineBase;
 };
-extern __declspec(thread) tagFUNC *tls_dccc;
-extern __declspec(thread) unsigned tls_dcbc, tls_dcb0;
 
 struct ptrInfo {
     int field_0;
@@ -30,7 +29,6 @@ typedef std::map<unsigned, ptrInfo, std::less<unsigned>,
                  UTCPoolAllocator<0, std::pair<unsigned, ptrInfo> > > TagInfoMap;
 typedef std::map<unsigned, unsigned, std::less<unsigned>,
                  UTCPoolAllocator<0, std::pair<unsigned, unsigned> > > TagMap;
-
 
 struct callStubInfo {
     char field_0[0x1c];
@@ -68,9 +66,9 @@ void DPProcessStubBufferInfoAndContextErrorCheck(tagFUNC *fn)
     Tuple *end = fn->blocks->last->last;
     for (Tuple *t = fn->blocks->first->first->next; t != end; ) {
         Tuple *next = t->next;
-        tls_dcbc = t->line;
+        ((unsigned &)tlsContext.line) = t->line;
         if (t->line)
-            tls_dcb0 = tls_dccc->lineBase + t->line;
+            ((unsigned &)tlsContext.sourceLine) = tlsContext.func->lineBase + t->line;
         if (t->flags & TUPLE_IS_INSTR) {
             if (!contextChecked) {
                 Tuple *opnd;

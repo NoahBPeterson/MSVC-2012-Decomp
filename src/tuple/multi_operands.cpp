@@ -1,4 +1,5 @@
 #include "control_types.h"
+#include "context.h"
 
 class MbOpTuple : public OpTuple {
     virtual int virtual_function_to_aid_debuggability();
@@ -15,7 +16,6 @@ public:
     unsigned field_3c;
     EaTuple() : Tuple(5) {}
 };
-extern __declspec(thread) int tls_123f4;
 
 // @ 0x100e8640 forced 0,1,3,4,5,7,6,2; frame align pad
 Tuple *Tuple::MakeEa(unsigned long op, TupleType type, tagSYM *sym, long displacement,
@@ -90,7 +90,7 @@ Tuple *Tuple::MakeTmpMbUnary(unsigned long op, TupleType type, Tuple *src, Tuple
     unsigned base = (type.bits >> 12) & 31;
     Tuple *dst;
     if ((base == 6 || base == 7) && type.size() && type.size() <= 8 &&
-        isPowerOfTwo(type.size()) && !tls_123f4)
+        isPowerOfTwo(type.size()) && !tlsContext.managed)
         dst = MakeTmpReg(type);
     else
         dst = MakeTmpVar(type);

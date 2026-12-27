@@ -1,6 +1,7 @@
 // build: /GS /Zc:wchar_t-
 // RdrPragma (reader.obj): reads a PRAGMA node: line numbers, warnings, inlining and optimisation settings, and the
 // markers that later phases look for.
+#include "context.h"
 #pragma pack(push, 1)
 struct tagSYMBOL {
     char field_0[0x3b];
@@ -92,48 +93,12 @@ struct tagLINERANGE {
     void *frame;
     int field_20;
 };
-struct ReaderState {                                    // names count from the start of the thread's block
-    char field_8[0x7bc - 8];
-    Tuple *freePragmaTuples;                            // 0x7bc
-    char field_7c0[0x850 - 0x7c0];
-    tagMOD *module;                                     // 0x850
-    char field_854[0xdcb0 - 0x854];
-    unsigned long virtualLine;                          // 0xdcb0
-    char field_dcb4[0xdcbc - 0xdcb4];
-    int line;                                           // 0xdcbc, from the function's first line
-    char field_dcc0[0xdd24 - 0xdcc0];
-    int field_dd24;
-    char field_dd28[0xdd30 - 0xdd28];
-    int inlining;                                       // 0xdd30
-    char field_dd34[0x108d0 - 0xdd34];
-    Tuple *listStart;                                   // 0x108d0
-    Tuple *listEnd;                                     // 0x108d4
-    char field_108d8[0x11538 - 0x108d8];
-    tagLINERANGE *firstRange;                           // 0x11538
-    tagLINERANGE *lastRange;                            // 0x1153c
-    int field_11540;
-    int newRange;                                       // 0x11544
-    unsigned long lastLine;                             // 0x11548
-    const unsigned short *filename;                     // 0x1154c
-    void *field_11550;
-    int field_11554;
-    char field_11558[8];
-    int field_11560;
-    char field_11564[0x123f4 - 0x11564];
-    int managed;                                        // 0x123f4
-    char field_123f8[0x12410 - 0x123f8];
-    int failed;                                         // 0x12410
-};
-struct ThreadState {
-    char field_0[8];
-    ReaderState state;
-};
-__declspec(thread) ThreadState tls_0;
+
 // An accessor of our own (a guess): a value read through it is loaded again at each use, as in the original, where a
-// plain tls_0.state member is joined with the value stored just before. The __assume is what keeps the two apart.
-static __forceinline ReaderState *State()
+// plain tlsContext member is joined with the value stored just before. The __assume is what keeps the two apart.
+static __forceinline CContext *State()
 {
-    ReaderState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -160,34 +125,34 @@ unsigned short *get_msg(int number, int);
 // LinSetLinenum, inlined: the virtual line number of a physical line.
 static __forceinline unsigned long SetLine(unsigned long line)
 {
-    tagLINERANGE *last = State()->lastRange;
-    if (last && !tls_0.state.newRange && last->filename == tls_0.state.filename && last->field_20 == tls_0.state.field_11554) {
+    tagLINERANGE *last = State()->firstRange;
+    if (last && !tlsContext.tls_11544 && last->filename == tlsContext.fileName && last->field_20 == ((int &)tlsContext.tls_11554)) {
         unsigned long offset = last->physical - last->start, limit = last->end + offset;
         if (line >= limit && line <= limit + 1000) {
             unsigned long number = last->start - last->physical + line;
-            if (number > tls_0.state.lastLine) {
+            if (number > tlsContext.highestVirtualLine) {
                 last->end = number;
-                tls_0.state.lastLine = number;
+                tlsContext.highestVirtualLine = number;
             }
             return number;
         }
     }
     tagLINERANGE *range = (tagLINERANGE *)getmem(MP_HEAP, sizeof(tagLINERANGE));
-    tls_0.state.newRange = 0;
-    tls_0.state.lastLine++;
-    unsigned long number = tls_0.state.lastLine;
-    if (!State()->lastRange)
-        tls_0.state.firstRange = range;
+    tlsContext.tls_11544 = 0;
+    tlsContext.highestVirtualLine++;
+    unsigned long number = tlsContext.highestVirtualLine;
+    if (!State()->firstRange)
+        tlsContext.freeRanges = range;
     else
-        State()->lastRange->next = range;
+        State()->firstRange->next = range;
     range->physical = line;
     range->start = number;
     range->end = number;
-    range->filename = tls_0.state.filename;
-    range->field_18 = tls_0.state.field_11550;
-    range->field_20 = tls_0.state.field_11554;
-    range->prev = State()->lastRange;
-    State()->lastRange = range;
+    range->filename = tlsContext.fileName;
+    range->field_18 = ((void *&)tlsContext.tls_11550);
+    range->field_20 = ((int &)tlsContext.tls_11554);
+    range->prev = State()->firstRange;
+    State()->firstRange = range;
     return number;
 }
 // A helper of our own (a guess): with a plain `while (t->next)` c2 moves the loop's test to its end.
@@ -199,9 +164,9 @@ __forceinline void *__cdecl operator new(unsigned, void *p) { return p; }
 // Tuple::MakePragma, inlined, for a pragma with a value and without a line.
 static __forceinline Tuple *MakeValuePragma(unsigned long op, tagNODE *node)
 {
-    Tuple *p = tls_0.state.freePragmaTuples;
+    Tuple *p = tlsContext.freeTuples[0x30];
     if (p) {
-        tls_0.state.freePragmaTuples = p->next;
+        tlsContext.freeTuples[0x30] = p->next;
         memset(p, 0, PRAGMA_TUPLE_SIZE);
     } else {
         p = (Tuple *)getmem(MP_HEAP, PRAGMA_TUPLE_SIZE);
@@ -238,14 +203,14 @@ static __forceinline void Push(tagTUPSTACK **stack, Tuple *list)
 static __forceinline void ProcessWarnings(warning_struct *warnings)
 {
     if (warnings) {
-        if (!tls_0.state.inlining && tls_0.state.field_dd24)
-            tls_0.state.field_11560 = 0;
+        if (!tlsContext.compilingInlinee && ((int &)tlsContext.funcSymbol))
+            tlsContext.tls_11560 = 0;
         for (; warnings->code != -1; ++warnings)
             SetUserWarningLevel(warnings->code, warnings->level);
     }
 }
 
-// @ 0x100bdf30 forced 0,1,3,10,11,14,15,16,29,30,31,43,44,7,12,9,2,17,18,23,36,25,26,28,21,22,35,19,20,38,39,40,41,42,4,13,6,45,46,5,24,32,27,47,48,49,50,51,52,8/72,74,75,76,77,78,79,80,81,73,53,54,33,34,37,55,56,57,58,59,60,61,62,63,65,64,66,67,68,69,70,71,82,83,84,85,86,87,88; frame align on; counts entry=9900 fill v@1=2:9000,16:300,14:300,18:300 vflags@1=2; prio _last$1 first; reg _last$1 edi; reg _node$GSCopy$1 ebx; reg _func$GSCopy$1#1 edi; reg _func$GSCopy$1#2 ecx; reg _offset$1 ecx; reg _p$1 ecx; conv ?get_msg@@YIPAGHH@Z dead=1; reg t1172 eax; reg t1171 ecx
+// @ 0x100bdf30 forced 0,1,3,10,11,14,15,16,29,30,31,43,44,7,12,9,2,17,18,23,36,25,26,28,21,22,35,19,20,38,39,40,41,42,4,13,6,45,46,5,24,32,27,47,48,49,50,51,52,8/72,74,75,76,77,78,79,80,81,73,53,54,33,34,37,55,56,57,58,59,60,61,62,63,65,64,66,67,68,69,70,71,82,83,84,85,86,87,88; frame align on; counts entry=9900 fill v@1=2:9000,16:300,14:300,18:300 vflags@1=2; prio _last$1 first; reg _last$1 edi; reg _node$GSCopy$1 ebx; reg _func$GSCopy$1#1 edi; reg _func$GSCopy$1#2 ecx; reg _offset$1 ecx; reg _p$1 ecx; conv ?get_msg@@YIPAGHH@Z dead=1; reg t1108 eax; reg t1107 ecx
 void RdrPragma(tagFUNC *func, tagTUPSTACK **pstack, tagNODE *node, Tuple **position)
 {
     tagTUPSTACK *stack = *pstack;
@@ -254,9 +219,9 @@ void RdrPragma(tagFUNC *func, tagTUPSTACK **pstack, tagNODE *node, Tuple **posit
     case 0x24:                                          // the line of what follows
         if (unsigned long value = node->value) {
             unsigned long current = SetLine(value);
-            tls_0.state.virtualLine = current;
-            tls_0.state.line = (unsigned short)(State()->virtualLine - func->firstLine > 0xffff
-                ? 0xffff : State()->virtualLine - func->firstLine);
+            ((unsigned long &)tlsContext.sourceLine) = current;
+            tlsContext.line = (unsigned short)(((unsigned long &)State()->sourceLine) - func->firstLine > 0xffff
+                ? 0xffff : ((unsigned long &)State()->sourceLine) - func->firstLine);
         }
         break;
     case 0x0f:
@@ -265,7 +230,7 @@ void RdrPragma(tagFUNC *func, tagTUPSTACK **pstack, tagNODE *node, Tuple **posit
     case 0x10: {
         Tuple *t = Tuple::MakePragma(0x599);
         RdrTupStackPush(&stack, t);
-        t->line = tls_0.state.line;
+        t->line = tlsContext.line;
         break;
     }
     case 0x11:
@@ -275,29 +240,29 @@ void RdrPragma(tagFUNC *func, tagTUPSTACK **pstack, tagNODE *node, Tuple **posit
         Tuple *t = *position;
         if (t && t->opcode == OPLIST) {
             Tuple *end = t->last;
-            tls_0.state.listStart = t;
+            tlsContext.listStart = t;
             *position = (*position)->prev;
-            Tuple::Unlink(tls_0.state.listStart);
+            Tuple::Unlink(tlsContext.listStart);
             while (HasNext(end))
                 end = end->next;
-            tls_0.state.listEnd = end;
+            tlsContext.listEnd = end;
         } else {
-            tls_0.state.listStart = Tuple::MakeTupList(OPLIST, g_103ea4bc);
+            tlsContext.listStart = Tuple::MakeTupList(OPLIST, g_103ea4bc);
         }
         func->flags |= 0x40;
         break;
     }
     case 0x1a:                                          // ... that ends here
-        if (tls_0.state.listEnd)
-            RdrTupStackPush(&stack, tls_0.state.listStart);
+        if (tlsContext.listEnd)
+            RdrTupStackPush(&stack, tlsContext.listStart);
         else
-            Tuple::Free(tls_0.state.listStart);
-        tls_0.state.listStart = 0;
-        tls_0.state.listEnd = 0;
+            Tuple::Free(tlsContext.listStart);
+        tlsContext.listStart = 0;
+        tlsContext.listEnd = 0;
         break;
     case 0x1f:
         func->pragstat = node->value;
-        if (!tls_0.state.inlining)
+        if (!tlsContext.compilingInlinee)
             MscProcessPragstat(func);
         break;
     case 0x20:
@@ -362,8 +327,8 @@ void RdrPragma(tagFUNC *func, tagTUPSTACK **pstack, tagNODE *node, Tuple **posit
         wcscpy_s(message, 0x180, get_msg(number, 0));
         if (State()->module->flags & 1) {
             error(0x1d8, name, message);
-            tls_0.state.failed = 1;
-        } else if (!tls_0.state.managed && (State()->module->flags & 2)) {
+            tlsContext.tls_12410 = 1;
+        } else if (!tlsContext.managed && (State()->module->flags & 2)) {
             warning(3, 0x319, name, message);
         } else {
             assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\reader.c", 0x11fc);

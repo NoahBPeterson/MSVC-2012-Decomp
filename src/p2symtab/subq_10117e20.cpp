@@ -1,6 +1,7 @@
 // build: /O2 /Zc:wchar_t-
 // SsrFree (p2symtab.obj): takes a symbol out of every list and table that names it and puts its record on the free
 // list of its type.
+#include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 struct tagMOD;
@@ -98,12 +99,12 @@ struct tagSYMBOL {
     tagSYMBOL **linkInOrder;    // 0x84
 };
 #pragma pack(pop)
-struct NameEntry {
-    NameEntry *next;
+struct tagHASHBUCKET {
+    tagHASHBUCKET *next;
     int field_4;
     tagSYMBOL *symbol;
 };
-struct tagL2NAMESYMTAB { NameEntry *buckets[0x33d91]; };
+struct tagL2NAMESYMTAB { tagHASHBUCKET *buckets[0x33d91]; };
 struct MapEntry {
     MapEntry *next;
     tagSYMBOL *symbol;
@@ -122,28 +123,6 @@ extern AccessControlled<tagSYMBOL *, NoValidation> WvmSsrCallUnwindDtor, WvmSsrC
 extern tagL2NAMESYMTAB L2NameSymtab;
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> g_103e81b4;
 extern AccessControlled<tagSYMLIST *, ValidateNoWorkerWrite> g_103e81a8;      // symbols that wait for something in module g_103e81b4.value
-
-struct FreeLists {
-    char field_0[0x444];
-    NameEntry *freeNames;           // 0x444
-    char field_448[0x23c];
-    tagCALLGRAPHNODE *freeNodes;    // 0x684
-};
-struct ThreadState {
-    union {
-        struct {
-            char field_0[0x3bc];
-            tagSYMBOL *freeSymbols[0x24];   // 0x3bc: by tagSSR_TYPE
-        };
-        struct {
-            char field_0_2[8];
-            FreeLists lists;                // 0x008
-        };
-    };
-    char field_690[0x1c8];
-    FESYMMAP symbolMap;             // 0x858
-};
-extern __declspec(thread) ThreadState tls_0;
 
 struct _WPAANALYSIS;
 int ModRevertReplacedSymbol(tagSYMBOL *);
@@ -200,14 +179,14 @@ static __forceinline void RemoveName(tagSYMBOL *sym)
     hash ^= hash >> 16;
     unsigned size = 0x33d91;
     __assume(size != 0);        // so that c2 divides, as the original does
-    NameEntry **link = &L2NameSymtab.buckets[hash % size];
-    for (NameEntry *entry = *link; entry; link = &entry->next, entry = entry->next) {
+    tagHASHBUCKET **link = &L2NameSymtab.buckets[hash % size];
+    for (tagHASHBUCKET *entry = *link; entry; link = &entry->next, entry = entry->next) {
         if (entry->symbol == sym) {
             *link = entry->next;
-            FreeLists *state = &tls_0.lists;
+            CContext *state = &tlsContext;
             __assume(state != 0);
-            entry->next = state->freeNames;
-            state->freeNames = entry;
+            entry->next = state->freeBuckets;
+            state->freeBuckets = entry;
             break;
         }
     }
@@ -277,10 +256,10 @@ static __forceinline void RemoveCallNode(tagSYMBOL *sym)
         else
             CGnodes.value = node->next;
         node->next = 0;
-        FreeLists *state = &tls_0.lists;
+        CContext *state = &tlsContext;
         __assume(state != 0);
-        node->next = state->freeNodes;
-        state->freeNodes = node;
+        node->next = state->freeCallNodes;
+        state->freeCallNodes = node;
     }
     if (sym->linkInOrder) {
         *sym->linkInOrder = sym->nextInOrder;
@@ -407,8 +386,8 @@ int SsrFree(tagSYMBOL *sym)
                 sym->msil->partner->msil->partner = 0;
         }
     }
-    RemoveFromMap(&tls_0.symbolMap, sym);
-    sym->next = tls_0.freeSymbols[type];
-    tls_0.freeSymbols[type] = sym;
+    RemoveFromMap(&(*(FESYMMAP *)tlsContext.symbolMap), sym);
+    sym->next = tlsContext.freeSymbols[type];
+    tlsContext.freeSymbols[type] = sym;
     return freedSegment;
 }

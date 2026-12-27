@@ -9,7 +9,7 @@
 # So no single number here is to be taken as measured.
 #
 # The registers, priorities, spills, slots and the one order line are chosen too: they are the original's choices, read off its
-# code. The three `slot` lines let the group `g` trade homes with `nextGroup` and `prevDef`; $T10471 is the home of `g`.
+# code. The three `slot` lines let the group `g` trade homes with `nextGroup` and `prevDef`; $T11681 is the home of `g`.
 #
 # The reload of `g` at 1013fd06 (RemoveWrittenRegs) comes from the source, not from a line here. c2's register allocator puts
 # the load at the end of the block where the two ways that keep `g` meet, and for that this block has to exist: the way that
@@ -77,5 +77,5 @@ reg ?MscClean@@YIXPAUtagFUNC@@@Z s4409#1 ebx
 reg ?MscClean@@YIXPAUtagFUNC@@@Z s4403#1 ebx
 slot ?MscClean@@YIXPAUtagFUNC@@@Z _nextGroup$1 -8
 slot ?MscClean@@YIXPAUtagFUNC@@@Z _prevDef$1 -8
-slot ?MscClean@@YIXPAUtagFUNC@@@Z $T10471 -20
+slot ?MscClean@@YIXPAUtagFUNC@@@Z $T11681 -20
 order ?MscClean@@YIXPAUtagFUNC@@@Z 58 3 < 2

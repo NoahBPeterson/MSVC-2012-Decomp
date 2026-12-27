@@ -1,6 +1,7 @@
 // SSA alias analysis: rename stack maintenance, use lists and hash tables.
 // The compiler's per-thread SSA state lives at fixed offsets in the thread block.
 #include "tuple.h"
+#include "context.h"
 
 extern char *__fastcall getmem(unsigned fixed, unsigned size);
 extern "C" void *__cdecl memcpy(void *dst, const void *src, unsigned n);
@@ -11,31 +12,8 @@ struct tagFUNC;
 struct tagSYM;
 struct tagKillAct;
 
-extern __declspec(thread) void *tls_11460;
-extern __declspec(thread) void *tls_11464;
-extern __declspec(thread) void *tls_11468;
-extern __declspec(thread) void *tls_11480;
-extern __declspec(thread) void *tls_11484;
-extern __declspec(thread) void *tls_11488;
-extern __declspec(thread) void *tls_1148c;
-extern __declspec(thread) void **tls_11490;
-extern __declspec(thread) void **tls_11494;
-extern __declspec(thread) int tls_11498;
-extern __declspec(thread) int tls_1149c;
-extern __declspec(thread) int tls_114a0;
-extern __declspec(thread) int tls_114a4;
-extern __declspec(thread) int tls_114a8;
-extern __declspec(thread) int tls_114ac;
-extern __declspec(thread) void **tls_114c0;
-extern __declspec(thread) void **tls_114c4;
-extern __declspec(thread) char *tls_114cc;
-extern __declspec(thread) tagFUNC *tls_1145c;
-extern __declspec(thread) int tls_114dc;
-extern __declspec(thread) int tls_114e4;
-extern __declspec(thread) int tls_114f8;
 extern int g_103f3394;
 extern int NoCodeGenPass;
-extern "C" int __tls_index;
 
 int SsaOptHshLeaf(Tuple *t);
 int SsaDetermineIndirBucket(Tuple *t);
@@ -98,34 +76,34 @@ int SsaOptHshEa(Tuple *t);
 int SsaOptHshConst(Tuple *t)
 {
     unsigned bucket = t->kind == 7 ? (unsigned)t->field_28 % 0xd3 : (unsigned)t->field_24 % 0xd3;
-    for (HshEntry *e = ((HshEntry **)tls_11494)[bucket]; e; e = e->field_0) {
+    for (HshEntry *e = ((HshEntry **)((void **&)tlsContext.tls_11494))[bucket]; e; e = e->field_0) {
         Tuple *cand = e->field_8;
         if ((cand->kind == 7 || cand->kind == 8) && SsaCmpTupleTrees(t, cand))
             return e->field_4;
     }
     HshEntry *n = (HshEntry *)getmem(0x17, 0xc);
-    ++tls_114a4;
-    n->field_4 = tls_114a4;
+    ++tlsContext.tls_114a4;
+    n->field_4 = tlsContext.tls_114a4;
     n->field_8 = t;
-    n->field_0 = ((HshEntry **)tls_11494)[bucket];
-    ((HshEntry **)tls_11494)[bucket] = n;
-    return tls_114a4;
+    n->field_0 = ((HshEntry **)((void **&)tlsContext.tls_11494))[bucket];
+    ((HshEntry **)((void **&)tlsContext.tls_11494))[bucket] = n;
+    return tlsContext.tls_114a4;
 }
 
 // @ 0x101ae450 forced 0,2,1; reg _total$1 eax; order 0 12 < 8; order 0 10 < 13; order 0 11 < 13; order 0 12 < 13
 void SsaRealloc(int extra, int which)
 {
-    int old = tls_114a8;
-    void *oldArray = tls_11488;
+    int old = tlsContext.tls_114a8;
+    void *oldArray = ((void *&)tlsContext.definitionHash);
     int total = old + extra;
-    tls_114a8 = total;
-    tls_114ac += extra;
-    tls_11488 = getmem(0x17, total * 4);
-    memcpy(tls_11488, oldArray, old * 4);
+    tlsContext.tls_114a8 = total;
+    tlsContext.nameCount += extra;
+    ((void *&)tlsContext.definitionHash) = getmem(0x17, total * 4);
+    memcpy(((void *&)tlsContext.definitionHash), oldArray, old * 4);
     if (which) {
-        void *oldArray2 = tls_11484;
-        tls_11484 = getmem(0x18, tls_114a8 * 4);
-        memcpy(tls_11484, oldArray2, old * 4);
+        void *oldArray2 = ((void *&)tlsContext.renames);
+        ((void *&)tlsContext.renames) = getmem(0x18, tlsContext.tls_114a8 * 4);
+        memcpy(((void *&)tlsContext.renames), oldArray2, old * 4);
     }
 }
 

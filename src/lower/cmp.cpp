@@ -1,5 +1,6 @@
 // build: ltcg
 // Lower a comparison: choose the compare opcode and fix up the condition code for swapped or floating operands.
+#include "context.h"
 class Tuple;
 class TupleType {
 public:
@@ -61,21 +62,6 @@ public:
 struct tagMOD { char field_0[0x394]; unsigned flags_394; };
 struct tagFUNC { char field_0[0xc]; int field_c; char field_10[0xe4 - 0x10]; unsigned flags_e4; };
 enum FPMOperation { FPM_3 = 3 };
-
-// The thread's state.
-struct ThreadBlock {
-    char field_0[0x850];
-    tagMOD *module;                                 // 0x850
-    char field_854[0xdccc - 0x854];
-    tagFUNC *function;                              // 0xdccc: the current one
-    char field_dcd0[0x1073c - 0xdcd0];
-    int field_1073c;                                // 0x1073c
-    char field_10740[0x113f4 - 0x10740];
-    tagSYM *registers;                              // 0x113f4
-    char field_113f8[0x116a8 - 0x113f8];
-    int realConstants;                              // 0x116a8: real constants other than zero seen
-};
-__declspec(thread) ThreadBlock tls_0;
 
 extern TupleType g_103fa6fc;                        // the type of the condition codes
 extern const unsigned char TupCCReverse[];
@@ -160,7 +146,7 @@ static __forceinline unsigned char KindOf(Tuple *t)
 
 static __forceinline int IsUnordered(Tuple *t) { return t->unordered; }
 
-static __forceinline tagSYM *FlagsReg() { return &tls_0.registers[0x161]; }
+static __forceinline tagSYM *FlagsReg() { return &tlsContext.registers[0x161]; }
 
 // @ 0x101860b0 forced 0,5,6,15,2,3,18,4,14,19,33,13,7,8,9,21,22,38,44,45,12,16,17,31,32,1,20,23,34,35,37,39/36,10,24,25,40,26,27,28,41,42,43,46,47,48,29,30,11; counts entry=1000 fill; speed off; prio _use$1 first; reg _use$1 ebx; reg _t$1 edi; reg _is$1 ecx; reg _dst$1 ecx; reg t494 ecx; reg t495 eax; order 0 13 < 7; reg _flags$1 ecx
 Tuple *LoCmp(Tuple *t)
@@ -194,7 +180,7 @@ Tuple *LoCmp(Tuple *t)
         cmp = (type.Size() == 4) + 0x2a5;
     t->opcode = MapOpcode(cmp);
 
-    if (tls_0.module->flags_394 & 0x80000000 && !FPMOperationIsAllowed(FPM_3)) {
+    if (tlsContext.module->flags_394 & 0x80000000 && !FPMOperationIsAllowed(FPM_3)) {
         // A second branch for operands that are not ordered.
         Tuple *target;
         if (cc == 2) {
@@ -214,7 +200,7 @@ Tuple *LoCmp(Tuple *t)
         flags->sym->def = 0;
         Tuple::UnlinkSrc(use, old);
         Tuple *branch = Tuple::MakeBranch(0xff, 0xd, target, dst, dst->sym->def, Tuple::InsertBefore, use);
-        if (tls_0.field_1073c)
+        if (tlsContext.profileMode)
             PogoMdProbeFloatCmp(branch, use);
         Tuple *instr = Tuple::MakeInstr(0x10c, g_103fa6fc, Tuple::InsertBefore, use);
         Tuple::AppendSrc(instr, flags);
@@ -230,8 +216,8 @@ Tuple *LoCmp(Tuple *t)
         Tuple *src = t->src;
         int swap = src->kind == 8 && KindOf(src->next) != 6;
         swap |= IsKind(src, 6);
-        if (src->kind == 6 && KindOf(src->next) == 8 && _FMcompare(1, &src->next->real, &Flzero) && tls_0.function->field_c
-            && tls_0.function->flags_e4 & 0x8000 && tls_0.realConstants <= 1)
+        if (src->kind == 6 && KindOf(src->next) == 8 && _FMcompare(1, &src->next->real, &Flzero) && tlsContext.func->field_c
+            && tlsContext.func->flags_e4 & 0x8000 && tlsContext.realConstants <= 1)
             swap = 0;
         if (swap) {
             Tuple::SwapSrcs(t);

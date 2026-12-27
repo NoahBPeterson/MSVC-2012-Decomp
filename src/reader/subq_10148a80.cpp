@@ -1,6 +1,7 @@
 // build: ltcg
 // RdrExtract (reader.obj): turns the address on top of the reader's stack into the memory operand it points to, with a
 // type, a size and an alignment.
+#include "context.h"
 extern "C" void *__cdecl memset(void *, int, unsigned);
 __forceinline void *__cdecl operator new(unsigned, void *p) { return p; }
 char *getmem(unsigned pool, unsigned size);
@@ -89,19 +90,7 @@ struct tagTUPSTACK {
     Tuple *top;                                         // 0x08, the last tuple of the list
     unsigned char flags;                                // 0x0c  4: a bit field, not taken out yet
 };
-struct ReaderState {                                    // the offsets count from the start of the thread's block
-    char field_8[0x7fc - 8];
-    Tuple *freeIndirTuples;                             // 0x7fc
-    char field_800[0x850 - 0x800];
-    tagMOD *module;                                     // 0x850
-    char field_854[0x123f4 - 0x854];
-    int wvm;                                            // 0x123f4
-};
-struct ThreadState {
-    char field_0[8];
-    ReaderState state;
-};
-__declspec(thread) ThreadState tls_0;
+
 extern TupleType g_103ea4cc;
 extern TupleType g_103ea4b0;
 
@@ -168,9 +157,9 @@ static __forceinline unsigned char EncodeAlignment(unsigned bytes)
 // Tuple::MakeIndir (0x100643e0) for a base alone, inlined at the most frequent of its calls.
 static __forceinline Tuple *MakeIndirInline(TupleType type, Tuple *base, unsigned char alignment)
 {
-    Tuple *p = tls_0.state.freeIndirTuples;
+    Tuple *p = tlsContext.freeTuples[0x40];
     if (p) {
-        tls_0.state.freeIndirTuples = p->next;
+        tlsContext.freeTuples[0x40] = p->next;
         memset(p, 0, sizeof(IndirTuple));
     } else {
         p = (Tuple *)getmem(MP_HEAP, sizeof(IndirTuple));
@@ -269,8 +258,8 @@ Tuple *RdrExtract(tagTUPSTACK *stack, TupleType type, unsigned long size, unsign
         v = MakeIndirInline(type, v, alignment);
         break;
     case KIND_ADDRESS: {
-        ReaderState *state = &tls_0.state;              // through a pointer: the original adds the 8 first
-        if (!state->wvm || type == v->sym->type || !(v->sym->flags & 0x40)) {
+        CContext *state = &tlsContext;              // through a pointer: the original adds the 8 first
+        if (!state->managed || type == v->sym->type || !(v->sym->flags & 0x40)) {
             if (v->kind == KIND_ADDRESS)
                 Tuple::SetKind(v, KIND_MEM);
             else
@@ -299,7 +288,7 @@ Tuple *RdrExtract(tagTUPSTACK *stack, TupleType type, unsigned long size, unsign
         v->operandFlags |= 0x100;
     if (isGcPtrRef) {
         Tuple *t = v;
-        if (tls_0.state.module->field_398 & 2) {
+        if (tlsContext.module->field_398 & 2) {
             t->set_isGcPtrRef(1);
             if ((1 << t->kind) & (1 << KIND_REG | 1 << KIND_MEM | 1 << KIND_ADDRESS))
                 t->sym->flags |= 0x40;

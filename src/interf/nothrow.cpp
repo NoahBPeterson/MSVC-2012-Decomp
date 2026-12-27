@@ -1,5 +1,6 @@
 // The "does not throw" property of a bottom-up summary.
 #include "internal.h"
+#include "context.h"
 
 struct tagSYMBOL;
 
@@ -7,8 +8,6 @@ template <class T, class Validation> class AccessControlled { public: T value; }
 class ValidateNoWorkerWrite;
 struct tagCALLGRAPHNODE;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
-extern __declspec(thread) int tls_index;
-extern __declspec(thread) int tls_dd00;
 
 class BottomUpInformation {
     unsigned char field_0[0x3a];
@@ -31,7 +30,7 @@ struct BuiHolder {
 bool BottomUpInformation::get_ipIsNoThrow()
 {
     BuiHolder *holder = (BuiHolder *)((char *)this - 0x4c);
-    if (CGnodes.value == 0 || tls_dd00 != 0 || !IsReadDeterministic(holder->sym))
+    if (CGnodes.value == 0 || tlsContext.tls_dd00 != 0 || !IsReadDeterministic(holder->sym))
         return false;
     return ipIsNoThrow;
 }

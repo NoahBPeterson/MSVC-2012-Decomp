@@ -1,4 +1,5 @@
 // Lowering of a conversion between two types.
+#include "context.h"
 
 enum TyBaseType { TYPE_DUMMY };
 enum TyFEAlign { ALIGN_DUMMY };
@@ -84,13 +85,6 @@ struct s_realt { char bytes[10]; };
 extern s_realt Fltwopow64;
 extern s_realt Flmaxsignint64;
 
-struct ThreadState {
-    char field_8[0x113f4 - 8];
-    tagSYM *registers;             // 0x113f4: the register symbols, by number
-};
-extern __declspec(thread) ThreadState tls_8;
-extern __declspec(thread) tagSYM *tls_113f4;     // the same field, by itself
-
 __declspec(noreturn) void assert(const unsigned short *file, int line);
 unsigned long MapOpcode(unsigned long opcode);
 unsigned long LoMoveOpcode(TupleType);
@@ -104,7 +98,7 @@ tagSYM *MscFloatConst(Tuple *, bool);
 
 static __forceinline tagSYM *Registers()
 {
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state->registers;
 }
@@ -226,13 +220,13 @@ Tuple *LoConvert(Tuple *t)
                     Tuple::ReplaceSrc(t, src, value);
 
                     Tuple *flags = Tuple::MakeTmpReg(g_103fa6fc);
-                    flags->reg = &tls_113f4[353];
+                    flags->reg = &tlsContext.registers[353];
                     Tuple *test = Tuple::MakeBinary(compare, srcType, flags, value, limit, Tuple::InsertBefore, t);
                     flags->sym->def = test;
                     Tuple::MakeBranch(0xff, 7, label, flags, test, Tuple::InsertBefore, t);
                     Tuple::MakeBinary(subtract, srcType, value, value, limit, Tuple::InsertBefore, t);
                     flags = Tuple::MakeTmpReg(g_103fa6fc);
-                    flags->reg = &tls_113f4[353];
+                    flags->reg = &tlsContext.registers[353];
                     test = Tuple::MakeBinary(compare, srcType, flags, value, limit, Tuple::InsertBefore, t);
                     flags->sym->def = test;
                     Tuple::MakeBranch(0xff, 10, label, flags, test, Tuple::InsertBefore, t);

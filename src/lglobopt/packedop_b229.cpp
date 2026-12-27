@@ -1,6 +1,7 @@
 // build: ltcg
 // Global optimisation: turning a scalar conversion or move into the packed operation on the whole XMM register, when
 // the upper lanes of its source are known to be zero (lglobopt.obj).
+#include "context.h"
 typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
 struct tagBV {
@@ -80,14 +81,6 @@ void __fastcall FbvSetBit(tagBV *, unsigned long);
 unsigned char __fastcall FbvTestBit(tagBV *, unsigned long);
 unsigned long __fastcall MapOpcode(unsigned long);
 
-struct ThreadState {
-    char field_140[0xeaf8];
-    int tracksVolatile;                                // 0xec38
-    char field_ec3c[0x27b8];
-    tagSYM *registers;                                 // 0x113f4, by number
-};
-extern __declspec(thread) ThreadState tls_140;
-
 // The bodies of three callees, as in src/bitvect/operations.cpp, src/tupleType/init.cpp and src/misc/subq_1006d040.cpp.
 // The link sees from them that they write no memory of the caller's and which argument is not used.
 __declspec(noinline) unsigned char __fastcall FbvTestBit(tagBV *bv, unsigned long bit)
@@ -102,7 +95,7 @@ __declspec(noinline) void TupleType::Init(TyBaseType base, unsigned short size, 
     bits = (size & 0xfff) | ((base & 0x1f) << 12);
 }
 
-static __forceinline tagSYM *Entry(unsigned long number) { tagSYM *regs = tls_140.registers; return &regs[number]; }
+static __forceinline tagSYM *Entry(unsigned long number) { tagSYM *regs = tlsContext.registers; return &regs[number]; }
 static __forceinline tagSYM *Full(tagSYM *s) { __assume(s != 0); return s->fullReg; }
 
 __declspec(noinline) tagSYM *__fastcall MscGetCorrespondingXMMRegister(tagSYM *sym, int flag)
@@ -143,7 +136,7 @@ static __forceinline tagSYM *RegOf(Tuple *t)
 #define IS_XMM_FREQUENT(x) ((x)->kind == 1 && (!(RegOf(x)->regNumber > 0x7f || RegOf(x)->regNumber < 0x70) || \
                                                (RegOf(x)->regNumber >= 0x90 && RegOf(x)->regNumber <= 0x15f)))
 
-static __forceinline tagSYM *Registers() { tagSYM *table = tls_140.registers; __assume(table != 0); return table; }
+static __forceinline tagSYM *Registers() { tagSYM *table = tlsContext.registers; __assume(table != 0); return table; }
 static __forceinline unsigned FullNumber(tagSYM *reg) { __assume(reg != 0); return reg->fullReg->regNumber; }
 
 static __forceinline unsigned XmmIndex(tagSYM *reg)
@@ -158,7 +151,7 @@ static __forceinline Tuple *WholeReg(Tuple *leaf, TupleType type)
 }
 
 // Four bits for each register: whether its 32-bit lane is known to be zero.
-// @ 0x1019e9e0 forced 0,1,3,4,5,6,7,8,9,10,11,62,63,65,66,67,69,70,71,73,74,75,76,51,102,103,104,105,109,110,111,115,116,117,119,120,121,77,81,82,83,85,114,2~,106,107,86,87,89,90,91,92,93,94,95,97,98,100,101,68,118,78,80,84,99,108,79/12,13,14,52,53,54,55,56,57,58,59,60,61,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,64~,72~,88~,96~,112,113; cse L9#3 off; cse L10#8 off; swap 280; reg _t$1#1 edx; reg t1333 edx; reg t1334 ecx; reg t1335 ecx; reg t1422#1 ecx; reg _table$1 ecx; reg t1338 ecx; order 0 13 < 11
+// @ 0x1019e9e0 forced 0,1,3,4,5,6,7,8,9,10,11,62,63,65,66,67,69,70,71,73,74,75,76,51,102,103,104,105,109,110,111,115,116,117,119,120,121,77,81,82,83,85,114,2~,106,107,86,87,89,90,91,92,93,94,95,97,98,100,101,68,118,78,80,84,99,108,79/12,13,14,52,53,54,55,56,57,58,59,60,61,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,64~,72~,88~,96~,112,113; cse L9#3 off; cse L10#8 off; swap 280; reg _t$1#1 edx; reg t1340 edx; reg t1341 ecx; reg t1342 ecx; reg t1429#1 ecx; reg _table$1 ecx; reg t1345 ecx; order 0 13 < 11
 int __fastcall LgoCheckNConvertToPackedOperation(Tuple *t, tagBV *zero, tagBV *written, tagBV *writtenScalar,
                                                  Tuple **volatileOut)
 {
@@ -271,7 +264,7 @@ int __fastcall LgoCheckNConvertToPackedOperation(Tuple *t, tagBV *zero, tagBV *w
         Tuple *loaded = Tuple::MakeUnary(load, TupleType(type.Base(), src->type.Size()), reg, src,
                                          Tuple::InsertBefore, t);
         Tuple::ReplaceSrc(t, src, WholeReg(dst, src->type));
-        if (tls_140.tracksVolatile && Tuple::HasVolatileSrc(loaded)) {
+        if (((int &)tlsContext.aliasSym) && Tuple::HasVolatileSrc(loaded)) {
             Tuple::Volatilize(loaded, 0);
             Tuple::RemoveVolatilePASes(t, 0);
             if (volatileOut)

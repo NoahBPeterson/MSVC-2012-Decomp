@@ -1,3 +1,5 @@
+#include <stddef.h>
+#include "context.h"
 struct tagMOD;
 struct _iobuf;
 class WARNING_TABLE;
@@ -16,14 +18,6 @@ typedef std::map<_iobuf *, DiagnosticStream, std::less<_iobuf *>,
     UTCPoolAllocator<48, std::pair<_iobuf *, DiagnosticStream> > > StreamMap;
 typedef std::map<tagMOD *, WARNING_TABLE, std::less<tagMOD *>,
     UTCPoolAllocator<48, std::pair<tagMOD *, WARNING_TABLE> > > WarningMap;
-struct CContext {
-    char field_0[0x6a4];
-    StreamMap *streams;
-    WarningMap *warnings;
-    char field_6ac[0x3c];
-    int field_6e8, field_6ec;
-};
-extern __declspec(thread) CContext tlsContext;
 extern "C" void *__cdecl memset(void *, int, unsigned);
 template<class T> T *HeapAllocate();
 template<class T> void HeapDelete(T *);
@@ -33,15 +27,15 @@ void InitNoResetContextMembers(CContext *context)
 {
     context->streams = HeapAllocate<StreamMap>();
     context->warnings = HeapAllocate<WarningMap>();
-    context->field_6e8 = 0;
-    context->field_6ec = 0;
+    context->tls_6f0 = 0;
+    context->tls_6f4 = 0;
 }
 
 // @ 0x100fa7e0 exact
 void AllocateContext()
 {
     CContext *context = &tlsContext;
-    memset(context, 0, sizeof(*context));
+    memset(context, 0, offsetof(CContext, pad_6f8));      // the rest is cleared for each function
     InitNoResetContextMembers(context);
 }
 
@@ -49,6 +43,6 @@ void AllocateContext()
 void FreeContext()
 {
     CContext *context = &tlsContext;
-    HeapDelete(context->warnings);
-    HeapDelete(context->streams);
+    HeapDelete((WarningMap *)context->warnings);
+    HeapDelete((StreamMap *)context->streams);
 }

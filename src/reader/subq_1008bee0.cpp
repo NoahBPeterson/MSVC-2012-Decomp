@@ -1,5 +1,6 @@
 // build: ltcg
 // RdrOpThunkX (reader.obj): the reader's code for a thunk: a jump with an adjusted `this`, or one through the vtable.
+#include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 struct tagILMAP;
@@ -76,22 +77,11 @@ struct tagFUNC {
     unsigned flags;                                     // 0xe4
 };
 struct tagCILMETASCOPE;
-struct Module {
+struct tagMOD {
     char field_0[0x2f4];
     char metaScope[4];                                  // 0x2f4, a tagCILMETASCOPE
     __forceinline tagCILMETASCOPE *MetaScope() { return (tagCILMETASCOPE *)metaScope; }
 };
-struct ThreadState {
-    char field_0[0x850];
-    Module *module;                                     // 0x850
-    char field_854[0x108e8 - 0x854];
-    tagTUPSTACK *freeStacks;                            // 0x108e8
-    char field_108ec[0x123f4 - 0x108ec];
-    int managed;                                        // 0x123f4
-    char field_123f8[0x12418 - 0x123f8];
-    unsigned flags;                                     // 0x12418
-};
-__declspec(thread) ThreadState tls_0;
 
 class ValidateNoWorkerWrite;
 template <class T, class Validate> class AccessControlled {
@@ -187,16 +177,16 @@ __declspec(noinline) Tuple *RdrTupStackPop(tagTUPSTACK **stack)
         Tuple::FreeList(s->list);
     s->head->next = 0;
     s->tail = s->head;
-    s->next = tls_0.freeStacks;
-    tls_0.freeStacks = s;
+    s->next = tlsContext.freeStacks;
+    tlsContext.freeStacks = s;
     return list;
 }
 __declspec(noinline) void RdrTupStackPush(tagTUPSTACK **stack, Tuple *list)
 {
     tagTUPSTACK *s;
-    if (tls_0.freeStacks) {
-        s = tls_0.freeStacks;
-        tls_0.freeStacks = s->next;
+    if (tlsContext.freeStacks) {
+        s = tlsContext.freeStacks;
+        tlsContext.freeStacks = s->next;
         Tuple *head = s->head;
         s->next = 0;
         s->head = 0;
@@ -255,7 +245,7 @@ void RdrOpThunkX(tagILMAP *map, tagTUPSTACK **stackPointer, int count, tagFUNC *
     Tuple *result = 0;
     RdrGetTuples(map, func, &args, block, count, 0);
     Tuple::Free(block);
-    Tuple *thisArg = tls_0.managed ? WvmMdCreateParam(func, "_this", 0) : md_create_this_reg();
+    Tuple *thisArg = tlsContext.managed ? WvmMdCreateParam(func, "_this", 0) : md_create_this_reg();
 
     switch (kind) {
     case 4:
@@ -290,7 +280,7 @@ void RdrOpThunkX(tagILMAP *map, tagTUPSTACK **stackPointer, int count, tagFUNC *
         }
 
         Tuple *object, *first, *last;
-        if (thisArg->kind != 1 && !tls_0.managed) {
+        if (thisArg->kind != 1 && !tlsContext.managed) {
             object = md_create_this_reg();
             first = Tuple::MakeUnary(0x510, object->type, object, thisArg, 0, 0);
             last = first;
@@ -303,7 +293,7 @@ void RdrOpThunkX(tagILMAP *map, tagTUPSTACK **stackPointer, int count, tagFUNC *
         TupleType intType = g_103ea4bc;
         if (((g_103ea4b0.bits ^ intType.bits) & 0xfff) != 0) {
             Tuple *field = Tuple::MakeIndir(0x4fe, intType, 0, offset, object, 0, 0, scale);
-            if (kind == 6 && !tls_0.managed)
+            if (kind == 6 && !tlsContext.managed)
                 last = Tuple::MakeUnary(0x514, g_103ea4b0, md_create_scratch_thunk_reg(), field,
                                         first ? Tuple::InsertListAfter : 0, first);
             else
@@ -320,13 +310,13 @@ void RdrOpThunkX(tagILMAP *map, tagTUPSTACK **stackPointer, int count, tagFUNC *
             first = adjust;
         Tuple *adjusted = adjust->dst;
         if (kind == 6) {
-            Tuple *scratch = tls_0.managed ? Tuple::MakeTmpReg(g_103ea4d4) : md_create_scratch_thunk_reg();
+            Tuple *scratch = tlsContext.managed ? Tuple::MakeTmpReg(g_103ea4d4) : md_create_scratch_thunk_reg();
             Tuple *indirect = Tuple::MakeIndir(0x4fe, g_103ea4b0, 0, (long)ValueOf(baseOffset), adjusted, 0, 0, scale);
             Tuple *table = Tuple::MakeUnary(0x510, g_103ea4b0, scratch, indirect, Tuple::InsertListAfter, adjust);
             Tuple *base = table->dst;
-            if (tls_0.managed)
+            if (tlsContext.managed)
                 base->sym->definition = table;
-            if (tls_0.managed) {
+            if (tlsContext.managed) {
                 Tuple *after = table;
                 Tuple *field = Tuple::MakeIndir(0x4fe, intType, 0, (long)ValueOf(tableOffset), base, 0, 0, 0xff);
                 if (intType.bits != object->type.bits) {
@@ -366,9 +356,9 @@ void RdrOpThunkX(tagILMAP *map, tagTUPSTACK **stackPointer, int count, tagFUNC *
         }
         long offset = (long)slot->value;                // of the function in the vtable
         Tuple::Free(slot);
-        if (tls_0.managed) {
+        if (tlsContext.managed) {
             if (method) {
-                Module *module = tls_0.module;
+                tagMOD *module = tlsContext.module;
                 const unsigned char *signature;
                 unsigned long length;
                 IMetaGetSigFromToken(module->MetaScope(), TokenOf(method), &signature, &length);
@@ -418,7 +408,7 @@ void RdrOpThunkX(tagILMAP *map, tagTUPSTACK **stackPointer, int count, tagFUNC *
                 RdrTupStackPush(&stack, table);
                 Tuple *target = Tuple::MakeIndir(0x4fe, g_103ea4b0, 0, offset, base, 0, 0, 1);
                 stack->tail = Tuple::MakeBranch(0x547, 0, target, 0, 0, Tuple::InsertListAfter, stack->tail);
-                tls_0.flags |= 0x400;
+                ((unsigned &)tlsContext.tls_12418) |= 0x400;
             }
         } else {
             Tuple *scratch = md_create_scratch_thunk_reg();

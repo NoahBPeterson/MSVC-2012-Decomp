@@ -1,5 +1,6 @@
 // The hash value of an instruction: its opcode and the values of its operands.
 // build: ltcg
+#include "context.h"
 struct tagSYM {
     int field_0[2];                                     // 0x00
     unsigned char kind;                                 // 0x08, 1: a register
@@ -42,21 +43,10 @@ struct HshEntry {
     Tuple *tuple;                                       // 0x08
 };
 
-// The thread's variables used here, as one block (the offsets of separate ones depend on the link).
-struct SsaTls {
-    char field_40[0x11488 - 0x40];
-    int *valueOfDef;                                    // 0x11488, definition number -> hash value
-    int field_1148c[2];
-    HshEntry **buckets;                                 // 0x11494, the instructions seen so far, 0xd3 buckets
-    int field_11498[3];
-    int lastValue;                                      // 0x114a4, the last value given out
-};
-extern __declspec(thread) SsaTls tls_40;
-
 // Other functions take the addresses of these, so a store through a pointer may change them.
-__declspec(noinline) SsaTls *SsaOptThreadBlock()
+__declspec(noinline) CContext *SsaOptThreadBlock()
 {
-    return &tls_40;
+    return &tlsContext;
 }
 extern const unsigned long RegAttrib[];
 
@@ -116,11 +106,11 @@ int SsaOptHshInstr(Tuple *t)
         } else {
             defNo = op->defNo;
         }
-        sum += tls_40.valueOfDef[defNo];
+        sum += tlsContext.definitionHash[defNo];
     }
     unsigned bucket = (t->opcode + sum) % 0xd3;
     int found = 0;
-    HshEntry *e = tls_40.buckets[bucket];
+    HshEntry *e = tlsContext.tls_11494[bucket];
     if (Tuple::IsOpcodeCommutative(t->opcode)) {
         // Each operand of the earlier instruction must be among the operands of this one.
         for (; e; e = e->next) {
@@ -159,10 +149,10 @@ int SsaOptHshInstr(Tuple *t)
         }
     }
     e = (HshEntry *)getmem(0x17, sizeof(HshEntry));
-    ++tls_40.lastValue;
-    e->value = tls_40.lastValue;
+    ++tlsContext.tls_114a4;
+    e->value = tlsContext.tls_114a4;
     e->tuple = t;
-    e->next = tls_40.buckets[bucket];
-    tls_40.buckets[bucket] = e;
-    return tls_40.lastValue;
+    e->next = tlsContext.tls_11494[bucket];
+    tlsContext.tls_11494[bucket] = e;
+    return tlsContext.tls_114a4;
 }

@@ -1,5 +1,6 @@
 // Whether a call names its target directly.
 #include "accessors.h"
+#include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -101,12 +102,7 @@ static __forceinline int In(unsigned kind, int kinds)
         found = 1;
     return found;
 }
-struct TLSSTATE {
-    char field_0[0x123f4];
-    int linkTime;
-};
-extern __declspec(thread) TLSSTATE tls_0;
-CHECKED_READ(linkTime)
+CHECKED_READ(managed)
 void WarnForFailedInline(tagSYMBOL *, Tuple *);
 static __forceinline bool IsIntrinsic(tagSYM *sym)
 {
@@ -132,7 +128,7 @@ static __forceinline bool IsThroughIntrinsic(Tuple *leaf)
 int InlIsNormalCall(Tuple *t)
 {
     Tuple *target = t->src;
-    if (tls_0.linkTime && IsThroughIntrinsic(target))
+    if (tlsContext.managed && IsThroughIntrinsic(target))
         return 0;
     if (target->kind == 4 && target->symbol->storage == 4 && target->symbol->bits & 0x8000)
         return 1;
@@ -141,7 +137,7 @@ int InlIsNormalCall(Tuple *t)
         if (symbol && symbol->storage == 4 && symbol->bits & 0x8000 && symbol->bits & 0x400)
             return 1;
     }
-    if (Read_linkTime(&tls_0) && target->kind == 4) {
+    if (Read_managed(&tlsContext) && target->kind == 4) {
         tagSYMBOL *symbol = target->symbol;
         if (symbol->storage == 4 && !(symbol->bits & 0x8000) && symbol->bits & 0x80000)
             WarnForFailedInline(symbol, t);

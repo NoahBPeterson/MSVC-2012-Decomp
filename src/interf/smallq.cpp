@@ -1,5 +1,6 @@
 // Small queries of the interference pass: a PAS operand's direction, the global-count limit, value numbers and
 // the WPA entry point.
+#include "context.h"
 
 class Tuple {
 public:
@@ -20,8 +21,6 @@ enum WPA_PHASE {};
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
-extern __declspec(thread) unsigned tls_ec48;      // the pas number the map table starts at
-extern __declspec(thread) unsigned tls_ecc4;      // the next CSE value number
 
 void ItfWPASetPasIndexTupList(Tuple *list, WPA_PHASE phase);
 
@@ -47,14 +46,14 @@ int FoundTooManyUsedUnaliasedGlobals(tagFUNC *func, int globals, int uses)
 // @ 0x100a6210 exact
 unsigned ItfCSEGetNextValNum()
 {
-    if (tls_ecc4 < 0xff)
-        return tls_ecc4++;
+    if (tlsContext.nextValue < 0xff)
+        return tlsContext.nextValue++;
     return 0;
 }
 
 // @ 0x10098e90 exact
 void ItfWPAfBuildInterference(tagFUNC *func, WPA_PHASE phase)
 {
-    tls_ec48 = 2;
+    tlsContext.tls_ec48 = 2;
     ItfWPASetPasIndexTupList((*func->body)->first, phase);
 }

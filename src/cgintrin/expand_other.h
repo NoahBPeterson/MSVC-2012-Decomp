@@ -1,6 +1,7 @@
 // What the expansions in other.cpp use: tuples, types, symbols and the functions that make them.
 #pragma once
 #include "accessors.h"
+#include "context.h"
 typedef unsigned short wchar16;
 struct tagSYM;
 class Tuple;
@@ -143,29 +144,6 @@ struct tagMOD {
     char field_0[0x398];
     unsigned char field_398;
 };
-
-// The state of the thread, reached through a pointer to its offset 8.
-struct ThreadState {
-    char field_0[0xdc98];
-    TupleType addressType;
-    char field_dc9c[0x28];
-    tagFUNC *function;
-    char field_dcc8[0x24];
-    int field_dcec;
-    char field_dcf0[0x36fc];
-    tagSYM *registers;
-};
-extern __declspec(thread) char tls_8[];
-// The same, from the start of the thread's block.
-struct ThreadBlock {
-    char field_0[8];
-    ThreadState state;
-};
-extern __declspec(thread) char tls_0[];
-extern __declspec(thread) int tls_dcf4;
-extern __declspec(thread) tagSYM *tls_113f4; // the machine registers, as ThreadState::registers
-
-extern __declspec(thread) tagMOD *tls_850;
 
 // What each intrinsic is, by its number.
 struct IntrinsicInfo {

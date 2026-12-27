@@ -1,4 +1,5 @@
 // EncEmitFunc: the back end's tail for one function - per-funclet passes, then object emission.
+#include "context.h"
 struct tagSYMBOL;
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
@@ -32,8 +33,6 @@ public:
 extern AccessControlled<void (__fastcall *)(tagSYMBOL *, int), ValidateNoWorkerWrite> obj_initfunc;
 extern AccessControlled<void (__fastcall *)(), ValidateNoWorkerWrite> obj_startcode, obj_stopcode;
 extern AccessControlled<void (__fastcall *)(tagFUNC *), ValidateNoWorkerWrite> dbg_entry;
-extern __declspec(thread) tagFUNC *tls_dccc;
-extern __declspec(thread) int tls_123f4;
 
 void __fastcall PogoPrepEncode(tagFUNC *);
 void __fastcall RgnMdCompleteFunclets(tagFUNC *);
@@ -64,13 +63,13 @@ static __forceinline tagFUNC *NextFunclet(tagFUNC *root, tagFUNC *f, HandlerList
             f = 0;
         else
             list = list->next;
-        if (tls_123f4 || !list)
+        if (tlsContext.managed || !list)
             break;
         int kind = list->handler->kind;
         if (kind == 7 || kind == 8 || kind == 6 || kind == 5)
             break;
     }
-    return list && !tls_123f4 ? list->handler->func : 0;
+    return list && !tlsContext.managed ? list->handler->func : 0;
 }
 
 // @ 0x1011b9b0 forced 0,1,2,4,6,7,9,10,11,12,13,14,15,16,17,18,8,19,20,21,22,23,25,26,27,28,29,30,31,32,33,34,24,35,36,37,39,40,42,43,44,46,47,48,49,50,51,52,53,54,55,45,56,57,58,59,60,62,63,64,65,66,67,68,69,70,71,61,72,73,74,76,77,78,80,81,83,84,85,86,87,88,89,90,91,92,93,94,95,96,82,75,79,38,41/3,5; conv ?LiMdFuncInit@@YIXPAUtagFUNC@@@Z dead=0; conv ?EncSetOffsets@@YIXPAUtagFUNC@@EE@Z dead=2; frame align on
@@ -84,10 +83,10 @@ void __fastcall EncEmitFunc(tagFUNC *func)
     tagFUNC *saved;
     tagFUNC *f;
     list = func->handlers;
-    saved = tls_dccc;
+    saved = tlsContext.func;
     f = func;
     do {
-        tls_dccc = f;
+        tlsContext.func = f;
         LiMdFuncInit(f);
         initMD();
         if (f->flags & 4)
@@ -97,28 +96,28 @@ void __fastcall EncEmitFunc(tagFUNC *func)
             EncMainstreamAsm(f);
         f = NextFunclet(func, f, list);
     } while (f);
-    tls_dccc = saved;
+    tlsContext.func = saved;
     list = func->handlers;
-    saved = tls_dccc;
+    saved = tlsContext.func;
     f = func;
     do {
-        tls_dccc = f;
+        tlsContext.func = f;
         EncProcessSymbols(f);
         f = NextFunclet(func, f, list);
     } while (f);
-    tls_dccc = saved;
+    tlsContext.func = saved;
     SymSetOffsets(func);
-    if (tls_123f4)
+    if (tlsContext.managed)
         WvmOptimizeOpcodes(func);
     MdmEnsureFuncHotPatchable(func);
     EncMarkFuncsFirstInSegment(func);
     list = func->handlers;
-    saved = tls_dccc;
+    saved = tlsContext.func;
     f = func;
     do {
-        tls_dccc = f;
+        tlsContext.func = f;
         _ReadWriteBarrier(); // keeps the store in front of the test, as in the original
-        if (tls_123f4)
+        if (tlsContext.managed)
             WvmMdPrepAdjustBranchLength(f);
         else
             MdPrepAdjustBranchLength(f);
@@ -126,24 +125,24 @@ void __fastcall EncEmitFunc(tagFUNC *func)
         EncLengthenBranches(f);
         f = NextFunclet(func, f, list);
     } while (f);
-    tls_dccc = saved;
+    tlsContext.func = saved;
     list = func->handlers;
-    saved = tls_dccc;
+    saved = tlsContext.func;
     f = func;
     do {
-        tls_dccc = f;
+        tlsContext.func = f;
         EncSetOffsets(f, 1, 0);
         f = NextFunclet(func, f, list);
     } while (f);
-    tls_dccc = saved;
+    tlsContext.func = saved;
     UWCreateUnwindInfo(func);
     if (!SymbolEmission::DeferSymbolEmission.value)
         SymbolEmission::CreateEHTables(func);
     list = func->handlers;
-    saved = tls_dccc;
+    saved = tlsContext.func;
     f = func;
     do {
-        tls_dccc = f;
+        tlsContext.func = f;
         obj_initfunc.value(f->symbol, 0);
         if (!(f->flags_e4 & 0x80000) && !SymbolEmission::DeferSymbolEmission.value)
             SymbolEmission::EmitSymbols();
@@ -154,6 +153,6 @@ void __fastcall EncEmitFunc(tagFUNC *func)
         dbg_entry.value(f);
         f = NextFunclet(func, f, list);
     } while (f);
-    tls_dccc = saved;
+    tlsContext.func = saved;
     EncEmitFuncDelayedEmit(func);
 }

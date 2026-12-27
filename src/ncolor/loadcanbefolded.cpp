@@ -1,4 +1,5 @@
 // Whether the memory source of a load lifetime can be folded across a region's defs and uses.
+#include "context.h"
 
 struct tagSYM {
     char pad_0[0xc];
@@ -47,13 +48,6 @@ struct tagNCOLLIFETIME {
     Tuple *loadSrc;                                 // 0x30
 };
 
-struct NColTlsState {
-    char pad[0xf64c];
-    Tuple **tups;                                   // 0xf64c (+ 8 = 0xf654)
-};
-
-extern __declspec(thread) unsigned char tls_0[0xf658];
-
 int __fastcall MscIsTupCopy(Tuple *, int);
 int __fastcall NColMdCanReplaceCandWithMemWithAlignment(Tuple *, tagSYM *, int);
 
@@ -84,9 +78,9 @@ int __fastcall NColSourceOfLoadCanBeFolded(tagNCOLREGION *region, tagNCOLLIFETIM
 
     tagSYM *cand = life->sym;
     if (tagNCOLTUPNUMLIST *def = region->defs) {
-        NColTlsState *st = (NColTlsState *)(tls_0 + 8);
+        CContext *st = &tlsContext;
         for (; def; def = def->next) {
-            Tuple *t = st->tups[def->num];
+            Tuple *t = st->tuples[def->num];
             if (MscIsTupCopy(t, 0)) {
                 Tuple *dst = t->dst;
                 if (dst->kind == 1) {
@@ -102,9 +96,9 @@ int __fastcall NColSourceOfLoadCanBeFolded(tagNCOLREGION *region, tagNCOLLIFETIM
     }
 
     if (tagNCOLTUPNUMLIST *use = region->uses) {
-        NColTlsState *st = (NColTlsState *)(tls_0 + 8);
+        CContext *st = &tlsContext;
         for (; use; use = use->next) {
-            Tuple *t = st->tups[use->num];
+            Tuple *t = st->tuples[use->num];
             if (MscIsTupCopy(t, 0)) {
                 if (HasKind(t->src, 1)) {
                     Tuple *tdst = t->dst;

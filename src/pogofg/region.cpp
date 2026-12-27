@@ -2,8 +2,8 @@
 // Counts for the blocks of a region that never ran itself, worked out from how often it is entered and the
 // probabilities of its branches.
 #include "flow_counts.h"
+#include "context.h"
 
-__declspec(thread) ThreadBlock tls_0;
 typedef unsigned __int64 BitWord;
 extern BitWord BIT_masks[64];
 struct tagBV {
@@ -96,7 +96,7 @@ static __forceinline void CountIntoBlock(tagBLOCK *block, __int64 &count)
         } else {
             more = Share(*trips, count) - count;
             if (more < 0)
-                State()->inconsistent = 1;
+                State()->badCounts = 1;
         }
         count += more;
         head->field_38 = 0;

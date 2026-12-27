@@ -1,7 +1,6 @@
 // The L2 name -> symbol table and its free list.
 #include "mod.h"
-
-extern __declspec(thread) tagHASHBUCKET *tls_44c;
+#include "context.h"
 
 static unsigned nameBucket(unsigned long hash)
 {
@@ -25,7 +24,7 @@ void ModDeleteSsrInNameSymtab(tagSYMBOL *sym)
         b = b->next;
     }
     *link = b->next;
-    tagHASHBUCKET **freeList = &tls_44c;
+    tagHASHBUCKET **freeList = &tlsContext.freeBuckets;
     b->next = *freeList;
     *freeList = b;
 }

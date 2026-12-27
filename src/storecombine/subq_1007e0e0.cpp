@@ -1,6 +1,7 @@
 // build: ltcg /GS
 // Looks for stores after `t` that together write one vector, and rewrites the whole chain of each into packed
 // instructions.
+#include "context.h"
 
 enum { KIND_REG = 1 };
 enum { TUPLE_IS_INSTR = 1 };
@@ -80,13 +81,6 @@ struct tagMOD {
     char field_365[0x398 - 0x365];
     unsigned field_398;
 };
-struct ThreadState {
-    char field_1f0[0x850 - 0x1f0];
-    tagMOD *module;                 // 0x850
-    char field_854[0x114cc - 0x854];
-    SsaDefUses *uses;               // 0x114cc
-};
-extern __declspec(thread) ThreadState tls_1f0;
 extern const __int64 Opcode_dope[];
 extern const char Opcode_oprnum[];
 extern const TupleType g_103e7370;
@@ -152,7 +146,7 @@ static __forceinline unsigned LineOf(Tuple *t)
 // The asserts keep the flag in a register of its own (docs/codegen.md, "Thread-local state").
 static __forceinline bool ModuleFlagIsClear()
 {
-    ThreadState *state = &tls_1f0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     unsigned char flag = state->module->field_364;
     __assume(state->module != 0);
@@ -218,7 +212,7 @@ int PpSsaBlockSIMD(Tuple *t, Tuple **out)
         if (table.elemSize * table.rows == table.total)
             break;
     }
-    if (tls_1f0.module->field_398 & 0x40 && table.cols >= 3) {
+    if (tlsContext.module->field_398 & 0x40 && table.cols >= 3) {
         if (TupleType::EquivType(table.type, g_103fa2e8))
             return 0;
         if (table.type.BaseType() == 0xd && table.type.Size() <= 16)
@@ -254,7 +248,7 @@ int PpSsaBlockSIMD(Tuple *t, Tuple **out)
         Tuple *leaf;
         if (IsXmmType(src->type)) {
             if (IsPhysReg(src)) {
-                if (tls_1f0.uses[src->def->defNo].count == 1) {
+                if (tlsContext.uses[src->def->defNo].count == 1) {
                     leaf = Tuple::MakePhysReg(RegGetSubReg(table.result->reg->base, table.total * 8, 0)->number, table.type);
                 } else {
                     def = PpSsaBroadcast(src, table);

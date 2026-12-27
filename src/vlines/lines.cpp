@@ -2,13 +2,14 @@
 // Translating virtual line numbers into physical ones, and the current file name.
 #include "vlines.h"
 #include <string.h>
+#include "context.h"
 
 // @ 0x101ee040 exact
 unsigned long __fastcall LinSetFilename(tagFILELIST *file)
 {
-    tls_1154c = file->filename;
-    tls_11550 = file->field_c;
-    const unsigned short *p = tls_1154c;
+    ((const unsigned short * volatile&)tlsContext.fileName) = file->filename;
+    ((volatile int &)tlsContext.tls_11550) = file->field_c;
+    const unsigned short *p = ((const unsigned short * volatile&)tlsContext.fileName);
     const unsigned short *start = p + 1;
     while (*p++)
         ;
@@ -22,7 +23,7 @@ unsigned long __fastcall LinSetFilename(tagFILELIST *file)
 void __fastcall LinCloneLineMap(tagLINERANGE **outHead, tagLINERANGE **outTail)
 {
     tagLINERANGE *prev = 0;
-    tagLINERANGE *p = tls_11538;
+    tagLINERANGE *p = tlsContext.freeRanges;
     while (p) {
         tagLINERANGE *copy = (tagLINERANGE *)getmem(0, sizeof(tagLINERANGE));
         *copy = *p;
@@ -30,9 +31,9 @@ void __fastcall LinCloneLineMap(tagLINERANGE **outHead, tagLINERANGE **outTail)
             copy->prev = prev;
             prev->next = copy;
         }
-        if (p == tls_11538)
+        if (p == tlsContext.freeRanges)
             *outHead = copy;
-        if (p == tls_1153c)
+        if (p == tlsContext.firstRange)
             *outTail = copy;
         prev = copy;
         p = p->next;

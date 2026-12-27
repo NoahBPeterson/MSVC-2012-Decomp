@@ -1,5 +1,6 @@
 // Top-down SSA constant propagation and alignment information.
 #include "tuple.h"
+#include "context.h"
 
 struct tagBV;
 struct tagSYM {
@@ -15,7 +16,6 @@ struct tagWPACONSTINFO {
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<tagWPACONSTINFO *, ValidateNoWorkerWrite> g_103f985c;
-extern __declspec(thread) unsigned tls_114dc; // highest SSA number
 char *getmem(unsigned, unsigned);
 int WpaTDLeafHasMemRefAlignInfoExtended(Tuple *, __int64 *);
 unsigned char WpaAnalyzeConstInfo(Tuple *, tagWPACONSTINFO *, int);
@@ -36,7 +36,7 @@ static __forceinline unsigned SsaNumber(Tuple *t)
 // @ 0x1007b1a0 exact
 void WpaTDPrepareFuncForConstPropAnalysis(tagFUNC *)
 {
-    g_103f985c.value = (tagWPACONSTINFO *)getmem(18, (tls_114dc + 1) * sizeof(tagWPACONSTINFO));
+    g_103f985c.value = (tagWPACONSTINFO *)getmem(18, (tlsContext.lastDefinition + 1) * sizeof(tagWPACONSTINFO));
 }
 
 // @ 0x100797c0 forced 0,4,1,3,5,7,8,2,6; speed off

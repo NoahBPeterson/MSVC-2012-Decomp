@@ -1,5 +1,6 @@
 // cgintrin.obj intrinsics: each is lowered to a short sequence of tuples. The ones that only return dst are stubs.
 #include "expand_other.h"
+#include "context.h"
 
 // @ 0x1024dad0 forced conv ?MakeMultiSrc@Tuple@@SIPAV1@KVTupleType@@PAV1@1111P6IX11@Z1@Z dead=5,6,7
 Tuple *CgiOutP(Tuple *instr, Tuple **args)
@@ -11,7 +12,7 @@ Tuple *CgiOutP(Tuple *instr, Tuple **args)
         if (TupleType::EquivType(TupleType(type), g_103fa5ec))
             type = g_103fa5e0;
         Tuple *result = LoMakeTmpVarReg(type);
-        ThreadState *state = (ThreadState *)tls_8;
+        CContext *state = &tlsContext;
         result->reg = RegGetSubReg(state->registers + 1, type.Size() * 8, 0);
         t = Tuple::MakeBinary(0x170, type, result, LoForceOprToType(args[0], g_103fa5e0, instr), args[1],
                               Tuple::InsertBefore, instr);
@@ -22,7 +23,7 @@ Tuple *CgiOutP(Tuple *instr, Tuple **args)
         t = Tuple::MakeMultiSrc(0x170, args[1]->type, LoForceOprToType(args[0], g_103fa5e0, instr), args[1], 0, 0, 0,
                                 Tuple::InsertBefore, instr);
     }
-    if (tls_dcf4 && !FWvmSafe.value) {
+    if (tlsContext.optimizing && !FWvmSafe.value) {
         Tuple::AppendSrc(t, Tuple::MakeSymSet(MscGetSrcPasIndex(instr)));
         Tuple::AppendDst(t, Tuple::MakeSymSet(MscGetDstPasIndex(instr)));
     }
@@ -31,7 +32,7 @@ Tuple *CgiOutP(Tuple *instr, Tuple **args)
 
 // The machine registers. The reference and the __assume are invented: they leave empty places in the instruction list,
 // and the value read before them is then far enough from the next constant argument to get ecx.
-static __forceinline tagSYM *RegistersOf(ThreadState *state)
+static __forceinline tagSYM *RegistersOf(CContext *state)
 {
     tagSYM *&registers = state->registers;
     __assume(&registers != 0);
@@ -50,7 +51,7 @@ Tuple *CgiExpandLWPINS(Tuple *instr, Tuple **args)
     Tuple::AppendSrc(t, Tuple::MakeSymSet(1));
     Tuple *flags = Tuple::MakeTmpReg(g_103fa608);
     Read_sym(flags)->def = t;
-    ThreadState *state = (ThreadState *)tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     flags->reg = RegistersOf(state) + 0x161;
     Tuple::AppendDst(t, flags);
@@ -76,10 +77,10 @@ Tuple *CgiReadTSC(Tuple *instr)
     Tuple *eax = Tuple::MakeReg(0x4fb, g_103fa5e4, SymMakeEquiv(low->sym, g_103fa5e4, 4, 0), 0);
     Tuple *high = LoMakeTmpVarReg(g_103fa5e8);
     Tuple *edx = Tuple::MakeReg(0x4fb, g_103fa5e4, SymMakeEquiv(high->sym, g_103fa5e4, 4, 0), 0);
-    low->reg = tls_113f4 + 1;
-    eax->reg = tls_113f4 + 17;
-    high->reg = tls_113f4 + 3;
-    edx->reg = tls_113f4 + 19;
+    low->reg = tlsContext.registers + 1;
+    eax->reg = tlsContext.registers + 17;
+    high->reg = tlsContext.registers + 3;
+    edx->reg = tlsContext.registers + 19;
     Tuple *t = Tuple::MakeInstrNoSrc(0x207, g_103fa5e4, eax, Tuple::InsertBefore, instr);
     Tuple::AppendDst(t, edx);
     Tuple::MakeBinary(0x288, g_103fa5e8, high, high, Tuple::MakeIntConst(g_103fa5dc, 0x20), Tuple::InsertBefore, instr);
@@ -91,9 +92,9 @@ Tuple *CgiReadTSC(Tuple *instr)
 // @ 0x1024f950 forced conv ?MakePhysRegTmpReg@Tuple@@SIPAV1@KVTupleType@@@Z dead=0; reg t376 eax; reg t380 eax
 Tuple *CgiVmInstrGenerateDst(Tuple *instr, Tuple *vm)
 {
-    ThreadState *state = (ThreadState *)tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    if (state->field_dcec && !FWvmSafe.value) {
+    if (state->optimizing && !FWvmSafe.value) {
         Tuple::AppendSrc(vm, Tuple::MakeSymSet(1));
         Tuple::AppendDst(vm, Tuple::MakeSymSet(1));
     }
@@ -262,8 +263,8 @@ void CgiMMCombineArgsUsingScalarStore(Tuple *t, Tuple *instr, int count, Tuple *
     Tuple *slot = Tuple::MakeTmpVar(type);
     int elementSize = g_102faf5c[intrinsic].elementType.Size();
     slot->sym->field_b |= 0x10;
-    ThreadState *state = (ThreadState *)tls_8;
-    state->function->flags_e8 |= 8;
+    CContext *state = &tlsContext;
+    state->func->flags_e8 |= 8;
     slot->sym->alignment = AlignmentOf(slot->type);
 
     int constantsStored = 0;
@@ -357,7 +358,7 @@ Tuple *CgiUMul128(Tuple *instr, Tuple **const args)
         __assume(0);
     }
     Tuple *dst;
-    if (tls_dcf4 && !FWvmSafe.value) {
+    if (tlsContext.optimizing && !FWvmSafe.value) {
         dst = instr->dst;
         if (IsKind(dst, 0xb))
             dst = 0;
@@ -370,8 +371,8 @@ Tuple *CgiUMul128(Tuple *instr, Tuple **const args)
     Tuple *highResult = args[2];
     Tuple *low = LoMakeTmpVarReg(type);
     Tuple *high = LoMakeTmpVarReg(type);
-    low->reg = tls_113f4 + 1;
-    high->reg = tls_113f4 + 3;
+    low->reg = tlsContext.registers + 1;
+    high->reg = tlsContext.registers + 3;
     Tuple *t = Tuple::MakeInstr(opcode, type, Tuple::InsertBefore, instr);
     Tuple::AppendDst(t, low);
     Tuple::AppendDst(t, high);
@@ -386,7 +387,7 @@ Tuple *CgiUMul128(Tuple *instr, Tuple **const args)
                                         RegGetSubReg(high->reg, ShortSizeOf(type) * 8, 0)),
                          Tuple::InsertBefore, instr);
     } else {
-        unsigned pas = tls_dcf4 && !FWvmSafe.value ? MscGetDstPasIndex(instr) : 1;
+        unsigned pas = tlsContext.optimizing && !FWvmSafe.value ? MscGetDstPasIndex(instr) : 1;
         Tuple *address = LoMakeTmpVarReg(type);
         Tuple::MakeUnary(0x13b, type, address, highResult, Tuple::InsertBefore, instr);
         Tuple::MakeUnary(0x13b, type, Tuple::MakeIndir(0x4fe, g_103fa5e8, 0, 0, address, 0, pas, 0xff), high,
@@ -482,12 +483,12 @@ Tuple *__fastcall CgiLockOp(unsigned a, unsigned b, Tuple *ctx, Tuple **args, in
 Tuple *CgiLockCmpXchg128(Tuple *instr, Tuple **args, int prefetch)
 {
     unsigned dstPas, comparandPas;
-    if (tls_dcf4 && !FWvmSafe.value) {
+    if (tlsContext.optimizing && !FWvmSafe.value) {
         dstPas = MscGetDstPasIndex(instr);
         comparandPas = MscGetSrcNPasIndex(instr, 4);
         if (!comparandPas)
             comparandPas = dstPas;
-        if (!(tls_850->field_398 & 0x20) && prefetch && !NoPrefetch.value)
+        if (!(tlsContext.module->field_398 & 0x20) && prefetch && !NoPrefetch.value)
             CgiAddPrefetchWForLockCmpXchg(instr, args);
     } else {
         comparandPas = 0;
@@ -509,7 +510,7 @@ Tuple *CgiLockCmpXchg128(Tuple *instr, Tuple **args, int prefetch)
     Tuple *low = CgiLoadPrecolored(1, g_103fa5e8, lowMemory, instr);
     Tuple *highMemory = Tuple::MakeIndir(0x4fe, g_103fa5e8, 0, 8, pointer, 0, comparandPas, 0xff);
     Tuple *high = CgiLoadPrecolored(3, g_103fa5e8, highMemory, instr);
-    unsigned long opcode = tls_850->field_398 & 0x20 ? 0x56 : 0x122;
+    unsigned long opcode = tlsContext.module->field_398 & 0x20 ? 0x56 : 0x122;
     Tuple *t = Tuple::Volatilize(Tuple::MakeUnary(opcode, g_103fa5e8, memory,
                                                   Tuple::Copy(memory, MEMPOOL_0), Tuple::InsertBefore, instr), 0);
     Tuple::AppendDst(t, low);
@@ -518,7 +519,7 @@ Tuple *CgiLockCmpXchg128(Tuple *instr, Tuple **args, int prefetch)
     Tuple::AppendSrc(t, high);
     Tuple::AppendSrc(t, exchangeLow);
     Tuple::AppendSrc(t, exchangeHigh);
-    if (tls_dcf4 && !FWvmSafe.value) {
+    if (tlsContext.optimizing && !FWvmSafe.value) {
         Tuple::AppendDst(t, Tuple::MakeSymSet(dstPas));
         Tuple::AppendSrc(t, Tuple::MakeSymSet(dstPas));
     }
@@ -526,7 +527,7 @@ Tuple *CgiLockCmpXchg128(Tuple *instr, Tuple **args, int prefetch)
     if (hasResult) {
         flags = Tuple::MakeTmpReg(g_103fa608);
         flags->sym->def = t;
-        flags->reg = tls_113f4 + 0x161;
+        flags->reg = tlsContext.registers + 0x161;
         Tuple::AppendDst(t, flags);
     } else {
         Tuple::AppendDst(t, Tuple::MakePhysReg(0x161, g_103fa608));
@@ -708,7 +709,7 @@ Tuple *CgiMathInlineFloorCeil(Tuple *instr, Tuple **const args)
     }
     // The integer that conversions give for numbers out of range.
     Tuple *flags = Tuple::MakeTmpReg(g_103fa608);
-    flags->reg = tls_113f4 + 0x161;
+    flags->reg = tlsContext.registers + 0x161;
     Tuple *t = Tuple::MakeBinary(0x32, integerType, flags, integer,
                                  Tuple::MakeIntConst(integerType, Combine(minLow, minHigh)),
                                  Tuple::InsertBefore, instr);
@@ -716,7 +717,7 @@ Tuple *CgiMathInlineFloorCeil(Tuple *instr, Tuple **const args)
     Tuple::MakeBranch(0xff, 1, done, flags, t, Tuple::InsertBefore, instr);
     Tuple::MakeUnary(toFloat, type, rounded, integer, Tuple::InsertBefore, instr);
     flags = Tuple::MakeTmpReg(g_103fa608);
-    flags->reg = tls_113f4 + 0x161;
+    flags->reg = tlsContext.registers + 0x161;
     t = Tuple::MakeBinary(compare, type, flags, rounded, value, Tuple::InsertBefore, instr);
     flags->sym->def = t;
     Tuple::MakeBranch(0xff, 1, done, flags, t, Tuple::InsertBefore, instr);
@@ -783,9 +784,9 @@ Tuple *CgiMemcmpLoopUnroll2(Tuple *instr, Tuple **args, int size, int count, int
     Tuple::InsertBefore(instr, top);
     Tuple *differ = mode == 4 ? branch->src->target->label : Tuple::MakeLabel(newlabel());
     unsigned leftPas = 0, rightPas = 0;
-    ThreadState *state = (ThreadState *)tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    if (state->field_dcec && !FWvmSafe.value) {
+    if (state->optimizing && !FWvmSafe.value) {
         leftPas = MscGetSrcPasIndex(instr);
         rightPas = MscGetSrcNPasIndex(instr, 2);
     }
@@ -866,15 +867,15 @@ Tuple *CgiXIntrin(Tuple *instr, Tuple **const args)
     unsigned pas = 1;
     int isSave = 1;
     Tuple *rax = Tuple::MakeTmpReg(g_103fa5e8);
-    rax->reg = tls_113f4 + 1;
+    rax->reg = tlsContext.registers + 1;
     Tuple *rdx = Tuple::MakeTmpReg(g_103fa5e8);
-    rdx->reg = tls_113f4 + 3;
+    rdx->reg = tlsContext.registers + 3;
     Tuple *eax = Tuple::MakeTmpReg(g_103fa5e4);
-    eax->reg = tls_113f4 + 17;
+    eax->reg = tlsContext.registers + 17;
     Tuple *edx = Tuple::MakeTmpReg(g_103fa5e4);
-    edx->reg = tls_113f4 + 19;
+    edx->reg = tlsContext.registers + 19;
     Tuple *ecx = Tuple::MakeTmpReg(g_103fa5e4);
-    ecx->reg = tls_113f4 + 18;
+    ecx->reg = tlsContext.registers + 18;
     Tuple *t;
     unsigned long opcode;
     switch (intrinsic) {
@@ -932,7 +933,7 @@ Tuple *CgiXIntrin(Tuple *instr, Tuple **const args)
     }
     switch (intrinsic) {
     default: {
-        if (tls_dcf4 && !FWvmSafe.value)
+        if (tlsContext.optimizing && !FWvmSafe.value)
             pas = MscGetSrcPasIndex(instr);
         Tuple *address = LoMakeTmpVarReg(g_103fa5e8);
         Tuple::MakeUnary(0x13b, g_103fa5e8, address, args[0], Tuple::InsertBefore, instr);
@@ -949,9 +950,9 @@ Tuple *CgiXIntrin(Tuple *instr, Tuple **const args)
         Tuple::MakeUnary(0x13b, g_103fa5e8, rax, rdx, Tuple::InsertBefore, instr);
         Tuple::MakeBinary(0x28a, g_103fa5e8, rdx, rdx, Tuple::MakeIntConst(g_103fa5dc, 0x20), Tuple::InsertBefore, instr);
         Tuple *high = Tuple::MakeReg(0x4fb, g_103fa5e4, SymMakeEquiv(rdx->sym, g_103fa5e4, 4, 0), 0);
-        high->reg = tls_113f4 + 19;
+        high->reg = tlsContext.registers + 19;
         Tuple *low = Tuple::MakeReg(0x4fb, g_103fa5e4, SymMakeEquiv(rax->sym, g_103fa5e4, 4, 0), 0);
-        low->reg = tls_113f4 + 17;
+        low->reg = tlsContext.registers + 17;
         Tuple::MakeUnary(0x13b, g_103fa5e4, ecx, args[0], Tuple::InsertBefore, instr);
         t = Tuple::MakeInstr(0x2cc, g_103fa5ec, Tuple::InsertBefore, instr);
         Tuple::AppendSrc(t, ecx);
@@ -966,11 +967,11 @@ Tuple *CgiXIntrin(Tuple *instr, Tuple **const args)
         Tuple::AppendDst(t, edx);
         Tuple::AppendSrc(t, ecx);
         Tuple *high = Tuple::MakeReg(0x4fb, g_103fa5e8, SymMakeEquiv(edx->sym, g_103fa5e8, 4, 0), 0);
-        high->reg = tls_113f4 + 3;
+        high->reg = tlsContext.registers + 3;
         t = Tuple::MakeBinary(0x288, g_103fa5e8, high, high, Tuple::MakeIntConst(g_103fa5c4, 0x20), Tuple::InsertBefore, instr);
-        t->dst->reg = tls_113f4 + 3;
+        t->dst->reg = tlsContext.registers + 3;
         Tuple *low = Tuple::MakeReg(0x4fb, g_103fa5e8, SymMakeEquiv(eax->sym, g_103fa5e8, 4, 0), 0);
-        low->reg = tls_113f4 + 1;
+        low->reg = tlsContext.registers + 1;
         t = Tuple::MakeBinary(0x16d, g_103fa5e8, low, low, high, Tuple::InsertBefore, instr);
         Tuple::MakeUnary(0x13b, g_103fa5e8, instr->dst, t->dst, Tuple::InsertBefore, instr);
         return t;
@@ -983,7 +984,7 @@ Tuple *CgiXIntrin(Tuple *instr, Tuple **const args)
         Tuple::MakeBinary(0x28a, g_103fa5e8, shifted, shifted, Tuple::MakeIntConst(g_103fa5dc, 0x20), Tuple::InsertBefore, instr);
         Tuple *low = Tuple::MakeReg(0x4fb, g_103fa5e4, SymMakeEquiv(mask->sym, g_103fa5e4, 4, 0), 0);
         Tuple *high = Tuple::MakeReg(0x4fb, g_103fa5e4, SymMakeEquiv(shifted->sym, g_103fa5e4, 4, 0), 0);
-        if (tls_dcf4 && !FWvmSafe.value)
+        if (tlsContext.optimizing && !FWvmSafe.value)
             pas = MscGetSrcPasIndex(instr);
         Tuple *address = LoMakeTmpVarReg(g_103fa5e8);
         Tuple::MakeUnary(0x13b, g_103fa5e8, address, args[0], Tuple::InsertBefore, instr);
@@ -998,7 +999,7 @@ Tuple *CgiXIntrin(Tuple *instr, Tuple **const args)
         break;
     }
     }
-    if (tls_dcf4 && !FWvmSafe.value) {
+    if (tlsContext.optimizing && !FWvmSafe.value) {
         Tuple::AppendSrc(t, Tuple::MakeSymSet(MscGetSrcPasIndex(instr)));
         Tuple::AppendDst(t, Tuple::MakeSymSet(MscGetDstPasIndex(instr)));
     }
@@ -1011,16 +1012,16 @@ Tuple *CgiReadInternalReg(Tuple *instr, unsigned long opcode, Tuple **args)
     if (!Read_dst(instr))
         return instr->next;
     Tuple *number = LoMakeTmpVarReg(g_103fa5e4);
-    number->reg = tls_113f4 + 18;
+    number->reg = tlsContext.registers + 18;
     Tuple::MakeUnary(0x13b, g_103fa5e4, number, LoForceOprToType(args[0], g_103fa5e4, instr), Tuple::InsertBefore, instr);
     Tuple *low = LoMakeTmpVarReg(g_103fa5e8);
     Tuple *eax = Tuple::MakeReg(0x4fb, g_103fa5e4, SymMakeEquiv(low->sym, g_103fa5e4, 4, 0), 0);
     Tuple *high = LoMakeTmpVarReg(g_103fa5e8);
     Tuple *edx = Tuple::MakeReg(0x4fb, g_103fa5e4, SymMakeEquiv(high->sym, g_103fa5e4, 4, 0), 0);
-    low->reg = tls_113f4 + 1;
-    eax->reg = tls_113f4 + 17;
-    high->reg = tls_113f4 + 3;
-    edx->reg = tls_113f4 + 19;
+    low->reg = tlsContext.registers + 1;
+    eax->reg = tlsContext.registers + 17;
+    high->reg = tlsContext.registers + 3;
+    edx->reg = tlsContext.registers + 19;
     Tuple *t = Tuple::MakeUnary(opcode, g_103fa5e4, eax, number, Tuple::InsertBefore, instr);
     Tuple::AppendDst(t, edx);
     Tuple::MakeBinary(0x288, g_103fa5e8, high, high, Tuple::MakeIntConst(g_103fa5dc, 0x20), Tuple::InsertBefore, instr);
@@ -1035,11 +1036,11 @@ Tuple *CgiRdWrXMSR(Tuple *instr, unsigned long opcode, Tuple **args)
     Tuple *result;
     if (opcode == 0x2b0) {
         Tuple *low = LoMakeTmpVarReg(g_103fa5e8);
-        low->reg = tls_113f4 + 1;
+        low->reg = tlsContext.registers + 1;
         Tuple *high = LoMakeTmpVarReg(g_103fa5e8);
-        high->reg = tls_113f4 + 3;
+        high->reg = tlsContext.registers + 3;
         Tuple *number = LoMakeTmpVarReg(g_103fa5e4);
-        number->reg = tls_113f4 + 18;
+        number->reg = tlsContext.registers + 18;
         Tuple::MakeUnary(0x13b, g_103fa5e4, number, args[0], Tuple::InsertBefore, instr);
         Tuple::MakeUnary(0x13b, g_103fa5e8, high, args[1], Tuple::InsertBefore, instr);
         Tuple::MakeUnary(0x13b, g_103fa5e8, low, args[2], Tuple::InsertBefore, instr);
@@ -1050,12 +1051,12 @@ Tuple *CgiRdWrXMSR(Tuple *instr, unsigned long opcode, Tuple **args)
         CgiTransferDestinationPAS(result, instr);
     } else {
         Tuple *number = LoMakeTmpVarReg(g_103fa5e4);
-        number->reg = tls_113f4 + 18;
+        number->reg = tlsContext.registers + 18;
         Tuple::MakeUnary(0x13b, g_103fa5e4, number, args[0], Tuple::InsertBefore, instr);
         Tuple *low = LoMakeTmpVarReg(g_103fa5e8);
-        low->reg = tls_113f4 + 1;
+        low->reg = tlsContext.registers + 1;
         Tuple *high = LoMakeTmpVarReg(g_103fa5e8);
-        high->reg = tls_113f4 + 3;
+        high->reg = tlsContext.registers + 3;
         Tuple *t = Tuple::MakeInstr(0x205, g_103fa5e4, Tuple::InsertBefore, instr);
         Tuple::AppendDst(t, low);
         Tuple::AppendDst(t, high);
@@ -1103,22 +1104,22 @@ Tuple *CgiReadTSCP(Tuple *instr, Tuple **args)
     Tuple *edx = Tuple::MakeReg(0x4fb, g_103fa5e4, SymMakeEquiv(high->sym, g_103fa5e4, 4, 0), 0);
     Tuple *aux = LoMakeTmpVarReg(g_103fa5e8);
     Tuple *ecx = Tuple::MakeReg(0x4fb, g_103fa5e4, SymMakeEquiv(aux->sym, g_103fa5e4, 4, 0), 0);
-    low->reg = tls_113f4 + 1;
-    eax->reg = tls_113f4 + 17;
-    high->reg = tls_113f4 + 3;
-    edx->reg = tls_113f4 + 19;
-    aux->reg = tls_113f4 + 2;
-    ecx->reg = tls_113f4 + 18;
+    low->reg = tlsContext.registers + 1;
+    eax->reg = tlsContext.registers + 17;
+    high->reg = tlsContext.registers + 3;
+    edx->reg = tlsContext.registers + 19;
+    aux->reg = tlsContext.registers + 2;
+    ecx->reg = tlsContext.registers + 18;
     Tuple *t = Tuple::MakeInstrNoSrc(0x2c4, g_103fa5e4, eax, Tuple::InsertBefore, instr);
     Tuple::AppendDst(t, edx);
     Tuple::AppendDst(t, ecx);
     // the processor number goes to memory
     Tuple *address = args[0];
-    address = Tuple::MakeTmpUnary(LoMOVorLEA(address), ((ThreadBlock *)tls_0)->state.addressType, address,
+    address = Tuple::MakeTmpUnary(LoMOVorLEA(address), ((TupleType &)tlsContext.pointerType), address,
                                   Tuple::InsertBefore, instr);
     Tuple *memory = Tuple::MakeIndir(0x4fe, g_103fa5e4, 0, 0, address->dst, 0, 1, 0xff);
     Tuple *store = Tuple::MakeUnary(0x13b, g_103fa5c4, memory, ecx, Tuple::InsertBefore, instr);
-    if (tls_dcf4 && !FWvmSafe.value)
+    if (tlsContext.optimizing && !FWvmSafe.value)
         Tuple::AppendDst(store, Tuple::MakeSymSet(MscGetSrcPasIndex(instr)));
     Tuple *dst = instr->dst;
     if (dst && HasSymbol(dst)) {

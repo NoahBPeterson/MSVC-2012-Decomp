@@ -1,5 +1,6 @@
 // build: /GS
 // Opens the IL map of a module, from either the binary header or the file.
+#include "context.h"
 class ValidateNoWorkerWrite {};
 template <class T, class V> class AccessControlled {
 public:
@@ -15,16 +16,14 @@ struct tagMOD {
     unsigned char targetFlags;
 };
 extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> Basename;
-extern __declspec(thread) tagMOD *tls_850;
-extern __declspec(thread) char tls_8[];
 
 // Reached through the address of the thread's state, which the assumption keeps in a register of its own
 // (docs/codegen.md, "Thread-local state").
 static __forceinline tagMOD *&State_850()
 {
-    char *state = tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return *(tagMOD **)(state + 0x848);
+    return state->module;
 }
 
 struct tagILMAP {

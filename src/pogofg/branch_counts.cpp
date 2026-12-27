@@ -1,9 +1,9 @@
 // build: ltcg
 // The counts of branches: what an arc or a function ran, and what moves when branches are changed.
 #include "flow_counts.h"
+#include "context.h"
 
 extern AccessControlled<wchar_t *, ValidateNoWorkerWrite> PogoLogFilename;
-__declspec(thread) ThreadBlock tls_0;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoUsingSweepDataOrPGCSpaceOverflowed;
 
 // The next ones are marked in other files; the linker needs to see here which registers they leave alone.
@@ -35,7 +35,7 @@ __declspec(noinline) void Tuple::Remove(Tuple *t, int)
 }
 __declspec(noinline) int PogoCollectStatistics()
 {
-    return PogoLogFilename || (tls_0.state.options->flags & 2);
+    return PogoLogFilename || (((Options *)tlsContext.module)->flags & 2);
 }
 
 // How often the arc ran that leaves `block`, which has a branch or a switch at its end.
@@ -124,7 +124,7 @@ void PogoFgFixJccToJcc(Tuple *branch, Tuple *target, int chain)
         } while (branch->label->symbol->label != target);
     } else {
         tagPROBEINFO *other = target->probe;
-        if (State()->probabilities && other->notTaken < probe->taken)
+        if (State()->flakyCounts && other->notTaken < probe->taken)
             other->notTaken = 0;
         else
             other->notTaken -= probe->taken;
@@ -133,9 +133,9 @@ void PogoFgFixJccToJcc(Tuple *branch, Tuple *target, int chain)
 
 static __forceinline void CheckCount(__int64 &count)
 {
-    if (!tls_0.state.probabilities && !PogoUsingSweepDataOrPGCSpaceOverflowed) {
+    if (!tlsContext.flakyCounts && !PogoUsingSweepDataOrPGCSpaceOverflowed) {
         if (count < 0)
-            tls_0.state.inconsistent = 1;
+            tlsContext.badCounts = 1;
     } else if (count < 0) {
         count = 0;
     }
@@ -172,13 +172,13 @@ int PogoInsertCallProbe(Tuple *, Tuple *, POGOCALLPROBETYPES);
 void PogoFgHandleTRE(tagBLOCK *block, Tuple *call, Tuple *)
 {
     tagPROBEINFO *probe = call->probe;
-    if (tls_0.state.pass == 2) {
+    if (tlsContext.profileMode == 2) {
         __int64 calls, entries;
-        tls_0.state.current = probe->counters;
+        ((ProbeCounters *&)tlsContext.callsite) = probe->counters;
         PogoGetCallInfoCount(probe, CALL_COUNT, &calls);
-        tls_0.state.current = &tls_0.state.entry;
+        ((ProbeCounters *&)tlsContext.callsite) = &(*(ProbeCounters *)tlsContext.ownSite);
         PogoGetProfileCount(0, &entries);
-        *tls_0.state.current->values = entries - calls;
+        *((ProbeCounters *)tlsContext.callsite)->values = entries - calls;
         PogoInsertCallProbe(call, call, CALL_COUNT);
         for (;;) {
             Tuple *next = call->next;

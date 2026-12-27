@@ -1,4 +1,5 @@
 // DPC invocation helpers.
+#include "context.h"
 struct tagFUNC;
 extern volatile long AbortInProgress;
 extern "C" void __fastcall ExitPass(int);
@@ -16,30 +17,25 @@ public:
     char pad3[0x11598 - 0xdcf4 - 4];
     int field_11598;
 };
-extern __declspec(thread) TlsState tls_0;
 
 void __fastcall startproc(void *);
 void __fastcall ModStartFunction(void *);
 
-extern __declspec(thread) int tls_dcbc;
-extern __declspec(thread) int tls_dcf4;
-extern __declspec(thread) int tls_11598;
-
 // @ 0x101d45a0 exact
 void __fastcall ProcessDPCInvocation(tagFUNC *func)
 {
-    if (tls_11598)
+    if (tlsContext.tls_11598)
         return;
-    if (tls_dcf4) {
+    if (tlsContext.optimizing) {
         if (AbortInProgress)
             ExitPass(0x80);
-        tls_dcbc = 0;
+        tlsContext.line = 0;
         UseDwordAddressingMode(func);
-        tls_dcbc = 0;
+        tlsContext.line = 0;
     }
     if (AbortInProgress)
         ExitPass(0x80);
-    tls_dcbc = 0;
+    tlsContext.line = 0;
     EmitHLSL(func);
-    tls_dcbc = 0;
+    tlsContext.line = 0;
 }

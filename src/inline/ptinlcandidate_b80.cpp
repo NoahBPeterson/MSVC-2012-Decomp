@@ -1,22 +1,11 @@
 // build: ltcg /Ob1 /Zc:wchar_t-
 // Which calls can be inlined before the partial inliner has run (inline.obj).
 #include "tuple.h"
+#include "context.h"
 
 struct tagFUNC;
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
-
-// The thread's state; members are named after their offsets in it. The link of this file puts the variable at 0x110.
-struct ThreadState {
-    char pad_0[0xdca0 - 0x110];
-    unsigned field_dca0;                            // 0xdca0: type of a pointer
-    unsigned field_dca4;                            // 0xdca4: type of a reference
-    char pad_dca8[0xdccc - 0xdca8];
-    struct tagSYMBOL **segments;                    // 0xdccc: the segment list of the current function
-    char pad_dcd0[0x1073c - 0xdcd0];
-    int pgoInline;                                  // 0x1073c: whole-program inlining is on (1: PGO)
-};
-extern __declspec(thread) ThreadState tls_110;
 
 #pragma pack(push, 1)
 struct tagSYMBOL {
@@ -58,9 +47,9 @@ TupleType p2type(unsigned kind, unsigned long size, unsigned short, unsigned sho
     case 1: type.bits = 0x1000 | (size & 0xfff); break;
     case 2: type.bits = 0x2000 | (size & 0xfff); break;
     case 3: case 11: case 12:
-        type.bits = (tls_110.field_dca0 & 0x1f000) | (size & 0xfff);
+        type.bits = (tlsContext.pointerType & 0x1f000) | (size & 0xfff);
         break;
-    case 4: type.bits = (tls_110.field_dca4 & 0x1f000) | (size & 0xfff); break;
+    case 4: type.bits = (tlsContext.referenceType & 0x1f000) | (size & 0xfff); break;
     case 5: case 10: type.bits = 0x5000 | (size & 0xfff); break;
     case 6: type.bits = 0x6000 | (size < 0x1000 ? size : 0); break;
     case 7:
@@ -81,7 +70,6 @@ TupleType p2type(unsigned kind, unsigned long size, unsigned short, unsigned sho
     }
     return type;
 }
-
 
 // How many parameters the function has, with the address of a returned struct.
 static __forceinline int MscNumFormalParameters(tagSYMBOL *function)
@@ -118,9 +106,9 @@ static __forceinline int IsParameterDef(InlOperand *s)
 // address was taken, and then the second type can't share the stack slot of flag.
 static __forceinline int PgoInline()
 {
-    ThreadState *state = &tls_110;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->pgoInline;
+    return state->profileMode;
 }
 // @ 0x100bdb10 forced 0,9,17,18,19,20,21,22,24,25,26,27,29,30,31,1,3,4,5,6,8,23~,28,2/7,10,11,12,13,14,15,16; prio _count$1 last; recalcload _count$1 off
 int __fastcall InlCallTupleIsPtInlCandidate(Tuple *t, tagFUNC *func, tagSYMBOL *sym, int flag)
@@ -164,5 +152,5 @@ int __fastcall InlCallTupleIsPtInlCandidate(Tuple *t, tagFUNC *func, tagSYMBOL *
     int formal = MscNumFormalParameters(sym);
     if (count != formal)
         return 0;
-    return InlBadSegmentCrossing(sym, *tls_110.segments) == 0;
+    return InlBadSegmentCrossing(sym, *((tagSYMBOL **&)tlsContext.func)) == 0;
 }

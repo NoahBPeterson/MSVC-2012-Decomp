@@ -1,4 +1,5 @@
 #include "accessors.h"
+#include "context.h"
 CHECKED_READ(blocks)
 CHECKED_READ(field_58)
 // Reads the tuples of one function and runs the first optimisations on them.
@@ -42,10 +43,6 @@ struct tagFUNC {
     unsigned field_e4_30 : 2;
     unsigned field_e8;
 };
-struct TLSSTATE { char field_0[0xdcec]; int preLowerOpts; };
-extern __declspec(thread) TLSSTATE tls_8;
-struct TLSBLOCK { char field_0[0xdccc]; tagFUNC *func; };
-extern __declspec(thread) TLSBLOCK tls_0;
 void ModStartFunction(tagSYMBOL *);
 void startproc(tagSYMBOL *);
 void PogoFunctionInit(tagSYMBOL *);
@@ -67,15 +64,15 @@ tagFUNC *ReadFunction(tagSYMBOL *sym)
         PogoFunctionInit(sym);
     tagFUNC *func = dop2_GetInitialTuples();
     if (!func) {
-        if (!tls_0.func || !(tls_0.func->field_e8 & 0x400000))
+        if (!tlsContext.func || !(tlsContext.func->field_e8 & 0x400000))
             EmitClearEmitList();
         return 0;
     }
     dop2_InitialOptsAndSetup(func);
     int lowered = 0;
-    TLSSTATE *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    if (state->preLowerOpts)
+    if (state->optimizing)
         lowered = dop2_PreLowerGlobalOpts(func);
     {
         Tuple *end = Read_blocks(func)->last->last;

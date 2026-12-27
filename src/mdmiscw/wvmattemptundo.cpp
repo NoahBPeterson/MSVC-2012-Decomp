@@ -2,21 +2,12 @@
 // Undoes one common subexpression: the computation is repeated at each use, if that keeps no more values live.
 #include "fleet/mdmiscw_wvm.h"
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(kind)
 CHECKED_READ(sym)
 
 tagWVMUNDOINFO *WvmUndoGetUndoInfo(tagSYM *sym, Tuple *t);
-
-struct RpState {
-    char field_0[0xdcb4];
-    int field_dcb4;
-};
-// Defined here, so that the link of this file puts it at offset 0.
-__declspec(thread) struct ThreadState {
-    char field_0[8];
-    RpState state;
-} tls_0;
 
 // The body of src/tuple/findsrcsym.cpp: the walk below relies on this callee leaving edx alone.
 __declspec(noinline) Tuple *Tuple::FindSrcSym(Tuple *t, tagSYM *sym)
@@ -142,9 +133,9 @@ void WvmUndoAttemptUndo(tagSYM *sym, Tuple *t, tagWVMUNDOINFO *undo, int recalc)
     for (LivePoint *p = undo->begin; p != end; p = p->next)
         p->live--;
 
-    RpState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0); // Keeps the address of the state apart from its use, as in the original.
-    state->field_dcb4 = 0;
+    state->line = 0;
     unsigned uses = undo->uses;
     for (Tuple *use = t->next; use; use = use->next) {
         if (!(use->flags & TUPLE_IS_INSTR) || use->opcode == OP_PHI)

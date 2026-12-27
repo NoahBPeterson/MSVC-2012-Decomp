@@ -1,6 +1,7 @@
 // build: /Ob1 /Oi
 #include "coffemit.h"
 #include <string.h>
+#include "context.h"
 
 struct tagMOD;
 struct tagSYMBOL {
@@ -10,7 +11,6 @@ struct tagSYMBOL {
     char field_c[0x50];
     unsigned long defaultKey;
 };
-extern __declspec(thread) tagMOD *tls_850;
 tagSYMBOL *symlook(unsigned long, tagMOD *);
 unsigned long IfileSize(tagIFILE *);
 void IfileCopyToBufferOrFile(int, tagIFILE *, char *, unsigned);
@@ -44,7 +44,7 @@ void LtcgGetSymName(tagSYMBOL *sym, void *out)
 // @ 0x100f7040 exact
 void LtcgGetSymDefaultName(tagSYMBOL *sym, void *out)
 {
-    tls_850 = sym->module;
+    tlsContext.module = sym->module;
     LtcgGetSymName(symlook(sym->defaultKey, sym->module), out);
 }
 

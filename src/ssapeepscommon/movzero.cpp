@@ -1,4 +1,5 @@
 // Turn a suitable tuple into a zero-producing move.
+#include "context.h"
 class Tuple {
 public:
     void *vtable;                   // 0x00
@@ -20,13 +21,6 @@ public:
     static Tuple *__fastcall PrependSrc(Tuple *, Tuple *);
 };
 
-struct ThreadState {
-    char pad[0xdd00];
-    int strictChecks;
-};
-
-extern __declspec(thread) ThreadState tls_8;
-
 void __fastcall SsaRemoveAllUses(Tuple *);
 void __fastcall SsaAddAllUses(Tuple *);
 void __fastcall PpAddCcDst(Tuple *);
@@ -41,9 +35,9 @@ int __fastcall PpSsaMovZero(Tuple *t, Tuple **out)
         return 0;
     if (1 == (t->type & 0xfff))
         return 0;
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0); // keeps the pointer to the state in a register of its own
-    if (state->strictChecks != 0) {
+    if (state->favorSpeed != 0) {
         Tuple *dst = t->dst;
         if (dst->kind != 1)
             return 0;

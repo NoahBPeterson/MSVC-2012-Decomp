@@ -1,6 +1,7 @@
 // build: ltcg
 // Completes the funclets of a function: pads and encodes each one, then turns the EH marker tuples of the function
 // and of its funclets into their final form and drops the rest.
+#include "context.h"
 
 // The types are declared here because the original inlines TupleType's copy constructor even in the cold MakeInstr
 // call, which takes a __forceinline one.
@@ -56,18 +57,6 @@ struct BlockMarker {
     int field_0, field_4;
     Tuple *field_8;
 };
-struct ThreadState {
-    int field_0[2];
-    char field_8[0xdccc - 8];
-    tagFUNC *func;                                  // 0xdccc
-    char field_dcd0[0xdcf4 - 0xdcd0];
-    int field_dcf4;                                 // 0xdcf4
-    char field_dcf8[0xdd00 - 0xdcf8];
-    int field_dd00;                                 // 0xdd00
-    char field_dd04[0x123f4 - 0xdd04];
-    int managed;                                    // 0x123f4
-};
-__declspec(thread) ThreadState tls_0;
 
 class ValidateNoWorkerWrite {};
 template<class T, class V> class AccessControlled { public: T value; };
@@ -80,7 +69,7 @@ void __fastcall dop2_EncodeAndRelated(tagFUNC *);
 void __fastcall MdmEnsureNotIllegalEnd(tagFUNC *);
 int __fastcall SehShouldMaterializeTuple(Tuple *);
 
-static __forceinline ThreadState *State() { ThreadState *s = &tls_0; __assume(s != 0); return s; }
+static __forceinline CContext *State() { CContext *s = &tlsContext; __assume(s != 0); return s; }
 static __forceinline unsigned long OpcodeOf(const Tuple *t) { __assume(t != 0); return t->opcode; }
 
 // The registers of the unlinking depend on these accessors.
@@ -105,21 +94,21 @@ void __fastcall RgnMdCompleteFunclets(tagFUNC *func)
     for (RegionList *r = func->regions; r; r = r->next) {
         tagREGION *region = r->region;
         if (IsHandler(region)) {
-            int state = State()->field_dcf4 && !FWvmSafe.value;
+            int state = State()->optimizing && !FWvmSafe.value;
             State()->func = region->funclet;
             CurrentCode()->field_74 = CurrentCode()->field_80;
             CurrentCode()->field_7c = CurrentCode()->field_84;
             CurrentCode()->field_78 = CurrentCode()->field_84;
             if (region->kind == 7) {
-                State()->field_dd00 = 1;
-                State()->field_dcf4 = 0;
+                State()->tls_dd00 = 1;
+                State()->optimizing = 0;
             }
             RgnMdPadEh(region->funclet);
-            if (State()->field_dcf4 && !FWvmSafe.value)
+            if (State()->optimizing && !FWvmSafe.value)
                 MdmEnsureNotIllegalEnd(region->funclet);
             dop2_EncodeAndRelated(region->funclet);
-            State()->field_dd00 = state == 0;
-            State()->field_dcf4 = state;
+            State()->tls_dd00 = state == 0;
+            State()->optimizing = state;
         }
     }
     State()->func = saved;

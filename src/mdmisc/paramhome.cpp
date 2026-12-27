@@ -1,11 +1,6 @@
 // Does the function refer to the incoming parameter home locations?
 #include "tuple.h"
-
-struct MdState {
-    char field_0[0x116b0];
-    int field_116b0;                // +0x116b0
-};
-extern __declspec(thread) char tls_8[];
+#include "context.h"
 
 struct BlockInfo {
     BlockInfo *next;                // +0x00
@@ -24,9 +19,9 @@ struct SymInfo {
 // @ 0x1008fa80 forced 0,2,11,12,13,3,4,5,8,10,6,7~,9,14,15,16,17,1
 int MdmUsesParamHomeLocations(tagFUNC *func)
 {
-    MdState *state = (MdState *)tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    if (state->field_116b0)
+    if (state->tls_116b8)
         return 1;
     for (Tuple *t = ((FuncInfo *)func)->blocks->next->first; t; t = t->next) {
         if (!(t->flags & TUPLE_IS_INSTR))

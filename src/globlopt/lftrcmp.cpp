@@ -5,6 +5,7 @@
 // Four callees stand in this file under their own names because the link used what it knew of them: FindSrcSym leaves edx
 // alone, LoptCalcDirectionAndStep and FindUse only store through the pointers they get, so the locals behind those pointers
 // are read once and share stack slots with later values.
+#include "context.h"
 struct tagSYM;
 struct tagLOOP;
 struct tagFUNC;
@@ -145,14 +146,6 @@ struct _induct {
     int field_c;
     _induct *next;                                  // 0x10
 };
-
-struct ThreadState {
-    char field_160[0xddb4 - 0x160];
-    tagBV *field_ddb4;
-    char field_ddb8[0xde08 - 0xddb8];
-    tagBV *field_de08;
-};
-extern __declspec(thread) ThreadState tls_160;
 
 void __fastcall LoptCalcClear();
 unsigned char __fastcall LoptIsInductionVariable(Tuple *t);
@@ -336,7 +329,7 @@ void __fastcall LoptLFTRCmp(Tuple *cmp, tagLOOP *loop, tagFUNC *func)
         }
 
         if (!ItfKilledInRange(loop->field_10->first, loop->field_10->last, iv)) {
-            tls_160.field_de08 = tls_160.field_ddb4;
+            tlsContext.available = tlsContext.tls_ddb4;
             GoptCopyPropagation(cmp);
             if (Tuple::FindSrcSym(cmp, newSym) && !LoptHasDominateDef(cmp, newSym)) {
                 if (!newStep)

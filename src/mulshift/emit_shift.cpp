@@ -1,3 +1,4 @@
+#include "context.h"
 struct msnode;
 class TupleType {
 public:
@@ -16,7 +17,6 @@ public:
                                 void (*)(Tuple *, Tuple *), Tuple *);
 };
 extern TupleType g_103e81bc;
-extern __declspec(thread) msnode **tls_f600;
 msnode *MsLookup(msnode **, __int64);
 __int64 MsEmitCode(msnode *, Tuple **, Tuple *);
 
@@ -29,7 +29,7 @@ void MsEmitShift(__int64 target, __int64 value, Tuple **result, Tuple *where)
         ++shift;
     } while (target != value);
     if (shift <= 3) {
-        MsEmitCode(MsLookup(tls_f600, 1i64 << shift), result, where);
+        MsEmitCode(MsLookup(tlsContext.tls_f600, 1i64 << shift), result, where);
     } else {
         Tuple *count = Tuple::MakeIntConst(g_103e81bc, shift);
         *result = Tuple::MakeTmpBinary(0x530, where->type, *result, count,

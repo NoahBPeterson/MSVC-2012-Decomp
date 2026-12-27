@@ -1,6 +1,7 @@
 // Tracking whether a symbol is referenced by a variable's initializer.
 #include "tuple.h"
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(flags)
 
@@ -33,8 +34,6 @@ extern unsigned char __fastcall SbvTestBit(tagBV *bv, unsigned long bit);
 extern void __fastcall SbvSetBit(tagBV *bv, unsigned long bit);
 extern int __fastcall MscInterferesWithInitializers(Tuple *t);
 
-extern __declspec(thread) tagBV *tls_de7c;
-
 // Nonzero for an indirect operand. The mask is kept in a local, or the test of it becomes a `test`.
 static __forceinline int IndirectMask(Tuple *t)
 {
@@ -60,7 +59,7 @@ void __fastcall GoptTrackInitializerReferenced(tagFUNC *fn, Tuple *t)
     if (Read_flags(symbol) & 0x1000000)
         return;
     unsigned long number = sym->number;
-    tagBV *referenced = tls_de7c;
+    tagBV *referenced = tlsContext.tls_de7c;
     if (!SbvTestBit(referenced, number) && !MscInterferesWithInitializers(t))
         SbvSetBit(referenced, number);
 }

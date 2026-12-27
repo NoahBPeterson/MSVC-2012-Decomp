@@ -3,6 +3,7 @@
 //
 // The bodies of log2, TupleType::Init and TupleType::EquivType stand here too: the original keeps edx over the call of
 // the first, drops the argument the second does not read, and knows that the third leaves the types as they are.
+#include "context.h"
 enum TyBaseType { TY_BLOCK = 6 };
 enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };
 enum tagMEMPOOL { MEMPOOL_ZERO = 0 };
@@ -102,16 +103,6 @@ struct PragmaSymbol {
     tagSYMBOL *symbol;                              // 4
 };
 
-struct TlsBlock {
-    char field_180[0xdcb0 - 0x180];
-    int currentLine;                                // 0xdcb0
-    char field_dcb4[8];
-    int tupleLine;                                  // 0xdcbc
-    char field_dcc0[0x34];
-    int field_dcf4;                                 // 0xdcf4
-};
-extern __declspec(thread) TlsBlock tls_180;
-
 template <class T, class Policy> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
@@ -167,10 +158,10 @@ static __forceinline void SetSymType(tagSYM *sym, const TupleType &type)
 }
 static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 {
-    tls_180.tupleLine = LineOf(t);
+    tlsContext.line = LineOf(t);
     _ReadWriteBarrier();                            // the line is read again
     if (LineOf(t))
-        tls_180.currentLine = LineOf(t) + func->firstLine;
+        tlsContext.sourceLine = LineOf(t) + func->firstLine;
 }
 
 // @ 0x100dfda0 forced 0,1,2,5,6,7,8,9,10,11,12,3,4,13,14,48,49,50,51,15,16,17,18,34,35,36,21,23,24,25,26,27,28,29,30,31,45,46,47,37,52,32,33,38,39,42,43,44,40,41,19,20,22/53,54,55,56,57,58,59,60,61,62; speed off; recalc k0xfff off; reg _call$1#1 ebx; reg _arg$1 ebx; reg _copy$1 ebx; reg s1090 esi; prio s1090 first; reg t896 eax; counts entry=1000 vflags@1=4 v@1=0:99 L14#1=999/1 L29#1=1/99 L29#2=1/99 L29#3=1/99 L29#4=1/9 L67#1=1/0 L67#2=1/0 L114#1=0/1 L108#1=0/1 fill; order 16 10 < 8; order 22 7 < 5
@@ -263,7 +254,7 @@ void __fastcall MdmTransformArgs(tagFUNC *func, Tuple *call)
         Tuple::ChangeToReg(DstOf(def), SymOf(arg));
         Tuple::ChangeToReg(arg, SymOf(arg));
 
-        if (tls_180.field_dcf4 && !FWvmSafe.value) {
+        if (tlsContext.optimizing && !FWvmSafe.value) {
             // The debugger is told where the temporary lives: from before its copy until after the call.
             PragmaSymbol *data = (PragmaSymbol *)getmem(0, 8);
             data->symbol = symbol;

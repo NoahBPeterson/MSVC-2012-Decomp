@@ -3,6 +3,7 @@
 // ssapeepscommon.obj.
 #include <malloc.h>
 #include "accessors.h"
+#include "context.h"
 
 struct tagSYM;
 struct tagBLOCK;
@@ -78,7 +79,7 @@ struct tagBLOCK {
 
 CHECKED_READ(kind)
 CHECKED_READ(reg)
-CHECKED_READ(blocks)
+CHECKED_READ(blockCount)
 CHECKED_READ(registers)
 
 struct BlockList { tagBLOCK *first; tagBLOCK *last; };
@@ -101,41 +102,8 @@ struct tagTUPLIST { tagTUPLIST *next; Tuple *tuple; };
 struct IndirPas { int field_0; int symbol; int field_8; int field_c; };
 
 // The thread's state.
-struct ThreadState {
-    char pad_0[0x5c8];
-    tagBV *freeVectors[47];         // 0x5c8: by memory pool
-    char pad_684[0xdc50 - 0x684];
-    unsigned blocks;                // 0xdc50: number of blocks
-    char pad_dc54[0xec1c - 0xdc54];
-    IndirPas *indirPas;             // 0xec1c: of the PAS indexes from firstIndirPas on
-    char pad_ec20[0xec48 - 0xec20];
-    unsigned firstIndirPas;         // 0xec48
-    char pad_ec4c[0x113f4 - 0xec4c];
-    tagSYM *registers;              // 0x113f4
-    char pad_113f8[0x11cc8 - 0x113f8];
-    tagTUPLIST *freeTuples;         // 0x11cc8
-    tagBV *trackedRegs;             // 0x11ccc
-    Tuple **operands;               // 0x11cd0: a definition's operand
-    int trackedIndex[REG_COUNT];    // 0x11cd4: index of a tracked register
-    unsigned *made[TRACKED_REGS];   // 0x12254: per block, the definition made in it
-    unsigned *atStart[TRACKED_REGS];    // 0x122d8: per block, the one that reaches its start
-};
-extern __declspec(thread) ThreadState tls_0;
 
 // The same state seen from offset 8, as some of the code does.
-struct ThreadState8 {
-    char pad_8[0x5c0];
-    tagBV *freeVectors[47];         // 0x5c8
-    char pad_684[0x113f4 - 0x684];
-    tagSYM *registers;              // 0x113f4
-    char pad_113f8[0x11ccc - 0x113f8];
-    tagBV *trackedRegs;             // 0x11ccc
-    Tuple **operands;               // 0x11cd0
-    int trackedIndex[REG_COUNT];    // 0x11cd4
-    unsigned *made[TRACKED_REGS];   // 0x12254
-    unsigned *atStart[TRACKED_REGS];    // 0x122d8
-};
-extern __declspec(thread) ThreadState8 tls_8;
 
 extern const unsigned __int64 BIT_masks[];
 
@@ -225,9 +193,9 @@ static __forceinline void InlineSbvSetBit(tagBV *bv, unsigned long bit)
 
 // The state as a pointer that cannot be null: the original adds the offset of
 // the member before it adds the base.
-static __forceinline ThreadState8 *State8()
+static __forceinline CContext *State8()
 {
-    ThreadState8 *s = &tls_8;
+    CContext *s = &tlsContext;
     __assume(s != 0);
     return s;
 }
@@ -249,8 +217,8 @@ static __forceinline void InlineSbvFreeLast(tagBV *bv)
     if (bv) {
         SbvFreeList(bv);
         int pool = bv->pool;
-        bv->nextFree = tls_0.freeVectors[pool];
-        tls_0.freeVectors[pool] = bv;
+        bv->nextFree = tlsContext.freeVectors[pool];
+        tlsContext.freeVectors[pool] = bv;
     }
 }
 
@@ -275,18 +243,18 @@ static __forceinline bool Covers(Tuple *a, Tuple *b)
 // The original reads both of these from memory again after each compare. The
 // plain reads in SameIndirSymbol, next to these, put its instructions in the
 // original's order.
-static __forceinline unsigned FirstPas(ThreadState *p) { return *(volatile unsigned *)&p->firstIndirPas; }
-static __forceinline IndirPas *Pas(ThreadState *p) { return *(IndirPas *volatile *)&p->indirPas; }
+static __forceinline unsigned FirstPas(CContext *p) { return *(volatile unsigned *)&p->tls_ec48; }
+static __forceinline IndirPas *Pas(CContext *p) { return *(IndirPas *volatile *)&((IndirPas *&)p->pasMap); }
 static __forceinline bool SameIndirSymbol(Tuple *a, Tuple *b)
 {
     if (Read_kind(a) != KIND_INDIR || Read_kind(b) != KIND_INDIR)
         return false;
     unsigned pasB = b->pas;
     unsigned pasA = a->pas;
-    ThreadState *state = &tls_0;
+    CContext *state = &tlsContext;
     if (pasA < FirstPas(state) || pasB < FirstPas(state))
         return false;
-    if (Pas(state)[pasA - state->firstIndirPas].symbol == state->indirPas[pasB - state->firstIndirPas].symbol)
+    if (Pas(state)[pasA - state->tls_ec48].symbol == ((IndirPas *&)state->pasMap)[pasB - state->tls_ec48].symbol)
         return true;
     return false;
 }
@@ -301,10 +269,10 @@ int __fastcall PpSsaStKillDead(tagFUNC *func, tagTUPLIST *list)
     for (entry = list; entry; entry = entry->next)
         ;
 
-    tagBV **liveIn = (tagBV **)_alloca(Read_blocks(&tls_0) * sizeof(tagBV *));
-    tagBV **used = (tagBV **)_alloca(Read_blocks(&tls_0) * sizeof(tagBV *));
-    tagBV **liveOut = (tagBV **)_alloca(Read_blocks(&tls_0) * sizeof(tagBV *));
-    for (unsigned n = 0; n < Read_blocks(&tls_0); ++n) {
+    tagBV **liveIn = (tagBV **)_alloca(Read_blockCount(&tlsContext) * sizeof(tagBV *));
+    tagBV **used = (tagBV **)_alloca(Read_blockCount(&tlsContext) * sizeof(tagBV *));
+    tagBV **liveOut = (tagBV **)_alloca(Read_blockCount(&tlsContext) * sizeof(tagBV *));
+    for (unsigned n = 0; n < Read_blockCount(&tlsContext); ++n) {
         liveIn[n] = SbvCreate(MEMPOOL_SSA);
         used[n] = SbvCreate(MEMPOOL_SSA);
         liveOut[n] = SbvCreate(MEMPOOL_SSA);
@@ -386,13 +354,13 @@ int __fastcall PpSsaStKillDead(tagFUNC *func, tagTUPLIST *list)
             removed = 1;
         }
         tagTUPLIST *next = list->next;
-        list->next = tls_0.freeTuples;
-        tls_0.freeTuples = list;
+        list->next = tlsContext.tls_11cc8;
+        tlsContext.tls_11cc8 = list;
         ++bit;
         list = next;
     }
 
-    for (unsigned n = 0; n < Read_blocks(&tls_0); ++n) {
+    for (unsigned n = 0; n < Read_blockCount(&tlsContext); ++n) {
         InlineSbvFree(liveIn[n]);
         InlineSbvFree(used[n]);
         InlineSbvFreeLast(liveOut[n]);

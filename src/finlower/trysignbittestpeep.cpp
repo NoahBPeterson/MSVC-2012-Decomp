@@ -1,4 +1,5 @@
 // Turns a test of only the sign bit into a comparison with zero, and the branches after it into sign tests.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -44,11 +45,6 @@ public:
 struct REGTEMP {
     char field_0[0x64];
 };
-struct TLSSTATE {
-    char field_0[0x113f4];
-    char *registers;
-};
-extern __declspec(thread) TLSSTATE tls_0;
 static __forceinline unsigned short SizeOf(Tuple *t)
 {
     return t->type.bits & 0xfff;
@@ -89,9 +85,9 @@ void TrySignBitTestPeep(Tuple *t)
         if (kind == 0x11 || kind == 0x1a)
             break;
         if (user->flags & 1) {
-            if (Tuple::FindDstRegInterf(user, (tagSYM *)(tls_0.registers + 0x89e4)))
+            if (Tuple::FindDstRegInterf(user, (tagSYM *)(((char *&)tlsContext.registers) + 0x89e4)))
                 return;
-            if (Tuple::FindSrcRegInterf(user, (tagSYM *)(tls_0.registers + 0x89e4)))
+            if (Tuple::FindSrcRegInterf(user, (tagSYM *)(((char *&)tlsContext.registers) + 0x89e4)))
                 return;
         }
     }

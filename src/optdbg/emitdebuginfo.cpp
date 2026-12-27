@@ -1,4 +1,5 @@
 // Builds the debug info of the function: flow graph, symbol reset, reaching names, then the local symbols.
+#include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -245,17 +246,6 @@ struct tagSYMTAB {
     char field_0[0x10];
     tagSYMCHUNK *chunks;
 };
-struct ThreadState {
-    char field_0[0xdc54];
-    int field_dc54;
-    char field_dc58[0x1074c - 0xdc58];
-    int field_1074c;
-    char field_10750[0x113f4 - 0x10750];
-    tagSYM *regs;
-    char field_113f8[0x11534 - 0x113f8];
-    tagSYMTAB *symtab;
-};
-extern __declspec(thread) ThreadState tls_0;
 namespace ReachingName {
 // The map's node list and bucket vector; the linker folded their clear and _Tidy into these instances.
 struct Nodes : std::list<Tuple *, UTCPoolAllocator<8, Tuple *> > {
@@ -278,13 +268,13 @@ namespace OptDbg {
 // @ 0x101db980 forced conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1; frame align pad
 void CDbgInfoGenerator::EmitDebugInfo()
 {
-    tls_0.field_dc54 = 1;
-    tls_0.field_1074c = 1;
+    tlsContext.tls_dc54 = 1;
+    tlsContext.rebuilding = 1;
     FgBuildFlowGraphMinimal(func, true);
-    tls_0.field_1074c = 0;
-    tls_0.field_dc54 = 0;
+    tlsContext.rebuilding = 0;
+    tlsContext.tls_dc54 = 0;
     FgNumberBlocksHelper(*(tagFLOWGRAPH **)((char *)func + 8), func->symbol, 1);
-    for (tagSYMCHUNK *chunk = tls_0.symtab->chunks; chunk; chunk = chunk->next)
+    for (tagSYMCHUNK *chunk = ((tagSYMTAB *)tlsContext.symtab)->chunks; chunk; chunk = chunk->next)
         for (tagSYM *sym = chunk->syms; sym < chunk->end; sym++)
             if (sym->kind != 0x10) {
                 sym->field_38 = 0;
@@ -294,8 +284,8 @@ void CDbgInfoGenerator::EmitDebugInfo()
                 sym->field_44 = 0;
             }
     for (unsigned i = 0; i < 364; i++) {
-        tls_0.regs[i].field_38 = 0;
-        tls_0.regs[i].info = 0;
+        tlsContext.registers[i].field_38 = 0;
+        tlsContext.registers[i].info = 0;
     }
     RepairIsParam();
     ExposeImplicitDefinition();

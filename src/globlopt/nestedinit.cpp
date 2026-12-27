@@ -1,5 +1,6 @@
 // Mark the blocks of nested loops in the loop-altered bit set.
 #include "globopt.h"
+#include "context.h"
 
 struct tagBV;
 struct tagBLOCKLIST {
@@ -27,12 +28,6 @@ typedef struct tagLOOP {
 void __fastcall SbvOr(tagBV *a, tagBV *b);
 void __fastcall SbvMinus(tagBV *a, tagBV *b);
 
-struct NestedState {
-    char pad_0[0xddb0];
-    tagBV *altered;                             // 0xddb0
-};
-extern __declspec(thread) NestedState tls_0;
-
 // @ 0x101b2bf0 forced 0,1,7,2,3,4,5,10,8,9,6,11; counts entry=1000 bi@1.0=0:0:0 bi@9.0=0:0:0 fill; speed off; shrinkwrap off
 void LoptNestedInit(Loop *loop, int flag)
 {
@@ -43,9 +38,9 @@ void LoptNestedInit(Loop *loop, int flag)
             LoopBlock *b = (LoopBlock *)e->block;
             if (b->owner == loop) {
                 if (flag)
-                    SbvOr(b->altered, tls_0.altered);
+                    SbvOr(b->altered, tlsContext.tls_ddb0);
                 else
-                    SbvMinus(b->altered, tls_0.altered);
+                    SbvMinus(b->altered, tlsContext.tls_ddb0);
             }
         }
         loop = loop->field_0;

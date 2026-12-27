@@ -1,4 +1,5 @@
 // Is a register live in one of the spill ranges that cover a tup?
+#include "context.h"
 struct tagSYM {
     char field_0[0xc];
     int field_c;                                    // 0xc: the value's type
@@ -13,9 +14,6 @@ struct SpillRangeNode {
     unsigned start;                                 // 0x8
     unsigned end;                                   // 0xc, inclusive
 };
-
-extern __declspec(thread) SpillRangeNode *tls_f660;
-extern __declspec(thread) SpillRangeNode *tls_f664;
 
 // Add in unsigned arithmetic so the 32-bit endpoint wraps before the signed comparison.
 static __forceinline int rangeEnd(const tagSYM *sym)
@@ -42,7 +40,7 @@ static __forceinline int inRange(SpillRangeNode *node, tagSYM *sym, unsigned pos
 // @ 0x100c8a30 forced 0,10,19,20,11/1,2,3,4,5,6,7,8,9,12,13,14,15,16,17,18
 int NColInSpillRange(tagSYM *sym, unsigned pos)
 {
-    if (inRange(tls_f660, sym, pos))
+    if (inRange(tlsContext.tls_f660, sym, pos))
         return 1;
-    return inRange(tls_f664, sym, pos);
+    return inRange(tlsContext.tls_f664, sym, pos);
 }

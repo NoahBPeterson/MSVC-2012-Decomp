@@ -1,5 +1,6 @@
 // The two data-flow sweeps in Globregs. Each visit unions the sets across
 // incident edges. A changed boundary requires recomputing the opposite one.
+#include "context.h"
 typedef unsigned __int64 BitWord;
 enum tagMEMPOOL { REGISTER_POOL = 9 };
 
@@ -21,12 +22,6 @@ struct VectorPools {
     tagSBV *last[47];
     tagBV *vectors[47];
 };
-
-struct ThreadState {
-    char pad_0[0x450];
-    VectorPools pools;
-};
-__declspec(thread) ThreadState tls_0;                // the thread's block
 
 char *getmem(unsigned pool, unsigned size);
 tagBV *BvAllocPbv(tagMEMPOOL);
@@ -56,13 +51,13 @@ static __forceinline void releaseNodes(tagBV *bv)
 {
     if (bv->head) {
         int pool = bv->pool;
-        if (tls_0.pools.first[pool])
-            tls_0.pools.last[pool]->next = bv->head;
+        if ((*(VectorPools *)tlsContext.firstFreeNode).first[pool])
+            (*(VectorPools *)tlsContext.firstFreeNode).last[pool]->next = bv->head;
         else
-            tls_0.pools.first[pool] = bv->head;
+            (*(VectorPools *)tlsContext.firstFreeNode).first[pool] = bv->head;
         for (tagSBV *p = bv->head; p; p = p->next) {
             if (!p->next) {
-                tls_0.pools.last[pool] = p;
+                (*(VectorPools *)tlsContext.firstFreeNode).last[pool] = p;
                 break;
             }
         }
@@ -110,19 +105,19 @@ struct tagFUNC {
 static __forceinline tagSBV *newNode(tagBV *bv)
 {
     int pool = bv->pool;
-    tagSBV *node = tls_0.pools.first[pool];
+    tagSBV *node = (*(VectorPools *)tlsContext.firstFreeNode).first[pool];
     if (node) {
-        tls_0.pools.first[pool] = node->next;
+        (*(VectorPools *)tlsContext.firstFreeNode).first[pool] = node->next;
     } else {
         node = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
         tagSBV *item = node + 1;
         tagSBV *end = node + 9;
-        tls_0.pools.first[pool] = item;
+        (*(VectorPools *)tlsContext.firstFreeNode).first[pool] = item;
         while (item < end) {
             item->next = item + 1;
             ++item;
         }
-        tls_0.pools.last[pool] = end;
+        (*(VectorPools *)tlsContext.firstFreeNode).last[pool] = end;
         end->next = 0;
     }
     node->firstBit = 0;
@@ -133,9 +128,9 @@ static __forceinline tagSBV *newNode(tagBV *bv)
 
 static __forceinline tagBV *pooledSet(int pool)
 {
-    tagBV *bv = tls_0.pools.vectors[pool];
+    tagBV *bv = (*(VectorPools *)tlsContext.firstFreeNode).vectors[pool];
     if (bv) {
-        tls_0.pools.vectors[pool] = bv->nextFree;
+        (*(VectorPools *)tlsContext.firstFreeNode).vectors[pool] = bv->nextFree;
         bv->head = 0;
     } else {
         bv = (tagBV *)getmem(pool, sizeof(tagBV));
@@ -266,7 +261,7 @@ static __forceinline void transfer(tagBV *dst, tagBV *input, tagBV *kill, tagBV 
     SbvOr(dst, gen);
 }
 
-// @ 0x1016a8c0 forced 0,1,2,3,4,5,6,78,7,8,9,10,18,19,20,21,46,47,48,49,50,51,52,22,23,24,37,38,39,40,41,42,43,44,25,26,27,28,29,30,62,63,64,12,11,13,14,15,16,17,32,53,34,35,36,65,66,54,55,56,57,58,59,60,61,69,31,33,68,67,75,70,71,72,73,74,76/77,79,45,80,81; speed off; prio t932 20; corder _p$1$3707 < _bv$1$3685 < _freeNode$1$3703; slot _link$1$3695 -4; counts entry=10356 fill @3=0 @4=10356 @1=10356 @2=63128 @23=0 @24=13366 @21=13366 @22=89387 @31=0 @32=102753 @29=102753 @30=36066; lines docs/forced/1016a8c0.txt
+// @ 0x1016a8c0 forced 0,1,2,3,4,5,6,78,7,8,9,10,18,19,20,21,46,47,48,49,50,51,52,22,23,24,37,38,39,40,41,42,43,44,25,26,27,28,29,30,62,63,64,12,11,13,14,15,16,17,32,53,34,35,36,65,66,54,55,56,57,58,59,60,61,69,31,33,68,67,75,70,71,72,73,74,76/77,79,45,80,81; speed off; prio t932 20; corder _p$1$4814 < _bv$1$4792 < _freeNode$1$4810; slot _link$1$4802 -4; counts entry=10356 fill @3=0 @4=10356 @1=10356 @2=63128 @23=0 @24=13366 @21=13366 @22=89387 @31=0 @32=102753 @29=102753 @30=36066; lines docs/forced/1016a8c0.txt
 void GrgPropagateSetsBackwards(tagFUNC *func)
 {
     for (tagBLOCK *b = func->fg->first; b; b = b->next) {
@@ -295,7 +290,7 @@ void GrgPropagateSetsBackwards(tagFUNC *func)
     SbvFree(work);
 }
 
-// @ 0x1016afe0 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,57,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,20,58,42,43,44,45,46,47,48,49,50,51,52,53,54,62,55,56,68,71,60,69,59,61,70,63,64,65,66,67/72,73,74; speed off; prio t870 20; prio t871 25; corder _p$1$3449 < _b$1$3430 < _bv$1$3437 < _freeNode$1$3447; slot _link$1$3440 -4; counts entry=5178 fill @1=5178 @2=31549 @17=7353 @18=51970 @27=0 @28=59323 @25=59323 @26=21223 @33=0 @34=59323 @45=40523 @46=18800; lines docs/forced/1016afe0.txt
+// @ 0x1016afe0 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,57,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,20,58,42,43,44,45,46,47,48,49,50,51,52,53,54,62,55,56,68,71,60,69,59,61,70,63,64,65,66,67/72,73,74; speed off; prio t870 20; prio t871 25; corder _p$1$4556 < _b$1$4537 < _bv$1$4544 < _freeNode$1$4554; slot _link$1$4547 -4; counts entry=5178 fill @1=5178 @2=31549 @17=7353 @18=51970 @27=0 @28=59323 @25=59323 @26=21223 @33=0 @34=59323 @45=40523 @46=18800; lines docs/forced/1016afe0.txt
 void GrgPropagateSetsForwards(tagFUNC *func, int restrictToLive)
 {
     for (tagBLOCK *b = func->fg->last; b; b = b->prev) {

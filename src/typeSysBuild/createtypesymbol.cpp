@@ -1,5 +1,6 @@
 // build: ltcg /GS /Zc:wchar_t-
 // Makes a type symbol named by the narrow form of a wide name.
+#include "context.h"
 struct tagMOD {
     tagMOD *next;
     void *symtab;
@@ -17,12 +18,6 @@ unsigned long SSSetKey(tagSYMBOL *, unsigned long);
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
-struct ThreadState {
-    char field_0[0x850];
-    tagMOD *module;
-    void *symtab;
-};
-__declspec(thread) ThreadState tls_0;
 namespace TypeSystem {
 class Builder {
 public:
@@ -49,18 +44,18 @@ tagSYMBOL *LookupContext::CreateTypeSymbol(unsigned short *wide)
     size_t converted = 0;
     char name[0x400];
     wcstombs_s(&converted, name, wide, _TRUNCATE);
-    tagMOD *mod = tls_0.module;
+    tagMOD *mod = tlsContext.module;
     if (!mod) {
         mod = ModListHead.value;
         if (mod)
-            tls_0.symtab = mod->symtab;
-        tls_0.module = mod;
+            tlsContext.moduleName = mod->symtab;
+        tlsContext.module = mod;
     }
     tagSYMBOL *sym = newsym(SSR_1, POOL_27);
     sym->name = pstrdup(name, POOL_27);
     SSSetKey(sym, newkey());
     g_103f33b8.value->MemoizeSymbolInHashTables(sym);
-    tls_0.module = mod;
+    tlsContext.module = mod;
     return sym;
 }
 }

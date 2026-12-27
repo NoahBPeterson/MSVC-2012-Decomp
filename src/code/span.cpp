@@ -1,4 +1,5 @@
 // Emits the distance between two symbols: a constant within one section, fixups across sections.
+#include "context.h"
 struct tagSYMBOL {
     char field_0[0xc];
     int section;                    // 0x0c
@@ -13,17 +14,14 @@ public:
 
 void __fastcall value(__int64 val, int size);
 
-extern __declspec(thread) int tls_115c4;
-extern __declspec(thread) DATABUF *tls_115dc;
-
 // @ 0x10250fc0 exact
 void __fastcall span(tagSYMBOL *a, tagSYMBOL *b, int)
 {
-    if (tls_115c4) {
-        tls_115dc->Fixup(0, a, 0xe);
+    if (tlsContext.fixups) {
+        tlsContext.tls_115dc->Fixup(0, a, 0xe);
         if (a->section != b->section) {
-            tls_115dc->Fixup(0, a, 0x10);
-            tls_115dc->Fixup(0, b, 0xf);
+            tlsContext.tls_115dc->Fixup(0, a, 0x10);
+            tlsContext.tls_115dc->Fixup(0, b, 0xf);
         }
     }
     if (a->section == b->section)

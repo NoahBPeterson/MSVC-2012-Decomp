@@ -1,5 +1,6 @@
 // Per-function exception states and the try and state stacks.
 #include "flowblocks.h"
+#include "context.h"
 
 struct _eh_info {
     _eh_info *hashNext;
@@ -31,12 +32,10 @@ struct _eh_try_info {
     int field_48;
 };
 
-extern __declspec(thread) _eh_try_info *tls_db38;
-
 // @ 0x101a7b50 forced 0,3,4,2,5,1
 _eh_try_info *enumerate_trys(_eh_try_info *prev)
 {
-    _eh_try_info *item = prev ? prev->next : tls_db38;
+    _eh_try_info *item = prev ? prev->next : tlsContext.tls_db38;
     while (item && (item->info->flags & 0x400))
         item = item->next;
     return item;
@@ -65,10 +64,6 @@ struct _eh_list {
     _eh_info *info;
 };
 
-extern __declspec(thread) _eh_try_info *tls_db24;
-extern __declspec(thread) int tls_db2c;
-extern __declspec(thread) _eh_info *tls_db40;
-extern __declspec(thread) _eh_info *tls_db50[32];
 char *getmem(unsigned, unsigned);
 tagSYMBOL *EhNewCatchLabel();
 void ehstate_push(_eh_info *);
@@ -80,8 +75,6 @@ struct tagSYMBOL {
     char field_0[0xc];
     tagSYMBOL *segment;
 };
-extern __declspec(thread) int tls_db30;
-extern __declspec(thread) _eh_info *tls_db34;
 tagSYMBOL *newlabel();
 tagSYMBOL *extract_base_text_segm(tagSYMBOL *);
 tagSYMBOL *build_ehtext_segm(tagSYMBOL *);
@@ -92,20 +85,20 @@ void EhInitEhCodegen(tagFUNC *func)
 {
     build_ehtext_segm(extract_base_text_segm(func->symbol->segment));
     reinit_ehinfo();
-    if (tls_db34)
-        ehstate_push(tls_db34);
+    if (tlsContext.asynchronousEh)
+        ehstate_push(tlsContext.asynchronousEh);
 }
 
 // @ 0x101b2290 forced 0,3,4,6,1,2,5
 void EhMarkLiveStates()
 {
-    for (_eh_info *info = tls_db40; info; info = info->stackNext) {
+    for (_eh_info *info = tlsContext.ehState; info; info = info->stackNext) {
         if (info->flags & 0x800)
             break;
         info->flags |= 0x800;
     }
-    if (tls_db34)
-        tls_db34->flags |= 0x800;
+    if (tlsContext.asynchronousEh)
+        tlsContext.asynchronousEh->flags |= 0x800;
 }
 
 // @ 0x100c55e0 exact
@@ -113,7 +106,7 @@ _eh_try_info *new_ehtry()
 {
     _eh_try_info *item = (_eh_try_info *)getmem(0, sizeof(_eh_try_info));
     item->next = 0;
-    item->number = tls_db30++;
+    item->number = tlsContext.tls_db30++;
     item->flags &= ~1u;
     item->field_1c = 0;
     item->firstCatch = 0;
@@ -126,16 +119,16 @@ _eh_try_info *new_ehtry()
 // @ 0x10099720 exact
 void reinit_ehinfo()
 {
-    tls_db2c = 0;
-    tls_db40 = 0;
+    tlsContext.nextState = 0;
+    tlsContext.ehState = 0;
     for (int i = 0; i < 32; ++i)
-        tls_db50[i] = 0;
+        tlsContext.ehBuckets[i] = 0;
 }
 
 // @ 0x10182ba0 forced 0,1,3,2,4; counts entry=1000 fill; speed off
 _eh_info *get_ehinfo(int state)
 {
-    _eh_info *info = tls_db50[state % 32];
+    _eh_info *info = tlsContext.ehBuckets[state % 32];
     while (info && info->state != state)
         info = info->hashNext;
     return info;
@@ -144,16 +137,16 @@ _eh_info *get_ehinfo(int state)
 // @ 0x1007cce0 exact
 _eh_info *ehstate_pop()
 {
-    _eh_info *top = tls_db40;
-    tls_db40 = top->stackNext;
+    _eh_info *top = tlsContext.ehState;
+    tlsContext.ehState = top->stackNext;
     return top;
 }
 
 // @ 0x100c55c0 exact
 _eh_try_info *ehtry_pop()
 {
-    _eh_try_info *top = tls_db24;
-    tls_db24 = top->stackNext;
+    _eh_try_info *top = tlsContext.openTries;
+    tlsContext.openTries = top->stackNext;
     return top;
 }
 

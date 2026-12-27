@@ -1,10 +1,9 @@
 // The global optimiser's pooled list of (tuple, node) pairs.
+#include "context.h"
 struct tagGOPTLIST {
     tagGOPTLIST *next;
     void *node;
 };
-
-extern __declspec(thread) tagGOPTLIST *tls_de70;         // the free list of pooled nodes
 
 void __fastcall GoptListAlloc();
 char *__fastcall getmem(unsigned pool, unsigned size);
@@ -15,7 +14,7 @@ extern "C" void _ReadWriteBarrier();
 void __fastcall GoptListAlloc()
 {
     tagGOPTLIST *block = (tagGOPTLIST *)getmem(6, 0xff8);
-    tls_de70 = block;
+    tlsContext.freeNodes = block;
     tagGOPTLIST *p = block;
     tagGOPTLIST *end = (tagGOPTLIST *)((char *)block + 0xfe0);
     while (p < end) {
@@ -33,8 +32,8 @@ tagGOPTLIST *__fastcall GoptListPop(tagGOPTLIST *list, void **item)
         tagGOPTLIST *rest = list->next;
         *item = node;
         _ReadWriteBarrier(); // Release the output register before loading the TLS free list.
-        list->next = tls_de70;
-        tls_de70 = list;
+        list->next = tlsContext.freeNodes;
+        tlsContext.freeNodes = list;
         return rest;
     }
     *item = 0;
@@ -49,18 +48,18 @@ void __fastcall GoptListFree(tagGOPTLIST **list)
         return;
     for (; last->next; last = last->next) {
     }
-    last->next = tls_de70;
-    tls_de70 = *list;
+    last->next = tlsContext.freeNodes;
+    tlsContext.freeNodes = *list;
     *list = 0;
 }
 
 // @ 0x10160f90 forced 0,2,1
 tagGOPTLIST *__fastcall GoptListPush(tagGOPTLIST *list, void *item)
 {
-    if (!tls_de70)
+    if (!tlsContext.freeNodes)
         GoptListAlloc();
-    tagGOPTLIST *node = tls_de70;
-    tls_de70 = node->next;
+    tagGOPTLIST *node = tlsContext.freeNodes;
+    tlsContext.freeNodes = node->next;
     node->next = list;
     node->node = item;
     return node;

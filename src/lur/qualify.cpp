@@ -1,5 +1,6 @@
 // Queue a linear assignment for block motion when its source is invariant or can move with it.
 #include "lur.h"
+#include "context.h"
 
 enum LUR_ANALYSIS_RESULT { LUR_OK = 0, LUR_KILLED = 0x1d, LUR_MAY_CHANGE = 0x1e };
 struct tagCONS_CELL;
@@ -7,7 +8,6 @@ struct QSym {
     char field_0[8];
     unsigned char storage;
 };
-extern __declspec(thread) tagCONS_CELL *tls_efc4;
 
 int LurIsLinearAddress(tagLOOP *, Tuple *);
 int LurTupIsRegionConstWithAnalysis(tagLOOP *, Tuple *, LUR_ANALYSIS_RESULT *, Tuple **);
@@ -51,5 +51,5 @@ void LurQualifyAssign(tagLOOP *loop, Tuple *t, tagBLOCK *block)
                 return;
         }
     }
-    LurPushBMoveCandidate(t, block, &tls_efc4);
+    LurPushBMoveCandidate(t, block, &tlsContext.tls_efc4);
 }

@@ -1,6 +1,7 @@
 // build: /Ob1
 // Loop nesting and subscript records used by data-dependence analysis.
 #include "vect.h"
+#include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -24,7 +25,6 @@ struct tagDDReference {
     tagBLOCK *block;
     char field_10[0xc];
 };
-extern __declspec(thread) unsigned tls_f5c0; // reference count
 
 struct StatementLink {
     tagBLOCK *block;
@@ -43,7 +43,6 @@ struct tagDDEdge {
     int count;
     char field_24[0x10];
 };
-extern __declspec(thread) tagDDEdge *tls_f5b8;
 struct DVLIST {
     DVLIST *next;
     unsigned *directions;
@@ -90,10 +89,10 @@ static __forceinline VectInfo *LoopInfo(Tuple *loop)
 // @ 0x100ed540 exact
 tagDDEdge *DataDependence::DD_AllocateEdge()
 {
-    int index = tls_f5b8->count;
-    tls_f5b8[index - 1].next = &tls_f5b8[index];
-    tls_f5b8->count = index + 1;
-    return &tls_f5b8[index];
+    int index = tlsContext.tls_f5b8->count;
+    tlsContext.tls_f5b8[index - 1].next = &tlsContext.tls_f5b8[index];
+    tlsContext.tls_f5b8->count = index + 1;
+    return &tlsContext.tls_f5b8[index];
 }
 
 // @ 0x101606a0 exact
@@ -255,7 +254,7 @@ void DataDependence::DD_RecordInnerLoopUse(tagBV **uses, int index)
 tagDDReference *DataDependence::DD_AllocateReference()
 {
     tagDDReference *ref = (tagDDReference *)getmem(DependencePool, sizeof(tagDDReference));
-    ++tls_f5c0;
+    ++tlsContext.tls_f5c0;
     return ref;
 }
 

@@ -4,6 +4,7 @@
 // not read its second argument. ShouldInsertGuard (bgi/analysis.cpp, 0x101c8df0) and
 // SSGetBESym (p2symtab-accessors/attributes.cpp, 0x1005fc70) below are the real bodies.
 #include "fleet/bgi_s028.h"
+#include "context.h"
 
 struct BeSymEntry {
     BeSymEntry *next;
@@ -13,11 +14,10 @@ struct BeSymEntry {
 struct BeSymMap {
     BeSymEntry *buckets[0x400];
 };
-extern __declspec(thread) BeSymMap tls_858;
 
 __declspec(noinline) tagSYM *SSGetBESym(tagSYMBOL *sym)
 {
-    BeSymMap *map = &tls_858;
+    BeSymMap *map = &(*(BeSymMap *)tlsContext.symbolMap);
     __assume(map != 0);
     BeSymEntry *entry = map->buckets[sym->field_28 & 0x3ff];
     while (entry && entry->sym != sym)
@@ -27,8 +27,8 @@ __declspec(noinline) tagSYM *SSGetBESym(tagSYMBOL *sym)
 
 __declspec(noinline) int ShouldInsertGuard(tagSYMBOL *sym)
 {
-    tagSYMLIST *a = (tagSYMLIST *)tls_b960;
-    tagSYMLIST *b = (tagSYMLIST *)tls_b964;
+    tagSYMLIST *a = (tagSYMLIST *)tlsContext.unsafeLocals[1];
+    tagSYMLIST *b = (tagSYMLIST *)tlsContext.unsafeLocals[2];
     if (sym == a->sym || sym == b->sym || sym == a->next->sym)
         return 0;
     return 1;

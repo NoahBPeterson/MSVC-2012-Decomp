@@ -1,8 +1,8 @@
 #include "builder_types.h"
+#include "context.h"
 
 tagSYM *SymMakeTmpReg(TupleType);
 tagSYM *SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);
-extern __declspec(thread) tagMOD *tls_850;
 extern const int Vex_Opcodes[];
 
 // @ 0x1004b890 forced 0,1,2,3,5,4; frame align pad
@@ -20,9 +20,9 @@ tagSYM *Tuple::SetRenameTmpSym(tagSYM *sym)
 Tuple *Tuple::MakePhysRegTmpReg(unsigned long, TupleType type)
 {
     // The linked function is specialized for physical register 353.
-    BuilderState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0); // Keep the TLS base adjustment separate from the load.
-    RegisterEntry *reg = &state->registers[353];
+    RegisterEntry *reg = &((RegisterEntry *&)state->registers)[353];
     tagSYM *tmp = SymMakeTmpReg(type);
     return MakeReg(0x4fb, type, tmp, (tagSYM *)reg);
 }
@@ -30,7 +30,7 @@ Tuple *Tuple::MakePhysRegTmpReg(unsigned long, TupleType type)
 // @ 0x100ef650 forced 0,3,4,1,2
 void Tuple::MarkAsManagedPtrType(Tuple *t)
 {
-    if (tls_850->flags & 2) {
+    if (tlsContext.module->flags & 2) {
         t->set_isGcPtrRef(1);
         if ((1u << t->kind) & 0xe)
             t->sym->flags |= 0x40;
@@ -50,7 +50,7 @@ __int64 Tuple::MaxValForType(TupleType type)
 // @ 0x100c0750 forced 0,3,4/1,2
 unsigned long MapOpcode(unsigned long opcode)
 {
-    BuilderState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     if (state->module->vex && opcode - 1 <= 0x4f3)
         return Vex_Opcodes[opcode];

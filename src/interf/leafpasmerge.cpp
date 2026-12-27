@@ -1,5 +1,6 @@
 // Whether an instruction needs its leaf PAS index merged.
 #include "internal.h"
+#include "context.h"
 
 struct tagINTR_INFO {
     unsigned flags;                         // 0x200000: leaf-PAS merge, 2: the other table
@@ -8,15 +9,9 @@ struct tagINTR_INFO {
 extern const tagINTR_INFO Intrin_attrs[];
 extern const tagINTR_INFO g_102e767c[];
 
-struct CContext {
-    char field_0[0xecd8];
-    int leafPasMerge;                       // the flag at TLS 0xece0
-};
-extern __declspec(thread) CContext tls_8;
-
 static __forceinline int needLeafPasMergeFlag()
 {
-    CContext *context = &tls_8;
+    CContext *context = &tlsContext;
     __assume(context != 0);                 // keeps the original's `add eax, 8` (docs/codegen.md, Thread-local state)
     return context->leafPasMerge;
 }

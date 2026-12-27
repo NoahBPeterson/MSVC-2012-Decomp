@@ -1,4 +1,5 @@
 // @ 0x101139a0 forced 0,1,2,4,5,6,7,8,9,10,11,12,13,3,14,15,16,18,19,20,21,22,23,24,25,27,28,29,30,31,32,33,34,35,36,26,37,38,39,40,41,43,44,45,46,47,48,49,50,51,52,42,53,54,55,17; conv ?UWBuildEpilogUnwindCodes@@YIHPAUtagFUNC@@PAUtagWRAPRGN@@@Z dead=0; conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1; frame align on; spill t439; spill k1; slot tv442 -8; slot _p$1 -12; prio _p$1 last; prio _entry$2 last; prio _root$1 last; reg t442 ebx; reg _entry$2 ecx; reg t438 edx
+#include "context.h"
 
 struct tagFUNC;
 struct tagWRAPRGN;
@@ -39,17 +40,6 @@ struct tagFUNC {
     RegionList *regions;     // 0xbc
 };
 
-// The thread state; only the fields this function touches.
-struct ThreadState {
-    char field_0[0xdccc];
-    tagFUNC *func;                          // 0xdccc
-    char field_dcd0[0x1074c - 0xdcd0];
-    int field_1074c;                        // 0x1074c
-    char field_10750[0x123f4 - 0x10750];
-    int singleFunction;                     // 0x123f4
-};
-extern __declspec(thread) ThreadState tls_0;
-
 void UWExtendProlog(tagFUNC *);
 void UWSetRunningCodeSize(tagFUNC *);
 void UWBuildUnwindInfo(tagFUNC *);
@@ -70,11 +60,11 @@ static __forceinline tagFUNC *NextUnwindFunc(tagFUNC *func, tagFUNC *root, Handl
             func = 0;
         else
             entry = entry->next;
-        if (tls_0.singleFunction || !entry)
+        if (tlsContext.managed || !entry)
             break;
     } while (entry->handler->kind != 7 && entry->handler->kind != 8 && entry->handler->kind != 6 &&
              entry->handler->kind != 5);
-    return entry && !tls_0.singleFunction ? entry->handler->func : 0;
+    return entry && !tlsContext.managed ? entry->handler->func : 0;
 }
 
 void __fastcall UWCreateUnwindInfo(tagFUNC *root)
@@ -83,31 +73,31 @@ void __fastcall UWCreateUnwindInfo(tagFUNC *root)
     UWSetRunningCodeSize(root);
 
     HandlerList *entry = root->handlers;
-    tagFUNC *saved = tls_0.func;
+    tagFUNC *saved = tlsContext.func;
     tagFUNC *func = root;
     do {
-        tls_0.func = func;
+        tlsContext.func = func;
         UWBuildUnwindInfo(func);
         func = NextUnwindFunc(func, root, entry);
     } while (func);
-    tls_0.func = saved;
+    tlsContext.func = saved;
 
     if (root->field_ac) {
-        int old = tls_0.field_1074c;
-        tls_0.field_1074c = 1;
+        int old = tlsContext.rebuilding;
+        tlsContext.rebuilding = 1;
         FgBuildFlowGraphMinimal(root, false);
         FgNumberBlocksHelper(root->graph, root->sym, 1);
         UWHandleShrinkWrapping(root);
-        tls_0.field_1074c = old;
+        tlsContext.rebuilding = old;
     } else {
         UWAttachPogoSeparatedCodeChain(root);
     }
 
     entry = root->handlers;
-    saved = tls_0.func;
+    saved = tlsContext.func;
     func = root;
     do {
-        tls_0.func = func;
+        tlsContext.func = func;
         for (RegionList *p = func->regions; p; p = p->next) {
             tagWRAPRGN *region = p->region;
             UWBuildEpilogUnwindCodes(func, region);
@@ -115,16 +105,16 @@ void __fastcall UWCreateUnwindInfo(tagFUNC *root)
         }
         func = NextUnwindFunc(func, root, entry);
     } while (func);
-    tls_0.func = saved;
+    tlsContext.func = saved;
 
     UWVerifyUnwindInfo(root);
     entry = root->handlers;
-    saved = tls_0.func;
+    saved = tlsContext.func;
     func = root;
     do {
-        tls_0.func = func;
+        tlsContext.func = func;
         UWCleanup(func);
         func = NextUnwindFunc(func, root, entry);
     } while (func);
-    tls_0.func = saved;
+    tlsContext.func = saved;
 }

@@ -2,6 +2,7 @@
 // The blocks and arcs are the compiler's flow graph; offsets as in probe_info.h.
 // build: ltcg
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYM;
 struct tagARC;
@@ -44,15 +45,6 @@ struct BranchRef {
     Tuple *branch;                  // 0x10
 };
 
-// The compiler's thread-local state, from the first offset that the link of this file gives it.
-struct ThreadState {
-    char field_50[0xdd08 - 0x50];
-    int speed;                      // 0xdd08
-    char field_dd0c[0x1073c - 0xdd0c];
-    int pogoFlag;                   // 0x1073c
-};
-extern __declspec(thread) ThreadState tls_50;
-
 enum {
     KIND_CALL = 0x0e,
     KIND_BRANCH = 0x11,
@@ -93,8 +85,8 @@ static __forceinline int EndsInJump(Tuple *t)
 
 static __forceinline int Speed()
 {
-    int speed = tls_50.speed;
-    __assume(&tls_50 != 0);
+    int speed = tlsContext.favorSpeed;
+    __assume(&tlsContext != 0);
     return speed;
 }
 
@@ -149,7 +141,7 @@ void __fastcall FgEarlyTailDup(tagFUNC *f)
     for (Tuple *scan = t; scan->kind != KIND_BLOCK; scan = scan->next) {
         if (scan->kind == KIND_CALL
             || (scan->kind == KIND_TUPLIST && scan->opcode == OPASM)
-            || (tls_50.pogoFlag != 0 && scan->kind == KIND_PRAGMA && scan->opcode == OPPROBE))
+            || (tlsContext.profileMode != 0 && scan->kind == KIND_PRAGMA && scan->opcode == OPPROBE))
             return;
         if ((scan->flags & TUPLE_IS_INSTR) && scan->opcode != OPSIDEEFFECT)
             n++;

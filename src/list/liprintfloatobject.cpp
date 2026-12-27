@@ -1,4 +1,5 @@
 // Prints a run of equal floating-point values to the listing, with the decimal value as a comment.
+#include "context.h"
 typedef unsigned short wchar;
 struct IOBUF {
     char *next;
@@ -43,11 +44,6 @@ struct initil {
     int count;                  // 0x1a
 };
 #pragma pack(pop)
-struct THREAD {
-    char field_0[0x98a0];
-    int column;
-};
-extern __declspec(thread) THREAD tls_0;
 // @ 0x101cf2a0 forced frame align pad
 void LiPrintFloatObject(int type, char *data, long count)
 {
@@ -56,29 +52,29 @@ void LiPrintFloatObject(int type, char *data, long count)
         __assume(0);
     case 0x1008:
         LiSetColumn(8);
-        tls_0.column += LiPrint("DQ");
+        tlsContext.column += LiPrint("DQ");
         LiSetColumn(16);
         if (count != 1)
-            tls_0.column += LiPrint("%ld DUP(", count);
-        tls_0.column += LiPrint("0%.8lx%.8lxr", ((long *)data)[1], ((long *)data)[0]);
+            tlsContext.column += LiPrint("%ld DUP(", count);
+        tlsContext.column += LiPrint("0%.8lx%.8lxr", ((long *)data)[1], ((long *)data)[0]);
         if (count != 1)
-            tls_0.column += LiPrint(")");
+            tlsContext.column += LiPrint(")");
         LiSetColumn(48);
         LiStartComment();
-        tls_0.column += LiPrint(" %g", *(double *)data);
+        tlsContext.column += LiPrint(" %g", *(double *)data);
         break;
     case 0x1004:
         LiSetColumn(8);
-        tls_0.column += LiPrint("DD");
+        tlsContext.column += LiPrint("DD");
         LiSetColumn(16);
         if (count != 1)
-            tls_0.column += LiPrint("%ld DUP(", count);
-        tls_0.column += LiPrint("0%.8lxr", *(long *)data);
+            tlsContext.column += LiPrint("%ld DUP(", count);
+        tlsContext.column += LiPrint("0%.8lxr", *(long *)data);
         if (count != 1)
-            tls_0.column += LiPrint(")");
+            tlsContext.column += LiPrint(")");
         LiSetColumn(48);
         LiStartComment();
-        tls_0.column += LiPrint(" %g", *(float *)data);
+        tlsContext.column += LiPrint(" %g", *(float *)data);
         break;
     }
 }

@@ -2,6 +2,7 @@
 // The one definition of a lifetime that reaches a load.
 #include "tuple.h"
 #include "accessors.h"
+#include "context.h"
 CHECKED_READ(pos)
 CHECKED_READ(defs)
 CHECKED_READ(next)
@@ -21,25 +22,16 @@ struct tagNCOLLOAD {
     int field_18;
     unsigned char flags;
 };
-struct AllocatorState {
-    char pad_0[0xf648];
-    unsigned *blockOf;
-    Tuple **tuples;
-};
-struct ThreadBlock {
-    char pad_0[8];
-    AllocatorState state;
-};
-__declspec(thread) ThreadBlock tls_0;
+
 int NColPointReachesPoint(unsigned, unsigned);
 // The matched text is in intervening.cpp; the body stands here again because the code below depends on the registers
 // that it leaves alone.
 __declspec(noinline) int NColInterveningDef(unsigned a, unsigned b, tagNCOLTUPNUMLIST *list)
 {
-    unsigned block = tls_0.state.blockOf[b];
+    unsigned block = tlsContext.blockOf[b];
     for (; list; list = list->next) {
         unsigned num = list->num;
-        if (num == a || tls_0.state.blockOf[num] != block)
+        if (num == a || tlsContext.blockOf[num] != block)
             continue;
         if (num < b ? (a < num || a >= b) : (a >= b && a < num))
             return 1;
@@ -66,7 +58,7 @@ unsigned NColUniqueReachingDef(tagNCOLLIFETIME *life, tagNCOLLOAD *load, unsigne
             if ((def == pos && (load->flags & 1)) ||
                 (NColPointReachesPoint(def, pos) && !NColInterveningDef(def, pos, life->defs))) {
                 if (base) {
-                    Tuple *instr = tls_0.state.tuples[def];
+                    Tuple *instr = tlsContext.tuples[def];
                     if (!first)
                         first = instr;
                     else if (Read_opcode(first) != Read_opcode(instr) ||

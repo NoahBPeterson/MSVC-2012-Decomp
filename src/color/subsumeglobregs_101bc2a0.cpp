@@ -1,6 +1,7 @@
 // build: ltcg
 // Subsume global registers that are copies of one another.
 #include "tuple.h"
+#include "context.h"
 
 struct tagBV;
 struct tagDEFLIST;
@@ -99,11 +100,6 @@ void __fastcall ColRemoveGlobregFromHashTable(tagSYM *sym, int removeFromList);
 void __fastcall ColFreeDefLists(tagDEFLIST *list);
 
 extern const int RegClass[];
-struct ColorThreadState {
-    char pad[0xca20];
-    tagSYM *globregs[0x400];
-};
-__declspec(thread) ColorThreadState tls_0;
 
 static __forceinline bool SameSize(TupleType a, const TupleType &b)
 {
@@ -262,7 +258,7 @@ void __fastcall SubsumeGlobregs(tagFUNC *func, tagBV **const bv)
     }
 
     for (int i = 0; i < 0x400; i++) {
-        for (tagSYM *s = tls_0.globregs[i]; s; s = s->classNext)
+        for (tagSYM *s = tlsContext.globregs[i]; s; s = s->classNext)
             s->field_28 = 0;
     }
     if (head)

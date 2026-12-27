@@ -1,7 +1,7 @@
 // Dependence graph construction and memory-reference checking.
 #include "dag.h"
+#include "context.h"
 
-extern __declspec(thread) int tls_index;
 char *__fastcall getmem(unsigned pool, unsigned size);
 
 class Tuple {
@@ -46,7 +46,7 @@ struct DepNode {
     unsigned short field_24;
     unsigned short field_26;
 };
-struct DepPool {
+struct tagDAGGRAPH {
     char pad[0x10];
     unsigned pool;
     char pad2[4];
@@ -55,21 +55,12 @@ struct DepPool {
     DepEdge *free;
 };
 typedef void (__fastcall *DepCallback)(DepNode *, DepNode *, DepEdge *, unsigned);
-extern __declspec(thread) DepPool *tls_da30;
-// Accessing the two TLS fields through the same base puts the edge count
-// update before the callback read, as in the original.
-struct DependencyState {
-    unsigned edgeCount;
-    unsigned field_4;
-    DepCallback callback;
-};
-extern __declspec(thread) DependencyState tls_da4c;
 
 // Allocate an edge from the pool and link it into both ends of the graph.
 // @ 0x100e4920 forced 0,1,2,3,12,4,5,6,14,7,8,10,15,11,13/9; counts entry=1000 bi@13.0=0:0:0 bi@21.0=0:0:0 fill; speed off; frame align pad
 tagDAGEDGE *__fastcall DagMakeDep(tagDAGNODE *node, tagDAGNODE *on, unsigned mode)
 {
-    DepPool *pool = tls_da30;
+    tagDAGGRAPH *pool = tlsContext.graph;
     DepEdge *e = pool->free;
     if (e) {
         pool->free = e->field_0;
@@ -99,9 +90,9 @@ tagDAGEDGE *__fastcall DagMakeDep(tagDAGNODE *node, tagDAGNODE *on, unsigned mod
     e->field_14 = 0;
     ((DepNode *)node)->field_26++;
     ((DepNode *)on)->field_24++;
-    ++tls_da4c.edgeCount;
-    if (tls_da4c.callback)
-        tls_da4c.callback((DepNode *)node, (DepNode *)on, e, mode);
+    ++((unsigned &)tlsContext.nEdges);
+    if (((DepCallback &)tlsContext.edgeFn))
+        ((DepCallback &)tlsContext.edgeFn)((DepNode *)node, (DepNode *)on, e, mode);
     return (tagDAGEDGE *)e;
 }
 
@@ -122,19 +113,10 @@ void DagChkMemrefRefs(Tuple *, tagDAGNODE *, unsigned, Tuple *);
 void DagMakeOrUpdateDep(tagDAGNODE *, tagDAGNODE *, int);
 int ItfPartialInterf(Tuple *, Tuple *);
 int StkIsOverlayedWithAddrTakenSyms();
-extern __declspec(thread) int tls_ebdc;
-extern __declspec(thread) unsigned char *tls_da70;
 
 // Walk the destination chain of a tuple and add anti-output dependences.
 void __fastcall DagMakeAntiOutputDeps(tagDAGNODE *node, Tuple *tuple, Tuple *extra);
 
 void __fastcall DagChkMemrefDefs(Tuple *tuple, tagDAGNODE *node, unsigned mode, Tuple *extra);
-
-extern __declspec(thread) unsigned char *tls_da3c;
-extern __declspec(thread) unsigned char *tls_da58;
-extern __declspec(thread) unsigned char *tls_da60;
-extern __declspec(thread) unsigned char *tls_da68;
-extern __declspec(thread) unsigned char *tls_da6c;
-extern __declspec(thread) unsigned char *tls_da74;
 
 void __fastcall DagMakeControlPoint(tagDAGNODE *node, int flag);

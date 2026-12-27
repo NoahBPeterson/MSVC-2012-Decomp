@@ -1,5 +1,6 @@
 // build: /EHs-c- /GS
 // Writes the module's file checksums as a subsection of the debug section.
+#include "context.h"
 struct tagMOD;
 struct tagSYMBOL;
 struct initil;
@@ -94,7 +95,6 @@ public:
 };
 }
 struct tagMOD { char field_0[0x2e8]; tagSYMBOL *debugSection; };
-extern __declspec(thread) tagMOD *tls_850;
 namespace DebugInfoClasses {
 class ModFileHash {
     SymbolBuffer<4096> bytes;
@@ -104,7 +104,7 @@ public:
 // @ 0x1018c190 forced 0,3,6/1,2,4,5; spill t260; shrinkwrap off; prio t259 last
 void ModFileHash::EmitFileHashes()
 {
-    V7DebugSSectionWriter writer(tls_850->debugSection);
+    V7DebugSSectionWriter writer(tlsContext.module->debugSection);
     writer.WriteSubsection(0xf4, bytes.data, bytes.count);
 }
 }

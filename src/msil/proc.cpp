@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Read a managed procedure into a flow graph.
+#include "context.h"
 struct tagCILMETASCOPE { void *image; };
 struct tagMOD {
     char pad[0x2f4];
@@ -73,24 +74,7 @@ public:
     unsigned short Size() const { unsigned short size = bits & 0xfff; __assume(size <= 0xfff); return size; }
     TupleType(const TupleType &t) : bits(t.bits) {}
 };
-// The thread block from the offset at which the link places this one variable.
-struct ProcState {
-    char pad[0x850 - 0x240];
-    Options *options;
-    char pad_854[0xdca0 - 0x854];
-    TupleType type;
-    int field_dca4, field_dca8;
-    unsigned field_dcac, lineBase, field_dcb4, field_dcb8, line;
-    char pad_dcc0[0x10];
-    tagFUNC *func;
-    char pad_dcd4[0x20];
-    int field_dcf4, field_dcf8, field_dcfc, field_dd00, field_dd04, field_dd08;
-    char pad_dd0c[0x12400 - 0xdd0c];
-    int field_12400;
-    char pad_12404[0x129b4 - 0x12404];
-    int reorderEh;
-};
-extern __declspec(thread) ProcState tls_240;
+
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> NewMainSsr;
@@ -174,7 +158,7 @@ extern TupleType g_103fa1ac;
 // variables. The link then keeps a store to them before a later access through a pointer, as the original does.
 void ShareState(void **out)
 {
-    out[0] = &tls_240;
+    out[0] = &tlsContext;
     out[1] = &g_103fa1ac;
 }
 
@@ -221,7 +205,7 @@ static __forceinline Tuple *FirstCode(tagFUNC *func)
 tagFUNC *MSILReadProc(tagMOD *mod, tagSYMBOL *sym)
 {
     int newMain = sym == NewMainSsr.value;
-    tls_240.reorderEh = 0;
+    tlsContext.hasPragma = 0;
 
     unsigned *argTypes, *argSizes, *localTypes, *localSizes;
     tagCORSIG **argSigs, **localSigs;
@@ -259,7 +243,7 @@ tagFUNC *MSILReadProc(tagMOD *mod, tagSYMBOL *sym)
         lines = 0;
     }
     tagFUNC *func = (tagFUNC *)getmem(0, sizeof(tagFUNC));
-    tls_240.func = func;
+    tlsContext.tls_dcd0 = func;
     func->symbol = sym;
     func->field_18 = getmem(0, 0x1000);
     func->initLocals = init;
@@ -281,12 +265,12 @@ tagFUNC *MSILReadProc(tagMOD *mod, tagSYMBOL *sym)
         localSize = MSILBuildLocalSyms(func, localTypes, localSizes, localSigs, nLocals, 1, names);
         MSILBuildLocalSyms(func, argTypes, argSizes, argSigs, sym->FormalCount(), 0, 0);
     }
-    tls_240.field_dcac = 1;
-    tls_240.lineBase = 0;
-    tls_240.line = 0;
+    ((unsigned &)tlsContext.tls_dcac) = 1;
+    tlsContext.sourceLine = 0;
+    tlsContext.line = 0;
     LinResetInfo();
     func->lineBase = 0;
-    tls_240.field_dcb8 = 0;
+    tlsContext.tls_dcb8 = 0;
     Tuple *first = Tuple::MakeBlock();
     Tuple *end = Tuple::MakeBlock();
     Tuple::InsertListAfter(first, end, 0);
@@ -297,7 +281,7 @@ tagFUNC *MSILReadProc(tagMOD *mod, tagSYMBOL *sym)
     Tuple::InsertBefore(end, exit);
     if (sym->FormalCount() > 0) {
         Tuple *last = 0;
-        if ((sym->flags & 0x1c) == 12 && !(tls_240.options->flags & 2)) {
+        if ((sym->flags & 0x1c) == 12 && !(((Options *)tlsContext.module)->flags & 2)) {
             for (int i = sym->FormalCount() - 1; i >= 0; --i)
                 AppendFormal(func, i, entry, last);
         } else {
@@ -315,8 +299,8 @@ tagFUNC *MSILReadProc(tagMOD *mod, tagSYMBOL *sym)
             args->symbols = list;
         }
     }
-    tls_240.type = g_103fa1ac;
-    tls_240.type = TupleType(TY_INT, tls_240.type.Size());
+    ((TupleType &)tlsContext.pointerType) = g_103fa1ac;
+    ((TupleType &)tlsContext.pointerType) = TupleType(TY_INT, ((TupleType &)tlsContext.pointerType).Size());
     tagSYMBOL *labelSym = funcnewlabel(func);
     Tuple *label = Tuple::MakeLabel(labelSym);
     Tuple::InsertBefore(exit, label);
@@ -344,8 +328,8 @@ tagFUNC *MSILReadProc(tagMOD *mod, tagSYMBOL *sym)
     Tuple::InsertBefore(label, endScope);
     endScope->scope = locals;
 
-    if (tls_240.field_12400 && init && nLocals) {
-        tls_240.line = 0;
+    if (tlsContext.tls_12400 && init && nLocals) {
+        tlsContext.line = 0;
         Tuple *where = FirstCode(func);
         if (where) {
             for (unsigned i = 0; i < nLocals; ++i) {
@@ -376,27 +360,27 @@ tagFUNC *MSILReadProc(tagMOD *mod, tagSYMBOL *sym)
         }
     }
     if (!MSILOptSize.value && !MSILOptSpeed.value) {
-        tls_240.field_dd00 = 1;
-        tls_240.field_dcf4 = 0;
-        tls_240.field_dcf8 = 0;
+        tlsContext.tls_dd00 = 1;
+        tlsContext.optimizing = 0;
+        tlsContext.tls_dcf8 = 0;
     } else if (!(func->flags3 & 2) && !(func->flags2 & 0x4800000)) {
-        tls_240.field_dd00 = 0;
-        tls_240.field_dcf4 = 1;
-        tls_240.field_dcf8 = 1;
+        tlsContext.tls_dd00 = 0;
+        tlsContext.optimizing = 1;
+        tlsContext.tls_dcf8 = 1;
     } else {
-        tls_240.field_dd00 = 1;
-        tls_240.field_dcf4 = 0;
-        tls_240.field_dcf8 = 0;
+        tlsContext.tls_dd00 = 1;
+        tlsContext.optimizing = 0;
+        tlsContext.tls_dcf8 = 0;
     }
     if (!MSILOptSize.value)
-        tls_240.field_dd08 = 1;
+        tlsContext.favorSpeed = 1;
     else
-        tls_240.field_dd08 = 0;
+        tlsContext.favorSpeed = 0;
     if (localSize > 40000 || func->bit16)
-        tls_240.field_dcf8 = 0;
-    tls_240.field_dd04 = 1;
+        tlsContext.tls_dcf8 = 0;
+    tlsContext.optimizeG = 1;
     func->flags |= 0x11080;
-    if (tls_240.reorderEh)
+    if (tlsContext.hasPragma)
         MSILReorderEh(func);
     return func;
 }

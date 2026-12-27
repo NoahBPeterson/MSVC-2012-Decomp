@@ -1,4 +1,5 @@
 // Copies the operands of a compare into temporaries and moves the compare to its branch.
+#include "context.h"
 enum tagMEMPOOL { POOL_0 };
 struct tagSYM;
 struct tagBLOCK;
@@ -71,14 +72,12 @@ struct tagSYM {
     Tuple *last;
 };
 struct tagFUNC { char field_0[0xe8]; unsigned flags; };
-struct TLSSTATE { char field_0[0xdcc4]; tagFUNC *func; };
-extern __declspec(thread) TLSSTATE tls_8;
 // Copies an operand of the instruction into a temporary, and uses that.
 static __forceinline void CopyOperand(Tuple *t, Tuple *leaf)
 {
     Tuple *temp = Tuple::MakeTmpVar(leaf->type);
     if (temp->type.Size() >= 0x10) {
-        TLSSTATE *state = &tls_8;
+        CContext *state = &tlsContext;
         __assume(state != 0);
         state->func->flags |= 8;
     }

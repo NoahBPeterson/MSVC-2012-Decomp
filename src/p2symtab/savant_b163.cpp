@@ -1,5 +1,6 @@
 // p2symtab.obj: the symbol table's name lookup by string.
 // build: /Oi /Zc:wchar_t-
+#include "context.h"
 
 class rwlock {
 public:
@@ -167,7 +168,6 @@ struct SymbolEmission {
 };
 
 extern tagSYMTAB Symtab0;
-extern __declspec(thread) char tls_0[];
 extern "C" __declspec(dllimport) int __cdecl strcpy_s(char *dst, unsigned size, const char *src);
 extern "C" __declspec(dllimport) int __cdecl strcat_s(char *dst, unsigned size, const char *src);
 
@@ -189,8 +189,8 @@ void __fastcall RtcEmitSymb(const char *name, char *className, tagSYMBOL *sym)
     if (SymbolEmission::DeferSymbolEmission.value)
         table = &Symtab0;
     else
-        table = (*(tagFUNC **)(tls_0 + 0xdcd0))->symbols;
-    unsigned size = *(unsigned short *)(tls_0 + 0xdca0) & 0xfff;
+        table = (tlsContext.tls_dcd0)->symbols;
+    unsigned size = ((unsigned short &)tlsContext.pointerType) & 0xfff;
     unsigned len = strlen(name) + strlen(className) + 1;
     char *buf = getmem(4, len);
     strcpy_s(buf, len, name);

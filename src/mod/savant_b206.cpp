@@ -1,5 +1,6 @@
 // Functions of mod.obj, reader.obj and dbg.obj (batch 206).
 #include "tuple.h"
+#include "context.h"
 
 // ---- dbg.obj ----
 
@@ -71,15 +72,10 @@ struct DebugState {
     unsigned long field_e4;             // 0xe4
 };
 
-struct GlobalState {
+struct tagMOD {
     char field_0[0x396];
     unsigned char field_396;            // 0x396
 };
-
-extern __declspec(thread) DebugState *tls_dccc;
-extern __declspec(thread) GlobalState *tls_850;
-extern __declspec(thread) int tls_123f4;
-extern __declspec(thread) int tls_ebdc;
 
 long __fastcall MdmCvFrameProcFlags();
 
@@ -93,7 +89,7 @@ union WordPair {
 void DebugInfoClasses::DebugSSymbols::db_frameproc(tagSYMBOL *symbol)
 {
     unsigned long flags = 0;
-    unsigned long procFlags = tls_dccc->field_e4;
+    unsigned long procFlags = ((DebugState *)tlsContext.func)->field_e4;
     if (procFlags & 0x1000)
         flags = 1;
     if (procFlags & 0x800)
@@ -106,14 +102,14 @@ void DebugInfoClasses::DebugSSymbols::db_frameproc(tagSYMBOL *symbol)
         flags |= 0x20;
     if (procFlags & 0x4000000)
         flags |= 0x40;
-    if (tls_dccc->field_0->field_20 & 0x400)
+    if (((DebugState *)tlsContext.func)->field_0->field_20 & 0x400)
         flags |= 0x80;
-    int p = tls_123f4;
-    if (!p && (tls_dccc->field_0->field_20 & 0x10000000))
+    int p = tlsContext.managed;
+    if (!p && (((DebugState *)tlsContext.func)->field_0->field_20 & 0x10000000))
         flags |= 0x2000;
-    if ((tls_850->field_396 & 1) && tls_dccc->field_68) {
+    if ((tlsContext.module->field_396 & 1) && ((DebugState *)tlsContext.func)->field_68) {
         flags |= 0x100;
-        if (!tls_ebdc && !p)
+        if (!tlsContext.stacked && !p)
             flags |= 0x400;
     }
     if (!(procFlags & 0x20))
@@ -127,7 +123,7 @@ void DebugInfoClasses::DebugSSymbols::db_frameproc(tagSYMBOL *symbol)
     bytes.AppendWord(0x1c);
     bytes.AppendWord(0x1012);
     WordPair frameSize;
-    frameSize.value = tls_dccc->field_70;
+    frameSize.value = ((DebugState *)tlsContext.func)->field_70;
     bytes.AppendWord(frameSize.word[0]);
     bytes.AppendWord(frameSize.word[1]);
     bytes.AppendWord(0);
@@ -135,7 +131,7 @@ void DebugInfoClasses::DebugSSymbols::db_frameproc(tagSYMBOL *symbol)
     bytes.AppendWord(0);
     bytes.AppendWord(0);
     WordPair procSize;
-    procSize.value = tls_dccc->field_60 << 2;
+    procSize.value = ((DebugState *)tlsContext.func)->field_60 << 2;
     bytes.AppendWord(procSize.word[0]);
     bytes.AppendWord(procSize.word[1]);
     bytes.AppendWord(0);
@@ -265,8 +261,6 @@ struct tagTUPSTACK {
 class ValidateNoWorkerWrite;
 template<class T, class V> struct AccessControlled { T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
-extern __declspec(thread) int tls_dcf4;
-extern __declspec(thread) int tls_dd08;
 
 struct InitType {
     void sub_1007da70(int, int, tagTUPSTACK *);
@@ -284,5 +278,4 @@ Tuple *__fastcall sub_100cf500(unsigned long opcode, tagSYM *a, unsigned long ty
 void __fastcall sub_100db620(Tuple *t, Tuple *where, Tuple *value);
 Tuple *__cdecl sub_100ae7a0(TupleType type, __int64 value);
 int __fastcall sub_101d56a0(Tuple *t, unsigned char b, Tuple *c);
-
 

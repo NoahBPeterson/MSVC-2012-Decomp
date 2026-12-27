@@ -3,6 +3,7 @@
 // wpatd: what a call to a trackable function says about the memory-reference alignment of its parameters. The callee's
 // list, when it has one, is lowered to what this call guarantees; else a new list is made from this call.
 #include "tuple.h"
+#include "context.h"
 
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; };
@@ -50,16 +51,6 @@ struct tagBV {
     unsigned char pool;                             // 0x04
 };
 enum tagMEMPOOL { MEMPOOL_9 = 9 };
-
-struct ThreadState {                                // the file's own link puts it at 0xf0
-    char field_f0[0x850 - 0xf0];
-    tagMOD *mod;                                    // 0x850
-    char field_854[0x11564 - 0x854];
-    unsigned char *alignments;                      // 0x11564: by SSA name
-    char field_11568[0x123f4 - 0x11568];
-    int field_123f4;                                // 0x123f4
-};
-extern __declspec(thread) ThreadState tls_f0;
 
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag, Ltcg;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103fa1b0;
@@ -111,7 +102,7 @@ static __forceinline unsigned SsaName(Tuple *leaf)
 
 void WpaCollectCallMemRefAlignParamInfo(Tuple *call, tagSYMBOL *sym)
 {
-    if (tls_f0.field_123f4 && (tls_f0.mod->flags & 1))
+    if (tlsContext.managed && (tlsContext.module->flags & 1))
         return;
     if (PogoMasterFlag.value == 1 || !sym || !Ltcg.value)
         return;
@@ -136,8 +127,8 @@ void WpaCollectCallMemRefAlignParamInfo(Tuple *call, tagSYMBOL *sym)
                 unsigned name = SsaName(def->dst);
                 if (name) {
                     unsigned char alignment = info[known].alignment;
-                    if (alignment >= tls_f0.alignments[name])
-                        alignment = tls_f0.alignments[name];
+                    if (alignment >= tlsContext.tls_11564[name])
+                        alignment = tlsContext.tls_11564[name];
                     if (alignment)
                         info[known].alignment = alignment;
                     else
@@ -162,7 +153,7 @@ void WpaCollectCallMemRefAlignParamInfo(Tuple *call, tagSYMBOL *sym)
             continue;
         if (def->opcode == 0x50d) {
             unsigned name = SsaName(def->dst);
-            if (name && tls_f0.alignments[name]) {
+            if (name && tlsContext.tls_11564[name]) {
                 count++;
                 SbvSetBit(aligned, pos);
             }
@@ -184,10 +175,10 @@ void WpaCollectCallMemRefAlignParamInfo(Tuple *call, tagSYMBOL *sym)
                 continue;
             if (SbvTestBit(aligned, index)) {
                 unsigned name = SsaName(def->dst);
-                if (name && tls_f0.alignments[name]) {
+                if (name && tlsContext.tls_11564[name]) {
                     list[used].param = index + 1;
                     _ReadWriteBarrier();            // the table is read again
-                    list[used].alignment = tls_f0.alignments[name];
+                    list[used].alignment = tlsContext.tls_11564[name];
                     used++;
                 }
                 if (used == count)

@@ -1,4 +1,5 @@
 // Save and restore locations of callee-saved registers around blocks (shrink-wrapping). From misc.obj.
+#include "context.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -35,7 +36,7 @@ struct tagFUNC {
     tagGRAPH *graph;            // 0x08
 };
 
-struct tagREGSYM {
+struct tagSYM {
     char field_0[0x2c];
     int field_2c;               // 0x2c
     char field_30[0x34];
@@ -43,7 +44,6 @@ struct tagREGSYM {
 
 enum SWLOC_ENUM { SWLOC_0 };
 
-extern __declspec(thread) tagREGSYM *tls_113f4;         // the registers
 extern const unsigned long RegAttrib[];
 
 unsigned char __fastcall FbvTestBit(tagBV *bv, unsigned long bit);
@@ -60,7 +60,7 @@ static __forceinline unsigned long BitOf(int reg)
         hi = 0;
     else
         hi = 16;
-    return 1u << (tls_113f4[reg].field_2c + hi);
+    return 1u << (tlsContext.registers[reg].field_2c + hi);
 }
 
 // The registers go from 1 to 16 and from 0x90 to 0x9f.

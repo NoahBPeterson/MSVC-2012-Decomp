@@ -1,5 +1,6 @@
 // build: /O2
 // Tuple::QuerySideEffectHelper: whether evaluating a tuple may have a side effect (tuple.obj).
+#include "context.h"
 struct tagINTR_INFO {
     __int64 flags;                  // 0x40: may be treated as a common subexpression; 0x10: no side effect
     char rest[0x10];
@@ -15,8 +16,6 @@ struct tagFUNC {
     char field_0[0xe4];
     unsigned char field_e4_0 : 5, field_e4_5 : 1, field_e4_6 : 2;
 };
-extern __declspec(thread) tagFUNC *tls_dccc;
-extern __declspec(thread) int tls_dd2c;
 
 class Tuple {
 public:
@@ -74,7 +73,7 @@ unsigned char Tuple::QuerySideEffectHelper(Tuple *t, unsigned char withOperands)
     case 0xf: case 0x11: case 0x13:
         return 1;
     case 0xe:
-        if (tls_dd2c)
+        if (tlsContext.tls_dd2c)
             return 1;
         return QueryCallSideEffect(t);
     case 0x12: {
@@ -89,7 +88,7 @@ unsigned char Tuple::QuerySideEffectHelper(Tuple *t, unsigned char withOperands)
     }
     case 0x14:
         if (t->opcode == 0x581)
-            return !tls_dccc->field_e4_5;
+            return !tlsContext.func->field_e4_5;
         if (t->opcode == 0x577 && (t->field_3c & 1))
             return 0;
         return 1;

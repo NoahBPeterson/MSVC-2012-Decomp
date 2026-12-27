@@ -1,4 +1,5 @@
 #include "tuple.h"
+#include "context.h"
 struct tagSYMBOL {
     char field_0[0x28];
     unsigned long index;
@@ -14,8 +15,6 @@ struct tagBV {
     unsigned char pool;
 };
 enum tagMEMPOOL { framePool = 0 };
-extern __declspec(thread) tagBV *volatile tls_e0ac;   // volatile: the original reads it again at every use
-extern __declspec(thread) RTCFRAMEDESC *tls_e0c4;
 tagBV *BvAllocPbv(tagMEMPOOL);
 unsigned char SbvTestBit(tagBV *, unsigned long);
 void SbvSetBit(tagBV *, unsigned long);
@@ -26,25 +25,25 @@ char *getmem(unsigned, unsigned);
 // @ 0x10047f60 forced 0,8,9,10,1,7,2,3,4,5,6; reg _index$1 ebx; reg _desc$1#2 esi; shrinkwrap off
 RTCFRAMEDESC *RtcFindOrCreateSymDesc(tagSYMBOL *sym)
 {
-    if (tls_e0ac) {
+    if (((tagBV * volatile&)tlsContext.tls_e0ac)) {
         unsigned long index = sym->index;
-        if (SbvTestBit(tls_e0ac, index)) {
-            RTCFRAMEDESC *desc = tls_e0c4;
+        if (SbvTestBit(((tagBV * volatile&)tlsContext.tls_e0ac), index)) {
+            RTCFRAMEDESC *desc = tlsContext.frameDescriptors;
             while (desc && desc->symbol->index != index)
                 desc = desc->next;
             return desc;
         }
     }
-    if (!tls_e0ac) {
+    if (!((tagBV * volatile&)tlsContext.tls_e0ac)) {
         tagBV *bits = BvAllocPbv(framePool);
         bits->pool = framePool;
-        tls_e0ac = bits;
+        ((tagBV * volatile&)tlsContext.tls_e0ac) = bits;
     }
-    SbvSetBit(tls_e0ac, sym->index);
+    SbvSetBit(((tagBV * volatile&)tlsContext.tls_e0ac), sym->index);
     RTCFRAMEDESC *desc = (RTCFRAMEDESC *)getmem(framePool, sizeof(RTCFRAMEDESC));
     desc->symbol = sym;
-    desc->next = tls_e0c4;
+    desc->next = tlsContext.frameDescriptors;
     desc->name = Tuple::MakeDataAddr(0x4fd, SymMakeUserVar(RtcEmitVarNameToInitIl(sym)));
-    tls_e0c4 = desc;
+    tlsContext.frameDescriptors = desc;
     return desc;
 }

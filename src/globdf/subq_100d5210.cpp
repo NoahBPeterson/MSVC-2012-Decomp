@@ -3,6 +3,7 @@
 // the target of a back arc inside a reducible loop start from "everything" on the source side first;
 // then the sets are iterated until nothing changes. The 2012 build inlines the updater and the
 // data-flow equation, and parts of the sparse bit-vector library with them.
+#include "context.h"
 
 typedef unsigned __int64 BitWord;
 enum tagMEMPOOL : int;
@@ -31,23 +32,12 @@ struct tagBESYMTAB {
     unsigned long nextKey;                  // +0
     char pad_4[0x40];
 };
-struct ThreadState {
-    char pad_0[0x448];
-    VectorPools pools;                      // +0x448
-    char pad_67c[0x1152c - 0x67c];
-    tagBESYMTAB *symtab;                    // +0x1152c
-};
-struct ThreadBlock {
-    char pad_0[8];                          // another module's
-    ThreadState state;                      // +8
-};
-__declspec(thread) ThreadBlock tls_0;
 
 // The original addresses the thread's state from +8 of the thread block at some places and from the block's start at
-// others. A read through this checked pointer gives the first form, a plain tls_0.state the second.
-static __forceinline ThreadState *State()
+// others. A read through this checked pointer gives the first form, a plain tlsContext the second.
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -112,19 +102,19 @@ extern const BitWord BIT_masks[];
 __declspec(noinline) tagSBV *__fastcall SbvAlloc(tagBV *bv)
 {
     int pool = bv->pool;
-    tagSBV *node = tls_0.state.pools.first[pool];
+    tagSBV *node = (*(VectorPools *)tlsContext.firstFreeNode).first[pool];
     if (node) {
-        tls_0.state.pools.first[pool] = node->next;
+        (*(VectorPools *)tlsContext.firstFreeNode).first[pool] = node->next;
     } else {
         node = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
         tagSBV *item = node + 1;
         tagSBV *end = node + 9;
-        tls_0.state.pools.first[pool] = item;
+        (*(VectorPools *)tlsContext.firstFreeNode).first[pool] = item;
         while (item < end) {
             item->next = item + 1;
             ++item;
         }
-        tls_0.state.pools.last[pool] = end;
+        (*(VectorPools *)tlsContext.firstFreeNode).last[pool] = end;
         end->next = 0;
     }
     node->firstBit = 0;
@@ -162,24 +152,24 @@ __declspec(noinline) void __fastcall SbvFreeNode(tagBV *bv, tagSBV *node)
         bv->head = node->next;
 
     node->next = 0;
-    if (tls_0.state.pools.first[pool])
-        tls_0.state.pools.last[pool]->next = node;
+    if ((*(VectorPools *)tlsContext.firstFreeNode).first[pool])
+        (*(VectorPools *)tlsContext.firstFreeNode).last[pool]->next = node;
     else
-        tls_0.state.pools.first[pool] = node;
-    tls_0.state.pools.last[pool] = node;
+        (*(VectorPools *)tlsContext.firstFreeNode).first[pool] = node;
+    (*(VectorPools *)tlsContext.firstFreeNode).last[pool] = node;
 }
 
 __declspec(noinline) void __fastcall SbvFreeList(tagBV *bv)
 {
     if (bv->head) {
         int pool = bv->pool;
-        if (tls_0.state.pools.first[pool])
-            tls_0.state.pools.last[pool]->next = bv->head;
+        if ((*(VectorPools *)tlsContext.firstFreeNode).first[pool])
+            (*(VectorPools *)tlsContext.firstFreeNode).last[pool]->next = bv->head;
         else
-            tls_0.state.pools.first[pool] = bv->head;
+            (*(VectorPools *)tlsContext.firstFreeNode).first[pool] = bv->head;
         for (tagSBV *node = bv->head; node; node = node->next) {
             if (!node->next) {
-                tls_0.state.pools.last[pool] = node;
+                (*(VectorPools *)tlsContext.firstFreeNode).last[pool] = node;
                 break;
             }
         }
@@ -280,9 +270,9 @@ __declspec(noinline) void __fastcall SbvSetAll(tagBV *bv, unsigned long count)
 
 static __forceinline tagBV *BvAllocPbvInl(tagMEMPOOL pool)
 {
-    tagBV *set = tls_0.state.pools.vectors[pool];
+    tagBV *set = (*(VectorPools *)tlsContext.firstFreeNode).vectors[pool];
     if (set) {
-        State()->pools.vectors[pool] = set->nextFree;
+        (*(VectorPools *)State()->firstFreeNode).vectors[pool] = set->nextFree;
         set->head = 0;
     } else {
         set = (tagBV *)getmem(pool, sizeof(tagBV));
@@ -320,19 +310,19 @@ template <int Site>
 static __forceinline tagSBV *AllocNodeInl(tagBV *bv)
 {
     int nodePool = bv->pool;
-    tagSBV *fresh = State()->pools.first[nodePool];
+    tagSBV *fresh = (*(VectorPools *)State()->firstFreeNode).first[nodePool];
     if (fresh) {
-        State()->pools.first[nodePool] = fresh->next;
+        (*(VectorPools *)State()->firstFreeNode).first[nodePool] = fresh->next;
     } else {
         fresh = (tagSBV *)getmem(nodePool, 10 * sizeof(tagSBV));
         tagSBV *end = fresh + 9;
         tagSBV *item = fresh + 1;
-        State()->pools.first[nodePool] = item;
+        (*(VectorPools *)State()->firstFreeNode).first[nodePool] = item;
         while (item < end) {
             item->next = item + 1;
             ++item;
         }
-        State()->pools.last[nodePool] = end;
+        (*(VectorPools *)State()->firstFreeNode).last[nodePool] = end;
         end->next = 0;
     }
     fresh->firstBit = 0;
@@ -354,11 +344,11 @@ static __forceinline void SbvFreeNodeInl(tagBV *bv, tagSBV *freed)
         bv->head = freed->next;
 
     freed->next = 0;
-    if (State()->pools.first[freePool])
-        State()->pools.last[freePool]->next = freed;
+    if ((*(VectorPools *)State()->firstFreeNode).first[freePool])
+        (*(VectorPools *)State()->firstFreeNode).last[freePool]->next = freed;
     else
-        State()->pools.first[freePool] = freed;
-    State()->pools.last[freePool] = freed;
+        (*(VectorPools *)State()->firstFreeNode).first[freePool] = freed;
+    (*(VectorPools *)State()->firstFreeNode).last[freePool] = freed;
 }
 
 // The original has these two steps of the copy in line at some sites and as calls at others.
@@ -457,13 +447,13 @@ static __forceinline void SbvFreeListInl(tagBV *bv)
 {
     if (bv->head) {
         int listPool = bv->pool;
-        if (State()->pools.first[listPool])
-            State()->pools.last[listPool]->next = bv->head;
+        if ((*(VectorPools *)State()->firstFreeNode).first[listPool])
+            (*(VectorPools *)State()->firstFreeNode).last[listPool]->next = bv->head;
         else
-            State()->pools.first[listPool] = bv->head;
+            (*(VectorPools *)State()->firstFreeNode).first[listPool] = bv->head;
         for (tagSBV *tail = bv->head; tail; tail = tail->next) {
             if (!tail->next) {
-                State()->pools.last[listPool] = tail;
+                (*(VectorPools *)State()->firstFreeNode).last[listPool] = tail;
                 break;
             }
         }
@@ -490,8 +480,8 @@ static __forceinline void SbvCalcDataFlow(tagBV *out, tagBV *gen, tagBV *in, tag
             *changed = 0;
         SbvFreeListInl(old);
         pool = old->pool;
-        old->nextFree = tls_0.state.pools.vectors[pool];
-        tls_0.state.pools.vectors[pool] = old;
+        old->nextFree = (*(VectorPools *)tlsContext.firstFreeNode).vectors[pool];
+        (*(VectorPools *)tlsContext.firstFreeNode).vectors[pool] = old;
     } else {
         SbvCopyInl<AddInline<2>, FreeInline<2> >(out, in);
         SbvMinusInl<2>(out, kill);

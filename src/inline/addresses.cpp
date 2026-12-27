@@ -1,5 +1,6 @@
 // Counting the arguments of a call that are addresses or constants, which can be put in place of the inlinee's formals.
 #include "inl_b226.h"
+#include "context.h"
 
 struct tagFUNC {
     int field_0;
@@ -11,11 +12,6 @@ struct tagSYMBOL {
     char field_0[0x20];
     unsigned flags;
 };
-struct TLSSTATE {
-    char field_0[0x123f4];
-    int linkTime;
-};
-extern __declspec(thread) TLSSTATE tls_0;
 
 tagSYM *SSGetBESym(tagSYMBOL *symbol);
 
@@ -48,7 +44,7 @@ int NumActualAddresses(tagFUNC *func, Tuple *entry, Tuple *call)
             if (def->opcode == OP_ASSIGN || def->opcode == OP_LDOBJ) {
                 Tuple *actual = def->src;
                 if ((((1 << actual->kind) & 0x18) || actual->kind == KIND_CONST) &&
-                    !(tls_0.linkTime && actual->kind == KIND_DATA_ADDR && (actual->symbol->flags & 0x40))) {
+                    !(tlsContext.managed && actual->kind == KIND_DATA_ADDR && (actual->symbol->flags & 0x40))) {
                     count++;
                     formal->sym->actual = actual;
                 } else {

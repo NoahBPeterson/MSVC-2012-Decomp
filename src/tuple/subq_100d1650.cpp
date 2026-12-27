@@ -1,6 +1,7 @@
 // Tuple::AppendSrcSymSet (tuple.obj): the node for a symbol in the list of source symbol sets of t, made and added at
 // the end when t has none. Tuple::MakeSymSet, ItfMakeSymSet and SbvSetBit are inlined.
 #include <string.h>
+#include "context.h"
 #pragma intrinsic(memset)
 
 struct tagBV;
@@ -50,16 +51,6 @@ struct tagBV {
     tagSBV *head;
 };
 
-struct ThreadState {
-    char field_0[0x79c];
-    Tuple *freeSymSets;                         // 79c: freed tuples of this size
-    char field_7a0[0xebf8 - 0x7a0];
-    tagBV *symSets;                             // ebf8
-    char field_ebfc[4];
-    tagBV *activeSymSets;                       // ec00
-};
-extern __declspec(thread) ThreadState tls_0;
-
 extern const unsigned __int64 BIT_masks[];
 extern TupleType g_103f3874;
 
@@ -103,9 +94,9 @@ static __forceinline void SetBit(tagBV *bv, unsigned long bit)
 
 static __forceinline void *AllocateTuple()
 {
-    Tuple *p = tls_0.freeSymSets;
+    Tuple *p = tlsContext.freeTuples[0x28];
     if (p) {
-        tls_0.freeSymSets = p->next;
+        tlsContext.freeTuples[0x28] = p->next;
         memset(p, 0, sizeof(SymSetTuple));
     } else {
         p = (Tuple *)getmem(0, sizeof(SymSetTuple));
@@ -121,10 +112,10 @@ static __forceinline Tuple *MakeSymSet(unsigned index)
     t->opcode = 0x50c;
     t->type = g_103f3874;
     t->index = index;
-    if (tls_0.activeSymSets)
-        SetBit(Vector(tls_0.activeSymSets), index);
-    if (tls_0.symSets)
-        SetBit(Vector(tls_0.symSets), index);
+    if (tlsContext.activeSymSets)
+        SetBit(Vector(tlsContext.activeSymSets), index);
+    if (tlsContext.symSets)
+        SetBit(Vector(tlsContext.symSets), index);
     return t;
 }
 

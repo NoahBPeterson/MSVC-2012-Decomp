@@ -3,6 +3,7 @@
 // their operands have there, and the block's own definitions replace those that reached its start.
 #include <intrin.h>
 #include "accessors.h"
+#include "context.h"
 
 #pragma intrinsic(_BitScanForward)
 
@@ -83,25 +84,6 @@ struct tagFUNC {
     BlockList *blocks;              // 0x08
 };
 
-// The thread's state from offset 8 on.
-struct ThreadState8 {
-    char pad_8[0x113f4 - 0x08];
-    tagSYM *registers;              // 0x113f4
-    char pad_113f8[0x11ccc - 0x113f8];
-    tagBV *trackedRegs;             // 0x11ccc
-    char pad_11cd0[4];              // 0x11cd0
-    int trackedIndex[REG_COUNT];    // 0x11cd4: index of a tracked register
-    unsigned *made[TRACKED_REGS];   // 0x12254: per block, the definition made in it
-    unsigned *atStart[TRACKED_REGS];    // 0x122d8: per block, the one that reaches its start
-};
-
-struct ThreadBlock {
-    int field_0;
-    int field_4;
-    ThreadState8 state;             // 0x08
-};
-__declspec(thread) ThreadBlock tls_0;
-
 extern const unsigned long RegAttrib[];
 extern const unsigned __int64 BIT_masks[];
 extern const unsigned __int64 BIT_clear_masks[];
@@ -111,9 +93,9 @@ CHECKED_READ(opcode)
 CHECKED_READ(reg)
 CHECKED_READ(root)
 
-static __forceinline ThreadState8 &State()
+static __forceinline CContext &State()
 {
-    ThreadState8 &state = tls_0.state;
+    CContext &state = tlsContext;
     return state;
 }
 

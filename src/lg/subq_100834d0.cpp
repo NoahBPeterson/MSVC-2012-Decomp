@@ -1,6 +1,7 @@
 // BLOCK.reach: for each block the set of the blocks that reach it (fixed point over the predecessors), lg.obj.
 // build: /O2
 #include "pool.h"
+#include "context.h"
 typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
 
@@ -37,24 +38,16 @@ struct tagFLOWGRAPH {
 
 enum tagMEMPOOL { POOL_7 = 7 };
 
-struct ThreadState {
-    char field_0[0xdc48];
-    unsigned long blockCount;      // 0xdc50 of the thread's block
-};
-extern __declspec(thread) ThreadState tls_8;
-extern __declspec(thread) unsigned long tls_dc50;   // the same, read without the pointer to the state
-extern __declspec(thread) tagBV *tls_5e4;           // the free bit vectors of pool 7
-
 tagBV *BvAllocPbv(tagMEMPOOL pool);
 tagBV *FbvInit(tagBV *bv, tagMEMPOOL pool, unsigned long bits);
 
 // The bit-vector functions of bitvect.obj, inlined here in the original (src/bitvect has them on their own).
 static __forceinline tagBV *Take()
 {
-    tagBV *bv = tls_5e4;
+    tagBV *bv = tlsContext.freeVectors[7];
     if (!bv)
         return (tagBV *)getmem(7, sizeof(tagBV));
-    tls_5e4 = bv->nextFree;
+    tlsContext.freeVectors[7] = bv->nextFree;
     bv->words = 0;
     return bv;
 }
@@ -110,9 +103,9 @@ static __forceinline unsigned char FbvCmp(tagBV *a, tagBV *b)
 
 static __forceinline unsigned long BlockCount()
 {
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->blockCount;
+    return ((unsigned long &)state->blockCount);
 }
 
 // @ 0x100834d0 forced 0,1,2,3,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,31,32,33,34,27,28,29,30/4; conv ?BvAllocPbv@@YIPAUtagBV@@W4tagMEMPOOL@@@Z align; reg _block$1 edi; reg _bv$1 edi; reg _arc$1 ebx; reg s273 ecx; reg t595 edx; prio _block$1 first; reg t570 edx; reg t569 ecx; reg _out$1#3 edx; reg _in$1#3 esi; reg _count$1#2 ecx; reg _count$1#4 ebx; reg _right$1 ecx; reg t591 esi; prio _i$1 last; frame align pad
@@ -120,7 +113,7 @@ void LgFindReachableGraph(tagFLOWGRAPH *graph)
 {
     for (tagBLOCK *block = graph->first; block; block = block->next) {
         if (block->number != -1) {
-            block->reach = FbvCreate(POOL_7, tls_dc50);
+            block->reach = FbvCreate(POOL_7, ((unsigned long &)tlsContext.blockCount));
             FbvSetBit(block->reach, block->number);
         }
     }

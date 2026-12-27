@@ -1,5 +1,6 @@
 // build: ltcg /Ob1 /Zc:wchar_t-
 #include "tuple.h"
+#include "context.h"
 
 #pragma pack(push, 1)
 struct tagSYMBOL {
@@ -12,7 +13,6 @@ struct tagSYMBOL {
 
 extern const TupleType g_103e7378, g_103e737c, g_103e7380, g_103e7384, g_103e7388;
 extern const TupleType g_103e738c, g_103e7390, g_103e7394, g_103e7398;
-extern __declspec(thread) unsigned tls_dca0, tls_dca4;
 TupleType ParsePackLength(unsigned long, unsigned short, unsigned short);
 __declspec(noreturn) void assert(const unsigned short *, int);
 
@@ -25,9 +25,9 @@ TupleType p2type(unsigned kind, unsigned long size, unsigned short, unsigned sho
     case 1: type.bits = 0x1000 | (size & 0xfff); break;
     case 2: type.bits = 0x2000 | (size & 0xfff); break;
     case 3: case 11: case 12:
-        type.bits = (tls_dca0 & 0x1f000) | (size & 0xfff);
+        type.bits = (tlsContext.pointerType & 0x1f000) | (size & 0xfff);
         break;
-    case 4: type.bits = (tls_dca4 & 0x1f000) | (size & 0xfff); break;
+    case 4: type.bits = (tlsContext.referenceType & 0x1f000) | (size & 0xfff); break;
     case 5: case 10: type.bits = 0x5000 | (size & 0xfff); break;
     case 6: type.bits = 0x6000 | (size < 0x1000 ? size : 0); break;
     case 7:

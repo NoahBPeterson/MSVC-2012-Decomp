@@ -1,8 +1,7 @@
 // interf.obj: create a dummy global definition for a symbol.
 #include "internal.h"
+#include "context.h"
 
-extern __declspec(thread) int tls_index;
-extern __declspec(thread) void *tls_ec80;
 char *getmem(unsigned pool, unsigned size);
 
 struct DummyNode { void *head; Tuple *def; };
@@ -18,6 +17,6 @@ void __fastcall CreateDummyGlobalDef(tagSYM *sym, Tuple *t)
     reinterpret_cast<unsigned char *>(&unary->field_24)[1] = 1;  // byte 0x25 of the definition
     DummyNode *node = (DummyNode *)getmem(8, sizeof(DummyNode));
     node->def = unary;
-    node->head = tls_ec80;
-    tls_ec80 = node;
+    node->head = ((void *&)tlsContext.tls_ec80);
+    ((void *&)tlsContext.tls_ec80) = node;
 }

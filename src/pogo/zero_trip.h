@@ -1,4 +1,5 @@
 // Types of the functions around the zero-trip test, as far as they use them.
+#include "context.h"
 #pragma once
 struct tagSYMBOL;
 struct tagCALLGRAPHNODE;
@@ -9,7 +10,6 @@ struct tagCALLGRAPHCALLSITE {
     int field_0[2];
     int count;                           // 8, -1: not known
 };
-
 
 struct tagFUNC {
     int field_0[0x12];
@@ -86,16 +86,10 @@ struct tagBLOCK {
     Tuple *last;                         // 0x20
 };
 
-extern __declspec(thread) tagFUNC *tls_dd24;         // the function being compiled
 template<class T, class V> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
-extern __declspec(thread) int tls_1073c;             // 1: putting counters in, 2: using their counts
-extern __declspec(thread) unsigned tls_dcbc;         // the line of the tuples being made
-extern __declspec(thread) int tls_dcb0;
-extern __declspec(thread) int tls_10800;             // the zero-trip counters so far
-extern __declspec(thread) tagPOGOCALLSITE *tls_107c0;
 extern const TupleType g_103fa1f0;
 
 enum POGOBRANCHSTATUS { PBS_0 = 0 };

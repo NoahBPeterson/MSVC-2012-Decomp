@@ -2,6 +2,7 @@
 #include "pool.h"
 #include "accessors.h"
 #include <map>
+#include "context.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -88,12 +89,11 @@ class RefCountingOpt : public RefCounting {
 };
 
 struct tagSSAUse { Tuple **link; Tuple *instr; };
-struct tagSSARec {
+struct SsaDefUses {
     unsigned count;               // 0x00
     int field_4;
     tagSSAUse *uses;              // 0x08
 };
-extern __declspec(thread) tagSSARec *tls_114cc;
 
 int SsaCmpOpLeafs(Tuple *, Tuple *);
 
@@ -145,12 +145,12 @@ bool RefCountingOpt::MergeLifetimesByExtension(Tuple *node)
     if (defInstr->opcode == 0x529)
         return false;
     unsigned i = 0;
-    tagSSARec *recs = tls_114cc;
+    SsaDefUses *recs = tlsContext.uses;
     __assume(recs != 0);
     unsigned version = def->ssaBits >> 2;
     unsigned count = recs[version].count;
     for (; i < count; i++) {
-        tagSSAUse *use = &tls_114cc[version].uses[i];
+        tagSSAUse *use = &tlsContext.uses[version].uses[i];
         Tuple *instr = use->instr;
         if (instr == node)
             continue;

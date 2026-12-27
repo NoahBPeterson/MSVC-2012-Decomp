@@ -1,4 +1,5 @@
 // Encoding costs of operands, and the frame offset that setjmp saves.
+#include "context.h"
 struct tagFUNC;
 struct tagSYM {
     char field_0[8];
@@ -55,8 +56,6 @@ struct tagFUNC {
     long frameOffset;                   // +0xb8
 };
 
-extern __declspec(thread) char tls_8[];
-
 // @ 0x10253610 exact
 unsigned MdmOprEncodeCost(Tuple *t)
 {
@@ -91,9 +90,9 @@ void MdmPatchSetJmps(tagFUNC *func)
         if (t->field_41 & 0x10) {
             // The register table, reached through the address of the thread's state, which the assumption keeps in a
             // register of its own (docs/codegen.md, "Thread-local state").
-            char *state = tls_8;
+            CContext *state = &tlsContext;
             __assume(state != 0);
-            Tuple *reg = Tuple::FindReg(t->src, *(tagSYM **)(state + 0x113ec) + 3);
+            Tuple *reg = Tuple::FindReg(t->src, state->registers + 3);
             TupleType type = reg->type;
             Tuple::MakeUnary(0x114, type, reg, Tuple::MakeEa(0x4fe, type, 0, -func->frameOffset, reg, 0),
                              Tuple::InsertBefore, t);

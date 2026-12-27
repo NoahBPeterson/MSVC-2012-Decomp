@@ -1,5 +1,6 @@
 // Miscellaneous pogocg functions.
 #include "pogocg.h"
+#include "context.h"
 
 // @ 0x10207f20 exact
 void __fastcall PogoCgAddImportEntries()
@@ -18,20 +19,20 @@ void __fastcall PogoCgAddImportEntries()
 // @ 0x10209900 exact
 void __fastcall PogoCgPrePassNoLTCG(tagSYMBOL *sym)
 {
-    tls_dd24 = sym;
+    tlsContext.funcSymbol = sym;
     if (sym->flags_ae & 0x800)
         return;
     void *p = sym->field_8;
-    tls_850 = p;
-    tls_854 = *(void **)((char *)p + 4);
+    ((void *&)tlsContext.module) = p;
+    tlsContext.moduleName = *(void **)((char *)p + 4);
     startproc(sym);
-    PogoFunctionInit(tls_dd24);
+    PogoFunctionInit(tlsContext.funcSymbol);
     dop2_GetInitialTuples();
     PogoCgPrePass(1);
     if (PogoMasterFlag.value == 2)
         PogoDbCloseFunction();
-    *(unsigned *)((char *)tls_850 + 0x18) = 0;
-    *(unsigned *)((char *)tls_850 + 0x1c) = 0;
+    *(unsigned *)((char *)((void *&)tlsContext.module) + 0x18) = 0;
+    *(unsigned *)((char *)((void *&)tlsContext.module) + 0x1c) = 0;
     endproc();
-    tls_dd24 = 0;
+    tlsContext.funcSymbol = 0;
 }

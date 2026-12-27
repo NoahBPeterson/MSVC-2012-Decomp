@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // Reads the function of a DPC invocation and runs the front half of the back end over it.
+#include "context.h"
 struct tagSYMBOL;
 struct tagFLOWGRAPH;
 struct tagFUNC {
@@ -50,36 +51,14 @@ class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
-// The thread's state.
-struct ThreadState {
-    char pad_0[0xdc50];
-    unsigned field_dc50;
-    char pad_dc54[0xdcbc - 0xdc54];
-    int pass;                                       // 0xdcbc: 0 between two passes
-    char pad_dcc0[0xdccc - 0xdcc0];
-    tagFUNC *func;                                  // 0xdccc
-    tagFUNC *field_dcd0;
-    char pad_dcd4[0xdcf4 - 0xdcd4];
-    int optimize;                                   // 0xdcf4
-    char pad_dcf8[0xdd00 - 0xdcf8];
-    int tooManyBlocks;                              // 0xdd00
-    char pad_dd04[0xdd24 - 0xdd04];
-    tagSYMBOL *symbol;                              // 0xdd24
-    char pad_dd28[0xf704 - 0xdd28];
-    int field_f704;
-    char pad_f708[0x11598 - 0xf708];
-    int field_11598;
-};
-extern __declspec(thread) ThreadState tls_0;
-
 // Before each pass: leave when another thread gave up.
 #define BEGIN_PASS()            \
     do {                        \
         if (AbortInProgress)    \
             ExitPass(0x80);     \
-        tls_0.pass = 0;         \
+        tlsContext.line = 0;         \
     } while (0)
-#define END_PASS() (tls_0.pass = 0)
+#define END_PASS() (tlsContext.line = 0)
 
 // @ 0x101d4620 forced conv ?postprocess_CxxEH@@YIXPAUtagFUNC@@H@Z dead=1; conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1; conv ?FgBuildFlowGraph@@YIXPAUtagFUNC@@H@Z dead=1
 tagFUNC *ReadDPCInvocation(tagSYMBOL *symbol)
@@ -87,12 +66,12 @@ tagFUNC *ReadDPCInvocation(tagSYMBOL *symbol)
     ModStartFunction(symbol);
     startproc(symbol);
     BEGIN_PASS();
-    tagFUNC *func = RdrReadProc(tls_0.symbol);
+    tagFUNC *func = RdrReadProc(tlsContext.funcSymbol);
     if (!func)
         assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\main.c", 0x52a);
-    tls_0.func = func;
+    tlsContext.func = func;
     END_PASS();
-    tls_0.field_f704 = func->field_18;
+    ((int &)tlsContext.funcSymtab) = func->field_18;
     BEGIN_PASS();
     MscRVOProcessFunc(func);
     MscRVOCleanup(func);
@@ -108,16 +87,16 @@ tagFUNC *ReadDPCInvocation(tagSYMBOL *symbol)
     DPPrepareForInlining(func);
     Inline(func);
     END_PASS();
-    if (tls_0.optimize && !FWvmSafe.value) {
+    if (tlsContext.optimizing && !FWvmSafe.value) {
         FgBuildFlowGraphMinimal(func, 0);
         FgNumberBlocksHelper(func->graph, func->symbol, 1);
-        if (tls_0.field_dc50 >= 0x17ed0) {
-            tls_0.tooManyBlocks = 1;
-            tls_0.optimize = 0;
+        if (tlsContext.blockCount >= 0x17ed0) {
+            tlsContext.tls_dd00 = 1;
+            tlsContext.optimizing = 0;
         }
         FgFreeExistingGraph(func);
     }
-    tls_0.field_dcd0 = func;
+    tlsContext.tls_dcd0 = func;
     BEGIN_PASS();
     WrnEmitWarnings(func);
     END_PASS();
@@ -125,7 +104,7 @@ tagFUNC *ReadDPCInvocation(tagSYMBOL *symbol)
     BEGIN_PASS();
     DPProcessStubBufferInfoAndContextErrorCheck(func);
     END_PASS();
-    if (tls_0.optimize) {
+    if (tlsContext.optimizing) {
         BEGIN_PASS();
         FgSimpleFoldCmps(func);
         FgBuildFlowGraph(func, 0);
@@ -155,7 +134,7 @@ tagFUNC *ReadDPCInvocation(tagSYMBOL *symbol)
         END_PASS();
     }
     func->field_e4_29 = 0;
-    if (!tls_0.field_11598) {
+    if (!tlsContext.tls_11598) {
         BEGIN_PASS();
         DPPointsToAnalysis(func);
         END_PASS();

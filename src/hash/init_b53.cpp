@@ -1,4 +1,5 @@
 // The start of the global optimiser's expression hash (hash.obj).
+#include "context.h"
 typedef unsigned __int64 BitWord;
 
 enum tagMEMPOOL { MEMPOOL_HASH = 13 };
@@ -39,7 +40,7 @@ public:
     int field_4;
 };
 
-struct SymNode;
+struct tagPAS;
 
 // The symbol that others are parts of.
 struct SymInfo {
@@ -60,11 +61,11 @@ struct HashSym {
     char pad_14[0xc];
     unsigned number;                    // 0x20  its bit in the sets
     char pad_24[0x14];
-    SymNode *members;                   // 0x38  of a symbol of kind 12
+    tagPAS *members;                   // 0x38  of a symbol of kind 12
 };
 
-struct SymNode {
-    SymNode *next;                      // 0x00
+struct tagPAS {
+    tagPAS *next;                      // 0x00
     HashSym *sym;                       // 0x04
 };
 
@@ -75,42 +76,6 @@ struct SymListRef {
     void *field_c;
 };
 
-// The compiler's thread block.
-struct ThreadState {
-    char pad_0[0x450];
-    VectorPools pools;                  // 0x450
-    char pad_684[0xe0f0 - 0x684];
-    void *buckets[0x65];                // 0xe0f0
-    unsigned count;                     // 0xe284
-    int field_e288;                     // 0xe288
-    int field_e28c;                     // 0xe28c
-    void *field_e290;                   // 0xe290
-    tagBV **sets_e294;                  // 0xe294
-    tagBV **sets_e298;                  // 0xe298
-    tagBV **sets_e29c;                  // 0xe29c
-    tagBV **sets_e2a0;                  // 0xe2a0
-    tagBV *set_e2a4;                    // 0xe2a4
-    tagBV *set_e2a8;                    // 0xe2a8
-    tagBV *set_e2ac;                    // 0xe2ac
-    tagBV *set_e2b0;                    // 0xe2b0
-    char pad_e2b4[0xeabc - 0xe2b4];
-    tagBV *set_eabc;                    // 0xeabc
-    tagBV *set_eac0;                    // 0xeac0
-    IndirMap *indirMap;                 // 0xeac4
-    char pad_eac8[0xebc4 - 0xeac8];
-    unsigned lastIndex;                 // 0xebc4
-    char pad_ebc8[0xebf0 - 0xebc8];
-    SymNode **lists;                    // 0xebf0  of the first `listCount` indices
-    void *field_ebf4;                   // 0xebf4
-    tagBV *set_ebf8;                    // 0xebf8
-    tagBV *set_ebfc;                    // 0xebfc
-    tagBV *set_ec00;                    // 0xec00
-    char pad_ec04[0xec1c - 0xec04];
-    SymListRef *moreLists;              // 0xec1c  of the indices after them
-    char pad_ec20[0xec48 - 0xec20];
-    unsigned listCount;                 // 0xec48
-};
-extern __declspec(thread) ThreadState tls_0;
 extern const BitWord BIT_masks[];
 
 void __fastcall freemem(tagMEMPOOL pool);
@@ -125,9 +90,9 @@ template <int Pool, class T> T *__fastcall Allocate();
 // BvAllocPbv, inlined.
 static __forceinline tagBV *AllocateVector(int pool)
 {
-    tagBV *bv = tls_0.pools.freeVectors[pool];
+    tagBV *bv = (*(VectorPools *)tlsContext.firstFreeNode).freeVectors[pool];
     if (bv) {
-        tls_0.pools.freeVectors[pool] = bv->nextFree;
+        (*(VectorPools *)tlsContext.firstFreeNode).freeVectors[pool] = bv->nextFree;
         bv->head = 0;
     } else {
         bv = (tagBV *)getmem(pool, sizeof(tagBV));
@@ -140,19 +105,19 @@ static __forceinline tagBV *AllocateVector(int pool)
 static __forceinline tagSBV *AllocateNode(tagBV *bv)
 {
     int pool = bv->pool;
-    tagSBV *node = tls_0.pools.firstFree[pool];
+    tagSBV *node = (*(VectorPools *)tlsContext.firstFreeNode).firstFree[pool];
     if (node) {
-        tls_0.pools.firstFree[pool] = node->next;
+        (*(VectorPools *)tlsContext.firstFreeNode).firstFree[pool] = node->next;
     } else {
         node = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
         tagSBV *end = node + 9;
         tagSBV *item = node + 1;
-        tls_0.pools.firstFree[pool] = item;
+        (*(VectorPools *)tlsContext.firstFreeNode).firstFree[pool] = item;
         while (item < end) {
             item->next = item + 1;
             ++item;
         }
-        tls_0.pools.lastFree[pool] = end;
+        (*(VectorPools *)tlsContext.firstFreeNode).lastFree[pool] = end;
         end->next = 0;
     }
     node->firstBit = 0;
@@ -202,10 +167,10 @@ static __forceinline tagBV *NewVector()
 }
 
 // The assertion keeps the two reads of the count apart, as in the original.
-static __forceinline unsigned ListCount(ThreadState *state)
+static __forceinline unsigned ListCount(CContext *state)
 {
     __assume(state != 0);
-    return state->listCount;
+    return state->tls_ec48;
 }
 
 // @ 0x101268a0 forced 0,1,2,3,4,5,6,7,8,9,10,11,22,23,24,25,26,27,30,31,32,33,12,13,14,15,16,48,49,50,17,18,19,20,21,34,35,36,37,38,39,40,46,56,28,29,51,52,53,54,55,60,47,41,42,43,44,61,45/57,58,59; lines docs/forced/101268a0.txt
@@ -213,34 +178,34 @@ static __forceinline unsigned ListCount(ThreadState *state)
 void __fastcall HshInit()
 {
     freemem(MEMPOOL_HASH);
-    memset(tls_0.buckets, 0, sizeof(tls_0.buckets));
-    tls_0.count = 0;
-    tls_0.indirMap = Allocate<13, IndirMap>();
-    tls_0.field_e288 = 0;
-    tls_0.field_e28c = -1;
-    unsigned size = tls_0.lastIndex * sizeof(tagBV *) + sizeof(tagBV *);
-    tls_0.sets_e298 = (tagBV **)getmem(MEMPOOL_HASH, size);
-    tls_0.sets_e294 = (tagBV **)getmem(MEMPOOL_HASH, size);
-    tls_0.sets_e29c = (tagBV **)getmem(MEMPOOL_HASH, size);
-    tls_0.sets_e2a0 = (tagBV **)getmem(MEMPOOL_HASH, size);
+    memset(tlsContext.tls_e0f0, 0, sizeof(tlsContext.tls_e0f0));
+    tlsContext.tls_e284 = 0;
+    tlsContext.tls_eac4 = Allocate<13, IndirMap>();
+    tlsContext.tls_e288 = 0;
+    tlsContext.tls_e28c = -1;
+    unsigned size = tlsContext.tls_ebc4 * sizeof(tagBV *) + sizeof(tagBV *);
+    tlsContext.aliasSets = (tagBV **)getmem(MEMPOOL_HASH, size);
+    tlsContext.tls_e294 = (tagBV **)getmem(MEMPOOL_HASH, size);
+    tlsContext.tls_e29c = (tagBV **)getmem(MEMPOOL_HASH, size);
+    tlsContext.tls_e2a0 = (tagBV **)getmem(MEMPOOL_HASH, size);
 
     tagSBVNEXTPOS pos;
     unsigned index;
-    for (index = SbvNextEx(tls_0.set_ebfc, &pos); index != ~0u; index = SbvNextEx(0, &pos)) {
-        tls_0.sets_e294[index] = NewVector();
-        tls_0.sets_e298[index] = NewVector();
+    for (index = SbvNextEx(tlsContext.tls_ebfc, &pos); index != ~0u; index = SbvNextEx(0, &pos)) {
+        tlsContext.tls_e294[index] = NewVector();
+        tlsContext.aliasSets[index] = NewVector();
     }
 
-    for (index = SbvNextEx(tls_0.set_ec00, &pos); index != ~0u; index = SbvNextEx(0, &pos)) {
-        tls_0.sets_e298[index] = AllocateVector(MEMPOOL_HASH);
-        tls_0.sets_e29c[index] = AllocateVector(MEMPOOL_HASH);
-        tls_0.sets_e2a0[index] = AllocateVector(MEMPOOL_HASH);
+    for (index = SbvNextEx(tlsContext.activeSymSets, &pos); index != ~0u; index = SbvNextEx(0, &pos)) {
+        tlsContext.aliasSets[index] = AllocateVector(MEMPOOL_HASH);
+        tlsContext.tls_e29c[index] = AllocateVector(MEMPOOL_HASH);
+        tlsContext.tls_e2a0[index] = AllocateVector(MEMPOOL_HASH);
 
         unsigned list = index;
-        if (list >= ListCount(&tls_0))
-            list = tls_0.moreLists[list - ListCount(&tls_0)].index;
-        SymNode *node = tls_0.lists[list];
-        SymNode *outer = 0;                 // the node whose members are being read
+        if (list >= ListCount(&tlsContext))
+            list = ((SymListRef *&)tlsContext.pasMap)[list - ListCount(&tlsContext)].index;
+        tagPAS *node = tlsContext.pasLists[list];
+        tagPAS *outer = 0;                 // the node whose members are being read
         while (node) {
             HashSym *sym = node->sym;
             if (sym->kind == 12) {
@@ -253,9 +218,9 @@ void __fastcall HshInit()
                 sym = node->sym;
             }
             if (!IsPart(sym)) {
-                SetBit(tls_0.sets_e29c[index], sym->number);
+                SetBit(tlsContext.tls_e29c[index], sym->number);
                 do {
-                    SetBit(tls_0.sets_e2a0[index], sym->number);
+                    SetBit(tlsContext.tls_e2a0[index], sym->number);
                     sym = sym->next;
                 } while (sym);
             }
@@ -267,14 +232,14 @@ void __fastcall HshInit()
         }
     }
 
-    if (SbvCount(tls_0.set_ebf8) < 350)
-        tls_0.set_e2a4 = NewVector();
+    if (SbvCount(tlsContext.symSets) < 350)
+        tlsContext.tls_e2a4 = NewVector();
     else
-        tls_0.set_e2a4 = 0;
-    tls_0.set_e2a8 = NewVector();
-    tls_0.set_e2ac = NewVector();
-    tls_0.set_e2b0 = NewVector();
-    tls_0.set_eabc = NewVector();
-    tls_0.set_eac0 = NewVector();
+        tlsContext.tls_e2a4 = 0;
+    tlsContext.tls_e2a8 = NewVector();
+    tlsContext.killedByCalls = NewVector();
+    tlsContext.tls_e2b0 = NewVector();
+    tlsContext.tls_eabc = NewVector();
+    tlsContext.tls_eac0 = NewVector();
 }
 #pragma optimize("", on)

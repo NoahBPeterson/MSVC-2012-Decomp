@@ -152,14 +152,6 @@ struct tagGLOBALSTATE {
     unsigned char flags_398; // 0x398
 };
 
-// The thread block at offset 8 (used by remove_libentry).
-struct tagTLS8 {
-    char field_0[0x6e4];
-    int field_6e4;
-    char field_6e8[0x168];
-    FESYMMAP symbols;
-};
-
 // Calls into p2symtab.obj and friends; the signatures give the public decorated names.
 int SsrRemoveFromGAllocSymList(tagSYMBOL *sym, tagSYMLIST **list);
 tagSYMBOL *get_import_helper(tagSYMBOL *sym, int);
@@ -184,8 +176,3 @@ extern "C" {
 }
 
 extern int g_103e794c;   // BGIEnabled
-extern __declspec(thread) char tls_0[];
-extern __declspec(thread) tagGLOBALSTATE *tls_850;
-extern __declspec(thread) unsigned short tls_3898[0x1020];
-extern __declspec(thread) char tls_2878[0x1020];
-extern __declspec(thread) tagTLS8 tls_8;

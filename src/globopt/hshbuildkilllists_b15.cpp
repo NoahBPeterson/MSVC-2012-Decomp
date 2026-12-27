@@ -1,5 +1,6 @@
 // Builds the kill lists of every hashed symbol: for each symbol an expression reads, the expressions it kills.
 #include <intrin.h>
+#include "context.h"
 struct tagSYM;
 struct tagPASBVPAIR;
 
@@ -83,15 +84,6 @@ struct HashTable {
     HashEntry *buckets[101];      // 0x08
 };
 
-struct ThreadState {
-    char field_0[0xe0e8 - 8];
-    HashTable table;              // 0xe0e8
-    char field_e284[0xeab4 - 0xe284];
-    tagPASBVPAIR *pairs;          // 0xeab4
-    int building;                 // 0xeab8
-};
-extern __declspec(thread) ThreadState tls_8;
-
 extern const unsigned __int64 BIT_masks[];
 
 char *getmem(unsigned int pool, unsigned int size);
@@ -106,9 +98,9 @@ void HshInjectMassiveData(tagPASBVPAIR *pairs);
 void ItfFreePasBvPairs(tagPASBVPAIR **pairs);
 void HshRebuildAllAliasIndirKillVector();
 
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -191,7 +183,7 @@ static __forceinline void InsertKill(tagSYM *sym, tagSYM *expr)
         node->bits |= BIT_masks[key & 63];
     }
     HshUpdateKillVectors(expr);
-    if (!State()->building)
+    if (!State()->tls_eab8)
         HshRebuildAllAliasIndirKillVector();
 }
 
@@ -226,10 +218,10 @@ static __forceinline void AddAliasesToKillList(tagPAS *pas, tagSYM *expr)
 // @ 0x10138c60 forced 0,1,10,11,2,3,12,13,14,15,27,4,16,23,6,7,8,9,21,22,30,32,33,17,18,5,34,35,28,29,31,19,20,38,24,25,39,40,41,42,26,44,48,43,45/36,37,46,47; frame align pad; speed off; counts entry=1000 fill; cse L13#1 off; cse L13#2 off; reg _outer$1 esi
 void HshBuildKillLists()
 {
-    State()->building = 1;
-    State()->pairs = 0;
+    State()->tls_eab8 = 1;
+    State()->tls_eab4 = 0;
     for (unsigned int i = 0; i < 101; i++) {
-        for (HashEntry *entry = State()->table.buckets[i]; entry; entry = entry->next) {
+        for (HashEntry *entry = (*(HashTable *)State()->tls_e0e8).buckets[i]; entry; entry = entry->next) {
             tagSYM *expr = entry->sym;
             for (Tuple *leaf = expr->def->src; leaf; leaf = leaf->next) {
                 unsigned char kind = leaf->kind;
@@ -247,8 +239,8 @@ void HshBuildKillLists()
             }
         }
     }
-    State()->building = 0;
-    tagPASBVPAIR **pairs = &State()->pairs;
+    State()->tls_eab8 = 0;
+    tagPASBVPAIR **pairs = &State()->tls_eab4;
     HshInjectMassiveData(*pairs);
     ItfFreePasBvPairs(pairs);
     HshRebuildAllAliasIndirKillVector();

@@ -1,5 +1,6 @@
 // The value hash table of hash.obj: keys, the source list, the symbol lists and the assertion tables.
 #include "tuple.h"
+#include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -39,12 +40,6 @@ struct tagHASHENTRY {
     char pad_0[0x10];
     tagSYM *sym;
 };
-
-extern __declspec(thread) int tls_index;
-extern __declspec(thread) Tuple *tls_e2b4[0x200];       // the source operands of the key being made
-extern __declspec(thread) void *tls_eabc;
-extern __declspec(thread) void *tls_eac0;
-extern __declspec(thread) char tls_e0f0[];              // the free-symbol bucket array
 
 extern const unsigned long g_100168f4[];
 extern const unsigned long g_10016904[];
@@ -135,8 +130,8 @@ void __fastcall HshTerm(tagFUNC *func)
     HshMarkFreeSyms(func);
     HshFreeSymsAndLeafTuples();
     freemem(MEMPOOL_HASH);
-    tls_eabc = 0;
-    tls_eac0 = 0;
+    tlsContext.tls_eabc = 0;
+    tlsContext.tls_eac0 = 0;
 }
 
 void __fastcall HshFreeSymsAndLeafTuples();

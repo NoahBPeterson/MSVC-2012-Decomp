@@ -1,17 +1,17 @@
 // The multiplier, add flag and shift that divide an unsigned 64-bit number by a constant (Hacker's Delight, figure 10-2).
+#include "context.h"
 struct umag64 {
     unsigned __int64 multiplier;
     int add;
     int shift;
 };
 extern umag64 g_100016b0[];
-extern __declspec(thread) umag64 tls_f630;
 // @ 0x101954c0 forced 0,1,2,4,5,6,7,9,10,11,12,18,19,20,22,23,24,25,26,27,28,30,31,13,14,15,17,8,3,21,16/29
 umag64 *MsGetUnsignedMagic64(unsigned __int64 d)
 {
     if (d >= 3 && d <= 12)
         return &g_100016b0[d - 3];
-    tls_f630.add = 0;
+    (*(umag64 *)tlsContext.unsignedMagic64).add = 0;
     unsigned __int64 nc = 0xffffffffffffffff - (0 - d) % d;
     int p = 63;
     unsigned __int64 q1 = 0x8000000000000000 / nc;
@@ -30,18 +30,18 @@ umag64 *MsGetUnsignedMagic64(unsigned __int64 d)
         }
         if (r2 + 1 >= d - r2) {
             if (q2 >= 0x7fffffffffffffff)
-                tls_f630.add = 1;
+                (*(umag64 *)tlsContext.unsignedMagic64).add = 1;
             q2 = 2 * q2 + 1;
             r2 = 2 * r2 + 1 - d;
         } else {
             if (q2 >= 0x8000000000000000)
-                tls_f630.add = 1;
+                (*(umag64 *)tlsContext.unsignedMagic64).add = 1;
             q2 = 2 * q2;
             r2 = 2 * r2 + 1;
         }
         delta = d - 1 - r2;
     } while (p < 128 && (q1 < delta || (q1 == delta && r1 == 0)));
-    tls_f630.multiplier = q2 + 1;
-    tls_f630.shift = p - 64;
-    return &tls_f630;
+    (*(umag64 *)tlsContext.unsignedMagic64).multiplier = q2 + 1;
+    (*(umag64 *)tlsContext.unsignedMagic64).shift = p - 64;
+    return &(*(umag64 *)tlsContext.unsignedMagic64);
 }

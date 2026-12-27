@@ -1,5 +1,6 @@
 // build: ltcg /O2
 // Deletes the labels nobody refers to, and the jump-to-next tuples in front of them.
+#include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -103,8 +104,6 @@ static __forceinline bool IsCondJump(Tuple *t)
         return true;
     return op == 0x627 || op == 0x63f || op == 0x6ae || op == 0x6af;
 }
-struct TLSSTATE { char field_0[0x1073c]; int profile; char field_10740[8]; int probes; };
-__declspec(thread) TLSSTATE tls_0;
 struct LabelRef {
     int field_0;
     int field_4;
@@ -140,7 +139,7 @@ void __fastcall FgDeleteUnusedLabels(tagFUNC *func)
             Tuple::Unlink(jump);
             Tuple::Free(jump);
         }
-        if (tls_0.profile == 2 && tls_0.probes) {
+        if (tlsContext.profileMode == 2 && tlsContext.tls_10748) {
             Tuple *prev = Tuple::FindPrevInstr(t);
             if (prev && prev->kind == 0x14 && prev->opcode == 0x58f && ((ProbeMarker *)prev->reg)->code == 0xf)
                 continue;

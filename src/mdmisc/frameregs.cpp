@@ -1,4 +1,5 @@
 // Frame-register and register-argument bookkeeping.
+#include "context.h"
 
 struct RegSym {
     char pad_0[0x20];
@@ -33,12 +34,6 @@ unsigned long *__fastcall MdmRegArgInfoAlloc()
             ++count;
     return (unsigned long *)getmem(0, count * 4);
 }
-
-struct MdmTlsState {
-    char pad_0[0x113f4];
-    char *temp;                    // 0x113f4
-};
-extern __declspec(thread) MdmTlsState tls_0;
 
 void __fastcall MdmRegArgInfoClear();
 

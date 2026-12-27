@@ -1,6 +1,7 @@
 // build: ltcg /O2 /Oy /GS
 // Immediate candidates in the machine-dependent part of global allocation.
 // Local views of the shared classes: the copy constructor and the readers of the type are inline in the original here.
+#include "context.h"
 enum { KIND_REG = 1, KIND_LABEL = 0x1a };
 enum { TUPLE_IS_INSTR = 1 };
 
@@ -85,23 +86,10 @@ struct SymbolPage {
     tagSYM symbols[1];
 };
 
-struct SymbolPool {
+struct tagBESYMTAB {
     char pad_0[0x10];
     SymbolPage *pages;
 };
-
-// The thread's block, from its start.
-struct ThreadState {
-    char field_0[0xdd08];
-    int field_dd08;                         // 0xdd08
-    char field_dd0c[0x113f4 - 0xdd0c];
-    tagSYM *registers;                      // 0x113f4: the physical registers
-    char field_113f8[0x11534 - 0x113f8];
-    SymbolPool *symbols;                    // 0x11534
-    char field_11538[0x123f4 - 0x11538];
-    int field_123f4;                        // 0x123f4
-};
-__declspec(thread) ThreadState tls_0;
 
 union tagYMMVALTYPE {
     unsigned char bytes[32];
@@ -118,7 +106,7 @@ static __forceinline unsigned char KindOf(Tuple *t) { unsigned char kind = t->ki
 // @ 0x1018dac0 forced 0,1,2,3,4,5,6,7,26,27,28,29,31,32,33,34,8,9,10,11,12,13,14,15,16,17,18,19,20,90,92,39,40,21,91,41,42,43,44,30,89~,22,23,24,25,35,36,37,38/45,46,47,48,49,50,51,52,53,54,55,74,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,75,76,77,78,79,80,81,82,83,84,85,86,87,88; reg _value$1 edx
 int CmdCanEnregImmed(Tuple *instr)
 {
-    if (tls_0.field_123f4)
+    if (tlsContext.managed)
         return 0;
     if (!instr->opcode || (unsigned)instr->opcode >= 0x4f5)
         return 0;
@@ -126,7 +114,7 @@ int CmdCanEnregImmed(Tuple *instr)
     switch ((unsigned)instr->opcode) {
     case 0x003: case 0x29e:
         if (instr->dst->kind == KIND_REG &&
-            (instr->dst->reg == &tls_0.registers[22] || instr->dst->reg == &tls_0.registers[21]))
+            (instr->dst->reg == &tlsContext.registers[22] || instr->dst->reg == &tlsContext.registers[21]))
             return 0;
         break;
     case 0x032: {
@@ -291,7 +279,7 @@ unsigned long CmdIdentifyImmedCandidates(tagFUNC *func)
             block->flags |= largeBlock;
     }
 
-    for (SymbolPage *page = tls_0.symbols->pages; page; page = page->next) {
+    for (SymbolPage *page = tlsContext.symtab->pages; page; page = page->next) {
         for (tagSYM *sym = page->symbols; sym < page->end; ++sym) {
             if (sym->kind != 0x10)
                 sym->partialWrite = 0;
@@ -314,7 +302,7 @@ unsigned long CmdIdentifyImmedCandidates(tagFUNC *func)
                 if (src->kind == 7 && !(src->operandFlags & 0x80)) {
                     if (!CmdCanEnregImmed(instr))
                         continue;
-                    if (tls_0.field_dd08) {
+                    if (tlsContext.favorSpeed) {
                         if (instr->type.Size() < 4)
                             continue;
                         if (instr->opcode != 0x13b) {

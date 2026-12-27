@@ -1,5 +1,5 @@
+#include "context.h"
 struct tagMOD { char field_0[0x398]; unsigned flags; };
-extern __declspec(thread) tagMOD *tls_850;
 struct Descriptor {
     void *entry;
     char field_4[16];
@@ -24,7 +24,7 @@ int is_entrypoint_helper(tagSYMBOL *, int);
 // @ 0x101abda0 forced 0,13,14/1,2,3,4,5,6,7,8,9,10,11,12
 int ModManagedGlobalDefIsNativeOnly(tagSYMBOL *s)
 {
-    unsigned flags = tls_850->flags;
+    unsigned flags = tlsContext.module->flags;
     if (!(flags & 2) || (flags & 1) || !(s->attributes & 0x8000) ||
         (s->attributes & 0x1e0) != 0xa0)
         return 0;

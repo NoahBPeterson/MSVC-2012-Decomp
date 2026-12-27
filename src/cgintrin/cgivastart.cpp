@@ -1,5 +1,6 @@
 // Lowers va_start: stores the address behind the last named argument in the argument list variable.
 #include "expand_memory.h"
+#include "context.h"
 
 // @ 0x101ae190 forced 0,2,5,6,10,11,12,14,1/3,4,7,8,9,13
 Tuple *CgiVaStart(Tuple *instr, Tuple **args)
@@ -14,7 +15,7 @@ Tuple *CgiVaStart(Tuple *instr, Tuple **args)
             sym = last->sym;
         else
             sym = last->src->sym;
-        ThreadState *state = (ThreadState *)tls_8;
+        CContext *state = &tlsContext;
         __assume(state != 0);
         if (state->module->flags_398 & 0x78000000) {
             if (sym->storage != 5 && sym->storage != 4)

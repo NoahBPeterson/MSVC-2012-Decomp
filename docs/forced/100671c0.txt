@@ -8,8 +8,8 @@ counts ?ClobbersAll@@YI_NPAVTuple@@@Z entry=1000 fill @1=82665 @2=12359 @5=844 @
 counts ?HasSsaDef@@YI_NPAVTuple@@@Z entry=1000 fill @5=134366 @6=16736 @13=9647 @14=7089 @21=80 @22=143933 @25=10204 @26=133729
 counts ?IsFixedReg@@YI_NPAVTuple@@@Z entry=1000 fill @5=10542 @6=133471 @13=0 @14=133471 @21=0 @22=133471 @29=133391 @30=80
 counts ?IsReg@@YI_NPAVTuple@@@Z entry=1000 fill @5=17631 @6=133471 @13=0 @14=133471 @29=0 @30=133471
-counts ?IsTracked@@YIHAAUThreadState8@@I@Z entry=1000 fill @1=103965 @2=29506
-counts ?TrackedBit@@YIEAAUThreadState8@@K@Z entry=1000 fill @1=0 @2=103965
+counts ?IsTracked@@YIHAAUCContext@@I@Z entry=1000 fill @1=103965 @2=29506
+counts ?TrackedBit@@YIEAAUCContext@@K@Z entry=1000 fill @1=0 @2=103965
 counts ?HasSsaDefNumber@@YI_NPAVTuple@@@Z entry=1000 fill @5=0 @6=103965 @13=80 @14=103885 @17=0 @18=103885
 counts ?SbvNextRest@@YIKPAUtagSBVNEXTPOS@@@Z entry=1000 fill @1=6894 @2=706 @5=0 @6=706 @9=353 @10=353 @13=5624 @14=1976 @17=7600 @18=0
 prio ?CleanSsaCollectLocalInfo@@YIXPAUtagFUNC@@@Z s383 68

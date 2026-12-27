@@ -1,4 +1,5 @@
 // misc.obj: turns the flow graphs that came from ?: back into QUESTION tuples.
+#include "context.h"
 
 class Tuple;
 struct tagFUNC;
@@ -43,18 +44,16 @@ public:
 };
 
 // The compiler's module state, reached through the thread block at TLS offset 8.
-struct ModuleState {
+struct tagMOD {
     char field_0[0x398];
     unsigned field_398;        // 0x398
 };
-extern __declspec(thread) ModuleState *tls_850;
-extern __declspec(thread) char tls_8[];
 
-static __forceinline decltype(tls_850) &State_850()
+static __forceinline decltype(tlsContext.module) &State_850()
 {
-    char *state = tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return *(decltype(tls_850) *)(state + 0x848);
+    return ((decltype (tlsContext.module)&)state->module);
 }
 
 Tuple *__fastcall BuildQuestion(tagFUNC *func, Tuple *t, int flag);

@@ -1,4 +1,5 @@
 // Sets one bit of a sparse set when another bit of it is set, and gives whether it was.
+#include "context.h"
 typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
 enum tagMEMPOOL : int;
@@ -26,7 +27,6 @@ struct VectorPools {
     tagSBV *last[47];
     tagBV *vectors[47];
 };
-extern __declspec(thread) VectorPools tls_450;
 
 tagSBV *SbvAlloc(tagBV *);
 

@@ -1,4 +1,5 @@
 // Creates compiler-synthesized special symbols for the current module.
+#include "context.h"
 struct tagMOD;
 struct tagSYMBOL;
 
@@ -12,8 +13,6 @@ public:
 };
 
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
-extern __declspec(thread) tagMOD *tls_850;
-
 
 void __fastcall MdmCreateImageBase();
 void __fastcall MscCreateGlobalSecurityCookie();
@@ -23,7 +22,7 @@ void __fastcall MscCreateIsaAvailableSymbol();
 // @ 0x1019cca0 forced frame align pad
 void __fastcall CreateSpecialSymbols()
 {
-    tls_850 = ModListHead.value;
+    tlsContext.module = ModListHead.value;
     MdmCreateImageBase();
     MscCreateGlobalSecurityCookie();
     libname("_fltused", 1, 4, 0);

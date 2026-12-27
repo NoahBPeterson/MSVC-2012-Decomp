@@ -1,11 +1,11 @@
 #include "tuple.h"
+#include "context.h"
 struct tagTUPSTACK {
     tagTUPSTACK *next;
     Tuple *head, *tail;
     int flags;
     Tuple *list;
 };
-extern __declspec(thread) tagTUPSTACK *tls_108e8;
 
 // @ 0x100bdec0 forced 0,1,2,4,6,3/5
 Tuple *RdrGetEntrySymbol(tagTUPSTACK **stack)
@@ -19,8 +19,8 @@ Tuple *RdrGetEntrySymbol(tagTUPSTACK **stack)
         Tuple::FreeList(s->list);
     s->head->next = 0;
     s->tail = s->head;
-    s->next = tls_108e8;
-    tls_108e8 = s;
+    s->next = tlsContext.freeStacks;
+    tlsContext.freeStacks = s;
     unsigned leaf = (1u << entry->kind) & 0xffe;
     __assume(leaf <= 0xffe);
     if (!leaf) {

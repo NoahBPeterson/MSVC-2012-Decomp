@@ -1,5 +1,6 @@
 // build: ltcg
 // Which operands are candidates for global registers (globregs.obj).
+#include "context.h"
 struct tagFUNC;
 
 class TupleType {
@@ -62,18 +63,6 @@ struct tagFUNC {
     tagBLOCKS *blocks;                              // 0x08
 };
 
-// The thread's block of compiler state (only what this function reads).
-struct tagTHREADSTATE {
-    char pad_0[0xdcf4];
-    int field_dcf4;                                 // 0xdcf4
-    char pad_dcf8[0xdf34 - 0xdcf8];
-    char noreg[0xc];                                // 0xdf34: the dummy global register
-    void *field_df40;                               // 0xdf40: points at it
-    char pad_df44[0x123f4 - 0xdf44];
-    int field_123f4;                                // 0x123f4
-};
-__declspec(thread) tagTHREADSTATE tls_0;
-
 unsigned char __fastcall TyMdCanEnReg(TupleType type);
 extern const int g_10002820[42];
 class ValidateNoWorkerWrite;
@@ -101,7 +90,7 @@ __forceinline int TupleType::CanEnreg() const
 // @ 0x100de7e0 forced 0,24,25,1,2,4,5,8,23,6,7~,9,11,12,15,16,17,18,19,20,21,22,13,14~,26,10,3; reg t361 ebx
 void __fastcall GrgIdentifyCandidates(tagFUNC *func)
 {
-    tls_0.field_df40 = tls_0.noreg;
+    ((void *&)tlsContext.noreg[3]) = ((char *)tlsContext.noreg);
     for (Tuple *t = func->blocks->head->first; t; t = t->next) {
         if (!(t->flags & 1))
             continue;
@@ -122,10 +111,10 @@ void __fastcall GrgIdentifyCandidates(tagFUNC *func)
                 if (!(op->flags2 & 0x100)
                     && (sym->info->field_4 != 0 || (sym->kind == 3 && sym->field_18 == 0))
                     && op->type.CanEnreg()
-                    && sym->kind != 0xa && !tls_0.field_123f4 && tls_0.field_dcf4 && !FWvmSafe.value) {
+                    && sym->kind != 0xa && !tlsContext.managed && tlsContext.optimizing && !FWvmSafe.value) {
                     Tuple::SetKind(op, 1);
                     op->opcode = 0x4fb;
-                    op->field_28 = tls_0.noreg;
+                    op->field_28 = ((char *)tlsContext.noreg);
                 }
             }
             op = op->next;

@@ -2,6 +2,7 @@
 // The per-index points-at sets are cut down to what the function uses (interf.obj): equal sets are merged, the memory
 // operands with a known shape get indices of their own, and the referenced and modified sets are collected.
 #include <string.h>
+#include "context.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -112,56 +113,10 @@ struct FeSymEntry {
     unsigned pas;                               // 0x0c
 };
 
-// The thread's state, from its offset 8 on.
-struct ThreadState {
-    char field_0[0x448];
-    tagSBV *first[47];                          // 0x448
-    tagSBV *last[47];                           // 0x504
-    char field_5c0[0x290];
-    FeSymEntry *symbolMap[1024];                // 0x850
-    char field_1850[0xdcc4 - 0x1850];
-    tagFUNC *func;                              // 0xdcc4
-    char field_dcc8[0xebbc - 0xdcc8];
-    unsigned lastPas;                           // 0xebbc
-    char field_ebc0[0x28];
-    void **pasLists;                            // 0xebe8
-    tagBV **sets;                               // 0xebec
-    tagBV *referenced;                          // 0xebf0
-    tagBV *symbolPas;                           // 0xebf4
-    tagBV *memoryPas;                           // 0xebf8
-    tagBV *modeTwo;                             // 0xebfc
-    tagBV *modeOne;                             // 0xec00
-    char field_ec04[0x10];
-    ExtendedPas *extended;                      // 0xec14
-    unsigned extendedCount;                     // 0xec18
-    char field_ec1c[8];
-    unsigned names;                             // 0xec24
-    char field_ec28[0x10];
-    unsigned thirdPas;                          // 0xec38
-    int field_ec3c;
-    unsigned pasCount;                          // 0xec40
-    char field_ec44[0x1c];
-    unsigned firstTemp;                         // 0xec60
-    char field_ec64[0x30];
-    unsigned lastName;                          // 0xec94
-    char field_ec98[0x30];
-    tagBV **groups;                             // 0xecc8
-    int groupCount;                             // 0xeccc
-    char field_ecd0[0x18];
-    tagBV *keep;                                // 0xece8
-    char field_ecec[0x123ec - 0xecec];
-    int field_123ec;                            // 0x123ec
-};
-struct ThreadBlock {
-    char field_0[8];
-    ThreadState state;
-};
-__declspec(thread) ThreadBlock tls_0;
-
 // The thread's state, looked up anew: the __assume keeps this read of the thread block apart from the ones before it.
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -254,13 +209,13 @@ static __forceinline void EmptySet(tagBV *bv)
 {
     if (bv->head) {
         int pool = bv->pool;
-        if (tls_0.state.first[pool])
-            tls_0.state.last[pool]->next = bv->head;
+        if (tlsContext.firstFreeNode[pool])
+            tlsContext.lastFreeNode[pool]->next = bv->head;
         else
-            tls_0.state.first[pool] = bv->head;
+            tlsContext.firstFreeNode[pool] = bv->head;
         for (tagSBV *node = bv->head; node; node = node->next) {
             if (!node->next) {
-                tls_0.state.last[pool] = node;
+                tlsContext.lastFreeNode[pool] = node;
                 break;
             }
         }
@@ -271,7 +226,7 @@ static __forceinline void EmptySet(tagBV *bv)
 // The hash table from front end symbols to the back end's
 static __forceinline FeSymEntry *FindEntry(tagSYMBOL *symbol)
 {
-    FeSymEntry *entry = tls_0.state.symbolMap[symbol->number & 0x3ff];
+    FeSymEntry *entry = ((FeSymEntry **)tlsContext.symbolMap)[symbol->number & 0x3ff];
     while (entry && entry->symbol != symbol)
         entry = entry->next;
     return entry;
@@ -371,12 +326,12 @@ void MapPointsAtSets(Tuple *t, unsigned count, unsigned firstIndirect)
             Tuple *src = instr->src;
             if (src->kind == 2 && !src->sym->definition &&
                 !IsShared(src->sym) &&
-                !State()->field_123ec && src->sym->root->symbol)
+                !State()->managed && src->sym->root->symbol)
                 MarkAddrTaken(src->sym);
             break;
         }
         }
-        if (!overflow && entryCount >= 0x17b8 - State()->pasCount)
+        if (!overflow && entryCount >= 0x17b8 - State()->tls_ec48)
             overflow = 1;
 
         for (unsigned side = 0; side < 2; side++) {
@@ -389,7 +344,7 @@ void MapPointsAtSets(Tuple *t, unsigned count, unsigned firstIndirect)
                     continue;
                 unsigned pas = leaf->pas;
                 if (pas < firstIndirect) {
-                    if (pas < State()->firstTemp)
+                    if (pas < State()->tls_ec68)
                         continue;
                     if (!KindIn<2>(leaf->base, 6) || !DefinitionByte(leaf->base->sym))
                         continue;
@@ -488,7 +443,7 @@ void MapPointsAtSets(Tuple *t, unsigned count, unsigned firstIndirect)
     unsigned added = 0;
     unsigned *remap = (unsigned *)getmem(8, count * 4);
     for (unsigned i = 7; i < count; ++i) {
-        if (!tls_0.state.sets[i] || i == tls_0.state.thirdPas)
+        if (!tlsContext.pasSets[i] || i == tlsContext.volatileSet)
             continue;
         PasSymEntry *renamed = symbols[i];
         if (renamed) {
@@ -499,27 +454,27 @@ void MapPointsAtSets(Tuple *t, unsigned count, unsigned firstIndirect)
                 symbols[i] = 0;
             }
         }
-        if (i < firstIndirect && i >= tls_0.state.firstTemp)
+        if (i < firstIndirect && i >= tlsContext.tls_ec68)
             continue;
 
-        tagBV *set = tls_0.state.sets[i];
-        int inOne = TestBit<1>(tls_0.state.modeOne, i);
-        int inTwo = TestBit<2>(tls_0.state.modeTwo, i);
+        tagBV *set = tlsContext.pasSets[i];
+        int inOne = TestBit<1>(tlsContext.modeOne, i);
+        int inTwo = TestBit<2>(tlsContext.modeTwo, i);
         bool merged = false;
         for (SetNode *node = nodes; node; node = node->next) {
-            if (inOne == TestBit<3>(tls_0.state.modeOne, node->pas) && inTwo == TestBit<4>(tls_0.state.modeTwo, node->pas) &&
-                !TestBit<5>(tls_0.state.keep, node->pas) && SameSet(set, node->set) && !node->field_c) {
-                if (TestBit<6>(tls_0.state.keep, i))
+            if (inOne == TestBit<3>(tlsContext.modeOne, node->pas) && inTwo == TestBit<4>(tlsContext.modeTwo, node->pas) &&
+                !TestBit<5>(tlsContext.tls_ecf0, node->pas) && SameSet(set, node->set) && !node->field_c) {
+                if (TestBit<6>(tlsContext.tls_ecf0, i))
                     break;
                 merged = true;
-                if (node->pas != tls_0.state.thirdPas) {
+                if (node->pas != tlsContext.volatileSet) {
                     remap[i] = node->pas;
                     unsigned pas = node->pas;
-                    for (int k = 0; k < tls_0.state.groupCount; ++k)
-                        if (TestBit<7>(tls_0.state.groups[k], i))
-                            SbvSetBit(State()->groups[k], pas);
-                    tls_0.state.pasLists[i] = 0;
-                    tls_0.state.sets[i] = 0;
+                    for (int k = 0; k < tlsContext.paramCount; ++k)
+                        if (TestBit<7>(tlsContext.paramPas[k], i))
+                            SbvSetBit(State()->paramPas[k], pas);
+                    ((void **&)tlsContext.pasLists)[i] = 0;
+                    tlsContext.pasSets[i] = 0;
                 }
                 break;
             }
@@ -536,26 +491,26 @@ void MapPointsAtSets(Tuple *t, unsigned count, unsigned firstIndirect)
     SbvFree(modified);
 
     // Describe the new indices.
-    tls_0.state.lastPas = tls_0.state.pasCount - 1 + added;
+    tlsContext.tls_ebc4 = tlsContext.tls_ec48 - 1 + added;
     unsigned names;
     if (added) {
-        tls_0.state.extendedCount = (added >> 2) + added;
-        tls_0.state.extended = (ExtendedPas *)getmem(0, State()->extendedCount * sizeof(ExtendedPas));
-        names = tls_0.state.names;
+        tlsContext.fieldsCapacity = (added >> 2) + added;
+        ((ExtendedPas *&)tlsContext.pasMap) = (ExtendedPas *)getmem(0, State()->fieldsCapacity * sizeof(ExtendedPas));
+        names = tlsContext.firstIndirect;
         unsigned n = 0;
-        for (unsigned k = tls_0.state.firstTemp; k < count; ++k) {
+        for (unsigned k = tlsContext.tls_ec68; k < count; ++k) {
             if (symbols[k]) {
                 ++names;
                 PasSymEntry *place = symbols[k];
                 unsigned last = 0;
                 do {
                     if (!remap[k])
-                        tls_0.state.extended[n].pas = k;
+                        ((ExtendedPas *&)tlsContext.pasMap)[n].pas = k;
                     else
-                        tls_0.state.extended[n].pas = remap[k];
-                    tls_0.state.extended[n].name = place->value + names;
-                    tls_0.state.extended[n].offset = place->offset;
-                    tls_0.state.extended[n].size = place->size;
+                        ((ExtendedPas *&)tlsContext.pasMap)[n].pas = remap[k];
+                    ((ExtendedPas *&)tlsContext.pasMap)[n].name = place->value + names;
+                    ((ExtendedPas *&)tlsContext.pasMap)[n].offset = place->offset;
+                    ((ExtendedPas *&)tlsContext.pasMap)[n].size = place->size;
                     ++n;
                     if (place->value > last)
                         last = place->value;
@@ -565,18 +520,18 @@ void MapPointsAtSets(Tuple *t, unsigned count, unsigned firstIndirect)
             }
         }
     } else {
-        tls_0.state.extendedCount = 10;
-        tls_0.state.extended = (ExtendedPas *)getmem(0, State()->extendedCount * sizeof(ExtendedPas));
-        names = tls_0.state.names;
+        tlsContext.fieldsCapacity = 10;
+        ((ExtendedPas *&)tlsContext.pasMap) = (ExtendedPas *)getmem(0, State()->fieldsCapacity * sizeof(ExtendedPas));
+        names = tlsContext.firstIndirect;
     }
-    tls_0.state.lastName = names;
+    tlsContext.lastValue = names;
 
     tagBV *defined = BvAllocPbv(SymPool);
     defined->pool = SymPool;
-    SbvSetBit(tls_0.state.memoryPas, SSGetPASIndex(g_103e7a94.value));
-    SbvSetBit(tls_0.state.memoryPas, SSGetPASIndex(g_103e7a98.value));
-    SbvSetBit(tls_0.state.symbolPas, SSGetPASIndex(g_103e7a94.value));
-    SbvSetBit(tls_0.state.symbolPas, SSGetPASIndex(g_103e7a98.value));
+    SbvSetBit(tlsContext.activeSymSets, SSGetPASIndex(g_103e7a94.value));
+    SbvSetBit(tlsContext.activeSymSets, SSGetPASIndex(g_103e7a98.value));
+    SbvSetBit(tlsContext.tls_ebfc, SSGetPASIndex(g_103e7a94.value));
+    SbvSetBit(tlsContext.tls_ebfc, SSGetPASIndex(g_103e7a98.value));
     SbvSetBit(defined, SSGetPASIndex(g_103e7a94.value));
     SbvSetBit(defined, SSGetPASIndex(g_103e7a98.value));
     tagBV *values = BvAllocPbv(SetPool);
@@ -600,18 +555,18 @@ void MapPointsAtSets(Tuple *t, unsigned count, unsigned firstIndirect)
                 if (KindIn<1>(operand, 0xe)) {
                     tagSYM *root = operand->sym->root;
                     if (root->kind == 7 || root->kind == 8 || (root->flags & 2))
-                        SetBit<1>(tls_0.state.symbolPas, PasIndexOf(root->symbol));
+                        SetBit<1>(tlsContext.tls_ebfc, PasIndexOf(root->symbol));
                     if (root->symbol && (root->symbol->flags & 0x80) && (root->flags_b & 0x80)) {
                         tagSBVNEXTPOS pos;
                         SbvCopy(values, ItfGetInitValues(root->symbol));
                         SbvMinus(values, seen);
                         SbvOr(seen, values);
                         for (int id = SbvNextEx(values, &pos); id != -1; id = SbvNextEx(0, &pos)) {
-                            tagSYMBOL *symbol = SsrInitSymLookup(tls_0.state.func, root->symbol, id);
+                            tagSYMBOL *symbol = SsrInitSymLookup(tlsContext.func, root->symbol, id);
                             if (SSGetBESym(symbol)) {
                                 unsigned index = SSGetPASIndex(symbol);
                                 if (index)
-                                    SbvSetBit(tls_0.state.symbolPas, index);
+                                    SbvSetBit(tlsContext.tls_ebfc, index);
                             }
                         }
                     }
@@ -626,12 +581,12 @@ void MapPointsAtSets(Tuple *t, unsigned count, unsigned firstIndirect)
                         operand->pas = remap[operand->pas];
                     unsigned index = operand->pas;
                     operand->entry = 0;
-                    if (index >= tls_0.state.pasCount) {
-                        unsigned real = tls_0.state.extended[index - State()->pasCount].pas;
-                        tagSBV *node = SbvGetOrAddNode(tls_0.state.memoryPas, real);
+                    if (index >= tlsContext.tls_ec48) {
+                        unsigned real = ((ExtendedPas *&)tlsContext.pasMap)[index - State()->tls_ec48].pas;
+                        tagSBV *node = SbvGetOrAddNode(tlsContext.activeSymSets, real);
                         node->bits |= BIT_masks[real & 63];
                     }
-                    SetBit<2>(tls_0.state.memoryPas, index);
+                    SetBit<2>(tlsContext.activeSymSets, index);
                 } else if (operand->kind == 0xb) {
                     unsigned index = operand->pasNumber;
                     if (remap[index]) {
@@ -645,14 +600,14 @@ void MapPointsAtSets(Tuple *t, unsigned count, unsigned firstIndirect)
                         remove(t, operand);
                     } else {
                         SetBit<3>(defined, index);
-                        SetBit<4>(tls_0.state.memoryPas, index);
+                        SetBit<4>(tlsContext.activeSymSets, index);
                     }
                 }
             }
         }
     }
-    SbvOr(tls_0.state.referenced, tls_0.state.symbolPas);
-    SbvOr(tls_0.state.referenced, tls_0.state.memoryPas);
+    SbvOr(tlsContext.symSets, tlsContext.tls_ebfc);
+    SbvOr(tlsContext.symSets, tlsContext.activeSymSets);
     SbvFree(values);
     SbvFree(seen);
 }

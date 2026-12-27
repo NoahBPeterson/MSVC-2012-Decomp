@@ -1,6 +1,7 @@
 // The old (2005/2008) register allocator, kept in this DLL but unused by the 2012 allocator.
 #pragma once
 #include "tuple.h"
+#include "context.h"
 
 // A symbol: what the allocator assigns a register to. Its type is held in the low 12 bits of field_10,
 // and field_20 is the register number (below 0x160).
@@ -73,7 +74,5 @@ struct REGSTATE {
     void *sbv[0x15f];            // 0x10e78
     REGTEMP *temp;               // 0x113f4, an array of 0x160 slots of 0x64 bytes each
 };
-
-extern __declspec(thread) REGSTATE tls_0;   // the thread's block, whose first member is at offset 0
 
 void __fastcall RegAllocate(unsigned long reg);

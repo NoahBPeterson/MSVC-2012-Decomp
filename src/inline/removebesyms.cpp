@@ -1,6 +1,7 @@
 // build: ltcg
 // Freeing the instructions of an inlinee together with the symbols that only it uses.
 #include "inl_b226.h"
+#include "context.h"
 
 struct tagENTRY {
     char field_0[0x1c];
@@ -15,22 +16,13 @@ struct CondVar {
     CondVar *next;
     tagSYM *sym;
 };
-struct TLSSTATE {                                       // from 0x20 on, where the link puts it
-    char field_20[0xdb4c - 0x20];
-    CondVar *condVars;                                  // 0xdb4c
-    char field_db50[0xdccc - 0xdb50];
-    tagFUNC *func;                                      // 0xdccc  the function whose tuples are freed
-    char field_dcd0[0x1073c - 0xdcd0];
-    int pogo;                                           // 0x1073c
-};
-extern __declspec(thread) TLSSTATE tls_20;
 
 void SymFree(tagSYM *sym);
 
 // The body for the link, which sees from it that the search leaves ecx (the symbol) alone.
 __declspec(noinline) int SymIsEHCondVar(tagSYM *sym)
 {
-    for (CondVar *item = tls_20.condVars; item; item = item->next)
+    for (CondVar *item = ((CondVar *&)tlsContext.ehFlags); item; item = item->next)
         if (item->sym == sym)
             return 1;
     return 0;
@@ -80,12 +72,12 @@ void RemoveBESyms(tagFUNC *func, int depth)
             }
         }
         if (t->kind != KIND_LABEL) {
-            tagFUNC *save = tls_20.func;
-            if (tls_20.pogo == 2 && (t->flags & TUPLE_IS_INSTR))
+            tagFUNC *save = tlsContext.func;
+            if (tlsContext.profileMode == 2 && (t->flags & TUPLE_IS_INSTR))
                 t->call = 0;
-            tls_20.func = func;
+            tlsContext.func = func;
             Tuple::Free(t);
-            tls_20.func = save;
+            tlsContext.func = save;
         }
     }
 }

@@ -3,6 +3,7 @@
 // profile's call graph: the call and its argument set-up, constant arguments that decide compares in the
 // callee, code and data addresses passed, a result compared with a constant, and pure callees already inlined.
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(sym)
 CHECKED_READ(stores)
@@ -131,26 +132,9 @@ struct PureFunctionNode {
     tagSYMBOL *sym;
 };
 
-// The compiler's per-thread state, as far as it is read here: everything after its first two words is one object.
-struct CompilerState {
-    char field_0[0xdcc4];
-    tagFUNC *func;                  // 0xdccc of the thread's block: the function being compiled
-    char field_dcc8[0xe64];
-    int argBytes;                   // 0xeb34: the current inline constants' +0x50
-    int stackAddrArgBytes;          // 0xeb38: +0x54
-    char field_eb34[0x20];
-    int field_eb54;                 // 0xeb5c: +0x78
-    char field_eb58[0x44];
-    PureFunctionNode *pureInlined;  // 0xeba4: pure functions inlined into it so far
-};
-struct ThreadState {
-    char field_0[8];
-    CompilerState compiler;         // 0x8
-};
-__declspec(thread) ThreadState tls_0;
-static __forceinline CompilerState *State()
+static __forceinline CContext *State()
 {
-    CompilerState *state = &tls_0.compiler;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -239,11 +223,11 @@ tagINLSAVINGS *__fastcall InlBenefit(tagCALLGRAPHNODE *node, Tuple *call, tagFUN
         }
         if (nargs > 4) {
             if (IsConst(value) || IsAddr(value))
-                sav->callBytes += State()->stackAddrArgBytes;
+                sav->callBytes += State()->tls_eb38;
             else
-                sav->callBytes += State()->argBytes;
+                sav->callBytes += State()->tls_eb34;
         } else if (nargs % 2) {
-            sav->callBytes += State()->argBytes;
+            sav->callBytes += State()->tls_eb34;
         }
         if (value->kind == 7) {
             consts[param + 1] = value;
@@ -254,7 +238,7 @@ tagINLSAVINGS *__fastcall InlBenefit(tagCALLGRAPHNODE *node, Tuple *call, tagFUN
         nargs++;
         param++;
     }
-    if (tls_0.compiler.func->symbol->flags_8d & 8) {
+    if (tlsContext.func->symbol->flags_8d & 8) {
         unsigned short stores = Read_stores(node);
         sav->callBytes += stores ? (unsigned short)(stores * size / 0xfffe) : 0;
     }
@@ -270,14 +254,14 @@ tagINLSAVINGS *__fastcall InlBenefit(tagCALLGRAPHNODE *node, Tuple *call, tagFUN
                 if (other == leaf)
                     other = other->next;
                 if ((1u << other->kind) & 0x180)  // a constant; the original has a plain test here
-                    sav->foldBytes += tls_0.compiler.field_eb54;
+                    sav->foldBytes += tlsContext.tls_eb5c;
             }
         }
     }
     for (tagCALLGRAPHEDGE *e = node->callees; e; e = e->next) {
         tagSYMBOL *s = e->target->sym;
         if (!Tuple::QueryCallSsrSideEffect(s) && (s->flags_8d & 1)) {
-            for (PureFunctionNode *p = tls_0.compiler.pureInlined; p; p = p->next) {
+            for (PureFunctionNode *p = ((PureFunctionNode *&)tlsContext.tls_eba4); p; p = p->next) {
                 if (Read_sym(p) == s) {
                     sav->callsInlinedPure = 1;
                     return sav;

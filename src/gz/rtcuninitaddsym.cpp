@@ -1,4 +1,5 @@
 // Records a symbol in the RTC uninitialized-variable check list.
+#include "context.h"
 struct tagSYM {
     char pad_00[0x20];
     unsigned int size;     // 0x20
@@ -12,18 +13,14 @@ struct RtcUninitNode {
 
 char *__fastcall getmem(unsigned int pool, unsigned int size);
 
-extern __declspec(thread) RtcUninitNode *tls_e0b4;
-extern __declspec(thread) unsigned int tls_e0b8;
-extern __declspec(thread) unsigned int tls_e0bc;
-
 // @ 0x100faa60 forced shrinkwrap off
 void __fastcall RtcUninitAddSym(tagSYM *sym)
 {
     RtcUninitNode *node = (RtcUninitNode *)getmem(0, 0xc);
     node->sym = sym;
-    node->next = tls_e0b4;
-    node->id = tls_e0b8++;
-    tls_e0b4 = node;
-    if (tls_e0bc < sym->size)
-        tls_e0bc = sym->size;
+    node->next = tlsContext.tls_e0b4;
+    node->id = tlsContext.tls_e0b8++;
+    tlsContext.tls_e0b4 = node;
+    if (tlsContext.tls_e0bc < sym->size)
+        tlsContext.tls_e0bc = sym->size;
 }

@@ -1,4 +1,5 @@
 // build: /O2 /Oy-
+#include "context.h"
 typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
 extern const BitWord BIT_clear_masks[];
@@ -70,32 +71,11 @@ struct tagSYM {
     int position;
 };
 
-struct ThreadState {
-    char field_0[0x448];
-    tagSBV *first[47];
-    tagSBV *last[47];
-    tagBV *vectors[47];
-};
-
-struct ThreadBlock {
-    char field_0[8];
-    ThreadState state;
-    char field_684[0xdcb0 - 8 - sizeof(ThreadState)];
-    int absoluteLine;
-    char field_dcb4[8];
-    int line;
-    char field_dcc0[0xdf34 - 0xdcc0];
-    tagSYM noreg;
-    char field_df80[0xdf9c - 0xdf34 - sizeof(tagSYM)];
-    tagSYM **candidates;
-};
-extern __declspec(thread) ThreadBlock tls_0;
-
 static __forceinline void setLine(tagFUNC *func, Tuple *instr)
 {
-    tls_0.line = instr->line;
+    tlsContext.line = instr->line;
     if (instr->line)
-        tls_0.absoluteLine = instr->line + func->lineBase;
+        tlsContext.sourceLine = instr->line + func->lineBase;
 }
 
 enum tagMEMPOOL { RegisterPool = 9 };
@@ -258,7 +238,7 @@ void Enterloads(tagFUNC *func)
             }
 
             for (Tuple *src = t->src; src; src = src->next) {
-                if (src->kind != KIND_REG || src->reg != &tls_0.noreg)
+                if (src->kind != KIND_REG || src->reg != &(*(tagSYM *)tlsContext.noreg))
                     continue;
                 tagSYM *read = src->sym;
                 if (read->parent)
@@ -276,7 +256,7 @@ void Enterloads(tagFUNC *func)
                 }
                 SbvClrBit(pending, read->regInfo->id);
                 SbvSetBit(available, read->regInfo->id);
-                Tuple *enter = CmdInsertEnter(read, &tls_0.noreg, t);
+                Tuple *enter = CmdInsertEnter(read, &(*(tagSYM *)tlsContext.noreg), t);
                 ExtractSubreg(enter, available, pending);
                 read->regInfo->firstUse = enter;
             }
@@ -287,7 +267,7 @@ void Enterloads(tagFUNC *func)
                 unsigned index = 0;
                 switch (dst->kind) {
                 case KIND_REG: {
-                    if (dst->reg != &tls_0.noreg)
+                    if (dst->reg != &(*(tagSYM *)tlsContext.noreg))
                         continue;
                     written = dst->sym;
                     if (written->parent)
@@ -337,7 +317,7 @@ void Enterloads(tagFUNC *func)
         SbvMinus(pending, block->liveOut);
         if (pending->head) {
             for (unsigned long i = SbvNext(pending); i != ~0UL; i = SbvNext(0))
-                UndoRegCandidate(func, tls_0.candidates[i], 0);
+                UndoRegCandidate(func, tlsContext.tls_df9c[i], 0);
             SbvFreeList(pending);
             t = t->prev;
             while (!(t->flags & TUPLE_IS_INSTR) && t->kind != KIND_BLOCK)

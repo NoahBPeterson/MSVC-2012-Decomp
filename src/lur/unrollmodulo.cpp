@@ -5,6 +5,7 @@
 // The whole-program link knows that LurGuardAndPeel and LurGenUpperCheck do not keep the addresses they get, so `guard` and
 // `last` are read once and share their stack slots with later values, and that LurRenameResetReductionRenaming leaves edx
 // alone. Bodies for the three stand here for that.
+#include "context.h"
 
 struct tagFUNC;
 struct tagBLOCK;
@@ -119,23 +120,11 @@ __declspec(noinline) Tuple *LurGenUpperCheck(Tuple **where, Tuple *limit, __int6
     return check->dst;
 }
 
-// In this file's own link the thread state starts at +0x110.
-struct ThreadState {
-    char field_110[0xec48 - 0x110];
-    unsigned firstPas;              // 0xec48  (the pas number the map table starts at)
-    char field_ec4c[0xf058 - 0xec4c];
-    int renamedCount;               // 0xf058
-    int renamed[0x20];              // 0xf05c
-    char field_f0dc[0x1073c - 0xf0dc];
-    int profileMode;                // 0x1073c
-};
-extern __declspec(thread) ThreadState tls_110;
-
 // As in renaming.cpp.
 __declspec(noinline) void LurRenameResetReductionRenaming()
 {
-    tls_110.renamedCount = 0;
-    int *dst = tls_110.renamed;
+    tlsContext.renamedCount = 0;
+    int *dst = tlsContext.tls_f05c;
     for (int i = 0; i < 0x20; ++i)
         dst[i] = 0;
 }
@@ -195,7 +184,7 @@ void LurUnrollModuloDoLoop(tagFUNC *func, tagLOOP *loop, int amount, int reducti
                                     compare, Tuple::InsertAfter, compare);
     back->set_isGcPtrRef(branch->flags >> 7);
     SetLine(back, compare->line);
-    if (tls_110.profileMode == 2)
+    if (tlsContext.profileMode == 2)
         PogoLurGuardAndPeel(loop, 0, top);
 
     // The old loop's memory operands get values of their own.
@@ -213,7 +202,7 @@ void LurUnrollModuloDoLoop(tagFUNC *func, tagLOOP *loop, int amount, int reducti
         }
         int lists = 0;
         for (Tuple *leaf = t->src; leaf || (!lists++ && (leaf = t->dst)); leaf = leaf->next) {
-            if (leaf->kind == KIND_MEMORY && leaf->pas >= tls_110.firstPas) {
+            if (leaf->kind == KIND_MEMORY && leaf->pas >= tlsContext.tls_ec48) {
                 unsigned value = ItfGetValueNum(leaf->pas);
                 int i;
                 for (i = 0; i < count; ++i)
@@ -233,7 +222,7 @@ void LurUnrollModuloDoLoop(tagFUNC *func, tagLOOP *loop, int amount, int reducti
 
     if (amount == 2) {
         // The old loop has one iteration at most: no loop.
-        if (tls_110.profileMode)
+        if (tlsContext.profileMode)
             PogoTupCondToUncondBranch(branch, 0);
         FgRemoveBranch(branch);
         if (!restTop->src)

@@ -1,4 +1,4 @@
-extern __declspec(thread) int tls_1073c;
+#include "context.h"
 
 struct RegInfo {
     char pad[0x20];
@@ -42,7 +42,7 @@ static __forceinline bool HasSize(Tuple *t, unsigned short size)
 // @ 0x1019a0e0 forced 0,1,3,4,5,6,7,8,9,13,14,10,11,12,2~
 int PpSsaTrySignExtendA(Tuple *t, Tuple **out)
 {
-    if (tls_1073c == 1)
+    if (tlsContext.profileMode == 1)
         return 0;
     if (!HasSize(t, 8) && !HasSize(t, 4))
         return 0;

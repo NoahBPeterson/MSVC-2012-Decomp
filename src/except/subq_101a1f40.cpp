@@ -2,6 +2,7 @@
 // scope stack for the EH instructions and stamp every label with its try level, then publish the try
 // list and release the tuple pool.
 #include "tuple.h"
+#include "context.h"
 
 struct tagFUNC;
 enum tagMEMPOOL;
@@ -53,25 +54,6 @@ struct ScopeEntry {
     ScopeEntry *next;           // 0x04
 };
 
-// The thread block (per-thread compiler state).
-struct ThreadBlock {
-    char field_0[0xdbec];
-    ScopeEntry *scopes;         // 0xdbec the open scopes
-    ScopeEntry *freeScopes;     // 0xdbf0
-    tagSEHINFO *tries;          // 0xdbf4 every try of the function
-    char field_dbf8[0x123f4 - 0xdbf8];
-    int wvmCodegen;             // 0x123f4
-};
-
-// The same block seen from offset 8.
-struct Tls8 {
-    char field_0[0xdd40];
-    int level;                  // 0xdd40, the 0xdd48 of the block
-};
-
-extern __declspec(thread) ThreadBlock tls_0;
-extern __declspec(thread) Tls8 tls_8;
-
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 void freemem(tagMEMPOOL pool);
@@ -86,17 +68,17 @@ static __forceinline void PopScope()
 {
     ScopeEntry *next;
     {
-        ScopeEntry *entry = tls_0.scopes;
+        ScopeEntry *entry = tlsContext.scopes;
         next = entry->next;
         __assume(next != entry);
     }
     {
-        ScopeEntry *entry = tls_0.scopes;
+        ScopeEntry *entry = tlsContext.scopes;
         __assume(entry != 0);
-        entry->next = tls_0.freeScopes;
+        entry->next = tlsContext.freeScopes;
     }
-    tls_0.freeScopes = tls_0.scopes;
-    tls_0.scopes = next;
+    tlsContext.freeScopes = tlsContext.scopes;
+    tlsContext.scopes = next;
 }
 
 // @ 0x101a1f40 forced 0,1,2,3,4,5,6,7,8,9,10,11,15,29,25,26,27,21,22,30,31,23,28,32,12/20,13,16,18,19,24,17,14; shrinkwrap off; speed off; cse L11#5 off; counts entry=1000 bi@49.0=0:0:0 bi@81.0=0:0:0 fill v@1=2:300,3:500,4:100,6:100 v@2=2:100,3:50,4:100,6:50; reg t390 ebx
@@ -130,7 +112,7 @@ void postprocess_SEH(tagFUNC *func)
             if (info) {
                 level = info->level;
             } else {
-                Tls8 *state = &tls_8;
+                CContext *state = &tlsContext;
                 __assume(state != 0);
                 level = state->level;
             }
@@ -139,21 +121,21 @@ void postprocess_SEH(tagFUNC *func)
         }
         }
     }
-    if (tls_0.wvmCodegen)
+    if (tlsContext.managed)
         WvmPostProcessSEH(func);
     // A return out of a __finally also branches to the handlers around it.
     for (Tuple *t = Tuple::FindNextOpcode(func->graph->first->marker, 0x54a); t; t = Tuple::FindNextOpcode(t, 0x54a)) {
         tagSEHINFO *info = *(tagSEHINFO **)&Tuple::FindNextInstr(t)->field_3c;
         if (info->flags & 1) {
-            for (info = find_ti(tls_0.tries, info->parent); info; info = find_ti(tls_0.tries, info->parent)) {
+            for (info = find_ti(tlsContext.tries, info->parent); info; info = find_ti(tlsContext.tries, info->parent)) {
                 Tuple::MakeBranch(0x54d, 0, info->label->label, 0, 0, Tuple::InsertBefore, t);
                 if (info->handler == 2)
                     break;
             }
         }
     }
-    func->tries = tls_0.tries;
-    for (tagSEHINFO *info = tls_0.tries; info; info = info->next)
+    func->tries = tlsContext.tries;
+    for (tagSEHINFO *info = tlsContext.tries; info; info = info->next)
         info->filterDefs = 0;
     freemem((tagMEMPOOL)8);
 }

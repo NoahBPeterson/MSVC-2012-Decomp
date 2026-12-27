@@ -1,17 +1,9 @@
 // build: ltcg /Ob1
 // Top-down alignment information of memory references (wpatd.obj): what one instruction says about its result.
 #include "alignment.h"
+#include "context.h"
 extern const unsigned long RegAttrib[];
-// The thread's state, from the offset where this file's own link puts it (docs/codegen.md, *Thread-local state*).
-struct ThreadState {
-    char field_50[0x850 - 0x50];
-    tagMOD *module;                                     // 0x850
-    char field_854[0x11564 - 0x854];
-    unsigned char *alignments;                          // 0x11564: by SSA number, one plus the base-two logarithm
-    char field_11568[0x123f4 - 0x11568];
-    int field_123f4;
-};
-extern __declspec(thread) ThreadState tls_50;
+
 int WpaTDLeafIsSymWithMemRefAlignInfo(Tuple *, __int64 *);
 int WpaTDLeafIsConstWithMemRefAlignInfo(Tuple *, __int64 *);
 int WpaTDLeafHasMemRefAlignInfoExtended(Tuple *, __int64 *);
@@ -31,7 +23,7 @@ static __forceinline unsigned SsaNumber(Tuple *t)
 }
 static __forceinline bool SkipAlignment()
 {
-    return tls_50.field_123f4 && (tls_50.module->flags & 1);
+    return tlsContext.managed && (tlsContext.module->flags & 1);
 }
 // The body of WpaTDLeafHasMemRefAlignInfoExtended, which the original inlines at some of its calls only.
 static __forceinline int LeafAlignment(Tuple *leaf, __int64 *alignment)
@@ -105,10 +97,10 @@ int WpaTDCollectMemRefAlignInfoInstr(Tuple *t)
                 Tuple *arg = t->src;
                 if (!arg->ud_link)
                     break;
-                value = tls_50.alignments[SsaNumber(arg->ud_link)];
+                value = tlsContext.tls_11564[SsaNumber(arg->ud_link)];
                 for (arg = arg->next; arg && (((unsigned *)&value)[0] || ((unsigned *)&value)[1]); arg = arg->next) {
                     if (arg->ud_link) {
-                        __int64 other = tls_50.alignments[SsaNumber(arg->ud_link)];
+                        __int64 other = tlsContext.tls_11564[SsaNumber(arg->ud_link)];
                         if (other < value)
                             value = other;
                     } else
@@ -146,8 +138,8 @@ int WpaTDCollectMemRefAlignInfoInstr(Tuple *t)
             }
             }
             __int64 capped = MaxAlignment() < value ? MaxAlignment() : value;
-            if (tls_50.alignments[id] != (unsigned char)capped) {
-                tls_50.alignments[id] = (unsigned char)capped;
+            if (tlsContext.tls_11564[id] != (unsigned char)capped) {
+                tlsContext.tls_11564[id] = (unsigned char)capped;
                 changed = 1;
             }
         }
@@ -158,7 +150,7 @@ int WpaTDCollectMemRefAlignInfoInstr(Tuple *t)
             if (IsTracked(other)) {
                 unsigned id = SsaNumber(other);
                 if (id)
-                    tls_50.alignments[id] = 0;
+                    tlsContext.tls_11564[id] = 0;
             }
         }
     }

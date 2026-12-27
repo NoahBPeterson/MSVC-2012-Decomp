@@ -1,6 +1,7 @@
 // build: ltcg
 // inline.obj: whether a call of the call graph is worth inlining. Built at link time: the original knows that
 // InlBenefit and InlBadCandidate do not read the function they are given.
+#include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 #pragma pack(push, 1)
@@ -13,71 +14,6 @@ template<class T, class V> class AccessControlled { public: T value; };
 
 extern AccessControlled<int, ValidateNoWorkerWrite> OptRef;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
-
-// The compiler's thread state: only what this file reads, named by its offset.
-struct ThreadState {
-    char pad_0[0x850];
-    void *field_850;               // 0x850
-    char pad_854[0xd45c];
-    int field_dcb0;                // 0xdcb0
-    char pad_dcb4[0x8];
-    int field_dcbc;                // 0xdcbc
-    char pad_dcc0[0xc];
-    void *field_dccc;               // 0xdccc
-    char pad_dcd0[0x38];
-    int field_dd08;                // 0xdd08
-    char pad_dd0c[0xdd4];
-    int field_eae0;                // 0xeae0
-    int field_eae4;                // 0xeae4
-    int field_eae8;                // 0xeae8
-    int field_eaec;                // 0xeaec
-    int field_eaf0;                // 0xeaf0
-    int field_eaf4;                // 0xeaf4
-    int field_eaf8;                // 0xeaf8
-    int field_eafc;                // 0xeafc
-    int field_eb00;                // 0xeb00
-    int field_eb04;                // 0xeb04
-    int field_eb08;                // 0xeb08
-    int field_eb0c;                // 0xeb0c
-    int field_eb10;                // 0xeb10
-    int field_eb14;                // 0xeb14
-    int field_eb18;                // 0xeb18
-    int field_eb1c;                // 0xeb1c
-    int field_eb20;                // 0xeb20
-    int field_eb24;                // 0xeb24
-    int field_eb28;                // 0xeb28
-    int field_eb2c;                // 0xeb2c
-    int field_eb30;                // 0xeb30
-    char pad_eb34[0x8];
-    int field_eb3c;                // 0xeb3c
-    char pad_eb40[0x4];
-    int field_eb44;                // 0xeb44
-    int field_eb48;                // 0xeb48
-    int field_eb4c;                // 0xeb4c
-    int field_eb50;                // 0xeb50
-    char pad_eb54[0xc];
-    int field_eb60;                // 0xeb60
-    int field_eb64;                // 0xeb64
-    char pad_eb68[0x8];
-    int field_eb70;                // 0xeb70
-    int field_eb74;                // 0xeb74
-    int field_eb78;                // 0xeb78
-    int field_eb7c;                // 0xeb7c
-    int field_eb80;                // 0xeb80
-    int field_eb84;                // 0xeb84
-    int field_eb88;                // 0xeb88
-    int field_eb8c;                // 0xeb8c
-    int field_eb90;                // 0xeb90
-    int field_eb94;                // 0xeb94
-    int field_eb98;                // 0xeb98
-    char pad_eb9c[0x1ba0];
-    int field_1073c;                // 0x1073c
-    char pad_10740[0xcb4];
-    unsigned char *field_113f4;     // 0x113f4
-    char pad_113f8[0xffc];
-    int field_123f4;                // 0x123f4
-};
-__declspec(thread) ThreadState tls_0;
 
 struct Options {
     char pad_0[0x398];
@@ -265,9 +201,9 @@ int InlCallGraphDecision(tagCALLGRAPHNODE *node, tagCANDIDATES *cand, tagFUNC *f
     int size = InlExtractFuncSize(node);
     int cost;
     unsigned inlinees;
-    if (size > tls_0.field_eae4 && (inlinees = node->inlinees, tls_0.field_eae0 + inlinees > 9000)) {
+    if (size > tlsContext.tls_eae4 && (inlinees = node->inlinees, tlsContext.instrCount + inlinees > 9000)) {
         _ReadWriteBarrier();
-        cost = size / 2 * (tls_0.field_eae0 + inlinees) / 9000;
+        cost = size / 2 * (tlsContext.instrCount + inlinees) / 9000;
     } else {
         cost = 0;
     }
@@ -281,42 +217,42 @@ int InlCallGraphDecision(tagCALLGRAPHNODE *node, tagCANDIDATES *cand, tagFUNC *f
     cost -= savings->foldBytes;
     __assume(savings != 0);
     cost += size;
-    if (((Options *)tls_0.field_850)->field_398 & 2) {
+    if (((Options *)((void *&)tlsContext.module))->field_398 & 2) {
         // Register pressure: of the callee, and at the call.
         unsigned char live = InlGetCalleeMaxLifeTimes(cand->call);
         unsigned char registers = cand->registers;
         unsigned char calleeRegisters = InlGetCalleeRegPres(cand->call);
         unsigned char percent;
-        if (tls_0.field_eb0c == 0 && cand->count > 100000000)
-            percent = tls_0.field_eb78;
+        if (tlsContext.tls_eb0c == 0 && cand->count > 100000000)
+            percent = tlsContext.tls_eb78;
         else
-            percent = tls_0.field_eb74;
+            percent = tlsContext.tls_eb74;
         registers += percent * registers / 100 + calleeRegisters;
         live += lifetimes;
         if (node->callees)
-            registers += tls_0.field_eb70;
+            registers += tlsContext.tls_eb70;
         registers -= registers < InlMergeActualFormalPres(cand->call) ? registers
                                                                       : InlMergeActualFormalPres(cand->call);
         int penalty;
-        if (live < tls_0.field_eb7c) {
+        if (live < tlsContext.tls_eb7c) {
             _ReadWriteBarrier();
-            penalty = tls_0.field_eb84 * live / (tls_0.field_eb7c - live);
+            penalty = tlsContext.tls_eb84 * live / (tlsContext.tls_eb7c - live);
         } else {
-            penalty = tls_0.field_eb88 * live / tls_0.field_eb80;
+            penalty = tlsContext.tls_eb88 * live / tlsContext.tls_eb80;
         }
         cost += penalty;
-        if (registers < tls_0.field_eb8c) {
+        if (registers < tlsContext.tls_eb8c) {
             _ReadWriteBarrier();
-            penalty = tls_0.field_eb94 * registers / (tls_0.field_eb8c - registers);
+            penalty = tlsContext.tls_eb94 * registers / (tlsContext.tls_eb8c - registers);
         } else {
-            penalty = tls_0.field_eb98 * registers / tls_0.field_eb90;
+            penalty = tlsContext.tls_eb98 * registers / tlsContext.tls_eb90;
         }
         cost += penalty;
     }
     if (node->field_fc & 0x20)
-        cost -= tls_0.field_eb30;
-    int full = tls_0.field_dd08 != 0 && !(cand->flags & 2);
-    if (tls_0.field_123f4 && func->field_c) {
+        cost -= tlsContext.tls_eb30;
+    int full = tlsContext.favorSpeed != 0 && !(cand->flags & 2);
+    if (tlsContext.managed && func->field_c) {
         int marked;
         if (func->field_e4 & 0x1800000) {
             _ReadWriteBarrier();
@@ -332,36 +268,36 @@ int InlCallGraphDecision(tagCALLGRAPHNODE *node, tagCANDIDATES *cand, tagFUNC *f
     if (!full) {
         if (SSGetIsExpanding(sym))
             return 0;
-        cost -= tls_0.field_eb64 * savings->pureCodeAddrArgs * Factor(node->field_ef);
+        cost -= tlsContext.tls_eb64 * savings->pureCodeAddrArgs * Factor(node->field_ef);
         if (sym->field_5c & 0x80)
-            cost -= tls_0.field_eb2c;
+            cost -= tlsContext.tls_eb2c;
         if (cand->flags & 2)
-            cost -= tls_0.field_eb28;
+            cost -= tlsContext.tls_eb28;
         if (!(sym->field_20 & 0x2000) && (sym->field_20 & 0x20) && (!Ltcg.value || OptRef.value)) {
             if (references == 1) {
-                cost -= tls_0.field_eb10;
+                cost -= tlsContext.tls_eb10;
                 if (cand->count >= 25000000) {
-                    cost -= tls_0.field_eb14;
+                    cost -= tlsContext.tls_eb14;
                     if (cand->count >= 50000000) {
-                        cost -= tls_0.field_eb18;
+                        cost -= tlsContext.tls_eb18;
                         if (cand->count >= 100000000)
-                            cost -= tls_0.field_eb1c;
+                            cost -= tlsContext.tls_eb1c;
                     }
                 }
-            } else if (references < tls_0.field_eb20 && references > 1) {
-                cost -= (tls_0.field_eb24 + cost) / references;
+            } else if (references < tlsContext.tls_eb20 && references > 1) {
+                cost -= (tlsContext.tls_eb24 + cost) / references;
             }
         }
-        return cost < tls_0.field_eae4;
+        return cost < tlsContext.tls_eae4;
     }
 
     if (cost > 900)
         return 0;
-    cost -= tls_0.field_eb44 * savings->constArgs + tls_0.field_eb48 * savings->dataAddrArgs +
-            tls_0.field_eb4c * savings->codeAddrArgs + tls_0.field_eaf0 * savings->loopCmps +
-            tls_0.field_eaec * savings->numCmps;
-    cost -= tls_0.field_eb60 * savings->pureCodeAddrArgs * Factor(node->field_ef) +
-            tls_0.field_eb50 * savings->callsInlinedPure;
+    cost -= tlsContext.tls_eb44 * savings->constArgs + tlsContext.tls_eb48 * savings->dataAddrArgs +
+            tlsContext.tls_eb4c * savings->codeAddrArgs + tlsContext.tls_eaf0 * savings->loopCmps +
+            tlsContext.tls_eaec * savings->numCmps;
+    cost -= tlsContext.tls_eb60 * savings->pureCodeAddrArgs * Factor(node->field_ef) +
+            tlsContext.tls_eb50 * savings->callsInlinedPure;
     int result = cost;
     if (cost >= 0 && IsReferenceCounted(sym)) {
         if (references == 1)
@@ -369,7 +305,7 @@ int InlCallGraphDecision(tagCALLGRAPHNODE *node, tagCANDIDATES *cand, tagFUNC *f
         else if (references != 0)
             result = cost - cost / (references * 2);
     }
-    if (result < tls_0.field_eae4 + 5)
+    if (result < tlsContext.tls_eae4 + 5)
         return !IsBad(node, cand, func);
     if (sym->field_20 & 0x80)
         return 0;
@@ -377,30 +313,30 @@ int InlCallGraphDecision(tagCALLGRAPHNODE *node, tagCANDIDATES *cand, tagFUNC *f
         return 0;
     unsigned char scale = node->field_f0;
     int bonus = scale ? (unsigned char)((unsigned)scale * size / 0xfe) : 0;
-    bonus /= tls_0.field_eb3c;
+    bonus /= tlsContext.tls_eb3c;
     cost += bonus;
     unsigned __int64 count = cand->count;
     if (count == 0)
         return 0;
     // The cost against what the profile says about the call.
     do {
-        if (tls_0.field_eb0c != 0) {
+        if (tlsContext.tls_eb0c != 0) {
             if (count > 10000000000ui64)
                 count = 10000000000ui64;
             if (count >= 5000000000ui64) {
-                result = tls_0.field_eafc * cost / tls_0.field_eb00;
+                result = tlsContext.tls_eafc * cost / tlsContext.tls_eb00;
                 break;
             }
             if (count >= 500000000) {
-                result = tls_0.field_eb04 * cost / tls_0.field_eb08;
+                result = tlsContext.tls_eb04 * cost / tlsContext.tls_eb08;
                 break;
             }
         }
-        unsigned weight = count > limit ? tls_0.field_eaf4 : tls_0.field_eaf8;
+        unsigned weight = count > limit ? tlsContext.tls_eaf4 : tlsContext.tls_eaf8;
         result = ((unsigned)((unsigned __int64)((__int64)cost * limit) / count) + (weight - 1) * cost) / weight;
     } while (0);
-    int threshold = tls_0.field_eae8;
-    if (result >= threshold && func == tls_0.field_dccc && count > 100000000 && tls_0.field_eae0 < 80
+    int threshold = tlsContext.tls_eae8;
+    if (result >= threshold && func == ((void *&)tlsContext.func) && count > 100000000 && tlsContext.instrCount < 80
         && !HasLargeSibling(func, node))
         result = threshold - 1;
     if (result < threshold)

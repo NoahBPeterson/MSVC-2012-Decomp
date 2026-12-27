@@ -1,5 +1,6 @@
 // build: /O2 /GS /Zc:wchar_t-
 // Reading a node's type record from the IL stream and turning it into a type of the compiler (getattr.obj).
+#include "context.h"
 
 struct tagFUNC;
 struct tagNODE;
@@ -49,16 +50,13 @@ struct TypeBits {
     unsigned rest : 15;
 };
 
-struct Module {
+struct tagMOD {
     char field_0[0x354];
     int hasTypeIndex;               // 0x354: the record is followed by a type index
     char field_358[0x398 - 0x358];
     unsigned flags398;              // 2: managed types are kept
 };
 
-extern __declspec(thread) Module *tls_850;
-extern __declspec(thread) TypeBits tls_dca0, tls_dca4;                  // the pointer and the reference type
-extern __declspec(thread) int tls_12404, tls_1240c, tls_12414;          // which kinds of managed types were seen
 extern const TupleType g_103e7378, g_103e737c, g_103e7380, g_103e7384, g_103e7388;
 extern const TupleType g_103e738c, g_103e7390, g_103e7394, g_103e7398;
 extern const unsigned short Expdat_nodeattrib[];
@@ -69,8 +67,8 @@ TupleType ParsePackLength(unsigned long, unsigned short, unsigned short);
 __declspec(noreturn) void assert(const unsigned short *, int);
 
 static __forceinline unsigned BaseOf(const TypeBits *t) { unsigned base = t->base; __assume(t != 0); return base; }
-static __forceinline int *TypeIndexFlag(Module *m) { int *p = &m->hasTypeIndex; __assume(p != 0); return p; }
-static __forceinline int HasTypeIndex() { int *p = TypeIndexFlag(tls_850); __assume(p != 0); return *p; }
+static __forceinline int *TypeIndexFlag(tagMOD *m) { int *p = &m->hasTypeIndex; __assume(p != 0); return p; }
+static __forceinline int HasTypeIndex() { int *p = TypeIndexFlag(tlsContext.module); __assume(p != 0); return *p; }
 
 static __forceinline unsigned char ReadByte(tagILMAP *map)
 {
@@ -123,8 +121,8 @@ void do_type(tagFUNC *, tagILMAP *map, tagNODE *node)
         node->flags |= 0x4000;
     if (kind == 12) {
         node->flags |= 0x1000;
-        if (tls_850->flags398 & 2)
-            tls_12404 = 1;
+        if (tlsContext.module->flags398 & 2)
+            tlsContext.tls_12404 = 1;
         else
             kind = 3;
     }
@@ -163,11 +161,11 @@ void do_type(tagFUNC *, tagILMAP *map, tagNODE *node)
         case 3:
         case 11:
         case 12:
-            type.bits = Pack(BaseOf(&tls_dca0), size);
+            type.bits = Pack(BaseOf(&((TypeBits &)tlsContext.pointerType)), size);
             break;
         case 4: {
             TupleType t;
-            t.Init((TyBaseType)tls_dca4.base, (unsigned short)size, DefaultAlign);
+            t.Init((TyBaseType)((TypeBits &)tlsContext.referenceType).base, (unsigned short)size, DefaultAlign);
             type = t;
             break;
         }
@@ -205,17 +203,17 @@ void do_type(tagFUNC *, tagILMAP *map, tagNODE *node)
         default:
             assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\getattr.c", 0x3e4);
         } else
-            type.bits = Pack(BaseOf(&tls_dca0), (unsigned short)size);
+            type.bits = Pack(BaseOf(&((TypeBits &)tlsContext.pointerType)), (unsigned short)size);
         node->type = type;
     }
     node->align = (unsigned char)align;
     if (record & 0x10000) {
         node->flags |= 0x2000;
-        tls_1240c = 1;
+        tlsContext.hasExplicitAlignment = 1;
     }
-    if (tls_850->flags398 & 2) {
+    if (tlsContext.module->flags398 & 2) {
         if ((kind == 3 || kind == 4) && size != 8)
-            tls_12414 = 1;
+            tlsContext.tls_12414 = 1;
     }
     if (node->type.BaseType() == 6 || node->type.BaseType() == 7)
         node->structSize = size;

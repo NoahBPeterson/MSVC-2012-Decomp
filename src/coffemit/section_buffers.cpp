@@ -1,4 +1,5 @@
 // build: /Zc:wchar_t- /Ob1
+#include "context.h"
 struct tagSYMBOL;
 struct _IMAGE_RELOCATION;
 struct DATABUF {
@@ -25,11 +26,6 @@ struct tagCOFF_VIRTSECT {
     unsigned index;
     unsigned short flags;
 };
-extern __declspec(thread) tagCOFF_VIRTSECT *tls_58e4;
-extern __declspec(thread) long tls_58e8;
-extern __declspec(thread) tagIFILE *tls_58ec;
-extern __declspec(thread) DATABUF *tls_ca04;
-extern __declspec(thread) unsigned tls_dd24;
 extern "C" long _InterlockedIncrement(volatile long *);
 #pragma intrinsic(_InterlockedIncrement)
 extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
@@ -80,10 +76,10 @@ long CoffSetSection(long index)
     tagCOFF_VIRTSECT *section = g_103e6fdc.value->FindLocked(index);
     if (!section || !(section->flags & 2))
         return 0;
-    long previous = tls_58e8;
-    tls_58e8 = index;
-    tls_58e4 = section;
-    tls_58ec = section->physical->file;
+    long previous = tlsContext.tls_58e8;
+    tlsContext.tls_58e8 = index;
+    tlsContext.section = section;
+    tlsContext.tls_58ec = section->physical->file;
     return previous;
 }
 
@@ -92,8 +88,8 @@ unsigned long CoffGetOffset(long index)
 {
     tagCOFF_VIRTSECT *section;
     if (!index) {
-        section = tls_58e4;
-        g_103e6fdc.value->Find(tls_58e8);
+        section = tlsContext.section;
+        g_103e6fdc.value->Find(tlsContext.tls_58e8);
     } else {
         section = g_103e6fdc.value->Find(index);
     }
@@ -108,15 +104,15 @@ unsigned long CoffGetOffset(long index)
 DATABUF *CoffGetDataBuffer(tagSYMBOL *sym, int allocate)
 {
     DATABUF *buf;
-    for (buf = tls_ca04; buf; buf = buf->next)
+    for (buf = tlsContext.tls_ca04; buf; buf = buf->next)
         if (buf->symbol == sym)
             break;
     if (!buf) {
         buf = IfileAllocFixedBuf(0, 1);
         buf->symbol = sym;
-        buf->field_1c = tls_dd24;
-        buf->next = tls_ca04;
-        tls_ca04 = buf;
+        buf->field_1c = ((unsigned &)tlsContext.funcSymbol);
+        buf->next = tlsContext.tls_ca04;
+        tlsContext.tls_ca04 = buf;
     }
     if (allocate && !buf->data)
         buf->data = p2malloc(buf->size);
@@ -126,7 +122,7 @@ DATABUF *CoffGetDataBuffer(tagSYMBOL *sym, int allocate)
 // @ 0x1011a5f0 forced 0,2,1; frame align pad
 void CoffEmitRelocation(tagSYMBOL *sym, unsigned long offset, unsigned long value, unsigned short type)
 {
-    tagCOFF_VIRTSECT *section = tls_58e4;
+    tagCOFF_VIRTSECT *section = tlsContext.section;
     tagCOFF_PHYSSECT *physical = section->physical;
     tagIFILE *file = physical->file;
     DATABUF *buf = file->first;

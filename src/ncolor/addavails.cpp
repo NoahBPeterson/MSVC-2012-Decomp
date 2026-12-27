@@ -1,4 +1,5 @@
 // Detach the range following the one at first and redirect the affected block entries.
+#include "context.h"
 enum { NUM_REGS = 0x16c };
 struct tagSYM {
     char pad_0[0xc];
@@ -19,10 +20,7 @@ struct tagNCOLTUPRGN {
     tagNCOLTUPRGN *next, *prev;
     unsigned start, end;
 };
-extern __declspec(thread) unsigned *tls_f650;
-extern __declspec(thread) tagNCOLTUPRGN **tls_f65c;
 char *getmem(unsigned, unsigned);
-extern __declspec(thread) unsigned tls_f690;
 struct tagNCOLPHYSREGAVAILS {
     tagNCOLPHYSREGAVAILS *next;
     tagNCOLTUPRGN *range;
@@ -50,10 +48,10 @@ tagNCOLPHYSREGAVAILS *NColAddToAvails(unsigned first, unsigned last, tagSYM *reg
         item->next = avails;
         item->reg = alias;
         unsigned index = alias->number;
-        for (unsigned b = tls_f650[last] + 1; b < tls_f690; ++b) {
-            if (tls_f65c[b * NUM_REGS + index] != r)
+        for (unsigned b = tlsContext.blockOf[last] + 1; b < tlsContext.tls_f690; ++b) {
+            if (tlsContext.avail[b * NUM_REGS + index] != r)
                 break;
-            tls_f65c[b * NUM_REGS + index] = prev;
+            tlsContext.avail[b * NUM_REGS + index] = prev;
         }
         avails = item;
     }

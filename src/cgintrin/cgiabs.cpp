@@ -1,4 +1,5 @@
 // Lowers the integer abs intrinsic to a sign mask, an xor and a subtract.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -41,7 +42,6 @@ public:
     static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
 };
 struct tagSYM { char field_0[0x64]; };
-extern __declspec(thread) tagSYM *tls_113f4;
 extern TupleType g_103fa5bc;
 extern TupleType g_103fa5c4;
 extern TupleType g_103fa5c8;
@@ -78,11 +78,11 @@ Tuple *CgiAbs(Tuple *t, Tuple **src)
         Tuple::AppendDst(first, mask);
     } else {
         Tuple *wide = LoMakeTmpVarReg(g_103fa5c8);
-        wide->reg = &tls_113f4[33];
+        wide->reg = &tlsContext.registers[33];
         first = Tuple::MakeUnary(0x19, g_103fa5c8, wide, *src, Tuple::InsertBefore, t);
         mask = LoMakeTmpVarReg(g_103fa5cc);
-        Tuple::MakeUnary(0x13b, g_103fa5cc, mask, Tuple::MakeReg(0x4fb, g_103fa5cc, SymMakeEquiv(wide->sym, g_103fa5cc, 1, 1), &tls_113f4[65]), Tuple::InsertBefore, t);
-        sign = Tuple::MakeReg(0x4fb, g_103fa5cc, SymMakeEquiv(wide->sym, g_103fa5cc, 1, 0), &tls_113f4[49]);
+        Tuple::MakeUnary(0x13b, g_103fa5cc, mask, Tuple::MakeReg(0x4fb, g_103fa5cc, SymMakeEquiv(wide->sym, g_103fa5cc, 1, 1), &tlsContext.registers[65]), Tuple::InsertBefore, t);
+        sign = Tuple::MakeReg(0x4fb, g_103fa5cc, SymMakeEquiv(wide->sym, g_103fa5cc, 1, 0), &tlsContext.registers[49]);
     }
     Tuple::MakeBinary(0x2b5, type, sign, sign, mask, Tuple::InsertBefore, t);
     Tuple::MakeBinary(0x29e, type, sign, sign, mask, Tuple::InsertBefore, t);

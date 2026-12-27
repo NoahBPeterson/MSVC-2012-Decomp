@@ -1,4 +1,5 @@
 // PtInlGetInlinee (ptinl.obj): prepares a function for being inlined partially.
+#include "context.h"
 
 class Tuple;
 struct tagMOD;
@@ -84,20 +85,10 @@ void __fastcall FgFreeExistingGraph(tagFUNC *func);
 void __fastcall PtInlReplaceExitGotos(tagFUNC *func);
 unsigned char __fastcall FbvTestBit(tagBV *bv, unsigned long bit);
 
-// The compiler's thread state, named by its offset in the thread's block.
-extern __declspec(thread) tagFUNC *tls_dccc;     // the function being compiled
-extern __declspec(thread) int tls_1073c;         // 2: compiling with a profile
-
-struct CContext {
-    char pad_0[0x10734];
-    int field_10734;                             // 0x10734
-};
-extern __declspec(thread) CContext tls_8;
-
 // The context is reached through a pointer, which the assumption keeps in a register of its own.
 static __forceinline CContext *Context()
 {
-    CContext *context = &tls_8;
+    CContext *context = &tlsContext;
     __assume(context != 0);
     return context;
 }
@@ -108,10 +99,10 @@ tagFUNC *__fastcall PtInlGetInlinee(tagFUNC *func, Tuple *t)
     tagBV *bits = func->symbol->inlineData->field_40;
     tagBLOCKLIST *entries = 0;
     unsigned long shape = 0;
-    if (bits->head == 0 && Context()->field_10734 == 0)
+    if (bits->head == 0 && Context()->profileMode == 0)
         return func;
-    tagFUNC *saved = tls_dccc;
-    tls_dccc = func;
+    tagFUNC *saved = tlsContext.func;
+    tlsContext.func = func;
     WpaGenConstParamInfoUse(func);
     int removed = PtInlRemoveExitGotos(func);
     FgBuildFlowGraphMinimal(func, false);
@@ -120,7 +111,7 @@ tagFUNC *__fastcall PtInlGetInlinee(tagFUNC *func, Tuple *t)
     LgFindReachableGraph(func->graph);
     GrInitUnvisited((tagGRAPH *)func->graph);
     GrInitUnvisited2((tagGRAPH *)func->graph);
-    if (tls_1073c == 2) {
+    if (tlsContext.profileMode == 2) {
         PogoInlineDecodeAllEntries(func, &entries, &shape);
         for (tagBLOCK *block = func->graph->first; block; block = block->next)
             if (FbvTestBit(block->field_a8, func->graph->first->field_b8))
@@ -135,6 +126,6 @@ tagFUNC *__fastcall PtInlGetInlinee(tagFUNC *func, Tuple *t)
     FgFreeExistingGraph(func);
     if (removed)
         PtInlReplaceExitGotos(func);
-    tls_dccc = saved;
+    tlsContext.func = saved;
     return func;
 }

@@ -1,4 +1,5 @@
 // Takes the indirect variables that may have been used off the list of dead ones.
+#include "context.h"
 struct tagSYMBOL { char field_0[0x28]; unsigned pas; };
 struct tagSYM;
 struct INDIRADDRESS { char field_0[0xc]; tagSYM *base; };
@@ -15,8 +16,6 @@ struct tagSYM {
     char field_30[9];
     unsigned char isDead;           // 0x39
 };
-struct TLSSTATE { char field_0[0xdd80]; tagSYM *deadIndirs; };
-extern __declspec(thread) TLSSTATE tls_0;
 void GdfMarkNonDeadIndirs(tagSYM *sym);
 int ItfPasInterf(unsigned a, unsigned b);
 // Drops from the dead indirection list every entry the symbol or the alias set keeps alive.
@@ -30,23 +29,23 @@ void GdfUpdateDeadIndirList(tagSYM *sym, unsigned pas)
         } else
             GdfMarkNonDeadIndirs(sym);
         tagSYM *kept = 0;
-        while (tagSYM *indir = tls_0.deadIndirs) {
-            tls_0.deadIndirs = tls_0.deadIndirs->nextDead;
+        while (tagSYM *indir = tlsContext.deadIndirs) {
+            tlsContext.deadIndirs = tlsContext.deadIndirs->nextDead;
             if (indir->isDead) {
                 indir->nextDead = kept;
                 kept = indir;
             }
         }
-        tls_0.deadIndirs = kept;
+        tlsContext.deadIndirs = kept;
     } else if (!pas) {
-        while (tagSYM *indir = tls_0.deadIndirs) {
-            tls_0.deadIndirs = tls_0.deadIndirs->nextDead;
+        while (tagSYM *indir = tlsContext.deadIndirs) {
+            tlsContext.deadIndirs = tlsContext.deadIndirs->nextDead;
             indir->isDead = 0;
         }
     } else {
         tagSYM *kept = 0;
-        while (tagSYM *indir = tls_0.deadIndirs) {
-            tls_0.deadIndirs = tls_0.deadIndirs->nextDead;
+        while (tagSYM *indir = tlsContext.deadIndirs) {
+            tlsContext.deadIndirs = tlsContext.deadIndirs->nextDead;
             if (ItfPasInterf(pas, indir->address->base->symbol->pas))
                 indir->isDead = 0;
             else {
@@ -54,6 +53,6 @@ void GdfUpdateDeadIndirList(tagSYM *sym, unsigned pas)
                 kept = indir;
             }
         }
-        tls_0.deadIndirs = kept;
+        tlsContext.deadIndirs = kept;
     }
 }

@@ -1,5 +1,6 @@
 // Builds the iterated dominance frontier of the blocks in the work list.
 #include <intrin.h>
+#include "context.h"
 #pragma intrinsic(_BitScanForward)
 
 // Sparse vectors, as in src/bitvect/storage.h.
@@ -29,7 +30,6 @@ struct VectorPools {
     tagSBV *last[47];
     tagBV *vectors[47];
 };
-extern __declspec(thread) VectorPools tls_450;
 
 #pragma pack(push, 4)
 struct tagSBVNEXTPOS {
@@ -70,10 +70,6 @@ struct tagFUNC {
     char pad_00[8];
     tagFLOWGRAPH *graph;            // 0x08
 };
-
-extern __declspec(thread) tagBLOCK **tls_114d0;             // the work list
-extern __declspec(thread) tagBLOCK **tls_114ec;             // the blocks by number
-extern __declspec(thread) SSABLKLIST **tls_114f0;           // each block's children in the dominator tree
 
 extern const BitWord BIT_masks[];
 extern const BitWord BIT_clear_masks[];
@@ -148,19 +144,19 @@ static __forceinline unsigned long NextBit(tagSBVNEXTPOS *pos)
 static __forceinline tagSBV *AllocateNode(tagBV *bv)
 {
     int pool = bv->pool;
-    tagSBV *node = tls_450.first[pool];
+    tagSBV *node = (*(VectorPools *)tlsContext.firstFreeNode).first[pool];
     if (node) {
-        tls_450.first[pool] = node->next;
+        (*(VectorPools *)tlsContext.firstFreeNode).first[pool] = node->next;
     } else {
         node = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
         tagSBV *item = node + 1;
         tagSBV *end = node + 9;
-        tls_450.first[pool] = item;
+        (*(VectorPools *)tlsContext.firstFreeNode).first[pool] = item;
         while (item < end) {
             item->next = item + 1;
             ++item;
         }
-        tls_450.last[pool] = end;
+        (*(VectorPools *)tlsContext.firstFreeNode).last[pool] = end;
         end->next = 0;
     }
     node->firstBit = 0;
@@ -200,7 +196,7 @@ template<bool ALLOC> static __forceinline void SetBit(tagBV *bv, unsigned long b
 // @ 0x1017b3a0 forced 0,4,14,15,16,5,6,7,19,20,21,50,51,9,10,1,2,3,11,12,13,29,30,31,32,54,55,56,57,58,33,34,35,36,37,27,28,17,18,22,23,46,47,48,49,38,39,40,41,42,43,44,45,59,60,61,62,63,52,8,65,24,25,26,64,53; lines docs/forced/1017b3a0.txt
 void SsaConstructIDF(tagFUNC *func, int count)
 {
-    tagBLOCK **work = tls_114d0;
+    tagBLOCK **work = tlsContext.tls_114d0;
     for (int i = 0; i < count; i++) {
         tagBLOCK *block = work[i];
         for (tagARC *arc = block->succs; arc; arc = arc->next) {
@@ -208,10 +204,10 @@ void SsaConstructIDF(tagFUNC *func, int count)
             if (to->idom != block && block->df)
                 SetBit<true>(block->df, to->number);
         }
-        for (SSABLKLIST *child = tls_114f0[block->number]; child && child->block; child = child->next) {
+        for (SSABLKLIST *child = tlsContext.children[block->number]; child && child->block; child = child->next) {
             tagSBVNEXTPOS pos;
             for (unsigned long bit = SbvNextEx(child->block->df, &pos); bit != ~0UL; bit = NextBit(&pos)) {
-                tagBLOCK *w = tls_114ec[bit];
+                tagBLOCK *w = tlsContext.byNumber[bit];
                 if (w->idom != block && block->df)
                     SetBit<false>(block->df, w->number);
             }

@@ -9,8 +9,13 @@ struct tagCALLGRAPHNODE;
 extern char *g_103fa258;
 extern "C" void *__cdecl memset(void *, int, unsigned int);
 struct tagPOGODATASET;
-extern AccessControlled<__int64, ValidateNoWorkerWrite> PogoPrepTotalDynInst;
-extern AccessControlled<__int64, ValidateNoWorkerWrite> PogoPrepTotalStaInst;
+
+// The __int64 counters are cleared one word at a time.
+template <> __forceinline AccessControlled<__int64, ValidateNoWorkerWrite>::AccessControlled()
+{
+    ((volatile int *)&value)[0] = 0;
+    ((volatile int *)&value)[1] = 0;
+}
 
 // @ 0x10296100 exact
 AccessControlled<int, ValidateNoWorkerWrite> FPogoDataSetsRead;
@@ -38,17 +43,7 @@ AccessControlled<tagCALLGRAPHNODE **, ValidateNoWorkerWrite> g_103fa260;
 AccessControlled<unsigned long, ValidateNoWorkerWrite> PogoPrepNodeCount;
 
 // @ 0x10296170 exact
-void sub_10296170()
-{
-    // The __int64 counter is cleared one word at a time.
-    ((volatile int *)&PogoPrepTotalDynInst.value)[0] = 0;
-    ((volatile int *)&PogoPrepTotalDynInst.value)[1] = 0;
-}
+AccessControlled<__int64, ValidateNoWorkerWrite> PogoPrepTotalDynInst;
 
 // @ 0x10296190 exact
-void sub_10296190()
-{
-    // The __int64 counter is cleared one word at a time.
-    ((volatile int *)&PogoPrepTotalStaInst.value)[0] = 0;
-    ((volatile int *)&PogoPrepTotalStaInst.value)[1] = 0;
-}
+AccessControlled<__int64, ValidateNoWorkerWrite> PogoPrepTotalStaInst;

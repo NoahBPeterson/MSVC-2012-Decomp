@@ -3,6 +3,7 @@
 // Both sparse input sets use the same symbol table. Each has its own cursor, and its own copy of the helpers (Set), as
 // the original treats the two loops differently: the profile saw other counts in each.
 #include <intrin.h>
+#include "context.h"
 #pragma intrinsic(_BitScanForward)
 
 #pragma pack(push, 4)
@@ -45,7 +46,6 @@ struct tagSYMTAB {
 };
 
 enum tagMEMPOOL { GdfPool = 9 };
-extern __declspec(thread) tagSYMTAB *tls_11534;
 extern const unsigned __int64 BIT_masks[];
 extern const unsigned __int64 BIT_clear_masks[];
 tagBV *BvAllocPbv(tagMEMPOOL);
@@ -119,7 +119,7 @@ static __forceinline void Collect(tagBV *result, tagBV *input)
     tagSBV *node = pos.node;
     unsigned __int64 bits = pos.remaining;
     do {
-        tagSYM *sym = &tls_11534->keyMap[key >> 5]->slots[key & 31];
+        tagSYM *sym = &((tagSYMTAB *)tlsContext.symtab)->keyMap[key >> 5]->slots[key & 31];
         tagSYM *base = sym->base;
         if (base != sym && (OffsetOf(sym) > base->offset ||
                 (int)((unsigned)sym->size + OffsetOf(sym)) < (int)((unsigned)base->size + base->offset)))
@@ -133,7 +133,7 @@ tagBV *GdfCalcUserNonEquivBaseSyms(tagMEMPOOL)
 {
     tagBV *result = BvAllocPbv(GdfPool);
     result->pool = GdfPool;
-    Collect<0>(result, tls_11534->frameKeys);
-    Collect<1>(result, tls_11534->field_44);
+    Collect<0>(result, ((tagSYMTAB *)tlsContext.symtab)->frameKeys);
+    Collect<1>(result, ((tagSYMTAB *)tlsContext.symtab)->field_44);
     return result;
 }

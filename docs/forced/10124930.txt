@@ -46,22 +46,22 @@ prio ?readsym@@YIPAUtagSYMBOL@@PAUtagILMAP@@HHH@Z _isVirtual$1 first
 prio ?readsym@@YIPAUtagSYMBOL@@PAUtagILMAP@@HHH@Z _value$1#3 first
 prio ?readsym@@YIPAUtagSYMBOL@@PAUtagILMAP@@HHH@Z _typeIndex$1 first
 reg ?readsym@@YIPAUtagSYMBOL@@PAUtagILMAP@@HHH@Z _typeIndex$1 edi
-prio ?readsym@@YIPAUtagSYMBOL@@PAUtagILMAP@@HHH@Z t5848 first
+prio ?readsym@@YIPAUtagSYMBOL@@PAUtagILMAP@@HHH@Z t5880 first
 prio ?readsym@@YIPAUtagSYMBOL@@PAUtagILMAP@@HHH@Z _map$GSCopy$2 first
 reg ?readsym@@YIPAUtagSYMBOL@@PAUtagILMAP@@HHH@Z _typeFlags$1#1 ecx
-reg ?readsym@@YIPAUtagSYMBOL@@PAUtagILMAP@@HHH@Z t6430 ecx
-reg ?readsym@@YIPAUtagSYMBOL@@PAUtagILMAP@@HHH@Z t6418 ecx
-reg ?readsym@@YIPAUtagSYMBOL@@PAUtagILMAP@@HHH@Z t6181 ecx
-reg ?readsym@@YIPAUtagSYMBOL@@PAUtagILMAP@@HHH@Z t6238#1 edx
-reg ?readsym@@YIPAUtagSYMBOL@@PAUtagILMAP@@HHH@Z t6238#2 edx
-reg ?readsym@@YIPAUtagSYMBOL@@PAUtagILMAP@@HHH@Z t6002 ecx
-reg ?readsym@@YIPAUtagSYMBOL@@PAUtagILMAP@@HHH@Z t6240#2 eax
-reg ?readsym@@YIPAUtagSYMBOL@@PAUtagILMAP@@HHH@Z t5833 ecx
-prio ?readsym@@YIPAUtagSYMBOL@@PAUtagILMAP@@HHH@Z t6239 430
+reg ?readsym@@YIPAUtagSYMBOL@@PAUtagILMAP@@HHH@Z t6462 ecx
+reg ?readsym@@YIPAUtagSYMBOL@@PAUtagILMAP@@HHH@Z t6450 ecx
+reg ?readsym@@YIPAUtagSYMBOL@@PAUtagILMAP@@HHH@Z t6213 ecx
+reg ?readsym@@YIPAUtagSYMBOL@@PAUtagILMAP@@HHH@Z t6270#1 edx
+reg ?readsym@@YIPAUtagSYMBOL@@PAUtagILMAP@@HHH@Z t6270#2 edx
+reg ?readsym@@YIPAUtagSYMBOL@@PAUtagILMAP@@HHH@Z t6034 ecx
+reg ?readsym@@YIPAUtagSYMBOL@@PAUtagILMAP@@HHH@Z t6272#2 eax
+reg ?readsym@@YIPAUtagSYMBOL@@PAUtagILMAP@@HHH@Z t5865 ecx
+prio ?readsym@@YIPAUtagSYMBOL@@PAUtagILMAP@@HHH@Z t6271 430
 reg ?readsym@@YIPAUtagSYMBOL@@PAUtagILMAP@@HHH@Z _p$1 edx
-reg ?readsym@@YIPAUtagSYMBOL@@PAUtagILMAP@@HHH@Z t6074 eax
-reg ?readsym@@YIPAUtagSYMBOL@@PAUtagILMAP@@HHH@Z t6094 ecx
-reg ?readsym@@YIPAUtagSYMBOL@@PAUtagILMAP@@HHH@Z t6212 ecx
+reg ?readsym@@YIPAUtagSYMBOL@@PAUtagILMAP@@HHH@Z t6106 eax
+reg ?readsym@@YIPAUtagSYMBOL@@PAUtagILMAP@@HHH@Z t6126 ecx
+reg ?readsym@@YIPAUtagSYMBOL@@PAUtagILMAP@@HHH@Z t6244 ecx
 reg ?readsym@@YIPAUtagSYMBOL@@PAUtagILMAP@@HHH@Z _buffer$3#5 ecx
 swap ?readsym@@YIPAUtagSYMBOL@@PAUtagILMAP@@HHH@Z 1886
 swap ?readsym@@YIPAUtagSYMBOL@@PAUtagILMAP@@HHH@Z 1958

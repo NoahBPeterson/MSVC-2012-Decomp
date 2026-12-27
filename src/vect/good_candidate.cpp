@@ -6,6 +6,7 @@
 #include "accessors.h"
 #include "pool.h"
 #include <intrin.h>
+#include "context.h"
 #pragma intrinsic(_ReadWriteBarrier)
 
 // The map from symbol number to access, as far as this file uses it: names and declarations are the library's.
@@ -70,20 +71,10 @@ public:
     void QueueVectorizationDiagnostic(Tuple *loop, LUR_ANALYSIS_RESULT reason);
 };
 
-struct GlobalOptions {
+struct tagMOD {
     char pad_0[0x398];
     unsigned flags;                             // 0x398
 };
-
-struct ThreadState {
-    char pad_a0[0x850 - 0xa0];
-    GlobalOptions *options;                     // 0x0850
-    char pad_854[0xf5b0 - 0x854];
-    VectorizerDiagnosticManager *diagnostics;   // 0xf5b0
-    char pad_f5b4[0x10];
-    AccessMap *accesses;                        // 0xf5c4
-};
-extern __declspec(thread) ThreadState tls_a0;
 
 struct tagSYM {
     char pad_0[0x18];
@@ -132,7 +123,7 @@ bool __fastcall VECT_VectorizeMemoryAccess(Tuple *t, Tuple *loop, bool *contiguo
 bool __fastcall VNF_IsAllowableStmtFormIntrinsic(Tuple *t);
 
 CHECKED_READ(kind)
-CHECKED_READ(accesses)
+CHECKED_READ(tls_f5c4)
 
 struct SizedType {
     unsigned short size : 12;
@@ -197,7 +188,7 @@ __declspec(noinline) bool __fastcall VECT_IsMemoryOperation(Tuple *t)
 }
 static __forceinline bool Report(Tuple *loop, LUR_ANALYSIS_RESULT reason)
 {
-    tls_a0.diagnostics->QueueVectorizationDiagnostic(loop, reason);
+    tlsContext.diagnostics->QueueVectorizationDiagnostic(loop, reason);
     return false;
 }
 
@@ -215,7 +206,7 @@ bool __fastcall VECT_LoopIsGoodCandidate(Tuple *loop, int vectorBits)
         return Report(loop, LOOP_REJECTED);
     if (!info->counted)
         return Report(loop, LOOP_NOT_COUNTED);
-    if (!(tls_a0.options->flags & 0x8000))
+    if (!(tlsContext.module->flags & 0x8000))
         return Report(loop, LOOP_OPTION_OFF);
     // Compute the induction type address separately for each test, as in the original.
     if (TupleType::EquivType(RecordOf(loop)->type, g_103f38ac)
@@ -229,7 +220,7 @@ bool __fastcall VECT_LoopIsGoodCandidate(Tuple *loop, int vectorBits)
         return Report(loop, LOOP_IV_IS_FLOAT);
     if (!IsConst(StrideOf(info)) || ConstValue(StrideOf(info)) != 1)
         return Report(loop, LOOP_STEP_NOT_ONE);
-    if ((tls_a0.options->flags & 0x40) && SizeOf(info) > 4)
+    if ((tlsContext.module->flags & 0x40) && SizeOf(info) > 4)
         return Report(loop, LOOP_WIDE_IV);
 
     if (IsConst(LowerOf(info)) && IsConst(UpperOf(info))) {
@@ -288,7 +279,7 @@ bool __fastcall VECT_LoopIsGoodCandidate(Tuple *loop, int vectorBits)
             accesses++;
             if (t->opcode == 0x512 && InMask(1 << Read_kind(t->dst), 6) && t->dst->sym->def) {
                 int id = t->dst->sym->id;
-                if (Read_accesses(&tls_a0)->find(id) != Read_accesses(&tls_a0)->end())
+                if (((AccessMap *)Read_tls_f5c4(&tlsContext))->find(id) != ((AccessMap *)Read_tls_f5c4(&tlsContext))->end())
                     continue;
             }
             AccessInfo *access = AccessOf(t);

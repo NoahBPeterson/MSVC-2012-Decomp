@@ -1,5 +1,6 @@
 // build: ltcg /O2 /GS /Zc:wchar_t-
 // readsym (p2symtab.obj): reads one record of the symbol stream of the IL and makes the symbol for it.
+#include "context.h"
 template<int Pool, class T> class UTCPoolAllocator;
 extern "C" long __cdecl _InterlockedIncrement(long volatile *);
 // Minimal std::unordered_map declarations matching MSVC 2012's ABI, with __forceinline on
@@ -290,30 +291,6 @@ struct FESYMMAP {
     void *buckets[0x400];
     int TransferEntry(tagSYMBOL *, unsigned long);
 };
-struct SymbolPools {
-    char field_0[0x3b4];
-    tagSYMBOL *freeSymbols[0x24];       // 0x3b4, by kind
-    char field_444[0x240];
-    tagCALLGRAPHNODE *freeNodes;        // 0x684
-    char field_688[0x1c0];
-};
-struct ThreadState {
-    char field_0[8];
-    SymbolPools pools;                  // 0x0008
-    tagMOD *module;                     // 0x0850
-    int field_854;
-    FESYMMAP symbols;                   // 0x0858
-    char name[0x1020];                  // 0x1858, the name that was read last
-    char field_2878[0x1020];
-    unsigned short wideName[0x1020];    // 0x3898
-    char field_58d8[0x4c];
-    tagSYMBOL record;                   // 0x5924, stands for a record that is no symbol
-    char field_59e6[0x9d22];
-    int labelNumber;                    // 0xf708
-    char field_f70c[0x2d00];
-    int hasExplicitAlignment;           // 0x1240c
-};
-__declspec(thread) ThreadState tls_0;
 
 enum { LONGEST_NAME = 0x1020 };
 
@@ -491,7 +468,12 @@ static __forceinline void SetStorage(tagSYMBOL *sym, unsigned s) { __assume(s < 
 static __forceinline void SetLinkage(tagSYMBOL *sym, int l) { __assume(l >= -128 && l <= 127); sym->linkage = l; }
 static __forceinline unsigned LinkageOf(tagSYMBOL *sym) { unsigned l = sym->linkage; __assume(l <= 7); return l; }
 // __assume(s != 0) keeps the TLS base pointer in one register across accesses, as in the original.
-static __forceinline ThreadState *State() { ThreadState *s = &tls_0; __assume(s != 0); return s; }
+// The thread's block from its start: tlsContext stands 8 bytes in. readsym reaches the name buffer and the free lists this
+// way, because c2 shares the address of a variable itself, but not that of a member behind it; the original does not
+// share it.
+struct ThreadVariables { int field_0[2]; CContext context; };
+extern __declspec(thread) ThreadVariables tls_0;
+static __forceinline ThreadVariables *State() { ThreadVariables *s = &tls_0; __assume(s != 0); return s; }
 static __forceinline void SetPrimitive(tagSYMBOL *sym, unsigned primitive)
 {
     __assume(primitive < 32);
@@ -514,7 +496,7 @@ template<int SITE> static __forceinline void ReadTypeAndAlignment(tagILMAP *map,
         alignment &= 15;
         if (type & 0x10000) {
             sym->explicitAlignment = 1;
-            tls_0.hasExplicitAlignment = 1;
+            tlsContext.hasExplicitAlignment = 1;
         }
         SetAlignment(sym, alignment - 1);
         SetOriginalAlignment(sym, sym->alignment);
@@ -525,8 +507,8 @@ template<int SITE> static __forceinline void ReadTypeAndAlignment(tagILMAP *map,
 template<int SITE> static __forceinline void SetKey(tagSYMBOL *sym, unsigned long key)
 {
     if (sym->key != key) {
-        if (sym->key && key && sym != &tls_0.record) {
-            tls_0.symbols.TransferEntry(sym, key);
+        if (sym->key && key && sym != (tagSYMBOL *)tlsContext.tls_5924) {
+            (*(FESYMMAP *)tlsContext.symbolMap).TransferEntry(sym, key);
             if ((sym->flags & 0x480) && sym->init)
                 sym->init->owner = key;
             if (!Ltcg.value || key < L2Key.value)
@@ -558,30 +540,30 @@ template<int SITE> static __forceinline int SizeOf(tagSSR_TYPE type)
 static __forceinline FunctionInfo *NewFunctionInfo() { return (FunctionInfo *)getmem(POOL_SYMBOLS, sizeof(FunctionInfo)); }
 
 // The `__assume` keeps the read of the test and the one after it apart: the original loads the head of the list twice.
-static __forceinline tagSYMBOL *&FreeSlot(SymbolPools *pools, tagSSR_TYPE kind)
+static __forceinline tagSYMBOL *&FreeSlot(CContext *pools, tagSSR_TYPE kind)
 {
     __assume(pools != 0);
     return pools->freeSymbols[kind];
 }
 
-// Site 1 reuses the cached TLS pointer from State(); sites 2 and 3 read tls_0.pools directly.
-template<int SITE> static __forceinline SymbolPools *PoolsForPop() { return &tls_0.pools; }
-template<> static __forceinline SymbolPools *PoolsForPop<1>() { return &State()->pools; }
+// Site 1 reuses the cached pointer from State(); sites 2 and 3 name the variable.
+template<int SITE> static __forceinline CContext *PoolsForPop() { return &tls_0.context; }
+template<> static __forceinline CContext *PoolsForPop<1>() { return &State()->context; }
 
 // newsym (p2symtab/new_sym.cpp), in line. `size` is ssr_sizeof(kind), itself in line at one of the three places.
 template<int SITE> static __forceinline tagSYMBOL *NewSymbol(tagSSR_TYPE kind, tagMEMPOOL pool, int size)
 {
     int permanent = pool == POOL_SYMBOLS || pool == POOL_5;
     tagSYMBOL *sym;
-    if (pool == POOL_SYMBOLS && FreeSlot(&tls_0.pools, kind)) {
+    if (pool == POOL_SYMBOLS && FreeSlot(&tls_0.context, kind)) {
         sym = FreeSlot(PoolsForPop<SITE>(), kind);
         FreeSlot(PoolsForPop<SITE>(), kind) = sym->next;
         memset(sym, 0, size);
     } else
         sym = (tagSYMBOL *)getmem(pool, size);
     sym->kind = (unsigned char)kind;
-    sym->module = tls_0.module;
-    if ((kind == SSR_FUNCTION || kind == SSR_DEFINED_FUNCTION || kind == SSR_WEAK_FUNCTION) && tls_0.module->isManaged)
+    sym->module = tlsContext.module;
+    if ((kind == SSR_FUNCTION || kind == SSR_DEFINED_FUNCTION || kind == SSR_WEAK_FUNCTION) && tlsContext.module->isManaged)
         sym->info = NewFunctionInfo();
     sym->permanent = permanent;
     return sym;
@@ -605,7 +587,7 @@ static __forceinline tagRICHTYPE *LookUpType(tagMOD *module, unsigned id)
 // CgAddNode (cg/order.cpp), in line.
 static __forceinline tagCALLGRAPHNODE *AddCallGraphNode(tagSYMBOL *symbol)
 {
-    tagCALLGRAPHNODE *node = MscListNew(POOL_CALL_GRAPH, &tls_0.pools.freeNodes);
+    tagCALLGRAPHNODE *node = MscListNew(POOL_CALL_GRAPH, &tlsContext.freeCallNodes);
     node->symbol = symbol;
     symbol->node = node;
     node->next = CGnodes.value;
@@ -616,7 +598,7 @@ static __forceinline tagCALLGRAPHNODE *AddCallGraphNode(tagSYMBOL *symbol)
 // The symbol that stands for a record without one: it tells the caller which record it was.
 static __forceinline tagSYMBOL *Record(tagSSR_TYPE kind)
 {
-    tagSYMBOL *sym = &tls_0.record;
+    tagSYMBOL *sym = (tagSYMBOL *)tlsContext.tls_5924;
     sym->kind = (unsigned char)kind;
     return sym;
 }
@@ -640,18 +622,18 @@ tagSYMBOL *readsym(tagILMAP *map, int inlined, int global, int headerOnly)
         buffer.permanent = global;
         SetKey<1>(&buffer, ReadKey<1>(map));
         buffer.field_36_4 = 1;
-        buffer.module = tls_0.module;
+        buffer.module = tlsContext.module;
         if (kind == SSR_UNNAMED_VARIABLE) {
             buffer.field_40_0 = 1;
             buffer.subkind = 0x26;
             buffer.name = 0;
-            State()->name[0] = 0;
+            State()->context.nameBuffer[0] = 0;
             read_015(map, &buffer);
             buffer.linkage = 1;
             buffer.storage = 4;
         } else {
             buffer.subkind = cread(map);
-            ReadString<1>(map, State()->name, LONGEST_NAME);
+            ReadString<1>(map, State()->context.nameBuffer, LONGEST_NAME);
             ReadTypeAndAlignment<1>(map, &buffer);
             cread(map);
             buffer.scope = scope;
@@ -671,9 +653,9 @@ tagSYMBOL *readsym(tagILMAP *map, int inlined, int global, int headerOnly)
             buffer.isImport = 1;
             SetStorage(&buffer, 2);
         }
-        buffer.segment = (buffer.flags & 0x200) ? symlook(keyread(map), tls_0.module) : 0;
+        buffer.segment = (buffer.flags & 0x200) ? symlook(keyread(map), tlsContext.module) : 0;
         long typeFlags = 0;
-        if (tls_0.module->typedIL)
+        if (tlsContext.module->typedIL)
             typeFlags = ReadLong<2>(map);
         if (typeFlags & 2) {
             if ((keyread(map) & 0xf) == 1)
@@ -685,12 +667,12 @@ tagSYMBOL *readsym(tagILMAP *map, int inlined, int global, int headerOnly)
                 buffer.flags |= 0x200;
                 buffer.segment = Tls.value;
             } else if (strncmp(segment->name, ".tls$", 5) != 0) {
-                warning_sz(1, 0x31a, State()->name, SSGetUnameW(segment), L".tls$");
+                warning_sz(1, 0x31a, State()->context.nameBuffer, SSGetUnameW(segment), L".tls$");
                 buffer.segment = Tls.value;
             }
         }
         buffer.type = LongTypeIndex.value ? ReadLong<3>(map) : shread(map);
-        buffer.richType = LookUpType(tls_0.module, buffer.type);
+        buffer.richType = LookUpType(tlsContext.module, buffer.type);
         if (buffer.flags & 0x2000000) {
             int direct = global;                        // avoids a /GS shadow copy of `global`
             buffer.signature = ReadCorSig(map, pool, direct);
@@ -710,20 +692,20 @@ tagSYMBOL *readsym(tagILMAP *map, int inlined, int global, int headerOnly)
             if (scope > 0u)
                 pool = POOL_0;
         }
-        if (State()->name[0]) {
+        if (State()->context.nameBuffer[0]) {
             if (global && Ltcg.value && pool == POOL_SYMBOLS)
-                buffer.name = symnames(&buffer, State()->name, POOL_NAMES);
+                buffer.name = symnames(&buffer, State()->context.nameBuffer, POOL_NAMES);
             else
-                buffer.name = symnames(&buffer, State()->name, pool);
+                buffer.name = symnames(&buffer, State()->context.nameBuffer, pool);
         }
         sym = NewSymbol<1>(kind, pool, SizeOf<1>(kind));
         memcpy(sym, &buffer, SizeOf<2>(kind));
 
         int foreign;                                    // its owner is a symbol of another module
         if (sym->flags & 0x400000) {
-            tagSYMBOL *owner = symlook(keyread(map), tls_0.module);
+            tagSYMBOL *owner = symlook(keyread(map), tlsContext.module);
             if (owner->flags & 0x20) {
-                foreign = owner->module != tls_0.module;
+                foreign = owner->module != tlsContext.module;
                 tagSYMINITLIST *item = MscListNew(POOL_0, &g_103ea48c.value);
                 item->symbol = sym;
                 item->owner = owner;
@@ -783,14 +765,14 @@ tagSYMBOL *readsym(tagILMAP *map, int inlined, int global, int headerOnly)
         SetKey<1>(sym, ReadKey<1>(map));
         sym->field_36_4 = 1;
         sym->subkind = cread(map);
-        ReadString<1>(map, State()->name, LONGEST_NAME);
+        ReadString<1>(map, State()->context.nameBuffer, LONGEST_NAME);
         ReadShort<1>(map);
         sym->field_3f = 0;
         sym->field_47_0 = cread(map) & 4 ? 1 : 0;
-        if (State()->name[0])
-            sym->name = symnames(sym, State()->name, pool);
+        if (State()->context.nameBuffer[0])
+            sym->name = symnames(sym, State()->context.nameBuffer, pool);
         else
-            { int n = tls_0.labelNumber; tls_0.labelNumber = n + 1; sym->number = n; }
+            { int n = tlsContext.labelNumber; tlsContext.labelNumber = n + 1; sym->number = n; }
         break;
     }
 
@@ -804,7 +786,7 @@ tagSYMBOL *readsym(tagILMAP *map, int inlined, int global, int headerOnly)
         SetKey<1>(sym, key);
         sym->field_36_4 = 1;
         sym->subkind = subkind;
-        ReadString<1>(map, State()->name, LONGEST_NAME);
+        ReadString<1>(map, State()->context.nameBuffer, LONGEST_NAME);
         ReadTypeAndAlignment<2>(map, sym);
         sym->storage = cread(map);
         unsigned storage = sym->storage;
@@ -817,12 +799,12 @@ tagSYMBOL *readsym(tagILMAP *map, int inlined, int global, int headerOnly)
         }
         sym->returnSize = ReadLong<2>(map);
         sym->flags = ReadKey<2>(map);
-        if (tls_0.module->isManaged)
+        if (tlsContext.module->isManaged)
             sym->info = NewFunctionInfo();
-        sym->segment = sym->flags & 0x200 ? symlook(keyread(map), tls_0.module) : tls_0.module->text;
+        sym->segment = sym->flags & 0x200 ? symlook(keyread(map), tlsContext.module) : tlsContext.module->text;
 
         long typeFlags = 0;
-        if (tls_0.module->typedIL) {
+        if (tlsContext.module->typedIL) {
             typeFlags = ReadLong<2>(map);
             sym->typeFlags = typeFlags;
         }
@@ -841,12 +823,12 @@ tagSYMBOL *readsym(tagILMAP *map, int inlined, int global, int headerOnly)
             sym->field_50 = keyread(map);
         if (isVirtual && kind == SSR_DEFINED_FUNCTION)
             TypeSystem::sawVirtualFunction.value = 1;
-        if (tls_0.module->field_358) {
+        if (tlsContext.module->field_358) {
             sym->functionType = LongTypeIndex.value ? ReadLong<3>(map) : shread(map);
             sym->type = ReadTypeIndex<1>(map);
         } else
             sym->functionType = sym->type = ReadType<1>(map);
-        if (tls_0.module->typedIL) {                    // the arguments of generic types, not used here
+        if (tlsContext.module->typedIL) {                    // the arguments of generic types, not used here
             ReadLong<1>(map);
             long types = ReadLong<2>(map);
             for (long i = 0; i < types; i++) {
@@ -879,7 +861,7 @@ tagSYMBOL *readsym(tagILMAP *map, int inlined, int global, int headerOnly)
             sym->ticks = ReadShort<1>(map);
             sym->functionFlags = ReadKey<2>(map);
             sym->formals = ReadShort<2>(map);
-            sym->flags |= tls_0.module->codeInComdat ? 0x20 : 0;
+            sym->flags |= tlsContext.module->codeInComdat ? 0x20 : 0;
             if (sym->functionFlags & 0x1000) {
                 tagCALLGRAPHNODE *node = AddCallGraphNode(sym);
                 unsigned n = ReadCount<1>(map);
@@ -901,9 +883,9 @@ tagSYMBOL *readsym(tagILMAP *map, int inlined, int global, int headerOnly)
             sym->functionFlags = keyread(map);
         }
         if (Ltcg.value)
-            sym->name = symnames(sym, State()->name, POOL_NAMES);
+            sym->name = symnames(sym, State()->context.nameBuffer, POOL_NAMES);
         else
-            sym->name = symnames(sym, State()->name, POOL_SYMBOLS);
+            sym->name = symnames(sym, State()->context.nameBuffer, POOL_SYMBOLS);
         if (sym->isImport)
             add_import(sym);
         SsrTryAddEntryPredefinedInfo(sym);
@@ -913,9 +895,9 @@ tagSYMBOL *readsym(tagILMAP *map, int inlined, int global, int headerOnly)
     case SSR_ALIAS:
         sym = newsym(kind, POOL_SYMBOLS);
         {
-            // Explicit temporary keeps keyread() evaluated before reading tls_0.module.
+            // Explicit temporary keeps keyread() evaluated before reading tlsContext.module.
             unsigned aliasKey = keyread(map);
-            sym->owner = symlook(aliasKey, tls_0.module);
+            sym->owner = symlook(aliasKey, tlsContext.module);
         }
         if (sym->owner) {
             SSSetKey(sym, keyread(map));
@@ -923,7 +905,7 @@ tagSYMBOL *readsym(tagILMAP *map, int inlined, int global, int headerOnly)
             sym->size = loread(map);
             sym->subkind = cread(map);
             sym->type = ReadType<1>(map);
-            sym->richType = TypeSystem::GetType(tls_0.module, sym->type);
+            sym->richType = TypeSystem::GetType(tlsContext.module, sym->type);
         } else {
             assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2symtab.c", 0x72b);
         }
@@ -938,15 +920,15 @@ tagSYMBOL *readsym(tagILMAP *map, int inlined, int global, int headerOnly)
         sym = newsym(kind, pool);
         SSSetKey(sym, keyread(map));
         sym->field_36_4 = 1;
-        zsread(map, State()->name, LONGEST_NAME);
-        sym->name = symnames(sym, State()->name, pool);
+        zsread(map, State()->context.nameBuffer, LONGEST_NAME);
+        sym->name = symnames(sym, State()->context.nameBuffer, pool);
         read_015(map, sym);
         cread(map);
         sym->size = loread(map);
         sym->storage = cread(map);
         sym->offset = loread(map);
         sym->type = ReadType<1>(map);
-        sym->richType = TypeSystem::GetType(tls_0.module, sym->type);
+        sym->richType = TypeSystem::GetType(tlsContext.module, sym->type);
         sym->field_5f = keyread(map);
         long value = loread(map);
         if (value) {
@@ -963,12 +945,12 @@ tagSYMBOL *readsym(tagILMAP *map, int inlined, int global, int headerOnly)
         sym = newsym(kind, pool);
         SSSetKey(sym, keyread(map));
         sym->field_36_4 = 1;
-        zsread(map, State()->name, LONGEST_NAME);
+        zsread(map, State()->context.nameBuffer, LONGEST_NAME);
         if (Ltcg.value && pool == POOL_SYMBOLS)
             pool = POOL_NAMES;
-        sym->name = symnames(sym, State()->name, pool);
+        sym->name = symnames(sym, State()->context.nameBuffer, pool);
         sym->type = ReadType<1>(map);
-        sym->richType = TypeSystem::GetType(tls_0.module, sym->type);
+        sym->richType = TypeSystem::GetType(tlsContext.module, sym->type);
         read_015(map, sym);
         cread(map);
         sym->size = loread(map);
@@ -981,11 +963,11 @@ tagSYMBOL *readsym(tagILMAP *map, int inlined, int global, int headerOnly)
         sym = newsym(kind, POOL_SYMBOLS);
         SSSetKey(sym, keyread(map));
         sym->field_36_4 = 1;
-        zsread(map, State()->name, LONGEST_NAME);
+        zsread(map, State()->context.nameBuffer, LONGEST_NAME);
         sym->sectionType = cread(map);
-        sym->name = symnames(sym, tls_0.name, POOL_SYMBOLS);
-        zsread(map, tls_0.name, LONGEST_NAME);
-        sym->className = pstrdup(tls_0.name, POOL_SYMBOLS);
+        sym->name = symnames(sym, tlsContext.nameBuffer, POOL_SYMBOLS);
+        zsread(map, tlsContext.nameBuffer, LONGEST_NAME);
+        sym->className = pstrdup(tlsContext.nameBuffer, POOL_SYMBOLS);
         if (g_103ea428.value)
             sym->attributes = ReadWord(map);
         else
@@ -997,18 +979,18 @@ tagSYMBOL *readsym(tagILMAP *map, int inlined, int global, int headerOnly)
 
     case SSR_MODULE:
         {
-            // Explicit temporary keeps loread() evaluated before reading tls_0.module.
+            // Explicit temporary keeps loread() evaluated before reading tlsContext.module.
             long modField = loread(map);
-            tls_0.module->field_344 = modField;
+            tlsContext.module->field_344 = modField;
         }
-        zswread(map, tls_0.wideName, 0x104);
-        if (tls_0.wideName[0]) {
+        zswread(map, tlsContext.wideName, 0x104);
+        if (tlsContext.wideName[0]) {
             if (g_103ea43c.value) {
-                tls_0.module->field_2bc = loread(map);
-                nread(map, sizeof(tls_0.module->pchSignature), tls_0.module->pchSignature);
-                ModOpenPch(tls_0.wideName, tls_0.module->pchSignature);
+                tlsContext.module->field_2bc = loread(map);
+                nread(map, sizeof(tlsContext.module->pchSignature), tlsContext.module->pchSignature);
+                ModOpenPch(tlsContext.wideName, tlsContext.module->pchSignature);
             } else
-                ModOpenPch(tls_0.wideName, 0);
+                ModOpenPch(tlsContext.wideName, 0);
         }
         if (!headerOnly) {
             long n = loread(map);
@@ -1027,10 +1009,10 @@ tagSYMBOL *readsym(tagILMAP *map, int inlined, int global, int headerOnly)
         sym = newsym(kind, pool);
         SSSetKey(sym, keyread(map));
         sym->field_36_4 = 1;
-        ReadString<1>(map, State()->name, LONGEST_NAME);
+        ReadString<1>(map, State()->context.nameBuffer, LONGEST_NAME);
         if (Ltcg.value && pool == POOL_SYMBOLS)
             pool = POOL_NAMES;
-        sym->name = symnames(sym, State()->name, pool);
+        sym->name = symnames(sym, State()->context.nameBuffer, pool);
         cread(map);
         sym->type = ReadType<1>(map);
         to_be_emitted(sym, global);
@@ -1047,14 +1029,14 @@ tagSYMBOL *readsym(tagILMAP *map, int inlined, int global, int headerOnly)
         sym = Record(kind);
         SSSetKey(sym, keyread(map));
         sym->field_36_4 = 1;
-        zsread(map, State()->name, 0x30a);
+        zsread(map, State()->context.nameBuffer, 0x30a);
         if (g_103ea448.value) {
             length = cread(map);
             hashKind = cread(map);
             if (length)
                 nread(map, length, (char *)hash);
         }
-        sym->name = State()->name;
+        sym->name = State()->context.nameBuffer;
         insertfilename(sym, hash, length, hashKind);
         break;
     }
@@ -1070,23 +1052,23 @@ tagSYMBOL *readsym(tagILMAP *map, int inlined, int global, int headerOnly)
 
     case SSR_PDB: {
         keyread(map);
-        zswread(map, tls_0.wideName, 0x104);
+        zswread(map, tlsContext.wideName, 0x104);
         unsigned long flags = ReadWord(map);
         if (flags & 7) {
-            tagMOD *module = tls_0.module;
+            tagMOD *module = tlsContext.module;
             if (flags & 5)
                 module->field_388_1 = 0;
-            tls_0.module = ModNew(tls_0.module->sourceName, 0);
-            tls_0.module->field_388_0 = 1;
+            tlsContext.module = ModNew(tlsContext.module->sourceName, 0);
+            tlsContext.module->field_388_0 = 1;
             unsigned b = (unsigned char)flags & 1;
             __assume(b <= 1);
-            tls_0.module->field_388_1 = b;
-            tls_0.module->pdb = InitializePDB(tls_0.wideName, 0);
-            BinHeaderGetIl(ModGetILMap(&tls_0.module->map, tls_0.module->files, tls_0.module->objects, 0), "gl");
-            map = ModGetILMap(&tls_0.module->map, tls_0.module->files, tls_0.module->objects, 0);
+            tlsContext.module->field_388_1 = b;
+            tlsContext.module->pdb = InitializePDB(tlsContext.wideName, 0);
+            BinHeaderGetIl(ModGetILMap(&tlsContext.module->map, tlsContext.module->files, tlsContext.module->objects, 0), "gl");
+            map = ModGetILMap(&tlsContext.module->map, tlsContext.module->files, tlsContext.module->objects, 0);
             read_gloil_header(map);
             getsym(map, 0);
-            tls_0.module = module;
+            tlsContext.module = module;
             ModGetILMap(&module->map, module->files, module->objects, 0);
         }
         sym = Record(SSR_PDB);
@@ -1096,9 +1078,9 @@ tagSYMBOL *readsym(tagILMAP *map, int inlined, int global, int headerOnly)
     case SSR_TYPE_PAIR: {
         unsigned long from = loread(map);
         unsigned long to = loread(map);
-        if (!tls_0.module->typePairs)
-            tls_0.module->typePairs = init_hashtab(4, 0x7f, 0);
-        put_hashtab(tls_0.module->typePairs, from, to);
+        if (!tlsContext.module->typePairs)
+            tlsContext.module->typePairs = init_hashtab(4, 0x7f, 0);
+        put_hashtab(tlsContext.module->typePairs, from, to);
         sym = Record(SSR_TYPE_PAIR);
         break;
     }

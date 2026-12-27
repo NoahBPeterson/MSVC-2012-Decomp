@@ -3,6 +3,7 @@
 // callee's bottom-up information.
 #include <intrin.h>
 #include "accessors.h"
+#include "context.h"
 
 struct tagFUNC;
 struct tagBV;
@@ -90,27 +91,6 @@ class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 
-// The thread-local state, from where this file's own link puts it.
-struct ThreadState {
-    char pad_70[0xdd00 - 0x70];
-    int field_dd00;
-    char pad_dd04[0xeaec - 0xdd04];
-    int field_eaec;        // the weight of a compare
-    int field_eaf0;        // of a call
-    char pad_eaf4[0xeb34 - 0xeaf4];
-    int field_eb34;        // the cost of a parameter
-    int field_eb38;        // of a constant argument
-    char pad_eb3c[0xeb44 - 0xeb3c];
-    int field_eb44;        // the weight of a constant
-    int field_eb48;        // of a data address
-    int field_eb4c;        // of a code address
-    char pad_eb50[0xeb60 - 0xeb50];
-    int field_eb60;        // of a loop
-    char pad_eb64[0x1073c - 0xeb64];
-    int field_1073c;        // whether there is a profile
-};
-extern __declspec(thread) ThreadState tls_70;
-
 void BpComputeFlowgraphProbabilities(tagFUNC *func);
 void BpComputeFrequencies(tagFUNC *func);
 tagINLSAVINGS *InlBenefit(tagCALLGRAPHNODE *node, Tuple *call, tagFUNC *func, int);
@@ -120,7 +100,7 @@ int WpaWpaParamIsConst(unsigned param, tagSYMBOL *sym, unsigned char *index);
 // From p2symtab-accessors; it leaves ecx alone for the caller.
 __declspec(noinline) bool SSGetEEAlwaysPartialInline(tagSYMBOL *sym)
 {
-    if (CGnodes.value && !tls_70.field_dd00 && sym->node)
+    if (CGnodes.value && !tlsContext.tls_dd00 && sym->node)
         return sym->node->alwaysPartial;
     return false;
 }
@@ -155,7 +135,7 @@ static __forceinline bool IsDefinedByCopy(Tuple *t)
 // @ 0x100825e0 forced 0,1,2,50,51,52,3,49,4,5,48,6,7,8,9,10,11,13,14,21,22,23,24,25,27,29,31,32,36,37,38,40,41,42,43,47,15,16,17,18,19,20,33,34,35,28,44,46,45,12,30,26~,39; conv ?InlBenefit@@YIPAUtagINLSAVINGS@@PAUtagCALLGRAPHNODE@@PAVTuple@@PAUtagFUNC@@H@Z dead=2; frame align pad
 void PtInlComputeBenefit(tagFUNC *func)
 {
-    if (!tls_70.field_1073c) {
+    if (!tlsContext.profileMode) {
         BpComputeFlowgraphProbabilities(func);
         BpComputeFrequencies(func);
     }
@@ -180,7 +160,7 @@ void PtInlComputeBenefit(tagFUNC *func)
             for (unsigned param = SbvNextEx(callee->node->info->params, &pos); param != -1; param = SbvNextEx(0, &pos)) {
                 unsigned char constant;
                 if (WpaWpaParamIsConst(param + 1, callee, &constant)) {
-                    cost -= tls_70.field_eb34;
+                    cost -= tlsContext.tls_eb34;
                     continue;
                 }
                 while (index != param) {
@@ -195,27 +175,27 @@ void PtInlComputeBenefit(tagFUNC *func)
                 if (kind == 3) {
                     dataAddresses--;
                     benefit += node->info->weights[param];
-                    work += tls_70.field_eb34 - tls_70.field_eb38;
+                    work += tlsContext.tls_eb34 - tlsContext.tls_eb38;
                 } else if (kind == 4) {
                     codeAddresses--;
                     benefit += node->info->weights[param];
-                    work += tls_70.field_eb34 - tls_70.field_eb38;
+                    work += tlsContext.tls_eb34 - tlsContext.tls_eb38;
                 } else if (kind <= 6) {
                     _ReadWriteBarrier();    // keeps this test apart from the next one
                     continue;
                 } else if (kind <= 8) {
                     constants--;
                     benefit += node->info->weights[param];
-                    work += tls_70.field_eb34 - tls_70.field_eb38;
+                    work += tlsContext.tls_eb34 - tlsContext.tls_eb38;
                 }
             }
             unsigned char loopWeight = node->loopWeight;
             __assume(node != 0);
             int multiplier = loopWeight ? loopWeight : 1;
             BottomUpInformation *info = node->info;
-            __int64 total = tls_70.field_eb4c * codeAddresses + tls_70.field_eb48 * dataAddresses + benefit
-                + savings->loops * multiplier * tls_70.field_eb60 + savings->calls * tls_70.field_eaf0 + savings->compares * tls_70.field_eaec
-                + tls_70.field_eb44 * constants + work;
+            __int64 total = tlsContext.tls_eb4c * codeAddresses + tlsContext.tls_eb48 * dataAddresses + benefit
+                + savings->loops * multiplier * tlsContext.tls_eb60 + savings->calls * tlsContext.tls_eaf0 + savings->compares * tlsContext.tls_eaec
+                + tlsContext.tls_eb44 * constants + work;
             total += (50000000 - info->count) * 20 / 100000000;
             total -= cost;
             if (total > 0 && callee->size > 0x28)

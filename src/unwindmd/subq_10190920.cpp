@@ -2,6 +2,7 @@
 // physical registers from the prolog saves and restores (unwindmd.obj).
 #include <string.h>
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYMBOL;
 
@@ -61,11 +62,6 @@ struct RegisterEntry {
     unsigned encoding;             // 0x2c
     char field_30[0x34];
 };
-struct RegisterState {
-    char field_0[0x113f4];
-    RegisterEntry *registers;
-};
-extern __declspec(thread) RegisterState tls_0;
 
 tagSYM *__fastcall MscGetCorrespondingXMMRegister(tagSYM *, int);
 int __fastcall UWInsertUnwindOpcode(tagFUNC *, Tuple *, tagWRAPRGN *, int, int);
@@ -87,7 +83,7 @@ static __forceinline void HandleRegOp(tagFUNC *func, tagBLOCK *block, Tuple *t)
     tagSYM *reg = MscGetCorrespondingXMMRegister(operand->reg, 0);
     unsigned number = reg->number;
     unsigned upper = number > 16 ? 16 : 0;
-    unsigned encoding = tls_0.registers[number].encoding;
+    unsigned encoding = ((RegisterEntry *&)tlsContext.registers)[number].encoding;
     if (func->savedRegs & (1u << (encoding + upper))) {
         if (isSave) {
             block->generated |= RegBit(number, encoding);

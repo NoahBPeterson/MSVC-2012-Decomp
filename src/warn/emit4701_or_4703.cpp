@@ -1,5 +1,6 @@
 // build: ltcg
 // Warns about each variable that some path reads before anything is assigned to it.
+#include "context.h"
 struct tagGRAPH;
 struct tagBLOCK;
 struct tagBV {
@@ -28,13 +29,6 @@ struct tagFUNC {
     tagBLOCK **blocks;
 };
 enum tagMEMPOOL { POOL_WARN = 9 };
-struct TLSSTATE {
-    char field_0[0xdce0];
-    int field_dce0;
-    char field_dce4[0x11558 - 0xdce4];
-    tagSYM **syms;
-};
-__declspec(thread) TLSSTATE tls_0;
 char *getmem(unsigned pool, unsigned size);
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvSetBit(tagBV *, unsigned long);
@@ -56,10 +50,10 @@ void Emit4701_or_4703(tagFUNC *func, tagBV *undefined, unsigned long count)
     variables->pool = 9;
     tagSBVNEXTPOS position;
     for (unsigned long n = SbvNextEx(undefined, &position); n != -1; n = SbvNextEx(0, &position)) {
-        tagSYM *variable = tls_0.syms[n]->owner;
-        if (!(variable->symbol->field_3f & 0x20) || tls_0.field_dce0) {
+        tagSYM *variable = tlsContext.syms[n]->owner;
+        if (!(variable->symbol->field_3f & 0x20) || tlsContext.uninitChecks) {
             SbvSetBit(variables, variable->number);
-            numbers[variable->number] = tls_0.syms[n]->number;
+            numbers[variable->number] = tlsContext.syms[n]->number;
         }
     }
     for (unsigned long n = SbvNextEx(variables, &position); n != -1; n = SbvNextEx(0, &position)) {

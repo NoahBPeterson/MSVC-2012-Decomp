@@ -1,3 +1,4 @@
+#include "context.h"
 class Tuple {
 public:
     void *vtable;
@@ -24,12 +25,6 @@ void LoInvertCBranch(Tuple *);
 void WvmLoCorrectCBranch(Tuple *);
 void LoCorrectCBranch(Tuple *, unsigned char);
 void PogoTupReverseCBranch(Tuple *);
-struct ThreadState {
-    char field_0[0x10734];
-    int pogo;
-};
-extern __declspec(thread) ThreadState tls_8;
-extern __declspec(thread) int tls_dd28;
 
 // A checked setter: with the assertion the new condition keeps a register of its own, and the old one is copied.
 static __forceinline void SetCondition(Tuple *branch, unsigned char condition)
@@ -53,9 +48,9 @@ void Tuple::InvertCBranchCondCode(Tuple *branch)
 // @ 0x101863a0 forced 0,2,5,3,4,1
 void Tuple::ReverseCBranch(Tuple *branch)
 {
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    if (state->pogo)
+    if (state->profileMode)
         PogoTupReverseCBranch(branch);
     if (branch->opcode < 0x4f5 && branch->opcode > 0)
         LoCorrectCBranch(branch, TupCCReverse[branch->condition]);
@@ -71,7 +66,7 @@ int Tuple::HasFallThrough(Tuple *t)
             op == 0x63f || op == 0x6ae || op == 0x6af)
             return 0;
     }
-    if (t->kind == 0x13 || (!tls_dd28 && t->kind == 0xf))
+    if (t->kind == 0x13 || (!tlsContext.inlining && t->kind == 0xf))
         return 0;
     return 1;
 }

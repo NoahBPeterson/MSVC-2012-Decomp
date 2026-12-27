@@ -1,6 +1,7 @@
 // Vectoriser: after a parallel loop body was split off into a function of its own, give that function its symbols.
 // The iterator comparison has its body here; every other callee is only declared.
 // build: ltcg
+#include "context.h"
 template <int Pool, class T> class UTCPoolAllocator;     // the compiler's pool allocator
 
 namespace std {
@@ -128,18 +129,10 @@ struct tagFUNC {
     SymListOuter *field_28;
 };
 
-struct GlobalFlags {
+struct tagMOD {
     char pad_0[0x394];
     unsigned field_394;
 };
-
-struct TlsBlock {
-    char pad_a0[0x850 - 0xa0];
-    GlobalFlags *field_850;
-    char pad_854[0x11534 - 0x854];
-    void *field_11534;                                  // the symbol table new symbols go to
-};
-extern __declspec(thread) TlsBlock tls_a0;
 
 typedef std::list<tagSYM *, UTCPoolAllocator<33, tagSYM *> > SymList;
 
@@ -158,8 +151,8 @@ void __fastcall Vectorize_PAR_OutlineAfterSplitSym(tagFUNC *func1, tagFUNC *func
 {
     tagSYM *equivB = symB->field_40;
     tagSYM *equivA = symA->field_40;
-    void *savedSymtab = tls_a0.field_11534;
-    tls_a0.field_11534 = func2->symbol->field_b2->field_4;
+    void *savedSymtab = ((void *&)tlsContext.symtab);
+    ((void *&)tlsContext.symtab) = func2->symbol->field_b2->field_4;
 
     Tuple *entry = Tuple::FindNext(func2->graph->first->marker, 0x17);
     Tuple *leafB = Tuple::MakeSymSimple(equivB);
@@ -183,7 +176,7 @@ void __fastcall Vectorize_PAR_OutlineAfterSplitSym(tagFUNC *func1, tagFUNC *func
         next = 0;
     }
 
-    if ((tls_a0.field_850->field_394 & 0x1000) != 0 && bv->nodes && func1->field_28) {
+    if ((tlsContext.module->field_394 & 0x1000) != 0 && bv->nodes && func1->field_28) {
         for (SymListOuter *outer = func1->field_28; outer; outer = outer->field_c) {
             tagSYMLIST *cur = outer->field_4;
             while (cur) {
@@ -208,7 +201,7 @@ void __fastcall Vectorize_PAR_OutlineAfterSplitSym(tagFUNC *func1, tagFUNC *func
     for (SymList::iterator it = list.begin(), end = list.end(); it != end; ++it)
         symmove((*it)->symbol, func1->symbols, func2->symbols);
 
-    tls_a0.field_11534 = savedSymtab;
+    ((void *&)tlsContext.symtab) = savedSymtab;
     SymFree(symB);
     SymFree(symA);
     for (SymList::iterator it = list.begin(), end = list.end(); it != end; ++it)

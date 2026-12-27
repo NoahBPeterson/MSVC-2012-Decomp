@@ -1,4 +1,5 @@
 #include "exception_solver.h"
+#include "context.h"
 struct tagBV;
 #pragma pack(push, 1)
 struct FunctionInfo {
@@ -13,8 +14,6 @@ void freemem(tagMEMPOOL);
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
-extern __declspec(thread) char tls_0[];
-struct ThreadState { char field_0[0xdcec]; int field_dcec; };
 
 namespace InterProceduralExceptionOptimization {
 bool IsEnabled();
@@ -32,9 +31,9 @@ bool OptimizeFunction(tagFUNC *func)
 {
     if (!IsEnabled())
         return false;
-    ThreadState *state = (ThreadState *)(tls_0 + 8);
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    if (!state->field_dcec || FWvmSafe.value)
+    if (!state->optimizing || FWvmSafe.value)
         return false;
     FunctionInfo *info = func->symbol->info;
     if (!info || !info->deadCatches)

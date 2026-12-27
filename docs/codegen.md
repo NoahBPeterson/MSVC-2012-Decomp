@@ -149,6 +149,10 @@ shows it.
   function with no prologue (`eb xx` to the entry) is a `while`: there the call at the end compiles to a 5-byte `jmp`
   to the function's own name, with a relocation, which no block order shortens (`LurDeriveBlock`, 0x101d20f0).
 * Load a member into a local when the original reads it once and compares it twice (`NColUsesInWindow`).
+* Two sums compared with each other (`a + b > c + d`) and the wrong one computed first, so that two registers are
+  exchanged and no `swap` line helps: give the sum that the original computes first a name, `int end = c + d;`, and
+  compare with that. Writing the comparison the other way round does not do it (`MscAvoidStoreForwardStalls`, 0x10179940;
+  `GdfInstrSdsu`, 0x100dbb80).
 * `for (t = t->next; t; t = t->next)` for lists: the test goes to the bottom in functions that never ran, to the top
   in profiled ones. The second is block placement: `LAYOUT`, not a mistake.
 
@@ -316,7 +320,7 @@ The check compares mangled names, so a callee declared with other types is a dif
   call: advance the pointer and read through it, `data += Skip(data, size); ... *data`, not `data[Skip(data, size)]`
   (`IMetaIsByRefOrPinned`, 0x101f16c0; `IMetaIsPtrOrByRef`, 0x100eefb0). Writing the sum the other way round changes
   nothing.
-* A thread-local table: name the `__declspec(thread)` variable in every address (`(char *)tls_ec28 + i * 0x18 + 8`).
+* A thread-local table: name the member in every address (`(char *)tlsContext.pasDefinitions + i * 0x18 + 8`).
   A local copy of the table pointer swaps base and index in the SIB byte (`GetCopy`).
 * An unaligned dword member (+0x4d) is read through a `#pragma pack(1)` struct.
 * A 64-bit member passed by value: read it as one `__int64` (`push [x+0x2c] / push [x+0x28]`); built from two halves
@@ -324,7 +328,7 @@ The check compares mangled names, so a callee declared with other types is a dif
 
 * A bit vector made with `movzx esi, byte ptr [eax+4] / or esi, 0x4000 / mov [eax+4], esi`, and later
   `mov byte ptr [eax+4], 9`: the second word is two bit-fields, `int pool : 8; unsigned size : 24;`. `size = 0x40`
-  gives the `movzx / or`, `pool = 9` the byte store, `tls_5c8[bv->pool]` the `movsx` in the free
+  gives the `movzx / or`, `pool = 9` the byte store, `tlsContext.freeVectors[bv->pool]` the `movsx` in the free
   (`LgoEvaluateZero`).
 * The same field compared several times in memory (`cmp dword ptr [eax+0x20], 0x70`, then `0x7f`, `0x90`, `0x15f`), or a
   whole chain such as `t->src->next->sym` loaded again for every test, where ours loads it once: read the fields through
@@ -526,14 +530,17 @@ The check compares mangled names, so a callee declared with other types is a dif
 
 ## Thread-local state
 
+The state is one structure, `tlsContext` (`src/include/context.h`), 8 bytes into the thread's block. The comments there give
+each member's offset in the block, which is what the code shows.
+
 * `mov eax, fs:[0x2c] / mov ecx, [__tls_index] / mov eax, [eax+ecx*4] / mov eax, [eax+0x1073c]` is one read of a
-  `__declspec(thread)` variable, here `tls_1073c`.
+  member, here `tlsContext.profileMode`.
 * `mov eax, [eax+ecx*4] / add eax, 8 / mov eax, [eax+0x10734]` is the same variable (8 + 0x10734) reached through a
   pointer to the thread's state at offset 8. 469 functions have it, some only for one of their reads. Naming the variable,
   or a pointer that is used once, gives the folded `[eax+0x1073c]`: `GoptSingleUseCopyProp` forwards the pointer into its
   only use. It stays when something stops that:
-  * `char *state = tls_8; __assume(state != 0); ... state->field` (`extern __declspec(thread) char tls_8[];`, or a struct
-    of that name). Any `__assume` between the pointer and its use will do. `PogoGetCallCount`, `PogoSetBranchCount`,
+  * `CContext *state = &tlsContext; __assume(state != 0); ... state->field`. Any `__assume` between the pointer and its use
+    will do. `PogoGetCallCount`, `PogoSetBranchCount`,
     `PogoTupInvertCBranch` and `CgiReadBarrier` became exact with it, `MdmDebugCookieInfo` and
     `UWAttachPogoSeparatedCodeChain` forced matches; ten others came 2 to 9 points closer.
   * a second use of the pointer, a loop around its use, or a join between the two (`NColTerminateAvailability`);
@@ -541,11 +548,9 @@ The check compares mangled names, so a callee declared with other types is a dif
     `MSILReadU4`).
 
   Which of these the original had is not known; asserts that are `__assume` in a release build would explain all of them.
-* In a `// build: ltcg` file an `extern __declspec(thread)` variable stands at the offset its name says, as everywhere:
-  `tls_ed24` is `+0xed24`. (Until 2026-12-26 each name got the next 16 bytes of the file's own link. That is why many
-  files declare one struct for the whole state with a name such as `tls_e0`, padded so that its members land on the
-  original's offsets: it is still right, since the struct starts at 0xe0.) A struct that starts at 0 can also be **defined**
-  in the file, `__declspec(thread) ThreadState tls_0;` (`makeEA`, 0x100c2d20; `RdrExtract`, 0x10148a80).
+* The same address of an array member twice (`lea ecx, [esi+0x3898]`, later `lea eax, [esi+0x3898]`, with the block kept in
+  `esi`): with the member named both times c2 keeps the member's address instead. Reach one of the two through such a
+  pointer with its `__assume` (`cxx_undnamew`, 0x101e0830; `und_namew`, 0x100fa9c0).
 
 ## A large function, block by block
 

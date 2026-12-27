@@ -1,6 +1,7 @@
 // build: ltcg
 // Linear scan runs independently for each of the three machine register classes.
 #include <string.h>
+#include "context.h"
 
 // TupleType from tuple.h. Its members are forced inline here: with a profile this build calls them otherwise.
 class TupleType {
@@ -81,23 +82,6 @@ struct tagLSRAPRIQ {
     Compare compare;
 };
 
-struct LsraState {
-    char pad_0[0xed28];
-    tagLSRAINTERVAL *kills;
-    int physicalDefs;
-    char pad_ed30[0xc];
-    int symbolCount;
-    tagSYM *symbols;
-    char pad_ed44[0x113ec - 0xed44];
-    tagSYM *regs;                               // by register number
-    char pad_113f0[0x1152c - 0x113f0];
-    tagBESYMTAB *table;
-};
-struct ThreadState {
-    char pad_0[8];
-    LsraState state;
-};
-__declspec(thread) ThreadState tls_0;           // defined here: the whole-program link knows its place
 
 extern TupleType g_103fa330[];
 char *getmem(unsigned, unsigned);
@@ -263,7 +247,7 @@ template<> struct Sort<true> {
 
 static __forceinline void Init(tagLSRAPRIQ *q, Compare compare)
 {
-    int capacity = tls_0.state.physicalDefs + tls_0.state.symbolCount + 1;
+    int capacity = tlsContext.physicalDefs + tlsContext.symbolCount + 1;
     q->items = (tagLSRAINTERVAL **)getmem(8, capacity * sizeof(tagLSRAINTERVAL *));
     q->capacity = capacity;
     q->compare = compare;
@@ -457,23 +441,23 @@ static __forceinline void FreeSym(tagSYM *s)
         s->kind = 16;
         switch (kind) {
         case 3:
-            s->freeNext = tls_0.state.table->freeTemps;
-            tls_0.state.table->freeTemps = s;
+            s->freeNext = tlsContext.symtab->freeTemps;
+            tlsContext.symtab->freeTemps = s;
             break;
         case 4: case 5:
-            SbvClrBit(tls_0.state.table->frameKeys, number);
-            s->freeNext = tls_0.state.table->freeFrame;
-            tls_0.state.table->freeFrame = s;
+            SbvClrBit(tlsContext.symtab->frameKeys, number);
+            s->freeNext = tlsContext.symtab->freeFrame;
+            tlsContext.symtab->freeFrame = s;
             break;
         case 7: case 8:
-            SbvClrBit(tls_0.state.table->globalKeys, number);
-            SbvClrBit(tls_0.state.table->field_48, number);
-            s->freeNext = tls_0.state.table->freeGlobals;
-            tls_0.state.table->freeGlobals = s;
+            SbvClrBit(tlsContext.symtab->globalKeys, number);
+            SbvClrBit(tlsContext.symtab->field_48, number);
+            s->freeNext = tlsContext.symtab->freeGlobals;
+            tlsContext.symtab->freeGlobals = s;
             break;
         case 9: case 10: case 11:
-            s->freeNext = tls_0.state.table->freeOther;
-            tls_0.state.table->freeOther = s;
+            s->freeNext = tlsContext.symtab->freeOther;
+            tlsContext.symtab->freeOther = s;
             break;
         default:
             __assume(0);
@@ -498,7 +482,7 @@ static __forceinline bool EndsBefore(tagLSRAINTERVAL *old, tagLSRAINTERVAL *iv)
 static __forceinline unsigned long TakeRegister(tagBV *available, tagSYM *temp)
 {
     for (const unsigned long *order = NColMdGetRegOrder(temp); *order; ++order) {
-        unsigned long id = tls_0.state.regs[*order].base->number;
+        unsigned long id = tlsContext.registers[*order].base->number;
         if (TestAndClrBit(available, id)) {
             FreeSym(temp);
             return id;
@@ -516,15 +500,15 @@ void LsraProcessIntervals(tagFUNC *)
     for (int cls = 0; cls < 3; ++cls) {
         Reset(&active);
         Reset(&pending);
-        for (tagSYM *s = tls_0.state.symbols; s; s = s->next)
+        for (tagSYM *s = ((tagSYM * &)tlsContext.tls_ed48); s; s = s->next)
             if (RegClass<false>(s->type) == cls)
                 Add<false>(&pending, s->interval);
 
         // A point kill uses the symbol slot as a link until its class is processed.
-        tagLSRAINTERVAL **link = &tls_0.state.kills;
+        tagLSRAINTERVAL **link = &tlsContext.tls_ed30;
         for (tagLSRAINTERVAL *kill = *link; kill; ) {
             tagLSRAINTERVAL *next = kill->nextKill;
-            if (RegClass<true>(tls_0.state.regs[kill->regId].type) == cls) {
+            if (RegClass<true>(tlsContext.registers[kill->regId].type) == cls) {
                 *link = next;
                 kill->sym = 0;
                 Add<false>(&pending, kill);
@@ -548,10 +532,10 @@ void LsraProcessIntervals(tagFUNC *)
 
             if (iv->regId) {
                 // Test the canonical register, then clear the interval's assigned register.
-                if (!TestBit(available, tls_0.state.regs[iv->regId].base->number))
+                if (!TestBit(available, tlsContext.registers[iv->regId].base->number))
                     LsraSpillConflictingInterval(&active, iv, &pending);
                 ClrBit(available, iv->regId);
-                tls_0.state.regs[iv->regId].flags |= 0x10;
+                tlsContext.registers[iv->regId].flags |= 0x10;
             } else {
                 tagSBVNEXTPOS pos;
                 if (SbvNextEx(available, &pos) == ~0UL) {
@@ -562,7 +546,7 @@ void LsraProcessIntervals(tagFUNC *)
                 tagSYM *temp = MakeTmpReg(g_103fa330[RegClass<false>(iv->sym->type)]);
                 unsigned long id = TakeRegister(available, temp);
                 iv->regId = id;
-                tls_0.state.regs[id].flags |= 0x10;
+                tlsContext.registers[id].flags |= 0x10;
             }
             Add<true>(&active, iv);
         }

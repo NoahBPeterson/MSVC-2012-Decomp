@@ -1,5 +1,6 @@
 // Rewrite the register operands of an instruction and repair references at its position.
 #include "tuple.h"
+#include "context.h"
 struct tagSYM {
     char pad_0[0xc];
     tagSYM *home;
@@ -26,8 +27,6 @@ struct tagNCOLLIFETIME {
     tagNCOLREGION *regions;
     char pad_c[0x50];
 };
-extern __declspec(thread) tagNCOLLIFETIME *tls_f640;
-extern __declspec(thread) Tuple **tls_f654;
 tagSYM *NColGetPhysregAssignedAtAppear(unsigned, tagNCOLLIFETIME *);
 tagSYM *NColMdGetSubreg(Tuple *, tagSYM *, tagSYM *);
 Tuple *NColFindFirstComponentUse(tagSYM *, unsigned);
@@ -40,7 +39,7 @@ void NColRewriteComponentUses(Tuple *t, unsigned position)
         if (op->kind != KIND_REG)
             continue;
         tagSYM *sym = op->sym->home;
-        tagNCOLLIFETIME *life = &tls_f640[sym->candidate];
+        tagNCOLLIFETIME *life = &tlsContext.candidates[sym->candidate];
         tagSYM *reg = NColGetPhysregAssignedAtAppear(position, life);
         op->reg = NColMdGetSubreg(op, sym, reg);
         for (tagNCOLREGION *r = life->regions; r; r = r->next) {
@@ -48,7 +47,7 @@ void NColRewriteComponentUses(Tuple *t, unsigned position)
                 if (ref->position != position || (ref->flags & 1))
                     continue;
                 if (r->flags & 4) {
-                    NColMoveComponentDef(sym, NColFindFirstComponentUse(sym, position), tls_f654[position]);
+                    NColMoveComponentDef(sym, NColFindFirstComponentUse(sym, position), tlsContext.tuples[position]);
                 } else {
                     Tuple *q = ref->where;
                     // t becomes the place of a reference that has none yet or stands behind t in its block

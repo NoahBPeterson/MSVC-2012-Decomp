@@ -1,6 +1,7 @@
 // @ 0x10116b40 forced 0,1,4,10,11,28,15,16,17,18,19,20,21,22,23,7,8,9,2,3/5,6,26,27,12,29,13,14,24,25; counts entry=1000 fill; speed off; frame align on; reg t324 eax
 // build: ltcg /Ob1
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYMBOL;
 struct tagSEGDSCR;
@@ -66,12 +67,6 @@ enum tagMEMPOOL { MEMPOOL_0 = 0, MEMPOOL_4 = 4 };
 enum PutSymFlags { PUTSYM_2 = 2 };
 
 extern tagSYMTAB Symtab0;
-// The link of this file alone puts the block at 0xa0, so the padding brings the member to its real offset.
-struct ThreadState {
-    char field_a0[0xf704 - 0xa0];
-    tagSYMTAB *symtab;          // 0xf704
-};
-extern __declspec(thread) ThreadState tls_a0;
 
 // Kept a call; its body is here because the caller relies on ecx, which it leaves alone.
 __declspec(noinline) int __fastcall UWIsSepSeg(tagSEGDSCR *segment)
@@ -92,7 +87,7 @@ static __forceinline tagSYMTAB *CurrentSymtab()
 {
     if (SymbolEmission::DeferSymbolEmission.value)
         return &Symtab0;
-    return tls_a0.symtab;
+    return tlsContext.funcSymtab;
 }
 
 // The outermost region that `rgn` lies in without leaving its segment.

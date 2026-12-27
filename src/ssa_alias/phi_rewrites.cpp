@@ -1,4 +1,5 @@
 // SSA phi and use-list rewrites.
+#include "context.h"
 class TupleType {
 public:
     unsigned bits;
@@ -69,14 +70,13 @@ struct SsaDefUses {
     unsigned capacity;              // 0x04
     SsaUse *list;                   // 0x08
 };
-extern __declspec(thread) SsaDefUses *tls_114cc;
 extern "C" __declspec(dllimport) void *__cdecl memmove(void *dst, const void *src, unsigned n);
 
 // Remove one use from the thread's per-definition use list, shifting the tail down.
 // @ 0x1019b520 forced 0,2,1,3
 void __fastcall SsaRemoveUse(unsigned int index, Tuple **t)
 {
-    SsaDefUses *def = &tls_114cc[index];
+    SsaDefUses *def = &tlsContext.uses[index];
     unsigned count = def->count;
     SsaUse *uses = def->list;
     unsigned i = 0;

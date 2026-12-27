@@ -1,4 +1,5 @@
 // The COFF symbol of a front-end symbol (coff.obj).
+#include "context.h"
 extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
 extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockShared(void **);
 extern "C" __declspec(dllimport) void __stdcall ReleaseSRWLockShared(void **);
@@ -203,11 +204,6 @@ public:
     }
 };
 
-
-
-
-
-
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
@@ -224,31 +220,15 @@ class SymbolEmission {
 public:
     static AccessControlled<bool, ValidateNoWorkerWrite> DeferSymbolEmission;
 };
-struct FunctionState {
+struct tagFUNC {
     char field_0[0xe0];
     unsigned long tokenSymbol;  // 0xe0
 };
-// The thread's block, from its start.
-struct ThreadState {
-    char field_0[0x850];
-    tagMOD *module;             // 0x850
-    char field_854[0x5090];
-    tagCOFF_VIRTSECT *section;  // 0x58e4: the current section
-    char field_58e8[0x83e4];
-    FunctionState *function;    // 0xdccc
-    char field_dcd0[0x54];
-    tagSYMBOL *native;          // 0xdd24
-    char field_dd28[0x46cc];
-    int field_123f4;            // 0x123f4
-
-    // Read again at each use.
-};
-extern __declspec(thread) ThreadState tls_0;
 
 // Read again at each use.
 static __forceinline tagMOD *Module()
 {
-    ThreadState *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     tagMOD *module = state->module;
     __assume(module != 0);
@@ -441,7 +421,7 @@ static __forceinline void EmitFunction(tagSYMBOL *sym, unsigned char &storage)
         EmitFunctionTokenRef(sym, sym->function->token);
         return;
     }
-    if (!tls_0.field_123f4)
+    if (!tlsContext.managed)
         return;
     offset = sym->offset;
     unsigned long token = sym->function->token;
@@ -449,9 +429,9 @@ static __forceinline void EmitFunction(tagSYMBOL *sym, unsigned char &storage)
         EmitFunctionTokenRef(sym, token);
     unsigned long definition = CoffEmitTokenDef(sym, coff_sectid(sym->segment), sym->nativeToken, offset,
                                                 coff_type(sym), sym->coffIndex);
-    tls_0.function->tokenSymbol = definition;
+    tlsContext.func->tokenSymbol = definition;
     if (sym->function->token == sym->nativeToken)
-        sym->function->tokenSymbol = tls_0.function->tokenSymbol;
+        sym->function->tokenSymbol = tlsContext.func->tokenSymbol;
 }
 
 // Whether data of managed code has a field token and an address relative to the image.
@@ -463,9 +443,9 @@ static __forceinline bool HasFieldToken(tagSYMBOL *sym)
 // Read again at each use.
 static __forceinline tagSYMBOL *Native()
 {
-    ThreadState *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->native;
+    return state->funcSymbol;
 }
 
 // Read again at each use.
@@ -599,7 +579,7 @@ void coff_symbol(tagSYMBOL *sym)
         break;
     default:
         CoffSetSection(coff_sectid(sym));
-        CoffProcessSection(tls_0.section->physical);
+        CoffProcessSection(tlsContext.section->physical);
         break;
     }
 }

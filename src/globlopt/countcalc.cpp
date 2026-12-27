@@ -1,4 +1,5 @@
 // Computing the number of times a loop runs, on the loop optimiser's calculator list (globlopt.obj).
+#include "context.h"
 class Tuple;
 
 enum TyBaseType { TyInt = 1, TyUnsigned = 2 };
@@ -49,11 +50,6 @@ public:
     static Tuple *ReplaceDst(Tuple *t, Tuple *old, Tuple *leaf);
 };
 
-struct LoptState {
-    char pad_0[0xdde0];
-    Tuple *calcList;                        // 0xdde8 of the thread's block: the end of the calculator's list
-};
-extern __declspec(thread) LoptState tls_8;
 extern TupleType g_103e7904;                // the four-byte unsigned type
 
 void LoptCalcClear();
@@ -68,7 +64,7 @@ Tuple *LoptCountCalculator(Tuple *start, Tuple *limit, Tuple *step, Tuple *extra
                            unsigned char exact)
 {
     LoptCalcClear();
-    LoptState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     Tuple *list = state->calcList;
     bool simple = !exact && !adjust && !inclusive && !addStep && !extra && start->kind == 7;

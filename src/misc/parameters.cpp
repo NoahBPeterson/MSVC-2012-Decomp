@@ -1,11 +1,5 @@
 #include "tuple.h"
-
-extern __declspec(thread) int tls_123f4;
-struct ParameterState {
-    char field_0[0xdc98];
-    unsigned resultType;
-};
-extern __declspec(thread) ParameterState tls_8;
+#include "context.h"
 
 struct tagFUNC {
     tagSYMBOL *symbol;
@@ -22,7 +16,7 @@ int MscHasStructParam(int attributes, TupleType type, unsigned long size)
     case 6:
         if (size && size <= 8 && !(size & (size - 1)))
             return 0;
-        if (!tls_123f4)
+        if (!tlsContext.managed)
             return 1;
         break;
     case 7:
@@ -36,9 +30,9 @@ int MscHasStructParam(int attributes, TupleType type, unsigned long size)
 void MscStructParam(tagFUNC *function, Tuple *call)
 {
     if (function->result) {
-        ParameterState *state = &tls_8;
+        CContext *state = &tlsContext;
         tagSYM *sym = SymMakeUserVar(function->result);
-        Tuple *param = Tuple::MakeSym(0x4fc, (const TupleType &)state->resultType, sym);
+        Tuple *param = Tuple::MakeSym(0x4fc, (const TupleType &)state->pointerType, sym);
         param->operandFlags |= 0x40;
         param->next = call->parameters;
         call->parameters = param;

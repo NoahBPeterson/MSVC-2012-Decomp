@@ -1,3 +1,4 @@
+#include "context.h"
 struct tagDAGNODE;
 class Tuple;
 
@@ -35,9 +36,6 @@ struct PairingHeuristics {
     short field_8;
 };
 
-extern __declspec(thread) PairingHeuristics *tls_1140c;
-extern __declspec(thread) int tls_11450;
-
 int SchmdDagIssuePort(tagDAGNODE *node);
 int SchAtomCanBePaired(tagDAGNODE *a, tagDAGNODE *b);
 unsigned SchHeurVal(unsigned, int);
@@ -45,7 +43,7 @@ unsigned SchHeurVal(unsigned, int);
 // @ 0x10226160 exact
 void __fastcall SchAtomPairing(tagDAGNODE *node, unsigned int cycle)
 {
-    if (tls_11450 || !node || !node->field_10 || tls_1140c->field_8 < 0)
+    if (tlsContext.beforeRegalloc || !node || !node->field_10 || tlsContext.tls_1140c->field_8 < 0)
         return;
 
     while (node && (!node->atom || node->position > cycle))
@@ -97,7 +95,7 @@ void __fastcall SchAtomPairing(tagDAGNODE *node, unsigned int cycle)
         }
     }
     if (pair) {
-        node->priority = node->heuristic + SchHeurVal(1, tls_1140c->field_8);
-        pair->priority = pair->heuristic + SchHeurVal(1, tls_1140c->field_8);
+        node->priority = node->heuristic + SchHeurVal(1, tlsContext.tls_1140c->field_8);
+        pair->priority = pair->heuristic + SchHeurVal(1, tlsContext.tls_1140c->field_8);
     }
 }

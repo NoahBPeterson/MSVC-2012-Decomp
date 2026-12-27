@@ -1,8 +1,8 @@
 #include "builder_types.h"
 #include <string.h>
+#include "context.h"
 
 extern char g_1002ba5c, g_1002ba70, g_1002bab0; // CondSetterList, Block and RegSet vtables
-extern __declspec(thread) Tuple *tls_7cc;
 char *getmem(unsigned, unsigned);
 
 // @ 0x1004b8e0 forced 0,1,3/2; frame align pad
@@ -43,9 +43,9 @@ Tuple *Tuple::MakeRegSet(tagBV *regs)
 // @ 0x100be380 forced 0,2,3,1; order 2 2 < 4; order 2 3 < 4
 Tuple *Tuple::MakeBlock()
 {
-    Tuple *block = tls_7cc;
+    Tuple *block = tlsContext.freeTuples[0x34];
     if (block) {
-        tls_7cc = block->next;
+        tlsContext.freeTuples[0x34] = block->next;
         memset(block, 0, 0x34);
     } else {
         block = (Tuple *)getmem(0, 0x34);

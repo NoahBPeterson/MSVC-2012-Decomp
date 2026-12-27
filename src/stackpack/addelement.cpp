@@ -1,6 +1,7 @@
 // Collect and rank stack symbols by size, then by the number of uses.
 #include "tuple.h"
 #include <intrin.h>
+#include "context.h"
 #pragma intrinsic(_ReadWriteBarrier)
 
 struct tagSYMBOL {
@@ -32,10 +33,6 @@ struct tagFUNC {
     char field_5d[0x87];
     unsigned flags;
 };
-extern __declspec(thread) tagFUNC *tls_dccc;
-extern __declspec(thread) tagSYMBOL *tls_dd1c;
-extern __declspec(thread) int tls_1073c;
-extern __declspec(thread) tagSYM *tls_107e8;
 
 class StackPack {
     char field_0[8];
@@ -52,9 +49,9 @@ protected:
 // @ 0x10091770 forced 0,1,2,5,7,8,9,10,11,12,13,14,15,27,28,30,34,16,20,17,18,19,21,35,22,23,24,25,26,31,33,29,32,6/3,4
 void StackPack::AddStackElement(tagSYM *sym, int)
 {
-    if (sym->symbol && sym->symbol == tls_dd1c)
+    if (sym->symbol && sym->symbol == tlsContext.tls_dd1c)
         return;
-    if (tls_dccc->frameFlags & 1) {
+    if (tlsContext.func->frameFlags & 1) {
         tagSYMBOL *symbol = sym->equiv->symbol;
         if (symbol && (symbol->flags42 & 0x80))
             return;
@@ -135,9 +132,9 @@ void StackPack::CollectStackElements(tagFUNC *func)
             }
         }
     }
-    if (tls_1073c && tls_107e8 && !(func->flags & 0x80000)) {
+    if (tlsContext.profileMode && tlsContext.tls_107e8 && !(func->flags & 0x80000)) {
         // The profile symbol is reloaded for the call after the flag check.
         _ReadWriteBarrier();
-        AddStackElement(tls_107e8, 0);
+        AddStackElement(tlsContext.tls_107e8, 0);
     }
 }

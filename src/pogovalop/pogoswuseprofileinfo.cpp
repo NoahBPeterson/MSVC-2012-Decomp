@@ -1,4 +1,5 @@
 // Turns the profile of a switch into the cases to test early, and logs them.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -46,8 +47,6 @@ struct SWITCHCOUNT { __int64 count; };
 struct SWITCHINFO { char field_0[0x1c]; SWITCHCOUNT *entry; char field_20[0x10]; __int64 count; };
 struct SWITCHDEFAULT { char field_0[0x18]; Tuple *target; };
 struct tagPOGOVALUEPROBE { char field_0[0x14]; SWITCHDEFAULT *cases; };
-struct TLSBLOCK { char field_0[0xdcb0]; unsigned sourceLine; char field_dcb4[0x2a88]; int instrument; };
-extern __declspec(thread) TLSBLOCK tls_0;
 casenode_st *PogoSwUseTemplatedProfileInfo(tagPOGOVALUEPROBE *, Tuple *);
 int __cdecl PogoWriteLog(const char *, ...);
 // @ 0x1021cc90 forced frame align pad
@@ -55,14 +54,14 @@ casenode_st *PogoSwUseProfileInfo(tagPOGOVALUEPROBE *probe, Tuple *t)
 {
     SWITCHINFO *info = (SWITCHINFO *)t->start;
     casenode_st *cases = PogoSwUseTemplatedProfileInfo(probe, t);
-    if (!tls_0.instrument)
+    if (!tlsContext.profileMode)
         return 0;
     if (PogoLogFile.value && cases) {
         __int64 total = info->entry->count + info->count;
         for (casenode_st *node = cases; node; node = node->next)
             total += node->count;
         Tuple *fallback = probe->cases->target;
-        PogoWriteLog("OPT:\tOptimized switch on line %u\n", tls_0.sourceLine);
+        PogoWriteLog("OPT:\tOptimized switch on line %u\n", ((unsigned &)tlsContext.sourceLine));
         for (casenode_st *node = cases; node; node = node->next) {
             if (node->noLow) {
                 int percent = (int)(node->count * 100 / total);

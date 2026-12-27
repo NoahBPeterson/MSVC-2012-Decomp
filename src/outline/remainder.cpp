@@ -1,6 +1,7 @@
 // build: /Zc:wchar_t-
 // Remaining outline.obj functions, recorded as open pending a byte-exact source.
 #include <string.h>
+#include "context.h"
 #pragma intrinsic(memset)
 
 struct tagFUNC;
@@ -146,22 +147,6 @@ struct tagSYMWALKDATA {
     Tuple *instr;
     int isDst;
 };
-struct OutlineTls {
-    char field_0[0x850];
-    tagMOD *mod;                        // +0x850
-    char field_854[0xebc0 - 0x854];
-    int hasPas;                         // +0xebc0
-    char field_ebc4[0x113f4 - 0xebc4];
-    tagSYM *registers;                  // +0x113f4
-    char field_113f8[0x11534 - 0x113f8];
-    tagBESYMTAB *symbols;               // +0x11534
-    char field_11538[0x11570 - 0x11538];
-    tagBLKNEST *nestRoot;               // +0x11570
-    tagBLKNEST **nestLookup;            // +0x11574: the nest node of every block number
-    char field_11578[0x123f4 - 0x11578];
-    int managed;                        // +0x123f4
-};
-extern __declspec(thread) OutlineTls tls_0;
 
 tagCORSIGBUILDER *__fastcall IMetaGetNewCorsigBuilder(unsigned long, int);
 unsigned long __fastcall WvmGetCorsigFromTupleList(tagCORSIGBUILDER *, Tuple *, unsigned char);
@@ -280,16 +265,16 @@ void __fastcall OtlCreateMetadataForOutlinee(tagFUNC *a, tagFUNC *b)
     retSig->size = 1;
     tagSYMBOL *from = a->symbol;
     tagSYMBOL *to = b->symbol;
-    unsigned parent = IMetaGetMethodParentToken((tagCILMETASCOPE *)tls_0.mod->scope, from->token);
+    unsigned parent = IMetaGetMethodParentToken((tagCILMETASCOPE *)tlsContext.module->scope, from->token);
     char *name = to->name;              // read before the inner call
-    to->token = IMetaAddNewMemberDef((tagCILMETASCOPE *)tls_0.mod->scope, name, count, 0, retSig,
+    to->token = IMetaAddNewMemberDef((tagCILMETASCOPE *)tlsContext.module->scope, name, count, 0, retSig,
                                      IMetaGetCorsigFromCorsigBuilder(builder, 8), 0, 0, parent);
     to->metadata->token = to->token;
     SymMetadata *md = from->metadata;
     if (md && md->kind >= 0 && md->kind <= 5) {
         to->metadata->kind = 3;
-        IMetaAddCustomAttribute((tagCILMETASCOPE *)tls_0.mod->scope, to->metadata->token,
-                                &tls_0.mod->attributeCtor, 0, L"System.Runtime.CompilerServices.SuppressMergeCheckAttribute", 0);
+        IMetaAddCustomAttribute((tagCILMETASCOPE *)tlsContext.module->scope, to->metadata->token,
+                                &tlsContext.module->attributeCtor, 0, L"System.Runtime.CompilerServices.SuppressMergeCheckAttribute", 0);
     } else
         to->metadata->kind = 6;
 }
@@ -318,7 +303,7 @@ void SbvFree(tagBV *);
 // The assumption keeps the first read of the table apart from the one in the loop test.
 static __forceinline tagSYM *Registers()
 {
-    OutlineTls *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state->registers;
 }
@@ -330,7 +315,7 @@ tagBESYMTAB *OtlSplitSymbolTable(tagFUNC *from, tagFUNC *to, tagBLKNEST *nest, T
 {
     tagBESYMTAB *oldTable = SymSwapSymtab(0);
     tagBESYMTAB *newTable = SymSwapSymtab(oldTable);
-    for (SymChunk *chunk = tls_0.symbols->head; chunk; chunk = chunk->next) {
+    for (SymChunk *chunk = tlsContext.symtab->head; chunk; chunk = chunk->next) {
         for (tagSYM *sym = chunk->items; sym < chunk->end; sym++) {
             if (sym->kind != SYM_FREE) {
                 sym->usedOutside = sym->kind == SYM_LOCAL_5 && !sym->field_3d;
@@ -343,7 +328,7 @@ tagBESYMTAB *OtlSplitSymbolTable(tagFUNC *from, tagFUNC *to, tagBLKNEST *nest, T
     }
     tagSYM *reg = Registers();
     tagSYM *newRegisters = to->symbol->info->registers;
-    while (++reg < tls_0.registers + REGISTER_COUNT)
+    while (++reg < tlsContext.registers + REGISTER_COUNT)
         reg->copy = &newRegisters[reg->key];
     if (from->field_68)
         SSGetBESym(from->field_68)->usedOutside = 1;
@@ -353,7 +338,7 @@ tagBESYMTAB *OtlSplitSymbolTable(tagFUNC *from, tagFUNC *to, tagBLKNEST *nest, T
     Tuple *lastArgument = Tuple::GetListTail(call->src);
     tagBV *unused = BvAllocPbv(POOL_LOCAL);
     unused->pool = POOL_LOCAL;
-    for (SymChunk *chunk = tls_0.symbols->head; chunk; chunk = chunk->next) {
+    for (SymChunk *chunk = tlsContext.symtab->head; chunk; chunk = chunk->next) {
         for (tagSYM *sym = chunk->items; sym < chunk->end; sym++) {
             if (sym->kind != SYM_FREE && sym->owner == sym && sym->usedInside) {
                 if ((sym->kind == SYM_LOCAL_3 || sym->kind == SYM_LOCAL_4 || sym->kind == SYM_LOCAL_5 || sym->kind == SYM_LOCAL_6)
@@ -369,9 +354,9 @@ tagBESYMTAB *OtlSplitSymbolTable(tagFUNC *from, tagFUNC *to, tagBLKNEST *nest, T
         }
     }
 
-    tls_0.symbols = newTable;
+    tlsContext.symtab = newTable;
     SymWalkFunction(to, OtlSplitSymtabCallbackRewrite, 0);
-    tls_0.symbols = oldTable;
+    tlsContext.symtab = oldTable;
     tagSBVNEXTPOS pos;
     for (unsigned long key = SbvNextEx(unused, &pos); key != NO_BIT; key = SbvNextEx(0, &pos)) {
         tagSYM *sym = SymKeyToSym(key);
@@ -397,7 +382,7 @@ static __forceinline unsigned char KindOf(Tuple *leaf)
 // The index of the memory set (PAS) for a read through the by-address parameter.
 static __forceinline unsigned PointeePas(Tuple *leaf, TupleType type)
 {
-    if (tls_0.hasPas)
+    if (tlsContext.hasPas)
         return 4;
     if (leaf->isGcPtrRef || type.BaseType() == 3 || type.BaseType() == 4)
         return 1;

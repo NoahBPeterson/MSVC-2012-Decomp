@@ -1,5 +1,6 @@
 // A return inside a __try whose value must survive the local unwind: the value goes to a new variable, the
 // unwind's continuation becomes a new label in front of the return, and the return is moved behind that label.
+#include "context.h"
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -82,18 +83,11 @@ Tuple *__fastcall SduTreeTop(Tuple *);
 
 extern TupleType g_103f3360;
 
-// Part of the thread's state is an object of its own at +8.
-struct WvmState {
-    char pad_0[0x123ec];
-    int wvm;                       // 0x123ec
-};
-extern __declspec(thread) WvmState tls_8;
-
-static __forceinline int IsWvm(WvmState *state)
+static __forceinline int IsWvm(CContext *state)
 {
     __assume(state != 0);
     _ReadWriteBarrier();
-    return state->wvm;
+    return state->managed;
 }
 
 static __forceinline bool isPowerOfTwo(unsigned nonzero)
@@ -105,7 +99,7 @@ static __forceinline bool isPowerOfTwo(unsigned nonzero)
 __forceinline bool TupleType::IsRegisterSized() const
 {
     return (BaseType() == 6 || BaseType() == 7) && size() != 0 && size() <= 8
-        && isPowerOfTwo(size()) && !IsWvm(&tls_8);
+        && isPowerOfTwo(size()) && !IsWvm(&tlsContext);
 }
 
 // @ 0x101e4300 forced frame align on; conv ?MakeLabelRef@Tuple@@SIPAV1@PAV1@H@Z dead=1; reg t477 ecx

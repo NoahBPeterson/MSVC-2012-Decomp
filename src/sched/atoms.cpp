@@ -1,5 +1,6 @@
 // Scheduler atom predicates: decisions made for one instruction or one graph edge.
 #include <stddef.h>
+#include "context.h"
 
 // The graph structures, with the field offsets used by 17.00.61030.
 struct Tuple;
@@ -78,10 +79,6 @@ struct tagDAGNODE {
     unsigned short func_unit;   // 0x3e
 };
 
-extern __declspec(thread) unsigned char *tls_113f4;   // base of the register-symbol table
-extern __declspec(thread) int tls_11448;             // incremented for every node SchRemoveDag takes out of the graph
-extern __declspec(thread) int tls_11c14;             // in schedmd/units.cpp's per-cycle unit table (tls_11c00): the dword of unit 1, short 4
-
 void SchAddToReadyList(tagDAGNODE *node);
 void SchRemoveFromReadyList(tagDAGNODE *node);
 void DagRemoveDep(tagDAGEDGE *edge);
@@ -92,7 +89,7 @@ int SchmdFuncUnitAvailable(int unit);
 int SchAtomCCFlagStall(tagDAGEDGE *edge, tagSYM *sym)
 {
     for (;;) {
-        if (sym->field_c != (void *)(tls_113f4 + 0x89e4))
+        if (sym->field_c != (void *)(((unsigned char *&)tlsContext.registers) + 0x89e4))
             break;
         Tuple *atom = edge->field_c->atom;
         if (atom->kind == 0x11)
@@ -124,7 +121,7 @@ void SchResolveDep(tagDAGEDGE *edge)
 // @ 0x102262d0 exact
 void SchRemoveDag(tagDAGNODE *node)
 {
-    tls_11448++;
+    tlsContext.tls_11448++;
     if (node->count_a == node->count_b)
         SchRemoveFromReadyList(node);
     for (tagDAGEDGE *edge = node->successors; edge; edge = edge->next)
@@ -187,7 +184,7 @@ short __fastcall SchAtomGetFuncUnit(tagDAGNODE *node, tagDAGNODE **pair, int che
     // The other way round the shared call lands in case 1's block, and the bytes differ.
     switch (unit) {
     case 0:
-        if (tls_11c14 > 0)
+        if (tlsContext.functionalUnits[5] > 0)
             return -1;
         if (!SchmdFuncUnitAvailable(2) && node->field_3c > 1)
             return -1;

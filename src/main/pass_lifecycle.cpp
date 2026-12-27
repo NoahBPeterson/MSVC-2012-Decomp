@@ -1,3 +1,4 @@
+#include "context.h"
 struct tagSYMBOL;
 struct tagFUNC {
     char field_0[0xe6];
@@ -23,10 +24,6 @@ template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern volatile long AbortInProgress;
 extern "C" void __fastcall ExitPass(unsigned long);
-extern __declspec(thread) tagMOD *tls_850;
-extern __declspec(thread) int tls_854, tls_6a8, tls_dcbc, tls_dca8, tls_dcf4, tls_f708;
-extern __declspec(thread) tagFUNC *tls_dccc;
-extern __declspec(thread) tagSYMBOL *tls_dd24;
 enum tagMEMPOOL { Pool0, Pool1, Pool3 = 3, Pool8 = 8, Pool9, Pool11 = 11 };
 enum FG_MERGE_ENUM { MergeDefault };
 void freemem(tagMEMPOOL);
@@ -44,56 +41,56 @@ void startproc(tagSYMBOL *symbol)
 {
     if (AbortInProgress)
         ExitPass(0x80);
-    tls_dcbc = 0;
+    tlsContext.line = 0;
     RegInit(symbol);
-    tagSYMBOL *current = tls_dd24;
+    tagSYMBOL *current = tlsContext.funcSymbol;
     if (!current->symbols || !current->symbols->initialized) {
         SymInit();
-        tls_f708 = 1;
+        tlsContext.labelNumber = 1;
     }
     InlSetConsts();
-    tls_dcbc = 0;
+    tlsContext.line = 0;
 }
 
 // @ 0x10065ee0 exact
 void endproc()
 {
-    LiCloseFunc(tls_dccc);
+    LiCloseFunc(tlsContext.func);
     freemem(Pool3);
     freemem(Pool1);
     freemem(Pool9);
     freemem(Pool8);
     freemem(Pool11);
-    if (!tls_6a8)
+    if (!tlsContext.tls_6a8)
         freemem(Pool0);
-    tls_850 = 0;
-    tls_854 = 0;
+    tlsContext.module = 0;
+    tlsContext.moduleName = 0;
 }
 
 // @ 0x10091c10 forced 0,2,5,6,7,3,4,1
 void dop2_PostCodegenFlowOpts(tagFUNC *func)
 {
-    tls_dca8 = 0;
+    tlsContext.keepOneSpecialLabel = 0;
     if (AbortInProgress)
         ExitPass(0x80);
-    tls_dcbc = 0;
-    if (tls_dcf4 && !FWvmSafe.value) {
+    tlsContext.line = 0;
+    if (tlsContext.optimizing && !FWvmSafe.value) {
         FgSimpleBranchPredict(func);
         FgFreeExistingGraph(func);
     }
     if (!(func->flags_e6 & 1))
         FgDoLateFlowOpts(func, MergeDefault);
-    tls_dcbc = 0;
+    tlsContext.line = 0;
 }
 
 // @ 0x10097ca0 forced 0,4/1,2,3
 void dop2_InsertProfileProbes(tagFUNC *func)
 {
-    if (tls_850->flags & 0x1400) {
+    if (tlsContext.module->flags & 0x1400) {
         if (AbortInProgress)
             ExitPass(0x80);
-        tls_dcbc = 0;
+        tlsContext.line = 0;
         CapInsertProbes(func);
-        tls_dcbc = 0;
+        tlsContext.line = 0;
     }
 }

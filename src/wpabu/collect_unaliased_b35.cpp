@@ -1,6 +1,7 @@
 // WpaBUCollectTupUnaliasedGlobals (wpabu.obj): what a tuple does to the globals nobody aliases, for the bottom-up pass.
 // build: ltcg
 #include "tuple.h"
+#include "context.h"
 
 class ValidateNoWorkerWrite;
 class ValidateNoWorkerAccess;
@@ -278,19 +279,9 @@ namespace InterProceduralCrossPointer { void SummarizeFunction(tagFUNC *func); }
 
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
-// The thread's state at offset 8 of its block.
-struct ThreadState {
-    char field_0[0xdcec];
-    int field_dcec;
-};
-__declspec(thread) struct ThreadBlock {
-    char field_0[8];
-    ThreadState state;
-} tls_0;
-
-static __forceinline ThreadState *getState()
+static __forceinline CContext *getState()
 {
-    ThreadState *s = &tls_0.state;
+    CContext *s = &tlsContext;
     __assume(s != 0);
     return s;
 }
@@ -375,7 +366,7 @@ void WpaBottomUpProcessFunc(tagFUNC *func)
         ECGExamineFunc(func, node);
     }
     node->field_fc_9 = func->flag1;
-    if (!(node->field_b2 & 0x10) && (!getState()->field_dcec || FWvmSafe.value))
+    if (!(node->field_b2 & 0x10) && (!getState()->optimizing || FWvmSafe.value))
         WpaBUSetUnoptimizedCaller(node);
     if (!(node->field_b2 & 0x80) && (func->flags & 4))
         WpaBUSetCallerInitsCookie(node);
@@ -418,6 +409,6 @@ void WpaBottomUpProcessFunc(tagFUNC *func)
         WpaSbvOrDestructive(&WpaModConservativeSummarySideEffect.value->field_4, writes);
         WpaSbvOrDestructive(&WpaRefConservativeSummarySideEffect.value->field_4, reads);
     }
-    if (tls_0.state.field_dcec && !FWvmSafe.value)
+    if (tlsContext.optimizing && !FWvmSafe.value)
         FgFreeExistingGraph(func);
 }

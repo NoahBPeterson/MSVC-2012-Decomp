@@ -5,6 +5,7 @@
 // computed before the loop, and a branch around the loop for the case that nothing is left. The test in the body goes
 // away, and the uses of the counter are renamed.
 #include "accessors.h"
+#include "context.h"
 
 struct tagFUNC;
 struct tagSYMBOL;
@@ -128,17 +129,6 @@ struct tagBLOCK {
     Tuple *marker;                                  // 0x1c
     Tuple *last;                                    // 0x20
 };
-
-struct TLSSTATE {
-    char field_0[0x10734];
-    int field_10734;
-};
-// The thread's block. It is defined here, not only declared: this file's own link then puts it at 0, as in the original.
-struct ThreadBlock {
-    char field_0[8];
-    TLSSTATE state;                                 // 0x08
-};
-__declspec(thread) ThreadBlock tls_0;
 
 struct tagARC {
     tagARC *nextOut;
@@ -288,9 +278,9 @@ void VECT_SimplifyLoopBodyIf(tagFUNC *, Tuple *loop, Tuple *step, Tuple *exit)
     skip->src->next->operandFlags |= 0x4000;
     VNF_CopyDebugTagsAndRegion(skip, loop->loop->origin);
 
-    TLSSTATE *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    if (state->field_10734 == 2 && loop->loop->probe) {
+    if (state->profileMode == 2 && loop->loop->probe) {
         skip->probe = (ProbeData *)getmem(0, sizeof(ProbeData));
         *skip->probe = *loop->loop->probe;
         ProbeData *probe = skip->probe;

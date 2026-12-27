@@ -1,5 +1,6 @@
 // Dispatch over loop kinds in the loop unroller (lur.obj).
 #include "lur.h"
+#include "context.h"
 
 int __fastcall LurUnrollDoLoop(tagLOOP *loop, tagLUR *lur, tagFUNC *func);
 void __fastcall LurFreeModifiedList(tagLOOP *loop);
@@ -8,10 +9,6 @@ void __fastcall LurUnrollReduction(tagFUNC *func, tagLOOP *loop);
 int __fastcall LurTransformDoLoopWithOneIfIteration(tagLOOP *loop);
 void __fastcall LurUnrollWhileLoop(tagLOOP *loop, tagLUR *lur, tagFUNC *func);
 int __fastcall LurUnrollDoWhileLoop(tagLOOP *loop, tagFUNC *func);
-
-extern __declspec(thread) int tls_efa0;
-extern __declspec(thread) int tls_ef98;
-extern __declspec(thread) int tls_ef90;
 
 struct LurKind { int kind; };
 
@@ -28,17 +25,17 @@ int __fastcall LurUnrollLoop(tagFUNC *func, tagLOOP *loop)
             result = LurUnrollDoLoop(loop, loop->lur, func);
             break;
         case 2:
-            if (tls_efa0) {
+            if (tlsContext.tls_efa0) {
                 LurUnrollWhileLoop(loop, loop->lur, func);
                 result = 1;
             }
             break;
         case 3:
-            if (tls_ef90)
+            if (tlsContext.tls_ef90)
                 LurUnrollDoWhileLoop(loop, func);
             break;
         case 4:
-            if (tls_ef98)
+            if (tlsContext.tls_ef98)
                 LurUnrollReduction(func, loop);
             break;
         case 5:

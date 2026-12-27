@@ -1,9 +1,9 @@
 // build: /Zc:wchar_t- /Oi
 #include "symtab.h"
+#include "context.h"
 extern "C" void *__cdecl memset(void *, int, unsigned);
 
 enum INIT_TYPE { INIT_NONE = 0 };
-extern __declspec(thread) initil *tls_444;
 char *getmem(unsigned, unsigned);
 int MdmDataAlignment(tagSYMBOL *);
 tagSYMBOL *symlook(unsigned long, tagMOD *);
@@ -11,9 +11,9 @@ tagSYMBOL *symlook(unsigned long, tagMOD *);
 // @ 0x101159e0 forced 0,2,3,1
 initil *new_init(INIT_TYPE kind)
 {
-    initil *item = tls_444;
+    initil *item = tlsContext.freeInits;
     if (item) {
-        tls_444 = item->next;
+        tlsContext.freeInits = item->next;
         memset(item, 0, sizeof(*item));
     } else {
         item = (initil *)getmem(31, sizeof(*item));

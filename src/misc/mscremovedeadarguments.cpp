@@ -1,4 +1,5 @@
 // Drops the arguments of every call that the called function is known not to read.
+#include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -108,8 +109,6 @@ struct tagFUNC {
     int field_4;
     tagBLOCK **blocks;
 };
-struct TLSSTATE { char field_0[0xdcf8]; int field_dcf8; };
-extern __declspec(thread) TLSSTATE tls_8;
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
@@ -133,9 +132,9 @@ static __forceinline Tuple *DefOf(tagSYM *sym)
 static __forceinline unsigned KnownFlags(tagCALLGRAPHNODE *node)
 {
     if (CGnodes.value) {
-        TLSSTATE *state = &tls_8;
+        CContext *state = &tlsContext;
         __assume(state != 0);
-        if (!state->field_dcf8 && BottomUpInformation::IsReadDeterministic(node->sym))
+        if (!state->tls_dd00 && BottomUpInformation::IsReadDeterministic(node->sym))
             return node->flags;
     }
     return 0;

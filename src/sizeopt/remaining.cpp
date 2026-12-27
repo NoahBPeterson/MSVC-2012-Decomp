@@ -1,5 +1,6 @@
 // build: ltcg
 // Other sizeopt.obj routines.
+#include "context.h"
 struct tagPOGOVALUEPROBE;
 struct tagPROBEINFO;
 class Tuple;
@@ -76,12 +77,6 @@ public:
     static Tuple *ChangeLeafType(Tuple *, TupleType);
 };
 
-struct SizeOptState {
-    char field_0[0x1073c];
-    int pogoMode;                           // 1: switch probes are being placed, 2: value counts are read
-};
-__declspec(thread) SizeOptState tls_0;
-
 extern TupleType g_103f3380;                // the unsigned type of a switch on 64 bits
 extern TupleType g_103f338c;                // the signed one
 
@@ -98,10 +93,10 @@ __declspec(noinline) void SymSetSyDef(tagSYM *sym, Tuple *def)
 }
 
 // Accessors with an assertion: the original reads both fields again at each of these uses.
-static __forceinline int Mode(SizeOptState *state)
+static __forceinline int Mode(CContext *state)
 {
     __assume(state != 0);
-    return state->pogoMode;
+    return state->profileMode;
 }
 
 static __forceinline tagSYM *SymOf(Tuple *leaf)
@@ -132,7 +127,7 @@ int __fastcall SzoInt64Switch(casenode_st *node, Tuple *instr, Tuple *label, __i
     else
         SymSetSyDef(SymOf(convert->dst), convert);
     Tuple *assign = Tuple::MakeUnary(0x510, value->type, value, instr->src, Tuple::InsertBefore, convert);
-    if (tls_0.pogoMode == 1) {
+    if (tlsContext.profileMode == 1) {
         Tuple *sw = Tuple::FindPrevOpcode(instr, 0x58f);
         tagPOGOVALUEPROBE *probe = PogoSwLookupSwitch(sw->info->id);
         Tuple::ReplaceSrc(sw, sw->src, value);
@@ -146,17 +141,17 @@ int __fastcall SzoInt64Switch(casenode_st *node, Tuple *instr, Tuple *label, __i
         Tuple *compare = Tuple::MakeTmpCompare(0x53d, value->type, value, Tuple::MakeIntConst(value->type, low),
                                                Tuple::InsertBefore, where);
         Tuple *branch = Tuple::MakeBranch(0x546, 3, label, compare->dst, compare, Tuple::InsertBefore, where);
-        if (Mode(&tls_0) == 1)
+        if (Mode(&tlsContext) == 1)
             PogoSetSwitchBranchInfo(branch);
-        else if (Mode(&tls_0) == 2)
+        else if (Mode(&tlsContext) == 2)
             PogoAnnotateValueBranch(branch, belowCount, belowTotal);
     }
     Tuple *compare = Tuple::MakeTmpCompare(0x53d, value->type, value, Tuple::MakeIntConst(value->type, high),
                                            Tuple::InsertBefore, where);
     Tuple *branch = Tuple::MakeBranch(0x546, 4, label, compare->dst, compare, Tuple::InsertBefore, where);
-    if (tls_0.pogoMode == 1)
+    if (tlsContext.profileMode == 1)
         PogoSetSwitchBranchInfo(branch);
-    else if (tls_0.pogoMode == 2)
+    else if (tlsContext.profileMode == 2)
         PogoAnnotateValueBranch(branch, aboveCount, aboveTotal);
     return isUnsigned;
 }

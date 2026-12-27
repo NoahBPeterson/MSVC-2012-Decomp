@@ -4,6 +4,7 @@
 // InDPStubProcessing and LurWorthIt have their bodies here because GlobalOptimize keeps values in the registers that
 // they leave alone.
 #include <string.h>
+#include "context.h"
 
 struct tagSYM;
 struct tagBLOCK;
@@ -65,7 +66,7 @@ struct SymChunk {
     int field_8;
     tagSYM syms[1];
 };
-struct SymPool {
+struct tagBESYMTAB {
     char field_0[0x10];
     SymChunk *chunks;
 };
@@ -100,7 +101,7 @@ struct tagBV {
     unsigned char pool;
 };
 
-struct Module {
+struct tagMOD {
     char field_0[0x394];
     unsigned flags;
 };
@@ -121,60 +122,10 @@ enum tagMEMPOOL { MPOOL_9 = 9, MPOOL_22 = 0x16, MPOOL_23 = 0x17, MPOOL_24 = 0x18
 enum LG_OPTIONS { LG_OPTIONS_6 = 6 };
 
 // The compiler's per-thread state, as far as it is used here.
-struct ThreadState {
-    char field_0[0x850];
-    Module *module;                                // 0x850: the module being compiled
-    char field_854[0xdcbc - 0x854];
-    int line;                                      // 0xdcbc: the source line being worked on, 0 between the passes
-    char field_dcc0[0x64];
-    DpContext *dpContext;                          // 0xdd24
-    char field_dd28[0xec];
-    tagBV *field_de14;
-    char field_de18[0x4];
-    tagBV *field_de1c;
-    tagBV *field_de20;
-    char field_de24[0xc];
-    tagBV *field_de30;
-    char field_de34[0x14];
-    int phase;                                     // 0xde48: 0 set-up, 1 to 3 the passes over the blocks
-    char field_de4c[0x4];
-    unsigned char flowGraphChanged;                // 0xde50: the graph has to be built again
-    char field_de51[0x7];
-    unsigned char cseOn;                           // 0xde58: common subexpressions are shared
-    unsigned char comparesOnly;                    // 0xde59: compares are, in the first pass
-    char field_de5a;
-    unsigned char field_de5b;
-    unsigned char field_de5c;
-    unsigned char field_de5d;
-    unsigned char field_de5e;
-    char field_de5f;
-    unsigned char field_de60;
-    unsigned char field_de61;
-    char field_de62[0x3];
-    unsigned char field_de65;
-    unsigned char field_de66;
-    unsigned char field_de67;
-    char field_de68[0x18];
-    unsigned char field_de80[0x80];
-    char field_df00[0xef7c - 0xdf00];
-    // The unroller's counters for this function.
-    int field_ef7c, field_ef80, field_ef84, field_ef88, field_ef8c, field_ef90, field_ef94, field_ef98;
-    int field_ef9c;
-    int field_efa0, field_efa4, field_efa8, field_efac, field_efb0, field_efb4;
-    char field_efb8[0xf5b5 - 0xefb8];
-    unsigned char field_f5b5;
-    char field_f5b6[0x1186];
-    int field_1073c;
-    char field_10740[0xdf4];
-    SymPool *symbols;                              // 0x11534
-    char field_11538[0xebc];
-    int field_123f4;
-};
 // Defined here, not extern: the linked image then has it at offset 0, as the original has.
-__declspec(thread) ThreadState tls_0;
-__forceinline ThreadState *State()
+__forceinline CContext *State()
 {
-    ThreadState *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -183,7 +134,7 @@ extern TupleType g_103e791c;
 // Is a stub for a data-parallel region being compiled? (src/p2dpc/stubprocessing.cpp)
 __declspec(noinline) int InDPStubProcessing()
 {
-    DpContext *ctx = tls_0.dpContext;
+    DpContext *ctx = ((DpContext *&)tlsContext.funcSymbol);
     if (ctx && (ctx->field_5c & 0x8000000))
         return 1;
     return 0;
@@ -251,24 +202,24 @@ void SsaDeriveEHWriteThroughScalars(tagFUNC *);
 // Can anything be unrolled here? Resets the unroller's counters if so.
 __declspec(noinline) int LurWorthIt(tagFUNC *func)
 {
-    if ((tls_0.module->flags & 0x40000000) || tls_0.field_1073c == 1)
+    if ((tlsContext.module->flags & 0x40000000) || tlsContext.profileMode == 1)
         return 0;
     if (!func->loops)
         return 0;
-    tls_0.field_ef7c = 0;
-    tls_0.field_ef80 = 0;
-    tls_0.field_ef84 = 0;
-    tls_0.field_ef88 = 0;
-    tls_0.field_efa4 = 1;
-    tls_0.field_efac = 1;
-    tls_0.field_ef98 = 1;
-    tls_0.field_ef90 = 0;
-    tls_0.field_efa0 = 0;
-    tls_0.field_ef94 = 0;
-    tls_0.field_efb0 = 1;
-    tls_0.field_efa8 = 1;
-    tls_0.field_ef8c = 0;
-    tls_0.field_efb4 = 1;
+    tlsContext.tls_ef7c = 0;
+    tlsContext.tls_ef80 = 0;
+    tlsContext.tls_ef84 = 0;
+    tlsContext.tls_ef88 = 0;
+    tlsContext.tls_efa4 = 1;
+    tlsContext.tls_efac = 1;
+    tlsContext.tls_ef98 = 1;
+    tlsContext.tls_ef90 = 0;
+    tlsContext.tls_efa0 = 0;
+    tlsContext.tls_ef94 = 0;
+    tlsContext.tls_efb0 = 1;
+    tlsContext.renameIvs = 1;
+    tlsContext.tls_ef8c = 0;
+    tlsContext.tls_efb4 = 1;
     return 1;
 }
 
@@ -283,7 +234,7 @@ __forceinline void GoptAvailable(tagFUNC *func)
 __forceinline void GoptClearHash()
 {
     HshInit();
-    memset(State()->field_de80, 0, sizeof(State()->field_de80));
+    memset(State()->tls_de80, 0, sizeof(State()->tls_de80));
 }
 
 __forceinline tagBV *GoptNewBv()
@@ -297,7 +248,7 @@ __forceinline void GoptRefreshFlow(tagFUNC *func)
 {
     GdfInitFlowGraph(func, 1);
     GoptDeadStores(func);
-    if (State()->flowGraphChanged) {
+    if (State()->rebuildGraph) {
         GoptRebuildFlowGraph(func, 0);
         GdfInitFlowGraph(func, 1);
     }
@@ -314,9 +265,9 @@ __forceinline void GoptRegionConstants(tagFUNC *func)
 
 __forceinline void GoptRefreshSdsu(tagFUNC *func)
 {
-    State()->field_de65 = 1;
+    State()->enableClass12 = 1;
     GoptRebuildSdsu(func);
-    State()->field_de65 = 0;
+    State()->enableClass12 = 0;
 }
 
 // The EH case: rebuild SSA once with every plain register or memory symbol kept alive at the function's entry, to
@@ -325,7 +276,7 @@ __forceinline void GoptEHWriteThrough(tagFUNC *func)
 {
     Tuple *entry = Tuple::FindNext(func->graph->first->marker, 0x17);
     Tuple *except = Tuple::MakeExcept(0x577, g_103e791c);
-    for (SymChunk *chunk = State()->symbols->chunks; chunk; chunk = chunk->next) {
+    for (SymChunk *chunk = State()->symtab->chunks; chunk; chunk = chunk->next) {
         for (tagSYM *sym = chunk->syms; sym < chunk->end; sym++) {
             if (sym->kind == 0x10 || sym->field_c->field_10 != 0)
                 continue;
@@ -347,11 +298,11 @@ __forceinline void GoptEHWriteThrough(tagFUNC *func)
 // @ 0x1009c270 forced lines docs/forced/1009c270.txt
 void GlobalOptimize(tagFUNC *func)
 {
-    State()->field_de5c = 0;
+    State()->foldBranches = 0;
     State()->line = 0;
     GoptInitFunc(func);
     State()->line = 0;
-    State()->phase = 0;
+    State()->domValid = 0;
     GoptSimpleConstantFoldFunc(func);
     State()->line = 0;
     GoptCanonicalize(func, 1);
@@ -359,7 +310,7 @@ void GlobalOptimize(tagFUNC *func)
     State()->line = 0;
 
     FuncInfo *info = func->symbol->info;
-    if (State()->field_123f4 == 0 && !InDPStubProcessing() && (!info || info->field_cf <= 27000)) {
+    if (State()->managed == 0 && !InDPStubProcessing() && (!info || info->field_cf <= 27000)) {
         if ((func->flags & 0x4000000) || ((func->flags & 0x800000) && !(func->flags & 0x20)))
             GoptEHWriteThrough(func);
     }
@@ -399,7 +350,7 @@ void GlobalOptimize(tagFUNC *func)
             State()->line = 0;
             GoptRevertMinMaxOpquestion(func);
             State()->line = 0;
-            if (State()->field_f5b5)
+            if (((unsigned char &)State()->tls_f5b5))
                 GoptSingleUseCopyPropRebuildCandidateList(func);
             LgBuildLoopGraph(func, LG_OPTIONS_6);
             LgReexamineZtripTestFlags(func->loops, func);
@@ -427,7 +378,7 @@ void GlobalOptimize(tagFUNC *func)
         freemem(MPOOL_22);
         freemem(MPOOL_23);
         freemem(MPOOL_24);
-        for (SymChunk *chunk = State()->symbols->chunks; chunk; chunk = chunk->next) {
+        for (SymChunk *chunk = State()->symtab->chunks; chunk; chunk = chunk->next) {
             tagSYM *sym = chunk->syms;
             while (sym < chunk->end) {
                 if (sym->kind != 0x10)
@@ -442,7 +393,7 @@ void GlobalOptimize(tagFUNC *func)
     }
     State()->line = 0;
 
-    if (State()->field_123f4 == 0 && !InDPStubProcessing()) {
+    if (State()->managed == 0 && !InDPStubProcessing()) {
         State()->line = 0;
         if (MscAvoidStoreForwardStalls(func))
             GoptSingleUseCopyPropRebuildCandidateList(func);
@@ -459,7 +410,7 @@ void GlobalOptimize(tagFUNC *func)
     GoptQuickConstantFoldCompare(func);
     GoptListTerm();
     State()->line = 0;
-    if (State()->flowGraphChanged)
+    if (State()->rebuildGraph)
         GoptRebuildFlowGraph(func, 0);
     State()->line = 0;
     GdfInitFlowGraph(func, 5);
@@ -471,7 +422,7 @@ void GlobalOptimize(tagFUNC *func)
     GCPropogateGCRefs(func);
     State()->line = 0;
     HshBuildTable(func);
-    State()->field_de61 = 0;
+    State()->tls_de61 = 0;
     State()->line = 0;
     GdfInsertArtificialAssigns(func);
     State()->line = 0;
@@ -486,15 +437,15 @@ void GlobalOptimize(tagFUNC *func)
     // First pass over the blocks.
     GoptListInit();
     State()->line = 0;
-    State()->phase = 1;
-    State()->cseOn = 0;
+    State()->domValid = 1;
+    State()->sharesCse = 0;
     State()->comparesOnly = 1;
-    State()->field_de5b = 1;
-    State()->field_de5c = 1;
-    State()->field_de5d = !GoptFuncIsHuge();
-    State()->field_de60 = 1;
-    State()->field_de5e = 0;
-    State()->field_de67 = 0;
+    State()->tls_de5b = 1;
+    State()->foldBranches = 1;
+    State()->foldCompares = !GoptFuncIsHuge();
+    State()->tls_de60 = 1;
+    State()->foldReturns = 0;
+    State()->tls_de67 = 0;
     tagBLOCK *block;
     tagBLOCK *next;
     for (block = func->graph->first; block; block = next) {
@@ -504,12 +455,12 @@ void GlobalOptimize(tagFUNC *func)
         GoptOptimizeBlock(block, func);
     }
     GoptListTerm();
-    State()->field_de60 = 0;
-    State()->field_de5d = 0;
+    State()->tls_de60 = 0;
+    State()->foldCompares = 0;
     State()->comparesOnly = 0;
     GdfRemoveArtificialAssigns(func);
     GdfRemoveAssertions(func);
-    if (State()->flowGraphChanged)
+    if (State()->rebuildGraph)
         GoptRebuildFlowGraph(func, 1);
     State()->line = 0;
     GoptRemoveAssumes(func);
@@ -521,7 +472,7 @@ void GlobalOptimize(tagFUNC *func)
         GoptRefreshSdsu(func);
         GoptRegionConstants(func);
         GoptRebuildHashTable(func);
-    } else if (State()->field_de67) {
+    } else if (State()->tls_de67) {
         GoptRefreshSdsu(func);
         GoptRebuildHashTable(func);
     }
@@ -532,41 +483,41 @@ void GlobalOptimize(tagFUNC *func)
     State()->line = 0;
     GoptAvailable(func);
     State()->line = 0;
-    State()->phase = 2;
-    State()->cseOn = 0;
-    State()->field_de5b = 1;
-    State()->field_de5c = 0;
-    State()->field_de67 = 0;
-    State()->field_de14 = GoptNewBv();
-    State()->field_de20 = GoptNewBv();
-    State()->field_de1c = GoptNewBv();
-    State()->field_de30 = GoptNewBv();
+    State()->domValid = 2;
+    State()->sharesCse = 0;
+    State()->tls_de5b = 1;
+    State()->foldBranches = 0;
+    State()->tls_de67 = 0;
+    State()->tls_de14 = GoptNewBv();
+    State()->liveOut = GoptNewBv();
+    State()->tls_de1c = GoptNewBv();
+    State()->tls_de30 = GoptNewBv();
     LoptInitFunc(func);
     for (tagLOOP *loop = func->loops; loop; loop = loop->next)
         GoptOptimizeLoop(loop, func);
     GCPropogateGCRefs(func);
     LoptTermFunc(func);
-    if (State()->field_de67) {
+    if (State()->tls_de67) {
         GoptDeadStores(func);
         GoptRefreshSdsu(func);
         GoptRebuildHashTable(func);
     }
 
     // Third pass over the blocks.
-    State()->phase = 3;
+    State()->domValid = 3;
     State()->line = 0;
     GdfInsertAssertions(func);
     State()->line = 0;
     GoptAvailable(func);
     State()->line = 0;
     GoptListInit();
-    State()->cseOn = 1;
-    State()->field_de5b = 1;
-    State()->field_de5c = 1;
-    State()->field_de5d = !GoptFuncIsHuge();
-    State()->field_de60 = 0;
+    State()->sharesCse = 1;
+    State()->tls_de5b = 1;
+    State()->foldBranches = 1;
+    State()->foldCompares = !GoptFuncIsHuge();
+    State()->tls_de60 = 0;
     if (func->symbol->info && func->symbol->type != 7)
-        State()->field_de5e = 0;
+        State()->foldReturns = 0;
     for (block = func->graph->first; block; block = next) {
         next = block->next;
         if (block->loop && block->loop->head == block)
@@ -575,10 +526,10 @@ void GlobalOptimize(tagFUNC *func)
         if (block->loop && block->loop->tail == block)
             GoptLimitCsesFromLoop(block->loop);
     }
-    State()->cseOn = 0;
-    if (State()->field_de5e)
+    State()->sharesCse = 0;
+    if (State()->foldReturns)
         func->symbol->info->field_fc |= 0x80;
-    if (State()->flowGraphChanged)
+    if (State()->rebuildGraph)
         GoptRebuildFlowGraph(func, 0);
     State()->line = 0;
     GoptListTerm();
@@ -586,15 +537,15 @@ void GlobalOptimize(tagFUNC *func)
     GdfRemoveArtificialAssigns(func);
     GdfRemoveAssertions(func);
     State()->line = 0;
-    State()->field_de66 = 0;
+    State()->loopStoreDied = 0;
     GoptRefreshFlow(func);
-    if (State()->field_de65 || State()->field_de66) {
+    if (State()->enableClass12 || State()->loopStoreDied) {
         State()->line = 0;
         GoptRefreshFlow(func);
     }
     State()->line = 0;
 
-    if (State()->field_123f4 == 0 && !InDPStubProcessing() && State()->field_1073c != 1) {
+    if (State()->managed == 0 && !InDPStubProcessing() && State()->profileMode != 1) {
         btopt switches(func);
     }
     State()->line = 0;

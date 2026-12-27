@@ -1,4 +1,5 @@
 // After the vectorizer commits, rewrites the scalar definitions it recorded for promotion.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -84,9 +85,6 @@ struct tagSYM {
     char field_0[0x18];
     Tuple *def;
 };
-extern __declspec(thread) PromoteMap *tls_f5c4;
-extern __declspec(thread) PromoteMap *tls_f5c8;
-extern __declspec(thread) PromoteMap *tls_f5cc;
 void SymWalkTuples(Tuple *, void (__fastcall *)(tagSYMWALKDATA *), tagSYMWALKDATA *);
 void __fastcall sub_10174e50(tagSYMWALKDATA *);
 void SduMoveTreeBefore(Tuple *, Tuple *);
@@ -98,7 +96,7 @@ void VECT_ScalarPromote_AfterCommit(tagFUNC *f, Tuple *t, int width, ISA_AVAILAB
     SymWalkTuples(((Region *)t->field_3c)->first, sub_10174e50, &data);
     Iterator it, end;
     PromoteNode *node;
-    for (tls_f5c8->Range(it, end), node = it.node; it != end; ++it, node = it.node) {
+    for (((PromoteMap *)tlsContext.byVersion)->Range(it, end), node = it.node; it != end; ++it, node = it.node) {
         Tuple *def = node->def;
         Tuple *prev = def->prev;
         if (prev->kind != 0x17 && ((DefInfo *)prev->field_2c)->owner == t)
@@ -106,7 +104,7 @@ void VECT_ScalarPromote_AfterCommit(tagFUNC *f, Tuple *t, int width, ISA_AVAILAB
         else
             VECT_ScalarPromote_CreateDefIntrinsic(t, def, node->value, true, width, isa);
     }
-    for (tls_f5cc->Range(it, end), node = it.node; it != end; ++it, node = it.node) {
+    for (((PromoteMap *)tlsContext.forSet)->Range(it, end), node = it.node; it != end; ++it, node = it.node) {
         Tuple *def = node->def;
         Tuple *prev = def->prev;
         if (prev->kind != 0x17 && ((DefInfo *)prev->field_2c)->owner == t)
@@ -114,7 +112,7 @@ void VECT_ScalarPromote_AfterCommit(tagFUNC *f, Tuple *t, int width, ISA_AVAILAB
         else
             VECT_ScalarPromote_CreateDefIntrinsic(t, def, node->value, false, width, isa);
     }
-    for (tls_f5c4->Range(it, end), node = it.node; it != end; ++it, node = it.node) {
+    for (((PromoteMap *)tlsContext.tls_f5c4)->Range(it, end), node = it.node; it != end; ++it, node = it.node) {
         Tuple *def = node->def;
         Tuple *value = node->value;
         SduMoveTreeBefore(t, ((tagSYM *)def->sym)->def);

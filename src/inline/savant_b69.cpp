@@ -6,6 +6,7 @@
 #include "accessors.h"
 
 #include "tuple.h"
+#include "context.h"
 CHECKED_READ(field_1c)
 
 struct tagSYMBOL;
@@ -77,49 +78,10 @@ struct tagCANDIDATES {
     char pad_19[3];
     unsigned field_1c;                              // 0x1c
 };
-struct InlTlsSub {
+struct tagMOD {
     char pad_0[0x398];
     unsigned char field_398;                        // 0x398
 };
-struct ThreadState {
-    char pad_0[0x850];
-    InlTlsSub *field_850;                           // 0x850
-    char pad_854[0x858 - 0x854];
-    void *field_858[0x400];                         // 0x858  hash buckets
-    char pad_1858[0xdb14 - 0x1858];
-    Tuple *field_db14;                              // 0xdb14
-    Tuple *field_db18;                              // 0xdb18
-    char pad_db1c[0xdb28 - 0xdb1c];
-    Tuple *field_db28;                              // 0xdb28
-    char pad_db2c[0xdb4c - 0xdb2c];
-    Tuple *field_db4c;                              // 0xdb4c
-    char pad_db50[0xdc4c - 0xdb50];
-    int field_dc4c;                                 // 0xdc4c
-    char pad_dc50[0xdcb0 - 0xdc50];
-    int field_dcb0;                                 // 0xdcb0
-    char pad_dcb4[0xdcbc - 0xdcb4];
-    int field_dcbc;                                 // 0xdcbc
-    char pad_dcc0[0xdcf4 - 0xdcc0];
-    int optimizing;                                 // 0xdcf4
-    char pad_dcf8[0xead8 - 0xdcf8];
-    int field_ead8;                                 // 0xead8
-    int field_eadc;                                 // 0xeadc
-    char pad_eae0[0xeba0 - 0xeae0];
-    int field_eba0;                                 // 0xeba0
-    int field_eba4;                                 // 0xeba4
-    tagINL_WARNING *warningHead;                    // 0xeba8
-    tagINL_WARNING **warningTail;                   // 0xebac
-    int field_ebb0;                                 // 0xebb0
-    int pogoEdited;                                 // 0xebb4
-    char pad_ebb8[0x1073c - 0xebb8];
-    int pogoPhase;                                  // 0x1073c
-    char pad_10740[0x123f4 - 0x10740];
-    int inlining;                                   // 0x123f4
-    char pad_123f8[0x12418 - 0x123f8];
-    unsigned field_12418;                           // 0x12418
-};
-extern __declspec(thread) ThreadState tls_0;
-
 
 class ValidateNoWorkerWrite {};
 template <class T, class V> class AccessControlled {
@@ -159,7 +121,7 @@ static __forceinline tagSYMBOL *CalleeOf(Tuple *call)
     return *(tagSYMBOL **)((char *)((tagSYM *)target->field_24)->field_c + 4);
 }
 
-CHECKED_READ(pogoPhase)
+CHECKED_READ(profileMode)
 static __forceinline unsigned FlagsOf(tagFUNC *func)
 {
     unsigned flags = func->field_e4;
@@ -191,9 +153,9 @@ int __fastcall PrepareInlinee(tagFUNC *func, tagFUNC *inlinee, tagCANDIDATES *ca
         flags |= 8;
 
     unsigned funcFlags = FlagsOf(func);
-    if ((funcFlags & 0x40) && tls_0.optimizing) {
+    if ((funcFlags & 0x40) && tlsContext.optimizing) {
         if (MscCheckAsm(func) && !(cand->field_1c & 0x10)) {
-            if (tls_0.pogoPhase == 2)
+            if (tlsContext.profileMode == 2)
                 PogoInlineWarn(inlinee, call, "Inline asm has flow");
             return 0;
         }
@@ -207,11 +169,11 @@ int __fastcall PrepareInlinee(tagFUNC *func, tagFUNC *inlinee, tagCANDIDATES *ca
             return 0;
     }
 
-    if (tls_0.field_850->field_398 & 2) {
+    if (tlsContext.module->field_398 & 2) {
         if (!WvmCanInlineFunc(func))
             return 0;
-        if (tls_0.inlining && (cand->field_1c & 2)) {
-            if (WvmContainsSecurityCheckedCall(func) || (tls_0.field_12418 & 0x3000))
+        if (tlsContext.managed && (cand->field_1c & 2)) {
+            if (WvmContainsSecurityCheckedCall(func) || (((unsigned &)tlsContext.tls_12418) & 0x3000))
                 return 0;
         }
     }
@@ -230,7 +192,7 @@ int __fastcall PrepareInlinee(tagFUNC *func, tagFUNC *inlinee, tagCANDIDATES *ca
             unsigned candFlags = cand->field_1c;
             if (!(candFlags & 0x10)) {
                 if (!SSGetEEAlwaysPartialInline(func->sym)) {
-                    if (tls_0.pogoPhase == 2)
+                    if (tlsContext.profileMode == 2)
                         PogoInlineWarn(inlinee, call, "SEH/EH conflict");
                     return 0;
                 }
@@ -243,11 +205,11 @@ int __fastcall PrepareInlinee(tagFUNC *func, tagFUNC *inlinee, tagCANDIDATES *ca
         Tuple *saved_db28;
         Tuple *list;
         if (cand->field_1c & 0x10) {
-            saved_db4c = tls_0.field_db4c;
-            saved_db28 = tls_0.field_db28;
-            tls_0.field_db4c = 0;
+            saved_db4c = tlsContext.ehFlags;
+            saved_db28 = tlsContext.tls_db28;
+            tlsContext.ehFlags = 0;
             list = Tuple::MakeBlock();
-            tls_0.field_db14 = list;
+            tlsContext.ehFlagInits = list;
             Tuple *last = Tuple::MakeBlock();
             list->next = last;
             last->prev = list;
@@ -255,23 +217,23 @@ int __fastcall PrepareInlinee(tagFUNC *func, tagFUNC *inlinee, tagCANDIDATES *ca
         CxxEH_canons(func, 1);
         postprocess_CxxEH(func, 1);
         if (cand->field_1c & 0x10) {
-            tls_0.field_db4c = saved_db4c;
-            tls_0.field_db28 = saved_db28;
+            tlsContext.ehFlags = saved_db4c;
+            tlsContext.tls_db28 = saved_db28;
             while (list) {
                 Tuple *next = list->next;
                 Tuple::Free(list);
                 list = next;
             }
-            tls_0.field_db14 = tls_0.field_db18;
+            tlsContext.ehFlagInits = tlsContext.tls_db18;
         }
     }
 
-    if (Read_pogoPhase(&tls_0) == 2) {
+    if (Read_profileMode(&tlsContext) == 2) {
         if (!PogoCreateCallSite(inlinee, call, func))
             return 0;
-        if (tls_0.pogoPhase == 0)
-            tls_0.pogoEdited = 1;
-    } else if (Read_pogoPhase(&tls_0) == 1) {
+        if (tlsContext.profileMode == 0)
+            tlsContext.pogoEdited = 1;
+    } else if (Read_profileMode(&tlsContext) == 1) {
         CallGraphNode *node = func->sym->node;
         char *name = und_name_aux(func->sym, 0, 1);
         PogoPrint(0x7f, "INL:\tInlining %s (%d instrs) into ", name, node->instrCount);
@@ -284,7 +246,7 @@ int __fastcall PrepareInlinee(tagFUNC *func, tagFUNC *inlinee, tagCANDIDATES *ca
     if (!(cand->field_1c & 0x10)) {
         int returnsUDT = EntryHasReturnUDT(entry) != 0;
         if ((func->field_e4 & 0xa00000) && returnsUDT) {
-            if (!NoCodeGenPass && tls_0.pogoPhase == 2)
+            if (!NoCodeGenPass && tlsContext.profileMode == 2)
                 PogoInlineWarn(inlinee, call, "EH/UDT conflict");
             return 0;
         }
@@ -295,10 +257,10 @@ int __fastcall PrepareInlinee(tagFUNC *func, tagFUNC *inlinee, tagCANDIDATES *ca
         SubstituteActualAddresses(entry, depth);
 
     long r = DoInline(func, cand->field_18 + depth, *budget / divisor, flags, cand->field_10);
-    tls_0.field_ead8 = r;
+    tlsContext.tls_ead8 = r;
     if (!(callee->field_5c & 0x2000)) {
         *budget -= r;
-        tls_0.field_eadc += r;
+        tlsContext.inlineSize += r;
     }
     return 1;
 }
@@ -658,10 +620,9 @@ void __fastcall WarnForFailedInline(tagSYMBOL *, Tuple *);
 unsigned __int64 __fastcall ApproxMulDiv(unsigned __int64, unsigned __int64, unsigned __int64);
 int __fastcall SSGetIsExpanding(tagSYMBOL *);
 
+#define SYMBOLS (*(SymbolMap *)tlsContext.symbolMap)
 
-#define SYMBOLS (*(SymbolMap *)tls_0.field_858)
-
-static __forceinline void ResetWarnings(ThreadState *state)
+static __forceinline void ResetWarnings(CContext *state)
 {
     state->warningHead = 0;
     __assume(state != 0);
@@ -676,12 +637,12 @@ long __fastcall DoInline(tagFUNC *func, int a, long budget, int flags, unsigned 
     long before = budget;
     int graph;
 
-    if (tls_0.optimizing && tls_0.pogoPhase != 1) {
+    if (tlsContext.optimizing && tlsContext.profileMode != 1) {
         FgFreeExistingGraph(func);
-        tls_0.field_dc4c = 1;
+        tlsContext.tls_dc4c = 1;
         FgBuildBasicBlocks(func);
         FgAddAllArcs(func);
-        if (tls_0.pogoPhase == 2)
+        if (tlsContext.profileMode == 2)
             PogoFgAnnotateFlowGraph(func);
         FgNumberBlocksHelper(func->flowGraph, func->sym, 1);
         FgNumberArcs(func);
@@ -702,16 +663,16 @@ long __fastcall DoInline(tagFUNC *func, int a, long budget, int flags, unsigned 
 
     int expanding = SYMBOLS.GetIsExpanding(func->sym);
     SYMBOLS.SetIsExpanding(func->sym, 1);
-    if (expanding && tls_0.field_eba0 == 0) {
+    if (expanding && tlsContext.baseDepth == 0) {
         first = 1;
-        tls_0.field_eba0 = a;
+        tlsContext.baseDepth = a;
     }
-    tls_0.field_eba4 = 0;
+    tlsContext.tls_eba4 = 0;
 
     int left;
     tagCANDIDATES *cand = GetInlineCandidates(func, &left, (flags & 1) || (func->field_e4 & 0x4000000), graph,
                                               &tupleList);
-    if (tls_0.field_850->field_398 & 2) {
+    if (tlsContext.module->field_398 & 2) {
         if (cand) {
             WvmComputeRegisterPressure(func, InlCollectCallRegPres, 0, 0);
             InlMemorizeCandidateRegPres(func, cand);
@@ -723,12 +684,12 @@ long __fastcall DoInline(tagFUNC *func, int a, long budget, int flags, unsigned 
         int remaining = left;
         do {
             tagSYMBOL *callee = CalleeOf(cand->field_4);
-            tagINL_WARNING *warnings = tls_0.warningHead;
-            tagINL_WARNING **warningTail = tls_0.warningTail;
-            ResetWarnings(&tls_0);
-            tls_0.field_dcbc = Read_field_4(cand)->line;
+            tagINL_WARNING *warnings = tlsContext.warningHead;
+            tagINL_WARNING **warningTail = tlsContext.warningTail;
+            ResetWarnings(&tlsContext);
+            tlsContext.line = Read_field_4(cand)->line;
             if (Read_line(Read_field_4(cand)))
-                tls_0.field_dcb0 = Read_line(Read_field_4(cand)) + func->field_48;
+                tlsContext.sourceLine = Read_line(Read_field_4(cand)) + func->field_48;
 
             if (graph && (count > 100000000 || SYMBOLS.GetIsExpanding(callee))) {
                 unsigned __int64 old = cand->field_10;
@@ -739,13 +700,13 @@ long __fastcall DoInline(tagFUNC *func, int a, long budget, int flags, unsigned 
 
             if (ConsiderCandidate(cand, func, a, cand->field_8, &budget, &pressure, flags, remaining, count, &tupleList)) {
                 _interlockedbittestandset((long *)&callee->field_8d, 0);
-                tagINL_WARNING **newTail = tls_0.warningTail;
-                tagINL_WARNING *newWarnings = tls_0.warningHead;
-                tls_0.warningHead = warnings;
-                tls_0.warningTail = warningTail;
+                tagINL_WARNING **newTail = tlsContext.warningTail;
+                tagINL_WARNING *newWarnings = tlsContext.warningHead;
+                tlsContext.warningHead = warnings;
+                tlsContext.warningTail = warningTail;
                 if (newWarnings) {
                     *warningTail = newWarnings;
-                    tls_0.warningTail = newTail;
+                    tlsContext.warningTail = newTail;
                 }
                 if (!(callee->field_5c & 0x2080))
                     InlCreateWarning(6, 0x2c7, callee);
@@ -763,6 +724,6 @@ long __fastcall DoInline(tagFUNC *func, int a, long budget, int flags, unsigned 
     if (!expanding)
         SYMBOLS.SetIsExpanding(func->sym, 0);
     else if (first)
-        tls_0.field_eba0 = 0;
+        tlsContext.baseDepth = 0;
     return before - budget;
 }

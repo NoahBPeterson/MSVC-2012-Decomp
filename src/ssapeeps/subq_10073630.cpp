@@ -1,6 +1,7 @@
 // build: ltcg
 // A load `mov r, [m]`: take the register of an earlier load or store of the same place instead, or give r to a later
 // instruction that reads the place.
+#include "context.h"
 struct tagSYM {
     char field_0[8];
     unsigned char kind;
@@ -64,18 +65,13 @@ struct SSAUSE {
     Tuple *instr;
 };
 
-struct SSAUSEVEC {
+struct SsaDefUses {
     unsigned count;
     int field_4;
     SSAUSE *uses;
 };
 
 extern const unsigned long RegAttrib[];
-struct ThreadState {
-    char field_0[0x114cc];
-    SSAUSEVEC *uses;
-};
-__declspec(thread) ThreadState tls_0;
 
 int PpSsaIndir1Covers2(Tuple *, Tuple *);
 int MscCanReplaceMemWithReg(Tuple *, Tuple *, tagSYM *, int);
@@ -200,9 +196,9 @@ static __forceinline Tuple *SsaDef(Tuple *leaf)
     return leaf->ud_link;
 }
 
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }

@@ -1,3 +1,4 @@
+#include "context.h"
 struct tagBLOCK;
 struct tagLOOP;
 struct tagARC {
@@ -20,7 +21,6 @@ struct tagFUNC {
     tagLOOP *loops;
 };
 enum LG_OPTIONS { MakeLandingPad = 4 };
-extern __declspec(thread) int tls_ed00;
 int LgFindLoops(tagFUNC *, int);
 void LgFindExitBlocks(tagLOOP *, tagFUNC *, int);
 int LgMakeLandingPad(tagLOOP *, tagFUNC *);
@@ -29,7 +29,7 @@ int LgMakeLandingPad(tagLOOP *, tagFUNC *);
 void LgBuildLoopGraphMinimal(tagFUNC *func, LG_OPTIONS options)
 {
     unsigned char landingPad = ((unsigned char)options >> 2) & 1;
-    tls_ed00 = 0;
+    tlsContext.maxLoopDepth = 0;
     tagBLOCK *block = func->graph->first;
     while (block) {
         for (tagARC *arc = block->preds; arc; arc = arc->nextPred) {

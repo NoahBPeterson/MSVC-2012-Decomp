@@ -1,5 +1,6 @@
 // build: /EHs-c-
 #include <new>
+#include "context.h"
 char *getmem(unsigned, unsigned);
 class rwlock {
 public:
@@ -27,7 +28,6 @@ struct tagMOD {
     char field_2d0[0xb0];
     DebugInfoClasses::ModFileHash *files;
 };
-extern __declspec(thread) tagMOD *tls_850;
 
 // @ 0x100f8cf0 forced 0,1,3/2
 extern "C" void __fastcall DbgInitIdScopeManager(tagMOD *module)
@@ -43,7 +43,7 @@ extern "C" unsigned long __fastcall DbgNewSourceFile(const char *name, unsigned 
 {
     rwlock *lock = global_symtab_lock;
     lock->AcquireExclusive();
-    unsigned long id = tls_850->files->AddSourceFile(name, kind, size, checksum);
+    unsigned long id = tlsContext.module->files->AddSourceFile(name, kind, size, checksum);
     lock->Release();
     return id;
 }

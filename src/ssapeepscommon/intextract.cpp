@@ -1,5 +1,6 @@
 // An instruction that extracts an integer from an XMM register, and a store of the result that is its only use: the store
 // becomes the extract with a memory destination.
+#include "context.h"
 
 class TupleType {
 public:
@@ -38,15 +39,8 @@ public:
 
 struct SsaUse { Tuple **link; Tuple *instr; };
 struct SsaDefUses { unsigned count, capacity; SsaUse *list; };
-struct TargetOptions { char field_0[0x363]; unsigned char field_363; };
+struct tagMOD { char field_0[0x363]; unsigned char field_363; };
 
-struct ThreadState {
-    char field_0[0x850];
-    TargetOptions *options;                      // 0x850
-    char field_854[0x114cc - 0x854];
-    SsaDefUses *uses;                            // 0x114cc: the uses of each SSA definition
-};
-extern __declspec(thread) ThreadState tls_0;
 extern const unsigned long RegAttrib[];
 extern const __int64 Opcode_dope[];
 
@@ -75,7 +69,7 @@ static __forceinline unsigned char TargetKind(Tuple *store)
 
 static __forceinline SsaDefUses *UsesOf(unsigned id)
 {
-    auto &table = tls_0.uses;
+    auto &table = tlsContext.uses;
     __assume(&table != 0);
     return &table[id];
 }
@@ -95,7 +89,7 @@ static __forceinline bool IsReg(Tuple *t)
 // original loads the byte before it tests it.
 static __forceinline unsigned char CanStoreWord()
 {
-    return tls_0.options->field_363;
+    return tlsContext.module->field_363;
 }
 
 // Two returns keep the masks as values (docs/codegen.md, a kind test).
@@ -135,7 +129,7 @@ int PpSsaIntExtractToStore(Tuple *t, Tuple **out)
     if (!In(dst->type.Base(), 0x1e))
         return 0;
     unsigned id = dst->ssa;
-    if (tls_0.uses[id].count != 1)
+    if (tlsContext.uses[id].count != 1)
         return 0;
     Tuple **link = UsesOf(id)->list[0].link;
     Tuple *store = UsesOf(id)->list[0].instr;

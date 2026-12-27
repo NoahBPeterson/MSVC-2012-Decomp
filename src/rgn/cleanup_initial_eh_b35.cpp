@@ -1,5 +1,6 @@
 // RgnCleanupInitialEh (rgn.obj): lowers the exception regions of a function and lists the ones that are left.
 #include "tuple.h"
+#include "context.h"
 
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; };
@@ -58,8 +59,6 @@ struct CleanupInfo {
     Target *target;            // 0x04
 };
 
-extern __declspec(thread) int tls_123f4;
-extern __declspec(thread) int tls_dcf4;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 void __fastcall RgnPropagateRegionInfo(tagFUNC *func);
@@ -98,7 +97,7 @@ static __forceinline Reference *ReferenceOf(CleanupInfo *info)
 // @ 0x101051e0 forced 0,1,15,2,3,4,5,6,9,14,7,8,16,18,22,23,24,25,26,27,29,42,43,28,30,41,38,39,40,36,37,35,13,31,32,33,34,10,12,17,19,11/20,21; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?RgnAllocateSEHSymbols@@YIXPAUtagFUNC@@H@Z dead=1; shrinkwrap off; reg _info$1 ecx
 void __fastcall RgnCleanupInitialEh(tagFUNC *func)
 {
-    if (tls_123f4)
+    if (tlsContext.managed)
         return;
     func->field_a4 = 0;
     func->field_b8 = 0;
@@ -119,9 +118,9 @@ void __fastcall RgnCleanupInitialEh(tagFUNC *func)
     if (func->flags & 0x4000000)
         RgnAllocateSEHSymbols(func, 0);
     int safe = FWvmSafe.value;
-    if ((func->flags & 0x4000000) && tls_dcf4 && !safe)
+    if ((func->flags & 0x4000000) && tlsContext.optimizing && !safe)
         RgnSehOptConstraints(func);
-    else if ((func->flags & 0xa00000) && tls_dcf4 && !safe)
+    else if ((func->flags & 0xa00000) && tlsContext.optimizing && !safe)
         RgnCxxEhOptConstraints(func);
     tagREGIONLIST *list = func->regions;
     list->region = func->root;

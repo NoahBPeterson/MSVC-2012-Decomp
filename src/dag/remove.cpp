@@ -1,4 +1,5 @@
 // Removing a dependence edge and updating the counters at its ends.
+#include "context.h"
 struct tagGRAPH;
 struct tagDAGNODE {
     char fill_0[0x24];                   // 0 .. 0x23
@@ -16,8 +17,6 @@ struct tagDAGEDGE {
 };
 
 struct tagGRAPHEDGE;
-extern __declspec(thread) tagGRAPH *tls_da30;
-extern __declspec(thread) int tls_da4c;
 void __fastcall GrDeleteEdge(tagGRAPH *graph, tagGRAPHEDGE *edge);
 
 void __fastcall DagRemoveDep(tagDAGEDGE *edge);
@@ -29,6 +28,6 @@ void __fastcall DagRemoveDep(tagDAGEDGE *edge)
     edge->to->count24--;
     if (edge->flags & 0x1f)
         edge->to->count28--;
-    GrDeleteEdge(tls_da30, (tagGRAPHEDGE *)edge);
-    tls_da4c--;
+    GrDeleteEdge(((tagGRAPH *&)tlsContext.graph), (tagGRAPHEDGE *)edge);
+    tlsContext.nEdges--;
 }

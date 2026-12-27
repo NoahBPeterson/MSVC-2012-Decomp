@@ -1,4 +1,5 @@
 // Limiting common subexpressions across a loop by its altered registers.
+#include "context.h"
 struct tagBV { char pad_0[4]; unsigned char field_4; };
 struct LoopInner { char pad_0[0x50]; tagBV *field_50; };
 struct TupleNode { char pad_0[0x54]; tagBV *field_54; };
@@ -19,8 +20,6 @@ void __fastcall SbvMinus(tagBV *dst, tagBV *src);
 void __fastcall SbvAnd(tagBV *dst, tagBV *src);
 void __fastcall SbvFree(tagBV *bv);
 
-extern __declspec(thread) unsigned char tls_0[0xe300];
-
 // @ 0x1015c2f0 exact
 void __fastcall GoptLimitCsesFromLoop(tagLOOP *loop)
 {
@@ -28,12 +27,12 @@ void __fastcall GoptLimitCsesFromLoop(tagLOOP *loop)
     tagBV *altered = BvAllocPbv(MPOOL_9);
     altered->field_4 = 9;
     SbvCopy(altered, loop->field_14->field_50);
-    SbvOr(altered, *(tagBV **)&tls_0[0xe2a8]);
+    SbvOr(altered, tlsContext.tls_e2a8);
 
     tagBV *keep = BvAllocPbv(MPOOL_9);
     keep->field_4 = 9;
-    SbvCopy(keep, *(tagBV **)&tls_0[0xde14]);
-    SbvMinus(keep, *(tagBV **)&tls_0[0xe2a8]);
+    SbvCopy(keep, tlsContext.tls_de14);
+    SbvMinus(keep, tlsContext.tls_e2a8);
 
     for (CseList *c = loop->field_24; c; c = c->next) {
         TupleNode *n = c->tuple;

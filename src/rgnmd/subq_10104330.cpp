@@ -1,6 +1,7 @@
 // build: ltcg
 // RgnMdHandleFuncletIssues: sets up the frame pointers of a funclet, links it to the frame of the
 // function around it, and gives its first tuples their region.
+#include "context.h"
 class TupleType {
 public:
     unsigned bits;
@@ -101,22 +102,7 @@ struct tagFUNC {
     char field_ac[0x38];
     unsigned flags, flags2;                         // 0xe4
 };
-struct ThreadState {
-    char pad_0[0xdcb0];
-    int sourceLine;                                 // 0xdcb0
-    char pad_dcb4[8];
-    int line;                                       // 0xdcbc
-    char pad_dcc0[0xc];
-    tagFUNC *function;                              // 0xdccc
-    char pad_dcd0[0x1073c - 0xdcd0];
-    int instrument;                                 // 0x1073c
-    char pad_10740[0x113f4 - 0x10740];
-    tagSYM *regs;                                   // 0x113f4
-    char pad_113f8[0x123f4 - 0x113f8];
-    int managed;                                    // 0x123f4
-};
-// Defined here, so that the link puts it at the start of the thread block.
-__declspec(thread) ThreadState tls_0;
+
 extern TupleType g_103fa848;
 
 __declspec(noreturn) void assert(const unsigned short *file, int line);
@@ -134,10 +120,10 @@ static __forceinline Tuple *Next(Tuple *t) { __assume(t != 0); return t->next; }
 // The volatile store: the original reads the line again for the test.
 #define SET_LINE(func, t) \
     { \
-        *(volatile unsigned *)&tls_0.line = Line(t); \
+        *(volatile unsigned *)&tlsContext.line = Line(t); \
         unsigned short number = (t)->line; \
         if (number) \
-            tls_0.sourceLine = number + (func)->firstLine; \
+            tlsContext.sourceLine = number + (func)->firstLine; \
     }
 
 #define STACK_POINTER() Tuple::MakePhysReg(3, g_103fa848)
@@ -228,7 +214,7 @@ void RgnMdHandleFuncletIssues(tagREGION *region, tagFUNC *mainFunc)
                 int size = 0;
                 if ((mainFunc->flags & 0x1000) || (mainFunc->flags2 & 0x100)) {
                     size = outer->frameOffset;
-                    if ((mainFunc->flags2 & 0x4000000) && mainFunc->frame == &tls_0.regs[6])
+                    if ((mainFunc->flags2 & 0x4000000) && mainFunc->frame == &tlsContext.registers[6])
                         size = 0;
                 }
                 if (size)
@@ -299,7 +285,7 @@ void RgnMdHandleFuncletIssues(tagREGION *region, tagFUNC *mainFunc)
             if (t->region)
                 break;
             tagREGION *owner = funclet->region;
-            if (tls_0.managed)
+            if (tlsContext.managed)
                 owner = 0;
             t->region = owner;
         }

@@ -1,7 +1,6 @@
 // build: ltcg /GS
 // Picking the physical register of one value in the old allocator, which this DLL has but does not use when it optimises
 // (NColor assigns the registers there).
-#include "threadblock.h"
 #include "callees.h"
 
 void __fastcall FlagAsNotReallyLastUseEasy(tagSYM *sym, Tuple *t);
@@ -90,7 +89,7 @@ void __fastcall ChoosePhysReg(tagSYM *sym, GLOBREGLASS_ENUM cls, tagBV *neighbou
         }
     } while (RegOrderOf(cls)[++i]);
 
-    sym->phys = &tlsContext.regTable[best];
+    sym->phys = &tlsContext.registers[best];
     SbvFree(sym->available);
     sym->available = 0;
 

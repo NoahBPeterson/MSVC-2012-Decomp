@@ -1,4 +1,5 @@
 // Initializes the thread-local register table for a symbol, creating one if absent.
+#include "context.h"
 struct tagSYM {
     char pad_00[0x30];
     tagSYM *regTable; // 0x30
@@ -12,14 +13,13 @@ struct tagSYMBOL {
 #pragma pack(pop)
 
 tagSYM *__fastcall RegCreateRegTable();
-extern __declspec(thread) tagSYM *tls_113f4;
 
 // @ 0x10093bb0 forced 0,2,3/1; frame align pad
 void __fastcall RegInit(tagSYMBOL *sym)
 {
     tagSYM *info = sym->regInfo;
     if (info)
-        tls_113f4 = info->regTable;
+        tlsContext.registers = info->regTable;
     else
-        tls_113f4 = RegCreateRegTable();
+        tlsContext.registers = RegCreateRegTable();
 }

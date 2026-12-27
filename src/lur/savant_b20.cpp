@@ -2,6 +2,7 @@
 // Functions of mdmisc.obj and lur.obj reconstructed from their disassembly.
 #include "tuple.h"
 #include "sym.h"
+#include "context.h"
 
 struct tagFUNCDATA;
 struct DATABUF;
@@ -9,21 +10,14 @@ struct DATABUF;
 int __fastcall decode(tagFUNC *func, Tuple *t, char *buf, long, int, tagSYMBOL *, DATABUF *);
 unsigned long __fastcall MapOpcode(unsigned long opcode);
 
-
 extern const int Vex_Opcodes[];
 struct tagFUNCSTATE;
-extern __declspec(thread) char *tls_113f4;
 
 // The compiler's thread block, with the fields these functions read.
 struct tagMOD {
     char gap_0[0x364];
     unsigned char vex;                              // 0x364
 };
-struct ThreadState {
-    char gap_0[0x848];
-    tagMOD *module;                                 // 0x850 of the thread block
-};
-extern __declspec(thread) ThreadState tls_8;
 
 // The function descriptor: the first block of its instruction stream, and
 // the register slot the lowering keeps there.
@@ -43,7 +37,7 @@ struct tagFUNC {
 
 static __forceinline unsigned long MapOpcodeInline(unsigned long opcode)
 {
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     if (state->module->vex && opcode - 1 <= 0x4f3)
         opcode = Vex_Opcodes[opcode];
@@ -94,7 +88,7 @@ void __fastcall MdPrepAdjustBranchLength(tagFUNC *func)
             ((char &)t->field_24) = 0;
             int c = ((tagSYM *)t->indirectSym)->field_35[0];
             if (c == 0x54 || c == 0x55)
-                func->field_74 = tls_113f4 + 0x258;
+                func->field_74 = ((char *&)tlsContext.registers) + 0x258;
         }
     }
     func->field_74 = saved;

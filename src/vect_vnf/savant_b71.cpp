@@ -1,6 +1,7 @@
 // build: /O2
 // Vectoriser (vect_vnf.obj): dead store elimination over the tuple lists.
 #include "tuple.h"
+#include "context.h"
 
 // A sparse bit vector: a sorted list of 64-bit words, and the thread's pool of its nodes.
 typedef unsigned __int64 BitWord;
@@ -33,26 +34,6 @@ void SbvSetBit(tagBV *, unsigned long);
 unsigned char SbvTestBit(tagBV *, unsigned long);
 char *getmem(unsigned pool, unsigned size);
 
-struct ThreadState {
-    char field_0[0x448];
-    tagSBV *first[47];
-    tagSBV *last[47];
-    tagBV *vectors[47];
-};
-struct ThreadBlock {
-    char field_0[8];
-    ThreadState state;                                  // +8
-    char field_684[0xf5bc - 8 - sizeof(ThreadState)];
-    int field_f5bc;                                     // 0xf5bc
-    char field_f5c0[8];
-    void *field_f5c8;                                   // 0xf5c8
-    void *field_f5cc;                                   // 0xf5cc
-    tagBV *field_f5d0;                                  // 0xf5d0
-    char field_f5d4[0x1073c - 0xf5d4];
-    int field_1073c;                                    // 0x1073c
-};
-extern __declspec(thread) ThreadBlock tls_0;
-
 struct tagFLOWGRAPH;
 struct tagBLOCK {
     tagBLOCK *next;
@@ -81,11 +62,11 @@ struct tagSYM {
     unsigned long number;                               // 0x20
 };
 
-static __forceinline ThreadState *getState()
+static __forceinline CContext *getState()
 {
     // The embedded context cannot be null. Stating this keeps the pool
     // accesses relative to the context at TLS + 8.
-    ThreadState *s = &tls_0.state;
+    CContext *s = &tlsContext;
     __assume(s != 0);
     return s;
 }
@@ -96,13 +77,13 @@ static __forceinline void release(tagBV *set)
     if (!set->head)
         return;
     int pool = set->pool;
-    if (getState()->first[pool])
-        getState()->last[pool]->next = set->head;
+    if (getState()->firstFreeNode[pool])
+        getState()->lastFreeNode[pool]->next = set->head;
     else
-        getState()->first[pool] = set->head;
+        getState()->firstFreeNode[pool] = set->head;
     for (tagSBV *p = set->head; p; p = p->next) {
         if (!p->next) {
-            getState()->last[pool] = p;
+            getState()->lastFreeNode[pool] = p;
             break;
         }
     }

@@ -1,6 +1,7 @@
 // Functions of ssapeepscommon.obj, ssapeeps.obj and inline.obj, from c2.dll 17.00.61030.
 // The Tuple layout is read off 17.00.61030, as in src/include/tuple.h; the
 // members are declared here so their public names come out right.
+#include "context.h"
 
 class ValidateNoWorkerWrite {};
 template <class T, class V> class AccessControlled {
@@ -138,7 +139,7 @@ struct SsaDefUses {
     SsaUse *list;                   // 8
 };
 
-struct ProfileState {
+struct tagMOD {
     char pad_0[0x363];
     unsigned char field_363;        // 0x363
     char pad_364[0x398 - 0x364];
@@ -152,27 +153,8 @@ struct DcccInfo {
     unsigned field_e8;              // 0xe8
 };
 
-struct ThreadState {
-    char pad_0[0x850];
-    ProfileState *field_850;        // 0x850
-    char pad_854[0xdccc - 0x854];
-    DcccInfo *field_dccc;          // 0xdccc
-    char pad_dcd0[0xdcf4 - 0xdcd0];
-    int optimizing;                 // 0xdcf4
-    char pad_dcf8[0xeae0 - 0xdcf8];
-    unsigned field_eae0;            // 0xeae0
-    char pad_eae4[0xeba4 - 0xeae4];
-    int field_eba4;                 // 0xeba4
-    char pad_eba8[0x1073c - 0xeba8];
-    int pogoPhase;                  // 0x1073c
-    char pad_10740[0x113f4 - 0x10740];
-    tagSYM *regs;                   // 0x113f4
-    char pad_113f8[0x114cc - 0x113f8];
-    SsaDefUses *defUses;            // 0x114cc
-};
 #pragma pack(pop)
 
-extern __declspec(thread) ThreadState tls_0;
 extern const unsigned long RegAttrib[];
 extern const __int64 Opcode_dope[];
 extern TupleType g_103fa2e0;
@@ -299,37 +281,37 @@ __forceinline Tuple *SsaDef(Tuple *leaf)
     return leaf->prev;
 }
 
-__forceinline DcccInfo *Dccc(ThreadState *state)
+__forceinline DcccInfo *Dccc(CContext *state)
 {
     __assume(state != 0);
-    return state->field_dccc;
+    return ((DcccInfo *&)state->func);
 }
 
-__forceinline SsaDefUses *DefUses(ThreadState *state)
+__forceinline SsaDefUses *DefUses(CContext *state)
 {
     __assume(state != 0);
-    return state->defUses;
+    return state->uses;
 }
 
-__forceinline char Read_field_363(ThreadState *state)
+__forceinline char Read_field_363(CContext *state)
 {
-    char value = state->field_850->field_363;
+    char value = state->module->field_363;
     __assume(state != 0);
     return value;
 }
 
 __forceinline SsaUse *UseList(unsigned idx)
 {
-    ThreadState *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->defUses[idx].list;
+    return state->uses[idx].list;
 }
 
-__forceinline unsigned UseCount(ThreadState *state, Tuple *def)
+__forceinline unsigned UseCount(CContext *state, Tuple *def)
 {
     unsigned number = def->field_14 >> 2;
     __assume(state != 0);
-    return state->defUses[number].count;
+    return state->uses[number].count;
 }
 
 // @ 0x101ae5c0 forced 0,1,6,7,8,9,10,12,13,14,15,25,26,27,29,30,31,32,33,34,35,36,37,38,39,40,42,43,81,82,44,45,46,47,48,55,56,74,76,2,3,11,16,21,22,23,18,49,50,51,52,53,54,75,78,79,80,73,24,41,17/4,5,19,20,28,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,77; conv ?MscIsTupCopy@@YIHPAVTuple@@H@Z dead=1; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; frame align pad; reg _src2$1 ecx; reg _name$1 ecx
@@ -387,7 +369,7 @@ int __fastcall PpSsaShuffleToScalar(Tuple *t, Tuple **out)
         return 0;
 
     unsigned idx = dst->field_14 >> 2;
-    for (unsigned i = 0; i < DefUses(&tls_0)[idx].count; ++i) {
+    for (unsigned i = 0; i < DefUses(&tlsContext)[idx].count; ++i) {
         Tuple **name = UseList(idx)[i].sym;
         Tuple *use = UseList(idx)[i].use;
         if (use->opcode == 0x52a)
@@ -414,9 +396,9 @@ int __fastcall PpSsaShuffleToScalar(Tuple *t, Tuple **out)
 
         Tuple *use = UseList(idx)[0].use;
         SsaRemoveAllUses(t);
-        if (Read_field_363(&tls_0) && n != 0 &&
-            (!propagate || UseCount(&tls_0, defLeaf) != 0) && MscIsTupCopy(use, 0) &&
-            KindOf(use->src) == 1 && (KindOf(use->dst) == 2 || KindOf(use->dst) == 6) && DefUses(&tls_0)[idx].count == 1 &&
+        if (Read_field_363(&tlsContext) && n != 0 &&
+            (!propagate || UseCount(&tlsContext, defLeaf) != 0) && MscIsTupCopy(use, 0) &&
+            KindOf(use->src) == 1 && (KindOf(use->dst) == 2 || KindOf(use->dst) == 6) && DefUses(&tlsContext)[idx].count == 1 &&
             (t->next == use || PpCanPropagateForward(src1, t->next, use))) {
             SsaAddAllUses(t);
             SsaRemoveAllUses(use);
@@ -461,10 +443,10 @@ int __fastcall PpSsaShuffleToScalar(Tuple *t, Tuple **out)
 }
 
 // The size is read again at every use.
-static __forceinline unsigned FuncSize(ThreadState *state)
+static __forceinline unsigned FuncSize(CContext *state)
 {
     __assume(state != 0);
-    return state->field_eae0;
+    return ((unsigned &)state->instrCount);
 }
 
 typedef tagPARAMCMP (*CmpTable)[];
@@ -484,14 +466,14 @@ static __forceinline CmpTable Collect(tagFUNC *func, tagBLOCK *first, Tuple *t, 
 void __fastcall InlCollectInfo(tagFUNC *func)
 {
     unsigned effects = 0;
-    tls_0.field_eba4 = 0;
-    if (tls_0.pogoPhase == 1)
+    tlsContext.tls_eba4 = 0;
+    if (tlsContext.profileMode == 1)
         PogoCgInlBenefit(func);
     else if (!SSGetEEAlwaysPartialInline(func->symbol))
         MscCheckNoReturn(func);
 
     tagSYMBOL *sym = func->symbol;
-    if (!(sym->instantiationFlags & 0x40) || !tls_0.optimizing || !sym->node)
+    if (!(sym->instantiationFlags & 0x40) || !tlsContext.optimizing || !sym->node)
         return;
     if (!BottomUpInformation::IsReadDeterministic(sym) && !NoCodeGenPass.value)
         return;
@@ -499,7 +481,7 @@ void __fastcall InlCollectInfo(tagFUNC *func)
         return;
 
     Tuple *t = Tuple::FindNext(func->flowGraph->first->firstTuple, 0x17);
-    tls_0.field_eae0 = 0;
+    tlsContext.instrCount = 0;
     for (Tuple *p = t->parameters; p; p = p->next)
         ((tagSYM *)p->sym)->root->flags &= ~1;
 
@@ -515,7 +497,7 @@ void __fastcall InlCollectInfo(tagFUNC *func)
 
     InlNode *node = func->symbol->node;
     node->field_20 = table;
-    node->field_bb = (int)FuncSize(&tls_0) > 0 ? (int)FuncSize(&tls_0) : 1;
+    node->field_bb = (int)FuncSize(&tlsContext) > 0 ? (int)FuncSize(&tlsContext) : 1;
     node->field_e9 = size;
     node->field_eb = total;
     node->flags = (node->flags & ~0x20) | (((effects == 0) << 5) & 0x20);
@@ -523,21 +505,21 @@ void __fastcall InlCollectInfo(tagFUNC *func)
 
     unsigned char loopSize = InlGetMaxLoopSize(func);
     unsigned scaled;
-    if (loopSize && FuncSize(&tls_0))
-        scaled = (unsigned char)(loopSize * 0xfe / FuncSize(&tls_0) + 1);
+    if (loopSize && FuncSize(&tlsContext))
+        scaled = (unsigned char)(loopSize * 0xfe / FuncSize(&tlsContext) + 1);
     else
         scaled = 0;
     unsigned long count = size; // read before the store below
     node->field_f0 = (unsigned char)scaled;
-    InlFixRelativeCmpSize(table, count, FuncSize(&tls_0));
+    InlFixRelativeCmpSize(table, count, FuncSize(&tlsContext));
     unsigned short ed = node->field_ed;
-    if (ed && FuncSize(&tls_0))
-        ed = (unsigned short)(ed * 0xfffe / FuncSize(&tls_0) + 1);
+    if (ed && FuncSize(&tlsContext))
+        ed = (unsigned short)(ed * 0xfffe / FuncSize(&tlsContext) + 1);
     else
         ed = 0;
     node->field_ed = ed;
 
-    if (tls_0.field_850->flags & 2) {
+    if (tlsContext.module->flags & 2) {
         node->field_f1 = WvmComputeRegisterPressure(func, 0, 0, 0);
         node->field_f2 = WvmComputeMaxLifeTimes(func);
         WvmCollectDirectSubstCandidates(func);

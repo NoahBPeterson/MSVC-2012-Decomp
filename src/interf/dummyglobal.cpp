@@ -1,8 +1,6 @@
 // The dummy global reference built for a restrict-qualified symbol.
 #include "tuple.h"
-
-extern __declspec(thread) int tls_index;
-extern __declspec(thread) void *tls_ec80;       // list of definitions made
+#include "context.h"
 
 struct tagSYM {
     int field_0;        // the type bits of the reference
@@ -27,6 +25,6 @@ void __fastcall CreateDummyGlobalRef(tagSYM *sym, Tuple *where)
     *(unsigned char *)&use->field_24 = 1;
     DefNode *n = (DefNode *)getmem(8, 8);
     n->def = use;
-    n->next = (DefNode *)tls_ec80;
-    tls_ec80 = n;
+    n->next = (DefNode *)((void *&)tlsContext.tls_ec80);
+    ((void *&)tlsContext.tls_ec80) = n;
 }

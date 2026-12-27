@@ -1,5 +1,6 @@
 // build: ltcg
 // Saves the callee-saved registers that a function uses (mdmisc.obj).
+#include "context.h"
 class Tuple;
 struct tagSYM;
 struct tagFUNC {
@@ -30,11 +31,6 @@ struct tagSYM {
     int encoding;                   // 0x2c: the number the instruction set gives it
     unsigned char field_30[0x64 - 0x30];
 };
-struct ThreadState {
-    char field_40[0x113f4 - 0x40];
-    tagSYM *registers;              // 0x113f4
-};
-extern __declspec(thread) ThreadState tls_40;
 extern const unsigned long RegAttrib[];
 
 tagSYM *MscGetCorrespondingXMMRegister(tagSYM *reg, int size);
@@ -49,7 +45,7 @@ static __forceinline unsigned long RegisterBit(unsigned long reg)
 {
     int high = reg > 16 ? 16 : 0;
     __assume(high >= 0);
-    return 1 << (tls_40.registers[reg].encoding + high);
+    return 1 << (tlsContext.registers[reg].encoding + high);
 }
 
 // @ 0x1006c270 forced 0,13,14,24,25,26,30,31,32,33,15,16,17,23,18,19,20,21,22,1,2,3,4,5,10,11,12,6,7,8,27,29,9,28; copyprop L43#1 off; copyprop L44#2 off; copyprop L45#1 off
@@ -59,7 +55,7 @@ Tuple *SaveCallees(tagFUNC *func, Tuple *where, unsigned long *size, int homes)
     Tuple *pointer = 0;
     if (func->savedEarly) {
         for (unsigned long reg = 1; reg <= 16; ++reg) {
-            if ((RegAttrib[reg] & 3) != 1 || !(tls_40.registers[reg].used & 0x10))
+            if ((RegAttrib[reg] & 3) != 1 || !(tlsContext.registers[reg].used & 0x10))
                 continue;
             if (!(func->savedEarly & RegisterBit(reg)))
                 continue;
@@ -77,7 +73,7 @@ Tuple *SaveCallees(tagFUNC *func, Tuple *where, unsigned long *size, int homes)
     }
     if (homes) {
         for (unsigned long reg = 1; reg <= 16; ++reg) {
-            if ((RegAttrib[reg] & 3) != 1 || !(tls_40.registers[reg].used & 0x10))
+            if ((RegAttrib[reg] & 3) != 1 || !(tlsContext.registers[reg].used & 0x10))
                 continue;
             if (func->savedEarly & RegisterBit(reg))
                 continue;
@@ -93,7 +89,7 @@ Tuple *SaveCallees(tagFUNC *func, Tuple *where, unsigned long *size, int homes)
     for (unsigned long reg = FIRST_XMM; reg <= LAST_XMM; ++reg) {
         if ((RegAttrib[reg] & 3) != 1)
             continue;
-        tagSYM *registers = tls_40.registers;
+        tagSYM *registers = tlsContext.registers;
         if (registers[MscGetCorrespondingXMMRegister(&registers[reg], 1)->number].used & 0x10) {
             int slotSize = 16;
             if (offset % slotSize)

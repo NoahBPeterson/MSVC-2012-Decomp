@@ -1,5 +1,6 @@
 // build: ltcg
 // Lowering: give a formal argument its register, and store the register where the function expects the argument.
+#include "context.h"
 class Tuple;
 enum tagMEMPOOL { MP_HEAP = 0 };
 
@@ -74,26 +75,12 @@ template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 // What is compiled for.
-struct Module {
+struct tagMOD {
     char field_0[0x364];
     bool vex;                               // 0x364: AVX encodings
 };
 
-// The thread's state, reached through a pointer to its offset 8.
-struct LowerState {
-    char field_8[0x850 - 8];
-    Module *module;                         // 0x850
-    char field_854[0xdcf4 - 0x854];
-    int managed;                            // 0xdcf4
-    char field_dcf8[0x113f4 - 0xdcf8];
-    tagSYM *registers;                      // 0x113f4
-    char field_113f8[0x116b8 - 0x113f8];
-    int field_116b8;                        // 0x116b8
-    int argRegisters;                       // 0x116bc: argument registers taken so far
-};
-struct ThreadBlock { char field_0[8]; LowerState state; };
-__declspec(thread) ThreadBlock tls_0;
-static __forceinline LowerState *State() { LowerState *state = &tls_0.state; __assume(state != 0); return state; }
+static __forceinline CContext *State() { CContext *state = &tlsContext; __assume(state != 0); return state; }
 
 extern const int g_100068d8[];              // register numbers of the arguments
 extern const int g_100068e8[];              // and of those of base type 5
@@ -109,7 +96,7 @@ unsigned SSGetPASIndex(tagSYMBOL *symbol);
 extern const int Vex_Opcodes[];
 __declspec(noinline) unsigned long MapOpcode(unsigned long opcode)
 {
-    LowerState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     if (state->module->vex && opcode - 1 <= 0x4f3)
         return Vex_Opcodes[opcode];
@@ -162,7 +149,7 @@ unsigned long LoAllocFormalArgReg(tagFUNC *, Tuple *entry, Tuple *arg, Tuple *wh
     Tuple *move;
     // restrict: the original pushes the offset before it stores the type of the base register.
     const int *__restrict from = offset;
-    if (State()->managed && !FWvmSafe.value && !State()->field_116b8) {
+    if (State()->optimizing && !FWvmSafe.value && !State()->tls_116b8) {
         Tuple *tmp = Tuple::MakeReg(0x4fb, type, SymMakeTmpVar(type), reg);
         move = Tuple::MakeUnary(op, type, arg, tmp, Tuple::InsertAfter, where);
         if (!*last)
@@ -170,7 +157,7 @@ unsigned long LoAllocFormalArgReg(tagFUNC *, Tuple *entry, Tuple *arg, Tuple *wh
         Tuple::AppendDst(*last, tmp);
     } else {
         unsigned pas;
-        if (State()->managed && !FWvmSafe.value)
+        if (State()->optimizing && !FWvmSafe.value)
             pas = SSGetPASIndex(arg->sym->root->symbol);
         else
             pas = 0;

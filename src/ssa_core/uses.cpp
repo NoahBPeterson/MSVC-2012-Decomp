@@ -1,4 +1,5 @@
 #include "ssa.h"
+#include "context.h"
 
 struct SsaUse {
     void *sym;                      // 0x00
@@ -11,15 +12,13 @@ struct SsaDefUses {
     SsaUse *list;                   // 0x08
 };
 
-extern __declspec(thread) SsaDefUses *tls_114cc;
-
 // Count the uses of a definition that are real instructions, following the uses that stand for other definitions.
 // @ 0x101e4cc0 exact
 int SsaCountRealUses(int defNo)
 {
     int total = 0;
-    for (unsigned i = 0; i < tls_114cc[defNo].count; i++) {
-        Tuple *use = tls_114cc[defNo].list[i].use;
+    for (unsigned i = 0; i < tlsContext.uses[defNo].count; i++) {
+        Tuple *use = tlsContext.uses[defNo].list[i].use;
         Tuple *def = use->field_34;
         if (def && (def->field_14 >> 2)) {
             unsigned next = def->field_14 >> 2;

@@ -2,6 +2,7 @@
 // Records the nesting of the blocks of a function before parts of it are outlined.
 #include "fleet/tuple_s062.h"
 #include <string.h>
+#include "context.h"
 #pragma intrinsic(memset)
 
 struct tagFUNC;
@@ -26,18 +27,7 @@ struct SymChunk {
     unsigned field_8;
     tagSYM items[1];                    // +0xc
 };
-struct SymTable { char field_0[0x10]; SymChunk *head; };
-struct OutlineTls {
-    char field_0[0x850];
-    tagMOD *mod;                        // +0x850
-    char field_854[0x11534 - 0x854];
-    SymTable *symbols;                  // +0x11534
-    char field_11538[0x11570 - 0x11538];
-    tagBLKNEST *nestRoot;               // +0x11570
-    tagBLKNEST **nestLookup;            // +0x11574: the nest node of every block number
-    int field_11578;
-};
-__declspec(thread) OutlineTls tls_0;
+struct tagBESYMTAB { char field_0[0x10]; SymChunk *head; };
 
 // One node of the debug-scope list: a nesting level and the neighbours.
 struct DebugScope {
@@ -90,9 +80,9 @@ void __fastcall OtlFillBlkNestLookup(tagBLKNEST *);
 #define NEST_INDEX(t) (*(unsigned short *)&(t)->field_24)
 
 // The assumption is needed for the registers.
-static __forceinline OutlineTls *State()
+static __forceinline CContext *State()
 {
-    OutlineTls *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -103,7 +93,7 @@ static __forceinline OutlineTls *State()
 void __fastcall OtlPrepareOutlinePass(tagFUNC *f)
 {
     DebugScope *scope = 0;
-    for (SymChunk *chunk = State()->symbols->head; chunk; chunk = chunk->next)
+    for (SymChunk *chunk = State()->symtab->head; chunk; chunk = chunk->next)
         for (tagSYM *s = chunk->items; s < chunk->end; ++s)
             if (s->kind != 0x10 && s->kind == 4)    // both tests are in the original
                 s->nestDepth = 1;
@@ -113,7 +103,7 @@ void __fastcall OtlPrepareOutlinePass(tagFUNC *f)
     memset(&root, 0, sizeof(root));
     root.flag = 0;                      // stored again after the clear, as in the original
     unsigned count = 0;
-    State()->field_11578 = -1;
+    State()->tls_11578 = -1;
     root.field_18 = 1;
     int depth = 1;
     tagBLKNEST *current = &root;
@@ -152,7 +142,7 @@ void __fastcall OtlPrepareOutlinePass(tagFUNC *f)
             depth--;
             current = current->field_c;
         } else if (t->opcode == 0x59a) {
-            State()->field_11578 = t->field_28;
+            State()->tls_11578 = t->field_28;
         }
     }
     State()->nestRoot = root.child;

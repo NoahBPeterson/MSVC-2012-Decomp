@@ -2,6 +2,7 @@
 // build: /Zc:wchar_t-
 #include "managed.h"
 #include "wvm_opcodes.h"
+#include "context.h"
 
 // @ 0x100eba10 forced 0,1,15,7,8,12,9,5,4,6,13,3,2,11,14/10; frame align on
 void WvmLoExpr(tagFUNC *func, Tuple *t)
@@ -77,10 +78,10 @@ void WvmDeleteExpression(Tuple *t, unsigned long consumer)
         count += WvmInstrStackOperandsConsumed[opcode - WVM_FIRSTWVM] - WvmInstrStackOperandsProduced[opcode - WVM_FIRSTWVM];
         t = prev;
     }
-    tls_12438 = t->next;
+    tlsContext.insertPlace = t->next;
     for (; count; --count)
         WvmMakeInstr(0x671, g_103f99c4);
-    tls_12438 = 0;
+    tlsContext.insertPlace = 0;
 }
 
 // @ 0x101f2760 forced conv ?MakeCodeAddr@Tuple@@SIPAV1@KPAUtagSYMBOL@@@Z align; frame align pad
@@ -88,7 +89,7 @@ Tuple *WvmChangeIntrinToCall(Tuple *t, unsigned char)
 {
     tagSYMBOL *symbol = t->function;
     symbol->flags |= 0x800;
-    TLSSTATE *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);                   // keeps the address as a value of its own
     if (!(state->module->flags_398 & 1))
         libentry(symbol->name, 0, 0);

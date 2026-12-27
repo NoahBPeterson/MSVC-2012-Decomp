@@ -1,6 +1,7 @@
 // @ 0x10123640 forced 0,1,17,18,21,22,36,35,53,54,55,57,58,59,19,20,56,23,52,33,34,24,25,26,44,45,39,2,3,4,5,7,9,11,13,14,27,29,49,30,31,32,40,28,41,42,37,43,51,50,46,47,48,6,8,10,12,15,38/16
 // SsrMapSectionAttributes (p2symtab.obj): the COFF section name and characteristics of a
 // segment symbol, by its section type. GetSegmentType is inlined here.
+#include "context.h"
 
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: volatile T value; };
@@ -29,11 +30,8 @@ struct tagMOD {
 };
 
 // The thread block at offset 8: the current module at +0x848.
-struct TLSSTATE { char field_0[0x848]; tagMOD *module; };
-extern __declspec(thread) TLSSTATE tls_8;
 // The compiler state at thread offset 0x850.
 struct GLOBALSTATE { char field_0[0x388]; unsigned char flags_388; };
-extern __declspec(thread) GLOBALSTATE *tls_850;
 
 extern AccessControlled<const char *, ValidateNoWorkerWrite> ConstName;
 extern AccessControlled<const char *, ValidateNoWorkerWrite> BssName;
@@ -44,7 +42,7 @@ int IsSegmentType(const char *, const char *);
 
 static __forceinline tagMOD *Module()
 {
-    TLSSTATE *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state->module;
 }
@@ -186,7 +184,7 @@ int __fastcall SsrMapSectionAttributes(tagSYMBOL *seg, char **pname, unsigned lo
         name = base->name;
         if (name == "$$TYPES") {
             name = ".debug$P";
-            if ((tls_850->flags_388 & 0x20) == 0)
+            if ((((GLOBALSTATE *)tlsContext.module)->flags_388 & 0x20) == 0)
                 name = ".debug$T";
         }
         fl = 0x42000040;

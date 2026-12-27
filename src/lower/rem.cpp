@@ -1,4 +1,5 @@
 // Lowering: build the remainder of a division.
+#include "context.h"
 class TupleType {
 public:
     unsigned bits;                 // bits 0..11: the size in bytes, bits 12..16: the base type
@@ -29,15 +30,9 @@ public:
 int LoDivBody(Tuple *t, Tuple **out);
 tagSYM *RegGetSubReg(tagSYM *reg, int bits, int offset);
 
-struct ThreadState {
-    char field_0[0x113ec];
-    tagSYM *registers;             // 0x113f4 of the thread's block: the register symbols, by number
-};
-extern __declspec(thread) ThreadState tls_8;
-
 static __forceinline tagSYM *Registers()
 {
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state->registers;
 }

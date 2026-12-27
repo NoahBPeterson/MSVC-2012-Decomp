@@ -1,5 +1,6 @@
 // Runs the vectorizer over a function: rebuilds the loop graph, builds the dependence graph and walks the loops with each transformation.
 #include <string.h>
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 class TupleType {
@@ -68,23 +69,6 @@ struct tagMOD {
     char field_0[0x398];
     unsigned flags;
 };
-struct ThreadState {
-    char field_0[0x850];
-    tagMOD *mod;
-    char field_854[0xf5b5 - 0x854];
-    bool field_f5b5;
-    bool repair;                    // 0xf5b6
-    char field_f5b7[0xf5d4 - 0xf5b7];
-    unsigned char failed;                    // 0xf5d4
-    bool field_f5d5;
-    char field_f5d6[0x1073c - 0xf5d6];
-    int pogo;                       // 0x1073c
-    char field_10740[12];
-    int field_1074c;
-    char field_10750[16];
-    int field_10760;
-};
-extern __declspec(thread) ThreadState tls_0;
 class VectorizerDiagnosticManager {
 public:
     static VectorizerDiagnosticManager *Init();
@@ -113,7 +97,7 @@ void GoptRebuildFlowGraph(tagFUNC *, unsigned char);
 void Vectorize(tagFUNC *func)
 {
     VectorizerDiagnosticManager::Init();
-    tls_0.field_f5b5 = false;
+    tlsContext.tls_f5b5 = false;
     if (func->sym->inlined && func->sym->inlined->field_4 && strstr(func->sym->name, "par"))
         return;
     VNF_Init(func);
@@ -134,10 +118,10 @@ void Vectorize(tagFUNC *func)
             failed = 0;
         } else
             failed = 1;
-        tls_0.failed = failed;
-        if (tls_0.mod->flags & 0x400000) {
+        ((unsigned char &)tlsContext.tls_f5d4) = failed;
+        if (tlsContext.module->flags & 0x400000) {
             sub_101e8880(func);
-            if (tls_0.repair)
+            if (tlsContext.tls_f5b6)
                 VNF_RepairDoLoops(func);
         }
     }
@@ -157,10 +141,10 @@ void Vectorize(tagFUNC *func)
             }
         }
     }
-    tls_0.field_f5d5 = false;
-    if (tls_0.pogo == 2) {
-        tls_0.field_1074c = 0;
-        tls_0.field_10760 = 1;
+    tlsContext.tls_f5d5 = false;
+    if (tlsContext.profileMode == 2) {
+        tlsContext.rebuilding = 0;
+        tlsContext.flakyCounts = 1;
     }
     Tuple *end = func->graph->last->end;
     for (Tuple *t = func->graph->first->start->next; t != end;) {

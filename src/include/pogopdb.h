@@ -1,10 +1,9 @@
 // Types and state shared by the pogopdb functions. Offsets are read off the code of 17.00.61030.
+#include "context.h"
 #pragma once
 
 struct PogoDbState;
 struct InlineData;
-extern __declspec(thread) PogoDbState *tls_10814;
-extern __declspec(thread) InlineData *tls_1081c;
 extern "C" __declspec(dllimport) void * __stdcall PogoDbReadDataSetEx(void *ds, void *db);
 extern int g_103fa254;
 

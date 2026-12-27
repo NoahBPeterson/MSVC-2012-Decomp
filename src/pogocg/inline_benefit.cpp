@@ -1,4 +1,5 @@
 // What inlining each call of a function would save, recorded at the call sites of the call graph.
+#include "context.h"
 struct tagBLOCK;
 struct tagCALLGRAPHNODE;
 enum tagMEMPOOL;
@@ -103,10 +104,6 @@ struct tagFUNC {
     tagFLOWGRAPH *blocks;
 };
 
-extern __declspec(thread) int tls_eb44;
-extern __declspec(thread) int tls_eb48;
-extern __declspec(thread) int tls_eb4c;
-
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvCopy(tagBV *, tagBV *);
 void SbvAnd(tagBV *, tagBV *);
@@ -132,7 +129,7 @@ static __forceinline tagBV *NewSet(int pool)
     return set;
 }
 
-// @ 0x10209450 forced conv ?InlBenefit@@YIPAUtagINLSAVINGS@@PAUtagCALLGRAPHNODE@@PAVTuple@@PAUtagFUNC@@H@Z dead=2; frame align pad; reg t636 eax; reg t622 eax
+// @ 0x10209450 forced conv ?InlBenefit@@YIPAUtagINLSAVINGS@@PAUtagCALLGRAPHNODE@@PAVTuple@@PAUtagFUNC@@H@Z dead=2; frame align pad; reg t668 eax; reg t654 eax
 void PogoCgInlBenefit(tagFUNC *func)
 {
     tagSYMBOL *sym = func->sym;
@@ -185,7 +182,7 @@ void PogoCgInlBenefit(tagFUNC *func)
         if (!savings->params) {
             tagSYMBOL *callee = edge->callee->symbol;
             if (callee->field_8e != 1 || (callee->field_20 & 0x2000)
-                || !(savings->field_14 && tls_eb4c || savings->field_18 && tls_eb48 || savings->field_1c && tls_eb44))
+                || !(savings->field_14 && tlsContext.tls_eb4c || savings->field_18 && tlsContext.tls_eb48 || savings->field_1c && tlsContext.tls_eb44))
                 continue;
         }
         unsigned size = savings->params * sizeof(FoldedParam *) + 0x24;

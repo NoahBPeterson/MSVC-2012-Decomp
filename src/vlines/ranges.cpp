@@ -1,21 +1,20 @@
 // build: /Ob1
 #include "vlines.h"
-
-extern __declspec(thread) int tls_11544, tls_11554;
+#include "context.h"
 
 // @ 0x100c0220 forced 0,1,2,4,5,10,7,6,8,9,11,12,3
 tagLINERANGE *LinVirtualToLineRange(unsigned long line)
 {
-    if (!line || line > tls_11548)
+    if (!line || line > ((unsigned &)tlsContext.highestVirtualLine))
         return 0;
-    tagLINERANGE *range = tls_11540 ? tls_11540 : tls_1153c;
+    tagLINERANGE *range = tlsContext.lastRange ? tlsContext.lastRange : tlsContext.firstRange;
     while (line < range->start || line > range->end) {
         if (line < range->start)
             range = range->prev;
         else if (line > range->end)
             range = range->next;
     }
-    tls_11540 = range;
+    tlsContext.lastRange = range;
     return range;
 }
 
@@ -24,7 +23,7 @@ unsigned long LinVirtualToPhysicalExtended(unsigned long line, unsigned short **
 {
     tagLINERANGE *range = LinVirtualToLineRange(line);
     if (range) {
-        tls_11540 = range;
+        tlsContext.lastRange = range;
         *file = range->filename;
         *hash = range->sourceHash;
         return range->physical - range->start + line;
@@ -52,15 +51,13 @@ struct tagFUNC {
     InlineInfo *info;
 };
 
-extern __declspec(thread) char tls_8[];
-
 // Reached through the address of the thread's state, which the assumption keeps in a register of its own
 // (docs/codegen.md, "Thread-local state").
-static __forceinline decltype(tls_1154c) &State_1154c()
+static __forceinline decltype(((const unsigned short * volatile&)tlsContext.fileName)) &State_1154c()
 {
-    char *state = tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return *(decltype(tls_1154c) *)(state + 0x11544);
+    return ((decltype (((const unsigned short * volatile&)tlsContext.fileName))&)state->fileName);
 }
 
 // @ 0x10196b30 forced 0,7,8,1,2,5,3,4,6; prio _func first; reg _func esi

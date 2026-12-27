@@ -1,5 +1,6 @@
 // build: ltcg /O2
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(definition)
 CHECKED_READ(kind)
@@ -116,23 +117,6 @@ struct tagFUNC {
     unsigned flags;                                 // 0xe4: 0x1000 the function has intrinsic 0xd8
 };
 
-struct ThreadState {
-    char field_0[0xdcb0];
-    unsigned absoluteLine;                          // 0xdcb0
-    char field_dcb4[8];
-    unsigned line;                                  // 0xdcbc
-    char field_dcc0[0xdcd8 - 0xdcc0];
-    int putShorteningConverts;                      // 0xdcd8
-    char field_dcdc[0xdd00 - 0xdcdc];
-    int field_dd00;                                 // 0xdd00
-    char field_dd04[0xde6c - 0xdd04];
-    int field_de6c;                                 // 0xde6c
-    char field_de70[0x1073c - 0xde70];
-    int pogoMode;                                   // 0x1073c
-    char field_10740[0x123f4 - 0x10740];
-    int wvmMode;                                    // 0x123f4
-};
-__declspec(thread) ThreadState tls_0;
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
@@ -145,9 +129,9 @@ TupleType __fastcall LoptRemoveBlockMoveInitType(Tuple *t, unsigned char *failed
 void __fastcall MscHandleBlockIntrinsic(Tuple *t, TupleType type);
 tagSYM *__fastcall SymMakeEquiv(tagSYM *sym, TupleType type, unsigned long size, long offset);
 
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -156,9 +140,9 @@ static __forceinline ThreadState *State()
 // that it still needs.
 __declspec(noinline) int __fastcall MdmPutShorteningConverts()
 {
-    if (tls_0.wvmMode != 0)
+    if (tlsContext.managed != 0)
         return 1;
-    return tls_0.putShorteningConverts;
+    return tlsContext.putShorteningConverts;
 }
 
 __declspec(noinline) unsigned char Tuple::get_kind()
@@ -257,13 +241,13 @@ void __fastcall GoptCleanUp(tagFUNC *func)
     unsigned char hasIntrinsic = 0;
     unsigned char failed;
     Tuple *next;
-    State()->field_de6c = 0;
+    State()->tls_de6c = 0;
     Tuple *end = func->graph->last->last;
     for (Tuple *t = func->graph->first->first->next; t != end; t = next) {
         next = t->next;
-        State()->line = t->line;
+        ((unsigned &)State()->line) = t->line;
         if (Read_line(t))
-            State()->absoluteLine = t->line + func->firstLine;
+            ((unsigned &)State()->sourceLine) = t->line + func->firstLine;
         if (t->opcode == 0x510 || t->opcode == 0x511) {
             if (Tuple::CmpLeafs(t->dst, t->src) == 0 && !Tuple::QuerySideEffectHelper(t, 1)) {
                 GoptRemove(t);
@@ -275,7 +259,7 @@ void __fastcall GoptCleanUp(tagFUNC *func)
                     t->opcode = MapOpcode(0x527);
                 else
                     t->opcode = MapOpcode(0x525);
-            } else if (State()->pogoMode && t->blockInfo && t->blockInfo->next == (Tuple *)0x13) {
+            } else if (State()->profileMode && t->blockInfo && t->blockInfo->next == (Tuple *)0x13) {
                 PogoTupRemoveBranch(t);
             }
         }
@@ -343,7 +327,7 @@ void __fastcall GoptCleanUp(tagFUNC *func)
                 GoptRemove(def);
             }
         }
-        if (CGnodes.value && !State()->field_dd00 && t->kind == 0x12 && Read_intrinNum(t) == 0xba4) {
+        if (CGnodes.value && !State()->tls_dd00 && t->kind == 0x12 && Read_intrinNum(t) == 0xba4) {
             Tuple::SetKind(t, 0xe);
             t->opcode = MapOpcode(0x545);
         }
@@ -384,7 +368,7 @@ void __fastcall GoptCleanUp(tagFUNC *func)
                 break;
             }
         }
-        if (!State()->wvmMode && !InDPStubProcessing() &&
+        if (!State()->managed && !InDPStubProcessing() &&
             ((t->opcode == 0x535 && t->next->opcode == 0x534) || (t->opcode == 0x534 && t->next->opcode == 0x535)) &&
             TupleType::EquivType(t->type, t->next->type) && Tuple::CmpLeafs(t->src, t->next->src) == 0 &&
             Tuple::CmpLeafs(t->src->next, t->next->src->next) == 0) {

@@ -1,5 +1,6 @@
 // The profile records of a call graph node: clearing, copying, merging and updating them.
 #include "datasets.h"
+#include "context.h"
 
 // A node without counts of its own is marked and gives those of its function.
 static __forceinline tagPGDSIMPLECOUNTRECORD *CountsOf(tagCALLGRAPHNODE *node, tagPOGODATASET *data)
@@ -200,15 +201,15 @@ static __forceinline unsigned short &ValueProbesOf(PogoProbeCounts *counts)
 // @ 0x1021a000 forced 0,1,2,3,4,5,7,8,9,11,12,13,14,10,15,6,16,17,18; frame align pad; counts entry=0 bi@41.0=0:0:0 bi@49.0=0:0:0 fill; speed off; reg _recorded$1 ecx; cse L2#5 off
 int PogoPrepReadValueCounts(tagFLOWGRAPH *graph)
 {
-    ValueProbesOf(tls_107c0) = ValueCountOf(tls_107c0);
-    unsigned short recorded = tls_10814->valueCount;
-    if (ValueProbesOf(tls_107c0) != recorded) {
+    ValueProbesOf(((PogoProbeCounts *&)tlsContext.callsite)) = ValueCountOf(((PogoProbeCounts *&)tlsContext.callsite));
+    unsigned short recorded = tlsContext.tls_10814->valueCount;
+    if (ValueProbesOf(((PogoProbeCounts *&)tlsContext.callsite)) != recorded) {
         if (PogoIncrementalAllowed.value)
             return 0;
         fatal(0x133, PogoPGDName.value);
     }
-    if (ValueProbesOf(tls_107c0)) {
-        tagPROBEINFO **probes = (tagPROBEINFO **)getmem(8, ValueProbesOf(tls_107c0) * sizeof(tagPROBEINFO *));
+    if (ValueProbesOf(((PogoProbeCounts *&)tlsContext.callsite))) {
+        tagPROBEINFO **probes = (tagPROBEINFO **)getmem(8, ValueProbesOf(((PogoProbeCounts *&)tlsContext.callsite)) * sizeof(tagPROBEINFO *));
         for (tagBLOCK *block = graph->blocks; block; block = block->next) {
             if (block->info->kind == 2)
                 probes[block->info->probe->index] = block->info->probe;

@@ -1,3 +1,4 @@
+#include "context.h"
 struct Features {
     char field_0[3];
     unsigned char sse41, avx;
@@ -6,11 +7,10 @@ struct Module {
     char field_0[0x360];
     Features features;
 };
-extern __declspec(thread) Module *volatile tls_850;
 
 __forceinline Features *targetFeatures()
 {
-    Features *features = &tls_850->features;
+    Features *features = &((Module * volatile&)tlsContext.module)->features;
     // Keep the feature table's common displacement in a register.
     __assume(features != 0);
     return features;

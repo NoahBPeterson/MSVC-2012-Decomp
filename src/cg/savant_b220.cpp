@@ -1,4 +1,5 @@
-﻿// cg.obj and cinfo.obj: entry-list ordering and native entry symbols.
+// cg.obj and cinfo.obj: entry-list ordering and native entry symbols.
+#include "context.h"
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
@@ -229,10 +230,6 @@ struct tagGLOBALSTATE {
     unsigned field_394;         // 0x394
     unsigned char flags_398;    // 0x398
 };
-struct tagTLSBlock {
-    char field_0[0x848];
-    tagGLOBALSTATE *state;       // 0x848
-};
 
 struct tagSYMTAB;
 enum tagMEMPOOL { MEMPOOL_4 = 4 };
@@ -243,8 +240,6 @@ extern tagSYMTAB Symtab0;
 
 extern "C" long __cdecl _InterlockedIncrement(volatile long *);
 #pragma intrinsic(_InterlockedIncrement)
-
-extern __declspec(thread) char tls_8[];
 
 char *getmem(unsigned pool, unsigned size);
 bool __stdcall ConvertDName(const char *name, char *out, unsigned machine);
@@ -265,16 +260,6 @@ struct tagFUNC {
     tagSYMBOL *symbol;
 };
 struct tagCILMETASCOPE;
-struct MdTls {
-    char field_0[0x848];
-    tagGLOBALSTATE *field_850;   // 0x850
-    char field_854[0xdd24 - 0x854];
-    tagSYMBOL *field_dd24;       // 0xdd24
-    char field_dd28[0x12410 - 0xdd28];
-    int field_12410;             // 0x12410
-    char field_12414[4];
-    unsigned field_12418;        // 0x12418
-};
 
 extern AccessControlled<int, ValidateNoWorkerWrite> DeferredDiagnosticPragma;
 

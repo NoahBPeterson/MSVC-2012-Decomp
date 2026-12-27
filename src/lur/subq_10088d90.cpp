@@ -2,6 +2,7 @@
 // Looks at the test that ends a loop and finds the linear induction variable behind it: its start, its step and its
 // limit. The answer goes into a tagLUR of the loop; when there is none, the reason goes into *result.
 #include "accessors.h"
+#include "context.h"
 enum tagMEMPOOL { POOL_DEFAULT = 0 };
 enum LUR_ANALYSIS_RESULT {
     LUR_FOUND = 0,
@@ -91,16 +92,6 @@ struct tagLOOP {
     char field_0[0x40];
     tagLUR *lur;                    // 0x40
 };
-struct ThreadState {
-    char field_0[0xefcc];
-    tagCONS_CELL *cycle;            // 0xefcc: what LurGatherCycle found
-    int field_efd0;
-    char field_efd4[0xf5ad - 0xefd4];
-    unsigned char allowNotEqual;    // 0xf5ad
-    char field_f5ae;
-    unsigned char allowConversion;  // 0xf5af
-};
-__declspec(thread) ThreadState tls_0;
 class ValidateNoWorkerWrite;
 template<class T, class Validate> class AccessControlled {
 public:
@@ -236,8 +227,8 @@ int LurLinearTestWithAnalysis(tagLOOP *loop, Tuple *test, __int64 *count, LUR_AN
         *result = LUR_NOT_SI32;
         return 0;
     }
-    tls_0.cycle = 0;
-    tls_0.field_efd0 = 0;
+    tlsContext.tls_efcc = 0;
+    tlsContext.tls_efd0 = 0;
     LurGatherCycle(loop, definition);
 
     int phis = 0, increments = 0;
@@ -245,8 +236,8 @@ int LurLinearTestWithAnalysis(tagLOOP *loop, Tuple *test, __int64 *count, LUR_AN
     __int64 firstValue = 0;
     int firstIsConst = 0;
     Tuple *firstBase;
-    for (tagCONS_CELL *cell = tls_0.cycle; cell; cell = cell->next) {
-        if (tls_0.allowConversion &&
+    for (tagCONS_CELL *cell = tlsContext.tls_efcc; cell; cell = cell->next) {
+        if (tlsContext.allowConversion &&
             Read_opcode(Read_tuple(cell)) == 0x514 &&
             !cell->next) {
             convert = Read_tuple(cell);
@@ -308,7 +299,7 @@ int LurLinearTestWithAnalysis(tagLOOP *loop, Tuple *test, __int64 *count, LUR_AN
         return 0;
     }
     if (t &&
-        t != tls_0.cycle->tuple) {
+        t != tlsContext.tls_efcc->tuple) {
         *result = LUR_ODD_CYCLE;
         return 0;
     }
@@ -330,7 +321,7 @@ int LurLinearTestWithAnalysis(tagLOOP *loop, Tuple *test, __int64 *count, LUR_AN
     }
     __int64 stepValue, limitValue;
     int limitIsConst;
-    Tuple *step = LurDeriveStep(tls_0.cycle, &stepValue);
+    Tuple *step = LurDeriveStep(tlsContext.tls_efcc, &stepValue);
     if (!step) {
         *result = LUR_NO_STEP;
         return 0;
@@ -349,7 +340,7 @@ int LurLinearTestWithAnalysis(tagLOOP *loop, Tuple *test, __int64 *count, LUR_AN
     bool lessEqual = stepValue > 0 && branch->condition == 5;
     bool greater = stepValue < 0 && branch->condition == 4;
     bool greaterEqual = stepValue < 0 && branch->condition == 6;
-    if (tls_0.allowNotEqual) {
+    if (tlsContext.allowNotEqual) {
         less |= stepValue > 0 && branch->condition == 2;
         greater |= stepValue < 0 && branch->condition == 2;
     }
@@ -391,6 +382,4 @@ int LurLinearTestWithAnalysis(tagLOOP *loop, Tuple *test, __int64 *count, LUR_AN
     lur->copy = copy;
     return 1;
 }
-
-
 

@@ -1,5 +1,6 @@
 // Writes the record of a frame-relative local with its register and undecorated name.
 #include <string.h>
+#include "context.h"
 struct tagMOD;
 struct tagSYMBOL;
 struct initil;
@@ -121,14 +122,12 @@ static __forceinline void PutBytes(SymbolBuffer<1024> &buffer, const void *data,
 }
 struct tagSLOT { char field_0[0x20]; int reg; };
 struct tagFUNC { char field_0[0x74]; tagSLOT *frame; tagSLOT *parameters; };
-extern __declspec(thread) tagFUNC *tls_dccc;
-extern __declspec(thread) int tls_123f4;
 extern const unsigned short g_10022368[356];
 namespace DebugInfoClasses {
 // @ 0x10119b60 forced 0,2,3,4,5,6,8,9,10,7/1; frame align pad
 void DebugSSymbols::db_stacksym(tagSYMBOL *sym, tagSYMBOL *, int offset)
 {
-    if (tls_123f4) {
+    if (tlsContext.managed) {
         db_attrSlotSym(sym);
         return;
     }
@@ -141,9 +140,9 @@ void DebugSSymbols::db_stacksym(tagSYMBOL *sym, tagSYMBOL *, int offset)
     PutDWord(buffer, sym->field_24[2]);
     tagSLOT *slot;
     if ((sym->storage == 1 && (sym->field_3f & 0xe) == 6) || (sym->field_42 & 0x80))
-        slot = tls_dccc->parameters;
+        slot = tlsContext.func->parameters;
     else
-        slot = tls_dccc->frame;
+        slot = tlsContext.func->frame;
     buffer.AppendWord(g_10022368[slot->reg]);
     PutBytes(buffer, name, len);
 }

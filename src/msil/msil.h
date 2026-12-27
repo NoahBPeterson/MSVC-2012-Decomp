@@ -101,7 +101,6 @@ struct tagLABELOFFSETLIST {
 
 struct tagCILMETASCOPE { int field_0; };
 
-struct TlsMsil;
 extern unsigned __tls_index;
 struct TyGlobal { TupleType type; };
 extern TyGlobal g_103fa174;

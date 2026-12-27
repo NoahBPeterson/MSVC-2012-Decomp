@@ -1,17 +1,17 @@
 // The current inlining state and enclosing try stack.
 #include "tuple.h"
+#include "context.h"
 char *getmem(unsigned, unsigned);
 class WvmTCStateRec {
 public:
     int state;
     WvmTCStateRec *previous;
 };
-extern __declspec(thread) WvmTCStateRec *tls_129a0;
 
 // @ 0x101f9ea0 forced 0,2,3,1
 int __fastcall WvmTCState(void)
 {
-    WvmTCStateRec *p = tls_129a0;
+    WvmTCStateRec *p = tlsContext.tls_129a0;
     if (!p)
         return 0xffffffff;
     return p->state;
@@ -25,16 +25,13 @@ struct CommonEHState {
     int field_0;
     int state;
 };
-extern __declspec(thread) TryNest *tls_1299c;
-extern __declspec(thread) CommonEHState *tls_1298c;
-extern __declspec(thread) int tls_dd48;
 
 // @ 0x10183030 exact
 void WvmNewTryNest(Tuple *start)
 {
     TryNest *nest = (TryNest *)getmem(8, sizeof(TryNest));
-    nest->previous = tls_1299c;
-    tls_1299c = nest;
+    nest->previous = tlsContext.tryNest;
+    tlsContext.tryNest = nest;
     nest->start = start;
 }
 
@@ -43,8 +40,8 @@ void WvmPushTCState(int state)
 {
     WvmTCStateRec *entry = (WvmTCStateRec *)getmem(8, sizeof(WvmTCStateRec));
     entry->state = state;
-    entry->previous = tls_129a0;
-    tls_129a0 = entry;
+    entry->previous = tlsContext.tls_129a0;
+    tlsContext.tls_129a0 = entry;
 }
 
 struct StateChange {
@@ -76,17 +73,17 @@ int WvmEhgPropagateEhStateTup(Tuple *t, int state)
 // @ 0x10182e60 exact
 void WvmPopTCState()
 {
-    tls_129a0 = tls_129a0->previous;
+    tlsContext.tls_129a0 = tlsContext.tls_129a0->previous;
 }
 
 // @ 0x10182fa0 exact
 void WvmPopTryNest()
 {
-    tls_1299c = tls_1299c->previous;
+    tlsContext.tryNest = tlsContext.tryNest->previous;
 }
 
 // @ 0x10183db0 exact
 int ComEHState()
 {
-    return tls_1298c ? tls_1298c->state : tls_dd48;
+    return ((CommonEHState *&)tlsContext.tls_1298c) ? ((CommonEHState *)tlsContext.tls_1298c)->state : tlsContext.level;
 }

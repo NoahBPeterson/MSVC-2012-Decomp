@@ -3,6 +3,7 @@
 // that is only assigned and then loaded from is replaced by the value, and so is one that a pending list ends with.
 
 #include <intrin.h>
+#include "context.h"
 
 struct tagSYMBOL;
 struct tagSYMTAB;
@@ -90,24 +91,6 @@ struct tagFUNC {
     tagSYMTAB *symtab;              // 0x18
 };
 
-struct ThreadState {
-    char field_0[0xdca0];
-    TupleType pointerType;          // 0xdca0
-    char field_dca4[0xdcd0 - 0xdca4];
-    tagFUNC *function;              // 0xdcd0
-    char field_dcd4[0xdcf4 - 0xdcd4];
-    int field_dcf4;                 // 0xdcf4
-    char field_dcf8[0xf704 - 0xdcf8];
-    tagSYMTAB *symtab;              // 0xf704
-    char field_f708[0x108c4 - 0xf708];
-    unsigned long size;             // 0x108c4  of the value the current node makes
-    char field_108c8[0x108e0 - 0x108c8];
-    tagNODE *node;                  // 0x108e0
-    char field_108e4[0x123f4 - 0x108e4];
-    int wvm;                        // 0x123f4
-};
-__declspec(thread) ThreadState tls_0;
-
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
@@ -148,7 +131,7 @@ template<class T> static __forceinline auto Read_opcode(T *p) -> decltype(p->opc
 
 static __forceinline tagNODE *CurrentNode()
 {
-    tagNODE *node = *(tagNODE *volatile *)&tls_0.node;
+    tagNODE *node = *(tagNODE *volatile *)&tlsContext.tls_108e0;
     return node;
 }
 
@@ -245,11 +228,11 @@ void RdrEndOfExpr(tagTUPSTACK *s)
         Tuple *value = s->tail;
         unsigned long size;
         if (IsOperand(value) && IsBlockType(value->type) && value->operandFlags & 0x100
-            && (size = tls_0.size) >= 0x1000 && !tls_0.wvm) {
-            tagSYMTAB *symtab = tls_0.symtab;
-            tls_0.symtab = tls_0.function->symtab;
+            && (size = tlsContext.tls_108c4) >= 0x1000 && !tlsContext.managed) {
+            tagSYMTAB *symtab = tlsContext.funcSymtab;
+            tlsContext.funcSymtab = tlsContext.tls_dcd0->symtab;
             tagSYM *sym = SymMakeUserVar(newname(6, size, 1, POOL_0, 4, 0));
-            tls_0.symtab = symtab;
+            tlsContext.funcSymtab = symtab;
             RdrTupStackPush(&stack, Tuple::MakeDataAddr(0x4fc, sym));
             SwapTop(&stack);
             tagNODE node;
@@ -261,8 +244,8 @@ void RdrEndOfExpr(tagTUPSTACK *s)
             _ReadWriteBarrier();
             s = stack;
             RdrTopStackDst(s, 0, none);
-            if (tls_0.field_dcf4 && !FWvmSafe.value) {
-                Tuple *var = Tuple::MakeTmpVar(tls_0.pointerType);
+            if (tlsContext.optimizing && !FWvmSafe.value) {
+                Tuple *var = Tuple::MakeTmpVar(((TupleType &)tlsContext.pointerType));
                 tagTUPSTACK *last = LastOf(s->prelist);
                 Tuple::AppendDst(last->tail, var);
                 Tuple *except = Tuple::MakeExcept(0x577, g_103ea4b8);

@@ -1,5 +1,6 @@
 // The CLR signature of a symbol, for use in the module being compiled.
 #include "mod.h"
+#include "context.h"
 
 struct tagCILMETASCOPE;
 tagCORSIG *IMetaCopyCorSigToScope(tagCILMETASCOPE *from, tagCILMETASCOPE *to, tagCORSIG *sig, int);
@@ -28,7 +29,7 @@ tagCORSIG *ModGetCorSig(tagSYMBOL *sym, int insert)
     } else {
         cs = sym->managed.corSigPtr54->field_8;
     }
-    tagMOD *mod = tls_850;
+    tagMOD *mod = tlsContext.module;
     if (mod == sym->module)
         return cs;
     if (sym->kind == 1) {

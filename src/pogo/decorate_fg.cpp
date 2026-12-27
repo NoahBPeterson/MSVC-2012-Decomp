@@ -1,5 +1,6 @@
 // The first pass of Pogo over a function: puts the probes in, or reads its profile and leaves the function alone if
 // there is none that fits.
+#include "context.h"
 enum TyBaseType { TY_6 = 6 };
 enum TyFEAlign { ALIGN_NONE = 0 };
 class TupleType {
@@ -78,29 +79,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;     // 1: instrument, 2: optimise with a profile
 extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> PogoPGDName;
 
-struct ThreadBlock {
-    char field_0[0xdcb0];
-    unsigned fileLine;                                  // 0xdcb0: line of the tuple at work, from the file's start
-    int field_dcb4[2];
-    unsigned line;                                      // 0xdcbc: the same line, from the function's
-    char field_dcc0[0xdcf4 - 0xdcc0];
-    int globalOptimizations;                            // 0xdcf4
-    char field_dcf8[0x1073c - 0xdcf8];
-    int mode;                                           // 0x1073c: PogoMasterFlag, or 0 for a function Pogo leaves alone
-    int field_10740;
-    int countsOnly;                                     // 0x10744
-    char field_10748[0x107c0 - 0x10748];
-    tagPOGOCALLSITE *callsite;                          // 0x107c0
-    char field_107c4[0x107d8 - 0x107c4];
-    int branchesSplit;                                  // 0x107d8
-    char field_107dc[0x107e8 - 0x107dc];
-    tagSYM *pathSum;                                    // 0x107e8: the variable the path probes add up
-    char field_107ec[0x10808 - 0x107ec];
-    int notProfiled;                                    // 0x10808
-    int decorated;                                      // 0x1080c
-};
-extern __declspec(thread) ThreadBlock tls_0;
-
 extern "C" __declspec(dllimport) int __cdecl printf(const char *, ...);
 extern "C" __declspec(dllimport) void __stdcall PogoDbWriteFunctionChecksum(long);
 char *und_name_aux(tagSYMBOL *, int, int);
@@ -130,62 +108,62 @@ static __forceinline unsigned short Read_line(Tuple *t)
 }
 static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 {
-    tls_0.line = Read_line(t);
+    ((unsigned &)tlsContext.line) = Read_line(t);
     if (Read_line(t))
-        tls_0.fileLine = Read_line(t) + func->firstLine;
+        ((unsigned &)tlsContext.sourceLine) = Read_line(t) + func->firstLine;
 }
 
 static __forceinline int Mode()
 {
-    ThreadBlock *block = &tls_0;
+    CContext *block = &tlsContext;
     __assume(block != 0);
-    return block->mode;
+    return block->profileMode;
 }
 
 // @ 0x10203650 forced conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; conv ?PogoReadCounts@@YIHPAUtagFUNC@@@Z dead=0
 void PogoDecorateFG(tagFUNC *func)
 {
-    if (tls_0.notProfiled) {
+    if (tlsContext.notProfiled) {
         SetLine(func, Tuple::FindNext(func->graph->first->first, KIND_ENTRY));
         if (FPogoDiagnose.value && !NoCodeGenPass.value)
             printf("Former C4952: '%s' : no profile data found in program database '%ws'.\n", func->symbol->name,
                    PogoPGDName.value);
     }
-    if ((!tls_0.globalOptimizations || FWvmSafe.value) && Mode() == 2) {
+    if ((!tlsContext.optimizing || FWvmSafe.value) && Mode() == 2) {
         PogoPrint(LOG_ALL, "ERR:\t%s has global optimizations turned off; Pogo defeated\n",
                   und_name_aux(func->symbol, 0, 1));
-        tls_0.mode = 0;
+        tlsContext.profileMode = 0;
     }
     if (!Mode()) {
         PogoEarlyBailout(func);
         return;
     }
     if (Mode() == 2) {
-        tls_0.callsite->function = func;
+        tlsContext.callsite->function = func;
         tagCALLGRAPHNODE *node = func->symbol->node;
-        tls_0.callsite->functionId = node->pogoFunctionId;
+        tlsContext.callsite->functionId = node->pogoFunctionId;
         if (!(node->flags_fc & CGN_HAS_PROFILE)) {
-            tls_0.mode = 0;
+            tlsContext.profileMode = 0;
             PogoEarlyBailout(func);
             return;
         }
     }
 
-    tls_0.branchesSplit = 0;
+    tlsContext.branchesSplit = 0;
     PogoAnnotateTuples(func);
     if (Mode() == 1) {
         PogoDbWriteFunctionChecksum(PogoFgComputeChecksum(func));
         PogoExpandValueProbes(func);
-        tls_0.callsite->ownIdCount = tls_0.callsite->idCount;
-        tls_0.callsite->field_32 = tls_0.callsite->field_28;
+        tlsContext.callsite->ownIdCount = tlsContext.callsite->idCount;
+        tlsContext.callsite->field_32 = tlsContext.callsite->field_28;
         if (!(func->symbol->flags_ae & SYM_NOT_PROBED))
             func->flags |= FUNC_PROBED;
         if (PogoNeedPathProfile(func)) {
-            tls_0.pathSum = SymMakeTmpVar(TupleType(TY_6, 8));
-            tls_0.pathSum->flags_a |= 4;
-            SymPromoteTmpvar(tls_0.pathSum, 0);
+            tlsContext.tls_107e8 = SymMakeTmpVar(TupleType(TY_6, 8));
+            tlsContext.tls_107e8->flags_a |= 4;
+            SymPromoteTmpvar(tlsContext.tls_107e8, 0);
         } else {
-            tls_0.pathSum = 0;
+            tlsContext.tls_107e8 = 0;
         }
     } else if (Mode() && PogoReadFG(func)) {
         if (!PogoReadCounts(func)) {
@@ -199,10 +177,10 @@ void PogoDecorateFG(tagFUNC *func)
                 warning(1, 0x3c3, und_namew(func->symbol, 0));
                 PogoPrint(LOG_ALL, "ERR:\t%s was not probed; Pogo disabled\n", und_name_aux(func->symbol, 0, 1));
             }
-            tls_0.mode = 0;
+            tlsContext.profileMode = 0;
             PogoRemoveProbes(func);
-        } else if (!tls_0.globalOptimizations || FWvmSafe.value) {
-            tls_0.countsOnly = 1;
+        } else if (!tlsContext.optimizing || FWvmSafe.value) {
+            tlsContext.countsOnly = 1;
         }
     } else {
         if (PogoMasterFlag.value == 1) {
@@ -217,10 +195,10 @@ void PogoDecorateFG(tagFUNC *func)
                        func->symbol->name);
             PogoPrint(LOG_ALL, "ERR:\t%s has been edited; Pogo disabled\n", und_name_aux(func->symbol, 0, 1));
         }
-        tls_0.mode = 0;
+        tlsContext.profileMode = 0;
         PogoExpandValueProbes(func);
         PogoRemoveProbes(func);
     }
     PogoRemoveIllegalTuples(func);
-    tls_0.decorated = 1;
+    tlsContext.decorated = 1;
 }

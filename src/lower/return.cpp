@@ -1,4 +1,5 @@
 // Lowering: the return value goes into its register.
+#include "context.h"
 class TupleType {
 public:
     unsigned bits;                 // bits 0..11: the size in bytes, bits 12..16: the base type
@@ -44,26 +45,18 @@ unsigned long LoMOVorLEA(Tuple *t);
 // The three 8-byte vector types that live in the MMX registers.
 extern const TupleType g_103e8184, g_103e8188, g_103e818c;
 
-struct ThreadState {
-    char field_0[0x113ec];
-    tagSYM *registers;             // 0x113f4 of the thread's block: the register symbols, by number
-    char field_113f0[0x2bc];
-    unsigned long returnRegister;  // 0x116b4 of the thread's block
-};
-extern __declspec(thread) ThreadState tls_8;
-
 static __forceinline tagSYM *Registers()
 {
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state->registers;
 }
 
 static __forceinline void SetReturnRegister(unsigned long number)
 {
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    state->returnRegister = number;
+    ((unsigned long &)state->resultReg) = number;
 }
 
 static __forceinline bool IsXmmType(const TupleType &type)

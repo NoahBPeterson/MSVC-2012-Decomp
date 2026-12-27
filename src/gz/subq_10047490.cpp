@@ -1,6 +1,7 @@
 // build: ltcg
 // gz.obj: emit the frame-descriptor table of a function (its variables for the run-time stack checks) before the
 // function's exit tuple.
+#include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagSYMTAB { int field_0; };
@@ -82,18 +83,6 @@ struct initil {
 };
 #pragma pack(pop)
 
-struct ThreadState {
-    char field_0[0xe0c4];
-    RTCFRAMEDESC *frameDescriptors;                 // 0xe0c4
-    char field_e0c8[0xe0ec - 0xe0c8];
-    int checkAlloca;                                // 0xe0ec
-    char field_e0f0[0xf704 - 0xe0f0];
-    tagSYMTAB *symtab;                              // 0xf704
-    char field_f708[0x113f4 - 0xf708];
-    int field_113f4;                                // 0x113f4
-};
-__declspec(thread) ThreadState tls_0;
-
 extern tagSYMTAB Symtab0;
 char *getmem(unsigned, unsigned);
 tagSYMBOL *newnametabwithname(char *, tagSYMTAB *, unsigned, long, unsigned short, tagMEMPOOL, int, unsigned long,
@@ -109,14 +98,14 @@ Tuple *RtcMDCheckStackVars(tagFUNC *, Tuple *, tagSYMBOL *);
 
 static __forceinline tagSYMTAB *EmissionSymtab()
 {
-    return SymbolEmission::DeferSymbolEmission ? &Symtab0 : tls_0.symtab;
+    return SymbolEmission::DeferSymbolEmission ? &Symtab0 : tlsContext.funcSymtab;
 }
 
 static __forceinline tagSYMBOL *MakeTable(long size)
 {
     bool deferred = SymbolEmission::DeferSymbolEmission;
     tagMEMPOOL pool = deferred ? POOL_MODULE : POOL_FUNCTION;
-    return newnametabwithname(0, deferred ? &Symtab0 : tls_0.symtab, 6, size, 4, pool, 4, 0x80, 0, 0, 0);
+    return newnametabwithname(0, deferred ? &Symtab0 : tlsContext.funcSymtab, 6, size, 4, pool, 4, 0x80, 0, 0, 0);
 }
 
 // Appends an integer of 4 bytes to the initialiser, and returns where the next part goes.
@@ -137,18 +126,18 @@ Tuple *RtcEmitFrameDescriptor(tagFUNC *func, Tuple *last)
         return last;
     int count = 0;
     RTCFRAMEDESC *desc;
-    if (tls_0.frameDescriptors == 0 && tls_0.checkAlloca == 0)
+    if (tlsContext.frameDescriptors == 0 && tlsContext.tls_e0e8[1] == 0)
         return last;
-    for (desc = tls_0.frameDescriptors; desc != 0; desc = desc->next) {
+    for (desc = tlsContext.frameDescriptors; desc != 0; desc = desc->next) {
         if (desc->isUsed)
             count++;
     }
-    if (count == 0 && tls_0.checkAlloca == 0)
+    if (count == 0 && tlsContext.tls_e0e8[1] == 0)
         return last;
     tagSYMBOL *symbol = 0;
     if (count != 0) {
         long offset;
-        if ((func->flags2 & 0x4000000) && func->field_74 == tls_0.field_113f4 + 0x258)
+        if ((func->flags2 & 0x4000000) && func->field_74 == ((int &)tlsContext.registers) + 0x258)
             offset = MdmGetRBPLocalOffset(func, 0);
         else
             offset = func->localsOffset;
@@ -164,7 +153,7 @@ Tuple *RtcEmitFrameDescriptor(tagFUNC *func, Tuple *last)
         initil *init = new_init(INIT_HEAD);
         init->symbolIndex = table->index;
         initil **link = &init->next;
-        for (desc = tls_0.frameDescriptors; desc != 0; desc = desc->next) {
+        for (desc = tlsContext.frameDescriptors; desc != 0; desc = desc->next) {
             if (desc->isUsed) {
                 unsigned long variableOffset = desc->symbol->frameOffset;
                 unsigned long size = desc->symbol->size;

@@ -1,5 +1,6 @@
 // build: ltcg
 // Replace a load by the register whose store reaches it: `store [m], r; ...; use [m]` becomes `use r`.
+#include "context.h"
 struct tagSYM {
     char field_0[8];
     unsigned char kind;
@@ -55,18 +56,13 @@ struct SSAUSE {
     Tuple *instr;
 };
 
-struct SSAUSEVEC {
+struct SsaDefUses {
     unsigned count;
     int field_4;
     SSAUSE *uses;
 };
 
 extern const unsigned long RegAttrib[];
-struct ThreadState {
-    char field_d0[0x114cc - 0xd0];
-    SSAUSEVEC *uses;
-};
-extern __declspec(thread) ThreadState tls_d0;
 
 int PpSsaIndir1Covers2(Tuple *, Tuple *);
 int MscCanReplaceMemWithReg(Tuple *, Tuple *, tagSYM *, int);
@@ -121,9 +117,9 @@ static __forceinline Tuple *SsaDefOfSource(Tuple *t)
     return t->src->ud_link;
 }
 
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_d0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -172,7 +168,7 @@ static __forceinline int SameAddress(Tuple *a, Tuple *b)
     return 1;
 }
 
-// @ 0x100730b0 forced 0,1,3,4,5,6,7,8,9,10,12,13,14,15,16,17,18,29,30,31,32,33,34,35,82,84,85,86,87,89,90,36,37,38,39,40,41,42,43,45,47,49,51,52,53,54,56,58,60,62,63,83,64,68,69,71,72,74,75,76,77,78,79,80,81,88,19,21,22,23,24,25,26,27,28,65,66,70,73,55,61,44,50,57,48,59,46/2,11,20,67; conv ?PpSsaTupDominatesIndir@@YIHPAVTuple@@0K0@Z dead=2; reg _first$1 edi; reg _mem$1 eax; reg _mem$1#2 eax; reg _firstOffset$1 edx; reg _second$1 ecx; reg t1250 eax; corder $T3641 < tv1272; reg t1241#4 edx; order 32 3 < 1
+// @ 0x100730b0 forced 0,1,3,4,5,6,7,8,9,10,12,13,14,15,16,17,18,29,30,31,32,33,34,35,82,84,85,86,87,89,90,36,37,38,39,40,41,42,43,45,47,49,51,52,53,54,56,58,60,62,63,83,64,68,69,71,72,74,75,76,77,78,79,80,81,88,19,21,22,23,24,25,26,27,28,65,66,70,73,55,61,44,50,57,48,59,46/2,11,20,67; conv ?PpSsaTupDominatesIndir@@YIHPAVTuple@@0K0@Z dead=2; reg _first$1 edi; reg _mem$1 eax; reg _mem$1#2 eax; reg _firstOffset$1 edx; reg _second$1 ecx; reg t1250 eax; corder $T4863 < tv1272; reg t1241#4 edx; order 32 3 < 1
 int PpSsaIndirStore(Tuple *t, Tuple **out)
 {
     if (KindOf(t->src) != 1 || !SsaDefOfSource(t))

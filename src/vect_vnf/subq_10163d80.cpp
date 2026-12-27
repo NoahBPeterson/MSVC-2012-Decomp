@@ -5,6 +5,7 @@
 #include <xutility>
 #include <utility>
 #include <intrin.h>
+#include "context.h"
 #pragma intrinsic(_ReadWriteBarrier)
 
 struct tagFUNC;
@@ -187,16 +188,6 @@ struct SsaDefUses {
 
 // The compiler's thread-local state. The link of this file places its variables in the order of their names, and the $
 // puts this one first, at offset 0, so that the offsets of its members are the original's.
-struct ThreadState {
-    char field_0[8];
-    struct {
-        char field_0[0x10734];
-        int profileMode;
-    } state;                            // 0x8
-    char field_10740[0x114cc - 0x10740];
-    SsaDefUses *defUses;                // 0x114cc
-};
-extern __declspec(thread) ThreadState $_tls_0;
 extern TupleType g_103f9830;            // the type of a condition
 
 Tuple *__fastcall VNF_UnrollLoop(tagFUNC *func, Tuple *t);
@@ -260,7 +251,7 @@ static __forceinline ValueMap *ValuesOf(LoopRecord *r) { __assume(r != 0); retur
 static __forceinline SsaUse *UsesOf(unsigned defNo)
 {
     _ReadWriteBarrier();
-    SsaDefUses *uses = $_tls_0.defUses;
+    SsaDefUses *uses = tlsContext.uses;
     __assume(uses != 0);
     uses += defNo;
     __assume(uses != 0);
@@ -291,7 +282,7 @@ Tuple *__fastcall VNF_TransformToTuple(tagFUNC *func, Tuple *t)
             SetDefinition(dst->sym, def);
             Tuple::ChangeToReg(dst, dst->sym);
             unsigned defNo = dst->ssaBits >> 2;
-            for (unsigned i = 0; i < $_tls_0.defUses[defNo].count; ) {
+            for (unsigned i = 0; i < tlsContext.uses[defNo].count; ) {
                 Tuple **leaf = UsesOf(defNo)[i].leaf;
                 Tuple *instr = UsesOf(defNo)[i].instr;
                 Tuple *first;
@@ -409,7 +400,7 @@ Tuple *__fastcall VNF_TransformToTuple(tagFUNC *func, Tuple *t)
     Tuple *branch = Tuple::MakeBranch(0x546, InfoOf(t)->condition, label, compare->dst, compare, Tuple::InsertBefore,
                                       last);
     VNF_CopyDebugTagsAndRegion(branch, InfoOf(t)->testTags);
-    auto *state = &$_tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     if (state->profileMode == 2)
         branch->probe = InfoOf(t)->probe;

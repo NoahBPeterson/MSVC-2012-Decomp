@@ -3,6 +3,7 @@
 // generation/kill and interference passes.
 #include "tuple.h"
 #include "accessors.h"
+#include "context.h"
 
 struct tagBV;
 struct tagBLOCK;
@@ -83,26 +84,6 @@ struct SymTable {
     char pad_0[0x10];
     SymChunk *head;                                 // 0x10
 };
-// The symbol table pointer sits at thread offset 0x11534, reached through a
-// subobject that starts 8 bytes into the thread block.
-struct ThreadSymbols {
-    char pad_0[0x1152c];
-    SymTable *syms;                                 // 0x1152c
-};
-struct ThreadState {
-    union {
-        struct {
-            int field_0;
-            int field_4;
-            ThreadSymbols symbols;
-        };
-        struct {
-            char pad_0[0xec48];
-            unsigned pasCount;                      // 0xec48: PAS numbers handed out
-        };
-    };
-};
-__declspec(thread) ThreadState tls_0;
 
 enum tagMEMPOOL { PERMANENT = 0, INTERF = 8, TEMP = 9 };
 void __fastcall SbvSetBit(tagBV *, unsigned long);
@@ -133,23 +114,20 @@ struct CseRef {
     CseRef *next;                                   // 0x0c
     CseRef *offsets;                                // 0x10
 };
-extern __declspec(thread) unsigned tls_ec60;        // highest PAS number filed
-extern __declspec(thread) CseRef **tls_ecc8;         // references by value number
-extern __declspec(thread) unsigned tls_eccc;         // entries used
 
 char *__fastcall getmem(unsigned, unsigned);
 int __fastcall ItfCSEConstDiff(unsigned, unsigned, long *);
 
 CHECKED_READ(intrinNum)
-CHECKED_READ(syms)
+CHECKED_READ(symtab)
 CHECKED_READ(index)
 CHECKED_READ(kind)
 
 // @ 0x101a5d60 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,20,21,22,23,24,25,26,27,28,29,30,31,16,17,18,19,32,33,34,35,36,37,38,39,40,41,42,43,46,44,45,47,48,49,50,53,54,55,51,52; counts entry=6 fill @1=6 @2=32 @3=0 @4=6 L4=38/672 L5#1=6/666 L5#2=584/82 L13=6/146 L23=146/1104 L24=846/258 L26=846/1452 L27=1166/286 L29=8/278 L31=12/266 L34=1098/68 @93=674 @94=8 @95=172 @96=674 L43=82/600 L46=80/2 @105=80 @106=0 @107=0 @108=80 L49#1=0/80 L49#2=0/80 L57=760/86 L63=750/10 L65#1=9/1 L65#3=1/0 L65#2=0/1 L66#1=6/4 L66#2=1/4 L79#1=14/132 L79#2=122/10; speed off; reg k0x11e edx
 tagBLOCKLIST *__fastcall SetjmpGenAndKill(tagBLOCK *block, unsigned count, tagBV *locals, tagSYM **syms, tagBV *rest)
 {
-    ThreadSymbols *symbols = &tls_0.symbols;
-    for (SymChunk *chunk = Read_syms(symbols)->head; chunk; chunk = chunk->next) {
+    CContext *symbols = &tlsContext;
+    for (SymChunk *chunk = ((SymTable *)Read_symtab(symbols))->head; chunk; chunk = chunk->next) {
         for (tagSYM *sym = chunk->symbols; sym < chunk->end; sym++) {
             if (sym->kind != 0x10 && sym->index)
                 syms[sym->index] = sym;
@@ -279,8 +257,8 @@ tagFUNCINTERF *__fastcall GetFuncSetjmpInterf(tagBLOCK *block, tagSETJMPLIST *ju
                 SbvMinus(bv, rest);
                 if (bv->head) {
                     tagFUNCINTERF *node = (tagFUNCINTERF *)getmem(INTERF, sizeof(tagFUNCINTERF));
-                    Tuple::AppendSrcSymSet(t, tls_0.pasCount);
-                    node->index = tls_0.pasCount++;
+                    Tuple::AppendSrcSymSet(t, tlsContext.tls_ec48);
+                    node->index = tlsContext.tls_ec48++;
                     for (unsigned i = SbvNext(bv); i != ~0u; i = SbvNext(0)) {
                         tagSYM *p = syms[i]->aliases;
                         if (p->aliases->nextAlias)
@@ -304,8 +282,8 @@ tagFUNCINTERF *__fastcall GetFuncSetjmpInterf(tagBLOCK *block, tagSETJMPLIST *ju
                     tagBV *bv = SbvCreateFrom(item->snapshot);
                     SbvOr(bv, working);
                     if (bv->head) {
-                        Tuple::AppendDstSymSet(t, tls_0.pasCount);
-                        item->index = tls_0.pasCount++;
+                        Tuple::AppendDstSymSet(t, tlsContext.tls_ec48);
+                        item->index = tlsContext.tls_ec48++;
                         for (unsigned i = SbvNext(bv); i != ~0u && i < count; i = SbvNext(0)) {
                             tagSYM *p = syms[i]->aliases;
                             item->symbols = AddToPas(item->symbols, p, 0);

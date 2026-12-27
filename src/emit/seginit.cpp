@@ -1,7 +1,6 @@
 // Sets up a new segment and, for code, makes the unwind data sections that belong to it.
+#include "context.h"
 struct tagMOD;
-struct TLSSTATE { char field_0[0x848]; tagMOD *module; };
-extern __declspec(thread) TLSSTATE tls_8;
 struct tagSYMBOL;
 struct tagMOD {
     char field_0[0x2e4];
@@ -29,7 +28,7 @@ static __forceinline bool IsKind(unsigned char kind, int wanted) { return kind =
 static __forceinline bool IsSet(unsigned char kind) { return kind != 0; }
 static __forceinline tagMOD *Module()
 {
-    TLSSTATE *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state->module;
 }

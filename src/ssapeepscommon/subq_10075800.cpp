@@ -3,6 +3,7 @@
 // Reconstructed from the disassembly of 0x10075800 in ssapeepscommon.obj.
 
 #include "accessors.h"
+#include "context.h"
 
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 
@@ -74,14 +75,6 @@ public:
     void set_ssa_DefNo(unsigned);
 };
 
-struct ThreadState {
-    char pad0[0x113f4 - 0x140];
-    tagSYM *symTable;                               // 0x113f4: 0x64-byte register slots
-    char pad1[0x114cc - 0x113f8];
-    SsaDefUses *defUses;                            // 0x114cc
-};
-
-extern __declspec(thread) ThreadState tls_140;
 extern const unsigned long RegAttrib[];
 __declspec(noreturn) void assert(const unsigned short *, int);
 
@@ -95,11 +88,11 @@ unsigned long __fastcall MapOpcode(unsigned long);
 
 CHECKED_READ(kind)
 CHECKED_READ(reg)
-CHECKED_READ(defUses)
+CHECKED_READ(uses)
 CHECKED_READ(next)
 CHECKED_READ(src)
 CHECKED_READ(dst)
-CHECKED_READ(symTable)
+CHECKED_READ(registers)
 CHECKED_READ(block)
 
 // Tuple::opcode
@@ -151,7 +144,7 @@ static __forceinline bool IsConst(Tuple *t) { return Read_kind(t) == KIND_CONST;
 static __forceinline unsigned UseCount(Tuple *def)
 {
     unsigned number = def->field_14 >> 2;
-    return Read_defUses(&tls_140)[number].count;
+    return Read_uses(&tlsContext)[number].count;
 }
 
 // The assertion makes the store take the four bits out first.
@@ -164,7 +157,7 @@ static __forceinline void SetScale(Tuple *address, unsigned scale)
 // The uses of a definition. The pointer is advanced: an index gives the address the other way round.
 static __forceinline SsaDefUses *UsesOf(unsigned number)
 {
-    SsaDefUses *uses = Read_defUses(&tls_140);
+    SsaDefUses *uses = Read_uses(&tlsContext);
     uses += number;
     return uses;
 }
@@ -278,16 +271,16 @@ int __fastcall PpSsaRetargetAddImmed(Tuple *t, Tuple **out)
     }
 
     unsigned resultNumber = dst->field_14 >> 2;
-    if (Read_defUses(&tls_140)[resultNumber].count != 1)
+    if (Read_uses(&tlsContext)[resultNumber].count != 1)
         return 0;
-    if (!isAddress && UseCount(Tuple::FindDstRegInterf(t, &tls_140.symTable[REG_FLAGS])) != 0)
+    if (!isAddress && UseCount(Tuple::FindDstRegInterf(t, &tlsContext.registers[REG_FLAGS])) != 0)
         return 0;
 
     Tuple **usedOperand = UsesOf(resultNumber)->list->operand;
     Tuple *use = UsesOf(resultNumber)->list->use;
     Tuple *other;                   // the other operand of the use
     if (use->opcode == OP_ADD) {
-        if (UseCount(Tuple::FindDstRegInterf(use, &tls_140.symTable[REG_FLAGS])) != 0)
+        if (UseCount(Tuple::FindDstRegInterf(use, &tlsContext.registers[REG_FLAGS])) != 0)
             return 0;
         if (*usedOperand != use->src)
             return 0;
@@ -423,8 +416,8 @@ int __fastcall PpSsaRetargetAddImmed(Tuple *t, Tuple **out)
                 } else {
                     assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\ssapeepscommon.c", 0x190b);
                 }
-                Tuple *flags = Tuple::FindDstRegInterf(t, &tls_140.symTable[REG_FLAGS]);
-                flags->reg = &Read_symTable(&tls_140)[REG_FLAGS];
+                Tuple *flags = Tuple::FindDstRegInterf(t, &tlsContext.registers[REG_FLAGS]);
+                flags->reg = &Read_registers(&tlsContext)[REG_FLAGS];
             }
             Tuple *oldEa = use->src;
             Tuple *sum = Tuple::MakeEa(EA_BASE_INDEX, oldEa->type, oldEa->indirectSym, oldEa->offset, result, src);

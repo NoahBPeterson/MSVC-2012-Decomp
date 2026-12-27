@@ -1,5 +1,6 @@
 // Removes the four restricted registers from a function or funclet's usable set.
 #include "tuple.h"
+#include "context.h"
 struct tagBV;
 struct tagREGION {
     int field_0;
@@ -17,8 +18,6 @@ struct FuncState {
     char pad_88[0xe4 - 0x88];
     unsigned flags;
 };
-extern __declspec(thread) FuncState *tls_dccc;
-extern __declspec(thread) RegInfo *tls_113f4;
 void __fastcall SbvClrBit(tagBV *, unsigned long);
 
 tagREGION *__fastcall RgnFindContainingFunclet(tagREGION *);
@@ -26,17 +25,17 @@ tagREGION *__fastcall RgnFindContainingFunclet(tagREGION *);
 // @ 0x10069320 forced 0,8/1,2,3,4,5,6,7; reg t227 esi
 void __fastcall NColMdTrimUseableRegisters(tagBV *bv, Tuple *t, Tuple *)
 {
-    FuncState *fn = tls_dccc;
+    FuncState *fn = ((FuncState *&)tlsContext.func);
     if (fn->field_84 == fn->field_80)
         return;
     if (!(fn->flags & 0x80000)) {
         unsigned kind = RgnFindContainingFunclet((tagREGION *)t->block)->kind;
         if (kind != 5 && kind != 6 && kind != 7 && kind != 8)
             return;
-        SbvClrBit(bv, tls_113f4[0].index);
+        SbvClrBit(bv, ((RegInfo *&)tlsContext.registers)[0].index);
     } else
-        SbvClrBit(bv, tls_113f4[0].index);
-    SbvClrBit(bv, tls_113f4[1].index);
-    SbvClrBit(bv, tls_113f4[2].index);
-    SbvClrBit(bv, tls_113f4[3].index);
+        SbvClrBit(bv, ((RegInfo *&)tlsContext.registers)[0].index);
+    SbvClrBit(bv, ((RegInfo *&)tlsContext.registers)[1].index);
+    SbvClrBit(bv, ((RegInfo *&)tlsContext.registers)[2].index);
+    SbvClrBit(bv, ((RegInfo *&)tlsContext.registers)[3].index);
 }

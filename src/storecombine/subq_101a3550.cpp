@@ -2,6 +2,7 @@
 // packed as register operands? Walks the store chain and checks every leaf's uses against the
 // table's total size.
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYM {
     int field_0;
@@ -31,7 +32,6 @@ struct Chaintbl {
     Tuple *result;                  // 0x134
 };
 
-extern __declspec(thread) SsaDefUses *tls_114cc;
 extern const unsigned long RegAttrib[];
 
 Tuple *__fastcall ItfUseOrDefInRange(Tuple *a, Tuple *b, Tuple *c);
@@ -67,7 +67,7 @@ static __forceinline int Interferes(Chaintbl &table, Tuple *t, Tuple *leaf)
         if (!src)
             return 0;
         Tuple *def = SsaDef(src);
-        if (!def || (int)tls_114cc[(unsigned)def->field_14 >> 2].count * table.elemSize < table.total)
+        if (!def || (int)tlsContext.uses[(unsigned)def->field_14 >> 2].count * table.elemSize < table.total)
             return 0;
         hit = ItfPartialInterf(src, leaf);
     } else {

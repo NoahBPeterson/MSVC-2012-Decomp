@@ -41,7 +41,7 @@ static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 {
     State()->line = Read_line(t);
     if (Read_line(t))
-        State()->fileLine = Read_line(t) + func->firstLine;
+        State()->sourceLine = Read_line(t) + func->firstLine;
 }
 static __forceinline int IsKindIn(unsigned char kind, int kinds)
 {

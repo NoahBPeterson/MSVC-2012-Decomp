@@ -1,6 +1,7 @@
 // Update the available expressions for a loop. Large loops use a filtered
 // copy of the predecessor set on each incoming edge.
 #include "flowblocks.h"
+#include "context.h"
 
 struct tagBV {
     void *head;
@@ -33,11 +34,6 @@ struct tagLOOP {
     char field_38[0x14];
     unsigned flags;
 };
-struct State {
-    char field_8[0xde50];
-    unsigned char conservative;
-};
-extern __declspec(thread) State tls_8;
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> GoptLoopOptimizeThreshold;
@@ -60,9 +56,9 @@ void GoptUpdateDataFlow(tagLOOP *loop, tagFUNC *fn)
     tagBLOCK *first = loop->first;
     tagBLOCK *last = loop->last;
     bool small = last->number - first->number + 1 <= GoptLoopOptimizeThreshold.value;
-    State *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    if (state->conservative)
+    if (state->sharesCse)
         GoptBuildConservativeReaching(loop);
     GoptCheckLoop(loop, fn);
     if (loop->flags & 1)

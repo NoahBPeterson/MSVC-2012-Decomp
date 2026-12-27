@@ -1,4 +1,5 @@
 // Expands LIDT and SIDT: the descriptor in memory is the source of the one and the result of the other.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -39,7 +40,6 @@ public:
     static Tuple *AppendDst(Tuple *, Tuple *);
 };
 extern TupleType g_103fa5e8;
-extern __declspec(thread) int tls_dcf4;
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
@@ -53,7 +53,7 @@ Tuple *CgiLidtSidt(Tuple *t, unsigned long opcode, Tuple **args)
         Tuple::AppendSrc(instr, descriptor);
     else
         Tuple::AppendDst(instr, descriptor);
-    if (tls_dcf4 && !FWvmSafe.value) {
+    if (tlsContext.optimizing && !FWvmSafe.value) {
         Tuple::AppendSrc(instr, Tuple::MakeSymSet(1));
         Tuple::AppendDst(instr, Tuple::MakeSymSet(1));
     }

@@ -1,5 +1,6 @@
 // build: ltcg
 // Vectoriser: turn the statements of a vectorised loop body into SIMD intrinsics.
+#include "context.h"
 
 struct tagFUNC;
 struct tagBLOCK;
@@ -65,23 +66,6 @@ struct tagFUNC {
     unsigned usesXmm : 1;
     unsigned usesYmm : 1;
 };
-
-// The thread's state, from its start at offset 8.
-struct ThreadState {
-    char field_0[0xdca8];
-    int fileLine;                                   // 0xdca8, the current line in the file
-    char field_dcac[8];
-    int line;                                       // 0xdcb4, the same from the function's first line
-    char field_dcb8[0xc];
-    tagFUNC *func;                                  // 0xdcc4
-};
-
-// The thread's block. It is defined here, not only declared: this file's own link then puts it at 0, as in the original.
-struct ThreadBlock {
-    char field_0[8];
-    ThreadState state;
-};
-__declspec(thread) ThreadBlock tls_0;
 
 bool VECT_IsAddressInstruction(Tuple *t);
 bool VNF_IsAllowableStmtFormIntrinsic(Tuple *t);
@@ -169,9 +153,9 @@ void VECT_GenSIMDInstructions(Tuple *loop, tagBLOCK *block, int width, ISA_AVAIL
             continue;
         int line = t->line;
         __assume(line >= 0);                        // the line is read before the thread's block is found
-        tls_0.state.line = line;
+        tlsContext.line = line;
         if (t->line)
-            tls_0.state.fileLine = t->line + tls_0.state.func->baseLine;
+            tlsContext.sourceLine = t->line + tlsContext.func->baseLine;
         switch (t->opcode) {
         case 0x50d:
         case 0x529:
@@ -229,7 +213,7 @@ void VECT_GenSIMDInstructions(Tuple *loop, tagBLOCK *block, int width, ISA_AVAIL
         }
     }
 
-    ThreadState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     tagFUNC *func = state->func;
     for (Tuple *t = block->marker->next; t != block->last; t = t->next) {

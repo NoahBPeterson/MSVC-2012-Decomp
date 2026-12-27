@@ -3,6 +3,7 @@
 // to its predecessors, stopping at the last definition on each path.
 #include <string.h>
 #include "tuple.h"
+#include "context.h"
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled {
@@ -64,7 +65,7 @@ struct tagBLOCK {
     char pad_10[0xa8];
     unsigned number;
 };
-struct StoreInfo {
+struct tagNCOLMINLIVE {
     unsigned firstDef;
     unsigned lastDef;
     char pad_8[3];
@@ -74,27 +75,12 @@ struct StoreInfo {
     char pad_e[2];
 };
 
-struct StoreState {
-    char pad_0[0xdcec];
-    int optimize;
-    char pad_dcf0[0xf644 - 0xdcf0];
-    tagBLOCK **blocks;
-    unsigned *blockOf;
-    char pad_f64c[0x38];
-    StoreInfo *info;
-};
-struct StoreThread {
-    char pad_0[8];
-    StoreState state;
-};
-extern __declspec(thread) StoreThread tls_0;
-
 void SbvSetBit(tagBV *, unsigned long);
 
 // The state by its own address. A table read through it is a value of its own: the original reads the table again.
-static __forceinline StoreState *State()
+static __forceinline CContext *State()
 {
-    StoreState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -106,7 +92,7 @@ void NColDetermineStores(tagNCOLLIFETIME *life)
     unsigned first = State()->blockOf[range->start];
     while (range->next)
         range = range->next;
-    unsigned last = tls_0.state.blockOf[range->end];
+    unsigned last = tlsContext.blockOf[range->end];
     tagBV *stores = life->stores;
 
     if (first == last) {
@@ -129,36 +115,36 @@ void NColDetermineStores(tagNCOLLIFETIME *life)
         }
         return;
     }
-    if (!tls_0.state.optimize || FWvmSafe) {
+    if (!tlsContext.optimizing || FWvmSafe) {
         for (tagNCOLTUPNUMLIST *d = life->defs; d; d = d->next)
             SbvSetBit(stores, d->position);
         return;
     }
-    memset(&tls_0.state.info[first], 0, (last - first + 1) * sizeof(StoreInfo));
+    memset(&tlsContext.tls_f68c[first], 0, (last - first + 1) * sizeof(tagNCOLMINLIVE));
     for (tagNCOLTUPNUMLIST *d = life->defs; d; d = d->next) {
         unsigned pos = d->position;
-        unsigned defBlock = tls_0.state.blockOf[pos];
-        if (!State()->info[defBlock].firstDef)
-            State()->info[defBlock].firstDef = pos;
-        State()->info[defBlock].lastDef = pos;
+        unsigned defBlock = tlsContext.blockOf[pos];
+        if (!State()->tls_f68c[defBlock].firstDef)
+            State()->tls_f68c[defBlock].firstDef = pos;
+        State()->tls_f68c[defBlock].lastDef = pos;
     }
     for (tagNCOLREGION *r = life->regions; r; r = r->next) {
         for (tagNCOLLOAD *l = r->loads; l; l = l->next) {
             if (l->flags & RECALC)
                 continue;
             unsigned pos = l->position;
-            unsigned block = tls_0.state.blockOf[pos];
+            unsigned block = tlsContext.blockOf[pos];
             if (l->flags & AT_START)
                 ++pos;
             else if (l->flags & BEFORE)
                 --pos;
-            if (!tls_0.state.info[block].firstDef || tls_0.state.info[block].firstDef >= pos) {
-                tls_0.state.info[block].onEntry = 1;
+            if (!tlsContext.tls_f68c[block].firstDef || tlsContext.tls_f68c[block].firstDef >= pos) {
+                tlsContext.tls_f68c[block].onEntry = 1;
             } else {
-                if (State()->info[block].firstDef == State()->info[block].lastDef) {
-                    SbvSetBit(stores, State()->info[block].lastDef);
+                if (State()->tls_f68c[block].firstDef == State()->tls_f68c[block].lastDef) {
+                    SbvSetBit(stores, State()->tls_f68c[block].lastDef);
                 } else {
-                    unsigned start = State()->info[block].firstDef;
+                    unsigned start = State()->tls_f68c[block].firstDef;
                     tagNCOLTUPNUMLIST *d = life->defs;
                     while (d) {
                         tagNCOLTUPNUMLIST *next = d->next;
@@ -177,14 +163,14 @@ void NColDetermineStores(tagNCOLLIFETIME *life)
     do {
         changed = 0;
         for (unsigned b = last; b >= first; --b) {
-            if (tls_0.state.info[b].onExit)
+            if (tlsContext.tls_f68c[b].onExit)
                 continue;
-            for (Arc *arc = tls_0.state.blocks[b]->successors; arc; arc = arc->next) {
+            for (Arc *arc = tlsContext.blocks[b]->successors; arc; arc = arc->next) {
                 unsigned succ = arc->to->number;
-                if (succ <= last && succ >= first && tls_0.state.info[succ].onEntry) {
-                    tls_0.state.info[b].onExit = 1;
-                    if (!tls_0.state.info[b].onEntry && !tls_0.state.info[b].firstDef) {
-                        tls_0.state.info[b].onEntry = 1;
+                if (succ <= last && succ >= first && tlsContext.tls_f68c[succ].onEntry) {
+                    tlsContext.tls_f68c[b].onExit = 1;
+                    if (!tlsContext.tls_f68c[b].onEntry && !tlsContext.tls_f68c[b].firstDef) {
+                        tlsContext.tls_f68c[b].onEntry = 1;
                         changed = 1;
                     }
                     break;
@@ -193,6 +179,6 @@ void NColDetermineStores(tagNCOLLIFETIME *life)
         }
     } while (changed);
     for (unsigned b = last; b >= first; --b)
-        if (tls_0.state.info[b].lastDef && tls_0.state.info[b].onExit)
-            SbvSetBit(stores, tls_0.state.info[b].lastDef);
+        if (tlsContext.tls_f68c[b].lastDef && tlsContext.tls_f68c[b].onExit)
+            SbvSetBit(stores, tlsContext.tls_f68c[b].lastDef);
 }

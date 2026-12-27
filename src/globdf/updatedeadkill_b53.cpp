@@ -1,5 +1,6 @@
 // Global data-flow: the dead and kill sets of the symbols that alias a dead symbol (globdf.obj).
 #include <intrin.h>
+#include "context.h"
 #pragma intrinsic(_BitScanForward)
 
 // Sparse vectors, as in src/bitvect/storage.h.
@@ -55,7 +56,7 @@ struct PasBlock {
     char header[0xc];
     PasEntry entries[32];
 };
-struct PasTable {
+struct tagBESYMTAB {
     char pad_0[4];
     PasBlock **blocks;                  // 0x04
 };
@@ -67,22 +68,6 @@ struct VectorPools {
     tagBV *freeVectors[47];
 };
 
-// The compiler's thread block.
-struct ThreadState {
-    char pad_0[0x450];
-    VectorPools pools;                  // 0x450
-    char pad_684[0x858 - 0x684];
-    FESymMapEntry *symbols[0x400];      // 0x858
-    char pad_1858[0xe2a0 - 0x1858];
-    tagBV **killSets;                   // 0xe2a0
-    char pad_e2a4[0xebc8 - 0xe2a4];
-    tagBV **aliasSets;                  // 0xebc8
-    char pad_ebcc[0xec14 - 0xebcc];
-    tagBV *deadSymbols;                 // 0xec14
-    char pad_ec18[0x11534 - 0xec18];
-    PasTable *pasTable;                 // 0x11534
-};
-extern __declspec(thread) ThreadState tls_0;
 extern const BitWord BIT_masks[];
 extern const BitWord BIT_clear_masks[];
 
@@ -164,7 +149,7 @@ __declspec(noinline) unsigned long __fastcall SbvNextEx(tagBV *bv, tagSBVNEXTPOS
 static __forceinline void ReturnList(tagBV *bv)
 {
     if (bv->head) {
-        VectorPools *pools = &tls_0.pools;
+        VectorPools *pools = &(*(VectorPools *)tlsContext.firstFreeNode);
         int pool = bv->pool;
         if (pools->firstFree[pool])
             pools->lastFree[pool]->next = bv->head;
@@ -184,19 +169,19 @@ static __forceinline void ReturnList(tagBV *bv)
 static __forceinline tagSBV *AllocateNode(tagBV *bv)
 {
     int pool = bv->pool;
-    tagSBV *node = tls_0.pools.firstFree[pool];
+    tagSBV *node = (*(VectorPools *)tlsContext.firstFreeNode).firstFree[pool];
     if (node) {
-        tls_0.pools.firstFree[pool] = node->next;
+        (*(VectorPools *)tlsContext.firstFreeNode).firstFree[pool] = node->next;
     } else {
         node = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
         tagSBV *end = node + 9;
         tagSBV *item = node + 1;
-        tls_0.pools.firstFree[pool] = item;
+        (*(VectorPools *)tlsContext.firstFreeNode).firstFree[pool] = item;
         while (item < end) {
             item->next = item + 1;
             ++item;
         }
-        tls_0.pools.lastFree[pool] = end;
+        (*(VectorPools *)tlsContext.firstFreeNode).lastFree[pool] = end;
         end->next = 0;
     }
     node->firstBit = 0;
@@ -273,7 +258,7 @@ static __forceinline void OrInline(tagBV *dst, tagBV *src)
 
 static __forceinline FESymMapEntry *FindSymbol(tagSYMBOL *symbol)
 {
-    FESymMapEntry *entry = tls_0.symbols[symbol->hash & 0x3ff];
+    FESymMapEntry *entry = ((FESymMapEntry **)tlsContext.symbolMap)[symbol->hash & 0x3ff];
     while (entry) {
         if (entry->sym == symbol)
             return entry;
@@ -293,27 +278,27 @@ static __forceinline unsigned PasIndexOf(tagSYMBOL *symbol)
 
 static __forceinline PasEntry *PasEntryOf(unsigned index)
 {
-    PasBlock *block = tls_0.pasTable->blocks[index >> 5];
+    PasBlock *block = tlsContext.symtab->blocks[index >> 5];
     __assume(block != 0);
     return &block->entries[index & 31];
 }
 
 static __forceinline tagBV *AliasSet(unsigned index)
 {
-    tagBV **sets = tls_0.aliasSets;
+    tagBV **sets = tlsContext.tls_ebc8;
     __assume(sets != 0);
     return sets[index];
 }
 
-static __forceinline tagBV **KillSets(ThreadState *state)
+static __forceinline tagBV **KillSets(CContext *state)
 {
     __assume(state != 0);
-    return state->killSets;
+    return state->tls_e2a0;
 }
 
 static __forceinline tagBV *KillSet(unsigned index)
 {
-    return KillSets(&tls_0)[index];
+    return KillSets(&tlsContext)[index];
 }
 
 // @ 0x1014c640 forced 0,1,2,3,4,5,83,81,84,6,7,8,11,12,13,14,15,16,17,71,19,20,21,22,23,70,25,26,27,28,29,30,31,32,33,36,37,38,39,40,44,45,46,47,48,49,51,52,63,64,65,66,67,34,35,53,41,42,43,9,57,58,10,72,73,18,74,82~,24,60,61,68,69,62,50,55,56,75,54,76,77,78,79,80,85,59,86/87,88,89,90,91; lines docs/forced/1014c640.txt
@@ -323,7 +308,7 @@ void __fastcall GdfUpdateDeadKillForAliasedSyms()
     tagSBVNEXTPOS inner;                // never given a start: it goes on from the last scan if a set is missing
     tagBV *set = BvAllocPbv(MEMPOOL_GLOBAL);
     set->pool = MEMPOOL_GLOBAL;
-    unsigned bit = SbvNextEx(tls_0.deadSymbols, &pos);
+    unsigned bit = SbvNextEx(tlsContext.liveOutside, &pos);
     while (bit != ~0u) {
         PasEntry *entry = PasEntryOf(bit);
         ReturnList(set);
@@ -344,6 +329,6 @@ void __fastcall GdfUpdateDeadKillForAliasedSyms()
     }
     SbvFreeList(set);
     int pool = set->pool;
-    set->nextFree = tls_0.pools.freeVectors[pool];
-    tls_0.pools.freeVectors[pool] = set;
+    set->nextFree = (*(VectorPools *)tlsContext.firstFreeNode).freeVectors[pool];
+    (*(VectorPools *)tlsContext.firstFreeNode).freeVectors[pool] = set;
 }

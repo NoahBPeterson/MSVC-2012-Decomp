@@ -4,6 +4,7 @@
 // running state (push for the state tuples, the state itself into every instruction), and when the
 // successors are done the state is popped back to the remembered one.
 #include "tuple.h"
+#include "context.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -28,29 +29,22 @@ struct tagBLOCK {
     int state;                             // 0x70
 };
 
-struct EhState {
+struct StateEntry {
     Tuple *tuple;                          // 0x00
     int state;                             // 0x04
-    EhState *outer;                        // 0x08
+    StateEntry *outer;                        // 0x08
 };
-
-struct ThreadState {
-    char field_10[0xdbf8 - 0x10];
-    int currentState;                      // 0xdbf8
-    EhState *stateStack;                   // 0xdbfc
-};
-extern __declspec(thread) ThreadState tls_10;
 
 void EhPushState(Tuple *t, tagBLOCK *block);
 
 // The callee leaves edx alone, which its caller relies on.
 __declspec(noinline) void EhPopState(Tuple *, tagBLOCK *)
 {
-    tls_10.stateStack = tls_10.stateStack->outer;
-    if (tls_10.stateStack->tuple)
-        tls_10.currentState = tls_10.stateStack->state;
+    tlsContext.tls_dbfc = tlsContext.tls_dbfc->outer;
+    if (tlsContext.tls_dbfc->tuple)
+        tlsContext.tls_dbf8 = tlsContext.tls_dbfc->state;
     else
-        tls_10.currentState = -1;
+        tlsContext.tls_dbf8 = -1;
 }
 
 static __forceinline int movesState(Tuple *t)
@@ -63,19 +57,19 @@ void EhRenameStates(tagBLOCK *block)
 {
     int inHandler = 0;
     block->flags |= 1;
-    block->state = tls_10.currentState;
+    block->state = tlsContext.tls_dbf8;
     for (Tuple *t = block->first->next; t != block->last; t = t->next) {
         if (movesState(t))
             EhPushState(t, block);
         if (t->flags & TUPLE_IS_INSTR)
-            t->field_2c = tls_10.currentState;
+            t->field_2c = tlsContext.tls_dbf8;
         if (inHandler || t->opcode == 0x54e)
             inHandler = 1;
     }
     if (!inHandler) {
         for (tagEDGE *e = block->succs; e; e = e->next_succ) {
             tagBLOCK *succ = e->dst;
-            if (!(succ->flags & 1) || succ->state < tls_10.currentState)
+            if (!(succ->flags & 1) || succ->state < tlsContext.tls_dbf8)
                 EhRenameStates(succ);
         }
     }

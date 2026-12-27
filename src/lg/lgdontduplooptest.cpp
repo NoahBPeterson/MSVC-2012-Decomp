@@ -1,4 +1,5 @@
 // Tells whether the test of a loop must not be copied in front of it.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -63,17 +64,12 @@ struct tagFUNC {
     char field_68[0x7c];
     unsigned flags;
 };
-struct TLSSTATE {
-    char field_0[0x10734];
-    int profile;
-};
-extern __declspec(thread) TLSSTATE tls_8;
 
 int PogoAllowZeroTripTest(Tuple *);
 // @ 0x100483b0 forced 0,3,11,12,4,6,8,10,14,15,16,5,13/1,2,7,9
 int LgDontDupLoopTest(tagBLOCK *block)
 {
-    if (tls_8.profile && ((int *)block->last->prev->reg)[4])
+    if (tlsContext.profileMode && ((int *)block->last->prev->reg)[4])
         return 1;
     for (Tuple *t = block->first->next; t != block->last; t = t->next) {
         unsigned char kind = t->kind;
@@ -81,7 +77,7 @@ int LgDontDupLoopTest(tagBLOCK *block)
             return 1;
         if (kind == 0x15 && t->opcode == 0x555)
             return 1;
-        if (tls_8.profile && !PogoAllowZeroTripTest(t))
+        if (tlsContext.profileMode && !PogoAllowZeroTripTest(t))
             return 1;
     }
     return 0;

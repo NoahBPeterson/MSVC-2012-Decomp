@@ -1,8 +1,8 @@
 // build: ltcg
 // The counts of the blocks of a function, sorted, and the counts that split the blocks into parts of equal size.
 #include "flow_counts.h"
+#include "context.h"
 
-__declspec(thread) ThreadBlock tls_0;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoUsingSweepDataOrPGCSpaceOverflowed;
 extern "C" void *__cdecl memset(void *, int, unsigned);
 struct tagPOGOCOUNTBUCKET {
@@ -51,38 +51,38 @@ void PogoFgThresholdComputation(tagFUNC *func)
 {
     tagPOGOCOUNTBUCKET *byCount[256] = {0};
     tagPOGOCOUNTBUCKET *buckets =
-        (tagPOGOCOUNTBUCKET *)getmem(8, tls_0.state.blockCount * sizeof(tagPOGOCOUNTBUCKET));
+        (tagPOGOCOUNTBUCKET *)getmem(8, tlsContext.blockCount * sizeof(tagPOGOCOUNTBUCKET));
     int count;
     {
         tagBLOCK *block = func->graph->first;
         int found = 0;
         for (; block; block = block->next) {
             if (block->count < 0 && !PogoUsingSweepDataOrPGCSpaceOverflowed)
-                tls_0.state.inconsistent = 1;
+                tlsContext.badCounts = 1;
             PogoFgGetCountBucket(byCount, buckets, block->count, &found)->number++;
         }
         count = found;
     }
     if (count > 1)
         PogoFgQSortBuckets(buckets, 0, count - 1);
-    tls_0.state.maximum = buckets[count - 1].count;
+    tlsContext.tls_10860 = buckets[count - 1].count;
 
     int parts = 7;
-    if (Read_blockCount(&tls_0.state) <= parts)
-        parts = Read_blockCount(&tls_0.state);
-    __int64 step = tls_0.state.maximum / parts;
+    if (Read_blockCount(&tlsContext) <= parts)
+        parts = Read_blockCount(&tlsContext);
+    __int64 step = tlsContext.tls_10860 / parts;
     int sum = 0;
     int bucket = 0;
     int i;
     for (i = 0; i < parts - 1; i++) {
-        int limit = tls_0.state.blockCount * (i + 1) / parts - 1;
+        int limit = tlsContext.blockCount * (i + 1) / parts - 1;
         while (sum + buckets[bucket].number < limit) {
             sum += buckets[bucket].number;
             bucket++;
         }
         State()->thresholds[i] = buckets[bucket].count;
     }
-    tls_0.state.thresholds[i] = tls_0.state.maximum;
+    tlsContext.thresholds[i] = tlsContext.tls_10860;
 
     // Thresholds that are too close to the one before are dropped.
     int last = 0;
@@ -95,7 +95,7 @@ void PogoFgThresholdComputation(tagFUNC *func)
             i++;
         }
     }
-    tls_0.state.thresholdCount = 0;
-    while (tls_0.state.thresholds[tls_0.state.thresholdCount++] != tls_0.state.maximum)
+    tlsContext.thresholdCount = 0;
+    while (tlsContext.thresholds[tlsContext.thresholdCount++] != tlsContext.tls_10860)
         ;
 }

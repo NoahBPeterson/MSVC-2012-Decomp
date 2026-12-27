@@ -1,5 +1,6 @@
 // build: ltcg
 // Split a tuple interval where adjacent blocks have no connecting edge.
+#include "context.h"
 struct tagBLOCK;
 struct BlockNest {
     BlockNest *next;
@@ -15,13 +16,6 @@ struct BlockData {
     unsigned start;
     char pad_28[0xc];
 };
-struct AllocatorTls {
-    char pad_0[0xf648];
-    BlockData *data;
-    tagBLOCK **blocks;
-    unsigned *blockOf;
-};
-__declspec(thread) AllocatorTls tls_0;
 struct tagNCOLTUPRGN {
     tagNCOLTUPRGN *next, *prev;
     unsigned start, end;
@@ -40,17 +34,17 @@ __declspec(noinline) int NColBlIsSucc(tagBLOCK *succ, tagBLOCK *block)
 // @ 0x10186fa0 forced 0,8,1,2,6,7,3,5,4; shrinkwrap off; reg t273 edx
 void NColBreakUpTups(tagNCOLTUPRGN *region)
 {
-    unsigned lo = tls_0.blockOf[region->start];
+    unsigned lo = tlsContext.blockOf[region->start];
     unsigned end = region->end;
-    unsigned hi = tls_0.blockOf[end];
+    unsigned hi = tlsContext.blockOf[end];
     if (lo == hi)
         return;
-    tagBLOCK *block = tls_0.blocks[lo];
+    tagBLOCK *block = tlsContext.blocks[lo];
     for (;;) {
-        tagBLOCK *next = tls_0.blocks[++lo];
+        tagBLOCK *next = tlsContext.blocks[++lo];
         if (!NColBlIsSucc(next, block)) {
             tagNCOLTUPRGN *tail = (tagNCOLTUPRGN *)getmem(8, sizeof(tagNCOLTUPRGN));
-            unsigned start = tls_0.data[lo].start;
+            unsigned start = tlsContext.blockData[lo].start;
             tail->start = start;
             tail->end = end;
             region->end = start - 1;

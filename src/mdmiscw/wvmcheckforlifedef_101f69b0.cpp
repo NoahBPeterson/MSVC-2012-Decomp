@@ -1,5 +1,6 @@
 #include "tuple.h"
 #include "ip-analysis.h"
+#include "context.h"
 
 struct WvmLifetime {
     WvmLifetime *next;
@@ -19,12 +20,6 @@ struct tagSYM {
     WvmLifetime *lifetimes;
 };
 
-struct WvmThreadState {
-    char field_0[0x11478];
-    tagBV *excludedSyms;
-};
-extern __declspec(thread) WvmThreadState tls_8;
-
 unsigned char SbvTestBit(tagBV *, unsigned long);
 void SbvSetBit(tagBV *, unsigned long);
 tagBV *WvmGetDefLifetime(tagSYM *, unsigned);
@@ -38,11 +33,11 @@ void WvmCheckForLifeDef(Tuple *def, Tuple *instr)
     if (!typeMask)
         return;
 
-    WvmThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     tagSYM *sym = def->sym;
     tagSYM *equiv = sym->equiv;
-    if (SbvTestBit(state->excludedSyms, equiv->bitNumber) || equiv->nextEquiv || (sym->flags & 2))
+    if (SbvTestBit(state->undefined, equiv->bitNumber) || equiv->nextEquiv || (sym->flags & 2))
         return;
     unsigned char kind = sym->kind;
     if (kind != 3 && kind != 4 && kind != 5 && kind != 6)

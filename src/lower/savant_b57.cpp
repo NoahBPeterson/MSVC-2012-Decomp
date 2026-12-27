@@ -1,18 +1,7 @@
 // Lowering: destination operands an instruction's form requires (lower.obj).
 #include "tuple.h"
+#include "context.h"
 
-struct MdTls {
-    char pad_0[0xdcf4];
-    int dcf4;                                   // 0xdcf4
-    char pad_dcf8[0x113f4 - 0xdcf8];
-    tagSYM *regs;                               // 0x113f4, the machine register table
-    char pad_113f8[0x116ac - 0x113f8];
-    int field_116ac;                            // 0x116ac
-    int field_116b0;                            // 0x116b0
-    char pad_116b4[0x11964 - 0x116b4];
-    int field_11964;                            // 0x11964
-};
-extern __declspec(thread) MdTls tls_0;
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
@@ -26,9 +15,9 @@ tagSYM *__fastcall RegGetSubReg(tagSYM *reg, int lo8, int zero);
 void __fastcall LoUseYMMXHRegsInCall(Tuple *t);
 void __fastcall LoAddCallXMMXHRegs(Tuple *t);
 
-static MdTls *tls() { return &tls_0; }
-#define REG_AT(off) ((tagSYM *)((char *)tls_0.regs + (off)))
-static __forceinline tagSYM *regAt(int off) { return (tagSYM *)((char *)tls()->regs + off); }
+static CContext *tls() { return &tlsContext; }
+#define REG_AT(off) ((tagSYM *)((char *)tlsContext.registers + (off)))
+static __forceinline tagSYM *regAt(int off) { return (tagSYM *)((char *)tls()->registers + off); }
 
 static __forceinline int SizeOf(Tuple *t) { return (unsigned short)t->type.bits & 0xfff; }
 static __forceinline int BitsOf(Tuple *t) { return ((unsigned short)t->type.bits & 0xfff) << 3; }
@@ -104,11 +93,11 @@ void __fastcall LoMdAddMissingDsts(Tuple *t)
         } else if (op >= 0xf3) {
             DstsMul(t);
         } else if (op == 0x18) {
-            if (tls()->dcf4 != 0 && FWvmSafe.value == 0) {
-                if (tls()->field_116ac != 0 || tls()->field_116b0 != 0)
+            if (tls()->optimizing != 0 && FWvmSafe.value == 0) {
+                if (tls()->usesXmm != 0 || tls()->usesX87 != 0)
                     LoUseYMMXHRegsInCall(t);
             }
-            if (tls()->field_116ac != 0)
+            if (tls()->usesXmm != 0)
                 LoAddCallXMMXHRegs(t);
         } else if (op == 0x76) {
             DstsMul(t);

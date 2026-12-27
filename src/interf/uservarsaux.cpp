@@ -1,6 +1,7 @@
 // build: ltcg
 // Follow definitions to user variables, collecting the union of reaching
 // definitions even if another operand has already made the count unknown.
+#include "context.h"
 struct tagBV;
 struct tagSYM;
 class Tuple {
@@ -27,11 +28,6 @@ struct tagSYM {
     Tuple *def;
 };
 // This file's own link puts the thread's state at offset 0x30; the members have to stand at the original's offsets.
-struct ThreadState {
-    char field_30[0x123f4 - 0x30];
-    int field_123f4;
-};
-extern __declspec(thread) ThreadState tls_30;
 // Stands here because the caller relies on edx, which it leaves alone.
 __declspec(noinline) int __fastcall MscCorManagedMemAccessIntrin(unsigned short op)
 {
@@ -58,7 +54,7 @@ int __fastcall GetUserVarsAux(tagSYM *sym, tagBV *defs, tagSYM **last, tagBV **r
     if (def->opcode == 0x53d)
         return 0;
     if (def->kind == 14 || (def->kind == 18 &&
-            (!tls_30.field_123f4 || !MscCorManagedMemAccessIntrin(def->intrinsic))))
+            (!tlsContext.managed || !MscCorManagedMemAccessIntrin(def->intrinsic))))
         return -1;
     for (Tuple *t = def->src; t; t = t->next) {
         switch (t->kind) {

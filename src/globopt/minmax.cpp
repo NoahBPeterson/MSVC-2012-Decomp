@@ -1,5 +1,6 @@
 // Canonicalising the operation of a minimum or maximum (opcode 0x552) whose constants stand in an address, and
 // reverting that.
+#include "context.h"
 struct tagBV;
 struct tagSYM;
 class Tuple;
@@ -73,7 +74,6 @@ void SymSetSyDef(tagSYM *sym, Tuple *t);
 
 extern TupleType g_103e7930;             // the type of a 32-bit integer
 extern TupleType g_103e7934;             // the type of an address
-extern __declspec(thread) unsigned tls_dca0;    // the type of an address here
 #define AS_TYPE(bits) (*(TupleType *)&(bits))
 
 enum { KIND_ADDRESS = 3, KIND_INDIR = 6, KIND_INT_CONST = 7 };
@@ -186,9 +186,9 @@ void GoptRevertMinMaxOpquestion(tagFUNC *func)
             continue;
         Tuple::ChangeToAddress(Read_next(src));
         Tuple::ChangeToAddress(Read_next(Read_next(Read_src(t))));
-        Tuple::ChangeLeafType(Read_next(Read_src(t)), AS_TYPE(tls_dca0));
-        Tuple::ChangeLeafType(Read_next(Read_next(Read_src(t))), AS_TYPE(tls_dca0));
-        t->type = AS_TYPE(tls_dca0);
+        Tuple::ChangeLeafType(Read_next(Read_src(t)), AS_TYPE(tlsContext.pointerType));
+        Tuple::ChangeLeafType(Read_next(Read_next(Read_src(t))), AS_TYPE(tlsContext.pointerType));
+        t->type = AS_TYPE(tlsContext.pointerType);
         // The offset is read from the operand before it twice, once for the alignment behind it and once for its own
         // value: c2 turns the second load into a copy of the register, which the original has.
         Tuple *operand = Read_next(Read_next(Read_src(t)));
@@ -198,7 +198,7 @@ void GoptRevertMinMaxOpquestion(tagFUNC *func)
         Tuple::RemoveSrc(t, Read_next(offset));
         Tuple::RemoveSrc(t, Read_next(Read_next(Read_next(Read_src(t)))));
         Tuple *dst = t->dst;
-        Tuple *address = Tuple::ReplaceAndUnlinkDst(t, dst, Tuple::MakeTmpReg(AS_TYPE(tls_dca0)));
+        Tuple *address = Tuple::ReplaceAndUnlinkDst(t, dst, Tuple::MakeTmpReg(AS_TYPE(tlsContext.pointerType)));
         tagSYM *sym = address->sym;
         if (!sym->decl->field_10)
             sym->def = t;

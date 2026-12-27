@@ -1,4 +1,5 @@
 // Allocate or recycle a symbol and add its bit to the register class's sparse set.
+#include "context.h"
 struct tagSYM {
     unsigned type;                          // 0x00
     tagSYM *source;                         // 0x04
@@ -27,16 +28,6 @@ struct tagBV {
 };
 extern const int RegClass[];
 extern const unsigned __int64 BIT_masks[64];
-struct TlsState {
-    char pad_0[0xca20];
-    tagSYM *byNumber[1024];                    // 0xca20
-    char pad_da20[0x4e0];
-    tagBV *byClass[8];                         // 0xdf00
-    tagSYM *freeGlobreg;                       // 0xdf20
-    char pad_df24[0x74];
-    unsigned counter;                          // 0xdf98
-};
-extern __declspec(thread) TlsState tls_0;
 
 char *__fastcall getmem(unsigned pool, unsigned size);
 tagSBV *__fastcall SbvAlloc(tagBV *set);
@@ -74,13 +65,13 @@ tagSYM *__fastcall GrgNewGlobreg(tagSYM *sym)
     if (sym->canonical)
         sym = sym->canonical;
     tagSYM *node;
-    if (tls_0.freeGlobreg != 0) {
-        node = tls_0.freeGlobreg;
-        tls_0.freeGlobreg = node->next;
+    if (tlsContext.freeGlobreg != 0) {
+        node = tlsContext.freeGlobreg;
+        tlsContext.freeGlobreg = node->next;
     } else {
         node = (tagSYM *)getmem(0xf, sizeof(tagSYM));
-        node->number = tls_0.counter;
-        ++tls_0.counter;
+        node->number = tlsContext.counter;
+        ++tlsContext.counter;
     }
     node->flags |= 1;
     node->source = sym;
@@ -88,11 +79,11 @@ tagSYM *__fastcall GrgNewGlobreg(tagSYM *sym)
     node->kind = 2;
 
     unsigned number = node->number;
-    tagBV *set = tls_0.byClass[RegClass[(sym->type >> 12) & 31]];
+    tagBV *set = tlsContext.globregsOfClass[RegClass[(sym->type >> 12) & 31]];
     SetBit(set, number);
 
     unsigned bucket = node->number & 1023;
-    node->next = tls_0.byNumber[bucket];
-    tls_0.byNumber[bucket] = node;
+    node->next = tlsContext.globregs[bucket];
+    tlsContext.globregs[bucket] = node;
     return node;
 }

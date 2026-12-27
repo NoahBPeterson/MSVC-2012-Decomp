@@ -2,6 +2,7 @@
 // CgiStringEndMain: finds the end of a string (wide when `wide` is set): copies the pointer, backs it up by one
 // character, and emits a loop that advances it until the character it points to is zero.
 #include "tuple.h"
+#include "context.h"
 
 struct LabelTuple { char field_0[0x2c]; struct LabelSymbol *symbol; };
 #pragma pack(push, 1)
@@ -14,13 +15,6 @@ struct tagSYM {
     char field_0[0x18];
     Tuple *definition;
 };
-struct ThreadState {
-    char field_0[0xdcf4];
-    int field_dcf4;
-    char field_dcf8[0x113f4 - 0xdcf8];
-    char *field_113f4;
-};
-extern __declspec(thread) ThreadState tls_0;
 class ValidateNoWorkerWrite {};
 template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
@@ -56,10 +50,10 @@ Tuple *CgiStringEndMain(Tuple *where, Tuple *string, int wide)
     Tuple::MakeBinary(3, type, cursor, cursor, Tuple::MakeIntConst(g_103fa5bc, size), Tuple::InsertBefore, where);
     Tuple *pointer = Tuple::MakeTmpUnary(0x13b, type, cursor, Tuple::InsertBefore, where)->dst;
 
-    unsigned pas = tls_0.field_dcf4 && !FWvmSafe.value ? MscGetSrcPasIndex(where) : 0;
+    unsigned pas = tlsContext.optimizing && !FWvmSafe.value ? MscGetSrcPasIndex(where) : 0;
     Tuple *character = Tuple::MakeIndir(0x4fe, charType, 0, 0, pointer, 0, pas, 0xff);
     Tuple *flags = Tuple::MakeTmpReg(g_103fa608);
-    flags->reg = (tagSYM *)(tls_0.field_113f4 + 0x89e4);
+    flags->reg = (tagSYM *)(((char *&)tlsContext.registers) + 0x89e4);
     Tuple *compare = Tuple::MakeBinary(0x32, charType, flags, character, Tuple::MakeIntConst(charType, 0),
                                        Tuple::InsertBefore, where);
     flags->sym->definition = compare;

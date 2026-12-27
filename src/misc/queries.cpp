@@ -1,4 +1,5 @@
 #include "tuple.h"
+#include "context.h"
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
@@ -22,11 +23,10 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 struct tagFUNC { tagSYMBOL *symbol; };
-struct ModuleOptions {
+struct tagMOD {
     char field_0[0x398];
     unsigned flags;
 };
-extern __declspec(thread) ModuleOptions *tls_850;
 unsigned char MscAvoidGlobalRefetchingSym(tagSYM *);
 
 // @ 0x100ceab0 forced 0,3/1,2
@@ -48,13 +48,13 @@ int IsStringLiteral(tagSYMBOL *sym)
 int MscInitializerOptsAreAllowed(tagFUNC *func)
 {
     return CGnodes.value && (func->symbol->flags_8d & 8) &&
-        !(func->symbol->instantiationFlags & 0x400000) && !(tls_850->flags & 1);
+        !(func->symbol->instantiationFlags & 0x400000) && !(tlsContext.module->flags & 1);
 }
 
 // @ 0x1009b080 forced 0,5,6/1,2,3,4
 unsigned char MscAvoidGlobalRefetching(Tuple *t)
 {
-    if (tls_850->flags & 0x4000) {
+    if (tlsContext.module->flags & 0x4000) {
         if (t->kind == 2)
             return MscAvoidGlobalRefetchingSym(t->sym);
         if (t->kind == 6)

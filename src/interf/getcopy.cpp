@@ -1,7 +1,6 @@
 // Finding the copy that a table entry stands for.
 #include "internal.h"
-
-extern __declspec(thread) int tls_index;
+#include "context.h"
 
 struct CopyMid2 {
     char pad_0[0xc];
@@ -23,17 +22,16 @@ struct CopyEntry {              // 0x18 bytes
     CopyOperand *field_10;
     int field_14;
 };
-extern __declspec(thread) CopyEntry *tls_ec28;
 
-// The table is spelled as tls_ec28 in each address: with a local copy the compiler puts the byte offset first in the
+// The table is spelled as ((CopyEntry *&)tlsContext.pasDefinitions) in each address: with a local copy the compiler puts the byte offset first in the
 // addressing mode (base and index swapped).
 // @ 0x10196810 exact
 tagBV *__fastcall GetCopy(tagSYM **out, int index)
 {
     unsigned off = index * sizeof(CopyEntry);
-    tagBV *bv = *(tagBV **)((char *)tls_ec28 + off + 8);
+    tagBV *bv = *(tagBV **)((char *)((CopyEntry *&)tlsContext.pasDefinitions) + off + 8);
     if (bv) {
-        CopyOperand *op = *(CopyOperand **)((char *)tls_ec28 + off + 0x10);
+        CopyOperand *op = *(CopyOperand **)((char *)((CopyEntry *&)tlsContext.pasDefinitions) + off + 0x10);
         if (op && op->field_8 == 0x510) {
             CopyMid2 *m = op->field_30;
             if (m->field_c == 2) {

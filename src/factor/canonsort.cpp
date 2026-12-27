@@ -4,6 +4,7 @@
 // The profile had it compiled for speed (each 1 << kind loads its 1 with a full move); its 8-aligned frame needs
 // frame:align=on besides (docs/codegen.md, "The frame"). /Zc:wchar_t- types the assert's file name as
 // `const unsigned short *`, as the public name of assert has it.
+#include "context.h"
 extern "C" void *__cdecl memset(void *, int, unsigned);
 __forceinline void *__cdecl operator new(unsigned, void *p) { return p; }
 inline void __cdecl operator delete(void *, void *) {}
@@ -53,7 +54,6 @@ struct tagSYM {
 unsigned __fastcall OptHashNode(Tuple *t);
 __declspec(noreturn) void __fastcall assert(const unsigned short *, int);
 extern TupleType g_103e7354;                // an integer type, set at startup
-extern __declspec(thread) Tuple *tls_7bc;   // recycled tuples of 0x30 bytes
 
 // The accessors are plain reads. That c2 repeats a read of kind, sym, definition or weight, instead of carrying the
 // value to its use, comes from the one assertion behind the loops of FactCanonSort.
@@ -187,10 +187,10 @@ void FactCanonSort(Tuple *t)
             had = true;
         else
             had = false;
-        Tuple *headTuple = tls_7bc;             // Tuple::MakeIntConst(g_103e7354, 0)
+        Tuple *headTuple = tlsContext.freeTuples[0x30];             // Tuple::MakeIntConst(g_103e7354, 0)
         TupleType headType = g_103e7354;
         if (headTuple) {
-            tls_7bc = headTuple->next;
+            tlsContext.freeTuples[0x30] = headTuple->next;
             memset(headTuple, 0, sizeof(IntConstTuple));
         } else {
             headTuple = (Tuple *)getmem(0, sizeof(IntConstTuple));
@@ -235,10 +235,10 @@ void FactCanonSort(Tuple *t)
                 q->next = 0;
                 // merge(left, right, OptCmpHashVal, &prev)
                 Tuple *a = left, *b = right;
-                Tuple *mergedTuple = tls_7bc;   // Tuple::MakeIntConst(g_103e7354, 0)
+                Tuple *mergedTuple = tlsContext.freeTuples[0x30];   // Tuple::MakeIntConst(g_103e7354, 0)
                 TupleType mergedType = g_103e7354;
                 if (mergedTuple) {
-                    tls_7bc = mergedTuple->next;
+                    tlsContext.freeTuples[0x30] = mergedTuple->next;
                     memset(mergedTuple, 0, sizeof(IntConstTuple));
                 } else {
                     mergedTuple = (Tuple *)getmem(0, sizeof(IntConstTuple));

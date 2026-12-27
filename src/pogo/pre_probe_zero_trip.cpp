@@ -1,8 +1,9 @@
 #include "zero_trip.h"
+#include "context.h"
 
 static __forceinline tagFUNC *FunctionOf(tagPROBEINFO *probe)
 {
-    return probe->site->inlinee ? *probe->site->inlinee : tls_dd24;
+    return probe->site->inlinee ? *probe->site->inlinee : ((tagFUNC *&)tlsContext.funcSymbol);
 }
 
 // Before the calls of a loop test are copied: their counts in the call graph are no longer known.

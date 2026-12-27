@@ -3,6 +3,7 @@
 // puts a pair of markers around each group of states that can be destroyed together.
 // build: ltcg /Zc:wchar_t-
 // (ltcg: the original knows which registers InsertListAfter and SetLinenumbers leave alone.)
+#include "context.h"
 
 class Tuple;
 struct tagSYM;
@@ -97,16 +98,6 @@ public:
     static Tuple *GetListHead(Tuple *);
 };
 
-// The back end's state per thread. It is defined here: only then has the linked build the original's offsets.
-struct ThreadState {
-    char field_0[0xdb40];
-    _eh_info *states;                       // the top of the stack of states
-    char field_db44[0xdca0 - 0xdb44];
-    TupleType noType;                       // of a tuple without a value
-    char field_dca4[0xdcbc - 0xdca4];
-    unsigned short line;                    // the line being compiled
-};
-__declspec(thread) ThreadState tls_0;
 extern TupleType g_103fa54c;                        // the type of an int
 
 _eh_info *ehstate_pop();
@@ -135,7 +126,7 @@ void Tuple::InsertListAfter(Tuple *where, Tuple *list, Tuple *tail)
 void Tuple::SetLinenumbers(Tuple *first, Tuple *end)
 {
     for (Tuple *t = first; t != end; t = t->next)
-        t->line = tls_0.line;
+        t->line = ((unsigned short &)tlsContext.line);
 }
 
 // Other callers pass a last tuple. Without one in this file c2 would find that both take 0 only and drop the argument.
@@ -146,10 +137,10 @@ void SpliceForOthers(Tuple *where, Tuple *first, Tuple *last)
 }
 
 // Read again at each use in the original.
-static __forceinline _eh_info *TopState() { return *(_eh_info *volatile *)&tls_0.states; }
+static __forceinline _eh_info *TopState() { return *(_eh_info *volatile *)&tlsContext.ehState; }
 static __forceinline int CurrentLine()
 {
-    int line = *(volatile unsigned short *)&tls_0.line;
+    int line = *(volatile unsigned short *)&((unsigned short &)tlsContext.line);
     __assume(line >= 0);
     return line;
 }
@@ -192,7 +183,7 @@ Tuple *canon_OPDTORACTION(Tuple *t)
     StateNode *lastNode;
     Tuple *leave = 0;
 
-    if (!tls_0.states)
+    if (!tlsContext.ehState)
         assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\ehexcept.c", 0x5d0);
     Tuple *result = t->next;
     _eh_info *info = pops ? ehstate_pop() : TopState();
@@ -254,7 +245,7 @@ Tuple *canon_OPDTORACTION(Tuple *t)
             }
         } else {
             if (groupCount && info->cleaned) {
-                Tuple *start = Tuple::MakeExcept(0x57b, tls_0.noType);
+                Tuple *start = Tuple::MakeExcept(0x57b, ((TupleType &)tlsContext.pointerType));
                 if (first->prev) {
                     Tuple::InsertBefore(first, start);
                 } else {

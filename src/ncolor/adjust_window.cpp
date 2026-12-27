@@ -1,5 +1,6 @@
 // build: ltcg
 // Widen an allocation window inside a gap, stopping at splits and loop boundaries.
+#include "context.h"
 struct tagBLOCK;
 struct ZoneExit;
 struct tagBV {
@@ -40,13 +41,6 @@ struct BlockData {
     unsigned start;
     char pad_28[0xc];
 };
-struct AllocatorTls {
-    char pad_0[0xf648];
-    BlockData *data;
-    tagBLOCK **blocks;
-    unsigned *blockOf;
-};
-__declspec(thread) AllocatorTls tls_0;
 int NColZoneIsProblematic(tagHOTZONE *);
 int NColHotZoneIsParent(tagHOTZONE *, tagHOTZONE *);
 unsigned char FgHasBackArc(tagBLOCK *);
@@ -58,11 +52,11 @@ void NColAdjustWindow(unsigned *first, unsigned *last, unsigned gapStart, unsign
 {
     unsigned end = *last;
     unsigned begin = *first;
-    unsigned *blockOf = tls_0.blockOf;
+    unsigned *blockOf = tlsContext.blockOf;
     // The gap's blocks. The register allocator repeats these two loads at most of their uses.
     unsigned limit = blockOf[gapEnd];
     unsigned lower = blockOf[gapStart];
-    tagBLOCK **blocks = tls_0.blocks;
+    tagBLOCK **blocks = tlsContext.blocks;
 
     for (tagHOTZONE *zone = blocks[blockOf[begin]]->zone; zone; zone = zone->parent) {
         if (NColZoneIsProblematic(zone))
@@ -71,8 +65,8 @@ void NColAdjustWindow(unsigned *first, unsigned *last, unsigned gapStart, unsign
         unsigned b = zone->last->cluster;
         if (lower >= a || limit <= b)
             break;
-        begin = tls_0.data[a].start - 1;
-        end = tls_0.data[b + 1].start;
+        begin = tlsContext.blockData[a].start - 1;
+        end = tlsContext.blockData[b + 1].start;
     }
 
     unsigned hi = blockOf[end];
@@ -128,8 +122,8 @@ void NColAdjustWindow(unsigned *first, unsigned *last, unsigned gapStart, unsign
         lo = j;
     }
 
-    unsigned finalFirst = lo == lower ? gapStart : tls_0.data[lo].start;
-    unsigned finalLast = hi == limit ? gapEnd : tls_0.data[hi + 1].start - 1;
+    unsigned finalFirst = lo == lower ? gapStart : tlsContext.blockData[lo].start;
+    unsigned finalLast = hi == limit ? gapEnd : tlsContext.blockData[hi + 1].start - 1;
     *first = finalFirst;
     *last = finalLast;
 }
@@ -172,12 +166,12 @@ __declspec(noinline) unsigned char FbvTestBit(tagBV *bv, unsigned long bit)
 
 __declspec(noinline) int NColBlDominatesBl(unsigned a, unsigned b)
 {
-    return FbvTestBit(tls_0.blocks[b]->dominators, a);
+    return FbvTestBit(tlsContext.blocks[b]->dominators, a);
 }
 
 __declspec(noinline) int NColBlPostDominatesBl(unsigned a, unsigned b)
 {
-    return FbvTestBit(tls_0.blocks[b]->postDominators, a);
+    return FbvTestBit(tlsContext.blocks[b]->postDominators, a);
 }
 
 __declspec(noinline) unsigned char FgHasBackArc(tagBLOCK *block)

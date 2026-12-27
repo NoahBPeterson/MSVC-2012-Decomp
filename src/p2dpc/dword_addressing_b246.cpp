@@ -2,6 +2,7 @@
 // Addresses in the shader's memory count bytes; the memory itself is an array of words. This pass finds the pointer
 // symbols whose every definition can be given in words and moves the division by four to where a byte address is needed.
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYM {
     TupleType type;
@@ -47,21 +48,6 @@ struct callStubInfo {
     char field_0[0x5c];
     int dwordAddressing;                 // 0x5c
 };
-struct ThreadState {
-    char field_8[0xdcb0 - 0x8];
-    unsigned sourceLine;                 // 0xdcb0
-    char field_dcb4[0xdcbc - 0xdcb4];
-    unsigned line;                       // 0xdcbc: of the current instruction, counted from the function's first
-    char field_dcc0[0xdccc - 0xdcc0];
-    tagFUNC *func;                       // 0xdccc
-    char field_dcd0[0xdcf4 - 0xdcd0];
-    int enabled;                         // 0xdcf4
-    char field_dcf8[0x11534 - 0xdcf8];
-    tagBESYMTAB *symbols;                // 0x11534
-};
-// The thread's block, defined here so that this file's own link gives the state its real place, 8 bytes in.
-struct ThreadBlock { char field_0[8]; ThreadState state; };
-__declspec(thread) ThreadBlock tls_0;
 
 int IsDPDebugInfoGenerationEnabled();
 callStubInfo *sub_102342d0();
@@ -84,9 +70,9 @@ struct IntConst : Tuple {
 
 static __forceinline int IsStateEnabled()
 {
-    ThreadState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->enabled;
+    return state->optimizing;
 }
 
 // The mask is kept in a variable, which gives the original's `and`.
@@ -123,10 +109,10 @@ static __forceinline unsigned short LineOf(Tuple *t)
 
 static __forceinline void SetLine(Tuple *t)
 {
-    tls_0.state.line = LineOf(t);
+    ((unsigned &)tlsContext.line) = LineOf(t);
     _ReadWriteBarrier();
     if (LineOf(t))
-        tls_0.state.sourceLine = t->line + tls_0.state.func->lineBase;
+        ((unsigned &)tlsContext.sourceLine) = t->line + tlsContext.func->lineBase;
 }
 
 static __forceinline int IsDwordAddress(tagSYM *sym)
@@ -163,7 +149,7 @@ void UseDwordAddressingMode(tagFUNC *fn)
     if (!sub_102342d0()->dwordAddressing)
         return;
 
-    for (SymbolPage *page = tls_0.state.symbols->pages; page; page = page->next)
+    for (SymbolPage *page = tlsContext.symtab->pages; page; page = page->next)
         for (tagSYM *sym = page->symbols; sym < page->end; ++sym)
             if (sym->storage != 0x10) {
                 sym->flags &= ~SYM_DWORD_ADDRESS;

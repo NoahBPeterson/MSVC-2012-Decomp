@@ -1,4 +1,5 @@
 // Deleting tuples from a function after global optimisation.
+#include "context.h"
 class Tuple {
 public:
     void *field_0;
@@ -31,9 +32,6 @@ struct tagFUNC {
     DeleteBlock *block;                        // +8
 };
 
-extern __declspec(thread) int tls_index;
-extern __declspec(thread) int tls_ed08;
-extern __declspec(thread) int tls_1073c;       // Pogo state
 
 void __fastcall PogoTupCondToUncondBranch(Tuple *t, int);
 
@@ -45,15 +43,14 @@ void __fastcall LgoDelete(tagFUNC *func)
     Tuple *t = b->firstBlock->first->next;
     if (t == last)
         return;
-    (void)tls_index;
     while (t != last) {
         Tuple *next = t->next;
         if (*(unsigned char *)&t->field_24) {
             if (1u << t->kind & 0xa0000 || t->kind == 14)
-                tls_ed08 = 1;
+                tlsContext.tls_ed08 = 1;
             unsigned char kind = t->kind;
             if (kind == 17) {
-                if (tls_1073c)
+                if (tlsContext.profileMode)
                     PogoTupCondToUncondBranch(t, 0);
                 Tuple::RemoveBranch(t);
             } else if (kind == 19) {

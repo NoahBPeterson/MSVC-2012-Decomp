@@ -1,5 +1,6 @@
 // Making a physical register available.
 #include "fleet/ncolor_internal_s003.h"
+#include "context.h"
 
 struct tagSYM;
 struct tagNCOLREGION;
@@ -18,16 +19,13 @@ struct RegRegion {
 };
 
 // The window just made available: two copies of [start, point] and a valid flag.
-struct PhysregState {
+struct tagNCOLRANGE {
     unsigned field_0;
     unsigned field_4;
     unsigned field_8;
     unsigned field_c;
     unsigned field_10;
 };
-
-extern __declspec(thread) int tls_f694;
-extern __declspec(thread) PhysregState *tls_f668;
 
 tagSYM *NColSelectPhysregToMakeAvail(tagSYM *, unsigned, unsigned, tagBV *, unsigned int *);
 void NColAddToPhysregSpillList(tagSYM *, unsigned, unsigned);
@@ -45,9 +43,9 @@ tagSYM *NColMakePhysregAvail(tagSYM *sym, tagNCOLREGION *region, tagBV *bv)
     tagSYM *result = NColSelectPhysregToMakeAvail(sym, start, end, bv, &out);
     unsigned point = out;
     NColAddToPhysregSpillList(result, start, point);
-    if ((1 << tls_f654[point]->kind) & 0xa0000)      // a branch or switch ends the window
-        tls_f694 = 1;
-    PhysregState *st = tls_f668;
+    if ((1 << tlsContext.tuples[point]->kind) & 0xa0000)      // a branch or switch ends the window
+        tlsContext.tls_f694 = 1;
+    tagNCOLRANGE *st = tlsContext.tls_f668;
     st->field_4 = point;
     st->field_c = point;
     st->field_0 = start;

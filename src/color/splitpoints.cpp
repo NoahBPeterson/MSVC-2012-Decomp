@@ -2,6 +2,7 @@
 // Splitting one symbol's live range in the old register allocator: walk its blocks backward, count the registers in
 // use, spill where there are too few, and split before each instruction that needs all of them. The rest of the
 // splitting code is in splits2.cpp.
+#include "context.h"
 enum GLOBREGLASS_ENUM { GLOBREGLASS_I, GLOBREGLASS_F };
 enum tagMEMPOOL { MEMPOOL_9 = 9 };
 class Tuple;
@@ -93,27 +94,6 @@ struct tagDEFLIST {
 extern const int RegClass[];
 // The thread's state starts at offset 8 of its block. The standalone link shows offsets in the block, so the block is
 // laid out here as in the original. The offsets below count from the start of the block.
-struct SplitState {
-    char pad_8[0xca00];
-    tagCOBLOCKLIST *freeBlocks;                   // 0xca08
-    char pad_ca0c[0xc];
-    int blockCount;                               // 0xca18
-    char pad_ca1c[0xda28 - 0xca1c];
-    tagBV *copyRegs;                              // 0xda28
-    tagDEFLIST *copyDefs;                         // 0xda2c
-    char pad_da30[0xdcb0 - 0xda30];
-    unsigned absoluteLine;                        // 0xdcb0
-    char pad_dcb4[0xdcbc - 0xdcb4];
-    unsigned relativeLine;                        // 0xdcbc
-    char pad_dcc0[0x115e0 - 0xdcc0];
-    tagBV *regs[2];                               // 0x115e0: registers of each class
-};
-struct ThreadBlock {
-    int field_0[2];
-    SplitState state;
-};
-__declspec(thread) ThreadBlock tls_0;
-#define tlsState tls_0.state
 
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvCopy(tagBV *, tagBV *);
@@ -234,9 +214,9 @@ static __forceinline tagBV *SplitSetOf(Tuple *t)
 }
 static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 {
-    tlsState.relativeLine = LineOf(t);
+    tlsContext.line = LineOf(t);
     if (LineOf(t))
-        tlsState.absoluteLine = LineOf(t) + func->baseLine;
+        tlsContext.sourceLine = LineOf(t) + func->baseLine;
 }
 static __forceinline tagSYM *RegOf(Tuple *opr)
 {
@@ -262,7 +242,7 @@ static __forceinline unsigned char SplitOf(Tuple *t)
     return split;
 }
 
-// @ 0x101ba150 forced reg _from$1 eax; conv ?SpillPseudo@@YIPAUtagSYM@@PAUtagFUNC@@W4GLOBREGLASS_ENUM@@PAVTuple@@PAUtagBV@@@Z dead=3; reg t1920 ecx; corder _net$1$3609<tv1988<_bv$1$3616
+// @ 0x101ba150 forced reg _from$1 eax; conv ?SpillPseudo@@YIPAUtagSYM@@PAUtagFUNC@@W4GLOBREGLASS_ENUM@@PAVTuple@@PAUtagBV@@@Z dead=3; reg t1920 ecx; corder _net$1$4802<tv1988<_bv$1$4809
 tagBV *InsertSplitPoints(tagFUNC *func, tagSYM *sym, GLOBREGLASS_ENUM cls, tagBV *candidates,
                          tagBV *conflicts, tagBV *exclude, int limit)
 {
@@ -278,7 +258,7 @@ tagBV *InsertSplitPoints(tagFUNC *func, tagSYM *sym, GLOBREGLASS_ENUM cls, tagBV
         SbvCopy(live, block->liveOut);
         SbvCopy(physical, block->physOut);
         SbvAnd(live, candidates);
-        SbvAnd(physical, tlsState.regs[cls]);
+        SbvAnd(physical, tlsContext.regSet[cls]);
         int pressure = SbvCount(physical);
         int active;
         if (SbvTestBit(live, number)) {
@@ -302,7 +282,7 @@ tagBV *InsertSplitPoints(tagFUNC *func, tagSYM *sym, GLOBREGLASS_ENUM cls, tagBV
                     tagSYM *reg = dst->reg;
                     switch (reg->kind) {
                     case 1:
-                        if (!SbvTestBit(tlsState.regs[cls], NumberOf(RootOf(reg))))
+                        if (!SbvTestBit(tlsContext.regSet[cls], NumberOf(RootOf(reg))))
                             break;
                         if (dst->sym->kind == 1) {
                             ++defs;
@@ -349,12 +329,12 @@ tagBV *InsertSplitPoints(tagFUNC *func, tagSYM *sym, GLOBREGLASS_ENUM cls, tagBV
                                     if (MscIsTupCopy(t, 0) && IsGlobreg(t->src)) {
                                         tagSYM *from = t->src->reg;
                                         if (from->assigned) {
-                                            AddDef(tlsState.copyDefs, t);
+                                            AddDef(tlsContext.lastUseCopies, t);
                                         } else {
                                             unsigned long fromBit = from->number;
                                             omit = SbvTestBit(conflicts, fromBit) ? 0 : fromBit;
                                             if ((t->src->flags2 & 0x4000) || omit)
-                                                SbvSetBit(tlsState.copyRegs, t->src->reg->number);
+                                                SbvSetBit(tlsContext.wantSameReg, t->src->reg->number);
                                         }
                                     }
                                     SbvOr(conflicts, live);
@@ -389,7 +369,7 @@ tagBV *InsertSplitPoints(tagFUNC *func, tagSYM *sym, GLOBREGLASS_ENUM cls, tagBV
                     }
                 } else if (dst->kind == 0xa) {
                     for (unsigned long bit = SbvNext(dst->set); bit != ~0UL; bit = SbvNext(0))
-                        if (SbvTestBit(tlsState.regs[cls], bit))
+                        if (SbvTestBit(tlsContext.regSet[cls], bit))
                             ++defs;
                 }
             }
@@ -404,7 +384,7 @@ tagBV *InsertSplitPoints(tagFUNC *func, tagSYM *sym, GLOBREGLASS_ENUM cls, tagBV
                 tagSYM *reg = src->reg;
                 switch (reg->kind) {
                 case 1:
-                    if (SbvTestBit(tlsState.regs[cls], NumberOf(RootOf(reg))) && src->sym->kind != 1 &&
+                    if (SbvTestBit(tlsContext.regSet[cls], NumberOf(RootOf(reg))) && src->sym->kind != 1 &&
                         (src->flags2 & 0x4000) && !SbvTestBit(physical, NumberOf(RootOf(reg)))) {
                         ++pressure;
                         ++uses;
@@ -429,7 +409,7 @@ tagBV *InsertSplitPoints(tagFUNC *func, tagSYM *sym, GLOBREGLASS_ENUM cls, tagBV
                             ++uses;
                             active = 1;
                             if (MscIsTupCopy(t, 0) && IsGlobreg(t->dst))
-                                SbvSetBit(tlsState.copyRegs, t->dst->reg->number);
+                                SbvSetBit(tlsContext.wantSameReg, t->dst->reg->number);
                         }
                         if (t->dst && IsGlobreg(t->dst) && !(t->dst->reg->flags & 4) &&
                             !t->dst->reg->assigned && t->dst->reg->def == t && !UsedAgain(src))
@@ -438,7 +418,7 @@ tagBV *InsertSplitPoints(tagFUNC *func, tagSYM *sym, GLOBREGLASS_ENUM cls, tagBV
                             t->dst->kind == 1 &&
                             ((RegOf(t->dst)->kind == 1 && t->dst->sym->kind == 3) ||
                              (RegOf(t->dst)->kind == 2 && RegOf(t->dst)->assigned)))
-                            AddDef(tlsState.copyDefs, t);
+                            AddDef(tlsContext.lastUseCopies, t);
                     } else if (!UsedAgain(src)) {
                         if (t->opcode != 0x519 && src->sym->kind != 0xd)
                             ++uses;

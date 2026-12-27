@@ -2,6 +2,7 @@
 #include "tuple.h"
 #include <string.h>
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(head)
 
@@ -16,7 +17,6 @@ struct tagTUPSTACK {
     Tuple *list;
     tagTUPSTACK *prelist, *postlist;
 };
-extern __declspec(thread) tagTUPSTACK *tls_108e8;
 char *getmem(unsigned, unsigned);
 Tuple *RdrTupStackGen(tagTUPSTACK *, Tuple *);
 void RdrFreeTupStack(tagTUPSTACK *);
@@ -25,10 +25,10 @@ void RdrFreeTupStack(tagTUPSTACK *);
 tagTUPSTACK *RdrNewTupStack()
 {
     tagTUPSTACK *stack;
-    if (tls_108e8) {
+    if (tlsContext.freeStacks) {
         _ReadWriteBarrier(); // Test the free list in memory before loading its head.
-        stack = tls_108e8;
-        tls_108e8 = stack->next;
+        stack = tlsContext.freeStacks;
+        tlsContext.freeStacks = stack->next;
         Tuple *head = stack->head;
         memset(stack, 0, sizeof(*stack));
         stack->head = stack->tail = head;
@@ -51,8 +51,8 @@ Tuple *RdrTupStackPop(tagTUPSTACK **stack)
         Tuple::FreeList(s->list);
     s->head->next = 0;
     s->tail = s->head;
-    s->next = tls_108e8;
-    tls_108e8 = s;
+    s->next = tlsContext.freeStacks;
+    tlsContext.freeStacks = s;
     return list;
 }
 

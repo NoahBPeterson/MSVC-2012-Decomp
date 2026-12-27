@@ -1,5 +1,5 @@
 #include <symtab.h>
-extern __declspec(thread) FESYMMAP tls_858;
+#include "context.h"
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
@@ -9,7 +9,6 @@ public:
     bool field_8;
 };
 extern AccessControlled<MTDependencyGraph *, ValidateNoWorkerWrite> g_MTDependencyGraph;
-extern __declspec(thread) tagSYMBOL *tls_dd24;
 class BottomUpInformation {
 public:
     static bool IsReadDeterministic(tagSYMBOL *);
@@ -18,12 +17,12 @@ public:
 // @ 0x1010bde0 forced 0,1,2,3,4,5,7,8,9,10,11,6
 bool BottomUpInformation::IsReadDeterministic(tagSYMBOL *sym)
 {
-    tagTLS8 *state = (tagTLS8 *)(tls_0 + 8);
-    if (!state || !state->field_6e4 ||
-        (g_MTDependencyGraph.value->field_8 && (tls_dd24->flags & 0x400000)))
+    CContext *state = &tlsContext;
+    if (!state || !state->tls_6ec ||
+        (g_MTDependencyGraph.value->field_8 && (tlsContext.funcSymbol->flags & 0x400000)))
         return true;
     int safe = 0;
-    FESYMMAP::MapEntry *entry = tls_858.buckets[sym->hash & 0x3ff];
+    FESYMMAP::MapEntry *entry = (*(FESYMMAP *)tlsContext.symbolMap).buckets[sym->hash & 0x3ff];
     if (entry) {
         do {
             if (entry->sym == sym)

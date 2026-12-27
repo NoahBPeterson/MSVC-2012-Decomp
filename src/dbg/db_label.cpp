@@ -1,5 +1,6 @@
 // Writes the record of a code label, skipping labels inside the current function that are not marked.
 #include <string.h>
+#include "context.h"
 struct tagMOD;
 struct tagSYMBOL;
 struct initil;
@@ -97,7 +98,6 @@ private:
 #pragma intrinsic(strlen)
 char *__fastcall und_name_aux(tagSYMBOL *, int, int);
 struct tagFUNC { tagSYMBOL *sym; char field_4[0x68]; unsigned long size; };
-extern __declspec(thread) tagFUNC *tls_dccc;
 char *__fastcall namestring2(tagSYMBOL *, unsigned char);
 namespace DebugInfoClasses {
 static __forceinline void AppendByte(SymbolBuffer<1024> &buffer, unsigned char value) { buffer.Append(value); }
@@ -108,7 +108,7 @@ void DebugSSymbols::db_label(tagSYMBOL *sym)
     if (sym->field_47[0] & 2)
         flags = 0x10;
     else {
-        tagFUNC *func = tls_dccc;
+        tagFUNC *func = tlsContext.func;
         tagSYMBOL *start = func->sym;
         if (sym->segment == start->segment
             && ((unsigned)sym->offset < (unsigned)start->offset || (unsigned)sym->offset >= start->offset + func->size))

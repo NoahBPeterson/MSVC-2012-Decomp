@@ -1,4 +1,5 @@
 // Fold earlier tests of the same operand by combining their constant masks.
+#include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 enum { KIND_BLOCK = 0x19, KIND_LABEL = 0x1a, TUPLE_IS_INSTR = 1 };
@@ -31,7 +32,6 @@ struct tagSYM {
 #pragma pack(pop)
 
 extern const unsigned char TupCCInverse[];
-extern __declspec(thread) int tls_1073c;
 void PogoMdMergeBranches(Tuple *, Tuple *, int);
 
 static __forceinline Tuple *Target(Tuple *branch)
@@ -131,7 +131,7 @@ Tuple *__fastcall PpTestFold(Tuple *t, Tuple *next)
             Tuple::ReplaceBranchTarget(cur, Target(branch), 0);
             inverted = 1;
         }
-        if (tls_1073c == 2)
+        if (tlsContext.profileMode == 2)
             PogoMdMergeBranches(cur, branch, inverted);
         if (next == branch)
             next = branch->next;

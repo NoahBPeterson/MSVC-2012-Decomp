@@ -1,5 +1,6 @@
 // Simple intrinsic expansions that build one instruction and return it.
 #include "fleet/decls_s032.h"
+#include "context.h"
 
 // @ 0x1024c3b0 forced frame align pad
 void CgiMMIntrinFMA3Reorder(Tuple *instr)
@@ -33,7 +34,7 @@ Tuple *CgiAddGS(Tuple *instr, Tuple **args)
 Tuple *CgiExpandXend(Tuple *instr, Tuple **args)
 {
     Tuple *t = Tuple::MakeInstr(0x4f3, *(TupleType *)&g_103fa5ec, Tuple::InsertBefore, instr);
-    if (tls_dcf4 != 0 && FWvmSafe.value == 0) {
+    if (tlsContext.optimizing != 0 && FWvmSafe.value == 0) {
         Tuple::AppendSrc(t, Tuple::MakeSymSet(1));
         Tuple::AppendDst(t, Tuple::MakeSymSet(1));
     }
@@ -44,7 +45,7 @@ Tuple *CgiExpandXend(Tuple *instr, Tuple **args)
 Tuple *CgiExpandXabort(Tuple *instr, Tuple **args)
 {
     Tuple *t = Tuple::MakeUnaryNoDst(0x4f2, args[0]->type, args[0], Tuple::InsertBefore, instr);
-    if (tls_dcf4 != 0 && FWvmSafe.value == 0) {
+    if (tlsContext.optimizing != 0 && FWvmSafe.value == 0) {
         Tuple::AppendSrc(t, Tuple::MakeSymSet(1));
         Tuple::AppendDst(t, Tuple::MakeSymSet(1));
     }

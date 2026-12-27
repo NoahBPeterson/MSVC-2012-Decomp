@@ -1,4 +1,5 @@
 // Expands a virtual-machine instruction with one register operand, which reads and writes all memory.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -40,7 +41,6 @@ public:
 };
 extern TupleType g_103fa5e8;
 extern TupleType g_103fa5ec;
-extern __declspec(thread) int tls_dcf4;
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
@@ -50,7 +50,7 @@ Tuple *CgiVmInstr(Tuple *t, unsigned long opcode, Tuple **args)
 {
     Tuple *operand = CgiLoadPrecolored(1, g_103fa5e8, args[0], t);
     Tuple *instr = Tuple::MakeUnaryNoDst(opcode, g_103fa5ec, operand, Tuple::InsertAfter, t);
-    if (tls_dcf4 && !FWvmSafe.value) {
+    if (tlsContext.optimizing && !FWvmSafe.value) {
         Tuple::AppendSrc(instr, Tuple::MakeSymSet(1));
         Tuple::AppendDst(instr, Tuple::MakeSymSet(1));
     }

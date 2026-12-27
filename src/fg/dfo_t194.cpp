@@ -1,4 +1,5 @@
 // Each flow pass skips the sentinel at the opposite end of the graph.
+#include "context.h"
 typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
 struct tagBV {
@@ -30,18 +31,6 @@ struct tagFUNC {
 };
 struct tagGRAPH;
 enum tagMEMPOOL { GraphPool = 2 };
-struct WalkState {
-    char field_0[0x1073c];
-    int enabled;
-    char field_10740[0x10];
-    int active;
-};
-struct GraphState8 {
-    char field_8[0xdc50 - 8];
-    unsigned long count;
-};
-extern __declspec(thread) WalkState tls_0;
-extern __declspec(thread) GraphState8 tls_8;
 
 void GrInitDFOWalk(tagGRAPH *);
 void FgDeleteTuples(tagBLOCK *, unsigned char);
@@ -56,8 +45,8 @@ void FbvAnd2to1(tagBV *, tagBV *, tagBV *);
 // @ 0x10108620 forced 0,2,6,3,5,7,8,10,11,13,4,9,12/1; reg t237 ebx; shrinkwrap off
 void FgThreadDFOAndFreeDeadCode(tagFUNC *func)
 {
-    if (tls_0.enabled)
-        tls_0.active = 1;
+    if (tlsContext.profileMode)
+        tlsContext.tls_10750 = 1;
     GrInitDFOWalk((tagGRAPH *)func->graph);
     for (tagBLOCK *b = func->graph->first; b != func->graph->last; b = b->next) {
         if (!(b->flags & 1))
@@ -69,17 +58,17 @@ void FgThreadDFOAndFreeDeadCode(tagFUNC *func)
         if (!(b->flags & 1))
             FgDeleteBlockAndTuples(func, b);
     }
-    if (tls_0.enabled)
-        tls_0.active = 0;
+    if (tlsContext.profileMode)
+        tlsContext.tls_10750 = 0;
 }
 
 // @ 0x1006f5c0 forced 0,1,2,3,4,7,9,10,12,13,14,15,5,6,11,8; frame align pad; reg t295 esi
 void FgCorrectPostDominators2(tagFUNC *func)
 {
     tagBLOCK *exitBlock = func->graph->last;
-    GraphState8 *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    tagBV *work = FbvCreate(GraphPool, state->count);
+    tagBV *work = FbvCreate(GraphPool, ((unsigned long &)state->blockCount));
     int changed;
     do {
         changed = 0;

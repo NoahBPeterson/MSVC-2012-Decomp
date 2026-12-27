@@ -1,11 +1,12 @@
 // Stubs, TLS helpers and small predicates from bgi.obj.
 #include "fleet/bgi_s028.h"
+#include "context.h"
 
 // @ 0x101c8d80 exact
 void SetStackAlignment(tagFUNC *func)
 {
     StkSetStackAlignment(func);
-    tls_b97c = func->field_4c;
+    tlsContext.tls_b97c = func->field_4c;
 }
 
 // @ 0x101c8be0 exact

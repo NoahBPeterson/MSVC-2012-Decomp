@@ -1,4 +1,5 @@
 // Estimates how often the blocks and arcs of a function run.
+#include "context.h"
 struct tagLOOP {
     char field_0[8];
     tagLOOP *parent;
@@ -32,37 +33,22 @@ struct tagFUNC {
 enum tagMEMPOOL { FlowGraphPool = 6 };
 char *getmem(unsigned, unsigned);
 void freemem(tagMEMPOOL);
-struct ThreadState {
-    char field_0[0xdc48];
-    int field_dc48;
-    char pad_dc4c[0x4];
-    int field_dc50;
-    char pad_dc54[0x18];
-    void *field_dc6c;
-    unsigned char *field_dc70;
-    char *field_dc74;
-    char *field_dc78;
-    char *field_dc7c;
-    char pad_dc80[0x2abc];
-    int field_1073c;
-};
-extern __declspec(thread) ThreadState tls_0;
 void WGIdentifyLoops(tagFUNC *, int);
 void WGIdentifyBackArcs(tagFUNC *);
 void WGWeightFG(tagFUNC *, int);
 // @ 0x10065770 forced 0,2,14,15,17,18,19,20,16,3/1,4,5,6,7,8,9,10,11,12,13; frame align pad
 void FgWeightGraph(tagFUNC *func, tagARC **, int zeroTrip)
 {
-    tls_0.field_dc70 = (unsigned char *)getmem(6, tls_0.field_dc50);
+    tlsContext.loopEntries = (unsigned char *)getmem(6, ((int &)tlsContext.blockCount));
     if (zeroTrip)
-        tls_0.field_dc7c = getmem(6, tls_0.field_dc50);
-    tls_0.field_dc74 = getmem(6, tls_0.field_dc48 * 4);
-    tls_0.field_dc78 = getmem(6, tls_0.field_dc48);
-    tls_0.field_dc6c = 0;
+        tlsContext.zeroTripTests = getmem(6, ((int &)tlsContext.blockCount));
+    ((char *&)tlsContext.backArcs) = getmem(6, tlsContext.arcCount * 4);
+    ((char *&)tlsContext.lastExits) = getmem(6, tlsContext.arcCount);
+    tlsContext.loopExits = 0;
     WGIdentifyLoops(func, zeroTrip);
     WGIdentifyBackArcs(func);
     WGWeightFG(func, zeroTrip);
-    if (tls_0.field_1073c == 1) {
+    if (tlsContext.profileMode == 1) {
         for (tagBLOCK *b = func->graph->first; b; b = b->next) {
             for (tagARC *a = b->outgoing; a; a = a->next) {
                 tagARC *in = b->outgoing;

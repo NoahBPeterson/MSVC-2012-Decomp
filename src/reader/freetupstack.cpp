@@ -1,4 +1,5 @@
 // Frees a reader tuple stack's pending list and returns the stack to the free list.
+#include "context.h"
 class Tuple {
 public:
     int pad_00;
@@ -15,8 +16,6 @@ struct tagTUPSTACK {
     Tuple *list;       // 0x10
 };
 
-extern __declspec(thread) tagTUPSTACK *tls_108e8;
-
 // @ 0x10113510 forced 0,2/1
 void __fastcall RdrFreeTupStack(tagTUPSTACK *stack)
 {
@@ -24,6 +23,6 @@ void __fastcall RdrFreeTupStack(tagTUPSTACK *stack)
         Tuple::FreeList(stack->list);
     stack->head->next = 0;
     stack->tail = stack->head;
-    stack->next = tls_108e8;
-    tls_108e8 = stack;
+    stack->next = tlsContext.freeStacks;
+    tlsContext.freeStacks = stack;
 }

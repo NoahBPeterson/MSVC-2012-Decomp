@@ -1,6 +1,7 @@
 // The driver of the SSA store combining: it offers every store of a function to PpSsaBlockSIMD, and goes over the
 // function again, up to four times in all, as long as something was combined.
 #include "tuple.h"
+#include "context.h"
 
 struct tagBLOCK {
     char field_0[0x1c];
@@ -21,10 +22,6 @@ struct tagFUNC {
 extern const TupleType g_103e7370;
 extern const TupleType g_103e736c;
 extern const TupleType g_103e7368;
-extern __declspec(thread) int tls_1073c;
-extern __declspec(thread) unsigned tls_dc50;    // number of blocks
-extern __declspec(thread) int tls_dcb0;         // the current source line
-extern __declspec(thread) int tls_dcbc;         // the same, counted from the function's first line
 
 int PpSsaBlockSIMD(Tuple *t, Tuple **out);
 
@@ -74,7 +71,7 @@ static __forceinline bool MayCombine(Tuple *t)
 // @ 0x1007de40 forced 0,1,2,3,4,5,6,7,8,9,10,19,49,50,51,52,53,54,55,11,45,46,47,12,13,14,15,16,17,18~,41,42,44~,20,21,22,23,26,27,29,30,31,32,33,34,37,38,40,48,43/24,25,28,35,36,39; frame align on; reg _func$1 ecx; reg t473 ecx
 void PpSsaCombineStores(tagFUNC *func)
 {
-    if (tls_1073c == 1 || tls_dc50 >= 2000)
+    if (tlsContext.profileMode == 1 || tlsContext.blockCount >= 2000)
         return;
     int round = 0;
     int changed;
@@ -86,9 +83,9 @@ void PpSsaCombineStores(tagFUNC *func)
             next = t->next;
             if (!(t->flags & TUPLE_IS_INSTR))
                 continue;
-            tls_dcbc = t->line;
+            tlsContext.line = t->line;
             if (t->line)
-                tls_dcb0 = func->firstLine + t->line;
+                tlsContext.sourceLine = func->firstLine + t->line;
             if (!MayCombine(t))
                 continue;
             Tuple *resume;

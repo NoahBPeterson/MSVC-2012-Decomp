@@ -1,5 +1,6 @@
 // Types and globals of the profile-guided code-ordering pass (pogocg.obj).
 // Offsets are read off the code of 17.00.61030.
+#include "context.h"
 #pragma once
 
 #pragma pack(push, 1)
@@ -124,10 +125,6 @@ extern char g_1003c5f4[];
 extern void *g_103e5f4c;
 extern AccessControlled<unsigned long, ValidateNoWorkerWrite> Seg_align;
 
-extern __declspec(thread) tagSYMBOL *tls_dd24;
-extern __declspec(thread) void *tls_850;
-extern __declspec(thread) void *tls_854;
-
 // Imported / public functions
 extern "C" __declspec(dllimport) unsigned __stdcall PogoDbGetSymbolHashPrime();
 int __fastcall LayoutThreadLayoutNodes(tagCALLGRAPHNODE **list);
@@ -238,17 +235,3 @@ void __fastcall PogoDbSetLogicalModule(int);
 void __fastcall PogoDbReadCallGraphCallee(void *, int);
 void __fastcall PogoDbReadCallGraphNode();
 
-
-extern __declspec(thread) int tls_index;
-extern __declspec(thread) int tls_1073c;
-extern __declspec(thread) int tls_dd08;
-extern __declspec(thread) int tls_dccc;
-extern __declspec(thread) int tls_dcf4;
-extern __declspec(thread) int tls_123f4;
-extern __declspec(thread) int tls_eb4c;
-extern __declspec(thread) int tls_eb48;
-extern __declspec(thread) int tls_eb44;
-extern __declspec(thread) int tls_eaf0;
-extern __declspec(thread) int tls_eb60;
-extern __declspec(thread) tagSYMBOL *tls_10814;
-extern __declspec(thread) int tls_10850;

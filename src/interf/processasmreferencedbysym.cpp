@@ -1,5 +1,6 @@
 // Walk source and destination references into the same assembly PAS set.
 #include "fleet/tuple_s045.h"
+#include "context.h"
 
 struct tagSYMBOL {
     char pad_0[0x34];
@@ -15,7 +16,6 @@ struct AsmSym {
     char pad_0[0xc];
     RefNode *node;
 };
-extern __declspec(thread) tagBV *tls_ebfc;
 unsigned __fastcall SSGetPASIndex(tagSYMBOL *sym);
 void __fastcall SbvSetBit(tagBV *bv, unsigned long bit);
 
@@ -27,23 +27,13 @@ static __forceinline int In(unsigned kind, int kinds)
     return found;
 }
 
-struct AsmState {
-    char field_0[0xebf4];
-    tagBV *referenced;
-};
-extern __declspec(thread) AsmState tls_8;
 static __forceinline void AddReferenced(unsigned pas)
 {
-    AsmState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    SbvSetBit(state->referenced, pas);
+    SbvSetBit(state->tls_ebfc, pas);
 }
 
-struct AsmBlock {
-    char field_0[0xebfc];
-    tagBV *referenced;
-};
-extern __declspec(thread) AsmBlock tls_0;
 static __forceinline void MarkSources(Tuple *r)
 {
     for (; r; r = r->next) {
@@ -69,7 +59,7 @@ static __forceinline void MarkDestinations(Tuple *r)
             tagSYMBOL *sym = q->sym;
             if (sym->kind == 1) {
                 unsigned pas = SSGetPASIndex(sym);
-                SbvSetBit(tls_0.referenced, pas);
+                SbvSetBit(tlsContext.tls_ebfc, pas);
             }
         }
     }

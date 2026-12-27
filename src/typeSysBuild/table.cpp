@@ -1,4 +1,5 @@
 #include "type_builder.h"
+#include "context.h"
 
 template<int Pool, class T> class UTCPoolAllocator;
 namespace std {
@@ -26,7 +27,6 @@ struct tagMOD {
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
-extern __declspec(thread) unsigned tls_854;
 
 namespace TypeSystem {
 typedef std::vector<tagRICHTYPE *, UTCPoolAllocator<TypePool, tagRICHTYPE *> > TypeTable;
@@ -55,7 +55,7 @@ void Builder::DestroyTypes()
     field_0 = 0;
     typeTable.value = 0;
     for (tagMOD *mod = ModListHead.value; mod; mod = mod->next) {
-        tls_854 = mod->id;
+        ((unsigned &)tlsContext.moduleName) = mod->id;
         mod->types = 0;
     }
     freemem(TypePool);

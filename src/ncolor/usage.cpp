@@ -2,6 +2,7 @@
 // Updating how often each register is used, and folding or spilling the values.
 #include "fleet/ncolor_internal_s003.h"
 #include "accessors.h"
+#include "context.h"
 CHECKED_READ(flags)
 CHECKED_READ(end)
 
@@ -40,23 +41,11 @@ struct tagNCOLLIFETIME {
     unsigned flags;                                 // 0x4c
 };
 
-struct AllocatorTls {
-    char pad_0[0xdcec];
-    int canFold;
-    char pad_dcf8[0xf650 - 0xdcf8];
-    unsigned *blockOf;
-    Tuple **instructions;
-};
-struct ThreadBlock {
-    char pad_0[8];
-    AllocatorTls state;
-};
-__declspec(thread) ThreadBlock tls_0;
 // The original reads the thread state again where one plain access would be read once. Reached through a checked pointer
 // (State) a field is a value of its own beside the direct read; which read uses which form was found by comparing the code.
-static __forceinline AllocatorTls *State()
+static __forceinline CContext *State()
 {
-    AllocatorTls *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -97,7 +86,7 @@ void NColUpdateRegisterUsage(tagNCOLLIFETIME *life)
 {
     tagSYM *sym = life->sym;
     tagNCOLREGION *region = life->regions;
-    if (tls_0.state.canFold && !FWvmSafe.value) {
+    if (tlsContext.optimizing && !FWvmSafe.value) {
         for (; region; region = region->next) {
             tagSYM *physreg = region->physreg;
             if (!physreg)
@@ -105,7 +94,7 @@ void NColUpdateRegisterUsage(tagNCOLLIFETIME *life)
             if (!(Read_flags(region) & 0x20) && !(Read_flags(region) & 2) &&
                 (!region->ranges->next || (!region->defs && NColOnlySingletonTupRgns(region)))) {
                 unsigned start = region->ranges->start;
-                if (tls_0.state.blockOf[start] == tls_0.state.blockOf[Read_end(region->ranges)] && (State()->instructions[start]->flags & TUPLE_IS_INSTR) &&
+                if (tlsContext.blockOf[start] == tlsContext.blockOf[Read_end(region->ranges)] && (State()->tuples[start]->flags & TUPLE_IS_INSTR) &&
                     NColIsFoldableSingleton(region, life) &&
                     (region->uses || SbvTestBit(life->field_20, region->defs->position))) {
                     NColDoReplaceWithMem(region, sym, life);

@@ -1,4 +1,5 @@
 // Notes the variables that are used although no definition reaches them.
+#include "context.h"
 static __forceinline bool IsKind(unsigned char kind, int wanted)
 {
     unsigned char copy = kind;
@@ -75,8 +76,6 @@ static __forceinline bool IsTemp(Tuple *leaf)
 }
 
 void SbvSetBit(tagBV *, unsigned long);
-struct TLSBLOCK { char field_0[0x11480]; tagBV *undefined; char field_11484[0x44]; int haveDead; };
-extern __declspec(thread) TLSBLOCK tls_0;
 // @ 0x101e5e20 forced frame align pad; reg _t$1 edi
 void SsaOptIncludeAllUnaliasedUses(tagFUNC *func)
 {
@@ -93,10 +92,10 @@ void SsaOptIncludeAllUnaliasedUses(tagFUNC *func)
             if (opcode != 0x577 && opcode != 0x574 && opcode != 0x58f && opcode != 0x583 && kind == 0x14
                 && opcode != 0x571 && opcode != 0x56f && opcode != 0x573)
                 continue;
-            if (tls_0.haveDead && IsKind(t->state, 0x12))
+            if (tlsContext.haveDead && IsKind(t->state, 0x12))
                 continue;
             for (Tuple *leaf = t->src; leaf; leaf = leaf->next)
                 if (IsTemp(leaf) && !leaf->prev)
-                    SbvSetBit(tls_0.undefined, leaf->sym->owner->number);
+                    SbvSetBit(tlsContext.undefined, leaf->sym->owner->number);
         }
 }

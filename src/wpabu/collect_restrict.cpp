@@ -2,6 +2,7 @@
 // WpaBUCollectRestrictParams (wpabu.obj): which arguments of a call can be restrict parameters of the callee.
 // The callees' bodies stand in this file because the whole-program link knows which registers they leave alone:
 // the callee symbol stays in ecx and edx across the trackable tests, and the symbol in edx across the list test.
+#include "context.h"
 struct tagBV;
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
@@ -62,12 +63,6 @@ struct SpecInfo {
 struct tagFUNC {
     tagSYMBOL *symbol;
 };
-// The thread's state: the function being compiled.
-struct ThreadState {
-    char pad_0[0xdccc];
-    tagFUNC *func;                  // 0xdccc
-};
-__declspec(thread) ThreadState tls_0;
 
 enum tagMEMPOOL { POOL_BITS = 5 };
 tagBV *SbvCreate(tagMEMPOOL pool);
@@ -182,7 +177,7 @@ void WpaBUCollectRestrictParams(Tuple *t)
                     if (leaf->kind == 2 && WpaSymIsRestrict(sym = leaf->sym, 1) && !WpaSymIsListMember(repeated, sym)
                         && !WpaSymIsGlobal(sym)) {
                         if (SymbolRestrictnessPending(sym->symbol)) {
-                            tagCALLGRAPHNODE *caller = tls_0.func->symbol->entry;
+                            tagCALLGRAPHNODE *caller = tlsContext.func->symbol->entry;
                             AddRestrictToRestrictDependencyEdge(caller,
                                 GetParameterRestrictnessNode(Tuple::GetCallFeSym(t), index),
                                 GetSymbolRestrictnessNode(sym->symbol));

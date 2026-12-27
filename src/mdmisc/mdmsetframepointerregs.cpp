@@ -1,4 +1,5 @@
 // Chooses the registers through which a function reaches its parameters, its locals and its saved registers.
+#include "context.h"
 static __forceinline int Bit(unsigned flags, int at)
 {
     int found = flags >> at & 1;
@@ -27,7 +28,6 @@ struct tagFUNC {
     unsigned field_e4_13 : 19;
     unsigned field_e8;
 };
-extern __declspec(thread) tagSYM *tls_113f4;
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FrameChain;
@@ -39,54 +39,54 @@ static __forceinline int HasDynamicStack(tagFUNC *func)
 void MdmSetFramePointerRegs(tagFUNC *func)
 {
     if (func->sym->flags & 0x400) {
-        func->field_7c = &tls_113f4[6];
-        func->field_78 = &tls_113f4[6];
-        func->field_74 = &tls_113f4[6];
+        func->field_7c = &tlsContext.registers[6];
+        func->field_78 = &tlsContext.registers[6];
+        func->field_74 = &tlsContext.registers[6];
     } else if (!HasDynamicStack(func) && !(func->field_5c & 1)) {
-        func->field_74 = &tls_113f4[5];
-        func->field_7c = &tls_113f4[5];
-        func->field_78 = &tls_113f4[5];
+        func->field_74 = &tlsContext.registers[5];
+        func->field_7c = &tlsContext.registers[5];
+        func->field_78 = &tlsContext.registers[5];
     } else if (HasDynamicStack(func) && (func->field_5c & 1)) {
-        func->field_74 = &tls_113f4[6];
-        func->field_78 = &tls_113f4[14];
-        func->field_7c = &tls_113f4[14];
+        func->field_74 = &tlsContext.registers[6];
+        func->field_78 = &tlsContext.registers[14];
+        func->field_7c = &tlsContext.registers[14];
     } else if (HasDynamicStack(func)) {
-        func->field_74 = &tls_113f4[6];
-        func->field_78 = &tls_113f4[6];
-        func->field_7c = &tls_113f4[6];
+        func->field_74 = &tlsContext.registers[6];
+        func->field_78 = &tlsContext.registers[6];
+        func->field_7c = &tlsContext.registers[6];
     } else {
-        func->field_74 = &tls_113f4[6];
-        func->field_78 = &tls_113f4[5];
-        func->field_7c = &tls_113f4[5];
+        func->field_74 = &tlsContext.registers[6];
+        func->field_78 = &tlsContext.registers[5];
+        func->field_7c = &tlsContext.registers[5];
     }
     if (FrameChain.value) {
         func->field_e8 |= 0x4000000;
         if (func->sym->flags & 0x400) {
-            func->field_7c = &tls_113f4[6];
-            func->field_78 = &tls_113f4[6];
-            func->field_74 = &tls_113f4[6];
+            func->field_7c = &tlsContext.registers[6];
+            func->field_78 = &tlsContext.registers[6];
+            func->field_74 = &tlsContext.registers[6];
         } else if (!HasDynamicStack(func) && !(func->field_5c & 1)) {
-            func->field_74 = &tls_113f4[5];
-            func->field_7c = &tls_113f4[5];
-            func->field_78 = &tls_113f4[5];
+            func->field_74 = &tlsContext.registers[5];
+            func->field_7c = &tlsContext.registers[5];
+            func->field_78 = &tlsContext.registers[5];
         } else if (HasDynamicStack(func) && (func->field_5c & 1)) {
-            func->field_74 = &tls_113f4[14];
-            func->field_78 = &tls_113f4[6];
-            func->field_7c = &tls_113f4[6];
+            func->field_74 = &tlsContext.registers[14];
+            func->field_78 = &tlsContext.registers[6];
+            func->field_7c = &tlsContext.registers[6];
             func->field_e8 = func->field_e8 & ~0x4000000 | 0x8000000;
         } else if (HasDynamicStack(func)) {
-            func->field_74 = &tls_113f4[6];
-            func->field_78 = &tls_113f4[6];
-            func->field_7c = &tls_113f4[6];
+            func->field_74 = &tlsContext.registers[6];
+            func->field_78 = &tlsContext.registers[6];
+            func->field_7c = &tlsContext.registers[6];
             func->field_e8 = func->field_e8 & ~0x4000000 | 0x8000000;
         } else {
-            func->field_74 = &tls_113f4[14];
-            func->field_78 = &tls_113f4[5];
-            func->field_7c = &tls_113f4[5];
+            func->field_74 = &tlsContext.registers[14];
+            func->field_78 = &tlsContext.registers[5];
+            func->field_7c = &tlsContext.registers[5];
         }
     }
-    tagSYM *frame = func->field_80 = &tls_113f4[6];
+    tagSYM *frame = func->field_80 = &tlsContext.registers[6];
     if (func->field_5c & 1)
-        frame = &tls_113f4[14];
+        frame = &tlsContext.registers[14];
     func->field_84 = frame;
 }

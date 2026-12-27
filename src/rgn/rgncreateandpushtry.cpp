@@ -1,4 +1,5 @@
 // Starts a try region at a tuple and makes it the current region.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagREGION;
@@ -42,26 +43,20 @@ struct tagREGION {
     tagTRYINFO *info;
     int tryKind;
 };
-struct TLSSTATE {
-    char field_0[0x113f8];
-    tagREGION *root;
-    tagREGION *current;
-};
-extern __declspec(thread) TLSSTATE tls_0;
 tagREGION *RgnMakeRegion(REGIONKIND, Tuple *, int, tagREGION *);
 // @ 0x101a7c60 forced 0,2,6,7,3,4,1,5; frame align pad
 void RgnCreateAndPushTry(int number, Tuple *t)
 {
-    tls_0.current = RgnMakeRegion(REGION_TRY, t, number, tls_0.current);
-    if (!tls_0.root)
-        tls_0.root = tls_0.current;
+    tlsContext.region = RgnMakeRegion(REGION_TRY, t, number, tlsContext.region);
+    if (!tlsContext.tls_113f8)
+        tlsContext.tls_113f8 = tlsContext.region;
     if (t->opcode == 0x56d) {
-        tls_0.current->info = (tagTRYINFO *)t->field_3c;
+        tlsContext.region->info = (tagTRYINFO *)t->field_3c;
         if (((tagTRYINFO *)t->field_3c)->field_4 == 1)
-            tls_0.current->tryKind = 1;
+            tlsContext.region->tryKind = 1;
         else
-            tls_0.current->tryKind = 0;
+            tlsContext.region->tryKind = 0;
     } else {
-        tls_0.current->tryKind = 2;
+        tlsContext.region->tryKind = 2;
     }
 }

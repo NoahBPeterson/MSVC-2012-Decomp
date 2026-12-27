@@ -1,4 +1,5 @@
 // Vectoriser: a run-time test in front of a vector loop for the instruction set that it needs.
+#include "context.h"
 template <class T, class V> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 
@@ -67,8 +68,6 @@ struct tagMOD {
     ArchExtensionSupport arch;          // 0x360
 };
 
-extern __declspec(thread) tagMOD *tls_850;
-extern __declspec(thread) int tls_1073c;        // 2: a profile is in use
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> IsaAvailableSymbol;
 extern TupleType g_103f38a0;            // a 4-byte integer
 
@@ -81,7 +80,7 @@ void PogoSetBranchProb(Tuple *);
 // fields"); the local for the address gives both flags one shared displacement, as in cgintrin/packing.cpp.
 static __forceinline const ArchExtensionSupport *Arch()
 {
-    tagMOD *&module = tls_850;
+    tagMOD *&module = tlsContext.module;
     const ArchExtensionSupport *arch = &module->arch;
     return arch;
 }
@@ -109,7 +108,7 @@ bool VECT_IsaRuntimeChecks(tagFUNC *func, Tuple *loop, Tuple *scalarLoop, ISA_AV
     Tuple *compare = Tuple::MakeTmpCompare(OP_COMPARE, g_103f38a0, available, level, Tuple::InsertBefore, test->marker);
     Tuple *branch = Tuple::MakeBranch(OP_BRANCH, 3, scalarLoop, compare->dst, compare, Tuple::InsertBefore,
                                       test->marker);
-    if (tls_1073c == 2) {
+    if (tlsContext.profileMode == 2) {
         tagPROBEINFO *info = PogoSetBranchInfo(branch, PogoBranchOther, 0);
         info->count = block->count;
         info->flags |= 0x10;

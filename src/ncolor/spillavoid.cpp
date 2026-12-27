@@ -1,5 +1,6 @@
 // Protect every physical register aliased by a live spill across its inclusive range.
 // Sparse vector storage as in bitvect/storage.h.
+#include "context.h"
 typedef unsigned __int64 BitWord;
 char *getmem(unsigned pool, unsigned bytes);
 
@@ -26,7 +27,6 @@ struct VectorPools {
     tagSBV *last[47];
     tagBV *vectors[47];
 };
-extern __declspec(thread) VectorPools tls_450;
 
 struct tagSYM {
     char pad_0[0x20];
@@ -37,8 +37,6 @@ struct SpillRange {
     tagSYM *reg;
     unsigned start, end;
 };
-extern __declspec(thread) SpillRange *tls_f644;
-extern __declspec(thread) tagBV **tls_f688;
 tagSBV *SbvAlloc(tagBV *);
 void SbvFreeNode(tagBV *, tagSBV *);
 
@@ -84,9 +82,9 @@ SingletonPtr<T, Lock, Init>::operator T()
 
 static __forceinline tagBV *newAvoidSet()
 {
-    tagBV *bv = tls_450.vectors[8];
+    tagBV *bv = (*(VectorPools *)tlsContext.firstFreeNode).vectors[8];
     if (bv) {
-        tls_450.vectors[8] = bv->nextFree;
+        (*(VectorPools *)tlsContext.firstFreeNode).vectors[8] = bv->nextFree;
         bv->head = 0;
     } else {
         bv = (tagBV *)getmem(8, sizeof(tagBV));
@@ -99,19 +97,19 @@ static __forceinline tagBV *newAvoidSet()
 static __forceinline tagSBV *allocateNode(tagBV *bv)
 {
     int pool = bv->pool;
-    tagSBV *node = tls_450.first[pool];
+    tagSBV *node = (*(VectorPools *)tlsContext.firstFreeNode).first[pool];
     if (node) {
-        tls_450.first[pool] = node->next;
+        (*(VectorPools *)tlsContext.firstFreeNode).first[pool] = node->next;
     } else {
         node = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
         tagSBV *item = node + 1;
         tagSBV *end = node + 9;
-        tls_450.first[pool] = item;
+        (*(VectorPools *)tlsContext.firstFreeNode).first[pool] = item;
         while (item < end) {
             item->next = item + 1;
             ++item;
         }
-        tls_450.last[pool] = end;
+        (*(VectorPools *)tlsContext.firstFreeNode).last[pool] = end;
         end->next = 0;
     }
     node->firstBit = 0;
@@ -192,15 +190,15 @@ static __forceinline void mergeSet(tagBV *dst, tagBV *src)
 void NColBuildSpillAvoid(unsigned count)
 {
     for (unsigned i = 1; i <= count; ++i) {
-        SpillRange *range = &tls_f644[i];
+        SpillRange *range = &tlsContext.tls_f644[i];
         unsigned end = range->end;
         if (!end)
             continue;
         tagBV *overlap = NColPhysregOverlapsBvs[range->reg->number];
         for (unsigned pos = range->start; pos <= end; ++pos) {
-            if (!tls_f688[pos])
-                tls_f688[pos] = newAvoidSet();
-            mergeSet(tls_f688[pos], overlap);
+            if (!tlsContext.tls_f688[pos])
+                tlsContext.tls_f688[pos] = newAvoidSet();
+            mergeSet(tlsContext.tls_f688[pos], overlap);
         }
     }
 }

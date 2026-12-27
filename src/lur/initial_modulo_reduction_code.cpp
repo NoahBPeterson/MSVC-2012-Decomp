@@ -1,4 +1,5 @@
 // The code before the modulo part of an unrolled reduction loop (lur.obj): every partial result starts as zero.
+#include "context.h"
 struct s_realt { int words[3]; };
 extern s_realt Flzero;
 struct tagBLOCK;
@@ -65,13 +66,6 @@ struct PartialResult {
     PartialResult *next;            // 0x08
 };
 
-// The thread's state from offset 8 on.
-struct LurThreadState {
-    char field_0[0xf054];
-    PartialResult *partials[1];     // 0xf054: the partial results, by the reduction's place in the loop's list
-};
-extern __declspec(thread) LurThreadState tls_8;
-
 // The assumption makes c2 read the type again for the constant.
 static __forceinline unsigned TypeBits(Tuple *t)
 {
@@ -89,9 +83,9 @@ void __fastcall LurInitialModuloReductionCode(tagLOOP *loop, tagBLOCK *block)
 
     int i = 0;
     for (Reduction *r = loop->lur->reductions; r; i++, r = r->next) {
-        LurThreadState *state = &tls_8;
+        CContext *state = &tlsContext;
         Tuple *instr = r->instr;
-        for (PartialResult *p = state->partials[i]; p; p = p->next) {
+        for (PartialResult *p = ((PartialResult **)state->tls_f05c)[i]; p; p = p->next) {
             Tuple *dst = instr->dst;
             Tuple *zero = (TypeBits(instr->dst) & 0x1f000) == 0x5000 ? Tuple::MakeFloatConst(dst->type, &Flzero)
                                                                      : Tuple::MakeIntConst(dst->type, 0);

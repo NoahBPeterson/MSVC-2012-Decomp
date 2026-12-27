@@ -1,6 +1,7 @@
 // build: ltcg
 // Gives the base register of a symbol only when optimized code can address the symbol through it.
 #include "accessors.h"
+#include "context.h"
 CHECKED_READ(symbol)
 // Gives the base register of a symbol unless the frame register is used and the symbol and its normalized form agree.
 struct tagSYM;
@@ -200,8 +201,6 @@ public:
     unsigned long sepCodeParent;
 };
 }
-struct TLSSTATE { char field_0[0x113f4]; tagSYM *regs; };
-__declspec(thread) TLSSTATE tls_0;
 #define IS_PARAM(s) ((s)->storage == 1 && ((s)->field_3f & 0xe) == 6)
 namespace OptDbg {
 // 0x101dcb20, matched in src/optdbg/basereg.cpp; here so that whole-program code generation sees it.
@@ -218,7 +217,7 @@ tagSYM *CDbgInfoGenerator::GetBaseRegisterOptimized(tagFUNC *func, tagSYM *sym)
 {
     tagSYM *base = GetBaseRegister(func, sym);
     int framed = func->field_74 != func->field_78;
-    if (base != &tls_0.regs[5])
+    if (base != &tlsContext.registers[5])
         return base;
     if (framed && (IsStacked(sym) != IsStacked(GetNormalizedSym(sym)) || IS_PARAM(Read_symbol(sym)) != IS_PARAM(GetNormalizedSym(sym)->symbol)))
         return base;

@@ -1,7 +1,8 @@
 // Address-generation interlocks: which instruction's result an address register waits for.
 #include "tuple.h"      // Tuple
 #include "sym.h"        // tagSYM
-#include "symtab.h"     // tls_850; tagGLOBALSTATE
+#include "symtab.h"     // tagGLOBALSTATE
+#include "context.h"
 
 // The dependence-graph structures, with the field offsets used by 17.00.61030 (dag.cpp has the same shapes).
 struct tagDAGNODE;
@@ -18,7 +19,6 @@ struct tagDAGNODE {
     Tuple *atom;                    // 0x1c
 };
 
-extern __declspec(thread) unsigned char *tls_113f4;   // base of the register-symbol table
 int __fastcall SchAtomAgiStall(tagDAGEDGE *edge, tagSYM *sym);
 Tuple *__fastcall SchmdFindIndir(Tuple *t, tagSYM *sym);
 
@@ -42,7 +42,7 @@ static __forceinline int CheckIndirSym(Tuple *op, tagSYM *sym)
 // @ 0x100e46d0 forced 0,2,6,7,3,4,5,11,14,15,12,13,19,30,31,16,8,9,10,28,29,17,18,20,21,22,23,24,25,26,27,1
 int __fastcall SchmdAgiStall(tagDAGEDGE *edge, tagSYM *sym)
 {
-    if (tls_850->flags_398 & 0x40)
+    if (((tagGLOBALSTATE *)tlsContext.module)->flags_398 & 0x40)
         return SchAtomAgiStall(edge, sym);
     Tuple *consumer = edge->field_c->atom;
     Tuple *op;
@@ -56,7 +56,7 @@ int __fastcall SchmdAgiStall(tagDAGEDGE *edge, tagSYM *sym)
     }
     Tuple *producer = edge->node->atom;
     __assume(producer != 0);
-    if ((unsigned char *)sym == tls_113f4 + 0x1f4) {
+    if ((unsigned char *)sym == ((unsigned char *&)tlsContext.registers) + 0x1f4) {
         if (!IsFlagsOpcode(producer->opcode) && IsFlagsOpcode(consumer->opcode))
             return 1;
     }
@@ -75,7 +75,7 @@ Tuple *__fastcall SchmdFindAGI(Tuple *a, Tuple *b, tagSYM **out)
         if (d->kind == 6)
             return 0;
         if (d->kind == KIND_REG) {
-            if (((tagSYM *)d->field_28)->field_c == (tagSYM *)(tls_113f4 + 0x89e4))
+            if (((tagSYM *)d->field_28)->field_c == (tagSYM *)(((unsigned char *&)tlsContext.registers) + 0x89e4))
                 continue;
             *out = (tagSYM *)d->field_28;
             break;
@@ -88,7 +88,7 @@ Tuple *__fastcall SchmdFindAGI(Tuple *a, Tuple *b, tagSYM **out)
         return 0;
     Tuple *s = b->src;
     if (s) {
-        tagSYM *flags = (tagSYM *)(tls_113f4 + 0x89e4);
+        tagSYM *flags = (tagSYM *)(((unsigned char *&)tlsContext.registers) + 0x89e4);
         for (; s; s = s->next) {
             if (s->kind == KIND_REG && ((tagSYM *)s->field_28)->field_c == flags)
                 return 0;

@@ -1,4 +1,5 @@
 // Loop hoisting and block-splitting helpers.
+#include "context.h"
 struct tagBV { void *head; };
 struct tagCOMPONENT {
     tagCOMPONENT *next, *parent;
@@ -152,11 +153,6 @@ tagCOMPONENT *GetNewComponent();
 void MakeComponentsEquivalent(tagCOMPONENT *, tagCOMPONENT *);
 tagSYM *GrgNewGlobreg(tagSYM *);
 void SbvFreeList(tagBV *);
-struct ColorThreadState {
-    char pad[0xca14];
-    tagCOMPONENT *components;
-};
-__declspec(thread) ColorThreadState tls_0;
 
 static __forceinline tagCOMPONENT *JoinSuccessors(tagBLOCK *b, tagCOMPONENT *out)
 {
@@ -265,8 +261,8 @@ void __fastcall NewLiveRanges(tagSYM *sym)
                 break;
             tail = tail->next;
         }
-        tail->next = tls_0.components;
-        tls_0.components = list;
+        tail->next = tlsContext.components;
+        tlsContext.components = list;
 
         for (tagBLOCK *b = sym->first; ; b = b->next) {
             if (b->in) {

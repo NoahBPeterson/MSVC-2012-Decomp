@@ -1,4 +1,5 @@
 // Bytes saved in one operand when a register holds the frame address moved by `base`.
+#include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -60,17 +61,6 @@ struct tagSYM {
 };
 struct tagBLOCK { char field_0[0x1c]; Tuple *first; };
 struct tagFLOWGRAPH { tagBLOCK *first; };
-struct ThreadState {
-    char pad_0[0xdcf4];
-    int field_dcf4;
-    char pad_dcf8[0x10];
-    int field_dd08;
-    char pad_dd0c[0x2a30];
-    int field_1073c;
-    char pad_10740[0xcb4];
-    tagSYM *registers;                      // 0x113f4
-};
-extern __declspec(thread) ThreadState tls_0;
 
 struct tagFUNC { char field_0[0x58]; int field_58; char field_5c[0x18]; tagSYM *frame; };
 unsigned SSGetPASIndex(tagSYMBOL *);
@@ -106,7 +96,7 @@ int MdmWillSavePrologBytes(tagFUNC *func, Tuple *t, Tuple *operand, unsigned lon
     } else {
         if (operand->opcode != 0x4fc)
             return 0;
-        if (func->field_58 || func->frame != &tls_0.registers[5])
+        if (func->field_58 || func->frame != &tlsContext.registers[5])
             return 0;
         tagSYMBOL *symbol = operand->sym->owner->symbol;
         if (!symbol || !SSGetPASIndex(symbol) || !(operand->sym->flags & 2))

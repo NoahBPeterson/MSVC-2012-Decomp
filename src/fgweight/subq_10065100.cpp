@@ -2,6 +2,7 @@
 // WGWeightFG: gives the arcs of a flow graph counts, from the entry down. A block passes on what comes in, the entry of
 // a loop ten times that; what the loop's exits still lack is shared out between them first. Up to three passes, as an
 // arc may be reached before the blocks in front of it are known; the arcs still without a count then get the entry's.
+#include "context.h"
 struct tagLOOP {
     char field_0[0x4c];
     unsigned char flags;        // 0x4c: 1: not weighted as a loop
@@ -48,20 +49,11 @@ struct LoopExitStruct {
     tagLOOP *loop;              // 0x04
     ExitArc *arcs;              // 0x08
 };
-struct ThreadState {
-    char field_0[0xdc6c];
-    LoopExitStruct *loopExits;      // 0xdc6c
-    unsigned char *loopEntries;     // 0xdc70: by block: an arc from outside the loop enters it
-    tagLOOP **backArcs;             // 0xdc74: by arc: the loop it is a back arc of
-    unsigned char *lastExits;       // 0xdc78: by arc
-    unsigned char *zeroTripTests;   // 0xdc7c: by block
-};
-__declspec(thread) ThreadState tls_0;
 
 // The body of findloop.cpp: the link sees that it leaves ecx alone.
 __declspec(noinline) LoopExitStruct *__fastcall WGFindLoop(tagLOOP *loop)
 {
-    for (LoopExitStruct *e = tls_0.loopExits; e; e = e->next) {
+    for (LoopExitStruct *e = tlsContext.loopExits; e; e = e->next) {
         if (e->loop == loop)
             return e;
     }
@@ -88,9 +80,9 @@ static __forceinline bool IsLast(const ExitArc *e)
 }
 
 // Through the state's address: c2 then reads the field again at every use, as the original does.
-static __forceinline ThreadState *GetState()
+static __forceinline CContext *GetState()
 {
-    return &tls_0;
+    return &tlsContext;
 }
 
 static __forceinline bool IsBackArc(const tagARC *arc)
@@ -185,7 +177,7 @@ void __fastcall WGWeightFG(tagFUNC *func, int zeroTrip)
                 continue;
             if (total < 0)
                 total = 0;
-            if (zeroTrip && GetState()->zeroTripTests[b->id]) {
+            if (zeroTrip && ((unsigned char *&)GetState()->zeroTripTests)[b->id]) {
                 tagARC *taken, *notTaken;
                 FgTakenNotTaken(b, &taken, &notTaken);
                 __int64 share = total * 10 / 100;

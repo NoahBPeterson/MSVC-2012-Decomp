@@ -1,6 +1,7 @@
 // build: /Oi
 #include "tuple.h"
 #include <string.h>
+#include "context.h"
 class BottomUpInformation {
 public:
     bool get_ipIsNoReturn();
@@ -22,7 +23,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 extern const char *const g_10005c64[8];
-extern __declspec(thread) char tls_b9c4[0x101e];
 char *namestring2(tagSYMBOL *, unsigned char);
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -44,9 +44,9 @@ int BpIsRareCall(Tuple *call)
     _strlwr_s(namestring2(entry, 0), strlen(namestring2(entry, 0)) + 1);
     char *name = namestring2(entry, 0);
     _ReadWriteBarrier(); // The scratch buffer is located after the name lookup.
-    strcpy_s(tls_b9c4, sizeof(tls_b9c4), name);
+    strcpy_s(tlsContext.tls_b9c4, sizeof(tlsContext.tls_b9c4), name);
     for (unsigned i = 0; i < 8; ++i)
-        if (strstr(tls_b9c4, g_10005c64[i]))
+        if (strstr(tlsContext.tls_b9c4, g_10005c64[i]))
             return 1;
     return 0;
 }

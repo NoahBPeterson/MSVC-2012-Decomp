@@ -1,6 +1,7 @@
 // build: ltcg /GS
 // CleanSSA's proof that a definition has the value of a leaf.
 #include "accessors.h"
+#include "context.h"
 
 class TupleType {
 public:
@@ -38,23 +39,13 @@ public:
     static __int64 FixIval(__int64 value, TupleType type);
 };
 
-struct ThreadState {
-    char pad_0[0x11cd0];
-    Tuple **operands;               // 0x11cd0: per SSA definition, its operand
-    char pad_11cd4[0x123e4 - 0x11cd4];
-    Tuple **members;                // 0x123e4: per set, its leaves
-    unsigned *sets;                 // 0x123e8: per SSA definition, its set
-    unsigned *parents;              // 0x123ec: per set, the one that contains it
-};
-__declspec(thread) ThreadState tls_0;
-
 extern const TupleType g_103fa2d4;
 
 CHECKED_READ(value)
 
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);           // the tables are read again at each use
     return state;
 }
@@ -62,8 +53,8 @@ static __forceinline ThreadState *State()
 // The outermost set that contains this one.
 static __forceinline unsigned RootSet(unsigned set)
 {
-    while (State()->parents[set])
-        set = State()->parents[set];
+    while (State()->parentSet[set])
+        set = State()->parentSet[set];
     return set;
 }
 
@@ -90,12 +81,12 @@ static __forceinline Tuple *SearchSetForIntConst(unsigned set)
 int __fastcall CleanSsaProveDef1EqLeaf(unsigned set, unsigned width, unsigned def, Tuple *leaf)
 {
     unsigned root = RootSet(set);
-    unsigned other = tls_0.sets[def];
+    unsigned other = tlsContext.setOf[def];
     if (!root || !other)
         return 0;
     if (root != RootSet(other))
         return 0;
-    if (State()->operands[def]->type.Base() == TYPE_FLOAT) {
+    if (State()->tls_11cd0[def]->type.Base() == TYPE_FLOAT) {
         if (leaf->type.Base() != TYPE_FLOAT)
             return 0;
     } else if (leaf->type.Base() == TYPE_FLOAT) {
@@ -103,20 +94,20 @@ int __fastcall CleanSsaProveDef1EqLeaf(unsigned set, unsigned width, unsigned de
     }
 
     if (leaf->kind == KIND_CONST) {
-        for (; set; set = State()->parents[set]) {
+        for (; set; set = State()->parentSet[set]) {
             Tuple *member = SearchSetForIntConst(set);
             if (!member)
                 continue;
             __int64 value = leaf->value;
             if (Read_value(member) == Read_value(leaf) &&
-                State()->operands[def]->type.Size() >= width && member->type.Size() >= width)
+                State()->tls_11cd0[def]->type.Size() >= width && member->type.Size() >= width)
                 return 1;
             if (width == 8 && member->value == value &&
-                member->type.Size() >= 4 && State()->operands[def]->type.Size() >= 4)
+                member->type.Size() >= 4 && State()->tls_11cd0[def]->type.Size() >= 4)
                 return Tuple::FixIval(leaf->value, g_103fa2d4) == leaf->value;
         }
     } else {
-        for (; set; set = State()->parents[set]) {
+        for (; set; set = State()->parentSet[set]) {
             for (Tuple *member = State()->members[set]; member; member = member->next) {
                 if (member->kind == KIND_SYM && Covers(leaf->sym, member->sym))
                     return 1;

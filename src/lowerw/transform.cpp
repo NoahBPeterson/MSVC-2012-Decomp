@@ -1,4 +1,5 @@
 // Promotion of a structure temporary to a variable with a signature of its own (lowerw.obj).
+#include "context.h"
 struct tagCORSIG;
 struct tagCILMETASCOPE;
 struct tagSYMBOL;
@@ -36,8 +37,6 @@ public:
     tagSYM *sym;
 };
 
-extern __declspec(thread) tagMOD *tls_850;
-
 char *getmem(unsigned pool, unsigned size);
 void SymPromoteTmpvar(tagSYM *, int);
 void IMetaCreateUniqStruct(tagCILMETASCOPE *, tagCORSIG *, int, unsigned size);
@@ -53,7 +52,7 @@ void WvmPromoteStructTemp(Tuple *t, tagCORSIG *sig)
     if (!(symbol->flags & 0x2000000) || !symbol->signature) {
         if (!sig) {
             sig = (tagCORSIG *)getmem(0, 9);
-            IMetaCreateUniqStruct((tagCILMETASCOPE *)tls_850->metaScope, sig, 0, type & 0xfff);
+            IMetaCreateUniqStruct((tagCILMETASCOPE *)tlsContext.module->metaScope, sig, 0, type & 0xfff);
         }
         symbol->flags |= 0x2000000;
         symbol->signature = sig;

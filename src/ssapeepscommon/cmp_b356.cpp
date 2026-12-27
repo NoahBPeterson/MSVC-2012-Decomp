@@ -3,6 +3,7 @@
 //
 // Linked by itself: the original relies on what the link sees in two callees, whose bodies are repeated below:
 // RegGetSubRegIfCan leaves edx alone, and PpSsaFindDef does not keep its output pointer.
+#include "context.h"
 class Tuple;
 
 enum TyBaseType { TY_BASE_DEFAULT = 0 };
@@ -65,19 +66,6 @@ public:
     static __int64 __fastcall FixIval(__int64, TupleType);
 };
 
-// The compiler's per-thread state. Defined here so that the file's own link gives it offset 0.
-struct PeepState {
-    char field_8[0x113f4 - 8];
-    tagSYM *regs;                   // 0x113f4
-    char field_113f8[0x114cc - 0x113f8];
-    SsaDefUses *uses;               // 0x114cc, 0x114c4 of this
-};
-struct ThreadBlock {
-    char field_0[8];
-    PeepState peeps;                // 0x08
-};
-__declspec(thread) ThreadBlock tls_0;
-
 unsigned long __fastcall MapOpcode(unsigned long);
 void __fastcall PpSsaTupRemove(Tuple *);
 // The body of PpSsaFindDef as in ssapeepscommon/definitions.cpp: the link sees that it does not keep the output pointer.
@@ -124,14 +112,14 @@ __forceinline bool IsReg(Tuple *leaf)
 }
 __forceinline SsaDefUses *UsesTable()
 {
-    PeepState *state = &tls_0.peeps;
+    CContext *state = &tlsContext;
     SsaDefUses *table = state->uses;
     __assume(state != 0);
     return table;
 }
 __forceinline unsigned UseCount(Tuple *dst)
 {
-    PeepState *state = &tls_0.peeps;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state->uses[dst->defNo].count;
 }
@@ -142,7 +130,7 @@ __forceinline void NarrowDef(Tuple *def, Tuple *use, TupleType type)
     DstOf(def)->type = type;
     Tuple *dst = DstOf(def);
     unsigned number = dst->reg->base->number;
-    use->reg = dst->reg = RegGetSubReg(&tls_0.peeps.regs[number], type.size << 3, 0);
+    use->reg = dst->reg = RegGetSubReg(&tlsContext.registers[number], type.size << 3, 0);
     def->opcode = MapOpcode(0x13b);
 }
 
@@ -228,7 +216,7 @@ int __fastcall PpSsaCmp(Tuple *t, Tuple **out)
     SsaDefUses *table = UsesTable();
     if (table[def].count != 1)
         return 0;
-    switch (CCPTupCondcode(tls_0.peeps.uses[def].list[0].use)) {
+    switch (CCPTupCondcode(tlsContext.uses[def].list[0].use)) {
     case 1: case 2:
         break;
     case 3: case 4: case 5: case 6:

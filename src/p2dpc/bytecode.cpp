@@ -1,4 +1,5 @@
 // HLSL bytecode emission for a function.
+#include "context.h"
 struct tagSYMBOL;
 struct DATABUF;
 struct tagFUNC {
@@ -29,9 +30,6 @@ struct DATABUF {
     void __thiscall Write(const char *data, unsigned size);
 };
 
-extern __declspec(thread) int tls_1158c;
-extern __declspec(thread) int tls_11590;
-
 struct ShaderDescriptor {
 public:
     static ShaderDescriptor *__fastcall CreateDescriptor();
@@ -60,6 +58,6 @@ void __fastcall WriteHLSLByteCode(tagFUNC *func)
     DbgEmitDebugInfo(func);
     sub_1022c8a0(symbol, buf);
     blob->v2();
-    tls_1158c = 0;
-    tls_11590 = 0;
+    tlsContext.tls_1158c = 0;
+    tlsContext.substitutes = 0;
 }

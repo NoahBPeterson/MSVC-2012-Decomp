@@ -1,6 +1,7 @@
 // build: ltcg
 // misc.obj: merge the interprocedural interface summary of one function symbol into another.
 #include "tuple.h"
+#include "context.h"
 
 struct tagBV {
     void *head;               // 0x00
@@ -110,12 +111,11 @@ __declspec(noinline) tagSSRTREE *SsrTreeAddTreeToTree(tagSSRTREE *tree, tagBV *a
 class ValidateNoWorkerWrite;
 template <class T, class Validate> struct AccessControlled { T value; };
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
-__declspec(thread) struct { char field_0[0xdd00]; int field_dd00; } tls_0;
 
 // The body of src/gs/realvalue.cpp, which never reads this: the original passes nothing.
 __declspec(noinline) bool BottomUpInformation::CanWriteRealValue()
 {
-    return CGnodes.value != 0 && tls_0.field_dd00 == 0;
+    return CGnodes.value != 0 && tlsContext.tls_dd00 == 0;
 }
 
 // The same with a read of its own, which keeps the constant 0x50 of the setters' this out of the stores around it.

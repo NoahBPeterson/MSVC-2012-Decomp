@@ -1,5 +1,6 @@
 // build: ltcg
 // Drops a move of a register to itself: the uses of its result take over the definition of its source.
+#include "context.h"
 struct tagSYM {
     char field_0[8];
     unsigned char kind;                          // 0x08
@@ -38,23 +39,12 @@ public:
 struct SsaUse { Tuple **link; Tuple *instr; };
 struct SsaDefUses { unsigned count, capacity; SsaUse *list; };
 
-struct MdState {
+struct tagFUNC {
     char field_0[0x7c];
     tagSYM *reservedReg;                         // 0x7c
     char field_80[0xe8 - 0x80];
     unsigned flags;                              // 0xe8
 };
-
-// The state of the compiling thread: what this function reads of it.
-struct ThreadState {
-    char field_0[0xdccc];
-    MdState *md;                                 // 0xdccc
-    char field_dcd0[0x1073c - 0xdcd0];
-    int field_1073c;                             // 0x1073c
-    char field_10740[0x114cc - 0x10740];
-    SsaDefUses *uses;                            // 0x114cc: the uses of each SSA definition
-};
-__declspec(thread) ThreadState tls_0;
 
 extern const unsigned long RegAttrib[];
 
@@ -65,9 +55,9 @@ void __fastcall SsaRemoveAllUses(Tuple *);
 void __fastcall SsaAddAllUses(Tuple *);
 void __fastcall PpSsaTupRemove(Tuple *);
 
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_0;
+    CContext *state = &tlsContext;
     return state;
 }
 
@@ -124,7 +114,7 @@ static __forceinline bool HasDefinition(Tuple *t)
 // @ 0x10077f70 forced 0,1,2,3,4,39,40,5,6,7,9,11,12,13,15,16,17,18,20,21,22,23,24,25,27,28,29,30,31,32,33,34,35,36,37,38,14,8/10,19,26; frame align pad; reg _t$1#2 edx; reg t760 ecx; reg t762 ecx; swap 159; swap 165; conv ?MscIsTupCopy@@YIHPAVTuple@@H@Z dead=1
 int __fastcall PpSsaTryRemoveMOV(Tuple *t, Tuple **out)
 {
-    if (State()->field_1073c == 1)
+    if (State()->profileMode == 1)
         return 0;
     Tuple *dst = t->dst;
     if (!IsPhysReg(dst))
@@ -139,7 +129,7 @@ int __fastcall PpSsaTryRemoveMOV(Tuple *t, Tuple **out)
     // An instruction that writes a second register stays.
     if (dst->next && Kind(Next(dst)) == 1)
         return 0;
-    if ((State()->md->flags & 0x4000000) && Reg(dst) == State()->md->reservedReg)
+    if ((State()->func->flags & 0x4000000) && Reg(dst) == State()->func->reservedReg)
         return 0;
 
     if (from != to) {

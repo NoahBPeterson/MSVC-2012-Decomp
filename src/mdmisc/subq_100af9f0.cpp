@@ -1,5 +1,6 @@
 // build: ltcg
 // The epilogue of a function: releases the frame, restores the saved registers and returns (mdmisc.obj).
+#include "context.h"
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 class ValidateNoWorkerWrite;
@@ -105,34 +106,12 @@ struct tagFUNC {
     unsigned long field_e8;         // 0xe8
 };
 
-struct ModuleInfo {
+struct tagMOD {
     unsigned char field_0[0x394];
     unsigned long field_394 : 16;   // 0x394
     unsigned long securityCheck : 1; // the stack is checked with a cookie
     unsigned long field_394b : 15;
 };
-struct ThreadState {
-    unsigned char field_1c0[0x850 - 0x1c0];
-    ModuleInfo *module;             // 0x850
-    unsigned char field_854[0xdcb0 - 0x854];
-    unsigned long sourceLine;       // 0xdcb0
-    unsigned char field_dcb4[0xdcbc - 0xdcb4];
-    unsigned long line;             // 0xdcbc: in the function
-    unsigned char field_dcc0[0xdcdc - 0xdcc0];
-    int field_dcdc;                 // 0xdcdc: one of the run-time checks is on
-    int field_dce0;                 // 0xdce0: another one
-    unsigned char field_dce4[0xdcf4 - 0xdce4];
-    int optimizing;                 // 0xdcf4
-    unsigned char field_dcf8[0xdd08 - 0xdcf8];
-    int field_dd08;                 // 0xdd08
-    unsigned char field_dd0c[0x113f4 - 0xdd0c];
-    tagSYM *registers;              // 0x113f4
-    unsigned char field_113f8[0x11964 - 0x113f8];
-    int savedCount;                 // 0x11964: one more than the saved registers, it seems
-    unsigned char field_11968[0x123f4 - 0x11968];
-    int field_123f4;                // 0x123f4
-};
-extern __declspec(thread) ThreadState tls_1c0;
 
 tagSYMBOL *libentry(const char *name, int, unsigned long);
 Tuple *RtcEmitFrameDescriptor(tagFUNC *func, Tuple *where);
@@ -149,7 +128,7 @@ static __forceinline void AppendFlags(Tuple *t) { Tuple::AppendDst(t, Tuple::Mak
 static __forceinline bool IsRestore(Tuple *t) { return t->opcode == OP_LOAD || t->opcode == OP_LOAD_FLOAT; }
 
 // volatile: the original compares it in memory and reads it again.
-static __forceinline int SavedCount() { return *(volatile int *)&tls_1c0.savedCount; }
+static __forceinline int SavedCount() { return *(volatile int *)&tlsContext.tls_11964; }
 
 // Points the stack pointer at the saved registers, from the register the frame is addressed from.
 static __forceinline Tuple *SetStackPointer(tagSYM *const &base, long displacement, Tuple *where)
@@ -169,15 +148,15 @@ void MdmGenEpilog(tagFUNC *func, unsigned long)
     while (where && where->kind != 0x18)
         where = where->prev;
     unsigned short line = where->line;
-    tls_1c0.line = line;
+    ((unsigned long &)tlsContext.line) = line;
     unsigned short nonzero = where->line;
     if (nonzero)
-        tls_1c0.sourceLine = nonzero + func->lineBase;
+        ((unsigned long &)tlsContext.sourceLine) = nonzero + func->lineBase;
     where = where->prev;
     Tuple *body = where;
-    if (tls_1c0.field_dcdc || tls_1c0.field_dce0)
+    if (tlsContext.rtcStackVerify || tlsContext.uninitChecks)
         where = RtcEmitFrameDescriptor(func, where);
-    if (tls_1c0.module->securityCheck && func->cookie) {
+    if (tlsContext.module->securityCheck && func->cookie) {
         Tuple *cookie = ADDRESS(REG_CX);
         where = Tuple::MakeUnary(OP_MOVE, g_103fa808, cookie, Tuple::MakeUserVar(func->cookie), Tuple::InsertAfter,
                                  where);
@@ -195,7 +174,7 @@ void MdmGenEpilog(tagFUNC *func, unsigned long)
     unsigned long flags = func->field_e8;
     unsigned long size = func->frameSize;
     Tuple *release = 0;
-    if ((flags & 0x4000000) && func->field_7c == &tls_1c0.registers[REG_BP] && !(func->field_e4 & 0x80000)) {
+    if ((flags & 0x4000000) && func->field_7c == &tlsContext.registers[REG_BP] && !(func->field_e4 & 0x80000)) {
         int saved = 0;
         if (SavedCount() > 0) {
             saved = SavedCount() - 1;
@@ -209,13 +188,13 @@ void MdmGenEpilog(tagFUNC *func, unsigned long)
         else
             where = Tuple::MakeUnary(OP_MOVE, g_103fa808, stack, frame, Tuple::InsertAfter, where);
     } else if (((func->field_5c & 1) && !(func->field_e4 & 0x1000) && !(flags & 0x100) && size) ||
-               (func->field_74 == &tls_1c0.registers[REG_SP] && size)) {
+               (func->field_74 == &tlsContext.registers[REG_SP] && size)) {
         Tuple *bytes = Tuple::MakeIntConst(g_103fa80c, size);
         where = Tuple::MakeBinary(OP_ADD, g_103fa808, ADDRESS(REG_SP), ADDRESS(REG_SP), bytes, Tuple::InsertAfter,
                                   where);
         AppendFlags(where);
         release = where;
-    } else if (func->field_74 != &(*(tagSYM *volatile *)&tls_1c0.registers)[REG_SP]) {
+    } else if (func->field_74 != &(*(tagSYM *volatile *)&tlsContext.registers)[REG_SP]) {
         where = SetStackPointer(func->field_78, size - func->field_b8, where);
     }
 
@@ -228,7 +207,7 @@ void MdmGenEpilog(tagFUNC *func, unsigned long)
     AppendFlags(Tuple::MakeReturn(0x82, g_103fa80c, 0, zero, Tuple::InsertAfter, where));
 
     // A large displacement in each restore costs more bytes than the address of the saved registers in r11.
-    if (tls_1c0.optimizing && !FWvmSafe.value && release) {
+    if (tlsContext.optimizing && !FWvmSafe.value && release) {
         Tuple *before = release->prev;
         unsigned long base = 0;
         unsigned long displacement = size;
@@ -243,7 +222,7 @@ void MdmGenEpilog(tagFUNC *func, unsigned long)
             displacement = size;
         else if (base == func->field_78->number)
             displacement = size - func->field_b8;
-        if (bytes >= (tls_1c0.field_dd08 ? 4 : 1)) {
+        if (bytes >= (tlsContext.favorSpeed ? 4 : 1)) {
             Tuple::MakeUnary(OP_LEA, g_103fa808, ADDRESS(REG_R11),
                              Tuple::MakeEa(0x4fe, g_103fa808, 0, size, ADDRESS(REG_SP), 0), Tuple::InsertAfter, before);
             Tuple *t = release->prev;
@@ -265,7 +244,7 @@ void MdmGenEpilog(tagFUNC *func, unsigned long)
         if (t->kind == 0x1a || (t->flags & 1)) {
             // The value first, then the test: as a conditional expression it becomes a branch under a profile.
             unsigned long value = func->field_2c;
-            if (tls_1c0.field_123f4)
+            if (tlsContext.managed)
                 value = 0;
             t->field_1c = value;
         }

@@ -1,4 +1,5 @@
 // Fold an arithmetic instruction into the store of its result: `load r, [m]; op r, x; store [m], r` becomes `op [m], x`.
+#include "context.h"
 struct tagSYM;
 
 class TupleType {
@@ -45,17 +46,11 @@ struct tagSYM {
     int offset;             // in bits, of a register in the full one
 };
 
-struct SSAUSEVEC {
+struct SsaDefUses {
     int count;
     int field_4;
     void *uses;
 };
-
-struct ThreadState {
-    char field_8[0x114c4];
-    SSAUSEVEC *uses;
-};
-extern __declspec(thread) ThreadState tls_8;
 
 extern const unsigned long RegAttrib[];
 extern const __int64 Opcode_dope[];
@@ -99,7 +94,7 @@ static __forceinline Tuple *SsaDef(Tuple *leaf)
 
 static __forceinline int UseCount(Tuple *def)
 {
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state->uses[(unsigned)def->field_14 >> 2].count;
 }

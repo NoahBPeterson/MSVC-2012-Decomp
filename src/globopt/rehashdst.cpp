@@ -1,11 +1,11 @@
 // build: ltcg /O2 /Oy-
 // The destination of an instruction whose value has got a hash symbol (globopt.obj).
 #include "accessors.h"
+#include "context.h"
 
 // Where the original loads a field again that one plain access would load once, it is read through a checked pointer.
 CHECKED_READ(kind)
-CHECKED_READ(line)
-CHECKED_READ(field_dd8c)
+CHECKED_READ(tls_dd8c)
 
 struct tagSYM;
 struct tagBV;
@@ -148,33 +148,11 @@ public:
 };
 __forceinline void *__cdecl operator new(unsigned, void *p) { return p; }
 
-// The compiler's state in the thread's block.
-struct ThreadState {
-    char pad_8[0x7ac - 8];
-    Tuple *freeSymTuples;                           // 0x7ac
-    char pad_7b0[0x7fc - 0x7b0];
-    Tuple *freeOpTuples;                            // 0x7fc
-    char pad_800[0xdcbc - 0x800];
-    unsigned short line;                            // 0xdcbc: the line of the instructions being made
-    char pad_dcbe[0xdd8c - 0xdcbe];
-    tagBV *field_dd8c;                              // 0xdd8c
-    char pad_dd90[4];
-    tagBV *field_dd94;                              // 0xdd94
-    char pad_dd98[0xdde0 - 0xdd98];
-    unsigned char field_dde0;                       // 0xdde0
-    char pad_dde1[0xde40 - 0xdde1];
-    Tuple *field_de40;                              // 0xde40: the most recently created expression tuple
-};
-__declspec(thread) struct {
-    char field_0[8];
-    ThreadState state;
-} tls_0;
-
 extern const unsigned __int64 BIT_masks[];          // ?BIT_masks@@3QB_KB
 
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -282,7 +260,7 @@ template<class T, unsigned Size> static __forceinline Tuple *Allocate(Tuple *&fr
 // Tuple::MakeSym with the opcode of a symbol leaf.
 static __forceinline Tuple *MakeSymLeaf(TupleType type, tagSYM *sym)
 {
-    Tuple *symLeaf = Allocate<SymTuple, 0x2c>(tls_0.state.freeSymTuples);
+    Tuple *symLeaf = Allocate<SymTuple, 0x2c>(tlsContext.freeTuples[0x2c]);
     symLeaf->opcode = 0x4fc;
     symLeaf->type = type;
     symLeaf->sym = sym;
@@ -291,14 +269,20 @@ static __forceinline Tuple *MakeSymLeaf(TupleType type, tagSYM *sym)
 
 static __forceinline unsigned short CurrentLine()
 {
-    return tls_0.state.line;
+    return ((unsigned short &)tlsContext.line);
+}
+
+static __forceinline unsigned short LineOf(CContext *state)
+{
+    __assume(state != 0);
+    return (unsigned short &)state->line;
 }
 
 // Tuple::MakeUnary (0x100da230) for an assignment.
 static __forceinline Tuple *MakeAssign(TupleType type, Tuple *dst, Tuple *src,
                                        void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where)
 {
-    Tuple *assign = Allocate<OpTuple, 0x40>(tls_0.state.freeOpTuples);
+    Tuple *assign = Allocate<OpTuple, 0x40>(tlsContext.freeTuples[0x40]);
     assign->flags |= 1;
     assign->opcode = MapOpcode(0x510);
     assign->type = type;
@@ -311,7 +295,7 @@ static __forceinline Tuple *MakeAssign(TupleType type, Tuple *dst, Tuple *src,
     Tuple::AppendSrcInstrMemRefRegs(assign);
     if (insert)
         insert(where, assign);
-    assign->line = Read_line(State());
+    assign->line = LineOf(State());
     GCSetPtrRefTuple(assign);
     return assign;
 }
@@ -333,9 +317,9 @@ static __forceinline void ReplaceDstLeaf(Tuple *t, Tuple *old, Tuple *leaf)
 // The new symbol stands for a region constant too, unless it is known not to.
 static __forceinline void MarkRegionConstant(tagSYM *sym)
 {
-    if (tls_0.state.field_dde0)
+    if (tlsContext.tls_dde0)
         sym->field_3a |= 2;
-    SbvSetBit(tls_0.state.field_dd94, sym->field_20);
+    SbvSetBit(tlsContext.inductionVariables, sym->field_20);
 }
 
 static __forceinline unsigned char TestBit(BvList *bv, unsigned bit)
@@ -438,13 +422,13 @@ void __fastcall GoptRehashDst(tagSYM *sym, Tuple *t, TupleType type, unsigned ch
 
     tagSYM *valueSym = value->sym;
     unsigned flags;
-    if ((dst->sym->field_3a & 2) && !((flags = valueSym->field_3a) & 2) && Read_field_dd8c(State()) &&
-        !SbvTestBit(State()->field_dd8c, valueSym->field_20)) {
-        if (tls_0.state.field_dde0)
+    if ((dst->sym->field_3a & 2) && !((flags = valueSym->field_3a) & 2) && Read_tls_dd8c(State()) &&
+        !SbvTestBit(State()->tls_dd8c, valueSym->field_20)) {
+        if (tlsContext.tls_dde0)
             valueSym->field_3a = (unsigned short)(flags | 2);
-        SbvSetBit(tls_0.state.field_dd94, valueSym->field_20);
-    } else if (tls_0.state.field_dd94 && LoptIsRegionConstant(dst)) {
-        if (!SbvTestBit(tls_0.state.field_dd8c, valueSym->field_20))
+        SbvSetBit(tlsContext.inductionVariables, valueSym->field_20);
+    } else if (tlsContext.inductionVariables && LoptIsRegionConstant(dst)) {
+        if (!SbvTestBit(tlsContext.tls_dd8c, valueSym->field_20))
             MarkRegionConstant(valueSym);
     }
 
@@ -465,7 +449,7 @@ void __fastcall GoptRehashDst(tagSYM *sym, Tuple *t, TupleType type, unsigned ch
     Tuple *copy = MakeAssign(type, dst, from, Tuple::InsertAfter, where);
     ReplaceDstLeaf<2>(t, dst, value);
     HshEnterAssign(copy, 1);
-    tls_0.state.field_de40 = t->next;
+    tlsContext.nextTuple = t->next;
 
     Tuple *to = copy->dst;
     Tuple *read = copy->src;

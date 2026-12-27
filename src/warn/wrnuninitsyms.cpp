@@ -1,4 +1,5 @@
 // Finds the uses of automatic variables that no definition reaches and warns about them.
+#include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -65,8 +66,6 @@ struct tagFUNC {
     unsigned flags_e4;
     unsigned flags_e8;
 };
-struct TLSSTATE { char field_0[0x848]; tagMOD *module; };
-extern __declspec(thread) TLSSTATE tls_8;
 unsigned long EnumerateAutomatics();
 char *getmem(unsigned pool, unsigned size);
 void WrnUninitGenKill(tagFUNC *, unsigned long);
@@ -80,19 +79,17 @@ void EmitUninitWarnings(tagFUNC *, tagBV *, unsigned long, int);
 void SbvFree(tagBV *);
 void LgFreeReachInfoGraph(tagFLOWGRAPH *);
 void WrnFixWVMEhFlow(tagFUNC *);
-extern __declspec(thread) tagSYM **tls_11558;
-extern __declspec(thread) int tls_123f4;
 // @ 0x10103f90 forced 0,2,5,8,9,6,7,3,4/1; conv ?PropagateSetsForwards@@YIXPAUtagBLOCK@@H@Z dead=1; conv ?EmitUninitWarnings@@YIXPAUtagFUNC@@PAUtagBV@@KH@Z dead=3
 void WrnUninitSyms(tagFUNC *func)
 {
-    if ((tls_8.module->flags_388 & 4) && (func->flags_e8 & 0x4000))
+    if ((tlsContext.module->flags_388 & 4) && (func->flags_e8 & 0x4000))
         return;
-    if (tls_123f4 && (func->flags_e4 & 0x4800000))
+    if (tlsContext.managed && (func->flags_e4 & 0x4800000))
         WrnFixWVMEhFlow(func);
     unsigned long count = EnumerateAutomatics();
     if (!count)
         return;
-    tls_11558 = (tagSYM **)getmem(8, (count + 1) * 4);
+    tlsContext.syms = (tagSYM **)getmem(8, (count + 1) * 4);
     WrnUninitGenKill(func, count);
     PropagateLoopFilter(func);
     PropagateSetsBackwards(func->graph->last);

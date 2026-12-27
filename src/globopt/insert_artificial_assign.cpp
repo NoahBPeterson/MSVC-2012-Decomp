@@ -2,6 +2,8 @@
 // globdf.obj: GdfInsertArtificialAssign. The layouts are the field offsets read off the disassembly of c2.dll 17.00.61030.
 
 #include "accessors.h"
+#include "context.h"
+#include <stddef.h>
 CHECKED_READ(aux)
 CHECKED_READ(definition)
 CHECKED_READ(dst)
@@ -21,9 +23,6 @@ CHECKED_READ(value)
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
-
-// The compiler's thread block; the thread-local offsets are relative to it.
-__declspec(thread) unsigned char tls_0[0x13000];
 
 struct tagBV {
     void *field_0;                 // 0x00
@@ -218,9 +217,10 @@ static __forceinline void SetCurrentLine(tagFUNC *func, Tuple *next)
 {
     if (!next)
         return;
-    *(int *)&tls_0[0xdcbc] = Read_line(next);
+    // Through addresses counted from the structure's start: as plain members c2 orders the loads differently.
+    *(int *)((char *)&tlsContext + offsetof(CContext, line)) = Read_line(next);
     if (Read_line(next))
-        *(int *)&tls_0[0xdcb0] = Read_line(next) + func->field_48;
+        *(int *)((char *)&tlsContext + offsetof(CContext, sourceLine)) = Read_line(next) + func->field_48;
 }
 
 static __forceinline void EnterAssign(Tuple *assign)

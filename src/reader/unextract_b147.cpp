@@ -1,5 +1,6 @@
 // build: ltcg
 // Turns a bit-field access on top of the reader's stack back into the address it reads.
+#include "context.h"
 struct tagSYMBOL {
     char field_0[0x42];
     unsigned char : 1;
@@ -65,19 +66,7 @@ struct tagFUNC {
     char field_0[0x18];
     tagSYMTAB *symtab;
 };
-struct ReaderState {                                // names count from the start of the thread's block
-    char field_0[0xdca0 - 8];
-    TupleType pointerType;
-    char field_dca4[0xdcd0 - 0xdca4];
-    tagFUNC *function;
-    char field_dcd4[0x108c4 - 0xdcd4];
-    long size;
-};
-struct ThreadState {
-    char field_0[8];
-    ReaderState state;
-};
-__declspec(thread) ThreadState tls_0;
+
 extern TupleType g_103ea4cc, g_103ea4bc;
 __declspec(noreturn) void assert(const unsigned short *, int);
 Tuple *RdrTopStackDst(tagTUPSTACK *, int, TupleType);
@@ -85,9 +74,9 @@ tagSYMBOL *newnametab(tagSYMTAB *, unsigned int, long, unsigned short, tagMEMPOO
 void SymPromoteTmpvarInSymtab(tagSYM *, tagSYMTAB *);
 #define READER_C (const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\reader.c"
 
-static __forceinline ReaderState *State()
+static __forceinline CContext *State()
 {
-    ReaderState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -123,7 +112,7 @@ Tuple *RdrUnextract(tagTUPSTACK *stack, unsigned char *align, unsigned char *sym
     case 1: case 2: {
         if (t->kind == 1 && t->reg && t->sym->kind == 3 && DefinitionOf(t->sym)) {
             if (t->type.BaseType() == 6 || t->type.BaseType() == 7) {
-                Tuple *var = Tuple::MakeUserVar(newnametab(tls_0.state.function->symtab, 6, tls_0.state.size, 1, MEMPOOL_0, 4, 0, 0));
+                Tuple *var = Tuple::MakeUserVar(newnametab(tlsContext.tls_dcd0->symtab, 6, ((long &)tlsContext.tls_108c4), 1, MEMPOOL_0, 4, 0, 0));
                 stack->tail = Tuple::MakeMbUnary(0x525, t->type, var, t, Tuple::MakeIntConst(g_103ea4bc, t->type.Size()),
                                                  Tuple::InsertListAfter, stack->tail);
                 t = var;
@@ -143,7 +132,7 @@ Tuple *RdrUnextract(tagTUPSTACK *stack, unsigned char *align, unsigned char *sym
                 return RdrUnextract(stack, align, symbolAlign);
             }
         } else if (IsMemory(t) && t->sym->kind == 3 && !t->sym->definition)
-            SymPromoteTmpvarInSymtab(t->sym, State()->function->symtab);
+            SymPromoteTmpvarInSymtab(t->sym, State()->tls_dcd0->symtab);
         if (t->operandFlags & 0x40)
             t = Tuple::Copy(t, MEMPOOL_0);
         Tuple::ChangeToAddress(t);
@@ -152,7 +141,7 @@ Tuple *RdrUnextract(tagTUPSTACK *stack, unsigned char *align, unsigned char *sym
         if (t->sym->symbol)
             code = t->sym->symbol->alignCode + 1;
         *symbolAlign = code;
-        t->type = tls_0.state.pointerType;
+        t->type = ((TupleType &)tlsContext.pointerType);
         break;
     }
     case 6: {
@@ -165,7 +154,7 @@ Tuple *RdrUnextract(tagTUPSTACK *stack, unsigned char *align, unsigned char *sym
             address->operandFlags &= ~0x80;
         } else {
             int offset = t->offset;
-            address = Tuple::MakeIntConst(State()->pointerType, offset);
+            address = Tuple::MakeIntConst(((TupleType &)State()->pointerType), offset);
             *align = t->align;
             Tuple::Free(t);
         }

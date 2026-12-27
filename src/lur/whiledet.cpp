@@ -1,7 +1,7 @@
 // The tuple counts set the unroll factor and give the caller its loop statistics.
 #include "lur.h"
+#include "context.h"
 
-extern __declspec(thread) int tls_1073c;
 int __fastcall LurCountTuples(tagLOOP *, int *, int *, int *, int *, int *, int *,
                              int *, int *, int *, int *, int *, int *);
 
@@ -27,7 +27,7 @@ int __fastcall LurDetermineWhileUnrollAmount(tagLOOP *loop, __int64 limit, int *
         return 0;
 
     int factor = 2;
-    if (tls_1073c == factor) {
+    if (tlsContext.profileMode == factor) {
         if (limit > 64) {
             if (c6 > 0) {
                 if (limit > 1000)

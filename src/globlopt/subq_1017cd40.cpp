@@ -1,4 +1,5 @@
 // Making the references to parts of an induction variable refer to the whole variable (globlopt.obj).
+#include "context.h"
 enum TyBaseType { TY_BASE_2 = 2 };
 enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
@@ -79,16 +80,14 @@ struct tagLOOP {
     tagBLOCK *head;                // 0x14
     tagBLOCK *tail;                // 0x18
 };
-struct LoptState { char field_0[0xdd84]; tagSBV *inductionVariable; };
-struct ThreadBlock { int field_0[2]; LoptState state; };
-extern __declspec(thread) ThreadBlock tls_0;
+
 
 void __fastcall GoptRehashLexicalHelper(Tuple *t, unsigned char, unsigned char, unsigned char, unsigned char);
 tagSYM *__fastcall SymMakeEquiv(tagSYM *sym, TupleType type, unsigned long size, long a);
 
-static __forceinline LoptState *CurrentState()
+static __forceinline CContext *CurrentState()
 {
-    LoptState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -120,7 +119,7 @@ __forceinline unsigned char LoptCanonInductionVariableRef(Tuple *o, Tuple *instr
     tagSYM *s = o->sym;
     for (tagSYM *m = s->base; m; m = m->equivNext) {
         if (m->offset <= s->offset && m->size + m->offset >= s->size + s->offset &&
-            SbvTestBitInl(CurrentState()->inductionVariable, m->key) && s != m) {
+            SbvTestBitInl((tagSBV *)CurrentState()->tls_dd8c, m->key) && s != m) {
             Tuple *c = Tuple::Copy(o, MEMPOOL_DEFAULT);
             TupleType mty = m->ty;
             Tuple::ChangeLeafType(c, mty);

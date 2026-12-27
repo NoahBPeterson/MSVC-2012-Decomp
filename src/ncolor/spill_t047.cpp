@@ -1,6 +1,7 @@
 // The spill list.
 #include "fleet/ncolor_internal_s003.h"
 #include "pool.h"
+#include "context.h"
 
 struct tagSYM {
     unsigned bits;
@@ -11,7 +12,6 @@ struct tagSYM {
 extern const TupleType g_103fa31c;
 extern const TupleType g_103fa318;
 extern const TupleType g_103fa314;
-extern __declspec(thread) void *tls_f660;
 
 struct SpillNode {
     SpillNode *next;                                // 0x0
@@ -37,6 +37,6 @@ void NColAddToPhysregSpillList(tagSYM *sym, unsigned reg, unsigned position)
     node->sym = s;
     node->reg = reg;
     node->position = position;
-    node->next = (SpillNode *)tls_f660;
-    tls_f660 = node;
+    node->next = (SpillNode *)((void *&)tlsContext.tls_f660);
+    ((void *&)tlsContext.tls_f660) = node;
 }

@@ -1,4 +1,5 @@
 #include "tuple.h"
+#include "context.h"
 
 // The reference list and spill chain both run from later positions to earlier ones.
 struct tagSYM {
@@ -35,8 +36,6 @@ struct tagLSRAINTERVAL {
     Spill *spills;
 };
 
-extern __declspec(thread) Tuple **tls_ed3c;
-extern __declspec(thread) tagSYM *tls_113f4;
 tagSYM *SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);
 void NColMdInsertCandStore(Tuple *, tagSYM *, tagSYM *);
 void NColMdInsertCandLoad(Tuple *, tagSYM *, tagSYM *);
@@ -55,8 +54,8 @@ void LsraInsertReloads(tagLSRAINTERVAL *iv)
             regId = spill->regId;
             spill = spill->next;
         }
-        Tuple *instruction = tls_ed3c[pos];
-        tagSYM *reg = SymMakeEquiv(&tls_113f4[regId], sym->type, sym->size, 0);
+        Tuple *instruction = tlsContext.tls_ed3c[pos];
+        tagSYM *reg = SymMakeEquiv(&tlsContext.registers[regId], sym->type, sym->size, 0);
         NColMdInsertCandLoad(instruction, sym, reg);
     }
 }
@@ -75,8 +74,8 @@ void LsraInsertStores(tagLSRAINTERVAL *iv)
             regId = spill->regId;
             spill = spill->next;
         }
-        Tuple *instruction = tls_ed3c[pos];
-        tagSYM *reg = SymMakeEquiv(&tls_113f4[regId], sym->type, sym->size, 0);
+        Tuple *instruction = tlsContext.tls_ed3c[pos];
+        tagSYM *reg = SymMakeEquiv(&tlsContext.registers[regId], sym->type, sym->size, 0);
         NColMdInsertCandStore(instruction, sym, reg);
     }
 }
@@ -90,7 +89,7 @@ static __forceinline void ColorOperands(Tuple *op, tagLSRAINTERVAL *iv, unsigned
 {
     for (; op; op = op->next)
         if (op->kind == KIND_REG && op->sym->symbol == iv->symbol)
-            op->reg = SymMakeEquiv(&tls_113f4[regId], op->type,
+            op->reg = SymMakeEquiv(&tlsContext.registers[regId], op->type,
                                    op->get_tupleTypeSize(), op->sym->offset);
 }
 
@@ -105,7 +104,7 @@ void LsraColorInterval(tagLSRAINTERVAL *iv)
             regId = spill->regId;
             spill = spill->next;
         }
-        Tuple *instruction = tls_ed3c[pos];
+        Tuple *instruction = tlsContext.tls_ed3c[pos];
         if (iv->refs[i].kind != 2)
             ColorOperands(instruction->src, iv, regId);
         else

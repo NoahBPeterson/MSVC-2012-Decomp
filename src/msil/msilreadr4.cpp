@@ -1,5 +1,6 @@
 // build: ltcg /Ob1 /GS
 // Reads a four-byte float operand into a float constant tuple.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -43,9 +44,7 @@ struct s_realt {
 };
 #pragma pack(pop)
 struct tagCILMETASCOPE;
-struct MsilState { char field_0[0x129a8]; int noConsts; };
-struct MsilTls { int field_0[2]; MsilState state; };
-__declspec(thread) MsilTls tls_0;
+
 extern TupleType g_103fa194;
 extern "C" {
 __declspec(noinline) int __cdecl _FMr4_rt(const float *src, s_realt *out)
@@ -64,7 +63,7 @@ __declspec(noinline) int __cdecl _FMr8_rt(const double *src, s_realt *out)
 // @ 0x10200360 exact
 Tuple *MSILReadR4(tagCILMETASCOPE *scope, unsigned char **pp, unsigned *counter)
 {
-    MsilState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     Tuple *t = 0;
     if (!state->noConsts) {
         float value = *(float *)*pp;

@@ -1,6 +1,7 @@
 // build: ltcg
 // Moves the final values of induction variables behind the loop: x = init + count * step.
 #include "accessors.h"
+#include "context.h"
 struct tagLOOP;
 struct tagFUNC;
 struct tagBV;
@@ -72,29 +73,10 @@ struct tagLOOP {
     Tuple *branch;                // 0x2c
 };
 
-// The compiler's thread state, as far as this file uses it.
-struct ThreadState {
-    char field_f0[0xdd88 - 0xf0];
-    unsigned long loopCountKey;   // 0xdd88
-    tagBV *inductionVars;         // 0xdd8c
-    char field_dd90[0xddc0 - 0xdd90];
-    tagGOPTLIST *field_ddc0;
-    tagGOPTLIST *field_ddc4;
-    tagGOPTLIST *field_ddc8;
-    tagGOPTLIST *field_ddcc;
-    Tuple *field_ddd0;
-    Tuple *field_ddd4;
-    char field_ddd8[0xddfc - 0xddd8];
-    Tuple *field_ddfc;
-    char field_de00[0xde54 - 0xde00];
-    Tuple *landingPadEnd;         // 0xde54
-};
-extern __declspec(thread) ThreadState tls_f0;
-
 // By pointer: a load through another pointer then stays behind the stores to the state, as in the original.
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_f0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -136,14 +118,14 @@ void LoptHoistFinalValues(tagLOOP *loop, tagFUNC *func)
     if (loop->count == 0)
         return;
     unsigned char changed = 0;
-    State()->field_ddc0 = 0;
-    State()->field_ddc4 = 0;
-    State()->field_ddc8 = 0;
-    State()->field_ddcc = 0;
-    State()->field_ddd0 = (Tuple *)-1;
-    State()->field_ddd4 = (Tuple *)-1;
-    State()->landingPadEnd = loop->landingPad->last;
-    for (unsigned long key = SbvNextEx(State()->inductionVars, &pos); key != -1; key = SbvNextEx(0, &pos)) {
+    State()->tls_ddc0 = 0;
+    State()->tls_ddc4 = 0;
+    State()->tls_ddc8 = 0;
+    State()->tls_ddcc = 0;
+    ((Tuple *&)State()->tls_ddd0) = (Tuple *)-1;
+    State()->tls_ddd4 = (Tuple *)-1;
+    State()->initializerPlace = loop->landingPad->last;
+    for (unsigned long key = SbvNextEx(State()->tls_dd8c, &pos); key != -1; key = SbvNextEx(0, &pos)) {
         tagSYM *sym = SymKeyToSym(key);
         if (!sym->uses || sym->uses->next)
             continue;
@@ -155,15 +137,15 @@ void LoptHoistFinalValues(tagLOOP *loop, tagFUNC *func)
             if (def->opcode != 0x52c || use->opcode != 0x510)
                 continue;
             Tuple *final = use->dst;
-            if (!LoptIsLoopLiveOut(final) || !GoptInstrDominates(use, loop->branch) || State()->loopCountKey == key)
+            if (!LoptIsLoopLiveOut(final) || !GoptInstrDominates(use, loop->branch) || ((unsigned long &)State()->tls_dd88) == key)
                 continue;
             Tuple *step = def->src->next;
             TupleType type = use->type;
             LoptChangeLeafType(step, type);
             Tuple *t = Tuple::MakeTmpBinary(0x52e, type, LoptConvertLoopCount(loop, type, func), step,
-                                            Tuple::InsertBefore, State()->landingPadEnd);
-            t = Tuple::MakeTmpBinary(def->opcode, type, final, t->dst, Tuple::InsertBefore, State()->landingPadEnd);
-            Tuple::MakeUnary(use->opcode, type, final, t->dst, Tuple::InsertBefore, State()->landingPadEnd);
+                                            Tuple::InsertBefore, State()->initializerPlace);
+            t = Tuple::MakeTmpBinary(def->opcode, type, final, t->dst, Tuple::InsertBefore, State()->initializerPlace);
+            Tuple::MakeUnary(use->opcode, type, final, t->dst, Tuple::InsertBefore, State()->initializerPlace);
             changed = 1;
             sym->uses = GoptListRemove(sym->uses, use);
             Tuple *src = use->src;
@@ -176,7 +158,7 @@ void LoptHoistFinalValues(tagLOOP *loop, tagFUNC *func)
                 Tuple::ChangeSDSUtoSDMU(Read_def(src->sym));
             GoptRemove(use);
             def->duKind = 0;
-            Tuple::MoveBefore(State()->landingPadEnd, def);
+            Tuple::MoveBefore(State()->initializerPlace, def);
         } else if (sym->defs) {
             tagGOPTLIST *second = sym->defs->next;
             if (!second || second->next || !GoptIsOnList(sym->defs, loop->branch))
@@ -196,11 +178,11 @@ void LoptHoistFinalValues(tagLOOP *loop, tagFUNC *func)
             TupleType type = copy->type;
             LoptChangeLeafType(step, type);
             Tuple *t = Tuple::MakeTmpBinary(0x52e, type, LoptConvertLoopCount(loop, type, func), step,
-                                            Tuple::InsertBefore, State()->landingPadEnd);
-            t = Tuple::MakeTmpBinary(sum->opcode, type, value, t->dst, Tuple::InsertBefore, State()->landingPadEnd);
-            t = Tuple::MakeUnary(copy->opcode, type, value, t->dst, Tuple::InsertBefore, State()->landingPadEnd);
+                                            Tuple::InsertBefore, State()->initializerPlace);
+            t = Tuple::MakeTmpBinary(sum->opcode, type, value, t->dst, Tuple::InsertBefore, State()->initializerPlace);
+            t = Tuple::MakeUnary(copy->opcode, type, value, t->dst, Tuple::InsertBefore, State()->initializerPlace);
             changed = 1;
-            State()->field_ddfc = t;
+            State()->finalCtl = t;
         }
     }
     if (changed)

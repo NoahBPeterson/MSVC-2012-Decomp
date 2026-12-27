@@ -1,8 +1,6 @@
 // Pick the unroll amount for a reduction loop (lur.obj).
 #include "lur.h"
-
-extern __declspec(thread) int tls_index;
-extern __declspec(thread) int tls_1073c;
+#include "context.h"
 
 struct ReductionLur {
     int field_0;                                     // 0x0
@@ -53,5 +51,5 @@ int __fastcall LurDetermineReductionUnrollAmount(tagLOOP *loop, __int64 a, __int
     }
 
     lur->field_0 = 0x1b;
-    return tls_1073c == 2 && a < 2 ? 0 : 2;
+    return tlsContext.profileMode == 2 && a < 2 ? 0 : 2;
 }

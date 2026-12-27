@@ -1,4 +1,5 @@
 // The numbering pass's work on one push of an exception state (ehexcept.obj).
+#include "context.h"
 struct tagBLOCK;
 class Tuple;
 struct tagSYM {
@@ -64,11 +65,6 @@ public:
     static Tuple *MakeMbUnary(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Insert, Tuple *);
     static Tuple *MakeIntConst(TupleType, __int64);
 };
-struct EhState {
-    char field_0[0xdb38];
-    _eh_info *current;          // the top of the stack of states
-};
-extern __declspec(thread) EhState tls_8;
 extern TupleType g_103fa54c;    // the type of an int
 
 void ehstate_push(_eh_info *);
@@ -87,9 +83,9 @@ static __forceinline int IsSymbolLeaf(Tuple *leaf)
 }
 static __forceinline _eh_info *CurrentInfo()
 {
-    EhState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->current;
+    return state->ehState;
 }
 static __forceinline _eh_info *InfoOf(Tuple *t) { __assume(t != 0); return t->push->info; }
 static __forceinline Tuple *SrcOf(Tuple *t) { __assume(t != 0); return t->src; }

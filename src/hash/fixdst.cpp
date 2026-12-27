@@ -1,5 +1,6 @@
 // build: ltcg
 #include "valuehash.h"
+#include "context.h"
 
 static __forceinline unsigned short LineOf(Tuple *t)
 {
@@ -8,9 +9,9 @@ static __forceinline unsigned short LineOf(Tuple *t)
 }
 static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 {
-    tls_0.state.tupleLine = LineOf(t);
+    tlsContext.line = LineOf(t);
     if (LineOf(t))
-        tls_0.state.line = LineOf(t) + func->firstLine;
+        tlsContext.sourceLine = LineOf(t) + func->firstLine;
 }
 void HshMarkAsConvertedFromSDSU(Tuple *t);
 // @ 0x101a0020 forced 0,1,2,3,4,8,10,5,6,7,9

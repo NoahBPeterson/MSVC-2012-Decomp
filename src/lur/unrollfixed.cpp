@@ -6,6 +6,7 @@
 // they do not read (the original pushes whatever is in ecx there), which registers they leave alone, and that
 // LurPeelBody only stores through its third parameter.
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(prev)
 CHECKED_READ(last)
@@ -104,19 +105,6 @@ struct LabelSymbol {
 };
 #pragma pack(pop)
 
-struct ThreadState {
-    char field_0[0xefa8];
-    int renameIvs;                                   // 0xefa8: every copy gets induction variables of its own
-    int field_efac;
-    int field_efb0;                                  // 0xefb0
-    char field_efb4[0xf058 - 0xefb4];
-    int renamedCount;                                // 0xf058
-    int renamed[0x20];                               // 0xf05c
-    char field_f0dc[0x1073c - 0xf0dc];
-    int profileMode;                                 // 0x1073c
-};
-__declspec(thread) ThreadState tls_0;                 // the thread's block
-
 Tuple *__fastcall LurDeriveExitLabel(tagLOOP *loop);
 void __fastcall PogoLurUnrollFixed(tagLOOP *loop, int count, Tuple *unused);
 void __fastcall LurRemoveIvStride(tagLOOP *loop);
@@ -160,8 +148,8 @@ __declspec(noinline) int LurCanRenameSecondaryIV(tagSEC *sec)
 // As in renaming.cpp.
 __declspec(noinline) void LurRenameResetReductionRenaming()
 {
-    tls_0.renamedCount = 0;
-    int *dst = tls_0.renamed;
+    tlsContext.renamedCount = 0;
+    int *dst = tlsContext.tls_f05c;
     for (int i = 0; i < 0x20; ++i)
         dst[i] = 0;
 }
@@ -238,9 +226,9 @@ static __forceinline Tuple *advanceIv(Tuple *iv, int count, __int64 stride, Tupl
 void __fastcall LurUnrollDoFixedAmount(tagLOOP *loop, int amount, int reductions)
 {
     Tuple *exitLabel = LurDeriveExitLabel(loop);
-    if (tls_0.profileMode == 2)
+    if (tlsContext.profileMode == 2)
         PogoLurUnrollFixed(loop, amount, 0);
-    if (tls_0.renameIvs)
+    if (tlsContext.renameIvs)
         LurRemoveIvStride(loop);
 
     // The loop's last two tuples (its test and branch) are taken off the end and put back after the copies.
@@ -257,9 +245,9 @@ void __fastcall LurUnrollDoFixedAmount(tagLOOP *loop, int amount, int reductions
         LoptScratchClear();
         Tuple *copyEnd;
         Tuple *copy = LurPeelBody(loop, originalEnd, &copyEnd, originalEnd, i);
-        if (tls_0.renameIvs) {
+        if (tlsContext.renameIvs) {
             LurTieDupToOriginal(Tuple::FindNextInstr(copy), Tuple::FindNextInstr(loop->header->first));
-            if (tls_0.field_efb0) {
+            if (tlsContext.tls_efb0) {
                 Tuple *iv = loop->lur->iv;
                 if (LurMultipleExits(loop)) {
                     for (Tuple *t = copy; t; t = t->next)
@@ -280,7 +268,7 @@ void __fastcall LurUnrollDoFixedAmount(tagLOOP *loop, int amount, int reductions
         tail->next = end;
     }
 
-    if (tls_0.renameIvs) {
+    if (tlsContext.renameIvs) {
         tagLUR *info = loop->lur;
         Tuple *iv = info->iv;
         tail = advanceIv(iv, amount, info->stride->value, tail);
@@ -296,7 +284,7 @@ void __fastcall LurUnrollDoFixedAmount(tagLOOP *loop, int amount, int reductions
         LurFinalReductionCode(loop, branch);
         LurInitialReductionCode(loop);
     }
-    if (tls_0.renameIvs && LurMultipleExits(loop))
+    if (tlsContext.renameIvs && LurMultipleExits(loop))
         Tuple::MakeBranch(OP_JUMP, 0, exitLabel, 0, 0, Tuple::InsertAfter, branch);
 
     // Give the original body its final-value code on the early exits, as if it were the whole list.
@@ -308,6 +296,6 @@ void __fastcall LurUnrollDoFixedAmount(tagLOOP *loop, int amount, int reductions
             LurGenFinalValueCode(loop, t, exitLabel, loop->lur->iv, 0);
     originalEnd->next = saved;
 
-    if (tls_0.profileMode == 2)
+    if (tlsContext.profileMode == 2)
         PogoLurUnrollFixed(loop, 0, 0);
 }

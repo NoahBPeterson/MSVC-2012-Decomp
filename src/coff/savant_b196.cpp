@@ -1,4 +1,5 @@
 // Functions of batch 196: coff.obj, ehexcept.obj and coffemit.obj.
+#include "context.h"
 extern "C" __declspec(dllimport) void *__cdecl memcpy(void *, const void *, unsigned);
 extern "C" unsigned __cdecl strlen(const char *);
 extern "C" void *__cdecl memset(void *, int, unsigned);
@@ -109,13 +110,6 @@ struct _eh_list {
     _eh_info *info;         // 0x0c
 };
 
-// The compiler state at thread-block offset 8: the active EH state stack.
-struct EhTls {
-    char field_0[0xdb38];
-    _eh_info *ehStack;      // 0xdb38 of the state = 0xdb40 of the block
-};
-extern __declspec(thread) EhTls tls_8;
-
 // The state an entry stands for.
 static __forceinline _eh_info *StateOf(_eh_info *info)
 {
@@ -140,9 +134,9 @@ static __forceinline void Unlink(_eh_list *&list, _eh_list *item)
 
 static __forceinline _eh_info *EhStack()
 {
-    EhTls *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->ehStack;
+    return state->ehState;
 }
 
 // Drops the entries of a destructor list that are not on the active EH state
@@ -312,8 +306,6 @@ public:
         return index;
     }
 };
-
-
 
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;

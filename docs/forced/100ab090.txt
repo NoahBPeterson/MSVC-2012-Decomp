@@ -10,9 +10,9 @@ counts ?OptCleanupRoot@@YIPAVTuple@@PAV1@0H@Z entry=1000 fill vflags@1=2 v@1=6:8
 counts ?OptFixup@@YIPAVTuple@@PAV1@0@Z entry=1000 fill v@1=1:800,4:50
 counts ?SymFree@@YIXPAUtagSYM@@@Z entry=1000 fill vflags@1=2 v@1=2:1000
 prio ?OptPureExpr@@YIPAVTuple@@PAV1@H@Z _count$1 last
-prio ?OptPureExpr@@YIPAVTuple@@PAV1@H@Z t3383 first
+prio ?OptPureExpr@@YIPAVTuple@@PAV1@H@Z t3415 first
 spill ?OptPureExpr@@YIPAVTuple@@PAV1@H@Z _negate$1
-reg ?OptPureExpr@@YIPAVTuple@@PAV1@H@Z t3383 ebx
+reg ?OptPureExpr@@YIPAVTuple@@PAV1@H@Z t3415 ebx
 reg ?OptPureExpr@@YIPAVTuple@@PAV1@H@Z _tree$1#1 ecx
 counts ?AppendSrc@@YIXPAVTuple@@0@Z entry=1000 fill bi@41.0=0:0:0
 prio ?OptPureExpr@@YIPAVTuple@@PAV1@H@Z _symbol$1 last
@@ -24,7 +24,7 @@ counts ?FactUnary@@YIPAVTuple@@PAV1@0K@Z entry=1000 fill @5=0 @6=1
 counts ??$OptRootTree@$01@@YIPAVTuple@@PAV0@0@Z entry=1000 fill @93=9 @94=1
 reg ?OptPureExpr@@YIPAVTuple@@PAV1@H@Z s3916 eax
 reg ?OptPureExpr@@YIPAVTuple@@PAV1@H@Z _tree$2#1 esi
-prio ?OptPureExpr@@YIPAVTuple@@PAV1@H@Z t3416 first
+prio ?OptPureExpr@@YIPAVTuple@@PAV1@H@Z t3448 first
 counts ?LastRealOperand@@YIPAVTuple@@PAV1@@Z entry=1000 fill @1=1 @2=99
 counts ?FindPlace@@YIPAVTuple@@PAV1@00@Z entry=1000 fill @5=999 @6=1
 counts ?IsAuxiliary@@YI_NPAVTuple@@@Z entry=1000 fill @5=99 @6=1

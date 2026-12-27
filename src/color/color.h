@@ -1,5 +1,6 @@
 // The old (2005/2008) register allocator, kept in this DLL but unused by the 2012 back end.
 // The offsets here are read off the code of 17.00.61030.
+#include "context.h"
 #pragma once
 
 struct tagBV;
@@ -176,13 +177,3 @@ void __fastcall InsertAdditionalSplits(tagFUNC *func, tagBV *a, tagBV *b);
 
 extern const int RegClass[];
 
-// Thread-local state of the old allocator.
-extern __declspec(thread) tagDEFLIST *tls_ca0c;
-extern __declspec(thread) tagCOBLOCKLIST *tls_ca08;
-extern __declspec(thread) tagGLOBLIST *tls_ca10;
-extern __declspec(thread) tagCOMPONENT *tls_ca14;
-extern __declspec(thread) int tls_ca18;
-extern __declspec(thread) tagBV *tls_ca1c;
-extern __declspec(thread) tagSYM *tls_ca20[0x400];
-extern __declspec(thread) tagSYM *tls_da20;
-extern __declspec(thread) tagBV *tls_115e0[16];

@@ -1,4 +1,5 @@
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYM {
     char field_0[8];
@@ -10,12 +11,10 @@ struct tagSYM {
     char field_24[0x64 - 0x24];
 };
 
-struct FunctionState {
+struct tagMOD {
     char field_0[0x398];
     unsigned flags;
 };
-extern __declspec(thread) FunctionState *tls_850;
-extern __declspec(thread) unsigned tls_1073c;
 int PpSsaCanRewrite(Tuple *instr, Tuple *source, Tuple *destination);
 
 static __forceinline bool IsRegister(Tuple *t)
@@ -26,7 +25,7 @@ static __forceinline bool IsRegister(Tuple *t)
 // @ 0x100793c0 forced 0,1,2,3,4,29,30,5,6,8,9,11,12,13,14,15,21,22,23,24,25,26,27,28,7~,16,17,18,19,20~/10; frame align pad
 int PpSsaTryRewriteLea(Tuple *t, Tuple **out)
 {
-    if (tls_1073c == 1)
+    if (((unsigned &)tlsContext.profileMode) == 1)
         return 0;
     Tuple *dst = t->dst;
     if (!IsRegister(dst))
@@ -39,7 +38,7 @@ int PpSsaTryRewriteLea(Tuple *t, Tuple **out)
     if ((index && src->field_38) || src->indirectSym)
         return 0;
     Tuple *base = src->src;
-    if ((tls_850->flags & 0x78000000) && !base)
+    if ((tlsContext.module->flags & 0x78000000) && !base)
         return 0;
     if (!IsRegister(base))
         return 0;

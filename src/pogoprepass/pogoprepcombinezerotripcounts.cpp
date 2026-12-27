@@ -1,5 +1,6 @@
 // build: ltcg
 // Adds the counts of the loop copies that guard against zero trips to those of the loops, for branches and calls.
+#include "context.h"
 struct tagPOGOBRANCHINFO { int field_0[5]; int isZeroTrip; };
 struct tagPROBEINFO {
     int field_0[2];
@@ -32,15 +33,10 @@ struct tagBLOCK {
 struct tagFLOWGRAPH { tagBLOCK *first; };
 enum POGOARCTYPES { ArcFirst, ArcSecond };
 enum POGOCALLPROBETYPES { CallBefore, CallAfter };
-struct PogoState {
+struct tagPOGOCALLSITE {
     int field_0[8];
     unsigned *probeFlags;           // 0x20
 };
-struct ThreadState {
-    char field_0[0x107c0];
-    PogoState *pogo;
-};
-__declspec(thread) ThreadState tls_0;
 tagPOGOBRANCHINFO *PogoLookupBranchInfo(tagPROBEINFO *);
 int PogoGetProfileCount(unsigned, __int64 *);
 void PogoSetBranchInfoCount(tagPROBEINFO *, POGOARCTYPES, __int64);
@@ -49,7 +45,7 @@ void PogoSetCallInfoCount(tagPROBEINFO *, POGOCALLPROBETYPES, __int64);
 // The link knows that PogoIsCallProbe leaves ecx alone, so here is its body (0x10204b40).
 __declspec(noinline) int PogoIsCallProbe(unsigned index)
 {
-    return (tls_0.pogo->probeFlags[index] >> 29) & 1;
+    return (tlsContext.callsite->probeFlags[index] >> 29) & 1;
 }
 // @ 0x10218450 exact
 int PogoPrepCombineZeroTripCounts(tagFLOWGRAPH *graph)

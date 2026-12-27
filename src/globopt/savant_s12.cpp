@@ -6,6 +6,7 @@
 // functions of this file touch.
 
 #include "accessors.h"
+#include "context.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -138,15 +139,6 @@ struct tagLOOP {
     union { tagBLOCK *lastBlock; tagBLOCK **endBlock; }; // 0x18
 };
 
-// The thread block, seen from offset 8 (the `add eax, 8` in the original).
-struct LoptTls {
-    char pad_0[0xdd84];                 // 0x00..0xdd83
-    tagBV *bv_dd84;                     // 0xdd84 (tls 0xdd8c)
-    char pad_dd88[0xdde0 - 0xdd88];     // 0xdd88..0xdddf
-    Tuple *calcList;                    // 0xdde0 (tls 0xdde8)
-};
-extern __declspec(thread) LoptTls tls_8;
-
 extern const unsigned __int64 BIT_masks[];  // ?BIT_masks@@3QB_KB
 
 void __fastcall LoptCalcClear();
@@ -202,7 +194,7 @@ static __forceinline unsigned char KindOf(Tuple *t)
 Tuple *__fastcall LoptCalcBinary(Tuple *a, Tuple *b, unsigned long op)
 {
     LoptCalcClear();
-    LoptTls *tls = &tls_8;
+    CContext *tls = &tlsContext;
     __assume(tls != 0);
     Tuple *calc = tls->calcList;
     Tuple *ca = Tuple::Copy(a, MP_HEAP);

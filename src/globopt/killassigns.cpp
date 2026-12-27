@@ -1,10 +1,8 @@
 // Kill assignments whose live ranges overlap the given symbol, in its scope tree.
+#include "context.h"
 struct tagBV;
 void __fastcall SbvMinus(tagBV *dst, tagBV *src);
 void __fastcall SbvOr(tagBV *dst, tagBV *src);
-
-extern __declspec(thread) tagBV *tls_de08;
-extern __declspec(thread) tagBV *tls_de0c;
 
 struct tagSYM {
     char pad_0[0xc];
@@ -22,9 +20,9 @@ void __fastcall GoptKillAssigns(tagSYM *sym, tagSYM *arg)
 {
     tagBV *bv = sym->field_4c;
     if (bv) {
-        SbvMinus(tls_de08, bv);
-        if (tls_de0c)
-            SbvOr(tls_de0c, bv);
+        SbvMinus(tlsContext.available, bv);
+        if (tlsContext.killed)
+            SbvOr(tlsContext.killed, bv);
     }
     tagSYM *child = sym->field_c;
     if (child == arg)

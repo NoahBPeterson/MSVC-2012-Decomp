@@ -1,6 +1,7 @@
 // Adjacent-copy recognition and assignment of disjoint duplicate-spill groups.
 #include "tuple.h"
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(kind)
 
@@ -97,11 +98,6 @@ struct PairState {
     tagNCOLDDSSYM end;                              // the list's end mark
     tagNCOLDDSSYM *groups;                          // 0x10
 };
-struct ThreadBlock {
-    char pad_0[0xf6bc];
-    PairState state;
-};
-__declspec(thread) ThreadBlock tls_0;
 int NColDdsMatchPatternX(Tuple *, Tuple *);
 int NColDdsMatchPatternY(Tuple *);
 void NColDdsDeleteCand(tagSYM *);
@@ -163,10 +159,10 @@ static __forceinline bool considerPair(Tuple *prev, Tuple *t)
 }
 
 // Through this checked pointer the end mark's address is worked out at each loop test, as in the original; written as
-// &tls_0.state.end it is worked out once.
-static __forceinline ThreadBlock *Tls()
+// &(*(PairState *)tlsContext.tls_f6bc).end it is worked out once.
+static __forceinline CContext *Tls()
 {
-    ThreadBlock *tls = &tls_0;
+    CContext *tls = &tlsContext;
     __assume(tls != 0);
     return tls;
 }
@@ -195,9 +191,9 @@ void NColDdsDetermineCandidatePairs(tagFUNC *func)
     }
 
     // Use one bit per independent group. A symbol cannot belong to two.
-    tagNCOLDDSSYM *g = tls_0.state.groups;
+    tagNCOLDDSSYM *g = (*(PairState *)tlsContext.tls_f6bc).groups;
     unsigned bit = 1;
-    if (g != &Tls()->state.end) {
+    if (g != &(*(PairState *)Tls()->tls_f6bc).end) {
         do {
             if (!bit)                               // all bits are taken
                 break;
@@ -220,7 +216,7 @@ void NColDdsDetermineCandidatePairs(tagFUNC *func)
                 b->bits |= bit;
             if (c)
                 c->bits |= bit;
-        } while (g = g->next, bit <<= 1, g != &Tls()->state.end);
+        } while (g = g->next, bit <<= 1, g != &(*(PairState *)Tls()->tls_f6bc).end);
     }
     if (!bit)
         NColDdsDeleteListTail(g);

@@ -1,5 +1,6 @@
 // build: ltcg /GS
 // const_cvt from reader.obj: a constant operand converted to another type at compile time.
+#include "context.h"
 extern "C" {
 extern int ___security_cookie;
 void __cdecl __security_check_cookie(void *);
@@ -47,11 +48,6 @@ public:
 };
 #pragma pack(pop)
 
-struct ThreadState {
-    char field_a0[0xdd30 - 0xa0];
-    int FromInlining;
-};
-extern __declspec(thread) ThreadState tls_a0;
 enum FPMOperation {};
 unsigned char __fastcall FPMOperationIsAllowed(FPMOperation operation);
 void __cdecl warning(unsigned level, int number, ...);
@@ -149,7 +145,7 @@ Tuple *__fastcall const_cvt(Tuple *leaf, TupleType type, Tuple *instr)
             return 0;
         if (TupleType::EquivType(type, g_103ea4dc)) {
             float &value = *(float *)&real.value;
-            if (_FMrt_r4(&leaf->real, &value) && !tls_a0.FromInlining)
+            if (_FMrt_r4(&leaf->real, &value) && !tlsContext.compilingInlinee)
                 warning(2, 0x2f4);
             leaf->real.value = value;
             leaf->real.precision = 4;

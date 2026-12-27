@@ -8,6 +8,7 @@
 // With copy propagation allowed, the successor's compare is rebuilt on fresh operands and folded when
 // propagation turns both sides into constants.
 #include "accessors.h"
+#include "context.h"
 CHECKED_READ(kind)
 CHECKED_READ(next)
 #pragma pack(push, 1)
@@ -140,20 +141,6 @@ struct tagFUNC {
     unsigned flags;
 };
 
-// The global optimiser's thread state: what this pass reads of it.
-struct GoptThreadState {
-    char field_0[0xdc50];
-    unsigned long maxSuccessors;                    // +0xdc50: the most successors looked at
-    char field_dc54[0xdd08 - 0xdc54];
-    int field_dd08;                                 // +0xdd08
-    char field_dd0c[0xde70 - 0xdd0c];
-    tagGOPTLIST *freeNodes;                         // +0xde70: list nodes to use again
-    int field_de74;
-    tagGOPTLIST *deadBlocks;                        // +0xde78: blocks whose arcs the redirection left to delete
-    char field_de7c[0x1073c - 0xde7c];
-    int foldMode;                                   // +0x1073c: 1: no folding; 2: only branches the profile saw live
-};
-__declspec(thread) GoptThreadState tls_0;
 extern TupleType g_103f3870;
 extern const unsigned char TupCCInverse[];
 extern const unsigned char TupCCReverse[];
@@ -293,7 +280,7 @@ static __forceinline void FindLastInstrOrLabel(Tuple *&t)
 // @ 0x101119f0 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,21,22,23,24,25,26,30,27,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,17,18,19,20,28,29,80,81,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,153,78,79,84,85,86,87,88,89,90,82,83,93,94,112,113,95,96,118,119,120,121,122,91,92,124,101,102,103,104,105,106,107,98,99,100,114,115,108,109,110,111,137,138,97,116,117,161,162,125,126,127,155,156,139,140,128,129,130,131,132,141,163,164,123,133,134,135,136,157,158,159,160,150,151,152~,146,147,148,149,142,143,144,145,154/165,166,167,168,169,170,171,172,173,174,175,176,177,178,179,180; counts entry=115131000 fill L4#1=114975000/156000 L2#1=115128697/2303 L14#1=79237398/2153902 L16#1=33991453/45245945 L18#1=594/29692369 L18#2=594/29691775 L18#3=594/29691181 L19#1=29691181/0 L22#1=594/29690587 L22#2=594/29689993 L22#3=594/29689399 L22#4=594/29688805 L38#1=33713396/24001 L40#2=54726437/28471708 @127=10447764 @128=73971324 L44#2=2086/104311695 L48#1=39691980/64619715 L48#2=33314306/31305409 @143=2347 @144=117335883 L57#2=98212187/79988638 L73#1=96141352/2070835 L80#1=87431100/9241271 L86#1=21864275/65566825 L86#2=3676710/61890115 L86#3=307976/61582139 L90#1=1243/62144883 L90#2=5768433/56376450 @125=73969238 @126=30342457 L201#1=84052097/366991 L26#1=79177399/59999 L40#1=29692651/49484749 L58#1=60866159/19122479 @141=1217 @142=60864942 L66#1=8265883/10860160 L92#1=5415468/352965 L94#1=4893519/521949 L99#1=5066400/102 L101#1=1056878/4009535 L101#2=4009455/80 L103#1=3270569/1795764 L106#1=101/5066196 L106#2=101/5066095 L106#3=4844135/221960 L108#1=4462203/381932 L125#1=1020816/3675340 L125#2=3138436/536904 L153#1=4136256/22996 L153#4=1874661/2519545 L153#5=5999/2513546 L158#1=1747685/765861 L159#1=1650702/770861 L162#1=2062628/285948 L167#2=2135615/118978 L175#1=2513546/0 L177#1=2229592/283954 L81#1=8677315/563956 L103#2=1795728/36 L73#3=31/1540816 L73#4=1000/1539816 L76#1=1539785/31 L159#2=697874/72987 L158#2=511907/253954 L158#3=91983/161971 L131#1=216961/319943 L134#1=162971/156972 L153#2=257947/6 L153#3=3/3 L94#2=306970/214979 L94#3=172983/41996 L110#2=81984/299940 L110#3=233953/65987 @647=7 @648=366984 @645=366984 @646=8000 L181#1=235960/47994 L184#1=210962/24999 L184#2=24995/4 L134#2=3/156969 L134#3=84983/71986 L138#1=2/84984 L168#1=91983/26995 L170#1=93981/2 L170#2=1/1 L181#2=47990/4 L191#1=13997/58994 L191#2=50995/7999 L28#1=2/59997 L29#1=2/59995 L168#2=2000/24995 L99#2=51/51 L99#4=13/13 L181#3=1/3 L181#4=1/2 L181#5=1/1 L184#3=1/3 L184#4=1/2 L184#5=1/1 L162#2=99982/185966 L19#2=0/0 L32#1=1/1 L35#1=1/2 L175#2=0/0; prio t1672#1 64; prio _tmp$1#1 66; prio _dest$1#1 80; prio t1685#1 81; prio _copy$1#1 84; prio _newCmp$1#1 85; prio _use$1#1 87; prio _ub$1#1 89; prio _v$1#2 90; prio _cc$1#1 92; prio t1662#1 93; prio _taken$1#2 95; prio _cmp$1#1 98; prio t1683#1 101; reg t1677#1 edx; spill t1591#1; prio _s$1#1 32; reg t1598#1 eax; reg t1597#1 ecx; reg s2024#1 edx; reg _ua$1#1 esi; reg _label$1#1 edx; prio _special$1#1 94; cjoin @20 @8; cjoin @19 @16; cjoin @28 @17; corder @30 < @17 < @25 < @23 < @22 < @24 < @18 < @16; slot _dead$ -8; lines docs/forced/101119f0.txt
 void GoptConstantFoldCompareBlk(tagBLOCK *block, tagFUNC *func, int flag)
 {
-    if (tls_0.foldMode == 1)
+    if (tlsContext.profileMode == 1)
         return;
     int special = (func->flags & 0x4000800) ? 1 : 0;
     int propagated = 0;
@@ -310,7 +297,7 @@ void GoptConstantFoldCompareBlk(tagBLOCK *block, tagFUNC *func, int flag)
         if (t->kind == 0x11 && IsCondBranch(t)) {
             Tuple *label = t->src;
             if (label->kind == 4 && label->symbol->kind == 3 && label->symbol->label) {
-                if (tls_0.foldMode == 2 && !PogoBranchStatusIsLive(PogoGetBranchStatus(t->probe)))
+                if (tlsContext.profileMode == 2 && !PogoBranchStatusIsLive(PogoGetBranchStatus(t->probe)))
                     return;
                 cmp = label->next->sym->def;
                 if (cmp && cmp->opcode == 0x53d && cmp->src->kind != 6 && Read_kind(cmp->src->next) != 6)
@@ -335,11 +322,11 @@ void GoptConstantFoldCompareBlk(tagBLOCK *block, tagFUNC *func, int flag)
         return;
 
     unsigned count = 0;
-    for (tagARC *next = block->outgoing; next && ++count <= tls_0.maxSuccessors; ) {
+    for (tagARC *next = block->outgoing; next && ++count <= ((unsigned long &)tlsContext.blockCount); ) {
         tagARC *arc = next;
         next = arc->nextOut;
         tagBLOCK *dest = arc->destination;
-        if (block->next == dest && !tls_0.field_dd08)
+        if (block->next == dest && !tlsContext.favorSpeed)
             continue;
 
         // Walk the successor to the first instruction that matters.
@@ -466,7 +453,7 @@ void GoptConstantFoldCompareBlk(tagBLOCK *block, tagFUNC *func, int flag)
                     same = 1;
                 }
             }
-            if (tls_0.foldMode == 2 && !PogoBranchStatusIsLive(PogoGetBranchStatus(t->probe)))
+            if (tlsContext.profileMode == 2 && !PogoBranchStatusIsLive(PogoGetBranchStatus(t->probe)))
                 return;
             if (same) {
                 unsigned char taken;
@@ -492,11 +479,11 @@ void GoptConstantFoldCompareBlk(tagBLOCK *block, tagFUNC *func, int flag)
         Tuple::Free(br);
     }
 
-    if (tls_0.deadBlocks) {
+    if (tlsContext.deadBlocks) {
         FgCorrectDominatorsGraph(func->graph);
-        while (tls_0.deadBlocks) {
+        while (tlsContext.deadBlocks) {
             tagBLOCK *dead;
-            tls_0.deadBlocks = GoptListPop(tls_0.deadBlocks, (void **)&dead);
+            tlsContext.deadBlocks = GoptListPop(tlsContext.deadBlocks, (void **)&dead);
             GoptDeleteFlowArc(0, dead, func, 0);
         }
     }

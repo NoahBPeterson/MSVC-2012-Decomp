@@ -1,4 +1,5 @@
 // Returns the initial available register bit vector for a linear-scan interval.
+#include "context.h"
 struct tagBV;
 
 class TupleType {
@@ -13,7 +14,7 @@ public:
     TupleType type; // 0x00
 };
 
-struct RegEntry {
+struct tagSYM {
     TupleType type;   // 0x00
     char pad_04[0x60];
 };
@@ -25,7 +26,6 @@ struct tagLSRAINTERVAL {
 };
 
 extern TupleType g_103fa330[];
-extern __declspec(thread) RegEntry *tls_113f4;
 
 int __fastcall NColMdGetRegClassIndexFromType(TupleType type);
 tagBV *__fastcall NColMdGetInitialRegisters(TupleType type);
@@ -38,7 +38,7 @@ tagBV *__fastcall LsraRegInitAvail(tagLSRAINTERVAL *iv)
     if (t)
         type = t->type;
     else
-        type = tls_113f4[iv->regId].type;
+        type = tlsContext.registers[iv->regId].type;
     int cls = NColMdGetRegClassIndexFromType(type);
     return NColMdGetInitialRegisters(g_103fa330[cls]);
 }

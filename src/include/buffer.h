@@ -1,5 +1,6 @@
 // Pool allocator and growable buffer from dbg.obj.
 #pragma once
+#include "context.h"
 
 enum tagMEMPOOL;
 
@@ -27,15 +28,13 @@ protected:
     friend struct GrowableBuffer<PooledMemoryAllocator<N> >;
 };
 
-extern __declspec(thread) PooledMemoryAllocatorFreelist tls_690;
-extern __declspec(thread) PooledMemoryAllocatorFreelist tls_698;
 
 // Keep the body visible to the LTCG build of Reset: the pool argument is unused.
 template<int N>
 __declspec(noinline) PooledMemoryAllocatorFreelist *PooledMemoryAllocator<N>::GetFreeListInstance(tagMEMPOOL)
 {
     static_assert(N == 0 || N == 4, "unknown debug allocator pool");
-    return N == 0 ? &tls_690 : &tls_698;
+    return (PooledMemoryAllocatorFreelist *)(N == 0 ? &tlsContext.freeList690 : &tlsContext.freeList698);
 }
 
 // A contiguous buffer that grows on demand.

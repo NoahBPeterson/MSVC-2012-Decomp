@@ -3,6 +3,7 @@
 #include "tuple.h"
 #include "accessors.h"
 #include <string.h>
+#include "context.h"
 
 struct tagSYMBOL {
     char pad_0[0x34];
@@ -53,15 +54,6 @@ struct tagUSERSCOPELIST {
 };
 
 struct tagBV;
-
-struct ThreadState {
-    char pad_0[0xec28];
-    PasEntry *pas;                                   // 0xec28
-    int field_ec2c;                                  // 0xec2c
-    tagSYM *field_ec30;                              // 0xec30
-};
-
-extern __declspec(thread) ThreadState tls_0;
 
 void SbvSetBit(tagBV *, unsigned long);
 void SymSetAddrTaken(tagSYM *);
@@ -114,9 +106,9 @@ void __fastcall ProcessEhAliasing(Tuple *first, Tuple *last, int, int doSrc, int
                         sym->flags |= 2;
                 }
                 if (!flag) {
-                    char *state = (char *)&tls_0 + 8;
+                    CContext *state = &tlsContext;
                     __assume(state != 0);
-                    SbvSetBit(*(tagBV **)(state + 0xec10), sym->field_c->field_20);
+                    SbvSetBit(state->tls_ec18, sym->field_c->field_20);
                 }
                 for (tagSYM *p = sym->field_c; p; p = p->field_10)
                     if (!flag)
@@ -163,7 +155,7 @@ char *getmem(unsigned, unsigned);
 // The read is volatile because the original loads the table's address again at every use.
 static __forceinline PasEntry *Entries()
 {
-    return *(PasEntry *volatile *)&tls_0.pas;
+    return *(PasEntry *volatile *)&((PasEntry *&)tlsContext.pasDefinitions);
 }
 
 // The entry at a byte offset: the original adds the offset to the table, not the table to the offset.
@@ -204,7 +196,7 @@ void __fastcall ComputeDefAliasesClosure(unsigned first, unsigned last)
                     if (bit < (int)first) {
                         if (pass == 0) {
                             tagPAS *old = Entries()[i].list;
-                            tagPAS *list = AddToPas(old, tls_0.field_ec30, 8);
+                            tagPAS *list = AddToPas(old, tlsContext.tls_ec30, 8);
                             PasEntry *target = Entries() + i;
                             target->list = list;
                             if (Entries()[i].list != old)

@@ -1,13 +1,8 @@
-struct FunctionInfo {
+#include "context.h"
+struct tagMOD {
     char field_0[0x363];
     unsigned char field_363;
 };
-// The thread's state starts at offset 8 of its block.
-struct ThreadState {
-    char field_0[0x848];
-    FunctionInfo *function;
-};
-extern __declspec(thread) ThreadState tls_8;
 
 class TupleType {
 public:
@@ -42,14 +37,14 @@ extern const TupleType g_103e8184, g_103e8188, g_103e818c;
 extern const __int64 Opcode_dope[];
 unsigned long __fastcall MapOpcode(unsigned long);
 
-static __forceinline FunctionInfo *CurrentFunction()
+static __forceinline tagMOD *CurrentFunction()
 {
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->function;
+    return state->module;
 }
 
-static __forceinline unsigned char Read_field_363(FunctionInfo *info)
+static __forceinline unsigned char Read_field_363(tagMOD *info)
 {
     unsigned char value = info->field_363;
     __assume(info != 0);

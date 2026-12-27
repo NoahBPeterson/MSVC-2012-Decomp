@@ -1,4 +1,5 @@
 // Marks a TLS-array base load safe, or makes it read the thread's TLS array through a fresh temporary.
+#include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -69,11 +70,6 @@ struct tagSYM {
     Tuple *last;
 };
 struct tagSYMBOL;
-struct STATE {
-    char field_0[0xdc98];
-    TupleType ptrType;
-};
-extern __declspec(thread) STATE tls_8;
 tagSYMBOL *libname(char *, unsigned int, long, int);
 static __forceinline unsigned short SizeOf(const TupleType &type)
 {
@@ -87,9 +83,9 @@ void MdmAdjustTlsArrayBaseSafety(Tuple *t, int safe)
         return;
     }
     t->intrinNum = 0xb9f;
-    STATE *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    Tuple *var = Tuple::MakeUserVar(libname("_tls_array", 3, SizeOf(state->ptrType), 0));
+    Tuple *var = Tuple::MakeUserVar(libname("_tls_array", 3, SizeOf(((TupleType &)state->pointerType)), 0));
     Tuple *load = Tuple::MakeTmpUnary(0x50d, var->type, var, Tuple::InsertBefore, t);
     load->dst->sym->def = load;
     Tuple::AppendSrc(t, Tuple::Copy(load->dst, POOL_0));

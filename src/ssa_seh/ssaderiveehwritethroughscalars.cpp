@@ -1,4 +1,5 @@
 // Finds the variables that exception handlers read and marks their definitions as written to memory.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagREGION;
@@ -92,11 +93,6 @@ struct tagFUNC {
     char field_0[8];
     tagBLOCK **blocks;
 };
-struct TLSSTATE {
-    char field_0[0xece8];
-    tagBV *aliasSets;
-};
-extern __declspec(thread) TLSSTATE tls_8;
 void GrInitUnvisited2(tagGRAPH *);
 void SsaDeriveWriteThroughScalarsTD(tagFUNC *);
 unsigned char SbvTestBit(tagBV *, unsigned long);
@@ -137,9 +133,9 @@ void SsaDeriveEHWriteThroughScalars(tagFUNC *func)
                     if (dst->kind != 0xb)
                         continue;
                     unsigned index = (unsigned)dst->sym;
-                    TLSSTATE *state = &tls_8;
+                    CContext *state = &tlsContext;
                     __assume(state != 0);
-                    if (!SbvTestBit(state->aliasSets, index))
+                    if (!SbvTestBit(state->tls_ecf0, index))
                         continue;
                     tagPAS *pas = ItfGetPas(index);
                     tagPAS *outer = 0;

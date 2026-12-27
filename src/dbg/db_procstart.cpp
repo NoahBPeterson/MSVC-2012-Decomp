@@ -1,5 +1,6 @@
 // Writes the procedure-start record of a function, or a thunk record for a thunk.
 #include <string.h>
+#include "context.h"
 struct tagMOD;
 struct tagSYMBOL;
 struct initil;
@@ -134,8 +135,6 @@ static __forceinline void AppendDWord(SymbolBuffer<1024> &buffer, unsigned long 
 }
 struct tagMOD { char field_0[0x398]; unsigned char flags; };
 struct tagFUNC { char field_0[0x6c]; unsigned long size; char field_70[0x76]; unsigned char flags; };
-extern __declspec(thread) tagFUNC *tls_dccc;
-extern __declspec(thread) tagMOD *tls_850;
 class ValidateNoWorkerWrite;
 template<class T, class P> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> EmitIDRefProcSym;
@@ -143,7 +142,7 @@ namespace DebugInfoClasses {
 // @ 0x1011a1c0 forced 0,1,3,4,5,7,8,10,6,9/2
 void DebugSSymbols::db_procstart(tagSYMBOL *sym)
 {
-    if ((tls_dccc->flags & 1) || ((tls_850->flags & 2) && (sym->bits & 0x20000))) {
+    if ((tlsContext.func->flags & 1) || ((tlsContext.module->flags & 2) && (sym->bits & 0x20000))) {
         db_thunk(sym);
         return;
     }
@@ -163,7 +162,7 @@ void DebugSSymbols::db_procstart(tagSYMBOL *sym)
     buffer.AppendWord(0);
     buffer.AppendWord(0);
     buffer.AppendWord(0);
-    AppendDWord(buffer, tls_dccc->size);
+    AppendDWord(buffer, tlsContext.func->size);
     AppendDWord(buffer, sym->debugStart);
     AppendDWord(buffer, sym->debugEnd);
     db_procinfo(sym);

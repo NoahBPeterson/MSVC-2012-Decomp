@@ -1,6 +1,6 @@
 // build: ltcg
 #include "try_states.h"
-extern __declspec(thread) int tls_123f4;
+#include "context.h"
 tagSYMBOL *newlabel();
 
 // @ 0x101b16b0 forced 0,1,2,3,4,5,6,7,9,10,12,13,14,15,16,8,11; reg sym eax; speed off
@@ -82,5 +82,5 @@ void RgnTranslateTry(tagREGION *region)
 // As in setregionblock_ltcg.cpp, set_region leaves the tuple in ecx.
 __declspec(noinline) void Tuple::set_region(tagREGION *r)
 {
-    region = tls_123f4 ? 0 : r;
+    region = tlsContext.managed ? 0 : r;
 }

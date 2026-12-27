@@ -3,9 +3,10 @@
 // The register pass uses both candidate numbers and lifetime numbers here.
 #include "tuple.h"
 #include "accessors.h"
+#include "context.h"
 
 // Fields the original reads again at each use.
-CHECKED_READ(pasCount)
+CHECKED_READ(tls_ec48)
 CHECKED_READ(offset)
 CHECKED_READ(head)
 CHECKED_READ(current)
@@ -48,8 +49,8 @@ struct Candidate {
     int current;
 };
 
-struct PasMember {
-    PasMember *next;
+struct tagPAS {
+    tagPAS *next;
     tagSYM *sym;
 };
 
@@ -64,7 +65,7 @@ struct tagSYM {
     int offset;
     char pad_2c[8];
     tagSYM *nextLive;
-    union { Candidate *candidate; PasMember *members; };
+    union { Candidate *candidate; tagPAS *members; };
     tagSYM *base;
     char pad_40[0x24];
 };
@@ -76,7 +77,7 @@ struct SymbolPage {
     tagSYM symbols[1];
 };
 
-struct SymbolTable {
+struct tagBESYMTAB {
     char pad_0[0x10];
     SymbolPage *pages;
 };
@@ -121,29 +122,6 @@ struct tagBLOCK {
 static_assert(sizeof(tagSYM) == 0x64, "symbol table stride");
 static_assert(sizeof(tagSBV) == 0x10, "sparse node stride");
 
-struct RegisterState {
-    char pad_8[0x450 - 8];
-    VectorPools pools;
-    char pad_684[0xdf34 - 0x684];
-    tagSYM dummy;
-    char pad_df98[0xebf0 - 0xdf98];
-    PasMember **pas;
-    char pad_ebf4[0xec1c - 0xebf4];
-    PasEntry *indices;
-    char pad_ec20[0xec30 - 0xec20];
-    tagSYM *firstPas;
-    tagSYM *secondPas;
-    char pad_ec38[0xec48 - 0xec38];
-    unsigned pasCount;
-    char pad_ec4c[0x11534 - 0xec4c];
-    SymbolTable *symbols;
-};
-struct ThreadBlock {
-    char pad_0[8];
-    RegisterState state;
-};
-extern __declspec(thread) ThreadBlock tls_0;
-
 char *getmem(unsigned pool, unsigned size);
 tagBV *BvAllocPbv(tagMEMPOOL);
 tagSBV *SbvAlloc(tagBV *);
@@ -169,9 +147,9 @@ static __forceinline tagBV *cloneSet(tagBV *src)
 }
 
 // The assertion on the state pointer keeps its address in a register, as in the original.
-static __forceinline RegisterState *State()
+static __forceinline CContext *State()
 {
-    RegisterState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -179,16 +157,16 @@ static __forceinline RegisterState *State()
 static __forceinline void releaseNodes(tagBV *bv)
 {
     if (bv->head) {
-        RegisterState *state = &tls_0.state;
+        CContext *state = &tlsContext;
         __assume(state != 0);
         int pool = bv->pool;
-        if (state->pools.first[pool])
-            state->pools.last[pool]->next = bv->head;
+        if (state->firstFreeNode[pool])
+            state->lastFreeNode[pool]->next = bv->head;
         else
-            state->pools.first[pool] = bv->head;
+            state->firstFreeNode[pool] = bv->head;
         for (tagSBV *p = bv->head; p; p = p->next) {
             if (!p->next) {
-                State()->pools.last[pool] = p;
+                State()->lastFreeNode[pool] = p;
                 break;
             }
         }
@@ -225,8 +203,8 @@ static __forceinline bool isEmpty(tagBV *bv)
 static __forceinline void recycleVector(tagBV *bv)
 {
     int pool = bv->pool;
-    bv->nextFree = State()->pools.vectors[pool];
-    State()->pools.vectors[pool] = bv;
+    bv->nextFree = State()->freeVectors[pool];
+    State()->freeVectors[pool] = bv;
 }
 
 // The last of the three sets that go back does so through the thread variable itself: the original has
@@ -234,8 +212,8 @@ static __forceinline void recycleVector(tagBV *bv)
 static __forceinline void recycleDirect(tagBV *bv)
 {
     int pool = bv->pool;
-    bv->nextFree = tls_0.state.pools.vectors[pool];
-    tls_0.state.pools.vectors[pool] = bv;
+    bv->nextFree = tlsContext.freeVectors[pool];
+    tlsContext.freeVectors[pool] = bv;
 }
 
 static __forceinline void freeSet(tagBV *bv)
@@ -258,8 +236,8 @@ static __forceinline void freeVector(tagBV *bv)
 {
     if (bv) {
         SbvFreeList(bv);
-        bv->nextFree = State()->pools.vectors[bv->pool];
-        State()->pools.vectors[bv->pool] = bv;
+        bv->nextFree = State()->freeVectors[bv->pool];
+        State()->freeVectors[bv->pool] = bv;
     }
 }
 
@@ -404,7 +382,7 @@ static __forceinline void partitionSets(tagBLOCK *first, int count)
 
 static __forceinline void pruneAliases()
 {
-    for (SymbolPage *page = tls_0.state.symbols->pages; page; page = page->next) {
+    for (SymbolPage *page = tlsContext.symtab->pages; page; page = page->next) {
         for (tagSYM *sym = page->symbols; sym < page->end; ++sym) {
             if (sym->kind == 0x10 || !sym->candidate || !sym->candidate->aliases)
                 continue;
@@ -481,7 +459,7 @@ static __forceinline void defineOperands(Tuple *dst, tagBV *use, tagBV *kill, ta
     for (; dst; dst = dst->next) {
         tagSYM *sym;
         if (dst->kind == KIND_REG) {
-            if (dst->reg != &tls_0.state.dummy)
+            if (dst->reg != &(*(tagSYM *)tlsContext.noreg))
                 continue;
             sym = dst->sym;
             if (sym->base)
@@ -528,10 +506,10 @@ static __forceinline void defineOperands(Tuple *dst, tagBV *use, tagBV *kill, ta
 // Resume the original PAS after walking that list.
 static __forceinline void usePas(unsigned index, tagBV *use, tagBV *loopRefs)
 {
-    if (index >= Read_pasCount(&tls_0.state))
-        index = tls_0.state.indices[index - Read_pasCount(&tls_0.state)].index;
-    PasMember *resume = 0;
-    PasMember *item = tls_0.state.pas[index];
+    if (index >= Read_tls_ec48(&tlsContext))
+        index = ((PasEntry *&)tlsContext.pasMap)[index - Read_tls_ec48(&tlsContext)].index;
+    tagPAS *resume = 0;
+    tagPAS *item = tlsContext.pasLists[index];
     while (item) {
         tagSYM *sym = item->sym;
         if (sym->kind == 0xc) {
@@ -562,7 +540,7 @@ static __forceinline void useOperands(Tuple *src, tagBV *use, tagBV *loopRefs, t
         unsigned index;
         switch (src->kind) {
         case KIND_REG: {
-            if (src->reg != &tls_0.state.dummy)
+            if (src->reg != &(*(tagSYM *)tlsContext.noreg))
                 continue;
             tagSYM *sym = src->sym;
             if (sym->base)
@@ -638,7 +616,7 @@ static __forceinline void joinLifetimes(tagSYM *active, tagBV *out)
     }
 }
 
-static __forceinline void addAliases(tagBV *use, PasMember *member)
+static __forceinline void addAliases(tagBV *use, tagPAS *member)
 {
     for (; member; member = member->next) {
         Candidate *c = member->sym->candidate;
@@ -647,7 +625,7 @@ static __forceinline void addAliases(tagBV *use, PasMember *member)
     }
 }
 
-// @ 0x10057000 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,18,19,20,21,22,13,14,23,24,25,26,27,15,16,17,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,52,53,54,55,56,57,118,119,120,121,122,58,59,60,61,62,63,64,65,66,67,68,69,70,206,207,208,215,216,71,72,73,74,75,76,77,253,78,79,80,81,82,83,84,151,152,153,51,106,107,108,110,111,114,115,154,155,156,157,159,160,47,48,49,50,112,113,116,117,210,211,212,213,214,231,232,233,234,235,237,238,85,86,87,88,89,90,91,92,97~,245,124,125,126,98,99,100,101,102,103,104,105,248,249,123,165,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,147,148,272,273,276,275,143,144,145,146,161,162,163,164,149,150,201,202,166,236,239,240,222,223,224,228,229,226,227,230,225,241,242,243,254,257,200,196,197,198,199,158,109,167,168,169,170,171,172,176,177,178,179,180,181,182,183,184,185,186,187,188,189,190,191,192,193,194,195,217,218,219,220,93,94,95,96,244~,221,209,250,251,246,259,247,255,258,173,174,175,271,256,267,265,252~,270,274,260,266,203/204,205,262,263,264,268,269,261; counts entry=5178 fill L13#1=32587/4170 @23=0 @24=36757 L15#1=68446/104062 @21=36757 @22=135751 @43=18789 @44=17968 @51=5178 @52=31579 L29#1=14254/27297 L31#1=10047/31504 @49=31579 @50=9972 L36#1=31579/5178 L39#1=27297/4282 L47#1=24297/3000 @41=17968 @42=57297 L60#1=5178/31579 @79=596 @80=3686 @77=3686 @78=12207 L42#1=4207/75; ftail L0#3 off; ftail L17#6 off; swap 581; swap 582; prio _state$1#3 first; reg _bv$1#10 ebx; prio _connected$1#1 last; reg _link$1#8 eax; prio _numbers$1#1 first; prio _bit$1#1 first; prio _b$1#2 250; prio _s$1#5 last; prio _left$1#1 first; reg _left$1#1 edx; reg _edge$1#1 ebx; prio _right$1#1 first; reg _right$1#1 esi; prio t3142#1 last; prio t3141#1 last; reg _pool$1#6 ebx; prio t3201#1 last; reg t3201#6 ecx; reg s3587#1 eax; prio s3516#1 last; lines docs/forced/10057000.txt
+// @ 0x10057000 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,18,19,20,21,22,13,14,23,24,25,26,27,15,16,17,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,52,53,54,55,56,57,118,119,120,121,122,58,59,60,61,62,63,64,65,66,67,68,69,70,206,207,208,215,216,71,72,73,74,75,76,77,253,78,79,80,81,82,83,84,151,152,153,51,106,107,108,110,111,114,115,154,155,156,157,159,160,47,48,49,50,112,113,116,117,210,211,212,213,214,231,232,233,234,235,237,238,85,86,87,88,89,90,91,92,97~,245,124,125,126,98,99,100,101,102,103,104,105,248,249,123,165,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,147,148,272,273,276,275,143,144,145,146,161,162,163,164,149,150,201,202,166,236,239,240,222,223,224,228,229,226,227,230,225,241,242,243,254,257,200,196,197,198,199,158,109,167,168,169,170,171,172,176,177,178,179,180,181,182,183,184,185,186,187,188,189,190,191,192,193,194,195,217,218,219,220,93,94,95,96,244~,221,209,250,251,246,259,247,255,258,173,174,175,271,256,267,265,252~,270,274,260,266,203/204,205,262,263,264,268,269,261; counts entry=5178 fill L13#1=32587/4170 @23=0 @24=36757 L15#1=68446/104062 @21=36757 @22=135751 @43=18789 @44=17968 @51=5178 @52=31579 L29#1=14254/27297 L31#1=10047/31504 @49=31579 @50=9972 L36#1=31579/5178 L39#1=27297/4282 L47#1=24297/3000 @41=17968 @42=57297 L60#1=5178/31579 @79=596 @80=3686 @77=3686 @78=12207 L42#1=4207/75; ftail L0#3 off; ftail L17#6 off; swap 581; swap 582; prio _state$1#3 first; reg _bv$1#10 ebx; prio _connected$1#1 last; reg _link$1#8 eax; prio _numbers$1#1 first; prio _bit$1#1 first; prio _b$1#2 250; prio _s$1#5 last; prio _left$1#1 first; reg _left$1#1 edx; reg _edge$1#1 ebx; prio _right$1#1 first; reg _right$1#1 esi; prio t3078#1 last; prio t3077#1 last; reg _pool$1#6 ebx; prio t3137#1 last; reg t3137#6 ecx; reg s3555#1 eax; prio s3484#1 last; lines docs/forced/10057000.txt
 int ComputeLifetimes(tagBLOCK *entryBlock, int count)
 {
     partitionSets(entryBlock, count);
@@ -706,8 +684,8 @@ int ComputeLifetimes(tagBLOCK *entryBlock, int count)
     SbvFree(extra);
 
     tagBV *use = entryBlock->use;
-    addAliases(use, tls_0.state.firstPas->members);
-    addAliases(use, tls_0.state.secondPas->members);
+    addAliases(use, tlsContext.tls_ec30->members);
+    addAliases(use, tlsContext.tls_ec34->members);
     for (b = entryBlock; b; b = b->next) {
         freeSet(b->reachIn);
         b->reachIn = b->liveIn;

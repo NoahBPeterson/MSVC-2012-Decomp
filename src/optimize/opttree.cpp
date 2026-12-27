@@ -1,4 +1,5 @@
 // Simplifies an expression tree from the leaves up.
+#include "context.h"
 enum TyBaseType {};
 enum TyFEAlign {};
 struct tagSYM;
@@ -46,8 +47,6 @@ static __forceinline int In(unsigned kind, int kinds)
         found = 1;
     return found;
 }
-struct TLSSTATE { char field_0[0xf6f0]; int pass; };
-extern __declspec(thread) TLSSTATE tls_8;
 extern TupleType g_103e81f0;
 extern TupleType g_103e81fc;
 enum FPMOperation { FPM_NONE };
@@ -61,10 +60,10 @@ Tuple *OptConstFold(Tuple *, Tuple *);
 // @ 0x100ae5e0 forced 0,1,5,6,7,9,10,11,12,13,21,24,25,26,14,15,17,18,19,2,4,8,16,22,23,3/20
 Tuple *OptTree(Tuple *t, Tuple *parent)
 {
-    TLSSTATE *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     int factor;
-    if (state->pass == 2 && ((t->type.bits & 0x1f000) != 0x5000 || FPMOperationIsAllowed((FPMOperation)5)))
+    if (state->round == 2 && ((t->type.bits & 0x1f000) != 0x5000 || FPMOperationIsAllowed((FPMOperation)5)))
         factor = 1;
     else
         factor = 0;

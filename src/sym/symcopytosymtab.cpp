@@ -1,4 +1,5 @@
 // Copies a variable and its parts to another symbol table.
+#include "context.h"
 struct tagBV;
 #pragma pack(push, 1)
 struct tagSYMBOL { char field_0[0x18]; int offset; char field_1c[0x26]; unsigned char field_42_0 : 5; unsigned char isSpilled : 1; };
@@ -31,10 +32,6 @@ struct SYMPOOL { SYMPOOL *next; tagSYM *end; int field_8; tagSYM symbols[1]; };
 struct tagBESYMTAB { char field_0[0x10]; SYMPOOL *pools; char field_14[0x2c]; tagBV *promoted; tagBV *field_44; tagBV *field_48; };
 void SbvSetBit(tagBV *set, unsigned long bit);
 
-struct TLSSTATE { char field_0[0x1152c]; tagBESYMTAB *symbols; };
-struct TLSBLOCK { char field_0[0x11534]; tagBESYMTAB *symbols; };
-extern __declspec(thread) TLSSTATE tls_8;
-extern __declspec(thread) TLSBLOCK tls_0;
 unsigned char SbvTestBit(tagBV *set, unsigned long bit);
 tagBESYMTAB *SymSwapSymtab(tagBESYMTAB *table);
 tagSYM *SymAlloc(unsigned char kind);
@@ -56,16 +53,16 @@ tagSYM *SymCopyToSymtab(tagSYM *sym, tagBESYMTAB *table)
         copy->first = head;
         previous = copy;
         if (SbvTestBit(old->promoted, sym->number)) {
-            TLSSTATE *state = &tls_8;
+            CContext *state = &tlsContext;
             __assume(state != 0);
-            SbvSetBit(state->symbols->promoted, copy->number);
+            SbvSetBit(state->symtab->promoted, copy->number);
         } else if (SbvTestBit(old->field_44, sym->number)) {
-            SbvSetBit(tls_0.symbols->field_44, copy->number);
+            SbvSetBit(tlsContext.symtab->field_44, copy->number);
             if (SbvTestBit(old->field_48, sym->number))
-                SbvSetBit(tls_0.symbols->field_48, copy->number);
+                SbvSetBit(tlsContext.symtab->field_48, copy->number);
         }
         sym = sym->next;
     } while (sym);
-    tls_0.symbols = old;
+    tlsContext.symtab = old;
     return head;
 }

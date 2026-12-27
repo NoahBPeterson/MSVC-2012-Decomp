@@ -2,6 +2,7 @@
 // The comparisons whose outcome is known although the operands are not both constants.
 
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(kind)
 CHECKED_READ(next)
@@ -51,22 +52,14 @@ public:
 };
 #pragma pack(pop)
 
-struct tagFUNCINFO {
+struct tagMOD {
     char pad_0[0x394];
     unsigned flags;                 // +0x394
 };
-struct ThreadBlock {
-    char pad_0[8];
-    struct ThreadState {
-        char pad_0[0x848];
-        tagFUNCINFO *module;        // +0x848
-    } state;
-};
-__declspec(thread) ThreadBlock tls_0;
 
-static __forceinline ThreadBlock::ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadBlock::ThreadState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -107,7 +100,6 @@ static __forceinline bool IsStackOrStatic(const tagSYM *sym)
 {
     return sym->storage == 4 || sym->storage == 3 || sym->storage == 5 || sym->storage == 6;
 }
-
 
 // Whether the symbol lies inside its root and does not begin at the root's end. The root is read again at each use, as
 // the original does.

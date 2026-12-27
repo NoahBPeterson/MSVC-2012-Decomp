@@ -2,6 +2,7 @@
 // information before GrDeleteEdge can put the node on the free list.
 #include "tuple.h"
 #include <intrin.h>
+#include "context.h"
 #pragma intrinsic(_ReadWriteBarrier)
 
 struct tagGRAPH;
@@ -58,8 +59,6 @@ struct tagFUNC {
     tagFLOWGRAPH *graph;
 };
 
-extern __declspec(thread) int tls_1073c;
-
 char *__fastcall getmem(unsigned int, unsigned int);
 void __fastcall GrDeleteEdge(tagGRAPH *, tagGRAPHEDGE *);
 tagARC *__fastcall FgAddArc(tagFUNC *, tagBLOCK *, tagBLOCK *);
@@ -75,14 +74,14 @@ void __fastcall FgChangeSource(tagARC *arc, tagBLOCK *block, tagFUNC *func)
     tagBLOCK *dest = arc->destination;
     __int64 count;              // both are set, and used, only with a profile
     int profile;
-    if (tls_1073c == 2) {
+    if (tlsContext.profileMode == 2) {
         count = arc->count;
         profile = arc->field_20;
     }
     GrDeleteEdge((tagGRAPH *)func->graph, (tagGRAPHEDGE *)arc);
     tagARC *added = FgAddArc(func, block, dest);
     added->field_10 = extra;
-    if (tls_1073c == 2) {
+    if (tlsContext.profileMode == 2) {
         added->count = count;
         added->field_20 = (unsigned char)profile;
     }
@@ -95,7 +94,7 @@ void __fastcall FgChangeSink(tagARC *arc, tagBLOCK *block, tagFUNC *func)
     tagBLOCK *src = arc->source;
     __int64 count;              // both are set, and used, only with a profile
     int profile;
-    if (tls_1073c == 2) {
+    if (tlsContext.profileMode == 2) {
         count = arc->count;
         profile = arc->field_20;
     }
@@ -116,7 +115,7 @@ void __fastcall FgChangeSink(tagARC *arc, tagBLOCK *block, tagFUNC *func)
     added->field_20 = 0;
     added->count = 0;
     added->field_10 = extra;
-    if (tls_1073c == 2) {
+    if (tlsContext.profileMode == 2) {
         added->count = count;
         added->field_20 = (unsigned char)profile;
     }
@@ -145,7 +144,7 @@ void __fastcall FgMergeBlock(tagFUNC *func, tagBLOCK *first, tagBLOCK *second)
     _ReadWriteBarrier();
     if (kind == KIND_LABEL)
         marker->next->field_28 = (int)second;
-    if (tls_1073c == 2 && second->hasProfile)
+    if (tlsContext.profileMode == 2 && second->hasProfile)
         second->nonReturnCount += PogoNonReturnCount(first->marker, first->last);
     FgDeleteBlock(func, first);
 }

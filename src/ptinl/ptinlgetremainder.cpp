@@ -1,5 +1,6 @@
 // Builds the flow graph of a function and keeps only the remainder that partial inlining leaves behind.
 #include "tuple.h"
+#include "context.h"
 struct tagBV { int field_0; unsigned char pool; };
 struct tagARC { tagARC *nextOut; tagARC *nextIn; tagBLOCK *source; tagBLOCK *sink; };
 struct tagBLOCK {
@@ -47,8 +48,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 struct tagFUNCX : tagFUNC { char field_4c[0x98]; unsigned flags_e4; };
-struct InlineState { char field_0[0x10734]; int pogo; };
-extern __declspec(thread) InlineState tls_8;
 void FgBuildFlowGraphMinimal(tagFUNC *, bool);
 void InlCollectInfo(tagFUNC *);
 int PtInlRemoveExitGotos(tagFUNC *);
@@ -69,9 +68,9 @@ int MscCheckNoReturnBlock(tagBLOCK *);
 void FgFreeExistingGraph(tagFUNC *);
 #include "accessors.h"
 CHECKED_READ(info)
-static __forceinline InlineState *State()
+static __forceinline CContext *State()
 {
-    InlineState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -87,7 +86,7 @@ tagFUNC *PtInlGetRemainder(tagFUNC *func)
     unsigned long count = 0;
     FgBuildFlowGraphMinimal(func, false);
     InlCollectInfo(func);
-    if (!func->symbol->info->shape->field_0 && !State()->pogo)
+    if (!func->symbol->info->shape->field_0 && !State()->profileMode)
         return func;
     int removed = PtInlRemoveExitGotos(func);
     if (removed)
@@ -97,7 +96,7 @@ tagFUNC *PtInlGetRemainder(tagFUNC *func)
     LgFindReachableGraph(func->graph);
     GrInitUnvisited((tagGRAPH *)func->graph);
     GrInitUnvisited2((tagGRAPH *)func->graph);
-    if (State()->pogo == 2) {
+    if (State()->profileMode == 2) {
         PogoInlineDecodeAllEntries(func, &entries, &count);
         for (tagBLOCK *block = func->graph->first; block; block = block->next)
             if (FbvTestBit(block->field_a8, func->graph->first->number))

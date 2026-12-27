@@ -1,8 +1,6 @@
 #include "tuple.h"
+#include "context.h"
 
-extern __declspec(thread) unsigned long tls_dc40; // factoring opcode
-extern __declspec(thread) unsigned long tls_dc44; // unary wrapper
-extern __declspec(thread) int tls_f6ec;
 Tuple *OptLiftSrc(Tuple *, Tuple *);
 Tuple *OptInsertUnary(unsigned long, Tuple *, Tuple *);
 Tuple *OptPeeps(Tuple *, Tuple *);
@@ -13,14 +11,14 @@ template<class T> T *MscMergeSort(T *, int (*)(T *, T *), T **);
 Tuple *FactGetFactor(Tuple *expr)
 {
     unsigned long op = expr->opcode;
-    if (op == tls_dc44)
+    if (op == tlsContext.tls_dc44)
         expr = expr->src;
-    if (expr->opcode == tls_dc40) {
-        if (tls_dc40 == 0x537 || tls_dc40 == 0x530)
+    if (expr->opcode == tlsContext.tls_dc40) {
+        if (tlsContext.tls_dc40 == 0x537 || tlsContext.tls_dc40 == 0x530)
             expr = expr->src->next;
         else
             expr = expr->src;
-        if (expr->opcode == tls_dc44)
+        if (expr->opcode == tlsContext.tls_dc44)
             expr = expr->src;
     }
     return expr;
@@ -51,6 +49,6 @@ Tuple *FactUnary(Tuple *expr, Tuple *parent, unsigned long)
         OptLiftSrc(src, expr);
     }
     Tuple *unary = OptInsertUnary(0x516, expr, parent);
-    tls_f6ec = 1;
+    tlsContext.changed = 1;
     return OptPeeps(unary, parent);
 }

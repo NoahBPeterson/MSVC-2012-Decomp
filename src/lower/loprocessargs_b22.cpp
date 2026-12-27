@@ -2,13 +2,14 @@
 //
 // Tuple and TupleType are declared here rather than taken from tuple.h: the copies of a TupleType have to be inlined
 // under a profile too, which only happens to a __forceinline copy constructor.
+#include "context.h"
 
 class Tuple;
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
 // The pool of register assignments: how much stack the calls of the function need for arguments.
-struct LowerPool {
+struct tagFUNC {
     char pad_0[0xa4];
     int argumentBytes;                              // 0xa4
 };
@@ -71,17 +72,6 @@ public:
                             void (__fastcall *insert)(Tuple *, Tuple *), Tuple *c);
 };
 
-// The compiler's thread state, as far as this function reaches into it.
-struct TlsBlock {
-    char pad_0[0xb918];
-    tagSYM *forwardedSym;                           // 0xb918
-    char pad_b91c[0xdccc - 0xb91c];
-    LowerPool *pool;                                // 0xdccc
-    char pad_dcd0[0x116bc - 0xdcd0];
-    int argRegisters;                               // 0x116bc  the number of argument registers in use
-};
-extern __declspec(thread) TlsBlock tls_0;
-
 extern TupleType g_103fa6fc;
 extern TupleType g_103fa7b8;
 
@@ -138,8 +128,8 @@ static __forceinline void ClearSymDef(tagSYM *sym)
         sym->def = 0;
 }
 
-static __forceinline tagSYM *ForwardedSym() { TlsBlock *state = &tls_0; __assume(state != 0); return state->forwardedSym; }
-static __forceinline int ArgRegistersInUse() { TlsBlock *state = &tls_0; __assume(state != 0); return state->argRegisters; }
+static __forceinline tagSYM *ForwardedSym() { CContext *state = &tlsContext; __assume(state != 0); return ((tagSYM *&)state->forwardedSym); }
+static __forceinline int ArgRegistersInUse() { CContext *state = &tlsContext; __assume(state != 0); return state->argRegisters; }
 
 // The number of the next argument register, or -1 when all four are taken.
 static __forceinline int NextArgRegister()
@@ -147,7 +137,7 @@ static __forceinline int NextArgRegister()
     int index;
     if (ArgRegistersInUse() < 4) {
         index = ArgRegistersInUse();
-        tls_0.argRegisters = index + 1;
+        tlsContext.argRegisters = index + 1;
     } else {
         index = -1;
     }
@@ -162,7 +152,7 @@ void __fastcall LoProcessArgs(Tuple *t)
     int home;                                       // the stack offset of the next argument, after the home area
     Tuple *p, *next, *def, *r;
 
-    tls_0.argRegisters = 0;
+    tlsContext.argRegisters = 0;
     bytes = 0;
     home = 0x20;
     t->callFlags |= 0x20;
@@ -239,6 +229,6 @@ void __fastcall LoProcessArgs(Tuple *t)
         }
     }
 
-    LowerPool *pool = tls_0.pool;
+    tagFUNC *pool = tlsContext.func;
     pool->argumentBytes = home > pool->argumentBytes ? home : pool->argumentBytes;
 }

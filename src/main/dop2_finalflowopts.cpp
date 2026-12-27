@@ -1,16 +1,15 @@
 // Runs the late flow-graph optimisations of a function.
+#include "context.h"
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; };
 extern volatile long AbortInProgress;
 extern "C" void __fastcall ExitPass(int);
-extern __declspec(thread) int tls_dcbc;
-extern __declspec(thread) int tls_1073c;
 // The start of a back-end pass: stop if the build is being aborted.
 static __forceinline void BeginPass()
 {
     if (AbortInProgress)
         ExitPass(0x80);
-    tls_dcbc = 0;
+    tlsContext.line = 0;
 }
 struct tagFUNC { char field_0[0xe4]; unsigned flags, flags2; };
 enum FG_MERGE_ENUM { FG_MERGE_2 = 2 };
@@ -27,26 +26,26 @@ void dop2_FinalFlowOpts(tagFUNC *func)
 {
     BeginPass();
     FgDoLateFlowOpts(func, FG_MERGE_2);
-    tls_dcbc = 0;
+    tlsContext.line = 0;
     if (PogoMasterFlag.value == 2) {
         BeginPass();
         PogoOptAnnotationDirectedCodeMotion(func);
-        tls_dcbc = 0;
+        tlsContext.line = 0;
     }
-    if (tls_1073c == 2) {
+    if (tlsContext.profileMode == 2) {
         BeginPass();
         PogoOptCodeMotion(func);
-        tls_dcbc = 0;
+        tlsContext.line = 0;
     }
     BeginPass();
     if (!(func->flags & 0x4a00000))
         FgCodeMotion(func);
     MdmOptimizeProlog(func);
-    tls_dcbc = 0;
+    tlsContext.line = 0;
     BeginPass();
     if (!(func->flags & 0x4a00000))
         FgCoalesceLabels(func);
-    tls_dcbc = 0;
+    tlsContext.line = 0;
     FgRemoveAllDeadCodeAfterBranchOrReturn(func);
-    tls_dcbc = 0;
+    tlsContext.line = 0;
 }

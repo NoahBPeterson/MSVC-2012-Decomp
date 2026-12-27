@@ -44,8 +44,8 @@ copyprop ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z L60#33 off
 copyprop ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z L60#42 off
 copyprop ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z L60#44 off
 copyprop ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z L60#45 off
-prio ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z t2165 0
-prio ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z t1995 1
+prio ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z t2133 0
+prio ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z t1963 1
 prio ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z _bit$1#1 2
 prio ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z s2530 65
 prio ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z s2532 67
@@ -56,7 +56,7 @@ prio ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z _bit$1#2 111
 prio ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z _pos$3 112
 prio ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z _word$1 113
 prio ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z _base$1#2 115
-prio ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z t2154 118
+prio ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z t2122 118
 prio ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z _value$2 119
 prio ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z _kind$1#4 120
 prio ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z _before$1 156

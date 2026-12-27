@@ -1,4 +1,5 @@
 // Functions of warn.obj, except.obj and encode.obj, gathered in one file for batch 86.
+#include "context.h"
 
 struct tagSYM;
 struct Tuple;
@@ -46,14 +47,11 @@ public:
 extern const unsigned __int64 BIT_masks[];
 extern const unsigned __int64 g_100013b4[];        // the high half of each BIT_masks entry
 
-// The thread's state starts 8 bytes into the TLS block (docs/codegen.md, "Thread-local state").
-extern __declspec(thread) char tls_8[];
-
 static __forceinline tagSYM **&SymTab()
 {
-    char *state = tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return *(tagSYM ***)(state + 0x11550);
+    return state->syms;
 }
 
 int WrnQuestionIsC4701(tagBLOCK *, tagSYM *);
@@ -100,11 +98,6 @@ struct tagSEHINFO {
     int field_18;                                  // 0x18
     char rest[0x8c];
 };
-
-extern __declspec(thread) int tls_dbe0;             // the next try level
-extern __declspec(thread) int tls_dbe4;
-extern __declspec(thread) int tls_dd48;             // the current level
-extern __declspec(thread) tagSEHINFO *tls_dbf4;     // the try infos of the function
 
 char *getmem(unsigned pool, unsigned size);
 tagSEHINFO *nearest_enclosing_try();

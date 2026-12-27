@@ -2,6 +2,7 @@
 // Reconstructs flat instruction tuples from an optimized expression tree (optimize.obj).
 // Helpers that are templates over Site do nothing with the number: it gives each place its own copy, whose branches can
 // be told apart when the profile's counts are given to the compiler.
+#include "context.h"
 extern "C" void *__cdecl memset(void *, int, unsigned);
 __forceinline void *__cdecl operator new(unsigned, void *p) { return p; }
 __forceinline void __cdecl operator delete(void *, void *) {}
@@ -160,27 +161,6 @@ struct tagINTR_INFO {
     char pad[0x10];
 };
 
-// The compiler's thread-local state: the thread's block, and in it the part that starts at 8, which some functions
-// reach through a pointer of its own.
-struct OptState {
-    char field_8[0x848];
-    tagMOD *module;                 // tls +0x850
-    char field_854[0xf6e4 - 0x854];
-    Tuple *insertPoint;             // tls +0xf6e4: the statement being rebuilt goes in front of this tuple
-    char field_f6e8[0x11534 - 0xf6e8];
-    tagBESYMTAB *symtab;            // tls +0x11534
-};
-struct ThreadState {
-    char field_0[8];
-    union {
-        OptState state;             // +0x8
-        struct {
-            char field_8[0x7ac - 8];
-            Tuple *freeRegTuples;   // +0x7ac
-        };
-    };
-};
-__declspec(thread) ThreadState tls_0;
 extern const tagINTR_INFO Intrin_attrs[];
 extern TupleType g_103e8204;
 
@@ -298,13 +278,13 @@ static __forceinline bool IsLighter(Tuple *a, Tuple *b)
 // The insertion point and the state are never null; saying so keeps each read a read of its own.
 static __forceinline Tuple *InsertPoint()
 {
-    Tuple *where = tls_0.state.insertPoint;
+    Tuple *where = tlsContext.insertPoint;
     __assume(where != 0);
     return where;
 }
-static __forceinline OptState *State()
+static __forceinline CContext *State()
 {
-    OptState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -349,9 +329,9 @@ static __forceinline tagSYM *MakeTmpRegSym(TupleType type)
 
 static __forceinline RegTuple *AllocRegTuple()
 {
-    Tuple *p = tls_0.freeRegTuples;
+    Tuple *p = tlsContext.freeTuples[0x2c];
     if (p) {
-        tls_0.freeRegTuples = p->next;
+        tlsContext.freeTuples[0x2c] = p->next;
         memset(p, 0, sizeof(RegTuple));
     } else {
         p = (Tuple *)getmem(MP_HEAP, sizeof(RegTuple));
@@ -714,7 +694,7 @@ Tuple *__fastcall OptRebuildTuples(Tuple *t)
             s->next = 0;
             if (idx == splitAt) {
                 Tuple::AttachInstrMemRefRegs(cur);
-                Tuple::InsertBefore(tls_0.state.insertPoint, cur);
+                Tuple::InsertBefore(tlsContext.insertPoint, cur);
             }
             leaf = OptRebuildSrcInline(s);
             if (idx == splitAt) {
@@ -770,27 +750,27 @@ Tuple *__fastcall OptRebuildTuples(Tuple *t)
         s->kind = 16;
         switch (kind) {
         case 3:
-            s->freeNext = tls_0.state.symtab->freeTemps;
-            tls_0.state.symtab->freeTemps = s;
+            s->freeNext = tlsContext.symtab->freeTemps;
+            tlsContext.symtab->freeTemps = s;
             break;
         case 4:
         case 5:
-            SbvClrBit(tls_0.state.symtab->frameKeys, number);
-            s->freeNext = tls_0.state.symtab->freeFrame;
-            tls_0.state.symtab->freeFrame = s;
+            SbvClrBit(tlsContext.symtab->frameKeys, number);
+            s->freeNext = tlsContext.symtab->freeFrame;
+            tlsContext.symtab->freeFrame = s;
             break;
         case 7:
         case 8:
-            SbvClrBit(tls_0.state.symtab->globalKeys, number);
-            SbvClrBit(tls_0.state.symtab->field_48, number);
-            s->freeNext = tls_0.state.symtab->freeGlobals;
-            tls_0.state.symtab->freeGlobals = s;
+            SbvClrBit(tlsContext.symtab->globalKeys, number);
+            SbvClrBit(tlsContext.symtab->field_48, number);
+            s->freeNext = tlsContext.symtab->freeGlobals;
+            tlsContext.symtab->freeGlobals = s;
             break;
         case 9:
         case 10:
         case 11:
-            s->freeNext = tls_0.state.symtab->freeOther;
-            tls_0.state.symtab->freeOther = s;
+            s->freeNext = tlsContext.symtab->freeOther;
+            tlsContext.symtab->freeOther = s;
             break;
         default:
             __assume(0);
@@ -867,6 +847,6 @@ Tuple *__fastcall OptRebuildTuples(Tuple *t)
         cur = Tuple::MakeExcept(OPNOP, g_103e8204);
     }
 
-    InsertBeforeInline(tls_0.state.insertPoint, cur);
+    InsertBeforeInline(tlsContext.insertPoint, cur);
     return cur;
 }

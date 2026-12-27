@@ -1,5 +1,6 @@
 // build: ltcg /Zc:wchar_t-
 // Splitting and folding of global registers in the old register allocator.
+#include "context.h"
 struct tagBV {
     void *head;                                         // 0x00
     unsigned char pool;                                 // 0x04
@@ -115,22 +116,6 @@ struct tagFUNC {
     tagBLOCK **blocks;                                  // 0x08
 };
 
-struct CContext {
-    char pad_8[0xca18];
-    tagSYM *globregs[0x400];                            // 0xca20
-    char pad_da20[0x2e8];
-    int favorSpeed;                                     // 0xdd08
-    char pad_dd0c[0x1f4];
-    tagBV *globregsOfClass[8];                          // 0xdf00
-};
-
-struct ThreadBlock {
-    int field_0[2];
-    CContext context;
-};
-
-__declspec(thread) ThreadBlock tls_0;
-
 void __declspec(noreturn) __fastcall assert(const unsigned short *text, int line);
 
 void __fastcall SbvFree(tagBV *bv);
@@ -243,7 +228,7 @@ static __forceinline tagSYM *SymOf(Tuple *op)
 
 static __forceinline CContext *Context()
 {
-    CContext *context = &tls_0.context;
+    CContext *context = &tlsContext;
     __assume(context != 0);
     return context;
 }
@@ -343,7 +328,7 @@ void __fastcall ColProcessSplitGlobregs(tagFUNC *func, tagBV *split, int cls)
     for (tagSYM *s = head; s; s = s->nextList)
         s->flags |= GLOBREG_SPLIT;
 
-    RewriteSplitGlobregs(func, first, tls_0.context.globregsOfClass[cls]);
+    RewriteSplitGlobregs(func, first, tlsContext.globregsOfClass[cls]);
 
     do {
         tagSYM *sym = head;
@@ -396,7 +381,7 @@ void __fastcall FoldTooCheapDefs(tagFUNC *func, tagBV *)
 
     for (int i = 0; i < 0x400; i++) {
         tagSYM *next;
-        for (tagSYM *s = tls_0.context.globregs[i]; s; s = next) {
+        for (tagSYM *s = tlsContext.globregs[i]; s; s = next) {
             next = s->classNext;
             if (!(s->flags & GLOBREG_NO_FOLD) && s->copyTuple) {
                 tagBLOCK *block = s->lastBlock;
@@ -408,7 +393,7 @@ void __fastcall FoldTooCheapDefs(tagFUNC *func, tagBV *)
     }
 
     for (int i = 0; i < 0x400; i++) {
-        for (tagSYM *s = tls_0.context.globregs[i]; s; s = s->classNext) {
+        for (tagSYM *s = tlsContext.globregs[i]; s; s = s->classNext) {
             s->copyTuple = 0;
             s->def = 0;
             s->flags &= ~GLOBREG_NO_FOLD;

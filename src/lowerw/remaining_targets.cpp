@@ -1,4 +1,5 @@
 // Lowering of integer constants, the branch opcodes, and the per-function start-up (lowerw.obj).
+#include "context.h"
 struct tagSYMBOL;
 struct tagFUNC;
 
@@ -53,12 +54,10 @@ extern AccessControlled<int, ValidateNoWorkerWrite> MSILLowered;
 extern AccessControlled<unsigned short, ValidateNoWorkerWrite> g_103e6fa0;                   // the machine type of the object file
 extern TupleType g_103fa10c, g_103fa120, g_103fa128;
 extern unsigned long g_103f99c8[];                  // the opcode that loads a constant, by type index
-extern __declspec(thread) tagMOD *tls_850;
 struct LowerState {
     Tuple *block;                           // what the lowerer builds
     Tuple *position;                        // where it inserts
 };
-extern __declspec(thread) LowerState tls_12434;
 
 void CgMarkInstantiateAndPropagate(tagSYMBOL *, int);
 void CiEmitManagedToNativeEntryAddrData(tagSYMBOL *, tagSYMBOL *);
@@ -85,18 +84,18 @@ void WvmLoIntConst(Tuple *t)
 void WvmFuncInit(tagFUNC *func)
 {
     if (!MSILLowered.value) {
-        tls_12434.block = Tuple::MakeBlock();
-        tls_12434.position = Tuple::MakeBlock();
-        Tuple::InsertListAfter(tls_12434.block, tls_12434.position, 0);
+        ((LowerState &)tlsContext.tls_12434).block = Tuple::MakeBlock();
+        ((LowerState &)tlsContext.tls_12434).position = Tuple::MakeBlock();
+        Tuple::InsertListAfter(((LowerState &)tlsContext.tls_12434).block, ((LowerState &)tlsContext.tls_12434).position, 0);
     }
     WvmEHLoInit();
     g_103e6fa0.value = 0x8664;
-    if (!(tls_850->flags & 1)) {
+    if (!(tlsContext.module->flags & 1)) {
         NativeEntry *entry = func->symbol->nativeEntry;
         if (!IsPlain(entry) && entry->thunk && !entry->data)
             CiEmitManagedToNativeEntryAddrData(func->symbol, 0);
     }
-    if (!(tls_850->flags & 1)) {
+    if (!(tlsContext.module->flags & 1)) {
         NativeEntry *entry = func->symbol->nativeEntry;
         if (!IsPlain(entry) && entry->thunk)
             CgMarkInstantiateAndPropagate(entry->thunk, 0);

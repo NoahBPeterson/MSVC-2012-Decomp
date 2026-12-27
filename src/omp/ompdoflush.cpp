@@ -1,4 +1,5 @@
 // Turns a flush construct into a call of the runtime with the size and the address of each variable.
+#include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -57,19 +58,9 @@ struct tagSYM {
     char field_1c[8];
     int size;
 };
-struct ThreadState {
-    char field_0[0xdca0];
-    TupleType pointerType;
-};
-struct ThreadState8 {
-    char field_0[0x123ec];
-    int managed;
-};
-extern __declspec(thread) ThreadState tls_0;
-extern __declspec(thread) ThreadState8 tls_8;
-static __forceinline ThreadState8 *State()
+static __forceinline CContext *State()
 {
-    ThreadState8 *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -95,8 +86,8 @@ Tuple *OmpDoFlush(Tuple *t)
         do {
             Tuple *next = leaf->next;
             Tuple *def = leaf->sym->def;
-            Tuple *size = Tuple::MakeIntConst(tls_0.pointerType, def->src->sym->size);
-            Tuple *copy = Tuple::MakeTmpUnary(0x50d, tls_0.pointerType, size, Tuple::InsertBefore, def);
+            Tuple *size = Tuple::MakeIntConst(((TupleType &)tlsContext.pointerType), def->src->sym->size);
+            Tuple *copy = Tuple::MakeTmpUnary(0x50d, ((TupleType &)tlsContext.pointerType), size, Tuple::InsertBefore, def);
             Tuple::InsertAfterLeaf(t, leaf, Tuple::UseLeaf(copy->dst));
             count++;
             leaf = next;

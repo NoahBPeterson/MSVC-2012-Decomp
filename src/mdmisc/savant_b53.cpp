@@ -1,5 +1,6 @@
-﻿// Batch 53: prolog-byte counting, argument-size recalculation and the argument-area frame trim.
+// Batch 53: prolog-byte counting, argument-size recalculation and the argument-area frame trim.
 #include "tuple.h"
+#include "context.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -65,8 +66,6 @@ struct tagSYMLIST {
     tagSYM *sym;
 };
 
-extern __declspec(thread) char *tls_113f4;
-
 int __fastcall MdmWillSavePrologBytes(tagFUNC *func, Tuple *t, Tuple *t2, unsigned long arg4, long arg5,
                                       long *out);
 bool __fastcall StackHasOnlyArgumentArea(tagFUNC *func);
@@ -81,7 +80,6 @@ static __forceinline unsigned char KindOf(const Tuple *t)
     _ReadWriteBarrier();
     return k;
 }
-
 
 // The constant of an immediate operand. The original reads both halves and stores the upper one,
 // which nothing uses: hence the volatile read here and the barrier where it is called.
@@ -126,7 +124,7 @@ int __fastcall MdmCountPrologSavings(tagFUNC *func, Tuple **list, int flags, int
         }
         if (!(t->flags & 1) || op == 0x577)
             continue;
-        if (Tuple::FindSrcRegInterf(t, (tagSYM *)(tls_113f4 + reg * 0x64)))
+        if (Tuple::FindSrcRegInterf(t, (tagSYM *)(((char *&)tlsContext.registers) + reg * 0x64)))
             break;
 
         bool moves = false;          // the instruction moves the stack pointer
@@ -182,7 +180,7 @@ int __fastcall MdmCountPrologSavings(tagFUNC *func, Tuple **list, int flags, int
             if (count == 0x80)
                 break;
         }
-        if (Tuple::FindDstRegInterf(t, (tagSYM *)(tls_113f4 + reg * 0x64)))
+        if (Tuple::FindDstRegInterf(t, (tagSYM *)(((char *&)tlsContext.registers) + reg * 0x64)))
             break;
     }
     *out1 = count;
@@ -213,22 +211,12 @@ static __forceinline bool IsConditional(unsigned op)
 }
 
 // What these walks use of the thread's block.
-struct FrameTls {
-    char field_0[0xebdc];
-    int overlays;                    // +ebdc: some symbols share a stack slot
-    char field_ebe0[0x113f4 - 0xebe0];
-    char *regSyms;                   // +113f4: the register symbols, 0x64 bytes each
-    char field_113f8[0x115b4 - 0x113f8];
-    struct ArgSave *argSave;         // +115b4
-};
 struct ArgSave {
     char field_0[0x18];
     int size;                        // +18
 };
 
-extern __declspec(thread) FrameTls tls_0;
-
-static __forceinline tagSYM *StackPointer() { return (tagSYM *)(tls_0.regSyms + 5 * 0x64); }
+static __forceinline tagSYM *StackPointer() { return (tagSYM *)(((char *&)tlsContext.registers) + 5 * 0x64); }
 static __forceinline Tuple *DstOf(Tuple *t)
 {
     Tuple *d = t->dst;
@@ -286,9 +274,9 @@ void __fastcall TryRemoveArgumentAreaFromStackFrame(tagFUNC *func)
 
     Tuple::Remove(Tuple::FindNextOpcode(first, 0x29e), 0);
 
-    if (tls_0.argSave) {
+    if (((ArgSave *&)tlsContext.argSave)) {
         _ReadWriteBarrier();
-        ArgSave *save = tls_0.argSave;
+        ArgSave *save = ((ArgSave *&)tlsContext.argSave);
         int size = save->size - func->frameSize;
         _ReadWriteBarrier();
         save->size = size;
@@ -318,7 +306,7 @@ void __fastcall TryRemoveArgumentAreaFromStackFrame(tagFUNC *func)
     Tuple *t2 = Tuple::FindNext(((tagBLOCK *)func->graph->first)->first, 0x17);
     for (ArgTuple *e = (ArgTuple *)t2->field_2c; e; e = e->next) {
         tagSYM *s = e->sym->field_c;
-        if (tls_0.overlays) {
+        if (tlsContext.stacked) {
             for (tagSYMLIST *l = StkGetOverlayedSyms(s); l; l = l->next) {
                 tagSYM *q = l->sym;
                 if (q->field_8 == 5)
@@ -438,11 +426,11 @@ static __forceinline unsigned long NextOf(tagSBVNEXTPOS *pos)
 
 static __forceinline tagSYM *SymAt(unsigned offset)
 {
-    tagSYM *s = (tagSYM *)(tls_0.regSyms + offset);
+    tagSYM *s = (tagSYM *)(((char *&)tlsContext.registers) + offset);
     __assume(s != 0);
     return s;
 }
-static __forceinline tagSYM *RegSym(unsigned reg) { return (tagSYM *)(tls_0.regSyms + reg * 0x64); }
+static __forceinline tagSYM *RegSym(unsigned reg) { return (tagSYM *)(((char *&)tlsContext.registers) + reg * 0x64); }
 
 // Recompute the argument size and which registers the arguments use.
 // @ 0x1006cb90 forced 0,1,2,3,4,5,6,7,8,9,16,17,18,19,20,21,22,23,24,25,26,27,28,36,30,31,38,12,13,43,14,15,29,55,56,57,58,59,63,69,65,66,67,68,64,60,61,75,32,33,34,10,35,11,62,37,71,40,41,42,48,49,50,53,54,72,73,74,44,52,45,51,46,47,70/76,77,78,79,39,80,81; conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1; shrinkwrap off; reg _leaf$1 esi; prio _cur$1 last; reg s899 ecx; counts entry=1000 fill L21#1=30/10 L24#1=1000/100 L26#1=30/0 L32#1=3/1000 L38#1=30/3 L39#1=300/100 L52#1=100/1 L60#2=0/1000 L60#3=10/30 L64#2=300/1 L66#1=300/1 L66#2=30/1 L91#1=30/3 L96#1=1000/1 L69#1=1000/0 L83#1=1000/0 L68#1=1/10
@@ -507,7 +495,7 @@ void __fastcall MdmRecalcArgSizeAndRegUsage(tagFUNC *func)
             unsigned char kind = l->kind;
             tagSYM *s;
             if (kind == 1 && (s = l->reg) != 0 && s->field_8 == 1) {
-                char *syms = tls_0.regSyms;
+                char *syms = ((char *&)tlsContext.registers);
                 int xmm = MscGetCorrespondingXMMRegister((tagSYM *)(syms + s->field_20 * 0x64), 1)->field_20;
                 unsigned attr = RegAttrib[xmm];
                 if (!(attr & 2) && (attr & 1))

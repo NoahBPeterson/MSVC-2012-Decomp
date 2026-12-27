@@ -1,4 +1,5 @@
 // The optimisations of one loop.
+#include "context.h"
 
 struct tagFUNC;
 struct tagBLOCK {
@@ -23,18 +24,6 @@ struct tagLOOP {
     char pad_20[0x2c];
     unsigned char flags;         // 0x4c
 };
-struct GloboptTls {
-    char pad_0[0xde28];
-    void *headerSet;             // 0xde28
-    void *exitSet;               // 0xde2c
-    char pad_1[0xde54 - 0xde30];
-    void *field_de54;            // 0xde54
-    char pad_2[0xde5a - 0xde58];
-    unsigned char inCodeMotion;  // 0xde5a
-    char pad_3[0xde64 - 0xde5b];
-    unsigned char altered;       // 0xde64
-};
-extern __declspec(thread) GloboptTls tls_0;
 class ValidateNoWorkerWrite;
 template <class T, class Check> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> GoptLoopOptimizeThreshold;
@@ -51,9 +40,9 @@ void __fastcall GoptOptimizeLoop(tagLOOP *loop, tagFUNC *func);
 void __fastcall GoptCodeMotionBlock(tagBLOCK *block, tagLOOP *loop, tagFUNC *func);
 
 // The state is asked for anew at each use, as an accessor would.
-static __forceinline GloboptTls *State()
+static __forceinline CContext *State()
 {
-    GloboptTls *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -66,9 +55,9 @@ static __forceinline int CountBlocks(tagLOOP *loop)
 static __forceinline void CalcDataFlow(tagLOOP *loop, int again)
 {
     GoptCalcLoopDataFlow(loop, again);
-    State()->headerSet = loop->header->available;
-    State()->exitSet = loop->exit ? loop->exit->available : 0;
-    State()->field_de54 = loop->header->field_20;
+    ((void *&)State()->headerSet) = loop->header->available;
+    ((void *&)State()->exitSet) = loop->exit ? loop->exit->available : 0;
+    ((void *&)State()->initializerPlace) = loop->header->field_20;
 }
 
 // Optimise a loop after the loops inside it: first within its blocks, then by moving code out of it, then as a whole.
@@ -81,7 +70,7 @@ void __fastcall GoptOptimizeLoopHelper(tagLOOP *loop, tagFUNC *func)
     GoptCheckLoop(loop, func);
     if (loop->flags & 5)
         return;
-    State()->altered = 0;
+    State()->storeDied = 0;
     if (CountBlocks(loop) <= GoptLoopOptimizeThreshold.value) {
         CalcDataFlow(loop, 0);
         GoptListInit();
@@ -93,7 +82,7 @@ void __fastcall GoptOptimizeLoopHelper(tagLOOP *loop, tagFUNC *func)
     GoptCheckLoop(loop, func);
     if (loop->flags & 1)
         return;
-    CalcDataFlow(loop, State()->altered);
+    CalcDataFlow(loop, State()->storeDied);
     State()->inCodeMotion = 1;
     for (tagBLOCK *block = loop->first; block != loop->last->next; block = block->next) {
         if (!(block->flags & 0x2000000))

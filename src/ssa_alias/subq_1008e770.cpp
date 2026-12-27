@@ -1,5 +1,6 @@
 // build: /O2
 // ssa_alias.obj. Process the leading phis, then recurse through unvisited successors.
+#include "context.h"
 struct tagBLOCK;
 class Tuple {
 public:
@@ -45,19 +46,14 @@ struct tagSBV {
 #pragma pack(pop)
 
 struct tagBV { tagSBV *head; signed char pool; };
-struct WebState {
-    char pad[0x448];
-    tagSBV *first[47], *last[47];                   // 0x448, 0x504
-};
 
-extern __declspec(thread) WebState tls_8;
 char *getmem(unsigned, unsigned);
 int SsaMarkWeb(Tuple *, tagBV *);
 
 // The thread's state. With the assertion each caller has a pointer of its own.
-static __forceinline WebState *getState()
+static __forceinline CContext *getState()
 {
-    WebState *s = &tls_8;
+    CContext *s = &tlsContext;
     __assume(s != 0);
     return s;
 }
@@ -68,13 +64,13 @@ static __forceinline void ClearVisited(tagBV *bv)
     if (!bv->head)
         return;
     int pool = bv->pool;
-    if (getState()->first[pool])
-        getState()->last[pool]->next = bv->head;
+    if (getState()->firstFreeNode[pool])
+        getState()->lastFreeNode[pool]->next = bv->head;
     else
-        getState()->first[pool] = bv->head;
+        getState()->firstFreeNode[pool] = bv->head;
     for (tagSBV *node = bv->head; node; node = node->next)
         if (!node->next) {
-            getState()->last[pool] = node;
+            getState()->lastFreeNode[pool] = node;
             break;
         }
     bv->head = 0;
@@ -84,20 +80,20 @@ static __forceinline void ClearVisited(tagBV *bv)
 static __forceinline tagSBV *AllocateNode(tagBV *bv)
 {
     int pool = bv->pool;
-    tagSBV *node = tls_8.first[pool];
-    WebState *state = &tls_8;
+    tagSBV *node = tlsContext.firstFreeNode[pool];
+    CContext *state = &tlsContext;
     if (node) {
-        state->first[pool] = node->next;
+        state->firstFreeNode[pool] = node->next;
     } else {
         node = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
         tagSBV *item = node + 1;
         tagSBV *end = node + 9;
-        state->first[pool] = item;
+        state->firstFreeNode[pool] = item;
         while (item < end) {
             item->next = item + 1;
             ++item;
         }
-        state->last[pool] = end;
+        state->lastFreeNode[pool] = end;
         end->next = 0;
     }
     node->firstBit = 0;

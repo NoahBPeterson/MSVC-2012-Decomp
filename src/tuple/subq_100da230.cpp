@@ -1,6 +1,7 @@
 // build: /O2
 // Tuple::MakeUnary: a unary OpTuple taken from the free list, with its
 // operands attached, inserted, and finished (line stamp, GC pointer marks).
+#include "context.h"
 
 struct tagSYM;
 struct tagMOD;
@@ -63,15 +64,6 @@ struct tagMOD {
     unsigned char vex;              // +0x364
 };
 
-struct ThreadState {
-    char field_0[0x7fc];
-    Tuple *freeOps;                 // 0x7fc
-    char field_800[0x50];
-    tagMOD *module;                 // 0x850
-    char field_854[0xdcbc - 0x854];
-    unsigned short line;            // 0xdcbc
-};
-extern __declspec(thread) ThreadState tls_0;
 extern const int Vex_Opcodes[];
 
 char *getmem(unsigned, unsigned);
@@ -101,7 +93,7 @@ static __forceinline unsigned char UsesVex(tagMOD *module)
 
 static __forceinline unsigned long mappedOpcode(unsigned long op)
 {
-    if (UsesVex(tls_0.module) && op - 1 <= 0x4f3)
+    if (UsesVex(tlsContext.module) && op - 1 <= 0x4f3)
         return Vex_Opcodes[op];
     return op;
 }
@@ -151,9 +143,9 @@ static __forceinline void CopyPtrRef(Tuple *t, Tuple *src)
         t->set_isGcPtrRef(1);
 }
 
-static __forceinline unsigned short CurrentLine(ThreadState *state)
+static __forceinline unsigned short CurrentLine(CContext *state)
 {
-    unsigned short line = state->line;
+    unsigned short line = ((unsigned short &)state->line);
     __assume(state != 0);
     return line;
 }
@@ -161,7 +153,7 @@ static __forceinline unsigned short CurrentLine(ThreadState *state)
 // @ 0x100da230 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,18,19,20,26,27,28,29,30,33,34,35,36,37,38,39,40,46,31,32,41,53,45,42,43,44,52,47,48,49,50,51,13,14,15,16,17,54,21,22,23,24,25,55,58,57,56/59,60,61,62,63,64,65,66; frame align on; counts entry=328162 fill L10#1=276574/51588 L14#2=3000/45588 L19#1=15448/312714 L20#1=47454/265260 L39#1=91901/3000 L44#1=153/94748 L45#1=91748/3000 v@2=1:237,2:0,3:206075,4:90000,6:4911,7:26949,8:0,10:0,12:0; reg t1055 esi; lines docs/forced/100da230.txt
 Tuple *Tuple::MakeUnary(unsigned long op, TupleType type, Tuple *a, Tuple *b, Insert fn, Tuple *where)
 {
-    OpTuple *t = allocateTuple<OpTuple>(tls_0.freeOps);
+    OpTuple *t = allocateTuple<OpTuple>(tlsContext.freeTuples[0x40]);
     t->flags |= 1;
     t->opcode = mappedOpcode(op);
     t->type = type;
@@ -188,7 +180,7 @@ Tuple *Tuple::MakeUnary(unsigned long op, TupleType type, Tuple *a, Tuple *b, In
             fn(where, t);
         }
     }
-    t->line = CurrentLine(&tls_0);
+    t->line = CurrentLine(&tlsContext);
     switch (t->opcode) {
     case 0x32:
     case 0x53d:

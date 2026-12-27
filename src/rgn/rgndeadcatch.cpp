@@ -1,4 +1,5 @@
 // Takes a catch region that can never run out of its try region, and drops the try region when it has no catch left.
+#include "context.h"
 struct tagREGION {
     char field_0[0x10];
     tagREGION *parent;
@@ -8,11 +9,6 @@ struct tagREGION {
     char field_30[0x2c];
     unsigned flags;
 };
-struct TLSSTATE {
-    char field_0[0x11400];
-    tagREGION *current;
-};
-extern __declspec(thread) TLSSTATE tls_8;
 void RgnPreOrderTraversal(tagREGION *, void (*)(tagREGION *));
 void RgnSetAsKilled(tagREGION *);
 void RgnMovTupsToParentRegion(tagREGION *);
@@ -29,9 +25,9 @@ void RgnDeadCatch(tagREGION *region)
             parent->catches[i] = parent->catches[i + 1];
         parent->catchCount--;
     }
-    TLSSTATE *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    state->current = parent->parent;
+    state->tls_11408 = parent->parent;
     if (!parent->catchCount) {
         RgnPreOrderTraversal(parent, RgnMovTupsToParentRegion);
         parent->flags &= ~1;

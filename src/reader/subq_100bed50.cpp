@@ -1,6 +1,7 @@
 // build: ltcg /O2 /Ob2 /EHs-c-
 // RdrEntry (reader.obj): reads the ENTRY node of a function: makes the entry tuple with its list of parameters, among
 // them the hidden one for a value returned in memory.
+#include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 struct tagSYMTAB;
@@ -213,23 +214,6 @@ public:
         return node;
     }
 };
-struct ReaderState {                                    // names count from the start of the thread's block
-    char field_8[0x7cc - 8];
-    Tuple *freeEntryTuples;                             // 0x7cc
-    char field_7d0[0xdca0 - 0x7d0];
-    unsigned pointerType;                               // 0xdca0, a TupleType
-    char field_dca4[0xdcbc - 0xdca4];
-    unsigned short line;                                // 0xdcbc
-    char field_dcbe[0x108dc - 0xdcbe];
-    ILReader *reader;                                   // 0x108dc
-    char field_108e0[8];
-    tagTUPSTACK *freeStacks;                            // 0x108e8
-};
-struct ThreadState {
-    char field_0[8];
-    ReaderState state;
-};
-__declspec(thread) ThreadState tls_0;
 
 // Bodies the link needs to see: p2type (in short) does not read its last two arguments.
 __declspec(noinline) TupleType p2type(unsigned base, unsigned long size, unsigned short, unsigned short)
@@ -261,8 +245,8 @@ static __forceinline Tuple *Pop(tagTUPSTACK **stack)
         Tuple::FreeList(list);
     top->head->next = 0;
     top->tail = top->head;
-    top->next = tls_0.state.freeStacks;
-    tls_0.state.freeStacks = top;
+    top->next = tlsContext.freeStacks;
+    tlsContext.freeStacks = top;
     return tuple;
 }
 // The real one is in entry_symbol.cpp: the link sees that it does not keep the address it is given.
@@ -280,11 +264,11 @@ __declspec(noinline) Tuple *RdrGetEntrySymbol(tagTUPSTACK **stack)
 }
 static __forceinline Tuple *MakeEntry(tagFUNC *func)
 {
-    Tuple *p = tls_0.state.freeEntryTuples;
+    Tuple *p = tlsContext.freeTuples[0x34];
     if (!p) {
         p = (Tuple *)getmem(MP_HEAP, sizeof(EntryTuple));
     } else {
-        tls_0.state.freeEntryTuples = p->next;
+        tlsContext.freeTuples[0x34] = p->next;
         memset(p, 0, sizeof(EntryTuple));
     }
     __assume(p != 0);
@@ -294,7 +278,7 @@ static __forceinline Tuple *MakeEntry(tagFUNC *func)
     t->EntryTuple::EntryTuple();
     t->opcode = 0x592;
     t->function = func;
-    unsigned line = tls_0.state.line;
+    unsigned line = ((unsigned short &)tlsContext.line);
     __assume(t != 0);
     t->line = line;
     return t;
@@ -353,7 +337,7 @@ void RdrEntry(tagILMAP *, tagFUNC *func, tagTUPSTACK **pstack, tagNODE *, RDRFUN
     top->tail = last;
     top->next = stack;
     for (;;) {
-        tagNODE *node = tls_0.state.reader->Next();
+        tagNODE *node = tlsContext.reader->Next();
         if (!node || node->op == NODE_END_OF_PARAMETERS)
             break;
         EntryTuple *entry = (EntryTuple *)top->head->next;
@@ -368,7 +352,7 @@ void RdrEntry(tagILMAP *, tagFUNC *func, tagTUPSTACK **pstack, tagNODE *, RDRFUN
         entry->parameters->operandFlags |= 0x40;
     }
     if (HasStructParam(func->symbol)) {
-        tagSYMBOL *made = newnametab(func->symtab, 3, SizeOf(tls_0.state.pointerType), 3, MP_HEAP, 4, 0x100, 0);
+        tagSYMBOL *made = newnametab(func->symtab, 3, SizeOf(tlsContext.pointerType), 3, MP_HEAP, 4, 0x100, 0);
         made->field_63 = 1;
         func->returnParameter = made;
         made->attributes &= ~0x2000;

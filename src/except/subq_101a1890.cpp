@@ -3,6 +3,7 @@
 // variables that a filter or a __finally uses in memory.
 #include "accessors.h"
 #include "seh_b217.h"
+#include "context.h"
 
 CHECKED_READ(reached)
 CHECKED_READ(opcode)
@@ -13,22 +14,6 @@ struct ScopeEntry {
     tagSEHINFO *info;
     ScopeEntry *next;
 };
-
-// The back end's state per thread. Its first two words are not part of what most of the code calls the state.
-struct ThreadState {
-    char pad_0[0xdbe4];
-    ScopeEntry *scopes;                 // 0xdbe4: the open trys
-    ScopeEntry *freeScopes;             // 0xdbe8
-    tagSEHINFO *tries;                  // 0xdbec: every try of the function
-    char pad_dbf0[0x123ec - 0xdbf0];
-    int managedHandlers;                // 0x123ec
-};
-struct ThreadBlock {
-    int field_0;
-    int field_4;
-    ThreadState state;                  // 0x8
-};
-__declspec(thread) ThreadBlock tls_0;
 
 void freemem(tagMEMPOOL pool);
 void except_push(tagSEHINFO *info);
@@ -47,32 +32,32 @@ enum {
 // With its body, for the registers it leaves alone.
 __declspec(noinline) tagSEHINFO *current_try()
 {
-    if (tls_0.state.scopes)
-        return tls_0.state.scopes->info;
+    if (tlsContext.scopes)
+        return tlsContext.scopes->info;
     return 0;
 }
 
 static __forceinline tagSEHINFO *AllTries()
 {
-    ThreadState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state->tries;
 }
 
 static __forceinline int HasManagedHandlers()
 {
-    ThreadState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->managedHandlers;
+    return state->managed;
 }
 
 static __forceinline void PopScope()
 {
-    ScopeEntry *next = tls_0.state.scopes->next;
-    ScopeEntry *top = tls_0.state.scopes;
-    top->next = tls_0.state.freeScopes;
-    tls_0.state.freeScopes = tls_0.state.scopes;
-    tls_0.state.scopes = next;
+    ScopeEntry *next = tlsContext.scopes->next;
+    ScopeEntry *top = tlsContext.scopes;
+    top->next = tlsContext.freeScopes;
+    tlsContext.freeScopes = tlsContext.scopes;
+    tlsContext.scopes = next;
 }
 
 // An edge from here to a handler, which the flow graph needs and the code does not.

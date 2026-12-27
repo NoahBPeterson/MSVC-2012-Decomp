@@ -1,5 +1,6 @@
 // build: ltcg
 // Compiler DLL pass-exit handling.
+#include "context.h"
 
 extern "C" __declspec(dllimport) void __stdcall RaiseException(unsigned long, unsigned long, unsigned long, void *);
 extern "C" __declspec(dllimport) void *__stdcall SetEvent(void *);
@@ -14,17 +15,11 @@ __declspec(noinline) void __cdecl ExitCleanup(int code)
     ExitCleanupHelper(code);
 }
 
-struct ThreadState {
-    char pad[0x6e4];
-    int flag_6e4;
-};
-__declspec(thread) unsigned char tls_0[0x6f0];
-
 // @ 0x101c0b70 exact
 extern "C" void __fastcall ExitPass(unsigned long code)
 {
-    ThreadState *state = (ThreadState *)&tls_0[8];
-    if (!state || state->flag_6e4 == 0) {
+    CContext *state = &tlsContext;
+    if (!state || state->tls_6ec == 0) {
         ExitCleanup(code);
         SetEvent(g_103e7080.value);
     }

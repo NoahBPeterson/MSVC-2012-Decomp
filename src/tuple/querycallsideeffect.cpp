@@ -1,5 +1,6 @@
 // Whether a call may have side effects, asking the call graph summary of the callee when there is one.
 // Whether the leaf's kind is one of the kinds in the mask.
+#include "context.h"
 static __forceinline int In(unsigned kind, int kinds)
 {
     int found = 1 << kind & kinds;
@@ -12,7 +13,6 @@ class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 extern AccessControlled<int, ValidateNoWorkerWrite> WpaBUPass;
-extern __declspec(thread) int tls_dd00;
 struct CallSummary {
     char field_0[0xfc];
     unsigned field_fc_0 : 8, noSideEffects : 1, field_fc_9 : 23;
@@ -69,14 +69,14 @@ static __forceinline tagSYMBOL *CalleeOf(Tuple *t)
 // Whether the summary says the function has no side effects.
 static __forceinline bool SummaryHasNoSideEffects(tagSYMBOL *fe)
 {
-    if (CGnodes.value && !tls_dd00 && fe->info)
+    if (CGnodes.value && !tlsContext.tls_dd00 && fe->info)
         return fe->info->noSideEffects;
     return false;
 }
 // @ 0x1010ab20 forced 0,1,2,3,8,9,10,12,13,14,15,16,17,18,19,21,23,25,24,4,5,7,6,22~,20/11
 int Tuple::QueryCallSideEffect(Tuple *t)
 {
-    if (!CGnodes.value || tls_dd00)
+    if (!CGnodes.value || tlsContext.tls_dd00)
         return 1;
     tagSYMBOL *fe = CalleeOf(t);
     if (!fe || (t->callFlags & 1))

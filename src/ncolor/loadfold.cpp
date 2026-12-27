@@ -1,5 +1,6 @@
 // build: ltcg
 // Folding loads and stores for a memory-backed candidate region.
+#include "context.h"
 
 enum tagMEMPOOL { MP_0 = 0 };
 
@@ -67,18 +68,6 @@ struct tagNCOLLIFETIME {
     unsigned flags;                 // 0x4c
 };
 
-struct TlsState {
-    char pad[0xf64c];
-    Tuple **tups;                   // 0xf64c (8 + 0xf64c = 0xf654)
-};
-
-struct ThreadBlock {
-    int pad0[2];
-    TlsState state;
-};
-
-__declspec(thread) ThreadBlock tls_0;
-
 Tuple *__fastcall NColFindAppearOnList(Tuple *, tagSYM *);
 void __fastcall NColTupRemove(Tuple *, unsigned, int);
 tagSYM *__fastcall SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);
@@ -111,17 +100,17 @@ static __forceinline unsigned char KindOf(Tuple *t)
     return k;
 }
 
-// @ 0x101b3e30 forced 0,25,26,27,33,38,39,40,41/1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,28,29,30,31,32,34,35,37,36; recalc k1399 on; reg _memLeaf$1#1 esi; reg _memLeaf$1#2 esi; prio _repl$1#2 last; reg t660 edx
+// @ 0x101b3e30 forced 0,25,26,27,33,38,39,40,41/1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,28,29,30,31,32,34,35,37,36; recalc k1399 on; reg _memLeaf$1#1 esi; reg _memLeaf$1#2 esi; prio _repl$1#2 last; reg t628 edx
 void __fastcall NColDoLoadFold(tagNCOLREGION *region, tagNCOLLIFETIME *life)
 {
     tagSYM *sym = life->sym;
     Tuple *memLeaf = life->memLeaf;
 
     for (NCOLUSE *def = region->defs; def; def = def->next) {
-        TlsState *tls = &tls_0.state;
+        CContext *tls = &tlsContext;
         __assume(tls != 0);
         unsigned pos = def->position;
-        Tuple *t = tls->tups[pos];
+        Tuple *t = tls->tuples[pos];
         if (MscIsTupCopy(t, 0) &&
             t->dst->kind == 1 &&
             (t->src->kind == 2 || t->src->kind == 6) &&
@@ -159,10 +148,10 @@ void __fastcall NColDoLoadFold(tagNCOLREGION *region, tagNCOLLIFETIME *life)
     }
 
     for (NCOLUSE *use = region->uses; use; use = use->next) {
-        TlsState *tls = &tls_0.state;
+        CContext *tls = &tlsContext;
         __assume(tls != 0);
         unsigned pos = use->position;
-        Tuple *t = tls->tups[pos];
+        Tuple *t = tls->tuples[pos];
         if (MscIsTupCopy(t, 0) &&
             KindOf(t->src) == 1 &&
             (t->dst->kind == 2 || t->dst->kind == 6) &&

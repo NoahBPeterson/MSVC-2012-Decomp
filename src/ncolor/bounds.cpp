@@ -1,4 +1,5 @@
 // Find the first block whose references extend beyond its candidate interval.
+#include "context.h"
 struct tagNCOLTUPNUMLIST {
     tagNCOLTUPNUMLIST *next;
     unsigned position;
@@ -17,34 +18,25 @@ struct tagNCOLRANGE {
     unsigned firstAppear, lastAppear, weight;
     int stopsInside;
 };
-struct AllocatorTls {
-    char pad_0[0xf648];
-    BlockData *data;
-    char pad_f64c[4];
-    unsigned *blockOf;
-    char pad_f654[0x14];
-    tagNCOLRANGE *intervals;
-};
-__declspec(thread) AllocatorTls tls_0;
 
 // The original loads the table pointer again for every read inside the loops.
 static __forceinline unsigned BlockOf(unsigned position)
 {
-    return (*(unsigned *volatile *)&tls_0.blockOf)[position];
+    return (*(unsigned *volatile *)&tlsContext.blockOf)[position];
 }
 
-// @ 0x10190e50 forced 0,1,2,3,4,6,7,8,32,33,35,36,37,5,9,10,15,11,16,17,25,18,24,19,26,30,31,12,13,14,27,28,29,20,22,23,21,34; reg _start$1 edx; spill _savedHi$1; spill _i$1; reg t459 edi; reg t457 ecx; reg _savedLo$1#2 edx; slot _interval$1$2706 -12; slot _count$1$2707 -8; order 0 19 < 9; order 0 17 < 11
+// @ 0x10190e50 forced 0,1,2,3,4,6,7,8,32,33,35,36,37,5,9,10,15,11,16,17,25,18,24,19,26,30,31,12,13,14,27,28,29,20,22,23,21,34; reg _start$1 edx; spill _savedHi$1; spill _i$1; reg t459 edi; reg t457 ecx; reg _savedLo$1#2 edx; slot _interval$1$3800 -12; slot _count$1$3801 -8; order 0 19 < 9; order 0 17 < 11
 int NColEstablishBounds(tagNCOLREGION *region, int count, unsigned first, unsigned last,
                         unsigned *outFirst, unsigned *outLast)
 {
-    tagNCOLRANGE *interval = tls_0.intervals;
-    unsigned b = tls_0.blockOf[first];
-    unsigned lastBlock = tls_0.blockOf[last];
+    tagNCOLRANGE *interval = tlsContext.tls_f668;
+    unsigned b = tlsContext.blockOf[first];
+    unsigned lastBlock = tlsContext.blockOf[last];
     unsigned savedLo = 0, savedHi = 0;
     int i = 0;
     for (; b <= lastBlock; ++b) {
-        unsigned start = tls_0.data[b].start;
-        unsigned end = tls_0.data[b + 1].start - 1;
+        unsigned start = tlsContext.blockData[b].start;
+        unsigned end = tlsContext.blockData[b + 1].start - 1;
         while (i < count && interval->end < start) {
             ++i;
             ++interval;

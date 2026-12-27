@@ -1,18 +1,13 @@
 // build: ltcg /Ob1
 #include "memory_args.h"
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(intrinsic)
 CHECKED_READ(kind)
 CHECKED_READ(value)
 CHECKED_READ(elementSize)
 
-// In this standalone LTCG link the thread state starts at +0x10.
-struct LoopState {
-    char field_10[0xdd08 - 0x10];
-    int enableLoops;
-};
-extern __declspec(thread) LoopState tls_10;
 int CgiBlkMovToCallLegal(Tuple *, Tuple *[]);
 
 // @ 0x101af070 forced 0,1,8,2,7/3,4,5,6
@@ -33,7 +28,7 @@ int CgiGcpuBlkInitOrMovToCallWorthIt(Tuple *t, Tuple *args[], int, int allowCall
 int CgiGcpuBlkInitOrMovToLoopWorthIt(Tuple *t, Tuple *args[], int count,
                                     unsigned __int64, int alignment, int allowCall)
 {
-    if (!tls_10.enableLoops || (unsigned)count - 2 > 1)
+    if (!tlsContext.favorSpeed || (unsigned)count - 2 > 1)
         return 0;
     if (args[1]->kind == 7 || args[1]->size == 8) {
         if (alignment == 8)

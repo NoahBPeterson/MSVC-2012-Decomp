@@ -1,6 +1,7 @@
 // Functions of batch 161: coff_sectid (coff.obj) and SehGetScopeGotoLabel (except.obj).
 
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(field_62)
 CHECKED_READ(field_362)
@@ -37,8 +38,6 @@ struct tagMOD {
     char field_363[0x394 - 0x363]; // 0x363
     unsigned flags;             // 0x394
 };
-
-extern __declspec(thread) tagMOD *tls_850;
 
 extern AccessControlled<unsigned long, ValidateNoWorkerWrite> Seg_align;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> Drectve;
@@ -86,7 +85,7 @@ char *__fastcall getmem(unsigned, unsigned);
 
 static __forceinline tagMOD *Module()
 {
-    tagMOD **module = &tls_850;
+    tagMOD **module = &tlsContext.module;
     __assume(module != 0);
     return *module;
 }
@@ -211,8 +210,6 @@ struct ScopeExit {
     Tuple *label;             // 0x18
 };
 
-extern __declspec(thread) int tls_dd48;             // the current scope level
-
 // Whether a tuple is a branch. The mask goes through a local, which keeps the original's `and`.
 static __forceinline int BranchKindMask(Tuple *t)
 {
@@ -262,7 +259,7 @@ Tuple *SehGetScopeGotoLabel(Tuple *branch, Tuple *label, int level, void (__fast
         while (exit->level != level)
             exit = exit->next;
         level = exit->enclosingLevel;
-        if (level == tls_dd48)
+        if (level == tlsContext.level)
             return exit->label;
         label = exit->label;
     }

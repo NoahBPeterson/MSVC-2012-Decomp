@@ -1,22 +1,16 @@
 // Scheduler decision: whether to delay a node so a branch/test pair can macro-fuse.
 #include "accessors.h"  // CHECKED_READ
 #include "tuple.h"      // Tuple
+#include "context.h"
 
 // The operand tests of add, and and sub read the kind through a checked accessor: they load it for each
 // source, and they compare the second one with a register after a constant although it cannot be both.
 CHECKED_READ(kind)
 
-struct MacroFusionGlobal {
+struct tagMOD {
     char pad[0x398];
     unsigned char flags_398;
 };
-
-struct MacroFusionTls8 {
-    char pad[0x848];
-    MacroFusionGlobal *global;
-};
-
-extern __declspec(thread) MacroFusionTls8 tls_8;
 
 struct tagDAGNODE;
 
@@ -77,8 +71,8 @@ static __forceinline bool IsUnsignedCondition(unsigned char cond)
 // @ 0x100e5a30 forced 0,2,4,5,6,51,52,53,54,3,7,8,9,10,11,13,14,15,16,17,18,19,20,23,25,28,38,39,40,41,42,43,44,45,47,50,21,22,24,48,49,46,32,33,34,35,36,37,26,27~,29,30,31,1,12; reg t375 bl
 int __fastcall SchmdShouldDelayForMacroFusion(tagDAGNODE *node)
 {
-    MacroFusionTls8 *tls = &tls_8;
-    if (tls->global->flags_398 & 0x40)
+    CContext *tls = &tlsContext;
+    if (tls->module->flags_398 & 0x40)
         return 0;
     // dag/controlpoint.cpp appends to the producer's successors and increments
     // its succCount and the consumer's predCount. Only a sole outgoing edge

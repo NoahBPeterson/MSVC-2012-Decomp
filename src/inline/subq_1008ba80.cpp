@@ -1,5 +1,6 @@
 // Replaces the uses of each formal by the address or constant recorded on it, walking the inlinee's body.
 #include "inl_b226.h"
+#include "context.h"
 
 struct tagFUNC {
     char field_0[8];
@@ -17,11 +18,6 @@ struct tagSCOPEREF {
     int field_0;
     tagSYMBOL *symbol;                                  // 0x04
 };
-struct TLSSTATE {
-    char field_0[0x10734];
-    int pogo;                                           // 0x1073c of the thread's block
-};
-extern __declspec(thread) TLSSTATE tls_8;
 
 tagSYM *SymMakeEquiv(tagSYM *sym, TupleType type, unsigned long size, long offset);
 
@@ -29,9 +25,9 @@ CHECKED_READ(depth)
 
 static __forceinline bool IsPogoOptimize()
 {
-    TLSSTATE *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->pogo == 2;
+    return state->profileMode == 2;
 }
 static __forceinline unsigned OpcodeFor(tagSYM *sym)
 {

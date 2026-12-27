@@ -1,5 +1,6 @@
 // The last peepholes on a lowered expression tree, its sources first: pushes a shortening convert into its operand,
 // and turns the negated operands of an addition into subtractions.
+#include "context.h"
 
 class TupleType {
 public:
@@ -44,14 +45,6 @@ enum {
     OPADD = 0x52c,
     OPSUB = 0x52d,
 };
-
-// The thread's state from offset 8 on. Reached through its address, which the assumption keeps in a register of its own
-// (docs/codegen.md, "Thread-local state").
-struct ThreadState {
-    char pad_0[0x123ec];
-    int field_123ec;            // 0x123f4 of the thread's block
-};
-extern __declspec(thread) unsigned char tls_0[0x123f4];
 
 Tuple *OptPushShortConvert(Tuple *, Tuple *);
 int OptTryNeg(Tuple *, Tuple *, int);
@@ -106,9 +99,9 @@ Tuple *__fastcall OptFinalPeeps(Tuple *t, Tuple *parent)
     }
     switch (t->opcode) {
     case OPASSIGN: {
-        ThreadState *state = (ThreadState *)&tls_0[8];
+        CContext *state = &tlsContext;
         __assume(state != 0);
-        if (!state->field_123ec)
+        if (!state->managed)
             break;
         Tuple *convert = t->src;
         if (convert->opcode != OPCONVERT)

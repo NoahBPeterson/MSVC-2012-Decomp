@@ -1,9 +1,7 @@
 // Value-numbering / loop transformations of the vectoriser.
 #include "vect.h"
 #include "vnf.h"
-
-extern __declspec(thread) int tls_1073c;
-extern __declspec(thread) int tls_10760;
+#include "context.h"
 
 // Is the loop triangular?
 bool __fastcall VNF_IsTriangularLoop(Tuple *t);

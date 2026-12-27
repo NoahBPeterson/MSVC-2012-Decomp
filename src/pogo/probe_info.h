@@ -2,6 +2,7 @@
 // functions in probe_info.cpp and probe_place.cpp. Offsets are read off the code of 17.00.61030.
 #pragma once
 #include "accessors.h"
+#include "context.h"
 
 struct tagSYM;
 struct tagSYMBOL;
@@ -389,52 +390,12 @@ struct PGDFunctionHeader {
     unsigned short countCount;                          // 0xa
 };
 
-// The compiler's thread-local state. Its first eight bytes belong to something else.
-extern __declspec(thread) char tls_8;
-struct PogoState {
-    char field_0[0xdca8];
-    unsigned fileLine;                                  // 0xdcb0  line of the tuple at work, from the file's start
-    int field_dcac[2];
-    unsigned line;                                      // 0xdcbc  the same line, from the function's
-    int field_dcb8[3];
-    tagFUNC *func;                                      // 0xdccc  the function being compiled
-    char field_dcc8[0xdd00 - 0xdcc8];
-    int optimizeSpeed;                                  // 0xdd08
-    char field_dd04[0x10734 - 0xdd04];
-    int mode;                                           // 0x1073c  1: instrument, 2: optimise with a profile
-    char field_10738[0x107b8 - 0x10738];
-    tagPOGOCALLSITE *callsite;                          // 0x107c0
-    char field_107bc[0x107d8 - 0x107bc];
-    int graphChanged;                                   // 0x107e0  blocks were split for probes
-};
-static __forceinline PogoState *State()
+static __forceinline CContext *State()
 {
-    char *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return (PogoState *)state;
+    return state;
 }
-extern __declspec(thread) unsigned tls_dcb0;            // line of the tuple at work, counted from the file's start
-extern __declspec(thread) int tls_dcbc;                 // the same line, counted from the function's
-extern __declspec(thread) unsigned tls_dc48;           // arcs in the function
-extern __declspec(thread) unsigned tls_dc50;           // blocks in the function
-extern __declspec(thread) int tls_dcf4;
-extern __declspec(thread) int tls_1073c;                // the same mode, read directly
-extern __declspec(thread) int tls_10744;
-extern __declspec(thread) int tls_1074c;
-extern __declspec(thread) int tls_10754;
-extern __declspec(thread) int tls_1075c;
-extern __declspec(thread) int tls_10760;
-extern __declspec(thread) __int64 tls_10768;            // dynamic instruction count
-extern __declspec(thread) int tls_10778;
-extern __declspec(thread) tagPOGOCALLSITE *tls_107c0;
-extern __declspec(thread) int tls_107c4;
-extern __declspec(thread) int tls_107d0;
-extern __declspec(thread) int tls_107d4;                // probes are being removed
-extern __declspec(thread) int tls_107d8;                // branches were split after their probes were bound
-extern __declspec(thread) int tls_107e0;
-extern __declspec(thread) int tls_107e4;                // number of the last pair of scale probes
-extern __declspec(thread) unsigned long tls_10804;      // first line of the function
-extern __declspec(thread) PGDFunctionHeader *tls_10814;
 
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; };

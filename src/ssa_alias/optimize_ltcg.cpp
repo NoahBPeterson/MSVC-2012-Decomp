@@ -4,14 +4,7 @@
 #include "alias.h"
 #include "pool.h"
 #include <list>
-
-struct TLSBLOCK {
-    char field_110[0x114b8 - 0x110];
-    int field_114b8;                                // 0x114b8
-    char field_114bc[0x114e4 - 0x114bc];
-    int field_114e4;                                // 0x114e4
-};
-extern __declspec(thread) TLSBLOCK tls_110;
+#include "context.h"
 
 struct tagGRAPH;
 int FgNumberBlocksHelper(tagFLOWGRAPH *graph, tagSYMBOL *symbol, int flag);
@@ -47,8 +40,8 @@ typedef std::list<Tuple *, UTCPoolAllocator<8, Tuple *> > TupleList;
 // @ 0x10065b40 forced 0,2,4,24,25,27,1,5,6,7,18,19,8,9,17,10,12,13,14,16,11,15,20,22,21,23,3/26; frame align on; conv ?SsaOptRenameInit@@YIXPAUtagFUNC@@H@Z dead=1; conv ?SsaPostPass@@YIXPAUtagFUNC@@HH@Z dead=1; conv ?SsaPartiallyAvailable@@YIXPAUtagFUNC@@H@Z dead=1; conv ?SsaOptCleanup@@YIXPAUtagFUNC@@HH@Z dead=1,2; inline ??0?$_List_alloc@$0A@U?$_List_base_types@PAVTuple@@V?$UTCPoolAllocator@$07PAVTuple@@@@@std@@@std@@QAE@ABV?$UTCPoolAllocator@$07PAVTuple@@@@@Z no; inline ??9?$_List_const_iterator@V?$_List_val@U?$_List_simple_types@PAVTuple@@@std@@@std@@@std@@QBE_NABV01@@Z no; order 0 11 < 14 < 4 < 13 < 12
 void SsaOptimize(tagFUNC *func, int aliased, int cleanup, int c, int rangeCheck, int e, int partial)
 {
-    tls_110.field_114e4 = 0;
-    tls_110.field_114b8 = c;
+    tlsContext.tls_114e4 = 0;
+    tlsContext.renamesParts = c;
     FgNumberBlocksHelper(func->blocks, func->symbol, 1);
     FgFindDominatorsGraph(func->blocks);
     freemem((tagMEMPOOL)0x16);

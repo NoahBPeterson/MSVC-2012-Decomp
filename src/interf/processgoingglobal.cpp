@@ -2,6 +2,7 @@
 // Indirect intrinsic operands can select either or both sources.
 #include "tuple.h"
 #include "accessors.h"
+#include "context.h"
 
 struct tagBV {
     tagBV *nextFree;
@@ -33,20 +34,6 @@ struct GlobalDef {
     char pad_0[20];
     int global;
 };
-struct GlobalState {
-    char pad_0[0x5c8];
-    tagBV *freeList[47];
-    char pad_684[0xec28 - 0x684];
-    GlobalDef *defs;
-};
-extern __declspec(thread) GlobalState tls_0;
-
-// The same thread block, seen from offset 8.
-struct DefState {
-    char pad_8[0xec20];
-    GlobalDef *defs;
-};
-extern __declspec(thread) DefState tls_8;
 
 // noalias: the call does not keep the address of the position.
 __declspec(noalias) unsigned long SbvNextEx(tagBV *, tagSBVNEXTPOS *);
@@ -109,9 +96,9 @@ void ProcessOprGoingGlobal(Tuple *t, tagBV *bv)
     tagBV *defs = SymReachingDefs(sym, bv);
     tagSBVNEXTPOS cursor;
     for (unsigned long r = SbvNextEx(defs, &cursor); r != ~0UL; r = SbvNextEx(0, &cursor)) {
-        DefState *state = &tls_8;
+        CContext *state = &tlsContext;
         __assume(state != 0);
-        state->defs[r].global = 1;
+        ((GlobalDef *&)state->pasDefinitions)[r].global = 1;
     }
 
     if (WpaSymIsUserRestrict(sym) ||
@@ -120,7 +107,7 @@ void ProcessOprGoingGlobal(Tuple *t, tagBV *bv)
     if (defs) {
         SbvFreeList(defs);
         int pool = defs->pool;
-        defs->nextFree = tls_0.freeList[pool];
-        tls_0.freeList[pool] = defs;
+        defs->nextFree = tlsContext.freeVectors[pool];
+        tlsContext.freeVectors[pool] = defs;
     }
 }

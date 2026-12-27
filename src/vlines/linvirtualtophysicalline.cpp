@@ -1,22 +1,23 @@
 // build: ltcg
 // Virtual-to-physical line translation (vlines.obj): linked with LinVirtualToLineRange so LTCG keeps ecx across the call.
 #include "vlines.h"
+#include "context.h"
 
 // Real LinVirtualToLineRange body (src/vlines/ranges.cpp): reads ecx without modifying it.
 __declspec(noinline) tagLINERANGE *__fastcall LinVirtualToLineRange(unsigned long virtualLine)
 {
-    if (!virtualLine || virtualLine > tls_11548)
+    if (!virtualLine || virtualLine > ((unsigned &)tlsContext.highestVirtualLine))
         return 0;
-    tagLINERANGE *r = tls_11540;
+    tagLINERANGE *r = tlsContext.lastRange;
     if (!r)
-        r = tls_1153c;
+        r = tlsContext.firstRange;
     while (r) {
         if (virtualLine < r->start)
             r = r->prev;
         else if (virtualLine > r->end)
             r = r->next;
         else {
-            tls_11540 = r;
+            tlsContext.lastRange = r;
             return r;
         }
     }

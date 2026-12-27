@@ -1,4 +1,5 @@
 // PpCanPropagateForward (ssapeepscommon.obj) and SsaLoptRenameRval (ssa_alias.obj).
+#include "context.h"
 
 struct TupleType;
 class Tuple;
@@ -93,17 +94,6 @@ public:
     static void Free(Tuple *t);
 };
 
-struct SsaState {                                       // the thread's SSA state, which starts at offset 8 of its block
-    char pad_0[0x11cbc];
-    int inSsaPeeps;                                     // 0x11cbc: non-zero during the SSA peephole pass
-    char pad_11cc0[0x11cc8 - 0x11cc0];
-    Tuple **tuples;                                     // 0x11cc8: def number -> tuple
-    unsigned sets[(0x123e0 - 0x11ccc) / 4];             // 0x11ccc: symbol number -> register set
-    unsigned *members;                                   // 0x123e0
-};
-struct ThreadBlock { char pad_0[8]; SsaState state; };
-extern __declspec(thread) ThreadBlock tls_0;
-
 extern const unsigned long long BIT_masks[];
 extern const TupleType g_103e7370;
 extern const TupleType g_103e736c;
@@ -170,7 +160,7 @@ int __fastcall PpCanPropagateForward(Tuple *t1, Tuple *t2, Tuple *t3)
         return 1;
     if (IsCallBoundary(t3))
         return 0;
-    if (tls_0.state.inSsaPeeps == 0 && t1->kind == 1 && t1->reg && t1->reg->kind == 1) {
+    if (tlsContext.tls_11cc4 == 0 && t1->kind == 1 && t1->reg && t1->reg->kind == 1) {
         unsigned base = (t1->type.bits >> 12) & 0x1f;
         if (base == 6 || base == 7)
             return 0;
@@ -229,13 +219,13 @@ int __fastcall PpCanPropagateForward(Tuple *t1, Tuple *t2, Tuple *t3)
     }
     if (PpSsaDefInRange(from, t2->block->last, t1))
         return 0;
-    if (OpcodeOf(t3) != 0x51b && !(tls_0.state.inSsaPeeps == 0 && IsRenameReg(t1)))
+    if (OpcodeOf(t3) != 0x51b && !(tlsContext.tls_11cc4 == 0 && IsRenameReg(t1)))
         t3 = t3->prev;
     if (PpSsaDefInRange(target->first, t3, t1))
         return 0;
 
     // Clear the visit marks of the blocks the walk may enter.
-    if (tls_0.state.inSsaPeeps != 0) {
+    if (tlsContext.tls_11cc4 != 0) {
         for (tagBLOCK *b = t2->block->field_0; b; b = b->field_0)
             b->flags &= ~0x100000;
         for (tagBLOCK *later = t2->block->next; later; later = later->next) {
@@ -288,17 +278,11 @@ int __fastcall GrgIsDummyGlobreg(tagSYM *sym);
 unsigned char __fastcall FbvTestBit(tagBV *bv, unsigned long bit);
 void __fastcall SsaOptWireRvalUse(Tuple *a, Tuple *b, int n, tagBLOCK *block, tagOPTRENAME *ren);
 
-struct RenameSymbol {
-    RenameSymbol *next;
+struct SymHshEntry {
+    SymHshEntry *next;
     int hash;
     tagSYM *sym;
 };
-extern __declspec(thread) tagOPTRENAME **tls_11460;
-extern __declspec(thread) tagOPTRENAME **tls_11464;
-extern __declspec(thread) tagOPTRENAME **tls_11468;
-extern __declspec(thread) RenameSymbol **tls_11490;
-extern __declspec(thread) int tls_114a0;
-extern __declspec(thread) int tls_114b8;
 
 static __forceinline bool IsRegister(Tuple *t) { return KindOf(t) == 1 && t->reg && t->reg->kind == 1; }
 static __forceinline unsigned short SizeOf(Tuple *t) { return (unsigned short)(t->type.bits & 0xfff); }
@@ -349,12 +333,12 @@ static __forceinline bool Dominates(tagBLOCK *def, tagBLOCK *block)
 // Recover the index of a covering definition by owner bucket, keying on the
 // owner itself when the associate set is active.
 static __forceinline tagSYM *OwnerOf(tagSYM *part) { __assume(part != 0); return part->field_c; }
-static __forceinline tagSYM *SymOf(RenameSymbol *entry) { __assume(entry != 0); return entry->sym; }
+static __forceinline tagSYM *SymOf(SymHshEntry *entry) { __assume(entry != 0); return entry->sym; }
 static __forceinline int RenameHash(tagSYM *part)
 {
     unsigned bucket = part->field_c->field_20 % 0xd3;
-    for (RenameSymbol *entry = tls_11490[bucket]; entry; entry = entry->next) {
-        int byOwner = tls_114b8;
+    for (SymHshEntry *entry = tlsContext.tls_11490[bucket]; entry; entry = entry->next) {
+        int byOwner = tlsContext.renamesParts;
         tagSYM *owner = SymOf(entry);
         if (byOwner) {
             if (OwnerOf(part)->field_20 != owner->field_20 || part->field_c->kind != entry->sym->kind)
@@ -363,12 +347,12 @@ static __forceinline int RenameHash(tagSYM *part)
             continue;
         return entry->hash;
     }
-    RenameSymbol *entry = (RenameSymbol *)getmem(0x17, sizeof(RenameSymbol));
-    entry->hash = ++tls_114a0;
-    entry->sym = tls_114b8 ? part->field_c : part;
-    entry->next = tls_11490[bucket];
-    tls_11490[bucket] = entry;
-    return tls_114a0;
+    SymHshEntry *entry = (SymHshEntry *)getmem(0x17, sizeof(SymHshEntry));
+    entry->hash = ++tlsContext.lastSymbol;
+    entry->sym = tlsContext.renamesParts ? part->field_c : part;
+    entry->next = tlsContext.tls_11490[bucket];
+    tlsContext.tls_11490[bucket] = entry;
+    return tlsContext.lastSymbol;
 }
 
 static __forceinline unsigned NumberOf(tagSYM *s)
@@ -430,11 +414,11 @@ void __fastcall SsaLoptRenameRval(Tuple *t1, Tuple *t2, tagBLOCK *block, SSACLAS
     hash = SsaOptHshLeaf(t1);
     tagOPTRENAME **table;
     if (UnaliasedRval(t1))
-        table = tls_11464;
+        table = tlsContext.killsBySymbol;
     else if ((t1->flags & 1) || t1->kind == 5)
-        table = tls_11468;
+        table = tlsContext.tls_11468;
     else
-        table = tls_11460;
+        table = tlsContext.stacks;
     ren = table[hash];
     if (ren && ren->state != 3) {
         Tuple *def = ren->field_8;
@@ -445,7 +429,7 @@ void __fastcall SsaLoptRenameRval(Tuple *t1, Tuple *t2, tagBLOCK *block, SSACLAS
                 SsaOptPushDefRename(t2, SSA_CONTEXT_ONE, t1, hash, block);
             return;
         }
-        if (tls_114b8)
+        if (tlsContext.renamesParts)
             ren = SsaOptCheckAssociateDef(ren, t1, t2, block, hash);
         if (ren && Dominates(ren->owner, block) && t1->prev != ren->field_8) {
             t1->prev = ren->field_8;
@@ -467,7 +451,7 @@ void __fastcall SsaLoptRenameRval(Tuple *t1, Tuple *t2, tagBLOCK *block, SSACLAS
             if (partEnd < symEnd)
                 continue;
             int index = RenameHash(part);
-            tagOPTRENAME *cover = tls_11464[index];
+            tagOPTRENAME *cover = tlsContext.killsBySymbol[index];
             if (cover && cover->state != 3 && FbvTestBit(block->dom, cover->owner->bitNumber)) {
                 SsaOptWireRvalUse(t1, t2, index, block, cover);
                 return;

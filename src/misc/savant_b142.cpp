@@ -1,5 +1,6 @@
 // c2 17.00.61030: pass entry points around register allocation and frame layout (main.obj),
 // the volatile-memory-op conversion (misc.obj) and the synchronous EH cleanup (ehexcept.obj).
+#include "context.h"
 
 struct tagBLOCK {
     tagBLOCK *next;
@@ -100,8 +101,6 @@ template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> UseNewColor, UseLinScan, FWvmSafe;
 extern volatile long AbortInProgress;
 extern "C" void __fastcall ExitPass(unsigned long);
-extern __declspec(thread) int tls_dcbc, tls_dcf4, tls_1073c;
-extern __declspec(thread) unsigned char tls_f6d8;
 
 void __fastcall LinScanRegAlloc(tagFUNC *);
 void __fastcall StkSetStackAlignment(tagFUNC *);
@@ -123,7 +122,6 @@ protected:
     void StkStackAlloc(tagFUNC *);
     friend void __fastcall dop2_CodegenUpdate(tagFUNC *);
 };
-
 
 // The synchronous EH cleanup: takes a tuple out of the cleanup list and unlinks its list entry.
 // @ 0x10098b90 forced 0,1,2,3,4,5,6,7,8,9,10,11,13,14,15,17,18,16,19,12,20/21,22,23; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; speed off; frame align pad; prio _next$1 first; counts entry=1000 fill L15#1=30/1 L19#1=3/1 L27#1=100/10 L3#1=100/3 L5#1=10/1000 bi@13.0=0:0:0

@@ -2,15 +2,16 @@
 // message (error.obj): prints one diagnostic, "file(line) : error C1234: text".
 #include <string.h>
 #include <wchar.h>
+#include "context.h"
 
 struct tagSOURCEHASH;
 
 #pragma pack(push, 1)
-struct FunctionSymbol {
+struct tagSYMBOL {
     char field_0[0x3b];
     unsigned flags_3b;                          // bit 15: no warnings, bit 20: from a template
     char field_3f[0x54 - 0x3f];
-    FunctionSymbol **origin;                    // 0x54
+    tagSYMBOL **origin;                    // 0x54
 };
 #pragma pack(pop)
 
@@ -18,23 +19,6 @@ struct tagMOD {
     char field_0[0x398];
     unsigned char flags_398;                    // 2: templates can switch their warnings off
 };
-
-// The compiler's thread state from offset 0x60 of the thread's block, where the link of this file puts it.
-struct ThreadState {
-    char field_60[0x850 - 0x60];
-    tagMOD *module;                             // 0x850
-    const unsigned short *moduleName;           // 0x854
-    char field_858[0xdcac - 0x858];
-    int preprocessed;                           // 0xdcac: lines have to be looked up in the line table
-    unsigned long line;                         // 0xdcb0
-    char field_dcb4[0xdcb8 - 0xdcb4];
-    unsigned long lastLine;                     // 0xdcb8
-    char field_dcbc[0xdcc4 - 0xdcbc];
-    const unsigned short *file;                 // 0xdcc4
-    char field_dcc8[0xdd24 - 0xdcc8];
-    FunctionSymbol *function;                   // 0xdd24
-};
-extern __declspec(thread) ThreadState tls_60;
 
 // A global that worker threads may not write.
 class ValidateNoWorkerWrite {};
@@ -48,15 +32,15 @@ void OutputToStdErr(const unsigned short *text);
 void LtcgReportMessage(int code, unsigned short *text);
 
 // The original reads the module and its name again at each use, and takes the two bits out before it tests them.
-__forceinline tagMOD *CurrentModule() { return *(tagMOD *volatile *)&tls_60.module; }
-__forceinline const unsigned short *CurrentModuleName() { return *(const unsigned short *volatile *)&tls_60.moduleName; }
-__forceinline int NoWarnings(const FunctionSymbol *function)
+__forceinline tagMOD *CurrentModule() { return *(tagMOD *volatile *)&tlsContext.module; }
+__forceinline const unsigned short *CurrentModuleName() { return *(const unsigned short *volatile *)&((const unsigned short *&)tlsContext.moduleName); }
+__forceinline int NoWarnings(const tagSYMBOL *function)
 {
     int bit = function->flags_3b >> 15 & 1;
     __assume(function != 0);
     return bit;
 }
-__forceinline int IsInstantiated(const FunctionSymbol *function)
+__forceinline int IsInstantiated(const tagSYMBOL *function)
 {
     int bit = function->flags_3b >> 20 & 1;
     __assume(function != 0);
@@ -97,23 +81,23 @@ void __cdecl message(int kind, int number, unsigned short *text, int narrow, cha
         internal = 1;
         kind = FatalError;
     }
-    FunctionSymbol *function = tls_60.function;
+    tagSYMBOL *function = tlsContext.funcSymbol;
     if (CurrentModule() && (CurrentModule()->flags_398 & 2) && function && IsInstantiated(function) && kind != FatalError) {
-        FunctionSymbol *origin = *function->origin;
+        tagSYMBOL *origin = *function->origin;
         if (origin && NoWarnings(origin))
             return;
     }
 
     buffer[0] = 0;
     const unsigned short *file;
-    unsigned long line = tls_60.line;
-    if (tls_60.preprocessed) {
+    unsigned long line = ((unsigned long &)tlsContext.sourceLine);
+    if (tlsContext.tls_dcac) {
         if (!line)
-            line = tls_60.lastLine + 1;
+            line = ((unsigned long &)tlsContext.tls_dcb8) + 1;
         line = PhysicalLine(line, &physicalFile);
         file = physicalFile;
     } else {
-        file = tls_60.file;
+        file = ((const unsigned short *&)tlsContext.tls_dcc4);
     }
     if (file) {
         if (*file) {

@@ -1,4 +1,5 @@
 // Replaces a walked symbol by its promoted copy, through an equivalent symbol when it is part of a larger one.
+#include "context.h"
 struct tagBV;
 class TupleType {
 public:
@@ -20,8 +21,6 @@ struct tagSYM {
 struct tagSYMWALKDATA {
     tagSYM **slot;
 };
-struct TLSSTATE { char field_0[0xf5d0]; tagBV *promoted; };
-extern __declspec(thread) TLSSTATE tls_8;
 unsigned char SbvTestBit(tagBV *, unsigned long);
 tagSYM *SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);
 // @ 0x101e8a20 exact
@@ -31,7 +30,7 @@ void PAR_ReplaceSymsCallback(tagSYMWALKDATA *walk)
     tagSYM *sym = *slot;
     tagSYM *base = sym->base;
     unsigned long number = base->number;
-    TLSSTATE *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     if (SbvTestBit(state->promoted, number)) {
         tagSYM *replacement = base->replacement;

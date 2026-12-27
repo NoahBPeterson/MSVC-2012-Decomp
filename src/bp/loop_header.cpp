@@ -1,3 +1,4 @@
+#include "context.h"
 struct tagBLOCK {
     tagBLOCK *next;
     char field_4[0x14];
@@ -6,7 +7,6 @@ struct tagBLOCK {
     unsigned long index;
 };
 struct tagBV;
-extern __declspec(thread) tagBV **tls_b9c0;
 unsigned char FbvTestBit(tagBV *, unsigned long);
 
 static __forceinline bool IsHeader(tagBLOCK *b)
@@ -18,7 +18,7 @@ static __forceinline bool IsHeader(tagBLOCK *b)
 int BpLoopHeaderHeuristic(tagBLOCK *block, tagBLOCK *taken, tagBLOCK *fallthrough)
 {
     int first = 0, second = 0;
-    tagBV *bits = tls_b9c0[block->index];
+    tagBV *bits = tlsContext.postDoms[block->index];
     if (!FbvTestBit(bits, taken->index) && IsHeader(taken))
         first = 1;
     if (!FbvTestBit(bits, fallthrough->index) && IsHeader(fallthrough))

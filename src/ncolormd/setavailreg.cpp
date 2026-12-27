@@ -1,4 +1,5 @@
 // Add each alias of a physical register to the sparse set for that alias's width.
+#include "context.h"
 typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
 
@@ -16,17 +17,15 @@ struct tagBV {
     unsigned bitCount : 24;
 };
 
-struct RegSlot {
+struct tagSYM {
     char field_0[0x10];
-    RegSlot *next;
+    tagSYM *next;
     char field_14[0xc];
     unsigned long regnum;
     unsigned width;
     char field_28[0x3c];
 };
 
-extern __declspec(thread) RegSlot *tls_113f4;
-extern __declspec(thread) tagBV *tls_11970, *tls_11974, *tls_11978, *tls_1197c;
 tagSBV *__fastcall SbvAlloc(tagBV *);
 
 static __forceinline tagSBV *findOrInsert(tagBV *bv, unsigned long reg)
@@ -58,15 +57,15 @@ static __forceinline void setRegister(tagBV *bv, unsigned long reg)
 // @ 0x100928c0 forced 0,1,7,13,19,22,23,20,21,2,5,6,3,24,26,27,8,11,12,9,10,14,17,18,15,16/4,25; reg number ebx; shrinkwrap off; frame align pad; speed off
 void __fastcall NColMdSetAvailReg(unsigned long reg)
 {
-    for (RegSlot *slot = tls_113f4 + reg; slot; slot = slot->next) {
+    for (tagSYM *slot = tlsContext.registers + reg; slot; slot = slot->next) {
         unsigned long number = slot->regnum;
         if (slot->width == 8)
-            setRegister(tls_1197c, number);
+            setRegister(tlsContext.registerSets[3], number);
         else if (slot->width == 16)
-            setRegister(tls_11978, number);
+            setRegister(tlsContext.registerSets[2], number);
         else if (slot->width == 32)
-            setRegister(tls_11974, number);
+            setRegister(tlsContext.registerSets[1], number);
         else
-            setRegister(tls_11970, number);
+            setRegister((*(tagBV * *)tlsContext.registerSets), number);
     }
 }

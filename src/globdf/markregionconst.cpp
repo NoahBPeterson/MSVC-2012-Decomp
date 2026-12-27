@@ -1,4 +1,5 @@
 // Global data-flow: mark the constants that are live across a function's loops.
+#include "context.h"
 struct tagLOOP { tagLOOP *next; };
 struct tagGRAPH;
 struct tagFUNC {
@@ -17,10 +18,9 @@ void __fastcall GdfMarkRegionConstantsLoop(tagLOOP *loop);
 void __fastcall SbvFreeList(tagBV *bv);
 void __fastcall freemem(tagMEMPOOL pool);
 
-extern __declspec(thread) unsigned char tls_0[0xdf00];
-#define DD70 (*(tagBV **)(tls_0 + 0xdd70))
-#define DD78 (*(tagBV **)(tls_0 + 0xdd78))
-#define DD7C (*(tagBV **)(tls_0 + 0xdd7c))
+#define DD70 (tlsContext.tls_dd70)
+#define DD78 (tlsContext.altered)
+#define DD7C (tlsContext.alteredPas)
 
 // @ 0x100861a0 forced frame align pad
 void __fastcall GdfMarkRegionConstants(tagFUNC *func)

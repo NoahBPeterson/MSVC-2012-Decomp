@@ -1,3 +1,4 @@
+#include "context.h"
 #pragma once
 
 typedef unsigned __int64 BitWord;
@@ -28,4 +29,3 @@ struct VectorPools {
     tagSBV *last[47];
     tagBV *vectors[47];
 };
-extern __declspec(thread) VectorPools tls_450;

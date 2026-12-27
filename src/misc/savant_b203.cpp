@@ -1,6 +1,7 @@
 // ModGetILMap: the IL section of an object file, mapped or promoted on demand (whole-program optimisation). From
 // mod.obj.
 // build: /EHs-c-
+#include "context.h"
 
 struct tagILMAP {
     char *cursor;           // 0x00
@@ -92,7 +93,6 @@ public:
 };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 
-extern __declspec(thread) tagMOD *tls_850;              // the module
 extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103e7f9c;                             // bytes of mapped views
 
 unsigned roundUp(unsigned size);
@@ -133,13 +133,13 @@ tagILMAP *ModGetILMap(tagILMAP *map, tagFILEMAPLIST *file, tagOBJMAPLIST *object
                 if (object->states[i] != -1)
                     object->states[i] = -1;
             }
-            int current = tls_850->offset;
+            int current = tlsContext.module->offset;
             __assume(current < 0x1000000);     // keeps the value in a register of its own
             if (file->offset != current) {
                 ModRepointILPtrs(file->base);
                 int offset = file->offset;
                 __assume(offset < 0x1000000);
-                tls_850->offset = offset;
+                tlsContext.module->offset = offset;
             }
             PromoteFile(file);
         } else if (object->states[section] == -1) {

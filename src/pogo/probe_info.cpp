@@ -1,5 +1,6 @@
 // The probe information of branches, calls and values: creating, copying and reading it.
 #include "probe_info.h"
+#include "context.h"
 
 CHECKED_READ(kind)
 
@@ -7,10 +8,10 @@ CHECKED_READ(kind)
 unsigned long __fastcall PogoLineNumber(tagFUNC *func, Tuple *t)
 {
     if (!t)
-        return tls_10804 = LinVirtualToPhysicalLine(func->firstLine + 1) - 1;
+        return tlsContext.tls_10804 = LinVirtualToPhysicalLine(func->firstLine + 1) - 1;
     if (t->line == 0)
         return 0;
-    return LinVirtualToPhysicalLine(t->line + func->firstLine) - tls_10804;
+    return LinVirtualToPhysicalLine(t->line + func->firstLine) - tlsContext.tls_10804;
 }
 
 // @ 0x10206f10 exact
@@ -20,7 +21,7 @@ void __fastcall PogoReadPBI()
     do {
         record = PogoReadBranchData(record);
         if (record)
-            PogoAddBranchStatus(tls_107c0, record->id, record->site, (POGOBRANCHTYPE)record->type,
+            PogoAddBranchStatus(tlsContext.callsite, record->id, record->site, (POGOBRANCHTYPE)record->type,
                                 (POGOBRANCHSTATUS)record->status, record->flag);
     } while (record);
 }
@@ -29,27 +30,27 @@ void __fastcall PogoReadPBI()
 int __fastcall PogoReadSimpleProbes()
 {
     int found = 0;
-    tls_107c0->countCount = tls_107c0->idCount;
-    if (tls_107c0->countCount != tls_10814->countCount) {
+    tlsContext.callsite->countCount = tlsContext.callsite->idCount;
+    if (tlsContext.callsite->countCount != ((PGDFunctionHeader *)tlsContext.tls_10814)->countCount) {
         if (!PogoIncrementalAllowed.value)
             fatal(0x133, PogoPGDName.value);
         return -1;
     }
-    tls_107c0->counts = (__int64 *)getmem(0, tls_107c0->countCount * 8);
-    memset(tls_107c0->counts, 0xff, tls_107c0->countCount * 8);
-    tls_107c0->checksums = (int *)getmem(0, tls_107c0->countCount * 4);
+    tlsContext.callsite->counts = (__int64 *)getmem(0, tlsContext.callsite->countCount * 8);
+    memset(tlsContext.callsite->counts, 0xff, tlsContext.callsite->countCount * 8);
+    tlsContext.callsite->checksums = (int *)getmem(0, tlsContext.callsite->countCount * 4);
     tagPGDSIMPLECOUNTRECORD *value;
     tagPGDSIMPLEPROBERECORD *record = 0;
     do {
         record = PogoReadSimpleProbe(record, &value);
         if (record) {
-            if (tls_107c0->counts[record->id] != -1) {
+            if (tlsContext.callsite->counts[record->id] != -1) {
                 if (!PogoIncrementalAllowed.value)
                     fatal(0x133, PogoPGDName.value);
                 return -1;
             }
-            tls_107c0->counts[record->id] = value->count;
-            tls_107c0->checksums[record->id] = record->checksum;
+            tlsContext.callsite->counts[record->id] = value->count;
+            tlsContext.callsite->checksums[record->id] = record->checksum;
             found++;
         }
     } while (record);
@@ -77,7 +78,7 @@ void __fastcall PogoAnnotateValueBranch(Tuple *t, __int64 taken, __int64 notTake
     tagPROBEINFO *probe = PogoSetBranchInfo(t, PBT_VALUE, 0);
     probe->branch.taken = taken;
     probe->branch.notTaken = notTaken;
-    if (tls_1075c && taken + notTaken)
+    if (tlsContext.tls_1075c && taken + notTaken)
         probe->branch.ratio = taken * 100000000 / (taken + notTaken);
     probe->branch.hasCounts = 1;
 }
@@ -92,13 +93,13 @@ tagPROBEINFO *__fastcall PogoAnnotateValueOpFromPool(Tuple *t, __int64 total, un
             ProbeOf(t) = probe;
     }
     probe->value.values = (int *)getmem(pool, count * 4);
-    if (tls_1073c == 2) {
+    if (tlsContext.profileMode == 2) {
         probe->value.counts = (int *)getmem(pool, count * 4);
         probe->value.field_18 = (int *)getmem(pool, count * 4);
         probe->value.field_1c = (__int64 *)getmem(pool, count * 8);
     }
     probe->value.field_20 = 4;
-    if (t && t->kind == KIND_VALUEOP && tls_1073c == 2)
+    if (t && t->kind == KIND_VALUEOP && tlsContext.profileMode == 2)
         probe->value.total = total;
     return probe;
 }
@@ -119,10 +120,10 @@ int __fastcall PogoBiasedBranch(Tuple *t, int bias)
 // @ 0x10203970 exact
 void __fastcall PogoDuplicateBranch(Tuple *from, Tuple *to, int noCounts)
 {
-    noCounts = tls_107d0 ? 0 : noCounts;
+    noCounts = tlsContext.tls_107d0 ? 0 : noCounts;
     tagPROBEINFO *old = ProbeOf(from);
     ProbeOf(to) = 0;
-    tls_107c0 = old->callsite;
+    tlsContext.callsite = old->callsite;
     tagPROBEINFO *copy = PogoSetBranchInfo(to, old->branch.type, old->id);
     if (!noCounts) {
         copy->branch.hasCounts = old->branch.hasCounts;
@@ -133,7 +134,7 @@ void __fastcall PogoDuplicateBranch(Tuple *from, Tuple *to, int noCounts)
 
 static __forceinline int SkipsCounts(int noCounts)
 {
-    int skips = tls_107d0 ? 0 : noCounts;
+    int skips = tlsContext.tls_107d0 ? 0 : noCounts;
     if (!skips)
         return 0;
     return skips;
@@ -143,13 +144,13 @@ static __forceinline int SkipsCounts(int noCounts)
 void __fastcall PogoDuplicateCallIntrin(Tuple *from, Tuple *to, int noCounts)
 {
     tagPROBEINFO *old = ProbeOf(from);
-    tls_107c0 = old->callsite;
+    tlsContext.callsite = old->callsite;
     unsigned id = old->id;
     ProbeOf(to) = 0;
     tagPROBEINFO *copy = PogoSetCallIntrInfo(to, id);
     copy->call.callSiteId = old->call.callSiteId;
     copy->call.flag_4 = old->call.flag_4;
-    if (tls_1073c == 1) {
+    if (tlsContext.profileMode == 1) {
         unsigned char kind = from->kind;
         __assume(kind < 0x20);
         if (kind == KIND_INTRINSIC) {
@@ -170,7 +171,7 @@ void __fastcall PogoDuplicateCallIntrin(Tuple *from, Tuple *to, int noCounts)
 void __fastcall PogoHandleLateIntrinsicBranch(Tuple *t, int taken)
 {
     tagPROBEINFO *probe = PogoSetBranchInfo(t, PBT_INTRINSIC, 0);
-    if (State()->mode == 2) {
+    if (State()->profileMode == 2) {
         tagBLOCK *block = *(tagBLOCK **)&Tuple::FindPrev(t, KIND_BLOCK)->field_28;
         if (taken) {
             probe->branch.notTaken = 0;
@@ -197,19 +198,9 @@ void __fastcall PogoCheckBranches(tagFUNC *func)
 
 static __forceinline unsigned CounterOf(tagPROBEINFO *probe) { return probe->id + probe->branch.site * 2; }
 
-// The compiler's thread-local state from its start: the function below keeps the address of all of it.
-struct ThreadBlock {
-    char field_0[0x1073c];
-    int mode;                                           // 0x1073c  1: instrument, 2: optimise with a profile
-    int field_10740;
-    int field_10744;
-    char field_10748[0x107c0 - 0x10748];
-    tagPOGOCALLSITE *callsite;                          // 0x107c0
-};
-extern __declspec(thread) ThreadBlock tls_0;
-static __forceinline ThreadBlock *Block()
+static __forceinline CContext *Block()
 {
-    ThreadBlock *block = &tls_0;
+    CContext *block = &tlsContext;
     __assume(block != 0);
     return block;
 }
@@ -227,9 +218,9 @@ void __fastcall PogoTupCondToUncondBranch(Tuple *t, int taken)
             if (inverted ^ PogoBranchInverted(t))
                 taken = !taken;
         }
-        if (Block()->mode == 1) {
+        if (Block()->profileMode == 1) {
             PogoSetBranchStatusDammit(probe, taken ? PBS_ALWAYS : PBS_NEVER);
-        } else if (Block()->mode == 2 && !Block()->field_10744) {
+        } else if (Block()->profileMode == 2 && !Block()->countsOnly) {
             __int64 count;
             int arc = !taken;
             if (PogoGetProfileCount(CounterOf(probe) + arc, &count)) {
@@ -239,7 +230,7 @@ void __fastcall PogoTupCondToUncondBranch(Tuple *t, int taken)
             }
         }
         PogoRemoveLoopBranchReferences(t);
-        if (Block()->mode == 1 && probe->branch.probe)
+        if (Block()->profileMode == 1 && probe->branch.probe)
             Tuple::Remove(probe->branch.probe, 0);
     }
     ProbeOf(t) = 0;

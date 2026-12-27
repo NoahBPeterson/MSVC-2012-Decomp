@@ -9,6 +9,7 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
+#include "context.h"
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
@@ -157,19 +158,8 @@ extern AccessControlled<void (__fastcall *)(unsigned long, tagSYMBOL *, tagSYMBO
 extern AccessControlled<void (__fastcall *)(unsigned long, tagSYMBOL *, unsigned char),
                          ValidateNoWorkerWrite> obj_fixTokenOffset;
 
-// The debug-info state object at TLS offset 8, and the module pointer at 0x850.
-struct DbgThreadState {
-    char field_0[0x6e4];
-    int field_6e4;                    // 0x6e4
-    char field_6e8[0x848 - 0x6e8];
-    tagMOD *field_848;               // 0x848: the module pointer, TLS 0x850
-    char field_84c[0x58e8 - 0x84c];
-    unsigned char field_58e8;         // 0x58e8
-};
 extern "C" unsigned long __readfsdword(unsigned long);
 extern "C" int _tls_index;
-extern __declspec(thread) DbgThreadState tls_8;
-extern __declspec(thread) tagMOD *tls_850;
 
 namespace DebugInfoClasses {
 
@@ -204,17 +194,17 @@ struct DebugSSectionWriter {
 // @ 0x101198d0 forced 0,2,3,4,6,7,8,16,17,18,20,21,22,19,5,1/9,10,11,12,13,14,15; copyprop L10#1 off; copyprop L25#2 off; copyprop L34#2 off; counts entry=0 bi@45.0=0:0:0 fill; speed off; reg _this$1 edi; reg t310 edx
 unsigned long DebugSSectionWriter::EmitSection()
 {
-    DbgThreadState *state = &tls_8;
-    tagMOD *saved = state->field_848;
-    DbgThreadState *debug = state;
+    CContext *state = &tlsContext;
+    tagMOD *saved = state->module;
+    CContext *debug = state;
     if (!section)
         return 0;
     unsigned long result = 0;
     const char *data = (const char *)bytes.data;
     DATABUF *buf = 0;
-    if (debug && debug->field_6e4) {
+    if (debug && debug->tls_6ec) {
         buf = CoffGetDataBuffer(section, 1);
-        buf->Write(data, bytes.Count(), 0, state->field_58e8);
+        buf->Write(data, bytes.Count(), 0, ((unsigned char &)state->makesChecksums));
     } else {
         obj_setcurrent.value(section);
         result = section->offset;
@@ -224,10 +214,10 @@ unsigned long DebugSSectionWriter::EmitSection()
     for (unsigned i = 0; i < relocations.Count(); i++) {
         Relocation *r = &((Relocation *)relocations.data)[i];
         unsigned offset = r->offset - bytes.Count();
-        tls_850 = r->symbol->module;
+        tlsContext.module = r->symbol->module;
         switch (r->kind) {
         case 0:
-            if (debug && debug->field_6e4)
+            if (debug && debug->tls_6ec)
                 buf->FixFarOffset48(offset, r->symbol);
             else
                 obj_fixfaroffset48.value(offset, r->symbol);
@@ -236,14 +226,14 @@ unsigned long DebugSSectionWriter::EmitSection()
             obj_fix2faroffsets48.value(offset, r->symbol, r->target, buf);
             break;
         case 2:
-            if (debug && debug->field_6e4)
+            if (debug && debug->tls_6ec)
                 buf->FixTokenOffset(offset, r->symbol, offset);
             else
                 obj_fixTokenOffset.value(offset, r->symbol, 1);
             break;
         }
     }
-    tls_850 = saved;
+    tlsContext.module = saved;
     return result;
 }
 
@@ -277,12 +267,6 @@ struct tagGLOBALSTATE {
     tagCILMETASCOPE scope;      // 0x2f4
 };
 
-// The thread block, reached through fs:[0x2c][tls_index].
-struct DbgThreadBlock {
-    char field_0[0x850];
-    tagGLOBALSTATE *globalState; // 0x850
-};
-
 class NoValidation;
 extern AccessControlled<int, NoValidation> IsCorModule;
 extern "C" unsigned long __readfsdword(unsigned long);
@@ -294,5 +278,4 @@ void IMetaGetSystemMethod(tagCILMETASCOPE *, const unsigned short *, const unsig
 char *getmem(unsigned pool, unsigned size);
 unsigned WvmWriteSig(unsigned char *buf, unsigned long size, tagSYM *sym);
 void assert(const unsigned short *expr, int line);
-
 

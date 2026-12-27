@@ -1,5 +1,6 @@
 // Replaces a loop that sets or copies a block of memory by one block instruction (globlopt.obj).
 // build: ltcg
+#include "context.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -73,30 +74,6 @@ class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
-// The thread's block.
-struct ThreadBlock {
-    unsigned char field_0[0xdcb0];
-    int sourceLine;                 // 0xdcb0
-    unsigned char field_dcb4[8];
-    int line;                       // 0xdcbc
-    unsigned char field_dcc0[0x100];
-    tagGOPTLIST *candidates;        // 0xddc0
-    tagGOPTLIST *scratch;           // 0xddc4
-    tagGOPTLIST *field_ddc8;
-    tagGOPTLIST *field_ddcc;
-    int field_ddd0;
-    int field_ddd4;
-    unsigned char field_ddd8[0x7c];
-    Tuple *insertPoint;             // 0xde54
-    unsigned char field_de58[0x10754 - 0xde58 - 0x18];
-    int pogoMode;                   // 0x1073c: 2 while a recorded profile is used
-    unsigned char field_10740[0x14];
-    int pogoFlow;                   // 0x10754
-    unsigned char field_10758[0x123f4 - 0x10758];
-    int wvm;                        // 0x123f4: managed code
-};
-__declspec(thread) ThreadBlock tls_0;
-
 int InDPStubProcessing();
 int CgiIntrinProducesFlow(unsigned intrin);
 tagGOPTLIST *LoptFindCandidates(tagLOOP *loop, int kind);
@@ -165,14 +142,14 @@ __declspec(noinline) tagGOPTLIST *GoptListRemove(tagGOPTLIST *list, void *item)
 __declspec(noinline) void PogoLoptBlockMoveInit(Tuple *a, Tuple *b, __int64 count, tagLOOP *loop)
 {
     if (CgiIntrinProducesFlow(a->intrinNum))
-        tls_0.pogoFlow = 1;
+        tlsContext.graphChanges = 1;
 }
 
 // The barrier keeps c2 from joining two reads, or a read and the compare after it.
 static __forceinline unsigned short LineOf(Tuple *t) { unsigned short line = t->line; _ReadWriteBarrier(); return line; }
 static __forceinline unsigned char KindOf(Tuple *t) { unsigned char kind = t->kind; _ReadWriteBarrier(); return kind; }
 static __forceinline unsigned short IntrinOf(Tuple *t) { unsigned short intrin = t->intrinNum; _ReadWriteBarrier(); return intrin; }
-static __forceinline Tuple *InsertPoint() { return tls_0.insertPoint; }
+static __forceinline Tuple *InsertPoint() { return tlsContext.initializerPlace; }
 
 // Whether the leaf is a symbol or a register.
 static __forceinline int IsSymLeaf(Tuple *t)
@@ -198,24 +175,24 @@ void LoptBlockMoveInit(tagLOOP *loop, tagFUNC *func)
 
     if (InDPStubProcessing())
         return;
-    if (tls_0.wvm && FWvmSafe.value)
+    if (tlsContext.managed && FWvmSafe.value)
         return;
     if (!loop->count)
         return;
-    tls_0.candidates = 0;
-    tls_0.scratch = 0;
-    tls_0.field_ddc8 = 0;
-    tls_0.field_ddcc = 0;
-    tls_0.field_ddd0 = -1;
-    tls_0.field_ddd4 = -1;
+    tlsContext.tls_ddc0 = 0;
+    tlsContext.tls_ddc4 = 0;
+    tlsContext.tls_ddc8 = 0;
+    tlsContext.tls_ddcc = 0;
+    ((int &)tlsContext.tls_ddd0) = -1;
+    ((int &)tlsContext.tls_ddd4) = -1;
     if (!LoptFindCandidates(loop, 3))
         return;
 
     while (Tuple *cand = LoptGetCandidate()) {
-        tls_0.line = LineOf(cand);
+        tlsContext.line = LineOf(cand);
         unsigned short line = LineOf(cand);
         if (line)
-            tls_0.sourceLine = line + func->firstLine;
+            tlsContext.sourceLine = line + func->firstLine;
         if (!LoptBlockDominatesAllExits(Tuple::FindBlock(cand), loop))
             continue;
 
@@ -286,7 +263,7 @@ void LoptBlockMoveInit(tagLOOP *loop, tagFUNC *func)
                 srcStep = LoptGetRegionConstantValue(srcInc->src->next, loop);
                 srcIncBlock = Tuple::FindBlock(srcInc);
             }
-            if (tls_0.wvm && isSet && (unsigned short)srcType.Size() != 1) {
+            if (tlsContext.managed && isSet && (unsigned short)srcType.Size() != 1) {
                 if (value->kind != 7 || value->value != 0)
                     continue;
             }
@@ -366,7 +343,7 @@ void LoptBlockMoveInit(tagLOOP *loop, tagFUNC *func)
         Tuple *dstRef = copy ? copy->dst : LoptFindSymSet(instr->dst);
         Tuple *srcRef = isSet ? 0 : srcInstr ? srcInstr->src : copy ? copy->src : LoptFindSymSet(instr->src);
         unsigned char isVolatile;
-        if (tls_0.wvm) {
+        if (tlsContext.managed) {
             if (isSet) {
                 unsigned base = value->type.Base();
                 if (base == 6 || base == 7)
@@ -409,7 +386,7 @@ void LoptBlockMoveInit(tagLOOP *loop, tagFUNC *func)
                 Tuple::Remove(srcInstr, 0);
             }
         }
-        if (tls_0.pogoMode == 2)
+        if (tlsContext.profileMode == 2)
             PogoLoptBlockMoveInit(result, copy, size, loop);
         result->isVolatile = isVolatile;
         if (copy) {

@@ -1,12 +1,12 @@
 // build: /Ob1
 #include "memory_args.h"
+#include "context.h"
 
-extern __declspec(thread) int tls_dd08;
 int CgiGcpuBlockIntrinBreakAlignOracle(Tuple *, Tuple *[]);
 
 static __forceinline int UnrollLimit()
 {
-    return tls_dd08 ? 10 : 4;
+    return tlsContext.favorSpeed ? 10 : 4;
 }
 
 // @ 0x101553a0 forced 0,1,2,4,5,6,7,9,8,3

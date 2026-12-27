@@ -3,6 +3,7 @@
 // read from ecx after the call. SSGetBESym below is the
 // real body (p2symtab-accessors/attributes.cpp, 0x1005fc70).
 #include "fleet/bgi_s028.h"
+#include "context.h"
 
 struct BeSymEntry {
     BeSymEntry *next;
@@ -12,11 +13,10 @@ struct BeSymEntry {
 struct BeSymMap {
     BeSymEntry *buckets[0x400];
 };
-extern __declspec(thread) BeSymMap tls_858;
 
 __declspec(noinline) tagSYM *SSGetBESym(tagSYMBOL *sym)
 {
-    BeSymMap *map = &tls_858;
+    BeSymMap *map = &(*(BeSymMap *)tlsContext.symbolMap);
     __assume(map != 0);
     BeSymEntry *entry = map->buckets[sym->field_28 & 0x3ff];
     while (entry && entry->sym != sym)

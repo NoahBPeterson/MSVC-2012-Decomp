@@ -3,6 +3,7 @@
 // returned value are connected with the caller's code, the body's instructions are linked in between a pair of pragmas,
 // and what is left of the call and of the function's entry and exit is taken out.
 #include "accessors.h"
+#include "context.h"
 
 struct tagSYM;
 struct tagSYMBOL;
@@ -136,30 +137,9 @@ struct tagARGMAP {
     Tuple *substitute;                             // the expression that replaces the formal, if any
 };
 
-// The compiler's per-thread state, as far as it is read here.
-struct ThreadState {
-    char field_0[0xdcb0];
-    int sourceLine;                                // 0xdcb0
-    char field_dcb4[8];
-    int line;                                      // 0xdcbc: given to new instructions, from the function's first line
-    int savedLine;                                 // 0xdcc0
-    char field_dcc4[8];
-    struct tagFUNC *func;                          // 0xdccc: the function being compiled
-    char field_dcd0[8];
-    int field_dcd8;
-    char field_dcdc[0x18];
-    int field_dcf4;
-    char field_dcf8[0xdd24 - 0xdcf8];
-    tagSYMBOL *field_dd24;
-    char field_dd28[0x1073c - 0xdd28];
-    int pogoMode;                                  // 0x1073c: 1 instrumenting, 2 optimising with a profile
-    char field_10740[0x123f4 - 0x10740];
-    int field_123f4;
-};
-__declspec(thread) ThreadState tls_0;
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -325,9 +305,9 @@ __declspec(noinline) Tuple *ActualsToFormals(Tuple *call, tagARGMAP *map, Tuple 
 // The original's callers count on edx being left alone (src/mdmisc/matches.cpp has the matching text).
 __declspec(noinline) int MdmPutShorteningConverts()
 {
-    if (tls_0.field_123f4 != 0)
+    if (tlsContext.managed != 0)
         return 1;
-    return tls_0.field_dcd8;
+    return tlsContext.putShorteningConverts;
 }
 
 // These read only: what was loaded before a call of theirs is still good after it.
@@ -363,7 +343,7 @@ static __forceinline int IsPowerOfTwo(unsigned value)
 // A struct that is moved as an integer would be.
 static __forceinline int FitsRegister(const TupleType &type)
 {
-    return IsStruct(type) && type.Size() && type.Size() <= 8 && IsPowerOfTwo(type.Size()) && !tls_0.field_123f4;
+    return IsStruct(type) && type.Size() && type.Size() <= 8 && IsPowerOfTwo(type.Size()) && !tlsContext.managed;
 }
 static __forceinline int NeedsConversion(Tuple *const &value, Tuple *dst, const TupleType &type)
 {
@@ -400,21 +380,21 @@ int InlineInlinee(tagFUNC *inlinee, tagFUNC *caller, Tuple *entry, Tuple *where,
 {
     Tuple *target = call->src;
     tagSYMBOL *function = target->kind == 4 ? target->function : target->sym->base->symbol;
-    tls_0.line = LineOf(call);
+    tlsContext.line = LineOf(call);
     if (LineOf(call))
-        tls_0.sourceLine = caller->firstLine + LineOf(call);
-    if ((inlinee->flags & 0x1000) && (flags & 2) && !NoCodeGenPass.value && caller == tls_0.func)
+        tlsContext.sourceLine = caller->firstLine + LineOf(call);
+    if ((inlinee->flags & 0x1000) && (flags & 2) && !NoCodeGenPass.value && caller == tlsContext.func)
         InlCreateWarning(1, 0x2ee, function);
 
     MergeSymTab(caller->symbolTable, inlinee->symbolTable);
     Tuple *refInstr = RefCounting::TryCreateRefInstrFromCall(call, inlinee->symbol, &where);
     Tuple *inlineArg = CreateOpInlineArg(call, marks);
-    if (tls_0.field_123f4)
+    if (tlsContext.managed)
         InlFixLDOBJ(call, marks);
     Tuple *returnTuple;
     tagARGMAP *map = BuildArgMap(inlinee, entry, call);
     int canMove = ExamineInlinee(entry, map, &returnTuple);
-    if (!tls_0.field_dcf4 && IsDPDebugInfoGenerationEnabled()) {
+    if (!tlsContext.optimizing && IsDPDebugInfoGenerationEnabled()) {
         for (tagARGMAP *arg = map; arg; arg = arg->next)
             if (arg->substitute && arg->formal->symbol && KindMask(arg->substitute, 0x1e))
                 RecordFormalSubstitution(arg->formal->symbol, arg->substitute->sym);
@@ -425,10 +405,10 @@ int InlineInlinee(tagFUNC *inlinee, tagFUNC *caller, Tuple *entry, Tuple *where,
             break;
         }
     }
-    if (tls_0.field_123f4) {
-        Module *module = tls_0.field_dd24->module;
+    if (tlsContext.managed) {
+        Module *module = tlsContext.funcSymbol->module;
         if (module != inlinee->symbol->module)
-            WvmFixLocalCorSigs(tls_0.func, inlinee);
+            WvmFixLocalCorSigs(tlsContext.func, inlinee);
     }
 
     tagSYM *unused = 0;
@@ -476,7 +456,7 @@ int InlineInlinee(tagFUNC *inlinee, tagFUNC *caller, Tuple *entry, Tuple *where,
                                                (unsigned char)(Log2((unsigned char)type.bits) + 1));
                 else
                     symbol = newname(base, type.Size(), 1, MEMPOOL_0, 4, 0);
-                if (tls_0.field_123f4) {
+                if (tlsContext.managed) {
                     tagCORSIG *sig = WvmGetNontrivialRetTypeFromSig(function);
                     if (sig) {
                         symbol->flags |= 0x2000000;
@@ -524,7 +504,7 @@ int InlineInlinee(tagFUNC *inlinee, tagFUNC *caller, Tuple *entry, Tuple *where,
                 Tuple::ReplaceDst(assignment, assignment->dst, dst);
                 Tuple::Unlink(assignment);
                 Tuple::InsertAfter(call, assignment);
-            } else if (IsStruct(dst->type) && !FitsRegister(dst->type) && tls_0.field_123f4) {
+            } else if (IsStruct(dst->type) && !FitsRegister(dst->type) && tlsContext.managed) {
                 assignment = Tuple::MakeMbUnary(0x525, dst->type, dst, value,
                                                 Tuple::MakeIntConst(g_103e7a80, (int)dst->type.Size()),
                                                 Tuple::InsertAfter, call);
@@ -543,11 +523,11 @@ int InlineInlinee(tagFUNC *inlinee, tagFUNC *caller, Tuple *entry, Tuple *where,
         }
     }
 
-    if (!tls_0.field_dcf4 && IsDPDebugInfoGenerationEnabled()) {
-        tls_0.savedLine = tls_0.line;
-        tls_0.line = call->line;
+    if (!tlsContext.optimizing && IsDPDebugInfoGenerationEnabled()) {
+        ((int &)tlsContext.savedLine) = tlsContext.line;
+        tlsContext.line = call->line;
         last = Tuple::MakeIntrinsic(0, g_103e7a84, 0, 0, 0, 0, 0, 0x992, Tuple::InsertAfter, last);
-        tls_0.line = tls_0.savedLine;
+        tlsContext.line = ((int &)tlsContext.savedLine);
     }
 
     // The body stands between two pragmas that name the function.
@@ -580,9 +560,9 @@ int InlineInlinee(tagFUNC *inlinee, tagFUNC *caller, Tuple *entry, Tuple *where,
         RemoveHere(t);
     }
 
-    if (tls_0.pogoMode)
+    if (tlsContext.profileMode)
         call->probe = 0;
-    if (tls_0.pogoMode == 2 && (FPogoNtoskrnl.value || FPogoKmode.value))
+    if (tlsContext.profileMode == 2 && (FPogoNtoskrnl.value || FPogoKmode.value))
         State()->func->field_70 = State()->func->field_70 + inlinee->field_70;
     if (refInstr)
         RefCounting::CompleteRefInstrFromInliner(refInstr, call, begin, end, value, map);

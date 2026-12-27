@@ -1,6 +1,7 @@
 // build: /Zc:wchar_t-
 // Removes the EH state tuples of a function once states are no longer needed, keeping the value a state copy carried.
 #include "tuple.h"
+#include "context.h"
 // Whether the leaf's kind is one of the kinds in the mask.
 static __forceinline int In(unsigned kind, int kinds)
 {
@@ -66,13 +67,6 @@ struct tagFUNC {
     char field_4c[0x98];
     unsigned flags;
 };
-struct ThreadState {
-    char field_0[0xdcb0 - 0x0];
-    unsigned field_dcb0;
-    char field_dcb4[0xdcbc - 0xdcb4];
-    unsigned field_dcbc;
-};
-extern __declspec(thread) ThreadState tls_0;
 
 static __forceinline int InKind(unsigned char kind, int kinds)
 {
@@ -80,7 +74,6 @@ static __forceinline int InKind(unsigned char kind, int kinds)
     __assume(copy <= 0x7f);
     return In(copy, kinds);
 }
-
 
 #include "accessors.h"
 
@@ -105,9 +98,9 @@ void CleanupEHStates(tagFUNC *func)
     for (Tuple *t = func->blocks->first->first->next; t != end; ) {
         Tuple *next = t->next;
         if (t->flags & TUPLE_IS_INSTR) {
-            tls_0.field_dcbc = Read_line(t);
+            ((unsigned &)tlsContext.line) = Read_line(t);
             if (Read_line(t))
-                tls_0.field_dcb0 = Read_line(t) + func->lineBase;
+                ((unsigned &)tlsContext.sourceLine) = Read_line(t) + func->lineBase;
             switch ((unsigned)t->opcode) {
             case 0x57a:
                 if (t->dst) {

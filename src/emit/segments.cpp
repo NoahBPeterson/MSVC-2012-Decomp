@@ -1,3 +1,4 @@
+#include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 #pragma pack(push, 1)
@@ -21,7 +22,6 @@ struct tagMOD {
     tagSYMBOL *symbols;
     tagSYMBOL *types;
 };
-extern __declspec(thread) tagMOD *tls_850;
 tagSYMBOL *newseg(const char *, char *, unsigned long, int, int);
 tagSYMBOL *seginit(tagSYMBOL *);
 tagSYMBOL *symadd(tagSYMBOL *, int);
@@ -34,7 +34,7 @@ void build_Symbols_seg()
     tagSYMBOL *seg = newseg("$$SYMBOLS", "DEBSYM", 7, 0x13, 1);
     seg->alignment = 1;
     seg->segmentKind = 0;
-    tls_850->symbols = seg;
+    tlsContext.module->symbols = seg;
 }
 
 // @ 0x101b3aa0 forced frame align pad
@@ -43,7 +43,7 @@ void build_Types_seg()
     tagSYMBOL *seg = newseg("$$TYPES", "DEBTYP", 8, 0x14, 1);
     seg->alignment = 1;
     seg->segmentKind = 0;
-    tls_850->types = seg;
+    tlsContext.module->types = seg;
 }
 
 // @ 0x10100d60 forced frame align pad
@@ -97,7 +97,7 @@ tagSYMBOL *GetSymbolSegment(tagSYMBOL *seg)
 // @ 0x101b0a10 forced 0,2,4,1~,3; reg _sym$1 ecx
 tagSYMBOL *EmitGetSsrFromKey(unsigned long key)
 {
-    tagSYMBOL *sym = symlook(key, tls_850);
+    tagSYMBOL *sym = symlook(key, tlsContext.module);
     if ((sym->kind == 4 || sym->kind == 1) && (sym->flags & 0x400))
         sym = get_nonimport(sym);
     return sym;

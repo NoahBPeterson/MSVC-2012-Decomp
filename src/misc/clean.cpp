@@ -3,6 +3,7 @@
 // same value, together with the memory operands and constants known to hold it too, and uses them to replace operands
 // by cheaper registers, to drop copies whose value is there already, and to shorten loads of constants. On the way it
 // drops branches to the next instruction.
+#include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBV;
@@ -110,18 +111,6 @@ struct tagFUNC {
     int firstLine;                      // 0x48
 };
 
-struct ThreadState {
-    char field_0[0xdcb0];
-    unsigned line;                      // 0xdcb0
-    char field_dcb4[8];
-    unsigned relativeLine;              // 0xdcbc
-    char field_dcc0[0xdd08 - 0xdcc0];
-    int favorSpeed;                     // 0xdd08
-    char field_dd0c[0x113f4 - 0xdd0c];
-    tagSYM *registers;                  // 0x113f4
-};
-
-__declspec(thread) ThreadState tls_0;
 extern const unsigned char Opcode_numdsts[];
 extern const unsigned __int64 BIT_masks[];
 extern const TupleType g_103e7370, g_103e736c, g_103e7368;
@@ -178,9 +167,9 @@ static __forceinline tagSYM *RegOf(Tuple *t)
     return t->reg;
 }
 
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -744,7 +733,7 @@ static __forceinline int HasOpcode595(tagFUNC *func)
 
 static __forceinline bool IsUsedSoon(Tuple *t, tagSYM *reg)
 {
-    if (tls_0.favorSpeed) {
+    if (tlsContext.favorSpeed) {
         Tuple *scan = t;
         for (int i = 0; i < 4; ++i) {
             scan = Tuple::FindNextInstr(scan);
@@ -759,7 +748,7 @@ static __forceinline bool IsUsedSoon(Tuple *t, tagSYM *reg)
 
 static __forceinline bool WritesStackPointer(Tuple *t, unsigned long opcode)
 {
-    return opcode == 0x13b && KindOf(t->dst) == 1 && Tuple::FindDstRegInterf(t, &tls_0.registers[1]);
+    return opcode == 0x13b && KindOf(t->dst) == 1 && Tuple::FindDstRegInterf(t, &tlsContext.registers[1]);
 }
 
 // Writes the load of a constant as an instruction on a register that holds a constant close to it.
@@ -835,9 +824,9 @@ void MscClean(tagFUNC *func)
 
     MdmInitClean();
     for (Tuple *t = func->graph->first->first; t; t = next) {
-        State()->relativeLine = LineOf(t);
+        ((unsigned &)State()->line) = LineOf(t);
         if (LineOf(t))
-            State()->line = LineOf(t) + func->firstLine;
+            ((unsigned &)State()->sourceLine) = LineOf(t) + func->firstLine;
         next = t->next;
         if (!(t->flags & 1)) {
             if (t->kind == 0x1a)

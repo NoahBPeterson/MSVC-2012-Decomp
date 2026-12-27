@@ -1,5 +1,6 @@
 // Disassembler's expression parser in the loop unroller (lur.obj).
 #include <stddef.h>
+#include "context.h"
 
 struct Tuple;
 struct tagSYM { char pad_0[0x18]; Tuple *field_18; };
@@ -19,8 +20,6 @@ public:
 int __fastcall DisamParseExpr(Tuple *t);
 int __fastcall DisamParseMultiply(Tuple *t);
 int __fastcall DisamParseTerminal(Tuple *t);
-
-extern __declspec(thread) int tls_f5a8;
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -42,10 +41,10 @@ int __fastcall DisamParseExpr(Tuple *t)
 {
     switch (t->opcode) {
     case 0x516:
-        tls_f5a8 = ~tls_f5a8;
+        tlsContext.tls_f5a8 = ~tlsContext.tls_f5a8;
         if (!ParseSrc(t->src))
             return 0;
-        tls_f5a8 = ~tls_f5a8;
+        tlsContext.tls_f5a8 = ~tlsContext.tls_f5a8;
         return 0;
     case 0x52c:
         if (ParseSrc(t->src) && ParseSrc(t->src->next))
@@ -54,9 +53,9 @@ int __fastcall DisamParseExpr(Tuple *t)
     case 0x52d:
         if (!ParseSrc(t->src))
             return 0;
-        tls_f5a8 = ~tls_f5a8;
+        tlsContext.tls_f5a8 = ~tlsContext.tls_f5a8;
         if (!ParseSrc(t->src->next)) {
-            tls_f5a8 = ~tls_f5a8;
+            tlsContext.tls_f5a8 = ~tlsContext.tls_f5a8;
             return 0;
         }
         return 1;

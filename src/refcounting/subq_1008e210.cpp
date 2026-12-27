@@ -2,6 +2,7 @@
 
 #include <map>
 #include "pool.h"
+#include "context.h"
 
 class Tuple;
 class TupleType {
@@ -105,9 +106,6 @@ class RefCountingOpt : public RefCounting {
 void SsaRemoveAllUses(Tuple *);
 void SsaAddAllUses(Tuple *);
 unsigned SsaAddForwardEdge();
-extern __declspec(thread) unsigned tls_dcbc;        // the line in the function
-extern __declspec(thread) unsigned tls_dcb0;        // the line in the source file
-extern __declspec(thread) SsaDefUses *tls_114cc;    // the uses of each SSA definition
 
 // Kinds 1 to 3 name a symbol, which has a lifetime number if it holds a counted reference.
 static __forceinline bool HasLifetime(Tuple *t)
@@ -129,7 +127,7 @@ static __forceinline int LifetimeOf(Tuple *t)
 // The original reads the table's address again for the second use; it takes the assertion to get that.
 static __forceinline SsaDefUses &UsesOf(unsigned number)
 {
-    SsaDefUses &uses = tls_114cc[number];
+    SsaDefUses &uses = tlsContext.uses[number];
     __assume(&uses != 0);
     return uses;
 }
@@ -148,10 +146,10 @@ void RefCountingOpt::RemoveRedundent(tagFUNC *func)
         next = t->next;
         if (!(t->flags & 1))
             continue;
-        tls_dcbc = t->line;
+        ((unsigned &)tlsContext.line) = t->line;
         unsigned short line = t->line;
         if (line)
-            tls_dcb0 = line + func->firstLine;
+            ((unsigned &)tlsContext.sourceLine) = line + func->firstLine;
         unsigned opcode = t->opcode;
         if (opcode < 0x520 || opcode > 0x522)
             continue;
@@ -205,7 +203,7 @@ void RefCountingOpt::RemoveRedundent(tagFUNC *func)
             tmp->prev = copy;
             for (unsigned i = 0;;) {
                 unsigned number = instr->field_14 >> 2;
-                if (i >= tls_114cc[number].count)
+                if (i >= tlsContext.uses[number].count)
                     break;
                 Tuple *use = UsesOf(number).list[i].def;
                 Tuple *user = UsesOf(number).list[i].use;
@@ -224,7 +222,7 @@ void RefCountingOpt::RemoveRedundent(tagFUNC *func)
                     SsaAddAllUses(user);
                 }
                 // The use is gone from the list when it was replaced.
-                if (tls_114cc[instr->field_14 >> 2].list[i].def == use)
+                if (tlsContext.uses[instr->field_14 >> 2].list[i].def == use)
                     i++;
             }
             next = assign->next;

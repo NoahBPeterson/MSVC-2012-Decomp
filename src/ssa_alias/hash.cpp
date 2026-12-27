@@ -1,5 +1,6 @@
 // The hash values of address constants and of the base of an indirect operand.
 #include "accessors.h"
+#include "context.h"
 
 struct tagSYM {
     int field_0[2];                                     // 0x00
@@ -38,9 +39,6 @@ struct HshEntry {
     Tuple *tuple;                                       // 0x08
 };
 
-extern __declspec(thread) HshEntry **tls_11494;         // the constants and addresses seen so far, 0xd3 buckets
-extern __declspec(thread) int tls_114a4;                // the last value given out
-extern __declspec(thread) int *tls_11488;               // definition number -> hash value
 extern const unsigned long RegAttrib[];
 
 char *getmem(unsigned pool, unsigned size);
@@ -59,17 +57,17 @@ int SsaOptHshSymAddr(Tuple *t)
         bucket = t->sym->offset % 0xd3;
     else
         bucket = (t->sym->base->number + t->sym->offset) % 0xd3;
-    for (HshEntry *e = tls_11494[bucket]; e; e = e->next) {
+    for (HshEntry *e = tlsContext.tls_11494[bucket]; e; e = e->next) {
         if (((1 << e->tuple->kind) & 0x18) && SsaCmpTupleTrees(t, e->tuple))
             return e->value;
     }
     HshEntry *e = (HshEntry *)getmem(0x17, sizeof(HshEntry));
-    ++tls_114a4;
-    e->value = tls_114a4;
+    ++tlsContext.tls_114a4;
+    e->value = tlsContext.tls_114a4;
     e->tuple = t;
-    e->next = tls_11494[bucket];
-    tls_11494[bucket] = e;
-    return tls_114a4;
+    e->next = tlsContext.tls_11494[bucket];
+    tlsContext.tls_11494[bucket] = e;
+    return tlsContext.tls_114a4;
 }
 
 // The mask is kept in a local for the original's `and`.
@@ -98,10 +96,10 @@ int SsaOptBucketIndirBase(Tuple *t)
         return SsaOptHshLeaf(t);
     Tuple *def = t->ud_link;
     if (!def)
-        return t->ssaState ? tls_11488[t->defNo] : SsaOptHshLeaf(t);
+        return t->ssaState ? tlsContext.definitionHash[t->defNo] : SsaOptHshLeaf(t);
     if (def->flags & 1)
         def = t;
     else if (def->ssaState == 2)
         def = SsaDeriveLvalDef(def);
-    return tls_11488[def->defNo];
+    return tlsContext.definitionHash[def->defNo];
 }

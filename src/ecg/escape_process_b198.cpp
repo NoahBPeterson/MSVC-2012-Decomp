@@ -2,6 +2,7 @@
 // Escape analysis of one function: finds the values that reach code the analysis cannot see and records the class
 // types that get out through them, until nothing changes.
 #include "pool.h"
+#include "context.h"
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
@@ -99,16 +100,7 @@ __declspec(noinline) tagSYM *Tuple::get_reg()
 {
     return reg;
 }
-// The thread's state, as far as this function reads it.
-struct ThreadState {
-    char field_0[0xdcf4];
-    int optimizing;                             // 0xdcf4: the function is optimised
-    char field_dcf8[0x114c8 - 0xdcf8];
-    int field_114c8;
-    char field_114cc[0x114dc - 0x114cc];
-    unsigned definitionCount;                   // 0x114dc: how many definitions SSA form has
-};
-__declspec(thread) ThreadState tls_0;
+
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern const unsigned long RegAttrib[];
 extern const unsigned __int64 BIT_masks[];
@@ -314,7 +306,7 @@ static __forceinline int IsAnalyzed(Tuple *t)
             && opcode != 0x56f && opcode != 0x573)
             return 0;
     }
-    if (tls_0.field_114c8 && t->field_25 == 0x12)
+    if (tlsContext.haveDead && t->field_25 == 0x12)
         return 0;
     return 1;
 }
@@ -322,10 +314,10 @@ static __forceinline int IsAnalyzed(Tuple *t)
 // @ 0x10072860 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,152,153,156,157,158,159,161,165,166,168,171,174,175,180,181,182,37,38,29,30,31,32,33,34,35,160,176,177,178,179,162,163,169,170,28~,46,47,48,49,50,77,78,79,80,81,82,83,84,85,86,87,88,39,40,41,42,43,44,45,51,52,53,54,55,56,70,71,72,73,74,96,97,98,99,111,112,115,116,149,150,117,118,36,69,183,184,185,186,57,58,59,60,61,62,63,64,65,66,67,68,167,154,155,91,92,93,94,95,172,173,119,120,100,101,102,103,104,107,108,109,110,123,124,113,114~,138,121,122,105,106~,125/126,127,128,129,130,131,132,133,75,76,134,135,89,90,136,137,139,140,141,142,143,144,145,146,147,148,151,164; lines docs/forced/10072860.txt
 void ECGEscapeAnalysisProcessFunction(tagFUNC *func)
 {
-    if (!TypeSystem::DoTypeOptimizations() || !tls_0.optimizing || FWvmSafe.value)
+    if (!TypeSystem::DoTypeOptimizations() || !tlsContext.optimizing || FWvmSafe.value)
         return;
 
-    tagBV *invading = FbvCreate(POOL_FUNC, tls_0.definitionCount + 1);  // definitions whose value invades
+    tagBV *invading = FbvCreate(POOL_FUNC, tlsContext.lastDefinition + 1);  // definitions whose value invades
     tagBV *invadingTypes = NewSet(POOL_FUNC);
     tagBV *escapingTypes = NewSet(POOL_FUNC);
     tagBV *scratch = NewSet(POOL_FUNC);
@@ -337,7 +329,7 @@ void ECGEscapeAnalysisProcessFunction(tagFUNC *func)
     if (type && type->kind == 6) {
         thisClass = type->signature->thisClass;
         if (thisClass)
-            thisValues = FbvCreate(POOL_FUNC, tls_0.definitionCount + 1);
+            thisValues = FbvCreate(POOL_FUNC, tlsContext.lastDefinition + 1);
     }
     tagBV *outParameters = ECGGetExternalOutParameters(func);
 

@@ -1,4 +1,5 @@
 // Adds a directed dependency edge between two symbols and increments the target's in-degree.
+#include "context.h"
 struct tagSYMBOL;
 
 struct tagSYMLIST {
@@ -18,7 +19,6 @@ template <class T>
 T *__fastcall MscListNew(int pool, T **head);
 
 extern "C" __declspec(dllimport) long __stdcall InterlockedIncrement(volatile long *addend);
-extern __declspec(thread) tagSYMLIST *tls_3b8;
 
 class MTDependencyGraph {
 private:
@@ -28,7 +28,7 @@ private:
 // @ 0x100f4a40 exact
 int MTDependencyGraph::AddEdge(tagSYMBOL *from, tagSYMBOL *to)
 {
-    tagSYMLIST *node = MscListNew<tagSYMLIST>(4, &tls_3b8);
+    tagSYMLIST *node = MscListNew<tagSYMLIST>(4, &tlsContext.freeSymLists);
     node->sym = to;
     node->next = from->deps;
     from->deps = node;

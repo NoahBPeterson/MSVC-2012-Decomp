@@ -2,8 +2,8 @@
 // Branches and calls that c2 copied after the program was instrumented: a loop's test in front of the loop has counters of
 // its own, which are added to those of the test they were copied from.
 #include "flow_counts.h"
+#include "context.h"
 
-__declspec(thread) ThreadBlock tls_0;
 struct tagPOGOCALLSITE;
 struct tagPOGOBRANCHINFO {
     tagPOGOBRANCHINFO *next;
@@ -31,7 +31,7 @@ int PogoGetProfileCount(unsigned, __int64 *);
 // Marked in another file; the linker needs to see here which registers it leaves alone.
 __declspec(noinline) int PogoIsCallProbe(unsigned index)
 {
-    return (tls_0.state.current->callProbes[index] >> 29) & 1;
+    return (((ProbeCounters *)tlsContext.callsite)->callProbes[index] >> 29) & 1;
 }
 
 // The assertion after the read keeps the number in a register.
@@ -57,7 +57,7 @@ int PogoFgCheckZeroTripTestsAndCalls(tagFUNC *func, int)
             return 0;
         if (probe->merged)
             continue;
-        tls_0.state.current = probe->counters;
+        ((ProbeCounters *&)tlsContext.callsite) = probe->counters;
         tagPOGOBRANCHINFO *info = PogoLookupBranchInfo(probe);
         if (!info)
             return 0;
@@ -99,7 +99,7 @@ int PogoFgCheckZeroTripTestsAndCalls(tagFUNC *func, int)
             tagPROBEINFO *call = t->probe;
             if (!call)
                 continue;
-            tls_0.state.current = call->counters;
+            ((ProbeCounters *&)tlsContext.callsite) = call->counters;
             call->isCall = PogoIsCallProbe(call->id);
             if (!call->isCall)
                 continue;

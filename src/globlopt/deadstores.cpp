@@ -1,5 +1,6 @@
 // Dead-store removal entry point.
 #include "tuple.h"
+#include "context.h"
 
 struct tagBLOCK;
 struct tagLOOP {
@@ -14,14 +15,12 @@ struct tagLOOP {
 tagBLOCK *LoptGetLastBlock(tagLOOP *loop);
 void GdfRemoveDeadStores(tagBLOCK *block, tagBLOCK *last);
 
-extern __declspec(thread) unsigned char tls_de62;
-
 // @ 0x10106240 forced 0,2,3,5,4,1
 void LoptDeadStores(tagLOOP *loop, int flags)
 {
     if (flags & 2)
-        tls_de62 = 1;
+        tlsContext.skipFour = 1;
     tagBLOCK *inner = (flags & 1) ? loop->field_10 : loop->field_14;
     GdfRemoveDeadStores(inner, LoptGetLastBlock(loop));
-    tls_de62 = 0;
+    tlsContext.skipFour = 0;
 }

@@ -1,4 +1,5 @@
 // Local declarations for the loop-unroller decision functions. Layout offsets are read off 17.00.61030.
+#include "context.h"
 #pragma once
 
 struct tagBLOCK;
@@ -183,10 +184,6 @@ int  __fastcall ItfPartialInterf(Tuple *a, Tuple *b);
 int  __fastcall LgIsParentLoop(tagLOOP *inner, tagLOOP *outer);
 
 extern "C" long __cdecl allmul(long, long, long, long);
-
-extern int tls_index;
-struct TlsCell { void *head; };
-extern __declspec(thread) TlsCell tls_f05c;
 
 // The 2005 build drops the third argument of LurRenameReductionInstrs, so at its call sites the callee is named
 // by its address (it is the only way to give the linker a two-argument declaration of that code).

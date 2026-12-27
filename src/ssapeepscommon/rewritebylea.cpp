@@ -1,5 +1,6 @@
 // Turns an add, subtract, increment or decrement into a lea.
 #include "immediates_b263.h"
+#include "context.h"
 
 static __forceinline bool HasPhysReg(Tuple *t)
 {
@@ -10,7 +11,7 @@ static __forceinline bool HasPhysReg(Tuple *t)
 int PpSsaRewriteByLea(Tuple *t)
 {
     Tuple *flags = FlagsOf(t);
-    if (tls_0.uses[flags->ssa].count)
+    if (tlsContext.uses[flags->ssa].count)
         return 0;
     __int64 offset = 0;
     unsigned op = t->opcode;
@@ -20,7 +21,7 @@ int PpSsaRewriteByLea(Tuple *t)
             offset = ValueOf(NextOf(src));
         else if (KindOf(NextOf(src)) != 1 || !HasPhysReg(NextOf(src)))
             return 0;
-        if (tls_0.field_115ac && IsReg(src) && !IsIntConst(NextOf(src))) {
+        if (tlsContext.tls_115ac && IsReg(src) && !IsIntConst(NextOf(src))) {
             unsigned a = src->reg->number;
             unsigned b = NextOf(src)->reg->number;
             if (a != b && (a == 6 || a == 0x16 || a == 0xe || a == 0x1e) &&

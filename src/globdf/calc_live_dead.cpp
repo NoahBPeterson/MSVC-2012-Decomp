@@ -3,6 +3,7 @@
 // nothing changes. Both are backward problems: live is joined with "or" over the successors, dead with "and".
 // The layouts are the field offsets read off c2.dll 17.00.61030; the sparse bit-vector steps that the original has in
 // line are the library's (src/bitvect).
+#include "context.h"
 
 typedef unsigned __int64 BitWord;
 
@@ -21,26 +22,12 @@ struct tagBV {
     int pool : 8;
     unsigned bitCount : 24;
 };
-struct ThreadState {
-    char field_0[0x448];
-    tagSBV *first[47];                     // 0x448
-    tagSBV *last[47];                      // 0x504
-    tagBV *vectors[47];                    // 0x5c0
-    char field_67c[0xdd6c - 0x67c];
-    tagBV *allDead;                        // 0xdd6c: the dead set that the end of a loop starts with
-    char field_dd70[0x13000 - 0xdd70];
-};
-struct ThreadBlock {
-    char field_0[8];
-    ThreadState state;
-};
-__declspec(thread) ThreadBlock tls_0;
 
-// The state through an accessor. Some of the steps below use it and some name tls_0 itself: that decides where c2 keeps
+// The state through an accessor. Some of the steps below use it and some name tlsContext itself: that decides where c2 keeps
 // the address for the next use and where it works it out again.
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -89,19 +76,19 @@ char *__fastcall getmem(unsigned pool, unsigned size);
 __declspec(noinline) tagSBV *__fastcall SbvAlloc(tagBV *bv)
 {
     int pool = bv->pool;
-    tagSBV *node = tls_0.state.first[pool];
+    tagSBV *node = tlsContext.firstFreeNode[pool];
     if (node) {
-        tls_0.state.first[pool] = node->next;
+        tlsContext.firstFreeNode[pool] = node->next;
     } else {
         node = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
         tagSBV *item = node + 1;
         tagSBV *end = node + 9;
-        tls_0.state.first[pool] = item;
+        tlsContext.firstFreeNode[pool] = item;
         while (item < end) {
             item->next = item + 1;
             ++item;
         }
-        tls_0.state.last[pool] = end;
+        tlsContext.lastFreeNode[pool] = end;
         end->next = 0;
     }
     node->firstBit = 0;
@@ -141,11 +128,11 @@ static __forceinline void SbvFreeNodeInl(tagBV *bv, tagSBV *freed)
     else
         bv->head = freed->next;
     freed->next = 0;
-    if (State()->first[pool])
-        State()->last[pool]->next = freed;
+    if (State()->firstFreeNode[pool])
+        State()->lastFreeNode[pool]->next = freed;
     else
-        State()->first[pool] = freed;
-    State()->last[pool] = freed;
+        State()->firstFreeNode[pool] = freed;
+    State()->lastFreeNode[pool] = freed;
 }
 
 __declspec(noinline) void __fastcall SbvFreeNode(tagBV *bv, tagSBV *node)
@@ -158,13 +145,13 @@ static __forceinline void SbvFreeListInl(tagBV *bv)
 {
     if (bv->head) {
         int pool = bv->pool;
-        if (State()->first[pool])
-            State()->last[pool]->next = bv->head;
+        if (State()->firstFreeNode[pool])
+            State()->lastFreeNode[pool]->next = bv->head;
         else
-            tls_0.state.first[pool] = bv->head;
+            tlsContext.firstFreeNode[pool] = bv->head;
         for (tagSBV *item = bv->head; item; item = item->next) {
             if (!item->next) {
-                tls_0.state.last[pool] = item;
+                tlsContext.lastFreeNode[pool] = item;
                 break;
             }
         }
@@ -178,8 +165,8 @@ static __forceinline void SbvFreeInl(tagBV *bv)
     if (bv) {
         SbvFreeListInl<Site>(bv);
         int pool = bv->pool;
-        bv->nextFree = tls_0.state.vectors[pool];
-        tls_0.state.vectors[pool] = bv;
+        bv->nextFree = tlsContext.freeVectors[pool];
+        tlsContext.freeVectors[pool] = bv;
     }
 }
 
@@ -191,10 +178,10 @@ __declspec(noinline) void __fastcall SbvFree(tagBV *bv)
 template <int Site>
 static __forceinline tagBV *BvAllocPbvInl(int pool)
 {
-    tagBV *bv = tls_0.state.vectors[pool];
+    tagBV *bv = tlsContext.freeVectors[pool];
     if (!bv)
         return (tagBV *)getmem(pool, sizeof(tagBV));
-    State()->vectors[pool] = bv->nextFree;
+    State()->freeVectors[pool] = bv->nextFree;
     bv->head = 0;
     return bv;
 }
@@ -429,7 +416,7 @@ void __fastcall GdfCalcLiveDead(tagBLOCK *region, tagBLOCK *first)
             continue;
         for (tagFLOWEDGE *edge = block->preds; edge; edge = edge->nextPred) {
             if (block->number <= edge->pred->number && edge->pred->succs->nextSucc) {
-                SbvCopy(block->deadIn, State()->allDead);
+                SbvCopy(block->deadIn, State()->tls_dd74);
                 break;
             }
         }

@@ -1,5 +1,6 @@
 // build: ltcg
 // RdrArgument (reader.obj): makes the tuple for an argument of a call from the value on top of the reader's stack.
+#include "context.h"
 struct tagSYMBOL {
     char field_0[0x40];
     unsigned char field_40 : 4;
@@ -120,23 +121,7 @@ struct OptionBlock {
     char field_0[0x5c];
     unsigned flags;                                     // 0x5c
 };
-struct ReaderState {                                    // names count from the start of the thread's block
-    char field_8[0x7ac - 8];
-    Tuple *freeRegTuples;                               // 0x7ac
-    char field_7b0[0xdca0 - 0x7b0];
-    TupleType pointerType;                              // 0xdca0
-    char field_dca4[0xdd24 - 0xdca4];
-    OptionBlock *options;                               // 0xdd24
-    char field_dd28[0x108c4 - 0xdd28];
-    unsigned size;                                      // 0x108c4, of the value on top of the stack
-    char field_108c8[0x123f4 - 0x108c8];
-    int managed;                                        // 0x123f4
-};
-struct ThreadState {
-    char field_0[8];
-    ReaderState state;
-};
-__declspec(thread) ThreadState tls_0;
+
 extern TupleType g_103ea4cc;                            // no type
 extern TupleType g_103ea4bc;                            // the type of an int constant
 
@@ -159,7 +144,7 @@ __declspec(noinline) void TupleType::Init(TyBaseType base, unsigned short size, 
 }
 __declspec(noinline) int InDPStubProcessing()
 {
-    OptionBlock *options = tls_0.state.options;
+    OptionBlock *options = ((OptionBlock *&)tlsContext.funcSymbol);
     if (options && (options->flags & 0x8000000))
         return 1;
     return 0;
@@ -225,9 +210,9 @@ static __forceinline Tuple *MakeTmpReg(TupleType type)
     sym->kind = 3;
     sym->base = sym;
     sym->align = type.ShortSize() ? EncodeAlign(type.Size() * 2 - 1) : EncodeAlign(8);
-    Tuple *p = tls_0.state.freeRegTuples;
+    Tuple *p = tlsContext.freeTuples[0x2c];
     if (p) {
-        tls_0.state.freeRegTuples = p->next;
+        tlsContext.freeTuples[0x2c] = p->next;
         memset(p, 0, sizeof(RegTuple));
     } else {
         p = (Tuple *)getmem(MP_HEAP, sizeof(RegTuple));
@@ -276,9 +261,9 @@ static __forceinline Tuple *DstOf(Tuple *t)
     __assume(t != 0);
     return ((OpTuple *)t)->dst;
 }
-static __forceinline ReaderState *State()
+static __forceinline CContext *State()
 {
-    ReaderState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -303,7 +288,7 @@ static __forceinline void Promote(TupleType &type, TupleType valueType, tagNODE 
         type = TupleType(TY_FLOAT, valueType.ShortSize() > 8 ? valueType.Size() : 8);
     } else {
         if (base == TY_STRUCT || base == TY_VECTOR)
-            node->size = State()->size;
+            node->size = ((unsigned &)State()->tls_108c4);
         type = valueType;
     }
 }
@@ -335,7 +320,7 @@ void RdrArgument(tagTUPSTACK *stack, tagNODE *node)
     TupleType valueType = top->type;
     if (type == g_103ea4cc)
         Promote(type, valueType, node);
-    if (!tls_0.state.managed || !(tls_0.state.options->flags & 0x10000)) {
+    if (!tlsContext.managed || !(((OptionBlock *)tlsContext.funcSymbol)->flags & 0x10000)) {
         if (IsAggregate<0>(valueType) && IsPointer<0>(type)) {
             node->size = valueType.Size();
             type = valueType;
@@ -344,30 +329,30 @@ void RdrArgument(tagTUPSTACK *stack, tagNODE *node)
     if (IsAggregate<1>(type) && IsPointer<1>(valueType))
         type = valueType;
     if (IsAggregate<2>(type)) {
-        tls_0.state.size = node->size;
+        ((unsigned &)tlsContext.tls_108c4) = node->size;
         if (stack->postlist) {
             Tuple::InsertListAfter(stack->tail, value, 0);
             stack->tail = top;
             RdrUnextract(stack, &align, &symbolAlign);
             value = RdrTopStackDst(stack, 0, g_103ea4cc);
-            Tuple *tmp = MakeTemporary(tls_0.state.pointerType);
-            stack->tail = Tuple::MakeUnary(0x510, tls_0.state.pointerType, tmp, value, Tuple::InsertListAfter, stack->tail);
-            RdrExtract(stack, type, tls_0.state.size, 0, align);
+            Tuple *tmp = MakeTemporary(((TupleType &)tlsContext.pointerType));
+            stack->tail = Tuple::MakeUnary(0x510, ((TupleType &)tlsContext.pointerType), tmp, value, Tuple::InsertListAfter, stack->tail);
+            RdrExtract(stack, type, ((unsigned &)tlsContext.tls_108c4), 0, align);
             value = RdrTopStackDst(stack, 0, g_103ea4cc);
             top = value;
         }
         if (IsKind<0>(top, 6)) {
             // Nothing is left to copy when the value comes from a call that made the copy itself.
             if (top->sym->definition && KindOf(DefinitionOf(top->sym)) == 0x12 &&
-                (IntrinsicOf(DefinitionOf(top->sym)) == 0xde || IntrinsicOf(DefinitionOf(top->sym)) == 0xdf) && tls_0.state.size >= 0x1000)
-                tls_0.state.size = 0;
+                (IntrinsicOf(DefinitionOf(top->sym)) == 0xde || IntrinsicOf(DefinitionOf(top->sym)) == 0xdf) && ((unsigned &)tlsContext.tls_108c4) >= 0x1000)
+                tlsContext.tls_108c4 = 0;
         }
-        if (tls_0.state.size >= 0x1000) {
+        if (((unsigned &)tlsContext.tls_108c4) >= 0x1000) {
             // Too large for the stack at once: the callee's copy is made by a call.
             Tuple *copy = 0;
             tagTUPSTACK *held;
             Tuple *address;
-            if (tls_0.state.managed) {
+            if (tlsContext.managed) {
                 address = RdrTopStackDst(stack, 0, g_103ea4cc);
                 address = Tuple::MakeTmpMbUnary(0x524, address->type, address, Tuple::MakeIntConst(g_103ea4bc, 0),
                                                 Tuple::InsertListAfter, stack->tail);
@@ -385,18 +370,18 @@ void RdrArgument(tagTUPSTACK *stack, tagNODE *node)
                 Append(stack, value);
                 RdrUnextract(stack, &align, &symbolAlign);
                 address = RdrTopStackDst(stack, 0, g_103ea4cc);
-                address = Tuple::MakeTmpUnary(0x50d, tls_0.state.pointerType, address, Tuple::InsertListAfter, stack->tail);
+                address = Tuple::MakeTmpUnary(0x50d, ((TupleType &)tlsContext.pointerType), address, Tuple::InsertListAfter, stack->tail);
                 stack->tail = address;
             }
-            value = Tuple::MakeIntConst(g_103ea4bc, tls_0.state.size);
+            value = Tuple::MakeIntConst(g_103ea4bc, ((unsigned &)tlsContext.tls_108c4));
             value = Tuple::MakeTmpUnary(0x50d, g_103ea4bc, value, Tuple::InsertListAfter, stack->tail);
             stack->tail = value;
             Tuple *call;
             if (copy)
-                call = Tuple::MakeIntrinsic(0x517, tls_0.state.pointerType, copy, DstOf(address),
+                call = Tuple::MakeIntrinsic(0x517, ((TupleType &)tlsContext.pointerType), copy, DstOf(address),
                                             ((OpTuple *)value)->dst, 0, 0, 0xba0, Tuple::InsertListAfter, value);
             else
-                call = Tuple::MakeTmpIntrinsic(0x517, tls_0.state.pointerType, DstOf(address),
+                call = Tuple::MakeTmpIntrinsic(0x517, ((TupleType &)tlsContext.pointerType), DstOf(address),
                                                ((OpTuple *)value)->dst, 0, 0, 0xba0, Tuple::InsertListAfter, value);
             stack->tail = call;
             if (copy) {
@@ -405,7 +390,7 @@ void RdrArgument(tagTUPSTACK *stack, tagNODE *node)
                 stack->prelist = 0;
                 RdrHoistTupStack(stack);
             }
-            stack->tail = Tuple::MakeTmpUnary(0x50d, tls_0.state.pointerType, ((OpTuple *)call)->dst, Tuple::InsertListAfter,
+            stack->tail = Tuple::MakeTmpUnary(0x50d, ((TupleType &)tlsContext.pointerType), ((OpTuple *)call)->dst, Tuple::InsertListAfter,
                                               stack->tail);
         } else {
             if (node->flags & 0x2000) {
@@ -423,7 +408,7 @@ void RdrArgument(tagTUPSTACK *stack, tagNODE *node)
                 } else if (top->kind == 6)
                     ((OpTuple *)top)->align = symbolAlign;
             }
-            Tuple *size = Tuple::MakeIntConst(g_103ea4bc, tls_0.state.size);
+            Tuple *size = Tuple::MakeIntConst(g_103ea4bc, ((unsigned &)tlsContext.tls_108c4));
             stack->tail = Tuple::MakeTmpMbUnary(0x524, type, value, size, Tuple::InsertListAfter, stack->tail);
         }
     } else {
@@ -431,7 +416,7 @@ void RdrArgument(tagTUPSTACK *stack, tagNODE *node)
         top = value;
         if (stack->postlist) {
             // Something runs after the value is taken: keep it in a temporary.
-            if (!tls_0.state.managed && IsKind<2>(top, 6) && top->sym->definition) {
+            if (!tlsContext.managed && IsKind<2>(top, 6) && top->sym->definition) {
                 value = Tuple::FindDstSym(stack->tail, top->sym);
                 Tuple *tmp = MakeTemporary(value->type);
                 Tuple::ReplaceDst(stack->tail, value, tmp);

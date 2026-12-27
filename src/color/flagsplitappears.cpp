@@ -1,6 +1,7 @@
 // build: ltcg /Zc:wchar_t-
 // Marking the first and last appearances of the split global registers in each block, after the liveness of the pieces
 // has been computed again (old register allocator).
+#include "context.h"
 struct tagLOOP;
 struct tagBLOCK;
 
@@ -78,18 +79,6 @@ struct tagFUNC {
     unsigned baseLine;                                  // 0x48
 };
 
-struct CContext {
-    char pad_8[0xdca8];
-    unsigned absoluteLine;                              // 0xdcb0
-    char pad_dcb4[8];
-    unsigned relativeLine;                              // 0xdcbc
-};
-struct ThreadBlock {
-    int field_0[2];
-    CContext context;                                   // 0x08
-};
-__declspec(thread) ThreadBlock tls_0;
-
 void __declspec(noreturn) __fastcall assert(const unsigned short *text, int line);
 Tuple *__fastcall CmdInsertExit(tagSYM *sym, tagSYM *reg, Tuple *t);
 int __fastcall LiveAtLoopEdges(tagLOOP *loop, unsigned mask);
@@ -148,18 +137,18 @@ static __forceinline unsigned short LineOf(Tuple *t)
 // The line that an error message gives, in the listing and in the source file.
 static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 {
-    tls_0.context.relativeLine = LineOf(t);
+    ((unsigned &)tlsContext.line) = LineOf(t);
     if (LineOf(t))
-        tls_0.context.absoluteLine = LineOf(t) + func->baseLine;
+        ((unsigned &)tlsContext.sourceLine) = LineOf(t) + func->baseLine;
 }
 
 // The same without the accessor, as in the error branch below: the original reads the line three times in the one and
 // twice in the other.
 static __forceinline void SetErrorLine(tagFUNC *func, Tuple *t)
 {
-    tls_0.context.relativeLine = t->line;
+    ((unsigned &)tlsContext.line) = t->line;
     if (t->line)
-        tls_0.context.absoluteLine = t->line + func->baseLine;
+        ((unsigned &)tlsContext.sourceLine) = t->line + func->baseLine;
 }
 
 // The registers that an instruction of the backward walk writes. In the three words a bit stands for each register.
@@ -266,7 +255,7 @@ static __forceinline Tuple *FlagInstr(tagFUNC *func, tagBLOCK *block, Tuple *t,
     return before;
 }
 
-// @ 0x101b8990 forced 0,1,2,3,59,60,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,30,31,32,65,70,69,29,33,34,35,36,37,38,39,40,42,43,44,45,46,47,41,48,49,50,51,52,53,54,55,56,57,58,61,62,63,64,71,72,66,67,68; reg _t$1 edi; corder _prev$1$3533<_func$1$3531<_list$1$3527<tv790
+// @ 0x101b8990 forced 0,1,2,3,59,60,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,30,31,32,65,70,69,29,33,34,35,36,37,38,39,40,42,43,44,45,46,47,41,48,49,50,51,52,53,54,55,56,57,58,61,62,63,64,71,72,66,67,68; reg _t$1 edi; corder _prev$1$4741<_func$1$4739<_list$1$4735<tv790
 void __fastcall FlagSplitAppears(tagFUNC *func, tagCOBLOCKLIST *list)
 {
     for (; list; list = list->next) {

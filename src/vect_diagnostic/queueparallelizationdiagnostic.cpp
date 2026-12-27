@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // Vectorizer diagnostic messages: headers and message queues.
+#include "context.h"
 
 class Tuple {
 public:
@@ -32,8 +33,6 @@ extern const int g_1001d758[107];
 struct wchar_t;
 extern const wchar_t *const g_1001d908[107];
 unsigned short *__fastcall __NMSG_TEXT(unsigned);
-
-extern __declspec(thread) unsigned long tls_123f4;
 
 extern "C" int __cdecl __vsnwprintf_s(unsigned short *, unsigned, unsigned, const unsigned short *, ...);
 template <class T> void __fastcall std_insert(void *, T **);

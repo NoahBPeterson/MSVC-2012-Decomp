@@ -1,7 +1,6 @@
 // Lowering: patch the allocation tuples of a function.
 #include "fleet/lower_main.h"
-
-extern __declspec(thread) char *tls_113f4;
+#include "context.h"
 
 struct PatchFuncBody { char pad[0x1c]; Tuple *first; };
 struct PatchFunc {

@@ -1,6 +1,7 @@
 // except.obj, p2symtab.obj and wpatd.obj pieces (batch 209).
 // build: /EHs-c- /GS /Zc:wchar_t-
 #include "tuple.h"
+#include "context.h"
 
 struct tagMOD;
 struct tagSYMTAB;
@@ -74,47 +75,6 @@ struct PooledMemoryAllocatorFreelist {
     unsigned size;                           // +0xc
 };
 
-// The thread block (per-thread compiler state), reached directly at TLS offset 0.
-struct ThreadBlock {
-    char field_0[0x690];
-    PooledMemoryAllocatorFreelist pool0;  // 0x690
-    char field_6a0[0x850 - 0x6a0];
-    tagMOD *module;           // 0x850 the module whose symbols are walked
-    int field_854;            // 0x854
-    char field_858[0x58d8 - 0x858];
-    int symIndex;             // 0x58d8 the symbol-table iterator's bucket
-    tagSYMBOL *symCur;        // 0x58dc
-    tagSYMTAB *symTab;        // 0x58e0
-    char field_58e4[0xdbe4 - 0x58e4];
-    int ehDepth;              // 0xdbe4 how many EH constructs are open
-    Tuple *sehLabel;          // 0xdbe8
-    ScopeEntry *scopes;       // 0xdbec the open scopes
-    ScopeEntry *freeScopes;   // 0xdbf0
-    char field_dbf4[0xdcf4 - 0xdbf4];
-    int field_dcf4;           // 0xdcf4
-    char field_dcf8[0xdd24 - 0xdcf8];
-    void *field_dd24;         // 0xdd24
-    char field_dd28[0xdd48 - 0xdd28];
-    int level;                // 0xdd48
-    char field_dd4c[0x1073c - 0xdd4c];
-    int field_1073c;          // 0x1073c
-    char field_10740[0x123f4 - 0x10740];
-    int funcHasScopeExit;     // 0x123f4
-};
-
-// The same block seen from offset 8: some fields are reached through it.
-struct Tls8 {
-    char field_0[0xdbdc];
-    int ehDepth;              // 0xdbdc, the 0xdbe4 of the block
-    char field_dbe0[0xdd40 - 0xdbe0];
-    int level;                // 0xdd40, the 0xdd48 of the block
-    char field_dd44[0xf6fc - 0xdd44];
-    tagSYMTAB *symtab;        // 0xf6fc, the current function's table
-};
-
-extern __declspec(thread) ThreadBlock tls_0;
-extern __declspec(thread) Tls8 tls_8;
-
 tagSYMBOL *__fastcall newlabel();
 tagSEHINFO *__fastcall current_try();
 tagSEHINFO *__fastcall new_tryinfo();
@@ -135,7 +95,7 @@ static __forceinline tagSEHINFO *SehInfo(Tuple *t)
     return *(tagSEHINFO **)&t->field_3c;
 }
 
-static __forceinline ScopeEntry *Scopes(ThreadBlock *block)
+static __forceinline ScopeEntry *Scopes(CContext *block)
 {
     __assume(block != 0);
     return block->scopes;
@@ -144,13 +104,13 @@ static __forceinline ScopeEntry *Scopes(ThreadBlock *block)
 // Takes the innermost scope off the stack and puts its entry on the free list.
 static __forceinline void PopScope()
 {
-    ScopeEntry *next = Scopes(&tls_0)->next;
-    Scopes(&tls_0)->next = tls_0.freeScopes;
-    tls_0.freeScopes = tls_0.scopes;
-    tls_0.scopes = next;
+    ScopeEntry *next = Scopes(&tlsContext)->next;
+    Scopes(&tlsContext)->next = tlsContext.freeScopes;
+    tlsContext.freeScopes = tlsContext.scopes;
+    tlsContext.scopes = next;
 }
 
-// @ 0x101a1db0 forced 0,1,2,3,4,5,39,40,6,7,9,38,33,11,12,13,14,15,18,32,19,8,10,20,22,25,26,36,37,23,24/16,17,21,27,28,29,30,31,34,35; shrinkwrap off; reg t508 esi
+// @ 0x101a1db0 forced 0,1,2,3,4,5,39,40,6,7,9,38,33,11,12,13,14,15,18,32,19,8,10,20,22,25,26,36,37,23,24/16,17,21,27,28,29,30,31,34,35; shrinkwrap off; reg t507 esi
 void __fastcall preprocess_SEH(tagFUNC *func)
 {
     Tuple *label;
@@ -178,8 +138,8 @@ void __fastcall preprocess_SEH(tagFUNC *func)
                 *(tagSEHINFO **)&t->field_3c = current_try();
                 PopScope();
                 if (SehInfo(t)->handler == 2) {
-                    tls_0.ehDepth--;
-                    if (!flag && !tls_0.funcHasScopeExit)
+                    tlsContext.ehDepth--;
+                    if (!flag && !tlsContext.managed)
                         next = SehCloneFinally(t);
                     SehInfo(t)->flags |= 1;
                 }
@@ -194,7 +154,7 @@ void __fastcall preprocess_SEH(tagFUNC *func)
                 (*(tagSEHINFO **)&t->field_3c)->handler = 2;
                 (*(tagSEHINFO **)&t->field_3c)->tuple = t;
                 {
-                    Tls8 *state = &tls_8;
+                    CContext *state = &tlsContext;
                     __assume(state != 0);
                     state->ehDepth++;
                 }
@@ -217,7 +177,7 @@ void __fastcall preprocess_SEH(tagFUNC *func)
             if (info) {
                 level = info->level;
             } else {
-                Tls8 *state = &tls_8;
+                CContext *state = &tlsContext;
                 __assume(state != 0);
                 level = state->level;
             }
@@ -227,9 +187,9 @@ void __fastcall preprocess_SEH(tagFUNC *func)
         }
         t = next;
     }
-    Tuple *&sehLabel = tls_0.sehLabel;
+    Tuple *&sehLabel = tlsContext.sehLabel;
     sehLabel = Tuple::MakeLabel(newlabel());
-    sehLabel->indirectSym->level = tls_0.level;
+    sehLabel->indirectSym->level = tlsContext.level;
     Tuple::InsertBefore(label, sehLabel);
 }
 
@@ -373,7 +333,6 @@ extern "C" tagSYMBOL *__fastcall DbgGetDebugSSectionForSymbol(tagSYMBOL *, int);
 
 typedef void (__fastcall *Visitor)(void *, tagSYMBOL *);
 
-
 // ---------------------------------------------------------------------------
 // wpatd.obj: the top-down whole-program pass.
 
@@ -428,7 +387,7 @@ void __fastcall PogoCreateVCallTableSymbol(int key);
 // By-value readers: the original loads these fields again at every use.
 static __forceinline tagMOD *CurrentModule()
 {
-    tagMOD *module = tls_0.module;
+    tagMOD *module = tlsContext.module;
     __assume(module != 0);
     return module;
 }
@@ -459,7 +418,7 @@ void __fastcall WpaTopDown(tagSYMLIST *list)
     tagMOD *savedModule;
     NoCodeGenPass.value = 1;
     WpaTDPass.value = 1;
-    savedModule = tls_0.module;
+    savedModule = tlsContext.module;
     for (node = CGnodes.value; node; node = node->next)
         node->flags &= ~0xc;
     if (PogoMasterFlag.value == 0) {
@@ -480,34 +439,34 @@ void __fastcall WpaTopDown(tagSYMLIST *list)
         if (!list)
             break;
         sym = list->sym;
-        tls_0.field_dd24 = sym;
-        tls_0.module = sym->module;
-        tls_0.field_854 = tls_0.module->field_4;
+        ((void *&)tlsContext.funcSymbol) = sym;
+        tlsContext.module = sym->module;
+        ((int &)tlsContext.moduleName) = tlsContext.module->field_4;
         saved18 = CurrentModule()->field_18;
         saved1c = CurrentModule()->field_1c;
         if ((sym->flags_5c & 0x20) && !(CurrentModule()->field_388 & 4)) {
             if (PogoMasterFlag.value != 1 || !(sym->flags_ae & 0x400)) {
                 startproc(sym);
                 if (PogoMasterFlag.value) {
-                    PogoFunctionInit((tagSYMBOL *)tls_0.field_dd24);
-                    saved = tls_0.field_1073c;
+                    PogoFunctionInit((tagSYMBOL *)((void *&)tlsContext.funcSymbol));
+                    saved = tlsContext.profileMode;
                 }
                 func = dop2_GetInitialTuples();
                 if (PogoMasterFlag.value)
-                    tls_0.field_1073c = saved;
-                if (tls_0.field_dcf4 && !FWvmSafe.value)
+                    tlsContext.profileMode = saved;
+                if (tlsContext.optimizing && !FWvmSafe.value)
                     FAnyGloboptEnabled.value = 1;
                 if (func)
                     WpaTDProcessFunc(func);
                 if (PogoMasterFlag.value == 2)
                     PogoDbCloseFunction();
-                tls_0.field_1073c = PogoMasterFlag.value;
-                tls_0.module->field_18 = 0;
-                tls_0.module->field_1c = 0;
+                tlsContext.profileMode = PogoMasterFlag.value;
+                tlsContext.module->field_18 = 0;
+                tlsContext.module->field_1c = 0;
                 endproc();
                 sym->module->field_18 = saved18;
                 sym->module->field_1c = saved1c;
-                tls_0.field_dd24 = 0;
+                tlsContext.funcSymbol = 0;
             }
         }
         list = list->next;
@@ -535,7 +494,7 @@ void __fastcall WpaTopDown(tagSYMLIST *list)
             PtInlDecision(node);
         node->flags &= ~0xc;
     }
-    tls_0.module = savedModule;
+    tlsContext.module = savedModule;
     if (PogoMasterFlag.value == 1)
         PogoCreateVCallTableSymbol(count);
     freemem((tagMEMPOOL)0x14);
@@ -552,18 +511,18 @@ extern "C" void _ReadWriteBarrier();
 static __forceinline tagSYMBOL *NextSymbol(tagSYMTAB *table, tagSYMBOL *previous)
 {
     tagSYMBOL *result = 0;
-    if (tls_0.symCur != previous || tls_0.symTab != table)
+    if (tlsContext.symCur != previous || tlsContext.symTab != table)
         assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2symtab.c", 0x1873);
     if (previous->next)
-        result = tls_0.symCur = previous->next;
+        result = tlsContext.symCur = previous->next;
     else {
-        ++tls_0.symIndex;
+        ++tlsContext.symIndex;
         // Keep the first increment in memory and reload the index for the bucket.
         _ReadWriteBarrier();
-        for (; tls_0.symIndex < 0x400; ++tls_0.symIndex) {
+        for (; tlsContext.symIndex < 0x400; ++tlsContext.symIndex) {
             _ReadWriteBarrier();
-            if (table->buckets[tls_0.symIndex]) {
-                result = tls_0.symCur = table->buckets[tls_0.symIndex];
+            if (table->buckets[tlsContext.symIndex]) {
+                result = tlsContext.symCur = table->buckets[tlsContext.symIndex];
                 break;
             }
             _ReadWriteBarrier();
@@ -599,10 +558,10 @@ static __forceinline void EmitSymbol(void *context, tagSYMBOL *sym)
     using namespace DebugInfoClasses;
     if ((Kind(sym) == 1 && IsFlagged41(sym)) || Kind(sym) == 3)
         return;
-    tls_0.pool0.field_0 = 0;
-    tls_0.pool0.next = 0;
+    tlsContext.freeList690 = 0;
+    tlsContext.freeList694 = 0;
     tagMOD *module = sym->module;
-    tls_0.module = module;
+    tlsContext.module = module;
     if (!module || !(ModuleOf(sym)->flags_394 & 0x1000))
         return;
     DebugSOptimizedCodeSymbols symbols;
@@ -641,9 +600,9 @@ void __fastcall walk_syms_with_context(int all, void *context, Visitor visit)
     if (global) {
         table = &Symtab0;
     } else {
-        Tls8 *state = &tls_8;
+        CContext *state = &tlsContext;
         __assume(state != 0);
-        table = state->symtab;
+        table = state->funcSymtab;
     }
     if (!table)
         return;

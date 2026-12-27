@@ -1,6 +1,7 @@
 // build: ltcg
 // RdrAssign (reader.obj): assigns the value below the top of the reader's stack to the lvalue on its top.
 #include "accessors.h"
+#include "context.h"
 CHECKED_READ(kind)
 struct tagBLOCK;
 enum tagMEMPOOL { MP_HEAP = 0 };
@@ -89,27 +90,10 @@ struct tagNODE {
 };
 enum { ENTRY_BITFIELD = 4, ENTRY_ASSIGNED = 0x40 };
 
-struct ReaderState {
-    char field_8[0x7fc - 8];                            // the names count from the start of the thread's block
-    Tuple *freeOpTuples;                                // 0x7fc
-    char field_800[0xdcbc - 0x800];
-    unsigned short line;                                // 0xdcbc
-    char field_dcbe[0x108c4 - 0xdcbe];
-    unsigned long blockSize;                            // 0x108c4
-    char field_108c8[0x108e8 - 0x108c8];
-    tagTUPSTACK *freeEntries;                           // 0x108e8
-    char field_108ec[0x123f4 - 0x108ec];
-    int managed;                                        // 0x123f4
-};
-struct ThreadState {
-    char field_0[8];
-    ReaderState reader;
-};
-__declspec(thread) ThreadState tls_0;
 // The assertion keeps the pointer a value of its own, so the field is read at an offset from it.
-static __forceinline ReaderState *State()
+static __forceinline CContext *State()
 {
-    ReaderState *state = &tls_0.reader;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -204,8 +188,8 @@ static __forceinline Tuple *PopStack(tagTUPSTACK **stack)
         Tuple::FreeList(s->list);
     s->head->next = 0;
     s->tail = s->head;
-    s->next = tls_0.reader.freeEntries;
-    tls_0.reader.freeEntries = s;
+    s->next = tlsContext.freeStacks;
+    tlsContext.freeStacks = s;
     return list;
 }
 
@@ -248,9 +232,9 @@ static __forceinline void MergeTop(tagTUPSTACK **stack, Tuple **left, Tuple **ri
 
 static __forceinline OpTuple *AllocateOpTuple()
 {
-    Tuple *p = tls_0.reader.freeOpTuples;
+    Tuple *p = tlsContext.freeTuples[0x40];
     if (p) {
-        tls_0.reader.freeOpTuples = p->next;
+        tlsContext.freeTuples[0x40] = p->next;
         memset(p, 0, sizeof(OpTuple));
     } else {
         p = (Tuple *)getmem(0, sizeof(OpTuple));
@@ -295,7 +279,7 @@ static __forceinline Tuple *MakeMove(TupleType type, Tuple *to, Tuple *from, Tup
     AppendMemRefRegs<1>(t, t->dst);
     if (insert)
         LinkListAfter(where, t, 0);
-    unsigned short line = tls_0.reader.line;            // a local of its own: movzx, as in the original
+    unsigned short line = ((unsigned short &)tlsContext.line);            // a local of its own: movzx, as in the original
     t->line = line;
     GCSetPtrRefTuple(t);
     return t;
@@ -305,19 +289,19 @@ static __forceinline Tuple *MakeMove(TupleType type, Tuple *to, Tuple *from, Tup
 void RdrAssign(tagTUPSTACK **stack, tagNODE *node)
 {
     if (node->type.IsBlock()) {
-        tls_0.reader.blockSize = node->size;
-        if (tls_0.reader.blockSize >= 0x1000) {
-            if (!(tls_0.reader.managed && RdrTopStackIsCall(*stack))) {
+        tlsContext.tls_108c4 = node->size;
+        if (tlsContext.tls_108c4 >= 0x1000) {
+            if (!(tlsContext.managed && RdrTopStackIsCall(*stack))) {
                 RdrMemcpy(stack, node);
                 (*stack)->flags &= ~ENTRY_ASSIGNED;
                 return;
             }
-            tls_0.reader.blockSize = 0;
+            tlsContext.tls_108c4 = 0;
         }
     }
     Tuple *from = RdrTopStackDst(*stack, 0, g_103ea4cc);
     if (Read_kind(from) == 6 && node->type.IsBlock()) {     // the checked read loads the kind into a register
-        Tuple *size = Tuple::MakeIntConst(g_103ea4bc, State()->blockSize);
+        Tuple *size = Tuple::MakeIntConst(g_103ea4bc, State()->tls_108c4);
         (*stack)->tail = Tuple::MakeTmpMbUnary(0x525, from->type, from, size, Tuple::InsertListAfter, (*stack)->tail);
     } else {
         if (from->operandFlags & 0x40)
@@ -337,7 +321,7 @@ void RdrAssign(tagTUPSTACK **stack, tagNODE *node)
     Tuple *value, *target;
     MergeTop(stack, &value, &target);
     if (node->type.IsBlock()) {
-        Tuple *size = Tuple::MakeIntConst(g_103ea4bc, State()->blockSize);
+        Tuple *size = Tuple::MakeIntConst(g_103ea4bc, State()->tls_108c4);
         (*stack)->tail = Tuple::MakeMbUnary(0x525, target->type, target, value, size, Tuple::InsertListAfter, (*stack)->tail);
         if (MdmHoistIntrinsicCalls(0xac)) {
             RdrHoistMbAssign(stack);

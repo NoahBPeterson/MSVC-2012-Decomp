@@ -1,5 +1,6 @@
 // PtInlGenCall (ptinl.obj): ends the inlined part of a partially inlined function with the call of the remainder: the
 // arguments that are still needed are added to the call, then comes a branch to the exit.
+#include "context.h"
 struct tagBV;
 struct tagARC;
 struct tagSYM;
@@ -122,14 +123,6 @@ struct tagSBVNEXTPOS {
 };
 enum _pogo_probe_type { POGO_PROBE_12 = 12 };
 
-struct ThreadState {
-    char field_0[0xdca0];
-    TupleType pointerType;                              // 0xdca0
-    char field_dca4[0x1073c - 0xdca4];
-    int pogoMode;                                       // 0x1073c, 2: instrumented
-};
-extern __declspec(thread) ThreadState tls_0;
-
 extern const unsigned long SymAddressOpcode[];
 extern const unsigned long SymExtractOpcode[];
 extern TupleType g_103ea4a0;
@@ -214,7 +207,7 @@ static __forceinline bool ComesBefore(tagSYM *a, tagSYM *base, unsigned long par
 void PtInlGenCall(tagFUNC *func, tagBLOCK *block, Tuple *original, tagBV *arguments, tagBV *addressed,
                   unsigned long entries, unsigned long entry, int probeId)
 {
-    if (tls_0.pogoMode == 2 && probeId != -1) {
+    if (tlsContext.profileMode == 2 && probeId != -1) {
         Tuple *probe = Tuple::MakeProbeWithInfo(PogoAllocProbeInfoFromPool(POGO_PROBE_12, 0));
         probe->probe->SetId(probeId);
         Tuple::InsertBefore(block->last, probe);
@@ -222,7 +215,7 @@ void PtInlGenCall(tagFUNC *func, tagBLOCK *block, Tuple *original, tagBV *argume
     unsigned char convention = original->convention;
     Tuple *call = Tuple::MakeCall(original->opcode, original->type, 0, original->src, convention,
                                   Tuple::InsertBefore, block->last);
-    if (tls_0.pogoMode != 0) {
+    if (tlsContext.profileMode != 0) {
         tagPROBEINFO *info = PogoSetCallIntrInfo(call, 0);
         info->field_49 |= 0x20;
         info->field_4a |= 0x10;
@@ -254,7 +247,7 @@ void PtInlGenCall(tagFUNC *func, tagBLOCK *block, Tuple *original, tagBV *argume
         if (SbvTestAndClrBit(left, sym->key)) {
             Tuple *copy;
             if (SbvTestBit(addressed, sym->key)) {
-                copy = Tuple::MakeTmpUnary(0x50d, tls_0.pointerType, Tuple::MakeDataAddr(SymAddressOpcode[sym->kind], sym),
+                copy = Tuple::MakeTmpUnary(0x50d, ((TupleType &)tlsContext.pointerType), Tuple::MakeDataAddr(SymAddressOpcode[sym->kind], sym),
                                            Tuple::InsertBefore, call);
                 copy->dst->sym->field_b_5 = 1;
             } else if (entries > 1 && !PtInlArgNeededAtEntry(block, sym)) {

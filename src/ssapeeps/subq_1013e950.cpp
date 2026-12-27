@@ -1,5 +1,6 @@
 // Replaces the memory operand leaf of t by a register that provably holds the same value.
 #include <intrin.h>
+#include "context.h"
 struct tagBLOCK;
 struct tagSYM {
     char field_0[8];
@@ -40,13 +41,6 @@ public:
     void set_ssa_DefNo(unsigned value);
     static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
 };
-
-// The state of the thread.
-struct ThreadState {
-    char field_0[0x11cd0];
-    Tuple **def_tuples;             // 0x11cd0: by definition number
-};
-extern __declspec(thread) ThreadState tls_0;
 
 extern const unsigned long RegAttrib[];
 extern const TupleType g_103e7370;
@@ -127,7 +121,7 @@ int CleanSsaMdSubstMem(Tuple *t, tagBLOCK *, Tuple *leaf, unsigned *defs)
         instr = PpSsaFindDef(leaf, &def);
         number = def->field_14 >> 2;
     }
-    if (tls_0.def_tuples[number]->sym->offset != leaf->sym->offset)
+    if (tlsContext.tls_11cd0[number]->sym->offset != leaf->sym->offset)
         return 0;
     for (int i = 0; i < 0x21; i++) {
         unsigned other = defs[i];
@@ -135,7 +129,7 @@ int CleanSsaMdSubstMem(Tuple *t, tagBLOCK *, Tuple *leaf, unsigned *defs)
             continue;
         if (!CleanSsaProveDef1Eq2(other, leaf->type.Size(), other, number))
             continue;
-        Tuple *reg = tls_0.def_tuples[other];
+        Tuple *reg = tlsContext.tls_11cd0[other];
         unsigned leafBase = leaf->type.BaseType();
         int leafIsFloat = leafBase == 5;
         unsigned regBase = reg->type.BaseType();
@@ -148,7 +142,7 @@ int CleanSsaMdSubstMem(Tuple *t, tagBLOCK *, Tuple *leaf, unsigned *defs)
         Tuple *copy = Tuple::Copy(reg, MEMPOOL_0);
         copy->field_14 &= ~3;
         copy->set_ssa_DefNo(0);
-        copy->ud_link = tls_0.def_tuples[other];
+        copy->ud_link = tlsContext.tls_11cd0[other];
         PpSsaTupReplaceSrc(t, leaf, copy);
         return 1;
     }

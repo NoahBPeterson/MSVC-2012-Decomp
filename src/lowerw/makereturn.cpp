@@ -1,4 +1,5 @@
 // Return-instruction lowering in lowerw.obj.
+#include "context.h"
 class TupleType {
 public:
     unsigned bits;
@@ -10,16 +11,11 @@ public:
     static void InsertBefore(Tuple *, Tuple *);
     static Tuple *MakeReturn(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
 };
-struct LowerTls {
-    char field_8[0x12430];
-    Tuple *tail;                // the instruction new ones are inserted before
-};
-extern __declspec(thread) LowerTls tls_8;
 
 // @ 0x10181960 forced conv ?MakeReturn@Tuple@@SIPAV1@KVTupleType@@PAV1@1P6IX11@Z1@Z dead=2
 void __fastcall WvmMakeReturn(unsigned long opcode, TupleType type)
 {
-    LowerTls *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0); // Materialize the state pointer at TLS offset 8.
-    Tuple::MakeReturn(opcode, type, 0, 0, Tuple::InsertBefore, state->tail);
+    Tuple::MakeReturn(opcode, type, 0, 0, Tuple::InsertBefore, state->insertPlace);
 }

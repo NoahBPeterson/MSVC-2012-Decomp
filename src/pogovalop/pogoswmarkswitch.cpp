@@ -1,4 +1,5 @@
 // Puts probes on the value and on every target of a switch.
+#include "context.h"
 struct tagPROBEINFO { int field_0; int kind; int id; char field_c[0xc]; struct tagPOGOVALUEPROBE *owner; };
 enum _pogo_probe_type { PROBE_NONE };
 struct tagSYM;
@@ -45,8 +46,6 @@ public:
 };
 struct VALUECASE { VALUECASE *next; VALUECASE *prev; __int64 low; __int64 high; Tuple *target; char field_1c[0x2c]; };
 struct tagPOGOVALUEPROBE { tagPOGOVALUEPROBE *next; Tuple *label; Tuple *probe; int valueId; int id; VALUECASE *cases; VALUECASE *probedCases; VALUECASE *cases2; int field_20; int field_24; int isSwitch; };
-struct TLSBLOCK { char field_0[0xdcbc]; int line; char field_dcc0[0x2a7c]; int instrument; char field_10740[0xb0]; tagPOGOVALUEPROBE *probes; };
-extern __declspec(thread) TLSBLOCK tls_0;
 char *getmem(unsigned, unsigned);
 int PogoAllocValueIDs(int);
 int PogoAllocIDs(int);
@@ -55,9 +54,9 @@ tagPROBEINFO *PogoAllocProbeInfoFromPool(_pogo_probe_type, int);
 void PogoSwMarkSwitch(Tuple *t)
 {
     Tuple *start;
-    tls_0.line = 0;
+    tlsContext.line = 0;
     tagPOGOVALUEPROBE *probe;
-    for (probe = tls_0.probes; probe; probe = probe->next)
+    for (probe = tlsContext.tls_107f0; probe; probe = probe->next)
         if (probe->isSwitch) {
             start = probe->label->next;
             if (start == t)
@@ -65,7 +64,7 @@ void PogoSwMarkSwitch(Tuple *t)
         }
     probe->valueId = PogoAllocValueIDs(1);
     probe->id = PogoAllocIDs(4);
-    if (tls_0.instrument == 1) {
+    if (tlsContext.profileMode == 1) {
         VALUECASE *last = 0;
         for (VALUECASE *item = probe->cases; item; item = item->next) {
             Tuple *first = item->target->next;
@@ -93,7 +92,7 @@ void PogoSwMarkSwitch(Tuple *t)
     Tuple *mark = Tuple::MakeProbeWithInfo(PogoAllocProbeInfoFromPool((_pogo_probe_type)9, 0));
     mark->probeInfo->id = probe->valueId;
     mark->type = probe->label->type;
-    if (tls_0.instrument == 1)
+    if (tlsContext.profileMode == 1)
         Tuple::AppendSrc(mark, value);
     probe->probe = mark;
     Tuple *at = probe->label;

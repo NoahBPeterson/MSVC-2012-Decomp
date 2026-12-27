@@ -1,5 +1,6 @@
 // build: /GS /EHs-c- /Zc:wchar_t-
 // Writing the debug symbols of a symbol walk's symbols (emit.obj).
+#include "context.h"
 struct tagSYMBOL;
 struct tagMOD;
 class ValidateNoWorkerWrite;
@@ -151,8 +152,6 @@ struct tagSYMBOL {
     unsigned char field_41;
 };
 #pragma pack(pop)
-extern __declspec(thread) PooledMemoryAllocatorFreelist tls_690;
-extern __declspec(thread) tagMOD *tls_850;
 
 // The mask in a local keeps the original's `and`.
 inline int Bit41(tagSYMBOL *sym)
@@ -174,10 +173,10 @@ void sub_1005ee40(void *context, tagSYMBOL *sym)
     _ReadWriteBarrier();    // the original compares with 3 although the kind is known to be 1 here
     if (kind == 3)
         return;
-    tls_690.first = 0;
-    tls_690.next = 0;
-    tls_850 = sym->mod;
-    if (tls_850 && (sym->mod->flags & 0x1000)) {
+    ((PooledMemoryAllocatorFreelist &)tlsContext.freeList690).first = 0;
+    ((PooledMemoryAllocatorFreelist &)tlsContext.freeList690).next = 0;
+    tlsContext.module = sym->mod;
+    if (tlsContext.module && (sym->mod->flags & 0x1000)) {
         DebugInfoClasses::DebugSOptimizedCodeSymbols symbols;
         symbols.db_symbol(sym, false);
         if (symbols.bytes.count) {

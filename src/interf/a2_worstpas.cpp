@@ -1,5 +1,6 @@
 // interf.obj: worst-case PAS for a tracked definition.
 #include "internal.h"
+#include "context.h"
 
 struct tagPAS;
 struct PASENTRY {               // 0x18 bytes
@@ -13,8 +14,6 @@ struct DEFLINK {                // an operand of the tuple's destination list
     unsigned char field_8[0x10];
     unsigned index;             // index into the PAS table; 0 when not tracked
 };
-extern __declspec(thread) PASENTRY *tls_ec28;       // the table of PAS entries
-extern __declspec(thread) tagSYM *tls_ec30;         // the worst-case PAS symbol
 
 tagPAS *__fastcall AddToPas(tagPAS *pas, tagSYM *sym, int flag);
 
@@ -30,8 +29,8 @@ void __fastcall SetWorstPasForTrackingDef(Tuple *t, tagSYM *sym)
     if (d) {
         do {
             if (d->index) {
-                PASENTRY *e = &tls_ec28[d->index];
-                e->field_4 = AddToPas(e->field_4, tls_ec30, 8);
+                PASENTRY *e = &((PASENTRY *&)tlsContext.pasDefinitions)[d->index];
+                e->field_4 = AddToPas(e->field_4, tlsContext.tls_ec30, 8);
                 e->field_4 = AddToPas(e->field_4, sym, 8);
             }
             d = d->next;

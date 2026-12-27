@@ -2,6 +2,7 @@
 // own, stepped next to it, and the expression a copy of that variable. New variables can give new candidates, so the
 // whole thing is repeated, at most 32 times.
 #include "accessors.h"
+#include "context.h"
 
 enum tagMEMPOOL { POOL_LOPT = 9 };
 
@@ -80,22 +81,6 @@ struct tagFUNC {
     int firstLine;                  // 0x48
 };
 
-extern __declspec(thread) int tls_dcb0;        // the current line
-extern __declspec(thread) int tls_dcbc;        // the same, counted from the function's first line
-extern __declspec(thread) tagBV *tls_dd8c;     // the induction variables
-extern __declspec(thread) tagBV *tls_dd90;     // irregular ones
-extern __declspec(thread) tagBV *tls_dda8;
-extern __declspec(thread) tagBV *tls_ddb0;
-extern __declspec(thread) tagBV *tls_de1c;
-// What the last search for candidates found (LoptFindCandidates).
-struct IVState {
-    tagGOPTLIST *lists[4];
-    int first;
-    int last;
-};
-extern __declspec(thread) IVState tls_ddc0;
-extern __declspec(thread) Tuple *tls_de54;     // where new initialisations go
-
 tagBV *BvAllocPbv(tagMEMPOOL pool);
 void SbvFree(tagBV *bv);
 void SbvFreeList(tagBV *bv);
@@ -142,27 +127,27 @@ static __forceinline tagBV *SbvCreate(tagMEMPOOL pool)
 
 static __forceinline void ResetIVState()
 {
-    tls_ddc0.lists[0] = 0;
-    tls_ddc0.lists[1] = 0;
-    tls_ddc0.lists[2] = 0;
-    tls_ddc0.lists[3] = 0;
-    tls_ddc0.first = -1;
-    tls_ddc0.last = -1;
+    ((tagGOPTLIST **)&tlsContext.tls_ddc0)[0] = 0;
+    ((tagGOPTLIST **)&tlsContext.tls_ddc0)[1] = 0;
+    ((tagGOPTLIST **)&tlsContext.tls_ddc0)[2] = 0;
+    ((tagGOPTLIST **)&tlsContext.tls_ddc0)[3] = 0;
+    ((int &)tlsContext.tls_ddd0) = -1;
+    ((int &)tlsContext.tls_ddd4) = -1;
 }
 
 static __forceinline void SetCurrentLine(tagFUNC *func, Tuple *t)
 {
-    tls_dcbc = Read_line(t);
+    tlsContext.line = Read_line(t);
     if (Read_line(t))
-        tls_dcb0 = Read_line(t) + func->firstLine;
+        tlsContext.sourceLine = Read_line(t) + func->firstLine;
 }
 
-// @ 0x1015e900 forced 0,2,3,4,5,6,15,23,16,17,18,20,24,25,26,27,7,9,10,12,13,14,11,1,22~,21,28,29,19,8; speed off; counts entry=1000 bi@65.0=0:0:0 fill; spill _next$1; reg t591 eax; reg _t$1#3 eax; order 0 19 < 18
+// @ 0x1015e900 forced 0,2,3,4,5,6,15,23,16,17,18,20,24,25,26,27,7,9,10,12,13,14,11,1,22~,21,28,29,19,8; speed off; counts entry=1000 bi@65.0=0:0:0 fill; spill _next$1; reg t623 eax; reg _t$1#3 eax; order 0 19 < 18
 void LoptStrengthReduce(tagLOOP *loop, tagFUNC *func, unsigned char optimizeFirst)
 {
     tagBV *fresh = SbvCreate(POOL_LOPT);
     tagBV *made = SbvCreate(POOL_LOPT);
-    tls_de54 = loop->preheader->last;
+    tlsContext.initializerPlace = loop->preheader->last;
     int line = Tuple::FindNextInstr(loop->header->first)->line;
 
     if (optimizeFirst) {
@@ -189,7 +174,7 @@ void LoptStrengthReduce(tagLOOP *loop, tagFUNC *func, unsigned char optimizeFirs
             SetCurrentLine(func, t);
             tagSYM *sym = t->src->sym;
             if (LoptIsIrregularIV(sym))
-                SbvSetBit(tls_dd90, sym->key);
+                SbvSetBit(tlsContext.tls_dd90, sym->key);
 
             TupleType type = t->type;
             Tuple *iv = LoptMakeIVorRC(type, t->opcode, t->src, t->src->next);
@@ -206,8 +191,8 @@ void LoptStrengthReduce(tagLOOP *loop, tagFUNC *func, unsigned char optimizeFirs
             GoptRehashLexicalHelper(copy, 0, 0, 0, 0);
             if (LoptIsInductionVariableSym(ivSym))
                 ivSym->increments = GoptListPush(ivSym->increments, copy);
-            if (SbvTestBit(tls_de1c, dstSym->key) && !SbvTestAndSetBit(tls_dda8, dstSym->key))
-                SbvSetBit(tls_ddb0, copy->indirectSym->key);
+            if (SbvTestBit(tlsContext.tls_de1c, dstSym->key) && !SbvTestAndSetBit(tlsContext.tls_dda8, dstSym->key))
+                SbvSetBit(tlsContext.tls_ddb0, copy->indirectSym->key);
             LoptDeleteExpression(t);
         }
 
@@ -226,12 +211,12 @@ void LoptStrengthReduce(tagLOOP *loop, tagFUNC *func, unsigned char optimizeFirs
         // Forget the induction variables that nothing uses any more.
         tagSBVNEXTPOS pos;
         unsigned long next;
-        for (unsigned long bit = SbvNextEx(tls_dd8c, &pos); bit != ~0UL; bit = next) {
+        for (unsigned long bit = SbvNextEx(tlsContext.tls_dd8c, &pos); bit != ~0UL; bit = next) {
             next = SbvNextEx(0, &pos);
             tagSYM *unused = SymKeyToSym(bit);
             if (!unused->uses) {
                 unused->increments = 0;
-                SbvClrBit(tls_dd8c, unused->key);
+                SbvClrBit(tlsContext.tls_dd8c, unused->key);
             }
         }
         LoptFindInductionVariables(loop);

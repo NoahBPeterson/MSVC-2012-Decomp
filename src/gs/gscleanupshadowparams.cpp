@@ -1,5 +1,6 @@
 #include "flowblocks.h"
 #include "bottomup.h"
+#include "context.h"
 
 #pragma pack(push, 4)
 struct tagSBV {
@@ -45,7 +46,7 @@ struct SymbolChunk {
     int field_8;
     tagSYM symbols[1];
 };
-struct SymbolPool {
+struct tagBESYMTAB {
     char field_0[0x10];
     SymbolChunk *chunks;
 };
@@ -54,23 +55,14 @@ struct SymEntry {
     tagSYMBOL *symbol;
     tagSYM *backend;
 };
-extern __declspec(thread) SymEntry *tls_858[1024];
-struct ThreadState {
-    char field_0[0xf5e8];
-    tagBV *shadowParams;
-    char field_f5ec[0x11534 - 0xf5ec];
-    SymbolPool *symbols;
-};
-extern __declspec(thread) ThreadState tls_0;
-extern __declspec(thread) int tls_123f4;
 void SbvFree(tagBV *);
 
 // @ 0x10051a70 forced 0,1,2,7,3,6,4,5,8,9,10
 void GSCleanupShadowParams()
 {
-    SbvFree(tls_0.shadowParams);
-    tls_0.shadowParams = 0;
-    for (SymbolChunk *chunk = tls_0.symbols->chunks; chunk; chunk = chunk->next) {
+    SbvFree(tlsContext.shadowParams);
+    tlsContext.shadowParams = 0;
+    for (SymbolChunk *chunk = tlsContext.symtab->chunks; chunk; chunk = chunk->next) {
         for (tagSYM *sym = chunk->symbols; sym < chunk->end; ++sym) {
             if (sym->kind != 0x10 && sym->shadowParams) {
                 SbvFree(sym->shadowParams);

@@ -1,3 +1,4 @@
+#include "context.h"
 extern const unsigned long RegAttrib[];
 
 struct tagSYM {
@@ -17,11 +18,6 @@ struct SsaDefUses {
     unsigned capacity;               // +4
     SsaUse *list;                    // +8
 };
-struct ThreadState {
-    char field_0[0x114cc];
-    SsaDefUses *uses;                // by SSA definition number
-};
-extern __declspec(thread) ThreadState tls_0;
 
 class Tuple {
 public:
@@ -91,9 +87,9 @@ int PpSsaVmread(Tuple *t, Tuple **out)
     if (!CanRewriteDst(dst))
         return 0;
     unsigned def = dst->field_14 >> 2;
-    if (tls_0.uses[def].count != 1)
+    if (tlsContext.uses[def].count != 1)
         return 0;
-    Tuple *use = tls_0.uses[def].list->use;
+    Tuple *use = tlsContext.uses[def].list->use;
     if (use->opcode != 0x13b)
         return 0;
     if ((use->type ^ dst->type) & 0xfff)

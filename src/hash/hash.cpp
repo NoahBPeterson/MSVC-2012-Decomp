@@ -1,6 +1,7 @@
 // build: /Zc:wchar_t-
 // The value hash table of hash.obj: keys, the source list, the symbol lists and the assertion tables.
 #include "tuple.h"
+#include "context.h"
 
 struct tagBV;
 struct tagFUNC;
@@ -44,12 +45,6 @@ public:
     void *head;
     int field_4;
 };
-
-extern __declspec(thread) int tls_index;
-extern __declspec(thread) Tuple *tls_e2b4[0x200];       // the source operands of the key being made
-extern __declspec(thread) void *tls_eabc;
-extern __declspec(thread) void *tls_eac0;
-extern __declspec(thread) char tls_e0f0[];              // the free-symbol bucket array
 
 extern const unsigned long g_100168f4[];
 extern const unsigned long g_10016904[];
@@ -129,10 +124,10 @@ void __cdecl HshMakeSrcList(unsigned count, ...)
             Tuple *t = (Tuple *)*++arg;
             if (!t)
                 break;
-            tls_e2b4[i++] = t;
+            tlsContext.keySources[i++] = t;
         } while (i < count);
     }
-    tls_e2b4[i] = 0;
+    tlsContext.keySources[i] = 0;
 }
 
 // @ 0x1019d210 forced 0,2,3,4,5,6/1
@@ -147,10 +142,10 @@ tagSYM *__cdecl HshEnterSrcList(unsigned long key, const TupleType type, unsigne
             Tuple *t = (Tuple *)*++arg;
             if (!t)
                 break;
-            tls_e2b4[i++] = t;
+            tlsContext.keySources[i++] = t;
         } while (i < count);
     }
-    tls_e2b4[i] = 0;
+    tlsContext.keySources[i] = 0;
     return HshEnterLocal(key, type);
 }
 
@@ -205,7 +200,7 @@ void __fastcall HshTerm(tagFUNC *func);
 // @ 0x100aa000 forced 0,1,6,7,2,3,4,5
 void __fastcall HshFreeSymsAndLeafTuples()
 {
-    char *slots = (char *)tls_e0f0;
+    char *slots = (char *)((char *)tlsContext.tls_e0f0);
     for (int count = 0x65; count; slots += 4, --count) {
         char *node = *(char **)slots;
         while (node) {

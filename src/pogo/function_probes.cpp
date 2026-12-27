@@ -3,6 +3,7 @@
 // the optimising build, marking which labels are hardly reached. The small functions without a marker are here because
 // the code relies on the registers they leave alone; their own files have them too.
 #include "probe_info.h"
+#include "context.h"
 
 CHECKED_READ(line)
 
@@ -37,48 +38,21 @@ enum POGO_PROBE_FLAVORS { PPF_NONE = 0 };
 extern "C" __declspec(dllimport) void __stdcall PogoDbWriteFunctionInfo(unsigned long line, unsigned countCount, unsigned,
     long entryCounter, const char *name, unsigned flags, int, unsigned, unsigned, int noGlobalMods, int noGlobalRefs, int);
 
-// The compiler's thread-local state up to what is used here. A definition: the link with the callees below places it.
-struct ThreadBlock {
-    int field_0[2];
-    char field_8;                                       // 0x8
-    char field_9[0xdc48 - 9];
-    unsigned arcCount;                                  // 0xdc48
-    char field_dc4c[0xdca0 - 0xdc4c];
-    TupleType pointerType;                              // 0xdca0
-    int field_dca4[3];
-    unsigned fileLine;                                  // 0xdcb0  line of the tuple at work, from the file's start
-    int field_dcb4[2];
-    unsigned line;                                      // 0xdcbc  the same line, from the function's
-    char field_dcc0[0xdd08 - 0xdcc0];
-    int optimizeSpeed;                                  // 0xdd08
-    char field_dd0c[0x1073c - 0xdd0c];
-    int mode;                                           // 0x1073c  1: instrument, 2: optimise with a profile
-    char field_10740[0x107c0 - 0x10740];
-    tagPOGOCALLSITE *callsite;                          // 0x107c0
-    char field_107c4[0x107d4 - 0x107c4];
-    int field_107d4;
-    int hasLateBranches;                                // 0x107d8  branches were split after their probes were bound
-    int field_107dc[3];
-    tagSYM *pathCounters;                               // 0x107e8
-    char field_107ec[0x10888 - 0x107ec];
-    int lowering;                                       // 0x10888
-};
-__declspec(thread) ThreadBlock tls_0;
-// The members after the first eight bytes are reached through an address of their own in some places.
-static __forceinline PogoState *Block()
+// The thread's state, reached through an address of its own in some places.
+static __forceinline CContext *Block()
 {
-    char *state = &tls_0.field_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return (PogoState *)state;
+    return state;
 }
 
 static __forceinline Tuple *MakeProbe(_pogo_probe_type type)
 {
     return Tuple::MakeProbeWithInfo(PogoAllocProbeInfoFromPool(type, 0));
 }
-static __forceinline ThreadBlock *Tls()
+static __forceinline CContext *Tls()
 {
-    ThreadBlock *block = &tls_0;
+    CContext *block = &tlsContext;
     __assume(block != 0);
     return block;
 }
@@ -86,9 +60,9 @@ static __forceinline ThreadBlock *Tls()
 // The probe made next gets the line of t.
 static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 {
-    Tls()->line = Read_line(t);
+    ((unsigned &)Tls()->line) = Read_line(t);
     if (Read_line(t))
-        tls_0.fileLine = Read_line(t) + func->firstLine;
+        ((unsigned &)tlsContext.sourceLine) = Read_line(t) + func->firstLine;
 }
 
 __declspec(noinline) Tuple *__fastcall Tuple::FindNext(Tuple *t, unsigned char kind)
@@ -109,11 +83,11 @@ __declspec(noinline) int __fastcall PogoNeedPathProfile(tagFUNC *func)
 // @ 0x10204170 forced conv ?PogoMdGenLEA@@YIPAVTuple@@PAV1@PAUtagSYM@@P6IX00@Z0@Z dead=2; conv ?PogoMdGenAddReg@@YIPAVTuple@@PAV1@00P6IX00@Z0@Z dead=3
 void __fastcall PogoGenEntry(tagFUNC *func, Tuple *where)
 {
-    TupleType type = tls_0.pointerType;
+    TupleType type = ((TupleType &)tlsContext.pointerType);
     if (!PogoNeedPathProfile(func))
         return;
     Tuple *address = Tuple::MakePhysReg(0xd, type);
-    PogoMdGenLEA(address, tls_0.pathCounters, Tuple::InsertBefore, where);
+    PogoMdGenLEA(address, tlsContext.tls_107e8, Tuple::InsertBefore, where);
     if (func->flags & FUNC_80000)
         return;
     Tuple *add = Tuple::MakePhysReg(0xc, type);
@@ -126,9 +100,9 @@ void __fastcall PogoGenEntry(tagFUNC *func, Tuple *where)
 void __fastcall PogoLowerProbes(tagFUNC *func)
 {
     int bind = 1;
-    tls_0.field_107d4 = 1;
-    tls_0.lowering = 1;
-    if (tls_0.mode == 1) {
+    tlsContext.tls_107d4 = 1;
+    tlsContext.tls_10888 = 1;
+    if (tlsContext.profileMode == 1) {
         freemem(PogoPool);
         PogoMdFunctionInit(func);
         PogoCheckBranches(func);
@@ -164,13 +138,13 @@ void __fastcall PogoLowerProbes(tagFUNC *func)
         FgFreeExistingGraph(func);
         freemem(PogoPool);
     }
-    tls_0.lowering = 0;
+    tlsContext.tls_10888 = 0;
 }
 
 // @ 0x102054f0 forced conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1; frame align pad
 void __fastcall PogoMarkHotColdLabels(tagFUNC *func)
 {
-    if (!Block()->optimizeSpeed)
+    if (!Block()->favorSpeed)
         return;
     FgBuildFlowGraphMinimal(func, false);
     for (tagBLOCK *block = func->graph->first; block; block = block->next) {
@@ -219,7 +193,7 @@ void __fastcall PogoProbeBranches(tagFUNC *func)
     FgBuildFlowGraph(func, 0);
     FgNumberBlocksHelper(func->graph, func->symbol, 1);
     FgNumberArcs(func);
-    POGOARCPROBE_ENUM *types = (POGOARCPROBE_ENUM *)getmem((unsigned)PogoPool, tls_0.arcCount * 4);
+    POGOARCPROBE_ENUM *types = (POGOARCPROBE_ENUM *)getmem((unsigned)PogoPool, ((unsigned &)tlsContext.arcCount) * 4);
     PogoComputeArcProbeTypes(func, types);
     for (tagBLOCK *block = func->graph->first; block; block = block->next) {
         Tuple *branch = block->last->prev;
@@ -233,7 +207,7 @@ void __fastcall PogoProbeBranches(tagFUNC *func)
         if (types[notTaken->index] > PAP_COUNTED)
             PogoProbeArc(func, block, branch, ARC_FALLTHROUGH);
     }
-    if (tls_0.hasLateBranches)
+    if (tlsContext.branchesSplit)
         PogoBindLateBranchProbes(func);
     freemem(PogoPool);
 }
@@ -244,13 +218,13 @@ void __fastcall PogoProbeEntry(tagFUNC *func)
     Tuple *entry = Tuple::FindNext(func->graph->first->first, KIND_ENTRY);
     SetLine(func, entry);
     Tuple *where = Tuple::FindNext(entry, KIND_MARK);
-    if (where->opcode != OP_ENTRY_END && tls_0.mode == 1 && !(func->flags & FUNC_80000) && PogoNeedPathProfile(func))
+    if (where->opcode != OP_ENTRY_END && tlsContext.profileMode == 1 && !(func->flags & FUNC_80000) && PogoNeedPathProfile(func))
         where = Tuple::FindNext(where, KIND_MARK);
     if (where->opcode == OP_ENTRY_END) {
         where = where->next;
         Tuple::Remove(where->prev, 1);
     }
-    if (tls_0.mode == 1) {
+    if (tlsContext.profileMode == 1) {
         Tuple *probe = MakeProbe(PROBE_ENTRY);
         ProbeOf(probe)->id = 0;
         Tuple::InsertBefore(where, probe);

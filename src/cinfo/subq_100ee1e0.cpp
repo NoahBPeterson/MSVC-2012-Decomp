@@ -3,6 +3,7 @@
 // its undecorated name, linked into the entry list. s itself is renamed
 // "__t2m@<name>" when it has a segment.
 #include <string.h>
+#include "context.h"
 
 struct tagCILMETASCOPE {
     int field_0;
@@ -96,11 +97,6 @@ public:
     volatile T value;
 };
 
-struct TLSSTATE {
-    char field_0[0x848];
-    tagMOD *module;
-};
-extern __declspec(thread) TLSSTATE tls_8;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> Eentry_list;
 extern InterlockedCounter<long> ExtNumber;
 extern tagSYMTAB Symtab0;
@@ -134,7 +130,7 @@ tagSYMBOL *__fastcall CiCreateNativeEntrySymbol(tagSYMBOL *s, int flag)
     char *name;
     unsigned len;
 
-    TLSSTATE *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     if (state->module->field_398 & 1)
         return 0;

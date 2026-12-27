@@ -1,6 +1,7 @@
 // build: ltcg /O2 /Oy-
 // Rehashing the expression of one instruction into the value hash table (globopt.obj).
 #include "accessors.h"
+#include "context.h"
 
 // Where the original loads a field again that one plain access would load once, it is read through a checked pointer.
 CHECKED_READ(kind)
@@ -91,23 +92,6 @@ class IndirMap {
 public:
     void AddIndir(Tuple *t);
 };
-
-// The compiler's state in the thread's block.
-struct ThreadState {
-    char pad_8[0xde08 - 8];
-    tagBV *field_de08;                              // 0xde08: the available expressions
-    tagBV *field_de0c;                              // 0xde0c
-    char pad_de10[0xde4c - 0xde10];
-    unsigned field_de4c;                            // 0xde4c: the number of the walk
-    char pad_de50[0xe2b4 - 0xde50];
-    Tuple *sources[0x200];                          // 0xe2b4: the source operands of the key being made
-    char pad_eab4[0x10];
-    IndirMap *indirMap;                             // 0xeac4
-};
-__declspec(thread) struct {
-    char field_0[8];
-    ThreadState state;
-} tls_0;
 
 void __fastcall HshAddToKillList(tagSYM *sym, tagSYM *kill);
 tagSYM *__fastcall HshEnterAssign(Tuple *t, unsigned char flag);
@@ -258,9 +242,9 @@ __declspec(noinline) Tuple *Tuple::FindUseSym(Tuple *t, tagSYM *sym, Tuple **use
     return 0;
 }
 
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -295,8 +279,8 @@ static __forceinline unsigned long AssertionOpcode(unsigned char condition)
 static __forceinline tagSYM *EnterLocal(unsigned long opcode, TupleType type)
 {
     unsigned sum = opcode + (type.bits & 0xfff);
-    for (int i = 0; State()->sources[i]; ++i)
-        sum += HshGetLeafVal(State()->sources[i]);
+    for (int i = 0; State()->keySources[i]; ++i)
+        sum += HshGetLeafVal(State()->keySources[i]);
     unsigned slot = sum % 101;
     tagHASHENTRY *entry = HshFindEntry(slot, opcode, type);
     if (!entry)
@@ -355,7 +339,7 @@ static __forceinline Tuple *HashOperand(Tuple *leaf)
 // Looks the value of t up in the table of expressions (or enters it) and lets t define the symbol of that value.
 // a: also when the result is a temporary; b: for GoptRehashDst; c: an assignment to a temporary is taken out;
 // d: what the old destination made available is killed.
-// @ 0x100a5840 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,19,20,21,22,23,24,37,38,39,25,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,26,27,28,29,77,31,32,33,34,35,36,60,63,18~,58,59,88,89,90,114,64,65,66,67,68,69,82,83,84,85,86,87,81,61,62,109,110,111,112,113,76,79,80,78,70,71,72,73,75,74,93,94,95,108,30,103,104,105,91,92,102,96,106,107,97,98,99,100,101,117,118,119,116,115/120,121,122,123; frame align on; prio _opcode$1#1 100; reg _first$1#1 edx; reg _compared$1#1 eax; counts entry=98979000 fill @3=470000 @4=98509000 L6#1=167460000/14352000 @1=98509000 @2=83303000 @63=9450000 @64=89529000 L21#1=85017000/5328000 @61=89529000 @62=816000 L61#1=83239999/4140000 L64#1=68246998/14993001 L90#1=68246998/0 L96#1=68156998/90000 L99#1=36575998/31581000 L143#2=26681464/2000 L147#1=35954998/619000 L172#1=28282997/8291001 L172#2=166/8290835 L172#3=8290669/166 L174#1=8290503/166 L179#1=166/8290337 L183#1=8290337/166 L187#1=8290338/165 L187#2=83/82 L187#3=41/41 L185#1=8290337/166 L100#1=759000/30822000 L106#1=30821384/616 L65#1=6110000/8883001 L11#1=72000/14280000 L13#1=14085000/267000 L25#1=33000/5295000 L27#1=4926000/402000 L49#1=43/2126915 L51#1=1019959/0 L123#1=758985/15 L147#2=302000/317000 L148#1=291000/26000 L41#1=429992/69998 L41#3=26000/403993 L41#4=8/403985 L41#5=8/403977 L41#2=69997/1 L77#1=14000/1 L80#1=1/14000 L80#2=1/13999 L91#1=0/0 vflags@1=2 v@1=2:87380000,4:700000,6:700000,8:500000,10:227000,11:9472000; reg s2036 esi; reg t1690 ecx; reg t1689 edx; reg s2029 eax; reg t1678 edx; reg t1648 eax; reg t1653 eax; lines docs/forced/100a5840.txt
+// @ 0x100a5840 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,19,20,21,22,23,24,37,38,39,25,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,26,27,28,29,77,31,32,33,34,35,36,60,63,18~,58,59,88,89,90,114,64,65,66,67,68,69,82,83,84,85,86,87,81,61,62,109,110,111,112,113,76,79,80,78,70,71,72,73,75,74,93,94,95,108,30,103,104,105,91,92,102,96,106,107,97,98,99,100,101,117,118,119,116,115/120,121,122,123; frame align on; prio _opcode$1#1 100; reg _first$1#1 edx; reg _compared$1#1 eax; counts entry=98979000 fill @3=470000 @4=98509000 L6#1=167460000/14352000 @1=98509000 @2=83303000 @63=9450000 @64=89529000 L21#1=85017000/5328000 @61=89529000 @62=816000 L61#1=83239999/4140000 L64#1=68246998/14993001 L90#1=68246998/0 L96#1=68156998/90000 L99#1=36575998/31581000 L143#2=26681464/2000 L147#1=35954998/619000 L172#1=28282997/8291001 L172#2=166/8290835 L172#3=8290669/166 L174#1=8290503/166 L179#1=166/8290337 L183#1=8290337/166 L187#1=8290338/165 L187#2=83/82 L187#3=41/41 L185#1=8290337/166 L100#1=759000/30822000 L106#1=30821384/616 L65#1=6110000/8883001 L11#1=72000/14280000 L13#1=14085000/267000 L25#1=33000/5295000 L27#1=4926000/402000 L49#1=43/2126915 L51#1=1019959/0 L123#1=758985/15 L147#2=302000/317000 L148#1=291000/26000 L41#1=429992/69998 L41#3=26000/403993 L41#4=8/403985 L41#5=8/403977 L41#2=69997/1 L77#1=14000/1 L80#1=1/14000 L80#2=1/13999 L91#1=0/0 vflags@1=2 v@1=2:87380000,4:700000,6:700000,8:500000,10:227000,11:9472000; reg s2004 esi; reg t1658 ecx; reg t1657 edx; reg s1997 eax; reg t1646 edx; reg t1616 eax; reg t1621 eax; lines docs/forced/100a5840.txt
 void __fastcall GoptRehashLexicalHelper(Tuple *t, unsigned char a, unsigned char b,
                                         unsigned char c, unsigned char d)
 {
@@ -373,7 +357,7 @@ void __fastcall GoptRehashLexicalHelper(Tuple *t, unsigned char a, unsigned char
             if (leaf->sym != sym) {
                 leaf->sym = sym;
                 HshAddToKillList(leaf->src->sym, sym);
-                State()->indirMap->AddIndir(leaf);
+                State()->tls_eac4->AddIndir(leaf);
             }
         }
     }
@@ -387,7 +371,7 @@ void __fastcall GoptRehashLexicalHelper(Tuple *t, unsigned char a, unsigned char
             if (leaf->sym != sym) {
                 leaf->sym = sym;
                 HshAddToKillList(leaf->src->sym, sym);
-                State()->indirMap->AddIndir(leaf);
+                State()->tls_eac4->AddIndir(leaf);
             }
         }
     }
@@ -531,15 +515,15 @@ void __fastcall GoptRehashLexicalHelper(Tuple *t, unsigned char a, unsigned char
     GoptRehashDst(sym, t, type, b);
     if (!d || t->dst->sym == oldDst || !oldDst->field_48)
         return;
-    if (oldDst->field_50 == tls_0.state.field_de4c)
+    if (oldDst->field_50 == tlsContext.generation)
         return;
 
     // The symbol that t no longer defines, and what overlaps it, stop being available.
-    SbvMinus(tls_0.state.field_de08, oldDst->field_48);
-    if (tls_0.state.field_de0c)
-        SbvOr(tls_0.state.field_de0c, oldDst->field_48);
+    SbvMinus(tlsContext.available, oldDst->field_48);
+    if (tlsContext.killed)
+        SbvOr(tlsContext.killed, oldDst->field_48);
     tagSYM *whole = (tagSYM *)oldDst->field_c;
-    oldDst->field_50 = tls_0.state.field_de4c;
+    oldDst->field_50 = tlsContext.generation;
     if (!whole)
         return;
     for (tagSYM *part = whole; part; part = part->field_10) {

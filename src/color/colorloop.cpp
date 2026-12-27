@@ -1,6 +1,5 @@
 // build: ltcg
 // The colouring loop: one register class after the other, the highest priority first.
-#include "threadblock.h"
 #include "coloring.h"
 #include "colorcallees.h"
 
@@ -23,7 +22,7 @@ void __fastcall RewriteAsReal(tagFUNC *func);
 // Read through a pointer that is used twice: the compiler does not share these reads, and the original has none shared.
 static __forceinline tagSYM *Uncoloured()
 {
-    tagSYM **field = &tlsContext.uncoloured;
+    tagSYM **field = &tlsContext.uncolored;
     return *field ? *field : 0;
 }
 
@@ -44,7 +43,7 @@ static __forceinline int RegCountOf(int cls)
     return tlsContext.regCount[cls];
 }
 
-// @ 0x101b7c60 forced prio _first$1 5; reg t1336 ecx; reg s560 ecx; reg _first$1 edi; swap 344; swap 346; swap 347; swap 348; swap 349; swap 350; swap 352; swap 353; swap 354; swap 355; swap 356
+// @ 0x101b7c60 forced prio _first$1 5; reg t1304 ecx; reg s528 ecx; reg _first$1 edi; swap 344; swap 346; swap 347; swap 348; swap 349; swap 350; swap 352; swap 353; swap 354; swap 355; swap 356
 void __fastcall Color(tagFUNC *func)
 {
     int cls;
@@ -56,17 +55,17 @@ void __fastcall Color(tagFUNC *func)
         freemem(MEMPOOL_COLOR);
         freemem(MEMPOOL_COLOR_BV);
         freemem(MEMPOOL_15);
-        tlsContext.nothingToColour = 1;
+        tlsContext.nothingToColor = 1;
         return;
     }
 
-    tlsContext.nothingToColour = 0;
+    tlsContext.nothingToColor = 0;
     tlsContext.freeBlockLists = 0;
     tlsContext.freeDefLists = 0;
     tlsContext.freeGlobLists = 0;
-    tlsContext.freeComponents = 0;
-    tlsContext.blockCount = 0;
-    tlsContext.uncoloured = 0;
+    tlsContext.components = 0;
+    tlsContext.colorBlockCount = 0;
+    tlsContext.uncolored = 0;
     tagBV *wantSameReg = BvAllocPbv(MEMPOOL_COLOR_BV);
     wantSameReg->pool = MEMPOOL_COLOR_BV;
     tlsContext.wantSameReg = wantSameReg;
@@ -94,12 +93,12 @@ void __fastcall Color(tagFUNC *func)
 
         if (Uncoloured()) do {
             if (split) {
-                tlsContext.uncoloured = RemoveSplitGlobregs(Uncoloured());
+                tlsContext.uncolored = RemoveSplitGlobregs(Uncoloured());
                 ColProcessSplitGlobregs(func, split, c);
                 SbvOr(all, GlobregsOf(c));
                 Spillcosts(func, (GLOBREGLASS_ENUM)c, GlobregsOf(c));
                 SpillObvious(func, (GLOBREGLASS_ENUM)c, GlobregsOf(c), 0);
-                tlsContext.uncoloured = InsertNewGlobregs(GlobregsOf(c), tlsContext.uncoloured);
+                tlsContext.uncolored = InsertNewGlobregs(GlobregsOf(c), tlsContext.uncolored);
                 SbvFreeList(GlobregsOf(c));
                 if (!Uncoloured())
                     break;
@@ -112,7 +111,7 @@ void __fastcall Color(tagFUNC *func)
 
             tagSYM *sym = Uncoloured();
             tagSYM *next = sym->nextList;
-            tlsContext.uncoloured = next;
+            tlsContext.uncolored = next;
             if (next)
                 next->prevList = 0;
 

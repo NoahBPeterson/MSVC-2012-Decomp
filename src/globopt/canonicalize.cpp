@@ -5,6 +5,7 @@
 // build: ltcg /O2
 
 #include "accessors.h"
+#include "context.h"
 struct tagSYMBOL;
 struct tagHASHENTRY;
 struct tagGOPTLIST;
@@ -226,35 +227,6 @@ public:
     T value;
 };
 
-struct ThreadState {
-    unsigned char field_8[0x7ac - 0x8];
-    Tuple *freeRegTuples;                       // 0x7ac
-    unsigned char field_7b0[0xdcb0 - 0x7b0];
-    int currentLine;                            // 0xdcb0
-    unsigned char field_dcb4[0xdcbc - 0xdcb4];
-    int currentTupleLine;                       // 0xdcbc
-    unsigned char field_dcc0[0xdccc - 0xdcc0];
-    tagFUNC *function;                          // 0xdccc
-    unsigned char field_dcd0[0xdd00 - 0xdcd0];
-    int field_dd00;                             // 0xdd00
-    unsigned char field_dd04[0xde34 - 0xdd04];
-    tagSYMINFO *touchedSyms;                    // 0xde34
-    unsigned char field_de38[0xde7c - 0xde38];
-    tagBV *initializerRefs;                     // 0xde7c
-    unsigned char field_de80[0xf5b4 - 0xde80];
-    unsigned char field_f5b4;                   // 0xf5b4
-    unsigned char field_f5b5[3];
-    unsigned char field_f5b8[0x1073c - 0xf5b8];
-    int field_1073c;                            // 0x1073c
-    unsigned char field_10740[0x11534 - 0x10740];
-    tagSYMPOOL *symbols;                        // 0x11534
-    unsigned char field_11538[0x123f4 - 0x11538];
-    int field_123f4;                            // 0x123f4
-};
-struct ThreadBlock {
-    int field_0[2];
-    ThreadState state;                          // 0x08
-};
 
 // A register operand as the free list hands it out.
 struct TupleBase {
@@ -365,7 +337,6 @@ extern const tagINTR_INFO Intrin_attrs[];
 extern s_realt Flone;
 extern TupleType g_103e7920;
 extern TupleType g_103e7924;
-__declspec(thread) ThreadBlock tls_0;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 
 CHECKED_READ(src)
@@ -467,8 +438,8 @@ static __forceinline __int64 LowerBits(const tagCONSTTUPLE *c)
 // Put the symbol on the list of those with something recorded, once.
 #define TOUCH(info)                                         \
     if (!(info)->nextTouched) {                             \
-        (info)->nextTouched = tls_0.state.touchedSyms;      \
-        tls_0.state.touchedSyms = info;                     \
+        (info)->nextTouched = tlsContext.tls_de34;      \
+        tlsContext.tls_de34 = info;                     \
     }
 
 // Move a memory operand's displacement into a register of its own.
@@ -569,7 +540,7 @@ static __forceinline void CheckTooCheapCse(Tuple *t)
                 }
             }
         }
-        if (tls_0.state.field_123f4) {
+        if (tlsContext.managed) {
             if (IsIntegerType(t->type) && t->type.Size() == 4) {
                 Tuple *src = t->src;
                 if (IsIntegerType(src->type) && src->type.Size() < 4)
@@ -647,9 +618,9 @@ void __fastcall GoptCanonicalize(tagFUNC *func, unsigned char optimize)
     if (initializers) {
         tagBV *bv = BvAllocPbv((tagMEMPOOL)12);
         bv->pool = 12;
-        ThreadState *state = &tls_0.state;
+        CContext *state = &tlsContext;
         __assume(state != 0);
-        state->initializerRefs = bv;
+        state->tls_de7c = bv;
     }
     GoptListInit();
 
@@ -668,12 +639,12 @@ void __fastcall GoptCanonicalize(tagFUNC *func, unsigned char optimize)
                 r->flags |= 0x10;
         }
 
-        tls_0.state.currentTupleLine = Read_line(t);
+        tlsContext.line = Read_line(t);
         if (Read_line(t))
-            tls_0.state.currentLine = t->line + func->lineBase;
+            tlsContext.sourceLine = t->line + func->lineBase;
 
         // x / y becomes x * (1 / y)
-        if (tls_0.state.field_f5b4 && (t->type.bits & 0x1f000) == 0x5000 && t->opcode == 0x534) {
+        if (((unsigned char &)tlsContext.tls_f5b4) && (t->type.bits & 0x1f000) == 0x5000 && t->opcode == 0x534) {
             if (!(Read_kind(t->src) == 8 && _FMcompare(1, (const s_realt *)((tagCONSTTUPLE *)t->src)->real, &Flone)) &&
                 (Read_kind(Read_next(t->src)) == 8 || !(Read_next(t->src)->operandFlags & 0x100)) &&
                 (t->src->kind != 8 || Read_kind(Read_next(t->src)) != 8)) {
@@ -880,9 +851,9 @@ void __fastcall GoptCanonicalize(tagFUNC *func, unsigned char optimize)
                     if (s->kind == 6) {
                         TupleType sType = s->type;
                         tagSYM *sym = SymMakeTmpReg(sType);
-                        Tuple *p = tls_0.state.freeRegTuples;
+                        Tuple *p = tlsContext.freeTuples[0x2c];
                         if (p) {
-                            tls_0.state.freeRegTuples = p->next;
+                            tlsContext.freeTuples[0x2c] = p->next;
                             memset(p, 0, sizeof(RegTuple));
                         } else {
                             p = (Tuple *)getmem(0, sizeof(RegTuple));
@@ -911,7 +882,7 @@ void __fastcall GoptCanonicalize(tagFUNC *func, unsigned char optimize)
         }
 
         // calls that the whole-program information says something about
-        if (optimize && CGnodes.value && !tls_0.state.field_dd00 && t->kind == 0xe && tls_0.state.field_1073c != 1 &&
+        if (optimize && CGnodes.value && !tlsContext.tls_dd00 && t->kind == 0xe && tlsContext.profileMode != 1 &&
             !Tuple::QueryCallSideEffect(t)) {
             Tuple *dst = t->dst;
             if (!(t->dst && Tuple::CallReferenceTooBigPasIndex(t)) &&
@@ -924,7 +895,7 @@ void __fastcall GoptCanonicalize(tagFUNC *func, unsigned char optimize)
                         // nothing uses what the call computes
                         if (Read_funcInfo(callee)->bottomUp.get_ipRecursive())
                             warning(4, 0x2ce, und_namew(callee, 0));
-                        if (tls_0.state.function->flags & 0x200000)
+                        if (tlsContext.func->flags & 0x200000)
                             GoptRewriteDeadPopState(t);
                         SduRemoveNoEffect(t, 0);
                         continue;
@@ -1016,7 +987,7 @@ void __fastcall GoptCanonicalize(tagFUNC *func, unsigned char optimize)
                 Tuple *prev = t->prev;
                 if ((prev->flags & 1) && prev->dst && !Tuple::CmpLeafs(prev->dst, t->src) &&
                     TupleType::EquivType(prev->type, Read_dst(t)->type) &&
-                    (!tls_0.state.field_123f4 || GoptWvmCanCopyProp(t, prev))) {
+                    (!tlsContext.managed || GoptWvmCanCopyProp(t, prev))) {
                     Tuple::ReplaceDst(prev, prev->dst, t->dst);
                     if (HAS_DEF(t->src)) {
                         Tuple::Remove(t, 0);
@@ -1030,7 +1001,7 @@ void __fastcall GoptCanonicalize(tagFUNC *func, unsigned char optimize)
     }
 
     // forget the blocks the symbols were seen in
-    for (tagSYMCHUNK *c = tls_0.state.symbols->chunks; c; c = c->next) {
+    for (tagSYMCHUNK *c = ((tagSYMPOOL *)tlsContext.symtab)->chunks; c; c = c->next) {
         for (tagSYM *sym = c->symbols; sym < c->end; sym++) {
             if (sym->symKind != 0x10)
                 sym->defBlock = sym->useBlock = 0;

@@ -1,6 +1,7 @@
 // build: /Zc:wchar_t- /Oi
 // SsrSegmap (p2symtab.obj): gives a variable or function that has no segment yet the default one of its class, and one
 // that asks for a COMDAT a segment of its own.
+#include "context.h"
 extern "C" void *__cdecl memset(void *, int, unsigned);
 extern "C" long __cdecl _InterlockedIncrement(volatile long *);
 #pragma intrinsic(_InterlockedIncrement)
@@ -90,10 +91,6 @@ struct tagSYMINITLIST;
 extern AccessControlled<tagSYMINITLIST *, ValidateNoWorkerWrite> g_103ea48c;    // and the free entries of that list
 // The class names of the segments.
 
-extern __declspec(thread) tagMOD *tls_850;
-extern __declspec(thread) tagSYMBOL *tls_3e0;   // the free segment records
-extern __declspec(thread) int tls_1073c;
-
 __declspec(noreturn) void __cdecl fatal(int, ...);
 int ssr_sizeof(tagSSR_TYPE);
 char *getmem(unsigned, unsigned);
@@ -162,15 +159,15 @@ static __forceinline tagSYMBOL *NewFunctionSegment(char *name, unsigned long key
 {
     int size = ssr_sizeof(SSR_SEGMENT);
     tagSYMBOL *seg;
-    if (Read(tls_3e0)) {
-        seg = Read(tls_3e0);
-        tls_3e0 = seg->next;
+    if (Read(tlsContext.freeSymbols[9])) {
+        seg = Read(tlsContext.freeSymbols[9]);
+        tlsContext.freeSymbols[9] = seg->next;
         memset(seg, 0, size);
     } else {
         seg = (tagSYMBOL *)getmem(4, size);
     }
     seg->kind = SSR_SEGMENT;
-    seg->module = tls_850;
+    seg->module = tlsContext.module;
     seg->flags_36 |= 0x20;
     SSSetKey(seg, key);
     seg->name = name;
@@ -277,7 +274,7 @@ void SsrSegmap(tagSYMBOL *sym, int copyName)
                 tagSYMBOL *parent = sym->segment;
                 seg = NewFunctionSegment(name, NewKey(), type, association, parent);
                 seg->alignment = alignment;
-                if (Read(Ltcg.value) && tls_1073c != 2)
+                if (Read(Ltcg.value) && tlsContext.profileMode != 2)
                     CgAddToOrderList(sym);
             } else {
                 // volatile: else c2 merges it with the constant 1 of another variable

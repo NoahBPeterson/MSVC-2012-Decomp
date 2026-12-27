@@ -2,6 +2,7 @@
 // EncProcessSymbols (encode.obj): marks every symbol that a function's code refers to as one that the object file needs.
 #include <string.h>
 #include <intrin.h>
+#include "context.h"
 
 class Tuple;
 struct tagSYMBOL;
@@ -119,21 +120,6 @@ struct DeferredSymbol {
     tagSYMBOL *symbol;
 };
 
-struct ThreadState {
-    char pad_0[0x850];
-    tagMOD *module;                     // 0x850
-    char pad_854[0xdbd8 - 0x854];
-    DeferredSymbol *firstDeferred;      // 0xdbd8
-    DeferredSymbol *lastDeferred;       // 0xdbdc
-    char pad_dbe0[0xdcb0 - 0xdbe0];
-    int line;                           // 0xdcb0
-    char pad_dcb4[0xdcbc - 0xdcb4];
-    unsigned long lineOffset;           // 0xdcbc
-    char pad_dcc0[0x123f4 - 0xdcc0];
-    int managedHandlers;                // 0x123f4
-};
-__declspec(thread) ThreadState tls_0;
-
 class SymbolEmission {
 public:
     static AccessControlled<bool, ValidateNoWorkerWrite> DeferSymbolEmission;
@@ -211,7 +197,7 @@ static __forceinline tagSYMBOL *CopyLabelSymbol(tagFUNC *func, tagSYMBOL *symbol
 // volatile: it is read for the test and once more for the link.
 static __forceinline DeferredSymbol *LastDeferred()
 {
-    return *(DeferredSymbol *volatile *)&tls_0.lastDeferred;
+    return *(DeferredSymbol *volatile *)&((DeferredSymbol *&)tlsContext.lastDeferred);
 }
 
 static __forceinline void DeferSymbol(tagSYMBOL *symbol)
@@ -221,9 +207,9 @@ static __forceinline void DeferSymbol(tagSYMBOL *symbol)
     entry->next = 0;
     if (LastDeferred())
         LastDeferred()->next = entry;
-    tls_0.lastDeferred = entry;
-    if (!tls_0.firstDeferred)
-        tls_0.firstDeferred = entry;
+    ((DeferredSymbol *&)tlsContext.lastDeferred) = entry;
+    if (!((DeferredSymbol *&)tlsContext.firstDeferred))
+        ((DeferredSymbol *&)tlsContext.firstDeferred) = entry;
 }
 
 // What the first reference to a symbol in this module does.
@@ -305,10 +291,10 @@ void EncProcessSymbols(tagFUNC *func)
     tagSYMBOL *symbol = func->symbol;
     int copies = 0;
     for (Tuple *t = (*func->blocks)->first; t; t = t->next) {
-        tls_0.lineOffset = t->line;
+        ((unsigned long &)tlsContext.line) = t->line;
         unsigned short line = t->line;
         if (line)
-            tls_0.line = line + func->line;
+            tlsContext.sourceLine = line + func->line;
         switch (t->kind) {
         case KIND_LABEL_PRAGMA:
             if (t->opcode == OP_LABEL_HERE) {
@@ -336,7 +322,7 @@ void EncProcessSymbols(tagFUNC *func)
             }
             // fall through
         case KIND_LABEL:
-            if (tls_0.module->flags_394 & 0x1000) {
+            if (tlsContext.module->flags_394 & 0x1000) {
                 tagSYMBOL *noted = t->label;
                 if (NoteLabel(func, noted))
                     to_be_emitted(t->label, WasEmitted(t->label));
@@ -348,7 +334,7 @@ void EncProcessSymbols(tagFUNC *func)
             break;
         case 0xc: case 0xd: case 0xe: case 0xf: case 0x10: case 0x11: case 0x12: case 0x13: case 0x14: case 0x15:
         case 0x1f: {
-            if (tls_0.managedHandlers && t->kind == KIND_EXCEPT)
+            if (tlsContext.managed && t->kind == KIND_EXCEPT)
                 to_be_emitted(t->record->symbol, WasEmitted(t->record->symbol));
             int pass = 0;
             for (Tuple *leaf = t->dst; leaf || (!pass++ && (leaf = t->src) != 0); leaf = leaf->next) {

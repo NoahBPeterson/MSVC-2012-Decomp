@@ -1,6 +1,7 @@
 // build: ltcg
 // May a method of a managed type be inlined into a method of another type or module, as far as access rights go?
 #include "fleet/mdmiscw_wvm.h"
+#include "context.h"
 
 struct InlineeUse {
     InlineeUse *next;
@@ -34,15 +35,6 @@ class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
-struct RpState {
-    char field_0[0x848];
-    tagMOD *module;
-};
-// Defined here, so that the link of this file puts it at offset 0.
-__declspec(thread) struct ThreadState {
-    char field_0[8];
-    RpState state;
-} tls_0;
 
 // The body of src/cg/edges.cpp: the caller below relies on this callee leaving edx alone.
 __declspec(noinline) tagCALLGRAPHNODE *CgFindNode(tagSYMBOL *sym)
@@ -151,7 +143,7 @@ int WvmCanInlineManagedTypeMethod(tagSYMBOL *callee, tagSYMBOL *caller)
         }
         unsigned ancestor = IMetaGetClassFromMember(callerScope, callerToken);
         unsigned memberClass = FWvmSafe.value ? cls : IMetaGetClassFromMember(symScope, member);
-        RpState *state = &tls_0.state;
+        CContext *state = &tlsContext;
         __assume(state != 0); // Keeps the address of the state apart from its use, as in the original.
         if (!state->module->classes)
             return 0;

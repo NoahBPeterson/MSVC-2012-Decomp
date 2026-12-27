@@ -2,6 +2,7 @@
 // Runs the whole-program bottom-up and top-down passes, keeping the module warning tables across them.
 #include "pool.h"
 #include <map>
+#include "context.h"
 struct tagMOD;
 struct tagSYMLIST;
 struct tagLOGGRAPH;
@@ -17,13 +18,6 @@ template<> void WarningTree::_Tidy();
 template<> WarningMap::map(const WarningMap &);
 typedef std::_Tree_alloc<false, std::_Tree_base_types<std::pair<tagMOD *const, WARNING_TABLE>, WarningAllocator> > WarningAlloc;
 template<> void WarningAlloc::_Freeheadnode(WarningAlloc::_Nodeptr);
-struct TLSSTATE {
-    char field_0[0x6b0];
-    WarningMap *warnings;
-    char field_6b4[0x11560 - 0x6b4];
-    int field_11560;
-};
-extern __declspec(thread) TLSSTATE tls_0;
 
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
@@ -56,8 +50,8 @@ void WpaPrePass()
     tagSYMLIST *list = 0;
     if (!((void *)Eentry_list.value))
         return;
-    WarningMap warnings(*tls_0.warnings);
-    int saved = tls_0.field_11560;
+    WarningMap warnings(*((WarningMap *&)tlsContext.warnings));
+    int saved = tlsContext.tls_11560;
     ResetContext();
     InlInitLtcgSetting(LtcgInlClassify());
     if (PogoMasterFlag.value == 2 && PogoPagePacker.value == 1)
@@ -74,7 +68,7 @@ void WpaPrePass()
     WpaTopDown(list);
     ResetContext();
     const WarningMap &kept = warnings;
-    tls_0.warnings->insert(kept.begin(), kept.end());
-    tls_0.field_11560 = saved;
+    ((WarningMap *)tlsContext.warnings)->insert(kept.begin(), kept.end());
+    tlsContext.tls_11560 = saved;
     freemem((tagMEMPOOL)0x12);
 }

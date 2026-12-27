@@ -1,4 +1,5 @@
 #include "tuple.h"
+#include "context.h"
 struct tagREGION {
     int id, kind;
     Tuple *start;
@@ -16,8 +17,6 @@ struct tagFUNC {
     char field_0[8];
     tagFLOWGRAPH *graph;
 };
-extern __declspec(thread) tagFUNC *tls_dccc;
-extern __declspec(thread) int tls_11404;
 
 static __forceinline tagREGION *parentOf(tagREGION *r)
 {
@@ -71,14 +70,14 @@ Tuple *RgnNextTupInRgn(Tuple *t, tagREGION *region)
 // @ 0x10177f10 forced 0,1,2,3,4,16,5,6,13,7,8,12,14,15,9,11,10; reg t229 ecx; speed off
 void RgnRethreadRegion(tagREGION *r)
 {
-    if (tls_11404 && r->kind != 8 && r->kind != 6 && r->kind != 5 && r->kind != 7)
+    if (tlsContext.tls_11404 && r->kind != 8 && r->kind != 6 && r->kind != 5 && r->kind != 7)
         return;
     if (r->kind == 7)
         return;
     Tuple *prev = 0;
     r->first = 0;
     r->last = 0;
-    Tuple *t = tls_dccc->graph->entry->first;
+    Tuple *t = tlsContext.func->graph->entry->first;
     while ((t = RgnNextTupInRgn(t, r)) != 0) {
         if (prev && Tuple::FindPrevLabelOrInstr(t) != prev) {
             if (r->first)

@@ -1,7 +1,5 @@
 // Creates the initializer section with the address and the size of every guarded global.
 // build: ltcg /Ob1
-#define TLS_START 0xd0
-#define TLS_STATE tls_d0
 #include <intrin.h>
 #include <stdio.h>
 #include "bgi_checks_b207.h"

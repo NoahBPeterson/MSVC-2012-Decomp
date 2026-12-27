@@ -1,5 +1,6 @@
 // LurEndUnroll (lur.obj): tear down the loop unroller's state after unrolling.
 #include "tuple.h"
+#include "context.h"
 
 struct tagBV;
 struct tagSYM;
@@ -19,7 +20,7 @@ struct SymbolPage {
     tagSYM symbols[1];              // 0x0c
 };
 
-struct SymbolTable {
+struct tagBESYMTAB {
     char pad_0[0x10];
     SymbolPage *pages;              // 0x10
 };
@@ -49,14 +50,6 @@ enum tagMEMPOOL {
     MEMPOOL_18 = 0x18,
 };
 
-extern __declspec(thread) tagBV *tls_f2dc;
-extern __declspec(thread) SymbolTable *tls_11534;
-extern __declspec(thread) int tls_1073c;
-extern __declspec(thread) int tls_1074c;
-extern __declspec(thread) int tls_10760;
-extern __declspec(thread) int tls_dcbc;
-extern __declspec(thread) int tls_dcb0;
-
 void __fastcall SbvFree(tagBV *bv);
 void __fastcall SsaOptimizeEnd(tagFUNC *func);
 void __fastcall LurClearVisited(tagFUNC *func);
@@ -72,20 +65,20 @@ void __fastcall SsaClearContainingBlocks(tagFUNC *func);
 void __fastcall LurEndUnroll(tagFUNC *func, int arg2, int flag)
 {
     if (flag != 0) {
-        for (SymbolPage *page = tls_11534->pages; page; page = page->next) {
+        for (SymbolPage *page = tlsContext.symtab->pages; page; page = page->next) {
             for (tagSYM *sym = page->symbols; sym < page->end; ++sym) {
                 if (sym->kind != 0x10)
                     sym->field_2c = 0;
             }
         }
         int one = 1;
-        if (tls_1073c == 2)
-            tls_1074c = one;
+        if (tlsContext.profileMode == 2)
+            tlsContext.rebuilding = one;
         FgBuildFlowGraph(func, arg2);
         FgLoopRecog(func, 0);
-        if (tls_1073c == 2) {
-            tls_1074c = 0;
-            tls_10760 = one;
+        if (tlsContext.profileMode == 2) {
+            tlsContext.rebuilding = 0;
+            tlsContext.flakyCounts = one;
             PogoFgAnnotateFlowGraph(func);
         }
         tagFLOWGRAPH *graph = func->graph;
@@ -93,9 +86,9 @@ void __fastcall LurEndUnroll(tagFUNC *func, int arg2, int flag)
         Tuple *t = graph->first->field_1c->next;
         while (t != end) {
             Tuple *next = t->next;
-            tls_dcbc = t->line;
+            tlsContext.line = t->line;
             if (t->line)
-                tls_dcb0 = t->line + func->lineBase;
+                tlsContext.sourceLine = t->line + func->lineBase;
             OptInstrExpr(t);
             t = next;
         }
@@ -103,8 +96,8 @@ void __fastcall LurEndUnroll(tagFUNC *func, int arg2, int flag)
         GoptSingleUseCopyPropRebuildCandidateList(func);
         SsaClearContainingBlocks(func);
     }
-    SbvFree(tls_f2dc);
-    tls_f2dc = 0;
+    SbvFree(tlsContext.tls_f2dc);
+    tlsContext.tls_f2dc = 0;
     SsaOptimizeEnd(func);
     LurClearVisited(func);
     freemem(MEMPOOL_16);

@@ -1,4 +1,5 @@
 #include "instruction_types.h"
+#include "context.h"
 
 // @ 0x1004d7a0 forced 0,1,3/2; frame align pad
 Tuple *Tuple::MakeInstr(unsigned long op, TupleType type, Insert insert, Tuple *where)
@@ -86,7 +87,7 @@ Tuple *Tuple::MakeUserAddr(tagSYMBOL *symbol)
     case 3:
         return MakeCodeAddr(0x506, symbol);
     case 4:
-        if ((symbol->flags & 0x400) && !(tls_850->flags & 2))
+        if ((symbol->flags & 0x400) && !(tlsContext.module->flags & 2))
             return MakeDataAddr(0x4fd, SymMakeUserVar(symbol));
         return MakeCodeAddr(0x505, symbol);
     default:

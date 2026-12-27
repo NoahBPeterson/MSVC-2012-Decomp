@@ -1,4 +1,5 @@
 // Local global optimization: the end of the machine-dependent pass.
+#include "context.h"
 class Tuple;
 
 #pragma pack(push, 1)
@@ -52,14 +53,11 @@ struct tagFUNC {
     tagBLOCKLIST *blocks;               // 8
 };
 
-extern __declspec(thread) char *tls_113f4;      // the machine registers
-extern __declspec(thread) int tls_1073c;        // profile state
-
 int __fastcall ItfKilledInRange(Tuple *, Tuple *, Tuple *);
 void __fastcall PogoTupCondToUncondBranch(Tuple *, int);
 
 // The condition-code register.
-#define REG_FLAGS ((tagSYM *)(tls_113f4 + 0x89e4))
+#define REG_FLAGS ((tagSYM *)(((char *&)tlsContext.registers) + 0x89e4))
 
 __forceinline unsigned char KindOf(const Tuple *t)
 {
@@ -126,7 +124,7 @@ void __fastcall LmdEnd(tagFUNC *func, int)
                                 && ((use->cc & 0x1f) == 6 || (use->cc & 0x1f) == 5 || (use->cc & 0x1f) == 1
                                     || (use->cc & 0x1f) == 0xc))) {
                             Tuple *target = use->src->sym->label;
-                            if (tls_1073c)
+                            if (tlsContext.profileMode)
                                 PogoTupCondToUncondBranch(use, 0);
                             Tuple::MakeBranch(0x103, 0, target, 0, 0, Tuple::InsertAfter, use);
                         }

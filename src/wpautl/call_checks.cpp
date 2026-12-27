@@ -1,6 +1,5 @@
 #include "tuple.h"
-
-extern __declspec(thread) int tls_123f4;
+#include "context.h"
 
 class BottomUpInformation {
 public:
@@ -65,7 +64,7 @@ int WpaTupIsRestrictCall(Tuple *t)
                     return 1;
             }
         }
-        if (tls_123f4 && WpaIsWvmRestrictCall(t))
+        if (tlsContext.managed && WpaIsWvmRestrictCall(t))
             return 1;
     }
     return 0;
@@ -75,7 +74,7 @@ int WpaTupIsRestrictCall(Tuple *t)
 int WpaIsRestrictByDesignParam(tagFUNC *func, tagSYM *sym)
 {
     Tuple *params = Tuple::FindNext(func->graph->first->marker, 0x17);
-    return (tls_123f4 && WpaIsCtorThisParam(func, params, sym)) ||
+    return (tlsContext.managed && WpaIsCtorThisParam(func, params, sym)) ||
            WpaSymIsHiddenParam(func, params, sym);
 }
 

@@ -1,6 +1,7 @@
 // @ 0x1007b220 forced 0,1,15,2,3,4,5,14,6,7,11,12,13/8,9,10; shrinkwrap off; prio _tab$1 first; reg _formal$1 edi; reg _ssa$1 ebx; reg _info$1 eax; reg _f$1 edi
 // build: ltcg
 // wpatd.obj: the value ranges the call graph recorded for the formals, indexed by SSA name.
+#include "context.h"
 
 struct tagWPARANGEDESC;
 struct tagCALLGRAPHNODE;
@@ -60,12 +61,6 @@ struct tagFUNC {
     tagFLOWGRAPH *fg;               // 0x08
 };
 
-struct FuncState {
-    char field_30[0x114dc - 0x30];  // the file's own link puts it at 0x30
-    int ssaDefOrdinal;              // 0x114dc
-};
-extern __declspec(thread) FuncState tls_30;
-
 struct tagSYM {
     char field_0[8];
     unsigned char kind;             // 0x08
@@ -115,7 +110,7 @@ static __forceinline unsigned char FlagsOf(tagCALLGRAPHNODE *cg)
 void __fastcall WpaTDPrepareFuncForRangePropAnalysis(tagFUNC *f)
 {
     // The table pointer has a local of its own: only the stores into the table can change it.
-    tagWPARANGEDESC **tab = (tagWPARANGEDESC **)getmem(0, tls_30.ssaDefOrdinal * 4 + 4);
+    tagWPARANGEDESC **tab = (tagWPARANGEDESC **)getmem(0, ((int &)tlsContext.lastDefinition) * 4 + 4);
     g_103f9860.value = tab;
     _ReadWriteBarrier();            // the store stays in front of the read of f->entry
     tagSYMBOL *entry = f->entry;

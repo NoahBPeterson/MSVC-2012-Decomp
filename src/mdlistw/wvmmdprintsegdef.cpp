@@ -1,6 +1,7 @@
 // build: /Zc:wchar_t-
 // Prints the directives that open a segment, after those that close the one before.
 #include <intrin.h>
+#include "context.h"
 int __cdecl LiPrint(const char *format, ...);
 extern const char szNewline[];
 class TupleType {
@@ -39,14 +40,6 @@ struct tagSEGSYMBOL {
     unsigned char selection;        // 0x62
 };
 #pragma pack(pop)
-struct ThreadState {
-    char field_0[0x989c];
-    tagSYMBOL *segment;             // 0x989c
-    int column;                     // 0x98a0
-    char field_98a4[0x440c];
-    int line;                       // 0xdcb0
-};
-extern __declspec(thread) ThreadState tls_0;
 
 __declspec(noreturn) void assert(const unsigned short *file, int line);
 tagSYMBOL *LiPrintSegEnd(tagSYMBOL *sym);
@@ -62,28 +55,28 @@ tagSYMBOL *WvmMdPrintSegDef(tagSYMBOL *sym, int unused)
 {
     if (!sym)
         assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdlistw.c", 0x2f5);
-    if (sym != tls_0.segment) {
-        tls_0.segment = LiPrintSegEnd(Read_segment(&tls_0));
+    if (sym != tlsContext.segment) {
+        tlsContext.segment = LiPrintSegEnd(Read_segment(&tlsContext));
         tagSEGSYMBOL *segment = (tagSEGSYMBOL *)sym;
         const char *directive;
         switch (segment->kind) {
         case 7: {
             tagSYMBOL *owner = segment->selection == 5 || segment->selection == 8 ? sym : segment->parent;
-            if (tls_0.line)
+            if (tlsContext.sourceLine)
                 LiFSetNewFile();
             directive = WvmMdGetSegDirective(owner);
             if (directive)
-                tls_0.column += LiPrint("\t%s", directive);
-            tls_0.column += LiPrint("\t%s", list_segnamestring(owner));
+                tlsContext.column += LiPrint("\t%s", directive);
+            tlsContext.column += LiPrint("\t%s", list_segnamestring(owner));
             _ReadWriteBarrier();
-            tls_0.column = 0;
+            tlsContext.column = 0;
             LiPrint(szNewline);
-            tls_0.column += LiPrint("\t.comdat\t%s, ", LiComdatAttrib(segment->selection));
+            tlsContext.column += LiPrint("\t.comdat\t%s, ", LiComdatAttrib(segment->selection));
             if (segment->selection != 8)
-                tls_0.column += LiPrint("%s", list_segnamestring(segment->selection == 5 ? segment->parent : sym));
+                tlsContext.column += LiPrint("%s", list_segnamestring(segment->selection == 5 ? segment->parent : sym));
             else
                 LiPrintFeSym(segment->parent);
-            tls_0.column = 0;
+            tlsContext.column = 0;
             LiPrint(szNewline);
             break;
         }
@@ -92,9 +85,9 @@ tagSYMBOL *WvmMdPrintSegDef(tagSYMBOL *sym, int unused)
         default:
             directive = WvmMdGetSegDirective(sym);
             if (directive)
-                tls_0.column += LiPrint("\t%s", directive);
+                tlsContext.column += LiPrint("\t%s", directive);
             LiPrint("\t%s", list_segnamestring(sym));
-            tls_0.column = 0;
+            tlsContext.column = 0;
             LiPrint(szNewline);
         }
     }

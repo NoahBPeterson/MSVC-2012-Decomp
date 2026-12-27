@@ -1,6 +1,7 @@
 // Intersect the available expressions at the block's incoming edges, then
 // move loop invariants. The header takes only edges from its own loop.
 #include "tuple.h"
+#include "context.h"
 
 struct tagARC {
     tagARC *nextOut;
@@ -28,19 +29,6 @@ struct tagFUNC {
     char field_0[0x48];
     unsigned firstLine;
 };
-struct LoopState {
-    char field_0[0xdcb0];
-    unsigned absoluteLine;
-    char field_dcb4[8];
-    unsigned line;
-    char field_dcc0[0x148];
-    tagBV *available;
-    char field_de0c[0x34];
-    Tuple *next;
-    char field_de44[0xc];
-    unsigned char emptyBlock;
-};
-extern __declspec(thread) LoopState tls_0;
 
 void SbvCopy(tagBV *, tagBV *);
 void SbvAnd(tagBV *, tagBV *);
@@ -69,18 +57,18 @@ void GoptCodeMotionBlock(tagBLOCK *block, tagLOOP *loop, tagFUNC *fn)
             SbvAnd(block->availIn, edge->source->availOut);
     }
 
-    tls_0.available = block->availOut;
-    SbvCopy(tls_0.available, block->availIn);
+    tlsContext.available = block->availOut;
+    SbvCopy(tlsContext.available, block->availIn);
     unsigned char dominates = LoptBlockDominatesAllExits(block, loop);
     Tuple *end = block->last;
     bool checkEmpty = false;
-    for (Tuple *t = block->marker->next; t != end; t = tls_0.next) {
+    for (Tuple *t = block->marker->next; t != end; t = tlsContext.nextTuple) {
         // Moving the instruction may change the tuple chain.
-        tls_0.next = t->next;
+        tlsContext.nextTuple = t->next;
         if (t->flags & TUPLE_IS_INSTR) {
-            tls_0.line = t->line;
+            ((unsigned &)tlsContext.line) = t->line;
             if (t->line)
-                tls_0.absoluteLine = t->line + fn->firstLine;
+                ((unsigned &)tlsContext.sourceLine) = t->line + fn->firstLine;
             if (t->kind == 0xc)
                 checkEmpty = true;
             Tuple *moved = GoptInvariantCodeMotion(t, loop, dominates);
@@ -89,5 +77,5 @@ void GoptCodeMotionBlock(tagBLOCK *block, tagLOOP *loop, tagFUNC *fn)
         }
     }
     if (checkEmpty && !Tuple::FindNextOp(block->marker))
-        tls_0.emptyBlock = 1;
+        tlsContext.rebuildGraph = 1;
 }

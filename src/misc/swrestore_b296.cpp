@@ -1,6 +1,7 @@
 // build: ltcg
 // misc.obj: undoing a shrink-wrapped register restore at the end of a block.
 #include "tuple.h"
+#include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -24,16 +25,6 @@ struct RegisterInfo {       // 0x64 bytes for each register
     char field_30[0x34];
 };
 
-struct ThreadState {
-    char field_0[0x113ec];
-    RegisterInfo *registers;    // 0x113ec
-};
-struct ThreadBlock {
-    char field_0[8];
-    ThreadState state;          // 0x8
-};
-__declspec(thread) ThreadBlock tls_0;
-
 void MdmAddToGenSet(Tuple *t, tagBLOCK *set);
 
 static __forceinline bool IsBranchOpcode(unsigned op)
@@ -42,7 +33,7 @@ static __forceinline bool IsBranchOpcode(unsigned op)
         return true;
     return op >= 0x71d || op == 0x627 || op == 0x63f || op == 0x6ae || op == 0x6af;
 }
-static __forceinline RegisterInfo *Registers() { ThreadState *state = &tls_0.state; __assume(state != 0); return state->registers; }
+static __forceinline RegisterInfo *Registers() { CContext *state = &tlsContext; __assume(state != 0); return ((RegisterInfo *&)state->registers); }
 static __forceinline Tuple *DefinitionOf(tagSYM *sym) { __assume(sym != 0); return sym->definition; }
 static __forceinline unsigned IsRegister(Tuple *t) { unsigned mask = (1u << t->kind) & 6; if (!mask) return 0; return mask; }
 static __forceinline unsigned IsMarker(Tuple *t) { unsigned mask = (1u << t->kind) & 0xa0000; if (!mask) return 0; return mask; }

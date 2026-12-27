@@ -1,5 +1,6 @@
 // Cleans a funclet after lowering: moves its first line number, drops unused labels and puts return values in their registers.
 #include "tuple.h"
+#include "context.h"
 struct tagFUNC;
 struct tagSYMTAB;
 struct RegionList {
@@ -69,16 +70,11 @@ static __forceinline int Bit(unsigned flags, int at)
         found = 1;
     return found;
 }
-struct TLSSTATE {
-    char field_0[0xdcc4];
-    tagFUNC *func;
-};
-extern __declspec(thread) TLSSTATE tls_8;
 static __forceinline void SetLine(Tuple *t, unsigned short line) { unsigned n = line; __assume(n <= 0x10000); t->line = (unsigned short)n; }
 // @ 0x101890e0 forced 0,1,2,8,22,27,28,23,24,25,26,3,7,4,6,5,9,10,11,13,16,17,18,19,20,12,14,15/21; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; spill _first$1; frame align pad; reg s487 esi
 void RgnMdCleanFunclets(tagFUNC *func)
 {
-    TLSSTATE *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     func->field_48 = state->func->field_48;
     int first = 1;

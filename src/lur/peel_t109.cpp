@@ -1,7 +1,5 @@
 #include "lur.h"
-
-extern __declspec(thread) int tls_ef8c;
-extern __declspec(thread) int tls_1073c;
+#include "context.h"
 
 // The unrolling state a loop carries in its tagLUR.
 struct PeelState {
@@ -14,14 +12,14 @@ struct PeelState {
 // @ 0x101ab860 forced 0,8,9/1,2,3,4,5,6,7
 int __fastcall LurDeterminePeel(tagLOOP *loop)
 {
-    if (tls_ef8c && tls_1073c == 2) {
+    if (tlsContext.tls_ef8c && tlsContext.profileMode == 2) {
         PeelState *s = (PeelState *)loop->lur;
         int n = s->count_18;
         if (n <= 6)
             return n;
         if (s->field_28 <= 0x1c && n < 12)
             return n;
-    } else if (tls_ef8c) {
+    } else if (tlsContext.tls_ef8c) {
         return 3;
     }
     return 0;

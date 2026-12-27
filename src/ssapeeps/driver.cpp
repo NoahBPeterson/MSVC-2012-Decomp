@@ -1,16 +1,12 @@
 // build: ltcg
 // The whole-program link knows CleanSsa never reads its second argument, so the call site leaves edx alone.
 #include <stddef.h>
+#include "context.h"
 
 struct tagFUNC;
 
 #pragma pack(push, 1)
-struct SsaTlsState {
-    char pad[0x11cc4];
-    int flag;
-};
 #pragma pack(pop)
-__declspec(thread) SsaTlsState tls_0;
 
 void __fastcall SsaSetContainingBlocks(tagFUNC *func);
 void __fastcall SsaPeepIterations(tagFUNC *func);
@@ -37,7 +33,7 @@ void __fastcall CleanSsa(tagFUNC *func, int)
 // @ 0x1007ce80 exact
 void __fastcall SsaPeeps(tagFUNC *func, int arg)
 {
-    tls_0.flag = 1;
+    tlsContext.tls_11cc4 = 1;
     SsaSetContainingBlocks(func);
     SsaPeepIterations(func);
     PpSsaCombineStores(func);

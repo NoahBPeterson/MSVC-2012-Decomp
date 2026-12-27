@@ -1,32 +1,25 @@
 // build: /O2 /Oy-
 #include "storage.h"
-
-// The thread's state from offset 8 on, with the same free lists: a refill reaches them through one pointer to it.
-struct ThreadState {
-    char field_8[0x448];
-    tagSBV *first[47];
-    tagSBV *last[47];
-};
-extern __declspec(thread) ThreadState tls_8;
+#include "context.h"
 
 // Inlined SbvAlloc: a refill reserves ten nodes and returns the first.
 static __forceinline tagSBV *allocateNode(tagBV *bv)
 {
     int pool = bv->pool;
-    tagSBV *node = tls_450.first[pool];
-    ThreadState *state = &tls_8;
+    tagSBV *node = (*(VectorPools *)tlsContext.firstFreeNode).first[pool];
+    CContext *state = &tlsContext;
     if (node) {
-        state->first[pool] = node->next;
+        state->firstFreeNode[pool] = node->next;
     } else {
         node = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
         tagSBV *end = node + 9;
         tagSBV *item = node + 1;
-        state->first[pool] = item;
+        state->firstFreeNode[pool] = item;
         while (item < end) {
             item->next = item + 1;
             ++item;
         }
-        state->last[pool] = end;
+        state->lastFreeNode[pool] = end;
         end->next = 0;
     }
     node->firstBit = 0;
@@ -47,11 +40,11 @@ __forceinline void SbvFreeNode(tagBV *bv, tagSBV *node)
     else
         bv->head = node->next;
     node->next = 0;
-    if (tls_450.first[pool])
-        tls_450.last[pool]->next = node;
+    if ((*(VectorPools *)tlsContext.firstFreeNode).first[pool])
+        (*(VectorPools *)tlsContext.firstFreeNode).last[pool]->next = node;
     else
-        tls_450.first[pool] = node;
-    tls_450.last[pool] = node;
+        (*(VectorPools *)tlsContext.firstFreeNode).first[pool] = node;
+    (*(VectorPools *)tlsContext.firstFreeNode).last[pool] = node;
 }
 
 static __forceinline tagSBV *insertAfter(tagBV *bv, tagSBV *prev, tagSBV *node)
@@ -97,22 +90,22 @@ static __forceinline tagSBV *refillPool(int pool)
 {
     tagSBV *node = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
     tagSBV *item = node + 1;
-    tls_450.first[pool] = item;
+    (*(VectorPools *)tlsContext.firstFreeNode).first[pool] = item;
     tagSBV *end = node + 9;
     while (item < end) {
         item->next = item + 1;
         ++item;
     }
-    tls_450.last[pool] = end;
+    (*(VectorPools *)tlsContext.firstFreeNode).last[pool] = end;
     end->next = 0;
     return node;
 }
 
 static __forceinline tagSBV *appendNode(tagBV *bv)
 {
-    tagSBV *node = tls_450.first[bv->pool];
+    tagSBV *node = (*(VectorPools *)tlsContext.firstFreeNode).first[bv->pool];
     if (node)
-        tls_450.first[bv->pool] = node->next;
+        (*(VectorPools *)tlsContext.firstFreeNode).first[bv->pool] = node->next;
     else
         node = refillPool(bv->pool);
     node->firstBit = 0;

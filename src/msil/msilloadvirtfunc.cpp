@@ -1,4 +1,5 @@
 // Lowers ldvirtftn: an intrinsic that finds a virtual method's address from the object and the method token.
+#include "context.h"
 enum tagMEMPOOL { MEMPOOL_DEFAULT };
 struct tagSYM;
 struct tagSYMBOL;
@@ -77,15 +78,14 @@ struct tagSYM {
     Tuple *last;
 };
 struct TLSPTR { TupleType type; };
-extern __declspec(thread) TLSPTR tls_dca0;
 // @ 0x101fef60 forced conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0; frame align pad; reg s29 ecx
 Tuple *MSILLoadVirtFunc(Tuple *obj, Tuple *method, Tuple *where)
 {
     Tuple *saved = obj->prev;
-    Tuple *tmp = Tuple::MakeTmpReg(tls_dca0.type);
+    Tuple *tmp = Tuple::MakeTmpReg(((TLSPTR &)tlsContext.pointerType).type);
     Tuple *a = Tuple::MakeTmpUnary(0x50d, obj->type, obj, Tuple::InsertBefore, where);
     Tuple *b = Tuple::MakeTmpUnary(0x50d, method->type, method, Tuple::InsertBefore, where);
-    tmp->sym->def = Tuple::MakeIntrinsic(0, tls_dca0.type, tmp, a->dst, b->dst, 0, 0, 0xbaa, Tuple::InsertBefore, where);
+    tmp->sym->def = Tuple::MakeIntrinsic(0, ((TLSPTR &)tlsContext.pointerType).type, tmp, a->dst, b->dst, 0, 0, 0xbaa, Tuple::InsertBefore, where);
     Tuple *copy = Tuple::Copy(tmp, MEMPOOL_DEFAULT);
     copy->prev = saved;
     return copy;

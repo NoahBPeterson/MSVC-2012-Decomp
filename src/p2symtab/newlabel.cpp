@@ -1,4 +1,5 @@
 // Makes a new label symbol in the current module and adds it to the symbol table.
+#include "context.h"
 #pragma pack(push, 1)
 struct tagSYMBOL;
 // One initializer: the head of a symbol's data, or one record of it.
@@ -87,10 +88,6 @@ extern InterlockedCounter<unsigned long> Key;
 extern InterlockedCounter<unsigned long> L2Key;
 extern "C" long _InterlockedIncrement(volatile long *);
 #pragma intrinsic(_InterlockedIncrement)
-extern __declspec(thread) tagMOD *tls_850;
-extern __declspec(thread) FESYMMAP tls_858;
-extern __declspec(thread) char tls_5924[0x70];
-extern __declspec(thread) int tls_f708;
 static __forceinline unsigned long NewKey()
 {
     unsigned long key;
@@ -101,8 +98,8 @@ static __forceinline unsigned long NewKey()
 static __forceinline void SetKey(tagSYMBOL *sym, unsigned long key)
 {
     if (sym->key != key) {
-        if (sym->key && key && sym != (tagSYMBOL *)&tls_5924) {
-            tls_858.TransferEntry(sym, key);
+        if (sym->key && key && sym != (tagSYMBOL *)&tlsContext.tls_5924) {
+            (*(FESYMMAP *)tlsContext.symbolMap).TransferEntry(sym, key);
             if ((sym->flags & 0x480) && sym->init)
                 sym->init->owner = key;
             if (!Ltcg.value || key < L2Key.value)
@@ -111,13 +108,13 @@ static __forceinline void SetKey(tagSYMBOL *sym, unsigned long key)
         sym->key = key;
     }
 }
-static __forceinline int NextNumber() { return tls_f708++; }
+static __forceinline int NextNumber() { return tlsContext.labelNumber++; }
 // @ 0x101231f0 forced 0,1,2,3,12,13,14/4,5,6,7,8,9,10,11; frame align pad
 tagSYMBOL *newlabel()
 {
     tagSYMBOL *sym = (tagSYMBOL *)getmem(0, ssr_sizeof(SSR_LABEL));
     sym->storage = 3;
-    sym->mod = tls_850;
+    sym->mod = tlsContext.module;
     sym->field_36 &= ~0x20;
     sym->field_35 = 0x20;
     SetKey(sym, NewKey());

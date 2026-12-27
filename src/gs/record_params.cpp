@@ -1,11 +1,10 @@
 // build: ltcg
 #include "tuple.h"
+#include "context.h"
 struct tagCALLGRAPHNODE;
 class ValidateNoWorkerWrite {};
 template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
-struct ThreadState { char field_0[0xdd00]; int field_dd00; };
-__declspec(thread) ThreadState tls_0;
 class BottomUpInformation {
     char field_0[0x28];
     unsigned ipSecureParamsBv;
@@ -18,7 +17,7 @@ public:
 };
 __declspec(noinline) bool BottomUpInformation::CanWriteRealValue()
 {
-    return CGnodes.value != 0 && tls_0.field_dd00 == 0;
+    return CGnodes.value != 0 && tlsContext.tls_dd00 == 0;
 }
 struct Summary {
     char field_0[0x50];

@@ -1,19 +1,13 @@
 // build: ltcg /Ob1
 // Checked dependence arithmetic: the bounds of a subscript equation for the direction "*": independent loop
 // indices. Each side uses the bounds of its own reference.
+#include "context.h"
 class Tuple;
 struct tagDDReference;
 
-// The compiler's thread-local state from the offset where this file's link puts it.
-struct ThreadState {
-    char field_10[0xf5d6 - 0x10];
-    bool overflow;                                  // 0xf5d6: a checked operation overflowed
-};
-extern __declspec(thread) ThreadState tls_10;
-
 class DDSafeIntException {
 public:
-    static void Overflow() { tls_10.overflow = true; }
+    static void Overflow() { tlsContext.overflow = true; }
 };
 
 namespace msl { namespace utilities {
@@ -160,18 +154,18 @@ void DataDependence::DD_ComputePositionAny(
     Coeff lowerB = DD_ExtractLoopBoundCoeff_ForRef(level, 0, false, common, loops, sink);
     Coeff upperB = DD_ExtractLoopBoundCoeff_ForRef(level, 0, true, common, loops, sink);
 
-    tls_10.overflow = false;
+    tlsContext.overflow = false;
     bool positive;
     *low = *low - NEGATIVE_IF(positive, lowSource[level]) * upperA
         + POSITIVE_IF(positive = lowSource[level] >= 0, lowSource[level]) * lowerA
         - POSITIVE_PART(lowSink[level]) * upperB + NEGATIVE_PART(lowSink[level]) * lowerB;
-    if (tls_10.overflow)
+    if (tlsContext.overflow)
         *low = Coeff((int)0x80000000);
-    tls_10.overflow = false;
+    tlsContext.overflow = false;
     *high = *high + POSITIVE_PART(highSource[level]) * upperA - NEGATIVE_PART(highSource[level]) * lowerA
         + NEGATIVE_IF(positive, highSink[level]) * upperB
         - POSITIVE_IF(positive = highSink[level] >= 0, highSink[level]) * lowerB;
-    if (tls_10.overflow)
+    if (tlsContext.overflow)
         *high = Coeff(0x7fffffff);
 
     for (int i = 1; i <= level - 1; ++i) {
@@ -180,23 +174,23 @@ void DataDependence::DD_ComputePositionAny(
         Coeff loB = DD_ExtractLoopBoundCoeff_ForRef(level, i, false, common, loops, sink);
         Coeff hiB = DD_ExtractLoopBoundCoeff_ForRef(level, i, true, common, loops, sink);
 
-        tls_10.overflow = false;
+        tlsContext.overflow = false;
         lowSource[i] = lowSource[i] - NEGATIVE_IF(positive, lowSource[level]) * hiA
             + POSITIVE_IF(positive = lowSource[level] >= 0, lowSource[level]) * loA;
-        if (tls_10.overflow)
+        if (tlsContext.overflow)
             lowSource[i] = Coeff(0x7fffffff);
-        tls_10.overflow = false;
+        tlsContext.overflow = false;
         lowSink[i] = lowSink[i] + POSITIVE_PART(lowSink[level]) * hiB - NEGATIVE_PART(lowSink[level]) * loB;
-        if (tls_10.overflow)
+        if (tlsContext.overflow)
             lowSink[i] = Coeff(0x7fffffff);
-        tls_10.overflow = false;
+        tlsContext.overflow = false;
         highSource[i] = highSource[i] + POSITIVE_PART(highSource[level]) * hiA - NEGATIVE_PART(highSource[level]) * loA;
-        if (tls_10.overflow)
+        if (tlsContext.overflow)
             highSource[i] = Coeff(0x7fffffff);
-        tls_10.overflow = false;
+        tlsContext.overflow = false;
         highSink[i] = highSink[i] - NEGATIVE_IF(positive, highSink[level]) * hiB
             + POSITIVE_IF(positive = highSink[level] >= 0, highSink[level]) * loB;
-        if (tls_10.overflow)
+        if (tlsContext.overflow)
             highSink[i] = Coeff(0x7fffffff);
     }
 }

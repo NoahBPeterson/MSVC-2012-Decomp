@@ -1,6 +1,7 @@
 // Builds the EH region tree from a function's try/except/finally/filter/catch tuples and stamps each tuple's region.
 // build: ltcg /O2 /Ob1
 #include "tuple.h"
+#include "context.h"
 
 // Keeps the root region from being forwarded over the store through it: the original loads it again.
 extern "C" void _ReadWriteBarrier();
@@ -43,18 +44,7 @@ struct tagFUNC {
     tagREGION *root;                                // 0x2c
     tagREGIONLIST *regions;                         // 0x30
 };
-struct ThreadState {
-    char pad_0[0xdcf4];
-    int wvm;                                        // 0xdcf4
-    char pad_dcf8[0x113f8 - 0xdcf8];
-    tagREGION *root;                                // 0x113f8
-    tagREGION *current;                             // 0x113fc
-    tagFUNC *function;                              // 0x11400
-    char pad_11404[0x123f4 - 0x11404];
-    int managed;                                    // 0x123f4
-};
-// Defined here, so that the link puts it at the start of the thread block.
-__declspec(thread) ThreadState tls_0;
+
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
@@ -71,47 +61,47 @@ void RgnSetParentLocBlkSet(tagFUNC *func, tagLOCBLK *locBlk, short parent);
 // they leave alone.
 __declspec(noinline) void Tuple::set_region(tagREGION *r)
 {
-    region = tls_0.managed ? 0 : r;
+    region = tlsContext.managed ? 0 : r;
 }
 
 __declspec(noinline) void RgnPopCatch(int, Tuple *)
 {
-    tls_0.current = tls_0.current->parent;
+    tlsContext.region = tlsContext.region->parent;
 }
 
 __declspec(noinline) void RgnPopTry(int, Tuple *end)
 {
     if (end->opcode == 0x57f)
-        tls_0.current = tls_0.current->parent;
+        tlsContext.region = tlsContext.region->parent;
 }
 
 __declspec(noinline) void RgnPopExcept(Tuple *)
 {
-    tls_0.current = tls_0.current->parent;
-    if (tls_0.current->flags & 2)
-        tls_0.current = tls_0.current->parent;
+    tlsContext.region = tlsContext.region->parent;
+    if (tlsContext.region->flags & 2)
+        tlsContext.region = tlsContext.region->parent;
 }
 
 __declspec(noinline) void RgnPopFilter(int)
 {
-    tls_0.current = tls_0.current->parent;
-    if (tls_0.current->flags & 1)
-        tls_0.current = tls_0.current->parent;
+    tlsContext.region = tlsContext.region->parent;
+    if (tlsContext.region->flags & 1)
+        tlsContext.region = tlsContext.region->parent;
 }
 
 __declspec(noinline) void RgnPopFinally(Tuple *)
 {
-    tls_0.current = tls_0.current->parent;
-    tls_0.current = tls_0.current->parent;
+    tlsContext.region = tlsContext.region->parent;
+    tlsContext.region = tlsContext.region->parent;
 }
 
 static __forceinline void RgnCreateAndPushRoot(tagFUNC *f)
 {
-    tls_0.function = f;
-    tls_0.root = RgnMakeRegion(RK_FUNCTION, 0, 0, 0);
-    tls_0.root->function = f;
+    tlsContext.function = f;
+    tlsContext.tls_113f8 = RgnMakeRegion(RK_FUNCTION, 0, 0, 0);
+    tlsContext.tls_113f8->function = f;
     _ReadWriteBarrier();
-    tls_0.current = tls_0.root;
+    tlsContext.region = tlsContext.tls_113f8;
 }
 
 static __forceinline unsigned OpcodeOf(Tuple *t)
@@ -128,18 +118,18 @@ static __forceinline unsigned short IntrinOf(Tuple *t)
 
 static __forceinline void SetRegion(Tuple *t, tagREGION *r)
 {
-    t->region = tls_0.managed ? 0 : r;
+    t->region = tlsContext.managed ? 0 : r;
 }
 
 static __forceinline int LocBlksValid()
 {
-    return !tls_0.wvm || FWvmSafe.value;
+    return !tlsContext.optimizing || FWvmSafe.value;
 }
 
 // Walks the tuples and opens and closes a region at each try, handler and filter tuple (0x56d..0x57f). 0x598 and 0x599
 // open and close a lexical block; the handlers remember the block they stand in. Every instruction and label gets the
 // region that is current there, but for the closing tuples, which got the region they close.
-// @ 0x10096cf0 forced 0,2,3,4,5,6,7,8,9,10,11,15,16,22,23,24,25,50,12,13,14,53,20,21,42,43,44,45,46,18,19,1,54,55,26,27,28,29,35,49,37,38,39,40,17,30,31,41,32,33,36,34,47,48,51,52/58,59,56,57,60; frame align on; counts entry=1000 fill L4=900/100 L13=1/100 vflags@1=2 v@1=1:90000,2:300,4:300,6:1,8:1,10:100,12:100,14:150,16:150,18:300,20:300,22:300,24:500,26:500 vflags@2=2 v@2=1:90000,2:300,4:300,6:200,8:200,10:200 L87#1=1000/5 L87#2=0/1 L87#3=0/1 L87#4=1/0 L89=1/3 L65#1=1/1 L65#2=1/0 L99=1000/1 L105=1000/1 L103=1/3 bi@105.0=0:0:0 bi@121.0=0:0:0; reg _f$1 ebx; prio t675 first; reg t675 edi; reg _p$1 ebx; reg _p$1#2 ebx; reg t640 eax; reg t639 edx; order 1 1 < 12 < 2 < 10 < 3 < 11 < 13 < 4; slot _filterNum$1$3729 -24; slot _finallyNum$1$3731 -16
+// @ 0x10096cf0 forced 0,2,3,4,5,6,7,8,9,10,11,15,16,22,23,24,25,50,12,13,14,53,20,21,42,43,44,45,46,18,19,1,54,55,26,27,28,29,35,49,37,38,39,40,17,30,31,41,32,33,36,34,47,48,51,52/58,59,56,57,60; frame align on; counts entry=1000 fill L4=900/100 L13=1/100 vflags@1=2 v@1=1:90000,2:300,4:300,6:1,8:1,10:100,12:100,14:150,16:150,18:300,20:300,22:300,24:500,26:500 vflags@2=2 v@2=1:90000,2:300,4:300,6:200,8:200,10:200 L87#1=1000/5 L87#2=0/1 L87#3=0/1 L87#4=1/0 L89=1/3 L65#1=1/1 L65#2=1/0 L99=1000/1 L105=1000/1 L103=1/3 bi@105.0=0:0:0 bi@121.0=0:0:0; reg _f$1 ebx; prio t675 first; reg t675 edi; reg _p$1 ebx; reg _p$1#2 ebx; reg t640 eax; reg t639 edx; order 1 1 < 12 < 2 < 10 < 3 < 11 < 13 < 4; slot _filterNum$1$4935 -24; slot _finallyNum$1$4937 -16
 void RgnCreateRegionTree(tagFUNC *f)
 {
     int scope = 1;
@@ -148,8 +138,8 @@ void RgnCreateRegionTree(tagFUNC *f)
         for (; locBlk; locBlk = locBlk->next)
             locBlk->parent = 0;
     }
-    tls_0.root = 0;
-    tls_0.current = 0;
+    tlsContext.tls_113f8 = 0;
+    tlsContext.region = 0;
     f->regions = 0;
     int tryNum = 0, filterNum = 0, exceptNum = 0, finallyNum = 0, catchNum = 0;
     RgnCreateAndPushRoot(f);
@@ -160,7 +150,7 @@ void RgnCreateRegionTree(tagFUNC *f)
             RgnCreateAndPushTry(++tryNum, t);
             break;
         case 0x56e:
-            t->set_region(tls_0.current);
+            t->set_region(tlsContext.region);
             RgnPopTry(tryNum--, t);
             break;
         case 0x56f:
@@ -169,7 +159,7 @@ void RgnCreateRegionTree(tagFUNC *f)
             break;
         case 0x570:
             finallyNum--;
-            t->set_region(tls_0.current);
+            t->set_region(tlsContext.region);
             RgnPopFinally(t);
             break;
         case 0x571:
@@ -177,7 +167,7 @@ void RgnCreateRegionTree(tagFUNC *f)
             break;
         case 0x572:
             exceptNum--;
-            t->set_region(tls_0.current);
+            t->set_region(tlsContext.region);
             RgnPopExcept(t);
             break;
         case 0x573:
@@ -186,15 +176,15 @@ void RgnCreateRegionTree(tagFUNC *f)
             break;
         case 0x575:
             filterNum--;
-            t->set_region(tls_0.current);
+            t->set_region(tlsContext.region);
             RgnPopFilter(filterNum);
             break;
         case 0x57e: {
-            if (tls_0.current->kind == RK_CATCH)
+            if (tlsContext.region->kind == RK_CATCH)
                 RgnPopCatch(catchNum--, t);
             RgnCreateAndPushCatch(++catchNum, t);
             RgnSetParentLocBlkSet(f, locBlk, scope);
-            tagREGION *region = tls_0.current;
+            tagREGION *region = tlsContext.region;
             Tuple *p = Tuple::FindPrevLabelOrInstr(t);
             while (p->kind == KIND_LABEL) {
                 p->set_region(region);
@@ -203,13 +193,13 @@ void RgnCreateRegionTree(tagFUNC *f)
             break;
         }
         case 0x57f: {
-            tagREGION *region = tls_0.current->parent->parent;
+            tagREGION *region = tlsContext.region->parent->parent;
             Tuple *p = Tuple::FindPrevLabelOrInstr(t);
             while (p->kind == KIND_LABEL || p->kind == 0x14 && p->opcode == 0x58f) {
                 p->set_region(region);
                 p = Tuple::FindPrevLabelOrInstr(p);
             }
-            t->set_region(tls_0.current);
+            t->set_region(tlsContext.region);
             RgnPopCatch(catchNum--, t);
             RgnPopTry(tryNum--, t);
             break;
@@ -228,7 +218,7 @@ void RgnCreateRegionTree(tagFUNC *f)
             break;
         }
         if (t->kind == 0x12 && (IntrinOf(t) == 0xb94 || IntrinOf(t) == 0xb97 || IntrinOf(t) == 0xb95))
-            tls_0.current->attributes |= 1;
+            tlsContext.region->attributes |= 1;
         if (t->flags & TUPLE_IS_INSTR) {
             switch (OpcodeOf(t)) {
             case 0x56e:
@@ -238,17 +228,17 @@ void RgnCreateRegionTree(tagFUNC *f)
             case 0x57f:
                 break;
             default:
-                tagREGION *region = tls_0.current;
-                if (tls_0.managed)
+                tagREGION *region = tlsContext.region;
+                if (tlsContext.managed)
                     region = 0;
                 t->region = region;
             }
         } else if (t->kind == KIND_LABEL) {
-            tagREGION *region = tls_0.current;
-            if (tls_0.managed)
+            tagREGION *region = tlsContext.region;
+            if (tlsContext.managed)
                 region = 0;
             t->region = region;
         }
     }
-    f->root = tls_0.root;
+    f->root = tlsContext.tls_113f8;
 }

@@ -1,5 +1,6 @@
 // build: ltcg
 #include "catch_records.h"
+#include "context.h"
 struct tagSYM {
     char field_0[9];
     unsigned char flags, flags_a;
@@ -11,17 +12,6 @@ struct tagFUNC {
     char field_4c[0x9c];
     unsigned flags;
 };
-struct ThreadState {
-    char field_0[0xdb2c];
-    int nextState;
-    char field_db30[0x10];
-    _eh_info *current;
-    char field_db44[0x16c];
-    unsigned line;
-    char field_dcb4[8];
-    unsigned relativeLine;
-};
-__declspec(thread) ThreadState tls_0;
 tagSYM *SymMakeUserVar(tagSYMBOL *);
 int EhGenFunclet(Tuple *);
 Tuple *EhgUpdateEhState(int, int, _eh_info *, Tuple *);
@@ -47,10 +37,10 @@ void NumOPCATCH(Tuple *t)
 {
     if (exceptData(t)->handler == exceptData(t)->tryInfo->first) {
         ehstate_pop();
-        exceptData(t)->tryInfo->catchState = tls_0.nextState - 1;
+        exceptData(t)->tryInfo->catchState = tlsContext.nextState - 1;
         ehstate_push(new_ehinfo(6, 0, 0));
     }
-    exceptData(t)->info = tls_0.current;
+    exceptData(t)->info = tlsContext.ehState;
     tagSYMBOL *variable = exceptData(t)->handler->variable;
     if (variable) {
         tagSYM *sym = SymMakeUserVar(variable);
@@ -71,15 +61,15 @@ void NumOPEHENDTRY(Tuple *t, tagFUNC *func)
     _eh_info *info = owner->info;
     ehstate_pop();
     if (func->flags & 2) {
-        exceptData(t)->tryInfo->endState = tls_0.nextState - (owner->finallyInfo != 0) - 1;
+        exceptData(t)->tryInfo->endState = tlsContext.nextState - (owner->finallyInfo != 0) - 1;
     } else {
-        exceptData(t)->tryInfo->endState = tls_0.nextState - 1;
+        exceptData(t)->tryInfo->endState = tlsContext.nextState - 1;
         Tuple *next = Tuple::FindNextInstr(t);
         if (next) {
             // volatile: the original reads the line again after it has stored the current one.
-            *(volatile unsigned *)&tls_0.relativeLine = ((volatile Tuple *)next)->line;
+            *(volatile unsigned *)&((unsigned &)tlsContext.line) = ((volatile Tuple *)next)->line;
             if (next->line)
-                tls_0.line = func->lineBase + next->line;
+                ((unsigned &)tlsContext.sourceLine) = func->lineBase + next->line;
         }
         EhgUpdateEhState(info->previousState, -2, 0, t);
     }

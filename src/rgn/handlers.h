@@ -1,5 +1,6 @@
 #pragma once
 #include "tuple.h"
+#include "context.h"
 
 enum REGIONKIND { RK_TRY = 3, RK_EXCEPT, RK_FINALLY, RK_FILTER, RK_CATCH = 8 };
 struct tagREGIONLIST {
@@ -57,6 +58,4 @@ struct tagFUNC {
     char field_34[0xb0];
     unsigned flags;
 };
-extern __declspec(thread) tagREGION *tls_113fc, *tls_113f8;
-extern __declspec(thread) tagFUNC *tls_11400;
 tagREGION *RgnMakeRegion(REGIONKIND, Tuple *, int, tagREGION *);

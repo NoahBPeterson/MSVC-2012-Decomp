@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Adds a function that is a dynamic initialiser to the list of those seen.
+#include "context.h"
 struct tagMOD;
 struct tagSYMBOL;
 struct initil;
@@ -51,11 +52,6 @@ class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 class ValidateNoWorkerWrite;
 extern AccessControlled<tagSYMLIST *, ValidateNoWorkerWrite> g_103e8164;
-struct SymbolThreadState {
-    char field_0[0x3b8];
-    tagSYMLIST *freeList;           // 0x3b8
-};
-__declspec(thread) SymbolThreadState tls_0;
 int is_entrypoint_helper(tagSYMBOL *, int) throw();
 template <class N> N *MscListNew(int pool, N **freeList) throw();
 static __forceinline void Push(tagSYMLIST *entry, tagSYMBOL *sym, tagSYMLIST *&head)
@@ -70,7 +66,7 @@ void MscUpdateSeenDynInitializers(tagFUNC *func)
     tagSYMBOL *sym = func->sym;
     if (!Ltcg.value && (sym->bits & 0x1e0) != 0x60 && !is_entrypoint_helper(sym, 1)) {
         AutoWriteLock lock(global_symtab_lock, 0, 0);
-        tagSYMLIST *entry = MscListNew<tagSYMLIST>(5, &tls_0.freeList);
+        tagSYMLIST *entry = MscListNew<tagSYMLIST>(5, &tlsContext.freeSymLists);
         Push(entry, sym, g_103e8164.value);
     }
 }

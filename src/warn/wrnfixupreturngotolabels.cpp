@@ -1,4 +1,5 @@
 // Points each branch that ended up at the end of the function to the label in front of the return.
+#include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -97,11 +98,6 @@ struct tagBV;
 struct tagFBVNEXTPOS {
     int field_0[5];
 };
-struct TLSSTATE {
-    char field_0[0xdd48];
-    long outerScope;
-};
-extern __declspec(thread) TLSSTATE tls_0;
 unsigned long FbvNextEx(tagBV *, tagFBVNEXTPOS *);
 tagBLOCK *FgFindBlock2(int, tagBLOCK *);
 // noalias: its body (src/fgopt/scopeexit.cpp) writes only through its arguments and keeps none of them. The original's
@@ -132,10 +128,10 @@ void WrnFixUpReturnGotoLabels(tagFUNC *func, tagBV *blocks, Tuple *label)
             Tuple *exit = 0;
             Tuple *place = (Tuple *)((tagSYMBOL *)jump->src->sym)->init;
             long scope = outer;
-            if (outer != tls_0.outerScope) {
+            if (outer != ((long &)tlsContext.level)) {
                 do
                     FgGetNextScopeExit(&place, &scope, 0, &exit);
-                while (scope != tls_0.outerScope);
+                while (scope != ((long &)tlsContext.level));
             }
             Tuple::ReplaceBranchTarget(exit, label, 0);
         } else {

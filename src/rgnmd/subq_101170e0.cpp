@@ -1,6 +1,7 @@
 // build: ltcg
 // RgnMdMakeStateUnwindMap: makes the state-unwind-map symbol of a function and fills its
 // init records from the state table entries.
+#include "context.h"
 struct tagSYMBOL;
 struct tagSYMTAB { int field_0; };
 struct tagFUNC;
@@ -72,13 +73,6 @@ initil *put_init(initil *, tagSYMBOL *);
 int to_be_emitted(tagSYMBOL *, int);
 tagSYMBOL *putsym(tagSYMTAB *, tagSYMBOL *, PutSymFlags);
 
-struct EmitState {
-    char field_0[0xf6fc];
-    tagSYMTAB *symtab;          // 0xf6fc
-};
-struct ThreadState { int field_0[2]; EmitState state; };
-// Defined here, so that the link puts it at the start of the thread block.
-__declspec(thread) ThreadState tls_0;
 
 // Appends a four-byte integer to a list of initialisers.
 #define SET_INT(where, number) \
@@ -100,9 +94,9 @@ static __forceinline unsigned char Log2(unsigned n)
 
 static __forceinline tagSYMTAB *DeferredTable()
 {
-    EmitState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->symtab;
+    return state->funcSymtab;
 }
 
 // @ 0x101170e0 forced 0,1,3,4,5,6,7,8,9,11,12,13,14,16,10/2,15; frame align on; reg t386 edx
@@ -136,6 +130,6 @@ tagSYMBOL *RgnMdMakeStateUnwindMap(tagSTATETABLE *table, tagFUNC *func)
     }
     put_init(head, map);
     to_be_emitted(map, (map->flags >> 5) & 1);
-    putsym(SymbolEmission::DeferSymbolEmission.value ? &Symtab0 : tls_0.state.symtab, map, PUT_2);
+    putsym(SymbolEmission::DeferSymbolEmission.value ? &Symtab0 : tlsContext.funcSymtab, map, PUT_2);
     return map;
 }

@@ -1,5 +1,6 @@
 // build: ltcg
 // SmdResizeWorthIt: is it worth shrinking this instruction to `size` bytes?
+#include "context.h"
 
 extern "C" void _ReadBarrier();
 #pragma intrinsic(_ReadBarrier)
@@ -52,21 +53,10 @@ struct tagSYM {
     unsigned char align;        // 0x30: log2 + 1, 0 when it is not known
 };
 
-struct Options {
+struct tagMOD {
     char field_0[0x398];
     unsigned char flags;        // 0x398: 0x40 when 16-bit immediates cost nothing
 };
-struct CompilerState {
-    char field_0[0x848];
-    Options *options;           // 0x850 of the thread's block
-};
-struct ThreadState {
-    char field_0[8];
-    CompilerState state;        // 0x8
-    char field_854[0xd4b4];
-    int favorSpeed;             // 0xdd08
-};
-__declspec(thread) ThreadState tls_0;
 
 // The body of isshift.cpp: SmdResizeWorthIt relies on the registers that it leaves alone.
 __declspec(noinline) int SmdOpcodeIsShift(Tuple *t)
@@ -114,9 +104,9 @@ static __forceinline __int64 Alignment(unsigned char align) { return 1i64 << (un
 static __forceinline int IsInteger(Tuple *t) { int mask = (1 << t->type.BaseType()) & 0x1e; if (!mask) return 0; return mask; }
 static __forceinline int CheapImmediates()
 {
-    CompilerState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->options->flags & 0x40;
+    return state->module->flags & 0x40;
 }
 
 // Does this instruction make a 16-bit value: a widening of one, or a 16-bit move?
@@ -129,7 +119,7 @@ static __forceinline int IsNarrow(Tuple *def)
     return 0;
 }
 
-// @ 0x10142330 forced 0,1,3,4,5,6,7,8,9,10,11,13,14,16,2,17,18,19,20,44,45,46,65,70,75,76,77,78,79,80,107,108,47,48,49,81,37,68,15,106,50,55,56,57,58,59,60,61,62,63,64,21,22,24,30,31,38,39,40,41,42,43,82,83,84,85,89,90~,92,94,71,72,73,74,12,25,26,27,28,29,32,33,34,35,36~,23,51,86,87,88,103,104,105,93/52,53,54,66,67,69,91~,95,96,97,98,99,100,101,102; reg _t$1 edi; reg _size$1 esi; reg s1366 eax; reg s1369 eax
+// @ 0x10142330 forced 0,1,3,4,5,6,7,8,9,10,11,13,14,16,2,17,18,19,20,44,45,46,65,70,75,76,77,78,79,80,107,108,47,48,49,81,37,68,15,106,50,55,56,57,58,59,60,61,62,63,64,21,22,24,30,31,38,39,40,41,42,43,82,83,84,85,89,90~,92,94,71,72,73,74,12,25,26,27,28,29,32,33,34,35,36~,23,51,86,87,88,103,104,105,93/52,53,54,66,67,69,91~,95,96,97,98,99,100,101,102; reg _t$1 edi; reg _size$1 esi; reg s1334 eax; reg s1337 eax
 int SmdResizeWorthIt(Tuple *t, int size)
 {
     switch (t->type.size) {
@@ -160,7 +150,7 @@ int SmdResizeWorthIt(Tuple *t, int size)
             // A copy.
             Tuple *src = t->src;
             if (Kind(t->src) == KIND_CONST && src->value != 0) {
-                if (tls_0.state.options->flags & 0x40)
+                if (tlsContext.module->flags & 0x40)
                     return 1;
                 return size != 2;
             }
@@ -173,13 +163,13 @@ int SmdResizeWorthIt(Tuple *t, int size)
         }
         case 0x531:
             if (size == 2) {
-                if (tls_0.favorSpeed)
+                if (tlsContext.favorSpeed)
                     return 0;
                 if (Kind(Next(t->src)) != KIND_CONST)
                     return 0;
                 if ((char)Value(Next(t->src)) == Value(Next(t->src)))       // read twice: the second is a copy
                     return 0;
-                return (tls_0.state.options->flags >> 6) & 1;
+                return (tlsContext.module->flags >> 6) & 1;
             }
             if (size == 1) {
                 Tuple *dst = t->dst;

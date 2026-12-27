@@ -1,6 +1,7 @@
 // Whether a physical register is free over all of the ranges of a region.
 // (Which registers a region may use is in physreguseable.cpp, the choice among them in physregchoice.cpp.)
 #include "tuple.h"
+#include "context.h"
 
 // A candidate or a physical register. Registers that share bits hang on one chain from the widest of them.
 struct tagSYM {
@@ -31,30 +32,10 @@ struct tagNCOLLIFETIME {
     tagSYM *window;                                 // 0x38, the register this lifetime has a window of its own on
 };
 
-struct AllocatorState {
-    char pad_8[0xdcf4 - 8];
-    int field_dcf4;
-    char pad_dcf8[0xf650 - 0xdcf8];
-    unsigned *blockOf;                            // 0xf650
-    Tuple **tuples;
-    char pad_f658[4];
-    tagNCOLTUPRGN **avail;                        // one free-range link per block and register
-    char pad_f660[0x30];
-    unsigned blockCount;
-    char pad_f694[0xc];
-    tagNCOLTUPRGN **windows;                      // ranges preferred by other candidates
-    char pad_f6a4[0x113f4 - 0xf6a4];
-    tagSYM *physregs;
-};
-struct ThreadBlock {
-    char pad_0[8];
-    AllocatorState state;
-};
-extern __declspec(thread) ThreadBlock tls_0;
 // The availability test uses the tuple table through the state pointer.
 static __forceinline Tuple *TupleAt(unsigned position)
 {
-    AllocatorState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state->tuples[position];
 }

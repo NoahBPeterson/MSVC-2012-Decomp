@@ -3,6 +3,7 @@
 // (interf.obj). Side 0 is what the instruction writes, side 1 what it reads.
 #include "tuple.h"
 #include "accessors.h"
+#include "context.h"
 CHECKED_READ(intrinNum)
 typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
@@ -26,12 +27,7 @@ struct VectorPools {
     tagSBV *first[47];
     tagSBV *last[47];
 };
-struct ThreadState {
-    char field_0[0x448];
-    VectorPools pools;
-};
-struct ThreadBlock { char field_0[8]; ThreadState state; };
-__declspec(thread) ThreadBlock tls_0;
+
 char *getmem(unsigned pool, unsigned bytes);
 
 tagBV *BvAllocPbv(tagMEMPOOL);
@@ -39,9 +35,9 @@ void SbvFreeList(tagBV *);
 void BvFreePbv(tagBV *);
 unsigned ItfGenAggregatePasIndex(tagBV *, int, int *);
 
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -49,19 +45,19 @@ static __forceinline ThreadState *State()
 static __forceinline tagSBV *AllocateNode(tagBV *bv)
 {
     int pool = bv->pool;
-    tagSBV *node = State()->pools.first[pool];
+    tagSBV *node = (*(VectorPools *)State()->firstFreeNode).first[pool];
     if (node) {
-        tls_0.state.pools.first[pool] = node->next;
+        (*(VectorPools *)tlsContext.firstFreeNode).first[pool] = node->next;
     } else {
         node = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
         tagSBV *end = node + 9;
         tagSBV *item = node + 1;
-        State()->pools.first[pool] = item;
+        (*(VectorPools *)State()->firstFreeNode).first[pool] = item;
         while (item < end) {
             item->next = item + 1;
             ++item;
         }
-        State()->pools.last[pool] = end;
+        (*(VectorPools *)State()->firstFreeNode).last[pool] = end;
         end->next = 0;
     }
     node->firstBit = 0;
@@ -100,13 +96,13 @@ __declspec(noinline) void SbvFreeList(tagBV *bv)
 {
     if (bv->head) {
         int pool = bv->pool;
-        if (tls_0.state.pools.first[pool])
-            tls_0.state.pools.last[pool]->next = bv->head;
+        if ((*(VectorPools *)tlsContext.firstFreeNode).first[pool])
+            (*(VectorPools *)tlsContext.firstFreeNode).last[pool]->next = bv->head;
         else
-            tls_0.state.pools.first[pool] = bv->head;
+            (*(VectorPools *)tlsContext.firstFreeNode).first[pool] = bv->head;
         for (tagSBV *node = bv->head; node; node = node->next) {
             if (!node->next) {
-                tls_0.state.pools.last[pool] = node;
+                (*(VectorPools *)tlsContext.firstFreeNode).last[pool] = node;
                 break;
             }
         }

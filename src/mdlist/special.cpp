@@ -1,5 +1,6 @@
 // Instructions that the listing prints in a form of their own.
 #include "fleet/tuple_s065.h"
+#include "context.h"
 
 void __fastcall MdPrintOpcode(Tuple *t);
 void __fastcall MdPrintOperand(Tuple *t, Tuple *o, int n);
@@ -16,12 +17,7 @@ struct tagSYM {
 
 // The thread's block: the listing column is at 0x98a0.
 #pragma pack(push, 1)
-struct TlsState {
-    char pad1[0x98a0];
-    int column;
-};
 #pragma pack(pop)
-extern __declspec(thread) TlsState tls_0;
 
 #define Size(t) (*(unsigned short *)&(t)->type & 0xfff)
 #define Sym(leaf) ((tagSYM *)(leaf)->field_28)
@@ -57,21 +53,21 @@ unsigned char __fastcall MdPrintSpecial(Tuple *t)
     case 0x100:
     case 0x107:
         MdPrintOpcode(t);
-        tls_0.column += LiPrint("SHORT ");
+        tlsContext.column += LiPrint("SHORT ");
         MdPrintOperand(t, t->src, 4);
         break;
     case 0xf7:
         return 0;
     case 0xf6:
         MdPrintOpcode(t);
-        tls_0.column += LiPrint("%s, ", RegName[Sym(t->dst)->reg]);
+        tlsContext.column += LiPrint("%s, ", RegName[Sym(t->dst)->reg]);
         MdPrintOperand(t, t->src, Size(t));
-        tls_0.column += LiPrint(", ");
+        tlsContext.column += LiPrint(", ");
         MdPrintOperand(t, t->src->next, Size(t));
         break;
     case 0x16a:
         MdPrintOpcode(t);
-        tls_0.column += LiPrint("%d", *(unsigned char *)&t->field_24);
+        tlsContext.column += LiPrint("%d", *(unsigned char *)&t->field_24);
         break;
     default:
         if (!(Opcode_dope[t->opcode] & 1))
@@ -85,16 +81,16 @@ unsigned char __fastcall MdPrintSpecial(Tuple *t)
         break;
     case 0x4e1:
         MdPrintOpcode(t);
-        tls_0.column += LiPrint("%s, %s, ", RegName[Sym(t->dst)->reg], RegName[Sym(t->dst->next)->reg]);
+        tlsContext.column += LiPrint("%s, %s, ", RegName[Sym(t->dst)->reg], RegName[Sym(t->dst->next)->reg]);
         MdPrintOperand(t, t->src, Size(t));
         break;
     case 0x289:
     case 0x28b:
         MdPrintOpcode(t);
         MdPrintOperand(t, t->src, Size(t));
-        tls_0.column += LiPrint(", ");
+        tlsContext.column += LiPrint(", ");
         MdPrintOperand(t, t->src->next, Size(t));
-        tls_0.column += LiPrint(", ");
+        tlsContext.column += LiPrint(", ");
         MdPrintOperand(t, t->src->next->next, 1);
         break;
     case 0x54e:

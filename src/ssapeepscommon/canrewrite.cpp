@@ -1,6 +1,7 @@
 // Moving a copy's destination register into the instruction that computes the copied value.
 // build: ltcg
 #include "immediates_b263.h"
+#include "context.h"
 
 struct OpeqPair { int dst, src; };              // which destination and source have to be the same operand, from 1
 struct LOOPEQS { OpeqPair pairs[2]; };
@@ -22,15 +23,6 @@ enum {
     DOPE_OPEQ = 0x40, DOPE_TWO_SOURCES = 0x800, DOPE_COMMUTES = 0x1000, DOPE_VECTOR = 0x10000000,
     SSA_DEF = 2, KIND_INDIR = 6
 };
-
-// The thread's state from where this file's own link puts it on.
-struct RewriteState {
-    char field_0[0x113f4 - 0xe0];
-    tagSYM *regs;                                // 0x113f4: the physical registers
-    char field_113f8[0x114cc - 0x113f8];
-    SsaDefUses *uses;                            // 0x114cc: the uses of each SSA definition
-};
-extern __declspec(thread) RewriteState tls_e0;
 
 // A reference to a register or symbol, or to memory. The two shifts have different types so that they stay two.
 static __forceinline int IsLeafKind(unsigned char kind)
@@ -147,14 +139,14 @@ int PpSsaCanRewrite(Tuple *copy, Tuple *use, Tuple *dst)
         return 0;
 
     unsigned number = dst->reg->base->number;
-    tagSYM *reg = RegGetSubReg(&tls_e0.regs[number], ((unsigned short)type.bits & 0xfff) * 8, 0);
+    tagSYM *reg = RegGetSubReg(&tlsContext.registers[number], ((unsigned short)type.bits & 0xfff) * 8, 0);
     if (IsSameReg(def->reg, reg))
         return 1;
 
     unsigned op = instr->opcode;
     if (!op || op >= 0x4f5)
         return 0;
-    if (tls_e0.uses[def->ssa].count != 1)
+    if (tlsContext.uses[def->ssa].count != 1)
         return 0;
 
     int commutes = (int)DopeOf(op) & DOPE_COMMUTES;
@@ -238,12 +230,12 @@ int PpSsaCanRewrite(Tuple *copy, Tuple *use, Tuple *dst)
                         return 0;
                     unsigned index = dst->reg->base->number;
                     number = index;
-                    reg = RegGetSubReg(&tls_e0.regs[index], ((unsigned short)type.bits & 0xfff) * 8, 0);
+                    reg = RegGetSubReg(&tlsContext.registers[index], ((unsigned short)type.bits & 0xfff) * 8, 0);
                 }
             }
         }
     }
     def->reg = reg;
-    use->reg = RegGetSubReg(&tls_e0.regs[number], ((unsigned short)use->type.bits & 0xfff) * 8, 0);
+    use->reg = RegGetSubReg(&tlsContext.registers[number], ((unsigned short)use->type.bits & 0xfff) * 8, 0);
     return 1;
 }

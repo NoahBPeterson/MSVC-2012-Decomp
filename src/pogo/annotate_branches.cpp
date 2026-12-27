@@ -1,5 +1,6 @@
 // After the flow graph has its counts: each profiled branch gets how often it was taken and not taken.
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(opcode)
 
@@ -52,8 +53,6 @@ struct tagFUNC {
 
 enum POGOBRANCHSTATUS { PBS_4 = 4 };
 
-extern __declspec(thread) int tls_10774;             // the counts do not add up
-
 POGOBRANCHSTATUS __fastcall PogoGetBranchStatus(tagPROBEINFO *);
 void __fastcall PogoTakenNotTaken(tagBLOCK *, tagARC **taken, tagARC **notTaken);
 void __fastcall PogoAnnotateBranch(Tuple *, __int64 taken, __int64 notTaken);
@@ -66,13 +65,13 @@ void __fastcall PogoAnnotateBranch(Tuple *, __int64 taken, __int64 notTaken);
 static __forceinline __int64 CountOf(tagARC *arc)
 {
     if (!arc->counted)
-        tls_10774 = 1;
+        tlsContext.badCounts = 1;
     return arc->count;
 }
 static __forceinline __int64 CountOf(tagBLOCK *block)
 {
     if (!block->counted)
-        tls_10774 = 1;
+        tlsContext.badCounts = 1;
     return block->count;
 }
 

@@ -1,5 +1,6 @@
 // Setting up the PAS record of an asynchronous EH scope (interf.obj).
 #include "internal.h"
+#include "context.h"
 
 struct tagPAS;
 struct SCOPESTART;
@@ -45,15 +46,6 @@ struct CUREH {
     unsigned char field_0[0xc];
     tagSYM *field_c;            // the symbol the PAS is registered under
 };
-struct EhTls {
-    char pad_0[0xec48];
-    unsigned ec48;              // 0xec48: the next free PAS number
-    char pad_ec4c[0xecf4 - 0xec4c];
-    tagASMINFO *ecf4;           // 0xecf4: the asynchronous-EH record list
-    char pad_ecf8[0x1168c - 0xecf8];
-    CUREH *cureh;               // 0x1168c: current EH state
-};
-extern __declspec(thread) EhTls tls_0;
 
 // @ 0x101ccf10 forced frame align pad
 void __fastcall SetAsynchronousEhPas(Tuple *t, tagBV *bv, _eh_info *peh, SCOPESTACK ss)
@@ -65,13 +57,13 @@ void __fastcall SetAsynchronousEhPas(Tuple *t, tagBV *bv, _eh_info *peh, SCOPEST
         tagASMINFO *node = (tagASMINFO *)getmem(8, 0x20);
         BuildTupleListPointsAtSets((*((EHSCOPEDESC *)peh->field_34)->field_8)->field_1c,
                                    0, bv, 0, 1, node, true);
-        if (tls_0.cureh)
-            node->field_8 = AddToPas(node->field_8, tls_0.cureh->field_c, 0);
-        Tuple::AppendSrcSymSet(t, tls_0.ec48);
-        node->field_14 = tls_0.ec48;
-        ++tls_0.ec48;
+        if (((CUREH *&)tlsContext.tls_1168c))
+            node->field_8 = AddToPas(node->field_8, ((CUREH *)tlsContext.tls_1168c)->field_c, 0);
+        Tuple::AppendSrcSymSet(t, tlsContext.tls_ec48);
+        node->field_14 = tlsContext.tls_ec48;
+        ++tlsContext.tls_ec48;
         node->field_18 = ss.field_4;
-        node->field_0 = tls_0.ecf4;
-        tls_0.ecf4 = node;
+        node->field_0 = tlsContext.asmInfo;
+        tlsContext.asmInfo = node;
     }
 }

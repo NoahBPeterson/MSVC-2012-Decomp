@@ -99,5 +99,3 @@ extern "C" int g_103e78cc;                         // NoCodeGenPass
 extern "C" const unsigned char g_10001a40[];       // RegAttrib
 extern "C" int g_103e7fc4;
 extern "C" int g_103e7fc8;
-
-extern __declspec(thread) int tls_index;

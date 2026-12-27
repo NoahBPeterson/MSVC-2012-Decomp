@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 #include "tuple.h"
+#include "context.h"
 #include "lur.h"
 #include "sym.h"
 
@@ -27,18 +28,6 @@ struct IntConstant {
 class ValidateNoWorkerWrite;
 template <class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> LurUnrollWhileLoopMaxCnt;
-struct LurThreadState {
-    char pad_0[0xefa8];
-    int renameIvs;
-    char pad_efac[0xc];
-    int whileLoopCount;
-    char pad_efbc[0x1073c - 0xefbc];
-    int profileMode;
-    char pad_10740[0x10898 - 0x10740];
-    __int64 *scaleCount;
-};
-extern __declspec(thread) LurThreadState tls_0;
-__declspec(thread) LurThreadState tls_0;
 
 int LurMultipleExits(tagLOOP *);
 int LurLoopWithOneBackEdge(tagLOOP *loop)
@@ -58,13 +47,13 @@ void PogoLurUnrollFixed(tagLOOP *loop, int count, Tuple *)
 {
     Tuple *entry = loop->header->field_1c->next;
     if (count) {
-        tls_0.scaleCount = (__int64 *)entry->field_38;
-        *tls_0.scaleCount /= count;
+        tlsContext.scaleCount = (__int64 *)entry->field_38;
+        *tlsContext.scaleCount /= count;
         PogoPlaceLoopScaleProbes(loop);
     } else {
         PogoLurUpdateLoopBranch(entry);
     }
-    tls_0.scaleCount = 0;
+    tlsContext.scaleCount = 0;
 }
 void LurRenameBackEdgeTest(tagLOOP *, Tuple *, Tuple *);
 void LurRemoveIvStride(tagLOOP *);
@@ -153,7 +142,7 @@ static __forceinline Tuple *storeStep(Tuple *step, Tuple *iv, Tuple *after)
 // @ 0x101d3b10 forced spill t808; csplit condition; slot backEdge -36; slot condition -40
 void __fastcall LurUnrollWhileLoop(tagLOOP *loop, tagLUR *lur, tagFUNC *func)
 {
-    if (LurMultipleExits(loop) || LurUnrollWhileLoopMaxCnt.value - tls_0.whileLoopCount++ < 1)
+    if (LurMultipleExits(loop) || LurUnrollWhileLoopMaxCnt.value - tlsContext.whileLoopCount++ < 1)
         return;
 
     WhileLurInfo *info = (WhileLurInfo *)lur;
@@ -170,11 +159,11 @@ void __fastcall LurUnrollWhileLoop(tagLOOP *loop, tagLUR *lur, tagFUNC *func)
     }
 
     Tuple *exitLabel = LurDeriveExitLabel(loop);
-    if (tls_0.profileMode == 2)
+    if (tlsContext.profileMode == 2)
         PogoLurUnrollFixed(loop, amount, test);
     if (info->stride)
         LurRenameBackEdgeTest(loop, info->stride, info->iv);
-    if (tls_0.renameIvs)
+    if (tlsContext.renameIvs)
         LurRemoveIvStride(loop);
 
     Tuple *end = loop->latch->field_20;
@@ -187,7 +176,7 @@ void __fastcall LurUnrollWhileLoop(tagLOOP *loop, tagLUR *lur, tagFUNC *func)
             LoptScratchClear();
             Tuple *copyEnd;
             Tuple *copy = LurPeelBody(loop, originalEnd, &copyEnd, test, i);
-            if (tls_0.renameIvs) {
+            if (tlsContext.renameIvs) {
                 LurTieDupToOriginal(Tuple::FindNextInstr(copy), Tuple::FindNextInstr(loop->header->field_1c));
                 LurRenameIvs(loop, copy, i);
                 LurModifyInterf(loop, copy, 0);
@@ -205,7 +194,7 @@ void __fastcall LurUnrollWhileLoop(tagLOOP *loop, tagLUR *lur, tagFUNC *func)
         } while (--remaining);
     }
 
-    if (tls_0.renameIvs) {
+    if (tlsContext.renameIvs) {
         WhileLurInfo *current = (WhileLurInfo *)loop->lur;
         if (current && current->iv) {
             Tuple *iv = current->iv;
@@ -213,7 +202,7 @@ void __fastcall LurUnrollWhileLoop(tagLOOP *loop, tagLUR *lur, tagFUNC *func)
             Tuple *step = makeStep(0x52c, iv, amount * stride, tail);
             tail = storeStep(step, iv, tail);
         }
-        if (tls_0.renameIvs) {
+        if (tlsContext.renameIvs) {
             for (tagSEC *s = (tagSEC *)loop->field_44; s; s = s->next) {
                 if (!LurCanRenameSecondaryIV(s))
                     continue;

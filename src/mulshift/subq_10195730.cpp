@@ -1,5 +1,6 @@
 // build: ltcg
 // Turns a multiply by a constant into a cheaper shift/lea/add sequence.
+#include "context.h"
 struct msnode {
     msnode *from;        // 0x00
     int field_4;         // 0x04
@@ -59,7 +60,6 @@ public:
 };
 
 extern TupleType g_103e81bc;
-extern __declspec(thread) msnode **tls_f600;
 
 enum {
     KIND_REG = 1,
@@ -109,7 +109,7 @@ __declspec(noinline) void MsEmitShift(__int64 target, __int64 value, Tuple **res
         ++shift;
     } while (target != value);
     if (shift <= 3) {
-        MsEmitCode(MsLookup(tls_f600, 1i64 << shift), result, where);
+        MsEmitCode(MsLookup(tlsContext.tls_f600, 1i64 << shift), result, where);
     } else {
         Tuple *count = Tuple::MakeIntConst(g_103e81bc, shift);
         *result = Tuple::MakeTmpBinary(0x530, where->type, *result, count, Tuple::InsertBefore, where)->dst;

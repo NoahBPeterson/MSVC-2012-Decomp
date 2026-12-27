@@ -3,6 +3,7 @@
 // of the table of clauses, returns inside a clause become jumps to a common return, and what cannot be reached goes.
 #include <malloc.h>
 #include "accessors.h"
+#include "context.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -195,26 +196,10 @@ struct ClauseNode {
     ClauseNode *next;                   // 0x08
 };
 
-struct tagMODULE {
+struct tagMOD {
     char field_0[0x388];
     unsigned char flags;                // 0x388
 };
-struct CompilerState {
-    char field_8[0x848];
-    tagMODULE *module;                  // 0x850 of the thread's block
-};
-struct ThreadState {
-    char field_0[8];
-    CompilerState state;                // 0x8
-    char field_854[0xdcb0 - 0x854];
-    int absoluteLine;                   // 0xdcb0
-    char field_dcb4[8];
-    int line;                           // 0xdcbc
-    char field_dcc0[0x129a4 - 0xdcc0];
-    ClauseNode *clauses;                // 0x129a4
-    ClauseNode *freeClauses;            // 0x129a8
-};
-__declspec(thread) ThreadState tls_0;      // the thread's block
 
 extern TupleType g_103f99c4;
 extern TupleType g_103fa10c;
@@ -298,9 +283,9 @@ static __forceinline unsigned BranchMask(Tuple *t)
 static __forceinline unsigned char MarkOf(Tuple *label) { return label->visited; }
 static __forceinline unsigned char SecondMarkOf(Tuple *label) { return label->visitedAgain; }
 
-static __forceinline CompilerState *State()
+static __forceinline CContext *State()
 {
-    CompilerState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -311,9 +296,9 @@ static __forceinline unsigned short LineOf(Tuple *t) { unsigned short line = t->
 // New instructions get the line of t.
 static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 {
-    tls_0.line = LineOf(t);
+    tlsContext.line = LineOf(t);
     if (LineOf(t))
-        tls_0.absoluteLine = LineOf(t) + func->firstLine;
+        tlsContext.sourceLine = LineOf(t) + func->firstLine;
 }
 
 static __forceinline Tuple *TargetOf(Tuple *branch) { return branch->src->sym->label; }
@@ -324,10 +309,10 @@ CHECKED_READ(clauses)
 
 static __forceinline void PopClause()
 {
-    ClauseNode *outer = Read_clauses(&tls_0)->next;
-    Read_clauses(&tls_0)->next = tls_0.freeClauses;
-    tls_0.freeClauses = tls_0.clauses;
-    tls_0.clauses = outer;
+    ClauseNode *outer = ((ClauseNode *)Read_clauses(&tlsContext))->next;
+    ((ClauseNode *)Read_clauses(&tlsContext))->next = ((ClauseNode *&)tlsContext.freeClauses);
+    ((ClauseNode *&)tlsContext.freeClauses) = ((ClauseNode *&)tlsContext.clauses);
+    ((ClauseNode *&)tlsContext.clauses) = outer;
 }
 
 // The list without its first and its last tuple, the marks of the function it is from.
@@ -391,8 +376,8 @@ void __fastcall WvmFinLowerExcept(tagFUNC *func)
     if ((func->flags & 0xa00000) && !(State()->module->flags & 4))
         WvmEhStatesToTryFaults(func);
 
-    tls_0.freeClauses = 0;
-    tls_0.clauses = 0;
+    tlsContext.freeClauses = 0;
+    tlsContext.clauses = 0;
     tagTUPLIST *leaves = 0;             // the returns inside a clause
     tagTUPLIST *returns = 0;            // the others
     Tuple *next;

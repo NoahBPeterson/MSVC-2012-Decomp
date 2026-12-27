@@ -1,4 +1,5 @@
 // (x << c1) | (x >> c2) seen as a rotate.
+#include "context.h"
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -62,8 +63,6 @@ Tuple *OptLiftSrc(Tuple *t, Tuple *parent);
 Tuple *OptInsertConvert(Tuple *src, Tuple *parent, TupleType type);
 int InDPStubProcessing();
 extern TupleType g_103e8200;    // a 32-bit integer
-extern __declspec(thread) int tls_123f4;
-extern __declspec(thread) int tls_f6ec;     // set when a tree was changed
 
 static __forceinline unsigned KindIn(Tuple *t, unsigned kinds)
 {
@@ -108,7 +107,7 @@ Tuple *OptRotatePeep(Tuple *parent, Tuple *t, unsigned short id)
     do {                            // left by break when t stays as it is
         if (t->type.Size() > 8 || t->opcode != OPOR)
             break;
-        if (tls_123f4 || InDPStubProcessing())
+        if (tlsContext.managed || InDPStubProcessing())
             break;
 
         unsigned long leftOpcode, rightOpcode;
@@ -237,7 +236,7 @@ Tuple *OptRotatePeep(Tuple *parent, Tuple *t, unsigned short id)
         else
             Tuple::Free(t);
         t = rotate;
-        tls_f6ec = 1;
+        tlsContext.changed = 1;
     } while (0);
     return t;
 }

@@ -3,8 +3,7 @@
 // that becomes a lea. An add of 1 or -1 becomes an inc or a dec first.
 #include "immediates_b263.h"
 #include "accessors.h"
-
-__declspec(thread) ThreadState tls_0;
+#include "context.h"
 
 CHECKED_READ(next)
 CHECKED_READ(src)
@@ -15,9 +14,9 @@ CHECKED_READ(value)
 CHECKED_READ(def)
 
 // The state of the compiling thread, checked at each use: the original computes the fields' addresses again.
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -129,7 +128,7 @@ static __forceinline unsigned Uses(Tuple *def)
 
 static __forceinline Tuple *Flags(Tuple *instr)
 {
-    return Tuple::FindDstRegInterf(instr, &State()->regs[REG_FLAGS]);
+    return Tuple::FindDstRegInterf(instr, &State()->registers[REG_FLAGS]);
 }
 
 // The original tests the halves of the number one after the other, here and in IsMinusOne.
@@ -156,7 +155,7 @@ static __forceinline bool IsMinusOne(__int64 v)
 // Gives a register operand its old width again.
 static __forceinline void NarrowReg(Tuple *leaf, TupleType type)
 {
-    leaf->reg = RegGetSubReg(&State()->regs[leaf->reg->base->number], (type.bits & 0xfff) * 8, 0);
+    leaf->reg = RegGetSubReg(&State()->registers[leaf->reg->base->number], (type.bits & 0xfff) * 8, 0);
 }
 
 static __forceinline bool IsStackPointer(Tuple *leaf)
@@ -240,7 +239,7 @@ int PpSsaAddImmed(Tuple *t, Tuple **out)
     else
         delta = -Read_next(src)->value;
     // Many uses: only a constant that fits a byte is worth it.
-    if (State()->field_115ac && State()->uses[id].count > 5 && (signed char)delta != (long)delta)
+    if (State()->tls_115ac && State()->uses[id].count > 5 && (signed char)delta != (long)delta)
         return 0;
 
     // Whether every use can take the constant.
@@ -264,7 +263,7 @@ int PpSsaAddImmed(Tuple *t, Tuple **out)
                 refOffset = ref->offset;
                 total = (delta << ref->scale) + refOffset;
             }
-            if (State()->field_115ac && use->opcode == 0x114 && ref->opcode == 0x4ff && total != 0 && !refOffset &&
+            if (State()->tls_115ac && use->opcode == 0x114 && ref->opcode == 0x4ff && total != 0 && !refOffset &&
                 !ref->symbol)
                 return 0;
         } else {
@@ -373,7 +372,7 @@ int PpSsaAddImmed(Tuple *t, Tuple **out)
                         SetValue(use->src->next, Read_value(use->src->next) - delta);
                         break;
                     }
-                    Flags(use)->reg = &State()->regs[REG_FLAGS];
+                    Flags(use)->reg = &State()->registers[REG_FLAGS];
                     if (IsZero(Read_next(use->src))) {
                         use->opcode = MapOpcode(0x13b);
                         if (next == Read_next(use->src))
@@ -385,7 +384,7 @@ int PpSsaAddImmed(Tuple *t, Tuple **out)
                             Tuple::ChangeLeafType(use->src->next, type);
                             Tuple *first = use->src;
                             int number = first->next->reg->base->number;
-                            first->next->reg = RegGetSubReg(&State()->regs[number], (type.bits & 0xfff) * 8, 0);
+                            first->next->reg = RegGetSubReg(&State()->registers[number], (type.bits & 0xfff) * 8, 0);
                             use->src->next->ssaKind = 0;
                             use->src->next->set_ssa_DefNo(0);
                             use->src->next->def = def;

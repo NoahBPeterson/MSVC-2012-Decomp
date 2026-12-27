@@ -1,6 +1,7 @@
 // build: ltcg
 // pop_mbargs (ehexcept.obj): pop the exception states a multi-block pop tuple names,
 // collecting the ones that stay live, and update the tuple's own state.
+#include "context.h"
 
 class TupleType {
 public:
@@ -82,20 +83,11 @@ struct OPPUSHSTATE {
     char field_8[0x14];
 };
 
-struct EhFunc {
+struct tagFUNC {
     char field_0[0xe4];
     unsigned field_e4;                  // 0xe4
 };
 
-struct ThreadState {
-    char field_f0[0xdb40 - 0xf0];
-    _eh_info *currentState;             // 0xdb40
-    char field_db44[0xdccc - 0xdb44];
-    EhFunc *func;                       // 0xdccc
-    char field_dcd0[0xdcf4 - 0xdcd0];
-    int field_dcf4;                     // 0xdcf4
-};
-extern __declspec(thread) ThreadState tls_f0;
 extern TupleType g_103fa54c;
 extern TupleType g_103fa550;
 
@@ -126,7 +118,7 @@ int pop_mbargs(Tuple *t, int a2, int a3)
     int dead = 0;
     int live = 0;
     int count = exceptData(t)->count;
-    int savedState = tls_f0.currentState->state;
+    int savedState = tlsContext.ehState->state;
     _eh_list *list = 0;
     _eh_info *info;
 
@@ -137,7 +129,7 @@ int pop_mbargs(Tuple *t, int a2, int a3)
             continue;
         }
         if (a2) {
-            if (tls_f0.field_dcf4 && !(tls_f0.func->field_e4 & 0x20)) {
+            if (tlsContext.optimizing && !(tlsContext.func->field_e4 & 0x20)) {
                 Tuple *x = Tuple::MakeExcept(0x57a, g_103fa54c);
                 Tuple::InsertBefore(t, x);
                 OPPUSHSTATE *push = (OPPUSHSTATE *)getmem(0, 0x1c);

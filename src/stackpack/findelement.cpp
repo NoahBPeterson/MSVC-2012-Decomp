@@ -2,6 +2,7 @@
 // Gather the stack symbols referenced by an instruction's source and
 // destination lists, including call aliases and profile operands.
 #include "tuple.h"
+#include "context.h"
 
 struct tagPAS {
     tagPAS *next;
@@ -21,13 +22,6 @@ struct ProfileOperands {
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
-struct StackState {
-    char field_0[0xdcf4 - 8];
-    int field_dcf4;
-    char field_dcf8[0x1073c - 0xdcf8];
-    int profileMode;
-};
-__declspec(thread) char tls_0[0x10740];
 tagPAS *ItfGetPas(unsigned);
 
 class StackPack {
@@ -65,8 +59,8 @@ void StackPack::FindStackElementInTuple(Tuple *t, int)
             if (!op)
                 break;
         }
-        StackState *state = (StackState *)(tls_0 + 8);
-        if (!state->field_dcf4 || FWvmSafe.value) {
+        CContext *state = &tlsContext;
+        if (!state->optimizing || FWvmSafe.value) {
             int opcode = op->opcode;
             if (opcode == 0x4fc || opcode == 0x500)
                 op->ud_link = 0;
@@ -123,7 +117,7 @@ void StackPack::FindStackElementInTuple(Tuple *t, int)
     }
 
     // The profile subsystem uses a thread-state base eight bytes into TLS.
-    StackState *state = (StackState *)(tls_0 + 8);
+    CContext *state = &tlsContext;
     __assume(state != 0);
     if (state->profileMode != 1)
         return;

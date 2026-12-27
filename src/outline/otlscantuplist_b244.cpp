@@ -1,5 +1,6 @@
 // build: ltcg /EHs-c-
 // Looks through the instructions of an outlined function for what its symbol and its attributes have to say.
+#include "context.h"
 struct tagFUNC;
 struct tagSYM;
 struct tagSYMBOL;
@@ -94,9 +95,7 @@ struct tagSYM {
 
 struct tagMOD { char field_0[0x388]; unsigned char field_388; char field_389[0xf]; unsigned char field_398; };
 // The part of the thread's state that starts at 8.
-struct ThreadState { char field_8[0x848]; tagMOD *module; };
 // The state of the thread, defined here so that this file's own link puts it at 0 as in the original.
-__declspec(thread) char tls_0[0x2000];
 
 void SymFree(tagSYM *);
 void OtlCopyUnsharedSymbol(tagSYM *, tagFUNC *, tagFUNC *, tagBESYMTAB *);
@@ -109,7 +108,7 @@ int OtlScanTuplist(tagFUNC *, tagFUNC *, Tuple *, unsigned long);
 
 static __forceinline tagMOD *Module()
 {
-    ThreadState *state = (ThreadState *)(tls_0 + 8);
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state->module;
 }
@@ -132,7 +131,7 @@ static __forceinline unsigned char KindOf(Tuple *t)
 struct SymbolMapEntry { SymbolMapEntry *next; tagSYMBOL *symbol; tagSYM *beSymbol; };
 __declspec(noinline) tagSYM *SSGetBESym(tagSYMBOL *symbol)
 {
-    SymbolMapEntry **map = (SymbolMapEntry **)(tls_0 + 0x858);
+    SymbolMapEntry **map = (SymbolMapEntry **)((char *)tlsContext.symbolMap);
     __assume(map != 0);
     SymbolMapEntry *entry = map[symbol->hash & 0x3ff];
     while (entry && entry->symbol != symbol)

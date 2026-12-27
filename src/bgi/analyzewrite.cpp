@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Decides how a store is checked: a write check for an indirect store, or a bounds check for a direct one.
+#include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -57,8 +58,6 @@ struct tagSYM {
     unsigned size;
 };
 struct tagMOD { char field_0[0x398]; unsigned flags; };
-struct BgiTls { char field_0[0x850]; tagMOD *module; };
-__declspec(thread) BgiTls tls_0;
 CHECKED_READ(module)
 int IsRetAssigment(tagFUNC *, Tuple *, Tuple *);
 int IsInList(tagTUPLIST *, Tuple *);
@@ -66,7 +65,7 @@ void InsertWriteCheck(tagFUNC *, Tuple *, Tuple *);
 int IsUnsafeLocal(tagSYM *);
 int IsUnsafeGlobal(tagSYM *);
 void CheckSymWriteInBounds(tagSYM *, unsigned);
-static __forceinline unsigned Level() { return Read_module(&tls_0)->flags & 0x78000000; }
+static __forceinline unsigned Level() { return Read_module(&tlsContext)->flags & 0x78000000; }
 // A stand-in with the real body, which leaves ecx alone.
 __declspec(noinline) int IsTemp(tagSYM *sym)
 {
@@ -81,7 +80,7 @@ void AnalyzeWrite(tagFUNC *fn, Tuple *t, Tuple *dst, tagTUPLIST *list)
     if (In(kind, 0x60) && kind == 6) {
         if (IsRetAssigment(fn, t, 0))
             return;
-        unsigned mode = tls_0.module->flags >> 27 & 0xf;
+        unsigned mode = tlsContext.module->flags >> 27 & 0xf;
         if (mode == 1 || mode == 3 || mode == 5) {
             if (IsInList(0, t))
                 return;

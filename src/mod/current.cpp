@@ -1,11 +1,11 @@
 // build: /Zc:wchar_t-
 #include "mod.h"
+#include "context.h"
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> LtcgModule;
-extern __declspec(thread) void *tls_854;
 void assert(const unsigned short *, int);
 void LtcgStartFunction(tagSYMBOL *);
 void ModSetModuleFlags(tagMOD *);
@@ -13,8 +13,8 @@ void ModSetModuleFlags(tagMOD *);
 // @ 0x10095c90 exact
 void ModStartFunction(tagSYMBOL *sym)
 {
-    tls_850 = sym->module;
-    tls_854 = tls_850->field_4;
+    tlsContext.module = sym->module;
+    tlsContext.moduleName = tlsContext.module->field_4;
     if (Ltcg.value)
         LtcgStartFunction(sym);
 }

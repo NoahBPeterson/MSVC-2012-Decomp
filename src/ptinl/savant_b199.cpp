@@ -1,5 +1,6 @@
 // Functions of ptinl.obj, bp.obj and optimize.obj: the benefit of a partial inline,
 // and Pogo's post-dominator sets.
+#include "context.h"
 enum tagMEMPOOL { Pool0, MEMPOOL_ONE, POOL_TWO };
 
 class TupleType {
@@ -74,30 +75,7 @@ enum {
 // ones these functions read: the post-dominator set array and block count of bp.obj, and the
 // optimizer's "tree changed" flag at 0xf6ec.
 struct tagBV;
-struct ThreadState {
-    char field_0[0xb9c0];
-    tagBV **postDoms;           // 0xb9c0
-    char field_b9c4[0xdc50 - 0xb9c4];
-    unsigned long blockCount;   // 0xdc50
-    char field_dc54[0xeaec - 0xdc54];
-    int field_eaec;             // 0xeaec
-    int field_eaf0;             // 0xeaf0
-    char field_eaf4[0xeb34 - 0xeaf4];
-    int field_eb34;             // 0xeb34
-    int field_eb38;             // 0xeb38
-    char field_eb3c[0xeb44 - 0xeb3c];
-    int field_eb44;             // 0xeb44
-    int field_eb48;             // 0xeb48
-    int field_eb4c;             // 0xeb4c
-    char field_eb50[0xeb60 - 0xeb50];
-    int field_eb60;             // 0xeb60
-    char field_eb64[0xf6ec - 0xeb64];
-    int treeChanged;            // 0xf6ec
-    char field_f6f0[0x1073c - 0xf6f0];
-    int field_1073c;            // 0x1073c
-};
-__declspec(thread) ThreadState tls_0;
-#define TREE_CHANGED (tls_0.treeChanged)
+#define TREE_CHANGED (tlsContext.changed)
 
 // ---------------------------------------------------------------------------
 // PogoFindPostDominators (bp.obj): post-dominator sets of a flowgraph, one bit
@@ -105,7 +83,6 @@ __declspec(thread) ThreadState tls_0;
 
 typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
-
 
 struct tagBV {
     BitWord *words;
@@ -217,7 +194,7 @@ static __forceinline void copyBits(tagBV *dst, const tagBV *src)
 // The array of sets. The assertion makes c2 read its address again at each use.
 static __forceinline tagBV **PostDoms()
 {
-    tagBV **sets = tls_0.postDoms;
+    tagBV **sets = tlsContext.postDoms;
     __assume(sets != 0);
     return sets;
 }
@@ -225,31 +202,31 @@ static __forceinline tagBV **PostDoms()
 // @ 0x1006f2d0 forced 0,1,2,4,5,6,7,8,10,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,32,33,34,35,36,28,29,30,31,9,3,11; speed on; reg _out$1 ecx; reg _ca$1 edx; reg _k$1 edi; reg _scratch$1 edi; prio _w$1 first; frame align pad; cse L29#1 off
 void __fastcall PogoFindPostDominators(tagFUNC *func)
 {
-    tls_0.postDoms = (tagBV **)getmem(8, tls_0.blockCount * 4);
+    tlsContext.postDoms = (tagBV **)getmem(8, ((unsigned long &)tlsContext.blockCount) * 4);
 
     for (tagBLOCK *b = func->graph->first; b; b = b->next) {
-        unsigned long bits = tls_0.blockCount;
+        unsigned long bits = ((unsigned long &)tlsContext.blockCount);
         tagBV *bv = BvAllocPbv(POOL_TWO);
         bv->bitCount = bits;
         bv->words = (BitWord *)getmem(2, ((bits + 63) >> 6) * 8);
         bv->pool = POOL_TWO;
-        tls_0.postDoms[b->number] = bv;
+        tlsContext.postDoms[b->number] = bv;
         if (b->outgoing)
-            FbvSetAll(tls_0.postDoms[b->number], tls_0.blockCount);
+            FbvSetAll(tlsContext.postDoms[b->number], ((unsigned long &)tlsContext.blockCount));
         else
-            FbvSetBit(tls_0.postDoms[b->number], b->number);
+            FbvSetBit(tlsContext.postDoms[b->number], b->number);
     }
 
-    tagBV *scratch = FbvCreate(POOL_TWO, tls_0.blockCount);
+    tagBV *scratch = FbvCreate(POOL_TWO, ((unsigned long &)tlsContext.blockCount));
     int changed;
     do {
         changed = 0;
         for (tagBLOCK *b = func->graph->last; b; b = b->prev) {
             if (!b->outgoing)
                 continue;
-            setAllBits(scratch, tls_0.blockCount);
+            setAllBits(scratch, ((unsigned long &)tlsContext.blockCount));
             for (tagARC *arc = b->outgoing; arc; arc = arc->nextOut)
-                andBits(scratch, tls_0.postDoms[arc->destination->number]);
+                andBits(scratch, tlsContext.postDoms[arc->destination->number]);
             setBit(scratch, b->number);
             if (!equalBits(scratch, PostDoms()[b->number])) {
                 copyBits(PostDoms()[b->number], scratch);

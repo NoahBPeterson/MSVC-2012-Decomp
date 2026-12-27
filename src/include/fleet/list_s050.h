@@ -4,6 +4,7 @@
 #include "fleet/tuple_s050.h"
 #include "pool.h"
 #include <string>
+#include "context.h"
 
 struct tagSYM {
     char pad_0[4];
@@ -155,30 +156,14 @@ extern int g_103e7f60;                          // ListingBufferSpillFileOffset
 extern unsigned g_103e7f58;                     // TotalListingBufferByteCount
 extern void *g_103e7f6d;                        // DeferSymbolEmission
 
-// Thread-local state. The name carries the offset in the thread's block.
-extern __declspec(thread) tagSYMBOL *tls_850;   // current module
-extern __declspec(thread) void *tls_6b4;
-extern __declspec(thread) int tls_6ec;
-extern __declspec(thread) tagSYMBOL *tls_987c;
-extern __declspec(thread) tagSYMBOL *tls_9880;
-extern __declspec(thread) int tls_9888;
-extern __declspec(thread) int tls_988c;
-extern __declspec(thread) char *tls_9898;
-extern __declspec(thread) tagSYMBOL *tls_989c;
-extern __declspec(thread) int tls_98a0;          // current column
 struct tagListFuncTable {                           // listing callbacks for segment symbols
     char pad[0x1c];
     tagSYMBOL *(__fastcall *segdef)(tagSYMBOL *, int);
     char pad2[4];
     tagSYMBOL *(__fastcall *segend)(tagSYMBOL *);
 };
-extern __declspec(thread) tagListFuncTable *tls_98a4;
 extern const tagListFuncTable LiMdNativeFuncTable;
 extern const tagListFuncTable LiMdWvmFuncTable;
-extern __declspec(thread) int tls_123f4;         // non-zero for WVM functions
-extern __declspec(thread) int tls_dcb0;
-extern __declspec(thread) wchar_t *tls_dcc4;
-extern __declspec(thread) void *tls_dd24;
 
 #define chMdComment g_103e78df
 #define ListingBufferSpillFile g_103e7f5c

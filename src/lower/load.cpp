@@ -1,4 +1,5 @@
 // Lowering: load an operand into a register in front of the instruction.
+#include "context.h"
 extern "C" void *__cdecl memset(void *, int, unsigned);
 __forceinline void *__cdecl operator new(unsigned, void *p) { return p; }
 char *getmem(unsigned, unsigned);
@@ -58,10 +59,6 @@ public:
     __forceinline OpTuple() : Tuple(12) {}
 };
 
-extern __declspec(thread) Tuple *tls_7ac;           // free tuples of 0x2c bytes
-extern __declspec(thread) Tuple *tls_7fc;           // free tuples of 0x40 bytes
-extern __declspec(thread) unsigned short tls_dcbc;  // the source line being compiled
-
 tagSYM *SymMakeTmpVar(TupleType type);
 unsigned long MapOpcode(unsigned long op);
 unsigned long LoMOVorLEA(Tuple *t);
@@ -85,7 +82,7 @@ template<class T> static __forceinline T *AllocateTuple(Tuple *&freeList)
 static __forceinline Tuple *MakeTmpReg(TupleType type)
 {
     tagSYM *sym = SymMakeTmpVar(type);
-    RegTuple *t = AllocateTuple<RegTuple>(tls_7ac);
+    RegTuple *t = AllocateTuple<RegTuple>(tlsContext.freeTuples[0x2c]);
     t->opcode = MapOpcode(0x4fb);
     t->reg = 0;
     t->type = type;
@@ -135,7 +132,7 @@ static __forceinline void CompleteInstr(Tuple *where, Tuple *t, Tuple::Insert in
     Tuple::AppendSrcInstrMemRefRegs(t);
     if (insert)
         insert(where, t);
-    unsigned line = tls_dcbc;
+    unsigned line = ((unsigned short &)tlsContext.line);
     __assume(line <= 0xffff);               // without it the line is read as 16 bits
     t->line = line;
 }
@@ -143,7 +140,7 @@ static __forceinline void CompleteInstr(Tuple *where, Tuple *t, Tuple::Insert in
 static __forceinline Tuple *MakeUnary(unsigned long op, TupleType type, Tuple *dst, Tuple *src, Tuple::Insert insert,
                                       Tuple *where)
 {
-    OpTuple *t = AllocateTuple<OpTuple>(tls_7fc);
+    OpTuple *t = AllocateTuple<OpTuple>(tlsContext.freeTuples[0x40]);
     t->flags |= 1;
     t->opcode = MapOpcode(op);
     t->type = type;
@@ -172,7 +169,7 @@ static __forceinline int HasVolatile(Tuple *t)
     return 0;
 }
 
-// @ 0x100c0550 forced 0,1,2,3,4,5,26,7,8,9,27,10,11,12,13,14,15,17,19,18,23,20/6,21,22,28,29,24,25,30,31,16; counts entry=1000 fill; speed off; frame align on; headmerge L4#2 off; swap 97; reg t756 edi; reg t757 edx
+// @ 0x100c0550 forced 0,1,2,3,4,5,26,7,8,9,27,10,11,12,13,14,15,17,19,18,23,20/6,21,22,28,29,24,25,30,31,16; counts entry=1000 fill; speed off; frame align on; headmerge L4#2 off; swap 97; reg t788 edi; reg t789 edx
 Tuple *LoMdLoadOprToReg(Tuple *t, Tuple *operand)
 {
     TupleType type = operand->type;

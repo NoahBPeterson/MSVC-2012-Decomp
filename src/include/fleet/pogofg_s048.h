@@ -2,6 +2,7 @@
 // Types shared by the profile-guided flow-graph passes in pogofg.obj.
 #pragma once
 #include "fleet/tuple_s048.h"
+#include "context.h"
 
 struct tagFUNC;
 struct tagBLOCK;
@@ -134,40 +135,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 extern AccessControlled<int, ValidateNoWorkerWrite> WpaBUPass;
 extern AccessControlled<int, ValidateNoWorkerWrite> FPogoDiagnose;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoUsingSweepDataOrPGCSpaceOverflowed;
-
-
-// Thread-local state used by these passes.
-extern __declspec(thread) int tls_1073c;
-extern __declspec(thread) int tls_10744;
-extern __declspec(thread) int tls_1074c;
-extern __declspec(thread) int tls_10758;
-extern __declspec(thread) int tls_1075c;
-extern __declspec(thread) int tls_10760;
-extern __declspec(thread) int tls_10768;
-extern __declspec(thread) int tls_10770;
-extern __declspec(thread) int tls_1076c;
-extern __declspec(thread) int tls_10774;
-extern __declspec(thread) int tls_10780;
-extern __declspec(thread) int tls_107c0;
-extern __declspec(thread) int tls_107c4;
-extern __declspec(thread) int tls_107c8;
-extern __declspec(thread) int tls_107fc;
-extern __declspec(thread) int tls_10814;
-extern __declspec(thread) int tls_10860;
-extern __declspec(thread) int tls_10864;
-extern __declspec(thread) void *tls_10868;
-extern __declspec(thread) void *tls_10870;
-extern __declspec(thread) void *tls_10874;
-extern __declspec(thread) void *tls_10878;
-extern __declspec(thread) int tls_1087c;
-extern __declspec(thread) void *tls_1086c;
-extern __declspec(thread) int tls_10880;
-extern __declspec(thread) int tls_10884;
-extern __declspec(thread) int tls_108ac;
-extern __declspec(thread) int tls_dbf4;
-extern __declspec(thread) int tls_dc50;
-extern __declspec(thread) int tls_dc54;
-extern __declspec(thread) int tls_dcbc;
 
 // The functions of this object file.
 int __fastcall PogoFgTailMergeCondBranch(Tuple *);

@@ -2,9 +2,10 @@
 // build: ltcg /O2
 #include "vect.h"
 #include "accessors.h"
+#include "context.h"
 
 // The uses of one SSA definition; the table of them is indexed by the definition's number.
-struct CmmSsaUses {
+struct SsaDefUses {
     unsigned int count;             // 0x00
     int field_4;                    // 0x04
     struct {
@@ -84,14 +85,6 @@ struct CmmFunc {
     char pad[8];
     CmmGraph *graph;                // 0x08
 };
-
-struct CmmTls {
-    char pad_0[0xdccc];
-    CmmFunc *dccc;                  // 0xdccc
-    char pad_1[0x114cc - 0xdcd0];
-    CmmSsaUses *uses;               // 0x114cc
-};
-__declspec(thread) CmmTls tls_0;
 
 struct tagGRAPH;
 struct tagGRAPHEDGE;
@@ -228,7 +221,7 @@ void __fastcall VECT_CreateMinMaxStmt(Tuple *t, QuestionInfo &q, unsigned long o
                 bkt++;
             }
         } else if (ud->kind == 2 && (dd->field_14 & 3)) {
-            CmmSsaUses *uses = &tls_0.uses[(unsigned)dd->field_14 >> 2];
+            SsaDefUses *uses = &tlsContext.uses[(unsigned)dd->field_14 >> 2];
             Tuple *use;                 // the original leaves it unset too when there is no use
             if (uses->count > 0)
                 use = uses->list[0].instr;
@@ -245,12 +238,12 @@ void __fastcall VECT_CreateMinMaxStmt(Tuple *t, QuestionInfo &q, unsigned long o
     first->field_28 = 0;
     if (first->kind == 0x11) {
         CmmBlock *from = BlockOf(first);
-        GrDeleteEdge((tagGRAPH *)tls_0.dccc->graph, (tagGRAPHEDGE *)FindEdge(from, TargetOf(first)));
+        GrDeleteEdge((tagGRAPH *)((CmmFunc *)tlsContext.func)->graph, (tagGRAPHEDGE *)FindEdge(from, TargetOf(first)));
         Tuple *second = branches[1];
         if (second) {
             CmmBlock *from = BlockOf(second);
-            GrDeleteEdge((tagGRAPH *)tls_0.dccc->graph, (tagGRAPHEDGE *)FindEdge(from, TargetOf(second)));
-            FgAddArc((tagFUNC *)tls_0.dccc, (tagBLOCK *)from, (tagBLOCK *)from->next);
+            GrDeleteEdge((tagGRAPH *)((CmmFunc *)tlsContext.func)->graph, (tagGRAPHEDGE *)FindEdge(from, TargetOf(second)));
+            FgAddArc((tagFUNC *)((CmmFunc *&)tlsContext.func), (tagBLOCK *)from, (tagBLOCK *)from->next);
         }
         MscQuestionRemoveBranch(q);
     } else {

@@ -1,6 +1,7 @@
 // Common-tail merging of flow-graph blocks (fgopt.obj): two jumps to one label whose code before the jump is the
 // same are made one copy; the other jump is retargeted to a label in front of the kept copy.
 #include "decls.h"
+#include "context.h"
 
 // Tuple kinds of 17.00 (one below 14.00's numbering).
 enum {
@@ -81,7 +82,7 @@ static __forceinline int IS_EH_LABEL(Tuple *t)
 // The size limit: 20 bytes when optimizing for speed, 2 for size.
 static __forceinline int LIMIT()
 {
-    int *flag = &tls_dd08;
+    int *flag = &tlsContext.favorSpeed;
     __assume(flag != 0);
     return *flag ? 20 : 2;
 }
@@ -100,8 +101,8 @@ int __fastcall FgDoCommonTailMerge(tagFUNC *f, Tuple *j1, Tuple *j2, unsigned lo
     int size;
     int swap;
 
-    checkSpecial = tls_dcf4 && !FWvmSafe && tls_dd08 && !(f->attr & 0x4000000) && !(f->attr2 & 0x60100) &&
-                   !(f->attr & 0xa81800) && !(f->flags5c & 1) && tls_1073c != 1 && !(f->attr2 & 0x2000000) &&
+    checkSpecial = tlsContext.optimizing && !FWvmSafe && tlsContext.favorSpeed && !(f->attr & 0x4000000) && !(f->attr2 & 0x60100) &&
+                   !(f->attr & 0xa81800) && !(f->flags5c & 1) && tlsContext.profileMode != 1 && !(f->attr2 & 0x2000000) &&
                    f->field_ac;
 
     if ((j1->flags & 8) || (j2->flags & 8) || !((unsigned long)j1->opcode > 0) ||
@@ -170,14 +171,14 @@ int __fastcall FgDoCommonTailMerge(tagFUNC *f, Tuple *j1, Tuple *j2, unsigned lo
     if (!matches)
         return 0;
 
-    if (matches == 1 && tls_dd08) {
+    if (matches == 1 && tlsContext.favorSpeed) {
         Tuple *p = Tuple::FindPrevInstr(j1);
         if (p->kind == KIND_BRANCH && !IS_UNCOND_BRANCH(p))
             return 0;
     }
 
     swap = 0;
-    if (swapped != 1 && (!tls_dd08 || FgTailMergeWithoutCheck(t1, j1))) {
+    if (swapped != 1 && (!tlsContext.favorSpeed || FgTailMergeWithoutCheck(t1, j1))) {
     } else if (swapped != 2 && FgTailMergeWithoutCheck(t2, j2)) {
         swap = 1;
     } else {
@@ -214,21 +215,21 @@ int __fastcall FgDoCommonTailMerge(tagFUNC *f, Tuple *j1, Tuple *j2, unsigned lo
         crossed1 = crossed2;
     }
 
-    if (tls_1073c == 2)
+    if (tlsContext.profileMode == 2)
         PogoFgFixMerge(t1->next, j1, t2, j2, 0);
     if (crossed1) {
         FgRelocateLabelsForMerge(t1, j1, t2, j2, pass, 1);
         FgRemoveDeadRelocatedLabels();
     }
     FgMergeInterferenceInfo(t1->next, j1->prev, t2->next, j2->prev, 0);
-    if (tls_1077c && !Tuple::FindAnAdjacentLabel(t2))
+    if (tlsContext.tls_1077c && !Tuple::FindAnAdjacentLabel(t2))
         PogoOptExtendCodesegAfterTuple(t2);
     Tuple *target = Tuple::FindOrMakeAnAdjacentLabel(t2);
     Tuple::ReplaceBranchTarget(j1, target, 0);
     Tuple::RemoveRange(t1->next, j1);
     if (j1->opcode == OPEXITGOTO && kindOf(j2->prev) != KIND_RETURN) {
         j1->opcode = MapOpcode(OPGOTO);
-        tls_dc60 = 1;
+        tlsContext.exitGotosChanged = 1;
     }
     if ((t1->kind == KIND_BRANCH && IS_UNCOND_BRANCH(t1)) || t1->kind == KIND_SWITCH)
         FgRemoveDeadCodeAfterBranchOrReturn(f, t1);

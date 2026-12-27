@@ -1,5 +1,6 @@
 // Reference counting for instruction trees.
 #include "accessors.h"
+#include "context.h"
 struct tagBLOCK;
 
 class TupleType {
@@ -53,8 +54,6 @@ Tuple *SduTreeTop(Tuple *t);
 Tuple *SduTreeRoot(Tuple *t);
 Tuple *SduMoveExpr(Tuple *t);
 
-extern __declspec(thread) bool tls_108f1;
-
 class RefCounting {
     static Tuple *CopySdsuLeaf(Tuple *leaf, Tuple *ref, Tuple **where);
     static void CompleteRefInstrFromCall(Tuple *ref, Tuple *call);
@@ -103,7 +102,7 @@ void RefCounting::CompleteRefInstrFromCall(Tuple *ref, Tuple *call)
                 last = SduTreeRoot(last->next);
             if ((last != call && last->opcode != OP_ASSIGN && last->opcode != OP_ASSIGN2)
                 || Tuple::CmpInstrs(ref->dst, last->dst)) {
-                tls_108f1 = true;
+                tlsContext.tls_108f1 = true;
                 Tuple::InsertBefore(where, ref);
                 return;
             }

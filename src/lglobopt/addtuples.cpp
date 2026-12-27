@@ -1,5 +1,6 @@
 // Adding a tuple's uses to a block's work list.
 #include "tuple.h"
+#include "context.h"
 
 struct tagBlkInfo {
     char pad_0[0x10];
@@ -10,16 +11,15 @@ struct Node {
     Tuple *field_4;
 };
 
-extern __declspec(thread) Node *tls_ed28;
 char *__fastcall getmem(unsigned pool, unsigned size);
 
 // @ 0x101adf30 forced 0,2,3,1
 void __fastcall LgoAddTuples(tagBlkInfo *info, Tuple *t)
 {
     Node *node;
-    if (tls_ed28) {
-        node = tls_ed28;
-        tls_ed28 = node->field_0;
+    if (tlsContext.tls_ed28) {
+        node = tlsContext.tls_ed28;
+        tlsContext.tls_ed28 = node->field_0;
     } else {
         node = (Node *)getmem(8, 8);
     }

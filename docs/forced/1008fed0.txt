@@ -8,9 +8,9 @@ counts ?rewriteSource@@YIXPAVTuple@@0PAPAUtagSYM@@@Z entry=646679 fill @5=641626
 counts ?makeTemporary@@YIXPAVTuple@@PAUtagSYM@@@Z entry=4772 bi@25.0=0:0:0 fill @13=4772 @14=0 @25=4772 @26=0 @33=0 @34=0 @49=0 @50=0
 counts ?splitDefinition@@YIXPAVTuple@@PAUtagSYM@@@Z entry=1 fill @5=0 @6=0 @13=0 @14=0
 reg ?NColCanon@@YIXPAUtagFUNC@@@Z _base$1 ecx
-prio ?NColCanon@@YIXPAUtagFUNC@@@Z s2056 last
-reg ?NColCanon@@YIXPAUtagFUNC@@@Z s2046 ecx
-reg ?NColCanon@@YIXPAUtagFUNC@@@Z s2043 esi
+prio ?NColCanon@@YIXPAUtagFUNC@@@Z s2024 last
+reg ?NColCanon@@YIXPAUtagFUNC@@@Z s2014 ecx
+reg ?NColCanon@@YIXPAUtagFUNC@@@Z s2011 esi
 counts ?GetPASIndex@FESYMMAP@@QAEIPAUtagSYMBOL@@@Z entry=99257 fill @5=30 @6=99227
 counts ?Find@FESYMMAP@@QAEPAUMapEntry@1@PAUtagSYMBOL@@@Z entry=99257 fill @1=10 @2=6678 @3=20 @4=99237 @5=99227 @6=6688
 tailmerge ?NColCanon@@YIXPAUtagFUNC@@@Z L32,L32#2 on

@@ -1,4 +1,5 @@
 // What the expansions of the intrinsics share: the instruction tuples, their constructors and the small helpers.
+#include "context.h"
 #pragma once
 struct tagSYM;
 struct tagSYMBOL;
@@ -123,24 +124,6 @@ struct tagFUNC {
     char field_0[8];
     FlowGraph *graph;
 };
-
-// The state of the thread, reached through a pointer to its offset 8.
-// Where a function says __assume(state != 0), that is simply true, tls_8 being a variable; it keeps the compiler from
-// folding the 8 into the offsets of the members, as the original does not.
-struct ThreadState {
-    char field_0[0xdc98];
-    TupleType addressType;
-    char field_dc9c[0x28];
-    tagFUNC *function;
-    char field_dcc8[0x24];
-    int wvm;                                        // tls_dcf4
-    char field_dcf0[0x36fc];
-    tagSYM *registers;                              // tls_113f4
-};
-extern __declspec(thread) char tls_8[];
-extern __declspec(thread) unsigned tls_dca0;        // ThreadState::addressType
-extern __declspec(thread) int tls_dcf4;             // ThreadState::wvm
-extern __declspec(thread) tagSYM *tls_113f4;        // ThreadState::registers
 
 typedef unsigned short wchar16;
 #define CGINTRIN_FILE ((const wchar16 *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\cgintrin.c")

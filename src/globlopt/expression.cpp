@@ -2,6 +2,7 @@
 // IsOpcodeSignSensitive stands here with its own body because the link used what it knew of it: it leaves edx alone, and
 // LoptGenExpression keeps a constant there over the call.
 // build: ltcg
+#include "context.h"
 class Tuple;
 struct tagBV;
 struct tagSYM;
@@ -73,14 +74,6 @@ public:
                             Tuple *index, unsigned, unsigned char);
 };
 
-struct LoptState {                          // the thread's variables from 8 on
-    char field_0[0xde20];
-    tagBV *available;                       // tls_de28: the expressions that are available
-};
-
-// Defined here, so that the link of this file puts the state at its original offset.
-struct ThreadBlock { __int64 field_0; LoptState state; };
-__declspec(thread) ThreadBlock tls_0;
 
 unsigned long LoptTranslateOpcode(unsigned long opcode);
 unsigned char LoptIsLoopLiveIn(Tuple *t);
@@ -104,9 +97,9 @@ static __forceinline int KindIn(unsigned char kind, int set)
     return found;
 }
 
-static __forceinline LoptState *State()
+static __forceinline CContext *State()
 {
-    LoptState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -164,13 +157,13 @@ Tuple *LoptGenExpression(TupleType type, Tuple *t, Tuple *where, unsigned char o
         case 0x51a: case 0x552: case 0x553:
             break;
         case 0x512:
-            if (!SbvTestBit(State()->available, sym->bit))
+            if (!SbvTestBit(State()->headerSet, sym->bit))
                 break;
         default:
             unsigned char live;
             if (outside ? (sym = t->sym, true)
                         : (live = LoptIsLoopLiveIn(t), sym = t->sym, !live || (sym->flags & 2))) {
-                if (sym->expression && SbvTestBit(tls_0.state.available, sym->bit) && GoptGetAvailbleAssign(t->sym, tls_0.state.available))
+                if (sym->expression && SbvTestBit(tlsContext.headerSet, sym->bit) && GoptGetAvailbleAssign(t->sym, tlsContext.headerSet))
                     break;
                 generate = true;
                 for (Tuple *src = expression->src; src; src = src->next) {

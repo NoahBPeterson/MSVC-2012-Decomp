@@ -1,8 +1,8 @@
 // build: ltcg
 // Loops that the profile says were entered and never left.
 #include "flow_counts.h"
+#include "context.h"
 
-__declspec(thread) ThreadBlock tls_0;
 extern AccessControlled<int, ValidateNoWorkerWrite> WpaBUPass;
 enum POGOBRANCHSTATUS { BRANCH_BOTH_WAYS, BRANCH_ALWAYS = 2, BRANCH_NEVER = 3, BRANCH_REMOVED = 4 };
 POGOBRANCHSTATUS PogoGetBranchStatus(tagPROBEINFO *);
@@ -40,13 +40,13 @@ int PogoFgFixInfiniteLoops(tagBLOCK *first, tagBLOCK *last)
             changed = 1;
             continue;
         }
-        if (tls_0.state.keepRegions)
+        if (tlsContext.tls_1075c)
             continue;
         tagARC *back = 0;
         for (arc = block->preds; arc; arc = arc->nextPred) {
             if (block->number <= arc->from->number && !arc->counted) {
                 if (back)
-                    tls_0.state.inconsistent = 1;
+                    tlsContext.badCounts = 1;
                 back = arc;
             }
         }
@@ -57,10 +57,10 @@ int PogoFgFixInfiniteLoops(tagBLOCK *first, tagBLOCK *last)
             if (!WpaBUPass) {
                 Tuple *branch = inner->last->prev;
                 if (IsConditional(branch) && branch->opcode != OP_JUMP_IF &&
-                    !(tls_0.state.function->node->flags & 0x40000)) {
+                    !(tlsContext.funcSymbol->node->flags & 0x40000)) {
                     POGOBRANCHSTATUS status = PogoGetBranchStatus(branch->probe);
                     if (!PogoBranchStatusIsUncond(status) && status != BRANCH_REMOVED)
-                        tls_0.state.inconsistent = 1;
+                        tlsContext.badCounts = 1;
                 }
             }
             for (arc = inner->succs; arc; arc = arc->nextSucc) {

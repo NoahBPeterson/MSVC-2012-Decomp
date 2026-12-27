@@ -3,6 +3,7 @@
 // the shared records, so every function declares here what it needs.
 // build: /GS
 #include "buffer.h"
+#include "context.h"
 
 struct tagSYMBOL;
 
@@ -77,8 +78,6 @@ protected:
     void ResetFileBlock(unsigned long);
 };
 
-
-
 struct DebugSSectionWriter {
     tagSYMBOL *section;                           // 0x00
     SymbolBuffer<4096, PoolAlloc4> bytes;          // 0x04
@@ -112,7 +111,6 @@ struct DebugState {
     char field_2ec[0x90];
     StringTable<PoolAlloc4> *strings;              // 0x37c
 };
-extern __declspec(thread) DebugState *tls_850;
 
 // @ 0x1018c220 forced 0,1,2,3,6,9/4,5,7,8; frame align pad; order 2 8 < 9
 extern "C" void __fastcall DbgEmitStringTable(DebugState *state)
@@ -121,14 +119,11 @@ extern "C" void __fastcall DbgEmitStringTable(DebugState *state)
         state->idScope->Emit();
     StringTable<PoolAlloc4> *strings = state->strings;
     if (strings->Count()) {
-        V7DebugSSectionWriter writer(tls_850->field_2e8);
+        V7DebugSSectionWriter writer(((DebugState *)tlsContext.module)->field_2e8);
         writer.WriteSubsection(0xf3, strings->data, strings->Count());
         state->strings = 0;
     }
 }
-
-extern __declspec(thread) int tls_123f4;
-
 
 }
 

@@ -1,4 +1,5 @@
 // Building the value a loop's induction variable starts from.
+#include "context.h"
 
 // The pool argument of Tuple::Copy is a tagMEMPOOL enum in the public symbol, not the int of the shared header.
 enum tagMEMPOOL { MP_HEAP = 0 };
@@ -43,20 +44,14 @@ struct Loop {
     LoopInfo *info;
 };
 
-struct LoopState {
-    char pad[0xde00];
-    int initValue;
-};
-extern __declspec(thread) LoopState tls_8;
-
 // @ 0x101597f0 exact
 Tuple *__fastcall LoptGetInitValue(Tuple *t, tagLOOP *loop)
 {
     Tuple *block = Tuple::MakeBlock();
     Tuple *u = Tuple::MakeUnary(0x510, t->type, t, t, Tuple::InsertListAfter, block);
-    LoopState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    state->initValue = ((Loop *)loop)->info->value;
+    ((int &)state->available) = ((Loop *)loop)->info->value;
     GoptCopyPropagation(u);
     Tuple *src = u->src;
     __assume(src != 0);     // Invented: with it, the state's address gets the original's register.

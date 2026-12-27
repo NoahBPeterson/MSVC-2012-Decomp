@@ -1,10 +1,10 @@
+#include "context.h"
 struct tagBLOCK;
 struct tagNATURALLOOP;
 struct tagBLOCKSTACK {
     tagBLOCK *block;
     tagBLOCKSTACK *next;
 };
-extern __declspec(thread) tagBLOCKSTACK *tls_ed58;
 char *getmem(unsigned, unsigned);
 int LpBlockInLoop(tagNATURALLOOP *, tagBLOCK *);
 void LpAddBlockToBlockListHead(tagNATURALLOOP *, tagBLOCK *);
@@ -12,12 +12,12 @@ void LpAddBlockToBlockListHead(tagNATURALLOOP *, tagBLOCK *);
 // @ 0x10187f80 forced 0,1,3,2
 tagBLOCKSTACK *LpGetBlockStackElement()
 {
-    tagBLOCKSTACK *entry = tls_ed58;
+    tagBLOCKSTACK *entry = tlsContext.tls_ed58;
     if (entry) {
         entry->block = 0;
         // The original clears the link before reading it back through TLS.
         entry->next = 0;
-        tls_ed58 = tls_ed58->next;
+        tlsContext.tls_ed58 = tlsContext.tls_ed58->next;
     } else {
         entry = (tagBLOCKSTACK *)getmem(8, sizeof(tagBLOCKSTACK));
     }

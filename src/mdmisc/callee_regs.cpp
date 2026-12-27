@@ -1,4 +1,5 @@
 // Saving a callee-saved register to the frame and restoring it (mdmisc.obj).
+#include "context.h"
 class TupleType {
 public:
     unsigned bits;
@@ -18,7 +19,6 @@ struct tagSYM {
     int encoding;                   // 0x2c: the number the instruction set gives it
     unsigned char field_30[0x64 - 0x30];
 };
-extern __declspec(thread) tagSYM *tls_113f4;
 
 class Tuple {
 public:
@@ -118,9 +118,8 @@ static __forceinline unsigned long RegisterBit(unsigned long reg)
 {
     int high = reg > 16 ? 16 : 0;
     __assume(high >= 0);
-    return 1 << (tls_113f4[reg].encoding + high);
+    return 1 << (tlsContext.registers[reg].encoding + high);
 }
-
 
 // @ 0x101a30d0 forced 0,2,3,6,12,21,22,13,14,15,16,17,18,19,20,1/4,5,7,8,9,10,11; reg _frame$1 eax; spill _pointer$1
 Tuple *MdmSaveFloatReg(tagFUNC *func, unsigned long reg, Tuple *where, int offset)
@@ -131,7 +130,7 @@ Tuple *MdmSaveFloatReg(tagFUNC *func, unsigned long reg, Tuple *where, int offse
         for (; t; t = Tuple::FindNextOpcode(t, 0x141)) {
             Tuple *src = t->src;
             if (src->kind == 1 && src->reg && src->reg->kind == 1 &&
-                src->reg == &tls_113f4[MscGetCorrespondingXMMRegister(&tls_113f4[reg], 1)->number])
+                src->reg == &tlsContext.registers[MscGetCorrespondingXMMRegister(&tlsContext.registers[reg], 1)->number])
                 break;
         }
         if (t) {
@@ -140,7 +139,7 @@ Tuple *MdmSaveFloatReg(tagFUNC *func, unsigned long reg, Tuple *where, int offse
             return where;
         }
     }
-    Tuple *xmm = Tuple::MakePhysReg(MscGetCorrespondingXMMRegister(&tls_113f4[reg], 1)->number, g_103fa818);
+    Tuple *xmm = Tuple::MakePhysReg(MscGetCorrespondingXMMRegister(&tlsContext.registers[reg], 1)->number, g_103fa818);
     return Tuple::Volatilize(Tuple::MakeUnary(0x141, g_103fa818, slot, xmm, Tuple::InsertAfter, where), 1);
 }
 
@@ -153,7 +152,7 @@ Tuple *MdmRestoreFloatReg(tagFUNC *func, unsigned long reg, Tuple *where, int of
         for (; t; t = Tuple::FindNextOpcode(t, 0x141)) {
             Tuple *dst = t->dst;
             if (dst->kind == 1 && dst->reg && dst->reg->kind == 1 &&
-                dst->reg == &tls_113f4[MscGetCorrespondingXMMRegister(&tls_113f4[reg], 1)->number])
+                dst->reg == &tlsContext.registers[MscGetCorrespondingXMMRegister(&tlsContext.registers[reg], 1)->number])
                 break;
         }
         if (t) {
@@ -161,7 +160,7 @@ Tuple *MdmRestoreFloatReg(tagFUNC *func, unsigned long reg, Tuple *where, int of
             return where;
         }
     }
-    Tuple *xmm = Tuple::MakePhysReg(MscGetCorrespondingXMMRegister(&tls_113f4[reg], 1)->number, g_103fa818);
+    Tuple *xmm = Tuple::MakePhysReg(MscGetCorrespondingXMMRegister(&tlsContext.registers[reg], 1)->number, g_103fa818);
     return Tuple::MakeUnary(0x141, g_103fa818, xmm, slot, Tuple::InsertAfter, where);
 }
 
@@ -176,7 +175,7 @@ Tuple *MdmRestoreIntReg(tagFUNC *func, unsigned long reg, Tuple *where, int offs
             // volatile: the original reads the kind into a register, and the register's symbol a second time.
             unsigned char kind = *(volatile unsigned char *)&dst->kind;
             __assume(kind <= 0x1f);
-            if (kind == 1 && dst->reg && dst->reg->kind == 1 && *(tagSYM *volatile *)&dst->reg == &tls_113f4[reg])
+            if (kind == 1 && dst->reg && dst->reg->kind == 1 && *(tagSYM *volatile *)&dst->reg == &tlsContext.registers[reg])
                 break;
         }
         if (t) {
@@ -195,7 +194,7 @@ static __forceinline unsigned long RegisterBitAgain(unsigned long reg)
 {
     int high = 16 < reg ? 16 : 0;
     __assume(high >= 0);
-    return 1 << (tls_113f4[reg].encoding + high);
+    return 1 << (tlsContext.registers[reg].encoding + high);
 }
 
 // The last tuple in front of the function's first instruction, label with a source, or tuple of kind 0x16.
@@ -224,7 +223,7 @@ Tuple *MdmSaveIntReg(tagFUNC *func, unsigned long reg, Tuple *where, Tuple **ear
             Tuple *src = t->src;
             unsigned char kind = *(volatile unsigned char *)&src->kind;
             __assume(kind <= 0x1f);
-            if (kind == 1 && src->reg && src->reg->kind == kind && *(tagSYM *volatile *)&src->reg == &tls_113f4[reg])
+            if (kind == 1 && src->reg && src->reg->kind == kind && *(tagSYM *volatile *)&src->reg == &tlsContext.registers[reg])
                 break;
         }
         if (t) {

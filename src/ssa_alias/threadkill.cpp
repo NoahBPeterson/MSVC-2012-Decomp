@@ -1,4 +1,5 @@
 // Hang a renamed definition on the definitions its operands come from, so that killing one of them kills it too.
+#include "context.h"
 struct tagSYM {
     int field_0[2];                                     // 0x00
     unsigned char kind;                                 // 0x08, 1: a register
@@ -44,11 +45,6 @@ struct tagOPTRENAME {
     tagKillAct *child;                                  // 0x14, what dies with it
 };
 
-struct TLSSTATE {
-    char field_0[0x1147c];
-    tagOPTRENAME **renameOfDef;                         // 0x1147c, by definition number
-};
-extern __declspec(thread) TLSSTATE tls_8;
 extern const unsigned long RegAttrib[];
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
@@ -104,13 +100,13 @@ void SsaThreadKillActions(Tuple *t, tagOPTRENAME *renamed, int flag)
                 continue;
             if (def->ssaState == 2)
                 def = SsaDeriveLvalDef(def);
-            TLSSTATE *state = &tls_8;
+            CContext *state = &tlsContext;
             __assume(state != 0);
-            from = state->renameOfDef[def->defNo];
+            from = state->renames[def->defNo];
         } else {
-            TLSSTATE *state = &tls_8;
+            CContext *state = &tlsContext;
             __assume(state != 0);
-            from = state->renameOfDef[op->defNo];
+            from = state->renames[op->defNo];
         }
         tagKillAct *act = (tagKillAct *)getmem(0x18, sizeof(tagKillAct));
         act->object = renamed;

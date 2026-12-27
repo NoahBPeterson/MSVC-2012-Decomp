@@ -1,6 +1,7 @@
 // build: ltcg
 // The exception table of a method with C++ handlers (codew.obj) and a check of the uninitialised-variable warning
 // (warn.obj).
+#include "context.h"
 struct tagFUNC;
 struct tagSYMBOL;
 struct tagCILMETASCOPE;
@@ -60,30 +61,18 @@ struct EitClause {
     EitTry *guarded;                                // 0x10
 };
 // One clause: a record of the region, or three labels when separate is set.
-struct EitEntry {
+struct tagEIT {
     union { EitClause *clause; Tuple *tryStart; };
     Tuple *handlerStart;
     Tuple *handlerEnd;
     int separate;
-    EitEntry *next;
+    tagEIT *next;
 };
 
 struct tagMOD {
     char field_0[0x2f4];
     char scope[4];                                  // 0x2f4: a tagCILMETASCOPE
 };
-
-// The part of the compiler's thread state that this file reads. One struct, because the file is linked by itself and the
-// link gives every thread-local name the next 16 bytes.
-struct ThreadState {
-    char field_60[0x850 - 0x60];
-    tagMOD *module;                                 // 0x850
-    char field_854[0x1241c - 0x854];
-    EitEntry *clauses;                              // 0x1241c
-    char field_12420[4];
-    unsigned clauseCount;                           // 0x12424
-};
-extern __declspec(thread) ThreadState tls_60;
 
 unsigned long IMetaClassToken(tagCILMETASCOPE *scope, const unsigned short *name);
 void WvmEmitEITHeader(unsigned count, DATABUF *buf);
@@ -103,15 +92,15 @@ __declspec(noinline) long WvmCoGetLabelOffset(Tuple *tuple)
 
 static __forceinline unsigned long ClassToken()
 {
-    return IMetaClassToken((tagCILMETASCOPE *)tls_60.module->scope, (const unsigned short *)L"System.ClassReferenceNull");
+    return IMetaClassToken((tagCILMETASCOPE *)tlsContext.module->scope, (const unsigned short *)L"System.ClassReferenceNull");
 }
 
-// @ 0x100c4940 forced 0,1,2,3,4,5,6,7,8,9,10,12,11; counts entry=1000 bi@5.0=0:0:0 fill; speed off; reg _offset$1 ebx; reg _entry$1 edi; slot _tryEnd$1$2915 -28; slot _handlerEnd$1$2917 -4
+// @ 0x100c4940 forced 0,1,2,3,4,5,6,7,8,9,10,12,11; counts entry=1000 bi@5.0=0:0:0 fill; speed off; reg _offset$1 ebx; reg _entry$1 edi; slot _tryEnd$1$4126 -28; slot _handlerEnd$1$4128 -4
 void WvmEmitEITForEH(tagFUNC *, long offset, DATABUF *buf)
 {
-    WvmEmitEITHeader(tls_60.clauseCount, buf);
+    WvmEmitEITHeader(((unsigned &)tlsContext.tls_12424), buf);
     offset += 12;
-    for (EitEntry *entry = tls_60.clauses; entry; entry = entry->next) {
+    for (tagEIT *entry = tlsContext.tls_1241c; entry; entry = entry->next) {
         unsigned long kind, tryStart, tryEnd, handlerStart, handlerEnd, token;
         int isClass;
         tagSYMBOL *type;

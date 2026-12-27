@@ -1,4 +1,5 @@
 // Removing a chain of conditional then unconditional branches.
+#include "context.h"
 class Tuple;
 #pragma pack(1)
 struct S4 { char pad[4]; Tuple *field_4; };
@@ -18,7 +19,6 @@ public:
     int field_3c;               // +0x3c
     static int __fastcall HasBranchLabel(Tuple *);
 };
-extern __declspec(thread) int tls_1073c;
 void __fastcall FgRemoveBranch(Tuple *);
 void __fastcall PogoTupCondToUncondBranch(Tuple *, int);
 
@@ -47,7 +47,7 @@ int __fastcall FgRemoveChainCondUncondBranches(Tuple *t)
                             op == 0x6ae || op == 0x6af;
                 if (valid && Tuple::HasBranchLabel(s) && !(s->flags & 8) &&
                     Owner(t) == Owner(s)) {
-                    if (tls_1073c)
+                    if (tlsContext.profileMode)
                         PogoTupCondToUncondBranch(t, 0);
                     FgRemoveBranch(t);
                     return 1;

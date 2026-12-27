@@ -1,5 +1,6 @@
 // Assigning registers to the destinations of tuples.
 #include "regasg.h"
+#include "context.h"
 
 struct tagBV;
 struct tagSBVNEXTPOS { void *node; unsigned bits[2]; };
@@ -19,15 +20,15 @@ void __fastcall RegAssignDsts(Tuple *t)
                 tagSYM *cls = (tagSYM *)sym->field_c;
                 unsigned long reg = cls->field_20;
                 if (reg < 0x160) {
-                    tagSYM *held = tls_0.regmap[reg];
+                    tagSYM *held = tlsContext.regmap[reg];
                     if (held && held->field_8 == 3 && held->field_18)
                         RegFixConflict(t, reg);
                     if (u->sym->field_8 != 1)
-                        tls_0.regmap[reg] = cls;
+                        tlsContext.regmap[reg] = cls;
                 }
             } else {
                 tagSYM *assigned = RegFindAssignedReg(sym);
-                if (assigned == (tagSYM *)tls_0.temp)
+                if (assigned == (tagSYM *)((REGTEMP *&)tlsContext.registers))
                     assigned = RegAssign(u, t);
                 u->reg = RegGetSubReg(assigned, ((unsigned short)u->type.bits & 0xfff) * 8, u->sym->field_28 * 8);
             }
@@ -36,7 +37,7 @@ void __fastcall RegAssignDsts(Tuple *t)
             tagBV *bv = (tagBV *)u->field_24;
             for (unsigned long reg = SbvNextEx(bv, &pos); reg != -1UL; reg = SbvNextEx(0, &pos)) {
                 if (reg < 0x160) {
-                    if (tls_0.regmap[reg] && tls_0.regmap[reg]->field_8 != 1)
+                    if (tlsContext.regmap[reg] && tlsContext.regmap[reg]->field_8 != 1)
                         RegFixConflict(t, reg);
                 }
             }

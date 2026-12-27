@@ -4,6 +4,7 @@
 // c2.dll 17.00.61030; the sparse bit-vector steps that the original has in line are the library's (src/bitvect).
 
 #include "accessors.h"
+#include "context.h"
 CHECKED_READ(assignKind)
 CHECKED_READ(kind)
 CHECKED_READ(storage)
@@ -31,7 +32,7 @@ struct VectorPools {
     tagSBV *last[47];
     tagBV *vectors[47];
 };
-struct tagOPTIONS {
+struct tagFUNC {
     char field_0[0xe8];
     unsigned char field_e8;                // 0xe8: bit 1: a call leaves nothing available
 };
@@ -39,37 +40,11 @@ struct tagSYMBOL {
     char field_0[0x5c];
     unsigned flags;                        // 0x5c
 };
-struct ThreadBlock {
-    char field_0[0x450];
-    VectorPools pools;                     // 0x450
-    char field_684[0xdccc - 0x684];
-    tagOPTIONS *options;                   // 0xdccc
-    char field_dcd0[0xdd24 - 0xdcd0];
-    tagSYMBOL *function;                   // 0xdd24
-    char field_dd28[0xde08 - 0xdd28];
-    tagBV *available;                      // 0xde08: the symbols whose values are available
-    tagBV *killed;                         // 0xde0c: the symbols that were killed, when somebody asks for them
-    tagBV *compromised;                    // 0xde10: the expressions whose value cannot be trusted
-    char field_de14[0xde4c - 0xde14];
-    unsigned generation;                   // 0xde4c: one number for each instruction
-    char field_de50[8];
-    unsigned char trackCompromised;        // 0xde58
-    char field_de59;
-    unsigned char killOnly;                // 0xde5a: nothing becomes available
-    char field_de5b[0xe298 - 0xde5b];
-    tagBV **aliasSets;                     // 0xe298: the symbols that a set of memory locations covers
-    char field_e29c[0xe2ac - 0xe29c];
-    tagBV *killedByCalls;                  // 0xe2ac
-    char field_e2b0[0x123f4 - 0xe2b0];
-    int managed;                           // 0x123f4
-    char field_123f8[0xc08];
-};
-__declspec(thread) ThreadBlock tls_0;
 
 // The state is asked for anew at each use, as an accessor would.
-static __forceinline ThreadBlock *State()
+static __forceinline CContext *State()
 {
-    ThreadBlock *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -163,19 +138,19 @@ int __fastcall LoSpecialDivRem(Tuple *t);
 __declspec(noinline) tagSBV *__fastcall SbvAlloc(tagBV *bv)
 {
     int pool = bv->pool;
-    tagSBV *node = tls_0.pools.first[pool];
+    tagSBV *node = (*(VectorPools *)tlsContext.firstFreeNode).first[pool];
     if (node) {
-        tls_0.pools.first[pool] = node->next;
+        (*(VectorPools *)tlsContext.firstFreeNode).first[pool] = node->next;
     } else {
         node = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
         tagSBV *item = node + 1;
         tagSBV *end = node + 9;
-        tls_0.pools.first[pool] = item;
+        (*(VectorPools *)tlsContext.firstFreeNode).first[pool] = item;
         while (item < end) {
             item->next = item + 1;
             ++item;
         }
-        tls_0.pools.last[pool] = end;
+        (*(VectorPools *)tlsContext.firstFreeNode).last[pool] = end;
         end->next = 0;
     }
     node->firstBit = 0;
@@ -209,24 +184,24 @@ __declspec(noinline) void __fastcall SbvFreeNode(tagBV *bv, tagSBV *node)
         bv->head = node->next;
 
     node->next = 0;
-    if (tls_0.pools.first[pool])
-        tls_0.pools.last[pool]->next = node;
+    if ((*(VectorPools *)tlsContext.firstFreeNode).first[pool])
+        (*(VectorPools *)tlsContext.firstFreeNode).last[pool]->next = node;
     else
-        tls_0.pools.first[pool] = node;
-    tls_0.pools.last[pool] = node;
+        (*(VectorPools *)tlsContext.firstFreeNode).first[pool] = node;
+    (*(VectorPools *)tlsContext.firstFreeNode).last[pool] = node;
 }
 
 __declspec(noinline) void __fastcall SbvFreeList(tagBV *bv)
 {
     if (bv->head) {
         int pool = bv->pool;
-        if (tls_0.pools.first[pool])
-            tls_0.pools.last[pool]->next = bv->head;
+        if ((*(VectorPools *)tlsContext.firstFreeNode).first[pool])
+            (*(VectorPools *)tlsContext.firstFreeNode).last[pool]->next = bv->head;
         else
-            tls_0.pools.first[pool] = bv->head;
+            (*(VectorPools *)tlsContext.firstFreeNode).first[pool] = bv->head;
         for (tagSBV *node = bv->head; node; node = node->next) {
             if (!node->next) {
-                tls_0.pools.last[pool] = node;
+                (*(VectorPools *)tlsContext.firstFreeNode).last[pool] = node;
                 break;
             }
         }
@@ -442,14 +417,14 @@ static __forceinline int IsSymRef(Tuple *t)
 template <int Site>
 static __forceinline void GoptGenSymInl(tagSYM *sym)
 {
-    if (!State()->killOnly)
+    if (!State()->inCodeMotion)
         SbvSetBitInl<Site>(State()->available, sym->number);
 }
 
 template <int Site>
 static __forceinline void GoptGenSymCalled(tagSYM *sym)
 {
-    if (!State()->killOnly)
+    if (!State()->inCodeMotion)
         SbvSetBitCalled<Site>(State()->available, sym->number);
 }
 
@@ -524,14 +499,14 @@ static __forceinline void MarkCompromised(Tuple *t)
 {
     tagSYM *sym = t->dst->sym;
     for (ValueUse *use = sym->uses; use; use = use->next)
-        SbvClrBit(State()->compromised, use->sym->number);
-    SbvClrBitInl<1>(State()->compromised, sym->number);
-    SbvSetBitInl<1>(State()->compromised, (t->loadedSym ? t->loadedSym : sym)->number);
+        SbvClrBit(State()->tls_de10, use->sym->number);
+    SbvClrBitInl<1>(State()->tls_de10, sym->number);
+    SbvSetBitInl<1>(State()->tls_de10, (t->loadedSym ? t->loadedSym : sym)->number);
 }
 
 static __forceinline void KillAcrossCall()
 {
-    if (State()->trackCompromised)
+    if (State()->sharesCse)
         SbvFreeList(State()->available);
     else
         SbvMinus(State()->available, State()->killedByCalls);
@@ -580,7 +555,7 @@ void __fastcall GoptUpdateAvail(Tuple *t, int killOnly)
                 GoptKillExprInl(sym, 0);
             if (IsStorage(leaf->sym, 7) || IsStorage(leaf->sym, 8) || (leaf->sym->field_9 & 2))
                 GoptKillAliasesSym(leaf->sym);
-            if (State()->trackCompromised && leaf->sym->value)
+            if (State()->sharesCse && leaf->sym->value)
                 MarkCompromised(t);
             break;
         }
@@ -642,7 +617,7 @@ void __fastcall GoptUpdateAvail(Tuple *t, int killOnly)
         case OP_CALL:
         case 0x587:
         case 0x589:
-            if (State()->options->field_e8 & 2)
+            if (State()->func->field_e8 & 2)
                 SbvFreeList(State()->available);
             // fall through
         case 0x56f:
@@ -661,9 +636,9 @@ void __fastcall GoptUpdateAvail(Tuple *t, int killOnly)
     // A division makes its remainder available, and the other way round.
     if (State()->managed)
         return;
-    if (State()->function && (State()->function->flags & 0x8000000))
+    if (State()->funcSymbol && (State()->funcSymbol->flags & 0x8000000))
         return;
-    if (!State()->trackCompromised)
+    if (!State()->sharesCse)
         return;
     unsigned long opcode = t->opcode;
     if (opcode != OP_DIV && opcode != OP_REM)

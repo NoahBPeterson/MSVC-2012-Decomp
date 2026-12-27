@@ -1,6 +1,7 @@
 // build: ltcg
 // The x86 part of CleanSSA: how an instruction changes the sets of definitions that hold the same value.
 #include "accessors.h"
+#include "context.h"
 
 struct tagSYM {
     char field_0[8];
@@ -46,18 +47,6 @@ public:
     static Tuple *MakeIntConst(TupleType type, __int64 value);
 };
 
-// The state of the thread.
-struct ThreadState {
-    char field_8[0x11cd0 - 8];
-    Tuple **defTuples;              // 0x11cd0: by definition number
-    char field_11cd4[0x123e0 - 0x11cd4];
-    unsigned nextValue;             // 0x123e0
-    unsigned field_123e4;
-    unsigned *defValues;            // 0x123e8: by definition number
-};
-struct ThreadBlock { char field_0[8]; ThreadState state; };
-__declspec(thread) ThreadBlock tls_0;
-
 extern const unsigned long RegAttrib[];
 extern const TupleType g_103e7370;
 extern const TupleType g_103e736c;
@@ -90,9 +79,9 @@ int MscIsTupCopy(Tuple *t, int mode);
 CHECKED_READ(kind)
 CHECKED_READ(def)
 
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -139,12 +128,12 @@ static __forceinline int IsRegister(Tuple *leaf)
 // It does not read t: the original pushes a word for it without loading it.
 static __forceinline void AddToSet(unsigned a, unsigned b, Tuple *)
 {
-    unsigned value = tls_0.state.defValues[a];
+    unsigned value = tlsContext.setOf[a];
     if (!value) {
-        value = tls_0.state.nextValue++;
-        tls_0.state.defValues[a] = value;
+        value = ((unsigned &)tlsContext.nextId)++;
+        tlsContext.setOf[a] = value;
     }
-    tls_0.state.defValues[b] = value;
+    tlsContext.setOf[b] = value;
 }
 
 __declspec(noinline) void CleanSsaAddToSet(unsigned a, unsigned b, Tuple *t)
@@ -256,7 +245,7 @@ void CleanSsaMdUpdateSets(Tuple *t)
                     return;
                 unsigned to = DefNo(dst);
                 unsigned from = DefNo(Read_def(src));
-                Tuple *def = tls_0.state.defTuples[from];
+                Tuple *def = tlsContext.tls_11cd0[from];
                 if (def && def->sym->offset == src->sym->offset)
                     CleanSsaAddToSet(from, to, src->def);
             } else if (IsDefined(dst)) {
@@ -270,7 +259,7 @@ void CleanSsaMdUpdateSets(Tuple *t)
                     CleanSsaAddToSet(DefNo(src->def), DefNo(dst), src->def);
             } else if (IsDefined(src)) {
                 unsigned from = DefNo(src->def);
-                unsigned value = State()->defValues[from];
+                unsigned value = State()->setOf[from];
                 if (!value)
                     CleanSsaMakeSet(from, dst);
                 else

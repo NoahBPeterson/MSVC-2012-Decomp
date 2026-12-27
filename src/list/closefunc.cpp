@@ -1,4 +1,5 @@
 // Closes the listing buffer for a function and spills pending listing buffers.
+#include "context.h"
 class LISTER_BUFFER {
 public:
     void Close();
@@ -21,14 +22,12 @@ struct LiSrc {
 };
 
 void __fastcall LiSpillBuffers();
-extern __declspec(thread) int tls_9890;
-extern __declspec(thread) LiSrc *tls_9894;
 
 // @ 0x10064570 forced 0,2,3,5,1,4; frame align pad
 void __fastcall LiCloseFunc(tagFUNC *fn)
 {
-    if (tls_9894)
-        tls_9894->field_10 = tls_9890;
+    if (tlsContext.tls_9894)
+        tlsContext.tls_9894->field_10 = tlsContext.tls_9890;
     if (fn && fn->sym->listerBuf)
         fn->sym->listerBuf->Close();
     LiSpillBuffers();

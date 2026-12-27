@@ -1,4 +1,5 @@
 // build: ltcg /Ob1
+#include "context.h"
 struct tagSYMBOL;
 struct tagSYMLIST {
     tagSYMLIST *next;
@@ -53,7 +54,6 @@ public:
 };
 
 // The linked RemoveEdge does not use its graph receiver.
-extern __declspec(thread) tagSYMLIST *tls_3b8;
 int MTDependencyGraph::RemoveEdge(tagSYMBOL *from, tagSYMBOL *to)
 {
     tagSYMLIST **link = &from->dependencies;
@@ -61,8 +61,8 @@ int MTDependencyGraph::RemoveEdge(tagSYMBOL *from, tagSYMBOL *to)
         tagSYMLIST *edge = *link;
         if (edge->symbol == to) {
             *link = edge->next;
-            edge->next = tls_3b8;
-            tls_3b8 = edge;
+            edge->next = tlsContext.freeSymLists;
+            tlsContext.freeSymLists = edge;
             InterlockedDecrement(&to->pendingEdges);
         } else {
             link = &edge->next;

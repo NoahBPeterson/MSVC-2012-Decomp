@@ -1,4 +1,5 @@
 // Replaces an intrinsic by a call to its checked wrapper with the same sources and destinations.
+#include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -72,13 +73,6 @@ struct tagSYM {
     Tuple *last;
 };
 struct tagFUNC { char field_0[0x48]; int lineBase; };
-struct ThreadState {
-    char field_0[0xdcb0 - 0x0];
-    unsigned field_dcb0;
-    char field_dcb4[0xdcbc - 0xdcb4];
-    unsigned field_dcbc;
-};
-extern __declspec(thread) ThreadState tls_0;
 enum tagMEMPOOL { POOL_0 };
 extern TupleType g_103e79ac;
 char *IntrinsicWrapperName(unsigned short);
@@ -99,9 +93,9 @@ CHECKED_READ(intrinNum)
 // @ 0x101c8c10 exact
 void ReplaceIntrinsicWithCall(tagFUNC *fn, Tuple *t)
 {
-    tls_0.field_dcbc = LineOf(t);
+    ((unsigned &)tlsContext.line) = LineOf(t);
     if (Read_line(t))
-        tls_0.field_dcb0 = Read_line(t) + fn->lineBase;
+        ((unsigned &)tlsContext.sourceLine) = Read_line(t) + fn->lineBase;
     Tuple *code = Tuple::MakeCodeAddr(0x505, GetWrapper(IntrinsicWrapperName(Read_intrinNum(t))));
     Tuple *call = Tuple::MakeCall(0x545, g_103e79ac, 0, code, 0, Tuple::InsertBefore, t);
     for (Tuple *s = t->src; s; s = s->next)

@@ -1,18 +1,12 @@
 // build: ltcg
 // Adding a tuple to the loop optimiser's delete list, once.
+#include "context.h"
 class Tuple;
 
 struct tagGOPTLIST {
     tagGOPTLIST *next;                      // 0
     Tuple *node;                            // 4
 };
-
-// In this standalone LTCG link the thread state starts at +0x10.
-struct LoptTls {
-    char pad_10[0xddc8 - 0x10];
-    tagGOPTLIST *deleteList;                // 0xddc8, the tuples to delete
-};
-extern __declspec(thread) LoptTls tls_10;
 
 tagGOPTLIST *__fastcall GoptListPush(tagGOPTLIST *list, void *item);
 
@@ -28,8 +22,8 @@ __declspec(noinline) unsigned char __fastcall GoptIsOnList(tagGOPTLIST *list, Tu
 // @ 0x10160be0 forced 0,2,3,1
 unsigned char __fastcall LoptAddDeleteList(Tuple *t)
 {
-    if (GoptIsOnList(tls_10.deleteList, t))
+    if (GoptIsOnList(tlsContext.tls_ddc8, t))
         return 0;
-    tls_10.deleteList = GoptListPush(tls_10.deleteList, t);
+    tlsContext.tls_ddc8 = GoptListPush(tlsContext.tls_ddc8, t);
     return 1;
 }

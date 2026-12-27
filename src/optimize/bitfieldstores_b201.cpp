@@ -1,5 +1,6 @@
 // A store that changes one byte, word or dword of a memory operand and keeps the rest, x = x & mask | value, becomes a
 // store of that part alone.
+#include "context.h"
 enum TyBaseType {};
 enum TyFEAlign {};
 struct tagBLOCK;
@@ -44,12 +45,6 @@ public:
 };
 enum { KIND_SYM = 2, KIND_INDIR = 6, KIND_CONST = 7 };
 enum { OP_PAREN = 0x510, OP_SHL = 0x530, OP_AND = 0x531, OP_OR = 0x532 };
-
-struct ThreadState {
-    char field_0[0x123ec];
-    int field_123ec;                                // the thread's 0x123f4
-};
-extern __declspec(thread) ThreadState tls_8;
 
 int OptAreEqualTrees(Tuple *, Tuple *);
 void OptModifyAddr(Tuple *, int, long);
@@ -124,9 +119,9 @@ static __forceinline bool FindClearedPart(__int64 mask, TupleType type, int size
 // @ 0x10170680 forced 0,1,2,3,49,63,64,5,6,7,10,11,12,13,14,15,16,18,19,21,22,23,24,4,8,9,30,31,32,33,34,35,36,37,39,40,41,42,43,44,45,46,47,48~,25,26,27,28,29,38,50,52,54,60,61,62,20,53,17,51/55,56,57,58,59; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; spill k0x510; reg _bits$1 esi; reg s1032 edx; cse L21#2 off; spill k0; cse L43#2 off; cse L50#2 off; frame align pad
 Tuple *OptBitfieldStores(Tuple *t, Tuple **address)
 {
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    if (state->field_123ec)
+    if (state->managed)
         return 0;
     if (!IsStorable(*address))
         return 0;

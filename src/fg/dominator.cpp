@@ -1,4 +1,5 @@
 // Freeing the dominator information of a flow graph.
+#include "context.h"
 struct tagBV {
     tagBV *next;              // +0
     signed char pool;         // +4
@@ -16,8 +17,6 @@ struct tagFLOWGRAPH {
     tagBLOCK *first;          // +0
 };
 
-extern __declspec(thread) tagBV *tls_5c8[64];
-
 // @ 0x10083950 forced 0,1,2,3,4,6,7,8,5
 void __fastcall FgFreeDomInfoGraph(tagFLOWGRAPH *graph)
 {
@@ -25,15 +24,15 @@ void __fastcall FgFreeDomInfoGraph(tagFLOWGRAPH *graph)
         if (block->field_9c) {
             tagBV *bv = block->field_9c;
             int p = (signed char)bv->pool;
-            bv->next = tls_5c8[p];
-            tls_5c8[p] = bv;
+            bv->next = tlsContext.freeVectors[p];
+            tlsContext.freeVectors[p] = bv;
             block->field_9c = nullptr;
         }
         if (block->field_a0) {
             tagBV *bv = block->field_a0;
             int p = (signed char)bv->pool;
-            bv->next = tls_5c8[p];
-            tls_5c8[p] = bv;
+            bv->next = tlsContext.freeVectors[p];
+            tlsContext.freeVectors[p] = bv;
             block->field_a0 = nullptr;
         }
     }

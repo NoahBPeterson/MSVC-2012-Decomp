@@ -1,4 +1,5 @@
 // An SSA peephole of ssapeeps.obj: a move followed by an addition becomes a lea.
+#include "context.h"
 struct tagSYM;
 enum TyBaseType { TYPE_NONE };
 enum TyFEAlign { ALIGN_NONE };
@@ -67,10 +68,6 @@ struct SsaDefUses {
     SsaUse *list;                                       // 0x08
 };
 
-extern __declspec(thread) int tls_1073c;
-extern __declspec(thread) tagSYM *tls_113f4;            // the machine registers
-extern __declspec(thread) SsaDefUses *tls_114cc;        // by number of the definition
-extern __declspec(thread) int tls_115ac;
 extern const unsigned long RegAttrib[];
 
 unsigned long __fastcall MapOpcode(unsigned long op);
@@ -102,7 +99,7 @@ static __forceinline int IsIndirect(Tuple *t)
     return mask;
 }
 // Where the table of uses is. Going through the address of the variable makes every count load the table again.
-static __forceinline SsaDefUses **UsesTable() { return &tls_114cc; }
+static __forceinline SsaDefUses **UsesTable() { return &tlsContext.uses; }
 static __forceinline unsigned UseCount(unsigned n) { SsaDefUses **table = UsesTable(); __assume(table != 0); return (*table)[n].count; }
 static __forceinline bool IsRealReg(Tuple *t) { return KindOf(t) == 1 && t->reg && t->reg->kind == 1; }
 // A register the attributes mark as not to be touched.
@@ -128,19 +125,19 @@ static __forceinline tagSYM *PartOf(Tuple *t, const TupleType &type)
 {
     unsigned number = t->reg->field_c->number;
     int bits = (type.bits & 0xfff) * 8;
-    return RegGetSubReg(&tls_113f4[number], bits, 0);
+    return RegGetSubReg(&tlsContext.registers[number], bits, 0);
 }
 
 // Turn a mov/add or lea of a value whose 32-bit offset is known into a lea.
 // @ 0x100e7380 forced 0,1,3,4,5,6,7,8,9,10,11,12,16,18,19,20,21,22,23,24,25,27,28,90,91,2~,13,14,15~,29,30,31,32,33,34,35,36,37,38,50,58,59,60,61,62,69,70,71,72,73,74,75,76,77,78,79,80,84,85,86,87,88,89,39,40,41,42,43,44,45,46,47,48,49~,66,68,81,83,51,52,53,54,55,56,57,65,82,67,64,26/17,63; reg _other$1 edx; reg s1995 ecx; reg _offset$1#2 eax
 int __fastcall PpSsaMovAddToLea(Tuple *t, Tuple **out)
 {
-    if (tls_1073c == 1)
+    if (tlsContext.profileMode == 1)
         return 0;
     if (t->opcode == 0x29e && !IsIntConst(NextOf(t->src)))
         return 0;
 
-    Tuple *flags = Tuple::FindDstRegInterf(t, &tls_113f4[353]);
+    Tuple *flags = Tuple::FindDstRegInterf(t, &tlsContext.registers[353]);
     if (UseCount(DefNumber(flags)) != 0)
         return 0;
 
@@ -174,7 +171,7 @@ int __fastcall PpSsaMovAddToLea(Tuple *t, Tuple **out)
     if (UseCount(DefNumber(move->dst)) > 1)
         return 0;
 
-    if (tls_115ac && HasNext(t->src) && IsRealReg(NextOf(t->src))) {
+    if (tlsContext.tls_115ac && HasNext(t->src) && IsRealReg(NextOf(t->src))) {
         unsigned a = RegOf(from)->number;
         unsigned b = RegOf(NextOf(t->src))->number;
         if (a != b && (a == 0x1e || a == 6 || a == 0x16 || a == 0xe) && (b == 0x16 || b == 0x1e || b == 6 || b == 0xe))

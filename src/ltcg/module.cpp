@@ -1,11 +1,10 @@
 // build: /Ob1
+#include "context.h"
 struct tagMOD {
     char field_0[0x394];
     unsigned flags;
 };
-extern __declspec(thread) tagMOD *tls_850;
 struct DiffSizeNode;
-
 
 extern int g_103e7760;
 enum tagMEMPOOL { POOL_DIFFERENT_SIZE = 0x11 };
@@ -47,7 +46,7 @@ void LtcgCleanupPreviousModule()
 // @ 0x101a7570 exact
 void LtcgInitCodegen()
 {
-    tls_850 = 0;
+    tlsContext.module = 0;
     LtcgCleanupPreviousModule();
     g_103e81b8.value = 1;
 }
@@ -57,7 +56,7 @@ void LtcgBuildSegments()
 {
     build_Text_seg();
     build_Symbols_seg();
-    if (tls_850->flags & 0x1000)
+    if (tlsContext.module->flags & 0x1000)
         build_Types_seg();
 }
 

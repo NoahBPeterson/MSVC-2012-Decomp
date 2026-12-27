@@ -102,7 +102,7 @@ class ZeroInitGlobalSpinLock {
 public:
     typedef Holder<ZeroInitGlobalSpinLock *, Lock, Unlock> Guard;
 };
-extern ZeroInitGlobalSpinLock g_runtimeInfoLock;
+ZeroInitGlobalSpinLock g_runtimeInfoLock;
 extern long g_runtimeInfoIsInitialized;
 extern RuntimeInfo g_runtimeInfo;
 extern unsigned long g_103045a4;

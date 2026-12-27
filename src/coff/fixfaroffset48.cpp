@@ -1,4 +1,5 @@
 // Writes the two relocations of a 48-bit far offset, or hands them to the metadata fixups.
+#include "context.h"
 struct tagMOD;
 #pragma pack(push, 1)
 struct tagSYMBOL {
@@ -52,8 +53,6 @@ struct DATABUF {
     void Fixup(unsigned long, tagSYMBOL *, unsigned short);
     void FixFarOffset48(unsigned long, tagSYMBOL *);
 };
-extern __declspec(thread) _IMAGE_RELOCATION *tls_58f8;
-extern __declspec(thread) int tls_123f4;
 tagCOFF_RELOC *CoffGetNextRelocCommon(tagCOFF_RELOC *);
 unsigned short coff_tokenFixupType();
 void HashRelocInsert(tagSYMBOL *, _IMAGE_RELOCATION *);
@@ -67,7 +66,7 @@ static __forceinline void AddReloc(DATABUF *buf, unsigned long offset, tagSYMBOL
     unsigned long address = buf->start + offset;
     tagCOFF_RELOC *chunk = buf->relocs = CoffGetNextRelocCommon(buf->relocs);
     _IMAGE_RELOCATION *record = &chunk->records[chunk->count - 1];
-    tls_58f8 = record;
+    tlsContext.newReloc = record;
     record->address = address;
     record->index = index;
     record->type = type;
@@ -77,7 +76,7 @@ static __forceinline void AddReloc(DATABUF *buf, unsigned long offset, tagSYMBOL
 // @ 0x1011e400 forced 0,2,6,7,8,9,13,14,15,16,17/1,3,4,5,10,11,12; reg t284 esi; reg _offset$2 ecx
 void DATABUF::FixFarOffset48(unsigned long offset, tagSYMBOL *sym)
 {
-    if (tls_123f4) {
+    if (tlsContext.managed) {
         Fixup(offset, sym, 0xb);
         Fixup(offset + 4, sym, 0xa);
         return;

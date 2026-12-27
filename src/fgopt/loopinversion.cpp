@@ -3,6 +3,7 @@
 // The compiler-internal records are known only from the code that reads them, so their member names are inferred;
 // the public function names and their mangled types are exactly those of c2.dll 17.00.61030.
 #include "tuple.h"
+#include "context.h"
 
 struct tagFUNC;
 struct tagFGDAGGRAPH;
@@ -80,17 +81,6 @@ struct LabelTuple {
 // The thread's block. One variable, so that the link keeps the offsets.
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
-struct FgThread {
-    char field_0[0xdcb0];
-    int sourceLine;                                 // 0xdcb0
-    char field_dcb4[0xdcbc - 0xdcb4];
-    int line;                                       // 0xdcbc
-    char field_dcc0[0xdd08 - 0xdcc0];
-    int field_dd08;                                 // 0xdd08
-    char field_dd0c[0x1073c - 0xdd0c];
-    int profileMode;                                // 0x1073c, 2: the function has profile counts
-};
-__declspec(thread) FgThread tls_0;
 
 Tuple *__fastcall FgIsInvBranch(Tuple *a, Tuple *b);
 Tuple *__fastcall FgDagFindStartTuple(Tuple *t, Tuple *limit);
@@ -165,7 +155,7 @@ static __forceinline unsigned short LineOf(Tuple *t)
 // @ 0x100b48c0 forced 0,1,61,62/2,3,4,5,6,7,8,9,10,11,12,13,14,17,15,16,18,19,20,21,22~,24,25,23,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60; prio n2 first; reg n2 ebx; reg p edx; reg moved edx; reg atom2 ecx; reg limit ecx; reg done eax
 int __fastcall FgTryLoopInversion(tagFUNC *func, Tuple *t, tagFGDAGGRAPH *g1, tagFGDAGGRAPH *g2, int *flag)
 {
-    if (tls_0.profileMode == 1 || tls_0.field_dd08 != 0)
+    if (tlsContext.profileMode == 1 || tlsContext.favorSpeed != 0)
         return 0;
 
     Tuple *label = t->src->sym->field_37;
@@ -270,7 +260,7 @@ int __fastcall FgTryLoopInversion(tagFUNC *func, Tuple *t, tagFGDAGGRAPH *g1, ta
 
     Tuple *tail1 = g1->field_38->prev;
     Tuple *tail2 = g2->field_38->prev;
-    if (tls_0.profileMode == 2) {
+    if (tlsContext.profileMode == 2) {
         PogoFgFixMerge(tail1->next, t, tail2, inv, 0);
         PogoFgFixLoopInversion(inv, t);
     }
@@ -280,16 +270,16 @@ int __fastcall FgTryLoopInversion(tagFUNC *func, Tuple *t, tagFGDAGGRAPH *g1, ta
     }
     Tuple::RemoveRange(tail1->next, t->next);
 
-    tls_0.line = tail2->line;
+    tlsContext.line = tail2->line;
     _ReadWriteBarrier();
     if (tail2->line)
-        tls_0.sourceLine = tail2->line + func->field_48;
+        tlsContext.sourceLine = tail2->line + func->field_48;
     Tuple *newLabel = Tuple::MakeLabel(newlabel());
     Tuple::InsertAfter(tail2, newLabel);
-    tls_0.line = tail1->line;
+    tlsContext.line = tail1->line;
     _ReadWriteBarrier();
     if (tail1->line)
-        tls_0.sourceLine = tail1->line + func->field_48;
+        tlsContext.sourceLine = tail1->line + func->field_48;
     FgMakeGoto(newLabel, tail1->next);
     return 1;
 }

@@ -2,14 +2,8 @@
 // Banerjee test for two trapezoidal subscript expressions.
 #include <limits.h>
 #include <string.h>
+#include "context.h"
 #pragma intrinsic(memset)
-
-// The compiler's thread-local state from the offset where this file's link puts it (docs/codegen.md, "Thread-local state").
-struct ThreadState {
-    char field_0[0xf5d6 - 0xd0];
-    bool overflow;                                  // 0xf5d6: a checked operation overflowed
-};
-extern __declspec(thread) ThreadState tls_d0;
 
 class TupleType {
 public:
@@ -52,7 +46,7 @@ struct tagDDReference;
 
 class DDSafeIntException {
 public:
-    static void Overflow() { tls_d0.overflow = true; }
+    static void Overflow() { tlsContext.overflow = true; }
 };
 
 namespace msl { namespace utilities {
@@ -168,7 +162,7 @@ bool DataDependence::DD_Trapezoidal_Banerjee(unsigned directions, tagDDReference
                                              tagDDReference *sink, Subscript *b, int common, Tuple **const loops)
 {
     Coeff low = 0, high = 0;
-    tls_d0.overflow = false;
+    tlsContext.overflow = false;
     Coeff constantA = 0, constantB = 0;
     Coeff highSource[8], highSink[8], lowSource[8], lowSink[8];
     memset(lowSink, 0, sizeof(lowSink));
@@ -203,7 +197,7 @@ bool DataDependence::DD_Trapezoidal_Banerjee(unsigned directions, tagDDReference
         ++countB;
     }
     int distance = (constantB - constantA).Value();
-    if (tls_d0.overflow)
+    if (tlsContext.overflow)
         return true;
     lowSink[0] = highSink[0] = Coeff(countB);
 

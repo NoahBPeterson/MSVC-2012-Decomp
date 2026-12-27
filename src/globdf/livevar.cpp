@@ -1,6 +1,7 @@
 // build: ltcg /O2
 // Backward liveness scan over each block, followed by region propagation.
 #include "tuple.h"
+#include "context.h"
 
 typedef unsigned __int64 BitWord;
 
@@ -51,27 +52,10 @@ void GdfCalcLiveDead(tagBLOCK *, tagBLOCK *);
 
 char *getmem(unsigned pool, unsigned bytes);
 
-struct VectorState {
-    char pad_0[0x450];
-    tagSBV *first[47];
-    tagSBV *last[47];
-    char pad_5c8[0xdd4c - 0x5c8];
-    tagBV *exitLive;
-    int field_dd50;
-    tagBV *live, *kill, *aliasKill, *aliasLive;
-    char pad_dd64[0xdd74 - 0xdd64];
-    tagBV *mask;
-    char pad_dd78[0xde62 - 0xdd78];
-    unsigned char skipFour, pad_de63[2], enableClass12;
-    char pad_de66[0x123f4 - 0xde66];
-    int checkSpecialOverlap;
-};
-__declspec(thread) VectorState tls_0;
-
 // The original keeps the address of the thread state as a value of its own; the checked pointer gives it.
-static __forceinline VectorState *State()
+static __forceinline CContext *State()
 {
-    VectorState *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -85,20 +69,20 @@ template <int Site>
 static __forceinline tagSBV *AllocateWord(tagBV *bv)
 {
     int pool = bv->pool;
-    tagSBV *node = State()->first[pool];
+    tagSBV *node = State()->firstFreeNode[pool];
     if (node) {
-        State()->first[pool] = node->next;
+        State()->firstFreeNode[pool] = node->next;
     } else {
         node = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
         tagSBV *end = node + 9;
         tagSBV *item = node + 1;
-        VectorState *state = State();
-        state->first[pool] = item;
+        CContext *state = State();
+        state->firstFreeNode[pool] = item;
         while (item < end) {
             item->next = item + 1;
             ++item;
         }
-        state->last[pool] = end;
+        state->lastFreeNode[pool] = end;
         end->next = 0;
     }
     node->next = 0;
@@ -198,17 +182,17 @@ static __forceinline void MarkUse(tagSYM *sym)
     if (GdfShouldIgnoreSymInAliveVarAnalysis(sym))
         return;
     unsigned index = sym->index;
-    SetBit<1>(tls_0.live, index);
-    ClearBit<2>(tls_0.kill, index);
+    SetBit<1>(tlsContext.tls_dd54, index);
+    ClearBit<2>(tlsContext.tls_dd58, index);
     for (tagSYM *s = sym->base; s; s = s->next) {
         if (s == sym || (s->offset < sym->offset + sym->size && sym->offset < s->offset + s->size)) {
             index = s->index;                       // from here on the overlapping symbol's
-            ClearBit<3>(tls_0.aliasKill, index);
-            SetBit<4>(tls_0.aliasLive, index);
+            ClearBit<3>(tlsContext.aliasKill, index);
+            SetBit<4>(tlsContext.aliasLive, index);
         }
-        if (tls_0.checkSpecialOverlap && WvmIsMBSpecialOverlap(s, sym)) {
-            SbvSetBit(tls_0.live, index);
-            SbvClrBit(tls_0.kill, index);
+        if (tlsContext.managed && WvmIsMBSpecialOverlap(s, sym)) {
+            SbvSetBit(tlsContext.tls_dd54, index);
+            SbvClrBit(tlsContext.tls_dd58, index);
         }
     }
 }
@@ -218,12 +202,12 @@ void GdfLiveVariableAnalysis(tagBLOCK *region, tagBLOCK *start)
 {
     tagBLOCK *end = region->next;
     for (tagBLOCK *b = start; b != end; b = b->next) {
-        State()->live = b->live;
-        State()->kill = b->kill;
+        State()->tls_dd54 = b->live;
+        State()->tls_dd58 = b->kill;
         State()->aliasKill = b->aliasKill;
         State()->aliasLive = b->aliasLive;
-        SbvFreeList(State()->live);
-        SbvFreeList(State()->kill);
+        SbvFreeList(State()->tls_dd54);
+        SbvFreeList(State()->tls_dd58);
         SbvFreeList(State()->aliasKill);
         SbvFreeList(State()->aliasLive);
         SbvFreeList(b->liveIn);
@@ -270,7 +254,7 @@ void GdfLiveVariableAnalysis(tagBLOCK *region, tagBLOCK *start)
                 }
             }
         }
-        SbvAnd(State()->aliasKill, State()->mask);
+        SbvAnd(State()->aliasKill, State()->tls_dd74);
     }
     GdfCalcLiveDead(region, start);
 }

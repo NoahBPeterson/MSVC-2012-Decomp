@@ -3,6 +3,7 @@
 // Tuple, block and thread-state layouts are read off the code of that build.
 
 #include <intrin.h>
+#include "context.h"
 
 struct tagBLOCK;
 struct tagFUNC;
@@ -83,13 +84,6 @@ struct tagSYM {
 
 extern const unsigned long RegAttrib[];
 
-// Thread-local state from offset 8 of the thread's block on.
-struct SsaTls {
-    char pad_0[0x114c0];
-    int partialMode;                                   // 0x114c0
-};
-extern __declspec(thread) SsaTls tls_8;
-
 void __fastcall SsaPotentialPRE(Tuple *t1, Tuple *t2);
 
 // The masks of a kind, returned by value: that keeps the original's `and eax, ...` before the jump.
@@ -146,9 +140,9 @@ static __forceinline bool IsCandidate(Tuple *t)
         if (t->kind == 0x14 && op != 0x574 && op != 0x58f && op != 0x583 && op != 0x571 && op != 0x56f && op != 0x573)
             return false;
     }
-    SsaTls *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return !(state->partialMode && t->field_25 == 0x12);
+    return !(state->haveDead && t->field_25 == 0x12);
 }
 
 // @ 0x1008eb30 forced 0,1,2,3,4,6,7,8,9,10,11,18,19,20,21,23,29,30,32,33,37,39,40,41,42,45,46,47,48,54,55,56,57,58,22,27,28~,24,25,26,43,44,34,35,36,12,13,14,15,16,17,5~,38,31/49,50,51,52,53; copyprop L10#25 off; copyprop L9#6 off; prio _t$1 1; reg _t$1 edi; reg _first$1 ebx; reg _prev$1 edx; reg _def$1 ebx; reg _block$1 ecx; reg t583 eax
@@ -233,9 +227,9 @@ static __forceinline bool IsPoppable(Tuple *t)
         if (t->kind == 0x14 && op != 0x574 && op != 0x58f && op != 0x583 && op != 0x571 && op != 0x56f && op != 0x573)
             return false;
     }
-    SsaTls *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    if (!state->partialMode)
+    if (!state->haveDead)
         return true;
     unsigned char kind = t->field_25;
     _ReadWriteBarrier();

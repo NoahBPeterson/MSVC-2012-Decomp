@@ -1,4 +1,5 @@
 // Stack-adjust instruction lowering in lowerw.obj.
+#include "context.h"
 class Tuple;
 
 class TupleType {
@@ -8,8 +9,6 @@ public:
     TupleType(const TupleType &other) : bits(other.bits) {}
 };
 
-struct CContext { char pad[0x12430]; Tuple *value; };
-extern __declspec(thread) CContext tlsContext;
 extern TupleType g_103f99c4;
 
 class Tuple {
@@ -23,7 +22,7 @@ public:
 void __fastcall WvmMakeStackAdjust(int x)
 {
     CContext *state = &tlsContext;
-    Tuple *tail = state->value;
+    Tuple *tail = state->insertPlace;
     Tuple::MakeInstr(0x6c1, *(TupleType *)&g_103f99c4.bits, Tuple::InsertBefore, tail);
     (void)x;
 }

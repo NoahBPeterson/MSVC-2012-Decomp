@@ -2,6 +2,7 @@
 // Copies a parameter that an overrun could change into a local variable that is safe from it.
 #include <stdio.h>
 #include <string.h>
+#include "context.h"
 #pragma intrinsic(strlen)
 
 struct tagSYMTAB;
@@ -90,8 +91,8 @@ struct tagPROBEINFO {
     char field_0[0x49];
     unsigned char flags;
 };
-struct RealSize {
-    RealSize *next;
+struct SYMBOLNODE {
+    SYMBOLNODE *next;
     tagSYMBOL *symbol;
     int size;
 };
@@ -105,21 +106,7 @@ struct BeSymMap {
     BeSymEntry *buckets[0x400];
 };
 // The thread's state, from offset 8 of its block.
-struct ThreadState {
-    char field_8[0x850];
-    BeSymMap beSyms;                                // 0x858
-    char field_1858[0xc448];
-    unsigned pointerType;                           // 0xdca0
-    char field_dca4[0x2a8c];
-    RealSize *realSizes;                            // 0x10730: structs passed by address, with the size of what is pointed to
-    char field_10734[8];
-    int field_1073c;
-    char field_10740[0x14];
-    int field_10754;
-};
-struct ThreadBlock { int field_0[2]; ThreadState state; };
 // Defined here, so that the link puts it at the start of the thread's block.
-__declspec(thread) ThreadBlock tls_0;
 extern TupleType g_103e79a0, g_103e79a4;
 extern const unsigned long SymExtractOpcode[];
 
@@ -136,7 +123,7 @@ tagPROBEINFO *PogoSetCallIntrInfo(Tuple *, unsigned);
 // The bodies of two it calls: the caller relies on the registers they leave alone.
 __declspec(noinline) tagSYM *SSGetBESym(tagSYMBOL *sym)
 {
-    BeSymMap *map = &tls_0.state.beSyms;
+    BeSymMap *map = &(*(BeSymMap *)tlsContext.symbolMap);
     __assume(map != 0);
     BeSymEntry *entry = map->buckets[sym->hash & 0x3ff];
     while (entry && entry->sym != sym)
@@ -159,7 +146,7 @@ __declspec(noinline) int CgiIntrinProducesFlow(unsigned short op)
 
 static __forceinline const TupleType &PointerType()
 {
-    return (const TupleType &)tls_0.state.pointerType;
+    return (const TupleType &)tlsContext.pointerType;
 }
 
 // A second caller, so that the two above keep their parameter.
@@ -214,16 +201,16 @@ static __forceinline const char *NameOf(tagSYMBOL *symbol)
     return *(char *volatile *)&symbol->name;
 }
 
-// @ 0x101c4430 forced conv ?p2type@@YI?AVTupleType@@IKGG@Z dead=3,4; conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0; frame align pad; reg t1070 edx; reg s1357 esi; reg s1358 edx; reg t1120 esi
+// @ 0x101c4430 forced conv ?p2type@@YI?AVTupleType@@IKGG@Z dead=3,4; conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0; frame align pad; reg t1069 edx; reg s1357 esi; reg s1358 edx; reg t1119 esi
 tagSYMBOL *BGIMakeProtectedCopy(tagFUNC *fn, Tuple *, tagSYM *sym, Tuple *leaf, Tuple *where, Tuple **except)
 {
     unsigned char storage = StorageOf(sym->symbol);
     Tuple *source = leaf;
     int size = IsBlock(leaf->type) ? sym->size : SizeOf(leaf->type);
     if (sym->symbol->flags & 8) {
-        ThreadState *state = &tls_0.state;
+        CContext *state = &tlsContext;
         __assume(state != 0);
-        RealSize *real = state->realSizes;
+        SYMBOLNODE *real = state->addressed;
         while (real && real->symbol != sym->symbol)
             real = real->next;
         if (real) {
@@ -255,9 +242,9 @@ tagSYMBOL *BGIMakeProtectedCopy(tagFUNC *fn, Tuple *, tagSYM *sym, Tuple *leaf, 
             Tuple *call = AddressOf(sym, where);
             Tuple *to = AddressOf(whole, where);
             if (source != leaf)
-                Tuple::MakeTmpUnary(0x50d, (const TupleType &)tls_0.state.pointerType, Tuple::Copy(leaf, POOL_0), Tuple::InsertBefore, where);
+                Tuple::MakeTmpUnary(0x50d, (const TupleType &)tlsContext.pointerType, Tuple::Copy(leaf, POOL_0), Tuple::InsertBefore, where);
             else
-                call = Tuple::MakeIntrinsic(0, (const TupleType &)tls_0.state.pointerType, 0, to, call, count, 0, 0xac, Tuple::InsertBefore, where);
+                call = Tuple::MakeIntrinsic(0, (const TupleType &)tlsContext.pointerType, 0, to, call, count, 0, 0xac, Tuple::InsertBefore, where);
             if (source != leaf) {
                 unsigned toAlign = LoGetCorrectOprAlignment(dst, 8, 8);
                 unsigned fromAlign = LoGetCorrectOprAlignment(source, 8, 8);
@@ -266,8 +253,8 @@ tagSYMBOL *BGIMakeProtectedCopy(tagFUNC *fn, Tuple *, tagSYM *sym, Tuple *leaf, 
                 Tuple::AppendSrc(call, a->dst);
                 Tuple::AppendSrc(call, b->dst);
             }
-            if (tls_0.state.field_1073c && (PogoMdIntrinIsCall(0xac) || CgiIntrinProducesFlow(0xac))) {
-                tls_0.state.field_10754 = 1;
+            if (tlsContext.profileMode && (PogoMdIntrinIsCall(0xac) || CgiIntrinProducesFlow(0xac))) {
+                tlsContext.graphChanges = 1;
                 PogoSetCallIntrInfo(call, 0)->flags |= 0x20;
             }
         } else {
@@ -284,16 +271,16 @@ tagSYMBOL *BGIMakeProtectedCopy(tagFUNC *fn, Tuple *, tagSYM *sym, Tuple *leaf, 
         ChangeSymbolAlignment(safe->symbol, (unsigned)(1ui64 << (unsigned char)(leaf->sym->align - 1)));
     }
 
-    ThreadBlock *types = &tls_0;
+    CContext *types = &tlsContext;
     __assume(types != 0);
-    if (!TupleType::EquivType((const TupleType &)types->state.pointerType, leaf->type)) {
+    if (!TupleType::EquivType((const TupleType &)(*(CContext *)types->pools).pointerType, leaf->type)) {
         Tuple *marker = Tuple::MakeExcept(0x577, leaf->type);
         marker->exceptFlags |= 2;
         Tuple::AppendDst(marker, leaf);
         Tuple::InsertBefore(where, marker);
     } else {
         if (!*except) {
-            Tuple *marker = Tuple::MakeExcept(0x577, (const TupleType &)tls_0.state.pointerType);
+            Tuple *marker = Tuple::MakeExcept(0x577, (const TupleType &)tlsContext.pointerType);
             marker->exceptFlags |= 2;
             *except = marker;
         }

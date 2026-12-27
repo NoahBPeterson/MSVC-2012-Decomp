@@ -1,4 +1,5 @@
 // Growing the stack by an amount that may need its pages touched (mdmisc.obj).
+#include "context.h"
 class TupleType {
 public:
     unsigned bits;
@@ -12,13 +13,6 @@ struct tagSYMBOL;
 struct tagSYM {
     unsigned char field_0[0x64];
 };
-struct ThreadState {
-    unsigned char field_0[0x10734];
-    int probe;                      // 0x10734
-    unsigned char field_10738[0x113ec - 0x10738];
-    tagSYM *registers;              // 0x113ec (0x113f4 of the thread's block)
-};
-extern __declspec(thread) ThreadState tls_8;
 
 class Tuple {
 public:
@@ -62,7 +56,7 @@ enum { REG_AX = 1, REG_SP = 5, REG_R10 = 0xb, REG_R11 = 0xc, REG_FLAGS = 0x161 }
 Tuple *MdmGenChkstk(Tuple *size, Tuple *where)
 {
     Tuple *amount = LoMakeTmpVarReg(g_103fa808);
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     amount->reg = &state->registers[REG_AX];
     Tuple *last = Tuple::MakeUnary(0x13b, g_103fa808, amount, size, Tuple::InsertBefore, where);

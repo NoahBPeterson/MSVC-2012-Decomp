@@ -2,16 +2,9 @@
 // BGIMarkUnsafeSymbols (bgi.obj): the locals and parameters whose address an instruction takes are unsafe. The whole-program
 // link knows that Contains leaves its two arguments alone; its body is below.
 #include "bgi_b206.h"
+#include "context.h"
 
 struct tagMOD { char field_0[0x398]; unsigned flags; };
-struct ThreadState {                // starts at 0x20 of the thread's block
-    char field_20[0x850 - 0x20];
-    tagMOD *module;                 // 0x850
-    char field_854[0xb95c - 0x854];
-    _tag_NSYMLIST unsafeLocals;     // 0xb95c
-    _tag_NSYMLIST unsafeParams;     // 0xb96c
-};
-extern __declspec(thread) ThreadState tls_20;
 CHECKED_READ(module)
 
 void InsertSymbol(_tag_NSYMLIST *, tagSYMBOL *);
@@ -25,7 +18,7 @@ __declspec(noinline) int Contains(_tag_NSYMLIST *list, tagSYMBOL *sym)
     return 0;
 }
 
-static __forceinline unsigned Level() { return Read_module(&tls_20)->flags & 0x78000000; }
+static __forceinline unsigned Level() { return Read_module(&tlsContext)->flags & 0x78000000; }
 
 static __forceinline tagSYM *LeafSym(Tuple *leaf)
 {
@@ -52,11 +45,11 @@ void BGIMarkUnsafeSymbols(tagFUNC *, Tuple *, Tuple *t)
                 owner->field_a |= 8;
                 owner->field_3c = 1;
                 if (owner->kind == 4) {
-                    if (!Contains(&tls_20.unsafeLocals, symbol))
-                        InsertSymbol(&tls_20.unsafeLocals, symbol);
+                    if (!Contains(&(*(_tag_NSYMLIST *)tlsContext.unsafeLocals), symbol))
+                        InsertSymbol(&(*(_tag_NSYMLIST *)tlsContext.unsafeLocals), symbol);
                 } else if (owner->kind == 5) {
-                    if (!Contains(&tls_20.unsafeParams, symbol))
-                        InsertSymbol(&tls_20.unsafeParams, symbol);
+                    if (!Contains(&(*(_tag_NSYMLIST *)tlsContext.tls_b96c), symbol))
+                        InsertSymbol(&(*(_tag_NSYMLIST *)tlsContext.tls_b96c), symbol);
                 }
             }
         }

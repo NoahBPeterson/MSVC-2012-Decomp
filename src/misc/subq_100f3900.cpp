@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // MscGlobalCtorOpt (misc.obj): the function that runs a file's dynamic initializers. A store of a constant into a global
 // becomes part of the global's static data; when no instruction is left, the function is not needed any more.
+#include "context.h"
 struct tagMOD;
 struct tagSYM;
 struct tagSYMBOL;
@@ -153,21 +154,6 @@ struct tagSYMLIST {
     tagSYMBOL *sym;
 };
 
-struct ThreadState {
-    char field_0[0x3b0];
-    tagSYMLIST *freeSymLists;           // 0x3b0
-    char field_3b4[0x848 - 0x3b4];
-    tagMOD *module;                     // 0x848
-    char field_84c[0xf5e8 - 0x84c];
-    Tuple *firstCall;                   // 0xf5e8
-    tagSYM *callSym;                    // 0xf5ec
-    char field_f5f0[0x123ec - 0xf5f0];
-    int field_123ec;                    // 0x123ec
-};
-// The thread's block, defined here so that this file's own link gives the state its real place, 8 bytes in.
-struct ThreadBlock { char field_0[8]; ThreadState state; };
-__declspec(thread) ThreadBlock tls_0;
-
 template<class T, class V> class AccessControlled {
     public: T value;
 public:
@@ -214,13 +200,13 @@ static __forceinline unsigned short IntrinNum(Tuple *t) { unsigned short number 
 static __forceinline Tuple *&Next(Tuple *t) { Tuple *&next = t->next; __assume(&next != 0); return next; }
 static __forceinline Tuple *&FirstCall()
 {
-    Tuple *&call = tls_0.state.firstCall;
+    Tuple *&call = tlsContext.initializerCall;
     __assume(&call != 0);
     return call;
 }
 static __forceinline tagSYM *&CallSym()
 {
-    tagSYM *&sym = tls_0.state.callSym;
+    tagSYM *&sym = ((tagSYM *&)tlsContext.tls_f5f4);
     __assume(&sym != 0);
     return sym;
 }
@@ -253,12 +239,12 @@ static __forceinline void Push(tagSYMLIST *entry, tagSYMBOL *sym, tagSYMLIST *&h
         link = &(*link)->next; \
     }
 
-// @ 0x100f3900 forced 0,1,2,8,9,4,5,6,10,11,12,13,14,7,3,15,16,20,22,28,29,30,59,33,44,34,35,49,45,51,54,56,57,62,65,66,67,68,69,88,89,90,91,150,151,152,153,154,156,157,158,24,25,26,27,41,42,31,32,58~,43~,48~,92,94,96,99,100,101,102,103,105,76,77,78,80,81,82,83,84,85,86,87,74,75,52,23,55,106,107,108,109,114,115,116,117,125,126,127,129,149,63,64,73,110,113,97,98,104,128,118,119,124,130,134,135,136,137,140,142,143,148,21,36,37,38,53,120,111,112,131,132,133,70/39,40,46,47,60,61,50,79,71,72,121,122,123,138,139,141,144,145,146,147,93,95,155,17,18,19; frame align on; conv ?MscDoInitIl@@YIPAPAUinitil@@PAPAU1@PAUtagSYM@@PAVTuple@@HH@Z dead=1; speed off; counts entry=1000 fill; reg t1578 edx; reg t1575 edi; reg t1503 ecx; reg _sym$1#7 edx; reg t1485 ecx; prio _global$1 78; prio _record$1#2 84; prio _t$1 97; prio _unneeded$1 119; corder @7 < @5 < @6; corder @17 < @30 < @16
+// @ 0x100f3900 forced 0,1,2,8,9,4,5,6,10,11,12,13,14,7,3,15,16,20,22,28,29,30,59,33,44,34,35,49,45,51,54,56,57,62,65,66,67,68,69,88,89,90,91,150,151,152,153,154,156,157,158,24,25,26,27,41,42,31,32,58~,43~,48~,92,94,96,99,100,101,102,103,105,76,77,78,80,81,82,83,84,85,86,87,74,75,52,23,55,106,107,108,109,114,115,116,117,125,126,127,129,149,63,64,73,110,113,97,98,104,128,118,119,124,130,134,135,136,137,140,142,143,148,21,36,37,38,53,120,111,112,131,132,133,70/39,40,46,47,60,61,50,79,71,72,121,122,123,138,139,141,144,145,146,147,93,95,155,17,18,19; frame align on; conv ?MscDoInitIl@@YIPAPAUinitil@@PAPAU1@PAUtagSYM@@PAVTuple@@HH@Z dead=1; speed off; counts entry=1000 fill; reg t1546 edx; reg t1543 edi; reg t1471 ecx; reg _sym$1#7 edx; reg t1453 ecx; prio _global$1 78; prio _record$1#2 84; prio _t$1 97; prio _unneeded$1 119; corder @7 < @5 < @6; corder @17 < @30 < @16
 int MscGlobalCtorOpt(tagFUNC *func)
 {
     tagSYMBOL *entry = func->entry;
     int left = 0;
-    tagSYMLIST *seen = MscListNew<tagSYMLIST>(5, &tls_0.state.freeSymLists);
+    tagSYMLIST *seen = MscListNew<tagSYMLIST>(5, &tlsContext.freeSymLists);
     Push(seen, entry, g_103e8164.value);
     int unneeded = 0;                   // behind the push: decides its register
 
@@ -300,7 +286,7 @@ int MscGlobalCtorOpt(tagFUNC *func)
             count = 1;
             if (dst->kind != KIND_SYM)
                 continue;
-            if (tls_0.state.field_123ec && value->kind == KIND_FUNC)
+            if (tlsContext.managed && value->kind == KIND_FUNC)
                 continue;
             from = t->prev;
         }
@@ -359,9 +345,9 @@ int MscGlobalCtorOpt(tagFUNC *func)
                     initil **link = &init->next;
                     global->flags |= 0x80;
                     MscDoInitIl(link, 0, value, size, count);
-                    tls_0.state.module = global->module;
+                    tlsContext.module = global->module;
                     put_init(init, global);
-                    tls_0.state.module = entry->module;
+                    tlsContext.module = entry->module;
                     if (!(global->flags & 0x200) || global->data->field_52_7) {
                         if ((global->flags & 0x20) && Ltcg)
                             SsrFree((tagSYMBOL *)global->data);

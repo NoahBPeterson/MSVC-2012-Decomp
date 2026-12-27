@@ -2,6 +2,7 @@
 // Makes the function that takes over a range of another one's instructions.
 #include "pool.h"
 #include <list>
+#include "context.h"
 
 class Tuple;
 struct tagSYMBOL;
@@ -79,17 +80,6 @@ struct tagBLKNEST {
     unsigned char isVolatile;           // +0x24
 };
 
-struct ThreadState {
-    char field_0[0xdcbc];
-    int line;                           // +0xdcbc
-    char field_dcc0[0x11578 - 0xdcc0];
-    int regionPragma;                   // +0x11578
-    int field_1157c;
-    char field_11580[0x123f4 - 0x11580];
-    int managed;                        // +0x123f4
-};
-extern __declspec(thread) ThreadState tls_130;
-
 tagBV *BvAllocPbv(tagMEMPOOL);
 void FgBuildNullFlowGraph(tagFUNC *, Tuple *, Tuple *, int);
 void Vectorize_PAR_OutlineBeforeSplitSym(tagFUNC *, tagSYM **, tagSYM **, SymPtrList &);
@@ -115,15 +105,17 @@ __declspec(noinline) void Tuple::MoveRangeBefore(Tuple *where, Tuple *first, Tup
     first->prev->next = first;
 }
 
+// The thread's block from its start: tlsContext stands 8 bytes in. A pointer to tlsContext itself costs an `add ebx, 8`.
+struct ThreadVariables { int field_0[2]; CContext context; };
+
 // @ 0x101dec60 forced inline ??0?$list@PAUtagSYM@@V?$UTCPoolAllocator@$0CB@PAUtagSYM@@@@@std@@QAE@XZ#1/??0?$_List_buy@PAUtagSYM@@V?$UTCPoolAllocator@$0CB@PAUtagSYM@@@@@std@@QAE@ABV?$UTCPoolAllocator@$0CB@PAUtagSYM@@@@@Z#1/??0?$_List_alloc@$0A@U?$_List_base_types@PAUtagSYM@@V?$UTCPoolAllocator@$0CB@PAUtagSYM@@@@@std@@@std@@QAE@ABV?$UTCPoolAllocator@$0CB@PAUtagSYM@@@@@Z#1 no; conv ??0?$_List_alloc@$0A@U?$_List_base_types@PAUtagSYM@@V?$UTCPoolAllocator@$0CB@PAUtagSYM@@@@@std@@@std@@QAE@ABV?$UTCPoolAllocator@$0CB@PAUtagSYM@@@@@Z dead=1; conv ?OtlSplitSymbolTable@@YIPAUtagBESYMTAB@@PAUtagFUNC@@0PAUtagBLKNEST@@PAVTuple@@HPAUtagBV@@@Z dead=4; frame align on
 tagFUNC *OtlMakeOutlineFunction(tagFUNC *from, tagSYMBOL *symbol, tagBLKNEST *nest, Tuple *where, int flag, int parallel)
 {
     tagFUNC *func = (tagFUNC *)getmem(0, sizeof(tagFUNC));
     func->symbol = symbol;
     func->symbols = (tagSYMTAB *)getmem(0, 0x1000);
-    // This file's own link puts tls_130 at 0x130 of the thread's block; the state itself starts at 0.
-    ThreadState *state = (ThreadState *)((char *)&tls_130 - 0x130);
-    state->field_1157c = 0;
+    ThreadVariables *state = (ThreadVariables *)((char *)&tlsContext - 8);
+    state->context.argumentCasts = 0;
     func->field_48 = from->field_48;
     func->field_24 = from->field_24;
     func->e4_5 = from->e4_5;
@@ -148,13 +140,13 @@ tagFUNC *OtlMakeOutlineFunction(tagFUNC *from, tagSYMBOL *symbol, tagBLKNEST *ne
         first = nest->first;
         last = nest->last;
         Tuple::MoveRangeBefore(tail, first, last);
-        state->line = first->line;
+        state->context.line = first->line;
         Tuple::InsertAfter(head, Tuple::MakeEntry(func));
-        state->line = last->line;
+        state->context.line = last->line;
         Tuple::InsertBefore(tail, Tuple::MakeExit(func));
-        if (state->regionPragma != -1) {
+        if (state->context.tls_11578 != -1) {
             Tuple *pragma = Tuple::MakePragma(0x59a);
-            pragma->field_28 = state->regionPragma;
+            pragma->field_28 = state->context.tls_11578;
             Tuple::InsertAfter(head, pragma);
         }
         FgBuildNullFlowGraph(func, head, tail, 0);
@@ -178,7 +170,7 @@ tagFUNC *OtlMakeOutlineFunction(tagFUNC *from, tagSYMBOL *symbol, tagBLKNEST *ne
             Vectorize_PAR_OutlineAfterSplitSym(from, func, lower, upper, syms, moved);
         if (nest->isVolatile)
             OtlMakeVolatile(first, last);
-        if (state->managed) {
+        if (state->context.managed) {
             OtlInsertProperArgumentCasts(func);
             OtlCreateMetadataForOutlinee(from, func);
         }

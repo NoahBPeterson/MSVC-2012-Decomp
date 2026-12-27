@@ -1,4 +1,5 @@
 // Link symbols in enumeration order, reusing a common lifetime bit when possible.
+#include "context.h"
 struct tagSYM;
 struct tagBV {
     void *head;
@@ -20,13 +21,6 @@ struct tagSYM {
     SymInfo *info;
 };
 
-// The compiler's per-thread state; it starts 8 bytes into the thread's block.
-struct ThreadState {
-    char pad_0[0xdf94];
-    tagSYM **symbols;                           // +0xdf94, by symbol number
-};
-extern __declspec(thread) ThreadState tls_8;
-
 unsigned long __fastcall SbvNext(tagBV *bv);
 unsigned long __fastcall SbvFirstBitCommon(tagBV *a, tagBV *b);
 void __fastcall SbvSetBit(tagBV *bv, unsigned long bit);
@@ -39,9 +33,9 @@ tagSYM *__fastcall SetUpSyms(tagSYM *sym, tagBV *bv, tagBV *bv2, int *out)
 {
     int cur = *out;
     for (unsigned long i = SbvNext(bv); i != ~0ul; i = SbvNext(0)) {
-        ThreadState *state = &tls_8;
+        CContext *state = &tlsContext;
         __assume(state != 0);                   // keeps the state's address apart from the member's offset
-        tagSYM *s = state->symbols[i];
+        tagSYM *s = state->tls_df9c[i];
         s->previous = sym;
         if (sym)
             sym->info->next = s;

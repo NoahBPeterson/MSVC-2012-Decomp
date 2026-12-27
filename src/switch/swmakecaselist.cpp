@@ -1,4 +1,5 @@
 // Emits the case tuples of a switch from last to first: finds the last of the counted nodes, then walks back, adding profile counts when they are in use.
+#include "context.h"
 class Tuple {
 public:
     char field_0[0x40];
@@ -18,11 +19,6 @@ struct casenode_st {
     __int64 count;
     __int64 total;
 };
-struct ThreadState {
-    char field_0[0x1073c];
-    int profileMode;
-};
-extern __declspec(thread) ThreadState tls_0;
 void PogoAnnotateCase(Tuple *, __int64, __int64, __int64);
 // @ 0x10048120 forced 0,1,2,3,4,5,7,8,9/6; frame align pad; speed on
 void SwMakeCaseList(Tuple *t, casenode_st *node, long count)
@@ -38,7 +34,7 @@ void SwMakeCaseList(Tuple *t, casenode_st *node, long count)
     } while (node && count > 0);
     for (;;) {
         Tuple *made = Tuple::MakeCaseListNext(t, p->label, p->high, p->low, t->cases);
-        if (tls_0.profileMode == 2)
+        if (tlsContext.profileMode == 2)
             PogoAnnotateCase(made, p->count, p->value, p->total);
         if (p == first)
             break;

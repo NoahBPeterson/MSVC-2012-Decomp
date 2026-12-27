@@ -1,3 +1,4 @@
+#include "context.h"
 extern const unsigned long RegAttrib[];
 
 struct tagSYM {
@@ -8,13 +9,11 @@ struct tagSYM {
     char pad3[0x40];
 };
 
-struct UseList {
+struct SsaDefUses {
     int count;                       // +0
     int field_4;
     int field_8;
 };
-extern __declspec(thread) UseList *tls_114cc;
-extern __declspec(thread) tagSYM *tls_113f4;   // the symbols of the registers, by register number
 
 class Tuple {
 public:
@@ -70,11 +69,11 @@ int PpSsaSubToCmp(Tuple *t, Tuple **out)
         return 0;
     if (dst->kind != 1 || !dst->reg || dst->reg->kind != 1)
         return 0;
-    if (tls_114cc[dst->field_14 >> 2].count)
+    if (tlsContext.uses[dst->field_14 >> 2].count)
         return 0;
     if (dst->reg->number == 5)
         return 0;
-    Tuple *carry = Tuple::FindDstRegInterf(t, &tls_113f4[353]);
+    Tuple *carry = Tuple::FindDstRegInterf(t, &tlsContext.registers[353]);
     if (!PpSsaNotUseCarryOverflow(t, carry, 0))
         return 0;
     t->opcode = MapOpcode(0x32);

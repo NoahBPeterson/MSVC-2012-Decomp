@@ -1,6 +1,7 @@
 // build: ltcg /O1 /Ob1
 // Removing the instructions of a deleted block.
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(kind)
 CHECKED_READ(src)
@@ -41,34 +42,23 @@ struct tagBLOCK {
     Tuple *last;                 // 0x20
 };
 struct tagGOPTLIST;
-struct GloboptTls {
-    char pad_0[0xdd85];
-    unsigned char inLoop;        // 0xdd85
-    char pad_1[0xde64 - 0xdd86];
-    unsigned char storeDied;     // 0xde64
-    char pad_2;
-    unsigned char loopStoreDied; // 0xde66
-    char pad_3[0xde74 - 0xde67];
-    tagGOPTLIST *candidates;     // 0xde74
-};
-__declspec(thread) GloboptTls tls_0;
 
 // The callee is given with its body (its own unit is globdf/kill_t097.cpp): the caller keeps the end of the list in edx
 // across the call because the compiler knows that the callee leaves edx alone.
 __declspec(noinline) void GdfNoteDeadStore(Tuple *t)
 {
-    if (tls_0.inLoop)
-        tls_0.loopStoreDied = 1;
-    tls_0.storeDied = 1;
+    if (tlsContext.inLoop)
+        tlsContext.loopStoreDied = 1;
+    tlsContext.storeDied = 1;
 }
 
 tagGOPTLIST *__fastcall GoptListRemove(tagGOPTLIST *list, void *item);
 void __fastcall SymSetSyDef(tagSYM *sym, Tuple *def);
 
 // The state is asked for anew at each use, as an accessor would.
-static __forceinline GloboptTls *State()
+static __forceinline CContext *State()
 {
-    GloboptTls *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -94,8 +84,8 @@ void __fastcall GoptDeleteTuples(tagBLOCK *block, int noteStores)
         Tuple *next = t->next;
         if (noteStores && t->listed)
             GdfNoteDeadStore(t);
-        if (State()->candidates && t->listed)
-            State()->candidates = GoptListRemove(State()->candidates, t);
+        if (State()->tls_de74 && t->listed)
+            State()->tls_de74 = GoptListRemove(State()->tls_de74, t);
         switch (t->kind) {
         case 0x11:
             Tuple::RemoveBranch(t);

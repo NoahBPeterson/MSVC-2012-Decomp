@@ -1,5 +1,6 @@
 // Making tuples: the one that holds a vector constant, and a copy of a tuple's source.
 #include "tuple.h"
+#include "context.h"
 
 // The symbol as this code reads it. The offsets are those of src/include/internal.h, which has no members for the
 // flag bytes; they are the bytes 1 to 3 of field_8.
@@ -37,10 +38,9 @@ Tuple *MscMakeVectorConstTuple(TupleType type, unsigned char *bytes)
     return Tuple::MakeSym(0x4fd, type, sym);
 }
 
-extern __declspec(thread) unsigned char tls_f5d5;     // what sets it is not known
 bool VECT_IsAddressInstruction(Tuple *t);
 
-// 1 for the kinds 0x16 and 0x19; 0 for an operand; and for an instruction, 1 while tls_f5d5 is set and
+// 1 for the kinds 0x16 and 0x19; 0 for an operand; and for an instruction, 1 while ((unsigned char &)tlsContext.tls_f5d5) is set and
 // it is an address instruction.
 // @ 0x1004e6c0 forced 0,1,2,4,3,6,7,5
 bool MscQuestionSkipDuringWalk(Tuple *t)
@@ -49,7 +49,7 @@ bool MscQuestionSkipDuringWalk(Tuple *t)
         return 1;
     if (!(t->flags & TUPLE_IS_INSTR))
         return 0;
-    if (tls_f5d5 && VECT_IsAddressInstruction(t))
+    if (((unsigned char &)tlsContext.tls_f5d5) && VECT_IsAddressInstruction(t))
         return 1;
     return 0;
 }

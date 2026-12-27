@@ -1,5 +1,6 @@
 // Scalar replacement's symbol tests and its hash table.
 #include "globopt.h"
+#include "context.h"
 
 unsigned char LoptIsInductionVariable(Tuple *t);
 
@@ -26,15 +27,13 @@ struct tagHASHENTRY {
     tagHASHENTRY *field_8;
 };
 
-extern __declspec(thread) tagHASHENTRY *tls_de80[32];
-
 // @ 0x101b4160 forced 0,3,4,1,5,2,6,7
 tagHASHENTRY *LoptSearchScalarReplaceHash(tagSYM *sym)
 {
     Tuple *t = (Tuple *)sym->field_c;
     // the hash is the whole dword at 0x20, of which Tuple::line is only the low half
     unsigned hash = *(unsigned *)((char *)t + 0x20) & 0x1f;
-    tagHASHENTRY *e = tls_de80[hash];
+    tagHASHENTRY *e = tlsContext.tls_de80[hash];
     for (;;) {
         if (!e)
             break;

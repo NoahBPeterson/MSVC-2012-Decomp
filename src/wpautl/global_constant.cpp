@@ -1,14 +1,8 @@
 // build: ltcg /Ob1
+#include "context.h"
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe, Ltcg;
-
-// The standalone link places this thread-local block at +0x30.
-struct GlobalState {
-    char field_30[0xdcf4 - 0x30];
-    int enabled;
-};
-extern __declspec(thread) GlobalState tls_30;
 
 #pragma pack(push, 1)
 struct Section {
@@ -44,7 +38,7 @@ int SsrIsInConst(tagSYMBOL *);
 // @ 0x10156220 forced 0,1,2,3,4,11,12,5,6,7,8,9,10
 int WpaSymbolCanBeGlobConst(tagSYMBOL *sym)
 {
-    if (!tls_30.enabled || FWvmSafe.value || sym->kind != 1 || !Ltcg.value ||
+    if (!tlsContext.optimizing || FWvmSafe.value || sym->kind != 1 || !Ltcg.value ||
         (sym->attributes & 0x1e0) == 0x40 || (sym->flags & 0x2000) ||
         !(sym->flags & 0x80) || FeSymIsReadOnly(sym) || SsrIsInConst(sym) ||
         !(sym->flags_36 & 0x20))
