@@ -107,7 +107,7 @@ Tuple *__fastcall DisamFinalValue()
         return 0;
     if (((__int64 &)tlsContext.addressSum[6]) == 0)
         return 0;
-    return Tuple::MakeIntConst(*(TupleType *)&g_103e7fc4, ((__int64 &)tlsContext.addressSum[6]));
+    return Tuple::MakeIntConst(g_103e7fc4, ((__int64 &)tlsContext.addressSum[6]));
 }
 
 // @ 0x101d1dd0 exact
@@ -189,7 +189,6 @@ struct tagSYM {
 };
 
 class ValidateNoWorkerWrite {};
-template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
 extern const unsigned long RegAttrib[];
@@ -390,7 +389,7 @@ Tuple *__fastcall LurInsertPrefetch(Tuple *address, Tuple *where, unsigned pas, 
     offset->line = 0;
     offset->field_2c = where->field_2c;
     LinkDef(offset);
-    Tuple *prefetch = Tuple::MakeIntrinsic(0, *(TupleType *)&g_103e7fc8, 0, base->dst, offset->dst, 0, 0, 0x20b,
+    Tuple *prefetch = Tuple::MakeIntrinsic(0, g_103e7fc8, 0, base->dst, offset->dst, 0, 0, 0x20b,
                                            Tuple::InsertAfter, offset);
     prefetch->line = 0;
     prefetch->src->ud_link = base->dst;

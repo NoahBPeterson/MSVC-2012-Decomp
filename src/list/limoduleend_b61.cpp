@@ -41,10 +41,6 @@ struct ListCallbacks {
 };
 
 class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled {
-public:
-    T value;
-};
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103e7f64;           // non-zero when a listing is being written

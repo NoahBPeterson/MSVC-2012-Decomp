@@ -24,14 +24,12 @@ public:
     char field_38[0x10];
     unsigned short intrinNum;                      // 0x48
 };
-struct IntrinsicInfo {
-    unsigned flags;                                // 0x2c800: field_4 names the type
-    TupleType type;
-    int field_8;
+struct tagINTRINOPCODEMAP {
+    unsigned opcode;
+    unsigned flags;                 // 0x400: the operands change places; 0x2c800: info is a type
+    unsigned info;                  // a TupleType or, for a comparison, its condition
 };
-extern const IntrinsicInfo g_102faf5c[];
-struct IntrinsicType { TupleType type; int field_4[2]; };
-extern const IntrinsicType g_102faf60[];            // the same table from its second field on
+extern tagINTRINOPCODEMAP IntrinOpcodeMap[];
 extern TupleType g_103fa5fc;
 extern TupleType g_103fa5f8;
 extern TupleType g_103fa5f4;
@@ -93,8 +91,8 @@ TupleType CgiMMPickBaseType(Tuple *t, int, Tuple **const)
     bool fromSources;
     {
         TupleType type = result;        // in a block of its own: its stack slot is used again in the loop
-        if (g_102faf5c[t->intrinNum].flags & 0x2c800)
-            return g_102faf60[t->intrinNum].type;
+        if (IntrinOpcodeMap[t->intrinNum].flags & 0x2c800)
+            return (const TupleType &)IntrinOpcodeMap[t->intrinNum].info;
         fromSources = TupleType::EquivType(type, g_103fa5ec);
     }
     if (fromSources) {

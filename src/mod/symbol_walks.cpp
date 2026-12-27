@@ -21,7 +21,7 @@ extern tagL2SYMTAB L2Symtab;
 void ModProcessNotReadyList()
 {
     tagSYMLIST *next;
-    for (tagSYMLIST *p = g_103e81b0; p; p = next) {
+    for (tagSYMLIST *p = g_103e81b0.value; p; p = next) {
         next = p->next;
         tagSYMBOL *sym = p->symbol;
         if (sym->kind == 1)
@@ -31,7 +31,7 @@ void ModProcessNotReadyList()
             sym->referenceFlags &= ~0x20;
         }
     }
-    g_103e81b0 = 0;
+    g_103e81b0.value = 0;
 }
 
 // @ 0x10117330 forced 0,1,2,3,4,5,6,7,8,9,11,12,14,15,13,10
@@ -51,7 +51,7 @@ void ModPatchSegmentName(tagSYMBOL *sym)
 // @ 0x101172c0 forced 0,1,2,6,7,8,3,4,5
 void ModResetSsrList()
 {
-    for (tagSYMLIST *p = g_103e81a8; p; p = p->next) {
+    for (tagSYMLIST *p = g_103e81a8.value; p; p = p->next) {
         tagSYMBOL *sym = p->symbol;
         if (sym) {
             char *name = sym->name;
@@ -62,8 +62,8 @@ void ModResetSsrList()
         }
     }
     ModProcessNotReadyList();
-    g_103e81a8 = 0;
-    g_103e81b4 = tlsContext.module;
+    g_103e81a8.value = 0;
+    g_103e81b4.value = tlsContext.module;
 }
 
 // @ 0x1005e920 exact

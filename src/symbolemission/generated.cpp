@@ -9,9 +9,9 @@ struct tagSYMBOL {
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 struct tagMOD;
-extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> g_103f33b4;                           // SymbolEmission::CompilerGeneratedModule
 class SymbolEmission {
 public:
+    static AccessControlled<tagMOD *, ValidateNoWorkerWrite> CompilerGeneratedModule;       // for the symbols that the compiler makes
     static void MarkAsCompilerGenerated(tagSYMBOL *sym);
 };
 
@@ -19,6 +19,6 @@ public:
 // @ 0x101a9d80 exact
 void SymbolEmission::MarkAsCompilerGenerated(tagSYMBOL *sym)
 {
-    sym->module = ((void *)g_103f33b4.value);
+    sym->module = ((void *)CompilerGeneratedModule.value);
     sym->flags_3b |= 0x2000;
 }

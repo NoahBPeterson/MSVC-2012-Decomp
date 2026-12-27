@@ -20,14 +20,14 @@ void InsertWriteCheck(tagFUNC *fn, Tuple *t, Tuple *address, Tuple *size)
         Tuple *label = Tuple::MakeLabel(newlabel());
         Tuple::InsertBefore(at, label);
         if (BGIOptTable.value) {
-            Tuple *cmp = Tuple::MakeTmpCompare(0x53d, g_103e79a4, Tuple::MakeIntConst(g_103e79a4, 0), Tuple::MakeUserVar(g_103e797c), Tuple::InsertBefore, label);
+            Tuple *cmp = Tuple::MakeTmpCompare(0x53d, g_103e79a4, Tuple::MakeIntConst(g_103e79a4, 0), Tuple::MakeUserVar(g_103e797c.value), Tuple::InsertBefore, label);
             HandlePogo(Tuple::MakeBranch(0x546, 1, label, cmp->dst, cmp, Tuple::InsertBefore, label));
         }
         Tuple *fail = WriteCheckFailInstruction(address, (unsigned)bytes, label);
         if (bytes <= 8) {
             Tuple *index = Tuple::MakeTmpBinary(0x537, g_103e79a4, address, Tuple::MakeIntConst(g_103e79ac, 9), Tuple::InsertBefore, fail);
             BreakVolatile(index);
-            Tuple *cell = Tuple::MakeIndir(0x4ff, g_103e79ac, 0, 0, Tuple::MakeUserVar(g_103e797c), index->dst, 1, 0xff);
+            Tuple *cell = Tuple::MakeIndir(0x4ff, g_103e79ac, 0, 0, Tuple::MakeUserVar(g_103e797c.value), index->dst, 1, 0xff);
             cell->alignment = 3;
             Tuple *load = Tuple::MakeTmpReg(g_103e79a4);
             load = Tuple::MakeUnary(0x510, g_103e79a4, load, cell, Tuple::InsertAfter, index);
@@ -38,7 +38,7 @@ void InsertWriteCheck(tagFUNC *fn, Tuple *t, Tuple *address, Tuple *size)
         } else {
             Tuple *index = Tuple::MakeTmpBinary(0x537, g_103e79a4, address, Tuple::MakeIntConst(g_103e79ac, 6), Tuple::InsertBefore, fail);
             BreakVolatile(index);
-            Tuple *cell = Tuple::MakeIndir(0x4ff, g_103e79a4, 0, 0, Tuple::MakeUserVar(g_103e797c), index->dst, 1, 0xff);
+            Tuple *cell = Tuple::MakeIndir(0x4ff, g_103e79a4, 0, 0, Tuple::MakeUserVar(g_103e797c.value), index->dst, 1, 0xff);
             Tuple *load = Tuple::MakeTmpUnary(0x510, g_103e79a4, cell, Tuple::InsertBefore, fail);
             Tuple *bit = Tuple::MakeTmpBinary(0x537, g_103e79a4, address, Tuple::MakeIntConst(g_103e79ac, 3), Tuple::InsertBefore, fail);
             BreakVolatile(bit);

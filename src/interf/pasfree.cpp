@@ -28,12 +28,18 @@ struct tagSYMBOL {
     char pad_0[0x28];
     unsigned char hash;
 };
-struct InitValueRec {
+struct tagITFINITVALREC {
     tagSYMBOL *sym;
     tagBV *bv;
-    InitValueRec *next;
+    tagITFINITVALREC *next;
 };
-extern InitValueRec *g_103e7aa0[];               // by the symbol's hash byte
+class rwlock;
+extern rwlock *global_symtab_lock;
+template <class T, rwlock *&Lock> class LockedAccess {
+public:
+    T value;
+};
+extern LockedAccess<tagITFINITVALREC *, global_symtab_lock> g_103e7aa0[256];               // by the symbol's hash byte
 
 void SbvFree(tagBV *bv);
 tagPAS *AddToPas(tagPAS *pas, tagSYM *sym, int flag);
@@ -80,8 +86,8 @@ int ItfSymIsInScopes(tagUSERSCOPELIST *list, tagSYM *sym)
 // @ 0x1012d380 exact
 tagBV *ItfFindInitValueRec(tagSYMBOL *sym)
 {
-    InitValueRec *r;
-    for (r = g_103e7aa0[sym->hash]; r; r = r->next)
+    tagITFINITVALREC *r;
+    for (r = g_103e7aa0[sym->hash].value; r; r = r->next)
         if (r->sym == sym)
             break;
     if (!r)

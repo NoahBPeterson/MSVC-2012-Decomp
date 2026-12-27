@@ -7,7 +7,7 @@ void CgiTransferDestinationPAS(Tuple *to, Tuple *from)
 {
     CContext *state = &tlsContext;
     __assume(state != 0);
-    if (state->optimizing && !FWvmSafe) {
+    if (state->optimizing && !FWvmSafe.value) {
         for (Tuple *t = from->dst; t != 0; t = t->next) {
             if (t->kind == 0xb)
                 Tuple::AppendDst(to, Tuple::Copy(t, (tagMEMPOOL)0));
@@ -20,7 +20,7 @@ void CgiTransferSourcePAS(Tuple *to, Tuple *from)
 {
     CContext *state = &tlsContext;
     __assume(state != 0);
-    if (state->optimizing && !FWvmSafe) {
+    if (state->optimizing && !FWvmSafe.value) {
         for (Tuple *t = from->src; t != 0; t = t->next) {
             if (t->kind == 0xb)
                 Tuple::AppendSrc(to, Tuple::Copy(t, (tagMEMPOOL)0));

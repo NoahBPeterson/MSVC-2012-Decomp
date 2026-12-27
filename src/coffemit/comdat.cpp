@@ -1,7 +1,6 @@
 // Creating a COMDAT virtual section (coffemit.obj).
 #include "coffemit.h"
 
-template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<void *(__fastcall *)(unsigned), ValidateNoWorkerWrite> g_103e6fb4;
 
@@ -15,7 +14,7 @@ long __fastcall CoffCreateComdatSection(char* name, unsigned long a, unsigned ch
     s->byte_16 = (unsigned char)b;
     s->field_18 = c;
     s->name = name;
-    unsigned r = g_103e6fdc->Append(s);
+    unsigned r = g_103e6fdc.value->Append(s);
     s->index = r;
     return (long)r;
 }

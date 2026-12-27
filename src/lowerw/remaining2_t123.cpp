@@ -34,7 +34,6 @@ extern "C" void __fastcall WvmMakeIntConst(int, void *, void *, void *);
 extern "C" int __fastcall WvmMapCondcodeToOpcode(Tuple *, unsigned short);
 extern "C" int __fastcall MapOpcode(int);
 
-extern "C" void *g_103fa0c8, *g_103f9f08, *g_103f9f48, *g_103f9f88, *g_103f9fc8;
 extern "C" int g_103fa10c;
 extern "C" unsigned char g_102e7688[];
 extern "C" void *g_103f99c4, *g_103fa120, *g_103fa124, *g_103fa128;

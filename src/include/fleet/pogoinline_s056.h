@@ -3,6 +3,7 @@
 // Structures reconstructed from field offsets; packed so offsets are exact.
 #pragma once
 #include "fleet/tuple_s056.h"
+#include "access.h"
 
 #pragma pack(push, 1)
 
@@ -184,16 +185,8 @@ void PogoPrepAddDataSet(tagPOGODATASET *ds);
 void PogoInlineMarkPtInlSuccs(tagBLOCK *b);
 void PogoInlineUndoPartialInlineDS(tagCALLGRAPHNODE *node, tagPOGODATASET *ds);
 
-// AccessControlled global wrappers: the compiler emits reads/writes of the
-// wrapped value without a function call, so define the value as the sole member.
-struct ValidateNoWorkerWrite {};
-template <class T, class V> struct AccessControlled {
-    T value;
-    operator T() const { return value; }
-    T operator=(T v) { value = v; return v; }
-};
 
-extern tagBLOCKLIST *g_103fa220;
+extern AccessControlled<tagBLOCKLIST *, ValidateNoWorkerWrite> g_103fa220;
 extern AccessControlled<int, ValidateNoWorkerWrite> WpaBUPass;
 extern AccessControlled<tagPOGODATASET *, ValidateNoWorkerWrite> PogoDataSetsFreeList;
 

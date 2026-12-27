@@ -1,6 +1,7 @@
 // The metadata interfaces that imeta.obj calls, in the order of their public documentation (IMetaDataImport2,
 // IMetaDataEmit, IMetaDataAssemblyImport). Methods nobody calls here are only place holders.
 #pragma once
+#include "access.h"
 
 struct tagCORSIG;
 struct IMetaDataImport2;
@@ -192,7 +193,7 @@ __declspec(noreturn) void __cdecl fatal(int, ...);
 
 extern "C" void *__cdecl memcpy(void *, const void *, unsigned);
 char *getmem(unsigned pool, unsigned size);
-extern int g_103f9990;                          // generics are not supported here
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103f9990;                          // generics are not supported here
 
 unsigned long CorSigUncompressData(const unsigned char *sig, unsigned long *data);
 unsigned long CorSigUncompressToken(const unsigned char *sig, unsigned *token);

@@ -41,10 +41,13 @@ struct tagMOD {
     char field_2f8[0x9c];
     unsigned flags;             // 0x394
 };
-         // SymbolEmission::g_103e7f6d
+         // SymbolEmission::DeferSymbolEmission
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
-extern AccessControlled<bool, ValidateNoWorkerWrite> g_103e7f6d;
+class SymbolEmission {
+public:
+    static AccessControlled<bool, ValidateNoWorkerWrite> DeferSymbolEmission;
+};
 class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSIAuthor;          // FWvmSIAuthor.value
 void coff_symbol(tagSYMBOL *);
@@ -65,7 +68,7 @@ void coff_initfunc(tagSYMBOL *func, int)
     tlsContext.tls_58e8 = 0;
     tlsContext.section = 0;
     tlsContext.tls_58ec = 0;
-    if (!g_103e7f6d.value)
+    if (!SymbolEmission::DeferSymbolEmission.value)
         coff_symbol(func);
     if (tlsContext.module->flags & 0x1000)
         DbgGetDebugSSectionForSymbol(func, 0);

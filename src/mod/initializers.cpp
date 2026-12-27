@@ -18,10 +18,10 @@ AccessControlled<tagMOD *, ValidateNoWorkerWrite> g_103e81b4;
 AccessControlled<tagSYMLIST *, ValidateNoWorkerWrite> g_103e81ac;
 
 // @ 0x10284860 exact
-AccessControlled<int, ValidateNoWorkerWrite> g_103e81b0;
+AccessControlled<tagSYMLIST *, ValidateNoWorkerWrite> g_103e81b0;
 
 // @ 0x10284870 exact
 AccessControlled<tagSYMLIST *, ValidateNoWorkerWrite> g_103e81a8;
 
 // @ 0x10284880 exact
-AccessControlled<int, ValidateNoWorkerWrite> g_103e81a0;
+AccessControlled<tagSYMLIST *, ValidateNoWorkerWrite> g_103e81a0;

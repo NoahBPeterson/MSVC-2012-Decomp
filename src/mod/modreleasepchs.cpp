@@ -72,20 +72,26 @@ struct tagFILEMAPLIST {
     int field_c[4];
     unsigned flags;
 };
-extern tagPCHFILELIST *g_103049f4;
-extern tagFILEMAPLIST *g_103049e0;
-extern tagFILEMAPLIST *g_103049d8;
+class rwlock;
+extern rwlock *global_symtab_lock;
+template <class T, rwlock *&Lock> class LockedAccess {
+public:
+    T value;
+};
+extern LockedAccess<tagPCHFILELIST *, global_symtab_lock> PchList;
+extern LockedAccess<tagFILEMAPLIST *, global_symtab_lock> FileMapList;
+extern LockedAccess<tagFILEMAPLIST *, global_symtab_lock> FileMapListEnd;
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
-extern AccessControlled<int, ValidateNoWorkerWrite> g_103e78a4;
+extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 void ilmap_close(tagILMAP *);
 int LtcgUnmapAFile(tagFILEMAPLIST *);
 // @ 0x100fb370 forced 0,9,10,22,11,21,12,14,15,17,18,19,20,16,1,2,3,5,6,8,4,7/13
 void ModReleasePchs()
 {
-    tagPCHFILELIST *pch = g_103049f4;
+    tagPCHFILELIST *pch = PchList.value;
     while (pch) {
-        if (!g_103e78a4.value)
+        if (!Ltcg.value)
             ilmap_close(&pch->map);
         tagPCHFILELIST *done = pch;
         pch = pch->next;
@@ -96,9 +102,9 @@ void ModReleasePchs()
             free(done->path);
         free(done);
     }
-    if (g_103e78a4.value) {
+    if (Ltcg.value) {
         tagFILEMAPLIST *last = 0;
-        for (tagFILEMAPLIST *f = g_103049e0; f;) {
+        for (tagFILEMAPLIST *f = FileMapList.value; f;) {
             tagFILEMAPLIST *next = f->next;
             if (f->flags & 0x1000000) {
                 LtcgUnmapAFile(f);
@@ -110,17 +116,17 @@ void ModReleasePchs()
                 if (last)
                     last->next = f;
                 else
-                    g_103049e0 = f;
+                    FileMapList.value = f;
                 last = f;
             }
             f = next;
         }
         if (last)
-            g_103049d8 = last;
+            FileMapListEnd.value = last;
         else {
-            g_103049d8 = 0;
-            g_103049e0 = 0;
+            FileMapListEnd.value = 0;
+            FileMapList.value = 0;
         }
     }
-    g_103049f4 = 0;
+    PchList.value = 0;
 }

@@ -21,7 +21,6 @@ public:
     void Release();
 };
 extern rwlock *SsrMapLock;
-template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103e81b8;
 struct tagSSRMAP {

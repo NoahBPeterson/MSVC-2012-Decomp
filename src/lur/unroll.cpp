@@ -26,7 +26,6 @@ struct IntConstant {
 };
 
 class ValidateNoWorkerWrite;
-template <class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> LurUnrollWhileLoopMaxCnt;
 
 int LurMultipleExits(tagLOOP *);

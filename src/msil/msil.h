@@ -106,11 +106,11 @@ struct TyGlobal { TupleType type; };
 extern TyGlobal g_103fa174;
 extern TyGlobal g_103fa178;
 extern TyGlobal g_103fa180;
-extern TyGlobal g_103fa184;
-extern TyGlobal g_103fa190;
+extern TupleType g_103fa184;
+extern TupleType g_103fa190;
 extern TyGlobal g_103fa194;
 extern TyGlobal g_103fa198;
-extern TyGlobal g_103fa1a4;
+extern TupleType g_103fa1a4;
 extern unsigned g_103fba28;
 extern unsigned short g_10304050;
 

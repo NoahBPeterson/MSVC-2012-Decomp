@@ -88,7 +88,7 @@ struct tagMOD {
 };
 
 // The options, which c2 keeps in the same bit fields.
-extern void *g_103e73cc, *g_103e73d0;
+extern unsigned g_103e73cc, g_103e73d0;
 extern ModuleFlags394 g_103e775c;
 extern ModuleFlags398 g_103e7760;
 extern ModuleFlags388 g_103e7750;
@@ -100,7 +100,7 @@ extern Three g_103e7728;
 void __fastcall ModSetModuleFlags(tagMOD *mod)
 {
     if (g_103e73cc)
-        mod->field_4 = g_103e73cc;
+        mod->field_4 = (void *)g_103e73cc;
     mod->field_394.bit0 = g_103e775c.bit0;
     mod->field_2d4 = g_103e769c;
     mod->field_394.bit1 = g_103e775c.bit1;
@@ -119,7 +119,7 @@ void __fastcall ModSetModuleFlags(tagMOD *mod)
     mod->field_394.bit16 = g_103e775c.bit16;
     mod->field_394.bit17 = g_103e775c.bit17;
     mod->field_394.bit18 = g_103e775c.bit18;
-    mod->field_8 = g_103e73d0;
+    mod->field_8 = (void *)g_103e73d0;
     mod->field_394.bits19 = g_103e775c.bits19;
     mod->field_394.bit22 = g_103e775c.bit22;
     mod->field_38c = g_103e7754;

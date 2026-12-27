@@ -15,13 +15,7 @@ struct callStubInfo {
     std::vector<Tuple *, UTCPoolAllocator<8, Tuple *> > *emittedTuples;     // 0x7c
 };
 
-struct MathIncludeEntry {
-    char *name;         // 0x00
-    char pad_04[0x14];
-};
-
-
-extern MathIncludeEntry g_102e7684[];
+#include "intrinfo.h"
 callStubInfo *__fastcall sub_102342d0();
 unsigned long __fastcall SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos);
 
@@ -54,7 +48,7 @@ void HLSLEmitter::GenMathIncludes()
     while (idx != (unsigned long)-1) {
         text.Append<char *>((char *)"#include\"");
         text.Append<char *>((char *)"__dpc_");
-        text.Append<char *>(g_102e7684[(unsigned short)idx].name);
+        text.Append<char *>((char *)Intrin_attrs[(unsigned short)idx].name);
         text.Append<char *>((char *)".hlsl\"");
         state->emittedTuples->push_back(current);
         text.NewLine();

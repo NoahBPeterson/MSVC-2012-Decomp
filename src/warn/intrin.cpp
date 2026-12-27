@@ -6,7 +6,7 @@ static __forceinline int Base(unsigned long bits) { return (bits >> 12) & 0x1f; 
 int __fastcall WrnIsEmptyClass(tagSYM *sym, TupleType type)
 {
     if (sym->classType == sym
-        && (TupleType::EquivType(type, *(TupleType *)&g_103f9834)
+        && (TupleType::EquivType(type, g_103f9834)
             || ((Base(type.bits) == 6 || Base(type.bits) == 7) && (unsigned short)(type.bits & 0xfff) == 1)))
         return 1;
     return 0;

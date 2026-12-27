@@ -1,6 +1,6 @@
 // build: /O2
 // Fills the run-time part of the table of store opcodes, by type index (WvmMakeIndirLoadStore reads it).
-extern "C" unsigned long g_103f9bc0[];
+extern unsigned long g_103f9bc0[];
 
 // @ 0x10295c00 exact
 void sub_10295c00()

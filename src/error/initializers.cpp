@@ -3,4 +3,4 @@
 #include "startup.h"
 
 // @ 0x10295360 exact
-AccessControlled<int, ValidateNoWorkerWrite> g_103f9890;
+AccessControlled<void *, ValidateNoWorkerWrite> g_103f9890;

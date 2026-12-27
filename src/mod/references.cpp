@@ -5,7 +5,7 @@ int SsrFree(tagSYMBOL *);
 // @ 0x101ab470 exact
 tagSYMLIST *ModGetCurrModSsrList(tagMOD *module)
 {
-    return module == g_103e81b4 ? g_103e81a8 : 0;
+    return module == g_103e81b4.value ? g_103e81a8.value : 0;
 }
 
 // @ 0x100f45b0 forced 0,3,4,1,2
@@ -17,7 +17,7 @@ int ModNewSymHasMoreMetaInfo(tagSYMBOL *oldSym, tagSYMBOL *newSym)
 // @ 0x101b36d0 forced 0,2,3,1
 void ModFreePendingNativeSymsReplacedByManaged()
 {
-    for (tagSYMLIST *p = g_103e81a0; p; p = p->next)
+    for (tagSYMLIST *p = g_103e81a0.value; p; p = p->next)
         SsrFree(p->symbol);
 }
 

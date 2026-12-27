@@ -1,11 +1,12 @@
 // Types and state shared by the pogopdb functions. Offsets are read off the code of 17.00.61030.
 #include "context.h"
+#include "access.h"
 #pragma once
 
 struct PogoDbState;
 struct InlineData;
 extern "C" __declspec(dllimport) void * __stdcall PogoDbReadDataSetEx(void *ds, void *db);
-extern int g_103fa254;
+extern AccessControlled<int *, ValidateNoWorkerWrite> g_103fa254;
 
 struct tagPGDSIMPLEPROBERECORD;
 struct tagPGDSIMPLECOUNTRECORD;
@@ -24,11 +25,11 @@ struct PogoDbState {
 };
 
 // The Pogo database header.
-struct DbHeader {
+struct ProfileSummary {
     char field_0[0x10];
     unsigned int flags;             // +0x10
 };
-extern DbHeader *g_103fa244;
+extern AccessControlled<ProfileSummary *, ValidateNoWorkerWrite> g_103fa244;
 
 struct InlineData {
     unsigned int flags;
@@ -45,12 +46,11 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 
-extern unsigned int *g_103fa24c;
+extern AccessControlled<unsigned *, ValidateNoWorkerWrite> g_103fa24c;
 tagSYMBOL * __fastcall PogoCgMapPogoSymIdToSsr(unsigned long id);
 
 // A global that only validated code may write.
 class ValidateNoWorkerWrite {};
-template <typename T, typename V> class AccessControlled { public: T value; };
 extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> PogoPGDName;
 
 extern "C" __declspec(dllimport) int __stdcall PogoDbGetLastError();

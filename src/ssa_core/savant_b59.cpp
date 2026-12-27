@@ -117,9 +117,9 @@ template tagSYMLIST *__fastcall MscListNew<tagSYMLIST>(int, tagSYMLIST **);
 // Late size optimisation
 
 
-extern TupleType g_103e7370;
-extern TupleType g_103e736c;
-extern TupleType g_103e7368;
+extern const TupleType g_103e7370;
+extern const TupleType g_103e736c;
+extern const TupleType g_103e7368;
 
 int __fastcall SzoInstrHiZero(Tuple *t);
 int __fastcall SzoInstrHiSignExtensionOfLo32(Tuple *t);
@@ -306,9 +306,9 @@ struct tagTUPLIST {
 };
 
 
-extern TupleType g_103e7370;
-extern TupleType g_103e736c;
-extern TupleType g_103e7368;
+extern const TupleType g_103e7370;
+extern const TupleType g_103e736c;
+extern const TupleType g_103e7368;
 
 char *__fastcall getmem(unsigned pool, unsigned size);
 bool __fastcall IsDeadStoreableOperation(Tuple *t);

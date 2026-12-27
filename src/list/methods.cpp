@@ -29,16 +29,13 @@ void Append_use(LISTER_BUFFER *p, char *s) { p->Append(s); }
 void LISTER_BUFFER::Close()
 {
     AutoWriteLock lock(ListingBufferSpillLock, 0, 0);
-    TotalListingBufferByteCount += text.size();
+    TotalListingBufferByteCount.value += text.size();
     field_1c = 1;
     if (lock.locked) lock.m_lock->Release();
 }
 void Close_use(LISTER_BUFFER *p) { p->Close(); }
 
-#undef ListingBufferSpillFile
 #undef ListingBufferSpillFileOffset
-template<class T, rwlock *&Lock> class LockedAccess { public: T value; };
-extern LockedAccess<_iobuf *, ListingBufferSpillLock> ListingBufferSpillFile;
 extern LockedAccess<int, ListingBufferSpillLock> ListingBufferSpillFileOffset;
 
 // @ 0x101d0ac0 forced conv ?resize@?$basic_string@DU?$char_traits@D@std@@V?$UTCPoolAllocator@$0DA@D@@@std@@QAEXID@Z dead=2

@@ -2,15 +2,6 @@
 // Functions of lur.obj that rename the instructions of an induction variable.
 #include "lur.h"
 
-// NoCodeGenPass is an AccessControlled<int, ValidateNoWorkerWrite> in the original: the wrapper is what gives the
-// global its public name.
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled {
-public:
-    T value;
-    __forceinline operator T() const { return value; }
-};
-extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
 // A symbol, as far as these functions read it.
 struct tagSYM {
@@ -125,7 +116,7 @@ Tuple *__fastcall LurDeriveReduction(Tuple *t, tagLOOP *loop, Tuple **a, Tuple *
         return 0;
     if (OpOf(last) != 0x510 && OpOf(last) != 0x517)
         return 0;
-    int noCodeGen = NoCodeGenPass;
+    int noCodeGen = NoCodeGenPass.value;
     Tuple *s = last->src;
     if (!AdmissibleSource(s, KindOf(s), noCodeGen))
         return 0;

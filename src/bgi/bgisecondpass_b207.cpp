@@ -76,6 +76,6 @@ void BGISecondPass(tagFUNC *fn)
             InsertSymbol(&g_103e7964, sym);
     }
     BGIShadowUnsafeParams(fn);
-    SSSetPASIndex(g_103e797c, 2);
-    SSSetPASIndex(g_103e7980, 2);
+    SSSetPASIndex(g_103e797c.value, 2);
+    SSSetPASIndex(g_103e7980.value, 2);
 }

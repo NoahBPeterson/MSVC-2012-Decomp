@@ -3,7 +3,6 @@
 #include "metadata.h"
 
 void IMetaGetDefdFuncSyms(tagCILMETASCOPE *, unsigned long method, int);
-template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103f998c;                     // the type that defines the entry point
 

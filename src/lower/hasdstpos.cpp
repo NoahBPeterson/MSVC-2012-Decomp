@@ -1,7 +1,7 @@
 // Lowering: make sure a destination position holds a register of the required class.
 #include "fleet/lower_main.h"
 
-extern int g_103fa6fc;
+extern TupleType g_103fa6fc;
 
 struct PosSym { tagSYM *field_0; };
 
@@ -21,7 +21,7 @@ void __fastcall LoMdHasDstInPos(int pos, Tuple *t, tagSYM *sym)
     for (int i = pos - 1; i > 0; i--)
         dst = dst->next;
     if (dst && (regKindMask(dst->kind) || dst->kind == 6)) {
-        if (dst->type.bits != (unsigned)g_103fa6fc)
+        if (dst->type.bits != g_103fa6fc.bits)
             return;
     }
     Tuple *reg = Tuple::MakeReg(0x4fb, *(TupleType *)sym, sym, sym);

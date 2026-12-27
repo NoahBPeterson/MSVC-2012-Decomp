@@ -3,13 +3,6 @@
 #include "lur.h"
 #include "context.h"
 
-class ValidateNoWorkerWrite {};
-template <class T, class V> class AccessControlled {
-    T value;
-public:
-    operator T() const { return value; }
-};
-extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
 struct LIIndirSym {
     char pad_0[8];
@@ -42,7 +35,7 @@ int __fastcall LurIsLinearAddress(tagLOOP *loop, Tuple *t)
         return 0;
     tlsContext.tls_efc8 = 0;
     Tuple *base = t->src;
-    if ((NoCodeGenPass
+    if ((NoCodeGenPass.value
          ? base->kind == 1 || base->kind == 2 && (((LIIndirSym *)base->sym)->flags_44 & 4)
          : base->kind == 1 || base->kind == 2 && IsMemorySym((LIIndirSym *)base->sym))
         && base->prev && LurAddressExpressionIsLinear(loop, base->prev->prev, &step)

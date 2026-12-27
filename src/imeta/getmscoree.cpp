@@ -96,8 +96,9 @@ template<class T> class ZeroInitGlobalReleaseHolder :
 extern "C" __declspec(dllimport) HINSTANCE__ *__stdcall LoadLibraryW(const unsigned short *);
 namespace LegacyActivationShim { namespace Util {
 extern HINSTANCE__ *g_hModMscoree;
-typedef ZeroInitGlobalHolder<HINSTANCE__ *, DoNothingHelper<HINSTANCE__ *>, FreeLibraryHelper> ModuleHolder;
-extern ModuleHolder g_103fba00;
+class ZeroInitGlobalHMODULEHolder :
+    public ZeroInitGlobalHolder<HINSTANCE__ *, DoNothingHelper<HINSTANCE__ *>, FreeLibraryHelper> {};
+extern ZeroInitGlobalHMODULEHolder g_hModMscoreeHolder;
 extern "C" __declspec(dllimport) int __stdcall FreeLibrary(HINSTANCE__ *);
 // @ 0x1013e5f0 forced 0,1,4,5,6,7,8/2,3; conv ?Assign@?$ZeroInitGlobalHolder@PAUHINSTANCE__@@$1??$DoNothingHelper@PAUHINSTANCE__@@@Util@LegacyActivationShim@@YIXAAPAU1@@Z$1?FreeLibraryHelper@23@YIX0@Z@Util@LegacyActivationShim@@QAEXABQAUHINSTANCE__@@@Z dead=0,1
 long GetMSCOREE(HINSTANCE__ **out)
@@ -111,8 +112,8 @@ long GetMSCOREE(HINSTANCE__ **out)
         HINSTANCE__ *held = module;
         Holder<HINSTANCE__ *, DoNothingHelper<HINSTANCE__ *>, FreeLibraryHelper> guard(held);
         if (!InterlockedCompareExchange((volatile long *)&g_hModMscoree, (long)module, 0)) {
-            g_103fba00.assigned = false;
-            g_103fba00.Assign(g_hModMscoree);
+            g_hModMscoreeHolder.assigned = false;
+            g_hModMscoreeHolder.Assign(g_hModMscoree);
             guard.suppressed = guard.assigned;
         }
     }

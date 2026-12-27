@@ -54,7 +54,7 @@ class VectorOpcodeTable {
 public:
     unsigned short match(unsigned long opcode, TupleType type, int width, ISA_AVAILABILITY isa) const;
 };
-extern VectorOpcodeTable g_10304000;
+extern const VectorOpcodeTable vectorOpcodeTable;
 extern const TupleType g_103fa87c;
 static __forceinline int kindMask(unsigned char kind)
 {
@@ -83,7 +83,7 @@ Tuple *__fastcall VECT_CgMdTranslateReduce_i128(Tuple *a, TupleType element, Tup
             Tuple::ChangeSDSUtoSDMU(definition(a->sym));
         whole = Tuple::MakeTmpUnary(0x50d, type, a, Tuple::InsertBefore, before);
         upper = Tuple::MakeTmpUnary(0x50d, type, upper->dst, Tuple::InsertBefore, before);
-        unsigned short number = g_10304000.match(0x52c, element, 0x80, ISA_NONE);
+        unsigned short number = vectorOpcodeTable.match(0x52c, element, 0x80, ISA_NONE);
         a = Tuple::MakeTmpIntrinsic(number, type, whole->dst, upper->dst, Tuple::InsertBefore, before)->dst;
     }
     Tuple *result;

@@ -23,7 +23,6 @@ public:
 };
 extern rwlock *global_symtab_lock;
 struct tagCOFF_SYM { int kind; };
-template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<BTree<10, tagCOFF_SYM> *, ValidateNoWorkerWrite> g_103e6fe4;
 extern unsigned g_103fa9c8;

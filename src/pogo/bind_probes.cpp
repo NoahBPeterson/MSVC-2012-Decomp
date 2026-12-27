@@ -18,8 +18,8 @@ static __forceinline CContext *Block()
 
 // The sort is here too: the link sees that it does not keep the addresses it gets. The real one is in sort_arcs.cpp.
 enum { STACK_OVERFLOW = 0xc00000fd };
-tagARC **g_103fa1e8;        // the arcs by index
-unsigned *g_103fa1ec;       // the order of the indices
+extern AccessControlled<tagARC **, ValidateNoWorkerWrite> g_103fa1e8;     // the arcs by index
+extern AccessControlled<unsigned *, ValidateNoWorkerWrite> g_103fa1ec;    // the order of the indices
 
 static __forceinline void Swap(unsigned *order, long a, long b)
 {
@@ -31,12 +31,12 @@ static __forceinline void Swap(unsigned *order, long a, long b)
 __declspec(noinline) void __fastcall PogoQuickSortArcsRec(long low, long high)
 {
     while (low >= 0 && low < high) {
-        Swap(g_103fa1ec, low, (low + high) / 2);
+        Swap(g_103fa1ec.value, low, (low + high) / 2);
         long last = low;
         for (long i = low + 1; i <= high; i++)
-            if (g_103fa1e8[g_103fa1ec[i]]->count > g_103fa1e8[g_103fa1ec[low]]->count)
-                Swap(g_103fa1ec, ++last, i);
-        Swap(g_103fa1ec, low, last);
+            if (g_103fa1e8.value[g_103fa1ec.value[i]]->count > g_103fa1e8.value[g_103fa1ec.value[low]]->count)
+                Swap(g_103fa1ec.value, ++last, i);
+        Swap(g_103fa1ec.value, low, last);
         PogoQuickSortArcsRec(low, last - 1);
         low = last + 1;
     }
@@ -44,17 +44,17 @@ __declspec(noinline) void __fastcall PogoQuickSortArcsRec(long low, long high)
 
 __declspec(noinline) void __fastcall PogoQuickSortArcs(tagARC ***arcs, unsigned **order, long low, long high)
 {
-    g_103fa1e8 = (tagARC **)getmem(PogoPool, ((unsigned &)Block()->arcCount) * 4);
-    g_103fa1ec = (unsigned *)getmem(PogoPool, ((unsigned &)Block()->arcCount) * 4);
-    memcpy(g_103fa1e8, *arcs, ((unsigned &)Block()->arcCount) * 4);
-    memcpy(g_103fa1ec, *order, ((unsigned &)Block()->arcCount) * 4);
+    g_103fa1e8.value = (tagARC **)getmem(PogoPool, ((unsigned &)Block()->arcCount) * 4);
+    g_103fa1ec.value = (unsigned *)getmem(PogoPool, ((unsigned &)Block()->arcCount) * 4);
+    memcpy(g_103fa1e8.value, *arcs, ((unsigned &)Block()->arcCount) * 4);
+    memcpy(g_103fa1ec.value, *order, ((unsigned &)Block()->arcCount) * 4);
     __try {
         PogoQuickSortArcsRec(0, high);
     } __except (_exception_code() == STACK_OVERFLOW) {
         return;             // too deep: the arcs keep their order
     }
-    *arcs = g_103fa1e8;
-    *order = g_103fa1ec;
+    *arcs = g_103fa1e8.value;
+    *order = g_103fa1ec.value;
 }
 
 static __forceinline unsigned char KindOf(Tuple *t)

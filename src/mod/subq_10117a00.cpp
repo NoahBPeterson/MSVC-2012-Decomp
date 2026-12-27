@@ -9,11 +9,11 @@ extern tagL2SYMTAB L2Symtab;
 tagSYMLIST *ModGetCurrModSsrList(tagMOD *mod);
 
 // A variable that only the main thread may write.
-template<class T> class AccessControlled {
+template<class T> class MainThreadValue {
     T value;
 public:
-    __forceinline AccessControlled() {}
-    __forceinline AccessControlled(T v) : value(v) {}
+    __forceinline MainThreadValue() {}
+    __forceinline MainThreadValue(T v) : value(v) {}
     __forceinline operator T() const { return value; }
     __forceinline T operator->() const { return value; }
     __forceinline void operator=(T v) { value = v; }
@@ -23,12 +23,12 @@ public:
 // compiler's own word with a bit for each that is done. They stand outside the function, and the word is spelled out,
 // only so that all of them can carry their addresses.
 extern unsigned g_103fa9d8;
-extern AccessControlled<int> g_103fa9dc;               // bucket of the L2 table
-extern AccessControlled<tagSYMBOL *> g_103fa9e0;       // current symbol
-extern AccessControlled<tagSYMBOL *> g_103fa9e4;       // the one after it
-extern AccessControlled<tagMOD *> g_103fa9e8;          // module
-extern AccessControlled<tagSYMLIST *> g_103fa9ec;      // current list entry
-extern AccessControlled<tagSYMLIST *> g_103fa9f0;      // the one after it
+extern MainThreadValue<int> g_103fa9dc;               // bucket of the L2 table
+extern MainThreadValue<tagSYMBOL *> g_103fa9e0;       // current symbol
+extern MainThreadValue<tagSYMBOL *> g_103fa9e4;       // the one after it
+extern MainThreadValue<tagMOD *> g_103fa9e8;          // module
+extern MainThreadValue<tagSYMLIST *> g_103fa9ec;      // current list entry
+extern MainThreadValue<tagSYMLIST *> g_103fa9f0;      // the one after it
 #define FIRST_TIME(bit, var) if (!(g_103fa9d8 & (bit))) { g_103fa9d8 |= (bit); var = 0; }
 
 // Called with a module it starts the walk; called with 0 it returns the next symbol, or 0 at the end. A module that

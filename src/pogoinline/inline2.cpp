@@ -11,8 +11,8 @@ tagBLOCK *__fastcall PogoInlinePickFromWorklist(tagBLOCKLIST **list)
         return 0;
     tagBLOCK *result = node->block;
     *list = node->next;
-    node->next = g_103fa220;
-    g_103fa220 = node;
+    node->next = g_103fa220.value;
+    g_103fa220.value = node;
     return result;
 }
 

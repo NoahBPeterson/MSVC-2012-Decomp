@@ -66,7 +66,7 @@ class VectorOpcodeTable {
 public:
     unsigned short match(unsigned long, TupleType, TupleType, int, ISA_AVAILABILITY) const;
 };
-extern VectorOpcodeTable g_10304000;
+extern const VectorOpcodeTable vectorOpcodeTable;
 extern const TupleType g_103e7370;
 extern const TupleType g_103e736c;
 extern const TupleType g_103e7368;
@@ -151,7 +151,7 @@ Tuple *VECT_GenConvertIntrinsic(Tuple *t, int size, ISA_AVAILABILITY isa)
         narrow.Init(srcType.BaseType(), bytes);
         src = Tuple::MakeTmpUnary(0x514, narrow, src, Tuple::InsertBefore, where)->dst;
     }
-    unsigned short number = g_10304000.match(0x514, to, from, size, isa);
+    unsigned short number = vectorOpcodeTable.match(0x514, to, from, size, isa);
     Tuple *copy = Tuple::MakeTmpUnary(0x50d, src->type, src, Tuple::InsertBefore, where);
     Tuple *result = Tuple::MakeIntrinsic(number, dst->type, dst, copy->dst, Tuple::InsertAfter, copy);
     if (fromSize > toSize) {

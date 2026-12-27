@@ -1,7 +1,8 @@
 // Static intrinsic opcode table initialiser (cgintrin.obj).
 // build: /O2 ltcg
 
-struct TupleType {
+class TupleType {
+public:
     unsigned bits;
 };
 

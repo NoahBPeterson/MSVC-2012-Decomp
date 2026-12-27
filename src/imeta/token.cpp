@@ -82,7 +82,7 @@ unsigned IMetaGetTokenFromScope(tagCILMETASCOPE *from, tagCILMETASCOPE *to, unsi
     }
     case TK_MethodSpec: {
         const unsigned char *newSig;
-        if (g_103f9990)
+        if (g_103f9990.value)
             fatal(354);
         VERIFY_AT(0xa6b, from->import->GetMethodSpecProps(token, &parent, &sig, &sigSize) >= 0);
         newParent = IMetaGetTokenFromScope(from, to, parent);

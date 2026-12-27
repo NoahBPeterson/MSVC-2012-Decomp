@@ -53,7 +53,6 @@ struct tagBV {
 enum tagMEMPOOL { MEMPOOL_9 = 9 };
 
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag, Ltcg;
-extern AccessControlled<int, ValidateNoWorkerWrite> g_103fa1b0;
 extern const unsigned long RegAttrib[];
 
 extern "C" void _ReadWriteBarrier(void);
@@ -68,7 +67,7 @@ __declspec(noinline) int WpaEntryMightBeTrackable(tagSYMBOL *sym)
 }
 __declspec(noinline) int MscCanReorderParams(tagSYMBOL *sym)
 {
-    if (g_103fa1b0.value == 1 && (sym->flags_ae & 0x400))
+    if (PogoMasterFlag.value == 1 && (sym->flags_ae & 0x400))
         sym = sym->original;
     return !(sym->flags & 0x2440);
 }

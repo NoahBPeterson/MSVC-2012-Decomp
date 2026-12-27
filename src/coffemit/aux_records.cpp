@@ -3,7 +3,6 @@
 #pragma intrinsic(memset)
 
 class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> ECoff;
 
 union _IMAGE_AUX_SYMBOL { unsigned char bytes[18]; };

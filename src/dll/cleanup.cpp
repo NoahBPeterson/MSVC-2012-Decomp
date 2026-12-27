@@ -5,8 +5,9 @@ void assert(const unsigned short *, int);
 typedef void (__cdecl *ExitFunction)();
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
+class ValidateNoWorkerAccess;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103e7084;
-extern ExitFunction g_103e7088[128];
+extern AccessControlled<ExitFunction, ValidateNoWorkerAccess> g_103e7088[128];
 
 // @ 0x100f2360 exact
 extern "C" int __stdcall CloseTypeServerPDB()
@@ -21,7 +22,7 @@ extern "C" int __cdecl OurAtExit(ExitFunction fn)
     if (g_103e7084.value < 128) {
         int index = g_103e7084.value;
         ++g_103e7084.value;
-        g_103e7088[index] = fn;
+        g_103e7088[index].value = fn;
         return 0;
     }
     assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\dll.cpp", 242);
@@ -34,7 +35,7 @@ int DoAtExitFuncs()
     int failed = 0;
     while (g_103e7084.value > 0) {
         __try {
-            ExitFunction fn = g_103e7088[--g_103e7084.value];
+            ExitFunction fn = g_103e7088[--g_103e7084.value].value;
             fn();
         } __except (0) {
             failed = 1;

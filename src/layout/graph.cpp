@@ -3,8 +3,6 @@
 
 char *getmem(unsigned pool, unsigned size);          // ?getmem@@YIPADII@Z
 
-tagLOGGRAPH *g_103fa228;                            // LogGraph
-
 // @ 0x10212df0 exact
 tagLOGGRAPH *LayoutCreateGraph()
 {
@@ -18,7 +16,7 @@ tagLOGGRAPH *LayoutCreateGraph()
     g->field_18 = 0x20;
     g->field_1c = 0;
     g->field_20 = 0;
-    g_103fa228 = g;
+    LogGraph.value = g;
     g->node_count = 0;
     g->first_node = 0;
     g->edge_count = 0;

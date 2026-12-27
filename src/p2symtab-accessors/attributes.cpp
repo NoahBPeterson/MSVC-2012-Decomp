@@ -3,7 +3,6 @@
 #include "context.h"
 
 class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 struct tagCALLGRAPHNODE;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 

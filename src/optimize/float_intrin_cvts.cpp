@@ -11,9 +11,7 @@ class TupleType {
 public:
     unsigned bits;
 };
-// Declared as an array so that c2 takes a store through a pointer to be able to change it: the original reads it
-// again after every such store, and does not keep it in a register across the first loop.
-extern TupleType g_103e81fc[];                            // the single-precision type
+extern TupleType g_103e81fc;                              // the single-precision type
 
 struct OptSym {
     TupleType type;                                     // 0x00
@@ -76,7 +74,7 @@ static __forceinline int IsReg(const Tuple *t)
 
 enum { OP_CVT_DOUBLE = 0x514, OP_CVT_SINGLE = 0x510 };
 
-// @ 0x101dd6a0 forced frame align pad; reg _leaf$1 edi; reg ?g_103e81fc@@3PAVTupleType@@A$1 ecx; reg t415 ecx
+// @ 0x101dd6a0 forced frame align pad; reg _leaf$1 edi; reg ?g_103e81fc@@3VTupleType@@A$1 ecx; reg t390 ecx
 void OptEliminateFloatIntrinCvts(Tuple *t)
 {
     unsigned short num = OptDemotedIntrinsicNum(t);
@@ -88,7 +86,7 @@ void OptEliminateFloatIntrinCvts(Tuple *t)
         if (!IsReg(operand) || !Read_def(Read_sym(operand)))
             return;
         Tuple *cvt = Read_def(Read_sym(operand));
-        if (cvt->opcode != OP_CVT_DOUBLE || cvt->src->type.bits != g_103e81fc[0].bits)
+        if (cvt->opcode != OP_CVT_DOUBLE || cvt->src->type.bits != g_103e81fc.bits)
             return;
         // No code. Without it c2 takes the type for the same in every round and loads it into a register for the
         // compare; the original compares with it in memory.
@@ -99,26 +97,32 @@ void OptEliminateFloatIntrinCvts(Tuple *t)
         return;
     Tuple *use;
     Tuple *narrow = Tuple::FindUse(t, &use);
-    if (narrow->opcode != OP_CVT_DOUBLE || narrow->type.bits != g_103e81fc[0].bits)
+    if (narrow->opcode != OP_CVT_DOUBLE || narrow->type.bits != g_103e81fc.bits)
         return;
-    result->type = g_103e81fc[0];
-    result->sym->type = g_103e81fc[0];
+    result->type = g_103e81fc;
+    _ReadWriteBarrier();                                // the original reads the type again for every store
+    result->sym->type = g_103e81fc;
     result->sym->width = 4;
     Tuple *user = use;
     _ReadWriteBarrier();                                // the original reads `use` before the type
-    user->type = g_103e81fc[0];
+    user->type = g_103e81fc;
     narrow->opcode = MapOpcode(OP_CVT_SINGLE);
-    t->type = g_103e81fc[0];
+    t->type = g_103e81fc;
     t->intrinsic = num;
     for (leaf = t->src; leaf; leaf = leaf->next) {
         Tuple *def = leaf->sym->def;
         Tuple *cvt = def->src->sym->def;
         Tuple::ReplaceSrc(def, def->src, cvt->src);
         Tuple::Remove(cvt, 0);
-        def->type = g_103e81fc[0];
-        def->dst->type = g_103e81fc[0];
-        leaf->type = g_103e81fc[0];
-        leaf->sym->type = g_103e81fc[0];
+        Tuple *dst = def->dst;
+        def->type = g_103e81fc;
+        _ReadWriteBarrier();
+        dst->type = g_103e81fc;
+        _ReadWriteBarrier();
+        OptSym *sym = leaf->sym;
+        leaf->type = g_103e81fc;
+        _ReadWriteBarrier();
+        sym->type = g_103e81fc;
         leaf->sym->width = 4;
     }
 }

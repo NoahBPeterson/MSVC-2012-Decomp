@@ -85,7 +85,6 @@ struct tagCOFF_SYM {
 };
 
 class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern AccessControlled<BTree<10, tagCOFF_SYM> *, ValidateNoWorkerWrite> g_103e6fe4;
 extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103e6fe8;     // bytes in all files

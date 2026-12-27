@@ -10,13 +10,7 @@ public:
 extern TupleType g_103e7ea0, g_103e7ea4, g_103e7ea8, g_103e7eac, g_103e7eb0, g_103e7eb4, g_103e7eb8;
 extern TupleType g_103e7ebc, g_103e7ec0, g_103e7ec4, g_103e7ec8, g_103e7ecc, g_103e7ed0, g_103e7ed4;
 
-struct tagINTR_INFO {
-    unsigned __int64 flags;             // the low 4 bits are the kind
-    unsigned long type;                 // of the result; 0: none
-    const char *name;                   // of the function in the C library, if there is one
-    char field_10;
-};
-extern const tagINTR_INFO Intrin_attrs[3086];
+#include "intrinfo.h"
 
 // @ 0x1025eda0 exact
 const tagINTR_INFO Intrin_attrs[3086] = {

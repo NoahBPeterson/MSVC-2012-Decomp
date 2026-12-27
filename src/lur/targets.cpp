@@ -25,7 +25,6 @@ unsigned short __fastcall LurGetRotateOpcode(int a, int b);
 
 // The compiler's globals are wrapped so their names match the public symbol table.
 class ValidateNoWorkerWrite {};
-template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 char *__fastcall getmem(unsigned pool, unsigned size);
 

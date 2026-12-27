@@ -10,7 +10,6 @@ enum tagSSR_TYPE {
     SSR_1 = 1, SSR_2 = 2, SSR_4 = 4, SSR_14 = 14, SSR_16 = 16
 };
 
-template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<tagIMPORT *, ValidateNoWorkerWrite> g_103ea490; // active aliases
 extern AccessControlled<tagIMPORT *, ValidateNoWorkerWrite> g_103ea494; // recycled aliases

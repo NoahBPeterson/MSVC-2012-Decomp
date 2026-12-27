@@ -37,7 +37,7 @@ void __fastcall IMetaGetCallSiteInfo(tagCILMETASCOPE *scope, unsigned long token
             long hr = scope->import->GetMemberRefProps(token, &parent, 0, 0, 0, &sig, &left);
             VERIFY_AT(0x10e1, hr >= 0);
         } else {
-            if (g_103f9990)
+            if (g_103f9990.value)
                 fatal(0x162);
             long hr = scope->import->GetMethodSpecProps(token, (unsigned *)&hasThis, &sig, &left);
             VERIFY_AT(0x10eb, hr >= 0);

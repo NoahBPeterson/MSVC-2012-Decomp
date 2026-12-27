@@ -27,7 +27,7 @@ __declspec(noinline) tagCALLGRAPHEDGE *CgFindCallerEdge(tagCALLGRAPHNODE *callee
 // @ 0x101b6040 exact
 tagCALLGRAPHEDGE *CgAllocCallee(tagCALLGRAPHNODE *callee)
 {
-    tagCALLGRAPHEDGE *edge = MscListNew<tagCALLGRAPHEDGE>((int)callee, &g_103e5f48);
+    tagCALLGRAPHEDGE *edge = MscListNew<tagCALLGRAPHEDGE>((int)callee, &g_103e5f48.value);
     edge->callee = callee;
     return edge;
 }
@@ -36,14 +36,14 @@ tagCALLGRAPHEDGE *CgAllocCallee(tagCALLGRAPHNODE *callee)
 // noinline keeps the call in CgRemoveCallSites out of line, as in the original.
 __declspec(noinline) void CgRemoveOneCallSite(tagCALLGRAPHCALLSITE *site)
 {
-    site->next = g_103e5f4c;
-    g_103e5f4c = site;
+    site->next = g_103e5f4c.value;
+    g_103e5f4c.value = site;
 }
 
 // @ 0x101b6020 forced frame align pad; reg _callee$1 edi; reg _caller$1 esi
 tagCALLGRAPHEDGE *CgAllocCallEdge(tagCALLGRAPHNODE *caller, tagCALLGRAPHNODE *callee)
 {
-    tagCALLGRAPHEDGE *edge = MscListNew<tagCALLGRAPHEDGE>((int)caller, &g_103e5f48);
+    tagCALLGRAPHEDGE *edge = MscListNew<tagCALLGRAPHEDGE>((int)caller, &g_103e5f48.value);
     edge->callee = callee;
     edge->caller = caller;
     return edge;
@@ -87,6 +87,6 @@ void CgRemoveCallSites(tagCALLGRAPHEDGE *edge)
 void CgRemoveOneCallee(tagCALLGRAPHEDGE *edge)
 {
     CgRemoveCallSites(edge);
-    edge->calleeNext = g_103e5f48;
-    g_103e5f48 = (tagCALLGRAPHEDGE *)edge;
+    edge->calleeNext = g_103e5f48.value;
+    g_103e5f48.value = (tagCALLGRAPHEDGE *)edge;
 }

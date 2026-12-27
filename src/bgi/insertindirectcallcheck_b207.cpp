@@ -19,7 +19,7 @@ void InsertIndirectCallCheck(tagFUNC *fn, Tuple *t)
     Tuple *fail = IndirectCallCheckFailInstruction(target, label);
     Tuple *index = Tuple::MakeTmpBinary(0x537, g_103e79a4, target, Tuple::MakeIntConst(g_103e79ac, 10), Tuple::InsertBefore, fail);
     Tuple *table = Tuple::MakeTmpVar(g_103e79a4);
-    Tuple::MakeUnary(0x510, g_103e79a4, table, Tuple::MakeSymSimple(SymMakeUserVar(g_103e7980)), Tuple::InsertBefore, index);
+    Tuple::MakeUnary(0x510, g_103e79a4, table, Tuple::MakeSymSimple(SymMakeUserVar(g_103e7980.value)), Tuple::InsertBefore, index);
     if (BGIOptTable.value) {
         Tuple *cmp = Tuple::MakeTmpCompare(0x53d, g_103e79a4, Tuple::MakeIntConst(g_103e79a4, 0), table, Tuple::InsertBefore, index);
         HandlePogo(Tuple::MakeBranch(0x546, 1, label, cmp->dst, cmp, Tuple::InsertAfter, cmp));

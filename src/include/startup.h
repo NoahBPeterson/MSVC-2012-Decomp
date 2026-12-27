@@ -5,6 +5,8 @@
 // The original's link did not do that, for a reason we do not know. The constructors store through a volatile reference
 // to keep it from happening here.
 
+#define GLOBAL_WRAPPERS         // access.h has the same classes without constructors
+
 enum TyBaseType {
     TY_NONE, TY_SIGNED, TY_UNSIGNED, TY_POINTER, TY_4, TY_FLOAT, TY_BLOCK, TY_7, TY_VOID, TY_9, TY_A, TY_B,
     TY_VECTOR_FLOAT, TY_VECTOR_DOUBLE, TY_VECTOR_INT, TY_F,

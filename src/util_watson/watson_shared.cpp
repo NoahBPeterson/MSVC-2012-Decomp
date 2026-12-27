@@ -17,7 +17,8 @@ extern unsigned short g_103fbab8[MAX_PATH];     // the path
 struct SecurityAttributes { unsigned length; void *descriptor; int inherit; };
 extern SecurityAttributes g_103fba50;
 extern void *g_103fba3c;                        // the file mapping
-extern void *g_103fba40;                        // its view
+struct WatsonShared;
+extern WatsonShared *g_103fba40;                    // its view
 
 // @ 0x10224020 exact
 bool sub_10224020()
@@ -50,7 +51,7 @@ bool sub_102240c0()
     g_103fba3c = CreateFileMappingW((void *)-1, &g_103fba50, 4, 0, 0x9c9c, 0);
     if (g_103fba3c == 0)
         return false;
-    g_103fba40 = MapViewOfFile(g_103fba3c, 6, 0, 0, 0);
+    g_103fba40 = (WatsonShared *)MapViewOfFile(g_103fba3c, 6, 0, 0, 0);
     if (g_103fba40 == 0) {
         CloseHandle(g_103fba3c);
         g_103fba3c = 0;

@@ -27,12 +27,12 @@ void ECGGetInvadingTypesFromEntryPoints(tagBV *symbols, tagBV *types)
 void ECGInvasionAnalysisPartOne()
 {
     ECGInvasionAnalysisProcessGlobals();
-    SbvOr(g_103e72a0, g_103e72a4);
+    SbvOr(g_103e72a0.value, g_103e72a4.value);
     for (tagCALLGRAPHNODE *node = CGnodes.value; node; node = node->next) {
         if ((node->flags_fc & 0xc) && node->types->invading)
             SbvOr(g_103e7290, node->types->invading);
     }
-    ECGGetInvadingTypesFromEntryPoints(g_103e72a0, g_103e7290);
+    ECGGetInvadingTypesFromEntryPoints(g_103e72a0.value, g_103e7290);
 }
 
 // @ 0x1013a7e0 forced 0,5,1,2,3,4,6
@@ -40,7 +40,7 @@ void ECGGetEntryPointsFromEscapingTypes(tagBV *types, tagBV *entries)
 {
     ECGGetVirtualMemberFunctions(g_103e7294, entries, EntryFilterFunction);
     tagSBVNEXTPOS pos;
-    for (unsigned long i = SbvNextEx(g_103e72a4, &pos); i != -1; i = SbvNextEx(0, &pos)) {
+    for (unsigned long i = SbvNextEx(g_103e72a4.value, &pos); i != -1; i = SbvNextEx(0, &pos)) {
         tagRICHTYPE *type = TypeSystem::builder.value->LookUpSymbol(i)->type;
         if (type && SbvTestBit(types, type->id))
             SbvSetBit(entries, i);

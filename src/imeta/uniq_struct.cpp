@@ -6,7 +6,6 @@
 extern "C" unsigned __cdecl strlen(const char *);
 #pragma intrinsic(strlen)
 class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 unsigned IMetaGetMSCorLibScope(tagCILMETASCOPE *);
 unsigned long IMetaClassToken(tagCILMETASCOPE *, const unsigned short *name);

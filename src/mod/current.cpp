@@ -3,7 +3,6 @@
 #include "context.h"
 
 class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> LtcgModule;
 void assert(const unsigned short *, int);

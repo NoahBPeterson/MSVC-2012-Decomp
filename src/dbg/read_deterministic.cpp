@@ -1,8 +1,6 @@
 #include <symtab.h>
 #include "context.h"
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 class MTDependencyGraph {
 public:
     char field_0[8];

@@ -15,7 +15,7 @@ public:
 }
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
-extern AccessControlled<TypeSystem::Builder *, ValidateNoWorkerWrite> g_103f33b8;
+namespace TypeSystem { extern AccessControlled<Builder *, ValidateNoWorkerWrite> builder; }
 unsigned long SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos);
 tagRICHTYPE *ECGInvasionAnalysisGetEscapingTypeClosure(tagRICHTYPE *type, tagBV *types, int);
 void ECGGetInvadingTypesFromEgressType(tagRICHTYPE *type, tagBV *types, tagRICHTYPE *(*closure)(tagRICHTYPE *, tagBV *, int));
@@ -26,7 +26,7 @@ void ECGGetEscapingTypesFromEntryPoints(tagBV *symbols, tagBV *types)
 {
     tagSBVNEXTPOS pos;
     for (unsigned long i = SbvNextEx(symbols, &pos); i != -1; i = SbvNextEx(0, &pos)) {
-        tagRICHTYPE *type = g_103f33b8.value->LookUpSymbol(i)->type;
+        tagRICHTYPE *type = TypeSystem::builder.value->LookUpSymbol(i)->type;
         if (type)
             ECGGetInvadingTypesFromEgressType(type, types, ECGInvasionAnalysisGetEscapingTypeClosure);
     }

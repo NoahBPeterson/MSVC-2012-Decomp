@@ -11,11 +11,7 @@ struct ptrInfo {
     int field_0[2];
     int number;
 };
-struct INTRINSICINFO {
-    char *name;
-    int field_4[5];
-};
-extern INTRINSICINFO g_102e7684[];
+#include "intrinfo.h"
 struct SHADERSTATE {
     char field_0[0x7c];
     std::vector<Tuple *, UTCPoolAllocator<8, Tuple *> > *lines;
@@ -45,7 +41,7 @@ class HLSLEmitter : public DPCCodeEmitter {
 void HLSLEmitter::GenInterlockedMethodForClass(unsigned short intrinsic, const ptrInfo &buffer)
 {
     text.Append<char *>("void ");
-    text.Append<char *>(g_102e7684[intrinsic].name);
+    text.Append<char *>((char *)Intrin_attrs[intrinsic].name);
     text.Append<char *>("Op");
     text.Append<char *>("(");
     GenDefaultPrimType();
@@ -70,7 +66,7 @@ void HLSLEmitter::GenInterlockedMethodForClass(unsigned short intrinsic, const p
     text.Append<char *>("org_val) {");
     text.Append<char *>(intrinsic == 0x96f ? "INTERLOCKED_OP_ON_D3D_BUFFER_3_ARGS" : "INTERLOCKED_OP_ON_D3D_BUFFER_2_ARGS");
     text.Append<char *>("(");
-    text.Append<char *>(g_102e7684[intrinsic].name);
+    text.Append<char *>((char *)Intrin_attrs[intrinsic].name);
     text.Append<char *>(",");
     text.Format("%s%d, ", "_GV_buffer_rw_", buffer.number);
     text.Append<char *>("idx, ");

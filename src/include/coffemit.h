@@ -1,5 +1,6 @@
 // COFF object-file emission structures (coffemit.obj).
 #pragma once
+#include "access.h"
 
 // The per-object header passed to CoffGetFileName / CoffGetFileNameLength.
 struct CoffHdr {
@@ -54,4 +55,4 @@ public:
     void Walk(void (*visit)(T *));
 };
 
-extern BTree<10, tagCOFF_VIRTSECT> *g_103e6fdc;
+extern AccessControlled<BTree<10, tagCOFF_VIRTSECT> *, ValidateNoWorkerWrite> g_103e6fdc;

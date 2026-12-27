@@ -3,11 +3,13 @@
 #pragma once
 #include "fleet/tuple_s032.h"
 #include "context.h"
+#include "access.h"
 
-class ValidateNoWorkerWrite;
-template <class T, class Policy> class AccessControlled { public: T value; operator T() const { return value; } };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
-extern unsigned g_103fa5c4, g_103fa5c8, g_103fa5cc, g_103fa5e4, g_103fa5e8, g_103fa5ec, g_103fa608;
+extern TupleType g_103fa5e8;
+extern TupleType g_103fa5ec;
+extern TupleType g_103fa608;
+extern unsigned g_103fa5c4 , g_103fa5c8, g_103fa5cc, g_103fa5e4;
 
 struct tagSYM;
 struct tagSYMBOL;

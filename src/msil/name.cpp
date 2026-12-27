@@ -3,10 +3,11 @@
 #include "msil.h"
 #include "wvm_opcodes.h"
 
-typedef void (*PrePassHandler)(tagCILMETASCOPE *, unsigned char **, unsigned int *);
+class Tuple;
+typedef Tuple *(__fastcall *OperandReader)(tagCILMETASCOPE *, unsigned char **, unsigned int *);
 extern const unsigned g_10021758[];                // the opcode of the two-byte codes 0xfe xx
 extern const unsigned g_100217e0[];                // the opcode of the one-byte codes
-extern const PrePassHandler g_100211c8[];
+extern const OperandReader g_100211c8[];
 
 // @ 0x101fa800 exact
 void MSILByteCodesPrePass(tagCILMETASCOPE *scope, unsigned char *code, unsigned int length)
@@ -30,7 +31,7 @@ void MSILByteCodesPrePass(tagCILMETASCOPE *scope, unsigned char *code, unsigned 
             assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\msil.c", 0x132d);
             __assume(0);
         }
-        PrePassHandler handler = g_100211c8[opcode - WVM_FIRSTWVM];
+        OperandReader handler = g_100211c8[opcode - WVM_FIRSTWVM];
         if (handler)
             handler(scope, &code, &length);
     }

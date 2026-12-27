@@ -6,7 +6,6 @@ extern tagSYMTAB Symtab0;
 tagSYMBOL *symtablook(tagSYMTAB *, unsigned long);
 tagSYMBOL *newnametabwithname(char *, tagSYMTAB *, unsigned, long, unsigned short,
                               tagMEMPOOL, int, unsigned long, unsigned char, int);
-template<class T, class V> class AccessControlled { public: T value; };
 
 // @ 0x1012d3b0 forced 0,1,3,2; frame align pad; reg t172 eax; reg t173 eax
 tagSYMBOL *SsrInitSymLookup(tagFUNC *func, tagSYMBOL *sym, int key)

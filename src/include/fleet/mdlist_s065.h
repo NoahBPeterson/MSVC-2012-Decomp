@@ -2,6 +2,7 @@
 // Shared declarations for the mdlist.obj functions.
 #pragma once
 #include "fleet/tuple_s065.h"
+#include "access.h"
 
 struct tagFUNC;
 
@@ -105,7 +106,7 @@ extern char *Opcode_name[];
 extern __int64 Opcode_dope[];
 extern char Opcode_oprnum[];
 extern const char szNewline[];
-extern int g_103e77ac;   // AnsiFlg
+extern AccessControlled<int, ValidateNoWorkerWrite> AnsiFlg;   // AnsiFlg
 extern int g_103e77e4;   // Msdos
 extern int g_10304a04;   // __tls_index
 

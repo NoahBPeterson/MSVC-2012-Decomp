@@ -1,12 +1,10 @@
 // Recording the PGO invocation counts on the layout graph.
 #include "layout.h"
 
-tagCALLGRAPHNODE *g_103e5f30;                       // CGnodes
-
 // @ 0x102130c0 exact
 void LayoutRecordInvocationCounts()
 {
-    tagCALLGRAPHNODE *cg = g_103e5f30;
+    tagCALLGRAPHNODE *cg = CGnodes.value;
     if (!cg)
         return;
     do {

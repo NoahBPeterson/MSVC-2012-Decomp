@@ -14,7 +14,6 @@ Tuple *OmpDoSingle(Tuple *);
 Tuple *OmpDoBarrier(Tuple *);
 Tuple *OmpDoMaster(Tuple *);
 Tuple *OmpDoOrdered(Tuple *);
-template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 struct tagCALLGRAPHNODE;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes; // CGnodes: there is a call graph

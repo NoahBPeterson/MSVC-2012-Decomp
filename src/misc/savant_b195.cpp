@@ -60,12 +60,6 @@ Tuple *__fastcall MscCxxGetSDMUSrc(Tuple *t, Tuple *where)
 // ---------------------------------------------------------------------------------------------------
 // ehexcept.obj: EhGenFunclet
 
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled {
-public:
-    T value;
-    __forceinline operator T() const { return value; }
-};
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
@@ -132,7 +126,7 @@ int __fastcall EhGenFunclet(Tuple *t)
         func->field_e4 |= 0x100000;
         func = ((EhChain *)t->field_3c)->field_4->field_34;
     }
-    if (!NoCodeGenPass)
+    if (!NoCodeGenPass.value)
         MscRemoveDeadArguments(func);
     int saved = tlsContext.tls_dd44;
     MscConvertVolatileOps(func);
@@ -142,12 +136,12 @@ int __fastcall EhGenFunclet(Tuple *t)
         WvmCanon(func);
         WvmTypeTmps(func);
         WvmLower(func);
-        if (!NoCodeGenPass)
+        if (!NoCodeGenPass.value)
             WvmCalculateStackLevels(func);
         tlsContext.tls_dd44 = saved;
         return 1;
-    } else if (!NoCodeGenPass) {
-        int old = tlsContext.optimizing && !FWvmSafe;
+    } else if (!NoCodeGenPass.value) {
+        int old = tlsContext.optimizing && !FWvmSafe.value;
         tlsContext.tls_dd00 = 1;
         tlsContext.optimizing = 0;
         Lower(func);

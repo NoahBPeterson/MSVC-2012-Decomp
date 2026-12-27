@@ -14,7 +14,7 @@ class VectorOpcodeTable {
 public:
     unsigned short match(unsigned long, TupleType, int, ISA_AVAILABILITY) const;
 };
-extern VectorOpcodeTable g_10304000;
+extern const VectorOpcodeTable vectorOpcodeTable;
 extern s_realt Flzero;
 
 struct tagSYM {
@@ -86,7 +86,7 @@ void __fastcall VECT_GenerateScalarReductionCode(Tuple *a, Tuple *b, Tuple *c, T
     TupleType type = c->type;
     TupleType vecType(Same(VECT_CgVectorizeType(type, width, 0)));
     Tuple *tmp = Tuple::MakeTmpVar(vecType);
-    unsigned short op = g_10304000.match(0x56c, type, width, isa);
+    unsigned short op = vectorOpcodeTable.match(0x56c, type, width, isa);
     Tuple *intrinsic = Tuple::MakeIntrinsic(op, vecType, tmp, Tuple::InsertBefore, a);
     Tuple *copy = Tuple::MakeTmpUnary(0x50d, type, c->dst, Tuple::InsertBefore, intrinsic);
     Tuple::AppendSrc(intrinsic, copy->dst);

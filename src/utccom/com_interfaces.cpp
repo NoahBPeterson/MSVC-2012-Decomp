@@ -26,12 +26,18 @@ struct IEnumCOFFSymRW : Enumerator {};
 struct IEnumAuxSym : Enumerator {};
 struct IEnumPublics : Enumerator {};
 
-struct CoffTable {
+class ValidateNoWorkerAccess;
+class ValidateNoWorkerWrite;
+template <class T, class V> class AccessControlled { public: volatile T value; AccessControlled(); };
+struct tagCOFF_PHYSSECT;
+struct tagCOFF_SYM;
+template <int Pool, class T> class BTree {
+public:
     char field_0[0x20];
     unsigned long count;
 };
-extern CoffTable *g_103e6fe0;
-extern CoffTable *g_103e6fe4;
+extern AccessControlled<BTree<10, tagCOFF_PHYSSECT> *, ValidateNoWorkerWrite> g_103e6fe0;
+extern AccessControlled<BTree<10, tagCOFF_SYM> *, ValidateNoWorkerWrite> g_103e6fe4;
 
 template<class T> __forceinline void *AllocateRecycled(tagRECYCLEDATA &cache)
 {
@@ -410,28 +416,28 @@ long __stdcall CEnumExternalFilenames::XEnumExternalFilenames::QueryInterface(co
 // @ 0x101b2c50 exact
 long __stdcall CC2::XCOFFObj::CContrib(unsigned long *count)
 {
-    *count = g_103e6fe0->count;
+    *count = g_103e6fe0.value->count;
     return 0;
 }
 
 // The linker keeps one copy of the two.
 long CC2::XObjFile2::CContrib(unsigned long *count)
 {
-    *count = g_103e6fe0->count;
+    *count = g_103e6fe0.value->count;
     return 0;
 }
 
 // @ 0x101b2e00 exact
 long __stdcall CC2::XCOFFObj::CSymbols(unsigned long *count)
 {
-    *count = g_103e6fe4->count;
+    *count = g_103e6fe4.value->count;
     return 0;
 }
 
 // The linker keeps one copy of the two.
 long CCOFF::XCOFFSymTabRW::CSymbols(unsigned long *count)
 {
-    *count = g_103e6fe4->count;
+    *count = g_103e6fe4.value->count;
     return 0;
 }
 
@@ -475,9 +481,6 @@ template <class T> InterlockedMax<T>::InterlockedMax() { value = 0; }
 template struct InterlockedMax<unsigned long>;
 
 // The other classes that hold one value and start with 0. The linker keeps one copy of these constructors.
-class ValidateNoWorkerAccess;
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled { public: volatile T value; AccessControlled(); };
 template <class T, class V> AccessControlled<T, V>::AccessControlled() { value = 0; }
 template class AccessControlled<void (__cdecl *)(), ValidateNoWorkerAccess>;
 template class AccessControlled<unsigned short *, ValidateNoWorkerWrite>;

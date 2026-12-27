@@ -3,7 +3,8 @@
 // it is wider than 128 bits and the caller doesn't mind, else the part of the register that is 128 bits wide and starts
 // at bit 0. For other registers, the full register. From misc.obj.
 #include "context.h"
-struct TupleType {
+class TupleType {
+public:
     unsigned bits;
     __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
     __forceinline unsigned short Size() const { return bits & 0xfff; }

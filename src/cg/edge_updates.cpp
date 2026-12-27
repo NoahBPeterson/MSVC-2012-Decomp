@@ -37,7 +37,7 @@ tagCALLGRAPHEDGE *CgAddCallEdgeInteral(tagCALLGRAPHNODE *caller, tagSYMBOL *sym,
         } while (edge);
     }
     // As in edges2.cpp, MscListNew uses a fixed pool and ignores ecx.
-    edge = MscListNew((int)caller, &g_103e5f48);
+    edge = MscListNew((int)caller, &g_103e5f48.value);
     edge->caller = caller;
     edge->callee = callee;
     if (append && caller->callees) {

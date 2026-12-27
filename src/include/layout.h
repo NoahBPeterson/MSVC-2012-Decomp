@@ -1,5 +1,6 @@
 // The layout of basic blocks in the PGO-instrumented compiler (layout.obj).
 #pragma once
+#include "access.h"
 
 struct tagCALLGRAPHNODE;
 struct tagLOGNODE;
@@ -85,9 +86,9 @@ struct tagCALLGRAPHNODE {
     int field_bf;
 };
 #pragma pack(pop)
-extern tagCALLGRAPHNODE *g_103e5f30;                // CGnodes
+extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;                // CGnodes
 
-extern tagLOGGRAPH *g_103fa228;                     // LogGraph
+extern AccessControlled<tagLOGGRAPH *, ValidateNoWorkerWrite> LogGraph;                     // LogGraph
 
 tagLOGGRAPH *LayoutCreateGraph();
 int __cdecl LayoutEdgeCompare(const void *, const void *);

@@ -83,7 +83,7 @@ extern TupleType g_103fa7c0;
 extern const TupleType g_103e7370;
 extern const TupleType g_103e736c;
 extern const TupleType g_103e7368;
-extern unsigned g_103ea52c;
+extern const TupleType g_103ea52c;
 extern const int Vex_Opcodes[];
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
@@ -121,7 +121,8 @@ static __forceinline bool IsVectorType(const TupleType &type)
 // The body of RegGetSubReg, for the places where the original compiler inlined it.
 static __forceinline tagSYM *SubReg(tagSYM *sym, int size, int offset)
 {
-    if ((sym->type == g_103ea52c || ((sym->type & 0x1f000) == 0xd000 && SizeOf(*(TupleType *)&sym->type) <= 16)) &&
+    // Read as a number, not as a class: c2 then reads it again after the calls, as the original does.
+    if ((sym->type == *(const unsigned *)&g_103ea52c || ((sym->type & 0x1f000) == 0xd000 && SizeOf(*(TupleType *)&sym->type) <= 16)) &&
         size <= 32) {
         _ReadWriteBarrier();                            // the original reads the table's address again here
         sym = &Thread()->registers[sym->reg + 16];

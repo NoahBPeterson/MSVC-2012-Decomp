@@ -6,30 +6,29 @@ struct tagBV {
 
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
-extern AccessControlled<tagBV *, ValidateNoWorkerWrite> g_103f33dc;
-class ValidateNoWorkerWrite;
-extern AccessControlled<int, ValidateNoWorkerWrite> g_103f33d4;
-extern AccessControlled<int, ValidateNoWorkerWrite> g_103f33d8;
-extern char g_103f33e0[];
-extern char g_103f34e8[];
 tagBV *BvAllocPbv(tagMEMPOOL pool);
 void SbvFreeList(tagBV *bv);
 namespace TypeSystem {
+extern AccessControlled<tagBV *, ValidateNoWorkerWrite> closenessExceptions;
+extern AccessControlled<int, ValidateNoWorkerWrite> fTypesAreClosedByDefault;
+extern AccessControlled<int, ValidateNoWorkerWrite> fEasyDebugHelper;
+extern AccessControlled<char, ValidateNoWorkerWrite> typeDumpFileName[260];
+extern AccessControlled<char, ValidateNoWorkerWrite> devirtParamFileName[260];
 
 // Sets the type system's options to their defaults.
 // @ 0x100f7b60 exact
 void SetDefaultConfiguration()
 {
-    g_103f33d4.value = 1;
-    g_103f33d8.value = 0;
-    g_103f33e0[0] = 0;
-    g_103f34e8[0] = 0;
-    if (g_103f33dc.value) {
-        SbvFreeList(g_103f33dc.value);
+    fTypesAreClosedByDefault.value = 1;
+    fEasyDebugHelper.value = 0;
+    typeDumpFileName[0].value = 0;
+    devirtParamFileName[0].value = 0;
+    if (closenessExceptions.value) {
+        SbvFreeList(closenessExceptions.value);
     } else {
         tagBV *bv = BvAllocPbv(POOL_22);
         bv->pool = POOL_22;
-        g_103f33dc.value = bv;
+        closenessExceptions.value = bv;
     }
 }
 }

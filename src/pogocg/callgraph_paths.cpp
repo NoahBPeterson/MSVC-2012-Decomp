@@ -103,7 +103,7 @@ __declspec(dllimport) void __stdcall PogoDbWriteModuleChecksum(unsigned long);
 __declspec(dllimport) unsigned long __stdcall PogoDbReadModuleChecksum();
 }
 
-// @ 0x10207fd0 forced prio ?g_103fa21c.value@@3PAPAUtagSYMBOL@@A$1 first; order 9 3 < 5
+// @ 0x10207fd0 exact
 unsigned long PogoCgBuildPogoSymIdToSsrMap()
 {
     unsigned long symbols = 0;

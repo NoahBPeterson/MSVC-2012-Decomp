@@ -141,7 +141,7 @@ unsigned IMetaGetTokenFromMemberRef(tagCILMETASCOPE *scope, unsigned ref)
 char IMetaGetMethodType(tagCILMETASCOPE *scope, unsigned long token)
 {
     if (TokenKindOf(token) == TK_MethodSpec) {
-        if (g_103f9990)
+        if (g_103f9990.value)
             fatal(354);
         VERIFY_AT(0xffb, scope->import->GetMethodSpecProps(token, (unsigned *)&token, 0, 0) >= 0);
     }

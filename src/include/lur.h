@@ -1,6 +1,7 @@
 // Structures the loop unroller (lur.obj) reads. Offsets are from the code of 17.00.61030.
 #pragma once
 #include "tuple.h"
+#include "access.h"
 
 // Tuple::kind values seen in lur.obj beyond tuple.h.
 enum {
@@ -95,7 +96,7 @@ int __fastcall LurContainedInLoop(tagLOOP *loop, Tuple *t);
 int __fastcall LgIsParentLoop(tagLOOP *child, tagLOOP *parent);
 
 // Globals addressed by their address when they have no usable public name.
-extern "C" int g_103e78cc;                         // NoCodeGenPass
+extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;                         // NoCodeGenPass
 extern "C" const unsigned char g_10001a40[];       // RegAttrib
-extern "C" int g_103e7fc4;
-extern "C" int g_103e7fc8;
+extern TupleType g_103e7fc4;
+extern TupleType g_103e7fc8;

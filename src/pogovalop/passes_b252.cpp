@@ -163,7 +163,7 @@ template<class T, rwlock *&Lock> class LockedAccess { public: T value; };
 extern rwlock *LtcgNonICFCandidateLock;
 extern LockedAccess<tagSYMLIST *, LtcgNonICFCandidateLock> LtcgNonICFCandidateList;
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
-extern ProfileSummary *g_103fa244;
+extern AccessControlled<ProfileSummary *, ValidateNoWorkerWrite> g_103fa244;
 
 enum POGOCALLPROBETYPES { POGOCALLPROBE_NONE };
 void PogoInsertValueCheck(tagFUNC *, Tuple *, tagPROBEINFO *, unsigned, __int64, __int64, __int64);
@@ -235,7 +235,7 @@ __declspec(noinline) int PogoMdValueProfileOpcode(Tuple *t)
     return op >= 0x534 && op <= 0x536;
 }
 
-// @ 0x1021be70 forced conv ?FgBuildFlowGraph@@YIXPAUtagFUNC@@H@Z dead=1; conv ?PogoInsertValueCheck@@YIXPAUtagFUNC@@PAVTuple@@PAUtagPROBEINFO@@I_J33@Z dead=2; shrinkwrap off; reg _changed$1 eax; reg _count$2#1 edi; reg ?g_103fa244@@3PAUProfileSummary@@A$1 ecx
+// @ 0x1021be70 forced conv ?FgBuildFlowGraph@@YIXPAUtagFUNC@@H@Z dead=1; conv ?PogoInsertValueCheck@@YIXPAUtagFUNC@@PAVTuple@@PAUtagPROBEINFO@@I_J33@Z dead=2; shrinkwrap off; reg _changed$1 eax; reg _count$2#1 edi
 void PogoOptimizeValueProbes(tagFUNC *func)
 {
     int changed = 0;
@@ -252,7 +252,7 @@ void PogoOptimizeValueProbes(tagFUNC *func)
             continue;
         t->probe = 0;
         __int64 taken = (info->ratio * count / 10000000 + 5) / 10;
-        if (tlsContext.favorSpeed && taken >= g_103fa244->totalCount / 50) {
+        if (tlsContext.favorSpeed && taken >= ((ProfileSummary *volatile &)g_103fa244.value)->totalCount / 50) {
             PogoInsertValueCheck(func, t, info, info->set, info->values[info->set][info->index], taken, count);
             changed = 1;
         }
@@ -315,7 +315,7 @@ void PogoAnalyzeVCallProbe(tagFUNC *func, Tuple *t)
                 __int64 count = callCount;
                 if (!PogoShouldSpeculativeInline(sym->node, count, func->sym))
                     continue;
-                if (count <= g_103fa244->totalCount / 15 || !(sym->flags_5c & 0x20))
+                if (count <= ((ProfileSummary *volatile &)g_103fa244.value)->totalCount / 15 || !(sym->flags_5c & 0x20))
                     continue;
                 tlsContext.splitCall = 1;
                 remaining -= count;

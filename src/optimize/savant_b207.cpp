@@ -242,7 +242,7 @@ extern "C" const _GUID IID_IMetaDataEmit;
 extern "C" const _GUID IID_IMetaDataEmit2;
 extern "C" const _GUID IID_IMetaDataAssemblyImport;
 extern "C" const _GUID MetaDataSetUpdate;
-extern const unsigned short *g_1001d4fc[3];    // the security transparent assemblies
+extern const __wchar_t *const g_1001d4fc[3];    // the security transparent assemblies
 
 __declspec(noreturn) void __cdecl fatal(int code, ...);
 
@@ -311,7 +311,7 @@ void __fastcall IMetaOpenScope(tagCILMETASCOPE *scope, char *path, unsigned flag
                 unsigned found = 0;
                 if (scope->metadata->FindAssemblyRef(tokens[j], L"System.Runtime.CompilerServices.AssemblyAttributesGoHere", &found) < 0)
                     continue;
-                if (scope->metadata->DefineAssemblyRef(found, g_1001d4fc[i], 0, 0) == 0) {
+                if (scope->metadata->DefineAssemblyRef(found, (const unsigned short *)g_1001d4fc[i], 0, 0) == 0) {
                     scope->field_30 |= 2;
                     Assembly(scope)->CloseEnum(e);
                     return;

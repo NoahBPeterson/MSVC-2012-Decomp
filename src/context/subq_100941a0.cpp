@@ -21,7 +21,8 @@ struct State {
 class TupleType { public: unsigned bits; };
 extern TupleType g_103e7004;
 extern State g_103e7008;
-extern int g_100015e4[], g_10001604[];
+extern const unsigned long *const g_100015e4[];     // the registers of each class, in the order they are given out
+extern const unsigned g_10001604[];                 // how many
 
 struct CContext {
     char pad_0[0x9864];
@@ -516,9 +517,9 @@ void __fastcall InitContextMembers(CContext *context)
     context->field_115f8 = 0;
     context->field_115fc = 0;
     for (int i = 0; i < 8; ++i)
-        context->field_11644[i] = g_10001604[i];
+        context->field_11644[i] = (int)g_10001604[i];
     for (int i = 0; i < 8; ++i)
-        context->field_11664[i] = g_100015e4[i];
+        context->field_11664[i] = (int)g_100015e4[i];
     context->field_11690 = 0x10;
     context->field_116c0 = 0;
     context->field_116c4 = 0;

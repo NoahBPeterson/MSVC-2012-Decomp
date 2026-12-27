@@ -236,7 +236,7 @@ extern AccessControlled<int, ValidateNoWorkerWrite> FPogoNotOptEditedFunc;
 extern AccessControlled<__int64, ValidateNoWorkerWrite> PogoPrepTotalDynInst;
 
 extern AccessControlled<unsigned long, ValidateNoWorkerWrite> PogoPrepNodeCount;
-extern tagCALLGRAPHNODE **g_103fa260; // the nodes, PogoPrepNodeCount of them
+extern AccessControlled<tagCALLGRAPHNODE **, ValidateNoWorkerWrite> g_103fa260; // the nodes, PogoPrepNodeCount of them
 extern AccessControlled<tagPOGODATASET *, ValidateNoWorkerWrite> PogoDataSetsFreeList;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoIncrementalAllowed;
 extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> PogoPGDName;

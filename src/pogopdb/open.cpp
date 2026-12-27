@@ -162,7 +162,7 @@ void PogoDumpPGUReport()
         fwprintf(report, text, PogoPGDName.value);
         fwprintf(report, L"\n");
         char time[31];
-        if (PogoDbFormatTime_s(&((PogoHeader *)g_103fa244)->time, time, 31))
+        if (PogoDbFormatTime_s(&((PogoHeader *)g_103fa244.value)->time, time, 31))
             fwprintf(report, L"  %S\n", time);
         text = __NMSG_TEXT(252);
         fwprintf(report, text, 62, module->functions - count, module->functions, percent);

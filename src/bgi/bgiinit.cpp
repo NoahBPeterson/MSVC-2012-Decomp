@@ -39,7 +39,8 @@ extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 extern AccessControlled<int, ValidateNoWorkerWrite> BGIEnabled;
 extern _tag_NSYMLIST g_103e7954;
 extern _tag_NSYMLIST g_103e7964;
-extern int g_103e7994;
+struct _tag_StringHashTable { unsigned buckets; void **table; };
+extern _tag_StringHashTable g_103e7994;
 extern char *g_103e7998;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> g_103e7974;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> g_103e7978;
@@ -69,7 +70,7 @@ void BGIInit()
     g_103e7964.head = 0;
     g_103e7964.tail = 0;
     g_103e7964.pool = 4;
-    g_103e7994 = 0x4a3;
+    g_103e7994.buckets = 0x4a3;
     g_103e7998 = getmem(4, 0x128c);
     unsigned long key = newkey();
     g_103e7974.value = newseg(".ids$x", "CONST", key, 4, 1);

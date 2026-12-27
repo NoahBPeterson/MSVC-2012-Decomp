@@ -6,11 +6,9 @@ extern "C" unsigned __cdecl strlen(const char *);
 #include <stdio.h>
 
 class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> ECoff, Ltcg;
 class rwlock;
 extern rwlock *global_symtab_lock;
-template<class T, rwlock *&Lock> class LockedAccess { public: T value; };
 extern LockedAccess<unsigned short *, global_symtab_lock> CoffTmpFile;
 extern "C" __declspec(dllimport) int __cdecl _wunlink(const unsigned short *);
 struct _iobuf;

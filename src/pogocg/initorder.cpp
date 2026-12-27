@@ -49,14 +49,14 @@ extern AccessControlled<ProfileSummary *, ValidateNoWorkerWrite> g_103fa244;
 extern AccessControlled<tagCALLGRAPHNODE **, ValidateNoWorkerWrite> g_103fa204; // the nodes by their place in the order list
 extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103fa208;           // its length
 extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103fa20c;           // the highest place in use
-extern unsigned g_103fa210, g_103fa214;
+extern volatile int g_103fa210, g_103fa214;
 
 char *getmem(unsigned pool, unsigned size);
 tagPGDFUNCRECORD *PogoLocateFunction(tagSYMBOL *, int, tagMOD *);
 void PogoCgAddToOrderList(tagSYMBOL *, unsigned);
 extern "C" __declspec(dllimport) void __stdcall PogoDbCloseFunction();
 
-// @ 0x10209330 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,18,17,19,20; frame align pad; prio t269 last; copyprop L32#4 off
+// @ 0x10209330 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,18,17,19,20; frame align pad; prio t267 last; copyprop L32#4 off
 void PogoCgInitOrderList()
 {
     PogoStaInstLiveCount = 0;

@@ -30,11 +30,11 @@ void ECGInitializeBeforeWpaPrePass()
 {
     if (!TypeSystem::DoTypeOptimizations())
         return;
-    g_103e728c = NewSet(AnalysisPool);
+    g_103e728c.value = NewSet(AnalysisPool);
     g_103e7290 = NewSet(AnalysisPool);
     g_103e7294 = NewSet(AnalysisPool);
-    g_103e729c = NewSet(AnalysisPool);
-    g_103e72a4 = NewSet(AnalysisPool);
+    g_103e729c.value = NewSet(AnalysisPool);
+    g_103e72a4.value = NewSet(AnalysisPool);
     TypeSystem::ComputeTypeDerivedSizes();
 }
 
@@ -56,7 +56,7 @@ int EgressFilterFunction(tagSYMBOL *symbol, tagRICHTYPE *)
 {
     unsigned long bit = symbol->id;
     unsigned long first = bit & ~63UL;
-    tagSBV *p = g_103e728c->head;
+    tagSBV *p = g_103e728c.value->head;
     while (p && p->firstBit < first)
         p = p->next;
     if (!p || p->firstBit != first)

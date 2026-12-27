@@ -47,7 +47,7 @@ static __forceinline unsigned char DefState(Tuple *def)
 // Whether t is a register or a symbol that only the statements seen here change.
 static __forceinline int IsPrivate(Tuple *t, unsigned char kind)
 {
-    if (g_103e78cc)
+    if (NoCodeGenPass.value)
         return kind == 1 || kind == 2 && (((DemandSym *)t->sym)->flags_44 & 4);
     if (kind == 1)
         return 1;

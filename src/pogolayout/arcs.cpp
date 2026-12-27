@@ -5,8 +5,9 @@
 #pragma intrinsic(_ReadWriteBarrier)
 #include "pogolayout.h"
 #include "pool.h"
+#include "access.h"
 
-extern tagCOMPARC *g_103fa224;                      // head of the free-arc list
+extern AccessControlled<tagCOMPARC *, ValidateNoWorkerWrite> g_103fa224;     // head of the free-arc list
 
 // Take an arc from the free list, or allocate one and clear it.
 // @ 0x10212060 forced shrinkwrap off
@@ -30,7 +31,7 @@ template tagCOMPARC *__fastcall MscListNew<tagCOMPARC>(int, tagCOMPARC **);
 // @ 0x10212250 exact
 tagCOMPARC *__fastcall PogoLayoutAllocArc(tagPOGOCOMP *a, tagPOGOCOMP *b, __int64 weight)
 {
-    tagCOMPARC *arc = MscListNew<tagCOMPARC>((int)a, &g_103fa224);
+    tagCOMPARC *arc = MscListNew<tagCOMPARC>((int)a, &g_103fa224.value);
     arc->comp[0] = a;
     arc->comp[1] = b;
     *(int *)&arc->weight_lo = *(int *)&weight;

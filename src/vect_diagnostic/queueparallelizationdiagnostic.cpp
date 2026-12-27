@@ -31,7 +31,7 @@ enum LUR_ANALYSIS_RESULT {
 
 extern const int g_1001d758[107];
 struct wchar_t;
-extern const wchar_t *const g_1001d908[107];
+extern const __wchar_t *const g_1001d908[107];
 unsigned short *__fastcall __NMSG_TEXT(unsigned);
 
 extern "C" int __cdecl __vsnwprintf_s(unsigned short *, unsigned, unsigned, const unsigned short *, ...);
@@ -63,7 +63,7 @@ void VectorizerDiagnosticManager::QueueParallelizationDiagnostic(Tuple *t, LUR_A
         unsigned short *text = __NMSG_TEXT(0x11c);
         QueueDiagnostic(text, g_1001d758[result]);
         if (field_10 > 2)
-            QueueDiagnostic(L" %s", g_1001d908[result]);
+            QueueDiagnostic(L" %s", (const wchar_t *)g_1001d908[result]);
         QueueDiagnostic(L"\n");
     }
 }

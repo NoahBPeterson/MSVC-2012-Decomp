@@ -89,21 +89,23 @@ void PogoOptCombineTraces(tagTRACE *, tagTRACE *);
 tagBLOCK *PogoOptReorderTrace(tagBLOCK *, tagTRACE *, tagFUNC *, int);
 tagBLOCK *PogoOptFormMetaBlock(tagFUNC *, tagTRACE *);
 tagBLOCK *PogoOptMergeForMetaBlock(tagFUNC *, tagBLOCK *, tagBLOCK *);
-extern void *g_1001d510;
-extern void *g_1001d518;
+typedef tagTRACE *(__fastcall *FORMTRACES)(tagTRACE *, tagBLOCK *, tagBLOCK *, tagBLOCK **, int);
+typedef tagTRACE *(__fastcall *TRACEORDER)(tagFUNC *, tagTRACE *, tagBLOCK *);
+extern const FORMTRACES g_1001d510;
+extern const TRACEORDER g_1001d518;
 // @ 0x102148a0 forced conv ?PogoOptReorderTrace@@YIPAUtagBLOCK@@PAU1@PAUtagTRACE@@PAUtagFUNC@@H@Z dead=2
 tagBLOCK *PogoOptFormTracesAndMetaBlock(tagFUNC *func, tagBLOCK *first, tagBLOCK *last, tagBLOCK **blocks)
 {
     if (first == last)
         return first;
     if (first->next != last) {
-        tagTRACE *traces = ((tagTRACE *(*)(tagTRACE *, tagBLOCK *, tagBLOCK *, tagBLOCK **, int))g_1001d510)(
+        tagTRACE *traces = g_1001d510(
             0, first->next, last->prev, blocks, 1);
         if (!traces)
             return 0;
         tagTRACE *live, *dead;
         PogoOptSplitTraces(traces, &live, &dead);
-        tagTRACE *t = ((tagTRACE *(*)(tagTRACE *, tagTRACE *, tagBLOCK *))g_1001d518)(0, live, first->prev);
+        tagTRACE *t = g_1001d518(0, live, first->prev);
         if (t) {
             PogoOptCombineTraces(t, t->next);
             PogoOptCombineTraces(t, dead);

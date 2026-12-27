@@ -33,7 +33,7 @@ Tuple *CgiAddGS(Tuple *instr, Tuple **args)
 // @ 0x1024a2e0 exact
 Tuple *CgiExpandXend(Tuple *instr, Tuple **args)
 {
-    Tuple *t = Tuple::MakeInstr(0x4f3, *(TupleType *)&g_103fa5ec, Tuple::InsertBefore, instr);
+    Tuple *t = Tuple::MakeInstr(0x4f3, g_103fa5ec, Tuple::InsertBefore, instr);
     if (tlsContext.optimizing != 0 && FWvmSafe.value == 0) {
         Tuple::AppendSrc(t, Tuple::MakeSymSet(1));
         Tuple::AppendDst(t, Tuple::MakeSymSet(1));
