@@ -5,8 +5,6 @@
 #include "context.h"
 struct tagCALLGRAPHNODE;
 class MTDependencyGraph { public: char field_0[8]; unsigned char field_8; };
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 extern AccessControlled<MTDependencyGraph *, ValidateNoWorkerWrite> g_MTDependencyGraph;
 struct FunctionInfo {
