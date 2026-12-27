@@ -36,7 +36,7 @@ extern "C" int __fastcall MapOpcode(int);
 
 extern "C" void *g_103fa0c8, *g_103f9f08, *g_103f9f48, *g_103f9f88, *g_103f9fc8;
 extern "C" int g_103fa10c;
-extern "C" unsigned char g_100056d5[], g_10005545[], g_102e7688[];
+extern "C" unsigned char g_102e7688[];
 extern "C" void *g_103f99c4, *g_103fa120, *g_103fa124, *g_103fa128;
 extern "C" void *g_103fa118, *g_103fa11c, *g_103fa114, *g_103fa110;
 extern "C" void *g_1003ac88, *g_1003adf8, *g_1003ae34;

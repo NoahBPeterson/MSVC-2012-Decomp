@@ -81,6 +81,7 @@ struct FloatHandler {
     int opcode;
     int (__cdecl *fold)(const s_realt *a, const s_realt *b, s_realt *out, int round);
 };
+// @ 0x100018b8 data
 extern const FloatHandler g_100018b8[] = {
     { 0x52c, _FMadd }, { 0x52d, _FMsub }, { 0x52e, _FMmul }, { 0x534, _FMdiv }, { 0, 0 },
 };

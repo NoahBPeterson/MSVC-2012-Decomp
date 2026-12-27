@@ -1,6 +1,7 @@
 // Lowering for managed code (lowerw.obj): expressions by opcode, deleted expressions, intrinsics made calls.
 // build: /Zc:wchar_t-
 #include "managed.h"
+#include "wvm_opcodes.h"
 
 // @ 0x100eba10 forced 0,1,15,7,8,12,9,5,4,6,13,3,2,11,14/10; frame align on
 void WvmLoExpr(tagFUNC *func, Tuple *t)
@@ -59,13 +60,12 @@ void WvmLoExpr(tagFUNC *func, Tuple *t)
 }
 
 // By opcode: how many values an instruction takes from the evaluation stack, and how many it leaves there.
-extern const signed char g_100056d5[], g_10005545[];
 
 // Removes the instructions before `consumer` that only made its operands, and pops the operands that are left.
 // @ 0x101f2c50 forced 0,1,5,6,7,8,9,10,2,3,4; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; counts entry=1000 bi@1.0=0:0:0 fill; speed off
 void WvmDeleteExpression(Tuple *t, unsigned long consumer)
 {
-    int count = g_100056d5[consumer];
+    int count = WvmInstrStackOperandsConsumed[consumer - WVM_FIRSTWVM];
     while (t) {
         Tuple *prev = t->prev;
         if (!count || t->kind == 0xe || Tuple::QuerySideEffectHelper(t, 1) || t->kind == 0x1a)
@@ -74,7 +74,7 @@ void WvmDeleteExpression(Tuple *t, unsigned long consumer)
         if (opcode == 0x5a1)
             break;
         Tuple::Remove(t, 0);
-        count += g_100056d5[opcode] - g_10005545[opcode];
+        count += WvmInstrStackOperandsConsumed[opcode - WVM_FIRSTWVM] - WvmInstrStackOperandsProduced[opcode - WVM_FIRSTWVM];
         t = prev;
     }
     tls_12438 = t->next;

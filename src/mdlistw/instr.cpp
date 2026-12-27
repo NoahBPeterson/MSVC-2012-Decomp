@@ -1,4 +1,5 @@
 // Printing one emitted instruction in the listing.
+#include "wvm_opcodes.h"
 struct tagSYMBOL;
 struct tagCALLSIGNATURE;
 struct SignatureRef { int field_0; tagCALLSIGNATURE *signature; };
@@ -48,8 +49,6 @@ void WvmMdPrintCallsig(tagCALLSIGNATURE *signature);
 // _FMrt_r8, __cdecl by its name: the whole-program link passes its arguments in registers, so it is named by address.
 int __fastcall sub_100f7170(void *real, double *result);
 
-extern const char *const g_1001f514[];              // the names of the opcodes
-extern const int g_10003e7c[];
 extern const char g_10028320[], g_1002d620[], g_1003a660[], g_1003af08[], g_10028750[], g_1003aefc[], g_1003aef0[],
     g_1003aee4[], g_1003af18[], g_1003af70[], g_1003af3c[], g_1003af30[], g_1003af24[], g_1003aee0[];
 
@@ -60,7 +59,7 @@ extern __declspec(thread) ThreadState tls_0;
 int WvmMdPrintInstr(Tuple *instr, long *state)
 {
     LiSetColumn(8);
-    tls_0.column += LiPrint(g_10028320, g_1001f514[instr->opcode]);
+    tls_0.column += LiPrint(g_10028320, WvmInstrEncodeName[instr->opcode - WVM_FIRSTWVM]);
     LiSetColumn(0x18);
     Tuple *src = instr->src;
     if (src) {
@@ -141,7 +140,7 @@ int WvmMdPrintInstr(Tuple *instr, long *state)
             tagSYM *sym = src->sym;
             tagSYMBOL *symbol = sym->owner->symbol;
             if (sym->kind == 3 || sym->kind == 4 || sym->kind == 5 || sym->kind == 6) {
-                if (g_10003e7c[instr->opcode] != 1)
+                if (WvmInstrForm[instr->opcode - WVM_FIRSTWVM] != FORM_NONE)
                     tls_0.column += LiPrint(g_10028750, sym->number);
                 LiSetColumn(0x28);
                 if (symbol)

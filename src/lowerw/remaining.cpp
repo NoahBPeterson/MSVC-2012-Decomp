@@ -28,7 +28,6 @@ void __fastcall WvmLowerSrcToTmp(Tuple *, Tuple *);
 extern "C" Tuple *__fastcall WvmMakeInstr(int, void *, void *);
 
 extern "C" int g_103fa10c;
-extern "C" unsigned char g_100056d5[], g_10005545[];
 extern "C" void *g_103f99c4;
 extern "C" void *g_103fa120, *g_103fa124, *g_103fa128, *g_103fa118, *g_103fa11c, *g_103fa114, *g_103fa110;
 extern "C" void *g_1003ac88, *g_1003adf8, *g_1003ae34, *g_102e7688;

@@ -1,6 +1,7 @@
 // build: ltcg
 // Encodes one instruction of the managed code generator: opcode bytes, then the operand that its form asks for.
 #include "accessors.h"
+#include "wvm_opcodes.h"
 
 struct tagSYMBOL;
 struct DATABUF;
@@ -48,25 +49,6 @@ public:
 #pragma pack(pop)
 
 // How an instruction's operand is written.
-enum tagIFORMW {
-    FORM_NONE = 1,
-    FORM_I1, FORM_I2, FORM_I4, FORM_I8,
-    FORM_ARG1, FORM_VAR2, FORM_VAR1, FORM_ARG2,
-    FORM_TOKEN,
-    FORM_BRANCH1, FORM_BRANCH4,
-    FORM_R4, FORM_R8,
-    FORM_CALL, FORM_CALLI, FORM_CALLVIRT,
-    FORM_FIELD, FORM_ADDRESS,
-    FORM_SWITCH_ENTRY,
-    FORM_22 = 22
-};
-
-struct tagENCODEW {
-    unsigned char size;                             // 2: the first byte is 0xfe
-    unsigned char first;
-    unsigned char last;
-};
-
 struct tagMOD {
     char field_0[0x398];
     unsigned char field_398;
@@ -90,7 +72,6 @@ static __forceinline tagMOD *CurrentModule()
     return state->module;
 }
 
-extern const tagIFORMW WvmInstrForm[];
 extern tagENCODEW WvmInstrEncodeStd[];
 
 void WvmCoGenCallFixup(Tuple *call, long offset, DATABUF *buf);
@@ -134,8 +115,8 @@ __declspec(noinline) long WvmCoGetLabelOffset(Tuple *tuple)
 int WvmDecode(Tuple *t, char *out, long base, int emit, DATABUF *buf)
 {
     Tuple *src = t->src;
-    int index = t->opcode - 0x5bb;
-    if (t->opcode == 0x6c1 || t->opcode == 0x6c2)
+    int index = t->opcode - WVM_FIRSTWVM;
+    if (t->opcode == WVM_IMP_PUSH || t->opcode == WVM_IMP_POP)
         return 0;
     const tagIFORMW *form = &WvmInstrForm[index];
     int n;
