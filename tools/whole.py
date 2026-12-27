@@ -137,6 +137,7 @@ def keep(image, marks, va, code):
         _n, raw, rel, _flags = obj.sections[sym.section]
         ends = [s.value for s in obj.symbols.values() if s.section == sym.section and s.value > sym.value and s.cls in (2, 3, 6)]
         n = (min(ends) if ends else len(raw)) - sym.value
+        n = min(n, compare.string_size(sym.name) or n)
         if sym.name.startswith("__sehtable$") and n > 16:
             n -= (n - 16) % 12
         inner = []
