@@ -158,6 +158,13 @@ Such a marker shows that the source is right given the program around it; it doe
 graph were the original's. The lines go into the marker as they are (`forced 0,2,1; counts L12#1=1/0 L30#2=0/1;
 frame align on`).
 
+**From exact to forced, for a callee's real name** (decided 2026-12-27). Some functions leave out an argument that the
+callee never reads, which only the whole-program link does. A few of them were `exact` because the callee was declared
+under a name with its address and without that parameter. With the callee's public name the plain build passes the
+argument, and `conv CALLEE dead=N` leaves it out again. That says more about the original than the invented name did, so
+a maintainer may let such a function go from `exact` to `forced` (label `cleanup-approved`); the gate allows it only when
+the marker has no other lines, and the proof is run as for every forced function.
+
 **The forced build decides, not the plain one** (decided 2026-12-20). A marker that gives only a block order used to need
 a plain build that is `layout`. The order can also change an instruction: c2 leaves out a second `xor eax, eax` when its
 block is reached by falling through from the `test eax, eax` / `je` that showed `eax` to be zero, and keeps it when the
