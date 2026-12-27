@@ -71,8 +71,6 @@ The link sees the callees. Four things in the original follow from that:
 
 * **0x1014be56**: `mov eax, esi` .. `push eax` in the original, `push esi` in ours. About 30 spellings of the size argument were tried.
   Nearest: `(short)resultType.Size()` gives `movsx eax, si` at that place.
-* Four branches lead to another place than in the original. For 0x1014b625, 0x102b54e3 and 0x1014c4ce it is a second copy of the same code,
-  for 0x1014c301 a `test ecx, ecx` more on the way. They look like shared tails; not proved.
 * The order of the blocks. No `layout` line yet, and nothing is proved.
 
 0x1014a711, 0x1014c45e and 102b5256 count as different in some measures, but only a name is written in another way there.
@@ -89,12 +87,17 @@ New on 2026-12-27:
   `found` takes `esi` from `stack`. No line is needed for it. The helper's own counters move: `@9` to `@13`, `@17` to `@21`, `@21` to `@25`.
 * `SkipToMustRunPost` (0x1014c2a0): a leaf of kind 0 goes straight to the next one, it does not reach the test for 6. The source had that wrong
   before, and a comparison of block contents does not show it.
-* Stack slots: one `corder` pair (two values with 15 uses each, a tie) and three `slot` lines. The long `corder` line was refused as a whole.
+* Where the branches lead: four led to another place than in the original. For 0x1014b625, 0x102b54e3 and 0x1014c4ce c2 copied a short shared tail
+  over the jump to it (`FgCodeMotion`: up to 20 bytes); three `codemotion .. off` lines keep the jump, as in the original.
+  0x1014c301 was the text: the loop over the post list leaves with `post` known to be 0, and the original does not test it again there,
+  but does on the other ways. A copy of `post` with an assertion behind it gives just that; a `_ReadWriteBarrier` kept the test on every way.
+  The original's stack slot of `post` then comes by itself.
+* Stack slots: one `corder` pair (two values with 15 uses each, a tie) and two `slot` lines. The long `corder` line was refused as a whole.
 * 18 `reg`, `prio` and `spill` lines had no effect any more and are gone.
 
 ## The lines, by kind
 
-`lines.txt`: 88 `counts`, 14 `prio`, 12 `reg`, 4 `conv`, 3 `slot`, 1 `corder`, 1 `frame`; no `spill`, no `layout`, no flow line.
+`lines.txt`: 88 `counts`, 14 `prio`, 13 `reg`, 4 `conv`, 3 `codemotion`, 2 `slot`, 1 `corder`, 1 `frame`; no `spill`, no `layout`.
 Of the counts these are known to be chosen, not measured: `@369`/`@370` (a call that returns nothing: 1%, measured 25.7%) and the small inflow at `@454` and
 `@1434`, both explained in this file; and those of `HasPendingCopy`'s loop. The others were taken over from #947 and not measured again here.
 

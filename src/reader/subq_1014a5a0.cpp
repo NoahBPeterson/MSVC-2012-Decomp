@@ -1306,8 +1306,9 @@ void RdrFunction(tagILMAP *ilmap, tagTUPSTACK **pstack, tagNODE *node, int nest,
         if (post) {
             if (call->kind == KIND_CALL && !state->managed && !(func->flags_e4 & 0x4800000))
                 SkipToMustRunPost(post);
-            _ReadWriteBarrier();                    // keeps the test below
-            if (post)
+            tagTUPSTACK *rest = post;               // the copy and the assertion keep the test below
+            __assume(args != 0);
+            if (rest)
                 RdrAppendPostList(args);
         }
         // The arguments' code goes before the call's.
