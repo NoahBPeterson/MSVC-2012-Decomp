@@ -270,7 +270,7 @@ unsigned char IMetaMapGuidToChksum(_GUID *p)
 
 // ---- Scope -----------------------------------------------------------------
 
-struct IMDInternalImport {
+struct IMetaDataImport2 {
     virtual void vf0() = 0;
     virtual void vf1() = 0;
     virtual void __stdcall Release() = 0;
@@ -353,7 +353,7 @@ struct MetadataEmit {
 
 struct tagCILMETASCOPE {
     unsigned char field_0[0x18];
-    IMDInternalImport *p18;
+    IMetaDataImport2 *p18;
     MetadataEmit *p1c;
 };
 

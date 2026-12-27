@@ -9,10 +9,10 @@ struct tagCORSIGBUILDER;
 
 typedef void (__stdcall *MDMethod0)();
 
-// The vtable of the metadata import interface. Slots are counted in dwords.
+// The metadata import interface of the public documentation. Slots are counted in dwords.
 // Unused slots are declared as plain virtual functions so that the ones we
 // call land at their original offsets.
-struct IMDInternalImport {
+struct IMetaDataImport2 {
 #define VS(n) virtual void __stdcall vf##n() = 0;
     VS(0)  VS(1)  VS(2)  VS(3)  VS(4)  VS(5)  VS(6)  VS(7)
     VS(8)  VS(9)  VS(10) VS(11)
@@ -67,7 +67,7 @@ typedef IMetaDataEmit MetadataEmit;
 
 struct tagCILMETASCOPE {
     unsigned char field_0[0x18];
-    IMDInternalImport *p18;
+    IMetaDataImport2 *p18;
     MetadataEmit *p1c;
     char field_20[0xc];
     unsigned mscorlib;
