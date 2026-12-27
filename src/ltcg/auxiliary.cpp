@@ -1,5 +1,6 @@
 #include "coffemit.h"
 #include "context.h"
+#include "nextcoffsym.h"
 extern "C" long _InterlockedIncrement(volatile long *);
 #pragma intrinsic(_InterlockedIncrement)
 extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
@@ -25,9 +26,6 @@ extern rwlock *global_symtab_lock;
 struct tagCOFF_SYM { int kind; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<BTree<10, tagCOFF_SYM> *, ValidateNoWorkerWrite> g_103e6fe4;
-extern unsigned g_103fa9c8;
-extern unsigned long g_103fa9cc;
-void *CoffGetNextAuxSym(unsigned long *);
 
 template<int Pool, class T>
 __forceinline T *BTree<Pool, T>::Find(unsigned index)
@@ -49,20 +47,15 @@ __forceinline T *BTree<Pool, T>::Find(unsigned index)
     return node->items[slot];
 }
 
-// @ 0x1011e250 forced 0,2,4,7,8,13,14,16,17,9,11,12,15,1,10/5,6,3
-void *LtcgGetNextCOFFAuxSym(unsigned long index)
+__forceinline unsigned long FirstAuxSym(unsigned long index)
 {
-    if (!(g_103fa9c8 & 1)) {
-        g_103fa9c8 |= 1;
-        g_103fa9cc = 0;
-    }
-    if (index == ~0ul)
-        return CoffGetNextAuxSym(&g_103fa9cc);
     CContext *state = &tlsContext;
     __assume(state != 0); // Keep the TLS base calculation separate from the store.
     ((int &)state->tls_5920) = -1;
     if (g_103e6fe4.value->Find(index)->kind != 2)
         ++index;
-    g_103fa9cc = index;
-    return 0;
+    return index;
 }
+
+// @ 0x1011e250 forced 0,2,4,7,8,13,14,16,17,9,11,12,15,1,10/5,6,3
+extern void *LtcgGetNextCOFFAuxSym(unsigned long index);        // nextcoffsym.h

@@ -53,8 +53,8 @@ struct LanguageLoader {
     void sub_101b3ae0(const wchar_t *text, int base, long *result);
 };
 
-extern void *g_1030401c;                                   // the two functions of kernel32, encoded; new in Vista
-extern void *g_10304020;
+void *g_1030401c;                                          // the two functions of kernel32, encoded; new in Vista
+void *g_10304020;
 
 static __forceinline void *FindFunction(void *&encoded, const char *name)
 {

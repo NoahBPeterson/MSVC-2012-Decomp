@@ -4,6 +4,7 @@
 #include <excpt.h>
 #include <string.h>
 #include "utccom.h"
+#include "nextcoffsym.h"
 
 struct _EXCEPTION_POINTERS;
 int ComExceptFilter(unsigned long, _EXCEPTION_POINTERS *);
@@ -15,40 +16,6 @@ extern "C" const _GUID IID_IUnknown;
 
 struct tagMOD;
 tagSYMBOL *LtcgGetNextSym(tagMOD *);
-void *CoffGetNextAuxSym(unsigned long *);
-void *CoffGetSym(unsigned *, unsigned *);
-
-extern unsigned g_103fa9c8;
-extern unsigned g_103fa9c4;          // 1 once the position below has been set up
-extern unsigned long g_103fa9cc;            // where the enumeration of the auxiliary records stands
-extern unsigned g_10304034;                 // and the one of the symbols: both enumerators share it
-
-// These two are in object_maps.cpp and auxiliary.cpp; the calls below have them expanded in place, with only the part
-// for "the next one" left.
-static __forceinline void *LtcgGetNextCOFFAuxSym(unsigned long)
-{
-    if (!(g_103fa9c8 & 1)) {
-        g_103fa9c8 |= 1;
-        g_103fa9cc = 0;
-    }
-    return CoffGetNextAuxSym(&g_103fa9cc);
-}
-static __forceinline void *LtcgGetNextCOFFSym(int explicitIndex, unsigned long *index)
-{
-    if (!(g_103fa9c4 & 1)) {
-        g_103fa9c4 |= 1;
-        g_10304034 = 0;
-    }
-    if (explicitIndex) {
-        if (!index) {
-            g_10304034 = 0;
-            return 0;
-        }
-        unsigned next = *index + 1;
-        return CoffGetSym(&next, (unsigned *)index);
-    }
-    return CoffGetSym(&g_10304034, (unsigned *)index);
-}
 
 template<unsigned N, class T> class BTree {
 public:

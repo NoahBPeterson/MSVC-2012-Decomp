@@ -3,6 +3,7 @@ class ValidateNoWorkerAccess;
 template<class T, class V> class AccessControlled {
 public:
     T value;
+    __forceinline AccessControlled() { value = 0; }
 };
 #pragma pack(push, 1)
 struct tagSYMBOL {
@@ -13,16 +14,11 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 int InlMightInlineEntry(tagSYMBOL *, tagSYMBOL *);
-extern unsigned g_103fa9fc; // Initialization guard for the local counter.
 
 // @ 0x1017fd90 forced 0,2,3,4,5,6,7,8,9,20,10,11,13,14,15,16,17,18,12,19,1
 unsigned PtInlEstInstrCount(Tuple *t)
 {
     static AccessControlled<unsigned, ValidateNoWorkerAccess> argcount;
-    if (!(g_103fa9fc & 1)) {
-        g_103fa9fc |= 1;
-        argcount.value = 0;
-    }
     unsigned args = argcount.value;
     switch (t->kind) {
     case 14: {

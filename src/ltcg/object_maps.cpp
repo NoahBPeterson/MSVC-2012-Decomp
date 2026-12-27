@@ -1,3 +1,4 @@
+#include "nextcoffsym.h"
 struct tagFILEMAPLIST {
     char field_0[0x14];
     void *view;
@@ -62,24 +63,5 @@ int LtcgUnmapAnObj(tagOBJMAPLIST *obj, int force)
     return unmapped;
 }
 
-extern unsigned g_10304034;
-extern unsigned g_103fa9c4;
-void *CoffGetSym(unsigned *, unsigned *);
-
 // @ 0x100f7540 forced 0,2,3,4,8,1,5,6/7
-void *LtcgGetNextCOFFSym(int explicitIndex, unsigned long *index)
-{
-    if (!(g_103fa9c4 & 1)) {
-        g_103fa9c4 |= 1;
-        g_10304034 = 0;
-    }
-    if (explicitIndex) {
-        if (!index) {
-            g_10304034 = 0;
-            return 0;
-        }
-        unsigned next = *index + 1;
-        return CoffGetSym(&next, (unsigned *)index);
-    }
-    return CoffGetSym(&g_10304034, (unsigned *)index);
-}
+extern void *LtcgGetNextCOFFSym(int explicitIndex, unsigned long *index);        // nextcoffsym.h

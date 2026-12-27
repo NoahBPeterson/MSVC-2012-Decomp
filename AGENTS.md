@@ -299,7 +299,8 @@ does better when its callees are in the same file.
 
 ## Rules
 
-* **C or C++ only.** No `__asm`, `_emit`, `naked`, raw bytes, or hand-placed sections; no `goto`. The check looks after
+* **C or C++ only.** No `__asm`, `_emit`, `naked`, raw bytes, or hand-placed sections (the `#pragma init_seg` in
+  `src/include/startup.h` is the original's own way to have its exit functions registered); no `goto`. The check looks after
   macros have been expanded. Two exceptions, for these functions only: `IsStdoutConsole` (0x101e7c30) and
   `IsStderrConsole` (0x101944f0) may each have one `__asm { xchg LOCAL, eax }`, the original's memory barrier, which no C
   gives; and `StackExtendingFilter` (0x10224120) is assembly as a whole, because it moves `esp` to another stack, which no

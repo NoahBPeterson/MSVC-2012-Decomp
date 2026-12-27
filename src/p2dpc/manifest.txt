@@ -331,4 +331,4 @@ p2dpc/initializers.cpp  sub_10296b30  10296b30
 p2dpc/initializers.cpp  sub_10296b40  10296b40
 p2dpc/compiler_handles.cpp  sub_10296b50  10296b50  /EHs-c-
 p2dpc/compiler_handles.cpp  sub_10296b60  10296b60  /EHs-c-
-p2dpc/initializers.cpp  sub_10297880  10297880
+p2dpc/initializers_b141.cpp  sub_10297880  10297880  ltcg
