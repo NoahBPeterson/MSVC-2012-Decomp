@@ -169,7 +169,7 @@ def data_file(path):
 
 def data_key(path):
     text = open(os.path.join(target.ROOT, path), encoding="utf-8", errors="replace").read()
-    return hashlib.sha256("\0".join(["2", path, text, build.headers_digest(path)]).encode()).hexdigest()[:20]
+    return hashlib.sha256("\0".join(["3", path, text, build.headers_digest(path)]).encode()).hexdigest()[:20]
 
 
 def load_data(marks):
