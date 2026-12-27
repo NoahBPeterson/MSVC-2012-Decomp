@@ -21,11 +21,11 @@ bytes come from:
 
 | | bytes |
 |---|---|
-| code compiled from our source: all 10,053 functions of `c2.dll` and 5 of `dnutils.lib` | 2,664,315 |
-| code borrowed: one more function of `dnutils.lib`, a library of Microsoft's that is on no disc | 1,044 |
-| data our source defines, with the strings and tables of the functions | 389,373 |
-| data borrowed | 275 |
-| zeros in initialised data that no source defines yet | 14,536 |
+| code compiled from our source: all 10,053 functions of `c2.dll`, and the 6 of `dnutils.lib`, a library of Microsoft's that is on no disc | 2,665,359 |
+| code borrowed | 0 |
+| data our source defines, with the strings and tables of the functions | 389,476 |
+| data borrowed | 184 |
+| zeros in initialised data that no source defines yet | 14,524 |
 | the version resource, made from `src/c2.rc` | 892 |
 
 *Borrowed* means: read from the `c2.dll` on your own disk while the program is being linked. Nothing of it is in this
