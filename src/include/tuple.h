@@ -8,6 +8,7 @@ struct tagFUNC;
 struct tagPROBEINFO;
 struct tagREGION;
 struct tagBV;
+enum tagMEMPOOL;
 
 // Tuple::kind
 enum {
@@ -135,7 +136,7 @@ public:
     static Tuple *MakeUnaryNoDst(unsigned long opcode, TupleType type, Tuple *t,
                                  void (__fastcall *fn)(Tuple *, Tuple *), Tuple *extra);
     static Tuple *MakeExcept(unsigned long code, TupleType type);
-    static Tuple *Copy(Tuple *t, int pool);
+    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
     static Tuple *AppendSrc(Tuple *t, Tuple *a, Tuple *b);
     static Tuple *__fastcall MakeRegSet(tagBV *bv);
     static Tuple *__fastcall AppendDst(Tuple *a, Tuple *b);
@@ -257,6 +258,12 @@ public:
     static Tuple *ReplaceAndUnlinkDst(Tuple *t, Tuple *a, Tuple *b);
     static Tuple *PrependSrc(Tuple *t, Tuple *a);
     static Tuple *MakePhysReg(unsigned long reg, TupleType type);
+    static Tuple *MakePhysRegTmpReg(unsigned long reg, TupleType type);
+    static Tuple *MakeUserAddr(tagSYMBOL *sym);
+    static Tuple *FindMemRef(Tuple *user, Tuple *use, Tuple **ref);
+    static Tuple *ChangeLeafType(Tuple *leaf, TupleType type);
+    static __int64 FixIval(__int64 value, TupleType type);
+    static void SetManagedInfoFromTuple(Tuple *to, Tuple *from);
     static Tuple *UnlinkSrc(Tuple *t, Tuple *src);
     static Tuple *ReplaceDst(Tuple *t, Tuple *a, Tuple *b);
     static Tuple *MakeBinary(unsigned long op, TupleType type, Tuple *a, Tuple *b, Tuple *c,

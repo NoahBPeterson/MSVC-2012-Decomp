@@ -60,7 +60,7 @@ __declspec(noinline) void SymSetSyDef(tagSYM *sym, Tuple *def)
 
 // Makes `dst = src`: a block copy when the type is an aggregate, else a plain one.
 // @ 0x10235210 forced frame align on
-extern "C" __declspec(noinline) Tuple *sub_10235210(Tuple *, Tuple *dst, Tuple *src, Insert insert, Tuple *where)
+__declspec(noinline) Tuple *sub_10235210(Tuple *, Tuple *dst, Tuple *src, Insert insert, Tuple *where)
 {
     TupleType type = dst->type;
     if (type.BaseType() == 6 || type.BaseType() == 7)
@@ -70,7 +70,7 @@ extern "C" __declspec(noinline) Tuple *sub_10235210(Tuple *, Tuple *dst, Tuple *
 
 // Copies `src` into a new variable and gives back the copy.
 // @ 0x102352a0 exact
-extern "C" __declspec(noinline) Tuple *sub_102352a0(Tuple *instr, Tuple *src, Insert insert, Tuple *where)
+__declspec(noinline) Tuple *sub_102352a0(Tuple *instr, Tuple *src, Insert insert, Tuple *where)
 {
     Tuple *tmp = Tuple::MakeTmpVar(src->type);
     Tuple *copy = sub_10235210(instr, tmp, src, insert, where);
@@ -94,8 +94,8 @@ void CleanupCopy(Tuple *t, Tuple *dst, Tuple *src)
     t->src = sub_10235210(t, dst, src, Tuple::InsertBefore, t);
 }
 
-struct DPCState { char field_0[0x44]; unsigned nextIndex; };
-DPCState *sub_102342d0();
+struct callStubInfo { char field_0[0x44]; unsigned nextIndex; };
+callStubInfo *sub_102342d0();
 int sub_10234a20(tagSYM *);
 tagSYM *SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);
 struct tagSYMWALKDATA { tagSYM **slot; Tuple *leaf; Tuple *instr; };

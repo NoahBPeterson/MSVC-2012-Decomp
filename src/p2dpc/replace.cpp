@@ -19,9 +19,9 @@ tagSYM *SymKeyToSym(unsigned long);
 tagSYM *SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);
 __declspec(noreturn) void assert(const unsigned short *, int);
 void sub_10236600(Tuple *);
-unsigned sub_10234380(Tuple *, Tuple *, Tuple **);
+int sub_10234380(Tuple *, Tuple *, Tuple **);
 typedef void (__fastcall *Insert)(Tuple *, Tuple *);
-extern "C" Tuple *sub_10235210(Tuple *, Tuple *, Tuple *, Insert, Tuple *);
+Tuple *sub_10235210(Tuple *, Tuple *, Tuple *, Insert, Tuple *);
 
 static __forceinline bool HasSymbol(Tuple *t)
 {

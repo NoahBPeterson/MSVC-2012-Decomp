@@ -56,7 +56,7 @@ extern __declspec(thread) unsigned long tls_115d0;
 
 // Set up the relocation fixup state for the current instruction.
 // @ 0x10250a40 exact
-void __fastcall sub_10250a40(unsigned long off, tagSYMBOL *sym, unsigned short x, unsigned short)
+void __fastcall code_fixoffset(unsigned long off, tagSYMBOL *sym, unsigned short x, unsigned short)
 {
     tls_115d4.offset = off;
     tls_115d4.type = x;

@@ -2,10 +2,8 @@
 #include "mod.h"
 
 // Return the SSR symbol that matches `sym`, or `sym` itself when there is none.
-// The public name in the symbol file uses the old mangling PAU1@@ for its second
-// argument; cl 17 spells the same type PAU1@0@. Name it by address instead.
 // @ 0x101d72c0 exact
-tagSYMBOL *sub_101d72c0(tagSYMBOL *sym, tagSYMBOL *)
+tagSYMBOL *ModCheckLocalGlobalSsr(tagSYMBOL *sym)
 {
     unsigned hash = ModHashName(sym->name);
     tagSYMBOL *found = ModFindL2Ssr(sym, hash, 0);

@@ -14,7 +14,7 @@ struct tagFUNC {
 unsigned long __fastcall LinSetFilename(tagFILELIST *);
 unsigned long __fastcall LinSetLinenum(unsigned long);
 
-int __fastcall sub_102342d0();
+struct callStubInfo *__fastcall sub_102342d0();
 
 struct TlsState {
     char pad_0[0xdcb0];

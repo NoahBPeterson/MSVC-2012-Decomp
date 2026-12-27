@@ -10,8 +10,7 @@ struct tagFUNC {
     void *field_18;     // 0x18
 };
 
-class DATABUF {
-public:
+struct DATABUF {
     void Write(const char *data, unsigned int size);
 };
 

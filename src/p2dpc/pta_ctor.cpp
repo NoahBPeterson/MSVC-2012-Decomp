@@ -1,6 +1,6 @@
 #include "fleet/p2dpc_s016.h"
 
-extern "C" DPCState *__fastcall sub_102342d0();
+callStubInfo *__fastcall sub_102342d0();
 
 struct tagFUNC { char pad[1]; };
 
@@ -21,7 +21,7 @@ public:
 PointsToAnalysis::PointsToAnalysis(tagFUNC *f)
 {
     this->PostProcessBufAndTexInfoIntrinsics(f);
-    DPCState *st = sub_102342d0();
+    callStubInfo *st = sub_102342d0();
     PointsToAnalysis *self = this;
     self->func = f;
     self->field_4 = 0;

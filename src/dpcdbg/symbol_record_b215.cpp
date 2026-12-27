@@ -62,7 +62,7 @@ enum { SYM_KIND_1 = 1, SYM_STORAGE_3 = 3, SYM_SPLIT = 5, SYM_GROUP_SHARED = 8 };
 char *und_name_aux(tagSYMBOL *symbol, int, int);
 const char *SymName(tagSYM *sym);
 // Its body is in p2dpc/analyze.cpp; here it tells the link which registers the call leaves alone.
-extern "C" __declspec(noinline) int __fastcall sub_102348a0(tagSYM *sym)
+__declspec(noinline) int __fastcall sub_102348a0(tagSYM *sym)
 {
     SymInfo *info = sym->base->info;
     if (info)

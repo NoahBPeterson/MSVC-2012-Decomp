@@ -91,9 +91,7 @@ extern __declspec(thread) tagMDOPTIONS *tls_850;
 extern __declspec(thread) tagSYMBOL *tls_989c;
 extern __declspec(thread) tagSYMBOL *tls_dd24;
 
-// The public LiPrintSegDef has two more arguments that the whole-program link dropped at this call site;
-// name the call by its address so it keeps the one-argument form the original emitted.
-tagSYMBOL *__fastcall sub_101d00b0(tagSYMBOL *symbol);
+tagSYMBOL *LiPrintSegDef(tagSYMBOL *segment, int);
 
 long __fastcall WvmMdPrintInit(initil *init);                    // 0x101f4e20
 

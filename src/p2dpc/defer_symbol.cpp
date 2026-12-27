@@ -13,7 +13,7 @@ struct SymbolEmission {
 };
 
 // @ 0x1022c8a0 exact
-extern "C" void sub_1022c8a0(tagSYMBOL *symbol, DATABUF *buffer)
+void sub_1022c8a0(tagSYMBOL *symbol, DATABUF *buffer)
 {
     if (SymbolEmission::DeferSymbolEmission.value && symbol->emitted)
         CoffAppendSymbolToDataBuf(buffer, symbol);

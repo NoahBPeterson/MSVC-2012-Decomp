@@ -64,7 +64,6 @@ extern const unsigned long SymExtractOpcode[];
 
 tagSYM *__fastcall get_local_base_reg(Tuple *, long *);
 // Tuple::SetManagedInfoFromTuple, not declared in tuple.h.
-void __fastcall sub_1008cac0(Tuple *, Tuple *);
 
 // @ 0x100c3c80 forced 0,2,3,4,8,22,9,16,20,21,1,7,5,6,10,11,12,15,19,17,18/13,14
 int __fastcall get_mod(Tuple *, Tuple *op, int *mod)
@@ -135,7 +134,7 @@ Tuple *__fastcall MscNewLeafForLVO(Tuple *where, Tuple *t, tagSYM *sym, tagSYM *
                 cc = n;
         }
         result = Tuple::MakeIndir(0x4fe, t->type, 0, 0, result, 0, 0, cc);
-        sub_1008cac0(result, t);
+        Tuple::SetManagedInfoFromTuple(result, t);
         if (t->operandFlags & 0x80)
             result = Tuple::MakeTmpUnary(0x510, result->type, result, Tuple::InsertBefore, where)->dst;
     } else if (t->kind == 3 && t->sym->field_c == sym) {

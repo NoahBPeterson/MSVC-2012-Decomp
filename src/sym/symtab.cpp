@@ -31,11 +31,11 @@ struct tagBESYMTAB {
 extern __declspec(thread) tagBESYMTAB *tls_11534;        // the current symbol table
 void __fastcall SymInit();
 void __fastcall SSSetBESym(tagSYMBOL *, tagSYM *);
-tagBESYMTAB *__fastcall SymSwapSymtab(tagBESYMTAB *, tagBESYMTAB *);
+tagBESYMTAB *__fastcall SymSwapSymtab(tagBESYMTAB *);
 
 // Install a new symbol table and return the old one. A null argument reinstalls the initial table.
 // @ 0x101e6b80 exact
-tagBESYMTAB *__fastcall sub_101e6b80(tagBESYMTAB *table, tagBESYMTAB *)
+tagBESYMTAB *__fastcall SymSwapSymtab(tagBESYMTAB *table)
 {
     tagBESYMTAB *old = tls_11534;
     if (!table)
@@ -47,7 +47,7 @@ tagBESYMTAB *__fastcall sub_101e6b80(tagBESYMTAB *table, tagBESYMTAB *)
 
 // Reset the back-end symbol of every ordinary symbol in the current table.
 // @ 0x101e6b30 exact
-void __fastcall sub_101e6b30()
+void __fastcall SymReset()
 {
     tagBESYMTAB *tab = tls_11534;
     for (SymChunk *chunk = tab->chunks; chunk; chunk = chunk->next) {

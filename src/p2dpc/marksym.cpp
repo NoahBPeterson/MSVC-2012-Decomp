@@ -5,7 +5,7 @@ unsigned char __fastcall SbvTestBit(tagBV *, unsigned long);
 void __fastcall SbvSetBit(tagBV *, unsigned long);
 int __fastcall IsDPDebugCodegen();
 int __fastcall sub_102348a0(tagSYM *);
-int __fastcall sub_102342d0();
+struct callStubInfo *__fastcall sub_102342d0();
 
 struct tagSYM {
     int pad[6];              // 0..0x17

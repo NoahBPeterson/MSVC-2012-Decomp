@@ -80,7 +80,6 @@ void __fastcall GoptCanonicalize(tagFUNC *func, unsigned char);
 void __fastcall GoptListTerm();
 unsigned long __fastcall MapOpcode(unsigned long op);
 tagSYM *__fastcall sub_10148340(tagSYM *sym, TypeArg type, unsigned long offset, long size);  // SymMakeEquiv
-Tuple *__fastcall sub_100995a0(Tuple *user, Tuple *use, Tuple **ref);     // Tuple::FindMemRef
 Tuple *__fastcall sub_10146cd0(Tuple *leaf, TypeArg type);              // Tuple::ChangeLeafType
 
 CHECKED_READ(kind)
@@ -160,7 +159,7 @@ void __fastcall Vectorize_Finish(tagFUNC *func)
             Tuple *user = Tuple::FindUse(t, &use);
             if (KindOf(leaf) == 3 && (use->operandFlags & 0x80)) {
                 Tuple *ref;
-                Tuple *mem = sub_100995a0(user, use, &ref);
+                Tuple *mem = Tuple::FindMemRef(user, use, &ref);
                 Tuple::ChangeToExtract(leaf);
                 sub_10146cd0(leaf, mem->type);
                 if (mem->field_38) {

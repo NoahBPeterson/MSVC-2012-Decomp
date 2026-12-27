@@ -27,13 +27,13 @@ struct Tuple {
     __forceinline unsigned short get_line() { unsigned short n = line; __assume(this != 0); return n; }
 };
 typedef std::vector<Tuple *, UTCPoolAllocator<8, Tuple *> > TupleVector;
-struct ShaderInfo {
+struct callStubInfo {
     char field_0[0x20];
     int aliased;                                    // 0x20
     char field_24[0x58];
     TupleVector *emittedTuples;                     // 0x7c
 };
-ShaderInfo *sub_102342d0();                         // the stub that is compiled now
+callStubInfo *sub_102342d0();                         // the stub that is compiled now
 
 extern __declspec(thread) int tls_dcb0;             // the current source line
 extern __declspec(thread) int tls_dcbc;             // the current tuple's line
@@ -78,7 +78,7 @@ static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 static __forceinline Tuple *TupleOfLine(unsigned line) { return (*sub_102342d0()->emittedTuples)[line]; }
 
 // @ 0x1022fb00 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,62,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,33,60,61,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81; conv ??$?8DU?$char_traits@D@std@@V?$allocator@D@1@@std@@YI_NABV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@0@PBD@Z dead=1; conv ??0?$basic_regex@DV?$regex_traits@D@std@@@std@@QAE@PBDW4syntax_option_type@regex_constants@1@@Z dead=2; conv ??$_Regex_search@PBDV?$UTCPoolAllocator@$07V?$sub_match@PBD@std@@@@DV?$regex_traits@D@std@@PBD@std@@YI_NPBD0PAV?$match_results@PBDV?$UTCPoolAllocator@$07V?$sub_match@PBD@std@@@@@0@ABV?$basic_regex@DV?$regex_traits@D@std@@@0@W4match_flag_type@regex_constants@0@0@Z dead=4
-extern "C" int sub_1022fb00(tagFUNC *func, const char *messages)
+int sub_1022fb00(tagFUNC *func, const char *messages)
 {
     int reported = 0;
     const char *text = messages;

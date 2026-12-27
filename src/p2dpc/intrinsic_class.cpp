@@ -15,14 +15,14 @@ struct tagINTR_INFO {
 extern const tagINTR_INFO Intrin_attrs[];
 
 // @ 0x102347e0 exact
-extern "C" int sub_102347e0(unsigned short intrinsic)
+int sub_102347e0(unsigned short intrinsic)
 {
     return (Intrin_attrs[intrinsic].flags & 0xf) == 9;
 }
 
 // Is this one of the three barrier intrinsics?
 // @ 0x10234800 exact
-extern "C" int sub_10234800(Tuple *t)
+int sub_10234800(Tuple *t)
 {
     int result = 0;
     if (t->kind == 0x12) {
@@ -35,7 +35,7 @@ extern "C" int sub_10234800(Tuple *t)
 }
 
 // @ 0x10234870 exact
-extern "C" int sub_10234870(unsigned short intrinsic)
+int sub_10234870(unsigned short intrinsic)
 {
     if (intrinsic == 0x985 || intrinsic == 0x985 - 0x21 || intrinsic == 0x953)
         return 1;

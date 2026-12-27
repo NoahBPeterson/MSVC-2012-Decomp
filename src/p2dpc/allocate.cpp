@@ -3,7 +3,7 @@
 #include <new>
 
 char *__fastcall getmem(unsigned pool, unsigned size);
-extern "C" void *sub_10226870();
+void *sub_10226870();
 
 struct D3DCompilerHandle { char field_0[16]; };
 struct IntrinsicsIncludeHandler { void *vptr; char pad[8]; };

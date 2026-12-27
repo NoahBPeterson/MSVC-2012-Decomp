@@ -67,8 +67,8 @@ struct tagBV;
 struct tagSBVNEXTPOS { unsigned state[3]; };
 unsigned long SbvNextEx(tagBV *, tagSBVNEXTPOS *);
 tagSYM *SymKeyToSym(unsigned long);
-struct DPCState { char field_0[0x60]; tagBV *globals; };
-extern "C" DPCState *__fastcall sub_102342d0();
+struct callStubInfo { char field_0[0x60]; tagBV *globals; };
+callStubInfo *__fastcall sub_102342d0();
 struct SYMTYPE;
 struct DATASYMHLSL;
 

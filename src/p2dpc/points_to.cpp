@@ -73,7 +73,7 @@ bool std::_Tree_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<
     return _Ptr != right._Ptr;
 }
 
-struct DPCState {
+struct callStubInfo {
     char field_0[0x38];
     int field_38;
     char field_3c[0x10];
@@ -108,8 +108,7 @@ void SymSetSyDef(tagSYM *, Tuple *);
 tagSYM *SymKeyToSym(unsigned long);
 tagSYM *SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);
 tagSYM *SymFindEquiv(tagSYM *, TupleType, unsigned long, long, tagSYM **);
-extern "C" {
-DPCState *sub_102342d0();
+callStubInfo *sub_102342d0();
 __declspec(noalias) unsigned sub_10234380(Tuple *instr, Tuple *src, Tuple **def);           // the constant an operand holds; noalias as for FindDefSym
 int sub_10234870(unsigned short intrinsic);
 int sub_102348c0(unsigned short intrinsic);
@@ -121,7 +120,6 @@ Tuple *sub_102352a0(Tuple *instr, Tuple *src, Insert, Tuple *where);    // copie
 void sub_10236580(unsigned short intrinsic, unsigned block, unsigned blockCount);
 void sub_10236600(Tuple *);
 void sub_10236d30(unsigned short intrinsic);
-}
 
 #define ASSERT_AT(line, condition) \
     if (!(condition)) \
@@ -654,7 +652,7 @@ static __forceinline bool More(TagInfoMap::iterator &it, TagInfoMap *tags)
     return false;
 }
 
-// @ 0x102356d0 forced conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv @sub_10235210@20 dead=0; conv @sub_102352a0@16 dead=0,2; reg _chunk$1 ecx; reg k0 edx; reg _nextLeaf$1 ecx; reg _nextDst$1 ecx
+// @ 0x102356d0 forced conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?sub_10235210@@YIPAVTuple@@PAV1@00P6IX00@Z0@Z dead=0; conv ?sub_102352a0@@YIPAVTuple@@PAV1@0P6IX00@Z0@Z dead=0,2; reg _chunk$1 ecx; reg k0 edx; reg _nextLeaf$1 ecx; reg _nextDst$1 ecx
 void PointsToAnalysis::Preprocess()
 {
     nextTag = firstTag;

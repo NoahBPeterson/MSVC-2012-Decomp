@@ -7,7 +7,7 @@ struct tagSYMBOL {
     char field_0[0x5c];
     unsigned flags;                                 // +0x5c
 };
-extern "C" int __fastcall sub_102349a0(tagSYMBOL *symbol);       // a function call operator?
+int __fastcall sub_102349a0(tagSYMBOL *symbol);       // a function call operator?
 
 struct InlinedFrame {
     InlinedFrame *outer;

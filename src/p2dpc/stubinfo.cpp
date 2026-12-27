@@ -43,7 +43,7 @@ std::pair<TagInfoTree::iterator, bool> TagInfoTree::insert<std::pair<unsigned, p
 
 enum tagMEMPOOL { Permanent };
 struct tagBV;
-struct DPCState {
+struct callStubInfo {
     char field_0[0x24];
     tagSYM *constants;                              // 0x24
     unsigned slot, first, last;                     // 0x28
@@ -52,10 +52,10 @@ struct DPCState {
     unsigned lastTag;                               // 0x3c
     unsigned readOnlyCount;                         // 0x40
 };
-DPCState *sub_102342d0();
+callStubInfo *sub_102342d0();
 tagSYM *sub_10230390();
-extern "C" tagSYM *sub_10234300(unsigned tag, TagInfoMap *tags);
-unsigned sub_10234380(Tuple *instr, Tuple *src, Tuple **def);
+tagSYM *sub_10234300(unsigned tag, TagInfoMap *tags);
+int sub_10234380(Tuple *instr, Tuple *src, Tuple **def);
 tagBV *FbvCreate(tagMEMPOOL, unsigned long);
 __declspec(noreturn) void assert(const unsigned short *, int);
 
@@ -68,7 +68,7 @@ __declspec(noreturn) void assert(const unsigned short *, int);
 tagSYM *sub_10236040(Tuple *t, int create, TagInfoMap *tags)
 {
     unsigned values[2];
-    DPCState *state = sub_102342d0();
+    callStubInfo *state = sub_102342d0();
     int count = 0;
     Tuple *next;
     for (Tuple *src = t->src; src; src = next) {

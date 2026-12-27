@@ -26,7 +26,7 @@ public:
     void EndTuple(Tuple *, unsigned, short);
 };
 int IsDPDebugInfoGenerationEnabled();
-extern "C" int sub_10234380(Tuple *, Tuple *, Tuple **);
+int sub_10234380(Tuple *, Tuple *, Tuple **);
 
 class DPCCodeEmitter {
 public:

@@ -12,7 +12,7 @@ struct tagSYM {
     char field_1c[0x34];
     unsigned char flags;                 // 0x50
 };
-struct ShaderState {
+struct callStubInfo {
     char field_0[0x34];
     tagBV *written;                      // 0x34
     char field_38[0x18];
@@ -20,9 +20,9 @@ struct ShaderState {
     char field_54[0x34];
     unsigned *costs;                     // 0x88
 };
-ShaderState *sub_102342d0();
+callStubInfo *sub_102342d0();
 unsigned sub_10233e10(unsigned short intrinsic);
-unsigned sub_10234380(Tuple *t, Tuple *src, Tuple **def);
+int sub_10234380(Tuple *t, Tuple *src, Tuple **def);
 void FbvSetBit(tagBV *, unsigned long);
 void SbvSetBit(tagBV *, unsigned long);
 void SymSetSyDef(tagSYM *, Tuple *);

@@ -4,8 +4,8 @@ namespace {
 struct EHClause { unsigned a, b, c, d, e, f; };
 struct EHSection { unsigned char kind, pad[3]; };
 }
-extern "C" void * __fastcall sub_101f2160(EHSection *p, int idx, EHClause *out);
-extern "C" void * __fastcall sub_101f2160(EHSection *p, int idx, EHClause *out)
+void * __fastcall sub_101f2160(EHSection *p, int idx, EHClause *out);
+void * __fastcall sub_101f2160(EHSection *p, int idx, EHClause *out)
 {
     if (p->kind & 0x40) return (char *)p + 4 + idx * 24;
     int off = idx * 12;

@@ -26,6 +26,11 @@ public:
     TupleType(const TupleType &other) : bits(other.bits) {}
 };
 
+class Tuple;
+typedef void (__fastcall *TupleInsertion)(Tuple *where, Tuple *t);
+enum tagMEMPOOL;
+enum { REG_FLAGS = 0x161 };     // the machine register of the flags, for MakePhysReg
+
 class Tuple {
 public:
     void *vtable;
@@ -52,6 +57,18 @@ public:
     static Tuple *FindPrevLabelOrInstr(Tuple *t);
     static Tuple *FindNextInstrSegment(Tuple *t);
     static void InsertBefore(Tuple *where, Tuple *t);
+    static void InsertAfter(Tuple *where, Tuple *t);
+    static Tuple *AppendSrc(Tuple *instr, Tuple *src);
+    static Tuple *AppendDst(Tuple *instr, Tuple *dst);
+    static void SwapSrcs(Tuple *instr);
+    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
+    static Tuple *MakeInstr(unsigned long opcode, TupleType type, TupleInsertion insert, Tuple *where);
+    static Tuple *MakeInstrNoSrc(unsigned long opcode, TupleType type, Tuple *dst, TupleInsertion insert, Tuple *where);
+    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *src, TupleInsertion insert, Tuple *where);
+    static Tuple *MakeUnaryNoDst(unsigned long opcode, TupleType type, Tuple *src, TupleInsertion insert, Tuple *where);
+    static Tuple *MakePhysReg(unsigned long reg, TupleType type);
+    static Tuple *MakePhysRegTmpReg(unsigned long reg, TupleType type);
+    static Tuple *MakeSymSet(unsigned set);
     static Tuple *InsertSrc2(Tuple *instr, Tuple *leaf);
     static void ClearLinenumbers(Tuple *first, Tuple *end);
 };

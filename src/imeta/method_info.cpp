@@ -24,7 +24,7 @@ struct COR_ILMETHOD_DECODER {
     void *exceptions, *sections;                // 0x18
 };
 // _DecoderInit@8: the whole-program link passes its arguments in registers.
-extern "C" void __fastcall sub_101f20c0(COR_ILMETHOD_DECODER *decoder, const void *header);
+void __fastcall sub_101f20c0(COR_ILMETHOD_DECODER *decoder, const void *header);
 
 // @ 0x101f08c0 forced 0,1,2,3,4,5,6,13,7,8,9,10,11,12; frame align on
 char *IMetaGetMethodInfo(tagCILMETASCOPE *scope, unsigned long token, unsigned *type, unsigned *bytes,

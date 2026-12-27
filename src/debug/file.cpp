@@ -18,7 +18,7 @@ int __cdecl LiPrintW(unsigned short const *, ...);
 int __fastcall OutputToFile(_iobuf *, unsigned short const *);
 
 // @ 0x101bfd00 forced shrinkwrap off
-int __fastcall sub_101bfd00(_iobuf *file, unsigned short const *s)
+int __fastcall DbOutputToFile(_iobuf *file, unsigned short const *s)
 {
     if (g_103e707c && (ModListHead.value || tls_850))
         return LiPrintW((unsigned short const *)L"%s", s);

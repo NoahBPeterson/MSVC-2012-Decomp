@@ -11,11 +11,11 @@ struct Resource {
     char pad[0x38];
     unsigned id;                                    // 0x38
 };
-struct Context {
+struct callStubInfo {
     char pad[0x8c];
     Resource *resource;                             // 0x8c
 };
-extern "C" Context *__fastcall sub_102342d0();
+callStubInfo *__fastcall sub_102342d0();
 
 class DPCCodeEmitter {
     char pad[0xd8];

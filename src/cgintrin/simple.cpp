@@ -10,7 +10,7 @@ void CgiMMIntrinFMA3Reorder(Tuple *instr)
     if (((1 << leaf->kind) & 0x60) != 0)
         return;
     if (((1 << dst->kind) & 0x60) != 0 && ((1 << mid->kind) & 0x60) == 0)
-        SwapSrcs(instr);
+        Tuple::SwapSrcs(instr);
     MscMoveFMA3Src3(instr, 0);
 }
 
@@ -32,10 +32,10 @@ Tuple *CgiAddGS(Tuple *instr, Tuple **args)
 // @ 0x1024a2e0 exact
 Tuple *CgiExpandXend(Tuple *instr, Tuple **args)
 {
-    Tuple *t = MakeInstr(0x4f3, *(TupleType *)&g_103fa5ec, InsertBefore, instr);
+    Tuple *t = Tuple::MakeInstr(0x4f3, *(TupleType *)&g_103fa5ec, Tuple::InsertBefore, instr);
     if (tls_dcf4 != 0 && FWvmSafe.value == 0) {
-        AppendSrc(t, MakeSymSet(1));
-        AppendDst(t, MakeSymSet(1));
+        Tuple::AppendSrc(t, Tuple::MakeSymSet(1));
+        Tuple::AppendDst(t, Tuple::MakeSymSet(1));
     }
     return t;
 }
@@ -43,10 +43,10 @@ Tuple *CgiExpandXend(Tuple *instr, Tuple **args)
 // @ 0x1024a170 exact
 Tuple *CgiExpandXabort(Tuple *instr, Tuple **args)
 {
-    Tuple *t = MakeUnaryNoDst(0x4f2, args[0]->type, args[0], InsertBefore, instr);
+    Tuple *t = Tuple::MakeUnaryNoDst(0x4f2, args[0]->type, args[0], Tuple::InsertBefore, instr);
     if (tls_dcf4 != 0 && FWvmSafe.value == 0) {
-        AppendSrc(t, MakeSymSet(1));
-        AppendDst(t, MakeSymSet(1));
+        Tuple::AppendSrc(t, Tuple::MakeSymSet(1));
+        Tuple::AppendDst(t, Tuple::MakeSymSet(1));
     }
     return t;
 }

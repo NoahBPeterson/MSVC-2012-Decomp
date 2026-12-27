@@ -169,7 +169,7 @@ WCHAR *GetDPCallSiteInfoStr();
 WCHAR *und_namew(tagSYMBOL *, int);
 void __cdecl error(int, ...);
 __declspec(noreturn) void assert(const WCHAR *, int);
-extern "C" int sub_102349a0(tagSYMBOL *);       // a function call operator?
+int sub_102349a0(tagSYMBOL *);       // a function call operator?
 
 // Is a stub for a data-parallel region being compiled? (src/p2dpc/stubprocessing.cpp)
 __declspec(noinline) int InDPStubProcessing()

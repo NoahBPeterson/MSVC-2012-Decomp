@@ -13,12 +13,12 @@ public:
     SrcPair *srcs; // 0x30
 };
 
-struct DPCState {
+struct callStubInfo {
     char pad_00[0x7c];
     std::vector<Tuple *, UTCPoolAllocator<8, Tuple *> > *emittedTuples; // 0x7c
 };
 
-int __fastcall sub_10234380(Tuple *t, void *src, Tuple **outDef);
+int __fastcall sub_10234380(Tuple *t, Tuple *src, Tuple **outDef);
 
 class DPCCodeEmitter {
 public:
@@ -31,7 +31,7 @@ public:
     char pad_00[0x0c];
     Tuple *current;     // 0x0c
     char pad_10[0x04];
-    DPCState *state;    // 0x14
+    callStubInfo *state;    // 0x14
     TextBuffer text;    // 0x18
 
 protected:
@@ -44,8 +44,8 @@ void DPCCodeEmitter::GenGetPhysicalId(Tuple *t)
 {
     void *first = t->srcs;
     void *second = t->srcs->second;
-    int idKind = sub_10234380(t, first, 0);
-    int comp = sub_10234380(t, second, 0);
+    int idKind = sub_10234380(t, (Tuple *)first, 0);
+    int comp = sub_10234380(t, (Tuple *)second, 0);
     GenLvalue(t);
     text.Append<char *>((char *)"=");
     switch (idKind) {

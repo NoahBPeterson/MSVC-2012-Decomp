@@ -2,7 +2,7 @@
 class Tuple;
 
 bool __fastcall GetConstBytes(Tuple *t, const unsigned char **outBytes, unsigned int *outLen);
-unsigned int __fastcall sub_1014f240(const unsigned char *bytes, unsigned int len);
+unsigned int __fastcall sub_1014f240(const char *text, unsigned int limit);
 
 template <class T>
 unsigned int __fastcall GetStringByteCount(const unsigned char *bytes, unsigned int len);
@@ -18,7 +18,7 @@ bool __fastcall GetStringConst(Tuple *t, bool isWide, const unsigned char **outB
     if (isWide) {
         count = GetStringByteCount<unsigned short>(bytes, len);
     } else {
-        count = sub_1014f240(bytes, len);
+        count = sub_1014f240((const char *)bytes, len);
         if (count != len)
             count++;
     }

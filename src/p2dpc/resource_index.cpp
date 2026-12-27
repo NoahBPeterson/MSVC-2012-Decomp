@@ -12,7 +12,7 @@ typedef std::map<unsigned int, ptrInfo, std::less<unsigned int>,
 bool IsEnd(const ptrInfoMap *, const ptrInfoMap::const_iterator &);
 
 // @ 0x10234300 exact
-extern "C" int sub_10234300(unsigned int key, ptrInfoMap *infos)
+int sub_10234300(unsigned int key, ptrInfoMap *infos)
 {
     ptrInfoMap::const_iterator it = infos->find(key);
     __assume(!IsEnd(infos, it));

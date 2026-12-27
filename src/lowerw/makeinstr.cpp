@@ -3,12 +3,11 @@
 
 extern __declspec(thread) unsigned char tls_0[0x13000];
 typedef void (__fastcall *InsertFn)(Tuple *, Tuple *);
-Tuple *sub_1004d7a0(unsigned long op, TupleType type, InsertFn fn, Tuple *where);
 
 // @ 0x10183350 exact
 Tuple *__fastcall WvmMakeInstr(unsigned long op, TupleType ty)
 {
     // Materialising the state pointer (tls_0 + 8) keeps the separate add eax, 8.
     unsigned char *state = tls_0 + 8;
-    return sub_1004d7a0(op, ty, Tuple::InsertBefore, *(Tuple **)(state + 0x12430));
+    return Tuple::MakeInstr(op, ty, Tuple::InsertBefore, *(Tuple **)(state + 0x12430));
 }

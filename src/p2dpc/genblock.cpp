@@ -97,13 +97,13 @@ namespace std {
         void push_back(const T &);
     };
 }
-struct EmissionInfo {
+struct callStubInfo {
     char pad[0x7c];
     std::vector<Tuple *, UTCPoolAllocator<8, Tuple *> > *lines;
     int field_80;
     Tuple *current;                       // 0x84
 };
-extern "C" EmissionInfo *sub_102342d0();
+callStubInfo *sub_102342d0();
 
 static __forceinline tagSYM *SymOf(Tuple *t) { return t->sym; }
 // Is this one of the branches that test something?
@@ -153,7 +153,7 @@ protected:
     tagFUNC *func;
     Tuple *current;
     int field_10;
-    EmissionInfo *info;
+    callStubInfo *info;
     TextBuffer buf;                       // 0x18
     CFInfo *flow;                         // 0xdc
     char pad_e0[8];

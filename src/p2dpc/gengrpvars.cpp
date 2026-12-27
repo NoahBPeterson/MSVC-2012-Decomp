@@ -20,7 +20,7 @@ struct SymTable {
     SymChunk *head;
 };
 extern __declspec(thread) SymTable *tls_11534;
-extern "C" int sub_102348a0(tagSYM *);
+int sub_102348a0(tagSYM *);
 int IsDPDebugInfoGenerationEnabled();
 class GroupSharedSymMap {
 public:

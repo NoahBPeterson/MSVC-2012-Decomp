@@ -16,7 +16,7 @@ tagSYM *SymMakeUserVar(tagSYMBOL *);
 extern __declspec(thread) tagFUNC *tls_dcd0;
 
 // @ 0x10230390 forced frame align pad
-extern "C" tagSYM *sub_10230390()
+tagSYM *sub_10230390()
 {
     tagSYM *sym = SymMakeUserVar(newnametab(tls_dcd0->symtab, 6, 0, 2, FunctionPool, 4, 0, 1));
     sym->storage = 7;

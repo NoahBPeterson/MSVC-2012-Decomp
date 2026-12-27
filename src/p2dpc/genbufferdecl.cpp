@@ -19,13 +19,13 @@ namespace std {
     };
 }
 class Tuple;
-struct EmissionInfo {
+struct callStubInfo {
     char pad[0x20];
     int field_20;                        // 0x20
     char pad_24[0x58];
     std::vector<Tuple *, UTCPoolAllocator<8, Tuple *> > *lines; // 0x7c
 };
-extern "C" EmissionInfo *sub_102342d0();
+callStubInfo *sub_102342d0();
 
 void Use(void *);                        // takes an address, never called
 
@@ -41,7 +41,7 @@ protected:
     char pad[0xc];
     Tuple *current;
     TagMap *tags;
-    EmissionInfo *info;
+    callStubInfo *info;
     TextBuffer buf;                      // 0x18
     unsigned count;                      // 0xd8
     void GenShortVectorType(BASE_TYPE_ID_TYPE, unsigned);

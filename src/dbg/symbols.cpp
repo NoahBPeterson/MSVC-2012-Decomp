@@ -1,5 +1,5 @@
 // The CodeView symbol emitter: methods of DebugSSymbols.
-#include "dbg.h"
+#include "record_layout.h"
 #include "symtab.h"
 #include <cstring>
 
@@ -7,25 +7,30 @@ class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> EmitIDRefProcSym;
 
-namespace DebugInfoClasses {
+extern __declspec(thread) void *tls_dccc;
+tagSSR_TYPE SsrGetKind(tagSYMBOL *);
+int ssr_sizeof(tagSSR_TYPE);
 
-struct AnnotationBuffer {
-    void sub_10119070(const unsigned char *, unsigned); // Array<unsigned char, 0x400, PooledMemoryAllocator<0>>::Append
+class IdScopeManager {
+public:
+    unsigned long EncodeIdCrossScope(tagMOD *, bool, unsigned long);
 };
+
+namespace DebugInfoClasses {
 
 // @ 0x10119a40 exact
 void DebugSSymbols::db_funcend()
 {
-    buffer.sub_1011a540(2);
-    buffer.sub_1011a540(EmitIDRefProcSym.value ? 0x114f : 6); // S_PROC_ID_END or S_END
+    bytes.AppendWord(2);
+    bytes.AppendWord(EmitIDRefProcSym.value ? S_PROC_ID_END : S_END);
 }
 
 // @ 0x101b27c0 exact
 void DebugSSymbols::db_buildinfo(unsigned long id)
 {
-    buffer.sub_1011a540(6);
-    buffer.sub_1011a540(0x114c); // S_BUILDINFO
-    buffer.sub_10119cf0(id);
+    bytes.AppendWord(6);
+    bytes.AppendWord(S_BUILDINFO);
+    bytes.AppendDWord(id);
 }
 
 struct TlsA { void *field_0; };
@@ -43,14 +48,14 @@ void DebugSSymbols::db_inlineSite(tagLOCBLK *block, CodeViewInfo::BinaryAnnotati
     TlsA *a = (TlsA *)tls_dccc;
     TlsB *b = (TlsB *)a->field_0;
     TlsC *c = (TlsC *)b->field_8;
-    unsigned id = c->field_2c8->sub_1018b910(mod, true, kind);
+    unsigned id = c->field_2c8->EncodeIdCrossScope(mod, true, kind);
 
-    buffer.sub_1011a540(len + 0xe);
-    buffer.sub_1011a540(0x114d);
-    buffer.sub_10119cf0(0);
-    buffer.sub_10119cf0(0);
-    buffer.sub_10119cf0(id);
-    ((AnnotationBuffer *)&buffer)->sub_10119070(ann->field_20, len);
+    bytes.AppendWord(len + 0xe);
+    bytes.AppendWord(S_INLINESITE);
+    bytes.AppendDWord(0);
+    bytes.AppendDWord(0);
+    bytes.AppendDWord(id);
+    bytes.Append(ann->field_20, len);
 }
 
 // @ 0x101bec10 forced frame align pad
@@ -63,14 +68,14 @@ void DebugSSymbols::db_annotation(tagSYMBOL *sym)
         total += (unsigned)strlen(node->name) + 1;
         ++count;
     }
-    buffer.sub_1011a540(total);
-    buffer.sub_1011a540(0x1019);
-    subsection.sub_10119b10(0, sym, 0);
-    buffer.sub_10119cf0(0);
-    buffer.sub_1011a540(0);
-    buffer.sub_1011a540(count);
+    bytes.AppendWord(total);
+    bytes.AppendWord(S_ANNOTATION);
+    GenerateReloc(0, sym, 0);
+    bytes.AppendDWord(0);
+    bytes.AppendWord(0);
+    bytes.AppendWord(count);
     for (BioAnnNode *node = sym->field_10; node; node = node->next) {
-        ((AnnotationBuffer *)&buffer)->sub_10119070((const unsigned char *)node->name, (unsigned)strlen(node->name) + 1);
+        bytes.Append((const unsigned char *)node->name, (unsigned)strlen(node->name) + 1);
     }
 }
 #pragma function(strlen)
@@ -78,32 +83,32 @@ void DebugSSymbols::db_annotation(tagSYMBOL *sym)
 // @ 0x101bef30 forced frame align pad
 void DebugSSymbols::db_sepstart(tagSYMBOL *sym1, tagSYMBOL *sym2, long arg3, long arg4)
 {
-    buffer.sub_1011a540(0x1e);
-    buffer.sub_1011a540(0x1132);
-    buffer.sub_10119cf0(0);
-    buffer.sub_10119cf0(0);
-    buffer.sub_10119cf0(arg4);
-    buffer.sub_10119cf0(0);
-    subsection.sub_10119b10(1, sym1, sym2);
-    buffer.sub_10119cf0(0);
-    buffer.sub_10119cf0(0);
-    buffer.sub_1011a540(0);
-    buffer.sub_1011a540(0);
+    bytes.AppendWord(0x1e);
+    bytes.AppendWord(S_SEPCODE);
+    bytes.AppendDWord(0);
+    bytes.AppendDWord(0);
+    bytes.AppendDWord(arg4);
+    bytes.AppendDWord(0);
+    GenerateReloc(1, sym1, sym2);
+    bytes.AppendDWord(0);
+    bytes.AppendDWord(0);
+    bytes.AppendWord(0);
+    bytes.AppendWord(0);
 }
 
 // @ 0x101bed80 exact
 void DebugSSymbols::db_cconst(tagSYMBOL *sym)
 {
-    buffer.sub_1011a540(0xd);
-    buffer.sub_1011a540(0x110c);
-    buffer.sub_10119cf0(0);
+    bytes.AppendWord(0xd);
+    bytes.AppendWord(S_LDATA32);
+    bytes.AppendDWord(0);
     tagSYMBOL *s = sym;
-    subsection.sub_10119b10(0, s, 0);
-    buffer.sub_10119cf0(0);
-    buffer.sub_1011a540(0);
+    GenerateReloc(0, s, 0);
+    bytes.AppendDWord(0);
+    bytes.AppendWord(0);
     unsigned char &zero = *(unsigned char *)&sym;
     zero = 0;
-    buffer.sub_100feee0(zero);
+    bytes.Append(zero);
     if (s->field_34 == 1)
         s->field_41 |= 1;
 }
@@ -111,7 +116,7 @@ void DebugSSymbols::db_cconst(tagSYMBOL *sym)
 // @ 0x101be9b0 exact
 void DebugSSymbols::MergeComequIntoSymbol(tagSYMBOL *from, tagSYMBOL *kindSym, tagSYMBOL *dest)
 {
-    memcpy(dest, kindSym, sub_101239c0(sub_10116a20(kindSym)));
+    memcpy(dest, kindSym, ssr_sizeof(SsrGetKind(kindSym)));
     dest->field_4 = from->field_4;
     dest->field_2c = from->field_2c;
     unsigned bits = from->field_3b ^ dest->field_3b;
@@ -123,8 +128,8 @@ void DebugSSymbols::MergeComequIntoSymbol(tagSYMBOL *from, tagSYMBOL *kindSym, t
 // @ 0x101bee90 exact
 void DebugSSymbols::db_inlineSiteEnd()
 {
-    buffer.sub_1011a540(2);
-    buffer.sub_1011a540(0x114e);
+    bytes.AppendWord(2);
+    bytes.AppendWord(S_INLINESITE_END);
 }
 
 }

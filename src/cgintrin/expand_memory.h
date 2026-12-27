@@ -60,6 +60,8 @@ public:
     unsigned short intrinNum;
 
     static void InsertBefore(Tuple *where, Tuple *t);
+    static Tuple *MakePhysReg(unsigned long reg, TupleType type);
+    static Tuple *MakeTmpVar(TupleType type);
     static Tuple *AppendSrc(Tuple *t, Tuple *leaf);
     static Tuple *AppendDst(Tuple *t, Tuple *leaf);
     static Tuple *PrependDst(Tuple *t, Tuple *leaf);

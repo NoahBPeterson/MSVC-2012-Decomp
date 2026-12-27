@@ -1,5 +1,6 @@
-// build: /GS
+// build: /GS /Zc:wchar_t-
 // Writes the procedure record of the shader: its name is the module's GUID.
+#include <stddef.h>
 extern "C" __declspec(dllimport) int __stdcall WideCharToMultiByte(unsigned, unsigned long, const wchar_t *, int, char *, int, const char *, int *);
 #include <malloc.h>
 struct tagSYMBOL {

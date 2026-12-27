@@ -130,7 +130,7 @@ public:
 };
 extern SingletonPtr<D3DCompilerHandle *, global_symtab_lock, InitD3DCompilerHandle> d3dCompilerHandle;
 
-struct ShaderInfo {
+struct callStubInfo {
     char field_0[0x10];
     int groupSizeZ;                                 // 0x10
     int groupSizeY;
@@ -138,7 +138,7 @@ struct ShaderInfo {
     int field_1c;
     int aliased;                                    // 0x20
 };
-ShaderInfo *sub_102342d0();                         // the stub that is compiled now
+callStubInfo *sub_102342d0();                         // the stub that is compiled now
 
 int __cdecl dbprint(const char *, ...);
 int __cdecl dbprintw(unsigned short *const, ...);
@@ -147,7 +147,7 @@ unsigned short *GetDPCallSiteInfoStr();
 template<unsigned N> int __cdecl sprintf_s(char (&)[N], const char *, ...);
 
 // @ 0x1022cd10 forced conv ??B?$SingletonPtr@PAUD3DCompilerHandle@@$E?global_symtab_lock@@3PAVrwlock@@AUInitD3DCompilerHandle@@@@QAEPAUD3DCompilerHandle@@XZ dead=0; conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3; frame align pad
-extern "C" void sub_1022cd10(ID3D10Blob *code)
+void sub_1022cd10(ID3D10Blob *code)
 {
     ID3D11ShaderReflection *shader = 0;
     D3DCompilerHandle *compiler = d3dCompilerHandle;

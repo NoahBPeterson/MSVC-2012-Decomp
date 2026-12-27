@@ -30,10 +30,10 @@ void __fastcall WvmMdPrintInitSymName(tagSYMBOL *sym, long value, tagSYMBOL *sta
     count->count += value;
 }
 
-// @ 0x101f5550 exact
+// @ 0x101f5550 forced conv ?LiPrintSegDef@@YIPAUtagSYMBOL@@PAU1@H@Z dead=1
 void __fastcall WvmMdPrintInitSymNameSeg(tagSYMBOL *sym, tagSYMBOL *segment, initil *init)
 {
-    tls_989c = sub_101d00b0(segment);
+    tls_989c = LiPrintSegDef(segment, 0);
     if (init) {
         int before = segment->count;
         segment->count = before + WvmMdPrintInit(init);

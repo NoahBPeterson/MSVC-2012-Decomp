@@ -77,11 +77,11 @@ struct IntrinsicAttrs {
 };
 extern IntrinsicAttrs Intrin_attrs[];
 
-extern "C" __declspec(noinline) int sub_102348f0(unsigned short op)
+__declspec(noinline) int sub_102348f0(unsigned short op)
 {
     return (Intrin_attrs[op].flags & 0xf) == 0xa || (Intrin_attrs[op].flags & 0xf) == 0xb;
 }
-extern "C" __declspec(noinline) int sub_102349c0(unsigned short op)
+__declspec(noinline) int sub_102349c0(unsigned short op)
 {
     return op == 0x97b || (Intrin_attrs[op].flags & 0xf) == 0xb;
 }

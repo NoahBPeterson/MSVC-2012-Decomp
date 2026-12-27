@@ -38,7 +38,7 @@ public:
 };
 
 typedef std::map<unsigned, ptrInfo, std::less<unsigned>, UTCPoolAllocator<0, std::pair<unsigned, ptrInfo> > > BufferMap;
-struct DPCState {
+struct callStubInfo {
     char field_0[0x3c];
     unsigned bufferCount;                           // +0x3c
     char field_40[0x14];
@@ -46,7 +46,7 @@ struct DPCState {
     char field_58[0x1c];
     TupleToHLSLCodeSegLocMap *locations;            // +0x74
 };
-extern "C" DPCState *__fastcall sub_102342d0();
+callStubInfo *__fastcall sub_102342d0();
 
 namespace DebugInfoClasses {
 

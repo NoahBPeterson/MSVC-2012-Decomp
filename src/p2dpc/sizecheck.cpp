@@ -24,7 +24,7 @@ struct VecOwner7 {
     std::vector<Tuple *, UTCPoolAllocator<8, Tuple *> > *vec;
 };
 // Keep the operand selector visible: the math-size query reuses its input.
-extern "C" __declspec(noinline) Tuple *sub_10234230(Tuple *t, unsigned which)
+__declspec(noinline) Tuple *sub_10234230(Tuple *t, unsigned which)
 {
     switch (t->intrinsic) {
     case 0x94e:

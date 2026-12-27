@@ -9,8 +9,8 @@ class GroupSharedSymMap {
 public:
     tagSYM *FindGroupSharedSym(unsigned char *);
 };
-struct DPCState { char field_0[0x78]; GroupSharedSymMap *groupShared; };
-extern "C" DPCState *__fastcall sub_102342d0();
+struct callStubInfo { char field_0[0x78]; GroupSharedSymMap *groupShared; };
+callStubInfo *__fastcall sub_102342d0();
 tagSYM *__fastcall SSGetBESym(tagSYMBOL *);
 typedef std::map<unsigned, long, std::less<unsigned>,
                  UTCPoolAllocator<8, std::pair<unsigned, long> > > SymMap;

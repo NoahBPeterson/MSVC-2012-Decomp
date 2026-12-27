@@ -50,11 +50,11 @@ struct D3DCompilerHandle {
 };
 extern SingletonPtr<D3DCompilerHandle *, global_symtab_lock, InitD3DCompilerHandle> d3dCompilerHandle;
 
-struct DPCState {
+struct callStubInfo {
     char field_0[0x58];
     IBlob *shader;                                  // +0x58
 };
-DPCState *sub_102342d0();
+callStubInfo *sub_102342d0();
 void sub_1023f8f0(wchar *name);                     // file_line_N
 void sub_1023f940(wchar *name);                     // the module's GUID
 
@@ -136,7 +136,7 @@ void DPCGenerateDebugInfoForFunc(tagFUNC *func)
 
         IBlob *stripped, *named;
         // The shader without its own debug information.
-        DPCState *state = sub_102342d0();
+        callStubInfo *state = sub_102342d0();
         {
             IBlob *shader = state->shader;
             unsigned long size = shader->GetBufferSize();

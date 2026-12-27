@@ -4,8 +4,6 @@
 #define ABS(x) ((x) >= 0 ? (x) : -(x))
 
 // Two makers that expand_memory.h does not have, by their addresses.
-Tuple *sub_100cec10(TupleType);                     // sub_100cec10
-Tuple *sub_100b0030(unsigned long, TupleType);      // sub_100b0030
 Tuple *LoForceOprToType(Tuple *, TupleType, Tuple *where);
 extern TupleType g_103fa5cc;
 
@@ -23,7 +21,7 @@ Tuple *CgiBitTest(Tuple *instr, unsigned long opcode, Tuple *args[], TupleType t
     Tuple *bit = args[1];
     unsigned pasIndex = SourcePas(instr);
     TupleType baseType = base->type;
-    base = Tuple::MakeUnary(0x13b, baseType, sub_100cec10(baseType), base, Tuple::InsertBefore, instr)->dst;
+    base = Tuple::MakeUnary(0x13b, baseType, Tuple::MakeTmpVar(baseType), base, Tuple::InsertBefore, instr)->dst;
     Tuple *word, *index;
     __int64 value;
     int size;
@@ -36,7 +34,7 @@ Tuple *CgiBitTest(Tuple *instr, unsigned long opcode, Tuple *args[], TupleType t
         index = Tuple::MakeIntConst(g_103fa5cc, value);
     } else {
         word = Tuple::MakeIndir(0x4fe, type, 0, 0, base, 0, pasIndex, 0xff);
-        Tuple *load = Tuple::MakeUnary(0x13b, type, sub_100cec10(type), bit, Tuple::InsertBefore, instr);
+        Tuple *load = Tuple::MakeUnary(0x13b, type, Tuple::MakeTmpVar(type), bit, Tuple::InsertBefore, instr);
         index = LoForceOprToType(load->dst, type, instr);
     }
     if (opcode == 0x17 || opcode == 0x16)
@@ -58,7 +56,7 @@ Tuple *CgiBitTest(Tuple *instr, unsigned long opcode, Tuple *args[], TupleType t
         Tuple::AppendDst(t, flags);
         t = result;
     } else {
-        Tuple::AppendDst(t, sub_100b0030(0x161, g_103fa608));
+        Tuple::AppendDst(t, Tuple::MakePhysReg(0x161, g_103fa608));
     }
     return t;
 }

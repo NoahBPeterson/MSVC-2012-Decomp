@@ -11,11 +11,11 @@ struct tagSYM {
     unsigned char flags;
 };
 struct tagSYMLIST { tagSYMLIST *next; tagSYMBOL *symbol; };
-struct DPCState {
+struct callStubInfo {
     char pad[0x60];
     tagBV *sideEffects;
 };
-DPCState *sub_102342d0();
+callStubInfo *sub_102342d0();
 tagSYM *SSGetBESym(tagSYMBOL *);
 unsigned char SbvTestBit(tagBV *, unsigned long);
 class Tuple {

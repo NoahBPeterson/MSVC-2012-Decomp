@@ -6,13 +6,13 @@ class Tuple;
 struct ptrInfo;
 struct tagFUNC;
 struct tagSYM;
-struct Context {
+struct callStubInfo {
     char pad[0x64];
     unsigned char guid[16];
 };
 extern "C" __declspec(dllimport) long __stdcall CoCreateGuid(void *);
-extern "C" Context *sub_102342d0();
-extern "C" void sub_1022c6f0(tagFUNC *, const char *);
+callStubInfo *sub_102342d0();
+void sub_1022c6f0(tagFUNC *, const char *);
 enum tagMEMPOOL { Scratch = 8 };
 enum BASE_TYPE_ID_TYPE {};
 void freemem(tagMEMPOOL);

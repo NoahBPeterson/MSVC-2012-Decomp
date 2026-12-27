@@ -1,5 +1,5 @@
 struct ID3D10Blob;
-extern "C" void *__fastcall sub_102342d0();
+struct callStubInfo *__fastcall sub_102342d0();
 
 struct VObj {
     virtual void __stdcall v0();

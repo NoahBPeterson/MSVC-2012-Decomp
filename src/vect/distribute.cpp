@@ -3,7 +3,7 @@
 #include "vect.h"
 #include "flowblocks.h"
 
-extern "C" void __fastcall sub_101a9de0(tagFUNC *func, Tuple *t, tagBLOCK *block);
+Tuple *__fastcall sub_101a9de0(tagFUNC *func, Tuple *t, tagBLOCK *block);
 bool __fastcall VECT_ControlDependenceDistributable(Tuple *t, tagBLOCK *target);
 bool __fastcall VECT_ScalarDependenceDistributable(Tuple *t, tagBLOCK *a, tagBLOCK *b);
 bool __fastcall VECT_BranchSpansStmt(tagBLOCK *a, tagBLOCK *b, Tuple *t);

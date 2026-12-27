@@ -1,12 +1,12 @@
 #include <map>
 #include "pool.h"
 
-struct DPCState {
+struct callStubInfo {
     char field_0[0x48];
     unsigned maxSymbol;
 };
 
-extern "C" DPCState *__fastcall sub_102342d0();
+callStubInfo *__fastcall sub_102342d0();
 __declspec(noreturn) void __fastcall assert(const unsigned short *, int);
 
 namespace DebugInfoClasses {

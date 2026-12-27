@@ -1,6 +1,6 @@
 #include "fleet/p2dpc_s016.h"
 
-extern "C" void *__fastcall sub_102342d0();
+struct callStubInfo *__fastcall sub_102342d0();
 int __fastcall IsDPDebugInfoGenerationEnabled();
 
 struct TupleToHLSLCodeSegLocMap {

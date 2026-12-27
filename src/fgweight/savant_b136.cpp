@@ -98,7 +98,6 @@ extern __declspec(thread) tagLOOP **tls_dc74;
 Tuple *LoMakeTmpVarReg(TupleType type);
 unsigned long MapOpcode(unsigned long opcode);
 Tuple *LoLowerTuple(Tuple *t);
-Tuple *__fastcall sub_10150fa0(TupleType type);        // MakePhysRegTmpReg
 extern int g_103fa608;                                  // a TupleType
 
 // One of tagSYM's fields: the tuple a register symbol was defined as.
@@ -116,7 +115,7 @@ static __forceinline __int64 IntValue(Tuple *t)
 
 // Lowers an overflow-checking intrinsic: the check turns into a compare and a
 // conditional set on the operands' tuple, with the result in a register.
-// @ 0x10150ff0 forced frame align on; reg s395 eax
+// @ 0x10150ff0 forced conv ?MakePhysRegTmpReg@Tuple@@SIPAV1@KVTupleType@@@Z dead=0; frame align on; reg s397 eax
 Tuple *__fastcall CgiOverflowCheck(Tuple *instr, Tuple **const args)
 {
     TupleType type = instr->type;
@@ -126,7 +125,7 @@ Tuple *__fastcall CgiOverflowCheck(Tuple *instr, Tuple **const args)
     if (type.BaseType() == 2 && t->opcode == 0x52e)
         t->opcode = MapOpcode(0x163);
     Tuple *lowered = LoLowerTuple(t);
-    Tuple *reg = sub_10150fa0(*(TupleType *)&g_103fa608);
+    Tuple *reg = Tuple::MakePhysRegTmpReg(0x161 /* the flags */, *(TupleType *)&g_103fa608);
     Tuple::AppendDst(lowered, reg);
     reg->sym->field_18 = lowered;
     Tuple *tmp2 = LoMakeTmpVarReg(type);

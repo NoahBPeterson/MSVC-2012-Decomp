@@ -11,7 +11,6 @@ struct tagCILMETASCOPE {
 struct tagMOD;
 struct tagSYMBOL;
 struct RVAMapStruct;
-struct tagMEMPOOL;
 
 typedef void (__fastcall *PFN)(Tuple *, Tuple *);
 
@@ -34,7 +33,6 @@ Tuple *__fastcall MakeTmpUnary(unsigned, TupleType, Tuple *, PFN, Tuple *);
 Tuple *__fastcall MakeExcept(unsigned, TupleType);
 Tuple *__fastcall MakeIntConst(TupleType, __int64);
 Tuple *__fastcall Copy(Tuple *, tagMEMPOOL);
-Tuple *__fastcall sub_100dacf0(Tuple *, int);  // Tuple::Copy (its tagMEMPOOL parameter is an enum)
 Tuple *__fastcall AppendSrc(Tuple *, Tuple *, Tuple *);
 void __fastcall Free(Tuple *);
 // InsertBefore is Tuple::InsertBefore from tuple.h
@@ -94,7 +92,7 @@ Tuple *__fastcall MSILCkfinite(Tuple *t, Tuple *b)
     Tuple *old = t->prev;
     TupleType ty = t->type;
     Tuple *r = Tuple::MakeTmpUnary(0x51c, ty, t, (PFN)&Tuple::InsertBefore, b);
-    Tuple *c = sub_100dacf0(r->dst, 0);
+    Tuple *c = Tuple::Copy(r->dst, (tagMEMPOOL)0);
     c->prev = old;
     return c;
 }

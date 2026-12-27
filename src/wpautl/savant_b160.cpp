@@ -81,7 +81,6 @@ int WpaWpaParamHasRange(unsigned param, tagSYMBOL *sym, unsigned char *index);
 void WpaClearRangeParamInfo(unsigned char param, tagWPARANGEPARAMINFO *ranges);
 Tuple *WpaGenRangeAssume(Tuple *instr, Tuple *value, TupleType type, unsigned char cc);
 // Tuple::MakeUserAddr (0x10048030), a static member of Tuple that tuple.h does not declare.
-Tuple *sub_10048030(tagSYMBOL *sym);
 
 // @ 0x100ce6a0 forced 0,1,38,2,3,7,37,8,35,36,9,10,11,12,23,24,25,27,28,30,31,32,33,34,26,29/4,5,6,13,14,15,16,17,18,19,20,21,22
 void __fastcall WpaGenRangeParamInfoUse(tagFUNC *func)
@@ -117,10 +116,10 @@ void __fastcall WpaGenRangeParamInfoUse(tagFUNC *func)
                                                           ? desc->low.real : desc->high.real);
                     break;
                 case 3:
-                    value = sub_10048030(desc->low.symbol);
+                    value = Tuple::MakeUserAddr(desc->low.symbol);
                     break;
                 case 4:
-                    value = sub_10048030(desc->low.symbol);
+                    value = Tuple::MakeUserAddr(desc->low.symbol);
                     break;
                 default:
                     value = Tuple::MakeUserVar(desc->low.symbol);

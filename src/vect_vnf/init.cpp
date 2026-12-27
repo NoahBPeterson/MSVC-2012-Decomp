@@ -6,7 +6,7 @@ struct tagFLOWGRAPH { tagBLOCK *first; tagBLOCK *last; };
 struct tagFUNC {
     char pad[8];
     tagFLOWGRAPH *graph;
-    void *field_c;
+    struct tagLOOP *loops;
 };
 
 struct tagBV { char pad[4]; unsigned char pool; };
@@ -18,8 +18,9 @@ void __fastcall GdfInitFlowGraph(tagFUNC *, int);
 tagBV *__fastcall GdfCalcUserNonEquivBaseSyms(tagMEMPOOL);
 tagBV *__fastcall BvAllocPbv(tagMEMPOOL);
 void __fastcall GdfLiveVariableAnalysis(tagBLOCK *, tagBLOCK *);
-void __fastcall sub_10087460(tagFUNC *, void *, void *);
-void __fastcall sub_10087490();
+typedef tagLOOP *(__fastcall *LoopCallback)(tagFUNC *, tagLOOP *);
+void __fastcall sub_10087460(tagFUNC *, tagLOOP *, LoopCallback);     // calls it for every loop
+tagLOOP *__fastcall sub_10087490(tagFUNC *, tagLOOP *);
 void __fastcall VNF_ConstructDoLoopGraph(tagFUNC *, unsigned char);
 void __fastcall VNF_InitStmtForm(tagFUNC *);
 
@@ -60,7 +61,7 @@ void __fastcall VNF_Init(tagFUNC *func)
     tls_de14 = NewBv(MEMPOOL_9);
     tls_de30 = NewBv(MEMPOOL_9);
     GdfLiveVariableAnalysis(func->graph->first, func->graph->last);
-    sub_10087460(func, func->field_c, sub_10087490);
+    sub_10087460(func, func->loops, sub_10087490);
     sub_100b7390(func);
     VNF_ConstructDoLoopGraph(func, 1);
     SetModes(0);

@@ -1,6 +1,5 @@
 // build: ltcg /Ob0
 // Emitting the collected debug sections.
-#include "dbg.h"
 
 struct DbgInfo;
 extern "C" void __fastcall DbgEmitDebugInfo(DbgInfo *info);
