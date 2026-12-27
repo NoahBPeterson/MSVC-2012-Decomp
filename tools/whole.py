@@ -40,7 +40,7 @@ FILLED = [(0x10001090, 0x100010b0, "a", ".rdata", 16), (0x10001008, 0x1000101c, 
 EMPTY = [(0x103045a0, 0x10304a04, "b", ".bss", 8), (0x10304a20, 0x103fbec8, "b", ".bss$a", 16),
          (0x10400004, 0x104129b8, "b", ".tls$", 4)]
 STARTUP = [(0x10001008, 0x1000101c), (0x1001b580, 0x1001c858)]     # addresses of the initialisers of global variables
-RESOURCE = (0x10413060, 0x1041304c)                 # the version resource; where its length stands
+RESOURCE = os.path.join(target.ROOT, "src", "c2.rc") # the version resource
 # variables of the runtime libraries that our code uses
 SHARED = {0x10000000: "___ImageBase", 0x102e3010: "___security_cookie", 0x102e3014: "___security_cookie_complement",
           0x102e3020: "___native_dllmain_reason", 0x102fa350: "___isa_enabled", 0x10304a04: "__tls_index",
@@ -137,6 +137,7 @@ def keep(image, marks, va, code):
         _n, raw, rel, _flags = obj.sections[sym.section]
         ends = [s.value for s in obj.symbols.values() if s.section == sym.section and s.value > sym.value and s.cls in (2, 3, 6)]
         n = (min(ends) if ends else len(raw)) - sym.value
+        n = min(n, compare.string_size(sym.name) or n)
         if sym.name.startswith("__sehtable$") and n > 16:
             n -= (n - 16) % 12
         inner = []
@@ -436,7 +437,9 @@ def link(image, pieces, defined, out):
     dropped = b.comdat(n, "dropped")
     for i in range(DROPPED):
         b.reloc(n, 4 * i, dropped, objfile.DIR32)
-    count["version resource, borrowed"] = image.dword(RESOURCE[1])
+    with open(RESOURCE, encoding="utf-8") as h:
+        resource = objfile.compile_version(h.read())
+    count["version resource, ours"] = len(resource)
 
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(out)
@@ -451,7 +454,7 @@ def link(image, pieces, defined, out):
         libs[lib] = objfile.library([(obj + ".obj", objs[obj].bytes(), [s[0] for s in objs[obj].symbols if s[4] == 105 or s[2] > 0 and s[4] == 2])])
     for f in ("msvcprt.lib", "delayimp.lib"):
         shutil.copyfile(os.path.join(LIBS, f), os.path.join(out, f))
-    files = dict(libs, **{"a.obj": objs["a"].bytes(), "c2.res": objfile.version_resource(bytes(image.bytes(RESOURCE[0], image.dword(RESOURCE[1]))))})
+    files = dict(libs, **{"a.obj": objs["a"].bytes(), "c2.res": objfile.version_resource(resource)})
     for f, data in files.items():
         with open(os.path.join(out, f), "wb") as h:
             h.write(data)

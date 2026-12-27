@@ -28,6 +28,12 @@ NOPS = (b"\x90", b"\x8b\xff", b"\x8d\x49\x00", b"\x8d\x64\x24\x00", b"\x8d\x9b\x
 HEX = str.maketrans("ABCDEFGHIJKLMNOP", "0123456789abcdef")         # the digits of numbers in decorated names
 
 
+def string_size(name):
+    """How many bytes a string constant has: its name says so. None for anything else."""
+    m = re.match(r"\?\?_C@_[01](?:(\d)|([A-P]+)@)", name)
+    return None if not m else int(m[1]) + 1 if m[1] else int(m[2].translate(HEX), 16)
+
+
 class Names:
     """Decides whether what the object refers to is what the original has at an address."""
     def __init__(self, image, own=None):
@@ -65,10 +71,7 @@ class Names:
             n = (min(ends) if ends else len(raw)) - start
             if sym.name.startswith("__sehtable$") and n > 16:
                 n -= (n - 16) % 12                   # four numbers and records of three; what is left over is padding
-            text = re.match(r"\?\?_C@_[01](?:(\d)|([A-P]+)@)", sym.name)      # a string's name says how many bytes it has
-            if text:
-                size = int(text[1]) + 1 if text[1] else int(text[2].translate(HEX), 16)
-                n = min(n, size)                     # a linked file has padding behind it
+            n = min(n, string_size(sym.name) or n)   # a linked file has padding behind it
             if addend < 0 or addend > n:
                 return "offset %d lies outside %s" % (addend, sym.name)
             lo = target - addend
