@@ -9,7 +9,7 @@ python3 tools/whole.py --rest          # which data no source defines yet, and w
 python3 tools/whole.py --stamp         # also compare the whole file, with the original's build stamps put in
 ```
 
-The first run fetches three runtime libraries (about 85 MB from Microsoft, hash-checked) and builds every finished
+The first run fetches three runtime libraries (about 90 MB from Microsoft, hash-checked) and builds every finished
 function: about half an hour with 4 processes, nearly all of it for the forced ones. After that only what changed is built
 again. Forced functions need [c2scope](https://github.com/NoahBPeterson/c2scope) next to this repository, or its path in
 `C2SCOPE`; without it their code is borrowed. Everything is written to `work/whole/`, which git ignores.
@@ -63,7 +63,7 @@ Found by trying until every address agreed; `tools/whole.py` has all of it.
 * Code stands in this order: ours as far as the profile saw it run (`0x100421e0`), the runtime libraries, the rest of ours
   (`0x101b5ee0`), the helpers that the compiler calls by itself, the initialisers of global variables, what runs at the end,
   the cold parts of functions.
-* `.reloc` is 29,000 bytes longer than its contents: the linker made room for the relocations of data that `/OPT:REF`
+* `.reloc` is 19,554 bytes longer than its contents: the linker made room for the relocations of data that `/OPT:REF`
   then threw away.
 * Two sections of the public `msvcrt.lib` (`natstart.obj`, `cpu_disp.obj`) are aligned less strictly than in the library the original
   was linked with. The code is the same.

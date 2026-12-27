@@ -280,7 +280,7 @@ def collect_all(jobs):
     me = os.path.abspath(__file__)
     for kind, cmd in (("exact", [sys.executable]), ("forced", ["uv", "run", "--project", C2SCOPE, "python"])):
         if kind == "forced" and not os.path.exists(os.path.join(C2SCOPE, "tools", "prove_layout.py")):
-            print("no c2scope next to this repository: forced functions are left out (AGENTS.md, Forcing)")
+            print("no c2scope next to this repository: new and changed forced functions are not built (AGENTS.md, Forcing)")
             break
         print("building the %s functions that are new or changed" % kind, flush=True)
         ps = [subprocess.Popen(cmd + [me, "--part", kind, str(i), str(jobs)], cwd=target.ROOT) for i in range(jobs)]
