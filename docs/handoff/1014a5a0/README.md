@@ -3,12 +3,12 @@
 Source: `src/reader/subq_1014a5a0.cpp`. It began as chaosen3's text (#932). `lines.txt` beside this file holds the c2force
 lines of the best build so far: a guessed profile, the 8-aligned frame and the registers found up to now.
 
-| 2026-12-26 18:00 | |
+| 2026-12-26 18:35 | |
 |---|---|
 | size of the original | 9,827 bytes: 8,341 hot, 1,486 cold; 413 branches |
-| blocks with the original's instructions, registers and stack slots left out | 579 of 600 |
-| the same with the original's registers | 569 |
-| the same with the original's stack slots | 471 |
+| blocks with the original's instructions, registers and stack slots left out | 584 of 600 |
+| the same with the original's registers | 576 |
+| the same with the original's stack slots | 474 |
 
 Build it with the lines (from c2scope):
 
@@ -37,8 +37,10 @@ Build it with the lines (from c2scope):
   source order 6, 7 (`IsStructOrVector`) and counts that make 6 the likelier one. With 7 first, c2 leads the first test for 7 past the
   second one, whatever the counts or the branch status say. The plain tests (`IsBlock`) need the order 7, 6: with 6 first two of them
   (0x1014a772, 0x102b512d) turn round.
-* Not the counts: `callee` is read again at 0x1014a762 in the original, one block earlier here (0x1014a73a). More calls through the
-  arm at 0x1014c406 change nothing there, and fewer calls to symbols break 50 blocks and more.
+* `callee` read again at 0x1014a762 although `edx` still holds it: this was a count. The `switch` on the metadata kind is small, so c2 keeps
+  its counts in a value table: `v@2=2:N,4:N,1:N` (by the order of the cases, 1 = default), not `switch@`. Without it the path through
+  0x1014c415 counts as never run, and the piece of `callee` in `edx` goes on over 0x1014a762 (`NColBestCoverage`: a block without a use
+  is left out when entries from outside have run).
 * 39 of 165 lines were taken out again because they had come to do harm; `t7580` first and in `eax` is new.
 
 * The loop that looks for a list's end (`LinkListAfter`) tests only at its head in the original (0x1014c586, 0x1014c5f9, 0x102b54c2):
@@ -64,10 +66,10 @@ The link sees the callees. Four things in the original follow from that:
 
 ## What is left
 
-The 20 blocks whose instructions still differ:
+The 15 blocks whose instructions still differ:
 
-    1014a5a0 1014a73a 1014a762 1014aab4 1014ae2b 1014ae2f 1014afd6 1014b168 1014b32f 1014b97d
-    1014ba82 1014be56 1014bea6 1014c066 1014c15a 1014c16a 1014c246 1014c53c 1014c567 102b50f5
+    1014a5a0 1014aab4 1014ae2b 1014ae2f 1014afd6 1014b168 1014b32f 1014ba82
+    1014be56 1014c066 1014c16a 1014c246 1014c53c 1014c567 102b50f5
 
 102b5256 counts as different too, but only the name of a table is written in another way there.
 

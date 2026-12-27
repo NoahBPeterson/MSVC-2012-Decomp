@@ -991,16 +991,18 @@ static __forceinline int HasCopiedArgument(Tuple *call)
             unsigned long defOp = OpcodeOf(DefinitionOf(arg->sym));
             if (defOp == OP_ARGUMENT || defOp == OP_BLOCK_ARGUMENT) {
             Tuple *from = DefinitionOf(arg->sym)->src;
-                if (HasDefinition(from) && KindOf(DefinitionOf(from->sym)) == KIND_INTRINSIC &&
-                    IntrinsicOf(DefinitionOf(from->sym)) == 0xdf)
-                    return 1;
+                if (HasDefinition(from) && KindOf(DefinitionOf(from->sym)) == KIND_INTRINSIC) {
+                    _ReadWriteBarrier();            // the definition is read again here
+                    if (IntrinsicOf(DefinitionOf(from->sym)) == 0xdf)
+                        return 1;
+                }
             }
         }
     }
     return 0;
 }
 
-// @ 0x1014a5a0 open 81% other: with a guessed profile and some registers forced (docs/handoff/1014a5a0) 579 of 600 blocks have the original instructions, 569 also its registers; what is left is listed there
+// @ 0x1014a5a0 open 81% other: with a guessed profile and some registers forced (docs/handoff/1014a5a0) 584 of 600 blocks have the original instructions, 576 also its registers; what is left is listed there
 void RdrFunction(tagILMAP *ilmap, tagTUPSTACK **pstack, tagNODE *node, int nest, tagFUNC *func, int funcKind,
                  tagSYMBOL *funcSym, int thisOffset, tagRICHTYPE *devirtType, long devirtOffset, tagSYMBOL *devirtSym)
 {
