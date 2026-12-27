@@ -5,7 +5,7 @@ RedWatchWanderer holds it since 2026-12-27 and goes on from there. `lines.txt` b
 
 | 2026-12-27 02:30 UTC | state of #947 | now |
 |---|---|---|
-| size (the original: 9,827 bytes, 8,341 hot, 1,486 cold; 413 branches) | 9,925 | 9,881 |
+| size (the original: 9,827 bytes, 8,341 hot, 1,486 cold; 413 branches) | 9,925 | 9,859 |
 | blocks with the original's instructions, registers and stack slots left out | 628 of 638 | 635 of 638 |
 | the same with the original's registers and stack slots | 604 | 636 |
 
@@ -94,6 +94,8 @@ New on 2026-12-27:
   0x1014c301 was the text: the loop over the post list leaves with `post` known to be 0, and the original does not test it again there,
   but does on the other ways. A copy of `post` with an assertion behind it gives just that; a `_ReadWriteBarrier` kept the test on every way.
   The original's stack slot of `post` then comes by itself.
+* The loop at the end of `AppendSrc` (three copies: 0x1014b361, 0x1014be00, 0x1014bf50) tests only at its head, as the one in `LinkListAfter`
+  does: `bi@113.0=0:0:0` in its two `counts` lines. A comparison of the blocks does not show this, the size does (22 bytes).
 * Stack slots: one `corder` pair (two values with 15 uses each, a tie) and two `slot` lines. The long `corder` line was refused as a whole.
 * 18 `reg`, `prio` and `spill` lines had no effect any more and are gone.
 
