@@ -9,7 +9,7 @@ Every file is compiled with BASE. `// build:` lines at the top of the file add t
 
 Nothing that comes out is ever run. Objects go to work/obj, keyed by the contents of everything they depend on.
 """
-import hashlib, os, posixpath, re, struct, subprocess, tempfile
+import hashlib, os, posixpath, re, shutil, struct, subprocess, tempfile
 
 import coff
 from target import ROOT
@@ -163,15 +163,25 @@ def build(path, ltcg=None, extra=()):
     key = hashlib.sha256("\0".join([path, text, headers_digest(path), repr(opts), repr(ltcg and STUBS)]).encode()).hexdigest()[:24]
     d = os.path.join(WORK, "obj", key)
     obj = os.path.join(d, "a.obj")
-    done = os.path.join(d, "ok")
-    if not os.path.exists(done):
-        os.makedirs(d, exist_ok=True)
-        rc, out = run([CL] + BASE + opts + (["/GL"] if ltcg else []) + ["/Fowork\\obj\\%s\\a.obj" % key, win(path)])
-        if rc or not os.path.exists(obj):
-            raise BuildError(out.strip() or "cl failed without a message")
-        if ltcg:
-            _link(d)
-        open(done, "w").close()
+    if not os.path.exists(os.path.join(d, "ok")):
+        # in a folder of its own: another process may be building the same file for another of its functions
+        os.makedirs(os.path.join(WORK, "obj"), exist_ok=True)
+        own = tempfile.mkdtemp(prefix=key + ".", dir=os.path.join(WORK, "obj"))
+        try:
+            rc, out = run([CL] + BASE + opts + (["/GL"] if ltcg else []) +
+                          ["/Fowork\\obj\\%s\\a.obj" % os.path.basename(own), win(path)])
+            if rc or not os.path.exists(os.path.join(own, "a.obj")):
+                raise BuildError(out.strip() or "cl failed without a message")
+            if ltcg:
+                _link(own)
+            open(os.path.join(own, "ok"), "w").close()
+            try:
+                os.rename(own, d)
+            except OSError:                              # the other one was first: its result is the same
+                if not os.path.exists(os.path.join(d, "ok")):
+                    raise
+        finally:
+            shutil.rmtree(own, ignore_errors=True)
     if ltcg:
         import linked
         return linked.Image(os.path.join(d, "a.dll"), os.path.join(d, "a.map"))
@@ -181,10 +191,13 @@ def build(path, ltcg=None, extra=()):
 STUBS = 6                            # part of the cache key: change it with what _stub() writes
 
 
+ROOM = {"?Intrin_attrs@@3QBUtagINTR_INFO@@B": 0x12150}        # tables whose later entries are used by address, and their size
+
+
 def _stub(path, names):
     """An object that defines each name as 16 bytes of its own, so that a link with missing pieces still says which
     name every reference meant. An array (`extern T name[]`) or a structure gets 4,096 bytes behind all the others, so that
-    its later entries or members are not taken for the next name. A thread-local variable `tls_1a0` stands at that offset
+    its later entries or members are not taken for the next name (ROOM: more). A thread-local variable `tls_1a0` stands at that offset
     of a section of its own: the code holds the offset from the start of the section, whatever other names the file has.
     So does tlsContext, the structure that all of them are members of."""
     threads = {n: int(m.group(1), 16) for n in names for m in [re.match(r"\?tls_([0-9a-f]{1,8})@@3", n)] if m}
@@ -192,8 +205,10 @@ def _stub(path, names):
     plain = [n for n in names if n not in threads]
     large = [n for n in plain if re.match(r"\?\w+@@3(?:[PQ][AB]|[UV]\w)", n)]
     place = {n: 16 * i for i, n in enumerate(plain)}
-    place.update({n: 16 * len(plain) + 4096 * i for i, n in enumerate(large)})
-    data = (b"\xc3" + b"\xcc" * 15) * (len(plain) + 256 * len(large) or 1)
+    size = 16 * len(plain)
+    for n in large:
+        place[n], size = size, size + max(4096, -(-ROOM.get(n, 0) // 16) * 16)
+    data = (b"\xc3" + b"\xcc" * 15) * (size // 16 or 1)
     strings, syms = b"", b""
     for n in names:
         syms += struct.pack("<IIIhHBB", 0, 4 + len(strings), threads.get(n, place.get(n)), 2 if n in threads else 1, 0x20, 2, 0)
