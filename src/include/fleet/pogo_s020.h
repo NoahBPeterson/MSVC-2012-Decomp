@@ -216,7 +216,7 @@ void __fastcall PogoPlaceScaleProbes(Tuple *a, Tuple *b);
 // The original calls these through c2's own import table, whose names are undecorated C names.
 // c2 imports these as C functions; the @0 in the symbol name is how a C import is spelled.
 // The import slots for the two database calls (the original jumps through them).
-extern "C" void (*g_103040a8)();
-extern "C" void (*g_103040c0)();
+extern "C" __declspec(dllimport) void __stdcall PogoDbCloseFunction();
+extern "C" __declspec(dllimport) void __stdcall PogoDbFinishFunction();
 extern "C" __declspec(dllimport) char *__cdecl strstr(const char *text, const char *pattern);
 extern "C" __declspec(dllimport) int __cdecl vfprintf(void *file, const char *format, char *args);

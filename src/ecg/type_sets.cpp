@@ -31,8 +31,8 @@ void ECGInitializeBeforeWpaPrePass()
     if (!TypeSystem::DoTypeOptimizations())
         return;
     g_103e728c.value = NewSet(AnalysisPool);
-    g_103e7290 = NewSet(AnalysisPool);
-    g_103e7294 = NewSet(AnalysisPool);
+    g_103e7290.value = NewSet(AnalysisPool);
+    g_103e7294.value = NewSet(AnalysisPool);
     g_103e729c.value = NewSet(AnalysisPool);
     g_103e72a4.value = NewSet(AnalysisPool);
     TypeSystem::ComputeTypeDerivedSizes();

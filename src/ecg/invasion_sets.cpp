@@ -6,7 +6,8 @@ struct tagL2SYMTAB { tagSYMBOL *buckets[0x4000]; };
 extern tagL2SYMTAB L2Symtab;
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
-extern tagBV *g_103e7290, *g_103e7294;
+extern AccessControlled<tagBV *, ValidateNoWorkerWrite> g_103e7290;
+extern AccessControlled<tagBV *, ValidateNoWorkerWrite> g_103e7294;
 extern AccessControlled<tagBV *, ValidateNoWorkerWrite> g_103e72a0;
 extern AccessControlled<tagBV *, ValidateNoWorkerWrite> g_103e728c;
 tagBV *BvAllocPbv(tagMEMPOOL);
@@ -73,10 +74,10 @@ void ECGAddThrowType(tagFUNC *, tagRICHTYPE *type)
     tagBV *types = BvAllocPbv(GraphPool);
     types->pool = GraphPool;
     tagRICHTYPE *escaping = ECGInvasionAnalysisGetEscapingTypeClosure(type, types, 0);
-    SbvOr(g_103e7290, types);
+    SbvOr(g_103e7290.value, types);
     if (escaping)
         SbvSetBit(types, escaping->id);
-    SbvOr(g_103e7294, types);
+    SbvOr(g_103e7294.value, types);
     SbvFree(types);
 }
 

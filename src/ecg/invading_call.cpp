@@ -1,5 +1,6 @@
 // build: /Oi
 #include <string.h>
+#include "access.h"
 struct tagSYMBOL;
 class Tuple {
 public:
@@ -20,7 +21,7 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 extern const char *g_102fa358[];
-extern tagBV *g_103e7290;
+extern AccessControlled<tagBV *, ValidateNoWorkerWrite> g_103e7290;
 tagRICHTYPE *ECGGetIndirectCallTargetType(Tuple *);
 tagRICHTYPE *ECGInvasionAnalysisGetInvadingTypeClosure(tagRICHTYPE *, tagBV *, int);
 void ECGGetInvadingTypesFromEgressType(tagRICHTYPE *, tagBV *,
@@ -55,7 +56,7 @@ int ECGInvasionAnalysisIsInvadingCall(Tuple *call, tagBV *types)
         }
     } else {
         tagRICHTYPE *type = ECGGetIndirectCallTargetType(call);
-        if (!type || !SbvTestBit(g_103e7290, type->id))
+        if (!type || !SbvTestBit(g_103e7290.value, type->id))
             return 0;
     }
     return 1;

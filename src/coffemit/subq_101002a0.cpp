@@ -37,7 +37,11 @@ public:
     operator T() const { return value; }
 };
 class ValidateNoWorkerWrite;
-extern unsigned long g_103e6fa8, g_103e6fb4, g_103e6fb8, g_103e6fbc;
+struct _iobuf;
+extern AccessControlled<_iobuf *, ValidateNoWorkerWrite> g_103e6fa8;          // the object file
+extern AccessControlled<void *(__fastcall *)(unsigned), ValidateNoWorkerWrite> g_103e6fb4;      // allocates
+extern AccessControlled<void (__fastcall *)(int, const unsigned short *, int), ValidateNoWorkerWrite> g_103e6fb8;  // reports an error
+extern AccessControlled<unsigned long (__fastcall *)(), ValidateNoWorkerWrite> g_103e6fbc;      // the time stamp
 extern AccessControlled<unsigned long, ValidateNoWorkerWrite> g_103e6fa4;
 
 class ValidateNoWorkerWrite;
@@ -77,7 +81,8 @@ struct tagCOFF_PHYSSECT;
 struct tagCOFF_SYM;
 
 template <int N, class T> class BTree;
-extern BTree<10, tagCOFF_PHYSSECT> *g_103e6fcc;
+struct tagSTRINGTABLEITEM;
+extern AccessControlled<BTree<10, tagSTRINGTABLEITEM> *, ValidateNoWorkerWrite> g_103e6fcc;
 extern AccessControlled<BTree<10, tagCOFF_VIRTSECT> *, ValidateNoWorkerWrite> g_103e6fdc;
 extern AccessControlled<BTree<10, tagCOFF_PHYSSECT> *, ValidateNoWorkerWrite> g_103e6fe0;
 extern AccessControlled<BTree<10, tagCOFF_SYM> *, ValidateNoWorkerWrite> g_103e6fe4;
@@ -94,17 +99,17 @@ int __fastcall CoffInit(COFF_INIT *ci)
         return 0;
     g_103e6fa0.value = ci->machine;
     g_103e6fa4.value = ci->field_8;
-    g_103e6fa8 = ci->field_c;
+    g_103e6fa8.value = (_iobuf *)ci->field_c;
     g_103e6fac.value = ci->field_4;
-    g_103e6fb4 = ci->field_10;
-    g_103e6fb8 = ci->field_14;
-    g_103e6fbc = ci->field_18;
+    g_103e6fb4.value = (void *(__fastcall *)(unsigned))ci->field_10;
+    g_103e6fb8.value = (void (__fastcall *)(int, const unsigned short *, int))ci->field_14;
+    g_103e6fbc.value = (unsigned long (__fastcall *)())ci->field_18;
     g_103e6fa2.value = ci->field_20;
     if (CilToObjPass)
         g_103e6fc0.value = LtcgGetCilObjHeaderSize();
     else
         g_103e6fc0.value = 0;
-    g_103e6fcc = Allocate<10, BTree<10, tagCOFF_PHYSSECT> >(7, 9, 1);
+    g_103e6fcc.value = (BTree<10, tagSTRINGTABLEITEM> *)Allocate<10, BTree<10, tagCOFF_PHYSSECT> >(7, 9, 1);
     g_103e6fdc.value = (BTree<10, tagCOFF_VIRTSECT> *)(Allocate<10, BTree<10, tagCOFF_PHYSSECT> >(7, 8, 1));
     g_103e6fe0.value = Allocate<10, BTree<10, tagCOFF_PHYSSECT> >(7, 8, 1);
     g_103e6fe4.value = Allocate<10, BTree<10, tagCOFF_SYM> >(6, Ltcg && !Fcvtcil ? 0xe : 0xa);

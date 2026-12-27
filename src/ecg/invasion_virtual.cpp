@@ -43,8 +43,8 @@ template<class T, class V> class AccessControlledBase {
 public:
     const T operator+=(T);
 };
-extern AccessControlledBase<unsigned __int64, ValidateNoWorkerWrite> g_103e72a8;
-template <class T, class Validation> class AccessControlled { public: T value; };
+template <class T, class Validation> class AccessControlled : public AccessControlledBase<T, Validation> { public: T value; };
+extern AccessControlled<unsigned __int64, ValidateNoWorkerWrite> g_103e72a8;
 extern AccessControlled<tagBV *, ValidateNoWorkerWrite> g_103e728c;
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)

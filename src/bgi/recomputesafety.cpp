@@ -62,7 +62,7 @@ struct LocalChunk {
 };
 struct tagBESYMTAB { char field_0[0x10]; LocalChunk *chunks; };
 struct tagFUNC;
-extern AccessControlledBase<_tag_NSYMLIST, ValidateNoWorkerWrite> g_103e7954;
+extern _tag_NSYMLIST g_103e7954;
 void SetProtected(_tag_NSYMLIST);
 // @ 0x101c8b50 forced conv ??B?$AccessControlledBase@U_tag_NSYMLIST@@VValidateNoWorkerWrite@@@@QBE?BU_tag_NSYMLIST@@XZ dead=0
 void RecomputeSafety(tagFUNC *fn)
@@ -73,5 +73,5 @@ void RecomputeSafety(tagFUNC *fn)
                 e->sym->protect = 0;
     SetProtected((*(_tag_NSYMLIST *)tlsContext.unsafeLocals));
     SetProtected((*(_tag_NSYMLIST *)tlsContext.tls_b96c));
-    SetProtected(g_103e7954);
+    SetProtected((AccessControlledBase<_tag_NSYMLIST, ValidateNoWorkerWrite> &)g_103e7954);
 }

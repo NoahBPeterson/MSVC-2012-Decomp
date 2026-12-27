@@ -104,7 +104,8 @@ __declspec(noinline) tagSYM *Tuple::get_reg()
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern const unsigned long RegAttrib[];
 extern const unsigned __int64 BIT_masks[];
-extern tagBV *g_103e7290, *g_103e7294;          // the types that invade and those that escape, over the whole program
+extern AccessControlled<tagBV *, ValidateNoWorkerWrite> g_103e7290;
+extern AccessControlled<tagBV *, ValidateNoWorkerWrite> g_103e7294;          // the types that invade and those that escape, over the whole program
 namespace TypeSystem {
 int DoTypeOptimizations();
 int IsPointerToPointerToVoid(tagRICHTYPE *);
@@ -427,9 +428,9 @@ void ECGEscapeAnalysisProcessFunction(tagFUNC *func)
         }
     } while (changed);
 
-    SbvOr(g_103e7290, invadingTypes);
+    SbvOr(g_103e7290.value, invadingTypes);
     ECGEscapeAnalysisWalkSSAUses(func, escaping, escapingTypes);
-    SbvOr(g_103e7294, escapingTypes);
+    SbvOr(g_103e7294.value, escapingTypes);
     SbvFree(escapingTypes);
     SbvFree(invadingTypes);
     SbvFree(scratch);

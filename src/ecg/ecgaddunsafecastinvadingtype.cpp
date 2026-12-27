@@ -1,5 +1,7 @@
 // build: ltcg /Ob1
 // Notes the types that a cast between a pointer to a class and a plain value can let in or out.
+#include "access.h"
+
 struct tagMOD;
 namespace TypeSystem { struct Vftable; }
 struct tagSYMBOL;
@@ -130,8 +132,8 @@ static __forceinline tagBV *NewSet(tagMEMPOOL pool)
 void SbvOr(tagBV *, tagBV *);
 void SbvFree(tagBV *);
 void SbvSetBit(tagBV *, unsigned long);
-extern tagBV *g_103e7290;
-extern tagBV *g_103e7294;
+extern AccessControlled<tagBV *, ValidateNoWorkerWrite> g_103e7290;
+extern AccessControlled<tagBV *, ValidateNoWorkerWrite> g_103e7294;
 tagRICHTYPE *ECGInvasionAnalysisGetTypeClosure(tagRICHTYPE *, tagBV *, int);
 static __forceinline tagRICHTYPE *SkipModifiers(tagRICHTYPE *type)
 {
@@ -168,7 +170,7 @@ void ECGAddUnsafeCastInvadingType(tagRICHTYPE *from, tagRICHTYPE *to, int local,
                     node->info->invadingTypes = types;
                 }
             } else
-                types = g_103e7290;
+                types = g_103e7290.value;
             SbvSetBit(types, type->id);
             return;
         }
@@ -178,7 +180,7 @@ void ECGAddUnsafeCastInvadingType(tagRICHTYPE *from, tagRICHTYPE *to, int local,
         if (type && IsClass(type) && TypeSystem::IsScalarType(to)) {
             tagBV *types = NewSet(POOL_FUNC);
             ECGInvasionAnalysisGetTypeClosure(from, types, 1);
-            SbvOr(g_103e7294, types);
+            SbvOr(g_103e7294.value, types);
             SbvFree(types);
         }
     }

@@ -46,7 +46,8 @@ extern AccessControlled<int, ValidateNoWorkerWrite> ECoff;
 extern AccessControlled<int, NoValidation> IsCorModule;
 extern tagMOD MainMod;
 extern int g_103e7760;                         // the option bits
-extern unsigned g_103e775c;
+struct ModuleFlags394;
+extern ModuleFlags394 g_103e775c;
 extern unsigned g_103e771c;
 struct CilSection;
 extern AccessControlled<CilSection *, ValidateNoWorkerWrite> g_103e7f90;                       // the section of the metadata
@@ -145,7 +146,7 @@ void LtcgCilToObj(int count, unsigned short **names)
         g_103e7f90.value = (CilSection *)(CilToObj(file, "md", 0));
         fclose(file);
     }
-    if ((g_103e775c & 0x1000) || g_103e771c) {
+    if (((unsigned &)g_103e775c & 0x1000) || g_103e771c) {
         symbol = PutFile(Basename.value, L"db", "db", 0);
         PutByte(0xf);
         symbol->field_18++;

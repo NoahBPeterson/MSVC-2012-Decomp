@@ -69,6 +69,7 @@ extern AccessControlled<tagBV *, ValidateNoWorkerWrite> g_103e728c;
 extern AccessControlled<tagBV *, ValidateNoWorkerWrite> g_103e729c;
 extern AccessControlled<tagBV *, ValidateNoWorkerWrite> g_103e72a0;
 extern AccessControlled<tagBV *, ValidateNoWorkerWrite> g_103e72a4;
-extern tagBV *g_103e7290, *g_103e7294;
+extern AccessControlled<tagBV *, ValidateNoWorkerWrite> g_103e7290;
+extern AccessControlled<tagBV *, ValidateNoWorkerWrite> g_103e7294;
 enum tagMEMPOOL { GraphPool = 8, AnalysisPool = 18, Pool39 = 39, Pool42 = 42 };
 void SbvOr(tagBV *, tagBV *);

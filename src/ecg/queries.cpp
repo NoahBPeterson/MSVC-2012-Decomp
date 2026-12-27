@@ -210,9 +210,9 @@ void ECGGetInvadingTypesFromCatch(Tuple *t, tagBV *types)
         ECGInvasionAnalysisGetInvadingTypeClosure(exception->type, types, 1);
 }
 
-extern tagBV *g_103e7290; // invading types
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
+extern AccessControlled<tagBV *, ValidateNoWorkerWrite> g_103e7290; // invading types
 extern AccessControlled<tagBV *, ValidateNoWorkerWrite> g_103e72a0; // entry points
 extern AccessControlled<tagBV *, ValidateNoWorkerWrite> g_103e72a4; // address-taken functions
 void SbvOr(tagBV *, tagBV *);
@@ -226,7 +226,7 @@ void ECGInvasionAnalysisProcessGlobals()
     tagBV *types = BvAllocPbv((tagMEMPOOL)8);
     types->pool = 8;
     walk_syms_with_context(0, types, sub_1005f240);
-    SbvOr(g_103e7290, types);
+    SbvOr(g_103e7290.value, types);
 }
 
 // @ 0x10136210 forced 0,2,1
