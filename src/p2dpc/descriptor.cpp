@@ -3,7 +3,8 @@ struct callStubInfo;
 callStubInfo *__fastcall sub_102342d0();         // the stub that is compiled now
 extern char *__fastcall getmem(unsigned pool, unsigned size);
 
-class ShaderDescriptor {
+struct ShaderDescriptor {
+private:
     static unsigned int __fastcall GetDescriptorSize(unsigned int kind);
     void Init();
 public:

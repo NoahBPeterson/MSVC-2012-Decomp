@@ -140,7 +140,8 @@ public:
 };
 extern SingletonPtr<D3DCompilerHandle *, global_symtab_lock, InitD3DCompilerHandle> d3dCompilerHandle;
 
-class ShaderDescriptor {
+struct ShaderDescriptor {
+private:
     char field_0[0x1c];
     unsigned flags;                      // 0x1c
     unsigned bufferCount;                // 0x20

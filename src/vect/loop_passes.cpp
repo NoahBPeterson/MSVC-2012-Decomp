@@ -5,13 +5,19 @@ struct tagFUNC;
 
 READ_THEN_CHECK(SizeOf, size)     // an instruction has a flag there
 
-typedef Tuple *(__fastcall *LoopCallback)(tagFUNC *, Tuple *);
+// A loop of the flow graph.
+struct tagLOOP {
+    tagLOOP *next;
+    tagLOOP *inner;
+};
+typedef tagLOOP *(__fastcall *LoopCallback)(tagFUNC *, tagLOOP *);
 
+// Calls `callback` for every loop, the inner ones first. It returns the loop to go on with.
 // @ 0x10087460 exact
-void __fastcall sub_10087460(tagFUNC *func, Tuple *loop, LoopCallback callback)
+void __fastcall sub_10087460(tagFUNC *func, tagLOOP *loop, LoopCallback callback)
 {
     while (loop) {
-        sub_10087460(func, loop->next, callback);
+        sub_10087460(func, loop->inner, callback);
         loop = callback(func, loop);
     }
 }
