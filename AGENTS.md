@@ -283,6 +283,10 @@ means:
   global with its initialiser and put the marker above it: `src/regtab/registers.cpp` is an example.
   For one that sets a single constant, `src/include/startup.h` has the classes: `TupleType g_103fa108(TY_FLOAT, 4);`, or
   `AccessControlled<int, ValidateNoWorkerWrite> BGIChecks;` for a zero.
+* the function that destroys such a global at the end (`dynamic atexit destructor for 'x'`) has no public name either. It comes
+  with the definition when the class has a destructor: put its marker above the definition too, below that of the start-up function.
+* a `static` variable of a function that is set up by a constructor: write it as one, `static T g_10304030;`. The compiler adds a
+  word that says whether it is set up; `data/guards.csv` has the address of that word for each function that has one.
 
 A number where the original has an address fails, and so does an address where it has a number.
 

@@ -31,14 +31,16 @@ def pick(image, objs, f):
 
 
 def start_up(image, objs, f):
-    """The function that fills a global when the program starts, `dynamic initializer for 'x'` (??__Ex@@YAXXZ): it has no
-    public name, and the compiler names ours after the variable. So it stands for a nameless f that refers to x: the
+    """The function that fills a global when the program starts, `dynamic initializer for 'x'` (??__Ex@@YAXXZ), or the one
+    that destroys it at the end, `dynamic atexit destructor for 'x'` (??__Fx@@YAXXZ): neither has a public name, and the
+    compiler names ours after the variable. The first kind stands in the original's table of start-up functions; f is of the
+    second when it does not. So ours stands for a nameless f that refers to x: the
     variable of the file with the most of f's references in it or behind it, up to the next one; of several, the one that
     f refers to last, since a copy reads first and stores then. This only chooses what to compare: every byte and every
     address of it is checked like those of any other function."""
-    ours = {}
+    ours, kind = {}, "??__E" if f.va in image.start_ups else "??__F"
     for n, c in objs.functions.items():
-        if n.startswith("??__E"):
+        if n.startswith(kind):
             if n[5] == "?":                          # a static member: its whole name stands in there
                 va = image.addr.get(n[5:-len("@@YAXXZ")])
             else:
@@ -47,20 +49,23 @@ def start_up(image, objs, f):
             if va:
                 ours[va] = c
     votes, last = collections.Counter(), {}
+    part = lambda a: next((lo for lo, hi, _n in image.sections if lo <= a < hi), None)
     for r in image.relocs(f.va, f.size):
-        below = [va for va in ours if va <= image.dword(r)]
+        below = [va for va in ours if va <= image.dword(r) and part(va) == part(image.dword(r))]
         if below:
             votes[max(below)] += 1
             last[max(below)] = r
     if votes:
         return ours[max(votes, key=lambda va: (votes[va], last[va]))]
-    # a constructor that has only one object keeps the address to itself: what is left calls it, and that tells them apart
+    # a constructor that has only one object keeps the address to itself: what is left calls it, and that tells them apart;
+    # if not, because all that is left is the call of atexit, take the one that is right
+    same = []
     for n, c in objs.functions.items():
         calls = [(o, image.addr.get(sym.name)) for o, (kind, sym) in c.rel.items() if kind == objfile.REL32]
-        if n.startswith("??__E") and calls and all(
+        if n.startswith(kind) and calls and all(
                 o + 4 <= f.size and to == (f.va + o + 4 + image.dword(f.va + o)) & 0xffffffff for o, to in calls):
-            return c
-    return None
+            same.append(c)
+    return next((c for c in same if len(same) > 1 and not compare.exact(image, f, c)), same[0] if same else None)
 
 
 REG = re.compile(r"\b(?:[re]?(?:ax|bx|cx|dx|si|di|bp|sp)|[abcd][lh]|[sd]il|r(?:8|9|1[0-5])[dwb]?|[xy]mm\d+|st\(\d\))\b")

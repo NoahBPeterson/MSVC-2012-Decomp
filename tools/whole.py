@@ -39,7 +39,6 @@ FILLED = [(0x10001090, 0x100010b0, "a", ".rdata", 16), (0x10001008, 0x1000101c, 
           (0x102e3028, 0x102fa350, "b", ".data", 8), (0x102fa354, 0x1030406c, "b", ".data$a", 4)]
 EMPTY = [(0x103045a0, 0x10304a04, "b", ".bss", 8), (0x10304a20, 0x103fbec8, "b", ".bss$a", 16),
          (0x10400004, 0x104129b8, "b", ".tls$", 4)]
-STARTUP = [(0x10001008, 0x1000101c), (0x1001b580, 0x1001c858)]     # addresses of the initialisers of global variables
 RESOURCE = os.path.join(target.ROOT, "src", "c2.rc") # the version resource
 # variables of the runtime libraries that our code uses
 SHARED = {0x10000000: "___ImageBase", 0x102e3010: "___security_cookie", 0x102e3014: "___security_cookie_complement",
@@ -320,7 +319,7 @@ def our_data(image, pieces, defined):
         for m in (re.match(r"__real@([0-9a-f]+)$", n) for n in image.names.get(to, ())):
             if m:
                 own[to] = bytes.fromhex(m.group(1))[::-1], []
-    for lo, hi in STARTUP:                                # the linker makes them from the objects: a pointer from each variable
+    for lo, hi in target.STARTUP:                                # the linker makes them from the objects: a pointer from each variable
         own.update({a: (struct.pack("<I", image.dword(a)), [(0, image.dword(a))]) for a in range(lo, hi, 4) if image.dword(a) in pieces})
     own.update({a: (bytes.fromhex(d), refs) for a, (_n, d, refs, wrong, _p) in defined.items() if not wrong})
     return own

@@ -5,7 +5,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 DLL = os.path.join(ROOT, "work", "target", "c2.dll")
 FUNCTIONS = os.path.join(ROOT, "data", "functions.csv")
 GLOBALS = os.path.join(ROOT, "data", "globals.csv")
+GUARDS = os.path.join(ROOT, "data", "guards.csv")
 BASE, TLS_START = 0x10000000, 0x10400000
+STARTUP = [(0x10001008, 0x1000101c), (0x1001b580, 0x1001c858)]     # addresses of the initialisers of global variables
 
 
 class Function:
@@ -58,6 +60,16 @@ def address_in_name(sym):
     return TLS_START + v if m.group(1) == "tls" else v
 
 
+GUARD = re.compile(r"\?\$S\d+@\?(?:\d|[A-P]+@)\?(\?.+)@4IA|\?\?_B\?(?:\d|[A-P]+@)\?(\?.+)@51")
+
+
+def guarded(sym):
+    """The function whose static variables a word of the compiler's stands for, `?$S1@?1??f@@YIHXZ@4IA` or, in an inline
+    function, `??_B?1??f@@YIHXZ@51`: a bit for each variable that is set up already."""
+    m = GUARD.fullmatch(sym)
+    return m and (m[1] or m[2])
+
+
 class Image:
     def __init__(self, path=DLL):
         import pefile
@@ -82,6 +94,9 @@ class Image:
                 va = int(r["va"], 16)
                 self.addr[r["name"]] = va
                 self.names.setdefault(va, []).append(r["name"])
+        with open(GUARDS, newline="") as g:              # function -> the word that says which of its static variables are set up
+            self.guards = {r["function"]: int(r["va"], 16) for r in csv.DictReader(g)}
+        self.start_ups = {self.dword(a) for lo, hi in STARTUP for a in range(lo, hi, 4)}
 
     def bytes(self, va, n):
         return self.mem[va - BASE:va - BASE + n]
