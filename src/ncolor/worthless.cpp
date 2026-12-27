@@ -1,6 +1,7 @@
 // build: /O2 /Oy-
 // Weight each global register's loads and stores, then spill the
 // unprofitable candidates and remove them from block liveness sets.
+#include "context.h"
 enum tagMEMPOOL { MP_0 = 0, MP_8 = 8 };
 struct tagBV {
     void *head;
@@ -63,19 +64,11 @@ public:
     Tuple *dst;
 };
 
-struct CandidateTable {
-    char pad_8[0xca18];
-    tagSYM *bucket[1024];
-    char pad_da20[0xdd08 - 0xda20];
-    int speed;
-};
-extern __declspec(thread) CandidateTable tls_8;
-
 // The original adds the table's offset to the thread's block first: it had a pointer to the table that is known
 // not to be null.
-static __forceinline CandidateTable *Candidates()
+static __forceinline CContext *Candidates()
 {
-    CandidateTable *table = &tls_8;
+    CContext *table = &tlsContext;
     __assume(table != 0);
     return table;
 }
@@ -97,7 +90,7 @@ void NColHandleWorthlessCandidates(tagFUNC *func)
             if (t->kind == 0x19 && t->block) {
                 block = t->block;
                 bias = 0;
-                if (Candidates()->speed) {
+                if (Candidates()->favorSpeed) {
                     // Five nested loops at most. The original reads the depth twice, by both names of the block.
                     weight = 1 << (t->block->depth >= 5 ? 5 : block->depth);
                 } else if ((func->flags & 0x4000000) &&
@@ -143,7 +136,7 @@ void NColHandleWorthlessCandidates(tagFUNC *func)
     tagBV *removed = 0;
     for (int i = 0; i < 1024; ++i) {
         tagSYM *next;
-        for (tagSYM *reg = Candidates()->bucket[i]; reg; reg = next) {
+        for (tagSYM *reg = Candidates()->globregs[i]; reg; reg = next) {
             next = reg->next;
             if (hasHandler) {
                 if (reg->benefit >= 0 || reg->first == reg->last || reg->base->kind == 0xd)

@@ -1,5 +1,6 @@
 // Lowering a switch whose cases are close together: a chain of subtractions and branches.
 // @ 0x10155690 forced 0,1,2,3,4,18,10,11,12,13,14,15,16,19,20,24,25,23,17~,5,6,8/9,21,22,26,7; counts entry=1000 fill bi@21.0=0:0:0; speed off; reg t438 eax
+#include "context.h"
 class TupleType {
 public:
     unsigned bits;
@@ -53,7 +54,6 @@ struct casenode_st {
     __int64 *count;                 // +20
 };
 
-extern __declspec(thread) int tls_1073c;
 extern TupleType g_103fa870;
 
 Tuple *__fastcall LoMakeTmpVarReg(TupleType);
@@ -66,7 +66,7 @@ Tuple *__fastcall SwMdLowerSubSwitch(Tuple *t)
     int value = 0;
     __int64 total = 0;
     __int64 seen = 0;
-    if (tls_1073c == 2)
+    if (tlsContext.profileMode == 2)
         total = *t->probe->total;
     Tuple *tmp = LoMakeTmpVarReg(t->type);
     Tuple *last = Tuple::MakeUnary(0x13b, t->type, tmp, t->src, Tuple::InsertAfter, t);
@@ -89,8 +89,8 @@ Tuple *__fastcall SwMdLowerSubSwitch(Tuple *t)
         value = (int)node->hi;
         LoLowerTuple(branch);
         LoLowerTuple(last);
-        if (tls_1073c) {
-            if (tls_1073c == 1) {
+        if (tlsContext.profileMode) {
+            if (tlsContext.profileMode == 1) {
                 PogoSetSwitchBranchInfo(branch);
             } else {
                 __int64 count = *node->count;

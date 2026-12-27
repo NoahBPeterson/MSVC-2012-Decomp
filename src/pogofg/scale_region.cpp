@@ -1,8 +1,8 @@
 // build: ltcg
 // Scales the counts of a region of the flow graph so that they fit the count of the block before it.
 #include "flow_counts.h"
+#include "context.h"
 
-__declspec(thread) ThreadBlock tls_0;
 void PogoFgCreateScaledZeroCounts(tagFUNC *, tagBLOCK *, tagBLOCK *, __int64);
 void PogoFgCreateZeroCountProbabilities(tagFUNC *, tagBLOCK *, tagBLOCK *, __int64);
 
@@ -26,7 +26,7 @@ __declspec(noinline) int PogoMdIntrinIsCall(unsigned short intrinsic)
 
 CHECKED_READ(count)
 CHECKED_READ(intrinsic)
-CHECKED_READ(blockLost)
+CHECKED_READ(tls_10878)
 CHECKED_READ(blockLeft)
 
 // `count` times `to` / `from`, rounded.
@@ -52,7 +52,7 @@ void PogoFgScaleRegion(tagFUNC *func, tagBLOCK *before, tagBLOCK *after)
     if (from == to)
         return;
     if (!from) {
-        if (!tls_0.state.keepRegions)
+        if (!tlsContext.tls_1075c)
             PogoFgCreateScaledZeroCounts(func, block, after->prev, to);
         else
             PogoFgCreateZeroCountProbabilities(func, block, after->prev, to);
@@ -61,10 +61,10 @@ void PogoFgScaleRegion(tagFUNC *func, tagBLOCK *before, tagBLOCK *after)
     for (; block != after; block = block->next) {
         block->count = Scale(Read_count(block), to, from);
         int number = block->number;
-        if (tls_0.state.blockHasCalls[number])
-            tls_0.state.blockLost[number] = Scale(Read_blockLost(&tls_0.state)[number], to, from);
-        else if (tls_0.state.blockEntered[number])
-            tls_0.state.blockLeft[number] = Scale(Read_blockLeft(&tls_0.state)[number], to, from);
+        if (tlsContext.tls_1086c[number])
+            tlsContext.tls_10878[number] = Scale(Read_tls_10878(&tlsContext)[number], to, from);
+        else if (tlsContext.blockEntered[number])
+            tlsContext.blockLeft[number] = Scale(Read_blockLeft(&tlsContext)[number], to, from);
         for (Tuple *t = block->first->next; t != block->last; t = t->next) {
             if (t->kind == KIND_CALL && t->probe && t->probe->filled) {
                 tagPROBEINFO *probe = t->probe;

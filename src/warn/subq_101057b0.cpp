@@ -1,6 +1,7 @@
 // build: /O2 /Oy-
 // Backward "may be used before set" propagation for the uninitialised-variable
 // warning pass: one sparse bit vector per block, iterated to a fixed point.
+#include "context.h"
 
 // Sparse vector as in bitvect/storage.h.
 typedef unsigned __int64 BitWord;
@@ -87,19 +88,12 @@ void SbvMinus(tagBV *dst, tagBV *src);
 void SbvFree(tagBV *bv);
 
 // The thread's state from offset 8 on, with the same free lists.
-struct ThreadState {
-    char field_8[0x448];
-    tagSBV *first[47];
-    tagSBV *last[47];
-    tagBV *vectors[47];
-};
-extern __declspec(thread) ThreadState tls_8;
 
 // The assertion keeps this address as a value of its own, and each use adds the index of its pool. Without it c2 folds
 // address and index into one value (and the frame is a slot smaller).
-static __forceinline ThreadState *getState()
+static __forceinline CContext *getState()
 {
-    ThreadState *s = &tls_8;
+    CContext *s = &tlsContext;
     __assume(s != 0);
     return s;
 }
@@ -109,10 +103,10 @@ static __forceinline ThreadState *getState()
 // SbvCmp (sets.cpp) and SbvUnionMinus (unionminus.cpp).
 static __forceinline tagBV *TakeVector(int pool)
 {
-    tagBV *bv = getState()->vectors[pool];
+    tagBV *bv = getState()->freeVectors[pool];
     if (!bv)
         return (tagBV *)getmem(pool, sizeof(tagBV));
-    getState()->vectors[pool] = bv->nextFree;
+    getState()->freeVectors[pool] = bv->nextFree;
     bv->head = 0;
     return bv;
 }
@@ -120,19 +114,19 @@ static __forceinline tagBV *TakeVector(int pool)
 static __forceinline tagSBV *allocateNode(tagBV *bv)
 {
     int pool = bv->pool;
-    tagSBV *node = getState()->first[pool];
+    tagSBV *node = getState()->firstFreeNode[pool];
     if (node) {
-        getState()->first[pool] = node->next;
+        getState()->firstFreeNode[pool] = node->next;
     } else {
         node = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
         tagSBV *end = node + 9;
         tagSBV *item = node + 1;
-        getState()->first[pool] = item;
+        getState()->firstFreeNode[pool] = item;
         while (item < end) {
             item->next = item + 1;
             ++item;
         }
-        getState()->last[pool] = end;
+        getState()->lastFreeNode[pool] = end;
         end->next = 0;
     }
     node->firstBit = 0;
@@ -252,14 +246,14 @@ static __forceinline void FreeBits(tagBV *bv)
 {
     if (bv->head) {
         int pool = bv->pool;
-        tagSBV *first = getState()->first[pool];
+        tagSBV *first = getState()->firstFreeNode[pool];
         if (first)
-            getState()->last[pool]->next = bv->head;
+            getState()->lastFreeNode[pool]->next = bv->head;
         else
-            getState()->first[pool] = bv->head;
+            getState()->firstFreeNode[pool] = bv->head;
         for (tagSBV *node = bv->head; node; node = node->next) {
             if (!node->next) {
-                getState()->last[pool] = node;
+                getState()->lastFreeNode[pool] = node;
                 break;
             }
         }

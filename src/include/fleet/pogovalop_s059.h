@@ -2,6 +2,7 @@
 // Pogo value-profile optimisation (pogovalop.obj).
 #pragma once
 #include "fleet/tuple_s059.h"
+#include "context.h"
 
 struct tagPOGOVALUEPROBE;
 struct tagPROBEINFO;
@@ -56,5 +57,3 @@ struct tagPOGOVALUEPROBE {
     int field_28;
 };
 
-extern __declspec(thread) tagPOGOVALUEPROBE *tls_107f0;   // first value probe
-extern __declspec(thread) int tls_1073c;                  // active probe kind

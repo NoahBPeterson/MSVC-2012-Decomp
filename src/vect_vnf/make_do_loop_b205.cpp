@@ -1,6 +1,7 @@
 // build: ltcg /EHs-c-
 // vect_vnf.obj: turns a loop of the flow graph into a do-loop statement: its bounds, step and test are copied into
 // the statement's record, and the code of the three parts (before, body, after) is taken out of the instruction list.
+#include "context.h"
 
 struct tagSYM;
 struct tagBV;
@@ -137,18 +138,6 @@ public:
     void QueueDoLoopFormDiagnostic(tagLOOP *, LUR_ANALYSIS_RESULT);
 };
 
-// The thread's block. It is defined here so that the file's own link puts it at 0.
-struct ThreadBlock {
-    char field_0[0xdccc];
-    FuncFlags *func;                                // 0xdccc
-    char field_dcd0[0x18e0];
-    VectorizerDiagnosticManager *diagnostics;       // 0xf5b0
-    char field_f5b4[8];
-    int doLoopNumber;                               // 0xf5bc
-    char field_f5c0[0x117c];
-    int pogoMode;                                   // 0x1073c, 2: the profile is being used
-};
-__declspec(thread) ThreadBlock tls_0;
 extern TupleType g_103f38f4;
 extern const unsigned char TupCCInverse[];
 extern const unsigned long RegAttrib[];
@@ -288,14 +277,14 @@ tagLOOP *sub_10087490(tagFUNC *func, tagLOOP *loop)
         }
     }
 
-    if (loop->guarded && !(Flags(tls_0.func) & 0x4000000) && !(Flags(tls_0.func) & 0x200000) &&
-        !(Flags(tls_0.func) & 0x800000))
+    if (loop->guarded && !(Flags(((FuncFlags *&)tlsContext.func)) & 0x4000000) && !(Flags(((FuncFlags *&)tlsContext.func)) & 0x200000) &&
+        !(Flags(((FuncFlags *&)tlsContext.func)) & 0x800000))
         sub_10079580(loop);
     Tuple *limit = 0;
     Tuple *culprit = 0;
     int reason = sub_10087d90(loop, &limit, &culprit);
     if (reason) {
-        tls_0.diagnostics->QueueDoLoopFormDiagnostic(loop, (LUR_ANALYSIS_RESULT)reason);
+        tlsContext.diagnostics->QueueDoLoopFormDiagnostic(loop, (LUR_ANALYSIS_RESULT)reason);
         return loop->next;
     }
 
@@ -330,8 +319,8 @@ tagLOOP *sub_10087490(tagFUNC *func, tagLOOP *loop)
     doLoop->info->field_4e = pragma3;
     doLoop->info->field_4f = pragma4;
     doLoop->info->field_50 = pragma5;
-    doLoop->info->number = tls_0.doLoopNumber;
-    tls_0.doLoopNumber++;
+    doLoop->info->number = tlsContext.doLoopNumber;
+    tlsContext.doLoopNumber++;
     doLoop->info->guarded = loop->guarded;
     SetCopy(doLoop->info->lower, lur->lower);
     if (IsLeaf(doLoop->info->lower) && Definition(doLoop->info->lower->sym)) {
@@ -419,7 +408,7 @@ tagLOOP *sub_10087490(tagFUNC *func, tagLOOP *loop)
             assert(SOURCE_FILE, 0x38f);
         SetCopy(doLoop->info->field_88, bound);
         sub_100873f0(compare->src->prev);
-        if (tls_0.pogoMode == 2)
+        if (tlsContext.profileMode == 2)
             doLoop->info->guardProbe = guard->field_28;
         VNF_CopyDebugTagsAndRegion(doLoop->info->guardPhi, guard);
         Tuple::RemoveEx(compare);
@@ -450,7 +439,7 @@ tagLOOP *sub_10087490(tagFUNC *func, tagLOOP *loop)
         doLoop->info->condition = TupCCInverse[doLoop->info->condition];
     } else
         assert(SOURCE_FILE, 0x3c4);
-    if (tls_0.pogoMode == 2)
+    if (tlsContext.profileMode == 2)
         doLoop->info->branchProbe = branch->field_28;
     SsaRemoveAllUses(branch->prev);
     if (isFirst && converted)

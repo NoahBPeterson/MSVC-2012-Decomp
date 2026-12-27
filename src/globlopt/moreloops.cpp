@@ -1,4 +1,5 @@
 // Assorted loop-optimisation helpers.
+#include "context.h"
 
 // Tuple::Copy's pool argument is a tagMEMPOOL enum in the public symbol, not the int of the shared header.
 enum tagMEMPOOL { MP_HEAP = 0 };
@@ -66,9 +67,6 @@ struct SymExt {
     void *bits;                                 // +0x48
 };
 
-extern __declspec(thread) tagBV *tls_dd98;     // keys of the induction variables
-extern __declspec(thread) tagBV *tls_de14;     // symbols altered in the loop
-
 // @ 0x1015dd10 forced 0,5,1,4,2,3,6; frame align pad
 void LoptSaveInitInfo(tagLOOP *loop)
 {
@@ -95,9 +93,9 @@ void LoptUpdateLoopAltered(tagLOOP *loop)
         return;
     tagSBVNEXTPOS pos;
     unsigned long key;
-    for (tagBV *keys = tls_dd98; (key = SbvNextEx(keys, &pos)) != (unsigned long)-1; keys = 0) {
+    for (tagBV *keys = tlsContext.tls_dd98; (key = SbvNextEx(keys, &pos)) != (unsigned long)-1; keys = 0) {
         tagSYM *sym = SymKeyToSym(key);
         if (SbvTestBit(block->syms, sym->field_20))
-            SbvOr(tls_de14, (tagBV *)((SymExt *)sym)->bits);
+            SbvOr(tlsContext.tls_de14, (tagBV *)((SymExt *)sym)->bits);
     }
 }

@@ -1,7 +1,5 @@
 // Inserts the write checks for the operands that an intrinsic writes through.
 // build: ltcg
-#define TLS_START 0x110
-#define TLS_STATE tls_110
 #include "bgi_checks_b207.h"
 struct tagINTR_INFO { unsigned __int64 flags; int field_8[4]; };
 extern const tagINTR_INFO Intrin_attrs[];
@@ -42,7 +40,7 @@ void InsertWriteCheckBeforeIntrinsic(tagFUNC *fn, Tuple *t)
         Tuple *address = Read_def(written[i]->sym)->src;
         if (address->kind == 3) {
             tagSYM *sym = address->sym;
-            unsigned mode = TLS_STATE.module->flags >> 27 & 0xf;
+            unsigned mode = tlsContext.module->flags >> 27 & 0xf;
             if (mode == 1 || mode == 3 || mode == 5)
                 CheckSymWriteInBounds(sym, type.bits & 0xfff);
             else if ((IsUnsafeLocal(sym) || IsUnsafeGlobal(sym)) && !IsTemp(sym))

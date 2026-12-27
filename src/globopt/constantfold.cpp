@@ -2,6 +2,7 @@
 // Constant folding of one instruction of the global optimiser (globopt.obj). OptConstFold (src/optimize/constfold.cpp) is its
 // sister in the local optimiser.
 #include "accessors.h"
+#include "context.h"
 
 // Where the original loads a field again that one plain access would load once, it is read through a checked pointer.
 CHECKED_READ(kind)
@@ -122,17 +123,6 @@ void __fastcall PogoTupCondToUncondBranch(Tuple *t, int taken);
 void __fastcall GCSetPtrRefTuple(Tuple *t);
 Tuple *__fastcall GoptRemoveRedundantCmp(Tuple *t, Tuple *user, Tuple *operand, tagBLOCK *block, tagFUNC *func, int holds);
 
-// The thread's state, as far as this function reads it.
-struct ThreadState {
-    char field_0[0xde40];
-    Tuple *next;                                    // +0xde40: the instruction after the one being optimised
-    char field_de44[0xde5c - 0xde44];
-    unsigned char foldBranches;                     // +0xde5c
-    char field_de5d[0x1073c - 0xde5d];
-    int hasProfile;                                 // +0x1073c
-};
-__declspec(thread) ThreadState tls_0;
-
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 // The kind in a register of its own: the original loads the byte and compares the register, where a plain `t->kind == 7` compares
@@ -208,14 +198,14 @@ static __forceinline Tuple *FoldCompare(Tuple *t, tagBLOCK *block, tagFUNC *func
         SetDefinition(move);
         GoptRemove(t);
         GoptRemove(use);
-        tls_0.next = move->next;
+        tlsContext.nextTuple = move->next;
         return move;
     }
-    if (!tls_0.foldBranches)
+    if (!tlsContext.foldBranches)
         return t;
     unsigned char condition = use->condition & 0x1f;
     unsigned char taken = (unsigned char)GoptIntCmpEval(x, y, isUnsigned, (unsigned short)t->type.bits & 0xfff, condition);
-    if (tls_0.hasProfile)
+    if (tlsContext.profileMode)
         PogoTupCondToUncondBranch(use, taken);
     Tuple::RemoveFromCondSetterList(use, t);
     GoptRemove(t);
@@ -229,8 +219,8 @@ static __forceinline Tuple *FoldCompare(Tuple *t, tagBLOCK *block, tagFUNC *func
         dead = use->src->sym->label->block;
         if (!dead)
             dead = Tuple::FindPrev(Read_label(Read_sym(use->src)), 0x19)->block;
-        if (tls_0.next == use)
-            tls_0.next = use->next;
+        if (tlsContext.nextTuple == use)
+            tlsContext.nextTuple = use->next;
         GoptRemove(use);
     }
     GoptDeleteFlowArc(block, dead, func, 0);

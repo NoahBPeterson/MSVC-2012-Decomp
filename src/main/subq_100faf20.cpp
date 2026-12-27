@@ -1,6 +1,7 @@
 // build: /Zc:wchar_t-
 // The back end after its options are read: opens the IL of every module, reads the global symbols, the types and the
 // initial values, then compiles.
+#include "context.h"
 struct tagFILEMAPLIST;
 struct tagOBJMAPLIST;
 struct tagILMAP { char field_0[0xc]; };
@@ -54,16 +55,6 @@ void DumpTypesToFile();
 void ReadDevirtualizationParametersFromFile();
 }
 
-// The thread's state.
-struct ThreadState {
-    char pad_0[0x850];
-    tagMOD *module;                                 // 0x850: the current module
-    char *moduleName;                               // 0x854
-    char pad_858[0xdcbc - 0x858];
-    int pass;                                       // 0xdcbc: 0 between two passes
-};
-extern __declspec(thread) ThreadState tls_0;
-
 tagILMAP *ModGetILMap(tagILMAP *map, tagFILEMAPLIST *files, tagOBJMAPLIST *objects, int kind);
 void ilmap_open(unsigned short *name, unsigned short *extension, tagILMAP *map);
 void IlOpen(tagILMAP *map, char *extension);
@@ -84,12 +75,12 @@ extern "C" __declspec(dllimport) int __cdecl _wremove(const unsigned short *name
 // The current module, read again for every use, as in the original. This takes both the reference and the assertion.
 static __forceinline tagMOD *CurrentModule()
 {
-    tagMOD *&module = tls_0.module;
+    tagMOD *&module = tlsContext.module;
     __assume(&module != 0);
     return module;
 }
 
-// The two lists as arguments of ModGetILMap. With these accessors, and `maps` reached through tls_0.module itself, each
+// The two lists as arguments of ModGetILMap. With these accessors, and `maps` reached through tlsContext.module itself, each
 // list is loaded into a register of its own, the files after the objects are pushed (that takes the reference), and the
 // offset of `maps` is a constant in a register.
 static __forceinline tagFILEMAPLIST *Files(tagMOD *module)
@@ -105,8 +96,8 @@ void MainContReal()
     if ((!CurrentModule() || !(CurrentModule()->flags388 & 4)) && !P2IsCOM.value) {
         unsigned short *name = Basename.value;
         ilmap_open(name, L"gl",
-                   ModGetILMap(&tls_0.module->maps[0], Files(CurrentModule()), Objects(CurrentModule()), 0));
-        read_gloil_header(ModGetILMap(&tls_0.module->maps[0], Files(CurrentModule()), Objects(CurrentModule()), 0));
+                   ModGetILMap(&tlsContext.module->maps[0], Files(CurrentModule()), Objects(CurrentModule()), 0));
+        read_gloil_header(ModGetILMap(&tlsContext.module->maps[0], Files(CurrentModule()), Objects(CurrentModule()), 0));
     }
     SymbolEmission::DeferSymbolEmission.value = true;
     if (CompileTargetsClr())
@@ -116,37 +107,37 @@ void MainContReal()
         return;
     tagMOD *module;
     for (module = ModListHead.value; module; module = module->next) {
-        tls_0.moduleName = module->name;
+        ((char *&)tlsContext.moduleName) = module->name;
         if (module->temporaryFile)
             _wremove(module->temporaryFile);
     }
     unsigned short index = 0;
     for (module = ModListHead.value; module; module = module->next) {
-        tls_0.moduleName = module->name;
+        ((char *&)tlsContext.moduleName) = module->name;
         ModuleIndex number = { index++ };
         module->index = number.value;
     }
     if (PogoMasterFlag.value || FPogoOverride.value) {
         if (AbortInProgress)
             ExitPass(0x80);
-        tls_0.pass = 0;
+        tlsContext.line = 0;
         PogoModuleInit(ModListHead.value, ModListHead.value->objectName);
-        tls_0.pass = 0;
+        tlsContext.line = 0;
     }
     WvmInit();
     if (!P2IsCOM.value) {
         read_globsym();
         if (!Ltcg.value) {
-            for (tls_0.module = ModListHead.value; tls_0.module; tls_0.module = tls_0.module->next) {
-                tls_0.moduleName = tls_0.module->name;
-                IlOpen(ModGetILMap(&tls_0.module->maps[3], tls_0.module->files, tls_0.module->objects, 3),
+            for (tlsContext.module = ModListHead.value; tlsContext.module; tlsContext.module = tlsContext.module->next) {
+                ((char *&)tlsContext.moduleName) = tlsContext.module->name;
+                IlOpen(ModGetILMap(&tlsContext.module->maps[3], tlsContext.module->files, tlsContext.module->objects, 3),
                        "in");
             }
         }
     }
     AllModulesSynchronousEH.value = 1;
     for (module = ModListHead.value; module; module = module->next) {
-        tls_0.moduleName = module->name;
+        ((char *&)tlsContext.moduleName) = module->name;
         if (!(module->flags394 & 0x2000)) {
             AllModulesSynchronousEH.value = 0;
             break;
@@ -154,10 +145,10 @@ void MainContReal()
     }
     OneModuleTargetsWinRT.value = CompileTargetsWinRT();
     TypeSystem::Builder::BuildTypesIfNeeded();
-    for (tls_0.module = ModListHead.value; tls_0.module; tls_0.module = tls_0.module->next) {
-        tls_0.moduleName = tls_0.module->name;
-        if (tls_0.module->hasPch)
-            ModCheckPchTimestamp(tls_0.module);
+    for (tlsContext.module = ModListHead.value; tlsContext.module; tlsContext.module = tlsContext.module->next) {
+        ((char *&)tlsContext.moduleName) = tlsContext.module->name;
+        if (tlsContext.module->hasPch)
+            ModCheckPchTimestamp(tlsContext.module);
     }
     AddFunctionsToEnclosingAggregateTypes();
     read_initil();

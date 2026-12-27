@@ -1,5 +1,6 @@
 // Profile-guided loop unrolling: guarding and peeling a loop.
 // The structures here have more fields than the ones in pogolur.h.
+#include "context.h"
 class Tuple {
 public:
     void *vtable;
@@ -42,30 +43,27 @@ struct tagPROBEINFO {
 };
 enum POGOBRANCHTYPE { PBT_3 = 3 };
 
-extern __declspec(thread) int tls_108a0;        // iterations to peel
-extern __declspec(thread) __int64 *tls_1089c;   // the loop's scale, in parts of 100000000
-
 void __fastcall PogoLurUpdateLoopBranch(Tuple *tuple);
 void __fastcall PogoPlaceLoopScaleProbes(tagLOOP *loop);
 void __fastcall PogoPlaceScaleProbes(Tuple *, Tuple *);
 tagPROBELABELINFO *__fastcall PogoSetLabelInfo(Tuple *t, __int64 value);
 tagPROBEINFO *__fastcall PogoSetBranchInfo(Tuple *t, POGOBRANCHTYPE type, unsigned int extra);
 
-// @ 0x10213500 forced shrinkwrap off; reg t129 edx; reg t77 ecx; reg t78 ecx; reg t79 eax
+// @ 0x10213500 forced shrinkwrap off; reg t164 edx; reg t92 ecx; reg t95 ecx; reg t135 eax
 void __fastcall PogoLurGuardAndPeel(tagLOOP *loop, int count, Tuple *label)
 {
     if (count) {
-        tls_108a0 = count;
-        tls_1089c = loop->field_14->field_1c->tuple->value;
+        tlsContext.tls_108a0 = count;
+        tlsContext.tls_1089c = loop->field_14->field_1c->tuple->value;
         PogoPlaceLoopScaleProbes(loop);
         return;
     }
     if (!label) {
-        *tls_1089c -= (__int64)tls_108a0 * 100000000;
+        *tlsContext.tls_1089c -= (__int64)tlsContext.tls_108a0 * 100000000;
         PogoPlaceLoopScaleProbes(loop);
     } else {
-        tagPROBELABELINFO *info = PogoSetLabelInfo(label, *tls_1089c / 100000000 / tls_108a0 * 100000000);
-        *tls_1089c -= tls_108a0 * info->value;
+        tagPROBELABELINFO *info = PogoSetLabelInfo(label, *tlsContext.tls_1089c / 100000000 / tlsContext.tls_108a0 * 100000000);
+        *tlsContext.tls_1089c -= tlsContext.tls_108a0 * info->value;
         Tuple *branch = label->refs->branch;
         tagPROBEINFO *probe = PogoSetBranchInfo(branch, PBT_3, 0);
         probe->count = loop->head->count;

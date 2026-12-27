@@ -4,6 +4,7 @@
 
 #include "tuple.h"
 #include <string.h>
+#include "context.h"
 CHECKED_READ(home)
 CHECKED_READ(kind)
 CHECKED_READ(ranges)
@@ -60,26 +61,12 @@ struct tagNCOLUSEBENEFITS {
 enum { KIND_MEM = 2, KIND_6 = 6, NEVER = 0x7fffffff };
 
 __declspec(noinline) unsigned char Tuple::get_kind() { return kind; }
-struct AllocatorState {
-    char pad_0[0xdd00];
-    int speed;                                      // optimising for speed
-    char pad_dd0c[0xf640 - 0xdd0c];
-    tagNCOLLIFETIME *lifetimes;                     // 0xf640, one per candidate
-    char pad_f644[0x10];
-    Tuple **tuples;                                 // 0xf654, the tuple at a position
-    char pad_f658[0x1c];
-    unsigned *depths;                               // 0xf674, the loop depth at a position
-};
-struct ThreadBlock {
-    char pad_0[8];
-    AllocatorState state;
-};
-__declspec(thread) ThreadBlock tls_0;
+
 // The original reads the thread state again where one plain access would be read once. Reached through a checked pointer
 // (State) a field is a value of its own beside the direct read; which read uses which form was found by comparing the code.
-static __forceinline AllocatorState *State()
+static __forceinline CContext *State()
 {
-    AllocatorState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -150,7 +137,7 @@ int NColBenefitOfUsesInRange(tagNCOLUSEBENEFITS *use, unsigned first, unsigned l
     int *__restrict out = possible;
     *out = 1;
     int total = 0;
-    int speed = tls_0.state.speed;
+    int speed = tlsContext.favorSpeed;
     for (; use; use = use->next) {
         unsigned position = use->position;
         if (position < first)
@@ -163,7 +150,7 @@ int NColBenefitOfUsesInRange(tagNCOLUSEBENEFITS *use, unsigned first, unsigned l
             return NEVER;
         }
         if (speed)
-            benefit <<= 2 * tls_0.state.depths[position];
+            benefit <<= 2 * tlsContext.zoneDepth[position];
         total += benefit;
         if (life) {
             load.position = position;
@@ -186,7 +173,7 @@ int NColCanReplaceWithMem(tagNCOLREGION *region, tagSYM *sym, tagBV *excluded, T
         alignment = memory->kind == KIND_MEM ? memory->sym->alignment : (unsigned char)memory->field_3c;
     tagNCOLTUPNUMLIST *def = region->defs;
     if (def) {
-        Tuple **tuples = tls_0.state.tuples;
+        Tuple **tuples = tlsContext.tuples;
         for (; def; def = def->next)
             if (!NColMdCanReplaceCandWithMemWithAlignment(tuples[def->position], sym, alignment))
                 return 0;
@@ -195,7 +182,7 @@ int NColCanReplaceWithMem(tagNCOLREGION *region, tagSYM *sym, tagBV *excluded, T
         unsigned position = use->position;
         if (excluded && SbvTestBit(excluded, position))
             return 0;
-        if (!NColMdCanReplaceCandWithMemWithAlignment(tls_0.state.tuples[position], sym, alignment))
+        if (!NColMdCanReplaceCandWithMemWithAlignment(tlsContext.tuples[position], sym, alignment))
             return 0;
     }
     return 1;
@@ -208,7 +195,7 @@ int NColMemOprModifiedInLife(Tuple *memory, tagNCOLLIFETIME *life, tagSYM *store
     if (Read_kind(memory) != KIND_MEM) {
         tagNCOLTUPRGN *range = life->ranges;
         if (range) {
-            Tuple **tuples = tls_0.state.tuples;
+            Tuple **tuples = tlsContext.tuples;
             do {
                 if (ItfKilledInRange(tuples[range->start], tuples[range->end], memory))
                     return 1;
@@ -231,7 +218,7 @@ int NColMemOprModifiedInLife(Tuple *memory, tagNCOLLIFETIME *life, tagSYM *store
                     if (dst->kind != KIND_REG || dst->reg)
                         continue;
                     // Another candidate: it is written to its own place in memory where its bit is set.
-                    tagNCOLLIFETIME *other = &tls_0.state.lifetimes[dst->sym->home->candidate];
+                    tagNCOLLIFETIME *other = &tlsContext.candidates[dst->sym->home->candidate];
                     if (!other->memory)
                         continue;
                     tagSYM *otherSym = other->memory->sym;

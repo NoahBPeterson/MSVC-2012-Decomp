@@ -1,15 +1,13 @@
 // Scalar reductions: is this phi a sum that the loop carries from one iteration to the next?
 #include "statements_b163.h"
+#include "context.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
 struct SsaUse { int field_0; Tuple *instr; };
-struct SsaUses { unsigned count; int field_4; SsaUse *uses; };
+struct SsaDefUses { unsigned count; int field_4; SsaUse *uses; };
 struct FuncInfo { char field_0[0x20]; unsigned flags; };
-struct ThreadState { char field_0[0xdcc4]; FuncInfo *func; };
-extern __declspec(thread) ThreadState tls_8;
-extern __declspec(thread) SsaUses *tls_114cc;
 
 bool __fastcall sub_10177220(tagSYM *sym, Tuple *t);
 
@@ -22,16 +20,16 @@ static __forceinline unsigned KindMask(unsigned char kind, unsigned kinds)
 
 static __forceinline tagBLOCK *StatementOf(Tuple *t) { return (tagBLOCK *)t->field_2c; }
 
-// @ 0x10176f40 forced 0,3,9,4,23,21,22,5,6,13,15,19,20,10,16,17,18,24,41,25,26,27,28,29,32,33,35,36,37,38,39,43,44,45,52,46,53,8,1,54,55,56,57,58,60,62,64,12,2,34,42,47,48,49,65,30,31,40,7,11,59,61,63,14~,50,51; speed off; spill k0x510; cse L46#3 off; cse L34#2 off; cse L46#2 off; reg _def$2 edx; reg _inner$1#1 ebx; reg _other$1 eax; reg _i$1 edx; reg _innerDst$1 ebx; counts entry=1000 bi@17.0=0:0:0 bi@137.0=0:0:0 bi@153.0=0:0:0 fill; corder _inner$1$3149 < _other$1$3162; reg t671 ecx
+// @ 0x10176f40 forced 0,3,9,4,23,21,22,5,6,13,15,19,20,10,16,17,18,24,41,25,26,27,28,29,32,33,35,36,37,38,39,43,44,45,52,46,53,8,1,54,55,56,57,58,60,62,64,12,2,34,42,47,48,49,65,30,31,40,7,11,59,61,63,14~,50,51; speed off; spill k0x510; cse L46#3 off; cse L34#2 off; cse L46#2 off; reg _def$2 edx; reg _inner$1#1 ebx; reg _other$1 eax; reg _i$1 edx; reg _innerDst$1 ebx; counts entry=1000 bi@17.0=0:0:0 bi@137.0=0:0:0 bi@153.0=0:0:0 fill; corder _inner$1$4243 < _other$1$4256; reg t703 ecx
 bool __fastcall sub_10176f40(Tuple *t, Tuple *loop, Tuple **outerOut, Tuple **innerOut, Tuple **sumOut)
 {
     Tuple *dst = t->dst;
     if (KindOf(dst) != 2)
         return false;
     if ((t->type.bits & 0x1f000) == 0x5000) {
-        ThreadState *state = &tls_8;
+        CContext *state = &tlsContext;
         __assume(state != 0);
-        if (state->func->flags & 0x1000)
+        if (((FuncInfo *)state->func)->flags & 0x1000)
             return false;
     }
     int n = 0;
@@ -75,16 +73,16 @@ bool __fastcall sub_10176f40(Tuple *t, Tuple *loop, Tuple **outerOut, Tuple **in
     if (!self || !other)
         return false;
     // An odd spelling: the original finds the thread's block before it reads inner->dst.
-    Tuple *innerDst = tls_114cc ? inner->dst : inner->dst;
+    Tuple *innerDst = tlsContext.uses ? inner->dst : inner->dst;
     // The barriers keep the table and the symbol number from being kept over the loop; the original reads both again.
-    for (unsigned i = 0; i < tls_114cc[(unsigned)innerDst->field_14 >> 2].count; ++i, _ReadWriteBarrier()) {
+    for (unsigned i = 0; i < tlsContext.uses[(unsigned)innerDst->field_14 >> 2].count; ++i, _ReadWriteBarrier()) {
         _ReadWriteBarrier();
-        Tuple *use = tls_114cc[(unsigned)innerDst->field_14 >> 2].uses[i].instr;
+        Tuple *use = tlsContext.uses[(unsigned)innerDst->field_14 >> 2].uses[i].instr;
         if (use != t && StatementOf(use)->loop == loop)
             return false;
     }
-    for (unsigned i = 0; i < tls_114cc[(unsigned)dst->field_14 >> 2].count; ++i) {
-        Tuple *use = tls_114cc[(unsigned)dst->field_14 >> 2].uses[i].instr;
+    for (unsigned i = 0; i < tlsContext.uses[(unsigned)dst->field_14 >> 2].count; ++i) {
+        Tuple *use = tlsContext.uses[(unsigned)dst->field_14 >> 2].uses[i].instr;
         if (use != sum && StatementOf(use)->loop == loop)
             return false;
     }

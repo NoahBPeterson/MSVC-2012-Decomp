@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t- /Oi
 // process_initil (p2symtab.obj): reads the records of the initializer stream.
+#include "context.h"
 extern "C" void *__cdecl memset(void *, int, unsigned);
 
 enum INIT_TYPE {
@@ -46,17 +47,6 @@ struct tagSYMBOL {
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
-struct ThreadState {
-    char field_0[0x444];
-    initil *freeInits;          // 0x444
-    char field_448[0x408];
-    tagMOD *module;             // 0x850
-    char field_854[0xd4d0];
-    tagSYMBOL *function;        // 0xdd24
-    char field_dd28[0x19dc];
-    tagSYMTAB *localSymbols;    // 0xf704
-};
-extern __declspec(thread) ThreadState tls_0;
 
 // Reading through accessors like these, c2 compares a field in memory and loads it again for its use, as the original does.
 template<class T> static __forceinline T Read(T &field)
@@ -97,9 +87,9 @@ static __forceinline long ReadLong(tagILMAP *map)
 static __forceinline initil *NewInit(INIT_TYPE kind)
 {
     initil *item;
-    if (Read(tls_0.freeInits)) {
-        item = Read(tls_0.freeInits);
-        tls_0.freeInits = item->next;
+    if (Read(tlsContext.freeInits)) {
+        item = Read(tlsContext.freeInits);
+        tlsContext.freeInits = item->next;
         memset(item, 0, sizeof(*item));
     } else {
         item = (initil *)getmem(31, sizeof(*item));
@@ -115,11 +105,11 @@ static __forceinline tagSYMBOL *Look(unsigned long key, tagMOD *module)
         if (Ltcg.value) {
             if (!key)
                 return 0;
-            if (Read(tls_0.function) && Read(tls_0.function)->module != module)
+            if (Read(tlsContext.funcSymbol) && Read(tlsContext.funcSymbol)->module != module)
                 return 0;
         }
-        if (Read(tls_0.localSymbols))
-            result = symlooklocal(Read(tls_0.localSymbols), key, module);
+        if (Read(tlsContext.funcSymtab))
+            result = symlooklocal(Read(tlsContext.funcSymtab), key, module);
     }
     return result;
 }
@@ -142,17 +132,17 @@ void process_initil(tagILMAP *stream)
                 init->key = key;
                 init->size = ReadLong(map);
                 init_values(map, init);
-                tagSYMBOL *sym = Look(key, tls_0.module);
+                tagSYMBOL *sym = Look(key, tlsContext.module);
                 if (sym) {
                     if (Ltcg.value)
                         init->key = sym->hash;
                     put_init(init, sym);
                 } else {
-                    if (Read(tls_0.module->lastInit))
-                        Read(tls_0.module->lastInit)->next = init;
+                    if (Read(tlsContext.module->lastInit))
+                        Read(tlsContext.module->lastInit)->next = init;
                     else
-                        tls_0.module->firstInit = init;
-                    tls_0.module->lastInit = init;
+                        tlsContext.module->firstInit = init;
+                    tlsContext.module->lastInit = init;
                 }
                 break;
             }
@@ -173,7 +163,7 @@ void process_initil(tagILMAP *stream)
                 break;
             case INIT_IN_PCH: {
                 long offset = loread(map);
-                map = ModGetPchData(tls_0.module);
+                map = ModGetPchData(tlsContext.module);
                 map->cur = map->start + offset;
                 continue;
             }
@@ -186,7 +176,7 @@ void process_initil(tagILMAP *stream)
                     tiskip(map);
                 break;
             case INIT_FIELD_2C0:
-                tls_0.module->field_2c0 = loread(map);
+                tlsContext.module->field_2c0 = loread(map);
                 break;
             case -1:
             case INIT_END:

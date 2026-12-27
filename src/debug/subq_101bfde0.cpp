@@ -4,6 +4,7 @@
 #include <sstream>
 #include <ostream>
 #include <utility>
+#include "context.h"
 
 struct _iobuf;
 void *__fastcall p2malloc(unsigned);
@@ -40,9 +41,8 @@ inline bool operator!=(const UTCPoolAllocator<P, T> &, const UTCPoolAllocator<Q,
 
 typedef std::basic_stringstream<wchar_t, std::char_traits<wchar_t>, UTCPoolAllocator<48, wchar_t> > WStream;
 typedef std::map<_iobuf *, WStream, std::less<_iobuf *>, UTCPoolAllocator<48, std::pair<_iobuf *, WStream> > > StreamMap;
-extern __declspec(thread) StreamMap *tls_6ac;             // per-thread stream table
 
 WStream &StreamFor(_iobuf *file)
 {
-    return (*tls_6ac)[file];
+    return (*((StreamMap *&)tlsContext.streams))[file];
 }

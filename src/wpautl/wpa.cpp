@@ -1,4 +1,5 @@
 // Whole-program analysis helpers.
+#include "context.h"
 struct tagSYMBOL;
 struct tagFLOWGRAPH;
 struct Tuple;
@@ -10,7 +11,6 @@ struct tagFUNC {
     tagFLOWGRAPH *graph;                                // +8
 };
 
-extern __declspec(thread) unsigned long tls_dc50;
 extern int NoCodeGenPass;
 extern int CGnodes;
 
@@ -33,7 +33,7 @@ void __fastcall WpaSimulateWrnEmitWarnings(tagFUNC *func)
 {
     FgFreeExistingGraph(func);
     FgBuildFlowGraphMinimal(func, false);
-    if (FgNumberBlocksHelper(func->graph, func->func_symbol, 0) && tls_dc50 < 0x7d00)
+    if (FgNumberBlocksHelper(func->graph, func->func_symbol, 0) && ((unsigned long &)tlsContext.blockCount) < 0x7d00)
         WrnPrepareFlowGraph(func);
     FgFreeExistingGraph(func);
     WrnRemoveWarnPragmas(func);

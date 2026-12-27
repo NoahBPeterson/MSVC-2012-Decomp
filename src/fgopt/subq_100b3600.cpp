@@ -3,6 +3,7 @@
 // labels become one, unused ones go, code nothing reaches goes, compares are joined, and code that the two sides of a
 // jump have in common is merged, as far as merge allows. After a change the walk goes back to the label or branch
 // before it. Returns whether anything changed.
+#include "context.h"
 class Tuple;
 struct tagSYM;
 struct tagFGDAGGRAPH;
@@ -87,29 +88,8 @@ struct MdRegisters {
     char conditionCodes[4];         // 0x89e4: the symbol of the flags register
 };
 // The thread's block, defined whole: the link of this one file then gives its members their offsets in the original.
-struct ThreadBlock {
-    char field_0[0xdca8];
-    int keepOneSpecialLabel;        // 0xdca8
-    int field_dcac;
-    int sourceLine;                 // 0xdcb0
-    int field_dcb4[2];
-    int functionLine;               // 0xdcbc
-    char field_dcc0[0x34];
-    int field_dcf4;
-    char field_dcf8[0x30];
-    int field_dd28;
-    char field_dd2c[0x2a10];
-    int profileMode;                // 0x1073c: 1: the profile is being collected, 2: it is used
-    char field_10740[8];
-    int field_10748;
-    char field_1074c[0xca8];
-    MdRegisters *registers;         // 0x113f4
-    char field_113f8[0xffc];
-    int field_123f4;
-};
-__declspec(thread) ThreadBlock tls_0;
 // Its address is known outside of this file, so that a store there can change a tuple.
-ThreadBlock *ThreadState() { return &tls_0; }
+CContext *ThreadState() { return &tlsContext; }
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
@@ -212,11 +192,11 @@ template <int Site> static __forceinline bool IsNote(Tuple *t, unsigned char kin
     switch (t->opcode) {
     case 0x595:
     case 0x597:
-        if (tls_0.field_dd28)
+        if (tlsContext.inlining)
             return false;
         break;
     case 0x59f:
-        if (tls_0.profileMode == 2)
+        if (tlsContext.profileMode == 2)
             return false;
         break;
     }
@@ -235,7 +215,7 @@ static __forceinline bool SetsConditionCodes(Tuple *t)
 }
 static __forceinline tagSYM *ConditionCodes()
 {
-    return (tagSYM *)tls_0.registers->conditionCodes;
+    return (tagSYM *)((MdRegisters *)tlsContext.registers)->conditionCodes;
 }
 
 // The two walks as they are in dpcdbg/inline_exit.cpp and ehexcept/number_handlers.cpp: what they leave alone is known here.
@@ -300,11 +280,11 @@ int FgDoLateFlowOptsOnce(tagFUNC *func, FG_MERGE_ENUM merge, tagFGDAGGRAPH *ga, 
     Tuple *next, *merged;
     for (Tuple *t = func->graph->first->first->next; t != end; t = next) {
         next = t->next;
-        tls_0.functionLine = t->line;
+        tlsContext.line = t->line;
         unsigned short line = t->line;
         merged = next;
         if (line)
-            tls_0.sourceLine = line + func->firstLine;
+            tlsContext.sourceLine = line + func->firstLine;
         int goBack = 0;
         switch (t->kind) {
         case 0xc:
@@ -330,7 +310,7 @@ int FgDoLateFlowOptsOnce(tagFUNC *func, FG_MERGE_ENUM merge, tagFGDAGGRAPH *ga, 
             break;
 
         case 0xf:
-            if (merge != FG_MERGE_ALL && !tls_0.field_123f4 || next->opcode == 0x54e)
+            if (merge != FG_MERGE_ALL && !tlsContext.managed || next->opcode == 0x54e)
                 break;
         case 0x13:
             if (FgRemoveDeadCodeAfterBranchOrReturn(func, t)) {
@@ -364,7 +344,7 @@ int FgDoLateFlowOptsOnce(tagFUNC *func, FG_MERGE_ENUM merge, tagFGDAGGRAPH *ga, 
                     }
                 }
                 if (toNext) {
-                    if (tls_0.profileMode && !IsJump<2>(t))
+                    if (tlsContext.profileMode && !IsJump<2>(t))
                         PogoTupCondToUncondBranch(t, 0);
                     if (!IsJump<3>(t))
                         FgRemoveDeadCodeBeforeBranch(t);
@@ -385,7 +365,7 @@ int FgDoLateFlowOptsOnce(tagFUNC *func, FG_MERGE_ENUM merge, tagFGDAGGRAPH *ga, 
                     goBack = 1;
                 } else if (FgAdjustJumpToExitGoto(t))
                     goBack = 1;
-                else if (tls_0.field_dcf4 && !FWvmSafe.value) {
+                else if (tlsContext.optimizing && !FWvmSafe.value) {
                     Tuple *at;
                     if (IsJump<4>(t)) {
                         if (merge == FG_MERGE_ALL) {
@@ -428,15 +408,15 @@ int FgDoLateFlowOptsOnce(tagFUNC *func, FG_MERGE_ENUM merge, tagFGDAGGRAPH *ga, 
         case KIND_LABEL: {
             tagSYMBOL *sym = t->labelSym;
             Tuple *u;
-            if (!NonBranch(sym) && !(tls_0.profileMode && t->field_38)
-                && !(IsSpecialLabel(sym) && tls_0.keepOneSpecialLabel)) {
+            if (!NonBranch(sym) && !(tlsContext.profileMode && t->field_38)
+                && !(IsSpecialLabel(sym) && tlsContext.keepOneSpecialLabel)) {
                 Tuple *ref = t->src;
                 if (ref && ref->user && !ref->next && ref->user == t->prev && ref->user->opcode == 0x547) {
                     Tuple *jump = ref->user;
                     Tuple::Unlink(jump);
                     Tuple::Free(jump);
                 }
-                if (!(tls_0.profileMode == 2 && tls_0.field_10748
+                if (!(tlsContext.profileMode == 2 && tlsContext.tls_10748
                       && (IsPragma(Tuple::FindPrevInstr(t), 0xf) || IsPragma(Tuple::FindNextInstr(t), 0x10)))
                     && t->labelSym->refs == 0 && !NonBranch(t->labelSym)) {
                     Tuple::RemoveLabel(t);
@@ -475,7 +455,7 @@ int FgDoLateFlowOptsOnce(tagFUNC *func, FG_MERGE_ENUM merge, tagFGDAGGRAPH *ga, 
                     continue;
                 }
             }
-            if (tls_0.field_dcf4 && t->src) {
+            if (tlsContext.optimizing && t->src) {
                 Tuple *refs = t->src;
                 for (u = t->next; u && !(u->flags & TUPLE_IS_INSTR); u = u->next)
                     ;

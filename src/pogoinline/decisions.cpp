@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // Decides which calls of a profiled function are inlined, the most useful ones first.
 #include "partial_inline.h"
+#include "context.h"
 
 class ValidateNoWorkerWrite {};
 template <class T, class V> class AccessControlled {
@@ -23,7 +24,6 @@ struct SbvFreePools {
     tagSBV *first[47];
     tagSBV *last[47];
 };
-extern __declspec(thread) SbvFreePools tls_450;
 
 // A call that may be inlined, in a list that has the largest benefit first.
 struct tagPOGOINLINEE {
@@ -85,13 +85,13 @@ __declspec(noinline) void SbvFreeList(tagBV *vector)
     tagBVList *list = (tagBVList *)vector;
     if (list->first) {
         int pool = list->pool;
-        if (tls_450.first[pool])
-            tls_450.last[pool]->next = list->first;
+        if ((*(SbvFreePools *)tlsContext.firstFreeNode).first[pool])
+            (*(SbvFreePools *)tlsContext.firstFreeNode).last[pool]->next = list->first;
         else
-            tls_450.first[pool] = list->first;
+            (*(SbvFreePools *)tlsContext.firstFreeNode).first[pool] = list->first;
         for (tagSBV *node = list->first; node; node = node->next) {
             if (!node->next) {
-                tls_450.last[pool] = node;
+                (*(SbvFreePools *)tlsContext.firstFreeNode).last[pool] = node;
                 break;
             }
         }

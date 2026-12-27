@@ -1,8 +1,6 @@
 // Update the two access-mode sets for the PAS returned by the indirect operand walk.
 #include "tuple.h"
-
-extern __declspec(thread) tagBV *tls_ec08;
-extern __declspec(thread) tagBV *tls_ec04;
+#include "context.h"
 
 unsigned __fastcall IndirPasAux(tagSYM *sym, tagBV *bv, unsigned index, tagBLOCK *block, int *created);
 void __fastcall SbvSetBit(tagBV *bv, unsigned long index);
@@ -19,14 +17,14 @@ unsigned __fastcall IndirPas(Tuple *t, tagBV *bv, unsigned index, tagBLOCK *bloc
     unsigned pas = IndirPasAux(source->sym, bv, index, block, &created);
     if (created) {
         if (mode == 1)
-            SbvSetBit(tls_ec08, pas);
+            SbvSetBit(tlsContext.modeOne, pas);
         else if (mode == 2)
-            SbvSetBit(tls_ec04, pas);
+            SbvSetBit(tlsContext.modeTwo, pas);
     } else {
-        tagBV *first = tls_ec08;
+        tagBV *first = tlsContext.modeOne;
         if (SbvTestBit(first, pas) && mode != 1)
             SbvClrBit(first, pas);
-        tagBV *second = tls_ec04;
+        tagBV *second = tlsContext.modeTwo;
         if (SbvTestBit(second, pas) && mode != 2)
             SbvClrBit(second, pas);
     }

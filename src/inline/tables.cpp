@@ -1,5 +1,6 @@
 // Construction of parameter comparison tables and maximum loop size analysis.
 #include "fleet/tuple_s012.h"
+#include "context.h"
 
 struct tagFUNC;
 class ValidateNoWorkerWrite;
@@ -76,7 +77,6 @@ struct tagFUNC {
     char field_0[0xc];
     LoopRegion *regions;
 };
-extern __declspec(thread) int tls_eb40;     // the largest loop that is still inlined
 
 // The number of marked entries in the largest loop, or one more than the limit as soon as one is over it.
 // @ 0x10084790 forced 0,12,13,15,16,1,2,3,7,4,5,6,8,9,10,11,14
@@ -92,8 +92,8 @@ unsigned char __fastcall InlGetMaxLoopSize(tagFUNC *f)
             for (LoopBlock *block = node->range->first; block != node->end; block = block->next) {
                 if (block->flags & 1) {
                     ++size;
-                    if (size > tls_eb40)
-                        return (unsigned char)(tls_eb40 + 1);
+                    if (size > tlsContext.tls_eb40)
+                        return (unsigned char)(tlsContext.tls_eb40 + 1);
                 }
             }
         }

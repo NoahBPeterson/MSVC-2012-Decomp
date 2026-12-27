@@ -1,4 +1,5 @@
 #include "tuple.h"
+#include "context.h"
 struct tagSYMTAB;
 struct tagFLOWGRAPH {
     tagBLOCK *first, *last;
@@ -17,7 +18,6 @@ struct tagFUNC {
     unsigned flags;
     char field_e8[0x24];
 };
-extern __declspec(thread) int tls_dc50, tls_dc48;
 char *getmem(unsigned, unsigned);
 tagBLOCK *FgInsertBlock(tagFUNC *, tagBLOCK *, Tuple *, Tuple *);
 
@@ -31,8 +31,8 @@ tagFUNC *EhMakeFunclet(tagSYMBOL *symbol, tagSYMTAB *symbols)
     Tuple *first = Tuple::MakeBlock();
     Tuple *last = Tuple::MakeBlock();
     Tuple::InsertListAfter(first, last, 0);
-    tls_dc50 = 0;
-    tls_dc48 = 0;
+    tlsContext.blockCount = 0;
+    tlsContext.arcCount = 0;
     tagFLOWGRAPH *graph = (tagFLOWGRAPH *)getmem(0, sizeof(*graph));
     graph->first = 0;
     graph->last = 0;
@@ -48,8 +48,6 @@ tagFUNC *EhMakeFunclet(tagSYMBOL *symbol, tagSYMTAB *symbols)
     return func;
 }
 
-extern __declspec(thread) tagFUNC *tls_dccc;
-extern __declspec(thread) int tls_db14, tls_db18, tls_db28;
 void init_ehinfo();
 void reinit_ehinfo();
 void preprocess_EH(tagFUNC *, int);
@@ -58,16 +56,16 @@ void preprocess_EH(tagFUNC *, int);
 void precanon_CxxEH(tagFUNC *func, int isFunclet, int reuse)
 {
     if (isFunclet) {
-        if (!(tls_dccc->flags & 0x14000000)) {
+        if (!(tlsContext.func->flags & 0x14000000)) {
             init_ehinfo();
-            preprocess_EH(tls_dccc, 0);
+            preprocess_EH(tlsContext.func, 0);
         }
         if (reuse)
-            tls_db18 = tls_db14;
+            ((int &)tlsContext.tls_db18) = ((int &)tlsContext.ehFlagInits);
         reinit_ehinfo();
         preprocess_EH(func, !reuse);
     } else {
-        tls_db28 = 0;
+        tlsContext.tls_db28 = 0;
         init_ehinfo();
         preprocess_EH(func, 0);
     }

@@ -1,4 +1,5 @@
 // Merging two head blocks in the fg DAG.
+#include "context.h"
 class Tuple;
 struct S4 { char pad[4]; Tuple *field_4; };
 class Tuple {
@@ -15,11 +16,6 @@ struct tagFGDAGGRAPH {
     S4 *field_38;               // +0x38
     unsigned char field_3c;     // +0x3c
 };
-struct HeadMergeTls {
-    char pad[0x10734];
-    int field_10734;            // +0x10734
-};
-extern __declspec(thread) HeadMergeTls tls_8;
 void __fastcall PogoFgFixMerge(Tuple *, Tuple *, Tuple *, Tuple *, Tuple *);
 void __fastcall FgRelocateLabelsForMerge(Tuple *, Tuple *, Tuple *, Tuple *, unsigned long, int);
 void __fastcall FgRemoveDeadRelocatedLabels();
@@ -30,9 +26,9 @@ void __fastcall FgDoHeadMerge(tagFGDAGGRAPH *g1, tagFGDAGGRAPH *g2,
 {
     Tuple *last1 = g1->field_38->field_4;
     Tuple *last2 = g2->field_38->field_4;
-    HeadMergeTls *state = (HeadMergeTls *)&tls_8;
+    CContext *state = (CContext *)&tlsContext;
     __assume(state != 0);                       // the address of a variable; keeps it in a register
-    if (state->field_10734 == 2)
+    if (state->profileMode == 2)
         PogoFgFixMerge(before->field_4, last2, where, last1, 0);
     if (g2->field_3c & 1) {
         FgRelocateLabelsForMerge(before, last2, where, last1, (unsigned long)-1, 1);

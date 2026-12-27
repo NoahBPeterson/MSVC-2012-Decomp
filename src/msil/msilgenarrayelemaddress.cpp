@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Makes the address of an array element by an intrinsic, keeping the array's object-pointer flag.
+#include "context.h"
 enum tagMEMPOOL { MEMPOOL_DEFAULT };
 struct tagSYM;
 struct tagBLOCK;
@@ -77,8 +78,6 @@ struct tagSYM {
     Tuple *last;
 };
 struct tagLOADSYM { Tuple *def0; int field_4; unsigned char field_8; unsigned char field_9; union { unsigned char flags; struct { unsigned char field_a : 6; unsigned char isGcPtr : 1; }; }; };
-struct TLSBLOCK { char field_0[0xdca0]; TupleType ptrType; };
-__declspec(thread) TLSBLOCK tls_0;
 // The real body (0x10048420), here so the linked build sees what it changes.
 __declspec(noinline) void Tuple::set_isGcPtrRef(unsigned char value)
 {
@@ -92,13 +91,13 @@ __declspec(noinline) void KeepGcPtrRef(Tuple *t, unsigned char value)
 // @ 0x101fd4c0 forced conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0; frame align pad
 Tuple *MSILGenArrayElemAddress(Tuple *arr, Tuple *index, Tuple *extra, Tuple *where)
 {
-    Tuple *tmp = Tuple::MakeTmpReg(tls_0.ptrType);
+    Tuple *tmp = Tuple::MakeTmpReg(((TupleType &)tlsContext.pointerType));
     tmp->set_isGcPtrRef(arr->isGcPtrRef);
     tagLOADSYM *sym = (tagLOADSYM *)tmp->sym;
     sym->isGcPtr = arr->isGcPtrRef;
     Tuple *a = Tuple::MakeTmpUnary(0x50d, arr->type, arr, Tuple::InsertBefore, where);
     Tuple *b = Tuple::MakeTmpUnary(0x50d, index->type, index, Tuple::InsertBefore, where);
-    Tuple *addr = Tuple::MakeIntrinsic(0, tls_0.ptrType, tmp, a->dst, b->dst, 0, 0, 0xba7, Tuple::InsertBefore, where);
+    Tuple *addr = Tuple::MakeIntrinsic(0, ((TupleType &)tlsContext.pointerType), tmp, a->dst, b->dst, 0, 0, 0xba7, Tuple::InsertBefore, where);
     tmp->sym->def = addr;
     if (extra)
         Tuple::AppendSrc(addr, Tuple::MakeTmpUnary(0x50d, extra->type, extra, Tuple::InsertBefore, addr)->dst);

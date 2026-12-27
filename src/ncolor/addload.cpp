@@ -1,6 +1,7 @@
 // Prepend a region load. The flags and fields correspond to fixuplifetime.cpp
 // and the predecessor and block arguments passed by region_loads.cpp.
 #include "tuple.h"
+#include "context.h"
 
 struct tagNCOLLOAD {
     tagNCOLLOAD *next;
@@ -20,7 +21,6 @@ struct tagNCOLREGION {
 
 enum { AT_START = 1, BEFORE = 2, FLAG_8 = 8 };
 
-extern __declspec(thread) Tuple **tls_f654;
 char *getmem(unsigned pool, unsigned size);
 
 // @ 0x100c9960 forced 0,1,3,2
@@ -33,6 +33,6 @@ void __fastcall NColAddLoad(tagNCOLREGION *region, unsigned pos, unsigned pred, 
     node->flags = flags;
     node->next = region->loads;
     region->loads = node;
-    if (!(flags & (AT_START | FLAG_8)) && tls_f654[pos]->kind == KIND_BLOCK)
+    if (!(flags & (AT_START | FLAG_8)) && tlsContext.tuples[pos]->kind == KIND_BLOCK)
         node->flags |= BEFORE;
 }

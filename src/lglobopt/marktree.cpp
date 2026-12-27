@@ -1,5 +1,6 @@
 // Marking the use count of the source of a tree of tuples.
 #include "tuple.h"
+#include "context.h"
 
 extern const unsigned long RegAttrib[];            // ?RegAttrib@@3QBKB
 
@@ -10,17 +11,11 @@ struct SrcInfo {
     int reg;                                       // +0x20, an index into RegAttrib
 };
 
-struct DUEntry {
+struct tagVALTABLEENTRY {
     int field_0;
     int count;                                     // +4
     char pad_8[4];
 };
-
-struct DUHead {
-    char pad_0[0xed04];
-    DUEntry *entries;
-};
-extern __declspec(thread) DUHead tls_8;
 
 struct tagTUPLIST;
 
@@ -53,9 +48,9 @@ void __fastcall LgoMarkTreeRecurseSrc(Tuple *a, Tuple *b, tagTUPLIST **list)
     }
     unsigned idx = (unsigned)b->field_14 >> 2;
     if (idx) {
-        DUHead *state = &tls_8;
+        CContext *state = &tlsContext;
         __assume(state != 0);
-        DUEntry *entries = state->entries; // a local of its own: it decides base and index of the address
+        tagVALTABLEENTRY *entries = state->tls_ed0c; // a local of its own: it decides base and index of the address
         --entries[idx].count;
     }
 }

@@ -1,17 +1,13 @@
 // build: ltcg /O2
 // Whether a definition covers an operand, or a rho is needed.
 #include "decls.h"
+#include "context.h"
 
 // Two callees that write no memory: with their bodies here c2 reads fields again after the calls instead of keeping
 // them. The same functions as in src/ssa_alias/ssa_t152.cpp and src/globregs/lists.cpp.
-struct GlobregState {
-    char field_0[0xdf34];
-    tagSYM dummy;                                       // 0xdf34, stands for a register that is not known yet
-};
-extern __declspec(thread) GlobregState tls_0;
 __declspec(noinline) int GrgIsDummyGlobreg(tagSYM *sym)
 {
-    return sym == &tls_0.dummy;
+    return sym == &(*(tagSYM *)tlsContext.noreg);
 }
 __declspec(noinline) tagSYM *SsaOptUnaliasedScalarSym(Tuple *t)
 {

@@ -2,6 +2,7 @@
 // FgTryTailMerge: the code before a branch and the code before its label end the same way: moves the equal instructions
 // of both to the end of their blocks, lets the branch jump to the copy at the label and removes the one before it.
 #include "tuple.h"
+#include "context.h"
 
 struct tagDAGNODE {
     char field_0[0x10];
@@ -27,15 +28,6 @@ struct BranchTargetSym {  // the symbol of a branch's target operand
     Tuple *label;         // 0x37
 };
 #pragma pack(pop)
-
-// The thread's block, defined whole: the link of this one file then gives its members their offsets in the original.
-struct ThreadBlock {
-    char field_0[0x1073c];
-    int profileMode;      // 0x1073c: 1: the profile is being collected, 2: it is used
-    char field_10740[0x3c];
-    int field_1077c;
-};
-__declspec(thread) ThreadBlock tls_0;
 
 enum { OP_577 = 0x577 };   // never merged, even when both sides have it
 
@@ -68,7 +60,7 @@ __declspec(noinline) void __fastcall FgDagRemoveFromReadyList(tagFGDAGGRAPH *gra
 // @ 0x100b6d60 forced 0,2,3,4,5,6,7,11,12,16,18,19,20,26,27,28,29,1,38,17,21,22,23,24,25,30,32,34,37,8,10,13,15,33,9,14/31,35,36; frame align pad
 int __fastcall FgTryTailMerge(Tuple *branch, tagFGDAGGRAPH *ga, tagFGDAGGRAPH *gb, int *init)
 {
-    if (tls_0.profileMode == 1)
+    if (tlsContext.profileMode == 1)
         return 0;
     Tuple *label = ((BranchTargetSym *)branch->src->sym)->label;
     Tuple *startA = FgDagFindStartTuple(branch, label);
@@ -146,14 +138,14 @@ int __fastcall FgTryTailMerge(Tuple *branch, tagFGDAGGRAPH *ga, tagFGDAGGRAPH *g
 
     Tuple *lastA = ga->anchor->prev;
     Tuple *lastB = gb->anchor->prev;
-    if (tls_0.profileMode == 2)
+    if (tlsContext.profileMode == 2)
         PogoFgFixMerge(lastA->next, branch, lastB, label, 0);
     if (ga->moved & 1) {
         FgRelocateLabelsForMerge(lastA, branch, lastB, label, -1, 1);
         FgRemoveDeadRelocatedLabels();
     }
     FgMergeInterferenceInfo(lastA->next, branch->prev, lastB->next, label->prev, 0);
-    if (tls_0.field_1077c) {
+    if (tlsContext.tls_1077c) {
         if (!Tuple::FindAnAdjacentLabel(lastB))
             PogoOptExtendCodesegAfterTuple(lastB);
     }

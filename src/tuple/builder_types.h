@@ -1,3 +1,4 @@
+#include "context.h"
 #pragma once
 
 struct tagBV;
@@ -73,5 +74,4 @@ struct BuilderState {
     char field_84c[0x113ec - 0x84c];
     RegisterEntry *registers;
 };
-extern __declspec(thread) BuilderState tls_8;
 unsigned long MapOpcode(unsigned long);

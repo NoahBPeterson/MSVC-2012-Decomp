@@ -1,4 +1,5 @@
 // Writes the debug records of a function's entry: procedure, frame, locals, call sites and separated blocks.
+#include "context.h"
 struct tagMOD { char field_0[0x394]; unsigned flags; };
 struct tagSYMBOL;
 struct initil;
@@ -116,17 +117,6 @@ struct tagFUNC {
     char field_e8[0x10];
     tagSEPBLOCK *sepBlocks;
 };
-struct ThreadState {
-    char field_0[0x850];
-    tagMOD *mod;                    // 0x850
-    char field_854[0xdbd4 - 0x854];
-    int lineBase;                   // 0xdbd4
-    char field_dbd8[0xdccc - 0xdbd8];
-    tagFUNC *func;                  // 0xdccc
-    char field_dcd0[0x123f4 - 0xdcd0];
-    int winmd;                      // 0x123f4
-};
-extern __declspec(thread) ThreadState tls_0;
 void assert(const unsigned short *, int);
 namespace DebugInfoClasses {
 // @ 0x10119210 forced 0,1,2,3,4,5,7,8,9,12,14,15,17,18,20,13,10,11,6/16,19; frame align pad; conv ?db_framecookie@DebugSSymbols@DebugInfoClasses@@AAEXPAUtagSYMBOL@@J@Z dead=2; conv ?db_sepstart@DebugSSymbols@DebugInfoClasses@@AAEXPAUtagSYMBOL@@0JJ@Z dead=3
@@ -140,21 +130,21 @@ void DebugSSymbols::db_entry(tagFUNC *func, bool start)
         __assume(0);
     }
     if (start) {
-        if (tls_0.winmd)
+        if (tlsContext.managed)
             wmdb_procstart(sym);
         else
             db_procstart(sym);
     }
     db_frameproc(sym);
-    if ((((unsigned char *)&tls_0.mod->flags)[2] & 1) && func->cookie && !tls_0.winmd)
+    if ((((unsigned char *)&tlsContext.module->flags)[2] & 1) && func->cookie && !tlsContext.managed)
         db_framecookie(func->cookie, 0);
-    tls_0.lineBase = tls_0.func->field_28;
-    unsigned flags = tls_0.func->flags;
+    ((int &)tlsContext.lineBase) = tlsContext.func->field_28;
+    unsigned flags = tlsContext.func->flags;
     if (!(flags & 0x80000) || !(flags & 0x20000))
         db_locals(sym, 0);
     db_funcwalk(func);
     db_funcend();
-    for (tagSEPBLOCK *block = tls_0.func->sepBlocks; block; block = block->next) {
+    for (tagSEPBLOCK *block = tlsContext.func->sepBlocks; block; block = block->next) {
         db_sepstart(block->sym, sym, 0, block->size);
         db_blockend();
     }

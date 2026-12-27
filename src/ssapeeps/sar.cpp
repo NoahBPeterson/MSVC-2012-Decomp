@@ -1,5 +1,6 @@
 // ssapeeps.obj: the SAR peephole. An arithmetic shift right by the whole width less one, of a value that was itself
 // shifted right, only spreads the sign: it becomes a sign extension of the flags the first shift leaves.
+#include "context.h"
 
 struct tagSYM {
     char field_0[8];
@@ -48,15 +49,6 @@ public:
 struct SsaUse { Tuple **link; Tuple *instr; };
 struct SsaDefUses { unsigned count, capacity; SsaUse *list; };
 
-struct ThreadState {
-    char field_0[0xdd08];
-    int field_dd08;                              // 0xdd08
-    char field_dd0c[0x113f4 - 0xdd0c];
-    tagSYM *regs;                                // 0x113f4: the physical registers
-    char field_113f8[0x114cc - 0x113f8];
-    SsaDefUses *uses;                            // 0x114cc: the uses of each SSA definition
-};
-extern __declspec(thread) ThreadState tls_0;
 extern const unsigned long RegAttrib[];
 
 enum { REG_FLAGS = 0x161 };
@@ -166,19 +158,19 @@ static __forceinline Tuple *DefOf(Tuple *use)
 static __forceinline unsigned UseCount(Tuple *def)
 {
     _ReadWriteBarrier();
-    return tls_0.uses[def->ssa].count;
+    return tlsContext.uses[def->ssa].count;
 }
 
 // The operand through which an instruction writes the flags.
 static __forceinline Tuple *FlagsOf(Tuple *instr)
 {
-    return Tuple::FindDstRegInterf(instr, &tls_0.regs[REG_FLAGS]);
+    return Tuple::FindDstRegInterf(instr, &tlsContext.registers[REG_FLAGS]);
 }
 
 // @ 0x101a85a0 forced 0,35,36/1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34; spill k0xfff; reg _dst$1 ecx; cse L23#7 off; cse L23#6 off; cse L17#1 off; reg _shift$1 esi; reg _amount$1 ebx; reg _value$1#2 esi; reg t719 eax; order 19 4 < 3; order 24 8 < 7; order 21 9 < 5
 int PpSsaSar(Tuple *t, Tuple **out)
 {
-    if (tls_0.field_dd08)
+    if (tlsContext.favorSpeed)
         return 0;
     Tuple *dst = t->dst;
     if (!IsReg(dst))
@@ -219,7 +211,7 @@ int PpSsaSar(Tuple *t, Tuple **out)
     // As UseCount(), but the original keeps a copy of the operand only after it has found the place in the table.
     Tuple *found = FlagsOf(shift);
     unsigned id = found->ssa;
-    SsaDefUses *uses = tls_0.uses;
+    SsaDefUses *uses = tlsContext.uses;
     unsigned offset = id * sizeof(SsaDefUses);
     __assume(offset != 1);                      // keeps the offset a value of its own
     Tuple *flags = found;

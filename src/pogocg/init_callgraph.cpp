@@ -1,6 +1,7 @@
 // build: ltcg /GS
 // Prepares the call graph for a profiled build: which functions get no counters, and which may not be inlined.
 #include "accessors.h"
+#include "context.h"
 
 struct tagCALLGRAPHNODE;
 
@@ -81,19 +82,6 @@ struct HISTORYRECORD {
     int event;                                          // 0x20
 };
 
-struct ModuleState {
-    char field_0[0x84c];
-    char *name;                                         // 0x84c
-};
-__declspec(thread) struct ThreadState {
-    char field_0[8];
-    ModuleState module;                                 // 0x8
-    char field_858[0xdd24 - 0x858];
-    tagSYMBOL *symbol;                                  // 0xdd24
-    char field_dd28[0x1073c - 0xdd28];
-    int profile;                                        // 0x1073c
-} tls_0;
-
 extern "C" {
 __declspec(dllimport) void __stdcall PogoDbSetLogicalModuleFromName(const char *);
 __declspec(dllimport) void __stdcall PogoDbUpdateHistory(HISTORYRECORD *, const char *);
@@ -126,8 +114,8 @@ CHECKED_READ(storage)
 // Marked in order.cpp; the linker needs to see here which registers it leaves alone.
 __declspec(noinline) void PogoCgDontProbe(tagSYMBOL *symbol)
 {
-    if (tls_0.profile == PROFILE_OPTIMIZE)
-        tls_0.profile = 0;
+    if (tlsContext.profileMode == PROFILE_OPTIMIZE)
+        tlsContext.profileMode = 0;
     symbol->flags |= NO_CODE | NOT_PROBED;
 }
 
@@ -155,9 +143,9 @@ static __forceinline bool IsDiscardedSection(tagSYMBOL *symbol)
 // Read through a pointer to the thread's state: the original has a copy of its own of the symbol for these tests.
 static __forceinline tagSYMBOL *CurrentSymbol()
 {
-    ThreadState *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->symbol;
+    return state->funcSymbol;
 }
 static __forceinline bool IsLocalVirtual()
 {
@@ -165,7 +153,7 @@ static __forceinline bool IsLocalVirtual()
     tagSYMBOL *symbol = CurrentSymbol();
     return (symbol->attributes & SYMBOL_VIRTUAL) && !(symbol->bits & SYMBOL_IMPORTED);
 }
-// @ 0x10208f60 forced frame align pad; conv ?CgAddNode@@YIPAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@H@Z dead=1; reg t795 eax
+// @ 0x10208f60 forced frame align pad; conv ?CgAddNode@@YIPAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@H@Z dead=1; reg t794 eax
 void PogoCgInitCallGraph()
 {
     PogoCgAddImportEntries();
@@ -175,49 +163,49 @@ void PogoCgInitCallGraph()
             memset(&history, 0, sizeof(history));
             history.event = HISTORY_INSTRUMENTED;
             for (tagMOD *module = ModListHead; module; module = module->next) {
-                ModuleState *state = &tls_0.module;
+                CContext *state = &tlsContext;
                 __assume(state != 0);
-                state->name = module->name;
+                ((char *&)state->moduleName) = module->name;
                 char *path = module->path;
                 PogoDbSetLogicalModuleFromName(path);
                 PogoDbUpdateHistory(&history, path);
             }
         }
         for (tagMOD *module = ModListHead; module; module = module->next) {
-            ModuleState *state = &tls_0.module;
+            CContext *state = &tlsContext;
             __assume(state != 0);
-            state->name = module->name;
+            ((char *&)state->moduleName) = module->name;
             PogoModuleInit(module, 0);
         }
     }
     EntryOrderList = 0;
     NoCodeGenPass = 1;
-    for (tls_0.symbol = Eentry_list; tls_0.symbol; tls_0.symbol = tls_0.symbol->next) {
+    for (tlsContext.funcSymbol = Eentry_list; tlsContext.funcSymbol; tlsContext.funcSymbol = tlsContext.funcSymbol->next) {
         if (FPogoNtoskrnl
-            && (IsNamed(tls_0.symbol->name, ".KeRaiseIrql", 13) || IsNamed(tls_0.symbol->name, ".KfRaiseIrql", 13)
-                || IsNamed(tls_0.symbol->name, ".KeLowerIrql", 13)))
-            Exclude(tls_0.symbol);
-        if (FPogoKmode && IsDiscardedSection(tls_0.symbol))
-            Exclude(tls_0.symbol);
-        if (IsNamed(tls_0.symbol->name, "DllMain", 8))
-            Exclude(tls_0.symbol);
-        tagCALLGRAPHNODE *node = tls_0.symbol->node;
+            && (IsNamed(tlsContext.funcSymbol->name, ".KeRaiseIrql", 13) || IsNamed(tlsContext.funcSymbol->name, ".KfRaiseIrql", 13)
+                || IsNamed(tlsContext.funcSymbol->name, ".KeLowerIrql", 13)))
+            Exclude(tlsContext.funcSymbol);
+        if (FPogoKmode && IsDiscardedSection(tlsContext.funcSymbol))
+            Exclude(tlsContext.funcSymbol);
+        if (IsNamed(tlsContext.funcSymbol->name, "DllMain", 8))
+            Exclude(tlsContext.funcSymbol);
+        tagCALLGRAPHNODE *node = tlsContext.funcSymbol->node;
         if (!node)
-            node = CgAddNode(tls_0.symbol, 0);
+            node = CgAddNode(tlsContext.funcSymbol, 0);
         node->field_18 = 0;
         node->field_1c = 0;
         int uninlined = 0;
         int unprofiled = 0;
         const char *reason;
-        tagSYMBOL *symbol = tls_0.symbol;
+        tagSYMBOL *symbol = tlsContext.funcSymbol;
         if (!(symbol->field_5c & 0x20) || (Imported(symbol) && !symbol->field_8e)) {
             if (IsLocalVirtual())
                 uninlined = 1;
             else
                 unprofiled = 1;
             reason = 0;
-        } else if (Imported(tls_0.symbol)) {
-            if (!InlCanInlineDllImport(symbol, 1) || !(tls_0.symbol->field_36 & 1)) {
+        } else if (Imported(tlsContext.funcSymbol)) {
+            if (!InlCanInlineDllImport(symbol, 1) || !(tlsContext.funcSymbol->field_36 & 1)) {
                 reason = "unreferenced import";
                 unprofiled = 1;
             }
@@ -233,13 +221,13 @@ void PogoCgInitCallGraph()
         }
         if (unprofiled) {
             node->flags |= NODE_NOT_PROFILED;
-            Exclude(tls_0.symbol);
+            Exclude(tlsContext.funcSymbol);
             if (reason)
-                PogoPrint(0x7f, "WRN:\t%s (%s) not profiled\n", tls_0.symbol->name, reason);
+                PogoPrint(0x7f, "WRN:\t%s (%s) not profiled\n", tlsContext.funcSymbol->name, reason);
         } else if (uninlined) {
-            tls_0.symbol->flags |= NOT_PROBED;
+            tlsContext.funcSymbol->flags |= NOT_PROBED;
             if (reason)
-                PogoPrint(0x7f, "WRN:\t%s (%s) won't be inlined\n", tls_0.symbol->name, reason);
+                PogoPrint(0x7f, "WRN:\t%s (%s) won't be inlined\n", tlsContext.funcSymbol->name, reason);
         }
         node->data = getmem(POOL_POGO, 0x6e);
     }

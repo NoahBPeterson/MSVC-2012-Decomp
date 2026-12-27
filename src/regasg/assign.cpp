@@ -1,5 +1,6 @@
 // Assigning registers to the sources and destinations of tuples.
 #include "regasg.h"
+#include "context.h"
 
 tagSYM *__fastcall RegFindAssignedReg(tagSYM *);
 Tuple *__fastcall RegFindInDstList(tagSYM *, Tuple *);
@@ -19,8 +20,8 @@ void __fastcall RegAssignSrcs(Tuple *t)
             // regmap slot is indexed by; a class-register source with the flag set frees its slot here.
             tagSYM *cls = (tagSYM *)s->field_c;
             unsigned rnum = cls->field_20;
-            if (rnum < 0x160 && tls_0.regmap[rnum] == cls && (*(unsigned *)((char *)u + 0x1c) & 0x4000))
-                tls_0.regmap[rnum] = 0;
+            if (rnum < 0x160 && tlsContext.regmap[rnum] == cls && (*(unsigned *)((char *)u + 0x1c) & 0x4000))
+                tlsContext.regmap[rnum] = 0;
             continue;
         }
         tagSYM *assigned = RegFindAssignedReg(s);
@@ -29,6 +30,6 @@ void __fastcall RegAssignSrcs(Tuple *t)
             ((tagSYM *)u->field_24)->field_28 * 8);
         if (RegFindInDstList(s, t))
             continue;
-        tls_0.regmap[assigned->field_20] = 0;
+        tlsContext.regmap[assigned->field_20] = 0;
     }
 }

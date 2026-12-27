@@ -1,5 +1,6 @@
 // Follow a store's SSA operands until the chain reaches memory or a broadcast.
 #include "tuple.h"
+#include "context.h"
 
 struct Chaintbl {
     int chains, length;
@@ -15,7 +16,7 @@ struct tagSYM {
     unsigned number;
 };
 
-struct UseList {
+struct SsaDefUses {
     int count;
     int field_4;
     void *uses;
@@ -24,7 +25,6 @@ struct UseList {
 extern const __int64 Opcode_dope[];
 extern const char Opcode_oprnum[];
 extern const unsigned long RegAttrib[];
-extern __declspec(thread) UseList *tls_114cc;
 
 unsigned long PpSsaGetPackedOpcode(Tuple *, int);
 Tuple *PpSsaHasMemLeaf(Tuple *, long *);
@@ -39,7 +39,7 @@ static __forceinline bool HasRegisterDef(Tuple *leaf)
 
 static __forceinline int Uses(Tuple *def)
 {
-    return tls_114cc[(unsigned)def->field_14 >> 2].count;
+    return tlsContext.uses[(unsigned)def->field_14 >> 2].count;
 }
 
 // @ 0x10171530 forced 0,29,1,2,3,4,5,6,8,17,7,18,19,20,21,22,23,24,25,26,27,28,31,32,33,35,9,10,11,12,13,14,15,16,30,34; frame align pad; conv ?PpSsaHasMemLeaf@@YIPAVTuple@@PAV1@PAJ@Z dead=1; reg t424 ecx; reg t436 eax

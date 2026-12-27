@@ -1,6 +1,7 @@
 // build: /O2
 // The end of a block: its definitions get their places in the dominance frontier.
 #include "decls.h"
+#include "context.h"
 
 // NextBit's first call: the cursor's own node and bits are read when there is no vector.
 static __forceinline unsigned long FirstBitOf(tagBV *bv, const tagSBVNEXTPOS &cursor, tagSBV *&node, BitWord &bits)
@@ -96,7 +97,7 @@ static __forceinline unsigned long FollowingBit(tagBV *bv, tagSBV *&node, BitWor
 static __forceinline bool IsFlagsSym(tagSYM *reg)
 {
     __assume(reg != 0);
-    return reg->base == (tagSYM *)(tls_113f4 + 0x89e4);
+    return reg->base == (tagSYM *)(((char *&)tlsContext.registers) + 0x89e4);
 }
 
 // Whether the leaf is the flags register, which is not renamed over the end of a block.
@@ -114,8 +115,8 @@ void SsaOptEnd(tagBLOCK *block, int arg, int, SSACLASS cls)
         return;
     tagSBVNEXTPOS pos;
     if (cls == SSACLASS_ONE) {
-        for (unsigned long i = SbvNextEx(tls_11478, &pos); i != ~0UL; i = SbvNextEx(0, &pos)) {
-            tagOPTRENAME *ren = tls_11460[i];
+        for (unsigned long i = SbvNextEx(tlsContext.tls_11478, &pos); i != ~0UL; i = SbvNextEx(0, &pos)) {
+            tagOPTRENAME *ren = tlsContext.stacks[i];
             if (ren) {
                 if (ren->block == block) {
                     Tuple *def = ren->def;
@@ -134,8 +135,8 @@ void SsaOptEnd(tagBLOCK *block, int arg, int, SSACLASS cls)
     } else if (cls == SSACLASS_THREE) {
         tagSBV *node;
         BitWord bits;
-        for (unsigned long i = FirstBit(tls_11474, pos, node, bits); i != ~0UL; i = FollowingBit(0, node, bits)) {
-            tagOPTRENAME *ren = tls_11464[i];
+        for (unsigned long i = FirstBit(tlsContext.stacksInUse, pos, node, bits); i != ~0UL; i = FollowingBit(0, node, bits)) {
+            tagOPTRENAME *ren = tlsContext.killsBySymbol[i];
             Tuple *def = ren->def;
             if (def && def->ssaKind != 1 && ren->block == block) {
                 if (!IsFlagsReg(def)) {
@@ -146,8 +147,8 @@ void SsaOptEnd(tagBLOCK *block, int arg, int, SSACLASS cls)
             ren->state = 3;
         }
     } else {
-        for (unsigned long i = SbvNextEx(tls_1147c, &pos); i != ~0UL; i = SbvNextEx(0, &pos)) {
-            tagOPTRENAME *ren = tls_11468[i];
+        for (unsigned long i = SbvNextEx(tlsContext.indirects, &pos); i != ~0UL; i = SbvNextEx(0, &pos)) {
+            tagOPTRENAME *ren = tlsContext.tls_11468[i];
             if (ren) {
                 if (ren->block == block) {
                     Tuple *def = ren->def;

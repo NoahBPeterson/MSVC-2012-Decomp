@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // Gives a library helper's symbol its metadata member reference and custom attribute.
+#include "context.h"
 enum OMPHELPER_ENUM { OMPH_MIN = 0 };
 struct tagCORSIG;
 struct tagCILMETASCOPE;
@@ -28,8 +29,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 struct tagMOD { char field_0[0x2f4]; char scope[0x3c]; unsigned memberRefs; unsigned attributes; };
-struct TLSBLOCK { char field_0[0x850]; tagMOD *mod; };
-extern __declspec(thread) TLSBLOCK tls_0;
 tagCORSIG *__fastcall WvmEncodeOmpArg(unsigned char);
 tagCORSIG **__fastcall WvmEncodeOmpParams(char *, unsigned long);
 unsigned long __fastcall IMetaAddNewMemberRef(tagCILMETASCOPE *, char *, unsigned long, unsigned long, tagCORSIG *, tagCORSIG *, tagCORSIG **, unsigned *, unsigned char, unsigned char, unsigned);
@@ -40,11 +39,11 @@ void __fastcall OmpGetLibHelperMetadata(tagSYMBOL *sym, OMPHELPER_ENUM helper, u
     tagCORSIG *result = WvmEncodeOmpArg(OmpHelperArray[helper].returnKind);
     tagCORSIG **params = WvmEncodeOmpParams(OmpHelperArray[helper].params, OmpHelperArray[helper].paramCount);
     tagCORSIG *passed = OmpHelperArray[helper].hasMetadata ? sig : 0;
-    unsigned long token = IMetaAddNewMemberRef((tagCILMETASCOPE *)tls_0.mod->scope, OmpHelperArray[helper].name,
+    unsigned long token = IMetaAddNewMemberRef((tagCILMETASCOPE *)tlsContext.module->scope, OmpHelperArray[helper].name,
                                                OmpHelperArray[helper].paramCount, flags,
                                                passed, result, params,
-                                               &tls_0.mod->memberRefs, 0, 1, 0);
-    IMetaAddCustomAttribute((tagCILMETASCOPE *)tls_0.mod->scope, token, &tls_0.mod->attributes,
+                                               &tlsContext.module->memberRefs, 0, 1, 0);
+    IMetaAddCustomAttribute((tagCILMETASCOPE *)tlsContext.module->scope, token, &tlsContext.module->attributes,
                             OmpHelperArray[helper].metadataName, L"System.Runtime.CompilerServices.DecoratedNameAttribute", 0);
     if (OmpHelperArray[helper].hasMetadata)
         sym->token = token;

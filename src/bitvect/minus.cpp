@@ -1,5 +1,6 @@
 // build: /O2 /Oy-
 #include "storage.h"
+#include "context.h"
 
 static __forceinline void releaseNode(tagBV *bv, tagSBV *node)
 {
@@ -12,11 +13,11 @@ static __forceinline void releaseNode(tagBV *bv, tagSBV *node)
     else
         bv->head = node->next;
     node->next = 0;
-    if (tls_450.first[pool])
-        tls_450.last[pool]->next = node;
+    if ((*(VectorPools *)tlsContext.firstFreeNode).first[pool])
+        (*(VectorPools *)tlsContext.firstFreeNode).last[pool]->next = node;
     else
-        tls_450.first[pool] = node;
-    tls_450.last[pool] = node;
+        (*(VectorPools *)tlsContext.firstFreeNode).first[pool] = node;
+    (*(VectorPools *)tlsContext.firstFreeNode).last[pool] = node;
 }
 
 // @ 0x10057e60 forced 0,1,2,3,4,5,18,19,20,6,17,7,8,9,10,12,13,14,16,11,15; speed on; prio dst first; reg dst ebx; prio t268 last
@@ -62,24 +63,24 @@ static __forceinline void releaseSuffix(tagBV *bv, tagSBV *first)
             break;
         last = last->next;
     }
-    if (tls_450.first[pool])
-        tls_450.last[pool]->next = first;
+    if ((*(VectorPools *)tlsContext.firstFreeNode).first[pool])
+        (*(VectorPools *)tlsContext.firstFreeNode).last[pool]->next = first;
     else
-        tls_450.first[pool] = first;
-    tls_450.last[pool] = last;
+        (*(VectorPools *)tlsContext.firstFreeNode).first[pool] = first;
+    (*(VectorPools *)tlsContext.firstFreeNode).last[pool] = last;
 }
 
 static __forceinline void ReturnList(tagBV *bv)
 {
     if (bv->head) {
         int pool = bv->pool;
-        if (tls_450.first[bv->pool])             // not `pool`: the list heads keep an index register of their own
-            tls_450.last[pool]->next = bv->head;
+        if ((*(VectorPools *)tlsContext.firstFreeNode).first[bv->pool])             // not `pool`: the list heads keep an index register of their own
+            (*(VectorPools *)tlsContext.firstFreeNode).last[pool]->next = bv->head;
         else
-            tls_450.first[bv->pool] = bv->head;
+            (*(VectorPools *)tlsContext.firstFreeNode).first[bv->pool] = bv->head;
         for (tagSBV *node = bv->head; node; node = node->next) {
             if (!node->next) {
-                tls_450.last[pool] = node;
+                (*(VectorPools *)tlsContext.firstFreeNode).last[pool] = node;
                 break;
             }
         }

@@ -4,6 +4,7 @@
 // store to `sym` moves behind a load, and the two operands that FindUse and FindDef fill share a slot with other
 // locals. So the matched bodies of these callees stand here as noinline copies (from src/inline/paramsrc.cpp and
 // instrkills.cpp, and src/tuple/queries.cpp, findfirstuse.cpp and def_lookup.cpp). They only count when complete.
+#include "context.h"
 struct tagFUNC;
 struct tagBV;
 struct tagBLOCK;
@@ -130,24 +131,7 @@ struct InlineState {
     tagSYMBOL *symbol;
     tagBLOCK **entry;
 };
-struct State {
-    char pad[0xdcc4];
-    InlineState *inliner;
-    char pad_dcc8[0xead8 - 0xdcc8];
-    unsigned count;
-    char pad_eadc[0xeb4c - 0xeadc];
-    unsigned short branchCost;
-    short field_eb4e;
-    unsigned short selectCost;
-    char pad_eb52[0x10734 - 0xeb52];
-    int mode;
-};
-// The start of the thread's block; the state stands 8 bytes in.
-struct ThreadBlock {
-    int field_0[2];
-    State state;
-};
-__declspec(thread) ThreadBlock tls_0;
+
 extern const unsigned char TupCCInverse[];
 #pragma pack(push, 4)
 struct tagFBVNEXTPOS {
@@ -320,10 +304,10 @@ static __forceinline tagPARAMCMPLIST *NewComparison()
     return (tagPARAMCMPLIST *)getmem(8, sizeof(tagPARAMCMPLIST));
 }
 
-// Where the original computes the state's address anew, it is read through this; elsewhere tls_0 directly.
-static __forceinline State *ThreadState()
+// Where the original computes the state's address anew, it is read through this; elsewhere tlsContext directly.
+static __forceinline CContext *ThreadState()
 {
-    State *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -386,10 +370,10 @@ static __forceinline void CountStore(Tuple *dst, Tuple *src, Tuple *params)
     tagSYM *sym = addr->sym;
     if (sym->kind != 5)
         return;
-    if (ThreadState()->inliner->symbol && sym->root == SSGetBESym(ThreadState()->inliner->symbol)->root)
+    if (((InlineState *&)ThreadState()->func)->symbol && sym->root == SSGetBESym(((InlineState *&)ThreadState()->func)->symbol)->root)
         return;
     if (Tuple::GetParameterNumber(params, addr) == 1)
-        tls_0.state.inliner->func->stats->stores += (unsigned short)(indexed + 1);
+        ((InlineState *)tlsContext.func)->func->stats->stores += (unsigned short)(indexed + 1);
 }
 
 // @ 0x10083ba0 forced 0,1,2,3,4,5,6,7,46,47,48,49,93,97,98,99,100,103,104,105,106,109,110,111,133,134,135,136,137,138,139,140,141,142,144,107,108,112,113,114,115,116,117,118,119,125,126,127,128,129,131,132,8,9,11,12,13,14,94,95,96,147,149,150,151,152,101,102~,10,15,16,17,18,23,24,25,27,29,31,33,36,37,38,40,44,45,148,19,20,21,22,39,50,41,43,120,124,26,146,51,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,78,80,81,82,83,84,86,87,88,89,90,91,34,35,28,42,121,122,123,77,79,130,32,52,85/30,53,54,55,56,57,58,59,92,143,145; frame align on; reg _addr$1 ecx
@@ -456,11 +440,11 @@ unsigned InlCollectBlockCmpInfo(tagFUNC *func, tagBLOCK *root, Tuple *params,
                             }
                             if (use->kind == 0x10) {
                                 entry->cmp.condition = use->cc;
-                                entry->cmp.otherCost = entry->cmp.takenCost = ThreadState()->selectCost;
+                                entry->cmp.otherCost = entry->cmp.takenCost = ((unsigned short &)ThreadState()->selectCost);
                             } else {
                                 entry->cmp.condition = use->condition & 31;
                                 entry->label = use->src->labelInfo->label;
-                                if (tls_0.state.mode == 1) {
+                                if (tlsContext.profileMode == 1) {
                                     Profile *p = use->profile;
                                     entry->cmp.field_7 = p->id;
                                     entry->cmp.field_b = p->index;
@@ -469,7 +453,7 @@ unsigned InlCollectBlockCmpInfo(tagFUNC *func, tagBLOCK *root, Tuple *params,
                                 tagBLOCK *target = entry->label->block;
                                 if (target->number <= block->number) {
                                     entry->cmp.backward = 1;
-                                    entry->cmp.otherCost = entry->cmp.takenCost = tls_0.state.branchCost;
+                                    entry->cmp.otherCost = entry->cmp.takenCost = ((unsigned short &)tlsContext.branchCost);
                                 } else {
                                     if (block->depth) {
                                         entry->cmp.loop = 1;
@@ -480,12 +464,12 @@ unsigned InlCollectBlockCmpInfo(tagFUNC *func, tagBLOCK *root, Tuple *params,
                                                                         &entry->cmp.fallthrough, &entry->cmp.otherCount,
                                                                         total, effects);
                                     cost += n;
-                                    entry->cmp.otherCost = (unsigned short)(tls_0.state.branchCost + n);
+                                    entry->cmp.otherCost = (unsigned short)(((unsigned short &)tlsContext.branchCost) + n);
                                     Tuple *prev = Tuple::FindPrevInstr(entry->label);
                                     if (!prev || !Tuple::HasFallThrough(prev)) {
                                         n = InlCollectBlockCmpInfo(func, target, params, &entry->cmp.taken,
                                                                    &entry->cmp.takenCount, total, effects);
-                                        entry->cmp.takenCost = (unsigned short)(tls_0.state.branchCost + n);
+                                        entry->cmp.takenCost = (unsigned short)(((unsigned short &)tlsContext.branchCost) + n);
                                         cost += n;
                                     } else {
                                         entry->cmp.takenCost = 2;
@@ -507,7 +491,7 @@ unsigned InlCollectBlockCmpInfo(tagFUNC *func, tagBLOCK *root, Tuple *params,
                             Tuple *src = t->src;
                             int offset = 0;
                             Profile *profile;
-                            if (tls_0.state.mode == 1) {
+                            if (tlsContext.profileMode == 1) {
                                 Tuple *p = t;
                                 do {
                                     p = Tuple::FindPrev(p, 0x14);
@@ -584,7 +568,7 @@ unsigned InlCollectBlockCmpInfo(tagFUNC *func, tagBLOCK *root, Tuple *params,
                                     last->cmp.takenCost = (unsigned short)(casesCost - fallback);
                                 for (tagPARAMCMPLIST *p = entry; p; p = p->child)
                                     p->cmp.otherCost = (unsigned short)(casesCost - p->cmp.otherCost);
-                                if (tls_0.state.mode == 1) {
+                                if (tlsContext.profileMode == 1) {
                                     entry->cmp.field_7 = profile->id;
                                     entry->cmp.field_b = -1;
                                     profile->marks |= 1;
@@ -593,22 +577,22 @@ unsigned InlCollectBlockCmpInfo(tagFUNC *func, tagBLOCK *root, Tuple *params,
                         }
                         if (t->kind != 0xe || !IsFormal(t->src))
                             break;
-                        ++ThreadState()->inliner->func->stats->calls;
+                        ++((InlineState *&)ThreadState()->func)->func->stats->calls;
                     } while (0);
                     if (!(t->flags & 1))
                         continue;
                     if (t->kind != 0xf || !t->next || KindOf(t->next) != 0x11) {
-                        ++ThreadState()->count;
+                        ++((unsigned &)ThreadState()->instrCount);
                         ++cost;
                     }
                     if (KindOf(t) == 0x11 || KindOf(t) == 0x13 || (KindOf(t) == 0xe && Tuple::QueryCallSideEffect(t)))
                         *effects = 1;
-                    if (*tls_0.state.inliner->entry != root)
+                    if (*((InlineState *)tlsContext.func)->entry != root)
                         continue;
                     if (cost >= 450) {
                         *table = 0;
                         *size = 0;
-                        tls_0.state.count = 9000;
+                        ((unsigned &)tlsContext.instrCount) = 9000;
                         return 0;
                     }
                     Tuple *dst = t->dst, *src = t->src;

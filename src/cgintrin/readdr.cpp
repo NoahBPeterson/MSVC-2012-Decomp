@@ -1,4 +1,5 @@
 // Expands a read of a debug register into a move from that register.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -40,16 +41,13 @@ public:
     static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
 };
 extern TupleType g_103fa5e8;
-extern __declspec(thread) int tls_dcf4;
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
-// The state that starts at offset 8 of the thread block.
-struct State { char pad[0xdcec]; int field_dcec; };
-extern __declspec(thread) State tls_8;
+
 static __forceinline unsigned char KindOf(Tuple *t) { __assume(t != 0); return t->kind; }
 static __forceinline const __int64 &ValueOf(Tuple *t) { __assume(t != 0); return t->value; }
-static __forceinline int Dcf4() { State *s = &tls_8; __assume(s != 0); return s->field_dcec; }
+static __forceinline int Dcf4() { CContext *s = &tlsContext; __assume(s != 0); return s->optimizing; }
 unsigned MscGetSrcPasIndex(Tuple *);
 unsigned MscGetDstPasIndex(Tuple *);
 void __cdecl error(int, ...);

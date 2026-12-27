@@ -2,6 +2,7 @@
 // Allocating one value: can its definition be repeated at the uses, then a register for region after region.
 #include "fleet/tuple_s003.h"
 #include <malloc.h>
+#include "context.h"
 
 struct tagBV;
 struct tagNCOLPHYSREGAVAILS;
@@ -63,12 +64,6 @@ struct tagNCOLUSEBENEFITS {
 };
 enum { NEVER = 0x7fffffff };
 
-// Part of the thread's block that the code addresses from its start at offset 8.
-struct AllocatorState {
-    char pad_0[0xf64c];
-    Tuple **tuples;                                 // 0xf654 of the thread's block
-};
-
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled {
     T value;
@@ -76,11 +71,6 @@ public:
     __forceinline operator T() const { return value; }
 };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
-extern __declspec(thread) AllocatorState tls_8;
-extern __declspec(thread) int tls_dcf4;
-extern __declspec(thread) Tuple **tls_f654;         // the tuple at a position
-extern __declspec(thread) tagNCOLTUPRGN **tls_f6a0; // for each register, the windows others would like it in
-extern __declspec(thread) tagNCOLPHYSREGAVAILS *tls_f6dc; // registers that removing an instruction would free
 
 char *getmem(unsigned pool, unsigned size);
 unsigned char SbvTestBit(tagBV *, unsigned long);
@@ -128,7 +118,7 @@ static __forceinline tagNCOLTUPNUMLIST *CopyPositions(tagNCOLTUPNUMLIST *from)
     return head;
 }
 
-static __forceinline Tuple *TupleAt(unsigned position) { return tls_f654[position]; }
+static __forceinline Tuple *TupleAt(unsigned position) { return tlsContext.tuples[position]; }
 
 // Lists what each use gains from a register. Returns whether the definition can be repeated at every use; *readsRegister
 // is set when it reads one, which has to hold the same value there.
@@ -177,7 +167,7 @@ static __forceinline Tuple *FirstDefinition(tagNCOLLIFETIME *life)
 {
     if (!life->defs)
         return 0;
-    AllocatorState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);                           // keeps the address in a register (docs/codegen.md)
     return state->tuples[life->defs->position];
 }
@@ -190,16 +180,16 @@ void NColProcessCandidate(tagNCOLLIFETIME *life)
     tagNCOLUSEBENEFITS *benefits = 0;
     Tuple *def = FirstDefinition(life);
 
-    if (tls_dcf4 && !FWvmSafe && def) {
+    if (tlsContext.optimizing && !FWvmSafe && def) {
         if (life->defs->next)
             life->flags |= LIFE_MANY_DEFS;
         if (!FindUseBenefits(life, def, sym, &readsRegister, &benefits))
             NColCheckCanUseLoadedMemOpr(life);
     }
-    if (tls_dcf4 && !FWvmSafe)
-        tls_f6dc = NColIdentifyExtraPhysAvail(life);
+    if (tlsContext.optimizing && !FWvmSafe)
+        tlsContext.extraRegs = NColIdentifyExtraPhysAvail(life);
     else
-        tls_f6dc = 0;
+        tlsContext.extraRegs = 0;
 
     tagNCOLREGION *region = (tagNCOLREGION *)getmem(8, sizeof(tagNCOLREGION));
     region->ranges = CopyRanges(life->ranges);
@@ -231,7 +221,7 @@ void NColProcessCandidate(tagNCOLLIFETIME *life)
         if (window->prev)
             window->prev->next = window->next;
         else
-            tls_f6a0[life->wanted->index] = window->next;
+            tlsContext.tls_f6a0[life->wanted->index] = window->next;
     }
     NColRestoreExtraPhysAvail();
     life->flags |= LIFE_DONE;

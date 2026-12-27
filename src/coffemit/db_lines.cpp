@@ -3,6 +3,7 @@
 // callees leave alone, so their bodies stand here too.
 #include "buffer.h"
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYMBOL;
 struct tagFUNC;
@@ -115,29 +116,18 @@ struct tagLINERANGE {
     tagSOURCEHASH *sourceHash;                         // 0x18
     InlinedFrame *frame;                               // 0x1c
 };
-// The thread's block from its start: a build linked by itself needs the variables at their places in it.
-struct ThreadState {
-    char field_0[0x1153c];
-    tagLINERANGE *lastRange;                           // 0x1153c  the end of the line map
-    tagLINERANGE *foundRange;                          // 0x11540  the last one looked up
-    int field_11544;
-    unsigned highestLine;                              // 0x11548
-    char field_1154c[0x123f4 - 0x1154c];
-    int field_123f4;                                   // 0x123f4
-};
-__declspec(thread) ThreadState tls_0;
 
 // The body of src/vlines/ranges.cpp.
 static __forceinline tagLINERANGE *LookUpLineRange(unsigned long line)
 {
-    if (!line || line > tls_0.highestLine)
+    if (!line || line > ((unsigned &)tlsContext.highestVirtualLine))
         return 0;
-    tagLINERANGE *range = tls_0.foundRange;
+    tagLINERANGE *range = tlsContext.lastRange;
     if (!range)
-        range = tls_0.lastRange;
+        range = tlsContext.firstRange;
     for (;;) {
         if (line >= range->start && line <= range->end) {
-            tls_0.foundRange = range;
+            tlsContext.lastRange = range;
             return range;
         }
         if (line < range->start)
@@ -198,7 +188,7 @@ void DebugSLines::db_lines(V7DebugSSectionWriter &writer, tagFUNC *func, unsigne
     Tuple *t = func->funcdat->blocks->first->next;
     InitLineNumbersForCon(func->section, (int)func, func->field_6c, (unsigned long)func);
 
-    if (!tls_0.field_123f4) {
+    if (!tlsContext.managed) {
         for (Tuple *i = t; i; i = i->next) {
             unsigned flat = i->line;
             tagLINERANGE *range = LinVirtualToLineRange(flat);

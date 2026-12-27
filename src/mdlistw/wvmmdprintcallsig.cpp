@@ -1,4 +1,5 @@
 // Prints a call signature's return and argument types to the listing.
+#include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -44,8 +45,6 @@ struct tagSYMBOL {
 #pragma pack(pop)
 int LiPrint(const char *format, ...);
 char *__fastcall WvmMdGetType2(TupleType type, long value);
-extern __declspec(thread) int tls_98a0;
-extern __declspec(thread) tagSYMBOL *tls_dd24;
 struct tagCALLARG {
     TupleType type;
     long value;
@@ -68,15 +67,15 @@ static __forceinline long TypeValue(const TupleType &type, long value)
 // The value comes first: the order of the arguments decides which field the loop's pointer stands on.
 static __forceinline void PrintType(const long &value, TupleType type)
 {
-    tls_98a0 += LiPrint("%s", WvmMdGetType2(type, TypeValue(type, value)));
+    tlsContext.column += LiPrint("%s", WvmMdGetType2(type, TypeValue(type, value)));
 }
 // @ 0x101f4a10 exact
 void __fastcall WvmMdPrintCallsig(tagCALLSIGNATURE *sig)
 {
-    tls_98a0 += LiPrint("%c:", 0x44);
+    tlsContext.column += LiPrint("%c:", 0x44);
     PrintType(sig->returnValue, sig->returnType);
-    tls_98a0 += LiPrint("(");
+    tlsContext.column += LiPrint("(");
     for (int i = 0; i < sig->count; i++)
         PrintType(sig->args[i].value, sig->args[i].type);
-    tls_98a0 += LiPrint(")");
+    tlsContext.column += LiPrint(")");
 }

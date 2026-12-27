@@ -1,5 +1,6 @@
 // Lowering of __movsb/__movsw/__movsd/__movsq intrinsics (cgintrin.obj).
 // build: ltcg
+#include "context.h"
 class TupleType {
 public:
     unsigned bits;
@@ -32,10 +33,6 @@ Tuple *__fastcall CgiMovsOtherOpCaller(unsigned long op, TupleType type, Tuple *
 }
 
 extern TupleType g_103fa5e8;
-__declspec(thread) struct MovsTls {
-    char pad[0xdcf4];
-    int dcf4;
-} tls_0;
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
@@ -45,7 +42,7 @@ Tuple *__fastcall CgiMovs(TupleType type, Tuple *instr, Tuple **args)
 {
     Tuple *res = Tuple::MakeMultiSrc(0x20c, type, args[0], args[1],
         LoForceOprToType(args[2], g_103fa5e8, instr), 0, 0, 0, instr);
-    if (tls_0.dcf4 && !FWvmSafe.value) {
+    if (tlsContext.optimizing && !FWvmSafe.value) {
         Tuple::AppendSrc(res, Tuple::MakeSymSet(MscGetSrcPasIndex(instr)));
         Tuple::AppendDst(res, Tuple::MakeSymSet(MscGetDstPasIndex(instr)));
     }

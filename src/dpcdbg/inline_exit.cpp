@@ -1,5 +1,6 @@
 // build: ltcg
 // dpcdbg.obj: the debug marker at the exit of an inlined function.
+#include "context.h"
 struct tagBLOCK;
 class TupleType {
 public:
@@ -32,12 +33,6 @@ public:
     static void InsertBefore(Tuple *, Tuple *);
     static Tuple *MakeIntrinsic(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Tuple *, Tuple *, unsigned short, void (*)(Tuple *, Tuple *), Tuple *);
 };
-struct ThreadState {
-    char field_0[0xdcbc];
-    unsigned field_dcbc;                            // the line of the tuples being made
-    unsigned field_dcc0;                            // a saved copy of it
-};
-__declspec(thread) ThreadState tls_0;
 extern TupleType g_103fa5a8;
 #include "accessors.h"
 CHECKED_READ(line)
@@ -80,8 +75,8 @@ void DebugProcessInlineFunctionExit(Tuple *exit)
     }
     while (where->prev && where->prev->kind == 0x16 && where->prev->opcode == 0x599)
         where = where->prev;
-    tls_0.field_dcc0 = tls_0.field_dcbc;
-    tls_0.field_dcbc = Read_line(exit);
+    tlsContext.savedLine = ((unsigned &)tlsContext.line);
+    ((unsigned &)tlsContext.line) = Read_line(exit);
     Tuple::MakeIntrinsic(0, g_103fa5a8, 0, 0, 0, 0, 0, 0x992, Tuple::InsertBefore, where);
-    tls_0.field_dcbc = tls_0.field_dcc0;
+    ((unsigned &)tlsContext.line) = tlsContext.savedLine;
 }

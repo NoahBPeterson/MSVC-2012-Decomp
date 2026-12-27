@@ -1,17 +1,17 @@
 // The multiplier, add flag and shift that divide an unsigned number by a constant (Hacker's Delight, figure 10-2).
+#include "context.h"
 struct umag {
     unsigned multiplier;
     int add;
     int shift;
 };
 extern umag g_100017f0[];
-extern __declspec(thread) umag tls_f620;
 // @ 0x10195390 forced 0,1,18,2,3,5,6,10,12,13,14,15,17,7,9,4,11,16/8
 umag *MsGetUnsignedMagic(unsigned long d)
 {
     if (d >= 3 && d <= 12)
         return &g_100017f0[d - 3];
-    tls_f620.add = 0;
+    (*(umag *)tlsContext.unsignedMagic).add = 0;
     unsigned long nc = 0xffffffff - (0 - d) % d;
     int p = 31;
     unsigned long q1 = 0x80000000 / nc;
@@ -30,18 +30,18 @@ umag *MsGetUnsignedMagic(unsigned long d)
         }
         if (r2 + 1 >= d - r2) {
             if (q2 >= 0x7fffffff)
-                tls_f620.add = 1;
+                (*(umag *)tlsContext.unsignedMagic).add = 1;
             q2 = 2 * q2 + 1;
             r2 = 2 * r2 + 1 - d;
         } else {
             if (q2 >= 0x80000000)
-                tls_f620.add = 1;
+                (*(umag *)tlsContext.unsignedMagic).add = 1;
             q2 = 2 * q2;
             r2 = 2 * r2 + 1;
         }
         delta = d - 1 - r2;
     } while (p < 64 && (q1 < delta || (q1 == delta && r1 == 0)));
-    tls_f620.multiplier = q2 + 1;
-    tls_f620.shift = p - 32;
-    return &tls_f620;
+    (*(umag *)tlsContext.unsignedMagic).multiplier = q2 + 1;
+    (*(umag *)tlsContext.unsignedMagic).shift = p - 32;
+    return &(*(umag *)tlsContext.unsignedMagic);
 }

@@ -1,5 +1,6 @@
 // build: ltcg
 // OptTryNeg: can an operand be negated in place? If so it is (optimize.obj).
+#include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 struct tagSYM;
@@ -40,12 +41,6 @@ public:
     static void UnlinkSrc(Tuple *t, Tuple *leaf);
 };
 
-// The compiler's thread state from the offset at which this file's own link puts it.
-struct ThreadState {
-    char field_a0[0xf6ec - 0xa0];
-    int changed;                    // 0xf6ec, set when a pass changed the tree
-};
-extern __declspec(thread) ThreadState tls_a0;
 extern s_realt Flzero;
 
 int OptTryNeg(Tuple *t, Tuple *parent, int mode);
@@ -149,14 +144,14 @@ int OptTryNeg(Tuple *t, Tuple *parent, int mode)
                 || mode >= 1 && (unsigned __int64)CutToType(-t->value, t->type) < (unsigned __int64)t->value) {
                 _ReadWriteBarrier();        // the type is loaded again
                 t->value = Tuple::FixIval(-t->value, t->type);
-                tls_a0.changed = 1;
+                tlsContext.changed = 1;
                 return 1;
             }
             if (base == TYPE_UNSIGNED && mode >= 0
                 && (unsigned __int64)Tuple::FixIval(-t->value, t->type) < (unsigned __int64)t->value) {
                 _ReadWriteBarrier();
                 t->value = Tuple::FixIval(-t->value, t->type);
-                tls_a0.changed = 1;
+                tlsContext.changed = 1;
                 return 1;
             }
             return 0;
@@ -165,7 +160,7 @@ int OptTryNeg(Tuple *t, Tuple *parent, int mode)
             if (mode < 1 && !_FMcompare(4, (s_realt *)&t->sym, &Flzero))
                 return 0;
             OptConstFold(OptInsertUnary(OP_NEG, t, parent), parent);
-            tls_a0.changed = 1;
+            tlsContext.changed = 1;
             return 1;
         case OP_CONVERT: {
             unsigned base = t->type.BaseType();
@@ -191,17 +186,17 @@ int OptTryNeg(Tuple *t, Tuple *parent, int mode)
                 return 0;
             t->opcode = MapOpcode(OP_ADD);
             Tuple::AppendSrc(t, Tuple::MakeIntConst(t->type, 1));
-            tls_a0.changed = 1;
+            tlsContext.changed = 1;
             return 1;
         case OP_NEG:
             OptLiftSrc(t, parent);
-            tls_a0.changed = 1;
+            tlsContext.changed = 1;
             return 1;
         case OP_SUB:
             if (!OptTryNeg(t->src, t, mode))
                 return 0;
             t->opcode = MapOpcode(OP_ADD);
-            tls_a0.changed = 1;
+            tlsContext.changed = 1;
             return 1;
         case OP_DIV:
             if (t->type.BaseType() == TYPE_UNSIGNED)

@@ -1,5 +1,6 @@
 // Whether a call to the symbol may have side effects that the SSA pass must respect.
 #include "accessors.h"
+#include "context.h"
 static __forceinline int Bit(unsigned flags, int at)
 {
     int found = flags >> at & 1;
@@ -48,18 +49,7 @@ struct NodeEntry {
     int field_8;
     unsigned char flags;
 };
-struct TLSSTATE {
-    char field_0[0x6e4];
-    int field_6e4;
-    char field_6e8[0x850 - 0x6e8];
-    NodeEntry *nodes[0x400];
-    char field_1850[0xdcf8 - 0x1850];
-    int field_dcf8;
-    char field_dcfc[0x20];
-    struct tagFUNC *function;
-};
 struct tagFUNC { char field_0[0x20]; unsigned flags; };
-extern __declspec(thread) char tls_0[];
 static __forceinline bool IsKind(unsigned char kind, int wanted) { return kind == wanted; }
 class MTDependencyGraph { public: char field_0[8]; bool active; __forceinline bool IsActive() const { bool copy = active; __assume(copy != 2); return copy; } };
 class ValidateNoWorkerWrite {};
@@ -69,31 +59,31 @@ extern AccessControlled<MTDependencyGraph *, ValidateNoWorkerWrite> g_MTDependen
 enum FPMOperation { FPM_0 };
 unsigned char FPMOperationIsAllowed(FPMOperation);
 CHECKED_READ(field_dcf8)
-static __forceinline TLSSTATE *State()
+static __forceinline CContext *State()
 {
-    TLSSTATE *state = (TLSSTATE *)(tls_0 + 8);
-    __assume(state != (TLSSTATE *)4);
+    CContext *state = &tlsContext;
+    __assume(state != (CContext *)4);
     return state;
 }
-static __forceinline NodeEntry *FindNode(TLSSTATE *state, tagCALLGRAPHNODE *node)
+static __forceinline NodeEntry *FindNode(CContext *state, tagCALLGRAPHNODE *node)
 {
-    NodeEntry *entry = state->nodes[node->id & 0x3ff];
+    NodeEntry *entry = ((NodeEntry **)state->symbolMap)[node->id & 0x3ff];
     while (entry && entry->node != node)
         entry = entry->next;
     return entry;
 }
 // Whether the call graph node may be looked at from this thread, and then its flag.
-static __forceinline int NodeIsReady(TLSSTATE *state, tagCALLGRAPHNODE *node)
+static __forceinline int NodeIsReady(CContext *state, tagCALLGRAPHNODE *node)
 {
     NodeEntry *entry = FindNode(state, node);
     return entry ? entry->flags >> 1 & 1 : 0;
 }
 static __forceinline bool Inlined(tagFUNCINFO *info)
 {
-    if (!State()->field_dcf8) {
+    if (!State()->tls_dd00) {
         tagCALLGRAPHNODE *node = info->node;
-        TLSSTATE *state = (TLSSTATE *)(tls_0 + 8);
-        if (!state || !state->field_6e4 || (g_MTDependencyGraph.value->IsActive() && (state->function->flags & 0x400000)) || NodeIsReady(state, node))
+        CContext *state = &tlsContext;
+        if (!state || !state->tls_6ec || (g_MTDependencyGraph.value->IsActive() && (((tagFUNC *)state->funcSymbol)->flags & 0x400000)) || NodeIsReady(state, node))
             return (unsigned char)(info->bu.flags_39 >> 7);
     }
     return false;
@@ -110,7 +100,7 @@ CHECKED_READ(info)
 // @ 0x1010ad40 forced 0,1,2,3,4,5,6,7,8,9,10,12,13,15,16,18,31,32,19,20,22,23,24,25,26,27,28,30,11,17,14,21/29
 int Tuple::QueryCallSsrSideEffect(tagSYMBOL *sym)
 {
-    if (!CGnodes.value || State()->field_dcf8 || sym->storage != 4 || !Bit(sym->bits, 15))
+    if (!CGnodes.value || State()->tls_dd00 || sym->storage != 4 || !Bit(sym->bits, 15))
         return 1;
     tagFUNCINFO *info = sym->info;
     if (!Inlined(info))

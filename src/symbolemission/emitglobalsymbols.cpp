@@ -1,5 +1,6 @@
 // build: /EHs-c- /GS
 // Emits the global symbols, or leaves them for the end of the link when that is asked for.
+#include "context.h"
 template<int Pool, class T> class UTCPoolAllocator;
 namespace std {
 template<class T> struct char_traits;
@@ -39,8 +40,6 @@ template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> IsaAvailableSymbol;
 extern tagSYMTAB Symtab0;
-struct ThreadState { char pad_0[0x854]; unsigned module; };
-extern __declspec(thread) ThreadState tls_0;
 void freemem(tagMEMPOOL);
 void SsrProcessDynamicInit();
 void walk_syms_with_context(int, void *, void (*)(void *, tagSYMBOL *));
@@ -81,7 +80,7 @@ void SymbolEmission::EmitGlobalSymbols(int last, int sorted)
         walk_syms_with_context(0, (void *)last, EmitGlobalSymbol);
         if (sorted) {
             for (tagMOD *module = ModListHead.value; module; module = module->next) {
-                tls_0.module = module->id;
+                ((unsigned &)tlsContext.moduleName) = module->id;
                 module->symbols = MscMergeSort(module->symbols, CompareSymListOrder, &module->last);
             }
         }

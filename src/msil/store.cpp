@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // MSIL opcodes that load or store a value: objects, fields and elements.
 #include <string.h>
+#include "context.h"
 #pragma function(memcpy)
 
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
@@ -97,20 +98,13 @@ public:
 };
 
 // What the functions here read in the thread's block, seen from the state that starts at +8 there.
-struct ModuleFlags {
+struct tagMOD {
     char field_0[0x398];
     unsigned char flags;                              // 2: keep the signatures of fields
 };
-struct ThreadState {
-    char field_0[0x848];
-    ModuleFlags *module;
-    char field_84c[0xdc98 - 0x84c];
-    TupleType objectType;                             // the type of an object reference
-};
-__declspec(thread) unsigned char tls_0[0xdcc0];
-static __forceinline ThreadState *GetThreadState()
+static __forceinline CContext *GetThreadState()
 {
-    ThreadState *state = (ThreadState *)(tls_0 + 8);
+    CContext *state = &tlsContext;
     __assume(state != 0);                             // keeps the add of 8 apart from the offset
     return state;
 }
@@ -228,7 +222,7 @@ Tuple *MSILStoreObj(Tuple *value, Tuple *cls, Tuple *where)
         second = Tuple::MakeTmpMbUnary(0x524, value->type, value,
                                        Tuple::MakeIntConst(g_103fa184, value->type.Size()), Tuple::InsertBefore, where);
     Tuple *third = Tuple::MakeTmpUnary(0x50d, cls->type, cls, Tuple::InsertBefore, where)->dst;
-    Tuple *store = Tuple::MakeIntrinsic(0x50d, GetThreadState()->objectType, 0, first->dst, second->dst, third, 0,
+    Tuple *store = Tuple::MakeIntrinsic(0x50d, ((TupleType &)GetThreadState()->pointerType), 0, first->dst, second->dst, third, 0,
                                         0x689, Tuple::InsertBefore, where);
     return MSILUntangleExprs(below, store);
 }

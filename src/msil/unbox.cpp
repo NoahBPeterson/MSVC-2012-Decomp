@@ -2,6 +2,7 @@
 // MSIL operators that work on the reader's stack of operands: box, unbox, castclass, cpobj, newobj, conversions,
 // arithmetic, and the change of an address into the operand it points to.
 #include <new>
+#include "context.h"
 
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 enum TyBaseType { TYBT_INT = 1, TYBT_UINT = 2, TYBT_FLOAT = 5, TYBT_STRUCT = 6, TYBT_BLOCK = 7, TYBT_GCREF = 0xc };
@@ -129,23 +130,15 @@ public:
     unsigned char field_41;
 };
 
-// What the functions here read in the thread's block.
-__declspec(thread) unsigned char tls_0[0xdcc0];
-#define OBJECT_TYPE (*(TupleType *)(tls_0 + 0xdca0))  // the type of an object reference
+#define OBJECT_TYPE (((TupleType &)tlsContext.pointerType))  // the type of an object reference
 // The same, seen from the state that starts at +8 there.
-struct ModuleFlags {
+struct tagMOD {
     char field_0[0x398];
     unsigned char flags;                              // 2: comparisons stay expressions
 };
-struct ThreadState {
-    char field_0[0x848];
-    ModuleFlags *module;
-    char field_84c[0xdc98 - 0x84c];
-    TupleType objectType;
-};
-static __forceinline ThreadState *GetThreadState()
+static __forceinline CContext *GetThreadState()
 {
-    ThreadState *state = (ThreadState *)(tls_0 + 8);
+    CContext *state = &tlsContext;
     __assume(state != 0);                             // keeps the add of 8 apart from the offset
     return state;
 }
@@ -247,7 +240,7 @@ Tuple *MSILCpObj(Tuple *source, Tuple *cls, Tuple *where)
     Tuple *first = Tuple::MakeTmpUnary(0x50d, target->type, target, Tuple::InsertBefore, where);
     Tuple *second = Tuple::MakeTmpUnary(0x50d, source->type, source, Tuple::InsertBefore, where);
     Tuple *third = Tuple::MakeTmpUnary(0x50d, cls->type, cls, Tuple::InsertBefore, where)->dst;
-    Tuple *store = Tuple::MakeIntrinsic(0x50d, GetThreadState()->objectType, 0, first->dst, second->dst, third, 0,
+    Tuple *store = Tuple::MakeIntrinsic(0x50d, ((TupleType &)GetThreadState()->pointerType), 0, first->dst, second->dst, third, 0,
                                         0x21c, Tuple::InsertBefore, where);
     return MSILUntangleExprs(below, store);
 }
@@ -300,7 +293,7 @@ Tuple *MSILAddrToIndir(Tuple *address, TupleType type, unsigned char *align, int
         }
     } else {
         if (address->kind == KIND_INDIR)
-            address = Tuple::MakeTmpUnary(0x510, GetThreadState()->objectType, address, Tuple::InsertBefore, where)->dst;
+            address = Tuple::MakeTmpUnary(0x510, ((TupleType &)GetThreadState()->pointerType), address, Tuple::InsertBefore, where)->dst;
         target = Tuple::MakeIndir(0x4fe, type, 0, 0, address, 0, 0, *align);
     }
     target->isVolatile = *isVolatile;

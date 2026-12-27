@@ -1,4 +1,5 @@
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYMBOL {
     char field_0[0x20];
@@ -28,18 +29,13 @@ struct tagFUNC {
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
-struct FunctionState {
-    char field_0[0xdcec];
-    int trackParameters;
-};
-extern __declspec(thread) FunctionState tls_8;
 
 // @ 0x10097750 forced 0,8,1,2,7,3,4,5,6
 void MscClearParamUsedAttrib(Tuple *call)
 {
-    FunctionState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);                 // keeps the original's `add eax, 8` (docs/codegen.md, Thread-local state)
-    if (state->trackParameters && !FWvmSafe.value) {
+    if (state->optimizing && !FWvmSafe.value) {
         for (Tuple *arg = call->parameters; arg; arg = arg->next) {
             tagSYM *sym = arg->sym->base;
             if (!(sym->flags9 & 2) && !(sym->flagsA & 0x10))

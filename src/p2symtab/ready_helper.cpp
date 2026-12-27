@@ -1,7 +1,6 @@
+#include "context.h"
 struct tagSYMBOL;
 struct tagMOD;
-struct ThreadState { char field_0[0x848]; tagMOD *module; };
-extern __declspec(thread) ThreadState tls_8;
 struct initil {
     char field_0[0x14];
     tagSYMBOL *symbol;
@@ -31,7 +30,7 @@ void InitFindGlobalReadySymsHelper(tagSYMBOL *s)
     if (s->kind != 1 || !s->initializer)
         return;
     tagMOD *module = s->module;
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     state->module = module;
     initil *init = s->initializer;

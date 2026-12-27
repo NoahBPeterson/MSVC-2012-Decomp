@@ -4,6 +4,7 @@
 #include "tuple.h"
 #include <intrin.h>
 #include <malloc.h>
+#include "context.h"
 
 struct tagBLOCK {
     char field_0[0x1c];
@@ -34,15 +35,6 @@ struct EhLink {
     char field_8[8];
     EhTry *tryInfo;
 };
-struct SourceState {
-    char field_0[0xdcb4];
-    int line;
-};
-struct ThreadBlock {
-    char field_0[8];
-    SourceState source;
-};
-__declspec(thread) ThreadBlock tls_0;
 
 void WvmEhRealignClauses(tagFUNC *);
 void WvmEhgSetUnknownEhState(tagFUNC *);
@@ -110,7 +102,7 @@ void WvmEhStatesToTryFaults(tagFUNC *f)
     Tuple *end = f->fg->last->end;
     Tuple *t = f->fg->first->first->next;
     if (t != end) {
-        SourceState *thread = &tls_0.source;
+        CContext *thread = &tlsContext;
         do {
             Tuple *next = t->next;
             thread->line = 0;

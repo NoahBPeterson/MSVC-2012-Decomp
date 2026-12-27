@@ -1,21 +1,13 @@
 // build: ltcg /Ob1 /Zc:wchar_t-
 #include "tuple.h"
 #include "managed.h"
+#include "context.h"
 
 int MscHasStructParam(int, TupleType, unsigned long);
 TupleType ParsePackLength(unsigned long, unsigned short, unsigned short);
 __declspec(noreturn) void assert(const unsigned short *, int);
 extern const TupleType g_103e7378, g_103e737c, g_103e7380, g_103e7384, g_103e7388;
 extern const TupleType g_103e738c, g_103e7390, g_103e7394, g_103e7398;
-
-// The compiler's per-thread state. In this file's own link it starts at +0xe0 of the thread's block.
-struct ThreadState {
-    char field_e0[0x850 - 0xe0];
-    WvmOptions *field_850;
-    char field_854[0xdca0 - 0x854];
-    unsigned field_dca0, field_dca4;
-};
-extern __declspec(thread) ThreadState tls_e0;
 
 // Same linked conversion as misc/formal_count.cpp: the trailing arguments are unused.
 TupleType p2type(unsigned kind, unsigned long size, unsigned short, unsigned short)
@@ -26,9 +18,9 @@ TupleType p2type(unsigned kind, unsigned long size, unsigned short, unsigned sho
     case 1: type.bits = 0x1000 | (size & 0xfff); break;
     case 2: type.bits = 0x2000 | (size & 0xfff); break;
     case 3: case 11: case 12:
-        type.bits = (tls_e0.field_dca0 & 0x1f000) | (size & 0xfff);
+        type.bits = (tlsContext.pointerType & 0x1f000) | (size & 0xfff);
         break;
-    case 4: type.bits = (tls_e0.field_dca4 & 0x1f000) | (size & 0xfff); break;
+    case 4: type.bits = (tlsContext.referenceType & 0x1f000) | (size & 0xfff); break;
     case 5: case 10: type.bits = 0x5000 | (size & 0xfff); break;
     case 6: type.bits = 0x6000 | (size < 0x1000 ? size : 0); break;
     case 7:
@@ -68,7 +60,7 @@ void WvmAllocParams(tagFUNC *func)
         if (!param)
             assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdmiscw.c", 0x86);
         param->slot = slot++;
-        if (tls_e0.field_850->flags & 0x1000)
+        if (((WvmOptions *)tlsContext.module)->flags & 0x1000)
             WvmAttachTypeSigSym(param);
     }
 }

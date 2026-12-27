@@ -1,4 +1,5 @@
 // Structures used by mod.obj: symbols, modules, and the two symbol tables.
+#include "context.h"
 #pragma once
 
 struct tagSYMBOL;
@@ -139,8 +140,6 @@ extern "C" tagSYMLIST *g_103e81ac;
 extern "C" tagSYMLIST *g_103e81b0;
 extern "C" tagSYMLIST *g_103e81a8;
 extern "C" tagMOD *g_103e81b4;
-
-extern __declspec(thread) tagMOD *tls_850;
 
 unsigned long __fastcall ModHashName(const char *name);
 tagSYMBOL *__fastcall ModFindL2Ssr(tagSYMBOL *sym, unsigned long hash, int flags);

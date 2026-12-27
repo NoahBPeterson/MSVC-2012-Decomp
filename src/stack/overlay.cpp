@@ -1,4 +1,5 @@
 #include "stacklocals.h"
+#include "context.h"
 
 struct tagSYMLIST {
     tagSYMLIST *next;
@@ -11,7 +12,6 @@ struct Overlay {
     Overlay *next;
 };
 
-extern __declspec(thread) Overlay *tls_11500;
 tagSYMLIST *StkGetOverlayedSyms(tagSYM *);
 
 // @ 0x1008fba0 forced 0,3,4,1,2,6,7,5
@@ -26,7 +26,7 @@ int StkIsOverlayedWithAddrTakenSyms(tagSYM *sym)
 // @ 0x10194fa0 forced 0,5,1,3,4,6,2
 void StkUpdateOverlayOffsets(int, int)
 {
-    for (Overlay *p = tls_11500; p; p = p->next) {
+    for (Overlay *p = tlsContext.tls_11500; p; p = p->next) {
         tagSYM *sym = p->members->sym;
         p->offset = sym->kind == 3 ? sym->offset : sym->location->offset;
     }

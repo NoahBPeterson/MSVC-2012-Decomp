@@ -1,4 +1,5 @@
 // Calling a function through its checking wrapper (bgi.obj).
+#include "context.h"
 struct tagSYMBOL;
 
 class Tuple {
@@ -15,9 +16,6 @@ struct tagFUNC {
     unsigned firstLine;                             // 0x48
 };
 
-extern __declspec(thread) unsigned tls_dcb0;        // the line in the source file
-extern __declspec(thread) unsigned tls_dcbc;        // the line in the function
-
 const char *_GetWrapperName(char *name, const char *prefix);
 tagSYMBOL *GetWrapper(const char *name);
 
@@ -25,8 +23,8 @@ tagSYMBOL *GetWrapper(const char *name);
 // @ 0x101c9780 exact
 void WrapFunctionCall(tagFUNC *func, Tuple *call, Tuple *callee, char *name)
 {
-    tls_dcbc = call->line;
+    ((unsigned &)tlsContext.line) = call->line;
     if (call->line)
-        tls_dcb0 = call->line + func->firstLine;
+        ((unsigned &)tlsContext.sourceLine) = call->line + func->firstLine;
     Tuple::ReplaceSrc(call, callee, Tuple::MakeCodeAddr(0x505, GetWrapper(_GetWrapperName(name, "_guard_"))));
 }

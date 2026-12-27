@@ -2,6 +2,7 @@
 // Insert assertions while walking the blocks of a function. A memory operand can
 // establish a non-null address only if no destination interferes with that address.
 #include <string.h>
+#include "context.h"
 
 class Tuple;
 struct tagBLOCK { char pad[0x1c]; Tuple *first; };
@@ -60,10 +61,6 @@ struct Instruction : Tuple {
     char field_38[8];
 };
 
-extern __declspec(thread) Tuple *tls_7ac;
-extern __declspec(thread) Tuple *tls_7fc;
-extern __declspec(thread) int tls_dcbc;
-extern __declspec(thread) int tls_dcb0;
 extern void *g_1002bad0;
 extern void *g_1002baa8;
 
@@ -126,14 +123,14 @@ typedef void InsertFunction(Tuple *where, Tuple *t);
 
 static __forceinline void InsertNonNull(tagFUNC *func, Tuple *t, Tuple *address, InsertFunction *insert)
 {
-    tls_dcbc = t->line;
+    tlsContext.line = t->line;
     if (t->line)
-        tls_dcb0 = func->baseLine + t->line;
+        tlsContext.sourceLine = func->baseLine + t->line;
 
     Tuple *zero = Tuple::MakeIntConst(address->type, 0);
     TupleType type = address->type;
     tagSYM *assertion = HshEnterAssertion(0x540, type, address, zero);
-    Tuple *leaf = TakeTuple<Tuple>(tls_7ac);
+    Tuple *leaf = TakeTuple<Tuple>(tlsContext.freeTuples[0x2c]);
     leaf->kind = 2;
     leaf->vtable = &g_1002bad0;
     leaf->opcode = MapOpcode(0x4fc);
@@ -141,7 +138,7 @@ static __forceinline void InsertNonNull(tagFUNC *func, Tuple *t, Tuple *address,
     leaf->sym = assertion;
     HshUpdateKillLists(assertion);
 
-    Instruction *op = TakeTuple<Instruction>(tls_7fc);
+    Instruction *op = TakeTuple<Instruction>(tlsContext.freeTuples[0x40]);
     op->kind = 0xc;
     op->vtable = &g_1002baa8;
     _ReadWriteBarrier();         // the original's scheduler leaves the flag behind the stores above
@@ -154,7 +151,7 @@ static __forceinline void InsertNonNull(tagFUNC *func, Tuple *t, Tuple *address,
     Tuple::AppendSrcInstrMemRefRegs(op);
     if (insert)
         insert(t, op);
-    op->line = (unsigned short)tls_dcbc;
+    op->line = (unsigned short)tlsContext.line;
     op->useKind = 2;
 }
 

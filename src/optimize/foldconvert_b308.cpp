@@ -1,6 +1,7 @@
 // build: ltcg
 // OptFoldConvert (optimize.obj), moved from optimize/opt.cpp. The whole-program link knows that EquivType writes
 // nothing, so the original shares its reads of the instruction over the calls.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 
@@ -54,27 +55,9 @@ __declspec(noinline) bool __fastcall TupleType::EquivType(const TupleType &a, co
     return a.bits == b.bits;
 }
 
-struct OptState {
-    char field_0[0x123ec];
-    int field_123ec;                                // the thread's 0x123f4
-};
-
-// The thread's block; defined here, so that the link of this file alone puts it at 0.
-struct ThreadBlock {
-    char field_0[8];
-    union {
-        OptState state;                             // an object of its own at 8
-        struct {
-            char field_8[0xf6ec - 8];
-            int changed;                            // 0xf6ec: set when a pass changed the tree
-        };
-    };
-};
-__declspec(thread) ThreadBlock tls_0;
-
-static __forceinline OptState *State()
+static __forceinline CContext *State()
 {
-    OptState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -117,7 +100,7 @@ Tuple *__fastcall OptFoldConvert(Tuple *instr, Tuple *parent)
         if (TupleType::EquivType(instr->type, src->type)) {
             Tuple *result = instr->src;
             OptLiftSrc(instr, parent);
-            tls_0.changed = 1;
+            tlsContext.changed = 1;
             return result;
         }
         TupleType type;
@@ -133,9 +116,9 @@ Tuple *__fastcall OptFoldConvert(Tuple *instr, Tuple *parent)
         if (!IntegerMask(Src(src)->type))
             break;
         if (TYPE_SIZE(src->type) <= TYPE_SIZE(Src(src)->type)
-            && TYPE_SIZE(Src(src)->type) <= (State()->field_123ec ? 4 : 8)) {
+            && TYPE_SIZE(Src(src)->type) <= (State()->managed ? 4 : 8)) {
             OptLiftSrc(src, instr);
-            tls_0.changed = 1;
+            tlsContext.changed = 1;
             break;
         }
         if (TYPE_SIZE(src->type) < TYPE_SIZE(Src(src)->type))
@@ -149,7 +132,7 @@ Tuple *__fastcall OptFoldConvert(Tuple *instr, Tuple *parent)
         dst->type = instr->type;
         src->type = instr->type;
         OptLiftSrc(instr, parent);
-        tls_0.changed = 1;
+        tlsContext.changed = 1;
         instr = src;
     }
     return instr;

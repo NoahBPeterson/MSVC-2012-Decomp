@@ -2,6 +2,7 @@
 // Transpose the dominator sets by walking every bit of each input.
 // The first call starts the iterator. Later steps are inlined.
 #include <intrin.h>
+#include "context.h"
 #pragma intrinsic(_BitScanForward)
 
 typedef unsigned __int64 BitWord;
@@ -31,11 +32,6 @@ struct tagFLOWGRAPH {
 };
 extern const BitWord BIT_clear_masks[];
 enum tagMEMPOOL { GraphPool = 2 };
-struct GraphState8 {
-    char field_8[0xdc50 - 8];
-    unsigned long count;
-};
-extern __declspec(thread) GraphState8 tls_8;
 #pragma pack(push, 4)
 struct tagFBVNEXTPOS {
     BitWord *word;
@@ -95,9 +91,9 @@ static __forceinline int NextDominator(tagFBVNEXTPOS *start, BitWord *&next, Bit
 void FgFindDominatedGraph(tagFLOWGRAPH *graph)
 {
     for (tagBLOCK *b = graph->first; b; b = b->next) {
-        GraphState8 *state = &tls_8;
+        CContext *state = &tlsContext;
         __assume(state != 0);
-        unsigned bits = state->count;
+        unsigned bits = ((unsigned long &)state->blockCount);
         tagBV *set = BvAllocPbv(GraphPool);
         set->bitCount = bits;
         set->words = (BitWord *)getmem(GraphPool, ((bits + 63) >> 6) * sizeof(BitWord));

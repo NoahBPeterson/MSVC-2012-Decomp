@@ -1,5 +1,6 @@
 // Rewrite references to a spilled global register, preserving volatile memory transfers.
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(line)
 
@@ -8,7 +9,6 @@ struct tagFUNC {
     char pad_0[0x48];
     unsigned lineBase;
 };
-extern __declspec(thread) unsigned tls_dcbc, tls_dcb0;
 enum tagMEMPOOL : int;
 
 class TupleType {
@@ -76,9 +76,9 @@ void NColSpillGlobregInInstr(tagFUNC *func, Tuple *instr, tagSYM *reg, Tuple *ho
             fix = 1;
         }
     }
-    tls_dcbc = instr->line;
+    ((unsigned &)tlsContext.line) = instr->line;
     if (instr->line)
-        tls_dcb0 = func->lineBase + instr->line;
+        ((unsigned &)tlsContext.sourceLine) = func->lineBase + instr->line;
     if (fix) {
         LoLegalize(instr);
         MscFixUpAlignmentAndSizeMismatch(instr);

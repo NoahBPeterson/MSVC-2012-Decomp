@@ -1,5 +1,6 @@
 // Byte-exact and block-layout matches in mdmisc.obj.
 #include "sym.h"
+#include "context.h"
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
@@ -23,9 +24,6 @@ struct tagFUNC {
     char pad_30[0xb4];
     unsigned long field_e4;
 };
-
-extern __declspec(thread) int tls_dcd8;
-extern __declspec(thread) int tls_123f4;
 
 void __fastcall coff_fixup(unsigned long, tagSYMBOL *, unsigned short);
 

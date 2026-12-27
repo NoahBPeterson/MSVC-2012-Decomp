@@ -1,5 +1,6 @@
 // build: ltcg
 // Splits blocks at code_seg pragmas that name a segment other than the function's own, drops the others, then rebuilds the flow graph.
+#include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -86,11 +87,6 @@ struct tagFUNC {
 };
 #include <string.h>
 #pragma intrinsic(strlen)
-struct ThreadState {
-    char pad_0[0x1073c];
-    int field_1073c;
-};
-__declspec(thread) ThreadState tls_0;
 Tuple *PogoOptBlockFindCodesegTuple(tagBLOCK *);
 char *PogoOptExtractSegName(tagSYMBOL *, int);
 tagSYMBOL *extract_base_text_segm(tagSYMBOL *);
@@ -153,7 +149,7 @@ void PogoOptHandleCodesegInFuncEntrance(tagFUNC *func)
     }
     if (split) {
         FgBuildFlowGraphMinimal(func, false);
-        if (tls_0.field_1073c != 2)
+        if (tlsContext.profileMode != 2)
             FgNumberBlocksHelper(func->graph, func->sym, 1);
     }
 }

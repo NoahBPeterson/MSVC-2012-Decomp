@@ -2,6 +2,7 @@
 // build: /GS /Zc:wchar_t-
 #include <excpt.h>
 #include <string.h>
+#include "context.h"
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
@@ -22,8 +23,6 @@ extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 extern AccessControlled<unsigned long, ValidateNoWorkerWrite> Seg_align;
 extern tagMOD MainMod;
 extern tagSYMTAB Symtab0;
-extern __declspec(thread) tagMOD * tls_850;      // the module being compiled
-extern __declspec(thread) void *tls_854;
 
 void PogoModuleDone(int);
 void obj_end();
@@ -51,9 +50,9 @@ void MainEnd()
         obj_end();
         LiModuleEnd();
         // every use reads the thread's variable again
-#define CURRENT (*(tagMOD *volatile *)&tls_850)
+#define CURRENT (*(tagMOD *volatile *)&tlsContext.module)
         for (CURRENT = ModListHead.value; CURRENT; CURRENT = CURRENT->next) {
-            tls_854 = CURRENT->field_4;
+            tlsContext.moduleName = CURRENT->field_4;
             tagMOD *mod = CURRENT;
             if (mod->flags & 4)
                 MSILFinish(mod);
@@ -81,16 +80,16 @@ void MainInit(int argc, unsigned short **argv)
         MscProcessSwitches();
         _controlfp_s(0, 0x8001f, 0x8001f);
         if (CilToObjPass.value) {
-            tls_850 = &MainMod;
+            tlsContext.module = &MainMod;
             ModListHead.value = &MainMod;
             LtcgCilToObj(argc, argv);
-            tls_850 = 0;
+            tlsContext.module = 0;
             ModListHead.value = 0;
         } else {
             if (!Ltcg.value) {
-                tls_850 = &MainMod;
+                tlsContext.module = &MainMod;
                 ModListHead.value = &MainMod;
-                tls_850->flags |= 2;
+                tlsContext.module->flags |= 2;
             }
             memset(&Symtab0, 0, sizeof(Symtab0));
             MscFltInit();

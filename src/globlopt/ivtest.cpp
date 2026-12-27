@@ -1,5 +1,6 @@
 // Testing whether a tuple defines an induction variable.
 #include "tuple.h"
+#include "context.h"
 
 extern const unsigned __int64 BIT_masks[];
 
@@ -20,11 +21,6 @@ struct IVNode {
 struct tagBV {
     IVNode *head;
 };
-struct SchedState {
-    char pad[0xdd84];
-    tagBV *inductionVariables;      // +0xdd84
-};
-extern __declspec(thread) char tls_8[];
 
 static __forceinline IVNode *FindNode(tagBV *bv, unsigned bit)
 {
@@ -53,9 +49,9 @@ unsigned char __fastcall LoptIsInductionVariable(Tuple *t)
 {
     if (IsSymKind(t->kind)) {
         unsigned bit = ((IVSym *)t->sym)->bit;
-        SchedState *state = (SchedState *)tls_8;
+        CContext *state = &tlsContext;
         __assume(state != 0);
-        IVNode *node = FindNode(state->inductionVariables, bit);
+        IVNode *node = FindNode(state->tls_dd8c, bit);
         if (node && (BIT_masks[bit & 0x3f] & node->bits))
             return 1;
     }

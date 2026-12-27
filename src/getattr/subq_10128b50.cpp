@@ -1,5 +1,6 @@
 // build: ltcg /O2 /GS /Zc:wchar_t-
 // getattrib (getattr.obj): reads what the IL stream holds behind an opcode into a node: type, symbol, number, ...
+#include "context.h"
 
 extern "C" __declspec(dllimport) char *__cdecl strstr(const char *, const char *);
 
@@ -101,22 +102,6 @@ public:
 extern AccessControlled<Builder *, ValidateNoWorkerWrite> builder;
 }
 
-struct ThreadState {
-    char field_0[0x850];
-    tagMOD *module;                 // 0x850
-    char field_854[0xdca0 - 0x854];
-    TypeBits pointerType;           // 0xdca0
-    TypeBits referenceType;         // 0xdca4
-    char field_dca8[0xdd30 - 0xdca8];
-    int quiet;                      // 0xdd30: no warnings about constants
-    char field_dd34[0x12404 - 0xdd34];
-    int field_12404;                // which kinds of managed types were seen
-    int field_12408;
-    int field_1240c;
-    int field_12410;
-    int field_12414;
-};
-__declspec(thread) ThreadState tls_0;
 extern TupleType g_103e7374;                                      // a float of four bytes
 extern const TupleType g_103e7378, g_103e737c, g_103e7380, g_103e7384, g_103e7388;
 extern const TupleType g_103e738c, g_103e7390, g_103e7394, g_103e7398;
@@ -244,7 +229,7 @@ static __forceinline void SkipTypeIndex(tagILMAP *map)
 }
 static __forceinline tagSYMBOL *LookUp(tagSYMTAB *table, unsigned long key)
 {
-    return symtablook(tls_0.module, table, key);
+    return symtablook(tlsContext.module, table, key);
 }
 
 // A number of one, two or three bytes; the first byte says how many. The cast in the second case changes no value: without
@@ -333,10 +318,10 @@ template<int Site> struct TypeReader {
         case 3:
         case 11:
         case 12:
-            type = Forms<Site>::Pointer::Make(BaseOf(&tls_0.pointerType), (unsigned short)size);
+            type = Forms<Site>::Pointer::Make(BaseOf(&((TypeBits &)tlsContext.pointerType)), (unsigned short)size);
             break;
         case 4:
-            type = Called::Make(tls_0.referenceType.base, (unsigned short)size);
+            type = Called::Make(((TypeBits &)tlsContext.referenceType).base, (unsigned short)size);
             break;
         case 5:
         case 10:
@@ -381,15 +366,15 @@ template<int Site> struct TypeReader {
             node->flags |= 0x4000;
         if (kind == 12) {
             node->flags |= 0x1000;
-            if (tls_0.module->flags398 & 2)
-                tls_0.field_12404 = 1;
+            if (tlsContext.module->flags398 & 2)
+                tlsContext.tls_12404 = 1;
             else
                 kind = 3;
         }
         unsigned long size = record >> 4 & 0x1f;
         if (kind == 6 && !size)
             size = loread(map);
-        if (tls_0.module->hasTypeIndex) {
+        if (tlsContext.module->hasTypeIndex) {
             switch (node->op) {
             case 0x0f: case 0x10: case 0x11: case 0x12: case 0x13: case 0x14: case 0x15: case 0x16: case 0x17:
             case 0x18: case 0x19: case 0x27: case 0x2c: case 0x30: case 0x31: case 0x32: case 0x33: case 0x34:
@@ -409,11 +394,11 @@ template<int Site> struct TypeReader {
         node->align = (unsigned char)align;
         if (record & 0x10000) {
             node->flags |= 0x2000;
-            tls_0.field_1240c = 1;
+            tlsContext.hasExplicitAlignment = 1;
         }
-        if (tls_0.module->flags398 & 2) {
+        if (tlsContext.module->flags398 & 2) {
             if ((kind == 3 || kind == 4) && size != 8)
-                tls_0.field_12414 = 1;
+                tlsContext.tls_12414 = 1;
         }
         if (node->type.BaseType() == 6 || node->type.BaseType() == 7)
             node->structSize = size;
@@ -425,7 +410,7 @@ template<int Site> struct TypeReader {
         node->type = Called::Make(TyFloat, value.precision);
         if (TupleType::EquivType(node->type, g_103e7374)) {
             float narrow;
-            if (_FMrt_r4(&value, &narrow) && !tls_0.quiet)
+            if (_FMrt_r4(&value, &narrow) && !tlsContext.compilingInlinee)
                 warning(2, 0x2f4);
             value.value = narrow;
             value.precision = 4;
@@ -482,7 +467,7 @@ tagNODE *__fastcall getattrib(tagILMAP *map, p1opcodes_e op, tagFUNC *func, tagN
                 node->type = Called::Make(TyFloat, value.precision);
                 if (TupleType::EquivType(node->type, g_103e7374)) {
                     float narrow;
-                    if (_FMrt_r4(&value, &narrow) && !tls_0.quiet)
+                    if (_FMrt_r4(&value, &narrow) && !tlsContext.compilingInlinee)
                         warning(2, 0x2f4);
                     value.value = narrow;
                     value.precision = 4;
@@ -516,7 +501,7 @@ tagNODE *__fastcall getattrib(tagILMAP *map, p1opcodes_e op, tagFUNC *func, tagN
         break;
     case 0x1c:
         do_type(func, map, node);
-        if (!tls_0.module->hasTypeIndex)
+        if (!tlsContext.module->hasTypeIndex)
             break;
     case 0xd:
         node->number = ReadLong(map);
@@ -586,8 +571,8 @@ tagNODE *__fastcall getattrib(tagILMAP *map, p1opcodes_e op, tagFUNC *func, tagN
         tagSYMBOL *symbol = symtablook(func->symtab, key);
         if (!symbol) {
             TypeSystem::Builder *builder = TypeSystem::builder.value;
-            if (builder->ShouldBuildTypes(tls_0.module))
-                symbol = builder->LookUpSymbolInSSRMap(key, tls_0.module);
+            if (builder->ShouldBuildTypes(tlsContext.module))
+                symbol = builder->LookUpSymbolInSSRMap(key, tlsContext.module);
         }
         node->symbol = symbol;
         break;

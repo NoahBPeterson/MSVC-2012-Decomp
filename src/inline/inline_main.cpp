@@ -1,6 +1,7 @@
 // The main driver of the function inliner: remove the first placeholder pragma when inlining is off, else compute
 // the function's inline budget, run DoInline, update floating-point and PGO state, and clear symbol marks.
 #include "tuple.h"
+#include "context.h"
 
 class ValidateNoWorkerWrite {};
 template<class T, class V> class AccessControlled {
@@ -79,40 +80,12 @@ struct SymBlock {
     Symbol symbols[1];                              // 0xc
 };
 
-struct TlsSymRoot {
+struct tagBESYMTAB {
     char pad_0[0x10];
     SymBlock *blocks;                               // 0x10
 };
 
 struct tagINL_WARNING;
-
-struct ThreadState {
-    char pad_0[0xdcb8];
-    int field_dcb8;                                 // 0xdcb8
-    unsigned line;                                  // 0xdcbc
-    char pad_dcc0[0xdcf4 - 0xdcc0];
-    int optimizing;                                 // 0xdcf4
-    char pad_dcf8[0xdd30 - 0xdcf8];
-    int inlining;                                   // 0xdd30
-    char pad_dd34[0xeadc - 0xdd34];
-    int inlineSize;                                 // 0xeadc
-    int field_eae0;                                 // 0xeae0
-    char pad_eae4[0xeba0 - 0xeae4];
-    int field_eba0;                                 // 0xeba0
-    int field_eba4;
-    tagINL_WARNING *warningHead;                    // 0xeba8
-    tagINL_WARNING **warningTail;                   // 0xebac
-    tagINL_WARNING *warningFree;                    // 0xebb0
-    int pogoEdited;                                 // 0xebb4
-    int field_ebb8;                                 // 0xebb8
-    char pad_ebbc[0x1073c - 0xebbc];
-    int pogoPhase;                                  // 0x1073c
-    char pad_10740[0x108c0 - 0x10740];
-    int field_108c0;                                // 0x108c0
-    char pad_108c4[0x11534 - 0x108c4];
-    TlsSymRoot *symTable;                           // 0x11534
-};
-extern __declspec(thread) ThreadState tls_0;
 
 int InDPStubProcessing();
 long DoInline(tagFUNC *, int, long, int, unsigned __int64);
@@ -138,32 +111,32 @@ void Inline(tagFUNC *func)
             }
             t = next;
         }
-        tls_0.field_108c0 = 0;
+        tlsContext.tls_108c0 = 0;
         return;
     }
 
-    tls_0.field_ebb8 = 0;
+    tlsContext.tls_ebb8 = 0;
     freemem(MP_8);
 
-    for (SymBlock *b = tls_0.symTable->blocks; b; b = b->next) {
+    for (SymBlock *b = tlsContext.symtab->blocks; b; b = b->next) {
         for (Symbol *s = b->symbols; (char *)s < b->end; s = (Symbol *)((char *)s + sizeof(Symbol))) {
             if (s->kind != 0x10)
                 s->field_44 = 0;
         }
     }
 
-    tls_0.inlineSize = func->sym->inlineSize;
-    tls_0.field_eae0 = -1;
-    long budget = (2 * tls_0.inlineSize > 1000) ? (2 * tls_0.inlineSize) : 1000;
+    tlsContext.inlineSize = func->sym->inlineSize;
+    tlsContext.instrCount = -1;
+    long budget = (2 * tlsContext.inlineSize > 1000) ? (2 * tlsContext.inlineSize) : 1000;
     if (budget >= 35000)
         budget = 35000;
 
-    tls_0.inlining = 1;
-    tls_0.field_eba0 = 0;
-    tls_0.pogoEdited = 0;
-    tls_0.warningFree = 0;
-    tls_0.warningHead = 0;
-    tls_0.warningTail = &tls_0.warningHead;
+    tlsContext.compilingInlinee = 1;
+    tlsContext.baseDepth = 0;
+    tlsContext.pogoEdited = 0;
+    tlsContext.warningFree = 0;
+    tlsContext.warningHead = 0;
+    tlsContext.warningTail = &tlsContext.warningHead;
 
     if (InlineLog.value)
         printf("\nInlinee for function %s \n", func->sym->name);
@@ -174,25 +147,25 @@ void Inline(tagFUNC *func)
     __assume(node != 0);                        // keeps the node's address apart from the member's offset
     node->bui.set_hasNoFloat(func->hasNoFloat);
 
-    if (tls_0.pogoEdited) {
+    if (tlsContext.pogoEdited) {
         PogoRemoveProbes(func);
         if (FPogoDiagnose.value)
             printf("Former C4951: '%s' has been edited since profile data was collected, function profile data not used.\n",
                    func->sym->name);
         PogoPrint(0x7f, "ERR:\t%s has been edited; Pogo disabled\n", und_name_aux(func->sym, 0, 1));
-        tls_0.pogoEdited = 0;
+        tlsContext.pogoEdited = 0;
     }
 
-    if (tls_0.pogoPhase == 2 && (FPogoNtoskrnl.value || FPogoKmode.value))
+    if (tlsContext.profileMode == 2 && (FPogoNtoskrnl.value || FPogoKmode.value))
         func->field_70 = 0;
 
     InlEmitAllWarnings();
-    tls_0.inlining = 0;
+    tlsContext.compilingInlinee = 0;
     freemem(MP_8);
-    tls_0.field_dcb8 = func->field_48;
+    tlsContext.tls_dcb8 = func->field_48;
 
-    if (inlined > 0 || tls_0.optimizing) {
-        for (SymBlock *b = tls_0.symTable->blocks; b; b = b->next) {
+    if (inlined > 0 || tlsContext.optimizing) {
+        for (SymBlock *b = tlsContext.symtab->blocks; b; b = b->next) {
             for (Symbol *s = b->symbols; (char *)s < b->end; s = (Symbol *)((char *)s + sizeof(Symbol))) {
                 if (s->kind != 0x10)
                     s->flags_9 &= ~2;
@@ -200,6 +173,6 @@ void Inline(tagFUNC *func)
         }
     }
 
-    tls_0.line = 0;
-    tls_0.field_108c0 = 0;
+    tlsContext.line = 0;
+    tlsContext.tls_108c0 = 0;
 }

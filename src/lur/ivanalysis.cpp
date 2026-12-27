@@ -1,5 +1,6 @@
 // Induction-variable recognition, lookup and binary-tuple generation.
 #include "lur.h"
+#include "context.h"
 
 enum SR_Action { SR_None = 0 };
 
@@ -90,14 +91,6 @@ struct IvEntry {
     IvEntry *next;
 };
 
-struct IvState {
-    char pad_0[0xf0dc];
-    IvEntry *bucket[64];
-    char pad_f1dc[0x100];
-    tagBV *uses;
-};
-extern __declspec(thread) IvState tls_0;
-
 struct DominanceInfo {
     char pad_0[0x74];
     tagBLOCK *parent;
@@ -111,13 +104,13 @@ void LurSduMoveTreeBefore(Tuple *, Tuple *, tagBLOCK *);
 Tuple *LurFindInIvHash(Tuple *t, tagBLOCK *block, int widen, SR_Action action)
 {
     unsigned key = (unsigned)t->field_14 >> 2;
-    for (IvEntry *entry = tls_0.bucket[key & 63]; entry; entry = entry->next) {
+    for (IvEntry *entry = ((IvEntry **)tlsContext.tls_f0dc)[key & 63]; entry; entry = entry->next) {
         if (key == entry->key && action == entry->action) {
             Tuple *found = entry->value;
             if (widen && found->prev) {
                 Tuple *def = found->prev;
                 tagBLOCK *at = (tagBLOCK *)def->field_2c;
-                if (SbvTestBit(tls_0.uses, (unsigned)def->dst->field_14 >> 2) &&
+                if (SbvTestBit(tlsContext.tls_f2dc, (unsigned)def->dst->field_14 >> 2) &&
                     !FbvTestBit((tagBV *)block->domBits, at->number)) {
                     // Volatile: the original loads the block from its stack slot again before the walk.
                     tagBLOCK *home = *(tagBLOCK *volatile *)&block;

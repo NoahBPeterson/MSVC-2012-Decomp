@@ -2,6 +2,7 @@
 // Reordering blocks and restoring scope exits share the same graph links.
 // A following graph routine separates the cold inversion path at link time.
 #include "tuple.h"
+#include "context.h"
 
 struct tagARC;
 struct tagLOOP;
@@ -136,11 +137,6 @@ struct ScopeExit {
     char field_8[0x10];
     Tuple *label;
 };
-struct ScopeState {
-    char field_0[0xdd48];
-    long top;
-};
-__declspec(thread) ScopeState tls_0;
 struct tagGRAPH;
 struct tagGRAPHNODE;
 struct tagGRAPHEDGE;
@@ -220,7 +216,7 @@ static __forceinline tagBLOCK *LabelBlock(Tuple *label)
 // The scope outside every scope of the function.
 static __forceinline long TopScope()
 {
-    long *top = &tls_0.top;
+    long *top = &((long &)tlsContext.level);
     __assume(top != 0);
     return *top;
 }

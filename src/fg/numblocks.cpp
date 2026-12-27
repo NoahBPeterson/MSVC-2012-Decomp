@@ -1,8 +1,7 @@
 // Numbering the blocks of a depth-first-ordered flow graph.
 #include "fleet/flowblocks_t192.h"
+#include "context.h"
 
-extern int tls_index;
-extern __declspec(thread) int tls_dc50;
 unsigned short *__fastcall SSGetUnameW(tagSYMBOL *);
 __declspec(noreturn) void __cdecl fatal(int, ...);
 
@@ -18,5 +17,5 @@ void __fastcall FgNumberBlocksDFO(tagFUNC *func)
         b->number = count++;
     if (count >= 0x7fffffff)
         fatal(0x35, SSGetUnameW(func->symbol));
-    tls_dc50 = count;
+    ((int &)tlsContext.blockCount) = count;
 }

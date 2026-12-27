@@ -1,5 +1,6 @@
 // Optimisation passes over the instruction list.
 // The few declarations this file needs, at the offsets read off the code.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 enum TyBaseType { TYBT_UNKNOWN = 0 };
@@ -162,17 +163,9 @@ Tuple *__fastcall OptTreeToTuples(Tuple *t)
     return instr;
 }
 
-struct OptThreadState {
-    char field_0[0xf6f5];
-    unsigned char isDouble;                         // the thread's 0xf6fd: the tree computes an x87 value
-    char field_f6f6[0x123ec - 0xf6f6];
-    int field_123ec;                                // the thread's 0x123f4
-};
-extern __declspec(thread) OptThreadState tls_8;
-extern __declspec(thread) int tls_f6ec;             // set when a pass changed the tree
-static __forceinline OptThreadState *State()
+static __forceinline CContext *State()
 {
-    OptThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -319,14 +312,6 @@ struct tagSYM {
     int field_18;
 };
 
-struct OptState {
-    char field_0[0xf6ec];
-    int changed;                                    // set when a pass changed the tree
-    char field_f6f0[0x123f4 - 0xf6f0];
-    int field_123f4;
-};
-extern __declspec(thread) OptState tls_0;
-
 #define IS_INTEGER(t) ((1 << (t).base) & 0x1e)
 
 // The destination of a retyped instruction gets a symbol of the new type.
@@ -342,7 +327,7 @@ static __forceinline void RetypeDst(Tuple *instr, TupleType type)
 }
 
 // An operation on operands shortened from a wider integer type is done in the wider type, and the result shortened.
-// @ 0x101ddda0 forced counts entry=0 fill; speed off; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; reg base ecx; reg convert#2 eax; slot _dst$1$3260 -4; slot _wanted -8; slot tv715 -12; slot _target -8; frame align pad; slot _lifted -28; slot _next -24; order 17 10 < 13
+// @ 0x101ddda0 forced counts entry=0 fill; speed off; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; reg base ecx; reg convert#2 eax; slot _dst$1$4343 -4; slot _wanted -8; slot tv715 -12; slot _target -8; frame align pad; slot _lifted -28; slot _next -24; order 17 10 < 13
 Tuple *__fastcall OptPopShortenConvert(Tuple *instr, Tuple *parent)
 {
     switch (instr->opcode) {
@@ -364,7 +349,7 @@ Tuple *__fastcall OptPopShortenConvert(Tuple *instr, Tuple *parent)
         TyBaseType base = (TyBaseType)narrow.base;
         if (!IS_INTEGER(narrow))
             break;
-        if ((int)(narrow.bits & 0xfff) >= (tls_0.field_123f4 ? 4 : 8))
+        if ((int)(narrow.bits & 0xfff) >= (tlsContext.managed ? 4 : 8))
             break;
         for (Tuple *op = convert->next; op; op = op->next) {
             if (op->opcode != OP_CONVERT)
@@ -393,7 +378,7 @@ Tuple *__fastcall OptPopShortenConvert(Tuple *instr, Tuple *parent)
         }
         RetypeDst(instr, type);
         instr = OptInsertConvert(instr, parent, narrow);
-        tls_0.changed = 1;
+        tlsContext.changed = 1;
         break;
     }
     case 0x516:
@@ -410,7 +395,7 @@ Tuple *__fastcall OptPopShortenConvert(Tuple *instr, Tuple *parent)
         TyBaseType base = (TyBaseType)narrow.base;
         if (!IS_INTEGER(narrow))
             break;
-        if ((int)(narrow.bits & 0xfff) >= (tls_0.field_123f4 ? 4 : 8))
+        if ((int)(narrow.bits & 0xfff) >= (tlsContext.managed ? 4 : 8))
             break;
         TupleType type;
         {
@@ -423,7 +408,7 @@ Tuple *__fastcall OptPopShortenConvert(Tuple *instr, Tuple *parent)
         if (!TupleType::EquivType(wanted, instr->src->type))
             OptInsertConvert(instr->src, instr, type);
         instr = OptInsertConvert(instr, parent, narrow);
-        tls_0.changed = 1;
+        tlsContext.changed = 1;
         break;
     }
     }

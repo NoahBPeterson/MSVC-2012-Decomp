@@ -3,6 +3,7 @@
 #include "tuple.h"
 #include "accessors.h"
 #include "wvm_opcodes.h"
+#include "context.h"
 CHECKED_READ(offset)
 CHECKED_READ(field_28)
 
@@ -147,9 +148,6 @@ void __fastcall WvmOptimizeOpcodes(tagFUNC *func)
 }
 
 // ---- ptinl.obj ----
-
-extern __declspec(thread) int tls_1073c;
-extern __declspec(thread) int tls_dd30;
 
 char *__fastcall getmem(unsigned pool, unsigned size);
 unsigned char __fastcall FbvTestBit(tagBV *bv, unsigned long bit);

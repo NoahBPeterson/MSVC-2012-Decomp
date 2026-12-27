@@ -1,4 +1,5 @@
 #include "pogopdb.h"
+#include "context.h"
 
 struct tagPGDBRANCHRECORD;
 extern "C" __declspec(dllimport) tagPGDBRANCHRECORD * __stdcall PogoDbReadBranchDataEx(tagPGDBRANCHRECORD *rec, PogoDbState *db);
@@ -6,13 +7,13 @@ extern "C" __declspec(dllimport) tagPGDBRANCHRECORD * __stdcall PogoDbReadBranch
 // @ 0x10217340 exact
 int __fastcall PogoQueryMDSProbes()
 {
-    return tls_10814->flags & 1;
+    return ((PogoDbState *)tlsContext.tls_10814)->flags & 1;
 }
 
 // @ 0x10217360 exact
 tagPGDBRANCHRECORD * __fastcall PogoReadBranchData(tagPGDBRANCHRECORD *rec)
 {
-    return PogoDbReadBranchDataEx(rec, tls_10814);
+    return PogoDbReadBranchDataEx(rec, ((PogoDbState *&)tlsContext.tls_10814));
 }
 
 // @ 0x10217420 exact
@@ -29,5 +30,5 @@ void __fastcall PogoSetPogoInstMemoryReservationMode(int on)
 // @ 0x10217290 exact
 int __fastcall PogoQueryInlineDataSet()
 {
-    return (tls_1081c->flags >> 30) & 1;
+    return (tlsContext.dataSet->flags >> 30) & 1;
 }

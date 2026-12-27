@@ -1,6 +1,7 @@
 // build: ltcg
 // Merge two ordered lists of inclusive ranges. A caller retaining the input
 // list requests copies of the nodes that have to be inserted.
+#include "context.h"
 struct tagNCOLTUPRGN {
     tagNCOLTUPRGN *next, *prev;
     unsigned start, end;
@@ -15,12 +16,6 @@ struct tagBLOCK {
     char pad_0[0xc];
     BlockNest *nests;
 };
-struct AllocatorTls {
-    char pad_0[0xf64c];
-    tagBLOCK **blocks;
-    unsigned *blockOf;
-};
-__declspec(thread) AllocatorTls tls_0;
 
 char *getmem(unsigned, unsigned);
 
@@ -56,10 +51,10 @@ void NColMergeTupleRegions(tagNCOLTUPRGN **head, tagNCOLTUPRGN *src, int copy)
             unsigned low = cur->start;
             limit = cur->end;
             if (low > end) {
-                unsigned a = tls_0.blockOf[end];
-                unsigned b = tls_0.blockOf[low];
+                unsigned a = tlsContext.blockOf[end];
+                unsigned b = tlsContext.blockOf[low];
                 if (end + 1 == low &&
-                    (a == b || NColBlIsSucc(tls_0.blocks[b], tls_0.blocks[a]))) {
+                    (a == b || NColBlIsSucc(tlsContext.blocks[b], tlsContext.blocks[a]))) {
                     (*head)->start = start;
                 } else {
                     if (copy) {
@@ -106,9 +101,9 @@ void NColMergeTupleRegions(tagNCOLTUPRGN **head, tagNCOLTUPRGN *src, int copy)
                 if (tail->start > limit + 1)
                     break;
                 if (tail->start == limit + 1) {
-                    unsigned b = tls_0.blockOf[limit + 1];
-                    unsigned a = tls_0.blockOf[limit];
-                    if (b != a && !NColBlIsSucc(tls_0.blocks[b], tls_0.blocks[a]))
+                    unsigned b = tlsContext.blockOf[limit + 1];
+                    unsigned a = tlsContext.blockOf[limit];
+                    if (b != a && !NColBlIsSucc(tlsContext.blocks[b], tlsContext.blocks[a]))
                         break;
                 }
                 (*head)->next = tail->next;

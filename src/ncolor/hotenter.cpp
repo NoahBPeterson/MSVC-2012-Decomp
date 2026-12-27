@@ -1,6 +1,7 @@
 // Entering a hot zone: allocate a zone node, link it under its parent (or the TLS list root), and stamp it
 // with the block and the count that describe the zone.
 #include "fleet/ncolor_internal_s003.h"
+#include "context.h"
 
 struct tagHOTZONE {
     tagHOTZONE *parent;                         // 0
@@ -13,7 +14,6 @@ struct tagHOTZONE {
     int field_20;
 };
 
-extern __declspec(thread) tagHOTZONE *tls_f6ac;
 char *getmem(unsigned pool, unsigned size);
 
 // @ 0x101a4120 forced 0,2,3,1
@@ -30,8 +30,8 @@ tagHOTZONE *__fastcall NColEnterHotZone(tagHOTZONE *parent, tagBLOCK *block, lon
         zone->prev = parent->next;
         parent->next = zone;
     } else {
-        zone->prev = tls_f6ac;
-        tls_f6ac = zone;
+        zone->prev = tlsContext.zones;
+        tlsContext.zones = zone;
     }
     return zone;
 }

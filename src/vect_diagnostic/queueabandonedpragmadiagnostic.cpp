@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // Vectorizer diagnostic messages: headers and message queues.
+#include "context.h"
 
 class Tuple {
 public:
@@ -24,10 +25,7 @@ struct tagLOOP {
     unsigned char flags_4c;
 };
 
-
 unsigned short *__fastcall __NMSG_TEXT(unsigned);
-
-extern __declspec(thread) unsigned long tls_123f4;
 
 extern "C" int __cdecl __vsnwprintf_s(unsigned short *, unsigned, unsigned, const unsigned short *, ...);
 template <class T> void __fastcall std_insert(void *, T **);
@@ -47,7 +45,7 @@ private:
 // @ 0x101eb810 forced frame align pad
 void VectorizerDiagnosticManager::QueueAbandonedPragmaDiagnostic(Tuple *t)
 {
-    if (tls_123f4)
+    if (((unsigned long &)tlsContext.managed))
         return;
     if (t->opcode == 0x5b0 && field_10 > 0) {
         enqueueDiagnosticHeader(t, 0x139d);

@@ -1,4 +1,5 @@
 // Number definition operands and remember their numbers in the symbol's sparse vector. The optional second vector collects flagged definitions.
+#include "context.h"
 #pragma pack(push, 4)
 struct tagSBV {
     unsigned base;
@@ -34,14 +35,9 @@ public:
     char pad_28[0xc];
     Tuple *dst;
 };
-struct GSTATE {
-    char field_0[0xec84];
-    tagBV *field_ec84;
-};
-extern __declspec(thread) GSTATE tls_8;
-static __forceinline GSTATE *State()
+static __forceinline CContext *State()
 {
-    GSTATE *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -82,7 +78,7 @@ unsigned __fastcall EnumerateDefinitions(Tuple *t, unsigned next)
                 d->defNumber = next;
                 AddDefinition(info->defs, next);
                 if (d->sym->flags_b & 0x20)
-                    AddDefinition(State()->field_ec84, next);
+                    AddDefinition(State()->tls_ec8c, next);
                 ++next;
             } else {
                 d->defNumber = 0;

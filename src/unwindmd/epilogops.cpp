@@ -1,5 +1,6 @@
 // The unwind operations for the epilogues of a wrapped region, from their distances to its end.
 #include "unwind.h"
+#include "context.h"
 
 struct EpilogRegion;
 struct UnwindRange {
@@ -24,8 +25,6 @@ int UWIsInitialPopRCXTuple(Tuple *start, Tuple *t);
 Tuple *UWGetNextEpilogStart(Tuple *t, Tuple *end);
 tagUWLIST *UWMakeEpilogUnwindOp(tagUWLIST *list, unsigned char low, unsigned char high);
 
-extern __declspec(thread) tagFUNCLOC *tls_119f0;
-
 enum { KIND_BRANCH = 0xf, KIND_RETURN = 0x11, OP_80 = 0x80, OP_POP = 0x1d4, MAX_EPILOG_OFFSET = 0xfff };
 
 static __forceinline int IsExit(Tuple *t)
@@ -44,7 +43,7 @@ static __forceinline unsigned char LengthOf(Tuple *t)
 static __forceinline tagFUNCLOC *LocationOf(Tuple *t)
 {
     int index = t->field_2c;
-    tagFUNCLOC **locations = &tls_119f0;
+    tagFUNCLOC **locations = &tlsContext.tls_119f0;
     __assume(locations != 0);
     tagFUNCLOC *location = &(*locations)[index];
     __assume(location != 0);
@@ -104,7 +103,7 @@ tagUWLIST *UWBuildEpilogUnwindOpList(tagFUNC *, tagWRAPRGN *wrap, unsigned &near
         Tuple *exit = t;
         while (!IsExit(exit))
             exit = exit->next;
-        unsigned size = tls_119f0[exit->field_2c].field_4 - end + distance;
+        unsigned size = tlsContext.tls_119f0[exit->field_2c].field_4 - end + distance;
         nearest = size < nearest ? size : nearest;
         if (distance > MAX_EPILOG_OFFSET || count++ > 10) {
             fits = 0;

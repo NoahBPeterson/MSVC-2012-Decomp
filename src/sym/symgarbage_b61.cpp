@@ -1,4 +1,5 @@
 // Collecting the back-end symbols a function no longer uses.
+#include "context.h"
 
 struct tagSYMBOL;
 struct tagBV;
@@ -49,13 +50,6 @@ struct tagFUNC {
     unsigned long flags;         // 0xe4
 };
 
-struct ThreadState {
-    char field_0[0x123ec];
-    int field_123ec;             // 0x123f4 of the thread's block
-};
-extern __declspec(thread) ThreadState tls_8;
-extern __declspec(thread) tagBESYMTAB *tls_11534;
-
 void SymWalkFunction(tagFUNC *, void (__fastcall *)(tagSYMWALKDATA *), int);
 void SymMarkVisited(tagSYMWALKDATA *);
 void SSSetBESym(tagSYMBOL *, tagSYM *);
@@ -63,9 +57,9 @@ void SbvClrBit(tagBV *, unsigned long);
 
 static __forceinline int ManagedMode()
 {
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->field_123ec;
+    return state->managed;
 }
 
 // Marks the symbols the function reaches, then puts the variables that were not reached on the free lists.
@@ -76,7 +70,7 @@ int SymGarbageCollection(tagFUNC *func)
     if ((func->flags & 0x80000) && !ManagedMode())
         return 0;
     SymWalkFunction(func, SymMarkVisited, 0);
-    for (tagSYMCHUNK *chunk = tls_11534->chunks; chunk; chunk = chunk->next) {
+    for (tagSYMCHUNK *chunk = tlsContext.symtab->chunks; chunk; chunk = chunk->next) {
         for (tagSYM *sym = chunk->first; sym < chunk->end; ++sym) {
             if (sym->kind == 0x10 || sym->kind != 3 || sym->base != sym)
                 continue;
@@ -101,27 +95,27 @@ int SymGarbageCollection(tagFUNC *func)
                 dead->kind = 0x10;
                 switch (kind) {
                 case 3:
-                    dead->nextFree = tls_11534->freeTemps;
-                    tls_11534->freeTemps = dead;
+                    dead->nextFree = tlsContext.symtab->freeTemps;
+                    tlsContext.symtab->freeTemps = dead;
                     break;
                 case 4:
                 case 5:
-                    SbvClrBit(tls_11534->frameKeys, key);
-                    dead->nextFree = tls_11534->freeFrame;
-                    tls_11534->freeFrame = dead;
+                    SbvClrBit(tlsContext.symtab->frameKeys, key);
+                    dead->nextFree = tlsContext.symtab->freeFrame;
+                    tlsContext.symtab->freeFrame = dead;
                     break;
                 case 7:
                 case 8:
-                    SbvClrBit(tls_11534->globalKeys, key);
-                    SbvClrBit(tls_11534->field_48, key);
-                    dead->nextFree = tls_11534->freeGlobals;
-                    tls_11534->freeGlobals = dead;
+                    SbvClrBit(tlsContext.symtab->globalKeys, key);
+                    SbvClrBit(tlsContext.symtab->field_48, key);
+                    dead->nextFree = tlsContext.symtab->freeGlobals;
+                    tlsContext.symtab->freeGlobals = dead;
                     break;
                 case 9:
                 case 10:
                 case 11:
-                    dead->nextFree = tls_11534->freeOther;
-                    tls_11534->freeOther = dead;
+                    dead->nextFree = tlsContext.symtab->freeOther;
+                    tlsContext.symtab->freeOther = dead;
                     break;
                 default:
                     __assume(0);

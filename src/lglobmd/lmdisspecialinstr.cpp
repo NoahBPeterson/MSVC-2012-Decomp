@@ -1,4 +1,5 @@
 // Whether an instruction uses a register or memory in a way that keeps it where it is.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 class TupleType {
@@ -61,19 +62,10 @@ struct tagSYM {
     Tuple *last;
 };
 struct tagSYMBOL;
-struct tagFUNCSTATE {
+struct tagFUNC {
     char field_0[0xe8];
     unsigned char flags;
 };
-struct ThreadState {
-    char field_0[0xdccc];
-    tagFUNCSTATE *func;
-    char field_dcd0[0x1073c - 0xdcd0];
-    int pogo;
-    char field_10740[0x115b4 - 0x10740];
-    tagSYMBOL *cookie;
-};
-extern __declspec(thread) ThreadState tls_0;
 extern const unsigned long RegAttrib[];
 tagSYM *SSGetBESym(tagSYMBOL *);
 // @ 0x1007bed0 forced 0,1,2,17,18,19,20,21,44,45,46,49,50,51,52~,56,64,47,48,65,67,57,58,59,60,63,25,37,38,39,40,41,42,43,3,4,5,6,7,8,26,27,32,33,34,35,36,15,16,66,9,10,11,28,29,30,31,22,23,24/12,13,14,53,54,55,61,62
@@ -96,14 +88,14 @@ int LmdIsSpecialInstr(Tuple *t)
             int number = leaf->reg->first->number;
             if (number != 0x161 && RegAttrib[number] & 2)
                 return 1;
-            if (tls_0.pogo == 1 && (number == 0xc || number == 0xb || number == 0xd))
+            if (tlsContext.profileMode == 1 && (number == 0xc || number == 0xb || number == 0xd))
                 return 1;
         } else {
             if ((1 << leaf->kind & 6 || leaf->kind == 6) && leaf->leafFlags & 0x100)
                 return 1;
-            if (tls_0.func->flags & 0x40 && leaf->kind == 2) {
+            if (tlsContext.func->flags & 0x40 && leaf->kind == 2) {
                 tagSYM *sym = leaf->sym;
-                if (sym->first == SSGetBESym(tls_0.cookie))
+                if (sym->first == SSGetBESym(tlsContext.argSave))
                     return 1;
             }
         }

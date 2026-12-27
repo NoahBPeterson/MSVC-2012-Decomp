@@ -1,6 +1,7 @@
 // build: ltcg /Zc:wchar_t-
 // Splitting live ranges in the old register allocator. Scan instructions backward to
 // find pressure peaks, then put additional splits on control-flow boundaries.
+#include "context.h"
 enum GLOBREGLASS_ENUM { GLOBREGLASS_I, GLOBREGLASS_F };
 enum tagMEMPOOL { MEMPOOL_9 = 9 };
 class Tuple;
@@ -92,27 +93,6 @@ struct tagDEFLIST {
 extern const int RegClass[];
 // The thread's state starts at offset 8 of its block. The standalone link shows offsets in the block, so the block is
 // laid out here as in the original. The offsets below count from the start of the block.
-struct SplitState {
-    char pad_8[0xca00];
-    tagCOBLOCKLIST *freeBlocks;                   // 0xca08
-    char pad_ca0c[0xc];
-    int blockCount;                               // 0xca18
-    char pad_ca1c[0xda28 - 0xca1c];
-    tagBV *copyRegs;                              // 0xda28
-    tagDEFLIST *copyDefs;                         // 0xda2c
-    char pad_da30[0xdcb0 - 0xda30];
-    unsigned absoluteLine;                        // 0xdcb0
-    char pad_dcb4[0xdcbc - 0xdcb4];
-    unsigned relativeLine;                        // 0xdcbc
-    char pad_dcc0[0x115e0 - 0xdcc0];
-    tagBV *regs[2];                               // 0x115e0: registers of each class
-};
-struct ThreadBlock {
-    int field_0[2];
-    SplitState state;
-};
-__declspec(thread) ThreadBlock tls_0;
-#define tlsState tls_0.state
 
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvCopy(tagBV *, tagBV *);
@@ -271,9 +251,9 @@ static __forceinline tagBV *SplitSetOf(Tuple *t)
 }
 static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 {
-    tlsState.relativeLine = LineOf(t);
+    tlsContext.line = LineOf(t);
     if (LineOf(t))
-        tlsState.absoluteLine = LineOf(t) + func->baseLine;
+        tlsContext.sourceLine = LineOf(t) + func->baseLine;
 }
 static __forceinline tagSYM *RegOf(Tuple *opr)
 {
@@ -333,7 +313,7 @@ tagBV *__fastcall InitialSplitPoints(tagFUNC *func, GLOBREGLASS_ENUM cls, tagBV 
                     tagSYM *reg = dst->reg;
                     switch (reg->kind) {
                     case 1:
-                        if (!SbvTestBit(tlsState.regs[cls], NumberOf(RootOf(dst->reg))))
+                        if (!SbvTestBit(tlsContext.regSet[cls], NumberOf(RootOf(dst->reg))))
                             break;
                         SbvSetBit(block->physUsed, NumberOf(RootOf(dst->reg)));
                         if (dst->sym->kind == 1) {
@@ -397,7 +377,7 @@ tagBV *__fastcall InitialSplitPoints(tagFUNC *func, GLOBREGLASS_ENUM cls, tagBV 
                         break;
                 } else if (dst->kind == 0xa) {
                     for (unsigned long bit = SbvNext(dst->set); bit != ~0UL; bit = SbvNext(0))
-                        if (SbvTestBit(tlsState.regs[cls], bit))
+                        if (SbvTestBit(tlsContext.regSet[cls], bit))
                             ++defs;
                     SbvOr(block->physUsed, dst->set);
                 }
@@ -421,7 +401,7 @@ tagBV *__fastcall InitialSplitPoints(tagFUNC *func, GLOBREGLASS_ENUM cls, tagBV 
                 tagSYM *reg = src->reg;
                 switch (reg->kind) {
                 case 1:
-                    if (!SbvTestBit(tlsState.regs[cls], NumberOf(RootOf(src->reg))))
+                    if (!SbvTestBit(tlsContext.regSet[cls], NumberOf(RootOf(src->reg))))
                         break;
                     if (src->sym->kind != 1) {
                         Tuple *dst = RegFindInDstList(src->reg, t);
@@ -589,8 +569,8 @@ void __fastcall InsertAdditionalSplitsOne(tagSYM *sym, tagBV *available)
                     tagBLOCK *next = list->block;
                     tagCOBLOCKLIST *p = list;
                     list = list->next;
-                    p->next = tlsState.freeBlocks;
-                    tlsState.freeBlocks = p;
+                    p->next = tlsContext.freeBlockLists;
+                    tlsContext.freeBlockLists = p;
                     if (!BlockSplitsOne(sym, next, freeRegs, 0, available) ||
                         !SbvTestBit(next->liveOut, sym->number))
                         continue;
@@ -622,9 +602,9 @@ void __fastcall InsertAdditionalSplitsOne(tagSYM *sym, tagBV *available)
 // Read through a pointer to the state (docs/codegen.md, Thread-local state).
 static __forceinline int BlockCount()
 {
-    SplitState *state = &tlsState;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->blockCount;
+    return state->colorBlockCount;
 }
 
 static __forceinline void SplitEntry(tagBLOCK *block, tagBV *regs)
@@ -691,7 +671,7 @@ static __forceinline bool JoinNeighbour(tagBLOCK *block, tagDEFLIST *groups, int
     return false;
 }
 
-// @ 0x101b9970 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,21,22,23,24,25,26,27,28,29,20,30,31,32,33,34,35,36,37,38,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,39,40,41,42,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86; corder _regs$1$4324 < _block$1$4335 < _block$1$4345 < _count$1$4330 < _groups$1$4328 < _bv$1$4349
+// @ 0x101b9970 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,21,22,23,24,25,26,27,28,29,20,30,31,32,33,34,35,36,37,38,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,39,40,41,42,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86; corder _regs$1$5517 < _block$1$5528 < _block$1$5538 < _count$1$5523 < _groups$1$5521 < _bv$1$5542
 void __fastcall InsertAdditionalSplits(tagFUNC *func, tagBV *regs, tagBV *available)
 {
     tagDEFLIST *groups = 0;

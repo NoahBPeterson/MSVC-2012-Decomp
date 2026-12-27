@@ -1,4 +1,5 @@
 // Removes the dummy jumps that end blocks, with their edges, and threads the graph again.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -89,12 +90,10 @@ struct tagGRAPHEDGE;
 tagGRAPHEDGE *GrFindEdge(tagGRAPHNODE *, tagGRAPHNODE *);
 void GrDeleteEdge(tagGRAPH *, tagGRAPHEDGE *);
 void FgThreadDFOAndFreeDeadCode(tagFUNC *);
-struct TLSSTATE { char field_0[0x10768]; int dummyFlow; };
-extern __declspec(thread) TLSSTATE tls_8;
 // @ 0x1020e020 forced conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; frame align pad; reg t208 edx
 void PogoFgRemoveDummyFlow(tagFUNC *func)
 {
-    TLSSTATE *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     if (!state->dummyFlow)
         return;

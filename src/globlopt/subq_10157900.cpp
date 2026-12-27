@@ -1,5 +1,6 @@
 // Making a counted loop count down to zero: the symbol of the exit test gets a counter of its own.
 // Read off the code of 17.00.61030.
+#include "context.h"
 
 struct tagSYM;
 
@@ -72,16 +73,7 @@ struct tagFUNC {
 
 enum { KIND_INT_CONST = 7, MARK_LOOP_COUNT = 4 };
 
-extern __declspec(thread) unsigned tls_de00;    // the type of loop counts, a TupleType
-#define COUNT_TYPE (*(TupleType *)&tls_de00)
-extern __declspec(thread) int tls_dcbc;         // the line of the instructions made next
-extern __declspec(thread) int tls_dcb0;         // the same, counted from the start of the file
-extern __declspec(thread) int tls_1073c;        // a profile is in use
-struct LoptThread {
-    char pad_0[0xdd84];
-    tagBV *noCounter;       // 0xdd8c - 8
-};
-extern __declspec(thread) LoptThread tls_8;
+#define COUNT_TYPE (*(TupleType *)&tlsContext.tls_de00)
 
 unsigned char LoptIsInductionVariable(Tuple *);
 void SbvSetBit(tagBV *, unsigned long);
@@ -110,9 +102,9 @@ void LoptCountedLoop(tagLOOP *loop, tagFUNC *func)
     Tuple *test = loop->exitTest;
     if (!LoptIsInductionVariable(test->src)) {
         unsigned long key = test->src->sym->key;
-        LoptThread *state = &tls_8;
+        CContext *state = &tlsContext;
         __assume(state != 0);
-        SbvSetBit(state->noCounter, key);
+        SbvSetBit(state->tls_dd8c, key);
     }
     test = loop->exitTest;
     Tuple *src = test->src;
@@ -138,9 +130,9 @@ void LoptCountedLoop(tagLOOP *loop, tagFUNC *func)
         return;
 
     Tuple *count = LoptMakeLoopCountTemp(loop, func);
-    tls_dcbc = test->line;
+    tlsContext.line = test->line;
     if (LineOf(test))
-        tls_dcb0 = LineOf(test) + func->firstLine;
+        tlsContext.sourceLine = LineOf(test) + func->firstLine;
     Tuple *made = Tuple::MakeTmpBinary(0x52d, COUNT_TYPE, count, Tuple::MakeIntConst(COUNT_TYPE, 1), Tuple::InsertBefore, test);
     made->mark = MARK_LOOP_COUNT;
     sym->uses = GoptListPush(sym->uses, made);
@@ -153,7 +145,7 @@ void LoptCountedLoop(tagLOOP *loop, tagFUNC *func)
     // The original has one stack slot for func, for what FindUse stores and for the branch.
     Tuple *&branch = (Tuple *&)func;
     branch = Tuple::FindUse(test, &branch);
-    if (tls_1073c)
+    if (tlsContext.profileMode)
         PogoFixCBranch(branch, 4);
     branch->condition = 4;
     test->hash = HshEnter(0x542, COUNT_TYPE, test->src, test->src->next);

@@ -1,10 +1,9 @@
 // build: /O2
 // GdfInitFlowGraphNode (globdf.obj), which the original's profile had compiled for speed. The layouts are the field
 // offsets read off the disassembly.
+#include "context.h"
 
 // The compiler's thread block; the thread-local offsets are relative to it.
-extern __declspec(thread) unsigned char tls_0[0x13000];
-
 char *__fastcall getmem(unsigned pool, unsigned bytes);
 
 // One bit-vector set: at +0 the free-list link (or the first node), at +4 the
@@ -78,14 +77,13 @@ struct tagOuter {
 
 // ---- GdfInitFlowGraphNode ----
 
-// [tls_0 + 0x5ec] is the free list of pool 9 sets (tls_5c8[9]).
 static __forceinline tagBV *NewBv()
 {
-    tagBV *bv = *(tagBV **)(&tls_0[0x5ec]);
+    tagBV *bv = tlsContext.freeVectors[9];
     if (!bv)
         bv = (tagBV *)getmem(9, sizeof(tagBV));
     else {
-        *(tagBV **)(&tls_0[0x5ec]) = bv->nextFree;
+        tlsContext.freeVectors[9] = bv->nextFree;
         bv->head = 0;
     }
     bv->pool = 9;

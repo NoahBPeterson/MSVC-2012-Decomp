@@ -1,6 +1,7 @@
 // GSOptCheckCallUseIsSafe (gs.obj): whether one use of a call argument is a safe address expression.
 #include "tuple.h"
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(sym)
 CHECKED_READ(definition)
@@ -47,15 +48,14 @@ public:
     T value;
 };
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
-extern __declspec(thread) char tls_8[];
 
 // The thread's state, reached through its address so the base stays in a register of its own
 // (docs/codegen.md, "Thread-local state").
 static __forceinline int &ThreadState_dd00()
 {
-    char *state = tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return *(int *)(state + 0xdcf8);
+    return state->tls_dd00;
 }
 
 tagPARAMPTRGSINFO *__fastcall GSOptGetCallArgumentInfo(tagSYMBOL *sym, int index);

@@ -1,4 +1,5 @@
 // Lowering: the registers and the home slots of a function's formal parameters.
+#include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 class Tuple;
@@ -54,12 +55,6 @@ class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
-extern __declspec(thread) int tls_dcf4;     // managed code
-extern __declspec(thread) unsigned tls_dd18;
-extern __declspec(thread) int tls_116bc;    // argument registers taken so far
-extern __declspec(thread) int tls_116c0;    // where the parameters without a register start
-extern __declspec(thread) int tls_116c4;    // the registers that parameters took
-
 void MscStructParam(tagFUNC *func, Tuple *entry);
 unsigned long LoAllocFormalArgReg(tagFUNC *func, Tuple *entry, Tuple *arg, Tuple *where, int *offset, Tuple **last);
 long datalloc(tagSYMBOL *symbol);
@@ -76,8 +71,8 @@ void LoProcessFormalParams(tagFUNC *func)
     unsigned convention = (unsigned char)flags;
     __assume(convention < 256);             // keeps the value in front of the variable's address
     int total = 0;
-    tls_dd18 = ((convention & 2) | 4) * 2;
-    tls_116bc = 0;
+    tlsContext.tls_dd18 = ((convention & 2) | 4) * 2;
+    tlsContext.argRegisters = 0;
     Tuple *mark = Tuple::FindNext(entry, 0x16);
     for (;;) {
         if (mark->opcode == 0x595)
@@ -99,17 +94,17 @@ void LoProcessFormalParams(tagFUNC *func)
     }
     if (last)
         Tuple::InsertAfter(entry, last);
-    tls_116c0 = offset;
-    tls_116c4 = tls_116bc;
+    tlsContext.tls_116c0 = offset;
+    tlsContext.tls_116c4 = tlsContext.argRegisters;
     for (arg = entry->parameters; arg; arg = arg->next) {
         tagSYMBOL *home = arg->sym->root->symbol;
         tagSYM *reg;
         if (arg->kind == 1 && (reg = arg->reg) != 0 && reg->kind == 1) {
-            if (tls_dcf4 && !FWvmSafe.value) {
+            if (tlsContext.optimizing && !FWvmSafe.value) {
                 home->inRegister = 1;
                 home->reg = reg;
             }
-            if (!(home->flags & 0x100) && tls_dcf4 && !FWvmSafe.value)
+            if (!(home->flags & 0x100) && tlsContext.optimizing && !FWvmSafe.value)
                 continue;
             home->flags |= 0x100;
             if (home->storage != 3)

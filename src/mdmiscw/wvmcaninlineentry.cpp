@@ -1,15 +1,10 @@
 // May a managed function be inlined into a given caller?
 #include "fleet/mdmiscw_wvm.h"
+#include "context.h"
 
 int IMetaHasSecurityCheck(tagCILMETASCOPE *scope, unsigned token);
 int IMetaHasSecurityCustomAttribute(tagCILMETASCOPE *scope, unsigned token, int);
 int WvmCanInlineManagedTypeMethod(tagSYMBOL *callee, tagSYMBOL *caller);
-
-struct RpState {
-    char field_0[0x123ec];
-    int flag_123ec;
-};
-extern __declspec(thread) RpState tls_8;
 
 static __forceinline unsigned Bit17Of(tagSYMBOL *s) { unsigned v = s->field_3d_1; __assume(s != 0); return v; }
 static __forceinline unsigned Bit20Of(tagSYMBOL *s) { unsigned v = s->field_3d_4; __assume(s != 0); return v; }
@@ -22,9 +17,9 @@ static __forceinline int IsMember(tagSYMBOL *s)
 // @ 0x101f63a0 exact
 int WvmCanInlineEntry(tagSYMBOL *callee, tagSYMBOL *caller)
 {
-    RpState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0); // Keeps the address of the state apart from its use, as in the original.
-    if (state->flag_123ec) {
+    if (state->managed) {
         if (Bit17Of(callee) || Bit20Of(callee) || !(callee->flags5c & 0x10000))
             return 0;
         if (!ImportedOf(callee)) {

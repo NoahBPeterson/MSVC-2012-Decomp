@@ -1,5 +1,6 @@
 // build: ltcg
 // Restoring the callee-saved registers before a return.
+#include "context.h"
 
 // A symbol; the first ones, in the thread's register table, are the physical registers.
 struct tagSYM {
@@ -31,16 +32,6 @@ struct tagFUNC {
     unsigned field_e4;
     unsigned field_e8;
 };
-
-struct ThreadState {
-    char field_8[0x113ec];
-    tagSYM *regTable;           // 0x113f4
-};
-struct ThreadBlock {
-    int field_0[2];
-    ThreadState state;          // 0x8
-};
-__declspec(thread) ThreadBlock tls_0;
 
 class TupleType {
 public:
@@ -78,10 +69,9 @@ __declspec(noinline) int MdmIsOneOfFrameRegs(tagFUNC *func, unsigned long reg)
            ((func->field_e8 & 0x4000000) && reg == 6);
 }
 
-
 static __forceinline tagSYM *RegTable()
 {
-    return *(tagSYM *volatile *)&tls_0.state.regTable;
+    return *(tagSYM *volatile *)&tlsContext.registers;
 }
 
 static __forceinline unsigned SavedBitAt(unsigned reg)
@@ -91,7 +81,7 @@ static __forceinline unsigned SavedBitAt(unsigned reg)
 
 static __forceinline unsigned SavedBit(unsigned reg)
 {
-    return 1u << (tls_0.state.regTable[reg].encoding + (reg > 0x10 ? 0x10 : 0));
+    return 1u << (tlsContext.registers[reg].encoding + (reg > 0x10 ? 0x10 : 0));
 }
 
 // Pops the registers that no move restores.
@@ -121,10 +111,10 @@ Tuple *__fastcall RestoreCallees(tagFUNC *func, Tuple *where, int moves)
     Tuple *result = where;
 
     if (func->field_e4 & 0x80000) {
-        ThreadState *state = &tls_0.state;
+        CContext *state = &tlsContext;
         __assume(state != 0);
         unsigned long reg = func->field_80->field_20;
-        if (!(state->regTable[reg].flags & 0x10))
+        if (!(state->registers[reg].flags & 0x10))
             result = MdmMakePopReg(reg, result);
     }
     int pops = 0;
@@ -151,7 +141,7 @@ Tuple *__fastcall RestoreCallees(tagFUNC *func, Tuple *where, int moves)
     if (func->field_58)
         result = MdmMakePopReg(func->field_58, result);
     if (func->field_e8 & 0x4000000) {
-        tagSYM *esi = &tls_0.state.regTable[6];
+        tagSYM *esi = &tlsContext.registers[6];
         if (func->field_7c != esi && func->field_74 != esi && func->field_78 != esi)
             result = MdmMakePopReg(6, result);
     }
@@ -160,7 +150,7 @@ Tuple *__fastcall RestoreCallees(tagFUNC *func, Tuple *where, int moves)
     int offset = func->field_70;
     if (count) {
         for (unsigned moved = 1; moved <= 0x10; ++moved) {
-            if ((RegAttrib[moved] & 3) == 1 && (tls_0.state.regTable[moved].flags & 0x10) &&
+            if ((RegAttrib[moved] & 3) == 1 && (tlsContext.registers[moved].flags & 0x10) &&
                 (func->field_ac & SavedBit(moved)) && !MdmIsOneOfFrameRegs(func, moved)) {
                 if (moves) {
                     tail = MdmRestoreIntReg(func, moved, tail,
@@ -175,7 +165,7 @@ Tuple *__fastcall RestoreCallees(tagFUNC *func, Tuple *where, int moves)
     }
     if (moves) {
         for (unsigned restored = 1; restored <= 0x10; ++restored) {
-            if ((RegAttrib[restored] & 3) == 1 && (tls_0.state.regTable[restored].flags & 0x10) &&
+            if ((RegAttrib[restored] & 3) == 1 && (tlsContext.registers[restored].flags & 0x10) &&
                 !(func->field_ac & SavedBit(restored)) && !MdmIsOneOfFrameRegs(func, restored) && moves) {
                 int slot = func->field_9e[func->field_9d - moves];
                 tail = MdmRestoreIntReg(func, restored, tail, offset + (func->field_98 + 1 + slot) * 8);
@@ -190,7 +180,7 @@ Tuple *__fastcall RestoreCallees(tagFUNC *func, Tuple *where, int moves)
         offset -= excess;
     for (unsigned xmm = 0x140; xmm <= 0x14f; ++xmm) {
         if ((RegAttrib[xmm] & 3) == 1) {
-            tagSYM *table = tls_0.state.regTable;
+            tagSYM *table = tlsContext.registers;
             if (table[MscGetCorrespondingXMMRegister(&table[xmm], 1)->field_20].flags & 0x10) {
                 offset -= 0x10;
                 tail = MdmRestoreFloatReg(func, xmm, tail, offset);

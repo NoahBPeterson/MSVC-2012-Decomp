@@ -1,5 +1,6 @@
 // Test whether a symbol has an induction-variable bit in the loop table.
 #include "globopt.h"
+#include "context.h"
 
 // One 64-bit word of a sparse bit vector; the list is sorted by key.
 #pragma pack(push, 4)
@@ -13,12 +14,6 @@ struct SbvNode {
 struct SparseBitVector {
     SbvNode *head;                              // +0
 };
-
-struct InnerState {
-    char field_0[0xdd84];
-    SparseBitVector *inductionVariables;        // +0xdd84
-};
-extern __declspec(thread) char tls_8[];
 
 extern const unsigned __int64 BIT_masks[];
 
@@ -38,9 +33,9 @@ static __forceinline SbvNode *FindWord(SparseBitVector *vector, unsigned key)
 unsigned char __fastcall LoptIsInductionVariableSym(tagSYM *sym)
 {
     unsigned bit = sym->field_20;
-    InnerState *state = (InnerState *)tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);                       // keeps the address of the state in a register of its own
-    SbvNode *node = FindWord(state->inductionVariables, bit & ~63u);
+    SbvNode *node = FindWord(((SparseBitVector *&)state->tls_dd8c), bit & ~63u);
     if (node && (BIT_masks[bit & 63] & node->bits))
         return 1;
     return 0;

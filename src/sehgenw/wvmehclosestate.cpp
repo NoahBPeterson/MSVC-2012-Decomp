@@ -1,5 +1,6 @@
 // build: ltcg
 // Closes an exception state at the instruction before a tuple by inserting the fault that ends its try.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -49,32 +50,19 @@ struct _eh_info {
     tagFUNC *func;
 };
 struct TRYNEST { TRYNEST *next; Tuple *tryTuple; };
-// The standalone LTCG link places this part of the thread block at +0x60.
-struct TLS0 {
-    char field_60[0xdcb0 - 0x60];
-    int line0;
-    char field_dcb4[0xdcbc - 0xdcb4];
-    int line;
-    char field_dcc0[0xdccc - 0xdcc0];
-    tagFUNC *func;
-    char field_dcd0[0x12994 - 0xdcd0];
-    int *open;
-    int field_12998;
-    TRYNEST *nest;
-};
-extern __declspec(thread) TLS0 tls_60;
+
 _eh_info *get_ehinfo(int);
 Tuple *WvmEhMakeFault(tagFUNC *, Tuple *);
 int WvmTCState();
 Tuple *WvmEhSetDtorFlag(_eh_info *, int, void (*)(Tuple *, Tuple *), Tuple *);
 __declspec(noinline) void WvmPopTryNest()
 {
-    tls_60.nest = tls_60.nest->next;
+    ((TRYNEST *&)tlsContext.tryNest) = ((TRYNEST *)tlsContext.tryNest)->next;
 }
 
-static __forceinline TLS0 *State()
+static __forceinline CContext *State()
 {
-    TLS0 *state = &tls_60;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -89,14 +77,14 @@ int WvmEhCloseState(int state, Tuple *t)
         State()->line = t->line;
         unsigned short line = t->line;
         if (line)
-            tls_60.line0 = line + tls_60.func->field_48;
+            tlsContext.sourceLine = line + tlsContext.func->field_48;
         if ((info->flags & 0x2000) && info->state < WvmTCState())
             WvmEhSetDtorFlag(info, 1, Tuple::InsertAfter, t);
         else {
-            Tuple *tryTuple = tls_60.nest->tryTuple;
+            Tuple *tryTuple = ((TRYNEST *)tlsContext.tryNest)->tryTuple;
             WvmPopTryNest();
             Tuple::InsertAfter(t, WvmEhMakeFault(info->func, tryTuple));
-            tls_60.open[state] = 0;
+            tlsContext.tls_12994[state] = 0;
         }
     }
     return info->state;

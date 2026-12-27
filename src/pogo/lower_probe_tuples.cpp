@@ -1,4 +1,5 @@
 // Turns the probes of an instrumented function into code, and writes what each of them counts to the program database.
+#include "context.h"
 struct tagSYMBOL;
 struct tagPROBEINFO;
 struct tagPOGOVALUETEMPLATE;
@@ -109,16 +110,6 @@ struct tagFUNC {
     unsigned firstLine;                                 // 0x48
 };
 
-struct ThreadBlock {
-    char field_0[0xdcb0];
-    unsigned fileLine;                                  // 0xdcb0: line of the tuple at work, from the file's start
-    int field_dcb4[2];
-    unsigned line;                                      // 0xdcbc: the same line, from the function's
-    char field_dcc0[0x107c0 - 0xdcc0];
-    tagPOGOCALLSITE *callsite;                          // 0x107c0
-};
-extern __declspec(thread) ThreadBlock tls_0;
-
 #define IMPORT extern "C" __declspec(dllimport)
 IMPORT unsigned long __stdcall PogoDbAllocEntryProbeId();
 IMPORT unsigned long __stdcall PogoDbAllocSimpleProbeId();
@@ -153,9 +144,9 @@ static __forceinline unsigned short Read_line(Tuple *t)
 }
 static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 {
-    tls_0.line = Read_line(t);
+    ((unsigned &)tlsContext.line) = Read_line(t);
     if (Read_line(t))
-        tls_0.fileLine = Read_line(t) + func->firstLine;
+        ((unsigned &)tlsContext.sourceLine) = Read_line(t) + func->firstLine;
 }
 static __forceinline int IsKindIn(unsigned char kind, int kinds)
 {
@@ -176,12 +167,12 @@ static __forceinline int IsProbe(Tuple *t)
     return t->kind == KIND_PRAGMA && t->opcode == OP_PROBE;
 }
 
-// @ 0x10204dd0 forced conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?PogoMdLowerPathProbe@@YIXPAUtagFUNC@@PAVTuple@@@Z dead=0; conv ?PogoMdLowerValueProbe@@YIPAVTuple@@PAV1@0W4POGO_VECTOR_ENUM@@@Z dead=2; frame align pad; csplit _next$1; slot _values$1$3193 -8; slot _entry$1$3191 -24; slot _next$1$3176 -24; slot _entryCounter$1$3166 -28; slot _flavor$1$3171 -36; slot _written$1$3172 -44; slot _value$1$3194 -12; reg s1507 edx; reg t1299 edx; reg _value$1 edx
+// @ 0x10204dd0 forced conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?PogoMdLowerPathProbe@@YIXPAUtagFUNC@@PAVTuple@@@Z dead=0; conv ?PogoMdLowerValueProbe@@YIPAVTuple@@PAV1@0W4POGO_VECTOR_ENUM@@@Z dead=2; frame align pad; csplit _next$1; slot _values$1$4286 -8; slot _entry$1$4284 -24; slot _next$1$4269 -24; slot _entryCounter$1$4259 -28; slot _flavor$1$4264 -36; slot _written$1$4265 -44; slot _value$1$4287 -12; reg s1507 edx; reg t1299 edx; reg _value$1 edx
 void PogoLowerProbeTuples(tagFUNC *func)
 {
     unsigned long entryCounter = 0;
-    int *shared = (int *)getmem(8, tls_0.callsite->ownIdCount * 4);
-    int *written = (int *)getmem(8, tls_0.callsite->ownIdCount * 4);
+    int *shared = (int *)getmem(8, tlsContext.callsite->ownIdCount * 4);
+    int *written = (int *)getmem(8, tlsContext.callsite->ownIdCount * 4);
     PogoLineNumber(func, 0);
     int flavor = PogoProbeFlavorEntry(func->symbol) == PPF_1;
     int firstVector = 0;
@@ -371,8 +362,8 @@ void PogoLowerProbeTuples(tagFUNC *func)
     }
 
     PogoDbWriteBranchInfoStart();
-    for (unsigned i = 0; i < tls_0.callsite->branchListCount; ++i) {
-        for (tagPOGOBRANCHINFO *info = tls_0.callsite->branches[i]; info; info = info->next)
+    for (unsigned i = 0; i < tlsContext.callsite->branchListCount; ++i) {
+        for (tagPOGOBRANCHINFO *info = tlsContext.callsite->branches[i]; info; info = info->next)
             PogoDbWriteBranchInfo((unsigned short)info->id, (unsigned short)info->site, (unsigned char)info->type,
                                   (unsigned short)info->status, info->field_14);
     }

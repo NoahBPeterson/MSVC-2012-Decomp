@@ -1,5 +1,6 @@
 // build: /O2 /GS /Zc:wchar_t-
 // The encoder of the x64 code generator (code.obj): writes the machine code of one instruction.
+#include "context.h"
 
 class TupleType {
 public:
@@ -97,26 +98,6 @@ struct FixupState {
     DATABUF *buf;
 };
 
-// The compiler's thread state.
-struct ThreadState {
-    char field_0[0x850];
-    tagMOD *mod;                                    // 0x850
-    char field_854[0x58f8 - 0x854];
-    _IMAGE_RELOCATION *newReloc;                    // 0x58f8
-    char field_58fc[0x113f4 - 0x58fc];
-    tagSYM *regs;                                   // 0x113f4
-    char field_113f8[0x115bc - 0x113f8];
-    char *Cp;                                       // 0x115bc: where the next byte of code goes
-    char *start;                                    // 0x115c0: the instruction's first byte
-    int fixups;                                     // 0x115c4: relocations are wanted
-    long offset;                                    // 0x115c8: the instruction's offset in the section
-    char rex;                                       // 0x115cc
-    char field_115cd[3];
-    _IMAGE_RELOCATION *lastReloc;                   // 0x115d0: the relocation of this instruction
-    FixupState fixup;                               // 0x115d4
-};
-extern __declspec(thread) ThreadState tls_0;
-
 // The ways to encode an opcode: up to six forms, tried one after another, and the opcode bytes of each.
 struct FORM_TEMPLATE { char form[6]; };
 struct OPBYTE_TEMPLATE { char byte[6]; };
@@ -199,22 +180,22 @@ static __forceinline void InsertReloc(tagSYMBOL *sym, _IMAGE_RELOCATION *record)
 // code_fixrelative of output_fixups.cpp, inlined.
 static __forceinline void FixRelative(unsigned long offset, tagSYMBOL *sym)
 {
-    tls_0.fixup.offset = offset;
-    tls_0.fixup.type = -1;
-    DATABUF *buf = tls_0.fixup.buf;
+    (*(FixupState *)tlsContext.fixup).offset = offset;
+    (*(FixupState *)tlsContext.fixup).type = -1;
+    DATABUF *buf = (*(FixupState *)tlsContext.fixup).buf;
     unsigned index = sym->index;
     unsigned address = buf->start + offset;
     tagCOFF_RELOC *chunk = buf->relocs = CoffGetNextRelocCommon(buf->relocs);
     _IMAGE_RELOCATION *record = &chunk->records[chunk->count - 1];
-    tls_0.newReloc = record;
+    tlsContext.newReloc = record;
     record->address = address;
     record->index = index;
     record->type = 4;
     if (!index)
         InsertReloc(sym, record);
-    _IMAGE_RELOCATION *last = tls_0.newReloc;
-    tls_0.newReloc = 0;
-    tls_0.lastReloc = last;
+    _IMAGE_RELOCATION *last = tlsContext.newReloc;
+    tlsContext.newReloc = 0;
+    tlsContext.lastReloc = last;
 }
 
 // value of output_fixups.cpp, inlined.
@@ -222,26 +203,26 @@ static __forceinline void PutValue(__int64 number, int size)
 {
     switch (size) {
     case 0: return;
-    case 1: *tls_0.Cp = (char)number; break;
-    case 2: *(short *)tls_0.Cp = (short)number; break;
-    case 4: *(long *)tls_0.Cp = (long)number; break;
-    default: *(__int64 *)tls_0.Cp = number; break;
+    case 1: *tlsContext.codeCursor = (char)number; break;
+    case 2: *(short *)tlsContext.codeCursor = (short)number; break;
+    case 4: *(long *)tlsContext.codeCursor = (long)number; break;
+    default: *(__int64 *)tlsContext.codeCursor = number; break;
     }
-    tls_0.Cp += size;
+    tlsContext.codeCursor += size;
 }
 
 // immedcall of immedcall_45f0.cpp, inlined.
 static __forceinline void Fix(unsigned long offset, tagSYMBOL *sym)
 {
     __assume(sym != 0);
-    if (tls_0.fixups)
+    if (tlsContext.fixups)
         FixRelative(offset, sym);
 }
 
 static __forceinline void PutCallTarget(Tuple *t, int size, int disp)
 {
     tagSYMBOL *sym = t->symbol;
-    Fix(tls_0.Cp - tls_0.start, sym);
+    Fix(tlsContext.codeCursor - tlsContext.tls_115c0, sym);
     if (size == 6) {
         PutValue(0, 2);
         PutValue((__int64)disp, 4);
@@ -296,18 +277,18 @@ static __forceinline void Swap(Tuple *&a, Tuple *&b)
 static __forceinline const __int64 *DopeOf(unsigned opcode) { const __int64 *d = &Opcode_dope[opcode]; __assume(d != 0); return d; }
 #define DOPE(mask) (*DopeOf(t->opcode) & (mask))
 static __forceinline int IntOf(Tuple *t) { int number = t->intValue; __assume(t != 0); return number; }
-#define EMIT(byte) { char *&place = tls_0.Cp; *place++ = (char)(byte); }
+#define EMIT(byte) { char *&place = tlsContext.codeCursor; *place++ = (char)(byte); }
 
 // ModRM byte, SIB byte and displacement of `op`; `number` is the other register, or the opcode extension.
-static __forceinline char *RexPlace(ThreadState *state) { __assume(state != 0); return &state->rex; }
-static __forceinline void MakeEA(Tuple *t, Tuple *op, int number, char opcode) { makeEA(t, op, number, RexPlace(&tls_0), 0, opcode); }
+static __forceinline char *RexPlace(CContext *state) { __assume(state != 0); return &state->tls_115cc; }
+static __forceinline void MakeEA(Tuple *t, Tuple *op, int number, char opcode) { makeEA(t, op, number, RexPlace(&tlsContext), 0, opcode); }
 #define MAKE_EA(op, number) MakeEA(t, op, number, opcode)
-#define MAKE_EA_LATE(op, number) makeEA(t, op, number, RexPlace(&tls_0), 0, opcode)
+#define MAKE_EA_LATE(op, number) makeEA(t, op, number, RexPlace(&tlsContext), 0, opcode)
 static __forceinline int CodeOf(Tuple *t) { int code = t->reg->code; __assume(code >= 0); return code; }
-static __forceinline int CodeAt(int number) { int code = tls_0.regs[number].code; __assume(code >= 0); return code; }
+static __forceinline int CodeAt(int number) { int code = tlsContext.registers[number].code; __assume(code >= 0); return code; }
 static __forceinline int Second(int gs) { gs += 0x80; __assume(gs >= 0x80); return gs; }
 #define EXTENSION (Opcode_byte2[OpcodeOf(t)] >> 3)
-#define IMMED(op, size, extend) immed(opcode, t, op, size, extend, 0, tls_0.rex)
+#define IMMED(op, size, extend) immed(opcode, t, op, size, extend, 0, tlsContext.tls_115cc)
 
 // Writes the code of `t` to `out` and returns its length, 0 when `t` is no machine instruction. `offset` is its place in
 // the section; `fixups`: relocations are written to `data` as well.
@@ -320,8 +301,8 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
     int size;
     int w;
 
-    tls_0.lastReloc = 0;
-    tls_0.fixup.offset = 0;
+    tlsContext.lastReloc = 0;
+    (*(FixupState *)tlsContext.fixup).offset = 0;
     if (t->opcode == 0 || t->opcode >= 0x4f5)
         return 0;
 
@@ -480,27 +461,27 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
     if (n > 0 && (segment = a->operandFlags >> 10 & 7) != 0 || n > 1 && (segment = b->operandFlags >> 10 & 7) != 0) {
         segment += 0x44;
         if (segment < 0x49)
-            *out++ = (tls_0.regs[segment].code & 3) << 3 | 0x26;
+            *out++ = (tlsContext.registers[segment].code & 3) << 3 | 0x26;
         else
             *out++ = segment == 0x49 ? 0x64 : 0x65;
         length++;
     }
 
     // rex
-    tls_0.rex = 0;
+    tlsContext.tls_115cc = 0;
     buf[0] = 0x40;
     if (t->type.Base() == 5 || IS_SMALL_VECTOR(t->type)) {
         switch (t->opcode) {
         case 0x66: case 0x67:
             if (b->type.Size() == 8)
-                tls_0.rex = 0x48;
+                tlsContext.tls_115cc = 0x48;
             break;
         case 0x13e: case 0x328:
             if (size == 8 && b->type.Size() == 8)
-                tls_0.rex = 0x48;
+                tlsContext.tls_115cc = 0x48;
             break;
         case 0x256:
-            tls_0.rex = 0x48;
+            tlsContext.tls_115cc = 0x48;
             break;
         }
     } else if (size == 8) {
@@ -510,32 +491,32 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
         case 0x28e: case 0x2c5: case 0x2c6: case 0x2c7: case 0x4e8:
             break;                                  // 64-bit without rex.w
         case 0xe8: case 0xea: case 0x2c8: case 0x2c9: case 0x2ca:
-            tls_0.rex = 8;
+            tlsContext.tls_115cc = 8;
             break;
         case 0x158:
             if (!IS_CONTROL(a) && !IS_CONTROL(b))
-                tls_0.rex = 0x48;
+                tlsContext.tls_115cc = 0x48;
             break;
         case 0x1fd:                                 // a push: two bytes long when it is the function's first instruction
             if (a->kind == 1 && MdmIsFirstInstruction(t))
-                tls_0.rex = 0x40;
+                tlsContext.tls_115cc = 0x40;
             break;
         default:
-            tls_0.rex = 0x48;
+            tlsContext.tls_115cc = 0x48;
         }
     } else if (t->opcode == 0x1fe) {
         if (MdmIsFirstInstruction(t))
-            tls_0.rex = 0x40;
+            tlsContext.tls_115cc = 0x40;
     } else if (t->opcode == 0x2c9 || t->opcode == 0x2ca || t->opcode == 0x2c8 || t->opcode == 0xea || t->opcode == 0xe8) {
-        tls_0.rex = 8;
+        tlsContext.tls_115cc = 8;
     } else if (t->opcode == 0x104) {
-        tls_0.rex = 0x48;
+        tlsContext.tls_115cc = 0x48;
     }
 
-    tls_0.fixups = fixups;
-    tls_0.offset = offset;
-    tls_0.start = buf + 1;
-    tls_0.fixup.buf = data;
+    tlsContext.fixups = fixups;
+    tlsContext.tls_115c8 = offset;
+    tlsContext.tls_115c0 = buf + 1;
+    (*(FixupState *)tlsContext.fixup).buf = data;
     const char *form = Opcode_form[t->opcode].form;
     const char *opbyte = Opcode_opbyte[OpcodeOf(t)].byte;
     char *start = buf + 1;                          // where the opcode byte goes, behind 0f and the like
@@ -562,7 +543,7 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
         } else if (DOPE(0x20000)) {                 // 0f 0f: the opcode byte comes behind the operands
             *start++ = 0xf;
             *start++ = 0xf;
-            tls_0.Cp = start;
+            tlsContext.codeCursor = start;
             writeOpcode = 0;
         } else if (DOPE(0x100000)) {                // 66 0f
             *out++ = 0x66;
@@ -602,8 +583,8 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
     switch (writeOpcode) {
     default:
         for (;; opbyte++, form++) {
-            tls_0.Cp = start;
-            p = tls_0.Cp;
+            tlsContext.codeCursor = start;
+            p = tlsContext.codeCursor;
             EMIT(*opbyte);
             opcode = *opbyte;
             if (DOPE(0x10000000000)) {
@@ -634,7 +615,7 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
                 if (!IS_REG(a) || a->reg->family->number != 1 || a->reg->number == 0x41 || !IS_IMMEDIATE(b))
                     continue;
                 if ((*form & FORM_SIGNED) && b->opcode == 0x4f7 && (char)IntOf(b) == IntOf(b) &&
-                    (size >= 4 || !(tls_0.mod->field_398 & 0x40) && size == 2))
+                    (size >= 4 || !(tlsContext.module->field_398 & 0x40) && size == 2))
                     continue;                           // the form with a sign-extended byte is shorter
                 *p |= IMMED(b, size, 0);
                 break;
@@ -667,10 +648,10 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
                     int code = a->reg->code;
                     if (code > 7) {
                         if (code < 0x10) {
-                            tls_0.rex |= 1;
+                            tlsContext.tls_115cc |= 1;
                         } else {
                             code -= 0xf;
-                            tls_0.rex |= 0x40;
+                            tlsContext.tls_115cc |= 0x40;
                         }
                     }
                     *p |= code % 8;
@@ -686,7 +667,7 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
                 {
                     int code = a->reg->code;
                     if (code > 7)
-                        tls_0.rex |= 1;
+                        tlsContext.tls_115cc |= 1;
                     *p |= code % 8;
                 }
                 break;
@@ -705,7 +686,7 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
             case 0xc:  {                                // push or pop of a segment register
                 if (!IS_SEGMENT(a))
                     continue;
-                char *&place = tls_0.Cp;
+                char *&place = tlsContext.codeCursor;
                 place = p = buf + 1;
                 EMIT(*opbyte);
                 if (a->reg->number <= 0x48) {
@@ -787,7 +768,7 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
                     } else {
                         form++;
                         opbyte++;
-                        tls_0.Cp[-1] = *opbyte;
+                        tlsContext.codeCursor[-1] = *opbyte;
                         MAKE_EA(a, b->reg->code);
                     }
                     break;
@@ -845,7 +826,7 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
                         continue;
                     { char *first = buf + 1;            // the opcode byte moves to the front
                     *first = *p; p = first;
-                    tls_0.Cp = first + 1;
+                    tlsContext.codeCursor = first + 1;
                     MAKE_EA(a, a->reg->code);
                     *first |= IMMED(b, size, 1); }
                     break;
@@ -857,10 +838,10 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
                         int code = b->reg->code;
                         if (code > 7) {
                             if (code < 0x10) {
-                                tls_0.rex |= 4;
+                                tlsContext.tls_115cc |= 4;
                             } else {
                                 code -= 0xf;
-                                tls_0.rex |= 0x40;
+                                tlsContext.tls_115cc |= 0x40;
                             }
                         }
                         *p |= code % 8;
@@ -871,9 +852,9 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
                         if (code > 7) {
                             if (code >= 0x10) {
                                 code -= 0xf;
-                                tls_0.rex |= 0x40;
+                                tlsContext.tls_115cc |= 0x40;
                             } else {
-                                tls_0.rex |= 1;
+                                tlsContext.tls_115cc |= 1;
                             }
                         }
                         *p |= code % 8;
@@ -897,7 +878,7 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
                     break;
 
                 case 0x213:                             // rep ret
-                    tls_0.Cp = buf + 1;
+                    tlsContext.codeCursor = buf + 1;
                     value(0xc3f3, 2);
                     break;
 
@@ -955,7 +936,7 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
                     break;
 
                 case 0x74:                              // data in the code
-                    tls_0.Cp = buf + 1;
+                    tlsContext.codeCursor = buf + 1;
                     if (a->kind == 4) {
                         if (KindOf(b) == 4)
                             span(a->symbol, b->symbol, 0);
@@ -1023,9 +1004,9 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
                     // and then as vmovd
                 case 0x328:                             // vmovd
                     if (IS_INTEGER(a->type) && a->type.Size() == 8)
-                        tls_0.rex = 0x48;
+                        tlsContext.tls_115cc = 0x48;
                     else if (IS_INTEGER(b->type) && b->type.Size() == 8)
-                        tls_0.rex = 0x48;
+                        tlsContext.tls_115cc = 0x48;
                     if (IS_SSE(b)) {
                         if (a->kind == 1)
                             Swap(a, b);
@@ -1111,9 +1092,9 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
                         other = a;
                     }
                     if (number == 0x57)                 // cr8
-                        tls_0.rex |= 4;
+                        tlsContext.tls_115cc |= 4;
                     if (other->reg->family->number >= 9)
-                        tls_0.rex |= 1;
+                        tlsContext.tls_115cc |= 1;
                     if (number >= 0x58 && number <= 0x5f)
                         *p |= 1;
                     else if (number >= 0x60 && number <= 0x67)
@@ -1125,15 +1106,15 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
                 case 0x16a: case 0x16b:                 // nop: `size` bytes of padding
                     if (size == 0)
                         size = t->padding;
-                    tls_0.Cp--;
+                    tlsContext.codeCursor--;
                     while (size >= 15) {
-                        memcpy(tls_0.Cp, g_10002764[15 - 1], 15);
-                        tls_0.Cp += 15;
+                        memcpy(tlsContext.codeCursor, g_10002764[15 - 1], 15);
+                        tlsContext.codeCursor += 15;
                         size -= 15;
                     }
                     if (size) {
-                        memcpy(tls_0.Cp, g_10002764[size - 1], size);
-                        tls_0.Cp += size;
+                        memcpy(tlsContext.codeCursor, g_10002764[size - 1], size);
+                        tlsContext.codeCursor += size;
                     }
                     break;
 
@@ -1156,7 +1137,7 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
                 case 0x151:                             // movq
                     if (IS_SSE(a)) {
                         if (KindOf(b) == 1 && b->type.Size() == 8 && !(b->kind == 1 && IN_RANGE(b, 0xf0, 0x11f))) {
-                            tls_0.rex = 0x48;           // from a general register: 66 rex.w 0f 6e
+                            tlsContext.tls_115cc = 0x48;           // from a general register: 66 rex.w 0f 6e
                             start[-1] = 0xf;
                             start[0] = 0x6e;
                         } else {                        // f3 0f 7e
@@ -1170,7 +1151,7 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
                     if (IS_SSE(b)) {
                         if (a->kind == 1 && a->type.Size() == 8) {
                             Swap(a, b);                 // to a general register: 66 rex.w 0f 7e
-                            tls_0.rex = 0x48;
+                            tlsContext.tls_115cc = 0x48;
                             start[-1] = 0xf;
                             start[0] = 0x7e;
                         } else {                        // 66 0f d6
@@ -1293,9 +1274,9 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
         EMIT(IntOf(b->next));
 
     if (DOPE(0x4000000) || DOPE(0x100000000)) {
-        length = encodeAVXPrefix(t, out, tls_0.rex & 0xf, w);
+        length = encodeAVXPrefix(t, out, tlsContext.tls_115cc & 0xf, w);
         out += length;
-        tls_0.rex = 0;
+        tlsContext.tls_115cc = 0;
         switch (t->opcode) {
         case 0x33d:                                 // back to the opcode that it was before
             t->opcode = MapOpcode(0x33c);
@@ -1330,23 +1311,23 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
         }
     }
 
-    if (fixups && tls_0.lastReloc) {
+    if (fixups && tlsContext.lastReloc) {
         // The relocation counts from the end of its field, the processor from the end of the instruction.
-        unsigned long end = tls_0.Cp - tls_0.start - 4;
-        if (tls_0.fixup.offset != end) {
-            switch (tls_0.lastReloc->type) {
+        unsigned long end = tlsContext.codeCursor - tlsContext.tls_115c0 - 4;
+        if ((*(FixupState *)tlsContext.fixup).offset != end) {
+            switch (tlsContext.lastReloc->type) {
             case 3: case 0xb: case 0xc:             // relative to the image or to a section
                 break;
             case 1:                                 // a 64-bit address
-                if (tls_0.fixup.type > 4)
+                if ((*(FixupState *)tlsContext.fixup).type > 4)
                     break;
             default:
-                switch (end - tls_0.fixup.offset) {
-                case 1: tls_0.lastReloc->type = 5; break;
-                case 2: tls_0.lastReloc->type = 6; break;
-                case 3: tls_0.lastReloc->type = 7; break;
-                case 4: tls_0.lastReloc->type = 8; break;
-                case 5: tls_0.lastReloc->type = 9; break;
+                switch (end - (*(FixupState *)tlsContext.fixup).offset) {
+                case 1: tlsContext.lastReloc->type = 5; break;
+                case 2: tlsContext.lastReloc->type = 6; break;
+                case 3: tlsContext.lastReloc->type = 7; break;
+                case 4: tlsContext.lastReloc->type = 8; break;
+                case 5: tlsContext.lastReloc->type = 9; break;
                 default:
                     assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\code.c", 0x9e3);
                     __assume(0);
@@ -1354,28 +1335,28 @@ int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *s
             }
         }
         int prefix = length;
-        if (tls_0.rex)
+        if (tlsContext.tls_115cc)
             prefix++;
-        if (prefix && tls_0.lastReloc)
-            tls_0.lastReloc->address += prefix;
+        if (prefix && tlsContext.lastReloc)
+            tlsContext.lastReloc->address += prefix;
     }
 
     char *from;
-    if (tls_0.rex) {
+    if (tlsContext.tls_115cc) {
         from = buf;
         if ((*form & FORM_TYPE) == 0x11) {
             char last = buf[1];
-            buf[1] = tls_0.rex;
+            buf[1] = tlsContext.tls_115cc;
             buf[0] = last;
         } else {
-            buf[0] |= tls_0.rex;
+            buf[0] |= tlsContext.tls_115cc;
         }
     } else {
         from = buf + 1;
     }
     char *to = out;
-    while (from != tls_0.Cp)
+    while (from != tlsContext.codeCursor)
         *to++ = *from++;
-    tls_0.Cp = to;
+    tlsContext.codeCursor = to;
     return to - out + length;
 }

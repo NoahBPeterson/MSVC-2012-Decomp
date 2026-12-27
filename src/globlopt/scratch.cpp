@@ -1,4 +1,5 @@
 // The loop optimiser's scratch list: clear it, and free it for good.
+#include "context.h"
 class Tuple {
 public:
     void *vtable;
@@ -9,10 +10,6 @@ public:
     static void __fastcall Free(Tuple *t);
 };
 
-extern __declspec(thread) Tuple *tls_ddec;   // scratch list
-extern __declspec(thread) Tuple *tls_ddf0;   // scratch tail
-extern __declspec(thread) Tuple *tls_dde4;   // the calculation list
-
 void LoptScratchClear();
 
 void LoptCalcClear();
@@ -21,8 +18,8 @@ void LoptCalcClear();
 void LoptScratchTerm()
 {
     LoptScratchClear();
-    Tuple::Free(tls_ddec);
-    Tuple::Free(tls_ddf0);
-    tls_ddec = 0;
-    tls_ddf0 = 0;
+    Tuple::Free(tlsContext.tls_ddec);
+    Tuple::Free(tlsContext.tls_ddf0);
+    tlsContext.tls_ddec = 0;
+    tlsContext.tls_ddf0 = 0;
 }

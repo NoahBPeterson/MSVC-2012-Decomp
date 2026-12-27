@@ -1,6 +1,7 @@
 // FgTryCommonHeadMerge: head-merge candidates (fgopt.obj) - the code before the label ends in a goto/return,
 // so try each pair of plain gotos that target the label.
 #include "decls.h"
+#include "context.h"
 
 // @ 0x100b2a00 forced 0,3,4,5,6,8,9,10,1,2,16,17,18,24,11,12,13,14,20,47,19,21,22,23,28,29,30,31,32,38,37,39,40,48,50,51,52,15,7/25,26,27,41,42,43,44,33,34,35,36,45,46~,49,53,54,55,56,57; shrinkwrap off; counts entry=100000 bi@53.0=0:0:0 bi@97.0=0:0:0 fill; speed off
 
@@ -28,10 +29,6 @@ struct BranchRef {
 #define IS_GOTO(t) ((t)->kind == KIND_BRANCH && !IS_CBRANCH(t))
 #define REFS(label) ((BranchRef *)(label)->src)
 
-// The thread's compiler state; +0x10734 in its data is the profile mode (1: the profile is being collected).
-// The data starts 8 bytes into the block, as the original's `add eax, 8` shows.
-extern __declspec(thread) char tls_8[];
-
 int __fastcall FgDoCommonHeadMerge(tagFUNC *f, Tuple *a, Tuple *b);
 
 // The nearest instruction before t, or none.
@@ -48,9 +45,9 @@ static __forceinline Tuple *PrevInstr(Tuple *t)
 
 int __fastcall FgTryCommonHeadMerge(tagFUNC *f, Tuple *label)
 {
-    char *state = tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);                 // keeps the original's `add eax, 8`
-    if (*(int *)&state[0x10734] == 1)
+    if (state->profileMode == 1)
         return 0;
     Tuple *p = PrevInstr(label);
     if (!p)

@@ -1,4 +1,5 @@
 // Undoing a global-register candidate: remove the register uses a candidate added.
+#include "context.h"
 struct tagSYM;
 class Tuple;
 
@@ -54,9 +55,6 @@ public:
     static Tuple *__fastcall ChangeToSym(Tuple *);
     static void __fastcall Remove(Tuple *, int);
 };
-
-extern __declspec(thread) int tls_dcbc;
-extern __declspec(thread) int tls_dcb0;
 
 int __fastcall CanRemoveDeadDef(Tuple *);
 void __fastcall LoLegalize(Tuple *);
@@ -128,9 +126,9 @@ void __fastcall UndoRegCandidate(tagFUNC *func, tagSYM *sym, Tuple *limit)
         }
     }
 
-    tls_dcbc = instr->line;
+    tlsContext.line = instr->line;
     if (instr->line)
-        tls_dcb0 = instr->line + func->lineBase;
+        tlsContext.sourceLine = instr->line + func->lineBase;
 
     if (sym->kind == 0xd) {
         GrgChangeRegToImmed(instr, op, sym);

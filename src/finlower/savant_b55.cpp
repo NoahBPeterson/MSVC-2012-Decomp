@@ -1,6 +1,7 @@
 // build: ltcg
 // mdmisc.obj, finlower.obj and lower.obj: operand replacement and call-return lowering.
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYM {
     char pad_0[8];
@@ -20,15 +21,6 @@ struct tagSYM {
 enum { KIND_SYM = 0xc };
 
 extern const __int64 Opcode_dope[];
-
-// The thread's state, from where this file's own link puts it.
-struct ThreadState {
-    char pad_20[0xdd08 - 0x20];
-    int field_dd08;
-    char pad_dd0c[0x113f4 - 0xdd0c];
-    char *registers;                // 113f4: 0x64 bytes each
-};
-extern __declspec(thread) ThreadState tls_20;
 
 int __fastcall LoMdCanReplaceRegWithReg(Tuple *a, Tuple *b);
 extern unsigned char g_10006908[];
@@ -92,14 +84,14 @@ int __fastcall MdmCanReplaceOperandWithReg(Tuple *t, Tuple *op, tagSYM *sym)
     case 0x2: case 0x3: case 0xa: case 0x32: case 0x16d: case 0x21b: case 0x29e: case 0x2a4: 
     case 0x2b5: 
         {
-            if (op->reg->field_c != (tagSYM *)(tls_20.registers + 0x64))
+            if (op->reg->field_c != (tagSYM *)(((char *&)tlsContext.registers) + 0x64))
                 return 1;
-            return t->src->next->kind != 7 && tls_20.field_dd08 != 0;
+            return t->src->next->kind != 7 && tlsContext.favorSpeed != 0;
         }
     // tc8
     case 0x200: case 0x203: case 0x215: case 0x216: case 0x21a: case 0x288: case 0x289: 
     case 0x28a: case 0x28b: 
-        return op->reg->field_c != (tagSYM *)(tls_20.registers + 0xc8);
+        return op->reg->field_c != (tagSYM *)(((char *&)tlsContext.registers) + 0xc8);
     // P244
     case 0x243: case 0x244: case 0x24c: 
         if (t->src->next->next != op)

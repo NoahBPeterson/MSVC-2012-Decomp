@@ -1,5 +1,6 @@
 // Identifying physical registers whose availability can be extended past a copy out of a candidate.
 #include "tuple.h"
+#include "context.h"
 
 struct tagNCOLPHYSREGAVAILS;
 
@@ -33,13 +34,6 @@ struct tagNCOLLIFETIME {
     char pad_8[0x10];
     tagNCOLTUPNUMLIST *uses;                        // 0x18
 };
-
-struct ThreadState {
-    char pad_0[0xf650];
-    unsigned *blockOf;                              // 0xf650
-    Tuple **tuples;                                 // 0xf654
-};
-extern __declspec(thread) ThreadState tls_0;
 
 tagNCOLTUPRGN *NColFindFirstOverlappingAvailRegion(tagSYM *, unsigned, unsigned);
 int NColCanMakeAvail(unsigned, unsigned, tagSYM *);
@@ -78,7 +72,7 @@ tagNCOLPHYSREGAVAILS *NColIdentifyExtraPhysAvail(tagNCOLLIFETIME *life)
 
     for (; use; use = use->next) {
         unsigned pos = use->position;
-        Tuple *t = tls_0.tuples[pos];
+        Tuple *t = tlsContext.tuples[pos];
         if (!IsCopyInstr(t))
             continue;
         Tuple *src = t->src;
@@ -94,9 +88,9 @@ tagNCOLPHYSREGAVAILS *NColIdentifyExtraPhysAvail(tagNCOLLIFETIME *life)
         if (!rgn || rgn->end != pos)
             continue;
         unsigned nextStart = rgn->next->start;
-        if (tls_0.blockOf[pos] != tls_0.blockOf[nextStart])
+        if (tlsContext.blockOf[pos] != tlsContext.blockOf[nextStart])
             continue;
-        Tuple *endTup = tls_0.tuples[nextStart];
+        Tuple *endTup = tlsContext.tuples[nextStart];
         if (endTup->opcode == 0x577 || !(endTup->flags & TUPLE_IS_INSTR))
             continue;
         if (!Tuple::FindSrcRegInterf(endTup, reg) || Tuple::FindDstRegInterf(endTup, reg))

@@ -1,12 +1,8 @@
 // PpSsaExtract: extracting a lane of what a shuffle made becomes extracting the shuffle's own input.
 #include "immediates_b263.h"
+#include "context.h"
 
 extern const __int64 Opcode_dope[];
-struct ThreadState8 {
-    char field_8[0x114cc - 8];
-    SsaDefUses *uses;
-};
-extern __declspec(thread) ThreadState8 tls_8;
 
 static __forceinline Tuple *RereadDst(Tuple *t)
 {
@@ -107,7 +103,7 @@ int PpSsaExtract(Tuple *t, Tuple **out)
     if (!IsTrackedOperand(value) || !DefinitionOf(value) || !IsReg(value))
         return 0;
     // A single use advances the propagation start to the following instruction.
-    ThreadState8 *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     if (!(state->uses[operand->ssa].count == 1 && (def = def->next) == t) &&
         !PpCanPropagateForward(value, def, t))

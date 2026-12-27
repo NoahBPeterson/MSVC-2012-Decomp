@@ -1,4 +1,5 @@
 #include "mod.h"
+#include "context.h"
 
 // @ 0x10196480 forced 0,2,3,4,7,8,10,14,15,1,11,12,13~,5~,9,6
 int ModKeepNewDef(tagSYMBOL *candidate, tagSYMBOL *current)
@@ -24,17 +25,15 @@ struct tagSSRMAP {
     unsigned long l1Key, l2Key;
     static tagSSRMAP *NewMap(tagSYMBOL *, unsigned long);
 };
-extern __declspec(thread) tagSSRMAP *tls_448;
-extern __declspec(thread) tagMOD *tls_850;
 
 // @ 0x101ab490 forced conv ??$MscListNew@UtagSSRMAP@@@@YIPAUtagSSRMAP@@HPAPAU0@@Z dead=0
 tagSSRMAP *tagSSRMAP::NewMap(tagSYMBOL *symbol, unsigned long key)
 {
     unsigned bucket = key & 0x3ff;
-    tagSSRMAP *entry = MscListNew(4, &tls_448);
+    tagSSRMAP *entry = MscListNew(4, &tlsContext.freeSsrMaps);
     entry->l1Key = key;
     entry->l2Key = symbol->key;
-    entry->next = tls_850->ssrMap[bucket];
-    tls_850->ssrMap[bucket] = entry;
+    entry->next = tlsContext.module->ssrMap[bucket];
+    tlsContext.module->ssrMap[bucket] = entry;
     return entry;
 }

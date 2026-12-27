@@ -1,16 +1,14 @@
 // Machine-dependent probes and helper rewrites that are not yet byte-exact.
+#include "context.h"
 struct tagFUNC;
 struct tagSYMBOL;
 
 // @ 0x10252fb0 exact
-extern __declspec(thread) int tls_11964;    // one more than the saved registers, it seems
-extern __declspec(thread) int tls_11698;    // stack alignment
-extern __declspec(thread) int tls_dd14;     // size of the locals
 long __fastcall MdmGetRBPLocalOffset(tagFUNC *, long)
 {
-    long saved = (tls_11964 - 1);
+    long saved = (tlsContext.tls_11964 - 1);
     __assume(saved >= 0);                   // keeps this read first, ahead of the rounding
-    return saved * -8 - ((tls_dd14 - 1 + tls_11698) & ~(tls_11698 - 1));
+    return saved * -8 - ((tlsContext.temp_base - 1 + tlsContext.default_align) & ~(tlsContext.default_align - 1));
 }
 
 struct tagBLOCK {
@@ -97,7 +95,9 @@ struct tagFUNC {
 };
 #pragma pack(push, 1)
 struct tagSYMBOL {
-    char field_0[0x37];
+    char field_0[0x20];
+    int flags;                              // 0x20
+    char field_24[0x13];
     Tuple *label;                           // 0x37
 };
 #pragma pack(pop)
@@ -105,33 +105,16 @@ struct tagMOD {
     char field_0[0x394];
     unsigned flags;                         // 0x394
 };
-struct TLSSTATE {
-    char field_0[0x850];
-    tagMOD *module;                         // 0x850
-    char field_854[0xdcb0 - 0x854];
-    int profileLine;
-    char field_dcb4[0xdcbc - 0xdcb4];
-    int entryLine;
-    char field_dcc0[0xdd24 - 0xdcc0];
-    struct { char field_0[0x20]; int flags; } *field_dd24;
-    char field_dd28[0x1073c - 0xdd28];
-    int field_1073c;
-    char field_10740[0x113f4 - 0x10740];
-    tagSYM *registers;                      // 0x113f4
-    char field_113f8[0x116b4 - 0x113f8];
-    int field_116b4;                        // a register number
-};
-extern __declspec(thread) TLSSTATE tls_0;
 #define LINE(t) (*(unsigned short *)&(t)->line)
 
 // Inserts the probe list after the exit tuple and gives it the exit's line.
 static __forceinline void InsertProbes(tagFUNC *func, Tuple *exit, Tuple *list)
 {
-    tls_0.entryLine = LINE(exit);
+    tlsContext.line = LINE(exit);
     if (LINE(exit))
-        tls_0.profileLine = LINE(exit) + func->lineBase;
+        tlsContext.sourceLine = LINE(exit) + func->lineBase;
     for (Tuple *t = list; t; t = t->next)
-        LINE(t) = (unsigned short)tls_0.entryLine;
+        LINE(t) = (unsigned short)tlsContext.line;
     Tuple::InsertListAfter(exit, list, 0);
 }
 
@@ -180,7 +163,7 @@ void MdmInsertProfileEntry(tagFUNC *, Tuple *);
 
 static __forceinline unsigned ModuleFlags(unsigned mask)
 {
-    tagMOD *module = tls_0.module;
+    tagMOD *module = tlsContext.module;
     __assume(module != 0);
     return module->flags & mask;
 }
@@ -190,7 +173,7 @@ static __forceinline unsigned ModuleFlags(unsigned mask)
 // @ 0x10253030 forced conv ?MakeCodeAddr@Tuple@@SIPAV1@KPAUtagSYMBOL@@@Z align; frame align pad
 void MdmInsertProfileCode(tagFUNC *func)
 {
-    if (tls_0.field_dd24->flags & 0x400)
+    if (tlsContext.funcSymbol->flags & 0x400)
         return;
     if (ModuleFlags(MOD_PENTER)) {
         tagSYMBOL *hook = libentry("_penter", 0, 0);

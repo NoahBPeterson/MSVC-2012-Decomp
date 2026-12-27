@@ -1,6 +1,7 @@
 // build: ltcg
 // Inverting a conditional branch at the end of a block so that the jump behind it goes away.
 #include "tuple.h"
+#include "context.h"
 
 #pragma pack(push, 1)
 struct LABELSYM { char pad_0[0x37]; Tuple *target; };
@@ -24,11 +25,6 @@ struct tagBLOCK {
 struct tagFUNC;
 
 void __fastcall FgChangeSink(tagARC *, tagBLOCK *, tagFUNC *);
-struct ThreadState {
-    char pad_0[0x1073c];
-    int profileMode;            // 1073c, 2: the function has profile counts
-};
-__declspec(thread) ThreadState tls_0;
 
 // The walk from tuple/navigation.cpp: seeing it, the whole-program build knows that it leaves edx alone.
 __declspec(noinline) Tuple *Tuple::FindNextInstrBB(Tuple *t)
@@ -61,7 +57,7 @@ tagBLOCK *__fastcall FgJumpInvert(tagBLOCK *block, tagFUNC *func)
     tagARC *jumpArc = jumpBlock->succs;
     FgChangeSink(taken, jumpArc->dest, func);
     FgChangeSink(jumpArc, target, func);
-    if (tls_0.profileMode == 2) {
+    if (tlsContext.profileMode == 2) {
         tagARC *other = block->succs;
         __int64 count = taken->count;
         if (other == taken)

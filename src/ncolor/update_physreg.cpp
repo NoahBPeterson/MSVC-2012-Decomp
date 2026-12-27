@@ -2,6 +2,7 @@
 // Remove a region from the free intervals of every overlapping physical register.
 #include "tuple.h"
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(sym)
 
@@ -48,27 +49,13 @@ struct BlockData {
 
 enum { NUM_REGS = 364 };
 extern const unsigned long RegAttrib[];
-struct ThreadState {
-    char pad_0[0xf648];
-    BlockData *blocks;
-    char pad_f64c[4];
-    unsigned *blockOf;
-    Tuple **tuples;
-    char pad_f658[4];
-    tagNCOLTUPRGN **avail;
-    char pad_f660[0x30];
-    unsigned blockCount;
-    char pad_f694[0x3c];
-    unsigned *usage;
-};
-__declspec(thread) ThreadState tls_0;
 
 // The accessors tell the compiler what their callers rely on: the tables exist, there is at least one block.
 template<class T> static __forceinline T *Table(T *table) { __assume(table != 0); return table; }
-static __forceinline unsigned BlockCount() { unsigned n = tls_0.blockCount; __assume(n > 0); return n; }
+static __forceinline unsigned BlockCount() { unsigned n = tlsContext.tls_f690; __assume(n > 0); return n; }
 
-static __forceinline unsigned *UsageTable() { unsigned *p = tls_0.usage; __assume(p != 0); return p; }
-static __forceinline unsigned *Usage(unsigned i) { unsigned *p = &tls_0.usage[i]; __assume(p != 0); return p; }
+static __forceinline unsigned *UsageTable() { unsigned *p = tlsContext.tls_f6d0; __assume(p != 0); return p; }
+static __forceinline unsigned *Usage(unsigned i) { unsigned *p = &tlsContext.tls_f6d0[i]; __assume(p != 0); return p; }
 
 tagSYM *MscGetCorrespondingXMMRegister(tagSYM *, int);
 int NColIsNoLoadDef(tagNCOLLIFETIME *, unsigned);
@@ -86,15 +73,15 @@ __declspec(noinline) int NColIsLoadPoint(tagNCOLREGION *region, unsigned positio
 // The first free range of a register that overlaps [first, last].
 static __forceinline tagNCOLTUPRGN *FirstOverlapping(tagSYM *reg, unsigned first, unsigned last)
 {
-    unsigned block = tls_0.blockOf[first];
+    unsigned block = tlsContext.blockOf[first];
     unsigned row = block * NUM_REGS + reg->index;
-    tagNCOLTUPRGN *avail = Table(&tls_0)->avail[row];
+    tagNCOLTUPRGN *avail = Table(&tlsContext)->avail[row];
     for (;;) {
         ++block;
         row += NUM_REGS;
         if (block >= BlockCount())
             break;
-        tagNCOLTUPRGN *later = Table(&tls_0)->avail[row];
+        tagNCOLTUPRGN *later = Table(&tlsContext)->avail[row];
         if (!later || first > later->end)
             continue;
         if (first > (later->end + avail->start) / 2) {
@@ -181,9 +168,9 @@ static __forceinline void Reindex(tagNCOLTUPRGN *before, tagNCOLTUPRGN *after, u
 {
     while (before != after) {
         tagNCOLTUPRGN *next = before->next;
-        unsigned last = tls_0.blockOf[next->start];
-        for (unsigned block = tls_0.blockOf[before->start] + 1; block <= last; ++block)
-            Table(&tls_0)->avail[block * NUM_REGS + reg] = before;
+        unsigned last = tlsContext.blockOf[next->start];
+        for (unsigned block = tlsContext.blockOf[before->start] + 1; block <= last; ++block)
+            Table(&tlsContext)->avail[block * NUM_REGS + reg] = before;
         before = next;
     }
 }
@@ -220,7 +207,7 @@ void NColUpdatePhysregAvail(tagSYM *reg, tagNCOLREGION *region, tagNCOLLIFETIME 
                 // Reuse the removed node for either fragment. Only a split needs a new node.
                 if (start < first) {
                     free->start = start;
-                    Tuple *at = tls_0.tuples[first];
+                    Tuple *at = tlsContext.tuples[first];
                     if (!reserveStart && (at->flags & TUPLE_IS_INSTR) && !FindSrc(at->src, sym) &&
                         !Control<RESULTS_AT_START>(at) &&
                         (!FindDst<RESULTS_AT_START>(at->dst, sym) || NColIsNoLoadDef(life, first)) &&
@@ -235,10 +222,10 @@ void NColUpdatePhysregAvail(tagSYM *reg, tagNCOLREGION *region, tagNCOLLIFETIME 
                 if (end > last) {
                     if (!free)
                         free = (tagNCOLTUPRGN *)getmem(8, sizeof(tagNCOLTUPRGN));
-                    Tuple *t = tls_0.tuples[last];
+                    Tuple *t = tlsContext.tuples[last];
                     if ((t->flags & TUPLE_IS_INSTR) && !FindDst<RESULTS_AT_END>(t->dst, sym) && !Control<RESULTS_AT_END>(t) &&
                         (!range->next || range->next->start > last + 1 ||
-                         tls_0.blocks[tls_0.blockOf[last + 1]].firstPosition != last + 1))
+                         tlsContext.blockData[tlsContext.blockOf[last + 1]].firstPosition != last + 1))
                         free->start = last;
                     else
                         free->start = last + 1;

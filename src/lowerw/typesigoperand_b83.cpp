@@ -1,6 +1,7 @@
 // build: ltcg
 // The type signature of an operand, for code that is compiled to IL (/clr).
 #include <string.h>
+#include "context.h"
 
 struct tagMOD;
 enum CorElementType { ELEMENT_TYPE_FNPTR = 0x1b };
@@ -58,12 +59,6 @@ public:
     int field_38[4];           // 0x38
     unsigned short intrinsic;  // 0x48
 };
-
-struct ThreadState {
-    char field_0[0x850];
-    tagMOD *module;            // 0x850
-};
-__declspec(thread) ThreadState tls_0;
 
 char *getmem(unsigned pool, unsigned size);
 tagCORSIG *WvmGetTypeSigSrc(Tuple *t);
@@ -138,7 +133,7 @@ tagCORSIG *WvmGetTypeSigOperand(Tuple *t)
         memcpy(sig->data, p + 1, length);
         sig->length = length;
     } else if (t->kind == 4) {
-        sig = IMetaGetTypeSigFromToken(tls_0.module, TokenOf(t->sym->method), 1, ELEMENT_TYPE_FNPTR);
+        sig = IMetaGetTypeSigFromToken(tlsContext.module, TokenOf(t->sym->method), 1, ELEMENT_TYPE_FNPTR);
     } else if (t->kind == 3) {
         tagSYM *sym = t->sym;
         // A one-byte signature counts only when the symbol is its own field_c; then, and without one, the source has it.

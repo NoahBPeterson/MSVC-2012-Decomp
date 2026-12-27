@@ -1,4 +1,5 @@
 // Runs the warning analyses that need a flow graph.
+#include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -66,13 +67,6 @@ struct tagFUNC {
     unsigned char flags_e6, flags_e7;
     unsigned flags_e8;
 };
-struct TLSSTATE {
-    char field_0[0x848];
-    tagMOD *module;                 // 0x848
-    char field_84c[0x10d08];
-    int field_11554;                // 0x11554
-};
-extern __declspec(thread) TLSSTATE tls_8;
 void FgFreeExistingGraph(tagFUNC *);
 void WrnCanonicalizeWarnPragmas(tagFUNC *);
 void FgBuildFlowGraphMinimal(tagFUNC *, bool);
@@ -88,25 +82,23 @@ void WrnFixExitGotoArcs(tagFUNC *);
 void WrnRemoveWarnPragmas(tagFUNC *);
 enum tagMEMPOOL;
 void freemem(tagMEMPOOL);
-extern __declspec(thread) unsigned tls_dc50;
-extern __declspec(thread) int tls_123f4;
 // @ 0x10065850 forced 0,1,3,4,5,8,9,11,6,7/2,10; conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1
 void WrnEmitWarnings(tagFUNC *func)
 {
     if (func->flags_e6 & 1)
         return;
-    tls_8.field_11554 = 0;
-    if ((tls_8.module->flags_388 & 4) && (func->flags_e8 & 0x4000))
+    tlsContext.tls_1155c = 0;
+    if ((tlsContext.module->flags_388 & 4) && (func->flags_e8 & 0x4000))
         return;
     FgFreeExistingGraph(func);
     WrnCanonicalizeWarnPragmas(func);
     FgBuildFlowGraphMinimal(func, false);
-    if (FgNumberBlocksHelper(func->graph, func->symbol, 0) && tls_dc50 < 32000) {
+    if (FgNumberBlocksHelper(func->graph, func->symbol, 0) && tlsContext.blockCount < 32000) {
         WrnPrepareFlowGraph(func);
         WrnUnreachable(func);
         WrnVirtualConstantFoldCompare(func);
         WrnReturn(func);
-        if (tls_123f4 && FuncHasScopeExitFlow(func)) {
+        if (tlsContext.managed && FuncHasScopeExitFlow(func)) {
             FgNaturalLoopRecog(func);
             WrnFixExitGotoArcs(func);
             WrnVirtualConstantFoldCompare(func);

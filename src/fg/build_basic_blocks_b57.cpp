@@ -1,6 +1,7 @@
 // build: /O2
 // FgBuildBasicBlocks: cuts a function's tuple list into basic blocks. Every block starts with a marker tuple (kind 0x19).
 #include <string.h>
+#include "context.h"
 #pragma function(memset)
 
 struct tagFUNC;
@@ -75,48 +76,25 @@ struct tagFUNC {
     tagGRAPH *graph;                                 // 0x8
 };
 
-// The thread's state from offset 8 of its block; `tls_0` names the same block from its start.
-struct State {
-    char field_0[0xdc44];
-    int field_dc44;                                  // 0xdc4c in the thread block
-    char pad_dc48[4];
-    int field_dc4c;                                  // 0xdc54
-    char pad_dc50[0xdd20 - 0xdc50];
-    int field_dd20;                                  // 0xdd28
-};
-extern __declspec(thread) State tls_8;
-
-struct ThreadBlock {
-    char field_0[0x7cc];
-    Tuple *freeTuples;                               // 0x7cc
-    char pad_7d0[0xdd28 - 0x7d0];
-    int field_dd28;                                  // 0xdd28
-    char pad_dd2c[0x1073c - 0xdd2c];
-    int pogoMode;                                    // 0x1073c
-    char pad_10740[0x10748 - 0x10740];
-    int field_10748;                                 // 0x10748
-    char pad_1074c[0x1159c - 0x1074c];
-    unsigned char field_1159c;                       // 0x1159c
-};
-extern __declspec(thread) ThreadBlock tls_0;
+// The thread's state from offset 8 of its block; `tlsContext` names the same block from its start.
 
 char *getmem(unsigned pool, unsigned size);
 tagGRAPHNODE *GrAllocNode(tagGRAPH *graph);
 int EhFirstCatch(Tuple *t);
 void PogoFgSplitBlock(tagBLOCK *a, tagBLOCK *b, Tuple *t);
 
-static __forceinline State *ThreadState()
+static __forceinline CContext *ThreadState()
 {
-    State *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
 
 static __forceinline int PogoMode()
 {
-    ThreadBlock *thread = &tls_0;
+    CContext *thread = &tlsContext;
     __assume(thread != 0);
-    return thread->pogoMode;
+    return thread->profileMode;
 }
 
 static __forceinline unsigned char KindOf(const Tuple *t)
@@ -156,15 +134,15 @@ static __forceinline int StartsBlock(const Tuple *t)
 {
     unsigned opcode;
     return t->kind == 0x1a || t->kind == 0x18 || (opcode = t->opcode) == 0x59f
-        || (PogoMode() == 2 && tls_0.field_10748 && t->kind == 0x14 && opcode == 0x58f && t->profile->kind == 0x10)
+        || (PogoMode() == 2 && tlsContext.tls_10748 && t->kind == 0x14 && opcode == 0x58f && t->profile->kind == 0x10)
         || (PogoMode() == 1 && t->kind == 0x14 && opcode == 0x58f && KindOf(t->prev) != 0x1a && t->profile->kind == 5);
 }
 
 static __forceinline Tuple *NewBlockTuple()
 {
-    Tuple *b = tls_0.freeTuples;
+    Tuple *b = tlsContext.freeTuples[0x34];
     if (b) {
-        tls_0.freeTuples = b->next;
+        tlsContext.freeTuples[0x34] = b->next;
         memset(b, 0, 0x34);
     } else {
         b = (Tuple *)getmem(0, 0x34);
@@ -229,7 +207,7 @@ static __forceinline tagBLOCK *NewBlock(tagGRAPH *graph, Tuple *first, Tuple *la
     return node;
 }
 
-// @ 0x10108e80 forced 0,1,4,11,12,19,21,23,6,7,8,14,15,90,91,18,9,10,45,46,2,3,47,48,50,51,24,25,26,34,75,36,37,38,40,41,42,43,44,16,52,53,81,77,71,65,66,68,69,70,78,79,97,98,80,29,30,96,33,60,61,62,63,64,87,104,31,32,67,92,49,13,5,76,86~/20,54,55,56,82,83,22,57,58,59,84,85,35,27,28,74,39,101,102,105,103,17~,73,72~,88,89,93,94,95,99,100; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; frame align pad; counts entry=1000 fill @1=1 @2=1000 @13=1 @14=1000 @25=3 @26=1 @53=1 @54=30 @61=30 @62=1 @65=9 @66=1 @81=3 @82=1 @85=1000 @86=1 @89=1 @90=0 @105=0 @106=1 @109=9 @110=1 @113=1 @114=1000 @117=1 @118=0 @125=1 @126=9 @133=3 @134=1 @141=9 @142=1 @165=1 @166=1000 @185=30 @186=1 @189=1 @190=0 @191=1 @192=9 bi@53.0=0:0:0 vflags@1=2 v@1=1:90000,2:3000,4:300,6:300 vflags@2=2 v@2=1:90000,2:3000,4:3000,6:3000,8:3000,10:300,12:300,14:300,16:3000; prio _opcode$1 5; reg _opcode$1 ebx; cse L40#3 off; reg __tls_index$1#4 ecx; reg t1011 ecx; reg __tls_array$1#1 ecx; reg __tls_array$1#2 ecx; reg __tls_array$1#3 ecx; reg __tls_array$1 edx; reg t997 eax
+// @ 0x10108e80 forced 0,1,4,11,12,19,21,23,6,7,8,14,15,90,91,18,9,10,45,46,2,3,47,48,50,51,24,25,26,34,75,36,37,38,40,41,42,43,44,16,52,53,81,77,71,65,66,68,69,70,78,79,97,98,80,29,30,96,33,60,61,62,63,64,87,104,31,32,67,92,49,13,5,76,86~/20,54,55,56,82,83,22,57,58,59,84,85,35,27,28,74,39,101,102,105,103,17~,73,72~,88,89,93,94,95,99,100; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; frame align pad; counts entry=1000 fill @1=1 @2=1000 @13=1 @14=1000 @25=3 @26=1 @53=1 @54=30 @61=30 @62=1 @65=9 @66=1 @81=3 @82=1 @85=1000 @86=1 @89=1 @90=0 @105=0 @106=1 @109=9 @110=1 @113=1 @114=1000 @117=1 @118=0 @125=1 @126=9 @133=3 @134=1 @141=9 @142=1 @165=1 @166=1000 @185=30 @186=1 @189=1 @190=0 @191=1 @192=9 bi@53.0=0:0:0 vflags@1=2 v@1=1:90000,2:3000,4:300,6:300 vflags@2=2 v@2=1:90000,2:3000,4:3000,6:3000,8:3000,10:300,12:300,14:300,16:3000; prio _opcode$1 5; reg _opcode$1 ebx; cse L40#3 off; reg __tls_index$1#4 ecx; reg t1009 ecx; reg __tls_array$1#1 ecx; reg __tls_array$1#2 ecx; reg __tls_array$1#3 ecx; reg __tls_array$1 edx; reg t996 eax
 void __fastcall FgBuildBasicBlocks(tagFUNC *func)
 {
     int split = 0;
@@ -240,7 +218,7 @@ void __fastcall FgBuildBasicBlocks(tagFUNC *func)
 
     for (Tuple *t = block->marker->next; t != end; t = next) {
         next = t->next;
-        if (t->kind == 0x16 && ThreadState()->field_dc44 == 0 && StaysWithBlock(t->opcode)) {
+        if (t->kind == 0x16 && ThreadState()->tls_dc4c == 0 && StaysWithBlock(t->opcode)) {
             if (t->block) {
                 Tuple *before = t->prev;
                 if (MaskKind(before, 0xa0000))
@@ -270,14 +248,14 @@ void __fastcall FgBuildBasicBlocks(tagFUNC *func)
             node->field_c0 = block->field_c0;
             if (t->kind == 0x1a)
                 t->block = node;
-            if (tls_0.pogoMode == 2 && block->profiled)
+            if (tlsContext.profileMode == 2 && block->profiled)
                 PogoFgSplitBlock(node, block, t);
             block = node;
             block->field_c0 = (short)depth;
         }
         switch (t->kind) {
         case 0xf:
-            if (ThreadState()->field_dd20 == 0) {
+            if (ThreadState()->inlining == 0) {
                 split = 1;
                 while ((next->kind == 0x16 && next->opcode != 0x59f) || next->opcode == 0x16a)
                     next = next->next;
@@ -286,21 +264,21 @@ void __fastcall FgBuildBasicBlocks(tagFUNC *func)
         case 0x11:
         case 0x13:
         case 0x17:
-            if (ThreadState()->field_dc4c && t->opcode == 0x54d)
+            if (ThreadState()->tls_dc54 && t->opcode == 0x54d)
                 break;
             split = 1;
             if (t->opcode == 0x548)
                 block->field_18 |= 0x1000000;
             break;
         case 0x14:
-            if (PogoMode() == 2 && tls_0.field_10748 && t->kind == 0x14 && t->opcode == 0x58f
+            if (PogoMode() == 2 && tlsContext.tls_10748 && t->kind == 0x14 && t->opcode == 0x58f
                 && t->profile->kind == 0xf) {
                 split = 1;
                 break;
             }
             if (t->opcode == 0x57e)
                 split = 1;
-            if (tls_0.field_dd28 && tls_0.field_1159c == 0) {
+            if (tlsContext.inlining && tlsContext.tls_1159c == 0) {
                 switch (t->opcode) {
                 case 0x56d:
                 case 0x57d:

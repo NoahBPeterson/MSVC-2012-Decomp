@@ -2,6 +2,7 @@
 #include <io.h>
 #include <share.h>
 #include <fcntl.h>
+#include "context.h"
 struct tagMOD;
 #pragma pack(push, 1)
 struct tagSYMBOL {
@@ -33,8 +34,6 @@ struct InitOnce {
 };
 extern volatile long AbortInProgress;
 
-
-
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> FcvtcilLoadingPch;
@@ -46,8 +45,6 @@ class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 extern AccessControlled<unsigned char, ValidateNoWorkerWrite> ModuleGeneratesCode;
 extern AccessControlled<unsigned long, ValidateNoWorkerWrite> LtcgModuleCount;
-struct ThreadState { char field_0[0x850]; tagMOD *mod; char field_854[0x11560 - 0x854]; int field_11560; };
-extern __declspec(thread) ThreadState tls_0;
 extern "C" void __fastcall ExitPass(int);
 tagMOD *ModNew(unsigned short *, int);
 void IltcgInit(unsigned short *, unsigned long, unsigned long);
@@ -63,8 +60,8 @@ void *LtcgProcessIlObj(unsigned short *name, unsigned long base, unsigned long s
 {
     if (AbortInProgress)
         ExitPass(0x80);
-    tls_0.mod = ModNew(name, 1);
-    tls_0.mod->timestamp = timestamp;
+    tlsContext.module = ModNew(name, 1);
+    tlsContext.module->timestamp = timestamp;
     if (!P2IsCOM.value) {
         int fd = -1;
         if (_wsopen_s(&fd, (wchar_t *)name, 0, 0x40, 0))
@@ -73,17 +70,17 @@ void *LtcgProcessIlObj(unsigned short *name, unsigned long base, unsigned long s
         _close(fd);
     }
     if (!FcvtcilLoadingPch.value)
-        tls_0.mod->field_388 |= 2;
+        tlsContext.module->field_388 |= 2;
     IltcgInit(name, base, size);
     if (PogoMasterFlag.value == 2)
-        PogoModuleInit(tls_0.mod, 0);
-    tls_0.mod->info->field_8 = tls_0.mod->field_8;
-    tls_0.field_11560 = 0;
-    unsigned flags = tls_0.mod->field_398;
+        PogoModuleInit(tlsContext.module, 0);
+    tlsContext.module->info->field_8 = tlsContext.module->field_8;
+    tlsContext.tls_11560 = 0;
+    unsigned flags = tlsContext.module->field_398;
     if ((flags & 2) || ((flags & 8) && !(flags & 0x80000000)))
         CoffOpenMetaData();
-    LtcgReadGlobals(tls_0.mod);
-    if (!Fcvtcil.value && (tls_0.mod->field_396 & 1) && !(tls_0.mod->field_398 & 2) && ModuleGeneratesCode.value) {
+    LtcgReadGlobals(tlsContext.module);
+    if (!Fcvtcil.value && (tlsContext.module->field_396 & 1) && !(tlsContext.module->field_398 & 2) && ModuleGeneratesCode.value) {
         if (!(g_103fa9b8 & 1)) {
             g_103fa9b8 |= 1;
             g_10304030 = 0;
@@ -95,5 +92,5 @@ void *LtcgProcessIlObj(unsigned short *name, unsigned long base, unsigned long s
     }
     LtcgModuleCount.value++;
     PogoEmitWarnings();
-    return tls_0.mod;
+    return tlsContext.module;
 }

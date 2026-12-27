@@ -1,3 +1,4 @@
+#include "context.h"
 enum TyBaseType {};
 enum TyFEAlign {};
 class TupleType {
@@ -30,7 +31,6 @@ struct Use {
     int field_4;
     Tuple *instr;
 };
-extern __declspec(thread) Use **tls_ed10;
 unsigned LgoGetDstHighDead(Tuple *);
 unsigned long MapOpcode(unsigned long);
 Tuple *SzoRetypeLeaf(Tuple *, TupleType, int);
@@ -46,7 +46,7 @@ int LmdDeadExtendToMoveWorthIt(Tuple *t)
         return 0;
     int worthIt = 0;
     unsigned count = 0;
-    Use *use = tls_ed10[dst->def >> 2];
+    Use *use = ((Use **&)tlsContext.chains)[dst->def >> 2];
     if (use) {
         do {
             if (t->opcode != use->instr->opcode)

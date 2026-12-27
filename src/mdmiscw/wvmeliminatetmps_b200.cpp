@@ -2,6 +2,7 @@
 // Removes the temporaries of a managed function that can live on the evaluation stack: one use, and one definition or
 // the two of "a = c ? x : y". The load and the store of such a temporary go away, and what lies between them runs one
 // level deeper.
+#include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagFUNC;
@@ -85,18 +86,11 @@ struct LabelSym { char field_0[0x34]; unsigned char kind; char field_35[2]; Tupl
 #pragma pack(pop)
 
 struct SymPage { SymPage *next; tagSYM *end; int field_8; tagSYM syms[1]; };
-struct SymTable { char field_0[0x10]; SymPage *pages; };
+struct tagBESYMTAB { char field_0[0x10]; SymPage *pages; };
 
 // A label that something further down branches back to.
 struct BackLabel { BackLabel *next; Tuple *label; };
 
-struct ThreadState {
-    char field_0[0xdcf4];
-    int field_dcf4;
-    char field_dcf8[0x11534 - 0xdcf8];
-    SymTable *symbols;                              // 0x11534
-};
-__declspec(thread) ThreadState tls_0;
 extern const TupleType g_103fa13c;
 
 char *getmem(unsigned pool, unsigned size);
@@ -250,7 +244,7 @@ static __forceinline bool IsOutside(Tuple *label, tagSYM *s)
 void WvmEliminateTmps(tagFUNC *func)
 {
     tagSYM *tmps = 0;
-    for (SymPage *page = tls_0.symbols->pages; page; page = page->next) {
+    for (SymPage *page = tlsContext.symtab->pages; page; page = page->next) {
         for (tagSYM *sym = page->syms; sym < page->end; sym++) {
             if (sym->kind == 0x10)
                 continue;
@@ -259,7 +253,7 @@ void WvmEliminateTmps(tagFUNC *func)
             unsigned base = sym->type.BaseType();
             if ((base == 6 || base == 7 || sym->size >= 4) && base != 5
                 && ((sym->kind == 3 && !sym->definition)
-                    || (sym->kind == 4 && (ClassOf(sym->symbol) == 0x26 || tls_0.field_dcf4)))) {
+                    || (sym->kind == 4 && (ClassOf(sym->symbol) == 0x26 || tlsContext.optimizing)))) {
                 sym->defs = 0;
                 sym->uses = 0;
                 sym->firstDef = 0;
@@ -372,7 +366,7 @@ void WvmEliminateTmps(tagFUNC *func)
     for (tagSYM *s = sorted; s; s = following) {
         following = s->link;
         Tuple *use = table[s->use];
-        if (use->next->opcode == 0x621 && !tls_0.field_dcf4)
+        if (use->next->opcode == 0x621 && !tlsContext.optimizing)
             continue;
         if (DepthOf(use))
             continue;

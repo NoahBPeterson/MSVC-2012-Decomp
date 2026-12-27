@@ -1,4 +1,5 @@
 // Finding the conditional moves whose operands are indirect: a branch around a block that holds nothing but one move.
+#include "context.h"
 struct tagFUNC;
 struct tagBLOCK;
 
@@ -49,8 +50,6 @@ struct tagFUNC {
     tagGRAPH *graph;                                    // 0x08
 };
 
-extern __declspec(thread) struct CmovIndir *tls_114bc;  // the indirect operands found so far
-
 void SsaSearchCmovIndirs(tagFUNC *func, tagBLOCK *block, tagBLOCK *moveBlock, Tuple *branch);
 void SsaVisitExpressionTree(Tuple *t);
 
@@ -72,7 +71,7 @@ static __forceinline bool IsConditionalBranch(Tuple *t)
 // @ 0x1009bd50 forced 0,3,4,24,25,1,2,10,11,12,13,14,15,16,17,18,19,20,21,22,23,26/5,6,7,8,9; conv ?SsaSearchCmovIndirs@@YIXPAUtagFUNC@@PAUtagBLOCK@@1PAVTuple@@@Z dead=0; frame align pad; reg _branch$1 edx
 int SsaSearchCmovs(tagFUNC *func)
 {
-    tls_114bc = 0;
+    tlsContext.tls_114bc = 0;
     for (tagBLOCK *block = func->graph->blocks; block; block = block->next) {
         Tuple *last = block->last;
         Tuple *branch = last->ud_link;
@@ -92,7 +91,7 @@ int SsaSearchCmovs(tagFUNC *func)
         if (last == moveBlock->first && moveBlock->last == join->first)
             SsaSearchCmovIndirs(func, block, moveBlock, branch);
     }
-    return tls_114bc != 0;
+    return tlsContext.tls_114bc != 0;
 }
 
 static __forceinline void VisitDefinition(Tuple *leaf)

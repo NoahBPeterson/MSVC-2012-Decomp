@@ -1,5 +1,6 @@
 // build: ltcg
 #include "accessors.h"
+#include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 // Warning passes (warn.obj): give a function whose end can be reached without a return value a "return 0".
@@ -70,14 +71,6 @@ struct tagFUNC {
     char field_c[0x48 - 0x0c];
     int lineBase;                                       // 0x48
 };
-// The thread block; the whole program is one link, so the places in it are constants.
-struct ThreadBlock {
-    char field_0[0xdcb0];
-    int line;                                           // 0xdcb0
-    char field_dcb4[8];
-    int relLine;                                        // 0xdcbc
-};
-__declspec(thread) ThreadBlock tls_0;
 
 extern TupleType g_103f9838, g_103f983c;                // void, and the int a return 0 gets
 
@@ -135,10 +128,10 @@ void WrnInjectReturn0(tagFUNC *func, tagBLOCK *exit, int returns, tagBV *visited
     Tuple *end = Tuple::FindPrev(func->graph->last->last, KIND_EXIT);
     unsigned short line = LineOf(end);
     _ReadWriteBarrier();
-    tls_0.relLine = line;
+    tlsContext.line = line;
     _ReadWriteBarrier();
     if (LineOf(end))
-        tls_0.line = LineOf(end) + func->lineBase;
+        tlsContext.sourceLine = LineOf(end) + func->lineBase;
     TupleType type;
     type = p2type(KindOf(func->symbol), func->symbol->field_44, 0, 0);
     if (IsType(type, g_103f9838))

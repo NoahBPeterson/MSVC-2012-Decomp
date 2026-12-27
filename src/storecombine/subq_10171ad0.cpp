@@ -2,6 +2,7 @@
 // Pack the memory operand from each column into a single vector.
 #include <string.h>
 #include "tuple.h"
+#include "context.h"
 
 struct Chaintbl {
     int chains, length;
@@ -32,11 +33,6 @@ struct tagSYM {
 extern const unsigned long RegAttrib[];
 extern const __int64 Opcode_dope[];
 extern const char Opcode_oprnum[];
-struct ThreadState {
-    char field_0[0x848];
-    tagMOD *module;
-};
-extern __declspec(thread) ThreadState tls_8;
 
 Tuple *PpSsaHasMemLeaf(Tuple *, long *);
 int MscIsFloatOrVectorConstant(Tuple *, tagYMMVALTYPE *);
@@ -63,7 +59,7 @@ static __forceinline int KindMask(unsigned char kind, int mask)
 // The asserts keep the state pointer and the flag in registers of their own (docs/codegen.md, "Thread-local state").
 static __forceinline bool ModuleFlagIsClear()
 {
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     unsigned char flag = state->module->field_364;
     __assume(state->module != 0);

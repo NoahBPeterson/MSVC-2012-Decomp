@@ -1,4 +1,5 @@
 // p2symtab.obj: an undecorated name as wide characters.
+#include "context.h"
 
 struct tagSYMBOL;
 
@@ -9,19 +10,12 @@ extern "C" {
 }
 char *__fastcall und_name_aux(tagSYMBOL *sym, int flags, int wide);
 
-// The thread's data, as far as it is used here.
-struct ThreadState {
-    char field_0[0x3898];
-    unsigned short wideName[0x1020];                            // 0x3898: the buffer for wide names
-};
-extern __declspec(thread) ThreadState tls_0;
-
 // The buffer, through a reference to the thread's data whose address is asserted. The assertion is always true and makes no
 // code, but it gives each use a base of its own: the original forms the buffer's address again for the return value.
 // Asserting the address of the buffer itself does not do it.
 static __forceinline unsigned short *WideName()
 {
-    auto &state = tls_0;
+    auto &state = tlsContext;
     __assume(&state != 0);
     return state.wideName;
 }

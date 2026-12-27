@@ -1,36 +1,15 @@
 // SSA alias analysis: which operands are renamed, and the rename stacks (ssa_alias.obj).
 #include "alias.h"
 #include "accessors.h"
+#include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
 CHECKED_READ(next)
 
-struct TLSBLOCK {
-    char field_0[0xf5b4];
-    unsigned char renameIndirs;                     // 0xf5b4
-    char field_f5b5[0x11460 - 0xf5b5];
-    tagOPTRENAME **stacks;                          // 0x11460
-    tagOPTRENAME **scalarStacks;                    // 0x11464
-    tagOPTRENAME **instrStacks;                     // 0x11468
-    char field_1146c[0x11488 - 0x1146c];
-    int *defHash;                                   // 0x11488: the stack that a definition number is on
-};
-extern __declspec(thread) TLSBLOCK tls_0;
-
-// The same block from its offset 8 on: some reads go through a pointer to that.
-struct SSASTATE {
-    char field_8[0xf5b4 - 8];
-    unsigned char renameIndirs;                     // 0xf5b4
-    char field_f5b5[0x11460 - 0xf5b5];
-    tagOPTRENAME **stacks;                          // 0x11460
-    tagOPTRENAME **scalarStacks;                    // 0x11464
-    tagOPTRENAME **instrStacks;                     // 0x11468
-};
-extern __declspec(thread) SSASTATE tls_8;
-static __forceinline SSASTATE *State()
+static __forceinline CContext *State()
 {
-    SSASTATE *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -116,19 +95,19 @@ tagOPTRENAME *SsaGoptPopDef(Tuple *t, Tuple *leaf, tagBLOCK *block)
     tagOPTRENAME **stacks;
     unsigned char kind = leaf->kind;
     if (IsScalar3456(leaf)) {
-        stacks = tls_0.scalarStacks;
+        stacks = tlsContext.killsBySymbol;
     } else if (leaf->flags & 1 || kind == 5) {
-        stacks = tls_0.instrStacks;
+        stacks = tlsContext.tls_11468;
     } else if (kind == 7) {
         if (leaf->link->flags & 8)
             stacks = State()->stacks;
         else
-            stacks = State()->instrStacks;
+            stacks = State()->tls_11468;
         return Pop(stacks, leaf->number);
     } else {
-        stacks = tls_0.stacks;
+        stacks = tlsContext.stacks;
     }
-    return Pop(stacks, tls_0.defHash[leaf->defNo]);
+    return Pop(stacks, tlsContext.definitionHash[leaf->defNo]);
 }
 
 static __forceinline void PushEntry(Tuple *t, Tuple *leaf, tagBLOCK *block)
@@ -234,7 +213,7 @@ int SsaOptIsAliasedRenameCandidate(Tuple *t)
         if (Read_kind(t) != 6)
             return 0;
     }
-    if (!State()->renameIndirs)
+    if (!((unsigned char &)State()->tls_f5b4))
         return 0;
     Tuple *src = t->src;
     if (src && t->dst)

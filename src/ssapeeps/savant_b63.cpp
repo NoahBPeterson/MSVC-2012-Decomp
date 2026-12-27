@@ -1,5 +1,6 @@
 // SSA peepholes of ssapeeps.obj, ssapeepscommon.obj and peeps.obj reconstructed in this batch.
 #include "tuple.h"
+#include "context.h"
 
 // The compiler's symbols, as far as these peepholes read them.
 struct tagSYM {
@@ -37,8 +38,6 @@ struct SsaDefUses {
     SsaUse *list;                   // 0x08
 };
 
-extern __declspec(thread) int tls_1073c;
-extern __declspec(thread) SsaDefUses *tls_114cc;
 extern const unsigned long RegAttrib[];
 
 unsigned long __fastcall MapOpcode(unsigned long op);
@@ -60,10 +59,11 @@ static __forceinline unsigned SizeOf(Tuple *t) { __assume(t != 0); return (unsig
 // An integer constant holds its value where other operands have the register and the symbol.
 static __forceinline __int64 ValueOf(Tuple *t) { return reinterpret_cast<const __int64 &>(t->field_28); }
 // The table of uses. The original loads it again at every place that asks for it: volatile keeps the loads apart.
-static __forceinline SsaDefUses *AllUses() { return *const_cast<SsaDefUses *volatile *>(&tls_114cc); }
+static __forceinline SsaDefUses *AllUses() { return *const_cast<SsaDefUses *volatile *>(&tlsContext.uses); }
 static __forceinline unsigned UseCount(unsigned n) { SsaDefUses *all = AllUses(); return all[n].count; }
 static __forceinline SsaUse *UseList(unsigned n) { return AllUses()[n].list; }
-static __forceinline unsigned UseCountIn(SsaDefUses *all, unsigned n) { return all[n].count; }
+// all[n].count, with the offset in front: the original's address has its registers in that order.
+static __forceinline unsigned UseCountIn(SsaDefUses *all, unsigned n) { return *(unsigned *)(n * sizeof(SsaDefUses) + (char *)all); }
 static __forceinline SsaUse *UseListIn(SsaDefUses *all, unsigned n) { return all[n].list; }
 static __forceinline unsigned DefNumber(Tuple *def) { return (unsigned)def->field_14 >> 2; }
 
@@ -107,7 +107,7 @@ int __fastcall PpSsaForwardHighZero(Tuple *t, Tuple **out)
 {
     if (!IsIntegral(t->type))
         return 0;
-    if (tls_1073c == 1)
+    if (tlsContext.profileMode == 1)
         return 0;
     int changed = 0;
     if ((unsigned)t->opcode < 0x160 || (unsigned)t->opcode > 0x162)
@@ -226,9 +226,6 @@ struct tagFUNC {
     unsigned field_398;             // 0x398
 };
 
-extern __declspec(thread) tagFUNC *tls_850;
-extern __declspec(thread) int tls_b950;
-
 int __fastcall PpCanDeleteDefMov(Tuple *t, Tuple *b);
 int __fastcall PpCanDeleteUseMov(Tuple *t, Tuple *b);
 int __fastcall PpAddrFold(Tuple *t);
@@ -270,7 +267,7 @@ static __forceinline tagSYM *PartOfReg(tagSYM *reg, const TupleType &type)
 // @ 0x10080b40 forced 0,2,3,39,40,78,4,5,6,8,9,10,11,12,13,14,19,20,21,23,24,28,29,30,68,76,77,41,42,43,44,45,46,47,48,49,50,51,52,54,59,60,61,62,63,66,67,53,55,56,58,22,38,57~,31,34,35,36,37,69,72,73,74,75,70,71,7/1,15,16,17,18,25,26,27,32,33,64,65; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; reg _from$1#1 ecx; reg _var$1 eax
 void __fastcall PpEliminateMoves(Tuple *t)
 {
-    if ((tls_850->field_398 & 0x78000000) != 0 && tls_b950 != 0)
+    if ((((tagFUNC *)tlsContext.module)->field_398 & 0x78000000) != 0 && tlsContext.hasGuards != 0)
         return;
 
     Tuple *dst = t->dst;

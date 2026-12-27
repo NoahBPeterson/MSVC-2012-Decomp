@@ -1,5 +1,6 @@
 // build: ltcg
 // Register uses introduced by folding a load's component operands.
+#include "context.h"
 struct tagSYM {
     char pad_0[0xc];
     tagSYM *root;
@@ -70,25 +71,12 @@ struct BlockData {
     tagBV *liveIn, *liveOut;
     char pad_8[0x2c];
 };
-struct AllocatorTls {
-    char pad_0[0xf638];
-    tagNCOLLIFETIME *lifetimes;
-    int field_f644;
-    BlockData *info;
-    int field_f64c;
-    unsigned *blockOf;
-    Tuple **instructions;
-};
-struct ThreadBlock {
-    char pad_0[8];
-    AllocatorTls state;
-};
-__declspec(thread) ThreadBlock tls_0;
+
 // The original reads the thread state again where one plain access would be read once. Reached through a checked pointer
 // (State) a field is a value of its own beside the direct read; which read uses which form was found by comparing the code.
-static __forceinline AllocatorTls *State()
+static __forceinline CContext *State()
 {
-    AllocatorTls *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -159,8 +147,8 @@ __declspec(noinline) void NColInsertUse(tagNCOLLIFETIME *life, unsigned pos)
     // value, split the range and mark both ends of the intervening blocks.
     tagNCOLREGION *regions = life->regions;
     if (!range) {
-        unsigned firstBlock = tls_0.state.blockOf[last];
-        unsigned lastBlock = tls_0.state.blockOf[pos];
+        unsigned firstBlock = tlsContext.blockOf[last];
+        unsigned lastBlock = tlsContext.blockOf[pos];
         if (!regions) {
             if (firstBlock == lastBlock)
                 nearest->end = pos;
@@ -172,11 +160,11 @@ __declspec(noinline) void NColInsertUse(tagNCOLLIFETIME *life, unsigned pos)
         if (firstBlock != lastBlock) {
             NColBreakUpTups(nearest);
             unsigned bit = life->sym->candidate;
-            SbvSetBit(tls_0.state.info[firstBlock].liveOut, bit);
-            SbvSetBit(tls_0.state.info[lastBlock].liveIn, bit);
+            SbvSetBit(tlsContext.blockData[firstBlock].liveOut, bit);
+            SbvSetBit(tlsContext.blockData[lastBlock].liveIn, bit);
             while (++firstBlock < lastBlock) {
-                SbvSetBit(State()->info[firstBlock].liveIn, bit);
-                SbvSetBit(State()->info[firstBlock].liveOut, bit);
+                SbvSetBit(State()->blockData[firstBlock].liveIn, bit);
+                SbvSetBit(State()->blockData[firstBlock].liveOut, bit);
             }
         }
     }
@@ -225,17 +213,17 @@ __declspec(noinline) void NColInsertUse(tagNCOLLIFETIME *life, unsigned pos)
 void NColAddComponentUses(tagNCOLLIFETIME *life, tagNCOLLOAD *load, unsigned pos)
 {
     unsigned target = load->position;
-    Tuple *dest = State()->instructions[target];
+    Tuple *dest = State()->tuples[target];
     int special = (load->flags & 0xb) != 0;
-    Tuple *instruction = tls_0.state.instructions[pos];
+    Tuple *instruction = tlsContext.tuples[pos];
     Tuple *next;
     for (Tuple *src = instruction->src; src; src = next) {
         unsigned char kind = src->kind;
         next = src->next;
         if (kind == 1) {
-            tagNCOLLIFETIME *component = &State()->lifetimes[src->sym->root->candidate];
+            tagNCOLLIFETIME *component = &State()->candidates[src->sym->root->candidate];
             if (!special && !component->regions && !component->defs->next) {
-                Tuple *def = tls_0.state.instructions[component->defs->position];
+                Tuple *def = tlsContext.tuples[component->defs->position];
                 if (NColMdIsFoldableDef(def) &&
                     NColMdNoFoldBenefit(instruction, def, component->sym, 0) != 0x7fffffff &&
                     !NColHasComponents(def) &&

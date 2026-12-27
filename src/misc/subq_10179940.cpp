@@ -1,6 +1,7 @@
 // build: ltcg
 // misc.obj: a load that reads a part of what a wider store has just written would stall; read the wide value instead
 // and shift the part out of it.
+#include "context.h"
 
 enum TyBaseType { TY_UNSIGNED = 2 };
 enum TyFEAlign { TYALIGN_NONE = 0 };
@@ -82,7 +83,7 @@ struct SymChunk {
     int field_8;
     tagSYM first;
 };
-struct SymPool {
+struct tagBESYMTAB {
     int field_0[4];
     SymChunk *chunks;                   // 0x10
 };
@@ -103,24 +104,6 @@ struct tagMOD {
     char field_0[0x398];
     unsigned char flags;                // 0x398
 };
-
-// The compiling thread's block: its state from offset 8 on, and the variables behind it. One variable, defined here, so
-// that the offsets are the original's.
-struct CompilerState {
-    char field_0[0x848];
-    tagMOD *module;                     // 0x848
-};
-struct ThreadState {
-    char field_0[8];
-    CompilerState state;                // 0x08
-    char field_854[0xdcb0 - 0x854];
-    int field_dcb0;                     // the line of the current instruction in the file
-    char field_dcb4[0xdcbc - 0xdcb4];
-    int field_dcbc;                     // and in the function
-    char field_dcc0[0x11534 - 0xdcc0];
-    SymPool *symPool;                   // 0x11534
-};
-__declspec(thread) ThreadState tls_0;
 
 extern TupleType g_103e8168;
 extern const TupleType g_103e8184;
@@ -148,7 +131,7 @@ static __forceinline int IsSymLeaf(Tuple *t)
 }
 
 // The assertion keeps the address of the state in a register: the original adds the 8 first.
-static __forceinline CompilerState *State() { CompilerState *state = &tls_0.state; __assume(state != 0); return state; }
+static __forceinline CContext *State() { CContext *state = &tlsContext; __assume(state != 0); return state; }
 
 static __forceinline bool IsPowerOfTwo(int size) { return size > 0 && !(size & (size - 1)); }
 
@@ -273,7 +256,10 @@ bool MscAvoidStoreForwardStalls(tagFUNC *func)
                 if (store->size <= symSize)
                     continue;
                 int storeOffset = store->offset;
-                if (offset <= storeOffset || symSize + offset > store->size + storeOffset)
+                if (offset <= storeOffset)
+                    continue;
+                int storeEnd = store->size + storeOffset;
+                if (symSize + offset > storeEnd)
                     continue;
 
                 int distance = offset - storeOffset;
@@ -352,9 +338,9 @@ bool MscAvoidStoreForwardStalls(tagFUNC *func)
 
                 store->flags |= 4;
                 Tuple *wide = Tuple::MakeSym(SymExtractOpcode[store->kind], type, store);
-                tls_0.field_dcbc = LineOf(t);
+                tlsContext.line = LineOf(t);
                 if (LineOf(t))
-                    tls_0.field_dcb0 = LineOf(t) + func->firstLine;
+                    tlsContext.sourceLine = LineOf(t) + func->firstLine;
                 Tuple *value;
                 if (distance)
                     value = Tuple::MakeTmpBinary(OPSHR, type, wide,
@@ -369,7 +355,7 @@ bool MscAvoidStoreForwardStalls(tagFUNC *func)
         }
     }
 
-    for (SymChunk *chunk = tls_0.symPool->chunks; chunk; chunk = chunk->next)
+    for (SymChunk *chunk = tlsContext.symtab->chunks; chunk; chunk = chunk->next)
         for (tagSYM *s = &chunk->first; s < chunk->end; s++)
             if (s->kind != 0x10)
                 s->lastStore = 0;

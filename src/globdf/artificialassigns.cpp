@@ -1,6 +1,7 @@
 // Assignments the program does not have, which tell the global optimiser what a variable holds (globdf.obj): those of
 // exception and argument instructions, and the zero or the initialiser of a constant global.
 #include "accessors.h"
+#include "context.h"
 
 struct tagBV;
 struct tagBLOCK;
@@ -94,8 +95,6 @@ void WvmInsertMPtrInit(tagFUNC *func, int flag);
 
 extern const unsigned long SymExtractOpcode[];
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
-extern __declspec(thread) int tls_123f4;
-extern __declspec(thread) tagBV *tls_de7c;      // the globals with an initialiser that are read
 
 // The __assume keeps the class a value of its own: without it c2 tests the bits in place.
 static __forceinline unsigned StorageClass(tagSYM *sym)
@@ -109,7 +108,7 @@ static __forceinline unsigned StorageClass(tagSYM *sym)
 void GdfInsertArtificialAssigns(tagFUNC *func)
 {
     tagBLOCK *block = 0;
-    if (tls_123f4 && FWvmSafe.value)
+    if (tlsContext.managed && FWvmSafe.value)
         WvmInsertMPtrInit(func, 1);
     for (Tuple *t = func->code->list->first; t; t = t->next) {
         if (t->kind == 0x19)
@@ -125,7 +124,7 @@ void GdfInsertArtificialAssigns(tagFUNC *func)
     if (!MscInitializerOptsAreAllowed(func))
         return;
     tagSBVNEXTPOS pos;
-    for (unsigned long key = SbvNextEx(tls_de7c, &pos); key != -1; key = SbvNextEx(0, &pos)) {
+    for (unsigned long key = SbvNextEx(tlsContext.tls_de7c, &pos); key != -1; key = SbvNextEx(0, &pos)) {
         tagSYM *sym = SymKeyToSym(key);
         TupleType type = sym->type;
         Tuple *value;

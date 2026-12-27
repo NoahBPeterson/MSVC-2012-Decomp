@@ -4,6 +4,7 @@
 // of the shared records, so every function declares what it needs here.
 #include "coffemit.h"
 #include <stdio.h>
+#include "context.h"
 
 // ---------------------------------------------------------------------------
 // Shared back-end records
@@ -74,13 +75,6 @@ public:
                                            void (__fastcall *fn)(Tuple *, Tuple *), Tuple *where);
 };
 
-// The compiler's thread-local state from the start of the thread's block.
-struct OptState {
-    char field_0[0xf6e8];
-    Tuple *statement;                               // 0xf6e8: the return or branch whose tree is optimised, else 0
-};
-extern __declspec(thread) OptState tls_0;
-
 // ---------------------------------------------------------------------------
 // OptPopLengthConvert (optimize.obj): shorten a conversion that feeds a binary
 // operator, a shift or a compare.
@@ -118,7 +112,7 @@ static __forceinline __int64 ValueOf(Tuple *t)
 }
 static __forceinline Tuple *Statement()
 {
-    Tuple *statement = tls_0.statement;             // the original reads it again after the test
+    Tuple *statement = tlsContext.statement;             // the original reads it again after the test
     __assume(statement != 0);
     return statement;
 }
@@ -202,7 +196,7 @@ Tuple *__fastcall OptPopLengthConvert(Tuple *t, Tuple *conv, Tuple *parent)
         if (parent) {
             cc = parent->conditionCode;
         } else {
-            if (!tls_0.statement)
+            if (!tlsContext.statement)
                 return 0;
             cc = Statement()->condition & 0x1f;
         }

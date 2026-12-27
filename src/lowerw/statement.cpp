@@ -1,6 +1,7 @@
 // Lowering for managed code (lowerw.obj): one statement, and the store of its result.
 // build: /Zc:wchar_t-
 #include "managed.h"
+#include "context.h"
 
 unsigned char WvmLoIndirAddr(tagFUNC *, Tuple *, int);
 unsigned long WvmLoCorArrElemAddrCheck(Tuple *, Tuple *);
@@ -46,9 +47,9 @@ void WvmLoStatement(tagFUNC *func, Tuple *t)
 {
     unsigned long check = 0x6c3;
     Tuple *pragma = Tuple::MakePragma(0x5a1);
-    TLSSTATE *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);                   // keeps the address as a value of its own
-    Tuple::InsertBefore(state->position, pragma);
+    Tuple::InsertBefore(state->insertPlace, pragma);
 
     Tuple *dst = t->dst;
     if (!WvmLoIsIndirectStore(t)) {

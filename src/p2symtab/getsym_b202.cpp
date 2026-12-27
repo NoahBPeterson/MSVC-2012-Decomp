@@ -1,6 +1,7 @@
 // build: /O2
 // getsym (p2symtab.obj): reads the symbol records of a module, or of one function, from the IL and enters them into
 // the symbol tables.
+#include "context.h"
 class ValidateNoWorkerWrite;
 class NoValidation;
 template<class T, class Policy> class AccessControlled { public: T value; };
@@ -151,27 +152,6 @@ struct pool_header {
     unsigned spareLeft;                                 // 0x18
 };
 class MEMALLO { public: static __declspec(nothrow) pool *GetPool(); };
-struct ThreadState {                                    // names count from the start of the thread's block
-    pool_header memory;                                 // 0x008
-    char field_1c[0x850 - 0x1c];
-    tagMOD *module;                                     // 0x850
-    int field_854;
-    SymbolMap symMap;                                   // 0x858
-    char field_1858[0x10730 - 0x1858];
-    SizedSymbol *sizedSymbols;                          // 0x10730
-    BlockSymbols *block;                                // 0x10734
-    int field_10738;
-    int phase;                                          // 0x1073c
-    char field_10740[0x108bc - 0x10740];
-    ScopeSymbols *scope;                                // 0x108bc
-    char field_108c0[0x123f4 - 0x108c0];
-    int managed;                                        // 0x123f4
-};
-struct ThreadBlock {
-    char field_0[8];
-    ThreadState state;
-};
-extern __declspec(thread) ThreadBlock tls_0;
 
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass, Ltcg, PogoMasterFlag, AlignmentInfo;
 extern AccessControlled<unsigned long, ValidateNoWorkerWrite> Seg_align;
@@ -204,9 +184,9 @@ NOTHROW void SymChangeAlignment(tagSYM *, unsigned char);
 NOTHROW tagSYMBOL *symtablook(tagSYMTAB *, unsigned long);
 NOTHROW int to_be_emitted(tagSYMBOL *, int);
 
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -223,7 +203,7 @@ public:
 // getmem (0x10128440), inlined for the first pool.
 static __forceinline char *PoolAlloc(unsigned size)
 {
-    pool_header *h = &tls_0.state.memory;
+    pool_header *h = &((pool_header &)tlsContext.pools);
     size = (size + 7) & ~7u;
     if (size <= h->spareLeft) {
         char *p = h->spare;
@@ -329,7 +309,7 @@ template<int Use> static __forceinline unsigned char AlignmentLog(unsigned long 
 // SsrChangeAlignment (p2symtab/param_alignment.cpp), inlined.
 static __forceinline void ChangeAlignment(tagSYMBOL *sym, unsigned char logAlignment)
 {
-    SymbolMap *map = &tls_0.state.symMap;
+    SymbolMap *map = &((SymbolMap &)tlsContext.symbolMap);
     sym->alignCode = logAlignment;
     __assume(map != 0);
     MapEntry *entry = map->buckets[sym->key & 0x3ff];
@@ -375,7 +355,7 @@ void getsym(tagILMAP *map, tagFUNC *func)
     tagSYMTAB *table;
     int inlined;
     if (func) {
-        State()->sizedSymbols = 0;
+        State()->addressed = 0;
         table = func->symtab;
         if (!NoCodeGenPass.value)
             inlined = InlMightInlineEntry(func->symbol, 0);
@@ -387,22 +367,22 @@ void getsym(tagILMAP *map, tagFUNC *func)
         global = true;
     }
     ConditionalLock lock(global_symtab_lock, global);
-    if ((tls_0.state.module->flags & 0x1000) && func)
-        tls_0.state.block = func->blocks;
+    if ((tlsContext.module->flags & 0x1000) && func)
+        ((BlockSymbols * &)tlsContext.tls_10734) = func->blocks;
     while (tagSYMBOL *sym = readsym(map, inlined, func == 0, 0)) {
         tagSYMBOL *entered; unsigned linkage;
         switch (sym->KindOf()) {
         case 0xd:                                       // a block begins
-            if (tls_0.state.module->flags & 0x1000) {
-                tls_0.state.block->next = (BlockSymbols *)getmem(0, sizeof(BlockSymbols));
-                tls_0.state.block = tls_0.state.block->next;
-                tls_0.state.block->symbols = 0;
-                tls_0.state.block->kind = sym->blockKind;
+            if (tlsContext.module->flags & 0x1000) {
+                ((BlockSymbols * &)tlsContext.tls_10734)->next = (BlockSymbols *)getmem(0, sizeof(BlockSymbols));
+                ((BlockSymbols * &)tlsContext.tls_10734) = ((BlockSymbols * &)tlsContext.tls_10734)->next;
+                ((BlockSymbols * &)tlsContext.tls_10734)->symbols = 0;
+                ((BlockSymbols * &)tlsContext.tls_10734)->kind = sym->blockKind;
             }
-            if (tls_0.state.scope) {
-                tls_0.state.scope->next = (ScopeSymbols *)PoolAlloc(sizeof(ScopeSymbols));
-                tls_0.state.scope->next->previous = tls_0.state.scope;
-                tls_0.state.scope = tls_0.state.scope->next;
+            if (((ScopeSymbols * &)tlsContext.scope)) {
+                ((ScopeSymbols *)tlsContext.scope)->next = (ScopeSymbols *)PoolAlloc(sizeof(ScopeSymbols));
+                ((ScopeSymbols *)tlsContext.scope)->next->previous = ((ScopeSymbols * &)tlsContext.scope);
+                ((ScopeSymbols * &)tlsContext.scope) = ((ScopeSymbols *)tlsContext.scope)->next;
             }
             continue;
         case 0x12:
@@ -422,18 +402,18 @@ void getsym(tagILMAP *map, tagFUNC *func)
             sym->field_3f_4 = 0;
             if (sym->TypeOf() == 13)
                 NormalizeVector<&tagSYMBOL::size>(sym);
-            if (sym->LinkageOf() == LINK_AUTO && !tls_0.state.managed &&
+            if (sym->LinkageOf() == LINK_AUTO && !tlsContext.managed &&
                 (sym->size > 8 || sym->size <= 0 || (sym->size & (sym->size - 1)))) {
                 // An aggregate argument that does not fit a register comes as a pointer.
                 if (sym->flags & 0x40000000) {
-                    if (tls_0.state.sizedSymbols) {
+                    if (((SizedSymbol * &)tlsContext.addressed)) {
                         SizedSymbol *entry = (SizedSymbol *)getmem(0, sizeof(SizedSymbol));
-                        entry->next = tls_0.state.sizedSymbols;
-                        tls_0.state.sizedSymbols = entry;
+                        entry->next = ((SizedSymbol * &)tlsContext.addressed);
+                        ((SizedSymbol * &)tlsContext.addressed) = entry;
                     } else
-                        tls_0.state.sizedSymbols = (SizedSymbol *)getmem(0, sizeof(SizedSymbol));
-                    tls_0.state.sizedSymbols->size = sym->size;
-                    tls_0.state.sizedSymbols->symbol = sym;
+                        ((SizedSymbol * &)tlsContext.addressed) = (SizedSymbol *)getmem(0, sizeof(SizedSymbol));
+                    ((SizedSymbol *)tlsContext.addressed)->size = sym->size;
+                    ((SizedSymbol *)tlsContext.addressed)->symbol = sym;
                 }
                 sym->size = 8;
                 sym->type = 3;
@@ -470,7 +450,7 @@ void getsym(tagILMAP *map, tagFUNC *func)
             entered = putsym(table, sym, PUT_DEFAULT);
             if (sym != entered)
                 break;
-            if (tls_0.state.phase == 2 && !Ltcg.value)
+            if (tlsContext.profileMode == 2 && !Ltcg.value)
                 PogoSetFunctionSegment(entered);
             SsrSegmap(entered, Ltcg.value);
             if (PogoMasterFlag.value && entered->IsDefined() && entered->IsImported())
@@ -493,7 +473,7 @@ void getsym(tagILMAP *map, tagFUNC *func)
                 *g_10304040 = entered;
             }
             if (entered->IsDefined()) {
-                switch (tls_0.state.module->linkMode) {
+                switch (tlsContext.module->linkMode) {
                 case 0:
                     entered->functionFlags &= ~0x40;
                     break;
@@ -508,7 +488,7 @@ void getsym(tagILMAP *map, tagFUNC *func)
                     __assume(0);
                 }
             }
-            if ((tls_0.state.module->managedFlags & 2) && (entered->flags & 0x200000)) {
+            if ((tlsContext.module->managedFlags & 2) && (entered->flags & 0x200000)) {
                 switch (SpecialOf(entered->info)) {
                 case 8:
                     WvmSsrCallUnwindDtor.value = entered;
@@ -524,7 +504,7 @@ void getsym(tagILMAP *map, tagFUNC *func)
                     break;
                 }
             }
-            if ((tls_0.state.module->managedFlags & 2) && !(tls_0.state.module->managedFlags & 1) && entered->defined &&
+            if ((tlsContext.module->managedFlags & 2) && !(tlsContext.module->managedFlags & 1) && entered->defined &&
                 !(entered->info && entered->info->special >= 0 && entered->info->special <= 5) && !entered->imported)
                 CiEmitM2NandN2Mentries(entered);
             break;
@@ -544,18 +524,18 @@ void getsym(tagILMAP *map, tagFUNC *func)
         default:
             assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2symtab.c", 0x3fe);
         }
-        BlockSymbols *block = tls_0.state.block;
-        if (block && (tls_0.state.module->flags & 0x1000) && !entered->listed) {
+        BlockSymbols *block = ((BlockSymbols * &)tlsContext.tls_10734);
+        if (block && (tlsContext.module->flags & 0x1000) && !entered->listed) {
             entered->listed = 1;
             SymbolList *entry = NewEntry(entered); entry->next = block->symbols; block->symbols = entry;
         }
-        if (tls_0.state.scope) {
+        if (((ScopeSymbols * &)tlsContext.scope)) {
             switch (entered->KindOf()) {
             case 1:
             case 7:
             case 8:
             case 0xb:
-                { SymbolList *entry = NewEntry(entered); entry->next = tls_0.state.scope->symbols; tls_0.state.scope->symbols = entry; }
+                { SymbolList *entry = NewEntry(entered); entry->next = ((ScopeSymbols *)tlsContext.scope)->symbols; ((ScopeSymbols *)tlsContext.scope)->symbols = entry; }
                 break;
             }
         }

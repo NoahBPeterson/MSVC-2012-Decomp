@@ -1,6 +1,7 @@
 // build: ltcg
 // Gives every tuple of a function that Pogo counts its probe information and its number. The numbers have to come out the
 // same when the program is instrumented and when it is optimised.
+#include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagPROBEINFO;
@@ -161,24 +162,6 @@ template<class T, class V> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
-struct ThreadBlock {
-    char field_0[0xdbf4];
-    tagREGION *regions;                                 // 0xdbf4
-    char field_dbf8[0xdcb0 - 0xdbf8];
-    unsigned fileLine;                                  // 0xdcb0: line of the tuple at work, from the file's start
-    int field_dcb4[2];
-    unsigned line;                                      // 0xdcbc: the same line, from the function's
-    char field_dcc0[0x1073c - 0xdcc0];
-    int mode;                                           // 0x1073c: 1: instrument, 2: optimise with a profile
-    char field_10740[0x10754 - 0x10740];
-    int graphChanges;                                   // 0x10754
-    char field_10758[0x107c0 - 0x10758];
-    tagPOGOCALLSITE *callsite;                          // 0x107c0
-    char field_107c4[0x107d8 - 0x107c4];
-    int branchesSplit;                                  // 0x107d8
-};
-__declspec(thread) ThreadBlock tls_0;
-
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 void assert(const unsigned short *file, int line);
@@ -221,14 +204,14 @@ __declspec(noinline) int PogoMdValueProfileOpcode(Tuple *t)
 }
 __declspec(noinline) void PogoCgDontProbe(tagSYMBOL *symbol)
 {
-    if (tls_0.mode == 2)
-        tls_0.mode = 0;
+    if (tlsContext.profileMode == 2)
+        tlsContext.profileMode = 0;
     symbol->flags_ae |= SYM_DONT_PROBE;
 }
 
-static __forceinline ThreadBlock *Block()
+static __forceinline CContext *Block()
 {
-    ThreadBlock *block = &tls_0;
+    CContext *block = &tlsContext;
     __assume(block != 0);
     return block;
 }
@@ -247,9 +230,9 @@ static __forceinline unsigned short Read_intrinsic(Tuple *t)
 }
 static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 {
-    Block()->line = Read_line(t);
+    ((unsigned &)Block()->line) = Read_line(t);
     if (Read_line(t))
-        Block()->fileLine = Read_line(t) + func->firstLine;
+        ((unsigned &)Block()->sourceLine) = Read_line(t) + func->firstLine;
 }
 static __forceinline int HasScalarBase(Tuple *t)
 {
@@ -318,7 +301,7 @@ void PogoAnnotateTuples(tagFUNC *func)
             PogoAnnotateCatchRet(t);
         } else if (kind == KIND_CALL) {
             if (PogoIgnoreCallTuple(t)) {
-                if (Block()->mode == 2)
+                if (Block()->profileMode == 2)
                     PogoTupRemoveCallAndArgs(t);
                 continue;
             }
@@ -329,7 +312,7 @@ void PogoAnnotateTuples(tagFUNC *func)
             if (!callee) {
                 probe->valueId = PogoAllocValueIDs(1);
                 PogoAddValueProbe(t, probe->valueId);
-            } else if (Block()->mode == 1 && node) {
+            } else if (Block()->profileMode == 1 && node) {
                 tagCALLGRAPHEDGE *edge = PogoCgFindCallGraphCallee(node, callee);
                 if (edge) {
                     tagCALLGRAPHCALLSITE *site = PogoCgFindCallGraphCallSite(edge, calls);
@@ -351,9 +334,9 @@ void PogoAnnotateTuples(tagFUNC *func)
             assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\pogo.c", 0xac7);
             _ReadWriteBarrier();
             __assume(0);                                // it does not return
-        } else if (Block()->mode == 2 && t->opcode == OP_54A) {
+        } else if (Block()->profileMode == 2 && t->opcode == OP_54A) {
             t->probe = PogoAllocProbeInfoFromPool(PROBE_INFO_REGION, 0);
-            for (tagREGION *region = Block()->regions; region; region = region->next) {
+            for (tagREGION *region = ((tagREGION *&)Block()->tries); region; region = region->next) {
                 if (region->kind == 2 && region->entry == t) {
                     t->probe->label = region->handler->label;
                     break;
@@ -381,7 +364,7 @@ void PogoAnnotateTuples(tagFUNC *func)
 
     Block()->callsite->functionCount = 0x3d;
     Block()->callsite->functions = (int *)getmem(0, Block()->callsite->functionCount * 4);
-    if (Block()->mode == 1) {
+    if (Block()->profileMode == 1) {
         for (Tuple *t = func->graph->first->first; t; t = t->next) {
             if (t->flags & TUPLE_IS_INSTR) {
                 tagPROBEINFO *probe = t->probe;
@@ -392,7 +375,7 @@ void PogoAnnotateTuples(tagFUNC *func)
     }
     tagPOGOCALLSITE *site = Block()->callsite;
     if ((unsigned short)site->nextId != site->nextId || (unsigned short)site->nextValueId != site->nextValueId) {
-        Block()->mode = 0;
+        Block()->profileMode = 0;
         tagSYMBOL *symbol = func->symbol;
         PogoCgDontProbe(symbol);
         symbol->flags_ae |= SYM_NO_POGO;

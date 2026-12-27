@@ -1,5 +1,6 @@
 // build: ltcg
 // Split a hot-zone boundary and redirect branches that cross it.
+#include "context.h"
 struct tagFUNC;
 struct tagSYMBOL;
 struct tagHOTZONE;
@@ -83,11 +84,6 @@ tagGRAPHEDGE *GrFindEdge(tagGRAPHNODE *, tagGRAPHNODE *);
 tagARC *FgAddArc(tagFUNC *, tagBLOCK *, tagBLOCK *);
 tagSYMBOL *newlabel();
 Tuple *FgMakeLabelInBlock(tagSYMBOL *, tagBLOCK *);
-struct ProfileState {
-    char pad_00[0x1073c];
-    int mode;
-};
-__declspec(thread) ProfileState tls_0;
 
 // Keep these predicates visible to LTCG, which can then keep the zone in ecx.
 __declspec(noinline) int NColHotZoneIsParent(tagHOTZONE *zone, tagHOTZONE *other)
@@ -173,7 +169,7 @@ int NColForceLandingPadsAux(tagHOTZONE *zone, tagFUNC *func)
         }
     }
     FgAddArc(func, pad, first);
-    if (tls_0.mode == 2) {
+    if (tlsContext.profileMode == 2) {
         pad->count = 0;
         pad->countValid = 1;
         for (a = pad->incoming; a; a = a->nextIn) {
@@ -213,7 +209,7 @@ int NColForceSinkPadsAux(tagHOTZONE *zone, tagFUNC *func)
         Redirect(from, oldLabel, label);
     }
     tagARC *out = FgAddArc(func, pad, sink);
-    if (tls_0.mode == 2) {
+    if (tlsContext.profileMode == 2) {
         out->countValid = pad->countValid;
         out->count = pad->count;
     }

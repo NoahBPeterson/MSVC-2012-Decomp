@@ -1,4 +1,5 @@
 // Moves the labels of one tuple range next to the matching tuples of another, merging label pairs and recording the merged ones.
+#include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -103,7 +104,6 @@ struct LabelList {
     LabelList *next;
     Tuple *label;
 };
-extern __declspec(thread) LabelList *tls_dc5c;
 char *__fastcall getmem(unsigned pool, unsigned size);
 void __fastcall FgTransferLabelRefsNoRemove(Tuple *from, Tuple *to);
 void __fastcall FgSetBranchPassCount(Tuple *label, Tuple *branch, unsigned long count);
@@ -125,9 +125,9 @@ void __fastcall FgRelocateLabelsForMerge(Tuple *from, Tuple *fromEnd, Tuple *to,
                     Tuple::MoveAfter(u, label);
                     FgTransferLabelRefsNoRemove(label, u);
                     LabelList *node = (LabelList *)getmem(8, 8);
-                    node->next = tls_dc5c;
+                    node->next = tlsContext.tls_dc5c;
                     node->label = label;
-                    tls_dc5c = node;
+                    tlsContext.tls_dc5c = node;
                     FgSetBranchPassCount(u, branches, count);
                 } else if (moveAll)
                     Tuple::MoveBefore(u, label);

@@ -1,5 +1,6 @@
 // build: ltcg
 #include <intrin.h>
+#include "context.h"
 struct tagMOD;
 #pragma pack(push, 1)
 struct tagSYMBOL {
@@ -33,12 +34,6 @@ __declspec(noinline) unsigned long SSMarkWasUsed(tagSYMBOL *sym)
     return !_interlockedbittestandset(&sym->usageFlags, 0);
 }
 tagSYMBOL *symlook(unsigned long, tagMOD *);
-struct MethodState {
-    char field_0[0x12414];
-    int hasSections;
-};
-struct ThreadState { char field_0[8]; MethodState method; };
-__declspec(thread) ThreadState tls_0;
 
 // @ 0x100c47a0 forced 0,1,3,4,2
 void WvmEmitEITRecord(unsigned long flags, unsigned long start, unsigned long end,
@@ -66,9 +61,9 @@ int WvmEmitFunctionHeader(tagFUNC *func, long, DATABUF *buf)
     unsigned token = 0;
     tagSYMBOL *sym = func->symbol;
     unsigned header = (func->maxStack << 16) | 0x3003;
-    MethodState *state = &tls_0.method;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    if (state->hasSections)
+    if (((int &)state->tls_1241c))
         header |= 8;
     if (func->flags & 0x4000)
         header |= 0x10;

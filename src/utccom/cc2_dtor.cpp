@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include "symtab.h"
 #include "utccom.h"
+#include "context.h"
 
 void LtcgUnmapAllFiles();
 void MainFinal();
@@ -29,8 +30,8 @@ CC2::~CC2()
         }
         free(NoResetArgv.value);
     }
-    tagTLS8 *tls = (tagTLS8 *)((char *)tls_0 + 8);
-    if (!tls || tls->field_6e4 == 0)
+    CContext *tls = &tlsContext;
+    if (!tls || tls->tls_6ec == 0)
         DestroyThreadPool();
     FreeAllRecycledObjects();
 }

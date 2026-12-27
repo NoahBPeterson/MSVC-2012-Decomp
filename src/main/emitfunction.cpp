@@ -1,4 +1,5 @@
 // The last passes over a function: from its flow graph to its encoded code.
+#include "context.h"
 struct BottomUpInformation {
     void __thiscall PublishFrame();
 };
@@ -24,8 +25,6 @@ template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe, PogoMasterFlag;
 extern volatile long AbortInProgress;
 extern "C" void __fastcall ExitPass(unsigned long);
-extern __declspec(thread) tagMOD *tls_850;
-extern __declspec(thread) int tls_dcbc, tls_dcf4, tls_1077c;
 
 void MscClean(tagFUNC *);
 void Schedule(tagFUNC *, int);
@@ -43,42 +42,42 @@ void PogoFunctionDone(tagFUNC *);
 // @ 0x10092050 forced 0,13,15,1,2,4,5,6,7,8,9,10,12,11/3,14; conv ?Schedule@@YIXPAUtagFUNC@@H@Z dead=1
 void dop2_PreEncode(tagFUNC *func)
 {
-    if (tls_dcf4 && !FWvmSafe.value) {
+    if (tlsContext.optimizing && !FWvmSafe.value) {
         if (AbortInProgress)
             ExitPass(0x80);
-        tls_dcbc = 0;
+        tlsContext.line = 0;
         MscClean(func);
-        tls_dcbc = 0;
+        tlsContext.line = 0;
     }
-    if (tls_dcf4 && !FWvmSafe.value && !(func->flags & 0x4000000) && !(tls_850->flags & 0x4000000) &&
+    if (tlsContext.optimizing && !FWvmSafe.value && !(func->flags & 0x4000000) && !(tlsContext.module->flags & 0x4000000) &&
         !(func->flags & 0xa00000)) {
         if (AbortInProgress)
             ExitPass(0x80);
-        tls_dcbc = 0;
+        tlsContext.line = 0;
         Schedule(func, 0);              // the second parameter is never read
-        tls_dcbc = 0;
+        tlsContext.line = 0;
     }
     if (AbortInProgress)
         ExitPass(0x80);
-    tls_dcbc = 0;
+    tlsContext.line = 0;
     LoFinalRunAtEnd(func);
-    tls_dcbc = 0;
+    tlsContext.line = 0;
 }
 
 // @ 0x10093810 forced 0,1,4,7,9,11,13,12,2,3,5,6,8,10
 void EmitFunction(tagFUNC *func)
 {
     if (!(func->flags & 0x60000000)) {
-        if (tls_dcf4 && !FWvmSafe.value) {
+        if (tlsContext.optimizing && !FWvmSafe.value) {
             dop2_PostLowerPreRegAllocGlobalOpts(func);
             dop2_GlobalRegAlloc(func);
         }
         dop2_CodegenUpdate(func);
         dop2_PostCodegenFlowOpts(func);
         dop2_CodegenFinish(func);
-        if (tls_dcf4 && !FWvmSafe.value)
+        if (tlsContext.optimizing && !FWvmSafe.value)
             dop2_FinalFlowOpts(func);
-        else if (tls_1077c)
+        else if (tlsContext.tls_1077c)
             PogoOptRemoveCodesegAnnotation(func);
         dop2_PreEncode(func);
         dop2_EncodeAndRelated(func);

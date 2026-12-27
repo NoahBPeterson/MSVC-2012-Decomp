@@ -2,6 +2,7 @@
 // optimize.obj: the shift peephole (OptShiftRightByOffset).
 
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYM;
 
@@ -10,17 +11,6 @@ struct DpContext {
     unsigned long flags;            // 0x5c
 };
 // The thread's state; it is one structure at offset 8.
-struct ThreadState {
-    char field_0[0xdd1c];
-    DpContext *dpContext;           // 0xdd1c
-    char field_dd20[0x123ec - 0xdd20];
-    int field_123ec;                // 0x123ec: a flag that limits which types may share a value
-};
-struct TLSBLOCK {
-    char field_0[8];
-    ThreadState state;              // 0x08
-};
-__declspec(thread) TLSBLOCK tls_0;
 
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; };
@@ -55,16 +45,16 @@ static __forceinline unsigned ByteSize(Tuple *t)
 // The thread state, reached through a pointer to it (docs/codegen.md, "Thread-local state").
 static __forceinline int &State_123f4()
 {
-    ThreadState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->field_123ec;
+    return state->managed;
 }
 
 // As in p2dpc/stubprocessing.cpp and optimize/isdataref.cpp. The two stand here because the whole-program link knows
 // that they leave edx alone.
 __declspec(noinline) int __fastcall InDPStubProcessing()
 {
-    DpContext *context = tls_0.state.dpContext;
+    DpContext *context = ((DpContext * &)tlsContext.funcSymbol);
     if (context && (context->flags & 0x8000000))
         return 1;
     return 0;

@@ -1,4 +1,5 @@
 // Inserts the profiling entry probe list after the function's entry tuple and gives it the entry's line.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -47,13 +48,6 @@ struct tagFUNC {
     char field_c[0x48 - 0xc];
     int lineBase;
 };
-struct TLSSTATE {
-    char field_0[0xdcb0];
-    int profileLine;
-    char field_dcb4[0xdcbc - 0xdcb4];
-    int entryLine;
-};
-extern __declspec(thread) TLSSTATE tls_0;
 static __forceinline unsigned short &Line(Tuple *t)
 {
     return *(unsigned short *)&t->line;
@@ -65,10 +59,10 @@ void MdmInsertProfileEntry(tagFUNC *func, Tuple *list)
     for (entry = func->blocks->first->first; entry; entry = entry->next)
         if (entry->opcode == 0x595)
             break;
-    tls_0.entryLine = Line(entry);
+    tlsContext.line = Line(entry);
     if (Line(entry))
-        tls_0.profileLine = Line(entry) + func->lineBase;
+        tlsContext.sourceLine = Line(entry) + func->lineBase;
     for (Tuple *t = list; t; t = t->next)
-        Line(t) = (unsigned short)tls_0.entryLine;
+        Line(t) = (unsigned short)tlsContext.line;
     Tuple::InsertListAfter(entry, list, 0);
 }

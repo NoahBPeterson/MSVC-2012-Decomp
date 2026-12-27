@@ -1,5 +1,6 @@
 // Building a common base expression for two uses of the same induction variable.
 #include "tuple.h"
+#include "context.h"
 
 struct tagBV;
 void __fastcall SbvSetBit(tagBV *, unsigned long);
@@ -26,13 +27,6 @@ struct tagSYM {
     unsigned short field_3a_0 : 1;
     unsigned short isInductionVariable : 1;
 };
-
-// What is allocated per thread for the loop optimiser starts at offset 8.
-struct LoptThread {
-    char pad_0[0xdd8c];
-    tagBV *inductionVariables;  // 0xdd94 - 8
-};
-extern __declspec(thread) LoptThread tls_8;
 
 enum { KIND_ADDRESS = 3 };
 
@@ -69,7 +63,7 @@ Tuple *__fastcall LoptBuildNewCommonBase(Tuple *base, Tuple *t, Tuple *extra)
                 } else {
                     step = Tuple::MakeHshSym(0x52d, type, expr->src->next, extra);
                     step->sym->isInductionVariable = 1;
-                    LoptThread *state = &tls_8;
+                    CContext *state = &tlsContext;
                     __assume(state != 0);
                     SbvSetBit(state->inductionVariables, step->sym->key);
                 }

@@ -1,6 +1,7 @@
 // More final-lowering helpers (finlower.obj).
 #include "fleet/tuple_t138.h"
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(field_38)
 
@@ -11,9 +12,6 @@ struct tagSYM { char pad[8]; unsigned char field_8; char pad9[3]; tagSYM *field_
 struct RegisterSyms { char pad[0x89e4]; tagSYM flags; tagSYM flagsPart; };
 struct tagFUNC { char pad[0x70]; int field_70; };
 
-extern __declspec(thread) int tls_index;
-extern __declspec(thread) RegisterSyms *tls_113f4;
-extern __declspec(thread) int tls_dd08;
 class ValidateNoWorkerWrite {};
 template<class T, class V> class AccessControlled {
 public:
@@ -88,7 +86,7 @@ Tuple *__fastcall ArgumentIsSameSlotParameter(tagFUNC *func, Tuple *arg)
 // @ 0x101a4dd0 forced 0,1,2,3,4,5,6,7,11,13,8,9,10,12; reg _sym$1 ebx; reg _part$1 edx; reg _t$1 edi
 int __fastcall LoFinalAddSubToIncDecWithLiveCCIsOk(Tuple *t, tagSYM *sym)
 {
-    Tuple *dst = Tuple::FindDstRegInterf(t, &tls_113f4->flags);
+    Tuple *dst = Tuple::FindDstRegInterf(t, &((RegisterSyms *)tlsContext.registers)->flags);
     if (!dst || !((1 << dst->kind) & 6))
         return 0;
     tagSYM *part = dst->sym;
@@ -103,8 +101,8 @@ int __fastcall LoFinalAddSubToIncDecWithLiveCCIsOk(Tuple *t, tagSYM *sym)
         return 1;
     // A user that reads nothing outside that part is fine too.
     tagSYM *used = leaf->sym;
-    if (tls_113f4->flagsPart.offset <= used->offset &&
-        tls_113f4->flagsPart.offset + tls_113f4->flagsPart.size >= used->offset + used->size)
+    if (((RegisterSyms *)tlsContext.registers)->flagsPart.offset <= used->offset &&
+        ((RegisterSyms *)tlsContext.registers)->flagsPart.offset + ((RegisterSyms *)tlsContext.registers)->flagsPart.size >= used->offset + used->size)
         return 1;
     return 0;
 }

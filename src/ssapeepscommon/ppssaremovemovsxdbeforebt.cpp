@@ -1,4 +1,5 @@
 // Drops a sign extension feeding a bit test when the bit test can read the narrower register directly.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 union tagYMMVALTYPE { unsigned words[8]; };
@@ -61,8 +62,6 @@ struct SsaDefUses {
     unsigned capacity;
     SsaUse *list;
 };
-struct ThreadState { char field_0[0x114cc]; SsaDefUses *defUses; };
-extern __declspec(thread) ThreadState tls_0;
 // Whether a leaf is a physical register.
 static __forceinline bool IsPhysReg(Tuple *leaf)
 {
@@ -81,7 +80,7 @@ int PpSsaRemoveMovSxdBeforeBt(Tuple *t, Tuple **out)
     Tuple *second = PpSsaFindDef(index, &secondUse);
     if (!first || !second || first->opcode != 0x13b || first->src->kind != 7)
         return 0;
-    SsaDefUses *uses = tls_0.defUses;
+    SsaDefUses *uses = tlsContext.uses;
     if (uses[firstUse->field_14 >> 2].count != 1)
         return 0;
     unsigned op = second->opcode;

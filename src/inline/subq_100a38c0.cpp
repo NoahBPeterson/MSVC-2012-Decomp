@@ -1,6 +1,7 @@
 // build: ltcg
 // CleanupInlinee (inline.obj): goes over the instructions of a function that is about to replace a call to it. They get
 // the call's line, a return becomes an assignment to the call's result, and the markers of the function go away.
+#include "context.h"
 
 struct tagPROBEINFO;
 struct tagTUPLELIST;
@@ -144,27 +145,6 @@ struct DpContext {
     unsigned flags;                                 // 0x5c: 0x8000000 while a stub is processed
 };
 
-struct ThreadState {
-    char field_0[0xdcbc];
-    unsigned line;                                  // 0xdcbc: for the instructions made from now on
-    unsigned savedLine;                             // 0xdcc0
-    char field_dcc4[0xdccc - 0xdcc4];
-    tagFUNC *function;                              // 0xdccc
-    char field_dcd0[0xdcf4 - 0xdcd0];
-    int optimizing;                                 // 0xdcf4
-    char field_dcf8[0xdd24 - 0xdcf8];
-    DpContext *dpContext;                           // 0xdd24
-    char field_dd28[0xeae0 - 0xdd28];
-    int instructionCount;                           // 0xeae0
-    char field_eae4[0x1073c - 0xeae4];
-    int pogoPhase;                                  // 0x1073c: 2 when a profile is used
-    char field_10740[0x10770 - 0x10740];
-    int field_10770;                                // 0x10770
-    char field_10774[0x123f4 - 0x10774];
-    int field_123f4;                                // 0x123f4
-};
-__declspec(thread) ThreadState tls_0;
-
 int IsDPDebugCodegen();
 int IsDPWrappedIntrinsic(Tuple *t);
 int WrnUpdateMarklist(tagTUPLELIST **list, Tuple *t, Tuple *other);
@@ -179,7 +159,7 @@ extern TupleType g_103e7a80, g_103e7a84, g_103e7a88, g_103e7a8c, g_103e7a90;
 // Is a stub for a data-parallel region being compiled? As in src/p2dpc/stubprocessing.cpp.
 __declspec(noinline) int InDPStubProcessing()
 {
-    DpContext *context = tls_0.dpContext;
+    DpContext *context = ((DpContext *&)tlsContext.funcSymbol);
     if (context && (context->flags & 0x8000000))
         return 1;
     return 0;
@@ -304,7 +284,7 @@ tagPROBEINFO *CleanupInlinee(tagFUNC *inlinee, tagFUNC *func, tagSYM *result, Tu
     }
     tagMOD *caller = func->symbol->module;
     tagMOD *module = inlinee->symbol->module;
-    tagMOD *scope = tls_0.function->symbol->module;
+    tagMOD *scope = tlsContext.func->symbol->module;
     bool useCallLine = !((caller->flags & 0x1000) && (module->flags & 0x1000));
     int tryDepth = 0;
     bool isWrapped = false;
@@ -319,7 +299,7 @@ tagPROBEINFO *CleanupInlinee(tagFUNC *inlinee, tagFUNC *func, tagSYM *result, Tu
             t->line = LineOf(call);
         if ((t->flags & 1) && !(t->kind == KIND_BRANCH && t->opcode == OP_NOP)) {
             if (!DoesNothing(t))
-                tls_0.instructionCount++;
+                tlsContext.instrCount++;
         }
 
         if (t->opcode == OP_TRYSTART)
@@ -339,27 +319,27 @@ tagPROBEINFO *CleanupInlinee(tagFUNC *inlinee, tagFUNC *func, tagSYM *result, Tu
 
         if (t->opcode == OP_RETURN) {
             if (IsDPDebugCodegen() && LineOf(t) != 0) {
-                ThreadState *state = &tls_0;
-                state->savedLine = state->line;
-                state->line = LineOf(t);
+                CContext *state = &tlsContext;
+                state->savedLine = ((unsigned &)state->line);
+                ((unsigned &)state->line) = LineOf(t);
                 Tuple::MakeIntrinsic(0x553, g_103e7a84, 0, 0, 0, 0, 0, 0x992, Tuple::InsertBefore, t);
-                state->line = state->savedLine;
+                ((unsigned &)state->line) = state->savedLine;
             }
             if (!result) {
                 for (Tuple *leaf = t->src; leaf; leaf = leaf->next) {
                     if (IsSymbolReference(leaf) && DefinitionOf(leaf))
                         SduRemoveNoEffect(DefinitionOf(leaf), 0);
                 }
-                if (tls_0.pogoPhase == 2)
+                if (tlsContext.profileMode == 2)
                     probe = t->probe;
             } else {
                 Tuple *assign;
                 if (IsSymbolReference(t->src) && DefinitionOf(t->src)) {
-                    if (t->type.IsAggregate() && !(t->type.IsSmallAggregate() && !tls_0.field_123f4)) {
+                    if (t->type.IsAggregate() && !(t->type.IsSmallAggregate() && !tlsContext.managed)) {
                         assign = Tuple::MakeMbUnary(OP_MBASSIGN, t->type, Tuple::MakeSym(resultOpcode, t->type, result),
                                                     t->src, Tuple::MakeIntConst(g_103e7a80, t->type.Size()),
                                                     Tuple::InsertBefore, t);
-                        if (tls_0.pogoPhase) {
+                        if (tlsContext.profileMode) {
                             assign->probe = t->probe;
                             t->probe = 0;
                         }
@@ -368,12 +348,12 @@ tagPROBEINFO *CleanupInlinee(tagFUNC *inlinee, tagFUNC *func, tagSYM *result, Tu
                                                   t->src, Tuple::InsertAfter, DefinitionOf(t->src));
                     }
                 } else {
-                    if (t->type.IsAggregate() && !(t->type.IsSmallAggregate() && !tls_0.field_123f4) &&
-                        tls_0.field_123f4) {
+                    if (t->type.IsAggregate() && !(t->type.IsSmallAggregate() && !tlsContext.managed) &&
+                        tlsContext.managed) {
                         assign = Tuple::MakeMbUnary(OP_MBASSIGN, t->type, Tuple::MakeSym(resultOpcode, t->type, result),
                                                     t->src, Tuple::MakeIntConst(g_103e7a80, t->type.Size()),
                                                     Tuple::InsertBefore, t);
-                        if (tls_0.pogoPhase) {
+                        if (tlsContext.profileMode) {
                             assign->probe = t->probe;
                             t->probe = 0;
                         }
@@ -436,7 +416,7 @@ tagPROBEINFO *CleanupInlinee(tagFUNC *inlinee, tagFUNC *func, tagSYM *result, Tu
                 }
                 // fall through
             case 0x5a0: case 0x5b0: case 0x5b1: case 0x5b2: case 0x5b3: case 0x5b4: case 0x5b5: case 0x5b8: case 0x5b9:
-                if (tls_0.optimizing) {
+                if (tlsContext.optimizing) {
                     t->isInlined = 1;
                     break;
                 }
@@ -448,7 +428,7 @@ tagPROBEINFO *CleanupInlinee(tagFUNC *inlinee, tagFUNC *func, tagSYM *result, Tu
                 break;
             }
         } else if (t->opcode == OP_EXITGOTO) {
-            if (tls_0.pogoPhase != 2 || !tls_0.field_10770) {
+            if (tlsContext.profileMode != 2 || !tlsContext.dummyFlow) {
                 Tuple *label = Tuple::FindPrevLabelOrInstrBB(func->graph->last->last);
                 if (!label || label->kind != KIND_LABEL) {
                     label = Tuple::MakeLabel(newlabel());

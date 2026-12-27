@@ -1,5 +1,6 @@
 // Strength-reduces one variable of a loop: checks that everything the variable is computed from can be reduced, then
 // builds the reduced instructions and hands back the new induction variable.
+#include "context.h"
 enum SR_Action { SR_None = 0 };
 
 class TupleType {
@@ -51,14 +52,9 @@ struct tagLOOP {
     char field_0[0x10];
     tagBLOCK *top;                  // 0x10
 };
-struct ThreadState {
-    char field_0[0xdcb4];
-    int line;                       // 0xdcb4: given to new tuples
-};
-extern __declspec(thread) ThreadState tls_8;
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }

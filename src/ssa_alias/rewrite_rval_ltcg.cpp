@@ -2,6 +2,7 @@
 // SsaRewriteRval and SsaRewriteNonPhiLval. The whole-program link knows that Tuple::set_ssa_DefNo and MapOpcode leave ecx alone, so the
 // callers keep the copied tuple and the opcode there over the calls. The two bodies are the real ones
 // (tupleGetSet/operands.cpp, tuple/builder_symbols.cpp).
+#include "context.h"
 class Tuple;
 struct tagBLOCK;
 enum tagMEMPOOL { MEMPOOL_0 };
@@ -33,9 +34,7 @@ public:
                             void (*insert)(Tuple *, Tuple *), Tuple *where);
 };
 
-struct BuilderModule { char field_0[0x364]; unsigned char vex; };
-struct BuilderState { char field_0[0x848]; BuilderModule *module; };
-extern __declspec(thread) BuilderState tls_8;
+struct tagMOD { char field_0[0x364]; unsigned char vex; };
 extern const int Vex_Opcodes[];
 int SsaRewriteAndStoreForward(Tuple *t, Tuple *dst, Tuple *def, int hash, Tuple **out);
 void SsaOptPushDef(Tuple *t, SSA_CONTEXT context, Tuple *def, int hash);
@@ -47,7 +46,7 @@ __declspec(noinline) void Tuple::set_ssa_DefNo(unsigned value)
 
 __declspec(noinline) unsigned long MapOpcode(unsigned long opcode)
 {
-    BuilderState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     if (state->module->vex && opcode - 1 <= 0x4f3)
         return Vex_Opcodes[opcode];

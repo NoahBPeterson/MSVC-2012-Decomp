@@ -1,4 +1,5 @@
 // Makes a memory-reference leaf address the bytes [offset, offset + size) of what it addressed.
+#include "context.h"
 enum TyBaseType {};
 enum TyFEAlign {};
 struct tagSYM;
@@ -57,7 +58,6 @@ struct tagSYM {
 unsigned ItfNewPAS(unsigned pas, long offset, unsigned size);
 tagSYM *SymMakeEquiv(tagSYM *sym, TupleType type, unsigned long size, long offset);
 Tuple *OptCleanupHelper(Tuple *t, Tuple *parent, int);
-extern __declspec(thread) int tls_f6f8;   // the optimisation phase
 
 enum { OPASSIGN = 0x510, OPADD = 0x52c };
 
@@ -145,10 +145,10 @@ void OptModifyAddr(Tuple *leaf, int size, long offset)
                 tree = Tuple::MakeTmpBinary(OPADD, type, leaf->src->sym->def, Tuple::MakeIntConst(type, offset), 0, 0);
                 FinishTree(tree);
             }
-            int phase = tls_f6f8;
-            tls_f6f8 = 3;
+            int phase = tlsContext.round;
+            tlsContext.round = 3;
             address = OptCleanupHelper(tree, 0, 1);
-            tls_f6f8 = phase;
+            tlsContext.round = phase;
         } else {
             address = Tuple::MakeTmpBinary(OPADD, type, leaf->src, Tuple::MakeIntConst(type, offset), 0, 0);
             FinishTree(address);

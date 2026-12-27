@@ -1,5 +1,6 @@
 // Moving one much used value of the several-block list ahead, so that it gets its register before the one-block values.
 #include "tuple.h"
+#include "context.h"
 
 struct tagNCOLLIFETIME {
     tagNCOLLIFETIME *next;       // 0x0
@@ -11,7 +12,6 @@ struct FuncState {
     char field_0[0xe4];
     unsigned char field_e4;
 };
-extern __declspec(thread) FuncState *tls_dccc;
 
 // lists: the six lists of NColPrioritizeCandidates; 2 holds integers and pointers that live in one block, 3 those that
 // live in several. The best value of list 3 goes to the front of list 2 when its priority is more than 16 times the best
@@ -23,7 +23,7 @@ void __fastcall NColMdAdjustPriority(tagNCOLLIFETIME **lists, unsigned maxDepth)
     tagNCOLLIFETIME *life = lists[2];
     tagNCOLLIFETIME *beforeFound = 0;
     tagNCOLLIFETIME *found = 0;
-    if (!maxDepth || (tls_dccc->field_e4 & 0x80))
+    if (!maxDepth || (((FuncState *)tlsContext.func)->field_e4 & 0x80))
         return;
     for (; life; life = life->next)
         if (life->priority > best)

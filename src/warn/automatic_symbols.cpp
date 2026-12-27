@@ -1,4 +1,5 @@
 #include "analysis_types.h"
+#include "context.h"
 
 struct SymbolPage {
     SymbolPage *next;
@@ -6,17 +7,16 @@ struct SymbolPage {
     int field_8;
     tagSYM symbols[1];
 };
-struct SymbolTable {
+struct tagBESYMTAB {
     char field_0[0x10];
     SymbolPage *pages;
 };
-extern __declspec(thread) SymbolTable *tls_11534;
 
 // @ 0x10104070 forced 0,1,2,14,3,4,5,11,12,10,13,6,7,8,9~,15,16,17; speed off
 unsigned long EnumerateAutomatics()
 {
     unsigned long count = 0;
-    for (SymbolPage *page = tls_11534->pages; page; page = page->next) {
+    for (SymbolPage *page = tlsContext.symtab->pages; page; page = page->next) {
         for (tagSYM *sym = page->symbols; sym < page->end; ++sym) {
             if (sym->kind == 0x10 || sym->root != sym)
                 continue;

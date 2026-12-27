@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // Resolving a register conflict by spilling one of the two values.
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYM {
     char pad[8];
@@ -14,11 +15,6 @@ struct tagSYM {
 };
 struct tagBV { void *head; unsigned char pool; };
 enum tagMEMPOOL { Temp = 9 };
-struct RegState {
-    char pad[0x108f4 - 0xb0];
-    tagSYM *regmap[0x160];               // 0x108f4
-};
-extern __declspec(thread) RegState tls_b0;
 void SbvSetBit(tagBV *, unsigned long);
 void SbvOr(tagBV *, tagBV *);
 void SbvFree(tagBV *);
@@ -38,12 +34,12 @@ void RegSpill(unsigned long, Tuple *, Tuple *);
 // @ 0x101e3b50 forced frame align pad; prio t436 last; reg t421 eax; reg t423 eax; order 11 21 < 23
 void __fastcall RegFixConflict(Tuple *t, unsigned long reg)
 {
-    if (RegFindInDstList(tls_b0.regmap[reg], t)) {
+    if (RegFindInDstList(tlsContext.regmap[reg], t)) {
         Tuple *use = t->src;
         for (; use; use = use->next)
             if (use->kind == 1 && use->reg->base->number == reg)
                 break;
-        use->reg = tls_b0.regmap[reg];
+        use->reg = tlsContext.regmap[reg];
         RegSpill(reg, t, t);
 
         tagBV *bv = BvAllocPbv(Temp);
@@ -68,11 +64,11 @@ void __fastcall RegFixConflict(Tuple *t, unsigned long reg)
         Tuple::RemoveDst(prev, set);
         dst->reg = RegGetSubReg(assigned, ((unsigned short)dst->type.bits & 0xfff) * 8, dst->sym->offset * 8);
         use->reg = RegGetSubReg(assigned, ((unsigned short)use->type.bits & 0xfff) * 8, use->sym->offset * 8);
-        tls_b0.regmap[reg] = 0;
+        tlsContext.regmap[reg] = 0;
     } else {
         Tuple *found;
-        Tuple *use = RegFindPseudoUse(tls_b0.regmap[reg], t->next, &found);
+        Tuple *use = RegFindPseudoUse(tlsContext.regmap[reg], t->next, &found);
         RegSpill(reg, t, use);
-        tls_b0.regmap[reg] = 0;
+        tlsContext.regmap[reg] = 0;
     }
 }

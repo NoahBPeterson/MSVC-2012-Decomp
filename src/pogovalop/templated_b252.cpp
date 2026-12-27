@@ -1,5 +1,6 @@
 // build: ltcg
 // Turns the profile of a switch into a list of cases, and takes out those worth a test of their own.
+#include "context.h"
 struct tagPROBEINFO;
 struct tagSYMBOL;
 
@@ -74,18 +75,6 @@ struct tagFUNCSYM {
     FuncFlags *flags;                               // 0x58
 };
 
-struct ThreadBlock {
-    char field_0[0xdcf4];
-    int field_dcf4;                                 // 0xdcf4
-    char field_dcf8[0xdd08 - 0xdcf8];
-    int optimizeSpeed;                              // 0xdd08
-    char field_dd0c[0xdd24 - 0xdd0c];
-    tagFUNCSYM *funcSym;                            // 0xdd24
-    char field_dd28[0x1073c - 0xdd28];
-    int instrument;                                 // 0x1073c: 0 stops the use of the profile
-};
-__declspec(thread) ThreadBlock tls_0;
-
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
@@ -146,7 +135,7 @@ casenode_st *PogoSwUseTemplatedProfileInfo(tagPOGOVALUEPROBE *probe, Tuple *sw)
         __int64 count = (*info->counts)[i];
         while (value > index * 2) {
             if (!node) {
-                tls_0.instrument = 0;
+                tlsContext.profileMode = 0;
                 return 0;
             }
             index++;
@@ -165,8 +154,8 @@ casenode_st *PogoSwUseTemplatedProfileInfo(tagPOGOVALUEPROBE *probe, Tuple *sw)
             if (range->hasLow && range->hasHigh) {
                 unsigned base = sw->type.Base();
                 if (base == 1 && low > high || base == 2 && (unsigned)low > (unsigned)high) {
-                    tls_0.funcSym->flags->flags &= ~0x2000;
-                    tls_0.instrument = 0;
+                    ((tagFUNCSYM *)tlsContext.funcSymbol)->flags->flags &= ~0x2000;
+                    tlsContext.profileMode = 0;
                     return 0;
                 }
             }
@@ -185,7 +174,7 @@ casenode_st *PogoSwUseTemplatedProfileInfo(tagPOGOVALUEPROBE *probe, Tuple *sw)
             prev = range;
         } else {
             if (!node) {
-                tls_0.instrument = 0;
+                tlsContext.profileMode = 0;
                 return 0;
             }
             node->value = value;
@@ -249,7 +238,7 @@ casenode_st *PogoSwUseTemplatedProfileInfo(tagPOGOVALUEPROBE *probe, Tuple *sw)
     }
 
     do {
-        if (!left || !tls_0.field_dcf4 || FWvmSafe.value || !tls_0.optimizeSpeed || cases <= 2)
+        if (!left || !tlsContext.optimizing || FWvmSafe.value || !tlsContext.favorSpeed || cases <= 2)
             break;
         // Take out up to five cases that are taken much more often than the average one.
         __int64 average = left / nodes;

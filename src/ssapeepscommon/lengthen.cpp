@@ -1,3 +1,4 @@
+#include "context.h"
 struct tagSYM {
     char field_0[8];
     unsigned char kind;
@@ -35,7 +36,6 @@ public:
     Tuple *dst;
 };
 
-extern __declspec(thread) tagSYM *tls_113f4;
 // noalias: the call does not keep the address of `definition`, so its slot is free again after its last use.
 __declspec(noalias) Tuple *PpSsaFindDef(Tuple *use, Tuple **definition);
 tagSYM *RegGetSubReg(tagSYM *root, int width, int offset);
@@ -92,7 +92,7 @@ int PpSsaLengthenCompare(Tuple *t, Tuple **out)
 
     t->src->next->type = src->type = t->type = TupleType(t->type.Base(), 4);
     Tuple *reg = t->src;
-    reg->reg = RegGetSubReg(&tls_113f4[reg->reg->root->number], 32, 0);
+    reg->reg = RegGetSubReg(&tlsContext.registers[reg->reg->root->number], 32, 0);
     *out = t;
     return 1;
 }

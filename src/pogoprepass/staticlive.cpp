@@ -1,11 +1,12 @@
 // Static live-instruction counting of one data set: reads the function's flow graph and counts, then sums the
 // instruction counts of the blocks that ran.
+#include "context.h"
 struct tagFUNC;
 struct tagSYMBOL;
 struct tagFLOWGRAPH;
 
 #pragma pack(push, 1)
-struct tagPgoHandle {
+struct tagPGDFUNCRECORD {
     char field_0[0xa];
     unsigned short field_a;
     char field_c[2];
@@ -36,7 +37,7 @@ struct tagFLOWGRAPH {
 
 struct tagCgPgoInfo {
     char field_0[0x50];
-    tagPgoHandle *handle;
+    tagPGDFUNCRECORD *handle;
     char field_54[4];
     tagFLOWGRAPH *fg;
     int liveInstrs;
@@ -74,23 +75,11 @@ struct tagPogoInfo {
     unsigned short numCounts;
 };
 
-struct PogoPrepTlsState {
-    char field_0[0xdd24];
-    tagSYMBOL *currentSym;
-    char field_dd28[0x107c0 - 0xdd28];
-    tagPogoInfo *volatile info;                 // volatile: the original reads it again for every use
-    char field_107c4[0x10814 - 0x107c4];
-    tagPgoHandle *handle;
-    char field_10818[0x108b4 - 0x10818];
-    int field_108b4;
-};
-extern __declspec(thread) PogoPrepTlsState tls_0;
-
 extern int g_103fa254;
 extern int g_103fa258;
 
 extern "C" {
-__declspec(dllimport) void __stdcall PogoDbOpenFunction(tagPgoHandle *);
+__declspec(dllimport) void __stdcall PogoDbOpenFunction(tagPGDFUNCRECORD *);
 __declspec(dllimport) void __stdcall PogoDbCloseFunction(void);
 void *__cdecl memset(void *, int, unsigned int);
 void _ReadWriteBarrier();
@@ -116,20 +105,20 @@ void PogoPrepComputeStaticLiveInstDS(tagCALLGRAPHNODE *cg, tagPOGODATASET *ds)
         ds->liveInstrs = cg->pgo->liveInstrs;
         return;
     }
-    int saved = tls_0.field_108b4;
-    tls_0.field_108b4 = 0;
-    tagPgoHandle *handle = cg->pgo->handle;
+    int saved = tlsContext.hasSwitches;
+    tlsContext.hasSwitches = 0;
+    tagPGDFUNCRECORD *handle = cg->pgo->handle;
     PogoDbOpenFunction(handle);
     tagFLOWGRAPH *fg = cg->pgo->fg;
-    tls_0.currentSym = cg->sym;
+    tlsContext.funcSymbol = cg->sym;
     FgNumberBlocksHelper(fg, cg->sym, 1);
     PogoFgPrepForAnnotation(0, 0);              // its arguments are never read; what the author passed is unknown
-    tls_0.info->field_24 = handle->field_a;
+    ((tagPogoInfo * volatile&)tlsContext.callsite)->field_24 = handle->field_a;
     int second = handle->field_e;
     _ReadWriteBarrier();                        // keeps this read before the one of the info pointer
-    tls_0.info->field_28 = second;
-    tls_0.handle = handle;
-    memset(tls_0.info->counts, 0, tls_0.info->numCounts * 4);
+    ((tagPogoInfo * volatile&)tlsContext.callsite)->field_28 = second;
+    tlsContext.tls_10814 = handle;
+    memset(((tagPogoInfo * volatile&)tlsContext.callsite)->counts, 0, ((tagPogoInfo * volatile&)tlsContext.callsite)->numCounts * 4);
     int base = ds->field_38 ? ds->field_38 - g_103fa258 : 0;
     g_103fa254 = base;
     PogoPrepReadCounts(cg, fg);
@@ -156,6 +145,6 @@ void PogoPrepComputeStaticLiveInstDS(tagCALLGRAPHNODE *cg, tagPOGODATASET *ds)
             ds->liveInstrs += *b->instrCount;
         b = b->next;
     }
-    tls_0.field_108b4 = saved;
-    tls_0.currentSym = 0;
+    tlsContext.hasSwitches = saved;
+    tlsContext.funcSymbol = 0;
 }

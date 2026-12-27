@@ -1,5 +1,6 @@
 // build: ltcg
 // Choosing how a switch is made: a row of tests, a jump table, or a test in the middle and the same again for both halves.
+#include "context.h"
 struct tagPROBEINFO;
 
 class TupleType {
@@ -47,18 +48,6 @@ struct tagFUNC {
     char field_0[0xe4];
     unsigned flags;            // 0xe4
 };
-
-struct ThreadState {
-    char field_0[0xdcd0];
-    tagFUNC *func;             // 0xdcd0
-    char field_dcd4[0x1073c - 0xdcd4];
-    int profileMode;           // 0x1073c
-    char field_10740[0x108b0 - 0x10740];
-    int switchKind;            // 0x108b0
-    char field_108b4[0x11504 - 0x108b4];
-    int noDefault;             // 0x11504
-};
-__declspec(thread) ThreadState tls_0;
 
 int SwSelectType(casenode_st *cases, unsigned __int64 range, unsigned long ranges, long n, unsigned labels, Tuple *value);
 int SwNoDefPossibleCollapseCount(casenode_st *cases, Tuple *label);
@@ -139,10 +128,10 @@ Tuple *SwChooseMethod(casenode_st *cases, Tuple *label, long n, Tuple *value, Tu
     unsigned labels;
     SwNumCases(cases, n, &span, &range, &ranges, &labels);
     int kind = SwSelectType(cases, range, ranges, n, labels, value);
-    if (tls_0.noDefault && SwNoDefPossibleCollapseCount(cases, label)) {
+    if (tlsContext.noDefault && SwNoDefPossibleCollapseCount(cases, label)) {
         casenode_st *copy = SwCopyNodeList(cases, label);
         Tuple *assume = label->next;
-        if (tls_0.profileMode == 1)
+        if (tlsContext.profileMode == 1)
             assume = assume->next;
         Tuple *second = assume->next;
         Tuple::Unlink(assume);
@@ -152,16 +141,16 @@ Tuple *SwChooseMethod(casenode_st *cases, Tuple *label, long n, Tuple *value, Tu
             Tuple::Free(assume);
             Tuple::Free(second);
             return Tuple::MakeBranch(0x547, 0, copy->label, 0, 0, Tuple::InsertListAfter,
-                                     tls_0.profileMode == 2 ? PogoSwDeadSwitch(where) : where);
+                                     tlsContext.profileMode == 2 ? PogoSwDeadSwitch(where) : where);
         }
-        tls_0.noDefault = 0;
+        tlsContext.noDefault = 0;
         unsigned long span2, ranges2;
         unsigned __int64 range2;
         unsigned labels2;
         SwNumCases(copy->next, n2, &span2, &range2, &ranges2, &labels2);
         int kind2 = SwSelectType(copy->next, range2, ranges2, n2, labels2, value);
         if (SwUseIgnore(kind2, copy->next, range2, ranges2, n2, labels2, kind, cases, range, ranges, n, labels)) {
-            if (tls_0.profileMode == 2)
+            if (tlsContext.profileMode == 2)
                 count += copy->count;
             n = n2;
             cases = copy->next;
@@ -169,24 +158,24 @@ Tuple *SwChooseMethod(casenode_st *cases, Tuple *label, long n, Tuple *value, Tu
             Tuple::Free(assume);
             Tuple::Free(second);
         } else {
-            if (tls_0.profileMode == 1)
+            if (tlsContext.profileMode == 1)
                 Tuple::InsertAfter(label->next, assume);
             else
                 Tuple::InsertAfter(label, assume);
             Tuple::InsertAfter(assume, second);
-            tls_0.noDefault = 1;
+            tlsContext.noDefault = 1;
         }
     }
 
     switch (kind) {
     case 0:
-        if (tls_0.profileMode && !tls_0.switchKind)
-            tls_0.switchKind = 1;
+        if (tlsContext.profileMode && !tlsContext.switchCost)
+            tlsContext.switchCost = 1;
         return SwLinearSearch(cases, label, n, value, where, count, total);
     case 1:
-        tls_0.func->flags |= 0x8000;
-        if (tls_0.profileMode && !tls_0.switchKind)
-            tls_0.switchKind = 2;
+        tlsContext.tls_dcd0->flags |= 0x8000;
+        if (tlsContext.profileMode && !tlsContext.switchCost)
+            tlsContext.switchCost = 2;
         return SwJumpTable(cases, label, n, 0, 0, value, where, flag, probe, count, total);
     default: {
         casenode_st *middle;
@@ -194,9 +183,9 @@ Tuple *SwChooseMethod(casenode_st *cases, Tuple *label, long n, Tuple *value, Tu
         Tuple *greater;
         SwSplitList(cases, 0, n, 0, &middle, &index);
         Tuple *less = SwBinarySearch(middle, &greater, value, where);
-        if (tls_0.profileMode && !tls_0.switchKind)
-            tls_0.switchKind = 3;
-        if (tls_0.profileMode == 2) {
+        if (tlsContext.profileMode && !tlsContext.switchCost)
+            tlsContext.switchCost = 3;
+        if (tlsContext.profileMode == 2) {
             PogoSwAdjustBinarySplit(middle);
             Tuple *made = SwChooseMethod(cases, label, index, value, less, probe, count - middle->count, middle->field_20, 0);
             Tuple::InsertListAfter(made, greater, 0);
@@ -218,7 +207,7 @@ Tuple *ChooseFirst(casenode_st *cases, Tuple *label, long n, Tuple *value, Tuple
 }
 
 // Other code holds the address of the thread's state, so a write to it may change a case node.
-ThreadState *CurrentState()
+CContext *CurrentState()
 {
-    return &tls_0;
+    return &tlsContext;
 }

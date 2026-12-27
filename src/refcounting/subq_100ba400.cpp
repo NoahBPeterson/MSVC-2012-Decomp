@@ -1,5 +1,6 @@
 // refcounting.obj: builds the reference instruction that stands for a call of a reference-count helper, from the
 // call's operands and their definitions.
+#include "context.h"
 class Tuple;
 struct tagSYMBOL {
     char field_0[0x50];
@@ -45,9 +46,6 @@ class RefCountingOpt {
 public:
     static bool IsEnabled();
 };
-
-struct RefState { char pad[0x108e8]; bool hasRefs; };
-extern __declspec(thread) RefState tls_8;
 
 class RefCounting {
     // noalias: both write through their Tuple ** and keep that address nowhere (their bodies are in subq_10198f40.cpp
@@ -117,7 +115,7 @@ Tuple *RefCounting::TryCreateRefInstrFromCall(Tuple *call, tagSYMBOL *sym, Tuple
             return 0;
     }
 
-    RefState *state = &tls_8;    // the original adds up the address of the state before the store
+    CContext *state = &tlsContext;    // the original adds up the address of the state before the store
     state->hasRefs = true;
     Tuple *src = CopySdsuLeaf(srcLeaf, srcDef, &where);
     if (dst)

@@ -1,4 +1,5 @@
 // The copy operation here takes tagMEMPOOL, and the operand can hold an immediate.
+#include "context.h"
 enum tagMEMPOOL { MEMPOOL_DEFAULT };
 enum { KIND_REG = 1, TUPLE_IS_INSTR = 1 };
 struct tagSYM;
@@ -39,8 +40,6 @@ struct tagSYM {
 };
 struct SsaUse { Tuple **link; Tuple *instruction; };
 struct SsaDefUses { unsigned count, capacity; SsaUse *list; };
-extern __declspec(thread) int tls_1073c;
-extern __declspec(thread) SsaDefUses *tls_114cc;
 extern const unsigned long RegAttrib[];
 
 CHECKED_READ(kind)
@@ -81,7 +80,7 @@ static __forceinline unsigned UseCount(SsaDefUses *table, unsigned id)
 // The original loads the table again for the second member; volatile keeps that load.
 static __forceinline SsaUse *FirstUse(unsigned id)
 {
-    return (*(SsaDefUses *volatile *)&tls_114cc)[id].list;
+    return (*(SsaDefUses *volatile *)&tlsContext.uses)[id].list;
 }
 
 static __forceinline unsigned short Size(const TupleType &type)
@@ -99,7 +98,7 @@ void PpSsaTupRemove(Tuple *);
 // @ 0x100763a0 forced 0,1,2,3,4,6,7,8,9,10,11,14,48,49,12,13,15,16,18,19,20,21,22,25,26,27,28,29,30,32,33,34,35,36,37,44,42,43,45,46,47,38,39,40,41,31~,23,24/5,17; conv ?MdmCanReplaceOperandWithReg@@YIHPAVTuple@@0PAUtagSYM@@@Z dead=2; reg s900 cl; reg id ecx; reg dst esi; reg link eax; reg src ebx; prio src first; prio use 2; reg use edi; reg _t$1 edi; reg _t$1#2 esi; swap 115; reg s911 esi; reg s904 eax
 int PpSsaMoveUseUp(Tuple *t, Tuple **out)
 {
-    if (tls_1073c == 1)
+    if (tlsContext.profileMode == 1)
         return 0;
     Tuple *dst = t->dst;
     if (!IsRegister(dst) || !HasDefinition(dst))
@@ -112,9 +111,9 @@ int PpSsaMoveUseUp(Tuple *t, Tuple **out)
         return 0;
 
     unsigned id = (unsigned)dst->field_14 >> 2;
-    if (UseCount(tls_114cc, id) != 1)
+    if (UseCount(tlsContext.uses, id) != 1)
         return 0;
-    Tuple **link = tls_114cc[id].list->link;
+    Tuple **link = tlsContext.uses[id].list->link;
     Tuple *use = FirstUse(id)->instruction;
     if (use->parent != t->parent || Size(use->type) > Size(t->type) ||
         use->type.BaseType() == 5)

@@ -1,4 +1,5 @@
 // Fixing conditional branches whose target is another conditional branch.
+#include "context.h"
 class Tuple;
 #pragma pack(push, 1)
 // The record a branch target operand names: the label stands unaligned at 0x37.
@@ -29,10 +30,6 @@ public:
     static void ReplaceBranchTarget(Tuple *t, Tuple *dest, int flag);
 };
 
-extern __declspec(thread) int tls_123f4;
-extern __declspec(thread) int tls_1073c;       // the profile mode
-extern __declspec(thread) Tuple *tls_dc68;     // the label of the last branch changed here, and that branch
-extern __declspec(thread) Tuple *tls_dc64;
 extern const unsigned long TupCCChain[];
 extern const unsigned long TupCCExclude[];
 void PogoFgFixJccToJcc(Tuple *branch, Tuple *target, int flag);
@@ -63,7 +60,7 @@ static __forceinline Tuple *NextInstr(Tuple *t)
 
 static __forceinline int ProfileMode()
 {
-    int *mode = &tls_1073c;
+    int *mode = &tlsContext.profileMode;
     __assume(mode != 0);
     return *mode;
 }
@@ -88,7 +85,7 @@ static __forceinline bool IsConditional(Tuple *t)
 // @ 0x100b4240 forced 0,1,2,5,3,7,8,41,42,4,9,10,11,15,16,17,25,33,34,35,37,39,40,26,27,28,29,30,31,12,14,18,19,36~,6,13,32/20,21,22,23,24,38
 int FgFixJccToJcc(Tuple *t)
 {
-    if (tls_123f4 || ProfileMode() == 1)
+    if (tlsContext.managed || ProfileMode() == 1)
         return 0;
     Tuple *p = NextInstr(TargetOf(t));
     if (!p || p->kind != 0x11 || !p->field_3c || t == p)
@@ -120,13 +117,13 @@ int FgFixJccToJcc(Tuple *t)
         } while (--count);
         if (!label)
             return 0;
-        if (label == tls_dc68 && t == tls_dc64)
+        if (label == tlsContext.tls_dc68 && t == tlsContext.tls_dc64)
             return 0;
         if (ProfileMode() == 2)
             PogoFgFixJccToJcc(t, label, 1);
         Tuple::ReplaceBranchTarget(t, label, 0);
-        tls_dc68 = label;
-        tls_dc64 = t;
+        tlsContext.tls_dc68 = label;
+        tlsContext.tls_dc64 = t;
         if (count <= 0)
             return 0;
     }

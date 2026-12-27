@@ -1,6 +1,6 @@
 #include "alignment.h"
+#include "context.h"
 extern const unsigned long RegAttrib[];
-extern __declspec(thread) unsigned char *tls_11564;
 struct tagWPACONSTINFO {
     unsigned char kind;
     char field_1[7];
@@ -84,7 +84,7 @@ int WpaTDLeafIsSymWithMemRefAlignInfo(Tuple *leaf, __int64 *alignment)
     unsigned id = (unsigned)leaf->ud_link->field_14 >> 2;
     if (!id)
         return 0;
-    *alignment = tls_11564[id];
+    *alignment = tlsContext.tls_11564[id];
     return 1;
 }
 

@@ -1,14 +1,14 @@
 // Whether a range of instructions is worth scheduling.
 #include "tuple.h"
+#include "context.h"
 
-extern __declspec(thread) int tls_11450;
 int __fastcall SchmdBlockNeedPreSchedule(Tuple *first, Tuple *last);
 
 // @ 0x10192d50 forced 0,3,4,9,10,5,6,7,8,12,13,11,1,2
 int __fastcall SchNeedSchedule(Tuple *first, Tuple *last)
 {
     int n = 0;
-    if (tls_11450 != 0 && !SchmdBlockNeedPreSchedule(first, last))
+    if (tlsContext.beforeRegalloc != 0 && !SchmdBlockNeedPreSchedule(first, last))
         return 0;
     if (first->opcode == 0x597)
         return 0;

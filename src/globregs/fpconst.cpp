@@ -2,6 +2,7 @@
 // Rebuild a floating-point constant load as an integer move, folding a matching use.
 #include "tuple.h"
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(dst)
 
@@ -27,15 +28,6 @@ struct tagFUNC {
     BlockList *blocks;
 };
 
-struct PerThread {
-    char pad_8[0xdd20];
-    int field_dd28;
-};
-struct ThreadBlock {
-    char pad_0[8];
-    PerThread state;
-};
-extern __declspec(thread) ThreadBlock tls_0;
 extern TupleType g_103e7938;
 int __fastcall MscIsFloatOrVectorConstant(Tuple *src, tagYMMVALTYPE *value);
 tagSYM *__fastcall SymMakeEquiv(tagSYM *sym, TupleType type, unsigned long size, long offset);
@@ -67,8 +59,8 @@ void __fastcall GrgAvoidFpConstantLoads(tagFUNC *fn)
 
         Tuple *target;
         if (Kind(Read_dst(t)) == KIND_REG) {
-            PerThread *tls = &tls_0.state;
-            if (!tls->field_dd28 || !IsOneOf(Kind(Read_dst(t)), 6) || !Read_dst(t)->sym->definition)
+            CContext *tls = &tlsContext;
+            if (!tls->inlining || !IsOneOf(Kind(Read_dst(t)), 6) || !Read_dst(t)->sym->definition)
                 continue;
             use = Tuple::FindUse(t, &target);
             if (!use || use->opcode != 0x159 || Kind(Read_dst(use)) == KIND_REG)

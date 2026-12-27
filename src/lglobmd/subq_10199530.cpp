@@ -1,5 +1,6 @@
 // Machine-dependent part of the local global optimizer: the dead high bits of a source.
 // The operand kinds that matter here.
+#include "context.h"
 enum {
     KIND_REG = 1,
     KIND_ADDR = 3,
@@ -26,7 +27,6 @@ public:
 };
 
 struct Use;
-extern __declspec(thread) Use **tls_ed10;   // the uses of each definition
 
 unsigned __fastcall LgoGetDstHighDead(Tuple *);
 
@@ -63,7 +63,7 @@ unsigned __fastcall LmdComputeSrcHighDead(Tuple *t, Tuple *operand)
     case 0x16d:
     case 0x2b5: {
         Tuple *dst = t->dst;
-        if (tls_ed10[dst->next->def >> 2] == 0) {
+        if (((Use **&)tlsContext.chains)[dst->next->def >> 2] == 0) {
             if (dst->kind == KIND_REG && src->kind == KIND_REG && src->next->kind == KIND_REG) {
                 if (position <= 2)
                     dead = LgoGetDstHighDead(dst);

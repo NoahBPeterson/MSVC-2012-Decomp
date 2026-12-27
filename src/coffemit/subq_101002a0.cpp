@@ -1,6 +1,7 @@
 // build: ltcg
 // CoffInit: store the emitter's settings and create the COFF tables (coffemit.obj).
 // Adapted from the 2005 source (MSVC-2005-Decomp/c2/coffemit.c:54).
+#include "context.h"
 struct tagMOD {
     tagMOD *next;              // 0
     char *name;                // 4
@@ -30,8 +31,6 @@ struct COFF_INIT {
     unsigned char field_20;    // 0x20
 };
 
-
-
 template <class T, class Policy> class AccessControlled {
 public:
     T value;
@@ -59,16 +58,6 @@ extern AccessControlled<unsigned short, ValidateNoWorkerWrite> g_103e6fa0;
 extern AccessControlled<int, ValidateNoWorkerWrite> CilToObjPass, Ltcg, Fcvtcil;
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 extern int g_103e7760;
-
-struct TlsState {
-    char field_0[0x854];
-    char *moduleName;          // 0x854
-    char field_858[0x58e4 - 0x858];
-    int field_58e4;            // 0x58e4
-    int field_58e8;            // 0x58e8
-    int field_58ec;            // 0x58ec
-};
-__declspec(thread) TlsState tls_0;
 
 // The body of src/ltcg/module.cpp: the link sees from it which registers the call below leaves alone.
 __declspec(noinline) unsigned long LtcgGetCilObjHeaderSize()
@@ -120,10 +109,10 @@ int __fastcall CoffInit(COFF_INIT *ci)
     g_103e6fe4.value = Allocate<10, BTree<10, tagCOFF_SYM> >(6, Ltcg && !Fcvtcil ? 0xe : 0xa);
     g_103e6fc4.value = 0;
     g_103e6fd8.value = 0;
-    tls_0.field_58e8 = 0;
-    tls_0.field_58e4 = 0;
+    tlsContext.tls_58e8 = 0;
+    tlsContext.section = 0;
     g_103e6fb0.value = 1;
-    tls_0.field_58ec = 0;
+    tlsContext.tls_58ec = 0;
 
     if (ci->featValue != 0)
         CoffEmitSymbol("@comp.id", -1, 3, ci->featValue, 0, 0);
@@ -131,21 +120,21 @@ int __fastcall CoffInit(COFF_INIT *ci)
     unsigned long feat = 0;
     tagMOD *mod;
     for (mod = ModListHead; mod; mod = mod->next) {
-        tls_0.moduleName = mod->name;
+        tlsContext.moduleName = mod->name;
         if (!(mod->field_398 & 1))
             break;
     }
     if (!mod)
         feat |= 2;
     for (mod = ModListHead; mod; mod = mod->next) {
-        tls_0.moduleName = mod->name;
+        tlsContext.moduleName = mod->name;
         if (mod->field_388 & 8)
             break;
     }
     if (!mod)
         feat |= 4;
     for (mod = ModListHead; mod; mod = mod->next) {
-        tls_0.moduleName = mod->name;
+        tlsContext.moduleName = mod->name;
         if ((mod->field_398 & 8) && !(mod->field_398 & 0x80000000)) {
             feat |= 8;
             break;
@@ -153,21 +142,21 @@ int __fastcall CoffInit(COFF_INIT *ci)
     }
     feat |= 0x80000090;
     for (mod = ModListHead; mod; mod = mod->next) {
-        tls_0.moduleName = mod->name;
+        tlsContext.moduleName = mod->name;
         if (!(mod->field_398 & 0x4000))
             break;
     }
     if (!mod)
         feat |= 0x40000000;
     for (mod = ModListHead; mod; mod = mod->next) {
-        tls_0.moduleName = mod->name;
+        tlsContext.moduleName = mod->name;
         if (!(mod->field_394_16))
             break;
     }
     if (!mod)
         feat |= 0x100;
     for (mod = ModListHead; mod; mod = mod->next) {
-        tls_0.moduleName = mod->name;
+        tlsContext.moduleName = mod->name;
         if (!(mod->field_394 & 0x20000))
             break;
     }

@@ -1,4 +1,5 @@
 // ModEnumerateExternalFilenames from mod.obj: lists the other files that this compilation reads or writes.
+#include "context.h"
 
 struct tagPCHFILELIST {
     tagPCHFILELIST *next;              // 0x00
@@ -19,8 +20,6 @@ struct tagMOD {
     tagCILMETASCOPE scope;          // 0x2f4
     unsigned char flags398;         // 0x398
 };
-struct ThreadState { char field_0[0x848]; tagMOD *module; };
-extern __declspec(thread) ThreadState tls_8;
 
 class ValidateNoWorkerWrite;
 extern "C" void _ReadWriteBarrier();
@@ -82,14 +81,14 @@ unsigned long __fastcall ModEnumerateExternalFilenames(unsigned short *out, unsi
             total += wcslen(PogoFilename.value) + 3;
         }
     }
-    if (tls_8.module) {
+    if (tlsContext.module) {
         unsigned long length;
         unsigned short *name = out + 2;
         if (!out) {
             _ReadWriteBarrier();        // keeps the branch, which c2 would turn into sbb and and
             name = 0;
         }
-        if (IMetaGetSymbolStoreFileName(&tls_8.module->scope, name, &length)) {
+        if (IMetaGetSymbolStoreFileName(&tlsContext.module->scope, name, &length)) {
             if (out) {
                 *(unsigned long *)out = 2;
                 out += length + 2;
@@ -103,7 +102,7 @@ unsigned long __fastcall ModEnumerateExternalFilenames(unsigned short *out, unsi
             const char *text = c->text;
             int textLength = strlen(text);
             if (out) {
-                *(unsigned long *)out = tls_8.module->flags398 & 8 ? 4 : 3;
+                *(unsigned long *)out = tlsContext.module->flags398 & 8 ? 4 : 3;
                 out += 2;
                 MultiByteToWideChar(65001, 0, text, -1, out, textLength + 1);
                 out += textLength + 1;

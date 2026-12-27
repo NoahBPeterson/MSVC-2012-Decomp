@@ -1,4 +1,5 @@
 // Runs the linear-scan register allocator driver for a function.
+#include "context.h"
 struct tagFUNC;
 enum tagMEMPOOL { MEMPOOL_LSRA = 8 };
 
@@ -9,14 +10,12 @@ void __fastcall LsraProcessIntervals(tagFUNC *fn);
 void __fastcall LsraAssignRegsAndSpills(tagFUNC *fn);
 void __fastcall freemem(tagMEMPOOL pool);
 
-extern __declspec(thread) int tls_ed50;
-
 // @ 0x10091160 forced 0,2,1; conv ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z dead=0; conv ?LsraAssignRegsAndSpills@@YIXPAUtagFUNC@@@Z dead=0
 void __fastcall LinScanRegAlloc(tagFUNC *fn)
 {
     LsraInitialize(fn);
     LsraBuildLocalIntervals(fn);
-    if (tls_ed50 > 0)
+    if (tlsContext.globalCount > 0)
         LsraBuildGlobalIntervals(fn);
     LsraProcessIntervals(fn);
     LsraAssignRegsAndSpills(fn);

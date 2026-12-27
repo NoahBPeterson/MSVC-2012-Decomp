@@ -1,4 +1,5 @@
 #include "tuple.h"
+#include "context.h"
 struct tagSYM {
     char field_0[0xc];
     tagSYM *root, *next;
@@ -10,11 +11,6 @@ struct tagSYM {
     char field_2c[0xc];
     unsigned char live, dead;
 };
-struct ThreadState {
-    char field_0[0xdd7c];
-    unsigned char field_dd7c;
-};
-extern __declspec(thread) ThreadState tls_8;
 unsigned char GdfIsSymLive(tagSYM *, tagBV *);
 void SbvClrBit(tagBV *, unsigned long);
 void SbvSetBit(tagBV *, unsigned long);
@@ -29,9 +25,9 @@ void GdfSetSymDead(Tuple *t, tagBV *live, tagBV *dead)
 {
     tagSYM *sym = t->sym;
     if (!GdfIsSymLive(sym, live)) {
-        ThreadState *state = &tls_8;
+        CContext *state = &tlsContext;
         __assume(state != 0);
-        if (!state->field_dd7c)
+        if (!state->tls_dd84)
             t->operandFlags |= 0x4000;
     }
     if (!sym->field_18) {

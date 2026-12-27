@@ -1,6 +1,7 @@
 // build: ltcg /O2
 // The first walk over a function's instructions: which symbols have their address taken, which globals and which
 // restrict variables the interference pass has to track, and whether the function can throw (interf.obj).
+#include "context.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -172,38 +173,10 @@ struct SymEntry {
     int field_8[2];
     unsigned char isWpaNoRestrict : 1;          // 0x10
 };
-// The thread's state, from its offset 8 on.
-struct ThreadState {
-    char field_0[0x6e4];
-    int isWorker;                               // 0x6e4
-    char field_6e8[0x168];
-    SymEntry *symbolMap[1024];                  // 0x850
-    char field_1850[0xdcec - 0x1850];
-    int isWpa;                                  // 0xdcec
-    char field_dcf0[8];
-    int field_dcf8;
-    char field_dcfc[0x20];
-    tagSYMBOL *current;                         // 0xdd1c
-    char field_dd20[0xebdc - 0xdd20];
-    GlobalNode *usedGlobals;                    // 0xebdc
-    GlobalNode *restrictVars;                   // 0xebe0
-    GlobalNode *field_ebe4;
-    char field_ebe8[0x28];
-    tagBV *field_ec10;
-    char field_ec14[0x54];
-    int tooBig;                                 // 0xec68
-    char field_ec6c[0x108b8 - 0xec6c];
-    int pragmaNumber;                           // 0x108b8
-};
-struct ThreadBlock {
-    char field_0[8];
-    ThreadState state;
-};
-__declspec(thread) ThreadBlock tls_0;
 
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -328,7 +301,7 @@ __declspec(noinline) Tuple *Tuple::FindDstSym(Tuple *t, tagSYM *sym)
 __forceinline bool BottomUpInformation::IsNoThrow()
 {
     SymInfo *owner = (SymInfo *)((char *)this - 0x50);
-    if (CGnodes.value == 0 || State()->field_dcf8 != 0 || !IsReadDeterministic(owner->symbol))
+    if (CGnodes.value == 0 || State()->tls_dd00 != 0 || !IsReadDeterministic(owner->symbol))
         return false;
     return ipIsNoThrow;
 }
@@ -425,7 +398,7 @@ static __forceinline int IsUserRestrict(Tuple *leaf)
 
 static __forceinline int CanBeRestrict(Tuple *leaf)
 {
-    if (!State()->isWpa || FWvmSafe.value)
+    if (!State()->optimizing || FWvmSafe.value)
         return 0;
     tagSYMBOL *symbol = leaf->sym->root->symbol;
     if (!symbol || !(leaf->sym->flags_b & 0x20) || (leaf->sym->flags & 4) || leaf->sym->root->next)
@@ -435,9 +408,9 @@ static __forceinline int CanBeRestrict(Tuple *leaf)
     return Ltcg.value || leaf->sym->kind == 3 || leaf->sym->kind == 4 || leaf->sym->kind == 5 || leaf->sym->kind == 6;
 }
 
-static __forceinline SymEntry *FindEntry(ThreadState *state, tagSYMBOL *symbol)
+static __forceinline SymEntry *FindEntry(CContext *state, tagSYMBOL *symbol)
 {
-    SymEntry *entry = state->symbolMap[symbol->number & 0x3ff];
+    SymEntry *entry = ((SymEntry **)state->symbolMap)[symbol->number & 0x3ff];
     while (entry && entry->symbol != symbol)
         entry = entry->next;
     __assume(state != 0);
@@ -447,8 +420,8 @@ static __forceinline SymEntry *FindEntry(ThreadState *state, tagSYMBOL *symbol)
 static __forceinline unsigned IsNoRestrict(tagSYMBOL *symbol)
 {
     unsigned noRestrict = IsWpaNoRestrict(symbol);
-    ThreadState *state = &tls_0.state;
-    if (state && tls_0.state.isWorker) {
+    CContext *state = &tlsContext;
+    if (state && tlsContext.tls_6ec) {
         SymEntry *entry = FindEntry(state, symbol);
         unsigned extra;
         if (entry)
@@ -464,7 +437,7 @@ static __forceinline int IsKnownRestrict(tagSYMBOL *symbol)
 {
     if (!symbol)
         return 0;
-    for (GlobalNode *p = tls_0.state.restrictVars; p; p = p->next)
+    for (GlobalNode *p = tlsContext.tls_ebe8; p; p = p->next)
         if (symbol == p->sym->symbol)
             return 1;
     return 0;
@@ -515,24 +488,24 @@ unsigned ComputeAddressTaken(tagFUNC *func, Tuple *t)
     int calls = 0;
     int globals = 0;
     int noThrow = 1;
-    State()->usedGlobals = 0;
-    State()->restrictVars = 0;
-    State()->field_ebe4 = 0;
-    if (State()->pragmaNumber) {
+    State()->tls_ebe4 = 0;
+    State()->tls_ebe8 = 0;
+    State()->tls_ebec = 0;
+    if (((int &)State()->tls_108c0)) {
         Tuple *entry = Tuple::FindNext(func->graph->first->first, 0x17);
         Tuple *pragma = Tuple::MakePragma(0x598);
         Tuple::InsertAfter(entry, pragma);
-        pragma->field_28 = State()->pragmaNumber;
+        pragma->field_28 = ((int &)State()->tls_108c0);
         Tuple *exit = Tuple::FindPrev(func->graph->last->last, 0x18);
         pragma = Tuple::MakePragma(0x599);
         Tuple::InsertBefore(exit, pragma);
-        pragma->field_28 = tls_0.state.pragmaNumber;
-        State()->pragmaNumber = 0;
+        pragma->field_28 = ((int &)tlsContext.tls_108c0);
+        State()->tls_108c0 = 0;
     }
     if (!func->hasEh) {
         tagBV *set = BvAllocPbv(ItfPool);
         set->pool = ItfPool;
-        State()->field_ec10 = set;
+        State()->tls_ec18 = set;
     }
 
     Tuple *next;
@@ -654,13 +627,13 @@ unsigned ComputeAddressTaken(tagFUNC *func, Tuple *t)
     }
 
     if (FoundTooManyUsedUnaliasedGlobals(func, calls, globals))
-        tls_0.state.usedGlobals = 0;
+        tlsContext.tls_ebe4 = 0;
     if ((func->symbol->flags & 0x400) && func->isNaked)
         FlagNakedAsmParams(func);
     if (noThrow)
-        tls_0.state.current->summary->info.set_ipIsNoThrow(true);
+        tlsContext.funcSymbol->summary->info.set_ipIsNoThrow(true);
     if (instructions > 10000) {
-        tls_0.state.tooBig = 1;
+        tlsContext.mergeAliases = 1;
         return 1;
     }
     return result;

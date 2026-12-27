@@ -1,5 +1,6 @@
 // build: ltcg
 // Moves a length-changing convert below the operation it converts.
+#include "context.h"
 enum tagMEMPOOL { Pool0, MEMPOOL_ONE, POOL_TWO };
 
 class TupleType {
@@ -77,16 +78,7 @@ enum {
 
 #define IS_LEAF(t) ((1 << (t)->kind) & 0xffe)
 
-// The compiler's thread-local state, from offset 0x40 on, where this file's link puts it.
-struct ThreadState {
-    char field_40[0xf6ec - 0x40];
-    int treeChanged;            // 0xf6ec
-    char field_f6f0[0x1073c - 0xf6f0];
-    int field_1073c;            // 0x1073c
-};
-extern __declspec(thread) ThreadState tls_40;
-#define TREE_CHANGED (tls_40.treeChanged)
-
+#define TREE_CHANGED (tlsContext.changed)
 
 __declspec(noinline) bool TupleType::EquivType(const TupleType &a, const TupleType &b)
 {

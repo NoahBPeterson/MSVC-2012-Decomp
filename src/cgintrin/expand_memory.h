@@ -2,6 +2,7 @@
 // the functions that make them.
 #pragma once
 #include "accessors.h"
+#include "context.h"
 struct tagSYM;
 class Tuple;
 enum tagMEMPOOL { MEMPOOL_0 = 0 };
@@ -102,15 +103,6 @@ struct tagMOD {
         unsigned char byte_398;
     };
 };
-// The state of the thread, reached through a pointer to its offset 8.
-struct ThreadState {
-    char field_0[0x848];
-    tagMOD *module;
-};
-extern __declspec(thread) char tls_8[];
-extern __declspec(thread) tagMOD *tls_850;          // ThreadState::module
-extern __declspec(thread) int tls_dcf4;
-extern __declspec(thread) tagSYM *tls_113f4;        // the machine registers
 
 unsigned MscGetSrcPasIndex(Tuple *);
 Tuple *CgiSetupXVal(TupleType, Tuple *value, Tuple *where);

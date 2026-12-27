@@ -1,4 +1,5 @@
 // Removing a tuple or replacing it with an xor of its XMM halves.
+#include "context.h"
 struct tagBV;
 struct tagSYM {
     char pad_0[0xc];
@@ -55,11 +56,6 @@ struct RegBaseOuter {
     char pad_0[0x384c];
     RegBaseInner *inner;                               // +0x384c
 };
-struct TableAt113ec {
-    char pad_0[0x113ec];
-    RegBaseOuter *outer;                               // +0x113ec
-};
-extern __declspec(thread) TableAt113ec tls_8;
 
 // @ 0x101a7180 forced 0,1,2,3,4,8,9,10,5,6,7; reg _bit$1 eax; reg t250 ecx; reg t249 ecx; reg t246 edx; reg t247 ecx; reg _t$1 ebx; prio _t$1 first; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1
 void __fastcall LgoRemoveOrConvertToXor(Tuple *t, tagBV *zero, tagBV *written)
@@ -72,9 +68,9 @@ void __fastcall LgoRemoveOrConvertToXor(Tuple *t, tagBV *zero, tagBV *written)
         return;
 
     unsigned number = MscGetCorrespondingXMMRegister(dst->reg, 0)->fullReg->regNumber;
-    TableAt113ec *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    unsigned bit = (number - state->outer->inner->baseReg) * 4;
+    unsigned bit = (number - ((RegBaseOuter *)state->registers)->inner->baseReg) * 4;
 
     FbvSetBit(written, bit + 3);
     FbvSetBit(written, bit + 2);

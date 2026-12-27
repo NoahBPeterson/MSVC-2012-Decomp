@@ -1,4 +1,5 @@
 // Whether a register operand of an instruction can become an immediate (mdmisc.obj).
+#include "context.h"
 class TupleType {
 public:
     unsigned bits;                  // bits 0 to 11: the size in bytes
@@ -18,11 +19,10 @@ public:
     Tuple *src;                     // 0x30
 };
 
-struct FuncOptions {
+struct tagMOD {
     unsigned char field_0[0x398];
     unsigned char field_398;        // 0x398
 };
-extern __declspec(thread) FuncOptions *tls_850;
 
 // The size in bytes, read as 16 bits as the original does.
 #define SIZE_OF(t) (*(unsigned short *)&(t)->type.bits & 0xfff)
@@ -51,7 +51,7 @@ int MdmCanReplaceRegWithImmed(Tuple *t, Tuple *leaf, Tuple *immed)
         if (leaf != t->src->next)
             return 0;
         // A 16-bit immediate changes the length of the instruction unless it fits in a byte.
-        if (!(tls_850->field_398 & 0x40) && SIZE_OF(immed) != 2 && SIZE_OF(leaf) == 2 &&
+        if (!(tlsContext.module->field_398 & 0x40) && SIZE_OF(immed) != 2 && SIZE_OF(leaf) == 2 &&
             (signed char)immed->ival != (int)immed->ival)
             return 0;
         return 1;
@@ -71,7 +71,7 @@ int MdmCanReplaceRegWithImmed(Tuple *t, Tuple *leaf, Tuple *immed)
             return 0;
         return 1;
     case 0x13b:
-        if (!(tls_850->field_398 & 0x40) && SIZE_OF(immed) != 2 && SIZE_OF(leaf) == 2)
+        if (!(tlsContext.module->field_398 & 0x40) && SIZE_OF(immed) != 2 && SIZE_OF(leaf) == 2)
             return 0;
         return 1;
     }

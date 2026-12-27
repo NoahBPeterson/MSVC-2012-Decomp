@@ -3,6 +3,7 @@
 // opcode, type and operands; its destination is then rewritten to the symbol that stands for that value, and a
 // temporary with a single use has the use rewritten as well.
 #include "valuehash.h"
+#include "context.h"
 
 // The original's callers count on the registers that these four leave alone (hash.cpp, operand.cpp and
 // builder_symbols.cpp have the matching texts).
@@ -115,16 +116,16 @@ static __forceinline unsigned short LineOf(Tuple *t)
 }
 static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 {
-    tls_0.state.tupleLine = LineOf(t);
+    tlsContext.line = LineOf(t);
     if (LineOf(t))
-        tls_0.state.line = LineOf(t) + func->firstLine;
+        tlsContext.sourceLine = LineOf(t) + func->firstLine;
 }
 
 static __forceinline unsigned GetKey(unsigned long opcode, TupleType type)
 {
     unsigned sum = opcode + (type.bits & 0xfff);
-    for (int i = 0; State()->sources[i]; ++i)
-        sum += HshGetLeafVal(State()->sources[i]);
+    for (int i = 0; State()->keySources[i]; ++i)
+        sum += HshGetLeafVal(State()->keySources[i]);
     return sum % 101;
 }
 
@@ -176,10 +177,10 @@ static __forceinline Tuple *UseLeaf(Tuple *leaf)
 }
 static __forceinline Tuple *UseSrcList()
 {
-    Tuple *head = UseLeaf(tls_0.state.sources[0]);
+    Tuple *head = UseLeaf(tlsContext.keySources[0]);
     Tuple *tail = head;
-    for (int i = 1; State()->sources[i]; ++i) {
-        Tuple *leaf = Tuple::UseLeaf(State()->sources[i]);
+    for (int i = 1; State()->keySources[i]; ++i) {
+        Tuple *leaf = Tuple::UseLeaf(State()->keySources[i]);
         tail->next = leaf;
         tail = leaf;
     }
@@ -189,19 +190,19 @@ static __forceinline tagHASHENTRY *InsertEntry(unsigned slot, unsigned long opco
 {
     tagHASHENTRY *entry = (tagHASHENTRY *)getmem(0xd, sizeof(tagHASHENTRY));
     tagSYM *sym = SymMakeHashVar(opcode == 0x53d ? g_103e79d4 : type);
-    SetBit(tls_0.state.hashSymbols, sym->id);
+    SetBit(tlsContext.tls_e2b0, sym->id);
     entry->sym = sym;
     sym->entry = entry;
     entry->opcode = opcode;
     entry->type = type;
     entry->src = UseSrcList();
-    entry->next = tls_0.state.buckets[slot];
-    tls_0.state.buckets[slot] = entry;
-    ++tls_0.state.entries;
+    entry->next = ((tagHASHENTRY **)tlsContext.tls_e0f0)[slot];
+    ((tagHASHENTRY **)tlsContext.tls_e0f0)[slot] = entry;
+    ++((int &)tlsContext.tls_e284);
     if (opcode == 0x4fe) {
-        sym->nextAddress = tls_0.state.firstAddress;
-        tls_0.state.firstAddress = sym;
-        ++tls_0.state.addresses;
+        sym->nextAddress = ((tagSYM *&)tlsContext.tls_e28c);
+        ((tagSYM *&)tlsContext.tls_e28c) = sym;
+        ++tlsContext.tls_e288;
     }
     return entry;
 }
@@ -238,14 +239,14 @@ static __forceinline void EnterAddress(Tuple *mem)
     if (!(offset->operandFlags & 0x40))
         Tuple::Free(offset);
     mem->sym = sym;
-    tls_0.state.indirMap->AddIndir(mem);
+    tlsContext.tls_eac4->AddIndir(mem);
 }
 
 static __forceinline Tuple *MakeSym(TupleType type, tagSYM *sym)
 {
-    Tuple *p = tls_0.state.freeSymTuples;
+    Tuple *p = tlsContext.freeTuples[0x2c];
     if (p) {
-        tls_0.state.freeSymTuples = p->next;
+        tlsContext.freeTuples[0x2c] = p->next;
         memset(p, 0, 0x2c);
     } else {
         p = (Tuple *)getmem(0, 0x2c);
@@ -403,8 +404,8 @@ static __forceinline void MarkAsConverted(Tuple *t)
 {
     if (t->kind != 2)
         assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\hash.c", 0xe8);
-    if (TestAndSetBit(tls_0.state.converted, t->sym->id))
-        SetBit(tls_0.state.usedTwice, t->sym->id);
+    if (TestAndSetBit(tlsContext.tls_eac0, t->sym->id))
+        SetBit(tlsContext.tls_eabc, t->sym->id);
 }
 static __forceinline void FixDst(tagFUNC *func, Tuple *leaf, Tuple *t)
 {
@@ -429,7 +430,7 @@ static __forceinline void FixDst(tagFUNC *func, Tuple *leaf, Tuple *t)
         leaf->sym->field_a |= 0x40;
 }
 
-// @ 0x100a4b80 forced 0,1,2,139,3,4,5,6,7,8,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,143,32,33,34,113,35,49,50,51,112,36,37,167,38,39,100,101,102,40,41,42,43,44,45,46,47,55,56,57,58,59,60,61,62,63,64,65,66,68,69,70,99,71,72,73,74,75,76,77,78,79,81,82,83,84,116,117,118,85,86,87,88,115,89,114,90,91,92,93,94,95,96,97,98,136,155,146,147,160,161,162,163,164,52,53,54,9,10,11,13,169,119,120,106,109,156,123,124,125,129,126,128,127,140,12,130,131,133,134,132,107,108,148,149,141,157,142,144,145,150,151,158,159,138,154~,137,103,104,105,121,122,153,152,31,135,110,111/165,166,168,48,170,171,172,173,174,175,176,177,178,179,180,67,181,182,183,184,185,80,186,187,188,189,190,191,192; frame align on; prio _opcode$1 first; prio _t$1 first; prio _constant$1 first; swap 473; swap 608; swap 634; reg s3507 esi; reg _use$1#4 ecx; reg _link$1#2 edx; prio _tail$1 100; prio s3510 165; prio t3021 last; prio t2979 212; spill t2979; slot _slot$1$8944 -48; slot _own$1$8964 -40; slot _link$1$8959 -40; swap 497; counts entry=18180 fill L2#1=2/75 @3=0 @4=22 L6#1=479/846 L10#1=116476/119620 L11#1=94/15 L14#1=15097/2334 L17#1=903/135 vflags@1=2 v@1=2:303,4:0,6:1,8:2,10:2,12:1,13:277 L25#1=6/1 L27#1=4716/1970 L29#1=2257/4413 L29#2=570/2 L44#1=12373/408 L49#1=2843/1417 L49#2=986/14 L49#3=63/2113 L55#1=3151/323 L60#1=12/3071 L68#1=933/67 L68#2=42/3164 L68#3=100/64 L68#4=939/61 L68#5=26/974 L77#1=99/1 L77#2=391/485 L77#3=477/255 L79#1=7089/21662 L81#1=19744/45104 L103#1=7/41 @335=0 @336=16 L104#1=277/611; lines docs/forced/100a4b80.txt
+// @ 0x100a4b80 forced 0,1,2,139,3,4,5,6,7,8,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,143,32,33,34,113,35,49,50,51,112,36,37,167,38,39,100,101,102,40,41,42,43,44,45,46,47,55,56,57,58,59,60,61,62,63,64,65,66,68,69,70,99,71,72,73,74,75,76,77,78,79,81,82,83,84,116,117,118,85,86,87,88,115,89,114,90,91,92,93,94,95,96,97,98,136,155,146,147,160,161,162,163,164,52,53,54,9,10,11,13,169,119,120,106,109,156,123,124,125,129,126,128,127,140,12,130,131,133,134,132,107,108,148,149,141,157,142,144,145,150,151,158,159,138,154~,137,103,104,105,121,122,153,152,31,135,110,111/165,166,168,48,170,171,172,173,174,175,176,177,178,179,180,67,181,182,183,184,185,80,186,187,188,189,190,191,192; frame align on; prio _opcode$1 first; prio _t$1 first; prio _constant$1 first; swap 473; swap 608; swap 634; reg s3475 esi; reg _use$1#4 ecx; reg _link$1#2 edx; prio _tail$1 100; prio s3478 165; prio t2989 last; prio t2947 212; spill t2947; slot _slot$1$10124 -48; slot _own$1$10144 -40; slot _link$1$10139 -40; swap 497; counts entry=18180 fill L2#1=2/75 @3=0 @4=22 L6#1=479/846 L10#1=116476/119620 L11#1=94/15 L14#1=15097/2334 L17#1=903/135 vflags@1=2 v@1=2:303,4:0,6:1,8:2,10:2,12:1,13:277 L25#1=6/1 L27#1=4716/1970 L29#1=2257/4413 L29#2=570/2 L44#1=12373/408 L49#1=2843/1417 L49#2=986/14 L49#3=63/2113 L55#1=3151/323 L60#1=12/3071 L68#1=933/67 L68#2=42/3164 L68#3=100/64 L68#4=939/61 L68#5=26/974 L77#1=99/1 L77#2=391/485 L77#3=477/255 L79#1=7089/21662 L81#1=19744/45104 L103#1=7/41 @335=0 @336=16 L104#1=277/611; lines docs/forced/100a4b80.txt
 void HshBuildTable(tagFUNC *func)
 {
     for (Tuple *t = func->graph->entry->first; t; t = t->next) {
@@ -538,5 +539,5 @@ void HshBuildTable(tagFUNC *func)
             HshEnterAssign(t, 1);
     }
     HshBuildKillLists();
-    tls_0.state.tupleLine = 0;
+    tlsContext.line = 0;
 }

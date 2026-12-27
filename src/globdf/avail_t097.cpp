@@ -1,4 +1,5 @@
 // globdf.obj: availability data-flow over bit vectors.
+#include "context.h"
 
 struct tagBV {
     void *bits;                   // 0
@@ -10,8 +11,6 @@ void __fastcall SbvOr(tagBV *a, tagBV *b);
 void __fastcall SbvMinus(tagBV *a, tagBV *b);
 void __fastcall SbvFreeList(tagBV *bv);
 tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool);
-extern __declspec(thread) unsigned char tls_0[0x13000];
-extern __declspec(thread) void *tls_11534;
 
 struct tagSYM {
     char pad_0[0x48];
@@ -23,9 +22,9 @@ struct tagSYM {
 // @ 0x10199c20 exact
 void GdfZeroGenKillForAvail()
 {
-    SbvFreeList(*(tagBV **)&tls_0[0xdd64]);
-    SbvFreeList(*(tagBV **)&tls_0[0xdd68]);
-    SbvFreeList(*(tagBV **)&tls_0[0xdd6c]);
+    SbvFreeList(tlsContext.availableAtEnd);
+    SbvFreeList(tlsContext.tls_dd68);
+    SbvFreeList(tlsContext.killedInBlock);
 }
 
 // @ 0x10086230 forced frame align pad
@@ -33,8 +32,8 @@ tagBV *GdfCalcUserSyms(tagMEMPOOL pool)
 {
     tagBV *bv = BvAllocPbv((tagMEMPOOL)8);
     bv->cBit = 8;
-    SbvOr(bv, *(tagBV **)((char *)*(void * volatile *)&tls_0[0x11534] + 0x40));
-    SbvOr(bv, *(tagBV **)((char *)*(void * volatile *)&tls_0[0x11534] + 0x44));
+    SbvOr(bv, *(tagBV **)((char *)((void * volatile&)tlsContext.symtab) + 0x40));
+    SbvOr(bv, *(tagBV **)((char *)((void * volatile&)tlsContext.symtab) + 0x44));
     return bv;
 }
 
@@ -42,9 +41,9 @@ tagBV *GdfCalcUserSyms(tagMEMPOOL pool)
 void GdfKillExprList(tagSYM *sym)
 {
     if (sym->field_48) {
-        SbvOr(*(tagBV **)&tls_0[0xdd6c], (tagBV *)sym->field_48);
-        SbvOr(*(tagBV **)&tls_0[0xdd68], (tagBV *)sym->field_48);
-        SbvMinus(*(tagBV **)&tls_0[0xdd64], (tagBV *)sym->field_48);
-        sym->field_50 = *(void **)&tls_0[0xde4c];
+        SbvOr(tlsContext.killedInBlock, (tagBV *)sym->field_48);
+        SbvOr(tlsContext.tls_dd68, (tagBV *)sym->field_48);
+        SbvMinus(tlsContext.availableAtEnd, (tagBV *)sym->field_48);
+        sym->field_50 = ((void *&)tlsContext.generation);
     }
 }

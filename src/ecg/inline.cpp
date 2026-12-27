@@ -1,5 +1,6 @@
 // Whole-program inlining decisions.
 #include "fleet/tuple_s084.h"
+#include "context.h"
 
 struct tagFUNC;
 struct tagCALLGRAPHNODE;
@@ -13,7 +14,6 @@ struct SpecNode {
 
 int __fastcall InlMightInlineEntry(tagSYMBOL *, tagSYMBOL *);
 extern unsigned LTCGSpeculativeInliningMaxCalleeInstructions;
-extern __declspec(thread) int tls_dd08;
 
 // @ 0x101c1120 exact
 int __fastcall LTCGCanSpeculativelyInline(Tuple *t)

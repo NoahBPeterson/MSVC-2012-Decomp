@@ -1,4 +1,5 @@
 // How often to unroll a do loop (lur.obj).
+#include "context.h"
 
 struct tagLUR {
     int field_0;                                     // 0: why the loop is not unrolled
@@ -8,9 +9,6 @@ struct tagLOOP {
     char field_0[0x40];
     tagLUR *lur;                                     // 0x40
 };
-
-extern __declspec(thread) __int64 tls_ed68;          // the count from which the profile calls code hot
-extern __declspec(thread) int tls_1073c;             // 2: with a profile
 
 // noalias: the original was linked as a whole program and knew that this callee keeps none of the addresses it gets
 // (its body is in counttuples.cpp), so it does not read the counts again after the call of LurCompletelyUnroll.
@@ -58,7 +56,7 @@ int LurDetermineDoUnrollAmount(tagLOOP *loop, __int64 entries, __int64 averageTr
 
     if (stores == loads && !floats) {
         // A copy loop.
-        if ((tripCount >= 25 || (averageTrips >= 25 && entries * averageTrips >= tls_ed68)) && tuples <= 28) {
+        if ((tripCount >= 25 || (averageTrips >= 25 && entries * averageTrips >= tlsContext.tls_ed68)) && tuples <= 28) {
             int copies = 2;
             if (tripCount >= 1000 && tripCount % 3 == 0)
                 copies = 3;
@@ -84,7 +82,7 @@ int LurDetermineDoUnrollAmount(tagLOOP *loop, __int64 entries, __int64 averageTr
                 if (averageTrips % i == 0)
                     return i;
         }
-        amount = tls_1073c == 2 && averageTrips < 2 ? 0 : tripCount != 0 ? 8 : 4;
+        amount = tlsContext.profileMode == 2 && averageTrips < 2 ? 0 : tripCount != 0 ? 8 : 4;
     } else {
         if (tripCount > 0 && tripCount % 5 == 0)
             amount = 5;

@@ -1,5 +1,6 @@
 // Populate points-at lists and dense bit vectors for the setjmp sites
 // and for each function interference entry.
+#include "context.h"
 enum tagMEMPOOL { DefaultPool, SetPool };
 struct tagBV;
 struct AliasInfo {
@@ -32,15 +33,6 @@ struct tagFUNCINTERF {
     tagPAS *symbols;
     unsigned index;
 };
-struct ThreadState {
-    char pad_0[0xebf0];
-    tagPAS **symbols;
-    tagBV **sets;
-    char pad_ebf8[0x38];
-    tagSYM *first;
-    tagSYM *second;
-};
-extern __declspec(thread) ThreadState tls_0;
 tagBV *__fastcall FbvCreate(tagMEMPOOL, unsigned long);
 void __fastcall FbvOr(tagBV *, tagBV *);
 void __fastcall FbvSetBit(tagBV *, unsigned long);
@@ -52,7 +44,7 @@ void __fastcall AddSetjmpPointsAtSets(tagSETJMPLIST *sites, tagFUNCINTERF *funcs
 {
     for (; sites; sites = sites->next) {
         tagBV *v = FbvCreate(SetPool, bits);
-        tls_0.sets[sites->index] = v;
+        tlsContext.pasSets[sites->index] = v;
         for (tagPAS *p = sites->symbols; p; p = p->next) {
             FbvSetBit(v, p->sym->bit);
             tagSYM *s = p->sym;
@@ -63,21 +55,21 @@ void __fastcall AddSetjmpPointsAtSets(tagSETJMPLIST *sites, tagFUNCINTERF *funcs
                     s->flags |= 2;
             }
         }
-        if (tls_0.first->bits)
-            FbvOr(v, tls_0.first->bits);
+        if (tlsContext.tls_ec30->bits)
+            FbvOr(v, tlsContext.tls_ec30->bits);
         else
             FbvSetBit(v, 0);
-        if (tls_0.second->bits)
-            FbvOr(v, tls_0.second->bits);
-        sites->symbols = AddToPas(sites->symbols, tls_0.first, 0);
-        if (tls_0.second->members)
-            sites->symbols = AddToPas(sites->symbols, tls_0.second, 0);
-        tls_0.symbols[sites->index] = sites->symbols;
+        if (tlsContext.tls_ec34->bits)
+            FbvOr(v, tlsContext.tls_ec34->bits);
+        sites->symbols = AddToPas(sites->symbols, tlsContext.tls_ec30, 0);
+        if (tlsContext.tls_ec34->members)
+            sites->symbols = AddToPas(sites->symbols, tlsContext.tls_ec34, 0);
+        tlsContext.pasLists[sites->index] = sites->symbols;
     }
     for (; funcs; funcs = funcs->next) {
-        tls_0.symbols[funcs->index] = funcs->symbols;
+        tlsContext.pasLists[funcs->index] = funcs->symbols;
         tagBV *v = FbvCreate(SetPool, bits);
-        tls_0.sets[funcs->index] = v;
+        tlsContext.pasSets[funcs->index] = v;
         for (tagPAS *p = funcs->symbols; p; p = p->next)
             FbvSetBit(v, p->sym->bit);
     }

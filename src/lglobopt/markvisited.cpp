@@ -1,4 +1,5 @@
 // Marking the tree of tuples that feed a tuple as visited.
+#include "context.h"
 
 struct tagSYMBOL {
     char field_0[0x10];
@@ -57,14 +58,11 @@ private:
     T value;
 };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
-extern __declspec(thread) tagVALTABLEENTRY *tls_ed0c;       // by definition number
-extern __declspec(thread) tagSYMLIST *tls_ed2c;             // free list nodes
 
 void __fastcall LgoMarkTreeRecurseSrc(Tuple *, Tuple *, tagTUPLIST **);
 int __fastcall VtIsUseCountZero(tagVALTABLEENTRY *, unsigned);
 int __fastcall LgoCanDeleteTup(Tuple *);
 template<class T> T *__fastcall MscListNew(int, T **);
-
 
 static __forceinline int RegMaskOf(unsigned char kind)
 {
@@ -148,7 +146,7 @@ void __fastcall LgoMarkTreeVisited(Tuple *t, tagTUPLIST **list)
         if (MemMaskOf(src->kind))
             continue;
         unsigned index = (unsigned)src->defNumber >> 2;
-        if (!VtIsUseCountZero(tls_ed0c, index))
+        if (!VtIsUseCountZero(tlsContext.tls_ed0c, index))
             continue;
         Tuple *def = src->ud_link;
         if ((def->defNumber & 3) != 2)
@@ -157,10 +155,10 @@ void __fastcall LgoMarkTreeVisited(Tuple *t, tagTUPLIST **list)
             continue;
         if (!IsTracked(def))
             continue;
-        Tuple *tuple = tls_ed0c[index].tuple;
+        Tuple *tuple = tlsContext.tls_ed0c[index].tuple;
         if (!LgoCanDeleteTup(tuple))
             continue;
-        tagTUPLIST *node = (tagTUPLIST *)MscListNew<tagSYMLIST>(8, &tls_ed2c);
+        tagTUPLIST *node = (tagTUPLIST *)MscListNew<tagSYMLIST>(8, &tlsContext.tls_ed2c);
         node->tuple = tuple;
         node->next = *list;
         *list = node;

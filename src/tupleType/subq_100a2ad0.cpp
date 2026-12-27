@@ -1,15 +1,10 @@
 // TupleType::IsCompatibleWith (tupleType.obj): can one type be used where the other is expected.
 // build: ltcg
+#include "context.h"
 
 class TupleType;
 extern TupleType g_103f3884, g_103f3888, g_103f388c;     // the three vector types
 extern const int g_10002820[42];            // per-index enregistration results
-
-struct ThreadState {                // this file's own link puts the block at 0x40
-    char field_40[0x123f4 - 0x40];
-    int field_123f4;
-};
-extern __declspec(thread) ThreadState tls_40;
 
 class TupleType {
 public:
@@ -63,13 +58,13 @@ int TupleType::IsCompatibleWith(TupleType other) const
     int result = 1;
     if (((1 << kind) & 0x1e)) {
         if ((((1 << other.BaseType()) & 0x1e) ||
-              (tls_40.field_123f4 == 0 && (other.BaseType() == 6 || other.BaseType() == 7) && other.CanEnreg()))) {
+              (tlsContext.managed == 0 && (other.BaseType() == 6 || other.BaseType() == 7) && other.CanEnreg()))) {
             if (Size() == other.Size())
                 return result;
         }
         result = 0;
     } else if (kind == 6 || kind == 7) {
-        if (((((1 << other.BaseType()) & 0x1e) && tls_40.field_123f4 == 0 && CanEnreg()) ||
+        if (((((1 << other.BaseType()) & 0x1e) && tlsContext.managed == 0 && CanEnreg()) ||
               other.BaseType() == 6 || other.BaseType() == 7)) {
             if (Size() == other.Size())
                 return result;

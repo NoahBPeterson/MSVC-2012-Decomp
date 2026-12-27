@@ -2,6 +2,7 @@
 // library's `C2VectParallel` in its place.
 // build: ltcg
 #include "loop_split_b204.h"
+#include "context.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -32,34 +33,7 @@ struct SymbolChunk {
     int field_8;
     ScopeSymbol first[1];
 };
-struct SymbolTable { char field_0[0x10]; SymbolChunk *chunks; };
-
-// The names give the offsets in the thread's block, 8 more than here.
-struct ThreadState {
-    char field_8[0xb910];
-    tagSYMBOL *field_b918;
-    char field_b91c[0xebec - 0xb914];
-    int *field_ebf4;                    // by symbol set
-    tagBV *field_ebf8;
-    tagBV *field_ebfc;
-    tagBV *field_ec00;
-    char field_ec04[0xec34 - 0xebfc];
-    unsigned field_ec3c;                // two symbol sets
-    unsigned field_ec40;
-    char field_ec44[0xf5a8 - 0xec3c];
-    VectorizerDiagnosticManager *diagnostics;   // 0xf5b0
-    char field_f5b4[2];
-    bool field_f5b6;
-    char field_f5b7[0xf5d4 - 0xf5af];
-    tagBV *written;                     // 0xf5dc
-    char field_f5e0[0x10734 - 0xf5d8];
-    int profile;                        // 0x1073c; 2: a profile is in use
-    char field_10740[0x1152c - 0x10738];
-    SymbolTable *symbols;               // 0x11534
-};
-struct ThreadBlock { int field_0[2]; ThreadState state; };
-__declspec(thread) ThreadBlock tls_0;
-#define tls tls_0.state
+struct tagBESYMTAB { char field_0[0x10]; SymbolChunk *chunks; };
 
 extern TupleType g_103f38a0, g_103f38a4, g_103f38a8;
 
@@ -182,14 +156,14 @@ static __forceinline Tuple *GuardOf(LoopInfo *info) { return *(Tuple *volatile *
 
 static __forceinline VectorizerDiagnosticManager *Diagnostics()
 {
-    ThreadState *state = &tls;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state->diagnostics;
 }
 
 static __forceinline void ForgetOutlinedSymbols()
 {
-    for (SymbolChunk *chunk = tls.symbols->chunks; chunk; chunk = chunk->next) {
+    for (SymbolChunk *chunk = tlsContext.symtab->chunks; chunk; chunk = chunk->next) {
         for (ScopeSymbol *symbol = chunk->first; symbol < chunk->end; symbol++) {
             if (symbol->kind != 0x10)
                 symbol->field_40 = 0;
@@ -215,7 +189,7 @@ static __forceinline void Link(tagBLOCK *a, tagBLOCK *b)
     b->prev = a;
 }
 
-// @ 0x101e81c0 forced csplit _upperArg$1; csplit _lowerArg$1; csplit _before$1; csplit _after$1; csplit _sibling$1; corder _schedule < _unroll < _func < _loop < _badInstr < _block; slot _set -4; slot _count -8; reg t1440 ecx; reg s1733 edx; reg t1441 ecx; reg s1734 edx; reg t1446 ecx; reg s1736 edx; reg t1447 ecx; reg s1737 esi
+// @ 0x101e81c0 forced csplit _upperArg$1; csplit _lowerArg$1; csplit _before$1; csplit _after$1; csplit _sibling$1; corder _schedule < _unroll < _func < _loop < _badInstr < _block; slot _set -4; slot _count -8; reg t1408 ecx; reg s1701 edx; reg t1409 ecx; reg s1702 edx; reg t1414 ecx; reg s1704 edx; reg t1415 ecx; reg s1705 esi
 Tuple *sub_101e81c0(tagFUNC *func, Tuple *loop)
 {
     // Two variables serve twice, as the original's stack slots do: `badInstr` holds the loop's stride at the end, and
@@ -234,8 +208,8 @@ Tuple *sub_101e81c0(tagFUNC *func, Tuple *loop)
     schedule = 0;
     if (sub_101e8a90(loop))
         schedule = 3;
-    tls.diagnostics->QueueParallelizationDiagnostic(loop, LUR_PARALLELIZED);
-    tls.field_f5b6 = true;
+    tlsContext.diagnostics->QueueParallelizationDiagnostic(loop, LUR_PARALLELIZED);
+    tlsContext.tls_f5b6 = true;
     VNF_UnrollLoop(func, loop);
 
     // What stands in front of the loop moves out of its record.
@@ -280,17 +254,17 @@ Tuple *sub_101e81c0(tagFUNC *func, Tuple *loop)
     tagSYMBOL *parallel = libentry("C2VectParallel", 0, 0);
     Tuple *call = Tuple::MakeCall(OP_CALL, g_103f38a4, 0, Tuple::MakeUserAddr(parallel), 0, Tuple::InsertAfter, prev);
     loop->loop->field_44 = true;
-    tls.written = written;
+    tlsContext.parSyms = written;
     tagSYMBOL *symbol = OtlRecordOutlineEntry(func->symbol, "par", 0);
     unsigned flags = symbol->flags;
     _ReadWriteBarrier();
     symbol->flags = flags | 0x2000;
-    int profile = tls.profile;
-    tls.profile = 0;
+    int profile = tlsContext.profileMode;
+    tlsContext.profileMode = 0;
     ForgetOutlinedSymbols();
     tagFUNC *body = OtlMakeOutlineFunctionFromTuples(func, symbol, loop, loop, call, 0, 0);
     ForgetOutlinedSymbols();
-    tls.profile = profile;
+    tlsContext.profileMode = profile;
 
     // The arguments: the loop's bounds, its kind, the body, and what the body uses.
     Tuple *lowerArg = Tuple::MakeTmpUnary(OP_CONVERT, TypeOf(lower), lower, Tuple::InsertBefore, call);
@@ -315,7 +289,7 @@ Tuple *sub_101e81c0(tagFUNC *func, Tuple *loop)
         if (!isCallee) {
             count++;
             tagSYM *sym = leaf->sym->def->src->sym;
-            if (sym->base->symbol != tls.field_b918) {
+            if (sym->base->symbol != tlsContext.forwardedSym) {
                 if (!sym->base->next)
                     sym->flags |= 2;
                 else
@@ -323,7 +297,7 @@ Tuple *sub_101e81c0(tagFUNC *func, Tuple *loop)
                 unsigned set = SSGetPASIndex(sym->base->symbol);
                 if (set) {
                     BuildPASListForIndex(set, 6);
-                    SbvSetBit(tls.field_ebfc, set);
+                    SbvSetBit(tlsContext.tls_ebfc, set);
                     Tuple::AppendSrcSymSet(call, set);
                     Tuple::AppendDstSymSet(call, set);
                 }
@@ -339,17 +313,17 @@ Tuple *sub_101e81c0(tagFUNC *func, Tuple *loop)
     AddArgument(call, strideArg);
     AddArgument(call, upperArg);
     AddArgument(call, lowerArg);
-    SbvSetBit(tls.field_ec00, tls.field_ec40);
-    SbvSetBit(tls.field_ebf8, tls.field_ec40);
-    BuildPASListForIndex(tls.field_ec40, 6);
-    Tuple::AppendSrc(call, Tuple::MakeSymSet(tls.field_ec40));
-    Tuple::AppendDst(call, Tuple::MakeSymSet(tls.field_ec40));
-    if (tls.field_ebf4[tls.field_ec3c]) {
-        SbvSetBit(tls.field_ec00, tls.field_ec3c);
-        SbvSetBit(tls.field_ebf8, tls.field_ec3c);
-        BuildPASListForIndex(tls.field_ec3c, 6);
-        Tuple::AppendSrc(call, Tuple::MakeSymSet(tls.field_ec3c));
-        Tuple::AppendDst(call, Tuple::MakeSymSet(tls.field_ec3c));
+    SbvSetBit(tlsContext.activeSymSets, tlsContext.volatileSet);
+    SbvSetBit(tlsContext.symSets, tlsContext.volatileSet);
+    BuildPASListForIndex(tlsContext.volatileSet, 6);
+    Tuple::AppendSrc(call, Tuple::MakeSymSet(tlsContext.volatileSet));
+    Tuple::AppendDst(call, Tuple::MakeSymSet(tlsContext.volatileSet));
+    if (((int *&)tlsContext.pasSets)[tlsContext.safePas]) {
+        SbvSetBit(tlsContext.activeSymSets, tlsContext.safePas);
+        SbvSetBit(tlsContext.symSets, tlsContext.safePas);
+        BuildPASListForIndex(tlsContext.safePas, 6);
+        Tuple::AppendSrc(call, Tuple::MakeSymSet(tlsContext.safePas));
+        Tuple::AppendDst(call, Tuple::MakeSymSet(tlsContext.safePas));
     }
     Link(before, after);
     return sibling;

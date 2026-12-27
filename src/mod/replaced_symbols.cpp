@@ -1,6 +1,7 @@
 // build: /Oi
 #include "mod.h"
 #include <string.h>
+#include "context.h"
 
 struct tagSYMKEYLIST {
     tagSYMKEYLIST *next;
@@ -16,10 +17,10 @@ void ModCheckReplacedSymtabReferences(tagSYMBOL *, unsigned short);
 void ModMarkSymKeyListAsReferenced(tagSYMKEYLIST *keys)
 {
     for (; keys; keys = keys->next) {
-        tagSYMBOL *sym = symlook(keys->key, tls_850);
+        tagSYMBOL *sym = symlook(keys->key, tlsContext.module);
         if (sym) {
             if (sym->kind == 4 && (sym->typeInfo & 0x1e0) == 0x80) {
-                unsigned flags = tls_850->flags398;
+                unsigned flags = tlsContext.module->flags398;
                 if ((flags & 2) && ((flags & 1) || !(sym->typeInfo & 0x120000)))
                     ModCheckReplacedSymtabReferences(WvmLoGetFuncDescrSym(sym, 0), 1);
             }

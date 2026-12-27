@@ -1,4 +1,5 @@
 // Tests on a tuple's loop membership and on whether an induction variable can be widened.
+#include "context.h"
 
 struct tagBV;
 struct tagBLOCK {
@@ -29,14 +30,12 @@ public:
 };
 
 unsigned char SbvTestBit(tagBV *bv, unsigned long bit);
-extern __declspec(thread) tagBV *tls_de18;
-extern __declspec(thread) tagBV *tls_dda4;
 
 // @ 0x1019dc20 exact
 unsigned char LoptIsLoopLiveIn(Tuple *t)
 {
     if (((1 << t->kind) & 6) != 0)
-        return SbvTestBit(tls_de18, (unsigned long)t->block->field_20);
+        return SbvTestBit(tlsContext.tls_de18, (unsigned long)t->block->field_20);
     return 0;
 }
 
@@ -45,6 +44,6 @@ unsigned char LoptCanWidenInductionVariable(Tuple *t)
 {
     tagBLOCK *block = t->block;
     if ((*(unsigned short *)&t->type & 0xfff) >= block->field_24)
-        return SbvTestBit(tls_dda4, (unsigned long)block->field_20) != 0;
+        return SbvTestBit(tlsContext.tls_dda4, (unsigned long)block->field_20) != 0;
     return 0;
 }

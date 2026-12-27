@@ -1,4 +1,5 @@
 // Runs the loop optimizer's passes over one loop.
+#include "context.h"
 struct tagFUNC;
 struct tagBLOCK {
     int field_0[6];
@@ -9,15 +10,6 @@ struct tagLOOP {
     tagBLOCK *preheader;            // 0x0c
 };
 struct tagBV;
-struct ThreadState {
-    char field_0[0xdd90];
-    tagBV *set_dd90;                // 0xdd90
-    char field_dd94[0x70];
-    unsigned char field_de04;       // 0xde04
-    char field_de05[0x5a];
-    unsigned char optimizing;       // 0xde5f
-};
-extern __declspec(thread) ThreadState tls_0;
 int InDPStubProcessing();
 int DPLoopHasBarriers(tagLOOP *loop);
 int LoptFindInductionVariables(tagLOOP *loop);
@@ -59,11 +51,11 @@ void LoptOptimizeLoop(tagLOOP *loop, tagFUNC *func)
     LoptCalcDefUse(loop);
     LoptCheckEquivClassVars(loop);
     if (LoptCalcLoopCount(loop, func)) {
-        tls_0.optimizing = 1;
+        tlsContext.inLoopOpt = 1;
         changed |= LoptCombineInductionVariables(loop, func);
         changed |= LoptScalarReplace(loop, func);
-        tls_0.field_de04 = 1;
-        SbvFreeList(tls_0.set_dd90);
+        tlsContext.tls_de04 = 1;
+        SbvFreeList(tlsContext.tls_dd90);
         LoptStrengthReduce(loop, func, changed);
         LoptOptimizeLandingPadPhase1(loop, func);
         LoptSaveInitInfo(loop);
@@ -76,7 +68,7 @@ void LoptOptimizeLoop(tagLOOP *loop, tagFUNC *func)
         LoptEliminateInductionVariables(loop, func);
         LoptCalcDefUse(loop);
         LoptBuildAddressModes(loop);
-        tls_0.field_de04 = 0;
+        tlsContext.tls_de04 = 0;
         LoptCalcDefUse(loop);
         LoptCountedLoop(loop, func);
         LoptCalcDefUse(loop);
@@ -90,7 +82,7 @@ void LoptOptimizeLoop(tagLOOP *loop, tagFUNC *func)
             LoptDeadStores(loop, 3);
         }
         LoptCleanUpLoop(loop, func);
-        tls_0.optimizing = 0;
+        tlsContext.inLoopOpt = 0;
     } else {
         LoptOptimizeBlocks(loop, func, 0);
         LoptDeadStores(loop, 0);

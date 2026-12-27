@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // Counts the uses of the managed function's locals and gives each a number, the most used first.
+#include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -127,18 +128,6 @@ void WvmAllocOverlayedSyms(tagWVMOVERLAY *);
 void WvmVarSigEnd();
 void freemem(tagMEMPOOL);
 static __forceinline bool IsKind(unsigned char kind, int wanted) { return kind == wanted; }
-struct ThreadState {
-    char pad_0[0x850];
-    tagMOD * f_850;
-    char pad_854[0x1243d - 0x854];
-    unsigned char f_1243d[0x400];
-    char pad_1283d[3];
-    unsigned char * f_12840;
-    unsigned f_12844;
-    unsigned f_12848;
-    unsigned f_1284c;
-};
-extern __declspec(thread) ThreadState tls_0;
 static __forceinline tagSYM *OwnerOf(tagSYM *sym)
 {
     __assume(sym != 0);
@@ -150,12 +139,12 @@ void WvmStackAlloc(tagFUNC *func)
     WvmFreeLocals();
     WvmAllocParams(func);
     tagSYM *locals = 0;
-    unsigned char *buffer = tls_0.f_1243d;
+    unsigned char *buffer = tlsContext.tls_1243d;
     __assume(buffer != 0);
-    tls_0.f_12840 = buffer;
-    tls_0.f_12844 = 0x400;
-    tls_0.f_12848 = 5;
-    tls_0.f_1284c = 0;
+    tlsContext.wvmBuffer = buffer;
+    tlsContext.wvmCapacity = 0x400;
+    tlsContext.wvmLength = 5;
+    tlsContext.wvmLocals = 0;
     Tuple *last = func->blocks->last->last;
     Tuple *next;
     for (Tuple *t = func->blocks->first->first->next; t != last; t = next) {

@@ -1,5 +1,6 @@
 // OpenMP lowering (omp.obj): sections. The runtime hands out section numbers and a switch jumps to each section.
 #include "lowering_b241.h"
+#include "context.h"
 
 struct casenode_st {
     casenode_st *next;
@@ -10,7 +11,6 @@ struct casenode_st {
 };
 Tuple *PogoSwMakeSwitch(casenode_st *, Tuple *, Tuple *);
 Tuple *SwGenSwitch(casenode_st *, Tuple *);
-extern __declspec(thread) int tls_1073c;
 
 static __forceinline casenode_st *NewCase()
 {
@@ -67,7 +67,7 @@ Tuple *OmpDoSections(Tuple *t)
     Tuple *init = OmpMakeHelperCall(HelperSectionsInit, Tuple::InsertAfter, t);
     OmpAddIntConstArg(init, g_103e81dc, count);
     SduRemoveNoEffect(t, 1);
-    if (tls_1073c)
+    if (tlsContext.profileMode)
         PogoSwMakeSwitch(cases, 0, number);
     else
         SwGenSwitch(cases, number);

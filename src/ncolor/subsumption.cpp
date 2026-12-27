@@ -3,6 +3,7 @@
 // still needed. The callees are here too, because the code relies on the registers and thread-local variables that
 // they leave alone.
 #include "tuple.h"
+#include "context.h"
 
 typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
@@ -76,19 +77,6 @@ struct BlockData {
     char pad_4[0x30];
 };
 
-// The allocator's part of the thread's block. A struct, defined here, so that the members keep the original's offsets in
-// this file's own link, which puts it first in the block.
-struct AllocatorTls {
-    char pad_0[0xf640];
-    tagNCOLLIFETIME *candidates;                    // 0xf640, from 1
-    char pad_f644[4];
-    BlockData *blockData;                           // 0xf648
-    char pad_f64c[4];
-    unsigned *blockOf;                              // 0xf650, the number of the block a tuple is in
-    Tuple **tuples;                                 // 0xf654, the tuple at a position
-};
-__declspec(thread) AllocatorTls tls_0;
-
 void NColCombineLifetimes(tagNCOLLIFETIME *, tagNCOLLIFETIME *);
 void NColTupRemove(Tuple *, unsigned, int);
 
@@ -159,7 +147,7 @@ __declspec(noinline) void NColRemoveFromTupList(tagNCOLTUPNUMLIST **link, unsign
 // src/ncolor/noload.cpp
 __declspec(noinline) int NColIsNoLoadDef(tagNCOLLIFETIME *life, unsigned position)
 {
-    Tuple *t = tls_0.tuples[position];
+    Tuple *t = tlsContext.tuples[position];
     if (!(t->flags & TUPLE_IS_INSTR))
         return 0;
     tagSYM *sym = life->sym;
@@ -179,13 +167,13 @@ __declspec(noinline) int NColIsNoLoadDef(tagNCOLLIFETIME *life, unsigned positio
         return 1;
     if (life->field_2c && SbvTestBit(life->field_2c, position))
         return 1;
-    unsigned block = tls_0.blockOf[position];
-    if (SbvTestBit(tls_0.blockData[block].live, sym->candidate))
+    unsigned block = tlsContext.blockOf[position];
+    if (SbvTestBit(tlsContext.blockData[block].live, sym->candidate))
         return 0;
     for (tagNCOLTUPNUMLIST *def = life->defs; def; def = def->next) {
         if (def->position == position)
             break;
-        if (tls_0.blockOf[def->position] == block)
+        if (tlsContext.blockOf[def->position] == block)
             return 0;
     }
     return 1;
@@ -196,7 +184,7 @@ __declspec(noinline) int NColIsNoLoadDef(tagNCOLLIFETIME *life, unsigned positio
 // @ 0x101a4af0 forced 0,1,2,3,4,5,6,7,8,9,10,12,11; prio t 8; reg sym$1 edx
 __declspec(noinline) int NColIgnoreSubsumptionPoint(tagNCOLLIFETIME *a, tagNCOLLIFETIME *b, unsigned position)
 {
-    Tuple *t = tls_0.tuples[position];
+    Tuple *t = tlsContext.tuples[position];
     if (!NColMdIsCopyInstr(t))
         return 0;
     Tuple *dst = t->dst;
@@ -228,7 +216,7 @@ __declspec(noinline) int NColCandModifiedInLife(tagNCOLLIFETIME *a, tagNCOLLIFET
                 return 1;
             if (NColIgnoreSubsumptionPoint(a, b, position))
                 continue;
-            Tuple *t = tls_0.tuples[position];
+            Tuple *t = tlsContext.tuples[position];
             if (!(t->flags & TUPLE_IS_INSTR) || !Tuple::FindSrcSym(t, b->sym))
                 return 1;
             if (range->next && range->next->start <= position + 1)
@@ -264,15 +252,15 @@ __declspec(noinline) int NColCandUsedInLife(tagNCOLLIFETIME *a, tagNCOLLIFETIME 
     return 0;
 }
 
-// @ 0x1009ab40 forced 0,1,2,3,4,5,6,7,20,21,22,23,24,25,26,27,36,37,38,39,40,41,42,44,46,48,54,55,8,9,10,11,12,18,19,33,34,56,57,58,59,35,17,43,45,28,29,30,31,32,49,50,51,53,52/13,14,15,16,47; shrinkwrap off; reg t642#1 ebx; prio t644#1 38; recalc _homeSize off; reg _copy$1#2 ecx; reg _copy$1#3 ecx; corder tv629 < _def$1$3955
+// @ 0x1009ab40 forced 0,1,2,3,4,5,6,7,20,21,22,23,24,25,26,27,36,37,38,39,40,41,42,44,46,48,54,55,8,9,10,11,12,18,19,33,34,56,57,58,59,35,17,43,45,28,29,30,31,32,49,50,51,53,52/13,14,15,16,47; shrinkwrap off; reg t642#1 ebx; prio t644#1 38; recalc _homeSize off; reg _copy$1#2 ecx; reg _copy$1#3 ecx; corder tv629 < _def$1$5156
 // slots; and the original saves ebx, esi and edi before the count test, this build after it (docs/codegen.md, the profile).
 void NColSubsumption(unsigned count)
 {
     for (unsigned i = 1; i <= count; ++i) {
-        tagNCOLLIFETIME *to = &tls_0.candidates[i];
+        tagNCOLLIFETIME *to = &tlsContext.candidates[i];
         for (tagNCOLTUPNUMLIST *def = to->defs; def; def = def->next) {
             unsigned position = def->position;
-            Tuple *copy = tls_0.tuples[position];
+            Tuple *copy = tlsContext.tuples[position];
             if (!IsCopyInstr(copy))
                 continue;
             // Both sides are whole registers: the destination a value of its own, the source at offset 0 of one.
@@ -281,7 +269,7 @@ void NColSubsumption(unsigned count)
             Tuple *src = copy->src;
             if (src->kind != KIND_REG || src->reg || src->sym->offset)
                 continue;
-            tagNCOLLIFETIME *from = &tls_0.candidates[src->sym->home->candidate];
+            tagNCOLLIFETIME *from = &tlsContext.candidates[src->sym->home->candidate];
             if (to->registerClass != from->registerClass)
                 continue;
             if (NColCandModifiedInLife(to, from, position, 1))
@@ -293,7 +281,7 @@ void NColSubsumption(unsigned count)
                     continue;
                 if (NColCandUsedInLife(to, from))
                     continue;
-                if (tls_0.blockOf[from->defs->position] != tls_0.blockOf[position])
+                if (tlsContext.blockOf[from->defs->position] != tlsContext.blockOf[position])
                     continue;
             }
 
@@ -343,5 +331,5 @@ void NColSubsumption(unsigned count)
 // The other caller of NColCandModifiedInLife, cut down to its call: without it ignoreLast would always be 1 and go away.
 int NColCanRecalc(tagNCOLLIFETIME *life, unsigned position)
 {
-    return !NColCandModifiedInLife(life, &tls_0.candidates[life->sym->candidate], position, 0);
+    return !NColCandModifiedInLife(life, &tlsContext.candidates[life->sym->candidate], position, 0);
 }

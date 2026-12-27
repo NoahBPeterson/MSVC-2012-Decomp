@@ -1,4 +1,5 @@
 // Branch prediction helpers over the instruction list.
+#include "context.h"
 
 struct tagBLOCK;
 
@@ -26,8 +27,6 @@ public:
     static Tuple *FindUse(Tuple *, Tuple **);
 };
 
-extern __declspec(thread) unsigned short tls_dca0;
-
 // @ 0x10222d90 exact
 // noinline keeps the calls in BpPointerHeuristicHelper out of line, as in the original.
 __declspec(noinline) int BpIsIntConst(Tuple *t)
@@ -48,7 +47,7 @@ __declspec(noinline) unsigned char BpGetCondCode(Tuple *t)
 // @ 0x10223090 exact
 __declspec(noinline) int IsLeafPointer(Tuple *t)
 {
-    return ((tls_dca0 ^ (unsigned short)t->type.bits) & 0xfff) == 0;
+    return ((((unsigned short &)tlsContext.pointerType) ^ (unsigned short)t->type.bits) & 0xfff) == 0;
 }
 
 extern unsigned char BpGetCondCode(Tuple *);

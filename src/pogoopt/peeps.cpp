@@ -1,9 +1,9 @@
 // Peepholes on pairs of branches that use the profile: the more frequent way is made the shorter one.
 #include "tuple.h"
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(dst)
-
 
 #pragma pack(push, 1)
 struct LABELSYM { char pad_0[0x37]; Tuple *target; };
@@ -28,8 +28,6 @@ unsigned long __fastcall LinVirtualToPhysicalLine(unsigned long);
 int __cdecl PogoWriteLog(const char *, ...);
 extern const unsigned long TupCCExclude[];                // for each condition, the ones that cannot hold with it
 extern AccessControlled<_iobuf *, ValidateNoWorkerWrite> PogoLogFile;
-extern __declspec(thread) unsigned tls_dcb0;              // the current line of the file
-extern __declspec(thread) unsigned tls_dcbc;              // the current line of the function
 
 // Whether a branch is an unconditional one.
 static __forceinline bool IsGoto(Tuple *t)
@@ -59,9 +57,9 @@ static __forceinline PROFILECOUNTS *BranchCounts(Tuple *t) { return (PROFILECOUN
 
 static __forceinline void SetCurrentLine(tagFUNC *func, Tuple *t)
 {
-    tls_dcbc = t->line;
+    ((unsigned &)tlsContext.line) = t->line;
     if (t->line)
-        tls_dcb0 = t->line + func->lineBase;
+        ((unsigned &)tlsContext.sourceLine) = t->line + func->lineBase;
 }
 
 // @ 0x102139b0 forced reg _t$1 edx; reg _labels$1 esi
@@ -99,8 +97,8 @@ void __fastcall PogoOptBranchPairPeep(tagFUNC *func)
             Tuple::ReplaceBranchTarget(second, target, 0);
             if (PogoLogFile.value) {
                 SetCurrentLine(func, t);
-                tls_dcb0 = LinVirtualToPhysicalLine(tls_dcb0);
-                PogoWriteLog("PEEP:\tReordered conditional/unconditional branch pair near line %lu\n", tls_dcb0);
+                ((unsigned &)tlsContext.sourceLine) = LinVirtualToPhysicalLine(((unsigned &)tlsContext.sourceLine));
+                PogoWriteLog("PEEP:\tReordered conditional/unconditional branch pair near line %lu\n", ((unsigned &)tlsContext.sourceLine));
             }
         } else if (TupCCExclude[ConditionCode(t)] & (1 << ConditionCode(second))) {
             // Two branches that are never both taken: the more frequent one goes first.
@@ -115,8 +113,8 @@ void __fastcall PogoOptBranchPairPeep(tagFUNC *func)
             Tuple::MoveBefore(t, second);
             if (PogoLogFile.value) {
                 SetCurrentLine(func, t);
-                tls_dcb0 = LinVirtualToPhysicalLine(tls_dcb0);
-                PogoWriteLog("PEEP:\tConditional branches reordered near line %lu\n", tls_dcb0);
+                ((unsigned &)tlsContext.sourceLine) = LinVirtualToPhysicalLine(((unsigned &)tlsContext.sourceLine));
+                PogoWriteLog("PEEP:\tConditional branches reordered near line %lu\n", ((unsigned &)tlsContext.sourceLine));
             }
         }
     }
@@ -210,11 +208,11 @@ void __fastcall PogoOptPeeps(tagFUNC *func)
             counts->notTaken -= secondTaken;
             changed = 1;
             if (PogoLogFile.value) {
-                tls_dcbc = t->next->line;
+                ((unsigned &)tlsContext.line) = t->next->line;
                 if (t->next->line)
-                    tls_dcb0 = t->next->line + func->lineBase;
-                tls_dcb0 = LinVirtualToPhysicalLine(tls_dcb0);
-                PogoWriteLog("PEEP:\tComparisons reordered near line %lu (%I64u vs %I64u)\n", tls_dcb0, secondTaken, taken);
+                    ((unsigned &)tlsContext.sourceLine) = t->next->line + func->lineBase;
+                ((unsigned &)tlsContext.sourceLine) = LinVirtualToPhysicalLine(((unsigned &)tlsContext.sourceLine));
+                PogoWriteLog("PEEP:\tComparisons reordered near line %lu (%I64u vs %I64u)\n", ((unsigned &)tlsContext.sourceLine), secondTaken, taken);
             }
         }
     } while (changed);

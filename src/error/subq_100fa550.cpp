@@ -5,6 +5,7 @@
 #include <map>
 #include <string.h>
 #include <utility>
+#include "context.h"
 
 struct tagMOD;
 struct WarningEntry {
@@ -60,16 +61,11 @@ public:
     }
 };
 
-// The compiler's thread state, named by its offset in the thread's block.
-extern __declspec(thread) WarningMap *tls_6b0;  // the warning tables of all modules
-extern __declspec(thread) tagMOD *tls_850;      // the current module
-extern __declspec(thread) unsigned tls_11560;   // the number of entries in use
-
 // @ 0x100fa550 forced 0,1,2,3,4,6,7,8,9,10,12,13,14,16,15,17,5/11; frame align on
 int GetWarnLevel(int number)
 {
-    for (unsigned i = 0; i < tls_11560; i++)
-        if (WarningLookup::find_or_insert((WarningLookup *const &)tls_6b0, tls_850).entries[i].number == number)
-            return (*tls_6b0)[tls_850].entries[i].level;
+    for (unsigned i = 0; i < ((unsigned &)tlsContext.tls_11560); i++)
+        if (WarningLookup::find_or_insert((WarningLookup *const &)((WarningMap *&)tlsContext.warnings), tlsContext.module).entries[i].number == number)
+            return (*((WarningMap *&)tlsContext.warnings))[tlsContext.module].entries[i].level;
     return 0;
 }

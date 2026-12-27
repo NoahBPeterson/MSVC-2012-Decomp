@@ -1,5 +1,6 @@
 // Region-tree helpers (rgn.obj).
 #include "tuple.h"
+#include "context.h"
 
 enum REGIONKIND { RK_2 = 2, RK_TRY, RK_FINALLY = 5, RK_7 = 7, RK_CATCH };
 
@@ -25,8 +26,6 @@ struct tagREGION {
     tagREGION *replacement;
 };
 
-extern __declspec(thread) tagREGION *tls_11408; // replacement for a dead subtree
-extern __declspec(thread) tagREGION *tls_113fc; // current region
 tagREGION *RgnMakeRegion(REGIONKIND, Tuple *, int, tagREGION *);
 char *getmem(unsigned, unsigned);
 void RgnDeadCatch(tagREGION *);
@@ -67,13 +66,13 @@ void RgnPushRegionChild(tagREGION *parent, tagREGION *child)
 void RgnSetAsKilled(tagREGION *region)
 {
     region->state |= 2;
-    region->replacement = tls_11408;
+    region->replacement = tlsContext.tls_11408;
 }
 
 // @ 0x101879b0 exact
 void RgnDeadTry(tagREGION *region)
 {
-    tls_11408 = region->parent;
+    tlsContext.tls_11408 = region->parent;
     RgnPreOrderTraversal(region, RgnSetAsKilled);
 }
 
@@ -118,7 +117,7 @@ void RgnAddOpOnErrorBefore(Tuple *where, tagREGION *region)
 // @ 0x101a9160 exact
 void RgnCreateAndPushCatch(int id, Tuple *start)
 {
-    tls_113fc = RgnMakeRegion(RK_CATCH, start, id, tls_113fc);
+    tlsContext.region = RgnMakeRegion(RK_CATCH, start, id, tlsContext.region);
 }
 
 struct CatchInfo {
@@ -138,30 +137,30 @@ void RgnTranslateCatch(tagREGION *region)
 // @ 0x101aa320 exact
 void RgnPopCatch(int, Tuple *)
 {
-    tls_113fc = tls_113fc->parent;
+    tlsContext.region = tlsContext.region->parent;
 }
 
 // @ 0x101a9790 exact
 void RgnPopTry(int, Tuple *end)
 {
     if (end->opcode == 0x57f)
-        tls_113fc = tls_113fc->parent;
+        tlsContext.region = tlsContext.region->parent;
 }
 
 // @ 0x101b4440 exact
 void RgnPopExcept(Tuple *)
 {
-    tls_113fc = tls_113fc->parent;
-    if (tls_113fc->flags & 2)
-        tls_113fc = tls_113fc->parent;
+    tlsContext.region = tlsContext.region->parent;
+    if (tlsContext.region->flags & 2)
+        tlsContext.region = tlsContext.region->parent;
 }
 
 // @ 0x101b44f0 forced 0,2,1
 void RgnPopFilter(int)
 {
-    tls_113fc = tls_113fc->parent;
-    if (tls_113fc->flags & 1)
-        tls_113fc = tls_113fc->parent;
+    tlsContext.region = tlsContext.region->parent;
+    if (tlsContext.region->flags & 1)
+        tlsContext.region = tlsContext.region->parent;
 }
 
 // @ 0x101e42a0 exact
@@ -223,14 +222,14 @@ int __fastcall RgnIs1DominatedBy2(tagREGION* a, tagREGION* b)
 void __fastcall RgnMovTupsToParentRegion(tagREGION* r)
 {
     r->state &= ~2u;
-    r->replacement = tls_11408;
+    r->replacement = tlsContext.tls_11408;
 }
 
 // @ 0x101e4520 exact
 void __fastcall RgnPopFinally(Tuple*)
 {
-    tls_113fc = tls_113fc->parent;
-    tls_113fc = tls_113fc->parent;
+    tlsContext.region = tlsContext.region->parent;
+    tlsContext.region = tlsContext.region->parent;
 }
 
 // RgnSetRegionBlock (0x101e45b0) is in rgn/setregionblock_ltcg.cpp: it needs the whole-program link.
@@ -253,6 +252,6 @@ void __fastcall RgnTranslateFinally(tagREGION* r)
 // @ 0x101e41b0 forced frame align pad
 void __fastcall RgnCreateAndPushFinally(int id, Tuple* t)
 {
-    tls_113fc = RgnMakeRegion(RK_FINALLY, t, id, tls_113fc);
-    tls_113fc->finallyInfo = (void *)t->field_3c;
+    tlsContext.region = RgnMakeRegion(RK_FINALLY, t, id, tlsContext.region);
+    tlsContext.region->finallyInfo = (void *)t->field_3c;
 }

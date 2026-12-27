@@ -2,6 +2,7 @@
 // PtInlUpdateEntryParamList rebuilds the parameter list of a function that will be inlined in part: it drops the
 // parameters no region reads, passes others by address, and adds the variables the inlined part leaves behind.
 #include <malloc.h>
+#include "context.h"
 
 class TupleType {
 public:
@@ -90,13 +91,6 @@ struct tagSBVNEXTPOS { void *node; unsigned field_4, field_8; };
 extern const unsigned long SymExtractOpcode[];
 extern TupleType g_103ea4a0;
 
-// The compiler's thread-local state, from offset 8 on.
-struct ThreadState {
-    char field_0[0xdc98];
-    TupleType pointerType;          // 0xdc98
-};
-extern __declspec(thread) char tls_8[];
-
 tagSYM *SSGetBESym(tagSYMBOL *symbol);
 unsigned char SbvTestAndClrBit(tagBV *bv, unsigned long bit);
 unsigned char SbvTestBit(tagBV *bv, unsigned long bit);
@@ -126,9 +120,9 @@ static __forceinline void MakeAutomatic(tagSYM *sym, tagSYMBOL *symbol)
 // A new variable that holds the address of a parameter.
 static __forceinline tagSYM *MakeAddressVar()
 {
-    ThreadState *state = (ThreadState *)tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    tagSYMBOL *symbol = newname(3, state->pointerType.Size(), 3, PoolZero, 4, 0);
+    tagSYMBOL *symbol = newname(3, ((TupleType &)state->pointerType).Size(), 3, PoolZero, 4, 0);
     symbol->field_3f_0 = 1;
     return SymMakeUserVar(symbol);
 }

@@ -1,4 +1,5 @@
 // The four relocations of a pair of 48-bit far addresses (coff.obj).
+#include "context.h"
 struct tagSYMBOL {
     char field_0[0xc];
     tagSYMBOL *segment;         // 0x0c
@@ -17,26 +18,20 @@ public:
     static AccessControlled<bool, ValidateNoWorkerWrite> DeferSymbolEmission;
 };
 
-struct ThreadState {
-    char field_0[0x6e4];
-    int deferred;               // 0x6e4
-};
 struct tagMOD;
-extern __declspec(thread) tagMOD *tls_850;     // the current module
-extern __declspec(thread) ThreadState tls_8;
 
 long coff_sectid(tagSYMBOL *segment);
 void coff_fixup(unsigned long offset, tagSYMBOL *sym, unsigned short type);
 
 // Whether the symbol that is being written goes to a buffer of the thread.
-static __forceinline bool HasBuffer(ThreadState *state)
+static __forceinline bool HasBuffer(CContext *state)
 {
-    return state && state->deferred;
+    return state && state->tls_6ec;
 }
 
 static __forceinline void DefineSection(tagSYMBOL *sym)
 {
-    if (sym->segment && !(HasBuffer(&tls_8) && SymbolEmission::DeferSymbolEmission.value))
+    if (sym->segment && !(HasBuffer(&tlsContext) && SymbolEmission::DeferSymbolEmission.value))
         coff_sectid(sym->segment);
 }
 
@@ -54,14 +49,14 @@ void coff_fix2faroffsets48(unsigned long offset, tagSYMBOL *first, tagSYMBOL *se
     DefineSection(second);
     // Both arms are the same, as in coff_fixfaroffset48: the test is gone from the code, its reads of the thread's block
     // and of the zero are not.
-    if (tls_850) {
-        ThreadState *state = &tls_8;
+    if (tlsContext.module) {
+        CContext *state = &tlsContext;
         ADD_FIXUP(offset, first, 0xb);
         ADD_FIXUP(offset + 4, second, 0xb);
         ADD_FIXUP(offset + 8, first, 0xa);
         ADD_FIXUP(offset + 0xa, second, 0xa);
     } else {
-        ThreadState *state = &tls_8;
+        CContext *state = &tlsContext;
         ADD_FIXUP(offset, first, 0xb);
         ADD_FIXUP(offset + 4, second, 0xb);
         ADD_FIXUP(offset + 8, first, 0xa);

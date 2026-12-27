@@ -1,5 +1,6 @@
 // Expands the intrinsic strcat and wcscat.
 #include "accessors.h"
+#include "context.h"
 
 struct tagSYM;
 class Tuple;
@@ -67,15 +68,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 // The types of a pointer, a constant, the two characters and the flags.
 extern TupleType g_103fa5bc, g_103fa5e8, g_103fa5cc, g_103fa5c8, g_103fa608;
 
-struct ThreadState {
-    char field_0[0xdcec];
-    int wvm;
-};
-extern __declspec(thread) ThreadState tls_8;
-extern __declspec(thread) unsigned tls_dca0;        // the type of an address
-extern __declspec(thread) int tls_dcf4;
-extern __declspec(thread) char *tls_113f4;          // the machine registers
-
 enum { INTRIN_STRCAT = 0xa6, INTRIN_MEMCPY = 0xac };
 enum { OP_ADDRESS = 0x4ff, OP_BRANCH = 0xff, OP_CLEAR = 0x110, OP_CMP = 0x2a4, OP_INC = 0xf7, OP_MOV = 0x13b };
 
@@ -86,7 +78,7 @@ Tuple *LoMakeTmpVarReg(TupleType);
 unsigned MscGetSrcNPasIndex(Tuple *, int);
 tagSYMBOL *newlabel();
 
-static __forceinline TupleType &AddressType() { return (TupleType &)tls_dca0; }
+static __forceinline TupleType &AddressType() { return (TupleType &)tlsContext.pointerType; }
 
 // Finds the end of the first string, then copies the second there: by memcpy when it is a constant, else with a loop.
 // @ 0x1014e1d0 forced 0,1,3,4,5,6,7,10,11,12,13,14,15,24,26,16,17,18,20,21,23,19,22/2,8,9,25; spill k0; frame align on; conv ?GetStringConst@@YI_NPAVTuple@@_NPAPBEPAI@Z dead=2; corder _pas$1 < _scale$1 < _dst$1 < _length < _args$1
@@ -112,8 +104,8 @@ Tuple *CgiStringCat(Tuple *instr, Tuple **const args, int *result)
     Tuple *dst = instr->dst;
     Tuple *pas = 0;
     if (dst) {
-        ThreadState *state = &tls_8;
-        if (state->wvm && !FWvmSafe.value) {
+        CContext *state = &tlsContext;
+        if (state->optimizing && !FWvmSafe.value) {
             if (dst->kind == 0xb) {
                 pas = dst;
                 dst = 0;
@@ -134,12 +126,12 @@ Tuple *CgiStringCat(Tuple *instr, Tuple **const args, int *result)
         args[2] = Tuple::MakeIntConst(g_103fa5e8, length);
         args[3] = Tuple::MakeIntConst(g_103fa5e8, size);
         args[4] = Tuple::MakeIntConst(g_103fa5e8, size);
-        if (tls_dcf4 && !FWvmSafe.value)
+        if (tlsContext.optimizing && !FWvmSafe.value)
             instr->dst = pas;
         instr->intrinNum = INTRIN_MEMCPY;
         last = CgiMemcpy(instr, args, result, 0);
     } else {
-        unsigned srcPas = tls_dcf4 && !FWvmSafe.value ? MscGetSrcNPasIndex(instr, 2) : 0;
+        unsigned srcPas = tlsContext.optimizing && !FWvmSafe.value ? MscGetSrcNPasIndex(instr, 2) : 0;
         length = pas ? pas->pasIndex : 0;
         Tuple *to = LoMakeTmpVarReg(g_103fa5bc);
         Tuple::MakeUnary(OP_MOV, AddressType(), to, args[0], Tuple::InsertBefore, instr);
@@ -159,7 +151,7 @@ Tuple *CgiStringCat(Tuple *instr, Tuple **const args, int *result)
         Tuple::MakeUnary(OP_MOV, charType, address, character, Tuple::InsertBefore, instr);
         Tuple::MakeUnary(OP_INC, g_103fa5bc, index, index, Tuple::InsertBefore, instr);
         Tuple *flags = Tuple::MakeTmpReg(g_103fa608);
-        flags->reg = (tagSYM *)(tls_113f4 + 0x89e4);
+        flags->reg = (tagSYM *)(((char *&)tlsContext.registers) + 0x89e4);
         Tuple *compare = Tuple::MakeBinary(OP_CMP, charType, flags, character, character, Tuple::InsertBefore, instr);
         flags->sym->def = compare;
         last = Tuple::MakeBranch(OP_BRANCH, 2, loop, flags, compare, Tuple::InsertBefore, instr);

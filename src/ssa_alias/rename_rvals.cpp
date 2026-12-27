@@ -1,6 +1,7 @@
 // build: ltcg /O2
 // SsaGoptRenameRvals: the global renaming walk renames the operands that an instruction reads.
 #include "decls.h"
+#include "context.h"
 
 // The end of a block's record, which only the global walk reads.
 struct FlowBlock : tagBLOCK {
@@ -10,19 +11,6 @@ struct FlowBlock : tagBLOCK {
     unsigned number;                                    // 0xb8
 };
 
-// The compiler's state, which starts at offset 8 of the thread's block.
-struct CompilerState {
-    char field_0[0x11458];
-    tagOPTRENAME **others;                              // 0x11458, the rename stacks by hash value: of other operands,
-    tagOPTRENAME **unaliased;                           // 0x1145c, of operands that only their own name can touch,
-    tagOPTRENAME **instructions;                        // 0x11460, of instructions and operands of kind 5
-    tagBV *fixedSyms;                                   // 0x11464, symbols that are not renamed
-    char field_11468[0x114b0 - 0x11468];
-    int renamesParts;                                   // 0x114b0, parts of a symbol are renamed with it
-};
-struct ThreadBlock { char field_0[8]; CompilerState state; };
-__declspec(thread) ThreadBlock tls_0;                   // defined here, so that the link knows the offsets in it
-
 extern const unsigned long RegAttrib[];                 // bit 2: a register the compiler does not follow
 
 unsigned char SbvTestBit(tagBV *bv, unsigned long bit);
@@ -31,16 +19,16 @@ tagOPTRENAME *SsaOptCheckAssociateDef(tagOPTRENAME *ren, Tuple *leaf, Tuple *t, 
 void SsaGoptRenameRval(tagBLOCK *block, Tuple *t, Tuple *leaf, int unused);
 
 // Read through a reference: c2 then loads the field again at each use, as the original does.
-static __forceinline CompilerState *State() { CompilerState *const &state = &tls_0.state; return state; }
+static __forceinline CContext *State() { CContext *const &state = &tlsContext; return state; }
 static __forceinline Tuple *NextOf(Tuple *leaf) { Tuple *const &next = leaf->next; return next; }
 static __forceinline tagSYM *RegOf(Tuple *leaf) { tagSYM *const &reg = leaf->reg; return reg; }
 
 // Checked reads: the assertion keeps a value that was read before from standing in for this one.
 static __forceinline tagBV *FixedSyms()
 {
-    CompilerState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->fixedSyms;
+    return state->activeSymbols;
 }
 
 static __forceinline unsigned char KindOf(Tuple *leaf)
@@ -151,11 +139,11 @@ static __forceinline tagOPTRENAME *Tos(int hash, Tuple *leaf)
     unsigned char kind = leaf->kind;
     tagOPTRENAME **stacks;
     if (IsUnaliased<1>(leaf, kind))
-        stacks = State()->unaliased;
+        stacks = State()->killsBySymbol;
     else if ((leaf->flags & 1) || kind == 5)
-        stacks = State()->instructions;
+        stacks = State()->tls_11468;
     else
-        stacks = State()->others;
+        stacks = State()->stacks;
     tagOPTRENAME *top = stacks[hash];
     __assume(stacks != 0);                              // keeps the load behind the three ways
     return top;

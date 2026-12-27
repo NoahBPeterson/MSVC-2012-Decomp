@@ -1,4 +1,5 @@
 // Compute the per-access points-at list and its flattened symbol bits.
+#include "context.h"
 typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
 enum tagMEMPOOL : int;
@@ -54,11 +55,6 @@ struct PasEntry {
     char field_8[0x10];
 };
 
-extern __declspec(thread) tagPAS **tls_ebf0;
-extern __declspec(thread) tagBV **tls_ebf4;
-extern __declspec(thread) PasEntry *tls_ec28;
-extern __declspec(thread) tagBV *tls_ec84;
-
 tagPAS *AddToPas(tagPAS *, tagSYM *, int);
 void SetDerefSymBits(tagSYM *, tagBV *, int, int);
 void SbvSetBit(tagBV *, unsigned long);
@@ -71,8 +67,6 @@ struct tagSBVNEXTPOS {
 };
 #pragma pack(pop)
 
-extern __declspec(thread) tagSYM *tls_ec30;
-extern __declspec(thread) tagBV *tls_ec8c;
 unsigned long SbvNextEx(tagBV *, tagSBVNEXTPOS *);
 unsigned char SbvTestBit(tagBV *, unsigned long);
 tagSBV *SbvGetOrAddNode(tagBV *, unsigned long);
@@ -88,7 +82,7 @@ void ComputeSymPointsAtSets(tagSYM *sym, unsigned first, unsigned size, int clea
 {
     int allRestricted = 1;
     for (Access *a = sym->info->accesses; a; a = a->next) {
-        if (tls_ebf0[a->index])
+        if (tlsContext.pasLists[a->index])
             continue;
         int restricted = (sym->flags & 8) && sym->kind != 12 &&
             (WpaSymIsUserRestrict(sym) ||
@@ -97,27 +91,27 @@ void ComputeSymPointsAtSets(tagSYM *sym, unsigned first, unsigned size, int clea
         unsigned index = a->index;
         int unknown = 0, mark = 0;
         tagMEMPOOL pool = (tagMEMPOOL)1;
-        tls_ebf4[index] = FbvInit(BvAllocPbv(pool), pool, size);
+        tlsContext.pasSets[index] = FbvInit(BvAllocPbv(pool), pool, size);
         tagPAS *list = 0;
         tagSBVNEXTPOS pos;
         for (int bit = SbvNextEx(a->points, &pos); bit != -1; bit = SbvNextEx(0, &pos)) {
-            if ((a->flags & 1) && !SbvTestBit(tls_ec8c, bit))
+            if ((a->flags & 1) && !SbvTestBit(tlsContext.tls_ec8c, bit))
                 continue;
             if (bit < (int)first) {
                 mark = unknown = 1;
                 continue;
             }
-            for (tagPAS *p = tls_ec28[bit].list; p; p = p->next) {
+            for (tagPAS *p = ((PasEntry *&)tlsContext.pasDefinitions)[bit].list; p; p = p->next) {
                 tagSYM *item = p->sym;
                 if (item->kind == 12) {
                     mark = 1;
-                    if (item != tls_ec30 && !item->uses)
+                    if (item != tlsContext.tls_ec30 && !item->uses)
                         continue;
                 }
                 if (item->kind == 14) {
                     restricted = 1;
-                    SetDerefSymBits(item, tls_ebf4[index], -1, 0);
-                } else if (item == tls_ec30) {
+                    SetDerefSymBits(item, tlsContext.pasSets[index], -1, 0);
+                } else if (item == tlsContext.tls_ec30) {
                     unknown = 1;
                 } else {
                     list = AddToPas(list, item, 0);
@@ -127,22 +121,22 @@ void ComputeSymPointsAtSets(tagSYM *sym, unsigned first, unsigned size, int clea
         if (!restricted) {
             allRestricted = 0;
             if (mark) {
-                tagSBV *node = SbvGetOrAddNode(tls_ec84, index);
+                tagSBV *node = SbvGetOrAddNode(tlsContext.tls_ec84, index);
                 node->bits |= BIT_masks[index & 63];
             }
             if (unknown)
-                list = AddToPas(list, tls_ec30, 0);
+                list = AddToPas(list, tlsContext.tls_ec30, 0);
         }
         if (!list && !restricted) {
-            list = AddToPas(0, tls_ec30, 0);
-            SbvSetBit(tls_ec84, index);
+            list = AddToPas(0, tlsContext.tls_ec30, 0);
+            SbvSetBit(tlsContext.tls_ec84, index);
         }
-        tls_ebf0[index] = list;
+        tlsContext.pasLists[index] = list;
         for (tagPAS *p = list; p; p = p->next) {
             if (p->sym->kind == 12)
-                FbvOr(tls_ebf4[index], p->sym->bits);
+                FbvOr(tlsContext.pasSets[index], p->sym->bits);
             else
-                FbvSetBit(tls_ebf4[index], p->sym->bit);
+                FbvSetBit(tlsContext.pasSets[index], p->sym->bit);
         }
     }
     if (clear && allRestricted)

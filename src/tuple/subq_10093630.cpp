@@ -1,6 +1,7 @@
 // Tuple::MakeBinary: a binary OpTuple taken from the free list, with its operands
 // attached, inserted, and finished (line stamp).
 // The same shape as Tuple::MakeUnary (src/tuple/subq_100da230.cpp).
+#include "context.h"
 
 struct tagSYM;
 struct tagMOD;
@@ -52,15 +53,6 @@ struct tagMOD {
     unsigned char vex;              // +0x364
 };
 
-struct ThreadState {
-    char field_0[0x7fc];
-    Tuple *freeOps;                 // 0x7fc
-    char field_800[0x50];
-    tagMOD *module;                 // 0x850
-    char field_854[0xdcbc - 0x854];
-    unsigned short line;            // 0xdcbc
-};
-extern __declspec(thread) ThreadState tls_0;
 extern const int Vex_Opcodes[];
 
 char *getmem(unsigned, unsigned);
@@ -90,7 +82,7 @@ static __forceinline unsigned char UsesVex(tagMOD *module)
 
 static __forceinline unsigned long mappedOpcode(unsigned long op)
 {
-    if (UsesVex(tls_0.module) && op - 1 <= 0x4f3)
+    if (UsesVex(tlsContext.module) && op - 1 <= 0x4f3)
         op = Vex_Opcodes[op];
     return op;
 }
@@ -118,7 +110,7 @@ static __forceinline void AppendInstrMemRefRegs(Tuple *t)
 Tuple *Tuple::MakeBinary(unsigned long op, TupleType type, Tuple *a, Tuple *b, Tuple *c,
                          Insert fn, Tuple *where)
 {
-    OpTuple *t = allocateTuple<OpTuple>(tls_0.freeOps);
+    OpTuple *t = allocateTuple<OpTuple>(tlsContext.freeTuples[0x40]);
     t->flags |= 1;
     t->opcode = mappedOpcode(op);
     t->type = type;
@@ -128,6 +120,6 @@ Tuple *Tuple::MakeBinary(unsigned long op, TupleType type, Tuple *a, Tuple *b, T
     AppendInstrMemRefRegs(t);
     if (fn)
         fn(where, t);
-    t->line = tls_0.line;
+    t->line = ((unsigned short &)tlsContext.line);
     return t;
 }

@@ -1,5 +1,6 @@
 // @ 0x101abcc0 forced 0,1,2,3,4,27,28,29,5,6,7,9,10,17,24,25,8,11,12,13,14,15,16,26/18,19,20,21,22,23
 // misc.obj: whether a tuple can lie in the loop between two statements.
+#include "context.h"
 
 struct tagSYMBOL;
 class Tuple;
@@ -51,15 +52,10 @@ public:
 
 char *__fastcall getmem(unsigned pool, unsigned size);
 
-struct FuncFlags {
+struct tagFUNC {
     char field_0[0xe4];
     unsigned flags;                 // 0xe4
 };
-struct TlsState {
-    char field_0[0xdcc4];
-    FuncFlags *currentFunc;         // 0xdcc4
-};
-extern __declspec(thread) TlsState tls_8;
 
 struct SymListNode {
     SymListNode *next;              // 0x00
@@ -94,9 +90,9 @@ unsigned char __fastcall MscTupleCouldBeInLoop(Tuple *a, Tuple *b, Tuple *c)
             return 0;
         if (KindOf(t) == 0x1a) {
             SymListNode *list = 0;
-            TlsState *state = &tls_8;
+            CContext *state = &tlsContext;
             __assume(state != 0);
-            volatile int flag = (state->currentFunc->flags >> 23) & 1;
+            volatile int flag = (state->func->flags >> 23) & 1;
             for (t = c; t != a; t = t->prev) {
                 if (t == b) {
                     if (t != a)

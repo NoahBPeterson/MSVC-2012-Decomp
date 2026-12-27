@@ -1,5 +1,6 @@
 #include "tuple.h"
 #include <string.h>
+#include "context.h"
 #pragma intrinsic(memcpy)
 struct tagSYM {
     TupleType type;
@@ -8,20 +9,15 @@ struct tagSYM {
     char field_9[0x23];
     Tuple *value;
 };
-struct ThreadState {
-    char field_0[0xdd00];
-    int fastCost;
-};
-extern __declspec(thread) ThreadState tls_8;
 extern TupleType g_103fa628, g_103fa62c;
 int sign_extend(long);
 
 // @ 0x100561c0 forced 0,1,15/2,3,4,5,6,7,8,9,10,11,12,13,14
 int CmdLoadCost(tagSYM *sym)
 {
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    if (state->fastCost)
+    if (state->favorSpeed)
         return sym->kind == 13 ? 1 : 2;
     unsigned char kind = sym->kind;
     if (kind == 13) {

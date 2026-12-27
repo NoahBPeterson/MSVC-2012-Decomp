@@ -1,4 +1,5 @@
 #include "tuple.h"
+#include "context.h"
 struct tagREGIONLIST {
     tagREGION *region;
     tagREGIONLIST *next;
@@ -36,7 +37,6 @@ struct _eh_info {
     Handler *handler;
     void *info;
 };
-extern __declspec(thread) int tls_db2c;
 _eh_info *get_ehinfo(int);
 char *getmem(unsigned, unsigned);
 
@@ -46,9 +46,9 @@ void RgnBuildStateTable(tagFUNC *func)
     tagREGION *root = func->root;
     if (func->flags & 0x80000)
         return;
-    root->entries = (StateEntry *)getmem(0, tls_db2c * sizeof(StateEntry));
-    root->count = tls_db2c;
-    for (int i = 0; i < tls_db2c; ++i) {
+    root->entries = (StateEntry *)getmem(0, tlsContext.nextState * sizeof(StateEntry));
+    root->count = tlsContext.nextState;
+    for (int i = 0; i < tlsContext.nextState; ++i) {
         _eh_info *eh = get_ehinfo(i);
         root->entries[i].state = eh->state;
         if (eh->flags & 0x400)

@@ -1,6 +1,7 @@
 // Types and declarations for the lowering of managed code (lowerw.obj).
 #pragma once
 #include "accessors.h"
+#include "context.h"
 
 enum tagSSR_TYPE { SSR_ONE = 1 };
 enum tagMEMPOOL { FunctionPool = 0, LivenessPool = 9 };
@@ -329,22 +330,6 @@ extern TupleType g_103fa10c, g_103fa110, g_103fa114, g_103fa118, g_103fa11c;    
 extern TupleType g_103fa120, g_103fa124, g_103fa128, g_103fa130, g_103fa134;
 extern INTRINSIC g_102e7678[];
 extern TupleType g_103f99c4;               // void
-// The thread's compiler state, for functions that take its address first.
-struct TLSSTATE {
-    char field_0[0x848];
-    tagMOD *module;                         // tls_850
-    char field_84c[0xdcec - 0x84c];
-    int field_dcec;                         // tls_dcf4
-    char field_dcf0[0x12430 - 0xdcf0];
-    Tuple *position;                        // tls_12438
-};
-extern __declspec(thread) TLSSTATE tls_8;
-extern __declspec(thread) tagMOD *tls_850;
-extern __declspec(thread) int tls_dcb0;         // the current line of the file
-extern __declspec(thread) int tls_dcbc;         // the same, counted from the first line of the function
-extern __declspec(thread) tagFUNC *tls_dccc;    // the function being compiled
-extern __declspec(thread) Tuple *tls_12438;     // where WvmMakeInstr puts new instructions
-extern __declspec(thread) bool tls_1243c;
 
 char *getmem(unsigned pool, unsigned size);
 int to_be_emitted(tagSYMBOL *, int);

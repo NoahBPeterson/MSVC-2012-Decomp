@@ -1,12 +1,12 @@
 // Lowering: whether an instruction is a candidate for an aligned load.
 #include <stddef.h>
+#include "context.h"
 
 class TupleType { public: unsigned bits; };
 struct TagSym { char pad[0x30]; unsigned char field_30; };
 struct TagRegOperand { char pad[8]; unsigned char field_8; };
-struct GlobalState { char pad[0x394]; unsigned flags_394; };
+struct tagMOD { char pad[0x394]; unsigned flags_394; };
 
-extern __declspec(thread) char tls_0[];
 extern "C" unsigned __int64 __fastcall allshl(unsigned __int64, unsigned char);
 
 class Tuple {
@@ -31,7 +31,7 @@ public:
 // @ 0x100b2520 forced 0,1,19/2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18
 int __fastcall LoIsAlignedLoadCandidate(Tuple *t)
 {
-    GlobalState *gs = *(GlobalState **)(tls_0 + 0x850);
+    tagMOD *gs = tlsContext.module;
     if (!(gs->flags_394 & 0x10000000))
         return 0;
     if (t->kind == 2) {

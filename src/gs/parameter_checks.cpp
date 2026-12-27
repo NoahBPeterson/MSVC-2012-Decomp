@@ -1,5 +1,6 @@
 #include "flowblocks.h"
 #include "bottomup.h"
+#include "context.h"
 
 extern const unsigned __int64 BIT_masks[];
 #pragma pack(push, 4)
@@ -46,7 +47,7 @@ struct SymbolChunk {
     int field_8;
     tagSYM symbols[1];
 };
-struct SymbolPool {
+struct tagBESYMTAB {
     char field_0[0x10];
     SymbolChunk *chunks;
 };
@@ -55,11 +56,6 @@ struct SymEntry {
     tagSYMBOL *symbol;
     tagSYM *backend;
 };
-extern __declspec(thread) SymEntry *tls_858[1024];
-extern __declspec(thread) tagBV *tls_f5e8;
-extern __declspec(thread) int tls_f5ec;
-extern __declspec(thread) SymbolPool *tls_11534;
-extern __declspec(thread) int tls_123f4;
 void SbvFree(tagBV *);
 tagSBV *SbvGetOrAddNode(tagBV *, unsigned long);
 void walk_syms_with_context(int, void *, void (*)(void *, tagSYMBOL *));
@@ -82,15 +78,13 @@ int GSCallArgIsVulnerable(Tuple *call, unsigned index)
     return 1;
 }
 
-extern __declspec(thread) char tls_8[];
-
 // Reached through the address of the thread's state, which the assumption keeps in a register of its own
 // (docs/codegen.md, "Thread-local state").
-static __forceinline decltype(tls_f5e8) &State_f5e8()
+static __forceinline decltype(tlsContext.shadowParams) &State_f5e8()
 {
-    char *state = tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return *(decltype(tls_f5e8) *)(state + 0xf5e0);
+    return ((decltype (tlsContext.shadowParams)&)state->shadowParams);
 }
 
 // @ 0x100519c0 forced 0,3,7,4,5,6,1,2~
@@ -112,9 +106,9 @@ int GSIsPtrParamCandidateFunction(tagFUNC *func)
 {
     if (func->flags & 0x80000)
         return 0;
-    if (tls_123f4 || (func->symbol->flags & 0x400))
+    if (tlsContext.managed || (func->symbol->flags & 0x400))
         return 0;
-    tls_f5ec = 0;
+    tlsContext.hasBuffer = 0;
     walk_syms_with_context(1, func, GSLookForUnsafeBuffersHelper);
-    return tls_f5ec;
+    return tlsContext.hasBuffer;
 }

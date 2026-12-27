@@ -1,6 +1,7 @@
 // mod.obj: ModCheckReplacedSymtabReferences. A symbol was referenced n times:
 // count it, and mark it (or the symbol that replaces it) as referenced. The
 // 2005 source gives the logic; the fields and helpers are the 2012 ones.
+#include "context.h"
 struct tagMOD;
 #pragma pack(push, 1)
 struct tagSYMBOL {
@@ -24,7 +25,6 @@ struct tagSYMBOL {
     unsigned short references;          // 0x5d (not aligned)
 };
 #pragma pack(pop)
-extern __declspec(thread) tagMOD *tls_850;
 
 tagSYMBOL *ModGetReplacedSymbol(tagSYMBOL *);
 int ModMarkSymAsReferenced(tagSYMBOL *, int);
@@ -57,7 +57,7 @@ static __forceinline bool Replaceable(tagSYMBOL *s)
 }
 static __forceinline tagMOD *CurrentModule()
 {
-    tagMOD **p = &tls_850;
+    tagMOD **p = &tlsContext.module;
     __assume(p != 0);
     return *p;
 }

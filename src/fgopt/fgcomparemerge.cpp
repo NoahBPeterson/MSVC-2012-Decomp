@@ -1,18 +1,11 @@
 // build: ltcg
 // fgopt.obj: merging a compare and its branch with the same compare further on. Built at link time: the original
 // knows which registers IsSttniCmp and Remove leave alone, and that Remove does not read its second argument.
+#include "context.h"
 #pragma pack(push, 1)
 struct tagBLOCK;
 struct tagSYM;
 
-// The compiler's thread state: only what this file reads, named by its offset.
-struct ThreadState {
-    char pad_0[0x1073c];
-    int field_1073c;               // 0x1073c: the profile mode
-    char pad_10740[0x113f4 - 0x10740];
-    char *field_113f4;             // 0x113f4
-};
-__declspec(thread) ThreadState tls_0;
 extern const unsigned long TupCCChain[];
 
 class TupleType {
@@ -145,7 +138,7 @@ int FgCompareMerge(Tuple *a, Tuple *b, Tuple **out)
     unsigned char changed = 0;
     unsigned char flag = 0;
 
-    if (tls_0.field_1073c == 1)
+    if (tlsContext.profileMode == 1)
         return 0;
     if (a->next != b) {
         for (Tuple *s = a->src; s; s = s->next) {
@@ -173,7 +166,7 @@ int FgCompareMerge(Tuple *a, Tuple *b, Tuple **out)
                 s = 0;
         }
         if (s && (s->flags & 1)) {
-            if (!Tuple::FindSrcRegInterf(s, (tagSYM *)(tls_0.field_113f4 + 0x89e4)))
+            if (!Tuple::FindSrcRegInterf(s, (tagSYM *)(((char *&)tlsContext.registers) + 0x89e4)))
                 same = 0;
             else if (IsMergeableBranch(s) && ConditionOf(s) != 2 && ConditionOf(s) != 1)
                 same = 0;
@@ -213,7 +206,7 @@ int FgCompareMerge(Tuple *a, Tuple *b, Tuple **out)
                 Tuple::RemoveBranch(r);
             } else if (TupCCChain[cb] & (1 << cr)) {
                 if (TargetOf(b) == TargetOf(r) && Tuple::FindNextLabelOrInstr(b) == s) {
-                    if (tls_0.field_1073c == 2)
+                    if (tlsContext.profileMode == 2)
                         *(__int64 *)&r->reg->field_20 += *(__int64 *)&b->reg->field_20;
                     Tuple::RemoveBranch(b);
                 }

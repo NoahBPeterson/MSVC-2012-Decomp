@@ -1,5 +1,6 @@
 // build: /GS
 // interf.obj: the per-PAS points-at sets. Reconstructed from the code of 17.00.61030.
+#include "context.h"
 
 struct tagBV;
 struct tagSYMBOL;
@@ -90,8 +91,8 @@ struct tagSYMBOL {
 };
 
 // A node of the sets being built: the tagSYM view of the first 0x40 bytes.
-struct InterfNode {
-    InterfNode *next;                   // 0x00
+struct tagASMINFO {
+    tagASMINFO *next;                   // 0x00
     tagPAS *pas;                        // 0x04
     tagPAS *pas2;                       // 0x08
     tagBV *bv;                          // 0x0c
@@ -102,7 +103,7 @@ struct InterfNode {
     char pad_20[8];                     // 0x20
     unsigned counter;                   // 0x28
     char pad_2c[8];                     // 0x2c
-    InterfNode *next34;                 // 0x34
+    tagASMINFO *next34;                 // 0x34
     SymSet *members;                    // 0x38
     union {
         tagBV *bits;                    // 0x3c
@@ -124,77 +125,11 @@ struct SymChunk {
     tagSYM symbols[1];                  // 0x0c
 };
 
-struct SymTable {
+struct tagBESYMTAB {
     char pad_0[0x10];
     SymChunk *head;                     // 0x10
 };
 
-struct ThreadState {
-    char pad_0[0x450];
-    tagBV *bvFreeHead[47];              // 0x450: free sparse words, per pool
-    tagBV *bvFreeTail[48];              // 0x50c: their tails
-    tagBV *freeVectors;                 // 0x5cc
-    char pad_5d0[0x858 - 0x5d0];
-    tagSYM *symHash[1024];               // 0x858
-    char pad_1858[0xdccc - 0x1858];
-    void *func;                         // 0xdccc
-    char pad_dcd0[0xebc4 - 0xdcd0];
-    unsigned field_ebc4;                // 0xebc4
-    char pad_ebc8[0xebe0 - 0xebc8];
-    int field_ebe0;                     // 0xebe0
-    char pad_ebe4[0xebf0 - 0xebe4];
-    tagPAS **pasAt;                     // 0xebf0
-    tagBV **sets;                       // 0xebf4
-    tagBV *field_ebf8;                  // 0xebf8
-    tagBV *field_ebfc;                  // 0xebfc
-    tagBV *field_ec00;                  // 0xec00
-    tagBV *modeTwo;                    // 0xec04
-    tagBV *modeOne;                    // 0xec08
-    char pad_ec0c[0xec14 - 0xec0c];
-    tagBV *field_ec14;                  // 0xec14
-    char pad_ec18[0xec1c - 0xec18];
-    void *field_ec1c;                   // 0xec1c
-    unsigned field_ec20;                // 0xec20
-    Removal *removals;                  // 0xec24
-    char pad_ec28[0xec2c - 0xec28];
-    unsigned field_ec2c;                // 0xec2c
-    tagSYM *first;                      // 0xec30
-    tagSYM *second;                     // 0xec34
-    tagSYM *third;                      // 0xec38
-    unsigned field_ec3c;                // 0xec3c
-    unsigned field_ec40;                // 0xec40
-    InterfNode *field_ec44;             // 0xec44
-    unsigned pasCount;                  // 0xec48
-    char pad_ec4c[0xec58 - 0xec4c];
-    InterfNode *field_ec58;             // 0xec58
-    char pad_ec5c[0xec60 - 0xec5c];
-    unsigned field_ec60;                // 0xec60
-    char pad_ec64[0xec68 - 0xec64];
-    unsigned field_ec68;                // 0xec68
-    unsigned field_ec6c;                // 0xec6c
-    char pad_ec70[0xec74 - 0xec70];
-    unsigned field_ec74;                // 0xec74
-    char pad_ec78[0xec84 - 0xec78];
-    tagBV *field_ec84;                  // 0xec84
-    char pad_ec88[0xec9c - 0xec88];
-    unsigned field_ec9c;                // 0xec9c
-    char pad_eca0[0xecd0 - 0xeca0];
-    tagBV **field_ecd0;                 // 0xecd0
-    int field_ecd4;                     // 0xecd4
-    char pad_ecd8[0xecf0 - 0xecd8];
-    tagBV *field_ecf0;                  // 0xecf0
-    InterfNode *field_ecf4;             // 0xecf4
-    tagBV *field_ecf8;                  // 0xecf8
-    tagBV *field_ecfc;                  // 0xecfc
-    char pad_ed00[0xf704 - 0xed00];
-    tagSYMTAB *symtab;                  // 0xf704
-    char pad_f708[0x11534 - 0xf708];
-    SymTable *syms;                     // 0x11534
-    char pad_11538[0x123f4 - 0x11538];
-    int field_123f4;                    // 0x123f4
-};
-
-extern __declspec(thread) ThreadState tls_0;
 extern const unsigned __int64 BIT_masks[];
 extern "C" __declspec(dllimport) int __cdecl sprintf_s(char *, unsigned, const char *, ...);
 
@@ -231,7 +166,7 @@ struct SymbolNode {
 
 static __forceinline SymbolNode *FindSymbolNode(tagSYMBOL *sym)
 {
-    SymbolNode *node = (SymbolNode *)tls_0.symHash[sym->field_28 & 0x3ff];
+    SymbolNode *node = (SymbolNode *)((tagSYM **)tlsContext.symbolMap)[sym->field_28 & 0x3ff];
     while (node && node->sym != sym)
         node = node->next;
     return node;
@@ -252,10 +187,10 @@ static __forceinline tagBV *BitsOf(tagSYM *sym)
 }
 
 // Another of the kind: read as an instruction of its own and only then compared with zero.
-static __forceinline int Flag_ebe0(ThreadState *state)
+static __forceinline int Flag_ebe0(CContext *state)
 {
     __assume(state != 0);
-    return state->field_ebe0;
+    return state->unknownEffect;
 }
 
 static __forceinline tagPAS *NewPas(tagSYM *sym)
@@ -278,9 +213,9 @@ static __forceinline void InitDense(tagBV *bv, unsigned bits)
 
 static __forceinline tagBV *AllocVector()
 {
-    tagBV *bv = tls_0.freeVectors;
+    tagBV *bv = tlsContext.freeVectors[1];
     if (bv) {
-        tls_0.freeVectors = (tagBV *)bv->head;
+        tlsContext.freeVectors[1] = (tagBV *)bv->head;
         bv->head = 0;
     } else {
         bv = (tagBV *)getmem(Pool1, sizeof(tagBV));
@@ -304,53 +239,53 @@ static __forceinline void MarkAddrTaken(tagSYM *sym)
 // @ 0x1006fe90 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,29,30,71,72,80,81,90,91,92,31,32,33,34,35,36,37,38,39,49,50,51,52,53,54,40,41,42,68,69,44,45,46,47,48,58,59,55,56,143,144,145,146,147,27,28,126,93,94,73,74,75,76,77,78,79,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,120,63,64,65,66,67,149,162,151,121,122,123,124,125,60,61,158,128,129,130,131,135,136,137,138,139,140,141,142,156,157,160,127,57,43,62,132,148,116/70,159,133,134,161,152,153,154,155,117,118,119,82,83,84,85,86,87,88,89,150; lines docs/forced/1006fe90.txt
 void __fastcall ComputePointsAtSets(unsigned count, unsigned unused, unsigned first, unsigned bits)
 {
-    ThreadState &T = tls_0;
+    CContext &T = tlsContext;
     tagSBVNEXTPOS pos;
     tagBV *firstBits = 0, *v;
-    T.pasAt = (tagPAS **)getmem(0, T.pasCount * sizeof(tagPAS *));
-    T.sets = (tagBV **)getmem(0, T.pasCount * sizeof(tagBV *));
-    T.sets[6] = FbvCreate(Pool1, bits);
-    T.sets[1] = FbvCreate(Pool1, bits);
-    T.pasAt[4] = 0;
-    T.sets[4] = FbvCreate(Pool1, bits);
-    T.pasAt[5] = 0;
-    T.sets[5] = FbvCreate(Pool1, bits);
-    if (T.field_ec6c)
-        T.sets[T.field_ec6c] = FbvCreate(Pool1, bits);
+    T.pasLists = (tagPAS **)getmem(0, T.tls_ec48 * sizeof(tagPAS *));
+    T.pasSets = (tagBV **)getmem(0, T.tls_ec48 * sizeof(tagBV *));
+    T.pasSets[6] = FbvCreate(Pool1, bits);
+    T.pasSets[1] = FbvCreate(Pool1, bits);
+    T.pasLists[4] = 0;
+    T.pasSets[4] = FbvCreate(Pool1, bits);
+    T.pasLists[5] = 0;
+    T.pasSets[5] = FbvCreate(Pool1, bits);
+    if (T.volatileSymbolPas)
+        T.pasSets[T.volatileSymbolPas] = FbvCreate(Pool1, bits);
 
     v = FbvCreate(Pool1, bits);
-    for (SymSet *p = T.first->members; p; p = p->next)
+    for (SymSet *p = T.tls_ec30->members; p; p = p->next)
         FbvSetBit(v, p->sym->bit);
     FbvSetBit(v, 0);
-    T.first->bits = v;
-    if (T.second->members) {
+    T.tls_ec30->bits = v;
+    if (T.tls_ec34->members) {
         v = FbvCreate(Pool1, bits);
-        for (SymSet *p = T.second->members; p; p = p->next)
+        for (SymSet *p = T.tls_ec34->members; p; p = p->next)
             FbvSetBit(v, p->sym->bit);
-        T.sets[T.field_ec3c] = v;
-        T.pasAt[T.field_ec3c] = (tagPAS *)T.second->members;
-        T.second->bits = v;
+        T.pasSets[T.safePas] = v;
+        T.pasLists[T.safePas] = (tagPAS *)T.tls_ec34->members;
+        T.tls_ec34->bits = v;
     }
 
-    if (T.first->members) {
+    if (T.tls_ec30->members) {
         firstBits = FbvCreate(Pool1, bits);
-        for (SymSet *p = T.first->members; p; p = p->next)
+        for (SymSet *p = T.tls_ec30->members; p; p = p->next)
             FbvSetBit(firstBits, p->sym->bit);
-        T.first->bits = firstBits;
+        T.tls_ec30->bits = firstBits;
     }
 
-    if (T.third->members) {
+    if (T.aliasSym->members) {
         v = FbvCreateFrom(v);
         if (firstBits)
             FbvOr(v, firstBits);
-        T.sets[T.field_ec40] = v;
-        T.pasAt[T.field_ec40] = (tagPAS *)T.third->members;
-        T.third->bits = v;
+        T.pasSets[T.volatileSet] = v;
+        T.pasLists[T.volatileSet] = (tagPAS *)T.aliasSym->members;
+        T.aliasSym->bits = v;
     }
 
     unsigned limit = count - 1;
     unsigned counter = 1;
-    for (InterfNode *node = T.field_ec44; node; node = node->next34) {
+    for (tagASMINFO *node = ((tagASMINFO *&)T.scopeSyms); node; node = node->next34) {
         if (node->members) {
             v = FbvCreate(Pool1, bits);
             for (SymSet *p = node->members; p; p = p->next)
@@ -360,41 +295,41 @@ void __fastcall ComputePointsAtSets(unsigned count, unsigned unused, unsigned fi
         }
         unsigned index = limit;
         do {
-            tagSBV *word = SbvGetOrAddNode(T.field_ec84, index);
+            tagSBV *word = SbvGetOrAddNode(T.tls_ec84, index);
             word->bits |= BIT_masks[index & 0x3f];
             tagBV *nv = BvAllocPbv(Pool1);
             InitDense(nv, bits);
-            T.sets[index] = nv;
+            T.pasSets[index] = nv;
             if (node->members) {
-                T.pasAt[index] = AddToPas(0, (tagSYM *)node, 0);
-                FbvOr(T.sets[index], v);
+                T.pasLists[index] = AddToPas(0, (tagSYM *)node, 0);
+                FbvOr(T.pasSets[index], v);
             }
-            T.pasAt[index] = AddToPas(T.pasAt[index], T.first, 0);
-            FbvOr(T.sets[index], T.first->bits);
-            if (T.second->members && T.field_ec74) {
-                T.pasAt[index] = AddToPas(T.pasAt[index], T.second, 0);
-                FbvOr(T.sets[index], T.second->bits);
+            T.pasLists[index] = AddToPas(T.pasLists[index], T.tls_ec30, 0);
+            FbvOr(T.pasSets[index], T.tls_ec30->bits);
+            if (T.tls_ec34->members && ((unsigned &)T.hasBarrier)) {
+                T.pasLists[index] = AddToPas(T.pasLists[index], T.tls_ec34, 0);
+                FbvOr(T.pasSets[index], T.tls_ec34->bits);
             }
         } while (limit - --index < 3);
         limit -= 3;
     }
 
-    SbvSetBit(T.field_ec84, 6);
-    SbvSetBit(T.field_ec84, 1);
+    SbvSetBit(T.tls_ec84, 6);
+    SbvSetBit(T.tls_ec84, 1);
 
-    for (SymChunk *chunk = T.syms->head; chunk; chunk = chunk->next) {
+    for (SymChunk *chunk = T.symtab->head; chunk; chunk = chunk->next) {
         for (tagSYM *sym = chunk->symbols; sym < chunk->end; ++sym) {
             if (sym->kind == 0x10)
                 continue;
             if (sym->owner == sym && (sym->kind == 4 || sym->kind == 7 || sym->kind == 5 || sym->kind == 8)) {
                 unsigned index = GetPasIndex(sym->fe);
-                T.pasAt[index] = NewPas(sym);
-                if (!T.sets[index]) {
+                T.pasLists[index] = NewPas(sym);
+                if (!T.pasSets[index]) {
                     tagBV *nv = AllocVector();
                     InitDense(nv, bits);
-                    T.sets[index] = nv;
+                    T.pasSets[index] = nv;
                 }
-                SetDenseBit(T.sets[index], sym->bit);
+                SetDenseBit(T.pasSets[index], sym->bit);
             }
             if (sym->flags & 8) {
                 ComputeSymPointsAtSets(sym, first, bits, 0);
@@ -402,29 +337,29 @@ void __fastcall ComputePointsAtSets(unsigned count, unsigned unused, unsigned fi
                     if (alias->members)
                         ComputeAliasedSymPointsAtSets(alias, bits, sym);
             } else if (sym->owner == sym && Flag_ebe0(&T) && sym->bits) {
-                T.pasAt[1] = AddToPas(T.pasAt[1], sym, 0);
+                T.pasLists[1] = AddToPas(T.pasLists[1], sym, 0);
             }
         }
     }
 
-    for (InterfNode *node = T.field_ec58; node; node = node->next34) {
+    for (tagASMINFO *node = ((tagASMINFO *&)T.tls_ec58); node; node = node->next34) {
         ComputeSymPointsAtSets((tagSYM *)node, first, bits, 1);
         if (node->setIndex) {
             unsigned index = node->members->index->index;
-            for (tagPAS *p = T.pasAt[node->setIndex]; p; p = p->next)
-                T.pasAt[index] = AddToPas(T.pasAt[index], p->sym, 0);
-            FbvOr(T.sets[index], T.sets[node->setIndex]);
+            for (tagPAS *p = T.pasLists[node->setIndex]; p; p = p->next)
+                T.pasLists[index] = AddToPas(T.pasLists[index], p->sym, 0);
+            FbvOr(T.pasSets[index], T.pasSets[node->setIndex]);
         }
     }
 
-    if (T.field_ecf4) {
-        for (InterfNode *node = T.field_ecf4; node; node = node->next) {
+    if (T.asmInfo) {
+        for (tagASMINFO *node = T.asmInfo; node; node = node->next) {
             if (node->index) {
                 if (node->flags & 1)
-                    node->pas = AddPasToPas(node->pas, T.pasAt[T.field_ec3c], 0);
-                SbvSetBit(T.field_ec84, node->index);
+                    node->pas = AddPasToPas(node->pas, T.pasLists[T.safePas], 0);
+                SbvSetBit(T.tls_ec84, node->index);
                 tagBV *nv = FbvCreate(Pool1, bits);
-                T.sets[node->index] = nv;
+                T.pasSets[node->index] = nv;
                 for (tagPAS *p = node->pas; p; p = p->next) {
                     FbvSetBit(nv, p->sym->bit);
                     if (p->sym->members)
@@ -436,26 +371,26 @@ void __fastcall ComputePointsAtSets(unsigned count, unsigned unused, unsigned fi
                     if (node->sym->bits)
                         FbvOr(nv, node->sym->bits);
                 }
-                node->pas = AddToPas(node->pas, T.first, 0);
-                node->pas = AddToPas(node->pas, T.second, 0);
-                if (BitsOf(T.second))
-                    FbvOr(nv, BitsOf(T.second));
-                if (BitsOf(T.first))
-                    FbvOr(nv, BitsOf(T.first));
+                node->pas = AddToPas(node->pas, T.tls_ec30, 0);
+                node->pas = AddToPas(node->pas, T.tls_ec34, 0);
+                if (BitsOf(T.tls_ec34))
+                    FbvOr(nv, BitsOf(T.tls_ec34));
+                if (BitsOf(T.tls_ec30))
+                    FbvOr(nv, BitsOf(T.tls_ec30));
                 else
-                    FbvOr(nv, T.sets[7]);
+                    FbvOr(nv, T.pasSets[7]);
                 if (node->bv) {
                     for (unsigned i = SbvNextEx(node->bv, &pos); i != -1; i = SbvNextEx(0, &pos)) {
                         node->pas = AddPasToPas(node->pas, ItfGetPas(i), 0);
-                        FbvOr(nv, T.sets[i]);
+                        FbvOr(nv, T.pasSets[i]);
                     }
                 }
-                T.pasAt[node->index] = node->pas;
+                T.pasLists[node->index] = node->pas;
             }
             if (node->index2) {
-                SbvSetBit(T.field_ec84, node->index2);
+                SbvSetBit(T.tls_ec84, node->index2);
                 tagBV *nv = FbvCreate(Pool1, bits);
-                T.sets[node->index2] = nv;
+                T.pasSets[node->index2] = nv;
                 for (tagPAS *p = node->pas2; p; p = p->next) {
                     unsigned char flags = p->sym->flags;
                     if (!(flags & 2)) {
@@ -463,7 +398,7 @@ void __fastcall ComputePointsAtSets(unsigned count, unsigned unused, unsigned fi
                             SymSetAddrTaken(p->sym);
                         else
                             p->sym->flags = flags | 2;
-                        SbvSetBit(T.field_ec14, p->sym->owner->field_20);
+                        SbvSetBit(T.liveOutside, p->sym->owner->field_20);
                     }
                     FbvSetBit(nv, p->sym->bit);
                     if (p->sym->members)
@@ -475,47 +410,47 @@ void __fastcall ComputePointsAtSets(unsigned count, unsigned unused, unsigned fi
                     if (node->sym->bits)
                         FbvOr(nv, node->sym->bits);
                 }
-                node->pas2 = AddToPas(node->pas2, T.first, 0);
-                node->pas2 = AddToPas(node->pas2, T.second, 0);
-                if (T.second->bits)
-                    FbvOr(nv, T.second->bits);
-                if (T.first->bits)
-                    FbvOr(nv, T.first->bits);
+                node->pas2 = AddToPas(node->pas2, T.tls_ec30, 0);
+                node->pas2 = AddToPas(node->pas2, T.tls_ec34, 0);
+                if (T.tls_ec34->bits)
+                    FbvOr(nv, T.tls_ec34->bits);
+                if (T.tls_ec30->bits)
+                    FbvOr(nv, T.tls_ec30->bits);
                 else
-                    FbvOr(nv, T.sets[7]);
-                T.pasAt[node->index2] = node->pas2;
+                    FbvOr(nv, T.pasSets[7]);
+                T.pasLists[node->index2] = node->pas2;
             }
         }
-        T.field_ecf4 = 0;
+        T.asmInfo = 0;
     }
 
     while (T.removals) {
         unsigned index = T.removals->newIndex;
-        T.sets[index] = FbvCreate(Pool1, bits);
-        for (tagPAS *p = T.pasAt[T.removals->oldIndex]; p; p = p->next) {
+        T.pasSets[index] = FbvCreate(Pool1, bits);
+        for (tagPAS *p = T.pasLists[T.removals->oldIndex]; p; p = p->next) {
             if (p->sym->kind != 0xe && p->sym->kind != 0xc) {
-                T.pasAt[index] = AddToPas(T.pasAt[index], p->sym, 0);
-                FbvSetBit(T.sets[index], p->sym->bit);
+                T.pasLists[index] = AddToPas(T.pasLists[index], p->sym, 0);
+                FbvSetBit(T.pasSets[index], p->sym->bit);
             }
         }
         T.removals = T.removals->next;
     }
 
     ItfConstructAggregatePasSets(bits);
-    SbvMinus(T.field_ecf8, T.field_ec84);
-    SbvMinus(T.field_ecf8, T.field_ec14);
-    for (unsigned i = SbvNextEx(T.field_ecf8, &pos); i != -1; i = SbvNextEx(0, &pos)) {
-        if (!T.pasAt[i]) {
+    SbvMinus(T.tls_ecf8, T.tls_ec84);
+    SbvMinus(T.tls_ecf8, T.liveOutside);
+    for (unsigned i = SbvNextEx(T.tls_ecf8, &pos); i != -1; i = SbvNextEx(0, &pos)) {
+        if (!T.pasLists[i]) {
             char *name = getmem(Pool4, 0x21);
             sprintf_s(name, 0x21, "%s_%u", "RestrictPAS", i);
-            tagSYMBOL *symbol = newnametabwithname(name, T.symtab, 2, 8, 1, Pool0, 4, 0, 0, 1);
+            tagSYMBOL *symbol = newnametabwithname(name, T.funcSymtab, 2, 8, 1, Pool0, 4, 0, 0, 1);
             SSSetPASIndex(symbol, i);
             tagSYM *sym = SymMakeUserVar(symbol);
             MarkAddrTaken(sym);
-            T.pasAt[i] = AddToPas(T.pasAt[i], sym, 0);
-            sym->bits = T.sets[i];
-            sym->members = (SymSet *)T.pasAt[i];
-            SbvSetBit(T.field_ecfc, i);
+            T.pasLists[i] = AddToPas(T.pasLists[i], sym, 0);
+            sym->bits = T.pasSets[i];
+            sym->members = (SymSet *)T.pasLists[i];
+            SbvSetBit(T.tls_ecfc, i);
         }
     }
 }

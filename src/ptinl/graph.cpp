@@ -1,4 +1,5 @@
 #include "tuple.h"
+#include "context.h"
 
 struct tagARC {
     tagARC *nextOutgoing;
@@ -24,11 +25,6 @@ struct tagFUNC {
     char field_c[0xd8];
     unsigned flags, flags2;
 };
-struct InlineState {
-    char field_0[0xdd28];
-    int field_dd28;
-};
-extern __declspec(thread) InlineState tls_8;
 void PtInlCopyExprToAllSuccs(Tuple *, tagBLOCK *, tagBLOCK *);
 Tuple *SduMoveExpr(Tuple *);
 void SduRemoveTree(Tuple *);
@@ -123,9 +119,9 @@ int PtInlIsConstantExpr(Tuple *expr)
 // @ 0x1017e0a0 exact
 void PtInlClearFuncAttribs(tagFUNC *func)
 {
-    InlineState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);                 // keeps the original's `add eax, 8` (docs/codegen.md, Thread-local state)
-    if (state->field_dd28)
+    if (state->compilingInlinee)
         func->flags &= ~0x1200000u;
     func->flags &= ~0x98c0u;
     func->flags2 &= ~0x20138u;

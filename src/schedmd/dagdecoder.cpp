@@ -1,5 +1,6 @@
 // Decode K8 issue flags. A memory source takes precedence over a memory destination.
 #include "tuple.h"
+#include "context.h"
 
 struct tagDAGNODE {
     char field_0[0x1c];
@@ -10,8 +11,6 @@ struct OpInfo {
     int field_4;
     int field_8;
 };
-
-extern __declspec(thread) OpInfo *tls_11cb4;
 
 int SchmdDecoderCallbacks(Tuple *atom);
 
@@ -34,7 +33,7 @@ int __fastcall SchmdDagDecoder(tagDAGNODE *node)
     unsigned opcode = atom->opcode;
     if (!opcode || opcode >= 0x4f5)
         return 0;
-    int flags = tls_11cb4[opcode].field_4;
+    int flags = ((OpInfo *&)tlsContext.opInfo)[opcode].field_4;
     if (flags & 0x40)
         return SchmdDecoderCallbacks(atom);
     int srcMem = hasMemory(atom->src);

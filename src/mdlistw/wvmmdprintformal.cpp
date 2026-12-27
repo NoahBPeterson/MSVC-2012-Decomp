@@ -1,4 +1,5 @@
 // Prints the listing line of a formal parameter.
+#include "context.h"
 class TupleType {
 public:
     unsigned bits;
@@ -30,8 +31,6 @@ char *WvmMdGetType(TupleType, long, int);
 tagCORSIG *ModGetCorSig(tagSYMBOL *, int);
 void WvmMdPrintSig(tagCORSIG *, unsigned long);
 extern const char szNewline[];
-struct ThreadState { char pad_0[0x98a0]; int column; };
-extern __declspec(thread) ThreadState tls_0;
 // The type that a call returned.
 __forceinline TupleType Copy(const TupleType &type) { return type; }
 #include "accessors.h"
@@ -53,7 +52,7 @@ void WvmMdPrintFormal(tagSYMBOL *symbol)
     int storage = Read_flags3f(symbol) >> 1 & 7;
     if (storage != 3)
         return;
-    tls_0.column += LiPrint(";");
+    tlsContext.column += LiPrint(";");
     LiSetColumn(8);
     TupleType type = Copy(p2type(symbol->flags3b & 0x1f, symbol->argType, 0, 0));
     long size;
@@ -61,16 +60,16 @@ void WvmMdPrintFormal(tagSYMBOL *symbol)
         size = symbol->argType;
     else
         size = type.bits & 0xfff;
-    tls_0.column += LiPrint(".formal.%s", WvmMdGetType(type, size, BaseOf(symbol) == 0xc));
+    tlsContext.column += LiPrint(".formal.%s", WvmMdGetType(type, size, BaseOf(symbol) == 0xc));
     LiSetColumn(8);
     int offset = symbol->offset;
-    tls_0.column += LiPrint("%d,\"%s\"", offset, list_namestring(symbol));
+    tlsContext.column += LiPrint("%d,\"%s\"", offset, list_namestring(symbol));
     if (symbol->flags & 0x2000000) {
         LiSetColumn(8);
         LiPrint("SIG: ");
         WvmMdPrintSig(ModGetCorSig(symbol, 0), 0);
     }
-    tls_0.column = 0;
+    tlsContext.column = 0;
     LiPrint(szNewline);
     LiMarkSymListed(symbol);
 }

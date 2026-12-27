@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // Linear function test replacement: the loop ends on a test of another variable than the one it counted with, so that the
 // counter can go away. LoptTranslateOpcode is here because the original knows which registers it leaves alone.
+#include "context.h"
 struct tagSYM;
 
 class TupleType {
@@ -70,7 +71,7 @@ struct tagSYM {
     HashedValue *value;             // 0x1c
     unsigned key;                   // 0x20
     char field_24[0x10];
-    tagSYM *nextInitial;            // 0x34: the next one of tls_0.initial
+    tagSYM *nextInitial;            // 0x34: the next one of tlsContext.tls_ddd0
     char field_38[2];
     unsigned short flags;           // 0x3a
 };
@@ -112,22 +113,6 @@ struct tagFUNC {
     int firstLine;                  // 0x48
 };
 
-// The thread's state, at its real offsets: a traced link numbers thread-local variables itself.
-struct ThreadState {
-    char field_0[0xdcb0];
-    int line;                       // 0xdcb0: the current line
-    char field_dcb4[8];
-    int lineInFunc;                 // 0xdcbc: the same, counted from the function's first line
-    char field_dcc0[0x100];
-    // What the last search for candidates found (LoptFindCandidates).
-    tagGOPTLIST *lists[4];          // 0xddc0
-    tagSYM *initial;                // 0xddd0: -1 ends the list
-    int last;                       // 0xddd4
-    char field_ddd8[0x7c];
-    Tuple *initWhere;               // 0xde54: where new initialisations go
-};
-__declspec(thread) ThreadState tls_0;
-
 void SbvAnd(tagBV *to, tagBV *from);
 void SbvOr(tagBV *to, tagBV *from);
 void SbvMinus(tagBV *to, tagBV *from);
@@ -149,20 +134,20 @@ enum { OP_ASSIGN = 0x510, OP_SYM = 0x4fc };
 
 static __forceinline void ResetIVState()
 {
-    tls_0.lists[0] = 0;
-    tls_0.lists[1] = 0;
-    tls_0.lists[2] = 0;
-    tls_0.lists[3] = 0;
-    tls_0.initial = (tagSYM *)-1;
-    tls_0.last = -1;
+    ((tagGOPTLIST **)&tlsContext.tls_ddc0)[0] = 0;
+    ((tagGOPTLIST **)&tlsContext.tls_ddc0)[1] = 0;
+    ((tagGOPTLIST **)&tlsContext.tls_ddc0)[2] = 0;
+    ((tagGOPTLIST **)&tlsContext.tls_ddc0)[3] = 0;
+    tlsContext.tls_ddd0 = (tagSYM *)-1;
+    ((int &)tlsContext.tls_ddd4) = -1;
 }
 
 static __forceinline void SetCurrentLine(tagFUNC *func, Tuple *t)
 {
-    tls_0.lineInFunc = *(volatile unsigned short *)&t->line;    // the original reads it twice
+    tlsContext.line = *(volatile unsigned short *)&t->line;    // the original reads it twice
     unsigned short line = t->line;
     if (line)
-        tls_0.line = line + func->firstLine;
+        tlsContext.sourceLine = line + func->firstLine;
 }
 
 unsigned long LoptTranslateOpcode(unsigned long op)
@@ -189,7 +174,7 @@ unsigned long LoptTranslateOpcode(unsigned long op)
 // @ 0x1015a9c0 forced 0,1,6,7,13,2,3,4,5,8,9,10,11,12; frame align pad
 void LoptLinearFunctionTestReplace(tagLOOP *loop, tagFUNC *func)
 {
-    *(Tuple *volatile *)&tls_0.initWhere = loop->preheader->last;    // stored before the header is read
+    *(Tuple *volatile *)&tlsContext.initializerPlace = loop->preheader->last;    // stored before the header is read
     int line = Tuple::FindNextInstr(loop->header->first)->line;
     ResetIVState();
     if (!LoptFindCandidates(loop, 2))
@@ -201,23 +186,23 @@ void LoptLinearFunctionTestReplace(tagLOOP *loop, tagFUNC *func)
             LoptLFTRCmp(t, loop, func);
         }
     }
-    tagSYM *sym = tls_0.initial;
+    tagSYM *sym = tlsContext.tls_ddd0;
     if (sym == (tagSYM *)-1)
         return;
     do {
-        tls_0.lineInFunc = (unsigned short)line;
+        tlsContext.line = (unsigned short)line;
         if ((unsigned short)line)
-            tls_0.line = (unsigned short)line + func->firstLine;
+            tlsContext.sourceLine = (unsigned short)line + func->firstLine;
         HashedValue *value = sym->value;
         unsigned long opcode = value->opcode;
         TupleType type = value->type;
         Tuple *second = value->operands->next;
-        Tuple *a = LoptGenExpression(type, value->operands, tls_0.initWhere, 0);
-        Tuple *b = LoptGenExpression(type, second, tls_0.initWhere, 0);
+        Tuple *a = LoptGenExpression(type, value->operands, tlsContext.initializerPlace, 0);
+        Tuple *b = LoptGenExpression(type, second, tlsContext.initializerPlace, 0);
         opcode = LoptTranslateOpcode(opcode);
-        Tuple *sum = Tuple::MakeTmpBinary(opcode, type, a, b, Tuple::InsertBefore, tls_0.initWhere);
+        Tuple *sum = Tuple::MakeTmpBinary(opcode, type, a, b, Tuple::InsertBefore, tlsContext.initializerPlace);
         Tuple *dst = Tuple::MakeSym(OP_SYM, type, sym);
-        Tuple::MakeUnary(OP_ASSIGN, type, dst, sum->dst, Tuple::InsertBefore, tls_0.initWhere);
+        Tuple::MakeUnary(OP_ASSIGN, type, dst, sum->dst, Tuple::InsertBefore, tlsContext.initializerPlace);
         sym = sym->nextInitial;
     } while (sym != (tagSYM *)-1);
     LoptOptimizeLandingPadPhase1(loop, func);

@@ -1,6 +1,7 @@
 // Exception handling: the EH return variable and filter definitions (except.obj).
 #include "fleet/tuple_s078.h"
 #include "seh.h"
+#include "context.h"
 
 char *__fastcall getmem(unsigned pool, unsigned size);
 tagSYM *__fastcall SehSymLook(sehSymFilterDefTab *tab, unsigned long key);
@@ -25,12 +26,11 @@ Tuple *__fastcall EhgMakeEHRetVar(Tuple *t)
 tagSEHINFO *__fastcall current_try();
 tagSEHINFO *__fastcall find_ti(tagSEHINFO *info, int key);
 extern "C" void * __cdecl memset(void *, int, unsigned);
-extern __declspec(thread) tagSEHINFO *tls_dbf4;
 
 // @ 0x10225bc0 forced frame align pad
 void __fastcall SehSymAddFilterDef(tagSYM *sym)
 {
-    for (tagSEHINFO *info = current_try(); info; info = find_ti(tls_dbf4, info->field_14)) {
+    for (tagSEHINFO *info = current_try(); info; info = find_ti(tlsContext.tries, info->field_14)) {
         if (info->opcode == 0x571 || info->opcode == 0x56f) {
             if (!info->filters) {
                 info->filters = (sehSymFilterDefTab *)getmem(8, 0x40);

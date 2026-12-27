@@ -1,6 +1,7 @@
 // Insertion of a statement block into a flow graph: the block is split before a tuple, and what left it leaves the
 // new half instead.
 #include "tuple.h"
+#include "context.h"
 
 struct tagARC {
     tagARC *nextOut;
@@ -37,8 +38,6 @@ struct tagFUNC {
     int field_4;
     tagFLOWGRAPH *graph;
 };
-
-extern __declspec(thread) int tls_1073c;
 
 char *__fastcall getmem(unsigned int, unsigned int);
 tagBLOCK *__fastcall FgSplitBlock(tagFUNC *func, tagBLOCK *block, Tuple *t);
@@ -84,14 +83,14 @@ static __forceinline void ChangeSource(tagARC *arc, tagBLOCK *block, tagFUNC *fu
     tagBLOCK *dest = arc->destination;
     __int64 count;              // both are set, and used, only with a profile
     int profile;
-    if (tls_1073c == 2) {
+    if (tlsContext.profileMode == 2) {
         count = arc->count;
         profile = arc->field_20;
     }
     DeleteArc(func->graph, arc);
     tagARC *added = AddArc(func, block, dest);
     added->field_10 = extra;
-    if (tls_1073c == 2) {
+    if (tlsContext.profileMode == 2) {
         added->count = count;
         added->field_20 = (unsigned char)profile;
     }

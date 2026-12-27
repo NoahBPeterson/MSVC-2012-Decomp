@@ -1,6 +1,7 @@
 // LTCG object-file IL import (iltcg.obj): map the object a /GL module came from and walk its sections;
 // the ".cil$" ones hold the IL. 2005: MSVC-2005-Decomp/c2/iltcg.c IltcgInit.
 // build: ltcg /EHs-c-
+#include "context.h"
 
 struct tagMOD;
 struct tagOBJMAPLIST;
@@ -92,11 +93,6 @@ struct tagMOD {
     char field_250[0x10];
     ModuleEntry entries[8];                         // 0x260
 };
-struct ThreadState {
-    char field_0[0x850];
-    tagMOD *module;                                 // 0x850
-};
-__declspec(thread) ThreadState tls_0;
 
 void *LtcgMapFile(unsigned short *, unsigned long, unsigned long, unsigned *, int);
 tagOBJMAPLIST *LtcgNewObj(tagMOD *);
@@ -152,7 +148,7 @@ void IltcgInit(unsigned short *name, unsigned long start, unsigned long size)
 
     unsigned headerSize = UtcCOMGetCilObjHeaderSize((char *)map + (whole ? start : skipped));
     size -= headerSize;
-    tagOBJMAPLIST *object = LtcgNewObj(tls_0.module);
+    tagOBJMAPLIST *object = LtcgNewObj(tlsContext.module);
     objf::ObjectCode::FCreateFromBytesW(code, 0xc13, map, mappedSize, name, 0, headerSize + (whole ? start : skipped),
                                         size);
     int count = code->GetSectionCount();
@@ -170,7 +166,7 @@ void IltcgInit(unsigned short *name, unsigned long start, unsigned long size)
     }
     sections->slot0();
     if (whole) {
-        tagMOD *module = tls_0.module;
+        tagMOD *module = tlsContext.module;
         module->offsets[0] = module->entries[0].value - module->base;
         module->offsets[1] = module->entries[1].value - module->base;
         module->offsets[2] = module->entries[2].value - module->base;

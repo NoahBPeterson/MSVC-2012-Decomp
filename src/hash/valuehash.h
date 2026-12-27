@@ -1,4 +1,5 @@
 // The value hash table of hash.obj.
+#include "context.h"
 #pragma once
 
 struct tagSYM;
@@ -165,46 +166,11 @@ struct IndirMap {
 };
 
 // The compiler's per-thread state, as far as it is read here.
-struct HashState {
-    char field_0[0x448];
-    VectorPools pools;                             // 0x448
-    char field_67c[0x7a4 - 0x67c];
-    Tuple *freeSymTuples;                          // 0x7a4
-    char field_7a8[0xdca8 - 0x7a8];
-    int line;                                      // 0xdca8: in the file
-    char field_dcac[8];
-    int tupleLine;                                 // 0xdcb4: in the function
-    char field_dcb8[0xe0e8 - 0xdcb8];
-    tagHASHENTRY *buckets[101];                    // 0xe0e8
-    int entries;                                   // 0xe27c
-    int addresses;                                 // 0xe280: how many are on the next list
-    tagSYM *firstAddress;                          // 0xe284: the hash symbols of addresses
-    char field_e288[8];
-    tagBV **killVectors;                           // 0xe290: the kill vector of each symbol, by number
-    char field_e294[8];
-    tagBV *indirKills;                             // 0xe29c: everything a store through a pointer kills
-    tagBV *assignments;                            // 0xe2a0: the symbols of all assignments
-    tagBV *hashCopies;                             // 0xe2a4: those that copy a hash symbol
-    tagBV *hashSymbols;                            // 0xe2a8
-    Tuple *sources[0x200];                         // 0xe2ac: the source operands of the key being made
-    char field_eaac[4];
-    int field_eab0;                                // 0xeab0: when set, indirKills is not kept up to date
-    tagBV *usedTwice;                              // 0xeab4
-    tagBV *converted;                              // 0xeab8: symbols that were a temporary with one use
-    IndirMap *indirMap;                            // 0xeabc
-    char field_eac0[0xebf4 - 0xeac0];
-    tagBV *indirSymbols[2];                        // 0xebf4: the symbols that make up indirKills
-    char field_ebfc[0x123ec - 0xebfc];
-    int strictTypes;                               // 0x123ec: integers and pointers of one size keep apart
-};
 // The thread's block, which the state starts 8 bytes into.
-__declspec(thread) struct {
-    char field_0[8];
-    HashState state;
-} tls_0;
-static __forceinline HashState *State()
+
+static __forceinline CContext *State()
 {
-    HashState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }

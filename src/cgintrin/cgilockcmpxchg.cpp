@@ -1,5 +1,6 @@
 // Lowers an interlocked compare-exchange intrinsic to a locked cmpxchg on memory, with the comparand in EAX.
 #include "accessors.h"
+#include "context.h"
 CHECKED_READ(kind)
 enum tagMEMPOOL { POOL_0 };
 struct tagSYM;
@@ -64,9 +65,6 @@ struct tagMOD {
     char field_0[0x398];
     unsigned char field_398;
 };
-extern __declspec(thread) tagMOD *tls_850;
-extern __declspec(thread) int tls_dcf4;
-extern __declspec(thread) tagSYM *tls_113f4;
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> NoPrefetch;
@@ -87,9 +85,9 @@ Tuple *CgiLockCmpXchg(unsigned long op, Tuple *t, Tuple **srcs, int prefetch)
     Tuple::MakeUnary(0x13b, dest->type, address, dest, Tuple::InsertBefore, t);
     Tuple *mem = Tuple::MakeIndir(0x4fe, type, 0, 0, address, 0, CgiGetSrcPasIndex(t), 0xff);
     Mem(mem).isVolatile = 1;
-    if (!(tls_850->field_398 & 0x20) && prefetch && !NoPrefetch.value && tls_dcf4 && !FWvmSafe.value)
+    if (!(tlsContext.module->field_398 & 0x20) && prefetch && !NoPrefetch.value && tlsContext.optimizing && !FWvmSafe.value)
         CgiAddPrefetchWForLockCmpXchg(t, srcs);
-    tagSYM *reg = RegGetSubReg(&tls_113f4[1], (type.bits & 0xfff) * 8, 0);
+    tagSYM *reg = RegGetSubReg(&tlsContext.registers[1], (type.bits & 0xfff) * 8, 0);
     Tuple *accumulator = LoMakeTmpVarReg(type);
     accumulator->reg = reg;
     Tuple::MakeUnary(0x13b, type, accumulator, comparand, Tuple::InsertBefore, t);

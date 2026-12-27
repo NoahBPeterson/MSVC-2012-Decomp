@@ -1,6 +1,7 @@
 // Remembers the indirections through pointers that hold the same common expression, so that accesses to the same
 // storage get the same alias set (interf.obj).
 #include "accessors.h"
+#include "context.h"
 
 struct tagSYM {
     unsigned char field_0[8];
@@ -37,10 +38,6 @@ struct CseRef {
 char *getmem(unsigned pool, unsigned size);
 int ItfCSEConstDiff(unsigned a, unsigned b, long *diff);
 
-extern __declspec(thread) unsigned tls_ec60;    // the first alias set that is not a fixed one
-extern __declspec(thread) CseRef **tls_ecc8;
-extern __declspec(thread) unsigned tls_eccc;    // how many entries it has, at most 0x400
-
 static __forceinline int IsSymOrReg(Tuple *t)
 {
     int mask = (1 << t->kind) & 6;
@@ -70,7 +67,7 @@ void ItfCSERememberEqIndir(Tuple *first, Tuple *last)
                     continue;
                 unsigned cse = base->sym->cse;
                 unsigned pas = op->pas;
-                if (pas == 1 || pas >= tls_ec60 || !cse)
+                if (pas == 1 || pas >= tlsContext.lower || !cse)
                     continue;
                 CseRef *ref = (CseRef *)getmem(8, sizeof(CseRef));
                 ref->delta = 0;
@@ -78,29 +75,29 @@ void ItfCSERememberEqIndir(Tuple *first, Tuple *last)
                 ref->tuple = op;
                 long delta;
                 unsigned i = 0;
-                if (i < tls_eccc) {
+                if (i < tlsContext.refCount) {
                     // The original reads the table before the first pass and again at the end of each.
-                    CseRef **refs = tls_ecc8;
+                    CseRef **refs = tlsContext.tls_ecc8;
                     do {
                         Tuple *other = refs[i]->tuple;
                         if (ItfCSEConstDiff(cse, other->src->sym->cse, &delta) && op->type == other->type && pas == other->pas)
                             break;
-                        refs = tls_ecc8;
+                        refs = tlsContext.tls_ecc8;
                         i++;
-                    } while (i < tls_eccc);
+                    } while (i < tlsContext.refCount);
                 }
-                if (i == tls_eccc) {
-                    if (tls_eccc == 0x400)
+                if (i == tlsContext.refCount) {
+                    if (tlsContext.refCount == 0x400)
                         return;
-                    tls_ecc8[tls_eccc] = ref;
-                    tls_eccc++;
+                    tlsContext.tls_ecc8[tlsContext.refCount] = ref;
+                    tlsContext.refCount++;
                 } else if (delta == 0) {
-                    ref->next = tls_ecc8[i];
-                    tls_ecc8[i] = ref;
+                    ref->next = tlsContext.tls_ecc8[i];
+                    tlsContext.tls_ecc8[i] = ref;
                 } else {
                     ref->delta = delta;
-                    ref->next = tls_ecc8[i]->offsets;
-                    tls_ecc8[i]->offsets = ref;
+                    ref->next = tlsContext.tls_ecc8[i]->offsets;
+                    tlsContext.tls_ecc8[i]->offsets = ref;
                 }
             }
         }

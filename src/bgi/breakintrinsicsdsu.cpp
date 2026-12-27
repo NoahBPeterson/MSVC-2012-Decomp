@@ -1,4 +1,5 @@
 // Breaks the single-definition links of an intrinsic's sources, moving va_list setup before it, and gives the new insertion point.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -79,8 +80,6 @@ static __forceinline int In(unsigned kind, int kinds)
 CHECKED_READ(def)
 enum tagMEMPOOL { POOL_0 };
 struct tagFUNC { char field_0[0xe8]; unsigned flags; };
-struct BgiState { char field_0[0xdcc4]; tagFUNC *func; };
-extern __declspec(thread) BgiState tls_8;
 int IsVaAList(Tuple *, Tuple *);
 unsigned long MapOpcode(unsigned long);
 // @ 0x101c5550 exact
@@ -101,7 +100,7 @@ Tuple *BreakIntrinsicSDSU(Tuple *t)
                     def->opcode = MapOpcode(0x510);
                     Tuple::ChangeSDSUtoSDMU(def);
                     if (((unsigned short)s->type.bits & 0xfff) >= 0x10) {
-                        BgiState *state = &tls_8;
+                        CContext *state = &tlsContext;
                         __assume(state != 0);
                         state->func->flags |= 8;
                     }

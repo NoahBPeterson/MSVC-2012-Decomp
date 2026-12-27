@@ -1,4 +1,5 @@
 // Marks the parameters that a block uses and the ones it changes.
+#include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -115,13 +116,11 @@ struct tagBLOCKLIST {
     tagBLOCKLIST *next;
     int weight;
 };
-struct TLSTYPES { char field_0[0xdc98]; TupleType type; };
-extern __declspec(thread) unsigned tls_8[];
 static __forceinline const TupleType &PointerType()
 {
-    TLSTYPES *types = (TLSTYPES *)tls_8;
+    CContext *types = &tlsContext;
     __assume(types != 0);
-    return types->type;
+    return ((TupleType &)types->pointerType);
 }
 int PogoInlineGetSymParamNumber(Tuple *, tagSYM *, tagSYM *);
 int PogoInlineGetParamNumber(Tuple *, Tuple *, tagSYM *);

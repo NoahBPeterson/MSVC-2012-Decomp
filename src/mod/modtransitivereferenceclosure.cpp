@@ -1,4 +1,5 @@
 // Marks everything reachable from the initializers and the module's symbols as referenced, then frees the initializer reference lists.
+#include "context.h"
 #pragma pack(push, 1)
 struct tagMOD;
 struct tagGLOBALREF;
@@ -69,7 +70,6 @@ struct tagMOD {
     unsigned flags398;              // 0x398
     char field_39c[0x3b0 - 0x39c];
 };
-extern __declspec(thread) tagMOD *tls_850;
 struct tagSYMKEYLIST {
     tagSYMKEYLIST *next;
     unsigned long key;
@@ -98,13 +98,13 @@ void ModTransitiveReferenceClosure()
     for (tagSYMLISTOFKEYS *l = InitRefList.value; l; l = l->next)
         if (l->sym->bits.initState != 1)
             ModMarkSymKeyListAsReferenced(l->keys);
-    ModForeachSsr(tls_850);
+    ModForeachSsr(tlsContext.module);
     tagSYMBOL *sym;
     while ((sym = ModForeachSsr(0)) != 0)
         ModDoTransitiveReferenceClosure(sym, 0);
     for (int i = 0; i < 512; i++)
         for (sym = L2ReplacedSymtab.buckets[i]; sym; sym = sym->nextL2)
-            if (sym->module == tls_850 && sym->kind == 4) {
+            if (sym->module == tlsContext.module && sym->kind == 4) {
                 if ((sym->typeInfo & 0x8000) && (sym->flags5c & 0x20))
                     ModMarkExtEntryReferenced(sym, 0);
                 else if ((sym->typeInfo & 0x10000) && (sym->flags36 & 1))

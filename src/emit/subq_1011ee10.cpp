@@ -2,6 +2,7 @@
 // Writes one list of initializer records (`initil`) into the segment of the symbol they belong to, through the record
 // writer of the object format in use (emit.obj).
 #include <intrin.h>
+#include "context.h"
 
 class ValidateNoWorkerWrite {
 };
@@ -67,20 +68,6 @@ struct initil {
     unsigned field_18_1 : 31;
 };
 
-// The thread's state starts at offset 8 of its block. The link of this file alone shows offsets in the block, so the
-// block is laid out here.
-struct ThreadState {
-    char field_8[0x850 - 8];
-    tagMOD *compiland;          // 850
-    char field_854[0xdd24 - 0x854];
-    tagSYMBOL *function;        // dd24
-};
-struct ThreadBlock {
-    int field_0[2];
-    ThreadState state;
-};
-__declspec(thread) ThreadBlock tls_0;
-
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmAmbientManaged;
 extern AccessControlled<int, ValidateNoWorkerWrite> InitialAppDomain;
 extern AccessControlled<long (__fastcall *)(initil *, tagSYMBOL *, tagSYMBOL *, int), ValidateNoWorkerWrite> pob_initrec;
@@ -96,9 +83,9 @@ void __declspec(noreturn) assert(const unsigned short *, int);
 
 static __forceinline tagMOD *CurrentCompiland()
 {
-    ThreadState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->compiland;
+    return state->module;
 }
 
 static __forceinline unsigned IsImport(const tagSYMBOL *symbol)
@@ -124,9 +111,9 @@ static __forceinline unsigned IsPerAppDomain(const tagSYMBOL *symbol)
 
 static __forceinline tagSYMBOL *CurrentFunction()
 {
-    ThreadState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->function;
+    return state->funcSymbol;
 }
 
 #pragma optimize("t", on)      // the original is compiled for speed (it was hot in the profile)
@@ -159,13 +146,13 @@ void obj_initializer(initil *first)
         int kind = t->kind;
         if ((kind < INIT_CODE && kind >= INIT_FIRST_DATA) ||
             (kind != INIT_SYMBOL && kind != INIT_CODE && kind != INIT_BSS)) {
-            tagMOD *compiland = tls_0.state.compiland;
+            tagMOD *compiland = tlsContext.module;
             if (symbol && symbol->module)
-                tls_0.state.compiland = symbol->module;
+                tlsContext.module = symbol->module;
             if (segment) {
                 do {
                     initil *p;
-                    if (!isBss && (p = t, (tls_0.state.compiland->flags & 2) || FWvmAmbientManaged)) {
+                    if (!isBss && (p = t, (tlsContext.module->flags & 2) || FWvmAmbientManaged)) {
                         // The addresses of managed functions that follow each other share one relocation.
                         int count = 0;
                         initil *last;
@@ -212,7 +199,7 @@ void obj_initializer(initil *first)
                     segment->position = start + pob_initrec(t, symbol, segment, isBss);
                 } while (0);
             }
-            tls_0.state.compiland = compiland;
+            tlsContext.module = compiland;
         } else if (kind == INIT_SYMBOL || kind != INIT_CODE) {     // the first test spares the original a compare
             if (segment)
                 segment->position = t->offset + symbol->position;

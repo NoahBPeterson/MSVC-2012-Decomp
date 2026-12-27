@@ -1,5 +1,6 @@
 // build: ltcg
 // Whole-program virtual call specialization.
+#include "context.h"
 class Tuple;
 struct tagPROBEINFO;
 struct tagSYMBOL {
@@ -116,12 +117,6 @@ struct tagFUNC {
     char field_0[0x18];
     void *field_18;
 };
-// The compiler's thread-local state, defined here so that this file's own link places the field as the original has it.
-struct ThreadBlock {
-    char field_0[0xf704];
-    void *field_f704;
-};
-__declspec(thread) ThreadBlock tls_0;
 
 // As the original's, it does not read its second argument, so the call does not pass one.
 __declspec(noinline) void Tuple::Remove(Tuple *tuple, int)
@@ -133,8 +128,8 @@ __declspec(noinline) void Tuple::Remove(Tuple *tuple, int)
 
 // Not a function of the original: other code of c2 takes the address of this block. Without it the link knows that no
 // pointer reaches field_f704, and moves reads of the tuple over the store.
-void UseThreadBlock(ThreadBlock *);
-void TakeAddress() { UseThreadBlock(&tls_0); }
+void UseThreadBlock(CContext *);
+void TakeAddress() { UseThreadBlock(&tlsContext); }
 void SduRemoveTree(Tuple *);
 
 static __forceinline Tuple *copyArg(Tuple *arg, TupleType type, Tuple *src, Tuple *where)
@@ -170,8 +165,8 @@ static __forceinline void saveResult(Tuple *call, Tuple *result, TupleType type,
 // @ 0x101c1160 exact
 void __fastcall LTCGInsertVCallCheck(tagFUNC *func, Tuple *call, tagSYMBOL *sym, int split, int unconditional)
 {
-    void *saved = tls_0.field_f704;
-    tls_0.field_f704 = func->field_18;
+    void *saved = ((void *&)tlsContext.funcSymtab);
+    ((void *&)tlsContext.funcSymtab) = func->field_18;
     Tuple *target = call->src;
     Tuple::UnlinkSrc(call, target);
     TupleType type = target->type;
@@ -275,5 +270,5 @@ void __fastcall LTCGInsertVCallCheck(tagFUNC *func, Tuple *call, tagSYMBOL *sym,
         } else if (original)
             Tuple::AppendDst(call, original);
     }
-    tls_0.field_f704 = saved;
+    ((void *&)tlsContext.funcSymtab) = saved;
 }

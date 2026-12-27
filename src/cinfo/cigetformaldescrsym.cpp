@@ -1,4 +1,5 @@
 // Gives the native entry symbol that stands for a managed function's formal, creating it on first use.
+#include "context.h"
 struct tagCILMETASCOPE {
     int field_0;
 };
@@ -63,8 +64,6 @@ struct tagSYMBOL {
     unsigned long token;            // 0x9e
 };
 #pragma pack(pop)
-struct TLSSTATE { char field_0[0x848]; tagMOD *module; };
-extern __declspec(thread) TLSSTATE tls_8;
 int is_entrypoint_helper(tagSYMBOL *, int);
 tagSYMBOL *CiCreateNativeEntrySymbol(tagSYMBOL *, int);
 void CiEmitManagedToNativeEntryAddrData(tagSYMBOL *, tagSYMBOL *);
@@ -74,7 +73,7 @@ tagSYMBOL *CiGetFormalDescrSym(tagSYMBOL *sym, int)
 {
     if (!(sym->mod->field_398 & 2))
         return sym;
-    TLSSTATE *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     if (state->module->field_398 & 1)
         return sym;

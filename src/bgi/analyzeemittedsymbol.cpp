@@ -1,4 +1,5 @@
 // Adds an emitted global to the list of unsafe symbols when the module checks buffer overruns.
+#include "context.h"
 struct tagMOD;
 struct tagSYMBOL;
 struct initil;
@@ -33,14 +34,13 @@ struct tagSYMBOL {
 struct _tag_NSYMLIST;
 struct tagMOD { char field_0[0x398]; unsigned flags; };
 struct TLSSTATE { tagMOD *module; };
-extern __declspec(thread) TLSSTATE tls_850;
 int GlobalIsUnsafeCandidate(tagSYMBOL *);
 int ShouldColorGlobal(tagSYMBOL *);
 void InsertSymbol(_tag_NSYMLIST *, tagSYMBOL *);
 void AnalyzeInit(tagSYMBOL *);
 #include "accessors.h"
 CHECKED_READ(module)
-static __forceinline unsigned Level() { return Read_module(&tls_850)->flags & 0x78000000; }
+static __forceinline unsigned Level() { return Read_module(&((TLSSTATE &)tlsContext.module))->flags & 0x78000000; }
 // @ 0x101c3b90 forced frame align pad
 void AnalyzeEmittedSymbol(tagSYMBOL *sym, _tag_NSYMLIST *list)
 {

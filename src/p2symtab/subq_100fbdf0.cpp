@@ -2,6 +2,8 @@
 // and retire their records. The 2005 compiler has the same function (p2symtab.c); the 2012
 // code is rewritten, so the structure here follows the disassembly. Module is TLS+0x850.
 #include "pool.h"
+#include "context.h"
+#include <stddef.h>
 
 struct tagSYMBOL;
 
@@ -36,8 +38,7 @@ struct SegmentData {
 };
 #pragma pack(pop)
 
-extern __declspec(thread) struct tagMOD *tls_850;   // Module
-#define Module tls_850
+#define Module tlsContext.module
 
 struct tagMOD {
     char field_0[0x10];
@@ -63,18 +64,15 @@ void __fastcall CoffWriteSegmentInit(tagSYMBOL *segment, long length, char *buff
 static __forceinline tagMOD *Mod() { tagMOD *m = Module; __assume(m != 0); return m; }
 static __forceinline initil *Segs(tagMOD *m) { __assume(m != 0); return m->field_28; }
 
-// The same thread-local pointer, addressed from the start of the thread's block: the original loads it once more for
-// the second argument, and the compiler merges two reads of one name.
-extern __declspec(thread) char tls_0[];
-static __forceinline tagMOD *ModNow() { return *(tagMOD **)(tls_0 + 0x850); }
+static __forceinline tagMOD *ModNow() { return *(tagMOD **)((char *)&tlsContext + offsetof(CContext, module)); }
 
-// @ 0x100fbdf0 forced 0,1,10,11,12/2,4,5,13,6,7,8,3,9; frame align pad; counts entry=1000 bi@9.0=0:0:0 bi@45.0=0:0:0 fill; speed off; cse L5#1 off; reg t412 ecx
+// @ 0x100fbdf0 forced 0,1,10,11,12/2,4,5,13,6,7,8,3,9; frame align pad; counts entry=1000 bi@9.0=0:0:0 bi@45.0=0:0:0 fill; speed off; cse L5#1 off; cse L5#2 off; reg t412 ecx
 void __fastcall ProcessSegmentInits()
 {
     initil *it;
     while (Segs(Mod()) != 0) {
         initil *next = Segs(Mod())->next;
-        tagSYMBOL *seg = symlook(Module->field_28->value, ModNow());
+        tagSYMBOL *seg = symlook((*(tagMOD *volatile *)&tlsContext.module)->field_28->value, ModNow());
         for (initil *c = Segs(Mod())->child; c != 0; c = c->child) {
             tagSYMBOL *sym = symlook(c->key, Mod());
             if (sym)

@@ -1,5 +1,6 @@
 // @ 0x101b35c0 forced 0,2,4,5,6,7,8,9,10,11,12,23,18,24,27,1,19/3,13,14,15,16,17,20,21,22,25,26; frame align pad; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3
 // CgiUpdateScalarTuple: gives a scalar intrinsic its 16-byte type and retypes the operands it reads.
+#include "context.h"
 enum TyBaseType {};
 enum TyFEAlign { TyAlignDefault = 0 };
 class Tuple;
@@ -29,8 +30,6 @@ struct tagMOD {
     char field_0[0x364];
     bool field_364;
 };
-struct ThreadState { char field_0[0x848]; tagMOD *module; };
-extern __declspec(thread) ThreadState tls_8;
 
 extern TupleType g_103fa5b4;
 extern TupleType g_103fa5b8;
@@ -39,7 +38,7 @@ Tuple *SzoRetypeLeaf(Tuple *, TupleType, int);
 
 static __forceinline bool ModuleFlag364()
 {
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     bool flag = state->module->field_364;
     __assume(state != 0);

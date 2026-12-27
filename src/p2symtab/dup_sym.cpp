@@ -1,5 +1,6 @@
 // build: ltcg
 #include <string.h>
+#include "context.h"
 enum tagMEMPOOL { DefaultPool = 0 };
 enum tagSSR_TYPE { Function = 4, Function14 = 14, Function16 = 16 };
 struct tagMOD;
@@ -24,8 +25,6 @@ struct tagSYMBOL {
     FunctionData *data;
 };
 #pragma pack(pop)
-struct ThreadState { char field_0[0x850]; tagMOD *module; };
-__declspec(thread) ThreadState tls_0;
 int ssr_sizeof(tagSSR_TYPE);
 tagSYMBOL *newsym(tagSSR_TYPE, tagMEMPOOL);
 
@@ -62,6 +61,6 @@ tagSYMBOL *dupsym(tagSYMBOL *sym, tagMEMPOOL pool)
         *copy->data = *sym->data;
     if (!copy->keepUsed)
         copy->used = 0;
-    copy->module = tls_0.module;
+    copy->module = tlsContext.module;
     return copy;
 }

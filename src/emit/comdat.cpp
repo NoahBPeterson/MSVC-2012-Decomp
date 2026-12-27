@@ -1,4 +1,5 @@
 #include <string.h>
+#include "context.h"
 struct tagMOD;
 #pragma pack(push, 1)
 struct tagSYMBOL {
@@ -18,8 +19,6 @@ struct tagSYMBOL {
     unsigned char association;
 };
 #pragma pack(pop)
-extern __declspec(thread) tagMOD *tls_850;
-extern __declspec(thread) tagSYMBOL *volatile tls_3e0;
 enum tagSSR_TYPE { SSR_SEGMENT = 9 };
 int ssr_sizeof(tagSSR_TYPE);
 char *getmem(unsigned, unsigned);
@@ -32,15 +31,15 @@ tagSYMBOL *newcomdat(char *name, char *className, unsigned long key, int type,
 {
     int size = ssr_sizeof(SSR_SEGMENT);
     tagSYMBOL *seg;
-    if (tls_3e0) {
-        seg = tls_3e0;
-        tls_3e0 = seg->next;
+    if (((tagSYMBOL * volatile&)tlsContext.freeSymbols[9])) {
+        seg = ((tagSYMBOL * volatile&)tlsContext.freeSymbols[9]);
+        ((tagSYMBOL * volatile&)tlsContext.freeSymbols[9]) = seg->next;
         memset(seg, 0, size);
     } else {
         seg = (tagSYMBOL *)getmem(4, size);
     }
     seg->kind = SSR_SEGMENT;
-    seg->module = tls_850;
+    seg->module = tlsContext.module;
     seg->flags |= 0x20;
     SSSetKey(seg, key);
     seg->name = name;

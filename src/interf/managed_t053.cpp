@@ -1,14 +1,13 @@
 // Managed-object field layout helpers.
 #include "internal.h"
+#include "context.h"
 
 struct tagMOD;
 struct tagCILMETASCOPE;
 int ItfManagedParseObjectField(Tuple *t, int *a, int *b, tagMOD **c);
 int IMetaIsSafeLayout(tagCILMETASCOPE *cls, unsigned long field);
 void ItfManagedAddObjectFieldOffset(int field, int offset);
-extern __declspec(thread) int tls_index;
 struct ManagedOffset;
-extern __declspec(thread) ManagedOffset *tls_ebec;
 
 struct ManagedOffset {
     ManagedOffset *next;
@@ -35,7 +34,7 @@ long ItfManagedGetObjectFieldOffset(Tuple *t)
     tagMOD *mod;
     if (!ItfManagedParseObjectField(t, &clsbase, &field, &mod))
         return -1;
-    ManagedOffset *list = tls_ebec;
+    ManagedOffset *list = tlsContext.tls_ebec;
     if (!list)
         return -1;
     for (ManagedOffset *p = list; p; p = p->next) {

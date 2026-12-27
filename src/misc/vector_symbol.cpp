@@ -1,5 +1,6 @@
 // build: ltcg /EHs-c-
 // Makes the symbol of an XMM or YMM constant (misc.obj), or finds the one that already holds the same bytes.
+#include "context.h"
 struct tagSYMTAB { void *field_0; };
 char *getmem(unsigned pool, unsigned size);
 
@@ -70,15 +71,13 @@ extern "C" void *__cdecl memcpy(void *, const void *, unsigned);
 extern "C" __declspec(dllimport) int __cdecl sprintf_s(char *, unsigned, const char *, ...);
 #pragma function(memcmp, memcpy)
 
-extern __declspec(thread) char tls_1858[0x1020];
-
 // The body of vector_names.cpp: the whole-program link sees that it does not keep the address of `length`.
 __declspec(noinline) char *MscConvertConstantValueToName(unsigned char *data, int size, int *length)
 {
     *length = size * 2;
     for (int i = 0; i < size; ++i)
-        sprintf_s(tls_1858 + 2 * i, sizeof(tls_1858) - 2 * i, "%.2x", data[size - 1 - i]);
-    return tls_1858;
+        sprintf_s(tlsContext.nameBuffer + 2 * i, sizeof(tlsContext.nameBuffer) - 2 * i, "%.2x", data[size - 1 - i]);
+    return tlsContext.nameBuffer;
 }
 tagSYMBOL *newnametabwithname(char *name, tagSYMTAB *table, unsigned kind, long size, unsigned short type,
                               tagMEMPOOL pool, int storage, unsigned long flags, unsigned char alignment, int insert, int);

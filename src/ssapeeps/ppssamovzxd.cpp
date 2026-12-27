@@ -1,4 +1,5 @@
 // Turns a move of a register to itself into a 32-bit move when the high half is known to be zero.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -58,8 +59,6 @@ static __forceinline bool IsReg(Tuple *leaf)
 unsigned long MapOpcode(unsigned long);
 int PpSsaHigh32BitsZero(Tuple *, int, int *);
 tagSYM *RegGetSubReg(tagSYM *, int, int);
-struct TLSBLOCK { char field_0[0x113f4]; tagSYM *registers; };
-extern __declspec(thread) TLSBLOCK tls_0;
 // @ 0x1019f570 forced 0,1,2,3,4,5,6,11,12,7,8,9,10; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3
 int PpSsaMovzxd(Tuple *t, Tuple **changed)
 {
@@ -74,7 +73,7 @@ int PpSsaMovzxd(Tuple *t, Tuple **changed)
     t->type = type;
     Tuple::ChangeLeafType(t->dst, type);
     dst = t->dst;
-    dst->reg = RegGetSubReg(&tls_0.registers[dst->reg->owner->number], 0x20, 0);
+    dst->reg = RegGetSubReg(&tlsContext.registers[dst->reg->owner->number], 0x20, 0);
     *changed = t;
     return 1;
 }

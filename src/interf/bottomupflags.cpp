@@ -2,6 +2,7 @@
 // flag getters (no-global-state refs/mods, no-unknown refs/kills, infinite loop), and a test
 // of a PAS index against the interface's stored limit.
 #include "internal.h"
+#include "context.h"
 
 class BottomUpInformation {
     unsigned char field_0[0x39];
@@ -140,11 +141,8 @@ bool BottomUpInformation::get_ipNoUnknownKills()
     return 0;
 }
 
-// The interface's PAS index limit, in the thread's block; only its offset is known.
-extern __declspec(thread) unsigned tls_ec4c;
-
 // @ 0x10139cd0 exact
 int __fastcall ItfIsTooBigPasIndex(unsigned index)
 {
-    return tls_ec4c >= index;
+    return tlsContext.lastAddressPas >= index;
 }

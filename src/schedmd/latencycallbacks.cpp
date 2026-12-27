@@ -2,16 +2,12 @@
 // bit 0x10000 of the first dword. SchmdDagLatency adds one to this result.
 #include "tuple.h"
 #include "sym.h"
+#include "context.h"
 
-struct LatencyGlobal {
+struct tagMOD {
     char pad[0x398];
     unsigned char flags_398;
 };
-struct LatencyTls8 {
-    char pad[0x848];
-    LatencyGlobal *global;
-};
-extern __declspec(thread) LatencyTls8 tls_8;
 
 enum { KIND_INDIR = 4, KIND_INT_CONST = 7 };
 
@@ -33,10 +29,10 @@ static __forceinline bool specialCount(Tuple *op)
 // @ 0x100e4a70 forced 0,98,99,100,101,102,115,116,117,118,143,165,166,121,123,124,125,130,131,119,120,162,163,164,103,104,105,106,107,147,148,132,133,134,135,136,137,161,138,155,156,157,158,160,126,149,114,108,109,159,152,122/1,2,3,4,5,6,7,8,9,10,11,12,13,14,16,18,19,20,21,23,25,26,27,28,29,30,31,32,33,34,24,36,37,38,39,40,42,43,44,45,46,51,41,17,47,48,49,50,79,15,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,35,72,73,81,22,74,75,76,77,78,80,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,110,111,113,112,127,128,129,139,141,142,144,140,145,146~,150,151,153,154; reg t926 edx
 int SchmdLatencyCallbacks(Tuple *atom)
 {
-    LatencyTls8 *state = &tls_8;
+    CContext *state = &tlsContext;
     // Keep the thread-block base separate from its global pointer, as in fuid.cpp.
     __assume(state != 0);
-    if (state->global->flags_398 & 0x40) {
+    if (state->module->flags_398 & 0x40) {
         // OpSchedInfoAtom
         switch ((unsigned)atom->opcode) {
         case 0x12:

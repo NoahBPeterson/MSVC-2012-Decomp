@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Anti- and output-dependences for the destination operands of an instruction.
+#include "context.h"
 
 struct tagDAGNODE;
 struct tagBV;
@@ -46,17 +47,6 @@ struct tagDAGMEMLIST {
     tagDAGNODE *node;
     tagDAGMEMLIST *next;
 };
-struct DagState {
-    char fill_0[0xda58];
-    tagDAGSYMLIST *references;
-    char fill_da5c[0xda68 - 0xda5c];
-    tagDAGMEMLIST *memoryRefs;
-    char fill_da6c[0xebdc - 0xda6c];
-    int overlay;
-    char fill_ebe0[0x113f4 - 0xebe0];
-    tagSYM *regs;
-};
-__declspec(thread) DagState tls_0;
 int __fastcall ItfSymsPartialInterf(tagSYM *, tagSYM *);
 tagDAGEDGE *__fastcall DagMakeOrUpdateDep(tagDAGNODE *, tagDAGNODE *, unsigned);
 
@@ -75,7 +65,7 @@ enum Dependency { RegAnti = 2, RegOutput = 4, MemAnti = 0x40, MemOutput = 0x80 }
 // chk.cpp, refs.cpp and regsetrefs.cpp, the unused parameters stay in the signatures.
 __declspec(noinline) void __fastcall DagChkSymRefs(tagSYM *sym, tagDAGNODE *node, unsigned mode, Tuple *tuple)
 {
-    for (tagDAGSYMLIST *e = tls_0.references; e; e = e->next) {
+    for (tagDAGSYMLIST *e = tlsContext.references; e; e = e->next) {
         if (ItfSymsPartialInterf(e->sym, sym))
             DagMakeOrUpdateDep(e->node, node, mode);
     }
@@ -83,7 +73,7 @@ __declspec(noinline) void __fastcall DagChkSymRefs(tagSYM *sym, tagDAGNODE *node
 
 __declspec(noinline) void __fastcall DagChkMemrefRefs(Tuple *tuple, tagDAGNODE *node, unsigned mode, Tuple *extra)
 {
-    for (tagDAGMEMLIST *e = tls_0.memoryRefs; e; e = e->next) {
+    for (tagDAGMEMLIST *e = (*(tagDAGMEMLIST * *)tlsContext.memoryReads); e; e = e->next) {
         if (((tuple->operandFlags & 0x2000) && (e->tuple->kind != 6 || e->tuple->field_28 != 3)) ||
             ItfInterfVolatileFilter(e->tuple, e->node->atom, tuple, extra, ItfPartialInterf))
             DagMakeOrUpdateDep(e->node, node, MemAnti);
@@ -93,7 +83,7 @@ __declspec(noinline) void __fastcall DagChkMemrefRefs(Tuple *tuple, tagDAGNODE *
 __declspec(noinline) void __fastcall DagChkRegsetRefs(tagBV *bv, tagDAGNODE *node, unsigned mode, Tuple *tuple)
 {
     for (unsigned index = SbvNext(bv); index != -1; index = SbvNext(0))
-        DagChkSymRefs(&tls_0.regs[index], node, RegAnti, tuple);
+        DagChkSymRefs(&tlsContext.registers[index], node, RegAnti, tuple);
 }
 
 // @ 0x100e4e10 forced 0,24,1,8,9,10,11,12,13,23,25/2,3,4,5,6,22,7,14,15,16,17,18,20,21,19; reg node ebx; order 13 3 < 2
@@ -113,7 +103,7 @@ void __fastcall DagMakeAntiOutputDeps(tagDAGNODE *node, Tuple *tuple, Tuple *ext
             tagSYM *sym = d->sym;
             if ((sym->symKind == 4 || sym->symKind == 5 || sym->symKind == 3) &&
                 !(sym->symFlags & 2)) {
-                if (!tls_0.overlay) {
+                if (!tlsContext.stacked) {
                     DagChkSymDefs(sym, node, MemOutput, tuple);
                     DagChkSymRefs(d->sym, node, MemAnti, tuple);
                     break;

@@ -24,7 +24,7 @@ pogo/lookup.cpp  ?PogoGetCallInfoCount@@YIHPAUtagPROBEINFO@@W4POGOCALLPROBETYPES
 pogo/probe_place.cpp  ?PogoInsertCallProbe@@YIHPAVTuple@@0W4POGOCALLPROBETYPES@@@Z  102045f0  frame align pad
 pogo/module.cpp  ?PogoLabelNeedsExceptProbe@@YIHPAVTuple@@@Z  10204c10  reg u ecx; reg v edx; reg w eax
 pogo/probe_place.cpp  ?PogoLoopRecogDone@@YIXPAUtagFUNC@@@Z  10204d30  conv ?PogoFgCheckZeroTripTestsAndCalls@@YIHPAUtagFUNC@@H@Z dead=1; shrinkwrap off; order 0 10 < 3 < 11 < 4
-pogo/lower_probe_tuples.cpp  ?PogoLowerProbeTuples@@YIXPAUtagFUNC@@@Z  10204dd0  conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?PogoMdLowerPathProbe@@YIXPAUtagFUNC@@PAVTuple@@@Z dead=0; conv ?PogoMdLowerValueProbe@@YIPAVTuple@@PAV1@0W4POGO_VECTOR_ENUM@@@Z dead=2; frame align pad; csplit _next$1; slot _values$1$3193 -8; slot _entry$1$3191 -24; slot _next$1$3176 -24; slot _entryCounter$1$3166 -28; slot _flavor$1$3171 -36; slot _written$1$3172 -44; slot _value$1$3194 -12; reg s1507 edx; reg t1299 edx; reg _value$1 edx
+pogo/lower_probe_tuples.cpp  ?PogoLowerProbeTuples@@YIXPAUtagFUNC@@@Z  10204dd0  conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?PogoMdLowerPathProbe@@YIXPAUtagFUNC@@PAVTuple@@@Z dead=0; conv ?PogoMdLowerValueProbe@@YIPAVTuple@@PAV1@0W4POGO_VECTOR_ENUM@@@Z dead=2; frame align pad; csplit _next$1; slot _values$1$4286 -8; slot _entry$1$4284 -24; slot _next$1$4269 -24; slot _entryCounter$1$4259 -28; slot _flavor$1$4264 -36; slot _written$1$4265 -44; slot _value$1$4287 -12; reg s1507 edx; reg t1299 edx; reg _value$1 edx
 pogo/function_probes.cpp  ?PogoLowerProbes@@YIXPAUtagFUNC@@@Z  102053a0  conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1; conv ?PogoMdFunctionInit@@YIXPAUtagFUNC@@@Z dead=0
 pogo/function_probes.cpp  ?PogoMarkHotColdLabels@@YIXPAUtagFUNC@@@Z  102054f0  conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1; frame align pad
 pogo/module.cpp  ?PogoModuleDone@@YIXH@Z  10205600  shrinkwrap off
@@ -35,7 +35,7 @@ pogo/place_non_branch.cpp  ?PogoPlaceNonBranchProbes@@YIXPAUtagFUNC@@@Z  1020587
 pogo/function_probes.cpp  ?PogoPlacePathProbes@@YIXPAUtagFUNC@@@Z  10205ab0  frame align pad
 pogo/probe_place.cpp  ?PogoPlaceScaleProbes@@YIXPAVTuple@@0@Z  10205bd0  frame align pad
 pogo/probe_place.cpp  ?PogoPreLower@@YIXPAUtagFUNC@@@Z  10205c70  frame align pad
-pogo/probe_branches.cpp  ?PogoProbeArc@@YIXPAUtagFUNC@@PAUtagBLOCK@@PAVTuple@@W4POGOARCTYPES@@@Z  10205dd0  reg t451 edx; reg t441 ecx; reg _id$1 ecx; reg _info$1 eax; conv ?PogoPlaceMultiProbeAssignments@@YIXPAUtagLOOP@@PAVTuple@@11@Z dead=0
+pogo/probe_branches.cpp  ?PogoProbeArc@@YIXPAUtagFUNC@@PAUtagBLOCK@@PAVTuple@@W4POGOARCTYPES@@@Z  10205dd0  reg t483 edx; reg t473 ecx; reg _id$1 ecx; reg _info$1 eax; conv ?PogoPlaceMultiProbeAssignments@@YIXPAUtagLOOP@@PAVTuple@@11@Z dead=0
 pogo/function_probes.cpp  ?PogoProbeBranches@@YIXPAUtagFUNC@@@Z  10205f90  conv ?FgBuildFlowGraph@@YIXPAUtagFUNC@@H@Z dead=1; frame align pad
 pogo/function_probes.cpp  ?PogoProbeEntry@@YIXPAUtagFUNC@@@Z  10206190  conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; frame align pad; reg t284 ebx
 pogo/probe_place.cpp  ?PogoProbeExcept@@YIXPAUtagFUNC@@PAUtagBLOCK@@PAVTuple@@@Z  10206280  conv ?PogoProbeExceptEntry@@YIXPAUtagFUNC@@PAVTuple@@@Z dead=0; frame align pad

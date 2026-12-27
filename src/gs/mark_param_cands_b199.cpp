@@ -1,6 +1,7 @@
 // build: ltcg /O2
 // Which symbols of an instruction /GS has to treat as vulnerable parameters (gs.obj).
 #include "tuple.h"
+#include "context.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -66,8 +67,8 @@ struct tagSYM {
     int field_40;
     tagBV *shadowParams;                        // 0x44
 };
-struct ParamList {
-    ParamList *next;
+struct GsNode {
+    GsNode *next;
     tagSYM *sym;
 };
 #pragma pack(push, 4)
@@ -78,23 +79,11 @@ struct tagINTR_INFO {
 #pragma pack(pop)
 extern const tagINTR_INFO Intrin_attrs[];
 
-// The thread's state, from its offset 8 on.
-struct ThreadState {
-    char field_0[0xf5dc];
-    ParamList *params;                          // 0xf5dc
-    tagBV *vulnerable;                          // 0xf5e0
-};
-struct ThreadBlock {
-    char field_0[8];
-    ThreadState state;
-};
-__declspec(thread) ThreadBlock tls_0;
-
 // Reached through the address of the thread's state, which the assumption keeps in a register of its own
 // (docs/codegen.md, "Thread-local state").
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -194,7 +183,7 @@ static __forceinline void MarkPtrSym(Tuple *t)
         return;
     tagSYM *sym = SymRef(t);
     if (sym && sym->equiv)
-        SetBit(State()->vulnerable, sym->equiv->number);
+        SetBit(State()->shadowParams, sym->equiv->number);
 }
 
 static __forceinline unsigned char KindOf(Tuple *t)
@@ -261,7 +250,7 @@ void GSMarkParamCands(tagFUNC *, Tuple *, Tuple *instr)
             if (!used || !used->equiv)
                 continue;
             tagSYM *from = used->equiv;
-            for (ParamList *p = State()->params; p; p = p->next) {
+            for (GsNode *p = State()->tls_f5e4; p; p = p->next) {
                 tagBV *set = p->sym->shadowParams;
                 if (TestBit(set, from->number)) {
                     _ReadWriteBarrier();

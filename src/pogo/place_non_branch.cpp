@@ -2,6 +2,7 @@
 // Places the probes that do not belong to branches: at calls, at exception handlers and at the function's entry.
 // PogoIsLocalUnwind and GrFindEdge are here too, because the code relies on the registers they leave alone.
 #include "probe_info.h"
+#include "context.h"
 
 CHECKED_READ(line)
 
@@ -38,17 +39,10 @@ __declspec(noinline) tagGRAPHEDGE *__fastcall GrFindEdge(tagGRAPHNODE *source, t
     return 0;
 }
 
-// The compiler's thread-local state up to what is used here. A definition: the link with the callees above places it.
-struct ThreadBlock {
-    char field_0[0xdcb0];
-    unsigned fileLine;                                  // 0xdcb0  line of the tuple at work, from the file's start
-    int field_dcb4[2];
-    unsigned line;                                      // 0xdcbc  the same line, from the function's
-};
-__declspec(thread) ThreadBlock tls_0;
-static __forceinline ThreadBlock *Block()
+// The thread's state, reached through an address of its own.
+static __forceinline CContext *Block()
 {
-    ThreadBlock *block = &tls_0;
+    CContext *block = &tlsContext;
     __assume(block != 0);
     return block;
 }
@@ -56,9 +50,9 @@ static __forceinline ThreadBlock *Block()
 // The probe made next gets the line of t.
 static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 {
-    Block()->line = Read_line(t);
+    ((unsigned &)Block()->line) = Read_line(t);
     if (Read_line(t))
-        Block()->fileLine = Read_line(t) + func->firstLine;
+        ((unsigned &)Block()->sourceLine) = Read_line(t) + func->firstLine;
 }
 
 // @ 0x10205870 forced conv ?PogoProbeExcept@@YIXPAUtagFUNC@@PAUtagBLOCK@@PAVTuple@@@Z dead=0,1; conv ?PogoProbeCall@@YIXPAUtagBLOCK@@PAVTuple@@@Z dead=0; conv ?PogoProbeExceptEntry@@YIXPAUtagFUNC@@PAVTuple@@@Z dead=0; conv ?FgInsertSafeAirlockBlock2@@YIPAUtagBLOCK@@PAUtagFUNC@@PAUtagARC@@PAU1@2PAPAU1@@Z dead=4; shrinkwrap off; frame align pad; reg t602 eax

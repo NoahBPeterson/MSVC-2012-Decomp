@@ -1,4 +1,5 @@
 // Avoiding lousy loads in loops, for the global-register pass.
+#include "context.h"
 
 enum tagMEMPOOL { tagMEMPOOL_9 = 9 };
 struct tagBV {
@@ -14,8 +15,6 @@ void __fastcall SbvFreeList(tagBV *bv);
 void __fastcall SbvOr(tagBV *dst, tagBV *src);
 void __fastcall SbvMinus(tagBV *dst, tagBV *src);
 void __fastcall SbvAnd(tagBV *dst, tagBV *src);
-
-extern __declspec(thread) tagBV *tls_df28;
 
 struct LoopBlock {
     char pad_0[4];
@@ -61,7 +60,7 @@ void __fastcall GrgAvoidLousyLoadsInLoops(tagFUNC *func, tagLOOP *loop)
             SbvOr(loads, b->field_34);
         }
         SbvMinus(loads, seen);
-        SbvAnd(loads, tls_df28);
+        SbvAnd(loads, tlsContext.tls_df28);
         if (loads->head)
             SbvOr(loop->last->field_34, loads);
     }

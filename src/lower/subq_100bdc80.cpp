@@ -1,8 +1,9 @@
 // LoLowerCall (lower.obj): moves a call's result out of the return register, then lowers its arguments.
 #include "accessors.h"
+#include "context.h"
 struct tagSYMBOL;
 struct tagBLOCK;
-struct ThreadState;
+CContext;
 enum tagMEMPOOL { MP_HEAP = 0 };
 extern "C" void *__cdecl memset(void *, int, unsigned);
 inline void *__cdecl operator new(unsigned, void *p) { return p; }
@@ -49,7 +50,7 @@ public:
     __forceinline Tuple(int k) { kind = (unsigned char)k; }
 
     static Tuple *MakeReg(unsigned long, const TupleType &, tagSYM *, tagSYM *);
-    static Tuple *MakePhysReg(ThreadState *, unsigned long, unsigned long, TupleType);
+    static Tuple *MakePhysReg(CContext *, unsigned long, unsigned long, TupleType);
     static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
     static Tuple *ReplaceAndUnlinkDst(Tuple *, Tuple *, Tuple *);
     static Tuple *AppendSrc(Tuple *, Tuple *);
@@ -72,15 +73,7 @@ public:
     Tuple *dst;                    // 0x34
 };
 
-// The compiler's variables of one thread.
-struct ThreadState {
-    char field_0[0x7ac];
-    Tuple *unusedRegTuples;        // 0x7ac
-    char field_7b0[0x113f4 - 0x7b0];
-    tagSYM *regs;                  // 0x113f4: the symbols of the machine registers
-};
-extern __declspec(thread) ThreadState tls_0;
-CHECKED_READ(regs)
+CHECKED_READ(registers)
 
 template<class T> __forceinline T *allocateNode(Tuple *&list)
 {
@@ -106,10 +99,10 @@ __forceinline Tuple *Tuple::MakeReg(unsigned long opcode, const TupleType &type,
     return t;
 }
 
-__forceinline Tuple *Tuple::MakePhysReg(ThreadState *state, unsigned long op, unsigned long number, TupleType type)
+__forceinline Tuple *Tuple::MakePhysReg(CContext *state, unsigned long op, unsigned long number, TupleType type)
 {
-    tagSYM *sym = &Read_regs(state)[number];
-    RegTuple *t = allocateNode<RegTuple>(state->unusedRegTuples);
+    tagSYM *sym = &Read_registers(state)[number];
+    RegTuple *t = allocateNode<RegTuple>(state->freeTuples[0x2c]);
     t->opcode = op;
     t->type = type;
     t->sym = sym;
@@ -129,7 +122,6 @@ void LoProcessArgs(Tuple *);
 void LoAddCallScratchRegs(Tuple *);
 __declspec(noreturn) void assert(const unsigned short *file, int line);
 
-
 // The register in which a call returns a value of this type, and the type of the whole register.
 static __forceinline tagSYM *ReturnRegister(TupleType type, TupleType &regType)
 {
@@ -138,42 +130,42 @@ static __forceinline tagSYM *ReturnRegister(TupleType type, TupleType &regType)
     case 1:
     case 2:
     case 6:
-        reg = &Read_regs(&tls_0)[1];
+        reg = &Read_registers(&tlsContext)[1];
         regType = g_103fa7b8;
         break;
     case 5:
-        reg = &Read_regs(&tls_0)[320];
+        reg = &Read_registers(&tlsContext)[320];
         regType = g_103fa7d8;
         break;
     case 12:
         if (TupleType::EquivType(type, g_103fa7c4)) {
             regType = g_103fa7c4;
-            reg = &tls_0.regs[112];
+            reg = &tlsContext.registers[112];
         } else {
             regType = g_103fa7d4;
-            reg = &tls_0.regs[144];
+            reg = &tlsContext.registers[144];
         }
         break;
     case 13:
         if (TupleType::EquivType(type, g_103fa7c8)) {
             regType = g_103fa7c8;
-            reg = &tls_0.regs[112];
+            reg = &tlsContext.registers[112];
         } else {
             regType = g_103fa7e0;
-            reg = &tls_0.regs[144];
+            reg = &tlsContext.registers[144];
         }
         break;
     case 14:
         if (TupleType::EquivType(type, g_103fa7cc)) {
             regType = g_103fa7cc;
-            reg = &tls_0.regs[112];
+            reg = &tlsContext.registers[112];
         } else {
             regType = g_103fa7e4;
-            reg = &tls_0.regs[144];
+            reg = &tlsContext.registers[144];
         }
         break;
     case 15:
-        reg = &Read_regs(&tls_0)[104];
+        reg = &Read_registers(&tlsContext)[104];
         regType = g_103fa7dc;
         break;
     default:
@@ -185,7 +177,7 @@ static __forceinline tagSYM *ReturnRegister(TupleType type, TupleType &regType)
 // The original stores the type to the stack and never reads it there. c2 keeps such a store when the address goes to a
 // function, also from a branch it later folds away. The check is a guess that does this; for a constant opcode it leaves
 // no code.
-static __forceinline Tuple *PhysReg(ThreadState *state, unsigned long op, unsigned long number, TupleType type)
+static __forceinline Tuple *PhysReg(CContext *state, unsigned long op, unsigned long number, TupleType type)
 {
     if (op == 0)
         type.Init(TyInt, 4, TyAlignDefault);
@@ -199,10 +191,10 @@ static __forceinline int In(unsigned char kind, int kinds)
     return found;
 }
 
-// @ 0x100bdc80 forced 0,1,2,3,4,5,10,27,28,30,31,33,34,36,35,6,9,7,8,15,23,25,26,29/11,12,24,13,14,16,17,19,18,20,21,22,32; frame align pad; cwidth $T3220 8
+// @ 0x100bdc80 forced 0,1,2,3,4,5,10,27,28,30,31,33,34,36,35,6,9,7,8,15,23,25,26,29/11,12,24,13,14,16,17,19,18,20,21,22,32; frame align pad; cwidth $T4315 8
 Tuple *LoLowerCall(Tuple *call)
 {
-    ThreadState *state = &tls_0;     // the original keeps its address in a register all through
+    CContext *state = &tlsContext;     // the original keeps its address in a register all through
     OpTuple *t = (OpTuple *)call;
     t->opcode = 0x18;
     Tuple *result = t->dst;

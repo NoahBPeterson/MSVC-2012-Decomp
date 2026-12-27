@@ -1,6 +1,7 @@
 // build: ltcg
 // Replace region definitions and uses with their lifetime's memory operand.
 #include "accessors.h"
+#include "context.h"
 CHECKED_READ(defs)
 CHECKED_READ(dst)
 CHECKED_READ(kind)
@@ -75,18 +76,6 @@ struct tagNCOLLIFETIME {
     unsigned flags;                 // 0x4c
 };
 
-struct TlsState {
-    char pad[0xf64c];
-    Tuple **tups;                   // 0xf64c (8 + 0xf64c = 0xf654)
-};
-
-struct ThreadBlock {
-    int pad0[2];
-    TlsState state;
-};
-
-__declspec(thread) ThreadBlock tls_0;
-
 Tuple *__fastcall NColFindAppearOnList(Tuple *, tagSYM *);
 void __fastcall NColTupRemove(Tuple *, unsigned, int);
 tagSYM *__fastcall SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);
@@ -128,9 +117,9 @@ __declspec(noinline) unsigned char Tuple::get_kind()
 
 // The original reads the thread state again where one plain access would be read once. Reached through a checked pointer
 // (State) a field is a value of its own beside the direct read; which read uses which form was found by comparing the code.
-static __forceinline TlsState *State()
+static __forceinline CContext *State()
 {
-    TlsState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -142,17 +131,17 @@ void __fastcall NColDoReplaceWithMem(tagNCOLREGION *region, tagSYM *sym, tagNCOL
     Tuple *mem = Read_memLeaf(life);
     if (!mem) {
         for (NCOLUSE *d = Read_defs(region); d; d = d->next) {
-            Tuple *t = State()->tups[d->position];
+            Tuple *t = State()->tuples[d->position];
             Tuple::ChangeToSym(NColFindAppearOnList(Read_dst(t), sym));
             life->flags |= 8;
         }
         for (NCOLUSE *u = Read_uses(region); u; u = Read_next(u)) {
-            Tuple *t = State()->tups[u->position];
+            Tuple *t = State()->tuples[u->position];
             Tuple::ChangeToSym(NColFindAppearOnList(Read_src(t), sym));
         }
     } else {
         for (NCOLUSE *d = Read_defs(region); d; d = Read_next(d)) {
-            Tuple *t = State()->tups[d->position];
+            Tuple *t = State()->tuples[d->position];
             Tuple *appear = NColFindAppearOnList(Read_dst(t), sym);
             tagSYM *old = Read_sym(appear);
             Tuple *repl = Tuple::ReplaceDstMemOpt(t, appear, Tuple::Copy(mem, MP_0));
@@ -167,7 +156,7 @@ void __fastcall NColDoReplaceWithMem(tagNCOLREGION *region, tagSYM *sym, tagNCOL
         }
         for (NCOLUSE *u = Read_uses(region); u; u = Read_next(u)) {
             unsigned point = u->position;
-            Tuple *t = State()->tups[point];
+            Tuple *t = State()->tuples[point];
             if (MscIsTupCopy(t, 0) && Read_kind(Read_src(t)) == 1) {
                 unsigned char kind = KindOf(t->dst);
                 if ((kind == 2 || kind == 6) && !Tuple::CmpLeafs(t->dst, mem)) {

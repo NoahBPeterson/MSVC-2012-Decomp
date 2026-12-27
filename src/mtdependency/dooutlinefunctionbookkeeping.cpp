@@ -1,4 +1,5 @@
 // Settles what an outlined function owes: new dependencies, waiting functions and the parent's count.
+#include "context.h"
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 struct tagSYMBOL;
@@ -41,28 +42,22 @@ struct tagCALLGRAPHNODE;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 extern "C" long _InterlockedDecrement(volatile long *);
 #pragma intrinsic(_InterlockedDecrement)
-struct CContext {
-    char field_0[0x11560];
-    tagSYMLIST *waiting;
-};
-extern __declspec(thread) CContext tls_8;
-extern __declspec(thread) int tls_dd00;
 // @ 0x100937b0 forced 0,7,6,8,9,11,12,13,16/1,2,3,4,5,10,14,15; conv ?AddEdge@MTDependencyGraph@@AAEHPAUtagSYMBOL@@0@Z dead=0
 bool MTDependencyGraph::DoOutlineFunctionBookKeeping(tagSYMBOL *sym)
 {
     bool isNew;
     if (sym->outline && (sym->outline->func->flags & 0x400000)) {
         isNew = true;
-        if (CGnodes.value && !tls_dd00) {
-            for (tagSYMLIST *link = tls_8.waiting; link; link = link->next)
+        if (CGnodes.value && !tlsContext.tls_dd00) {
+            for (tagSYMLIST *link = ((tagSYMLIST *&)tlsContext.tls_11568); link; link = link->next)
                 AddEdge(link->sym, sym);
         }
     } else {
         isNew = false;
     }
-    CContext *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    for (tagSYMLIST *link = state->waiting; link; link = link->next)
+    for (tagSYMLIST *link = ((tagSYMLIST *&)state->tls_11568); link; link = link->next)
         g_WorkQueue.value->Enqueue(link->sym);
     if (!isNew) {
         OutlineInfo *outline = sym->outline;

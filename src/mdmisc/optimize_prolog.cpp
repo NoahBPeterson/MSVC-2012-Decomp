@@ -1,4 +1,5 @@
 // Making a prolog shorter by addressing its saves from another register (mdmisc.obj).
+#include "context.h"
 class TupleType {
 public:
     unsigned bits;
@@ -56,18 +57,6 @@ struct tagFUNC {
     BlockList *blocks;              // 0x08
 };
 
-struct ThreadState {
-    unsigned char field_0[0xdcec];
-    int field_dcec;                 // 0x0dcec
-    unsigned char field_dcf0[0xdd00 - 0xdcf0];
-    int field_dd00;                 // 0x0dd00
-    unsigned char field_dd04[0x10734 - 0xdd04];
-    int field_10734;                // 0x10734
-    unsigned char field_10738[0x113ec - 0x10738];
-    tagSYM *registers;              // 0x113ec
-};
-extern __declspec(thread) ThreadState tls_8;
-
 int MdmCountPrologSavings(tagFUNC *func, Tuple **instrs, int limit, int *count, Tuple **last, unsigned long reg);
 int MdmSavePrologBytes(tagFUNC *func, Tuple *t, Tuple *leaf, Tuple *, unsigned long reg, long pushed, int isSource);
 
@@ -79,7 +68,7 @@ enum { REG_AX = 1, REG_SP = 5, REG_R11 = 0xc };
 // @ 0x100487a0 forced 0,1,2,4,34,35,3,5,6,7,8,9,10,11,18,19,20,21,22,24,25,26,28,29,31,32,33,27,30,23,12,13,14,15,16,17; conv ?MdmCountPrologSavings@@YIHPAUtagFUNC@@PAPAVTuple@@HPAH1K@Z dead=2; conv ?MdmSavePrologBytes@@YIHPAUtagFUNC@@PAVTuple@@11KJH@Z dead=3; slot _count$1 -8; slot _best$1 -16; slot _reg$1 -12; reg _opcode$1 ecx; reg _count$1#2 edx
 int MdmOptimizeProlog(tagFUNC *func)
 {
-    if (!tls_8.field_dcec || tls_8.field_10734 == 1)
+    if (!tlsContext.optimizing || tlsContext.profileMode == 1)
         return 0;
     Tuple *instrs[128];
     Tuple *otherInstrs[128];
@@ -111,14 +100,14 @@ int MdmOptimizeProlog(tagFUNC *func)
                 reg = REG_R11;
             }
         }
-        if (savings < (tls_8.field_dd00 ? 4 : 1))
+        if (savings < (tlsContext.favorSpeed ? 4 : 1))
             return 0;
         for (where = func->blocks->head->first; where; where = where->next) {
             if (where == last || where == best[0])
                 break;
         }
     }
-    tls_8.registers[reg].field_9 |= 0x10;
+    tlsContext.registers[reg].field_9 |= 0x10;
     Tuple *base = Tuple::MakePhysReg(reg, g_103fa808);
     Tuple *copy = Tuple::MakeUnary(0x13b, g_103fa808, base, Tuple::MakePhysReg(REG_SP, g_103fa808),
                                    Tuple::InsertBefore, where);

@@ -1,6 +1,7 @@
 // build: ltcg /Zc:wchar_t-
 // Hoist a constant or symbol displacement into the definition of an add operand.
 #include "accessors.h"
+#include "context.h"
 
 enum tagMEMPOOL { MP_DEFAULT };
 struct tagBV;
@@ -63,17 +64,8 @@ public:
 
 };
 struct DefUses { unsigned count, capacity; void *list; };
-struct TargetOptions { char pad[0x364]; unsigned char vex; };
-// The standalone LTCG link places this part of the thread block at +0x140.
-struct HoistTls {
-    char field_140[0x850 - 0x140];
-    TargetOptions *options;                      // 0x850
-    char pad_854[0x113f4 - 0x854];
-    tagSYM *regs;                                // 0x113f4: the physical registers
-    char pad_113f8[0x114cc - 0x113f8];
-    DefUses *uses;                               // 0x114cc: SSA uses of each definition
-};
-extern __declspec(thread) HoistTls tls_140;
+struct tagMOD { char pad[0x364]; unsigned char vex; };
+
 extern const unsigned long RegAttrib[];
 extern const int Vex_Opcodes[];
 __declspec(noreturn) void assert(const unsigned short *, int);
@@ -162,7 +154,7 @@ static __forceinline unsigned ScaleOf(Tuple *t)
     return scale;
 }
 
-static __forceinline unsigned char HasVex(TargetOptions *options)
+static __forceinline unsigned char HasVex(tagMOD *options)
 {
     unsigned char vex = options->vex;
     __assume(options != 0);
@@ -206,7 +198,7 @@ CHECKED_READ(kind)
 CHECKED_READ(number)
 CHECKED_READ(reg)
 CHECKED_READ(uses)
-CHECKED_READ(regs)
+CHECKED_READ(registers)
 CHECKED_READ(next)
 CHECKED_READ(src)
 CHECKED_READ(dst)
@@ -223,7 +215,6 @@ static __forceinline unsigned short SizeOf(Tuple *t)
 {
     return t->type.Size();
 }
-
 
 // Two returns keep the masks as values.
 static __forceinline int LeafKind(unsigned char kind)
@@ -268,12 +259,12 @@ static __forceinline bool CanHoist(Tuple *t)
 static __forceinline unsigned UseCount(Tuple *leaf)
 {
     unsigned number = leaf->ssa;
-    return Read_uses(&tls_140)[number].count;
+    return ((DefUses *)Read_uses(&tlsContext))[number].count;
 }
 
 static __forceinline unsigned FlagUses(Tuple *instr)
 {
-    Tuple *flags = Tuple::FindDstRegInterf(instr, &tls_140.regs[0x161]);
+    Tuple *flags = Tuple::FindDstRegInterf(instr, &tlsContext.registers[0x161]);
     return UseCount(flags);
 }
 
@@ -446,7 +437,7 @@ int PpSsaHoistAddImmed(Tuple *t, Tuple **out)
             }
             SsaAddAllUses(prev);
             t->opcode = 0x13b;
-            Tuple *flags = Tuple::FindDstRegInterf(t, &tls_140.regs[0x161]);
+            Tuple *flags = Tuple::FindDstRegInterf(t, &tlsContext.registers[0x161]);
             if (flags)
                 Tuple::RemoveDst(t, flags);
             if (outerEa) {
@@ -511,12 +502,12 @@ int PpSsaHoistAddImmed(Tuple *t, Tuple **out)
         }
         if (t->opcode != 0x114) {
             unsigned long op = t->opcode;
-            if (HasVex(tls_140.options) && op >= 1 && op <= 0x4f4)
+            if (HasVex(tlsContext.module) && op >= 1 && op <= 0x4f4)
                 op = Vex_Opcodes[op];
             prev->opcode = op;
             t->opcode = 3;
-            Tuple *flags = Tuple::FindDstRegInterf(t, &tls_140.regs[0x161]);
-            flags->reg = &Read_regs(&tls_140)[0x161];
+            Tuple *flags = Tuple::FindDstRegInterf(t, &tlsContext.registers[0x161]);
+            flags->reg = &Read_registers(&tlsContext)[0x161];
         }
         SsaAddAllUses(prev);
     }

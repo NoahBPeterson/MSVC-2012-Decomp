@@ -1,6 +1,7 @@
 // build: ltcg
 // OpenMP lowering (omp.obj): for. Reads the loop's description off the construct and lets the schedule do the rest.
 #include "lowering_b241.h"
+#include "context.h"
 
 void OmpStaticScheduleNoChunkSize(unsigned char, tagBLKNEST *, Tuple *, Tuple *, Tuple *, Tuple *, tagBLKNEST *, Tuple *,
                                   tagSYM *, tagSYM *, tagSYM *, tagSYM *, int, int);
@@ -10,16 +11,6 @@ void OmpStaticSchedule(unsigned char, tagBLKNEST *, Tuple *, Tuple *, Tuple *, T
                        tagSYM *, tagSYM *, tagSYM *, tagSYM *, tagSYM *, __int64, int, int);
 void OmpDynamicSchedule(int, unsigned char, tagBLKNEST *, Tuple *, Tuple *, Tuple *, Tuple *, Tuple *, Tuple *,
                         tagBLKNEST *, tagSYM *, tagSYM *, tagSYM *, tagSYM *, tagSYM *, __int64, int, int);
-// The thread's block: the state of the compiler starts at its offset 8.
-struct CompilerState {
-    char field_0[0xdcb4];
-    int line;
-};
-struct ThreadBlock {
-    char field_0[8];
-    CompilerState state;
-};
-__declspec(thread) ThreadBlock tls_0;
 
 // The leaf of a list after this one. The original reads it twice where it could keep it: hence the volatile.
 static __forceinline Tuple *Next(Tuple *leaf)
@@ -137,7 +128,7 @@ Tuple *OmpDoLoop(Tuple *t)
         inner = 0;
     }
     unsigned short line = t->line;
-    CompilerState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     state->line = line;
     start = t->next;

@@ -1,6 +1,7 @@
 // Target-specific scheduling: what the dependence graph costs, a node's throughput and an edge's register stall.
 #include "tuple.h"      // Tuple; tagSYM
-#include "symtab.h"     // tls_850; tagGLOBALSTATE
+#include "symtab.h"     // tagGLOBALSTATE
+#include "context.h"
 
 // The dependence-graph structures, with the field offsets used by 17.00.61030 (sched/atoms.cpp has the same shapes).
 // The edge's count at 0x14 is one 16-bit value here, where atoms.cpp reads the same bytes one by one.
@@ -53,8 +54,6 @@ struct OpInfo {
     int field_4;
     int field_8;
 };
-extern __declspec(thread) void *tls_11cb4;         // points at the OpInfo table
-extern int tls_index;
 
 // Raise the edge's count to the target's stall cycles for one register true dependence: the load-to-use and
 // condition-code stalls when the generic stall model is on, the AGI stall always. An atom of opcode 0x517 at the
@@ -63,7 +62,7 @@ extern int tls_index;
 void __fastcall SchmdAdjustRegTrueDepStall(tagDAGEDGE *edge, tagSYM *, tagSYM *sym)
 {
     int stall = edge->node->field_3c;
-    if (tls_850->flags_398 & 0x40)      // the generic (machine-independent) stall model
+    if (((tagGLOBALSTATE *)tlsContext.module)->flags_398 & 0x40)      // the generic (machine-independent) stall model
         stall += SchAtomLoadToUseStall(edge, sym) + SchAtomCCFlagStall(edge, sym);
     stall += SchmdAgiStall(edge, sym);
     if (edge->node->atom->opcode == 0x517)
@@ -83,12 +82,12 @@ int __fastcall SchmdDagThroughput(tagDAGNODE *node)
         return 0;
     unsigned opcode = (unsigned)atom->opcode;
     int extra = 0;
-    int desc = opcode < 0x4f5 ? ((OpInfo *)tls_11cb4)[opcode].field_4 : extra;
+    int desc = opcode < 0x4f5 ? ((OpInfo *)((void *&)tlsContext.opInfo))[opcode].field_4 : extra;
     if (desc & 0x10000)
         return SchmdThroughputCallbacks(atom) + 1;
     int mem = SchmdHasMemoryAccesses(atom, 1, 1);
-    int descAgain = opcode < 0x4f5 ? ((OpInfo *)tls_11cb4)[opcode].field_4 : extra;
+    int descAgain = opcode < 0x4f5 ? ((OpInfo *)((void *&)tlsContext.opInfo))[opcode].field_4 : extra;
     if (mem != 0)
-        extra = (char)((opcode < 0x4f5 ? ((OpInfo *)tls_11cb4)[opcode].field_4 : extra) >> 8);
+        extra = (char)((opcode < 0x4f5 ? ((OpInfo *)((void *&)tlsContext.opInfo))[opcode].field_4 : extra) >> 8);
     return (char)descAgain + 1 + extra;
 }

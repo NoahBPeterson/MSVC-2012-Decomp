@@ -1,5 +1,6 @@
 // Changing the type of an operand, and checking the types along the uses of a symbol, from the loop optimiser.
 // The offsets, opcodes and callees are read off the disassembly of 17.00.61030.
+#include "context.h"
 struct tagBV;
 struct tagSYM;
 
@@ -46,16 +47,7 @@ static __forceinline tagSYM *SymOf(Tuple *t) { return *(tagSYM *volatile *)&t->s
 
 int LoptAddToArrayIfNotThere(tagSYM *sym, tagSYM **array, int *count, int size);
 
-// Sets of symbol keys the loop optimiser keeps.
-extern __declspec(thread) tagBV *tls_dd94;
-extern __declspec(thread) tagBV *tls_de14;
-extern __declspec(thread) tagBV *tls_de18;
-extern __declspec(thread) tagBV *tls_de1c;
-extern __declspec(thread) tagBV *tls_de20;
-extern __declspec(thread) tagBV *tls_de28;
-extern __declspec(thread) tagBV *tls_de2c;
-
-// @ 0x10160e20 forced 0,1,2,5,8,9,25,6,7,3,4,10,12,14,16,18,20,22,23/11,13,15,17,19,21,24; reg t330 edi; reg now esi; reg newKey esi; reg set edi
+// @ 0x10160e20 forced 0,1,2,5,8,9,25,6,7,3,4,10,12,14,16,18,20,22,23/11,13,15,17,19,21,24; reg t362 edi; reg now esi; reg newKey esi; reg set edi
 void LoptChangeLeafType(Tuple *t, TupleType type)
 {
     tagSYM *sym = 0;
@@ -75,13 +67,13 @@ void LoptChangeLeafType(Tuple *t, TupleType type)
         tagSYM *now = t->sym;
         if (sym != now) {
             unsigned long oldKey = sym->key, newKey = now->key;
-            if (SbvTestBit(tls_dd94, oldKey)) SbvSetBit(tls_dd94, newKey);
-            if (SbvTestBit(tls_de14, oldKey)) SbvSetBit(tls_de14, newKey);
-            if (SbvTestBit(tls_de28, oldKey)) SbvSetBit(tls_de28, newKey);
-            if (SbvTestBit(tls_de1c, oldKey)) SbvSetBit(tls_de1c, newKey);
-            if (SbvTestBit(tls_de20, oldKey)) SbvSetBit(tls_de20, newKey);
-            if (SbvTestBit(tls_de18, oldKey)) SbvSetBit(tls_de18, newKey);
-            tagBV *set = tls_de2c;
+            if (SbvTestBit(tlsContext.inductionVariables, oldKey)) SbvSetBit(tlsContext.inductionVariables, newKey);
+            if (SbvTestBit(tlsContext.tls_de14, oldKey)) SbvSetBit(tlsContext.tls_de14, newKey);
+            if (SbvTestBit(tlsContext.headerSet, oldKey)) SbvSetBit(tlsContext.headerSet, newKey);
+            if (SbvTestBit(tlsContext.tls_de1c, oldKey)) SbvSetBit(tlsContext.tls_de1c, newKey);
+            if (SbvTestBit(tlsContext.liveOut, oldKey)) SbvSetBit(tlsContext.liveOut, newKey);
+            if (SbvTestBit(tlsContext.tls_de18, oldKey)) SbvSetBit(tlsContext.tls_de18, newKey);
+            tagBV *set = tlsContext.exitSet;
             if (set && SbvTestBit(set, oldKey)) SbvSetBit(set, newKey);
         }
     }

@@ -1,6 +1,7 @@
 // Lowering for managed code (lowerw.obj): the exit of a function, which needs a return instruction before it.
 // build: /Zc:wchar_t-
 #include "managed.h"
+#include "context.h"
 
 extern s_realt Flzero;
 extern TupleType g_103fa108;
@@ -13,9 +14,9 @@ void WvmMakeReturn(unsigned long, TupleType);
 // @ 0x101819c0 forced 0,1,35,2,3,9,6,7,34/4,5,8,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33; frame align on; conv ?p2type@@YI?AVTupleType@@IKGG@Z dead=3,4; prio _t$1 first; reg _t$1 ebx; prio _bytes$1 2; reg _bytes$1 edi; reg _func$1 edi; reg t552 esi; reg t562 eax; reg _tmp$1 eax
 void WvmLoExit(tagFUNC *func, Tuple *t)
 {
-    TLSSTATE *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);                   // keeps the address as a value of its own
-    if ((state->field_dcec || t->prev->opcode != 0x528) && !WvmFuncReturnsByRef(func->symbol)) {
+    if ((state->optimizing || t->prev->opcode != 0x528) && !WvmFuncReturnsByRef(func->symbol)) {
         if (func->endsInTailCall) {
             Tuple *prev = t->prev;
             switch (prev->opcode) {

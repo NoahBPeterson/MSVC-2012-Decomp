@@ -2,6 +2,7 @@
 // WpaTDProcessFunc: whole-program analysis pass over one function: call sites first, then the
 // per-block instruction walk, then the align/escape passes and the graph teardown.
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYMBOL;
 struct GRNODE {
@@ -28,7 +29,6 @@ template <class T, class V> class AccessControlled { public: T value; };
 
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
-extern __declspec(thread) int tls_dcf4;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103f9858;              // WpaSawIntrinsicAC
 
 void __fastcall PtInlProcessCallSite(tagFUNC *f, Tuple *t, tagSYMBOL *feSym);
@@ -72,7 +72,7 @@ void __fastcall WpaTDProcessFunc(tagFUNC *f)
         LayoutSetPogoLiveData(f);
     WpaTDSimulateMemRefAlignInfoUse(f);
     ECGEscapeAnalysisProcessFunction(f);
-    if (tls_dcf4 && !FWvmSafe.value) {
+    if (tlsContext.optimizing && !FWvmSafe.value) {
         SsaOptimizeEnd(f);
         FgFreeExistingGraph(f);
     }

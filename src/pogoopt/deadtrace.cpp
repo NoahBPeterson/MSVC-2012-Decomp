@@ -3,6 +3,7 @@
 // calls to csize leave ecx as it is: csize reads only the tuple.
 #include "tuple.h"
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(kind)
 CHECKED_READ(flags)
@@ -99,17 +100,6 @@ static __forceinline int BranchesToStart(Tuple *t, tagBLOCK *b)
 }
 int __fastcall csize_body(Tuple *t);
 unsigned __fastcall PogoOptInitSeparation(tagFUNC *func);
-// The compiler's thread-local state; this file reads one flag of it, at 0x10760, through the state at offset 8. Defined
-// here, so that this file's own link puts it at the start of the thread's block.
-struct PogoTls {
-    char pad_0[0x10760 - 8];
-    int flakyCounts;                // 10760: the counts are not to be trusted (PogoFlakyCounts in the 2005 compiler)
-};
-struct ThreadState {
-    char pad_0[8];
-    PogoTls field_8;
-};
-__declspec(thread) ThreadState tls_0;
 
 // A stand-in with csize's meaning, not its code: what matters is that it reads only the tuple.
 __declspec(noinline) int __fastcall csize(tagFUNC *func, Tuple *t)
@@ -268,7 +258,7 @@ tagBLOCK *__fastcall PogoOptSeparateDeadTraces(tagFUNC *func, tagTRACE **dead)
     if (k == TK_LABEL || k == TK_LABEL)
         exit->prev->count = 0;
     unsigned deadStart = PogoOptInitSeparation(func);
-    PogoTls *state = &tls_0.field_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);                                 // the address of a variable; keeps it in a register
     if (state->flakyCounts) {
         for (tagTRACE *t = *dead; t; t = t->next)

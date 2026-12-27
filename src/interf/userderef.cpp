@@ -1,11 +1,6 @@
 // User variables, the dereference symbol, and constant value numbers (interf.obj).
 #include "fleet/tuple_s045.h"
-
-extern __declspec(thread) int tls_index;
-extern __declspec(thread) unsigned tls_ec50;
-extern __declspec(thread) struct CseEntry *tls_ecb4;
-extern __declspec(thread) unsigned tls_ecc4;
-
+#include "context.h"
 
 // The symbol as this code reads it: kind byte at 8, a record at 0x38.
 struct DerefInfo {
@@ -45,7 +40,7 @@ tagSYM *__fastcall NewDerefSym()
 {
     DerefSym *sym = (DerefSym *)getmem(8, 0x64);
     sym->kind = 0xe;
-    ItfSetSymNum((tagSYM *)sym, tls_ec50++);
+    ItfSetSymNum((tagSYM *)sym, tlsContext.symCount++);
     sym->field_38 = (DerefInfo *)getmem(8, 0x14);
     sym->field_38->field_10 = getmem(8, 0x18);
     return (tagSYM *)sym;
@@ -61,14 +56,14 @@ struct CseEntry {
 // @ 0x1018ff20 exact
 unsigned __fastcall ItfCSEGetConstVal(Tuple *leaf)
 {
-    for (unsigned i = 1; i < tls_ecc4; i++) {
-        if (tls_ecb4[i].kind == 1 && !Tuple::CmpLeafs(leaf, tls_ecb4[i].leaf))
+    for (unsigned i = 1; i < tlsContext.nextValue; i++) {
+        if (tlsContext.valueTable[i].kind == 1 && !Tuple::CmpLeafs(leaf, tlsContext.valueTable[i].leaf))
             return i;
     }
     unsigned v = ItfCSEGetNextValNum();
     if (v) {
-        tls_ecb4[v].kind = 1;
-        tls_ecb4[v].leaf = leaf;
+        tlsContext.valueTable[v].kind = 1;
+        tlsContext.valueTable[v].leaf = leaf;
     }
     return v;
 }

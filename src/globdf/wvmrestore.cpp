@@ -1,6 +1,7 @@
 // Reconstruct the per-symbol definitions before the second pass over the tuple list.
 // build: ltcg
 #include "flowblocks.h"
+#include "context.h"
 
 struct tagSYM {
     char field_0[8];
@@ -18,7 +19,7 @@ struct SymbolPage {
     int field_8;
     tagSYM symbols[1];
 };
-struct SymbolTable {
+struct tagBESYMTAB {
     char field_0[0x10];
     SymbolPage *pages;
 };
@@ -27,13 +28,6 @@ struct tagINTR_INFO {
     char field_8[0x10];
 };
 
-struct TlsState {
-    char field_0[0x11534];
-    SymbolTable *symbols;       // 0x11534
-    char field_11538[0x123f4 - 0x11538];
-    int restoreSdsu;            // 0x123f4
-};
-__declspec(thread) TlsState tls_0;
 extern const tagINTR_INFO Intrin_attrs[];
 int MscWantToCSEIntrin(Tuple *);
 int SduTreeQuerySideEffect(Tuple *);
@@ -70,9 +64,9 @@ static __forceinline int RegOrSymMask(Tuple *op)
 // @ 0x1009b9d0 forced 0,35,1/2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34; frame align pad; reg _page$1 ecx
 void GdfWvmRestoreSdsu(tagFUNC *func)
 {
-    if (!tls_0.restoreSdsu)
+    if (!tlsContext.managed)
         return;
-    for (SymbolPage *page = tls_0.symbols->pages; page; page = page->next) {
+    for (SymbolPage *page = tlsContext.symtab->pages; page; page = page->next) {
         for (tagSYM *sym = page->symbols; sym < page->end; ++sym) {
             if (sym->kind != 0x10) {
                 sym->candidate = 0;

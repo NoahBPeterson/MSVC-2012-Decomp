@@ -1,4 +1,5 @@
 // build: ltcg
+#include "context.h"
 class BottomUpInformation {
 public:
     bool get_ipIsNoReturn();
@@ -32,13 +33,6 @@ struct tagMOD {
     char field_0[0x396];
     unsigned char flags;
 };
-struct ThreadState {
-    char field_0[0x850];
-    tagMOD *module;
-    char field_854[0xdcd0 - 0x854];
-    tagFUNC *func;
-};
-__declspec(thread) ThreadState tls_0;
 // The linked caller keeps the function pointer in ECX across this test.
 __declspec(noinline) int GSBufferCandidate(tagFUNC *func, tagSYMBOL *sym)
 {
@@ -60,10 +54,10 @@ void GSMakeArrayPadIfNeeded(tagFUNC *func, tagSYMBOL *sym)
     default:
         return;
     }
-    if (!(tls_0.module->flags & 1) || func->pad)
+    if (!(tlsContext.module->flags & 1) || func->pad)
         return;
-    if (!(tls_0.func->flags & 0x80000)) {
-        tagSYMBOL *entry = tls_0.func->symbol;
+    if (!(tlsContext.tls_dcd0->flags & 0x80000)) {
+        tagSYMBOL *entry = tlsContext.tls_dcd0->symbol;
         if (entry->flags & 0x80)
             return;
         if (entry->kind == 4 && (entry->attributes & 0x8000)) {
@@ -72,6 +66,6 @@ void GSMakeArrayPadIfNeeded(tagFUNC *func, tagSYMBOL *sym)
                 return;
         }
     }
-    if (!(tls_0.func->symbol->flags & 0x400) && GSBufferCandidate(func, sym))
+    if (!(tlsContext.tls_dcd0->symbol->flags & 0x400) && GSBufferCandidate(func, sym))
         GSMakeArrayPad(func);
 }

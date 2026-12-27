@@ -1,5 +1,6 @@
 // build: ltcg
 // Picks the cheapest kind of code for a run of cases: compares, a jump table, or a table of bytes.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -52,18 +53,16 @@ struct casenode_st {
 };
 #include "accessors.h"
 CHECKED_READ(size)
-struct TLSBLOCK { char field_0[0xdd08]; int size; char field_dd0c[0x18]; tagFUNC *func; };
-__declspec(thread) TLSBLOCK tls_0;
 // Per goal: the most cases for a linear search, field 1, the density, field 3.
 extern const unsigned Switch_Parameters[][4];
 // The switch limits for the current optimization goal.
 static __forceinline const unsigned (&Limits())[4]
 {
-    return Switch_Parameters[tls_0.size == 0];
+    return Switch_Parameters[tlsContext.favorSpeed == 0];
 }
 __declspec(noinline) int InDPStubProcessing()
 {
-    return tls_0.func && tls_0.func->flags & 0x8000000;
+    return ((tagFUNC *&)tlsContext.funcSymbol) && ((tagFUNC *)tlsContext.funcSymbol)->flags & 0x8000000;
 }
 unsigned long SwMdJumpTableSize(long, unsigned long, unsigned);
 unsigned long SwMdLinearSearchSize(casenode_st *, int);
@@ -75,7 +74,7 @@ int SwSelectType(casenode_st *node, unsigned __int64 range, unsigned long cases,
     if (cases < Limits()[0])
         return 0;
     if (t->type.Size() <= 8) {
-        if (tls_0.size) {
+        if (tlsContext.favorSpeed) {
             if (range < 0xff || cases * 4 >= range)
                 return 1;
         } else if ((unsigned long)range == range) {

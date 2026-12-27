@@ -1,5 +1,6 @@
 // Lowering: build the high half of a multiply.
 #include "tuple.h"
+#include "context.h"
 
 // A machine register.
 struct tagSYM {
@@ -8,16 +9,9 @@ struct tagSYM {
     char field_24[0x64 - 0x24];
 };
 
-// The thread's state, reached through a pointer to its offset 8.
-struct LowerState {
-    char field_8[0x113f4 - 8];
-    tagSYM *registers;                  // 0x113f4
-};
-extern __declspec(thread) LowerState tls_8;
-
-static __forceinline LowerState *GetState()
+static __forceinline CContext *GetState()
 {
-    LowerState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);               // keeps the pointer apart from the member's offset (docs/codegen.md)
     return state;
 }

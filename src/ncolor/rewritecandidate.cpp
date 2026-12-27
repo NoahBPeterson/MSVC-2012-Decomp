@@ -3,6 +3,7 @@
 // build: ltcg
 
 #include "accessors.h"
+#include "context.h"
 
 enum { KIND_REG = 1, KIND_BLOCK = 0x19 };
 enum { TUPLE_IS_INSTR = 1 };
@@ -110,21 +111,6 @@ struct tagNCOLLIFETIME {
     Tuple *memory; // the operand the value was loaded from, if it was only a load
 };
 
-struct CompilerState {
-    char pad_8[0xdca8];
-    unsigned absoluteLine; // 0xdcb0
-    char pad_dcb4[8];
-    unsigned line;         // 0xdcbc
-    char pad_dcc0[0xf654 - 0xdcc0];
-    Tuple **tuples;        // 0xf654
-    char pad_f658[0x113f4 - 0xf658];
-    tagSYM *registers;     // 0x113f4
-};
-struct ThreadBlock {
-    int field_0[2];
-    CompilerState state;
-};
-__declspec(thread) ThreadBlock tls_0;
 extern const TupleType g_103ea52c;
 extern const TupleType g_103e7368, g_103e736c, g_103e7370;
 
@@ -164,9 +150,9 @@ static __forceinline unsigned char KindOf(Tuple *t)
     (((t)->flags & TUPLE_IS_INSTR) && MscIsTupCopy(t, 0) && (t)->src->kind == KIND_REG &&                              \
      ((t)->dst->kind == 6 || (t)->dst->kind == 2))
 #define SET_LINE(t)                                                                                                    \
-    tls_0.state.line = (t)->line;                                                                                      \
+    ((unsigned &)tlsContext.line) = (t)->line;                                                                                      \
     if ((t)->line)                                                                                                     \
-        tls_0.state.absoluteLine = (t)->line + func->lineBase;
+        ((unsigned &)tlsContext.sourceLine) = (t)->line + func->lineBase;
 
 // A vector of at most 16 bytes.
 #define BASE_TYPE(type) (((type).bits >> 12) & 0x1f)
@@ -201,9 +187,9 @@ __declspec(noinline) void NColRewriteAppearOnList(Tuple *, Tuple *list, tagSYM *
         leaf->reg = NColMdGetSubreg(leaf, sym, reg);
 }
 
-static __forceinline CompilerState &State()
+static __forceinline CContext &State()
 {
-    CompilerState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return *state;
 }
@@ -255,7 +241,7 @@ void NColRewriteCandidate(tagNCOLLIFETIME *life, tagFUNC *func)
             if (!region->uses && !region->defs->next) {
                 unsigned position = region->defs->position;
                 if (!SbvTestBit(stores, position) && !NColHasRecalc(position))
-                    NColTupRemove(tls_0.state.tuples[position], position, 1);
+                    NColTupRemove(tlsContext.tuples[position], position, 1);
             }
             continue;
         }
@@ -295,12 +281,12 @@ void NColRewriteCandidate(tagNCOLLIFETIME *life, tagFUNC *func)
         if (!region->uses && !region->defs)
             continue;
         tagSYM *reg = region->reg;
-        tls_0.state.registers[reg->base->index].flags |= 0x10;
-        tls_0.state.registers[reg->index].flags |= 0x10;
+        tlsContext.registers[reg->base->index].flags |= 0x10;
+        tlsContext.registers[reg->index].flags |= 0x10;
 
         for (tagNCOLTUPNUMLIST *def = region->defs; def; def = def->next) {
             unsigned position = def->position;
-            Tuple *instr = tls_0.state.tuples[position];
+            Tuple *instr = tlsContext.tuples[position];
             Tuple *leaf = FindOperand(instr->dst, sym);
             if (leaf) {
                 leaf->reg = SIZE(reg->type) == 1 ? reg
@@ -341,7 +327,7 @@ void NColRewriteCandidate(tagNCOLLIFETIME *life, tagFUNC *func)
         }
 
         for (tagNCOLTUPNUMLIST *use = region->uses; use; use = use->next) {
-            Tuple *instr = tls_0.state.tuples[use->position];
+            Tuple *instr = tlsContext.tuples[use->position];
             if (instr->flags & TUPLE_IS_INSTR) {
                 Tuple *leaf;
                 for (leaf = instr->src; leaf; leaf = leaf->next) {
@@ -362,7 +348,7 @@ void NColRewriteCandidate(tagNCOLLIFETIME *life, tagFUNC *func)
                         if ((whole->type.bits == g_103ea52c.bits ||
                              ((whole->type.bits & 0x1f000) == 0xd000 && SIZE(whole->type) <= 16)) &&
                             size <= 32)
-                            whole = &tls_0.state.registers[whole->index + 16];
+                            whole = &tlsContext.registers[whole->index + 16];
                         for (part = whole->base; size != part->size || wanted->offset * 8 != part->offset ||
                                                  BASE_TYPE(part->type) != BASE_TYPE(whole->type);
                              part = part->next)
@@ -379,15 +365,15 @@ void NColRewriteCandidate(tagNCOLLIFETIME *life, tagFUNC *func)
                 tagBLOCK *block;
                 where = NColGetArcInsertPoint(load, func, &block, reg);
             } else if (load->flags & 8) {
-                where = tls_0.state.tuples[load->position]->next;
+                where = tlsContext.tuples[load->position]->next;
                 while (!(where->flags & TUPLE_IS_INSTR) && KindOf(where) != KIND_BLOCK)
                     where = where->next;
             } else if (load->flags & 2) {
-                where = tls_0.state.tuples[load->position - 1]->next;
+                where = tlsContext.tuples[load->position - 1]->next;
                 while ((where->flags & TUPLE_IS_INSTR) && !IsSkipKind(where))
                     where = where->next;
             } else {
-                where = tls_0.state.tuples[load->position];
+                where = tlsContext.tuples[load->position];
             }
             if (load->insertAt)
                 where = load->insertAt;
@@ -398,7 +384,7 @@ void NColRewriteCandidate(tagNCOLLIFETIME *life, tagFUNC *func)
                 def->line = where->line;
                 Tuple::InsertBefore(where, def);
                 if (!(load->flags & 0xb))
-                    NColRemoveDummyComponentUses(tls_0.state.tuples[load->position], def, 0);
+                    NColRemoveDummyComponentUses(tlsContext.tuples[load->position], def, 0);
                 NColRewriteComponentUses(def, load->position);
             } else {
                 SET_LINE(where)

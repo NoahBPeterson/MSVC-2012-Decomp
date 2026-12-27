@@ -1,6 +1,7 @@
 // build: /Zc:wchar_t-
 // The end of an object file (coff.obj): every section is aligned and padded, then the file is closed.
 // @ 0x10121620 forced 0,10,12,13,14,15,16,19,20,21,24,25,26,27,29,30,31,32,33,36,37,38,39,40,43,44,45,46,48,49,50,51,52,55,56,57,59,60,62,64,65,1,3,4,7,8,9,11,28,47,63,66,67,69,70,71,74,75,76,77,2~,72,73,61,58/5,6,17,18,22,23,34,35,41,42,53,54,68; frame align pad; cse L24#1 off
+#include "context.h"
 extern "C" long _InterlockedIncrement(volatile long *);
 #pragma intrinsic(_InterlockedIncrement)
 extern "C" long _InterlockedDecrement(volatile long *);
@@ -62,11 +63,6 @@ struct tagCOFF_VIRTSECT {
     unsigned index;                                 // 0x10
     unsigned short flags;                           // 0x14: 1 has contents, 2 can be the current section
 };
-
-// The current output section.
-extern __declspec(thread) tagCOFF_VIRTSECT *tls_58e4;
-extern __declspec(thread) long tls_58e8;            // its number
-extern __declspec(thread) tagIFILE *tls_58ec;
 
 // A node of the index tree: its base index, then children (or the items, in a leaf).
 struct BNode {
@@ -162,9 +158,9 @@ static __forceinline void SetSection(long index)
 {
     tagCOFF_VIRTSECT *section = g_103e6fdc.value->Find(index);
     if (section && (section->flags & 2)) {
-        tls_58e8 = index;
-        tls_58e4 = section;
-        tls_58ec = section->physical->file;
+        tlsContext.tls_58e8 = index;
+        tlsContext.section = section;
+        tlsContext.tls_58ec = section->physical->file;
     }
 }
 

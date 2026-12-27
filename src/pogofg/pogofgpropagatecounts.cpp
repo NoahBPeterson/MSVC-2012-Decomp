@@ -1,4 +1,5 @@
 #include "accessors.h"
+#include "context.h"
 CHECKED_READ(graph)
 // Propagates the counts through every scale region, adding the arc around it, and then through the whole graph.
 struct tagSYM;
@@ -89,15 +90,13 @@ struct tagREGIONLIST {
     tagBLOCK *entry;
     tagBLOCK *exit;
 };
-extern __declspec(thread) int tls_107c4;
-extern __declspec(thread) tagREGIONLIST *tls_10880;
 void PogoFgPropagateCountsRegion(tagFLOWGRAPH *, tagBLOCK *, tagBLOCK *, int);
 tagARC *FgAddArc(tagFUNC *, tagBLOCK *, tagBLOCK *);
 // @ 0x1020d760 forced conv ?PogoFgPropagateCountsRegion@@YIXPAUtagFLOWGRAPH@@PAUtagBLOCK@@1H@Z dead=0
 void PogoFgPropagateCounts(tagFUNC *func)
 {
-    for (tagREGIONLIST *r = tls_10880; r; r = r->next) {
-        if (tls_107c4)
+    for (tagREGIONLIST *r = tlsContext.tls_10880; r; r = r->next) {
+        if (tlsContext.tls_107c4)
             PogoFgPropagateCountsRegion(Read_graph(func), r->entry, r->exit, 1);
         tagBLOCK *before = r->entry->prev;
         FgAddArc(func, before, r->exit->next);

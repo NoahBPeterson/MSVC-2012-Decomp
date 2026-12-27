@@ -1,6 +1,7 @@
 // The CleanSSA pass: its per-function state, the propagation of the
 // definitions that reach each block, and the proof that two definitions are
 // the same constant.
+#include "context.h"
 struct tagBLOCK;
 
 class TupleType {
@@ -50,37 +51,12 @@ struct tagFUNC {
 };
 
 // The thread's state.
-struct ThreadState {
-    char pad_0[0xdc50];
-    unsigned blocks;                // 0xdc50: number of blocks
-    char pad_dc54[0x114dc - 0xdc54];
-    unsigned definitions;           // 0x114dc: number of SSA definitions
-    char pad_114e0[0x11ccc - 0x114e0];
-    tagBV *trackedRegs;             // 0x11ccc
-    Tuple **volatile operands;               // 0x11cd0: a definition's operand
-    int trackedIndex[0x160];        // 0x11cd4: index of a tracked register
-    unsigned *made[TRACKED_REGS];   // 0x12254: per block, the definition made in it
-    unsigned *atStart[TRACKED_REGS];    // 0x122d8: per block, the one that reaches its start
-    unsigned *atEnd[TRACKED_REGS];  // 0x1235c: per block, the one that reaches its end
-    unsigned nextSet;               // 0x123e0
-    Tuple **members;                // 0x123e4: a set's members
-    unsigned *sets;                 // 0x123e8: a definition's set
-    unsigned *parents;              // 0x123ec: a set's parent
-};
-extern __declspec(thread) ThreadState tls_0;
 
 // The last three tables, seen from offset 8 of the state, as some of the loops
 // over them do.
-struct DefinitionTables {
-    char pad_8[0x12254 - 0x8];
-    unsigned *made[TRACKED_REGS];
-    unsigned *atStart[TRACKED_REGS];
-    unsigned *atEnd[TRACKED_REGS];
 
-    // Where a register's other tables are from its place in atStart.
-    enum { MADE = -TRACKED_REGS, AT_END = TRACKED_REGS };
-};
-extern __declspec(thread) DefinitionTables tls_8;
+// Where a register's other tables (made, atEnd) are from its place in atStart.
+enum { MADE = -TRACKED_REGS, AT_END = TRACKED_REGS };
 
 extern const unsigned g_10005e18[];                 // the numbers of the tracked registers
 extern const unsigned __int64 BIT_masks[];
@@ -96,23 +72,23 @@ Tuple *__fastcall CleanSsaSearchSetForIntConst(unsigned);
 // @ 0x10126750 forced prio t394 first; reg t394 ebx; reg t388 esi
 void __fastcall CleanSsaBegin(tagFUNC *)
 {
-    tls_0.nextSet = 1;
-    tls_0.members = (Tuple **)getmem(MEMPOOL_SSA, (tls_0.definitions + 1) * 4);
-    tls_0.operands = (Tuple **)getmem(MEMPOOL_SSA, (tls_0.definitions + 1) * 4);
-    tls_0.sets = (unsigned *)getmem(MEMPOOL_SSA, (tls_0.definitions + 1) * 4);
-    tls_0.parents = (unsigned *)getmem(MEMPOOL_SSA, (tls_0.definitions + 1) * 4);
-    tls_0.trackedRegs = FbvCreate(MEMPOOL_SSA, 0x160);
+    ((unsigned &)tlsContext.nextId) = 1;
+    tlsContext.members = (Tuple **)getmem(MEMPOOL_SSA, (tlsContext.lastDefinition + 1) * 4);
+    ((Tuple ** volatile&)tlsContext.tls_11cd0) = (Tuple **)getmem(MEMPOOL_SSA, (tlsContext.lastDefinition + 1) * 4);
+    tlsContext.setOf = (unsigned *)getmem(MEMPOOL_SSA, (tlsContext.lastDefinition + 1) * 4);
+    tlsContext.parentSet = (unsigned *)getmem(MEMPOOL_SSA, (tlsContext.lastDefinition + 1) * 4);
+    tlsContext.trackedRegs = FbvCreate(MEMPOOL_SSA, 0x160);
 
-    unsigned size = tls_0.blocks * 4;
+    unsigned size = tlsContext.blockCount * 4;
     for (int i = 0; i < TRACKED_REGS; ++i) {
-        DefinitionTables *tables = &tls_8;
+        CContext *tables = &tlsContext;
         unsigned reg = g_10005e18[i];
         tables->made[i] = (unsigned *)getmem(MEMPOOL_SSA, size);
         tables->atStart[i] = (unsigned *)getmem(MEMPOOL_SSA, size);
         tables->atEnd[i] = (unsigned *)getmem(MEMPOOL_SSA, size);
-        unsigned __int64 *words = tls_0.trackedRegs->words;
+        unsigned __int64 *words = tlsContext.trackedRegs->words;
         words[reg >> 6] |= BIT_masks[reg & 63];
-        tls_0.trackedIndex[reg] = i;
+        tlsContext.trackedIndex[reg] = i;
     }
 }
 
@@ -123,8 +99,8 @@ void __fastcall CleanSsaBegin(tagFUNC *)
 void __fastcall CleanSsaComputeGlobalInfo(tagFUNC *func)
 {
     for (unsigned i = 0; i < TRACKED_REGS; ++i)
-        for (unsigned n = 0; n < tls_0.blocks; ++n)
-            tls_0.atEnd[i][n] = tls_0.made[i][n];
+        for (unsigned n = 0; n < tlsContext.blockCount; ++n)
+            tlsContext.atEnd[i][n] = tlsContext.made[i][n];
 
     int changed;
     do {
@@ -132,11 +108,11 @@ void __fastcall CleanSsaComputeGlobalInfo(tagFUNC *func)
         for (tagBLOCK *block = *func->blocks; block; block = block->next) {
             unsigned number = block->number;
             for (unsigned i = 0; i < TRACKED_REGS; ++i) {
-                unsigned **table = &tls_8.atStart[i];
+                unsigned **table = &tlsContext.atStart[i];
                 unsigned &reaching = (*table)[number];
                 unsigned value = 0;
                 for (BlockEdge *edge = block->preds; edge; edge = edge->next) {
-                    unsigned other = table[DefinitionTables::AT_END][edge->block->number];
+                    unsigned other = table[AT_END][edge->block->number];
                     if (value != other) {
                         if (value == 0)
                             value = other;
@@ -147,8 +123,8 @@ void __fastcall CleanSsaComputeGlobalInfo(tagFUNC *func)
                 if (reaching != value) {
                     reaching = value;
                     changed = 1;
-                    if (table[DefinitionTables::MADE][number] == 0)
-                        table[DefinitionTables::AT_END][number] = value;
+                    if (table[MADE][number] == 0)
+                        table[AT_END][number] = value;
                 }
             }
         }
@@ -160,12 +136,12 @@ void __fastcall CleanSsaComputeGlobalInfo(tagFUNC *func)
 // does only when the reads in between are not volatile.
 static __forceinline Tuple *VolatileOperand(unsigned def)
 {
-    return tls_0.operands[def];
+    return ((Tuple ** volatile&)tlsContext.tls_11cd0)[def];
 }
 
 static __forceinline Tuple *Operand(unsigned def)
 {
-    Tuple **operands = const_cast<Tuple **&>(tls_0.operands);
+    Tuple **operands = const_cast<Tuple **&>(((Tuple ** volatile&)tlsContext.tls_11cd0));
     __assume(operands != 0);
     return operands[def];
 }
@@ -174,8 +150,8 @@ static __forceinline Tuple *Operand(unsigned def)
 // @ 0x1013f570 forced 0,1,26,27,2,6,7,8,9,15,16,17,18,19,20,21,22,23,24,25,3,4,5,10,11,12,13,14; reg t435 edi; prio t435 first; reg t314 ecx; reg t315 eax; prio _const1$1 35; reg t316#1 ecx; prio t316 38; corder _set2$1 < _set1$1; prio t317 43
 int __fastcall CleanSsaProveDef1Eq2(unsigned, unsigned width, unsigned def1, unsigned def2)
 {
-    unsigned set1 = tls_0.sets[def1];
-    unsigned set2 = tls_0.sets[def2];
+    unsigned set1 = tlsContext.setOf[def1];
+    unsigned set2 = tlsContext.setOf[def2];
     if (!set1 || !set2)
         return 0;
     unsigned base1 = CleanSsaBaseSet(set1);

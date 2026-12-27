@@ -1,6 +1,7 @@
 // build: ltcg
 // Stack slot coloring. Each candidate owns a vector, and a color has
 // another pair. Return the sparse nodes before recycling the vectors.
+#include "context.h"
 struct tagSBV {
     unsigned firstBit, low, high;
     tagSBV *next;
@@ -18,14 +19,6 @@ char *getmem(unsigned, unsigned);
 
 enum tagMEMPOOL { StackPool = 9 };
 tagBV *BvAllocPbv(tagMEMPOOL);
-
-struct StackThread {
-    char field_0[0x450];
-    VectorPools pools;
-    char field_684[0xebdc - 0x684];
-    int packed;
-};
-__declspec(thread) StackThread tls_0;
 
 struct tagFUNC;
 struct tagSYM;
@@ -61,13 +54,13 @@ __declspec(noinline) void SbvFreeList(tagBV *bv)
 {
     if (bv->head) {
         int pool = bv->pool;
-        if (tls_0.pools.first[pool])
-            tls_0.pools.last[pool]->next = bv->head;
+        if ((*(VectorPools *)tlsContext.firstFreeNode).first[pool])
+            (*(VectorPools *)tlsContext.firstFreeNode).last[pool]->next = bv->head;
         else
-            tls_0.pools.first[pool] = bv->head;
+            (*(VectorPools *)tlsContext.firstFreeNode).first[pool] = bv->head;
         for (tagSBV *node = bv->head; node; node = node->next) {
             if (!node->next) {
-                tls_0.pools.last[pool] = node;
+                (*(VectorPools *)tlsContext.firstFreeNode).last[pool] = node;
                 break;
             }
         }
@@ -80,8 +73,8 @@ static __forceinline void FreeSet(tagBV *bv)
     if (bv) {
         SbvFreeList(bv);
         int pool = bv->pool;
-        bv->nextFree = tls_0.pools.vectors[pool];
-        tls_0.pools.vectors[pool] = bv;
+        bv->nextFree = (*(VectorPools *)tlsContext.firstFreeNode).vectors[pool];
+        (*(VectorPools *)tlsContext.firstFreeNode).vectors[pool] = bv;
     }
 }
 
@@ -111,5 +104,5 @@ void StackPack::StackPacking(tagFUNC *func)
     }
     for (int i = 0; i < elementCount; ++i)
         FreeSet(interference[i]);
-    tls_0.packed = 1;
+    tlsContext.stacked = 1;
 }

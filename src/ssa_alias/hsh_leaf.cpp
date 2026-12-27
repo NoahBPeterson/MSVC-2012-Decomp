@@ -1,22 +1,7 @@
 // build: ltcg /O2
 // The hash value of an operand.
 #include "decls.h"
-
-// The compiler's thread block; the members stand at their offsets.
-struct ThreadState {
-    char field_0[8];
-    MEMALLO memory;                                     // 0x8
-    char field_3b4[0x1148c - 0x3b4];
-    HshEntry **operands;                                // 0x1148c, the operands seen so far, 0xd3 buckets
-    SymHshEntry **symbols;                              // 0x11490, the symbols
-    char field_11494[0x11498 - 0x11494];
-    int limit;                                          // 0x11498, the values there is room for
-    int lastOperand;                                    // 0x1149c, the last values given out
-    int lastSymbol;                                     // 0x114a0
-    char field_114a4[0x114b8 - 0x114a4];
-    int renamesParts;                                   // 0x114b8, parts of a symbol are renamed with it
-};
-__declspec(thread) ThreadState tls_0;                   // defined here, so that the link knows the offsets in it
+#include "context.h"
 
 // Whether nothing but its own name can touch an operand of that kind; the class of the symbol is read again for every test.
 static __forceinline bool IsUnaliasedKind(unsigned char kind, Tuple *t)
@@ -44,7 +29,7 @@ static __forceinline bool IsUnaliasedKind(unsigned char kind, Tuple *t)
 // getmem (0x10128440), inlined, without the case of a size that needs a block of its own.
 static __forceinline char *AllocateRecord(int index, unsigned size)
 {
-    MEMALLO *m = &tls_0.memory;
+    MEMALLO *m = &(*(MEMALLO *)tlsContext.pools);
     pool_header *h = &m->pools[index];
     size = (size + 7) & ~7u;
     unsigned spareLeft = h->spareLeft;
@@ -89,9 +74,9 @@ static __forceinline char *AllocateRecord(int index, unsigned size)
 static __forceinline int HshRegOrUnaliasedSym(tagSYM *sym)
 {
     unsigned bucket = sym->base->number % 0xd3;
-    for (SymHshEntry *seen = tls_0.symbols[bucket]; seen; seen = seen->next) {
+    for (SymHshEntry *seen = tlsContext.tls_11490[bucket]; seen; seen = seen->next) {
         tagSYM *other = seen->sym;
-        if (tls_0.renamesParts) {
+        if (tlsContext.renamesParts) {
             if (sym->base->number == other->number && sym->base->kind == other->kind)
                 return seen->value;
         } else {
@@ -100,12 +85,12 @@ static __forceinline int HshRegOrUnaliasedSym(tagSYM *sym)
         }
     }
     SymHshEntry *entry = (SymHshEntry *)AllocateRecord(MEMPOOL_17, sizeof(SymHshEntry));
-    ++tls_0.lastSymbol;
-    entry->value = tls_0.lastSymbol;
-    entry->sym = tls_0.renamesParts ? sym->base : sym;
-    entry->next = tls_0.symbols[bucket];
-    tls_0.symbols[bucket] = entry;
-    return tls_0.lastSymbol;
+    ++tlsContext.lastSymbol;
+    entry->value = tlsContext.lastSymbol;
+    entry->sym = tlsContext.renamesParts ? sym->base : sym;
+    entry->next = tlsContext.tls_11490[bucket];
+    tlsContext.tls_11490[bucket] = entry;
+    return tlsContext.lastSymbol;
 }
 
 // The value of an operand that names a symbol others can touch: such operands are kept whole, not their symbols.
@@ -113,18 +98,18 @@ static __forceinline int HshAliasedSym(Tuple *t)
 {
     unsigned slot = (*(tagSYM *volatile *)&t->sym)->base->number % 0xd3;       // volatile: the loop reads it again
     tagSYM *name = t->sym;
-    for (HshEntry *known = tls_0.operands[slot]; known; known = known->next) {
+    for (HshEntry *known = tlsContext.tls_1148c[slot]; known; known = known->next) {
         Tuple *operand = known->tuple;
         if (operand->kind == 2 && name->number == operand->sym->number && name->kind == operand->sym->kind)
             return known->value;
     }
     HshEntry *record = (HshEntry *)getmem(MEMPOOL_17, sizeof(HshEntry));
-    ++tls_0.lastOperand;
-    record->value = tls_0.lastOperand;
+    ++tlsContext.lastOperand;
+    record->value = tlsContext.lastOperand;
     record->tuple = t;
-    record->next = tls_0.operands[slot];
-    tls_0.operands[slot] = record;
-    return tls_0.lastOperand;
+    record->next = tlsContext.tls_1148c[slot];
+    tlsContext.tls_1148c[slot] = record;
+    return tlsContext.lastOperand;
 }
 
 // UnaliasedScalarSym with the kind the caller has read.
@@ -154,7 +139,7 @@ int SsaOptHshLeaf(Tuple *t)
         value = SsaOptHshEa(t);
     else
         value = SsaOptHshConst(t);
-    if (value >= tls_0.limit)
+    if (value >= tlsContext.tls_11498)
         SsaIncreaseCurrentVarLimit();
     return value;
 }

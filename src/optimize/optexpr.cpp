@@ -7,6 +7,7 @@
 // into one tree by OptPureExpr, which canonicalises (OptTdCanonTree), folds constants (OptConstFold), factors and
 // peepholes it. Either way OptLeftWeightTree then weighs the tree and sorts the operands of its commutative operators,
 // and OptRebuildTuples makes tuples of it again.
+#include "context.h"
 class TupleType {
 public:
     unsigned bits;                  // bits 12..16: the base type (5: x87 float); bits 0..11: the size in bytes
@@ -65,21 +66,6 @@ struct tagSYM {
     long offset;                    // +0x28
 };
 
-// The compiler's thread-local state, from the start of the thread's block, with the fields used here.
-struct OptState {
-    char field_0[0xf6e4];
-    Tuple *insertPoint;             // +0xf6e4: the tuple that followed the statement before it was unlinked
-    Tuple *statement;               // +0xf6e8: the return or branch whose operand tree is optimised, else 0
-    int field_f6ec;
-    unsigned char field_f6f0;       // +0xf6f0: when set, every pure tree ends at its root
-    char field_f6f1[3];
-    int optPass;                    // +0xf6f4: the OptFuncExpr pass (1 or 2) while it runs, else 0
-    char field_f6f8[5];
-    unsigned char isDouble;         // +0xf6fd: the tree computes an x87 value of 8 bytes or more
-    char field_f6fe[0x123f4 - 0xf6fe];
-    int field_123f4;                // when set, a float paren keeps its convert
-};
-extern __declspec(thread) OptState tls_0;
 extern TupleType g_103e81f0;         // a TupleType word: the type of a float paren that OptPopParenConvert may pop
 
 Tuple *__fastcall OptExpr(Tuple *t);
@@ -171,12 +157,12 @@ Tuple *__fastcall OptExpr(Tuple *t)
 {
     // Whether the tree computes a double: for a conditional branch, the value it tests decides.
     Tuple *typed = t;
-    tls_0.isDouble = 0;
+    tlsContext.isDouble = 0;
     if (IS_COND_BRANCH(t) && HasNext(t->src) && HAS_DEF(t->src->next))
         typed = DefOf(SrcOf(t)->next);
     // The size is read from the low 16-bit word of the type, as OptEndOfPureExpr reads it.
     if ((typed->type.bits & 0x1f000) == 0x5000 && typed->type.Size() >= 8)
-        tls_0.isDouble = 1;
+        tlsContext.isDouble = 1;
 
     // A return or a branch is optimised through the tree of its value.
     int address = 0;
@@ -185,18 +171,18 @@ Tuple *__fastcall OptExpr(Tuple *t)
         if (t->src->kind == 6) {
             if (!HAS_DEF(t->src->src))
                 return t;
-            tls_0.statement = t;
+            tlsContext.statement = t;
             address = 1;
             t = DefOf(t->src->src);
         } else {
             if (!HAS_DEF(t->src))
                 return t;
-            tls_0.statement = t;
+            tlsContext.statement = t;
             t = DefOf(t->src);
         }
         break;
     case OPCBRANCH:
-        tls_0.statement = t;
+        tlsContext.statement = t;
         t = DefOf(t->src->next);
         break;
     case OPINSTRLIST: {
@@ -218,13 +204,13 @@ Tuple *__fastcall OptExpr(Tuple *t)
         return t;
     }
     default:
-        tls_0.statement = 0;
+        tlsContext.statement = 0;
         break;
     }
 
     if (!t->src)
         return t;
-    tls_0.insertPoint = t->next;
+    tlsContext.insertPoint = t->next;
     switch (t->kind) {
     case 13: case 14: case 15: case 17: case 18: case 19: case 20:
         t->mode = 1;
@@ -259,10 +245,10 @@ Tuple *__fastcall OptExpr(Tuple *t)
                         isEnd = 1;
                     } else {
                         t->mode = 2;
-                        if (tls_0.field_f6f0 || t->type.BaseType() == 6 || t->type.BaseType() == 7 || dst->next) {
+                        if (tlsContext.tls_f6f0 || t->type.BaseType() == 6 || t->type.BaseType() == 7 || dst->next) {
                             isEnd = 1;
                         } else {
-                            if (!tls_0.optPass) {
+                            if (!tlsContext.optPass) {
                                 for (Tuple *s = t->src; s; s = s->next)
                                     if (HAS_DEF(s) && s->sym->offset) {
                                         t->mode = 1;
@@ -340,7 +326,7 @@ Tuple *__fastcall OptExpr(Tuple *t)
             }
         }
         t = OptPureExpr(t, address);
-        if (t->opcode == OPPAREN && t->type.bits == g_103e81f0.bits && !tls_0.field_123f4)
+        if (t->opcode == OPPAREN && t->type.bits == g_103e81f0.bits && !tlsContext.managed)
             t = OptPopParenConvert(t);
     }
 

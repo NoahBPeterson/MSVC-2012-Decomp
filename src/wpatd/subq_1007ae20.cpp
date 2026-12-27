@@ -1,6 +1,7 @@
 // wpatd: on-the-fly SSA constant propagation.
 // @ 0x1007ae20 forced 0,1,19,20,21,22,2,3,5,6,7,8,9,10,12,13,14,15,16,17,18,11/4; frame align pad; reg _i$1 ecx; headmerge L9#1 off; reg _op$1#1 esi; reg _op$1#2 edx; corder tv513 < _slot$1
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYM;
 struct s_realt;
@@ -27,7 +28,7 @@ struct SSAUSE {
     Tuple *instr;               // 4
 };
 
-struct SSAUSEVEC {
+struct SsaDefUses {
     unsigned count;             // 0
     unsigned field_4;           // 4
     SSAUSE *uses;               // 8
@@ -36,8 +37,6 @@ struct SSAUSEVEC {
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<tagWPACONSTINFO *, ValidateNoWorkerWrite> g_103f985c;
-extern __declspec(thread) SSAUSEVEC *tls_114cc;
-extern __declspec(thread) int tls_114e4;
 
 int WpaSSAConstPropOptOnFlyIsUseless(Tuple *instr, Tuple *operand);
 int WpaSSAConstPropConstArgs(Tuple *instr);
@@ -56,14 +55,14 @@ static __forceinline int RegKindMask(Tuple *t)
 }
 
 // Reads the thread-local table pointer again at each call: the two reads at the top of the loop stay separate.
-static __forceinline SSAUSEVEC *SsaVecs()
+static __forceinline SsaDefUses *SsaVecs()
 {
-    return *(SSAUSEVEC *volatile *)&tls_114cc;
+    return *(SsaDefUses *volatile *)&tlsContext.uses;
 }
 
 void __fastcall WpaSSAConstPropOptOnFly(unsigned int n)
 {
-    for (unsigned i = 0; i < tls_114cc[n].count; ) {
+    for (unsigned i = 0; i < tlsContext.uses[n].count; ) {
         Tuple **slot = SsaVecs()[n].uses[i].slot;
         Tuple *ins = SsaVecs()[n].uses[i].instr;
         if (!WpaSSAConstPropOptOnFlyIsUseless(ins, *slot)) {
@@ -95,7 +94,7 @@ void __fastcall WpaSSAConstPropOptOnFly(unsigned int n)
                     SymSetSyDef(tmp->sym, ins);
                 Tuple *odst = ins->dst;
                 Tuple::UnlinkDst(ins, odst);
-                tls_114e4 = 0;
+                tlsContext.tls_114e4 = 0;
                 ins = OptExpr(ins);
                 for (Tuple *s = ins->src; s; s = s->next)
                     s->ud_link = 0;
@@ -104,11 +103,11 @@ void __fastcall WpaSSAConstPropOptOnFly(unsigned int n)
                 odst->ud_link = ins;
                 if (clearedDef)
                     ins->dst->sym->def = ins;
-                tls_114e4 = 1;
+                tlsContext.tls_114e4 = 1;
             }
             SsaAddAllUses(ins);
         }
-        if (tls_114cc[n].uses[i].slot == slot)
+        if (tlsContext.uses[n].uses[i].slot == slot)
             i++;
     }
 }

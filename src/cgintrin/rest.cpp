@@ -1,4 +1,5 @@
 // The remaining cgintrin expansions.
+#include "context.h"
 typedef unsigned short wchar16;
 struct tagSYM;
 class Tuple;
@@ -70,22 +71,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern AccessControlled<int, ValidateNoWorkerWrite> GenFiber;
 extern TupleType g_103fa5c4, g_103fa5e4, g_103fa5e8, g_103fa608; // types of constants, operands and the flags
 
-// The state of the thread, reached through a pointer to its offset 8.
-struct ThreadState {
-    char field_0[0xdc98];
-    TupleType addressType;
-    char field_dc9c[0x3750];
-    tagSYM *registers;
-};
-extern __declspec(thread) char tls_8[];
-// The same, from the start of the thread's block.
-struct ThreadBlock {
-    char field_0[8];
-    ThreadState state;
-};
-extern __declspec(thread) char tls_0[];
-extern __declspec(thread) int tls_dcf4;
-
 void __declspec(noreturn) assert(const wchar16 *file, int line);
 void __cdecl error(int, ...);
 void CgiTransferPAS(Tuple *to, Tuple *from);
@@ -139,7 +124,7 @@ Tuple *CgiMulH(unsigned long opcode, Tuple *instr, Tuple **args)
     if (!instr->dst)
         return instr->next;
     TupleType type = instr->type;
-    ThreadState *state = (ThreadState *)tls_8;
+    CContext *state = &tlsContext;
     tagSYM *reg = RegGetSubReg(state->registers + 1, type.Size() * 8, 0);
     Tuple *high = Tuple::MakeReg(0x4fb, type, reg, reg);
     Tuple *t = Tuple::MakeBinary(opcode, type, high, args[0], args[1], Tuple::InsertBefore, instr);
@@ -152,7 +137,7 @@ Tuple *CgiEnableDisable(unsigned long opcode, Tuple *instr)
 {
     Tuple *flags = Tuple::MakePhysReg(0x161, g_103fa608);
     Tuple *t = Tuple::MakeInstrNoSrc(opcode, g_103fa608, flags, Tuple::InsertBefore, instr);
-    if (tls_dcf4 && !FWvmSafe.value) {
+    if (tlsContext.optimizing && !FWvmSafe.value) {
         Tuple::AppendSrc(t, Tuple::MakeSymSet(MscGetSrcPasIndex(instr)));
         Tuple::AppendDst(t, Tuple::MakeSymSet(MscGetDstPasIndex(instr)));
     }
@@ -164,7 +149,7 @@ Tuple *CgiStos(Tuple *instr, TupleType type, Tuple **const args)
 {
     Tuple *t = Tuple::MakeMultiSrc(0x20f, type, args[0], LoForceOprToType(args[1], type, instr),
                                    LoForceOprToType(args[2], g_103fa5e8, instr), 0, 0, Tuple::InsertBefore, instr);
-    if (tls_dcf4 && !FWvmSafe.value)
+    if (tlsContext.optimizing && !FWvmSafe.value)
         Tuple::AppendDst(t, Tuple::MakeSymSet(MscGetDstPasIndex(instr)));
     return t;
 }

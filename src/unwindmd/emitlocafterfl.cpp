@@ -1,6 +1,7 @@
 // build: ltcg
 // UWEmitLocAfterFL (unwindmd.obj): the location behind a function's instruction.
 #include "unwind.h"
+#include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -12,7 +13,7 @@ initil **InitCreateSymbolicSubrec(initil **out, tagSYMBOL *symbol, long offset, 
 // leave alone.
 __declspec(noinline) tagSEGDSCR *UWGetSegDesc(int segment)
 {
-    return &tls_119f8[segment];
+    return &tlsContext.tls_119f8[segment];
 }
 
 __declspec(noinline) int UWIsSepSeg(tagSEGDSCR *segment)

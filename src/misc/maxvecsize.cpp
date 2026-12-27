@@ -1,21 +1,18 @@
 // Returns the maximum SIMD vector width in bytes based on target ISA flags.
-struct TagModule {
+#include "context.h"
+struct tagMOD {
     char pad_00[0x363];
     unsigned char hasSse; // 0x363
     unsigned char hasAvx; // 0x364
 };
 
-extern __declspec(thread) TagModule *tls_850;
-
-extern __declspec(thread) char tls_8[];
-
 // Reached through the address of the thread's state, which the assumption keeps in a register of its own
 // (docs/codegen.md, "Thread-local state").
-static __forceinline decltype(tls_850) &State_850()
+static __forceinline decltype(tlsContext.module) &State_850()
 {
-    char *state = tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return *(decltype(tls_850) *)(state + 0x848);
+    return ((decltype (tlsContext.module)&)state->module);
 }
 
 // @ 0x1004f480 forced counts entry=2322 fill L2=2316/6; speed off; reg _state$1#1 eax

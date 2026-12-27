@@ -1,4 +1,5 @@
 // Whether an address calculation is linear in the loop's induction variable (lur.obj), and by how much it grows.
+#include "context.h"
 struct tagLOOP;
 struct tagSYM;
 
@@ -19,15 +20,13 @@ int LurOpcodeForLinearAddress(Tuple *t);
 int LurAddressExpressionOfOperandIsLinear(tagLOOP *loop, Tuple *t, __int64 *step);
 int LurIsLinearIv(tagLOOP *loop, tagSYM *sym, __int64 *step);
 
-extern __declspec(thread) int tls_efc8;                 // an induction variable was seen
-
 // @ 0x10089580 forced 0,5,7,8,9,10,20,22,24,25,26,21,4,1,2,3,11,15,18,19,14,23,6/12,13,16,17; reg _t$1 edi; reg _op$1 esi; reg _b$1 ecx
 int LurAddressExpressionIsLinear(tagLOOP *loop, Tuple *t, __int64 *step)
 {
     unsigned op = t->opcode;
     if (op == 0x529) {
         if (LurIsLinearIv(loop, t->dst->sym, step)) {
-            tls_efc8 = 1;
+            tlsContext.tls_efc8 = 1;
             return 1;
         }
         return 0;

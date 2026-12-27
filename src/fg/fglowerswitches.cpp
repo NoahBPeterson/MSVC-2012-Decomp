@@ -1,4 +1,5 @@
 // Lowers every switch jump table of the function, setting the current line for each.
+#include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -97,8 +98,6 @@ static __forceinline bool IsCondJump(Tuple *t)
         return true;
     return op == 0x627 || op == 0x63f || op == 0x6ae || op == 0x6af;
 }
-extern __declspec(thread) unsigned tls_dcbc;
-extern __declspec(thread) unsigned tls_dcb0;
 void __fastcall SwMdLowerJumpTable(Tuple *t, tagFUNC *func);
 // @ 0x1011b380 forced 0,1,5,6,2,3,4; frame align pad
 void __fastcall FgLowerSwitches(tagFUNC *func)
@@ -108,9 +107,9 @@ void __fastcall FgLowerSwitches(tagFUNC *func)
     for (Tuple *t = func->graph->first->marker->next; t != end; t = next) {
         next = t->next;
         if (t->opcode == 0x550) {
-            tls_dcbc = t->line;
+            ((unsigned &)tlsContext.line) = t->line;
             if (t->line)
-                tls_dcb0 = t->line + func->firstLine;
+                ((unsigned &)tlsContext.sourceLine) = t->line + func->firstLine;
             next = t->prev;
             SwMdLowerJumpTable(t, func);
         }

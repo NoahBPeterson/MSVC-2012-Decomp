@@ -1,5 +1,6 @@
 // Symbol bookkeeping and hash-table initialisation.
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYM;
 struct tagFUNC {
@@ -78,16 +79,11 @@ struct HashSym {
     char pad_20[0x20];
     SymUse *uses;                // 0x40
 };
-struct HashState {
-    char pad_0[0xe0e8];
-    HashNode *buckets[101];
-};
-extern __declspec(thread) HashState tls_8;
 
 // The bucket's address is worked out for each use, not once in front of the loop.
-static __forceinline HashState *State()
+static __forceinline CContext *State()
 {
-    HashState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -98,8 +94,8 @@ static __forceinline HashState *State()
 void __fastcall HshRemoveInductionVariables()
 {
     for (unsigned i = 0; i < 101; ++i) {
-        HashNode *node = State()->buckets[i];
-        HashNode **link = &State()->buckets[i];
+        HashNode *node = ((HashNode **)State()->tls_e0f0)[i];
+        HashNode **link = &((HashNode **)State()->tls_e0f0)[i];
         for (; node; node = node->next) {
             if (node->opcode < 0x539 || node->opcode > 0x53c) {
                 link = &node->next;

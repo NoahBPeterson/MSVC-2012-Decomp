@@ -1,5 +1,6 @@
 // build: ltcg
 // Whether a call may be inlined in a function that has a profile.
+#include "context.h"
 struct tagSYMBOL;
 struct tagMOD;
 struct tagCALLGRAPHEDGE;
@@ -68,7 +69,7 @@ struct PGDFunctionHeader {
     unsigned short hasDataSets : 1;                     // 0x14
 };
 
-struct PGDDataSet {
+struct InlineData {
     unsigned : 30;
     unsigned inlined : 1;
 };
@@ -80,20 +81,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> FPogoDiagnose;
 extern AccessControlled<int, ValidateNoWorkerWrite> FPogoKmode;
 extern AccessControlled<int, ValidateNoWorkerWrite> FPogoNtoskrnl;
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
-
-struct ThreadBlock {
-    char field_0[0xdccc];
-    tagFUNC *function;                                  // 0xdccc: the one being compiled
-    char field_dcd0[0xdd00 - 0xdcd0];
-    int field_dd00;
-    char field_dd04[0x1073c - 0xdd04];
-    int mode;                                           // 0x1073c: 1: instrument, 2: optimise with a profile
-    char field_10740[0x10814 - 0x10740];
-    PGDFunctionHeader *profile;                         // 0x10814
-    int field_10818;
-    PGDDataSet *dataSet;                                // 0x1081c: the counts of the call at work
-};
-__declspec(thread) ThreadBlock tls_0;
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -112,11 +99,11 @@ enum { LOG_ALL = 0x7f };
 // The link looks into these for the registers they leave alone.
 __declspec(noinline) int PogoQueryMDSProbes()
 {
-    return tls_0.profile->hasDataSets;
+    return ((PGDFunctionHeader *)tlsContext.tls_10814)->hasDataSets;
 }
 __declspec(noinline) int PogoQueryInlineDataSet()
 {
-    return tls_0.dataSet->inlined;
+    return tlsContext.dataSet->inlined;
 }
 __declspec(noinline) int PogoIsScaledInlinee(tagPROBEINFO *probe, tagSYMBOL *symbol, int)
 {
@@ -137,7 +124,7 @@ __declspec(noinline) int PogoShouldNormalInline(tagSYMBOL *symbol, tagPROBEINFO 
 
 __declspec(noinline) bool SSGetEEAlwaysPartialInline(tagSYMBOL *symbol)
 {
-    if (!CGnodes.value || tls_0.field_dd00 || !symbol->node)
+    if (!CGnodes.value || tlsContext.tls_dd00 || !symbol->node)
         return false;
     return (symbol->node->flags_fc >> 8) & 1;
 }
@@ -165,8 +152,8 @@ int PogoAllowInline(tagFUNC *func, Tuple *call, int *always, int *partial)
         return 0;
     }
 
-    if (tls_0.mode == 2 && (FPogoNtoskrnl.value || FPogoKmode.value) && !inlinee->forceInline
-        && tls_0.function->stackSize + inlinee->node->stackSize >= 0x1000) {
+    if (tlsContext.profileMode == 2 && (FPogoNtoskrnl.value || FPogoKmode.value) && !inlinee->forceInline
+        && tlsContext.func->stackSize + inlinee->node->stackSize >= 0x1000) {
         PogoLocateFunction(inlinee, 1, inlinee->module);
         return 0;
     }

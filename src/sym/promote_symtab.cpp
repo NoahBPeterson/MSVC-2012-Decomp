@@ -1,6 +1,7 @@
 // Promotion of a temporary variable into a given symbol table (sym.obj); the
 // SymPromoteTmpvar of promote.cpp with the table passed in.
 #include "equiv_types.h"
+#include "context.h"
 struct tagSYMTAB;
 enum tagMEMPOOL { MP_HEAP = 0 };
 int iltype(TupleType);
@@ -19,6 +20,6 @@ void SymPromoteTmpvarInSymtab(tagSYM *sym, tagSYMTAB *tab)
     for (tagSYM *p = base; p; p = p->nextEquiv) {
         p->storage = 4;
         p->symbol = name;
-        SbvSetBit(tls_11534->promoted, p->number);
+        SbvSetBit(((SymTable *)tlsContext.symtab)->promoted, p->number);
     }
 }

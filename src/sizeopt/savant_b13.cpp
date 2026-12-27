@@ -1,6 +1,7 @@
 // Functions of sizeopt.obj and ssa_alias.obj: SzoInstrHiZero, SsaCmpOpLeafs, SsaDetermineRewrittenDef.
 #include "tuple.h"
 #include <intrin.h>
+#include "context.h"
 
 // The register attribute table: one entry per register number.
 extern const unsigned long RegAttrib[];
@@ -20,9 +21,6 @@ struct tagSYM {
     int field_1c;
     unsigned field_20;              // 0x20
 };
-
-// Tables of the SSA rename state in the thread block; the symbol table is the third slot at 0x11480.
-extern __declspec(thread) int *tls_11480[];
 
 int __fastcall SzoLeafHiZero(Tuple *t);
 Tuple *__fastcall SsaDeriveLvalDef(Tuple *t);

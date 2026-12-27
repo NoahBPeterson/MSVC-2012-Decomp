@@ -1,4 +1,5 @@
 // Marks the callees of a function as bottom-up safe before it is read.
+#include "context.h"
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 struct tagSYMBOL;
@@ -85,13 +86,6 @@ struct FESYMMAP {
     }
 };
 
-// The thread's state from offset 8 on.
-struct tagTLS8 {
-    char field_0[0x850];
-    FESYMMAP symbols;
-};
-extern __declspec(thread) tagTLS8 tls_8;
-
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 bool CompilingDynamicInitializer();
 void SSMarkIsBottomUpSafe(tagSYMBOL *);
@@ -121,9 +115,9 @@ void MTDependencyGraph::MarkCalleesBottomupSafe(tagSYMBOL *sym)
             if (dep->sym != sym)
                 continue;
             // SSMarkIsBottomUpSafe(callee), inlined. The __assume keeps the pointer to the state a value of its own.
-            tagTLS8 *state = &tls_8;
+            CContext *state = &tlsContext;
             __assume(state != 0);
-            state->symbols.GetEntry(callee, true, false)->isBottomUpSafe = 1;
+            (*(FESYMMAP *)state->symbolMap).GetEntry(callee, true, false)->isBottomUpSafe = 1;
             if (viaThunk)
                 SSMarkIsBottomUpSafe(callee->thunk);
             break;

@@ -1,3 +1,4 @@
+#include "context.h"
 struct tagMOD;
 #pragma pack(push, 1)
 struct tagSYMBOL {
@@ -28,7 +29,6 @@ template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> GlobalSegments, GlobalSegmentTail;
 extern AccessControlled<const char *, ValidateNoWorkerWrite> TextName;
 extern AccessControlled<unsigned long, ValidateNoWorkerWrite> Seg_align;
-extern __declspec(thread) tagMOD *tls_850;
 enum tagSSR_TYPE { SSR_SEGMENT = 9 };
 enum tagMEMPOOL { POOL_SEGMENT = 4 };
 tagSYMBOL *newsym(tagSSR_TYPE, tagMEMPOOL);
@@ -58,7 +58,7 @@ tagSYMBOL *newseg(const char *name, char *className, unsigned long key, int type
 void build_Text_seg()
 {
     tagSYMBOL *seg = newseg(TextName.value, "CODE", 5, 0, 1);
-    tls_850->text = seg;
+    tlsContext.module->text = seg;
     seginit(seg);
     seg->alignment = Seg_align.value;
     build_deadtext_segm(seg);

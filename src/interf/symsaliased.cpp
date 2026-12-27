@@ -3,6 +3,7 @@
 // address counts as two so the caller cannot treat it as unique.
 #include "tuple.h"
 #include "accessors.h"
+#include "context.h"
 
 struct tagBV {
     tagBV *nextFree;
@@ -26,17 +27,6 @@ struct tagINTR_INFO {
 };
 extern const tagINTR_INFO Intrin_attrs[];
 
-struct ThreadState {
-    char field_0[0x123ec];
-    int field_123ec;                                // 0x123f4 of the thread's block
-};
-// The first name this file's own link places is at offset 0 of the thread's block.
-struct ThreadBlock {
-    char pad_0[8];
-    ThreadState state;
-};
-extern __declspec(thread) ThreadBlock tls_0;
-
 // Stands here because the caller relies on ecx and edx, which it leaves alone.
 __declspec(noinline) int MscCorManagedMemAccessIntrin(unsigned short op)
 {
@@ -54,9 +44,9 @@ CHECKED_READ(intrinNum)
 
 static __forceinline int ManagedMode()
 {
-    ThreadState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->field_123ec;
+    return state->managed;
 }
 
 static __forceinline int IntrinHas(unsigned num, unsigned __int64 mask)

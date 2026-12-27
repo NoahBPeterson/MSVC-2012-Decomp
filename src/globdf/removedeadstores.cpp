@@ -8,6 +8,7 @@
 // The number that the small templates take (At) means nothing: uses with different numbers are functions of their own
 // and can have their own profile counts.
 #include "accessors.h"      // CHECKED_READ
+#include "context.h"
 
 typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
@@ -184,56 +185,6 @@ struct AliasIndex {
     unsigned index;
     char field_4[12];
 };
-struct GdfState {
-    char field_8[0x450 - 8];
-    VectorPools pools;
-    char field_684[0xdccc - 0x684];
-    tagFUNC *function;              // +0xdccc
-    char field_dcd0[0xdd2c - 0xdcd0];
-    int field_dd2c;
-    char field_dd30[0xdd4c - 0xdd30];
-    tagBV *liveAtExit;              // +0xdd4c
-    int field_dd50;
-    tagBV *liveGen, *liveKill, *deadGen, *deadKill;     // +0xdd54, the sets of the block at hand
-    tagBV *live, *dead, *killed;    // +0xdd64
-    int field_dd70;
-    tagBV *deadAtExit;              // +0xdd74
-    int field_dd78, field_dd7c;
-    tagSYM *deadIndirs;             // +0xdd80
-    unsigned char keepsResult;      // +0xdd84
-    unsigned char inLoop;           // +0xdd85
-    char field_dd86[0xdd90 - 0xdd86];
-    tagBV *field_dd90;
-    char field_dd94[0xde04 - 0xdd94];
-    unsigned char field_de04;
-    char field_de05[0xde44 - 0xde05];
-    tagGOPTLIST *worklist;          // +0xde44
-    int field_de48;
-    int instructions;               // +0xde4c
-    unsigned char changed;          // +0xde50
-    char field_de51[0x10];
-    unsigned char field_de61, field_de62;
-    char field_de63;
-    unsigned char field_de64, field_de65, field_de66;
-    char field_de67[0xe29c - 0xde67];
-    tagBV **directAliases, **indirectAliases;           // +0xe29c, for each set of locations
-    char field_e2a4[0xebf0 - 0xe2a4];
-    tagSYMLIST **aliasLists;        // +0xebf0
-    tagBV **aliasSets;              // +0xebf4
-    char field_ebf8[0xec1c - 0xebf8];
-    AliasIndex *extraAliases;       // +0xec1c
-    char field_ec20[0xec48 - 0xec20];
-    unsigned aliasCount;            // +0xec48
-    char field_ec4c[0xecdc - 0xec4c];
-    tagBV *field_ecdc;
-    char field_ece0[0x123f4 - 0xece0];
-    int field_123f4;
-};
-struct ThreadBlock {
-    char field_0[8];
-    GdfState state;
-};
-__declspec(thread) ThreadBlock tls_0;
 
 CHECKED_READ(intrinsic)
 CHECKED_READ(symbol)
@@ -252,9 +203,9 @@ static __forceinline void *TypeOf(tagSYM *sym)
     return sym->root->symbol->field_4;
 }
 
-static __forceinline GdfState *State()
+static __forceinline CContext *State()
 {
-    GdfState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -328,19 +279,19 @@ static __forceinline tagBV *NewSet()
 static __forceinline tagSBV *TakeNode(tagBV *set)
 {
     int pool = set->pool;
-    tagSBV *node = State()->pools.first[pool];
+    tagSBV *node = (*(VectorPools *)State()->firstFreeNode).first[pool];
     if (node) {
-        State()->pools.first[pool] = node->next;
+        (*(VectorPools *)State()->firstFreeNode).first[pool] = node->next;
     } else {
         node = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
         tagSBV *end = node + 9;
         tagSBV *item = node + 1;
-        State()->pools.first[pool] = item;
+        (*(VectorPools *)State()->firstFreeNode).first[pool] = item;
         while (item < end) {
             item->next = item + 1;
             ++item;
         }
-        State()->pools.last[pool] = end;
+        (*(VectorPools *)State()->firstFreeNode).last[pool] = end;
         end->next = 0;
     }
     node->firstBit = 0;
@@ -354,13 +305,13 @@ template<int At> static __forceinline void ReturnNodes(tagBV *set)
 {
     if (set->head) {
         int pool = set->pool;
-        if (State()->pools.first[pool])
-            State()->pools.last[pool]->next = set->head;
+        if ((*(VectorPools *)State()->firstFreeNode).first[pool])
+            (*(VectorPools *)State()->firstFreeNode).last[pool]->next = set->head;
         else
-            State()->pools.first[pool] = set->head;
+            (*(VectorPools *)State()->firstFreeNode).first[pool] = set->head;
         for (tagSBV *node = set->head; node; node = node->next) {
             if (!node->next) {
-                State()->pools.last[pool] = node;
+                (*(VectorPools *)State()->firstFreeNode).last[pool] = node;
                 break;
             }
         }
@@ -380,11 +331,11 @@ template<int At> static __forceinline void ReturnNode(tagBV *set, tagSBV *node)
     else
         set->head = node->next;
     node->next = 0;
-    if (State()->pools.first[pool])
-        State()->pools.last[pool]->next = node;
+    if ((*(VectorPools *)State()->firstFreeNode).first[pool])
+        (*(VectorPools *)State()->firstFreeNode).last[pool]->next = node;
     else
-        State()->pools.first[pool] = node;
-    State()->pools.last[pool] = node;
+        (*(VectorPools *)State()->firstFreeNode).first[pool] = node;
+    (*(VectorPools *)State()->firstFreeNode).last[pool] = node;
 }
 
 // A copy fills the nodes that the set has, adds new ones when they run out and frees those that are left over.
@@ -710,12 +661,12 @@ static __forceinline Tuple *FindInstruction(Tuple *t)
 
 static __forceinline void SetsOfAliases(unsigned index)
 {
-    tagBV *direct = tls_0.state.directAliases[index];
-    tagBV *indirect = tls_0.state.indirectAliases[index];
-    IncludeSet<1>(State()->liveGen, direct);
-    ExcludeSet<1>(State()->liveKill, direct);
-    IncludeSet<2>(State()->deadKill, indirect);
-    ExcludeSet<1>(State()->deadGen, indirect);
+    tagBV *direct = tlsContext.tls_e29c[index];
+    tagBV *indirect = tlsContext.tls_e2a0[index];
+    IncludeSet<1>(State()->tls_dd54, direct);
+    ExcludeSet<1>(State()->tls_dd58, direct);
+    IncludeSet<2>(State()->aliasLive, indirect);
+    ExcludeSet<1>(State()->aliasKill, indirect);
 }
 
 // What a block does to the two sets, worked out again from its instructions, last one first.
@@ -726,29 +677,29 @@ static __forceinline void SetsOfAliases(unsigned index)
 // and the code in front of it does not test the range.
 static __forceinline void BlockLiveDead(tagBLOCK *block)
 {
-    tls_0.state.liveGen = block->liveGen;
-    tls_0.state.liveKill = block->liveKill;
-    tls_0.state.deadGen = block->deadGen;
-    tls_0.state.deadKill = block->deadKill;
-    ReturnNodes<11>(State()->liveGen);
-    ReturnNodes<11>(State()->liveKill);
-    ReturnNodes<11>(State()->deadGen);
-    ReturnNodes<11>(State()->deadKill);
+    tlsContext.tls_dd54 = block->liveGen;
+    tlsContext.tls_dd58 = block->liveKill;
+    tlsContext.aliasKill = block->deadGen;
+    tlsContext.aliasLive = block->deadKill;
+    ReturnNodes<11>(State()->tls_dd54);
+    ReturnNodes<11>(State()->tls_dd58);
+    ReturnNodes<11>(State()->aliasKill);
+    ReturnNodes<11>(State()->aliasLive);
     ReturnNodes<15>(block->liveIn);
     ReturnNodes<15>(block->liveOut);
     ReturnNodes<11>(block->deadIn);
     ReturnNodes<11>(block->deadOut);
     if (!block->next)
-        SbvCopy(block->liveOut, tls_0.state.liveAtExit);
+        SbvCopy(block->liveOut, tlsContext.exitLive);
 
     for (Tuple *t = block->last->prev; t != block->marker; t = t->prev) {
         if (!(t->flags & 1) || t->opcode == 0x529)
             continue;
-        if (tls_0.state.field_de62 && Read_field_25(t) == 4)
+        if (tlsContext.skipFour && Read_field_25(t) == 4)
             continue;
         if (t->field_25 == 1 || t->field_25 == 2)
             continue;
-        if (t->field_25 == 0x12 && !tls_0.state.field_de65)
+        if (t->field_25 == 0x12 && !tlsContext.enableClass12)
             continue;
 
         for (Tuple *dst = t->dst; dst; dst = dst->next) {
@@ -763,10 +714,10 @@ static __forceinline void BlockLiveDead(tagBLOCK *block)
                 for (tagSYM *part = written->root; part; part = part->nextEquiv) {
                     if (Covers(written, part)) {
                         unsigned long bit = part->bitIndex;
-                        AddBit<21>(State()->liveKill, bit);
-                        RemoveBit<31>(State()->liveGen, bit);
-                        AddBit<21>(State()->deadGen, bit);
-                        RemoveBit<31>(State()->deadKill, bit);
+                        AddBit<21>(State()->tls_dd58, bit);
+                        RemoveBit<31>(State()->tls_dd54, bit);
+                        AddBit<21>(State()->aliasKill, bit);
+                        RemoveBit<31>(State()->aliasLive, bit);
                     }
                 }
                 if (written->address && written->address->opcode == 0x4fe)
@@ -789,17 +740,17 @@ static __forceinline void BlockLiveDead(tagBLOCK *block)
                 if (IsExcluded<2>(read->root))
                     break;
                 unsigned long used = read->bitIndex;
-                AddBit<23>(State()->liveGen, used);
-                RemoveBit<33>(State()->liveKill, used);
+                AddBit<23>(State()->tls_dd54, used);
+                RemoveBit<33>(State()->tls_dd58, used);
                 for (tagSYM *member = read->root; member; member = member->nextEquiv) {
                     if (member == read || Overlaps(member, read)) {
                         used = member->bitIndex;
-                        RemoveBit<33>(State()->deadGen, used);
-                        AddBit<23>(State()->deadKill, used);
+                        RemoveBit<33>(State()->aliasKill, used);
+                        AddBit<23>(State()->aliasLive, used);
                     }
-                    if (tls_0.state.field_123f4 && WvmIsMBSpecialOverlap(member, read)) {
-                        SbvSetBit(State()->liveGen, used);
-                        SbvClrBit(State()->liveKill, used);
+                    if (tlsContext.managed && WvmIsMBSpecialOverlap(member, read)) {
+                        SbvSetBit(State()->tls_dd54, used);
+                        SbvClrBit(State()->tls_dd58, used);
                     }
                 }
                 break;
@@ -817,25 +768,25 @@ static __forceinline void BlockLiveDead(tagBLOCK *block)
             }
         }
     }
-    IntersectSet<1, false>(State()->deadGen, tls_0.state.deadAtExit);
+    IntersectSet<1, false>(State()->aliasKill, tlsContext.tls_dd74);
 }
 
 // @ 0x1009ea20 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,117,33,34,35,36,37,38,91,92,93,94,95,96,97,98,99,100,51,39,52,53,54,55,56,57,116,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,80,81,82,83,84,85,86,87,40,41,42,106,88,89,90,107,32,102,58,108,109,110,111,112,113,114,115,103,104,105,411,74,75,76,77,78,79,43,363,364,358,359,360,361,362,365,387,388,389,390,391,401,334,335,353,354,355,396,463,398,399,404,467,406,407,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,336,337,134,135,136,137,138,139,140,338,339,141,142,143,144,145,146,147,148,149,150,151,152,153,154,156,157,158,159,160,161,162,163,290,291,238,239,240,164,165,241,242,294,295,243,244,245,246,303,304,247,248,249,250,251,252,292,293,254,166,167,168,175,176,177,180,181,182,183,184,185,186,187,188,189,190,191,192,195,196,197,215,216,217,218,219,220,288,289,224,225,226,227,228,229,286,287,234,202,203,204,205,206,207,208,209,210,340,341,342,343,344,345,346,230,231,232,233,198,235,199,200,201,221,222,223,236,237,315,316,317,394,253,169,170,296,297,171,172,173,174,305,306,155~,193,194~,298,299,313,314,255,256,257,258,259,260,261,262,504,263,264,265,266,267,268,269,270,271,272,273,274,275,276,277,278,279,280,281,282,283,284,285,509,347,212,213,214,300,301,302,393,178,179,445,446,447,448,491,492,449,450,427,428,429,430,482,483,431,432,433,434,435,436,485,486,437,438,318,319,320,321,322,323,324,325,326,327,328,329,330,331,311,312,211,350,351,352,375,307,308,309,310,410,451,452,453,454,455,456,332,333,400,384,385,386,496,497,457,458,459,460,461,462,416,470,471,405,397,408,409,419,420,421,422,423,424,348,349,395,376,377,366,367,368,369,392,413,412,356,357,439,440,441,442,443,444,473,506,507,370,371,372,373,374,378,379,380,44,101,45,46,47,48,49,50,417,418,381,382,383,488,489,472,503~,415,465,466,508,511,513,464,505,468,425,426,512,514,414,481,493/474,475,476,477,478,479,480,484,487,490,494,495,469,498,402,403,499,500,501,502,510; lines docs/forced/1009ea20b.txt
 void GdfRemoveDeadStores(tagBLOCK *first, tagBLOCK *last)
 {
     if (!last->next)
-        SbvCopy(last->liveOut, State()->liveAtExit);
+        SbvCopy(last->liveOut, State()->exitLive);
     ClearSymbolMarks(first, last);
     GdfUpdateDeadKillForAliasedSyms();
-    tls_0.state.deadIndirs = 0;
-    tls_0.state.live = NewSet();
-    tls_0.state.dead = NewSet();
-    tls_0.state.killed = NewSet();
-    tls_0.state.deadAtExit = GdfCalcUserNonEquivBaseSyms(GlobalPool);
+    tlsContext.deadIndirs = 0;
+    tlsContext.availableAtEnd = NewSet();
+    tlsContext.tls_dd68 = NewSet();
+    tlsContext.killedInBlock = NewSet();
+    tlsContext.tls_dd74 = GdfCalcUserNonEquivBaseSyms(GlobalPool);
 
     tagBLOCK *stop = first->prev;
     for (tagBLOCK *block = last; block != stop; block = block->prev) {
-        tls_0.state.inLoop = block->loop ? 1 : 0;
+        tlsContext.inLoop = block->loop ? 1 : 0;
         bool closesLoop = ClosesLoop(block);
         if (closesLoop) {
             tagBLOCK *start = GdfFindStartOfLoop(block);
@@ -857,7 +808,7 @@ void GdfRemoveDeadStores(tagBLOCK *first, tagBLOCK *last)
                 JoinSet<3>(block->liveOut, other->liveIn);
                 IntersectSet<2, true>(block->deadOut, other->deadIn);
             }
-            if (closesLoop && tls_0.state.field_de61)
+            if (closesLoop && tlsContext.tls_de61)
                 GdfModifyLoopBottomLiveOut(block);
         }
 
@@ -865,8 +816,8 @@ void GdfRemoveDeadStores(tagBLOCK *first, tagBLOCK *last)
         tagBV *dead = block->deadIn;
         CopySet<1, true>(live, block->liveOut);
         CopySet<2, false>(dead, block->deadOut);
-        while (tagSYM *indir = tls_0.state.deadIndirs) {
-            tls_0.state.deadIndirs = State()->deadIndirs->nextDead;
+        while (tagSYM *indir = tlsContext.deadIndirs) {
+            tlsContext.deadIndirs = State()->deadIndirs->nextDead;
             indir->dead = 0;
         }
 
@@ -880,16 +831,16 @@ void GdfRemoveDeadStores(tagBLOCK *first, tagBLOCK *last)
                 GdfInstrLiveDead(t, live, dead, &previous);
             }
         }
-        IntersectSet<3, true>(dead, tls_0.state.deadAtExit);
+        IntersectSet<3, true>(dead, tlsContext.tls_dd74);
         if (hasCall && !FindInstruction(block->marker))
-            tls_0.state.changed = 1;
+            tlsContext.rebuildGraph = 1;
     }
 
-    if (tagBV *set = tls_0.state.deadAtExit) {
+    if (tagBV *set = tlsContext.tls_dd74) {
         SbvFreeList(set);
         int pool = set->pool;
-        set->nextFree = tls_0.state.pools.vectors[pool];
-        tls_0.state.pools.vectors[pool] = set;
+        set->nextFree = (*(VectorPools *)tlsContext.firstFreeNode).vectors[pool];
+        (*(VectorPools *)tlsContext.firstFreeNode).vectors[pool] = set;
     }
     GdfTermGenKillForAvail(0);
 }
@@ -995,10 +946,10 @@ template<int At> static __forceinline bool IsUnused(tagSYM *sym, tagBV *live, ta
 // GdfSetAliasSymsLive, in line: every symbol of a set of locations is read.
 template<int At> static __forceinline void SetAliasSymsLive(unsigned index, tagBV *live, tagBV *dead)
 {
-    if (index >= tls_0.state.aliasCount)
-        index = tls_0.state.extraAliases[index - State()->aliasCount].index;
+    if (index >= tlsContext.tls_ec48)
+        index = ((AliasIndex *&)tlsContext.pasMap)[index - State()->tls_ec48].index;
 
-    tagSYMLIST *link = tls_0.state.aliasLists[index];
+    tagSYMLIST *link = ((tagSYMLIST **&)tlsContext.pasLists)[index];
     tagSYMLIST *parent = 0;
     while (link) {
         tagSYM *sym = link->sym;
@@ -1034,14 +985,14 @@ template<int At> static __forceinline void SetAliasSymsLive(unsigned index, tagB
 static __forceinline void KeepDeadIndirs(unsigned pas)
 {
     if (!pas) {
-        while (tagSYM *indir = tls_0.state.deadIndirs) {
-            tls_0.state.deadIndirs = tls_0.state.deadIndirs->nextDead;
+        while (tagSYM *indir = tlsContext.deadIndirs) {
+            tlsContext.deadIndirs = tlsContext.deadIndirs->nextDead;
             indir->dead = 0;
         }
     } else {
         tagSYM *kept = 0;
-        while (tagSYM *indir = tls_0.state.deadIndirs) {
-            tls_0.state.deadIndirs = State()->deadIndirs->nextDead;
+        while (tagSYM *indir = tlsContext.deadIndirs) {
+            tlsContext.deadIndirs = State()->deadIndirs->nextDead;
             if (ItfPasInterf(pas, indir->address->base->symbol->pas))
                 indir->dead = 0;
             else {
@@ -1049,7 +1000,7 @@ static __forceinline void KeepDeadIndirs(unsigned pas)
                 kept = indir;
             }
         }
-        tls_0.state.deadIndirs = kept;
+        tlsContext.deadIndirs = kept;
     }
 }
 
@@ -1131,7 +1082,7 @@ static __forceinline unsigned char CallHasSideEffect(Tuple *t)
                 return 1;
         }
     }
-    if (!tls_0.state.field_dd2c && callee && callee->storage == 4 && IsPure(callee))
+    if (!tlsContext.tls_dd2c && callee && callee->storage == 4 && IsPure(callee))
         return 0;
     return Tuple::QueryCallSideEffect(t);
 }
@@ -1153,7 +1104,7 @@ static __forceinline void ForgetDefinition(Tuple *dst)
 // A move for the exception tables that reads a live symbol.
 static __forceinline bool MovesLiveSymbol(Tuple *t, tagBV *live)
 {
-    if (tls_0.state.field_de62 && t->opcode == 0x510 && Read_field_25(t) == 4) {
+    if (tlsContext.skipFour && t->opcode == 0x510 && Read_field_25(t) == 4) {
         if (Read_field_25(t) != 4)
             return false;
         Tuple *src = t->src;
@@ -1194,7 +1145,7 @@ static __forceinline bool IsStoreRemovable(Tuple *t, Tuple *dst)
         for (Tuple *leaf = last->dst; leaf; leaf = leaf->next) {
             if (leaf->kind == 6) {
                 if (!Tuple::CmpLeafs(leaf, dst)) {
-                    if (SbvTestBit(tls_0.state.killed, available))
+                    if (SbvTestBit(tlsContext.killedInBlock, available))
                         return false;
                     found = leaf;
                     end = last;
@@ -1232,17 +1183,17 @@ static __forceinline bool IsCallRemovable(Tuple *t, tagBV *live, tagBV *dead)
         if (Read_kind(dst) != 0xb)
             return false;
         unsigned index = dst->pas;
-        if (index >= tls_0.state.aliasCount)
-            index = tls_0.state.extraAliases[index - State()->aliasCount].index;
-        if (tls_0.state.field_ecdc && TestBit<114>(State()->field_ecdc, index))
+        if (index >= tlsContext.tls_ec48)
+            index = ((AliasIndex *&)tlsContext.pasMap)[index - State()->tls_ec48].index;
+        if (tlsContext.tls_ecdc && TestBit<114>(State()->tls_ecdc, index))
             return false;
-        if (!tls_0.state.aliasSets[index])
+        if (!tlsContext.pasSets[index])
             return false;
-        tagSYMLIST *list = tls_0.state.aliasLists[index];
+        tagSYMLIST *list = ((tagSYMLIST **&)tlsContext.pasLists)[index];
         if (!list || list->next)
             return false;
         tagSYM *sym = list->sym;
-        if (sym->storage == 0xc || FbvCount(State()->aliasSets[index]) != 1 || Tuple::CallSideEffectCardinality(t) > 1)
+        if (sym->storage == 0xc || FbvCount(State()->pasSets[index]) != 1 || Tuple::CallSideEffectCardinality(t) > 1)
             return false;
         if (!IsUnused<2>(sym, live, dead))
             return false;
@@ -1264,7 +1215,7 @@ static __forceinline bool IsWriteRemovable(Tuple *t, Tuple *dst, tagBV *live, ta
         // memset or memcpy: it can go away when nobody reads the symbol.
         if (sym) {
             if (!IsUnused<1>(sym, live, dead)) {
-                tls_0.state.keepsResult = 1;
+                tlsContext.tls_dd84 = 1;
                 return false;
             }
             for (Tuple *src = t->src; src; src = src->next)
@@ -1328,13 +1279,13 @@ static __forceinline bool JoinCopy(Tuple *t, tagBV *live, tagBV *dead)
         return false;
     if (Tuple::QuerySideEffectDst(result) || Tuple::QuerySideEffectHelper(t, 1))
         return false;
-    if (tls_0.state.field_123f4 && !GoptWvmCanCopyPropValue(sym, written, before->src))
+    if (tlsContext.managed && !GoptWvmCanCopyPropValue(sym, written, before->src))
         return false;
     for (Tuple *other = t->src->next; other; other = other->next)
         if ((other->operandFlags & 0x80) && other->sym == sym)
             return false;
-    if (tls_0.state.field_de04 && IsSymbol<116>(t->dst) &&
-        SbvTestBit(tls_0.state.field_dd90, t->dst->sym->bitIndex))
+    if (tlsContext.tls_de04 && IsSymbol<116>(t->dst) &&
+        SbvTestBit(tlsContext.tls_dd90, t->dst->sym->bitIndex))
         return false;
     if (IsFloat(written->type) && written->root->symbol && before->src->kind == 6 && t->dst->kind == 6 &&
         ItfPartialInterf(before->src, t->dst))
@@ -1379,7 +1330,7 @@ static __forceinline bool WritesGlobal(Tuple *t)
     for (Tuple *dst = t->dst; dst; dst = dst->next)
         if (IsSymbol<116>(dst)) {
             unsigned long bit = dst->sym->bitIndex;
-            tagSBV *node = SbvGetNode(tls_0.state.field_dd90, bit);
+            tagSBV *node = SbvGetNode(tlsContext.tls_dd90, bit);
             if (node && (node->bits & BIT_masks[bit & 63]))
                 return true;
         }
@@ -1388,15 +1339,15 @@ static __forceinline bool WritesGlobal(Tuple *t)
 
 static __forceinline void RemoveInstruction(Tuple *t, Tuple **next)
 {
-    if (tls_0.state.inLoop)
-        tls_0.state.field_de66 = 1;
-    tls_0.state.field_de64 = 1;
-    if ((tls_0.state.function->flags & 0x200000) && t->kind == 0x12 && Read_intrinsic(t) == 0xba4) {
+    if (tlsContext.inLoop)
+        tlsContext.loopStoreDied = 1;
+    tlsContext.storeDied = 1;
+    if ((tlsContext.func->flags & 0x200000) && t->kind == 0x12 && Read_intrinsic(t) == 0xba4) {
         *next = GoptFindPrevTupNoArgPopState(t, *next);
         GoptRewriteDeadPopState(t);
     }
-    if (tls_0.state.worklist)
-        tls_0.state.worklist = GoptListRemove(State()->worklist, t);
+    if (tlsContext.tls_de44)
+        tlsContext.tls_de44 = GoptListRemove(State()->tls_de44, t);
     t->prev->next = t->next;
     t->next->prev = t->prev;
     Tuple::Free(t);
@@ -1418,7 +1369,7 @@ static __forceinline void KillResults(Tuple *t, tagBV *live, tagBV *dead)
         case 1:
         case 2: {
             tagSYM *sym = dst->sym;
-            if (!IsLive<122>(sym, live) && !tls_0.state.keepsResult)
+            if (!IsLive<122>(sym, live) && !tlsContext.tls_dd84)
                 dst->operandFlags |= 0x4000;
             if (sym->def) {
                 for (tagSYM *part = sym->root; part; part = part->nextEquiv)
@@ -1434,7 +1385,7 @@ static __forceinline void KillResults(Tuple *t, tagBV *live, tagBV *dead)
                         AddBit<128>(dead, bit);
                     }
             }
-            if (tls_0.state.deadIndirs && t->opcode == 0x510)
+            if (tlsContext.deadIndirs && t->opcode == 0x510)
                 GdfUpdateDeadIndirList(dst->sym, 0);
             break;
         }
@@ -1442,8 +1393,8 @@ static __forceinline void KillResults(Tuple *t, tagBV *live, tagBV *dead)
             tagSYM *indir = dst->sym;
             if (indir && !indir->dead) {
                 indir->dead = 1;
-                indir->nextDead = tls_0.state.deadIndirs;
-                tls_0.state.deadIndirs = indir;
+                indir->nextDead = tlsContext.deadIndirs;
+                tlsContext.deadIndirs = indir;
             }
             break;
         }
@@ -1501,7 +1452,7 @@ static __forceinline void ReadOperands(Tuple *t, tagBV *live, tagBV *dead)
                     unsigned long bit = part->bitIndex;
                     if (part == sym || Overlaps(part, sym))
                         ClearBit<121>(dead, bit);
-                    if (tls_0.state.field_123f4 && WvmIsMBSpecialOverlap(part, sym))
+                    if (tlsContext.managed && WvmIsMBSpecialOverlap(part, sym))
                         SbvSetBit(live, bit);
                 }
             } else {
@@ -1557,9 +1508,9 @@ void GdfInstrLiveDead(Tuple *t, tagBV *live, tagBV *dead, Tuple **next)
 {
     if (t->field_25 == 1 || t->field_25 == 2)
         return;
-    ++tls_0.state.instructions;
+    ++((int &)tlsContext.generation);
     bool remove;
-    if (tls_0.state.field_de62 && Read_field_25(t) == 3) {
+    if (tlsContext.skipFour && Read_field_25(t) == 3) {
         remove = false;
     } else {
         for (;;) {
@@ -1600,14 +1551,14 @@ void GdfInstrLiveDead(Tuple *t, tagBV *live, tagBV *dead, Tuple **next)
                 remove = true;
                 break;
             }
-            tls_0.state.keepsResult = 0;
+            tlsContext.tls_dd84 = 0;
             dst = DirectOperand(dst);
             if (!IsSymbol<116>(dst)) {
                 remove = IsWriteRemovable(t, dst, live, dead);
                 break;
             }
             if (!IsUnusedInLine<106>(dst, live, dead)) {
-                tls_0.state.keepsResult = 1;
+                tlsContext.tls_dd84 = 1;
                 remove = false;
                 break;
             }
@@ -1701,7 +1652,7 @@ void GdfInstrLiveDead(Tuple *t, tagBV *live, tagBV *dead, Tuple **next)
             }
     default:
             ;
-        } while (tls_0.state.field_de04 && WritesGlobal(t));
+        } while (tlsContext.tls_de04 && WritesGlobal(t));
     }
     RemoveInstruction(t, next);
 }

@@ -2,6 +2,7 @@
 // A fresh block in front of an entry block of the remainder, collecting the arcs coming from the
 // cut (ptinl.obj). Reconstructed from the 2005 source (ptinl.c, PtInlNewEntryBlock) and the 2012
 // disassembly; the fields it reads are only named here.
+#include "context.h"
 
 struct tagBV {
     int field_0;                                  // 0x00
@@ -52,9 +53,6 @@ struct tagBLOCKLIST {
     tagBLOCK *block;                              // 0x00
 };
 
-extern __declspec(thread) int tls_dcb0;           // the source line of the instructions made next
-extern __declspec(thread) int tls_dcbc;           // the same, counted from the function's first line
-
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -79,13 +77,13 @@ tagBLOCK *__fastcall PtInlNewEntryBlock(tagFUNC *f, tagBLOCKLIST *el)
 
     unsigned short line = ent->first->line;
     __assume(ent != 0);                 // keeps the line in a register of its own before the store
-    tls_dcbc = line;
+    tlsContext.line = line;
     Tuple *t = ent->first;
     unsigned short start = t->line;
     __assume(t != 0);                   // keeps the load and the test two instructions
     if (start != 0) {
         _ReadWriteBarrier();            // the line is loaded again
-        tls_dcb0 = f->baseLine + t->line;
+        tlsContext.sourceLine = f->baseLine + t->line;
     }
 
     nb = FgSplitBlock(f, ent->prev, ent->first);

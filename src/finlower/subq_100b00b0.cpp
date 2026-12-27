@@ -1,5 +1,6 @@
 // The final lowering pass over every instruction of the function (finlower.obj).
 // build: /O2
+#include "context.h"
 
 struct tagBV;
 class Tuple;
@@ -161,14 +162,6 @@ extern TupleType g_103fa638, g_103fa63c, g_103fa64c, g_103fa650, g_103fa654, g_1
 extern const TupleType g_103e8184, g_103e8188, g_103e818c;
 extern const TupleType g_103e7368, g_103e736c, g_103e7370;
 
-extern __declspec(thread) int tls_dcb0;             // the line in the source file
-extern __declspec(thread) int tls_dcbc;             // the line in the function
-extern __declspec(thread) tagSYM *tls_113f4;        // the machine's registers
-extern __declspec(thread) int tls_dcf4;
-extern __declspec(thread) int tls_dd08;
-extern __declspec(thread) int tls_ec38;
-extern __declspec(thread) tagMOD *tls_850;
-
 unsigned char SbvTestBit(tagBV *bv, unsigned long bit);
 unsigned long MapOpcode(unsigned long opcode);
 void LoFinalXorRegReg(Tuple *t, int setCC);
@@ -248,20 +241,20 @@ static __forceinline unsigned char KindOf(Tuple *leaf)
 
 static __forceinline tagSYM *FlagsReg()
 {
-    return &tls_113f4[REG_FLAGS];
+    return &tlsContext.registers[REG_FLAGS];
 }
 
 // Conditions that many places share. Macros, because each place has its own odds.
 // FWvmSafe is read from memory at every test.
-#define MayRewrite() (tls_dcf4 && !*(int volatile *)&FWvmSafe)
+#define MayRewrite() (tlsContext.optimizing && !*(int volatile *)&FWvmSafe)
 #define IsReg(leaf) (Read_kind(leaf) == KIND_REG)
 #define IsNextReg(leaf) (KindOf(NextAgain(leaf)) == KIND_REG)
 #define IsNextConst(leaf) (KindOf(NextAgain(leaf)) == KIND_CONST)
 
 static __forceinline unsigned char Has364()
 {
-    unsigned char has = tls_850->field_364;
-    __assume(tls_850 != 0);
+    unsigned char has = tlsContext.module->field_364;
+    __assume(tlsContext.module != 0);
     return has;
 }
 
@@ -385,7 +378,7 @@ static __forceinline void RewriteOpscale(Tuple *t, Tuple *leaf)
 enum Operand { FIRST_SRC, SECOND_SRC, DST };
 template<Operand which> static __forceinline void RewriteEbpBase(Tuple *t, Tuple *leaf)
 {
-    if (Read_opcode(leaf) == 0x4ff && BaseOf(leaf)->reg == &tls_113f4[REG_EBP] && !leaf->scale) {
+    if (Read_opcode(leaf) == 0x4ff && BaseOf(leaf)->reg == &tlsContext.registers[REG_EBP] && !leaf->scale) {
         Tuple *made;
         tagSYM *sym = leaf->indirectSym;
         if (leaf->kind == KIND_EA)
@@ -541,9 +534,9 @@ void LoFinalLower(tagFUNC *func)
         next = t->next;
         if (!t->isInstr)
             continue;
-        tls_dcbc = Read_line(t);
+        tlsContext.line = Read_line(t);
         if (Read_line(t))
-            tls_dcb0 = Read_line(t) + func->baseLine;
+            tlsContext.sourceLine = Read_line(t) + func->baseLine;
         Tuple *srcs = t->src;
         Tuple *flags = FindSrcRegInterf(t->src, FlagsReg());
         if (IsUsed(flags)) {
@@ -745,7 +738,7 @@ void LoFinalLower(tagFUNC *func)
                     SzoRetypeLeaf(t->src->next, t->type, 0);
                     next = t;
                 } else if (Read_opcode(src) == 0x501 && src->scale > 1 && !src->offset &&
-                           !(MayRewrite() && tls_dd08)) {
+                           !(MayRewrite() && tlsContext.favorSpeed)) {
                     Tuple *index = Read_dst(src);
                     int scale = ((Tuple const volatile *)src)->scale;
                     Tuple *to = t->dst;
@@ -866,7 +859,7 @@ void LoFinalLower(tagFUNC *func)
             break;
         case 0x215:
         case 0x216:
-            if (tls_850->cpu == 2 && Has364() && !live && IsReg(t->src) &&
+            if (tlsContext.module->cpu == 2 && Has364() && !live && IsReg(t->src) &&
                 t->src->type.Size() >= 2 && IsNextConst(t->src)) {
                 t->opcode = MapOpcode(opcode == 0x215 ? 0x289 : 0x28b);
                 Tuple::InsertSrc1(t, Tuple::Copy(t->src, MEMPOOL_DEFAULT));
@@ -916,6 +909,6 @@ void LoFinalLower(tagFUNC *func)
     }
     if (label)
         Tuple::InsertBefore(Tuple::FindPrev(func->body->last->end, KIND_BLOCK_END), label);
-    if (tls_ec38)
+    if (((int &)tlsContext.aliasSym))
         MscVolatileCleanup(func);
 }

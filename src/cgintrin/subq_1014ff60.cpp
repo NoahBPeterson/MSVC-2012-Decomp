@@ -1,17 +1,16 @@
 // Expands a comparison of two strings (strcmp, wcscmp).
 #include "expand_b210.h"
+#include "context.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 CHECKED_READ(next)
 
 extern TupleType g_103fa5c8, g_103fa5cc;            // the types of a wide and a narrow character
-extern __declspec(thread) int tls_dcf4;             // compiling for WVM
 struct RegisterTable {
     char field_0[0x89e4];
     tagSYM zeroFlag;
 };
-extern __declspec(thread) RegisterTable *tls_113f4;
 
 // Tests with branches, not wide != 0: the original computes both again at every use.
 static __forceinline bool IsWide(int wide)
@@ -46,7 +45,7 @@ Tuple *CgiStringCompare(Tuple *instr, Tuple **const args, int *expanded)
         size = 2;
     }
     // With a constant string the length is known: a memcmp.
-    if (tls_dcf4 && !FWvmSafe.value) {
+    if (tlsContext.optimizing && !FWvmSafe.value) {
         for (int i = 0; i < 2; ++i) {
             const unsigned char *bytes;
             unsigned length;
@@ -64,7 +63,7 @@ Tuple *CgiStringCompare(Tuple *instr, Tuple **const args, int *expanded)
         }
     }
     int needsOrder = 0;
-    if (tls_dcf4 && !FWvmSafe.value) {
+    if (tlsContext.optimizing && !FWvmSafe.value) {
         Tuple *dst = instr->dst;
         if (HasSymbol(dst) && dst->sym->storage == 3) {
             Tuple *leaf;
@@ -87,7 +86,7 @@ Tuple *CgiStringCompare(Tuple *instr, Tuple **const args, int *expanded)
     Tuple::InsertBefore(instr, top);
     Tuple *done = Tuple::MakeLabel(newlabel());
     unsigned leftPas, rightPas;
-    if (tls_dcf4 && !FWvmSafe.value) {
+    if (tlsContext.optimizing && !FWvmSafe.value) {
         leftPas = MscGetSrcPasIndex(instr);
         rightPas = MscGetSrcNPasIndex(instr, 2);
     } else {
@@ -111,7 +110,7 @@ Tuple *CgiStringCompare(Tuple *instr, Tuple **const args, int *expanded)
         Tuple::MakeBranch(0xff, 2, done, flags, t, Tuple::InsertBefore, instr);
         Tuple::MakeBinary(3, g_103fa5bc, left, left, Tuple::MakeIntConst(g_103fa5bc, size), Tuple::InsertBefore, instr);
         Tuple *zero = Tuple::MakeTmpReg(g_103fa608);
-        zero->reg = &tls_113f4->zeroFlag;
+        zero->reg = &((RegisterTable *)tlsContext.registers)->zeroFlag;
         t = Tuple::MakeBinary(0x2a4, type, zero, value, value, Tuple::InsertBefore, instr);
         zero->sym->def = t;
         Tuple::MakeBranch(0xff, 2, top, zero, t, Tuple::InsertBefore, instr);
@@ -124,7 +123,7 @@ Tuple *CgiStringCompare(Tuple *instr, Tuple **const args, int *expanded)
         Tuple::MakeBranch(0xff, 2, differ, flags, t, Tuple::InsertBefore, instr);
         Tuple::MakeBinary(3, g_103fa5bc, left, left, Tuple::MakeIntConst(g_103fa5bc, size), Tuple::InsertBefore, instr);
         Tuple *zero = Tuple::MakeTmpReg(g_103fa608);
-        zero->reg = &tls_113f4->zeroFlag;
+        zero->reg = &((RegisterTable *)tlsContext.registers)->zeroFlag;
         t = Tuple::MakeBinary(0x2a4, elementType, zero, value, value, Tuple::InsertBefore, instr);
         zero->sym->def = t;
         Tuple::MakeBranch(0xff, 2, top, zero, t, Tuple::InsertBefore, instr);

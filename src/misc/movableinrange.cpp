@@ -1,4 +1,5 @@
 // misc.obj: whether a tuple may move within a range.
+#include "context.h"
 
 class Tuple {
 public:
@@ -10,7 +11,6 @@ class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
-extern __declspec(thread) int tls_dcf4;  // the pass that may move tuples
 int ItfMovableInRange(Tuple *first, Tuple *last, Tuple *other);
 
 // A tuple at the start of the range always may; any other only in a pass that moves tuples, when the
@@ -20,7 +20,7 @@ int MscMovableInRange(Tuple *t, Tuple *range, Tuple *other)
 {
     if (t == range->next)
         return 1;
-    if (tls_dcf4 && !FWvmSafe.value)
+    if (tlsContext.optimizing && !FWvmSafe.value)
         return ItfMovableInRange(t, range, other);
     return 0;
 }

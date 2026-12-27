@@ -1,6 +1,7 @@
 // Recompute the data-flow equation. Once an earlier block has changed,
 // the caller no longer needs a copy of the old set for comparison.
 #include "storage.h"
+#include "context.h"
 
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvCopy(tagBV *, tagBV *);
@@ -23,8 +24,8 @@ void SbvCalcDataFlow(tagBV *out, tagBV *gen, tagBV *in, tagBV *kill, unsigned ch
         *changed = !SbvCmp(out, old);
         SbvFreeList(old);
         pool = old->pool;
-        old->nextFree = tls_450.vectors[pool];
-        tls_450.vectors[pool] = old;
+        old->nextFree = (*(VectorPools *)tlsContext.firstFreeNode).vectors[pool];
+        (*(VectorPools *)tlsContext.firstFreeNode).vectors[pool] = old;
     } else {
         SbvCopy(out, in);
         SbvMinus(out, kill);

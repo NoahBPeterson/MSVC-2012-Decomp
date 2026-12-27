@@ -3,6 +3,7 @@
 //
 // The state's regs is the compiler's file of register symbols, 0x64 bytes each. g_100068d8, g_100068e8 and g_100068f8
 // map an argument number to the register used for a general, a floating-point and a vector argument.
+#include "context.h"
 
 enum TyBaseType { };
 enum TyFEAlign { };
@@ -87,29 +88,22 @@ extern const int Vex_Opcodes[];
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
-struct VexState {
+struct tagMOD {
     char field_0[0x364];
     unsigned char field_364;
 };
-struct ThreadState {
-    char field_0[0x848];
-    VexState *vex;                                      // 0x848
-    char field_84c[0x113ec - 0x84c];
-    tagSYM *regs;                                       // 0x113ec: the registers' symbols
-};
-__declspec(thread) unsigned char tls_0[0x113f8];
 
 // The thread's state starts at offset 8 of its block. The __assume keeps the add of 8 apart from the member's offset.
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = (ThreadState *)(tls_0 + 8);
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
 // The same where the original reads the member straight from the thread's block.
-static __forceinline ThreadState *Thread()
+static __forceinline CContext *Thread()
 {
-    return (ThreadState *)(tls_0 + 8);
+    return &tlsContext;
 }
 
 tagSYM *__fastcall SymMakeTmpVar(TupleType type);
@@ -130,7 +124,7 @@ static __forceinline tagSYM *SubReg(tagSYM *sym, int size, int offset)
     if ((sym->type == g_103ea52c || ((sym->type & 0x1f000) == 0xd000 && SizeOf(*(TupleType *)&sym->type) <= 16)) &&
         size <= 32) {
         _ReadWriteBarrier();                            // the original reads the table's address again here
-        sym = &Thread()->regs[sym->reg + 16];
+        sym = &Thread()->registers[sym->reg + 16];
     }
     for (tagSYM *sub = sym->base; ; sub = sub->next)
         if (size == sub->size && offset == sub->offset && !((sub->type ^ sym->type) & 0x1f000))
@@ -139,8 +133,8 @@ static __forceinline tagSYM *SubReg(tagSYM *sym, int size, int offset)
 
 static __forceinline unsigned char UsesVex()
 {
-    unsigned char uses = Thread()->vex->field_364;
-    __assume(Thread()->vex != 0);
+    unsigned char uses = Thread()->module->field_364;
+    __assume(Thread()->module != 0);
     return uses;
 }
 
@@ -198,15 +192,15 @@ void __fastcall LoLoadArgIntoReg(Tuple *a, Tuple *b, Tuple *c, int d)
         tagSYM *sub;
         // The volatile read keeps the size's computation between that of the number's address and its load.
         if (b->type.BaseType() == 5) {
-            ThreadState *state = State();
+            CContext *state = State();
             const int *number = &g_100068e8[d];
             __assume(number != 0);
-            sub = RegGetSubReg(&state->regs[*number], (*(volatile unsigned short *)&b->type.bits & 0xfff) << 3, 0);
+            sub = RegGetSubReg(&state->registers[*number], (*(volatile unsigned short *)&b->type.bits & 0xfff) << 3, 0);
         } else {
-            ThreadState *state = State();
+            CContext *state = State();
             const int *number = &g_100068f8[d];
             __assume(number != 0);
-            sub = RegGetSubReg(&state->regs[*number], (*(volatile unsigned short *)&b->type.bits & 0xfff) << 3, 0);
+            sub = RegGetSubReg(&state->registers[*number], (*(volatile unsigned short *)&b->type.bits & 0xfff) << 3, 0);
         }
         b->reg = sub;
         c->dst->reg = sub;
@@ -215,7 +209,7 @@ void __fastcall LoLoadArgIntoReg(Tuple *a, Tuple *b, Tuple *c, int d)
             TupleType made((TyBaseType)2, (unsigned short)SizeOf(c->type), (TyFEAlign)0xfff);
             TupleType type = made;
             Tuple *tmp = LoMakeTmpVarReg(type);
-            tmp->reg = RegGetSubReg(&State()->regs[g_100068d8[d]], SizeOf(type) << 3, 0);
+            tmp->reg = RegGetSubReg(&State()->registers[g_100068d8[d]], SizeOf(type) << 3, 0);
             Tuple::MakeUnary(0x13e, type, tmp, b, Tuple::InsertAfter, c);
             Tuple::AppendSrc(a, tmp);
         }
@@ -249,6 +243,6 @@ void __fastcall LoLoadArgIntoReg(Tuple *a, Tuple *b, Tuple *c, int d)
         size = SizeOf(b->type) << 3;
     }
 
-    SetRegister(c->dst, SubReg(&Thread()->regs[d], size, 0));
-    SetRegister(b, SubReg(&Thread()->regs[d], size, 0));
+    SetRegister(c->dst, SubReg(&Thread()->registers[d], size, 0));
+    SetRegister(b, SubReg(&Thread()->registers[d], size, 0));
 }

@@ -1,7 +1,7 @@
 // Numbering the arcs of a flow graph.
 #include "fleet/flowblocks_t192.h"
+#include "context.h"
 
-extern __declspec(thread) int tls_dc48;
 unsigned short *__fastcall SSGetUnameW(tagSYMBOL *);
 __declspec(noreturn) void __cdecl fatal(int, ...);
 
@@ -15,6 +15,6 @@ int __fastcall FgNumberArcs(tagFUNC *func)
     }
     if (count >= 0x7fffffff)
         fatal(0x35, SSGetUnameW(func->symbol));
-    tls_dc48 = count;
+    tlsContext.arcCount = count;
     return count;
 }

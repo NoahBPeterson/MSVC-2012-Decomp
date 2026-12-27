@@ -1,5 +1,6 @@
 // code.obj, misc.obj and mod.obj helpers (batch 152).
 #include "tuple.h"
+#include "context.h"
 
 // A register or symbol descriptor. type is a TupleType, kind a tagSYM kind,
 // field_c points at what the operand names (another descriptor), field_28 an
@@ -49,14 +50,7 @@ extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> STls;
 // Thread-local state, by offset in the thread's block: the physical register
 // table at 0x113f4, and the module being compiled at 0x850.
 #pragma pack(push, 1)
-struct TlsBlock {
-    char pad_850[0x850];
-    tagMOD *mod;                       // 0x850
-    char pad_854[0x113f4 - 0x854];
-    char *regs;                        // 0x113f4
-};
 #pragma pack(pop)
-extern __declspec(thread) TlsBlock tls_0;
 // Displacement size (0, 1 or 4) -> ModRM mod bits.
 extern const int g_1001b2dc[5];
 // The opcode of the symbol operand kind: SymExtractOpcode[kind].
@@ -80,7 +74,7 @@ int __fastcall get_mod(Tuple *, Tuple *op, int *mod)
         base = get_local_base_reg(op, &disp);
         // A base register whose r/m field is 6 needs a disp8 even with a
         // zero displacement: registers 6 and 14 are RSI and R14.
-        if (disp || base == (tagSYM *)(tls_0.regs + 0x258) || base == (tagSYM *)(tls_0.regs + 0x578))
+        if (disp || base == (tagSYM *)(((char *&)tlsContext.registers) + 0x258) || base == (tagSYM *)(((char *&)tlsContext.registers) + 0x578))
             *mod = (char)disp == disp ? 1 : 4;
         else
             *mod = 0;

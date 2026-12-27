@@ -1,4 +1,5 @@
 // Whether a leaf keeps its value throughout a loop (lur.obj), and what stands in the way.
+#include "context.h"
 enum LUR_ANALYSIS_RESULT { LUR_OK = 0, LUR_KILLED = 0x1d, LUR_MAY_CHANGE = 0x1e };
 
 struct SymbolInfo {
@@ -54,12 +55,6 @@ public:
 };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
-struct ThreadState {
-    unsigned char field_0[0xf5a6];
-    unsigned char field_f5a6;       // 0xf5a6: variables whose address is taken do not change
-};
-extern __declspec(thread) ThreadState tls_8;
-
 int LurStillInLoop(tagLOOP *loop, Tuple *t);
 int ItfPartialInterf(Tuple *a, Tuple *b);
 
@@ -105,9 +100,9 @@ int LurTupIsRegionConstWithAnalysis(tagLOOP *loop, Tuple *t, LUR_ANALYSIS_RESULT
             return 1;
     }
     bool known = !(KindIn(kind, 6) && t->sym->field_18) && KindIn(kind, 6);
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    if (!state->field_f5a6)
+    if (!((unsigned char &)state->tls_f5ae))
         known = known && !(t->sym->field_9 & 2);
     if (!known) {
         *result = LUR_MAY_CHANGE;

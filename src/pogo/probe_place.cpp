@@ -1,5 +1,6 @@
 // Placing probes in a function and taking them out again.
 #include "probe_info.h"
+#include "context.h"
 
 static __forceinline Tuple *MakeProbe(_pogo_probe_type kind)
 {
@@ -68,7 +69,7 @@ int __fastcall PogoCanBindProbesInLoops(tagLOOP *loop, tagFUNC *func)
 {
     while (loop) {
         if (!PogoCanBindProbesInLoops(loop->inner, func)
-            || (tls_dcf4 && !FWvmSafe.value && !LgCanMakeLandingPad(loop, func))
+            || (tlsContext.optimizing && !FWvmSafe.value && !LgCanMakeLandingPad(loop, func))
             || !FbvTestBit(loop->latch->dominators, loop->header->dfoNumber))
             return 0;
         loop = loop->next;
@@ -81,7 +82,7 @@ void __fastcall PogoEngageProbabilityMode(tagFUNC *func, int on)
 {
     if (on)
         FgBuildFlowGraphMinimal(func, false);
-    if (tls_1073c) {
+    if (tlsContext.profileMode) {
         GrInitDFOWalk((tagGRAPH *)func->graph);
         for (tagBLOCK *block = func->graph->first; block; block = block->next)
             block->dfoNumber = -1;
@@ -159,15 +160,15 @@ int __fastcall PogoInsertCallProbe(Tuple *where, Tuple *call, POGOCALLPROBETYPES
 // @ 0x10204d30 forced conv ?PogoFgCheckZeroTripTestsAndCalls@@YIHPAUtagFUNC@@H@Z dead=1; shrinkwrap off; order 0 10 < 3 < 11 < 4
 void __fastcall PogoLoopRecogDone(tagFUNC *func)
 {
-    tls_10778 = 1;
-    tls_107c4 = 1;
-    tls_10744 = 1;
+    tlsContext.tls_10778 = 1;
+    tlsContext.tls_107c4 = 1;
+    tlsContext.countsOnly = 1;
     if (!PogoFgCheckZeroTripTestsAndCalls(func, 0)) {
         PogoProbedTupleMismatch(func);
         return;
     }
     int annotated = PogoFgAnnotateFlowGraph(func);
-    tls_107c4 = 0;
+    tlsContext.tls_107c4 = 0;
     PogoRemoveProbes(func);
     if (annotated)
         PogoFixOPEXITGOTOs(func);
@@ -176,26 +177,26 @@ void __fastcall PogoLoopRecogDone(tagFUNC *func)
 // @ 0x10205bd0 forced frame align pad
 void __fastcall PogoPlaceScaleProbes(Tuple *begin, Tuple *end)
 {
-    if (tls_1075c)
-        tls_107e0 = 1;
+    if (tlsContext.tls_1075c)
+        tlsContext.tls_107e0 = 1;
     if (IsProbe(begin) && ProbeOf(begin)->kind == PROBE_SCALE_BEGIN)
         return;
     Tuple *probe = MakeProbe(PROBE_SCALE_BEGIN);
-    ProbeOf(probe)->id = ++tls_107e4;
+    ProbeOf(probe)->id = ++tlsContext.tls_107e4;
     Tuple::InsertAfter(begin, probe);
     probe = MakeProbe(PROBE_SCALE_END);
-    ProbeOf(probe)->id = tls_107e4;
+    ProbeOf(probe)->id = tlsContext.tls_107e4;
     Tuple::InsertAfter(end, probe);
 }
 
 // @ 0x10205c70 forced frame align pad
 void __fastcall PogoPreLower(tagFUNC *func)
 {
-    if (tls_1073c == 2 && tls_10754) {
+    if (tlsContext.profileMode == 2 && tlsContext.graphChanges) {
         PogoSetDontExpandIntrin(func);
         PogoEngageProbabilityMode(func, 1);
     }
-    if (tls_1073c == 1)
+    if (tlsContext.profileMode == 1)
         PogoLowerValueProbes(func);
 }
 
@@ -226,28 +227,28 @@ void __fastcall PogoProbeExceptEntry(tagFUNC *func, Tuple *t)
 void __fastcall PogoRecordDynInstr(tagFUNC *func)
 {
     if (PogoCollectStatistics()) {
-        int saved = tls_10760;
-        tls_10760 = 1;
+        int saved = tlsContext.flakyCounts;
+        tlsContext.flakyCounts = 1;
         FgBuildFlowGraphMinimal(func, false);
         __int64 count = PogoFgDynamicInstrCount(func);
-        tls_10768 = count;
+        tlsContext.tls_10768 = count;
         PogoWriteLog("CNT:\tDynamic instruction count: %I64d\n", count);
         FgFreeExistingGraph(func);
-        tls_10760 = saved;
+        tlsContext.flakyCounts = saved;
     }
 }
 
 // @ 0x102071f0 forced conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; frame align pad
 void __fastcall PogoRemoveProbes(tagFUNC *func)
 {
-    tls_107d4 = 1;
+    tlsContext.tls_107d4 = 1;
     Tuple *end = func->graph->last->last;
     for (Tuple *t = func->graph->first->first->next, *next; t != end; t = next) {
         next = t->next;
         if (t->flags & TUPLE_IS_INSTR) {
-            if (IsProbe(t) && (tls_1073c == 0 || (ProbeOf(t)->kind != PROBE_EXCEPT && ProbeOf(t)->kind != 6)))
+            if (IsProbe(t) && (tlsContext.profileMode == 0 || (ProbeOf(t)->kind != PROBE_EXCEPT && ProbeOf(t)->kind != 6)))
                 Tuple::Remove(t, 0);
-            else if (tls_1073c == 0)
+            else if (tlsContext.profileMode == 0)
                 ProbeOf(t) = 0;
         }
     }
@@ -258,14 +259,14 @@ void __fastcall PogoRemoveProbes(tagFUNC *func)
 // The __assume keeps the assignment a value of its own, read before the test of the mode as in the original.
 void __fastcall PogoTupRemoveProbe(Tuple *t)
 {
-    if (tls_107d4)
+    if (tlsContext.tls_107d4)
         return;
     tagPROBEINFO *probe = ProbeOf(t);
     if (probe->kind != PROBE_MULTI)
         return;
     ProbeAssignment *assignment = probe->placed.assignment;
     __assume(assignment != 0);
-    if (tls_1073c != 1)
+    if (tlsContext.profileMode != 1)
         return;
     ProbeUse *use = assignment->uses;
     for (;;) {

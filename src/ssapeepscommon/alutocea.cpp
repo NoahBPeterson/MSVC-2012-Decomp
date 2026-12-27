@@ -1,4 +1,5 @@
 #include "tuple.h"
+#include "context.h"
 
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
@@ -16,18 +17,7 @@ struct tagSYM {
 
 struct SsaUse { Tuple **link; Tuple *instruction; };
 struct SsaDefUses { unsigned count, capacity; SsaUse *list; };
-struct Options { char field_0[0x398]; unsigned char flags; };
-struct ThreadState {
-    char field_0[0x850];
-    Options *options;                                   // 0x850
-    char field_854[0xdd08 - 0x854];
-    int field_dd08;                                     // 0xdd08
-    char field_dd0c[0x113f4 - 0xdd0c];
-    tagSYM *registers;                                  // 0x113f4
-    char field_113f8[0x114cc - 0x113f8];
-    SsaDefUses *uses;                                   // 0x114cc: by SSA definition number
-};
-extern __declspec(thread) ThreadState tls_0;
+struct tagMOD { char field_0[0x398]; unsigned char flags; };
 extern const unsigned long RegAttrib[];
 
 enum { REG_FLAGS = 0x161 };
@@ -77,7 +67,7 @@ static __forceinline bool Overlaps(tagSYM *a, tagSYM *b)
 // Tuple::FindDstRegInterf (src/tuple/register_search.cpp), inlined here in the original. `state` is set after the loop
 // only, and read by the caller only when something was found: the assignment makes no code, but it keeps the compiler
 // from joining the loop's exit with the caller's test of the result, which the original makes again.
-static __forceinline Tuple *FindDstRegInterf(Tuple *instr, tagSYM *sym, ThreadState *&state)
+static __forceinline Tuple *FindDstRegInterf(Tuple *instr, tagSYM *sym, CContext *&state)
 {
     tagSYM *base = sym->base;
     Tuple *p;
@@ -93,7 +83,7 @@ static __forceinline Tuple *FindDstRegInterf(Tuple *instr, tagSYM *sym, ThreadSt
             break;
         }
     }
-    state = &tls_0;
+    state = &tlsContext;
     return p;
 }
 
@@ -192,8 +182,8 @@ int PpSsaALUToLea(Tuple *t, Tuple **out)
 {
     if ((*(unsigned short *)&t->type & 0xfff) < 4)
         return 0;
-    ThreadState *state;
-    Tuple *flags = FindDstRegInterf(t, &tls_0.registers[REG_FLAGS], state);
+    CContext *state;
+    Tuple *flags = FindDstRegInterf(t, &tlsContext.registers[REG_FLAGS], state);
     if (flags) {
         if (state->uses[(unsigned)flags->field_14 >> 2].count != 0)
             return 0;
@@ -208,7 +198,7 @@ int PpSsaALUToLea(Tuple *t, Tuple **out)
         return 0;
     int opcode = *(volatile int *)&t->opcode;
     if (opcode == 3 && !IsConstant(NextOf(src))) {
-        if (!(tls_0.options->flags & 0x40))
+        if (!(tlsContext.module->flags & 0x40))
             return 0;
         Tuple *second = NextOf(src);
         if (!IsRegister(second))
@@ -244,15 +234,15 @@ int PpSsaALUToLea(Tuple *t, Tuple **out)
         break;
     case 0x75:
         // The assignment in both arms (c2 merges them) gives the original's `or` for the high half of the -1.
-        if (tls_0.options->flags & 0x40)
+        if (tlsContext.module->flags & 0x40)
             offset = -1;
-        else if (tls_0.field_dd08)
+        else if (tlsContext.favorSpeed)
             offset = -1;
         else
             return 0;
         break;
     case 0xf7:
-        if (!(tls_0.options->flags & 0x40) && !tls_0.field_dd08)
+        if (!(tlsContext.module->flags & 0x40) && !tlsContext.favorSpeed)
             return 0;
         offset = 1;
         break;

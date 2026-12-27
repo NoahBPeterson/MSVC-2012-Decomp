@@ -1,4 +1,5 @@
 // Lowering: picking the instruction opcode for a move.
+#include "context.h"
 class TupleType {
 public:
     unsigned bits;                 // bits 0..11: the size in bytes, bits 12..16: the base type
@@ -10,21 +11,16 @@ public:
 
 extern const int Vex_Opcodes[];
 
-struct MachineOptions {
+struct tagMOD {
     char field_0[0x364];
     unsigned char useVex;          // 0x364
 };
-struct ThreadState {
-    char field_0[0x848];
-    MachineOptions *options;       // 0x850 of the thread's block
-};
-extern __declspec(thread) ThreadState tls_8;
 
 static __forceinline unsigned long MapVex(unsigned long op)
 {
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    if (state->options->useVex)
+    if (state->module->useVex)
         op = Vex_Opcodes[op];
     return op;
 }

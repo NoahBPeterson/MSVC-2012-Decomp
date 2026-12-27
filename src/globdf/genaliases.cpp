@@ -1,4 +1,5 @@
 // Global data-flow: apply both sparse alias sets to the current block.
+#include "context.h"
 typedef unsigned __int64 BitWord;
 
 #pragma pack(push, 4)
@@ -17,15 +18,6 @@ struct tagBV {
 tagSBV *SbvAlloc(tagBV *);
 void SbvCopy(tagBV *, tagBV *);
 void SbvFreeNode(tagBV *, tagSBV *);
-
-struct AliasState {
-    char pad_0[0xdd54];
-    tagBV *live, *kill, *aliasKill, *aliasLive;
-    char pad_dd64[0xe29c - 0xdd64];
-    tagBV **direct;
-    tagBV **indirect;
-};
-extern __declspec(thread) AliasState tls_0;
 
 static __forceinline void UnionInto(tagBV *dst, tagBV *src)
 {
@@ -93,10 +85,10 @@ static __forceinline void SubtractFrom(tagBV *dst, tagBV *src)
 // @ 0x1017cb20 forced 0,2,3,4,6,7,8,9,11,12,13,14,15,16,20,21,22,24,25,26,28,29,30,31,32,33,34,42,35,36,37,38,43,39,41,1,23,17,19,27,5,10,40,18; prio _link$1 first; reg _link$1 ebx; reg _a$1 esi; reg _b$1 edi; reg _out$1#1 esi; reg _out$1#2 edi; reg _in$1#1 edi; reg _in$1#2 esi; reg s641 ecx
 void GdfGenAliases(unsigned index)
 {
-    tagBV *direct = tls_0.direct[index];
-    tagBV *indirect = tls_0.indirect[index];
-    UnionInto(tls_0.live, direct);
-    SubtractFrom(tls_0.kill, direct);
-    UnionInto(tls_0.aliasLive, indirect);
-    SubtractFrom(tls_0.aliasKill, indirect);
+    tagBV *direct = tlsContext.tls_e29c[index];
+    tagBV *indirect = tlsContext.tls_e2a0[index];
+    UnionInto(tlsContext.tls_dd54, direct);
+    SubtractFrom(tlsContext.tls_dd58, direct);
+    UnionInto(tlsContext.aliasLive, indirect);
+    SubtractFrom(tlsContext.aliasKill, indirect);
 }

@@ -7,6 +7,7 @@
 // wrong or useless afterwards marks the assignment COPY_STAYS, and that is final.
 #include "cse_cprop.h"
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(sym)
 CHECKED_READ(opcode)
@@ -65,20 +66,6 @@ struct tagSBVNEXTPOS {
 
 #define END_OF_ACTIVE ((tagSYM *)-1)                // ends the list through tagSYM::nextActive
 
-struct ThreadState {
-    char field_0[0xde3c];
-    tagBV *candidates;                              // 0xde3c: the candidate symbols
-    char field_de40[0xde68 - 0xde40];
-    tagBLOCK *instrBlock;                           // 0xde68: the block GoptSetInstrBlock gives to an expression
-    char field_de6c[4];
-    tagGOPTLIST *freeNodes;                         // 0xde70: free list nodes
-    tagGOPTLIST *changed;                           // 0xde74: the statements to optimise again
-    char field_de78[0xec14 - 0xde78];
-    tagBV *liveOutside;                             // 0xec14: symbols that are live outside the function's normal flow
-    char field_ec18[0x1073c - 0xec18];
-    int probeKind;                                  // 0x1073c
-};
-__declspec(thread) ThreadState tls_0;
 extern TupleType g_103e7930;                        // the type of a block copy's size
 
 unsigned long SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos);
@@ -115,9 +102,9 @@ void GoptSingleUseCpropAliasRefSym(tagSYM *sym);
 void GoptSingleUseCpropDef(tagSYM *sym, Tuple *def, Tuple *instr, unsigned char unique);
 void GoptSingleUseCpropUse(tagSYM *sym, Tuple *use, Tuple *instr, unsigned char merged);
 
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -275,7 +262,7 @@ __declspec(noinline) tagBLOCK *Tuple::FindBlock(Tuple *t)
 // @ 0x1010c770 forced lines docs/forced/1010c770.txt
 void GoptSingleUseCopyProp(tagFUNC *func)
 {
-    if (!State()->candidates)
+    if (!State()->tls_de3c)
         return;
 
     for (Tuple *instr = func->flow->first->first; instr; instr = instr->next)
@@ -283,15 +270,15 @@ void GoptSingleUseCopyProp(tagFUNC *func)
 
     tagSYM *candidates = 0;
     tagSBVNEXTPOS pos;
-    for (unsigned long key = SbvNextEx(State()->candidates, &pos); key != -1; key = SbvNextEx(0, &pos)) {
+    for (unsigned long key = SbvNextEx(State()->tls_de3c, &pos); key != -1; key = SbvNextEx(0, &pos)) {
         tagSYM *candidate = SymKeyToSym(key);
         candidate->nextCandidate = candidates;
         candidates = candidate;
         candidate->isCandidate = 1;
         candidate->isLiveOutside = TestBit<1>(State()->liveOutside, key);
     }
-    SbvFree(State()->candidates);
-    State()->candidates = 0;
+    SbvFree(State()->tls_de3c);
+    State()->tls_de3c = 0;
     if (!candidates)
         return;
 
@@ -399,7 +386,7 @@ void GoptSingleUseCopyProp(tagFUNC *func)
                 // with one whose source is a symbol with a single definition.
                 if ((t->kind == 0x14 && Read_opcode(t) != 0x58f && !(Read_opcode(t) == 0x577 && (t->field_3c & 1)))
                     || Read_opcode(t) == 0x548
-                    || (State()->probeKind == 1 && t->kind == 0xe && t->callee && (t->callee->field_49 & 8))) {
+                    || (State()->profileMode == 1 && t->kind == 0xe && t->callee && (t->callee->field_49 & 8))) {
                     for (tagSYM *held = active; held != END_OF_ACTIVE; held = held->nextActive) {
                         for (tagGOPTLIST *heldDef = held->defs; heldDef; heldDef = heldDef->next) {
                             def = heldDef->tuple;
@@ -525,7 +512,7 @@ void GoptSingleUseCopyProp(tagFUNC *func)
         folded->folds = 0;
         folded->nextCandidate = 0;
     }
-    State()->changed = 0;
+    State()->tls_de74 = 0;
 
     // Fold. A copy that still waits for a fold of its own goes to the next round.
     while (folds) {
@@ -573,7 +560,7 @@ void GoptSingleUseCopyProp(tagFUNC *func)
             }
             Tuple::ReplaceSrc(use, old, tree);
             Tuple::Remove(def, 0);
-            State()->changed = GoptListRemove(State()->changed, def);
+            State()->tls_de74 = GoptListRemove(State()->tls_de74, def);
 
             if (GoptSingleUseCopyPropOptimizeExprOk(use, copied)) {
                 switch ((unsigned)use->opcode) {
@@ -599,13 +586,13 @@ void GoptSingleUseCopyProp(tagFUNC *func)
                 }
             }
             tree = GoptFindTreeTop(use);
-            State()->changed = GoptListAddUnique(State()->changed, tree);
+            State()->tls_de74 = GoptListAddUnique(State()->tls_de74, tree);
         }
         folds = later;
     }
 
     for (;;) {
-        State()->changed = GoptListPop(State()->changed, (void **)&tree);
+        State()->tls_de74 = GoptListPop(State()->tls_de74, (void **)&tree);
         if (!tree)
             break;
         Tuple *top = tree = OptInstrExpr(tree);

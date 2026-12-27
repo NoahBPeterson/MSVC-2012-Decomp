@@ -3,6 +3,7 @@
 // disassembly of 17.00.61030.
 #include "loptint.h"
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(field_1c)
 
@@ -12,32 +13,32 @@ void LoptTerm(tagLOOP *)
     HshRemoveInductionVariables();
     tagSBVNEXTPOS pos;
     unsigned long key;
-    for (key = SbvNextEx(tls_dd94, &pos); key != (unsigned long)-1; key = SbvNextEx(0, &pos))
+    for (key = SbvNextEx(tlsContext.inductionVariables, &pos); key != (unsigned long)-1; key = SbvNextEx(0, &pos))
         SymKeyToSym(key)->field_3a &= 0xfff9;
-    for (key = SbvNextEx(tls_dd8c, &pos); key != (unsigned long)-1; key = SbvNextEx(0, &pos)) {
+    for (key = SbvNextEx(tlsContext.tls_dd8c, &pos); key != (unsigned long)-1; key = SbvNextEx(0, &pos)) {
         tagSYM *sym = SymKeyToSym(key);
         sym->field_60 = 0;
         sym->field_5c = 0;
     }
-    SbvFreeList(tls_dd8c);
-    SbvFreeList(tls_dda4);
-    SbvFreeList(tls_dd94);
-    SbvFreeList(tls_dd98);
-    SbvFreeList(tls_ddac);
-    SbvFreeList(tls_ddb8);
-    SbvFreeList(tls_dd9c);
-    SbvFreeList(tls_dda0);
-    SbvFreeList(tls_dda8);
-    SbvFreeList(tls_ddb0);
-    SbvFreeList(tls_ddb4);
-    SbvFreeList(tls_ddbc);
-    SbvFreeList((tagBV *)tls_dd90);
+    SbvFreeList(tlsContext.tls_dd8c);
+    SbvFreeList(tlsContext.tls_dda4);
+    SbvFreeList(tlsContext.inductionVariables);
+    SbvFreeList(tlsContext.tls_dd98);
+    SbvFreeList(tlsContext.tls_ddac);
+    SbvFreeList(tlsContext.testSet);
+    SbvFreeList(tlsContext.tls_dd9c);
+    SbvFreeList(tlsContext.cantCopyProp);
+    SbvFreeList(tlsContext.tls_dda8);
+    SbvFreeList(tlsContext.tls_ddb0);
+    SbvFreeList(tlsContext.tls_ddb4);
+    SbvFreeList(tlsContext.tls_ddbc);
+    SbvFreeList((tagBV *)((void *&)tlsContext.tls_dd90));
     GoptListTerm();
-    if (tls_ddf8) {
-        Tuple::Free((Tuple *)tls_ddf8);
-        tls_ddf8 = 0;
+    if (((void *&)tlsContext.tls_ddf8)) {
+        Tuple::Free((Tuple *)((void *&)tlsContext.tls_ddf8));
+        tlsContext.tls_ddf8 = 0;
     }
     LoptCalcTerm();
     LoptScratchTerm();
-    tls_dde0 = 0;
+    tlsContext.tls_dde0 = 0;
 }

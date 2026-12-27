@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // Queues the header of a vectorizer diagnostic: the file and line of the tuple.
+#include "context.h"
 class Tuple {
 public:
     char field_0[0x20];
@@ -10,9 +11,6 @@ struct tagFUNCINFO {
     char field_0[0x48];
     unsigned firstLine;
 };
-extern __declspec(thread) unsigned tls_dcbc, tls_dcb0, tls_dcb8;
-extern __declspec(thread) int tls_dcac;
-extern __declspec(thread) unsigned short *tls_dcc4, *tls_854;
 unsigned long LinVirtualToPhysicalExtended(unsigned long, unsigned short **, tagSOURCEHASH **);
 class VectorizerDiagnosticManager {
     int field_0;
@@ -25,22 +23,22 @@ public:
 // @ 0x101eba90 forced frame align pad
 void VectorizerDiagnosticManager::enqueueDiagnosticHeader(Tuple *t, int reason)
 {
-    tls_dcbc = t->line;
+    ((unsigned &)tlsContext.line) = t->line;
     if (t->line)
-        tls_dcb0 = t->line + func->firstLine;
-    unsigned long line = tls_dcb0;
+        ((unsigned &)tlsContext.sourceLine) = t->line + func->firstLine;
+    unsigned long line = ((unsigned &)tlsContext.sourceLine);
     unsigned short *name = 0;
     unsigned short *file;
-    if (tls_dcac) {
+    if (tlsContext.tls_dcac) {
         if (!line)
-            line = tls_dcb8 + 1;
+            line = ((unsigned &)tlsContext.tls_dcb8) + 1;
         tagSOURCEHASH *hash = 0;
         line = LinVirtualToPhysicalExtended(line, &name, &hash);
         file = name;
     } else
-        file = tls_dcc4;
+        file = tlsContext.tls_dcc4;
     if (!file)
-        file = tls_854;
+        file = ((unsigned short *&)tlsContext.moduleName);
     if (file)
         QueueDiagnostic(L"%s", file);
     if (line)

@@ -2,6 +2,7 @@
 #include "mod.h"
 #include "tuple.h"
 #include "accessors.h"
+#include "context.h"
 CHECKED_READ(field_18)
 
 // The symbol as this code reads it (the offsets of src/include/internal.h, whose field_18 is an int).
@@ -68,23 +69,6 @@ public:
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
-// The thread's block of compiler state (only what this function reads), at offset 0 of the block.
-struct EhThreadState {
-    char pad_0[0xdcb0];
-    int field_dcb0;                     // 0xdcb0
-    char pad_dcb4[0xdcbc - 0xdcb4];
-    int field_dcbc;                     // 0xdcbc
-    char pad_dcc0[0xdcf4 - 0xdcc0];
-    int field_dcf4;                     // 0xdcf4
-    char pad_dcf8[0xdd00 - 0xdcf8];
-    int field_dd00;                     // 0xdd00
-    char pad_dd04[0xdd44 - 0xdd04];
-    int field_dd44;                     // 0xdd44
-    char pad_dd48[0x123f4 - 0xdd48];
-    int field_123f4;                    // 0x123f4
-};
-extern __declspec(thread) EhThreadState tls_0;
-
 struct tagBLOCK {
     char field_0[0x1c];
     Tuple *first;                       // 0x1c
@@ -128,10 +112,10 @@ void __fastcall LoFinalLower(tagFUNC *func);
 // @ 0x100988b0 forced 0,1,20,2,4,6,7,8,9,10,11,12,19,3,5/13,14,15,16,17,18; frame align pad
 int __fastcall EhGenFunclet(Tuple *t)
 {
-    if (tls_0.field_123f4 == 0) {
-        int saved = tls_0.field_dd44;
+    if (tlsContext.managed == 0) {
+        int saved = tlsContext.tls_dd44;
         int result = EhMdGenFunclet(t);
-        tls_0.field_dd44 = saved;
+        tlsContext.tls_dd44 = saved;
         return result;
     }
     tagFUNC *func;
@@ -140,8 +124,8 @@ int __fastcall EhGenFunclet(Tuple *t)
         MscSetSkipLinenumber(func);
         Tuple::SetLinenumbers(func->blocks->head->first, 0);
     } else {
-        tls_0.field_dcb0 = 0;
-        tls_0.field_dcbc = 0;
+        tlsContext.sourceLine = 0;
+        tlsContext.line = 0;
         func = ((EhChain *)t->field_3c)->field_4->field_34;
         if (func->field_e4 & 0x100000)
             return 0;
@@ -150,30 +134,30 @@ int __fastcall EhGenFunclet(Tuple *t)
     }
     if (!NoCodeGenPass)
         MscRemoveDeadArguments(func);
-    int saved = tls_0.field_dd44;
+    int saved = tlsContext.tls_dd44;
     MscConvertVolatileOps(func);
-    tls_0.field_dd44 = 1;
-    if (tls_0.field_123f4) {
+    tlsContext.tls_dd44 = 1;
+    if (tlsContext.managed) {
         WvmFuncInit(func);
         WvmCanon(func);
         WvmTypeTmps(func);
         WvmLower(func);
         if (!NoCodeGenPass)
             WvmCalculateStackLevels(func);
-        tls_0.field_dd44 = saved;
+        tlsContext.tls_dd44 = saved;
         return 1;
     } else if (!NoCodeGenPass) {
-        int old = tls_0.field_dcf4 && !FWvmSafe;
-        tls_0.field_dd00 = 1;
-        tls_0.field_dcf4 = 0;
+        int old = tlsContext.optimizing && !FWvmSafe;
+        tlsContext.tls_dd00 = 1;
+        tlsContext.optimizing = 0;
         Lower(func);
-        tls_0.field_dd00 = !old;
-        tls_0.field_dcf4 = old;
+        tlsContext.tls_dd00 = !old;
+        tlsContext.optimizing = old;
         EhgColor(func);
         FgDoLateFlowOpts(func, FG_MERGE_0);
         LoFinalLower(func);
     }
-    tls_0.field_dd44 = saved;
+    tlsContext.tls_dd44 = saved;
     return 1;
 }
 

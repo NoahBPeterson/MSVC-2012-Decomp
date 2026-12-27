@@ -1,5 +1,6 @@
 // Building and measuring the list of cases of a switch.
 #include "pool.h"
+#include "context.h"
 
 class Tuple;
 
@@ -32,21 +33,11 @@ public:
 
 struct tagPROBEINFO;
 
-extern __declspec(thread) int tls_index;
-extern __declspec(thread) int tls_dd08;
-extern __declspec(thread) int tls_1073c;
-extern __declspec(thread) int tls_dcf4;
-// The thread's state from offset 8, where this file reaches it through a pointer.
-struct ThreadState8 {
-    char field_8[0x114fc];
-    int field_11504;
-};
-extern __declspec(thread) ThreadState8 tls_8;
 static __forceinline int RangeIsOneCompare()
 {
-    ThreadState8 *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->field_11504;
+    return state->noDefault;
 }
 static __forceinline __int64 Low(casenode_st *n)
 {
@@ -76,10 +67,10 @@ unsigned long __fastcall SwMdLinearSearchSize(casenode_st *, int);
 // @ 0x10165830 forced 0,1,2,4,5,14,15,3,6/7,8,9,13,10,11,12
 int __fastcall SwNoDefault(casenode_st *node)
 {
-    if (!tls_dcf4 || FWvmSafe.value)
+    if (!tlsContext.optimizing || FWvmSafe.value)
         return 0;
     Tuple *p = node->t->next;
-    if (tls_1073c == 1)
+    if (tlsContext.profileMode == 1)
         p = p->next;
     if (!p || p->opcode != 0x58d)
         return 0;

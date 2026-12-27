@@ -1,5 +1,6 @@
 // Prepares a loop for the loop optimiser: clears its marks, and writes negations and subtractions from a constant as
 // multiplications by -1, which the induction variables' arithmetic understands (globlopt.obj).
+#include "context.h"
 typedef __int64 int64;
 
 enum TyBaseType { TY_BASE_UNSIGNED = 2 };
@@ -66,14 +67,10 @@ unsigned char LoptIsRegionConstant(Tuple *t);
 unsigned long MapOpcode(unsigned long opcode);
 tagSYM *HshEnterAssign(Tuple *t, unsigned char);
 
-extern __declspec(thread) unsigned char tls_dde0;
-extern __declspec(thread) int tls_ddfc;
-extern __declspec(thread) unsigned tls_de00;        // the type of the loop optimiser's own arithmetic
-
 // @ 0x1015bbf0 forced 0,1,2,3,4,5,7,12,20,21,22,23,13,14,19,15,16,17,18,8,9,10,6,11; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; reg t466 ecx
 void LoptInit(tagLOOP *loop)
 {
-    tls_dde0 = 1;
+    tlsContext.tls_dde0 = 1;
     GoptListInit();
     for (tagBLOCK *block = loop->first; block != loop->last->next; block = block->next) {
         Tuple *end = block->last;
@@ -107,8 +104,8 @@ void LoptInit(tagLOOP *loop)
     loop->count = 0;
     loop->compare = 0;
     loop->field_30 = 0;
-    tls_ddfc = 0;
-    tls_de00 = TupleType(TY_BASE_UNSIGNED, 8, TY_FE_ALIGN_DEFAULT).bits;
+    tlsContext.finalCtl = 0;
+    tlsContext.tls_de00 = TupleType(TY_BASE_UNSIGNED, 8, TY_FE_ALIGN_DEFAULT).bits;
     LoptCalcInit();
     LoptScratchInit();
 }

@@ -1,6 +1,7 @@
 // build: ltcg /O1 /Zc:wchar_t-
 // RdrQuestionOp (reader.obj): reads the conditional operator a ? b : c, whose three operands are the top entries of the
 // stack: as one QUESTION instruction where that is safe and cheap, else as two branches that assign a result.
+#include "context.h"
 #pragma pack(push, 1)
 struct tagCORSIG;
 struct tagMOD;
@@ -123,23 +124,7 @@ template<class T, class V> class AccessControlled {
 public:
     T value;
 };
-struct ReaderState {                                    // names count from the start of the thread's block
-    char field_8[0x850 - 8];
-    tagMOD *module;                                     // 0x850
-    char field_854[0xdcd0 - 0x854];
-    tagFUNC *function;                                  // 0xdcd0
-    char field_dcd4[0xdcf4 - 0xdcd4];
-    int wvm;                                            // 0xdcf4
-    char field_dcf8[0x108c4 - 0xdcf8];
-    unsigned size;                                      // 0x108c4, of the value on top of the stack
-    char field_108c8[0x123f4 - 0x108c8];
-    int managed;                                        // 0x123f4
-};
-struct ThreadState {
-    char field_0[8];
-    ReaderState state;
-};
-__declspec(thread) ThreadState tls_0;
+
 extern TupleType g_103ea4b0;                            // the type of an address
 extern TupleType g_103ea4b8;                            // no value
 extern TupleType g_103ea4bc;                            // the type of an int constant
@@ -222,9 +207,9 @@ bool SameType(const TupleType &a, const TupleType &b) { return TupleType::EquivT
 // Another caller, so that the link does not take the last argument for a constant 0.
 void InsertRangeAfter(Tuple *where, Tuple *first, Tuple *last) { Tuple::InsertListAfter(where, first, last); }
 
-static __forceinline ReaderState *State()
+static __forceinline CContext *State()
 {
-    ReaderState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -281,7 +266,7 @@ static __forceinline void AssignResult(tagTUPSTACK **stack, Tuple *result, Tuple
     if (result) {
         if (IsBlock(result->type))
             (*stack)->tail = Tuple::MakeMbUnary(0x525, result->type, result, value,
-                                                Tuple::MakeIntConst(g_103ea4bc, State()->size), Tuple::InsertListAfter,
+                                                Tuple::MakeIntConst(g_103ea4bc, ((unsigned &)State()->tls_108c4)), Tuple::InsertListAfter,
                                                 (*stack)->tail);
         else
             (*stack)->tail = Tuple::MakeUnary(0x510, result->type, result, value, Tuple::InsertListAfter, (*stack)->tail);
@@ -299,7 +284,7 @@ static __forceinline void AttachLists(tagTUPSTACK **stack)
         RdrAppendPostList(*stack);
 }
 
-// @ 0x10112720 forced 0,3,5,6,7,8,9,11,13,14,15,16,17,19,23,27,30,32,33,34,35,38,39,58,59,60,77,78,79,80,85,97,98,104,105,106,107,109,111,112,113,114,115,116,117,129,130,132,134,135,136,137,139,145,146,147,148,149,150,151,165,167,169,171,172,174,175,184,185,201,40,41,42,44,45,46,48,49,53,54,56,57,18,10,47,1,2,20,21,170,131,166,37,108,119,121,153,155,183,36,63,64,67,68,69,70,72,73,75,76,86,87,88,89,91,92,93,96,140,141,142,144,176,177,178,180,181,182,168,55,24,25,26,133,50,51,81,82,83,84,52,43,65,66,99,100,101,102,103,110,118,152,4,12,31,71,138,143,164,179/200,22,28,29,61,62,74,90,94,95,120,122,123,124,125,126,127,128,154,156,157,158,159,160,161,162,163,173,186,187,188,189,190,191,196,197,198,192,193,194,195,199; reg _oldTop$1 edx; cse L59#1 off; cse L94#8 off; cse L114#6 off; cse L191#5 off; corder _found2$1 < _found1$1 < _first$1; reg _second$1 cl; reg _top$1#4 edx; reg _signature$1 ecx; cse L56#1 off; cse L57#2 off; conv ?MakeTmpQuestion@Tuple@@SIPAV1@KVTupleType@@PAV1@11EP6IX11@Z1@Z dead=0; copyprop L7#1 off; copyprop L7#2 off; copyprop L7#3 off; reg k0#1 ecx; order 0 15 < 16 < 14; reg k0#2 ecx; reg t2765 eax; reg t2759 ecx; reg t2753 eax; reg t2701 eax; reg t2679 ecx; hold 85 8 < 6
+// @ 0x10112720 forced 0,3,5,6,7,8,9,11,13,14,15,16,17,19,23,27,30,32,33,34,35,38,39,58,59,60,77,78,79,80,85,97,98,104,105,106,107,109,111,112,113,114,115,116,117,129,130,132,134,135,136,137,139,145,146,147,148,149,150,151,165,167,169,171,172,174,175,184,185,201,40,41,42,44,45,46,48,49,53,54,56,57,18,10,47,1,2,20,21,170,131,166,37,108,119,121,153,155,183,36,63,64,67,68,69,70,72,73,75,76,86,87,88,89,91,92,93,96,140,141,142,144,176,177,178,180,181,182,168,55,24,25,26,133,50,51,81,82,83,84,52,43,65,66,99,100,101,102,103,110,118,152,4,12,31,71,138,143,164,179/200,22,28,29,61,62,74,90,94,95,120,122,123,124,125,126,127,128,154,156,157,158,159,160,161,162,163,173,186,187,188,189,190,191,196,197,198,192,193,194,195,199; reg _oldTop$1 edx; cse L59#1 off; cse L94#8 off; cse L114#6 off; cse L191#5 off; corder _found2$1 < _found1$1 < _first$1; reg _second$1 cl; reg _top$1#4 edx; reg _signature$1 ecx; cse L56#1 off; cse L57#2 off; conv ?MakeTmpQuestion@Tuple@@SIPAV1@KVTupleType@@PAV1@11EP6IX11@Z1@Z dead=0; copyprop L7#1 off; copyprop L7#2 off; copyprop L7#3 off; reg k0#1 ecx; order 0 15 < 16 < 14; reg k0#2 ecx; reg t2733 eax; reg t2727 ecx; reg t2721 eax; reg t2669 eax; reg t2647 ecx; hold 85 8 < 6
 void RdrQuestionOp(tagTUPSTACK **stack, Tuple *t, tagNODE *node, int always)
 {
     Tuple *elseLabel = 0;
@@ -342,7 +327,7 @@ void RdrQuestionOp(tagTUPSTACK **stack, Tuple *t, tagNODE *node, int always)
         if (test->postlist) {
             special = 1;
             RdrAppendPostList(test);
-            if (!State()->wvm || FWvmSafe.value)
+            if (!State()->optimizing || FWvmSafe.value)
                 RdrMoveCmpToBranch(condition->sym->definition, test);
         }
     }
@@ -396,9 +381,9 @@ void RdrQuestionOp(tagTUPSTACK **stack, Tuple *t, tagNODE *node, int always)
         special = IsBlock(type) && !IsSmallBlock(type) && !(value2 && IsTemporary(value2)) &&
                   !(value1 && IsTemporary(value1)) && !State()->managed;
         int isVolatile;
-        if (QuestionHasCorsig.value && tls_0.state.managed && node && node->symbol &&
-            !ooTypeIsVoid(tls_0.state.module->types, node->symbol->typeToken)) {
-            result = Tuple::MakeUserVar(newnametab(tls_0.state.function->symtab, iltype(type), SizeOf(type), 1, MP_HEAP, 4, 0, 0));
+        if (QuestionHasCorsig.value && tlsContext.managed && node && node->symbol &&
+            !ooTypeIsVoid(tlsContext.module->types, node->symbol->typeToken)) {
+            result = Tuple::MakeUserVar(newnametab(tlsContext.tls_dcd0->symtab, iltype(type), SizeOf(type), 1, MP_HEAP, 4, 0, 0));
             tagSYMBOL *symbol = result->sym->symbol;
             tagCORSIG *signature = IMetaGetTypeSigFromToken(symbol->module, node->symbol->typeToken, 0, ELEMENT_TYPE_END);
             symbol->attributes |= 0x2000000;
@@ -416,7 +401,7 @@ void RdrQuestionOp(tagTUPSTACK **stack, Tuple *t, tagNODE *node, int always)
             }
         } else if (IsSmallBlock(type) || IsBlock(type)) {
             unsigned size = SizeOf(type);               // before the function is read: the order decides a register
-            result = Tuple::MakeUserVar(newnametab(State()->function->symtab, TY_STRUCT, size, 1, MP_HEAP, 4, 0, 0));
+            result = Tuple::MakeUserVar(newnametab(State()->tls_dcd0->symtab, TY_STRUCT, size, 1, MP_HEAP, 4, 0, 0));
         } else if (TupleType::EquivType(type, g_103ea4b8)) {
             result = 0;
         } else {
@@ -426,7 +411,7 @@ void RdrQuestionOp(tagTUPSTACK **stack, Tuple *t, tagNODE *node, int always)
         AssignResult(stack, result, value1);
         AttachLists(stack);
         if (!elseLabel)
-            elseLabel = Tuple::MakeLabel(funcnewlabel(State()->function));
+            elseLabel = Tuple::MakeLabel(funcnewlabel(State()->tls_dcd0));
         tagTUPSTACK *top = *stack;
         Tuple *head = top->head;
         Tuple *labelTail = Tuple::GetListTail(elseLabel);
@@ -435,7 +420,7 @@ void RdrQuestionOp(tagTUPSTACK **stack, Tuple *t, tagNODE *node, int always)
         else
             top->tail = labelTail;
         (*stack)->head->next = elseLabel;
-        Tuple *endLabel = Tuple::MakeLabel(funcnewlabel(tls_0.state.function));
+        Tuple *endLabel = Tuple::MakeLabel(funcnewlabel(tlsContext.tls_dcd0));
         Append(*stack, endLabel);
         Tuple *end = (*stack)->tail;
         Tuple *list1 = RdrTupStackPop(stack);

@@ -3,6 +3,7 @@
 // The original objects were built with buffer security checks (IMetaIsConstructor
 // has the cookie), so the whole file does.
 // Types are declared as these functions see them; src/include has the full layouts.
+#include "context.h"
 
 struct tagSYMTAB;
 struct tagSYMBOL;
@@ -97,7 +98,6 @@ tagSYMBOL *newnametab(tagSYMTAB *tab, unsigned a, unsigned long b, unsigned shor
 extern TupleType g_103ea4b0;
 
 Tuple *RdrStrParam(tagFUNC *func, Tuple *t, unsigned long size, tagNODE *node);
-extern __declspec(thread) int tls_123f4;
 
 int WpaBUInstrHasNoAlivePtrResults(Tuple *t);
 int WpaTupIsWvmNoAliasIntrinsicCall(Tuple *t, int a);
@@ -136,7 +136,7 @@ int WpaTupIsNoAliasIntrinsicCall(Tuple *t, int a)
             if (num == 0x35b)
                 break;
         }
-        if (tls_123f4 && WpaTupIsWvmNoAliasIntrinsicCall(t, a))
+        if (tlsContext.managed && WpaTupIsWvmNoAliasIntrinsicCall(t, a))
             return 1;
         return 0;
     } while (0);

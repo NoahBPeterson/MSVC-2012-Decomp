@@ -2,6 +2,7 @@
 // process_SEH (except.obj): turns the __try, __except and __finally marks of a function into labels, scope tuples and
 // edges, and finds the branches and returns that leave a __try early.
 #include "seh_b217.h"
+#include "context.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -17,26 +18,6 @@ struct tagMOD {
     char pad_0[0x388];
     unsigned char flags_388;            // 4: jumps into a __try are allowed
 };
-
-// The thread's compiler state.
-struct ThreadState {
-    char pad_0[0x850];
-    tagMOD *module;                     // 0x850
-    char pad_854[0xdbe8 - 0x854];
-    Tuple *functionEnd;                 // 0xdbe8: the label that ends the function
-    ScopeEntry *scopes;                 // 0xdbec: the open trys
-    ScopeEntry *freeScopes;             // 0xdbf0
-    tagSEHINFO *tries;                  // 0xdbf4: every try of the function
-    char pad_dbf8[0xdcb0 - 0xdbf8];
-    int line;                           // 0xdcb0
-    char pad_dcb4[0xdcbc - 0xdcb4];
-    unsigned long lineOffset;           // 0xdcbc
-    char pad_dcc0[0xdd48 - 0xdcc0];
-    int outerLevel;                     // 0xdd48: the level outside every __try
-    char pad_dd4c[0x123f4 - 0xdd4c];
-    int managedHandlers;                // 0x123f4
-};
-__declspec(thread) ThreadState tls_0;
 
 void except_push(tagSEHINFO *info);
 tagSEHINFO *find_ti(tagSEHINFO *tries, int level);
@@ -58,11 +39,11 @@ static __forceinline int Larger(int a, int b) { return a > b ? a : b; }
 
 static __forceinline void PopScope()
 {
-    ScopeEntry *entry = tls_0.scopes;
+    ScopeEntry *entry = tlsContext.scopes;
     ScopeEntry *next = entry->next;
-    entry->next = tls_0.freeScopes;
-    tls_0.freeScopes = tls_0.scopes;
-    tls_0.scopes = next;
+    entry->next = tlsContext.freeScopes;
+    tlsContext.freeScopes = tlsContext.scopes;
+    tlsContext.scopes = next;
 }
 
 // Marks a label that is reached from outside the function's own code.
@@ -108,13 +89,13 @@ static __forceinline int FitsRegister(const TupleType &type)
 {
     if (!IsBlock(type))
         return 0;
-    return Size(type) && Size(type) <= 8 && !(Size(type) & (Size(type) - 1)) && !tls_0.managedHandlers;
+    return Size(type) && Size(type) <= 8 && !(Size(type) & (Size(type) - 1)) && !tlsContext.managed;
 }
 
 // The address of the block is known elsewhere, as in the original: stores through other pointers may change it.
-__declspec(noinline) void Keep(ThreadState *) {}
-void KeepState() { Keep(&tls_0); }
-static __forceinline ThreadState *State() { ThreadState *state = &tls_0; __assume(state != 0); return state; }
+__declspec(noinline) void Keep(CContext *) {}
+void KeepState() { Keep(&tlsContext); }
+static __forceinline CContext *State() { CContext *state = &tlsContext; __assume(state != 0); return state; }
 
 // Here for the link: it sees which registers the call leaves alone.
 __declspec(noinline) Tuple *Tuple::FindPrevLabelOrInstrBB(Tuple *t)
@@ -139,19 +120,19 @@ void process_SEH(tagFUNC *func)
     Tuple *next;
     for (Tuple *t = func->graph->first->first->next; t != end; t = next) {
         next = t->next;
-        tls_0.lineOffset = t->line;
+        ((unsigned long &)tlsContext.line) = t->line;
         if (t->line)
-            tls_0.line = t->line + func->line;
+            tlsContext.sourceLine = t->line + func->line;
         switch (t->kind) {
         case KIND_EXCEPT:
             switch (t->opcode) {
             case OP_HANDLER: {
                 Tuple::InsertBefore(next, info->exitLabel->label);
                 Tuple *mark = AddExcept(OP_FILTER_END, next, info);
-                Tuple::MakeBranch(OP_HANDLER_EDGE, 0, tls_0.functionEnd, 0, 0, Tuple::InsertBefore, mark);
+                Tuple::MakeBranch(OP_HANDLER_EDGE, 0, tlsContext.sehLabel, 0, 0, Tuple::InsertBefore, mark);
                 Tuple::InsertBefore(next, info->handlerLabel->label);
                 mark = AddExcept(OP_EXCEPT, next, info);
-                if (tls_0.managedHandlers)
+                if (tlsContext.managed)
                     Tuple::MakeBranch(OP_HANDLER_EDGE, 0, info->managedEnd, 0, 0, Tuple::InsertAfter, mark);
                 info->flags = (info->flags & ~4) | 8;
                 break;
@@ -160,11 +141,11 @@ void process_SEH(tagFUNC *func)
                 info = t->info;
                 info->flags |= 4;
                 info->state = OP_EXCEPT;
-                tls_0.lineOffset = Tuple::FindPrevLineOffset(t);
-                if (tls_0.managedHandlers)
+                ((unsigned long &)tlsContext.line) = Tuple::FindPrevLineOffset(t);
+                if (tlsContext.managed)
                     Tuple::InsertBefore(t, info->managedHandler);
                 Tuple *mark = AddExcept(OP_TRY_END, t, info);
-                if (tls_0.managedHandlers)
+                if (tlsContext.managed)
                     info->filterExit = ExceptMakeScopeExit(Tuple::InsertAfter, mark, info->endLabel->label);
                 else
                     Tuple::MakeBranch(OP_LEAVE, 0, info->endLabel->label, 0, 0, Tuple::InsertBefore, t);
@@ -175,14 +156,14 @@ void process_SEH(tagFUNC *func)
                 info = t->info;
                 info->flags |= 8;
                 info->state = OP_FINALLY;
-                if (tls_0.managedHandlers) {
+                if (tlsContext.managed) {
                     Tuple::InsertBefore(t, info->managedHandler);
                     Tuple::MakeBranch(OP_HANDLER_EDGE, 0, info->managedEnd, 0, 0, Tuple::InsertAfter, t);
                 }
                 Tuple *mark = AddExcept(OP_TRY_END, t, info);
-                if (tls_0.managedHandlers)
+                if (tlsContext.managed)
                     info->filterExit = ExceptMakeScopeExit(Tuple::InsertAfter, mark, info->handlerLabel->label);
-                if (!tls_0.managedHandlers)
+                if (!tlsContext.managed)
                     Tuple::MakeBranch(OP_LEAVE, 0, info->endLabel->label, 0, 0, Tuple::InsertBefore, t);
                 Tuple::InsertBefore(t, info->handlerLabel->label);
                 break;
@@ -190,14 +171,14 @@ void process_SEH(tagFUNC *func)
             case OP_TRY_END:
                 info = t->info;
                 if (info->handler == 2) {
-                    if (tls_0.managedHandlers)
+                    if (tlsContext.managed)
                         Tuple::InsertBefore(t, info->managedEnd);
                     else
                         Tuple::InsertBefore(t, info->exitLabel->label);
                     next = AddExcept(OP_FINALLY_END, t, info);
-                    if (tls_0.managedHandlers)
+                    if (tlsContext.managed)
                         info->handlerExit = ExceptMakeScopeExit(Tuple::InsertAfter, next, info->endLabel->label);
-                    if (!tls_0.managedHandlers) {
+                    if (!tlsContext.managed) {
                         Tuple *last = Tuple::FindPrevLabelOrInstrBB(func->graph->last->last);
                         Tuple *branch = Tuple::MakeBranch(OP_FINALLY_RETURN, 0, last, 0, 0, Tuple::InsertBefore, next);
                         for (SehLeave *leave = info->leaves; leave; leave = leave->next)
@@ -206,10 +187,10 @@ void process_SEH(tagFUNC *func)
                         info->leaveBranch = branch;
                     }
                 } else {
-                    if (tls_0.managedHandlers)
+                    if (tlsContext.managed)
                         Tuple::InsertBefore(t, info->managedEnd);
                     next = AddExcept(OP_EXCEPT_END, t, info);
-                    if (tls_0.managedHandlers)
+                    if (tlsContext.managed)
                         info->handlerExit = ExceptMakeScopeExit(Tuple::InsertAfter, next, info->endLabel->label);
                 }
                 Tuple::InsertBefore(t, info->endLabel->label);
@@ -230,7 +211,7 @@ void process_SEH(tagFUNC *func)
                 }
                 info->handlerLabel = newlabel();
                 MarkHandlerLabel(info->handlerLabel, info);
-                if (tls_0.managedHandlers) {
+                if (tlsContext.managed) {
                     info->managedHandler = Tuple::MakeLabel(newlabel());
                     info->managedHandler->symbol->level = info->level;
                     info->managedEnd = Tuple::MakeLabel(newlabel());
@@ -248,7 +229,7 @@ void process_SEH(tagFUNC *func)
                 info->endLabel = newlabel();
                 Tuple::MakeLabel(info->endLabel);
                 info->endLabel->level = Larger(info->parent, info->parent2);
-                if (info->handler == 2 || tls_0.managedHandlers) {
+                if (info->handler == 2 || tlsContext.managed) {
                     info->endLabel->kind = 0x53;
                     info->endLabel->flags_47 |= 1;
                 }
@@ -266,7 +247,7 @@ void process_SEH(tagFUNC *func)
                 do {
                     if (owner->flags & 0xc)
                         break;
-                    owner = find_ti(tls_0.tries, Larger(owner->parent, owner->parent2));
+                    owner = find_ti(tlsContext.tries, Larger(owner->parent, owner->parent2));
                 } while (owner);
                 owner->reasons |= (owner->flags & 8) ? 2 : 1;
                 owner->flags |= 1;
@@ -275,7 +256,7 @@ void process_SEH(tagFUNC *func)
             case ABNORMAL_TERMINATION: {
                 tagSEHINFO *owner = info;
                 while (owner && !(owner->flags & 8))
-                    owner = find_ti(tls_0.tries, Larger(owner->parent2, owner->parent));
+                    owner = find_ti(tlsContext.tries, Larger(owner->parent2, owner->parent));
                 owner->reasons |= 8;
                 owner->flags |= 1;
                 break;
@@ -285,9 +266,9 @@ void process_SEH(tagFUNC *func)
         case KIND_BRANCH:
             if (t->flags & 8)
                 break;
-            if (tls_0.module->flags_388 & 4) {
+            if (tlsContext.module->flags_388 & 4) {
                 // A jump into a __try goes to a new label at the start of the __try's body.
-                int level = current_try() ? current_try()->level : tls_0.outerLevel;
+                int level = current_try() ? current_try()->level : tlsContext.level;
                 int targetLevel = t->src->sym->level;
                 if (level > targetLevel) {
                     _ReadWriteBarrier();                // the original reads the label again
@@ -295,7 +276,7 @@ void process_SEH(tagFUNC *func)
                     do {
                         at = at->next;
                         if (at->opcode == OP_TRY) {
-                            if (targetLevel == tls_0.outerLevel)
+                            if (targetLevel == tlsContext.level)
                                 targetLevel = 0;
                             else
                                 targetLevel++;
@@ -315,13 +296,13 @@ void process_SEH(tagFUNC *func)
                 out_of_scope(func, t, t->src->sym->level, t->src->sym->label);
             break;
         case KIND_RETURN:
-            if (!tls_0.managedHandlers) {
-                Tuple *unwind = out_of_scope(func, t, tls_0.outerLevel, tls_0.functionEnd);
+            if (!tlsContext.managed) {
+                Tuple *unwind = out_of_scope(func, t, tlsContext.level, tlsContext.sehLabel);
                 if (unwind)
                     next = RgnMakeReturnStubForLocalUnwind(unwind, t, next);
             } else {
                 // Through the pointer, so that the compiler does not merge the pushes of the two calls.
-                Tuple *unwind = out_of_scope(func, t, tls_0.outerLevel, State()->functionEnd);
+                Tuple *unwind = out_of_scope(func, t, tlsContext.level, State()->sehLabel);
                 if (unwind) {
                     // The value is kept in a variable while the unwinding runs.
                     Tuple *value = EhgMakeEHRetVar(t);

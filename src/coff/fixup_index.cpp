@@ -1,8 +1,8 @@
-struct FunctionState {
+#include "context.h"
+struct tagFUNC {
     char field_0[0xe0];
     unsigned long token;
 };
-extern __declspec(thread) FunctionState *tls_dccc;
 struct FunctionInfo {
     char field_0[12];
     unsigned long token;
@@ -33,7 +33,7 @@ unsigned long coff_fixup_helper(tagSYMBOL *sym, unsigned short type, unsigned ch
         return sym->index;
     if (sym->subclass != 4)
         return sym->token;
-    if (useCurrent && tls_dccc->token)
-        return tls_dccc->token;
+    if (useCurrent && tlsContext.func->token)
+        return tlsContext.func->token;
     return sym->function.info->token;
 }

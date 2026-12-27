@@ -1,9 +1,9 @@
 // build: /Ob1
-struct C2State {
+#include "context.h"
+struct tagMOD {
     char field_0[0x398];
     unsigned char flags;
 };
-extern __declspec(thread) C2State *tls_850;
 struct tagSYMBOL;
 unsigned long coff_fixup_helper(tagSYMBOL *, unsigned short, unsigned char);
 
@@ -17,7 +17,7 @@ struct DATABUF {
 // @ 0x1011e540 exact
 unsigned short coff_tokenFixupType()
 {
-    if (tls_850->flags & 2)
+    if (tlsContext.module->flags & 2)
         return 0xd;
     return 0xd;
 }
@@ -44,7 +44,7 @@ void coff_fixTokenOffset(unsigned long offset, tagSYMBOL *sym, unsigned char use
 // @ 0x100c4b20 exact
 void coff_fixfaroffset48(unsigned long offset, tagSYMBOL *sym)
 {
-    if (tls_850) {
+    if (tlsContext.module) {
         coff_fixup(offset, sym, 0xb);     // SECREL: 32-bit section-relative offset
         coff_fixup(offset + 4, sym, 0xa); // SECTION: 16-bit section number
     } else {

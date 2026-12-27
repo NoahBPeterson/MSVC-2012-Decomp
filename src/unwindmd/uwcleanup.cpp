@@ -1,4 +1,5 @@
 // Turns the pseudo instructions that save registers in the prolog into real moves.
+#include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -115,15 +116,10 @@ struct tagMOD {
     char field_0[0x364];
     unsigned char vex;
 };
-struct TLSSTATE {
-    char field_0[0x848];
-    tagMOD *module;
-};
-extern __declspec(thread) TLSSTATE tls_8;
 extern const int Vex_Opcodes[];
 static __forceinline int MapOpcode(int opcode)
 {
-    TLSSTATE *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     if (state->module->vex && (unsigned)(opcode - 1) <= 0x4f3)
         return Vex_Opcodes[opcode];

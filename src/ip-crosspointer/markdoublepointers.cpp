@@ -1,4 +1,5 @@
 // Numbers the symbols of a function that may hold a pointer to a pointer, for the cross pointer analysis.
+#include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -94,7 +95,7 @@ struct SymBlock {
     int field_8;
     SymEntry entries[1];
 };
-struct SymTable {
+struct tagBESYMTAB {
     char field_0[0x10];
     SymBlock *blocks;
 };
@@ -115,8 +116,6 @@ struct tagFUNC {
     char field_c[0xd8];
     unsigned flags;
 };
-struct TLSSTATE { char field_0[0x1152c]; SymTable *symbols; };
-extern __declspec(thread) TLSSTATE tls_8;
 namespace InterProceduralCrossPointer {
 // @ 0x10135430 forced 0,1,3,4,5,6,7,9,10,11,37,38,39,8~,2/12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36
 unsigned long MarkDoublePointers(tagFUNC *func)
@@ -137,10 +136,10 @@ unsigned long MarkDoublePointers(tagFUNC *func)
     Tuple *t = Tuple::FindNext((*func->blocks)->first, 0x17);
     if (!t)
         return 0;
-    TLSSTATE *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     unsigned long count = 0;
-    for (SymBlock *b = state->symbols->blocks; b; b = b->next)
+    for (SymBlock *b = state->symtab->blocks; b; b = b->next)
         for (SymEntry *e = b->entries; e < b->end; e++) {
             if (e->kind == 0x10 || e->first != e)
                 continue;

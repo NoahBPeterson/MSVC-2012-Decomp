@@ -1,4 +1,5 @@
 // build: /Ob1
+#include "context.h"
 struct tagSSRTREE;
 class BottomUpInformation {
 public:
@@ -22,14 +23,13 @@ class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe, NoCodeGenPass, Fcvtcil, WpaBUPass;
-extern __declspec(thread) int tls_dd00, tls_dcf4;
 int WpaSymbolCanBeGlobConst(tagSYMBOL *);
 unsigned SSGetIsWpaNoConst(tagSYMBOL *);
 
 // @ 0x10181510 exact
 tagSSRTREE *WpaGet_SS_EEIPKILLEDSAFEGLOBS(tagSYMBOL *sym)
 {
-    if (CGnodes.value && !tls_dd00 && sym && (sym->attributes & 0x8000)) {
+    if (CGnodes.value && !tlsContext.tls_dd00 && sym && (sym->attributes & 0x8000)) {
         tagCALLGRAPHNODE *node = sym->entry;
         return node->info.get_ipKilledSafeGlobs();
     }
@@ -39,7 +39,7 @@ tagSSRTREE *WpaGet_SS_EEIPKILLEDSAFEGLOBS(tagSYMBOL *sym)
 // @ 0x10181570 exact
 int WpaGet_SS_EEIPSAFEGLOBALNOTKILLED(tagSYMBOL *sym)
 {
-    if (CGnodes.value && !tls_dd00 && sym && (sym->attributes & 0x8000)) {
+    if (CGnodes.value && !tlsContext.tls_dd00 && sym && (sym->attributes & 0x8000)) {
         // Holding the entry in a local before the member call keeps `lea ecx, [ecx + 0x50]` instead of `add ecx, 0x50`.
         tagCALLGRAPHNODE *entry = sym->entry;
         return entry->info.get_ipSafeGlobalNotKilled();
@@ -51,7 +51,7 @@ int WpaGet_SS_EEIPSAFEGLOBALNOTKILLED(tagSYMBOL *sym)
 int WpaSymbolIsGlobConst(tagSYMBOL *sym)
 {
     int result = 0;
-    if (!tls_dcf4 || FWvmSafe.value || (NoCodeGenPass.value && WpaBUPass.value) || Fcvtcil.value)
+    if (!tlsContext.optimizing || FWvmSafe.value || (NoCodeGenPass.value && WpaBUPass.value) || Fcvtcil.value)
         return 0;
     if (sym && WpaSymbolCanBeGlobConst(sym) && !SSGetIsWpaNoConst(sym))
         result = 1;

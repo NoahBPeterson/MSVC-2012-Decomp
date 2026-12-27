@@ -2,6 +2,7 @@
 // Restore the scheduled function's prologue and epilogue.
 #include "tuple.h"
 #include "accessors.h"
+#include "context.h"
 
 // Reads through these accessors are not merged with one another, as in the original.
 CHECKED_READ(next)
@@ -19,15 +20,6 @@ struct tagFUNC {
     unsigned char flags;
 };
 
-struct Scheduler {
-    char pad_0[0x1073c];
-    int skip;
-    char pad_10740[0x11c54 - 0x10740];
-    Tuple *proAnchor, *epiAnchor;
-    Tuple *saved[20];
-    int count;
-};
-__declspec(thread) Scheduler tls_0;
 __declspec(noreturn) void assert(const unsigned short *, int);
 
 // The three list operations stand in this file because the scan relies on the
@@ -56,9 +48,9 @@ __declspec(noinline) void Tuple::InsertBefore(Tuple *where, Tuple *t)
     t->prev->next = t;
 }
 
-static __forceinline Scheduler *State()
+static __forceinline CContext *State()
 {
-    Scheduler *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -66,7 +58,7 @@ static __forceinline Scheduler *State()
 // The n-th displaced tuple.
 static __forceinline Tuple *Saved(int n)
 {
-    Scheduler *state = State();
+    CContext *state = State();
     return state->saved[n];
 }
 
@@ -74,7 +66,7 @@ static __forceinline Tuple *Saved(int n)
 void SchmdRestoreProEpi(tagFUNC *func)
 {
     int steps = 0;
-    if (tls_0.skip == 1 || (func->flags & 1))
+    if (tlsContext.profileMode == 1 || (func->flags & 1))
         return;
     Tuple *pro = func->lists->head->first->next;
     while (pro->opcode != 0x595)
@@ -82,7 +74,7 @@ void SchmdRestoreProEpi(tagFUNC *func)
     // The distance test restarts from the head after locating the prologue.
     for (Tuple *p = Read_next(func->lists->head->first); p != Read_proAnchor(State()); p = p->next)
         ++steps;
-    if (steps < 30 || State()->count <= 0) {
+    if (steps < 30 || State()->tls_11cac <= 0) {
         Tuple::Unlink(pro);
         Tuple::InsertAfter(State()->proAnchor, pro);
     } else {
@@ -90,14 +82,14 @@ void SchmdRestoreProEpi(tagFUNC *func)
             assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\schedmd.c", 0x1e7);
         Tuple *anchor = pro->prev;
         int i = 0;
-        if (State()->count > i) {
+        if (State()->tls_11cac > i) {
             Tuple **saved = State()->saved;
             do {
                 Tuple::Unlink(*saved);
                 Tuple::InsertAfter(anchor, *saved);
                 ++i;
                 ++saved;
-            } while (i < State()->count);
+            } while (i < State()->tls_11cac);
         }
     }
     if (!State()->epiAnchor)

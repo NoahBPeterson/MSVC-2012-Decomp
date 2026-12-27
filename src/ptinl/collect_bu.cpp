@@ -1,3 +1,4 @@
+#include "context.h"
 class Tuple;
 struct tagBLOCKLIST;
 struct BottomUpInfo {
@@ -21,7 +22,6 @@ struct tagBV {
     unsigned char pool;
 };
 enum tagMEMPOOL { InlinePool = 9 };
-extern __declspec(thread) int tls_1073c;
 char *getmem(unsigned, unsigned);
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvFree(tagBV *);
@@ -41,7 +41,7 @@ void PtInlCollectBUInfo(tagFUNC *func, tagBLOCKLIST *blocks, int count)
     params->pool = InlinePool;
     tagBV *locals = BvAllocPbv(InlinePool);
     locals->pool = InlinePool;
-    if (!tls_1073c)
+    if (!tlsContext.profileMode)
         FgWeightFlowGraph(func);
     PtInlBUParamInfo(func, blocks, params, locals);
     // Narrow the lifetime of the outputs so they reuse the input slots.

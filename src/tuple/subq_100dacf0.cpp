@@ -1,6 +1,7 @@
 // build: /O2
 // Tuple::Copy (tuple.obj): a new tuple of the same kind with the same contents, and copies of everything that belongs
 // to the tuple: the operands of a memory reference, the operands of an instruction, the cases of a switch.
+#include "context.h"
 
 enum tagMEMPOOL { MP_HEAP = 0 };
 class Tuple;
@@ -58,7 +59,6 @@ protected:
 };
 
 extern const int TupKindSize[];
-extern __declspec(thread) int tls_1073c;
 void PogoTupCopy(Tuple *t, Tuple *copy, int flag);
 void EhCopyOPPUSHSTATE(Tuple *t, Tuple *copy);
 void SehCopyOPFINALLYCALL(Tuple *t, Tuple *copy);
@@ -213,7 +213,7 @@ Tuple *Tuple::Copy(Tuple *t, tagMEMPOOL pool)
     default:
         __assume(0);
     }
-    if (tls_1073c && (t->flags & 1))
+    if (tlsContext.profileMode && (t->flags & 1))
         PogoTupCopy(t, copy, 0);
     return copy;
 }

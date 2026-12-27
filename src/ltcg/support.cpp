@@ -1,4 +1,5 @@
 // Whole-program-link (LTCG) helpers in ltcg.obj.
+#include "context.h"
 
 char *getmem(unsigned pool, unsigned size);
 
@@ -186,15 +187,6 @@ struct PchNode {
     void *field_1c;         // 0x1c: the owning module/token
 };
 
-struct PchTls {
-    char field_0[0x850];
-    void *field_850;
-    void *field_854;
-    char field_858[0x1000];
-    char name_buf[0x1020];  // 0x1858
-};
-extern __declspec(thread) PchTls tls_0;
-
 // @ 0x101d1bc0 exact
 void __fastcall LtcgResetPCHContainer()
 {
@@ -202,7 +194,7 @@ void __fastcall LtcgResetPCHContainer()
     if (!p)
         return;
     for (; p; p = p->next) {
-        if (p->field_1c == tls_0.field_850)
+        if (p->field_1c == ((void *&)tlsContext.module))
             p->field_1c = 0;
     }
 }
@@ -274,13 +266,13 @@ char *__fastcall LtcgMapILSection(unsigned short *out, tagOBJMAPLIST *map, int i
 void __fastcall LtcgGenerateWinMDOnly()
 {
     EncInit();
-    tls_0.field_850 = ModListHead.ptr;
-    while (tls_0.field_850) {
-        tls_0.field_854 = ((WinMdModule *)tls_0.field_850)->field_4;
-        unsigned flags = ((WinMdModule *)tls_0.field_850)->field_398;
+    ((void *&)tlsContext.module) = ModListHead.ptr;
+    while (((void *&)tlsContext.module)) {
+        tlsContext.moduleName = ((WinMdModule *)((void *&)tlsContext.module))->field_4;
+        unsigned flags = ((WinMdModule *)((void *&)tlsContext.module))->field_398;
         if ((flags & 2) || ((flags & 8) && (int)flags >= 0))
             CoffCloseMetaData();
-        tls_0.field_850 = ((WinMdModule *)tls_0.field_850)->next;
+        ((void *&)tlsContext.module) = ((WinMdModule *)((void *&)tlsContext.module))->next;
     }
     CoffCloseAllSections();
 }
@@ -360,29 +352,29 @@ extern "C" __declspec(dllimport) int __cdecl strcat_s(char *dst, unsigned size, 
 void *__fastcall LtcgProcessMSIlExe(unsigned short *name, unsigned long, unsigned long,
                                     unsigned __int64 token, unsigned short flag)
 {
-    tls_0.field_850 = ModNew(name, 1);
-    ((tagMOD *)tls_0.field_850)->token = token;
-    ((tagMOD *)tls_0.field_850)->flags_388 |= 2;
-    ModSetModuleFlags((tagMOD *)tls_0.field_850);
+    ((void *&)tlsContext.module) = ModNew(name, 1);
+    ((tagMOD *)((void *&)tlsContext.module))->token = token;
+    ((tagMOD *)((void *&)tlsContext.module))->flags_388 |= 2;
+    ModSetModuleFlags((tagMOD *)((void *&)tlsContext.module));
     MSILLowered.ptr = MSILLoweredReader.ptr;
-    ((tagMOD *)tls_0.field_850)->field_8 = ((tagMOD *)tls_0.field_850)->field_4;
-    ((tagMOD *)tls_0.field_850)->flags_388 |= 4;
-    ((tagMOD *)tls_0.field_850)->flags_398 |= 2;
-    ((tagMOD *)tls_0.field_850)->flags_398 |= 1;
-    ((tagMOD *)tls_0.field_850)->flags_394 &= 0xfffbffff;
+    ((tagMOD *)((void *&)tlsContext.module))->field_8 = ((tagMOD *)((void *&)tlsContext.module))->field_4;
+    ((tagMOD *)((void *&)tlsContext.module))->flags_388 |= 4;
+    ((tagMOD *)((void *&)tlsContext.module))->flags_398 |= 2;
+    ((tagMOD *)((void *&)tlsContext.module))->flags_398 |= 1;
+    ((tagMOD *)((void *&)tlsContext.module))->flags_394 &= 0xfffbffff;
     LtcgBuildSegments();
     unsigned *slot = (unsigned *)&token + 1;  // the token's high half is dead, so its slot holds sym
-    MSILInit((tagMOD *)tls_0.field_850, name, (tagSYMBOL **)slot, flag);
+    MSILInit((tagMOD *)((void *&)tlsContext.module), name, (tagSYMBOL **)slot, flag);
     tagSYMBOL *sym = *(tagSYMBOL **)slot;
     if (sym) {
         size_t len = strlen(sym->name);
         if (len + 7 >= 0x1020)
             assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\ltcg.c", 0x2ce);
-        char *buf = tls_0.name_buf;
+        char *buf = tlsContext.nameBuffer;
         strcpy_s(buf, 0x1020, "-entry:");
         strcat_s(buf, 0x1020, sym->name);
         add_comment(10, buf);
     }
     add_comment(4, "mscoree.lib");
-    return tls_0.field_850;
+    return ((void *&)tlsContext.module);
 }

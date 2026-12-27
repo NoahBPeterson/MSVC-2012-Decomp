@@ -1,4 +1,5 @@
 // Turns a managed entry point into an unmanaged one, moving its call graph node to the new entry symbol.
+#include "context.h"
 struct tagCILMETASCOPE {
     int field_0;
 };
@@ -63,8 +64,6 @@ struct tagSYMBOL {
     unsigned long token;            // 0x9e
 };
 #pragma pack(pop)
-struct TLSSTATE { char field_0[0x848]; tagMOD *module; };
-extern __declspec(thread) TLSSTATE tls_8;
 static __forceinline int Bit(unsigned flags, int at)
 {
     int found = flags >> at & 1;
@@ -95,7 +94,7 @@ static __forceinline bool IsStorage(tagSYMBOL *segment, int wanted)
 // @ 0x101b1b10 forced 0,1,2,9,10,11,12,16/3,4,5,6,7,8,13,14,15; frame align pad; conv ?coff_symbol@@YIXPAUtagSYMBOL@@@Z dead=0
 tagSYMBOL *CiChangeManagedEntryToUnmanaged(tagSYMBOL *sym, tagSYMBOL *entry, int emit)
 {
-    TLSSTATE *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     if (!(state->module->field_398 & 1)) {
         sym->field_92 = entry;

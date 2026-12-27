@@ -1,5 +1,6 @@
 // storecombine: are two SSA sources compatible for combining their stores?
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYM {
     char pad_0[8];
@@ -8,7 +9,7 @@ struct tagSYM {
     unsigned number;        // 0x20
 };
 
-struct SSAUSEVEC {
+struct SsaDefUses {
     int count;              // 0
     int field_4;            // 4
     void *uses;             // 8
@@ -24,11 +25,6 @@ struct Chaintbl {
 };
 
 extern const unsigned long RegAttrib[];
-struct ThreadState {
-    char field_0[0x114cc];
-    SSAUSEVEC *uses;
-};
-extern __declspec(thread) ThreadState tls_0;
 
 int __fastcall PpSsaIsMemLeaf(Tuple *leaf, long *offset);
 union tagYMMVALTYPE;
@@ -63,7 +59,7 @@ static __forceinline Tuple *SsaDef(Tuple *leaf)
     return leaf->ud_link;
 }
 
-static __forceinline int UseCount(ThreadState *state, Tuple *def)
+static __forceinline int UseCount(CContext *state, Tuple *def)
 {
     unsigned number = (unsigned)def->field_14 >> 2;
     __assume(state != 0);
@@ -81,8 +77,8 @@ int __fastcall PpSsaAreSrcsCompatible(Tuple *a, Tuple *b, long offset, Chaintbl 
         Tuple *da = SsaDef(a);
         if (!da)
             return 0;
-        int count = UseCount(&tls_0, db);
-        if (count != UseCount(&tls_0, da))
+        int count = UseCount(&tlsContext, db);
+        if (count != UseCount(&tlsContext, da))
             return 0;
         if (chain.elementSize * count < chain.minSize || db == da)
             return 1;

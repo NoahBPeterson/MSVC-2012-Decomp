@@ -1,5 +1,6 @@
 // MscWrnAvxSseMixing from misc.obj: warn when AVX and SSE instructions are mixed.
 #include "tuple.h"
+#include "context.h"
 
 struct tagBLOCK {
     char pad_0[0x1c];
@@ -19,8 +20,6 @@ struct tagMOD {
     char field_0[0x364];
     unsigned char field_364;
 };
-struct ThreadState { char field_0[0x848]; tagMOD *module; };
-extern __declspec(thread) ThreadState tls_8;
 
 extern const __int64 Opcode_dope[];
 extern const int Vex_Opcodes[];
@@ -77,7 +76,7 @@ int __fastcall MscWrnAvxSseMixing(tagFUNC *f)
             }
         }
         if (found256 && usesSse) {
-            ThreadState *state = &tls_8;
+            CContext *state = &tlsContext;
             __assume(state != 0);
             if (state->module->field_364)
                 MscEmitWarning(f, t, 0x2ef);

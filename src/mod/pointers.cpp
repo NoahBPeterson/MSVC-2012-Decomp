@@ -1,5 +1,6 @@
 // Repoint the pointers kept in a module after the image has moved.
 #include "mod.h"
+#include "context.h"
 
 // Each of the seven IL buffers keeps its start (0x260 + 12 * i) and a current position (0x25c + 12 * i); the new
 // start is the module's buffer pointer (0x234 + 4 * i) moved by delta, and the position moves with the start.
@@ -7,7 +8,7 @@
 // @ 0x101d78a0 exact
 void ModRepointILPtrs(unsigned long delta)
 {
-    tagMOD *mod = tls_850;
+    tagMOD *mod = tlsContext.module;
     int old0 = mod->field_260;
     int old1 = mod->field_26c;
     int old2 = mod->field_278;

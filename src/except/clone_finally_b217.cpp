@@ -1,6 +1,7 @@
 // SehCloneFinally (except.obj): a second copy of a __finally's body for the way out of the try that is not an exception.
 #include "accessors.h"
 #include "seh_b217.h"
+#include "context.h"
 
 CHECKED_READ(intrinsic)
 CHECKED_READ(dst)
@@ -8,20 +9,13 @@ CHECKED_READ(next)
 CHECKED_READ(sym)
 CHECKED_READ(finallyStart)
 
-// The thread's compiler state, seen from offset 8 as the original reaches it.
-struct ThreadState8 {
-    char pad_0[0x10734];
-    int pogoMode;                       // tls_1073c
-};
-extern __declspec(thread) ThreadState8 tls_8;
-
 void PogoValTupCopy(Tuple *from, Tuple *to);
 
 static __forceinline int ProfileMode()
 {
-    ThreadState8 *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->pogoMode;
+    return state->profileMode;
 }
 
 // Kinds 1 and 2: a register. The mask is kept as a value, as in the original.

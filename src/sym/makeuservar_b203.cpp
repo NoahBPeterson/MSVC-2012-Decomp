@@ -1,5 +1,6 @@
 // build: ltcg /Zc:wchar_t-
 // SymMakeUserVar (sym.obj): the back-end symbol of a front-end variable.
+#include "context.h"
 enum TyBaseType { TyStruct6 = 6, TyVector12 = 12, TyVector13 = 13, TyVector14 = 14, TyVector15 = 15 };
 enum TyFEAlign { DefaultAlign = 0 };
 
@@ -115,11 +116,11 @@ struct tagSBV {
     tagSBV *next;
 };
 #pragma pack(pop)
-struct SymTable {
+struct tagBESYMTAB {
     char field_0[0x48];
     tagBV *staticSyms;
 };
-struct GlobalOptions {
+struct tagMOD {
     char field_0[0x398];
     unsigned char : 1;
     unsigned char field_398_1 : 1;
@@ -131,20 +132,6 @@ struct TypeWord {
     unsigned : 15;
 };
 
-// The compiling thread's state. In this file's own link the variable starts at 0x130 of the thread's block.
-struct ThreadState {
-    char field_130[0x850 - 0x130];
-    GlobalOptions *options;                 // 0x850
-    char field_854[4];
-    FESYMMAP symbols;                       // 0x858
-    char field_1858[0xdca0 - 0x1858];
-    TypeWord pointerType, referenceType;    // 0xdca0, 0xdca4: the target's pointer types
-    char field_dca8[0x11534 - 0xdca8];
-    SymTable *symtab;                       // 0x11534
-    char field_11538[0x12404 - 0x11538];
-    int field_12404, field_12408;
-};
-extern __declspec(thread) ThreadState tls_130;
 extern const TupleType g_103e7378, g_103e737c, g_103e7380, g_103e7384, g_103e7388;
 extern const TupleType g_103e738c, g_103e7390, g_103e7394, g_103e7398;
 extern const TupleType g_103f33a4, g_103f33a8, g_103f33ac, g_103f33b0;
@@ -197,13 +184,13 @@ __declspec(noinline) unsigned char FeSymIsReadOnly(tagSYMBOL *sym)
 // SSGetBESym and SSSetBESym in line.
 static __forceinline tagSYM *GetBackendSym(tagSYMBOL *sym)
 {
-    FESYMMAP::MapEntry *entry = tls_130.symbols.GetEntry(sym, false);
+    FESYMMAP::MapEntry *entry = (*(FESYMMAP *)tlsContext.symbolMap).GetEntry(sym, false);
     return entry ? entry->beSym : 0;
 }
 
 static __forceinline void SetBackendSym(tagSYMBOL *sym, tagSYM *s)
 {
-    tls_130.symbols.GetEntry(sym, true)->beSym = s;
+    (*(FESYMMAP *)tlsContext.symbolMap).GetEntry(sym, true)->beSym = s;
 }
 
 static __forceinline void SbvSetBit(tagBV *bv, unsigned long bit)
@@ -326,8 +313,8 @@ tagSYM *SymMakeUserVar(tagSYMBOL *sym)
         case 0: converted = g_103e7378; break;
         case 1: converted.bits = Pack(1, packedSize); break;
         case 2: converted.bits = Pack(2, packedSize); break;
-        case 3: case 11: case 12: converted.bits = Pack(BaseOf(&tls_130.pointerType), packedSize); break;
-        case 4: converted = TupleType(BaseOf(&tls_130.referenceType), packedSize); break;
+        case 3: case 11: case 12: converted.bits = Pack(BaseOf(&((TypeWord &)tlsContext.pointerType)), packedSize); break;
+        case 4: converted = TupleType(BaseOf(&((TypeWord &)tlsContext.referenceType)), packedSize); break;
         case 5: case 10: converted.bits = Pack(5, packedSize); break;
         case 6:
             if (packedSize >= 0x1000)
@@ -366,11 +353,11 @@ tagSYM *SymMakeUserVar(tagSYMBOL *sym)
     else
         s->field_b_4 = 0;
     if (sym->flags & 0x20000000)
-        tls_130.field_12408 = 1;
+        tlsContext.tls_12408 = 1;
     if (isPacked) {
-        if (tls_130.options->field_398_1) {
+        if (tlsContext.module->field_398_1) {
             s->field_a_6 = 1;
-            tls_130.field_12404 = 1;
+            tlsContext.tls_12404 = 1;
         } else {
             s->field_31_0 = 1;
         }
@@ -379,7 +366,7 @@ tagSYM *SymMakeUserVar(tagSYMBOL *sym)
         if (FeSymIsReadOnly(sym) || WpaSymbolIsGlobConst(sym))
             s->isReadOnly = 1;
         else
-            SbvSetBit(tls_130.symtab->staticSyms, s->number);
+            SbvSetBit(tlsContext.symtab->staticSyms, s->number);
     }
     if (sym->kind == 1 && (sym->typeFlags == 3 || sym->typeFlags == 12 || sym->typeFlags == 4)) {
         s->field_a_3 = 1;

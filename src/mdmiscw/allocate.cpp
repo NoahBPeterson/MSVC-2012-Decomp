@@ -1,4 +1,5 @@
 #include "managed.h"
+#include "context.h"
 struct tagWVMOVERLAY {
     tagWVMOVERLAY *next;
     tagSYM *current, *pending;
@@ -9,7 +10,6 @@ public:
     T value;
 };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
-extern __declspec(thread) int tls_dcf4;
 void WvmAllocUnrefLocal(tagSYMBOL *);
 void sub_1005efc0(void *, tagSYMBOL *);
 void walk_syms_with_context(int, void *, void (*)(void *, tagSYMBOL *));
@@ -17,7 +17,7 @@ void walk_syms_with_context(int, void *, void (*)(void *, tagSYMBOL *));
 // @ 0x100f1670 forced 0,2,4,1/3
 void WvmAllocUnrefLocals()
 {
-    if ((!tls_dcf4 || FWvmSafe.value) && (tls_850->flags & 0x1000))
+    if ((!tlsContext.optimizing || FWvmSafe.value) && (((WvmOptions *)tlsContext.module)->flags & 0x1000))
         walk_syms_with_context(1, (void *)WvmAllocUnrefLocal, sub_1005efc0);
 }
 
@@ -32,7 +32,7 @@ void WvmAllocOverlayedSyms(tagWVMOVERLAY *overlay)
                 sym->slot = slot;
             else {
                 sym->symbol->slot = slot;
-                if (tls_850->flags & 0x1000)
+                if (((WvmOptions *)tlsContext.module)->flags & 0x1000)
                     WvmAttachTypeSigSym(sym->symbol);
             }
         }

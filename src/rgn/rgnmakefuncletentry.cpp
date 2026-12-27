@@ -1,4 +1,5 @@
 // Makes the symbol under which a funclet is entered and puts it into the exception text section.
+#include "context.h"
 enum tagMEMPOOL { SymbolPool = 4 };
 enum tagSSR_TYPE { SSR_FUNCTION = 4, SSR_LABEL = 14 };
 struct tagMOD {
@@ -51,26 +52,21 @@ void SsrSegmap(tagSYMBOL *, int);
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
-extern __declspec(thread) tagSYMBOL *volatile tls_3f4;
-extern __declspec(thread) tagMOD *tls_850;
-extern __declspec(thread) tagFUNC *tls_dccc;
-extern __declspec(thread) int tls_107dc;
-extern __declspec(thread) int tls_123f4;
 // @ 0x101164f0 forced 0,2,3,5,8,9,10,11,13,1,4,12/6,7
 tagSYMBOL *RgnMakeFuncletEntry(char *name, tagSYMBOL *base, int)
 {
     int size = ssr_sizeof(SSR_LABEL);
     tagSYMBOL *sym;
-    if (tls_3f4) {
-        sym = tls_3f4;
-        tls_3f4 = sym->next;
+    if (((tagSYMBOL * volatile&)tlsContext.freeSymbols[0xe])) {
+        sym = ((tagSYMBOL * volatile&)tlsContext.freeSymbols[0xe]);
+        ((tagSYMBOL * volatile&)tlsContext.freeSymbols[0xe]) = sym->next;
         memset(sym, 0, size);
     } else {
         sym = (tagSYMBOL *)getmem(4, size);
     }
     sym->kind = SSR_LABEL;
-    sym->mod = tls_850;
-    if (tls_850->flags & 2)
+    sym->mod = tlsContext.module;
+    if (tlsContext.module->flags & 2)
         sym->extra = getmem(4, 0x1d);
     sym->field_36 |= 0x20;
     sym->isEntry = 1;
@@ -83,11 +79,11 @@ tagSYMBOL *RgnMakeFuncletEntry(char *name, tagSYMBOL *base, int)
     sym->isText = 1;
     _interlockedbittestandset(&sym->uses, 5);
     sym->uses |= 2;
-    if ((!PogoMasterFlag.value || (PogoMasterFlag.value == 2 && tls_107dc)) && !tls_123f4) {
-        tagSYMBOL *entry = tls_dccc->sym;
+    if ((!PogoMasterFlag.value || (PogoMasterFlag.value == 2 && tlsContext.linkOrder)) && !tlsContext.managed) {
+        tagSYMBOL *entry = tlsContext.func->sym;
         tagSYMBOL *segment = build_ehtext_segm(extract_base_text_segm(base));
         if (entry->flags & 0x20)
-            segment = get_assocseg(entry, segment, tls_dccc);
+            segment = get_assocseg(entry, segment, tlsContext.func);
         sym->segment = segment;
     } else {
         sym->segment = base;

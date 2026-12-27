@@ -1,5 +1,6 @@
 // build: ltcg
 // Gives an instruction's result a temporary of its own (sdsu.obj).
+#include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 
@@ -50,15 +51,6 @@ tagSYM *SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);
 tagSYMBOL *newnametab(tagSYMTAB *, unsigned, long, unsigned short, tagMEMPOOL, int, unsigned long, unsigned char);
 
 // The compiler's per-thread state starts at offset 8 of the thread's block.
-struct ThreadState {
-    char field_0[0xdcc8];                           // 0x0000
-    tagSYMTAB *field_dcc8;                          // 0xdcc8
-};
-struct ThreadBlock {
-    char field_0[8];
-    ThreadState state;
-};
-__declspec(thread) ThreadBlock tls_0;
 
 // Defined here (the body of tuple/splice.cpp) so that the link knows it leaves its argument in ecx for the call of Free.
 __declspec(noinline) void Tuple::Unlink(Tuple *t)
@@ -81,9 +73,9 @@ void SduHoistTuple(Tuple *t)
     if (base == 6 || base == 7) {
         unsigned short size = type.size();
         __assume(size < 0x1000);                    // keeps the size a 16-bit value of its own
-        ThreadState *state = &tls_0.state;
+        CContext *state = &tlsContext;
         __assume(state != 0);
-        tmp = Tuple::MakeUserVar(newnametab(state->field_dcc8->field_18, 6, size, 1, MEMPOOL_ZERO, 4, 0, 0));
+        tmp = Tuple::MakeUserVar(newnametab(((tagSYMTAB *)state->tls_dcd0)->field_18, 6, size, 1, MEMPOOL_ZERO, 4, 0, 0));
     } else {
         tmp = Tuple::MakeTmpVar(dst->type);
         tmp->sym->field_b |= 4;

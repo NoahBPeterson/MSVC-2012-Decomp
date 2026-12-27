@@ -2,6 +2,7 @@
 // RtcEmitVarNameToInitIl: emits a variable's name as an init list on its
 // initializer symbol, gz.obj.
 #include <string.h>
+#include "context.h"
 #pragma intrinsic(strlen)
 
 struct tagSYMBOL;
@@ -26,16 +27,6 @@ public:
     static AccessControlled<bool, ValidateNoWorkerWrite> DeferSymbolEmission;
     static void AssociateInitSymbol(tagSYMBOL *);
 };
-
-struct ThreadState {
-    char pad_0[0xdccc];
-    tagSYMBOL **field_dccc;                         // +0xdccc
-    char pad_dcd0[0xe0c8 - 0xdcd0];
-    int field_e0c8;                                // +0xe0c8
-    char pad_e0cc[0xf704 - 0xe0cc];
-    tagSYMTAB *symtab;                         // +0xf704
-};
-extern __declspec(thread) ThreadState tls_0;
 
 #pragma pack(push, 1)
 struct initil {
@@ -74,11 +65,11 @@ tagSYMBOL *__fastcall RtcEmitVarNameToInitIl(tagSYMBOL *var)
     char *name = var->field_4;
     size_t length = strlen(name);
     tagMEMPOOL pool = SymbolEmission::DeferSymbolEmission.value ? POOL_4 : POOL_0;
-    tagSYMTAB *tab = SymbolEmission::DeferSymbolEmission.value ? &Symtab0 : tls_0.symtab;
+    tagSYMTAB *tab = SymbolEmission::DeferSymbolEmission.value ? &Symtab0 : tlsContext.funcSymtab;
     tagSYMBOL *made = newnametabwithname(0, tab, 6, length + 1, 4, pool, 4, 0x80, 0, 0);
-    size_t size = strlen((*tls_0.field_dccc)->field_4) + 0x15;
+    size_t size = strlen((*((tagSYMBOL **&)tlsContext.func))->field_4) + 0x15;
     char *buf = getmem(4, size);
-    sprintf_s(buf, size, "%s%s%u", (*tls_0.field_dccc)->field_4, "$rtcName$", tls_0.field_e0c8++);
+    sprintf_s(buf, size, "%s%s%u", (*((tagSYMBOL **&)tlsContext.func))->field_4, "$rtcName$", tlsContext.tls_e0c8++);
     made->field_c = 0;
     made->field_4 = buf;
     SsrSegmap(made, 0);
@@ -103,5 +94,5 @@ tagSYMBOL *__fastcall RtcEmitVarNameToInitIl(tagSYMBOL *var)
     (*link)->field_q = 0;
     put_init(init, made);
     to_be_emitted(made);
-    return putsym(SymbolEmission::DeferSymbolEmission.value ? &Symtab0 : tls_0.symtab, made, PUTSYM_0);
+    return putsym(SymbolEmission::DeferSymbolEmission.value ? &Symtab0 : tlsContext.funcSymtab, made, PUTSYM_0);
 }

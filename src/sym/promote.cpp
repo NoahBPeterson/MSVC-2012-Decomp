@@ -1,4 +1,5 @@
 #include "equiv_types.h"
+#include "context.h"
 enum tagMEMPOOL { MP_HEAP = 0 };
 int iltype(TupleType);
 tagSYMBOL *newname(unsigned, long, unsigned short, tagMEMPOOL, int, unsigned long);
@@ -18,7 +19,7 @@ void SymPromoteTmpvar(tagSYM *sym, int addPas)
     for (tagSYM *p = base; p; p = p->nextEquiv) {
         p->storage = 4;
         p->symbol = name;
-        SbvSetBit(tls_11534->promoted, p->number);
+        SbvSetBit(((SymTable *)tlsContext.symtab)->promoted, p->number);
     }
     if (addPas)
         ItfAddPasForTmpVar(base);

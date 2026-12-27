@@ -1,6 +1,7 @@
 // build: /Zc:wchar_t-
 #include <map>
 #include "pool.h"
+#include "context.h"
 
 // Writes the declaration of a symbol that is kept as an array of the default
 // primitive type, with its initial values.
@@ -23,7 +24,6 @@ struct callStubInfo {
 callStubInfo *sub_102342d0();
 void Use(const void *);                 // takes an address, never called
 __declspec(noreturn) void __fastcall assert(const unsigned short *, int);
-extern __declspec(thread) int tls_dcf4;
 
 class DPCCodeEmitter {
 public:
@@ -49,7 +49,7 @@ void DPCCodeEmitter::GenDeclForSymUsingArray(tagSYM *sym, int alternate)
 {
     unsigned size = GetSymHLSLArraySize(sym);
     int asInitializer;
-    if (tls_dcf4 && !(sym->flags & 8))
+    if (tlsContext.optimizing && !(sym->flags & 8))
         asInitializer = 0;
     else
         asInitializer = 1;

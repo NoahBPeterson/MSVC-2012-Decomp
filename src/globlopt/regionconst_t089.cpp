@@ -1,5 +1,6 @@
 // Test a leaf against the region definitions and the constant symbol set.
 #include "tuple.h"
+#include "context.h"
 
 extern const unsigned __int64 BIT_masks[];
 
@@ -23,8 +24,6 @@ struct IVNode {
 #pragma pack(pop)
 
 struct tagBV { IVNode *head; };
-extern __declspec(thread) tagBV *tls_de14;
-extern __declspec(thread) tagBV *tls_de28;
 unsigned char __fastcall SbvTestBit(tagBV *bv, unsigned long bit);
 
 static __forceinline IVNode *FindWord(tagBV *bv, unsigned key)
@@ -52,9 +51,9 @@ unsigned char __fastcall LoptIsRegionConstant(Tuple *t)
         if (sym->flags & 2)
             return 1;
         if (!sym->field_18) {
-            IVNode *node = FindWord(tls_de14, sym->bit & ~63u);
+            IVNode *node = FindWord(tlsContext.tls_de14, sym->bit & ~63u);
             if (!node || !(BIT_masks[sym->bit & 63] & node->bits)) {
-                if (sym->kind != 3 || SbvTestBit(tls_de28, sym->bit))
+                if (sym->kind != 3 || SbvTestBit(tlsContext.headerSet, sym->bit))
                     return 1;
             }
         }

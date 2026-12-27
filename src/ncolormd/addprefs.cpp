@@ -1,12 +1,11 @@
 // Avoid base registers that would require extra address encoding bytes.
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYM {
     char field_0[0x44];
     tagBV *antiPreference;
 };
-
-extern __declspec(thread) tagBV *tls_119c8, *tls_119cc, *tls_119d0;
 
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
@@ -69,15 +68,15 @@ void __fastcall NColMdAddToPreferences(Tuple *t, Tuple *other, tagBV *)
     tagBV *pref = sym->antiPreference;
     if (!hasIndex) {
         if (!pref)
-            pref = tls_119c8;
-        else if (pref == tls_119cc)
-            pref = tls_119d0;
+            pref = tlsContext.tls_119c8;
+        else if (pref == tlsContext.tls_119cc)
+            pref = tlsContext.tls_119d0;
     }
     if (!hasDisplacement) {
         if (!pref)
-            pref = tls_119cc;
-        else if (pref == tls_119c8)
-            pref = tls_119d0;
+            pref = tlsContext.tls_119cc;
+        else if (pref == tlsContext.tls_119c8)
+            pref = tlsContext.tls_119d0;
     }
     sym->antiPreference = pref;
 }

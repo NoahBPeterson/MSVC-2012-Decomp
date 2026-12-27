@@ -1,5 +1,6 @@
 // build: ltcg
 // The size of a function's frame, before its prologue is written (mdmisc.obj).
+#include "context.h"
 struct tagSYM;
 struct tagFUNC {
     unsigned char field_0[0x4c];
@@ -30,21 +31,10 @@ struct tagSYM {
     int encoding;                   // 0x2c: the number the instruction set gives it
     unsigned char field_30[0x64 - 0x30];
 };
-struct ModuleInfo {
+struct tagMOD {
     unsigned char field_0[0x394];
     unsigned long flags;            // 0x394
 };
-struct ThreadState {
-    char field_10[0x850 - 0x10];
-    ModuleInfo *module;             // 0x850
-    char field_854[0xdd14 - 0x854];
-    unsigned long field_dd14;       // 0xdd14: bytes below the locals, it seems
-    char field_dd18[0x113f4 - 0xdd18];
-    tagSYM *registers;              // 0x113f4
-    char field_113f8[0x11698 - 0x113f8];
-    unsigned long stackAlign;       // 0x11698
-};
-extern __declspec(thread) ThreadState tls_10;
 extern const unsigned long RegAttrib[];
 
 int MdmIsOneOfFrameRegs(tagFUNC *func, unsigned long reg);
@@ -52,20 +42,20 @@ int MdmIsOneOfFrameRegs(tagFUNC *func, unsigned long reg);
 // By reference: the original reads the table once more for the register's bit.
 static __forceinline tagSYM *&Registers()
 {
-    tagSYM *&table = tls_10.registers;
+    tagSYM *&table = tlsContext.registers;
     __assume(&table != 0);
     return table;
 }
 
 // Volatile, because the original reads the alignment twice where the locals' size is rounded up.
-static __forceinline unsigned long StackAlign() { return *(volatile unsigned long *)&tls_10.stackAlign; }
+static __forceinline unsigned long StackAlign() { return *(volatile unsigned long *)&((unsigned long &)tlsContext.default_align); }
 
 // A register's bit in savedEarly: those numbered above 16 have the upper half.
 static __forceinline unsigned long RegisterBit(unsigned long reg)
 {
     int high = reg > 16 ? 16 : 0;
     __assume(high >= 0);
-    return 1 << (tls_10.registers[reg].encoding + high);
+    return 1 << (tlsContext.registers[reg].encoding + high);
 }
 
 // The registers saved early (savedEarly) go to the parameters' home slots, `homes` of them at most, or below the locals;
@@ -112,11 +102,11 @@ unsigned long MdmEstimateFrameInfo(tagFUNC *func, int homes, unsigned long local
     if (flags & 0x80)
         saved += 8;
     long arguments = func->argumentSize;
-    if (tls_10.module->flags & 0x4000000) {
+    if (tlsContext.module->flags & 0x4000000) {
         if (arguments < 16)
             arguments = 16;
     }
-    unsigned long align = tls_10.stackAlign;
+    unsigned long align = ((unsigned long &)tlsContext.default_align);
     arguments = (arguments - 1 + align) & ~(align - 1);
     unsigned long flags2 = func->field_e4;
     long offset;
@@ -129,14 +119,14 @@ unsigned long MdmEstimateFrameInfo(tagFUNC *func, int homes, unsigned long local
     }
     unsigned long noFrame = flags2 >> 19 & 1;
     if (!noFrame) {
-        unsigned long below = tls_10.field_dd14;
+        unsigned long below = ((unsigned long &)tlsContext.temp_base);
         size = StackAlign() - 1 + below;
         size &= ~(StackAlign() - 1);
     }
     size += locals + arguments;
     if (size + saved == 0 && savedEarly)
         size += 8;
-    if (size && (size + 8 + saved) % tls_10.stackAlign)
+    if (size && (size + 8 + saved) % ((unsigned long &)tlsContext.default_align))
         size += 8;
     if (!noFrame && (func->field_5c & 1))
         size += func->field_4c;

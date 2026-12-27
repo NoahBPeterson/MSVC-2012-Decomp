@@ -1,5 +1,6 @@
 // src/bgi/bgi.h as fleet session s029 wrote it; its files build with this one
 // Shared declarations for the buffer/instrumentation objects (bgi.obj).
+#include "context.h"
 #pragma once
 #pragma pack(push, 1)
 
@@ -237,11 +238,4 @@ extern int g_103e79d0;
 extern int g_103e739c;                              // ModListHead
 extern unsigned char Symtab0[0x100];
 extern int global_symtab_lock;
-extern int __tls_index;
 
-extern __declspec(thread) char tls_850[0x400];
-extern __declspec(thread) char tls_dccc[0x40];
-extern __declspec(thread) int tls_b95c[4];
-extern __declspec(thread) int tls_b96c[4];
-extern __declspec(thread) int tls_11534[4];
-extern __declspec(thread) int tls_dcb0;

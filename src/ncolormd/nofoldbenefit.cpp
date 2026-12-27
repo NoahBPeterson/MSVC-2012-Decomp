@@ -3,6 +3,7 @@
 // build: ltcg /GS
 #include "tuple.h"
 #include "accessors.h"
+#include "context.h"
 CHECKED_READ(kind)
 
 struct tagSYMBOL {
@@ -24,26 +25,10 @@ struct tagFUNC {
     char field_0[0xe4];
     unsigned flags;
 };
-struct Module {
+struct tagMOD {
     char field_0[0x398];
     unsigned flags;
 };
-
-struct CompilerState {
-    char pad_8[0x848];
-    Module *module;                       // 0x850
-    char pad_854[0xdccc - 0x854];
-    tagFUNC *func;                        // 0xdccc
-    char pad_dcd0[0x38];
-    int favorSpeed;                       // 0xdd08
-    char pad_dd0c[0x1073c - 0xdd0c];
-    int field_1073c;
-};
-struct ThreadBlock {
-    int field_0[2];
-    CompilerState state;
-};
-__declspec(thread) ThreadBlock tls_0;
 
 extern const TupleType g_103e7370, g_103e736c, g_103e7368;
 
@@ -101,7 +86,7 @@ static __forceinline const __int64 &ValueOf(Tuple *constant)
 // The option through the address of the state, as a checked accessor gives it.
 static __forceinline int FavorSpeed()
 {
-    CompilerState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state->favorSpeed;
 }
@@ -192,10 +177,10 @@ int NColMdNoFoldBenefit(Tuple *t, Tuple *def, tagSYM *candidate, unsigned char e
                 return NoFold;
             if (!NColCanReplaceCandWithImmed(t, candidate))
                 return NoFold;
-            if (!(tls_0.state.module->flags & 0x40) && SizeOf(def->type) != 2 &&
+            if (!(tlsContext.module->flags & 0x40) && SizeOf(def->type) != 2 &&
                 SizeOf(Tuple::FindSrcSym(t, candidate)->type) == 2)
                 return NoFold;
-            if (tls_0.state.favorSpeed) {
+            if (tlsContext.favorSpeed) {
                 if (SizeOf(t->type) >= 4 && !ValueOf(op) && t->opcode == 0x13b && t->dst->kind != KIND_REG)
                     return 1;
                 return 0;
@@ -234,7 +219,7 @@ int NColMdNoFoldBenefit(Tuple *t, Tuple *def, tagSYM *candidate, unsigned char e
             if (SizeOf(t->type) != 8 || t->dst->kind != KIND_REG || t->opcode != 0x13b || t->src->kind != KIND_REG ||
                 t->src->sym != candidate)
                 return NoFold;
-            if (!tls_0.state.favorSpeed)
+            if (!tlsContext.favorSpeed)
                 return 4;
             if (Read_kind(t->dst) == KIND_REG && t->dst->reg && t->dst->reg->kind == 1)
                 return 0;
@@ -249,7 +234,7 @@ int NColMdNoFoldBenefit(Tuple *t, Tuple *def, tagSYM *candidate, unsigned char e
                 return NoFold;
             if (MscIsVectorZero(value, SIZE(op->type)))
                 return MscIsTupCopy(t, 0) ? 0 : 5;
-            return tls_0.state.favorSpeed ? 1 : 4;
+            return tlsContext.favorSpeed ? 1 : 4;
         }
 
         kind = op->kind;
@@ -324,7 +309,7 @@ int NColMdNoFoldBenefit(Tuple *t, Tuple *def, tagSYM *candidate, unsigned char e
     }
     if (mem->opcode == 0x500)
         others++;
-    if (extra && ((tls_0.state.func->flags & 0x80) || tls_0.state.field_1073c == 1))
+    if (extra && ((tlsContext.func->flags & 0x80) || tlsContext.profileMode == 1))
         extra = 0;
     if (terms * uses + (extra ? 1 : 0) + others > 2)
         return NoFold;

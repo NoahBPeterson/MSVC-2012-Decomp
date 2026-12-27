@@ -2,6 +2,7 @@
 // Warning passes (warn.obj): WrnUninitGenKill computes, for each block, which symbols it assigns and which it reads
 // before it assigns them. It walks the instructions backwards.
 #include "accessors.h"
+#include "context.h"
 
 enum tagMEMPOOL { MEMPOOL_9 = 9 };
 typedef unsigned __int64 BitWord;
@@ -130,12 +131,6 @@ struct _WPAANALYSIS {
     tagBV *escaping;                                    // 0x00: the parameters the callee may keep, by number
 };
 
-struct ThreadState {
-    char field_0[0x5c8];
-    tagBV *freeSets[(0x11558 - 0x5c8) / 4];             // 0x5c8: by pool
-    tagSYM **symbols;                                   // 0x11558: by index
-};
-__declspec(thread) ThreadState tls_0;
 
 char *getmem(unsigned pool, unsigned size);
 tagBV *BvAllocPbv(tagMEMPOOL);
@@ -174,9 +169,9 @@ static __forceinline tagSYMBOL *SymbolOf(Tuple *t)
 
 // The thread block by its address: a store through a pointer may then change its fields, so `symbols` is loaded again
 // behind each store.
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    return &tls_0;
+    return &tlsContext;
 }
 
 static __forceinline unsigned IsOutlineable(tagSYMBOL *symbol)
@@ -202,9 +197,9 @@ static __forceinline void SetAssigns(Tuple *t)
 
 static __forceinline tagBV *AllocSet(int pool)
 {
-    tagBV *set = State()->freeSets[pool];
+    tagBV *set = State()->freeVectors[pool];
     if (set) {
-        State()->freeSets[pool] = set->nextFree;
+        State()->freeVectors[pool] = set->nextFree;
         set->nextFree = 0;
     } else {
         set = (tagBV *)getmem(pool, sizeof(tagBV));
@@ -287,9 +282,9 @@ static __forceinline void MarkUse(Tuple *t, Tuple *src, tagBV *gen, int depth)
         return;
     unsigned long index = sym->index;
     if (index) {
-        State()->symbols[index] = sym;
+        State()->syms[index] = sym;
         sym = sym->root;
-        State()->symbols[sym->index] = sym;
+        State()->syms[sym->index] = sym;
         SetBit(gen, index);
         SetUsesUndefined(t);
     }
@@ -369,9 +364,9 @@ __declspec(noinline) void WrnUninitGenKillSrcSym(Tuple *t, Tuple *src, tagBV *, 
         return;
     unsigned long index = sym->index;
     if (index) {
-        State()->symbols[index] = sym;
+        State()->syms[index] = sym;
         sym = sym->root;
-        State()->symbols[sym->index] = sym;
+        State()->syms[sym->index] = sym;
         SbvSetBit(gen, index);
         SetUsesUndefined(t);
     }

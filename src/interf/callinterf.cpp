@@ -2,6 +2,7 @@
 // What a call may read and write (interf.obj): ItfBuildCallInterf works out the summary of the call, and
 // ItfBuildOneSideCallInterf adds the symbol sets for one side of it.
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(definition)
 CHECKED_READ(info)
@@ -112,28 +113,10 @@ struct VectorPools {
     tagSBV *first[47], *last[47];
     tagBV *vectors[47];
 };
-struct ThreadState {
-    char field_0[0x448];
-    VectorPools pools;
-    char field_67c[0xdcc4 - 0x67c];
-    tagFUNC *function;
-    char field_dcc8[0x30];
-    int withoutSummaries;
-    char field_dcfc[0x20];
-    tagSYMBOL *functionSymbol;
-    char field_dd20[0xf08];
-    tagSYM *globals, *safeGlobals;
-    int field_ec30;
-    unsigned safePas;
-    char field_ec38[0x50];
-    unsigned side;
-};
-struct ThreadBlock { char field_0[8]; ThreadState state; };
-__declspec(thread) ThreadBlock tls_0;
 
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -171,13 +154,13 @@ __declspec(noinline) void SbvFreeList(tagBV *bv)
 {
     if (bv->head) {
         int pool = bv->pool;
-        if (tls_0.state.pools.first[pool])
-            tls_0.state.pools.last[pool]->next = bv->head;
+        if ((*(VectorPools *)tlsContext.firstFreeNode).first[pool])
+            (*(VectorPools *)tlsContext.firstFreeNode).last[pool]->next = bv->head;
         else
-            tls_0.state.pools.first[pool] = bv->head;
+            (*(VectorPools *)tlsContext.firstFreeNode).first[pool] = bv->head;
         for (tagSBV *node = bv->head; node; node = node->next) {
             if (!node->next) {
-                tls_0.state.pools.last[pool] = node;
+                (*(VectorPools *)tlsContext.firstFreeNode).last[pool] = node;
                 break;
             }
         }
@@ -297,7 +280,7 @@ __declspec(noinline) void ItfBuildOneSideCallInterf(int known, AppendSet append,
             ++ordinal;
         }
     } else {
-        if (globals && !ItfAppendPasFromSsrTree(globals, tls_0.state.globals, call, append))
+        if (globals && !ItfAppendPasFromSsrTree(globals, tlsContext.tls_ec30, call, append))
             append(call, SSGetPASIndex(g_103e7a94.value));
         for (; arg; arg = arg->next) {
             if (!IsPlainArgument(arg))
@@ -308,10 +291,10 @@ __declspec(noinline) void ItfBuildOneSideCallInterf(int known, AppendSet append,
         }
     }
     if (allSafe) {
-        if (State()->safeGlobals->members)
-            append(call, tls_0.state.safePas);
+        if (State()->tls_ec34->members)
+            append(call, tlsContext.safePas);
     } else if (safe) {
-        tagSYM *safeSym = State()->safeGlobals;
+        tagSYM *safeSym = State()->tls_ec34;
         tagPAS *member = Read_members(safeSym);
         while (member && SsrTreeFindSymInTree(safe, member->sym->symbol))
             member = member->next;
@@ -333,7 +316,7 @@ static __forceinline int IsExternal(tagSYMBOL *symbol)
 // `checkSafe > 0` says the same as `checkSafe`: written alike, the compiler folds the last test into the one before.
 static __forceinline bool HasSummary(Tuple *call, tagSYMBOL *callee)
 {
-    if (!CGnodes.value || tls_0.state.withoutSummaries || !callee || callee == tls_0.state.functionSymbol || callee->kind != 4)
+    if (!CGnodes.value || tlsContext.tls_dd00 || !callee || callee == tlsContext.funcSymbol || callee->kind != 4)
         return false;
     unsigned checkSafe = IsExternal(callee);
     return (!checkSafe || (callee->field_5c & 2)) && callee->info && (checkSafe || !WpaTupIsNoAliasCall(call)) &&
@@ -412,7 +395,7 @@ void ItfBuildCallInterf(Tuple *call, tagBV *defs, unsigned pas, tagSYM *, tagBLO
         refGlobals = Summary(callee)->get_ipRefdGlobs();
         killGlobals = Summary(callee)->get_ipKilledGlobs();
         safeNotKilled = Summary(callee)->get_ipSafeGlobalNotKilled();
-        if (State()->function->flags & 0x800) {
+        if (State()->func->flags & 0x800) {
             safeNotRefd = 0;
             safeRefs = 0;
         } else {
@@ -458,13 +441,13 @@ void ItfBuildCallInterf(Tuple *call, tagBV *defs, unsigned pas, tagSYM *, tagBLO
         safeKills = safeRefs = 0;
     }
 
-    State()->side = 2;
+    State()->tls_ec90 = 2;
     ItfBuildOneSideCallInterf(knownRefs, Tuple::AppendSrcSymSet, call, callee, args, pas,
                               refs, defs, pas, block, refGlobals, !safeNotRefd, safeRefs);
-    State()->side = 1;
+    State()->tls_ec90 = 1;
     ItfBuildOneSideCallInterf(knownKills, Tuple::AppendDstSymSet, call, callee, args, pas,
                               kills, defs, pas, block, killGlobals, !safeNotKilled, safeKills);
-    State()->side = 3;
+    State()->tls_ec90 = 3;
     ItfAddRestrictUserVarDerefSideEffect(call, defs, pas, block);
     if (!useSummary && refs) {
         SbvFreeList(refs);

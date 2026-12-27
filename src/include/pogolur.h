@@ -1,4 +1,5 @@
 // Profile-guided optimization of loops.
+#include "context.h"
 #pragma once
 
 struct PogoBranchProb {
@@ -39,10 +40,6 @@ struct tagLOOP {
     char pad_0[0x14];
     PogoInner14 *inner14;                       // +0x14
 };
-
-extern __declspec(thread) __int64 *tls_10898;
-extern __declspec(thread) int tls_108a0;
-extern __declspec(thread) __int64 *tls_1089c;
 
 struct tagPROBELABELINFO {
     __int64 value;                              // +0

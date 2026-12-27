@@ -1,4 +1,5 @@
 #include "invasion.h"
+#include "context.h"
 
 typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
@@ -13,7 +14,6 @@ struct tagBV {
     union { tagSBV *head; tagBV *next; };
     signed char pool;
 };
-extern __declspec(thread) tagBV *tls_5c8[];
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvFreeList(tagBV *);
 tagRICHTYPE *ECGInvasionAnalysisGetTypeClosure(tagRICHTYPE *, tagBV *, int);
@@ -45,7 +45,7 @@ tagRICHTYPE *ECGInvasionAnalysisGetEscapingTypeClosure(tagRICHTYPE *type, tagBV 
     tagRICHTYPE *result = ECGInvasionAnalysisGetTypeClosure(type, set, flags);
     SbvOr(types, set);
     SbvFreeList(set);
-    tagBV **freeList = &tls_5c8[set->pool];
+    tagBV **freeList = &tlsContext.freeVectors[set->pool];
     set->next = *freeList;
     *freeList = set;
     return result;

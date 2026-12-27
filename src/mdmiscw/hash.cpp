@@ -1,5 +1,6 @@
 // The token hash table in mdmiscw.obj.
 #include "fleet/mdmiscw_s046.h"
+#include "context.h"
 
 struct HashEntry {
     HashEntry *next;
@@ -12,18 +13,14 @@ struct HashTable {
     HashEntry **buckets;                             // +0x33c
 };
 
-// The hash table pointer is the thread-local at offset 0x850.
-struct MdTls {
-    char field_0[0x850];
-    HashTable *volatile hash;
-};
-extern __declspec(thread) MdTls tls_0;
-#define tls_850 (tls_0.hash)
+
+// The module, read again at each use, as in the original.
+static __forceinline HashTable *volatile &CurrentTable() { return (HashTable *volatile &)tlsContext.module; }
 
 // @ 0x101f7810 exact
 tagSYMBOL *WvmHashLookupToken(unsigned long token)
 {
-    HashEntry **buckets = tls_850->buckets;
+    HashEntry **buckets = CurrentTable()->buckets;
     if (!buckets)
         return 0;
     HashEntry *e = buckets[token & 0x3ff];
@@ -40,12 +37,12 @@ void WvmHashStoreToken(unsigned long token, tagSYMBOL *sym)
 {
     // The volatile hash pointer is reloaded after each getmem call, as in
     // the original; getmem takes (pool, size).
-    if (!tls_850->buckets)
-        tls_850->buckets = (HashEntry **)getmem(4, 0x1000);
+    if (!CurrentTable()->buckets)
+        CurrentTable()->buckets = (HashEntry **)getmem(4, 0x1000);
     unsigned idx = token & 0x3ff;
     HashEntry *e = (HashEntry *)getmem(4, 0xc);
-    e->next = tls_850->buckets[idx];
-    tls_850->buckets[idx] = e;
+    e->next = CurrentTable()->buckets[idx];
+    CurrentTable()->buckets[idx] = e;
     e->token = token;
     e->sym = sym;
 }

@@ -1,4 +1,5 @@
 // Global data-flow: kill expressions that may reach a symbol.
+#include "context.h"
 struct tagSYM {
     char field_0[0xc];
     tagSYM *field_c;
@@ -12,12 +13,10 @@ struct tagSYM {
 
 void __fastcall GdfKillExprList(tagSYM *sym);
 
-extern __declspec(thread) int tls_de4c;
-
 // @ 0x10194d50 forced 0,1,8,2,3,7~,4,5,6; shrinkwrap off
 void __fastcall GdfKillExpr(tagSYM *a, tagSYM *b)
 {
-    if (a->field_50 == tls_de4c)
+    if (a->field_50 == ((int &)tlsContext.generation))
         return;
     GdfKillExprList(a);
     tagSYM *head = a->field_c;

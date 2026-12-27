@@ -1,6 +1,7 @@
 // build: ltcg
 // SwMdLowerJumpTable (switchmd.obj): turns a switch into an indirect branch through a table of labels.
 #include "accessors.h"
+#include "context.h"
 
 class Tuple;
 struct tagSYM;
@@ -87,21 +88,7 @@ struct tagFUNC {
     int firstLine;                                  // 0x48
 };
 
-struct CompilerOptions { char field_0[0x394]; unsigned char flags; };
-
-struct ThreadState {
-    char field_0[0x850];
-    CompilerOptions *options;                       // 0x850
-    char field_854[0xdcb0 - 0x854];
-    int sourceLine;                                 // 0xdcb0
-    char field_dcb4[0xdcbc - 0xdcb4];
-    int line;                                       // 0xdcbc
-    char field_dcc0[0x1073c - 0xdcc0];
-    int field_1073c;                                // 0x1073c
-    char field_10740[0x107fc - 0x10740];
-    unsigned field_107fc;                           // 0x107fc
-};
-__declspec(thread) ThreadState tls_0;
+struct tagMOD { char field_0[0x394]; unsigned char flags; };
 
 extern TupleType g_103fa86c;
 extern TupleType g_103fa868;
@@ -139,7 +126,7 @@ static __forceinline void AddBranch(Tuple *label, Tuple *branch)
 // New instructions belong to the line of where.
 static __forceinline void SetLineFrom(tagFUNC *func, Tuple *where)
 {
-    ThreadState *state = &tls_0;
+    CContext *state = &tlsContext;
     state->line = where->line;
     if (where->line != 0)
         state->sourceLine = func->firstLine + where->line;
@@ -185,7 +172,7 @@ void __fastcall SwMdLowerJumpTable(Tuple *t, tagFUNC *func)
         node->label->info->flags |= 1;
 
     Tuple *where = 0;
-    if (tls_0.field_107fc > 0)
+    if (((unsigned &)tlsContext.separated) > 0)
         where = Tuple::FindNextOpcode(t, 0x59f);
     if (where == 0) {
         where = func->field_8->next->last;
@@ -274,7 +261,7 @@ void __fastcall SwMdLowerJumpTable(Tuple *t, tagFUNC *func)
         }
     }
 
-    if (tls_0.field_1073c == 2 && (tls_0.options->flags & 0x20)) {
+    if (tlsContext.profileMode == 2 && (tlsContext.module->flags & 0x20)) {
         Tuple *link = t->field_28;
         branch->field_28 = link;
         link->field_28 = t;

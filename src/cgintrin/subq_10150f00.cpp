@@ -1,4 +1,5 @@
 // The shuffle that puts a loaded or stored MMX/SSE vector into the order that its intrinsic asks for.
+#include "context.h"
 class Tuple;
 class TupleType {
 public:
@@ -36,12 +37,7 @@ struct tagMOD {
     char field_0[0x363];
     unsigned char hasMovddup;                      // 0x363: SSE3, or a newer instruction set
 };
-// The thread's state from its byte 8 on.
-struct ThreadState {
-    char field_0[0x848];
-    tagMOD *module;
-};
-extern __declspec(thread) ThreadState tls_8;
+
 extern TupleType g_103fa5b4, g_103fa5c4, g_103fa600, g_103fa604;
 
 Tuple *LoMakeTmpVarReg(TupleType);
@@ -50,7 +46,7 @@ unsigned long MapOpcode(unsigned long);
 
 static __forceinline unsigned char HasMovddup()
 {
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     unsigned char has = state->module->hasMovddup;
     __assume(state->module != 0);

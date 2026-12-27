@@ -1,5 +1,6 @@
 // Whether the value of an expression can no longer be trusted.
 #include "tuple.h"
+#include "context.h"
 
 struct tagBV;
 // One place of a value: the values of a class are linked.
@@ -18,18 +19,11 @@ struct tagSYM {
     char pad_24[0x20];
     ValueUse *uses;              // 0x44
 };
-struct GloboptTls {
-    char pad_0[0xde10];
-    tagBV *candidates;           // 0xde10
-    char pad_1[0xde58 - 0xde14];
-    unsigned char localFlag;     // 0xde58
-};
-extern __declspec(thread) GloboptTls tls_0;
 unsigned char __fastcall SbvTestBit(tagBV *bv, unsigned long bit);
 // The state is asked for anew at each use, as an accessor would.
-static __forceinline GloboptTls *State()
+static __forceinline CContext *State()
 {
-    GloboptTls *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -40,7 +34,7 @@ static __forceinline GloboptTls *State()
 bool __fastcall GoptIsCompromisedExpression(Tuple *t)
 {
     tagSYM *sym = t->dst->sym;
-    if (!State()->localFlag)
+    if (!State()->sharesCse)
         return false;
     HashNode *node = sym->node;
     if (!node)
@@ -50,18 +44,18 @@ bool __fastcall GoptIsCompromisedExpression(Tuple *t)
         return false;
     if (!use->next && (node->opcode == 0x510 || node->opcode == 0x51a))
         return false;
-    bool marked = SbvTestBit(State()->candidates, sym->id) != 0;
+    bool marked = SbvTestBit(State()->tls_de10, sym->id) != 0;
     if (t->opcode == 0x510) {
         if (marked)
             return true;
         unsigned id = t->indirectSym->id;
         for (; use; use = use->next) {
-            if (use->sym->id != id && SbvTestBit(State()->candidates, use->sym->id))
+            if (use->sym->id != id && SbvTestBit(State()->tls_de10, use->sym->id))
                 return true;
         }
     } else {
         for (; use; use = use->next) {
-            if (SbvTestBit(State()->candidates, use->sym->id))
+            if (SbvTestBit(State()->tls_de10, use->sym->id))
                 return true;
         }
     }

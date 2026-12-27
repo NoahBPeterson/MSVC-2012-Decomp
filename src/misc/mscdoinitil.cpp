@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Appends the initializer records for a constant operand and gives the link where the next one goes.
+#include "context.h"
 struct tagMOD;
 struct tagSYM;
 struct tagSYMBOL;
@@ -69,12 +70,10 @@ struct tagSYM {
     int field_38;
     Tuple *last;
 };
-struct TLSSTATE { char field_0[0x848]; tagMOD *module; };
-struct TLSBLOCK { int field_0[2]; TLSSTATE state; };
-__declspec(thread) TLSBLOCK tls_0;
+
 static __forceinline tagMOD *CurrentModule()
 {
-    TLSSTATE *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state->module;
 }

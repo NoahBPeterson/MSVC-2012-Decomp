@@ -1,4 +1,5 @@
 // Number representatives and their equivalents for the global-register pass.
+#include "context.h"
 class TupleType {
 public:
     unsigned bits;
@@ -57,23 +58,10 @@ struct SymChunk {
     unsigned field_8;
     tagSYM symbols[1];
 };
-struct SymTable {
+struct tagBESYMTAB {
     char pad_0[0x10];
     SymChunk *head;
 };
-struct ThreadState {
-    char pad_0[0xdf28];
-    tagBV *field_df28;
-    tagBV *field_df2c;
-    unsigned char field_df30;
-    char pad_df31[0xe0a4 - 0xdf31];
-    unsigned field_e0a4;
-    char pad_e0a8[0x11534 - 0xe0a8];
-    SymTable *field_11534;
-    char pad_11538[0x123f4 - 0x11538];
-    int field_123f4;
-};
-__declspec(thread) ThreadState tls_0;                // the thread's block
 extern const int g_10002820[];
 extern const unsigned __int64 BIT_masks[];
 extern const unsigned g_100013b4[];
@@ -95,7 +83,7 @@ static __forceinline int CanEnregVector(TupleType type)
 {
     unsigned base = type.BaseType();
     if ((base == 6 || base == 7) && type.Size() && type.Size() <= 8 && IsPow2(type.bits & 0xfff) &&
-        !tls_0.field_123f4)
+        !tlsContext.managed)
         return 1;
     return 0;
 }
@@ -122,7 +110,7 @@ static __forceinline void Number(tagSYM *s, unsigned long &next)
 
 static __forceinline void Reject(tagSYM *sym)
 {
-    ++tls_0.field_e0a4;
+    ++tlsContext.tls_e0a4;
     for (tagSYM *s = sym; s; s = s->next) {
         s->info = 0;
         s->map = 0;
@@ -133,8 +121,8 @@ static __forceinline void Reject(tagSYM *sym)
 int __fastcall EnumerateSymbols(unsigned long next)
 {
     tagBV *members = 0;
-    tls_0.field_e0a4 = 0;
-    for (SymChunk *chunk = tls_0.field_11534->head; chunk; chunk = chunk->next) {
+    tlsContext.tls_e0a4 = 0;
+    for (SymChunk *chunk = tlsContext.symtab->head; chunk; chunk = chunk->next) {
         for (tagSYM *sym = chunk->symbols; sym < chunk->end; ++sym) {
             if (sym->kind == 0x10)
                 continue;
@@ -192,8 +180,8 @@ int __fastcall EnumerateSymbols(unsigned long next)
                         s->map = map;
                         s->info = 0;
                     } else {
-                        if (tls_0.field_df30 && (IsFloat(sym->type) || IsFloat(s->type)))
-                            SbvSetBit(tls_0.field_df2c, next);
+                        if (tlsContext.tls_df30 && (IsFloat(sym->type) || IsFloat(s->type)))
+                            SbvSetBit(tlsContext.tls_df2c, next);
                         if (collect) {
                             if (!members) {
                                 members = BvAllocPbv(MP_9);
@@ -214,7 +202,7 @@ int __fastcall EnumerateSymbols(unsigned long next)
                 if (!sym->info)
                     sym->info = (Candidate *)getmem(15, sizeof(Candidate));
                 sym->info->members = members;
-                SbvOr(tls_0.field_df28, members);
+                SbvOr(tlsContext.tls_df28, members);
                 members = 0;
             }
         }

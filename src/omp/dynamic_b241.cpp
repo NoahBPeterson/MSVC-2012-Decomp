@@ -1,6 +1,7 @@
 // OpenMP lowering (omp.obj): a dynamic, guided or runtime loop schedule. The runtime hands out ranges of the loop until
 // none is left.
 #include "lowering_b241.h"
+#include "context.h"
 
 static __forceinline tagSYM *ScheduleTemp(int size)
 {
@@ -27,13 +28,13 @@ void OmpDynamicSchedule(int flags, unsigned char cond, tagBLKNEST *nest, Tuple *
         schedule |= 0x40;
     int single = !chunk && chunkSize == 1 && (kind == 2 || kind == 1);
 
-    tls_108c0 = 0;
+    tlsContext.tls_108c0 = 0;
     tagSYM *upper = ScheduleTemp(size);
-    tagSYM *temps = tls_108c0;
+    tagSYM *temps = tlsContext.tls_108c0;
     tagSYM *lower = ScheduleTemp(size);
     temps->next = nest->first->locals;
-    SetLocals(nest->first, tls_108c0);
-    SetLocals(nest->last, tls_108c0);
+    SetLocals(nest->first, tlsContext.tls_108c0);
+    SetLocals(nest->last, tlsContext.tls_108c0);
     Tuple *call = OmpMakeHelperCall(size == 4 ? HelperDynamicInit : HelperDynamicInit64, Tuple::InsertBefore, start);
     if (chunk)
         OmpAddSymArg(call, chunk);
@@ -61,7 +62,7 @@ void OmpDynamicSchedule(int flags, unsigned char cond, tagBLKNEST *nest, Tuple *
         value = Tuple::MakeTmpCompare(OpCompare, upper->type(), Tuple::MakeSymSimple(upper),
                                       Tuple::MakeSymSimple(limit), Tuple::InsertBefore, inner->first);
         Tuple::MakeBranch(OpBranchIf, 2, skip, value->dst, value, Tuple::InsertAfter, value);
-        if (tls_dcf4 && !g_103f99a4) {
+        if (tlsContext.optimizing && !g_103f99a4) {
             Tuple *entry = NewLabel();
             Tuple::InsertAfter(branch, entry);
             call = Tuple::MakeTmpCall(OpCall, g_103e81dc, Tuple::MakeUserAddr(advance), 0, Tuple::InsertBefore, loop);
@@ -80,7 +81,7 @@ void OmpDynamicSchedule(int flags, unsigned char cond, tagBLKNEST *nest, Tuple *
         RdrAddCvts(&value, index->type(), &where);
     Tuple::MakeUnary(OpAssign, index->type(), Tuple::MakeSymSimple(index), value, Tuple::InsertAfter, where);
     if (!single) {
-        if (tls_dcf4 && !g_103f99a4 && !convert)
+        if (tlsContext.optimizing && !g_103f99a4 && !convert)
             Tuple::InsertBefore(test, OmpMakeInnerLoopAssume(cond, index, upper));
         where = test;
         value = Tuple::MakeSymSimple(index);

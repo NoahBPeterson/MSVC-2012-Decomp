@@ -2,6 +2,7 @@
 // DebugSSymbols::db_funcwalk: when call-site info is on, walks the first block's instruction stream and
 // writes an S_CALLSITEINFO for every call with a signature type. Follows the 2005 source
 // (MSVC-2005-Decomp/c2/dbg.c: DebugSSymbols_db_funcwalk) with the 2012 field/kind numbers.
+#include "context.h"
 
 struct tagSYMBOL;
 
@@ -41,21 +42,9 @@ public:
 };
 }
 
-// The thread's state, laid out so that this file's own link gives the original's offsets.
-struct DebugTls {
-    char pad_0[0x123ec];
-    int field_123ec;
-};
-struct ThreadState {
-    char pad_0[8];
-    DebugTls field_8;
-};
-__declspec(thread) ThreadState tls_0;
-
 class ValidateNoWorkerWrite {};
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> DebugCallSiteInfo;
-
 
 // The symbol a branch's target operand names.
 #pragma pack(push, 1)
@@ -92,9 +81,9 @@ static __forceinline unsigned char KindOf(Tuple *t)
 // @ 0x101190a0 forced 0,2,3,4,5,7,8,9,15,16,17,13,14,1,18,10,11,12,19,20/6; frame align pad; counts entry=1000 bi@9.0=0:0:0 fill; speed off
 void DebugSSymbols::db_funcwalk(tagFUNC *func)
 {
-    DebugTls *state = &tls_0.field_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    if (state->field_123ec != 0 || DebugCallSiteInfo.value == 0)
+    if (state->managed != 0 || DebugCallSiteInfo.value == 0)
         return;
     tagSYMBOL *fn = func->entry;
     int off = 0;

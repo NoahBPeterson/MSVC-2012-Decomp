@@ -1,29 +1,22 @@
 // Flush all debug output streams.
+#include "context.h"
 extern "C" __declspec(dllimport) void *__cdecl __iob_func(void);
 extern "C" __declspec(dllimport) int __cdecl fflush(void *);
-
-struct DbState {
-    char pad[0x6e4];
-    int flag;
-};
-extern __declspec(thread) DbState tls_8;             // debug state, TLS offset 8
-extern __declspec(thread) void *tls_9878;           // debug stream
-extern __declspec(thread) void *tls_6e8;            // secondary stream
 
 void __fastcall dbflushbuffers(void);
 
 // @ 0x101c0660 forced frame align pad+callee
 void __fastcall dbprint_flush(void)
 {
-    DbState *state = &tls_8;
-    if (state && state->flag)
+    CContext *state = &tlsContext;
+    if (state && state->tls_6ec)
         dbflushbuffers();
     fflush((char *)__iob_func() + 0x20);
     fflush((char *)__iob_func() + 0x40);
-    void *stream = tls_9878;
+    void *stream = ((void *&)tlsContext.tls_9878);
     if (stream)
         fflush(stream);
-    stream = tls_6e8;
+    stream = tlsContext.tls_6e8;
     if (stream)
         fflush(stream);
 }

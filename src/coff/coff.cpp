@@ -1,4 +1,5 @@
 // COFF symbol and relocation helpers.
+#include "context.h"
 
 struct tagSYMBOL;
 
@@ -17,12 +18,10 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 
-struct C2State {
+struct tagMOD {
     char pad[0x398];
     unsigned char flags;
 };
-extern __declspec(thread) C2State *tls_850;
-extern __declspec(thread) int tls_123f4;
 
 // @ 0x101b64e0 exact
 unsigned short __fastcall coff_type(tagSYMBOL *s)
@@ -36,7 +35,7 @@ unsigned short __fastcall coff_type(tagSYMBOL *s)
         int f = s->flags;
         if (!(f & 0x400))
             return 0x20;
-        if ((tls_850->flags & 2) && tls_123f4 != 0)
+        if ((tlsContext.module->flags & 2) && tlsContext.managed != 0)
             return 0x20;
         if (f & 0x800)
             return 0x20;

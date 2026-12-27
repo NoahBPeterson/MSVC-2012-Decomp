@@ -1,4 +1,5 @@
 // Inserting one prefetch into a loop (lur.obj).
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -110,12 +111,10 @@ static __forceinline bool IsKind(unsigned char kind, int wanted)
 }
 extern const unsigned long RegAttrib[];
 
-struct PhaseState {
+struct tagMOD {
     char field_0[0x35c];
     unsigned short mode;                            // +0x35c
 };
-extern __declspec(thread) PhaseState *tls_850;
-extern __declspec(thread) int tls_1073c;            // 2: a profile is in use
 
 int LurIsInstrInLoop(tagLOOP *loop, Tuple *t);
 int LurFindTuple(Tuple *t, Tuple **list, int count);
@@ -138,7 +137,7 @@ static __forceinline int IsMemory(Tuple *leaf)
 
 static __forceinline unsigned short CurrentMode()
 {
-    unsigned short mode = tls_850->mode;
+    unsigned short mode = tlsContext.module->mode;
     __assume(mode < 0x100);
     return mode;
 }
@@ -201,7 +200,7 @@ void LurInsertOnePrefetch(Tuple *t, tagLOOP *loop, int distance)
         Tuple *before = load->prev;
         if (IsIntrinsic(before, 0x20b))
             continue;                               // it has its prefetch
-        if (tls_1073c == 2 && !RunsAtLeast(load->home, loop->head->count / 8))
+        if (tlsContext.profileMode == 2 && !RunsAtLeast(load->home, loop->head->count / 8))
             continue;
         LurInsertIndirPrefetch(loop, load, 0, 0);
     }

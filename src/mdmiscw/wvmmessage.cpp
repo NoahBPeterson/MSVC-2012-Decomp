@@ -1,5 +1,6 @@
 // Why a function cannot be compiled to MSIL.
 #include "fleet/mdmiscw_wvm.h"
+#include "context.h"
 
 tagSYMBOL *get_nonimport(tagSYMBOL *sym);
 unsigned short *und_namew(tagSYMBOL *sym, int);
@@ -8,14 +9,11 @@ void __cdecl warning(unsigned level, int number, ...);
 void __cdecl error(int number, ...);
 void RemoveOrPatchReloc(tagSYMBOL *sym, unsigned long, int, int);
 
-extern __declspec(thread) tagMOD *tls_850;           // the module being compiled
-extern __declspec(thread) tagSYMBOL *tls_dd24;       // the function being compiled
-
 static __forceinline unsigned ImportedOf(tagSYMBOL *s) { unsigned v = s->imported; __assume(s != 0); return v; }
 
 static __forceinline void ErrorOf(unsigned short *name, unsigned short *text)
 {
-    if (tls_850->field_398 & 1)
+    if (tlsContext.module->field_398 & 1)
         error(0x1d8, name, text);
     else
         error(0x15d, name, text);
@@ -24,11 +22,11 @@ static __forceinline void ErrorOf(unsigned short *name, unsigned short *text)
 static __forceinline void Fatal(unsigned short *name, unsigned number)
 {
     error(0x15a, name, __NMSG_TEXT(number));
-    tagSYMBOL *func = tls_dd24;
+    tagSYMBOL *func = tlsContext.funcSymbol;
     func->field_36 &= ~1;
     func->flags5c &= ~0x20;
-    tls_dd24->flags5c |= 0x1000000;
-    RemoveOrPatchReloc(tls_dd24, 0, 0, 0);
+    tlsContext.funcSymbol->flags5c |= 0x1000000;
+    RemoveOrPatchReloc(tlsContext.funcSymbol, 0, 0, 0);
 }
 
 // @ 0x101f7c10 forced frame align pad

@@ -1,4 +1,5 @@
 #include "sym.h"
+#include "context.h"
 
 struct tagDAGEDGE;
 struct tagDAGNODE {
@@ -29,7 +30,6 @@ struct RegisterSymbols {
     tagSYM *field_96c;
 };
 
-extern __declspec(thread) RegisterSymbols *tls_113f4;
 int __fastcall SchAtomHasImplicitSPUpdate(Tuple *atom);
 
 // @ 0x10225d80 exact
@@ -46,19 +46,19 @@ int __fastcall SchAtomAgiStall(tagDAGEDGE *edge, tagSYM *sym)
         if (sym->field_4[4] == 1 && ((1 << sym->field_0.BaseType()) & 0x1e)) {
             if (producer->opcode == 0x114)
                 return 0;
-            if (sym->field_c == tls_113f4->stackPointer && SchAtomHasImplicitSPUpdate(producer))
+            if (sym->field_c == ((RegisterSymbols *)tlsContext.registers)->stackPointer && SchAtomHasImplicitSPUpdate(producer))
                 return 0;
             return 3;
         }
         break;
     case 0x153:
-        if (sym->field_c == tls_113f4->field_908 && producer->opcode != 0x114)
+        if (sym->field_c == ((RegisterSymbols *)tlsContext.registers)->field_908 && producer->opcode != 0x114)
             return 3;
         // Fall through.
     case 0x12f:
     case 0x130:
     case 0x29c:
-        if (sym->field_c == tls_113f4->field_96c && producer->opcode != 0x114)
+        if (sym->field_c == ((RegisterSymbols *)tlsContext.registers)->field_96c && producer->opcode != 0x114)
             return 3;
         break;
     }
@@ -78,14 +78,14 @@ int __fastcall SchAtomAgiStall(tagDAGEDGE *edge, tagSYM *sym)
                 (op->dst && (tagSYM *)op->dst->field_28 == sym)) {
                 if (producer->opcode == 0x114)
                     return 0;
-                if (sym == tls_113f4->stackPointer && SchAtomHasImplicitSPUpdate(producer))
+                if (sym == ((RegisterSymbols *)tlsContext.registers)->stackPointer && SchAtomHasImplicitSPUpdate(producer))
                     return 0;
                 return 3;
             }
         }
         op = op->next;
     }
-    if (sym == tls_113f4->stackPointer && SchAtomHasImplicitSPUpdate(consumer) &&
+    if (sym == ((RegisterSymbols *)tlsContext.registers)->stackPointer && SchAtomHasImplicitSPUpdate(consumer) &&
         !SchAtomHasImplicitSPUpdate(producer) && producer->opcode != 0x114)
         return 3;
     return 0;

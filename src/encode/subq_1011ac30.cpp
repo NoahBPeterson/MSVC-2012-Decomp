@@ -1,6 +1,7 @@
 // EncEmitFuncDelayedEmit: emits the delayed debug sections of a function and of
 // its funclets, promotes the symbols whose emission was deferred, and rebuilds
 // the EH tables (encode.obj).
+#include "context.h"
 struct tagFUNC;
 struct tagSYMBOL;
 class ValidateNoWorkerWrite;
@@ -20,11 +21,6 @@ struct tagSYMLIST {
     tagSYMLIST *next;
     tagSYMBOL *sym;
 };
-
-extern __declspec(thread) tagSYMLIST *tls_dbd8;     // the symbols whose emission was deferred: first and last
-extern __declspec(thread) tagSYMLIST *tls_dbdc;
-extern __declspec(thread) tagFUNC *tls_dccc;        // the function being worked on
-extern __declspec(thread) int tls_123f4;
 
 // A buffer that starts out in the object itself; a larger one comes from a pool.
 template<int Bytes> struct PooledBuffer {
@@ -86,24 +82,24 @@ static __forceinline tagFUNC *NextFunclet(tagFUNC *root, tagFUNC *f, tagEHLIST *
             f = 0;
         else
             list = list->next;
-        if (tls_123f4 || !list)
+        if (tlsContext.managed || !list)
             break;
         int kind = list->state->kind;
         if (kind == 7 || kind == 8 || kind == 6 || kind == 5)
             break;
     }
-    return list && !tls_123f4 ? list->state->funclet : 0;
+    return list && !tlsContext.managed ? list->state->funclet : 0;
 }
 
 // list is set before saved: the other order swaps their two stores in the prologue.
-// @ 0x1011ac30 forced 0,1,10,11,13,14,15,16,17,18,19,20,21,22,12,23,24,25,26,27,28,29,30,31,33,34,35,36,37,38,39,40,41,42,43,44,45,46,32,2,5,8,9,3,4,6,7; spill t411; reg _func$1#1 esi
+// @ 0x1011ac30 forced 0,1,10,11,13,14,15,16,17,18,19,20,21,22,12,23,24,25,26,27,28,29,30,31,33,34,35,36,37,38,39,40,41,42,43,44,45,46,32,2,5,8,9,3,4,6,7; spill t443; reg _func$1#1 esi
 void __fastcall EncEmitFuncDelayedEmit(tagFUNC *func)
 {
     tagEHLIST *list = func->states;
-    tagFUNC *saved = tls_dccc;
+    tagFUNC *saved = tlsContext.func;
     tagFUNC *f = func;
     do {
-        tls_dccc = f;
+        tlsContext.func = f;
         for (V7DebugSSectionWriter *writer = f->debugSections; writer; writer = writer->next) {
             writer->PadLastSubsection();
             writer->EmitSection();
@@ -113,22 +109,22 @@ void __fastcall EncEmitFuncDelayedEmit(tagFUNC *func)
         f->debugSections = 0;
         f = NextFunclet(func, f, list);
     } while (f);
-    tls_dccc = saved;
+    tlsContext.func = saved;
     if (SymbolEmission::DeferSymbolEmission.value) {
-        for (tagSYMLIST *p = tls_dbd8; p; p = p->next)
+        for (tagSYMLIST *p = tlsContext.firstDeferred; p; p = p->next)
             SsrPromote(p->sym, func);
-        tls_dbd8 = 0;
-        tls_dbdc = 0;
+        tlsContext.firstDeferred = 0;
+        tlsContext.lastDeferred = 0;
         SymbolEmission::CreateEHTables(func);
-        saved = tls_dccc;
+        saved = tlsContext.func;
         list = func->states;
         f = func;
         do {
-            tls_dccc = f;
+            tlsContext.func = f;
             SymbolEmission::SaveEmittedSymbols(f);
             f = NextFunclet(func, f, list);
         } while (f);
-        tls_dccc = saved;
+        tlsContext.func = saved;
     }
     CoffAttachDataBuffersToSegments();
 }

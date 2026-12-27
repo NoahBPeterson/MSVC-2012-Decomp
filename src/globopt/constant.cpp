@@ -1,6 +1,7 @@
-// Clears tls_de5e unless what a returning block returns is a constant along every arc into the block (not necessarily the
+// Clears ((bool &)tlsContext.foldReturns) unless what a returning block returns is a constant along every arc into the block (not necessarily the
 // same one).
 #include "tuple.h"
+#include "context.h"
 
 struct tagBV;
 
@@ -22,9 +23,6 @@ struct tagBLOCK {
     char field_24[0x30];
     tagBV *availOut;                        // +54
 };
-
-extern __declspec(thread) tagBV *tls_de08;          // the expressions available here
-extern __declspec(thread) bool tls_de5e;            // every return so far gives a constant
 
 unsigned char GoptCopyPropagation(Tuple *t);
 int ItfKilledInRange(Tuple *first, Tuple *last, Tuple *value);
@@ -62,15 +60,15 @@ void GoptConstantReturnBlk(tagBLOCK *blk, tagFUNC *)
     if (ConstKindMask(value))
         return;
     if (value->type.BaseType() == 6 || value->type.BaseType() == 7 || ItfKilledInRange(blk->marker, ret->prev, value)) {
-        tls_de5e = false;
+        ((bool &)tlsContext.foldReturns) = false;
         return;
     }
     for (tagARC *arc = blk->incoming; arc; arc = arc->nextIn) {
-        tls_de08 = arc->source->availOut;
+        tlsContext.available = arc->source->availOut;
         Tuple *copy = Tuple::MakeTmpUnary(0x510, value->type, value, 0, 0);
         if (!GoptCopyPropagation(copy) || !((1 << copy->src->kind) & 0x180)) {
             Tuple::Free(copy);
-            tls_de5e = false;
+            ((bool &)tlsContext.foldReturns) = false;
             return;
         }
         Tuple::Free(copy);

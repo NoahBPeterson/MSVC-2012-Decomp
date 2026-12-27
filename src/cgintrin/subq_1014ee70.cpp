@@ -1,5 +1,6 @@
 // The choice of an expansion for memcmp.
 #include "accessors.h"
+#include "context.h"
 
 struct tagSYM {
     char field_0[8];
@@ -39,7 +40,6 @@ public:
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
-extern __declspec(thread) int tls_dcf4, tls_dd08, tls_1073c;
 
 int CgiCanIntegrateJcc(Tuple *, Tuple **, Tuple **, unsigned char *);
 int CgiCanUseComparison(Tuple *, Tuple **, Tuple **, unsigned char *);
@@ -70,7 +70,7 @@ int CgiBestMemcmpExpansionMethod(Tuple *instr, Tuple **args, int width, int unal
     *compare = 0;
     *inlined = 0;
     *use = 0;
-    if (!tls_dcf4 || FWvmSafe.value || length->kind != 7 || tls_1073c == 1)
+    if (!tlsContext.optimizing || FWvmSafe.value || length->kind != 7 || tlsContext.profileMode == 1)
         return 0;
     unsigned __int64 bytes = length->ival;
     // The halves are tested one after the other; `bytes == 0` would combine them with an `or`.
@@ -93,7 +93,7 @@ int CgiBestMemcmpExpansionMethod(Tuple *instr, Tuple **args, int width, int unal
         compares = CgiEstimateUnrolledCount(width * bytes, 0);
     else
         compares = bytes;
-    if (tls_dd08) {
+    if (tlsContext.favorSpeed) {
         if (compares <= 3)
             return 2;
         if (bytes <= (unaligned ? 8u : 6u))

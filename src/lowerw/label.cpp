@@ -1,8 +1,8 @@
 // Label and tuple-motion helpers in lowerw.obj.
 #include "tuple.h"
+#include "context.h"
 
 void __fastcall WvmMoveTuple(Tuple *t);
-extern __declspec(thread) Tuple *tls_12438;       // the tuple that moved tuples are inserted before
 
 // The object t->field_2c points at is a label/loop descriptor. The original reads its
 // unaligned fields directly, so the descriptor is packed.
@@ -34,7 +34,7 @@ void __fastcall WvmLoLabel(Tuple *t)
 void __fastcall WvmMoveTuple(Tuple *t)
 {
     Tuple::Unlink(t);
-    Tuple::InsertBefore(tls_12438, t);
+    Tuple::InsertBefore(tlsContext.insertPlace, t);
 }
 
 // @ 0x101b1680 exact
@@ -42,5 +42,5 @@ void __fastcall WvmLoMoveOpcode(tagFUNC *func, Tuple *t)
 {
     (void)func;
     Tuple::Unlink(t);
-    Tuple::InsertBefore(tls_12438, t);
+    Tuple::InsertBefore(tlsContext.insertPlace, t);
 }

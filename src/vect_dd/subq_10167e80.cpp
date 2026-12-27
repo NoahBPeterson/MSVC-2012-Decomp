@@ -1,6 +1,7 @@
 // Runtime-check subscript terms consist of an offset, a possible index and
 // a single additional operand. The diagnostics distinguish the two terms.
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYM {
     char pad_0[0x18];
@@ -33,7 +34,6 @@ class VectorizerDiagnosticManager {
 public:
     void QueueVectorizationDiagnostic(Tuple *, LUR_ANALYSIS_RESULT);
 };
-extern __declspec(thread) VectorizerDiagnosticManager *tls_f5b0;
 
 class DataDependence {
     static bool DD_RuntimeChecksParseSubscript(Tuple *, Subscript *, int *, Tuple **, char *);
@@ -41,7 +41,7 @@ class DataDependence {
 
 static __forceinline bool Report(Tuple *owner, LUR_ANALYSIS_RESULT code)
 {
-    tls_f5b0->QueueVectorizationDiagnostic(owner, code);
+    tlsContext.diagnostics->QueueVectorizationDiagnostic(owner, code);
     return false;
 }
 

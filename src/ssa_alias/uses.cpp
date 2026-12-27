@@ -1,5 +1,6 @@
 // The use lists of the definitions: adding and removing the operand slots of an instruction.
 #include "accessors.h"
+#include "context.h"
 
 struct tagSYM {
     char field_0[8];                                    // 0x00
@@ -36,7 +37,6 @@ struct SsaDefUses {
     SsaUse *list;                                       // 0x8
 };
 
-extern __declspec(thread) SsaDefUses *tls_114cc;        // by definition number
 extern const unsigned long RegAttrib[];
 
 char *getmem(unsigned pool, unsigned size);
@@ -67,7 +67,7 @@ static __forceinline bool HasUseList(Tuple *t)
 
 static __forceinline void AddUse(unsigned defNo, Tuple **slot, Tuple *instr)
 {
-    SsaDefUses *uses = &tls_114cc[defNo];
+    SsaDefUses *uses = &tlsContext.uses[defNo];
     unsigned count = uses->count;
     if (count == uses->capacity) {
         unsigned capacity = count ? count * 2 : 1;
@@ -95,7 +95,7 @@ void SsaRemoveAllUses(Tuple *t)
         Tuple *leaf = *slot;
         if (!HasUseList(leaf) || !Read_ud_link(leaf) || !Read_defNo(Read_ud_link(leaf)))
             continue;
-        SsaDefUses *uses = &tls_114cc[Read_defNo(Read_ud_link(leaf))];
+        SsaDefUses *uses = &tlsContext.uses[Read_defNo(Read_ud_link(leaf))];
         unsigned count = uses->count;
         unsigned i = 0;
         SsaUse *use = uses->list;

@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // MscHandleBlockIntrinsic (misc.obj): prepares a block copy (intrinsic 0x96) or block fill (0x97) for the back end. The
 // element gets a size the machine has, the fill value an integer type, and the length becomes a number of elements.
+#include "context.h"
 enum TyBaseType { TyInt = 1, TyUInt = 2, TyFloat = 5, TyBlock = 6, TyMultiByte = 7 };
 enum TyFEAlign { TyAlignDefault = 0 };
 class TupleType {
@@ -106,17 +107,7 @@ __declspec(noinline) void Tuple::Remove(Tuple *t, int)
     Free(t);
 }
 
-struct ThreadState {
-    char field_0[0xdc98];
-    TupleType pointerType;          // 0xdc98
-    char field_dc9c[0x123ec - 0xdc9c];
-    int field_123ec;                // 0x123ec
-    ThreadState();
-};
-// The thread's block, defined here so that this file's own link gives the state its real place, 8 bytes in.
-struct ThreadBlock { char field_0[8]; char state[sizeof(ThreadState)]; };
-__declspec(thread) ThreadBlock tls_0;
-static __forceinline ThreadState &State() { return *(ThreadState *)tls_0.state; }
+static __forceinline CContext &State() { return tlsContext; }
 
 extern const TupleType g_103e8194;
 extern TupleType g_103e8168;      // the 4-byte and the 8-byte integer
@@ -190,7 +181,7 @@ void MscHandleBlockIntrinsic(Tuple *t, TupleType type)
         }
     }
 
-    if (!State().field_123ec && (!IsPowerOf2(size) || size > 8)) {
+    if (!State().managed && (!IsPowerOf2(size) || size > 8)) {
         if (intrin == 0x97) {
             // A fill with an element of another size: the first element is stored, the rest copied from it.
             if (size < 8)
@@ -203,13 +194,13 @@ void MscHandleBlockIntrinsic(Tuple *t, TupleType type)
             else
                 Tuple::MakeUnary(0x510, type, store, fill->Src(), Tuple::InsertBefore, t);
             __int64 step = size;
-            Tuple *second = Tuple::MakeTmpBinary(0x52c, State().pointerType, address->Src(),
-                                                 Tuple::MakeIntConst(State().pointerType, step),
+            Tuple *second = Tuple::MakeTmpBinary(0x52c, ((TupleType &)State().pointerType), address->Src(),
+                                                 Tuple::MakeIntConst(((TupleType &)State().pointerType), step),
                                                  Tuple::InsertBefore, address);
             Tuple::ReplaceSrc(fill, fill->Src(), address->Src());
-            fill->type = State().pointerType;
-            Tuple::ChangeLeafType(fill->Dst(), State().pointerType);
-            Tuple::ChangeLeafType(t->Src()->Next(), State().pointerType);
+            fill->type = ((TupleType &)State().pointerType);
+            Tuple::ChangeLeafType(fill->Dst(), ((TupleType &)State().pointerType));
+            Tuple::ChangeLeafType(t->Src()->Next(), ((TupleType &)State().pointerType));
             SetReg(fill->Dst());
             SetReg(t->Src()->Next());
             Tuple::ReplaceSrc(address, address->Src(), second->Dst());
@@ -247,7 +238,7 @@ void MscHandleBlockIntrinsic(Tuple *t, TupleType type)
             SetReg(t->Src()->Next());
         }
     }
-    if (size > 1 && !State().field_123ec) {
+    if (size > 1 && !State().managed) {
         // The length in elements. A shift that made bytes of them is taken off again.
         Tuple *elements;
         Tuple *shift;
@@ -263,7 +254,7 @@ void MscHandleBlockIntrinsic(Tuple *t, TupleType type)
         Tuple::ReplaceSrc(length, length->Src(), elements);
     }
     // The assertion keeps the test above from jumping past this one, which has the same condition.
-    ThreadState *state = &State();
+    CContext *state = &State();
     __assume(state != 0);
-    t->elementSize = state->field_123ec ? 1 : size;
+    t->elementSize = state->managed ? 1 : size;
 }

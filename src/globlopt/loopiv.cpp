@@ -1,4 +1,5 @@
 // Making, combining and counting with the loop optimiser's induction variables (globlopt.obj).
+#include "context.h"
 struct tagBV;
 struct tagFUNC;
 struct tagLOOP;
@@ -65,18 +66,6 @@ struct IVCombineData {
     unsigned char replaced;                 // 0x18
 };
 
-extern __declspec(thread) tagBV *tls_dd8c;
-extern __declspec(thread) tagBV *tls_dd94;
-extern __declspec(thread) tagBV *tls_dda4;
-extern __declspec(thread) tagSYM *tls_ddd0;  // the first and the last symbol LoptMakeIVorRC made
-extern __declspec(thread) tagSYM *tls_ddd4;
-extern __declspec(thread) tagBV *tls_de14;
-struct LoptState {
-    char pad_0[0xdde0];
-    Tuple *calcList;                        // 0xdde8 of the thread's block: the end of the calculator's list
-};
-extern __declspec(thread) LoptState tls_8;
-
 unsigned long LoptTranslateOpcode(unsigned long op);
 unsigned char LoptIsRegionConstant(Tuple *t);
 unsigned char LoptRegionConstRequiresReg(Tuple *t);
@@ -102,27 +91,27 @@ Tuple *LoptMakeIVorRC(TupleType type, unsigned long op, Tuple *a, Tuple *b)
     unsigned state = sym->flags;
     __assume(state < 0x10000);
     if (!(state & 3)) {
-        if (tls_ddd0 != (tagSYM *)-1)
-            tls_ddd4->nextMade = sym;
+        if (tlsContext.tls_ddd0 != (tagSYM *)-1)
+            ((tagSYM *)tlsContext.tls_ddd4)->nextMade = sym;
         else
-            tls_ddd0 = sym;
-        tls_ddd4 = sym;
+            tlsContext.tls_ddd0 = sym;
+        ((tagSYM *&)tlsContext.tls_ddd4) = sym;
         sym->nextMade = (tagSYM *)-1;
         if (LoptIsRegionConstant(a) && (!b || LoptIsRegionConstant(b))) {
             sym->flags |= 2;
             unsigned needsReg = LoptRegionConstRequiresReg(a) || (b && LoptRegionConstRequiresReg(b));
             unsigned flags = sym->flags;
             sym->flags = (unsigned short)(((needsReg << 2 ^ flags) & 4) ^ flags);
-            SbvSetBit(tls_dd94, sym->bit);
+            SbvSetBit(tlsContext.inductionVariables, sym->bit);
         } else {
             sym->flags |= 1;
             unsigned long bit = sym->bit;
-            SbvSetBit(tls_dd8c, bit);
-            SbvSetBit(tls_de14, bit);
+            SbvSetBit(tlsContext.tls_dd8c, bit);
+            SbvSetBit(tlsContext.tls_de14, bit);
             sym->flags_b |= 4;
             if (LoptCanWidenInductionVariable(a)
                 && (!b || ((b->type.bits & 0x1f000) == 0x1000 && (a->type.bits & 0x1f000) == 0x1000) || b->kind == 7))
-                SbvSetBit(tls_dda4, sym->bit);
+                SbvSetBit(tlsContext.tls_dda4, sym->bit);
         }
         if ((1 << a->kind) & 6)
             HshAddToKillList(a->sym, sym);
@@ -201,7 +190,7 @@ Tuple *LoptCountLimitCalculator(Tuple *a, Tuple *b, Tuple *c, TupleType type, un
                                 unsigned char keep, unsigned char keepToo, unsigned char down)
 {
     LoptCalcClear();
-    LoptState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     Tuple *list = state->calcList;
     Tuple::ChangeLeafType(c, type);

@@ -3,6 +3,7 @@
 // (push ecx / mov [esp], eax), so TupleType here has the copy constructor of
 // tuple.h; fleet/tuple_s060.h's TupleType does not, which is why this file
 // declares its own Tuple rather than including the fleet header.
+#include "context.h"
 class TupleType {
 public:
     unsigned bits;
@@ -65,13 +66,6 @@ public:
     static Tuple *UseLeaf(Tuple *t);
 };
 
-// The thread block's state struct starts at +8 in the block; materialising its
-// address in a local keeps the compiler's add of 8 separate from the field offset.
-struct TlsState {
-    char pad[0xdc98];
-    TupleType type;
-};
-extern __declspec(thread) unsigned char tls_0[0xdca4];
 extern unsigned long SymExtractOpcode[];
 
 // @ 0x101d7be0 exact

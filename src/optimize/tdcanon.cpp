@@ -4,6 +4,7 @@
 // OptDistrib's body to show that &t does not escape.
 // The profile had OptTdCanonTree compiled for speed and its callees in this file for size: they stand between
 // `#pragma optimize("s", on)` and `#pragma optimize("", on)`, which gives each function the original's choice.
+#include "context.h"
 enum tagMEMPOOL { Pool0 };
 
 class TupleType {
@@ -80,7 +81,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
 // The compiler's thread-local state. The one-file link places this definition at offset 0 of the thread's block, as the
 // state starts in the original; the optimizer's part of it starts at offset 8.
-__declspec(thread) char tls_0[0xf6f8];
 
 Tuple *OptLiftSrc(Tuple *t, Tuple *parent);
 Tuple *OptZapDummyAssign(Tuple *t, Tuple *parent);
@@ -122,16 +122,16 @@ enum {
 #define IS_LEAF(t)   ((1 << (t)->get_kind()) & 0xffe)   // kinds 1 to 11
 
 // The thread's state, reached through its address (docs/codegen.md, "Thread-local state").
-static __forceinline char *State()
+static __forceinline CContext *State()
 {
-    char *state = tls_0 + 8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
-#define TREE_CHANGED (*(int *)(State() + 0xf6e4))     // tls_f6ec: a rewrite changed the tree
-#define OPT_PASS     (*(int *)(State() + 0xf6ec))     // tls_f6f4: the OptFuncExpr pass (1 or 2)
+#define TREE_CHANGED State()->changed
+#define OPT_PASS     State()->optPass
 // The callees name tls_f6ec directly; their code has the folded offset.
-#define TREE_CHANGED_DIRECT (*(int *)(tls_0 + 0xf6ec))
+#define TREE_CHANGED_DIRECT (tlsContext.changed)
 
 #pragma optimize("s", on)
 

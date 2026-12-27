@@ -4,6 +4,7 @@
 //
 // Built as the original was, by the link: the calls leave out what the callees do not read, and count on the
 // registers they leave alone. The callees where that matters have stand-ins below.
+#include "context.h"
 
 enum TyBaseType { };
 enum TyFEAlign { };
@@ -135,12 +136,9 @@ enum tagMEMPOOL { };
 
 extern TupleType g_103fa7a8, g_103fa7bc, g_103fa7d4;
 
-// The compiler's per-thread state: the type of an address, a flag that asks for the intrinsic, and whether the
-// function uses xmm registers.
-__declspec(thread) unsigned char tls_0[0x11a00];
-static __forceinline TupleType &AddressType() { return *(TupleType *)(tls_0 + 0xdca0); }
-static __forceinline int &Flag_dcf4() { return *(int *)(tls_0 + 0xdcf4); }
-static __forceinline int &UsesXmm() { return *(int *)(tls_0 + 0x116ac); }
+static __forceinline TupleType &AddressType() { return ((TupleType &)tlsContext.pointerType); }
+static __forceinline int &Flag_dcf4() { return tlsContext.optimizing; }
+static __forceinline int &UsesXmm() { return tlsContext.usesXmm; }
 
 unsigned long __fastcall MapOpcode(unsigned long op);
 unsigned long __fastcall LoMOVorLEA(Tuple *t);
@@ -290,7 +288,7 @@ static __forceinline int OperandPas(Tuple *t)
     return pas;
 }
 
-// @ 0x10045f80 forced 0,3,16,17,32,51,62,63,64,1,2,52,53,54,57,60,61,33,56,4,7,8,10,11,14,15,58,59,9,12,13,55/5,6,18,19,20,21,22,23,24,25,26,27,28,29,30,31,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50; reg s1574 edx; reg t1261 edi; reg _srcAlignArg$1 ebx; slot _user$1$3702 -8; slot _user$1$3709 -8
+// @ 0x10045f80 forced 0,3,16,17,32,51,62,63,64,1,2,52,53,54,57,60,61,33,56,4,7,8,10,11,14,15,58,59,9,12,13,55/5,6,18,19,20,21,22,23,24,25,26,27,28,29,30,31,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50; reg s1574 edx; reg t1261 edi; reg _srcAlignArg$1 ebx; slot _user$1$4932 -8; slot _user$1$4939 -8
 Tuple *__fastcall LoMBAssign(Tuple *t)
 {
     Tuple *dst = t->dst;

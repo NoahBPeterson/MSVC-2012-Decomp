@@ -1,3 +1,4 @@
+#include "context.h"
 struct tagSYM {
     char field_0[8];
     unsigned char kind;
@@ -40,10 +41,8 @@ public:
     Tuple *dst;
 };
 
-extern __declspec(thread) tagSYM *tls_113f4;
 struct SsaUse { Tuple **link; Tuple *instruction; };
 struct SsaDefUses { unsigned count, capacity; SsaUse *list; };
-extern __declspec(thread) SsaDefUses *tls_114cc;
 void SsaRemoveUse(unsigned id, Tuple **link);
 void PpSsaTupRemove(Tuple *instruction);
 void SsaAddUse(unsigned id, Tuple **link, Tuple *instruction);
@@ -58,11 +57,11 @@ int PpSsaExtendByteToWord(Tuple *t, Tuple **out)
     wider = TupleType(dst->type.Base(), 4);
     t->type = wider;
     unsigned number = dst->reg->root->number;
-    dst->reg = RegGetSubReg(&tls_113f4[number], 32, 0);
+    dst->reg = RegGetSubReg(&tlsContext.registers[number], 32, 0);
     SzoRetypeLeaf(t->dst, wider, 0);
 
     unsigned id = t->dst->field_14 >> 2;
-    SsaDefUses *uses = &tls_114cc[id];
+    SsaDefUses *uses = &tlsContext.uses[id];
     unsigned count = uses->count;
     for (unsigned i = 0; i < count; ++i) {
         Tuple *u = uses->list[i].instruction;
@@ -70,12 +69,12 @@ int PpSsaExtendByteToWord(Tuple *t, Tuple **out)
             continue;
         // Move every user before removing the redundant instruction.
         unsigned uid = u->dst->field_14 >> 2;
-        for (unsigned j = 0; j < tls_114cc[uid].count; ) {
-            SsaUse target = tls_114cc[uid].list[j];
+        for (unsigned j = 0; j < tlsContext.uses[uid].count; ) {
+            SsaUse target = tlsContext.uses[uid].list[j];
             SsaRemoveUse(uid, target.link);
             (*target.link)->prev = t->dst;
             SsaAddUse(id, target.link, target.instruction);
-            if (tls_114cc[uid].list[j].link == target.link)
+            if (tlsContext.uses[uid].list[j].link == target.link)
                 ++j;
         }
         PpSsaTupRemove(u);

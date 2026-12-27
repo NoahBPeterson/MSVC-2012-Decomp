@@ -1,4 +1,5 @@
 // Runs the bottom-up whole-program pass over every entry point, leaving the marked ones for a second round.
+#include "context.h"
 struct tagCALLGRAPHNODE;
 struct tagMOD {
     int field_0;
@@ -49,7 +50,6 @@ extern AccessControlled<Builder *, ValidateNoWorkerWrite> builder;
 }
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> Eentry_list;
-extern __declspec(thread) tagSYMBOL *tls_dd24;
 void WpaBottomUpEnter();
 void WpaBottomUpCore(tagSYMBOL *sym, tagSYMBOL *unused);
 void WpaBottomUpExit(tagSYMLIST **list);
@@ -68,7 +68,7 @@ void WpaBottomUp(tagSYMLIST **list)
     tagSYMBOL *next;
     for (tagSYMBOL *sym = Eentry_list.value; sym; sym = next) {
         ResetContext();
-        tls_dd24 = sym;
+        tlsContext.funcSymbol = sym;
         next = sym->nextEntry;
         if (sym->bits & 0x20000)
             postponed = 1;
@@ -78,7 +78,7 @@ void WpaBottomUp(tagSYMLIST **list)
     if (postponed) {
         for (tagSYMBOL *sym = Eentry_list.value; sym; sym = next) {
             ResetContext();
-            tls_dd24 = sym;
+            tlsContext.funcSymbol = sym;
             next = sym->nextEntry;
             if (sym->bits & 0x20000)
                 WpaBottomUpCore(sym, 0);

@@ -1,6 +1,7 @@
 // build: /Zc:wchar_t-
 // Looking up and maintaining the global registers.
 #include "color.h"
+#include "context.h"
 
 // Remove every global register from the list whose flags say it is a split.
 // @ 0x101bae80 exact
@@ -29,7 +30,7 @@ tagSYM *__fastcall RemoveSplitGlobregs(tagSYM *list)
 // @ 0x101b7460 forced 0,1,2,3,4,5
 tagSYM *__fastcall ColGetGlobreg(unsigned long reg)
 {
-    tagSYM *sym = tls_ca20[reg & 0x3ff];
+    tagSYM *sym = tlsContext.globregs[reg & 0x3ff];
     while (sym) {
         if (sym->globalRegno == reg)
             return sym;

@@ -1,12 +1,12 @@
 // More intrinsic expansions: control-register access, segment limits, and masks.
 #include "fleet/decls_s032.h"
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(field_22)
 
 extern unsigned g_103fa5bc , g_103fa5d8, g_103fa5e4;
 extern TupleType g_103fa5dc;
-extern __declspec(thread) int tls_dcf4;
 
 // @ 0x1024a350 forced conv ?MakePhysRegTmpReg@Tuple@@SIPAV1@KVTupleType@@@Z dead=0
 Tuple *CgiExpandXtest(Tuple *instr, Tuple **args)
@@ -39,7 +39,7 @@ Tuple *CgiSegmentLimit(Tuple *instr, Tuple **args)
 Tuple *CgiSimpleIntrinsicMemoryBarrier(Tuple *instr, TupleType type, unsigned long opcode)
 {
     Tuple *t = Tuple::MakeInstr(opcode, type, Tuple::InsertBefore, instr);
-    if (tls_dcf4 != 0 && FWvmSafe.value == 0) {
+    if (tlsContext.optimizing != 0 && FWvmSafe.value == 0) {
         Tuple::AppendSrc(t, Tuple::MakeSymSet(1));
         Tuple::AppendDst(t, Tuple::MakeSymSet(1));
     }

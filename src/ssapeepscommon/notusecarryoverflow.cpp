@@ -1,4 +1,5 @@
 // Whether the one user of a flags result can do without the carry and overflow flags.
+#include "context.h"
 class Tuple {
 public:
     char field_0[0x14];
@@ -8,12 +9,11 @@ struct UseList {
     int field_0;
     Tuple *use;             // 0x04
 };
-struct DefInfo {
+struct SsaDefUses {
     int useCount;           // 0x00
     int field_4;
     UseList *uses;          // 0x08
 };
-extern __declspec(thread) DefInfo *tls_114cc;
 
 unsigned char CCPTupCondcode(Tuple *);
 void CCPChangeCC(Tuple *, unsigned char);
@@ -22,11 +22,11 @@ void CCPChangeCC(Tuple *, unsigned char);
 int PpSsaNotUseCarryOverflow(Tuple *, Tuple *flags, int zeroCarry)
 {
     unsigned number = flags->field_14 >> 2;
-    if (tls_114cc[number].useCount == 0)
+    if (tlsContext.uses[number].useCount == 0)
         return 1;
-    if (tls_114cc[number].useCount != 1)
+    if (tlsContext.uses[number].useCount != 1)
         return 0;
-    Tuple *use = tls_114cc[number].uses->use;
+    Tuple *use = tlsContext.uses[number].uses->use;
     unsigned char condition;
     switch (CCPTupCondcode(use)) {
     case 1:

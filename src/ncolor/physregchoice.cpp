@@ -1,6 +1,7 @@
 // build: ltcg
 // Which of the registers a region may use is free over the whole region.
 #include "tuple.h"
+#include "context.h"
 
 typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
@@ -64,28 +65,10 @@ struct tagNCOLLIFETIME {
 
 enum { NUM_REGS = 364 };
 
-struct ThreadState {
-    char pad_0[0xdccc];
-    char pad_dccc[0x28];
-    int field_dcf4;
-    char pad_dcf8[0xf650 - 0xdcf8];
-    unsigned *blockOf;                            // 0xf650
-    Tuple **tuples;
-    char pad_f658[4];
-    tagNCOLTUPRGN **avail;                        // one free-range link per block and register
-    char pad_f660[0x30];
-    unsigned blockCount;
-    char pad_f694[0xc];
-    tagNCOLTUPRGN **windows;                      // ranges preferred by other candidates
-    char pad_f6a4[0x113f4 - 0xf6a4];
-    tagSYM *physregs;
-};
-__declspec(thread) ThreadState tls_0;
-
 // The accessors tell the compiler what their callers rely on: the tables exist, there is at least one block.
 template<class T> static __forceinline T *Table(T *table) { __assume(table != 0); return table; }
-static __forceinline unsigned BlockCount() { unsigned n = tls_0.blockCount; __assume(n > 0); return n; }
-static __forceinline Tuple *TupleAt(unsigned position) { return Table(&tls_0)->tuples[position]; }
+static __forceinline unsigned BlockCount() { unsigned n = tlsContext.tls_f690; __assume(n > 0); return n; }
+static __forceinline Tuple *TupleAt(unsigned position) { return Table(&tlsContext)->tuples[position]; }
 
 unsigned char SbvTestBit(tagBV *, unsigned long);
 const unsigned long *NColMdGetRegOrder(tagSYM *);
@@ -174,15 +157,15 @@ static __forceinline int Covered(tagNCOLTUPRGN *range, tagNCOLTUPRGN *avail, tag
 // The first free range of a register that overlaps [first, last].
 static __forceinline tagNCOLTUPRGN *FirstOverlapping(tagSYM *reg, unsigned first, unsigned last)
 {
-    unsigned block = tls_0.blockOf[first];
+    unsigned block = tlsContext.blockOf[first];
     unsigned row = block * NUM_REGS + reg->index;
-    tagNCOLTUPRGN *avail = Table(&tls_0)->avail[row];
+    tagNCOLTUPRGN *avail = Table(&tlsContext)->avail[row];
     for (;;) {
         ++block;
         row += NUM_REGS;
         if (block >= BlockCount())
             break;
-        tagNCOLTUPRGN *later = Table(&tls_0)->avail[row];
+        tagNCOLTUPRGN *later = Table(&tlsContext)->avail[row];
         if (!later || first > later->end)
             continue;
         if (first > (later->end + avail->start) / 2) {
@@ -216,7 +199,7 @@ static __forceinline int WantedByAnother(tagNCOLTUPRGN *range, tagSYM *reg)
 {
     unsigned start = range->start;
     unsigned end = range->end;
-    for (tagNCOLTUPRGN *window = tls_0.windows[reg->widest->index]; window; window = window->next) {
+    for (tagNCOLTUPRGN *window = tlsContext.tls_f6a0[reg->widest->index]; window; window = window->next) {
         if (window->start > end)
             return 0;
         if (start < window->end && window->start < end)
@@ -280,7 +263,7 @@ tagSYM *NColDeterminePhysregAvail(tagNCOLLIFETIME *life, tagNCOLREGION *region, 
             continue;
         if (number == tried || number == triedToo)
             continue;
-        tagSYM *reg = &tls_0.physregs[number];
+        tagSYM *reg = &tlsContext.registers[number];
         tagNCOLTUPRGN *avail = FirstOverlapping(reg, first, last);
         if (!avail || !Covered(ranges, avail, life, reg))
             continue;
@@ -295,7 +278,7 @@ tagSYM *NColDeterminePhysregAvail(tagNCOLLIFETIME *life, tagNCOLREGION *region, 
         }
         int isWanted = 0;
         if (!isLast) {
-            isWanted = tls_0.field_dcf4 && !FWvmSafe.value && reg->widest != life->window && WantedByAnother(ranges, reg);
+            isWanted = tlsContext.optimizing && !FWvmSafe.value && reg->widest != life->window && WantedByAnother(ranges, reg);
             isLast = isWanted && CalleeSaves(reg);
         }
         if (isLast) {

@@ -2,6 +2,7 @@
 // The old (2005/2008) register allocator, kept in c2.dll 17.00.
 #pragma once
 #include "tuple.h"
+#include "context.h"
 
 struct tagBV;
 struct tagSYM;
@@ -50,9 +51,6 @@ struct tagBV {
     char filler_5[0x1b];              // 0x5..0x1f
     tagBV *field_20;                  // 0x20
 };
-
-extern __declspec(thread) tagSYM *tls_da20;
-extern __declspec(thread) void *tls_115e0[4];
 
 unsigned __fastcall SbvNext(tagBV *bv);
 void __fastcall SbvClrBit(tagBV *bv, unsigned bit);

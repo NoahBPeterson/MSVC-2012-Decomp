@@ -1,5 +1,6 @@
 // SsaDeriveDomTree (ssa_core.obj): walks the flow graph depth first and links each block to its dominator.
 // build: ltcg
+#include "context.h"
 
 struct tagBV {
     unsigned __int64 *words;                        // 0x00
@@ -34,9 +35,9 @@ struct tagBLOCK {
     int number;                                     // 0xb8
 };
 
-struct DomTreeNode {
+struct SSABLKLIST {
     tagBLOCK *block;                                // 0x00
-    DomTreeNode *next;                              // 0x04
+    SSABLKLIST *next;                              // 0x04
 };
 
 // A node taken from the free list of the block's own pool list, or a fresh 8-byte one.
@@ -46,27 +47,10 @@ struct BvNode {
     unsigned char field_5[3];
 };
 
-struct ThreadBlock {
-    char field_0[0x1c0];
-    char *chunks;                   // 0x1c0: the pool's blocks of memory
-    char *next;                     // 0x1c4: the free part of the newest one
-    unsigned left;                  // 0x1c8
-    char *next2;                    // 0x1cc: and of another
-    unsigned left2;                 // 0x1d0
-    char field_1d4[0x620 - 0x1d4];
-    BvNode *freeNodes;              // 0x620
-    char field_624[0x114d0 - 0x624];
-    tagBLOCK **path;                // 0x114d0: the blocks from the root to here
-    int pathLength;                 // 0x114d4
-    char field_114d8[0x14];
-    tagBLOCK **field_114ec;         // by block number
-    DomTreeNode **children;         // 0x114f0: of the dominator tree, by block number
-};
-__declspec(thread) ThreadBlock tls_0;
 // Gives the address away, so that c2 reads the fields again after each store through a pointer, as the original does.
-ThreadBlock *ThisThread()
+CContext *ThisThread()
 {
-    return &tls_0;
+    return &tlsContext;
 }
 
 extern const unsigned __int64 BIT_masks[];
@@ -88,19 +72,19 @@ struct Chunk {
 // volatile: the original reads the entry again at every use.
 static __forceinline tagBLOCK *PathBlock(int i)
 {
-    tagBLOCK *block = *(tagBLOCK *volatile *)&tls_0.path[i];
+    tagBLOCK *block = *(tagBLOCK *volatile *)&tlsContext.tls_114d0[i];
     return block;
 }
 
 // @ 0x10084cf0 forced frame align on; speed off; counts entry=1000000 fill L6#1=1/0 L18#1=1/9 L20#1=100/240 L24#1=100/267 L32#1=1/0 L36#1=100/5556 L43#1=1/0 L68#1=1/1 L72#1=100/2950 L74#1=100/35730; reg t614 edx; reg t631 eax; reg t632 eax; reg t637 ecx
 void __fastcall SsaDeriveDomTree(tagBLOCK *block)
 {
-    tls_0.field_114ec[block->number] = block;
+    tlsContext.byNumber[block->number] = block;
     block->dominator = 0;
     block->field_70 = 0;
-    BvNode *node = tls_0.freeNodes;
+    BvNode *node = ((BvNode *&)tlsContext.freeVectors[0x16]);
     if (node) {
-        tls_0.freeNodes = node->next;
+        ((BvNode *&)tlsContext.freeVectors[0x16]) = node->next;
         node->next = 0;
     } else {
         node = (BvNode *)getmem(0x16, 8);
@@ -111,54 +95,54 @@ void __fastcall SsaDeriveDomTree(tagBLOCK *block)
     block->field_7c = 0;
     block->field_80 = 0;
 
-    if (*(volatile int *)&tls_0.pathLength) {
-        int i = tls_0.pathLength - 1;
+    if (*(volatile int *)&tlsContext.pathLength) {
+        int i = tlsContext.pathLength - 1;
         if (i >= 0) {
             unsigned __int64 *words = block->dominators->words;
             do {
                 unsigned number = PathBlock(i)->number;
                 if (words[number >> 6] & BIT_masks[number & 0x3f]) {
-                    block->dominator = tls_0.path[i];
-                    ++tls_0.path[i]->field_70;
-                    tagBLOCK *parent = tls_0.path[i];
+                    block->dominator = tlsContext.tls_114d0[i];
+                    ++tlsContext.tls_114d0[i]->field_70;
+                    tagBLOCK *parent = tlsContext.tls_114d0[i];
                     char *result;                   // 16 zero bytes of the pool
-                    DomTreeNode *child;
-                    unsigned left2 = tls_0.left2;
+                    SSABLKLIST *child;
+                    unsigned left2 = ((unsigned &)tlsContext.pools[0x72]);
                     unsigned left;
                     if (left2 >= 0x10) {
-                        result = tls_0.next2;
-                        tls_0.next2 = result + 0x10;
-                        tls_0.left2 = left2 - 0x10;
-                    } else if ((left = tls_0.left) >= 0x10) {
-                        result = tls_0.next;
-                        tls_0.next = result + 0x10;
-                        tls_0.left = left - 0x10;
+                        result = ((char *&)tlsContext.pools[0x71]);
+                        ((char *&)tlsContext.pools[0x71]) = result + 0x10;
+                        ((unsigned &)tlsContext.pools[0x72]) = left2 - 0x10;
+                    } else if ((left = ((unsigned &)tlsContext.pools[0x70])) >= 0x10) {
+                        result = ((char *&)tlsContext.pools[0x6f]);
+                        ((char *&)tlsContext.pools[0x6f]) = result + 0x10;
+                        ((unsigned &)tlsContext.pools[0x70]) = left - 0x10;
                     } else {
                         Chunk *chunk = (Chunk *)MEMALLO::GetPool();
                         result = chunk->data;
-                        if (tls_0.left > 0xfe8) {
-                            chunk->next = *(char **)tls_0.chunks;
-                            *(char **)tls_0.chunks = (char *)chunk;
-                            tls_0.left2 = chunk->size - 0x10;
+                        if (((unsigned &)tlsContext.pools[0x70]) > 0xfe8) {
+                            chunk->next = *(char **)((char *&)tlsContext.pools[0x6e]);
+                            *(char **)((char *&)tlsContext.pools[0x6e]) = (char *)chunk;
+                            ((unsigned &)tlsContext.pools[0x72]) = chunk->size - 0x10;
                             memset(result, 0, chunk->size & ~3);
-                            tls_0.next2 = result + 0x10;
+                            ((char *&)tlsContext.pools[0x71]) = result + 0x10;
                         } else {
-                            chunk->next = tls_0.chunks;
-                            char *rest = tls_0.next;    // the old chunk
-                            left = tls_0.left;
-                            tls_0.next2 = rest;
-                            tls_0.chunks = (char *)chunk;
-                            tls_0.left2 = left;
-                            tls_0.next = result;
-                            tls_0.left = chunk->size - 0x10;
+                            chunk->next = ((char *&)tlsContext.pools[0x6e]);
+                            char *rest = ((char *&)tlsContext.pools[0x6f]);    // the old chunk
+                            left = ((unsigned &)tlsContext.pools[0x70]);
+                            ((char *&)tlsContext.pools[0x71]) = rest;
+                            ((char *&)tlsContext.pools[0x6e]) = (char *)chunk;
+                            ((unsigned &)tlsContext.pools[0x72]) = left;
+                            ((char *&)tlsContext.pools[0x6f]) = result;
+                            ((unsigned &)tlsContext.pools[0x70]) = chunk->size - 0x10;
                             memset(result, 0, chunk->size & ~3);
-                            tls_0.next += 0x10;
+                            ((char *&)tlsContext.pools[0x6f]) += 0x10;
                         }
                     }
-                    child = (DomTreeNode *)result;
+                    child = (SSABLKLIST *)result;
                     child->block = block;
-                    child->next = tls_0.children[parent->number];
-                    tls_0.children[parent->number] = child;
+                    child->next = tlsContext.children[parent->number];
+                    tlsContext.children[parent->number] = child;
                     break;
                 }
             } while (--i >= 0);
@@ -168,11 +152,11 @@ void __fastcall SsaDeriveDomTree(tagBLOCK *block)
     for (tagARC *arc = block->outgoing; arc; arc = arc->nextOut) {
         tagBLOCK *next = arc->destination;
         if (!(next->flags & 1)) {
-            tls_0.path[tls_0.pathLength] = block;
-            ++tls_0.pathLength;
+            tlsContext.tls_114d0[tlsContext.pathLength] = block;
+            ++tlsContext.pathLength;
             SsaDeriveDomTree(next);
-            tls_0.field_114ec[block->number] = block;
-            --tls_0.pathLength;
+            tlsContext.byNumber[block->number] = block;
+            --tlsContext.pathLength;
         }
     }
 }

@@ -2,21 +2,11 @@
 // ColorOnEntry (bgi.obj): colours the unsafe locals at the start of a function; neighbouring small ones share one mask. The
 // whole-program link knows which registers the small helpers leave alone; their bodies are below.
 #include "bgi_b206.h"
+#include "context.h"
 
 enum MemoryType { MT_BITS, MT_ONE, MT_TWO };
 struct tagMOD { char field_0[0x398]; unsigned flags; };
 struct BeSymEntry { BeSymEntry *next; tagSYMBOL *sym; tagSYM *beSym; };
-struct ThreadState {                // starts at 0x50 of the thread's block
-    char field_50[0x850 - 0x50];
-    tagMOD *module;                 // 0x850
-    int field_854;
-    BeSymEntry *buckets[0x400];     // 0x858
-    char field_1858[0xdcb0 - 0x1858];
-    int absoluteLine;               // 0xdcb0
-    int field_dcb4[2];
-    int line;                       // 0xdcbc
-};
-extern __declspec(thread) ThreadState tls_50;
 CHECKED_READ(module)
 
 Tuple *FirstInstruction(tagFUNC *);
@@ -36,9 +26,9 @@ __declspec(noinline) Tuple *Tuple::FindNext(Tuple *t, unsigned char kind)
 Tuple *NextOfKind(Tuple *t, unsigned char kind) { return Tuple::FindNext(t, kind); }
 __declspec(noinline) tagSYM *SSGetBESym(tagSYMBOL *sym)
 {
-    ThreadState *state = &tls_50;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    BeSymEntry *entry = state->buckets[sym->key & 0x3ff];
+    BeSymEntry *entry = ((BeSymEntry **)state->symbolMap)[sym->key & 0x3ff];
     while (entry && entry->sym != sym)
         entry = entry->next;
     return entry ? entry->beSym : 0;
@@ -57,7 +47,7 @@ __declspec(noinline) unsigned NumZeroBits(tagSYMBOL *a, tagSYMBOL *b)
     return (b->offset - end) >> 3;
 }
 
-static __forceinline unsigned Level() { return Read_module(&tls_50)->flags & 0x78000000; }
+static __forceinline unsigned Level() { return Read_module(&tlsContext)->flags & 0x78000000; }
 
 static __forceinline Tuple *EntryOf(tagFUNC *func) { return Tuple::FindNext(func->body->first->first, 0x17); }
 
@@ -66,11 +56,11 @@ void ColorOnEntry(tagFUNC *func, _tag_NSYMLIST *big, _tag_NSYMLIST *small, _tag_
 {
     int joinSmall = Level() != 0x10000000 && Level() != 0x20000000;
     Tuple *first = FirstInstruction(func);
-    tls_50.line = EntryOf(func)->line;
+    tlsContext.line = EntryOf(func)->line;
     Tuple *entry = EntryOf(func);
     unsigned short line = entry->line;
     if (line)               // volatile: the line is read once more after the test
-        tls_50.absoluteLine = *(volatile unsigned short *)&entry->line + func->firstLine;
+        tlsContext.sourceLine = *(volatile unsigned short *)&entry->line + func->firstLine;
     ColorLocals(func, big, first);
     ColorLocals(func, params, first);
     if (!joinSmall) {

@@ -1,4 +1,5 @@
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYMBOL {
     char field_0[0x18];
@@ -36,7 +37,7 @@ struct tagFUNC {
     char field_50[0x18];
     tagSYMBOL *cookie;
 };
-struct StackModule {
+struct tagMOD {
     char field_0[0x396];
     unsigned char flags;
 };
@@ -49,8 +50,6 @@ struct _eh_try_info {
     char field_0[0x20];
     CatchHandler *handlers;
 };
-extern __declspec(thread) StackModule *tls_850;
-extern __declspec(thread) tagFUNC *tls_dccc;
 _eh_try_info *enumerate_trys(_eh_try_info *);
 tagSYM *SSGetBESym(tagSYMBOL *);
 long allotemp(long, long);
@@ -86,8 +85,8 @@ void StackPack::EhCatchObjectAlloc(tagFUNC *)
 // @ 0x10091ff0 forced 0,1,3,4,2
 void StackPack::StkAllocateSecurityCookie()
 {
-    if (tls_850->flags & 1) {
-        tagSYMBOL *cookie = tls_dccc->cookie;
+    if (tlsContext.module->flags & 1) {
+        tagSYMBOL *cookie = tlsContext.func->cookie;
         if (cookie) {
             AllocateObject(cookie);
             SSGetBESym(cookie)->flags |= 0x20;
@@ -111,7 +110,7 @@ unsigned char StackPack::StkGSBufferLevel(tagSYMBOL *sym)
 
 static __forceinline long StackAlignment()
 {
-    return tls_dccc->stackAlignment ? tls_dccc->stackAlignment : 16;
+    return tlsContext.func->stackAlignment ? tlsContext.func->stackAlignment : 16;
 }
 
 // @ 0x1017c940 forced 0,1,3,7,2/4,5,6

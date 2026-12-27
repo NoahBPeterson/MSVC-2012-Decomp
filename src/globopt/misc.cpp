@@ -3,6 +3,7 @@
 #include "tuple.h"
 #include "globopt.h"
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(field_24)
 
@@ -74,23 +75,6 @@ struct TupleRemove {
     static void RemoveSwitch(Tuple *t);
     static void RemoveLabel(Tuple *t);
 };
-
-struct GloboptTls {
-    char pad_0[0xde10];
-    tagBV *candidates;                  // +0xde10, bit set of equiv-class candidates
-    char pad_1[0xde3c - 0xde14];
-    tagBV *singleUseList;               // +0xde3c
-    Tuple *nextTuple;                   // +0xde40
-    char pad_2[0xde48 - 0xde44];
-    unsigned char domValid;             // +0xde48
-    char pad_3[0xde50 - 0xde49];
-    unsigned char rebuildFlowGraph;     // +0xde50
-    char pad_4[0xde58 - 0xde51];
-    unsigned char localFlag;            // +0xde58
-    char pad_5[0xde74 - 0xde59];
-    tagGOPTLIST *goptList;              // +0xde74
-};
-extern __declspec(thread) GloboptTls tls_0;
 
 // The operand is a register or a memory reference. The mask goes through a local: the original keeps its `and`.
 static __forceinline int IsRegOrMem(Tuple *op)
@@ -194,12 +178,7 @@ struct FlowFunc {
     tagFLOWGRAPH *graph;             // 0x08
 };
 
-struct FlowTls {
-    char field_0[0xde48];
-    unsigned char changed;          // arcs were deleted since the graph was built
-};
-extern __declspec(thread) FlowTls tls_8;
-CHECKED_READ(changed)
+CHECKED_READ(rebuildGraph)
 
 // Delete a flow arc. When the block it led to is left without predecessors, delete the tuples and arcs of every block
 // that it dominates.
@@ -209,7 +188,7 @@ void __fastcall GoptDeleteFlowArc(tagBLOCK *from, tagBLOCK *to, tagFUNC *f, int 
     FlowFunc *func = (FlowFunc *)f;
     FlowBlock *target = (FlowBlock *)to;
     if (from) {
-        if (Read_changed(&tls_8) && !target->preds->next)
+        if (Read_rebuildGraph(&tlsContext) && !target->preds->next)
             FgCorrectDominatorsGraph(func->graph);
         GrDeleteEdge(func->graph, GrFindEdge((tagGRAPHNODE *)from, target));
     }
@@ -226,5 +205,5 @@ void __fastcall GoptDeleteFlowArc(tagBLOCK *from, tagBLOCK *to, tagFUNC *f, int 
             }
         }
     }
-    tls_8.changed = 1;
+    tlsContext.rebuildGraph = 1;
 }

@@ -1,6 +1,7 @@
 // build: ltcg /O1 /Ob1
 // Copy propagation into the instruction that follows the copy.
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(kind)
 CHECKED_READ(sym)
@@ -51,13 +52,6 @@ public:
     static void Free(Tuple *t);
 };
 struct tagGOPTLIST;
-struct GloboptTls {
-    char pad_0[0xde44];
-    tagGOPTLIST *copies;         // 0xde44
-    char pad_1[0x123f4 - 0xde48];
-    int wvm;                     // 0x123f4
-};
-__declspec(thread) GloboptTls tls_0;
 
 tagGOPTLIST *__fastcall GoptListRemove(tagGOPTLIST *list, void *item);
 void __fastcall SymFree(tagSYM *sym);
@@ -90,9 +84,9 @@ __declspec(noinline) unsigned char GoptWvmCanCopyPropInto(Tuple *t, Tuple *src)
 }
 
 // The state is asked for anew at each use, as an accessor would.
-static __forceinline GloboptTls *State()
+static __forceinline CContext *State()
 {
-    GloboptTls *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -145,7 +139,7 @@ unsigned char __fastcall GoptLocalForwardCopyPropagation(Tuple *copy)
         return 0;
     if ((operand->operandFlags & 0x80) && Read_kind(src) != 1)
         return 0;
-    if (State()->wvm && (!GoptWvmCanCopyProp(use, copy) || !GoptWvmCanCopyPropValue(used, copied, src) ||
+    if (State()->managed && (!GoptWvmCanCopyProp(use, copy) || !GoptWvmCanCopyPropValue(used, copied, src) ||
                          !GoptWvmCanCopyPropInto(use, src)))
         return 0;
     TupleType type = operand->type;
@@ -153,8 +147,8 @@ unsigned char __fastcall GoptLocalForwardCopyPropagation(Tuple *copy)
     Tuple::Free(found);
     if (result->type.bits != type.bits)
         Tuple::ChangeLeafType(result, type);
-    if (State()->copies)
-        State()->copies = GoptListRemove(State()->copies, copy);
+    if (State()->tls_de44)
+        State()->tls_de44 = GoptListRemove(State()->tls_de44, copy);
     Read_prev(copy)->next = Read_next(copy);
     Read_next(copy)->prev = Read_prev(copy);
     Tuple::Free(copy);

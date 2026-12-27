@@ -1,6 +1,7 @@
 // SSA alias analysis: the end of the pass, forward vectors and store forwarding (ssa_alias.obj).
 #include "alias.h"
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(next)
 
@@ -11,23 +12,6 @@ extern "C" unsigned long __readfsdword(unsigned long);
 struct USE { Tuple **link; Tuple *t; };
 struct USES { int count; int capacity; USE *uses; };
 
-struct TLSBLOCK {
-    char field_0[0xdd08];
-    int favorSpeed;                                 // 0xdd08
-    char field_dd0c[0x1073c - 0xdd0c];
-    int field_1073c;                                // 0x1073c
-    char field_10740[0x1146c - 0x10740];
-    tagBV *field_1146c;                             // 0x1146c
-    tagBV *field_11470;                             // 0x11470
-    char field_11474[0x11488 - 0x11474];
-    int *defHash;                                   // 0x11488
-    char field_1148c[0x114c8 - 0x1148c];
-    int haveDead;                                   // 0x114c8
-    USES *forward;                                  // 0x114cc
-    char field_114d0[0x114e4 - 0x114d0];
-    int field_114e4;                                // 0x114e4
-};
-extern __declspec(thread) TLSBLOCK tls_0;
 
 struct tagSBVNEXTPOS { tagSBV *node; unsigned long bits[2]; };
 unsigned long SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos);
@@ -50,13 +34,17 @@ static __forceinline int InSet(unsigned char kind, int set)
     return mask;
 }
 
-// The start of the thread's variables. The original keeps it in a register or on the stack; the address of tls_0 would
+// The start of the thread's variables. The original keeps it in a register or on the stack; the address of tlsContext would
 // be computed with an addition.
-static __forceinline TLSBLOCK *ThreadBlock()
+struct ThreadVariables {
+    int field_0[2];
+    CContext context;
+};
+static __forceinline ThreadVariables *ThreadBlock()
 {
     // volatile: the original reads the index first
     int index = *(volatile int *)&_tls_index;
-    return ((TLSBLOCK **)__readfsdword(0x2c))[index];
+    return ((ThreadVariables **)__readfsdword(0x2c))[index];
 }
 
 #pragma optimize("t", on)      // the profile had it compiled for speed
@@ -64,7 +52,7 @@ static __forceinline TLSBLOCK *ThreadBlock()
 void SsaOptimizeEnd(tagFUNC *func)
 {
     SsaColor(func);
-    tls_0.field_114e4 = 0;
+    tlsContext.tls_114e4 = 0;
     for (tagBLOCK *block = func->blocks->head; block; block = block->next) {
         block->field_c8 = 0;
         block->field_84 = 0;
@@ -72,17 +60,17 @@ void SsaOptimizeEnd(tagFUNC *func)
         block->field_8c = 0;
         block->field_90 = 0;
     }
-    if (*(tagBV *volatile *)&tls_0.field_1146c) {     // volatile: the original compares it in memory
+    if (*(tagBV *volatile *)&tlsContext.activeSymbols) {     // volatile: the original compares it in memory
         tagSBVNEXTPOS pos;
-        for (unsigned long i = SbvNextEx(tls_0.field_1146c, &pos); i != ~0UL; i = SbvNextEx(0, &pos))
+        for (unsigned long i = SbvNextEx(tlsContext.activeSymbols, &pos); i != ~0UL; i = SbvNextEx(0, &pos))
             for (tagSYM *sym = SymKeyToSym(i)->first; sym; sym = sym->next)
                 sym->bits9 &= ~2;
-        for (unsigned long i = SbvNextEx(tls_0.field_11470, &pos); i != ~0UL; i = SbvNextEx(0, &pos))
+        for (unsigned long i = SbvNextEx(tlsContext.filteredSymbols, &pos); i != ~0UL; i = SbvNextEx(0, &pos))
             for (tagSYM *sym = SymKeyToSym(i)->first; sym; sym = sym->next)
                 sym->bitsA &= ~0x80;
     }
-    tls_0.field_1146c = 0;
-    tls_0.field_11470 = 0;
+    tlsContext.activeSymbols = 0;
+    tlsContext.filteredSymbols = 0;
     for (tagBLOCK *block = func->blocks->tail; block; block = block->prev)
         for (Tuple *t = block->first->next; t != block->last; t = t->next) {
             if (t->kind == 0x17)
@@ -122,8 +110,8 @@ void SsaFillForwardVects(tagFUNC *func)
                     && opcode != 0x56f && opcode != 0x573)
                     continue;
             }
-            TLSBLOCK *thread = ThreadBlock();
-            if (thread->haveDead && t->state == 0x12)
+            ThreadVariables *thread = ThreadBlock();
+            if (thread->context.haveDead && t->state == 0x12)
                 continue;
             Tuple *leaf;
             for (Tuple **link = &t->src; (leaf = *link) != 0; link = &leaf->next) {
@@ -133,7 +121,7 @@ void SsaFillForwardVects(tagFUNC *func)
                 Tuple *def = leaf->link;
                 if (!def)
                     continue;
-                USES *uses = &thread->forward[def->defNo];
+                USES *uses = &((USES *)thread->context.uses)[def->defNo];
                 int count = uses->count;
                 if (count == uses->capacity) {
                     int capacity = count == 0 ? 1 : count * 2;
@@ -180,8 +168,8 @@ int SsaRewriteAndStoreForward(Tuple *t, Tuple *load, Tuple *dst, int hash, Tuple
     Tuple *branch = block->incoming->source->last->link;
     if (branch->kind != 0x11 || !branch->field_3c && !IsPlainBranch(branch))
         return 0;
-    TLSBLOCK *thread = ThreadBlock();
-    if (thread->field_1073c == 2 && thread->favorSpeed && PogoBiasedBranch(branch, 0x5a))
+    ThreadVariables *thread = ThreadBlock();
+    if (thread->context.profileMode == 2 && thread->context.favorSpeed && PogoBiasedBranch(branch, 0x5a))
         return 0;
     if (load->dst || !SsaValidateCmovBlock(block, t))
         return 0;
@@ -192,7 +180,7 @@ int SsaRewriteAndStoreForward(Tuple *t, Tuple *load, Tuple *dst, int hash, Tuple
     Tuple::Unlink(t);
     Tuple *phi = 0;
     tagBLOCK *join = block->outgoing->destination;
-    int stack = thread->defHash[load->defNo];
+    int stack = thread->context.definitionHash[load->defNo];
     Tuple *p = join->first->next;
     Tuple *end = join->last;
     for (; p != end; p = p->next) {

@@ -1,12 +1,7 @@
 // build: /GS
 // SwJumpTableSplit (switch.obj): where to split a switch whose cases are too sparse for one jump table.
+#include "context.h"
 struct Tuple;
-
-struct ThreadState {
-    char pad_0[0xdd08];
-    int optimizeForSize;                           // 0xdd08
-};
-extern __declspec(thread) ThreadState tls_0;
 
 struct casenode_st {
     casenode_st *next;      // +0
@@ -40,15 +35,15 @@ extern const unsigned Switch_Parameters[][4];
 // The assertion makes c2 keep values that are used once in variables of their own, all over SwJumpTableSplit.
 static __forceinline int OptimizeForSize()
 {
-    ThreadState &state = tls_0;
+    CContext &state = tlsContext;
     __assume(&state != 0);
-    return state.optimizeForSize;
+    return state.favorSpeed;
 }
 
 // Put the sorted case values into ranges without large gaps; `filled` is the index of the last range used.
 static __forceinline void SwCollectRanges(casenode_st *node, long remaining, SwRange *ranges, int &filled)
 {
-    unsigned gap = Switch_Parameters[tls_0.optimizeForSize == 0][2];
+    unsigned gap = Switch_Parameters[tlsContext.favorSpeed == 0][2];
     int n = -1;
     __int64 value = node->value;
     for (;;) {

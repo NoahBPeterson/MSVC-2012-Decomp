@@ -1,4 +1,5 @@
 #include "symtab.h"
+#include "context.h"
 
 struct tagSYMLIST {
     tagSYMLIST *next;
@@ -13,7 +14,6 @@ template <class T, class Validation> class AccessControlled { public: T value; }
 class ValidateNoWorkerWrite;
 extern AccessControlled<tagIMPORT *, ValidateNoWorkerWrite> g_103ea490; // active aliases
 extern AccessControlled<tagIMPORT *, ValidateNoWorkerWrite> g_103ea494; // recycled aliases
-extern __declspec(thread) tagSYMLIST *tls_3b8;
 template<class T> T *MscListNew(int, T **);
 void InitFindGlobalReadySymsHelper(tagSYMBOL *);
 void sub_1005efc0(void *, tagSYMBOL *);
@@ -71,18 +71,18 @@ tagSYMBOL *remove_import(tagSYMBOL *alias)
 // @ 0x100f4910 exact
 void SsrAddToDynamicInit(tagSYMBOL *sym)
 {
-    tagSYMLIST *item = MscListNew(31, &tls_3b8);
+    tagSYMLIST *item = MscListNew(31, &tlsContext.freeSymLists);
     item->sym = sym;
-    item->next = tls_850->dynamicInit;
-    tls_850->dynamicInit = item;
+    item->next = ((tagGLOBALSTATE *)tlsContext.module)->dynamicInit;
+    ((tagGLOBALSTATE *)tlsContext.module)->dynamicInit = item;
 }
 
 // @ 0x100fd780 exact
 void InitFindGlobalReadySyms()
 {
-    tagGLOBALSTATE *saved = tls_850;
+    tagGLOBALSTATE *saved = (tagGLOBALSTATE *)tlsContext.module;
     walk_syms_with_context(0, (void *)InitFindGlobalReadySymsHelper, sub_1005efc0);
-    tls_850 = saved;
+    tlsContext.module = (tagMOD *)saved;
 }
 
 struct Symbol024 : tagSYMBOL {

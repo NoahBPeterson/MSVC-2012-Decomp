@@ -1,6 +1,7 @@
 // build: /O2
 // Dominator sets for forward edges. The bit-vector primitives are
 // expanded here as in bitvect/storage.cpp, sets.cpp and update.cpp.
+#include "context.h"
 typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
 struct tagBV {
@@ -26,22 +27,15 @@ struct tagBLOCK {
 struct tagFLOWGRAPH {
     tagBLOCK *first, *last;
 };
-struct GraphState {
-    char field_0[0x5c8];
-    tagBV *vectors[47];
-    char field_684[0xdc50 - 0x684];
-    unsigned long count;
-};
-extern __declspec(thread) GraphState tls_0;
 char *getmem(unsigned pool, unsigned bytes);
 void FgComputeDominatorsGraph(tagFLOWGRAPH *);
 void FgFreeDomInfoGraph(tagFLOWGRAPH *);
 
 static __forceinline tagBV *NewSet(unsigned long bits)
 {
-    tagBV *set = tls_0.vectors[2];
+    tagBV *set = tlsContext.freeVectors[2];
     if (set) {
-        tls_0.vectors[2] = set->nextFree;
+        tlsContext.freeVectors[2] = set->nextFree;
         set->words = 0;
     } else {
         set = (tagBV *)getmem(2, sizeof(tagBV));
@@ -85,11 +79,11 @@ static __forceinline unsigned char Equal(tagBV *a, tagBV *b)
 void FgFindDominatorsGraph(tagFLOWGRAPH *graph)
 {
     tagBLOCK *entry = graph->first;
-    entry->dom = NewSet(tls_0.count);
+    entry->dom = NewSet(((unsigned long &)tlsContext.blockCount));
     entry->dom->words[0] |= 1;
     for (tagBLOCK *b = entry->next; b; b = b->next) {
-        b->dom = NewSet(tls_0.count);
-        SetAll(b->dom, tls_0.count);
+        b->dom = NewSet(((unsigned long &)tlsContext.blockCount));
+        SetAll(b->dom, ((unsigned long &)tlsContext.blockCount));
     }
     FgComputeDominatorsGraph(graph);
 }
@@ -98,12 +92,12 @@ void FgFindDominatorsGraph(tagFLOWGRAPH *graph)
 void FgCorrectDominatorsGraph(tagFLOWGRAPH *graph)
 {
     tagBLOCK *entry = graph->first;
-    if (entry->dom->bitCount != tls_0.count) {
+    if (entry->dom->bitCount != ((unsigned long &)tlsContext.blockCount)) {
         FgFreeDomInfoGraph(graph);
         FgFindDominatorsGraph(graph);
     } else {
         for (tagBLOCK *b = entry->next; b; b = b->next)
-            SetAll(b->dom, tls_0.count);
+            SetAll(b->dom, ((unsigned long &)tlsContext.blockCount));
         FgComputeDominatorsGraph(graph);
     }
 }
@@ -112,7 +106,7 @@ void FgCorrectDominatorsGraph(tagFLOWGRAPH *graph)
 void FgComputeDominatorsGraph(tagFLOWGRAPH *graph)
 {
     tagBLOCK *entry = graph->first;
-    tagBV *work = NewSet(tls_0.count);
+    tagBV *work = NewSet(((unsigned long &)tlsContext.blockCount));
     int changed;
     do {
         changed = 0;
@@ -161,6 +155,6 @@ void FgComputeDominatorsGraph(tagFLOWGRAPH *graph)
         }
     } while (changed);
     int pool = work->pool;
-    work->nextFree = tls_0.vectors[pool];
-    tls_0.vectors[pool] = work;
+    work->nextFree = tlsContext.freeVectors[pool];
+    tlsContext.freeVectors[pool] = work;
 }

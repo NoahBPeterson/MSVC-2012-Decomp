@@ -2,6 +2,7 @@
 // (ltcg: the original knows that reinit_ehinfo leaves edx alone, and keeps `throwing` there.)
 // The numbering pass's walk over a function (ehexcept.obj): keeps the stack of exception states in step with the
 // tuples, and finds out which states a call can throw in.
+#include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 class Tuple;
@@ -120,30 +121,13 @@ template<class T, class V> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 
-struct ThreadState {
-    char field_0[8];
-    struct WorkerState {            // +8
-        char field_0[0xdb2c - 8];
-        int field_db2c;
-        int field_db30;
-        _eh_info *returned;         // +0xdb34: the state of the value being returned
-        char field_db38[8];
-        _eh_info *top;              // +0xdb40: the top of the stack of states
-        char field_db44[0xc];
-        _eh_info *byState[32];      // +0xdb50
-        char field_dbd0[0xdd00 - 0xdbd0];
-        int readOnly;               // +0xdd00: a worker thread that must not look at the summaries
-    } worker;
-};
-__declspec(thread) ThreadState tls_0;
-
 // The body from states.cpp: the walk relies on edx coming back from this call unchanged.
 __declspec(noinline) void reinit_ehinfo()
 {
-    tls_0.worker.field_db2c = 0;
-    tls_0.worker.top = 0;
+    tlsContext.nextState = 0;
+    tlsContext.ehState = 0;
     for (int i = 0; i < 32; ++i)
-        tls_0.worker.byState[i] = 0;
+        tlsContext.ehBuckets[i] = 0;
 }
 void EhMarkLiveStates();
 int NumOPPUSHSTATE(Tuple *, int, int);
@@ -153,9 +137,9 @@ void SduRemoveTuple(Tuple *);
 
 static __forceinline bool MayReadSummaries()
 {
-    ThreadState::WorkerState *state = &tls_0.worker;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->readOnly == 0;
+    return state->tls_dd00 == 0;
 }
 __forceinline bool BottomUpInformation::IsNoThrow()
 {
@@ -187,13 +171,13 @@ static __forceinline unsigned Masked(signed char narrow, unsigned mask)
 // EhMarkLiveStates, which c2 has expanded at the call and called at the other place.
 static __forceinline void MarkLiveStates()
 {
-    for (_eh_info *info = tls_0.worker.top; info; info = info->next) {
+    for (_eh_info *info = tlsContext.ehState; info; info = info->next) {
         if (info->flags & 0x800)
             break;
         info->flags |= 0x800;
     }
-    if (tls_0.worker.returned)
-        (*(_eh_info *volatile *)&tls_0.worker.returned)->flags |= 0x800;    // read again in the original
+    if (tlsContext.asynchronousEh)
+        (*(_eh_info *volatile *)&tlsContext.asynchronousEh)->flags |= 0x800;    // read again in the original
 }
 
 static __forceinline tagSYMBOL *CalleeOf(Tuple *call)
@@ -312,11 +296,11 @@ int EhSyncWalk(tagFUNC *func, int renumber)
         case 0x528:
             if (depth) {
                 depth--;
-                _eh_info *value = tls_0.worker.returned;
+                _eh_info *value = tlsContext.asynchronousEh;
                 value->count--;
                 _ReadWriteBarrier();    // the original compares the count in memory again
                 if (value->count == 0) {
-                    value = tls_0.worker.returned;
+                    value = tlsContext.asynchronousEh;
                     if (!renumber) {
                         if (value->flags & 0x800) {
                             sawLive |= 1;
@@ -325,7 +309,7 @@ int EhSyncWalk(tagFUNC *func, int renumber)
                             throwing |= 1;
                         }
                     } else if (value->flags & 0x400) {
-                        tls_0.worker.returned = 0;
+                        tlsContext.asynchronousEh = 0;
                     }
                 }
             }

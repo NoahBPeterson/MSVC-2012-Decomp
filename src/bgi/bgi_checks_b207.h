@@ -1,5 +1,6 @@
 // What the check-inserting functions of bgi.obj use: the instruction list, the symbols, the compiler's thread state.
 #pragma once
+#include "context.h"
 #include "accessors.h"
 
 struct tagMOD { char field_0[0x398]; unsigned flags; };
@@ -151,40 +152,6 @@ struct _tag_NSYMLIST {
 struct SymChunk { SymChunk *next; tagSYM *end; int field_8; tagSYM syms[1]; };
 struct SymPool { char field_0[0x10]; SymChunk *chunks; };
 
-// The thread's state from the offset where a file's own variables start (0 but for the files of a whole-program link).
-#ifndef TLS_START
-#define TLS_START 0
-#define TLS_STATE tls_0
-#endif
-struct ThreadState {
-    char field_0[0x850 - TLS_START];
-    tagMOD *module;                 // 0x850
-    char field_854[0xb950 - 0x854];
-    int hasGuards;                  // 0xb950
-    int secondPass;                 // 0xb954
-    int field_b958;
-    _tag_NSYMLIST unsafe;           // 0xb95c
-    _tag_NSYMLIST field_b96c;       // 0xb96c
-    int field_b97c;                 // 0xb97c
-    char field_b980[0xdca0 - 0xb980];
-    TupleType pointerType;          // 0xdca0
-    char field_dca4[0xc];
-    int absoluteLine;               // 0xdcb0
-    int field_dcb4[2];
-    int line;                       // 0xdcbc
-    char field_dcc0[0xdcf4 - 0xdcc0];
-    int enabled;                    // 0xdcf4
-    char field_dcf8[0x1073c - 0xdcf8];
-    int field_1073c;
-    char field_10740[0xc];
-    int field_1074c;
-    char field_10750[0x10];
-    int field_10760;
-    char field_10764[0x11534 - 0x10764];
-    SymPool *symbols;               // 0x11534
-};
-extern __declspec(thread) ThreadState TLS_STATE;
-
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> BGIOptTable, FWvmSafe;
@@ -203,13 +170,13 @@ CHECKED_READ(line)
 CHECKED_READ(module)
 
 // Which kind of checks the module gets, in the bits 27 to 30 of its flags.
-static __forceinline unsigned CheckMode() { return Read_module(&TLS_STATE)->flags & 0x78000000; }
+static __forceinline unsigned CheckMode() { return Read_module(&tlsContext)->flags & 0x78000000; }
 
 static __forceinline void SetLine(tagFUNC *fn, Tuple *t)
 {
-    TLS_STATE.line = Read_line(t);
+    tlsContext.line = Read_line(t);
     if (Read_line(t))
-        TLS_STATE.absoluteLine = Read_line(t) + fn->baseLine;
+        tlsContext.sourceLine = Read_line(t) + fn->baseLine;
 }
 
 // Whether a kind is in a set; the mask stays a value of its own.

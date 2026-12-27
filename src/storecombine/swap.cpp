@@ -1,5 +1,6 @@
 // storecombine.obj: swapping a store's src2 with its src1's definition.
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(kind)
 CHECKED_READ(regSym)
@@ -46,16 +47,11 @@ public:
     Tuple *dst;                     // 0x34
 };
 
-struct DefRecord {
+struct SsaDefUses {
     int uses;
     int field_4;
     int field_8;
 };
-struct SsaTls {
-    char field_0[0x114c4];
-    DefRecord *records;             // 0x114c4, by the number of the definition
-};
-extern __declspec(thread) SsaTls tls_8;
 
 Tuple *PpSsaFindDef(Tuple *t, Tuple **def);
 Tuple *PpSsaDefInRange(Tuple *def, Tuple *limit, Tuple *op);
@@ -100,8 +96,8 @@ int PpSsaCanSwapSrc2WithSrc1Def(Tuple *t, int perform)
     Tuple *def = PpSsaFindDef(src1, &use);
     if (!def)
         return 0;
-    SsaTls *tls = &tls_8;
-    if (tls->records[use->bits >> 2].uses != 1)
+    CContext *tls = &tlsContext;
+    if (tls->uses[use->bits >> 2].uses != 1)
         return 0;
     if (!MscIsTupCopy(def, 0))
         return 0;

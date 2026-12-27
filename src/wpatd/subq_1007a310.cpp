@@ -1,6 +1,7 @@
 // wpatd.obj: collect the SSA based information: restrict facts, constants, ranges and memory reference
 // alignment. The per-instruction analysis passes are shared with other callers, so they stay out of line.
 #include "tuple.h"
+#include "context.h"
 
 struct tagBV;
 struct tagWPACONSTINFO {
@@ -31,9 +32,6 @@ struct tagMOD {
     unsigned char flags;            // +0x398
 };
 
-
-extern __declspec(thread) tagMOD *tls_850;
-extern __declspec(thread) int tls_123f4;
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
@@ -75,9 +73,9 @@ void __fastcall WpaTDCollectSSABasedInfo(tagFUNC *f, int, int doConst, int, int 
     int doAlign = 1;
     int changed = 0;
     int alignChanged = 0;
-    if (tls_123f4)
+    if (tlsContext.managed)
         // The all-ones mask keeps alignment off when the mode flag says so.
-        doAlign &= ~(tls_850->flags & 0x1 ? -1 : 0);
+        doAlign &= ~(tlsContext.module->flags & 0x1 ? -1 : 0);
     if (doConst)
         WpaTDPrepareFuncForConstPropAnalysis(f);
     if (doRange)

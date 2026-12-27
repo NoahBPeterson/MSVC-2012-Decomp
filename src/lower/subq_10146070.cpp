@@ -1,6 +1,7 @@
 // build: /O2 /Zc:wchar_t-
 // Lowering of one instruction of the middle's language into machine instructions.
 #include "accessors.h"
+#include "context.h"
 
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
@@ -71,30 +72,14 @@ extern TupleType g_103fa7ac;       // an unsigned byte
 extern TupleType g_103fa7b0;       // an unsigned 16-bit integer
 extern TupleType g_103fa7b4;       // an unsigned 32-bit integer
 
-struct MachineOptions {
+struct tagMOD {
     char field_0[0x398];
     unsigned char flags;           // 0x398
 };
-struct FrameInfo {
+struct tagFUNC {
     char field_0[0xa4];
     int alignment;                 // 0xa4
 };
-struct ThreadState {
-    char field_0[0x850];
-    MachineOptions *options;       // 0x850
-    char field_854[0xdccc - 0x854];
-    FrameInfo *frame;              // 0xdccc
-    char field_dcd0[0xdcf4 - 0xdcd0];
-    int field_dcf4;                // 0xdcf4
-    char field_dcf8[0x1073c - 0xdcf8];
-    int probeIntrinsics;           // 0x1073c
-    char field_10740[0x113f4 - 0x10740];
-    tagSYM *registers;             // 0x113f4: the register symbols, by number
-    char field_113f8[0x116ac - 0x113f8];
-    int usesXmm;                   // 0x116ac
-    int usesX87;                   // 0x116b0
-};
-extern __declspec(thread) ThreadState tls_0;
 
 __declspec(noreturn) void assert(const unsigned short *file, int line);
 
@@ -176,7 +161,7 @@ static __forceinline int IsConstant(Tuple *t)
 static __forceinline unsigned long AndOpcode(Tuple *t)
 {
     unsigned long opcode = 0xa;
-    if (tls_0.field_dcf4 && !FWvmSafe) {
+    if (tlsContext.optimizing && !FWvmSafe) {
         Tuple *src = t->src;
         if (IsSymbol(src) && IsConstant(src->next)) {
             if (Value(Read_next(src)) == 0xff) {
@@ -207,7 +192,7 @@ Tuple *LoLowerTuple(Tuple *t)
     if (t->opcode != 0 && t->opcode < 0x4f5)
         return t;
 
-    if (!(tls_0.options->flags & 0x40)) {
+    if (!(tlsContext.module->flags & 0x40)) {
         for (Tuple *n = SmdWidenImmediate(t); n; n = n->next) {
             if (n == t)
                 break;
@@ -231,14 +216,14 @@ Tuple *LoLowerTuple(Tuple *t)
                 x87 = 1;
             else
                 x87 = 0;
-            tls_0.usesX87 |= x87;
+            tlsContext.usesX87 |= x87;
         }
         if (!leaf)
             usesXmm = 0;
     } else {
         usesXmm = 0;
     }
-    tls_0.usesXmm |= usesXmm;
+    tlsContext.usesXmm |= usesXmm;
 
     switch (t->opcode) {
     case 0x4f6: case 0x548: case 0x54a: case 0x54b: case 0x54c: case 0x54d: case 0x54e: case 0x54f: case 0x551:
@@ -318,7 +303,7 @@ Tuple *LoLowerTuple(Tuple *t)
         t = LoCmp(t);
         break;
     case 0x53e:
-        t->dst->reg = &tls_0.registers[353];
+        t->dst->reg = &tlsContext.registers[353];
         t->opcode = MapOpcode(0x12);
         break;
     case 0x545:
@@ -339,10 +324,10 @@ Tuple *LoLowerTuple(Tuple *t)
     case 0x553: {
         tagPROBEINFO *info;
         Tuple *probe;
-        if (tls_0.probeIntrinsics)
+        if (tlsContext.profileMode)
             probe = PogoProbeIntrinsicFuncPre(t, &info);
         t = CgiLowerIntrin(t);
-        if (tls_0.probeIntrinsics)
+        if (tlsContext.profileMode)
             PogoProbeIntrinsicFunc(probe, info, 0);
         break;
     }
@@ -351,7 +336,7 @@ Tuple *LoLowerTuple(Tuple *t)
             // The instruction leaves its result in a fixed register.
             dst = t->dst;
             type = dst->type;
-            copy = Tuple::MakeReg(0x4fb, type, SymMakeTmpVar(type), &tls_0.registers[50]);
+            copy = Tuple::MakeReg(0x4fb, type, SymMakeTmpVar(type), &tlsContext.registers[50]);
             Tuple::MakeUnary(0x13b, type, dst, copy, Tuple::InsertAfter, t);
             Tuple::ReplaceDst(t, t->dst, copy);
         }
@@ -361,7 +346,7 @@ Tuple *LoLowerTuple(Tuple *t)
             // The instruction leaves its result in a fixed register.
             dst = t->dst;
             type = dst->type;
-            copy = Tuple::MakeReg(0x4fb, type, SymMakeTmpVar(type), &tls_0.registers[17]);
+            copy = Tuple::MakeReg(0x4fb, type, SymMakeTmpVar(type), &tlsContext.registers[17]);
             Tuple::MakeUnary(0x13b, type, dst, copy, Tuple::InsertAfter, t);
             Tuple::ReplaceDst(t, t->dst, copy);
         }
@@ -371,7 +356,7 @@ Tuple *LoLowerTuple(Tuple *t)
             // The instruction leaves its result in a fixed register.
             dst = t->dst;
             type = dst->type;
-            copy = Tuple::MakeReg(0x4fb, type, SymMakeTmpVar(type), &tls_0.registers[2]);
+            copy = Tuple::MakeReg(0x4fb, type, SymMakeTmpVar(type), &tlsContext.registers[2]);
             Tuple::MakeUnary(0x13b, type, dst, copy, Tuple::InsertAfter, t);
             Tuple::ReplaceDst(t, t->dst, copy);
         }
@@ -382,13 +367,13 @@ Tuple *LoLowerTuple(Tuple *t)
         type = t->src->type;
         tagSYM *reg;
         if ((type.bits & 0xfff) == 4) {        // the common size is tested first; the table has it too
-            reg = &tls_0.registers[17];
+            reg = &tlsContext.registers[17];
         } else {
             switch (type.bits & 0xfff) {
-            case 1: reg = &tls_0.registers[49]; break;
-            case 2: reg = &tls_0.registers[33]; break;
-            case 4: reg = &tls_0.registers[17]; break;
-            case 8: reg = &tls_0.registers[1]; break;
+            case 1: reg = &tlsContext.registers[49]; break;
+            case 2: reg = &tlsContext.registers[33]; break;
+            case 4: reg = &tlsContext.registers[17]; break;
+            case 8: reg = &tlsContext.registers[1]; break;
             default: __assume(0);
             }
         }
@@ -414,7 +399,7 @@ Tuple *LoLowerTuple(Tuple *t)
         break;
     }
     case 0x549: {
-        FrameInfo *frame = tls_0.frame;
+        tagFUNC *frame = tlsContext.func;
         frame->alignment = frame->alignment < 0x20 ? 0x20 : frame->alignment;
         break;
     }

@@ -1,8 +1,6 @@
 // Repairing the scope markers around a function's entry.
 #include "internal.h"
-
-extern __declspec(thread) void *tls_11534;
-extern __declspec(thread) unsigned tls_ece8;
+#include "context.h"
 
 struct FuncRec {
     char pad_0[0x1c];
@@ -31,7 +29,7 @@ Tuple *__fastcall ItfRepairOneScope(Tuple *a, Tuple *b);
 // @ 0x10099610 forced 0,6,7,8,9,1,5,2,3,4,10; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1
 void __fastcall ItfRepairScopes(tagFUNC *func)
 {
-    char *holder = (char *)tls_11534;
+    char *holder = (char *)((void *&)tlsContext.symtab);
     ScopeRec *s = *(ScopeRec **)(holder + 0x10);
     for (; s; s = s->next) {
         char *p = (char *)s + 0xc;
@@ -41,7 +39,7 @@ void __fastcall ItfRepairScopes(tagFUNC *func)
             p += 0x64;
         }
     }
-    tls_ece8 = 0;
+    tlsContext.tls_ece8 = 0;
 
     Tuple *entry = Tuple::FindNext(func->field_8->rec->first, 0x17);
     Tuple *a = Tuple::MakePragma(0x598);

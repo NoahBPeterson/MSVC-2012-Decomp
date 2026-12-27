@@ -1,9 +1,6 @@
+#include "context.h"
 class Tuple;
 struct tagFUNC;
-
-extern __declspec(thread) int tls_dcf4;
-extern __declspec(thread) int tls_dd08;
-extern __declspec(thread) int tls_123f4; // compiling for WVM
 
 class ValidateNoWorkerWrite;
 class ValidateReadOnly;
@@ -118,7 +115,7 @@ void __fastcall EncLengthenBranches(tagFUNC *func)
                     tagSYMBOL *label = t->symbol;
                     int kind = label->kind;
 
-                    if (label->AlignLoop() && !label->NoAlign() && !tls_123f4 && tls_dd08 && tls_dcf4
+                    if (label->AlignLoop() && !label->NoAlign() && !tlsContext.managed && tlsContext.favorSpeed && tlsContext.optimizing
                         && !FWvmSafe.value && offset % 16 > 0 && AlignmentWins(t, offset % 16) && segment == home) {
                         offset = (offset + 15) & ~15;
                         if (offset != label->offset)
@@ -138,7 +135,7 @@ void __fastcall EncLengthenBranches(tagFUNC *func)
                 }
                 if (t->kind == 0x11) {
                     long delta;
-                    if (tls_123f4)
+                    if (tlsContext.managed)
                         delta = WvmMdAdjustBranchLength((Tuple **)&branch, offset, pass, adjust);
                     else
                         delta = MdAdjustBranchLength((Tuple **)&branch, offset, pass, adjust, segment);

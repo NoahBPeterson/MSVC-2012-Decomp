@@ -1,27 +1,28 @@
 #include "managed.h"
+#include "context.h"
 
 // @ 0x10095970 forced 0,4,5,1,2/3; reg t240 edx; reg t241 ecx; reg options eax; reg sym esi; speed off
 void WvmInitFuncFlags(tagSYMBOL *sym)
 {
-    WvmOptions *options = tls_850;
+    WvmOptions *options = ((WvmOptions *&)tlsContext.module);
     if (options->mode & 2) {
-        tls_123f4.managed = 1;
-        tls_123f4.field_4 = 1;
-        tls_123f4.native = 0;
-        tls_123f4.field_10 = 0;
-        tls_123f4.field_14 = 0;
-        tls_123f4.field_18 = 0;
-        tls_123f4.field_20 = 0;
-        tls_123f4.field_24 = 0;
-        tls_123f4.field_1c = 0;
+        tlsContext.managed = 1;
+        tlsContext.tls_123f8 = 1;
+        tlsContext.tls_123fc = 0;
+        tlsContext.tls_12404 = 0;
+        tlsContext.tls_12408 = 0;
+        tlsContext.hasExplicitAlignment = 0;
+        tlsContext.tls_12414 = 0;
+        tlsContext.tls_12418 = 0;
+        tlsContext.tls_12410 = 0;
         if (!(options->mode & 1) && (sym->typeFlags & 0x100000)) {
-            tls_123f4.managed = 0;
-            tls_123f4.field_4 = 0;
-            tls_123f4.native = 1;
+            tlsContext.managed = 0;
+            tlsContext.tls_123f8 = 0;
+            tlsContext.tls_123fc = 1;
         }
     } else {
-        tls_123f4.managed = 0;
-        tls_123f4.native = 0;
+        tlsContext.managed = 0;
+        tlsContext.tls_123fc = 0;
     }
 }
 
@@ -41,9 +42,9 @@ int WvmGetUnsupportedMSIL(tagFUNC *func)
         if (!managed)
             unsupported |= 0x20;
     }
-    if (tls_123f4.field_18)
+    if (tlsContext.hasExplicitAlignment)
         unsupported |= 1;
-    if (tls_123f4.field_20)
+    if (tlsContext.tls_12414)
         unsupported |= 0x20000;
     return unsupported;
 }

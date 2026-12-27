@@ -1,5 +1,6 @@
 // build: ltcg /Zc:wchar_t-
 // Spilling one global register across the old allocator's live blocks.
+#include "context.h"
 struct tagBV { void *head; unsigned char pool; };
 struct tagBLOCK;
 struct tagSYM;
@@ -71,20 +72,6 @@ struct tagFUNC {
     unsigned baseLine;
 };
 
-struct CContext {
-    char pad_8[0xca14];
-    tagBV *pending;                           // 0xca1c
-    char pad_ca20[0x1290];
-    unsigned absoluteLine;                    // 0xdcb0
-    char pad_dcb4[8];
-    unsigned line;                            // 0xdcbc
-};
-struct ThreadBlock {
-    int field_0[2];
-    CContext context;                         // 0x08
-};
-__declspec(thread) ThreadBlock tls_0;
-
 extern const int RegClass[];
 void __declspec(noreturn) assert(const unsigned short *, int);
 unsigned char SbvTestBit(tagBV *, unsigned long);
@@ -123,16 +110,16 @@ static __forceinline void SetType(Tuple *opr, TupleType type)
 // As SetLine, with the checked read for the store and the test.
 static __forceinline void SetCheckedLine(tagFUNC *func, Tuple *t)
 {
-    tls_0.context.line = LineOf(t);
+    ((unsigned &)tlsContext.line) = LineOf(t);
     if (LineOf(t))
-        tls_0.context.absoluteLine = t->line + func->baseLine;
+        ((unsigned &)tlsContext.sourceLine) = t->line + func->baseLine;
 }
 
 static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 {
-    tls_0.context.line = t->line;
+    ((unsigned &)tlsContext.line) = t->line;
     if (t->line)
-        tls_0.context.absoluteLine = t->line + func->baseLine;
+        ((unsigned &)tlsContext.sourceLine) = t->line + func->baseLine;
 }
 
 static __forceinline tagSYM *RegOf(Tuple *opr)
@@ -156,12 +143,12 @@ static __forceinline void DropDefinition(Tuple *t, Tuple *dst, tagBLOCK *block)
             SduRemoveNoEffect(RegOf(src)->def, 0);
         } else if (RegOf(src)->kind == 2 && !RegOf(src)->real &&
                    RegClass[dst->type.BaseType()] == RegClass[src->type.BaseType()]) {
-            if (!tls_0.context.pending) {
+            if (!tlsContext.newSplits) {
                 tagBV *set = BvAllocPbv(MEMPOOL_9);
                 set->pool = 9;
-                tls_0.context.pending = set;
+                tlsContext.newSplits = set;
             }
-            SbvSetBit(tls_0.context.pending, RegOf(src)->bit);
+            SbvSetBit(tlsContext.newSplits, RegOf(src)->bit);
             RegOf(src)->flags |= 2;
             block->flags |= 0x40000;
         }

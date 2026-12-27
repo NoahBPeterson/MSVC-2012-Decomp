@@ -2,6 +2,7 @@
 // Reverse copy propagation (globopt.obj): `t = e; x = t` becomes `x = e`. GoptCanonicalize has listed the temporaries
 // with several definitions; a temporary with one definition is handled where its instruction carries flag 0x40.
 #include "accessors.h"
+#include "context.h"
 
 class Tuple;
 struct tagSYM;
@@ -100,16 +101,6 @@ CHECKED_READ(kind)
 CHECKED_READ(dst)
 CHECKED_READ(sym)
 
-struct ThreadState {
-    char field_0[0xdcd8];
-    int putShorteningConverts;                      // 0xdcd8
-    char field_dcdc[0xde34 - 0xdcdc];
-    tagSYMINFO *touched;                            // 0xde34
-    char field_de38[0x123f4 - 0xde38];
-    int wvmMode;                                    // 0x123f4
-};
-__declspec(thread) ThreadState tls_0;
-
 #define END_OF_QUEUE ((tagSYMINFO *)-1)
 
 void GoptListTerm();
@@ -121,9 +112,9 @@ Tuple *RdrAddCvts(Tuple **src, TupleType type, Tuple **where);
 tagSYM *SymMakeEquiv(tagSYM *sym, TupleType type, unsigned long size, long offset);
 void SymFree(tagSYM *sym);
 
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -131,9 +122,9 @@ static __forceinline ThreadState *State()
 // It leaves EDX alone, and GoptReverseCopyProp keeps a value there.
 __declspec(noinline) int MdmPutShorteningConverts()
 {
-    if (tls_0.wvmMode != 0)
+    if (tlsContext.managed != 0)
         return 1;
-    return tls_0.putShorteningConverts;
+    return tlsContext.putShorteningConverts;
 }
 
 // The operand kinds that name a symbol (1, 2).
@@ -237,12 +228,12 @@ static __forceinline void RetargetDefinition(Tuple *def, Tuple *copy, TupleType 
 // @ 0x1015dd70 forced 0,1,2,15,16,3,4,5,6,7,8,9,10,17,18,19,20,21,22,23,24,25,41,42,43,55,56,57,63,72,73,74,75,86,87,65,66,44,45,46,47,48,58,59,60,70,49,50,51,52,35,36,37,38,39,40,11,12,26,27,28,29,30,31,61,62,13,14,32,33,34,53,54,83,84,85,76,78,81,82,79,80,77,64,67,71/68,69; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; speed off; counts entry=35261 fill L2#1=29793/22282 L5#1=12728/5482 @139=0 @140=5468 L10#1=9509/5482 @39=9495 @40=36 L15#2=14/22 L17#1=1376/15379 L46#1=150326/448287 L48#1=593294/5319 L65#1=20/640 L68#1=20/0 @137=5468 @138=593145 L21#1=1170/8325 L21#2=4026/4299 @37=9495 @38=36 L55#1=4659/0 L74#1=0/4679 L74#2=0/4679 L21#3=0/4505 L24#1=0/11559 L24#2=246/4053 L24#4=0/4053 @119=0 @120=3679 @117=3679 @118=3533 L26#1=0/3679 bi@37.0=0:0:0; reg s1331 edx; reg _srcSym$1 esi; reg t1171 eax; prio s1331 first; order 17 8 < 4
 void GoptReverseCopyProp(tagFUNC *func)
 {
-    if (State()->touched != END_OF_QUEUE) {
+    if (State()->tls_de34 != END_OF_QUEUE) {
         Tuple::SetInstrBlock(func);
 
-        while (State()->touched != END_OF_QUEUE) {
-            tagSYMINFO *next = State()->touched;
-            State()->touched = END_OF_QUEUE;
+        while (State()->tls_de34 != END_OF_QUEUE) {
+            tagSYMINFO *next = State()->tls_de34;
+            State()->tls_de34 = END_OF_QUEUE;
             for (;;) {
                 tagSYMINFO *info = next;
                 if (info == END_OF_QUEUE)
@@ -253,8 +244,8 @@ void GoptReverseCopyProp(tagFUNC *func)
                 while (p && !((tagSYMINFO *)p->item)->nextTouched)
                     p = p->next;
                 if (p) {
-                    *LinkOf(info) = State()->touched;
-                    State()->touched = info;
+                    *LinkOf(info) = State()->tls_de34;
+                    State()->tls_de34 = info;
                 } else {
                     if (info->uses && !info->uses->next && info->defs) {
                         Tuple *copy = (Tuple *)info->uses->item;

@@ -1,6 +1,7 @@
 // build: ltcg /Ob1 /Zc:wchar_t-
 // Expands one MMX, SSE or AVX intrinsic into its instruction and whatever the instruction needs around it.
 #include "expand_b210.h"
+#include "context.h"
 
 static __forceinline unsigned short SizeOf(Tuple *t)
 {
@@ -52,12 +53,6 @@ struct RegisterTable {
     char field_0[0x89e4];
     tagSYM flags;
 };
-struct MmThreadState {
-    char field_0[0xdcec];
-    int wvm;
-    char field_dcf0[0x113ec - 0xdcf0];
-    RegisterTable *registers;
-};
 
 __declspec(noreturn) void assert(const unsigned short *file, int line);
 int iltype(TupleType);
@@ -76,15 +71,9 @@ void CgiMMIntrinFMA3Reorder(Tuple *t);
 void CgiMMReplicateArg(Tuple *t, Tuple *instr, TupleType, Tuple *arg);
 void CgiUpdateScalarTuple(Tuple *t, int);
 
-// This file is linked by itself. Defined here, the state is at the offset 8 that it has in the original.
-struct ThreadBlock {
-    char field_0[8];
-    MmThreadState state;
-};
-__declspec(thread) ThreadBlock tls_0;
-static __forceinline MmThreadState *State()
+static __forceinline CContext *State()
 {
-    MmThreadState *state = (MmThreadState *)(&tls_0.state);
+    CContext *state = (CContext *)(&tlsContext);
     __assume(state != 0);
     return state;
 }
@@ -280,7 +269,7 @@ Tuple *CgiExpandMMIntrin(Tuple *instr, int count, Tuple **const args)
             Tuple *last = Tuple::MakeUnary(0x13b, g_103fa5c4, one, Tuple::MakeIntConst(g_103fa5c4, 1), Tuple::InsertAfter, t);
             last = Tuple::MakeUnary(0x13b, g_103fa5c4, zero, Tuple::MakeIntConst(g_103fa5c4, 0), Tuple::InsertAfter, last);
             Tuple *condition = Tuple::MakeTmpReg(g_103fa608);
-            tagSYM *registers = &State()->registers->flags;
+            tagSYM *registers = &((RegisterTable *)State()->registers)->flags;
             condition->reg = registers;
             condition->sym->def = t;
             Tuple *use = Tuple::UseLeaf(result);
@@ -302,7 +291,7 @@ Tuple *CgiExpandMMIntrin(Tuple *instr, int count, Tuple **const args)
             Tuple::ReplaceSrc(t, immediate, value);
         }
     }
-    if ((flags & 0x100000) && State()->wvm && !FWvmSafe.value)
+    if ((flags & 0x100000) && State()->optimizing && !FWvmSafe.value)
         CgiMMIntrinFMA3Reorder(t);
     if (flags & 0x400000) {
         if (flags & 0x200000) {

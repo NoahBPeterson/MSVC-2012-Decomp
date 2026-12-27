@@ -1,18 +1,9 @@
 // Binary operations of managed code (lowerw.obj).
 // build: ltcg /Ob1 /Zc:wchar_t-
 #include "managed.h"
+#include "context.h"
 
 extern s_realt Flzero;
-// The state of the thread that this file reads. One struct, because the link gives each variable of its own another
-// place than it has in the original.
-struct ThreadState {
-    char field_0[0xdcb8];
-    int lineBase;                       // 0xdcb8: the line of the file before the function's first
-    char field_dcbc[0xed60 - 0xdcbc];
-    tagBV *divisionLines;               // 0xed60: lines warned of: division by zero
-    tagBV *remainderLines;              // 0xed64: and remainder by zero
-};
-__declspec(thread) ThreadState tls_0;
 
 unsigned long LinVirtualToPhysicalLine(unsigned long);
 void SbvSetBit(tagBV *, unsigned long);
@@ -40,7 +31,7 @@ int CompareReals(const s_realt *a, const s_realt *b)
 
 static __forceinline unsigned long PhysicalLine(Tuple *t)
 {
-    return LinVirtualToPhysicalLine(t->line + tls_0.lineBase);
+    return LinVirtualToPhysicalLine(t->line + tlsContext.tls_dcb8);
 }
 
 // The opcode for signed operands; the one after it is for unsigned ones.
@@ -82,18 +73,18 @@ void WvmLoBinary(tagFUNC *func, Tuple *t, int checked)
             if (Read_kind(Read_next(t->src)) == 8 && _FMcompare(1, &Read_next(t->src)->real, &Flzero))
                 warning(3, 0x2d3);
         } else if (Read_kind(Read_next(t->src)) == 7 && Read_next(t->src)->constant == 0) {
-            if (!(t->lineFlags & 1) || !SbvTestBit(tls_0.divisionLines, PhysicalLine(t))) {
+            if (!(t->lineFlags & 1) || !SbvTestBit(tlsContext.divisionLines, PhysicalLine(t))) {
                 warning(3, 0x2d3);
-                SbvSetBit(tls_0.divisionLines, PhysicalLine(t));
+                SbvSetBit(tlsContext.divisionLines, PhysicalLine(t));
             }
         }
         break;
     case 0x535:
         opcode = BySign(type, 0x619);
         if (Read_kind(Read_next(t->src)) == 7 && Read_next(t->src)->constant == 0) {
-            if (!(t->lineFlags & 1) || !SbvTestBit(tls_0.divisionLines, PhysicalLine(t))) {
+            if (!(t->lineFlags & 1) || !SbvTestBit(tlsContext.divisionLines, PhysicalLine(t))) {
                 warning(3, 0x2d4);
-                SbvSetBit(tls_0.remainderLines, PhysicalLine(t));
+                SbvSetBit(tlsContext.remainderLines, PhysicalLine(t));
             }
         }
         break;

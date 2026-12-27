@@ -1,4 +1,5 @@
 // Finds or creates the debug section that holds the symbols of a symbol's section.
+#include "context.h"
 struct tagSYMBOL;
 namespace CPPCollectionClasses {
 template<int N> class PooledMemoryAllocator {};
@@ -91,14 +92,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 struct tagMOD { char field_0[0x2e8]; tagSYMBOL *debugSection; };
-struct TLSSTATE { char field_0[0x6e4]; int inFunction; };
-struct ThreadState {
-    int field_0[2];
-    TLSSTATE state;                 // 0x8
-    char field_6f0[0xdccc - 0x6f0];
-    tagFUNC *func;                  // 0xdccc
-};
-extern __declspec(thread) ThreadState tls_0;
 tagSYMBOL *new_assocseg(tagSYMBOL *, tagSYMBOL *, int);
 template<int Pool, class T, class A> T *Allocate(A &&a);
 // @ 0x100ffae0 forced 0,1,2,3,4,5,6,8,15,7,9,10,11,13,14,12; conv ??_GV7DebugSSectionWriter@DebugInfoClasses@@QAEPAXI@Z dead=1; frame align pad; reg _mod$1 eax; order 2 9 < 7
@@ -118,9 +111,9 @@ extern "C" tagSYMBOL *__fastcall DbgGetDebugSSectionForSymbol(tagSYMBOL *sym, in
         DebugInfoClasses::V7DebugSSectionWriter *writer = Allocate<0, DebugInfoClasses::V7DebugSSectionWriter>(target);
         __assume(writer != 0);
         writer->db_signature();
-        TLSSTATE *state = &tls_0.state;
-        if (state && state->inFunction)
-            writer->AppendWriterToDebugList(tls_0.func);
+        CContext *state = &tlsContext;
+        if (state && state->tls_6ec)
+            writer->AppendWriterToDebugList(tlsContext.func);
         else {
             writer->PadLastSubsection();
             writer->EmitSection();

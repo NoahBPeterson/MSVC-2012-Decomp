@@ -1,5 +1,6 @@
 // build: ltcg /Ob1 /Zc:wchar_t-
 // Rewriting pseudo-registers and split global registers.
+#include "context.h"
 enum tagMEMPOOL { MEMPOOL_9 = 9 };
 struct tagBV { void *head; unsigned char pool; };
 struct RegInfo { unsigned long bit; };
@@ -63,22 +64,6 @@ struct tagFUNC {
 };
 // The thread's state starts at offset 8 of its block. The standalone link shows offsets in the block, so the block is
 // laid out here as in the original. The offsets below count from the start of the block.
-struct RewriteState {
-    char pad_8[0xca00];
-    tagCOBLOCKLIST *freeBlocks;          // 0xca08
-    char pad_ca0c[0x12a4];
-    unsigned absoluteLine;               // 0xdcb0
-    char pad_dcb4[8];
-    unsigned line;                       // 0xdcbc
-    char pad_dcc0[0x48];
-    int favorSpeed;                      // 0xdd08
-};
-struct ThreadBlock {
-    int field_0[2];
-    RewriteState state;
-};
-__declspec(thread) ThreadBlock tls_0;
-#define tls tls_0.state
 __declspec(noreturn) void assert(const unsigned short *, int);
 unsigned char SbvTestBit(tagBV *, unsigned long);
 int HoistOutOfLoop(tagLOOP *, Tuple *, tagSYM *, tagFUNC *);
@@ -111,16 +96,16 @@ __declspec(noinline) void Tuple::Remove(Tuple *t, int)
 // Read through a pointer to the state (docs/codegen.md, Thread-local state).
 static __forceinline int FavorSpeed()
 {
-    RewriteState *state = &tls;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state->favorSpeed;
 }
 
 static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 {
-    tls.line = t->line;
+    tlsContext.line = t->line;
     if (t->line)
-        tls.absoluteLine = t->line + func->baseLine;
+        tlsContext.sourceLine = t->line + func->baseLine;
 }
 
 // @ 0x101baf40 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,34,35,36,37,29,30,31,32,33,41,42,38,39,40; reg _sym$1 eax
@@ -193,9 +178,9 @@ static __forceinline unsigned short LineOf(Tuple *t)
 
 static __forceinline void SetLineChecked(tagFUNC *func, Tuple *t)
 {
-    tls.line = LineOf(t);
+    tlsContext.line = LineOf(t);
     if (LineOf(t))
-        tls.absoluteLine = LineOf(t) + func->baseLine;
+        tlsContext.sourceLine = LineOf(t) + func->baseLine;
 }
 
 // The flags are read into a local: they are a value of their own until the registers are chosen, which keeps `block` from
@@ -294,8 +279,8 @@ void __fastcall RewriteSplitGlobregs(tagFUNC *func, tagCOBLOCKLIST *list, tagBV 
     SbvFree(live);
     while (list) {
         tagCOBLOCKLIST *next = list->next;
-        list->next = tls.freeBlocks;
-        tls.freeBlocks = list;
+        list->next = tlsContext.freeBlockLists;
+        tlsContext.freeBlockLists = list;
         list = next;
     }
 }

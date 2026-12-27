@@ -1,5 +1,6 @@
 #include "tuple.h"
 #include "accessors.h"
+#include "context.h"
 
 struct tagSYM {
     TupleType type;
@@ -12,8 +13,6 @@ struct tagSYM {
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
-extern __declspec(thread) Tuple *tls_f5f0;
-extern __declspec(thread) unsigned char tls_f5d5;
 struct Subscript;
 bool VECT_SameArrayBaseAndSubscripts(Subscript *, Subscript *);
 int WpaSymbolIsKilledBeforeDynInitializers(tagSYMBOL *);
@@ -32,8 +31,8 @@ int MscInterferesWithInitializers(Tuple *leaf)
         if (sym && sym->base->symbol && WpaSymbolIsKilledBeforeDynInitializers(sym->base->symbol))
             return 1;
     }
-    if (tls_f5f0)
-        return ItfDefInRange(tls_f5f0, tls_f5f0, leaf) != 0;
+    if (tlsContext.initializerCall)
+        return ItfDefInRange(tlsContext.initializerCall, tlsContext.initializerCall, leaf) != 0;
     return 0;
 }
 
@@ -99,7 +98,7 @@ bool MscQuestionMatchLhs(Tuple *a, Tuple *b)
     Tuple *left = a->dst, *right = b->dst;
     if (!Tuple::CmpLeafs(left, right))
         return true;
-    if (tls_f5d5 && left->kind == 6 && right->kind == 6 && a->field_14 && b->field_14 &&
+    if (((unsigned char &)tlsContext.tls_f5d5) && left->kind == 6 && right->kind == 6 && a->field_14 && b->field_14 &&
         VECT_SameArrayBaseAndSubscripts((Subscript *)a->field_14, (Subscript *)b->field_14))
         return true;
     return false;

@@ -1,8 +1,8 @@
 // build: ltcg
 // Turns the counts of a function into probabilities, which stay true when c2 copies or moves code afterwards.
 #include "flow_counts.h"
+#include "context.h"
 
-__declspec(thread) ThreadBlock tls_0;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoUsingSweepDataOrPGCSpaceOverflowed;
 struct tagPROBELABELINFO *PogoSetLabelInfo(Tuple *, __int64);
 void PogoSetBranchProb(Tuple *);
@@ -38,9 +38,9 @@ void PogoFgGenProbabilities(tagFUNC *func)
             if (!entered) {
                 trips = 0;
             } else {
-                if (block->count < entered && !tls_0.state.field_10770 && !PogoUsingSweepDataOrPGCSpaceOverflowed &&
-                    !tls_0.state.probabilities)
-                    tls_0.state.inconsistent = 1;
+                if (block->count < entered && !tlsContext.dummyFlow && !PogoUsingSweepDataOrPGCSpaceOverflowed &&
+                    !tlsContext.flakyCounts)
+                    tlsContext.badCounts = 1;
                 trips = block->count * ONE / entered;
             }
             PogoSetLabelInfo(label, trips);
@@ -81,12 +81,12 @@ void PogoFgGenProbabilities(tagFUNC *func)
         } else if (last->opcode == OP_SWITCH) {
             __int64 left = ONE;
             tagPROBEINFO *probe = last->probe;
-            if (tls_0.state.field_10770) {
+            if (tlsContext.dummyFlow) {
                 count = *probe->total;
                 if (!count)
                     continue;
             } else if (*probe->total != count) {
-                tls_0.state.inconsistent = 1;
+                tlsContext.badCounts = 1;
             }
             CaseCounts *likely = 0;
             if (last->condition) {
@@ -112,7 +112,7 @@ void PogoFgGenProbabilities(tagFUNC *func)
             }
         }
     }
-    tls_0.state.keepRegions = 1;
-    if (tls_0.state.inconsistent)
+    tlsContext.tls_1075c = 1;
+    if (tlsContext.badCounts)
         PogoFgInconsistencyAbort(func);
 }

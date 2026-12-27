@@ -1,6 +1,7 @@
 // build: ltcg
 // Rebuilds the loop forest of a function and what hangs off it (exit blocks, break blocks, landing and sink pads).
 #include "tuple.h"
+#include "context.h"
 
 struct tagLOOP;
 struct tagBLOCK {
@@ -39,18 +40,6 @@ struct tagFUNC {
     unsigned flags;                // 0xe4
 };
 enum LG_OPTIONS { LG_NONE = 0 };
-
-// The thread's block, by offset. The name sorts first, so the link puts it at offset 0.
-struct ThreadBlock {
-    char field_0[0xdcbc];
-    int lineOffset;                // 0xdcbc
-    char field_dcc0[0xed00 - 0xdcc0];
-    int maxLoopDepth;              // 0xed00
-    int tailsFixed;                // 0xed04
-    char field_ed08[0x1073c - 0xed08];
-    int pgoMode;                   // 0x1073c
-};
-extern __declspec(thread) ThreadBlock tls_0;
 
 int LgFlowGraphMayHaveLoops(tagFUNC *);
 int LgFindLoops(tagFUNC *, int);
@@ -118,7 +107,7 @@ static __forceinline void ReexamineZtripTestFlags(tagLOOP *loop, tagFUNC *func)
 void LgBuildLoopGraph(tagFUNC *func, LG_OPTIONS options)
 {
     int changed = 0;
-    tls_0.maxLoopDepth = 0;
+    tlsContext.maxLoopDepth = 0;
     unsigned char flags = (unsigned char)options;
     unsigned char ztrip = flags >> 1 & 1;
     unsigned char findZtrip = flags >> 2 & 1;
@@ -131,10 +120,10 @@ void LgBuildLoopGraph(tagFUNC *func, LG_OPTIONS options)
         func->loops = 0;
     for (tagBLOCK *b = func->graph->first; b; b = b->next)
         b->flags &= 0xe7ffffff;
-    tls_0.tailsFixed = 0;
+    tlsContext.tailsFixed = 0;
     if (func->loops) {
         LgFixupTails(func->loops, func);
-        if (tls_0.tailsFixed) {
+        if (tlsContext.tailsFixed) {
             changed = 1;
             FgNumberBlocksHelper(func->graph, func->entry, 1);
             if (func->flags & 0x4800000)
@@ -163,7 +152,7 @@ void LgBuildLoopGraph(tagFUNC *func, LG_OPTIONS options)
         FgNumberBlocksHelper(func->graph, func->entry, 1);
         FgFindDominatorsGraph(func->graph);
     }
-    if (flags && tls_0.pgoMode == 2)
+    if (flags && tlsContext.profileMode == 2)
         PogoLoopRecogDone(func);
-    tls_0.lineOffset = 0;
+    tlsContext.line = 0;
 }

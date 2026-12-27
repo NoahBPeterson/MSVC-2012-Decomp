@@ -1,6 +1,7 @@
 // Add the read and write effects of restricted pointers at a call.
 #include "tuple.h"
 #include "accessors.h"
+#include "context.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -40,21 +41,11 @@ struct tagSYM {
     Tuple *owner;
 };
 
-struct RestrictEntry {
-    RestrictEntry *next;
+struct GlobalNode {
+    GlobalNode *next;
     tagSYM *item;
 };
 
-struct CallState {
-    char field_0[0xdd00];
-    int field_dd00;
-    char field_dd04[0x20];
-    tagSYMBOL *current;
-    char field_dd28[0xec0];
-    RestrictEntry *restricted;
-};
-
-extern __declspec(thread) CallState tls_0;
 struct tagCALLGRAPHNODE;
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
@@ -69,7 +60,7 @@ void ItfAddRestrictUserVarDerefSideEffect(Tuple *call, tagBV *bv, unsigned arg, 
 {
     int writes = 1, reads = 1;
     tagSSRTREE *globals = 0;
-    if (!tls_0.restricted)
+    if (!tlsContext.tls_ebe8)
         return;
     tagSYMBOL *callee;
     if (call->kind != 0x12)
@@ -77,7 +68,7 @@ void ItfAddRestrictUserVarDerefSideEffect(Tuple *call, tagBV *bv, unsigned arg, 
     else
         callee = (tagSYMBOL *)call->src->next->next->sym->owner->src->field_24;
 
-    if (CGnodes.value && !tls_0.field_dd00 && callee && callee != tls_0.current &&
+    if (CGnodes.value && !tlsContext.tls_dd00 && callee && callee != tlsContext.funcSymbol &&
         callee->kind == 4 && (callee->flags & 0x8000)) {
         if (Read_call(callee)->info.get_ipNoUnknownRefs())
             globals = Read_call(callee)->info.get_ipRefdGlobs();
@@ -90,8 +81,8 @@ void ItfAddRestrictUserVarDerefSideEffect(Tuple *call, tagBV *bv, unsigned arg, 
         return;
     }
 
-    RestrictEntry *entry = tls_0.restricted;
-    for (RestrictEntry *e = entry; e; e = e->next) {
+    GlobalNode *entry = tlsContext.tls_ebe8;
+    for (GlobalNode *e = entry; e; e = e->next) {
         tagSYM *sym = e->item;
         if (sym->kind == 4 || (!writes && !reads))
             continue;

@@ -1,5 +1,6 @@
 // build: ltcg
 // Recognize broadcast sources during SSA store combining.
+#include "context.h"
 
 class TupleType {
 public:
@@ -41,16 +42,11 @@ public:
     Tuple *dst;
 };
 
-struct ThreadState {
-    char field_0[0x113f4];
-    tagSYM *registers;                           // 0x113f4, by number
-};
-__declspec(thread) ThreadState tls_0;
 extern const TupleType g_103e8184, g_103e8188, g_103e818c;
 extern const unsigned long RegAttrib[];
 
 // The body of a callee, as in src/misc/subq_1006d040.cpp, so that the link knows what the call leaves alone.
-static __forceinline tagSYM *Entry(unsigned long number) { tagSYM *regs = tls_0.registers; return &regs[number]; }
+static __forceinline tagSYM *Entry(unsigned long number) { tagSYM *regs = tlsContext.registers; return &regs[number]; }
 static __forceinline tagSYM *Whole(tagSYM *s) { __assume(s != 0); return s->parent; }
 __declspec(noinline) tagSYM *MscGetCorrespondingXMMRegister(tagSYM *sym, int flag)
 {
@@ -120,7 +116,7 @@ static __forceinline bool sameDefinition(Tuple *a)
 
 enum { REG_XMM0 = 144 };
 // By reference: the thread's block is found at this place, the table is read where it is used.
-static __forceinline tagSYM *&RegisterTable() { auto &table = tls_0.registers; __assume(&table != 0); return table; }
+static __forceinline tagSYM *&RegisterTable() { auto &table = tlsContext.registers; __assume(&table != 0); return table; }
 static __forceinline unsigned XmmIndex(tagSYM *reg)
 {
     return reg->parent->number - RegisterTable()[REG_XMM0].parent->number;
@@ -197,7 +193,7 @@ int PpSsaIsBroadcast(Tuple *t, int width)
         Tuple *a = t->src;
         if (a->kind == 1 && a->next->kind == 1) {
             Tuple *b = a->next;
-            unsigned first = tls_0.registers[REG_XMM0].parent->number;
+            unsigned first = tlsContext.registers[REG_XMM0].parent->number;
             unsigned left = MscGetCorrespondingXMMRegister(RegOf(a), 0)->parent->number - first;
             unsigned right = MscGetCorrespondingXMMRegister(RegOf(b), 0)->parent->number - first;
             if (left == right)

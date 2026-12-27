@@ -1,4 +1,5 @@
 // Small helpers of the global optimiser: list pool set-up, condition codes, whether a tuple can be CSEd.
+#include "context.h"
 
 class Tuple {
 public:
@@ -23,13 +24,10 @@ public:
 enum tagMEMPOOL { POOL_GOPTLIST = 6 };
 void freemem(tagMEMPOOL pool);
 
-extern __declspec(thread) int tls_de68;           // the block being worked on
-extern __declspec(thread) int tls_de70;           // the list pool's state: 0 set up, -1 torn down
-
 // @ 0x101ac530 exact
 unsigned char GoptSetInstrBlock(Tuple *t, int *)
 {
-    t->field_2c = tls_de68;
+    t->field_2c = ((int &)tlsContext.instrBlock);
     return 0;
 }
 
@@ -47,14 +45,14 @@ unsigned char GoptGetCondCode(Tuple *t)
 void GoptListInit()
 {
     freemem(POOL_GOPTLIST);
-    tls_de70 = 0;
+    tlsContext.freeNodes = 0;
 }
 
 // @ 0x1009c230 exact
 void GoptListTerm()
 {
     freemem(POOL_GOPTLIST);
-    tls_de70 = -1;
+    ((int &)tlsContext.freeNodes) = -1;
 }
 
 // @ 0x10155b20 forced 0,2,3,1

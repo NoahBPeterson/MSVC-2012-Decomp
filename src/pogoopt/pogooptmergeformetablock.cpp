@@ -1,4 +1,5 @@
 // Folds a block into the meta block: its edges move to the meta block, edges between the two go, and the block leaves the list.
+#include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -84,8 +85,6 @@ struct tagREGION {
     char pad_14[0x5c - 0x14];
     Tuple *begin;
 };
-extern __declspec(thread) tagFUNC *tls_dccc;
-extern __declspec(thread) int tls_dc50;
 struct tagGRAPHEDGE;
 void FgChangeSink(tagARC *, tagBLOCK *, tagFUNC *);
 void FgChangeSource(tagARC *, tagBLOCK *, tagFUNC *);

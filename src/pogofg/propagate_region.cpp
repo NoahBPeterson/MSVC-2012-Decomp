@@ -1,8 +1,8 @@
 // build: ltcg
 // Working out the counts that no probe gives: what comes into a block is what leaves it.
 #include "flow_counts.h"
+#include "context.h"
 
-__declspec(thread) ThreadBlock tls_0;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoIncrementalAllowed;
 int PogoFgFixInfiniteLoops(tagBLOCK *, tagBLOCK *);
 
@@ -20,9 +20,9 @@ static __forceinline void Enqueue(tagBLOCK **queue, unsigned size, unsigned &tai
 static __forceinline void CheckArc(tagARC *arc, int ignored)
 {
     if (arc->count < 0) {
-        if (!tls_0.state.probabilities && !tls_0.state.field_10770 && !tls_0.state.field_107f4 && !ignored &&
-            (!tls_0.state.flow || !(tls_0.state.flow->flags & 0x8000) || !PogoIncrementalAllowed))
-            tls_0.state.inconsistent = 1;
+        if (!tlsContext.flakyCounts && !tlsContext.dummyFlow && !tlsContext.splitCall && !ignored &&
+            (!tlsContext.func || !(tlsContext.func->flags & 0x8000) || !PogoIncrementalAllowed))
+            tlsContext.badCounts = 1;
         arc->count = 0;
     }
 }
@@ -36,7 +36,7 @@ static __forceinline void CheckArc(tagARC *arc, int ignored)
 void PogoFgPropagateCountsRegion(tagFLOWGRAPH *, tagBLOCK *first, tagBLOCK *last, int keepLoops)
 {
     unsigned size = last->number - first->number + 2;
-    int *queued = (int *)getmem(8, tls_0.state.blockCount * sizeof(int));
+    int *queued = (int *)getmem(8, tlsContext.blockCount * sizeof(int));
     tagBLOCK **queue = (tagBLOCK **)getmem(8, size * sizeof(tagBLOCK *));
     __int64 sumOut, sumIn;
     int unknownOut, unknownIn;
@@ -46,7 +46,7 @@ void PogoFgPropagateCountsRegion(tagFLOWGRAPH *, tagBLOCK *first, tagBLOCK *last
         unsigned head = 0;
         unsigned tail = 0;
         for (tagBLOCK *block = first; block != end; block = block->next) {
-            if (!block->preds && !block->counted && block != first && !tls_0.state.regionEnds[block->number]) {
+            if (!block->preds && !block->counted && block != first && !((int *&)tlsContext.tls_10870)[block->number]) {
                 block->count = 0;
                 block->counted = 1;
             }
@@ -112,8 +112,8 @@ void PogoFgPropagateCountsRegion(tagFLOWGRAPH *, tagBLOCK *first, tagBLOCK *last
                     block->counted = 1;
                     Enqueue(queue, size, tail, queued, block);
                 } else if (hasOut && !unknownOut) {
-                    if (tls_0.state.blockHasCalls[number])
-                        sumOut += tls_0.state.blockLost[number];
+                    if (tlsContext.tls_1086c[number])
+                        sumOut += tlsContext.tls_10878[number];
                     block->count = sumOut;
                     block->counted = 1;
                     Enqueue(queue, size, tail, queued, block);
@@ -129,10 +129,10 @@ void PogoFgPropagateCountsRegion(tagFLOWGRAPH *, tagBLOCK *first, tagBLOCK *last
                 }
                 if (hasOut && unknownOut == 1) {
                     __int64 count;
-                    if (tls_0.state.blockHasCalls[number])
-                        count = block->count - tls_0.state.blockLost[number];
-                    else if (tls_0.state.blockEntered[number])
-                        count = tls_0.state.blockLeft[number];
+                    if (tlsContext.tls_1086c[number])
+                        count = block->count - tlsContext.tls_10878[number];
+                    else if (tlsContext.blockEntered[number])
+                        count = tlsContext.blockLeft[number];
                     else
                         count = block->count;
                     arcOut->counted = 1;

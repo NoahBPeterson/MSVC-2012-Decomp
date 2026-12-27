@@ -1,4 +1,5 @@
 #include "tuple.h"
+#include "context.h"
 
 struct tagARC {
     tagARC *nextOut, *nextIn;
@@ -43,8 +44,6 @@ void WrnVirtualConstantFoldComparePropagateVisited(tagFUNC *func)
     } while (changed);
 }
 
-extern __declspec(thread) unsigned tls_dcbc;
-extern __declspec(thread) unsigned long tls_dcb0;
 unsigned short *und_namew(tagSYMBOL *, int);
 void __cdecl warning(unsigned, int, ...);
 
@@ -52,24 +51,21 @@ void __cdecl warning(unsigned, int, ...);
 void WrnReturnEmitWarning(tagFUNC *func, int number)
 {
     Tuple *t = Tuple::FindPrev(func->graph->last->last, 0x18);
-    tls_dcbc = t->line;
+    ((unsigned &)tlsContext.line) = t->line;
     if (t->line)
-        tls_dcb0 = func->lineBase + t->line;
+        ((unsigned long &)tlsContext.sourceLine) = func->lineBase + t->line;
     warning(1, number, und_namew(func->symbol, 0));
 }
 
-extern __declspec(thread) int tls_1073c;
 void FgChangeSink(tagARC *, tagBLOCK *, tagFUNC *);
-
-extern __declspec(thread) char tls_8[];
 
 // Reached through the address of the thread's state, which the assumption keeps in a register of its own
 // (docs/codegen.md, "Thread-local state").
-static __forceinline decltype(tls_1073c) &State_1073c()
+static __forceinline decltype(tlsContext.profileMode) &State_1073c()
 {
-    char *state = tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return *(decltype(tls_1073c) *)(state + 0x10734);
+    return ((decltype (tlsContext.profileMode)&)state->profileMode);
 }
 
 // @ 0x10108570 forced 0,6/1,2,3,4,5; frame align pad

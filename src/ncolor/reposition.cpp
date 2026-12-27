@@ -1,6 +1,7 @@
 // build: ltcg
 // Moving a load into a register whose availability changed.
 #include "tuple.h"
+#include "context.h"
 
 struct NColRange {
     NColRange *next;
@@ -18,19 +19,11 @@ struct tagNCOLLIFETIME {
     char pad_c[0x40];
     unsigned flags;
 };
-struct BlockInfo {
+struct BlockData {
     char pad_0[0x24];
     unsigned last;
     char pad_28[0xc];
 };
-struct AllocatorTls {
-    char pad_0[0xf648];
-    BlockInfo *blocks;
-    char pad_f64c[8];
-    // Preserve the second table read after testing the branch.
-    Tuple **volatile instructions;
-};
-__declspec(thread) AllocatorTls tls_0;
 
 // As in compare.cpp. The link sees that the tuple position remains in edx.
 __declspec(noinline) int NColTupInOtherRegion(tagNCOLREGION *region, unsigned pos)
@@ -63,7 +56,7 @@ static __forceinline int IsConditionalJump(unsigned opcode)
 int NColRepositionLoad(tagSYM *sym, unsigned position, unsigned a3, unsigned block,
                        tagNCOLLIFETIME *life, tagNCOLREGION *r1, tagNCOLREGION *r2)
 {
-    Tuple *t = tls_0.instructions[position];
+    Tuple *t = ((Tuple ** volatile&)tlsContext.tuples)[position];
     // As in select.cpp, keep the branch mask as a value before checking the kind.
     // The operand kinds here are in the 0..31 domain of that mask.
     unsigned mask = (1u << t->kind) & 0xa0000;
@@ -72,7 +65,7 @@ int NColRepositionLoad(tagSYM *sym, unsigned position, unsigned a3, unsigned blo
         return 0;
     if (!t->condSetterList && !IsConditionalJump(t->opcode))
         return 0;
-    if (tls_0.instructions[tls_0.blocks[block].last + 1]->kind != KIND_LABEL)
+    if (((Tuple ** volatile&)tlsContext.tuples)[tlsContext.blockData[block].last + 1]->kind != KIND_LABEL)
         return 0;
     if (!NColFindFirstOverlappingAvailRegion(sym, position, position))
         return 0;

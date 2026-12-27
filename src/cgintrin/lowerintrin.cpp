@@ -4,6 +4,7 @@
 // At the end the intrinsic's own instruction is removed, unless a helper has kept it (keepInstr).
 
 #include <string.h>
+#include "context.h"
 
 typedef unsigned short wchar16;
 #define CGINTRIN_FILE ((const wchar16 *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\cgintrin.c")
@@ -96,21 +97,6 @@ extern tagINTRINOPCODEMAP IntrinOpcodeMap[];
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern TupleType g_103fa5bc, g_103fa5c4, g_103fa5c8, g_103fa5cc;
 extern TupleType g_103fa5dc, g_103fa5e0, g_103fa5e4, g_103fa5e8, g_103fa5ec;
-
-struct ThreadState {
-    char field_0[0x850];
-    tagMOD *module;                                 // 0x850
-    char field_854[0xdcb0 - 0x854];
-    int adjustedLine;                               // 0xdcb0
-    char field_dcb4[0xdcbc - 0xdcb4];
-    int rawLine;                                    // 0xdcbc
-    char field_dcc0[0xdccc - 0xdcc0];
-    tagFUNC *function;                              // 0xdccc
-    char field_dcd0[0xdcf4 - 0xdcd0];
-    int wvm;                                        // 0xdcf4
-};
-
-extern __declspec(thread) ThreadState tls_0;
 
 void __declspec(noreturn) __fastcall assert(const wchar16 *file, int line);
 unsigned char __fastcall FPMOperationIsAllowed(FPMOperation op);
@@ -323,9 +309,9 @@ static __forceinline bool IsAddressArg(int intrin, int argCount)
 // @ 0x10151f20 forced 0,1,2,18,19,20,21,24,25,26,27,28,29,30,31,32,36,37,47,49,50,51,55,56,57,58,59,60,61^,62,63,81,82,83,84,85,86,87,88,75,441,76,444,33,34,35,38,39,40,41,42,43,44,45,46,48,101,102,103,104,276,277,160,64,65^,66,67,68,69,70,71,72,90,3,4,5,6,7,8,9,10,11,12,13,155,156,157,139,426,427,428,429,430,431,440,73,74,269,292,355,402,403,424,22,23~,105,106,107,108,109,443,121,278,190,191,228,229,230,231,232,233,234,235,236,237,161,91,92,111,112,113,159,89,100,158,273,274,14,15,16,17,130,131,132,133,134,135,136,137,138~,162,122,123,124,125,382,383,384,77,275,97,98,270,271,272,96,293,294,295,432,433,434,435,54,140,141,142,143,150,249,250,251,252,259,260,261,248,378,379,386,52,93,115,116,117,118,129,164,167,169,170,171,180,184,186,187,238,239,245,262,268,304,299,296,308,305,309,311,312,341,340,339,331,334,335,337,321,319,330,342,345,349,350/442,53,78,79,80,99,95,94,110,114,120,119,126,127,128,144,145,146,147,178,148,149,151,152,153,154,166,165,172,168,173,177,174,175,176,179,284,181,182,183,188,185,189,163,192,193,194,195,196,202,203,197,198,204,223,205,221,225,206,200,329,201,199,207,222,208,209,210,211,212,213,214,215,216,217,218,226,227,219,220,224,240,241,242,243,244,257,246,264,265,247,253,254,255,256,266,267,258,280,263,279,288,281,283,282,290,285,286,287,289,291,306,300,301,302,303,298,307,297,317,318,315,316,351,313,310,314,324,325,333,332,338,336,327,322,323,320,326,328,346,343,347,348,344,352,353,354,356,357,358,359,360,361,362,364,366,365,367,369,368,363,370,388,371,372,373,374,375,376,377,380,416,381,385,387,389,390,391,393,392,394,395,396,397,398,399,400,401,422,423,411,412,413,414,415,409,410,417,404,425,405,406,407,408,418,420,419,421,436,437,438,439; frame align pad; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?CgiStringLength@@YIPAVTuple@@PAV1@QAPAV1@PAH@Z dead=2; conv ?CgiMemset@@YIPAVTuple@@PAV1@QAPAV1@PAHH@Z dead=3; conv ?CgiSetCSR@@YIPAVTuple@@PAV1@HQAPAV1@@Z dead=1; conv ?CgiExpandMMPrefetch@@YIPAVTuple@@PAV1@HQAPAV1@@Z dead=1; conv ?CgiExpandSLWPCB@@YIPAVTuple@@PAV1@PAPAV1@@Z dead=1; conv ?CgiExpandXbegin@@YIPAVTuple@@PAV1@PAPAV1@@Z dead=1; conv ?CgiExpandXend@@YIPAVTuple@@PAV1@PAPAV1@@Z dead=1; conv ?CgiExpandXtest@@YIPAVTuple@@PAV1@PAPAV1@@Z dead=1; ftail L343 off; corder keepInstr<argCount; ftail L24 off
 Tuple *__fastcall CgiLowerIntrin(Tuple *instr)
 {
-    tls_0.rawLine = lineOf(instr);
+    tlsContext.line = lineOf(instr);
     if (unsigned short line = lineOf(instr))
-        tls_0.adjustedLine = line + tls_0.function->startLine;
+        tlsContext.sourceLine = line + tlsContext.func->startLine;
 
     int intrin = instr->intrinNum;
     Tuple *result = 0;
@@ -375,7 +361,7 @@ Tuple *__fastcall CgiLowerIntrin(Tuple *instr)
     case 0x5c:
     case 0x5d:
     case 0xe6:
-        if (!tls_0.wvm || FWvmSafe.value || !FPMOperationIsAllowed(FPM_OP_30))
+        if (!tlsContext.optimizing || FWvmSafe.value || !FPMOperationIsAllowed(FPM_OP_30))
             return CgiChangeToCall(instr);
         result = CgiSqrt(instr, args);
         break;
@@ -457,7 +443,7 @@ Tuple *__fastcall CgiLowerIntrin(Tuple *instr)
     case 0xc4:
     case 0xe7:
     case 0xe8:
-        if (!tls_0.wvm || FWvmSafe.value || !FPMOperationIsAllowed(FPM_OP_30))
+        if (!tlsContext.optimizing || FWvmSafe.value || !FPMOperationIsAllowed(FPM_OP_30))
             return CgiChangeToCall(instr);
         result = CgiMathInlineFloorCeil(instr, args);
         break;
@@ -528,13 +514,13 @@ Tuple *__fastcall CgiLowerIntrin(Tuple *instr)
     case 0x8a9:
     case 0x8aa:
         if (instr->dst) {
-            if (tls_0.module->flags_398 & 0x20)
+            if (tlsContext.module->flags_398 & 0x20)
                 opcode = 0x2b2;
             else
                 opcode = 0x126;
             result = CgiLockXchg(opcode, instr, args);
         } else {
-            if (tls_0.module->flags_398 & 0x20)
+            if (tlsContext.module->flags_398 & 0x20)
                 opcode = 0x3;
             else
                 opcode = 0x11f;
@@ -546,7 +532,7 @@ Tuple *__fastcall CgiLowerIntrin(Tuple *instr)
     case 0x15b:
     case 0x5fc:
     case 0x8a8:
-        if (tls_0.module->flags_398 & 0x20)
+        if (tlsContext.module->flags_398 & 0x20)
             opcode = 0x54;
         else
             opcode = 0x121;
@@ -753,14 +739,14 @@ Tuple *__fastcall CgiLowerIntrin(Tuple *instr)
         result = CgiBitTest(instr, 0x14, args, g_103fa5c4);
         break;
     case 0x5e6:
-        if (tls_0.module->flags_398 & 0x20)
+        if (tlsContext.module->flags_398 & 0x20)
             opcode = 0x15;
         else
             opcode = 0x17;
         result = CgiBitTest(instr, opcode, args, g_103fa5c4);
         break;
     case 0x5e7:
-        if (tls_0.module->flags_398 & 0x20)
+        if (tlsContext.module->flags_398 & 0x20)
             opcode = 0x14;
         else
             opcode = 0x16;
@@ -779,14 +765,14 @@ Tuple *__fastcall CgiLowerIntrin(Tuple *instr)
         result = CgiBitTest(instr, 0x14, args, g_103fa5bc);
         break;
     case 0x5ec:
-        if (tls_0.module->flags_398 & 0x20)
+        if (tlsContext.module->flags_398 & 0x20)
             opcode = 0x15;
         else
             opcode = 0x17;
         result = CgiBitTest(instr, opcode, args, g_103fa5bc);
         break;
     case 0x5ed:
-        if (tls_0.module->flags_398 & 0x20)
+        if (tlsContext.module->flags_398 & 0x20)
             opcode = 0x14;
         else
             opcode = 0x16;
@@ -832,7 +818,7 @@ Tuple *__fastcall CgiLowerIntrin(Tuple *instr)
     case 0x65e:
     case 0x65f:
     case 0x660:
-        if (tls_0.module->flags_398 & 0x20)
+        if (tlsContext.module->flags_398 & 0x20)
             opcode = 0x54;
         else
             opcode = 0x121;
@@ -1117,7 +1103,7 @@ Tuple *__fastcall CgiLowerIntrin(Tuple *instr)
     case 0xb6a:
     case 0xb6c:
     case 0xb6e:
-        if (tls_0.module->flags_398 & 0x20)
+        if (tlsContext.module->flags_398 & 0x20)
             opcode = 0x54;
         else
             opcode = 0x4ea;
@@ -1126,7 +1112,7 @@ Tuple *__fastcall CgiLowerIntrin(Tuple *instr)
     case 0xb6b:
     case 0xb6d:
     case 0xb6f:
-        if (tls_0.module->flags_398 & 0x20)
+        if (tlsContext.module->flags_398 & 0x20)
             opcode = 0x54;
         else
             opcode = 0x4ed;
@@ -1135,13 +1121,13 @@ Tuple *__fastcall CgiLowerIntrin(Tuple *instr)
     case 0xb70:
     case 0xb72:
         if (instr->dst) {
-            if (tls_0.module->flags_398 & 0x20)
+            if (tlsContext.module->flags_398 & 0x20)
                 opcode = 0x2b2;
             else
                 opcode = 0x4eb;
             result = CgiLockXchg(opcode, instr, args);
         } else {
-            if (tls_0.module->flags_398 & 0x20)
+            if (tlsContext.module->flags_398 & 0x20)
                 opcode = 0x3;
             else
                 opcode = 0x4e9;
@@ -1151,13 +1137,13 @@ Tuple *__fastcall CgiLowerIntrin(Tuple *instr)
     case 0xb71:
     case 0xb73:
         if (instr->dst) {
-            if (tls_0.module->flags_398 & 0x20)
+            if (tlsContext.module->flags_398 & 0x20)
                 opcode = 0x2b2;
             else
                 opcode = 0x4ee;
             result = CgiLockXchg(opcode, instr, args);
         } else {
-            if (tls_0.module->flags_398 & 0x20)
+            if (tlsContext.module->flags_398 & 0x20)
                 opcode = 0x3;
             else
                 opcode = 0x4ec;

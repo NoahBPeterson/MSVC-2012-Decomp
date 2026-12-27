@@ -1,4 +1,5 @@
 // Line-number mapping and the source-file list (vlines.obj).
+#include "context.h"
 #pragma once
 
 struct tagFILELIST {
@@ -20,13 +21,6 @@ struct tagLINERANGE {
     struct InlinedFrame *frame;
     struct tagCANDIDATES *candidate;
 };
-
-extern __declspec(thread) tagLINERANGE *tls_11538;  // head of the line map
-extern __declspec(thread) tagLINERANGE *tls_1153c;  // tail of the line map
-extern __declspec(thread) tagLINERANGE *tls_11540;  // last range looked up
-extern __declspec(thread) unsigned tls_11548;       // highest virtual line
-extern __declspec(thread) const unsigned short *volatile tls_1154c; // current source file
-extern __declspec(thread) volatile int tls_11550;            // FILELIST field at +0xc
 
 tagLINERANGE *__fastcall LinVirtualToLineRange(unsigned long);
 char *__fastcall getmem(unsigned int, unsigned int);

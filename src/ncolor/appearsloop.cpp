@@ -1,4 +1,5 @@
 // Does any tup of a block fall inside a loop?
+#include "context.h"
 struct LoopBv {
     char field_0[0xb8];
     unsigned first;                                 // 0xb8
@@ -15,8 +16,6 @@ struct tagBLOCK {
     LoopInfo *loops;                                // 0xac
 };
 
-extern __declspec(thread) unsigned *tls_f684;       // tup -> is in a loop
-
 // @ 0x1018a140 exact
 int NColAppearsInLoop(tagBLOCK *block)
 {
@@ -24,7 +23,7 @@ int NColAppearsInLoop(tagBLOCK *block)
     unsigned i = info->start->first;
     unsigned last = info->end->first;
     do {
-        if (tls_f684[i])
+        if (((unsigned *&)tlsContext.appearances)[i])
             return 1;
         i++;
     } while (i <= last);

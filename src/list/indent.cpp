@@ -1,15 +1,15 @@
 // Advances the listing output by `count` columns using tabs and spaces.
+#include "context.h"
 int LiPrint(const char *fmt, ...);
-extern __declspec(thread) int tls_98a0;
 
 // @ 0x101cea50 forced 0,1,2,4,3,5,6,7,8,9,10,11,12; copyprop L10#3 off; shrinkwrap off
 void __fastcall LiIndent(int count)
 {
     if (count <= 0) {
-        tls_98a0 += LiPrint(" ");
+        tlsContext.column += LiPrint(" ");
         return;
     }
-    int cur = tls_98a0;
+    int cur = tlsContext.column;
     int tab = 8;
     int toTab = tab;
     if (cur > tab)
@@ -19,10 +19,10 @@ void __fastcall LiIndent(int count)
     if (toTab <= count) {
         count -= toTab;
         LiPrint("\t");
-        tls_98a0 += toTab;
+        tlsContext.column += toTab;
         while (count >= 8) {
             LiPrint("\t");
-            tls_98a0 += 8;
+            tlsContext.column += 8;
             count -= 8;
         }
     }

@@ -2,6 +2,7 @@
 // the last word can also contain bits beyond the vector's logical end.
 #include "storage.h"
 #include <intrin.h>
+#include "context.h"
 #pragma intrinsic(_ReadWriteBarrier)
 
 extern const BitWord BIT_clear_masks[];
@@ -20,43 +21,38 @@ struct FlatScan {
         remaining = *word;
     }
 };
-struct FlatState {
-    char pad_0[0xb998];
-    FlatScan scan;
-};
-extern __declspec(thread) FlatState tls_0;
 
 // @ 0x10053d40 forced 0,2,5,8,9,10,11,3,4,6,1,7; copyprop L17#5 off; reg t359 ecx; reg t360 ecx; reg _i$1 edx
 unsigned long FbvNext(tagBV *bv)
 {
     if (bv) {
-        tls_0.scan.vector = bv;
-        tls_0.scan.word = bv->words;
-        tls_0.scan.index = 0;
-        tls_0.scan.remaining = *bv->words;
+        (*(FlatScan *)tlsContext.flatScan).vector = bv;
+        (*(FlatScan *)tlsContext.flatScan).word = bv->words;
+        (*(FlatScan *)tlsContext.flatScan).index = 0;
+        (*(FlatScan *)tlsContext.flatScan).remaining = *bv->words;
     }
-    while (!tls_0.scan.remaining) {
-        ++tls_0.scan.index;
-        if (tls_0.scan.index * 64 >= tls_0.scan.vector->bitCount)
+    while (!(*(FlatScan *)tlsContext.flatScan).remaining) {
+        ++(*(FlatScan *)tlsContext.flatScan).index;
+        if ((*(FlatScan *)tlsContext.flatScan).index * 64 >= (*(FlatScan *)tlsContext.flatScan).vector->bitCount)
             return ~0UL;
-        ++tls_0.scan.word;
+        ++(*(FlatScan *)tlsContext.flatScan).word;
         _ReadWriteBarrier();
-        BitWord *w = tls_0.scan.word;
+        BitWord *w = (*(FlatScan *)tlsContext.flatScan).word;
         _ReadWriteBarrier();
-        tls_0.scan.word = w;
-        tls_0.scan.remaining = *tls_0.scan.word;
+        (*(FlatScan *)tlsContext.flatScan).word = w;
+        (*(FlatScan *)tlsContext.flatScan).remaining = *(*(FlatScan *)tlsContext.flatScan).word;
     }
-    tls_0.scan.bit = BvGetNextSetPos(tls_0.scan.remaining);
-    if (tls_0.scan.bit == ~0UL)
+    (*(FlatScan *)tlsContext.flatScan).bit = BvGetNextSetPos((*(FlatScan *)tlsContext.flatScan).remaining);
+    if ((*(FlatScan *)tlsContext.flatScan).bit == ~0UL)
         return ~0UL;
     _ReadWriteBarrier();
-    tls_0.scan.bit += tls_0.scan.index * 64;
+    (*(FlatScan *)tlsContext.flatScan).bit += (*(FlatScan *)tlsContext.flatScan).index * 64;
     _ReadWriteBarrier();
-    if (tls_0.scan.bit >= tls_0.scan.vector->bitCount)
+    if ((*(FlatScan *)tlsContext.flatScan).bit >= (*(FlatScan *)tlsContext.flatScan).vector->bitCount)
         return ~0UL;
     _ReadWriteBarrier();
-    unsigned long i = tls_0.scan.bit & 63;
+    unsigned long i = (*(FlatScan *)tlsContext.flatScan).bit & 63;
     _ReadWriteBarrier();
-    tls_0.scan.remaining &= BIT_clear_masks[i];
-    return tls_0.scan.bit;
+    (*(FlatScan *)tlsContext.flatScan).remaining &= BIT_clear_masks[i];
+    return (*(FlatScan *)tlsContext.flatScan).bit;
 }

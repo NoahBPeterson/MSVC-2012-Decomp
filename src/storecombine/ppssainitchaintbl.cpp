@@ -1,5 +1,6 @@
 // Clears a chain table and picks the combined type and size from the first store.
 #include <string.h>
+#include "context.h"
 enum TyBaseType { TyInt = 2 };
 enum TyFEAlign { TyAlignDefault = 0 };
 struct tagSYM {
@@ -74,7 +75,6 @@ struct SsaDefUses {
     unsigned capacity;
     SsaUse *list;
 };
-extern __declspec(thread) SsaDefUses *tls_114cc;
 extern const unsigned long RegAttrib[];
 static __forceinline int In(unsigned kind, int kinds)
 {
@@ -98,8 +98,6 @@ struct tagMOD {
     unsigned char field_363;
     unsigned char field_364;
 };
-struct TLSSTATE { char field_0[0x848]; tagMOD *module; };
-extern __declspec(thread) TLSSTATE tls_8;
 int PpSsaIsIntConst(Tuple *, __int64 *);
 extern TupleType g_103fa2f4;
 extern TupleType g_103fa2f8;
@@ -130,7 +128,7 @@ int PpSsaInitChaintbl(Chaintbl &table, Tuple *t)
     else {
         if (table.elemSize != 16)
             return 0;
-        TLSSTATE *state = &tls_8;
+        CContext *state = &tlsContext;
         __assume(state != 0);
         if (!state->module->field_364)
             return 0;

@@ -3,6 +3,7 @@
 // build: ltcg /Zc:wchar_t-
 #include "accessors.h"
 #include <intrin.h>
+#include "context.h"
 
 CHECKED_READ(line)
 
@@ -148,32 +149,11 @@ struct tagFUNC {
     char field_4c[0xe4 - 0x4c];
     unsigned flags;             // e4
 };
-struct CompilandInfo {
+struct tagMOD {
     char field_0[0x388];
     unsigned char flags;        // 388
 };
 
-// The thread's state starts at offset 8 of its block. The link of this file alone shows offsets in the block, so the
-// block is laid out here.
-struct ThreadState {
-    char field_8[0x850 - 8];
-    CompilandInfo *compiland;   // 850
-    char field_854[0xdb24 - 0x854];
-    _eh_try_info *currentTry;   // db24
-    char field_db28[0xdb40 - 0xdb28];
-    _eh_info *current;          // db40
-    char field_db44[0xdcb0 - 0xdb44];
-    int sourceLine;             // dcb0
-    char field_dcb4[0xdcbc - 0xdcb4];
-    int line;                   // dcbc
-    char field_dcc0[0xdccc - 0xdcc0];
-    tagFUNC *func;              // dccc
-};
-struct ThreadBlock {
-    int field_0[2];
-    ThreadState state;
-};
-__declspec(thread) ThreadBlock tls_0;
 extern TupleType g_103fa54c;    // the type of an int
 
 char *getmem(unsigned, unsigned);
@@ -210,9 +190,9 @@ static __forceinline bool InfoIsNoThrow(tagSYMBOL *function)
 }
 
 // Hands out the address, so that c2 knows the state may change with every store through a pointer.
-__declspec(noinline) ThreadState *StateOfThread()
+__declspec(noinline) CContext *StateOfThread()
 {
-    return &tls_0.state;
+    return &tlsContext;
 }
 
 static __forceinline unsigned HasInfo(const tagSYMBOL *symbol)
@@ -231,7 +211,7 @@ static __forceinline bool IsNoThrow(tagSYMBOL *function)
 // The original loads these again for every use; reading them through volatile gives that.
 static __forceinline tagFUNC *CurrentFunc()
 {
-    return *(tagFUNC *volatile *)&tls_0.state.func;
+    return *(tagFUNC *volatile *)&tlsContext.func;
 }
 
 static __forceinline tagSYMBOL *CurrentSymbol()
@@ -241,7 +221,7 @@ static __forceinline tagSYMBOL *CurrentSymbol()
 
 static __forceinline _eh_try_info *CurrentTry()
 {
-    return *(_eh_try_info *volatile *)&tls_0.state.currentTry;
+    return *(_eh_try_info *volatile *)&tlsContext.openTries;
 }
 
 static __forceinline tagSYMBOL *TargetOf(const Tuple *t)
@@ -263,10 +243,10 @@ static __forceinline bool CurrentIsNoThrow()
 static __forceinline void CloseTry(_eh_try_info *&current)
 {
     ehtry_pop();
-    current = tls_0.state.currentTry;
+    current = tlsContext.openTries;
 }
 
-// @ 0x1007c7d0 forced 0,1,2,3,4,19,23,29,30,31,32,33,75,76,77,79,81,51,52,53,54,55,56,58,60,67,68,69,70,71,72,73,74,35,36,37,38,39,40,42,50,57,78,61,62,63,64,65~,59,66,43,44,45,46,47~,20,21,24,22,34,41,48,49,25,26,27,28/5,6,7,8,9,10,11,12,13,14,15,16,17,18,80; frame align pad; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; spill k0x57e; spill k0x57f; reg __tls_index#2 ecx; reg __tls_index#1 eax; reg __tls_array#2 edx; reg __tls_array#1 ecx; reg t1119 eax
+// @ 0x1007c7d0 forced 0,1,2,3,4,19,23,29,30,31,32,33,75,76,77,79,81,51,52,53,54,55,56,58,60,67,68,69,70,71,72,73,74,35,36,37,38,39,40,42,50,57,78,61,62,63,64,65~,59,66,43,44,45,46,47~,20,21,24,22,34,41,48,49,25,26,27,28/5,6,7,8,9,10,11,12,13,14,15,16,17,18,80; frame align pad; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; spill k0x57e; spill k0x57f; reg __tls_index#2 ecx; reg __tls_index#1 eax; reg __tls_array#2 edx; reg __tls_array#1 ecx; reg t1087 eax
 void __fastcall CxxEH_canons(tagFUNC *func, int unshared)
 {
     _eh_try_info *current = 0;
@@ -276,11 +256,11 @@ void __fastcall CxxEH_canons(tagFUNC *func, int unshared)
         next = t->next;
         if (!(t->flags & 1))
             continue;
-        tls_0.state.line = t->line;
+        tlsContext.line = t->line;
         if (Read_line(t))
-            tls_0.state.sourceLine = Read_line(t) + func->firstLine;
+            tlsContext.sourceLine = Read_line(t) + func->firstLine;
 
-        if ((tls_0.state.compiland->flags & 4) && t->kind == 0x11 && !(t->flags & 8)) {
+        if ((tlsContext.module->flags & 4) && t->kind == 0x11 && !(t->flags & 8)) {
             // A jump out of a try to a label of an outer one gets a label of its own there.
             int number = CurrentTry() ? CurrentTry()->number : -1;
             int state = TargetOf(t)->state;
@@ -323,7 +303,7 @@ void __fastcall CxxEH_canons(tagFUNC *func, int unshared)
         } else {
             switch (opcode) {
             case 0x547: {
-                _eh_try_info *open = tls_0.state.currentTry;
+                _eh_try_info *open = tlsContext.openTries;
                 current = open;
                 if (!open)
                     break;
@@ -338,7 +318,7 @@ void __fastcall CxxEH_canons(tagFUNC *func, int unshared)
                 leave->src = Tuple::Copy(t->src, POOL_FUNCTION);
                 leave->src->operandFlags |= 0x40;
                 leave->except = (ExceptData *)getmem(0, sizeof(ExceptData));
-                leave->except->info = tls_0.state.current;
+                leave->except->info = tlsContext.ehState;
                 Tuple::InsertBefore(t, leave);
                 break;
             }
@@ -349,7 +329,7 @@ void __fastcall CxxEH_canons(tagFUNC *func, int unshared)
                     if ((((function->flags & SYMBOL_NOTHROW) ||
                           (function->storage == 4 && HasInfo(function) && function->info->bottomUp.IsNoThrow())) &&
                          !(func->flags & FUNC_CXX_EH)) ||
-                        (tls_0.state.func != func && CurrentIsNoThrow() && !(CurrentFunc()->flags & FUNC_CXX_EH)))
+                        (tlsContext.func != func && CurrentIsNoThrow() && !(CurrentFunc()->flags & FUNC_CXX_EH)))
                         t->except->flags |= EXCEPT_DISCARD;
                 }
                 states |= canon_OPPUSHSTATE(func, t, unshared);
@@ -358,7 +338,7 @@ void __fastcall CxxEH_canons(tagFUNC *func, int unshared)
             case 0x57a:
                 if ((func->flags & FUNC_NOTHROW_CALLS) &&
                     ((IsNoThrow(func->symbol) && !(func->flags & FUNC_CXX_EH)) ||
-                     (tls_0.state.func != func && CurrentIsNoThrow() && !(CurrentFunc()->flags & FUNC_CXX_EH))) &&
+                     (tlsContext.func != func && CurrentIsNoThrow() && !(CurrentFunc()->flags & FUNC_CXX_EH))) &&
                     (t->except->flags & EXCEPT_KIND) == 2) {
                     Tuple::Remove(t, 0);
                     break;
@@ -372,9 +352,9 @@ void __fastcall CxxEH_canons(tagFUNC *func, int unshared)
 
             case 0x57d: {
                 _eh_try_info *region = t->except->tryInfo;
-                region->outer = tls_0.state.currentTry;
+                region->outer = tlsContext.openTries;
                 current = region;
-                tls_0.state.currentTry = region;
+                tlsContext.openTries = region;
                 canon_OPEHTRYCATCH(t);
                 break;
             }
@@ -385,8 +365,8 @@ void __fastcall CxxEH_canons(tagFUNC *func, int unshared)
     _ReadWriteBarrier();        // the original tests states again when the function is empty
     if (!states)
         func->flags &= ~FUNC_CXX_STATES;
-    ThreadState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    if (state->current)
+    if (state->ehState)
         assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\ehexcept.c", 0x3c5);
 }

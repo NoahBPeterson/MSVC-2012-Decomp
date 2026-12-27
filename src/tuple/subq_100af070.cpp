@@ -1,5 +1,6 @@
 // build: ltcg
 // Tuple::CmpInstrs: an order over instructions and their operand trees (tuple.obj).
+#include "context.h"
 class TupleType {
 public:
     unsigned bits;                                  // bits 0..11: the size, bits 12..16: the base type
@@ -16,12 +17,6 @@ struct tagSYM {
     char field_0[0x18];
     Tuple *definition;              // +0x18
 };
-// The thread's compiler state. Defined here so that this file's own link puts it at 0 of the thread's block, as in the original.
-struct ThreadState {
-    char field_0[0xdd38];
-    int field_dd38;                                 // +0xdd38
-};
-__declspec(thread) ThreadState tls_0;
 
 class Tuple {
 public:
@@ -208,7 +203,7 @@ int Tuple::CmpInstrs(Tuple *a, Tuple *b)
         }
         if (IsLeaf<1>(b->kind))
             return 1;
-        if (!tls_0.field_dd38 && IsUnique(a))
+        if (!tlsContext.tls_dd38 && IsUnique(a))
             return 1;
         if (a->type.bits != b->type.bits &&
             (IsOpcodeSignSensitive(a->opcode) || !a->type.IsCompatibleWith(b->type)))
@@ -220,7 +215,7 @@ int Tuple::CmpInstrs(Tuple *a, Tuple *b)
         Tuple *x = a->dst;
         Tuple *y = b->dst;
         while (x && y) {
-            if (!tls_0.field_dd38 && (SkipPas(&y) | SkipPas(&x)))
+            if (!tlsContext.tls_dd38 && (SkipPas(&y) | SkipPas(&x)))
                 continue;
             if (IsDefinedSymbol<0>(x) && IsDefinedSymbol<1>(y)) {
                 if (x->kind != y->kind)
@@ -243,7 +238,7 @@ int Tuple::CmpInstrs(Tuple *a, Tuple *b)
         x = a->src;
         y = b->src;
         while (x && y) {
-            if (!tls_0.field_dd38 && (SkipPas(&y) | SkipPas(&x)))
+            if (!tlsContext.tls_dd38 && (SkipPas(&y) | SkipPas(&x)))
                 continue;
             int order = CmpInstrs(x, y);
             if (order)

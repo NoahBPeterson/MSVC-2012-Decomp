@@ -1,4 +1,5 @@
 // Weight appearances in sorted ranges, keeping the list cursor between ranges.
+#include "context.h"
 struct tagNCOLRANGE {
     unsigned begin, end;
     unsigned firstAppear, lastAppear;
@@ -10,13 +11,10 @@ struct tagNCOLTUPNUMLIST {
     unsigned position;
 };
 
-extern __declspec(thread) int tls_dd08;
-extern __declspec(thread) unsigned *tls_f674;
-
 // @ 0x100c8980 forced 0,1,2,3,4,12,13,14,5,6,7,8,10,11,9
 unsigned __fastcall NColFillInRangesAppears(tagNCOLTUPNUMLIST *list, tagNCOLRANGE *ranges, int n)
 {
-    int weighted = tls_dd08;
+    int weighted = tlsContext.favorSpeed;
     unsigned total = 0, weight = 0;
     if (n > 0) {
         do {
@@ -34,7 +32,7 @@ unsigned __fastcall NColFillInRangesAppears(tagNCOLTUPNUMLIST *list, tagNCOLRANG
                     ranges->firstAppear = pos;
                 }
                 if (weighted) {
-                    unsigned add = 1u << tls_f674[pos];
+                    unsigned add = 1u << tlsContext.zoneDepth[pos];
                     total += add;
                     weight += add;
                 } else {

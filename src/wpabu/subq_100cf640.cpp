@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // Whether the operand argument of a call is restrict, during bottom-up WPA (wpabu.obj).
 #include "tuple.h"
+#include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -11,11 +12,6 @@ struct tagCALLGRAPHNODE {
     tagBV *almostRestrictParams;    // 0x3c
 };
 struct tagFUNC { tagSYMBOL *symbol; };
-struct ThreadState {
-    char field_0[0xdccc];
-    tagFUNC *func;                  // 0xdccc
-};
-__declspec(thread) ThreadState tls_0;
 
 #pragma pack(push, 1)
 struct tagSYMBOL {
@@ -120,7 +116,7 @@ static __forceinline int GlobalIsUnaffected(Tuple *call, tagSYM *sym)
     if (!WpaGlobalPassedAsParameterIsUnaffectedInCallee(call, sym))
         return 0;
     if (!WpaSideEffectOfCalleeKnown(call) && WpaSymIsRestrict(sym, 1)) {
-        tagCALLGRAPHNODE *node = tls_0.func->symbol->entry;
+        tagCALLGRAPHNODE *node = tlsContext.func->symbol->entry;
         tagSYMBOL *global = sym->symbol;
         tagSYMBOL *function = Tuple::GetCallFeSym(call);
         AddPendingGlobalSideEffect(node, Allocate<45, GlobalSideEffectNode>(function, global));
@@ -159,7 +155,7 @@ int WpaBUOpargIsRestrict(Tuple *t, int, WPA_PHASE phase)
         if (!WpaSymIsRestrict(sym, 0))
             return 0;
         if (!WpaSymIsUserRestrict(sym)) {
-            tagCALLGRAPHNODE *node = tls_0.func->symbol->entry;
+            tagCALLGRAPHNODE *node = tlsContext.func->symbol->entry;
             AddRestrictToRestrictDependencyEdge(node, GetSymbolRestrictnessNode(symbol),
                                                 NewParameterNode(Tuple::GetCallFeSym(call), at));
         }

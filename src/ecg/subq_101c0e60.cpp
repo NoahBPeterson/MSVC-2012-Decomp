@@ -5,6 +5,7 @@
 #include "pool.h"
 #include <list>
 #include <vector>
+#include "context.h"
 
 struct tagBV;
 struct tagCALLGRAPHNODE;
@@ -113,20 +114,19 @@ struct VectorPools {
     tagSBV *first[47];                  // 0x450
     tagSBV *last[47];                   // 0x50c
 };
-extern __declspec(thread) VectorPools tls_450;
 
 // As in bitvect/storage.cpp: the caller relies on ecx over the call.
 __declspec(noinline) void SbvFreeList(tagBV *bv)
 {
     if (bv->head) {
         int pool = bv->pool;
-        if (tls_450.first[pool])
-            tls_450.last[pool]->next = bv->head;
+        if ((*(VectorPools *)tlsContext.firstFreeNode).first[pool])
+            (*(VectorPools *)tlsContext.firstFreeNode).last[pool]->next = bv->head;
         else
-            tls_450.first[pool] = bv->head;
+            (*(VectorPools *)tlsContext.firstFreeNode).first[pool] = bv->head;
         for (tagSBV *node = bv->head; node; node = node->next) {
             if (!node->next) {
-                tls_450.last[pool] = node;
+                (*(VectorPools *)tlsContext.firstFreeNode).last[pool] = node;
                 break;
             }
         }

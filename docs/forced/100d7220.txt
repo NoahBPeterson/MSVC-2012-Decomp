@@ -38,11 +38,11 @@ frame ?NColBuildInfo@@YIXPAUtagFUNC@@II@Z align on
 prio ?NColBuildInfo@@YIXPAUtagFUNC@@II@Z _index$1 202
 prio ?NColBuildInfo@@YIXPAUtagFUNC@@II@Z _overlaps$1 118
 prio ?NColBuildInfo@@YIXPAUtagFUNC@@II@Z _position$1 303
-prio ?NColBuildInfo@@YIXPAUtagFUNC@@II@Z t4457 318
+prio ?NColBuildInfo@@YIXPAUtagFUNC@@II@Z t4425 318
 prio ?NColBuildInfo@@YIXPAUtagFUNC@@II@Z _reg$1#5 212
 prio ?NColBuildInfo@@YIXPAUtagFUNC@@II@Z _pos$1#3 211
-prio ?NColBuildInfo@@YIXPAUtagFUNC@@II@Z t4202 202
-prio ?NColBuildInfo@@YIXPAUtagFUNC@@II@Z t4426 290
+prio ?NColBuildInfo@@YIXPAUtagFUNC@@II@Z t4170 202
+prio ?NColBuildInfo@@YIXPAUtagFUNC@@II@Z t4394 290
 prio ?NColBuildInfo@@YIXPAUtagFUNC@@II@Z _pos$3#2 269
 prio ?NColBuildInfo@@YIXPAUtagFUNC@@II@Z _bit$1#4 268
 prio ?NColBuildInfo@@YIXPAUtagFUNC@@II@Z _pool$1#5 263
@@ -51,7 +51,7 @@ prio ?NColBuildInfo@@YIXPAUtagFUNC@@II@Z _kind$1#4 270
 prio ?NColBuildInfo@@YIXPAUtagFUNC@@II@Z _node$1#13 224
 reg ?NColBuildInfo@@YIXPAUtagFUNC@@II@Z _pos$2#3 edx
 csplit ?NColBuildInfo@@YIXPAUtagFUNC@@II@Z _pressure$1
-reg ?NColBuildInfo@@YIXPAUtagFUNC@@II@Z t4251 edx
+reg ?NColBuildInfo@@YIXPAUtagFUNC@@II@Z t4219 edx
 prio ?NColBuildInfo@@YIXPAUtagFUNC@@II@Z _dst$1 307
 corder ?NColBuildInfo@@YIXPAUtagFUNC@@II@Z @5 < @4
 swap ?NColBuildInfo@@YIXPAUtagFUNC@@II@Z 853

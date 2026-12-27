@@ -3,6 +3,7 @@
 // Closes a funclet region: builds the funclet's symbol/entry and hooks it into
 // the tuple stream before the region's start tuple.
 #include "regions.h"
+#include "context.h"
 
 struct tagSYMTAB;
 // The fields of tagFUNC this function touches (regions.h keeps the rest opaque).
@@ -28,9 +29,6 @@ struct CurrentFunc {
     tagSYMTAB *symbols;                            // 0x18
 };
 
-extern __declspec(thread) int tls_119e8;           // the number of the next funclet
-extern __declspec(thread) CurrentFunc *tls_dccc;
-
 char *RgnMakeScopedName(const char *name, const char *scope, int index);
 tagSYMBOL *RgnMakeFuncletEntry(char *name, tagSYMBOL *base, int);      // does not read the last argument
 tagFUNC *EhMakeFunclet(tagSYMBOL *symbol, tagSYMTAB *symbols);
@@ -52,9 +50,9 @@ void __fastcall RgnMdCloseFunclet(Tuple *t, tagREGION *r)
             scope = "catch";
             break;
         }
-        char *name = RgnMakeScopedName(tls_dccc->symbol->name, scope, tls_119e8++);
-        tagSYMBOL *entry = RgnMakeFuncletEntry(name, tls_dccc->symbol->base, (int)tls_dccc->symbol);
-        FuncletView *funclet = (FuncletView *)EhMakeFunclet(entry, tls_dccc->symbols);
+        char *name = RgnMakeScopedName(((CurrentFunc *)tlsContext.func)->symbol->name, scope, tlsContext.tls_119e8++);
+        tagSYMBOL *entry = RgnMakeFuncletEntry(name, ((CurrentFunc *)tlsContext.func)->symbol->base, (int)((CurrentFunc *)tlsContext.func)->symbol);
+        FuncletView *funclet = (FuncletView *)EhMakeFunclet(entry, ((CurrentFunc *)tlsContext.func)->symbols);
         funclet->flags &= ~0x20000;
         Tuple *before = t->prev;
         if (before->kind == 0x16 && before->opcode == 0x59f)

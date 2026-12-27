@@ -9,7 +9,7 @@ reg ?LsraInitialize@@YIXPAUtagFUNC@@@Z _mask$1 edi
 reg ?LsraInitialize@@YIXPAUtagFUNC@@@Z _mask$2 esi
 reg ?LsraInitialize@@YIXPAUtagFUNC@@@Z _dst$1#1 ebx
 reg ?LsraInitialize@@YIXPAUtagFUNC@@@Z _t$1#1 eax
-reg ?LsraInitialize@@YIXPAUtagFUNC@@@Z s446 edx
+reg ?LsraInitialize@@YIXPAUtagFUNC@@@Z s414 edx
 prio ?LsraInitialize@@YIXPAUtagFUNC@@@Z _node$1#1 19
 prio ?LsraInitialize@@YIXPAUtagFUNC@@@Z _old$1#1 20
 prio ?LsraInitialize@@YIXPAUtagFUNC@@@Z _mask$1#1 21
@@ -20,12 +20,12 @@ prio ?LsraInitialize@@YIXPAUtagFUNC@@@Z _bit$2#1 29
 prio ?LsraInitialize@@YIXPAUtagFUNC@@@Z _pos$2#1 30
 prio ?LsraInitialize@@YIXPAUtagFUNC@@@Z _high$1#1 31
 prio ?LsraInitialize@@YIXPAUtagFUNC@@@Z _pos$1#1 32
-prio ?LsraInitialize@@YIXPAUtagFUNC@@@Z s447#1 33
-prio ?LsraInitialize@@YIXPAUtagFUNC@@@Z s929#1 34
+prio ?LsraInitialize@@YIXPAUtagFUNC@@@Z s415#1 33
+prio ?LsraInitialize@@YIXPAUtagFUNC@@@Z s897#1 34
 prio ?LsraInitialize@@YIXPAUtagFUNC@@@Z _sym$1#2 35
 prio ?LsraInitialize@@YIXPAUtagFUNC@@@Z _link$1#1 36
 prio ?LsraInitialize@@YIXPAUtagFUNC@@@Z _first$1#1 37
 prio ?LsraInitialize@@YIXPAUtagFUNC@@@Z _dst$1#1 38
 prio ?LsraInitialize@@YIXPAUtagFUNC@@@Z _seen$1#1 43
-prio ?LsraInitialize@@YIXPAUtagFUNC@@@Z t815#1 44
-reg ?LsraInitialize@@YIXPAUtagFUNC@@@Z t815#2 edx
+prio ?LsraInitialize@@YIXPAUtagFUNC@@@Z t783#1 44
+reg ?LsraInitialize@@YIXPAUtagFUNC@@@Z t783#2 edx

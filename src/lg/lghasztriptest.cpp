@@ -1,6 +1,7 @@
 // build: ltcg
 // Whether the branch that ends a block tests a loop's trip count and leaves to the loop's parent.
 #include "tuple.h"
+#include "context.h"
 struct tagLOOP;
 struct tagARC;
 struct BlockList {
@@ -71,11 +72,6 @@ enum POGOBRANCHSTATUS { POGO_NONE };
 POGOBRANCHSTATUS PogoGetBranchStatus(tagPROBEINFO *);
 int PogoBranchStatusIsUncond(POGOBRANCHSTATUS);
 int PogoZTripBranchIsDead(Tuple *);
-struct TlsState {
-    char field_0[0x1073c];
-    int pogoMode;
-};
-__declspec(thread) TlsState tls_0;
 static __forceinline int IsCondJump(unsigned op)
 {
     if (op == 0x54d)
@@ -101,14 +97,14 @@ int LgHasZtripTest(tagLOOP *loop, tagBLOCK *block)
         return 0;
     if (t->flags & 8)
         return 0;
-    if (tls_0.pogoMode == 2 && t->opcode != 0x54d && PogoBranchStatusIsUncond(PogoGetBranchStatus((tagPROBEINFO *)t->field_28)))
+    if (tlsContext.profileMode == 2 && t->opcode != 0x54d && PogoBranchStatusIsUncond(PogoGetBranchStatus((tagPROBEINFO *)t->field_28)))
         return 0;
     tagLOOP *target = t->src->sym->label->block->loop;
     if (LgIsParentLoop(target, loop))
         return 0;
     if (!loop->parent || target == loop->parent)
         return 1;
-    if (tls_0.pogoMode == 2 && PogoZTripBranchIsDead(t))
+    if (tlsContext.profileMode == 2 && PogoZTripBranchIsDead(t))
         return 1;
     return 0;
 }

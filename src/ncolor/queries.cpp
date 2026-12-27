@@ -1,4 +1,5 @@
 #include "fleet/ncolor_s003.h"
+#include "context.h"
 
 struct tagBV;
 struct tagBLOCK {
@@ -11,28 +12,27 @@ struct tagBLOCK {
     tagBV *reaching;
 };
 
-extern __declspec(thread) tagBLOCK **tls_f64c;
 unsigned char FbvTestBit(tagBV *bits, unsigned long bit);
 
 // @ 0x100c6ce0 exact
 int NColBlDominatesBl(unsigned a, unsigned b)
 {
-    return FbvTestBit(tls_f64c[b]->dominators, a);
+    return FbvTestBit(tlsContext.blocks[b]->dominators, a);
 }
 
 // @ 0x100720b0 exact
 int NColBlPostDominatesBl(unsigned a, unsigned b)
 {
-    return FbvTestBit(tls_f64c[b]->postDominators, a);
+    return FbvTestBit(tlsContext.blocks[b]->postDominators, a);
 }
 
 // @ 0x100ca040 exact
 int NColBlReachesBl(unsigned a, unsigned b)
 {
-    return FbvTestBit(tls_f64c[b]->reaching, a);
+    return FbvTestBit(tlsContext.blocks[b]->reaching, a);
 }
 
-struct tagNCOLBLOCKDATA {
+struct BlockData {
     char field_0[0x24];
     unsigned start;
     char field_28[12];
@@ -45,13 +45,12 @@ struct tagNCOLTUPRGN {
     unsigned end;
 };
 
-extern __declspec(thread) tagNCOLBLOCKDATA *tls_f648;
 tagNCOLTUPRGN *NColFindFirstOverlappingAvailRegion(tagSYM *, unsigned, unsigned);
 
 // @ 0x100c8ec0 exact
 int NColRegAvailAtExit(tagSYM *reg, unsigned block)
 {
-    unsigned exit = tls_f648[block + 1].start - 1;
+    unsigned exit = tlsContext.blockData[block + 1].start - 1;
     return NColFindFirstOverlappingAvailRegion(reg, exit, exit) != 0;
 }
 
@@ -94,17 +93,14 @@ struct tagNCOLDDSSYM {
     tagNCOLDDSSYM *next;
 };
 
-extern __declspec(thread) tagNCOLDDSSYM tls_f6bc; // sentinel
-extern __declspec(thread) tagNCOLDDSSYM *tls_f6cc;
-
 // @ 0x1017aec0 exact
 void NColDdsDeleteListItem(tagNCOLDDSSYM *item)
 {
-    tagNCOLDDSSYM **link = &tls_f6cc;
+    tagNCOLDDSSYM **link = &tlsContext.groups;
     tagNCOLDDSSYM *current;
-    while ((current = *link) != &tls_f6bc && current != item)
+    while ((current = *link) != &(*(tagNCOLDDSSYM *)tlsContext.tls_f6bc) && current != item)
         link = &current->next;
-    if (current != &tls_f6bc)
+    if (current != &(*(tagNCOLDDSSYM *)tlsContext.tls_f6bc))
         *link = current->next;
 }
 

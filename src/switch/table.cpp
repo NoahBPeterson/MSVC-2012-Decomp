@@ -1,5 +1,6 @@
 // Emitting a switch as a jump table: subtract the lowest case, compare with the range, jump through the table.
 // @ 0x101662b0 forced frame align on; conv ?MakeSwitch@Tuple@@SIPAV1@KVTupleType@@PAV1@11P6IX11@Z1@Z dead=4; counts entry=1000 fill L4#1=0/1000 L15#1=10/990 L15#2=10/980 L15#3=10/970 L15#4=10/960 L21#1=960/0 L43#1=1000/0; speed off; reg _list$1 edi; reg _value$1#1 edx; reg _value$1#2 edx; reg _value$1#3 edx; reg _value$1#4 eax; reg _defaultCount$2#2 edi; reg _defaultCount$2#3 eax
+#include "context.h"
 struct tagPROBEINFO {
     int field_0;
     int kind;                       // +4
@@ -66,13 +67,9 @@ struct casenode_st {
     __int64 countSoFar;             // +38
 };
 
-extern __declspec(thread) int tls_f700;
 #include "accessors.h"
 CHECKED_READ(mode)
 struct tagPOGOMODE { int mode; };
-extern __declspec(thread) tagPOGOMODE tls_1073c;
-extern __declspec(thread) int tls_11504;
-extern __declspec(thread) int tls_123f4;
 
 casenode_st *__fastcall SwCaseIndex(casenode_st *list, long index);
 void __fastcall SwMakeCaseList(Tuple *sw, casenode_st *list, long count);
@@ -98,14 +95,14 @@ Tuple *__fastcall SwJumpTable(casenode_st *list, Tuple *defaultLabel, long count
             p->high -= low;
         }
     }
-    if (tls_f700 && !noRangeCheck && !tls_11504 && !tls_123f4) {
+    if (tlsContext.tls_f700 && !noRangeCheck && !tlsContext.noDefault && !tlsContext.managed) {
         TupleType type;
         type = TupleType(TY_UNSIGNED, value->type.Size());
         Tuple *compare = Tuple::MakeTmpCompare(0x53d, type, Tuple::ChangeLeafType(Tuple::Copy(value, POOL_FUNCTION), type),
                                                Tuple::MakeIntConst(type, range), Tuple::InsertListAfter, where);
         where = Tuple::MakeBranch(0x546, 4, defaultLabel, compare->dst, compare, Tuple::InsertListAfter, compare);
-        if (Read_mode(&tls_1073c)) {
-            if (Read_mode(&tls_1073c) == 1) {
+        if (Read_mode(&((tagPOGOMODE &)tlsContext.profileMode))) {
+            if (Read_mode(&((tagPOGOMODE &)tlsContext.profileMode)) == 1) {
                 PogoSetSwitchBranchInfo(where);
             } else {
                 casenode_st *last = SwCaseIndex(list, count - 1);
@@ -124,9 +121,9 @@ Tuple *__fastcall SwJumpTable(casenode_st *list, Tuple *defaultLabel, long count
         }
     }
     Tuple *sw = Tuple::MakeSwitch(0x550, value->type, value, defaultLabel, 0, Tuple::InsertListAfter, where);
-    sw->noDefault = tls_11504;
+    sw->noDefault = tlsContext.noDefault;
     SwMakeCaseList(sw, list, count);
-    if (tls_1073c.mode == 2) {
+    if (((tagPOGOMODE &)tlsContext.profileMode).mode == 2) {
         tagPROBEINFO *table = PogoAnnotateValueOpFromPool(sw, total, 1, 0);
         table->size = 2;
         *table->counts = defaultCount;

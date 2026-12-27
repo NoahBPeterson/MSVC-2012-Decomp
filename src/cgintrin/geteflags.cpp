@@ -1,4 +1,5 @@
 // Lowering of __readeflags / eflags helper (cgintrin.obj).
+#include "context.h"
 class TupleType {
 public:
     unsigned bits;
@@ -44,25 +45,22 @@ tagSYMBOL *__fastcall newname(unsigned int il, long len, unsigned short flags, t
 tagSYM *__fastcall SymMakeUserVar(tagSYMBOL *sym);
 void __fastcall ItfAddPasForTmpVar(tagSYM *sym);
 
-extern __declspec(thread) tagFUNC *tls_dccc;
-extern __declspec(thread) tagSYMBOL *tls_115b8;
-
 // @ 0x1024a9f0 exact
 Tuple *__fastcall CgiGetEflags(Tuple *instr)
 {
-    if (!(tls_dccc->flags_e8 & 0x80)) {
+    if (!(tlsContext.func->flags_e8 & 0x80)) {
         unsigned short size = (unsigned short)(instr->type.bits & 0xfff);
-        tls_115b8 = newname(iltype(instr->type), size, 3, MEMPOOL_0, 1, 0);
-        tls_115b8->name = "__$Eflags";
-        tls_115b8->field_18 = 0;
-        tagSYM *be = SymMakeUserVar(tls_115b8);
+        tlsContext.tls_115b8 = newname(iltype(instr->type), size, 3, MEMPOOL_0, 1, 0);
+        tlsContext.tls_115b8->name = "__$Eflags";
+        tlsContext.tls_115b8->field_18 = 0;
+        tagSYM *be = SymMakeUserVar(tlsContext.tls_115b8);
         be->flags_a |= 4;
         be->flags_9 |= 0x20;
-        tagFUNC *fn = tls_dccc;
+        tagFUNC *fn = tlsContext.func;
         fn->flags_e8 |= 0x80;
         ItfAddPasForTmpVar(be);
     }
-    tagSYMBOL *symbol = tls_115b8;
+    tagSYMBOL *symbol = tlsContext.tls_115b8;
     __assume(symbol != 0);  // invented: with the value named, ecx is free for the function pointer above
     Tuple *src = Tuple::MakeUserVar(symbol);
     return Tuple::MakeUnary(0x13b, instr->type, instr->dst, src, Tuple::InsertBefore, instr);

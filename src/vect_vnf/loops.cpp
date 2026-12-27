@@ -1,17 +1,8 @@
 // Value-numbering / loop transformations of the vectoriser.
 #include "vect.h"
 #include "vnf.h"
+#include "context.h"
 
-// The compiler's thread state: the profile mode and the flaky-counts flag.
-struct VnfThreadState {
-    char pad_0[0x1073c];
-    int profileMode;                 // 0x1073c: 2 when profile counts are in use
-    char pad_10740[0x20];
-    int flakyCounts;                 // 0x10760: the counts are not to be trusted
-};
-extern __declspec(thread) VnfThreadState tls_0;
-#define tls_1073c tls_0.profileMode
-#define tls_10760 tls_0.flakyCounts
 
 // Is the loop triangular?
 // @ 0x101ebb80 exact
@@ -46,12 +37,12 @@ void __fastcall VNF_RepairDoLoops(tagFUNC *func)
 {
     VNF_ConstructDoLoopGraph(func, 0);
     VNF_WalkLoopsHelper(func, (Tuple *)func->field_10, sub_101ebd20);
-    int saved = tls_10760;
-    if (tls_1073c == 2)
-        tls_10760 = 1;
+    int saved = tlsContext.flakyCounts;
+    if (tlsContext.profileMode == 2)
+        tlsContext.flakyCounts = 1;
     GoptRebuildFlowGraph(func, 0);
-    if (tls_1073c == 2)
-        tls_10760 = saved;
+    if (tlsContext.profileMode == 2)
+        tlsContext.flakyCounts = saved;
     VNF_InitStmtForm(func);
     VNF_WalkLoopsHelper(func, (Tuple *)func->field_10, sub_101ebc00);
     VNF_ConstructDoLoopGraph(func, 1);

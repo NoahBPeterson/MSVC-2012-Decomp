@@ -1,7 +1,8 @@
 // OpenMP lowering (omp.obj): single, with its copyprivate list.
 #include "lowering_b241.h"
+#include "context.h"
 
-// @ 0x101d8dd0 forced conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?MakeTmpCall@Tuple@@SIPAV1@KVTupleType@@PAV1@EP6IX11@Z1@Z dead=0; conv ?IMetaGetNewCorsigBuilder@@YIPAUtagCORSIGBUILDER@@KH@Z dead=0,1; frame align on; reg _t$1 edi; conv ?MakeUserAddr@Tuple@@SIPAV1@PAUtagSYMBOL@@@Z align; prio _leaf$1 last; reg _scan$1 ecx; reg _before$1 edx; reg t481 ecx; reg t480 eax; spill _next$1; prio _next$1 first; cjoin _builder$2982 _skip$1; corder _first$1 < _each$1; corder _each$1 < _next$1; corder _next$1 < _skip$1
+// @ 0x101d8dd0 forced conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?MakeTmpCall@Tuple@@SIPAV1@KVTupleType@@PAV1@EP6IX11@Z1@Z dead=0; conv ?IMetaGetNewCorsigBuilder@@YIPAUtagCORSIGBUILDER@@KH@Z dead=0,1; frame align on; reg _t$1 edi; conv ?MakeUserAddr@Tuple@@SIPAV1@PAUtagSYMBOL@@@Z align; prio _leaf$1 last; reg _scan$1 ecx; reg _before$1 edx; reg t481 ecx; reg t480 eax; spill _next$1; prio _next$1 first; cjoin _builder$4084 _skip$1; corder _first$1 < _each$1; corder _each$1 < _next$1; corder _next$1 < _skip$1
 Tuple *OmpDoSingle(Tuple *t)
 {
     Tuple *first = OmpFindNextInstr(t);
@@ -37,7 +38,7 @@ Tuple *OmpDoSingle(Tuple *t)
         int count = 0;
         tagSYMBOL *each = OmpLibHelper(HelperCopyPrivateCopy, 0);
         tagCORSIGBUILDER *builder;
-        if (tls_123f4)
+        if (tlsContext.managed)
             builder = IMetaGetNewCorsigBuilder(0, 0);
         Tuple *close = barrier->prev->next;
         Tuple *next;
@@ -50,7 +51,7 @@ Tuple *OmpDoSingle(Tuple *t)
                     Tuple::AppendSrc(copy, leaf);
                     SduMoveTreeBefore(end->next, leaf->sym->def);
                     Tuple::Remove(p, 0);
-                    if (tls_123f4)
+                    if (tlsContext.managed)
                         IMetaEncodeCorsig(builder, WvmGetCorsigFromLeafTuple(leaf));
                     count++;
                 } else if (IntrinsicOf(p) == 0x607) {
@@ -62,7 +63,7 @@ Tuple *OmpDoSingle(Tuple *t)
         Tuple *done = NewLabel();
         Tuple::InsertAfter(barrier, done);
         Tuple::MakeBranch(OpJump, 0, done, 0, 0, Tuple::InsertBefore, skip);
-        if (tls_123f4) {
+        if (tlsContext.managed) {
             tagSYMBOL *symbol = OmpGetCallSymbolInfo(HelperCopyPrivate);
             OmpGetLibHelperMetadata(symbol, HelperCopyPrivate, count, IMetaGetCorsigFromCorsigBuilder(builder, 0));
             copy->helper = symbol;

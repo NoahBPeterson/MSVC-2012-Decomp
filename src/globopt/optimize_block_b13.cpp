@@ -7,6 +7,7 @@
 // build: /O2
 
 #include "tuple.h"
+#include "context.h"
 
 #pragma pack(push, 4)
 struct tagSBV {
@@ -65,48 +66,26 @@ void GoptConstantReturnBlk(tagBLOCK *blk, tagFUNC *);           // does not read
 
 static __forceinline unsigned short ReadLine(Tuple *t) { __assume(t != 0); return t->line; }
 
-// The compiler's state: the thread's block from 0x8 on; the comments give the offsets in the block itself.
-struct ThreadState {
-    char field_8[0x450 - 8];
-    VectorPools pools;          // 0x450
-    char field_5c8[0xdcb0 - 0x5c8];
-    int sourceLine;             // 0xdcb0
-    char field_dcb4[8];
-    int line;                   // 0xdcbc
-    char field_dcc0[0xde08 - 0xdcc0];
-    tagBV *expressions;         // 0xde08: the working sets of the pass
-    tagBV *field_de0c;          // 0xde0c
-    tagBV *aliases;             // 0xde10
-    char field_de14[0xde40 - 0xde14];
-    Tuple *next;                // 0xde40: the instruction after the one being optimised
-    char field_de44[0xc];
-    unsigned char rebuildFlowGraph;     // 0xde50
-    char field_de51[12];
-    unsigned char foldCompares;         // 0xde5d
-    unsigned char foldReturns;          // 0xde5e
-};
-extern __declspec(thread) ThreadState tls_8;
-
 // The template number of the helpers below only tells the copies apart: each has a profile of its own.
 
 // SbvAlloc's body: a refill reserves ten nodes and returns the first.
 template <int N> static __forceinline tagSBV *allocateNode(tagBV *bv)
 {
     int pool = bv->pool;
-    tagSBV *node = tls_8.pools.first[pool];
-    ThreadState *state = &tls_8;
+    tagSBV *node = (*(VectorPools *)tlsContext.firstFreeNode).first[pool];
+    CContext *state = &tlsContext;
     if (node) {
-        state->pools.first[pool] = node->next;
+        (*(VectorPools *)state->firstFreeNode).first[pool] = node->next;
     } else {
         node = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
         tagSBV *end = node + 9;
         tagSBV *item = node + 1;
-        state->pools.first[pool] = item;
+        (*(VectorPools *)state->firstFreeNode).first[pool] = item;
         while (item < end) {
             item->next = item + 1;
             ++item;
         }
-        state->pools.last[pool] = end;
+        (*(VectorPools *)state->firstFreeNode).last[pool] = end;
         end->next = 0;
     }
     node->firstBit = 0;
@@ -181,36 +160,36 @@ void GoptOptimizeBlock(tagBLOCK *blk, tagFUNC *func)
         }
     }
 
-    tls_8.expressions = blk->expressionsOut;
-    copyVector<3>(tls_8.expressions, blk->expressionsIn);
-    tls_8.aliases = blk->aliasesOut;
-    copyVector<4>(tls_8.aliases, blk->aliasesIn);
-    tls_8.field_de0c = blk->field_4c;
+    tlsContext.available = blk->expressionsOut;
+    copyVector<3>(tlsContext.available, blk->expressionsIn);
+    tlsContext.tls_de10 = blk->aliasesOut;
+    copyVector<4>(tlsContext.tls_de10, blk->aliasesIn);
+    tlsContext.killed = blk->field_4c;
 
     bool hadInstructions = false;
     Tuple *last = blk->last;
-    for (Tuple *t = blk->first->next; t != last; t = tls_8.next) {
-        tls_8.next = t->next;
+    for (Tuple *t = blk->first->next; t != last; t = tlsContext.nextTuple) {
+        tlsContext.nextTuple = t->next;
         if (t->flags & TUPLE_IS_INSTR) {
-            tls_8.line = ReadLine(t);
+            tlsContext.line = ReadLine(t);
             unsigned short line = ReadLine(t);
             if (line)
-                tls_8.sourceLine = line + func->field_48;
+                tlsContext.sourceLine = line + func->field_48;
             if (t->kind == 0xc)
                 hadInstructions = true;
             GoptOptimizeInstr(t, blk, func);
             if (blk->flags & 0x2000000) {
-                tls_8.rebuildFlowGraph = 1;
+                tlsContext.rebuildGraph = 1;
                 return;
             }
         }
     }
 
-    if (tls_8.foldCompares)
+    if (tlsContext.foldCompares)
         GoptConstantFoldCompareBlk(blk, func, 1);
-    if (tls_8.foldReturns)
+    if (tlsContext.foldReturns)
         GoptConstantReturnBlk(blk, func);
     if (hadInstructions && !FindInstruction(blk->first))
-        tls_8.rebuildFlowGraph = 1;
-    tls_8.field_de0c = 0;
+        tlsContext.rebuildGraph = 1;
+    tlsContext.killed = 0;
 }

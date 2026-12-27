@@ -1,4 +1,5 @@
 // Makes a binary instruction into a new temporary register and gives the register's symbol its definition.
+#include "context.h"
 struct tagSYM;
 enum tagMEMPOOL { MP_HEAP = 0 };
 class TupleType {
@@ -47,7 +48,6 @@ struct tagSYM {
 };
 tagSYM *SymMakeTmpReg(TupleType);
 unsigned long MapOpcode(unsigned long);
-extern __declspec(thread) unsigned short tls_dcbc;
 // A register tuple for a new temporary of the type.
 static __forceinline RegTuple *NewTmpReg(TupleType type)
 {
@@ -78,7 +78,7 @@ Tuple *Tuple::MakeTmpBinary(unsigned long op, TupleType type, Tuple *left, Tuple
     AppendSrcInstrMemRefRegs(t);
     if (insert)
         insert(where, t);
-    t->line = tls_dcbc;
+    t->line = ((unsigned short &)tlsContext.line);
     reg->sym->def = t;
     return t;
 }

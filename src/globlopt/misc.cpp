@@ -1,5 +1,6 @@
 // Other global-optimisation helpers.  The bodies below are the right shape but
 // the compiler's register/block choices still differ from the original.
+#include "context.h"
 
 class TupleType { public: unsigned bits; TupleType() : bits(0) {} TupleType(const TupleType &o) : bits(o.bits) {} };
 struct tagSYM;
@@ -30,13 +31,9 @@ public:
     static Tuple *__fastcall FindDstSym(Tuple *t, tagSYM *sym);
 };
 
-
-
 void __fastcall GoptSimpleConstantFoldBlock(tagBLOCK *blk, tagFUNC *fn);
 void __fastcall GoptRehashLexicalBlock(tagBLOCK *blk, unsigned char a, unsigned char b);
 void __fastcall GoptOptimizeBlock(tagBLOCK *blk, tagFUNC *fn);
-extern __declspec(thread) unsigned char tls_de58;
-extern __declspec(thread) unsigned char tls_de60;
 
 // @ 0x1015bb20 forced frame align pad; conv ?GoptRehashLexicalBlock@@YIXPAUtagBLOCK@@EE@Z dead=1,2
 void __fastcall LoptOptimizeLandingPadPhase2(tagLOOP *loop, tagFUNC *fn)
@@ -44,21 +41,20 @@ void __fastcall LoptOptimizeLandingPadPhase2(tagLOOP *loop, tagFUNC *fn)
     tagBLOCK *blk = loop->block;
     GoptSimpleConstantFoldBlock(blk, fn);
     GoptRehashLexicalBlock(blk, 0, 0);
-    tls_de58 = 0;
-    tls_de60 = 0;
+    tlsContext.sharesCse = 0;
+    tlsContext.tls_de60 = 0;
     GoptOptimizeBlock(blk, fn);
 }
 
 Tuple *__fastcall LoptMakeIVorRC(TupleType type, const Tuple *a, const Tuple *b);
 void __fastcall LoptReInitRC(Tuple *t, tagLOOP *loop);
-extern __declspec(thread) void *tls_ddd4;
 
 // 0x101a6210 ?LoptLftrMakeRC@@YIPAVTuple@@VTupleType@@KPAV1@1PAUtagLOOP@@@Z: old-style const
 // mangling; not marked.
 Tuple *__fastcall LoptLftrMakeRC(TupleType type, Tuple * const a, Tuple * const b, tagLOOP *loop)
 {
     Tuple *r = LoptMakeIVorRC(type, a, b);
-    if (r->field_24 != tls_ddd4)
+    if (r->field_24 != ((void *&)tlsContext.tls_ddd4))
         LoptReInitRC(r, loop);
     return r;
 }

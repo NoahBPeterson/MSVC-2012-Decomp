@@ -1,23 +1,12 @@
 // build: ltcg
 // The late global-optimisation pipeline.
 #include "tuple.h"
+#include "context.h"
 
 struct tagFUNC;
 
 enum tagMEMPOOL { POOL_8 = 8, POOL_13 = 13 };
 void __fastcall freemem(tagMEMPOOL);
-
-// The compiler's per-thread state. In this file's own link it starts at +0xe0 of the thread's block, and the paddings
-// count from there, so the offsets in the code are those of the original.
-struct ThreadState {
-    unsigned char field_0[0xdcbc - 0xe0];
-    int field_dcbc;
-    unsigned char field_dcc0[0xed08 - 0xdcc0];
-    int field_ed08;
-    unsigned char field_ed0c[0xed24 - 0xed0c];
-    int field_ed24;
-};
-extern __declspec(thread) ThreadState tls_e0;
 
 void __fastcall LgoTrackZero(tagFUNC *);
 void __fastcall LmdBegin(tagFUNC *, int);
@@ -37,20 +26,20 @@ void __fastcall LmdEnd(tagFUNC *, int);
 void __fastcall LateGlobalOptimize(tagFUNC *func, int a2, int a3, int a4)
 {
     freemem(POOL_8);
-    tls_e0.field_ed08 = 0;
+    tlsContext.tls_ed08 = 0;
     LgoTrackZero(func);
     LmdBegin(func, a2);
-    tls_e0.field_ed24 = 1;
+    tlsContext.tls_ed24 = 1;
     // volatile, twice: the original stores both before it reads the first one back for the call.
-    *(volatile int *)&tls_e0.field_dcbc = 0;
-    SsaOptimize(func, 0, 1, *(volatile int *)&tls_e0.field_ed24, 0, (int)func, 0);
-    tls_e0.field_dcbc = 0;
+    *(volatile int *)&tlsContext.line = 0;
+    SsaOptimize(func, 0, 1, *(volatile int *)&tlsContext.tls_ed24, 0, (int)func, 0);
+    tlsContext.line = 0;
     SsaPrunePhis(func);
-    tls_e0.field_dcbc = 0;
+    tlsContext.line = 0;
     LgoOptimizeBackward(func, a2);
-    tls_e0.field_dcbc = 0;
+    tlsContext.line = 0;
     SsaPeeps(func, a2);
-    tls_e0.field_dcbc = 0;
+    tlsContext.line = 0;
     LgoInitValueTable(func);
     LgoInitFgDead(func);
     LgoClearCodeVisited(func);

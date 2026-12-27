@@ -1,5 +1,6 @@
 // build: ltcg
 // ExitCleanup (main.obj): closes the files of a compilation, deletes the unfinished object file and frees everything.
+#include "context.h"
 class ValidateNoWorkerWrite;
 class NoValidation;
 template<class T, class V> class AccessControlled { public: T value; };
@@ -29,19 +30,6 @@ struct tagMOD {
     char field_2e4[0xa4];
     unsigned char flags_388;   // bit 0: pdb is open
 };
-
-struct PassState {
-    char field_0[0x6e4];
-    int field_6e4;
-};
-struct ThreadState {
-    char field_0[8];
-    PassState pass;            // 0x08
-    char field_6f0[0x160];
-    tagMOD *module;            // 0x850
-    void *context;             // 0x854
-};
-__declspec(thread) ThreadState tls_0;
 
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
@@ -108,20 +96,20 @@ __declspec(noinline) void __cdecl ExitCleanup(int failed)
     if (g_103e7fd8.CheckAndSet())
         return;
     if (failed) {
-        PassState *state = &tls_0.pass;
-        if (state && state->field_6e4)
+        CContext *state = &tlsContext;
+        if (state && state->tls_6ec)
             HardTerminate();
         _InterlockedOr(&AbortInProgress, 1);
         DestroyThreadPool();
     }
     if (!Ltcg.value) {
-        for (tls_0.module = ModListHead.value; tls_0.module; tls_0.module = tls_0.module->next) {
-            tls_0.context = tls_0.module->context;
-            if (tls_0.module->flags_388 & 1)
-                PDBClose(*tls_0.module->pdb);
-            IlClose(ModGetILMap(&tls_0.module->map_274, tls_0.module->files, tls_0.module->objects, 2));
-            IlClose(ModGetILMap(&tls_0.module->map_268, tls_0.module->files, tls_0.module->objects, 1));
-            IlClose(ModGetILMap(&tls_0.module->map_280, tls_0.module->files, tls_0.module->objects, 3));
+        for (tlsContext.module = ModListHead.value; tlsContext.module; tlsContext.module = tlsContext.module->next) {
+            tlsContext.moduleName = tlsContext.module->context;
+            if (tlsContext.module->flags_388 & 1)
+                PDBClose(*tlsContext.module->pdb);
+            IlClose(ModGetILMap(&tlsContext.module->map_274, tlsContext.module->files, tlsContext.module->objects, 2));
+            IlClose(ModGetILMap(&tlsContext.module->map_268, tlsContext.module->files, tlsContext.module->objects, 1));
+            IlClose(ModGetILMap(&tlsContext.module->map_280, tlsContext.module->files, tlsContext.module->objects, 3));
         }
         if (ObjDirty.value || Nerrors.value) {
             if (Obj.value)
@@ -133,7 +121,7 @@ __declspec(noinline) void __cdecl ExitCleanup(int failed)
     if (failed && !CilToObjPass.value && (PogoMasterFlag.value || FPogoOverride.value))
         PogoModuleDone(1);
     for (tagMOD *module = ModListHead.value; module; module = module->next) {
-        tls_0.context = module->context;
+        tlsContext.moduleName = module->context;
         if (module->temporaryFile)
             remove(module->temporaryFile);
     }

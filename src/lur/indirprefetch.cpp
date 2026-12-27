@@ -2,6 +2,7 @@
 //
 // For a load of [p] whose address p moves from one iteration to the next, the distance p moved is measured at run
 // time: a variable outside the loop remembers the last p, and the prefetch goes to p + (p - last) * 4.
+#include "context.h"
 
 struct tagSYM;
 struct tagBLOCK;
@@ -70,8 +71,6 @@ struct tagLOOP {
     char field_14[0x38];
     unsigned char flags_4c;                          // 0x4c
 };
-
-extern __declspec(thread) int tls_114dc;             // the last SSA definition number given out
 
 void SymSetSyDef(tagSYM *sym, Tuple *def);
 void SymPromoteTmpvar(tagSYM *sym, int);
@@ -155,7 +154,7 @@ Tuple *LurInsertIndirPrefetch(tagLOOP *loop, Tuple *load, int, int)
     setLink(moved->src, pointerDef);
     moved->src->defFlags = 0;
     moved->src->set_ssa_DefNo(0);
-    moved->dst->set_ssa_DefNo(++tls_114dc);
+    moved->dst->set_ssa_DefNo(++((int &)tlsContext.lastDefinition));
     moved->dst->defFlags = 2;
     setLink(moved->dst, moved);
 
@@ -167,7 +166,7 @@ Tuple *LurInsertIndirPrefetch(tagLOOP *loop, Tuple *load, int, int)
     setLink(ahead->src, moved->dst);
     ahead->src->defFlags = 0;
     ahead->src->set_ssa_DefNo(0);
-    ahead->dst->set_ssa_DefNo(++tls_114dc);
+    ahead->dst->set_ssa_DefNo(++((int &)tlsContext.lastDefinition));
     ahead->dst->defFlags = 2;
     setLink(ahead->dst, ahead);
 
@@ -181,7 +180,7 @@ Tuple *LurInsertIndirPrefetch(tagLOOP *loop, Tuple *load, int, int)
     setLink(address->src->next, ahead->dst);
     address->src->next->defFlags = 0;
     address->src->next->set_ssa_DefNo(0);
-    address->dst->set_ssa_DefNo(++tls_114dc);
+    address->dst->set_ssa_DefNo(++((int &)tlsContext.lastDefinition));
     address->dst->defFlags = 2;
     setLink(address->dst, address);
 

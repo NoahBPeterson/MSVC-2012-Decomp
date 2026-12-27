@@ -1,5 +1,6 @@
 // build: ltcg
 // makeEA: writes the ModRM byte, the SIB byte and the displacement of a memory or register operand.
+#include "context.h"
 
 struct tagSYM {
     char field_0[4];
@@ -60,15 +61,6 @@ struct tagFUNC {
     unsigned field_e4;
     unsigned field_e8;
 };
-struct ThreadState {
-    char field_0[0xdccc];
-    tagFUNC *func;                                  // 0xdccc
-    char field_dcd0[0x113f4 - 0xdcd0];
-    tagSYM *regs;                                   // 0x113f4
-    char field_113f8[0x115bc - 0x113f8];
-    unsigned char *Cp;                              // 0x115bc: where the next byte of code goes
-};
-__declspec(thread) ThreadState tls_0;
 
 struct tagSYMBOL;
 class ValidateNoWorkerWrite {};
@@ -86,10 +78,10 @@ static __forceinline int IsSigned(tagSYM *type) { return type ? type->field_42 >
 static __forceinline int SignExtend(long value) { return (char)value == value; }
 
 // The thread's function and register table through a pointer that is known not to be null. Whether a place below reads
-// them so or as a plain member of tls_0 is found by trying: it decides which reads share one register in the forced build.
-static __forceinline tagFUNC *FuncOf(ThreadState *s) { __assume(s != 0); return s->func; }
+// them so or as a plain member of tlsContext is found by trying: it decides which reads share one register in the forced build.
+static __forceinline tagFUNC *FuncOf(CContext *s) { __assume(s != 0); return s->func; }
 static __forceinline int FrameReg(tagFUNC *f) { __assume(f != 0); return f->field_58; }
-static __forceinline tagSYM *RegsOf(ThreadState *s) { __assume(s != 0); return s->regs; }
+static __forceinline tagSYM *RegsOf(CContext *s) { __assume(s != 0); return s->registers; }
 
 // The body of get_local_base_reg where it stands inline, once in makeEA (0) and once in Mod<1> (1). The two say the same
 // and differ only in how and when they read the thread's state. `place`, here and below, is not from the original: it gives every
@@ -109,21 +101,21 @@ template <> static __forceinline tagSYM *LocalBase<0>(Tuple *op, long *out)
     disp += sym->offset;
     tagSYM *base;
     if (sym->kind == 5 || IsSigned(sym->field_c->field_4))
-        base = tls_0.func->field_78;
+        base = tlsContext.func->field_78;
     else
-        base = FuncOf(&tls_0)->field_74;
-    if (FrameReg(FuncOf(&tls_0))) {
-        long d = disp - tls_0.func->field_50;
+        base = FuncOf(&tlsContext)->field_74;
+    if (FrameReg(FuncOf(&tlsContext))) {
+        long d = disp - tlsContext.func->field_50;
         if (disp < -128 || disp > 127 || d >= -128 && d <= 127) {
             disp = d;
-            base = &RegsOf(&tls_0)[FuncOf(&tls_0)->field_58];
+            base = &RegsOf(&tlsContext)[FuncOf(&tlsContext)->field_58];
         }
-    } else if (!(FuncOf(&tls_0)->field_e4 & 0x80000) && (tls_0.func->field_e8 & 0x4000000) && !(tls_0.func->field_5c & 1)) {
-        if (base != &tls_0.regs[6]) {
-            long d = disp - FuncOf(&tls_0)->field_c0;
+    } else if (!(FuncOf(&tlsContext)->field_e4 & 0x80000) && (tlsContext.func->field_e8 & 0x4000000) && !(tlsContext.func->field_5c & 1)) {
+        if (base != &tlsContext.registers[6]) {
+            long d = disp - FuncOf(&tlsContext)->field_c0;
             if ((disp < -128 || disp > 127) && d >= -128 && d <= 127) {
                 disp = d;
-                base = &RegsOf(&tls_0)[6];
+                base = &RegsOf(&tlsContext)[6];
             }
         }
     }
@@ -146,19 +138,19 @@ template <> static __forceinline tagSYM *LocalBase<1>(Tuple *op, long *out)
     disp += sym->offset;
     tagSYM *base;
     if (sym->kind == 5 || IsSigned(sym->field_c->field_4))
-        base = FuncOf(&tls_0)->field_78;
+        base = FuncOf(&tlsContext)->field_78;
     else
-        base = FuncOf(&tls_0)->field_74;
-    if (FuncOf(&tls_0)->field_58 != 0) {
-        long d = disp - tls_0.func->field_50;
+        base = FuncOf(&tlsContext)->field_74;
+    if (FuncOf(&tlsContext)->field_58 != 0) {
+        long d = disp - tlsContext.func->field_50;
         if (disp < -128 || disp > 127 || d >= -128 && d <= 127) {
             disp = d;
-            base = &tls_0.regs[tls_0.func->field_58];
+            base = &tlsContext.registers[tlsContext.func->field_58];
         }
-    } else if (!(tls_0.func->field_e4 & 0x80000) && (FuncOf(&tls_0)->field_e8 & 0x4000000) && !(tls_0.func->field_5c & 1)) {
-        tagSYM *frame = &tls_0.regs[6];
+    } else if (!(tlsContext.func->field_e4 & 0x80000) && (FuncOf(&tlsContext)->field_e8 & 0x4000000) && !(tlsContext.func->field_5c & 1)) {
+        tagSYM *frame = &tlsContext.registers[6];
         if (base != frame) {
-            long d = disp - tls_0.func->field_c0;
+            long d = disp - tlsContext.func->field_c0;
             if ((disp < -128 || disp > 127) && d >= -128 && d <= 127) {
                 disp = d;
                 base = frame;
@@ -185,7 +177,7 @@ __declspec(noinline) int get_mod(Tuple *, Tuple *op, int *size)
     } else if (op->opcode == 0x4fc || op->opcode == 0x500) {
         long disp;
         tagSYM *base = get_local_base_reg(op, &disp);
-        if (disp || base == &tls_0.regs[6] || base == &tls_0.regs[14])
+        if (disp || base == &tlsContext.registers[6] || base == &tlsContext.registers[14])
             *size = SignExtend(disp) ? 1 : 4;
         else
             *size = 0;
@@ -220,7 +212,7 @@ template <> static __forceinline int Mod<1>(Tuple *op, int *size)
     } else if (op->opcode == 0x4fc || op->opcode == 0x500) {
         long disp;
         tagSYM *base = LocalBaseAt<1>(op, &disp);
-        if (disp || base == &tls_0.regs[6] || base == &tls_0.regs[14])
+        if (disp || base == &tlsContext.registers[6] || base == &tlsContext.registers[14])
             *size = SignExtendAt<1, 0>(disp) ? 1 : 4;
         else
             *size = 0;
@@ -246,7 +238,7 @@ template <> static __forceinline int Mod<2>(Tuple *op, int *size)
     } else if (op->opcode == 0x4fc || op->opcode == 0x500) {
         long disp;
         tagSYM *base = LocalBaseAt<2>(op, &disp);
-        if (disp || base == &tls_0.regs[6] || base == &tls_0.regs[14])
+        if (disp || base == &tlsContext.registers[6] || base == &tlsContext.registers[14])
             *size = SignExtendAt<2, 0>(disp) ? 1 : 4;
         else
             *size = 0;
@@ -289,7 +281,7 @@ template <int place> static __forceinline tagSYM *IndexRegInline(Tuple *t)
 
 // Writes a byte of code. Three places in makeEA do the same through a local `state`, which gives the address of the thread's
 // state its own register there; in case 0x4fc the two branches then end in the same instruction, which they share.
-#define EMIT(byte) *tls_0.Cp++ = (unsigned char)(byte)
+#define EMIT(byte) *((unsigned char *&)tlsContext.codeCursor)++ = (unsigned char)(byte)
 
 #define REX_REG()          \
     if (reg > 7) {         \
@@ -328,13 +320,13 @@ void makeEA(Tuple *instr, Tuple *op, int number, char *allRex, int extra, unsign
     case 0x4fc: {
         tagSYM *base = LocalBase<0>(op, 0);
         int code = base->code;
-        if (base == &RegsOf(&tls_0)[5]) {
+        if (base == &RegsOf(&tlsContext)[5]) {
             EMIT(Mod<1>(op, &size) | modrm | 4);
-            ThreadState *state = &tls_0;
-            *state->Cp++ = (unsigned char)((code & 7) << 3 | code & 7);
+            CContext *state = &tlsContext;
+            *((unsigned char *&)state->codeCursor)++ = (unsigned char)((code & 7) << 3 | code & 7);
         } else {
-            ThreadState *state = &tls_0;
-            *state->Cp++ = (unsigned char)(get_mod(instr, op, &size) | code & 7 | modrm);
+            CContext *state = &tlsContext;
+            *((unsigned char *&)state->codeCursor)++ = (unsigned char)(get_mod(instr, op, &size) | code & 7 | modrm);
         }
         if (code > 7)
             rex |= 1;
@@ -353,11 +345,11 @@ void makeEA(Tuple *instr, Tuple *op, int number, char *allRex, int extra, unsign
         int code = op->base->reg->field_c->code;
         if (op->base->reg->field_c->field_20 == 5 || op->base->reg->field_c->field_20 == 0xd) {
             EMIT(get_mod(instr, op, &size) | modrm | 4);
-            unsigned char stack = tls_0.regs[5].code & 7;
+            unsigned char stack = tlsContext.registers[5].code & 7;
             EMIT(stack << 3 | stack);
         } else {
-            ThreadState *state = &tls_0;
-            *state->Cp++ = (unsigned char)(Mod<2>(op, &size) | code & 7 | modrm);
+            CContext *state = &tlsContext;
+            *((unsigned char *&)state->codeCursor)++ = (unsigned char)(Mod<2>(op, &size) | code & 7 | modrm);
         }
         if (code > 7)
             rex |= 1;

@@ -1,6 +1,7 @@
 // build: /Zc:wchar_t-
 // @ 0x1018d5f0 forced 0,2,3,4,5,6,14,7,8,9,10,11,13,15,16,1/12; codemotion L22 on
 // TupleType MscGetIntrinReturnType(int) from misc.obj.
+#include "context.h"
 class TupleType {
 public:
     unsigned bits;
@@ -23,7 +24,6 @@ struct tagINTR_ARGS {
 extern const tagINTR_INFO Intrin_attrs[];
 extern const tagINTR_ARGS Diff_arg_intrinsics[];
 extern TupleType g_103e8170;
-extern __declspec(thread) char tls_8[];
 __declspec(noreturn) void __fastcall assert(const unsigned short *file, int line);
 
 // One result object with one store for both table lookups: the original delays the save of edi past the early results.
@@ -33,9 +33,9 @@ TupleType __fastcall MscGetIntrinReturnType(int intrin)
     if (intrin == 0x17c) {
         result = g_103e8170;
     } else {
-        char *state = tls_8;
+        CContext *state = &tlsContext;
         __assume(state != 0);
-        if (*(int *)(state + 0x123ec) != 0 || intrin == 0x21b || intrin == 0x220) {
+        if (state->managed != 0 || intrin == 0x21b || intrin == 0x220) {
             result.Clear();
         } else {
             unsigned bits;

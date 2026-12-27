@@ -1,5 +1,5 @@
 // globdf.obj: marking indirect references as live.
-extern __declspec(thread) unsigned char tls_0[0x13000];
+#include "context.h"
 
 struct tagSYM {
     char pad_0[0x1c];
@@ -22,7 +22,7 @@ void __fastcall GdfMarkNonDeadIndirs(tagSYM *sym);
 // @ 0x1018f7f0 forced 0,1,2,4,10,5,6,7,8,9,3
 void GdfMarkNonDeadIndirs(tagSYM *sym)
 {
-    void *g = *(void **)&tls_0[0xde4c];
+    void *g = ((void *&)tlsContext.generation);
     if (sym->field_50 == g)
         return;
     sym->field_50 = g;

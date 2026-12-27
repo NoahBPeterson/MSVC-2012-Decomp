@@ -1,5 +1,6 @@
 #pragma once
 #include "tuple.h"
+#include "context.h"
 
 #pragma pack(push, 1)
 struct tagSYMBOL {
@@ -45,6 +46,5 @@ struct SymTable {
     unsigned field_44;
     tagBV *equivs;
 };
-extern __declspec(thread) SymTable *tls_11534;
 tagSYM *SymAlloc(unsigned char);
 void SbvSetBit(tagBV *, unsigned long);

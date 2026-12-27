@@ -1,5 +1,6 @@
 // Reading the value profile of a function into its value probes.
 #include "accessors.h"
+#include "context.h"
 
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled {
@@ -36,22 +37,19 @@ struct tagPROBEINFO {
     int field_4;
     unsigned index;                                 // 0x08
 };
-struct tagPGDState {
+struct tagPOGOCALLSITE {
     char pad_0[0x28];
     unsigned short count28;                         // 0x28
     char pad_2a[8];
     unsigned short count32;                         // 0x32
 };
-struct tagPGOInfo {
+struct tagPGDFUNCRECORD {
     char pad_0[0xe];
     unsigned short count;                           // 0x0e
 };
 
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoIncrementalAllowed;
 extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> PogoPGDName;
-extern __declspec(thread) tagPGDState *tls_107c0;
-extern __declspec(thread) tagPGOInfo *tls_10814;
-extern __declspec(thread) tagPOGOVALUEPROBE *tls_107f0; // first value probe
 
 __declspec(noreturn) void __cdecl fatal(int, ...);
 char *getmem(unsigned pool, unsigned size);
@@ -60,9 +58,9 @@ void __fastcall PogoValReadValueCountsEx(tagPROBEINFO **results);
 
 CHECKED_READ(count)
 
-static __forceinline tagPGDState *State()
+static __forceinline tagPOGOCALLSITE *State()
 {
-    tagPGDState *state = tls_107c0;
+    tagPOGOCALLSITE *state = tlsContext.callsite;
     __assume(state != 0);
     return state;
 }
@@ -70,15 +68,15 @@ static __forceinline tagPGDState *State()
 // @ 0x1021d5f0 forced 0,1,15,2,16,3,6,7,8,17,9,10,18,11,12,13,14,4,5; frame align on; counts entry=1000 fill; speed off; reg _count$1#1 ecx; cse L2#5 off
 int __fastcall PogoValReadValueCounts(tagFUNC *)
 {
-    tls_107c0->count32 = tls_107c0->count28;
-    unsigned short count = Read_count(tls_10814);
+    tlsContext.callsite->count32 = tlsContext.callsite->count28;
+    unsigned short count = Read_count(tlsContext.tls_10814);
     if (State()->count32 != count) {
         if (PogoIncrementalAllowed.value)
             return 0;
         fatal(0x133, PogoPGDName.value);
     }
     tagPROBEINFO **results = (tagPROBEINFO **)getmem(8, State()->count32 * sizeof(tagPROBEINFO *));
-    for (tagPOGOVALUEPROBE *probe = tls_107f0; probe; probe = probe->next) {
+    for (tagPOGOVALUEPROBE *probe = tlsContext.tls_107f0; probe; probe = probe->next) {
         Tuple *tuple;
         unsigned count;
         if (probe->field_28 == 0) {

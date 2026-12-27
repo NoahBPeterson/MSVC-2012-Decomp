@@ -2,6 +2,7 @@
 // Turns one switch-like group of tests into its cheapest code: a mask test, an arithmetic series or a tree of compares.
 #include <stdlib.h>
 #include <intrin.h>
+#include "context.h"
 
 struct tagSYM;
 struct tagBLOCK;
@@ -117,17 +118,6 @@ class btopt {
     void BtCodeGen();
 };
 
-struct ThreadState {
-    char field_0[0xde48];
-    unsigned char changed;
-};
-// The start of the thread's block; the state stands 8 bytes in.
-struct ThreadBlock {
-    char field_0[8];
-    ThreadState state;
-};
-__declspec(thread) ThreadBlock tls_0;
-
 int __cdecl orderComp(const void *, const void *);
 Tuple *BtGetBlkLabel(tagBLOCK *);
 tagBLOCK *FgInsertBlock(tagFUNC *, tagBLOCK *, Tuple *, Tuple *);
@@ -191,9 +181,9 @@ void btopt::BtCodeGen()
             }
         }
     }
-    ThreadState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    state->changed = 1;
+    state->rebuildGraph = 1;
     cc = 1;
     if (lastDef) {
         Tuple::MoveAfter(where, lastDef);

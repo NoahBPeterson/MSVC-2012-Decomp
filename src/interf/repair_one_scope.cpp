@@ -1,4 +1,5 @@
 // Works out which scope each local of a function belongs to, after scopes were moved or copied (interf.obj).
+#include "context.h"
 
 class Tuple;
 
@@ -56,12 +57,9 @@ struct SymMapEntry {
 char *getmem(unsigned pool, unsigned size);
 int ItfBlockHasBeenClosed(Tuple *scope, tagTUPLIST *closed);
 
-extern __declspec(thread) SymMapEntry *tls_858[0x400];
-extern __declspec(thread) tagTUPLIST *tls_ece8;     // the scopes that have ended
-
 static __forceinline tagSYM *Lookup(tagSYMBOL *symbol)
 {
-    SymMapEntry **map = tls_858;
+    SymMapEntry **map = ((SymMapEntry **)tlsContext.symbolMap);
     __assume(map != 0);
     SymMapEntry *entry = map[symbol->key & 0x3ff];
     while (entry && entry->symbol != symbol)
@@ -86,7 +84,7 @@ Tuple *ItfRepairOneScope(Tuple *scope, Tuple *outer)
             SymBase *base = Lookup(symbol)->base;
             Tuple *owner = base->scope;
             if (owner) {
-if (ItfBlockHasBeenClosed(owner, tls_ece8)) {
+if (ItfBlockHasBeenClosed(owner, tlsContext.tls_ece8)) {
                     base->scope = outer;
                     owner = outer;
                 }
@@ -118,8 +116,8 @@ if (ItfBlockHasBeenClosed(owner, tls_ece8)) {
             t = t->next;
             tagTUPLIST *closed = (tagTUPLIST *)getmem(8, sizeof(tagTUPLIST));
             closed->tuple = scope;
-            closed->next = tls_ece8;
-            tls_ece8 = closed;
+            closed->next = tlsContext.tls_ece8;
+            tlsContext.tls_ece8 = closed;
             break;
         }
         if (t->flags & 1) {

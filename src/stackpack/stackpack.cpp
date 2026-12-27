@@ -1,15 +1,13 @@
 // Stack slot coloring.
 #include "stacklocals.h"
+#include "context.h"
 struct tagFUNC;
 void walk_syms_with_context(int, void *, void (*)(void *, tagSYMBOL *));
 
-struct StackModule {
+struct tagMOD {
     char field_0[0x398];
     unsigned flags;
 };
-extern __declspec(thread) StackModule *tls_850;
-extern __declspec(thread) int tls_dcdc;
-extern __declspec(thread) int tls_b950;
 
 class StackPack {
     int field_0;
@@ -70,7 +68,7 @@ void StackPack::ColoringStackLocals(tagFUNC *func)
 // @ 0x10091fb0 forced 0,1,4,3,2
 int StackPack::NeedFreshStack()
 {
-    return tls_dcdc || ((tls_850->flags & 0x78000000) && tls_b950);
+    return tlsContext.rtcStackVerify || ((tlsContext.module->flags & 0x78000000) && tlsContext.hasGuards);
 }
 
 // @ 0x101aa530 forced 0,3,4,1,5,7,2,6
@@ -83,7 +81,6 @@ bool StackPack::IsEquivClassReferenced(tagSYM *sym)
 }
 
 #include <string.h>
-extern __declspec(thread) int tls_dd14;
 char *getmem(unsigned, unsigned);
 long allotemp(long, long);
 
@@ -104,8 +101,8 @@ void StackPack::PartitionSortedColors(tagFUNC *func, int)
     };
     struct Function { char field_0[0xa4]; int offset; };
     Pack *pack = (Pack *)this;
-    int saved = tls_dd14;
-    tls_dd14 = ((Function *)func)->offset;
+    int saved = tlsContext.temp_base;
+    tlsContext.temp_base = ((Function *)func)->offset;
     int base = -1, first = -1, last = -1;
     for (int i = pack->tempCount; i < pack->colorCount; ++i) {
         int offset = allotemp(pack->colors[i].size, pack->colors[i].alignment);
@@ -128,5 +125,5 @@ void StackPack::PartitionSortedColors(tagFUNC *func, int)
         memmove(pack->colors + first, pack->colors + last, (pack->colorCount - last) * sizeof(Color));
         memcpy(pack->colors + (pack->colorCount - last + first), tmp, size);
     }
-    tls_dd14 = saved;
+    tlsContext.temp_base = saved;
 }

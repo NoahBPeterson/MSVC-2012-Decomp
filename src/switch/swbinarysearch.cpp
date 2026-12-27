@@ -1,4 +1,5 @@
 // Emits the two compares and branches of one step of a switch's binary search.
+#include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -56,27 +57,25 @@ struct casenode_st {
     __int64 field_38;
 };
 struct tagFUNC;
-extern __declspec(thread) tagFUNC *tls_dcd0;
 struct tagPOGOMODE { int mode; };
-extern __declspec(thread) tagPOGOMODE tls_1073c;
 tagSYMBOL *funcnewlabel(tagFUNC *func);
 tagPROBEINFO *PogoSetSwitchBranchInfo(Tuple *branch);
 void PogoAnnotateValueBranch(Tuple *branch, __int64 a, __int64 b);
 // @ 0x10167360 forced 0,4,5,6,8,12,7/1,2,3,9,10,11; reg _compare$2 edx
 Tuple *SwBinarySearch(casenode_st *node, Tuple **label, Tuple *value, Tuple *where)
 {
-    *label = Tuple::MakeLabel(funcnewlabel(tls_dcd0));
+    *label = Tuple::MakeLabel(funcnewlabel(tlsContext.tls_dcd0));
     Tuple *compare = Tuple::MakeTmpCompare(0x53d, value->type, value, Tuple::MakeIntConst(value->type, node->high), Tuple::InsertListAfter, where);
     Tuple *branch = Tuple::MakeBranch(0x546, 4, *label, compare->dst, compare, Tuple::InsertListAfter, compare);
-    if (Read_mode(&tls_1073c)) {
-        if (Read_mode(&tls_1073c) == 1)
+    if (Read_mode(&((tagPOGOMODE &)tlsContext.profileMode))) {
+        if (Read_mode(&((tagPOGOMODE &)tlsContext.profileMode)) == 1)
             PogoSetSwitchBranchInfo(branch);
         else
             PogoAnnotateValueBranch(branch, node->field_30, node->field_28 + node->field_20);
     }
     compare = Tuple::MakeTmpCompare(0x53d, value->type, value, Tuple::MakeIntConst(value->type, node->low), Tuple::InsertListAfter, branch);
     branch = Tuple::MakeBranch(0x546, node->high == node->low ? 1 : 6, node->label, compare->dst, compare, Tuple::InsertListAfter, compare);
-    int mode = tls_1073c.mode;
+    int mode = ((tagPOGOMODE &)tlsContext.profileMode).mode;
     if (mode) {
         if (mode == 1)
             PogoSetSwitchBranchInfo(branch);

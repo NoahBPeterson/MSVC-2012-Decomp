@@ -3,6 +3,7 @@
 //
 // The few tuple members it uses are declared here and not taken from tuple.h, because the copy constructor of TupleType
 // has to be __forceinline: c2 inlines nothing else into a function that is compiled with profile counts.
+#include "context.h"
 
 enum { KIND_LABEL = 0x1a };
 
@@ -30,15 +31,6 @@ struct TryNest {
     Tuple *start;               // 0x04
 };
 
-// The thread's state, from the offset where this file's own link puts it.
-struct EhThreadState {
-    char field_c0[0x12994 - 0xc0];
-    int *tryMade;               // 0x12994: for each EH state, whether its try block is made
-    char field_12998[4];
-    TryNest *tryNest;           // 0x1299c: the enclosing try nest
-};
-extern __declspec(thread) EhThreadState tls_c0;
-
 // A function's EH info record.
 struct _eh_info {
     char field_0[0x10];
@@ -60,8 +52,8 @@ extern TupleType g_103fa154;
 static __forceinline Tuple *TryNestStart()
 {
     Tuple *start = 0;
-    if (tls_c0.tryNest)
-        start = tls_c0.tryNest->start;
+    if (tlsContext.tryNest)
+        start = tlsContext.tryNest->start;
     return start;
 }
 
@@ -92,12 +84,12 @@ Tuple *__fastcall WvmEhStateChange(Tuple *where, int target, int state)
                 int region = info->field_14;
                 if (region == state)
                     break;
-                if (info->func && !tls_c0.tryMade[region] && !(info->flags & 0x400)) {
+                if (info->func && !tlsContext.tls_12994[region] && !(info->flags & 0x400)) {
                     Tuple *tryTup = WvmEhMakeTryForFault(TryNestStart());
                     Tuple::InsertBefore(t, tryTup);
                     if (info->flags & 0x2000)
                         WvmEhSetDtorFlag(info, 0, Tuple::InsertBefore, tryTup);
-                    tls_c0.tryMade[info->field_14] = 1;
+                    tlsContext.tls_12994[info->field_14] = 1;
                     WvmNewTryNest(tryTup);
                 }
                 int id = info->field_18;

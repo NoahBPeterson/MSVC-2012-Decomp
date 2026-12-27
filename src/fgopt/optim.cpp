@@ -1,6 +1,7 @@
 // build: ltcg
 // Flow-graph optimisation helpers.
 #include "fgopt_internal.h"
+#include "context.h"
 
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
@@ -18,20 +19,6 @@ struct LabelInfo {
 };
 #pragma pack(pop)
 
-struct ThreadState {
-    char field_0[0xdd20];
-    int isManaged;                                  // 0xdd20
-    char field_dd24[0x107f4 - 0xdd24];
-    unsigned regionCount;                           // 0x107f4
-    char field_107f8[0x113ec - 0x107f8];
-    char *registers;                                // 0x113ec, the table of register symbols
-};
-// The thread's block. One variable, so that the link keeps the offsets.
-struct FgThread {
-    int field_0[2];
-    ThreadState state;                              // 0x8
-};
-__declspec(thread) FgThread tls_0;
 
 static __forceinline unsigned char Kind(Tuple *t)
 {
@@ -129,7 +116,7 @@ static __declspec(noinline) int HasFallThrough(Tuple *t)
             op == 0x63f || op == 0x6ae || op == 0x6af)
             return 0;
     }
-    if (t->kind == 0x13 || (!tls_0.state.isManaged && t->kind == 0xf))
+    if (t->kind == 0x13 || (!tlsContext.inlining && t->kind == 0xf))
         return 0;
     return 1;
 }
@@ -147,7 +134,7 @@ Tuple *__fastcall FgCanMoveCode(Tuple *from, Tuple *to, tagFUNC *func)
     Tuple *prev = Tuple::FindPrevInstr(to);
     if (Kind(from->next) != 0x1a || from->next == to || !prev || !FgSafeLocation(prev))
         return 0;
-    if (tls_0.state.regionCount > 0 && Region(to) != Region(from))
+    if (((unsigned &)tlsContext.separated) > 0 && Region(to) != Region(from))
         return 0;
     Tuple *t;
     for (t = from->next; t; t = t->next)
@@ -169,7 +156,7 @@ Tuple *__fastcall FgCanMoveCode(Tuple *from, Tuple *to, tagFUNC *func)
         }
     }
     if (!t) {
-        if (tls_0.state.isManaged)
+        if (tlsContext.inlining)
             return 0;
         t = func->graph->last->last->prev->prev;
         if (Kind(t) == 0x1a) {
@@ -320,9 +307,9 @@ static __forceinline bool IsCondBranch(Tuple *t)
 }
 static __forceinline Symbol *FlagsSym()
 {
-    ThreadState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return (Symbol *)(state->registers + 0x89e4);
+    return (Symbol *)(((char * &)state->registers) + 0x89e4);
 }
 
 typedef Tuple *(__fastcall *FgStepFn)(Tuple *);

@@ -1,6 +1,7 @@
 // ShouldInlineInlinee (inline.obj): whether a function that is ready to be put in place of a call may be.
 #include "tuple.h"
 #include "accessors.h"
+#include "context.h"
 
 struct tagMOD {
     char field_0[0x364];
@@ -59,24 +60,12 @@ struct SymbolMap {
 };
 
 // A warning named by a pragma or an option.
-struct WarningList {
-    WarningList *next;              // 0x00
+struct tagINL_WARNING {
+    tagINL_WARNING *next;              // 0x00
     int field_4;
     int number;                     // 0x08: without the 4000
 };
 
-struct ThreadBlock {
-    char field_0[0x848];
-    tagMOD *module;                 // 0x848
-};
-
-extern __declspec(thread) ThreadBlock tls_8;
-extern __declspec(thread) SymbolMap tls_858;
-extern __declspec(thread) int tls_dcf4;             // whether global optimisation is on
-extern __declspec(thread) int tls_ead8;             // the instructions of the function to be inlined
-extern __declspec(thread) int tls_eadc;             // the instructions of the caller
-extern __declspec(thread) WarningList *tls_eba8;    // the warnings asked for
-extern __declspec(thread) int tls_1073c;            // 2 while the program is linked with a profile
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
@@ -98,9 +87,9 @@ unsigned char FPMPrecisionsMatch(tagFUNC *func, tagFUNC *inlinee, Tuple *call);
 
 enum { OP_ENTRY = 0x50d, OP_PARAMETER = 0x524 };
 
-static __forceinline ThreadBlock *CurrentThread()
+static __forceinline CContext *CurrentThread()
 {
-    ThreadBlock *thread = &tls_8;
+    CContext *thread = &tlsContext;
     __assume(thread != 0);
     return thread;
 }
@@ -118,7 +107,7 @@ static __forceinline int IsSymbolReference(Tuple *t)
 }
 static __forceinline int OptimizesGlobally()
 {
-    int *flag = &tls_dcf4;
+    int *flag = &tlsContext.optimizing;
     __assume(flag != 0);
     return *flag;
 }
@@ -132,7 +121,6 @@ static __forceinline unsigned char Field364(tagMOD *module)
     __assume(module != 0);
     return result;
 }
-
 
 static __forceinline unsigned char FloatingPointModelsMatch(tagFUNC *func, tagFUNC *inlinee, Tuple *call)
 {
@@ -174,35 +162,35 @@ int ShouldInlineInlinee(tagFUNC *inlinee, tagFUNC *func, Tuple *entry, Tuple *ca
             if (!(inlinee->symbol->flags & 0x10000000) && (inlinee->flags & 2))
                 return 0;
         }
-        if (tls_1073c != 2) {
-            if (!tls_dcf4 || !symbol->summary ||
-                (!BottomUpInformation::IsReadDeterministic(symbol) && !NoCodeGenPass.value) || tls_858.IsExpanding(symbol)) {
+        if (tlsContext.profileMode != 2) {
+            if (!tlsContext.optimizing || !symbol->summary ||
+                (!BottomUpInformation::IsReadDeterministic(symbol) && !NoCodeGenPass.value) || (*(SymbolMap *)tlsContext.symbolMap).IsExpanding(symbol)) {
                 if (InlineeIsTooBig(inlinee, call, entry)) {
-                    *budget += tls_ead8;
-                    tls_eadc -= tls_ead8;
+                    *budget += tlsContext.tls_ead8;
+                    tlsContext.inlineSize -= tlsContext.tls_ead8;
                     return 0;
                 }
             }
         }
         if (!OptimizesGlobally() && (inlinee->pragmaState & 0x200000)) {
-            if (tls_1073c == 2)
+            if (tlsContext.profileMode == 2)
                 PogoInlineWarn(func, call, "Global opts on");
             return 0;
         }
         if (OptimizesGlobally() && !(inlinee->pragmaState & 0x200000)) {
-            if (tls_1073c == 2)
+            if (tlsContext.profileMode == 2)
                 PogoInlineWarn(func, call, "Global opts off");
             return 0;
         }
         if (!FloatingPointModelsMatch(func, inlinee, call))
             return 0;
-        if (tls_1073c && PogoShouldAbortInline(inlinee))
+        if (tlsContext.profileMode && PogoShouldAbortInline(inlinee))
             return 0;
     }
     if (!(symbol->inlineFlags & 0x2000)) {
-        for (WarningList *warning = tls_eba8; warning; warning = warning->next) {
+        for (tagINL_WARNING *warning = tlsContext.warningHead; warning; warning = warning->next) {
             if (warning->number == 714) {
-                if (tls_1073c == 2)
+                if (tlsContext.profileMode == 2)
                     PogoInlineWarn(func, call, "will cause C4714");
                 return 0;
             }

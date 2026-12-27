@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // Puts a no-op after every call that would otherwise be the last instruction before a 0x54e (the end of a segment).
 #include "tuple.h"
+#include "context.h"
 struct tagBLOCK {
     char field_0[0x1c];
     Tuple *first;
@@ -16,8 +17,6 @@ struct tagFUNC {
     char field_c[0xe4 - 0xc];
     unsigned flags;
 };
-struct ThreadState { char field_0[8]; char state[0x12000]; };
-__declspec(thread) ThreadState tls_0;
 // The real body: the caller relies on it leaving ecx alone.
 __declspec(noinline) Tuple *Tuple::FindPrevOpcode(Tuple *t, unsigned long opcode)
 {
@@ -46,7 +45,7 @@ void MdmEnsureNotIllegalEnd(tagFUNC *func)
         }
     }
     MdmEnsureSegNotIllegalEnd(func, func->blocks->tail->last, func->blocks->tail->last->prev);
-    char *state = tls_0.state;
+    char *state = ((char *)tlsContext.pools);
     __assume(state != 0);
     if (*(int *)(state + 0x107f4) != 0 && !(func->flags & 0x80000)) {
         Tuple *end = func->blocks->tail->last->prev;

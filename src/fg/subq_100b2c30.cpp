@@ -1,6 +1,7 @@
 // build: /O2
 // @ 0x100b2c30 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,36,37,38,39,28,29,27,30,31,32,33,34,35/40,41,42,43,44,45; counts entry=100000 fill L8#1=2/100 L12#1=30/70 L20#1=90/10 L23#1=1/0 L23#2=1/1 L36#1=1/9 L36#2=1/100 L36#3=100/1 L43#1=1/0 L43#2=1/1 L47#1=10/90 L47#2=10/90 L47#3=90/10 L49#1=30/70 L49#2=30/70 L50#1=60/40 L70#1=10/90 L70#2=10/90 L70#3=1/0 L70#4=1/1 L70#5=10/90 L70#6=10/90 L73#1=80/20 L74#1=60/40 v@2=2:3,4:3,6:3,8:3,10:3,11:900,12:3; frame align pad; prio cant$1 first; reg cant$1 ebx; codemotion L23#1 off; reg s481 edx; reg t419 ecx; reg t420 ecx; prio t425 2; reg t425 edx; reg s485 ecx
 #include "tuple.h"
+#include "context.h"
 
 #pragma pack(push, 1)
 struct LabelInfo {
@@ -23,13 +24,6 @@ struct tagFUNC {
     tagFLOWGRAPH *graph;           // 0x08
 };
 
-struct LabelState {
-    char pad_0[0xdca8];
-    int field_dca8;
-    char pad_dcac[0x1073c - 0xdcac];
-    int profile;                   // 0x1073c
-};
-extern __declspec(thread) LabelState tls_0;
 int __fastcall FgCantCoalesceLabel(Tuple *l);
 void __fastcall FgCoalesceLabelGroup(Tuple *first, Tuple *last, Tuple *keep);
 
@@ -72,13 +66,13 @@ void __fastcall FgCoalesceLabels(tagFUNC *f)
                 int special;
                 if (IsPinned(label))
                     special = 1;
-                else if (tls_0.profile
+                else if (tlsContext.profileMode
                          && t->field_38)
                     special = 1;
                 else {
                     switch (KindOf(label)) {
                     case 0: case 5: case 6: case 7: case 0xc: case 'Z':
-                        special = tls_0.field_dca8;
+                        special = tlsContext.keepOneSpecialLabel;
                         break;
                     default:
                         special = 0;
@@ -117,7 +111,7 @@ void __fastcall FgCoalesceLabels(tagFUNC *f)
         case 0x16:
             if (t->opcode != 0x597
                 && t->opcode != 0x59f
-                && !(tls_0.profile == 1
+                && !(tlsContext.profileMode == 1
                      && t->opcode == 0x595)
                 && t->opcode != 0x5b8
                 && t->opcode != 0x5b9)

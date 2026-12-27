@@ -1,5 +1,6 @@
 // build: ltcg
 // Replacing an induction variable with an expression in another induction variable of the loop.
+#include "context.h"
 struct tagSYM;
 struct tagGOPTLIST;
 struct tagBV;
@@ -104,12 +105,6 @@ struct tagLOOP {
     tagBLOCK *header;           // 0x10
 };
 
-struct LoptState {
-    char pad_0[0xdd84];
-    tagBV *bv_dd84;             // 0xdd84
-};
-__declspec(thread) unsigned char tls_0[0xdd90];
-
 Tuple *__fastcall GoptGetUse(tagSYM *sym);
 Tuple *__fastcall GoptGetDef(tagSYM *sym);
 void __fastcall LoptChangeLeafType(Tuple *t, TupleType type);
@@ -167,9 +162,9 @@ void __fastcall LoptReplaceInductionVariable(tagLOOP *loop, Tuple *t, Tuple *oth
             LoptChangeLeafType(c2, calcType);
             Tuple *add = Tuple::MakeHshBinary(0x52c, calcType, c1, c2, Tuple::InsertBefore, use);
             tagSYM *addSym = add->dst->sym;
-            LoptState *state = (LoptState *)&tls_0[8];
+            CContext *state = &tlsContext;
             __assume(state != 0);
-            SbvSetBit(state->bv_dd84, addSym->number);
+            SbvSetBit(state->tls_dd8c, addSym->number);
             unsigned line = use->line;
             __assume(line != 0xffffffff);
             add->line = (unsigned short)line;

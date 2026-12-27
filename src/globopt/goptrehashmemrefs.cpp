@@ -1,5 +1,6 @@
 // Enters the memory references of an instruction in the hash table again.
 // Whether the leaf's kind is one of the kinds in the mask.
+#include "context.h"
 static __forceinline int In(unsigned kind, int kinds)
 {
     int found = 1 << kind & kinds;
@@ -67,8 +68,6 @@ class IndirMap { public: void AddIndir(Tuple *); };
 extern TupleType g_103e7930;
 tagSYM *HshEnter(unsigned long, TupleType, Tuple *, Tuple *);
 void HshInsertKill(tagSYM *, tagSYM *);
-struct TLSBLOCK { char field_0[0xeac4]; IndirMap *indirs; };
-extern __declspec(thread) TLSBLOCK tls_0;
 void HshAddToKillList(tagSYM *, tagSYM *);
 static __forceinline tagSYM *EnterReference(Tuple *leaf)
 {
@@ -86,14 +85,9 @@ static __forceinline void AddToKillList(tagSYM *base, tagSYM *sym)
             return;
     HshInsertKill(base, sym);
 }
-struct LateState {
-    char field_0[0xeabc];
-    IndirMap *indirs;
-};
-extern __declspec(thread) LateState tls_8;
-static __forceinline LateState *State()
+static __forceinline CContext *State()
 {
-    LateState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -106,7 +100,7 @@ void GoptRehashMemRefs(Tuple *t)
             if (leaf->sym != sym) {
                 leaf->sym = sym;
                 AddToKillList(leaf->src->sym, sym);
-                State()->indirs->AddIndir(leaf);
+                State()->tls_eac4->AddIndir(leaf);
             }
         }
     for (Tuple *leaf = t->dst; leaf; leaf = leaf->next)
@@ -115,7 +109,7 @@ void GoptRehashMemRefs(Tuple *t)
             if (leaf->sym != sym) {
                 leaf->sym = sym;
                 HshAddToKillList(leaf->src->sym, sym);
-                tls_0.indirs->AddIndir(leaf);
+                tlsContext.tls_eac4->AddIndir(leaf);
             }
         }
 }

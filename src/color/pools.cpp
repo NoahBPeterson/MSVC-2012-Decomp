@@ -1,43 +1,44 @@
 // Free lists of the old allocator's small objects.
 #include "color.h"
+#include "context.h"
 
 // @ 0x101b74f0 exact
 tagDEFLIST *__fastcall ColGetNewDefList()
 {
-    tagDEFLIST *p = tls_ca0c;
+    tagDEFLIST *p = tlsContext.freeDefLists;
     if (!p)
         return (tagDEFLIST *)getmem(8, 8);
-    tls_ca0c = p->next;
+    tlsContext.freeDefLists = p->next;
     return p;
 }
 
 // @ 0x101b8fa0 exact
 tagGLOBLIST *__fastcall GetGlobListNode()
 {
-    tagGLOBLIST *p = tls_ca10;
+    tagGLOBLIST *p = tlsContext.freeGlobLists;
     if (!p)
         return (tagGLOBLIST *)getmem(8, 8);
-    tls_ca10 = p->next;
+    tlsContext.freeGlobLists = p->next;
     return p;
 }
 
 // @ 0x101b74c0 exact
 tagCOBLOCKLIST *__fastcall ColGetNewBlockList()
 {
-    tagCOBLOCKLIST *p = tls_ca08;
+    tagCOBLOCKLIST *p = tlsContext.freeBlockLists;
     if (!p)
         return (tagCOBLOCKLIST *)getmem(8, 20);
-    tls_ca08 = p->next;
+    tlsContext.freeBlockLists = p->next;
     return p;
 }
 
 // @ 0x101b8fd0 exact
 tagCOMPONENT *__fastcall GetNewComponent()
 {
-    tagCOMPONENT *p = tls_ca14;
+    tagCOMPONENT *p = tlsContext.components;
     if (!p)
         return (tagCOMPONENT *)getmem(8, 12);
-    tls_ca14 = p->next;
+    tlsContext.components = p->next;
     p->field_4 = 0;
     return p;
 }
@@ -69,8 +70,8 @@ void __fastcall ColFreeDefLists(tagDEFLIST *list)
         last = last->next;
         p = last->next;
     }
-    last->next = tls_ca0c;
-    tls_ca0c = list;
+    last->next = tlsContext.freeDefLists;
+    tlsContext.freeDefLists = list;
 }
 
 // @ 0x101b8f70 exact
@@ -82,6 +83,6 @@ void __fastcall FreeGlobList(tagGLOBLIST *list)
         last = last->next;
         p = last->next;
     }
-    last->next = tls_ca10;
-    tls_ca10 = list;
+    last->next = tlsContext.freeGlobLists;
+    tlsContext.freeGlobLists = list;
 }

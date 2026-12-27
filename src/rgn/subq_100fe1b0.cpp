@@ -4,6 +4,7 @@
 // build: ltcg /EHs-c-
 #include "pool.h"
 #include <set>
+#include "context.h"
 
 struct tagLOCBLK {
     short id;                        // 0x00
@@ -40,15 +41,7 @@ struct tagFUNC {
     char field_34[0xb0];
     unsigned flags;
 };
-struct ThreadState {
-    char pad_0[0xdcf4];
-    int wvm;                                        // 0xdcf4
-    char pad_dcf8[0x113f8 - 0xdcf8];
-    void *rgnGraph;                                 // 0x113f8
-    tagREGION *rgnCurrentParent;                    // 0x113fc
-};
-// Defined here, so that the link puts it at the start of the thread block.
-__declspec(thread) ThreadState tls_0;
+
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
@@ -72,19 +65,19 @@ void RgnSetParentLocBlkSet(tagFUNC *func, tagLOCBLK *locBlk, short parent)
 {
     if (!locBlk)
         return;
-    if (tls_0.wvm && !FWvmSafe.value)
+    if (tlsContext.optimizing && !FWvmSafe.value)
         return;
     if (!(*(unsigned *)(*(char **)(*(char **)func + 8) + 0x394) & 0x1000))
         return;
-    tls_0.rgnCurrentParent->locBlks = new (getmem(0, sizeof(LocBlkSet))) LocBlkSet;
+    tlsContext.region->locBlks = new (getmem(0, sizeof(LocBlkSet))) LocBlkSet;
     tagLOCBLK *p = locBlk;
     while (p->id != parent)
         p = p->next;
     _ReadWriteBarrier();
-    tls_0.rgnCurrentParent->locBlks->insert(p);
+    tlsContext.region->locBlks->insert(p);
     for (p = p->next; p; p = p->next) {
         if (p->id < parent) {
-            tls_0.rgnCurrentParent->locBlks->insert(p);
+            tlsContext.region->locBlks->insert(p);
             parent = p->id;
         }
     }

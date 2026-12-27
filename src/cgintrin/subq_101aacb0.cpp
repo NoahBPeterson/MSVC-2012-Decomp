@@ -2,7 +2,7 @@
 #include "block_b211.h"
 
 enum { REG_FLAGS = 353 };
-#define ADDRESS_TYPE (*(TupleType *)&State()->addressType)
+#define ADDRESS_TYPE (*(TupleType *)&State()->pointerType)
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 
 // The flags that a comparison sets.

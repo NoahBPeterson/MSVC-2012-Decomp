@@ -1,6 +1,7 @@
 // build: ltcg
 // After folding a definition into each use, reinsert the definition's source registers.
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYM {
     char pad_0[0xc];
@@ -29,13 +30,6 @@ struct tagNCOLLIFETIME {
     unsigned flags;
     char pad_50[0xc];
 };
-struct AllocatorTls {
-    char pad_0[0xf640];
-    tagNCOLLIFETIME *lifetimes;
-    char pad_f644[0x10];
-    Tuple **instructions;
-};
-__declspec(thread) AllocatorTls tls_0;
 
 Tuple *NColFindAppearOnList(Tuple *, tagSYM *);
 void NColMdFoldDef(Tuple *, Tuple *, Tuple *);
@@ -70,7 +64,7 @@ void NColFoldAwayRegion(tagNCOLREGION *region, tagNCOLLIFETIME *life, Tuple *def
 
     for (tagNCOLTUPNUMLIST *use = region->uses; use; use = use->next) {
         unsigned pos = use->position;
-        Tuple *t = tls_0.instructions[pos];
+        Tuple *t = tlsContext.tuples[pos];
         NColMdFoldDef(t, NColFindAppearOnList(t->src, sym), def);
         NColRemoveFromTupList(&life->uses, pos);
         NColRemoveFromTupList(&life->appearances, pos);
@@ -78,7 +72,7 @@ void NColFoldAwayRegion(tagNCOLREGION *region, tagNCOLLIFETIME *life, Tuple *def
             ++mem->references;
         for (Tuple *src = first; src; src = src->next) {
             if (src->kind == KIND_REG)
-                NColInsertUse(&tls_0.lifetimes[src->sym->root->lifetime], pos);
+                NColInsertUse(&tlsContext.candidates[src->sym->root->lifetime], pos);
         }
     }
     region->uses = 0;

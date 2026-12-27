@@ -4,6 +4,7 @@
 #include "accessors.h"
 // Inlined operations on the sparse bit vectors from bitvect/storage.h.
 #include <intrin.h>
+#include "context.h"
 #pragma intrinsic(_BitScanForward)
 
 typedef unsigned __int64 BitWord;
@@ -70,26 +71,6 @@ struct tagFUNC {
     int field_0, field_4;
     tagBLOCK *blocks;
 };
-struct LsraState {
-    char pad_0[0xed28];
-    tagLSRAINTERVAL *pointKills;
-    int physicalDefs;
-    unsigned instructionCount;
-    Tuple **instructions;
-    unsigned *blockByPosition;
-    int symbolCount;
-    tagSYM *symbols;
-    FreePoints *freeRefs;
-    int globalCount;
-    tagSYM **globals;
-    char pad_ed58[0x113f4 - 0xed58];
-    tagSYM *registers;                          // by register number
-};
-struct ThreadState {
-    char pad_0[8];
-    LsraState state;
-};
-__declspec(thread) ThreadState tls_0;           // defined here: the whole-program link knows its place
 
 char *getmem(unsigned pool, unsigned bytes);
 
@@ -179,9 +160,9 @@ static __forceinline bool hasMachineRegister(Tuple *dst)
     return Read_kind(dst) == KIND_REG && Read_reg(dst) && Read_reg(dst)->kind == 1;
 }
 
-static __forceinline LsraState *State()
+static __forceinline CContext *State()
 {
-    LsraState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -192,9 +173,9 @@ static __forceinline LsraState *State()
 template<unsigned char kind>
 static __forceinline Point *GetReferences(int &capacity)
 {
-    if (tls_0.state.freeRefs) {
-        FreePoints **link = &tls_0.state.freeRefs;
-        for (FreePoints *refs = tls_0.state.freeRefs; refs; refs = *link) {
+    if (tlsContext.freeRefs) {
+        FreePoints **link = &tlsContext.freeRefs;
+        for (FreePoints *refs = tlsContext.freeRefs; refs; refs = *link) {
             if (refs->capacity >= capacity) {
                 *link = refs->next;
                 capacity = refs->capacity;
@@ -222,8 +203,8 @@ static __forceinline void AppendReference(tagLSRAINTERVAL *iv, unsigned pos)
         FreePoints *old = (FreePoints *)iv->refs;
         if (old) {
             old->capacity = iv->capacity;
-            old->next = tls_0.state.freeRefs;
-            tls_0.state.freeRefs = old;
+            old->next = tlsContext.freeRefs;
+            tlsContext.freeRefs = old;
         }
         iv->refs = refs;
         iv->capacity = capacity;
@@ -251,7 +232,7 @@ static __forceinline void CreatePointKill(tagSYM *reg, Tuple *instr, Tuple *stop
         if (op->kind == 10) {
             tagSBVNEXTPOS pos;
             for (unsigned long id = SbvNextEx((tagBV *)op->sym, &pos); id != ~0UL; id = SbvNextEx(0, &pos)) {
-                if (tls_0.state.registers[id].base == reg)
+                if (tlsContext.registers[id].base == reg)
                     return;
             }
         }
@@ -262,8 +243,8 @@ static __forceinline void CreatePointKill(tagSYM *reg, Tuple *instr, Tuple *stop
     unsigned position = instr->field_2c;
     kill->start.number = kill->end.number = position;
     kill->start.kind = kill->end.kind = 3;
-    kill->nextKill = tls_0.state.pointKills;
-    tls_0.state.pointKills = kill;
+    kill->nextKill = tlsContext.tls_ed30;
+    tlsContext.tls_ed30 = kill;
 }
 
 // Number instructions backwards and record definitions before uses at each position.
@@ -271,14 +252,14 @@ static __forceinline void CreatePointKill(tagSYM *reg, Tuple *instr, Tuple *stop
 void LsraBuildLocalIntervals(tagFUNC *func)
 {
     unsigned seen = 0;
-    tls_0.state.pointKills = 0;
+    tlsContext.tls_ed30 = 0;
     for (tagBLOCK *b = func->blocks->next; b; b = b->next) {
         for (Tuple *instr = b->last->prev; instr != b->first; instr = instr->prev) {
             if (!(instr->flags & TUPLE_IS_INSTR))
                 continue;
-            unsigned pos = tls_0.state.instructionCount - ++seen;
-            tls_0.state.instructions[pos] = instr;
-            tls_0.state.blockByPosition[pos] = b->number;
+            unsigned pos = tlsContext.instructionCount - ++seen;
+            tlsContext.tls_ed3c[pos] = instr;
+            tlsContext.blockByPosition[pos] = b->number;
             instr->field_2c = pos;
 
             for (Tuple *dst = instr->dst; dst; dst = dst->next) {
@@ -336,20 +317,20 @@ void LsraBuildLocalIntervals(tagFUNC *func)
     }
 
     // Publish just the symbols whose endpoints belong to different blocks.
-    tls_0.state.globalCount = 0;
+    tlsContext.globalCount = 0;
     tagSYM *globals = 0;
-    for (tagSYM *sym = tls_0.state.symbols; sym; sym = sym->next) {
+    for (tagSYM *sym = ((tagSYM * &)tlsContext.tls_ed48); sym; sym = sym->next) {
         Point start = sym->interval->start;
         Point end = sym->interval->end;
-        if (tls_0.state.blockByPosition[start.number] != tls_0.state.blockByPosition[end.number]) {
-            sym->index = tls_0.state.globalCount++;
+        if (tlsContext.blockByPosition[start.number] != tlsContext.blockByPosition[end.number]) {
+            sym->index = tlsContext.globalCount++;
             sym->nextGlobal = globals;
             globals = sym;
         }
     }
     if (globals) {
-        tls_0.state.globals = (tagSYM **)getmem(8, tls_0.state.globalCount * sizeof(tagSYM *));
+        ((tagSYM ** &)tlsContext.tls_ed54) = (tagSYM **)getmem(8, tlsContext.globalCount * sizeof(tagSYM *));
         for (; globals; globals = globals->nextGlobal)
-            tls_0.state.globals[globals->index] = globals;
+            ((tagSYM ** &)tlsContext.tls_ed54)[globals->index] = globals;
     }
 }

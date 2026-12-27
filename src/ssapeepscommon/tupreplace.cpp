@@ -1,4 +1,5 @@
 // Preserve the original operand's width and volatility when replacing a use.
+#include "context.h"
 struct tagSYM {
     char field_0[8];
     unsigned char kind;
@@ -35,7 +36,6 @@ public:
     static void Free(Tuple *);
 };
 
-extern __declspec(thread) int tls_ec38;
 extern const TupleType g_103fa2d0;
 void SsaRemoveAllUses(Tuple *);
 void SsaAddAllUses(Tuple *);
@@ -69,7 +69,7 @@ void __fastcall PpSsaTupReplaceSrc(Tuple *t, Tuple *old, Tuple *src)
         SzoRetypeLeaf(src, old->type, offset);
     }
 
-    if (tls_ec38) {
+    if (((int &)tlsContext.aliasSym)) {
         int wasVolatile = readsVolatile(old);
         int isVolatile = readsVolatile(src);
         if (wasVolatile ^ isVolatile) {

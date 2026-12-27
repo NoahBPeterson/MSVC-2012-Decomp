@@ -1,4 +1,5 @@
 // Propagate a symbol tag through assignments and their reaching definitions.
+#include "context.h"
 struct tagBV;
 struct tagSBV;
 struct tagSBVNEXTPOS {
@@ -54,7 +55,6 @@ struct Definition {
     Tuple *tuple;
     char pad_14[4];
 };
-extern __declspec(thread) Definition *tls_ec28;
 tagBV *__fastcall SymReachingDefs(tagSYM *, tagBV *);
 unsigned long __fastcall SbvNextEx(tagBV *, tagSBVNEXTPOS *);
 
@@ -85,7 +85,7 @@ void __fastcall TagDefinitions(Tuple *t, tagSYM *tag, tagBV *defs)
             sym->symbol->tag = tag;
         if (sym->flags & 8) {
             tagBV *reaching = SymReachingDefs(sym, defs);
-            Definition *table = tls_ec28;
+            Definition *table = ((Definition *&)tlsContext.pasDefinitions);
             tagSBVNEXTPOS pos;
             for (unsigned i = SbvNextEx(reaching, &pos); i != ~0u; i = SbvNextEx(0, &pos)) {
                 Tuple *d = table[i].tuple;

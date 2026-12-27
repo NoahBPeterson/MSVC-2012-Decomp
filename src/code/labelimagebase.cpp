@@ -1,4 +1,5 @@
 // Emits a fixup referencing the image base symbol and writes a zero 4-byte placeholder value.
+#include "context.h"
 struct tagSYMBOL;
 
 class DATABUF {
@@ -8,13 +9,10 @@ public:
 
 void __fastcall value(__int64 val, int size);
 
-extern __declspec(thread) int tls_115c4;
-extern __declspec(thread) DATABUF *tls_115dc;
-
 // @ 0x100c3f80 exact
 void __fastcall labelimagebase(tagSYMBOL *sym)
 {
-    if (tls_115c4)
-        tls_115dc->Fixup(0, sym, 3);
+    if (tlsContext.fixups)
+        tlsContext.tls_115dc->Fixup(0, sym, 3);
     value(0, 4);
 }

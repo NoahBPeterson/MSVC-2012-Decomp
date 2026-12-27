@@ -1,4 +1,5 @@
 // Counts how often the inlined part of a function uses its parameters and records what the outlined call must pass.
+#include "context.h"
 enum tagMEMPOOL { POOL_9 = 9, POOL_12 = 0x12 };
 struct tagSYM;
 struct tagSYMBOL;
@@ -149,18 +150,10 @@ struct tagSYMBOL {
     int size;                       // 0x8e
 };
 #pragma pack(pop)
-struct ThreadState {
-    char field_0[0xeb2c];
-    int argumentCost;
-};
-struct ThreadBlock {
-    char field_0[8];
-    ThreadState state;
-};
-extern __declspec(thread) ThreadBlock tls_0;
-static __forceinline ThreadState *State()
+
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -236,9 +229,9 @@ void PtInlBUParamInfo(tagFUNC *func, tagBLOCKLIST *remainder, tagBV *passed, tag
             }
         }
     }
-    ThreadState *state = State();
+    CContext *state = State();
     tagCALLGRAPHNODE *node = func->symbol->node;
-    node->partial->cost = cost + 1 + SbvCount(passed) * state->argumentCost;
+    node->partial->cost = cost + 1 + SbvCount(passed) * state->tls_eb34;
     tagBV *numbers = NewSet(POOL_12);
     tagSBVNEXTPOS pos;
     for (unsigned long key = SbvNextEx(passed, &pos); key != -1; key = SbvNextEx(0, &pos)) {

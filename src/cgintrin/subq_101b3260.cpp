@@ -1,5 +1,6 @@
 // The bit test intrinsics: test a bit of a string of bits in memory, and set, clear or flip it (cgintrin.obj).
 #include "expand_memory.h"
+#include "context.h"
 
 #define ABS(x) ((x) >= 0 ? (x) : -(x))
 
@@ -9,12 +10,12 @@ extern TupleType g_103fa5cc;
 
 static __forceinline unsigned SourcePas(Tuple *instr)
 {
-    if (tls_dcf4 && !FWvmSafe.value)
+    if (tlsContext.optimizing && !FWvmSafe.value)
         return MscGetSrcPasIndex(instr);
     return 0;
 }
 
-// @ 0x101b3260 forced 0,3,4,14,15,17,18,19,20,24,25,26,28/1,2,5,6,7,8,9,10,11,12,13,16,21,22,23,27; frame align on; cse L11#2 off; cse L11#5 off; cse L11#8 off; cse L11#11 off; cse L11#14 off; reg t477 ecx; reg s712 edx; reg _load$1 eax; reg _base$2#1 edi; reg _base$2#2 eax; reg _value$1#1 eax
+// @ 0x101b3260 forced 0,3,4,14,15,17,18,19,20,24,25,26,28/1,2,5,6,7,8,9,10,11,12,13,16,21,22,23,27; frame align on; cse L11#2 off; cse L11#5 off; cse L11#8 off; cse L11#11 off; cse L11#14 off; reg t323 ecx; reg s712 edx; reg _load$1 eax; reg _base$2#1 edi; reg _base$2#2 eax; reg _value$1#1 eax
 Tuple *CgiBitTest(Tuple *instr, unsigned long opcode, Tuple *args[], TupleType type)
 {
     Tuple *base = args[0];
@@ -42,14 +43,14 @@ Tuple *CgiBitTest(Tuple *instr, unsigned long opcode, Tuple *args[], TupleType t
     Tuple *t = Tuple::MakeBinary(opcode, word->type, word, word, index, Tuple::InsertBefore, instr);
     if (word->memFlags & 0x100)
         Tuple::Volatilize(t, 0);
-    if (tls_dcf4 && !FWvmSafe.value) {
+    if (tlsContext.optimizing && !FWvmSafe.value) {
         Tuple::AppendSrc(t, Tuple::MakeSymSet(pasIndex));
         if (opcode != 0x12)
             Tuple::AppendDst(t, Tuple::MakeSymSet(pasIndex));
     }
     if (instr->dst && !IsKind(instr->dst, 0xb)) {
         Tuple *flags = Tuple::MakeTmpReg(g_103fa608);
-        flags->reg = tls_113f4 + 0x161;
+        flags->reg = tlsContext.registers + 0x161;
         flags->sym->def = t;
         Tuple *result =
             Tuple::MakeUnary(0x278, instr->dst->type, instr->dst, flags, Tuple::InsertBefore, instr);

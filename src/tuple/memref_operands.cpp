@@ -1,4 +1,5 @@
 #include "search_types.h"
+#include "context.h"
 
 // @ 0x1019b780 forced 0,4,5,9,6,8,1,3,10,12,11,7,2
 void Tuple::AttachInstrMemRefRegs(Tuple *instr)
@@ -41,7 +42,7 @@ static __forceinline int detachLeafKindMask(unsigned kind)
 // @ 0x100994b0 forced 0,1,2,3,6,7,13,8,9,12~,10,11,4,5; frame align pad
 void Tuple::RemoveVolatilePASes(Tuple *instr, int sources)
 {
-    if (!tls_ec38)
+    if (!((int &)tlsContext.aliasSym))
         return;
     Tuple *next;
     if (sources) {

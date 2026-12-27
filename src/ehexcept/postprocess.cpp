@@ -3,6 +3,7 @@
 // moves the code that follows a return from a catch in front of the end of the try.
 // build: ltcg
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(line)
 CHECKED_READ(source)
@@ -154,22 +155,6 @@ struct tagFILELIST {
     int field_c;
 };
 
-// The thread's state from offset 0x1b0 on: the link of this file alone puts it there.
-struct ThreadState {
-    char field_1b0[0xdb24 - 0x1b0];
-    _eh_try_info *currentTry;   // db24
-    char field_db28[0xdb3c - 0xdb28];
-    _eh_info *states;           // db3c
-    char field_db40[0xdcb0 - 0xdb40];
-    unsigned long sourceLine;   // dcb0
-    char field_dcb4[0xdcbc - 0xdcb4];
-    int line;                   // dcbc
-    char field_dcc0[0xdd24 - 0xdcc0];
-    CompilandInfo *compiland;   // dd24
-    char field_dd28[0x123f4 - 0xdd28];
-    int wvm;                    // 123f4
-};
-extern __declspec(thread) ThreadState tls_1b0;
 extern TupleType g_103fa54c;    // the type of an int
 
 char *getmem(unsigned, unsigned);
@@ -213,9 +198,9 @@ static __forceinline unsigned short LineAfter(const Tuple *t)
 
 static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 {
-    tls_1b0.line = t->line;
+    tlsContext.line = t->line;
     if (Read_line(t))
-        tls_1b0.sourceLine = Read_line(t) + func->firstLine;
+        ((unsigned long &)tlsContext.sourceLine) = Read_line(t) + func->firstLine;
 }
 
 static __forceinline int IsSymbolOperand(const Tuple *t)
@@ -294,9 +279,9 @@ __declspec(noinline) void Tuple::Remove(Tuple *t, int)
 }
 
 // Hands out the address, so that c2 knows the state may change with every store through a pointer.
-__declspec(noinline) ThreadState *StateOfThread()
+__declspec(noinline) CContext *StateOfThread()
 {
-    return &tls_1b0;
+    return &tlsContext;
 }
 
 // @ 0x10225080 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,35,34,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,52,53,54,55,56,57,58,59,51~,60,61,62,63,64,66,67,68,69,70,71,72,73,74,75,76,65,77,78,79,80,81,82,84,85,86,87,92,88,89,90,91,93,94,83~,96,97,98,95,99,100,101,102,103,104,105,108,109,110,111,112,117,118,106,107,113,114,115,116,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,143,144,145,146,147,142,148,149,150; frame align on; conv ?MakeLabelRef@Tuple@@SIPAV1@PAV1@H@Z dead=1; counts entry=0 bi@245.0=0:0:0 bi@305.0=0:0:0 bi@349.0=0:0:0 bi@457.0=0:0:0 bi@465.0=0:0:0 bi@529.0=0:0:0 fill; speed off; reg _src$1 esi; reg _region$1#2 edi; reg _p$1#2 edi; reg _before$1 ecx; reg t1790 edx; reg t1838 edx
@@ -304,12 +289,12 @@ void __fastcall postprocess_CxxEH(tagFUNC *func, int phase)
 {
     unsigned short line = 0;
     Tuple *next;
-    tls_1b0.currentTry = 0;
+    tlsContext.openTries = 0;
     for (Tuple *t = func->blocks->first->first; t; t = next) {
         next = t->next;
-        tls_1b0.line = t->line;
+        tlsContext.line = t->line;
         if (Read_line(t))
-            tls_1b0.sourceLine = Read_line(t) + func->firstLine;
+            ((unsigned long &)tlsContext.sourceLine) = Read_line(t) + func->firstLine;
         if (!(t->flags & 1)) {
             if (t->kind == 0x16 && t->opcode == 0x599)
                 line = t->line;
@@ -319,8 +304,8 @@ void __fastcall postprocess_CxxEH(tagFUNC *func, int phase)
         case 0x57d: {
             _eh_try_info *region = t->except->tryInfo;
             if (!(t->except->flags & EXCEPT_NO_STACK)) {
-                region->outer = tls_1b0.currentTry;
-                tls_1b0.currentTry = region;
+                region->outer = tlsContext.openTries;
+                tlsContext.openTries = region;
             }
             region->last = 0;
             break;
@@ -334,12 +319,12 @@ void __fastcall postprocess_CxxEH(tagFUNC *func, int phase)
                 Tuple *branch = Tuple::MakeBranch(0x547, 0, region->label->label, 0, 0, Tuple::InsertBefore, t);
                 branch->line = last;
                 t = branch->next;
-                if (tls_1b0.wvm) {
+                if (tlsContext.managed) {
                     region->end = Tuple::MakeLabel(newlabel());
                     LinkBefore(t, region->end);
                     region->scopeExit = ExceptMakeScopeExit(Tuple::InsertBefore, t, region->label->label);
                 }
-            } else if (tls_1b0.wvm) {
+            } else if (tlsContext.managed) {
                 region->last->end = Tuple::MakeLabel(newlabel());
                 LinkBefore(t, region->last->end);
                 EndCatch(t, region, region->last);
@@ -352,7 +337,7 @@ void __fastcall postprocess_CxxEH(tagFUNC *func, int phase)
 
         case 0x57f: {
             _eh_try_info *region = t->except->tryInfo;
-            if (tls_1b0.wvm) {
+            if (tlsContext.managed) {
                 _catch_info *last = region->last;
                 if (last) {
                     Tuple *label = Tuple::MakeLabel(newlabel());
@@ -441,7 +426,7 @@ void __fastcall postprocess_CxxEH(tagFUNC *func, int phase)
 
         case 0x548:
         case 0x54f: {
-            _eh_try_info *region = tls_1b0.currentTry;
+            _eh_try_info *region = tlsContext.openTries;
             if (t->opcode == 0x548)
                 while (!region->last)
                     region = region->outer;
@@ -472,10 +457,10 @@ void __fastcall postprocess_CxxEH(tagFUNC *func, int phase)
                             (where->kind == 0x1a && where == stop->src->symbol->label))
                             break;
                     SetLine(func, where);
-                    if (Read_source(tls_1b0.compiland) && Read_source(tls_1b0.compiland)->field_4) {
+                    if (Read_source(((CompilandInfo *&)tlsContext.funcSymbol)) && Read_source(((CompilandInfo *&)tlsContext.funcSymbol))->field_4) {
                         unsigned short *name;
                         tagSOURCEHASH *hash = 0;
-                        LinVirtualToPhysicalExtended(tls_1b0.sourceLine, &name, &hash);
+                        LinVirtualToPhysicalExtended(((unsigned long &)tlsContext.sourceLine), &name, &hash);
                         tagFILELIST file;
                         file.name = name;
                         file.field_c = 0;
@@ -534,7 +519,7 @@ void __fastcall postprocess_CxxEH(tagFUNC *func, int phase)
         }
     }
 
-    for (_eh_info *info = tls_1b0.states; info; info = info->next) {
+    for (_eh_info *info = tlsContext.tls_db3c; info; info = info->next) {
         if (info->tuples && info->kind != 6 && info->kind != 7) {
             Tuple::FreeList(info->tuples);
             info->tuples = 0;

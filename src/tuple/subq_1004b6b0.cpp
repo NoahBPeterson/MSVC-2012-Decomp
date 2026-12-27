@@ -2,6 +2,7 @@
 // @ 0x1004b6b0 forced 0,2,4,5,6,7,8,9,20,21,24,34,26,27,35,36,37,38,19,12,13,3,10,16,17,18,29,30,31,32,46,47,48,11,22,23,25,1,56,33,54,57,55/43,44,45,52,53,41,40,42,39,49,50,51,14,15,28; frame align pad; speed off; counts entry=1000 bi@1.0=0:0:0 bi@2.0=0:0:0 fill
 // Tuple::CopyOneUnique: copies one tuple and renames the single-definition temps it
 // defines or uses (tuple.obj). 2005: MSVC-2005-Decomp/c2/tuple.c TupCopyOneUnique.
+#include "context.h"
 
 class Tuple;
 enum tagMEMPOOL { MP_HEAP = 0 };
@@ -64,11 +65,6 @@ tagSYM *SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);
 void SymSetSyDef(tagSYM *, Tuple *);
 void PogoTupCopy(Tuple *, Tuple *, int);
 __declspec(noreturn) void assert(const unsigned short *, int);
-struct ThreadState {
-    char field_0[0x1073c];
-    int field_1073c;
-};
-extern __declspec(thread) ThreadState tls_0;
 
 static __forceinline unsigned char KindOf(Tuple *t) { __assume(t != 0); return t->kind; }
 
@@ -163,7 +159,7 @@ Tuple *__fastcall Tuple::CopyOneUnique(Tuple *t, Tuple *)
         n->field_3c = 0;
         MakeCondSetterList(n, n->src->next->sym->def);
     }
-    if (tls_0.field_1073c == 1 && (t->flags & 1))
+    if (tlsContext.profileMode == 1 && (t->flags & 1))
         PogoTupCopy(t, n, 1);
     return n;
 }

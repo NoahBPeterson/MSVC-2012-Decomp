@@ -1,4 +1,5 @@
 // Marks an external entry and everything it calls as referenced.
+#include "context.h"
 struct tagMOD;
 struct tagSYMBOL;
 struct tagCALLEE {
@@ -25,12 +26,11 @@ struct tagSYMBOL {
     tagSYMBOL *sub96;
 };
 #pragma pack(pop)
-extern __declspec(thread) tagMOD *tls_850;
 int ModMarkSymAsReferenced(tagSYMBOL *sym, int flags);
 void ModAddNotReadyList(tagSYMBOL *sym);
 static __forceinline int MarkInModule(tagSYMBOL *s)
 {
-    return s && s->module == tls_850 && ModMarkSymAsReferenced(s, 0);
+    return s && s->module == tlsContext.module && ModMarkSymAsReferenced(s, 0);
 }
 
 template <class T, class Validation> class AccessControlled { public: T value; };

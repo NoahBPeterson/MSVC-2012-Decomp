@@ -1,5 +1,6 @@
 // Clearing a register's availability bits in the allocator's thread state.
 #include "regasg.h"
+#include "context.h"
 
 struct tagBV;
 void __fastcall SbvClrBit(tagBV *, unsigned long);
@@ -15,14 +16,14 @@ struct AvailNode {
 // @ 0x10197f00 forced 0,1,2,3,4,7,8,9,6,5
 void __fastcall NColMdClrAvailReg(unsigned long reg)
 {
-    AvailNode *p = (AvailNode *)((char *)tls_0.temp + reg * 0x64);
+    AvailNode *p = (AvailNode *)((char *)((REGTEMP *&)tlsContext.registers) + reg * 0x64);
     tagBV *bv;
     while (p) {
         switch (p->kind) {
-        case 8:  bv = *(tagBV **)((char *)&tls_0 + 0x1197c); break;
-        case 0x10: bv = *(tagBV **)((char *)&tls_0 + 0x11978); break;
-        case 0x20: bv = *(tagBV **)((char *)&tls_0 + 0x11974); break;
-        default: bv = *(tagBV **)((char *)&tls_0 + 0x11970); break;
+        case 8:  bv = tlsContext.registerSets[3]; break;
+        case 0x10: bv = tlsContext.registerSets[2]; break;
+        case 0x20: bv = tlsContext.registerSets[1]; break;
+        default: bv = tlsContext.registerSets[0]; break;
         }
         SbvClrBit(bv, p->bit);
         p = p->next;

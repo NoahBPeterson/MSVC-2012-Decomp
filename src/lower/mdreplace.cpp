@@ -1,6 +1,7 @@
 // Lowering: brings one operand of an instruction into a form that the machine instruction can take, through a new
 // temporary register where it has to.
 #include "accessors.h"
+#include "context.h"
 
 class TupleType {
 public:
@@ -51,12 +52,11 @@ public:
     static void InsertBefore(Tuple *where, Tuple *t);
 };
 
-struct GlobalState {
+struct tagMOD {
     char field_0[0x394];
     unsigned flags_394;
 };
 
-extern __declspec(thread) GlobalState *tls_850;
 extern TupleType g_103fa7b8;                        // a pointer
 extern TupleType g_103fa7b4;
 extern TupleType g_103fa7c0;
@@ -93,7 +93,7 @@ Tuple *LoMdReplaceOperand(Tuple *t, Tuple *opr, Replace replace)
     case 2: {
         tagSYM *sym = opr->sym;
         unsigned char alignment = AlignmentOf(sym);
-        if (alignment && (tls_850->flags_394 & 0x10000000)) {
+        if (alignment && (tlsContext.module->flags_394 & 0x10000000)) {
             unsigned align = (unsigned)(1i64 << (unsigned char)(alignment - 1));
             if (align < opr->type.Size())
                 opr = AlignedAccess(t, opr, align, replace);
@@ -157,7 +157,7 @@ Tuple *LoMdReplaceOperand(Tuple *t, Tuple *opr, Replace replace)
     case 6:
         if (Read_opcode(t) < 0x15e || Read_opcode(t) > 0x15f) {
             unsigned align = (unsigned)(1i64 << (unsigned char)(opr->alignment - 1));
-            if (align < opr->type.Size() && (tls_850->flags_394 & 0x10000000))
+            if (align < opr->type.Size() && (tlsContext.module->flags_394 & 0x10000000))
                 opr = AlignedAccess(t, opr, align, replace);
         }
         break;

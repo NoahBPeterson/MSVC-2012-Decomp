@@ -3,6 +3,7 @@
 #include "fleet/list_s050.h"
 #include <set>
 #include <map>
+#include "context.h"
 
 typedef std::set<LISTER_BUFFER *, LISTER_BUFFER::ListBufferSorter, UTCPoolAllocator<8, LISTER_BUFFER *> > ListBufferSet;
 typedef std::map<tagMOD *, ListBufferSet, std::less<tagMOD *>, UTCPoolAllocator<8, std::pair<tagMOD *, ListBufferSet> > > ListBufferMap;
@@ -47,7 +48,6 @@ public:
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103e7f64;           // non-zero when a listing is being written
-extern __declspec(thread) int tls_854;
 enum tagMEMPOOL;
 void freemem(tagMEMPOOL);
 void LiPrintEnd();
@@ -71,7 +71,7 @@ __forceinline void PrintBuffers(ListBufferSet::iterator it, const ListBufferSet:
         LISTER_BUFFER *buffer = *it;
         __assume(buffer != 0);      // the original does not test it before the delete
         buffer->Unspill();
-        buffer->Print(sub_101ce7e0((tagMOD *)tls_850));
+        buffer->Print(sub_101ce7e0((tagMOD *)((tagSYMBOL *&)tlsContext.module)));
         delete buffer;
     }
 }
@@ -82,20 +82,20 @@ void LiModuleEnd()
 {
     if (g_103e7f64.value) {
         ListBufferMap buffers;
-        tls_989c = LiPrintSegEnd(tls_989c);
+        tlsContext.segment = LiPrintSegEnd(tlsContext.segment);
         for (tagMOD *mod = ModListHead.value; mod; mod = mod->next) {
-            tls_854 = mod->field_4;
+            ((int &)tlsContext.moduleName) = mod->field_4;
             if (mod->charflags & 1)
                 buffers.insert(std::make_pair(mod, ListBufferSet()));
         }
         walk_syms_with_context(0, &buffers, LiInsertListerBuffer);
         for (tagMOD *mod = ModListHead.value; mod; mod = mod->next) {
-            tls_854 = mod->field_4;
+            ((int &)tlsContext.moduleName) = mod->field_4;
             if (mod->charflags & 1) {
-                tls_850 = (tagSYMBOL *)mod;     // the current module, whatever the shared declaration calls it
+                ((tagSYMBOL *&)tlsContext.module) = (tagSYMBOL *)mod;     // the current module, whatever the shared declaration calls it
                 ListBufferSet &set = buffers[mod];
                 PrintBuffers(set.begin(), set.end());
-                ((const ListCallbacks *)tls_98a4)->moduleEnd();
+                ((const ListCallbacks *)tlsContext.tls_98a4)->moduleEnd();
             }
         }
         LiPrintEnd();

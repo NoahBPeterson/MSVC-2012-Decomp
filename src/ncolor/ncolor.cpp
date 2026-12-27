@@ -1,6 +1,7 @@
 // build: ltcg
 // The driver of the new register allocator: clear the per-thread state, run the analysis passes over
 // the function's candidates, then free the scratch storage.
+#include "context.h"
 
 struct tagFLOWGRAPH;
 struct tagNCOLLIFETIME;
@@ -47,57 +48,10 @@ struct SymBlock {
     Symbol symbols[1];                              // 0xc
 };
 
-struct TlsRoot {
+struct tagBESYMTAB {
     char pad[0x10];
     SymBlock *blocks;                               // 0x10
 };
-
-struct ThreadState {
-    char pad_0[0xda24];
-    unsigned field_da24;                            // 0xda24
-    char pad_da28[0xdcbc - 0xda28];
-    unsigned line;                                  // 0xdcbc
-    char pad_dcc0[0xdcf4 - 0xdcc0];
-    int optimizing;                                 // 0xdcf4
-    char pad_dcf8[0xdd08 - 0xdcf8];
-    int forSpeed;                                   // 0xdd08
-    char pad_dd0c[0xf640 - 0xdd0c];
-    void *candidates;                               // 0xf640
-    void *field_f644;                               // 0xf644
-    char pad_f648[0xf660 - 0xf648];
-    unsigned field_f660;                            // 0xf660
-    unsigned field_f664;                            // 0xf664
-    void *field_f668;                               // 0xf668
-    void *field_f66c;                               // 0xf66c
-    char pad_f670[0xf678 - 0xf670];
-    void *field_f678;                               // 0xf678
-    unsigned tupleCount;                            // 0xf67c
-    char pad_f680[0xf688 - 0xf680];
-    void *field_f688;                               // 0xf688
-    char pad_f68c[0xf694 - 0xf68c];
-    unsigned field_f694;                            // 0xf694
-    char pad_f698[0xf6a0 - 0xf698];
-    void *field_f6a0;                               // 0xf6a0
-    unsigned field_f6a4;                            // 0xf6a4
-    unsigned field_f6a8;                            // 0xf6a8
-    unsigned field_f6ac;                            // 0xf6ac
-    int (*clusterCallback)(tagBLOCK *, unsigned);   // 0xf6b0
-    char pad_f6b4[0xf6b8 - 0xf6b4];
-    unsigned candidateCount;                        // 0xf6b8
-    char pad_f6bc[0xf6d0 - 0xf6bc];
-    void *field_f6d0;                               // 0xf6d0
-    unsigned field_f6d4;                            // 0xf6d4
-    char pad_f6d8[0xf6dc - 0xf6d8];
-    unsigned field_f6dc;                            // 0xf6dc
-    unsigned field_f6e0;                            // 0xf6e0
-    char pad_f6e4[0x1073c - 0xf6e4];
-    int pogoPhase;                                  // 0x1073c
-    char pad_10740[0x11534 - 0x10740];
-    TlsRoot *symTable;                              // 0x11534
-    char pad_11538[0x1196c - 0x11538];
-    unsigned field_1196c;                           // 0x1196c
-};
-__declspec(thread) ThreadState tls_0;
 
 char *getmem(unsigned pool, unsigned size);
 void freemem(tagMEMPOOL pool);
@@ -130,7 +84,7 @@ void NColDetectDuplicateSpills(tagFUNC *);
 #pragma optimize("t", on)
 __declspec(noinline) void NColZeroSymScratch(void)
 {
-    for (SymBlock *b = tls_0.symTable->blocks; b; b = b->next) {
+    for (SymBlock *b = tlsContext.symtab->blocks; b; b = b->next) {
         for (Symbol *s = b->symbols; (char *)s < b->end; s = (Symbol *)((char *)s + sizeof(Symbol))) {
             if (s->kind == 0x10)
                 continue;
@@ -151,54 +105,54 @@ void NColor(tagFUNC *func)
 
     freemem(MP_8);
     freemem(MP_9);
-    tls_0.field_da24 = 0;
-    tls_0.field_f660 = 0;
-    tls_0.field_f664 = 0;
-    tls_0.field_f694 = 0;
-    tls_0.field_f6a4 = 0;
-    tls_0.field_f6a8 = 0;
-    tls_0.field_f6ac = 0;
-    tls_0.field_f6d4 = 0;
-    tls_0.field_f6dc = 0;
-    tls_0.field_f6e0 = 0;
+    tlsContext.nothingToColor = 0;
+    tlsContext.tls_f660 = 0;
+    tlsContext.tls_f664 = 0;
+    tlsContext.tls_f694 = 0;
+    tlsContext.entryEnd = 0;
+    tlsContext.tls_f6a8 = 0;
+    tlsContext.zones = 0;
+    tlsContext.sinkList = 0;
+    tlsContext.extraRegs = 0;
+    tlsContext.otherCount = 0;
 
-    if (tls_0.pogoPhase == 2 && tls_0.optimizing && !FWvmSafe.value && tls_0.forSpeed)
-        tls_0.clusterCallback = NColAddingHotTraceToCluster;
+    if (tlsContext.profileMode == 2 && tlsContext.optimizing && !FWvmSafe.value && tlsContext.favorSpeed)
+        tlsContext.clusterCallback = NColAddingHotTraceToCluster;
     else
-        tls_0.clusterCallback = NColAddingLoopBodyToCluster;
+        tlsContext.clusterCallback = NColAddingLoopBodyToCluster;
 
     NColZeroSymScratch();
-    tls_0.field_1196c = 0;
+    tlsContext.tls_1196c = 0;
     NColBlockInfo(func);
     NColCanon(func);
     NColMdPerFuncInit(func);
     unsigned ncandidates = NColInitializeSyms(func, &nregions, &ntuples);
 
-    tls_0.candidateCount = ncandidates;
-    tls_0.candidates = getmem(8, (ncandidates + 1) * 0x5c);
-    tls_0.field_f644 = getmem(8, (nregions + 1) * 0xc);
+    tlsContext.candidateCount = ncandidates;
+    ((void *&)tlsContext.candidates) = getmem(8, (ncandidates + 1) * 0x5c);
+    ((void *&)tlsContext.tls_f644) = getmem(8, (nregions + 1) * 0xc);
     unsigned regionBytes = ntuples * 0x18;
-    tls_0.field_f668 = getmem(8, regionBytes);
-    tls_0.field_f66c = getmem(8, regionBytes);
+    ((void *&)tlsContext.tls_f668) = getmem(8, regionBytes);
+    ((void *&)tlsContext.tls_f66c) = getmem(8, regionBytes);
     unsigned tupleCount = ntuples;
     unsigned symBytes = tupleCount * 4;
-    tls_0.field_f678 = getmem(8, symBytes);
-    tls_0.tupleCount = tupleCount;
-    tls_0.field_f6d0 = getmem(8, 0x5b0);
+    tlsContext.tls_f678 = getmem(8, symBytes);
+    tlsContext.tupleCount = tupleCount;
+    ((void *&)tlsContext.tls_f6d0) = getmem(8, 0x5b0);
 
     NColDoLiveness(func, ncandidates, tupleCount);
-    if (tls_0.pogoPhase == 2 && tls_0.optimizing && !FWvmSafe.value && tls_0.forSpeed)
+    if (tlsContext.profileMode == 2 && tlsContext.optimizing && !FWvmSafe.value && tlsContext.favorSpeed)
         NColBuildTraces(func);
     NColBuildInfo(func, ntuples, ncandidates);
 
-    if (tls_0.optimizing && !FWvmSafe.value) {
+    if (tlsContext.optimizing && !FWvmSafe.value) {
         NColSubsumption(ncandidates);
         NColFoldTooCheap(ncandidates);
-        tls_0.field_f688 = getmem(8, symBytes);
+        ((void *&)tlsContext.tls_f688) = getmem(8, symBytes);
         NColBuildSpillAvoid(nregions);
-        tls_0.field_f6a0 = getmem(8, 0x5b0);
+        ((void *&)tlsContext.tls_f6a0) = getmem(8, 0x5b0);
     } else {
-        tls_0.field_f688 = 0;
+        tlsContext.tls_f688 = 0;
     }
 
     tagNCOLLIFETIME **ordered = NColPrioritizeCandidates(ncandidates, ntuples);
@@ -206,16 +160,16 @@ void NColor(tagFUNC *func)
         NColProcessCandidate(*p);
 
     NColPostspill();
-    tls_0.line = 0;
+    tlsContext.line = 0;
     NColInsertPhysregSpills(func);
 
     for (tagNCOLLIFETIME **p = ordered; *p; ++p)
         NColRewriteCandidate(*p, func);
 
     NColSinkStores();
-    if (tls_0.field_f694)
+    if (((unsigned &)tlsContext.tls_f694))
         NColAdjustTransferSpills(func);
-    if (tls_0.optimizing && !FWvmSafe.value)
+    if (tlsContext.optimizing && !FWvmSafe.value)
         NColRemovePlaceholders(func);
     NColDetectDuplicateSpills(func);
 

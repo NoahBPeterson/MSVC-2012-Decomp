@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Lowers refanyval: an intrinsic that gives the address held in a typed reference after checking its class.
+#include "context.h"
 enum tagMEMPOOL { MEMPOOL_DEFAULT };
 struct tagSYM;
 struct tagBLOCK;
@@ -78,8 +79,6 @@ struct tagSYM {
     Tuple *last;
 };
 struct tagLOADSYM { Tuple *def0; int field_4; unsigned char field_8; unsigned char field_9; unsigned char flags; };
-struct TLSBLOCK { char field_0[0xdca0]; TupleType ptrType; };
-__declspec(thread) TLSBLOCK tls_0;
 // The real body (0x10048420), here so the linked build sees what it changes.
 __declspec(noinline) void Tuple::set_isGcPtrRef(unsigned char value)
 {
@@ -95,13 +94,13 @@ extern TupleType g_103fa184;
 Tuple *MSILRefAnyVal(Tuple *ref, Tuple *cls, Tuple *where)
 {
     Tuple *saved = ref->prev;
-    Tuple *tmp = Tuple::MakeTmpReg(tls_0.ptrType);
+    Tuple *tmp = Tuple::MakeTmpReg(((TupleType &)tlsContext.pointerType));
     tmp->set_isGcPtrRef(1);
     ((tagLOADSYM *)tmp->sym)->flags |= 0x40;
     unsigned short size = ref->type.Size();
     Tuple *a = Tuple::MakeTmpMbUnary(0x524, ref->type, ref, Tuple::MakeIntConst(g_103fa184, size), Tuple::InsertBefore, where);
     Tuple *b = Tuple::MakeTmpUnary(0x50d, cls->type, cls, Tuple::InsertBefore, where);
-    tmp->sym->def = Tuple::MakeIntrinsic(0, tls_0.ptrType, tmp, a->dst, b->dst, 0, 0, 0xbad, Tuple::InsertBefore, where);
+    tmp->sym->def = Tuple::MakeIntrinsic(0, ((TupleType &)tlsContext.pointerType), tmp, a->dst, b->dst, 0, 0, 0xbad, Tuple::InsertBefore, where);
     Tuple *copy = Tuple::Copy(tmp, MEMPOOL_DEFAULT);
     copy->prev = saved;
     return copy;

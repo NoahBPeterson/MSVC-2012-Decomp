@@ -1,4 +1,5 @@
 // build: ltcg
+#include "context.h"
 
 struct tagFUNC;
 
@@ -27,17 +28,16 @@ struct tagWRAPRGN {
     unsigned char flags;            // 0x58
 };
 
-struct UnwindOptions {
+struct tagMOD {
     char field_0[0x394];
     unsigned int flags;              // 0x394
 };
-extern __declspec(thread) UnwindOptions *tls_850;
 
 // These two (0x10114df0 and 0x10254490) are here with their bodies because the original was linked as one program:
 // c2 sees that neither changes edx, where w still is.
 __declspec(noinline) int UWShouldEmitEpilogUnwind()
 {
-    return (tls_850->flags >> 29) & 1;
+    return (tlsContext.module->flags >> 29) & 1;
 }
 
 __declspec(noinline) tagWRAPRGN *__fastcall UWFindEmittedParent(tagWRAPRGN *r)

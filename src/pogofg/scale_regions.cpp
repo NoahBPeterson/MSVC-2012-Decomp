@@ -1,8 +1,8 @@
 // build: ltcg
 // The regions between two pragmas whose counts are scaled: finding them, and giving them the counts around them.
 #include "flow_counts.h"
+#include "context.h"
 
-__declspec(thread) ThreadBlock tls_0;
 void PogoFgPropagateCountsRegion(tagFLOWGRAPH *, tagBLOCK *, tagBLOCK *, int);
 void PogoFgGenCountsRegion(tagBLOCK *, tagBLOCK *, __int64);
 void PogoFgConnectScaleBlock(tagFUNC *, tagBLOCK *, tagBLOCK *);
@@ -45,13 +45,13 @@ __declspec(noinline) void FgTakenNotTaken(tagBLOCK *block, tagARC **taken, tagAR
 tagBLOCK *PogoFgGetScaleRegion(tagFUNC *func, tagBLOCK *block, Tuple *start, int wantFirst)
 {
     int number = block->number;
-    if (tls_0.state.regionEnds[number + 1])
+    if (((int *&)tlsContext.tls_10870)[number + 1])
         return block->next;
     ScaleRegion *region = (ScaleRegion *)getmem(8, sizeof(ScaleRegion));
-    region->next = tls_0.state.regions;
+    region->next = ((ScaleRegion *&)tlsContext.tls_10880);
     region->first = block->next;
-    tls_0.state.regions = region;
-    tls_0.state.regionEnds[number + 1] = 1;
+    ((ScaleRegion *&)tlsContext.tls_10880) = region;
+    ((int *&)tlsContext.tls_10870)[number + 1] = 1;
     DeleteArc(func, block->succs);
     for (;;) {
         block = block->next;
@@ -65,14 +65,14 @@ tagBLOCK *PogoFgGetScaleRegion(tagFUNC *func, tagBLOCK *block, Tuple *start, int
             Tuple *last = block->last->prev;
             if (!IsProbe(last, PROBE_REGION_START))
                 break;
-            if (tls_0.state.keepRegions) {
+            if (tlsContext.tls_1075c) {
                 Tuple::Remove(last);
                 break;
             }
             block = PogoFgGetScaleRegion(func, block, last, 0);
         }
     }
-    tls_0.state.regionEnds[block->number] = 1;
+    ((int *&)tlsContext.tls_10870)[block->number] = 1;
     region->last = block->prev;
     DeleteArc(func, block->preds);
     if (wantFirst)
@@ -93,7 +93,7 @@ static __forceinline bool HasCountedSucc(tagBLOCK *block)
 void PogoFgScaleCountsPropagation(tagFUNC *func)
 {
     ScaleRegion *done = 0;
-    for (ScaleRegion *rest = tls_0.state.regions; rest;) {
+    for (ScaleRegion *rest = ((ScaleRegion *&)tlsContext.tls_10880); rest;) {
         ScaleRegion *region = rest;
         tagBLOCK *before = region->first->prev;
         tagBLOCK *after = region->last->next;
@@ -120,21 +120,21 @@ void PogoFgScaleCountsPropagation(tagFUNC *func)
             out->counted = 1;
         }
     }
-    tls_0.state.probabilities = 1;
+    tlsContext.flakyCounts = 1;
 }
 
 // The same for counts that are probabilities: each region starts from the count of the block before it.
 // @ 0x1020e320 forced conv ?PogoFgPropagateCountsRegion@@YIXPAUtagFLOWGRAPH@@PAUtagBLOCK@@1H@Z dead=0; frame align on; reg t384 eax
 void PogoFgScaleCountsProbability(tagFUNC *func)
 {
-    for (ScaleRegion *region = tls_0.state.regions; region; region = region->next) {
+    for (ScaleRegion *region = ((ScaleRegion *&)tlsContext.tls_10880); region; region = region->next) {
         tagBLOCK *before = region->first->prev;
         __assume(before != 0);
         DeleteArc(func, FindArc(before, region->last->next));
     }
     tagBLOCK *previousEnd = 0;
     for (tagBLOCK *block = func->graph->first; block; block = block->next) {
-        if (!tls_0.state.regionEnds[block->number])
+        if (!((int *&)tlsContext.tls_10870)[block->number])
             continue;
         tagBLOCK *start = block;
         Tuple *open = block->first->prev;
@@ -156,8 +156,8 @@ void PogoFgScaleCountsProbability(tagFUNC *func)
             end = end->next;
         Tuple::Remove(open);
         Tuple::Remove(close);
-        tls_0.state.regionEnds[block->number] = 0;
-        tls_0.state.regionEnds[end->number] = 0;
+        ((int *&)tlsContext.tls_10870)[block->number] = 0;
+        ((int *&)tlsContext.tls_10870)[end->number] = 0;
         block = block->prev;
         end = end->prev;
         PogoFgConnectScaleBlock(func, block, start);
@@ -223,10 +223,10 @@ void PogoFgCreateScaledZeroCounts(tagFUNC *func, tagBLOCK *first, tagBLOCK *last
         for (tagARC *arc = block->succs; arc; arc = arc->nextSucc)
             arc->counted = 0;
     }
-    int saved = tls_0.state.field_10744;
-    tls_0.state.field_10744 = 0;
+    int saved = tlsContext.countsOnly;
+    tlsContext.countsOnly = 0;
     FgWeightFlowGraph(func);
-    tls_0.state.field_10744 = saved;
+    tlsContext.countsOnly = saved;
     if (before) {
         func->graph->first->prev = before;
         FgDeleteBlock(func, func->graph->first);

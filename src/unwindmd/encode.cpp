@@ -1,5 +1,6 @@
 #include "unwind.h"
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(slots)
 
@@ -31,14 +32,12 @@ struct RegisterInfo {
     unsigned index;
     char field_30[0x34];
 };
-extern __declspec(thread) RegisterInfo *tls_113f4;
-extern __declspec(thread) tagUWLIST tls_119fc[32];
 
 // @ 0x1019ef50 exact
 void UWAddSaveItem(tagUWLIST *code, unsigned long reg)
 {
     unsigned bank = reg > 16 ? 16 : 0;
-    tagUWLIST *save = &tls_119fc[bank + tls_113f4[reg].index];
+    tagUWLIST *save = &((tagUWLIST *)tlsContext.unwindLists)[bank + ((RegisterInfo *&)tlsContext.registers)[reg].index];
     if (!Read_slots(save))
         *save = *code;
     save->next = 0;

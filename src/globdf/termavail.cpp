@@ -1,4 +1,5 @@
 // Global data-flow: tear down the gen/kill bit vectors of available expressions.
+#include "context.h"
 struct tagBV {
     tagBV *next;                                // 0x0, free-list link
     signed char pool;                           // 0x4
@@ -6,11 +7,10 @@ struct tagBV {
 
 void __fastcall SbvFreeList(tagBV *bv);
 
-extern __declspec(thread) unsigned char tls_0[0xdf00];
-#define DD64 (*(tagBV **)(tls_0 + 0xdd64))
-#define DD68 (*(tagBV **)(tls_0 + 0xdd68))
-#define DD6C (*(tagBV **)(tls_0 + 0xdd6c))
-#define FREELIST(i) (*(tagBV **)(tls_0 + 0x5c8 + (i) * 4))
+#define DD64 (tlsContext.availableAtEnd)
+#define DD68 (tlsContext.tls_dd68)
+#define DD6C (tlsContext.killedInBlock)
+#define FREELIST(i) (*(tagBV **)((char *)tlsContext.freeVectors + (i) * 4))
 
 #define RELEASE(ptr) do {                       \
     tagBV *bv = (ptr);                          \

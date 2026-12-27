@@ -1,6 +1,7 @@
 // Lowering: the pushes of callee-saved registers before a call (lower.obj).
 // The classes are declared here and not taken from tuple.h: the copy of a TupleType has to be __forceinline, as c2
 // calls the copy constructor instead when the function is compiled with a profile.
+#include "context.h"
 class Tuple;
 struct tagFUNC;
 struct tagSYM;
@@ -30,13 +31,6 @@ public:
     static void InsertAfter(Tuple *where, Tuple *t);
 };
 
-struct MdTls {
-    char pad_0[0x113f4];
-    tagSYM *regs;                                           // 0x113f4, the machine register table
-    char pad_113f8[0x11964 - 0x113f8];
-    int field_11964;                                        // 0x11964
-};
-extern __declspec(thread) MdTls tls_0;
 extern const unsigned long RegAttrib[];
 
 // An entry of the physical-register table, 0x64 bytes each.
@@ -54,13 +48,6 @@ struct tagSYM {
     unsigned long field_20;  // 0x20: register number
     char pad_24[0x34];
 };
-
-// The thread's state as code that keeps a pointer to it addresses it: 8 bytes into the block.
-struct MdState {
-    char pad_0[0x1195c];
-    int field_1195c;         // tls_0.field_11964
-};
-extern __declspec(thread) MdState tls_8;
 
 // The tuple list of a function hangs off its body record.
 struct tagFUNCBody {
@@ -96,14 +83,14 @@ int __fastcall MdmIsOneOfFrameRegs(tagFUNC *func, unsigned long reg);
 // Whether a call keeps the register, by the table of the machine's registers.
 static __forceinline int IsCalleeSaved(unsigned reg)
 {
-    return ((RegEntry *)tls_0.regs)[reg].flags & 0x10;
+    return ((RegEntry *)tlsContext.registers)[reg].flags & 0x10;
 }
 
 // The register's bit in a function's mask of registers.
 static __forceinline unsigned RegMask(unsigned reg)
 {
     unsigned high = reg > 0x10 ? 0x10 : 0;
-    int number = ((RegEntry *)tls_0.regs)[reg].field_2c;
+    int number = ((RegEntry *)tlsContext.registers)[reg].field_2c;
     return 1u << (number + high);
 }
 
@@ -111,7 +98,7 @@ static __forceinline unsigned RegMask(unsigned reg)
 static __forceinline unsigned RegMaskReread(unsigned reg)
 {
     unsigned high = reg > 0x10 ? 0x10 : 0;
-    int number = (*(RegEntry *volatile *)&tls_0.regs)[reg].field_2c;
+    int number = (*(RegEntry *volatile *)&tlsContext.registers)[reg].field_2c;
     return 1u << (number + high);
 }
 
@@ -131,15 +118,15 @@ static __forceinline unsigned LineOf(Tuple *t)
 
 static __forceinline void CountPush(tagFUNC *func)
 {
-    tls_0.field_11964++;
+    tlsContext.tls_11964++;
     func->field_98++;
 }
 
 static __forceinline void CountPushState(tagFUNC *func)
 {
-    MdState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    state->field_1195c++;
+    state->tls_11964++;
     func->field_98++;
 }
 
@@ -149,7 +136,7 @@ static __forceinline Tuple *AdjustFrame(Tuple *where)
     where = Tuple::MakeUnary(0x1fe, g_103fa804, Tuple::MakePhysReg(5, g_103fa808), Tuple::MakePhysReg(5, g_103fa808),
                              Tuple::InsertAfter, where);
     Tuple::AppendSrc(where, Tuple::MakePhysReg(0x161, g_103fa810));
-    tls_0.field_11964++;
+    tlsContext.tls_11964++;
     return where;
 }
 
@@ -224,10 +211,10 @@ Tuple *__fastcall SavePushCallees(tagFUNC *func, Tuple *where, int count)
     }
 
     if (func->field_e4 & 0x80000) {
-        MdTls *thread = &tls_0;
+        CContext *thread = &tlsContext;
         __assume(thread != 0);
         unsigned long r = func->field_80->field_20;
-        if (!(((RegEntry *)thread->regs)[r].flags & 0x10)) {
+        if (!(((RegEntry *)thread->registers)[r].flags & 0x10)) {
             where = MdmMakePushReg(r, where);
             CountPush(func);
         }

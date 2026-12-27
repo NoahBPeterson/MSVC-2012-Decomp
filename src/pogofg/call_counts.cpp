@@ -1,8 +1,8 @@
 // build: ltcg
 // The counts of calls: how often one was made and how often it came back.
 #include "flow_counts.h"
+#include "context.h"
 
-__declspec(thread) ThreadBlock tls_0;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoUsingSweepDataOrPGCSpaceOverflowed;
 enum _pogo_probe_type { PROBE_NONE = 0, PROBE_COUNT = 1 };
 enum POGOCALLPROBETYPES { CALL_ENTERED = 0, CALL_LEFT = 1 };
@@ -13,11 +13,10 @@ void FgTakenNotTaken(tagBLOCK *, tagARC **, tagARC **);
 
 // The next three are marked in other files; the linker needs to see here which registers they leave alone.
 struct CountTable { __int64 counts[1]; };
-struct SiteCounts { char field_0[0x1c]; CountTable *table; };
-extern __declspec(thread) SiteCounts *tls_107c0;
+struct tagPOGOCALLSITE { char field_0[0x1c]; CountTable *table; };
 __declspec(noinline) int PogoGetProfileCount(unsigned index, __int64 *out)
 {
-    __int64 count = tls_107c0->table->counts[index];
+    __int64 count = tlsContext.callsite->table->counts[index];
     if (count != -1) {
         *out = count;
         return 1;
@@ -26,7 +25,7 @@ __declspec(noinline) int PogoGetProfileCount(unsigned index, __int64 *out)
 }
 __declspec(noinline) int PogoIsCallProbe(unsigned index)
 {
-    return (tls_0.state.current->callProbes[index] >> 29) & 1;
+    return (((ProbeCounters *)tlsContext.callsite)->callProbes[index] >> 29) & 1;
 }
 __declspec(noinline) int PogoGetCallInfoCount(tagPROBEINFO *probe, POGOCALLPROBETYPES type, __int64 *out)
 {
@@ -55,7 +54,7 @@ static __forceinline int CounterOf(tagPROBEINFO *probe)
 int PogoFgSimulateSEHFlow(tagFUNC *func)
 {
     int changed = 0;
-    tls_0.state.simulatedFlow = 0;
+    tlsContext.tls_10884 = 0;
     for (tagBLOCK *block = func->graph->first; block; block = block->next) {
         int ignoreEntries = 0;
         for (Tuple *t = block->first->next; t != block->last; t = t->next) {
@@ -72,10 +71,10 @@ int PogoFgSimulateSEHFlow(tagFUNC *func)
             }
             case 0x549: {
                 tagPROBEINFO *probe = t->probe;
-                tls_0.state.current = probe->counters;
+                ((ProbeCounters *&)tlsContext.callsite) = probe->counters;
                 probe->isCall = PogoIsCallProbe(probe->id);
                 if (probe->isCall) {
-                    tls_0.state.simulatedFlow = 1;
+                    tlsContext.tls_10884 = 1;
                     Tuple *entered = Tuple::MakeProbeWithInfo(PogoAllocProbeInfoFromPool(PROBE_COUNT, 0));
                     tagPROBEINFO *enteredProbe = Read_probe(entered);
                     enteredProbe->id = CounterOf(probe);
@@ -98,7 +97,7 @@ int PogoFgSimulateSEHFlow(tagFUNC *func)
                     arc->flags |= ARC_IGNORED;
                 break;
             case OP_JUMP_IF:
-                if (!tls_0.state.field_dc54 && block->succs && block->succs->nextSucc) {
+                if (!tlsContext.tls_dc54 && block->succs && block->succs->nextSucc) {
                     tagARC *taken, *notTaken;
                     FgTakenNotTaken(block, &taken, &notTaken);
                     taken->flags |= ARC_IGNORED;
@@ -115,8 +114,8 @@ int PogoFgSimulateSEHFlow(tagFUNC *func)
             for (tagARC *arc = block->preds; arc; arc = arc->nextPred)
                 arc->flags |= ARC_IGNORED;
     }
-    if (tls_0.state.simulatedFlow) {
-        for (Scope *scope = tls_0.state.scopes; scope; scope = scope->next) {
+    if (tlsContext.tls_10884) {
+        for (Scope *scope = ((Scope *&)tlsContext.tries); scope; scope = scope->next) {
             if (scope->kind != 2)
                 continue;
             Tuple *handler = scope->handler;
@@ -170,7 +169,7 @@ static __forceinline int IsNoReturnCall(Tuple *t)
 }
 
 // Reads what the profile counted at `t`, a call or an intrinsic, and gives it to the block.
-// @ 0x1020bd20 forced prio _number$1 first; reg t495 edx; prio _t$1 last; cjoin _mayNotReturn$3647 _returned$2$3699; prio t510 last; prio t514 last
+// @ 0x1020bd20 forced prio _number$1 first; reg t463 edx; prio _t$1 last; cjoin _mayNotReturn$4802 _returned$2$4854; prio t478 last; prio t482 last
 void PogoFgGatherCallIntrinCounts(tagBLOCK *block, Tuple *t, tagPROBEINFO *probe)
 {
     int number = block->number;
@@ -182,16 +181,16 @@ void PogoFgGatherCallIntrinCounts(tagBLOCK *block, Tuple *t, tagPROBEINFO *probe
         if (!probe->isCall)
             return;
         if (noReturn) {
-            tls_0.state.blockHasCalls[number] = 0;
-            tls_0.state.blockEntered[number] = 1;
-            tls_0.state.blockLeft[number] = 0;
+            tlsContext.tls_1086c[number] = 0;
+            tlsContext.blockEntered[number] = 1;
+            tlsContext.blockLeft[number] = 0;
             return;
         }
-        tls_0.state.blockLost[number] += probe->notTaken;
-        tls_0.state.blockHasCalls[number] = 1;
+        tlsContext.tls_10878[number] += probe->notTaken;
+        tlsContext.tls_1086c[number] = 1;
         return;
     }
-    if (!tls_0.state.secondPass) {
+    if (!tlsContext.tls_1087c) {
         probe->isCall = PogoIsCallProbe(probe->id);
         if (!probe->isCall) {
             probe->filled = 1;
@@ -203,28 +202,28 @@ void PogoFgGatherCallIntrinCounts(tagBLOCK *block, Tuple *t, tagPROBEINFO *probe
     __int64 entered;
     if (PogoGetCallInfoCount(probe, CALL_ENTERED, &entered)) {
         if (!PogoGetCallInfoCount(probe, CALL_LEFT, &left))
-            tls_0.state.inconsistent = 1;
+            tlsContext.badCounts = 1;
         __int64 calls = entered;
         if (calls < left &&
             !(Read_kind(t) == 0x12 && (IntrinsicOf(t) == 0xdb || IntrinsicOf(t) == 0x11e || IntrinsicOf(t) == 0x14c)))
             calls = left;
         __int64 returned = left;
-        if (tls_0.state.blockEntered[number]) {
+        if (tlsContext.blockEntered[number]) {
             if (block->count < calls && !PogoUsingSweepDataOrPGCSpaceOverflowed)
-                tls_0.state.inconsistent = 1;
+                tlsContext.badCounts = 1;
         } else {
-            tls_0.state.blockEntered[number] = 1;
+            tlsContext.blockEntered[number] = 1;
             block->count = calls;
             block->counted = 1;
         }
         if (noReturn)
             returned = 0;
-        tls_0.state.blockLeft[number] = returned;
-        if (!tls_0.state.secondPass) {
+        tlsContext.blockLeft[number] = returned;
+        if (!tlsContext.tls_1087c) {
             probe->notTaken = calls - returned;
             probe->filled = 1;
         }
     }
-    tls_0.state.blockLost[number] += probe->notTaken;
-    tls_0.state.blockHasCalls[number] = 1;
+    tlsContext.tls_10878[number] += probe->notTaken;
+    tlsContext.tls_1086c[number] = 1;
 }

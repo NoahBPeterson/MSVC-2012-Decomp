@@ -1,5 +1,6 @@
 // build: /O2
 // Makes an integer constant leaf, with the value cut to the size and signedness of its type.
+#include "context.h"
 struct tagSYM;
 enum tagMEMPOOL { MP_HEAP = 0 };
 class TupleType {
@@ -54,7 +55,6 @@ template<class T> __forceinline T *allocateTuple(Tuple *&freeList)
     p->allocationFlags |= 1;
     return ::new(p) T;
 }
-extern __declspec(thread) Tuple *tls_7bc;
 class IntConstTuple : public Tuple {
     virtual int virtual_function_to_aid_debuggability();
 public:
@@ -65,9 +65,9 @@ public:
 // @ 0x100ae7a0 forced 0,1,3,4,5,2,6,7; frame align on; reg t208 ecx; prio _base$1 first; copyprop L20#1 off; reg t207 eax; prio _p$1 first; ftail L19#1 off
 Tuple *Tuple::MakeIntConst(TupleType type, __int64 value)
 {
-    Tuple *p = tls_7bc;
+    Tuple *p = tlsContext.freeTuples[0x30];
     if (p) {
-        tls_7bc = p->next;
+        tlsContext.freeTuples[0x30] = p->next;
         memset(p, 0, sizeof(IntConstTuple));
     } else {
         p = (Tuple *)getmem(0, sizeof(IntConstTuple));

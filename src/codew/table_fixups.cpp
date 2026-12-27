@@ -1,3 +1,4 @@
+#include "context.h"
 struct tagFUNC {
     char field_0[0xe4];
     unsigned flags;
@@ -31,18 +32,17 @@ struct DATABUF {
 };
 void WvmEmitEITForEH(tagFUNC *, long, DATABUF *);
 void WvmEmitEITForSEH(tagFUNC *, long, DATABUF *);
-extern __declspec(thread) int tls_1241c, tls_12424;
 
 // @ 0x100c4b90 forced 0,1,3,4/2
 long WvmEmitEHTable(tagFUNC *func, long offset, DATABUF *buf)
 {
-    if (tls_1241c) {
+    if (((int &)tlsContext.tls_1241c)) {
         if (func->flags & 0x4000000)
             WvmEmitEITForSEH(func, offset, buf);
         else
             WvmEmitEITForEH(func, offset, buf);
     }
-    return 4 + 24 * tls_12424;
+    return 4 + 24 * tlsContext.tls_12424;
 }
 
 static __forceinline int Checked(int value)

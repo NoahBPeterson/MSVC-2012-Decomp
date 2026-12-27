@@ -5,10 +5,7 @@
 // arc at block+0xc, nextOut at arc+0, destination at arc+0xc) leaves
 // the block pointer in ecx across the call, as in the original build.
 #include "fleet/pogofg_s048.h"
-
-// The thread-local flag is read through the TLS base array so its
-// displacement stays numeric under the whole-program link.
-extern __declspec(thread) char tls_0[];
+#include "context.h"
 
 __declspec(noinline) void __fastcall FgTakenNotTaken(tagBLOCK *block, tagARC **taken, tagARC **notTaken)
 {
@@ -26,7 +23,7 @@ __declspec(noinline) void __fastcall FgTakenNotTaken(tagBLOCK *block, tagARC **t
 // @ 0x1020e990 exact
 void __fastcall PogoFgSimulateEHFlow(tagFUNC *func)
 {
-    if (*(int *)(tls_0 + 0xdc54))
+    if (tlsContext.tls_dc54)
         return;
     for (tagBLOCK *b = func->graph->first; b; b = b->next) {
         if (*(void **)&b->count && **(void ***)&b->count) {

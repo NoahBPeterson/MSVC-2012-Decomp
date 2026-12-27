@@ -3,6 +3,7 @@
 // into the list of records, a precompiled header's IL is walked in turn, and records about anything else are skipped.
 #include "inline_hash_b269.h"
 #include <string.h>
+#include "context.h"
 
 struct tagMOD;
 struct tagBV;
@@ -41,16 +42,12 @@ public:
     pool_header pools[47];
     static pool *GetPool();
 };
-struct ThreadBlock {
-    char pad_0[8];
-    MEMALLO memory;                             // 8
-};
-__declspec(thread) ThreadBlock tls_0;
+
 void *p2malloc(unsigned size);
 
 static __forceinline char *GetMemory(unsigned pool_number, unsigned size)
 {
-    MEMALLO *m = &tls_0.memory;
+    MEMALLO *m = &((MEMALLO &)*tlsContext.pools);
     __assume(m != 0);
     pool_header *h = &m->pools[pool_number];
     size = (size + 7) & ~7u;

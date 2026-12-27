@@ -1,4 +1,5 @@
 // Makes the initialiser of a region's unwind data: a reference to its symbol, the header and the codes.
+#include "context.h"
 class Tuple;
 struct tagSYMBOL;
 struct tagFUNCLOC {
@@ -100,8 +101,6 @@ struct tagMOD {
     char field_0[0x396];
     unsigned char field_396;
 };
-extern __declspec(thread) tagMOD *tls_850;
-extern __declspec(thread) int tls_123f4;
 enum INIT_TYPE { INIT_0 = 0, INIT_1 = 1, INIT_12 = 0x12 };
 #pragma pack(push, 1)
 struct initil {
@@ -127,8 +126,8 @@ initil *new_init(INIT_TYPE);
     }
 static __forceinline bool HasCookieCheck(tagWRAPRGN *region, tagWRAPRGN *parent)
 {
-    return !parent && !UseOldHandlers.value && (tls_850->field_396 & 1) &&
-           (*(tagFUNC **)region->segment)->cookie && !tls_123f4;
+    return !parent && !UseOldHandlers.value && (tlsContext.module->field_396 & 1) &&
+           (*(tagFUNC **)region->segment)->cookie && !tlsContext.managed;
 }
 // @ 0x10115850 forced 0,1,2,3,6,7,8,9,10,11,12,13,16,4,5,14,15
 void UWEmitUnwindData(tagWRAPRGN *region, tagWRAPRGN *parent, initil **data, initil ***end)

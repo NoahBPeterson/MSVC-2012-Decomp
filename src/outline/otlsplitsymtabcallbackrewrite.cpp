@@ -1,5 +1,6 @@
 // build: ltcg
 // The walk over the outlined function that makes it use its own symbols.
+#include "context.h"
 struct tagSYM;
 class TupleType {
 public:
@@ -95,14 +96,6 @@ struct tagSYMWALKDATA {
     Tuple *instr;
     int isDst;
 };
-struct OutlineTls {
-    char field_0[0xebc0];
-    int hasPas;                         // +0xebc0
-    char field_ebc4[0x123f4 - 0xebc4];
-    int managed;                        // +0x123f4
-};
-// Defined here so that this file's own link puts it at 0 of the thread's block, as in the original.
-__declspec(thread) OutlineTls tls_0;
 
 tagSYM *SymMakeEquiv(tagSYM *, TupleType, unsigned long size, long offset);
 
@@ -125,7 +118,7 @@ static __forceinline unsigned char KindOf(Tuple *leaf)
 // The index of the memory set (PAS) for a read through the by-address parameter.
 static __forceinline unsigned PointeePas(Tuple *leaf, TupleType type)
 {
-    if (tls_0.hasPas)
+    if (tlsContext.hasPas)
         return 4;
     if (leaf->isGcPtrRef || type.BaseType() == 3 || type.BaseType() == 4)
         return 1;
@@ -165,7 +158,7 @@ void OtlSplitSymtabCallbackRewrite(tagSYMWALKDATA *data)
         if (KindOf(data->leaf) != KIND_ADDRESS) {
             unsigned pas = PointeePas(data->leaf, type);
             leaf = Tuple::MakeIndir(0x4fe, type, 0, 0, leaf, 0, pas, sym->restrictIndex);
-            if (tls_0.managed)
+            if (tlsContext.managed)
                 leaf->set_isGcPtrRef(data->leaf->isGcPtrRef);
             if (data->leaf->operandFlags & 0x80)
                 leaf = Tuple::MakeTmpUnary(0x510, type, leaf, Tuple::InsertBefore, data->instr)->dst;

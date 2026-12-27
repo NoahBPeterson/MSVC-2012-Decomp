@@ -1,5 +1,6 @@
 // build: ltcg
 // Associate a small array index with an equivalent reaching definition set.
+#include "context.h"
 #pragma pack(push, 4)
 struct tagSBV {
     unsigned long firstBit;
@@ -24,12 +25,6 @@ struct tagPASRDLIST {
     unsigned char index;
 };
 
-// The link gives the thread block of this file its start at 0x40.
-struct ThreadState {
-    char field_40[0xec78 - 0x40];
-    tagPASRDLIST **indexDefs;           // 0xec78, by alias set
-};
-extern __declspec(thread) ThreadState tls_40;
 int __fastcall GetUserVars(tagSYM *, tagBV *, tagSYM **, tagBV **, int *);
 int __fastcall ItfSameValue(tagPASRDLIST *, tagBLOCK *, tagBV *, int);
 tagPASRDLIST *__fastcall NewIndexDefsPair(unsigned, tagBV *, tagBLOCK *, tagPASRDLIST *, int);
@@ -77,7 +72,7 @@ void __fastcall ComputeArrayIndexValue(tagSYM *sym, unsigned pas, tagBV *bv, tag
     }
     unsigned char index = 1;
     int multiple = SbvCount(defs) > 1;
-    tagPASRDLIST *entry = tls_40.indexDefs[pas];
+    tagPASRDLIST *entry = ((tagPASRDLIST **&)tlsContext.tls_ec78)[pas];
     while (entry) {
         if (ItfSameValue(entry, block, defs, multiple))
             break;
@@ -88,7 +83,7 @@ void __fastcall ComputeArrayIndexValue(tagSYM *sym, unsigned pas, tagBV *bv, tag
         index = entry->index;
         SbvFree(defs);
     } else if (index < 255) {
-        tls_40.indexDefs[pas] = NewIndexDefsPair(index, defs, block, tls_40.indexDefs[pas], 0);
+        ((tagPASRDLIST **&)tlsContext.tls_ec78)[pas] = NewIndexDefsPair(index, defs, block, ((tagPASRDLIST **&)tlsContext.tls_ec78)[pas], 0);
     } else {
         index = 0;
     }

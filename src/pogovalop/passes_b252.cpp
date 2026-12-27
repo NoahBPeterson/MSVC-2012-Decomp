@@ -1,6 +1,7 @@
 // build: ltcg
 // The value-profile passes over a function: specialise operands for their usual value, split virtual calls,
 // expand the switches kept until now.
+#include "context.h"
 struct tagSYM;
 struct tagPROBEINFO;
 struct tagPOGOVALUEPROBE;
@@ -80,14 +81,14 @@ struct tagFUNC {
     unsigned firstLine;                             // 0x48
 };
 
-struct tagPOGOFUNCTION {
+struct tagPOGOCALLSITE {
     char field_0[0x1c];
     __int64 *callCounts;                            // 0x1c
     unsigned *callProbes;                           // 0x20
 };
 
 struct tagPROBEINFO {
-    tagPOGOFUNCTION *function;                      // 0x0
+    tagPOGOCALLSITE *function;                      // 0x0
     int type;                                       // 0x4
     unsigned first;                                 // 0x8
     int field_c;
@@ -164,44 +165,6 @@ extern LockedAccess<tagSYMLIST *, LtcgNonICFCandidateLock> LtcgNonICFCandidateLi
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 extern ProfileSummary *g_103fa244;
 
-// Part of the thread's state is an object of its own at 8.
-struct PogoState {
-    char field_0[0x1076c];
-    int noCallCount;                                // 0x1076c
-};
-struct ThreadBlock {
-    char field_0[8];
-    union {
-        PogoState state;                            // 0x8
-        struct {
-            char field_8[0xdca8];
-            unsigned fileLine;                      // 0xdcb0
-            int field_dcb4[2];
-            unsigned line;                          // 0xdcbc
-            int field_dcc0[4];
-            tagFUNC *func;                          // 0xdcd0
-            char field_dcd4[0xdd08 - 0xdcd4];
-            int optimizeSpeed;                      // 0xdd08
-            char field_dd0c[0xdd30 - 0xdd0c];
-            int switchDepth;                        // 0xdd30
-            char field_dd34[0x1073c - 0xdd34];
-            int instrument;                         // 0x1073c  1: probes are put in, 2: the profile is used
-            char field_10740[0xc];
-            int rebuilding;                         // 0x1074c
-            char field_10750[0x70];
-            tagPOGOFUNCTION *pogoFunction;          // 0x107c0
-            char field_107c4[0x2c];
-            tagPOGOVALUEPROBE *valueProbes;         // 0x107f0
-            int splitCall;                          // 0x107f4
-            char field_107f8[0x108b0 - 0x107f8];
-            int switchCost;                         // 0x108b0
-            int field_108b4;
-            tagPOGOVALUEPROBE *currentSwitch;       // 0x108b8
-        };
-    };
-};
-__declspec(thread) ThreadBlock tls_0;
-
 enum POGOCALLPROBETYPES { POGOCALLPROBE_NONE };
 void PogoInsertValueCheck(tagFUNC *, Tuple *, tagPROBEINFO *, unsigned, __int64, __int64, __int64);
 void FgBuildFlowGraph(tagFUNC *, int);
@@ -224,13 +187,13 @@ void PogoProbedTupleMismatch(tagFUNC *);
 // after the call.
 __declspec(noinline) void PogoSetCallProbe(unsigned index)
 {
-    tls_0.pogoFunction->callProbes[index] |= 0x20000000;
+    tlsContext.callsite->callProbes[index] |= 0x20000000;
 }
 
 static __forceinline int Instrument()
 {
-    ThreadBlock *block = &tls_0;
-    int instrument = block->instrument;
+    CContext *block = &tlsContext;
+    int instrument = block->profileMode;
     __assume(block != 0);
     return instrument;
 }
@@ -245,9 +208,9 @@ static __forceinline unsigned short Read_line(Tuple *t)
 // The log line and the probes made next get the line of t.
 static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 {
-    tls_0.line = Read_line(t);
+    ((unsigned &)tlsContext.line) = Read_line(t);
     if (Read_line(t))
-        tls_0.fileLine = Read_line(t) + func->firstLine;
+        ((unsigned &)tlsContext.sourceLine) = Read_line(t) + func->firstLine;
 }
 
 // The kinds of a set that a tuple's kind is in.
@@ -289,16 +252,16 @@ void PogoOptimizeValueProbes(tagFUNC *func)
             continue;
         t->probe = 0;
         __int64 taken = (info->ratio * count / 10000000 + 5) / 10;
-        if (tls_0.optimizeSpeed && taken >= g_103fa244->totalCount / 50) {
+        if (tlsContext.favorSpeed && taken >= g_103fa244->totalCount / 50) {
             PogoInsertValueCheck(func, t, info, info->set, info->values[info->set][info->index], taken, count);
             changed = 1;
         }
     }
     if (changed) {
-        tls_0.rebuilding = 1;
+        tlsContext.rebuilding = 1;
         FgBuildFlowGraph(func, 0);
         FgLoopRecog(func, 0);
-        tls_0.rebuilding = 0;
+        tlsContext.rebuilding = 0;
         PogoFgAnnotateFlowGraph(func);
     }
 }
@@ -354,7 +317,7 @@ void PogoAnalyzeVCallProbe(tagFUNC *func, Tuple *t)
                     continue;
                 if (count <= g_103fa244->totalCount / 15 || !(sym->flags_5c & 0x20))
                     continue;
-                tls_0.splitCall = 1;
+                tlsContext.splitCall = 1;
                 remaining -= count;
                 PogoInsertVCallCheck(t, info, sym, count, remaining, first);
                 tagSYMLIST *item = (tagSYMLIST *)getmem(4, sizeof(tagSYMLIST));
@@ -365,7 +328,7 @@ void PogoAnalyzeVCallProbe(tagFUNC *func, Tuple *t)
                     LtcgNonICFCandidateList.value = item;
                 }
                 first = 0;
-                PogoWriteLog("OPT:\tAdded VCall check on line %u for '%s' (%I64d out of %I64d; %d instrs)\n", tls_0.fileLine, sym->name, count, total, sym->node->id);
+                PogoWriteLog("OPT:\tAdded VCall check on line %u for '%s' (%I64d out of %I64d; %d instrs)\n", ((unsigned &)tlsContext.sourceLine), sym->name, count, total, sym->node->id);
                 if (++split >= 5)
                     break;
             }
@@ -374,21 +337,21 @@ void PogoAnalyzeVCallProbe(tagFUNC *func, Tuple *t)
         }
     }
     if (!PogoGetCallCount(t, POGOCALLPROBE_NONE, &callCount)) {
-        PogoState *state = &tls_0.state;
+        CContext *state = &tlsContext;
         __assume(state != 0);
-        state->noCallCount = 1;
+        state->badCounts = 1;
     }
     unsigned index = info->first + info->slot * 2;
     PogoSetCallProbe(index);
-    tls_0.pogoFunction->callCounts[index] = total;
+    tlsContext.callsite->callCounts[index] = total;
 }
 
 // @ 0x1021c270 forced conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1
 void PogoSwExpandSwitches(tagFUNC *func)
 {
     int mismatch = 0;
-    tls_0.switchDepth++;
-    for (tagPOGOVALUEPROBE *probe = tls_0.valueProbes; probe; probe = probe->next) {
+    tlsContext.compilingInlinee++;
+    for (tagPOGOVALUEPROBE *probe = tlsContext.tls_107f0; probe; probe = probe->next) {
         if (!probe->isSwitch)
             continue;
         Tuple *sw = probe->label->next;
@@ -396,17 +359,17 @@ void PogoSwExpandSwitches(tagFUNC *func)
         casenode_st *node = 0;
         if (!probe->isDefaultOnly && Instrument() && Instrument() == 2) {
             node = PogoSwUseProfileInfo(probe, sw);
-            if (!tls_0.instrument)
+            if (!tlsContext.profileMode)
                 mismatch = 1;
             else
-                tls_0.pogoFunction = probe->probe->probe->function;
+                tlsContext.callsite = probe->probe->probe->function;
         }
-        tls_0.currentSwitch = probe;
-        tls_0.switchCost = 0;
+        tlsContext.currentSwitch = probe;
+        tlsContext.switchCost = 0;
         SwGenSwitch(probe->cases, probe->label);
-        if (tls_0.instrument == 1 && !probe->isDefaultOnly)
-            probe->probe->probe->cost = tls_0.switchCost;
-        if (tls_0.instrument == 2) {
+        if (tlsContext.profileMode == 1 && !probe->isDefaultOnly)
+            probe->probe->probe->cost = tlsContext.switchCost;
+        if (tlsContext.profileMode == 2) {
             // The cases taken out are tested in front of the switch.
             Tuple *where = probe->label;
             Tuple *value = where->dst;
@@ -423,7 +386,7 @@ void PogoSwExpandSwitches(tagFUNC *func)
                         where = Tuple::MakeBranch(0x546, 4, node->target, cmp->dst, cmp, Tuple::InsertListAfter, cmp);
                         PogoAnnotateValueBranch(where, node->count, node->before);
                     } else {
-                        Tuple *below = Tuple::MakeLabel(funcnewlabel(tls_0.func));
+                        Tuple *below = Tuple::MakeLabel(funcnewlabel(tlsContext.tls_dcd0));
                         Tuple *cmp = Tuple::MakeTmpCompare(0x53d, value->type, value,
                             Tuple::MakeIntConst(value->type, node->low), Tuple::InsertListAfter, where);
                         Tuple *branch = Tuple::MakeBranch(0x546, 3, below, cmp->dst, cmp, Tuple::InsertListAfter, cmp);
@@ -444,14 +407,14 @@ void PogoSwExpandSwitches(tagFUNC *func)
             }
         }
         Tuple::RemoveSwitch(sw);
-        if (!probe->isDefaultOnly && tls_0.instrument)
+        if (!probe->isDefaultOnly && tlsContext.profileMode)
             Tuple::MoveAfter(probe->label, probe->probe);
         else if (probe->probe && probe->probe->kind == 0x14 && probe->probe->opcode == 0x58f)
             Tuple::Remove(probe->probe, 0);
     }
-    tls_0.switchDepth--;
+    tlsContext.compilingInlinee--;
     if (mismatch) {
-        tls_0.valueProbes = 0;
+        tlsContext.tls_107f0 = 0;
         PogoProbedTupleMismatch(func);
     }
 }

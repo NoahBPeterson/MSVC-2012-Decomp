@@ -1,6 +1,7 @@
 // build: /O2
 // Tuple::Alloc: a cleared tuple of one kind. Each kind has a class of its own, whose constructor stores the kind and the
 // vftable; storage comes from the list of freed tuples of that size.
+#include "context.h"
 extern "C" void *__cdecl memset(void *, int, unsigned);
 __forceinline void *__cdecl operator new(unsigned, void *p) { return p; }
 
@@ -63,15 +64,12 @@ TUPLE_CLASS(CaseListTuple, 0x1d, 0x24)
 TUPLE_CLASS(CondSetterListTuple, 0x1e, 0x14)
 TUPLE_CLASS(DoLoopTuple, 0x1f, 0x40)
 
-// The lists of freed tuples, by size.
-extern __declspec(thread) Tuple *tls_6fc[];
-
 // The body of Tuple::operator new; the profile had it inlined for the five common kinds.
 template<class T> __forceinline T *Tuple::AllocInline(tagMEMPOOL pool)
 {
-    Tuple *t = tls_6fc[sizeof(T)];
+    Tuple *t = tlsContext.freeTuples[sizeof(T)];
     if (t) {
-        tls_6fc[sizeof(T)] = t->next;
+        tlsContext.freeTuples[sizeof(T)] = t->next;
         memset(t, 0, sizeof(T));
     } else {
         t = (Tuple *)getmem(pool, sizeof(T));

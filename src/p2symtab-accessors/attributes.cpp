@@ -1,12 +1,11 @@
 #include "symtab.h"
 #include <intrin.h>
+#include "context.h"
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 struct tagCALLGRAPHNODE;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
-extern __declspec(thread) int tls_dd00;
-extern __declspec(thread) FESYMMAP tls_858;
 
 struct InlineSummary {
     char field_0[0xfc];
@@ -22,7 +21,7 @@ struct FunctionSymbol : tagSYMBOL {
 bool SSGetEEAlwaysPartialInline(tagSYMBOL *sym)
 {
     FunctionSymbol *func = (FunctionSymbol *)sym;
-    if (CGnodes.value && !tls_dd00 && func->summary)
+    if (CGnodes.value && !tlsContext.tls_dd00 && func->summary)
         return func->summary->alwaysPartial;
     return false;
 }
@@ -31,7 +30,7 @@ bool SSGetEEAlwaysPartialInline(tagSYMBOL *sym)
 bool SSSetEEAlwaysPartialInline(tagSYMBOL *sym, bool value)
 {
     InlineSummary *summary = ((FunctionSymbol *)sym)->summary;
-    if (CGnodes.value && !tls_dd00 && summary) {
+    if (CGnodes.value && !tlsContext.tls_dd00 && summary) {
         summary->alwaysPartial = value;
         return summary->alwaysPartial;
     }
@@ -54,7 +53,7 @@ static __forceinline FESYMMAP::MapEntry *Lookup(FESYMMAP *map, tagSYMBOL *sym)
 // @ 0x1005fc70 forced 0,1,3,4,5,6,2
 tagSYM *SSGetBESym(tagSYMBOL *sym)
 {
-    FESYMMAP *map = &tls_858;
+    FESYMMAP *map = &(*(FESYMMAP *)tlsContext.symbolMap);
     __assume(map != 0);
     FESYMMAP::MapEntry *entry = map->buckets[sym->hash & 0x3ff];
     while (entry && entry->sym != sym)
@@ -65,9 +64,9 @@ tagSYM *SSGetBESym(tagSYMBOL *sym)
 // @ 0x100541b0 forced 0,1,3,4,2,5,6
 unsigned SSGetPASIndex(tagSYMBOL *sym)
 {
-    tagTLS8 *tls = (tagTLS8 *)(tls_0 + 8);
+    CContext *tls = &tlsContext;
     __assume(tls != 0);
-    FESYMMAP::MapEntry *entry = Lookup(&tls->symbols, sym);
+    FESYMMAP::MapEntry *entry = Lookup((FESYMMAP *)tls->symbolMap, sym);
     return entry ? entry->pasIndex : 0;
 }
 
@@ -75,9 +74,9 @@ unsigned SSGetPASIndex(tagSYMBOL *sym)
 unsigned SSGetIsWpaNoConst(tagSYMBOL *sym)
 {
     unsigned value = (sym->flags_40 >> 3) & 1;
-    tagTLS8 *tls = (tagTLS8 *)(tls_0 + 8);
-    if (tls && tls->field_6e4)
-        value |= tls_858.GetIsLocalWpaNoConst(sym);
+    CContext *tls = &tlsContext;
+    if (tls && tls->tls_6ec)
+        value |= (*(FESYMMAP *)tlsContext.symbolMap).GetIsLocalWpaNoConst(sym);
     return value;
 }
 
@@ -85,9 +84,9 @@ unsigned SSGetIsWpaNoConst(tagSYMBOL *sym)
 // @ 0x101a8530 forced 0,1,3,4/2
 unsigned SSSetIsWpaNoConst(tagSYMBOL *sym, unsigned)
 {
-    tagTLS8 *tls = (tagTLS8 *)(tls_0 + 8);
-    if (tls && tls->field_6e4)
-        tls_858.SetIsLocalWpaNoConst(sym, 1);
+    CContext *tls = &tlsContext;
+    if (tls && tls->tls_6ec)
+        (*(FESYMMAP *)tlsContext.symbolMap).SetIsLocalWpaNoConst(sym, 1);
     else
         sym->flags_40 |= 8;
     return 1;

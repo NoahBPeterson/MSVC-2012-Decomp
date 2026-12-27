@@ -1,8 +1,8 @@
 #include "tuple.h"
+#include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
-extern __declspec(thread) int tls_dd08;
 int CgiAllUsesCompareWithZero(Tuple *, int, int *);
 
 // @ 0x101aecb0 exact
@@ -26,7 +26,7 @@ int CgiGcpuMemsetAlignedStringWorthIt(Tuple *, Tuple *[], int, unsigned __int64,
 // @ 0x101af0e0 forced 0,1,3,2
 int CgiGcpuMemcpyToLoopWorthIt(Tuple *, Tuple *[], int count, unsigned __int64, int, int)
 {
-    if (tls_dd08)
+    if (tlsContext.favorSpeed)
         return (unsigned)count - 2 <= 2;
     return 0;
 }

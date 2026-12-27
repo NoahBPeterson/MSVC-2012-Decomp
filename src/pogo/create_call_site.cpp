@@ -1,5 +1,6 @@
 // build: ltcg
 // The profile's record of one inlined call: PrepareInlinee asks for it before the callee's code is copied in.
+#include "context.h"
 struct tagBLOCK;
 struct tagFUNC;
 struct tagPOGOCALLSITE;
@@ -95,25 +96,9 @@ enum { KIND_CALL = 0xe, KIND_ENTRY = 0x17, KIND_EXIT = 0x18, KIND_BLOCK = 0x19 }
 enum POGOBRANCHTYPE { PBT_INTRINSIC = 3 };
 enum POGOCALLPROBETYPES { PCP_EXIT = 0, PCP_ENTRY = 1 };
 
-// The thread's compiler state. Its first eight bytes belong to something else.
-struct ThreadState {
-    char pad_0[0x10768];
-    int anyScaled;                       // 0x10768, tls_10770
-    char pad_1076c[0x4c];
-    tagPOGOCALLSITE *callsite;           // 0x107b8, tls_107c0, the call being annotated
-    char pad_107bc[0x2c];
-    int field_107e8;                     // 0x107e8, tls_107f0
-};
-struct ThreadBlock {
-    union {
-        struct { int field_0[2]; ThreadState state; };
-        struct { char pad_0[0xebb4]; int field_ebb4; char pad_ebb8[0x1073c - 0xebb8]; int mode; };
-    };
-};
-__declspec(thread) ThreadBlock tls_0;
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -163,7 +148,7 @@ tagPROBEINFO *__fastcall PogoSetBranchInfo(Tuple *, POGOBRANCHTYPE, int);
 __declspec(noinline) void __fastcall PogoHandleLateIntrinsicBranch(Tuple *t, int taken)
 {
     BranchCounts *probe = (BranchCounts *)PogoSetBranchInfo(t, PBT_INTRINSIC, 0);
-    if (tls_0.mode == 2) {
+    if (tlsContext.profileMode == 2) {
         tagBLOCK *block = (tagBLOCK *)Tuple::FindPrev(t, KIND_BLOCK)->probe;
         probe->taken = taken ? block->count : 0;
         probe->notTaken = taken ? 0 : block->count;
@@ -180,7 +165,7 @@ int __fastcall PogoCreateCallSite(tagFUNC *func, Tuple *call, tagFUNC *inlinee)
     char *name;
 
     if ((inlinee->sym->flags_ae & 0x60) == 0x20) {
-        State()->field_107e8 = 0;
+        State()->tls_107f0 = 0;
         tagCALLGRAPHNODE *node = inlinee->sym->node;
         name = und_name_aux(inlinee->sym, 0, 1);
         PogoPrint(0x7f, "INL:\tInlining %s (%d instrs) into ", name, node->instrCount);
@@ -191,8 +176,8 @@ int __fastcall PogoCreateCallSite(tagFUNC *func, Tuple *call, tagFUNC *inlinee)
         int scaled, path;
         tagSYMBOL *sym;
         if (!(node->flags_fc & 0x2000)) {
-            tls_0.mode = 0;
-            tls_0.field_ebb4 = 1;
+            tlsContext.profileMode = 0;
+            tlsContext.pogoEdited = 1;
             PogoEarlyBailout(inlinee);
             return 1;
         }
@@ -204,7 +189,7 @@ int __fastcall PogoCreateCallSite(tagFUNC *func, Tuple *call, tagFUNC *inlinee)
             sym = inlinee->sym;
         } else {
             scaled = 1;
-            State()->anyScaled = 1;
+            State()->dummyFlow = 1;
             sym = inlinee->sym;
             node = sym->node;
             path = node->path;

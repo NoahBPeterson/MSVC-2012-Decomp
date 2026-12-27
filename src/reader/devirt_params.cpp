@@ -1,3 +1,4 @@
+#include "context.h"
 struct tagRICHTYPE;
 struct tagMOD;
 struct tagSYMBOL;
@@ -9,8 +10,6 @@ struct tagILTREE {
     tagILTREE *left, *right;
 };
 struct tagNODE { char field_0[0x34]; tagILTREE *tree; };
-struct ThreadState { char field_0[0x848]; tagMOD *module; };
-extern __declspec(thread) ThreadState tls_8;
 class ValidateNoWorkerWrite {};
 template<class T, class V> class AccessControlled {
 public:
@@ -37,7 +36,7 @@ void RdrFindDevirtualizationParams(tagNODE *node, tagRICHTYPE *&type, long &offs
     type = 0;
     if (!builder)
         return;
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     if (!builder->ShouldBuildTypes(state->module))
         return;

@@ -1,4 +1,5 @@
 // Two directional intersections for the floating-point entry-load pass.
+#include "context.h"
 enum tagMEMPOOL { MP_9 = 9 };
 struct tagBV {
     void *head;
@@ -45,7 +46,6 @@ struct tagFUNC {
     char pad_0[8];
     tagBLOCK *blocks;
 };
-extern __declspec(thread) tagBV *tls_df2c;
 
 static __forceinline tagBV *NewSet()
 {
@@ -57,7 +57,7 @@ static __forceinline tagBV *NewSet()
 // @ 0x101c37f0 exact
 void __fastcall GrgAvoidFpEnterloads(tagFUNC *fn)
 {
-    if (!tls_df2c->head)
+    if (!tlsContext.tls_df2c->head)
         return;
     tagBLOCK *block;
     for (block = fn->blocks->prev; block; block = block->prev) {
@@ -78,7 +78,7 @@ void __fastcall GrgAvoidFpEnterloads(tagFUNC *fn)
                 } else {
                     SbvAnd(acc, pred->field_3c);
                 }
-                SbvAnd(acc, tls_df2c);
+                SbvAnd(acc, tlsContext.tls_df2c);
             }
         }
         SbvCopy(block->field_38, acc);
@@ -104,12 +104,12 @@ void __fastcall GrgAvoidFpEnterloads(tagFUNC *fn)
                 } else {
                     SbvAnd(acc, succ->liveIn);
                 }
-                SbvAnd(acc, tls_df2c);
+                SbvAnd(acc, tlsContext.tls_df2c);
             }
         }
         SbvCopy(current->liveOut, acc);
         SbvUnionMinus(current->liveIn, acc, current->field_34, current->field_30);
-        SbvCopy(acc, tls_df2c);
+        SbvCopy(acc, tlsContext.tls_df2c);
         tagBV *entry = current->field_38;
         __assume(entry != 0);   // Invented: with it, the loop's variables get the original's registers.
         SbvMinus(acc, entry);

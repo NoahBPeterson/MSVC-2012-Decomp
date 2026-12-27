@@ -1,4 +1,5 @@
 // @ 0x10112300 forced 0,1,3,16,5,6,7,10,11,12,20,29,21,28,19,13,17,4,22,8,9,18/14,15,23,30,31,34,32,33,24,25,26,2,27; counts entry=1000000 fill; speed off; reg region ebx; reg f edi; frame align pad
+#include "context.h"
 
 struct tagFUNC;
 struct tagSYMBOL;
@@ -93,10 +94,6 @@ class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
-extern __declspec(thread) unsigned tls_dcbc;
-extern __declspec(thread) tagFUNC *tls_dccc;       // the function being compiled
-extern __declspec(thread) int tls_116b8;
-
 // Tuple 0x13b after `where`: a physical register gets the address at an offset from register 5 (ebp).
 static __forceinline void RgnMdRestoreRegister(unsigned long reg, long offset, Tuple *where)
 {
@@ -148,7 +145,7 @@ static __forceinline bool HasStates(tagREGION *region, tagFUNC *funclet, unsigne
 void __fastcall RgnMdPrepFunclet(tagREGION *region, tagFUNC *)
 {
     tagFUNC *f = region->funclet;
-    tls_dcbc = 0;
+    tlsContext.line = 0;
     Tuple *pragma = Tuple::MakePragma(0x595);
     Tuple::InsertAfter(f->graph->first->first, pragma);
     pragma = Tuple::MakePragma(0x597);
@@ -157,16 +154,16 @@ void __fastcall RgnMdPrepFunclet(tagREGION *region, tagFUNC *)
     Tuple::InsertAfter(f->graph->first->first, entry);
     Tuple *exit = Tuple::MakeExit(f);
     Tuple::InsertBefore(f->graph->last->end, exit);
-    f->field_28 = tls_dccc->field_28;
-    f->field_a4 = tls_dccc->field_a4;
-    f->field_5c ^= (tls_dccc->field_5c ^ f->field_5c) & 1;
+    f->field_28 = tlsContext.func->field_28;
+    f->field_a4 = tlsContext.func->field_a4;
+    f->field_5c ^= (tlsContext.func->field_5c ^ f->field_5c) & 1;
     MdmSetFramePointerRegs(f);
     MdmCalculateFrameInfo(f);
     if (region->kind == 5)
         RgnMdEndFilter(region, f);
-    if (tls_116b8 || region->kind == 8) {
+    if (tlsContext.tls_116b8 || region->kind == 8) {
         RgnMdRestoreRegister(3, 0x10, entry);
-        if (tls_116b8)
+        if (tlsContext.tls_116b8)
             RgnMdRestoreRegister(2, 8, entry);
     }
     MdmInsertEntryExit(f);

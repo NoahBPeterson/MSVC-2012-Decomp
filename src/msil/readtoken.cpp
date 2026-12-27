@@ -1,4 +1,5 @@
 // MSIL byte-code readers for the operands that name something: a metadata token, and an address in the image.
+#include "context.h"
 struct tagCILMETASCOPE;
 struct tagSYMBOL;
 class Tuple {
@@ -19,14 +20,7 @@ class ValidateNoWorkerWrite;
 extern AccessControlled<RVAMapElem *, ValidateNoWorkerWrite> g_103fa174;
 
 // The state of the MSIL reader in the thread's block, seen from +8 there.
-struct TlsState {
-    char field_0[0xdd1c];
-    int field_dd1c;                                   // +0xdd1c
-    char field_dd20[0x129a8 - 0xdd20];
-    int onlyScanning;                                 // +0x129a8: collect addresses, make no tuples
-};
-extern __declspec(thread) unsigned char tls_0[];
-#define TLS_STATE ((TlsState *)(tls_0 + 8))
+#define TLS_STATE (&tlsContext)
 
 Tuple *MSILMakeSymTupleFromToken(tagCILMETASCOPE *, unsigned long);
 unsigned long IMetaGetRVA(tagCILMETASCOPE *, unsigned long);
@@ -37,11 +31,11 @@ Tuple *MSILReadToken(tagCILMETASCOPE *scope, unsigned char **pp, unsigned int *c
 {
     unsigned long token = *(unsigned long *)*pp;
     Tuple *t;
-    if (!TLS_STATE->onlyScanning) {
+    if (!TLS_STATE->noConsts) {
         t = MSILMakeSymTupleFromToken(scope, token);
     } else {
         t = 0;                // not before the test: c2 would give it edi and spill pp
-        if (!TLS_STATE->field_dd1c) {
+        if (!TLS_STATE->funcSymbol) {
             unsigned long rva = IMetaGetRVA(scope, token);
             if (rva)
                 MSILAddRVA(rva, token);
@@ -57,9 +51,9 @@ Tuple *MSILReadRVA(tagCILMETASCOPE *scope, unsigned char **pp, unsigned int *cou
 {
     unsigned long rva = *(unsigned long *)*pp;
     Tuple *t = 0;
-    TlsState *state = TLS_STATE;
+    CContext *state = TLS_STATE;
     __assume(state != 0); // keeps the pointer to the state, and with it the add of 8, out of the field's offset
-    if (!state->onlyScanning) {
+    if (!state->noConsts) {
         RVAMapElem *p = g_103fa174.value;
         for (; p; p = p->next) {
             if (p->rva == rva)

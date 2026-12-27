@@ -1,4 +1,5 @@
 // build: ltcg /Ob1
+#include "context.h"
 struct tagSYMBOL {
     char field_0[0x20];
     unsigned flags, field_24, number;
@@ -13,13 +14,11 @@ struct tagSYM {
     tagSYM *equiv;
 };
 struct MapEntry { MapEntry *next; tagSYMBOL *symbol; tagSYM *backEnd; };
-struct ThreadState { char field_0[0x858]; MapEntry *buckets[1024]; };
-__declspec(thread) ThreadState tls_0;
 
 // Both lookups use the same symbol in ecx in the linked build.
 tagSYM *SSGetBESym(tagSYMBOL *sym)
 {
-    MapEntry *entry = tls_0.buckets[sym->number & 0x3ff];
+    MapEntry *entry = ((MapEntry **)tlsContext.symbolMap)[sym->number & 0x3ff];
     while (entry && entry->symbol != sym)
         entry = entry->next;
     return entry ? entry->backEnd : 0;

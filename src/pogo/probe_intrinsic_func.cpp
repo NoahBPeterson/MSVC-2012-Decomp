@@ -59,12 +59,12 @@ void __fastcall PogoProbeIntrinsicFunc(Tuple *start, tagPROBEINFO *info, int)
     if (!start)
         return;
     State()->callsite = info->callsite;
-    unsigned id = State()->mode == 1 ? 0 : info->id;
+    unsigned id = State()->profileMode == 1 ? 0 : info->id;
     Tuple *head = start->kind != KIND_BLOCK ? Tuple::FindPrev(start, KIND_BLOCK) : start;
     tagBLOCK *first = BlockOf(head);
     tagBLOCK *block = first;
     __int64 count;
-    if (State()->mode == 2)
+    if (State()->profileMode == 2)
         count = first->count - PogoNonReturnCount(head, start);
     Tuple *t = start->next;
     Tuple *marker = info->call.end;
@@ -78,14 +78,14 @@ void __fastcall PogoProbeIntrinsicFunc(Tuple *start, tagPROBEINFO *info, int)
     for (; t != end; t = next) {
         next = t->next;
         if (t->kind == KIND_BRANCH) {
-            State()->graphChanged = 1;
+            State()->tls_107e0 = 1;
             block = FgSplitBlock(State()->func, block, next);
             if (KindOf(next) == KIND_LABEL)
                 next->field_28 = 0;
             if (t->kind == KIND_BRANCH && IsRealBranch(t)) {
                 tagPROBEINFO *probe = PogoSetBranchInfo(t, PBT_INTRINSIC, id);
                 probe->branch.site = site++;
-                if (State()->mode == 2) {
+                if (State()->profileMode == 2) {
                     PogoSetBranchStatusDammit(probe, PBS_NONE);
                     if (site == 1 && info->call.flag_100) {
                         probe->branch.taken = count / 2;
@@ -104,7 +104,7 @@ void __fastcall PogoProbeIntrinsicFunc(Tuple *start, tagPROBEINFO *info, int)
             if (KindOf(t->prev) != KIND_BLOCK)
                 block = FgSplitBlock(State()->func, block, t);
             *(tagBLOCK **)&t->field_28 = block;
-            if (State()->mode == 2 && !FallThroughOnly(t)) {
+            if (State()->profileMode == 2 && !FallThroughOnly(t)) {
                 count = CountInto(t, start, first->count);
                 if (t->kind == KIND_BRANCH && IsRealBranch(t))
                     count += ProbeOf(t)->branch.notTaken;

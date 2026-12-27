@@ -1,6 +1,7 @@
 // build: ltcg
 // Completely unrolls a loop whose trip count is known: the body is copied once for each iteration after the first.
 #include "tuple.h"
+#include "context.h"
 
 #pragma pack(push, 1)
 struct LabelInfo { char field_0[0x38]; int field_38; };
@@ -39,15 +40,6 @@ Tuple *LurDeriveBottomOfCopy(Tuple *copy);
 void LurCalculateFinalValues(tagLOOP *loop, unsigned char condition, Tuple *where);
 void PogoLurUnrollFixed(tagLOOP *loop, int count, Tuple *branch);
 
-// The thread's state.
-struct ThreadState {
-    char pad_0[0xefa8];
-    int renameIvs;                                  // 0xefa8
-    char pad_efac[0x1073c - 0xefac];
-    int pogoPhase;                                  // 0x1073c
-};
-__declspec(thread) ThreadState tls_0;
-
 // These two are in lur.obj too (small.cpp): the calls below count on the registers that they leave alone.
 __declspec(noinline) int LurMultipleExits(tagLOOP *loop)
 {
@@ -81,10 +73,10 @@ void LurCompletelyUnrollLoop(tagLOOP *loop, __int64 count)
     if (LurMultipleExits(loop))
         return;
     LurDeriveExitLabel(loop);
-    if (tls_0.renameIvs && count > 1)
+    if (tlsContext.renameIvs && count > 1)
         LurRemoveIvStride(loop);
     Tuple *bottom = compare->prev;
-    if (tls_0.pogoPhase == 2) {
+    if (tlsContext.profileMode == 2) {
         PogoLurUnrollFixed(loop, (int)count, branch);
         ((tagSYMBOL *)branch->src->sym)->label->field_38 = 0;
     }
@@ -104,7 +96,7 @@ void LurCompletelyUnrollLoop(tagLOOP *loop, __int64 count)
         bottom->next = 0;
         Tuple *copy = Tuple::CopyUniqueList(loop->header->first, 0);
         LurTieDupToOriginal(copy, loop->header->first);
-        if (tls_0.renameIvs && count > 1) {
+        if (tlsContext.renameIvs && count > 1) {
             LurRenameIvs(loop, copy, i + 1);
             LurModifyInterf(loop, copy, original);
             LurRemoveExtraPrefetches(loop, copy, -1, 0);
@@ -117,7 +109,7 @@ void LurCompletelyUnrollLoop(tagLOOP *loop, __int64 count)
         last->next = after;
         tail = last;
     }
-    if (tls_0.renameIvs && count > 1)
+    if (tlsContext.renameIvs && count > 1)
         LurCalculateFinalValues(loop, condition, tail->next);
     Tuple *next = bottom->next;
     bottom->next = 0;

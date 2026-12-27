@@ -1,5 +1,6 @@
 // Makes the wide instructions of a block 16 or 32 bits wide where the upper bits do not matter.
 #include "accessors.h"
+#include "context.h"
 CHECKED_READ(line)
 struct tagSYM;
 struct tagBLOCK;
@@ -43,8 +44,6 @@ struct tagSYM { char field_0[8]; unsigned char kind; unsigned char bits9; unsign
 
 struct tagBLOCK { char field_0[0x1c]; Tuple *first; Tuple *last; };
 struct tagFUNC { char field_0[0x48]; int firstLine; };
-struct TLSBLOCK { char field_0[0xdcb0]; unsigned sourceLine; char field_dcb4[8]; unsigned line; char field_dcc0[0xc]; tagFUNC *func; };
-extern __declspec(thread) TLSBLOCK tls_0;
 int SzoInstrChangeable(Tuple *, int);
 int SmdResizeWorthIt(Tuple *, int);
 void SzoResizeInstr(Tuple *, int);
@@ -70,10 +69,10 @@ void SzoShortenToWord(tagBLOCK *block)
         Tuple *src = t->src;
         if (src && (src->type.Size() > 8 || (src->type.bits & 0x1f000) == 0x5000))
             continue;
-        tls_0.line = t->line;
+        ((unsigned &)tlsContext.line) = t->line;
         unsigned short line = Read_line(t);
         if (line)
-            tls_0.sourceLine = line + tls_0.func->firstLine;
+            ((unsigned &)tlsContext.sourceLine) = line + tlsContext.func->firstLine;
         if (!t->dst)
             continue;
         Shorten(t, 2);

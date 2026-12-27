@@ -4,6 +4,7 @@
 #include <intrin.h>
 #include "tuple.h"
 #include "accessors.h"
+#include "context.h"
 
 struct tagSYMBOL {
     char field_0[0x42];
@@ -76,14 +77,6 @@ static __forceinline RvoInstr *Rvo(Tuple *t) { return (RvoInstr *)t; }
 enum { OP_ASSIGN = 0x525, OP_ASM = 0x555, OP_EXCEPT_NONE = 0x577, OP_EXCEPT = 0x579 };
 enum { FUNC_HAS_EH = 0x1a00000, FUNC_HAS_ASM = 0x40 };
 
-// One struct for the thread's state keeps the members on the original's offsets in this file's own link.
-struct ThreadState {
-    char field_100[0xdcbc - 0x100];
-    int field_dcbc;
-    char field_dcc0[0xdcf4 - 0xdcc0];
-    int field_dcf4;
-};
-extern __declspec(thread) ThreadState tls_100;
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
@@ -172,7 +165,7 @@ void MscRVOProcessFunc(tagFUNC *f)
     Tuple *copy = 0;
     tagSYM *result;
 
-    if (!tls_100.field_dcf4 || FWvmSafe.value)
+    if (!tlsContext.optimizing || FWvmSafe.value)
         return;
     if (f->returnSymbol) {
         result = SymMakeUserVar(f->returnSymbol)->base;
@@ -264,7 +257,7 @@ void MscRVOProcessFunc(tagFUNC *f)
 
     f->field_e8 |= 0x200000;
     _ReadWriteBarrier();
-    tls_100.field_dcbc = 0;
+    tlsContext.line = 0;
     _ReadWriteBarrier();
 
     Tuple *end = f->graph->exit->last;

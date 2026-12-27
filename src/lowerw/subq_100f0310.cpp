@@ -1,6 +1,7 @@
 // Lowering for managed code (lowerw.obj): brings the tuples of a function into the form that the lowering expects.
 // build: ltcg /Zc:wchar_t-
 #include "managed.h"
+#include "context.h"
 
 template <class T, class Validate> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
@@ -25,23 +26,10 @@ void WvmLowerSrcToTmp(Tuple *, Tuple *);
 void WvmLowerSrcsToTmps(Tuple *);
 int WvmTryMBCopyProp(Tuple *, tagBV *, int);
 
-// The thread's compiler state, from where the link puts it in this file.
-struct ThreadState {
-    char field_310[0xdcb0 - 0x310];
-    int line;                               // tls_dcb0: the current line of the file
-    char field_dcb4[8];
-    int functionLine;                       // tls_dcbc: the same, counted from the first line of the function
-    char field_dcc0[0x34];
-    int field_dcf4;
-    char field_dcf8[0x3c];
-    int field_dd34;
-};
-extern __declspec(thread) ThreadState tls_310;
-
 // The state through a pointer: a store there may change a tuple, so the original reads the line again after it.
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_310;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -49,10 +37,10 @@ static __forceinline ThreadState *State()
 // The instructions that follow belong to the line of t.
 static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 {
-    State()->functionLine = t->line;
+    State()->line = t->line;
     unsigned short line = t->line;
     if (line)
-        tls_310.line = line + func->firstLine;
+        tlsContext.sourceLine = line + func->firstLine;
 }
 
 static __forceinline bool IsGotoOpcode(unsigned long opcode)
@@ -210,7 +198,7 @@ void WvmCanon(tagFUNC *func)
                     SduMoveTreeBefore(use, t);
             }
             if (t->dst && (t->type.bits & 0x1f000) == 0x5000 && SizeOf(t->type) == 4
-                && (!tls_310.field_dcf4 || FPMOperationIsAllowed(FPM_8)) && t->dst->kind == 2
+                && (!tlsContext.optimizing || FPMOperationIsAllowed(FPM_8)) && t->dst->kind == 2
                 && IsMemory(t->dst->sym)) {
                 if (t->opcode == 0x510) {
                     if (DefinitionOf(t->src) && t->src->sym->definition->opcode != 0x514) {
@@ -333,7 +321,7 @@ void WvmCanon(tagFUNC *func)
                         Tuple::RemoveVolatilePASes(t, 0);
                 }
             }
-            if (tls_310.field_dcf4)
+            if (tlsContext.optimizing)
                 break;
             tagSYMBOL *symbol = func->symbol;
             tagCORSIG *signature = symbol->function->signature;
@@ -355,7 +343,7 @@ void WvmCanon(tagFUNC *func)
                 tagSYMBOL *variable = result->sym->symbol;
                 variable->flags |= 0x2000000;
                 variable->signature = signature;
-                if (tls_310.field_dd34 && (1 << t->type.BaseType()) & 0x1e) {
+                if (tlsContext.tls_dd34 && (1 << t->type.BaseType()) & 0x1e) {
                     // Set the variable to 0 at the start of the function.
                     Tuple *entry = Tuple::FindNext(func->graph->first->begin, 0x17);
                     Tuple *instr = entry;
@@ -379,7 +367,7 @@ void WvmCanon(tagFUNC *func)
             if (!IsGoto(t) && !IsConditional(t)) {
                 Tuple::RemoveBranch(t);
             } else if (t->opcode == 0x54e) {
-                if (tls_310.field_dcf4) {
+                if (tlsContext.optimizing) {
                     if (!exitLabel)
                         exitLabel = Tuple::MakeLabel(newlabel());
                     Tuple::ReplaceBranchTarget(t, exitLabel, 0);
@@ -413,7 +401,7 @@ void WvmCanon(tagFUNC *func)
             break;
         }
         case 0x18:
-            if (!tls_310.field_dcf4 && result)
+            if (!tlsContext.optimizing && result)
                 Tuple::MakeReturn(0x528, result->type, 0, result, Tuple::InsertBefore, t);
             break;
         }

@@ -1,9 +1,5 @@
 #include "flowblocks.h"
-struct ThreadState {
-    char field_0[0x108e9];
-    unsigned char field_108e9;
-};
-extern __declspec(thread) ThreadState tls_8;
+#include "context.h"
 class RefCounting {
 public:
     bool BuildRefPtrLifetimes(tagFUNC *);
@@ -29,9 +25,9 @@ void RefCountingOpt::OptimizeLifetimes(tagFUNC *func)
 {
     if (!IsEnabled())
         return;
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    if (state->field_108e9)
+    if (((unsigned char &)state->tls_108f1))
         return;
     if (GoptFuncIsHuge()) {
         InlineRefInstrs(func, true);

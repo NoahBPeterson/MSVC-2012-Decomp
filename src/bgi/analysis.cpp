@@ -1,5 +1,6 @@
 // Analysis helpers from bgi.obj.
 #include "fleet/bgi_s028.h"
+#include "context.h"
 
 // @ 0x101c8d40 exact
 void SetProtected(_tag_NSYMLIST list)
@@ -20,7 +21,7 @@ int MaxAlignment(_tag_NSYMLIST *list)
 {
     (void)list;
     int max = 0;
-    tagSYMLIST *p = (tagSYMLIST *)tls_b960;
+    tagSYMLIST *p = (tagSYMLIST *)tlsContext.unsafeLocals[1];
     for (; p; p = p->next) {
         int a = 1 << (p->sym->field_40 >> 4);
         if (max <= a)
@@ -32,8 +33,8 @@ int MaxAlignment(_tag_NSYMLIST *list)
 // @ 0x101c8df0 exact
 int ShouldInsertGuard(tagSYMBOL *sym)
 {
-    tagSYMLIST *a = (tagSYMLIST *)tls_b960;
-    tagSYMLIST *b = (tagSYMLIST *)tls_b964;
+    tagSYMLIST *a = (tagSYMLIST *)tlsContext.unsafeLocals[1];
+    tagSYMLIST *b = (tagSYMLIST *)tlsContext.unsafeLocals[2];
     if (sym == a->sym || sym == b->sym || sym == a->next->sym)
         return 0;
     return 1;
@@ -48,7 +49,7 @@ void CollectCatchObjects(tagSYMBOL *sym)
         return;
     if (sym->flags != 0x800)
         return;
-    InsertSymbol((_tag_NSYMLIST *)&tls_b95c, sym);
+    InsertSymbol((_tag_NSYMLIST *)&(*(int *)tlsContext.unsafeLocals), sym);
 }
 
 // NextMaskFits (0x101c8a20) is in bgi/numzerobits_ltcg.cpp: it needs the whole-program link.

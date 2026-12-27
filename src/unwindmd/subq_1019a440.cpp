@@ -1,5 +1,6 @@
 // Emits the initialiser records of a region's GS handler checks: the handler
 // symbol, the handler-specific data and the saved frame/cookie values.
+#include "context.h"
 
 struct tagSYMBOL;
 struct tagFUNCLOC;
@@ -81,9 +82,6 @@ struct tagFUNC {
     unsigned field_e8;              // 0xe8
 };
 
-// The thread's state pointer lives 8 bytes into the TLS block.
-extern __declspec(thread) char tls_8[];
-
 tagSYMBOL *__fastcall libentry(const char *, int, unsigned long);
 initil *__fastcall new_init(INIT_TYPE);
 initil **__fastcall InitCreateSymbolicSubrec(initil **, tagSYMBOL *, long, char, INIT_TYPE);
@@ -152,9 +150,9 @@ void __fastcall UWEmitGSHandlerChecks(tagWRAPRGN *region, initil ***out)
     int value = func->cookie->field_18;
     if (func->baseRegister->number != 5 && func->baseRegister == func->frameRegister) {
         if (func->field_e8 & 0x4000000) {
-            char *state = tls_8;
+            CContext *state = &tlsContext;
             __assume(state != 0);
-            tagSYM *table = *(tagSYM **)(state + 0x113ec);
+            tagSYM *table = state->registers;
             if (BaseRegister(func) != (tagSYM *)((char *)table + 0x258))
                 value += func->frame->field_38;
         } else {

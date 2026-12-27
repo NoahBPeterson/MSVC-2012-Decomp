@@ -1,5 +1,6 @@
 // build: /Oi
 // Rebuild the candidate list for single-use copy propagation from the tuples of the first block.
+#include "context.h"
 enum tagMEMPOOL { Mempool_8 = 8 };
 #pragma pack(push, 4)
 struct tagSBV {
@@ -41,12 +42,7 @@ struct tagFUNC {
     tagFLOWGRAPH *graph;
 };
 #include "accessors.h"
-CHECKED_READ(singleUseCandidates)
-struct ThreadState {
-    char pad_0[0xde3c];
-    tagBV *singleUseCandidates;
-};
-extern __declspec(thread) ThreadState tls_0;
+CHECKED_READ(tls_de3c)
 extern const unsigned __int64 BIT_masks[];
 tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool);
 void __fastcall SbvFree(tagBV *bv);
@@ -86,8 +82,8 @@ static __forceinline void SetBit(tagBV *bv, unsigned long bit)
 // @ 0x1009b790 forced 0,2,3,4,5,6,8,9,10,11,14,17,15,16,13,12,7,1; counts entry=160 fill; speed off; reg t327 ecx
 void __fastcall GoptSingleUseCopyPropRebuildCandidateList(tagFUNC *func)
 {
-    if (Read_singleUseCandidates(&tls_0))
-        SbvFree(Read_singleUseCandidates(&tls_0));
+    if (Read_tls_de3c(&tlsContext))
+        SbvFree(Read_tls_de3c(&tlsContext));
     tagBV *list = NewBitVector(Mempool_8);
     for (Tuple *t = func->graph->first->first; t; t = t->next) {
         if (t->opcode == 0x510 && t->dst->kind == 2)
@@ -97,5 +93,5 @@ void __fastcall GoptSingleUseCopyPropRebuildCandidateList(tagFUNC *func)
         SbvFree(list);
         list = 0;
     }
-    tls_0.singleUseCandidates = list;
+    tlsContext.tls_de3c = list;
 }

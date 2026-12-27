@@ -1,4 +1,5 @@
 // Reads one line of the source file for the listing; returns 1 when the line was already read.
+#include "context.h"
 typedef unsigned short wchar;
 struct IOBUF {
     char *next;
@@ -22,7 +23,7 @@ __declspec(dllimport) int __stdcall WideCharToMultiByte(unsigned codepage, unsig
 unsigned __cdecl strlen(const char *text);
 }
 #pragma intrinsic(strlen)
-struct SOURCE {
+struct LiSrc {
     int field_0;
     char *name;
     struct {
@@ -32,40 +33,31 @@ struct SOURCE {
     char field_c[9];
     bool missing;               // 0x15
 };
-struct THREAD {
-    char field_0[0x9884];
-    IOBUF *file;                // 0x9884
-    long markOffset;            // 0x9888
-    unsigned long markLine;     // 0x988c
-    unsigned long line;         // 0x9890
-    SOURCE *source;             // 0x9894
-};
-extern __declspec(thread) THREAD tls_0;
 #include "accessors.h"
-CHECKED_READ(file)
-CHECKED_READ(source)
-CHECKED_READ(line)
+CHECKED_READ(stream)
+CHECKED_READ(tls_9894)
+CHECKED_READ(tls_9890)
 // @ 0x101ce8b0 exact
 int LiGetSrcLine(char *text, unsigned long line)
 {
-    if (tls_0.source->missing) {
-        _snprintf_s(text, 2048, (unsigned)-1, "Injected code %S", tls_0.source->name);
+    if (tlsContext.tls_9894->missing) {
+        _snprintf_s(text, 2048, (unsigned)-1, "Injected code %S", tlsContext.tls_9894->name);
         return 0;
     }
-    if (Read_file(&tls_0)) {
-        if (!tls_0.file->base)
-            ungetc(fgetc(tls_0.file), tls_0.file);
-        if (*tls_0.source->view->start != 0xffef && *Read_source(&tls_0)->view->start != 0xfeff) {
-            if (line <= tls_0.markLine) {
-                tls_0.markLine = 0;
-                tls_0.markOffset = 0;
+    if (Read_stream(&tlsContext)) {
+        if (!tlsContext.stream->base)
+            ungetc(fgetc(tlsContext.stream), tlsContext.stream);
+        if (*tlsContext.tls_9894->view->start != 0xffef && *((LiSrc *)Read_tls_9894(&tlsContext))->view->start != 0xfeff) {
+            if (line <= ((unsigned long &)tlsContext.markLine)) {
+                tlsContext.markLine = 0;
+                tlsContext.markOffset = 0;
             }
-            if (tls_0.line >= line) {
-                fseek(tls_0.file, tls_0.markOffset, 0);
-                tls_0.line = tls_0.markLine;
+            if (((unsigned long &)tlsContext.tls_9890) >= line) {
+                fseek(tlsContext.stream, ((long &)tlsContext.markOffset), 0);
+                ((unsigned long &)tlsContext.tls_9890) = ((unsigned long &)tlsContext.markLine);
             }
-            while (tls_0.line != line) {
-                if (!fgets(text, 2048, tls_0.file)) {
+            while (((unsigned long &)tlsContext.tls_9890) != line) {
+                if (!fgets(text, 2048, tlsContext.stream)) {
                     *text = 0;
                     return 0;
                 }
@@ -76,15 +68,15 @@ int LiGetSrcLine(char *text, unsigned long line)
                         text[length + 1] = 0;
                         return 0;
                     }
-                    if (Read_line(&tls_0) == line - 1)
+                    if (((unsigned long)Read_tls_9890(&tlsContext)) == line - 1)
                         return 1;
-                    tls_0.line--;
+                    ((unsigned long &)tlsContext.tls_9890)--;
                 }
-                tls_0.line++;
+                ((unsigned long &)tlsContext.tls_9890)++;
             }
-            if (!tls_0.markLine) {
-                tls_0.markOffset = ftell(tls_0.file);
-                tls_0.markLine = line;
+            if (!((unsigned long &)tlsContext.markLine)) {
+                ((long &)tlsContext.markOffset) = ftell(tlsContext.stream);
+                ((unsigned long &)tlsContext.markLine) = line;
             }
             char *end = strchr(text, '\r');
             if (end)

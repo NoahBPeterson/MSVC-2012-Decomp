@@ -1,12 +1,12 @@
 // @ 0x101576c0 forced 0,1,2,4,5,6,8,9,10,11,12,14,15,16,18,19,20,21,22,23,24,25,26,28,29,17,3/7,13,27
 // The multiplier and shift that divide a signed 64-bit number by a constant
 // (Hacker's Delight, figure 10-1), mulshift.obj.
+#include "context.h"
 struct smag64 {
     unsigned __int64 multiplier;
     int shift;
 };
 extern smag64 g_10001750[];
-extern __declspec(thread) smag64 tls_f610;
 
 static const unsigned __int64 TWO63 = 0x8000000000000000ui64;
 
@@ -44,9 +44,9 @@ smag64 *MsGetSignedMagic64(__int64 d)
         }
         delta = ad - r2;
     } while (q1 < delta || (q1 == delta && r1 == 0));
-    tls_f610.multiplier = q2 + 1;
+    (*(smag64 *)tlsContext.signedMagic64).multiplier = q2 + 1;
     if (d < 0)
-        tls_f610.multiplier = -tls_f610.multiplier;
-    tls_f610.shift = p - 64;
-    return &tls_f610;
+        (*(smag64 *)tlsContext.signedMagic64).multiplier = -(*(smag64 *)tlsContext.signedMagic64).multiplier;
+    (*(smag64 *)tlsContext.signedMagic64).shift = p - 64;
+    return &(*(smag64 *)tlsContext.signedMagic64);
 }

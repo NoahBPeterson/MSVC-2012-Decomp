@@ -1,4 +1,5 @@
 // gz.obj: record an uninitialised definition for the runtime check.
+#include "context.h"
 
 class TupleType {
 public:
@@ -17,15 +18,9 @@ struct tagSYM {};
 
 extern TupleType g_103e79c4;
 
-struct UninitThread {
-    char field_0[0xe0b8];
-    Tuple **flagVars;               // 0xe0b8
-};
-extern __declspec(thread) UninitThread tls_8;  // the thread's data from its offset 8
-
 static __forceinline Tuple *FlagVar(int idx)
 {
-    UninitThread *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);  // true of any address; keeps the original's `add eax, 8`
     return state->flagVars[idx];
 }

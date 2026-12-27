@@ -1,6 +1,7 @@
 // build: /Zc:wchar_t-
 // Handles && and || while reading a statement: turns the pending compare into a
 // branch and patches the short-circuit target.
+#include "context.h"
 struct tagSYMBOL;
 struct tagFUNC;
 struct tagSYM;
@@ -64,12 +65,6 @@ struct tagTUPSTACK {
 extern const unsigned char TupCCInverse[];
 extern TupleType g_103ea4cc;
 
-struct ReaderState {
-    char field_8[0xdcc8];
-    tagFUNC *func;                      // 0xdcd0 of the thread's block
-};
-extern __declspec(thread) ReaderState tls_8;
-
 unsigned char __fastcall RdrGetCondCode(tagTUPSTACK **);
 Tuple *__fastcall RdrTopStackDst(tagTUPSTACK *, int, TupleType);
 tagSYMBOL *__fastcall funcnewlabel(tagFUNC *);
@@ -87,9 +82,9 @@ extern "C" void _ReadWriteBarrier();
 
 static __forceinline Tuple *NewLabel()
 {
-    ReaderState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return Tuple::MakeLabel(funcnewlabel(state->func));
+    return Tuple::MakeLabel(funcnewlabel(state->tls_dcd0));
 }
 
 // @ 0x1008bca0 forced 0,1,3,5,7,9,10,30,2,12,13,14,28,8,11,15,16,17,18,24,25,26,19,23,4,20,21,22,6/27,29; frame align pad; prio _t$1 last; reg _cmp$1 ecx; reg k1 eax; reg _branch$1 edi; reg t487 eax; reg t471 ecx; reg t470 edx

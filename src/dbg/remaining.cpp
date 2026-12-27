@@ -1,6 +1,7 @@
 // Writes the start record of a managed procedure (S_GMANPROC or S_LMANPROC).
 // build: /Oi
 #include <string.h>
+#include "context.h"
 struct tagSYMBOL;
 char *und_name_aux(tagSYMBOL *, int, int);
 class BottomUpInformation {
@@ -38,7 +39,6 @@ struct tagFUNC {
     unsigned returns : 1;
     unsigned field_e6_4 : 12;
 };
-extern __declspec(thread) tagFUNC *tls_dccc;
 namespace CPPCollectionClasses {
 template<int Pool> class PooledMemoryAllocator;
 template<class T, int N, class Alloc> class Array {
@@ -80,14 +80,14 @@ static __forceinline bool IsNoReturn(tagSYMBOL *function)
 // @ 0x101bf140 forced reg _sym$1 ebx; prio _sym$1 first; reg s12 ecx
 void DebugSSymbols::wmdb_procstart(tagSYMBOL *sym)
 {
-    char *name = und_name_aux(sym, 0, tls_dccc->isThunk);
+    char *name = und_name_aux(sym, 0, tlsContext.func->isThunk);
     unsigned length = strlen(name) + 1;
     buffer.AppendWord(length + 0x27);
     buffer.AppendWord((sym->bits & 0x1e0) == 0xa0 ? 0x112a : 0x112b);
     buffer.AppendDWord(0);
     buffer.AppendDWord(0);
     buffer.AppendDWord(0);
-    buffer.AppendDWord(tls_dccc->codeSize);
+    buffer.AppendDWord(tlsContext.func->codeSize);
     buffer.AppendDWord(sym->debugStart);
     buffer.AppendDWord(sym->debugEnd);
     GenerateReloc(2, sym, 0);
@@ -96,7 +96,7 @@ void DebugSSymbols::wmdb_procstart(tagSYMBOL *sym)
     buffer.AppendDWord(0xc);
     buffer.AppendWord(0);
     unsigned char flags = 0;
-    tagFUNC *func = tls_dccc;
+    tagFUNC *func = tlsContext.func;
     if (!func->returns && IsNoReturn(func->sym))
         flags = 8;                  // CV_PFLAG_NEVER
     if (sym->field_5c & 0x800000)

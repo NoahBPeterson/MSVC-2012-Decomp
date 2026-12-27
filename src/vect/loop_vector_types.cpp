@@ -1,13 +1,12 @@
 // The vector types of the operands in a loop that was vectorised.
 #include "loopinfo.h"
+#include "context.h"
 
 struct tagFUNC;
 
 extern const TupleType g_103e7370;
 extern const TupleType g_103e736c;
 extern const TupleType g_103e7368;    // the 8-byte vector types
-extern __declspec(thread) int tls_1073c;                // 2: a profile is in use
-extern __declspec(thread) int tls_1075c;
 
 void __fastcall sub_1016e4d0(tagFUNC *func, Tuple *t, Tuple *original);
 
@@ -51,7 +50,7 @@ void __fastcall sub_1016e2e0(tagFUNC *func, Tuple *loop, Tuple *original)
             }
         }
     }
-    if (tls_1073c == 2 && tls_1075c == 0)
+    if (tlsContext.profileMode == 2 && tlsContext.tls_1075c == 0)
         InfoOf(loop)->counts->count *= 2;
     InfoOf(loop)->stride = Tuple::Copy(InfoOf(original)->stride, MEMPOOL_0);
 }

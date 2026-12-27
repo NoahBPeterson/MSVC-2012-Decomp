@@ -1,5 +1,6 @@
 // build: ltcg
 #include "analysis_types.h"
+#include "context.h"
 
 // Sparse vector and free lists used by SbvFreeList (bitvect/storage.h).
 struct tagSBV {
@@ -15,7 +16,6 @@ struct tagBV {
 struct VectorPools {
     tagSBV *first[47], *last[47];
 };
-extern __declspec(thread) VectorPools tls_450;
 struct LoopBlock {
     tagBLOCK *block;
     LoopBlock *next;
@@ -34,13 +34,13 @@ __declspec(noinline) void SbvFreeList(tagBV *bv)
 {
     if (bv->head) {
         int pool = bv->pool;
-        if (tls_450.first[pool])
-            tls_450.last[pool]->next = bv->head;
+        if ((*(VectorPools *)tlsContext.firstFreeNode).first[pool])
+            (*(VectorPools *)tlsContext.firstFreeNode).last[pool]->next = bv->head;
         else
-            tls_450.first[pool] = bv->head;
+            (*(VectorPools *)tlsContext.firstFreeNode).first[pool] = bv->head;
         for (tagSBV *node = bv->head; node; node = node->next) {
             if (!node->next) {
-                tls_450.last[pool] = node;
+                (*(VectorPools *)tlsContext.firstFreeNode).last[pool] = node;
                 break;
             }
         }

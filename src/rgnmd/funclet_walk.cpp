@@ -1,5 +1,5 @@
 #include "regions.h"
-extern __declspec(thread) int tls_119e8, tls_1073c;
+#include "context.h"
 void RgnPropagateRegionsThruFlowGraph(tagFUNC *);
 void RgnRethreadRegions(tagFUNC *, int);
 void RgnMdPrepFunclet(tagREGION *, tagFUNC *);
@@ -43,13 +43,13 @@ void RgnMdFindFunclets(tagFUNC *func)
 {
     RgnPropagateRegionsThruFlowGraph(func);
     RgnRethreadRegions(func, 1);
-    tls_119e8 = 0;
+    tlsContext.tls_119e8 = 0;
     for (RegionList *p = func->regions; p; p = p->next)
         if (p->region->kind == 7)
             RgnMdPrepFunclet(p->region, func);
-    if (tls_1073c == 1)
+    if (tlsContext.profileMode == 1)
         PogoLowerProbes(func);
-    if (tls_1073c == 2)
+    if (tlsContext.profileMode == 2)
         PogoRecordDynInstr(func);
     RgnWalkRegionBoundaries(func, RgnMdOpenFunclet, RgnMdCloseFunclet, 0, 0, 0);
     RgnMdLowerRemainingEH(func, func);

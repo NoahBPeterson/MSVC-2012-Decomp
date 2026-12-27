@@ -5,6 +5,7 @@
 // Some callees stand in this file under their own names because the link used what it knew of them, as in
 // unrollfixed.cpp: which arguments they do not read, and which registers they leave alone.
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(prev)
 CHECKED_READ(last)
@@ -139,20 +140,6 @@ struct tagSEC {
     tagSEC *next;                                    // 0x14
 };
 
-
-struct ThreadState {
-    char field_0[0xefa8];
-    int renameIvs;                                   // 0xefa8: every copy gets induction variables of its own
-    int field_efac;
-    int field_efb0;                                  // 0xefb0
-    char field_efb4[0xf058 - 0xefb4];
-    int renamedCount;                                // 0xf058
-    int renamed[0x20];                               // 0xf05c
-    char field_f0dc[0x1073c - 0xf0dc];
-    int profileMode;                                 // 0x1073c
-};
-__declspec(thread) ThreadState tls_0;                 // the thread's block
-
 Tuple *__fastcall LurDeriveExitLabel(tagLOOP *loop);
 void __fastcall LurRemoveIvStride(tagLOOP *loop);
 Tuple *__fastcall LurPeelBody(tagLOOP *loop, Tuple *last, Tuple **copyEnd, Tuple *unused, int unused2);
@@ -241,9 +228,9 @@ __declspec(noinline) Tuple *LurGenerateNewStrideCode(tagLOOP *loop, int n, Tuple
 Tuple *__fastcall LurGuardAndPeel(tagFUNC *func, tagLOOP *loop, int count, Tuple **guardBranch, int reductions)
 {
     Tuple *exitLabel = LurDeriveExitLabel(loop);
-    if (tls_0.profileMode == 2)
+    if (tlsContext.profileMode == 2)
         PogoLurGuardAndPeel(loop, count, 0);
-    if (tls_0.renameIvs && LurMultipleExits(loop))
+    if (tlsContext.renameIvs && LurMultipleExits(loop))
         Tuple::MakeBranch(OP_JUMP, 0, exitLabel, 0, 0, Tuple::InsertAfter, loop->latch->last);
 
     // The copy of the loop's test goes before the block that enters the loop.
@@ -266,7 +253,7 @@ Tuple *__fastcall LurGuardAndPeel(tagFUNC *func, tagLOOP *loop, int count, Tuple
     // The loop's own test now compares the trip count with `count`, and jumps to the label.
     *guardBranch = entry->last->prev;
     Tuple *compare = (*guardBranch)->prev;
-    if (tls_0.profileMode)
+    if (tlsContext.profileMode)
         PogoFixCBranch(*guardBranch, 3);
     (*guardBranch)->condition = 3;
     Tuple *old = compare->src;
@@ -284,16 +271,16 @@ Tuple *__fastcall LurGuardAndPeel(tagFUNC *func, tagLOOP *loop, int count, Tuple
 
     Tuple *end = entry->last;
     Tuple *tail = end->prev;
-    if (tls_0.renameIvs)
+    if (tlsContext.renameIvs)
         LurRemoveIvStride(loop);
     Tuple *originalEnd = Read_prev(Read_prev(Read_prev(Read_last(loop->latch))));
 
     Tuple *copyEnd;
     for (int i = 0; i < count; ++i) {
         Tuple *copy = LurPeelBody(loop, originalEnd, &copyEnd, originalEnd, i);
-        if (tls_0.renameIvs) {
+        if (tlsContext.renameIvs) {
             LurTieDupToOriginal(Tuple::FindNextInstr(copy), Tuple::FindNextInstr(loop->header->first));
-            if (tls_0.field_efb0) {
+            if (tlsContext.tls_efb0) {
                 Tuple *iv = loop->lur->iv;
                 if (LurMultipleExits(loop)) {
                     for (Tuple *t = copy; t; t = t->next)
@@ -302,7 +289,7 @@ Tuple *__fastcall LurGuardAndPeel(tagFUNC *func, tagLOOP *loop, int count, Tuple
                 }
             }
         }
-        if (tls_0.renameIvs) {
+        if (tlsContext.renameIvs) {
             LurRenameIvs(loop, copy, i);
             LurModifyInterf(loop, copy, 0);
             LurRemoveExtraPrefetches(loop, copy, i, i);
@@ -330,7 +317,7 @@ Tuple *__fastcall LurGuardAndPeel(tagFUNC *func, tagLOOP *loop, int count, Tuple
         LurFinalReductionCode(loop, target);
         LurInitialModuloReductionCode(loop, entry);
     }
-    if (tls_0.renameIvs)
+    if (tlsContext.renameIvs)
         tail = LurGenerateNewStrideCode(loop, count, tail, tail, copyEnd);
     return tail;
 }

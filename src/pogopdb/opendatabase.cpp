@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // Opening the profile database for a compilation.
+#include "context.h"
 typedef unsigned short Wide;
 struct tagMOD {
     int field_0;
@@ -17,7 +18,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> FPogoOverride;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoUsingSweepDataOrPGCSpaceOverflowed;
 extern AccessControlled<Wide *, ValidateNoWorkerWrite> PogoPGDName;
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
-extern __declspec(thread) tagMOD *tls_850;          // the module being compiled
 
 // The database's header.
 struct DbHeader {
@@ -112,13 +112,13 @@ void __fastcall PogoOpenDatabase(Wide *pgd, Wide *object)
     if (!Ltcg.value)
         PogoDbGenerateModuleName(PogoPGDName.value, object, L"_LTCG_", 0x104);
     if (!PogoDbSetModule(L"_LTCG_"))
-        fatal(0x12e, tls_850->name, PogoPGDName.value);
+        fatal(0x12e, tlsContext.module->name, PogoPGDName.value);
     if (PogoMasterFlag.value == 2) {
         int kind = 5;
         for (History *h = PogoDbReadHistory(0); h; h = PogoDbReadHistory(h))
             kind = h->kind;
         if (!Ltcg.value && kind != 4) {
-            tls_850 = ModListHead.value;
+            tlsContext.module = ModListHead.value;
             fatal(0x132, PogoPGDName.value);
         }
         PogoDbReadVCallTargets(&g_103fa24c.value, &g_103fa250.value);

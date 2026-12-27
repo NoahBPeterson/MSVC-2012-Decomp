@@ -1,5 +1,6 @@
 // The end of the bottom-up pass over the call graph: with a profile, reads it, decides what to inline and lays out the
 // functions.
+#include "context.h"
 struct tagSYMBOL;
 struct tagCALLGRAPHNODE;
 
@@ -46,7 +47,7 @@ struct tagPOGOCALLSITE {
     int field_1c[6];
     unsigned short functionCount;                       // 0x34
 };
-struct PGDFunctionHeader;
+struct tagPGDFUNCRECORD;
 
 enum tagMEMPOOL { POOL_0 = 0, POOL_8 = 8 };
 template<class T, class V> class AccessControlled { public: T value; };
@@ -59,17 +60,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> FPogoSkipPGOPT;
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoIncrementalAllowed;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoPagePacker;
-struct ThreadBlock {
-    char field_0[0x1073c];
-    int mode;                                           // 0x1073c: of the function at work
-    char field_10740[0x10780 - 0x10740];
-    tagPOGOCALLSITE ownSite;                            // 0x10780: the call site of functions that are not inlined
-    char field_107b8[0x107c0 - 0x107b8];
-    tagPOGOCALLSITE *callsite;                          // 0x107c0
-    char field_107c4[0x10814 - 0x107c4];
-    PGDFunctionHeader *profile;                         // 0x10814
-};
-extern __declspec(thread) ThreadBlock tls_0;
 
 char *getmem(unsigned pool, unsigned size);
 void freemem(tagMEMPOOL);
@@ -121,10 +111,10 @@ void PogoBottomUpExit(tagSYMLIST **order)
         }
     }
     if (!FPogoSkipPGOPT.value) {
-        tls_0.mode = 2;
-        tls_0.callsite = &tls_0.ownSite;
-        tls_0.callsite->functionCount = 0x3d;
-        tls_0.callsite->functions = (int *)getmem(POOL_0, tls_0.callsite->functionCount * 4);
+        tlsContext.profileMode = 2;
+        tlsContext.callsite = &(*(tagPOGOCALLSITE *)tlsContext.ownSite);
+        tlsContext.callsite->functionCount = 0x3d;
+        tlsContext.callsite->functions = (int *)getmem(POOL_0, tlsContext.callsite->functionCount * 4);
         if (!PogoIncrementalAllowed.value)
             PogoInlinePruneCallSites();
         PogoPrepDynamicInfo();
@@ -142,7 +132,7 @@ void PogoBottomUpExit(tagSYMLIST **order)
         PogoPrepUpdateProfile();
     }
     PogoDbUpdateProfileBufs();
-    tls_0.profile = 0;
+    tlsContext.tls_10814 = 0;
     for (tagCALLGRAPHNODE *node = CGnodes.value; node; node = node->next)
         if (node->flags_fc & CGN_PROFILED)
             PogoInlinePtInlTest(node->symbol);

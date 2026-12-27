@@ -1,4 +1,5 @@
 // Makes the address of a field by an intrinsic, with an object-pointer flag that follows the object.
+#include "context.h"
 enum tagMEMPOOL { MEMPOOL_DEFAULT };
 struct tagSYM;
 struct tagBLOCK;
@@ -76,7 +77,6 @@ struct tagSYM {
 };
 struct tagLOADSYM { Tuple *def0; int field_4; unsigned char field_8; unsigned char field_9; union { unsigned char flags; struct { unsigned char field_a : 6; unsigned char isGcPtr : 1; }; }; };
 struct TLSPTR { TupleType type; };
-extern __declspec(thread) TLSPTR tls_dca0;
 // Whether the leaf's kind is one of the kinds in the mask.
 static __forceinline int In(unsigned kind, int kinds)
 {
@@ -89,7 +89,7 @@ struct tagCILMETASCOPE;
 // @ 0x101fd840 forced conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0
 Tuple *MSILGenFieldAddress(tagCILMETASCOPE *scope, Tuple *obj, Tuple *field, Tuple *where, int isStatic)
 {
-    Tuple *tmp = Tuple::MakeTmpReg(tls_dca0.type);
+    Tuple *tmp = Tuple::MakeTmpReg(((TLSPTR &)tlsContext.pointerType).type);
     unsigned char kind = obj->kind;
     if (In(kind, 6) || kind == 6) {
         tmp->set_isGcPtrRef(obj->isGcPtrRef);
@@ -102,6 +102,6 @@ Tuple *MSILGenFieldAddress(tagCILMETASCOPE *scope, Tuple *obj, Tuple *field, Tup
     }
     Tuple *a = Tuple::MakeTmpUnary(0x50d, obj->type, obj, Tuple::InsertBefore, where);
     Tuple *b = Tuple::MakeTmpUnary(0x50d, field->type, field, Tuple::InsertBefore, where);
-    tmp->sym->def = Tuple::MakeIntrinsic(0, tls_dca0.type, tmp, a->dst, b->dst, 0, 0, isStatic ? 0xba5 : 0xba6, Tuple::InsertBefore, where);
+    tmp->sym->def = Tuple::MakeIntrinsic(0, ((TLSPTR &)tlsContext.pointerType).type, tmp, a->dst, b->dst, 0, 0, isStatic ? 0xba5 : 0xba6, Tuple::InsertBefore, where);
     return Tuple::Copy(tmp, MEMPOOL_DEFAULT);
 }

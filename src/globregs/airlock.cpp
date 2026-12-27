@@ -2,6 +2,7 @@
 // Merge entering register sets at a join, inserting an airlock on critical edges.
 #include "tuple.h"
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(kind)
 
@@ -56,17 +57,6 @@ struct tagBLOCK {
     unsigned short field_be;
 };
 
-struct ThreadState {
-    char field_0[0x450];
-    tagSBV *firstNode[47];      // 0x450
-    tagSBV *lastNode[47];       // 0x50c
-    char field_5c8[0xdf34 - 0x5c8];
-    tagSYM field_df34;
-    char field_df70[0xdf9c - 0xdf34 - sizeof(tagSYM)];
-    tagSYM **field_df9c;
-};
-__declspec(thread) ThreadState tls_0;                // the thread's block
-
 tagBV *__fastcall BvAllocPbv(tagMEMPOOL);
 void __fastcall BvFreePbv(tagBV *);
 void __fastcall SbvFree(tagBV *);
@@ -91,13 +81,13 @@ __declspec(noinline) void __fastcall SbvFreeList(tagBV *bv)
 {
     if (bv->head) {
         int pool = bv->pool;
-        if (tls_0.firstNode[pool])
-            tls_0.lastNode[pool]->next = bv->head;
+        if (tlsContext.firstFreeNode[pool])
+            tlsContext.lastFreeNode[pool]->next = bv->head;
         else
-            tls_0.firstNode[pool] = bv->head;
+            tlsContext.firstFreeNode[pool] = bv->head;
         for (tagSBV *node = bv->head; node; node = node->next) {
             if (!node->next) {
-                tls_0.lastNode[pool] = node;
+                tlsContext.lastFreeNode[pool] = node;
                 break;
             }
         }
@@ -223,8 +213,8 @@ void __fastcall GrgAirlockEnterloads(tagFUNC *func, tagBLOCK *block, int useGlob
         for (unsigned long bit = SbvNext(needed); bit != ~0ul; bit = SbvNext(0)) {
             Tuple *enter;
             if (!useGlobregs) {
-                Tuple *point = GetEnterInsertPoint(where, tls_0.field_df9c[bit], func);
-                enter = CmdInsertEnter(tls_0.field_df9c[bit], &tls_0.field_df34, point);
+                Tuple *point = GetEnterInsertPoint(where, tlsContext.tls_df9c[bit], func);
+                enter = CmdInsertEnter(tlsContext.tls_df9c[bit], &(*(tagSYM *)tlsContext.noreg), point);
             } else {
                 tagSYM *reg = ColGetGlobreg(bit);
                 Tuple *point = GetEnterInsertPoint(where, reg->source, func);

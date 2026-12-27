@@ -1,6 +1,7 @@
 // build: ltcg
 // hash.obj: the hash symbol of an assertion (a compare or a memory reference).
 #include "valuehash.h"
+#include "context.h"
 
 void HshInsertKill(tagSYM *sym, tagSYM *killed);
 tagBV *BvAllocPbv(tagMEMPOOL pool);
@@ -29,15 +30,15 @@ static __forceinline unsigned LeafVal(Tuple *t)
 // The source operands of the key are in the thread's block; the checked address keeps the test and the use two reads.
 static __forceinline Tuple **Source(int i)
 {
-    Tuple **source = &tls_0.state.sources[i];
+    Tuple **source = &tlsContext.keySources[i];
     __assume(source != 0);
     return source;
 }
 static __forceinline unsigned Key(unsigned long opcode, TupleType type)
 {
     unsigned sum = opcode + (type.bits & 0xfff);
-    for (int i = 0; State()->sources[i]; ++i)
-        sum += LeafVal(State()->sources[i]);
+    for (int i = 0; State()->keySources[i]; ++i)
+        sum += LeafVal(State()->keySources[i]);
     return sum % 101;
 }
 
@@ -71,19 +72,19 @@ static __forceinline tagHASHENTRY *InsertEntry(unsigned slot, unsigned long opco
 {
     tagHASHENTRY *entry = (tagHASHENTRY *)getmem(0xd, sizeof(tagHASHENTRY));
     tagSYM *sym = SymMakeHashVar(opcode == 0x53d ? g_103e79d4 : type);
-    SetBit(tls_0.state.hashSymbols, sym->id);
+    SetBit(tlsContext.tls_e2b0, sym->id);
     entry->sym = sym;
     sym->entry = entry;
     entry->opcode = opcode;
     entry->type = type;
     entry->src = HshUseSrcList();
-    entry->next = tls_0.state.buckets[slot];
-    tls_0.state.buckets[slot] = entry;
-    ++tls_0.state.entries;
+    entry->next = ((tagHASHENTRY **)tlsContext.tls_e0f0)[slot];
+    ((tagHASHENTRY **)tlsContext.tls_e0f0)[slot] = entry;
+    ++((int &)tlsContext.tls_e284);
     if (opcode == 0x4fe) {
-        sym->nextAddress = tls_0.state.firstAddress;
-        tls_0.state.firstAddress = sym;
-        ++tls_0.state.addresses;
+        sym->nextAddress = ((tagSYM *&)tlsContext.tls_e28c);
+        ((tagSYM *&)tlsContext.tls_e28c) = sym;
+        ++tlsContext.tls_e288;
     }
     return entry;
 }

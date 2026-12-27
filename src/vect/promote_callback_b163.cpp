@@ -2,6 +2,7 @@
 // Puts the promoted scalars into an instruction of the loop: SymWalkTuples calls this for each of its symbols.
 #include <stddef.h>
 #include "statements_b163.h"
+#include "context.h"
 
 // Three bodies from vect/address.cpp and tuple/findsrcsym.cpp: the caller keeps values in edx over these calls.
 __declspec(noinline) bool VECT_IsMemoryOperation(Tuple *t)
@@ -83,20 +84,10 @@ public:
 typedef std::pair<Tuple *, Tuple *> TuplePair;
 typedef std::_Tree<std::_Tmap_traits<int, TuplePair, std::less<int>, UTCPoolAllocator<33, std::pair<int, TuplePair> >, false> > PromoteMap;
 
-// The thread's block from 0x10 on.
-struct ThreadBlock {
-    char field_10[0xf5c4 - 0x10];
-    PromoteMap *bySymbol;
-    PromoteMap *byVersion;
-    PromoteMap *forSet;
-    tagBV *promoted;               // 0xf5d0
-};
-extern __declspec(thread) ThreadBlock tls_10;
-
 // The original builds the iterator of either branch in the same stack slot.
 static __forceinline void *operator new(size_t, PromoteMap::iterator *where) { return where; }
 
-// @ 0x10174e50 forced 0,1,2,14,3,8,9,10,11,13,4,6,7,5/12; speed off; reg _it$1 ecx; corder _it$3207 < _ssa$3174
+// @ 0x10174e50 forced 0,1,2,14,3,8,9,10,11,13,4,6,7,5/12; speed off; reg _it$1 ecx; corder _it$4299 < _ssa$4266
 void __fastcall sub_10174e50(tagSYMWALKDATA *data)
 {
     Tuple *instr = data->instr;
@@ -106,14 +97,14 @@ void __fastcall sub_10174e50(tagSYMWALKDATA *data)
         return;
     {
         int ssa = (unsigned)def->field_14 >> 2;
-        if (SbvTestBit(tls_10.promoted, ssa)) {
+        if (SbvTestBit(tlsContext.tls_f5d0, ssa)) {
             Tuple *value;
             PromoteMap::iterator it;
             if (VECT_CgMdUseSetIntrinsic(instr, leaf)) {
-                new (&it) PromoteMap::iterator(tls_10.forSet->find(ssa));
+                new (&it) PromoteMap::iterator(((PromoteMap *)tlsContext.forSet)->find(ssa));
                 value = it->second.second;
             } else {
-                new (&it) PromoteMap::iterator(tls_10.byVersion->find(ssa));
+                new (&it) PromoteMap::iterator(((PromoteMap *)tlsContext.byVersion)->find(ssa));
                 value = it->second.second;
             }
             Tuple::ReplaceSrc(instr, leaf, value);
@@ -123,7 +114,7 @@ void __fastcall sub_10174e50(tagSYMWALKDATA *data)
     if ((1 << leaf->kind) & 6) {
         tagSYM *sym = leaf->sym;
         if (sym->def && Tuple::FindSrcSym(instr, sym)) {
-            PromoteMap *map = tls_10.bySymbol;
+            PromoteMap *map = ((PromoteMap *&)tlsContext.tls_f5c4);
             PromoteMap::iterator it = map->find(sym->number);
             if (it != map->end()) {
                 TuplePair value = it->second;

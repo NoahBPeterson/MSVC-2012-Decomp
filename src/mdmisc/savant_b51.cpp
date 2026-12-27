@@ -1,6 +1,7 @@
-﻿// mdmisc.obj and switch.obj reconstructions: the entry/exit lowering of a function,
+// mdmisc.obj and switch.obj reconstructions: the entry/exit lowering of a function,
 // and choosing how a switch is emitted.
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYMBOL {
     char pad_0[0x18];
@@ -53,41 +54,17 @@ struct SymChunk {
     tagSYM elems[1];         // 0x0c
 };
 
-struct SymTable {
+struct tagBESYMTAB {
     char pad_0[0x10];
     SymChunk *first;         // 0x10
 };
 
-struct MdmTlsState {
-    char pad_0[0xdcd0];
-    char *field_dcd0;        // 0xdcd0: the function being lowered
-    char pad_dcd4[0xebdc - 0xdcd4];
-    int stacked;             // 0xebdc
-    char pad_ebe0[0x1073c - 0xebe0];
-    int field_1073c;         // 0x1073c: the switch mode
-    char pad_10740[0x108b0 - 0x10740];
-    int field_108b0;         // 0x108b0
-    char pad_108b4[0x113ec - 0x108b4];
-    char state[8];           // 0x113ec..0x113f4: state viewed from the +8 base elsewhere
-    RegEntry *regTable;      // 0x113f4
-    char pad_113f8[0x11504 - 0x113f8];
-    int field_11504;         // 0x11504
-    char pad_11508[0x11534 - 0x11508];
-    SymTable *symTable;      // 0x11534
-    char pad_11538[0x115b4 - 0x11538];
-    char *field_115b4;       // 0x115b4
-    char *field_115b8;       // 0x115b8
-    char pad_115bc[0x11964 - 0x115bc];
-    int regCount;            // 0x11964
-};
-extern __declspec(thread) MdmTlsState tls_0;
-
 // The register-table entry of a physical register.
 static __forceinline tagSYM *RegSym(int reg)
 {
-    MdmTlsState *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    tagSYM *table = (tagSYM *)state->regTable;
+    tagSYM *table = (tagSYM *)((RegEntry *&)state->registers);
     __assume(table != 0);
     return &table[reg];
 }
@@ -140,8 +117,6 @@ struct tagFUNC {
     unsigned field_e8;       // 0xe8
 };
 
-extern int tls_index;
-
 void __fastcall MdmRegArgInfoClear();
 void __fastcall MdmSetFramePointerRegs(tagFUNC *func);
 unsigned long __fastcall MdmGenProlog(tagFUNC *func);
@@ -151,17 +126,12 @@ void __fastcall StkUpdateOverlayOffsets(int, int);   // reads neither
 long __fastcall MdmGetRBPLocalOffset(tagFUNC *func, long offset);   // reads neither
 
 // The thread's state as c2 reaches it in some places: through a pointer at offset 8.
-struct MdmStateAt8 {
-    char pad_8[0x113f4 - 8];
-    tagSYM *regTable;        // 0x113f4
-};
-extern __declspec(thread) MdmStateAt8 tls_8;
 
 static __forceinline tagSYM *RegSymAt8(int reg)
 {
-    MdmStateAt8 *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return &state->regTable[reg];
+    return &state->registers[reg];
 }
 
 static __forceinline int IsParameterSymbol(tagSYMBOL *symbol)
@@ -181,7 +151,7 @@ static __forceinline void ShiftSymbol(tagSYMBOL *symbol, int delta)
 // Move the locals that no parameter overlays.
 static __forceinline void ShiftLocals(int delta)
 {
-    for (SymChunk *chunk = tls_0.symTable->first; chunk; chunk = chunk->next) {
+    for (SymChunk *chunk = tlsContext.symtab->first; chunk; chunk = chunk->next) {
         for (tagSYM *sym = chunk->elems; sym < chunk->end; ++sym) {
             unsigned char kind = sym->kind;
             if (kind == 0x10)
@@ -201,12 +171,12 @@ static __forceinline void ShiftLocals(int delta)
 
 static __forceinline int SavedRegs()
 {
-    int count = tls_0.regCount - 1;
+    int count = tlsContext.tls_11964 - 1;
     __assume(count >= 0);
     return count;
 }
 
-// @ 0x100922a0 forced 0,3,4,24,27,1,5,28,29,51,52,53,71,72,7,8,9,10,11,30,12,13,14,46,15,16,17,18,50,19,20,21,23,22,31,32,33,34,35,36,37,45,38,63,39,2,41,42,43,44,65,70,66,67,68,74,75,79,69~,76,77,78,55,56,57,60,61,48,49,25,26~,40,58,73,59,6,54,62~,47,64/80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125; conv ?StkUpdateOverlayOffsets@@YIXHH@Z dead=0,1; conv ?MdmGetRBPLocalOffset@@YIJPAUtagFUNC@@J@Z dead=0,1; conv ?MdmGenEpilog@@YIXPAUtagFUNC@@K@Z dead=1; reg _i$1 ebx; reg _t$1 ecx; reg _shift$1 ebx; prio _shift$1 first; reg t1545 ecx; reg _chunk$1#4 ecx; counts entry=1000 L24#1=1000/0 L60#1=1000/0 L77#1=1000/0 L79#1=1000/0 L86#1=1000/0 L19#5=1000/0 fill; speed off
+// @ 0x100922a0 forced 0,3,4,24,27,1,5,28,29,51,52,53,71,72,7,8,9,10,11,30,12,13,14,46,15,16,17,18,50,19,20,21,23,22,31,32,33,34,35,36,37,45,38,63,39,2,41,42,43,44,65,70,66,67,68,74,75,79,69~,76,77,78,55,56,57,60,61,48,49,25,26~,40,58,73,59,6,54,62~,47,64/80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125; conv ?StkUpdateOverlayOffsets@@YIXHH@Z dead=0,1; conv ?MdmGetRBPLocalOffset@@YIJPAUtagFUNC@@J@Z dead=0,1; conv ?MdmGenEpilog@@YIXPAUtagFUNC@@K@Z dead=1; reg _i$1 ebx; reg _t$1 ecx; reg _shift$1 ebx; prio _shift$1 first; reg t1544 ecx; reg _chunk$1#4 ecx; counts entry=1000 L24#1=1000/0 L60#1=1000/0 L77#1=1000/0 L79#1=1000/0 L86#1=1000/0 L19#5=1000/0 fill; speed off
 void __fastcall MdmInsertEntryExit(tagFUNC *func)
 {
     tagSYMBOL *symbol = func->symbol;
@@ -235,15 +205,15 @@ void __fastcall MdmInsertEntryExit(tagFUNC *func)
         delta = 8;
         delta2 = 8;
         if (func->field_74 == RegSym(5))
-            delta2 = func->field_70 + 8 + tls_0.regCount * 8;
+            delta2 = func->field_70 + 8 + tlsContext.tls_11964 * 8;
     } else {
-        delta = func->field_70 + tls_0.regCount * 8;
+        delta = func->field_70 + tlsContext.tls_11964 * 8;
         if (func->field_78 != RegSym(5))
             delta -= func->field_b8;
         delta2 = delta;
     }
 
-    for (SymChunk *chunk = tls_0.symTable->first; chunk; chunk = chunk->next)
+    for (SymChunk *chunk = tlsContext.symtab->first; chunk; chunk = chunk->next)
         for (tagSYM *sym = chunk->elems; sym < chunk->end; ++sym)
             if (sym->kind != 0x10)
                 sym->flags2 &= ~2;
@@ -252,7 +222,7 @@ void __fastcall MdmInsertEntryExit(tagFUNC *func)
     while (t && t->kind != 0x17)
         t = t->next;
     for (Tuple *param = t->parameters; param; param = param->next) {
-        if (tls_0.stacked) {
+        if (tlsContext.stacked) {
             for (tagSYMLIST *p = StkGetOverlayedSyms(param->sym); p; p = p->next) {
                 tagSYM *sym = p->sym;
                 if (sym->kind != 5) {
@@ -273,7 +243,7 @@ void __fastcall MdmInsertEntryExit(tagFUNC *func)
             adjust = SavedRegs() * -8 - func->field_70 + func->field_b8;
         else if (!(func->field_e4 & 0x1000) && !(func->field_e8 & 0x100) && func->field_7c == RegSym(5))
             adjust = func->field_b8;
-        for (SymChunk *chunk = tls_0.symTable->first; chunk; chunk = chunk->next) {
+        for (SymChunk *chunk = tlsContext.symtab->first; chunk; chunk = chunk->next) {
             for (tagSYM *sym = chunk->elems; sym < chunk->end; ++sym) {
                 if (sym->kind != 0x10 && sym->base == sym) {
                     tagSYMBOL *s = sym->symbol;
@@ -285,12 +255,12 @@ void __fastcall MdmInsertEntryExit(tagFUNC *func)
     }
 
     if (func->field_e8 & 0x40)
-        *(int *)(tls_0.field_115b4 + 0x18) = delta;
+        *(int *)(((char *&)tlsContext.argSave) + 0x18) = delta;
     if (func->field_e8 & 0x80) {
         int offset = delta - 8;
         if (func->field_e8 & 0xc000000)
             offset -= 8;
-        *(int *)(tls_0.field_115b8 + 0x18) = offset;
+        *(int *)(((char *&)tlsContext.tls_115b8) + 0x18) = offset;
     }
 
     if ((func->field_e8 & 0x4000000) && func->field_74 == RegSym(6))
@@ -301,7 +271,7 @@ void __fastcall MdmInsertEntryExit(tagFUNC *func)
             shift = func->field_a4 - shift;
         ShiftLocals(shift);
     }
-    if (tls_0.stacked)
+    if (tlsContext.stacked)
         StkUpdateOverlayOffsets(0, 0);
 }
 
@@ -349,5 +319,4 @@ void __fastcall PogoSwAdjustBinarySplit(casenode_st *node);
 void __fastcall InsertAfter(Tuple *where, Tuple *t);
 Tuple *__fastcall MakeBranch(unsigned opcode, unsigned char cond, Tuple *a, Tuple *b,
                              void *fn, Tuple *extra);
-
 

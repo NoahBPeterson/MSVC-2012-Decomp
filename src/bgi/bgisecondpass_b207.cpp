@@ -1,7 +1,5 @@
 // Collects the unsafe symbols of a function again and copies its unsafe parameters (the second pass).
 // build: ltcg /EHs-c-
-#define TLS_START 0xf0
-#define TLS_STATE tls_f0
 #include "bgi_checks_b207.h"
 class rwlock {
 public:
@@ -39,7 +37,7 @@ int ListContainsSymbol(_tag_NSYMLIST *list, tagSYMBOL *sym) { return Contains(li
 
 static __forceinline int ChecksWrites()
 {
-    unsigned mode = Read_module(&TLS_STATE)->flags >> 27 & 0xf;
+    unsigned mode = Read_module(&tlsContext)->flags >> 27 & 0xf;
     if (mode < 1)
         return 0;
     if (mode > 3)
@@ -50,11 +48,11 @@ static __forceinline int ChecksWrites()
 // @ 0x101c4be0 forced frame align on; conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3
 void BGISecondPass(tagFUNC *fn)
 {
-    TLS_STATE.secondPass = 1;
+    tlsContext.tls_b954[0] = 1;
     int skip = CheckMode() >= 0x8000000 && CheckMode() <= 0x18000000 ? 0 : 1;
     Tuple *entry = Tuple::FindNext(fn->blocks->first->first, 0x17);
     Tuple *next = entry->next;
-    for (SymChunk *chunk = TLS_STATE.symbols->chunks; chunk; chunk = chunk->next) {
+    for (SymChunk *chunk = ((SymPool *)tlsContext.symtab)->chunks; chunk; chunk = chunk->next) {
         for (tagSYM *s = chunk->syms; s < chunk->end; ++s) {
             if (s->kind == 0x10)
                 continue;
@@ -66,8 +64,8 @@ void BGISecondPass(tagFUNC *fn)
             }
         }
     }
-    TLS_STATE.unsafe.Clear();
-    TLS_STATE.field_b96c.Clear();
+    ((_tag_NSYMLIST &)tlsContext.unsafeLocals).Clear();
+    ((_tag_NSYMLIST &)tlsContext.tls_b96c).Clear();
     if (ChecksWrites())
         walk_syms_with_context(1, CollectCatchObjects, sub_1005efc0);
     GSVisitAllAppearancesFwd(fn, entry, next, BGIMarkUnsafeSymbols);

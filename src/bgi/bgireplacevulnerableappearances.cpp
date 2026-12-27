@@ -1,5 +1,6 @@
 // Uses the safe copies of a function's parameters in an instruction in place of the parameters.
 #include "accessors.h"
+#include "context.h"
 CHECKED_READ(src)
 struct tagMOD;
 struct tagSYMBOL;
@@ -104,8 +105,6 @@ struct tagSYM {
 };
 struct tagFUNC;
 struct SYMBOLNODE { SYMBOLNODE *next; tagSYMBOL *symbol; };
-struct TLSSTATE { char field_0[0x10728]; SYMBOLNODE *addressed; };
-extern __declspec(thread) TLSSTATE tls_8;
 extern const unsigned long SymExtractOpcode[];
 tagSYM *SymMakeEquiv(tagSYM *sym, TupleType type, unsigned long size, long offset);
 // The symbol that a leaf names or goes through.
@@ -121,7 +120,7 @@ static __forceinline tagSYM *SymbolOf(Tuple *leaf)
 }
 static __forceinline bool IsAddressed(tagSYMBOL *symbol)
 {
-    TLSSTATE *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     SYMBOLNODE *node = state->addressed;
     while (node && node->symbol != symbol)

@@ -1,6 +1,7 @@
 // build: ltcg
 // Profile-guided optimisation of the flow graph: traces, regions and separate code segments.
 #include <stddef.h>
+#include "context.h"
 
 struct tagBLOCK;
 struct REGIONNODE;
@@ -235,13 +236,12 @@ char *__fastcall PogoOptExtractSegName(tagSYMBOL *, int);
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> PogoLogFilename;
-struct MODULEOPTIONS { char pad_0[0x394]; unsigned char flags_394; };
-extern __declspec(thread) MODULEOPTIONS *tls_850;
+struct tagMOD { char pad_0[0x394]; unsigned char flags_394; };
 // The body from pogo/pogo.cpp, here so the linked build sees that it leaves edx alone.
 __declspec(noinline) int __fastcall PogoCollectStatistics()
 {
     if (!PogoLogFilename.value) {
-        if (!(tls_850->flags_394 & 2))
+        if (!(tlsContext.module->flags_394 & 2))
             return 0;
     }
     return 1;
@@ -307,19 +307,6 @@ extern void *g_1001d510;
 extern void *g_1001d518;
 extern void *g_1001d51c;
 extern void *g_1001d514;
-extern __declspec(thread) int tls_107c8;
-extern __declspec(thread) int tls_1073c;
-// The compiler's per-thread state. In this file's own link it starts at +0x100 of the thread's block.
-struct ThreadState {
-    char field_100[0xdccc - 0x100];
-    tagFUNC *field_dccc;
-    char field_dcd0[0x10760 - 0xdcd0];
-    int field_10760;
-};
-extern __declspec(thread) ThreadState tls_100;
-extern __declspec(thread) int tls_dc50;
-extern __declspec(thread) int tls_107f4;
-extern __declspec(thread) int tls_dc48;
 
 struct SEGCHAIN {
     char pad0[4];
@@ -626,7 +613,7 @@ int __fastcall PogoOptTraceIsDead(tagTRACE *t)
     if (n->block->count)
         return 0;
     // The other blocks are looked at only in these cases.
-    if (tls_100.field_10760 || (tls_100.field_dccc->flags & 0x4a00000)) {
+    if (tlsContext.flakyCounts || (tlsContext.func->flags & 0x4a00000)) {
         while ((n = n->next) != 0) {
             if (n->block->count)
                 return 0;

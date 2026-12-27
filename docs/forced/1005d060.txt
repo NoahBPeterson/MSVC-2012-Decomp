@@ -12,6 +12,6 @@ prio ?SsaLoptRenameRval@@YIXPAVTuple@@0PAUtagBLOCK@@W4SSACLASS@@@Z _cover$1 last
 cse ?SsaLoptRenameRval@@YIXPAVTuple@@0PAUtagBLOCK@@W4SSACLASS@@@Z L50#15 off
 cse ?SsaLoptRenameRval@@YIXPAVTuple@@0PAUtagBLOCK@@W4SSACLASS@@@Z L50#18 off
 cse ?SsaLoptRenameRval@@YIXPAVTuple@@0PAUtagBLOCK@@W4SSACLASS@@@Z L50#21 off
-prio ?SsaLoptRenameRval@@YIXPAVTuple@@0PAUtagBLOCK@@W4SSACLASS@@@Z t1368 last
-reg ?SsaLoptRenameRval@@YIXPAVTuple@@0PAUtagBLOCK@@W4SSACLASS@@@Z t1329 ecx
+prio ?SsaLoptRenameRval@@YIXPAVTuple@@0PAUtagBLOCK@@W4SSACLASS@@@Z t1400 last
+reg ?SsaLoptRenameRval@@YIXPAVTuple@@0PAUtagBLOCK@@W4SSACLASS@@@Z t1361 ecx
 reg ?SsaLoptRenameRval@@YIXPAVTuple@@0PAUtagBLOCK@@W4SSACLASS@@@Z _index$1 eax

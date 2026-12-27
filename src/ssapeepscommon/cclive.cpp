@@ -1,7 +1,7 @@
 // Condition-code liveness check: does any later tuple conflict with the live condition codes?
+#include "context.h"
 
 struct tagSYM;
-extern __declspec(thread) char *tls_113f4;
 
 class Tuple {
 public:
@@ -22,7 +22,7 @@ int __fastcall PpCcLiveAtTuple(Tuple *t)
         if (p->kind == 0x1a)
             return 0;
         if (p->flags & 1) {
-            tagSYM *sym = (tagSYM *)(tls_113f4 + 0x89e4);
+            tagSYM *sym = (tagSYM *)(((char *&)tlsContext.registers) + 0x89e4);
             if (Tuple::FindSrcRegInterf(p, sym))
                 return 1;
             if (Tuple::FindDstRegInterf(p, sym))

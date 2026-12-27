@@ -1,5 +1,6 @@
 // Unroll a do loop (lur.obj).
 #include "lur.h"
+#include "context.h"
 
 struct tagFUNC;
 
@@ -10,14 +11,6 @@ int __fastcall LurWorthGeneratingRemLoop(tagLOOP *loop);
 void __fastcall LurUnrollModuloDoLoop(tagFUNC *func, tagLOOP *loop, int trip, int flag);
 void __fastcall LurUnrollDoFixedAmount(tagLOOP *loop, int trip, int flag);
 void __fastcall LurPeelLoop(tagFUNC *func, tagLOOP *loop, int amount);
-
-extern __declspec(thread) int tls_efa4;
-extern __declspec(thread) int tls_ef88;
-extern __declspec(thread) int tls_efac;
-extern __declspec(thread) int tls_efb4;
-extern __declspec(thread) int tls_ef84;
-extern __declspec(thread) int tls_ef80;
-extern __declspec(thread) int tls_ef7c;
 
 struct StateA { char pad_0[0x28]; __int64 stride; };
 struct StateB { char pad_0[0xb]; unsigned char flags_b; };
@@ -50,25 +43,25 @@ int __fastcall LurUnrollDoLoop(tagLOOP *loop, tagLUR *lur, tagFUNC *func)
     int trip = info->field_10;
     int complete = info->field_8;
     int div = LurDivisableFixedTrip(loop, trip);
-    if (complete && tls_efa4) {
+    if (complete && tlsContext.tls_efa4) {
         LurCompletelyUnrollLoop(loop, complete);
-        ++tls_ef88;
+        ++tlsContext.tls_ef88;
         return 1;
     }
-    if (tls_efac && div) {
+    if (tlsContext.tls_efac && div) {
         LurUnrollDoFixedAmount(loop, trip, 0);
-        ++tls_ef80;
+        ++tlsContext.tls_ef80;
         return 1;
     }
     int peel = info->field_14;
     if (peel > 0) {
         LurPeelLoop(func, loop, peel);
-        ++tls_ef7c;
+        ++tlsContext.tls_ef7c;
         return 1;
     }
-    if (!tls_efb4 || !LurWorthGeneratingRemLoop(loop))
+    if (!tlsContext.tls_efb4 || !LurWorthGeneratingRemLoop(loop))
         return 0;
     LurUnrollModuloDoLoop(func, loop, info->field_10, 0);
-    ++tls_ef84;
+    ++tlsContext.tls_ef84;
     return 1;
 }

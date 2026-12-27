@@ -1,5 +1,6 @@
 // build: /O2
 // peeps.obj: give an instruction that reads or sets the condition codes its flags-register operand.
+#include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 extern "C" void *__cdecl memset(void *, int, unsigned);
@@ -101,8 +102,6 @@ public:
     unsigned char setCondition;             // 0x3c: of opcode 0x552
 };
 
-extern __declspec(thread) Tuple *tls_7ac;           // free RegTuples
-extern __declspec(thread) tagSYM *tls_113f4;        // the register symbols
 extern const int TupCCEncode[];
 extern const unsigned long MdCCToReg[];
 extern const unsigned __int64 BIT_masks[];
@@ -114,7 +113,7 @@ enum { REG_FLAGS = 0x161, REG_FLAGS_162 = 0x162, REG_FLAGS_16A = 0x16a };
 
 static __forceinline tagSYM *RegisterSymbols()
 {
-    tagSYM *symbols = tls_113f4;
+    tagSYM *symbols = tlsContext.registers;
     __assume(symbols != 0);
     return symbols;
 }
@@ -159,11 +158,11 @@ static __forceinline Tuple *FindDstRegInterf(OpTuple *instr, tagSYM *sym)
 static __forceinline Tuple *NewPhysReg(unsigned long number, const TupleType &type)
 {
     tagSYM *sym = &RegisterSymbols()[number];
-    Tuple *p = tls_7ac;
+    Tuple *p = tlsContext.freeTuples[0x2c];
     TupleType saved = type;
     volatile unsigned stored = saved.bits;          // the original stores the type and never reads it back
     if (p) {
-        tls_7ac = p->next;
+        tlsContext.freeTuples[0x2c] = p->next;
         memset(p, 0, sizeof(RegTuple));
     } else {
         p = (Tuple *)getmem(0, sizeof(RegTuple));
@@ -252,12 +251,12 @@ void __fastcall CCSetUse(Tuple *instr)
     case 0x23: case 0x277: cc = 16; break;
     }
     if (cc) {
-        Tuple *use = Tuple::FindSrcRegInterf(t, &tls_113f4[REG_FLAGS]);
+        Tuple *use = Tuple::FindSrcRegInterf(t, &tlsContext.registers[REG_FLAGS]);
         ((RegTuple *)use)->reg = &RegisterSymbols()[MdCCToReg[TupCCEncode[cc]]];
         return;
     }
 
-    Tuple *def = FindDstRegInterf(t, &tls_113f4[REG_FLAGS]);
+    Tuple *def = FindDstRegInterf(t, &tlsContext.registers[REG_FLAGS]);
     switch (t->opcode) {
     case 0x0a: case 0x0f: case 0x10: case 0x12: case 0x13: case 0x14: case 0x15: case 0x18:
     case 0x4f: case 0x54: case 0x76: case 0x82: case 0xf3: case 0xf4: case 0xf5: case 0xf6:
@@ -289,7 +288,7 @@ void __fastcall CCSetUse(Tuple *instr)
         break;
     case 0x02: case 0x10a: case 0x10b: case 0x21b:
         _ReadWriteBarrier();                            // as above
-        def = Tuple::FindSrcRegInterf(t, &tls_113f4[REG_FLAGS]);
+        def = Tuple::FindSrcRegInterf(t, &tlsContext.registers[REG_FLAGS]);
         ((RegTuple *)def)->reg = &RegisterSymbols()[REG_FLAGS_16A];
         Tuple::AppendDst(t, Tuple::MakePhysReg(REG_FLAGS, g_103fa828));
         break;

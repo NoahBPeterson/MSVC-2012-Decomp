@@ -1,5 +1,6 @@
 // Recycling each node and each dependency edge of a scheduling graph.
 #include "tuple.h"
+#include "context.h"
 
 struct tagDAGNODE;
 struct tagDAGEDGE {
@@ -20,8 +21,6 @@ struct tagDAGGRAPH {
 typedef void (__fastcall *DagWalkFn)(tagDAGNODE *);
 typedef void (__fastcall *DagDepFn)(tagDAGNODE *, tagDAGNODE *, tagDAGEDGE *, unsigned);
 char *__fastcall getmem(unsigned pool, unsigned size);
-extern __declspec(thread) int tls_da50;
-extern __declspec(thread) int tls_da54;
 
 // @ 0x1019de00 exact
 tagDAGGRAPH *__fastcall DagCreateGraph(DagWalkFn walk, DagDepFn dep)
@@ -36,15 +35,13 @@ tagDAGGRAPH *__fastcall DagCreateGraph(DagWalkFn walk, DagDepFn dep)
     g->pool = 8;
     g->nodeSize = 0x44;
     g->edgeSize = 0x18;
-    tls_da50 = 0;
-    tls_da54 = 0;
+    ((int &)tlsContext.nodeFn) = 0;
+    ((int &)tlsContext.edgeFn) = 0;
     return g;
 }
 
 typedef int (__fastcall *UnitFn)(Tuple *);
 typedef int (__fastcall *LatencyFn)(tagDAGNODE *);
-extern __declspec(thread) UnitFn tls_da78;
-extern __declspec(thread) LatencyFn tls_da7c;
 int DagGetNoFuncUnit(Tuple *);
 int DagGetNoLatency(tagDAGNODE *);
 int SchmdInstrFuncUnitID(Tuple *);
@@ -92,10 +89,10 @@ void DagInitializeGraph(tagDAGGRAPH *g, int flag)
     g->field_8 = 0;
     g->field_c = 0;
     if (flag) {
-        tls_da78 = SchmdInstrFuncUnitID;
-        tls_da7c = SchmdDagLatency;
+        ((UnitFn &)tlsContext.unitFn) = SchmdInstrFuncUnitID;
+        ((LatencyFn &)tlsContext.latencyFn) = SchmdDagLatency;
     } else {
-        tls_da78 = DagGetNoFuncUnit;
-        tls_da7c = DagGetNoLatency;
+        ((UnitFn &)tlsContext.unitFn) = DagGetNoFuncUnit;
+        ((LatencyFn &)tlsContext.latencyFn) = DagGetNoLatency;
     }
 }

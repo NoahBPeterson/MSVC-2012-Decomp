@@ -1,5 +1,6 @@
 // build: ltcg
 // Starts the object file output of a function: symbols, debug section and metadata flags.
+#include "context.h"
 struct tagMOD;
 #pragma pack(push, 1)
 struct tagSYMBOL {
@@ -40,17 +41,6 @@ struct tagMOD {
     char field_2f8[0x9c];
     unsigned flags;             // 0x394
 };
-struct ThreadState {
-    char field_0[0x850];
-    tagMOD *module;             // 0x850
-    char field_854[0x5090];
-    int field_58e4;
-    int field_58e8;
-    int field_58ec;
-    char field_58f0[0xcb04];
-    int managed;                // 0x123f4
-};
-__declspec(thread) ThreadState tls_0;
          // SymbolEmission::g_103e7f6d
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
@@ -65,30 +55,30 @@ void IMetaSetImplFlags(tagCILMETASCOPE *, int, unsigned long);
 // The descriptor type of a managed function.
 __declspec(noinline) unsigned short WvmFuncDescrType()
 {
-    return tls_0.managed ? 0 : 5;
+    return tlsContext.managed ? 0 : 5;
 }
 tagSYMBOL *symlook(unsigned long, tagMOD *);
 int to_be_emitted(tagSYMBOL *, int);
 // @ 0x1011b440 forced 0,2,4,7,11,3,1,8,9,10/5,6; frame align on; conv ?CoffEmitTokenRef@@YIKPAUtagSYMBOL@@KGE@Z dead=3; conv @DbgGetDebugSSectionForSymbol@8 dead=1
 void coff_initfunc(tagSYMBOL *func, int)
 {
-    tls_0.field_58e8 = 0;
-    tls_0.field_58e4 = 0;
-    tls_0.field_58ec = 0;
+    tlsContext.tls_58e8 = 0;
+    tlsContext.section = 0;
+    tlsContext.tls_58ec = 0;
     if (!g_103e7f6d.value)
         coff_symbol(func);
-    if (tls_0.module->flags & 0x1000)
+    if (tlsContext.module->flags & 0x1000)
         DbgGetDebugSSectionForSymbol(func, 0);
     if (FWvmSIAuthor.value && (func->flags & 0x200000)) {
         CoffEmitTokenRef(0, func->extra->field_10, 0, 0);
         func->flags &= ~0x200000;
     }
-    if (tls_0.managed && (func->flags & 0x200000)) {
+    if (tlsContext.managed && (func->flags & 0x200000)) {
         unsigned long implFlags;
-        IMetaGetImplFlags(&tls_0.module->scope, func->field_9e, &implFlags);
+        IMetaGetImplFlags(&tlsContext.module->scope, func->field_9e, &implFlags);
         implFlags &= ~0x10;
         implFlags |= WvmFuncDescrType();
-        IMetaSetImplFlags(&tls_0.module->scope, func->field_9e, implFlags);
+        IMetaSetImplFlags(&tlsContext.module->scope, func->field_9e, implFlags);
         tagSYMBOL *sym = symlook(func->field_a2, func->mod);
         if (sym)
             to_be_emitted(sym, sym->field_36 >> 5 & 1);

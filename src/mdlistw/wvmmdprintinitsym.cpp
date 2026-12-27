@@ -1,4 +1,5 @@
 // Prints an initialized symbol: its segment, its name and each of its values.
+#include "context.h"
 struct tagSYMBOL;
 struct tagMOD;
 int __cdecl LiPrint(const char *format, ...);
@@ -32,13 +33,6 @@ struct tagSYMBOL {
     int size;                       // 0x3f
 };
 #pragma pack(pop)
-struct ThreadState {
-    char field_0[0x850];
-    tagMOD *module;                 // 0x850
-    char field_854[0x904c];
-    int column;                     // 0x98a0
-};
-extern __declspec(thread) ThreadState tls_0;
 
 tagSYMBOL *symlook(unsigned long key, tagMOD *module);
 tagSYMBOL *get_nonimport(tagSYMBOL *sym);
@@ -50,7 +44,7 @@ long WvmMdPrintInit(initil *init);
 // @ 0x101f53b0 forced conv ?WvmMdPrintInitSymName@@YIXPAUtagSYMBOL@@J0PAUinitil@@@Z dead=3; reg _init$1 esi
 void WvmMdPrintInitSym(initil *init)
 {
-    tagSYMBOL *sym = symlook(init->key, tls_0.module);
+    tagSYMBOL *sym = symlook(init->key, tlsContext.module);
     if ((sym->storage == 4 || sym->storage == 1) && sym->bits & 0x400)
         sym = get_nonimport(sym);
     initil *value = init->next;
@@ -61,7 +55,7 @@ void WvmMdPrintInitSym(initil *init)
         value = value->next;
     }
     WvmMdPrintInitSymNameSeg(sym, segment, align);
-    tls_0.column = 0;
+    tlsContext.column = 0;
     LiPrint(szNewline);
     WvmMdPrintInitSymName(sym, init->offset, segment, align);
     if (sym->name && *sym->name == '?')
@@ -72,7 +66,7 @@ void WvmMdPrintInitSym(initil *init)
             size = value->offset + sym->offset - segment->size;
             if (size) {
                 WvmMdPrintOrg(size);
-                tls_0.column = 0;
+                tlsContext.column = 0;
                 LiPrint(szNewline);
                 segment->size += size;
             }
@@ -82,6 +76,6 @@ void WvmMdPrintInitSym(initil *init)
                 segment->size += size;
         }
     }
-    tls_0.column = 0;
+    tlsContext.column = 0;
     LiPrint(szNewline);
 }

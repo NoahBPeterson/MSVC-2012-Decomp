@@ -1,13 +1,9 @@
 // interf.obj: the simple PAS number of a symbol, following the maps kept for it.
 #include "internal.h"
+#include "context.h"
 
-extern __declspec(thread) int tls_index;
-extern __declspec(thread) unsigned tls_ec48;
 struct PasWord { unsigned lo, hi; };
 struct tagPAS { tagPAS *next; tagSYM *sym; };
-extern __declspec(thread) PasWord *tls_ec1c;
-extern __declspec(thread) tagBV **tls_ebf4;
-extern __declspec(thread) tagPAS **tls_ebf0;
 
 int __fastcall ItfIsAggregatePasIndex(unsigned pas);
 unsigned long FbvCount(tagBV *bv);
@@ -16,14 +12,14 @@ unsigned long FbvCount(tagBV *bv);
 tagSYM *__fastcall ItfSimplePasIndex(unsigned pas)
 {
     // The remap path reads the PAS limit again for the subtraction.
-    if (pas >= *(volatile unsigned *)&tls_ec48)
-        pas = tls_ec1c[(pas - tls_ec48) * 2].lo;
+    if (pas >= *(volatile unsigned *)&tlsContext.tls_ec48)
+        pas = ((PasWord *&)tlsContext.pasMap)[(pas - tlsContext.tls_ec48) * 2].lo;
     if (ItfIsAggregatePasIndex(pas))
         return 0;
-    tagBV *bv = tls_ebf4[pas];
+    tagBV *bv = tlsContext.pasSets[pas];
     if (!bv)
         return 0;
-    tagPAS *entry = tls_ebf0[pas];
+    tagPAS *entry = tlsContext.pasLists[pas];
     if (!entry || entry->next)
         return 0;
     tagSYM *leaf = entry->sym;

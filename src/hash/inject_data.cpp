@@ -1,5 +1,6 @@
 // Adds each pair's vector to the entries of every expression that its index touches (hash.obj).
 #include <intrin.h>
+#include "context.h"
 #pragma intrinsic(_BitScanForward)
 
 // Sparse vectors, as in src/bitvect/storage.h.
@@ -29,7 +30,6 @@ struct VectorPools {
     tagSBV *last[47];
     tagBV *vectors[47];
 };
-extern __declspec(thread) VectorPools tls_450;
 
 struct tagPASBVPAIR {
     unsigned index;                 // 0x00
@@ -83,10 +83,6 @@ __declspec(noinline) unsigned long SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos)
     return index;
 }
 
-extern __declspec(thread) tagBV **tls_ebc8;
-extern __declspec(thread) tagBV **tls_e294;
-extern __declspec(thread) tagBV **tls_e298;
-
 // SbvNextEx for a vector that is already being read.
 static __forceinline unsigned long NextBit(tagSBVNEXTPOS *pos)
 {
@@ -122,19 +118,19 @@ static __forceinline unsigned long NextBit(tagSBVNEXTPOS *pos)
 static __forceinline tagSBV *AllocateNode(tagBV *bv)
 {
     int pool = bv->pool;
-    tagSBV *node = tls_450.first[pool];
+    tagSBV *node = (*(VectorPools *)tlsContext.firstFreeNode).first[pool];
     if (node) {
-        tls_450.first[pool] = node->next;
+        (*(VectorPools *)tlsContext.firstFreeNode).first[pool] = node->next;
     } else {
         node = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
         tagSBV *item = node + 1;
         tagSBV *end = node + 9;
-        tls_450.first[pool] = item;
+        (*(VectorPools *)tlsContext.firstFreeNode).first[pool] = item;
         while (item < end) {
             item->next = item + 1;
             ++item;
         }
-        tls_450.last[pool] = end;
+        (*(VectorPools *)tlsContext.firstFreeNode).last[pool] = end;
         end->next = 0;
     }
     node->firstBit = 0;
@@ -180,19 +176,19 @@ static __forceinline void Or(tagBV *dst, tagBV *src)
     }
 }
 
-// @ 0x101399e0 forced 0,1,2,3,4,5,6,19,20,22,30,31,21,8,12,13,14,15,16,17,18,35,36,37,23,24,29,25,38,27,28,44,9,10,11,39,40,41,42,43,7,32,33,34,26; shrinkwrap off; speed off; reg _index$1 esi; reg _s$1 edi; prio _link$1 28; spill t539; spill t536; slot _link$1$8631 -8; slot _data$1$8624 -12; slot _pool$1$8637 -16; order 19 2 < 1; counts entry=18180 fill L2#1=99/900 @3=1 @4=99 L5#1=700/300 L8#1=600/9000 @19=100 @20=600 L9#1=9000/600
+// @ 0x101399e0 forced 0,1,2,3,4,5,6,19,20,22,30,31,21,8,12,13,14,15,16,17,18,35,36,37,23,24,29,25,38,27,28,44,9,10,11,39,40,41,42,43,7,32,33,34,26; shrinkwrap off; speed off; reg _index$1 esi; reg _s$1 edi; prio _link$1 28; spill t539; spill t536; slot _link$1$9739 -8; slot _data$1$9732 -12; slot _pool$1$9745 -16; order 19 2 < 1; counts entry=18180 fill L2#1=99/900 @3=1 @4=99 L5#1=700/300 L8#1=600/9000 @19=100 @20=600 L9#1=9000/600
 void HshInjectMassiveData(tagPASBVPAIR *pair)
 {
     for (; pair; pair = pair->next) {
         unsigned index = pair->index;
         tagBV *data = pair->data;
-        if (!tls_ebc8[index])
+        if (!tlsContext.tls_ebc8[index])
             continue;
         tagSBVNEXTPOS pos;
-        for (unsigned long bit = SbvNextEx(tls_ebc8[index], &pos); bit != ~0UL; bit = NextBit(&pos)) {
-            if (tls_e294[bit])
-                SbvOr(tls_e294[bit], data);
-            Or(tls_e298[bit], data);
+        for (unsigned long bit = SbvNextEx(tlsContext.tls_ebc8[index], &pos); bit != ~0UL; bit = NextBit(&pos)) {
+            if (tlsContext.tls_e294[bit])
+                SbvOr(tlsContext.tls_e294[bit], data);
+            Or(tlsContext.aliasSets[bit], data);
         }
     }
 }

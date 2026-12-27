@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 #include "accessors.h"
+#include "context.h"
 CHECKED_READ(kind)
 // Copies a list of tuples and points the copied branches and switches at the copied labels.
 class Tuple;
@@ -50,16 +51,11 @@ public:
     static void RemoveFromBranchList(Tuple *, Tuple *);
     static Tuple *AddToBranchList(Tuple *, Tuple *);
 };
-struct LabelTls {
-    char field_0[0x11500];
-    int labelGeneration;
-};
-extern __declspec(thread) LabelTls tls_8;
 __declspec(noreturn) void assert(const unsigned short *, int);
 // @ 0x1004b520 forced 0,1,2,5,6,7,12,18,19,21,3,4,8,9,10,11/13,14,15,16,17,20
 Tuple *Tuple::CopyUniqueList(Tuple *list, Tuple **map)
 {
-    LabelTls *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     int generation = ++state->labelGeneration;
     Tuple *t = list;

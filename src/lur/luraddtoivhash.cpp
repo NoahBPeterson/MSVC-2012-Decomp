@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Makes the new variable that stands for an induction variable and notes it in the loop's hash tables.
+#include "context.h"
 enum SR_Action { SR_0 };
 struct tagSYM;
 struct tagBLOCK;
@@ -83,14 +84,6 @@ struct IVRENAME {
     IVRENAME *next;
     SR_Action action;
 };
-struct LurThreadState {
-    char field_0[0xf0dc];
-    IVENTRY *entries[64];           // 0xf0dc
-    IVRENAME *renames[64];          // 0xf1dc
-    char field_f2dc[0x2200];
-    unsigned lastDefNo;             // 0x114dc
-};
-__declspec(thread) LurThreadState tls_0;
 char *getmem(unsigned pool, unsigned size);
 tagSYM *LurFindInIvRenameHash(tagSYM *, SR_Action);
 tagSYM *SymMakeTmpVar(TupleType);
@@ -121,14 +114,14 @@ Tuple *LurAddToIvHash(Tuple *iv, TupleType type, int isAddress, SR_Action action
             rename->owner = (unsigned)sym->owner;
             rename->action = action;
             hash &= 0x3f;
-            IVRENAME **bucket = &tls_0.renames[hash];
+            IVRENAME **bucket = &((IVRENAME **)tlsContext.ivRenames)[hash];
             rename->next = *bucket;
             *bucket = rename;
         }
         copy = Tuple::MakeSym(0x4fc, type, sym);
     }
-    tls_0.lastDefNo++;
-    copy->set_ssa_DefNo(tls_0.lastDefNo);
+    tlsContext.lastDefinition++;
+    copy->set_ssa_DefNo(tlsContext.lastDefinition);
     ((TupleFlags *)copy)->link = 2;
     ((TupleFlags *)copy)->isAddress = isAddress;
     unsigned defNo = ((TupleFlags *)iv)->defNo;
@@ -138,7 +131,7 @@ Tuple *LurAddToIvHash(Tuple *iv, TupleType type, int isAddress, SR_Action action
     entry->sym = iv->sym;
     defNo &= 0x3f;
     entry->action = action;
-    IVENTRY **bucket = &tls_0.entries[defNo];
+    IVENTRY **bucket = &((IVENTRY **)tlsContext.tls_f0dc)[defNo];
     entry->next = *bucket;
     *bucket = entry;
     return copy;

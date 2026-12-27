@@ -3,6 +3,7 @@
 // build: /GS
 #include "pogo.h"
 #include "accessors.h"
+#include "context.h"
 
 struct tagSYM;
 struct tagSYMBOL;
@@ -66,12 +67,6 @@ void __fastcall SymFree(tagSYM *sym);
 
 // ---- The per-thread compiler state ----
 
-extern __declspec(thread) tagFUNC *tls_dcd0;
-extern __declspec(thread) int tls_dcf4;
-extern __declspec(thread) int tls_1073c;
-extern __declspec(thread) int tls_10748;
-extern __declspec(thread) int tls_123f4;
-
 // ---- The flow graph ----
 
 struct tagBLOCK {
@@ -121,7 +116,7 @@ void __fastcall PtInlComputeBenefit(tagFUNC *);
 // @ 0x10098c80 forced 0,1,2,10,11,13,14,15,17,18,19,27,30,33,34,35,36,38,39,40,41,42,43,44,45,46,47,48,21,22,24,25,26,31,32,12,23/3,4,5,6,7,8,9,16,20,28,29,37; shrinkwrap off; conv ?FgBuildFlowGraph@@YIXPAUtagFUNC@@H@Z dead=1
 void __fastcall WpaInitialOptsAndSetup(tagFUNC *func, WPA_PHASE phase, int a, int b)
 {
-    tls_dcd0 = func;
+    tlsContext.tls_dcd0 = func;
     if (WpaBUPass)
         PtInlInitialTest(func);
     int bu = WpaBUPass;
@@ -129,7 +124,7 @@ void __fastcall WpaInitialOptsAndSetup(tagFUNC *func, WPA_PHASE phase, int a, in
     if (pogo != 0) {
         if (bu != 0 && pogo == 2)
             PogoPrepReadDataSets(func);
-        if (tls_1073c != 0) {
+        if (tlsContext.profileMode != 0) {
             if (a == 0) {
                 if (b == 0)
                     PogoDecorateFG(func);
@@ -138,12 +133,12 @@ void __fastcall WpaInitialOptsAndSetup(tagFUNC *func, WPA_PHASE phase, int a, in
     }
     int saved;
     if (a != 0) {
-        saved = tls_1073c;
-        tls_1073c = 0;
+        saved = tlsContext.profileMode;
+        tlsContext.profileMode = 0;
     } else {
         saved = *(volatile int *)&a;
     }
-    if (tls_123f4 == 0)
+    if (tlsContext.managed == 0)
         RgnCreateRegionTree(func);
     if (func->flags & 0x4000000)
         postprocess_SEH(func);
@@ -159,28 +154,28 @@ void __fastcall WpaInitialOptsAndSetup(tagFUNC *func, WPA_PHASE phase, int a, in
     } else if (flags & 0x4000000) {
         SehAddOptConstraints(func);
     }
-    if (tls_1073c == 2 && b == 0)
+    if (tlsContext.profileMode == 2 && b == 0)
         WpaSimulateWrnEmitWarnings(func);
     if (func->flags & 0x4a00000) {
         if (func->field_2c != 0)
             RgnCleanupInitialEh(func);
     }
-    if (tls_dcf4 != 0 && FWvmSafe == 0 && b == 0) {
+    if (tlsContext.optimizing != 0 && FWvmSafe == 0 && b == 0) {
         WpaRemoveNoiseTuples(func);
         FgSimpleFoldCmps(func);
-        if (tls_1073c == 2)
-            tls_10748 = 1;
+        if (tlsContext.profileMode == 2)
+            tlsContext.tls_10748 = 1;
         FgBuildFlowGraph(func, 0);
     }
-    if (tls_123f4 == 0)
+    if (tlsContext.managed == 0)
         RgnFinishInitialEHCleanup(func);
-    if (tls_dcf4 != 0 && FWvmSafe == 0 && b == 0) {
+    if (tlsContext.optimizing != 0 && FWvmSafe == 0 && b == 0) {
         FgDFOReorderLoopRecogEx(func, 1, b);
         if (PogoMasterFlag == b)
             PtInlComputeBenefit(func);
     }
     if (a != 0)
-        tls_1073c = saved;
+        tlsContext.profileMode = saved;
 }
 
 // ---- misc.obj ----

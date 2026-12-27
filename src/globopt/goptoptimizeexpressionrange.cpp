@@ -1,5 +1,6 @@
 // Optimizes the expressions of a run of instructions, then propagates copies in it.
 #include "accessors.h"
+#include "context.h"
 CHECKED_READ(line)
 struct tagSYM;
 struct tagBLOCK;
@@ -44,8 +45,6 @@ struct tagSYM { char field_0[0x18]; Tuple *def; };
 Tuple *OptInstrExpr(Tuple *);
 unsigned char GoptLocalForwardCopyPropagation(Tuple *);
 unsigned char GoptLocalReverseCopyPropagation(Tuple *);
-struct TLSBLOCK { char field_0[0xdcb0]; unsigned sourceLine; char field_dcb4[8]; unsigned line; };
-extern __declspec(thread) TLSBLOCK tls_0;
 // @ 0x10162290 forced 0,1,2,3,4,5,6,7,8,9,10,15,16,11,12/13,14; frame align pad
 void GoptOptimizeExpressionRange(Tuple *first, Tuple *last, tagFUNC *func)
 {
@@ -53,9 +52,9 @@ void GoptOptimizeExpressionRange(Tuple *first, Tuple *last, tagFUNC *func)
     Tuple *end = last->next;
     for (Tuple *t = first; t != end; t = next) {
         next = t->next;
-        tls_0.line = t->line;
+        ((unsigned &)tlsContext.line) = t->line;
         if (Read_line(t))
-            tls_0.sourceLine = Read_line(t) + func->firstLine;
+            ((unsigned &)tlsContext.sourceLine) = Read_line(t) + func->firstLine;
         if (t->flags & 1 && t->state != 2)
             OptInstrExpr(t);
     }

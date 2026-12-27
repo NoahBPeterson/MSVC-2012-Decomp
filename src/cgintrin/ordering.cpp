@@ -1,5 +1,6 @@
 // Locked and ordered memory accesses, and the fences.
 #include "expand.h"
+#include "context.h"
 
 // @ 0x1024b580 exact
 Tuple *CgiLockAdd(unsigned long opcode, Tuple *instr, Tuple **args)
@@ -22,9 +23,9 @@ Tuple *CgiStoreRel(Tuple *instr, Tuple **args)
     TupleType type = value->type;
     Tuple *base = LoMakeTmpVarReg(address->type);
     Tuple::MakeUnary(0x13b, address->type, base, address, Tuple::InsertBefore, instr);
-    ThreadState *state = (ThreadState *)tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    unsigned pas = state->wvm && !FWvmSafe.value ? 1 : 0;
+    unsigned pas = state->optimizing && !FWvmSafe.value ? 1 : 0;
     Tuple *memory = Tuple::MakeIndir(0x4fe, type, 0, 0, base, 0, pas, 0xff);
     memory->memFlags |= 0x100;
     if (value->kind != KIND_REG) {
@@ -43,7 +44,7 @@ Tuple *CgiFastStoreFence(Tuple *instr)
     memory->memFlags |= 0x100;
     Tuple *t = Tuple::Volatilize(Tuple::MakeBinary(0x125, type, memory, memory, Tuple::MakeIntConst(type, 0),
                                                    Tuple::InsertBefore, instr), 0);
-    if (tls_dcf4 && !FWvmSafe.value) {
+    if (tlsContext.optimizing && !FWvmSafe.value) {
         if (instr->dst)
             Tuple::AppendDst(t, instr->dst);
         if (instr->src)

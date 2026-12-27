@@ -1,6 +1,7 @@
 // Lowers what is left of exception handling in one function: the leave tuples that the region pass kept (0x548), the
 // calls of finally handlers (0x549) and the end markers of handlers (0x577).
 // build: ltcg
+#include "context.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -94,20 +95,7 @@ struct tagFUNC {
     char field_4c[0x30];
     tagSYM *frame;                                  // 0x7c
 };
-struct ThreadState {
-    char pad_0[0xdcb0];
-    int sourceLine;                                 // 0xdcb0
-    char pad_dcb4[8];
-    int line;                                       // 0xdcbc
-    char pad_dcc0[0xc];
-    tagFUNC *function;                              // 0xdccc
-    char pad_dcd0[0x1073c - 0xdcd0];
-    int instrument;                                 // 0x1073c
-    char pad_10740[0x123f4 - 0x10740];
-    int managed;                                    // 0x123f4
-};
-// Defined here, so that the link puts it at the start of the thread block.
-__declspec(thread) ThreadState tls_0;
+
 extern TupleType g_103fa83c, g_103fa848, g_103fa84c;
 
 void RgnMdHandleFuncletIssues(tagREGION *, tagFUNC *mainFunc);
@@ -122,7 +110,7 @@ tagSYMBOL *newlabel();
 // they leave alone.
 __declspec(noinline) void Tuple::set_region(tagREGION *r)
 {
-    region = tls_0.managed ? 0 : r;
+    region = tlsContext.managed ? 0 : r;
 }
 
 void Free(Tuple *);
@@ -135,11 +123,11 @@ __declspec(noinline) void Tuple::Remove(Tuple *t, int)
 
 static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 {
-    tls_0.line = t->line;
+    tlsContext.line = t->line;
     _ReadWriteBarrier();        // the original reads the line again
     unsigned short number = t->line;
     if (number)
-        tls_0.sourceLine = number + func->firstLine;
+        tlsContext.sourceLine = number + func->firstLine;
 }
 
 // The region around the try that a handler belongs to.
@@ -203,7 +191,7 @@ void RgnMdLowerRemainingEH(tagFUNC *func, tagFUNC *mainFunc)
             tagREGION *handler = t->region->partner;
             tagFUNC *funclet = handler->funclet;
             Tuple *frameArg = Tuple::MakePhysReg(3, g_103fa848);
-            Tuple *frame = Tuple::MakePhysReg(tls_0.function->frame->reg, g_103fa848);
+            Tuple *frame = Tuple::MakePhysReg(tlsContext.func->frame->reg, g_103fa848);
             // Pushes a register, for the alignment of the stack.
             Tuple *push = Tuple::MakeBinary(0x2b5, g_103fa848, Tuple::MakePhysReg(2, g_103fa83c),
                                             Tuple::MakePhysReg(2, g_103fa83c), Tuple::MakePhysReg(2, g_103fa83c),
@@ -228,7 +216,7 @@ void RgnMdLowerRemainingEH(tagFUNC *func, tagFUNC *mainFunc)
             SbvSetAll(regs, 9);
             SbvClrBit(regs, 0);
             Tuple::ReplaceSrc(call, call->src->next, changed);
-            if (tls_0.instrument)
+            if (tlsContext.profileMode)
                 PogoMdProbeFinallyCall(t, call);
             Tuple::Remove(t, 0);
 
@@ -236,7 +224,7 @@ void RgnMdLowerRemainingEH(tagFUNC *func, tagFUNC *mainFunc)
             Tuple *end = handler->end;
             Tuple *after = call;
             Tuple *follow = call;
-            int instrument = tls_0.instrument;
+            int instrument = tlsContext.profileMode;
             int probeSeen;
             if (instrument == 1)
                 probeSeen = 0;

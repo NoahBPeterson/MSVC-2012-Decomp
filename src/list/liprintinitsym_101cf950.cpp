@@ -1,4 +1,5 @@
 #include "mdlistw.h"
+#include "context.h"
 
 struct initil {
     int kind;
@@ -15,7 +16,7 @@ void __fastcall MdPrintOrg(long);
 // @ 0x101cf950 exact
 void __fastcall LiPrintInitSym(initil *init)
 {
-    tagSYMBOL *sym = symlook(init->symbolKey, reinterpret_cast<tagMOD *>(tls_850));
+    tagSYMBOL *sym = symlook(init->symbolKey, reinterpret_cast<tagMOD *>(((tagMDOPTIONS *&)tlsContext.module)));
     if ((sym->kind == 4 || sym->kind == 1) && (sym->flags3b & 0x400))
         sym = get_nonimport(sym);
 
@@ -26,7 +27,7 @@ void __fastcall LiPrintInitSym(initil *init)
             long delta = p->offset + sym->sectStart - segment->count;
             if (delta) {
                 MdPrintOrg(delta);
-                tls_98a0 = 0;
+                tlsContext.column = 0;
                 LiPrint(szNewline);
                 segment->count += delta;
             }
@@ -34,7 +35,7 @@ void __fastcall LiPrintInitSym(initil *init)
             long size = LiPrintInit(p);
             if (p == init->next && sym->name && *sym->name == '?')
                 LiUndnameComment(sym, 1);
-            tls_98a0 = 0;
+            tlsContext.column = 0;
             LiPrint(szNewline);
             segment->count += size;
         }

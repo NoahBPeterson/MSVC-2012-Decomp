@@ -3,6 +3,7 @@
 // interchangeable. Whole-program, with the body of Tuple::Unlink in the file: only then does c2 know that Unlink leaves
 // ecx alone, which the original relies on (`mov edx, ecx` after the call).
 // Declarations are local: only what the function reads is declared, at the offsets the code shows.
+#include "context.h"
 
 class Tuple;
 
@@ -95,15 +96,6 @@ struct BranchInfo68 {
 extern const TupleType g_103e7370;
 extern const TupleType g_103e736c;
 extern const TupleType g_103e7368;
-
-// The link puts the first thread-local variable at 0xc0 of the thread's block: the name and the offsets start there.
-struct FgThread68 {
-    char field_c0[0xdd08 - 0xc0];
-    int field_dd08;                                  // 0xdd08
-    char pad_dd0c[0x1073c - 0xdd0c];
-    int pogoMode;                                    // 0x1073c
-};
-extern __declspec(thread) FgThread68 tls_c0;
 
 static __forceinline Tuple *NextOf(const Tuple *t)
 {
@@ -233,7 +225,7 @@ Tuple *__fastcall FgCrossJumpRemove(Tuple *t)
         return 0;
     if (((BranchInfo68 *)branch->src)->field_24->target != label)
         return 0;
-    if (tls_c0.pogoMode == 2 && tls_c0.field_dd08) {
+    if (tlsContext.profileMode == 2 && tlsContext.favorSpeed) {
         if (PogoBiasedBranch(branch, 0x3c))
             return 0;
     }

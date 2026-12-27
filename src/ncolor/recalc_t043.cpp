@@ -1,4 +1,5 @@
 // Whether a value has to be recoloured: walk the traces of a block and look for the symbol.
+#include "context.h"
 struct tagSYM {
     char pad[0x38];
     unsigned index_38;                              // 0x38
@@ -27,19 +28,16 @@ struct Candidate {
     char pad_c[0x5c - 0xc];                         // 0xc
 };
 
-extern __declspec(thread) BlockWithTrace **tls_f654;
-extern __declspec(thread) Candidate *tls_f640;
-
 // @ 0x101a4790 forced 0,5,6,1,2,3,4,8,9,7
 int NColShouldRecalc(unsigned block, tagSYM *sym)
 {
-    Trace *t = tls_f654[block]->trace;
+    Trace *t = ((BlockWithTrace **&)tlsContext.tuples)[block]->trace;
     while (t) {
         if (t->flags == 1) {
             tagSYM *c = *(tagSYM **)((char *)t->field_24 + 0xc);
             if (c == sym)
                 return 0;
-            Candidate *cand = &tls_f640[c->index_38];
+            Candidate *cand = &((Candidate *&)tlsContext.candidates)[c->index_38];
             if (cand->field_8 == 0)
                 return 0;
         }

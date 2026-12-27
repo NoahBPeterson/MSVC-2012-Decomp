@@ -1,19 +1,13 @@
 // build: /Zc:wchar_t-
 // Back from the operators of the global optimizer to those of the MSIL back end.
 #include "fleet/mdmiscw_wvm.h"
+#include "context.h"
 
 unsigned long MapOpcode(unsigned long opcode);
 void AddrTryToBuildAddr(Tuple *t);
 
 #include "accessors.h"
 CHECKED_READ(line)
-struct LineState {
-    char field_0[0xdcb0];
-    unsigned line;                                   // +0xdcb0
-    char field_dcb4[0xdcbc - 0xdcb4];
-    unsigned lineInFunction;                         // +0xdcbc
-};
-extern __declspec(thread) LineState tls_0;
 
 // The type is read before the operand: a value parameter, and an assertion.
 static __forceinline void SetType(Tuple *t, TupleType type) { __assume(t != 0); t->type = type; }
@@ -27,9 +21,9 @@ void WvmUndoCanonAssigns(tagFUNC *func)
         if (!dst || !IsSymOrReg(dst) || !IsInteger(dst->type) || ((unsigned short)dst->type.bits & 0xfff) != 8)
             continue;
         unsigned short line = t->line;
-        tls_0.lineInFunction = line;
+        ((unsigned &)tlsContext.line) = line;
         if (Read_line(t))
-            tls_0.line = Read_line(t) + func->firstLine;
+            ((unsigned &)tlsContext.sourceLine) = Read_line(t) + func->firstLine;
         AddrTryToBuildAddr(t);
     }
 

@@ -1,4 +1,5 @@
 // The comment at the end of an instruction's line in the listing.
+#include "context.h"
 struct tagBLOCK;
 
 class TupleType {
@@ -60,21 +61,14 @@ extern const __int64 Opcode_dope[];
 extern const char Opcode_oprnum[];
 extern TupleType g_103fa7f4;
 
-struct Options {
+struct tagMOD {
     char field_0[0x394];
     unsigned char field_394;
 };
 
 // The thread's block.
 #pragma pack(push, 1)
-struct TlsState {
-    char pad0[0x850];
-    Options *options;           // 0x850
-    char pad1[0x98a0 - 0x854];
-    int column;                 // 0x98a0
-};
 #pragma pack(pop)
-extern __declspec(thread) TlsState tls_0;
 
 // A mangled public name gets its undecorated form as a comment.
 #define UNDNAME_COMMENT(s) {                                                     \
@@ -88,9 +82,9 @@ void __fastcall MdPrintComment(Tuple *t, char *s, int n)
 {
     int col = 1;
     Tuple *op = 0;
-    if ((tls_0.options->field_394 & 8) && n > 0) {
+    if ((tlsContext.module->field_394 & 8) && n > 0) {
         col = LiNextComment(col);
-        tls_0.column += LiPrint("bytes=%d", n);
+        tlsContext.column += LiPrint("bytes=%d", n);
     }
     for (n = 0; n < Opcode_oprnum[t->opcode]; n++) {
         if (op == 0) {
@@ -111,9 +105,9 @@ void __fastcall MdPrintComment(Tuple *t, char *s, int n)
             if (v >= 0x20 || v <= -0x20) {
                 col = LiNextComment(col);
                 if (Tuple::FixIval(v, g_103fa7f4) == v)
-                    tls_0.column += LiPrint("%.8lxH", v);
+                    tlsContext.column += LiPrint("%.8lxH", v);
                 else
-                    tls_0.column += LiPrint("%.16I64xH", v);
+                    tlsContext.column += LiPrint("%.16I64xH", v);
             }
             break;
         }

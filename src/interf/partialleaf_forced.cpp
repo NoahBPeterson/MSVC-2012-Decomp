@@ -1,8 +1,6 @@
 // Testing whether a leaf tuple partially interferes with a symbol.
 #include "internal.h"
-
-extern __declspec(thread) int tls_index;
-extern __declspec(thread) unsigned tls_ebdc;             // flag at +0xebdc of the thread's block
+#include "context.h"
 
 int __fastcall ItfSymsPartialInterf(tagSYM *, tagSYM *);
 int __fastcall ItfIsMemberOfPas(tagSYM *, unsigned);
@@ -20,13 +18,13 @@ int __fastcall ItfPartialInterfSymLeaf(tagSYM *sym, Tuple *t)
         return ItfSymsPartialInterf(sym, t->sym);
     case 6: {
         unsigned pas = (unsigned)t->reg;
-        if (!tls_ebdc)
+        if (!((unsigned &)tlsContext.stacked))
             return ItfIsMemberOfPas(sym, pas);
         return ItfStackLocIsMemberOfPas(sym, pas);
     }
     case 11: {
         unsigned pas = (unsigned)t->sym;
-        if (!tls_ebdc)
+        if (!((unsigned &)tlsContext.stacked))
             return ItfIsMemberOfPas(sym, pas);
         return ItfStackLocIsMemberOfPas(sym, pas);
     }

@@ -1,4 +1,5 @@
 // Emit a global metadata field for the managed-to-native entry address.
+#include "context.h"
 enum INIT_TYPE { INIT_2 = 2 };
 
 struct tagSYMBOL;
@@ -29,7 +30,6 @@ struct tagMOD {
     char field_0[0x2f4];
     tagCILMETASCOPE scope;
 };
-extern __declspec(thread) tagMOD *tls_850;
 tagSYMBOL *CiCreateUnmanagedEntryDataSymbol(tagSYMBOL *sym, INIT_TYPE type);
 unsigned long IMetaMakeGlobal(tagCILMETASCOPE *scope, const char *name,
                               unsigned char *sig, int size, int isPrivate);
@@ -41,7 +41,7 @@ void CiEmitManagedToNativeEntryAddrData(tagSYMBOL *sym, tagSYMBOL *entry)
     unsigned char signature[] = { 0x06, 0x0f, 0x0f, 0x08 };
     tagSYMBOL *data = CiCreateUnmanagedEntryDataSymbol(sym, INIT_2);
     sym->entries->addressData = data;
-    unsigned long token = IMetaMakeGlobal(&tls_850->scope, data->name, signature,
+    unsigned long token = IMetaMakeGlobal(&tlsContext.module->scope, data->name, signature,
                                            sizeof signature, (data->flags_3b & 0x1e0) == 0x80);
     data->flags |= 0x200000;
     data->token = token;

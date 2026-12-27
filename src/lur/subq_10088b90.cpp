@@ -1,6 +1,7 @@
 // @ 0x10088b90 forced 0,1,5,7,8,9,10,15,16,17,2,3,4,32,6~,11,12,13,14,18,19,20,21,22,23,24,25,26,28,30,31,33,29,27; frame align on; reg p ebx; prio p first; reg add edi; prio add first; reg phi edx; spill increment; spill initial; reg loop#1 edi; reg loop#2 ecx; reg iv esi; reg stepTuple ebx; reg k0#1 esi; slot loop -0x1c; slot tv375 -0x20; slot increment -0x24; slot increments -0x28; order 0 11 < 5; order 0 12 < 4
 // LurClassifySecondaryLinearCycle (lur.obj): is the cycle that instr closes a secondary linear induction variable of the
 // loop? If so, it is recorded on the loop.
+#include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 class Tuple;
@@ -50,9 +51,6 @@ struct tagLOOP {
     SecondaryIv *secondaryIvs;      // 0x44
 };
 
-extern __declspec(thread) tagCONS_CELL *tls_efcc;       // the members of the cycle
-extern __declspec(thread) int tls_efd0;
-
 void LurGatherCycle(tagLOOP *, Tuple *);
 Tuple *LurDeriveInitial(tagLOOP *, Tuple *, __int64 *, Tuple **, int *, int);
 Tuple *LurDeriveStep(tagCONS_CELL *, __int64 *);
@@ -92,14 +90,14 @@ int LurClassifySecondaryLinearCycle(tagLOOP *loop, Tuple *instr)
     int initialOk;
     Tuple *initial;
 
-    tls_efcc = 0;
-    tls_efd0 = 0;
+    tlsContext.tls_efcc = 0;
+    tlsContext.tls_efd0 = 0;
     LurGatherCycle(loop, instr);
     Tuple *t = 0;
     int phis = 0;
     int increments = 0;
     Tuple *increment = 0;
-    for (tagCONS_CELL *p = tls_efcc; p; p = p->next) {
+    for (tagCONS_CELL *p = tlsContext.tls_efcc; p; p = p->next) {
         t = p->instr;
         Tuple *member = p->instr;
         if (OpcodeOf(member) != OP_PHI && OpcodeOf(member) != OP_ASSIGN && OpcodeOf(member) != OP_ADD &&
@@ -128,9 +126,9 @@ int LurClassifySecondaryLinearCycle(tagLOOP *loop, Tuple *instr)
     }
     if (phis == 0 || initial == 0 || increment == 0)
         return 0;
-    if (t != 0 && t != tls_efcc->instr)
+    if (t != 0 && t != tlsContext.tls_efcc->instr)
         return 0;
-    Tuple *stepTuple = LurDeriveStep(tls_efcc, &out.step);
+    Tuple *stepTuple = LurDeriveStep(tlsContext.tls_efcc, &out.step);
     if (out.step == 0 || !DstOf(instr)->type.IsCompatibleWith(increment->type))
         return 0;
     SecondaryIv *iv = (SecondaryIv *)getmem(0x16, sizeof(SecondaryIv));

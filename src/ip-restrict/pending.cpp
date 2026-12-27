@@ -1,4 +1,5 @@
 #include "nodes.h"
+#include "context.h"
 
 template<int Pool, class T> class UTCPoolAllocator;
 template<int Pool, class T> T *Allocate();
@@ -40,7 +41,6 @@ struct tagCALLGRAPHNODE {
 };
 #pragma pack(pop)
 struct tagFUNC { tagSYMBOL *symbol; };
-extern __declspec(thread) tagFUNC *tls_dccc;
 
 namespace InterProceduralRestrictAnalysis {
 // @ 0x101afcb0 exact
@@ -65,7 +65,7 @@ void AddRestrictToRestrictDependencyEdge(tagCALLGRAPHNODE *node, RestrictnessNod
 // @ 0x10136c50 forced 0,3,4,1,2
 bool SymbolRestrictnessPending(tagSYMBOL *sym)
 {
-    SymbolMap *symbols = tls_dccc->symbol->entry->pending->symbols;
+    SymbolMap *symbols = tlsContext.func->symbol->entry->pending->symbols;
     return symbols && symbols->count(sym->id);
 }
 }

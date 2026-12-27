@@ -2,6 +2,7 @@
 // Assign an existing or recycled points-at slot to a temporary. The whole-program link knows that ItfIsMemberOfPas
 // writes nothing, so what the walk reads before it stays valid after it; its body is below.
 #include "accessors.h"
+#include "context.h"
 struct tagBV;
 struct tagSYM;
 struct tagPAS {
@@ -29,37 +30,13 @@ struct Extended {
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
-struct ThreadState {                // starts at 0x50 of the thread's block
-    char pad_50[0xdcf4 - 0x50];
-    int enabled;
-    char pad_dcf8[0xebf0 - 0xdcf8];
-    tagPAS **sets;
-    tagBV **bits;
-    char pad_ebf8[0x24];
-    Extended *extended;
-    char pad_ec20[0x10];
-    tagSYM *first;
-    tagSYM *second;
-    char pad_ec38[0x10];
-    unsigned limit;
-    char pad_ec4c[4];
-    unsigned count;
-    char pad_ec54[0xc];
-    unsigned lower;
-    char pad_ec64[0x40];
-    unsigned firstSet;
-    unsigned firstBit;
-    unsigned nextSet;
-    unsigned nextBit;
-};
-extern __declspec(thread) ThreadState tls_50;
 
 // The address of the thread block is taken, so a call may change what is in it.
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    return &tls_50;
+    return &tlsContext;
 }
-CHECKED_READ(sets)
+CHECKED_READ(pasLists)
 
 enum tagMEMPOOL { Pool1 = 1 };
 tagPAS *__fastcall AddToPas(tagPAS *, tagSYM *, int);
@@ -72,15 +49,15 @@ __declspec(noinline) int __fastcall ItfIsMemberOfPas(tagSYM *sym, unsigned index
     if (index == 1)
         return 1;
     tagSYM *s = sym->base;
-    if (index >= tls_50.limit)
-        index = tls_50.extended[index - tls_50.limit].index;
+    if (index >= tlsContext.tls_ec48)
+        index = ((Extended *&)tlsContext.pasMap)[index - tlsContext.tls_ec48].index;
     switch (s->kind) {
     case 4:
     case 5:
         if (!(s->flags & 2))
             return 0;
         if (s->flags & 4) {
-            for (tagPAS *p = tls_50.sets[index]; p; p = p->next) {
+            for (tagPAS *p = tlsContext.pasLists[index]; p; p = p->next) {
                 if (p->sym->kind == 12) {
                     for (tagPAS *m = p->sym->members; m; m = m->next)
                         if (m->sym == s)
@@ -89,8 +66,8 @@ __declspec(noinline) int __fastcall ItfIsMemberOfPas(tagSYM *sym, unsigned index
                     return 1;
                 }
             }
-        } else if (index >= tls_50.lower) {
-            for (tagPAS *p = tls_50.sets[index]; p; p = p->next)
+        } else if (index >= tlsContext.lower) {
+            for (tagPAS *p = tlsContext.pasLists[index]; p; p = p->next)
                 if (p->sym == s)
                     return 1;
         }
@@ -100,12 +77,12 @@ __declspec(noinline) int __fastcall ItfIsMemberOfPas(tagSYM *sym, unsigned index
         if ((s->flags & 4) && !(s->flags & 2))
             return 0;
         if (!s->symbol || (s->symbol->flags & 0x2000)) {
-            for (tagPAS *p = tls_50.sets[index]; p; p = p->next)
-                if (p->sym == s || p->sym == tls_50.first)
+            for (tagPAS *p = tlsContext.pasLists[index]; p; p = p->next)
+                if (p->sym == s || p->sym == tlsContext.tls_ec30)
                     return 1;
         } else {
-            for (tagPAS *p = tls_50.sets[index]; p; p = p->next)
-                if (p->sym == s || p->sym == tls_50.second)
+            for (tagPAS *p = tlsContext.pasLists[index]; p; p = p->next)
+                if (p->sym == s || p->sym == tlsContext.tls_ec34)
                     return 1;
         }
         break;
@@ -118,23 +95,23 @@ void __fastcall ItfAddPasForTmpVar(tagSYM *temp)
 {
     tagSYM *base = temp->base;
     tagSYMBOL *symbol = base->symbol;
-    if (tls_50.enabled && !FWvmSafe.value) {
-        for (unsigned set = tls_50.firstSet; set < tls_50.limit; ++set) {
+    if (tlsContext.optimizing && !FWvmSafe.value) {
+        for (unsigned set = tlsContext.tls_eca4; set < tlsContext.tls_ec48; ++set) {
             if (ItfIsMemberOfPas(base, set)) {
                 SSSetPASIndex(symbol, set);
                 return;
             }
         }
-        if (tls_50.nextSet >= tls_50.limit) {
-            tls_50.nextSet = tls_50.firstSet;
-            tls_50.nextBit = tls_50.firstBit;
+        if (tlsContext.tls_ecac >= tlsContext.tls_ec48) {
+            tlsContext.tls_ecac = tlsContext.tls_eca4;
+            tlsContext.tls_ecb0 = tlsContext.tls_eca8;
         }
-        unsigned pas = tls_50.nextSet++;
-        unsigned bit = tls_50.nextBit++;
-        tls_50.sets[pas] = AddToPas(Read_sets(State())[pas], base, 0);
-        if (!tls_50.bits[pas])
-            tls_50.bits[pas] = FbvCreate(Pool1, tls_50.count);
-        FbvSetBit(tls_50.bits[pas], bit);
+        unsigned pas = tlsContext.tls_ecac++;
+        unsigned bit = tlsContext.tls_ecb0++;
+        tlsContext.pasLists[pas] = AddToPas(Read_pasLists(State())[pas], base, 0);
+        if (!tlsContext.pasSets[pas])
+            tlsContext.pasSets[pas] = FbvCreate(Pool1, tlsContext.symCount);
+        FbvSetBit(tlsContext.pasSets[pas], bit);
         SSSetPASIndex(symbol, pas);
     } else {
         SSSetPASIndex(symbol, 1);

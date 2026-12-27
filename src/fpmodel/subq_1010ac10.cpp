@@ -1,6 +1,7 @@
 // build: /Zc:wchar_t-
 // fpmodel.obj: whether a floating-point operation is allowed by the current
 // function's floating-point model.
+#include "context.h"
 
 enum FPMOperation {
     FPM_OPERATION_UNKNOWN = 0,
@@ -24,15 +25,13 @@ struct tagFUNC {
     unsigned flags;                 // +0xe4
 };
 
-extern __declspec(thread) tagFUNC *tls_dcd0;
-extern __declspec(thread) int tls_123f4;
 void __fastcall assert(const unsigned short *msg, int line);
 
 // Each case tests its bit with `if (...) return 1; return 0;`: `(bits >> n) & 1` reads bit 16 from the byte at +0x22.
 // @ 0x1010ac10 forced 0,1,12,3,28,16,17,23,10,5,6,7,18,19,20,21,4,8,22~,26,2,9,11/13,14,15,24,25,27
 unsigned char __fastcall FPMOperationIsAllowed(FPMOperation operation)
 {
-    tagFUNC *func = tls_dcd0;
+    tagFUNC *func = tlsContext.tls_dcd0;
 
     switch (operation) {
     case 0:
@@ -138,7 +137,7 @@ unsigned char __fastcall FPMOperationIsAllowed(FPMOperation operation)
             return 1;
         return 0;
     case 28:
-        if (!tls_123f4)
+        if (!tlsContext.managed)
             return 1;
         if (!(func->bits & 0x1000))
             return 1;
@@ -174,7 +173,7 @@ unsigned char __fastcall FPMOperationIsAllowed(FPMOperation operation)
             return 0;
         return 1;
     case 36:
-        return tls_123f4 == 0;
+        return tlsContext.managed == 0;
     default:
         assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\fpmodel.c", 0x1ed);
         __assume(0);

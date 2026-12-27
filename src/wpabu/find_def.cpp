@@ -1,4 +1,5 @@
 #include "tuple.h"
+#include "context.h"
 struct tagSYM {
     char field_0[8];
     unsigned char kind;
@@ -9,8 +10,6 @@ struct tagSYM {
     char field_3c[8];
     unsigned char flags;
 };
-struct ThreadState { char field_0[0x115a0]; unsigned char field_115a0; };
-extern __declspec(thread) char tls_0[];
 static __forceinline unsigned HasSymbol(unsigned char kind)
 {
     unsigned mask = (1u << kind) & 6;
@@ -25,9 +24,9 @@ Tuple *WpaBUFindDef(Tuple *use, Tuple *operand)
     unsigned char kind = operand->kind;
     if (HasSymbol(kind) && operand->sym->definition) {
         tagSYM *sym = operand->sym;
-        ThreadState *state = (ThreadState *)(tls_0 + 8);
+        CContext *state = &tlsContext;
         __assume(state != 0);
-        if (state->field_115a0) {
+        if (state->tls_115a8) {
             Tuple *dst;
             if (HasSymbol(operand->kind))
                 def = Tuple::FindDefSym(use, sym, &dst);

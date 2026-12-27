@@ -2,12 +2,12 @@
 #include "record_layout.h"
 #include "symtab.h"
 #include <cstring>
+#include "context.h"
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> EmitIDRefProcSym;
 
-extern __declspec(thread) void *tls_dccc;
 tagSSR_TYPE SsrGetKind(tagSYMBOL *);
 int ssr_sizeof(tagSSR_TYPE);
 
@@ -45,7 +45,7 @@ void DebugSSymbols::db_inlineSite(tagLOCBLK *block, CodeViewInfo::BinaryAnnotati
     unsigned len = (unsigned)(ann->field_24 - ann->field_20);
     unsigned kind = info->field_2c;
     tagMOD *mod = info->field_8;
-    TlsA *a = (TlsA *)tls_dccc;
+    TlsA *a = (TlsA *)((void *&)tlsContext.func);
     TlsB *b = (TlsB *)a->field_0;
     TlsC *c = (TlsC *)b->field_8;
     unsigned id = c->field_2c8->EncodeIdCrossScope(mod, true, kind);

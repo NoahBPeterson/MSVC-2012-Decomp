@@ -1,4 +1,5 @@
 // Makes the predefined segments of a module.
+#include "context.h"
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 struct tagSYMBOL;
@@ -9,7 +10,6 @@ struct tagMOD {
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg, Fcvtcil;
 extern AccessControlled<const char *, ValidateNoWorkerWrite> DataName, BssName, ConstName;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> Data, Const, Bss, DeadData, DeadConst, DeadBss, Tls, STls;
-extern __declspec(thread) tagMOD *tls_850;
 tagSYMBOL *newseg(const char *, char *, unsigned long, int, int);
 tagSYMBOL *seginit(tagSYMBOL *);
 void build_Text_seg();
@@ -34,7 +34,7 @@ void build_predef()
     seginit(DeadBss.value);
     if (!Ltcg.value)
         build_Symbols_seg();
-    if (!Ltcg.value && (tls_850->flags & 0x1000))
+    if (!Ltcg.value && (tlsContext.module->flags & 0x1000))
         build_Types_seg();
     Tls.value = newseg("_TLS", "TLS", 9, 0xb, 1);
     seginit(Tls.value);

@@ -2,6 +2,7 @@
 // The two symbols that stand around the unsafe locals (bgi.obj). The whole-program link knows that MaxAlignment does not
 // read its argument, and that both callers of CreateGuardSymbol pass a size of 16: it puts the 16 into the function and
 // stops passing it, so the callers push whatever is in ecx.
+#include "context.h"
 struct tagSYMBOL {
     char field_0[0x40];
     unsigned char field_40 : 4;                     // 0x40
@@ -30,8 +31,6 @@ struct _tag_NSYMLIST {
 };
 enum tagMEMPOOL { POOL_0 };
 
-extern __declspec(thread) tagSYMLIST *tls_b960;
-
 tagSYMBOL *newnametabwithname(char *name, tagSYMTAB *table, unsigned, long size, unsigned short, tagMEMPOOL, int,
                               unsigned long, unsigned char, int, int);
 unsigned SSSetPASIndex(tagSYMBOL *sym, unsigned index);
@@ -43,7 +42,7 @@ void InsertSymbolTail(_tag_NSYMLIST *list, tagSYMBOL *sym);
 __declspec(noinline) int MaxAlignment(_tag_NSYMLIST *)
 {
     int max = 0;
-    for (tagSYMLIST *p = tls_b960; p; p = p->next) {
+    for (tagSYMLIST *p = ((tagSYMLIST *&)tlsContext.unsafeLocals[1]); p; p = p->next) {
         int align = 1 << p->sym->alignmentLog2;
         if (max <= align)
             max = align;

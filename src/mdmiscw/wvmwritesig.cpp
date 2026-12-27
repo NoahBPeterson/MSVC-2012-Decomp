@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // Writes the metadata signature of a symbol's type.
+#include "context.h"
 class TupleType {
 public:
     unsigned bits;
@@ -32,8 +33,6 @@ struct tagMOD {
     char field_0[0x2f4];
     char scope[4];
 };
-struct TLSSTATE { char field_0[0x848]; tagMOD *module; };
-extern __declspec(thread) TLSSTATE tls_8;
 extern "C" void *__cdecl memcpy(void *, const void *, unsigned);
 #pragma function(memcpy)
 __declspec(noreturn) void assert(const unsigned short *, int);
@@ -56,7 +55,7 @@ int WvmWriteSig(unsigned char *out, unsigned long size, tagSYM *sym)
     if (base == 6 || base == 7) {
         unsigned index = link->index;
         tagCORSIG *sig = (tagCORSIG *)getmem(0, 9);
-        TLSSTATE *state = &tls_8;
+        CContext *state = &tlsContext;
         __assume(state != 0);
         IMetaCreateUniqStruct((tagCILMETASCOPE *)state->module->scope, sig, 0, index);
         if (sig->length >= size)

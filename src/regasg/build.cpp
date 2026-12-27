@@ -2,6 +2,7 @@
 // Building the interference graph for the old allocator.
 #include <string.h>
 #include "tuple.h"
+#include "context.h"
 
 enum tagMEMPOOL { Temp = 9 };
 enum { RegCount = 0x160, LastUse = 0x4000 };
@@ -53,17 +54,6 @@ struct tagFUNC {
     char pad_c[0x3c];
     unsigned baseLine;
 };
-struct RegState {
-    char pad_0[0xdcb0];
-    unsigned currentLine;
-    char pad_dcb4[8];
-    unsigned relativeLine;
-    char pad_dcc0[0x108f4 - 0xdcc0];
-    tagSYM *regmap[RegCount];
-    tagBV *conflicts[RegCount];
-    tagSYM *physical;
-};
-__declspec(thread) RegState tls_0;
 extern const unsigned long RegAttrib[];
 
 tagBV *BvAllocPbv(tagMEMPOOL);
@@ -117,10 +107,10 @@ __declspec(noinline) int MscIsTupCopy(Tuple *t, int)
 void __fastcall RegResetRegMap(Tuple *t)
 {
     for (Tuple *u = (Tuple *)t->field_28; u; u = u->next) {
-        memset(tls_0.regmap, 0, sizeof(tls_0.regmap));
+        memset(tlsContext.regmap, 0, sizeof(tlsContext.regmap));
         tagSBVNEXTPOS pos;
         for (unsigned long r = SbvNextEx(*(tagBV **)((char *)u + 0x40), &pos); r != ~0UL; r = SbvNextEx(0, &pos))
-            tls_0.regmap[r] = &tls_0.physical[r];
+            tlsContext.regmap[r] = &tlsContext.registers[r];
         break;
     }
 }
@@ -148,9 +138,9 @@ static __forceinline TupleType &typeOf(Tuple *opr)
 
 static __forceinline void setLine(tagFUNC *func, Tuple *t)
 {
-    tls_0.relativeLine = lineOf(t);
+    ((unsigned &)tlsContext.line) = lineOf(t);
     if (lineOf(t))
-        tls_0.currentLine = func->baseLine + lineOf(t);
+        ((unsigned &)tlsContext.sourceLine) = func->baseLine + lineOf(t);
 }
 
 static __forceinline bool tracked(tagSYM *s)
@@ -169,25 +159,25 @@ static __forceinline bool isReg(Tuple *opr) { return kindOf(opr) == KIND_REG; }
 
 static __forceinline void addConflicts(unsigned long reg, tagBV *live)
 {
-    SbvOr(tls_0.conflicts[reg], live);
-    tls_0.physical[reg].flags |= 0x10;
+    SbvOr(tlsContext.conflicts[reg], live);
+    tlsContext.registers[reg].flags |= 0x10;
 }
 
 static __forceinline void byteOperand(Tuple *operand)
 {
     if (((unsigned short)operand->type.bits & 0xfff) == 1) {
-        SbvSetBit(tls_0.conflicts[7], regOf(operand)->number);
-        SbvSetBit(tls_0.conflicts[8], regOf(operand)->number);
-        SbvSetBit(tls_0.conflicts[6], regOf(operand)->number);
+        SbvSetBit(tlsContext.conflicts[7], regOf(operand)->number);
+        SbvSetBit(tlsContext.conflicts[8], regOf(operand)->number);
+        SbvSetBit(tlsContext.conflicts[6], regOf(operand)->number);
         regOf(operand)->flags |= 0x80;
     }
 }
 
 static __forceinline void byteSymbol(tagSYM *s)
 {
-    SbvSetBit(tls_0.conflicts[7], s->number);
-    SbvSetBit(tls_0.conflicts[8], s->number);
-    SbvSetBit(tls_0.conflicts[6], s->number);
+    SbvSetBit(tlsContext.conflicts[7], s->number);
+    SbvSetBit(tlsContext.conflicts[8], s->number);
+    SbvSetBit(tlsContext.conflicts[6], s->number);
     s->flags |= 0x80;
 }
 
@@ -246,7 +236,7 @@ void __fastcall RegBuildConflict(tagFUNC *func)
                         }
                         tagFBVNEXTPOS pos;
                         for (unsigned long r = FbvNextEx(physical, &pos); r != ~0UL; r = FbvNextEx(0, &pos))
-                            SbvSetBit(tls_0.conflicts[r], n);
+                            SbvSetBit(tlsContext.conflicts[r], n);
                         byteOperand(d);
                     }
                 } else if (d->sym->kind == 1) {
@@ -269,7 +259,7 @@ void __fastcall RegBuildConflict(tagFUNC *func)
 static __forceinline void usePhysical(Tuple *u, unsigned long r, tagBV *physical, tagBV *live)
 {
     if (!SbvTestBit(physical, r) && !RegUsedAgain(u)) {
-        SbvOr(tls_0.conflicts[r], live);
+        SbvOr(tlsContext.conflicts[r], live);
         SbvSetBit(physical, r);
         u->operandFlags |= LastUse;
     } else {
@@ -310,7 +300,7 @@ void __fastcall RegBuildGlobalConflict(tagFUNC *func)
                                 unsigned long r = sym->base->number;
                                 if (!excluded(r)) {
                                     SbvClrBit(physical, r);
-                                    tls_0.physical[r].flags |= 0x10;
+                                    tlsContext.registers[r].flags |= 0x10;
                                 }
                             }
                         } else {
@@ -329,7 +319,7 @@ void __fastcall RegBuildGlobalConflict(tagFUNC *func)
                             regOf(d)->base->field_3c = 0x1000000;
                         }
                         // Kill only aliases fully covered by this write, unless the instruction also reads it.
-                        if (!Tuple::FindSrcRegInterf(t, &tls_0.physical[r])) {
+                        if (!Tuple::FindSrcRegInterf(t, &tlsContext.registers[r])) {
                             tagSYM *reg = regOf(d);
                             for (tagSYM *alias = reg->base; alias; alias = alias->nextAlias) {
                                 if (reg->offset <= alias->offset &&
@@ -340,14 +330,14 @@ void __fastcall RegBuildGlobalConflict(tagFUNC *func)
                     } else if (d->type.BaseType() != 5) {
                         unsigned long r = regOf(d)->base->number;
                         SbvClrBit(physical, r);
-                        tls_0.physical[r].flags |= 0x10;
+                        tlsContext.registers[r].flags |= 0x10;
                     }
                 } else if (d->kind == 10) {
                     tagSBVNEXTPOS pos;
                     for (unsigned long r = SbvNextEx((tagBV *)d->field_24, &pos); r != ~0UL; r = SbvNextEx(0, &pos)) {
                         if (!excluded(r)) {
                             addConflicts(r, live);
-                            tls_0.physical[r].field_3c = 0x1000000;
+                            tlsContext.registers[r].field_3c = 0x1000000;
                             SbvClrBit(physical, r);
                         }
                     }
@@ -377,7 +367,7 @@ void __fastcall RegBuildGlobalConflict(tagFUNC *func)
                         if (physical->head) {
                             tagSBVNEXTPOS pos;
                             for (unsigned long r = SbvNextEx(physical, &pos); r != ~0UL; r = SbvNextEx(0, &pos))
-                                SbvSetBit(tls_0.conflicts[r], n);
+                                SbvSetBit(tlsContext.conflicts[r], n);
                         }
                         if (MscIsTupCopy(t, 0) && isReg(t->dst) &&
                             regOf(t->dst)->kind == 1 && !(u->operandFlags & 0x80) &&

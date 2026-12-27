@@ -1,4 +1,5 @@
 // Lowers a memcpy.
+#include "context.h"
 struct tagSYMBOL;
 enum TyBaseType { IntegerType = 1, UnsignedType = 2 };
 enum TyFEAlign { DefaultAlign = 0 };
@@ -44,13 +45,6 @@ template <class T, class Validator> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern TupleType g_103fa5dc, g_103fa5e8;
 
-// The thread's state from its byte 8 on.
-struct ThreadState {
-    char field_0[0xdcec];
-    int wvm;                                       // 0xdcf4 of the thread's block
-};
-extern __declspec(thread) ThreadState tls_8;
-
 int CgiBestBlockIntrinExpansionMethod(Tuple *, Tuple **const args, int);
 void CgiBlockIntrinToCallRemoveExtraSources(Tuple *);
 int CgiGetBlockIntrinArgAlign(Tuple *, Tuple *, int, int);
@@ -68,9 +62,9 @@ tagSYMBOL *libentry(const char *name, int, unsigned long);
 
 static __forceinline int IsWvm()
 {
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->wvm;
+    return state->optimizing;
 }
 
 // Whether the operand names a symbol: a register or a variable. The mask stays a value, not a test.

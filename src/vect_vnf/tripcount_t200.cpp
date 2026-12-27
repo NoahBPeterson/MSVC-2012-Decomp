@@ -1,5 +1,6 @@
 // Generation of the trip count for a vectorised loop: (last - first + step) / step, or a question that gives zero for
 // a loop that does not run.
+#include "context.h"
 struct tagSYMBOL;
 struct tagPROBEINFO;
 struct LoopRecord;
@@ -68,13 +69,6 @@ struct LoopRecord {
     tagPROBEINFO *probe;
 };
 
-// The part of the compiler's thread-local state from offset 8 on.
-struct ThreadState {
-    char field_0[0x10734];
-    int profileMode;
-};
-extern __declspec(thread) ThreadState tls_8;
-
 tagSYMBOL *__fastcall newlabel();
 int __fastcall QuesNoJumpsNeeded(Tuple *t);
 char *__fastcall getmem(unsigned pool, unsigned size);
@@ -123,7 +117,7 @@ Tuple *__fastcall VNF_GenerateTripCount(Tuple *loop, Tuple *first, Tuple *last, 
             Tuple::InsertBefore(where, done);
             Tuple::Remove(result, 0);
             result = Tuple::MakeTmpUnary(0x510, type, var, Tuple::InsertBefore, where);
-            ThreadState *state = &tls_8;
+            CContext *state = &tlsContext;
             __assume(state != 0);
             if (state->profileMode == 2) {
                 branch->probe = (tagPROBEINFO *)getmem(0, sizeof(tagPROBEINFO));

@@ -1,5 +1,6 @@
 // build: ltcg
 // RgnMdGenSehIntrin: the machine code of the SEH intrinsics that the front end leaves in the instruction stream.
+#include "context.h"
 class Tuple;
 struct tagSYMBOL;
 struct tagSYM;
@@ -94,21 +95,6 @@ struct tagFUNC {
     char field_30[0x74];
     int outArgBytes;                    // 0xa4: the stack kept for arguments
 };
-struct ThreadState {
-    char field_0[0x1073c - 0];
-    int field_1073c;                    // 0x1073c
-    char field_10740[0x113f4 - 0x10740];
-    char *registers;                    // 0x113f4: the symbols of the registers, 0x64 bytes each
-    char field_113f8[0x123f4 - 0x113f8];
-    int noRegions;                      // 0x123f4
-};
-struct ThreadBlock {
-    union {
-        ThreadState state;
-        struct { char field_0[0xdccc]; tagFUNC *func; };    // 0xdccc
-    };
-};
-__declspec(thread) ThreadBlock tls_0;
 
 extern TupleType g_103fa848;            // a pointer
 extern TupleType g_103fa840;            // no value
@@ -127,7 +113,7 @@ unsigned long MapOpcode(unsigned long opcode);
 // These stand here because the original's callers know which registers they leave alone and what they do not read.
 __declspec(noinline) void Tuple::set_region(tagREGION *newRegion)
 {
-    region = tls_0.state.noRegions ? 0 : newRegion;
+    region = tlsContext.managed ? 0 : newRegion;
 }
 __declspec(noinline) Tuple *Tuple::FindNextInstrBB(Tuple *t)
 {
@@ -179,11 +165,11 @@ static __forceinline Tuple *CopySymbol(Tuple *t, tagSYM *sym)
     Tuple *value = Tuple::MakeSym(0x4fc, type, sym);
     return Tuple::MakeUnary(0x13b, type, t->dst, value, Tuple::InsertBefore, t);
 }
-#define REGISTER(n) ((tagSYM *)(state->registers + (n) * 0x64))
+#define REGISTER(n) ((tagSYM *)((char *)state->registers + (n) * 0x64))
 
 // Turns the intrinsic t into code in front of it and returns the last instruction made. *label is where the unwinding
 // intrinsic goes on.
-// @ 0x101b3c50 forced 0,1,35,38,36,39,34,43,44,45,46,48,49,37,47/2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,20,19,21,22,23,24,25,26,27,28,29,30,31,32,33,40,41,42; frame align pad; conv ?LoMakeCall@@YIPAVTuple@@KVTupleType@@PAV1@1EP6IX11@Z1@Z dead=0,4,5; conv ?MakeCodeAddr@Tuple@@SIPAV1@KPAUtagSYMBOL@@@Z align; prio _result$2 last; slot _result$2$3271 -8
+// @ 0x101b3c50 forced 0,1,35,38,36,39,34,43,44,45,46,48,49,37,47/2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,20,19,21,22,23,24,25,26,27,28,29,30,31,32,33,40,41,42; frame align pad; conv ?LoMakeCall@@YIPAVTuple@@KVTupleType@@PAV1@1EP6IX11@Z1@Z dead=0,4,5; conv ?MakeCodeAddr@Tuple@@SIPAV1@KPAUtagSYMBOL@@@Z align; prio _result$2 last; slot _result$2$4462 -8
 Tuple *RgnMdGenSehIntrin(Tuple *t, Tuple **label)
 {
     Tuple *result = 0;
@@ -216,14 +202,14 @@ Tuple *RgnMdGenSehIntrin(Tuple *t, Tuple **label)
         result = CopySymbol(t, sym);
         break;
     default: {
-        ThreadState *state = &tls_0.state;
+        CContext *state = &tlsContext;
         Tuple *target = Tuple::MakeReg(0x4fb, g_103fa848, SymMakeTmpVar(g_103fa848), REGISTER(3));
         Tuple *move = Tuple::MakeUnary(0x13b, g_103fa848, target, Tuple::MakeCodeAddr(0x505, (*label)->symbol),
                                        Tuple::InsertBefore, t);
         move->set_region(t->region);
         (*label)->symbol->labelFlags |= 8;
         Tuple *next = Tuple::FindNextInstr((*label)->symbol->label);
-        tagREGION *region = next ? Tuple::GetRegion(next) : tls_0.func->region;
+        tagREGION *region = next ? Tuple::GetRegion(next) : tlsContext.func->region;
         while (Outer(region) && region->kind != REGION_FUNCTION)
             region = Outer(region);
         tagSYMBOL **frame = region->kind == REGION_FUNCTION ? &region->functionFrame : &region->funcletFrame;
@@ -242,10 +228,10 @@ Tuple *RgnMdGenSehIntrin(Tuple *t, Tuple **label)
         call->set_region(t->region);
         Tuple::AppendSrc(call, target);
         Tuple::AppendSrc(call, base);
-        tagFUNC *func = tls_0.func;
+        tagFUNC *func = tlsContext.func;
         func->outArgBytes = func->outArgBytes < 0x20 ? 0x20 : func->outArgBytes;
         next = Tuple::FindNextInstrBB(t);
-        if (state->field_1073c) {
+        if (state->profileMode) {
             while (next && next->opcode == 0x58f)
                 next = Tuple::FindNextInstrBB(next);
         }

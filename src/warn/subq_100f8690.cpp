@@ -2,6 +2,7 @@
 // C4702 unreachable code: one warning per source line of unreachable instructions.
 
 #include "accessors.h"
+#include "context.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -115,14 +116,6 @@ tagLINERANGE *LinVirtualToLineRange(unsigned long line);
 unsigned long TupGetFlatLineNumber(Tuple *t);
 void __cdecl warning(unsigned, int, ...);
 
-// The thread's block, defined here so that the linked file has the original's offsets.
-struct ThreadBlock {
-    char field_0[0xdcb0];
-    unsigned long absoluteLine;
-    char field_dcb4[8];
-    unsigned relativeLine;
-};
-__declspec(thread) ThreadBlock tls_0;
 extern const unsigned __int64 BIT_masks[];
 
 __declspec(noinline) unsigned char Tuple::get_kind() { return kind; }
@@ -279,10 +272,10 @@ void __fastcall WrnUnreachable(tagFUNC *func)
                 continue;
             if (t->kind == 0x14 || t->opcode == 0x50d || t->opcode == 0x524)
                 continue;
-            tls_0.relativeLine = Read_line(t);
+            ((unsigned &)tlsContext.line) = Read_line(t);
             _ReadWriteBarrier();                    // reads the line again
             if (Read_line(t))
-                tls_0.absoluteLine = Read_line(t) + func->lineBase;
+                ((unsigned long &)tlsContext.sourceLine) = Read_line(t) + func->lineBase;
             if ((func->flags_e4 & 0x40) && !asmChecked) {
                 if (HasAsm(func))
                     return;

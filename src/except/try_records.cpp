@@ -1,4 +1,5 @@
 #include "tuple.h"
+#include "context.h"
 
 struct tagSEHINFO {
     tagSEHINFO *next, *field_4;
@@ -6,8 +7,6 @@ struct tagSEHINFO {
     unsigned number, state, enclosingTry, enclosingScope;
     char field_1c[0x8c];
 };
-extern __declspec(thread) unsigned tls_dbe0, tls_dbe4, tls_dd48;
-extern __declspec(thread) tagSEHINFO *tls_dbf4;
 char *getmem(unsigned, unsigned);
 tagSEHINFO *nearest_enclosing_try();
 tagSEHINFO *enclosing_try_or_handler();
@@ -18,17 +17,17 @@ tagSEHINFO *new_tryinfo()
 {
     tagSEHINFO *info = (tagSEHINFO *)getmem(0, sizeof(tagSEHINFO));
     info->field_4 = 0;
-    if (tls_dbe0 == tls_dd48)
+    if (((unsigned &)tlsContext.tls_dbe0) == ((unsigned &)tlsContext.level))
         info->number = 0;
     else
-        info->number = tls_dbe0++;
-    info->state = tls_dbe4;
+        info->number = ((unsigned &)tlsContext.tls_dbe0)++;
+    info->state = ((unsigned &)tlsContext.ehDepth);
     tagSEHINFO *outer = nearest_enclosing_try();
-    info->enclosingTry = outer ? outer->number : tls_dd48;
+    info->enclosingTry = outer ? outer->number : ((unsigned &)tlsContext.level);
     outer = enclosing_try_or_handler();
-    info->enclosingScope = outer ? outer->number : tls_dd48;
+    info->enclosingScope = outer ? outer->number : ((unsigned &)tlsContext.level);
     except_push(info);
-    tagSEHINFO **tail = &tls_dbf4;
+    tagSEHINFO **tail = &tlsContext.tries;
     for (;;) {
         tagSEHINFO *p = *tail;
         if (!p)

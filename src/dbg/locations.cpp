@@ -1,6 +1,7 @@
 // build: /Oi /EHs-c-
 #include <string.h>
 #include <new>
+#include "context.h"
 
 struct tagSYMBOL {
     char field_0[0x20];
@@ -36,12 +37,11 @@ public:
     bool field_8;
 };
 extern AccessControlled<MTDependencyGraph *, ValidateNoWorkerWrite> g_MTDependencyGraph;
-extern __declspec(thread) tagSYMBOL *tls_dd24;
 
 // @ 0x1010b410 forced 0,1,3,4,2
 bool CompilingDynamicInitializer()
 {
-    if (g_MTDependencyGraph.value->field_8 && (tls_dd24->flags & 0x400000))
+    if (g_MTDependencyGraph.value->field_8 && (tlsContext.funcSymbol->flags & 0x400000))
         return true;
     return false;
 }

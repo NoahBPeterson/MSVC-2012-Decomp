@@ -1,3 +1,4 @@
+#include "context.h"
 struct tagBLOCK;
 struct Edge {
     int field_0;
@@ -27,7 +28,6 @@ struct tagFUNC {
     tagNATURALLOOP *loops;
 };
 extern const unsigned __int64 BIT_masks[];
-extern __declspec(thread) int tls_ed58;
 tagNATURALLOOP *LpFindNaturalLoop(tagFUNC *, tagBLOCK *, tagBLOCK *);
 
 // @ 0x101084c0 forced 0,1,2,3,11,12,4,5,10,6,7,9,13,8; shrinkwrap off
@@ -46,5 +46,5 @@ void LpBuildLoopGraph(tagFUNC *func)
                 LpFindNaturalLoop(func, b, e->from);
         }
     }
-    tls_ed58 = 0;
+    tlsContext.tls_ed58 = 0;
 }

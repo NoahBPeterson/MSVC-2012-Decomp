@@ -1,6 +1,7 @@
 // build: /Zc:wchar_t-
 // Laying out one section's data buffers before it is written (coffemit.obj).
 #include "coffemit.h"
+#include "context.h"
 typedef struct _iobuf FILE;
 extern "C" __declspec(dllimport) int __cdecl fseek(FILE *, long, int);
 extern "C" __declspec(dllimport) unsigned __cdecl fread(void *, unsigned, unsigned, FILE *);
@@ -90,7 +91,6 @@ extern AccessControlled<BTree<10, tagCOFF_SYM> *, ValidateNoWorkerWrite> g_103e6
 extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103e6fe8;     // bytes in all files
 extern AccessControlled<_iobuf *, ValidateNoWorkerWrite> g_103e6ff8;        // the temporary file
 extern AccessControlled<void (__fastcall *)(int, const unsigned short *, int), ValidateNoWorkerWrite> g_103e6fb8;
-extern __declspec(thread) int tls_58f0;
 
 void *p2malloc(unsigned);
 void CoffUpdateChecksum(const unsigned char *, unsigned);
@@ -145,10 +145,10 @@ void CoffProcessSection(tagCOFF_PHYSSECT *phys)
                         fill->next = cur;
                         prev->next = fill;
                         if (cur->needsChecksum) {
-                            int saved = tls_58f0;
-                            tls_58f0 = 1;
+                            int saved = tlsContext.makesChecksums;
+                            tlsContext.makesChecksums = 1;
                             CoffUpdateChecksum(fill->data, pad);
-                            tls_58f0 = saved;
+                            tlsContext.makesChecksums = saved;
                         }
                     }
                     cur->alignCode = 0;
@@ -157,10 +157,10 @@ void CoffProcessSection(tagCOFF_PHYSSECT *phys)
                 if (cur->spilled)
                     data = contents + start;
                 if (cur->needsChecksum) {
-                    int saved = tls_58f0;
-                    tls_58f0 = 1;
+                    int saved = tlsContext.makesChecksums;
+                    tlsContext.makesChecksums = 1;
                     CoffUpdateChecksum(data, cur->size);
-                    tls_58f0 = saved;
+                    tlsContext.makesChecksums = saved;
                     cur->needsChecksum = 0;
                 }
                 tagCOFF_RELOC *relocations = cur->relocations;

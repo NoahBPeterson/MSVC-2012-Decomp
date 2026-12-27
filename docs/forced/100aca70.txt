@@ -23,7 +23,7 @@
 # tests at its head only.
 # frame align on: the original aligns its stack (and esp, -8).
 # cse .. off (1 line): the address of the inner type in CanSkipConvert is not kept in a register of its own.
-# reg (13 lines): the registers of single values. prio (3 lines): values that choose their register after all others; t4614 is
+# reg (13 lines): the registers of single values. prio (3 lines): values that choose their register after all others; t4581 is
 # the constant 1 of the kind tests.
 # tailmerge .. off (3 lines), codemotion .. off (3 lines): equal ends of two blocks that the original keeps apart, and
 # short ends that it does not copy over the jump to them.
@@ -55,23 +55,23 @@ counts ?RegisterType@@YI?AVTupleType@@ABV1@@Z entry=1000000 fill c1@9=78 c1@10=0
 counts ?RelationOf@@YIEPAVTuple@@@Z entry=1000000 fill c1@1=66162 c1@2=5157 c2@1=451 c2@2=110
 counts ?SourcesHaveSize@@YI_NPAVTuple@@@Z entry=1000000 fill c1@1=246874 c1@2=46919 c1@5=33981 c1@6=24494 c1@7=1 c1@8=46918 c1@17=58475 c1@18=12937
 cse ?OptPeeps@@YIPAVTuple@@PAV1@0@Z L552#6 off
-reg ?OptPeeps@@YIPAVTuple@@PAV1@0@Z s5950#1 edx
-prio ?OptPeeps@@YIPAVTuple@@PAV1@0@Z s6065 last
+reg ?OptPeeps@@YIPAVTuple@@PAV1@0@Z s5918#1 edx
+prio ?OptPeeps@@YIPAVTuple@@PAV1@0@Z s6033 last
 reg ?OptPeeps@@YIPAVTuple@@PAV1@0@Z _mask$1#2 ecx
-reg ?OptPeeps@@YIPAVTuple@@PAV1@0@Z t4700#1 edx
-reg ?OptPeeps@@YIPAVTuple@@PAV1@0@Z t4734#1 edx
-reg ?OptPeeps@@YIPAVTuple@@PAV1@0@Z t4712#1 eax
+reg ?OptPeeps@@YIPAVTuple@@PAV1@0@Z t4667#1 edx
+reg ?OptPeeps@@YIPAVTuple@@PAV1@0@Z t4701#1 edx
+reg ?OptPeeps@@YIPAVTuple@@PAV1@0@Z t4679#1 eax
 tailmerge ?OptPeeps@@YIPAVTuple@@PAV1@0@Z L12,L82#1 off
-reg ?OptPeeps@@YIPAVTuple@@PAV1@0@Z t4490#1 eax
-reg ?OptPeeps@@YIPAVTuple@@PAV1@0@Z s5980#1 edx
-reg ?OptPeeps@@YIPAVTuple@@PAV1@0@Z s6001#1 edx
-reg ?OptPeeps@@YIPAVTuple@@PAV1@0@Z s5984#1 edx
-reg ?OptPeeps@@YIPAVTuple@@PAV1@0@Z t4371#1 edx
+reg ?OptPeeps@@YIPAVTuple@@PAV1@0@Z t4457#1 eax
+reg ?OptPeeps@@YIPAVTuple@@PAV1@0@Z s5948#1 edx
+reg ?OptPeeps@@YIPAVTuple@@PAV1@0@Z s5969#1 edx
+reg ?OptPeeps@@YIPAVTuple@@PAV1@0@Z s5952#1 edx
+reg ?OptPeeps@@YIPAVTuple@@PAV1@0@Z t4338#1 edx
 reg ?OptPeeps@@YIPAVTuple@@PAV1@0@Z _result$1#6 ecx
 tailmerge ?OptPeeps@@YIPAVTuple@@PAV1@0@Z L49,L326#1 off
 reg ?OptPeeps@@YIPAVTuple@@PAV1@0@Z __tls_array$1#2 edx
 tailmerge ?OptPeeps@@YIPAVTuple@@PAV1@0@Z L356,L522#1 off
-prio ?OptPeeps@@YIPAVTuple@@PAV1@0@Z t4616 last
+prio ?OptPeeps@@YIPAVTuple@@PAV1@0@Z t4583 last
 prio ?OptPeeps@@YIPAVTuple@@PAV1@0@Z _parent$1 last
 reg ?OptPeeps@@YIPAVTuple@@PAV1@0@Z _parent$1#18 ecx
 codemotion ?OptPeeps@@YIPAVTuple@@PAV1@0@Z L193#1 off

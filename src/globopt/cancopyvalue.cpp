@@ -3,6 +3,7 @@
 // put there, adjusted to the operand's place in the symbol (or shifted, for a constant), or 0.
 
 #include "accessors.h"
+#include "context.h"
 
 class Tuple;
 struct tagSYM;
@@ -122,26 +123,6 @@ struct tagINTRINSIC {
     unsigned short number;                          // 0x48
 };
 
-struct CanCopyTls {
-    char pad_0[0xdd8c];
-    tagBV *inductionVariables;                      // 0xdd8c
-    char pad_dd90[0x10];
-    tagBV *cantCopyProp;                            // 0xdda0
-    char pad_dda4[0x64];
-    tagBV *available;                               // 0xde08
-    char pad_de0c[0x4f];
-    unsigned char field_de5b;                       // 0xde5b
-    char pad_de5c[3];
-    unsigned char inLoopOpt;                        // 0xde5f
-    char pad_de60[0xe2a4 - 0xde60];
-    tagBV *busy;                                    // 0xe2a4
-    char pad_e2a8[0x1073c - 0xe2a8];
-    int probeKind;                                  // 0x1073c
-    char pad_10740[0x123f4 - 0x10740];
-    int wvmMode;                                    // 0x123f4
-};
-__declspec(thread) CanCopyTls tls_0;
-
 extern const unsigned __int64 BIT_masks[];
 extern const int g_10002820[42];                            // per type index: whether it can live in a register
 
@@ -178,9 +159,9 @@ int __fastcall GoptDetermineCondition(tagBV *available, tagSYM *cond);
 void __fastcall GoptChangeSDSUtoSDMU(tagSYM *sym);
 tagSYM *__fastcall SymMakeEquiv(tagSYM *sym, TupleType type, unsigned long size, long offset);
 
-static __forceinline CanCopyTls *State()
+static __forceinline CContext *State()
 {
-    CanCopyTls *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -189,7 +170,7 @@ CHECKED_READ(number)
 CHECKED_READ(symbol)
 CHECKED_READ(root)
 CHECKED_READ(field_de5b)
-CHECKED_READ(busy)
+CHECKED_READ(tls_e2a4)
 CHECKED_READ(kind)
 CHECKED_READ(reg)
 
@@ -230,7 +211,7 @@ __declspec(noinline) unsigned char __fastcall SbvTestBit(tagBV *bv, unsigned lon
 
 __declspec(noinline) unsigned char __fastcall LoptIsInductionVariableSym(tagSYM *sym)
 {
-    for (tagSBV *node = State()->inductionVariables->head; node; node = node->next)
+    for (tagSBV *node = State()->tls_dd8c->head; node; node = node->next)
         if (node->firstBit >= (sym->number & ~63UL))
             return node->firstBit == (sym->number & ~63UL) && (BIT_masks[sym->number & 63] & node->bits) != 0;
     return 0;
@@ -383,7 +364,7 @@ static __forceinline int IsLikeTemporary(Tuple *src, tagSYM *valSym)
 static __forceinline int IsFreeForClass1(Tuple *src, tagSYM *sym, Tuple *val, tagSYM *valSym)
 {
     return IsSymRef(src) && IsClass1Operand(src) && !(IsSymRef(val) && valSym->definition) &&
-           val->type.CanEnregInline() && Read_busy(State()) && !TestBit(Read_busy(State()), val->sym->number) &&
+           val->type.CanEnregInline() && Read_tls_e2a4(State()) && !TestBit(Read_tls_e2a4(State()), val->sym->number) &&
            !ConflictsWithAny(sym, valSym);
 }
 
@@ -444,7 +425,7 @@ Tuple *__fastcall GoptCanCopyValue(Tuple *instr, Tuple *src, tagSYM *sym, tagSYM
                     return 0;
             }
         }
-        if (State()->probeKind == 1 && instr->kind == 0xe && src == instr->src && val->kind == 4)
+        if (State()->profileMode == 1 && instr->kind == 0xe && src == instr->src && val->kind == 4)
             return 0;
         if (IsFloatType<1>(src) && KindMask(val, 0x180))
             return 0;
@@ -462,10 +443,10 @@ Tuple *__fastcall GoptCanCopyValue(Tuple *instr, Tuple *src, tagSYM *sym, tagSYM
                 if (IsSymRef(val)) {
                     tagSYM *valSym = val->sym;
                     if (valSym->storage == 3) {
-                        if (State()->wvmMode && IsFixedIntrinsicResult(valSym))
+                        if (State()->managed && IsFixedIntrinsicResult(valSym))
                             return 0;
-                        if (!(State()->field_de5b && IsLikeTemporary(src, valSym)) &&
-                            !(State()->field_de5b && IsFreeForClass1(src, sym, val, valSym))) {
+                        if (!(State()->tls_de5b && IsLikeTemporary(src, valSym)) &&
+                            !(State()->tls_de5b && IsFreeForClass1(src, sym, val, valSym))) {
                             if (valSym->flag_3a_0 && sym->offset - s->offset > 0)
                                 return 0;
                             if (!IsFlaggedWithoutConflict(sym, valSym) && !(src->kind == 6 && src->type.CanEnreg()) &&

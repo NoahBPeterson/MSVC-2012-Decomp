@@ -1,5 +1,6 @@
 // build: /EHs-c-
 #include "symtab.h"
+#include "context.h"
 
 class rwlock {
 public:
@@ -21,7 +22,6 @@ struct tagSYMLIST {
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<tagSYMLIST *, ValidateNoWorkerWrite> g_103e821c;
-extern __declspec(thread) tagSYMLIST *tls_3b8;
 tagSYMLIST *SsrRemoveFromSymList(tagSYMBOL *, tagSYMLIST **);
 tagSYMBOL *SsrFindInitializerSeg(tagSYMBOL *);
 char *getmem(unsigned, unsigned);
@@ -37,7 +37,7 @@ int SsrRemoveFromGAllocSymList(tagSYMBOL *sym, tagSYMLIST **list)
     if (!removed)
         return 0;
     // Both accesses use the same computed address in the thread's block.
-    tagSYMLIST **freeList = &tls_3b8;
+    tagSYMLIST **freeList = &tlsContext.freeSymLists;
     removed->next = *freeList;
     *freeList = removed;
     return 1;

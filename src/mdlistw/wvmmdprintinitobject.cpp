@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // Prints the data directives of a run of equal values.
+#include "context.h"
 struct tagSYMBOL;
 int __cdecl LiPrint(const char *format, ...);
 void LiSetColumn(int column);
@@ -34,11 +35,6 @@ struct tagSYMBOL {
     int size;                       // 0x3f
 };
 #pragma pack(pop)
-struct ThreadState {
-    char field_0[0x98a0];
-    int column;                     // 0x98a0
-};
-extern __declspec(thread) ThreadState tls_0;
 
 void WvmMdPrintFloatObject(int kind, char *data, long count);
 char *WvmMdGetSymStorageSz(int size);
@@ -61,23 +57,23 @@ void WvmMdPrintInitObject(initil *init)
         return;
     }
     do {
-        tls_0.column = 0;
+        tlsContext.column = 0;
         LiPrint(szNewline);
         LiSetColumn(8);
-        tls_0.column += LiPrint("%s", WvmMdGetSymStorageSz(value->size));
+        tlsContext.column += LiPrint("%s", WvmMdGetSymStorageSz(value->size));
         LiSetColumn(16);
         switch (value->size) {
         case 1:
-            tls_0.column += LiPrint("0x%01x", value->byte);
+            tlsContext.column += LiPrint("0x%01x", value->byte);
             break;
         case 2:
-            tls_0.column += LiPrint("0x%x", value->word);
+            tlsContext.column += LiPrint("0x%x", value->word);
             break;
         case 4:
-            tls_0.column += LiPrint("0x%lx", value->dword);
+            tlsContext.column += LiPrint("0x%lx", value->dword);
             break;
         case 8:
-            tls_0.column += LiPrint("0x%08lx%08lx", value->dwords[1], value->dwords[0]);
+            tlsContext.column += LiPrint("0x%08lx%08lx", value->dwords[1], value->dwords[0]);
             break;
         default:
             assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdlistw.c", 0x55c);

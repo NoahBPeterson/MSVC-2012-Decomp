@@ -4,6 +4,7 @@
 // whatever ecx holds. The file keeps the plain build all the same, because under `// build: ltcg` check.py cannot pair
 // OptInstrExpr's jump table.
 #include <intrin.h>
+#include "context.h"
 
 enum TyBaseType { TY_BLOCK = 6 };
 enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };
@@ -71,28 +72,11 @@ public:
 enum FPMOperation { FPM_OPERATION_UNKNOWN = 0 };
 
 // The compiler's thread-local state, from offset 8 of the thread's block; the offsets below count from its start.
-struct OptState {
-    char field_0[0xf5b4 - 8];
-    unsigned char optimizeExprs;    // +0xf5b4: set by Vectorize_Finish: expressions may be optimised
-    char field_f5b5[0xf6ec - 0xf5b5];
-    int treeChanged;                // +0xf6ec: a rewrite changed the tree
-    int field_f0;
-    int optPass;                    // +0xf6f4: the OptFuncExpr pass (1 or 2) while it runs, else 0
-    int field_f8;
-    unsigned char field_f6fc;       // +0xf6fc: cleared before each expression
-    char field_f6fd[0x123f4 - 0xf6fd];
-    int field_123f4;                // +0x123f4
-};
-struct ThreadState {
-    int field_0[2];
-    OptState state;
-};
-extern __declspec(thread) ThreadState tls_0;
 
 // The state reached through its address (docs/codegen.md, "Thread-local state").
-static __forceinline OptState *State()
+static __forceinline CContext *State()
 {
-    OptState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -112,7 +96,6 @@ Tuple *__fastcall OptExpr(Tuple *t);
 void __fastcall OptEliminateFloatIntrinCvts(Tuple *t);
 int __fastcall InDPStubProcessing();
 unsigned char __fastcall FPMOperationIsAllowed(FPMOperation operation);
-
 
 // Operand kinds 1 and 2, a register or a variable, whose symbol has one defining tuple: a temporary of a tree.
 #define OPT_IS_REG_OR_VAR(t) ((1 << (t)->kind) & ((1 << 1) | (1 << 2)))
@@ -186,16 +169,16 @@ Tuple *__fastcall OptConstFold(Tuple *t, Tuple *parent)
                     }
                     if (OptApplyIntArith(t, t->type, c, s)) {
                         Tuple::RemoveSrc(t, s);
-                        State()->treeChanged = 1;
+                        State()->changed = 1;
                     }
                 } else if (s->kind == 3 && t->opcode == OPADD)
                     addr = s;
             }
             // An address plus a constant becomes the address of the symbol at that offset.
-            if (tls_0.state.optimizeExprs && addr && c && !(addr->sym->flags_a & 0x40)
+            if (((unsigned char &)tlsContext.tls_f5b4) && addr && c && !(addr->sym->flags_a & 0x40)
                 && addr->sym->offset + (long)c->value >= 0
                 && ((addr->sym->type.bits & 0x1f000) == 0x6000 || (addr->sym->type.bits & 0x1f000) == 0x7000
-                    || (long)c->value < (int)((unsigned short)addr->sym->type.bits & 0xfff) || tls_0.state.optPass > 0)
+                    || (long)c->value < (int)((unsigned short)addr->sym->type.bits & 0xfff) || tlsContext.optPass > 0)
                 && Tuple::FixIval(c->value, g_103e8200) == Tuple::FixIval(c->value, c->type)) {
                 tagSYM *sym = addr->sym;    // read before the block type is built, as in the original
                 TupleType type(TY_BLOCK, 0);
@@ -214,7 +197,7 @@ Tuple *__fastcall OptConstFold(Tuple *t, Tuple *parent)
                         c = OptApplyFloatArith(t, t->type, c, s);
                         if (c) {
                             Tuple::RemoveSrc(t, s);
-                            tls_0.state.treeChanged = 1;
+                            tlsContext.changed = 1;
                         }
                     } else
                         c = s;
@@ -228,12 +211,12 @@ Tuple *__fastcall OptConstFold(Tuple *t, Tuple *parent)
         if (s->kind == 7) {
             if (OptApplyIntArith(t, t->type, s, 0)) {
                 t = OptLiftSrc(t, parent);
-                tls_0.state.treeChanged = 1;
+                tlsContext.changed = 1;
             }
         } else if (s->kind == 8) {
             if (OptApplyFloatArith(t, t->type, s, 0)) {
                 t = OptLiftSrc(t, parent);
-                tls_0.state.treeChanged = 1;
+                tlsContext.changed = 1;
             }
         }
     } else if (Tuple::IsOpcodeBinary(t->opcode)) {
@@ -242,13 +225,13 @@ Tuple *__fastcall OptConstFold(Tuple *t, Tuple *parent)
             if (OptApplyIntArith(t, t->type, s, s->next)) {
                 Tuple::RemoveSrc(t, t->src->next);
                 t = OptLiftSrc(t, parent);
-                tls_0.state.treeChanged = 1;
+                tlsContext.changed = 1;
             }
         } else if (s->kind == 8 && s->next->Kind() == 8) {
             if (OptApplyFloatArith(t, t->type, s, s->next)) {
                 Tuple::RemoveSrc(t, t->src->next);
                 t = OptLiftSrc(t, parent);
-                tls_0.state.treeChanged = 1;
+                tlsContext.changed = 1;
             }
         }
     }
@@ -259,11 +242,11 @@ Tuple *__fastcall OptConstFold(Tuple *t, Tuple *parent)
 // @ 0x10162470 forced 0,1,2,8,9,10,12,11,3,4,5/6,7
 Tuple *__fastcall OptInstrExpr(Tuple *t)
 {
-    tls_0.state.field_f6fc = 0;
-    if (tls_0.state.optimizeExprs) {
+    tlsContext.tls_f6fc = 0;
+    if (((unsigned char &)tlsContext.tls_f5b4)) {
         switch (t->kind) {
         case 18:
-            if (!tls_0.state.field_123f4 && !InDPStubProcessing() && FPMOperationIsAllowed((FPMOperation)0x1f)
+            if (!tlsContext.managed && !InDPStubProcessing() && FPMOperationIsAllowed((FPMOperation)0x1f)
                 && t->type.bits == g_103e81f0.bits)
                 OptEliminateFloatIntrinCvts(t);
             // fall through

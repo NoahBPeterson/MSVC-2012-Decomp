@@ -1,6 +1,7 @@
 // Records and callees shared by the functions that work on the profile records of a call graph node.
 #pragma once
 #include "accessors.h"
+#include "context.h"
 extern "C" void *__cdecl memcpy(void *, const void *, unsigned);
 #pragma function(memcpy)
 
@@ -220,8 +221,6 @@ struct PogoProbeCounts {
     char field_2a[0x32 - 0x2a];
     unsigned short valueProbes;         // +0x32
 };
-extern __declspec(thread) PogoProbeCounts *tls_107c0;
-extern __declspec(thread) tagPGDFUNCRECORD *tls_10814;
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlledBase {

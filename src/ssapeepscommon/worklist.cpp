@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 #include "ssa.h"
+#include "context.h"
 
 struct tagPPSSAWORKLIST {
     Tuple *items[100];
@@ -40,7 +41,6 @@ struct SsaDefUses {
     unsigned capacity;
     void *list;
 };
-extern __declspec(thread) SsaDefUses *tls_114cc;
 extern const unsigned long RegAttrib[];
 
 namespace PpSsaFoldMemOpEqNS {
@@ -75,7 +75,7 @@ bool MatchPatternHelper(Tuple *, Tuple *store, Tuple *&load, Tuple *operand)
     load = candidate;
     if (!IsLoad(candidate) || Tuple::CmpLeafs(candidate->src, store->dst))
         return false;
-    if (tls_114cc[def->field_14 >> 2].count != 1)
+    if (tlsContext.uses[def->field_14 >> 2].count != 1)
         return false;
     return !Tuple::QuerySideEffectHelper(load, 1);
 }

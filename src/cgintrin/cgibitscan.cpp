@@ -1,4 +1,5 @@
 // Expands a bit scan: stores the index through the first argument and the zero flag as the result.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -54,11 +55,9 @@ struct tagSYM {
     int offset;
     char field_2c[0x38];
 };
-struct ThreadState { char field_0[0xdcec]; int hasPas; char field_dcf0[0x36fc]; tagSYM *regs; };
-extern __declspec(thread) ThreadState tls_8;
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -94,7 +93,7 @@ Tuple *CgiBitScan(Tuple *instr, TupleType type, unsigned long opcode, Tuple **ar
     if (hasResult) {
         flags = Tuple::MakeTmpReg(g_103fa608);
         SymOf(flags)->def = t;
-        flags->reg = &State()->regs[353];
+        flags->reg = &State()->registers[353];
         Tuple::AppendDst(t, flags);
     }
     if (KindOf(args[0]) == 3) {
@@ -106,7 +105,7 @@ Tuple *CgiBitScan(Tuple *instr, TupleType type, unsigned long opcode, Tuple **ar
     } else {
         Tuple *address = LoMakeTmpVarReg(g_103fa5e8);
         Tuple::MakeUnary(0x13b, g_103fa5e8, address, args[0], Tuple::InsertBefore, instr);
-        unsigned pas = State()->hasPas && !FWvmSafe.value ? MscGetDstPasIndex(instr) : 0;
+        unsigned pas = State()->optimizing && !FWvmSafe.value ? MscGetDstPasIndex(instr) : 0;
         t = Tuple::MakeUnary(0x13b, g_103fa5e4, Tuple::MakeIndir(0x4fe, g_103fa5e4, 0, 0, address, 0, pas, 0xff),
             Tuple::MakeReg(0x4fb, g_103fa5e4, SymMakeEquiv(SymOf(index), g_103fa5e4, 4, 0), 0), Tuple::InsertBefore, instr);
     }

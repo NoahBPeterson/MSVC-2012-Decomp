@@ -1,4 +1,5 @@
 // Clear BGI stack marks on the return paths of a function.
+#include "context.h"
 struct tagSYMBOL;
 struct tagBLOCK;
 struct tagFUNC;
@@ -58,17 +59,6 @@ struct tagFUNC {
     int baseLine;
 };
 struct tagMOD { char field_0[0x398]; unsigned flags; };
-struct ThreadState {
-    char field_0[0x850];
-    tagMOD *volatile module;  // the two mode tests each load the module again
-    char field_854[0xdcb0 - 0x854];
-    int absoluteLine;
-    int field_dcb4[2];
-    int line;
-    char field_dcc0[0xdcf4 - 0xdcc0];
-    int enabled;
-};
-extern __declspec(thread) ThreadState tls_0;
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> BGIOptTable, FWvmSafe;
@@ -88,9 +78,9 @@ void UncolorStack(tagFUNC *, _tag_NSYMLIST *, _tag_NSYMLIST *, unsigned __int64,
 
 static __forceinline void SetExitLine(tagFUNC *fn, Tuple *where)
 {
-    tls_0.line = where->line;
+    tlsContext.line = where->line;
     if (where->line)
-        tls_0.absoluteLine = fn->baseLine + where->line;
+        tlsContext.sourceLine = fn->baseLine + where->line;
 }
 
 // @ 0x101c90b0 forced conv ?ColorMemory@@YIXPAUtagFUNC@@PAVTuple@@1H_K1W4MemoryType@@@Z dead=0; shrinkwrap off
@@ -142,8 +132,8 @@ void UncolorStack(tagFUNC *, _tag_NSYMLIST *list, _tag_NSYMLIST *, unsigned __in
 {
     if (!list->count)
         return;
-    if ((tls_0.module->flags & 0x78000000) == 0x10000000 ||
-        (tls_0.module->flags & 0x78000000) == 0x20000000) {
+    if ((((tagMOD * volatile&)tlsContext.module)->flags & 0x78000000) == 0x10000000 ||
+        (((tagMOD * volatile&)tlsContext.module)->flags & 0x78000000) == 0x20000000) {
         Tuple *end = AddressOfLocal(list->head->symbol, where);
         Tuple *base = Tuple::MakeTmpBinary(0x52d, g_103e79a4, end, Tuple::MakeIntConst(g_103e79a4, total),
                                            Tuple::InsertBefore, where)->dst;
@@ -192,6 +182,6 @@ void UncolorStack(tagFUNC *, _tag_NSYMLIST *list, _tag_NSYMLIST *, unsigned __in
     Tuple *dest = Tuple::MakeTmpUnary(0x50d, g_103e79a4, Tuple::Copy(start->dst, POOL_0), Tuple::InsertBefore, where);
     Tuple *clear = Tuple::MakeIntrinsic(0, g_103e79a4, 0, dest->dst, zero->dst, length->dst, one->dst,
                                         0xad, Tuple::InsertBefore, where);
-    if (tls_0.enabled && !FWvmSafe.value)
+    if (tlsContext.optimizing && !FWvmSafe.value)
         Tuple::AppendDst(clear, Tuple::MakeSymSet(1));
 }

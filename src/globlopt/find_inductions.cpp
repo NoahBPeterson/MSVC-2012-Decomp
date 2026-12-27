@@ -2,6 +2,7 @@
 // those with an assignment that is not `iv = iv` or `iv = iv +- constant` are taken out until nothing changes.
 #include "tuple.h"
 #include "accessors.h"
+#include "context.h"
 
 typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
@@ -47,10 +48,6 @@ struct tagBV {
 // The last test of the function reads `kind` and `dst` again for every condition (accessors.h).
 CHECKED_READ(kind)
 CHECKED_READ(dst)
-
-extern __declspec(thread) tagBV *tls_dd8c;     // the candidates
-extern __declspec(thread) tagBV *tls_dd9c;     // variables known not to be induction variables
-extern __declspec(thread) tagBV *tls_ddb8;     // the candidates before this loop
 
 void SbvCopy(tagBV *to, tagBV *from);
 void SbvMinus(tagBV *bv, tagBV *minus);
@@ -144,7 +141,7 @@ static __forceinline unsigned char TestAndClrBit(tagBV *bv, unsigned long bit)
 // @ 0x1010fba0 forced 0,1,2,3,4,5,6,23,24,25,26,27,28,29,30,31,32,47,48,49,50,51,52,55,53,54,7,8,9,10,11,12,13,14,15,16,17,18,20,21,19,22,33,34,68,69,70,71,72,73,74,57,58,60,61,63,64,65,66,67,44,45,46,35,37,38,39,41,42,43,56,59,36,40/62; prio _t$1 1; prio _block$1 2; prio _first$1 3; prio _loop$1 7; reg t799 edx; reg t802 eax
 int LoptFindInductionVariables(tagLOOP *loop)
 {
-    SbvCopy(tls_ddb8, tls_dd8c);
+    SbvCopy(tlsContext.testSet, tlsContext.tls_dd8c);
 
     for (tagBLOCK *block = loop->firstBlock; block != loop->lastBlock->next; block = block->next) {
         if (block->loop != loop)
@@ -164,13 +161,13 @@ int LoptFindInductionVariables(tagLOOP *loop)
                 if (GCAddIsInteriorPointer(t))
                     break;
                 if (Read_kind(t->dst) == 2 && !(t->dst->operandFlags & 0x20000) && !(t->dst->sym->flags & 2))
-                    SetBit(tls_dd8c, t->dst->sym->key);
+                    SetBit(tlsContext.tls_dd8c, t->dst->sym->key);
                 break;
             }
         }
     }
 
-    SbvMinus(tls_dd8c, tls_dd9c);
+    SbvMinus(tlsContext.tls_dd8c, tlsContext.tls_dd9c);
     unsigned char changed;
     do {
         changed = 0;
@@ -199,7 +196,7 @@ int LoptFindInductionVariables(tagLOOP *loop)
                 default:
                     if ((instr->flags & TUPLE_IS_INSTR) && Read_dst(instr) && Read_kind(Read_dst(instr)) == 2
                         && !(IsSymLeaf(Read_dst(instr)) && Read_dst(instr)->sym->aliasInfo)
-                        && TestAndClrBit(tls_dd8c, Read_dst(instr)->sym->key))
+                        && TestAndClrBit(tlsContext.tls_dd8c, Read_dst(instr)->sym->key))
                         changed = 1;
                     break;
                 }

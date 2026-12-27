@@ -95,10 +95,6 @@ extern "C" SymList *__fastcall MscListNew(unsigned pool, SymList **head);
 extern "C" void __fastcall freemem(unsigned pool);
 extern "C" void __fastcall Remove(Tuple *t);
 extern int RegAttrib[];
-extern __declspec(thread) struct PruneState {
-    char field_0[8];
-    int flag_114c0;
-} *tls_pruneState;
 
 void __fastcall SsaClearPhiVisited(tagFUNC *func);
 

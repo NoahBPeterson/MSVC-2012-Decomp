@@ -1,6 +1,7 @@
 // build: ltcg /O2
 // RdrAddCvts (reader.obj): give the tuple *leafPtr the wanted type, with a conversion after *where when one is needed.
 #include <new>
+#include "context.h"
 
 struct tagSYMBOL;
 struct tagSYM;
@@ -93,19 +94,6 @@ struct tagMOD {
     char field_0[0x388];
     unsigned char field_388;        // 0x388
 };
-struct ReaderState {                // the offsets in names count from the start of the thread's block
-    char field_0[0x850 - 8];
-    tagMOD *module;                 // 0x850
-    char field_854[0xdcd8 - 0x854];
-    int putShorteningConverts;      // 0xdcd8
-    char field_dcdc[0x123f4 - 0xdcdc];
-    int wvm;                        // 0x123f4
-};
-struct ThreadState {
-    char field_0[8];
-    ReaderState state;
-};
-__declspec(thread) ThreadState tls_0;
 
 extern TupleType g_103ea4b4, g_103ea4bc;    // int and unsigned, four bytes
 
@@ -114,9 +102,9 @@ unsigned long MapOpcode(unsigned long);
 // The real body (0x1019a720). It stores nothing, so what was read before the call is still known behind it.
 __declspec(noinline) int MdmPutShorteningConverts()
 {
-    if (tls_0.state.wvm != 0)
+    if (tlsContext.managed != 0)
         return 1;
-    return tls_0.state.putShorteningConverts;
+    return tlsContext.putShorteningConverts;
 }
 void SymFree(tagSYM *);
 tagSYM *SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);
@@ -138,9 +126,9 @@ __declspec(noinline) void Tuple::Unlink(Tuple *t)
     }
 }
 
-static __forceinline ReaderState *State()
+static __forceinline CContext *State()
 {
-    ReaderState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -318,7 +306,7 @@ Tuple *RdrAddCvts(Tuple **leafPtr, TupleType type, Tuple **where)
                     } else if (SizeOf(At(leafPtr)) >= SizeOf(SourceOf(definition)) &&
                                !(BaseOf(At(leafPtr)) == BASE_2 && BaseOf(SourceOf(definition)) == BASE_1) &&
                                !(IsInteger(At(leafPtr)) && BaseOf(SourceOf(definition)) == BASE_FLOAT) &&
-                               !(State()->wvm && SameSize(SourceOf(definition)->type, At(leafPtr)->type) &&
+                               !(State()->managed && SameSize(SourceOf(definition)->type, At(leafPtr)->type) &&
                                  SizeOf(At(leafPtr)) < 8 &&
                                  (BaseOf(At(leafPtr)) == BASE_1) != (BaseOf(SourceOf(definition)) == BASE_1))) {
                         if (!(At(leafPtr)->operandFlags & 0x40)) {
@@ -340,14 +328,14 @@ Tuple *RdrAddCvts(Tuple **leafPtr, TupleType type, Tuple **where)
             unsigned short size = type.Size();
             if (size <= SizeOf(At(leafPtr)) &&
                 !(size < SizeOf(At(leafPtr)) && (SizeOf(At(leafPtr)) > 8 || MdmPutShorteningConverts())) &&
-                !(State()->wvm && size == SizeOf(At(leafPtr)) && size < 8 &&
+                !(State()->managed && size == SizeOf(At(leafPtr)) && size < 8 &&
                   ((type.bits & BASE_MASK) == BASE_1) != (BaseOf(At(leafPtr)) == BASE_1))) {
                 Retype(leafPtr, type);
                 break;
             }
             if (size > 8 && SizeOf(At(leafPtr)) < 8) {
                 result = RdrAddCvts(leafPtr, g_103ea4bc, where);
-            } else if (State()->wvm && SizeOf(At(leafPtr)) > 4 && size < 4) {
+            } else if (State()->managed && SizeOf(At(leafPtr)) > 4 && size < 4) {
                 if (BaseOf(At(leafPtr)) == BASE_1)
                     result = RdrAddCvts(leafPtr, g_103ea4bc, where);
                 else

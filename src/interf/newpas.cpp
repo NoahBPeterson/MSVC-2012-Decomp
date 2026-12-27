@@ -1,10 +1,8 @@
 // build: ltcg
 // interf.obj: allocate a PAS index covering a range of values.
 #include "internal.h"
+#include "context.h"
 
-extern __declspec(thread) int tls_dcf4;
-extern __declspec(thread) int tls_ebc0;
-extern __declspec(thread) unsigned tls_ec48;
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled {
 public:
@@ -12,7 +10,6 @@ public:
 };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 struct PasWord { unsigned lo, hi; };
-extern __declspec(thread) PasWord *tls_ec1c;
 
 unsigned ItfNewPASAux(unsigned counter, long a, unsigned b, unsigned c, unsigned d, unsigned e);
 
@@ -22,10 +19,10 @@ unsigned ItfNewPASAux(unsigned counter, long a, unsigned b, unsigned c, unsigned
 unsigned __fastcall ItfNewPAS(unsigned pas, long delta, unsigned extra)
 {
     unsigned long index = pas;
-    if (tls_dcf4 && !FWvmSafe.value && tls_ebc0 && index >= tls_ec48) {
-        index -= tls_ec48;
-        delta += tls_ec1c[index * 2 + 1].hi;
-        return ItfNewPASAux(tls_ec1c[index * 2].hi, delta, extra, tls_ec1c[index * 2].lo, pas, 0);
+    if (tlsContext.optimizing && !FWvmSafe.value && tlsContext.hasPas && index >= tlsContext.tls_ec48) {
+        index -= tlsContext.tls_ec48;
+        delta += ((PasWord *&)tlsContext.pasMap)[index * 2 + 1].hi;
+        return ItfNewPASAux(((PasWord *&)tlsContext.pasMap)[index * 2].hi, delta, extra, ((PasWord *&)tlsContext.pasMap)[index * 2].lo, pas, 0);
     }
     return index;
 }

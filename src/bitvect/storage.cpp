@@ -1,12 +1,13 @@
 #include "storage.h"
+#include "context.h"
 
 // FbvCreate inlines the free-list lookup, unlike the standalone call in take.cpp.
 static __forceinline tagBV *TakeVector(tagMEMPOOL pool)
 {
-    tagBV *bv = tls_450.vectors[pool];
+    tagBV *bv = (*(VectorPools *)tlsContext.firstFreeNode).vectors[pool];
     if (!bv)
         return (tagBV *)getmem(pool, sizeof(tagBV));
-    tls_450.vectors[pool] = bv->nextFree;
+    (*(VectorPools *)tlsContext.firstFreeNode).vectors[pool] = bv->nextFree;
     bv->head = 0;
     return bv;
 }
@@ -14,8 +15,8 @@ static __forceinline tagBV *TakeVector(tagMEMPOOL pool)
 static __forceinline void ReturnVector(tagBV *bv)
 {
     int pool = bv->pool;
-    bv->nextFree = tls_450.vectors[pool];
-    tls_450.vectors[pool] = bv;
+    bv->nextFree = (*(VectorPools *)tlsContext.firstFreeNode).vectors[pool];
+    (*(VectorPools *)tlsContext.firstFreeNode).vectors[pool] = bv;
 }
 
 // @ 0x100d71c0 exact
@@ -38,13 +39,13 @@ static __forceinline void ReturnList(tagBV *bv)
 {
     if (bv->head) {
         int pool = bv->pool;
-        if (tls_450.first[pool])
-            tls_450.last[pool]->next = bv->head;
+        if ((*(VectorPools *)tlsContext.firstFreeNode).first[pool])
+            (*(VectorPools *)tlsContext.firstFreeNode).last[pool]->next = bv->head;
         else
-            tls_450.first[pool] = bv->head;
+            (*(VectorPools *)tlsContext.firstFreeNode).first[pool] = bv->head;
         for (tagSBV *node = bv->head; node; node = node->next) {
             if (!node->next) {
-                tls_450.last[pool] = node;
+                (*(VectorPools *)tlsContext.firstFreeNode).last[pool] = node;
                 break;
             }
         }

@@ -1,6 +1,7 @@
 // build: ltcg
 // Global optimiser: a jump to a compare whose result is known on that path goes straight to
 // where the compare would go.
+#include "context.h"
 
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -79,20 +80,7 @@ struct tagFUNC {
     int firstLine;                                  // 0x48
 };
 
-struct GoptThreadState {
-    char field_e0[0xdcb0 - 0xe0];                   // 0xe0
-    int currentLine;                                // 0xdcb0
-    char field_dcb4[8];                             // 0xdcb4
-    int currentLineOffset;                          // 0xdcbc
-    char field_dcc0[0x1b8];                         // 0xdcc0
-    tagGOPTLIST *changedBlocks;                     // 0xde78
-    char field_de7c[0x28c0];                        // 0xde7c
-    int foldMode;                                   // 0x1073c: 2: a profile is applied
-};
 #pragma pack(pop)
-
-// The thread's variables from offset 0xe0 on, where the link of this file puts them.
-extern __declspec(thread) GoptThreadState tls_e0;
 
 tagSYMBOL *__fastcall newlabel();
 tagGRAPHEDGE *__fastcall GrFindEdge(tagGRAPHNODE *from, tagGRAPHNODE *to);
@@ -136,9 +124,9 @@ static __forceinline unsigned short LineOf(Tuple *t)
 
 static __forceinline void SetCurrentLine(Tuple *t, tagFUNC *func)
 {
-    tls_e0.currentLineOffset = LineOf(t);
+    tlsContext.line = LineOf(t);
     if (LineOf(t))
-        tls_e0.currentLine = LineOf(t) + func->firstLine;
+        tlsContext.sourceLine = LineOf(t) + func->firstLine;
 }
 
 // @ 0x10162520 forced 0,17,18,25,26,32,33,34,1,2,3,20,27,28,29,49,50,53,54,55,41,42,7,8,10,19,11,12,15,16,13,14,21,4,5,6,22,23,43,45,46,35,36,38,39,57,9,66,68,69,51,40,59,60,78,58~,24,30,31,47,48,61,52,56/62,63,73,74,79,80,81,91,92,64,65,75,76,77,88,89,90,67,82,83,84,93,94,95,99,100,101,44,70,71,72,85,86,87,96,97,98,37,102,103; speed off; counts entry=10000000 fill L57#1=9999999/1 L63#1=9999999/1
@@ -200,7 +188,7 @@ tagARC *__fastcall GoptRedirectConstantCompareJump(tagFUNC *func, tagARC *arc, T
         redirect = 0;
     }
 
-    if (tls_e0.foldMode == 2)
+    if (tlsContext.profileMode == 2)
         PogoFgFixRedirectedCompare(branch, use, target == BranchLabel(use), redirect == 0);
     if (copy)
         Tuple::InsertBefore(branch, Tuple::Copy(copy, tagMEMPOOL_0));
@@ -218,7 +206,7 @@ tagARC *__fastcall GoptRedirectConstantCompareJump(tagFUNC *func, tagARC *arc, T
         arc = FgAddArc(func, source, target->labelBlock);
         // Through a pointer: with the address taken, the store to currentLineOffset may change t->line, which
         // is therefore read again.
-        tagGOPTLIST **changed = &tls_e0.changedBlocks;
+        tagGOPTLIST **changed = &tlsContext.deadBlocks;
         *changed = GoptListPush(*changed, destination);
     } while (isSwitch);
     return arc;

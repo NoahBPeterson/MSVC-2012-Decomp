@@ -1,4 +1,5 @@
 // Reset candidate state before checking duplicate spills for legal renames.
+#include "context.h"
 struct tagFUNC;
 struct tagNCOLDDSSYM;
 struct Symbol {
@@ -16,7 +17,7 @@ struct SymbolBlock {
     int field_8;
     Symbol entries[1];
 };
-struct SymbolTable {
+struct tagBESYMTAB {
     char pad_0[0x10];
     SymbolBlock *blocks;
 };
@@ -25,16 +26,6 @@ struct tagNCOLDDSSYM {
     Symbol *first, *second, *third;
     tagNCOLDDSSYM *next;
 };
-struct State {
-    char pad_0[0xdcf4];
-    int optimizing;
-    char pad_dcf8[0xf6bc - 0xdcf8];
-    tagNCOLDDSSYM end;
-    tagNCOLDDSSYM *groups;
-    char pad_f6d0[0x11534 - 0xf6d0];
-    SymbolTable *symbols;
-};
-extern __declspec(thread) State tls_0;
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
@@ -49,9 +40,9 @@ void NColDdsRenameCandidates(tagFUNC *);
 // @ 0x1017a7c0 forced 0,13,1,2,8,9,10,11,12,3,7,4,6,5; shrinkwrap off
 void NColDetectDuplicateSpills(tagFUNC *func)
 {
-    if (!tls_0.optimizing || FWvmSafe.value)
+    if (!tlsContext.optimizing || FWvmSafe.value)
         return;
-    for (SymbolBlock *b = tls_0.symbols->blocks; b; b = b->next) {
+    for (SymbolBlock *b = tlsContext.symtab->blocks; b; b = b->next) {
         for (Symbol *s = b->entries; s < b->end; ++s) {
             if (s->kind == 0x10)
                 continue;
@@ -61,11 +52,11 @@ void NColDetectDuplicateSpills(tagFUNC *func)
             s->primary = 0;
         }
     }
-    tls_0.end.first = 0;
-    tls_0.end.next = 0;
-    tls_0.groups = &tls_0.end;
+    (*(tagNCOLDDSSYM *)tlsContext.tls_f6bc).first = 0;
+    (*(tagNCOLDDSSYM *)tlsContext.tls_f6bc).next = 0;
+    tlsContext.groups = &(*(tagNCOLDDSSYM *)tlsContext.tls_f6bc);
     NColDdsDetermineCandidatePairs(func);
-    if (tls_0.groups != &tls_0.end) {
+    if (tlsContext.groups != &(*(tagNCOLDDSSYM *)tlsContext.tls_f6bc)) {
         NColDdsCalcGenKill(func);
         NColDdsPropagateLiveness(func);
         NColDdsVerifyLegalRenames(func);

@@ -1,4 +1,5 @@
 // Adds a multiplied operand to a strength-reduced instruction: a constant, or the induction variable's own copy, negated where needed.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -80,14 +81,9 @@ static __forceinline __int64 Value(Tuple *leaf)
 }
 enum SR_Action { SR_0 = 0 };
 struct tagBLOCK;
-struct GSTATE {
-    char field_0[0x114d4];
-    int defCount;
-};
-extern __declspec(thread) GSTATE tls_8;
-static __forceinline GSTATE *State()
+static __forceinline CContext *State()
 {
-    GSTATE *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -126,7 +122,7 @@ void LurStrengthReduceAppendSrc(Tuple *t, Tuple *leaf, TupleType type, Tuple **v
             negated->src->field_14 &= ~3;
         }
         negated->field_2c = t->field_2c;
-        negated->dst->set_ssa_DefNo(++State()->defCount);
+        negated->dst->set_ssa_DefNo(++((int &)State()->lastDefinition));
         negated->dst->field_14 = negated->dst->field_14 & ~1 | 2;
         negated->dst->prev = negated;
         Tuple *added = Tuple::AppendSrc(t, negated->dst);

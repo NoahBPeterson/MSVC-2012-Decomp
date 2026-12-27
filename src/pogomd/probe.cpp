@@ -2,6 +2,7 @@
 // TupleType has a user-declared copy constructor, so a TupleType passed by value is built in a stack
 // temporary (docs/codegen.md, CreateRestrictUserVarDef). This file declares its own Tuple: the shared one has no
 // TupleType::GetIndex.
+#include "context.h"
 struct tagSYMBOL;
 struct tagBLOCK;
 struct tagREGION;
@@ -138,11 +139,6 @@ extern TupleType g_103fa29c;
 extern TupleType g_103fa2a0;
 extern TupleType g_103fa2a8;
 
-extern __declspec(thread) char tls_8[];         // the thread's state from offset 8 on
-extern __declspec(thread) int tls_1073c;
-extern __declspec(thread) tagSYM *tls_107e8;
-extern __declspec(thread) char *tls_113f4;
-extern __declspec(thread) tagBV *tls_119dc;
 
 tagPROBEINFO *__fastcall PogoSetBranchInfo(Tuple *t, POGOBRANCHTYPE type, unsigned count);
 void __fastcall PogoSetBranchStatusDammit(tagPROBEINFO *, POGOBRANCHSTATUS);
@@ -212,10 +208,10 @@ void __fastcall PogoMdFunctionInit(tagFUNC *func)
 {
     tagBV *bv = BvAllocPbv(MEMPOOL_DEFAULT);
     bv->field_4 = 0;
-    tls_119dc = bv;
+    tlsContext.tls_119dc = bv;
     SbvSetBit(bv, 0xc);
-    SbvSetBit(tls_119dc, 0xb);
-    SbvSetBit(tls_119dc, 0x161);
+    SbvSetBit(tlsContext.tls_119dc, 0xb);
+    SbvSetBit(tlsContext.tls_119dc, 0x161);
 }
 
 // @ 0x1021df50 forced shrinkwrap off
@@ -237,7 +233,7 @@ void __fastcall PogoMdLegalize(Tuple *t)
     if (t->field_28 != 0)
         return;
     info = PogoSetBranchInfo(t, (POGOBRANCHTYPE)3, 0);
-    if (tls_1073c != 2)
+    if (tlsContext.profileMode != 2)
         return;
     Tuple *prev = Tuple::FindPrev(t, 0x19);
     info->first = 0;
@@ -271,9 +267,9 @@ int __fastcall PogoMdShouldOptimizeValueProbe(Tuple *t, __int64 count)
 // @ 0x1021e680 exact
 int __fastcall PogoMdTupIsProbe(Tuple *t)
 {
-    if (tls_1073c != 1 || !(t->flags & 1))
+    if (tlsContext.profileMode != 1 || !(t->flags & 1))
         return 0;
-    return Tuple::FindSrcRegInterf(t, (tagSYM *)(tls_113f4 + 0x514)) != 0;
+    return Tuple::FindSrcRegInterf(t, &tlsContext.registers[0xd]) != 0;
 }
 
 // @ 0x1021d960 exact
@@ -315,7 +311,7 @@ Tuple *__fastcall PogoMdFallThroughProbeLoc(Tuple *t)
             for (; next; next = Tuple::FindNextInstr(next)) {
                 if (next->kind == 0x14 && next->opcode == 0x58f)
                     break;
-                if (!Tuple::FindSrcRegInterf(next, (tagSYM *)(tls_113f4 + 0x161 * sizeof(tagSYM))))
+                if (!Tuple::FindSrcRegInterf(next, &tlsContext.registers[0x161]))
                     break;
                 t = next;
             }
@@ -327,10 +323,10 @@ Tuple *__fastcall PogoMdFallThroughProbeLoc(Tuple *t)
 // @ 0x1021da10 forced copyprop L7#2 off; reg t393 eax
 void __fastcall PogoMdFixFalseEpilogues(tagFUNC *func)
 {
-    char *state = tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);                       // keeps the address in a register of its own
     int current = 0;
-    if (*(int *)(state + 0x107f4) == 0)
+    if (state->separated == 0)
         return;
     int segment = current;
     for (Tuple *t = func->field_8->body->first; t; t = t->next) {
@@ -379,9 +375,9 @@ Tuple *__fastcall PogoMdGenLEA(Tuple *a, tagSYM *sym,
                                void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where)
 {
     Tuple *address = Tuple::MakeDataAddr(SymAddressOpcode[sym->storage], sym);
-    char *state = tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);                       // keeps the address in a register of its own
-    return Tuple::MakeUnary(LoMOVorLEA(address), *(TupleType *)(state + 0xdc98), a, address, Tuple::InsertBefore, where);
+    return Tuple::MakeUnary(LoMOVorLEA(address), (TupleType &)state->pointerType, a, address, Tuple::InsertBefore, where);
 }
 
 // @ 0x1021dc80 exact
@@ -390,9 +386,9 @@ void __fastcall PogoMdGenProbeCall(Tuple *t, Tuple *cookie, Tuple *args, POGO_VE
     const char *name = g_10021b5c[v];
     Tuple *target;
     if (!name) {
-        char *state = tls_8;
+        CContext *state = &tlsContext;
         __assume(state != 0);                   // keeps the address in a register of its own
-        unsigned short size = (unsigned short)((TupleType *)(state + 0xdc98))->bits & 0xfff;
+        unsigned short size = (unsigned short)state->pointerType & 0xfff;
         int offset = size * v;
         target = Tuple::MakeSym(0x4fd, g_103fa294,
                                 SymMakeEquiv(SymMakeUserVar(libentry("__PogoRuntimeVector", 0, 0)), g_103fa294, 0, offset));
@@ -409,7 +405,7 @@ void __fastcall PogoMdGenProbeCall(Tuple *t, Tuple *cookie, Tuple *args, POGO_VE
         if (v != 3)
             Tuple::AppendSrc(call, Tuple::MakePhysReg(0xd, g_103fa294));
     }
-    Tuple::AppendDst(call, Tuple::MakeRegSet(tls_119dc));
+    Tuple::AppendDst(call, Tuple::MakeRegSet(tlsContext.tls_119dc));
 }
 
 // @ 0x1021ddc0 forced conv ?csize@@YIHPAUtagFUNC@@PAVTuple@@@Z dead=0; frame align pad
@@ -420,7 +416,7 @@ void __fastcall PogoMdInlinePathProbeThunk(tagFUNC *func, Tuple *t)
     if (probe->isConst)
         leaf = Tuple::MakeIntConst(g_103fa298, probe->value);
     else
-        leaf = Tuple::MakeSym(SymExtractOpcode[tls_107e8->storage], g_103fa298, tls_107e8);
+        leaf = Tuple::MakeSym(SymExtractOpcode[tlsContext.tls_107e8->storage], g_103fa298, tlsContext.tls_107e8);
     Tuple *reg = Tuple::MakePhysReg(0xc, g_103fa294);
     csize(func, Tuple::MakeUnary(LoMOVorLEA(leaf), g_103fa29c, reg, leaf, Tuple::InsertBefore, t));
     leaf = Tuple::MakeIntConst(g_103fa298, ((PATHPROBE *)t->field_28)->id);
@@ -443,7 +439,7 @@ void __fastcall PogoMdLowerPathProbe(tagFUNC *func, Tuple *t)
     if (probe->isConst)
         leaf = Tuple::MakeIntConst(g_103fa294, probe->value);
     else
-        leaf = Tuple::MakeSym(SymExtractOpcode[tls_107e8->storage], g_103fa294, tls_107e8);
+        leaf = Tuple::MakeSym(SymExtractOpcode[tlsContext.tls_107e8->storage], g_103fa294, tlsContext.tls_107e8);
     Tuple *reg = Tuple::MakePhysReg(0xc, g_103fa294);
     Tuple::MakeUnary(LoMOVorLEA(leaf), g_103fa294, reg, leaf, Tuple::InsertBefore, t);
     leaf = Tuple::MakeIntConst(g_103fa294, ((PATHPROBE *)t->field_28)->id);
@@ -506,9 +502,9 @@ void __fastcall PogoMdLowerSimpleProbe(Tuple *t, Tuple *counter)
     } else {
         Tuple *mem = Tuple::MakeIndir(0x4ff, g_103fa294, 0, 0, Tuple::MakePhysReg(0xd, g_103fa294),
                                       Tuple::Copy(counter, MEMPOOL_DEFAULT), 6, 0xff);
-        char *state = tls_8;
+        CContext *state = &tlsContext;
         __assume(state != 0);                   // keeps the address in a register of its own
-        Tuple::ChangeToReg(mem->dst, *(tagSYM **)(state + 0x113ec) + 0xc);
+        Tuple::ChangeToReg(mem->dst, state->registers + 0xc);
         Tuple::MakeUnary(lock + 0xf7, g_103fa294, mem, mem, Tuple::InsertAfter, t);
         Tuple::MakeUnary(LoMOVorLEA(counter), counter->type, mem->dst, counter, Tuple::InsertAfter, t);
     }
@@ -558,9 +554,9 @@ void __fastcall PogoMdProbeFloatCmp(Tuple *t, Tuple *other)
 {
     tagPROBEINFO *from = (tagPROBEINFO *)other->field_28;
     tagPROBEINFO *info = PogoSetBranchInfo(t, PogoBranchOther, from->field_8);
-    char *state = tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);                       // keeps the address in a register of its own
-    if (*(int *)(state + 0x10734) == 2) {
+    if (state->profileMode == 2) {
         info->first = 0;
         info->second = from->second + from->first;
         info->flags |= 0x10;

@@ -1,14 +1,14 @@
 #include "ssa.h"
+#include "context.h"
 
 void SsaRemoveAllUses(Tuple *);
 void SsaAddAllUses(Tuple *);
-extern __declspec(thread) unsigned *tls_123ec; // parent set, zero at a root
 
 // @ 0x1013f760 forced 0,2,3,1
 unsigned CleanSsaBaseSet(unsigned set)
 {
-    while (tls_123ec[set])
-        set = tls_123ec[set];
+    while (tlsContext.parentSet[set])
+        set = tlsContext.parentSet[set];
     return set;
 }
 

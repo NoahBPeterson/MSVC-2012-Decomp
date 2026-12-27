@@ -1,14 +1,14 @@
 #include "symtab.h"
-extern __declspec(thread) FESYMMAP tls_858;
+#include "context.h"
 char *getmem(unsigned, unsigned);
 
 // @ 0x100ceb40 forced 0,1,2,3,5,7,9,8,4/6; reg t229 cl; reg t227 al
 unsigned SSSetIsWpaNoRestrict(tagSYMBOL *sym, unsigned value)
 {
-    tagTLS8 *state = (tagTLS8 *)(tls_0 + 8);
-    if (state && state->field_6e4) {
+    CContext *state = &tlsContext;
+    if (state && state->tls_6ec) {
         unsigned bucket = sym->hash & 0x3ff;
-        FESYMMAP::MapEntry *entry = tls_858.buckets[bucket];
+        FESYMMAP::MapEntry *entry = (*(FESYMMAP *)tlsContext.symbolMap).buckets[bucket];
         if (entry) {
             do {
                 if (entry->sym == sym)
@@ -19,8 +19,8 @@ unsigned SSSetIsWpaNoRestrict(tagSYMBOL *sym, unsigned value)
         if (!entry) {
             entry = (FESYMMAP::MapEntry *)getmem(0, sizeof(*entry));
             entry->sym = sym;
-            entry->next = tls_858.buckets[bucket];
-            tls_858.buckets[bucket] = entry;
+            entry->next = (*(FESYMMAP *)tlsContext.symbolMap).buckets[bucket];
+            (*(FESYMMAP *)tlsContext.symbolMap).buckets[bucket] = entry;
         }
         entry->field_10_0 = value;
     } else {

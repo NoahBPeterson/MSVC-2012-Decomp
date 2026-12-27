@@ -1,4 +1,5 @@
 // Expands a string fill intrinsic (_strset, _wcsset): a loop that stores the value until it finds the terminator.
+#include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -87,12 +88,6 @@ unsigned long MapOpcode(unsigned long opcode);
 tagSYMBOL *funcnewlabel(tagFUNC *func);
 extern TupleType g_103e8174, g_103e8178;
 
-struct ThreadState {
-    char field_0[0x123ec];
-    int field_123ec;                                // the thread's 0x123f4
-};
-extern __declspec(thread) char tls_8[];
-
 enum { OP_ASSIGN = 0x510, OP_WIDEN = 0x514, OP_ADD = 0x52c, OP_COMPARE = 0x53d, OP_CBRANCH = 0x546, OP_GOTO = 0x547 };
 
 // @ 0x101d69f0 forced frame align pad; conv ?Free@Tuple@@SIXPAV1@@Z dead=0; reg t567 edx; reg t568 ecx; reg s675 ecx; reg _t$1#2 ebx
@@ -121,9 +116,9 @@ Tuple *MscStringSet(tagFUNC *func, Tuple *t, int wide)
     instr = Tuple::MakeUnaryNoDst(OP_ASSIGN, charType, fill, Tuple::InsertBefore, t);
     Tuple *value = Tuple::MakeTmpVar(charType);
     instr->dst = Tuple::UseLeaf(value);
-    ThreadState *state = (ThreadState *)tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    if (state->field_123ec)
+    if (state->managed)
         Tuple::ReplaceSrc(instr, instr->src, Tuple::MakeTmpUnary(OP_WIDEN, charType, instr->src, Tuple::InsertBefore, instr)->dst);
     else
         Tuple::ChangeLeafType(instr->src, charType);

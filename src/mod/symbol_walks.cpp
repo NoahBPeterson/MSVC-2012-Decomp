@@ -1,6 +1,7 @@
 // build: /Oi /Ob1
 #include "mod.h"
 #include <string.h>
+#include "context.h"
 
 enum tagMEMPOOL { NamePool = 4 };
 char *pstrdup(const char *, tagMEMPOOL);
@@ -62,21 +63,21 @@ void ModResetSsrList()
     }
     ModProcessNotReadyList();
     g_103e81a8 = 0;
-    g_103e81b4 = tls_850;
+    g_103e81b4 = tlsContext.module;
 }
 
 // @ 0x1005e920 exact
 void ModWalkL2SymsWithContext(void *context, void (__fastcall *visit)(void *, tagSYMBOL *))
 {
-    tagMOD *saved = tls_850;
+    tagMOD *saved = tlsContext.module;
     // The bucket limit is compared with a signed branch.
     for (tagSYMBOL **bucket = L2Symtab.buckets; (int)bucket < (int)(L2Symtab.buckets + 0x4000); ++bucket) {
         for (tagSYMBOL *sym = *bucket; sym; sym = sym->nextL2) {
-            tls_850 = sym->module;
+            tlsContext.module = sym->module;
             visit(context, sym);
         }
     }
-    tls_850 = saved;
+    tlsContext.module = saved;
 }
 
 // @ 0x101185c0 forced 0,2,5,6,7,8,1,12,9,11,10,3,4; copyprop L18#1 off
@@ -117,7 +118,7 @@ void ModMarkWeakEntryReferenced(tagSYMBOL *weak, int follow)
     to_be_emitted(sym);
     SSMarkIsInstantiate(sym);
     if (follow) {
-        if (sym->module != tls_850)
+        if (sym->module != tlsContext.module)
             ModCheckReplacedSymtabReferences(sym, 1);
         else
             ModMarkExtEntryReferenced(sym, 0);

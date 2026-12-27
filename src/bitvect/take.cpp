@@ -1,15 +1,10 @@
 // build: /O2
 #include "storage.h"
+#include "context.h"
 
-struct ThreadState {
-    char field_0[0x5c0];
-    tagBV *vectors[47];
-};
-extern __declspec(thread) ThreadState tls_8;
-
-static __forceinline ThreadState *getState()
+static __forceinline CContext *getState()
 {
-    ThreadState *s = &tls_8;
+    CContext *s = &tlsContext;
     __assume(s != 0);
     return s;
 }
@@ -17,10 +12,10 @@ static __forceinline ThreadState *getState()
 // @ 0x10126710 exact
 tagBV *BvAllocPbv(tagMEMPOOL pool)
 {
-    tagBV *bv = getState()->vectors[pool];
+    tagBV *bv = getState()->freeVectors[pool];
     if (!bv)
         return (tagBV *)getmem(pool, sizeof(tagBV));
-    getState()->vectors[pool] = bv->nextFree;
+    getState()->freeVectors[pool] = bv->nextFree;
     bv->head = 0;
     return bv;
 }

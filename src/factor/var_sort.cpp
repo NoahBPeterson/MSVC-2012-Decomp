@@ -1,5 +1,5 @@
 #include "tuple.h"
-extern __declspec(thread) unsigned long tls_dc40, tls_dc44;
+#include "context.h"
 int FactCmpUseCount(Tuple *, Tuple *);
 template<class T> T *MscMergeSort(T *, int (*)(T *, T *), T **);
 
@@ -11,8 +11,8 @@ void FactVarSort(Tuple *expr, unsigned long opcode, unsigned long wrapper)
         if (operand->opcode == opcode)
             FactVarSort(operand, 0x4f6, wrapper);
     }
-    tls_dc44 = wrapper;
-    tls_dc40 = opcode;
+    tlsContext.tls_dc44 = wrapper;
+    tlsContext.tls_dc40 = opcode;
     unsigned long op = expr->opcode;
     if (op != 0x52e && op != 0x52c) {
         if (op <= 0x530)

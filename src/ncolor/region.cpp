@@ -1,5 +1,6 @@
 // Regions: lookups and the tree that sorts them by length.
 #include "fleet/ncolor_main.h"
+#include "context.h"
 
 // @ 0x10222210 exact
 tagNCOLTRANSFERSPILL *NColGetTransferSpillCode(tagNCOLTRANSFERSPILL *list, unsigned block)
@@ -52,13 +53,10 @@ int NColHasComponents(Tuple *instr)
     return 0;
 }
 
-extern __declspec(thread) NCOLDDS tls_f6bc;           // the end of the list
-extern __declspec(thread) NCOLDDS *tls_f6cc;          // its first element
-
 // @ 0x1017af60 forced 0,3,4,6,7,1,5,2
 int NColDdsRemaining()
 {
-    for (NCOLDDS *d = tls_f6cc; d != &tls_f6bc; d = d->next) {
+    for (NCOLDDS *d = ((NCOLDDS *&)tlsContext.groups); d != &(*(NCOLDDS *)tlsContext.tls_f6bc); d = d->next) {
         if (d->pending)
             return 1;
     }

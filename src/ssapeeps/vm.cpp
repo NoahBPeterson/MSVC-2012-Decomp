@@ -1,5 +1,6 @@
 // build: ltcg
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYM {
     char field_0[8];
@@ -12,13 +13,6 @@ struct tagSYM {
 // One use of an SSA definition: the operand slot that reads it and the instruction the slot is in.
 struct SsaUse { Tuple **link; Tuple *instruction; };
 struct SsaDefUses { unsigned count, capacity; SsaUse *list; };
-struct ThreadState {
-    char field_c0[0x113f4 - 0xc0];
-    tagSYM *registers;                                  // 0x113f4
-    char field_113f8[0x114cc - 0x113f8];
-    SsaDefUses *uses;                                   // 0x114cc: by SSA definition number
-};
-extern __declspec(thread) ThreadState tls_c0;
 extern const unsigned long RegAttrib[];
 
 enum { REG_FLAGS = 0x161 };
@@ -71,14 +65,14 @@ static __forceinline unsigned Definition(Tuple *operand)
 // The `__assume` keeps equal reads of the table apart: the original reads it again wherever its register was reused.
 static __forceinline SsaDefUses *Uses()
 {
-    ThreadState *state = &tls_c0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state->uses;
 }
 
 static __forceinline Tuple *FlagsOf(Tuple *t)
 {
-    return Tuple::FindDstRegInterf(t, &tls_c0.registers[REG_FLAGS]);
+    return Tuple::FindDstRegInterf(t, &tlsContext.registers[REG_FLAGS]);
 }
 
 // Turn an instruction whose result is no longer read into the marker 0x577 that only keeps its destination.

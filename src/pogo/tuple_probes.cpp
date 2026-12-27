@@ -3,9 +3,9 @@
 // that goes away. The small functions without a marker are here because the code relies on the registers they leave
 // alone; their own files have them too.
 #include "probe_info.h"
+#include "context.h"
 
 CHECKED_READ(node)
-
 
 static const tagMEMPOOL ProbePool = (tagMEMPOOL)9;
 
@@ -39,23 +39,6 @@ int __fastcall PogoMdIntrinIsCall(unsigned short number);
 int __fastcall PogoLabelNeedsExceptProbe(Tuple *);
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 
-// The compiler's thread-local state up to what is used here. A definition: the link with the callees below places it.
-struct ThreadBlock {
-    char field_0[0xdccc];
-    tagFUNC *func;                                      // 0xdccc  the function being compiled
-    char field_dcd0[0xdd24 - 0xdcd0];
-    tagSYMBOL *funcSymbol;                              // 0xdd24
-    char field_dd28[0x1073c - 0xdd28];
-    int mode;                                           // 0x1073c  1: instrument, 2: optimise with a profile
-    int field_10740;
-    int field_10744;
-    int field_10748[2];
-    int field_10750;
-    char field_10754[0x107c0 - 0x10754];
-    tagPOGOCALLSITE *callsite;                          // 0x107c0
-};
-__declspec(thread) ThreadBlock tls_0;
-
 static __forceinline tagPROBEINFO *ProbeAt(Tuple *t)
 {
     __assume(t != 0);
@@ -67,13 +50,13 @@ static __forceinline tagPROBEINFO *Probe(Tuple *t)
     __assume(info != 0);
     return info;
 }
-static __forceinline ThreadBlock *Block()
+static __forceinline CContext *Block()
 {
-    ThreadBlock *block = &tls_0;
+    CContext *block = &tlsContext;
     __assume(block != 0);
     return block;
 }
-static __forceinline int Mode() { return Block()->mode; }
+static __forceinline int Mode() { return Block()->profileMode; }
 static __forceinline Tuple *DefOf(tagSYM *sym)
 {
     __assume(sym != 0);
@@ -161,7 +144,7 @@ int __fastcall PogoShouldAbortInline(tagFUNC *func)
 void __fastcall PogoHandleLateIntrinsicBranch(Tuple *t, int taken)
 {
     tagPROBEINFO *info = PogoSetBranchInfo(t, PBT_INTRINSIC, 0);
-    if (tls_0.mode == 2) {
+    if (tlsContext.profileMode == 2) {
         tagBLOCK *block = BlockOf(Tuple::FindPrev(t, KIND_BLOCK));
         info->branch.taken = taken ? block->count : 0;
         info->branch.notTaken = taken ? 0 : block->count;
@@ -201,7 +184,7 @@ int __fastcall PogoCallNeedsProbes(Tuple *call)
         return 0;
     if (info->call.noProbes)
         return 0;
-    if (!(tls_0.func->flags & 0x4a00000)) {
+    if (!(tlsContext.func->flags & 0x4a00000)) {
         tagSYMBOL *callee = Tuple::GetCallFeSym(call);
         // One return for each test: with a single condition esi is saved after the early returns.
         if (info->call.field_14)
@@ -212,9 +195,9 @@ int __fastcall PogoCallNeedsProbes(Tuple *call)
             return 1;
         if (!Read_node(callee)->bui.get_ipPogoWillReturn())
             return 1;
-        if (callee == tls_0.funcSymbol)
+        if (callee == tlsContext.funcSymbol)
             return 1;
-        if (PogoMasterFlag.value == 1 && callee->thunkTarget == tls_0.funcSymbol)
+        if (PogoMasterFlag.value == 1 && callee->thunkTarget == tlsContext.funcSymbol)
             return 1;
         return 0;
     }
@@ -307,7 +290,7 @@ void __fastcall PogoTupCopy(Tuple *from, Tuple *to, int noCounts)
         PogoDuplicateBranch(from, to, noCounts);
         break;
     case PROBE_INFO_VALUE:
-        if (tls_0.mode == 1 && PogoMdValueProfileOpcode(to)) {
+        if (tlsContext.profileMode == 1 && PogoMdValueProfileOpcode(to)) {
             ProbeOf(from) = 0;
             ProbeOf(to) = 0;
         }
@@ -331,7 +314,7 @@ struct CountTable { __int64 counts[1]; };
 struct SiteCounts { char field_0[0x1c]; CountTable *table; };
 __declspec(noinline) int __fastcall PogoGetProfileCount(unsigned index, __int64 *out)
 {
-    __int64 count = ((SiteCounts *)tls_0.callsite)->table->counts[index];
+    __int64 count = ((SiteCounts *)tlsContext.callsite)->table->counts[index];
     if (count != -1) {
         *out = count;
         return 1;
@@ -345,11 +328,11 @@ void __fastcall PogoTupRemoveBranch(Tuple *t)
     tagPROBEINFO *info = ProbeOf(t);
     if (Mode() == 1 && info->id) {
         PogoSetBranchStatusDammit(info, PBS_REMOVED);
-    } else if (Mode() == 2 && !tls_0.field_10744 && !tls_0.field_10750 && t->kind == KIND_BRANCH
+    } else if (Mode() == 2 && !tlsContext.countsOnly && !tlsContext.tls_10750 && t->kind == KIND_BRANCH
         && (info->branch.type < PBT_LAST_REAL || (info->branch.type == PBT_VALUE && info->branch.hasCounts))) {
         __int64 taken;
         __int64 notTaken;
-        tls_0.callsite = info->callsite;
+        tlsContext.callsite = info->callsite;
         if (info->branch.type < PBT_LAST_REAL) {
             unsigned id = info->id + info->branch.site * 2;
             if (!PogoGetProfileCount(id, &taken) || !PogoGetProfileCount(id + 1, &notTaken))
@@ -371,11 +354,11 @@ void __fastcall PogoTupRemoveCall(Tuple *t)
     tagPROBEINFO *info = ProbeOf(t);
     if (t->kind != KIND_CALL)
         return;
-    if (tls_0.mode == 1) {
+    if (tlsContext.profileMode == 1) {
         tagSYMBOL *callee = Tuple::GetCallFeSym(t);
         if (!callee)
             return;
-        tagCALLGRAPHEDGE *edge = PogoCgFindCallGraphCallee((tagCALLGRAPHNODE *)tls_0.funcSymbol->node, callee);
+        tagCALLGRAPHEDGE *edge = PogoCgFindCallGraphCallee((tagCALLGRAPHNODE *)tlsContext.funcSymbol->node, callee);
         if (!edge)
             return;
         tagCALLGRAPHCALLSITE *site = PogoCgFindCallGraphCallSite(edge, info->call.callSiteId);
@@ -383,11 +366,11 @@ void __fastcall PogoTupRemoveCall(Tuple *t)
             site->entryCounter = -1;
         return;
     }
-    if (tls_0.field_10744 || tls_0.field_10750)
+    if (tlsContext.countsOnly || tlsContext.tls_10750)
         return;
     __int64 before;
     __int64 after;
-    tls_0.callsite = info->callsite;
+    tlsContext.callsite = info->callsite;
     if (!PogoGetCallInfoCount(info, PCP_BEFORE, &before))
         return;
     PogoGetCallInfoCount(info, PCP_AFTER, &after);

@@ -1,6 +1,7 @@
 // build: ltcg
 // Checks where a returned reference comes from, and lets it live on the stack (lowerw.obj).
 #include "accessors.h"
+#include "context.h"
 
 struct tagSYM;
 struct tagSYMBOL;
@@ -171,29 +172,15 @@ struct ClauseNode {
     ClauseNode *next;
 };
 
-// What this file uses of the compiler's per-thread state.
-struct ThreadState {
-    char field_0[0xdcb0];
-    int fileLine;                           // the current line in the file
-    int field_dcb4[2];
-    int line;                               // and in the function
-    int field_dcc0[3];
-    tagFUNC *func;                          // +0xdccc
-    char field_dcd0[0x4cd4];
-    ClauseNode *clauses;                    // +0x129a4: the exception clauses around the current instruction
-    ClauseNode *freeClauses;
-};
-__declspec(thread) ThreadState tls_0;
-
 // The compiler hands out the address of its state elsewhere, so that a store through any pointer may change it.
 void Opaque(const void *);
-void TakeAddress() { Opaque(&tls_0); }
+void TakeAddress() { Opaque(&tlsContext); }
 
 static __forceinline void SetCurrentLine(Tuple *t)
 {
-    tls_0.line = Read_line(t);
+    tlsContext.line = Read_line(t);
     if (t->line)
-        tls_0.fileLine = tls_0.func->firstLine + t->line;
+        tlsContext.sourceLine = tlsContext.func->firstLine + t->line;
 }
 
 STATETYPE WvmCheckGeneratingInstruction(Tuple *t, int report);
@@ -344,7 +331,7 @@ struct EhInfo {
 // The real one's body, here for the link: the caller keeps values in the registers it leaves alone.
 __declspec(noinline) int TCFinClause()
 {
-    return tls_0.clauses != 0;
+    return ((ClauseNode *&)tlsContext.clauses) != 0;
 }
 
 // @ 0x101f3ff0 forced conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1; reg _func$1#1 esi
@@ -410,8 +397,8 @@ void WvmStackAllocByRefReturnValues(tagFUNC *func)
         }
     }
 
-    tls_0.freeClauses = 0;
-    tls_0.clauses = 0;
+    tlsContext.freeClauses = 0;
+    tlsContext.clauses = 0;
     for (b = func->graph->first; b; b = b->next) {
         if (func->flags & 0x4800000) {
             for (Tuple *t = b->begin->next; t != b->end; t = t->next) {
@@ -436,10 +423,10 @@ void WvmStackAllocByRefReturnValues(tagFUNC *func)
                 case 0x57f:
                 case 0x587:
                 case 0x589: {
-                    ClauseNode *outer = Read_clauses(&tls_0)->next;
-                    Read_clauses(&tls_0)->next = tls_0.freeClauses;
-                    tls_0.freeClauses = tls_0.clauses;
-                    tls_0.clauses = outer;
+                    ClauseNode *outer = ((ClauseNode *)Read_clauses(&tlsContext))->next;
+                    ((ClauseNode *)Read_clauses(&tlsContext))->next = ((ClauseNode *&)tlsContext.freeClauses);
+                    ((ClauseNode *&)tlsContext.freeClauses) = ((ClauseNode *&)tlsContext.clauses);
+                    ((ClauseNode *&)tlsContext.clauses) = outer;
                     break;
                 }
                 }
@@ -456,9 +443,9 @@ void WvmStackAllocByRefReturnValues(tagFUNC *func)
                 if (!state) {
                     if (instr->opcode != 0x621)
                         break;
-                    tls_0.line = instr->line;
+                    tlsContext.line = instr->line;
                     if (Read_line(instr))
-                        tls_0.fileLine = Read_line(instr) + func->firstLine;
+                        tlsContext.sourceLine = Read_line(instr) + func->firstLine;
                     if (TCFinClause()) {
                         WvmEmitVerifiableByrefError(__NMSG_TEXT(0xf0), 1);
                         break;

@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // ExtractSubreg (misc.obj): an instruction reads a symbol that lies inside another one whose vector register is still
 // loaded. The value is taken out of that register instead of memory.
+#include "context.h"
 enum TyBaseType { TyVector4 = 0xc, TyVector8 = 0xd, TyVector16 = 0xe };
 enum TyFEAlign { TyAlignDefault = 0 };
 class TupleType {
@@ -65,20 +66,11 @@ public:
     static Tuple *ChangeLeafType(Tuple *leaf, TupleType type);
 };
 
-struct Target {
+struct tagMOD {
     char field_0[0x363];
     unsigned char sse41;            // 0x363
     unsigned char avx;              // 0x364
 };
-struct ThreadState {
-    char field_8[0x848];
-    Target *target;                 // 0x848
-    char field_84c[0xdf2c - 0x84c];
-    char noreg[1];                  // 0xdf2c: a tagSYM
-};
-// The thread's block, defined here so that this file's own link gives the state its real place, 8 bytes in.
-struct ThreadBlock { char field_0[8]; ThreadState state; };
-__declspec(thread) ThreadBlock tls_0;
 
 extern const TupleType g_103e7370, g_103e736c, g_103e7368;     // the 16-byte vector types
 extern const TupleType g_103e8184, g_103e8188, g_103e818c;     // the same in this object
@@ -104,23 +96,23 @@ static __forceinline int IsInt(const TupleType &type)
     return mask;
 }
 
-static __forceinline unsigned char HasSse41(ThreadState *state)
+static __forceinline unsigned char HasSse41(CContext *state)
 {
-    unsigned char has = state->target->sse41;
+    unsigned char has = state->module->sse41;
     __assume(state != 0);
     return has;
 }
 
-static __forceinline unsigned char HasAvx(ThreadState *state)
+static __forceinline unsigned char HasAvx(CContext *state)
 {
-    unsigned char has = state->target->avx;
+    unsigned char has = state->module->avx;
     __assume(state != 0);
     return has;
 }
 
 static __forceinline int End(const tagSYM *p) { __assume(p != 0); return p->offset + p->size; }
 // Takes the address of the thread's state itself, so that the state is addressed twice, as in the original.
-static __forceinline tagSYM *NoReg() { ThreadState *state = &tls_0.state; return (tagSYM *)state->noreg; }
+static __forceinline tagSYM *NoReg() { CContext *state = &tlsContext; return (tagSYM *)((char *)state->noreg); }
 
 static __forceinline bool IsShortVector(const TupleType &type)
 {
@@ -175,7 +167,7 @@ void ExtractSubreg(Tuple *t, tagBV *available, tagBV *pending)
                 base = size == 8 ? TyVector8 : TyVector4;
         }
 
-        ThreadState *state;
+        CContext *state;
         Tuple *value, *reg;
         TupleType vector;
         if (whole->size > 16) {
@@ -183,14 +175,14 @@ void ExtractSubreg(Tuple *t, tagBV *available, tagBV *pending)
                 delta -= 16;
                 vector = TupleType(base, 16);
                 value = Tuple::MakeTmpReg(vector);
-                state = &tls_0.state;
+                state = &tlsContext;
                 reg = Tuple::MakeReg(0x4fb, TupleType(base, 32), whole, NoReg());
                 reg = Tuple::MakeBinary(0x30f, vector, value, reg, Tuple::MakeIntConst(g_103e8168, 1),
                                         Tuple::InsertBefore, t)->dst;
             } else {
                 vector = TupleType(base, 32);
                 Tuple *copy = Tuple::MakeTmpReg(vector);
-                state = &tls_0.state;
+                state = &tlsContext;
                 reg = Tuple::MakeReg(0x4fb, vector, whole, NoReg());
                 Tuple::MakeUnary(LoMoveOpcode(vector), vector, copy, reg, Tuple::InsertBefore, t);
                 vector = TupleType(base, 16);
@@ -201,7 +193,7 @@ void ExtractSubreg(Tuple *t, tagBV *available, tagBV *pending)
             }
         } else {
             vector = TupleType(base, 16);
-            state = &tls_0.state;
+            state = &tlsContext;
             reg = Tuple::MakeReg(0x4fb, vector, whole, NoReg());
             value = Tuple::MakeTmpReg(vector);
             Tuple::MakeUnary(LoMoveOpcode(vector), vector, value, reg, Tuple::InsertBefore, t);

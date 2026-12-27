@@ -1,4 +1,5 @@
 // Iterates through physical COFF sections and processes each section marked with flag 2.
+#include "context.h"
 struct tagCOFF_PHYSSECT {
     tagCOFF_PHYSSECT *sym; // 0x00
     char pad_04[0x10];
@@ -12,7 +13,6 @@ public:
 };
 
 extern BTree<10, tagCOFF_PHYSSECT> *g_103e6fdc;
-extern __declspec(thread) tagCOFF_PHYSSECT *tls_58e4;
 
 void __fastcall CoffProcessSection(tagCOFF_PHYSSECT *sect);
 
@@ -25,7 +25,7 @@ void __fastcall CoffProcessSections()
         if (!s)
             break;
         if (s->flags & 2) {
-            tls_58e4 = s;
+            ((tagCOFF_PHYSSECT *&)tlsContext.section) = s;
             CoffProcessSection(s->sym);
         }
     }

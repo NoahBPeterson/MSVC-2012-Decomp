@@ -1,27 +1,25 @@
 #include "flowblocks.h"
 #include "try_info.h"
+#include "context.h"
 
 struct ScopeEntry {
     tagSEHINFO *info;
     ScopeEntry *next;
 };
-extern __declspec(thread) ScopeEntry *tls_dbec;
-extern __declspec(thread) ScopeEntry *tls_dbf0;
-extern __declspec(thread) int tls_123f4;
 char *getmem(unsigned, unsigned);
 
 // @ 0x101a2080 exact
 tagSEHINFO *current_try()
 {
-    if (tls_dbec)
-        return tls_dbec->info;
+    if (tlsContext.scopes)
+        return tlsContext.scopes->info;
     return 0;
 }
 
 // @ 0x101a22e0 exact
 tagSEHINFO *enclosing_try_or_handler()
 {
-    ScopeEntry *entry = tls_dbec;
+    ScopeEntry *entry = tlsContext.scopes;
     if (!entry)
         return 0;
     return entry->info;
@@ -31,7 +29,7 @@ tagSEHINFO *enclosing_try_or_handler()
 tagSEHINFO *nearest_enclosing_try()
 {
     tagSEHINFO *result = 0;
-    ScopeEntry *entry = tls_dbec;
+    ScopeEntry *entry = tlsContext.scopes;
     while (entry && entry->info->handler)
         entry = entry->next;
     if (entry)
@@ -42,15 +40,15 @@ tagSEHINFO *nearest_enclosing_try()
 // @ 0x101a2100 forced 0,1,3,2
 void except_push(tagSEHINFO *info)
 {
-    ScopeEntry *entry = tls_dbf0;
+    ScopeEntry *entry = tlsContext.freeScopes;
     if (entry)
-        tls_dbf0 = entry->next;
+        tlsContext.freeScopes = entry->next;
     else
         entry = (ScopeEntry *)getmem(0, sizeof(ScopeEntry));
-    ScopeEntry *top = tls_dbec;
+    ScopeEntry *top = tlsContext.scopes;
     entry->info = info;
     entry->next = top;
-    tls_dbec = entry;
+    tlsContext.scopes = entry;
 }
 
 // @ 0x101085a0 forced 0,2,4,5,3,1
@@ -58,7 +56,7 @@ int FuncHasScopeExitFlow(tagFUNC *func)
 {
     if (func->flags & 0x4000000)
         return 1;
-    if (tls_123f4 && (func->flags & 0xa00000))
+    if (tlsContext.managed && (func->flags & 0xa00000))
         return 1;
     return 0;
 }

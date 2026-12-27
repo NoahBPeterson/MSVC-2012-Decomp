@@ -1,4 +1,5 @@
 // Sets the managed function's locals that hold pointers to zero at its start.
+#include "context.h"
 struct s_realt;
 struct tagSYM;
 struct tagSYMBOL;
@@ -116,31 +117,13 @@ struct SymChunk {
     int field_8;
     tagSYM syms[1];
 };
-struct SymPool {
+struct tagBESYMTAB {
     char field_0[0x10];
     SymChunk *chunks;
 };
 extern s_realt Flzero;
 int IMetaIsPtrOrByRef(tagCORSIG *);
 tagSYM *HshEnterAssign(Tuple *, unsigned char);
-struct ThreadState {
-    char pad_0[0x850];
-    tagMOD * f_850;
-    char pad_854[0xd44c];
-    unsigned f_dca0;
-    char pad_dca4[0xc];
-    int f_dcb0;
-    char pad_dcb4[0x8];
-    int f_dcbc;
-    char pad_dcc0[0x3874];
-    SymPool * f_11534;
-    char pad_11538[0x1308];
-    unsigned char * f_12840;
-    unsigned f_12844;
-    unsigned f_12848;
-    unsigned f_1284c;
-};
-extern __declspec(thread) ThreadState tls_0;
 static __forceinline unsigned short LineOf(Tuple *t)
 {
     __assume(t != 0);
@@ -150,9 +133,9 @@ static __forceinline unsigned short LineOf(Tuple *t)
 void WvmInsertMPtrInit(tagFUNC *func, int all)
 {
     Tuple *entry = Tuple::FindNext(func->blocks->first->first, 0x17);
-    tls_0.f_dcbc = LineOf(entry);
+    tlsContext.line = LineOf(entry);
     if (LineOf(entry))
-        tls_0.f_dcb0 = LineOf(entry) + func->field_48;
+        tlsContext.sourceLine = LineOf(entry) + func->field_48;
     void (*insert)(Tuple *, Tuple *);
     Tuple *where = Tuple::FindNextLabelOrInstr(func->blocks->first->first);
     if (!where) {
@@ -164,7 +147,7 @@ void WvmInsertMPtrInit(tagFUNC *func, int all)
         insert = Tuple::InsertAfter;
     } else
         insert = Tuple::InsertBefore;
-    for (SymChunk *chunk = tls_0.f_11534->chunks; chunk; chunk = chunk->next) {
+    for (SymChunk *chunk = tlsContext.symtab->chunks; chunk; chunk = chunk->next) {
         for (tagSYM *sym = chunk->syms; sym < chunk->end; sym++) {
             if (IsKind(sym->kind, 0x10) || !sym->owner->symbol)
                 continue;
@@ -185,7 +168,7 @@ void WvmInsertMPtrInit(tagFUNC *func, int all)
             if ((sym->type.bits & 0x1f000) == 0x5000)
                 zero = Tuple::MakeFloatConst(sym->type, &Flzero);
             else
-                zero = Tuple::MakeIntConst(*(TupleType *)&tls_0.f_dca0, 0);
+                zero = Tuple::MakeIntConst(*(TupleType *)&tlsContext.pointerType, 0);
             Tuple *target = Tuple::MakeSym(0x4fc, sym->type, sym);
             if (sym->field_a & 0x40) {
                 zero->set_isGcPtrRef(1);

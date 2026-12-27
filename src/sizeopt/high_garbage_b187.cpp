@@ -1,6 +1,7 @@
 // SzoHiGarbage (sizeopt.obj): walks a block backwards and finds how many high bits of each value nobody reads, so that
 // instructions can be made smaller or dropped. The original of this function is compiled for speed.
 // build: /O2
+#include "context.h"
 struct tagSYM;
 
 class TupleType {
@@ -34,7 +35,6 @@ public:
 
 };
 
-
 struct tagBLOCK {
     char field_0[0x1c];
     Tuple *first;                                   // 0x1c
@@ -59,16 +59,6 @@ struct tagFUNC {
     char field_0[0x48];
     int lineBase;                                   // 0x48
 };
-
-struct ThreadBlock {
-    char field_0[0xdcb0];
-    int absoluteLine;                               // 0xdcb0
-    char field_dcb4[8];
-    int line;                                       // 0xdcbc
-    char field_dcc0[0xc];
-    tagFUNC *func;                                  // 0xdccc
-};
-extern __declspec(thread) ThreadBlock tls_0;
 
 int __fastcall SmdRemoveHiGarbage(Tuple *);
 Tuple *__fastcall SmdDeleteHalfInit(Tuple *);
@@ -171,10 +161,10 @@ int __fastcall SzoHiGarbage(tagBLOCK *block)
             continue;
         if (t->src && (typeSize(t->src) > 8 || (t->src->type.bits & 0x1f000) == 0x5000))
             continue;
-        tls_0.line = t->line;
+        tlsContext.line = t->line;
         unsigned short line = Line(t);
         if (line)
-            tls_0.absoluteLine = line + tls_0.func->lineBase;
+            tlsContext.sourceLine = line + tlsContext.func->lineBase;
         for (Tuple *s = t->src; s; s = s->next) {
             if (!IsDefined(s))
                 continue;

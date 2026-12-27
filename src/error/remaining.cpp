@@ -1,6 +1,7 @@
 // build: ltcg /Zc:wchar_t-
 // Diagnostic reporting and formatting in error.obj.
 #include <stdarg.h>
+#include "context.h"
 
 // The warning-level map lives in the thread state; the lookup is the STL
 // map<tagMOD*, WARNING_TABLE>::operator[] with the pool-48 allocator, and the
@@ -19,17 +20,9 @@ template<class K, class V, class C, class A> class map { public: V &operator[](c
 template<int Pool, class T> class UTCPoolAllocator {};
 typedef std::map<tagMOD *, WARNING_TABLE, std::less<tagMOD *>,
                  UTCPoolAllocator<48, std::pair<tagMOD *, WARNING_TABLE> > > ModMap;
-// The thread's block from offset 0x80 on: the variable's name has to say where this file's own link puts it.
-struct ThreadState {
-    char pad[0x6b0 - 0x80];
-    ModMap *modMap;                              // 0x6b0
-    char pad2[0x850 - 0x6b4];
-    tagMOD *mod;                                 // 0x850
-};
-extern __declspec(thread) ThreadState tls_80;
 
-__forceinline ThreadState *State() { ThreadState *s = &tls_80; __assume(s != 0); return s; }
-__forceinline WARNING_TABLE &Table() { return (*State()->modMap)[State()->mod]; }
+__forceinline CContext *State() { CContext *s = &tlsContext; __assume(s != 0); return s; }
+__forceinline WARNING_TABLE &Table() { return (*((ModMap *&)State()->warnings))[State()->module]; }
 // @ 0x101ed780 forced frame align on; speed off; counts entry=1000 bi@5.0=0:0:0 fill; reg level ebx; order 0 6 < 5
 void __fastcall ResetUserWarningLevel(short mod, short level)
 {
@@ -147,7 +140,7 @@ __declspec(noinline) void __cdecl warning_helper(unsigned level, int code, int s
     unsigned short *format;
     switch (setting) {
     case 0:                                      // no setting of its own
-        if (tls_80.mod->flags & 0x400)
+        if (tlsContext.module->flags & 0x400)
             always = true;
         break;
     case 1: case 2: case 3: case 4:
@@ -172,9 +165,9 @@ __declspec(noinline) void __cdecl warning_helper(unsigned level, int code, int s
         }
         assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\common\\error.c", 0x103);
     }
-    if (!always && (tls_80.mod->warningLevel() < level || level == 6))
+    if (!always && (tlsContext.module->warningLevel() < level || level == 6))
         return;
-    if ((tls_80.mod->flags & 0x800) && Nerrors.value == 0) {
+    if ((tlsContext.module->flags & 0x800) && Nerrors.value == 0) {
         if (Ltcg.value && !Fcvtcil.value)
             error(220, L"executable");
         else

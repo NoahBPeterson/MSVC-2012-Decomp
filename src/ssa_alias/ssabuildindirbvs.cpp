@@ -1,4 +1,5 @@
 // Notes for every block which groups of indirections it reads and which it writes.
+#include "context.h"
 enum tagMEMPOOL { POOL_NONE };
 struct tagSYM;
 struct tagBLOCK;
@@ -47,8 +48,6 @@ tagBV *BvAllocPbv(tagMEMPOOL);
 int SsaDetermineIndirBucket(Tuple *);
 int SsaOptLookupIndir(Tuple *, int);
 void SbvSetBit(tagBV *, unsigned long);
-struct TLSBLOCK { char field_0[0xdc50]; unsigned blockCount; char field_dc54[0x114c0 - 0xdc54]; tagBV **stores; tagBV **loads; };
-extern __declspec(thread) TLSBLOCK tls_0;
 static __forceinline tagBV *NewSet()
 {
     tagBV *bv = BvAllocPbv((tagMEMPOOL)8);
@@ -58,11 +57,11 @@ static __forceinline tagBV *NewSet()
 // @ 0x1017bc80 forced 0,1,2,20,21,3,4,18,19,5,6,7,10,17,8,9~,11,16,12,14,15,13,22; frame align pad
 void SsaBuildIndirBvs(tagFUNC *func)
 {
-    tls_0.stores = (tagBV **)getmem(8, tls_0.blockCount * sizeof(tagBV *));
-    tls_0.loads = (tagBV **)getmem(8, tls_0.blockCount * sizeof(tagBV *));
-    for (unsigned i = 0; i < tls_0.blockCount; i++) {
-        tls_0.stores[i] = NewSet();
-        tls_0.loads[i] = NewSet();
+    tlsContext.tls_114c0 = (tagBV **)getmem(8, tlsContext.blockCount * sizeof(tagBV *));
+    tlsContext.tls_114c4 = (tagBV **)getmem(8, tlsContext.blockCount * sizeof(tagBV *));
+    for (unsigned i = 0; i < tlsContext.blockCount; i++) {
+        tlsContext.tls_114c0[i] = NewSet();
+        tlsContext.tls_114c4[i] = NewSet();
     }
     for (tagBLOCK *block = func->blocks->head; block; block = block->next) {
         if (block->number == -1)
@@ -75,7 +74,7 @@ void SsaBuildIndirBvs(tagFUNC *func)
                 if (leaf->kind == 6) {
                     int indir = SsaOptLookupIndir(leaf, SsaDetermineIndirBucket(leaf));
                     if (indir)
-                        SbvSetBit((lists == 1 ? tls_0.loads : tls_0.stores)[block->number], indir);
+                        SbvSetBit((lists == 1 ? tlsContext.tls_114c4 : tlsContext.tls_114c0)[block->number], indir);
                 }
         }
     }

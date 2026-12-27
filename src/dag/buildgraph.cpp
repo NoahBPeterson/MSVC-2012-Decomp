@@ -1,6 +1,7 @@
 // build: ltcg
 // Build the instruction scheduling dependency graph (dag.obj).
 #include "accessors.h"      // CHECKED_READ
+#include "context.h"
 extern "C" void *__cdecl memset(void *, int, unsigned);
 extern "C" unsigned char __cdecl _BitScanForward(unsigned long *, unsigned long);
 #pragma intrinsic(_BitScanForward)
@@ -119,12 +120,12 @@ struct MemQueue {
     tagDAGMEMREFLIST *head, *tail;
 };
 
-struct Globals {
+struct tagMOD {
     char fill_0[0x398];
     unsigned char flags;
 };
 
-struct RegConfig {
+struct tagFUNC {
     char fill_0[0x58];
     unsigned number;
 };
@@ -137,43 +138,13 @@ union BitPair {
     unsigned __int64 whole;
 };
 
-struct SparseBlock {
+struct tagSBV {
     unsigned long firstBit;
     BitPair bits;
-    SparseBlock *next;
+    tagSBV *next;
 };
 #pragma pack(pop)
 
-struct DagState {
-    char fill_0[0x684];
-    tagDAGSYMLIST *freeSym;                     // 0x684
-    tagDAGMEMREFLIST *freeMem;
-    char fill_68c[0x850 - 0x68c];
-    Globals *global;
-    char fill_854[0xb9b4 - 0x854];
-    SparseBlock *cursor;                        // 0xb9b4
-    BitPair bits;
-    char fill_b9c0[0xda30 - 0xb9c0];
-    tagDAGGRAPH *graph;                         // 0xda30
-    tagDAGNODE *entry, *exit, *control, *lastVolatile;
-    unsigned index, nNodes, nEdges;
-    void (__fastcall *nodeFn)(tagDAGNODE *);
-    void (__fastcall *edgeFn)(tagDAGNODE *, tagDAGNODE *, tagDAGEDGE *, unsigned);
-    tagDAGSYMLIST *refs, *refTail, *defs, *defTail;
-    MemQueue reads, writes;
-    int (__fastcall *unit)(Tuple *);
-    int (__fastcall *latency)(tagDAGNODE *);
-    char fill_da80[0xdccc - 0xda80];
-    RegConfig *config;
-    char fill_dcd0[0xebdc - 0xdcd0];
-    int overlay;
-    char fill_ebe0[0x113f4 - 0xebe0];
-    tagSYM *regs;                               // 0x113f4
-    char fill_113f8[0x11c48 - 0x113f8];
-    short cpu;                                   // 0x11c48
-};
-
-__declspec(thread) DagState tls_0;
 extern unsigned g_103e706c, g_103e7070;
 extern const short g_1000648c[2];
 extern const unsigned __int64 BIT_clear_masks[];
@@ -214,9 +185,9 @@ enum Dependency {
 
 // The thread's state through a checked accessor: the original tests a field (a callback, a free list, the
 // register table) and then loads it again for the use.
-static __forceinline DagState *State()
+static __forceinline CContext *State()
 {
-    DagState *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -255,7 +226,7 @@ static __forceinline tagDAGNODE *TakeNode(tagDAGGRAPH *g)
         (g)->tail->next = (n); \
     (g)->tail = (n); \
     (n)->atom = (t); \
-    (n)->id = (unsigned short)tls_0.index++
+    (n)->id = (unsigned short)tlsContext.tls_da44++
 
 // The end of a node's construction.
 #define FINISH_NODE(n, state) \
@@ -263,17 +234,17 @@ static __forceinline tagDAGNODE *TakeNode(tagDAGGRAPH *g)
     (n)->succCount = 0; \
     (n)->field_28 = 0; \
     (n)->field_20 = 0; \
-    if (tls_0.nodeFn) \
+    if (tlsContext.nodeFn) \
         (state)->nodeFn(n); \
-    ++tls_0.nNodes
+    ++tlsContext.nNodes
 
 // A stand-in for the body in controlpoint.cpp. The whole-program build needs to see that `flag` is never read:
 // it then leaves the argument out of every call.
 __declspec(noinline) void __fastcall DagMakeControlPoint(tagDAGNODE *node, int flag)
 {
     (void)flag;
-    DagMakeOrUpdateDep(tls_0.control, node, Control);
-    tls_0.control = node;
+    DagMakeOrUpdateDep(tlsContext.tls_da3c, node, Control);
+    tlsContext.tls_da3c = node;
     node->flags |= 0x20;
 }
 
@@ -289,7 +260,7 @@ __declspec(noinline) unsigned char Tuple::get_kind()
 template<unsigned mode, bool closing>
 static __forceinline tagDAGEDGE *NewEdge(tagDAGNODE *from, tagDAGNODE *to)
 {
-    tagDAGGRAPH *g = tls_0.graph;
+    tagDAGGRAPH *g = tlsContext.graph;
     tagDAGEDGE *e = g->freeEdges;
     if (!e) {
         e = (tagDAGEDGE *)getmem(g->pool, g->edgeSize);
@@ -322,9 +293,9 @@ static __forceinline tagDAGEDGE *NewEdge(tagDAGNODE *from, tagDAGNODE *to)
     e->latency = 0;
     ++from->succCount;
     ++to->predCount;
-    ++tls_0.nEdges;
-    if (tls_0.edgeFn)
-        (mode == Control && !closing ? &tls_0 : State())->edgeFn(from, to, e, mode);
+    ++((unsigned &)tlsContext.nEdges);
+    if (tlsContext.edgeFn)
+        (mode == Control && !closing ? &tlsContext : State())->edgeFn(from, to, e, mode);
     return e;
 }
 
@@ -342,8 +313,8 @@ static __forceinline tagDAGEDGE *FindEdge(tagDAGNODE *from, tagDAGNODE *to)
 #define FREE_SYMBOLS(head) \
     for (tagDAGSYMLIST *q = head, *next; q; q = next) { \
         next = q->next; \
-        q->next = tls_0.freeSym; \
-        tls_0.freeSym = q; \
+        q->next = tlsContext.freeDagSyms; \
+        tlsContext.freeDagSyms = q; \
     } \
     head = 0
 
@@ -351,8 +322,8 @@ static __forceinline void FreeMemoryRefs(MemQueue &q)
 {
     MemQueue copy = q;
     if (copy.head) {
-        copy.tail->next = tls_0.freeMem;
-        tls_0.freeMem = copy.head;
+        copy.tail->next = tlsContext.freeDagMemRefs;
+        tlsContext.freeDagMemRefs = copy.head;
     }
     q.tail = 0;
     q.head = 0;
@@ -385,18 +356,18 @@ static __forceinline bool IndependentOfSources(Tuple *t)
 
 // The number of an operand's register, and that of the register the configuration sets apart.
 static __forceinline unsigned RegisterNumber(tagSYM *reg) { return reg->number; }
-static __forceinline unsigned ConfigNumber() { return State()->config->number; }
+static __forceinline unsigned ConfigNumber() { return State()->func->number; }
 
 // Macros: each use of these tests has its own profile.
 #define DEFINES_SPECIAL_REGISTER(dst) \
     ((dst) && (dst)->kind == 1 && (dst)->reg && (dst)->reg->kind == 1 && \
-     State()->config->number && RegisterNumber(Read_reg(dst)) == ConfigNumber())
+     State()->func->number && RegisterNumber(Read_reg(dst)) == ConfigNumber())
 #define ON_STACK(s) ((s)->kind == 3 || (s)->kind == 4 || (s)->kind == 5 || (s)->kind == 6)
 
 // The symbol of an operand in memory is a local variable, a parameter or a spill slot.
 #define TRACK_BY_SYMBOL(op, sym) \
     (IS_LOCAL(op) && !((sym)->flags & 2) && \
-     (!tls_0.overlay || !StkIsOverlayedWithAddrTakenSyms(sym)))
+     (!tlsContext.stacked || !StkIsOverlayedWithAddrTakenSyms(sym)))
 #define IS_LOCAL(op) (Read_sym(op)->kind == 3 || Read_sym(op)->kind == 4 || Read_sym(op)->kind == 5)
 
 // Where a symbol lies in the frame, seen from its root. The arguments only tell the uses apart, as in FindEdge.
@@ -412,7 +383,7 @@ __declspec(noinline) int __fastcall ItfSymsTotalInterf(tagSYM *a, tagSYM *b)
 {
     if (a->root == b->root)
         return a->offset <= b->offset && a->width + a->offset >= b->width + b->offset;
-    if (!tls_0.overlay)
+    if (!tlsContext.stacked)
         return 0;
     unsigned char kindA = a->kind;
     if (kindA != 4 && kindA != 3 && kindA != 5 && kindA != 6)
@@ -431,7 +402,7 @@ static __forceinline bool Intersects(tagSYM *a, tagSYM *b)
 {
     if (a->root == b->root)
         return a == b || (a->offset < b->width + b->offset && b->offset < a->width + a->offset);
-    if (!tls_0.overlay || !ON_STACK(a) || !ON_STACK(b))
+    if (!tlsContext.stacked || !ON_STACK(a) || !ON_STACK(b))
         return false;
     int loA = StackPosition<mode, ofSet, false>(a);
     int loB = StackPosition<mode, ofSet, true>(b);
@@ -440,7 +411,7 @@ static __forceinline bool Intersects(tagSYM *a, tagSYM *b)
 
 static __forceinline tagSYM *ConditionCodes()
 {
-    return &State()->regs[0x161];
+    return &State()->registers[0x161];
 }
 
 // The bodies of this one and of Tuple::get_kind and ItfSymsTotalInterf belong to other files of the unit's build;
@@ -470,7 +441,7 @@ static __forceinline bool PseudoCCDef(Tuple *d, Tuple *t, Tuple *last)
 template<bool ofSet>
 static __forceinline void CheckRegOutput(tagSYM *reg, tagDAGNODE *n, Tuple *t)
 {
-    for (tagDAGSYMLIST *p = tls_0.defs; p; p = p->next) {
+    for (tagDAGSYMLIST *p = tlsContext.tls_da60; p; p = p->next) {
         if (!Intersects<RegOutput, ofSet>(p->sym, reg))
             continue;
         tagDAGNODE *from = p->node;
@@ -479,7 +450,7 @@ static __forceinline void CheckRegOutput(tagSYM *reg, tagDAGNODE *n, Tuple *t)
             e->mode |= RegOutput;
         else
             e = DagMakeDep(from, n, RegOutput);
-        int delay = g_1000648c[tls_0.cpu];
+        int delay = g_1000648c[tlsContext.tls_11c48];
         if (delay > e->latency)
             e->latency = (unsigned short)delay;
         if (reg->root == ConditionCodes())
@@ -495,7 +466,7 @@ static __forceinline void CheckRegOutput(tagSYM *reg, tagDAGNODE *n, Tuple *t)
 template<bool ofSet>
 static __forceinline void CheckRegAnti(tagSYM *reg, tagDAGNODE *n)
 {
-    for (tagDAGSYMLIST *p = tls_0.refs; p; p = p->next) {
+    for (tagDAGSYMLIST *p = tlsContext.references; p; p = p->next) {
         if (!Intersects<RegAnti, ofSet>(p->sym, reg))
             continue;
         tagDAGNODE *from = p->node;
@@ -510,28 +481,28 @@ static __forceinline void CheckRegAnti(tagSYM *reg, tagDAGNODE *n)
 // SbvNext initializes the cursor. Subsequent iterations consume its cached bits.
 static __forceinline unsigned long NextBit()
 {
-    if (!(tls_0.bits.low | tls_0.bits.high)) {
-        if (!tls_0.cursor)
+    if (!((*(BitPair *)tlsContext.tls_b9b8).low | (*(BitPair *)tlsContext.tls_b9b8).high)) {
+        if (!tlsContext.tls_b9b4)
             return ~0UL;
-        tls_0.cursor = State()->cursor->next;
-        if (!tls_0.cursor)
+        tlsContext.tls_b9b4 = State()->tls_b9b4->next;
+        if (!tlsContext.tls_b9b4)
             return ~0UL;
-        tls_0.bits = State()->cursor->bits;
+        (*(BitPair *)tlsContext.tls_b9b8) = State()->tls_b9b4->bits;
     }
-    unsigned long word = tls_0.bits.low;
+    unsigned long word = (*(BitPair *)tlsContext.tls_b9b8).low;
     unsigned long add;
     if (word) {
         add = 0;
     } else {
         add = 32;
-        word = tls_0.bits.high;
+        word = (*(BitPair *)tlsContext.tls_b9b8).high;
     }
     unsigned long next;
     unsigned long bit;
     if (_BitScanForward(&bit, word)) {
         bit += add;
-        next = tls_0.cursor->firstBit + bit;
-        tls_0.bits.whole &= BIT_clear_masks[next & 63];
+        next = tlsContext.tls_b9b4->firstBit + bit;
+        (*(BitPair *)tlsContext.tls_b9b8).whole &= BIT_clear_masks[next & 63];
     } else {
         next = ~0UL;
     }
@@ -556,9 +527,9 @@ static __forceinline int PartialInterference(Tuple *a, Tuple *prev, Tuple *b, Tu
 static __forceinline void AddRegister(tagDAGSYMLIST *&head, tagSYM *reg, tagDAGNODE *n)
 {
     tagDAGSYMLIST *p;
-    if (State()->freeSym) {
-        p = State()->freeSym;
-        tls_0.freeSym = p->next;
+    if (State()->freeDagSyms) {
+        p = State()->freeDagSyms;
+        tlsContext.freeDagSyms = p->next;
     } else {
         p = (tagDAGSYMLIST *)getmem(5, sizeof(*p));
     }
@@ -572,9 +543,9 @@ static __forceinline void AddRegister(tagDAGSYMLIST *&head, tagSYM *reg, tagDAGN
 static __forceinline void AddMemoryRef(MemQueue &q, Tuple *op, tagDAGNODE *n)
 {
     tagDAGMEMREFLIST *p;
-    if (State()->freeMem) {
-        p = State()->freeMem;
-        tls_0.freeMem = p->next;
+    if (State()->freeDagMemRefs) {
+        p = State()->freeDagMemRefs;
+        tlsContext.freeDagMemRefs = p->next;
     } else {
         p = (tagDAGMEMREFLIST *)getmem(5, sizeof(*p));
     }
@@ -593,33 +564,33 @@ static __forceinline void AddMemoryRef(MemQueue &q, Tuple *op, tagDAGNODE *n)
 // @ 0x100e29e0 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,486,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,379,49,51,546,52,53,54,55,56,57,58,59,60,61,62,63,64,65,50,66,67,68,69,70,71,72,231,73,74,75,76,77,78,79,80,191,81,82,83,84,85,86,87,88,253,89,90,321,91,92,93,94,95,454,96,97,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,342,114,115,116,117,118,98,119,120,121,122,123,124,125,126,139,127,128,129,130,131,132,133,134,135,136,137,392,138,140,591,141,142,143,144,145,146,147,273,272,148,149,150,151,152,153,155,156,157,158,159,160,161,163,164,165,166,595,167,168,411,169,170,171,172,173,174,175,176,177,178,179,180,579,181,182,183,184,185,186,187,188,189,582,190,192,193,194,195,196,197,198,199,200,201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,218,219,220,221,222,223,224,225,226,227,228,229,230,232,233,234,529,240,235,236,237,238,239,241,242,243,244,245,246,247,248,249,250,251,252,254,255,256,257,258,259,260,261,262,263,264,265,266,267,268,269,270,271,274,275,276,277,278,279,280,281,302,282,283,284,285,286,287,288,290,291,558,292,293,294,295,296,297,298,299,300,561,301,303,304,289,306,307,308,309,310,311,312,313,419,314,315,316,317,318,319,320,322,323,324,325,326,570,327,328,329,330,331,332,333,334,335,336,337,338,339,340,341,343,344,345,346,305,347,362,348,349,350,351,352,353,354,355,357,439,358,359,360,361,364,443,365,366,367,368,446,369,370,371,372,373,374,375,376,363,377,378,380,381,382,383,384,385,386,388,389,505,390,391,393,395,394,396,397,398,399,400,401,402,405,406,407,408,409,517,410~,412,413,414,416,415,417,418,420,421,477,422,423,424,481,425,426,427,428,484,429,430,431,432,433,434,435,436,404,437,438,440,441,442,444,445,465,447,448,449,450,451,452,453~,455,403,456,457,458,459,460,461,462,464,466,467,469,468~,470,471,472,473,475,476,478,479,480,482,483,485,487,488,489,490,491,493,494,495,496,497,498,500,502,503,504,506,499,509,507,501,510,508,511,512,513,514,515,516,518,519,520,521,522,523,524,525,526,527,528,530/531,532,533,534,535,536,537,474,538,539,540,541,542,543,544,545,547,548,549,492,550,551,552,553,554,555,556,557,559,560,387,562,563,564,565,566,567,568,569,463,571,572,573,574,575,576,577,578,580,581,356,583,584,585,586,587,588,589,590,154,592,593,594,596,597,598,599,162,600,601,602; lines docs/forced/100e29e0.txt
 void __fastcall DagBuildGraph(tagDAGGRAPH *graph, Tuple *first, Tuple *last)
 {
-    tls_0.graph = graph;
-    tls_0.defs = 0;
-    tls_0.defTail = 0;
-    tls_0.refs = 0;
-    tls_0.refTail = 0;
-    tls_0.index = 0;
-    tls_0.nNodes = 0;
-    tls_0.nEdges = 0;
-    tagDAGGRAPH *dag = tls_0.graph;
+    tlsContext.graph = graph;
+    tlsContext.tls_da60 = 0;
+    tlsContext.defTail = 0;
+    tlsContext.references = 0;
+    tlsContext.refTail = 0;
+    tlsContext.tls_da44 = 0;
+    tlsContext.nNodes = 0;
+    tlsContext.nEdges = 0;
+    tagDAGGRAPH *dag = tlsContext.graph;
     tagDAGNODE *entry = TakeNode(dag);
     LINK_NODE(dag, entry, 0);
     entry->latency = 0;
     FINISH_NODE(entry, State());
-    tls_0.entry = entry;
-    tls_0.control = State()->entry;
-    tls_0.entry->flags |= 0x20;
-    tls_0.lastVolatile = 0;
+    tlsContext.tls_da34 = entry;
+    tlsContext.tls_da3c = State()->tls_da34;
+    tlsContext.tls_da34->flags |= 0x20;
+    tlsContext.lastVolatile = 0;
 
     for (Tuple *t = first; t != last->next; t = t->next) {
-        tagDAGGRAPH *g = tls_0.graph;
+        tagDAGGRAPH *g = tlsContext.graph;
         tagDAGNODE *n = TakeNode(g);
         LINK_NODE(g, n, t);
         if (t && (t->flags & 1)) {
             n->readsMemory = HasMemory<false>(t->src);
             n->writesMemory = HasMemory<true>(t->dst);
-            n->unit = (unsigned short)tls_0.unit(t);
-            n->latency = (unsigned char)tls_0.latency(n);
+            n->unit = (unsigned short)tlsContext.unitFn(t);
+            n->latency = (unsigned char)tlsContext.latencyFn(n);
             n->flags &= ~0x10;
         } else {
             n->latency = 0;
@@ -631,19 +602,19 @@ void __fastcall DagBuildGraph(tagDAGGRAPH *graph, Tuple *first, Tuple *last)
             if ((t->kind == 0x14 && t->opcode == 0x58f) || t->opcode == 0x577)
                 break;
             // Close every outstanding path, then clear the dependency histories.
-            for (tagDAGNODE *p = tls_0.control; p; p = p->next) {
+            for (tagDAGNODE *p = tlsContext.tls_da3c; p; p = p->next) {
                 if (!p->succs && p != n)
                     NewEdge<Control, true>(p, n);
             }
             if (n->atom && Read_kind(n->atom) == 0x1a &&
-                tls_0.control->atom && Read_kind(tls_0.control->atom) == 0x1a)
-                DagMakeOrUpdateDep(tls_0.control, n, Control);
-            tls_0.control = n;
+                tlsContext.tls_da3c->atom && Read_kind(tlsContext.tls_da3c->atom) == 0x1a)
+                DagMakeOrUpdateDep(tlsContext.tls_da3c, n, Control);
+            tlsContext.tls_da3c = n;
             n->flags |= 0x20;
-            FREE_SYMBOLS(tls_0.refs);
-            FREE_SYMBOLS(tls_0.defs);
-            FreeMemoryRefs(tls_0.reads);
-            FreeMemoryRefs(tls_0.writes);
+            FREE_SYMBOLS(tlsContext.references);
+            FREE_SYMBOLS(tlsContext.tls_da60);
+            FreeMemoryRefs((*(MemQueue *)tlsContext.memoryReads));
+            FreeMemoryRefs((*(MemQueue *)tlsContext.memoryWrites));
             break;
         case 0x15:
             DagMakeControlPoint(n, 0);
@@ -670,7 +641,7 @@ void __fastcall DagBuildGraph(tagDAGGRAPH *graph, Tuple *first, Tuple *last)
                 case 1:
                     if (s->reg && s->reg->kind != 2) {
                         tagSYM *reg = s->reg;
-                        for (tagDAGSYMLIST *p = tls_0.defs; p; p = p->next) {
+                        for (tagDAGSYMLIST *p = tlsContext.tls_da60; p; p = p->next) {
                             if (!Intersects<RegFlow, false>(p->sym, reg))
                                 continue;
                             tagDAGNODE *from = p->node;
@@ -681,7 +652,7 @@ void __fastcall DagBuildGraph(tagDAGGRAPH *graph, Tuple *first, Tuple *last)
                                 e = NewEdge<RegFlow, false>(from, n);
                             tagDAGNODE *producer = e->from;
                             int delay = producer->latency;
-                            if (tls_0.global->flags & 0x40) {
+                            if (tlsContext.module->flags & 0x40) {
                                 int loadStall = SchAtomLoadToUseStall(e, reg);
                                 int flagStall = SchAtomCCFlagStall(e, reg) + delay;
                                 delay = flagStall + loadStall;
@@ -709,7 +680,7 @@ void __fastcall DagBuildGraph(tagDAGGRAPH *graph, Tuple *first, Tuple *last)
                     // fall through
                 }
                 case 6: case 11:
-                    for (tagDAGMEMREFLIST *p = tls_0.writes.head; p; p = p->next) {
+                    for (tagDAGMEMREFLIST *p = (*(MemQueue *)tlsContext.memoryWrites).head; p; p = p->next) {
                         if (s->get_kind() == 6 && s->field_28 == 2)
                             break;
                         if (s->get_kind() == 2 &&
@@ -763,7 +734,7 @@ void __fastcall DagBuildGraph(tagDAGGRAPH *graph, Tuple *first, Tuple *last)
                 }
                 case 6: case 11:
                     DagChkMemrefDefs(d, n, MemOutput, t);
-                    for (tagDAGMEMREFLIST *p = tls_0.reads.head; p; p = p->next) {
+                    for (tagDAGMEMREFLIST *p = (*(MemQueue *)tlsContext.memoryReads).head; p; p = p->next) {
                         if (((d->operandFlags & 0x2000) && (p->operand->kind != 6 || p->operand->field_28 != 3)) ||
                             PartialInterference<MemOutput>(p->operand, p->node->atom, d, t)) {
                             tagDAGNODE *from = p->node;
@@ -777,9 +748,9 @@ void __fastcall DagBuildGraph(tagDAGGRAPH *graph, Tuple *first, Tuple *last)
                     break;
                 case 10:
                     for (unsigned long i = SbvNext(d->bv); i != ~0UL; i = NextBit())
-                        CheckRegOutput<true>(&tls_0.regs[i], n, t);
+                        CheckRegOutput<true>(&tlsContext.registers[i], n, t);
                     for (unsigned long i = SbvNext(d->bv); i != ~0UL; i = NextBit())
-                        CheckRegAnti<true>(&tls_0.regs[i], n);
+                        CheckRegAnti<true>(&tlsContext.registers[i], n);
                     break;
                 case 3: case 4: case 5: case 7: case 8:
                     break;
@@ -806,7 +777,7 @@ void __fastcall DagBuildGraph(tagDAGGRAPH *graph, Tuple *first, Tuple *last)
             switch (op->kind) {
             case 1:
                 if (op->reg && op->reg->kind != 2) {
-                    AddRegister(tls_0.refs, op->reg, n);
+                    AddRegister(tlsContext.references, op->reg, n);
                     break;
                 }
                 // no real register, use the symbol instead: fall through
@@ -816,8 +787,8 @@ void __fastcall DagBuildGraph(tagDAGGRAPH *graph, Tuple *first, Tuple *last)
                     tagSYM *base = get_local_base_reg(op, 0);
                     if (base) {
                         tagDAGSYMLIST *p = DagGetSymListNode();
-                        p->next = tls_0.refs;
-                        tls_0.refs = p;
+                        p->next = tlsContext.references;
+                        tlsContext.references = p;
                         p->node = n;
                         p->sym = base;
                     }
@@ -833,7 +804,7 @@ void __fastcall DagBuildGraph(tagDAGGRAPH *graph, Tuple *first, Tuple *last)
                 isVolatile |= (op->operandFlags >> 8) & 1;
                 // fall through
             case 11:
-                AddMemoryRef(tls_0.reads, op, n);
+                AddMemoryRef((*(MemQueue *)tlsContext.memoryReads), op, n);
                 break;
             case 10:
                 DagAddRegsetRef(op->bv, n);
@@ -849,7 +820,7 @@ void __fastcall DagBuildGraph(tagDAGGRAPH *graph, Tuple *first, Tuple *last)
             switch (op->kind) {
             case 1:
                 if (op->reg && op->reg->kind != 2) {
-                    AddRegister(tls_0.defs, op->reg, n);
+                    AddRegister(tlsContext.tls_da60, op->reg, n);
                     break;
                 }
                 // no real register, use the symbol instead: fall through
@@ -871,11 +842,11 @@ void __fastcall DagBuildGraph(tagDAGGRAPH *graph, Tuple *first, Tuple *last)
                 isVolatile |= (op->operandFlags >> 8) & 1;
                 // fall through
             case 11:
-                AddMemoryRef(tls_0.writes, op, n);
+                AddMemoryRef((*(MemQueue *)tlsContext.memoryWrites), op, n);
                 break;
             case 10:
                 for (unsigned long i = SbvNext(op->bv); i != ~0UL; i = NextBit())
-                    AddRegister(tls_0.defs, &tls_0.regs[i], n);
+                    AddRegister(tlsContext.tls_da60, &tlsContext.registers[i], n);
                 break;
             case 3: case 4: case 5: case 7: case 8:
                 break;
@@ -885,20 +856,20 @@ void __fastcall DagBuildGraph(tagDAGGRAPH *graph, Tuple *first, Tuple *last)
             }
         }
         if (!n->preds)
-            NewEdge<Control, false>(tls_0.control, n);
+            NewEdge<Control, false>(tlsContext.tls_da3c, n);
         if (isVolatile)
             DagMakeVolatileDep(n);
     }
 
-    tagDAGGRAPH *g = tls_0.graph;
+    tagDAGGRAPH *g = tlsContext.graph;
     tagDAGNODE *exitNode = TakeNode(g);
     LINK_NODE(g, exitNode, 0);
     exitNode->latency = 0;
-    FINISH_NODE(exitNode, &tls_0);
-    tls_0.exit = exitNode;
-    DagMakeControlPoint(tls_0.exit, 0);
-    tls_0.graph->head = tls_0.entry;
-    tls_0.graph->tail = tls_0.exit;
-    tls_0.graph->nodeCount = tls_0.nNodes;
-    tls_0.graph->edgeCount = tls_0.nEdges;
+    FINISH_NODE(exitNode, &tlsContext);
+    tlsContext.tls_da38 = exitNode;
+    DagMakeControlPoint(tlsContext.tls_da38, 0);
+    tlsContext.graph->head = tlsContext.tls_da34;
+    tlsContext.graph->tail = tlsContext.tls_da38;
+    tlsContext.graph->nodeCount = tlsContext.nNodes;
+    tlsContext.graph->edgeCount = ((unsigned &)tlsContext.nEdges);
 }

@@ -1,5 +1,6 @@
 // Top-down SSA constant propagation and alignment information.
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYM {
     unsigned field_0;
@@ -11,15 +12,11 @@ struct tagWPACONSTINFO {
     unsigned char kind;
     char field_1[15];
 };
-extern __declspec(thread) unsigned tls_114dc; // highest SSA number
 
 static __forceinline unsigned SsaNumber(Tuple *t)
 {
     return (unsigned)t->field_14 >> 2;
 }
-
-
-
 
 static __forceinline int IsFunction(Tuple *t)
 {

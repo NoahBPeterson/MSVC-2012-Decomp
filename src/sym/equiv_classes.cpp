@@ -1,20 +1,16 @@
 #include "equiv_types.h"
+#include "context.h"
 
 struct tagFUNC {
     char field_0[0x54];
     signed char localAdjustment, paramAdjustment;
 };
-struct ThreadState {
-    char field_0[0x1152c];
-    SymTable *table;
-};
-extern __declspec(thread) ThreadState tls_8;
 
 // @ 0x10169a00 forced 0,1,2,3,4,5,6,7,9,10,11,12,8; reg maximum edi; reg end esi; reg s ecx; reg count eax; reg p edx; speed on
 unsigned SymGetMaxEquivClassCount()
 {
     unsigned maximum = 0;
-    for (SymBlock *b = tls_11534->blocks; b; b = b->next) {
+    for (SymBlock *b = ((SymTable *)tlsContext.symtab)->blocks; b; b = b->next) {
         tagSYM *end = b->end;
         for (tagSYM *s = b->symbols; s < end; ++s) {
             if (s->storage == 16 || s->base != s)
@@ -49,9 +45,9 @@ __forceinline long offsetOf(const tagSYMBOL *symbol)
 void SymSetOffsets(tagFUNC *func)
 {
     int local = func->localAdjustment, param = func->paramAdjustment;
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    for (SymBlock *b = state->table->blocks; b; b = b->next) {
+    for (SymBlock *b = ((SymTable *)state->symtab)->blocks; b; b = b->next) {
         for (tagSYM *s = b->symbols; s < b->end; ++s) {
             if (s->storage == 16)
                 continue;
@@ -102,6 +98,6 @@ tagSYM *SymNewEquiv(tagSYM *sym, TupleType type, unsigned long size, long offset
         ++bits;
     result->alignment = (unsigned char)(bits + 1);
     if ((storage == 7 || storage == 8) && !(flags & 0x80))
-        SbvSetBit(tls_11534->equivs, number);
+        SbvSetBit(((SymTable *)tlsContext.symtab)->equivs, number);
     return result;
 }

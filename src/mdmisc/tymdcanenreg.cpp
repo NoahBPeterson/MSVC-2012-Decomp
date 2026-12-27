@@ -1,4 +1,5 @@
 // Says whether a value of the given floating-point type can live in a register.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -33,11 +34,6 @@ public:
     int field_44;
     unsigned short intrinNum;
 };
-struct TLSSTATE {
-    char field_0[0x123f4];
-    int field_123f4;
-};
-extern __declspec(thread) TLSSTATE tls_0;
 static __forceinline unsigned short SizeOf(TupleType type)
 {
     return (unsigned short)type.bits & 0xfff;
@@ -50,7 +46,7 @@ static __forceinline bool IsPow2(unsigned x)
 unsigned char TyMdCanEnReg(TupleType type)
 {
     unsigned base = type.bits >> 12 & 0x1f;
-    if ((base == 6 || base == 7) && SizeOf(type) && SizeOf(type) <= 8 && IsPow2(type.bits & 0xfff) && !tls_0.field_123f4)
+    if ((base == 6 || base == 7) && SizeOf(type) && SizeOf(type) <= 8 && IsPow2(type.bits & 0xfff) && !tlsContext.managed)
         return 1;
     return 0;
 }

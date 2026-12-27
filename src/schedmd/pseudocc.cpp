@@ -1,13 +1,13 @@
 // Look for a flags use or redefinition between the two instructions.
 #include "tuple.h"
 #include "sym.h"
+#include "context.h"
 
 // Each flags comparison reloads the register table.
-extern __declspec(thread) unsigned char *volatile tls_113f4;   // register-symbol table
 
 static __forceinline tagSYM *FlagsRegister()
 {
-    return (tagSYM *)(tls_113f4 + 0x89e4);
+    return (tagSYM *)(((unsigned char * volatile&)tlsContext.registers) + 0x89e4);
 }
 
 // @ 0x100e51c0 forced 0,20,21,1,2,3,4,5,6,7,11,8,9,10,12,16,13,14,15,17,18,19

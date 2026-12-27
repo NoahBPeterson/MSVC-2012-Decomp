@@ -2,6 +2,7 @@
 // becomes a goto or is deleted - and drops a goto whose target is the next label.
 // Shape from the 2005 reference source (c2/fgopt.c: FgSimpleFoldCmps); opcodes,
 // offsets and callees from the 17.00.61030 disassembly.
+#include "context.h"
 class Tuple;
 struct tagBLOCK;
 struct tagFUNC;
@@ -71,10 +72,6 @@ struct tagFUNC {
     int baseLine;                          // 0x48
 };
 
-extern __declspec(thread) int tls_1073c;    // PogoFlag
-extern __declspec(thread) int tls_10770;    // FPogoHasScaledInlinee
-extern __declspec(thread) int tls_dcb0;     // LineNumber
-extern __declspec(thread) int tls_dcbc;     // LineOffset
 void __fastcall PogoTupCondToUncondBranch(Tuple *t, int flag);
 int __fastcall GoptIntCmpEval(__int64 a, __int64 b, int isSigned, unsigned type, unsigned char condition);
 unsigned long __fastcall MapOpcode(unsigned long op);
@@ -127,7 +124,7 @@ static __forceinline unsigned BaseType(Tuple *t)
     return type & 0xfff;
 }
 
-// @ 0x100b31b0 forced 0,1,2,3,4,5,6,7,11,12,13,14,15,16,27,28,25,26,10,17,8,9,18,19,20,30,32,33,34,29,45,38,41,24,31/21,22,23,42,43,44,46,47,35,36,37,39,40; frame align on; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; counts entry=100000 fill; speed off; cse L35#5 off; reg _line$1 edx; reg _target$1 esi; recalc _target$1 off; spill _end$1#2; reg s610 ecx; reg t519 edx; reg __tls_index$1 ecx; reg __tls_index$1#1 eax; reg __tls_array$1 edx; reg __tls_array$1#1 ecx
+// @ 0x100b31b0 forced 0,1,2,3,4,5,6,7,11,12,13,14,15,16,27,28,25,26,10,17,8,9,18,19,20,30,32,33,34,29,45,38,41,24,31/21,22,23,42,43,44,46,47,35,36,37,39,40; frame align on; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; counts entry=100000 fill; speed off; cse L35#5 off; reg _line$1 edx; reg _target$1 esi; recalc _target$1 off; spill _end$1#2; reg s642 ecx; reg t551 edx; reg __tls_index$1 ecx; reg __tls_index$1#1 eax; reg __tls_array$1 edx; reg __tls_array$1#1 ecx
 void __fastcall FgSimpleFoldCmps(tagFUNC *f)
 {
     Tuple *end = f->blocks->last->end;
@@ -139,10 +136,10 @@ void __fastcall FgSimpleFoldCmps(tagFUNC *f)
             continue;
         if (IS_NONLOCAL(t))
             continue;
-        tls_dcbc = t->line;
+        tlsContext.line = t->line;
         unsigned short line = t->line;
         if (line != 0)
-            tls_dcb0 = f->baseLine + line;
+            tlsContext.sourceLine = f->baseLine + line;
         if (!IS_CBRANCH(t)) {
             if (!Tuple::HasBranchLabel(t))
                 continue;
@@ -160,18 +157,18 @@ void __fastcall FgSimpleFoldCmps(tagFUNC *f)
             Tuple *ops = SRC(cmp);
             if (ops->kind != KIND_CONST || KindOf(ops->next) != KIND_CONST)
                 continue;
-            if (tls_1073c == 2 && t->field_28 != 0 && (((unsigned short *)t->field_28)[0xb] & 0x1000) != 0)
+            if (tlsContext.profileMode == 2 && t->field_28 != 0 && (((unsigned short *)t->field_28)[0xb] & 0x1000) != 0)
                 continue;
             int taken = GoptIntCmpEval(ops->icon_value, IconValue(ops->next), (cmp->bits & 0x1f000) == 0x1000,
                                        BaseType(cmp), t->condition & 0x1f);
-            if (tls_1073c)
+            if (tlsContext.profileMode)
                 PogoTupCondToUncondBranch(t, taken);
             Tuple::RemoveFromCondSetterList(t, cmp);
             Tuple::Remove(cmp);
             if (!taken) {
                 Tuple::Remove(t);
             } else {
-                if (tls_1073c == 2 && tls_10770) {
+                if (tlsContext.profileMode == 2 && tlsContext.dummyFlow) {
                     Tuple *g = Tuple::MakeBranch(0x54d, 0, Tuple::FindOrMakeAnAdjacentLabel(t),
                                                  0, 0, Tuple::InsertBefore, t);
                     g->flags &= ~8;
@@ -182,5 +179,5 @@ void __fastcall FgSimpleFoldCmps(tagFUNC *f)
             }
         }
     }
-    tls_dcbc = 0;
+    tlsContext.line = 0;
 }

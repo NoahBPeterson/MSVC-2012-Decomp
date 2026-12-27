@@ -1,4 +1,5 @@
 // Whether a loop has the canonical form with its test at the bottom (lur.obj), and why not.
+#include "context.h"
 struct tagLOOP;
 enum LUR_ANALYSIS_RESULT { LUR_OK = 0, LUR_CONDITION = 7, LUR_EXITS = 9, LUR_NO_COMPARE = 0xb, LUR_NOT_COUNTED = 0x1a };
 
@@ -43,8 +44,6 @@ struct tagLOOP {
     unsigned char flags;            // 0x4c
 };
 
-extern __declspec(thread) unsigned char tls_f5ad;       // a test for "not equal" will do
-
 // Whether a branch with this opcode makes its comparison itself.
 // The bounds are tested in separate statements: one condition would become a single unsigned range test.
 static __forceinline int ComparesAndBranches(unsigned op)
@@ -81,7 +80,7 @@ int LurCanonicalBottomTestedWithAnalysis(tagLOOP *loop, Tuple *branch, unsigned 
     }
     unsigned char condition = branch->condition & 0x1f;
     unsigned char canonical = condition == 6 || condition == 5 || condition == 4 || condition == 3;
-    if (tls_f5ad)
+    if (tlsContext.allowNotEqual)
         canonical |= IsNotEqual(condition);
     if (!canonical) {
         *result = LUR_CONDITION;

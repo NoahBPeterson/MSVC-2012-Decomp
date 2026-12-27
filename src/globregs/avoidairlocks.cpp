@@ -1,4 +1,5 @@
 // Extending liveness across join blocks to avoid register airlocks on back-edges and merges.
+#include "context.h"
 
 enum tagMEMPOOL { MP_9 = 9 };
 
@@ -43,10 +44,6 @@ struct tagFUNC {
     tagBLOCK *firstBlock;                           // 0x08
 };
 
-extern __declspec(thread) tagSYM tls_df34;
-extern __declspec(thread) tagSYM **tls_df9c;
-extern __declspec(thread) int tls_1073c;
-
 tagBV *__fastcall BvAllocPbv(tagMEMPOOL);
 void __fastcall BvFreePbv(tagBV *);
 void __fastcall SbvFree(tagBV *);
@@ -84,10 +81,10 @@ void __fastcall AvoidAirlocks(tagFUNC *func)
                         else
                             FbvCopy(domBv, blk->doms);
                         tagBLOCK *dom = GrgFindNearestDominator(domBv, blk, arc);
-                        if (dom && (tls_1073c != 2 || ShouldExtendLiveness(blk, dom))) {
+                        if (dom && (tlsContext.profileMode != 2 || ShouldExtendLiveness(blk, dom))) {
                             tagBV *extBv = 0;
                             for (unsigned long bit = SbvNext(diffBv); bit != (unsigned long)-1; bit = SbvNext(0)) {
-                                tagSYM *sym = tls_df9c[bit];
+                                tagSYM *sym = tlsContext.tls_df9c[bit];
                                 if (sym->kind == 0xd || CanExtendLiveness(bit, blk, dom)) {
                                     if (!extBv) {
                                         extBv = BvAllocPbv(MP_9);
@@ -100,7 +97,7 @@ void __fastcall AvoidAirlocks(tagFUNC *func)
                                         SbvSetBit(dom->field_34, bit);
                                         SbvSetBit(dom->field_2c, bit);
                                         Tuple *ins = GetEnterInsertPoint(dom, sym, func);
-                                        CmdInsertEnter(sym, &tls_df34, ins);
+                                        CmdInsertEnter(sym, &(*(tagSYM *)tlsContext.noreg), ins);
                                     }
                                 }
                             }

@@ -1,5 +1,6 @@
 // build: ltcg
 // The exception table of a method that uses structured exception handling.
+#include "context.h"
 struct tagFUNC;
 struct tagSYMBOL;
 struct tagCILMETASCOPE;
@@ -37,30 +38,18 @@ struct EitRegion {
 };
 
 // One clause: a region, or three labels when separate is set.
-struct EitEntry {
+struct tagEIT {
     union { EitRegion *region; Tuple *tryStart; };
     Tuple *handlerStart;
     Tuple *handlerEnd;
     int separate;
-    EitEntry *next;
+    tagEIT *next;
 };
 
 struct tagMOD {
     char field_0[0x2f4];
     char scope[4];                                  // 0x2f4: a tagCILMETASCOPE
 };
-
-// The part of the compiler's thread state that this file reads. One struct, because the file is linked by itself and the
-// link gives every thread-local name the next 16 bytes.
-struct ThreadState {
-    char field_30[0x850 - 0x30];
-    tagMOD *module;                                 // 0x850
-    char field_854[0x1241c - 0x854];
-    EitEntry *clauses;                              // 0x1241c
-    char field_12420[4];
-    unsigned clauseCount;                           // 0x12424
-};
-extern __declspec(thread) ThreadState tls_30;
 
 unsigned long IMetaClassToken(tagCILMETASCOPE *scope, const unsigned short *name);
 void WvmEmitEITHeader(unsigned count, DATABUF *buf);
@@ -80,15 +69,15 @@ __declspec(noinline) long WvmCoGetLabelOffset(Tuple *tuple)
 
 static __forceinline unsigned long ClassToken()
 {
-    return IMetaClassToken((tagCILMETASCOPE *)tls_30.module->scope, (const unsigned short *)L"System.ClassReferenceNull");
+    return IMetaClassToken((tagCILMETASCOPE *)tlsContext.module->scope, (const unsigned short *)L"System.ClassReferenceNull");
 }
 
 // @ 0x101f2210 exact
 void WvmEmitEITForSEH(tagFUNC *, long offset, DATABUF *buf)
 {
     offset += 12;
-    WvmEmitEITHeader(tls_30.clauseCount, buf);
-    for (EitEntry *entry = tls_30.clauses; entry; entry = entry->next) {
+    WvmEmitEITHeader(((unsigned &)tlsContext.tls_12424), buf);
+    for (tagEIT *entry = tlsContext.tls_1241c; entry; entry = entry->next) {
         unsigned long kind, tryStart, tryEnd, handlerStart, handlerEnd, token;
         if (entry->separate) {
             kind = 4;

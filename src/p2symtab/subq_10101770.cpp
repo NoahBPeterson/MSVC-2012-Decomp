@@ -3,6 +3,7 @@
 // when local != 0, in the current function's table. The 2005 compiler has the same function by
 // name (MSVC-2005-Decomp/c2/p2symtab.c).
 #include "symtab.h"
+#include "context.h"
 
 extern tagSYMTAB Symtab0;
 class ValidateNoWorkerWrite;
@@ -45,9 +46,9 @@ struct LockGuard {
 
 static __forceinline tagSYMTAB *LocalTable()
 {
-    char *state = (char *)&tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return *(tagSYMTAB **)(state + 0xf6fc);
+    return state->funcSymtab;
 }
 
 // @ 0x10101770 forced 0,1,2,3,18,4,5,14,15,19,7,8,9,10,11,12,6,16,17,13; frame align on; speed off; counts entry=1000 fill

@@ -1,5 +1,6 @@
 // build: ltcg
 // The PAS index for dereferencing a symbol, keyed by its reaching definitions.
+#include "context.h"
 struct tagSYMBOL;
 struct tagBLOCK;
 enum tagMEMPOOL { MEMPOOL_SETS = 9 };
@@ -62,35 +63,15 @@ struct DefEntry {
     CopyTuple *tuple;       // 0x10
     char pad_14[4];
 };
-struct InterfState {
-    char pad_0[0xebd8];
-    unsigned worstPasIndex;        // 0xebd8
-    char pad_ebdc[0xec20 - 0xebdc];
-    DefEntry *definitions;         // 0xec20
-    char pad_ec24[0xec40 - 0xec24];
-    unsigned nextPasIndex;         // 0xec40
-    char pad_ec44[0x10];
-    tagSYM *genericTmpSym;         // 0xec54
-    char pad_ec58[0x98];
-    tagBV *pasNodes;               // 0xecf0
-};
-struct ThreadBlock {
-    char pad_0[8];
-    InterfState state;
-};
 struct FreeVectors {
     char pad_0[0x5c8];
     tagBV *byPool[16];             // 0x5c8: free bit vectors by pool
 };
-__declspec(thread) union {
-    ThreadBlock block;
-    FreeVectors freeVectors;
-} tls_0;
 
 // The __assume keeps the address a value of its own, which the original computes once and keeps on the stack.
-static __forceinline InterfState *State()
+static __forceinline CContext *State()
 {
-    InterfState *state = &tls_0.block.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -109,7 +90,7 @@ int __fastcall ItfSameValue(tagPASRDLIST *, tagBLOCK *, tagBV *, int);
 // So `from`, whose address it gets, shares its stack slot with values that are done with before the call.
 __declspec(noinline) tagBV *__fastcall GetCopy(tagSYM **out, int index)
 {
-    DefEntry *entry = &tls_0.block.state.definitions[index];
+    DefEntry *entry = &((DefEntry * &)tlsContext.pasDefinitions)[index];
     if (entry->defs) {
         CopyTuple *copy = entry->tuple;
         if (copy && copy->opcode == 0x510 && copy->src->kind == 2 && (copy->src->sym->flags & 8)) {
@@ -139,8 +120,8 @@ static __forceinline void SbvFree(tagBV *bv)
 {
     SbvFreeList(bv);
     int pool = bv->pool;
-    bv->next = tls_0.freeVectors.byPool[pool];
-    tls_0.freeVectors.byPool[pool] = bv;
+    bv->next = tlsContext.freeVectors[pool];
+    tlsContext.freeVectors[pool] = bv;
 }
 
 static __forceinline tagBV *SbvClone(tagBV *from)
@@ -234,13 +215,13 @@ unsigned __fastcall GetDerefIndex(tagSYM *s, tagBV *rd, tagBV *bv, tagBLOCK *blk
     unsigned pas;
     tagSYM *from;
     tagBV *copy;
-    if (many || s == State()->genericTmpSym || ItfIsRestrict(s) || (copy = GetCopy(&from, def)) == 0) {
-        if (State()->nextPasIndex < 0x17b8) {
+    if (many || s == State()->tls_ec5c || ItfIsRestrict(s) || (copy = GetCopy(&from, def)) == 0) {
+        if (State()->tls_ec48 < 0x17b8) {
             if (isNew)
                 *isNew = 1;
-            pas = State()->nextPasIndex++;
+            pas = State()->tls_ec48++;
         } else {
-            State()->worstPasIndex = pas = 1;
+            ((unsigned &)State()->unknownEffect) = pas = 1;
         }
     } else {
         int copied = -1;
@@ -259,12 +240,12 @@ unsigned __fastcall GetDerefIndex(tagSYM *s, tagBV *rd, tagBV *bv, tagBLOCK *blk
         } else {
             if (isNew)
                 *isNew = 1;
-            pas = State()->nextPasIndex++;
+            pas = State()->tls_ec48++;
             from->info->pairs = NewIndexDefsPair(pas, SbvCreateFrom(copy), blk, from->info->pairs, flag);
         }
     }
     s->info->pairs = MakeIndexDefsPair(pas, rd, blk, s->info->pairs, flag);
-    tagSBV *node = SbvGetOrAddNode(State()->pasNodes, pas);
+    tagSBV *node = SbvGetOrAddNode(State()->tls_ecf8, pas);
     node->bits |= BIT_masks[pas & 63];
     return pas;
 }

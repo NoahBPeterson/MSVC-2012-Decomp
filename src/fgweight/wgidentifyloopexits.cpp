@@ -1,4 +1,5 @@
 // Enters an arc into the exit lists of the loops it leaves, or follows the arcs before it to find the exits.
+#include "context.h"
 struct tagLOOP {
     char field_0[8];
     tagLOOP *parent;
@@ -28,9 +29,6 @@ struct tagFUNC {
     tagGRAPH *graph;
 };
 char *getmem(unsigned, unsigned);
-extern __declspec(thread) unsigned char *tls_dc70;
-extern __declspec(thread) tagLOOP **tls_dc74;
-extern __declspec(thread) unsigned char *tls_dc78;
 struct ExitArc {
     ExitArc *next;
     tagARC *arc;
@@ -41,7 +39,6 @@ struct LoopExitStruct {
     tagLOOP *loop;
     ExitArc *arcs;
 };
-extern __declspec(thread) LoopExitStruct *tls_dc6c;
 LoopExitStruct *WGFindLoop(tagLOOP *);
 // @ 0x10199210 forced 0,3,4,1,5,6,7,9,16,2,10,11,12,13,14,15~,8; frame align on
 void WGIdentifyLoopExits(tagARC *arc, tagLOOP *loop, tagLOOP *outer)
@@ -53,10 +50,10 @@ void WGIdentifyLoopExits(tagARC *arc, tagLOOP *loop, tagLOOP *outer)
                 LoopExitStruct *exits = WGFindLoop(loop);
                 if (!exits) {
                     exits = (LoopExitStruct *)getmem(6, sizeof(LoopExitStruct));
-                    exits->next = tls_dc6c;
+                    exits->next = tlsContext.loopExits;
                     exits->arcs = 0;
                     exits->loop = loop;
-                    tls_dc6c = exits;
+                    tlsContext.loopExits = exits;
                 }
                 ExitArc *item = (ExitArc *)getmem(6, sizeof(ExitArc));
                 item->next = exits->arcs;
@@ -65,7 +62,7 @@ void WGIdentifyLoopExits(tagARC *arc, tagLOOP *loop, tagLOOP *outer)
                 exits->arcs = item;
                 if (loop == outer) {
                     item->isLast = 1;
-                    tls_dc78[arc->id] = 1;
+                    tlsContext.lastExits[arc->id] = 1;
                     return;
                 }
                 loop = loop->parent;
@@ -73,7 +70,7 @@ void WGIdentifyLoopExits(tagARC *arc, tagLOOP *loop, tagLOOP *outer)
         }
     }
     for (tagARC *a = arc->from->outgoing; a; a = a->next)
-        tls_dc78[a->id] = 0;
+        tlsContext.lastExits[a->id] = 0;
     for (tagARC *a = arc->from->incoming; a; a = a->nextIncoming)
         WGIdentifyLoopExits(a, loop, outer);
 }

@@ -1,6 +1,7 @@
 // build: ltcg /Oy-
 // Test whether two points-at sets might alias, including stack overlays.
 #include "accessors.h"
+#include "context.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -31,24 +32,6 @@ struct Field {
     unsigned base, object;
     int size, offset;
 };
-struct ThreadState {
-    char pad_0[0xebdc];
-    int stacked;
-    char pad_ebe0[0x10];
-    tagPAS **lists;
-    tagBV **sets;
-    char pad_ebf8[0x14];
-    unsigned char *types;
-    char pad_ec10[0xc];
-    Field *fields;
-    char pad_ec20[0x10];
-    tagSYM *globals, *safeGlobals;
-    char pad_ec38[0x10];
-    unsigned count;
-    char pad_ec4c[0x30];
-    unsigned char compareFields;
-};
-__declspec(thread) ThreadState tls_0;
 tagSYMLIST *__fastcall StkGetOverlayedSyms(tagSYM *);
 int __fastcall ItfIsMemberOfPas(tagSYM *, unsigned);
 unsigned char __fastcall ItfIndirPasIsPtr(unsigned);
@@ -67,23 +50,23 @@ static __forceinline unsigned char CommonBits(tagBV *left, tagBV *right)
     return 0;
 }
 
-// The sets from tls_0.count on are fields of a lower one.
+// The sets from tlsContext.tls_ec48 on are fields of a lower one.
 static __forceinline unsigned FieldOf(unsigned pas)
 {
     _ReadWriteBarrier();                    // the count is read again
-    return pas - tls_0.count;
+    return pas - tlsContext.tls_ec48;
 }
 
 static __forceinline unsigned BaseSet(unsigned pas)
 {
-    if (pas >= tls_0.count)
-        pas = tls_0.fields[FieldOf(pas)].base;
+    if (pas >= tlsContext.tls_ec48)
+        pas = ((Field *&)tlsContext.pasMap)[FieldOf(pas)].base;
     return pas;
 }
 
 static __forceinline bool IsSpecial(unsigned pas)
 {
-    return tls_0.types[BaseSet(pas)] == 1;
+    return ((unsigned char *&)tlsContext.firstTable)[BaseSet(pas)] == 1;
 }
 
 // @ 0x100de4f0 forced 0,1,2,3,4,5,6,7,8,10,11,12,28,29,13,14,15,17,18,20,21,22,23,30,31,9,24,25,26,27,33,34,35,36,37,39,48,53,49,50,51,52~,40,41,42,43,44,45,57,58,59,32,60,61,62,63,38,54,55,56,46,47,64/16,19; lines docs/forced/100de4f0.txt
@@ -97,26 +80,26 @@ int __fastcall ItfPasInterf(unsigned a, unsigned b)
         return 0;
     if (a == b || a == 1 || b == 1)
         return 1;
-    if (a >= tls_0.count) {
+    if (a >= tlsContext.tls_ec48) {
         a = FieldOf(a);
         _ReadWriteBarrier();                // here and below: thread state is read again
-        if (b >= tls_0.count && tls_0.compareFields) {
+        if (b >= tlsContext.tls_ec48 && tlsContext.compareFields) {
             unsigned other = FieldOf(b);
-            unsigned *left = &tls_0.fields[a].object;       // both addresses before the first load
-            unsigned *right = &tls_0.fields[other].object;
+            unsigned *left = &((Field *&)tlsContext.pasMap)[a].object;       // both addresses before the first load
+            unsigned *right = &((Field *&)tlsContext.pasMap)[other].object;
             if (*left == *right) {
-                Field *fields = tls_0.fields;
+                Field *fields = ((Field *&)tlsContext.pasMap);
                 return fields[a].size + fields[a].offset > fields[other].offset
                     && fields[other].size + fields[other].offset > fields[a].offset;
             }
         }
-        a = tls_0.fields[a].base;
+        a = ((Field *&)tlsContext.pasMap)[a].base;
     }
     _ReadWriteBarrier();
     b = BaseSet(b);
     _ReadWriteBarrier();
-    tagBV *right = tls_0.sets[b];
-    int any = CommonBits(tls_0.sets[a], right);
+    tagBV *right = tlsContext.pasSets[b];
+    int any = CommonBits(tlsContext.pasSets[a], right);
     if (any) {
         if (IsSpecial(a) && ItfIndirPasIsPtr(b))
             return 0;
@@ -125,13 +108,13 @@ int __fastcall ItfPasInterf(unsigned a, unsigned b)
             return 0;
         return 1;
     }
-    if (!tls_0.stacked)
+    if (!tlsContext.stacked)
         return 0;
-    tagPAS *p = tls_0.lists[a];
+    tagPAS *p = tlsContext.pasLists[a];
     tagPAS *saved = 0;
     while (p) {
         tagSYM *sym = Read_sym(p);
-        if (sym->kind == 12 && sym != tls_0.globals && sym != tls_0.safeGlobals) {
+        if (sym->kind == 12 && sym != tlsContext.tls_ec30 && sym != tlsContext.tls_ec34) {
             saved = p;
             p = sym->members;
             if (!p) {

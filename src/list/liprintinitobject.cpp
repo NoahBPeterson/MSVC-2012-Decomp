@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // Prints a run of equal initializer values to the listing.
+#include "context.h"
 typedef unsigned short wchar;
 struct IOBUF {
     char *next;
@@ -44,11 +45,6 @@ struct initil {
     int count;                  // 0x1a
 };
 #pragma pack(pop)
-struct THREAD {
-    char field_0[0x98a0];
-    int column;
-};
-extern __declspec(thread) THREAD tls_0;
 void LiPrintFloatObject(int type, char *data, long count);
 char *MdGetSymStorageSz(int size);
 // @ 0x101cf830 forced 0,1,2,3,4,5,6,8,9,10,11,12,13,14,15,16,17,18,19,7,20,21,22; frame align on; blockmove L13#1 off; blockmove L12#1 off
@@ -69,26 +65,26 @@ void LiPrintInitObject(initil *init)
         return;
     }
     LiSetColumn(8);
-    tls_0.column += LiPrint("%s", MdGetSymStorageSz(init->size));
+    tlsContext.column += LiPrint("%s", MdGetSymStorageSz(init->size));
     LiSetColumn(16);
     if (count > 1)
-        tls_0.column += LiPrint("%ld DUP(", count);
+        tlsContext.column += LiPrint("%ld DUP(", count);
     switch (init->size) {
     case 1:
-        tls_0.column += LiPrint("0%01xH", init->data.byte);
+        tlsContext.column += LiPrint("0%01xH", init->data.byte);
         break;
     case 2:
-        tls_0.column += LiPrint("0%xH", init->data.word);
+        tlsContext.column += LiPrint("0%xH", init->data.word);
         break;
     case 4:
-        tls_0.column += LiPrint("0%lxH", init->data.number);
+        tlsContext.column += LiPrint("0%lxH", init->data.number);
         break;
     case 8:
-        tls_0.column += LiPrint("%08lx%08lxH", init->data.pair.high, init->data.pair.low);
+        tlsContext.column += LiPrint("%08lx%08lxH", init->data.pair.high, init->data.pair.low);
         break;
     default:
         assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\list.c", 0x8f3);
     }
     if (count > 1)
-        tls_0.column += LiPrint(")");
+        tlsContext.column += LiPrint(")");
 }

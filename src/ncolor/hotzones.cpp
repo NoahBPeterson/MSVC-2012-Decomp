@@ -1,4 +1,5 @@
 // Prune the nested hot zones before testing their parent.
+#include "context.h"
 struct tagHOTZONE;
 struct tagBLOCK {
     tagBLOCK *prev;
@@ -13,7 +14,6 @@ struct tagHOTZONE {
     int field_14;
     __int64 count;
 };
-extern __declspec(thread) tagHOTZONE *tls_f6ac;
 int NColZoneIsProblematic(tagHOTZONE *);
 
 // @ 0x102224a0 exact
@@ -39,7 +39,7 @@ void NColPruneProblematicHotZones(tagHOTZONE *zone)
             else if (parent)
                 parent->child = zone->child;
             else
-                tls_f6ac = zone->child;
+                tlsContext.zones = zone->child;
             for (tagBLOCK *b = zone->first; b; b = b->prev) {
                 if (b->zone == zone)
                     b->zone = parent;

@@ -1,4 +1,5 @@
 // Global data-flow: update the available-expression and kill sets of a block.
+#include "context.h"
 struct tagBV {
     tagBV *next;                 // +0, free-list link
     signed char poolId;          // +4
@@ -40,8 +41,6 @@ void __fastcall SbvOr(tagBV *dst, tagBV *src);
 unsigned char __fastcall SbvCmp(tagBV *a, tagBV *b);
 void __fastcall SbvFreeList(tagBV *bv);
 
-extern __declspec(thread) unsigned char tls_0[0xdf00];
-
 // @ 0x1015cf70 forced 0,1,2,3,4,5,6,16,17,19,18,7,8,9,10,11,12,15,13,14
 void __fastcall GdfUpdateLoopAvail(tagBLOCK *b, unsigned char flag, unsigned char *out)
 {
@@ -68,7 +67,7 @@ void __fastcall GdfUpdateLoopAvail(tagBLOCK *b, unsigned char flag, unsigned cha
 
     tagBV *before = b->before;
     tagBV *kill = b->kill;
-    tagBV *global = *(tagBV **)(tls_0 + 0xdd50);
+    tagBV *global = tlsContext.tls_dd50;
     tagBV *avail = b->avail;
     if (!*out) {
         int poolId = kill->poolId;
@@ -82,7 +81,7 @@ void __fastcall GdfUpdateLoopAvail(tagBLOCK *b, unsigned char flag, unsigned cha
         SbvFreeList(tmp);
         // The pool id is read back from the freed node, not kept from the allocation.
         int idx = *(volatile signed char *)&tmp->poolId;
-        tagBV **head = (tagBV **)(tls_0 + 0x5c8 + idx * 4);
+        tagBV **head = (tagBV **)((char *)tlsContext.freeVectors + idx * 4);
         tmp->next = *head;
         *head = tmp;
     } else {

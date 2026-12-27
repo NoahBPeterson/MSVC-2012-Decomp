@@ -1,3 +1,4 @@
+#include "context.h"
 struct tagFUNC { char field_0[0xe8]; unsigned flags; };
 struct tagSYMBOL {
     char field_0[0x18];
@@ -20,14 +21,10 @@ struct tagSYM {
     char field_45[0x1f];
 };
 struct SymbolBlock { SymbolBlock *next; tagSYM *end; int field_8; tagSYM symbols[1]; };
-struct SymbolTable { char field_0[0x10]; SymbolBlock *blocks; };
-struct ThreadState { char field_0[0x1152c]; SymbolTable *table; };
+struct tagBESYMTAB { char field_0[0x10]; SymbolBlock *blocks; };
 struct Local { Local *next; tagSYMBOL *symbol; };
 struct tagBV { void *head; unsigned char pool; };
 enum tagMEMPOOL { StackPool = 9 };
-extern __declspec(thread) char tls_0[];
-extern __declspec(thread) long tls_dd14;
-extern __declspec(thread) tagSYMBOL *tls_dd1c;
 void walk_syms_with_context(int, void *, void (*)(void *, tagSYMBOL *));
 tagBV *BvAllocPbv(tagMEMPOOL);
 tagSYM *SSGetBESym(tagSYMBOL *);
@@ -50,9 +47,9 @@ void StackPack::Init(tagFUNC *func)
 {
     walk_syms_with_context(1, this, unallocHelper);
     StkInitAllocation(func);
-    ThreadState *state = (ThreadState *)(tls_0 + 8);
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    for (SymbolBlock *block = state->table->blocks; block; block = block->next) {
+    for (SymbolBlock *block = state->symtab->blocks; block; block = block->next) {
         for (tagSYM *sym = block->symbols; sym < block->end; ++sym) {
             if (sym->kind == 16)
                 continue;
@@ -72,13 +69,13 @@ void StackPack::Init(tagFUNC *func)
 // @ 0x10091a20 forced 0,2,4,1/3
 void StackPack::StkInitAllocation(tagFUNC *func)
 {
-    tls_dd14 = 0;
+    tlsContext.temp_base = 0;
     if (func->flags & 0x8000000)
-        tls_dd14 = 16;
-    if (tls_dd1c) {
-        long offset = allotemp(tls_dd1c->size, 1 << (tls_dd1c->alignment >> 4));
-        tls_dd1c->offset = offset;
-        tls_dd1c->flags |= 0x800;
-        SSGetBESym(tls_dd1c)->flags |= 0x20;
+        ((long &)tlsContext.temp_base) = 16;
+    if (tlsContext.tls_dd1c) {
+        long offset = allotemp(tlsContext.tls_dd1c->size, 1 << (tlsContext.tls_dd1c->alignment >> 4));
+        tlsContext.tls_dd1c->offset = offset;
+        tlsContext.tls_dd1c->flags |= 0x800;
+        SSGetBESym(tlsContext.tls_dd1c)->flags |= 0x20;
     }
 }

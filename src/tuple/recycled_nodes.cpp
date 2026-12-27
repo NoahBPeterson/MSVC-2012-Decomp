@@ -1,10 +1,9 @@
 #include "instruction_types.h"
+#include "context.h"
 extern "C" void *__cdecl memset(void *, int, unsigned);
 inline void *__cdecl operator new(unsigned, void *p) { return p; }
 char *getmem(unsigned, unsigned);
 extern const int Vex_Opcodes[];
-extern __declspec(thread) Tuple *tls_7ac, *tls_7bc, *tls_7fc;
-extern __declspec(thread) unsigned short tls_dcbc;
 
 class RegTuple : public Tuple {
     virtual int virtual_function_to_aid_debuggability();
@@ -47,7 +46,7 @@ template<class T> __forceinline T *allocateTuple(Tuple *&freeList)
 
 __forceinline unsigned long mappedOpcode(unsigned long op)
 {
-    if (tls_850->vex && op - 1 <= 0x4f3)
+    if (tlsContext.module->vex && op - 1 <= 0x4f3)
         op = Vex_Opcodes[op];
     return op;
 }
@@ -55,7 +54,7 @@ __forceinline unsigned long mappedOpcode(unsigned long op)
 // @ 0x10093320 forced 0,1,3,6,2/4,5
 Tuple *Tuple::MakeReg(unsigned long op, TupleType type, tagSYM *sym, tagSYM *reg)
 {
-    RegTuple *t = allocateTuple<RegTuple>(tls_7ac);
+    RegTuple *t = allocateTuple<RegTuple>(tlsContext.freeTuples[0x2c]);
     t->opcode = mappedOpcode(op);
     t->type = type;
     t->sym = sym;
@@ -66,7 +65,7 @@ Tuple *Tuple::MakeReg(unsigned long op, TupleType type, tagSYM *sym, tagSYM *reg
 // @ 0x100cf500 forced 0,1,3,6,2/4,5; frame align pad
 Tuple *Tuple::MakeSym(unsigned long op, TupleType type, tagSYM *sym)
 {
-    SymTuple *t = allocateTuple<SymTuple>(tls_7ac);
+    SymTuple *t = allocateTuple<SymTuple>(tlsContext.freeTuples[0x2c]);
     t->opcode = mappedOpcode(op);
     t->type = type;
     t->sym = sym;
@@ -76,7 +75,7 @@ Tuple *Tuple::MakeSym(unsigned long op, TupleType type, tagSYM *sym)
 // @ 0x10097a00 forced 0,2,3,6,1/4,5
 Tuple *Tuple::MakePragma(unsigned long op)
 {
-    PragmaTuple *t = allocateTuple<PragmaTuple>(tls_7bc);
+    PragmaTuple *t = allocateTuple<PragmaTuple>(tlsContext.freeTuples[0x30]);
     t->opcode = mappedOpcode(op);
     t->line = 0;
     return t;
@@ -85,10 +84,10 @@ Tuple *Tuple::MakePragma(unsigned long op)
 // @ 0x100bb850 forced 0,2,3,6,1/4,5
 Tuple *Tuple::MakeExcept(unsigned long op, TupleType type)
 {
-    ExceptTuple *t = allocateTuple<ExceptTuple>(tls_7fc);
+    ExceptTuple *t = allocateTuple<ExceptTuple>(tlsContext.freeTuples[0x40]);
     t->flags |= 1;
     t->opcode = mappedOpcode(op);
     t->type = type;
-    t->line = tls_dcbc;
+    t->line = ((unsigned short &)tlsContext.line);
     return t;
 }

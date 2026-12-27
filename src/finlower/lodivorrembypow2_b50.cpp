@@ -1,5 +1,6 @@
 // lower.obj: a signed division, remainder or both (0x534, 0x535, 0x536) by a power of two, made from shifts and masks.
 // build: ltcg
+#include "context.h"
 
 struct tagSYM;
 struct tagSYMBOL;
@@ -52,7 +53,6 @@ struct tagSYM {
     Tuple *field_18;                // 0x18: of a flags register, the tuple that sets it
 };
 
-
 class ValidateNoWorkerWrite;
 template <class T, class Validator> class AccessControlled {
 public:
@@ -60,15 +60,6 @@ public:
     __forceinline operator T() const { return value; }
 };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
-
-// The thread's block.
-struct ThreadBlock {
-    char field_0[0xdcf4];
-    int field_dcf4;                 // 0xdcf4
-    char field_dcf8[0x36fc];
-    char *registers;                // 0x113f4: the table of the machine's registers, 0x64 bytes each
-};
-__declspec(thread) ThreadBlock tls_0;       // defined here so that the file's own link gives it offset 0
 
 extern TupleType g_103fa6fc;        // of the flags
 extern TupleType g_103fa7d0;        // two bytes
@@ -101,7 +92,7 @@ static __forceinline unsigned short SizeOf(Tuple *t)
 
 static __forceinline tagSYM *RegisterAt(unsigned offset)
 {
-    return (tagSYM *)(tls_0.registers + offset);
+    return (tagSYM *)(((char *&)tlsContext.registers) + offset);
 }
 
 // Turns a power of two into the mask of the bits below it, and makes the constant that keeps those and the sign bit.
@@ -115,7 +106,7 @@ static __forceinline Tuple *MakeSignAndLowBits(TupleType type, __int64 &power)
 // @ 0x1014d5f0 forced 0,1,2,3,4,18,11,12,13,14,28,29,30,43,44,53,32,45,34,39,46,47,48,40,24,25,6,5,9,10,16,17,26,27,23,7,8,15,19,20,21,55,31,35,36,37,38,52,54,33,41,49/22,50,51,42; frame align pad; speed off; counts entry=1000 fill; reg _size$1 eax; reg s1804 edx; order 5 12 < 8
 Tuple *LoDivOrRemByPow2(Tuple *t)
 {
-    int safe = tls_0.field_dcf4 && !FWvmSafe;
+    int safe = tlsContext.optimizing && !FWvmSafe;
     Tuple *src = t->src;
     TupleType type = t->type;
     int isSigned = type.BaseType() == 1;

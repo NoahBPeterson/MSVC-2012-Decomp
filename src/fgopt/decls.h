@@ -3,6 +3,7 @@
 // exactly those of c2.dll 17.00.61030.
 #pragma once
 #include "tuple.h"
+#include "context.h"
 
 struct tagFUNC;
 struct tagBLOCK;
@@ -15,19 +16,6 @@ struct tagGRAPHEDGE;
 struct tagGRAPHNODE;
 struct tagARC;
 
-extern __declspec(thread) int tls_index;
-extern __declspec(thread) int tls_1073c;
-extern __declspec(thread) int tls_10734;
-extern __declspec(thread) int tls_1077c;
-extern __declspec(thread) int tls_dccc;
-extern __declspec(thread) int tls_dc50;
-extern __declspec(thread) int tls_dcf4;
-extern __declspec(thread) int tls_dd08;
-extern __declspec(thread) int tls_dd24;
-extern __declspec(thread) int tls_dc60;
-extern __declspec(thread) int tls_10748;
-extern __declspec(thread) int tls_107fc;
-extern __declspec(thread) int tls_dca8;
 class ValidateNoWorkerWrite;
 // A global that only the main thread writes; read through its conversion.
 template <class T, class V> class AccessControlled {

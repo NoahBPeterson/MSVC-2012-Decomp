@@ -1,11 +1,7 @@
+#include "context.h"
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe, Ltcg;
-struct ThreadState {
-    char field_0[0xdcec];
-    int field_dcec;
-};
-extern __declspec(thread) ThreadState tls_8;
 
 #pragma pack(push, 1)
 struct tagSYMBOL {
@@ -28,9 +24,9 @@ struct tagSYM {
 // @ 0x1010e0e0 forced 0,1,2,3,4,5,6,7,8,9,14,15,16,17/10,11,12,13
 int WpaSymCanBeRestrict(tagSYM *sym)
 {
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    if (!state->field_dcec || FWvmSafe.value)
+    if (!state->optimizing || FWvmSafe.value)
         return 0;
     tagSYM *root = sym->root;
     tagSYMBOL *symbol = root->symbol;

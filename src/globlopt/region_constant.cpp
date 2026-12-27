@@ -1,6 +1,7 @@
 // The value a tuple has throughout a region (globlopt.obj), worked out by copying it to the calculation list and
 // propagating the region's copies into it there.
 #include "accessors.h"
+#include "context.h"
 
 struct tagBV;
 struct tagSYM;
@@ -75,11 +76,6 @@ void SymSetSyDef(tagSYM *sym, Tuple *t);
 void SymFree(tagSYM *sym);
 Tuple *OptInstrExpr(Tuple *t);
 
-extern __declspec(thread) Tuple *tls_dde4;      // the calculation list: its first block tuple
-extern __declspec(thread) Tuple *tls_dde8;      // and its last
-extern __declspec(thread) tagBV *tls_de08;      // the copies available at the instruction
-extern __declspec(thread) int tls_de44;
-
 // The mask in a local keeps the original's `and` where a test of the expression would be a `test`.
 static __forceinline int IsConstant(unsigned char kind)
 {
@@ -99,7 +95,7 @@ Tuple *LoptCalcRegionConstantValue(Tuple *t, tagLOOP *loop)
     Tuple *copy = Tuple::Copy(t, MEMPOOL_DEFAULT);
     LoptCalcClear();
     TupleType type = copy->type;
-    Tuple *end = tls_dde8;
+    Tuple *end = tlsContext.calcList;
     Tuple *value = LoptGenExpression(type, copy, end, 0);
     Tuple::MakeTmpUnary(0x510, type, value, Tuple::InsertBefore, end);
 
@@ -107,15 +103,15 @@ Tuple *LoptCalcRegionConstantValue(Tuple *t, tagLOOP *loop)
     tagBV *avail = BvAllocPbv(MEMPOOL_GOPT);
     ((AvailBV *)avail)->pool = MEMPOOL_GOPT;
     SbvCopy(avail, region->available);
-    tls_de08 = avail;
-    for (Tuple *p = tls_dde4; p != tls_dde8->next; p = p->next) {
+    tlsContext.available = avail;
+    for (Tuple *p = tlsContext.calcBegin; p != tlsContext.calcList->next; p = p->next) {
         if (p->flags & 1) {
             GoptCopyPropagation(p);
             GoptUpdateAvail(p, 0);
         }
     }
-    tls_de44 = 0;
-    SbvFree(tls_de08);
+    tlsContext.tls_de44 = 0;
+    SbvFree(tlsContext.available);
 
     Tuple *last = end->prev;
     if (Read_sym(last->dst)->base->definition)

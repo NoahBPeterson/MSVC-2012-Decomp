@@ -1,6 +1,7 @@
 // optimize.obj: folds floating-point arithmetic whose operands are constants.
 // build: ltcg /GS
 #include "real_constant.h"
+#include "context.h"
 
 class TupleType {
 public:
@@ -34,14 +35,6 @@ unsigned char FPMOperationIsAllowed(FPMOperation op);
 Tuple *const_cvt(Tuple *c, TupleType type, Tuple *t);
 void __cdecl warning(unsigned int code, int level, ...);
 
-// The compiler's thread state from the offset at which this file's own link puts it.
-struct ThreadState {
-    char field_50[0xf6f4 - 0x50];
-    int field_f6f4;
-    char field_f6f8[4];
-    unsigned char field_f6fc;           // the warning has been given
-};
-extern __declspec(thread) ThreadState tls_50;
 extern s_realt Flzero;
 
 // fmath.obj's negation (0x100f3460) and comparison (0x1014e140), here so that the link passes their arguments in
@@ -131,9 +124,9 @@ Tuple *OptApplyFloatArith(Tuple *dst, TupleType type, Tuple *src, Tuple *x)
                 break;
         }
         if (entry->fold(&src->real, &x->real, &real, FPMOperationIsAllowed(FPM_21))) {
-            if (tls_50.field_f6f4 == 2 && tls_50.field_f6fc == 0) {
+            if (tlsContext.optPass == 2 && tlsContext.tls_f6fc == 0) {
                 warning(2, 0x2f4);
-                tls_50.field_f6fc = 1;
+                tlsContext.tls_f6fc = 1;
             }
             return 0;
         }

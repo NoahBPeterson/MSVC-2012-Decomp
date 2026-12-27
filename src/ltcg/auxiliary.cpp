@@ -1,4 +1,5 @@
 #include "coffemit.h"
+#include "context.h"
 extern "C" long _InterlockedIncrement(volatile long *);
 #pragma intrinsic(_InterlockedIncrement)
 extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
@@ -27,11 +28,6 @@ class ValidateNoWorkerWrite;
 extern AccessControlled<BTree<10, tagCOFF_SYM> *, ValidateNoWorkerWrite> g_103e6fe4;
 extern unsigned g_103fa9c8;
 extern unsigned long g_103fa9cc;
-struct ThreadState {
-    char field_0[0x5918];
-    int field_5918;
-};
-extern __declspec(thread) ThreadState tls_8;
 void *CoffGetNextAuxSym(unsigned long *);
 
 template<int Pool, class T>
@@ -63,9 +59,9 @@ void *LtcgGetNextCOFFAuxSym(unsigned long index)
     }
     if (index == ~0ul)
         return CoffGetNextAuxSym(&g_103fa9cc);
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0); // Keep the TLS base calculation separate from the store.
-    state->field_5918 = -1;
+    ((int &)state->tls_5920) = -1;
     if (g_103e6fe4.value->Find(index)->kind != 2)
         ++index;
     g_103fa9cc = index;

@@ -1,9 +1,9 @@
 #include "chain_table.h"
-struct DefInfo {
+#include "context.h"
+struct SsaDefUses {
     int uses;
     int field_4, field_8;
 };
-extern __declspec(thread) DefInfo *tls_114cc;
 int PpSsaAddStoreToChaintbl(Chaintbl &, Tuple *, int);
 int PpSsaIsIntConst(Tuple *, __int64 *);
 Tuple *PpSsaFindDef(Tuple *, Tuple **);
@@ -19,7 +19,7 @@ int PpSsaFindChainFromStore(Chaintbl &table, Tuple *store, int index)
         return 1;
     Tuple *dst;
     Tuple *def = PpSsaFindDef(src, &dst);
-    int uses = tls_114cc[(unsigned)dst->field_14 >> 2].uses;
+    int uses = tlsContext.uses[(unsigned)dst->field_14 >> 2].uses;
     if (uses == 1)
         return PpSsaFindChainFromStoreHelper(table, def, index, 1);
     return table.elementSize * uses >= table.minSize;

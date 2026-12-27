@@ -2,6 +2,7 @@
 // Other MSIL helpers: metadata, stack fixups and label tables.
 #include "fleet/tuple_s026.h"
 #include "wvm_opcodes.h"
+#include "context.h"
 
 struct tagCORSIG;
 
@@ -55,7 +56,6 @@ typedef Tuple *(__fastcall *OperandReader)(tagCILMETASCOPE *, unsigned char **, 
 extern OperandReader g_100211c8[];
 extern const unsigned g_100217e0[225];
 extern const unsigned g_10021758[33];
-extern __declspec(thread) int tls_129b0;
 void assert(const unsigned short *, int);
 tagLABELOFFSETLIST *MSILAddLabelOffset(tagLABELOFFSETLIST *, unsigned, tagFUNC *);
 
@@ -63,7 +63,7 @@ tagLABELOFFSETLIST *MSILAddLabelOffset(tagLABELOFFSETLIST *, unsigned, tagFUNC *
 tagLABELOFFSETLIST *__fastcall MSILBuildLabelOffsetList(tagCILMETASCOPE *scope, tagFUNC *func,
                                                       unsigned char *p, unsigned count)
 {
-    tls_129b0 = 1;
+    tlsContext.noConsts = 1;
     unsigned offset = 0;
     tagLABELOFFSETLIST *labels = 0;
     while (count) {
@@ -124,6 +124,6 @@ tagLABELOFFSETLIST *__fastcall MSILBuildLabelOffsetList(tagCILMETASCOPE *scope, 
         }
         offset += before - count;
     }
-    tls_129b0 = 0;
+    tlsContext.noConsts = 0;
     return labels;
 }

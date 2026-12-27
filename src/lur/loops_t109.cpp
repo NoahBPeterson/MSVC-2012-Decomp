@@ -3,6 +3,7 @@
 // functions are compiled together.
 #include "tuple.h"
 #include "lur.h"
+#include "context.h"
 
 struct tagFUNC {
     int field_0;
@@ -20,16 +21,7 @@ struct tagSYMBOL {
 #pragma pack(pop)
 
 // The thread's data, reached through a pointer to its offset 8.
-struct LurThread {
-    char field_0[0xefb4];
-    Tuple *backBranch;                             // 0xefb4
-    Tuple *exitLabel;                              // 0xefb8
-};
 // Defined, not declared, so that the one-file link gives the fields the offsets they have in the original.
-__declspec(thread) struct ThreadState {
-    char field_0[8];
-    LurThread lur;
-} tls_0;
 
 static __forceinline void Unlink(Tuple *t)
 {
@@ -57,7 +49,7 @@ tagBLOCK *__fastcall LurBlockOutside(tagLOOP *loop, tagBLOCK *block)
 void __fastcall LurInvertBackEdge(tagLOOP *loop, tagFUNC *func, Tuple *target, Tuple *branch, tagBLOCK *outside)
 {
     Tuple *label = LurExitLabel(outside);
-    LurThread *state = &tls_0.lur;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     state->exitLabel = label;
     if (branch->opcode == 0x547) {
@@ -92,7 +84,7 @@ void __fastcall LurInvertBackEdge(tagLOOP *loop, tagFUNC *func, Tuple *target, T
 Tuple *__fastcall LurUndoBackEdge(tagLOOP *loop, tagFUNC *func, tagBLOCK **result, int *branchesOnNotEqual)
 {
     Tuple *branch = loop->latch->field_20->prev;
-    LurThread *state = &tls_0.lur;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     state->backBranch = branch;
     Tuple *target = ((tagSYMBOL *)branch->src->field_24)->label;

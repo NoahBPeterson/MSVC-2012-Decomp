@@ -1,6 +1,7 @@
 // @ 0x1011c9d0 forced 0,1,2,4,11,17,18,20,22,23,24,25,27,28,29,30,5,6,8,9,10,12,14,16,13,3,7,15/21,19,26; speed on; reg _n$1 ebx; reg t393 ecx; reg t388 ecx; reg t389 ecx; reg t390 ecx; reg t396 ecx; prio _file$1 last; reg _file$1#1 eax; reg _file$1#2 edx
 // build: /Zc:wchar_t-
 // SectionPutNbytes: appends bytes to the current section's Ifile and keeps its checksum up to date.
+#include "context.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -27,10 +28,6 @@ struct tagCOFF_VIRTSECT {
     char field_0[0x1c];
     unsigned long field_1c;  // 0x1c
 };
-
-extern __declspec(thread) tagIFILE *tls_58ec;
-extern __declspec(thread) volatile int tls_58f0;
-extern __declspec(thread) tagCOFF_VIRTSECT *tls_58e4;
 
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
@@ -67,12 +64,12 @@ static __forceinline void BufPutNbytes(DATABUF *buf, const char *p, unsigned n)
 
 static __forceinline void UpdateCheckSum(DATABUF *buf, unsigned n)
 {
-    if (tls_58f0) {
+    if (((volatile int &)tlsContext.makesChecksums)) {
         const char *data = buf->buf + buf->pos - n;
-        if (tls_58f0 != 1)
+        if (((volatile int &)tlsContext.makesChecksums) != 1)
             assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0x79e);
-        if (tls_58e4)
-            tls_58e4->field_1c = SigForPbCb((const unsigned char *)data, n, tls_58e4->field_1c);
+        if (tlsContext.section)
+            tlsContext.section->field_1c = SigForPbCb((const unsigned char *)data, n, tlsContext.section->field_1c);
     }
 }
 
@@ -80,7 +77,7 @@ void __fastcall SectionPutNbytes(const char *p, unsigned n)
 {
     if (n == 0)
         return;
-    tagIFILE *file = tls_58ec;
+    tagIFILE *file = tlsContext.tls_58ec;
     if (file->state && (file->state->flags & 2)) {
         file->size += n;
         return;

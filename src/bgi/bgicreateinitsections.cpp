@@ -1,4 +1,5 @@
 // Creates the initializer sections for the globals and functions that buffer-overrun coloring changed.
+#include "context.h"
 struct tagMOD;
 struct tagSYMBOL;
 struct initil;
@@ -41,7 +42,6 @@ struct _tag_NSYMLIST {
     unsigned pool;
 };
 struct tagMOD;
-extern __declspec(thread) tagMOD *tls_850;
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
@@ -54,16 +54,16 @@ void CreateFunctionInitializers(_tag_NSYMLIST *);
 void BGICreateInitSections()
 {
     if (g_103e799c.value) {
-        tagMOD *saved = tls_850;
+        tagMOD *saved = tlsContext.module;
         _tag_NSYMLIST globals = { 0, 0, 0, 4 };
         AnalyzeModuleEmitLists(&globals);
-        tls_850 = ModListHead.value;
+        tlsContext.module = ModListHead.value;
         CreateGlobalInitializers(&globals);
         CreateFunctionInitializers(&g_103e7964);
         g_103e7964.count = 0;
         g_103e7964.head = 0;
         g_103e7964.tail = 0;
         g_103e7964.pool = 4;
-        tls_850 = saved;
+        tlsContext.module = saved;
     }
 }

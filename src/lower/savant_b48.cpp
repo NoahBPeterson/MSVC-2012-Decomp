@@ -1,5 +1,6 @@
 // Batch 48: functions of mdmisc.obj.
 #include "tuple.h"
+#include "context.h"
 
 // A symbol. Only the fields these functions read are named.
 struct tagSYM {
@@ -15,13 +16,6 @@ struct tagSYM {
     int field_24;                                   // 0x24
     int field_28;                                   // 0x28
 };
-
-// The compiler's thread state, as far as these functions reach into it.
-struct TlsBlock {
-    char pad_0[0x11968];
-    int field_11968;                                // 0x11968
-};
-extern __declspec(thread) TlsBlock tls_0;
 
 // The two words of a tuple's 64-bit field (field_28, field_2c) as one value.
 static __forceinline __int64 TupValue(Tuple *t)
@@ -125,7 +119,7 @@ Tuple *__fastcall MdmGetLoadedImmed(Tuple *t, tagSYM **res)
         if (t->next->opcode != 0xff || (t->next->condition & 0x1f) != 2)
             return 0;
         *res = RegOf(SrcOf(t));
-        return (Tuple *)tls_0.field_11968;
+        return (Tuple *)((int &)tlsContext.cleanupList);
 
     case 0x2b5:
         if (t->src->kind == 1 && t->src->next->kind == 1 && t->src->field_28 == t->src->next->field_28) {
@@ -137,7 +131,7 @@ Tuple *__fastcall MdmGetLoadedImmed(Tuple *t, tagSYM **res)
             } else {
                 *res = sym;
             }
-            return (Tuple *)tls_0.field_11968;
+            return (Tuple *)((int &)tlsContext.cleanupList);
         }
         break;
 
@@ -158,5 +152,5 @@ Tuple *__fastcall MdmGetLoadedImmed(Tuple *t, tagSYM **res)
     if (t->next->opcode != 0xff || (t->next->condition & 0x1f) != 2)
         return 0;
     *res = RegOf(SrcOf(t));
-    return (Tuple *)tls_0.field_11968;
+    return (Tuple *)((int &)tlsContext.cleanupList);
 }

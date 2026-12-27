@@ -1,3 +1,4 @@
+#include "context.h"
 struct tagSYMBOL;
 struct tagFUNC;
 struct s_realt { unsigned words[3]; };
@@ -108,8 +109,6 @@ public:
 
 unsigned long MapOpcode(unsigned long);
 void ItfMakeSymSet(unsigned);
-extern __declspec(thread) unsigned short tls_dcbc;
-extern __declspec(thread) unsigned tls_dca0;
 extern TupleType g_103f3874;
 
 // @ 0x10047ce0 forced 0,1,3/2
@@ -117,7 +116,7 @@ Tuple *Tuple::MakeCodeAddr(unsigned long op, tagSYMBOL *symbol)
 {
     CodeAddrTuple *t = new(MP_HEAP) CodeAddrTuple;
     t->opcode = MapOpcode(op);
-    t->type.bits = tls_dca0;
+    t->type.bits = tlsContext.pointerType;
     t->symbol = symbol;
     return t;
 }
@@ -158,7 +157,7 @@ Tuple *Tuple::MakeEntry(tagFUNC *func)
     EntryTuple *t = new(MP_HEAP) EntryTuple;
     t->opcode = MapOpcode(0x592);
     t->func = func;
-    t->line = tls_dcbc;
+    t->line = ((unsigned short &)tlsContext.line);
     return t;
 }
 
@@ -168,7 +167,7 @@ Tuple *Tuple::MakeExit(tagFUNC *func)
     ExitTuple *t = new(MP_HEAP) ExitTuple;
     t->opcode = MapOpcode(0x593);
     t->func = func;
-    t->line = tls_dcbc;
+    t->line = ((unsigned short &)tlsContext.line);
     return t;
 }
 
@@ -201,7 +200,7 @@ Tuple *Tuple::MakeTupList(unsigned long op, TupleType type)
     t->flags |= 1;
     t->opcode = MapOpcode(op);
     t->type = type;
-    t->line = tls_dcbc;
+    t->line = ((unsigned short &)tlsContext.line);
     return t;
 }
 

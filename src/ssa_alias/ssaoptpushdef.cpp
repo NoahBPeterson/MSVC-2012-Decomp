@@ -1,4 +1,5 @@
 // Gives a leaf its definition number and notes the value it holds.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -38,10 +39,8 @@ public:
 };
 enum SSA_CONTEXT { SSA_NONE, SSA_ONE, SSA_TWO };
 void SsaRealloc(int, int);
-struct TLSBLOCK { char field_0[0x11488]; int *values; char field_1148c[0x1c]; unsigned capacity; char field_114ac[0x30]; unsigned lastNumber; };
-extern __declspec(thread) TLSBLOCK tls_0;
 #include "accessors.h"
-CHECKED_READ(capacity)
+CHECKED_READ(tls_114a8)
 // @ 0x10158480 forced 0,7,8,9,10,12/1,2,3,4,5,6,11; frame align pad
 void SsaOptPushDef(Tuple *t, SSA_CONTEXT context, Tuple *leaf, int value)
 {
@@ -51,12 +50,12 @@ void SsaOptPushDef(Tuple *t, SSA_CONTEXT context, Tuple *leaf, int value)
             leaf->prev = 0;
     }
     if (!leaf->ssaKind) {
-        leaf->set_ssa_DefNo(++tls_0.lastNumber);
+        leaf->set_ssa_DefNo(++tlsContext.lastDefinition);
         leaf->ssaKind = context;
         if (context == SSA_TWO)
             leaf->prev = t;
-        if (tls_0.lastNumber >= tls_0.capacity)
-            SsaRealloc(Read_capacity(&tls_0), 1);
+        if (tlsContext.lastDefinition >= ((unsigned &)tlsContext.tls_114a8))
+            SsaRealloc(((unsigned)Read_tls_114a8(&tlsContext)), 1);
     }
-    tls_0.values[leaf->defNo] = value;
+    tlsContext.definitionHash[leaf->defNo] = value;
 }

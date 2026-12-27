@@ -1,23 +1,24 @@
 // OpenMP lowering (omp.obj): a static loop schedule without a chunk size. Each thread gets one range of the loop.
 #include "lowering_b241.h"
+#include "context.h"
 
 static __forceinline tagSYM *ScheduleTemp(int size)
 {
     return SymMakeUserVar(newname(1, size, 1, PoolZero, 4, 0));
 }
 
-// @ 0x101da4d0 forced frame align on; reg s683 eax; reg s684 ecx; reg s685 eax
+// @ 0x101da4d0 forced frame align on; reg s715 eax; reg s716 ecx; reg s717 eax
 void OmpStaticScheduleNoChunkSize(unsigned char cond, tagBLKNEST *nest, Tuple *start, Tuple *test, Tuple *step,
                                   Tuple *body, tagBLKNEST *inner, Tuple *end, tagSYM *index, tagSYM *initial,
                                   tagSYM *limit, tagSYM *increment, int size, int convert)
 {
-    tls_108c0 = 0;
+    tlsContext.tls_108c0 = 0;
     tagSYM *lower = ScheduleTemp(size);
     tagSYM *upper = ScheduleTemp(size);
     tagSYM *outer = nest->first->locals;
-    tls_108c0->next->next = outer;
-    SetLocals(nest->first, tls_108c0);
-    SetLocals(nest->last, tls_108c0);
+    tlsContext.tls_108c0->next->next = outer;
+    SetLocals(nest->first, tlsContext.tls_108c0);
+    SetLocals(nest->last, tlsContext.tls_108c0);
     OMPHELPER_ENUM helper = (OMPHELPER_ENUM)(HelperStaticNoChunk + (size != 4));
     OmpLibHelper(helper, 0x8000000);
     Tuple *call = OmpMakeHelperCall(helper, Tuple::InsertBefore, start);
@@ -60,7 +61,7 @@ void OmpStaticScheduleNoChunkSize(unsigned char cond, tagBLKNEST *nest, Tuple *s
         value = Tuple::MakeTmpCompare(OpCompare, upper->type(), Tuple::MakeSymSimple(upper),
                                       Tuple::MakeSymSimple(limit), Tuple::InsertBefore, inner->first);
         Tuple::MakeBranch(OpBranchIf, 2, skip, value->dst, value, Tuple::InsertAfter, value);
-        if (tls_dcf4 && !g_103f99a4) {
+        if (tlsContext.optimizing && !g_103f99a4) {
             value = Tuple::MakeTmpCompare(OpCompare, lower->type(), Tuple::MakeSymSimple(lower),
                                           Tuple::MakeSymSimple(upper), Tuple::InsertBefore, assign);
             Tuple::MakeBranch(OpBranchIf, cond, skip, value->dst, value, Tuple::InsertAfter, value);

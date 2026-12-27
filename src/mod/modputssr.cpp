@@ -1,4 +1,5 @@
 // Enters a symbol in the current module's map of symbols, or in every module's when there is no current one.
+#include "context.h"
 #pragma pack(push, 1)
 struct tagMOD;
 struct tagGLOBALREF;
@@ -69,7 +70,6 @@ struct tagMOD {
     unsigned flags398;              // 0x398
     char field_39c[0x3b0 - 0x39c];
 };
-extern __declspec(thread) tagMOD *tls_850;
 #include <string.h>
 #pragma intrinsic(memset)
 struct tagSSRMAP {
@@ -77,8 +77,6 @@ struct tagSSRMAP {
     unsigned long l1Key, l2Key;
     static tagSSRMAP *NewMap(tagSYMBOL *, unsigned long);
 };
-extern __declspec(thread) void *tls_854;
-extern __declspec(thread) tagSSRMAP *tls_448;
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
@@ -100,22 +98,22 @@ tagSYMBOL *ModPutSsr(tagSYMBOL *sym)
 {
     unsigned long key = sym->key;
     sym->l1Key = key;
-    if (tls_850) {
+    if (tlsContext.module) {
         sym = ModPutL2Ssr(sym);
         if (sym->kind == 0xb)
             return sym;
         {
             unsigned bucket = key & 0x3ff;
-            tagSSRMAP *entry = ListNew(4, &tls_448);
+            tagSSRMAP *entry = ListNew(4, &tlsContext.freeSsrMaps);
             entry->l1Key = key;
             entry->l2Key = sym->key;
-            entry->next = tls_850->ssrMap[bucket];
-            tls_850->ssrMap[bucket] = entry;
+            entry->next = tlsContext.module->ssrMap[bucket];
+            tlsContext.module->ssrMap[bucket] = entry;
         }
     } else {
         int first = 1;
-        for (tls_850 = ModListHead.value; tls_850; tls_850 = tls_850->next) {
-            tls_854 = tls_850->field_4;
+        for (tlsContext.module = ModListHead.value; tlsContext.module; tlsContext.module = tlsContext.module->next) {
+            tlsContext.moduleName = tlsContext.module->field_4;
             if (first) {
                 sym = ModPutSsr(sym);
                 first = 0;

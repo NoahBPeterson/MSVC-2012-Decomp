@@ -1,6 +1,7 @@
 // The flow graph of a function with the counts of its profile, as the passes of pogofg.obj see it.
 #pragma once
 #include "accessors.h"
+#include "context.h"
 
 struct tagBLOCK;
 struct tagSYMBOL;
@@ -247,71 +248,9 @@ struct Options {
     int flags;                                          // 0x394
 };
 
-// The compiler's state of one thread; the offsets are those in the thread's block.
-struct ThreadState {
-    char field_8[0x848];
-    struct Options *options;                            // 0x850
-    char field_854[0xd3a0];
-    struct Scope *scopes;                               // 0xdbf4
-    char field_dbf8[0x58];
-    unsigned blockCount;                                // 0xdc50
-    int field_dc54;                                     // 0xdc54
-    char field_dc58[0x58];
-    int field_dcb0;                                     // 0xdcb0: the line that the function's counts were read at
-    char field_dcb4[8];
-    int line;                                           // 0xdcbc
-    char field_dcc0[0xc];
-    struct tagFUNC *flow;                               // 0xdccc: the function whose graph is worked on
-    char field_dcd0[0x54];
-    tagSYMBOL *function;                                // 0xdd24
-    char field_dd28[8];
-    int field_dd30;                                     // 0xdd30
-    char field_dd34[0x2a08];
-    int pass;                                           // 0x1073c
-    int field_10740;
-    int field_10744;                                    // 0x10744
-    char field_10748[0x14];
-    int keepRegions;                                    // 0x1075c
-    int probabilities;                                  // 0x10760: counts are probabilities now
-    int approximate;                                    // 0x10764: some counts do not add up, and may
-    int field_10768;
-    int ignoredWithCount;                               // 0x1076c
-    int field_10770;
-    int inconsistent;                                   // 0x10774: the counts do not add up
-    char field_10778[8];
-    ProbeCounters entry;                                // 0x10780
-    ProbeCounters *current;                             // 0x107c0
-    int field_107c4;
-    int entryNeverRan;                                  // 0x107c8
-    char field_107cc[0x28];
-    int field_107f4;                                    // 0x107f4
-    char field_107f8[0x18];
-    int field_10810;                                    // 0x10810
-    char field_10814[0xc];
-    __int64 thresholds[7];                              // 0x10820: counts that split the blocks into equal parts
-    int thresholdCount;                                 // 0x10858
-    int field_1085c;
-    __int64 maximum;                                    // 0x10860: the highest count of a block
-    // By block number: what the calls in the block say.
-    int *blockEntered;                                  // 0x10868
-    int *blockHasCalls;                                 // 0x1086c
-    int *regionEnds;                                    // 0x10870: by block number
-    __int64 *blockLeft;                                 // 0x10874
-    __int64 *blockLost;                                 // 0x10878: calls that did not come back
-    int secondPass;                                     // 0x1087c
-    ScaleRegion *regions;                               // 0x10880
-    int simulatedFlow;                                  // 0x10884
-    char field_10888[0x2c];
-    int splitAtProbes;                                  // 0x108b4
-};
-struct ThreadBlock {
-    int field_0[2];
-    ThreadState state;                                  // 0x8
-};
-extern __declspec(thread) ThreadBlock tls_0;
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }

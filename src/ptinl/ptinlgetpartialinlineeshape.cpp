@@ -1,6 +1,7 @@
 // build: ltcg
 // Finds the part of a function worth inlining and records its shape and bottom-up information.
 #include "tuple.h"
+#include "context.h"
 struct tagBV { int field_0; unsigned char pool; };
 struct tagARC { tagARC *nextOut; tagARC *nextIn; tagBLOCK *source; tagBLOCK *sink; };
 struct tagBLOCK {
@@ -51,13 +52,11 @@ template <class T, class V> class AccessControlled { public: T value; };
 struct tagCALLGRAPHNODE;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
-struct InlineState { char field_0[0xdcf8]; int field_dcf8; };
-struct ThreadState { char field_0[8]; InlineState state; };
-__declspec(thread) ThreadState tls_0;
+
 // The accessor from p2symtab-accessors/attributes.cpp, whose body leaves ecx alone.
 __declspec(noinline) bool SSGetEEAlwaysPartialInline(tagSYMBOL *sym)
 {
-    if (CGnodes.value && !tls_0.state.field_dcf8 && sym->info)
+    if (CGnodes.value && !tlsContext.tls_dd00 && sym->info)
         return sym->info->alwaysPartial;
     return false;
 }
@@ -85,15 +84,15 @@ static __forceinline tagBV *NewShape()
     return set;
 }
 // The state pointer is never null; the original keeps its address in a register.
-static __forceinline int IsPogo(decltype(tls_0.state) *state)
+static __forceinline int IsPogo(CContext *state)
 {
     __assume(state != 0);
-    return state->field_dcf8;
+    return state->tls_dd00;
 }
 // @ 0x1017f9b0 forced 0,3,4,5,7,8,2,6,10,13,12,9,14,11/1; shrinkwrap off; counts entry=1000 fill; speed off; conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1
 void PtInlGetPartialInlineeShape(tagFUNC *func)
 {
-    if (!CGnodes.value || IsPogo(&tls_0.state) || PogoMasterFlag.value) {
+    if (!CGnodes.value || IsPogo(&tlsContext) || PogoMasterFlag.value) {
         SSSetEEAlwaysPartialInline(func->symbol, false);
         func->symbol->info->shape = NewShape();
         return;

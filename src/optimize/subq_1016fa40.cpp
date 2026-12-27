@@ -1,5 +1,6 @@
 // The operand of an expression is only used under a bit mask: constants lose the bits nobody reads, and an operand
 // of which no bit is read becomes 0 (optimize.obj).
+#include "context.h"
 class Tuple;
 struct tagSYM;
 
@@ -33,8 +34,6 @@ public:
     static Tuple *MakeIntConst(TupleType type, __int64 value);
     static Tuple *ReplaceSrc(Tuple *t, Tuple *old, Tuple *nw);
 };
-
-extern __declspec(thread) int tls_f6ec;             // set when a pass changed the tree
 
 __int64 OptLog2(unsigned __int64 value);
 __int64 OptAndMask(Tuple *t);
@@ -73,7 +72,7 @@ void OptPushCstMask(Tuple *t, Tuple *operand, unsigned __int64 mask)
         if (!mask && !ConstMask(operand)) {
             OptHoistOutSideEffect(operand);
             Tuple::ReplaceSrc(t, operand, Tuple::MakeIntConst(operand->type, 0));
-            tls_f6ec = 1;
+            tlsContext.changed = 1;
             return;
         }
         switch (operand->opcode) {
@@ -85,7 +84,7 @@ void OptPushCstMask(Tuple *t, Tuple *operand, unsigned __int64 mask)
                 value &= mask;
             if (operand->value != value) {
                 operand->value = value;
-                tls_f6ec = 1;
+                tlsContext.changed = 1;
             }
             return;
         }
@@ -151,7 +150,7 @@ void OptPushCstMask(Tuple *t, Tuple *operand, unsigned __int64 mask)
                         return;
                     operand->src->next->value = inner < amount ? amount - inner : 0;
                     src->src->next->value = inner > amount ? inner - amount : 0;
-                    tls_f6ec = 1;
+                    tlsContext.changed = 1;
                     return;
                 }
             }

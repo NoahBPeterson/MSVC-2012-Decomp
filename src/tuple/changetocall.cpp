@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // Replaces an instruction by a call that takes over its operands, definitions and position.
 // Whether the leaf's kind is one of the kinds in the mask.
+#include "context.h"
 static __forceinline int In(unsigned kind, int kinds)
 {
     int found = 1 << kind & kinds;
@@ -54,13 +55,6 @@ public:
     static void Free(Tuple *);
     static Tuple *ChangeToCall(Tuple *, unsigned long, Tuple *, unsigned char);
 };
-struct ThreadState {
-    char pad_0[0x1073c];
-    int keepLoopTags;
-    char pad_10740[0x123f4 - 0x10740];
-    int keepDevirtTags;
-};
-__declspec(thread) ThreadState tls_0;
 void SymSetSyDef(tagSYM *, Tuple *);
 __declspec(noinline) void Tuple::Unlink(Tuple *t)
 {
@@ -77,7 +71,7 @@ Tuple *Tuple::ChangeToCall(Tuple *t, unsigned long op, Tuple *callee, unsigned c
     Tuple *call = MakeCall(op, t->type, 0, callee, convention, 0, 0);
     CopyDebugTags(call, t);
     call->set_region(t->region);
-    if (tls_0.keepDevirtTags && (callee->symbol->flags & 0x40))
+    if (tlsContext.managed && (callee->symbol->flags & 0x40))
         call->field_3c = t->field_3c;
     call->src->next = t->src;
     call->dst = t->dst;
@@ -94,7 +88,7 @@ Tuple *Tuple::ChangeToCall(Tuple *t, unsigned long op, Tuple *callee, unsigned c
             }
         }
     }
-    if (tls_0.keepLoopTags && t->field_28) {
+    if (tlsContext.profileMode && t->field_28) {
         call->field_28 = t->field_28;
         t->field_28 = 0;
     }

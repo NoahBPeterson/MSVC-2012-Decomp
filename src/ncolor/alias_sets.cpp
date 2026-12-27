@@ -1,4 +1,5 @@
 // Build one sparse overlap set per physical register. Index zero is reserved.
+#include "context.h"
 enum { NUM_REGS = 0x16c };
 struct tagSYM {
     char pad_0[0xc];
@@ -14,12 +15,6 @@ static __forceinline bool overlaps(tagSYM *a, tagSYM *b)
 {
     return a == b || (a->offset < b->offset + b->size && b->offset < a->offset + a->size);
 }
-
-struct TlsAt8 {
-    char pad_0[0x113ec];
-    tagSYM *regs;
-};
-extern __declspec(thread) TlsAt8 tls_8;
 
 typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
@@ -80,9 +75,9 @@ tagBV **InitNColPhsyregOverlapsBvs::create_new_value()
         tagBV *bv = BvAllocPbv((tagMEMPOOL)5);
         bv->pool = 5;
         // The original addresses the register table through the TLS state at offset eight.
-        TlsAt8 *state = &tls_8;
+        CContext *state = &tlsContext;
         __assume(state != 0);
-        tagSYM *reg = &state->regs[i];
+        tagSYM *reg = &state->registers[i];
         for (tagSYM *other = reg->widest; other; other = other->next) {
             if (overlaps(reg, other))
                 setBit(bv, other->number);

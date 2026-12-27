@@ -1,4 +1,5 @@
 // Marks the try scopes a jump leaves and records its target with the outermost one, or unwinds locally when it leaves a __finally.
+#include "context.h"
 class Tuple {
 public:
     char field_0[0x2c];
@@ -21,8 +22,6 @@ struct tagSEHINFO {
     char field_44[0x60];
     tagLABELLIST *targets;      // 0xa4
 };
-extern __declspec(thread) tagSEHINFO *tls_dbf4;
-extern __declspec(thread) int tls_dd48;
 tagSEHINFO *current_try();
 tagSEHINFO *find_ti(tagSEHINFO *, int);
 Tuple *iv_local_unwind(int, Tuple *, Tuple *);
@@ -34,7 +33,7 @@ Tuple *out_of_scope(tagFUNC *func, Tuple *t, int level, Tuple *target)
     tagSEHINFO *cur = current_try();
     if (!cur || cur->level == level)
         return 0;
-    for (tagSEHINFO *s = cur; s && s->level > level; s = find_ti(tls_dbf4, s->parent)) {
+    for (tagSEHINFO *s = cur; s && s->level > level; s = find_ti(tlsContext.tries, s->parent)) {
         if (!(s->flags & 8) && s->kind == 2) {
             outer = s;
             s->flags |= 2;
@@ -46,10 +45,10 @@ Tuple *out_of_scope(tagFUNC *func, Tuple *t, int level, Tuple *target)
         node->label = target->field_2c;
         outer->targets = node;
     }
-    for (tagSEHINFO *s = cur; s->level != level; s = find_ti(tls_dbf4, s->parent)) {
+    for (tagSEHINFO *s = cur; s->level != level; s = find_ti(tlsContext.tries, s->parent)) {
         if (s->kind == 2)
             return iv_local_unwind(0, t, target);
-        if (s->parent == tls_dd48)
+        if (s->parent == tlsContext.level)
             break;
     }
     return 0;

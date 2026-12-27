@@ -1,6 +1,7 @@
 // build: ltcg /O2
 // PpSsaDefInRange scans the inclusive range [first, last]. A write can
 // invalidate an indirect operand either directly or through its address.
+#include "context.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -43,17 +44,10 @@ struct RegisterTable {
     tagSYM *field_520;
 };
 
-struct ThreadState {
-    char field_20[0x1073c - 0x20];
-    int field_1073c;
-    char field_10740[0x113f4 - 0x10740];
-    RegisterTable *volatile field_113f4;
-};
-extern __declspec(thread) ThreadState tls_20;
 int ItfPartialInterf(Tuple *, Tuple *);
 int PpSsaIndir1Overlaps2(Tuple *, Tuple *);
 
-static __forceinline RegisterTable *registers() { return tls_20.field_113f4; }
+static __forceinline RegisterTable *registers() { return ((RegisterTable * volatile&)tlsContext.registers); }
 
 static __forceinline bool isPlainRegister(Tuple *leaf)
 {
@@ -71,7 +65,7 @@ static __forceinline bool isRegister(Tuple *leaf)
 // @ 0x100dd970 forced 0,1,2,3,4,5,13,14,15,27,28,29,30,8,16,17,18,31,9,11,19,20,44,21,22,12,10,38,23,52,25,26,34,35,36,37,43~,6,7,41,42,32,33,45,24,39,40/46,47,48,49,50,51~; counts entry=1000 bi@41.0=0:0:0 @1=1000 @2=0 @37=99 @38=1 @41=1 @42=10 v@1=2:20,3:20,13:5348,14:300,15:370 fill
 Tuple *__fastcall PpSsaDefInRange(Tuple *first, Tuple *last, Tuple *leaf)
 {
-    if (tls_20.field_1073c == 1 && isPlainRegister(leaf)) {
+    if (tlsContext.profileMode == 1 && isPlainRegister(leaf)) {
         if (leaf->reg->parent->number == registers()->field_4bc->number ||
             leaf->reg->parent->number == registers()->field_458->number ||
             leaf->reg->parent->number == registers()->field_520->number)

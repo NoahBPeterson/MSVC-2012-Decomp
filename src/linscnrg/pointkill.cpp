@@ -1,4 +1,5 @@
 #include "tuple.h"
+#include "context.h"
 
 struct tagSBVNEXTPOS {
     void *node;
@@ -23,12 +24,6 @@ struct tagLSRAINTERVAL {
     int regId;
 };
 
-struct ThreadState {
-    char pad_0[0x113ec];
-    tagSYM *registers;
-};
-extern __declspec(thread) ThreadState tls_8;
-extern __declspec(thread) tagLSRAINTERVAL *tls_ed30;
 tagLSRAINTERVAL *__fastcall LsraAllocInterval(tagSYM *);
 unsigned long __fastcall SbvNextEx(tagBV *, tagSBVNEXTPOS *);
 
@@ -45,7 +40,7 @@ void __fastcall LsraCreatePointKill(tagSYM *sym, Tuple *instruction, Tuple *stop
             unsigned long id = SbvNextEx((tagBV *)op->field_24, &pos);
             // Read the thread register table only for a nonempty set.
             if (id != ~0UL) {
-                ThreadState *state = &tls_8;
+                CContext *state = &tlsContext;
                 do {
                     if (state->registers[id].symbol == reg)
                         return;
@@ -59,6 +54,6 @@ void __fastcall LsraCreatePointKill(tagSYM *sym, Tuple *instruction, Tuple *stop
     kill->regId = reg->regId;
     kill->start.number = kill->end.number = instruction->field_2c;
     kill->start.kind = kill->end.kind = 3;
-    kill->next = tls_ed30;
-    tls_ed30 = kill;
+    kill->next = tlsContext.tls_ed30;
+    tlsContext.tls_ed30 = kill;
 }

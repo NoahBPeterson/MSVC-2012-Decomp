@@ -1,5 +1,6 @@
 // build: /O2
 // Post-dominator sets, one bit per block. The bit-vector primitives are expanded here as in bitvect/.
+#include "context.h"
 typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
 extern const BitWord BIT_clear_masks[];
@@ -31,11 +32,6 @@ struct tagFUNC {
     int field_4;
     tagFLOWGRAPH *graph;           // 0x08
 };
-struct GraphState {
-    char field_0[0xdc50];
-    unsigned long count;           // 0xdc50: blocks of the graph
-};
-extern __declspec(thread) GraphState tls_0;
 
 enum tagMEMPOOL;
 tagBV *FbvCreate(tagMEMPOOL pool, unsigned long bits);
@@ -96,23 +92,23 @@ static __forceinline tagBV *PostDom(tagBLOCK *b)
 void FgFindPostDominators(tagFUNC *f)
 {
     tagBLOCK *exit = f->graph->last;
-    exit->postDom = FbvCreate((tagMEMPOOL)2, tls_0.count);
+    exit->postDom = FbvCreate((tagMEMPOOL)2, ((unsigned long &)tlsContext.blockCount));
     FbvSetBit(exit->postDom, 0);
     for (tagBLOCK *b = f->graph->first; b; b = b->next) {
-        b->postDom = NewSet(tls_0.count);
+        b->postDom = NewSet(((unsigned long &)tlsContext.blockCount));
         if (b != exit
             && TestBit(exit->field_a8, b->number))
-            FbvSetAll(b->postDom, tls_0.count);
+            FbvSetAll(b->postDom, ((unsigned long &)tlsContext.blockCount));
         else
             FbvSetBit(b->postDom, b->number);
     }
-    tagBV *work = FbvCreate((tagMEMPOOL)2, tls_0.count);
+    tagBV *work = FbvCreate((tagMEMPOOL)2, ((unsigned long &)tlsContext.blockCount));
     int changed;
     do {
         changed = 0;
         for (tagBLOCK *at = exit->prev; at; at = at->prev) {
             // Every bit; the last word can be partial.
-            unsigned long bits = tls_0.count;
+            unsigned long bits = ((unsigned long &)tlsContext.blockCount);
             BitWord *word = work->words;
             unsigned long last = ((bits + 63) >> 6) - 1;
             unsigned long i;

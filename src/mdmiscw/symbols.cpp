@@ -1,5 +1,6 @@
 // build: ltcg
 // Symbol helpers in mdmiscw.obj.
+#include "context.h"
 struct tagSYMBOL {
     char field_0[0x20];
     unsigned flags;
@@ -19,12 +20,11 @@ struct MapEntry {
     tagSYMBOL *sym;
     tagSYM *beSym;
 };
-extern __declspec(thread) MapEntry *tls_858[1024];
 
 // The lookup preserves ecx for SymMakeUserVar on a miss.
 __declspec(noinline) tagSYM *SSGetBESym(tagSYMBOL *sym)
 {
-    MapEntry *entry = tls_858[sym->hash & 0x3ff];
+    MapEntry *entry = ((MapEntry **)tlsContext.symbolMap)[sym->hash & 0x3ff];
     while (entry && entry->sym != sym)
         entry = entry->next;
     return entry ? entry->beSym : 0;

@@ -161,16 +161,6 @@ struct tagTUPSTACK {
     tagTUPSTACK *postlist;                          // +0x18
 };
 
-// The thread's block: the reader's registers at 0xdca0, 0xdcd0 and 0x108c4.
-struct ReaderThreadState {
-    char pad_0[0xdca0];
-    TupleType field_dca0;
-    char pad_dca4[0xdcd0 - 0xdca4];
-    tagFUNC *field_dcd0;
-    char pad_dcd4[0x108c4 - 0xdcd4];
-    TupleType field_108c4;
-};
-
 extern int tls_index;                               // __tls_index
 extern "C" unsigned long __readfsdword(unsigned long offset);
 extern TupleType g_103ea4cc, g_103ea4bc;
@@ -210,12 +200,6 @@ struct tagSYM {
     unsigned char field_8;                          // +8
     char pad_9[3];
     tagSYM *root;                                   // +0xc
-};
-
-// The thread block byte the pass sets while it walks an EH funclet.
-struct WpaBUThreadState {
-    char pad_0[0x115a8];
-    unsigned char field_115a8;
 };
 
 class ValidateNoWorkerWrite;

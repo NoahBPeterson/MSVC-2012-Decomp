@@ -1,13 +1,12 @@
 // Constructors and small methods of the collection templates (optdbg.obj).
 #include "fleet/optdbg_s038.h"
-
-extern __declspec(thread) PooledMemoryAllocatorFreelist tls_6a0;  // the allocator's per-thread free list
+#include "context.h"
 
 // @ 0x101dcc50 exact
 PooledMemoryAllocatorFreelist *
 CPPCollectionClasses::PooledMemoryAllocator<8>::GetFreeListInstance(tagMEMPOOL)
 {
-    return &tls_6a0;
+    return &((PooledMemoryAllocatorFreelist &)tlsContext.freeList6a0);
 }
 
 // @ 0x101dab90 exact

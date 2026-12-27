@@ -1,5 +1,6 @@
 // As in AppendSrcSymSet, reuse an existing node and mark both active bit vectors on insertion.
 // The destination path calls Tuple::operator new instead of taking a node from the free list.
+#include "context.h"
 enum tagMEMPOOL { MP_HEAP = 0 };
 
 struct tagBV;
@@ -51,14 +52,6 @@ struct tagBV {
     tagSBV *head;
 };
 
-struct ThreadState {
-    char field_0[0xebf8];
-    tagBV *symSets;                             // ebf8
-    char field_ebfc[4];
-    tagBV *activeSymSets;                       // ec00
-};
-extern __declspec(thread) ThreadState tls_0;
-
 extern const unsigned __int64 BIT_masks[];
 extern TupleType g_103f3874;
 
@@ -104,10 +97,10 @@ __forceinline Tuple *Tuple::MakeSymSet(unsigned index)
     t->opcode = 0x50c;
     t->type = g_103f3874;
     t->index = index;
-    if (tls_0.activeSymSets)
-        SetBit(Vector(tls_0.activeSymSets), index);
-    if (tls_0.symSets)
-        SetBit(Vector(tls_0.symSets), index);
+    if (tlsContext.activeSymSets)
+        SetBit(Vector(tlsContext.activeSymSets), index);
+    if (tlsContext.symSets)
+        SetBit(Vector(tlsContext.symSets), index);
     return t;
 }
 

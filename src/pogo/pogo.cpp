@@ -1,5 +1,6 @@
 // Probe recording and the profile's decisions, from pogo.obj.
 #include "fleet/pogo_s020.h"
+#include "context.h"
 
 // The two branch statuses that mean the edge is still live.
 // @ 0x10202e50 exact
@@ -105,7 +106,7 @@ tagPROBEINFO *__fastcall PogoSetCallIntrInfo(Tuple *t, unsigned value)
 // @ 0x10207420 exact
 void __fastcall PogoSetCallProbe(unsigned index)
 {
-    tls_107c0->callProbes[index] |= 0x20000000;
+    ((tagPOGOFUNCTION * volatile&)tlsContext.callsite)->callProbes[index] |= 0x20000000;
 }
 
 // @ 0x10207110 exact
@@ -126,23 +127,23 @@ void __fastcall PogoRecordSegmentSize(tagSYMBOL *symbol, long size)
 // @ 0x10201560 exact
 int __fastcall PogoAllocIDs(int count)
 {
-    int id = tls_107c0->nextID;
-    tls_107c0->nextID += count;
+    int id = ((tagPOGOFUNCTION * volatile&)tlsContext.callsite)->nextID;
+    ((tagPOGOFUNCTION * volatile&)tlsContext.callsite)->nextID += count;
     return id;
 }
 
 // @ 0x102015c0 exact
 int __fastcall PogoAllocValueIDs(int count)
 {
-    int id = tls_107c0->nextValueID;
-    tls_107c0->nextValueID += count;
+    int id = ((tagPOGOFUNCTION * volatile&)tlsContext.callsite)->nextValueID;
+    ((tagPOGOFUNCTION * volatile&)tlsContext.callsite)->nextValueID += count;
     return id;
 }
 
 // @ 0x10204b40 exact
 int __fastcall PogoIsCallProbe(unsigned index)
 {
-    return (tls_107c0->callProbes[index] >> 29) & 1;
+    return (((tagPOGOFUNCTION * volatile&)tlsContext.callsite)->callProbes[index] >> 29) & 1;
 }
 
 // @ 0x10207590 exact
@@ -254,7 +255,7 @@ int __fastcall PogoShouldAbortInline(tagFUNC *func)
 void __fastcall PogoLoptBlockMoveInit(Tuple *a, Tuple *b, __int64 count, tagLOOP *loop)
 {
     if (CgiIntrinProducesFlow(a->opcode16))
-        tls_10754 = 1;
+        tlsContext.graphChanges = 1;
 }
 
 // @ 0x10205800 forced shrinkwrap off
@@ -337,18 +338,13 @@ int __fastcall PogoBranchInverted(Tuple *t)
 
 // The function whose counts are being read. Below it is reached through the address of the thread's state, which the
 // assumption keeps in a register of its own (docs/codegen.md, "Thread-local state").
-struct PogoState {
-    char pad_0[0x107b8];
-    tagPOGOFUNCTION *function;                      // 0x107c0 of the thread's block
-};
-extern __declspec(thread) PogoState tls_8;
 // @ 0x10204360 exact
 int __fastcall PogoGetCallCount(Tuple *t, POGOCALLPROBETYPES type, __int64 *count)
 {
     tagPROBEINFO *info = (tagPROBEINFO *)t->field_28;
-    PogoState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    state->function = (tagPOGOFUNCTION *)info->function;
+    ((tagPOGOFUNCTION *&)state->callsite) = (tagPOGOFUNCTION *)info->function;
     return PogoGetCallInfoCount(info, POGOCALLPROBE_FIRST, count);
 }
 
@@ -356,7 +352,7 @@ int __fastcall PogoGetCallCount(Tuple *t, POGOCALLPROBETYPES type, __int64 *coun
 int __fastcall PogoCollectStatistics()
 {
     if (!PogoLogFilename.value) {
-        if (!(tls_850->flags_394 & 2))
+        if (!(((tagPogoStats *)tlsContext.module)->flags_394 & 2))
             return 0;
     }
     return 1;
@@ -366,9 +362,9 @@ int __fastcall PogoCollectStatistics()
 void __fastcall PogoSetBranchCount(Tuple *t, POGOARCTYPES arc, __int64 count)
 {
     tagPROBEINFO *info = (tagPROBEINFO *)t->field_28;
-    PogoState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    state->function = (tagPOGOFUNCTION *)info->function;
+    ((tagPOGOFUNCTION *&)state->callsite) = (tagPOGOFUNCTION *)info->function;
     PogoSetBranchInfoCount(info, (POGOARCTYPES)0, 0);
 }
 
@@ -402,6 +398,6 @@ tagPROBEINFO *__fastcall PogoAllocProbeInfoFromPool(_pogo_probe_type type, int p
 {
     tagPROBEINFO *info = (tagPROBEINFO *)getmem(pool, 0x50);
     info->type = type;
-    info->function = tls_107c0;
+    info->function = ((tagPOGOFUNCTION * volatile&)tlsContext.callsite);
     return info;
 }

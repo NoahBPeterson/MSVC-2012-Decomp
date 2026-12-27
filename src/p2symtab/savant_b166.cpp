@@ -1,4 +1,5 @@
 // p2symtab.obj: adding the import alias of a symbol to the alias list.
+#include "context.h"
 #pragma pack(push, 1)
 struct tagSYMBOL {
     tagSYMBOL *next;            // 0x00
@@ -49,12 +50,6 @@ struct tagGLOBALSTATE {
     unsigned char flags_398;    // 0x398
 };
 
-// The thread block: the compiler's global state hangs at offset 0x850.
-struct ThreadBlock {
-    char field_0[0x850];
-    tagGLOBALSTATE *state;      // 0x850
-};
-
 // An entry of the import alias list.
 struct import_st {
     import_st *next;            // 0x00
@@ -72,10 +67,8 @@ void __fastcall SsrChangeAlignment(tagSYMBOL *, unsigned char);
 template <class T> T *__fastcall MscListNew(int, T **);
 
 extern tagSYMTAB Symtab0;
-extern __declspec(thread) ThreadBlock tls_0;
 extern import_st *g_103ea490;
 extern import_st *g_103ea494;
-
 
 // ---------------------------------------------------------------------------
 // encode.obj: re-encoding the condition codes of a flow graph's instructions.
@@ -100,12 +93,6 @@ struct tagFUNC {
     tagFLOWGRAPH *graph;        // 0x08
 };
 
-// The thread state starts 8 bytes into the thread block.
-struct GoptThreadState {
-    char field_0[0x123ec];
-    int stubProcessing;         // tls_123f4
-};
-
 // A symbol's flags word, 0x47 bytes into it.
 #pragma pack(push, 1)
 struct tagSYMFlags {
@@ -115,7 +102,6 @@ struct tagSYMFlags {
 #pragma pack(pop)
 
 extern const int TupCCEncode[];
-extern __declspec(thread) GoptThreadState tls_8;
 tagSYMBOL *__fastcall newlabel();
 
 // An opcode that ends a block: a branch of the 0x5bc..0x71c range, less the
@@ -177,9 +163,9 @@ void __fastcall EncCondCodes(tagFUNC *func)
             }
         } else if (opcode != 0x54d && Kind(t) == 0x11) {
             if (t->field_3c || EndsBlock(t)) {
-                GoptThreadState *state = &tls_8;
+                CContext *state = &tlsContext;
                 __assume(state != 0);
-                if (!state->stubProcessing) {
+                if (!state->managed) {
                     unsigned char cond = t->condition;
                     t->condition = (unsigned char)(((cond ^ TupCCEncode[cond & 0x1f]) & 0x1f) ^ cond);
                 }

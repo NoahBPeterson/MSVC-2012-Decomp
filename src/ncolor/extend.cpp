@@ -1,6 +1,7 @@
 // build: ltcg
 // Can the previous assignment extend to this tuple?
 #include "fleet/tuple_s003.h"
+#include "context.h"
 
 struct tagNCOLTUPRGN {
     tagNCOLTUPRGN *next, *prev;
@@ -25,8 +26,8 @@ struct tagBLOCK {
     char pad[0xac];
     void *loop;
 };
-struct ExtraAvail {
-    ExtraAvail *next;
+struct tagNCOLPHYSREGAVAILS {
+    tagNCOLPHYSREGAVAILS *next;
     void *instr;
     tagSYM *reg;
 };
@@ -34,18 +35,6 @@ struct tagNCOLLIFETIME {
     char pad_0[8];
     tagNCOLREGION *regions;
 };
-struct AllocatorState {
-    char pad_0[0xf644];
-    tagBLOCK **blocks;
-    unsigned *blockOf;
-    char pad_f654[0x88];
-    ExtraAvail *extra;
-};
-struct ThreadBlock {
-    char pad_0[8];
-    AllocatorState state;
-};
-__declspec(thread) ThreadBlock tls_0;
 
 // The matched text is in prior.cpp. The body stands here again because the code below depends on the compiler knowing that the
 // address of `start` is only written through here and kept nowhere.
@@ -78,14 +67,14 @@ int NColCanExtendAlreadyProcessed(unsigned pos, tagNCOLLIFETIME *life, Tuple *tu
         return 0;
     if (((unsigned short)tuple->type.bits ^ reg->type) & 0xfff)
         return 0;
-    if (tls_0.state.blocks[tls_0.state.blockOf[start]]->loop != tls_0.state.blocks[tls_0.state.blockOf[pos]]->loop)
+    if (tlsContext.blocks[tlsContext.blockOf[start]]->loop != tlsContext.blocks[tlsContext.blockOf[pos]]->loop)
         return 0;
     if (NColExternalFlowEntersRange(start, pos, prior->ranges))
         return 0;
     tagNCOLTUPRGN *avail = NColFindFirstOverlappingAvailRegion(reg, start, pos);
     if (!avail || avail->start > start || avail->end < pos)
         return 0;
-    for (ExtraAvail *a = tls_0.state.extra; a; a = a->next) {
+    for (tagNCOLPHYSREGAVAILS *a = tlsContext.extraRegs; a; a = a->next) {
         tagSYM *s = a->reg;
         if (reg->home != s->home)
             continue;

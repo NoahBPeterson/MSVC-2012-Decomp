@@ -1,6 +1,7 @@
 // Whether a load interferes with a physical register's live range.
 #include "fleet/ncolor_internal_s003.h"
 #include "fleet/ncolor_s003.h"
+#include "context.h"
 
 struct tagSYM {
     char pad[0xc];
@@ -18,8 +19,6 @@ struct tagNCOLLIFETIME {
     char pad[0x5c];
 };
 
-extern __declspec(thread) tagNCOLLIFETIME *tls_f640;    // one per candidate
-
 tagNCOLREGION *NColRegionPrior(tagNCOLLIFETIME *, unsigned, unsigned *);
 int NColPhysregUseInRange(tagNCOLLIFETIME *, tagSYM *, unsigned, unsigned);
 
@@ -27,9 +26,9 @@ int NColPhysregUseInRange(tagNCOLLIFETIME *, tagSYM *, unsigned, unsigned);
 int NColPhysregLoadInterf(tagNCOLLIFETIME *life, tagNCOLLOAD *load, unsigned position)
 {
     unsigned at = load->position;
-    for (Tuple *t = tls_f654[position]->src; t; t = t->next) {
+    for (Tuple *t = tlsContext.tuples[position]->src; t; t = t->next) {
         if (t->kind == KIND_REG) {
-            tagNCOLREGION *prior = NColRegionPrior(&tls_f640[((tagSYM *)t->field_24)->home->candidate], at, &position);
+            tagNCOLREGION *prior = NColRegionPrior(&tlsContext.candidates[((tagSYM *)t->field_24)->home->candidate], at, &position);
             if (prior) {
                 tagSYM *physreg = (tagSYM *)prior->field_1c[0];
                 if (physreg && NColPhysregUseInRange(life, physreg, position, at))

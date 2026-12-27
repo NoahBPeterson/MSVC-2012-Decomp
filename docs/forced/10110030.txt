@@ -16,6 +16,6 @@ reg ?GoptCanonicalize@@YIXPAUtagFUNC@@E@Z _value$1#3 ecx
 cse ?GoptCanonicalize@@YIXPAUtagFUNC@@E@Z L113#8 off
 reg ?GoptCanonicalize@@YIXPAUtagFUNC@@E@Z _a$2 ecx
 recalc ?GoptCanonicalize@@YIXPAUtagFUNC@@E@Z _a$2 off
-reg ?GoptCanonicalize@@YIXPAUtagFUNC@@E@Z t5105 ecx
-reg ?GoptCanonicalize@@YIXPAUtagFUNC@@E@Z t5106 ecx
-reg ?GoptCanonicalize@@YIXPAUtagFUNC@@E@Z s6283 esi
+reg ?GoptCanonicalize@@YIXPAUtagFUNC@@E@Z t5073 ecx
+reg ?GoptCanonicalize@@YIXPAUtagFUNC@@E@Z t5074 ecx
+reg ?GoptCanonicalize@@YIXPAUtagFUNC@@E@Z s6251 esi

@@ -1,5 +1,6 @@
 // build: ltcg
 // Adds a field offset or an array index to the address on top of the reader's stack.
+#include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 struct tagSYMBOL;
@@ -70,18 +71,7 @@ struct tagNODE {
     char field_2c[8];
     tagNODE *child;
 };
-struct ReaderState {
-    char field_0[0xdca0 - 8];
-    TupleType pointerType;
-    char field_dca4[0x123f4 - 0xdca4];
-    int field_123ec;                                // counted from this struct, which starts 8 bytes in
-};
-struct ThreadState {
-    char field_0[8];
-    ReaderState state;
-    char field_123f8[0x123fc - 0x123f8];
-};
-__declspec(thread) ThreadState tls_0;
+
 static __forceinline __int64 ValueOf(Constant *c)
 {
     __int64 value = c->value;
@@ -135,9 +125,9 @@ static __forceinline int IsLeaf(Tuple *t)
 // What the flag means is a guess: when it is set, no constant is marked as part of a type signature.
 static __forceinline int NoTypeSigs()
 {
-    ReaderState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->field_123ec;
+    return state->managed;
 }
 
 // Invented bodies, not the real ones (0x10148f10, 0x10176540), and an invented caller that keeps their arguments from
@@ -188,11 +178,11 @@ void RdrOpField(tagTUPSTACK **stack, tagNODE *node)
             Tuple::Free(base);
             long offset = field->offset;
             Tuple::Free(field);
-            if (tls_0.state.field_123ec && offset == 0)
+            if (tlsContext.managed && offset == 0)
                 sym->addressTaken = 1;
             sym = SymMakeEquiv(sym, TupleType(0x6000), 0, offset);
             Tuple *result = Tuple::MakeDataAddr(SymAddressOpcode[sym->kind], sym);
-            result->type = tls_0.state.pointerType;
+            result->type = ((TupleType &)tlsContext.pointerType);
             Tuple::InsertListAfter(top->tail, result, 0);
             top->tail = result;
         } else {

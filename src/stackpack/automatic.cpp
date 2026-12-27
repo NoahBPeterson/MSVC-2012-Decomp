@@ -1,5 +1,6 @@
 // build: ltcg
 // Allocation of an automatic, including the unsafe-local and address-taken paths.
+#include "context.h"
 #pragma pack(push, 1)
 struct tagSYMBOL {
     char field_0[4];
@@ -44,7 +45,7 @@ struct tagFUNC {
     unsigned flags;
 };
 
-struct Module {
+struct tagMOD {
     char field_0[0x398];
     unsigned flags;
 };
@@ -54,34 +55,11 @@ struct MapEntry {
     tagSYMBOL *symbol;
     tagSYM *beSym;
 };
-struct StackState {
-    char field_0[0x850];
-    Module *module;
-    unsigned field_854;
-    MapEntry *buckets[1024];
-    char field_1858[0xb95c - 0x1858];
-    _tag_NSYMLIST unsafeLocals;
-    char field_b964[0xdcb0 - 0xb964];
-    unsigned absoluteLine;
-    char field_dcb4[8];
-    unsigned line;
-    char field_dcc0[0xc];
-    tagFUNC *function;
-    char field_dcd0[0xc];
-    int rtc;
-    char field_dce0[0xe0ec - 0xdce0];
-    tagSYMBOL *field_e0ec;
-    char field_e0f0[0x1073c - 0xe0f0];
-    int profile;
-    char field_10740[0xa8];
-    tagSYM *profileSym;
-};
-__declspec(thread) StackState tls_0;
 
 // The original keeps the symbol in ecx across consecutive lookups.
 __declspec(noinline) tagSYM *SSGetBESym(tagSYMBOL *symbol)
 {
-    MapEntry *entry = tls_0.buckets[symbol->hash & 0x3ff];
+    MapEntry *entry = ((MapEntry **)tlsContext.symbolMap)[symbol->hash & 0x3ff];
     while (entry && entry->symbol != symbol)
         entry = entry->next;
     return entry ? entry->beSym : 0;
@@ -95,7 +73,7 @@ long allotemp(long, long);
 static __forceinline bool needsAddress(tagSYMBOL *sym)
 {
     if (sym->field_4 &&
-        (!(tls_0.function->frameFlags & 1) || sym->kind != 1 || !(sym->flags42 & 0x80))) {
+        (!(tlsContext.func->frameFlags & 1) || sym->kind != 1 || !(sym->flags42 & 0x80))) {
         if (SSGetBESym(sym)) {
             if (SSGetBESym(sym)->equiv->symbol &&
                 ((SSGetBESym(sym)->flags & 2) || (SSGetBESym(sym)->type & 0x1f000) == 0x6000 ||
@@ -118,15 +96,15 @@ class StackPack {
 // @ 0x1005f9d0 forced 0,3,4,5,8,9,10,11,12,13,16,18,19,21,22,24,28,29,30,31,17,25,26,20,23,27/1,2,6,7,14,15; shrinkwrap off
 void StackPack::StkAllocateAutomatic(tagSYMBOL *sym)
 {
-    if ((tls_0.module->flags & 0x78000000) && Contains(&tls_0.unsafeLocals, sym)) {
+    if ((tlsContext.module->flags & 0x78000000) && Contains(&(*(_tag_NSYMLIST *)tlsContext.unsafeLocals), sym)) {
         BGIAllocateUnsafeLocal(sym);
-    } else if (tls_0.rtc && (needsAddress(sym) || sym == tls_0.field_e0ec)) {
+    } else if (tlsContext.rtcStackVerify && (needsAddress(sym) || sym == ((tagSYMBOL *&)tlsContext.tls_e0e8[1]))) {
         RtcAllocateAddrTaken(sym);
     } else {
         long size = SSGetBESym(sym) ? SSGetBESym(sym)->equiv->size : sym->size;
         sym->flags |= 0x800;
         long align = 1L << (sym->alignment >> 4);
-        long limit = tls_0.function->stackAlignment;
+        long limit = tlsContext.func->stackAlignment;
         sym->offset = allotemp(size, align < (limit ? limit : 16) ? align : (limit ? limit : 16));
     }
     if (SSGetBESym(sym))

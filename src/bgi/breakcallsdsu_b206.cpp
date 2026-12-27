@@ -2,18 +2,10 @@
 // BreakCallSDSU (bgi.obj): moves the definitions of a call's arguments in front of it, one after the other, and gives those
 // that load from memory a temporary of their own. A call is done once; the list of those done is thread-local.
 #include "bgi_b206.h"
+#include "context.h"
 
 struct tagFUNCINFO { char field_0[0xe8]; unsigned flags; };
-struct ThreadState {                // starts at 0x130 of the thread's block
-    char field_130[0xb918 - 0x130];
-    tagSYMBOL *returnSymbol;        // 0xb918
-    char field_b91c[0xb958 - 0xb91c];
-    tagTUPLIST *brokenCalls;        // 0xb958
-    char field_b95c[0xdccc - 0xb95c];
-    tagFUNCINFO *func;              // 0xdccc
-};
-extern __declspec(thread) ThreadState tls_130;
-CHECKED_READ(returnSymbol)
+CHECKED_READ(forwardedSym)
 extern TupleType g_103e79a0;
 
 char *getmem(unsigned pool, unsigned size);
@@ -68,7 +60,7 @@ Tuple *BreakCallSDSU(Tuple *t)
 {
     Tuple *last = t;
     Tuple *next;
-    if (IsInList(tls_130.brokenCalls, t)) {
+    if (IsInList(((tagTUPLIST *&)tlsContext.tls_b954[1]), t)) {
         for (Tuple *arg = t->src; arg; arg = next) {
             next = arg->next;
             if (1 << arg->kind & 6) {
@@ -104,8 +96,8 @@ Tuple *BreakCallSDSU(Tuple *t)
         Tuple *src = def->src;
         int isBlock = def->opcode == 0x524;
         int isReturn;
-        if (Read_returnSymbol(&tls_130) && In(src->kind, 6)
-            && SymbolOf(src) == Read_returnSymbol(&tls_130))
+        if (Read_forwardedSym(&tlsContext) && In(src->kind, 6)
+            && SymbolOf(src) == Read_forwardedSym(&tlsContext))
             isReturn = 1;
         else
             isReturn = 0;
@@ -136,7 +128,7 @@ Tuple *BreakCallSDSU(Tuple *t)
                 Tuple::AppendDst(except, tmp);
                 Tuple::InsertBefore(def, except);
                 value = Tuple::Copy(except->dst, POOL_0);
-                tls_130.func->flags |= 0x20000;
+                ((tagFUNCINFO *)tlsContext.func)->flags |= 0x20000;
                 RemoveArgTuple(def);
             }
         } else {
@@ -151,10 +143,10 @@ Tuple *BreakCallSDSU(Tuple *t)
             last = Tuple::MakeTmpUnary(0x50d, arg->type, value, Tuple::InsertBefore, last);
         Tuple::ReplaceSrc(t, arg, Tuple::Copy(last->dst, POOL_0));
     }
-    tagTUPLIST *list = tls_130.brokenCalls;
+    tagTUPLIST *list = ((tagTUPLIST *&)tlsContext.tls_b954[1]);
     tagTUPLIST *node = (tagTUPLIST *)getmem(0, sizeof(tagTUPLIST));
     node->tuple = t;
     node->next = list;
-    tls_130.brokenCalls = node;
+    ((tagTUPLIST *&)tlsContext.tls_b954[1]) = node;
     return last;
 }

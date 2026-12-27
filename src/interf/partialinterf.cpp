@@ -1,5 +1,6 @@
 // build: ltcg
 // Partial overlap of registers, symbol slices and points-at sets.
+#include "context.h"
 struct tagBV;
 struct tagSYMBOL {
     char pad_0[0x18];
@@ -41,13 +42,6 @@ public:
         unsigned indirPas;
     };
 };
-struct ThreadState {
-    char pad_0[0xebdc];
-    int stacked;
-    char pad_ebe0[0x11500 - 0xebe0];
-    Overlay *overlays;
-};
-__declspec(thread) ThreadState tls_0;
 int __fastcall ItfPasInterf(unsigned, unsigned);
 int __fastcall ItfIsMemberOfPas(tagSYM *, unsigned);
 int __fastcall ItfStackLocIsMemberOfPas(tagSYM *, unsigned);
@@ -69,7 +63,7 @@ static __forceinline tagSYMLIST *OverlayedSyms(tagSYM *sym)
     tagSYM *base = sym->base;
     int offset = StackOffset(base);
     int size = base->size;
-    for (Overlay *p = tls_0.overlays; p; p = p->next) {
+    for (Overlay *p = tlsContext.tls_11500; p; p = p->next) {
         if (offset < p->offset + p->size && p->offset < offset + size) {
             for (tagSYMLIST *s = p->syms; s; s = s->next)
                 if (s->sym == base)
@@ -106,7 +100,7 @@ static __forceinline int SymbolOverlap(tagSYM *x, tagSYM *y)
     tagSYM *b = y->base;
     if (a == b)
         return SameBaseOverlap(x, y);
-    if (!tls_0.stacked || !StackKind(x->kind) || !(y->kind == 4 || y->kind == 5 || y->kind == 3 || y->kind == 6))
+    if (!tlsContext.stacked || !StackKind(x->kind) || !(y->kind == 4 || y->kind == 5 || y->kind == 3 || y->kind == 6))
         return 0;
     int left = x->offset - a->offset + (x->kind == 3 ? a->stackOffset : a->symbol->offset);
     int right = y->offset - b->offset + (y->kind == 3 ? b->stackOffset : b->symbol->offset);
@@ -143,11 +137,11 @@ int __fastcall ItfPartialInterf(Tuple *a, Tuple *b)
         case 2:
             return SymbolOverlap(sym, b->sym);
         case 6:
-            if (tls_0.stacked)
+            if (tlsContext.stacked)
                 return StackMember(sym, b->indirPas);
             return ItfIsMemberOfPas(sym, b->indirPas);
         case 11:
-            if (tls_0.stacked)
+            if (tlsContext.stacked)
                 return ItfStackLocIsMemberOfPas(sym, b->pas);
             return ItfIsMemberOfPas(sym, b->pas);
         }
@@ -160,7 +154,7 @@ int __fastcall ItfPartialInterf(Tuple *a, Tuple *b)
                 return 0;
             // fall through
         case 2:
-            if (tls_0.stacked)
+            if (tlsContext.stacked)
                 return ItfStackLocIsMemberOfPas(b->sym, a->indirPas);
             return ItfIsMemberOfPas(b->sym, a->indirPas);
         case 6:
@@ -182,7 +176,7 @@ int __fastcall ItfPartialInterf(Tuple *a, Tuple *b)
                 return 0;
             // fall through
         case 2:
-            if (tls_0.stacked)
+            if (tlsContext.stacked)
                 return ItfStackLocIsMemberOfPas(b->sym, a->pas);
             return ItfIsMemberOfPas(b->sym, a->pas);
         case 6:

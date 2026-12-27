@@ -1,19 +1,20 @@
 // build: /O2
 // The renaming walk over a function.
 #include "decls.h"
+#include "context.h"
 
 static __forceinline void ReturnList(tagBV *bv)
 {
     tagSBV *head = bv->head;
     if (head) {
         int pool = bv->pool;
-        if (tls_450.first[pool])
-            tls_450.last[pool]->next = head;
+        if ((*(VectorPools *)tlsContext.firstFreeNode).first[pool])
+            (*(VectorPools *)tlsContext.firstFreeNode).last[pool]->next = head;
         else
-            tls_450.first[pool] = head;
+            (*(VectorPools *)tlsContext.firstFreeNode).first[pool] = head;
         for (tagSBV *node = bv->head; node; node = node->next) {
             if (!node->next) {
-                tls_450.last[pool] = node;
+                (*(VectorPools *)tlsContext.firstFreeNode).last[pool] = node;
                 break;
             }
         }
@@ -35,7 +36,7 @@ static __forceinline int IsRenamedInstr(Tuple *t)
             t->opcode != 0x571 && t->opcode != 0x56f && t->opcode != 0x573)
             return 0;
     }
-    if (tls_114c8 && t->state == 0x12)
+    if (tlsContext.haveDead && t->state == 0x12)
         return 0;
     return 1;
 }
@@ -54,7 +55,7 @@ static __forceinline int IsRenamedInstr2(Tuple *t)
             t->opcode != 0x571 && t->opcode != 0x56f && t->opcode != 0x573)
             return 0;
     }
-    if (tls_114c8 && t->state == 0x12)
+    if (tlsContext.haveDead && t->state == 0x12)
         return 0;
     return 1;
 }
@@ -93,22 +94,22 @@ void SsaLoptRename(tagFUNC *func, int arg, SSACLASS cls)
                     SsaLoptRenameInstrOperation(t, block, isInstr);
             }
         }
-        if (tls_114b8 && cls == SSACLASS_THREE)
+        if (tlsContext.renamesParts && cls == SSACLASS_THREE)
             SsaLoptTerminatePartials(block);
         SsaOptEnd(block, arg, 0, cls);
         if (cls == SSACLASS_THREE) {
-            ReturnList(tls_11474);
+            ReturnList(tlsContext.stacksInUse);
         } else if (cls == SSACLASS_ONE) {
-            ReturnList(tls_11478);
+            ReturnList(tlsContext.tls_11478);
         } else {
-            SbvFreeList(tls_11474);
-            SbvFreeList(tls_11478);
-            SbvFreeList(tls_1147c);
+            SbvFreeList(tlsContext.stacksInUse);
+            SbvFreeList(tlsContext.tls_11478);
+            SbvFreeList(tlsContext.indirects);
         }
     }
-    if (cls == SSACLASS_THREE && tls_1146c) {
+    if (cls == SSACLASS_THREE && tlsContext.activeSymbols) {
         tagSBVNEXTPOS pos;
-        for (unsigned long i = SbvNextEx(tls_1146c, &pos); i != ~0UL; i = SbvNextEx(0, &pos)) {
+        for (unsigned long i = SbvNextEx(tlsContext.activeSymbols, &pos); i != ~0UL; i = SbvNextEx(0, &pos)) {
             tagSYM *sym = SymKeyToSym(i);
             sym->field_9 |= 2;
             sym->field_a |= 0x80;

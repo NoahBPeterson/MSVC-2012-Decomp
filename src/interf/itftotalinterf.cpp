@@ -1,11 +1,9 @@
 // Whether two tuples interfere over their whole range.
 #include "internal.h"
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(field_24)
-
-extern __declspec(thread) int tls_index;
-extern __declspec(thread) void *tls_ec2c;      // lowest indirect descriptor
 
 struct IndirInfo {
     char pad_0[8];
@@ -47,7 +45,7 @@ int __fastcall ItfTotalInterf(Tuple *a, Tuple *b)
         IndirInfo *pa = (IndirInfo *)a->field_28;
         if ((unsigned)pa != (unsigned)b->field_28)
             return 0;
-        if ((unsigned)pa < (unsigned)tls_ec2c)
+        if ((unsigned)pa < (unsigned)((void *&)tlsContext.firstIndirect))
             return 0;
         return IndirCompleteOverlap(a, b);
     }

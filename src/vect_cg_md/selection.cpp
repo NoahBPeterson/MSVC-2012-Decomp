@@ -1,4 +1,5 @@
 #include "tuple.h"
+#include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -6,7 +7,6 @@ struct VectorOptions {
     char field_0[0x20];
     unsigned flags;
 };
-extern __declspec(thread) VectorOptions *tls_dccc;
 
 // @ 0x101a68f0 forced 0,1,3,4,2
 bool VECT_CgMdTranslationRequired(Tuple *t)
@@ -34,5 +34,5 @@ static __forceinline unsigned short sizeOf(const TupleType &type)
 // @ 0x101772e0 forced 0,4,5/1,2,3
 bool VECT_CgMdUseReciprocal(Tuple *t)
 {
-    return !(tls_dccc->flags & 0x1000) && t->type.BaseType() == 5 && sizeOf(t->type) == 4;
+    return !(((VectorOptions *)tlsContext.func)->flags & 0x1000) && t->type.BaseType() == 5 && sizeOf(t->type) == 4;
 }

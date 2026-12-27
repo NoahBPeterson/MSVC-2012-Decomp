@@ -2,6 +2,7 @@
 // The compiler-internal records are known only from the code that reads them, so their member names are inferred;
 // the public function names and their mangled types are exactly those of c2.dll 17.00.61030.
 #include "tuple.h"
+#include "context.h"
 
 #pragma optimize("t", on)
 struct tagFUNC;
@@ -18,7 +19,6 @@ struct tagFUNC {
     char pad_4c[0xe4 - 0x4c];
     unsigned flags;            // 0xe4
 };
-
 
 #include <stdlib.h>
 #include <string.h>
@@ -75,30 +75,6 @@ struct pool_header {
     unsigned field_10;         // 0x10
 };
 
-struct TlsState {
-    char pad_0[0x30];
-    pool_header poolA;         // 0x30
-    pool_header poolB;         // 0x44
-    char pad_58[0x458 - 0x58];
-    unsigned field_458;        // 0x458
-    unsigned field_45c;        // 0x45c
-    char pad_460[0x514 - 0x460];
-    unsigned field_514;        // 0x514
-    unsigned field_518;        // 0x518
-    char pad_51c[0x5d0 - 0x51c];
-    unsigned field_5d0;        // 0x5d0
-    unsigned field_5d4;        // 0x5d4
-    char pad_5d8[0xdc48 - 0x5d8];
-    int field_dc48;            // 0xdc48
-    int field_dc4c;            // 0xdc4c
-    int field_dc50;            // 0xdc50
-    char pad_dc54[0xdd30 - 0xdc54];
-    int field_dd30;            // 0xdd30
-    char pad_dd34[0x1073c - 0xdd34];
-    int field_1073c;           // 0x1073c
-};
-
-extern __declspec(thread) TlsState tls_0;
 extern "C" __declspec(dllimport) void *__stdcall InterlockedPushEntrySList(void *head, void *entry);
 union _SLIST_HEADER;
 class NoValidation;
@@ -174,7 +150,7 @@ static __forceinline void FreeListHelper(pool_header *header)
         MEMALLO::FreePoolList(first2, prev2);
 }
 
-// @ 0x100aa060 forced 0,1,7,8,9,10,12,13,14,19,20,21,22,23,24,34,35,37,38,39,41,46,48,2,3,4,5,6,25,30,31,32,33,44,40,42/11,43,15,16,17,18,26,27,28,29,36,45,47; copyprop L20#12 off; conv ?FreePoolList@MEMALLO@@SIXPAUpool@@0@Z dead=1; frame align pad; copyprop L30#10 off; reg t667 ecx; reg t672 eax; prio _next2$1 last; reg _prev2$1 ebx; prio _func$1 last
+// @ 0x100aa060 forced 0,1,7,8,9,10,12,13,14,19,20,21,22,23,24,34,35,37,38,39,41,46,48,2,3,4,5,6,25,30,31,32,33,44,40,42/11,43,15,16,17,18,26,27,28,29,36,45,47; copyprop L20#12 off; conv ?FreePoolList@MEMALLO@@SIXPAUpool@@0@Z dead=1; frame align pad; copyprop L30#10 off; reg t699 ecx; reg t704 eax; prio _next2$1 last; reg _prev2$1 ebx; prio _func$1 last
 void __fastcall FgBuildFlowGraphMinimal(tagFUNC *func, bool)
 {
     // Drop the block markers that stand in the tuple list.
@@ -194,29 +170,29 @@ void __fastcall FgBuildFlowGraphMinimal(tagFUNC *func, bool)
         if (func->graph->first != func->graph->last)
             FgBuildNullFlowGraph(func, firstMarker, lastTuple, 0);
     } else {
-        if (tls_0.field_dd30 == 0) {
-            FreeList(&tls_0.poolB);
-            tls_0.poolB.first = 0;
-            tls_0.poolB.field_8 = 0;
-            tls_0.poolB.field_4 = 0;
-            tls_0.poolB.field_10 = 0;
-            tls_0.poolB.field_c = 0;
-            tls_0.field_45c = 0;
-            tls_0.field_518 = 0;
-            tls_0.field_5d4 = 0;
+        if (tlsContext.compilingInlinee == 0) {
+            FreeList(&((pool_header &)tlsContext.pools[0xf]));
+            ((pool_header &)tlsContext.pools[0xf]).first = 0;
+            ((pool_header &)tlsContext.pools[0xf]).field_8 = 0;
+            ((pool_header &)tlsContext.pools[0xf]).field_4 = 0;
+            ((pool_header &)tlsContext.pools[0xf]).field_10 = 0;
+            ((pool_header &)tlsContext.pools[0xf]).field_c = 0;
+            ((unsigned &)tlsContext.firstFreeNode[3]) = 0;
+            ((unsigned &)tlsContext.lastFreeNode[3]) = 0;
+            ((unsigned &)tlsContext.freeVectors[3]) = 0;
 
-            FreeListHelper(&tls_0.poolA);
-            tls_0.poolA.first = 0;
-            tls_0.poolA.field_8 = 0;
-            tls_0.poolA.field_4 = 0;
-            tls_0.poolA.field_10 = 0;
-            tls_0.poolA.field_c = 0;
-            tls_0.field_458 = 0;
-            tls_0.field_514 = 0;
-            tls_0.field_5d0 = 0;
+            FreeListHelper(&((pool_header &)tlsContext.pools[0xa]));
+            ((pool_header &)tlsContext.pools[0xa]).first = 0;
+            ((pool_header &)tlsContext.pools[0xa]).field_8 = 0;
+            ((pool_header &)tlsContext.pools[0xa]).field_4 = 0;
+            ((pool_header &)tlsContext.pools[0xa]).field_10 = 0;
+            ((pool_header &)tlsContext.pools[0xa]).field_c = 0;
+            ((unsigned &)tlsContext.firstFreeNode[2]) = 0;
+            ((unsigned &)tlsContext.lastFreeNode[2]) = 0;
+            ((unsigned &)tlsContext.freeVectors[2]) = 0;
         }
-        tls_0.field_dc50 = 0;
-        tls_0.field_dc48 = 0;
+        tlsContext.blockCount = 0;
+        tlsContext.arcCount = 0;
 
         tagFLOWGRAPH *graph = (tagFLOWGRAPH *)getmem(3, 0x34);
         graph->first = 0;
@@ -255,10 +231,10 @@ void __fastcall FgBuildFlowGraphMinimal(tagFUNC *func, bool)
             block->field_4->last = firstMarker;
     }
 
-    tls_0.field_dc4c = 1;
+    tlsContext.tls_dc4c = 1;
     FgBuildBasicBlocks(func);
     FgAddAllArcs(func);
-    if (tls_0.field_1073c == 2)
+    if (tlsContext.profileMode == 2)
         PogoFgAnnotateFlowGraph(func);
 }
 

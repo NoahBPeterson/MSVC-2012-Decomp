@@ -1,5 +1,6 @@
 // cap.obj: insert probe calls into a function.
 #include "accessors.h"
+#include "context.h"
 
 enum tagMEMPOOL;
 class Tuple;
@@ -70,15 +71,10 @@ struct tagFUNC {
     char field_c[0xda];
     unsigned char flags;                                // 0xe6
 };
-struct Module {
+struct tagMOD {
     char field_0[0x398];
     unsigned flags;                                     // 0x398
 };
-struct ThreadState {
-    char field_0[0x848];
-    Module *module;
-};
-extern __declspec(thread) ThreadState tls_8;
 extern TupleType g_103fa348;                            // the type of a pointer
 extern TupleType g_103fa34c;                            // the type of the probe intrinsics
 
@@ -149,7 +145,7 @@ void CapInsertProbes(tagFUNC *func)
             continue;
         if (!start)
             start = t->prev;
-        ThreadState *state = &tls_8;
+        CContext *state = &tlsContext;
         if (!(state->module->flags & 0x1000) || t->kind != 0xe)
             continue;
         Tuple *callee = t->src;

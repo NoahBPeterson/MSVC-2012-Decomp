@@ -1,5 +1,6 @@
 // build: ltcg
 #include <intrin.h>
+#include "context.h"
 #pragma intrinsic(_ReadWriteBarrier)
 // Stack slot colors hold two sparse sets: the symbols that use the slot
 // and all the symbols that interfere with any of those members.
@@ -45,24 +46,11 @@ struct tagFUNC {
     unsigned flags;
 };
 
-struct StackModule {
+struct tagMOD {
     char field_0[0x396];
     unsigned char flags;
 };
-struct StackSlot;
-struct StackThread {
-    char field_0[0x850];
-    StackModule *module;
-    char field_854[0xdccc - 0x854];
-    tagFUNC *func;
-    char field_dcd0[0x113f4 - 0xdcd0];
-    tagSYM *symbols;
-    char field_113f8[0x11500 - 0x113f8];
-    StackSlot *slots;
-    char field_11504[0x116b8 - 0x11504];
-    int field_116b8;
-};
-__declspec(thread) StackThread tls_0;
+struct Overlay;
 
 typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
@@ -120,21 +108,21 @@ tagSYM *SSGetBESym(tagSYMBOL *);
 
 static __forceinline tagSYM *StackSymbol(int number)
 {
-    StackThread *thread = &tls_0;
+    CContext *thread = &tlsContext;
     __assume(thread != 0);
-    return thread->symbols + number;
+    return thread->registers + number;
 }
 
 static __forceinline bool CheckBuffers()
 {
-    return ((tls_0.module->flags & 1) && tls_0.func->field_68) || (tls_0.func->flagsE4 & 1);
+    return ((tlsContext.module->flags & 1) && tlsContext.func->field_68) || (tlsContext.func->flagsE4 & 1);
 }
 
 static __forceinline int StackAlignment(tagSYM *sym)
 {
     int align = (int)(1LL << (unsigned char)(sym->alignment - 1));
-    return align < (tls_0.func->maxAlignment ? tls_0.func->maxAlignment : 16) ?
-        align : (tls_0.func->maxAlignment ? tls_0.func->maxAlignment : 16);
+    return align < (tlsContext.func->maxAlignment ? tlsContext.func->maxAlignment : 16) ?
+        align : (tlsContext.func->maxAlignment ? tlsContext.func->maxAlignment : 16);
 }
 
 static __forceinline tagBV *NewSet()
@@ -192,7 +180,7 @@ __declspec(noinline) int StackPack::colorElemental(tagSYM *sym, int total, int f
                     total += ((sym->size + 15) & ~15) - colors[i].size;
                     colors[i].size = sym->size;
                 }
-                if (CheckBuffers() && sym->symbol && GSBufferCandidate(tls_0.func, sym->symbol))
+                if (CheckBuffers() && sym->symbol && GSBufferCandidate(tlsContext.func, sym->symbol))
                     colors[i].level = StkGSBufferLevel(sym->symbol);
                 int alignment = StackAlignment(sym);
                 if (colors[i].alignment < alignment)
@@ -216,7 +204,7 @@ __declspec(noinline) int StackPack::colorElemental(tagSYM *sym, int total, int f
     // Commit the color fields before reloading the current function.
     _ReadWriteBarrier();
     ++colorCount;
-    if (CheckBuffers() && sym->symbol && GSBufferCandidate(tls_0.func, sym->symbol))
+    if (CheckBuffers() && sym->symbol && GSBufferCandidate(tlsContext.func, sym->symbol))
         colors[colorCount - 1].level = StkGSBufferLevel(sym->symbol);
     return total + ((sym->size + 15) & ~15);
 }
@@ -225,10 +213,10 @@ struct SlotMember {
     SlotMember *next;
     tagSYM *sym;
 };
-struct StackSlot {
+struct Overlay {
     int offset, size;
     SlotMember *members;
-    StackSlot *next;
+    Overlay *next;
 };
 char *getmem(unsigned, unsigned);
 void SbvSetAll(tagBV *, unsigned long);
@@ -290,7 +278,7 @@ void StackPack::ColorStackElements(tagFUNC *func, tagBV *)
 
     // Reuse a fixed slot only if the symbol fits at its existing alignment.
     int reusable = func->field_9c ? tempsFound : 0;
-    reusable = tls_0.field_116b8 ? 0 : reusable;
+    reusable = tlsContext.tls_116b8 ? 0 : reusable;
     for (tagSYM *sym = head; sym; sym = sym->next) {
         if (sym->kind == 5)
             continue;
@@ -309,14 +297,14 @@ void StackPack::ColorStackElements(tagFUNC *func, tagBV *)
         PartitionSortedColors(func, 0);
 
     // Assign one offset per color and retain the member lists for later passes.
-    tls_0.slots = 0;
+    tlsContext.tls_11500 = 0;
     for (int color = 0; color < colorCount; ++color) {
         int offset = color < tempCount ? colors[color].offset : allotemp(colors[color].size, colors[color].alignment);
-        StackSlot *stackSlot = (StackSlot *)getmem(0, sizeof(StackSlot));
+        Overlay *stackSlot = (Overlay *)getmem(0, sizeof(Overlay));
         stackSlot->offset = offset;
         stackSlot->size = colors[color].size;
-        stackSlot->next = tls_0.slots;
-        tls_0.slots = stackSlot;
+        stackSlot->next = tlsContext.tls_11500;
+        tlsContext.tls_11500 = stackSlot;
         for (unsigned long bit = SbvNext(colors[color].members); bit != ~0UL; bit = SbvNext(0)) {
             tagSYM *used = elements[bit];
             if (used->kind == 4) {

@@ -2,6 +2,7 @@
 // BpStoreHeuristic from bp.obj: the successor holding a store of a register to memory (and
 // not post-dominating) is unlikely.
 #include "tuple.h"
+#include "context.h"
 
 struct tagBLOCK {
     char field_0[0x1c];
@@ -12,7 +13,6 @@ struct tagBLOCK {
 };
 
 struct tagBV;
-extern __declspec(thread) tagBV **tls_b9c0;
 int __fastcall MscIsTupCopy(Tuple *t, int);
 unsigned char FbvTestBit(tagBV *, unsigned long);
 
@@ -34,9 +34,9 @@ int __fastcall BpStoreHeuristic(tagBLOCK *b, tagBLOCK *s1, tagBLOCK *s2)
         }
     }
     if (st2 != st1) {
-        if (st2 && !FbvTestBit(tls_b9c0[b->number], s1->number))
+        if (st2 && !FbvTestBit(tlsContext.postDoms[b->number], s1->number))
             return 0;
-        if (st1 && !FbvTestBit(tls_b9c0[b->number], s2->number))
+        if (st1 && !FbvTestBit(tlsContext.postDoms[b->number], s2->number))
             return 1;
     }
     return -1;

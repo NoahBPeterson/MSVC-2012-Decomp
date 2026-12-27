@@ -1,5 +1,6 @@
 // build: ltcg
 // Profile-guided block layout: orders a function's traces and moves its blocks into that order.
+#include "context.h"
 
 class Tuple;
 struct tagSYMBOL;
@@ -12,13 +13,7 @@ struct tagFUNC {
 };
 struct TRACEBLOCK { TRACEBLOCK *next; tagBLOCK *block; };
 struct tagTRACE { tagTRACE *next; TRACEBLOCK *blocks; };
-struct PogoOptState { char pad_0[0x10734]; int field_10734; };
-// The thread's state starts at offset 8 of its block. The link shows offsets in the block, so the block is laid out here.
-struct ThreadBlock {
-    int field_0[2];
-    PogoOptState state;
-};
-__declspec(thread) ThreadBlock tls_0;
+
 typedef tagTRACE *(__fastcall *TRACEORDER)(tagFUNC *, tagTRACE *, tagBLOCK *);
 extern TRACEORDER g_1001d518;           // the way to order the live traces
 
@@ -59,9 +54,9 @@ __declspec(noinline) void __fastcall PogoOptSplitTraces(tagTRACE *t, tagTRACE **
 tagTRACE *__fastcall PogoOptBuildRuns(tagFUNC *func)
 {
     tagTRACE *traces = PogoOptFormTraces(func, 0);
-    PogoOptState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);                       // keeps the address in a register of its own
-    if (state->field_10734 && traces) {
+    if (state->profileMode && traces) {
         tagTRACE *live, *dead;
         PogoOptSplitTraces(traces, &live, &dead);
         tagBLOCK *last = func->graph->first;

@@ -1,4 +1,5 @@
 #include "decls.h"
+#include "context.h"
 
 Tuple *__fastcall LurRenameReductionInstrs(Tuple *a, Tuple *b);
 
@@ -9,7 +10,7 @@ Tuple *__fastcall LurRenameReductions(tagLOOP *loop, Tuple *t, int n)
     Tuple *result = 0;
     ReductionExit *e = loop->lur->field_58;
     if (e) {
-        tagCONS_CELL **cell = (tagCONS_CELL **)&tls_f05c;
+        tagCONS_CELL **cell = (tagCONS_CELL **)tlsContext.tls_f05c;
         do {
             Tuple *element = e->field_4;
             result = LurRenameReductionInstrs(t, element);

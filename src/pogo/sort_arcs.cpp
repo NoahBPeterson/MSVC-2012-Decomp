@@ -3,6 +3,7 @@
 #include "probe_info.h"
 #include <string.h>
 #include <excpt.h>
+#include "context.h"
 
 static const tagMEMPOOL PogoPool = (tagMEMPOOL)8;
 enum { STACK_OVERFLOW = 0xc00000fd };
@@ -35,10 +36,10 @@ void __fastcall PogoQuickSortArcsRec(long low, long high)
 // @ 0x10206d30 exact
 void __fastcall PogoQuickSortArcs(tagARC ***arcs, unsigned **order, long low, long high)
 {
-    g_103fa1e8 = (tagARC **)getmem(PogoPool, tls_dc48 * 4);
-    g_103fa1ec = (unsigned *)getmem(PogoPool, tls_dc48 * 4);
-    memcpy(g_103fa1e8, *arcs, tls_dc48 * 4);
-    memcpy(g_103fa1ec, *order, tls_dc48 * 4);
+    g_103fa1e8 = (tagARC **)getmem(PogoPool, ((unsigned &)tlsContext.arcCount) * 4);
+    g_103fa1ec = (unsigned *)getmem(PogoPool, ((unsigned &)tlsContext.arcCount) * 4);
+    memcpy(g_103fa1e8, *arcs, ((unsigned &)tlsContext.arcCount) * 4);
+    memcpy(g_103fa1ec, *order, ((unsigned &)tlsContext.arcCount) * 4);
     __try {
         PogoQuickSortArcsRec(0, high);
     } __except (_exception_code() == STACK_OVERFLOW) {

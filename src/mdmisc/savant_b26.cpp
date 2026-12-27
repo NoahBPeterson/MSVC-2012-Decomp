@@ -1,5 +1,6 @@
 // build: /O2
 // Whether anything still reads or writes the home location of a register parameter.
+#include "context.h"
 struct tagSYM;
 enum { KIND_REG = 1, TUPLE_IS_INSTR = 1 };
 class TupleType {
@@ -65,7 +66,6 @@ struct tagSYMLIST {
     tagSYMLIST *next;
     tagSYM *sym;
 };
-extern __declspec(thread) char tls_8[];
 
 tagSYMLIST *StkGetOverlayedSyms(tagSYM *sym);
 unsigned long LoMoveOpcode(TupleType type);
@@ -105,9 +105,9 @@ static __forceinline unsigned long OpOf(Tuple *t) { __assume(t != 0); return t->
 // @ 0x1008fc00 forced 0,2,3,4,5,6,7,58,16,17,18,19,20,21,23,24,25,29,30,26,27,28,10,11,12,33,34,41,42,22,59,51,52,53,54,55,56,57,35,36,37,38,39,44,45,46,40~,8,9,47,48,49,50,13,14,15,31,32,60,61,43/1~; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; copyprop L61#2 off; reg _n$1 ebx; counts entry=1000 fill L11#1=1/9 L15#1=1/0 L21#1=1/99 L22#1=99/1 L31#1=0/1 L37#1=0/1 L37#3=1/0 L39#2=1/0 L4#2=99/1 L45#1=1/0 L48#1=1/9 L53#1=1/99 L62#1=1/0 L66#3=0/1 L66#4=99/1 L7#1=0/1 L17#1=1/1 L17#2=1/1 L17#3=1/1 L17#4=1/1 L68#2=1/0 L68#3=1/1
 int MdmUsesOneParamHomeLocation(tagFUNC *func, tagSYM *sym, int n)
 {
-    char *state = tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    if (*(int *)(state + 0x116b0) && n < func->homeCount)
+    if (state->tls_116b8 && n < func->homeCount)
         return 1;
     tagSYMLIST *overlayed = StkGetOverlayedSyms(sym);
     if (!overlayed && n >= func->homeCount)

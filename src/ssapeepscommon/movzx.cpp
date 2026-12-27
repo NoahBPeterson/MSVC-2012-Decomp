@@ -1,6 +1,7 @@
 // Removal of a sign extension whose operand cannot be negative, or is
 // sign-extended already. Reconstructed from the disassembly of ssapeepscommon.obj.
 #include "accessors.h"
+#include "context.h"
 
 // Tuple::kind and tagSYM::kind
 enum { KIND_REG = 1, KIND_CONST = 7 };
@@ -49,13 +50,6 @@ CHECKED_READ(next)
 CHECKED_READ(kind)
 CHECKED_READ(reg)
 
-struct ThreadState {
-    char pad_0[0x1073c];
-    int mode;                       // 0x1073c
-    char pad_10740[0x113f4 - 0x10740];
-    tagSYM *registers;              // 0x113f4
-};
-extern __declspec(thread) ThreadState tls_0;
 extern const unsigned long RegAttrib[];
 
 unsigned long __fastcall MapOpcode(unsigned long);
@@ -108,7 +102,7 @@ static __forceinline int SizeAgain(unsigned &bits)
 // @ 0x1019af00 forced 0,1,2,3,4,28,37,38,5,6,7,9,10,11,12,13,14,15,16,20,21,22,23,29,30,31,32,18,19,17,24,25,26,27,33,34,35,36/8; reg t ebx; reg src edi; reg defType eax; reg t538 cx; cse L7#7 off; cse L7#8 off; frame align pad; order 21 19 < 12
 int __fastcall PpSsaMOVZX(Tuple *t, Tuple **out)
 {
-    if (tls_0.mode == 1)
+    if (tlsContext.profileMode == 1)
         return 0;
     if (!IsReg(t->dst))
         return 0;
@@ -165,7 +159,7 @@ int __fastcall PpSsaMOVZX(Tuple *t, Tuple **out)
     t->opcode = MapOpcode(OP_MOVZX);
     Tuple::ChangeLeafType(t->src, t->type);
     Tuple *leaf = t->src;
-    leaf->reg = RegGetSubReg(&tls_0.registers[leaf->reg->root->number], t->type.ByteCount() * 8, 0);
+    leaf->reg = RegGetSubReg(&tlsContext.registers[leaf->reg->root->number], t->type.ByteCount() * 8, 0);
     *out = t;
     return 1;
 }

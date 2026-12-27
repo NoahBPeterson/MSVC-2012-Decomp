@@ -3,6 +3,7 @@
 //
 // The layouts are read off 17.00.61030. Linked by itself: the original's stack slots show that the link saw
 // PpSsaFindDef (its body is repeated below) not keep its output pointer.
+#include "context.h"
 
 class Tuple;
 
@@ -79,23 +80,6 @@ public:
     static void __fastcall MoveBefore(Tuple *, Tuple *);
 };
 
-// The compiler's per-thread state. Defined here so that the file's own link gives it offset 0.
-struct PeepState {
-    char field_8[0x850 - 8];
-    char *options;                  // 0x850
-    char field_854[0x1073c - 0x854];
-    int field_1073c;                // 0x1073c
-    char field_10740[0x113f4 - 0x10740];
-    char *regs;                     // 0x113f4
-    char field_113f8[0x114cc - 0x113f8];
-    SsaDefUses *uses;               // 0x114cc
-};
-struct ThreadBlock {
-    char field_0[8];
-    PeepState peeps;                // 0x08
-};
-__declspec(thread) ThreadBlock tls_0;
-
 extern const unsigned long RegAttrib[];
 
 void __fastcall PpSsaTupRemove(Tuple *);
@@ -135,22 +119,22 @@ __forceinline bool IsReg(Tuple *leaf)
 __forceinline bool IsIntConst(Tuple *leaf) { unsigned char kind = *(volatile unsigned char *)&leaf->kind; __assume(leaf != 0); return kind == 7; }
 __forceinline SsaDefUses *UsesTable()
 {
-    PeepState *state = &tls_0.peeps;
+    CContext *state = &tlsContext;
     SsaDefUses *table = state->uses;
     __assume(state != 0);
     return table;
 }
 __forceinline SsaDefUses *UsesOf(unsigned def)
 {
-    SsaDefUses *table = tls_0.peeps.uses;
+    SsaDefUses *table = tlsContext.uses;
     __assume(table != 0);
     return &table[def];
 }
 // Fields the original loads once more although it has them already.
 template<class T> __forceinline T Again(const T &field) { return *(const volatile T *)&field; }
 // The word at +0x35c of the options block is 1.
-__forceinline bool SettingIsOne() { unsigned short v = *(unsigned short *)(tls_0.peeps.options + 0x35c); return v == 1; }
-__forceinline tagSYM *Flags() { return (tagSYM *)(tls_0.peeps.regs + 0x89e4); }
+__forceinline bool SettingIsOne() { unsigned short v = *(unsigned short *)(((char *&)tlsContext.module) + 0x35c); return v == 1; }
+__forceinline tagSYM *Flags() { return (tagSYM *)(((char *&)tlsContext.registers) + 0x89e4); }
 
 // The kind tests keep their mask in a value: the compiler then leaves the
 // `shl`/`and` pair alone instead of turning it into a `test` (docs/codegen.md).
@@ -173,11 +157,11 @@ __forceinline int Reg56Mask(unsigned char kind)
 __forceinline bool IsUnsignedWiden(unsigned op) { return op == 0x15c || op == 0x15b || op == 0x15d; }
 __forceinline bool IsSignedWiden(unsigned op) { return op == 0x162 || op == 0x160 || op == 0x161; }
 
-// @ 0x1007ff90 forced 0,3,4,5,6,7,8,9,10,11,15,16,17,18,12,13,14,19,20,21,25,26,27,28,30,31,32,33,48,49,60,61,62,63,64,65,87,88,57,58,59,102,103,104,105,106,108,109,52,1,2,29,41,50,51~,110,111,112,113,114,107,34,35,36,42,22,23,24,38,39,40,45,46,47,37,115,116,93,94,95,96,97,66,67,75,68,80,82,83,90,72,73,69,70,76,77,84,89,78,79,71,74~,85,86,91,92,117,118,119,98,99,120,121,122,123,124,125,126,81~/100,101,43,44,53,54,55,56; speed off; conv ?PpSsaNotUseCarryOverflow@@YIHPAVTuple@@0H@Z dead=0; cse L14#1 off; cse L14#2 off; frame align pad; swap 198; prio t1327 last; prio t1379 64; counts entry=1000000 total=1000 fill L14#1=1/0 L63#1=1/9
+// @ 0x1007ff90 forced 0,3,4,5,6,7,8,9,10,11,15,16,17,18,12,13,14,19,20,21,25,26,27,28,30,31,32,33,48,49,60,61,62,63,64,65,87,88,57,58,59,102,103,104,105,106,108,109,52,1,2,29,41,50,51~,110,111,112,113,114,107,34,35,36,42,22,23,24,38,39,40,45,46,47,37,115,116,93,94,95,96,97,66,67,75,68,80,82,83,90,72,73,69,70,76,77,84,89,78,79,71,74~,85,86,91,92,117,118,119,98,99,120,121,122,123,124,125,126,81~/100,101,43,44,53,54,55,56; speed off; conv ?PpSsaNotUseCarryOverflow@@YIHPAVTuple@@0H@Z dead=0; cse L14#1 off; cse L14#2 off; frame align pad; swap 198; prio t1295 last; prio t1347 64; counts entry=1000000 total=1000 fill L14#1=1/0 L63#1=1/9
 int __fastcall PpSsaTest(Tuple *t, Tuple **out)
 {
     int carry = 0;
-    if (tls_0.peeps.field_1073c == 1)
+    if (tlsContext.profileMode == 1)
         return 0;
 
     Tuple *src = t->src;
@@ -203,7 +187,7 @@ int __fastcall PpSsaTest(Tuple *t, Tuple **out)
     __assume(dstDef < 0x40000000);
     if (UsesTable()[dstDef].count != 1)
         return 0;
-    Tuple *use = tls_0.peeps.uses[dstDef].list[0].use;
+    Tuple *use = tlsContext.uses[dstDef].list[0].use;
     if (!use)
         return 0;
 

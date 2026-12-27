@@ -1,5 +1,6 @@
 // Machine-dependent initialisation and shutdown of the compiler's clean-up list.
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYMTAB;
 struct tagSYMBOL;
@@ -12,16 +13,10 @@ extern char Symtab0[];
 extern TupleType g_103fa808;
 extern int ImageBaseSsr;
 
-struct MdmTlsState {
-    char pad_0[0x11968];
-    void *cleanupList;              // 0x11968
-};
-extern __declspec(thread) MdmTlsState tls_0;
-
 // @ 0x101415d0 exact
 void __fastcall MdmEndClean()
 {
-    void *node = tls_0.cleanupList;
+    void *node = tlsContext.cleanupList;
     if (!node)
         return;
     do {
@@ -35,7 +30,7 @@ void __fastcall MdmEndClean()
 void __fastcall MdmInitClean()
 {
     Tuple *c = Tuple::MakeIntConst(*(TupleType *)&g_103fa808.bits, 0);
-    tls_0.cleanupList = c;
+    tlsContext.cleanupList = c;
 }
 
 void __fastcall MdmCreateImageBase();

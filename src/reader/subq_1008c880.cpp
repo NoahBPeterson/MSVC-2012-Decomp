@@ -1,6 +1,7 @@
 // build: ltcg
 // RdrGetCondCode: turns the top expression into a condition code (compares it
 // with 0 when it is not a compare already), reader.obj.
+#include "context.h"
 #pragma warning(disable: 4091)
 
 class Tuple;
@@ -70,19 +71,10 @@ struct ComparisonFlags {
 
 extern TupleType g_103ea4cc, g_103ea4bc, g_103e7364;
 extern s_realt Flzero;
-struct ReaderState {
-    char field_8[0xdd28];
-    int fromInlining;                               // +0xdd30 of the thread's block
-};
-struct ThreadState {
-    int field_0[2];
-    ReaderState reader;                             // +8
-};
-__declspec(thread) ThreadState tls_0;
 
-static __forceinline ReaderState *CurrentState()
+static __forceinline CContext *CurrentState()
 {
-    ReaderState *state = &tls_0.reader;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -148,7 +140,7 @@ unsigned char __fastcall RdrGetCondCode(tagTUPSTACK **pstk)
             t = t->prev;
         if ((t->flags & 1) && t->opcode == 0x510
             && (t->dst->kind != 1 || t->dst->reg == 0 || t->dst->sym->kind != 3 || t->dst->sym->def == 0)
-            && CurrentState()->fromInlining == 0)
+            && CurrentState()->compilingInlinee == 0)
             warning(4, 0x2c2);
     }
     Tuple *t = (*pstk)->top;

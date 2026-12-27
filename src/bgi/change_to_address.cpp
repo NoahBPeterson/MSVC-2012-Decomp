@@ -4,6 +4,7 @@
 // InsertWriteCheck relies on the same of ChangeToAddress.
 // Below are the real bodies of all it calls: IsVolatileAddr (bgi/extra.cpp, 0x101c88b0), Tuple::ChangeToAddress
 // (tuple/operands.cpp, 0x1015a940) and Tuple::SetKind (0x10148220).
+#include "context.h"
 inline void *__cdecl operator new(unsigned, void *p) { return p; }
 
 #include "accessors.h"
@@ -150,23 +151,14 @@ __declspec(noinline) void ChangeToAddress(Tuple *t)
 
 struct tagFUNC { char field_0[0x48]; int baseLine; };
 struct tagMOD { char field_0[0x398]; unsigned flags; };
-// The thread's state from 0x90 on, where the whole-program link puts this file's variables.
-struct ThreadState {
-    char field_90[0x850 - 0x90];
-    tagMOD *module;                                 // 0x850
-    char field_854[0xdcb0 - 0x854];
-    int absoluteLine;                               // 0xdcb0
-    int field_dcb4[2];
-    int line;                                       // 0xdcbc
-};
-extern __declspec(thread) ThreadState tls_90;
+
 extern TupleType g_103e79ac;
 int CanInsertRangeCheck(tagFUNC *fn, Tuple *t, Tuple *dst, __int64 size);
 Tuple *BreakSDSU(Tuple *t);
 void InsertWriteCheck(tagFUNC *fn, Tuple *t, Tuple *address, Tuple *size);
 
 // Which kind of checks the module gets, in the bits 27 to 30 of its flags.
-static __forceinline unsigned CheckMode() { return Read_module(&tls_90)->flags & 0x78000000; }
+static __forceinline unsigned CheckMode() { return Read_module(&tlsContext)->flags & 0x78000000; }
 
 // Check a write through `dst` before the instruction, unless a range check of the index does.
 // @ 0x101c7d80 forced conv ?CanInsertRangeCheck@@YIHPAUtagFUNC@@PAVTuple@@1_J@Z dead=0; reg _dst$1 edi; reg _t$1 ebx; reg _at$1 ebx
@@ -176,9 +168,9 @@ void InsertWriteCheck(tagFUNC *fn, Tuple *t, Tuple *dst)
         CanInsertRangeCheck(fn, t, dst, dst->type.Size()))
         return;
     Tuple *at = BreakSDSU(t);
-    tls_90.line = Read_line(at);
+    tlsContext.line = Read_line(at);
     if (Read_line(at))
-        tls_90.absoluteLine = Read_line(at) + fn->baseLine;
+        tlsContext.sourceLine = Read_line(at) + fn->baseLine;
     Tuple *size = Tuple::MakeIntConst(g_103e79ac, dst->type.Size());
     Tuple *address = Tuple::UseLeaf(dst);
     address->operandFlags &= ~OPERAND_IS_USED;

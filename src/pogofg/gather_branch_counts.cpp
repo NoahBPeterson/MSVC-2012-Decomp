@@ -1,8 +1,8 @@
 // build: ltcg
 // What the profile counted at the two ways out of a block that ends in a branch.
 #include "flow_counts.h"
+#include "context.h"
 
-__declspec(thread) ThreadBlock tls_0;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoUsingSweepDataOrPGCSpaceOverflowed;
 enum POGOBRANCHSTATUS { BRANCH_NORMAL, BRANCH_REVERSED, BRANCH_NEVER_TAKEN, BRANCH_ALWAYS_TAKEN, BRANCH_DEAD };
 POGOBRANCHSTATUS PogoGetBranchStatus(tagPROBEINFO *);
@@ -26,7 +26,7 @@ __declspec(noinline) void FgTakenNotTaken(tagBLOCK *block, tagARC **taken, tagAR
 }
 __declspec(noinline) int PogoGetProfileCount(unsigned index, __int64 *out)
 {
-    __int64 count = tls_0.state.current->values[index];
+    __int64 count = ((ProbeCounters *)tlsContext.callsite)->values[index];
     if (count != -1) {
         *out = count;
         return 1;
@@ -46,8 +46,8 @@ void PogoFgGatherBranchCounts(tagBLOCK *block, Tuple *t, tagPROBEINFO *probe)
             return;
         arc->count = probe->notTaken;
         arc->counted = 1;
-        tls_0.state.blockHasCalls[number] = 1;
-        tls_0.state.blockLost[number] += probe->taken;
+        tlsContext.tls_1086c[number] = 1;
+        tlsContext.tls_10878[number] += probe->taken;
         return;
     }
     tagARC *taken, *notTaken;
@@ -133,7 +133,7 @@ void PogoFgGatherBranchCounts(tagBLOCK *block, Tuple *t, tagPROBEINFO *probe)
             second = other;
             break;
         default:
-            tls_0.state.inconsistent = 1;
+            tlsContext.badCounts = 1;
             return;
         }
         __int64 count;
@@ -156,23 +156,23 @@ void PogoFgGatherBranchCounts(tagBLOCK *block, Tuple *t, tagPROBEINFO *probe)
         return;
     if (!block->counted) {
         __int64 total = first->count + second->count;
-        if (tls_0.state.blockHasCalls[number])
-            total += tls_0.state.blockLost[number];
+        if (tlsContext.tls_1086c[number])
+            total += tlsContext.tls_10878[number];
         block->counted = 1;
         block->count = total;
     } else {
         __int64 sum = first->count + second->count;
-        if (tls_0.state.blockHasCalls[number])
-            sum += tls_0.state.blockLost[number];
-        if (tls_0.state.field_107c4 && sum > 0)
-            tls_0.state.approximate = 1;
-        if (tls_0.state.approximate) {
+        if (tlsContext.tls_1086c[number])
+            sum += tlsContext.tls_10878[number];
+        if (tlsContext.tls_107c4 && sum > 0)
+            tlsContext.tls_10764 = 1;
+        if (tlsContext.tls_10764) {
             if (sum <= block->count)
                 return;
         } else if (sum == block->count) {
             return;
         }
         if (!PogoUsingSweepDataOrPGCSpaceOverflowed)
-            tls_0.state.inconsistent = 1;
+            tlsContext.badCounts = 1;
     }
 }

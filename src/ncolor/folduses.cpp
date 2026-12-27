@@ -3,6 +3,7 @@
 #include <string.h>
 #pragma intrinsic(memset)
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYM {
     char pad_0[0xc];
@@ -58,22 +59,9 @@ struct tagNCOLLOAD {
     unsigned flags;                                 // 0x1c
 };
 
-struct AllocatorState {
-    char pad_0[0xf638];
-    tagNCOLLIFETIME *candidates;                    // 0xf640 of the thread's block
-    char pad_f63c[0xf64c - 0xf63c];
-    Tuple **tuples;                                 // 0xf654 of the thread's block
-};
-
-struct ThreadState {
-    char pad_0[8];
-    AllocatorState state8;
-};
-__declspec(thread) ThreadState tls_0;
-
 static __forceinline Tuple *TupleAt(unsigned position)
 {
-    AllocatorState *state = &tls_0.state8;
+    CContext *state = &tlsContext;
     __assume(state != 0);                           // keeps the original's `add eax, 8`
     return state->tuples[position];
 }
@@ -147,8 +135,8 @@ int __fastcall NColTryFoldUses(tagNCOLREGION *region, tagNCOLLIFETIME *life)
         unsigned defPos = NColUniqueReachingDef(life, &load, 0);
         if (!defPos || !SbvTestBit(foldableDefs, defPos))
             continue;
-        Tuple *defTuple = tls_0.state8.tuples[defPos];
-        Tuple *useTuple = tls_0.state8.tuples[pos];
+        Tuple *defTuple = tlsContext.tuples[defPos];
+        Tuple *useTuple = tlsContext.tuples[pos];
         if (NColMdNoFoldBenefit(useTuple, defTuple, sym, 0) == 0x7fffffff)
             continue;
         if (!NColLoadCanBeRecalcd(life, &load, defPos) || Tuple::FindDstSym(useTuple, sym))
@@ -168,7 +156,7 @@ int __fastcall NColTryFoldUses(tagNCOLREGION *region, tagNCOLLIFETIME *life)
         for (Tuple *src = defTuple->src; src; src = src->next) {
             unsigned char kind = src->kind;
             if (kind == KIND_REG)
-                NColInsertUse(&tls_0.state8.candidates[src->sym->root->candidate], pos);
+                NColInsertUse(&tlsContext.candidates[src->sym->root->candidate], pos);
             else if (kind == 2)
                 ++src->sym->root->references;
         }

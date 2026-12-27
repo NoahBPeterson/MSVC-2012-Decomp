@@ -3,6 +3,7 @@
 // Outlining of the symbols of a parallel array before the loop is split.
 #include "pool.h"
 #include <list>
+#include "context.h"
 
 class TupleType {
 public:
@@ -97,13 +98,6 @@ struct tagFUNC {
     ParList *field_28;                          // +0x28
 };
 
-// The thread's set of PAR symbols lives at offset 0xf5dc in its block. This file's own link puts the struct at 0xa0.
-struct ParTls {
-    char pad_a0[0xf5dc - 0xa0];
-    tagBV *parSyms;                             // 0xf5dc
-};
-extern __declspec(thread) ParTls tls_a0;
-
 tagSYM *__fastcall sub_101e8070(TupleType type);
 void __fastcall SbvSetBit(tagBV *bv, unsigned long bit);
 void __fastcall SbvClrBit(tagBV *bv, unsigned long bit);
@@ -137,16 +131,16 @@ __declspec(noinline) void __fastcall Vectorize_PAR_OutlineBeforeSplitSym(
     tagSYM *ivSym = t->vectInfo->iv->sym;
     VNF_RemoveAllDoLoops(func);
 
-    SbvSetBit(tls_a0.parSyms, ivSym->field_20);
-    PAR_ReplaceSyms(func, tls_a0.parSyms);
+    SbvSetBit(tlsContext.parSyms, ivSym->field_20);
+    PAR_ReplaceSyms(func, tlsContext.parSyms);
     tagSBVNEXTPOS pos;
-    for (unsigned long key = SbvNextEx(tls_a0.parSyms, &pos);
+    for (unsigned long key = SbvNextEx(tlsContext.parSyms, &pos);
          key != (unsigned long)-1;
          key = SbvNextEx(0, &pos)) {
         tagSYM *sym = SymKeyToSym(key)->field_40;
         list.push_back(sym);
     }
-    SbvClrBit(tls_a0.parSyms, ivSym->field_20);
+    SbvClrBit(tlsContext.parSyms, ivSym->field_20);
 }
 
 void __fastcall UseSyms(tagSYM *lower, tagSYM *upper);

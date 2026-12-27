@@ -1,5 +1,6 @@
 // build: ltcg
 #include "tuple.h"
+#include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -12,9 +13,7 @@ struct SsaDefUses {
     unsigned capacity;
     SsaUse *list;
 };
-struct ThreadState { char field_a0[0x114cc - 0xa0]; SsaDefUses *defUses; };
-// The whole-program link places this at offset 0xa0 of the thread block.
-extern __declspec(thread) ThreadState tls_a0;
+
 void SsaRemoveAllUses(Tuple *);
 
 void SsaAddAllUses(Tuple *);
@@ -79,12 +78,12 @@ static __forceinline Tuple *NextOf(Tuple *t) { __assume(t != 0); return t->next;
 static __forceinline bool CanRewriteZeroCompare(Tuple *t)
 {
     unsigned number = (unsigned)t->dst->field_14 >> 2;
-    SsaDefUses *all = tls_a0.defUses;
+    SsaDefUses *all = tlsContext.uses;
     if (!all[number].count)
         return true;
     if (all[number].count != 1)
         return false;
-    Tuple *user = tls_a0.defUses[number].list->instruction;
+    Tuple *user = tlsContext.uses[number].list->instruction;
     switch (CCPTupCondcode(user)) {
     case 1: case 2: case 4: case 5:
         break;

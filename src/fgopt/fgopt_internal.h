@@ -1,4 +1,5 @@
 // Shared declarations for the fgopt.obj routines.
+#include "context.h"
 #pragma once
 
 struct tagSYM;
@@ -112,12 +113,3 @@ unsigned char __fastcall SbvTestBit(tagBV *, unsigned);
 
 // Global and thread-local state.
 extern int g_103e7364;
-extern __declspec(thread) int tls_index;
-extern __declspec(thread) int tls_1073c;
-extern __declspec(thread) int tls_10734;
-extern __declspec(thread) int tls_107fc;
-extern __declspec(thread) int tls_123f4;
-extern __declspec(thread) int tls_dd28;
-extern __declspec(thread) int tls_dcf4;
-extern __declspec(thread) int tls_850;
-extern __declspec(thread) int tls_113ec;

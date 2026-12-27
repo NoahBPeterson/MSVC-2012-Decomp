@@ -9,6 +9,7 @@
 // (src/optimize/opttree.cpp), OptCleanupHelper (src/optimize/subq_10170ba0.cpp) with FactUnary
 // (src/factor/operands.cpp) and SymFree (src/sym/symfree_b39.cpp). The operand loop is that of OptBuildTree
 // (src/optimize/subq_100b8db0.cpp).
+#include "context.h"
 extern "C" void *__cdecl memset(void *, int, unsigned);
 __forceinline void *__cdecl operator new(unsigned, void *p) { return p; }
 
@@ -127,20 +128,6 @@ struct tagBESYMTAB {
     tagBV *field_48;            // +0x48
 };
 
-// The compiler's thread-local state, from the start of the thread's block, with the fields used here.
-struct PureExprState {
-    char field_0[0x7ac];
-    TupleBase *freeRegTuples;   // +0x7ac
-    char field_7b0[0xf6ec - 0x7b0];
-    int changed;                // +0xf6ec: a rewrite changed the tree
-    char field_f6f0[8];
-    int round;                  // +0xf6f8: the round OptPureExpr is in, 1 to 3, else 0 (OptTree factors in round 2)
-    char field_f6fc[0x11534 - 0xf6fc];
-    tagBESYMTAB *symbols;       // +0x11534
-    char field_11538[0x123f4 - 0x11538];
-    int wvm;                    // +0x123f4: converts are kept as lengthen and shorten pairs
-};
-extern __declspec(thread) PureExprState tls_0;
 extern TupleType g_103e81f0;     // two TupleType words: a float convert from the second to the first may be popped
 extern TupleType g_103e81fc;
 
@@ -248,9 +235,9 @@ static __forceinline Tuple *MakeTmpReg(TupleType type)
     sym->alignment = RestrictAlignment(alignment, ty);
 
     TupleType regType(type);
-    TupleBase *memory = tls_0.freeRegTuples;
+    TupleBase *memory = ((TupleBase *&)tlsContext.freeTuples[0x2c]);
     if (memory) {
-        tls_0.freeRegTuples = memory->next;
+        ((TupleBase *&)tlsContext.freeTuples[0x2c]) = memory->next;
         memset(memory, 0, sizeof(RegTuple));
     } else {
         memory = (TupleBase *)getmem(MP_HEAP, sizeof(RegTuple));
@@ -431,7 +418,7 @@ static __forceinline bool IsSameAssociative(Tuple *t, Tuple *tree)
 template <int Round> static __forceinline Tuple *OptRootTree(Tuple *t, Tuple *parent)
 {
     int factor;
-    if (tls_0.round == 2 && ((t->type.bits & 0x1f000) != 0x5000 || FPMOperationIsAllowed(FPM_FACTOR)))
+    if (tlsContext.round == 2 && ((t->type.bits & 0x1f000) != 0x5000 || FPMOperationIsAllowed(FPM_FACTOR)))
         factor = 1;
     else
         factor = 0;
@@ -481,18 +468,18 @@ static __forceinline Tuple *FactUnary(Tuple *expr, Tuple *parent, unsigned long)
         OptLiftSrc(src, expr);
     }
     Tuple *unary = OptInsertUnary(OPNEG, expr, parent);
-    tls_0.changed = 1;
+    tlsContext.changed = 1;
     return OptPeeps(unary, parent);
 }
 
 // Undoes what the subtrees left in this tuple: distributes, factors or folds it.
 static __forceinline Tuple *OptFixup(Tuple *t, Tuple *parent)
 {
-    if (tls_0.wvm)
+    if (tlsContext.managed)
         t = OptPopShortenConvert(t, parent);
     switch (t->opcode) {
     case OPCONVERT:                     // fold convert(convert)
-        if (tls_0.wvm)
+        if (tlsContext.managed)
             return OptFoldConvert(t, parent);
         break;
     case OPADD:                         // factor a unary operand
@@ -524,14 +511,14 @@ static __forceinline Tuple *OptCleanupRoot(Tuple *t, Tuple *parent, int address)
         next = src->next;
         if (!IS_LEAF(src))
             OptCleanupHelper(src, t, childAddress);
-        else if (tls_0.wvm)
+        else if (tlsContext.managed)
             OptLengthenShorten(src, t);
     }
     t = OptFixup(t, parent);
-    if (!tls_0.wvm || t->opcode != OPCONVERT)
+    if (!tlsContext.managed || t->opcode != OPCONVERT)
         t = OptPeeps(t, parent);
     t = OptConstFold(t, parent);
-    if (tls_0.wvm && !IS_LEAF(t)) {
+    if (tlsContext.managed && !IS_LEAF(t)) {
         for (Tuple *src = t->src; src; src = next) {
             next = src->next;
             OptRemoveLengthenShorten(src, t);
@@ -552,23 +539,23 @@ static __forceinline void SymFree(tagSYM *s)
         s->kind = 16;
         switch (symKind) {
         case 3:
-            s->freeNext = tls_0.symbols->freeTemps;
-            tls_0.symbols->freeTemps = s;
+            s->freeNext = tlsContext.symtab->freeTemps;
+            tlsContext.symtab->freeTemps = s;
             break;
         case 4: case 5:
-            SbvClrBit(tls_0.symbols->frameKeys, number);
-            s->freeNext = tls_0.symbols->freeFrame;
-            tls_0.symbols->freeFrame = s;
+            SbvClrBit(tlsContext.symtab->frameKeys, number);
+            s->freeNext = tlsContext.symtab->freeFrame;
+            tlsContext.symtab->freeFrame = s;
             break;
         case 7: case 8:
-            SbvClrBit(tls_0.symbols->globalKeys, number);
-            SbvClrBit(tls_0.symbols->field_48, number);
-            s->freeNext = tls_0.symbols->freeGlobals;
-            tls_0.symbols->freeGlobals = s;
+            SbvClrBit(tlsContext.symtab->globalKeys, number);
+            SbvClrBit(tlsContext.symtab->field_48, number);
+            s->freeNext = tlsContext.symtab->freeGlobals;
+            tlsContext.symtab->freeGlobals = s;
             break;
         case 9: case 10: case 11:
-            s->freeNext = tls_0.symbols->freeOther;
-            tls_0.symbols->freeOther = s;
+            s->freeNext = tlsContext.symtab->freeOther;
+            tlsContext.symtab->freeOther = s;
             break;
         default:
             __assume(0);
@@ -654,39 +641,39 @@ Tuple *OptPureExpr(Tuple *t, int address)
 
     // Round 1: OptTree sorts, peepholes and folds each node bottom up (it factors only compares in this round), then
     // the tree is put in its top-down canonical form; again while a rewrite changed something.
-    tls_0.round = 1;
+    tlsContext.round = 1;
     int count = 0;
     do {
         if (++count > 1000)
             fatal(1, OPTIMIZE_C, 0x289);
-        tls_0.changed = 0;
+        tlsContext.changed = 0;
         t = OptTdCanonTree(OptRootTree<1>(t, 0), 0);
-    } while (tls_0.changed && !IS_LEAF(t));
+    } while (tlsContext.changed && !IS_LEAF(t));
 
     // Round 2: OptTree again, which now factors every node but an x87 one where the floating-point model forbids it.
-    tls_0.round = 2;
+    tlsContext.round = 2;
     count = 0;
     if (!IS_LEAF(t)) {
         do {
             if (++count > 1000)
                 fatal(1, OPTIMIZE_C, 0x29d);
-            tls_0.changed = 0;
+            tlsContext.changed = 0;
             t = OptRootTree<2>(t, 0);
-        } while (tls_0.changed && !IS_LEAF(t));
+        } while (tlsContext.changed && !IS_LEAF(t));
     }
 
     // Round 3: the converts (lengthen and shorten, OptPushLengthConvert), negations, distributing, peepholes.
-    tls_0.round = 3;
+    tlsContext.round = 3;
     count = 0;
     if (!IS_LEAF(t)) {
         do {
             if (++count > 1000)
                 fatal(1, OPTIMIZE_C, 0x2b0);
-            tls_0.changed = 0;
+            tlsContext.changed = 0;
             t = OptCleanupRoot(t, 0, address);
-        } while (tls_0.changed && !IS_LEAF(t));
+        } while (tlsContext.changed && !IS_LEAF(t));
     }
-    tls_0.round = 0;
+    tlsContext.round = 0;
     if (!IS_LEAF(t)) {
         t = OptFinalPeeps(t, 0);
         FactCanonSort(t);

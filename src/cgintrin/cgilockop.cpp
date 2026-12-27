@@ -1,10 +1,11 @@
 // Lowers an interlocked and, or or xor: the locked instruction alone when nobody reads the old value, else a loop
 // around a locked compare-exchange.
 #include "expand_memory.h"
+#include "context.h"
 
 static __forceinline unsigned SourcePas(Tuple *instr)
 {
-    if (tls_dcf4 && !FWvmSafe.value)
+    if (tlsContext.optimizing && !FWvmSafe.value)
         return MscGetSrcPasIndex(instr);
     return 0;
 }
@@ -26,12 +27,12 @@ Tuple *CgiLockOp(unsigned long opcode, unsigned long lockedOpcode, Tuple *instr,
     Tuple *dst = instr->dst;
     Tuple *result;
     if (dst && !IsKind(dst, 0xb) && !wantsBit) {
-        if (!(tls_850->byte_398 & 0x20) && !NoPrefetch.value && prefetch) {
+        if (!(tlsContext.module->byte_398 & 0x20) && !NoPrefetch.value && prefetch) {
             Tuple *fetch = Tuple::MakeInstr(0x1dc, g_103fa5dc, Tuple::InsertBefore, instr);
             Tuple::AppendSrc(fetch, SzoRetypeLeaf(Tuple::Copy(memory, MEMPOOL_0), g_103fa5dc, 0));
         }
         Tuple *old = Tuple::MakeReg(0x4fb, type, SymMakeTmpVar(type),
-                                    RegGetSubReg(tls_113f4 + 1, type.Size() * 8, 0));
+                                    RegGetSubReg(tlsContext.registers + 1, type.Size() * 8, 0));
         result = Tuple::MakeUnary(0x13b, type, old, memory, Tuple::InsertBefore, instr);
         Tuple *label = Tuple::MakeLabel(newlabel());
         label->label->flags_47 |= 4;
@@ -40,8 +41,8 @@ Tuple *CgiLockOp(unsigned long opcode, unsigned long lockedOpcode, Tuple *instr,
         Tuple::MakeUnary(0x13b, type, changed, old, Tuple::InsertBefore, instr);
         Tuple::MakeBinary(opcode, type, changed, changed, value, Tuple::InsertBefore, instr);
         Tuple *flags = Tuple::MakeTmpReg(g_103fa608);
-        flags->reg = tls_113f4 + 0x161;
-        unsigned long exchangeOpcode = tls_850->byte_398 & 0x20 ? 0x54 : 0x121;
+        flags->reg = tlsContext.registers + 0x161;
+        unsigned long exchangeOpcode = tlsContext.module->byte_398 & 0x20 ? 0x54 : 0x121;
         Tuple *exchange = Tuple::MakeTernary(exchangeOpcode, type, memory,
                                              Tuple::Copy(memory, MEMPOOL_0), changed, old, Tuple::InsertBefore, instr);
         Tuple::AppendDst(exchange, old);
@@ -50,13 +51,13 @@ Tuple *CgiLockOp(unsigned long opcode, unsigned long lockedOpcode, Tuple *instr,
         Tuple::MakeBranch(0xff, 2, label, flags, exchange, Tuple::InsertBefore, instr);
         Tuple::MakeUnary(0x13b, type, dst, old, Tuple::InsertBefore, instr);
     } else {
-        if (!(tls_850->byte_398 & 0x20))
+        if (!(tlsContext.module->byte_398 & 0x20))
             opcode = lockedOpcode;
         result = Tuple::Volatilize(Tuple::MakeBinary(opcode, type, memory, Tuple::Copy(memory, MEMPOOL_0), value,
                                                      Tuple::InsertBefore, instr), 0);
         if (wantsBit) {
             Tuple *flags = Tuple::MakeTmpReg(g_103fa608);
-            flags->reg = tls_113f4 + 0x161;
+            flags->reg = tlsContext.registers + 0x161;
             Tuple::AppendDst(result, flags);
             Read_sym(flags)->def = result;
             Tuple *bit = LoMakeTmpVarReg(g_103fa5dc);

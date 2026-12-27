@@ -2,6 +2,7 @@
 // MSIL operators that become a call of an intrinsic, and the null and string literals.
 #include <new>
 #include <string.h>
+#include "context.h"
 
 enum tagMEMPOOL { MP_DEFAULT };
 class Tuple;
@@ -58,16 +59,7 @@ public:
 };
 
 // What the functions here read in the thread's block, seen from the state that starts at +8 there.
-struct ThreadState {
-    char field_0[0x834];
-    Tuple *freeIntrinsics;                            // +0x834
-    char field_838[0xdc98 - 0x838];
-    TupleType objectType;                             // +0xdc98: the type of an object reference
-    char field_dc9c[0x18];
-    unsigned short line;                              // +0xdcb4
-};
-__declspec(thread) unsigned char tls_0[0xdcc0];
-#define THREAD_STATE ((ThreadState *)(tls_0 + 8))
+#define THREAD_STATE (&tlsContext)
 
 extern TupleType g_103fa184, g_103fa1a4;
 char *getmem(unsigned, unsigned);
@@ -81,9 +73,9 @@ Tuple *MSILUntangleExprs(Tuple *, Tuple *);
 Tuple *Tuple::MakeIntrinsic(unsigned long, TupleType type, Tuple *dest, Tuple *a, Tuple *b,
                             Tuple *c, Tuple *d, unsigned short number, InsertFn insert, Tuple *where)
 {
-    void *storage = THREAD_STATE->freeIntrinsics;
+    void *storage = THREAD_STATE->freeTuples[0x50];
     if (storage) {
-        THREAD_STATE->freeIntrinsics = THREAD_STATE->freeIntrinsics->next;
+        THREAD_STATE->freeTuples[0x50] = THREAD_STATE->freeTuples[0x50]->next;
         memset(storage, 0, sizeof(IntrinsicTuple));
     } else {
         storage = getmem(0, sizeof(IntrinsicTuple));
@@ -155,8 +147,8 @@ Tuple *MdmGetTlsArrayBase(Tuple **where)
 // @ 0x101fa090 exact
 Tuple *MSILArglist(Tuple *stack, Tuple *where)
 {
-    Tuple *tmp = Tuple::MakeTmpReg(THREAD_STATE->objectType);
-    Tuple *call = Tuple::MakeIntrinsic(0x553, THREAD_STATE->objectType, tmp, 0, 0, 0, 0, 0xba9,
+    Tuple *tmp = Tuple::MakeTmpReg((TupleType &)THREAD_STATE->pointerType);
+    Tuple *call = Tuple::MakeIntrinsic(0x553, (TupleType &)THREAD_STATE->pointerType, tmp, 0, 0, 0, 0, 0xba9,
                                        Tuple::InsertBefore, where);
     tmp->sym->definer = call;
     Tuple *result = Tuple::Copy(tmp, MP_DEFAULT);
@@ -199,9 +191,9 @@ Tuple *MSILLoadLen(Tuple *stack, Tuple *where)
 // @ 0x101feed0 forced frame align pad
 Tuple *MSILLoadToken(Tuple *stack, Tuple *token, Tuple *where)
 {
-    Tuple *tmp = Tuple::MakeTmpReg(THREAD_STATE->objectType);
+    Tuple *tmp = Tuple::MakeTmpReg((TupleType &)THREAD_STATE->pointerType);
     Tuple *use = Tuple::MakeTmpUnary(0x50d, token->type, token, Tuple::InsertBefore, where);
-    Tuple *call = Tuple::MakeIntrinsic(0x553, THREAD_STATE->objectType, tmp, use->dst, 0, 0, 0, 0x340,
+    Tuple *call = Tuple::MakeIntrinsic(0x553, (TupleType &)THREAD_STATE->pointerType, tmp, use->dst, 0, 0, 0, 0x340,
                                        Tuple::InsertBefore, where);
     tmp->sym->definer = call;
     Tuple *result = Tuple::Copy(tmp, MP_DEFAULT);
@@ -212,11 +204,11 @@ Tuple *MSILLoadToken(Tuple *stack, Tuple *token, Tuple *where)
 // @ 0x101ff020 forced frame align pad
 Tuple *MSILLocAlloc(Tuple *stack, Tuple *where)
 {
-    Tuple *tmp = Tuple::MakeTmpReg(THREAD_STATE->objectType);
+    Tuple *tmp = Tuple::MakeTmpReg((TupleType &)THREAD_STATE->pointerType);
     Tuple *size = stack;
     stack = stack->prev;
     Tuple *use = Tuple::MakeTmpUnary(0x50d, size->type, size, Tuple::InsertBefore, where);
-    Tuple *call = Tuple::MakeIntrinsic(0x553, THREAD_STATE->objectType, tmp, use->dst, 0, 0, 0, 0xd8,
+    Tuple *call = Tuple::MakeIntrinsic(0x553, (TupleType &)THREAD_STATE->pointerType, tmp, use->dst, 0, 0, 0, 0xd8,
                                        Tuple::InsertBefore, where);
     tmp->sym->definer = call;
     Tuple *result = Tuple::Copy(tmp, MP_DEFAULT);
@@ -232,8 +224,8 @@ Tuple *MSILInitObj(Tuple *stack, Tuple *cls, Tuple *where)
     Tuple *objectUse = Tuple::MakeTmpUnary(0x50d, object->type, object, Tuple::InsertBefore, where);
     Tuple *clsUse = Tuple::MakeTmpUnary(0x50d, cls->type, cls, Tuple::InsertBefore, where);
     Tuple *clsTmp = clsUse->dst; // read before the thread's block is, which then has eax
-    ThreadState *state = THREAD_STATE;
-    Tuple *call = Tuple::MakeIntrinsic(0x553, state->objectType, 0, objectUse->dst, clsTmp, 0, 0, 0x21a,
+    CContext *state = THREAD_STATE;
+    Tuple *call = Tuple::MakeIntrinsic(0x553, ((TupleType &)(TupleType &)state->pointerType), 0, objectUse->dst, clsTmp, 0, 0, 0x21a,
                                        Tuple::InsertBefore, where);
     return MSILUntangleExprs(stack, call);
 }
@@ -257,8 +249,8 @@ Tuple *MSILIsInst(Tuple *stack, Tuple *cls, Tuple *where)
 // @ 0x101feb60 exact
 Tuple *MSILLoadNull(Tuple *stack)
 {
-    ThreadState *state = THREAD_STATE;
-    Tuple *literal = Tuple::MakeIntConst(state->objectType, 0);
+    CContext *state = THREAD_STATE;
+    Tuple *literal = Tuple::MakeIntConst(((TupleType &)(TupleType &)state->pointerType), 0);
     literal->set_isGcPtrRef(1);
     literal->prev = stack;
     return literal;
@@ -267,9 +259,9 @@ Tuple *MSILLoadNull(Tuple *stack)
 // @ 0x101fed80 forced frame align pad
 Tuple *MSILLoadStr(Tuple *stack, Tuple *token, Tuple *where)
 {
-    Tuple *tmp = Tuple::MakeTmpReg(THREAD_STATE->objectType);
+    Tuple *tmp = Tuple::MakeTmpReg((TupleType &)THREAD_STATE->pointerType);
     Tuple *use = Tuple::MakeTmpUnary(0x50d, token->type, token, Tuple::InsertBefore, where);
-    Tuple *call = Tuple::MakeIntrinsic(0x553, THREAD_STATE->objectType, tmp, use->dst, 0, 0, 0, 0x17a,
+    Tuple *call = Tuple::MakeIntrinsic(0x553, (TupleType &)THREAD_STATE->pointerType, tmp, use->dst, 0, 0, 0, 0x17a,
                                        Tuple::InsertBefore, where);
     tmp->sym->definer = call;
     tmp->set_isGcPtrRef(1);

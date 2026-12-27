@@ -1,6 +1,7 @@
 // The walk over a managed function's tuples, and the lowering of its switches and array element checks (lowerw.obj).
 // build: /Zc:wchar_t-
 #include "managed.h"
+#include "context.h"
 
 unsigned long IMetaSkipSigModifier(const unsigned char *, unsigned long);
 
@@ -19,10 +20,10 @@ void WvmLower(tagFUNC *func)
     Tuple *t = func->graph->first->begin->next;
     while (t != last) {
         Tuple *next = t->next;
-        tls_dcbc = t->line;
+        tlsContext.line = t->line;
         unsigned short line = Read_line(t);
         if (line)
-            tls_dcb0 = func->firstLine + line;
+            tlsContext.sourceLine = func->firstLine + line;
         switch (t->kind) {
         case 0xc: case 0xd: case 0xe: case 0x10: case 0x12:
             if (!IsLoweredAtUse(t))
@@ -62,14 +63,14 @@ void WvmLoSwitch(tagFUNC *func, Tuple *t, unsigned char expand)
     int count = 0;
     volatile int left = 0;      // the values from `value` on; the original stores it in every pass of the first loop
     int value = 0;
-    tls_1243c = true;
+    ((bool &)tlsContext.tls_1243c) = true;
     if (!expand) {
         WvmLoOperand(func, t->src);
         Tuple::RemoveSrc(t, t->src);
         WvmMoveTuple(t);
         return;
     }
-    tls_12438 = t;
+    tlsContext.insertPlace = t;
     for (SwitchCase *c = t->cases; c; c = c->next)
         left = count = c->high + 1;
     WvmMakeUnary(0x66e, g_103f99c4, Tuple::MakeIntConst(g_103fa10c, count));
@@ -83,7 +84,7 @@ void WvmLoSwitch(tagFUNC *func, Tuple *t, unsigned char expand)
             range = range->next;
     }
     WvmMakeBranch(0x627, g_103fa134, 0, t->defaultLabel);
-    tls_12438 = 0;
+    tlsContext.insertPlace = 0;
     Tuple::RemoveSwitch(t);
 }
 

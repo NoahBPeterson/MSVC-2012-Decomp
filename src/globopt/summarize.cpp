@@ -1,5 +1,6 @@
 // Summarising the operands of an expression.
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(def)
 CHECKED_READ(kind)
@@ -42,17 +43,12 @@ public:
     static void RemoveSrc(Tuple *t, Tuple *src);
     static void Free(Tuple *t);
 };
-struct GloboptTls {
-    char pad_0[0x10734];
-    int field_10734;             // 0x10734, the profile mode
-};
-extern __declspec(thread) GloboptTls tls_8;
 extern TupleType g_103e7930;
 
 // The state is asked for anew at each use, as an accessor would.
-static __forceinline GloboptTls *State()
+static __forceinline CContext *State()
 {
-    GloboptTls *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -107,7 +103,7 @@ Tuple *__fastcall GoptSummarizeExpression(Tuple *t, unsigned char noDst, unsigne
                         effect = Tuple::QuerySideEffectHelper(def->src, 1);
                     else {
                         effect = Tuple::QuerySideEffectHelper(def, 1);
-                        effect |= State()->field_10734 == 1 && def->call && (def->call->flags & 8);
+                        effect |= State()->profileMode == 1 && def->call && (def->call->flags & 8);
                     }
                 } else
                     effect = Tuple::QuerySideEffectHelper(def, 1);

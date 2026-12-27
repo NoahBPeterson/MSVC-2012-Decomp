@@ -4,6 +4,7 @@
 
 #include <string.h>
 #include <new>
+#include "context.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -163,13 +164,6 @@ extern unsigned char g_10108d8f[];
 extern unsigned char g_10109304[];
 extern unsigned char g_1010935c[];
 
-// The thread state starts 8 bytes into the thread block.
-struct InlThreadState {
-    char field_0[0x123ec];
-    int field_123ec;                                 // 0x123f4 in the thread block
-};
-extern __declspec(thread) InlThreadState tls_8;
-
 struct FgThread68 {
     char field_0[0x7cc];
     Tuple *freeTuples;                               // 0x7cc
@@ -190,7 +184,6 @@ struct FgThread68 {
     char pad_1074c[0x1159c - 0x1074c];
     unsigned char field_1159c;                        // 0x1159c
 };
-extern __declspec(thread) FgThread68 tls_0;
 
 char *__fastcall getmem(unsigned pool, unsigned size);
 tagSYM *__fastcall SSGetBESym(tagSYMBOL *sym);
@@ -280,9 +273,9 @@ static __forceinline unsigned char KindOf(const Tuple *t)
 
 static __forceinline int InlineOptionSet()
 {
-    InlThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->field_123ec;
+    return state->managed;
 }
 
 static __forceinline int KilledAsTree(Tuple *definition, Tuple *end)

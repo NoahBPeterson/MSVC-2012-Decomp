@@ -2,6 +2,7 @@
 #include "tuple.h"
 
 #include <intrin.h>
+#include "context.h"
 
 struct tagBLOCK;
 struct tagFUNC {
@@ -79,25 +80,11 @@ struct TCF {
     int kind;
     TCF *next;
 };
-struct ModuleState {
+struct tagMOD {
     char field_0[0x388];
     unsigned char flags;
 };
-// The thread state this file reads, at the offsets the code uses (tls_0 is offset 0 of the block).
-struct ThreadBlock {
-    char field_0[0x850];
-    ModuleState *module;            // +0x850
-    char field_854[0xdcb0 - 0x854];
-    int absLine;                    // +0xdcb0
-    char field_dcb4[8];
-    int line;                       // +0xdcbc
-    char field_dcc0[0xdd48 - 0xdcc0];
-    int defaultTryLevel;            // +0xdd48
-    char field_dd4c[0x129a4 - 0xdd4c];
-    TCF *tcfStack;                  // +0x129a4
-    TCF *tcfFree;                   // +0x129a8
-};
-__declspec(thread) ThreadBlock tls_0;
+// The thread state this file reads, at the offsets the code uses (tlsContext is offset 0 of the block).
 
 struct CaseNode {
     int field_0;
@@ -129,10 +116,10 @@ tagSYMBOL *newname(unsigned, long, unsigned short, tagMEMPOOL, int, unsigned lon
 
 static __forceinline void SetLine(tagFUNC *f, Tuple *t)
 {
-    tls_0.line = t->line;
+    tlsContext.line = t->line;
     unsigned short line = t->line;
     if (line)
-        tls_0.absLine = (int)line + f->lineBase;
+        tlsContext.sourceLine = (int)line + f->lineBase;
 }
 
 static __forceinline Tuple *OuterExit(_eh_try_info *tr)
@@ -144,8 +131,8 @@ static __forceinline Tuple *OuterExit(_eh_try_info *tr)
 void ComEhPostprocess(tagFUNC *f)
 {
     ComEhRecalcStates(f);
-    tls_0.tcfFree = 0;
-    tls_0.tcfStack = 0;
+    tlsContext.freeClauses = 0;
+    tlsContext.clauses = 0;
     _finally_info *fin = 0;
     tagEXCEPTINFO *cat = 0;
     _eh_try_info *tr = 0;
@@ -200,7 +187,7 @@ void ComEhPostprocess(tagFUNC *f)
             tr = 0;
             fin = 0;
             TCFpushCatch(cat);
-            if (!(tls_0.module->flags & 4)) {
+            if (!(tlsContext.module->flags & 4)) {
                 Tuple *n = t;
                 do
                     n = Tuple::FindNextInstr(n);
@@ -230,11 +217,11 @@ void ComEhPostprocess(tagFUNC *f)
         case 0x587:
         case 0x589:
         case 0x58c: {
-            TCF *top = tls_0.tcfStack;
+            TCF *top = ((TCF *&)tlsContext.clauses);
             TCF *below = top->next;
-            top->next = tls_0.tcfFree;
-            tls_0.tcfFree = tls_0.tcfStack;
-            tls_0.tcfStack = below;
+            top->next = ((TCF *&)tlsContext.freeClauses);
+            ((TCF *&)tlsContext.freeClauses) = ((TCF *&)tlsContext.clauses);
+            ((TCF *&)tlsContext.clauses) = below;
             fin = TCFinFinally();
             tr = TCFinTry();
             cat = TCFinCatch();

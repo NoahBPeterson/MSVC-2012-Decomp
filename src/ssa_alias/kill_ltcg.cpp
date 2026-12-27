@@ -2,6 +2,7 @@
 // Killing the values reaching a call.
 #include "tuple.h"
 #include <intrin.h>
+#include "context.h"
 #pragma intrinsic(_BitScanForward, _ReadWriteBarrier)
 
 typedef unsigned __int64 BitWord;
@@ -38,17 +39,6 @@ struct tagKillAct {
 struct tagSYM { char field_0[0x64]; };
 struct SsaKillObject { int state; };
 
-struct ThreadState {
-    char field_30[0x113f4 - 0x30];
-    tagSYM *registers;
-    char field_113f8[0x11460 - 0x113f8];
-    tagOPTRENAME **volatile renames;
-    SsaKillObject **killObjects;
-    char field_11468[0x10];
-    tagBV *killed;
-};
-extern __declspec(thread) ThreadState tls_30;
-
 unsigned long SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos);
 int SsaOptHshRegOrUnaliasedSym(tagSYM *);
 
@@ -56,7 +46,7 @@ int SsaOptHshRegOrUnaliasedSym(tagSYM *);
 // set argument survives in the call from SsaOptKillWithCall.
 __declspec(noinline) void SsaOptKillRegSetElement(tagSYM *sym, Tuple *, Tuple *, tagBLOCK *)
 {
-    SsaKillObject *obj = tls_30.killObjects[SsaOptHshRegOrUnaliasedSym(sym)];
+    SsaKillObject *obj = ((SsaKillObject **&)tlsContext.killsBySymbol)[SsaOptHshRegOrUnaliasedSym(sym)];
     if (obj)
         obj->state = 3;
 }
@@ -66,7 +56,7 @@ __declspec(noinline) void SsaOptKillWithRegSet(Tuple *regSet, Tuple *call, tagBL
     tagSBVNEXTPOS pos;
     unsigned long i = SbvNextEx((tagBV *)regSet->sym, &pos);
     while (i != ~0UL) {
-        SsaOptKillRegSetElement(&tls_30.registers[i], regSet, call, block);
+        SsaOptKillRegSetElement(&tlsContext.registers[i], regSet, call, block);
         i = SbvNextEx(0, &pos);
     }
 }
@@ -129,13 +119,13 @@ void SsaOptKillWithCall(Tuple *call, tagBLOCK *block, SSACLASS cls)
         }
     }
     tagSBVNEXTPOS pos;
-    unsigned long i = SbvNextEx(tls_30.killed, &pos);
+    unsigned long i = SbvNextEx(tlsContext.tls_11478, &pos);
     if (i == ~0UL)
         return;
     tagSBV *node = pos.node;
     BitWord bits = pos.bits;
     do {
-        tagOPTRENAME *top = tls_30.renames[i];
+        tagOPTRENAME *top = ((tagOPTRENAME ** volatile&)tlsContext.stacks)[i];
         if (top && top->state != 3) {
             top->state = 3;
             if (top->killActions)

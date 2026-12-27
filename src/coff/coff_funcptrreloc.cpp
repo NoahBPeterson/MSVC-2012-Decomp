@@ -1,4 +1,5 @@
 // Writes a function pointer relocation into the function pointer relocation section.
+#include "context.h"
 struct tagMOD;
 #pragma pack(push, 1)
 struct tagSYMBOL {
@@ -32,15 +33,6 @@ struct tagSYMEXTRA {
     long field_c;
     unsigned long field_10;
 };
-struct TLSSTATE {
-    char field_0[0x6e4];
-    int wvm;                    // 0x6e4
-    char field_6e8[0x848 - 0x6e8];
-    tagMOD *module;             // 0x848
-    char field_84c[0x123ec - 0x84c];
-    int wvmOffsets;             // 0x123ec
-};
-extern __declspec(thread) TLSSTATE tls_8;
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<unsigned long, ValidateNoWorkerWrite> WvmFuncPtrRelocsKey;
@@ -55,9 +47,9 @@ static __forceinline void PutShort(unsigned short value)
 {
     IfilePutNbytes((const char *)&value, 2, 0);
 }
-static __forceinline TLSSTATE *State()
+static __forceinline CContext *State()
 {
-    TLSSTATE *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -70,7 +62,7 @@ void coff_funcptrreloc(tagSYMBOL *func, tagSYMBOL *target, int kind, unsigned fl
     else
         seg = symlook(WvmFuncPtrRelocsKey.value, State()->module);
     coff_setsection(seg);
-    if (State()->wvmOffsets)
+    if (State()->managed)
         coff_fixWvmoffset(0, target, 0, 0, 1);
     else
         coff_fixup(0, target, 3);

@@ -1,4 +1,5 @@
 // Post-dominator bit-vector setup, followed by the correction pass.
+#include "context.h"
 struct tagBV;
 enum tagMEMPOOL { POOL_TWO = 2 };
 
@@ -21,8 +22,6 @@ struct tagFUNC {
     tagFLOWGRAPH *graph;    // 8
 };
 
-extern __declspec(thread) unsigned long tls_dc50;
-
 tagBV *__fastcall FbvCreate(tagMEMPOOL pool, unsigned long size);
 tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool);
 tagBV *__fastcall FbvInit(tagBV *, tagMEMPOOL pool, unsigned long size);
@@ -34,13 +33,13 @@ void __fastcall FgCorrectPostDominators2(tagFUNC *);
 void __fastcall FgFindPostDominators2(tagFUNC *func)
 {
     tagBLOCK *block = func->graph->last;
-    tagBV *bv = FbvCreate(POOL_TWO, tls_dc50);
+    tagBV *bv = FbvCreate(POOL_TWO, ((unsigned long &)tlsContext.blockCount));
     block->dom = bv;
     FbvSetBit(bv, block->number);
     for (block = block->prev; block; block = block->prev) {
-        bv = FbvInit(BvAllocPbv(POOL_TWO), POOL_TWO, tls_dc50);
+        bv = FbvInit(BvAllocPbv(POOL_TWO), POOL_TWO, ((unsigned long &)tlsContext.blockCount));
         block->dom = bv;
-        FbvSetAll(bv, tls_dc50);
+        FbvSetAll(bv, ((unsigned long &)tlsContext.blockCount));
     }
     FgCorrectPostDominators2(func);
 }

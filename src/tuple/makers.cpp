@@ -1,4 +1,5 @@
 // Tuple constructors.
+#include "context.h"
 struct tagSYM;
 struct tagBV;
 struct tagBLOCK;
@@ -51,8 +52,6 @@ __declspec(noinline) void * __fastcall Tuple::operator new(unsigned n, tagMEMPOO
 extern char g_1002bab4;               // the address of the TextConstTuple vtable
 extern char g_1002ba68;               // the address of the SplitPointTuple vtable
 extern TupleType g_103f3878;
-extern __declspec(thread) char tls_8[];
-extern __declspec(thread) unsigned short tls_dcbc;
 
 // @ 0x101e77b0 forced frame align pad
 Tuple * __fastcall Tuple::MakeTextConst(char *text)
@@ -76,8 +75,8 @@ Tuple * __fastcall Tuple::MakeTextConst(char *text)
 // @ 0x101e76e0 exact
 Tuple * __fastcall Tuple::MakePhysRegTmpVar(unsigned long reg, TupleType type)
 {
-    char *base = tls_8;
-    char *element = *(char **)(base + 0x113ec) + reg * 100;
+    CContext *base = &tlsContext;
+    char *element = ((char *&)base->registers) + reg * 100;
     tagSYM *tmp = SymMakeTmpVar(type);
     return MakeReg(0x4fb, type, tmp, (tagSYM *)element);
 }
@@ -96,7 +95,7 @@ Tuple * __fastcall Tuple::MakeSplit(tagBV *bv)
     }
     t->opcode = MapOpcode(0x594);
     Tuple *result = t;
-    t->line = tls_dcbc;
+    t->line = ((unsigned short &)tlsContext.line);
     t->field_28 = (int)bv;
     return result;
 }

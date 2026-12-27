@@ -1,6 +1,7 @@
 // consider_initializer: for a symbol whose initializer is being emitted, follow the symbols it
 // refers to (records of kinds 2 / 0x12 / 0x14 / 0x1a) and under managed code replace a function
 // reference by its descriptor symbol.
+#include "context.h"
 struct tagMOD;
 struct tagCALLGRAPHNODE;
 struct tagCALLGRAPHEDGE;
@@ -75,7 +76,6 @@ struct tagGLOBALSTATE {
     char field_0[0x398];
     unsigned flags_398;         // 0x398
 };
-extern __declspec(thread) tagGLOBALSTATE *tls_850;
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled {
@@ -143,8 +143,8 @@ void __fastcall consider_initializer(tagSYMBOL *s, tagMOD *mod)
         if (p->kind == 0x12 || p->kind == 2 || p->kind == 0x1a || p->kind == 0x14) {
             tagSYMBOL *sym = symlook(p->key, mod);
             if (sym->kind == 4) {
-                if (!is19 && p->kind != 0x1a && (tls_850->flags_398 & 2) && p->kind != 0x14) {
-                    if (((unsigned char &)tls_850->flags_398 & 1) || (!Bit_flag_11(sym) && !Bit_flag_14(sym))) {
+                if (!is19 && p->kind != 0x1a && (((tagGLOBALSTATE *)tlsContext.module)->flags_398 & 2) && p->kind != 0x14) {
+                    if (((unsigned char &)((tagGLOBALSTATE *)tlsContext.module)->flags_398 & 1) || (!Bit_flag_11(sym) && !Bit_flag_14(sym))) {
                         sym = WvmLoGetFuncDescrSym(sym, 1);
                         p->key = sym->hash;
                     }

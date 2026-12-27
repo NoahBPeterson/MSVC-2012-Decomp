@@ -1,5 +1,6 @@
 // build: ltcg
 // Loop rotation: the zero-trip test.
+#include "context.h"
 
 struct tagFUNC;
 struct tagBLOCK;
@@ -134,18 +135,10 @@ tagPOGOBRANCHINFO *__fastcall PogoLookupBranchInfo(tagPROBEINFO *probe);
 POGOBRANCHSTATUS __fastcall PogoGetBranchStatus(tagPROBEINFO *probe);
 int __fastcall PogoBranchStatusIsLive(POGOBRANCHSTATUS status);
 
-struct ThreadState {
-    char field_0[0xdcf4];
-    int rotateLoops;                // dcf4: loops are to be rotated
-    char field_dcf8[0x1073c - 0xdcf8];
-    int profileMode;                // 1073c: 1 instrument, 2 optimise with a profile
-};
-__declspec(thread) ThreadState tls_0;
-
 // The original compares the mode in memory at each test; the __assume on the address keeps the reads apart.
 static __forceinline int ProfileMode()
 {
-    ThreadState *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state->profileMode;
 }
@@ -250,11 +243,11 @@ int __fastcall LgZtripTest1(tagLOOP *loop, tagFUNC *func)
 {
     if (!loop)
         return 0;
-    if (!tls_0.rotateLoops)
+    if (!tlsContext.optimizing)
         return 0;
     tagBLOCK *head = loop->head;
     if (loop->flags & 1) {
-        if (tls_0.profileMode == 2) {
+        if (tlsContext.profileMode == 2) {
             Tuple *jcc = head->last->prev;
             if (KindOf(jcc) == TK_BRANCH && !IsUncondBranch(jcc) && jcc->opcode != 0x54d)
                 PogoProbeZeroTripTest(func, jcc, 0);
@@ -278,7 +271,7 @@ int __fastcall LgZtripTest1(tagLOOP *loop, tagFUNC *func)
     if (!GrFindEdge((tagGRAPHNODE *)tail, (tagGRAPHNODE *)head))
         return 0;
     if (!LgHasZtripTest(loop, head)) {
-        if (tls_0.profileMode == 2) {
+        if (tlsContext.profileMode == 2) {
             Tuple *jcc = head->last->prev;
             if (KindOf(jcc) == TK_BRANCH && !IsUncondBranch(jcc) && jcc->opcode != 0x54d)
                 PogoProbeZeroTripTest(func, jcc, 0);
@@ -399,7 +392,7 @@ int __fastcall LgZtripTest1(tagLOOP *loop, tagFUNC *func)
         Tuple::InsertListAfter(exitLabel, betweenCopy, 0);
         Tuple::InsertListAfter(NextOf(head->first), between, 0);
     }
-    if (tls_0.profileMode != 0)
+    if (tlsContext.profileMode != 0)
         PogoProbeZeroTripTest(func, jcc, jcc2);
     loop->flags |= 2;
     return 1;

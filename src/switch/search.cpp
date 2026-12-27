@@ -1,5 +1,6 @@
 // Emitting a switch as compares and branches, one case after the other.
 // @ 0x10164fd0 forced 0,11,19,1,2,7,8,9,10,20,23,3,14,5,6,12,13,18,24,25,26,27,28,29,44,30,31,33,35,36,4/17,15,16,21,39,40,41,32,45,42,34,43,37,38,22; frame align on; conv ?MakeSwitch@Tuple@@SIPAV1@KVTupleType@@PAV1@11P6IX11@Z1@Z dead=4; speed off; copyprop L19#2 off; counts entry=1000 fill
+#include "context.h"
 struct tagPROBEINFO {
     int field_0;
     int kind;                       // +4
@@ -57,9 +58,6 @@ struct casenode_st {
 #include "accessors.h"
 CHECKED_READ(mode)
 struct tagPOGOMODE { int mode; };
-extern __declspec(thread) tagPOGOMODE tls_1073c;
-extern __declspec(thread) int tls_11504;
-extern __declspec(thread) int tls_123f4;
 
 unsigned long __fastcall SwMdDoCmpAsSub(casenode_st *list, int count, TupleType type);
 void __fastcall SmdSwitchSizeOpt(casenode_st *list, Tuple *where, int count);
@@ -72,13 +70,13 @@ Tuple *__fastcall SwLinearSearch(casenode_st *list, Tuple *defaultLabel, long co
                                  __int64 total, __int64 defaultCount)
 {
     long last = count - 1;
-    if (!tls_123f4) {
+    if (!tlsContext.managed) {
         if (SwMdDoCmpAsSub(list, count, value->type)) {
             Tuple *sw = Tuple::MakeSwitch(0x550, value->type, value, defaultLabel, 0, Tuple::InsertListAfter, where);
-            sw->noDefault = tls_11504;
+            sw->noDefault = tlsContext.noDefault;
             sw->isSparse = 1;
             SwMakeCaseList(sw, list, count);
-            if (tls_1073c.mode == 2) {
+            if (((tagPOGOMODE &)tlsContext.profileMode).mode == 2) {
                 tagPROBEINFO *table = PogoAnnotateValueOpFromPool(sw, total, 1, 0);
                 table->size = 1;
                 *table->counts = defaultCount;
@@ -90,14 +88,14 @@ Tuple *__fastcall SwLinearSearch(casenode_st *list, Tuple *defaultLabel, long co
     __int64 seen = 0;
     for (long i = last; i >= 0; --i) {
         // volatile: read again in every round, as the original does
-        if (*(volatile int *)&tls_11504 && i == 0)
+        if (*(volatile int *)&tlsContext.noDefault && i == 0)
             break;
         if (list->low == list->high) {
             Tuple *compare = Tuple::MakeTmpCompare(0x53d, value->type, value, Tuple::MakeIntConst(value->type, list->low),
                                                    Tuple::InsertListAfter, where);
             where = Tuple::MakeBranch(0x546, 1, list->label, compare->dst, compare, Tuple::InsertListAfter, compare);
-            if (tls_1073c.mode) {
-                if (tls_1073c.mode == 1) {
+            if (((tagPOGOMODE &)tlsContext.profileMode).mode) {
+                if (((tagPOGOMODE &)tlsContext.profileMode).mode == 1) {
                     PogoSetSwitchBranchInfo(where);
                 } else {
                     PogoAnnotateValueBranch(where, list->count, list->above + list->below - seen);
@@ -106,7 +104,7 @@ Tuple *__fastcall SwLinearSearch(casenode_st *list, Tuple *defaultLabel, long co
             }
         } else {
             unsigned char cond;
-            if (!tls_11504) {
+            if (!tlsContext.noDefault) {
                 __int64 low = list->low;
                 if (low == 0 || (i == last && low != 1)) {
                     cond = 3;
@@ -118,8 +116,8 @@ Tuple *__fastcall SwLinearSearch(casenode_st *list, Tuple *defaultLabel, long co
                                                        Tuple::InsertListAfter, where);
                 where = Tuple::MakeBranch(0x546, cond, defaultLabel, compare->dst, compare, Tuple::InsertListAfter,
                                           compare);
-                if (Read_mode(&tls_1073c)) {
-                    if (Read_mode(&tls_1073c) == 1) {
+                if (Read_mode(&((tagPOGOMODE &)tlsContext.profileMode))) {
+                    if (Read_mode(&((tagPOGOMODE &)tlsContext.profileMode)) == 1) {
                         PogoSetSwitchBranchInfo(where);
                     } else {
                         __int64 gap = list->below - seen;
@@ -138,8 +136,8 @@ Tuple *__fastcall SwLinearSearch(casenode_st *list, Tuple *defaultLabel, long co
             Tuple *compare = Tuple::MakeTmpCompare(0x53d, value->type, value, Tuple::MakeIntConst(value->type, high),
                                                    Tuple::InsertListAfter, where);
             where = Tuple::MakeBranch(0x546, cond, list->label, compare->dst, compare, Tuple::InsertListAfter, compare);
-            if (tls_1073c.mode) {
-                if (tls_1073c.mode == 1) {
+            if (((tagPOGOMODE &)tlsContext.profileMode).mode) {
+                if (((tagPOGOMODE &)tlsContext.profileMode).mode == 1) {
                     PogoSetSwitchBranchInfo(where);
                 } else {
                     PogoAnnotateValueBranch(where, list->count, list->above);
@@ -149,7 +147,7 @@ Tuple *__fastcall SwLinearSearch(casenode_st *list, Tuple *defaultLabel, long co
         }
         list = list->next;
     }
-    if (tls_11504)
+    if (tlsContext.noDefault)
         return Tuple::MakeBranch(0x547, 0, list->label, 0, 0, Tuple::InsertListAfter, where);
     return Tuple::MakeBranch(0x547, 0, defaultLabel, 0, 0, Tuple::InsertListAfter, where);
 }

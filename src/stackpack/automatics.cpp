@@ -2,6 +2,7 @@
 // When reordering is enabled, build a temporary list by appending
 // symbols outside the special set, then inserting members of the set.
 #include "stacklocals.h"
+#include "context.h"
 
 struct tagFUNC;
 struct tagSYMLIST {
@@ -14,19 +15,10 @@ struct _tag_NSYMLIST {
     tagSYMLIST *tail;
     unsigned pool;
 };
-struct StackModule {
+struct tagMOD {
     char pad_0[0x398];
     unsigned flags;
 };
-struct StackState {
-    char pad_30[0x850 - 0x30];
-    StackModule *module;
-    char pad_854[0xb950 - 0x854];
-    int reorder;
-    char pad_b954[8];
-    _tag_NSYMLIST reserved;
-};
-extern __declspec(thread) StackState tls_30;
 // The real body (bgi/lists.cpp, 0x101c6810). The link sees that it leaves edx, the symbol, alone.
 __declspec(noinline) int Contains(_tag_NSYMLIST *list, tagSYMBOL *sym)
 {
@@ -49,15 +41,15 @@ void StackPack::AllocateAutomatics(tagFUNC *)
 {
     tagSYMLIST *list = automatics;
     _tag_NSYMLIST ordered;
-    if ((tls_30.module->flags & 0x78000000) && tls_30.reorder) {
+    if ((tlsContext.module->flags & 0x78000000) && tlsContext.hasGuards) {
         ordered.count = 0;
         ordered.head = 0;
         ordered.tail = 0;
         ordered.pool = 0;
         for (; list; list = list->next)
-            if (!Contains(&tls_30.reserved, list->sym))
+            if (!Contains(&(*(_tag_NSYMLIST *)tlsContext.unsafeLocals), list->sym))
                 InsertSymbolTail(&ordered, list->sym);
-        for (list = tls_30.reserved.head; list; list = list->next)
+        for (list = (*(_tag_NSYMLIST *)tlsContext.unsafeLocals).head; list; list = list->next)
             InsertSymbol(&ordered, list->sym);
         list = ordered.head;
     }

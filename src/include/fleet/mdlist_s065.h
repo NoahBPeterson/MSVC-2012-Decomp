@@ -109,27 +109,6 @@ extern int g_103e77ac;   // AnsiFlg
 extern int g_103e77e4;   // Msdos
 extern int g_10304a04;   // __tls_index
 
-// Thread-local state, named by offset in the thread's block.  The padding puts the real variables at their
-// offsets; the name `tls_0` stands for the start of the block so a SECREL relocation with the addend added
-// by the linker checks out against the original's displacement.
-extern __declspec(thread) char tls_pad_989c[0x989c];
-extern __declspec(thread) int tls_989c;       // offset 0x989c
-extern __declspec(thread) int tls_98a0;       // offset 0x98a0
-extern __declspec(thread) char tls_pad_123f0[0x8b4c];
-extern __declspec(thread) void *tls_123f0;    // offset 0x123f0
-
-// A view of the whole thread block, for functions that keep its base in a register.
-#pragma pack(push, 1)
-struct TlsState {
-    char pad1[0x989c];
-    int field_989c;
-    int field_98a0;
-    char pad2[0x8b4c];
-    void *field_123f0;
-};
-#pragma pack(pop)
-extern __declspec(thread) TlsState tls_0;
-
 struct LocalInfo {
     char field_0[4];
     void *field_4;

@@ -1,5 +1,6 @@
 // build: ltcg /GS /Oi /Zc:wchar_t-
 // Writes a 64-bit number as decimal text and gives its length.
+#include "context.h"
 __declspec(noreturn) void assert(const unsigned short *, int);
 extern const char g_10003a18[];
 
@@ -29,12 +30,10 @@ __declspec(noinline) int our_lltoa(__int64 number, char *out, int capacity, int)
     return count;
 }
 
-extern __declspec(thread) char tls_98a8[0x1037];    // the text SymName returns
-
 // The only call in the compiler is SymName's (0x101e6830) for a constant; the whole-program link puts its buffer size
 // and base into our_lltoa. This is that part of SymName.
 const char *ConstantName(__int64 value)
 {
-    our_lltoa(value, tls_98a8, sizeof tls_98a8, 10);
-    return tls_98a8;
+    our_lltoa(value, tlsContext.tls_98a8, sizeof tlsContext.tls_98a8, 10);
+    return tlsContext.tls_98a8;
 }

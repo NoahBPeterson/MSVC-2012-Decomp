@@ -1,5 +1,6 @@
 // One-time initialization of the lowerer.
 #include "fleet/lowerw_s007.h"
+#include "context.h"
 
 struct tagSYMBOL;
 struct InitMod {
@@ -8,8 +9,6 @@ struct InitMod {
     char pad[0x390];
     unsigned char flags_398;
 };
-
-extern __declspec(thread) void *tls_854;
 
 void __fastcall WvmSetReferenceOpcodes();
 void __fastcall WvmCreateIndirCallSymbol();
@@ -36,7 +35,7 @@ void __fastcall WvmInit()
     // Up to the first module with flag 2; each one passed on the way is stored in the thread block.
     InitMod *mod;
     for (mod = (InitMod *)ModListHead.value; mod; mod = mod->next_0) {
-        tls_854 = mod->field_4;
+        tlsContext.moduleName = mod->field_4;
         if (mod->flags_398 & 2)
             break;
     }

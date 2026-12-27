@@ -1,6 +1,7 @@
 // build: ltcg
 // Labels of the exception handler tables that go away (ehexcept.obj).
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYMBOL;
 
@@ -35,9 +36,9 @@ struct _eh_try_info {
     EhLabelRef *field_40;                           // 0x40
 };
 
-struct EhNode {
+struct _eh_info {
     char field_0[4];
-    EhNode *next;                                   // 0x04
+    _eh_info *next;                                   // 0x04
     char field_8[8];
     union {
         unsigned char kind;                         // 0x10
@@ -53,21 +54,6 @@ struct EhGlobal {
     unsigned field_e8;                              // 0xe8
 };
 
-struct EhThreadState {
-    char field_0[0xdb3c];
-    EhNode *nodes;                                  // 0xdb3c
-    char field_db40[0xdccc - 0xdb40];
-    EhGlobal *global;                               // 0xdccc
-    char field_dcd0[0xdd1c - 0xdcd0];
-    int field_dd1c;                                 // 0xdd1c
-    int field_dd20;                                 // 0xdd20
-    char field_dd24[0x123f4 - 0xdd24];
-    int field_123f4;                                // 0x123f4
-    char field_123f8[0x12428 - 0x123f8];
-    int field_12428;                                // 0x12428
-};
-__declspec(thread) EhThreadState tls_0;
-
 struct tagREGION {
     char field_0[0x10];
     tagREGION *parent;                              // 0x10
@@ -79,7 +65,7 @@ void __fastcall RgnDeleteTryRegion(tagREGION *region);
 // The real body: the caller relies on the register it leaves alone.
 __declspec(noinline) void Tuple::set_region(tagREGION *r)
 {
-    region = tls_0.field_123f4 ? 0 : r;
+    region = tlsContext.managed ? 0 : r;
 }
 
 extern "C" void _ReadWriteBarrier();
@@ -89,10 +75,10 @@ extern "C" void _ReadWriteBarrier();
 static __forceinline EhGlobal *GlobalFlags()
 {
     _ReadWriteBarrier();
-    return tls_0.global;
+    return ((EhGlobal *&)tlsContext.func);
 }
 
-static __forceinline _eh_try_info *InfoOf(EhNode *node)
+static __forceinline _eh_try_info *InfoOf(_eh_info *node)
 {
     _ReadWriteBarrier();
     return node->info;
@@ -108,9 +94,9 @@ static __forceinline Tuple *NextOf(Tuple *t)
 void EhFreeLabel(tagSYMBOL *label)
 {
     int flag = 1;
-    if (tls_0.field_12428 != 0)
+    if (tlsContext.tls_12428 != 0)
         return;
-    for (EhNode *node = tls_0.nodes; node; node = node->next) {
+    for (_eh_info *node = tlsContext.tls_db3c; node; node = node->next) {
         if (node->kind != 6 || !node->info)
             continue;
         _catch_info **link = &node->info->first;
@@ -144,7 +130,7 @@ void EhFreeLabel(tagSYMBOL *label)
                         if (end && end->opcode == 0x581)
                             Tuple::Remove(end, 0);
                     }
-                    if (tls_0.field_123f4)
+                    if (tlsContext.managed)
                         ComEHCleanupDeadTuples(node->info);
                     tagREGION *region = t->region;
                     if (region) {
@@ -165,7 +151,7 @@ void EhFreeLabel(tagSYMBOL *label)
                 Tuple *t = info->field_28;
                 node->flags |= 0x400;
                 _ReadWriteBarrier();    // the store stays ahead of the test
-                if (tls_0.field_123f4)
+                if (tlsContext.managed)
                     ComEHCleanupDeadTuples(info);
                 if (t)
                     Tuple::Remove(t, 0);
@@ -179,7 +165,7 @@ void EhFreeLabel(tagSYMBOL *label)
     GlobalFlags()->field_e4 &= 0xff7fffff;
     GlobalFlags()->field_e8 &= 0xfffffffd;
     if (!(GlobalFlags()->field_e4 & 0x200000)) {
-        tls_0.field_dd1c = 0;
-        tls_0.field_dd20 = 0;
+        tlsContext.tls_dd1c = 0;
+        tlsContext.tls_dd20 = 0;
     }
 }

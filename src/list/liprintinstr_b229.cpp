@@ -1,10 +1,11 @@
 // build: /GS
 // Listing one instruction: its bytes, its text and, after a branch, how often the profile saw it taken.
+#include "context.h"
 struct tagFUNC;
 struct tagSYMBOL;
 struct DATABUF;
 
-struct TagModule {
+struct tagMOD {
     char field_0[0x394];
     unsigned char listing : 1, : 1, bytes : 1;  // +0x394
 };
@@ -29,7 +30,7 @@ public:
     void *condition;                            // +0x3c
 };
 
-struct ListFuncTable {
+struct tagListFuncTable {
     char field_0[0x14];
     void (__fastcall *text)(Tuple *, char *, int);          // +0x14
     void (__fastcall *bytes)(long, int, char *);            // +0x18
@@ -46,21 +47,8 @@ int LiMdPrintValidInstr(Tuple *t, Tuple *last, char *buffer);
 extern const __int64 Opcode_dope[];
 extern const char szNewline[];
 
-struct ThreadState {
-    char field_8[0x848];
-    TagModule *module;                          // +0x850
-    char field_854[0x904c];
-    int column;                                 // +0x98a0
-    ListFuncTable *functions;                   // +0x98a4
-    char field_98a8[0x6e94];
-    int listLevel;                              // +0x1073c
-    char field_10740[0x1cb4];
-    int isWvm;                                  // +0x123f4
-};
-extern __declspec(thread) ThreadState tls_8;
-
 // Every read through this accessor stays a read of its own.
-static __forceinline ThreadState *State() { ThreadState *state = &tls_8; __assume(state != 0); return state; }
+static __forceinline CContext *State() { CContext *state = &tlsContext; __assume(state != 0); return state; }
 
 static __forceinline void NewLine()
 {
@@ -70,7 +58,7 @@ static __forceinline void NewLine()
 
 static __forceinline int Decode(tagFUNC *f, Tuple *t, char *buffer, long *offset, int length)
 {
-    if (State()->isWvm)
+    if (State()->managed)
         return WvmDecode(t, buffer + length, *offset + length, 0, 0);
     return decode(f, t, buffer + length, *offset + length, 0, 0, 0);
 }
@@ -100,7 +88,7 @@ Tuple *LiPrintInstr(tagFUNC *f, Tuple *t, long *offset)
     }
     int length = 0;
     if (State()->module->listing) {
-        if (!State()->isWvm) {
+        if (!State()->managed) {
             while (IsPrefix(last)) {
                 length += Decode(f, last, buffer, offset, length);
                 last = last->next;
@@ -108,20 +96,20 @@ Tuple *LiPrintInstr(tagFUNC *f, Tuple *t, long *offset)
         }
         length += Decode(f, last, buffer, offset, length);
         if (State()->module->bytes) {
-            State()->functions->bytes(*offset, length, buffer);
+            State()->tls_98a4->bytes(*offset, length, buffer);
             LiSetColumn(0x18);
         }
         *offset += length;
     } else {
         LiSetColumn(8);
     }
-    if (State()->isWvm)
+    if (State()->managed)
         WvmMdPrintInstr(t, offset);
     else if (!LiMdPrintValidInstr(t, last, buffer))
         return last;
-    State()->functions->text(t, buffer, length);
+    State()->tls_98a4->text(t, buffer, length);
     NewLine();
-    if (State()->listLevel == 2 && IsBranch(t)) {
+    if (State()->profileMode == 2 && IsBranch(t)) {
         BranchCounts *counts = t->counts;
         if (counts && (counts->flags & 0x10)) {
             unsigned __int64 total = counts->taken + counts->notTaken;

@@ -1,3 +1,4 @@
+#include "context.h"
 struct tagSYMBOL {
     char field_0[0x20];
     unsigned flags;
@@ -13,8 +14,6 @@ struct tagMOD {
     char field_0[0x398];
     unsigned flags;
 };
-extern __declspec(thread) tagMOD *tls_850;
-extern __declspec(thread) tagFUNC *tls_dccc;
 int WvmCanInlineEntry(tagSYMBOL *, tagSYMBOL *);
 int InlBadSegmentCrossing(tagSYMBOL *, tagSYMBOL *);
 class Tuple {
@@ -45,7 +44,7 @@ int InlMightInlineEntry(tagSYMBOL *entry, tagSYMBOL *caller)
         return 0;
     if (!(entry->entryFlags & 0x40))
         return 0;
-    if ((tls_850->flags & 2) && !WvmCanInlineEntry(entry, caller ? tls_dccc->entry : 0))
+    if ((tlsContext.module->flags & 2) && !WvmCanInlineEntry(entry, caller ? tlsContext.func->entry : 0))
         return 0;
     if (caller && InlBadSegmentCrossing(entry, caller))
         return 0;

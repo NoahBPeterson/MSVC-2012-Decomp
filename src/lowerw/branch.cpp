@@ -1,11 +1,11 @@
 // Branch instruction lowering in lowerw.obj.
+#include "context.h"
 class Tuple;
 class TupleType {
 public:
     unsigned bits;
     TupleType(const TupleType &other) : bits(other.bits) {}
 };
-extern __declspec(thread) Tuple *tls_12438;
 
 class Tuple {
 public:
@@ -19,7 +19,7 @@ public:
 // @ 0x100eb0d0 forced frame align pad
 Tuple *__fastcall WvmMakeBranch(unsigned long opcode, TupleType ty, unsigned char flag, Tuple *t)
 {
-    Tuple *r = Tuple::MakeBranch(opcode, flag, t, 0, 0, Tuple::InsertBefore, tls_12438);
+    Tuple *r = Tuple::MakeBranch(opcode, flag, t, 0, 0, Tuple::InsertBefore, tlsContext.insertPlace);
     r->field_44 = (unsigned short)ty.bits;
     return r;
 }

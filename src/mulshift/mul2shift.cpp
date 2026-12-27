@@ -1,4 +1,5 @@
 // Rewrites the multiplications and divisions by constants of a function as shifts and additions.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -111,9 +112,6 @@ struct tagFUNC {
     char field_c[0x3c];
     int firstLine;
 };
-extern __declspec(thread) msnode **tls_f600;
-extern __declspec(thread) int tls_dcb0;
-extern __declspec(thread) int tls_dcbc;
 msnode **MsInit();
 int MsOpmul(Tuple *);
 int MsIntConsiderDiv(Tuple *);
@@ -124,12 +122,12 @@ tagSYM *SymMakeTmpVar(TupleType);
 // @ 0x1004dc70 forced 0,1,2,3,4,5,25,26,6,7,8,9,10,11,15,16,21,24,22,23/12,13,14,17,19,18,20; reg t600 eax
 void Mul2Shift(tagFUNC *func)
 {
-    tls_f600 = MsInit();
+    tlsContext.tls_f600 = MsInit();
     Tuple *next;
     for (Tuple *t = func->graph->block->first; t; t = next) {
-        tls_dcbc = Read_line(t);
+        tlsContext.line = Read_line(t);
         if (Read_line(t))
-            tls_dcb0 = Read_line(t) + func->firstLine;
+            tlsContext.sourceLine = Read_line(t) + func->firstLine;
         next = t->next;
         if (!(t->flags & 1))
             continue;

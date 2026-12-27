@@ -1,7 +1,7 @@
 #include "mod.h"
+#include "context.h"
 struct tagL2REPLACEDSYMTAB { tagSYMBOL *buckets[512]; };
 extern tagL2REPLACEDSYMTAB L2ReplacedSymtab;
-extern __declspec(thread) char tls_0[];
 unsigned SSGetIsWpaNoRestrict(tagSYMBOL *);
 int SsrFree(tagSYMBOL *);
 void ModAddPendingNativeSymsReplacedByManaged(tagSYMBOL *);
@@ -15,7 +15,7 @@ void ModResetReplacedSymtab()
         while (sym) {
             tagSYMBOL *next = sym->nextL2;
             unsigned bucket = sym->key & 1023;
-            tagSYMLIST **table = (tagSYMLIST **)(tls_0 + 0x858);
+            tagSYMLIST **table = (tagSYMLIST **)((char *)tlsContext.symbolMap);
             tagSYMLIST *entry = table[bucket], *prev = 0;
             while (entry && entry->symbol != sym) {
                 prev = entry;

@@ -2,6 +2,7 @@
 // Turning the uses of a loop's induction variables into address modes and folded comparisons.
 // First pass: each candidate's uses are rewritten; second pass: the instructions put on the scratch
 // list have their memory operands rebuilt.
+#include "context.h"
 struct tagSYM;
 struct tagBV;
 struct tagLOOP;
@@ -126,19 +127,6 @@ struct tagLOOP {
     tagBLOCK *preheader;        // 0x10
 };
 
-struct ThreadState {
-    char field_0[0xddc0];
-    tagGOPTLIST *candidates;    // 0xddc0
-    tagGOPTLIST *scratch;       // 0xddc4
-    tagGOPTLIST *deleted;       // 0xddc8
-    int field_ddcc;
-    int field_ddd0;
-    int field_ddd4;
-    char field_ddd8[0xde1c - 0xddd8];
-    tagBV *field_de1c;
-};
-__declspec(thread) ThreadState tls_0;                // the thread's block
-
 void __fastcall LoptCalcClear();
 tagGOPTLIST *__fastcall LoptFindCandidates(tagLOOP *loop, int kind);
 Tuple *__fastcall LoptGetCandidate();
@@ -246,12 +234,12 @@ __forceinline void RewriteMemOperand(Tuple *instr, Tuple *mem)
 // @ 0x10161000 forced lines docs/forced/10161000.txt
 void __fastcall LoptBuildAddressModes(tagLOOP *loop)
 {
-    tls_0.candidates = 0;
-    tls_0.scratch = 0;
-    tls_0.deleted = 0;
-    tls_0.field_ddcc = 0;
-    tls_0.field_ddd0 = -1;
-    tls_0.field_ddd4 = -1;
+    tlsContext.tls_ddc0 = 0;
+    tlsContext.tls_ddc4 = 0;
+    tlsContext.tls_ddc8 = 0;
+    tlsContext.tls_ddcc = 0;
+    ((int &)tlsContext.tls_ddd0) = -1;
+    ((int &)tlsContext.tls_ddd4) = -1;
     LoptCalcClear();
     LoptFindCandidates(loop, 6);
 
@@ -453,7 +441,7 @@ void __fastcall LoptBuildAddressModes(tagLOOP *loop)
         }
 
         if (rc->kind == 2 && rc->sym
-            && ((rc->sym->flags3a & 2) || SbvTestBit(tls_0.field_de1c, rc->sym->number)))
+            && ((rc->sym->flags3a & 2) || SbvTestBit(tlsContext.tls_de1c, rc->sym->number)))
             LoptReInitRC(rc, loop);
 
         if (canReinit) {

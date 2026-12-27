@@ -1,5 +1,6 @@
 // build: ltcg
 // What the assertions that reach a point say about a condition.
+#include "context.h"
 class Tuple;
 struct tagSYM;
 
@@ -45,16 +46,6 @@ struct tagHASHENTRY {
     char pad_0[0x10];
     tagSYM *sym;                    // +0x10
 };
-
-// The compiler's state in the thread's block.
-struct ThreadState {
-    char pad_0[0xe2ac];
-    Tuple *sources[0x200];          // +0xe2ac: the source operands of the key being made
-};
-__declspec(thread) struct {
-    char field_0[8];
-    ThreadState state;
-} tls_0;
 
 extern const unsigned __int64 BIT_masks[];
 
@@ -146,9 +137,9 @@ static __forceinline unsigned LeafValue(Tuple *t)
 }
 
 // The source operands of the key are in the thread's block; the checked address keeps the test and the use two reads.
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -156,8 +147,8 @@ static __forceinline ThreadState *State()
 static __forceinline unsigned Key(unsigned long opcode, TupleType type)
 {
     unsigned sum = opcode + (type.bits & 0xfff);
-    for (int i = 0; State()->sources[i]; ++i)
-        sum += LeafValue(State()->sources[i]);
+    for (int i = 0; State()->keySources[i]; ++i)
+        sum += LeafValue(State()->keySources[i]);
     return sum % 101;
 }
 

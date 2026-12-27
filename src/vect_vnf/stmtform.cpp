@@ -3,6 +3,7 @@
 // labels and pragmas, or a single tuple that is neither.
 #include "tuple.h"
 #include <intrin.h>
+#include "context.h"
 #pragma intrinsic(_ReadWriteBarrier)
 
 struct tagSYM {
@@ -34,8 +35,6 @@ tagBLOCK *__fastcall VNF_InsertStmtBlock(tagFUNC *func, tagBLOCK *b, Tuple *t);
 
 // What the test of an intrinsic calls: bodies, for the link has to see that none of them writes memory. It then reads
 // the tuple's kind again after the call instead of saving it. GetOpcode is a stand-in for its table (src/vect_opcode).
-extern __declspec(thread) int tls_1073c;
-extern __declspec(thread) unsigned *tls_850;
 
 class VectorOpcodeTable {
 public:
@@ -45,7 +44,7 @@ public:
 
 __declspec(noinline) unsigned long __fastcall VectorOpcodeTable::GetOpcode(unsigned short intrinsic)
 {
-    if (tls_850[0xe6] & 0x200000)
+    if (((unsigned *&)tlsContext.module)[0xe6] & 0x200000)
         return 0x4f6;
     return intrinsic == 0xd ? 0x56a : 0x559;
 }
@@ -64,7 +63,7 @@ __declspec(noinline) int __fastcall PogoMdIntrinIsCall(unsigned short intrinsic)
 
 __declspec(noinline) bool __fastcall VNF_IsAllowableStmtFormIntrinsic(Tuple *t)
 {
-    if (tls_1073c) {
+    if (tlsContext.profileMode) {
         if (PogoMdIntrinIsCall(t->intrinNum))
             return false;
     }

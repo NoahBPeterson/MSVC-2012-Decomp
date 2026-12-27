@@ -3,6 +3,7 @@
 #include <malloc.h>
 #include <string.h>
 #include <stdio.h>
+#include "context.h"
 #pragma intrinsic(strlen)
 
 struct tagMOD;
@@ -102,41 +103,6 @@ struct tagSEGMENT {
 };
 #pragma pack(pop)
 
-struct ThreadState {
-    char field_0[0x6a8];
-    int field_6a8;                      // +0x6a8
-    char field_6ac[0xdbd8 - 0x6ac];
-    int field_dbd8;
-    int field_dbdc;
-    char field_dbe0[0xc0];
-    int field_dca0;                     // +0xdca0
-    int field_dca4;
-    int field_dca8;
-    int field_dcac;                     // +0xdcac
-    char field_dcb0[0x14];
-    int field_dcc4;                     // +0xdcc4
-    char field_dcc8[0x28];
-    unsigned char optLevel;             // +0xdcf0
-    char field_dcf1[0xf];
-    int field_dd00;                     // +0xdd00
-    char field_dd04[0x30];
-    int field_dd34;                     // +0xdd34
-    char field_dd38[0x113f4 - 0xdd38];
-    tagSYM *registers;                  // +0x113f4
-    char field_113f8[0x11538 - 0x113f8];
-    tagLINERANGE *firstLine;            // +0x11538
-    tagLINERANGE *lastLine;
-    char field_11540[8];
-    int field_11548;                    // +0x11548
-    char field_1154c[0x20];
-    int field_1156c;                    // +0x1156c
-    char field_11570[0x123f4 - 0x11570];
-    int managed;                        // +0x123f4
-    int field_123f8, field_123fc, field_12400, field_12404, field_12408, field_1240c, field_12410, field_12414, field_12418;
-};
-// Defined here so that this file's own link puts it at 0 of the thread's block, as in the original.
-__declspec(thread) ThreadState tls_0;
-
 extern InterlockedCounter<long> ExtNumber;
 extern AccessControlled<unsigned long, ValidateNoWorkerWrite> Seg_align;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
@@ -168,15 +134,15 @@ __declspec(noinline) int SSMarkIsInstantiate(tagSYMBOL *symbol)
 
 static __forceinline void SaveOptions(OutlineOptions *options)
 {
-    options->field_0 = tls_0.managed;
-    options->field_4 = tls_0.field_123f8;
-    options->field_8 = tls_0.field_123fc;
-    options->field_c = tls_0.field_12404;
-    options->field_10 = tls_0.field_12408;
-    options->field_14 = tls_0.field_1240c;
-    options->field_18 = tls_0.field_12414;
-    options->field_1c = tls_0.field_12418;
-    options->field_20 = tls_0.field_12410;
+    options->field_0 = tlsContext.managed;
+    options->field_4 = tlsContext.tls_123f8;
+    options->field_8 = tlsContext.tls_123fc;
+    options->field_c = tlsContext.tls_12404;
+    options->field_10 = tlsContext.tls_12408;
+    options->field_14 = tlsContext.hasExplicitAlignment;
+    options->field_18 = tlsContext.tls_12414;
+    options->field_1c = tlsContext.tls_12418;
+    options->field_20 = tlsContext.tls_12410;
 }
 
 static __forceinline tagSYMBOL *MakeCodeComdat(char *name, char comdatType, tagSYMBOL *associate, char field_62)
@@ -194,9 +160,9 @@ static __forceinline tagCALLGRAPHNODE *NodeOf(tagSYMBOL *symbol)
 
 static __forceinline int *Lists()
 {
-    ThreadState *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return &state->field_6a8;
+    return &state->tls_6a8;
 }
 
 // @ 0x101de750 forced conv ?CgAddNode@@YIPAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@H@Z dead=1; conv ?newcomdat@@YIPAUtagSYMBOL@@PAD0KHHPAU1@H@Z dead=5,6; frame align pad; corder _made$1 < _size$1; reg s599 ecx; reg _own$1 eax; reg t1129 cl; reg t1130 ecx
@@ -231,7 +197,7 @@ tagSYMBOL *OtlMakeOutlineEntry(tagSYMBOL *symbol, char *suffix, int kind, int in
     unsigned bit = symbol->field_3b_20;
     __assume(bit <= 1);
     entry->field_3b_20 = bit;
-    if (tls_0.managed) {
+    if (tlsContext.managed) {
         tagCORSIG *sig = (tagCORSIG *)getmem(0, 5);
         sig->data[0] = 1;
         sig->size = 1;
@@ -241,7 +207,7 @@ tagSYMBOL *OtlMakeOutlineEntry(tagSYMBOL *symbol, char *suffix, int kind, int in
     entry->attributes |= symbol->attributes & 0x2014808;
     if (NodeOf(symbol)) {
         CgAddNode(entry, 0);
-        if (CGnodes.value && !tls_0.field_dd00) {
+        if (CGnodes.value && !tlsContext.tls_dd00) {
             tagCALLGRAPHNODE *to = NodeOf(entry);
             tagCALLGRAPHNODE *from = NodeOf(symbol);
             to->field_8a_7 = from->field_8a_7;
@@ -252,7 +218,7 @@ tagSYMBOL *OtlMakeOutlineEntry(tagSYMBOL *symbol, char *suffix, int kind, int in
     }
 
     entry->outlined = (OutlinedProc *)getmem(4, sizeof(OutlinedProc));
-    entry->outlined->field_34 = tls_0.field_1156c;
+    entry->outlined->field_34 = tlsContext.tls_1156c;
     entry->outlined->symbol = symbol;
     entry->outlined->SetField18(Lists());
     if (entry->node)
@@ -264,11 +230,11 @@ tagSYMBOL *OtlMakeOutlineEntry(tagSYMBOL *symbol, char *suffix, int kind, int in
         entry->outlined->firstLine = firstLine;
         entry->outlined->lastLine = lastLine;
     }
-    entry->outlined->field_24 = tls_0.field_11548;
-    entry->outlined->field_28 = tls_0.field_dcac;
-    entry->outlined->field_2c = tls_0.field_dcc4;
-    entry->outlined->field_38 = tls_0.field_dca0;
-    entry->outlined->field_3c = tls_0.field_dca4;
+    entry->outlined->field_24 = ((int &)tlsContext.highestVirtualLine);
+    entry->outlined->field_28 = tlsContext.tls_dcac;
+    entry->outlined->field_2c = ((int &)tlsContext.tls_dcc4);
+    entry->outlined->field_38 = ((int &)tlsContext.pointerType);
+    entry->outlined->field_3c = ((int &)tlsContext.referenceType);
     OutlinedProc *proc = entry->outlined;
     proc->registers = RegCreateRegTable();
     entry->outlined->options = (OutlineOptions *)getmem(0, sizeof(OutlineOptions));
@@ -277,19 +243,19 @@ tagSYMBOL *OtlMakeOutlineEntry(tagSYMBOL *symbol, char *suffix, int kind, int in
 
     if (!symbol->outlined) {
         symbol->outlined = (OutlinedProc *)getmem(4, sizeof(OutlinedProc));
-        symbol->outlined->field_40 = tls_0.field_dd34 != 0;
-        symbol->outlined->optLevel = tls_0.optLevel != 0;
-        symbol->outlined->firstLine = tls_0.firstLine;
-        symbol->outlined->lastLine = tls_0.lastLine;
-        symbol->outlined->field_2c = tls_0.field_dcc4;
-        symbol->outlined->field_24 = tls_0.field_11548;
-        symbol->outlined->field_28 = tls_0.field_dcac;
+        symbol->outlined->field_40 = tlsContext.tls_dd34 != 0;
+        symbol->outlined->optLevel = tlsContext.optLevel != 0;
+        symbol->outlined->firstLine = tlsContext.freeRanges;
+        symbol->outlined->lastLine = tlsContext.firstRange;
+        symbol->outlined->field_2c = ((int &)tlsContext.tls_dcc4);
+        symbol->outlined->field_24 = ((int &)tlsContext.highestVirtualLine);
+        symbol->outlined->field_28 = tlsContext.tls_dcac;
         symbol->outlined->SetField18(Lists());
-        symbol->outlined->field_38 = tls_0.field_dca0;
-        symbol->outlined->field_3c = tls_0.field_dca4;
-        symbol->outlined->registers = tls_0.registers;
-        symbol->outlined->field_10 = tls_0.field_dbd8;
-        symbol->outlined->field_14 = tls_0.field_dbdc;
+        symbol->outlined->field_38 = ((int &)tlsContext.pointerType);
+        symbol->outlined->field_3c = ((int &)tlsContext.referenceType);
+        symbol->outlined->registers = tlsContext.registers;
+        symbol->outlined->field_10 = ((int &)tlsContext.firstDeferred);
+        symbol->outlined->field_14 = ((int &)tlsContext.lastDeferred);
         symbol->outlined->options = (OutlineOptions *)getmem(0, sizeof(OutlineOptions));
         SaveOptions(symbol->outlined->options);
     }

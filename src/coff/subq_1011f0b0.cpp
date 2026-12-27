@@ -1,5 +1,6 @@
 // build: ltcg /O2 /Zc:wchar_t-
 // Writes one static initializer into the object file (coff.obj).
+#include "context.h"
 struct tagMOD;
 struct tagIFILE;
 
@@ -103,25 +104,6 @@ struct tagCOFF_VIRTSECT {
     unsigned index;
     unsigned short flags;       // 0x14: 1: has data, 2: open
 };
-
-struct ThreadState {
-    char field_0[0x848];
-    tagMOD *module;             // 0x848
-    char field_854[0x58e4 - 0x854];
-    tagCOFF_VIRTSECT *section;  // 0x58e4
-    long sectionIndex;          // 0x58e8
-    tagIFILE *file;             // 0x58ec
-    char field_58f0[8];
-    _IMAGE_RELOCATION *relocation;  // 0x58f8
-    char field_58fc[0x123f4 - 0x58fc];
-    int managed;                // 0x123f4
-};
-// The state stands 8 bytes into the block of the thread.
-struct ThreadBlock {
-    char field_0[8];
-    ThreadState state;
-};
-__declspec(thread) ThreadBlock tls_0;
 
 extern "C" long _InterlockedIncrement(volatile long *);
 extern "C" long _InterlockedDecrement(volatile long *);
@@ -241,9 +223,9 @@ static __forceinline int Storage(tagSYMBOL *sym)
     return storage;
 }
 
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -284,9 +266,9 @@ static __forceinline unsigned long GetOffset(long index)
 {
     tagCOFF_VIRTSECT *section;
     if (!index) {
-        ThreadState *state = State();
+        CContext *state = State();
         section = state->section;
-        index = state->sectionIndex;
+        index = state->tls_58e8;
         tagCOFF_VIRTSECT *open = g_103e6fdc.value->Find(index);
         __assume(open == section);                  // keeps the walk through the tree, whose result nothing else reads
     } else {
@@ -300,9 +282,9 @@ static __forceinline void SetSection(long index)
 {
     tagCOFF_VIRTSECT *section = g_103e6fdc.value->Find(index);
     if (section && (section->flags & 2)) {
-        tls_0.state.sectionIndex = index;
-        tls_0.state.section = section;
-        tls_0.state.file = section->physical->file;
+        tlsContext.tls_58e8 = index;
+        tlsContext.section = section;
+        tlsContext.tls_58ec = section->physical->file;
     }
 }
 
@@ -347,7 +329,7 @@ static __forceinline tagCOFF_RELOC *GetNextReloc(tagCOFF_RELOC *chunk)
 static __forceinline void EmitImageRelative(tagSYMBOL *sym)
 {
     long index = sym->index;
-    tagCOFF_VIRTSECT *section = tls_0.state.section;
+    tagCOFF_VIRTSECT *section = tlsContext.section;
     tagCOFF_PHYSSECT *physical = section->physical;
     tagIFILE *file = physical->file;
     DATABUF *buf = file->first;
@@ -359,7 +341,7 @@ static __forceinline void EmitImageRelative(tagSYMBOL *sym)
     _IMAGE_RELOCATION *record = &chunk->records[chunk->count - 1];
     unsigned long offset = GetOffset(0) - section->offset;
     ++physical->relocations;
-    tls_0.state.relocation = record;
+    tlsContext.newReloc = record;
     record->address = offset;
     record->index = index;
     record->type = 3;
@@ -511,7 +493,7 @@ long coff_initrec(initil *rec, tagSYMBOL *var, tagSYMBOL *seg, int managedFlags)
 
     case 0x12: {
         size = rec->addressSize;
-        tagSYMBOL *sym = symlook(rec->key, tls_0.state.module);
+        tagSYMBOL *sym = symlook(rec->key, tlsContext.module);
         long offset = rec->offset;
         if (sym->storage != 3 && IsImported(sym))
             sym = get_nonimport(sym);
@@ -522,7 +504,7 @@ long coff_initrec(initil *rec, tagSYMBOL *var, tagSYMBOL *seg, int managedFlags)
 
     case 2: {
         size = rec->addressSize;
-        tagSYMBOL *sym = symlook(rec->key, tls_0.state.module);
+        tagSYMBOL *sym = symlook(rec->key, tlsContext.module);
         if ((Storage(sym) == 4 || Storage(sym) == 1) && IsImported(sym))
             sym = get_nonimport(sym);
         long offset;
@@ -544,7 +526,7 @@ long coff_initrec(initil *rec, tagSYMBOL *var, tagSYMBOL *seg, int managedFlags)
             coff_fixX8664offset32nb(0, sym);
             CoffWriteLong(offset);
         } else {
-            if (tls_0.state.managed) {
+            if (tlsContext.managed) {
                 coff_fixWvmoffset(0, sym, 0, 0, managedFlags);
             } else {
                 unsigned short type = coff_GetFixOffsetType(sym, 1);

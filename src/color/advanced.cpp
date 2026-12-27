@@ -1,5 +1,6 @@
 // The harder parts of the old register allocator: splitting, ordering and spilling.
 #include "color.h"
+#include "context.h"
 
 // The sparse bit vector's first word is null exactly when no bit is set.
 struct tagBV {
@@ -12,14 +13,14 @@ int __fastcall CanRecalc(Tuple *t);
 // @ 0x101b9010 exact
 tagBV *__fastcall HandleCurrUncolorable(tagSYM *sym, GLOBREGLASS_ENUM cls)
 {
-    tagBV *pbv = tls_115e0[cls];
+    tagBV *pbv = tlsContext.regSet[cls];
     sym->flags |= 2;
     tagBV *result = BvAllocPbv((tagMEMPOOL)9);
     ((unsigned char *)result)[4] = 9;
     SbvSetBit(result, sym->globalRegno);
     InsertAdditionalSplitsOne(sym, pbv);
-    if (tls_da20 == 0)
-        tls_da20 = sym;
+    if (tlsContext.uncolored == 0)
+        tlsContext.uncolored = sym;
     if (!(sym->flags & 8) && CanRecalc((Tuple *)sym->bv40))
         TryToRecalc(sym);
     return result;
@@ -197,12 +198,12 @@ void __fastcall SpillObvious(tagFUNC *func, GLOBREGLASS_ENUM cls, tagBV *bv, tag
         SbvMinus(bv, spilled);
         if (split) {
             SbvMinus(split, spilled);
-        } else if (tls_ca1c) {
+        } else if (tlsContext.newSplits) {
             // Without an explicit set, remove only the spills from pending splits.
-            SbvMinus(tls_ca1c, spilled);
-            if (!tls_ca1c->head) {
-                SbvFree(tls_ca1c);
-                tls_ca1c = 0;
+            SbvMinus(tlsContext.newSplits, spilled);
+            if (!tlsContext.newSplits->head) {
+                SbvFree(tlsContext.newSplits);
+                tlsContext.newSplits = 0;
             }
         }
         SbvFree(spilled);

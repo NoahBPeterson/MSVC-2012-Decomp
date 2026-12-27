@@ -1,5 +1,6 @@
 // Check whether a function has no externally visible stores or calls, marking BottomUpInformation::ipIsDeadStoreable.
 // build: ltcg
+#include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -80,16 +81,6 @@ int __fastcall ItfIsAggregatePasIndex(unsigned int pas);
 void __fastcall ItfCheckConservAggregatePasIndex(unsigned int pas, int *outA, int *outB);
 unsigned char __fastcall SbvTestBit(tagBV *bv, unsigned long bit);
 
-struct DeadStoreTls {
-    char pad_0[0xec2c];
-    unsigned int ec2c;              // 0xec2c
-    char pad_1[0xec68 - 0xec30];
-    unsigned int ec68;              // 0xec68
-    char pad_2[0xec84 - 0xec6c];
-    tagBV *ec84;                    // 0xec84
-};
-__declspec(thread) DeadStoreTls tls_0;
-
 // @ 0x101cc830 exact
 void __fastcall ItfCheckForDeadStorable(tagFUNC *func, tagBV *bv)
 {
@@ -144,9 +135,9 @@ void __fastcall ItfCheckForDeadStorable(tagFUNC *func, tagBV *bv)
                                     continue;
                                 }
 
-                                if (pas < tls_0.ec68)
+                                if (pas < tlsContext.tls_ec68)
                                     return;
-                                if (pas >= tls_0.ec2c) {
+                                if (pas >= tlsContext.firstIndirect) {
                                     if (ItfIsAggregatePasIndex(pas)) {
                                         int a, b;
                                         ItfCheckConservAggregatePasIndex(pas, &a, &b);
@@ -155,7 +146,7 @@ void __fastcall ItfCheckForDeadStorable(tagFUNC *func, tagBV *bv)
                                     } else {
                                         if (!SbvTestBit(bv, pas))
                                             return;
-                                        if (SbvTestBit(tls_0.ec84, pas))
+                                        if (SbvTestBit(tlsContext.tls_ec84, pas))
                                             return;
                                     }
                                 }

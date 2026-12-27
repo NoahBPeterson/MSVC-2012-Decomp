@@ -1,8 +1,9 @@
 // build: /Zc:wchar_t-
-// @ 0x100649a0 forced 0,1,2,3,4,5,23,24,25,26,15,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,50,51,53,54,55,56,57,58,62,64,65,68,69,70,72,73,75,74,16,19,21,22,17,49,20,59,60,61,6,7,10,11,12,52,66,67,28,30/8,9,27,13,14~,18,29,63,71; speed off; shrinkwrap off; counts fill entry=1000 L2#1=1/0 @0=0; prio _state$1 29; prio t849 24; prio t839 34; prio _func$1 36
+// @ 0x100649a0 forced 0,1,2,3,4,5,23,24,25,26,15,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,50,51,53,54,55,56,57,58,62,64,65,68,69,70,72,73,75,74,16,19,21,22,17,49,20,59,60,61,6,7,10,11,12,52,66,67,28,30/8,9,27,13,14~,18,29,63,71; speed off; shrinkwrap off; counts fill entry=1000 L2#1=1/0 @0=0; prio _state$1 29; prio t840 24; prio t830 34; prio _func$1 36
 // datalloc: give a data symbol its home (frame, parameter area or segment); returns its size.
 #include <stddef.h>
 #include <intrin.h>
+#include "context.h"
 
 class ValidateNoWorkerWrite {};
 template <class T, class V> class AccessControlled { public: T value; };
@@ -58,40 +59,13 @@ struct FESYMMAP {
     MapEntry *buckets[0x400];
 };
 
-// The thread block at offset 8 (fields here are relative to it).
-struct TLS8 {
-    char field_0[0x6e4];
-    int field_6e4;                        // 0x6e4
-    char field_6e8[0x848 - 0x6e8];
-    tagMOD *module;                       // 0x848
-    int field_84c;
-    FESYMMAP symbols;                     // 0x850
-    char field_1850[0xdcc8 - 0x1850];
-    tagFUNC *func;                        // 0xdcc8
-    char field_dccc[0xdcf8 - 0xdccc];
-    int field_dd00;                       // 0xdcf8
-    char field_dcfc[0xdd1c - 0xdcfc];
-    tagSYMBOL *field_dd24;                 // 0xdd1c
-};
-extern __declspec(thread) char tls_0[];
-extern __declspec(thread) TLS8 tls_8;
-extern int tls_index;
-
-static __forceinline TLS8 *State()
+static __forceinline CContext *State()
 {
-    TLS8 *state = (TLS8 *)(tls_0 + 8);
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
 
-struct AllotTls {
-    char gap_dd14[0xdd14];
-    long temp_base;                       // 0xdd14
-    long allocParams;                     // 0xdd18
-    char gap_11698[0x11698 - 0xdd1c];
-    long default_align;                   // 0x11698
-};
-static __forceinline AllotTls *Allot() { return (AllotTls *)tls_0; }
 
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 extern AccessControlled<MTDependencyGraph *, ValidateNoWorkerWrite> g_MTDependencyGraph;
@@ -122,12 +96,12 @@ static __forceinline long allotemp(long size, long align)
     long a = align;
     long aligned = size;
     if (!a)
-        a = Allot()->default_align;
+        a = tlsContext.default_align;
     else
         aligned = (size - 1 + a) & ~(a - 1);
-    long result = align_base(Allot()->temp_base, aligned, a);
+    long result = align_base(tlsContext.temp_base, aligned, a);
     long end = result + aligned;
-    Allot()->temp_base = end;
+    tlsContext.temp_base = end;
     if (end > 0x7a120000)
         fatal(0x7e, L"2G");
     return result;
@@ -153,9 +127,9 @@ static __forceinline tagSYMBOL *SymbolOf(tagFUNC *func)
     __assume(sym != 0);
     return sym;
 }
-static __forceinline tagFUNC *CurrentFunc(TLS8 *state)
+static __forceinline tagFUNC *CurrentFunc(CContext *state)
 {
-    tagFUNC *func = state->func;
+    tagFUNC *func = state->tls_dcd0;
     __assume(func != 0);
     return func;
 }
@@ -187,13 +161,13 @@ static __forceinline int GSBufferCandidate(tagFUNC *func, tagSYMBOL *sym)
 
 static __forceinline void GSMakeArrayPadIfNeeded(tagSYMBOL *sym, unsigned kind)
 {
-    TLS8 *state = State();
+    CContext *state = State();
     if (kind != 1 || !(state->module->flags & 1))
         return;
-    tagFUNC *func = state->func;
+    tagFUNC *func = state->tls_dcd0;
     if (func->pad)
         return;
-    tagFUNC *current = State()->func;
+    tagFUNC *current = State()->tls_dcd0;
     if (!(current->flags & 0x80000)) {
         if (SymbolOf(current)->flags & 0x80)
             return;
@@ -201,14 +175,14 @@ static __forceinline void GSMakeArrayPadIfNeeded(tagSYMBOL *sym, unsigned kind)
             && ((FunctionInfo *)SymbolOf(func)->info)->get_ipIsNoReturn())
             return;
     }
-    if (!(tls_8.func->symbol->flags & 0x400) && GSBufferCandidate(func, sym))
+    if (!(tlsContext.tls_dcd0->symbol->flags & 0x400) && GSBufferCandidate(func, sym))
         GSMakeArrayPad(func);
 }
 
 // ---------------------------------------------------------------------------
-static __forceinline MapEntry *Lookup(TLS8 *state, tagSYMBOL *sym)
+static __forceinline MapEntry *Lookup(CContext *state, tagSYMBOL *sym)
 {
-    MapEntry *entry = state->symbols.buckets[sym->hash & 0x3ff];
+    MapEntry *entry = ((FESYMMAP *)state->symbolMap)->buckets[sym->hash & 0x3ff];
     if (!entry)
         return 0;
     do {
@@ -233,11 +207,11 @@ static __forceinline int IsSafe(MapEntry *entry)
 
 __forceinline bool FunctionInfo::CanReadRealValue()
 {
-    TLS8 *state = (TLS8 *)(tls_0 + 8);
-    if (!CGnodes.value || State()->field_dd00)
+    CContext *state = &tlsContext;
+    if (!CGnodes.value || State()->tls_dd00)
         return false;
     tagSYMBOL *sym = symbol;
-    if (!state || !state->field_6e4 || (IsThreaded(g_MTDependencyGraph.value) && (State()->field_dd24->flags & 0x400000)))
+    if (!state || !state->tls_6ec || (IsThreaded(g_MTDependencyGraph.value) && (State()->funcSymbol->flags & 0x400000)))
         return true;
     MapEntry *entry = Lookup(state, sym);
     return IsSafe(entry) ? true : false;
@@ -306,15 +280,15 @@ long __fastcall datalloc(tagSYMBOL *sym)
         break;
     }
     case 3:
-        if (Allot()->allocParams == 8 && (tls_8.field_dd24->flags & 2))
-            Allot()->allocParams = 0xc;
+        if (tlsContext.tls_dd18 == 8 && (tlsContext.funcSymbol->flags & 2))
+            tlsContext.tls_dd18 = 0xc;
         size = sym->size;
         {
             int over = size % 8;
-            sym->offset = Allot()->allocParams;
+            sym->offset = tlsContext.tls_dd18;
             size += over ? 8 - over : 0;
         }
-        Allot()->allocParams += size;
+        tlsContext.tls_dd18 += size;
         break;
     default:
         assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\mdmisc.c", 0x22c);

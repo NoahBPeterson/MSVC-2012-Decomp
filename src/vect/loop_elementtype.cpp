@@ -1,18 +1,13 @@
 // The element type that a loop's statements agree on.
 // build: ltcg
 #include "loopinfo.h"
+#include "context.h"
 
 enum LUR_ANALYSIS_RESULT { LUR_RESULT_0 };
 class VectorizerDiagnosticManager {
 public:
     void QueueVectorizationDiagnostic(Tuple *loop, LUR_ANALYSIS_RESULT why);
 };
-
-struct ThreadState {
-    char field_30[0xf5b0 - 0x30];
-    VectorizerDiagnosticManager *diagnostics;       // 0xf5b0
-};
-extern __declspec(thread) ThreadState tls_30;
 
 extern TupleType g_103f38a4;
 
@@ -48,7 +43,7 @@ __declspec(noinline) bool __fastcall VECT_IsAddressInstruction(Tuple *t)
 
 static __forceinline bool Reject(Tuple *loop, int why)
 {
-    tls_30.diagnostics->QueueVectorizationDiagnostic(loop, (LUR_ANALYSIS_RESULT)why);
+    tlsContext.diagnostics->QueueVectorizationDiagnostic(loop, (LUR_ANALYSIS_RESULT)why);
     return false;
 }
 

@@ -1,19 +1,7 @@
 // Sharing a repeated expression: drop an instruction whose value is already available (globopt.obj).
 // build: ltcg /Ob1
 #include "cse_cprop.h"
-
-// The optimiser's state, which starts 8 bytes into the thread's block.
-struct GoptState {
-    char field_0[0xde00];
-    tagBV *available;                               // 0xde08 in the block: the expressions available here
-    char field_de04[0x38];
-    tagGOPTLIST *pending;                           // 0xde44: the instructions still to be visited
-};
-struct GoptThread {
-    int field_0[2];
-    GoptState state;                                // 0x08
-};
-__declspec(thread) GoptThread tls_0;
+#include "context.h"
 
 unsigned char FPMOperationIsAllowed(FPMOperation op);
 unsigned char GoptIsSymAvail(tagSYM *sym);
@@ -24,10 +12,10 @@ int GoptDetermineCondition(tagBV *avail, tagSYM *cond);
 Tuple *GoptRemoveRedundantCmp(Tuple *t, Tuple *use, Tuple *useSrc, tagBLOCK *blk, tagFUNC *func, int cond);
 
 // Reads that are not shared with an equal read elsewhere, because of the __assume.
-static __forceinline tagGOPTLIST *PendingOf(GoptState *state)
+static __forceinline tagGOPTLIST *PendingOf(CContext *state)
 {
     __assume(state != 0);
-    return state->pending;
+    return state->tls_de44;
 }
 
 static __forceinline Tuple *PrevOf(Tuple *t)
@@ -83,7 +71,7 @@ static __forceinline int IsAvail(tagSYM *sym)
     unsigned long bit = sym->number;
     if (sym->definition)
         return 0;
-    GoptState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return TestBit(state->available, bit);
 }
@@ -130,7 +118,7 @@ Tuple *GoptCommonSubExpression(Tuple *t, tagBLOCK *blk, tagFUNC *func)
         }
         if (!t->conditionSym)
             return t;
-        GoptState *state = &tls_0.state;
+        CContext *state = &tlsContext;
         __assume(state != 0);
         switch (GoptDetermineCondition(state->available, t->conditionSym)) {
         case 1:
@@ -161,12 +149,12 @@ Tuple *GoptCommonSubExpression(Tuple *t, tagBLOCK *blk, tagFUNC *func)
     if (t->cseState == 3) {
         t->flags |= 0x10;
         // The original loads the list here and does not use it.
-        volatile GoptState *state = &tls_0.state;
-        state->pending;
+        volatile CContext *state = &tlsContext;
+        state->tls_de44;
         return t;
     }
-    if (PendingOf(&tls_0.state))
-        tls_0.state.pending = GoptListRemove(PendingOf(&tls_0.state), t);
+    if (PendingOf(&tlsContext))
+        tlsContext.tls_de44 = GoptListRemove(PendingOf(&tlsContext), t);
     PrevOf(t)->next = NextOf(t);
     NextOf(t)->prev = PrevOf(t);
     Tuple::Free(t);

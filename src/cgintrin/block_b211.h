@@ -2,6 +2,7 @@
 // the functions that make them.
 #pragma once
 #include "accessors.h"
+#include "context.h"
 
 struct tagSYMBOL;
 class Tuple;
@@ -100,16 +101,6 @@ struct tagMOD {
     char field_0[0x363];
     unsigned char fastUnaligned;                   // 0x363: the target moves unaligned XMM data fast
 };
-// The thread's state from its byte 8 on.
-struct ThreadState {
-    char field_0[0x848];
-    tagMOD *module;                                // 0x850 of the thread's block
-    char field_84c[0xdc98 - 0x84c];
-    unsigned addressType;                          // 0xdca0: a TupleType, which cannot be a thread variable
-    char field_dc9c[0x113ec - 0xdc9c];
-    tagSYM *registers;                             // 0x113f4
-};
-extern __declspec(thread) ThreadState tls_8;
 
 int CgiGcpuBlockIntrinBreakAlignOracle(Tuple *, Tuple **const args);
 int CgiGetBlockIntrinArgAlign(Tuple *, Tuple *, int, int);
@@ -132,9 +123,9 @@ Tuple *SzoRetypeLeaf(Tuple *, TupleType, int);
 tagSYMBOL *libentry(const char *name, int, unsigned long);
 tagSYMBOL *newlabel();
 
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }

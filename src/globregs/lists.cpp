@@ -1,12 +1,9 @@
 // Lists and sets the global-register pass works on: the per-block sets whose minimal forms it computes, the
 // list links of the global registers, and the dummy globreg of the thread.
 #include "internal.h"
+#include "context.h"
 
 void SbvAnd(tagBV *a, tagBV *b);
-
-// The dummy globreg: a tagSYM object of its own in every thread's block, at TLS offset 0xdf34, that stands for
-// "no global register".
-extern __declspec(thread) tagSYM tls_df34;
 
 // The record a global register's field_38 points at, as AddSymToList links through it: its field_10 holds the
 // symbol last added to the list the symbol owns. (internal.h leaves tagBV undefined; this object reaches +0x10.)
@@ -53,7 +50,7 @@ void GrgComputeMinimalSets(tagFUNC *func)
 // @ 0x101a12e0 exact
 int GrgIsDummyGlobreg(tagSYM *sym)
 {
-    return sym == &tls_df34;
+    return sym == &(*(tagSYM *)tlsContext.noreg);
 }
 
 // Make sym a member of the list whose head symbol is `list`, and return sym: sym's field_34 records the head

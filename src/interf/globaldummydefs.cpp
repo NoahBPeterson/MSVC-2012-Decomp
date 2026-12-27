@@ -2,6 +2,7 @@
 // With a kill tree, emit a reference alone when the call can only read.
 #include "tuple.h"
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(summary)
 
@@ -56,15 +57,6 @@ struct tagFUNC {
     char pad_0[8];
     GlobalGraph *flow;
 };
-struct CallState {
-    char pad_0[0xdd00];
-    int ignoreSummary;
-    char pad_dd04[32];
-    tagSYMBOL *current;
-    char pad_dd28[0xebe4 - 0xdd28];
-    GlobalNode *globals;
-};
-extern __declspec(thread) CallState tls_0;
 int WpaTupIsNoAliasCall(Tuple *);
 int SsrTreeFindSymInTree(tagSSRTREE *, tagSYMBOL *);
 void CreateDummyGlobalRef(tagSYM *, Tuple *);
@@ -73,7 +65,7 @@ void CreateDummyGlobalDef(tagSYM *, Tuple *);
 // @ 0x10051fc0 forced 0,34,1,2,3,4,31,32,33,5,6,7,8,9,10,11,13,14,15,16,17,18,19,20,21,27,28,29,30,12~/22,23,24,25,26; reg _sym$1 eax
 void InsertGlobalDummyDefs(tagFUNC *func)
 {
-    if (!tls_0.globals)
+    if (!tlsContext.tls_ebe4)
         return;
     Tuple *end = func->flow->last->last;
     Tuple *next;
@@ -82,8 +74,8 @@ void InsertGlobalDummyDefs(tagFUNC *func)
         if (!(t->flags & TUPLE_IS_INSTR) || t->kind != 0xe)
             continue;
         tagSYMBOL *fe = Tuple::GetCallFeSym(t);
-        int useSummary = CGnodes.value && !tls_0.ignoreSummary && fe &&
-                         fe != tls_0.current && fe->kind == 4 && (fe->attrs & 0x8000);
+        int useSummary = CGnodes.value && !tlsContext.tls_dd00 && fe &&
+                         fe != tlsContext.funcSymbol && fe->kind == 4 && (fe->attrs & 0x8000);
         if (!useSummary && WpaTupIsNoAliasCall(t))
             continue;
 
@@ -94,7 +86,7 @@ void InsertGlobalDummyDefs(tagFUNC *func)
         if (useSummary && !Read_summary(fe)->info.get_ipNoUnknownKills())
             kills = Read_summary(fe)->info.get_ipKilledGlobs();
 
-        for (GlobalNode *g = tls_0.globals; g; g = g->next) {
+        for (GlobalNode *g = tlsContext.tls_ebe4; g; g = g->next) {
             tagSYM *sym = g->sym;
             tagSYMBOL *global = sym->fe;
             if (kills) {

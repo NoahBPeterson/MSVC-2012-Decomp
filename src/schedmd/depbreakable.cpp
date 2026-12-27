@@ -5,6 +5,7 @@
 #include "accessors.h"
 #include "tuple.h"
 #include "sym.h"
+#include "context.h"
 
 struct tagDAGNODE;
 struct tagDAGEDGE {
@@ -36,20 +37,10 @@ CHECKED_READ(kind)
 CHECKED_READ(next)
 CHECKED_READ(field_38)
 struct SchedGlobal { char pad[0x398]; unsigned char flags_398; };
-struct SchedState {
-    char pad_0[0x848];
-    SchedGlobal *global;                    // 0x850 in the thread block
-    char pad_84c[0xdd00 - 0x84c];
-    int favourSpeed;                        // 0xdd08
-    char pad_dd04[0x113ec - 0xdd04];
-    unsigned char *registers;               // 0x113f4
-};
-struct ThreadState { int field_0[2]; SchedState sched; };
-__declspec(thread) ThreadState tls_0;
 // The thread block through its address: the original computes it again for each of these reads.
-static __forceinline SchedState *State()
+static __forceinline CContext *State()
 {
-    SchedState *state = &tls_0.sched;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -145,7 +136,7 @@ int __fastcall SchmdDepIsBreakable(tagDAGEDGE *edge)
             Tuple *op;
             FIND_OPERAND(op, producerOp->src, 5);
             Tuple *addr = op;
-            if (!addr || !State()->favourSpeed)
+            if (!addr || !State()->favorSpeed)
                 return 0;
             if (addr->src && USES_STACK_POINTER(addr->src) && !addr->dst)
                 return 0;
@@ -200,7 +191,7 @@ int __fastcall SchmdDepIsBreakable(tagDAGEDGE *edge)
         // The register-add action is recognized above, then explicitly rejected. So is a displacement that appears, or
         // that outgrows its signed byte.
         if (edge->action == 2 ||
-            (!mem->field_2c && !State()->favourSpeed && !mem->field_38 && delta) ||
+            (!mem->field_2c && !State()->favorSpeed && !mem->field_38 && delta) ||
             (MAGNITUDE(Read_field_38(mem)) < 128 &&
              MAGNITUDE(Read_field_38(mem) + delta) >= 128))
             return rejectRewrite(edge);
@@ -230,7 +221,7 @@ int __fastcall SchmdDepIsBreakable(tagDAGEDGE *edge)
             if (p->flow && !DagBackwardDep(p->producer, consumer)) {
                 tagDAGEDGE *added = DagMakeDep(p->producer, consumer, 1);
                 added->stall = edge->stall;
-                if (tls_0.sched.global->flags_398 & 0x40)
+                if (((SchedGlobal *)tlsContext.module)->flags_398 & 0x40)
                     p->stall = 1;
             } else if (p->flags & 0x80000) {
                 DagMakeOrUpdateDep(p->producer, consumer, 0x80000);
@@ -243,7 +234,7 @@ int __fastcall SchmdDepIsBreakable(tagDAGEDGE *edge)
     if (!(edge->flags & 2))
         return 0;
     // Only the address calculation is eligible with the generic stall model.
-    if ((tls_0.sched.global->flags_398 & 0x40) && consumerOp->opcode != 0x114)
+    if ((((SchedGlobal *)tlsContext.module)->flags_398 & 0x40) && consumerOp->opcode != 0x114)
         return 0;
 
     Tuple *mem;
@@ -312,9 +303,9 @@ int __fastcall SchmdDepIsBreakable(tagDAGEDGE *edge)
     }
 
     // A displacement that would become negative on the stack pointer is refused as well.
-    if ((unsigned char *)reg != tls_0.sched.registers + 0x1f4 ||
+    if ((unsigned char *)reg != ((unsigned char * &)tlsContext.registers) + 0x1f4 ||
         (int)((unsigned)mem->field_38 + delta) >= 0) {
-        if (!tls_0.sched.favourSpeed && (edge->action == 18 || (!mem->field_2c && !mem->field_38 && delta)))
+        if (!tlsContext.favorSpeed && (edge->action == 18 || (!mem->field_2c && !mem->field_38 && delta)))
             return rejectRewrite(edge);
         if (!edge->output) {
             edge->removeNode = 0;

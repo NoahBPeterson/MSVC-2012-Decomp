@@ -1,4 +1,5 @@
 // Insert an available window into each overlapping register's list.
+#include "context.h"
 enum { NUM_REGS = 0x16c };
 struct tagSYM {
     char pad_0[0xc];
@@ -19,19 +20,17 @@ struct tagNCOLTUPRGN {
     tagNCOLTUPRGN *next, *prev;
     unsigned start, end;
 };
-extern __declspec(thread) unsigned *tls_f650;
-extern __declspec(thread) tagNCOLTUPRGN **tls_f65c;
 char *getmem(unsigned, unsigned);
 
 // @ 0x100c6d40 forced 0,11,12,13,14,15,16,1,2,3,4,6,8,9,10,17,7,5
 void NColAddWindowToRegAvail(tagSYM *reg, unsigned first, unsigned last)
 {
-    unsigned block = tls_f650[first];
+    unsigned block = tlsContext.blockOf[first];
     for (tagSYM *alias = reg->widest; alias; alias = alias->next) {
         if (!overlaps(reg, alias))
             continue;
         unsigned index = alias->number;
-        tagNCOLTUPRGN *prev = tls_f65c[block * NUM_REGS + index];
+        tagNCOLTUPRGN *prev = tlsContext.avail[block * NUM_REGS + index];
         if (prev->end == first) {
             prev->end = last;
             continue;
@@ -48,8 +47,8 @@ void NColAddWindowToRegAvail(tagSYM *reg, unsigned first, unsigned last)
         prev->next = r;
         r->next = next;
         next->prev = r;
-        unsigned stop = tls_f650[next->start];
+        unsigned stop = tlsContext.blockOf[next->start];
         for (unsigned b = block + 1; b <= stop; ++b)
-            tls_f65c[b * NUM_REGS + index] = r;
+            tlsContext.avail[b * NUM_REGS + index] = r;
     }
 }

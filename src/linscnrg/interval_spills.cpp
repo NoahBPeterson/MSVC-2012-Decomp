@@ -1,3 +1,4 @@
+#include "context.h"
 struct tagLSRAPRIQ;
 struct tagFUNC;
 struct Position {
@@ -35,7 +36,6 @@ struct IntervalNode {
     int field_38;
     tagLSRAINTERVAL *interval;
 };
-extern __declspec(thread) IntervalNode *tls_ed48;
 char *getmem(unsigned, unsigned);
 void LsraPriQAdd(tagLSRAPRIQ *, tagLSRAINTERVAL *);
 void LsraInsertStores(tagLSRAINTERVAL *);
@@ -68,13 +68,13 @@ void LsraSpillInterval(tagLSRAINTERVAL *victim, tagLSRAINTERVAL *current, tagLSR
 // @ 0x101474a0 forced 0,5,1,2,4,6,11,7,8,10,12,16,13,14,15,17,3,9
 void LsraAssignRegsAndSpills(tagFUNC *)
 {
-    for (IntervalNode *p = tls_ed48; p; p = p->next)
+    for (IntervalNode *p = tlsContext.tls_ed48; p; p = p->next)
         if (!p->interval->field_18 && p->interval->spills)
             LsraInsertStores(p->interval);
-    for (IntervalNode *p = tls_ed48; p; p = p->next)
+    for (IntervalNode *p = tlsContext.tls_ed48; p; p = p->next)
         if (!p->interval->field_18 && p->interval->spills)
             LsraInsertReloads(p->interval);
-    for (IntervalNode *p = tls_ed48; p; p = p->next)
+    for (IntervalNode *p = tlsContext.tls_ed48; p; p = p->next)
         if (!p->interval->field_18)
             LsraColorInterval(p->interval);
 }

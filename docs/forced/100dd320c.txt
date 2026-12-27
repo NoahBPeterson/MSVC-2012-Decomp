@@ -8,20 +8,20 @@ counts ?InlineSbvFreeLast@@YIXPAUtagBV@@@Z entry=32191 fill @1=0 @2=32191
 counts ?StartOffset@@YIHPAVTuple@@@Z entry=48396 fill @1=48370 @2=26
 counts ?Covers@@YI_NPAVTuple@@0@Z entry=24198 fill @9=8262 @10=15936 @21=8441 @22=7495
 counts ?SameIndirSymbol@@YI_NPAVTuple@@0@Z entry=161222 fill @5=91720 @6=69502 @13=69502 @14=0 @21=35567 @22=33935 @29=31460 @30=4107
-reg ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z t1408 ecx
-reg ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z t1451 edi
-reg ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z t1451#1 esi
-reg ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z t1407 eax
-reg ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z t1380 eax
-prio ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z t1425 last
-reg ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z t1427 ebx
+reg ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z t1410 ecx
+reg ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z t1450 edi
+reg ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z t1450#1 esi
+reg ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z t1409 eax
+reg ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z t1382 eax
+prio ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z t1427 last
+reg ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z t1429 ebx
 reg ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z _used$1#2 ecx
 reg ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z _liveIn$1#1 eax
-reg ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z t1402 edx
 reg ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z t1404 edx
-reg ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z t1453 ecx
-prio ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z t1453 2
-spill ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z t1453#1
-reg ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z t1445 ecx
-corder ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z _liveOut$1 < _block$1$3781
-corder ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z _node$1 < _bv$1$3816 < _func$1
+reg ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z t1406 edx
+reg ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z t1452 ecx
+prio ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z t1452 2
+spill ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z t1452#1
+reg ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z t1444 ecx
+corder ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z _liveOut$1 < _block$1$4844
+corder ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z _node$1 < _bv$1$4879 < _func$1

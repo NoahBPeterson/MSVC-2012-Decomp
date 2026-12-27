@@ -1,5 +1,6 @@
 // build: ltcg
 // Attaching the data buffers that were kept back to their segments (coffemit.obj).
+#include "context.h"
 extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
 extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockExclusive(void **);
 extern "C" void _ReadWriteBarrier();
@@ -81,15 +82,6 @@ public:
     static AccessControlled<bool, ValidateNoWorkerWrite> DeferSymbolEmission;
 };
 
-// The thread's state in one piece: the link decides where it starts.
-struct ThreadState {
-    char field_f0[0x850 - 0xf0];
-    tagMOD *module;             // 0x850
-    char field_854[0xca04 - 0x854];
-    DATABUF *deferredBuffers;   // 0xca04
-};
-extern __declspec(thread) ThreadState tls_f0;
-
 int to_be_emitted(tagSYMBOL *, int);
 tagIFILE *IfileCreate(int, int, tagSYMBOL *);
 unsigned long IfileSize(tagIFILE *);
@@ -120,7 +112,7 @@ static __forceinline unsigned char SegmentClass(tagSYMBOL *sym)
 // Read again for the second comparison: hence the volatile.
 static __forceinline unsigned long Target()
 {
-    return (*(tagMOD *volatile *)&tls_f0.module)->target;
+    return (*(tagMOD *volatile *)&tlsContext.module)->target;
 }
 
 // The class is asked for again at every test.
@@ -132,7 +124,7 @@ static __forceinline unsigned long Target()
 // @ 0x1011c410 forced 0,1,2,3,4,6,7,8,13,24,25,36,37,38,39,26,27,28,29,30,31,32,33,34,35,5/9,11,10,12,14,15,16,17,18,19,20,21,22,23; frame align on; conv ?IfileCreate@@YIPAUtagIFILE@@HHPAUtagSYMBOL@@@Z dead=0; reg buf edi; reg seg ebx; corder tail < lock
 void CoffAttachDataBuffersToSegments()
 {
-    DATABUF *buf = tls_f0.deferredBuffers;
+    DATABUF *buf = tlsContext.tls_ca04;
     while (buf) {
         DATABUF *next = buf->next;
         rwlock *lock = global_symtab_lock;
@@ -194,5 +186,5 @@ void CoffAttachDataBuffersToSegments()
         lock->Release();
         buf = next;
     }
-    tls_f0.deferredBuffers = 0;
+    tlsContext.tls_ca04 = 0;
 }

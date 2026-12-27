@@ -1,4 +1,5 @@
 // Makes the tuple a metadata token stands for: a code address for a function, else a variable of the pointer type.
+#include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -68,8 +69,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 struct tagCILMETASCOPE;
-struct TLSSTATE { char field_0[0xdc98]; TupleType ptrType; };
-extern __declspec(thread) TLSSTATE tls_8;
 tagSYMBOL *MSILMakeSsrFromToken(tagCILMETASCOPE *, unsigned long);
 tagSYM *SymMakeUserVar(tagSYMBOL *);
 // @ 0x101ff5a0 forced frame align pad
@@ -81,9 +80,9 @@ Tuple *MSILMakeSymTupleFromToken(tagCILMETASCOPE *scope, unsigned long token)
         t = Tuple::MakeCodeAddr(0x505, sym);
         t->token = token;
     } else {
-        TLSSTATE *state = &tls_8;
+        CContext *state = &tlsContext;
         __assume(state != 0);
-        t = Tuple::MakeSym(0x4fd, state->ptrType, SymMakeUserVar(sym));
+        t = Tuple::MakeSym(0x4fd, ((TupleType &)state->pointerType), SymMakeUserVar(sym));
     }
     return t;
 }

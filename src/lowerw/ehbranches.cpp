@@ -1,31 +1,21 @@
 // Lowering for managed code (lowerw.obj): branches that leave an exception-handling region.
 // build: ltcg /Zc:wchar_t-
 #include "managed.h"
+#include "context.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 unsigned long MapOpcode(unsigned long);
 tagSYMBOL *newlabel();
 
-// The thread's compiler state, from where the link puts it in this file.
-struct ThreadState {
-    char field_90[0xdcb0 - 0x90];
-    int line;                               // tls_dcb0: the current line of the file
-    char field_dcb4[8];
-    int functionLine;                       // tls_dcbc: the same, counted from the first line of the function
-    char field_dcc0[0xc];
-    tagFUNC *function;                      // tls_dccc
-};
-extern __declspec(thread) ThreadState tls_90;
-
 // The instructions that follow belong to the line of t. The original reads the line twice.
 static __forceinline void SetLine(Tuple *t)
 {
-    tls_90.functionLine = t->line;
+    tlsContext.line = t->line;
     _ReadWriteBarrier();
     unsigned short line = t->line;
     if (line)
-        tls_90.line = tls_90.function->firstLine + line;
+        tlsContext.sourceLine = tlsContext.func->firstLine + line;
 }
 
 static __forceinline bool IsGotoOpcode(unsigned long opcode)

@@ -1,6 +1,7 @@
 // build: ltcg /Zc:wchar_t-
 // The hash table of global registers of the old allocator (color.obj).
 #include <string.h>
+#include "context.h"
 
 // Sparse vector layout from bitvect/storage.h.
 typedef unsigned __int64 BitWord;
@@ -27,7 +28,6 @@ struct VectorPools {
     tagSBV *last[47];
     tagBV *vectors[47];
 };
-extern __declspec(thread) VectorPools tls_450;
 
 struct tagSYM {
     char field_0[0x20];
@@ -38,15 +38,6 @@ struct tagSYM {
     char field_38[0x2c];
 };                                                      // 0x64 bytes
 
-struct ColorState {
-    char pad_0[0xca20];
-    tagSYM *hash[0x400];
-    tagSYM *uncolored;
-    char pad_da24[0xdf20 - 0xda24];
-    tagSYM *free;
-};
-__declspec(thread) ColorState tls_0;
-
 void __declspec(noreturn) __fastcall assert(const unsigned short *text, int line);
 tagSYM *__fastcall RemoveFromList(tagSYM *sym, tagSYM *list);
 // As in bitvect/storage.cpp, so LTCG sees which registers survive the call.
@@ -54,13 +45,13 @@ __declspec(noinline) void __fastcall SbvFreeList(tagBV *bv)
 {
     if (bv->head) {
         int pool = bv->pool;
-        if (tls_450.first[pool])
-            tls_450.last[pool]->next = bv->head;
+        if ((*(VectorPools *)tlsContext.firstFreeNode).first[pool])
+            (*(VectorPools *)tlsContext.firstFreeNode).last[pool]->next = bv->head;
         else
-            tls_450.first[pool] = bv->head;
+            (*(VectorPools *)tlsContext.firstFreeNode).first[pool] = bv->head;
         for (tagSBV *node = bv->head; node; node = node->next) {
             if (!node->next) {
-                tls_450.last[pool] = node;
+                (*(VectorPools *)tlsContext.firstFreeNode).last[pool] = node;
                 break;
             }
         }
@@ -80,10 +71,10 @@ void __fastcall ColRemoveGlobregFromHashTable(tagSYM *sym, int removeFromList)
         SbvFreeList(live);
         BvFreePbv(live);
     }
-    if (removeFromList && tls_0.uncolored)
-        tls_0.uncolored = RemoveFromList(sym, tls_0.uncolored);
+    if (removeFromList && tlsContext.uncolored)
+        tlsContext.uncolored = RemoveFromList(sym, tlsContext.uncolored);
 
-    tagSYM **link = &tls_0.hash[regno & 0x3ff];
+    tagSYM **link = &tlsContext.globregs[regno & 0x3ff];
     for (;;) {
         if (!*link)
             assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\color.c", 0x1b06);
@@ -91,8 +82,8 @@ void __fastcall ColRemoveGlobregFromHashTable(tagSYM *sym, int removeFromList)
             *link = sym->classNext;
             unsigned saved = sym->globalRegno;
             memset(sym, 0, sizeof(tagSYM));
-            sym->classNext = tls_0.free;
-            tls_0.free = sym;
+            sym->classNext = tlsContext.freeGlobreg;
+            tlsContext.freeGlobreg = sym;
             sym->globalRegno = saved;
             return;
         }

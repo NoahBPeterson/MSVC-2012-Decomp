@@ -1,6 +1,7 @@
 // build: /O2
 // LoLegalize: replace the machine operands of a tuple and run the legalization helpers.
 #include "tuple.h"
+#include "context.h"
 
 struct tagFUNC {
     char field_0[0xe4];
@@ -17,8 +18,6 @@ struct LOOPEQS {
 
 extern const __int64 Opcode_dope[];
 extern const unsigned char g_10006908[];
-extern __declspec(thread) int tls_1073c;
-extern __declspec(thread) tagFUNC *tls_dccc;
 
 Tuple *__fastcall LoMdReplaceOperand(Tuple *t, Tuple *op,
                                      Tuple *(__fastcall *replace)(Tuple *, Tuple *, Tuple *));
@@ -94,6 +93,6 @@ void __fastcall LoLegalize(Tuple *t)
             }
         }
     }
-    if (tls_1073c != 0 && (tls_dccc->field_e4 & 0x20000) == 0)
+    if (tlsContext.profileMode != 0 && (tlsContext.func->field_e4 & 0x20000) == 0)
         PogoMdLegalize(t);
 }

@@ -1,31 +1,14 @@
 // build: ltcg /O2
 // SsaGoptRenameLvals: a new definition on the rename stacks for each destination of an instruction.
 #include "decls.h"
-
-// The thread's block from its start: the code addresses every field from there.
-struct ThreadState {
-    char field_0[0x1e8];
-    pool_header renames;                                // 0x1e8, MEMPOOL_18
-    char field_1fc[0x1146c - 0x1fc];
-    tagBV *activeSymbols;                               // 0x1146c
-    char field_11470[0x11484 - 0x11470];
-    tagOPTRENAME **renameOfDef;                         // 0x11484, by definition number
-    int *hashOfDef;                                     // 0x11488
-    char field_1148c[0x114a8 - 0x1148c];
-    unsigned defCapacity;                               // 0x114a8
-    char field_114ac[0x114b8 - 0x114ac];
-    int associateSets;                                  // 0x114b8, parts of a symbol are renamed with it
-    char field_114bc[0x114dc - 0x114bc];
-    unsigned defCount;                                  // 0x114dc, the last definition number
-};
-__declspec(thread) ThreadState tls_0;                   // defined here, so that the link knows the offsets in it
+#include "context.h"
 
 extern const unsigned long RegAttrib[];                 // bit 2: a register the compiler does not follow
 
 unsigned char SbvTestBit(tagBV *bv, unsigned long bit);
 tagSBV *SbvAlloc(tagBV *bv);
 
-CHECKED_READ(defCapacity)
+CHECKED_READ(tls_114a8)
 CHECKED_READ(activeSymbols)
 CHECKED_READ(spareLeft)
 CHECKED_READ(blocks)
@@ -50,8 +33,8 @@ static __forceinline tagSYM *SymOf(Tuple *leaf)
 // result: with a copy on each of the three ways c2 keeps the two apart, as the original does (it joins a single copy).
 static __forceinline tagOPTRENAME *NewRename(tagOPTRENAME *&fresh)
 {
-    pool_header *h = &tls_0.renames;
-    if (Read_spareLeft(&tls_0.renames) >= sizeof(tagOPTRENAME)) {
+    pool_header *h = &((pool_header &)tlsContext.pools[0x78]);
+    if (Read_spareLeft(&((pool_header &)tlsContext.pools[0x78])) >= sizeof(tagOPTRENAME)) {
         fresh = (tagOPTRENAME *)h->spare;
         h->spareLeft -= sizeof(tagOPTRENAME);
         h->spare = (char *)(fresh + 1);
@@ -114,16 +97,16 @@ static __forceinline void SetBit(tagBV *bv, unsigned long bit)
 // SsaOptPushDefRename (0x1005dbf0), in line here, for a destination that nothing else can reach.
 static __forceinline void PushRename(Tuple *t, Tuple *leaf, tagBLOCK *block)
 {
-    int hash = tls_0.hashOfDef[leaf->defNo];
+    int hash = tlsContext.definitionHash[leaf->defNo];
     if (!leaf->ssaKind) {
-        ++tls_0.defCount;
-        leaf->set_ssa_DefNo(tls_0.defCount);
+        ++tlsContext.lastDefinition;
+        leaf->set_ssa_DefNo(tlsContext.lastDefinition);
         leaf->ssaKind = SSA_CONTEXT_TWO;
         leaf->ud_link = t;
-        if (tls_0.defCount >= tls_0.defCapacity)
-            SsaRealloc(Read_defCapacity(&tls_0), 1);
+        if (tlsContext.lastDefinition >= ((unsigned &)tlsContext.tls_114a8))
+            SsaRealloc(Read_tls_114a8(&tlsContext), 1);
     }
-    tls_0.hashOfDef[leaf->defNo] = hash;
+    tlsContext.definitionHash[leaf->defNo] = hash;
     tagBV *inUse;
     tagOPTRENAME **stack = &SsaObtainStackAndBv(t, leaf, &inUse)[hash];
     tagOPTRENAME *old = *stack;
@@ -135,7 +118,7 @@ static __forceinline void PushRename(Tuple *t, Tuple *leaf, tagBLOCK *block)
     fresh->def = leaf;
     fresh->hash = hash;
     fresh->uses = 0;
-    if (tls_0.associateSets)
+    if (tlsContext.renamesParts)
         ren = SsaOptMaintainAssociateSet(leaf, t, hash, fresh, old, block);
     tagOPTRENAME *below = *stack;
     ren->prev = below;
@@ -143,7 +126,7 @@ static __forceinline void PushRename(Tuple *t, Tuple *leaf, tagBLOCK *block)
     SetBit(inUse, hash);
     if (t->opcode == 0x529)
         ren->killActions = below->killActions;
-    tls_0.renameOfDef[leaf->defNo] = ren;
+    tlsContext.renames[leaf->defNo] = ren;
 }
 
 // ---- which destinations are renamed ----
@@ -204,7 +187,7 @@ void SsaGoptRenameLvals(tagBLOCK *block, Tuple *t, SSACLASS cls)
             if (HasOwnDefByKind(leaf))
                 continue;
             if (SsaOptIsAliasedRenameCandidate(leaf)) {
-                SsaOptPushDefRename(t, SSA_CONTEXT_TWO, leaf, tls_0.hashOfDef[leaf->defNo], block);
+                SsaOptPushDefRename(t, SSA_CONTEXT_TWO, leaf, tlsContext.definitionHash[leaf->defNo], block);
             } else if (leaf->kind == 7) {
                 SsaOptPushDefRename(t, SSA_CONTEXT_TWO, leaf, leaf->hash, block);
                 return;
@@ -212,7 +195,7 @@ void SsaGoptRenameLvals(tagBLOCK *block, Tuple *t, SSACLASS cls)
         }
     } else if (cls == SSACLASS_THREE) {
         for (; leaf; leaf = leaf->next) {
-            if (leaf->opcode == 0x4fc && tls_0.activeSymbols && SbvTestBit(Read_activeSymbols(&tls_0), leaf->sym->number)) {
+            if (leaf->opcode == 0x4fc && tlsContext.activeSymbols && SbvTestBit(Read_activeSymbols(&tlsContext), leaf->sym->number)) {
                 leaf->ud_link = 0;
                 leaf->set_ssa_DefNo(0);
                 leaf->ssaKind = 0;
@@ -228,7 +211,7 @@ void SsaGoptRenameLvals(tagBLOCK *block, Tuple *t, SSACLASS cls)
             if (HasOwnDef(leaf))
                 continue;
             if (IsTracked(leaf)) {
-                SsaOptPushDefRename(t, SSA_CONTEXT_TWO, leaf, tls_0.hashOfDef[leaf->defNo], block);
+                SsaOptPushDefRename(t, SSA_CONTEXT_TWO, leaf, tlsContext.definitionHash[leaf->defNo], block);
             } else if (leaf->kind == 7) {
                 SsaOptPushDefRename(t, SSA_CONTEXT_TWO, leaf, leaf->hash, block);
                 return;

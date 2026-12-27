@@ -1,4 +1,5 @@
 // Sets up buffer-overrun coloring: off for managed code, otherwise empties the lists and makes the two initializer segments.
+#include "context.h"
 struct tagMOD;
 struct tagSYMBOL;
 struct initil;
@@ -32,7 +33,6 @@ struct tagSYMBOL {
 #pragma pack(pop)
 struct tagMOD { tagMOD *next; void *symtab; char field_8[0x390]; unsigned flags; };
 struct _tag_NSYMLIST { unsigned count; void *head; void *tail; unsigned pool; };
-extern __declspec(thread) void *tls_854;
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
@@ -56,7 +56,7 @@ void BGIInit()
     if (CompileTargetsClr()) {
         BGIEnabled.value = 0;
         for (tagMOD *m = ModListHead.value; m; m = m->next) {
-            tls_854 = m->symtab;
+            tlsContext.moduleName = m->symtab;
             m->flags &= 0x87ffffff;
         }
         return;

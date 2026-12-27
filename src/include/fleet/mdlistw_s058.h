@@ -58,8 +58,6 @@ struct tagCALLSIGNATURE {
 char *__fastcall getmem(unsigned int a, unsigned int size);        // 0x10128440, memallo.obj
 extern "C" __declspec(dllimport) int __cdecl sprintf_s(char *buffer, unsigned int size, const char *format, ...);
 
-extern __declspec(thread) int tls_98a0;                        // current output column
-
 void __fastcall assert(const unsigned short *condition, int line); // 0x101c01d0, debug.obj
 
 class ValidateNoWorkerWrite {};
@@ -83,15 +81,11 @@ void __fastcall WvmMdPrintSig(tagCORSIG *sig, unsigned long arg);    // 0x101f5c
 TupleType __fastcall p2type(unsigned int a, unsigned long b, unsigned short c, unsigned short d); // 0x100be420
 char *__fastcall WvmMdGetType(TupleType type, long value, int flag); // 0x101f48c0
 
-// Compiler options live in a structure pointed to by a thread-local slot at 0x850.
+// The module (tlsContext.module) as the listing sees it: its options.
 struct tagMDOPTIONS {
     char pad[0x394];
     unsigned char flags;                                // 0x394
 };
-extern __declspec(thread) tagMDOPTIONS *tls_850;
-extern __declspec(thread) tagSYMBOL *tls_989c;
-extern __declspec(thread) tagSYMBOL *tls_dd24;
-
 tagSYMBOL *LiPrintSegDef(tagSYMBOL *segment, int);
 
 long __fastcall WvmMdPrintInit(initil *init);                    // 0x101f4e20
@@ -102,9 +96,3 @@ char *__fastcall list_namestring(tagSYMBOL *symbol);             // 0x101e0930, 
 char *__fastcall WvmMdGetType2(TupleType type, long value);       // 0x101f4810
 
 
-// The thread's output state; the column counter lives at 0x98a0 in it.
-struct tagTLSOUTPUT {
-    char pad[0x98a0];
-    int column;
-};
-extern __declspec(thread) tagTLSOUTPUT *tls_0;

@@ -4,6 +4,7 @@
 // 0x7f-bucket file table; the (len, kind, bytes) hash blob is shared by every file of
 // the same name (see the 2005 reference, adapted to the 2012 data).
 #include <string.h>
+#include "context.h"
 
 struct FILEENT {
     FILEENT *next;                              // +0
@@ -29,9 +30,6 @@ struct tagMOD {
     FILEENT *filetable[0x7f];                    // +0x2c, indexed by key % 0x7f
 };
 
-extern __declspec(thread) tagMOD *tls_850;
-extern __declspec(thread) char tls_1858[];       // the file name just read
-
 extern "C" __declspec(dllimport) int __stdcall MultiByteToWideChar(unsigned, unsigned long,
     const char *, int, unsigned short *, int);
 char *__fastcall getmem(unsigned pool, unsigned size);
@@ -47,7 +45,7 @@ void __fastcall insertfilename(tagSYMBOL *sym, unsigned char *hash, unsigned cha
     unsigned long bucket;
 
     e->key = sym->field_28;
-    MultiByteToWideChar(0xfde9, 0, tls_1858, -1, wname, 0x104);
+    MultiByteToWideChar(0xfde9, 0, tlsContext.nameBuffer, -1, wname, 0x104);
     item = LookupFilenameString(wname);
     e->name = item->name;
     b = (unsigned char *)item->field_8;
@@ -62,6 +60,6 @@ void __fastcall insertfilename(tagSYMBOL *sym, unsigned char *hash, unsigned cha
         item->field_8 = (int)b;
     }
     bucket = sym->field_28 % 0x7f;
-    e->next = tls_850->filetable[bucket];
-    tls_850->filetable[bucket] = e;
+    e->next = tlsContext.module->filetable[bucket];
+    tlsContext.module->filetable[bucket] = e;
 }

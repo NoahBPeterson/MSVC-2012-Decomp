@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Spilling a pseudo-register across a live range (color.obj).
+#include "context.h"
 
 struct tagBV { void *head; unsigned char pool; };
 struct tagFUNC;
@@ -85,13 +86,6 @@ tagSYM *__fastcall SymMakeTmpReg(TupleType type);
 void __fastcall SymSetSyDef(tagSYM *sym, Tuple *def);
 
 extern const int RegClass[];
-struct LineState {
-    char pad_0[0xdcb0];
-    unsigned currentLine;
-    char pad_dcb4[8];
-    unsigned relativeLine;
-};
-__declspec(thread) LineState tls_0;
 
 // From tuple/navigation.cpp: the link sees that the search leaves `reg` in edx.
 __declspec(noinline) Tuple *__fastcall Tuple::FindReg(Tuple *list, tagSYM *reg)
@@ -157,9 +151,9 @@ static __forceinline void SetLine(unsigned *slot, unsigned line)
 
 static __forceinline void SetLines(tagFUNC *func, Tuple *t)
 {
-    SetLine(&tls_0.relativeLine, LineOf(t));
+    SetLine(&((unsigned &)tlsContext.line), LineOf(t));
     if (LineOf(t))
-        SetLine(&tls_0.currentLine, LineOf(t) + func->baseLine);
+        SetLine(&((unsigned &)tlsContext.sourceLine), LineOf(t) + func->baseLine);
 }
 
 static __forceinline int IsUseOf(Tuple *t, tagSYM *sym)

@@ -1,5 +1,6 @@
 // build: ltcg
 // Works out how often a loop runs, from the comparison at its end (globlopt.obj).
+#include "context.h"
 
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 struct tagBV;
@@ -77,17 +78,6 @@ void GoptDeleteFlowArc(tagBLOCK *from, tagBLOCK *to, tagFUNC *func, int);
 void PogoTupCondToUncondBranch(Tuple *branch, int);
 
 // The thread's block. The compiler's state starts 8 bytes into it.
-struct ThreadState {
-    unsigned char field_8[0xdd9c];
-    tagBV *countedIVs;              // 0xdda4
-    unsigned char field_dda8[0x1073c - 0xdda8];
-    int pogoMode;                   // 0x1073c: set while a recorded profile is used
-};
-struct ThreadBlock {
-    unsigned char field_0[8];
-    ThreadState state;              // 0x08
-};
-__declspec(thread) ThreadBlock tls_0;
 
 static __forceinline int IsNumber(TupleType type)
 {
@@ -165,9 +155,9 @@ unsigned char LoptCalcLoopCount(tagLOOP *loop, tagFUNC *func)
                         } else {
                             loop->count = Tuple::UseLeaf(count);
                             if (((unsigned short)iv->type.bits & 0xfff) < 8 && LoptConsistentTypes(iv) && !mayWrap) {
-                                ThreadState *state = &tls_0.state;
+                                CContext *state = &tlsContext;
                                 __assume(state != 0);
-                                SbvSetBit(state->countedIVs, iv->sym->key);
+                                SbvSetBit(state->tls_dda4, iv->sym->key);
                             }
                             counted = 1;
                         }
@@ -182,7 +172,7 @@ unsigned char LoptCalcLoopCount(tagLOOP *loop, tagFUNC *func)
         loop->compare = compare;
     } else {
         Tuple::Remove(compare, 0);
-        if (tls_0.state.pogoMode)
+        if (tlsContext.profileMode)
             PogoTupCondToUncondBranch(branch, 0);
         Tuple::RemoveBranch(branch);
         GoptDeleteFlowArc(last, first, func, 0);

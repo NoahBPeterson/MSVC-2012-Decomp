@@ -1,4 +1,5 @@
 // Generates the code of a switch and restores the no-default flag.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -57,29 +58,27 @@ struct tagPROBEINFO {
     __int64 field_30;
 };
 struct tagPOGOMODE { int mode; };
-extern __declspec(thread) tagPOGOMODE tls_1073c;
-extern __declspec(thread) int tls_11504;
 int SwNoDefault(casenode_st *node);
 long SwTidyCases(casenode_st *node, int merge);
 Tuple *SwChooseMethod(casenode_st *node, Tuple *label, long count, Tuple *value, Tuple *t, tagPROBEINFO *probe, __int64 a, __int64 b, int flag);
 // @ 0x101655d0 forced 0,5,6/1,2,3,4; frame align on
 Tuple *SwGenSwitch(casenode_st *node, Tuple *t)
 {
-    int saved = tls_11504;
+    int saved = tlsContext.noDefault;
     int flag = 0;
-    tls_11504 = SwNoDefault(node);
+    tlsContext.noDefault = SwNoDefault(node);
     long count = SwTidyCases(node, 1);
     Tuple *made;
-    if (tls_1073c.mode == 2) {
+    if (((tagPOGOMODE &)tlsContext.profileMode).mode == 2) {
         tagPROBEINFO *probe = t->next->probe;
         probe->field_30 += node->field_38;
-        if (Read_mode(&tls_1073c) == 2 && node->field_28) {
+        if (Read_mode(&((tagPOGOMODE &)tlsContext.profileMode)) == 2 && node->field_28) {
             node->field_28 = 0;
             flag = 1;
         }
         made = SwChooseMethod(node->next, node->label, count, t->dst, t, probe, probe->field_30, *probe->field_1c, flag);
     } else
         made = SwChooseMethod(node->next, node->label, count, t->dst, t, 0, 0, 0, flag);
-    tls_11504 = saved;
+    tlsContext.noDefault = saved;
     return made;
 }

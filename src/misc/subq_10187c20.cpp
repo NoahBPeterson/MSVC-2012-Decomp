@@ -1,17 +1,17 @@
 // @ 0x10187c20 forced 0,7,9,12,14,16,17,6,15,1,3,5,8,2,4,13,18,19,20/10,11
 // Name of the default runtime library for the /M* switches (misc.obj).
+#include "context.h"
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 struct tagMOD {
     char field_0[0x398];
     unsigned flags;
 };
-extern __declspec(thread) tagMOD *tls_850;
 extern AccessControlled<int, ValidateNoWorkerWrite> LibD, LibL, LibLd, LibDd, LibTd, LibT;
 
 char *__fastcall default_lib()
 {
-    unsigned mf = tls_850->flags;
+    unsigned mf = tlsContext.module->flags;
     if (mf & 2) {
         if (mf & 1)
             return 0;

@@ -1,4 +1,5 @@
 // Closes the metadata section of the object file.
+#include "context.h"
 struct tagMOD;
 struct tagSYMBOL;
 struct initil;
@@ -43,7 +44,6 @@ class ValidateNoWorkerWrite;
 extern AccessControlled<void (__fastcall *)(tagSYMBOL *), ValidateNoWorkerWrite> obj_setcurrent;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmAmbientManaged;
 extern void (*g_10304094)();
-extern __declspec(thread) tagMOD *tls_850;
 unsigned long newkey();
 tagSYMBOL *newseg(const char *, char *, unsigned long, int, int);
 tagSYMBOL *seginit(tagSYMBOL *);
@@ -57,7 +57,7 @@ void CoffCloseMetaData()
     seginit(segment);
     segment->alignment = 1;
     obj_setcurrent.value(segment);
-    tagMOD *mod = tls_850;
+    tagMOD *mod = tlsContext.module;
     if ((mod->field_388 & 4) || FWvmAmbientManaged.value) {
         if (mod->metadata)
             IMetaEmit((tagCILMETASCOPE *)mod->scope, 0);

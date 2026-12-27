@@ -1,4 +1,5 @@
 // WpaBUEnterFunc (wpabu.obj): enter a function into the bottom-up walk.
+#include "context.h"
 class Tuple;
 struct Entry {
     char field_0[0x1c];
@@ -61,7 +62,7 @@ struct SymChunk {
     char field_8[4];
     tagSYM symbols[1];                 // +0xc
 };
-struct SymTable {
+struct tagBESYMTAB {
     char field_0[0x10];
     SymChunk *head;                    // +0x10
 };
@@ -75,30 +76,18 @@ struct WpaAliasNode {
     char field_11[7];
 };
 
-// The compiler thread state at TLS offset 8, as far as this pass reads it.
-struct WpaThreadState {
-    char field_0[0x6e4];
-    int field_6e4;                     // 0x6e4
-    char field_6e8[0x850 - 0x6e8];
-    WpaAliasNode *aliasTable[0x400];   // 0x850
-    char field_1850[0x1152c - 0x1850];
-    SymTable *syms;                   // 0x1152c
-};
-extern __declspec(thread) WpaThreadState tls_8;
-
-
 // The alias table's entry of a symbol, made when there is none yet.
-static __forceinline WpaAliasNode *WpaAliasEntry(WpaThreadState *state, tagSYMBOL *sym)
+static __forceinline WpaAliasNode *WpaAliasEntry(CContext *state, tagSYMBOL *sym)
 {
     unsigned index = sym->field_28 & 0x3ff;
-    WpaAliasNode *node = state->aliasTable[index];
+    WpaAliasNode *node = ((WpaAliasNode **)state->symbolMap)[index];
     while (node && node->sym != sym)
         node = node->next;
     if (!node) {
         node = (WpaAliasNode *)getmem(0, sizeof(WpaAliasNode));
         node->sym = sym;
-        node->next = state->aliasTable[index];
-        state->aliasTable[index] = node;
+        node->next = ((WpaAliasNode **)state->symbolMap)[index];
+        ((WpaAliasNode **)state->symbolMap)[index] = node;
     }
     return node;
 }
@@ -125,8 +114,8 @@ static __forceinline int IsLocalStatic(tagSYMBOL *sym)
 static __forceinline void WpaMarkNotRestrict(tagSYMBOL *sym)
 {
     if (sym && sym->field_34 == 1) {
-        WpaThreadState *state = &tls_8;
-        if (state && state->field_6e4)
+        CContext *state = &tlsContext;
+        if (state && state->tls_6ec)
             WpaAliasEntry(state, sym)->flags |= 1;
         else
             sym->field_40 |= 4;
@@ -136,8 +125,8 @@ static __forceinline void WpaMarkNotRestrict(tagSYMBOL *sym)
 static __forceinline void WpaMarkNotConst(tagSYMBOL *sym)
 {
     if (sym && sym->field_34 == 1) {
-        WpaThreadState *state = &tls_8;
-        if (state && state->field_6e4)
+        CContext *state = &tlsContext;
+        if (state && state->tls_6ec)
             WpaAliasEntry(state, sym)->flags |= 2;
         else
             sym->field_40 |= 8;
@@ -149,8 +138,8 @@ void __fastcall WpaBUEnterFunc(tagFUNC *func, WPA_PHASE phase)
 {
     if (phase != WPAP_BOTTOMUP)
         WpaInitialOptsAndSetup(func, phase, 1, 1);
-    WpaThreadState *state = &tls_8;
-    for (SymChunk *chunk = state->syms->head; chunk; chunk = chunk->next) {
+    CContext *state = &tlsContext;
+    for (SymChunk *chunk = state->symtab->head; chunk; chunk = chunk->next) {
         for (tagSYM *entry = chunk->symbols; entry < chunk->end; entry++) {
             if (entry->field_8 == 0x10)
                 continue;

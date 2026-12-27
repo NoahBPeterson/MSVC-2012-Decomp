@@ -1,6 +1,7 @@
 // build: ltcg
 // Dropping cases of a switch that need no test of their own: they go where the default goes, or continue the range of
 // the case before them.
+#include "context.h"
 struct tagSYM {
     int field_0;
     int field_4;
@@ -43,13 +44,6 @@ struct casenode_st {
     Tuple *t;                  // 0x18
 };
 
-struct ThreadState {
-    char field_0[0xdcf4];
-    int managed;               // 0xdcf4
-    char field_dcf8[0x1073c - 0xdcf8];
-    int profileMode;           // 0x1073c
-};
-__declspec(thread) ThreadState tls_0;
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
@@ -120,9 +114,9 @@ long SwTidyCases(casenode_st *node, int flag)
             Tuple *ti = Tuple::FindNextInstr(next->t);
             if (ti && ti->kind == 0x14 && ti->opcode == 0x58f && ti->sym->field_4 == 5)
                 ti = ti->next;
-            if (tls_0.managed && !FWvmSafe.value && ti && ti->opcode == 0x58d) {
+            if (tlsContext.optimizing && !FWvmSafe.value && ti && ti->opcode == 0x58d) {
                 if (IsAssumeZero(ti)) {
-                    if (tls_0.profileMode == 2)
+                    if (tlsContext.profileMode == 2)
                         PogoSwCombineCase(next, node, 2);
                     node->next = next->next;
                     next = node;
@@ -145,7 +139,7 @@ long SwTidyCases(casenode_st *node, int flag)
             }
             if (next->t == t ||
                 (IS_PLAIN_BRANCH(ti) && (LabelOf(ti->src) == t->field_2c || (target && LabelOf(ti->src) == target)))) {
-                if (tls_0.profileMode == 2)
+                if (tlsContext.profileMode == 2)
                     PogoSwCombineCase(next, node, 1);
                 node->next = next->next;
                 next = node;
@@ -154,7 +148,7 @@ long SwTidyCases(casenode_st *node, int flag)
             }
         }
         if (flag && next && node->t == next->t && node->high == next->low - 1) {
-            if (tls_0.profileMode == 2)
+            if (tlsContext.profileMode == 2)
                 PogoSwCombineCase(next, node, 0);
             node->high = next->high;
             node->next = next->next;

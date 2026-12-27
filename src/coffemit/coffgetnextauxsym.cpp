@@ -1,5 +1,6 @@
 // Gives the next auxiliary symbol record; a section's record is made on the spot.
 #include "coffemit.h"
+#include "context.h"
 extern "C" long _InterlockedIncrement(volatile long *);
 #pragma intrinsic(_InterlockedIncrement)
 extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
@@ -43,9 +44,6 @@ struct tagCOFF_SYM {
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<BTree<10, tagCOFF_SYM> *, ValidateNoWorkerWrite> g_103e6fe4;
-extern __declspec(thread) _IMAGE_AUX_SYMBOL_EX tls_58fc;
-extern __declspec(thread) tagCOFF_SYM tls_5910;
-extern __declspec(thread) unsigned long tls_5920;
 long CoffGetSectionAuxSym(_IMAGE_AUX_SYMBOL_EX *, tagCOFF_SYM *);
 
 template<int Pool, class T>
@@ -71,20 +69,20 @@ __forceinline T *BTree<Pool, T>::Find(unsigned index)
 void *CoffGetNextAuxSym(unsigned long *index)
 {
     if (!index) {
-        tls_5920 = ~0ul;
+        tlsContext.tls_5920 = ~0ul;
         return 0;
     }
     tagCOFF_SYM *sym = g_103e6fe4.value->Find(*index);
     switch (sym->kind) {
     case 2:
-        if (tls_5920 == *index)
+        if (tlsContext.tls_5920 == *index)
             return 0;
-        tls_5920 = *index;
-        tls_5910.section = CoffGetSectionAuxSym(&tls_58fc, sym);
-        tls_58fc.section.lines = 0xffff;
-        tls_5910.kind = 5;
-        tls_5910.aux = &tls_58fc;
-        return &tls_5910;
+        tlsContext.tls_5920 = *index;
+        (*(tagCOFF_SYM *)tlsContext.tls_5910).section = CoffGetSectionAuxSym(&(*(_IMAGE_AUX_SYMBOL_EX *)tlsContext.tls_58fc), sym);
+        (*(_IMAGE_AUX_SYMBOL_EX *)tlsContext.tls_58fc).section.lines = 0xffff;
+        (*(tagCOFF_SYM *)tlsContext.tls_5910).kind = 5;
+        (*(tagCOFF_SYM *)tlsContext.tls_5910).aux = &(*(_IMAGE_AUX_SYMBOL_EX *)tlsContext.tls_58fc);
+        return &(*(tagCOFF_SYM *)tlsContext.tls_5910);
     default:
         ++*index;
         return sym;

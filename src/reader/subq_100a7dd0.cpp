@@ -1,5 +1,6 @@
 // build: /O2
 // RdrOpName (reader.obj): pushes the address of the symbol that a name in the front end's tree stands for.
+#include "context.h"
 extern "C" void *__cdecl memset(void *, int, unsigned);
 #pragma intrinsic(memset)
 extern "C" void _ReadWriteBarrier();
@@ -113,27 +114,6 @@ struct tagMOD {
     char field_365[0x398 - 0x365];
     unsigned char flags;                                // 0x398
 };
-struct ReaderState {                                    // names count from the start of the thread's block
-    char field_8[0x7ac - 8];
-    Tuple *freeAddressTuples;                           // 0x7ac
-    char field_7b0[0x850 - 0x7b0];
-    tagMOD *module;                                     // 0x850
-    char field_854[0xdca0 - 0x854];
-    unsigned pointerType;                               // 0xdca0
-    char field_dca4[0x108e8 - 0xdca4];
-    tagTUPSTACK *freeStacks;                            // 0x108e8
-    char field_108ec[0x123f4 - 0x108ec];
-    int managed;                                        // 0x123f4
-    int field_123f8;
-    int mapsSymbols;                                    // 0x123fc, to the ones of the metadata
-    char field_12400[0x12418 - 0x12400];
-    unsigned unsupported;                               // 0x12418, what the function has that managed code can't do
-};
-struct ThreadState {
-    char field_0[8];
-    ReaderState state;
-};
-extern __declspec(thread) ThreadState tls_0;
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
@@ -172,37 +152,37 @@ template<int Mask> static __forceinline bool HasFlag(tagMOD *module)
     __assume(module != 0);
     return (module->flags & Mask) != 0;
 }
-static __forceinline ReaderState *State()
+static __forceinline CContext *State()
 {
-    ReaderState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
 static __forceinline unsigned long MappedOpcode(unsigned long op)
 {
-    if (UsesVex(tls_0.state.module) && op - 1 <= 0x4f3)
+    if (UsesVex(tlsContext.module) && op - 1 <= 0x4f3)
         op = Vex_Opcodes[op];
     return op;
 }
 // Tuple::MakeDataAddr, inlined.
 static __forceinline Tuple *MakeDataAddr(unsigned long op, tagSYM *sym)
 {
-    DataAddrTuple *t = AllocateTuple<DataAddrTuple>(tls_0.state.freeAddressTuples);
+    DataAddrTuple *t = AllocateTuple<DataAddrTuple>(tlsContext.freeTuples[0x2c]);
     t->opcode = MappedOpcode(op);
     tagSYMBOL *variable = sym->symbol;
-    if (variable && variable->kind == SK_DATA && (variable->flags & 0x1000) && !tls_0.state.managed)
+    if (variable && variable->kind == SK_DATA && (variable->flags & 0x1000) && !tlsContext.managed)
         t->type = g_103f387c;
     else
-        t->type.bits = tls_0.state.pointerType;
+        t->type.bits = tlsContext.pointerType;
     t->sym = sym;
     return t;
 }
 // Tuple::MakeCodeAddr, inlined.
 static __forceinline Tuple *MakeCodeAddr(unsigned long op, tagSYMBOL *symbol)
 {
-    CodeAddrTuple *t = AllocateTuple<CodeAddrTuple>(tls_0.state.freeAddressTuples);
+    CodeAddrTuple *t = AllocateTuple<CodeAddrTuple>(tlsContext.freeTuples[0x2c]);
     t->opcode = op;
-    t->type.bits = tls_0.state.pointerType;
+    t->type.bits = tlsContext.pointerType;
     t->symbol = symbol;
     return t;
 }
@@ -228,15 +208,15 @@ void RdrOpName(tagTUPSTACK **stack, tagNODE *node, tagFUNC *func)
 {
     tagSYMBOL *symbol = node->symbol;
     if (symbol->kind == SK_FUNCTION) {
-        if (tls_0.state.mapsSymbols && !HasMappedStorage(symbol)) {
+        if (tlsContext.tls_123fc && !HasMappedStorage(symbol)) {
             node->symbol = WvmMdMapSsrEntry(symbol, func);
         } else {
             if (HasMappedStorage(symbol))
-                tls_0.state.unsupported |= 0x800;
+                ((unsigned &)tlsContext.tls_12418) |= 0x800;
             if (node->symbol->flags & 0x20000000)
-                tls_0.state.unsupported |= 0x10000;
+                ((unsigned &)tlsContext.tls_12418) |= 0x10000;
             if (Bit15(node->symbol) && (node->symbol->flags2 & 0x20000))
-                tls_0.state.unsupported |= 0x1000;
+                ((unsigned &)tlsContext.tls_12418) |= 0x1000;
         }
     }
 
@@ -261,7 +241,7 @@ void RdrOpName(tagTUPSTACK **stack, tagNODE *node, tagFUNC *func)
     default:
         __assume(0);
     }
-    if (node->op == 0x26 && ClrCallIL.value && HasFlag<2>(tls_0.state.module) && !HasFlag<1>(tls_0.state.module) && tls_0.state.managed &&
+    if (node->op == 0x26 && ClrCallIL.value && HasFlag<2>(tlsContext.module) && !HasFlag<1>(tlsContext.module) && tlsContext.managed &&
         node->symbol->kind == SK_FUNCTION && (func->symbol->flags2 & 0x10000)) {
         address = Tuple::MakeTmpUnary(0x50d, g_103ea4b0, address, 0, 0);
         Tuple *t = Tuple::MakeIntrinsic(0x517, g_103ea4b0, Tuple::MakeTmpReg(g_103ea4b0), ((OpTuple *)address)->dst,
@@ -273,10 +253,10 @@ void RdrOpName(tagTUPSTACK **stack, tagNODE *node, tagFUNC *func)
     Tuple *list = address;
     tagTUPSTACK *top;
     Tuple *head;
-    if (tls_0.state.freeStacks) {
+    if (tlsContext.freeStacks) {
         _ReadWriteBarrier();                            // the free list is tested before it is loaded, as in RdrTupStackPush
-        top = tls_0.state.freeStacks;
-        tls_0.state.freeStacks = top->next;
+        top = tlsContext.freeStacks;
+        tlsContext.freeStacks = top->next;
         head = top->head;
         top->next = 0;
         top->head = 0;
@@ -310,8 +290,8 @@ void RdrOpName(tagTUPSTACK **stack, tagNODE *node, tagFUNC *func)
 
     int kind = named->kind;
     if ((kind == SK_DATA || kind == SK_FUNCTION) && IsImported(named) &&
-        (kind == SK_DATA || !HasFlag<2>(tls_0.state.module)))
-        RdrExtract(top, *(TupleType *)&tls_0.state.pointerType, 0, 0, 0xff);
+        (kind == SK_DATA || !HasFlag<2>(tlsContext.module)))
+        RdrExtract(top, *(TupleType *)&tlsContext.pointerType, 0, 0, 0xff);
     if (node->symbol->kind == SK_DATA && (node->symbol->flags & 8))
         RdrExtract(*stack, ((DataAddrTuple *)address)->sym->type, 0, 0, 0xff);
     if (node->symbol->kind == SK_DATA && (node->symbol->flags & 0x1000))

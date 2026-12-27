@@ -3,6 +3,7 @@
 // A file of its own: the original calls GenerateLocalSym, GenerateSDefRangeSym and EmitSavedSepCodeSymInfo.
 // The whole-program link knows that SSGetBESym leaves ecx (the symbol) alone, so the symbol stays in ecx over its
 // calls. SSGetBESym (p2symtab-accessors, 0x1005fc70) below is the real body.
+#include "context.h"
 struct tagMOD;
 struct InlinedFrame;
 #pragma pack(push, 1)
@@ -69,11 +70,10 @@ struct BeSymEntry {
 struct BeSymMap {
     BeSymEntry *buckets[0x400];
 };
-extern __declspec(thread) BeSymMap tls_858;
 
 __declspec(noinline) tagSYM *__fastcall SSGetBESym(tagSYMBOL *sym)
 {
-    BeSymMap *map = &tls_858;
+    BeSymMap *map = &(*(BeSymMap *)tlsContext.symbolMap);
     __assume(map != 0);
     BeSymEntry *entry = map->buckets[sym->hash & 0x3ff];
     while (entry && entry->sym != sym)

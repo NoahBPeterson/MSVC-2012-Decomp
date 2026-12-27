@@ -1,6 +1,7 @@
 // build: /Zc:wchar_t-
 // Compiles the HLSL text of a function with the D3D compiler and keeps the shader it gives.
 #include <string.h>
+#include "context.h"
 #pragma intrinsic(strlen)
 struct tagBV { unsigned *first; };
 struct tagFUNC {
@@ -52,8 +53,6 @@ extern SingletonPtr<D3DCompilerHandle *, global_symtab_lock, InitD3DCompilerHand
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> DumpAmpShaderInfo;
-extern __declspec(thread) int tls_dcf4;
-extern __declspec(thread) int tls_11598;
 int IsDPDebugInfoGenerationEnabled();
 callStubInfo *sub_102342d0();
 int sub_1022fb00(tagFUNC *, const char *messages);
@@ -82,7 +81,7 @@ void sub_1022c6f0(tagFUNC *func, const char *source)
     int reported = 0;
     ID3D10Blob *code = 0;
     ID3D10Blob *messages = 0;
-    unsigned flags = tls_dcf4 ? COMPILE_OPTIMIZATION_LEVEL2 : COMPILE_SKIP_OPTIMIZATION;
+    unsigned flags = tlsContext.optimizing ? COMPILE_OPTIMIZATION_LEVEL2 : COMPILE_SKIP_OPTIMIZATION;
     if (IsDPDebugInfoGenerationEnabled())
         flags |= COMPILE_DEBUG;
     if (func->flags & 0x1000)
@@ -111,7 +110,7 @@ void sub_1022c6f0(tagFUNC *func, const char *source)
     } else {
         if (!reported)
             fatal(1, L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2dpc.cpp", 0x2b3b);
-        tls_11598 = 1;
+        tlsContext.tls_11598 = 1;
     }
     if (messages)
         messages->Release();

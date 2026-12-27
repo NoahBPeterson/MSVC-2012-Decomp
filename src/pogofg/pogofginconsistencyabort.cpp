@@ -1,4 +1,5 @@
 // Drops the profile of a function whose counts no longer add up: removes its probes and the tuples they needed.
+#include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -94,18 +95,14 @@ template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> WpaBUPass;
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 extern AccessControlled<int, ValidateNoWorkerWrite> FPogoDiagnose;
-struct TLSSTATE { char field_0[0x10734]; int profileMode; };
-extern __declspec(thread) TLSSTATE tls_8;
-extern __declspec(thread) int tls_1073c;
-extern __declspec(thread) int tls_107fc;
 int dbprint(const char *, ...);
 void PogoExpandValueProbes(tagFUNC *);
 void PogoRemoveProbes(tagFUNC *);
 void PogoRemoveIllegalTuples(tagFUNC *);
 struct tagSEGINFO { char field_0[0x4c]; unsigned char kind; };
-static __forceinline TLSSTATE *State()
+static __forceinline CContext *State()
 {
-    TLSSTATE *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -114,12 +111,12 @@ void PogoFgInconsistencyAbort(tagFUNC *func)
 {
     if (!WpaBUPass.value && State()->profileMode == 2)
         PogoExpandValueProbes(func);
-    if (tls_1073c == 2) {
+    if (tlsContext.profileMode == 2) {
         ((tagFUNCINFO *)func->sym->info)->flags &= ~0x2000;
         if (!NoCodeGenPass.value && FPogoDiagnose.value)
             dbprint("Former C4962 : '%s' : Profile-guided optimizations disabled because optimizations caused profile data to become inconsistent.\n", func->sym->name);
     }
-    tls_1073c = 0;
+    tlsContext.profileMode = 0;
     PogoRemoveProbes(func);
     PogoRemoveIllegalTuples(func);
     for (Tuple *t = func->graph->first->first; t; t = t->next) {
@@ -128,14 +125,14 @@ void PogoFgInconsistencyAbort(tagFUNC *func)
             break;
         }
     }
-    if (tls_107fc) {
+    if (tlsContext.separated) {
         Tuple *end = func->graph->last->end;
         Tuple *next;
         for (Tuple *t = func->graph->first->first->next; t != end; t = next) {
             next = t->next;
             if (t->opcode == 0x59f && ((tagSEGINFO *)t->field_28)->kind == 0x20) {
                 Tuple::Remove(t, 0);
-                tls_107fc--;
+                tlsContext.separated--;
             }
         }
     }

@@ -2,6 +2,7 @@
 // Offsets are read off the code of 17.00.61030.
 // build: /O2
 #include "tuple.h"
+#include "context.h"
 
 // Symbols, as these functions see them.
 struct tagSYM {
@@ -40,7 +41,6 @@ extern const unsigned long RegAttrib[];
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T v; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
-extern __declspec(thread) int tls_114a8;
 
 // Whether a kind is an operand; the mask is returned by value, which keeps the original's `and edx, 0xffe`.
 static __forceinline int LeafMask(Tuple *leaf)
@@ -68,26 +68,26 @@ void __fastcall SsaOptInitializeInstr(Tuple *t, int flag)
             }
             if (!flag) {
                 if (leaf->kind == 1)
-                    ++tls_114a8;
+                    ++tlsContext.tls_114a8;
                 else if (leaf->kind == 2) {
                     tagSYM *sym = (tagSYM *)leaf->field_24;
                     if (sym->kind == 3 || sym->kind == 4 || sym->kind == 5 || sym->kind == 6)
-                        ++tls_114a8;
+                        ++tlsContext.tls_114a8;
                     else if (NoCodeGenPass.v) {
                         if (!(sym->field_44 & 4)) {
                             leaf = leaf->next;
                             continue;
                         }
-                        ++tls_114a8;
+                        ++tlsContext.tls_114a8;
                     }
                 }
             } else if ((1 << leaf->kind) & 0x66) {
                 if (leaf->kind == 1) {
                     tagSYM *sym = (tagSYM *)leaf->field_28;
                     if (!sym || sym->kind != 1 || !(RegAttrib[sym->field_20] & 4))
-                        ++tls_114a8;
+                        ++tlsContext.tls_114a8;
                 } else {
-                    ++tls_114a8;
+                    ++tlsContext.tls_114a8;
                 }
             }
             leaf = leaf->next;

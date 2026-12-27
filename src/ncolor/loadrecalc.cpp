@@ -2,6 +2,7 @@
 #include <string.h>
 #pragma intrinsic(memset)
 #include "tuple.h"
+#include "context.h"
 
 struct SymHome {
     char pad_0[0x38];
@@ -28,7 +29,7 @@ struct tagNCOLLOAD {
     unsigned char flags;                            // 0x1c
 };
 enum {
-    LOAD_AT_BLOCK = 1,                              // at the start of a block (tls_0.blocks[block].firstPosition)
+    LOAD_AT_BLOCK = 1,                              // at the start of a block (tlsContext.blockData[block].firstPosition)
     LOAD_2 = 2,
     LOAD_8 = 8,
     LOAD_10 = 0x10,
@@ -68,24 +69,6 @@ struct FuncInfo {
 enum { FUNC_HAS_EH = 0x800000, FUNC_HAS_SEH = 0x4000000 };
 enum { OP_114 = 0x114, KIND_MEM = 2, KIND_5 = 5, KIND_6 = 6 };
 
-struct ColorThread {
-    char pad_0[0xdccc];
-    FuncInfo *function;
-    char pad_dcd0[0xdd08 - 0xdcd0];
-    int speed;
-    char pad_dd0c[0xf640 - 0xdd0c];
-    tagNCOLLIFETIME *candidates;
-    char pad_f644[4];
-    BlockData *blocks;
-    char pad_f64c[8];
-    Tuple **tuples;
-    char pad_f658[0x1c];
-    unsigned *depth;
-    char pad_f678[0x113f8 - 0xf678];
-    tagREGION *region;
-};
-extern __declspec(thread) ColorThread tls_0;
-
 tagSYM *NColGetPhysregAssignedAtAppear(unsigned, tagNCOLLIFETIME *);
 int NColInSpillRange(tagSYM *, unsigned);
 int NColCanExtendAlreadyProcessed(unsigned, tagNCOLLIFETIME *, Tuple *, tagNCOLLIFETIME *);
@@ -99,12 +82,12 @@ unsigned char SbvTestBit(tagBV *, unsigned long);
 int NColCanRecalc(tagNCOLLIFETIME *, unsigned);
 int NColLoadCanBeRecalcd(tagNCOLLIFETIME *, tagNCOLLOAD *, unsigned);
 
-#define CANDIDATE(sym) (&tls_0.candidates[(sym)->home->candidate])
+#define CANDIDATE(sym) (&tlsContext.candidates[(sym)->home->candidate])
 // The register has the operand's size.
 #define SAME_SIZE(op, reg) (!((unsigned short)((op)->type.bits ^ (reg)->type) & 0xfff))
 
 // The weight of a point: 1 << its loop depth.
-#define WEIGHT(position) (1u << tls_0.depth[position])
+#define WEIGHT(position) (1u << tlsContext.zoneDepth[position])
 
 // For each region of a spilled candidate with one definition: repeat the definition at every use instead of loading
 // the value, when every use can take it (NColLoadCanBeRecalcd) and the uses weigh no more than the loads they replace.
@@ -143,7 +126,7 @@ void NColFoldRecalcs(tagNCOLLIFETIME *life)
                 continue;
             if (region->loads || SbvTestBit(life->field_20, def))
                 continue;
-            defTuple = tls_0.tuples[def];
+            defTuple = tlsContext.tuples[def];
             if (!NColMdIsFoldableDef(defTuple) || !NColCanRecalc(life, def))
                 continue;
         }
@@ -152,7 +135,7 @@ void NColFoldRecalcs(tagNCOLLIFETIME *life)
             unsigned position = use->position;
             if (noFold && SbvTestBit(noFold, position))
                 break;
-            Tuple *user = tls_0.tuples[position];
+            Tuple *user = tlsContext.tuples[position];
             if (NColMdNoFoldBenefit(user, defTuple, sym, 0) == 0x7fffffff)
                 break;
             load.position = position;
@@ -165,7 +148,7 @@ void NColFoldRecalcs(tagNCOLLIFETIME *life)
         // weighted by loop depth for speed
         unsigned loads;
         unsigned uses;
-        if (tls_0.speed) {
+        if (tlsContext.favorSpeed) {
             if (region->defs)
                 loads = WEIGHT(def);
             else {
@@ -192,7 +175,7 @@ void NColFoldRecalcs(tagNCOLLIFETIME *life)
             continue;
         for (tagNCOLLOAD *l = region->loads; l; l = l->next)
             if (!(l->flags & (LOAD_AT_BLOCK | LOAD_2 | LOAD_8)))
-                NColRemoveDummyComponentUses(tls_0.tuples[l->position], defTuple, l->position);
+                NColRemoveDummyComponentUses(tlsContext.tuples[l->position], defTuple, l->position);
         NColFoldAwayRegion(region, life, defTuple);
         region->loads = 0;
         region->field_1c = 0;

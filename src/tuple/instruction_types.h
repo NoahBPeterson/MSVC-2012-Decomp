@@ -1,3 +1,4 @@
+#include "context.h"
 #pragma once
 struct tagSYM {
     char field_0[8];
@@ -17,7 +18,6 @@ struct tagMOD {
     char field_365[0x33];
     unsigned char flags;
 };
-extern __declspec(thread) tagMOD *tls_850;
 enum tagMEMPOOL { MP_HEAP = 0 };
 class TupleType {
 public:

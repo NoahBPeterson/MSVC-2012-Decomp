@@ -1,4 +1,5 @@
 // Gives the address of a local variable of the method being read, by number.
+#include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -37,24 +38,21 @@ public:
 };
 struct tagMOD { int field_0; const char *name; };
 struct MSILSIG { int field_0; const char *name; char field_8[0x5a]; short nargs; };
-struct MSILFUNC {
+struct tagFUNC {
     MSILSIG *sig;
     char field_4[0xcc];
     unsigned nlocals;
     tagSYMBOL **locals;
     tagSYMBOL **args;
 };
-extern __declspec(thread) int tls_129b0;
-extern __declspec(thread) MSILFUNC *tls_dcd0;
-extern __declspec(thread) tagMOD *tls_850;
 __declspec(noreturn) void __cdecl fatal_sz(int, ...);
 // @ 0x101fd9e0 forced 0,2,3,4,1,5
 Tuple *MSILGetLocSym(unsigned index)
 {
-    if (tls_129b0)
+    if (tlsContext.noConsts)
         return 0;
-    MSILFUNC *func = tls_dcd0;
+    tagFUNC *func = tlsContext.tls_dcd0;
     if (func->nlocals <= index)
-        fatal_sz(0x160, func->sig->name, tls_850->name);
+        fatal_sz(0x160, func->sig->name, tlsContext.module->name);
     return Tuple::MakeUserAddr(func->locals[index]);
 }

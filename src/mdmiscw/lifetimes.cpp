@@ -1,13 +1,13 @@
 // Lifetime tracking in mdmiscw.obj.
 #include "fleet/mdmiscw_s046.h"
+#include "context.h"
 
 // The compiler state consulted while renaming lifetimes.  The thread-local at
 // offset 0x11534 holds a pointer to the table whose block list starts at +0x10.
-struct RenameStateTable {
+struct tagBESYMTAB {
     char field_0[0x10];
     void *head_10;
 };
-extern __declspec(thread) RenameStateTable *tls_11534;
 
 // @ 0x101f7900 forced 0,1,2,6,7,8,9,3,4,5,10,11,12
 void WvmIdentifyLifetimes(tagFUNC *func)
@@ -29,7 +29,7 @@ void WvmIdentifyLifetimes(tagFUNC *func)
 // @ 0x101f8560 exact
 void WvmRenameLifetimes(tagFUNC *func)
 {
-    RenameStateTable *state = tls_11534;
+    tagBESYMTAB *state = tlsContext.symtab;
     for (void *b = state->head_10; b; b = *(void **)b) {
         for (unsigned char *e = (unsigned char *)b + 0xc;
              e < *(unsigned char **)((char *)b + 4); e += 0x64) {

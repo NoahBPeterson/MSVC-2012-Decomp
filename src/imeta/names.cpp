@@ -1,12 +1,12 @@
 // build: /GS /Zc:wchar_t-
 // Names of the members and types of a metadata scope (imeta.obj).
 #include "metadata.h"
+#include "context.h"
 
 extern "C" __declspec(dllimport) int __stdcall WideCharToMultiByte(unsigned page, unsigned long flags,
                                                                    const unsigned short *text, int length, char *out,
                                                                    int max, const char *, int *);
 void MSILCreateNameFromSig(char *const out, unsigned long max, const unsigned char *sig, unsigned long size);
-extern __declspec(thread) char tls_2878[0x1020];        // the name of the class
 
 // @ 0x101f02b0 exact
 int IMetaGetFullClassName(tagCILMETASCOPE *scope, unsigned type, char *out, int max)
@@ -69,11 +69,11 @@ char *IMetaGetName(tagCILMETASCOPE *scope, unsigned long token, char **className
             const unsigned char *sig;
             unsigned long size;
             VERIFY_AT(0x14aa, scope->import->GetTypeSpecFromToken(type, &sig, &size) >= 0);
-            MSILCreateNameFromSig(tls_2878, 0x101e, sig, size);
+            MSILCreateNameFromSig(tlsContext.managedName, 0x101e, sig, size);
         } else {
-            IMetaGetFullClassName(scope, type, tls_2878, sizeof(tls_2878));
+            IMetaGetFullClassName(scope, type, tlsContext.managedName, sizeof(tlsContext.managedName));
         }
-        *className = tls_2878;
+        *className = tlsContext.managedName;
     } else {
         *className = 0;
     }

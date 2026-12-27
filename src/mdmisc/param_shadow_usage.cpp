@@ -1,4 +1,5 @@
 // How a function uses the four stack slots its caller leaves for the register parameters (mdmisc.obj).
+#include "context.h"
 struct tagSYM {
     unsigned char field_0[9];
     unsigned char field_9;          // 0x09: bit 1: its address is taken
@@ -49,8 +50,6 @@ struct tagFUNC {
 int MdmUsesParamHomeLocations(tagFUNC *func);
 void MdmAddDummyParams(tagFUNC *func, Tuple *entry, Tuple *lastParam);
 
-extern __declspec(thread) int tls_116b8;                // no use is made of the slots
-
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 
@@ -73,14 +72,14 @@ void MdmInitParamShadowUsage(tagFUNC *func)
         addressTaken = addressTaken || (p->sym->field_9 & 2);
     }
     func->paramCount = count;
-    if (tls_116b8)
+    if (tlsContext.tls_116b8)
         return;
     if (!addressTaken && !MdmUsesParamHomeLocations(func)) {
         if (!(func->flags & 1))
             func->dummyParams = MAX(4 - count, 0);
     } else {
         func->field_94 = MAX(0, MIN(0, 4 - count));
-        if (!tls_116b8 && !(func->flags & 1))
+        if (!tlsContext.tls_116b8 && !(func->flags & 1))
             func->dummyParams = MAX(4 - func->field_94 - count, 0);
         else
             func->dummyParams = 0;
@@ -88,5 +87,5 @@ void MdmInitParamShadowUsage(tagFUNC *func)
     if (func->dummyParams)
         MdmAddDummyParams(func, entry, last);
     func->shadowFree = (!func->field_94 || func->paramCount + func->field_94 + func->dummyParams <= 4) &&
-                       !(func->flags & 0x800) && !(func->field_5c & 1) && !tls_116b8 && !(func->flags & 1);
+                       !(func->flags & 0x800) && !(func->field_5c & 1) && !tlsContext.tls_116b8 && !(func->flags & 1);
 }

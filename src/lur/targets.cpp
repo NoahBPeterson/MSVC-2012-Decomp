@@ -1,5 +1,6 @@
 // Lowering passes over loops in lur.obj.
 #include "lur.h"
+#include "context.h"
 
 struct tagSEC;
 enum lurClassTag { LUR_CLASS_UNKNOWN = 0 };
@@ -27,9 +28,6 @@ class ValidateNoWorkerWrite {};
 template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 char *__fastcall getmem(unsigned pool, unsigned size);
-extern __declspec(thread) int tls_ef70;
-extern __declspec(thread) int tls_efc4;
-extern __declspec(thread) int tls_f058;
 
 extern const unsigned long RegAttrib[];
 
@@ -88,7 +86,7 @@ int __fastcall LurInvariantSrc(tagLOOP *loop, Tuple *t)
 // @ 0x10088870 forced 0,9,1,2,3,10,11,4,5,6,8,7,12,13; shrinkwrap off; counts entry=1000 fill; speed off
 int __fastcall LurPreferBlockMoveIntrinsics(tagLOOP *loop)
 {
-    tls_efc4 = 0;
+    tlsContext.tls_efc4 = 0;
     tagBLOCK *b = loop->header;
     while (b != *(tagBLOCK **)((char *)loop->latch)) {
         Tuple *p = b->field_1c->next;
@@ -99,7 +97,7 @@ int __fastcall LurPreferBlockMoveIntrinsics(tagLOOP *loop)
         }
         b = *(tagBLOCK **)b;
     }
-    if (tls_efc4 && LurGenerateBlockMoves(loop))
+    if (((int &)tlsContext.tls_efc4) && LurGenerateBlockMoves(loop))
         return 1;
     return 0;
 }
@@ -142,18 +140,15 @@ void __fastcall LurCacheUnrollInfo(tagLOOP *loop, enum lurClassTag tag, int a, i
     lur->field_28 = d;
     lur->q1 = q1;
     lur->tag = tag;
-    lur->threadId = tls_ef70;
+    lur->threadId = tlsContext.tls_ef70;
 }
-
-extern __declspec(thread) char tls_8[];
-struct ThreadState { char field_0[0x123ec]; int field_123ec; };
 
 // @ 0x10086940 forced 0,1,2,5,6,8,9,10,3,4~,11,7; frame align pad
 void __fastcall LurReplaceShiftsByRotates(tagLOOP *loop)
 {
-    ThreadState *state = (ThreadState *)tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    if (state->field_123ec || InDPStubProcessing())
+    if (state->managed || InDPStubProcessing())
         return;
     for (tagBLOCK *b = loop->header; b != PrevBlock(loop->latch); b = PrevBlock(b)) {
         if (((BlockNest *)b)->owner != loop)
@@ -217,13 +212,6 @@ struct DisamTerm {
     int field_20;
     int field_24;
 };
-struct DisamState {
-    DisamTerm sum;                                 // 0xf300
-    DisamTerm terms[16];                           // 0xf328
-    int termCount;                                 // 0xf5a8
-};
-extern __declspec(thread) DisamState tls_f300;
-extern __declspec(thread) Tuple *tls_dde8;
 
 static __forceinline void ClearTerm(DisamTerm *t)
 {
@@ -236,14 +224,14 @@ static __forceinline void ClearTerm(DisamTerm *t)
     t->field_20 = 0;
 }
 
-// @ 0x101b1860 forced frame align pad; reg t356 eax; hold 2 1 < 2 < 3 < 4 < 5 < 6 < 7 < 8
+// @ 0x101b1860 forced frame align pad; reg t357 eax; hold 2 1 < 2 < 3 < 4 < 5 < 6 < 7 < 8
 Tuple *__fastcall DisamLinearizedLevelZero(Tuple *, unsigned)
 {
-    tls_f300.termCount = 0;
-    for (DisamTerm *t = tls_f300.terms; t < &tls_f300.terms[16]; ++t)
+    tlsContext.tls_f5a8 = 0;
+    for (DisamTerm *t = ((DisamTerm *)tlsContext.addressTerms); t < &((DisamTerm *)tlsContext.addressTerms)[16]; ++t)
         ClearTerm(t);
-    ClearTerm(&tls_f300.sum);
-    if (!DisamParseExpr(tls_dde8->ud_link))
+    ClearTerm(&(*(DisamTerm *)tlsContext.addressSum));
+    if (!DisamParseExpr(tlsContext.calcList->ud_link))
         return 0;
     return DisamFinalValue();
 }
@@ -262,7 +250,7 @@ int __fastcall LurReductionsPresent(tagLOOP *loop)
             if (r) {
                 LurPushReduction(r, a, b, loop);
                 found = 1;
-                if (++tls_f058 >= 0x20) {
+                if (++tlsContext.renamedCount >= 0x20) {
                     found = 0;
                     break;
                 }

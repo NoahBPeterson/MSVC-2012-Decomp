@@ -1,5 +1,6 @@
 // build: /GS
 // Prints a formatted wide string to the listing, in UTF-8 or the current code page.
+#include "context.h"
 class ValidateNoWorkerWrite;
 template <class T, class Policy> class AccessControlled {
 public:
@@ -37,22 +38,15 @@ class SymbolEmission {
 public:
     static AccessControlled<bool, ValidateNoWorkerWrite> DeferSymbolEmission;
 };
-struct THREAD {
-    char field_0[0x6e4];
-    void *buffer;
-    char field_6e8[0x848 - 0x6e8];
-    tagMOD *module;
-};
-extern __declspec(thread) THREAD tls_8;
 #include "accessors.h"
 CHECKED_READ(module)
 _iobuf *sub_101ce7e0(tagMOD *module);
 void *p2malloc(unsigned size);
 int UncMaxStrLenInCodepage(const wchar *text, int codepage);
 int PrintToBuffer(char *text);
-static __forceinline tagMOD *Module(THREAD *state)
+static __forceinline tagMOD *Module(CContext *state)
 {
-    if (Read_module(&tls_8))
+    if (Read_module(&tlsContext))
         return state->module;
     return ModListHead.value;
 }
@@ -79,13 +73,13 @@ int __cdecl LiPrintW(const wchar *format, ...)
             count = _vsnwprintf_s(heap, size, (unsigned)-1, format, args);
         } while (count == -1);
     }
-    THREAD *state = &tls_8;
+    CContext *state = &tlsContext;
     tagMOD *module = Module(state);
     int codepage = IsUtf8(module) ? 65001 : 0;
     int size = UncMaxStrLenInCodepage(text, codepage);
     char *bytes = (char *)p2malloc(size);
     WideCharToMultiByte(codepage, 0, text, -1, bytes, size, 0, 0);
-    if (state && state->buffer && SymbolEmission::DeferSymbolEmission.value)
+    if (state && ((void *&)state->tls_6ec) && SymbolEmission::DeferSymbolEmission.value)
         count = PrintToBuffer(bytes);
     else
         count = fprintf(sub_101ce7e0(module), "%s", bytes);

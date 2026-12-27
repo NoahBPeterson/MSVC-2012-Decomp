@@ -1,6 +1,7 @@
 // build: ltcg
 // Whether a symbol is to be written to the object file (emit.obj).
 #include <intrin.h>
+#include "context.h"
 
 struct tagSYMBOL;
 struct s_realt;
@@ -141,17 +142,10 @@ __declspec(noinline) unsigned long SSMarkWasUsed(tagSYMBOL *sym)
 void CgMarkInstantiateAndPropagate(tagSYMBOL *sym, int propagate);
 Tuple *WpaGenConstGlobAssume(Tuple *instr, Tuple *value, TupleType type);
 
-struct tagSYMLISTE {
-    tagSYMLISTE *next;         // 0x00
+struct tagSYMLIST {
+    tagSYMLIST *next;         // 0x00
     tagSYMBOL *symbol;         // 0x04
 };
-struct EmitTls {
-    char pad_0[0xdbd8 - 0x80];
-    tagSYMLISTE *deferredHead;  // 0xdbd8
-    tagSYMLISTE *deferredTail;  // 0xdbdc
-};
-// This file's own link puts the thread variables from 0x80 on.
-extern __declspec(thread) EmitTls tls_80;
 
 // The kind is read anew for each test: kept in a local, c2 skips the last three tests for kind 1, which the original does
 // not.
@@ -182,14 +176,14 @@ int __fastcall to_be_emitted(tagSYMBOL *sym, int secondary)
     if (SymbolEmission::DeferSymbolEmission.value) {
         if (secondary)
             return 0;
-        tagSYMLISTE *entry = (tagSYMLISTE *)getmem(0, sizeof(tagSYMLISTE));
+        tagSYMLIST *entry = (tagSYMLIST *)getmem(0, sizeof(tagSYMLIST));
         entry->next = 0;
         entry->symbol = sym;
-        if (tls_80.deferredTail)
-            tls_80.deferredTail->next = entry;
-        tls_80.deferredTail = entry;
-        if (!tls_80.deferredHead)
-            tls_80.deferredHead = entry;
+        if (tlsContext.lastDeferred)
+            tlsContext.lastDeferred->next = entry;
+        tlsContext.lastDeferred = entry;
+        if (!tlsContext.firstDeferred)
+            tlsContext.firstDeferred = entry;
     } else {
         SymbolEmission::AppendToModuleEmitList(sym, sym->module);
     }

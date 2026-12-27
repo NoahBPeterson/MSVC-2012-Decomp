@@ -1,4 +1,5 @@
 // The SSA peephole that folds the compare, increment or decrement after an XADD into a locked instruction.
+#include "context.h"
 struct tagSYM { char field_0[0x64]; };
 
 class Tuple {
@@ -36,13 +37,6 @@ struct SsaDefUses {
     SsaUse *list;
     __forceinline SsaUse *uses() { __assume(this != 0); return list; }
 };
-struct ThreadState {
-    char field_0[0x113f4];
-    tagSYM *registers;              // 0x113f4
-    char field_113f8[0x114cc - 0x113f8];
-    SsaDefUses *defUses;            // 0x114cc: by SSA definition number
-};
-extern __declspec(thread) ThreadState tls_0;
 extern const __int64 Opcode_dope[];
 
 enum { REG_FLAGS = 353 };
@@ -54,13 +48,12 @@ void PpSsaTupRemoveSrc(Tuple *t, Tuple *src);
 void PpSsaTupReplaceSrc(Tuple *t, Tuple *old, Tuple *src);
 void PpSsaTupReplaceSpecificDst(Tuple *t, Tuple *old, Tuple *dst);
 
-
 static __forceinline __int64 ValueOf(Tuple *leaf) { __assume(leaf != 0); return leaf->value; }
 #define Magnitude(leaf) (ValueOf(leaf) >= 0 ? ValueOf(leaf) : -ValueOf(leaf))
 static __forceinline unsigned OpcodeOf(Tuple *t) { __assume(t != 0); return t->opcode; }
 #define IsLocked(t) (Opcode_dope[OpcodeOf(t)] & 0x10000)
 static __forceinline unsigned char KindOf(Tuple *leaf) { unsigned char v = leaf->kind; __assume(leaf != 0); return v; }
-#define USES(leaf) tls_0.defUses[(leaf)->field_14 >> 2]
+#define USES(leaf) tlsContext.uses[(leaf)->field_14 >> 2]
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -71,11 +64,11 @@ int PpSsaXADD(Tuple *t, Tuple **out)
     Tuple *link = t->dst->next;
     for (unsigned i = 0; ; ++i) {
         unsigned number = link->field_14 >> 2;
-        if (i >= tls_0.defUses[number].count)
+        if (i >= tlsContext.uses[number].count)
             return 0;
-        Tuple **leaf = tls_0.defUses[number].uses()[i].leaf;
+        Tuple **leaf = tlsContext.uses[number].uses()[i].leaf;
         _ReadWriteBarrier();            // the table is read again here
-        Tuple *use = tls_0.defUses[number].uses()[i].instr;
+        Tuple *use = tlsContext.uses[number].uses()[i].instr;
         unsigned opcode = use->opcode;
         if (opcode != 0xf7 && opcode != 0x75 && opcode != 3)
             continue;
@@ -122,13 +115,13 @@ int PpSsaXADD(Tuple *t, Tuple **out)
 
         Tuple *p;
         for (p = t->next; p; p = p->next)
-            if ((p->flags & 1) && (p == use || Tuple::FindDstRegInterf(p, &tls_0.registers[REG_FLAGS])))
+            if ((p->flags & 1) && (p == use || Tuple::FindDstRegInterf(p, &tlsContext.registers[REG_FLAGS])))
                 break;
         if (p != use)
             continue;
 
-        Tuple *flags = Tuple::FindDstRegInterf(t, &tls_0.registers[REG_FLAGS]);
-        Tuple *useFlags = Tuple::FindDstRegInterf(use, &tls_0.registers[REG_FLAGS]);
+        Tuple *flags = Tuple::FindDstRegInterf(t, &tlsContext.registers[REG_FLAGS]);
+        Tuple *useFlags = Tuple::FindDstRegInterf(use, &tlsContext.registers[REG_FLAGS]);
         PpSsaTupReplaceSpecificDst(t, flags, useFlags);
         PpSsaTupRemove(use);
         Tuple *result = t->dst->next;

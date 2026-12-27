@@ -1,6 +1,7 @@
 // build: ltcg
 // Delete dead producers before a branch. The SSA and register paths use different use lists.
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYM {
     char field_0[8];
@@ -13,15 +14,6 @@ struct SsaUse {
     unsigned count;
     unsigned field_4, field_8;
 };
-struct BranchState {
-    char field_0[0xdd28];
-    int field_dd28;
-    char field_dd2c[0x114cc - 0xdd2c];
-    SsaUse *uses;
-    char field_114d0[0x123f4 - 0x114d0];
-    int field_123f4;
-};
-__declspec(thread) BranchState tls_0;
 extern TupleType g_103e7364;
 void MdmRemoveJumpTableCode(Tuple *);
 Tuple *SduRemoveNoEffectDef(Tuple *);
@@ -50,7 +42,7 @@ static __forceinline void removeCopy(Tuple *operand)
 {
     Tuple *value;
     Tuple *def = PpSsaFindDef(operand, &value);
-    if (def && MscIsTupCopy(def, 0) && tls_0.uses[(unsigned)value->field_14 >> 2].count == 1)
+    if (def && MscIsTupCopy(def, 0) && ((SsaUse *&)tlsContext.uses)[(unsigned)value->field_14 >> 2].count == 1)
         Tuple::Remove(def, 0);
 }
 
@@ -67,7 +59,7 @@ static __forceinline int sameType(const TupleType &a, const TupleType &b)
     return same;
 }
 
-// @ 0x10184900 forced 0,2,4,5,6,7,8,18,19,20,29,30,12,13,14,3,9,21,24,25,26,37,38,46,1,22/15,16,17,27,28,31,32,44,45,33,34,35,41,42,43,50,52,53,59,51~,60,61,36,39,40,54,55,56,47,48,49,57,58,10,11,23; frame align pad; conv ?MscIsTupCopy@@YIHPAVTuple@@H@Z dead=1; speed off; reg t511 ecx; reg _dst$1 ecx; cjoin _value$3511 _operand$1$3539; cjoin _value$3518 _operand$1$3539; counts entry=1000 bi@69.0=0:0:0 fill
+// @ 0x10184900 forced 0,2,4,5,6,7,8,18,19,20,29,30,12,13,14,3,9,21,24,25,26,37,38,46,1,22/15,16,17,27,28,31,32,44,45,33,34,35,41,42,43,50,52,53,59,51~,60,61,36,39,40,54,55,56,47,48,49,57,58,10,11,23; frame align pad; conv ?MscIsTupCopy@@YIHPAVTuple@@H@Z dead=1; speed off; reg t511 ecx; reg _dst$1 ecx; cjoin _value$4725 _operand$1$4753; cjoin _value$4732 _operand$1$4753; counts entry=1000 bi@69.0=0:0:0 fill
 void __fastcall FgRemoveDeadCodeBeforeBranch(Tuple *branch)
 {
     if (branch->kind == 0x13)
@@ -77,7 +69,7 @@ void __fastcall FgRemoveDeadCodeBeforeBranch(Tuple *branch)
     if (!prev)
         return;
 
-    if (tls_0.field_dd28) {
+    if (tlsContext.inlining) {
         if (prev->opcode == 0x577 && (prev->flags & 0x10)) {
             Tuple *operand = prev->src;
             tagSYM *symbol;
@@ -118,11 +110,11 @@ void __fastcall FgRemoveDeadCodeBeforeBranch(Tuple *branch)
     }
 
     if (branch->kind == 0x13) {
-        if (tls_0.field_123f4)
+        if (tlsContext.managed)
             WvmDeleteExpression(branch->prev, 0x66e);
         return;
     }
-    if (tls_0.field_123f4) {
+    if (tlsContext.managed) {
         WvmDeleteExpression(branch->prev, branch->opcode);
         return;
     }

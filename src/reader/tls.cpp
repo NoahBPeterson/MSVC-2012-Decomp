@@ -1,4 +1,5 @@
 // The front end's access to a thread-local variable: from its offset in the module's block to its address.
+#include "context.h"
 
 struct tagSYMBOL;
 struct tagSYM {
@@ -43,9 +44,6 @@ template<class T, class V> class AccessControlled { public: T value; };
 
 extern AccessControlled<int, ValidateNoWorkerWrite> GenApplication;
 extern TupleType g_103ea4cc;
-extern __declspec(thread) ModuleOptions *tls_850;
-extern __declspec(thread) unsigned tls_dca0;           // a TupleType, the type of a pointer
-extern __declspec(thread) int tls_123f4;
 
 tagSYMBOL *libname(char *name, unsigned, long, int);
 Tuple *MdmGetTlsArrayBase(Tuple **where);
@@ -57,11 +55,11 @@ enum { OP_INDIR = 0x4fe, OP_ADD = 0x52c, OP_MUL = 0x52e };
 // @ 0x101e2430 exact
 void RdrTLSAccess(tagTUPSTACK *stack)
 {
-    if ((tls_850->field_398 & 2) && tls_123f4) {
+    if ((((ModuleOptions *)tlsContext.module)->field_398 & 2) && tlsContext.managed) {
         libname("_tls_index", 2, 4, 1);
         return;
     }
-    TupleType type = (const TupleType &)tls_dca0;
+    TupleType type = (const TupleType &)tlsContext.pointerType;
     Tuple *offset = RdrTopStackDst(stack, 0, g_103ea4cc);
     Tuple *where = stack->tail;
     RdrAddCvts(&offset, type, &where);

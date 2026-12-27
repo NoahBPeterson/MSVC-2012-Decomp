@@ -1,4 +1,5 @@
 // Builds an intrinsic instruction with up to four sources.
+#include "context.h"
 extern "C" void *__cdecl memset(void *, int, unsigned);
 inline void *__cdecl operator new(unsigned, void *p) { return p; }
 char *getmem(unsigned, unsigned);
@@ -37,13 +38,6 @@ public:
     char field_4a[6];
     IntrinsicTuple() : Tuple(18) {}
 };
-struct ThreadState {
-    char field_0[0x83c];
-    Tuple *freeIntrinsics;
-    char field_840[0xd47c];
-    unsigned short line;
-};
-extern __declspec(thread) ThreadState tls_0;
 
 template<class T> __forceinline T *allocateTuple(Tuple *&freeList)
 {
@@ -63,7 +57,7 @@ template<class T> __forceinline T *allocateTuple(Tuple *&freeList)
 Tuple *Tuple::MakeIntrinsic(unsigned long, TupleType type, Tuple *dst, Tuple *a, Tuple *b, Tuple *c, Tuple *d,
                             unsigned short intrinsic, Insert insert, Tuple *where)
 {
-    IntrinsicTuple *t = allocateTuple<IntrinsicTuple>(tls_0.freeIntrinsics);
+    IntrinsicTuple *t = allocateTuple<IntrinsicTuple>(tlsContext.freeTuples[0x50]);
     t->flags |= 1;
     t->opcode = MapOpcode(0x553);
     t->type = type;
@@ -87,6 +81,6 @@ Tuple *Tuple::MakeIntrinsic(unsigned long, TupleType type, Tuple *dst, Tuple *a,
     AppendSrcInstrMemRefRegs(t);
     if (insert)
         insert(where, t);
-    t->line = tls_0.line;
+    t->line = ((unsigned short &)tlsContext.line);
     return t;
 }

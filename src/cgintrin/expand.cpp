@@ -1,5 +1,6 @@
 // Expansions into a few ordinary instructions around temporaries.
 #include "expand.h"
+#include "context.h"
 
 // @ 0x10249af0 forced frame align on
 Tuple *CgiExpandBswap(Tuple *instr, Tuple **args)
@@ -35,10 +36,10 @@ Tuple *CgiExpandXbegin(Tuple *instr, Tuple **args)
 {
     TupleType type = instr->type;
     Tuple *status = LoMakeTmpVarReg(type);
-    status->reg = &tls_113f4[17];
+    status->reg = &tlsContext.registers[17];
     Tuple::MakeUnary(0x13b, type, status, Tuple::MakeIntConst(type, -1), Tuple::InsertBefore, instr);
     Tuple *t = Tuple::MakeUnary(0x4f0, type, status, status, Tuple::InsertBefore, instr);
-    if (tls_dcf4 && !FWvmSafe.value) {
+    if (tlsContext.optimizing && !FWvmSafe.value) {
         Tuple::AppendSrc(t, Tuple::MakeSymSet(1));
         Tuple::AppendDst(t, Tuple::MakeSymSet(1));
     }
@@ -64,7 +65,7 @@ Tuple *CgiMul(unsigned long opcode, Tuple *instr, Tuple **args)
     Tuple *low = LoMakeTmpVarReg(type);
     Tuple::MakeUnary(0x13b, type, first, LoForceOprToType(args[0], type, instr), Tuple::InsertBefore, instr);
     Tuple::MakeUnary(0x13b, type, second, LoForceOprToType(args[1], type, instr), Tuple::InsertBefore, instr);
-    ThreadState *state = (ThreadState *)tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     tagSYM *reg = RegGetSubReg(&state->registers[3], type.Size() * 8, 0);
     Tuple *high = Tuple::MakeReg(0x4fb, type, reg, reg);
@@ -97,9 +98,9 @@ Tuple *CgiExpandMMPrefetch(Tuple *instr, int, Tuple **const args)
         type = g_103fa5dc;
         break;
     }
-    ThreadState *state = (ThreadState *)tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    unsigned pas = state->wvm && !FWvmSafe.value ? MscGetSrcPasIndex(instr) : 1;
+    unsigned pas = state->optimizing && !FWvmSafe.value ? MscGetSrcPasIndex(instr) : 1;
     Tuple *base = LoMakeTmpVarReg(g_103fa5e8);
     Tuple::MakeUnary(0x13b, g_103fa5e8, base, args[0], Tuple::InsertBefore, instr);
     Tuple *t = Tuple::MakeInstr(opcode, type, Tuple::InsertBefore, instr);
@@ -116,9 +117,9 @@ Tuple *CgiLargeMbarg(Tuple *instr, Tuple **args)
     Tuple *t = Tuple::MakeMultiSrc(0x20c, g_103fa5cc, address, args[0], LoForceOprToType(args[1], g_103fa5e8, instr), 0,
                                    0, Tuple::InsertBefore, instr);
     Tuple::MakeUnary(0x13b, instr->type, instr->dst, address, Tuple::InsertBefore, instr);
-    ThreadState *state = (ThreadState *)tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    if (state->wvm && !FWvmSafe.value) {
+    if (state->optimizing && !FWvmSafe.value) {
         unsigned pas = 1;
         Tuple *source = args[0];
         if (source->kind == KIND_SYM_ADDRESS)
@@ -145,9 +146,9 @@ void CgiMemcmpReplaceMemcmpDst(Tuple *compare, Tuple *result)
     tagSYM *sym = old->sym->root;
     Tuple::ReplaceDst(compare, old, result);
     compare->type = result->type;
-    ThreadState *state = (ThreadState *)tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    for (Tuple *t = state->function->graph->entry->first; t; t = t->next) {
+    for (Tuple *t = state->func->graph->entry->first; t; t = t->next) {
         if (!(t->flags & KIND_IS_INSTR))
             continue;
         for (Tuple *leaf = t->src; leaf; leaf = leaf->next) {

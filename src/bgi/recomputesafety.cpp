@@ -1,4 +1,5 @@
 // Clears the protection of every local of the function and marks the guarded lists protected again.
+#include "context.h"
 struct tagMOD;
 struct tagSYMBOL;
 struct initil;
@@ -59,21 +60,18 @@ struct LocalChunk {
     int field_8;
     LocalEntry entries[1];
 };
-struct LocalTable { char field_0[0x10]; LocalChunk *chunks; };
+struct tagBESYMTAB { char field_0[0x10]; LocalChunk *chunks; };
 struct tagFUNC;
-extern __declspec(thread) LocalTable *tls_11534;
-extern __declspec(thread) _tag_NSYMLIST tls_b95c;
-extern __declspec(thread) _tag_NSYMLIST tls_b96c;
 extern AccessControlledBase<_tag_NSYMLIST, ValidateNoWorkerWrite> g_103e7954;
 void SetProtected(_tag_NSYMLIST);
 // @ 0x101c8b50 forced conv ??B?$AccessControlledBase@U_tag_NSYMLIST@@VValidateNoWorkerWrite@@@@QBE?BU_tag_NSYMLIST@@XZ dead=0
 void RecomputeSafety(tagFUNC *fn)
 {
-    for (LocalChunk *c = tls_11534->chunks; c; c = c->next)
+    for (LocalChunk *c = tlsContext.symtab->chunks; c; c = c->next)
         for (LocalEntry *e = c->entries; e < c->end; e++)
             if (e->kind != 0x10)
                 e->sym->protect = 0;
-    SetProtected(tls_b95c);
-    SetProtected(tls_b96c);
+    SetProtected((*(_tag_NSYMLIST *)tlsContext.unsafeLocals));
+    SetProtected((*(_tag_NSYMLIST *)tlsContext.tls_b96c));
     SetProtected(g_103e7954);
 }

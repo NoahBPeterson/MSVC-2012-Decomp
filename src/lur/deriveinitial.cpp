@@ -3,6 +3,7 @@
 #include <intrin.h>
 #include "tuple.h"
 #include "lur.h"
+#include "context.h"
 
 struct tagSYM {
     int field_0[2];
@@ -20,15 +21,7 @@ struct BlockOwner {
 };
 
 // The thread's data, reached through a pointer to its offset 8.
-struct LurThread {
-    char field_0[0xf5a4];
-    unsigned char field_f5a4;                      // 0xf5a4
-};
 // Defined, not declared, so that the one-file link gives the field the offset it has in the original.
-__declspec(thread) struct ThreadState {
-    char field_0[8];
-    LurThread lur;
-} tls_0;
 
 extern const unsigned long RegAttrib[];
 __declspec(noreturn) void __fastcall assert(const unsigned short *file, int line);
@@ -117,9 +110,9 @@ static __forceinline Tuple *DefOf(Tuple *use)
 
 static __forceinline void MarkSharedDef(Tuple *use)
 {
-    LurThread *state = &tls_0.lur;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    if (!state->field_f5a4)
+    if (!state->tls_f5ac)
         Tuple::ChangeSDSUtoSDMU(DefOf(use));
 }
 

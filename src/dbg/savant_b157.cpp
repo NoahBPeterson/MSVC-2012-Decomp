@@ -4,6 +4,7 @@
 #include "buffer.h"
 #include "tuple.h"
 #include "bottomup.h"
+#include "context.h"
 
 // ---------------------------------------------------------------------------
 // db_procinfo (dbg.obj)
@@ -24,11 +25,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 
-
-// The thread block of dbg.obj: only what db_procinfo reads.
-// volatile: the original loads the current function again for every test
-extern __declspec(thread) struct tagFUNC *volatile tls_dccc;
-extern __declspec(thread) int tls_123f4;
 #include "accessors.h"
 
 #pragma pack(push, 1)
@@ -61,7 +57,7 @@ struct tagFUNC {
 static __forceinline tagFuncRoot *Root(tagFUNC *f) { __assume(f != 0); return f->field_0; }
 static __forceinline unsigned NoReturn(tagFuncRoot *r) { unsigned v = r->field_3b.bits.isNoReturn; __assume(r != 0); return v; }
 CHECKED_READ(field_0) CHECKED_READ(field_20) CHECKED_READ(field_58) CHECKED_READ(field_e4)
-static __forceinline tagFUNC *CurFunc() { tagFUNC *f = tls_dccc; __assume(f != 0); return f; }
+static __forceinline tagFUNC *CurFunc() { tagFUNC *f = ((tagFUNC * volatile&)tlsContext.func); __assume(f != 0); return f; }
 namespace DebugInfoClasses {
 
 using CPPCollectionClasses::Array;
@@ -100,11 +96,11 @@ private:
     void db_procinfo(tagSYMBOL *);
 };
 
-// @ 0x1011a000 forced 0,2,3,10,12,4,5,6,7,9,8,1/11; reg t360 edi; prio t360 first; reg _sym$1 ebx; reg t350 eax; reg t349 ecx; slot $T3886 8; reg _func$1 ecx; reg t354 ecx; reg _f$1#1 ecx; reg s29 ecx; reg _f$1#2 ecx; reg s31 ecx; reg t355 ecx; prio _flags$1 last; corder $T3886 < $T3844 < _this$1$3890
+// @ 0x1011a000 forced 0,2,3,10,12,4,5,6,7,9,8,1/11; reg t360 edi; prio t360 first; reg _sym$1 ebx; reg t350 eax; reg t349 ecx; slot $T4985 8; reg _func$1 ecx; reg t354 ecx; reg _f$1#1 ecx; reg s29 ecx; reg _f$1#2 ecx; reg s31 ecx; reg t355 ecx; prio _flags$1 last; corder $T4985 < $T4943 < _this$1$4989
 void DebugSSymbols::db_procinfo(tagSYMBOL *sym)
 {
     bytes.AppendDWord(sym->field_2c);
-    if (tls_123f4)
+    if (tlsContext.managed)
         GenerateReloc(2, sym, 0);
     else
         GenerateReloc(0, sym, 0);
@@ -112,7 +108,7 @@ void DebugSSymbols::db_procinfo(tagSYMBOL *sym)
     bytes.AppendWord(0);
     bytes.AppendWord(0);
     unsigned char flags = 0;
-    tagFUNC *func = tls_dccc;
+    tagFUNC *func = ((tagFUNC * volatile&)tlsContext.func);
     if (!(func->field_e4 & 0x80000)) {
         if ((func->field_0->field_20 & 0x80)
             || (Root(CurFunc())->field_34 == 4 && NoReturn(Root(CurFunc()))
@@ -159,8 +155,6 @@ struct tagMOD {
     char field_18[0x10];
     initil *field_28;         // 0x28
 };
-
-extern __declspec(thread) tagMOD *tls_850;
 
 struct AccessControl { int value; };
 extern AccessControl Obj_name;

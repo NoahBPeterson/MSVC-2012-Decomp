@@ -1,5 +1,6 @@
 // Pogo value-profile probes: creation, collection, and lookup.
 #include "fleet/pogovalop_s059.h"
+#include "context.h"
 
 char *getmem(unsigned pool, unsigned size);        // 0x10128440, memallo.obj
 
@@ -12,13 +13,13 @@ void __fastcall PogoAnalyzeValueProbe(tagFUNC *func, Tuple *tuple);
 void __fastcall PogoExpandValueProbes(tagFUNC *func)
 {
     PogoSwExpandSwitches(func);
-    if (tls_1073c == 2) {
-        tagPOGOVALUEPROBE *p = tls_107f0;
+    if (tlsContext.profileMode == 2) {
+        tagPOGOVALUEPROBE *p = tlsContext.tls_107f0;
         while (p && p->field_28 != 0)
             p = p->next;
         if (p) {
             SduUnnestTrees(func);
-            for (p = tls_107f0; p; p = p->next) {
+            for (p = tlsContext.tls_107f0; p; p = p->next) {
                 if (p->field_28 == 0) {
                     Tuple *t = p->tuple;
                     if (t->kind == 0xe)
@@ -28,16 +29,16 @@ void __fastcall PogoExpandValueProbes(tagFUNC *func)
                 }
             }
         }
-        tls_107f0 = 0;
+        tlsContext.tls_107f0 = 0;
     }
 }
 
 // @ 0x1021b240 exact
 void __fastcall PogoAppendValueProbe(tagPOGOVALUEPROBE *probe)
 {
-    tagPOGOVALUEPROBE *p = tls_107f0;
+    tagPOGOVALUEPROBE *p = tlsContext.tls_107f0;
     if (!p) {
-        tls_107f0 = probe;
+        tlsContext.tls_107f0 = probe;
         return;
     }
     while (p->next)

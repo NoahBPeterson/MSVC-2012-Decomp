@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 #include "tuple.h"
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(line)
 
@@ -28,14 +29,6 @@ struct tagSYM {
 };
 #pragma pack(pop)
 struct tagARC;
-__declspec(thread) struct ScopeTls {
-    char pad_0[0xdcb0];
-    unsigned dcb0;
-    char pad_b4[8];
-    unsigned dcbc;
-    char pad_c0[0x88];
-    long dd48;
-} tls_0;
 void SwMdLowerJumpTable(Tuple *, tagFUNC *);
 tagARC *FgFindScopeArc(void *, void *);
 
@@ -102,7 +95,7 @@ tagARC *FgGetScopeGotoArc(Tuple *jump)
     tagARC *arc = 0;
     long scope = Tuple::FindPrevOpcode(jump, 0x578)->field_3c;
     Tuple *label = jump->src->sym->label;
-    while (scope != tls_0.dd48)
+    while (scope != ((long &)tlsContext.level))
         FgGetNextScopeExit(&label, &scope, &arc, 0);
     return arc;
 }

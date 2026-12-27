@@ -1,15 +1,15 @@
 // Check whether two value numbers differ by an integer constant.
+#include "context.h"
 struct Constant {
     char pad_0[0x28];
     unsigned __int64 value;
 };
-struct Value {
+struct CseEntry {
     unsigned char kind;
     char pad_1[3];
     union { int opcode; Constant *constant; };
     unsigned lhs, rhs;
 };
-extern __declspec(thread) Value *tls_ecb4;
 
 // @ 0x100a49f0 forced 0,2,3,5,6,7,25,26,27,13,14,16,17,18,19,1,4~,8,9,11,12,24,15~/10,20,21,22,23
 int __fastcall ItfCSEConstDiff(unsigned a, unsigned b, long *difference)
@@ -18,7 +18,7 @@ int __fastcall ItfCSEConstDiff(unsigned a, unsigned b, long *difference)
         *difference = 0;
         return 1;
     }
-    Value *table = tls_ecb4;
+    CseEntry *table = tlsContext.valueTable;
     // Only addition permits the value number on either side.
     // Set the sign only after checking the kind. Loading inside each arm lets the
     // compiler negate the low word before loading the high word on subtraction.

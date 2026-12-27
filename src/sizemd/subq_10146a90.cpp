@@ -1,4 +1,5 @@
 // build: /O2
+#include "context.h"
 enum TyBaseType { TY_BASE_1 = 1 };
 enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
@@ -63,9 +64,6 @@ struct tagFUNC {
     char field_0[0x48];
     unsigned firstLine;           // 0x48
 };
-extern __declspec(thread) unsigned tls_dcb0;   // the line in the source file
-extern __declspec(thread) unsigned tls_dcbc;   // the line in the function
-extern __declspec(thread) tagFUNC *tls_dccc;
 
 Tuple *__fastcall SzoRetypeLeaf(Tuple *t, TupleType type, int);
 void __fastcall SymSetSyDef(tagSYM *sym, Tuple *def);
@@ -91,9 +89,9 @@ Tuple *__fastcall SmdWidenImmediate(Tuple *t)
     if (t->src && (t->src->type.size() > 8 || IsFloat(*t->src)))
         return 0;
     unsigned short line = t->line;
-    tls_dcbc = line;
+    ((unsigned &)tlsContext.line) = line;
     if (t->line)
-        tls_dcb0 = t->line + tls_dccc->firstLine;
+        ((unsigned &)tlsContext.sourceLine) = t->line + tlsContext.func->firstLine;
     Tuple *next;
     for (Tuple *leaf = t->src; leaf; leaf = next) {
         next = leaf->next;

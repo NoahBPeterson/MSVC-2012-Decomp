@@ -3,6 +3,7 @@
 #include <string>
 #include <vector>
 #include "pool.h"
+#include "context.h"
 enum BASE_TYPE_ID_TYPE { BT_INVALID };
 enum tagMEMPOOL { FunctionPool = 8 };
 struct tagBV {
@@ -71,12 +72,6 @@ tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvSetBit(tagBV *, unsigned long);
 template<int N, class T> T *Allocate();
 template<int N, class T, class U> T *Allocate(U);
-// The compiler's per-thread state from offset 8 on.
-struct ThreadState {
-    char field_0[0xdcec];
-    int usesClasses;                     // 0xdcec
-};
-extern __declspec(thread) ThreadState tls_8;
 
 class DPCCodeEmitter {
 public:
@@ -133,9 +128,9 @@ DPCCodeEmitter::DPCCodeEmitter(tagFUNC *f)
     flow = 0;
     resourceNameSize = 0x80;
     resourceName = getmem(8, 0x80);
-    ThreadState *thread = &tls_8;
+    CContext *thread = &tlsContext;
     __assume(thread != 0);
-    if (!thread->usesClasses)
+    if (!thread->optimizing)
         usesClasses = 0;
     else
         usesClasses = state->usesClasses;

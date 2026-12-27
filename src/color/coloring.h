@@ -1,6 +1,7 @@
 // The old (2005/2008) register allocator as its main passes see it: choosing a register, the colouring loop and the
 // spill costs. The offsets are read off the code of 17.00.61030.
 #pragma once
+#include "context.h"
 
 struct tagSYM;
 struct tagBLOCK;
@@ -150,36 +151,6 @@ struct tagDEFLIST {
     tagDEFLIST *next;                                   // 0x00
     Tuple *tuple;                                       // 0x04
 };
-
-// The allocator's part of the thread's state. The struct starts at offset 8 of the thread's block.
-struct CContext {
-    char pad_8[0xca00];
-    void *freeBlockLists;                               // 0xca08
-    void *freeDefLists;                                 // 0xca0c
-    void *freeGlobLists;                                // 0xca10
-    void *freeComponents;                               // 0xca14
-    int blockCount;                                     // 0xca18
-    tagBV *newSplits;                                   // 0xca1c  split by InsertSplitPoints, still to be processed
-    tagSYM *globregs[0x400];                            // 0xca20  hash table by number
-    tagSYM *uncoloured;                                 // 0xda20  what is left to colour, highest priority first
-    int nothingToColour;                                // 0xda24
-    tagBV *wantSameReg;                                 // 0xda28  the values that want the register chosen next
-    tagDEFLIST *lastUseCopies;                          // 0xda2c  copies that end a value there
-    char pad_da30[0x2d8];
-    int favorSpeed;                                     // 0xdd08  compile for speed, not for size
-    char pad_dd0c[0x1f4];
-    tagBV *globregsOfClass[8];                          // 0xdf00  the values to colour
-    char pad_df20[0x281c];
-    int pogoMode;                                       // 0x1073c  2: block counts come from the profile
-    char pad_10740[0xcb4];
-    tagSYM *regTable;                                   // 0x113f4  the physical registers
-    char pad_113f8[0x1e8];
-    tagBV *regSet[8];                                   // 0x115e0  by class: its registers
-    char pad_11600[0x4c];
-    int regCount[8];                                    // 0x1164c  by class: how many it has
-    unsigned long *regOrder[8];                         // 0x1166c  by class: its registers in order of preference, 0 at the end
-};
-extern __declspec(thread) CContext tlsContext;
 
 extern const int RegClass[];                            // by base type
 

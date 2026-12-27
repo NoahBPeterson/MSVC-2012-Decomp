@@ -1,14 +1,7 @@
 // Branches of managed code: jumps, compare-and-branch, and jumps to a function (lowerw.obj).
 // build: ltcg /Zc:wchar_t-
 #include "managed.h"
-
-// The state of the thread that this file reads. One struct, because the link gives each variable of its own another
-// place than it has in the original.
-struct ThreadState {
-    char field_0[0x12438];
-    Tuple *position;                        // 0x12438: where new instructions go
-};
-__declspec(thread) ThreadState tls_0;
+#include "context.h"
 
 // Unsigned, or floating point where an unordered pair counts as true.
 static __forceinline bool TakesUnsigned(Tuple *t, TupleType &type)
@@ -104,7 +97,7 @@ void WvmLoBranch(tagFUNC *func, Tuple *t)
     }
     default:
         if (func->flags & 0x4e00000)
-            Tuple::InsertBefore(tls_0.position, Tuple::Copy(t, FunctionPool));
+            Tuple::InsertBefore(tlsContext.insertPlace, Tuple::Copy(t, FunctionPool));
         break;
     }
 }

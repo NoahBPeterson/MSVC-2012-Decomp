@@ -2,6 +2,7 @@
 #include "ssa.h"
 #include <list>
 #include "pool.h"
+#include "context.h"
 
 struct tagBLOCK {
     tagBLOCK *next;             // 0x00
@@ -23,7 +24,6 @@ extern bool __fastcall SsaIsUselessAliasedPhi(Tuple *t);
 
 struct SsaUse { Tuple **link; Tuple *instruction; };
 struct SsaDefUses { unsigned count, capacity; SsaUse *list; };
-extern __declspec(thread) SsaDefUses *tls_114cc;
 
 typedef std::list<Tuple *, UTCPoolAllocator<8, Tuple *> > TupleList;
 
@@ -75,9 +75,9 @@ void SsaPruneAliasedPhis(tagFUNC *func)
         }
 
         // Rebuilding a use list may replace the entry at the current position.
-        for (unsigned i = 0; i < tls_114cc[id].count; ) {
-            Tuple **link = tls_114cc[id].list[i].link;
-            Tuple *user = tls_114cc[id].list[i].instruction;
+        for (unsigned i = 0; i < tlsContext.uses[id].count; ) {
+            Tuple **link = tlsContext.uses[id].list[i].link;
+            Tuple *user = tlsContext.uses[id].list[i].instruction;
             if (user != phi) {
                 SsaRemoveAllUses(user);
                 (*link)->prev = replacement;
@@ -86,7 +86,7 @@ void SsaPruneAliasedPhis(tagFUNC *func)
                     work.push_back(user);
                 SsaAddAllUses(user);
             }
-            if (tls_114cc[id].list[i].link == link)
+            if (tlsContext.uses[id].list[i].link == link)
                 ++i;
         }
         phi->field_24 = 1;

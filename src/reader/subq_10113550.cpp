@@ -2,6 +2,7 @@
 // @ 0x10113550 forced 0,4,8,9,11,12,13,15,17,18,27,29,14,16,28,19,20,21,24,10,22,23,26,1,5/2,3,6,7,25; spill k0; spill k128
 // RdrOpPushState (reader.obj): an IL push-state node becomes a PUSHSTATE tuple plus its aux
 // block, and the reader's tuple stack is popped for it.
+#include "context.h"
 
 enum tagMEMPOOL { POOL_0 };
 class Tuple;
@@ -75,16 +76,6 @@ struct PushStateInfo {
     unsigned char flags;                                // 0x10
 };
 
-struct ReaderState {
-    char field_0[0x108bc];
-    unsigned long field_108bc;
-    char field_108c0[0x20];
-    tagTUPSTACK *freeStacks;                            // 0x108e0
-};
-struct ThreadBlock { int field_0[2]; ReaderState state; };
-// Defined here, so that the link puts it at the start of the thread's block.
-__declspec(thread) ThreadBlock tls_0;
-
 extern TupleType g_103ea4bc, g_103ea4cc;
 char *getmem(unsigned pool, unsigned size);
 Tuple *RdrTupStackGen(tagTUPSTACK *, Tuple *);
@@ -102,8 +93,8 @@ __declspec(noinline) Tuple *RdrTupStackPop(tagTUPSTACK **stack)
         Tuple::FreeList(s->list);
     s->head->next = 0;
     s->tail = s->head;
-    s->next = tls_0.state.freeStacks;
-    tls_0.state.freeStacks = s;
+    s->next = tlsContext.freeStacks;
+    tlsContext.freeStacks = s;
     return list;
 }
 Tuple *RdrTopStackDst(tagTUPSTACK *, int, TupleType);
@@ -162,9 +153,9 @@ static __forceinline unsigned char InfoKind(PushStateInfo *info)
 
 static __forceinline unsigned long CurrentOpcode()
 {
-    ReaderState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->field_108bc;
+    return state->tls_108c4;
 }
 
 void __fastcall RdrOpPushState(tagTUPSTACK **stack, tagNODE *node)

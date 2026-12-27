@@ -1,4 +1,5 @@
 // Reject CSEs that would be cheaper to recompute (globopt.obj).
+#include "context.h"
 struct tagSYM;
 
 class Tuple {
@@ -43,7 +44,6 @@ struct tagSYM {
 };
 
 unsigned char __fastcall GCAddIsInteriorPointer(Tuple *);
-extern __declspec(thread) int tls_123f4;
 
 // @ 0x10111310 forced 0,1,2,4,24,25,27,5,14,20,21,22,23,19,3,6,7,8,9,10,11,12,13/15,16,17,18,26
 void __fastcall GoptCheckTooCheapCse(Tuple *t)
@@ -73,7 +73,7 @@ void __fastcall GoptCheckTooCheapCse(Tuple *t)
                 }
             }
         }
-        if (tls_123f4) {
+        if (tlsContext.managed) {
             if (((1 << ((t->type.bits >> 12) & 0x1f)) & 0x1e) &&
                 ((unsigned short)t->type.bits & 0xfff) == 4) {
                 Tuple *src = t->src;

@@ -5,6 +5,7 @@
 
 // build: /O2
 #include "accessors.h"
+#include "context.h"
 CHECKED_READ(kind)
 CHECKED_READ(sym)
 CHECKED_READ(def)
@@ -92,28 +93,10 @@ struct tagFUNC {
     int field_48;
 };
 
-struct Module {
+struct tagMOD {
     char field_0[0x398];
     unsigned flags_398;         // 0x398
 };
-
-struct ThreadState {
-    char field_0[0x850];
-    Module *module;             // 0x850
-    char field_854[0xb950 - 0x854];
-    int field_b950;             // 0xb950
-    char field_b954[0xdcb0 - 0xb954];
-    int field_dcb0;             // 0xdcb0
-    int field_dcb4;
-    int field_dcb8;
-    int field_dcbc;             // 0xdcbc
-    char field_dcc0[0xec38 - 0xdcc0];
-    int field_ec38;             // 0xec38
-    char field_ec3c[0x115ac - 0xec3c];
-    int field_115ac;            // 0x115ac
-    int field_115b0;            // 0x115b0
-};
-extern __declspec(thread) ThreadState tls_0;
 
 // The whole-program link leaves out arguments a callee does not read.
 void __fastcall BuildAddr(Tuple *t, Tuple *a, Tuple *ref, __int64 offset,
@@ -151,9 +134,9 @@ static __forceinline int Is4ByteOp(TupleType type)
 // The line of the instruction being rewritten, for the error message.
 static __forceinline void SetLine(tagFUNC *f, Tuple *t)
 {
-    tls_0.field_dcbc = Read_line(t);
+    tlsContext.line = Read_line(t);
     if (Read_line(t))
-        tls_0.field_dcb0 = f->field_48 + Read_line(t);
+        tlsContext.sourceLine = f->field_48 + Read_line(t);
 }
 
 // @ 0x10062620 forced 0,2,4,5,6,7,8,9,13,14,18,19,20,21,22,23,24,25,26,27,28,34,35,36,37,38,39,40,46,56,57,58,60,47,53,55~,54,41,42,43,44,45,29,30,31,32,33,10,11,12,15,16,17,59,48,49,50,51,52/1,3; reg _leaf$1 edi; reg _leaf$4 edi; reg t832 eax; reg t836 eax; reg _f$1 edi; reg t815 esi; prio s969 first; prio s979 first; reg t844 ecx
@@ -162,12 +145,12 @@ void __fastcall AddrModes(tagFUNC *f)
     Tuple *leaf;
     Tuple *t;
 
-    if ((tls_0.module->flags_398 & 0x78000000) && tls_0.field_b950)
+    if ((tlsContext.module->flags_398 & 0x78000000) && tlsContext.hasGuards)
         return;
-    tls_0.field_115ac = 1;
-    tls_0.field_115b0 = 0;
-    if (tls_0.module->flags_398 & 0x40)
-        tls_0.field_115ac = 0;
+    tlsContext.tls_115ac = 1;
+    tlsContext.tls_115b0 = 0;
+    if (tlsContext.module->flags_398 & 0x40)
+        tlsContext.tls_115ac = 0;
 
     for (t = f->fg->first->firstTuple; t; t = t->next) {
         if (!(t->flags & 1))
@@ -220,6 +203,6 @@ void __fastcall AddrModes(tagFUNC *f)
         }
     }
 
-    if (tls_0.field_ec38)
+    if (((int &)tlsContext.aliasSym))
         MscVolatileCleanup(f);
 }

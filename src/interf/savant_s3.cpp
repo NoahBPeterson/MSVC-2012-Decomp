@@ -2,6 +2,7 @@
 #include "tuple.h"
 #include <intrin.h>
 #include "accessors.h"
+#include "context.h"
 
 // ---------------------------------------------------------------------------
 // Sparse bit vectors and their node pools
@@ -138,26 +139,6 @@ struct SymTable {
     SymChunk *head;                        // 0x10
 };
 
-struct TlsState {
-    char pad_0[0xec28];
-    DEFINFO *defs;                         // 0xec28
-    char pad_ec2c[0xec70 - 0xec2c];
-    int mergeAliases;                      // 0xec70
-    char pad_ec74[0xec88 - 0xec74];
-    tagBV *pasInterf;                      // 0xec88
-    char pad_ec8c[0xecb4 - 0xec8c];
-    LeafValue *values;                     // 0xecb4
-    ItfSymNode *head;                      // 0xecb8
-    ItfSymNode *tail;                      // 0xecbc
-    ItfSymNode *freeList;                  // 0xecc0
-    unsigned nextValue;                    // 0xecc4
-    CseRef **refs;                         // 0xecc8
-    unsigned refCount;                     // 0xeccc
-    char pad_ecd0[0x11534 - 0xecd0];
-    SymTable *syms;                        // 0x11534
-};
-extern __declspec(thread) TlsState tls_0;
-
 unsigned char SbvTestBit(tagBV *bv, unsigned long bit);
 unsigned char SbvOrWithChange(tagBV *dst, tagBV *src);
 unsigned long SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos);
@@ -172,17 +153,12 @@ void SbvFree(tagBV *bv);
 
 CHECKED_READ(field_8)
 
-struct PasState {
-    char pad_0[0xec20];
-    DEFINFO *defs;                         // 0xec20
-};
-
 // The definitions table, through a pointer to the thread's state at offset 8.
 static __forceinline DEFINFO *definition(unsigned index)
 {
-    PasState *st = (PasState *)((char *)&tls_0 + 8);
+    CContext *st = &tlsContext;
     __assume(st != 0);
-    return st->defs + index;
+    return ((DEFINFO *&)st->pasDefinitions) + index;
 }
 
 // @ 0x10051b90 forced 0,1,3,4,5,6,56,57,58,8,9,10,11,12,13,14,15,16,17,35,36,37,38,18,19,24,25,26,27,28,53,54,66,73,74,29,50,51,59,60,61,62,63,64,65,2,22,23,49,30,55,31,70,71,72,7,32,33,34,69,67,68,75,76,20,21,39,40,41,42,43,44,45,46,47,48,52; conv ?CanWriteRealValue@BottomUpInformation@@AAE_NXZ dead=0; speed off; counts entry=1000 bi@1.0=0:0:0 fill; spill k0; reg _hi$1 ebx; reg t817#1 ecx; reg _v$1#1 esi; reg _t$1#1 ecx; reg t779 eax; swap 207; swap 212; swap 213; swap 225; swap 224; reg t785 eax; reg _lo$1#2 eax; prio _newBv$1 last; swap 220; reg t790 eax; reg t781 eax
@@ -215,8 +191,8 @@ void __fastcall ItfFlagParamsGoingGlobal(tagFUNC *func, unsigned lo, unsigned hi
     do {
         changed = 0;
         for (unsigned i = lo; i < hi; i++) {
-            if (SbvTestBit(tls_0.pasInterf, i) && Read_field_8(&tls_0.defs[i]))
-                changed |= SbvOrWithChange(tls_0.pasInterf, Read_field_8(&tls_0.defs[i]));
+            if (SbvTestBit(tlsContext.pasInterf, i) && Read_field_8(&((DEFINFO *&)tlsContext.pasDefinitions)[i]))
+                changed |= SbvOrWithChange(tlsContext.pasInterf, Read_field_8(&((DEFINFO *&)tlsContext.pasDefinitions)[i]));
         }
     } while (changed);
 
@@ -224,11 +200,11 @@ void __fastcall ItfFlagParamsGoingGlobal(tagFUNC *func, unsigned lo, unsigned hi
     tagBV *newBv = BvAllocPbv(TEMP);
     newBv->pool = 9;
     for (unsigned i = lo; i < hi; i++) {
-        if (tls_0.defs[i].field_14 && Read_field_8(&tls_0.defs[i])) {
-            for (unsigned v = SbvNextEx(Read_field_8(&tls_0.defs[i]), &pos2); v != (unsigned)-1; v = SbvNextEx(0, &pos2)) {
-                if (!tls_0.defs[v].field_14) {
+        if (((DEFINFO *&)tlsContext.pasDefinitions)[i].field_14 && Read_field_8(&((DEFINFO *&)tlsContext.pasDefinitions)[i])) {
+            for (unsigned v = SbvNextEx(Read_field_8(&((DEFINFO *&)tlsContext.pasDefinitions)[i]), &pos2); v != (unsigned)-1; v = SbvNextEx(0, &pos2)) {
+                if (!((DEFINFO *&)tlsContext.pasDefinitions)[v].field_14) {
                     SbvSetBit(newBv, v);
-                    tls_0.defs[v].field_14 = 1;
+                    ((DEFINFO *&)tlsContext.pasDefinitions)[v].field_14 = 1;
                 }
             }
         }
@@ -240,12 +216,12 @@ void __fastcall ItfFlagParamsGoingGlobal(tagFUNC *func, unsigned lo, unsigned hi
         SbvFreeList(work);
         tagSBVNEXTPOS pos;
         for (unsigned v = SbvNextEx(newBv, &pos); v != (unsigned)-1; v = SbvNextEx(0, &pos)) {
-            if (Read_field_8(&tls_0.defs[v])) {
-                for (unsigned w = SbvNextEx(Read_field_8(&tls_0.defs[v]), &pos2); w != (unsigned)-1;
+            if (Read_field_8(&((DEFINFO *&)tlsContext.pasDefinitions)[v])) {
+                for (unsigned w = SbvNextEx(Read_field_8(&((DEFINFO *&)tlsContext.pasDefinitions)[v]), &pos2); w != (unsigned)-1;
                      w = SbvNextEx(0, &pos2)) {
-                    if (!tls_0.defs[w].field_14) {
+                    if (!((DEFINFO *&)tlsContext.pasDefinitions)[w].field_14) {
                         SbvSetBit(work, w);
-                        tls_0.defs[w].field_14 = 1;
+                        ((DEFINFO *&)tlsContext.pasDefinitions)[w].field_14 = 1;
                     }
                 }
             }
@@ -268,7 +244,7 @@ void __fastcall ItfFlagParamsGoingGlobal(tagFUNC *func, unsigned lo, unsigned hi
         tagSYM *sym = (tagSYM *)p->sym;
         if (!(sym->flags & 2) && !sym->field_c->field_10) {
             unsigned kind = sym->fe->field_3b;
-            if ((kind == 3 || kind == 0xc || kind == 4) && !tls_0.defs[sym->pasBv->field_4].field_14)
+            if ((kind == 3 || kind == 0xc || kind == 4) && !((DEFINFO *&)tlsContext.pasDefinitions)[sym->pasBv->field_4].field_14)
                 SbvSetBit(bv, n);
         }
     }

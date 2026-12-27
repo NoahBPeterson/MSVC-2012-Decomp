@@ -1,5 +1,6 @@
 // Rewriting the operands that may be aliased, before the SSA form is taken away.
 #include "accessors.h"
+#include "context.h"
 
 struct tagBLOCK;
 
@@ -41,12 +42,6 @@ struct tagFUNC {
     tagGRAPH *graph;                                    // 0x08
 };
 
-struct SsaState {
-    char field_0[0x11494];
-    unsigned variables;                                 // 0x1149c of the thread's block: the number of variables
-};
-extern __declspec(thread) SsaState tls_8;
-
 char *getmem(unsigned pool, unsigned size);
 Tuple *SsaRewriteAliasedDef(Tuple *def, Tuple **variables);
 Tuple *SsaRewriteAliasedUse(Tuple *instr, Tuple *leaf, Tuple *def);
@@ -54,9 +49,9 @@ Tuple *SsaRewriteAliasedUse(Tuple *instr, Tuple *leaf, Tuple *def);
 // @ 0x10158960 forced 0,18,19,20,1,6,7,8,14,15,16,17,2,3,4,5,10,11,12,13/9; shrinkwrap off
 void SsaAliasedRewrite(tagFUNC *func)
 {
-    SsaState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    Tuple **variables = (Tuple **)getmem(0x18, (state->variables + 1) * sizeof(Tuple *));
+    Tuple **variables = (Tuple **)getmem(0x18, (((unsigned &)state->lastOperand) + 1) * sizeof(Tuple *));
     for (tagBLOCK *block = func->graph->blocks; block; block = block->next) {
         for (Tuple *t = block->last->ud_link; t != block->first; t = t->ud_link) {
             if (!(t->flags & 1))

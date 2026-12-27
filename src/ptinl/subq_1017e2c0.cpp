@@ -3,6 +3,7 @@
 // The shape follows the 2005 reference source (MSVC-2005-Decomp c2/ptinl.c) with the 2012
 // field offsets and opcode ranges from this binary.
 #include "tuple.h"
+#include "context.h"
 
 struct tagARC {
     tagARC *nextOutgoing;                   // 0x00
@@ -27,8 +28,6 @@ struct tagFUNC {
     char field_c[0xd8];
     unsigned flags, flags2;                 // 0xe4, 0xe8
 };
-extern __declspec(thread) int tls_dd30;           // whether the inlinee stream is being processed
-extern __declspec(thread) tagFUNC *tls_dccc;      // the function being compiled
 
 struct tagSYM {
     char field_0[0x35];
@@ -60,9 +59,9 @@ void __fastcall PtInlDoInlineeClosure(tagFUNC *f, tagBLOCK *blk)
         for (tagARC *e = blk->outgoing; e != 0; e = e->nextOutgoing)
             PtInlDoInlineeClosure(f, e->sink);
         Tuple *last = blk->end->prev;
-        if (tls_dd30 == 0)
+        if (tlsContext.compilingInlinee == 0)
             return;
-        if ((tls_dccc->flags & 0x10000000) != 0)
+        if ((tlsContext.func->flags & 0x10000000) != 0)
             return;
         if (!IsGoto(last))
             return;

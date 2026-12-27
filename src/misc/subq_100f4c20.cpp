@@ -1,5 +1,6 @@
 // MscGlobalCtorPrePass: for a function that initializes this module's globals, makes the call that stands for the
 // effects of all initializers, and remembers the object that the function constructs. From misc.obj.
+#include "context.h"
 class TupleType {
     unsigned bits;
 public:
@@ -92,10 +93,6 @@ struct tagFUNC {
     tagFLOWGRAPH *graph;     // 0x08
 };
 
-extern __declspec(thread) tagSYMLIST *tls_3b8;          // free list entries
-extern __declspec(thread) Tuple *tls_f5f0;              // a call to the dummy function
-extern __declspec(thread) tagSYMBOL *tls_f5f4;          // the object that the constructor calls initialize
-
 class SymbolEmission {
 public:
     static tagSYMBOL *FindInitializerSymbol(tagSYMBOL *sym, int remove) throw();
@@ -109,7 +106,7 @@ int WpaTupIsCtorCall(Tuple *t);
 // @ 0x100f4c20 forced 0,1,2,3,44,4,6,7,8,9,10,11,41,42,30,31,32,33,34,35,36,37,38,40,5,12,23,24,25,26,27,28,29/13,14,15,16,17,18,19,20,21,22,39,43; frame align on; conv ??0AutoReadLock@@QAE@PAVrwlock@@PADH@Z dead=2,3; conv ?p2type@@YI?AVTupleType@@IKGG@Z dead=3,4
 void MscGlobalCtorPrePass(tagFUNC *f)
 {
-    tls_f5f4 = 0;
+    tlsContext.tls_f5f4 = 0;
     tagSYMBOL *init;
     {
         AutoReadLock guard(global_symtab_lock, 0, 0);
@@ -126,15 +123,15 @@ void MscGlobalCtorPrePass(tagFUNC *f)
     type = p2type(MscInitializerDummyFuncSymbol.value->returnType & 0x1f,
                             MscInitializerDummyFuncSymbol.value->returnSize, 0, 0);
     Tuple *callee = Tuple::MakeCodeAddr(0x505, MscInitializerDummyFuncSymbol.value);
-    tls_f5f0 = Tuple::MakeCall(0x545, type, 0, callee, 0, 0, 0);
+    tlsContext.initializerCall = Tuple::MakeCall(0x545, type, 0, callee, 0, 0, 0);
     while (tagSYMLIST *entry = g_103e8164.value) {
         MscMergeFuncInterf(MscInitializerDummyFuncSymbol.value, entry->sym);
         g_103e8164.value = entry->next;
-        entry->next = tls_3b8;
-        tls_3b8 = entry;
+        entry->next = tlsContext.freeSymLists;
+        tlsContext.freeSymLists = entry;
     }
 
-    // All constructor calls must be for objects of one type; tls_f5f4 is the first object.
+    // All constructor calls must be for objects of one type; tlsContext.tls_f5f4 is the first object.
     tagSYMBOL *sym;
     for (Tuple *t = f->graph->first->first; t; t = t->next) {
         switch (t->opcode) {
@@ -176,10 +173,10 @@ void MscGlobalCtorPrePass(tagFUNC *f)
         default:
             continue;
         }
-        if (tls_f5f4 && sym->type != tls_f5f4->type) {
-            tls_f5f4 = 0;
+        if (tlsContext.tls_f5f4 && sym->type != tlsContext.tls_f5f4->type) {
+            tlsContext.tls_f5f4 = 0;
             return;
         }
-        tls_f5f4 = sym;
+        tlsContext.tls_f5f4 = sym;
     }
 }

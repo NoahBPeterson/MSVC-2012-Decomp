@@ -1,6 +1,7 @@
 // build: /Zc:wchar_t-
 // Functions of ptinl.obj and p2symtab.obj brought together in one file.
 #include "tuple.h"
+#include "context.h"
 
 struct tagBV;
 struct tagSYMBOL;
@@ -132,8 +133,6 @@ struct SsrNode {
 
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> Eentry_list;
-extern __declspec(thread) tagMOD *tls_850;
-extern __declspec(thread) void *tls_854;
 
 __declspec(noreturn) void __fastcall assert(const unsigned short *, int);
 char *__fastcall getmem(unsigned pool, unsigned size);
@@ -152,12 +151,12 @@ static __forceinline unsigned char IsReordered(tagSYMBOL *sym)
 // @ 0x100f4610 forced 0,1,2,3,20,21,29,4,5,6,7,8,9,10,11,12,13,14,15,33,34,45,46,52,54,55,50,51,41,42,48,49,16,18,36,37,47,39,22,23,24,25,26,27,28~,32,19,17,53/30,31,40,35,43,44,38; counts entry=1000 fill L11#1=10/1 L5#1=1/1000; speed off; reg _hint$1 edi; reg _n$1 ebx; corder _hint$1 < _last$1
 void __fastcall SsrSortInitializerEvalOrder(tagSYMBOL *first, tagSYMBOL *last)
 {
-    tagMOD *saved = tls_850;
+    tagMOD *saved = tlsContext.module;
     SsrNode *head = 0;
     SsrNode *hint = 0;
-    for (tls_850 = ModListHead.value; tls_850; tls_850 = tls_850->next) {
-        tls_854 = tls_850->context;
-        for (tagSYMLIST *p = tls_850->field_24; p; p = p->next) {
+    for (tlsContext.module = ModListHead.value; tlsContext.module; tlsContext.module = tlsContext.module->next) {
+        tlsContext.moduleName = tlsContext.module->context;
+        for (tagSYMLIST *p = tlsContext.module->field_24; p; p = p->next) {
             tagSYMBOL *newSym = p->sym;
             SsrNode *q = hint;
             auto *segment = newSym->segment;
@@ -192,7 +191,7 @@ void __fastcall SsrSortInitializerEvalOrder(tagSYMBOL *first, tagSYMBOL *last)
                 hint = node;
         }
     }
-    tls_850 = saved;
+    tlsContext.module = saved;
 
     for (SsrNode *n = head; n; n = n->next) {
         tagSYMBOL *sym = SsrInitGetFirstSymbolic(n->symbol);

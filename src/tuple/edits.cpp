@@ -1,15 +1,14 @@
 #include "tuple.h"
+#include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
-extern __declspec(thread) int tls_1073c;
-extern __declspec(thread) unsigned short tls_dcbc;
 void PogoTupInvertCBranch(Tuple *);
 
 // @ 0x10048300 forced 0,2,1
 void Tuple::InvertCBranch(Tuple *t)
 {
-    if (tls_1073c)
+    if (tlsContext.profileMode)
         PogoTupInvertCBranch(t);
     InvertCBranchCondCode(t);
 }
@@ -18,7 +17,7 @@ void Tuple::InvertCBranch(Tuple *t)
 void Tuple::SetLinenumbers(Tuple *first, Tuple *end)
 {
     for (Tuple *t = first; t != end; t = t->next)
-        t->line = tls_dcbc;
+        t->line = ((unsigned short &)tlsContext.line);
 }
 
 // @ 0x10157200 forced 0,1,5/3,2,4; headmerge L5#1 off

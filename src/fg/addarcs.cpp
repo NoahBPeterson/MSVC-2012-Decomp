@@ -1,6 +1,7 @@
 // build: /O2
 // Adding all control-flow arcs to a flow graph.
 #include "tuple.h"
+#include "context.h"
 
 char *__fastcall getmem(unsigned pool, unsigned size);
 
@@ -56,17 +57,6 @@ struct LabelRef {
     Tuple *user;                   // 0x10
 };
 
-struct InliningState {
-    char pad_0[0xdd28];
-    int inlining;                  // 0xdd28
-};
-struct GraphState {
-    char pad_0[0xdc4c];
-    int checked;                   // 0xdc4c
-};
-extern __declspec(thread) InliningState tls_0;
-extern __declspec(thread) GraphState tls_8;
-
 static __forceinline unsigned IsSeparate(LabelInfo *label)
 {
     unsigned bit = label->flags >> 1 & 1;
@@ -110,9 +100,9 @@ void __fastcall FgAddAllArcs(tagFUNC *f)
                     user = (Tuple *)user->region;       // an operand: its instruction
                 if (user->flags & 2)
                     continue;
-                GraphState *state = &tls_8;
+                CContext *state = &tlsContext;
                 __assume(state != 0);
-                if (state->checked) {
+                if (state->tls_dc54) {
                     if (user->opcode == 0x548
                         || user->opcode == 0x54d
                         || user->next == 0
@@ -167,7 +157,7 @@ void __fastcall FgAddAllArcs(tagFUNC *f)
             t = t->prev;
         switch (t->kind) {
         case 0xf:
-            falls = tls_0.inlining;
+            falls = tlsContext.inlining;
             break;
         case 0x11:
             if (t->field_3c == 0

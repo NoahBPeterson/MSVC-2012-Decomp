@@ -1,17 +1,12 @@
 // build: ltcg /Ob1
 // Bottom-up walk of a definition for the restrict analysis (wpabu.obj).
 #include "tuple.h"
+#include "context.h"
 
 enum WPA_PHASE { WPAP_BEGIN, WPAP_BOTTOMUP = 2 };
 
 struct tagCALLGRAPHNODE;
 struct tagFUNC { tagSYMBOL *symbol; };
-// The thread's state: the function being compiled.
-struct ThreadState {
-    char field_0[0xdcc4];
-    tagFUNC *func;              // 0xdccc, counted from the start of the thread's block
-};
-__declspec(thread) char tls_0[0xdcd0];
 
 #pragma pack(push, 1)
 struct tagSYMBOL {
@@ -73,7 +68,7 @@ __declspec(noinline) void WpaBottomUpSetSymNoRestrict(tagSYM *sym, Tuple *, WPA_
 // The symbol of `leaf` is as restrict as what the function called returns.
 static __forceinline void AddCallDependency(Tuple *leaf, Tuple *call)
 {
-    ThreadState *state = (ThreadState *)(tls_0 + 8);
+    CContext *state = &tlsContext;
     __assume(state != 0);
     tagCALLGRAPHNODE *node = state->func->symbol->entry;
     tagSYMBOL *symbol = leaf->sym->root->symbol;

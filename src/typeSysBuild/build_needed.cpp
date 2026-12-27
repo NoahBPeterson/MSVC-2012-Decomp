@@ -1,10 +1,9 @@
+#include "context.h"
 struct tagMOD { tagMOD *next; unsigned id; };
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 extern AccessControlled<unsigned long, ValidateNoWorkerWrite> LtcgModuleCount;
-extern __declspec(thread) tagMOD *tls_850;
-extern __declspec(thread) unsigned tls_854;
 namespace TypeSystem {
 class Builder {
 public:
@@ -20,10 +19,10 @@ int DoTypeOptimizations();
 void Builder::BuildTypesIfNeeded()
 {
     if (DoTypeOptimizations() && LtcgModuleCount.value <= 1750) {
-        for (tls_850 = ModListHead.value; tls_850; tls_850 = tls_850->next) {
-            tls_854 = tls_850->id;
+        for (tlsContext.module = ModListHead.value; tlsContext.module; tlsContext.module = tlsContext.module->next) {
+            ((unsigned &)tlsContext.moduleName) = tlsContext.module->id;
             if (DoTypeOptimizations())
-                builder.value->BuildTypesForModule(tls_850);
+                builder.value->BuildTypesForModule(tlsContext.module);
         }
         if (DoTypeOptimizations())
             builder.value->TypeAllGlobalSymbols();

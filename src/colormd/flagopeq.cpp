@@ -1,11 +1,7 @@
 // Tie the operand positions that must be colored together.
 #include "tuple.h"
+#include "context.h"
 
-struct ThreadState {
-    char pad_0[0x123ec];
-    int disabled;
-};
-extern __declspec(thread) ThreadState tls_8;
 extern const __int64 Opcode_dope[];
 
 static __forceinline void pairOperand(Tuple *op, unsigned group)
@@ -30,9 +26,9 @@ static __forceinline bool AtMostOpcode(unsigned op, unsigned limit)
 // @ 0x100d28a0 forced 0,1,5,6,7,20,8,9,11,12,17,18,19,10,13,14,16,4/2,3,15
 void CmdFlagOpeq(Tuple *t)
 {
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    if (state->disabled)
+    if (state->managed)
         return;
     if (t->opcode == 0x51b && t->src->field_28 == 0xb9d) {
         pairOperand(t->dst, 2);

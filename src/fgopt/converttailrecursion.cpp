@@ -1,6 +1,7 @@
 // build: ltcg
 // fgopt.obj: a function's call of itself in tail position becomes a jump to its entry. Built at link time: the
 // original knows that get_kind leaves ecx alone, and which arguments Remove and PogoFgHandleTRE do not read.
+#include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 #pragma pack(push, 1)
@@ -18,19 +19,6 @@ class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
-
-// The compiler's thread state: only what this file reads, named by its offset.
-struct ThreadState {
-    char pad_0[0xdcb0];
-    int sourceLine;                // 0xdcb0
-    char pad_dcb4[8];
-    int line;                      // 0xdcbc
-    char pad_dcc0[0x1073c - 0xdcc0];
-    int profile;                   // 0x1073c
-    char pad_10740[0x123f4 - 0x10740];
-    int isManaged;                 // 0x123f4
-};
-__declspec(thread) ThreadState tls_0;
 
 class TupleType {
 public:
@@ -324,12 +312,12 @@ unsigned char FgConvertTailRecursionToLoop(tagFUNC *f, tagBLOCK *b, Tuple *call)
         } while (arg);
     }
 
-    if (tls_0.profile && !PogoFgAllowTRE(call))
+    if (tlsContext.profileMode && !PogoFgAllowTRE(call))
         return 0;
-    tls_0.line = call->line;
+    tlsContext.line = call->line;
     _ReadWriteBarrier();
     if (call->line)
-        tls_0.sourceLine = call->line + f->field_48;
+        tlsContext.sourceLine = call->line + f->field_48;
 
     param = entryTuple->parameters;
     for (; argument; argument = argument->next) {
@@ -344,7 +332,7 @@ unsigned char FgConvertTailRecursionToLoop(tagFUNC *f, tagBLOCK *b, Tuple *call)
         if (IsStruct(type)) {
             Tuple *size = Tuple::MakeIntConst(g_103e7358, param->type.Size());
             size->field_1c |= 0x40;
-            if (tls_0.isManaged) {
+            if (tlsContext.managed) {
                 tagSYM *sym = param->sym;
                 if (((SymAux2 *)((SymAux *)sym->field_c)->field_4)->field_20 & 0x2000000) {
                     _ReadWriteBarrier();
@@ -352,7 +340,7 @@ unsigned char FgConvertTailRecursionToLoop(tagFUNC *f, tagBLOCK *b, Tuple *call)
                 }
             }
             Tuple *value;
-            if (tls_0.isManaged && (value = def->src, IsDefinedByIntrinsic(value, 0x21b))) {
+            if (tlsContext.managed && (value = def->src, IsDefinedByIntrinsic(value, 0x21b))) {
                 _ReadWriteBarrier();
                 Tuple *q = value->sym->def;
                 Tuple *address = Tuple::MakeTmpUnary(0x50d, g_103e7358, Tuple::MakeDataAddr(0x4fc, tmp->sym),
@@ -384,7 +372,7 @@ unsigned char FgConvertTailRecursionToLoop(tagFUNC *f, tagBLOCK *b, Tuple *call)
     if (label->kind != 0x1a)
         label = FgMakeLabelInBlock(newlabel(), succ);
     Tuple *branch = Tuple::MakeBranch(0x547, 0, label, 0, 0, 0, 0);
-    if (tls_0.profile)
+    if (tlsContext.profileMode)
         PogoFgHandleTRE(entry->next, call, branch);
     for (;;) {
         Tuple *next = call->next;

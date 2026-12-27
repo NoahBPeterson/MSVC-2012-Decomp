@@ -1,3 +1,4 @@
+#include "context.h"
 struct FactorInfo;
 class Tuple {
 public:
@@ -14,14 +15,13 @@ struct FactorInfo {
     Tuple *expr;
     int uses, cost;
 };
-extern __declspec(thread) FactorInfo *tls_dc00[16];
 char *getmem(unsigned, unsigned);
 
 // @ 0x10189aa0 forced 0,5,6,1,2,3,4
 void FactHashAdd(Tuple *expr)
 {
     unsigned bucket = ((expr->hash >> 8) ^ expr->hash) & 15;
-    FactorInfo *p = tls_dc00[bucket];
+    FactorInfo *p = ((FactorInfo **)tlsContext.tls_dc00)[bucket];
     while (p && Tuple::CmpInstrs(expr, p->expr))
         p = p->next;
     if (p) {
@@ -31,8 +31,8 @@ void FactHashAdd(Tuple *expr)
         p->uses = 1;
         p->cost = expr->cost + 1;
         p->expr = expr;
-        p->next = tls_dc00[bucket];
-        tls_dc00[bucket] = p;
+        p->next = ((FactorInfo **)tlsContext.tls_dc00)[bucket];
+        ((FactorInfo **)tlsContext.tls_dc00)[bucket] = p;
     }
     expr->info = p;
 }

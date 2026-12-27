@@ -1,6 +1,7 @@
 // build: ltcg
 // RgnMdEmitCppFuncInfoStruct: makes the function-info record of a C++ function (its state
 // unwind map, try-block map and IP-to-state map) and emits it.
+#include "context.h"
 struct tagSYMBOL;
 struct tagSYMTAB { int field_0; };
 struct tagFUNC;
@@ -91,17 +92,6 @@ initil *put_init(initil *, tagSYMBOL *);
 int to_be_emitted(tagSYMBOL *, int);
 tagSYMBOL *putsym(tagSYMTAB *, tagSYMBOL *, PutSymFlags);
 
-struct ThreadState {
-    char field_0[0xdccc];
-    tagFUNC *func;              // 0xdccc
-    char field_dcd0[0xf704 - 0xdcd0];
-    tagSYMTAB *symtab;          // 0xf704
-    char field_f708[0x113f4 - 0xf708];
-    tagSYM *regs;               // 0x113f4
-};
-// Defined here, so that the link puts it at the start of the thread block.
-__declspec(thread) ThreadState tls_0;
-
 // Appends a four-byte integer to a list of initialisers.
 #define FILL_INT(where, number) \
     { \
@@ -123,7 +113,7 @@ tagSYMBOL *RgnMdEmitCppFuncInfoStruct(tagREGION *region)
     tagFUNC *func = region->func;
     bool defer = SymbolEmission::DeferSymbolEmission.value;
     tagMEMPOOL pool = defer ? POOL_4 : POOL_0;
-    tagSYMTAB *symtab = defer ? &Symtab0 : tls_0.symtab;
+    tagSYMTAB *symtab = defer ? &Symtab0 : tlsContext.funcSymtab;
     tagSYMBOL *info = newnametabwithname(0, symtab, 6, 0x28, 4, pool, 4, 0x80, 0, 0, 0);
     SymbolEmission::AssociateInitSymbol(info);
     RgnMdMakeSymName(info, "cppxdata", func->symbol->name, 0);
@@ -164,7 +154,7 @@ tagSYMBOL *RgnMdEmitCppFuncInfoStruct(tagREGION *region)
             FILL_INT(spot, region->helper->offset);
         } else {
             int offset = func->region->frameOffset;
-            if ((func->flags2 & 0x4000000) && func->frameReg == &tls_0.regs[6])
+            if ((func->flags2 & 0x4000000) && func->frameReg == &tlsContext.registers[6])
                 offset = 0;
             initil *made = new_init(INIT_1);
             spot = at;
@@ -175,10 +165,10 @@ tagSYMBOL *RgnMdEmitCppFuncInfoStruct(tagREGION *region)
     tail = &(*spot)->next;
     SET_INT(tail, 0);
     tail = &(*tail)->next;
-    SET_INT(tail, tls_0.func->flags & 0x20 ? 1i64 : 0i64);
+    SET_INT(tail, tlsContext.func->flags & 0x20 ? 1i64 : 0i64);
 
     put_init(head, info);
     to_be_emitted(info, (info->flags >> 5) & 1);
-    putsym(SymbolEmission::DeferSymbolEmission.value ? &Symtab0 : tls_0.symtab, info, PUT_2);
+    putsym(SymbolEmission::DeferSymbolEmission.value ? &Symtab0 : tlsContext.funcSymtab, info, PUT_2);
     return info;
 }

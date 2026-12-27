@@ -1,5 +1,6 @@
 // build: /Oi
 #include <string.h>
+#include "context.h"
 struct tagFUNC;
 struct tagSYMBOL {
     char field_0[0x28];
@@ -18,8 +19,6 @@ struct initil {
     char field_11[13];
 };
 #pragma pack(pop)
-extern __declspec(thread) tagFUNC *tls_dccc;
-extern __declspec(thread) initil *tls_444;
 tagSYMBOL *SsrPromote(tagSYMBOL *, tagFUNC *);
 char *getmem(unsigned, unsigned);
 
@@ -27,10 +26,10 @@ char *getmem(unsigned, unsigned);
 initil **InitCreateSymbolicSubrec(initil **slot, tagSYMBOL *symbol, long offset, char field, INIT_TYPE type)
 {
     if (symbol->kind == 3)
-        symbol = SsrPromote(symbol, tls_dccc);
-    initil *record = tls_444;
+        symbol = SsrPromote(symbol, tlsContext.func);
+    initil *record = tlsContext.freeInits;
     if (record) {
-        tls_444 = record->freeNext;
+        tlsContext.freeInits = record->freeNext;
         memset(record, 0, sizeof(initil));
     } else {
         record = (initil *)getmem(31, sizeof(initil));

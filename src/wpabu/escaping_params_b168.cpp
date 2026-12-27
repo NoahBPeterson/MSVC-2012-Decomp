@@ -1,5 +1,6 @@
 // wpabu.obj: marks a function none of whose parameters needs a vector register. It has no public name.
 #include "tuple.h"
+#include "context.h"
 
 struct tagBLOCK {
     char field_0[0x1c];
@@ -22,11 +23,9 @@ class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
-struct ThreadState { char field_0[0xdcec]; int field_dcec; };
-extern __declspec(thread) ThreadState tls_8;
-static __forceinline ThreadState *getState()
+static __forceinline CContext *getState()
 {
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -39,7 +38,7 @@ static __forceinline unsigned short SizeOf(const TupleType &type) { return *(con
 void __fastcall sub_100cc260(tagFUNC *func)
 {
     FunctionSymbol *symbol = func->symbol;
-    if (!getState()->field_dcec || FWvmSafe.value || (symbol->flags & 0x2440))
+    if (!getState()->optimizing || FWvmSafe.value || (symbol->flags & 0x2440))
         return;
     for (Tuple *p = Tuple::FindNext(func->graph->first->marker, 0x17)->parameters; p; p = p->next) {
         const TupleType &type = p->type;

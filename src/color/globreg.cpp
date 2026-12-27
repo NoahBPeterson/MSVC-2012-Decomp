@@ -1,6 +1,5 @@
 // build: ltcg
 // Updating the global registers affected by a split.
-#include "threadblock.h"
 #include "colorcallees.h"
 
 int __fastcall CanRecalc(Tuple *);

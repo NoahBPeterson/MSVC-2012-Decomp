@@ -1,4 +1,5 @@
 // Turning a test against a power of two into a bit test (finlower.obj).
+#include "context.h"
 class TupleType {
 public:
     unsigned bits;
@@ -42,8 +43,6 @@ public:
     static Tuple *MakeIntConst(TupleType type, __int64 value);
     static Tuple *ReplaceSrc(Tuple *t, Tuple *src, Tuple *by);
 };
-
-extern __declspec(thread) tagSYM *tls_113f4;     // the registers
 
 int LoCheckCCLiveness(Tuple *t);
 unsigned char CCPTupCondcode(Tuple *t);
@@ -91,7 +90,7 @@ void LoTestToBitTestPeep(Tuple *t)
             break;
         if (!(user->flags & 1))
             continue;
-        if (Tuple::FindSrcRegInterf(user, &tls_113f4[REG_FLAGS])) {
+        if (Tuple::FindSrcRegInterf(user, &tlsContext.registers[REG_FLAGS])) {
             if (user->kind == 0x11 && IsConditional(user)) {
                 if (LoCheckCCLiveness(user->src->label->tuple->next) || LoCheckCCLiveness(user->next))
                     return;
@@ -107,7 +106,7 @@ void LoTestToBitTestPeep(Tuple *t)
                 return;
             break;
         }
-        if (Tuple::FindDstRegInterf(user, &tls_113f4[REG_CARRY]))
+        if (Tuple::FindDstRegInterf(user, &tlsContext.registers[REG_CARRY]))
             return;
     }
     if (user->kind == 0x1a || user->kind == 0x19)

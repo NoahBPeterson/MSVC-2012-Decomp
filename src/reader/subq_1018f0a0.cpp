@@ -3,6 +3,7 @@
 // value is moved or copied from where the intrinsic that makes it leaves it.
 #include <intrin.h>
 #include <string.h>
+#include "context.h"
 
 struct tagSYMTAB;
 struct tagSYM;
@@ -103,14 +104,6 @@ struct tagFUNC {
     tagSYMTAB *symtab;              // 0x18
 };
 
-struct ThreadState {
-    char field_0[0xdcd0];
-    tagFUNC *function;              // 0xdcd0
-    char field_dcd4[0x123f4 - 0xdcd4];
-    int wvm;                        // 0x123f4
-};
-__declspec(thread) ThreadState tls_0;
-
 extern const unsigned long SymAddressOpcode[];
 
 int MdmHoistIntrinsicCalls(unsigned short);
@@ -153,9 +146,9 @@ __declspec(noinline) int MdmHoistIntrinsicCalls(unsigned short intrinsic)
         return 1;
     case 0xa5: case 0xa6: case 0xa7: case 0xaa:
     case 0x34d: case 0x34e: case 0x34f:
-        return tls_0.wvm;
+        return tlsContext.managed;
     case 0xde:
-        return tls_0.wvm == 0;
+        return tlsContext.managed == 0;
     }
     return 0;
 }
@@ -210,9 +203,9 @@ static __forceinline int IsReg(Tuple *t)
 
 static __forceinline tagSYMTAB *CurrentSymtab()
 {
-    char *state = (char *)&tls_0 + 8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return (*(tagFUNC **)(state + 0xdcd0 - 8))->symtab;
+    return state->tls_dcd0->symtab;
 }
 
 enum { INTRIN_DE = 0xde, INTRIN_BA0 = 0xba0 };
@@ -267,7 +260,7 @@ void RdrProcessMbArg(tagTUPSTACK *s, tagFUNC *)
 
     {
         Tuple *value;               // in a block of its own: it has a stack slot that nothing else uses
-        if (tls_0.wvm) {
+        if (tlsContext.managed) {
             tagSYMBOL *symbol = DefOf(call->src->next)->src->sym->symbol;
             if (symbol->flags & 0x2000000) {
                 Signature *old = symbol->signature;
@@ -378,7 +371,7 @@ void RdrProcessMbArg(tagTUPSTACK *s, tagFUNC *)
         }
     }
 
-    if (tls_0.wvm && inPlace) {
+    if (tlsContext.managed && inPlace) {
         Tuple *t = s->tail;
         if (t->flags & 1 && t->dst) {
             t = t->dst;

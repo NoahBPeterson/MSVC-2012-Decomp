@@ -1,6 +1,7 @@
 // build: ltcg /Ob1 /Zc:wchar_t-
 // The old allocator's main entry point, choosing a physical register for a value.
 #include "tuple.h"
+#include "context.h"
 
 enum { RegCount = 0x160, LastUse = 0x4000 };
 typedef unsigned __int64 BitWord;
@@ -31,18 +32,6 @@ struct tagSYM {
     char pad_40[0x24];
 };
 
-
-struct RegState {
-    char pad_0[0xdd08];
-    int speed;
-    char pad_dd0c[0x108f4 - 0xdd0c];
-    tagSYM *regmap[RegCount];
-    tagBV *conflicts[RegCount];
-    tagSYM *physical;
-    char pad_113f8[0x11608 - 0x113f8];
-    unsigned enabled[17];
-};
-__declspec(thread) RegState tls_0;
 extern const unsigned long RegAttrib[];
 void __declspec(noreturn) __fastcall assert(const unsigned short *, int);
 extern const BitWord BIT_masks[];
@@ -82,7 +71,6 @@ __declspec(noinline) int MscIsTupCopy(Tuple *t, int)
         return 0;
     }
 }
-
 
 __declspec(noinline) Tuple *Tuple::FindNextInstrBB(Tuple *t)
 {
@@ -167,7 +155,7 @@ __declspec(noinline) Tuple *Tuple::FindDstRegInterf(Tuple *t, tagSYM *sym)
 __declspec(noinline) int RegFindPhysRegUse(Tuple *t, unsigned long reg, Tuple **out)
 {
     int count = 0;
-    tagSYM *sym = tls_0.regmap[reg];
+    tagSYM *sym = tlsContext.regmap[reg];
     tagSYM *base = sym->base;
     Tuple *p = t->next;
     while (p->kind != KIND_BLOCK) {
@@ -213,8 +201,8 @@ tagSYM *__fastcall RegAssign(Tuple *dst, Tuple *t)
 
     if (sym->preferred) {
         unsigned long r = sym->preferred->number;
-        if (!tls_0.regmap[r] && usable(sym, r) && (r > 16 || tls_0.enabled[r]) &&
-            !SbvTestBit(tls_0.conflicts[r], n))
+        if (!tlsContext.regmap[r] && usable(sym, r) && (r > 16 || ((unsigned *)&tlsContext.regSet[0xa])[r]) &&
+            !SbvTestBit(tlsContext.conflicts[r], n))
             return RegAssigned(r, sym);
         if (usable(sym, r) && MscIsTupCopy(t, 0) && dst->sym->kind == 3 &&
             dst->sym->field_18 && sym->kind == 3) {
@@ -234,7 +222,7 @@ tagSYM *__fastcall RegAssign(Tuple *dst, Tuple *t)
 
     // As in RegFindAssignedReg the register order table starts at zero in this unused allocator.
     unsigned long *order = 0;
-    if (tls_0.speed) {
+    if (tlsContext.favorSpeed) {
         unsigned long *p = order;
         do {
             unsigned long r = *p;
@@ -243,18 +231,18 @@ tagSYM *__fastcall RegAssign(Tuple *dst, Tuple *t)
             ++p;
             if (r >= RegCount)
                 assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\regasg.c", 0x26e);
-            if (!tls_0.regmap[r] && usable(sym, r) && !SbvTestBit(tls_0.conflicts[r], n))
+            if (!tlsContext.regmap[r] && usable(sym, r) && !SbvTestBit(tlsContext.conflicts[r], n))
                 return RegAssigned(r, sym);
         } while (p);
     }
     for (unsigned long *p = order; *p;) {
         unsigned long r = *p++;
-        if (!tls_0.regmap[r] && usable(sym, r) && !SbvTestBit(tls_0.conflicts[r], n))
+        if (!tlsContext.regmap[r] && usable(sym, r) && !SbvTestBit(tlsContext.conflicts[r], n))
             return RegAssigned(r, sym);
     }
     for (unsigned long *p = order; *p;) {
         unsigned long r = *p++;
-        if (!tls_0.regmap[r] && usable(sym, r) && !Tuple::FindDstRegInterf(t, &tls_0.physical[r]))
+        if (!tlsContext.regmap[r] && usable(sym, r) && !Tuple::FindDstRegInterf(t, &tlsContext.registers[r]))
             return RegAssigned(r, sym);
     }
 
@@ -267,7 +255,7 @@ tagSYM *__fastcall RegAssign(Tuple *dst, Tuple *t)
         unsigned long r = *p++;
         if (!usable(sym, r))
             continue;
-        if (!Tuple::FindDstRegInterf(t, &tls_0.physical[r])) {
+        if (!Tuple::FindDstRegInterf(t, &tlsContext.registers[r])) {
             int count = RegFindPhysRegUse(t, r, &use);
             if (count > furthest) {
                 furthest = count;

@@ -1,5 +1,6 @@
 // build: ltcg
 // Picks one of the induction variables of a loop that share a class: the most used one.
+#include "context.h"
 struct tagBV;
 struct tagLOOP;
 struct tagSYM;
@@ -46,25 +47,17 @@ struct tagSYM {
     tagGOPTLIST *uses;            // 0x60
 };
 
-struct ThreadState {
-    char field_30[0xdd88 - 0x30];
-    unsigned long bestVar;        // 0xdd88: the key of the variable kept so far, or -1
-    tagBV *classVars;             // 0xdd8c: the keys of the variables that may be kept
-};
-extern __declspec(thread) ThreadState tls_30;
-
 unsigned long SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos);
 void SbvClrBit(tagBV *bv, unsigned long bit);
 
-struct SymTable {
+struct tagBESYMTAB {
     int field_0;
     char **pages;                 // 0x04: 32 symbols each
 };
-extern __declspec(thread) SymTable *tls_11534;
 
 __declspec(noinline) tagSYM *SymKeyToSym(unsigned long key)
 {
-    return (tagSYM *)(tls_11534->pages[key >> 5] + (key & 31) * 0x64 + 0xc);
+    return (tagSYM *)(tlsContext.symtab->pages[key >> 5] + (key & 31) * 0x64 + 0xc);
 }
 
 __declspec(noinline) int GoptListCount(tagGOPTLIST *list)
@@ -75,9 +68,9 @@ __declspec(noinline) int GoptListCount(tagGOPTLIST *list)
     return count;
 }
 
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_30;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -92,17 +85,17 @@ static __forceinline int CheckEquivClassVar(tagSYM *sym, Tuple *leaf, unsigned l
     tagSYM *other = leaf->sym;
     if (!other || sym->equiv != other->equiv || sym == other || sym->offset != other->offset)
         return 0;
-    unsigned long best = State()->bestVar;
+    unsigned long best = ((unsigned long &)State()->tls_dd88);
     if (best == -1 || best == key) {
-        State()->bestVar = key;
+        ((unsigned long &)State()->tls_dd88) = key;
         return 0;
     }
     int bestUses = GoptListCount(SymKeyToSym(best)->uses);
     if (GoptListCount(sym->uses) > bestUses) {
-        SbvClrBit(State()->classVars, best);
-        State()->bestVar = key;
+        SbvClrBit(State()->tls_dd8c, best);
+        ((unsigned long &)State()->tls_dd88) = key;
     } else {
-        SbvClrBit(State()->classVars, key);
+        SbvClrBit(State()->tls_dd8c, key);
     }
     return 1;
 }
@@ -112,8 +105,8 @@ int LoptCheckEquivClassVars(tagLOOP *loop)
 {
     int found = 0;
     tagSBVNEXTPOS pos;
-    State()->bestVar = -1;
-    for (unsigned long key = SbvNextEx(State()->classVars, &pos); key != -1; key = SbvNextEx(0, &pos)) {
+    ((unsigned long &)State()->tls_dd88) = -1;
+    for (unsigned long key = SbvNextEx(State()->tls_dd8c, &pos); key != -1; key = SbvNextEx(0, &pos)) {
         tagSYM *sym = SymKeyToSym(key);
         for (tagBLOCK *block = loop->first; block != loop->last->next; block = block->next) {
             for (Tuple *t = block->first->next; t != block->last; t = t->next) {

@@ -1,5 +1,6 @@
 // build: ltcg
 // Dead tuples after a terminator and the repeated pass over the graph.
+#include "context.h"
 struct tagBLOCK;
 class Tuple {
 public:
@@ -40,25 +41,11 @@ struct tagFUNC {
     unsigned flags;
 };
 
-struct Options {
+struct tagMOD {
     char field_0[0x388];
     unsigned flags;
 };
 
-// The compiler's per-thread state. In this file's own link it starts at +0x60 of the thread's block.
-struct ThreadState {
-    char field_60[0x850 - 0x60];
-    Options *field_850;
-    char field_854[0xdcf4 - 0x854];
-    int  field_dcf4;
-    char field_dcf8[0x1073c - 0xdcf8];
-    int  field_1073c;
-    char field_10740[0x107fc - 0x10740];
-    int  field_107fc;
-    char field_10800[0x123f4 - 0x10800];
-    int  field_123f4;
-};
-extern __declspec(thread) ThreadState tls_60;
 int FgPretendToRemoveExitGoto(Tuple *);
 unsigned char FgRemoveLabelIfUnused(Tuple *);
 
@@ -90,7 +77,7 @@ __declspec(noinline) Tuple *Tuple::FindNextInstrSegment(Tuple *t)
 unsigned FgRemoveDeadCodeAfterBranchOrReturn(tagFUNC *f, Tuple *t)
 {
     unsigned removed = 0;
-    if (!tls_60.field_123f4 && !tls_60.field_dcf4)
+    if (!tlsContext.managed && !tlsContext.optimizing)
         return 0;
 
     Tuple *segment = 0;
@@ -119,7 +106,7 @@ unsigned FgRemoveDeadCodeAfterBranchOrReturn(tagFUNC *f, Tuple *t)
                 int op = n->opcode;
                 if (op == 0x56d || op == 0x57d)
                     break;
-                if (tls_60.field_123f4 && (tls_60.field_850->flags & 4) && (op == 0x56e || op == 0x57f))
+                if (tlsContext.managed && (tlsContext.module->flags & 4) && (op == 0x56e || op == 0x57f))
                     break;
                 Tuple::Remove(n, 0);
                 ++removed;
@@ -127,7 +114,7 @@ unsigned FgRemoveDeadCodeAfterBranchOrReturn(tagFUNC *f, Tuple *t)
         } else {
             switch (kind) {
             case 0x16:
-                if ((tls_60.field_1073c == 2 && t->kind == 0xf && n->opcode != 0x59f) || n->opcode == 0x59e) {
+                if ((tlsContext.profileMode == 2 && t->kind == 0xf && n->opcode != 0x59f) || n->opcode == 0x59e) {
                     Tuple::Remove(n, 0);
                     ++removed;
                 } else if (n->opcode == 0x59f) {
@@ -145,7 +132,7 @@ unsigned FgRemoveDeadCodeAfterBranchOrReturn(tagFUNC *f, Tuple *t)
     }
     if (segment && !Tuple::FindNextInstrSegment(segment)) {
         Tuple::Remove(segment, 0);
-        --tls_60.field_107fc;
+        --tlsContext.separated;
         ++removed;
     }
     return removed;
@@ -196,7 +183,7 @@ void FgRemoveAllDeadCodeAfterBranchOrReturn(tagFUNC *f)
                 break;
             case 0x16:
                 if (t->opcode == 0x59f && !Tuple::FindNextInstrSegment(t)) {
-                    --tls_60.field_107fc;
+                    --tlsContext.separated;
                     Tuple::Remove(t, 0);
                 }
                 break;

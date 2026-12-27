@@ -1,4 +1,5 @@
 // Inserts a write check for the destination and byte count of a block intrinsic.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -67,13 +68,6 @@ struct tagSYM {
     Tuple *last;
 };
 struct tagFUNC { char field_0[0x48]; int lineBase; };
-struct ThreadState {
-    char field_0[0xdcb0 - 0x0];
-    unsigned field_dcb0;
-    char field_dcb4[0xdcbc - 0xdcb4];
-    unsigned field_dcbc;
-};
-extern __declspec(thread) ThreadState tls_0;
 extern TupleType g_103e79ac;
 Tuple *BreakIntrinsicSDSU(Tuple *);
 void InsertWriteCheck(tagFUNC *, Tuple *, Tuple *, Tuple *);
@@ -96,9 +90,9 @@ static __forceinline __int64 Mul(__int64 a, const __int64 &b)
 // @ 0x101c7e80 exact
 void InsertWriteCheckBeforeBLKIntrinsic(tagFUNC *fn, Tuple *t)
 {
-    tls_0.field_dcbc = Read_line(t);
+    ((unsigned &)tlsContext.line) = Read_line(t);
     if (Read_line(t))
-        tls_0.field_dcb0 = Read_line(t) + fn->lineBase;
+        ((unsigned &)tlsContext.sourceLine) = Read_line(t) + fn->lineBase;
     int unit = (short)Read_width(t);
     BreakIntrinsicSDSU(t);
     Tuple *dest = t->src->sym->def->src;

@@ -1,4 +1,5 @@
 // Whether an operand is defined by a single-use load of the store's destination with no side effects.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 union tagYMMVALTYPE { unsigned words[8]; };
@@ -64,7 +65,6 @@ struct SsaDefUses {
     unsigned capacity;
     void *list;
 };
-extern __declspec(thread) SsaDefUses *tls_114cc;
 namespace PpSsaFoldMemOpEqNS {
 bool IsLoad(Tuple *);
 // @ 0x10185a00 forced 0,1,2,3,4,5,6,10,11,7,8,9
@@ -79,7 +79,7 @@ bool MatchPatternHelper(Tuple *, Tuple *store, Tuple *&load, Tuple *operand)
     load = candidate;
     if (!IsLoad(candidate) || Tuple::CmpLeafs(candidate->src, store->dst))
         return false;
-    if (tls_114cc[def->field_14 >> 2].count != 1)
+    if (tlsContext.uses[def->field_14 >> 2].count != 1)
         return false;
     return Tuple::QuerySideEffectHelper(load, 1) ? false : true;
 }

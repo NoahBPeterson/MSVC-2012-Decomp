@@ -1,14 +1,7 @@
+#include "context.h"
 class ValidateNoWorkerWrite {};
 template <typename T, typename V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
-
-struct TlsArea {
-    char pad[0x10814];
-    void *p14;
-    void *p18;
-    void *p1c;
-};
-extern __declspec(thread) TlsArea tls_0;
 
 struct SymExtra { char field_0[0xfe]; unsigned char field_fe; };
 struct tagSYMBOL { char field_0[4]; unsigned int field_4; char field_8[0x50]; SymExtra *field_58; };
@@ -28,10 +21,10 @@ tagPGDFUNCRECORD * __fastcall PogoLocateFunction(tagSYMBOL *sym, int param, tagM
     if (sym->field_58->field_fe & 1)
         return 0;
     unsigned int symId = sym->field_4;
-    tls_0.p14 = 0;
-    tls_0.p1c = 0;
+    tlsContext.tls_10814 = 0;
+    tlsContext.dataSet = 0;
     if (!param)
-        tls_0.p18 = 0;
+        tlsContext.tls_10818 = 0;
     int *pmodule;
     if (Ltcg.value) {
         pmodule = mod->field_2f0;
@@ -45,11 +38,11 @@ tagPGDFUNCRECORD * __fastcall PogoLocateFunction(tagSYMBOL *sym, int param, tagM
     unsigned int id = PogoDbLookupId(symId, 0xfffff, *pmodule);
     if (!id)
         return 0;
-    if (!PogoDbLocateFunctionRecord(id, &tls_0.p14))
+    if (!PogoDbLocateFunctionRecord(id, &((void *&)tlsContext.tls_10814)))
         return 0;
     if (!savedParam) {
-        tls_0.p18 = tls_0.p14;
-        PogoDbOpenFunction(tls_0.p14);
+        ((void *&)tlsContext.tls_10818) = ((void *&)tlsContext.tls_10814);
+        PogoDbOpenFunction(((void *&)tlsContext.tls_10814));
     }
-    return (tagPGDFUNCRECORD *)tls_0.p14;
+    return (tagPGDFUNCRECORD *)((void *&)tlsContext.tls_10814);
 }

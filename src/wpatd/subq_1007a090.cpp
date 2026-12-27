@@ -1,6 +1,7 @@
 // build: ltcg
 // wpatd: whole-program analysis of assembly conservativeness.
 // @ 0x1007a090 forced 0,1,5,8,9,19,10,11,18,12,13,14,15,20,21,22,23,24,25,26,27,28,29,16,17,2,3,4,6,7; conv ?SsaOptimize@@YIXPAUtagFUNC@@HHHHHH@Z dead=5; conv ?WpaTDCollectSSABasedInfo@@YIXPAUtagFUNC@@HHHH@Z dead=1,3
+#include "context.h"
 
 class Tuple;
 struct tagBLOCK;
@@ -14,7 +15,7 @@ struct SSR_FUNC;
 struct CGNODE;
 struct SYM;
 struct SYMPOOL;
-struct BESYMTAB;
+struct tagBESYMTAB;
 struct tagBESYMLIST;
 
 class ValidateNoWorkerWrite;
@@ -73,7 +74,7 @@ struct SYMPOOL {
     tagSYM slot[1];                 // 0xc
 };
 
-struct BESYMTAB {
+struct tagBESYMTAB {
     char pad_0[0x10];
     SYMPOOL *poolHead;              // 0x10
 };
@@ -82,17 +83,6 @@ struct tagBV {
     char pad_0[4];
     unsigned char pool;             // 0x4
 };
-
-// The compiler's thread-local block, as far as it is read here.
-struct ThreadBlock {
-    char field_0[0xdcf4];
-    int field_dcf4;
-    char field_dcf8[0x1073c - 0xdcf8];
-    int field_1073c;
-    char field_10740[0x11534 - 0x10740];
-    BESYMTAB *symbols;              // 0x11534
-};
-__declspec(thread) ThreadBlock tls_0;
 
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
@@ -154,8 +144,8 @@ void __fastcall WpaTDEnterFunc(tagFUNC *f)
     WpaKillImplicitConstGlobs((tagSYMBOL *)e, scalars);
     SbvFree(scalars);
 
-    WpaInitialOptsAndSetup(f, WPA_PHASE_1, tls_0.field_1073c == 0, 0);
-    BESYMTAB *tab = tls_0.symbols;
+    WpaInitialOptsAndSetup(f, WPA_PHASE_1, tlsContext.profileMode == 0, 0);
+    tagBESYMTAB *tab = tlsContext.symtab;
     for (SYMPOOL *pool = tab->poolHead; pool != 0; pool = pool->next) {
         for (tagSYM *s = &pool->slot[0]; s < pool->bump; s++) {
             if (s->kind == 0x10)
@@ -175,10 +165,10 @@ void __fastcall WpaTDEnterFunc(tagFUNC *f)
             }
         }
     }
-    if (PogoMasterFlag != 1 && tls_0.field_dcf4 != 0 && FWvmSafe == 0)
+    if (PogoMasterFlag != 1 && tlsContext.optimizing != 0 && FWvmSafe == 0)
         OptFuncExpr(f, 2);
     WpaTDEnterTupList(f, f->graph->first->first, &tracked);
-    if (tls_0.field_dcf4 != 0 && FWvmSafe == 0) {
+    if (tlsContext.optimizing != 0 && FWvmSafe == 0) {
         WpaTDPrepareSSA(f, tracked);
         SsaOptimize(f, 0, 1, 0, 0, 0, 0);
         SsaPrunePhis(f);

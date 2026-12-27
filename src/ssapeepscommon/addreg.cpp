@@ -1,4 +1,5 @@
 // Fold a two-register add into the addressing modes of all its users.
+#include "context.h"
 struct tagSYM {
     char field_0[8];
     unsigned char kind;
@@ -63,15 +64,6 @@ struct SsaDefUses {
     SsaUse *list;
 };
 
-struct ThreadState {
-    char field_0[0x1073c];
-    int mode;
-    char field_10740[0x113f4 - 0x10740];
-    tagSYM *registers;
-    char field_113f8[0x114cc - 0x113f8];
-    SsaDefUses *uses;
-};
-extern __declspec(thread) ThreadState tls_0;
 extern const unsigned long RegAttrib[];
 
 int PpCanPropagateForward(Tuple *, Tuple *, Tuple *);
@@ -140,9 +132,9 @@ static __forceinline bool HasDef(Tuple *t)
 }
 
 // The state of the compiling thread, checked at each use: the original loads the table of uses again each time.
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -172,7 +164,7 @@ static __forceinline Tuple *InstrOf(unsigned id, unsigned i)
 static __forceinline unsigned char AlignOf(Tuple *t) { unsigned char a = t->field_3c; _ReadWriteBarrier(); return a; }
 static __forceinline void resizeRegister(Tuple *leaf, int width)
 {
-    leaf->reg = RegGetSubReg(&tls_0.registers[leaf->reg->parent->number], width * 8, 0);
+    leaf->reg = RegGetSubReg(&tlsContext.registers[leaf->reg->parent->number], width * 8, 0);
 }
 
 static __forceinline void linkUse(Tuple *&operand, Tuple *def)
@@ -185,9 +177,9 @@ static __forceinline void linkUse(Tuple *&operand, Tuple *def)
 // @ 0x100e8cb0 forced 0,1,2,3,4,5,6,7,8,9,24,25,10,11,12,13,14,15,16,17,18,19,20,21,22,23,26,27,28,29,30,31,32,33,34,35,36,37,46,50,47,48,49,38,39,40,41,42,43,44,45,51,52/53,54,55; lines docs/forced/100e8cb0.txt
 int __fastcall PpSsaAddReg(Tuple *t, Tuple **out)
 {
-    if (tls_0.mode == 1)
+    if (tlsContext.profileMode == 1)
         return 0;
-    if (UseCount(Tuple::FindDstRegInterf(t, &tls_0.registers[0x161])->ssa))
+    if (UseCount(Tuple::FindDstRegInterf(t, &tlsContext.registers[0x161])->ssa))
         return 0;
     Tuple *dst = t->dst;
     if (!IsReg(dst))

@@ -1,4 +1,5 @@
 // Counts the globals a call may change, or gives -1 when that is unknown.
+#include "context.h"
 class Tuple;
 struct tagSYM { char field_0[12]; tagSYM *base; char field_10[16]; int number; long size, offset; };
 struct tagSSRTREE;
@@ -51,7 +52,6 @@ struct tagCALLGRAPHNODE;
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
-extern __declspec(thread) int tls_dd00;
 enum FPMOperation { FPM_OP_29 = 0x1d };
 unsigned char FPMOperationIsAllowed(FPMOperation);
 unsigned long SsrTreeCardinality(tagSSRTREE *);
@@ -61,7 +61,7 @@ CHECKED_READ(info)
 // @ 0x10181420 forced 0,1,2,3,4,5,6,7,9,11,12,14,10,13/8; frame align pad
 unsigned long Tuple::CallSideEffectCardinality(Tuple *t)
 {
-    if (CGnodes.value && !tls_dd00) {
+    if (CGnodes.value && !tlsContext.tls_dd00) {
         tagSYMBOL *fe = GetCallFeSym(t);
         if (fe && fe->storage == 4 && (fe->bits & 0x8000) && !(fe->field_5c & 0x20000) && !(t->field_40[1] & 4)) {
             if (!FPMOperationIsAllowed(FPM_OP_29) || !CallHasIEEE(t)) {

@@ -1,4 +1,5 @@
 // Vectorizer diagnostic messages: headers and message queues.
+#include "context.h"
 
 class Tuple {
 public:
@@ -35,8 +36,6 @@ extern unsigned short *g_1001d758_glob[];
 extern unsigned short *g_1001d908_glob[];
 extern unsigned short *g_1002d408_glob;
 unsigned short *__fastcall __NMSG_TEXT(unsigned);
-
-extern __declspec(thread) unsigned long tls_123f4;
 
 extern unsigned long ___security_cookie;
 void __fastcall security_check_cookie(unsigned long);

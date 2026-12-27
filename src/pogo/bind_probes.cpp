@@ -4,25 +4,14 @@
 #include "probe_info.h"
 #include <string.h>
 #include <excpt.h>
+#include "context.h"
 
 enum { KIND_RETURN = 0x0f, OP_CALL_INTRINSIC = 0x549 };
 static const tagMEMPOOL PogoPool = (tagMEMPOOL)8;
 
-// The compiler's thread-local state up to what is used here. A definition: the link with the sort below places it.
-struct ThreadBlock {
-    char field_0[0xdc48];
-    unsigned arcCount;                                  // 0xdc48
-    int field_dc4c;
-    unsigned blockCount;                                // 0xdc50
-    char field_dc54[0xdcf4 - 0xdc54];
-    int optimize;                                       // 0xdcf4
-    char field_dcf8[0x107d8 - 0xdcf8];
-    int splitBranches;                                  // 0x107d8  branches were split after their probes were bound
-};
-__declspec(thread) ThreadBlock tls_0;
-static __forceinline ThreadBlock *Block()
+static __forceinline CContext *Block()
 {
-    ThreadBlock *block = &tls_0;
+    CContext *block = &tlsContext;
     __assume(block != 0);
     return block;
 }
@@ -55,10 +44,10 @@ __declspec(noinline) void __fastcall PogoQuickSortArcsRec(long low, long high)
 
 __declspec(noinline) void __fastcall PogoQuickSortArcs(tagARC ***arcs, unsigned **order, long low, long high)
 {
-    g_103fa1e8 = (tagARC **)getmem(PogoPool, Block()->arcCount * 4);
-    g_103fa1ec = (unsigned *)getmem(PogoPool, Block()->arcCount * 4);
-    memcpy(g_103fa1e8, *arcs, Block()->arcCount * 4);
-    memcpy(g_103fa1ec, *order, Block()->arcCount * 4);
+    g_103fa1e8 = (tagARC **)getmem(PogoPool, ((unsigned &)Block()->arcCount) * 4);
+    g_103fa1ec = (unsigned *)getmem(PogoPool, ((unsigned &)Block()->arcCount) * 4);
+    memcpy(g_103fa1e8, *arcs, ((unsigned &)Block()->arcCount) * 4);
+    memcpy(g_103fa1ec, *order, ((unsigned &)Block()->arcCount) * 4);
     __try {
         PogoQuickSortArcsRec(0, high);
     } __except (_exception_code() == STACK_OVERFLOW) {
@@ -98,7 +87,7 @@ static __forceinline void ListArcs(tagFUNC *func, tagARC **arcs)
 // The arcs that are least likely to run get the largest weight, so that they join the tree first.
 static __forceinline void StartOrder(tagARC **arcs, unsigned *order, POGOARCPROBE_ENUM *types)
 {
-    for (unsigned i = 0; i < Block()->arcCount; i++) {
+    for (unsigned i = 0; i < ((unsigned &)Block()->arcCount); i++) {
         order[i] = i;
         if (types[i] == PAP_UNLIKELY)
             arcs[i]->count = 0x7fffffffffffffff;
@@ -109,24 +98,24 @@ static __forceinline void StartOrder(tagARC **arcs, unsigned *order, POGOARCPROB
 void __fastcall PogoBindProbes(tagFUNC *func)
 {
     FgFindDominatorsGraph(func->graph);
-    LgBuildLoopGraphMinimal(func, (LG_OPTIONS)(Block()->optimize && !FWvmSafe.value ? -1 : 0));
+    LgBuildLoopGraphMinimal(func, (LG_OPTIONS)(Block()->optimizing && !FWvmSafe.value ? -1 : 0));
     FgNumberBlocksHelper(func->graph, func->symbol, 1);
     FgNumberArcs(func);
-    tagARC **arcs = (tagARC **)getmem(PogoPool, Block()->arcCount * 4);
+    tagARC **arcs = (tagARC **)getmem(PogoPool, ((unsigned &)Block()->arcCount) * 4);
     ListArcs(func, arcs);
-    POGOARCPROBE_ENUM *types = (POGOARCPROBE_ENUM *)getmem(PogoPool, Block()->arcCount * 4);
+    POGOARCPROBE_ENUM *types = (POGOARCPROBE_ENUM *)getmem(PogoPool, ((unsigned &)Block()->arcCount) * 4);
     PogoComputeArcProbeTypes(func, types);
-    unsigned *order = (unsigned *)getmem(PogoPool, Block()->arcCount * 4);
+    unsigned *order = (unsigned *)getmem(PogoPool, ((unsigned &)Block()->arcCount) * 4);
     FgWeightGraph(func, 0, 1);
     StartOrder(arcs, order, types);
-    PogoQuickSortArcs(&arcs, &order, 0, Block()->arcCount - 1);
+    PogoQuickSortArcs(&arcs, &order, 0, ((unsigned &)Block()->arcCount) - 1);
     int *joined = (int *)getmem(PogoPool, Block()->blockCount * 4);
     memset(joined, 0xff, Block()->blockCount * 4);
     for (tagBLOCK *block = func->graph->first; block; block = block->next)
         if (KindOf(FgGetLastTuple(block)) == KIND_RETURN)
             joined[block->dfoNumber] = func->graph->last->dfoNumber;
 
-    for (unsigned i = 0; i < Block()->arcCount; i++) {
+    for (unsigned i = 0; i < ((unsigned &)Block()->arcCount); i++) {
         unsigned index = order[i];
         if (types[index] == PAP_NONE) {
             tagBLOCK *source = arcs[index]->source;
@@ -148,7 +137,7 @@ void __fastcall PogoBindProbes(tagFUNC *func)
             }
         }
     }
-    for (unsigned i = 0; i < Block()->arcCount; i++) {
+    for (unsigned i = 0; i < ((unsigned &)Block()->arcCount); i++) {
         unsigned index = order[i];
         if (types[index] > PAP_TREE) {
             int from = arcs[index]->source->dfoNumber;
@@ -178,7 +167,7 @@ void __fastcall PogoBindProbes(tagFUNC *func)
             }
         }
     }
-    if (Block()->splitBranches)
+    if (Block()->branchesSplit)
         PogoBindLateBranchProbes(func);
     freemem(PogoPool);
 }

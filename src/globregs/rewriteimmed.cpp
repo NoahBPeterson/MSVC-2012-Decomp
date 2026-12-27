@@ -1,6 +1,7 @@
 // build: ltcg
 // Turn an immediate operand into a reference to a global register (globregs.obj).
 #include "accessors.h"
+#include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -72,14 +73,6 @@ struct tagIMMEDHASH {
     char pad_8[0x20];
 };
 
-struct ThreadState {
-    char field_80[0xdf34 - 0x80];
-    tagSYM dummyReg;                         // 0xdf34
-    char field_df98[8];
-    tagIMMEDHASH *immedHash[64];             // 0xdfa0
-};
-extern __declspec(thread) ThreadState tls_80;
-
 // Stands in for the real one (grgimmedtuplehash.cpp): the link sees that its second argument is unused.
 __declspec(noinline) unsigned GrgImmedTupleHash(Tuple *t, tagSYM *)
 {
@@ -122,7 +115,7 @@ Tuple *GrgRewriteImmedAsReg(Tuple *instr, Tuple *src, unsigned long *count)
     tagIMMEDHASH *entry;
     tagSYM *sym;
     Tuple *value;
-    entry = tls_80.immedHash[hash];
+    entry = tlsContext.immediates[hash];
     for (; entry; entry = entry->next) {
         unsigned char kind = Read_kind(src);
         sym = entry->sym;
@@ -167,7 +160,7 @@ Tuple *GrgRewriteImmedAsReg(Tuple *instr, Tuple *src, unsigned long *count)
         sym->alignment = MscRestrictAlign(sym->type, align);
     }
 
-    Tuple *reg = Tuple::MakeReg(0x4fb, src->type, sym, &tls_80.dummyReg);
+    Tuple *reg = Tuple::MakeReg(0x4fb, src->type, sym, &(*(tagSYM *)tlsContext.noreg));
     Tuple *replacement = Tuple::ReplaceAndUnlinkSrc(instr, src, reg);
     Tuple::Free(src);
     return replacement;

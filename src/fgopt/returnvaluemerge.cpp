@@ -1,5 +1,6 @@
 // Merging the code in front of a function's returned value: `x = a; goto exit;` twice, where the instructions before
 // both assignments are the same. The names are ours; the offsets and calls are read off 17.00.61030.
+#include "context.h"
 struct tagSYMBOL;
 class Tuple;
 
@@ -108,13 +109,6 @@ extern TupleType g_103e735c;
 extern TupleType g_103e7360;
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
-extern __declspec(thread) int tls_1073c;    // 1, 2: the profile's use
-extern __declspec(thread) int tls_123f4;
-extern __declspec(thread) int tls_dcb0;     // the line of new instructions
-extern __declspec(thread) int tls_dcbc;     // the same, from the function's first
-extern __declspec(thread) int tls_dd08;
-extern __declspec(thread) int tls_dd38;
-extern __declspec(thread) int tls_dd3c;
 
 TupleType p2type(unsigned, unsigned long, unsigned short, unsigned short);
 tagSYMBOL *newlabel();
@@ -192,9 +186,9 @@ static __forceinline int IsSymLeaf(Tuple *leaf)
 
 static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 {
-    tls_dcbc = FirstLineOf(t);
+    tlsContext.line = FirstLineOf(t);
     if (LineOf(t))
-        tls_dcb0 = LineOf(t) + func->baseLine;
+        tlsContext.sourceLine = LineOf(t) + func->baseLine;
 }
 
 static __forceinline Tuple *MakeMergedLabel()
@@ -217,16 +211,16 @@ static __forceinline Tuple *MakeCopy(Tuple *dst, Tuple *src, void (*insert)(Tupl
 // order.
 static __forceinline void SetMerging(int outside, int inside)
 {
-    tls_dd38 = outside;
+    tlsContext.tls_dd38 = outside;
     _ReadWriteBarrier();
-    tls_dd3c = inside;
+    tlsContext.tls_dd3c = inside;
 }
 
 // @ 0x1019d8f0 forced 0,1,2,3,4,5,16,6,7,12,13,18,9,10,11,14,15~,8,17/19,20,21,22,23,24,25,26,27,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,28,29,30,31,85; counts entry=1000000 L6#1=99/1 L8#1=99/1 L13#1=1/99 L13#2=100/1 L13#3=99/1 L15#1=0/1000 bi@133.0=0:0:0 bi@169.0=0:0:0 bi@217.0=0:0:0 fill; speed off; conv ?p2type@@YI?AVTupleType@@IKGG@Z dead=3,4; reg _src$1#3 ecx; reg _result$1#1 edx; reg t1092 eax; corder _src$1 < _copy$1
 void FgReturnValueMerge(tagFUNC *func)
 {
     FunctionSymbol *symbol = func->symbol;
-    if (tls_1073c == 1)
+    if (tlsContext.profileMode == 1)
         return;
     TupleType type;
     if (symbol->returnKind == 7)
@@ -236,9 +230,9 @@ void FgReturnValueMerge(tagFUNC *func)
     else
         type = p2type(symbol->returnKind, symbol->returnSize, 0, 0);
     if (IS_AGGREGATE(type)
-        && (!IS_AGGREGATE(type) || type.Size() == 0 || type.Size() > 8 || !IS_POWER_OF_2(type.Size()) || tls_123f4))
+        && (!IS_AGGREGATE(type) || type.Size() == 0 || type.Size() > 8 || !IS_POWER_OF_2(type.Size()) || tlsContext.managed))
         return;
-    if (tls_dd08)
+    if (tlsContext.favorSpeed)
         return;
 
     // The label in front of the function's last instruction, where every return goes.
@@ -323,14 +317,14 @@ void FgReturnValueMerge(tagFUNC *func)
                 continue;
 
             FgMergeInterferenceInfo(t2->next, assign2->prev, t->next, assign->prev, copy);
-            if (tls_1073c == 2)
+            if (tlsContext.profileMode == 2)
                 PogoFgFixMerge(t2->next, assign2, t, assign, copy);
 
             Tuple *label;
             t = t->next;
             if (!result) {
                 result = Tuple::MakeTmpVar(assign->type);
-                tls_dcbc = 0;
+                tlsContext.line = 0;
                 Tuple *save = MakeCopy(result, src, Tuple::InsertBefore, t);
                 label = Tuple::MakeLabel(newlabel());
                 label->label->field_35 = LABEL_MERGED;

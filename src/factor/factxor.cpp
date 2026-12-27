@@ -2,6 +2,7 @@
 // their bits do not overlap, and the expression becomes ((x ^ y) & c) ^ y. A mask applied before a shift is first
 // pulled out through the shift, and pushed back down when nothing came of it.
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(next)
 
@@ -54,16 +55,14 @@ enum {
 
 #define IS_LEAF(t) ((1 << (t)->get_kind()) & 0xffe)   // kinds 1 to 11
 
-extern __declspec(thread) char tls_8[];
-
 // The thread's state, reached through its address (docs/codegen.md, "Thread-local state").
-static inline char *State()
+static inline CContext *State()
 {
-    char *state = tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
-#define TREE_CHANGED (*(int *)(State() + 0xf6e4))     // tls_f6ec: a rewrite changed the tree
+#define TREE_CHANGED State()->changed
 
 static __forceinline int LeafMask(unsigned char kind)
 {
@@ -137,7 +136,7 @@ static __forceinline int MergeMasks(Tuple *expr, Tuple *a, Tuple *b)
 }
 
 // The second argument (the parent) is not read.
-// @ 0x100af650 forced 0,31,33,35,36,1,2,3,4,5,6,7,8,9,10,11,12,13,29,30,14,15,16,18,19,20,22,23,24,25,26,27,28,32,34,17,21; frame align pad; corder _expr$1$3085 < _a$1$3086; corder _swap$1$3094 < _pulledB$1$3089; order 8 2 < 1
+// @ 0x100af650 forced 0,31,33,35,36,1,2,3,4,5,6,7,8,9,10,11,12,13,29,30,14,15,16,18,19,20,22,23,24,25,26,27,28,32,34,17,21; frame align pad; corder _expr$1$4193 < _a$1$4194; corder _swap$1$4202 < _pulledB$1$4197; order 8 2 < 1
 int FactXor(Tuple *expr, Tuple *)
 {
     Tuple *a = expr->src;

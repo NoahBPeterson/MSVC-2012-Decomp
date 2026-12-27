@@ -1,6 +1,7 @@
 // @ 0x1011d1c0 forced 0,1,2,3,4,5,6,7,39,40,47,10,11,12,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,33,34,35,36,37,38,42,48,49,50,13,14,31,32,8,9,44,45,46,41,43/51; conv ?RgnMdEmitSehXdata@@YIXPAUtagFUNC@@HPAPAPAUinitil@@H@Z dead=3; conv ??$MscMergeSort@UtagWRAPLST@@@@YIPAUtagWRAPLST@@PAU0@P6IH00@ZPAPAU0@@Z dead=2; frame align on; reg _region$1#2 ebx; speed off; counts entry=1000000 bi@145.0=0:0:0 bi@9.0=0:0:0 L48#1=1/9 L48#2=1/9 L48#3=1/9 L48#4=9/1 L10=9/1 L17=1/9 L19=9/1 L23=9/1 L26=1/9 L34=9/1 L38=1/9 L40=9/1 L64=1/9 L66=9/1 L50=1/0 L52=9/1 L54=9/1 fill
 // UWEmitRecursiveUnwindInfo: collects the wrapped regions below a region, sorts them, allocates their unwind
 // symbols and emits their unwind and pdata records.
+#include "context.h"
 struct tagSYM;
 struct tagUWLIST;
 struct tagWRAPRGN;
@@ -66,15 +67,6 @@ struct initil {
     char field_0[0x10];
     unsigned long symbol;           // 0x10
 };
-
-// The thread state; only the fields this function touches.
-struct ThreadState {
-    char field_0[0x850];
-    tagMOD *mod;                    // 0x850
-    char field_854[0x123f4 - 0x854];
-    int field_123f4;                // 0x123f4
-};
-extern __declspec(thread) ThreadState tls_0;
 
 class ValidateNoWorkerWrite;
 template <class V, class Policy> class AccessControlled { public: V value; };
@@ -155,8 +147,8 @@ void __fastcall UWEmitRecursiveUnwindInfo(tagWRAPRGN *rgn)
         initil *init;
         initil **where;
         UWEmitUnwindData(region, parent, &init, &where);
-        if (!parent && !UseOldHandlers.value && (tls_0.mod->flags & 1) && region->segment->func->cookie &&
-            !tls_0.field_123f4) {
+        if (!parent && !UseOldHandlers.value && (tlsContext.module->flags & 1) && region->segment->func->cookie &&
+            !tlsContext.managed) {
             UWEmitGSHandlerChecks(region, &where);
         } else if (region->flags & 2) {
             RgnMdEmitSehXdata(region->segment->func, region->hasFinally, &where, 0);
@@ -168,7 +160,7 @@ void __fastcall UWEmitRecursiveUnwindInfo(tagWRAPRGN *rgn)
             where = InitCreateSymbolicSubrec(next, parent->unwindSym, 0, 4, INIT_12);
         }
         initil *record = init;
-        put_init(record, symlook(record->symbol, tls_0.mod));
+        put_init(record, symlook(record->symbol, tlsContext.module));
         UWEmitPDataRecord(region);
     }
 

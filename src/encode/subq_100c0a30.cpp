@@ -1,6 +1,7 @@
 // build: /Ot /GS /Zc:wchar_t-
 // Encodes a function's instructions into the object file's code and data (encode.obj).
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(line)
 CHECKED_READ(sourceLine)
@@ -98,28 +99,11 @@ struct tagLINERANGE {
     int file;                   // 14
 };
 
-// The thread's block, with the fields this function uses.
-struct ThreadBlock {
-    char field_0[0x58f0];
-    unsigned char mark;         // 58f0
-    char field_58f1[0xdcb0 - 0x58f1];
-    int sourceLine;             // dcb0
-    char field_dcb4[0xdcbc - 0xdcb4];
-    int line;                   // dcbc
-    char field_dcc0[0x11540 - 0xdcc0];
-    tagLINERANGE *lineRange;    // 11540
-    char field_11544[0x1154c - 0x11544];
-    unsigned short *file;       // 1154c
-    char field_11550[0x123f4 - 0x11550];
-    int isManaged;              // 123f4: the function becomes IL
-};
-extern __declspec(thread) ThreadBlock tls_0;
-
 // The assertion after the read keeps the read in front of the test of the count in Append.
 static __forceinline unsigned char MarkOfThread()
 {
-    ThreadBlock *thread = &tls_0;
-    unsigned char mark = thread->mark;
+    CContext *thread = &tlsContext;
+    unsigned char mark = ((unsigned char &)thread->makesChecksums);
     __assume(thread != 0);
     return mark;
 }
@@ -184,25 +168,25 @@ void Encode(tagFUNC *func)
     tagSYMBOL *segment = 0;
     unsigned long line = 0;
     int lastLine = 0;
-    tls_0.sourceLine = 0;
+    tlsContext.sourceLine = 0;
     int lastFile = 0;
     long offset = -1;
     long header;
     char code[0x40];
 
     for (Tuple *t = func->graph->first->first; t; t = t->next) {
-        tls_0.line = t->line;
+        tlsContext.line = t->line;
         if (Read_line(t))
-            tls_0.sourceLine = Read_line(t) + func->firstLine;
+            tlsContext.sourceLine = Read_line(t) + func->firstLine;
 
         if ((t->flags & TUPLE_IS_INSTR) && Read_line(t)) {
-            tls_0.sourceLine = Read_line(t) + func->firstLine;
-            if (lastLine != tls_0.sourceLine) {
-                lastLine = tls_0.sourceLine;
+            tlsContext.sourceLine = Read_line(t) + func->firstLine;
+            if (lastLine != tlsContext.sourceLine) {
+                lastLine = tlsContext.sourceLine;
                 tagLINERANGE *range = LinVirtualToLineRange(lastLine);
                 int file;
                 if (range) {
-                    tls_0.lineRange = range;
+                    tlsContext.lastRange = range;
                     file = range->file;
                 } else {
                     file = 0;
@@ -229,19 +213,19 @@ void Encode(tagFUNC *func)
                     special = LINE_STEP_INTO;
                 }
                 if (special) {
-                    int source = tls_0.sourceLine;
-                    tls_0.sourceLine = LinSetLinenum(special);
+                    int source = tlsContext.sourceLine;
+                    tlsContext.sourceLine = LinSetLinenum(special);
                     int first = func->firstLine;
-                    if ((unsigned)(tls_0.sourceLine - first) > 0xffff) {
+                    if ((unsigned)(tlsContext.sourceLine - first) > 0xffff) {
                         t->line = 0xffff;
                     } else {
-                        t->line = Read_sourceLine(&tls_0) - first;
+                        t->line = Read_sourceLine(&tlsContext) - first;
                     }
-                    tls_0.sourceLine = source;
+                    tlsContext.sourceLine = source;
                 }
             }
             int count;
-            if (tls_0.isManaged)
+            if (tlsContext.managed)
                 count = WvmDecode(t, code, offset, 1, out);
             else
                 count = decode(func, t, code, offset, 1, segment, out);
@@ -259,20 +243,20 @@ void Encode(tagFUNC *func)
                 tagSOURCEHASH *hash = 0;
                 line = LinVirtualToPhysicalExtended(Read_line(t) + func->firstLine, &file, &hash);
                 if (line)
-                    tls_0.file = file;
+                    ((unsigned short *&)tlsContext.fileName) = file;
             }
             offset = entry->position;
             segment = entry->segment;
             out = CoffGetDataBuffer(segment, 1);
             if (offset != (SymbolEmission::DeferSymbolEmission ? out->used : segment->position + out->used)) {
                 long gap = offset - (SymbolEmission::DeferSymbolEmission ? out->used : segment->position + out->used);
-                if (tls_0.isManaged)
+                if (tlsContext.managed)
                     memset(code, 0, gap);
                 else
                     memset(code, 0xcc, gap);
                 out->Write(code, gap);
             }
-            if (tls_0.isManaged) {
+            if (tlsContext.managed) {
                 header = offset;
                 offset += WvmEmitFunctionHeader(func, offset, out);
             }
@@ -307,7 +291,7 @@ void Encode(tagFUNC *func)
     func->field_74 = saved74;
     func->field_78 = saved78;
     func->field_7c = saved7c;
-    if (tls_0.isManaged && (func->flags & FUNC_EH)) {
+    if (tlsContext.managed && (func->flags & FUNC_EH)) {
         int pad = (4 - offset % 4) % 4;
         for (int i = 0; i < pad; i++)
             code[i] = 0;

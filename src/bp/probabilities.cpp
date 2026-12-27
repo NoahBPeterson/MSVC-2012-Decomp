@@ -1,5 +1,6 @@
 // Block-probability entry points of the pogo pass.
 // build: /Oy
+#include "context.h"
 
 struct tagBLOCK;
 struct tagFLOWGRAPH {
@@ -17,7 +18,6 @@ void __fastcall BpBlockProbabilities(tagBLOCK *block);
 void __fastcall BpComputeFlowgraphPogoProbabilities(tagFUNC *func);
 void __fastcall FgFindDominatorsGraph(tagFLOWGRAPH *graph);
 void __fastcall PogoFindPostDominators(tagFUNC *func);
-extern __declspec(thread) int tls_1073c;   // profile state: 2 means the pogo path
 
 // Walks the flowgraph once, handing every block to BpBlockProbabilities.
 // @ 0x100829e0 forced frame align on
@@ -34,7 +34,7 @@ void __fastcall BpComputeFlowgraphProbabilities(tagFUNC *func)
 {
     FgFindDominatorsGraph(func->graph);
     PogoFindPostDominators(func);
-    if (tls_1073c != 2)
+    if (tlsContext.profileMode != 2)
         BpComputeFlowgraphStaticProbabilities(func);
     else
         BpComputeFlowgraphPogoProbabilities(func);

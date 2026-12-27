@@ -1,4 +1,5 @@
 // Finding or making the definition that stands for an aliased one once it is rewritten.
+#include "context.h"
 struct tagSYM;
 
 class TupleType {
@@ -33,12 +34,6 @@ public:
     static Tuple *MakeTmpVar(TupleType type);
     void __thiscall set_ssa_DefNo(unsigned value);
 };
-
-struct SsaState {
-    char field_0[0x11480];
-    int *variableOf;                                    // 0x11488 of the thread's block: definition number -> variable
-};
-extern __declspec(thread) SsaState tls_8;
 
 // Reading the table through this keeps the reads apart, as the original has them.
 static __forceinline Tuple *FirstDef(Tuple **variables, int variable)
@@ -83,10 +78,10 @@ int SsaDetermineRewrittenDef(Tuple *instr, Tuple *leaf, Tuple **variables, Tuple
         type = instr->type;
         variable = leaf->field_28;
     } else {
-        SsaState *state = &tls_8;
+        CContext *state = &tlsContext;
         __assume(state != 0);
         type = leaf->type;
-        variable = state->variableOf[leaf->defNo];
+        variable = state->definitionHash[leaf->defNo];
     }
     Tuple *def;
     int found = FindDef(instr, leaf, variables, variable, def);

@@ -1,8 +1,8 @@
 // build: ltcg /Zc:wchar_t-
 // What each value costs in memory and how early it is coloured, one block after the other.
-#include "threadblock.h"
 #include "coloring.h"
 #include "callees.h"
+static __forceinline CContext *State() { CContext *s = &tlsContext; __assume(s != 0); return s; }
 
 struct TupleSize {
     static unsigned short Of(TupleType type) { return type.bits & 0xfff; }
@@ -112,7 +112,7 @@ static __forceinline tagSYM *IndexRegOf(Tuple *op)
 //  * take from its available registers those that are live where it is live, and
 //  * note as preferences the registers it is copied from and to.
 // The weight of a block is 1 when compiling for size, else 2 to its loop depth or the profile's count.
-// @ 0x101bbb10 forced prio t1848 last; reg src edx
+// @ 0x101bbb10 forced prio t1850 last; reg src edx
 void __fastcall Spillcosts(tagFUNC *func, GLOBREGLASS_ENUM cls, tagBV *globregs)
 {
     tagBLOCK *prev = 0;
@@ -148,8 +148,8 @@ void __fastcall Spillcosts(tagFUNC *func, GLOBREGLASS_ENUM cls, tagBV *globregs)
         tagBV *others = BvAllocPbv(MEMPOOL_COLOR_BV);   // values of this class that are not candidates
         others->pool = MEMPOOL_COLOR_BV;
         int weight;
-        if (tlsContext.favorSpeed) {
-            if (tlsContext.pogoMode == 2)
+        if (State()->favorSpeed) {
+            if (tlsContext.profileMode == 2)
                 weight = PogoFgScaleCount(block->count);
             else
                 weight = 1 << block->loopDepthScale;
@@ -330,7 +330,7 @@ void __fastcall Spillcosts(tagFUNC *func, GLOBREGLASS_ENUM cls, tagBV *globregs)
                 s->marks &= ~MARK_REFERENCED;
                 s->priority += s->blockWeight * count;
                 s->blockWeight = 0;
-            } else if (tlsContext.pogoMode == 2) {
+            } else if (tlsContext.profileMode == 2) {
                 s->priority -= weight;
             } else {
                 s->priority -= count;

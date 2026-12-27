@@ -1,5 +1,6 @@
-﻿// Batch 214: RdrShortCircuit (reader.obj), MscAllocateSegments (misc.obj) and SymMakeEquiv (sym.obj),
+// Batch 214: RdrShortCircuit (reader.obj), MscAllocateSegments (misc.obj) and SymMakeEquiv (sym.obj),
 // each written from its disassembly with the types it uses.
+#include "context.h"
 
 enum TyBaseType { TY_BASE_UNKNOWN = 0 };
 enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };
@@ -94,7 +95,6 @@ struct tagSYM {
     unsigned char alignment;                        // +0x34
 };
 
-extern __declspec(thread) tagFUNC *tls_dcd0;
 extern TupleType g_103ea4cc;
 extern const unsigned char TupCCInverse[];
 

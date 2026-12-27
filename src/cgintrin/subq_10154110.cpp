@@ -1,5 +1,6 @@
 // Expands a memcpy of a constant size into a loop that moves 128 bytes at a time through an XMM register.
 #include "accessors.h"
+#include "context.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -66,9 +67,6 @@ struct tagMOD {
     char field_0[0x363];
     unsigned char fastUnaligned;                   // 0x363: the target moves unaligned XMM data fast
 };
-extern __declspec(thread) tagMOD *tls_850;
-extern __declspec(thread) unsigned tls_dca0;       // the type of an address: a TupleType, which cannot be a thread variable
-extern __declspec(thread) tagSYM *tls_113f4;       // the registers
 extern TupleType g_103fa5e8, g_103fa608;           // of an index, and of the flags
 enum { REG_FLAGS = 353 };
 
@@ -85,10 +83,9 @@ tagSYM *SymMakeTmpVar(TupleType);
 tagSYMBOL *libentry(const char *name, int, unsigned long);
 tagSYMBOL *newlabel();
 
-#define ADDRESS_TYPE (*(TupleType *)&tls_dca0)
+#define ADDRESS_TYPE (*(TupleType *)&tlsContext.pointerType)
 
 CHECKED_READ(fastUnaligned)
-
 
 // The size of the block, read again at each use.
 static __forceinline const unsigned __int64 &ValueOf(Tuple *t)
@@ -101,7 +98,7 @@ static __forceinline const unsigned __int64 &ValueOf(Tuple *t)
 static __forceinline Tuple *SetFlags(Tuple *compare)
 {
     Tuple *flags = LoMakeTmpVarReg(g_103fa608);
-    flags->reg = &tls_113f4[REG_FLAGS];
+    flags->reg = &tlsContext.registers[REG_FLAGS];
     Tuple::AppendDst(compare, flags);
     flags->sym->definition = compare;
     return flags;
@@ -120,16 +117,16 @@ static __forceinline void MoveXmm(const TupleType &type, Tuple *to, Tuple *from,
     }
 }
 
-// @ 0x10154110 forced 0,1,2,3,5,37,6,7,9,10,12,13,15,17,18,19,20,21,22,24,25,26,27,28,29,33,34,35,36,14,16,30,31,32/4,8,11,23; frame align on; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; conv ?MakeUserAddr@Tuple@@SIPAV1@PAUtagSYMBOL@@@Z align; reg t1526 eax; reg t1539 eax
+// @ 0x10154110 forced 0,1,2,3,5,37,6,7,9,10,12,13,15,17,18,19,20,21,22,24,25,26,27,28,29,33,34,35,36,14,16,30,31,32/4,8,11,23; frame align on; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; conv ?MakeUserAddr@Tuple@@SIPAV1@PAUtagSYMBOL@@@Z align; reg t1558 eax; reg t1571 eax
 Tuple *CgiXmmLoopForBlockIntrin(Tuple *instr, Tuple **const args, int *isCall)
 {
-    int fastUnaligned = Read_fastUnaligned(tls_850);
+    int fastUnaligned = Read_fastUnaligned(tlsContext.module);
     Tuple *size = args[2];
     unsigned __int64 iterations = ValueOf(size) >> 7;
     int rest = (int)(ValueOf(size) & 0x7f);
     if (ValueOf(size) <= 0x80) {
         _ReadWriteBarrier();                       // the original reads the pointer again
-        if (tls_850->fastUnaligned)
+        if (tlsContext.module->fastUnaligned)
             return CgiUnrollXMMBlockIntrin(instr, args);
         return CgiUnrollBlockIntrin(instr, args);
     }

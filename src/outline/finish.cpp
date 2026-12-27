@@ -1,5 +1,6 @@
 // Clearing per-symbol state at the end of the outlining pass.
 #include "fleet/tuple_s062.h"
+#include "context.h"
 
 #pragma pack(push, 1)
 struct FinishEntry {
@@ -20,17 +21,15 @@ struct FinishBlock {
     FinishEntry entries[1];             // inline array, starts at 0xc
 };
 
-struct FinishRoot {
+struct tagBESYMTAB {
     char pad_0[0x10];
     FinishBlock *blocks;
 };
 
-extern __declspec(thread) FinishRoot *tls_11534;
-
 // @ 0x101de690 exact
 void __fastcall OtlFinish()
 {
-    for (FinishBlock *b = tls_11534->blocks; b; b = b->next) {
+    for (FinishBlock *b = tlsContext.symtab->blocks; b; b = b->next) {
         for (FinishEntry *e = b->entries; (char *)e < b->end; e = (FinishEntry *)((char *)e + 0x64)) {
             if (e->kind == 0x10)
                 continue;

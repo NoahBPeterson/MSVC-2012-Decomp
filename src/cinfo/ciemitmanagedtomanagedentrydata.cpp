@@ -1,4 +1,5 @@
 // Emits the data symbol that describes a managed-to-managed entry, with the method's signature in the metadata.
+#include "context.h"
 struct tagCILMETASCOPE {
     int field_0;
 };
@@ -69,7 +70,6 @@ void IMetaGetMethodSigFromToken(tagCILMETASCOPE *, unsigned long, const unsigned
 unsigned long IMetaGetManagedSignature(const unsigned char *, unsigned long, unsigned char *);
 unsigned long IMetaMakeGlobal(tagCILMETASCOPE *, const char *, unsigned char *, int, int);
 char *getmem(unsigned, unsigned);
-extern __declspec(thread) tagMOD *tls_850;
 // @ 0x100ee530 forced frame align pad
 void CiEmitManagedToManagedEntryData(tagSYMBOL *sym, tagSYMBOL *entry)
 {
@@ -79,13 +79,13 @@ void CiEmitManagedToManagedEntryData(tagSYMBOL *sym, tagSYMBOL *entry)
     entry->field_96 = data;
     const unsigned char *sig;
     unsigned long length;
-    IMetaGetMethodSigFromToken(&tls_850->scope, sym->token, &sig, &length);
+    IMetaGetMethodSigFromToken(&tlsContext.module->scope, sym->token, &sig, &length);
     unsigned char *buffer = (unsigned char *)getmem(8, length + 2);
     // Field signature prefix: a field of a managed function type.
     unsigned char prefix[] = { 0x06, 0x1b };
     buffer[0] = prefix[0];
     buffer[1] = prefix[1];
     unsigned long size = IMetaGetManagedSignature(sig, length, buffer + 2);
-    data->field_4d = IMetaMakeGlobal(&tls_850->scope, data->name, buffer, size + 2, (data->bits & 0x1e0) == 0x80);
+    data->field_4d = IMetaMakeGlobal(&tlsContext.module->scope, data->name, buffer, size + 2, (data->bits & 0x1e0) == 0x80);
     data->flags |= 0x200000;
 }

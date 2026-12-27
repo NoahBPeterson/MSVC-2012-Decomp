@@ -3,6 +3,7 @@
 // ItfFindInitValueRec and SSGetBESym leave ecx (their argument) alone, so it is not loaded again after them. Both are
 // the real bodies (interf/pasfree.cpp, 0x1012d380; p2symtab-accessors/attributes.cpp, 0x1005fc70).
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(kind)
 
@@ -51,17 +52,7 @@ struct BeSymEntry {
 struct BeSymMap {
     BeSymEntry *buckets[0x400];
 };
-struct State {
-    char pad_8[0x850];
-    BeSymMap beSyms;
-    char pad_1858[0xdccc - 0x1858];
-    tagFUNC *func;
-};
-struct ThreadBlock {
-    char pad_0[8];
-    State state;
-};
-__declspec(thread) ThreadBlock tls_0;
+
 extern rwlock *global_symtab_lock;
 tagBV *__fastcall ItfInsertInitValueRec(tagSYMBOL *sym);
 tagSYMBOL *__fastcall SsrInitSymLookup(tagFUNC *func, tagSYMBOL *parent, int id);
@@ -81,7 +72,7 @@ __declspec(noinline) tagBV *ItfFindInitValueRec(tagSYMBOL *sym)
 
 __declspec(noinline) tagSYM *SSGetBESym(tagSYMBOL *sym)
 {
-    BeSymMap *map = &tls_0.state.beSyms;
+    BeSymMap *map = &(*(BeSymMap *)tlsContext.symbolMap);
     __assume(map != 0);
     BeSymEntry *entry = map->buckets[sym->bit & 0x3ff];
     while (entry && entry->sym != sym)
@@ -102,7 +93,7 @@ tagBV *__fastcall ItfGetInitValues(tagSYMBOL *sym)
             while ((node = node->next) != 0) {
                 if (Read_kind(node) != 2)
                     continue;
-                State *state = &tls_0.state;
+                CContext *state = &tlsContext;
                 tagSYMBOL *found = SsrInitSymLookup(state->func, sym, node->id);
                 if (Read_kind(found) == 1 && !SbvTestAndSetBit(bv, found->bit) &&
                     (found->flags & 0x80) && SSGetBESym(found) && (SSGetBESym(found)->flags & 0x80))

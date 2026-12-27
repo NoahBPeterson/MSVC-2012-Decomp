@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // Listing one initial value of a data symbol. Returns the number of bytes it takes.
+#include "context.h"
 struct tagMOD;
 
 struct SymbolType { unsigned base : 5, storage : 4, : 1, imported : 1; };
@@ -67,17 +68,8 @@ private:
 extern AccessControlled<int, ValidateNoWorkerWrite> Msdos;
 extern const char szNewline[];
 
-struct ThreadState {
-    char field_8[0x848];
-    struct tagMOD *module;                      // +0x850
-    char field_854[0x9048];
-    tagSYMBOL *segment;                         // +0x989c, the one being listed
-    int column;                                 // +0x98a0
-};
-extern __declspec(thread) ThreadState tls_8;
-
 // Every read through this accessor stays a read of its own.
-static __forceinline ThreadState *State() { ThreadState *state = &tls_8; __assume(state != 0); return state; }
+static __forceinline CContext *State() { CContext *state = &tlsContext; __assume(state != 0); return state; }
 static __forceinline unsigned KindOf(tagSYMBOL *sym) { unsigned v = sym->kind; __assume(sym != 0); return v; }
 static __forceinline unsigned IsImported(tagSYMBOL *sym) { unsigned v = sym->type.imported; __assume(sym != 0); return v; }
 

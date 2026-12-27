@@ -1,8 +1,6 @@
 // Looking up a symbol's number.
 #include "internal.h"
-
-extern __declspec(thread) int tls_index;
-extern __declspec(thread) void *tls_ecec;
+#include "context.h"
 
 struct SymNumber {
     unsigned field_0;
@@ -13,7 +11,7 @@ struct SymNumber {
 // @ 0x101cca20 exact
 unsigned ItfGetSymNum(tagSYM *sym)
 {
-    SymNumber *n = (SymNumber *)tls_ecec;
+    SymNumber *n = (SymNumber *)((void *&)tlsContext.tls_ecec);
     for (;;) {
         if (!n)
             return 0;

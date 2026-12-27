@@ -1,4 +1,5 @@
 // The SSA peephole that turns a VINSERT128 of a value into its own upper half into a broadcast from memory.
+#include "context.h"
 struct tagSYM {
     char pad_0[8];
     unsigned char kind;             // 8
@@ -48,11 +49,6 @@ struct SsaDefUses {
     unsigned capacity;
     void *list;
 };
-struct ThreadState {
-    char field_8[0x114cc - 8];
-    SsaDefUses *defUses;            // by SSA definition number
-};
-extern __declspec(thread) ThreadState tls_8;
 extern const unsigned long RegAttrib[];
 extern const TupleType g_103fa2b4;
 
@@ -92,9 +88,9 @@ static __forceinline Tuple *SsaDef(Tuple *leaf)
 
 static __forceinline unsigned UseCount(Tuple *def)
 {
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->defUses[def->field_14 >> 2].count;
+    return state->uses[def->field_14 >> 2].count;
 }
 
 static __forceinline __int64 IntValue(Tuple *leaf) { __assume(leaf != 0); return leaf->value; }

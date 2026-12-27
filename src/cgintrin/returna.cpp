@@ -1,4 +1,5 @@
 // Lowering of _ReturnAddress intrinsic (cgintrin.obj).
+#include "context.h"
 class TupleType {
 public:
     unsigned bits;
@@ -51,30 +52,27 @@ tagSYM *__fastcall SymMakeUserVar(tagSYMBOL *sym);
 tagSYM *__fastcall SSGetBESym(tagSYMBOL *sym);
 void __fastcall ItfAddPasForTmpVar(tagSYM *sym);
 
-extern __declspec(thread) tagFUNC *tls_dccc;
-extern __declspec(thread) tagSYMBOL *tls_115b4;
-
 // @ 0x1024eb10 exact
 Tuple *__fastcall CgiReturnA(Tuple *instr)
 {
-    if (!(tls_dccc->flags_e8 & 0x40)) {
+    if (!(tlsContext.func->flags_e8 & 0x40)) {
         unsigned short size = (unsigned short)(instr->type.bits & 0xfff);
-        tls_115b4 = newname(iltype(instr->type), size, 3, MEMPOOL_0, 1, 0);
-        tls_115b4->name = "__$ReturnAddr";
-        tls_115b4->field_18 = 0;
-        tagSYM *be = SymMakeUserVar(tls_115b4);
+        tlsContext.argSave = newname(iltype(instr->type), size, 3, MEMPOOL_0, 1, 0);
+        tlsContext.argSave->name = "__$ReturnAddr";
+        tlsContext.argSave->field_18 = 0;
+        tagSYM *be = SymMakeUserVar(tlsContext.argSave);
         be->flags_a |= 4;
         be->flags_9 |= 0x20;
         ItfAddPasForTmpVar(be);
-        tls_dccc->flags_e8 |= 0x40;
+        tlsContext.func->flags_e8 |= 0x40;
     }
     Tuple *src;
     unsigned short num = instr->intrinNum;
     if (num == 0xe5) {
-        src = Tuple::MakeUserVar(tls_115b4);
+        src = Tuple::MakeUserVar(tlsContext.argSave);
         src->flags_1c |= 0x100;
     } else {
-        src = Tuple::MakeDataAddr(0x4fc, SSGetBESym(tls_115b4));
+        src = Tuple::MakeDataAddr(0x4fc, SSGetBESym(tlsContext.argSave));
     }
     return Tuple::Volatilize(Tuple::MakeUnary(0x13b, instr->type, instr->dst, src, Tuple::InsertBefore, instr), 1);
 }

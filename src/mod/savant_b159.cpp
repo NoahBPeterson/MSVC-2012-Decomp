@@ -1,5 +1,6 @@
 // Functions of mod.obj, coffemit.obj and misc.obj (batch 159).
 #include "mod.h"
+#include "context.h"
 
 // ---- mod.obj ----
 
@@ -75,13 +76,6 @@ static __forceinline tagSSRMAP **SsrMapOf(tagMOD *module)
     return module->ssrMap;
 }
 
-// The thread state at offset 8: 0x440 is the free list of SSR map entries.
-struct ThreadState {
-    char field_0[0x440];
-    tagSSRMAP *freeSsrMap;      // 0x440
-};
-extern __declspec(thread) char tls_8[];
-
 struct tagL2SYMTAB {
     tagSYMBOL *buckets[0x4000];
 };
@@ -100,10 +94,10 @@ void __fastcall ModDeleteSsrInL2Symtab(tagSYMBOL *sym)
         while (entry) {
             if (entry->GetL2Key() == sym->key) {
                 *prev = entry->next;
-                ThreadState *state = (ThreadState *)tls_8;
+                CContext *state = &tlsContext;
                 __assume(state != 0);
-                entry->next = state->freeSsrMap;
-                state->freeSsrMap = entry;
+                entry->next = state->freeSsrMaps;
+                state->freeSsrMaps = entry;
                 break;
             }
             prev = &entry->next;
@@ -269,8 +263,6 @@ struct QuestionInfo {
 };
 
 extern const unsigned char TupCCInverse[];
-extern __declspec(thread) int tls_dcbc;
-extern __declspec(thread) int tls_dcb0;
 
 int __fastcall MscIsQuestionable(TupleType type, Tuple *a, Tuple *b, Tuple *c, unsigned char d, int e, bool f);
 void __fastcall MscQuestionRemoveBranch(QuestionInfo &info);
@@ -282,11 +274,11 @@ static __forceinline void SetLine(Tuple *t, tagFUNC *func)
 {
     unsigned short first = t->line;
     __assume(t != 0);
-    tls_dcbc = first;
+    tlsContext.line = first;
     unsigned short number = t->line;
     __assume(t != 0);
     if (number)
-        tls_dcb0 = number + func->lineBase;
+        tlsContext.sourceLine = number + func->lineBase;
 }
 
 // @ 0x101815b0 forced 0,2,3,4,6,7,8,11,15,16,13,17,18,10,9,12,19,14/1,5; counts entry=1000 fill; speed off; conv ?MakeTmpQuestion@Tuple@@SIPAV1@KVTupleType@@PAV1@11EP6IX11@Z1@Z dead=0; conv ?MakeReturn@Tuple@@SIPAV1@KVTupleType@@PAV1@1P6IX11@Z1@Z dead=2; reg number ecx; reg t473 ecx; reg t465 edx; reg t472 edx; reg t471 eax

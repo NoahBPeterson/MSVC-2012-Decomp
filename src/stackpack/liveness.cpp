@@ -1,5 +1,6 @@
 // build: ltcg /O2 /Oy-
 #include "tuple.h"
+#include "context.h"
 
 // Stack slot coloring. The local pass records first references on operands.
 // The reverse pass consumes the same marks and returns the block vectors.
@@ -31,22 +32,11 @@ struct VectorPools {
     tagSBV *last[47];
     tagBV *vectors[47];
 };
-struct ThreadState {
-    char field_0[0x448];
-    VectorPools pools;
-    char field_67c[0xe594];
-    tagBV *excluded;            // 0xec18 of the block
-};
-struct ThreadBlock {
-    char field_0[8];
-    ThreadState state;
-};
-__declspec(thread) ThreadBlock tls_0;
 
 // As in BvAllocPbv the pools are addressed relative to the thread state.
-static __forceinline ThreadState *getState()
+static __forceinline CContext *getState()
 {
-    ThreadState *s = &tls_0.state;
+    CContext *s = &tlsContext;
     __assume(s != 0);
     return s;
 }
@@ -54,7 +44,7 @@ static __forceinline ThreadState *getState()
 // Read again at each use, like the other fields of the thread state.
 static __forceinline tagBV *excludedSymbols()
 {
-    tagBV **set = &tls_0.state.excluded;
+    tagBV **set = &tlsContext.tls_ec18;
     __assume(set != 0);
     return *set;
 }
@@ -218,19 +208,19 @@ struct Slots {
 static __forceinline tagSBV *allocateNode(tagBV *bv)
 {
     int pool = bv->pool;
-    tagSBV *node = getState()->pools.first[pool];
+    tagSBV *node = getState()->firstFreeNode[pool];
     if (node) {
-        getState()->pools.first[pool] = node->next;
+        getState()->firstFreeNode[pool] = node->next;
     } else {
         node = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
         tagSBV *end = node + 9;
         tagSBV *item = node + 1;
-        getState()->pools.first[pool] = item;
+        getState()->firstFreeNode[pool] = item;
         while (item < end) {
             item->next = item + 1;
             ++item;
         }
-        getState()->pools.last[pool] = end;
+        getState()->lastFreeNode[pool] = end;
         end->next = 0;
     }
     node->firstBit = 0;
@@ -328,13 +318,13 @@ static __forceinline void recycleWords(tagBV *set)
 {
     if (set->head) {
         int pool = set->pool;
-        if (getState()->pools.first[pool])
-            getState()->pools.last[pool]->next = set->head;
+        if (getState()->firstFreeNode[pool])
+            getState()->lastFreeNode[pool]->next = set->head;
         else
-            getState()->pools.first[pool] = set->head;
+            getState()->firstFreeNode[pool] = set->head;
         for (tagSBV *p = set->head; p; p = p->next) {
             if (!p->next) {
-                getState()->pools.last[pool] = p;
+                getState()->lastFreeNode[pool] = p;
                 break;
             }
         }
@@ -510,8 +500,8 @@ static __forceinline void releaseSet(tagBV *set)
     if (set) {
         SbvFreeList(set);
         int pool = set->pool;
-        set->nextFree = getState()->pools.vectors[pool];
-        getState()->pools.vectors[pool] = set;
+        set->nextFree = getState()->freeVectors[pool];
+        getState()->freeVectors[pool] = set;
     }
 }
 
@@ -520,7 +510,7 @@ static __forceinline void releaseLast(tagBV *set)
 {
     if (set) {
         SbvFreeList(set);
-        tagBV **head = &tls_0.state.pools.vectors[set->pool];
+        tagBV **head = &tlsContext.freeVectors[set->pool];
         set->nextFree = *head;
         *head = set;
     }

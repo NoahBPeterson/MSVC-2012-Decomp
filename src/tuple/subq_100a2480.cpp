@@ -1,6 +1,7 @@
 // build: ltcg
 // Tuple::CmpLeafs: an order over operands, by kind, type and value (tuple.obj).
 #include <string.h>
+#include "context.h"
 #pragma intrinsic(strcmp)
 
 struct s_realt;
@@ -9,18 +10,6 @@ struct tagSYM {
     char field_0[0x28];
     unsigned long number;
 };
-
-// The state every compiler thread has of its own, and the thread variables as they lie in memory. The block stands here
-// with its definition so that the state gets its place behind the first two words.
-struct ThreadState {
-    char field_0[0x123ec];
-    int field_123ec;                                // the thread's 0x123f4
-};
-struct ThreadBlock {
-    int field_0[2];
-    ThreadState state;                              // +8
-};
-__declspec(thread) ThreadBlock tls_0;
 
 class TupleType {
 public:
@@ -73,8 +62,8 @@ __declspec(noinline) bool TupleType::EquivType(const TupleType &a, const TupleTy
 
 static __forceinline int StateFlag()
 {
-    ThreadState *state = &tls_0.state;
-    return state->field_123ec;
+    CContext *state = &tlsContext;
+    return state->managed;
 }
 
 // Whether a value of one type can stand for one of the other: two vectors, or two of the same size that are integers or

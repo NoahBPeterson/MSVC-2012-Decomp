@@ -1,7 +1,7 @@
 // build: ltcg /GS /Zc:wchar_t-
 // The initial value of a symbol as a constant or an address, from the front end's list of its initializers.
 #include "real_constant.h"
-
+#include "context.h"
 
 class TupleType {
 public:
@@ -80,21 +80,10 @@ struct BeSymEntry {
 struct BeSymMap {
     BeSymEntry *buckets[0x400];
 };
-struct State {
-    char pad_0[0x850];
-    BeSymMap beSyms;                                // 0x850
-    char pad_1850[0xebb8 - 0x1850];
-    int field_ebb8;                                 // 0xebb8
-};
-struct ThreadBlock {
-    char pad_0[8];
-    State state;
-};
-__declspec(thread) ThreadBlock tls_0;
 
-static __forceinline State *GetState()
+static __forceinline CContext *GetState()
 {
-    State *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -113,7 +102,7 @@ tagSYM *__fastcall MscFloatConst(Tuple *t, bool b);
 // knows that the callee leaves ecx alone.
 __declspec(noinline) tagSYM *SSGetBESym(tagSYMBOL *sym)
 {
-    BeSymMap *map = &tls_0.state.beSyms;
+    BeSymMap *map = &(*(BeSymMap *)tlsContext.symbolMap);
     __assume(map != 0);
     BeSymEntry *entry = map->buckets[sym->id & 0x3ff];
     while (entry && entry->sym != sym)
@@ -246,7 +235,7 @@ Tuple *__fastcall GoptFindCopyInitValue(tagFUNC *func, tagSYM *sym, TupleType ty
         case 2:
             if (at == offset && sym->size == init->addressSize) {
                 tagSYMBOL *target = SsrInitSymLookup(func, symbol, init->symbolId);
-                if (SSGetBESym(target) || !GetState()->field_ebb8) {
+                if (SSGetBESym(target) || !GetState()->hasPas) {
                     if (target->storage == 4)
                         return 0;
                     tagSYM *var = SymMakeUserVar(target);

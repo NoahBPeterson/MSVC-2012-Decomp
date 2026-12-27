@@ -1,5 +1,6 @@
 // Look up a symbol in the per-thread IV rename hash.
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYM;
 int __fastcall SymCmpSym(tagSYM *a, tagSYM *b);
@@ -13,17 +14,11 @@ struct RenameEntry {
     int action;                                     // 0xc
 };
 
-struct RenameState {
-    char pad_0[0xf1dc];
-    RenameEntry *table[0x40];                       // 0xf1dc
-};
-extern __declspec(thread) RenameState tls_0;
-
 // @ 0x1008f5d0 forced 0,5,6,1,2,7,9,8,3,4
 tagSYM *__fastcall LurFindInIvRenameHash(tagSYM *sym, SR_Action action)
 {
     unsigned h = (*(unsigned *)((char *)sym + 0xc) >> 3) & 0x3f;
-    for (RenameEntry *p = tls_0.table[h]; ; p = p->next) {
+    for (RenameEntry *p = ((RenameEntry **)tlsContext.ivRenames)[h]; ; p = p->next) {
         if (!p)
             return 0;
         if ((int)action == p->action && !SymCmpSym(sym, p->sym))

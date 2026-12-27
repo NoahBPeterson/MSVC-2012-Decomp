@@ -1,6 +1,7 @@
 // OpenMP lowering (omp.obj): parallel. The region becomes a function of its own, and the construct a call of the runtime
 // that gets the function's address and the variables it shares.
 #include "lowering_b241.h"
+#include "context.h"
 
 tagSYMBOL *OtlRecordOutlineEntry(tagSYMBOL *, char *, int);
 tagFUNC *OtlMakeOutlineFunction(tagFUNC *, tagSYMBOL *, tagBLKNEST *, Tuple *, int, int);
@@ -11,9 +12,6 @@ struct OutlinedFunc {
     OutlinedFunc *next;
     FuncInfo *info;
 };
-extern __declspec(thread) OutlinedFunc *tls_11568; // the outlined functions
-extern __declspec(thread) int tls_dcb0;
-extern __declspec(thread) int tls_dcbc;            // the current line
 
 static __forceinline unsigned short LineOf(Tuple *t)
 {
@@ -82,7 +80,7 @@ Tuple *OmpDoParallel(tagFUNC *func, Tuple *t)
     tagSYMBOL *sym = OtlRecordOutlineEntry(func->sym, "omp", 1);
     tagFUNC *outlined = OtlMakeOutlineFunction(func, sym, nest, t, 0, 0);
     outlined->hasOmp = hasOmp;
-    if (tls_123f4) {
+    if (tlsContext.managed) {
         tagCORSIGBUILDER *builder = IMetaGetNewCorsigBuilder(0, 0);
         WvmHideAddressOfHandleTypes(t->src->next);
         unsigned long length = WvmGetCorsigFromTupleList(builder, t->src->next, 0);
@@ -94,8 +92,8 @@ Tuple *OmpDoParallel(tagFUNC *func, Tuple *t)
         info->field_b2 = 0;
         OutlinedFunc *entry = (OutlinedFunc *)getmem(0, sizeof(OutlinedFunc));
         entry->info = info;
-        entry->next = tls_11568;
-        tls_11568 = entry;
+        entry->next = ((OutlinedFunc *&)tlsContext.tls_11568);
+        ((OutlinedFunc *&)tlsContext.tls_11568) = entry;
         Tuple *address = Tuple::MakeUserAddr(sym);
         Tuple *copy = Tuple::MakeTmpUnary(OpUse, address->type, address, Tuple::InsertBefore, t);
         Tuple *reg = Tuple::MakeTmpReg(copy->type);
@@ -108,9 +106,9 @@ Tuple *OmpDoParallel(tagFUNC *func, Tuple *t)
         use = Tuple::MakeTmpUnary(OpUse, target->type, target, Tuple::InsertBefore, t);
         Tuple::AppendSrc(t, Tuple::UseLeaf(use->dst));
     } else {
-        tls_dcbc = t->line;
+        tlsContext.line = t->line;
         if (LineOf(t))
-            tls_dcb0 = LineOf(t) + func->firstLine;
+            tlsContext.sourceLine = LineOf(t) + func->firstLine;
         Tuple *address = Tuple::MakeUserAddr(sym);
         Tuple *use = Tuple::MakeTmpUnary(OpUse, address->type, address, Tuple::InsertBefore, t);
         Tuple::InsertSrc2(t, Tuple::UseLeaf(use->dst));
@@ -120,7 +118,7 @@ Tuple *OmpDoParallel(tagFUNC *func, Tuple *t)
     for (Tuple *arg = t->src; arg && !(arg->leafFlags & 0x80); arg = arg->next)
         count++;
     count -= 2;
-    if (tls_123f4)
+    if (tlsContext.managed)
         count--;
     OmpAddIntConstArg(t, g_103e81dc, count);
     SduMoveTreeBefore(t, t->src->sym->def);

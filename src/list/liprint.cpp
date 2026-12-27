@@ -1,16 +1,9 @@
 // build: /GS
 // Prints formatted text to the listing, or to the buffer of the current symbol while symbols are put off.
 #include <stdarg.h>
+#include "context.h"
 struct _iobuf;
 struct tagMOD;
-struct ThreadState {
-    char field_0[0x6e4];
-    int deferred;
-    char field_6e8[0x160];
-    tagMOD *module;
-};
-extern __declspec(thread) ThreadState tls_8;
-extern __declspec(thread) tagMOD *tls_850;
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<bool, ValidateNoWorkerWrite> g_103e7f6d;
@@ -26,8 +19,8 @@ int __cdecl LiPrint(const char *format, ...)
     char buffer[0x200];
     int count;
     va_list args;
-    ThreadState *state = &tls_8;
-    if (state && state->deferred && g_103e7f6d.value) {
+    CContext *state = &tlsContext;
+    if (state && state->tls_6ec && g_103e7f6d.value) {
         char *heap = 0;
         char *text = buffer;
         int size = 0x200;
@@ -44,7 +37,7 @@ int __cdecl LiPrint(const char *format, ...)
         free(heap);
     } else {
         va_start(args, format);
-        count = vfprintf(sub_101ce7e0(tls_850), format, args);
+        count = vfprintf(sub_101ce7e0(tlsContext.module), format, args);
     }
     return count;
 }

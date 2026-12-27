@@ -2,6 +2,7 @@
 // MsFindSequence: the cheapest shift/lea/add sequence for a multiplier within a cost budget, memoised
 // in the 511-bucket hash table (mulshift.obj).
 // @ 0x10195970 forced 0,29,1,2,3,4,5,6,7,8,9,11,12,13,14,15,27,28,10,16,17,18,19,20,22,23,24,25,26,21; frame align on; conv ?MsTryOption@@YIX_JPAUmsnode@@W4MulOp@@0@Z dead=3
+#include "context.h"
 
 enum MulOp {
     MO_NONE = 0,
@@ -26,12 +27,6 @@ struct msnode {
     msnode *next;           // 0x18
 };
 
-// The compiler's thread block; only the multiply-shift hash table is read here.
-struct MulshiftTls {
-    char field_20[0xf600 - 0x20];
-    msnode **hashTable;     // 0xf600
-};
-extern __declspec(thread) MulshiftTls tls_20;
 extern const unsigned g_1001cb0c[14];
 
 msnode *MsLookup(msnode **table, __int64 value);
@@ -85,7 +80,7 @@ __declspec(noinline) void MsTryOption(__int64 value, msnode *node, MulOp op, __i
 
 msnode *__fastcall MsFindSequence(__int64 n, unsigned budget)
 {
-    msnode *node = MsLookup(tls_20.hashTable, n);
+    msnode *node = MsLookup(tlsContext.tls_f600, n);
     __int64 s;
 
     if (node->previous == 0 && node->cost == 500) {

@@ -1,6 +1,7 @@
 // build: ltcg
 // The difference of two operands as a value that is constant in the loop, if there is one.
 #include "accessors.h"
+#include "context.h"
 struct tagBV;
 struct tagSYM;
 class Tuple;
@@ -45,16 +46,6 @@ struct tagSYM {
     unsigned short flags;         // 0x3a: 6 marks a value of the loop's preheader
 };
 
-struct ThreadState {
-    char field_d0[0xdd94 - 0xd0];
-    tagBV *regionConstants;       // 0xdd94
-    char field_dd98[0xde28 - 0xdd98];
-    tagBV *preheaderSyms;         // 0xde28
-    char field_de2c[0xde54 - 0xde2c];
-    Tuple *preheaderEnd;          // 0xde54: new code goes in front of this instruction
-};
-extern __declspec(thread) ThreadState tls_d0;
-
 Tuple *LoptCalcBinary(Tuple *a, Tuple *b, unsigned long op);
 unsigned char LoptIsRegionConstant(Tuple *t);
 unsigned char LoptIsTreeRegionConstant(Tuple *t);
@@ -82,9 +73,9 @@ static __forceinline int HasSym(Tuple *t)
     return kinds;
 }
 
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_d0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -100,8 +91,8 @@ static __forceinline void MarkRegionConstant(tagSYM *sym)
 {
     sym->flags |= 6;
     unsigned long key = sym->key;
-    SbvSetBit(State()->regionConstants, key);
-    SbvSetBit(State()->preheaderSyms, key);
+    SbvSetBit(State()->inductionVariables, key);
+    SbvSetBit(State()->headerSet, key);
 }
 
 static __forceinline __int64 NegatedValue(Tuple *t)
@@ -155,7 +146,7 @@ Tuple *LoptDiffToConst(Tuple *a, Tuple *b, unsigned char aIsConst, unsigned char
             Tuple *dst = Tuple::MakeHshSym(op, copy->type, left, right);
             SymFree(old);
             dst = Tuple::ReplaceDst(copy, copy->dst, dst);
-            SduMoveTreeBefore(State()->preheaderEnd, copy);
+            SduMoveTreeBefore(State()->initializerPlace, copy);
             MarkRegionConstant(dst->sym);
             return dst;
         }
@@ -165,7 +156,7 @@ Tuple *LoptDiffToConst(Tuple *a, Tuple *b, unsigned char aIsConst, unsigned char
             return 0;
     }
     Tuple *tree = Tuple::Copy(diff, MEMPOOL_HEAP);
-    Tuple *where = State()->preheaderEnd;
+    Tuple *where = State()->initializerPlace;
     Tuple *before = where->prev;
     SduMoveTreeBefore(where, tree);
     Tuple *t = before->next;

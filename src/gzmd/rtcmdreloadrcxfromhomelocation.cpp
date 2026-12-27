@@ -1,4 +1,5 @@
 // Reloads rcx from its home slot in the frame, after the given tuple.
+#include "context.h"
 class TupleType {
 public:
     unsigned bits;
@@ -40,13 +41,6 @@ struct tagFUNC {
     unsigned field_e4;
     unsigned field_e8;
 };
-struct TLS0 {
-    char field_0[0x113f4];
-    tagSYM *regs;                   // 0x113f4
-    char field_113f8[0x56c];
-    int homeIndex;                  // 0x11964
-};
-extern __declspec(thread) TLS0 tls_0;
 extern TupleType g_103fa6dc;
 tagSYM *RegGetSubReg(tagSYM *, int, int);
 static __forceinline int In(unsigned kind, int kinds)
@@ -70,10 +64,10 @@ Tuple *RtcMDReloadRCXFromHomeLocation(tagFUNC *f, Tuple *at)
             return at;
         type = home->type;
     }
-    long offset = f->frame + tls_0.homeIndex * 8 + 8;
+    long offset = f->frame + tlsContext.tls_11964 * 8 + 8;
     if ((f->field_e4 & 0x1000) || (f->field_e8 & 0x100))
         offset += 8;
-    unsigned long number = RegGetSubReg(&tls_0.regs[2], (type.bits & 0xfff) * 8, 0)->number;
+    unsigned long number = RegGetSubReg(&tlsContext.registers[2], (type.bits & 0xfff) * 8, 0)->number;
     return Tuple::MakeUnary(0x13b, type, Tuple::MakePhysReg(number, type),
                             Tuple::MakeIndir(0x4fe, type, 0, offset, Tuple::MakePhysReg(5, pointer), 0, 1, 0xff),
                             Tuple::InsertAfter, at);

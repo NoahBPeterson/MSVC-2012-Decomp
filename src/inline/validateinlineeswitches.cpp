@@ -1,5 +1,6 @@
 // build: ltcg
 // ValidateInlineeSwitches (inline.obj): may a function of another module be inlined, as far as the options go?
+#include "context.h"
 struct tagMOD {
     char field_0[0x394];
     int options;                    // 0x394
@@ -14,12 +15,11 @@ struct DpContext {
     char field_0[0x5c];
     unsigned long flags;            // 0x5c
 };
-extern __declspec(thread) DpContext *tls_dd24;
 
 // As in p2dpc/stubprocessing.cpp. It stands here because the whole-program link knows that it leaves edx alone.
 __declspec(noinline) int InDPStubProcessing()
 {
-    DpContext *context = tls_dd24;
+    DpContext *context = ((DpContext *&)tlsContext.funcSymbol);
     if (context && (context->flags & 0x8000000))
         return 1;
     return 0;

@@ -1,4 +1,5 @@
 // Gives the set of stack parameters that hold a function's external out parameters.
+#include "context.h"
 struct tagMOD;
 struct tagSYMBOL;
 struct tagCALLGRAPHNODE;
@@ -113,8 +114,6 @@ struct tagFUNC {
         struct Block { char field_0[0x1c]; Tuple *first; } *entry;
     } *blocks;
 };
-struct TLSSTATE { char field_0[0x114d4]; unsigned field_114d4; };
-extern __declspec(thread) TLSSTATE tls_8;
 extern const unsigned long RegAttrib[];
 unsigned long SbvNextEx(tagBV *, tagSBVNEXTPOS *);
 tagBV *FbvCreate(tagMEMPOOL, unsigned long);
@@ -122,9 +121,9 @@ void FbvSetBit(tagBV *, unsigned long);
 unsigned char FbvIsEmpty(tagBV *);
 static __forceinline unsigned ParamCount()
 {
-    TLSSTATE *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->field_114d4;
+    return state->lastDefinition;
 }
 // @ 0x10137800 forced 0,1,16,2,14,3,4,5,6,7,8,12,13,15/9,10,11; frame align pad; reg t249 edx; reg s21 edx
 tagBV *ECGGetExternalOutParameters(tagFUNC *func)

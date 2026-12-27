@@ -1,5 +1,6 @@
 // Rewrite references to a spilled global register, preserving volatile memory transfers.
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(line)
 
@@ -8,7 +9,6 @@ struct tagFUNC {
     char pad_0[0x48];
     unsigned lineBase;
 };
-extern __declspec(thread) unsigned tls_dcbc, tls_dcb0;
 enum tagMEMPOOL : int;
 
 class TupleType {
@@ -41,7 +41,6 @@ public:
     static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
 };
 
-
 Tuple *CmdInsertEnter(tagSYM *, tagSYM *, Tuple *);
 Tuple *CmdInsertExit(tagSYM *, tagSYM *, Tuple *);
 
@@ -49,9 +48,9 @@ Tuple *CmdInsertExit(tagSYM *, tagSYM *, Tuple *);
 void NColAddGlobregLoadStores(tagFUNC *func, Tuple *instr, tagSYM *reg, Tuple *home)
 {
     tagSYM *value = reg->value;
-    tls_dcbc = Read_line(instr);
+    ((unsigned &)tlsContext.line) = Read_line(instr);
     if (Read_line(instr))
-        tls_dcb0 = func->lineBase + Read_line(instr);
+        ((unsigned &)tlsContext.sourceLine) = func->lineBase + Read_line(instr);
 
     Tuple *src = Tuple::FindReg(instr->src, reg);
     if (src) {

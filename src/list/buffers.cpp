@@ -2,14 +2,10 @@
 #include "fleet/list_s050.h"
 #include <set>
 #include <map>
+#include "context.h"
 
-// tls_8 (TLS offset 8) is the thread's state block; the lister keeps the symbol being printed at +0xdd1c.
-// That member is tls_dd24 in other views of the same block (pogocg.h).
-struct ListerTls {
-    char pad[0xdd1c];
-    tagSYMBOL *sym;                     // +0xdd1c: current symbol; its lister buffer is at +0xb6
-};
-extern __declspec(thread) ListerTls tls_8;
+// tlsContext (TLS offset 8) is the thread's state block; the lister keeps the symbol being printed at +0xdd1c.
+// That member is tlsContext.funcSymbol in other views of the same block (pogocg.h).
 
 // The pool allocation of a lister buffer is instantiated out of line in the original (0x101cd9f0).
 // Its body here lets c2 see the reference is read only, so the caller keeps sym in esi across the call.
@@ -24,9 +20,9 @@ __declspec(noinline) T *__fastcall Allocate(Arg &&arg)
 // @ 0x101d0a70 exact
 int __fastcall PrintToBuffer(char *s)
 {
-    ListerTls *tl = &tls_8;
+    CContext *tl = &tlsContext;
     __assume(tl != 0);                      // keeps the original's `add eax, 8` (docs/codegen.md, Thread-local state)
-    tagSYMBOL *sym = tl->sym;
+    tagSYMBOL *sym = tl->funcSymbol;
     if (sym->buffer == 0)
         sym->buffer = Allocate<4, LISTER_BUFFER, tagSYMBOL *&>(sym);
     return sym->buffer->Append(s);

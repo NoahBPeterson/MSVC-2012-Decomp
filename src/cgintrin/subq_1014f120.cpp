@@ -1,5 +1,6 @@
 // @ 0x1014f120 forced 0,1,7,8,9,13,14,10,12,2,4,3,5,6,15,17,19,21,22,23,24,25,26,16~,11,20,18/27,28; counts entry=1000 bi@9.0=0:0:0 fill; speed off; reg _t$1 edi; reg _result$1 esi
 // Whether every use of a tuple's definition is a compare against zero.
+#include "context.h"
 
 struct tagSYM;
 struct tagBLOCK;
@@ -55,13 +56,6 @@ struct tagFUNC {
     tagFLOWGRAPH *graph;          // 0x08
 };
 
-// The thread's state from offset 8 on; tls_dccc at 0xdccc of the thread's block.
-struct ThreadState {
-    char pad_0[0xdcc4];
-    tagFUNC *func;                // 0xdccc
-};
-extern __declspec(thread) unsigned char tls_0[0xdcd0];
-
 unsigned char CCPTupCondcode(Tuple *);
 
 static __forceinline int KindMask(unsigned char kind)
@@ -75,7 +69,7 @@ static __forceinline int KindMask(unsigned char kind)
 int CgiAllUsesCompareWithZero(Tuple *tuple, int checkAll, int *allZero)
 {
     tagSYM *sym = tuple->dst->sym->field_c;
-    ThreadState *state = (ThreadState *)&tls_0[8];
+    CContext *state = &tlsContext;
     __assume(state != 0);
     Tuple *t = state->func->graph->entry->first;
     int result = 1;

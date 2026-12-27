@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // Printing an uninitialized-data symbol in the emitted listing.
+#include "context.h"
 struct tagMOD;
 
 #pragma pack(push, 1)
@@ -29,15 +30,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 
-struct ThreadState {
-    char field_0[0x850];
-    tagMOD *module;                 // 0x850
-    char field_854[0x9048];
-    tagSYMBOL *segment;             // 0x989c
-    int column;                     // 0x98a0
-};
-extern __declspec(thread) ThreadState tls_0;
-
 int __cdecl LiPrint(const char *format, ...);
 tagSYMBOL *__fastcall LiPrintSegDef(tagSYMBOL *segment, int size);
 char *__fastcall LiSizeToMasmSz(unsigned base, int size);
@@ -48,7 +40,6 @@ void __fastcall MdPrintAlign(long align);
 void __fastcall assert(const unsigned short *file, int line);
 
 extern const char szNewline[];
-
 
 // Bits of a symbol, each checked to be in its range.
 static __forceinline unsigned char Used(tagSYMBOL *symbol)
@@ -109,7 +100,7 @@ static __forceinline long Log2(unsigned long value)
 // @ 0x101f5ff0 forced conv ?LiPrintSegDef@@YIPAUtagSYMBOL@@PAU1@H@Z dead=1; reg t643 esi
 void __fastcall WvmMdPrintUninit(tagSYMBOL *symbol)
 {
-    if (symbol->module != tls_0.module)
+    if (symbol->module != tlsContext.module)
         return;
     if (!Used(symbol) || Listed(symbol) || symbol->kind != 1)
         return;
@@ -121,7 +112,7 @@ void __fastcall WvmMdPrintUninit(tagSYMBOL *symbol)
     if (symbol->flags & 0x480)
         return;
 
-    tls_0.segment = LiPrintSegDef(symbol->segment, 0);
+    tlsContext.segment = LiPrintSegDef(symbol->segment, 0);
     unsigned flags3f = symbol->flags3f;
     int elem = Sized(flags3f) ? symbol->elemSize : symbol->size;
     unsigned bits = symbol->flags3b;
@@ -130,11 +121,11 @@ void __fastcall WvmMdPrintUninit(tagSYMBOL *symbol)
     int count = symbol->size / elem;
 
     int align;
-    if (Read_segment(&tls_0)) {
+    if (Read_segment(&tlsContext)) {
         if (elem <= 4)
-            align = MIN(4, Read_align(Read_segment(&tls_0)));
+            align = MIN(4, Read_align(Read_segment(&tlsContext)));
         else
-            align = MIN(8, Read_align(Read_segment(&tls_0)));
+            align = MIN(8, Read_align(Read_segment(&tlsContext)));
     } else
         align = 0;
 
@@ -147,36 +138,36 @@ void __fastcall WvmMdPrintUninit(tagSYMBOL *symbol)
         default:
             assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdlistw.c", 0x5e3);
         case 3:
-            tls_0.column += LiPrint(".locstat");
+            tlsContext.column += LiPrint(".locstat");
             LiSetColumn(8);
             LiPrintFeSym(symbol);
-            tls_0.column += LiPrint(",%d", count * elem);
+            tlsContext.column += LiPrint(",%d", count * elem);
             if (symbol->name && *symbol->name == '?')
                 LiUndnameComment(symbol, 1);
-            tls_0.column = 0;
+            tlsContext.column = 0;
             LiPrint(szNewline);
             return;
         }
     }
 
-    if (tls_0.segment && tls_0.segment->bytes % align) {
+    if (tlsContext.segment && tlsContext.segment->bytes % align) {
         MdPrintAlign(Log2(align));
-        tls_0.column = 0;
+        tlsContext.column = 0;
         LiPrint(szNewline);
-        tagSYMBOL *segment = tls_0.segment;
+        tagSYMBOL *segment = tlsContext.segment;
         unsigned long last = segment->bytes - 1;
         __assume(segment != 0);
         segment->bytes = (last + align) & ~(align - 1);
     }
-    tls_0.column += LiPrint(".local");
+    tlsContext.column += LiPrint(".local");
     LiSetColumn(8);
     LiPrintFeSym(symbol);
     int total = count * elem;
-    tls_0.column += LiPrint(",%d", total);
+    tlsContext.column += LiPrint(",%d", total);
     if (symbol->name && *symbol->name == '?')
         LiUndnameComment(symbol, 1);
-    tls_0.column = 0;
+    tlsContext.column = 0;
     LiPrint(szNewline);
-    if (tls_0.segment)
-        tls_0.segment->bytes += total;
+    if (tlsContext.segment)
+        tlsContext.segment->bytes += total;
 }

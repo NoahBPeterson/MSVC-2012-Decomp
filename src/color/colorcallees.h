@@ -50,7 +50,7 @@ __declspec(noinline) void __fastcall SpillObvious(tagFUNC *func, GLOBREGLASS_ENU
     }
 }
 
-// Puts the class's values on the list of uncoloured ones, the highest priority first.
+// Puts the class's values on the list of uncolored ones, the highest priority first.
 __declspec(noinline) tagBV *__fastcall OrderGlobregs(tagFUNC *, GLOBREGLASS_ENUM cls, tagBV *split)
 {
     tagSYM *list = 0;
@@ -69,7 +69,7 @@ __declspec(noinline) tagBV *__fastcall OrderGlobregs(tagFUNC *, GLOBREGLASS_ENUM
                 }
                 list = InsertInList(sym, list);
             }
-    tlsContext.uncoloured = list;
+    tlsContext.uncolored = list;
     return split;
 }
 
@@ -77,10 +77,10 @@ __declspec(noinline) tagBV *__fastcall OrderGlobregs(tagFUNC *, GLOBREGLASS_ENUM
 __declspec(noinline) tagBV *__fastcall SpillOrDefer(tagSYM *sym, tagFUNC *func, GLOBREGLASS_ENUM)
 {
     if (!(sym->marks & MARK_AIRLOCK) && RestrictToReg(sym)) {
-        sym->nextList = tlsContext.uncoloured;
-        if (tlsContext.uncoloured)
-            tlsContext.uncoloured->prevList = sym;
-        tlsContext.uncoloured = sym;
+        sym->nextList = tlsContext.uncolored;
+        if (tlsContext.uncolored)
+            tlsContext.uncolored->prevList = sym;
+        tlsContext.uncolored = sym;
         return 0;
     }
     ColSpill(func, sym);

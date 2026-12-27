@@ -1,5 +1,6 @@
 // One pass of the flow optimisations that run early and late: the label at the head of each block and the branch at
 // its end. A block that changed is looked at again.
+#include "context.h"
 struct tagSYMBOL;
 class Tuple;
 class BottomUpInformation {
@@ -62,8 +63,6 @@ public:
     static void RemoveBranch(Tuple *);
     static tagSYMBOL *GetCallFeSym(Tuple *);
 };
-struct FlowState { char field_0[0xdcec]; int field_dcec; };
-extern __declspec(thread) FlowState tls_8;
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
@@ -78,9 +77,9 @@ int FgFixInvertedBranches(Tuple *);
 CHECKED_READ(info)
 CHECKED_READ(sym)
 
-static __forceinline FlowState *State()
+static __forceinline CContext *State()
 {
-    FlowState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -170,7 +169,7 @@ unsigned FgDoEarlyLateFlowOptsOnce(tagFUNC *func)
             else if (Tuple::HasBranchLabel(last) && !(last->flags & 8)) {
                 if (FgRemoveJumpToNextInstr(last, 0))
                     changed++;
-                else if (State()->field_dcec && !FWvmSafe.value && !IsJump(last)) {
+                else if (State()->optimizing && !FWvmSafe.value && !IsJump(last)) {
                     if (FgRemoveChainCondUncondBranches(last))
                         changed++;
                     else if (FgFixInvertedBranches(last))

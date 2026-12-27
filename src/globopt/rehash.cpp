@@ -4,6 +4,7 @@
 // of its own, a copy from the old symbol to the new one is put behind the instruction, so that later instructions
 // that compute the same value under the new name are found.
 #include "accessors.h"
+#include "context.h"
 
 class Tuple;
 struct tagSYM;
@@ -80,18 +81,10 @@ struct tagBV {
     tagSBV *head;
 };
 
-// The global optimiser's thread state, as far as it is read here.
-struct GoptThreadState {
-    char field_0[0xde08];
-    tagBV *available;                               // +0xde08: the values that are available here
-    char field_de0c[0xde40 - 0xde0c];
-    Tuple *lastRehash;                              // +0xde40: the last copy that was put in
-};
-__declspec(thread) GoptThreadState tls_0;
 extern const unsigned __int64 BIT_masks[];
-static __forceinline GoptThreadState *State()
+static __forceinline CContext *State()
 {
-    GoptThreadState *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -191,7 +184,7 @@ void GoptRehashExpr(Tuple *t, tagHASHENTRY *entry, Tuple *operand, Tuple *left, 
         Tuple *src = Tuple::MakeSym(0x4fc, type, old);
         Tuple *dst = Tuple::MakeSym(0x4fc, type, value);
         Tuple *instr = Tuple::MakeUnary(0x510, type, dst, src, Tuple::InsertAfter, t);
-        tls_0.lastRehash = instr;
+        tlsContext.nextTuple = instr;
         if (Tuple::IsOpcodeAssertion(opcode))
             instr->sideEffects[1] = 1;
         instr->flags |= 0x20;

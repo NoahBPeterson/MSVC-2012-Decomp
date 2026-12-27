@@ -1,6 +1,7 @@
 // build: /GS /Zc:wchar_t-
 // Names for the kernels of parallel_for_each in the debug information.
 #include <stddef.h>
+#include "context.h"
 
 struct _GUID {
     unsigned long data1;
@@ -17,11 +18,6 @@ struct ShaderModule {
     char field_0[0x64];
     _GUID id;
 };
-struct ThreadState {
-    char field_0[0x11584];
-    ShaderModule *module;
-};
-extern __declspec(thread) ThreadState tls_8;
 
 extern "C" __declspec(dllimport) wchar_t *__stdcall PathFindFileNameW(const wchar_t *);
 extern "C" __declspec(dllimport) int __cdecl swprintf_s(wchar_t *, size_t, const wchar_t *, ...);
@@ -48,9 +44,9 @@ void sub_1023f8f0(wchar_t *name)
 // The module's GUID with an underscore for each character that an identifier cannot have.
 void sub_1023f940(wchar_t *name)
 {
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    ShaderModule *module = state->module;
+    ShaderModule *module = ((ShaderModule *&)state->tls_1158c);
     if (!module)
         assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2dpc.h", 0x4e3);
     unsigned length = StringFromGUID2(module->id, name, GUID_LENGTH);

@@ -2,6 +2,7 @@
 // Types and names from pogo.obj. The layouts are read off the code of 17.00.61030.
 #pragma once
 #include "fleet/tuple_s020.h"
+#include "context.h"
 
 struct tagFUNC;
 struct tagSYMBOL;
@@ -184,10 +185,6 @@ extern "C" volatile TupleType g_103fa1f4;          // the default tuple type of 
 
 extern const unsigned char TupCCInverse[];         // the inverse of each condition code
 extern const unsigned char TupCCUnsigned[];        // the unsigned form of each condition code
-
-extern __declspec(thread) tagPOGOFUNCTION *volatile tls_107c0;
-extern __declspec(thread) int tls_10754;
-extern __declspec(thread) struct tagPogoStats *tls_850;
 
 struct tagPogoStats {
     unsigned char field_0[0x394];

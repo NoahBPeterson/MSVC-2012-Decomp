@@ -1,4 +1,5 @@
 #include "accessors.h"
+#include "context.h"
 CHECKED_READ(dst)
 // Adds a 64-bit offset to an address operand by loading it into a register used as base or index.
 enum tagMEMPOOL { POOL_0 };
@@ -51,8 +52,6 @@ public:
 };
 unsigned long MapOpcode(unsigned long);
 extern TupleType g_103fa5ac;
-struct TLSSTATE { char field_0[0x115a8]; int field_115a8; };
-extern __declspec(thread) TLSSTATE tls_8;
 // @ 0x100e7290 forced 0,3,6,11,12,13,15,16,4,5,14/1,2,7,8,9,10
 void AddrFixOffset(__int64 offset, Tuple *ea, Tuple *where)
 {
@@ -67,9 +66,9 @@ void AddrFixOffset(__int64 offset, Tuple *ea, Tuple *where)
     } else {
         Tuple *sum;
         if (ea->opcode == 0x500) {
-            TLSSTATE *state = &tls_8;
+            CContext *state = &tlsContext;
             __assume(state != 0);
-            if (state->field_115a8)
+            if (state->tls_115b0)
                 sum = Tuple::MakeTmpBinary(3, g_103fa5ac, reg, Tuple::MakeDataAddr(0x4fc, ea->indirect), Tuple::InsertBefore, where);
             else
                 sum = Tuple::MakeTmpUnary(0x114, g_103fa5ac, Tuple::MakeEa(0x500, g_103fa5ac, ea->indirect, 0, 0, reg),

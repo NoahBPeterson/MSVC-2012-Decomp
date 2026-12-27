@@ -1,5 +1,6 @@
 // build: ltcg
 #include "valuehash.h"
+#include "context.h"
 
 // The original's callers count on the registers that this leaves alone (hash.cpp has the matching text).
 __declspec(noinline) unsigned HshGetLeafVal(Tuple *t)
@@ -23,7 +24,7 @@ __declspec(noinline) unsigned HshGetLeafVal(Tuple *t)
 // The source operands of the key are in the thread's block; the checked address keeps the test and the use two reads.
 static __forceinline Tuple **Source(int i)
 {
-    Tuple **source = &tls_0.state.sources[i];
+    Tuple **source = &tlsContext.keySources[i];
     __assume(source != 0);
     return source;
 }
@@ -58,10 +59,10 @@ tagSYM *HshEnterLocal(unsigned long opcode, TupleType type)
 // @ 0x100db7e0 forced shrinkwrap off
 Tuple *HshUseSrcList()
 {
-    Tuple *head = Tuple::UseLeaf(tls_0.state.sources[0]);
+    Tuple *head = Tuple::UseLeaf(tlsContext.keySources[0]);
     Tuple *tail = head;
     for (int i = 1; *Source(i); ++i) {
-        Tuple *leaf = Tuple::UseLeaf(State()->sources[i]);
+        Tuple *leaf = Tuple::UseLeaf(State()->keySources[i]);
         tail->next = leaf;
         tail = leaf;
     }

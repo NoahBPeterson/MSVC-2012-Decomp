@@ -1,3 +1,4 @@
+#include "context.h"
 enum TyBaseType { TY_UNKNOWN = 0 };
 enum TyFEAlign { TY_ALIGN_DEFAULT = 0, TY_ALIGN_8 = 8 };
 
@@ -49,12 +50,6 @@ unsigned long MapOpcode(unsigned long op);
 tagSYM *RegGetSubReg(tagSYM *base, int bits, int offset);
 Tuple *SzoRetypeLeaf(Tuple *t, TupleType type, int flag);
 
-struct CompilerState {
-    char field_0[0x113ec];
-    tagSYM *registers;              // 0x113f4 of the thread's block: the register symbols, by number
-};
-extern __declspec(thread) CompilerState tls_8;
-
 // The assertion after the read keeps the number a value of its own, read before the table's address.
 static __forceinline unsigned NumberOf(tagSYM *reg)
 {
@@ -66,7 +61,7 @@ static __forceinline unsigned NumberOf(tagSYM *reg)
 // The symbol of a register, by its number.
 static __forceinline tagSYM *RegisterSymbol(unsigned number)
 {
-    CompilerState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return &state->registers[number];
 }

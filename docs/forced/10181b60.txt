@@ -12,10 +12,10 @@ counts ?WvmFinLowerExcept@@YIXPAUtagFUNC@@@Z entry=10000000 fill L2#1=11524826/6
 recalc ?WvmFinLowerExcept@@YIXPAUtagFUNC@@@Z k1418 on
 copyprop ?WvmFinLowerExcept@@YIXPAUtagFUNC@@@Z L175#2 off
 copyprop ?WvmFinLowerExcept@@YIXPAUtagFUNC@@@Z L135#2 off
-prio ?WvmFinLowerExcept@@YIXPAUtagFUNC@@@Z t2380#1 186
-reg ?WvmFinLowerExcept@@YIXPAUtagFUNC@@@Z t2323#1 ecx
-reg ?WvmFinLowerExcept@@YIXPAUtagFUNC@@@Z t2264#1 ecx
+prio ?WvmFinLowerExcept@@YIXPAUtagFUNC@@@Z t2379#1 186
+reg ?WvmFinLowerExcept@@YIXPAUtagFUNC@@@Z t2322#1 ecx
+reg ?WvmFinLowerExcept@@YIXPAUtagFUNC@@@Z t2263#1 ecx
 reg ?WvmFinLowerExcept@@YIXPAUtagFUNC@@@Z _t$1#5 ecx
-reg ?WvmFinLowerExcept@@YIXPAUtagFUNC@@@Z t2217#1 ax
+reg ?WvmFinLowerExcept@@YIXPAUtagFUNC@@@Z t2216#1 ax
 tailmerge ?WvmFinLowerExcept@@YIXPAUtagFUNC@@@Z L210,L216#1 off
 order ?WvmFinLowerExcept@@YIXPAUtagFUNC@@@Z 71 6 < 7

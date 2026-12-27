@@ -1,7 +1,7 @@
 // build: /Zc:wchar_t-
+#include "context.h"
 struct initil { int field_0[2]; initil *next; };
 struct tagMOD { char field_0[0x28]; initil *initializers; };
-extern __declspec(thread) tagMOD *tls_850;
 class ValidateNoWorkerWrite {};
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
@@ -32,21 +32,21 @@ initil *put_init(initil *init, tagSYMBOL *s)
 {
     unsigned char kind = s->kind;
     if (kind == 9) {
-        initil *p = tls_850->initializers;
+        initil *p = tlsContext.module->initializers;
         if (!p)
-            tls_850->initializers = init;
+            tlsContext.module->initializers = init;
         else {
             while (p->next)
                 p = p->next;
             p->next = init;
         }
     } else {
-        if (kind == 8 || (Ltcg.value && s->module != tls_850 && !(s->attributes & 0x2000))) {
+        if (kind == 8 || (Ltcg.value && s->module != tlsContext.module && !(s->attributes & 0x2000))) {
             free_init(init);
             return 0;
         }
         s->initializer = init;
-        if (s->module != tls_850 &&
+        if (s->module != tlsContext.module &&
             (!(s->attributes & 0x2000) || s->module != SymbolEmission::CompilerGeneratedModule.value))
             assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2symtab.c", 0x1acf);
         if (s->segment && s->segment->segmentKind == 0x1d)

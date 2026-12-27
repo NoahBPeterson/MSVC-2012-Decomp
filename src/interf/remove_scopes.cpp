@@ -2,6 +2,7 @@
 // Takes the scope markers out of a function. A local whose storage other locals share is marked as changed where its
 // scope begins (interf.obj).
 #include "accessors.h"
+#include "context.h"
 
 struct tagBV;
 class Tuple;
@@ -87,24 +88,10 @@ int StkIsScopeSensitiveLocal(tagSYM *sym);
 unsigned char SbvTestBit(tagBV *bv, unsigned long bit);
 
 extern const unsigned long SymExtractOpcode[];
-// The thread's block of the compiler's state. This LTCG link places its first member at 0xb0.
-struct ThreadState {
-    unsigned char field_b0[0x858 - 0xb0];
-    SymMapEntry *symbols[0x400];    // 0x858
-    unsigned char field_1858[0xdcb0 - 0x1858];
-    unsigned line;                  // 0xdcb0: the line of the instruction at work
-    unsigned char field_dcb4[0xdcbc - 0xdcb4];
-    unsigned lineInFunction;        // 0xdcbc
-    unsigned char field_dcc0[0xebfc - 0xdcc0];
-    tagBV *field_ebfc;
-    unsigned char field_ec00[0x123f4 - 0xec00];
-    int wvm;                        // 0x123f4: set for a WVM function
-};
-extern __declspec(thread) ThreadState tls_b0;
 
 static __forceinline tagSYM *Lookup(tagSYMBOL *symbol)
 {
-    SymMapEntry **map = tls_b0.symbols;
+    SymMapEntry **map = ((SymMapEntry **)tlsContext.symbolMap);
     __assume(map != 0);
     SymMapEntry *entry = map[symbol->key & 0x3ff];
     while (entry && entry->symbol != symbol)
@@ -137,15 +124,15 @@ void ItfRemoveScopes(tagFUNC *func)
         next = t->next;
         if (t->kind != 0x16)
             continue;
-        tls_b0.lineInFunction = t->line;
+        ((unsigned &)tlsContext.line) = t->line;
         if (t->line)
-            tls_b0.line = t->line + func->line;
+            ((unsigned &)tlsContext.sourceLine) = t->line + func->line;
         if (t->opcode == 0x598) {
-            if (t->prev->opcode != 0x592 && !tls_b0.wvm) {
+            if (t->prev->opcode != 0x592 && !tlsContext.managed) {
                 for (ScopeLocal *local = t->locals; local; local = local->next) {
                     tagSYMBOL *symbol = local->symbol;
                     if (Lookup(symbol) && StkIsScopeSensitiveLocal(Lookup(symbol))
-                        && SbvTestBit(tls_b0.field_ebfc, SSGetPASIndex(symbol))) {
+                        && SbvTestBit(tlsContext.tls_ebfc, SSGetPASIndex(symbol))) {
                         tagSYM *sym = SSGetBESym(local->symbol);
                         Tuple *except = Tuple::MakeExcept(0x577, sym->type);
                         except->exceptFlags |= 1;
@@ -171,5 +158,5 @@ void ItfRemoveScopes(tagFUNC *func)
             Tuple::Remove(t, 0);
         }
     }
-    tls_b0.lineInFunction = 0;
+    tlsContext.line = 0;
 }

@@ -1,17 +1,13 @@
 #include "flowblocks.h"
+#include "context.h"
 
 int ItfPartialInterf(Tuple *, Tuple *);
 int ItfTotalInterf(Tuple *, Tuple *);
-struct ThreadState {
-    char field_0[0xdcc4];
-    tagFUNC *func;
-};
-extern __declspec(thread) ThreadState tls_8;
 
 // Keep the per-thread state address distinct from the current function load.
 static __forceinline tagFUNC *CurrentFunction()
 {
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state->func;
 }

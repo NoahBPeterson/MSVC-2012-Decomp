@@ -1,6 +1,7 @@
 // Region propagation over the flow graph (rgn.obj).
 // build: /O2
 #include "tuple.h"
+#include "context.h"
 
 enum REGIONKIND { RK_FUNCTION = 2, RK_TRY, RK_EXCEPT, RK_FINALLY, RK_FILTER, RK_7, RK_CATCH };
 
@@ -49,7 +50,6 @@ struct tagSYMBOL {
     unsigned short keepsRegion : 1;     // 0x47, bit 3
 };
 #pragma pack(pop)
-extern __declspec(thread) int tls_123f4;    // while it is set, a tuple goes into no region
 int __fastcall RgnIs1DominatedBy2(tagREGION *, tagREGION *);
 
 // The body of RgnIs1DominatedBy2, which the original has in line but for two calls. A macro, so that every copy can have
@@ -249,7 +249,7 @@ void RgnPropagateRegionsThruFlowGraph(tagFUNC *f)
             }
             if (IsInstruction(tuple)) {
                 tagREGION *r = region;
-                if (tls_123f4)
+                if (tlsContext.managed)
                     r = 0;
                 tuple->region = r;
             }

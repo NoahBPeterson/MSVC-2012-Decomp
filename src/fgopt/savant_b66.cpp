@@ -2,6 +2,7 @@
 // The compiler-internal records are known only from the code that reads them, so their member names are inferred;
 // the public function names and their mangled types are exactly those of c2.dll 17.00.61030.
 #include "tuple.h"
+#include "context.h"
 
 struct tagFUNC;
 struct tagFGDAGGRAPH;
@@ -72,12 +73,6 @@ struct LabelTuple {
     BranchRecord *records;     // 0x30
 };
 
-extern int tls_index;
-extern __declspec(thread) int tls_1073c;
-extern __declspec(thread) int tls_dd08;
-extern __declspec(thread) int tls_dcbc;
-extern __declspec(thread) int tls_dcb0;
-
 // ---------------------------------------------------------------------------------------------------------------
 // FgBuildFlowGraphMinimal (fg.obj): building the minimal flow graph of a function.
 // ---------------------------------------------------------------------------------------------------------------
@@ -136,30 +131,6 @@ struct pool_header {
     unsigned field_10;         // 0x10
 };
 
-struct TlsState {
-    char pad_0[0x30];
-    pool_header poolA;         // 0x30
-    pool_header poolB;         // 0x44
-    char pad_58[0x458 - 0x58];
-    unsigned field_458;        // 0x458
-    unsigned field_45c;        // 0x45c
-    char pad_460[0x514 - 0x460];
-    unsigned field_514;        // 0x514
-    unsigned field_518;        // 0x518
-    char pad_51c[0x5d0 - 0x51c];
-    unsigned field_5d0;        // 0x5d0
-    unsigned field_5d4;        // 0x5d4
-    char pad_5d8[0xdc48 - 0x5d8];
-    int field_dc48;            // 0xdc48
-    int field_dc4c;            // 0xdc4c
-    int field_dc50;            // 0xdc50
-    char pad_dc54[0xdd30 - 0xdc54];
-    int field_dd30;            // 0xdd30
-    char pad_dd34[0x1073c - 0xdd34];
-    int field_1073c;           // 0x1073c
-};
-
-extern __declspec(thread) TlsState tls_0;
 extern "C" __declspec(dllimport) void *__stdcall InterlockedPushEntrySList(void *head, void *entry);
 extern char g_103f9978[];      // MEMALLO::FreedPools
 
@@ -180,7 +151,6 @@ public:
     operator T() const { return value; }
 };
 extern AccessControlled<int, ValidateNoWorkerWrite> InliningVolume;
-extern __declspec(thread) tagFUNC *tls_dccc;
 int __fastcall GoptIntCmpEval(__int64 a, __int64 b, int c, unsigned int d, unsigned char e);
 
 // The kind bitmask test, kept as a mask in a local so that the compiler keeps the `and`.
@@ -257,10 +227,10 @@ int __fastcall InlineeIsTooBig(tagFUNC *func, Tuple *t1, Tuple *t2)
     }
     int volume = InliningVolume.value;
     int cost = (regCount + 2) * volume;
-    if (tls_dd08)
+    if (tlsContext.favorSpeed)
         cost += volume;
     int extra;
-    tagFUNC *cur = tls_dccc;
+    tagFUNC *cur = tlsContext.func;
     if (HasSpecialFlags(cur) && (cur->flags & 0x20)) {
         cost += 2 * volume;
         extra = 1;

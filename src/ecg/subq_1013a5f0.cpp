@@ -1,5 +1,6 @@
 // build: ltcg
 #include "invasion.h"
+#include "context.h"
 
 struct tagSBV {
     unsigned long firstBit;
@@ -11,7 +12,6 @@ struct tagBV {
     signed char pool;
 };
 struct BitVectorState { tagSBV *first[47], *last[47]; };
-extern __declspec(thread) BitVectorState tls_450;
 
 tagBV *BvAllocPbv(tagMEMPOOL pool);
 void SbvFree(tagBV *);
@@ -37,13 +37,13 @@ __declspec(noinline) void SbvFreeList(tagBV *bv)
 {
     if (bv->head) {
         int pool = bv->pool;
-        if (tls_450.first[pool])
-            tls_450.last[pool]->next = bv->head;
+        if ((*(BitVectorState *)tlsContext.firstFreeNode).first[pool])
+            (*(BitVectorState *)tlsContext.firstFreeNode).last[pool]->next = bv->head;
         else
-            tls_450.first[pool] = bv->head;
+            (*(BitVectorState *)tlsContext.firstFreeNode).first[pool] = bv->head;
         for (tagSBV *node = bv->head; node; node = node->next) {
             if (!node->next) {
-                tls_450.last[pool] = node;
+                (*(BitVectorState *)tlsContext.firstFreeNode).last[pool] = node;
                 break;
             }
         }

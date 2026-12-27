@@ -1,5 +1,6 @@
 // build: ltcg
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYM {
     char field_0[8];
@@ -21,13 +22,6 @@ struct MdState {
 };
 struct SsaUse { Tuple **link; Tuple *instruction; };
 struct SsaDefUses { unsigned count, capacity; SsaUse *list; };
-struct ThreadState {                // starts at 0xc0 in the link
-    char field_c0[0xdccc - 0xc0];
-    MdState *mdState;               // 0xdccc
-    char field_dcd0[0x114cc - 0xdcd0];
-    SsaDefUses *defUses;            // 0x114cc
-};
-extern __declspec(thread) ThreadState tls_c0;
 extern const TupleType g_103e7370;
 extern const TupleType g_103e736c;
 extern const TupleType g_103e7368;
@@ -53,7 +47,7 @@ static __forceinline bool IsSmallVector(const TupleType &type)
         || (type.BaseType() == 0xe && Size(type) <= 16);
 }
 
-static __forceinline SsaDefUses *UsesOf(unsigned id) { SsaDefUses *u = tls_c0.defUses; __assume(u != 0); return u + id; }
+static __forceinline SsaDefUses *UsesOf(unsigned id) { SsaDefUses *u = tlsContext.uses; __assume(u != 0); return u + id; }
 static __forceinline SsaUse *ListOf(unsigned id) { SsaUse *list = UsesOf(id)->list; __assume(list != 0); return list; }
 static __forceinline Tuple **LinkAt(unsigned id, unsigned i) { return ListOf(id)[i].link; }
 static __forceinline Tuple *UseAt(unsigned id, unsigned i) { return ListOf(id)[i].instruction; }
@@ -64,12 +58,12 @@ int PpSsaRegCopy(Tuple *t, Tuple **out)
     Tuple *dst = t->dst;
     if (dst->next)
         return 0;
-    if ((tls_c0.mdState->flags & 0x4000000) && dst->reg == tls_c0.mdState->reservedReg)
+    if ((((MdState *)tlsContext.func)->flags & 0x4000000) && dst->reg == ((MdState *)tlsContext.func)->reservedReg)
         return 0;
 
     unsigned id = (unsigned)dst->field_14 >> 2;
     int changed = 0;
-    for (unsigned i = 0; i < tls_c0.defUses[id].count; ) {
+    for (unsigned i = 0; i < tlsContext.uses[id].count; ) {
         Tuple **link = LinkAt(id, i);
         Tuple *use = UseAt(id, i);
         Tuple *operand = *link;
@@ -89,7 +83,7 @@ int PpSsaRegCopy(Tuple *t, Tuple **out)
                     MdmCanReplaceOperandWithReg(use, *link, t->src->reg) && (unsigned short)(bits & 0xfff) <= Size(t->dst->type)) {
                     Tuple *src = t->src;
                     if (!PpDstUse(src, t) &&
-                        (PpSsaMdRegCopySubstWorthIt(use, *link, src) || tls_c0.defUses[id].count <= 1) &&
+                        (PpSsaMdRegCopySubstWorthIt(use, *link, src) || tlsContext.uses[id].count <= 1) &&
                         PpCanPropagateForward(src, t, use)) {
                         PpSsaTupReplaceSrc(use, *link, t->src);
                         changed = 1;
@@ -102,7 +96,7 @@ int PpSsaRegCopy(Tuple *t, Tuple **out)
         if (LinkAt(id, i) == link)
             ++i;
     }
-    if (!tls_c0.defUses[id].count && PpSsaMdCanDelete(t)) {
+    if (!tlsContext.uses[id].count && PpSsaMdCanDelete(t)) {
         *out = t->next;
         PpSsaTupRemove(t);
         changed = 1;

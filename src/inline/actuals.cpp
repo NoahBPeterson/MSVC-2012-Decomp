@@ -4,6 +4,7 @@
 // away; every other formal becomes a local variable of the caller, which the assignment sets. The variables kept that
 // way are bracketed by a pair of scope pragmas.
 #include "accessors.h"
+#include "context.h"
 
 struct tagSYM;
 struct tagSYMTAB;
@@ -74,7 +75,7 @@ enum tagMEMPOOL { MEMPOOL_0 = 0 };
 struct tagCILMETASCOPE {
     int field_0;
 };
-struct Module {
+struct tagMOD {
     char field_0[0x2f4];
     tagCILMETASCOPE metaScope;
 };
@@ -82,7 +83,7 @@ struct Module {
 #pragma pack(push, 1)
 struct tagSYMBOL {
     char field_0[8];
-    Module *module;                                // 0x8
+    tagMOD *module;                                // 0x8
     char field_c[0x14];
     unsigned flags;                                // 0x20
     char field_24[0x17];
@@ -141,25 +142,9 @@ private:
     MapEntry *GetEntry(tagSYMBOL *symbol, bool insert, bool expanding);
 };
 
-// The compiler's per-thread state, as far as it is read here.
-struct ThreadState {
-    char field_0[0x850];
-    Module *module;                                // 0x850: the module being compiled
-    int field_854;
-    FESYMMAP symbols;                              // 0x858
-    char field_1858[0xdcd8 - 0x1858];
-    int field_dcd8;
-    char field_dcdc[0xdcf4 - 0xdcdc];
-    int field_dcf4;
-    char field_dcf8[0xf704 - 0xdcf8];
-    tagSYMTAB *symbolTable;                        // 0xf704: the function's
-    char field_f708[0x123f4 - 0xf708];
-    int field_123f4;
-};
-__declspec(thread) ThreadState tls_0;
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -209,9 +194,9 @@ static __forceinline unsigned IntegerMask(const TupleType &type)
 // formal there over the call, as the original does.
 __declspec(noinline) int MdmPutShorteningConverts()
 {
-    if (tls_0.field_123f4 != 0)
+    if (tlsContext.managed != 0)
         return 1;
-    return tls_0.field_dcd8;
+    return tlsContext.putShorteningConverts;
 }
 
 // Does the argument's assignment convert to the formal's type? Both have to be integers or pointers, and the formal
@@ -335,9 +320,9 @@ Tuple *ActualsToFormals(Tuple *call, tagARGMAP *map, Tuple *where, Tuple *end, t
             tagSYMBOL *parameter = map->formal->symbol;
             unsigned long flags = parameter->flags;
             unsigned type = parameter->baseType;
-            tagSYMBOL *symbol = newnametabwithname(0, tls_0.symbolTable, type, formal->size, 1, MEMPOOL_0, 4,
+            tagSYMBOL *symbol = newnametabwithname(0, tlsContext.funcSymtab, type, formal->size, 1, MEMPOOL_0, 4,
                                                    flags & 0x44000000, 0, 1);
-            if (State()->field_dcf4 || IsDPDebugCodegen()) {
+            if (State()->optimizing || IsDPDebugCodegen()) {
                 tagSYMLIST *entry = (tagSYMLIST *)getmem(0, sizeof(tagSYMLIST));
                 entry->symbol = symbol;
                 entry->next = scope;
@@ -352,11 +337,11 @@ Tuple *ActualsToFormals(Tuple *call, tagARGMAP *map, Tuple *where, Tuple *end, t
                 symbol->flags |= 0x2000000;
                 symbol->corSig = sig;
             }
-            State()->symbols.SetBeSym(symbol, map->formal);
+            ((FESYMMAP *)State()->symbolMap)->SetBeSym(symbol, map->formal);
             if (IsDPDebugCodegen() && map->formal->symbol)
                 RecordFormalSubstitution(map->formal->symbol, map->formal);
             if (map->formal->symbol)
-                State()->symbols.SetBeSym(map->formal->symbol, 0);
+                ((FESYMMAP *)State()->symbolMap)->SetBeSym(map->formal->symbol, 0);
             map->formal->symbol = symbol;
             SsrChangeAlignment(symbol, (unsigned char)Log2(alignment));
             symbol->field_42_5 = IsBit4(map->formal->field_b);

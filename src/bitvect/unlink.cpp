@@ -1,4 +1,5 @@
 #include "storage.h"
+#include "context.h"
 
 // @ 0x1009e940 forced 0,1,2,3,5,6,7,8,9,10,12,4,11
 void SbvFreeRemaining(tagBV *bv, tagSBV *first)
@@ -15,11 +16,11 @@ void SbvFreeRemaining(tagBV *bv, tagSBV *first)
     tagSBV *last = first;
     while (last->next)
         last = last->next;
-    if (tls_450.first[pool])
-        tls_450.last[pool]->next = first;
+    if ((*(VectorPools *)tlsContext.firstFreeNode).first[pool])
+        (*(VectorPools *)tlsContext.firstFreeNode).last[pool]->next = first;
     else
-        tls_450.first[pool] = first;
-    tls_450.last[pool] = last;
+        (*(VectorPools *)tlsContext.firstFreeNode).first[pool] = first;
+    (*(VectorPools *)tlsContext.firstFreeNode).last[pool] = last;
 }
 
 // @ 0x1009e9b0 forced 0,1,2,3,5,6,7,9,4,8
@@ -35,9 +36,9 @@ void SbvFreeNode(tagBV *bv, tagSBV *node)
         bv->head = node->next;
 
     node->next = 0;
-    if (tls_450.first[pool])
-        tls_450.last[pool]->next = node;
+    if ((*(VectorPools *)tlsContext.firstFreeNode).first[pool])
+        (*(VectorPools *)tlsContext.firstFreeNode).last[pool]->next = node;
     else
-        tls_450.first[pool] = node;
-    tls_450.last[pool] = node;
+        (*(VectorPools *)tlsContext.firstFreeNode).first[pool] = node;
+    (*(VectorPools *)tlsContext.firstFreeNode).last[pool] = node;
 }

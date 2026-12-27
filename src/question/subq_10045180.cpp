@@ -1,4 +1,5 @@
 // The sbb form of a ?: (question.obj): `c ? a : b` from the carry flag of the compare, without a branch.
+#include "context.h"
 struct tagSYM;
 class Tuple;
 
@@ -49,21 +50,7 @@ struct tagSYM {
     Tuple *definition;                              // 0x18
 };
 
-struct ThreadState {
-    char field_0[0xdd00];
-    int forSpeed;
-    char field_dd04[0x113ec - 0xdd04];
-    char *registers;                                // 0x113ec: the symbols of the registers
-};
-
-struct ThreadBlock {
-    int field_0[2];
-    ThreadState state;
-};
-
-extern __declspec(thread) ThreadBlock tls_0;
-
-// Costs; the second of each pair is for forSpeed == 0.
+// Costs; the second of each pair is for favorSpeed == 0.
 extern const unsigned char g_10006114[][2];         // the instructions of each pattern
 extern const unsigned char g_1000613a[2];
 extern const unsigned char g_10006142[2];
@@ -77,9 +64,9 @@ void LoRemoveSDSU(Tuple *t);
 // The column of the cost tables. The original reads the variable again for every table.
 static __forceinline int ForSize()
 {
-    ThreadBlock *thread = &tls_0;
+    CContext *thread = &tlsContext;
     __assume(thread != 0);
-    return thread->state.forSpeed == 0;
+    return thread->favorSpeed == 0;
 }
 
 // These are read again for every test, as the original does.
@@ -109,9 +96,9 @@ static __forceinline int IsIntConst(Tuple *t)
     return KindOf(t) == 7;
 }
 
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -242,7 +229,7 @@ Tuple *QuesTrySBBPattern(Tuple *t, unsigned *cost, int emit)
             total = g_10006114[pattern][column]
                     + (constFirst && !swap || constSecond && swap ? g_1000613a[ForSize()] : 0);
         }
-        if (tls_0.state.forSpeed == 0 && firstKind == 7 && a->value != 0 && b->kind == 7 && b->value != 0 && type.Size() >= 4) {
+        if (tlsContext.favorSpeed == 0 && firstKind == 7 && a->value != 0 && b->kind == 7 && b->value != 0 && type.Size() >= 4) {
             switch (pattern) {
             case 0xb:
             case 0xe:
@@ -257,7 +244,7 @@ Tuple *QuesTrySBBPattern(Tuple *t, unsigned *cost, int emit)
         return 0;
     }
 
-    flag->reg = State()->registers + 0x89e4;
+    flag->reg = ((char *&)State()->registers) + 0x89e4;
     if (isEquality) {
         LoRemoveSDSU(compare);
         TupleType compareType = SrcOf(compare)->type;

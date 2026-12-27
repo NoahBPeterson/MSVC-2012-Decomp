@@ -1,4 +1,5 @@
 // Runs the small rewrites that come before lowering: chained block copies, locked exchanges, and add with carry.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -86,8 +87,6 @@ struct tagFUNC {
     int field_4;
     tagBLOCK **blocks;
 };
-struct TLSSTATE { char field_0[0xdcec]; int field_dcec; };
-extern __declspec(thread) TLSSTATE tls_8;
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
@@ -100,10 +99,10 @@ Tuple *CgiXmmCmpPeep(Tuple *, Tuple **);
 // @ 0x10097a90 forced 0,3,4,5,6,7,8,9,23,24,25,1,2,15,16,17,18,20,21,22,10,11,12,13,14,19; conv ?MscLockXorPeep@@YIHPAUtagFUNC@@PAUtagBLOCK@@PAVTuple@@PAPAV3@@Z dead=0,1; conv ?MscAddWithCarry@@YIHPAUtagFUNC@@PAUtagBLOCK@@PAVTuple@@PAPAV3@@Z dead=0,1; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; order 2 2 < 1
 void MscPreLowerPeeps(tagFUNC *func)
 {
-    TLSSTATE *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     bool optimize;
-    if (state->field_dcec && !FWvmSafe.value)
+    if (state->optimizing && !FWvmSafe.value)
         optimize = true;
     else
         optimize = false;

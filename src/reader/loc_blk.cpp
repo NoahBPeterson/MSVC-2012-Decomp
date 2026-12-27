@@ -1,5 +1,6 @@
 // build: ltcg
 #include "tuple.h"
+#include "context.h"
 struct tagSYMBOL {
     char field_0[0x36];
     unsigned char flags;
@@ -24,12 +25,11 @@ struct DpContext {
     char field_0[0x5c];
     unsigned long field_5c;             // bit 0x8000000 marks stub processing
 };
-extern "C" __declspec(thread) int tls_dd24;
 
 // The body is in p2dpc/stubprocessing.cpp. It is here for what the link knew: the call leaves edx alone.
 __declspec(noinline) int InDPStubProcessing()
 {
-    DpContext *ctx = (DpContext *)tls_dd24;
+    DpContext *ctx = (DpContext *)((int &)tlsContext.funcSymbol);
     if (ctx && (ctx->field_5c & 0x8000000))
         return 1;
     return 0;

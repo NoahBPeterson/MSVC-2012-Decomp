@@ -2,6 +2,7 @@
 // UWSetRunningCodeSize (unwindmd.obj): numbers the instructions of a function and its funclets, records the
 // running code size at each, and divides them into segments.
 #include "tuple.h"
+#include "context.h"
 
 struct tagREGION {
     char field_0[0x10];
@@ -58,29 +59,13 @@ struct tagSEGDSCR {
     tagFUNCLOC *base;
 };
 
-// The thread state; only the fields this function touches.
-struct ThreadState {
-    char field_0[0xdccc];
-    tagFUNC *func;                  // 0xdccc
-    char field_dcd0[0x119ec - 0xdcd0];
-    int locations;                  // 0x119ec
-    tagFUNCLOC *location;           // 0x119f0
-    int segments;                   // 0x119f4
-    tagSEGDSCR *segment;            // 0x119f8
-    char field_119fc[0x200];        // 0x119fc
-    int field_11bfc;                // 0x11bfc
-    char field_11c00[0x123f4 - 0x11c00];
-    int singleFunction;             // 0x123f4
-};
-extern __declspec(thread) ThreadState tls_0;
-
 char *getmem(unsigned pool, unsigned size);
 extern "C" void *__cdecl memset(void *, int, unsigned);
 
 // The original reads the field again at each test. The assertion on its address keeps the reads apart.
 static __forceinline int SingleFunction()
 {
-    int &single = tls_0.singleFunction;
+    int &single = tlsContext.managed;
     __assume(&single != 0);
     return single;
 }
@@ -105,47 +90,47 @@ static __forceinline tagFUNC *NextUnwindFunc(tagFUNC *func, tagFUNC *root, tagFU
 // @ 0x10114940 forced 0,2,3,4,5,6,7,8,9,10,11,12,13,77,14,15,16,17,60,70,71,75,76,61,62,63,64,18,19,20,21,44,22,23,52,24,25,26,27,28,29,30,31,32,33,34,79,35,36,37,38,65,72,73,74,78,66,67,68,69,39,1,40,41,42,80,43,45,46,47,53,54,48,49,50,51~,58,59,55,56,57/81,82,83,84; lines docs/forced/10114940.txt
 void __fastcall UWSetRunningCodeSize(tagFUNC *root)
 {
-    if (tls_0.singleFunction)
+    if (tlsContext.managed)
         return;
 
-    tls_0.field_11bfc = 0;
-    tls_0.locations = 0;
-    tls_0.segments = 0;
-    memset(tls_0.field_119fc, 0, sizeof(tls_0.field_119fc));
+    tlsContext.tls_11bfc = 0;
+    tlsContext.tls_119ec = 0;
+    tlsContext.tls_119f4 = 0;
+    memset(tlsContext.unwindLists, 0, sizeof(tlsContext.unwindLists));
     for (tagFUNCLETLIST *p = root->funclets; p; p = p->next)
         p->funclet->segment = -1;
 
     int marks = 0;
     int functions = 0;
     tagFUNCLETLIST *entry = root->funclets;
-    tagFUNC *saved = tls_0.func;
+    tagFUNC *saved = tlsContext.func;
     tagFUNC *func = root;
     do {
-        tls_0.func = func;
+        tlsContext.func = func;
         for (Tuple *t = func->graph->first->head; t; t = t->next) {
-            if ((t->flags & TUPLE_IS_INSTR) && t->opcode != 0x54e && (t->opcode != 0x16a || !tls_0.locations))
-                tls_0.locations++;
+            if ((t->flags & TUPLE_IS_INSTR) && t->opcode != 0x54e && (t->opcode != 0x16a || !tlsContext.tls_119ec))
+                tlsContext.tls_119ec++;
             else if (t->opcode == 0x59f)
                 marks++;
         }
         functions++;
         func = NextUnwindFunc(func, root, entry);
     } while (func);
-    tls_0.func = saved;
+    tlsContext.func = saved;
 
-    tls_0.location = (tagFUNCLOC *)getmem(0, tls_0.locations * sizeof(tagFUNCLOC));
+    tlsContext.tls_119f0 = (tagFUNCLOC *)getmem(0, tlsContext.tls_119ec * sizeof(tagFUNCLOC));
     int segments = marks + functions;
-    tls_0.segment = (tagSEGDSCR *)getmem(0, segments * sizeof(tagSEGDSCR));
-    tls_0.segments = segments;
+    tlsContext.tls_119f8 = (tagSEGDSCR *)getmem(0, segments * sizeof(tagSEGDSCR));
+    tlsContext.tls_119f4 = segments;
 
     int count = 0;
     int index = 0;
-    tagSEGDSCR *seg = tls_0.segment;
+    tagSEGDSCR *seg = tlsContext.tls_119f8;
     entry = root->funclets;
-    saved = tls_0.func;
+    saved = tlsContext.func;
     func = root;
     do {
-        tls_0.func = func;
+        tlsContext.func = func;
         int segmentStart = 0;
         int offset = 0;
         seg->symbol = func->symbol;
@@ -168,10 +153,10 @@ void __fastcall UWSetRunningCodeSize(tagFUNC *root)
                     unsigned char size = (unsigned char)t->field_24;
                     offset += size;
                     t->field_2c = count - 1;
-                    tagFUNCLOC *next = &tls_0.location[count];
+                    tagFUNCLOC *next = &tlsContext.tls_119f0[count];
                     next[-1].extra += size;
                 } else {
-                    tagFUNCLOC *loc = &tls_0.location[count];
+                    tagFUNCLOC *loc = &tlsContext.tls_119f0[count];
                     offset += (unsigned char)t->field_24;
                     loc->field_8 = t->field_2c;
                     loc->extra = 0;
@@ -207,5 +192,5 @@ void __fastcall UWSetRunningCodeSize(tagFUNC *root)
         seg++;
         func = NextUnwindFunc(func, root, entry);
     } while (func);
-    tls_0.func = saved;
+    tlsContext.func = saved;
 }

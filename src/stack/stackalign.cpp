@@ -1,18 +1,12 @@
 // build: /O2
 // Propagate the maximum stack alignment over the symbols of a function (stack.obj).
 #include "internal.h"
+#include "context.h"
 
-extern __declspec(thread) int tls_index;
-
-struct AlignState {
+struct tagBESYMTAB {
     char pad_0[0x10];
     void *first;                                // +0x10
 };
-struct StackThreadState {
-    char field_8[0x11534 - 8];
-    AlignState *module;                         // 0x11534
-};
-extern __declspec(thread) StackThreadState tls_8;
 
 struct AlignSym {
     TupleType type;                             // +0
@@ -67,9 +61,9 @@ void __fastcall StkSetStackAlignment(tagFUNC *func)
     int max = f->field_4c;
     max = max > align ? max : align;
     f->field_4c = max;
-    StackThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    for (AlignList *o = (AlignList *)state->module->first; o; o = (AlignList *)o->next) {
+    for (AlignList *o = (AlignList *)state->symtab->first; o; o = (AlignList *)o->next) {
         for (AlignSym *s = &o->inner; (void *)s < o->innerEnd; ++s) {
             if (s->byte_8 == 0x10 || s->field_c != s)
                 continue;

@@ -3,6 +3,7 @@
 // value is built in a stack temporary; the fleet copy of the class has no constructor
 // and only pushes the raw bits (docs/codegen.md, CreateRestrictUserVarDef).
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYM {
     int field_0;
@@ -17,7 +18,6 @@ struct tagSYM {
 struct tagBV;
 void SbvSetBit(tagBV *bv, unsigned long bit);
 __declspec(noalias) int __fastcall WrnIsEmptyClass(tagSYM *sym, TupleType type);
-extern __declspec(thread) tagSYM **tls_11558;
 
 // @ 0x101ecb80 exact
 void __fastcall WrnUninitGenKillSrcSym(Tuple *a, Tuple *b, tagBV *bv1, tagBV *bv2, int flag)
@@ -30,9 +30,9 @@ void __fastcall WrnUninitGenKillSrcSym(Tuple *a, Tuple *b, tagBV *bv1, tagBV *bv
     tagSYM *sym = pb->sym;
     unsigned long idx = sym->field_38;
     if (idx != 0) {
-        tls_11558[idx] = sym;
+        tlsContext.syms[idx] = sym;
         sym = sym->classType;
-        tls_11558[sym->field_38] = sym;
+        tlsContext.syms[sym->field_38] = sym;
         SbvSetBit(bv2, idx);
         *(unsigned char *)&a->field_24 |= 1;
     }

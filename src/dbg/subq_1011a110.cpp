@@ -3,6 +3,7 @@
 // fills the CV_LineSection header (offCon with a relocation against the function, segCon, flags,
 // cbCon) and starts an empty file block. See the 2005 reference (MSVC-2005-Decomp/c2/dbg.c:568).
 // The subsection body sits at +4 (GenerateReloc is called on it), the header fields follow it.
+#include "context.h"
 struct tagSYMBOL;
 struct CV_Line_t { unsigned long offset, flags; };
 struct CV_Column_t { unsigned short start, end; };
@@ -57,8 +58,6 @@ protected:
 };
 }
 
-extern __declspec(thread) int tls_123f4;
-
 void DebugInfoClasses::DebugSLines::InitLineNumbersForCon(tagSYMBOL *sym, int a, int b, unsigned long c)
 {
     SymbolBuffer<1024> &buf = bytes;
@@ -71,7 +70,7 @@ void DebugInfoClasses::DebugSLines::InitLineNumbersForCon(tagSYMBOL *sym, int a,
     flags = 0;
     cbCon = b;
     GenerateReloc(0, sym, 0);
-    if (tls_123f4)
+    if (tlsContext.managed)
         buf.AppendDWord(0xc);
     else {
         buf.AppendWord(0);

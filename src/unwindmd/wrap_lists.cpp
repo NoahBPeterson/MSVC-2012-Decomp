@@ -1,7 +1,7 @@
 // build: /Ob1 /Zc:wchar_t-
 #include "unwind.h"
+#include "context.h"
 
-extern __declspec(thread) int tls_11bfc;
 void UWSetParent(tagWRAPRGN *, tagWRAPRGN *);
 tagWRAPRGN *UWFindWrapParentRegion(tagWRAPRGN *, long);
 tagWRAPRGN *UWCreateWrapRegionDelta(tagWRAPRGN *, long, tagFUNCLOC *, long);
@@ -24,8 +24,8 @@ tagWRAPRGN *UWCreateNewWrapRegion(tagWRAPRGN *parent, tagFUNCLOC *start, long ma
         auto inherited = parent->field_8;
         region->flags |= 0x11;
         region->field_8 = inherited;
-        int id = tls_11bfc;
-        tls_11bfc = id + 1;
+        int id = tlsContext.tls_11bfc;
+        tlsContext.tls_11bfc = id + 1;
         region->id = id;
     }
     return region;
@@ -111,17 +111,11 @@ void UWVerifyUnwindInfo(tagFUNC *func)
     }
 }
 
-struct UnwindState {
-    char field_0[0x107f4];
-    int separated;
-};
-extern __declspec(thread) UnwindState tls_8;
-
 // @ 0x10114da0 forced 0,7/1,2,3,4,5,6
 void UWAttachPogoSeparatedCodeChain(tagFUNC *func)
 {
     // The assumption keeps the pointer in a register of its own (docs/codegen.md, "Thread-local state").
-    decltype(tls_8) *state = &tls_8;
+    decltype(tlsContext) *state = &tlsContext;
     __assume(state != 0);
     if (!state->separated)
         return;

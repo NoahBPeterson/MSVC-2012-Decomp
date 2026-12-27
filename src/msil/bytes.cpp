@@ -1,6 +1,7 @@
 // build: /Zc:wchar_t-
 // MSIL procedure reading and byte-to-tuple decoding (msil.obj).
 #include "wvm_opcodes.h"
+#include "context.h"
 struct tagCILMETASCOPE;
 struct tagFUNC;
 struct tagMOD;
@@ -117,20 +118,6 @@ template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> MSILLowered;
 extern TupleType g_103fa180, g_103fa184, g_103fa188, g_103fa18c, g_103fa190, g_103fa194;
 extern TupleType g_103fa198, g_103fa19c, g_103fa1a0, g_103fa1a4, g_103fa1a8;
-// The thread's state, which starts at 8 in the thread's block. The comments give offsets in the block.
-struct ThreadState {
-    char field_0[0xdc98];
-    TupleType pointerType;                           // 0xdca0
-    char field_dc9c[0xc];
-    unsigned lineNumber;                             // 0xdcb0
-    char field_dcac[8];
-    unsigned lineOffset;                             // 0xdcbc
-    char field_dcb8[0x10];
-    tagFUNC *func;                                   // 0xdcd0
-    char field_dccc[0x4ce0];
-    int hasPragma;                                   // 0x129b4
-};
-extern __declspec(thread) ThreadState tls_8;
 
 __declspec(noreturn) void assert(const unsigned short *, int);
 char *getmem(unsigned, unsigned);
@@ -211,9 +198,9 @@ static __forceinline Tuple *PrevOf(Tuple *t) { return t->prev; }
 static __forceinline unsigned char KindOf(Tuple *t) { return t->kind; }
 static __forceinline int ValueOf(Tuple *t) { return t->value; }
 static __forceinline Tuple *DstOf(Tuple *t) { return t->dst; }
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -288,7 +275,7 @@ void __fastcall MSILBytesToTuples(tagCILMETASCOPE *scope, tagFUNC *func, unsigne
             case 3: m.handler = Tuple::MakeExcept(0x57e, g_103fa184); break;
             case 4: m.handler = Tuple::MakeExcept(catchOp, g_103fa184); break;
             case 6: m.handler = Tuple::MakeExcept(finish, g_103fa184); break;
-            case 5: m.handler = Tuple::MakeExcept(0x588, State()->pointerType); break;
+            case 5: m.handler = Tuple::MakeExcept(0x588, ((TupleType &)State()->pointerType)); break;
             case 7: m.handler = Tuple::MakeExcept(end, g_103fa184); break;
             case 8: m.handler = Tuple::MakePragma(0x5b6); break;
             default: __assume(0); // All nine marker kinds are handled.
@@ -298,7 +285,7 @@ void __fastcall MSILBytesToTuples(tagCILMETASCOPE *scope, tagFUNC *func, unsigne
 
     // The order of these is the original's: its stores to `fixups` and `alignment` stand between the reads for `where`.
     unsigned initial = count;
-    tls_8.func = func;
+    tlsContext.tls_dcd0 = func;
     Tuple *stack = 0;
     int prefix = 0;
     unsigned offset = 0;
@@ -320,7 +307,7 @@ void __fastcall MSILBytesToTuples(tagCILMETASCOPE *scope, tagFUNC *func, unsigne
             case 0x56e: case 0x57f: --depth; break;
             case 0x5b6:
                 ++pending;
-                tls_8.hasPragma = 1;
+                tlsContext.hasPragma = 1;
                 break;
             case 0x588:
                 if (MSILLowered.value) {
@@ -367,12 +354,12 @@ void __fastcall MSILBytesToTuples(tagCILMETASCOPE *scope, tagFUNC *func, unsigne
                     LinSetFilename(file);
                     filename = lines->name;
                 }
-                tls_8.lineNumber = LinSetLinenum(lines->line);
+                ((unsigned &)tlsContext.sourceLine) = LinSetLinenum(lines->line);
                 // Through State() here: the original reads the number again from memory for this test.
-                if (State()->lineNumber >= func->lineBase + 0x10000)
-                    tls_8.lineOffset = 0xffff;
+                if (((unsigned &)State()->sourceLine) >= func->lineBase + 0x10000)
+                    ((unsigned &)tlsContext.line) = 0xffff;
                 else
-                    tls_8.lineOffset = (unsigned short)(tls_8.lineNumber - func->lineBase);
+                    ((unsigned &)tlsContext.line) = (unsigned short)(((unsigned &)tlsContext.sourceLine) - func->lineBase);
                 line = lines->line;
             }
             ++lines;
@@ -753,7 +740,7 @@ void __fastcall MSILBytesToTuples(tagCILMETASCOPE *scope, tagFUNC *func, unsigne
                 stack = MSILAddrToIndir(stack, g_103fa198, &alignment, &prefix, where);
                 break;
             case 0x5e7:
-                stack = MSILAddrToIndir(stack, State()->pointerType, &alignment, &prefix, where);
+                stack = MSILAddrToIndir(stack, ((TupleType &)State()->pointerType), &alignment, &prefix, where);
                 stack->set_isGcPtrRef(1);
                 break;
             case 0x603:
@@ -825,7 +812,7 @@ void __fastcall MSILBytesToTuples(tagCILMETASCOPE *scope, tagFUNC *func, unsigne
                 stack = MSILStoreIndir(stack, g_103fa198, where, &alignment, &prefix, 0);
                 break;
             case 0x5ed:
-                stack = MSILStoreIndir(stack, State()->pointerType, where, &alignment, &prefix, 1);
+                stack = MSILStoreIndir(stack, ((TupleType &)State()->pointerType), where, &alignment, &prefix, 1);
                 break;
             case 0x611:
                 stack = MSILBinaryOp(stack, 0x52d, where, 0, 0);
@@ -895,7 +882,7 @@ void __fastcall MSILBytesToTuples(tagCILMETASCOPE *scope, tagFUNC *func, unsigne
                 stack = MSILLoadElem(stack, g_103fa198, where, 0);
                 break;
             case 0x67b:
-                stack = MSILLoadElem(stack, State()->pointerType, where, 1);
+                stack = MSILLoadElem(stack, ((TupleType &)State()->pointerType), where, 1);
                 break;
             case 0x682:
                 stack = MSILLoadElemA(stack, operand, where);
@@ -977,7 +964,7 @@ void __fastcall MSILBytesToTuples(tagCILMETASCOPE *scope, tagFUNC *func, unsigne
                 stack = MSILStoreElem(stack, g_103fa198, where, 0);
                 break;
             case 0x688:
-                stack = MSILStoreElem(stack, State()->pointerType, where, 1);
+                stack = MSILStoreElem(stack, ((TupleType &)State()->pointerType), where, 1);
                 break;
             case 0x692:
                 stack = MSILStoreField(scope, stack, operand, where);

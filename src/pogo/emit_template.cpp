@@ -1,5 +1,6 @@
 // The table of values a value probe counts, emitted as a symbol of its own.
 #include <string.h>
+#include "context.h"
 
 enum tagMEMPOOL { POOL_0 = 0, SymbolPool = 4 };
 enum INIT_TYPE { INIT_SYMBOL = 0, INIT_DATA = 1 };
@@ -58,13 +59,6 @@ public:
     static void AssociateInitSymbol(tagSYMBOL *);
 };
 extern tagSYMTAB Symtab0;
-struct ThreadBlock {
-    char field_0[0xdccc];
-    tagFUNC *function;                                  // 0xdccc
-    char field_dcd0[0xf704 - 0xdcd0];
-    tagSYMTAB *symbols;                                 // 0xf704
-};
-extern __declspec(thread) ThreadBlock tls_0;
 
 extern "C" __declspec(dllimport) int __cdecl sprintf_s(char *, unsigned, const char *, ...);
 char *getmem(unsigned pool, unsigned size);
@@ -82,7 +76,7 @@ static __forceinline tagMEMPOOL DataPool()
 }
 static __forceinline tagSYMTAB *DataSymtab()
 {
-    return SymbolEmission::DeferSymbolEmission.value ? &Symtab0 : tls_0.symbols;
+    return SymbolEmission::DeferSymbolEmission.value ? &Symtab0 : tlsContext.funcSymtab;
 }
 static __forceinline int AlignmentOf(unsigned bytes)
 {
@@ -101,9 +95,9 @@ tagSYMBOL *PogoEmitTemplateData(tagPOGOVALUETEMPLATE *values)
     tagSYMBOL *sym = newnametabwithname(0, DataSymtab(), 6, size, 4, DataPool(), 4, 0x80, 0, 0, 0);
     sym->alignment = AlignmentOf(4);
 
-    unsigned length = strlen(tls_0.function->symbol->name) + 26;
+    unsigned length = strlen(tlsContext.func->symbol->name) + 26;
     char *name = getmem(DataPool(), length);
-    const char *function = tls_0.function->symbol->name;
+    const char *function = tlsContext.func->symbol->name;
     sprintf_s(name, length, "%s%s$%u", "__pgotemplate$", function, SSGetFunctionAssignedID(sym));
     sym->name = name;
 

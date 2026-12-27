@@ -1,6 +1,7 @@
 // build: ltcg
 // Before the vectoriser commits a loop: finds the scalar definitions outside the loop that its instructions read, and
 // makes a vector temporary for each.
+#include "context.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -136,13 +137,6 @@ typedef std::pair<int, TuplePair> NumberedPair;
 typedef std::map<int, TuplePair, std::less<int>, UTCPoolAllocator<33, NumberedPair> > PromoteMap;
 template<int Pool, class T> T *Allocate();
 
-__declspec(thread) struct ThreadBlock {
-    char field_0[0xf5c8];
-    PromoteMap *byVersion;          // 0xf5c8
-    PromoteMap *forSet;             // 0xf5cc
-    tagBV *promoted;                // 0xf5d0
-} tls_0;
-
 struct PromoteLoop {
     char field_0[0x20];
     Tuple *iv;                      // 0x20
@@ -233,11 +227,11 @@ static __forceinline bool IsWide(TupleType &type) { return type.BaseType() == 6 
 // @ 0x101749d0 forced 0,1,4,5,11,6,7,8,10,2,3~,12,13,14,15,16,17,18,24,25,26,27,28,20,21,22,23,29,30,31,32,39,40,41,44,45,46,47,48,49,50,51,19,56,57,52,58,54,55,42,43,53,9/33,34,35,36,37,38; speed off; conv ?exists@VectorOpcodeTable@@QBE_NKVTupleType@@HAAW4ISA_AVAILABILITY@@@Z dead=0; recalc k6#1 off; prio _map$1 last; reg t939 ecx; reg s1075 eax; frame align pad; counts entry=1000 @53=1 @54=9 @29=1 @30=99 @37=1 @38=3 @117=9 @118=1 @61=1 @62=99 fill
 void VECT_ScalarPromote_BeforeCommit(tagFUNC *, Tuple *loop, int width, ISA_AVAILABILITY &isa)
 {
-    tls_0.byVersion = Allocate<33, PromoteMap>();
-    tls_0.forSet = Allocate<33, PromoteMap>();
+    ((PromoteMap *&)tlsContext.byVersion) = Allocate<33, PromoteMap>();
+    ((PromoteMap *&)tlsContext.forSet) = Allocate<33, PromoteMap>();
     tagBV *set = BvAllocPbv((tagMEMPOOL)33);
     set->pool = 33;
-    tls_0.promoted = set;
+    tlsContext.tls_f5d0 = set;
     _ReadWriteBarrier();                // the store comes before the reads below
 
     PromoteLoop *info = LoopOf(loop);
@@ -276,12 +270,12 @@ void VECT_ScalarPromote_BeforeCommit(tagFUNC *, Tuple *loop, int width, ISA_AVAI
                     continue;
                 unsigned version = (unsigned)def->field_14 >> 2;
                 int key = version;                // what find() is given the address of
-                PromoteMap *map = VECT_CgMdUseSetIntrinsic(t, leaf) ? tls_0.forSet : tls_0.byVersion;
+                PromoteMap *map = VECT_CgMdUseSetIntrinsic(t, leaf) ? ((PromoteMap *&)tlsContext.forSet) : ((PromoteMap *&)tlsContext.byVersion);
                 if (map->find(key) == map->end()) {
                     TupleType vector = VECT_CgVectorizeType((const volatile TupleType &)type, width, 0);
                     Tuple *value = Tuple::MakeTmpVar(vector);
                     map->insert(NumberedPair(version, TuplePair(def, value)));
-                    SbvSetBit(tls_0.promoted, version);
+                    SbvSetBit(tlsContext.tls_f5d0, version);
                 }
             }
         }

@@ -1,4 +1,5 @@
 // Converts an operand that is narrower than a register to register width, where the operation allows it.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 enum TyBaseType { TY_NONE };
@@ -45,10 +46,9 @@ static __forceinline int In(unsigned kind, int kinds)
         found = 1;
     return found;
 }
-extern __declspec(thread) int tls_123f4;
 Tuple *OptInsertConvert(Tuple *, Tuple *, TupleType);
 // The size of a register in bytes.
-static __forceinline int RegisterSize() { return tls_123f4 ? 4 : 8; }
+static __forceinline int RegisterSize() { return tlsContext.managed ? 4 : 8; }
 // @ 0x101dd9e0 exact
 Tuple *OptLengthenShorten(Tuple *leaf, Tuple *t)
 {

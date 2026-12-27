@@ -1,6 +1,7 @@
 // What a worker thread does: takes functions off the queue and compiles them until there are none left.
 // build: /GS
 #include "workers.h"
+#include "context.h"
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
@@ -37,7 +38,6 @@ struct MEMALLO {
     tagSYMBOL *function;
     static void RegisterAllocator(MEMALLO *, unsigned long);
 };
-extern __declspec(thread) char tls_8[];        // the thread's compiler state
 
 void AllocateContext();
 void ResetContext();
@@ -60,11 +60,11 @@ void WorkerThreadMain(ThreadPool::Thread *thread)
     unsigned index = thread->index;
     AllocateContext();
     __try {
-        char *base = tls_8;
+        CContext *base = &tlsContext;
         __assume(base != 0);            // keeps the address a value of its own
         MEMALLO *state = (MEMALLO *)base;
         state->isWorker = 1;
-        MEMALLO::RegisterAllocator((MEMALLO *)tls_8, index);
+        MEMALLO::RegisterAllocator(&((MEMALLO &)*tlsContext.pools), index);
         for (;;) {
             ResetContext();
             tagSYMBOL *sym = g_WorkQueue.value->Dequeue();

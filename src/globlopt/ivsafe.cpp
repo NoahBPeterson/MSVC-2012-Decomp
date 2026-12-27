@@ -1,5 +1,6 @@
 // An induction candidate must also be marked on its symbol or in the safe set.
 #include "tuple.h"
+#include "context.h"
 
 extern const unsigned __int64 BIT_masks[];
 
@@ -18,8 +19,6 @@ struct IVNode {
 #pragma pack(pop)
 
 struct tagBV { IVNode *head; };
-extern __declspec(thread) tagBV *tls_dd8c;
-extern __declspec(thread) tagBV *tls_de18;
 unsigned char __fastcall SbvTestBit(tagBV *bv, unsigned long bit);
 
 static __forceinline IVNode *FindWord(tagBV *bv, unsigned key)
@@ -48,9 +47,9 @@ unsigned char __fastcall LoptIsInductionVariableSafe(Tuple *t)
 {
     if (IsSymKind(t->kind)) {
         IVSafeSym *sym = (IVSafeSym *)t->sym;
-        IVNode *node = FindWord(tls_dd8c, sym->bit & ~63u);
+        IVNode *node = FindWord(tlsContext.tls_dd8c, sym->bit & ~63u);
         if (node && (BIT_masks[sym->bit & 63] & node->bits)) {
-            if (sym->field_1c || SbvTestBit(tls_de18, sym->bit))
+            if (sym->field_1c || SbvTestBit(tlsContext.tls_de18, sym->bit))
                 return 1;
         }
     }

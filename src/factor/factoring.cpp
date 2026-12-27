@@ -3,6 +3,7 @@
 // that builds the factored node. The whole-program link is needed for Factoring's calls: the original drops
 // FactXor's unread second argument, pushes ecx for FactIsCandidate's unread third one and counts on FactIsCandidate
 // leaving ecx and edx, and MapOpcode ecx, alone; those callees have bodies below.
+#include "context.h"
 class TupleType {
 public:
     unsigned bits;                  // bits 12..16: the base type (1: signed integer)
@@ -69,17 +70,6 @@ struct tagMOD {
     unsigned char vex;              // +0x364
 };
 
-// The compiler's thread-local state, with the fields used here. The one-file link places this definition at offset 0
-// of the thread's block, as the state starts in the original.
-struct ThreadState {
-    char field_0[0x850];
-    tagMOD *module;                 // +0x850: MapOpcode's
-    char field_854[0xf6e8 - 0x854];
-    Tuple *statement;               // +0xf6e8: the branch or return whose operand tree is optimised, else 0
-    char field_f6ec[8];
-    int pass;                       // +0xf6f4: the OptFuncExpr pass (1 or 2)
-};
-__declspec(thread) ThreadState tls_0;
 extern const int Vex_Opcodes[];
 
 Tuple *FactGetCommonFactor(Tuple *a, Tuple *b, unsigned long opcode);
@@ -117,7 +107,7 @@ __declspec(noinline) int FactIsCandidate(Tuple *t, unsigned long opcode, unsigne
 // The body of src/tuple/builder_symbols.cpp: it leaves ecx alone.
 __declspec(noinline) unsigned long MapOpcode(unsigned long opcode)
 {
-    ThreadState *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     if (state->module->vex && opcode - 1 <= 0x4f3)
         return Vex_Opcodes[opcode];
@@ -179,13 +169,13 @@ Tuple *Factoring(Tuple *expr, Tuple *parent)
         if (FactVar(expr, OPAND, OPNOP)
             || FactIsCandidate(expr, OPSHL, OPNOP) && FactVar(expr, OPSHL, OPNOP)
             || FactIsCandidate(expr, OPSHR, OPNOP) && FactVar(expr, OPSHR, OPNOP)
-            || tls_0.pass == 2 && FactXor(expr, parent))
+            || tlsContext.optPass == 2 && FactXor(expr, parent))
             return OptPeeps(expr, parent);
         break;
     case OPCMP: {
-        if (tls_0.pass != 2)
+        if (tlsContext.optPass != 2)
             break;
-        unsigned char cc = parent ? parent->field_3c : tls_0.statement->condition & 0x1f;
+        unsigned char cc = parent ? parent->field_3c : tlsContext.statement->condition & 0x1f;
         // A left shift keeps the order of signed values only for == and != (condition codes 1 and 2).
         if (HasCandidate(expr, OPSHR) && FactConst(expr, OPSHR, OPNOP)
             || ((expr->type.bits & 0x1f000) != 0x1000 || IsEither(cc, 2, 1))

@@ -1,7 +1,6 @@
 // Whether an inline assembly region reaches the exit.
 #include "fleet/tuple_s012.h"
-
-extern __declspec(thread) int tls_1073c;
+#include "context.h"
 
 #pragma pack(push, 1)
 struct AsmLabel {
@@ -25,7 +24,7 @@ int __fastcall AsmReachesExit(Tuple *start)
             t = label->target;
             continue;
         }
-        if (t->kind != 0x14 || t->opcode != 0x58f || tls_1073c != 2)
+        if (t->kind != 0x14 || t->opcode != 0x58f || tlsContext.profileMode != 2)
             return 0;
     }
 }

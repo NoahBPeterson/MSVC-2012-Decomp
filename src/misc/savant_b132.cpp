@@ -2,6 +2,7 @@
 // tracks which parameters and functions a function's tuples use (misc.obj), and the
 // whole-program analysis entry for one function (wpatd.obj).
 #include "tuple.h"
+#include "context.h"
 
 // A front-end symbol: only the fields these functions read.
 struct tagSYMBOL {
@@ -69,19 +70,6 @@ struct tagBV {
     unsigned char pool;         // 0x04
 };
 
-// The compiling thread's state, at its own offsets in the thread block.
-struct ThreadState {
-    char field_0[0xdcf4];
-    int ssaMode;                // 0xdcf4
-    char field_dcf8[0xf5e0 - 0xdcf8];
-    int paramUsed;              // 0xf5e0
-    char field_f5e4[0x1073c - 0xf5e4];
-    int pogoMode;               // 0x1073c
-    char field_10740[0x11534 - 0x10740];
-    tagBESYMTAB *symtab;        // 0x11534
-};
-extern __declspec(thread) ThreadState tls_0;
-
 enum tagMEMPOOL { MPOOL_0 = 0, MPOOL_9 = 9 };
 
 char *getmem(unsigned pool, unsigned size);
@@ -93,33 +81,33 @@ tagSYM *__fastcall SymAlloc(unsigned char kind);
 // @ 0x10093940 forced frame align pad; cse L4#9 off; reg t307 ecx
 void __fastcall SymInit()
 {
-    tls_0.symtab = (tagBESYMTAB *)getmem(0, sizeof(tagBESYMTAB));
-    tls_0.symtab->blocks = (tagSYMPOOL **)getmem(0, 0xfa0);
-    tls_0.symtab->blocksEnd = tls_0.symtab->blocks;
-    tls_0.symtab->blocksLimit = tls_0.symtab->blocks + 0xfa0 / sizeof(tagSYMPOOL *);
-    tls_0.symtab->nextKey = 0;
-    tls_0.symtab->firstPool = 0;
-    tls_0.symtab->lastPool = 0;
-    tls_0.symtab->framePool = SymAllocPool();
-    tls_0.symtab->globalPool = SymAllocPool();
-    tls_0.symtab->tempPool = SymAllocPool();
-    tls_0.symtab->otherPool = SymAllocPool();
-    tls_0.symtab->hashPool = 0;
-    tls_0.symtab->freeTemps = 0;
-    tls_0.symtab->freeFrame = 0;
-    tls_0.symtab->freeGlobals = 0;
+    tlsContext.symtab = (tagBESYMTAB *)getmem(0, sizeof(tagBESYMTAB));
+    tlsContext.symtab->blocks = (tagSYMPOOL **)getmem(0, 0xfa0);
+    tlsContext.symtab->blocksEnd = tlsContext.symtab->blocks;
+    tlsContext.symtab->blocksLimit = tlsContext.symtab->blocks + 0xfa0 / sizeof(tagSYMPOOL *);
+    tlsContext.symtab->nextKey = 0;
+    tlsContext.symtab->firstPool = 0;
+    tlsContext.symtab->lastPool = 0;
+    tlsContext.symtab->framePool = SymAllocPool();
+    tlsContext.symtab->globalPool = SymAllocPool();
+    tlsContext.symtab->tempPool = SymAllocPool();
+    tlsContext.symtab->otherPool = SymAllocPool();
+    tlsContext.symtab->hashPool = 0;
+    tlsContext.symtab->freeTemps = 0;
+    tlsContext.symtab->freeFrame = 0;
+    tlsContext.symtab->freeGlobals = 0;
     tagBV *keys = BvAllocPbv(MPOOL_0);
     keys->pool = MPOOL_0;
-    tls_0.symtab->globalKeys = keys;
+    tlsContext.symtab->globalKeys = keys;
     keys = BvAllocPbv(MPOOL_0);
     keys->pool = MPOOL_0;
-    tls_0.symtab->field_48 = keys;
+    tlsContext.symtab->field_48 = keys;
     keys = BvAllocPbv(MPOOL_0);
     keys->pool = MPOOL_0;
-    tls_0.symtab->frameKeys = keys;
-    tls_0.symtab->dummy = SymAlloc(4);
-    tls_0.symtab->dummy->kind = 0x10;
-    SbvFreeList(tls_0.symtab->frameKeys);
+    tlsContext.symtab->frameKeys = keys;
+    tlsContext.symtab->dummy = SymAlloc(4);
+    tlsContext.symtab->dummy->kind = 0x10;
+    SbvFreeList(tlsContext.symtab->frameKeys);
 }
 
 // A funclet descriptor and its info, reached through a funclet tuple's field_3c.
@@ -201,7 +189,7 @@ void __fastcall MscTrackParameterAndFunctionUsage(tagFUNC *func)
             tagSYM *q = GetOperandSym(s);
             if (q && q->base->kind == 5) {
                 if (pass == 1 && t->opcode == 0x577)
-                    tls_0.paramUsed = 1;
+                    tlsContext.paramUsed = 1;
                 else
                     q->base->symbol->field_20 |= 0x100;
             }

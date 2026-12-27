@@ -1,3 +1,4 @@
+#include "context.h"
 struct warning_struct {
     short code, level;
 };
@@ -12,8 +13,6 @@ public:
     char field_d[0x1b];
     __int64 value;
 };
-extern __declspec(thread) int tls_dd30, tls_dd24, tls_11560, tls_1154c;
-extern __declspec(thread) unsigned long tls_dcb0, tls_dcbc;
 void MscAssignWarning(Tuple *, __int64);
 void SetUserWarningLevel(short, short);
 unsigned long LinSetLinenum(unsigned long);
@@ -29,8 +28,8 @@ void MscMemCpyWarning(Tuple *dst, Tuple *count, int size)
 void MscProcessWarnings(warning_struct *warnings)
 {
     if (warnings) {
-        if (!tls_dd30 && tls_dd24)
-            tls_11560 = 0;
+        if (!tlsContext.compilingInlinee && ((int &)tlsContext.funcSymbol))
+            tlsContext.tls_11560 = 0;
         for (; warnings->code != -1; ++warnings)
             SetUserWarningLevel(warnings->code, warnings->level);
     }
@@ -39,9 +38,9 @@ void MscProcessWarnings(warning_struct *warnings)
 // @ 0x10198a10 forced frame align pad
 void MscSetSkipLinenumber(tagFUNC *function)
 {
-    if (tls_1154c) {
-        tls_dcb0 = LinSetLinenum(0xfeefee);
-        unsigned long delta = tls_dcb0 - function->firstLine;
-        tls_dcbc = (unsigned short)(delta > 0xffff ? 0xffff : delta);
+    if (((int &)tlsContext.fileName)) {
+        ((unsigned long &)tlsContext.sourceLine) = LinSetLinenum(0xfeefee);
+        unsigned long delta = ((unsigned long &)tlsContext.sourceLine) - function->firstLine;
+        ((unsigned long &)tlsContext.line) = (unsigned short)(delta > 0xffff ? 0xffff : delta);
     }
 }

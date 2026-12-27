@@ -1,4 +1,5 @@
 // Gives the memory-location index an intrinsic reads, or asks the target code for other tuples.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -33,11 +34,6 @@ public:
     int field_44;
     unsigned short intrinNum;
 };
-struct TLSSTATE {
-    char field_0[0xdcec];
-    int pasEnabled;
-};
-extern __declspec(thread) TLSSTATE tls_8;
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
@@ -49,9 +45,9 @@ static __forceinline int IsKind(unsigned char kind, int wanted)
 // @ 0x101ac950 forced 0,1,2,4,3,7,8,5,6
 unsigned CgiGetSrcPasIndex(Tuple *t)
 {
-    TLSSTATE *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    if (!state->pasEnabled || FWvmSafe.value)
+    if (!state->optimizing || FWvmSafe.value)
         return 0;
     unsigned char kind = t->kind;
     if (kind != 0x12)

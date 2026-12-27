@@ -2,6 +2,7 @@
 // The source here is a readable transcription of the disassembly; the ones that are not byte-exact are left open.
 #include <string.h>
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(liveOut)
 CHECKED_READ(line)
@@ -169,19 +170,7 @@ extern NEXTINTRACE g_1001d51c;                            // the block to put af
 extern void *g_1001d510;
 extern void *g_1001d518;
 typedef tagTRACE *(__fastcall *TRACEORDER)(tagFUNC *, tagTRACE *, tagBLOCK *);
-struct PogoOptState { char pad_0[0xdc48]; unsigned blockCount; char pad_dc4c[0x10734 - 0xdc4c]; int field_10734; char pad_10738[0x107f4 - 0x10738]; int separated; };
-extern __declspec(thread) PogoOptState tls_8;              // the thread's state from offset 8 on
 typedef tagTRACE *(__fastcall *TRACECALL4)(tagTRACE *, tagBLOCK *, tagTRACE *, tagBLOCK **);
-extern __declspec(thread) int tls_10734;
-extern __declspec(thread) int tls_1073c;
-extern __declspec(thread) int tls_10860;
-extern __declspec(thread) int tls_10864;
-extern __declspec(thread) tagFUNC *tls_dccc;
-extern __declspec(thread) unsigned tls_dc50;             // blocks in the flow graph
-extern __declspec(thread) int tls_dcbc;
-extern __declspec(thread) int tls_dcb0;
-extern __declspec(thread) int tls_107fc;
-extern __declspec(thread) int tls_1077c;                // some function has a code segment annotation
 
 // @ 0x10215820 forced conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1
 void __fastcall PogoOptRemoveCodesegInRegions(tagFUNC *func, int flag)
@@ -219,7 +208,7 @@ void __fastcall PogoOptEndCatchRegion(Tuple *t, tagREGION *region)
     if (end != start) {
         end = end->prev;
         if (start != end)
-            PogoOptFormTracesAndMetaBlock(tls_dccc, start, end, (tagBLOCK **)getmem(8, tls_dc50 * sizeof(tagBLOCK *)));
+            PogoOptFormTracesAndMetaBlock(tlsContext.func, start, end, (tagBLOCK **)getmem(8, tlsContext.blockCount * sizeof(tagBLOCK *)));
     }
     start->liveOut = 0;
     start->liveIn = 1;
@@ -231,15 +220,15 @@ void __fastcall PogoOptEndSEHRegion(Tuple *t, tagREGION *region)
 {
     if (region->kind == 2)
         return;
-    tagBLOCK **blocks = (tagBLOCK **)getmem(8, tls_dc50 * sizeof(tagBLOCK *));
+    tagBLOCK **blocks = (tagBLOCK **)getmem(8, tlsContext.blockCount * sizeof(tagBLOCK *));
     tagBLOCK *start = LabelBlock(region->startTuple);
     tagBLOCK *end = LabelBlock(t);
     if (end != start && start != end->prev)
-        PogoOptFormTracesAndMetaBlock(tls_dccc, start, end->prev, blocks);
+        PogoOptFormTracesAndMetaBlock(tlsContext.func, start, end->prev, blocks);
     if (region->kind != 3) {
         tagBLOCK *outer = LabelBlock(region->parent->startTuple);
-        PogoOptMoveBlock(outer, start, tls_dccc, 1);
-        PogoOptFormTracesAndMetaBlock(tls_dccc, outer, start, blocks);
+        PogoOptMoveBlock(outer, start, tlsContext.func, 1);
+        PogoOptFormTracesAndMetaBlock(tlsContext.func, outer, start, blocks);
     }
 }
 
@@ -252,7 +241,7 @@ void __fastcall PogoQuickSortBlocks(tagBLOCK **blocks, long lo, long hi);
 // @ 0x10215c00 exact
 void __fastcall PogoOptSeparateDeadCode(tagFUNC *func, tagBLOCK *b)
 {
-    if (!(tls_10864 | tls_10860) || !b)
+    if (!(((int *)&tlsContext.tls_10860)[1] | ((int *)&tlsContext.tls_10860)[0]) || !b)
         return;
     tagBLOCK *last = b->prev;
     Tuple *t = Tuple::FindPrevInstr(last->last);
@@ -263,14 +252,14 @@ void __fastcall PogoOptSeparateDeadCode(tagFUNC *func, tagBLOCK *b)
              next->opcode == 0x6ae || next->opcode == 0x6af)) {
             last = last->next;
         } else {
-            tls_dcbc = next->line;
+            tlsContext.line = next->line;
             if (next->line)
-                tls_dcb0 = next->line + func->lineBase;
+                tlsContext.sourceLine = next->line + func->lineBase;
             Tuple *label = Tuple::FindOrMakeAnAdjacentLabel(last->last);
             FgMakeGoto(label, last->last);
         }
     }
-    ++tls_107fc;
+    ++tlsContext.separated;
     Tuple *pragma = Tuple::MakePragma(0x59f);
     pragma->field_28 = (int)build_septext_segm_comdat(func->symbol);
     Tuple::InsertAfter(last->last, pragma);
@@ -278,10 +267,10 @@ void __fastcall PogoOptSeparateDeadCode(tagFUNC *func, tagBLOCK *b)
 
 void __fastcall PogoOptHandleCodesegInFuncEntrance(tagFUNC *func);
 
-// @ 0x10213730 forced 0,1,2,3,4,6,5,7,8,9,10,11,13,14,12,15,16,17,18,19,20,21,22,23,24,25,26,27,28; conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1; prio _segs$1 first; reg _segs$1 ebx; reg t338 ecx; slot _firstSeg$1$4071 -8; slot _found$1$4072 -4
+// @ 0x10213730 forced 0,1,2,3,4,6,5,7,8,9,10,11,13,14,12,15,16,17,18,19,20,21,22,23,24,25,26,27,28; conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1; prio _segs$1 first; reg _segs$1 ebx; reg t338 ecx; slot _firstSeg$1$5154 -8; slot _found$1$5155 -4
 void __fastcall PogoOptAnnotationDirectedCodeMotion(tagFUNC *func)
 {
-    if (!tls_1077c)
+    if (!tlsContext.tls_1077c)
         return;
     // Move each code segment pragma behind the labels that follow it.
     for (Tuple *t = func->graph->first->first; t; t = t->next) {
@@ -291,7 +280,7 @@ void __fastcall PogoOptAnnotationDirectedCodeMotion(tagFUNC *func)
         }
     }
     FgBuildFlowGraphMinimal(func, false);
-    if (tls_1073c != 2)
+    if (tlsContext.profileMode != 2)
         FgNumberBlocksHelper(func->graph, func->symbol, 1);
     if (func->flags & 0xa00000)
         PogoOptRemoveCodesegInRegions(func, 1);
@@ -301,9 +290,9 @@ void __fastcall PogoOptAnnotationDirectedCodeMotion(tagFUNC *func)
     PogoOptCanonFlowGraph(func);
     FgFindDominatorsGraph(func->graph);
 
-    tagBLOCK **blocks = (tagBLOCK **)getmem(8, tls_dc50 * sizeof(tagBLOCK *));
-    tagSYMBOL **segs = (tagSYMBOL **)getmem(8, tls_dc50 * sizeof(tagSYMBOL *));
-    tagREGION **regions = (tagREGION **)getmem(8, tls_dc50 * sizeof(tagREGION *));
+    tagBLOCK **blocks = (tagBLOCK **)getmem(8, tlsContext.blockCount * sizeof(tagBLOCK *));
+    tagSYMBOL **segs = (tagSYMBOL **)getmem(8, tlsContext.blockCount * sizeof(tagSYMBOL *));
+    tagREGION **regions = (tagREGION **)getmem(8, tlsContext.blockCount * sizeof(tagREGION *));
     tagSYMBOL *firstSeg = 0;
     int found = 0;
     for (tagBLOCK *b = func->graph->first; b; b = b->next) {
@@ -353,9 +342,9 @@ int __fastcall PogoOptCanonBlock(tagFUNC *func, tagBLOCK *b, int flag)
                 t->set_region(Tuple::FindNextOpcodeBB(b->first, 0x5a0)->region);
         }
     }
-    tls_dcbc = Read_line(last);
+    tlsContext.line = Read_line(last);
     if (Read_line(last))
-        tls_dcb0 = Read_line(last) + func->lineBase;
+        tlsContext.sourceLine = Read_line(last) + func->lineBase;
     t = FgMakeGoto(t, b->last);
     if (!flag && (func->flags & 0x4800000)) {
         Tuple *p = Tuple::FindPrevLabelOrInstrBB(t);
@@ -372,7 +361,7 @@ tagTRACE *__fastcall PogoOptFormTracesCoreImpact(tagTRACE *head, tagBLOCK *first
     tagBLOCK *b = first;
     unsigned n = 0;
     if (first != last->next) {
-        PogoOptState *state = &tls_8;
+        CContext *state = &tlsContext;
         __assume(state != 0);                   // keeps the address in a register of its own
         do {
             if (n >= state->blockCount)

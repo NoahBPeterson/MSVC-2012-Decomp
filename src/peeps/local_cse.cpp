@@ -1,14 +1,7 @@
 // build: ltcg
 // Replacing loads from memory that an earlier store in the same block has just written.
 #include "peep_types.h"
-
-struct ThreadState {
-    char field_70[0xdcf4 - 0x70];
-    int field_dcf4;
-    char field_dcf8[0x1073c - 0xdcf8];
-    int field_1073c;
-};
-extern __declspec(thread) ThreadState tls_70;
+#include "context.h"
 
 // The original was linked knowing what these three do: which registers the first leaves alone, that the second does not
 // keep the address of the list, and that the third leaves edx alone. (The third is matched in misc/subq_10074bf0.cpp.)
@@ -115,7 +108,7 @@ static __forceinline int IsKilledBy(tagTUPLIST *store, Tuple *dst)
 // @ 0x10082390 forced 0,1,2,3,4,5,10,11,12,13,44,45,46,51,52,53,54,47,48,49,6,9,50,24,25,26,27,28,29,30,31,32,33,34,36,37,38,40,41,42,43,14,22,23,15,21,16,17,18,19,20~,35,39,7,8; speed off; reg t463 eax
 void PpLocalCSE(tagFUNC *func)
 {
-    if (!tls_70.field_dcf4 || FWvmSafe || tls_70.field_1073c == 1)
+    if (!tlsContext.optimizing || FWvmSafe || tlsContext.profileMode == 1)
         return;
 
     tagTUPLIST *stores = 0;

@@ -1,6 +1,7 @@
 // build: /GS
 #include "tuple.h"
 #include <string.h>
+#include "context.h"
 
 struct tagFUNC;
 struct tagBV;
@@ -38,16 +39,10 @@ int Dominates(tagSHRINKLOC *, tagSHRINKLOC *);
 void FgRedirectTransfer(tagFUNC *, tagARC *, tagBLOCK *);
 void FgChangeSink(tagARC *, tagBLOCK *, tagFUNC *);
 Tuple *FgMakeGoto(Tuple *, Tuple *);
-// The compiler's per-thread state, from offset 8 of the thread's block.
-struct State {
-    char field_0[0x113ec];
-    RegEntry *regs;                      // 0x113ec
-};
-extern __declspec(thread) State tls_8;
-extern __declspec(thread) RegEntry *tls_113f4;
-static __forceinline State *GetState()
+
+static __forceinline CContext *GetState()
 {
-    State *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -110,7 +105,7 @@ void __fastcall MscSWPrepRestoreAirlocks(tagFUNC *f, int *pinned, tagSHRINKLOC *
                     tagARC *arc = p->arc;
                     if (!arc)
                         p->arc = arc = p->block->outgoing;
-                    arc->source->spIn |= RegBit(GetState()->regs, reg);
+                    arc->source->spIn |= RegBit(((RegEntry *&)GetState()->registers), reg);
                     p = p->next;
                 } while (p);
             }
@@ -145,7 +140,7 @@ void __fastcall MscSWPrepRestoreAirlocks(tagFUNC *f, int *pinned, tagSHRINKLOC *
         tagBLOCK *airlock = MakeAirlock(f, target, saves, restores, order, i);
         restores[reg]->block = airlock;
         airlock->spIn |= airlock->outgoing->target->spIn & p->arc->source->spIn;
-        airlock->spIn |= RegBit(tls_113f4, reg);
+        airlock->spIn |= RegBit(((RegEntry *&)tlsContext.registers), reg);
     }
 
     for (i = 0; i < cnt; i++) {

@@ -1,5 +1,6 @@
 // The cmov form of a ?: (question.obj): its cost, or the code: both values into registers, then a conditional move.
 #include "accessors.h"
+#include "context.h"
 CHECKED_READ(kind)
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -46,18 +47,6 @@ struct tagSYM {
     Tuple *definition;                              // 0x18
 };
 
-struct ThreadState {
-    char field_8[0xdd08 - 8];
-    int forSpeed;                                   // 0xdd08
-    char field_dd0c[0x113f4 - 0xdd0c];
-    char *registers;                                // 0x113f4: the symbols of the registers
-};
-struct ThreadBlock {
-    int field_0[2];
-    ThreadState state;
-};
-extern __declspec(thread) ThreadBlock tls_0;
-
 // Costs; the second of each pair is for forSpeed == 0.
 extern const unsigned char g_1000613a[2];           // a constant or a register to load
 extern const unsigned char g_1000613c[2];           // the same for a byte
@@ -74,9 +63,9 @@ Tuple *SzoRetypeLeaf(Tuple *t, TupleType type, int);
 tagSYM *SymMakeEquiv(tagSYM *sym, TupleType type, unsigned long, long);
 unsigned char LoCorrectRelativeCCForNanCompare(unsigned char condition, Tuple *compare, bool ordered);
 
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -84,7 +73,7 @@ static __forceinline ThreadState *State()
 static __forceinline int ForSize()
 {
     _ReadWriteBarrier();
-    return tls_0.state.forSpeed == 0;
+    return tlsContext.favorSpeed == 0;
 }
 
 // @ 0x100468b0 forced 0,1,2,4,5,6,22,15,19,20,21,7,8,9,26,11,27,30,23,35,25,3,16,17,18,34,13,24,10,12,36,32,28,29,31,33/14; reg _cc$1 cl; reg _base$1 edx; reg _unordered$1 ch; reg _condition$1 edx; reg _t$1 ecx; reg s981 ecx; speed off; counts entry=160 fill
@@ -122,7 +111,7 @@ Tuple *QuesTryCMovPattern(Tuple *t, unsigned *cost, int emit)
     TupleType type = dst->type;
     if (base == 5)
         cc = LoCorrectRelativeCCForNanCompare(cc, compare, !unordered);
-    condition->reg = State()->registers + 0x89e4;
+    condition->reg = ((char *&)State()->registers) + 0x89e4;
     unsigned long opcode = MdCCToCMovccInstr[TupCCEncode[cc]];
     if (type.Size() == 1) {
         TupleType wide = g_103fa834;

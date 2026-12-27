@@ -1,6 +1,7 @@
 // Common-tail merging, the driver (fgopt.obj): which pairs of jumps to one label FgDoCommonTailMerge is asked about,
 // in which order, and the test that lets a merge skip the size rule.
 #include "decls.h"
+#include "context.h"
 
 // Tuple kinds of 17.00 (one below 14.00's numbering).
 enum {
@@ -43,10 +44,6 @@ struct BranchTargetSym {     // the symbol of a branch's target operand (src +0x
 // The merge credit FgDoCommonTailMerge keeps in a jump (+0x24).
 #define CREDIT(t) ((t)->rangeNumber)
 
-// The thread's compiler state; +0x10734 here is tls_1073c, the profile mode (1: the profile is being collected). The
-// original reads it at +8 through this block, not through the variable's own address.
-extern __declspec(thread) char tls_8[0x13000];
-
 int __fastcall FgDoCommonTailMerge(tagFUNC *f, Tuple *j1, Tuple *j2, unsigned long pass, int *swappedOut);
 
 // @ 0x10197990 forced 0,10,11,40,41,1,2,3,9,12,20,21,22,23,24,25,37,38,39,26,27,28,34,35,36,13/4,5,6,7,8~,14,15,16,17,18,19,29,30,31,32,33; recalc k0x54d off; prio k0x54d first; reg k0x54d ebx; reg k0x5bb edx; reg _t$1 esi; reg _p$1 edi
@@ -88,9 +85,9 @@ int __fastcall FgTryCommonTailMerge(tagFUNC *f, Tuple *label)
     Tuple *base;
     int swapped;
 
-    char *state = tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);                 // keeps the original's `add eax, 8` (docs/codegen.md, Thread-local state)
-    if (*(int *)&state[0x10734] == 1)
+    if (state->profileMode == 1)
         return 0;
     for (a = REFS(label); a; a = a->next) {
         Tuple *j = a->branch;

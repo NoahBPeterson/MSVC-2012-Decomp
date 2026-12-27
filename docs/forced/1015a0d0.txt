@@ -11,4 +11,4 @@ cjoin ?LoptScalarReplace@@YIEPAUtagLOOP@@PAUtagFUNC@@@Z @20 @7
 cjoin ?LoptScalarReplace@@YIEPAUtagLOOP@@PAUtagFUNC@@@Z @21 @7
 counts ?MakeStandIn@@YIPAVTuple@@VTupleType@@PAV1@@Z entry=1000 fill @1=0 @2=1
 copyprop ?LoptScalarReplace@@YIEPAUtagLOOP@@PAUtagFUNC@@@Z L197#5 off
-reg ?LoptScalarReplace@@YIEPAUtagLOOP@@PAUtagFUNC@@@Z t1902 ecx
+reg ?LoptScalarReplace@@YIEPAUtagLOOP@@PAUtagFUNC@@@Z t1934 ecx

@@ -2,6 +2,7 @@
 // build: ltcg
 // wpatd: prepare the per-SSA memory-reference alignment table of one function.
 #include "tuple.h"
+#include "context.h"
 
 struct tagMEMREFALIGNPARAMINFO;
 struct tagCALLGRAPHNODE {
@@ -55,20 +56,6 @@ struct tagMEMREFALIGNPARAMINFO {
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass, FWvmSafe, PogoMasterFlag;
 extern const unsigned long RegAttrib[];
 
-struct ThreadState {                                // the file's own link puts it at 0x70
-    char field_70[0x850 - 0x70];
-    tagMOD *mod;                                    // 0x850
-    char field_854[0xdcf4 - 0x854];
-    int field_dcf4;                                 // 0xdcf4
-    char field_dcf8[0x114dc - 0xdcf8];
-    int ssaDefOrdinal;                              // 0x114dc
-    char field_114e0[0x11564 - 0x114e0];
-    unsigned char *alignments;                      // 0x11564: by SSA name
-    char field_11568[0x123f4 - 0x11568];
-    int field_123f4;                                // 0x123f4
-};
-extern __declspec(thread) ThreadState tls_70;
-
 char *__fastcall getmem(unsigned pool, unsigned size);
 extern "C" void *__cdecl memset(void *, int, unsigned);
 int WpaWpaParamHasKnownMemRefAlign(unsigned param, tagSYMBOL *sym, unsigned char *index);
@@ -94,12 +81,12 @@ static __forceinline int KindIn(unsigned char kind, int kinds)
 
 void WpaTDPrepareFuncForMemRefAlignAnalysis(tagFUNC *f)
 {
-    if (tls_70.field_123f4 && (tls_70.mod->flags & 1))
+    if (tlsContext.managed && (tlsContext.module->flags & 1))
         return;
-    tls_70.alignments = (unsigned char *)getmem(0, tls_70.ssaDefOrdinal + 1);
+    tlsContext.tls_11564 = (unsigned char *)getmem(0, ((int &)tlsContext.lastDefinition) + 1);
     _ReadWriteBarrier();            // memset below reads the pointer again
-    if (tls_70.field_dcf4 && !FWvmSafe.value && PogoMasterFlag.value != 1)
-        memset(tls_70.alignments, 0xff, tls_70.ssaDefOrdinal + 1);
+    if (tlsContext.optimizing && !FWvmSafe.value && PogoMasterFlag.value != 1)
+        memset(tlsContext.tls_11564, 0xff, ((int &)tlsContext.lastDefinition) + 1);
 
     Tuple *entry = f->graph->first->first;
     while (entry && entry->kind != 0x17)
@@ -125,6 +112,6 @@ void WpaTDPrepareFuncForMemRefAlignAnalysis(tagFUNC *f)
         } else if (WpaWpaParamHasKnownMemRefAlign(pos, sym, &index)) {
             alignment = info[index].alignment;
         }
-        tls_70.alignments[id] = alignment;
+        tlsContext.tls_11564[id] = alignment;
     }
 }

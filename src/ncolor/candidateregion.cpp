@@ -3,6 +3,7 @@
 // use it, is replaced by its memory home, or is split. The costs and benefits count an instruction in a loop of depth n
 // as 4 to the power n.
 #include "fleet/tuple_s003.h"
+#include "context.h"
 
 struct tagSYM {
     char pad_0[0x20];
@@ -67,8 +68,8 @@ struct ExtraInstr {
 };
 
 // A register that becomes free when the instruction that keeps it busy goes away.
-struct ExtraAvail {
-    ExtraAvail *next;
+struct tagNCOLPHYSREGAVAILS {
+    tagNCOLPHYSREGAVAILS *next;
     struct ExtraInstr *instr;                       // 0x4
     tagSYM *reg;                                    // 0x8
 };
@@ -81,32 +82,8 @@ struct tagBV {
     union { tagSBV *head; tagBV *nextFree; };
     signed char pool;                               // 0x4
 };
-struct Window { unsigned start, end; };
-// Part of the thread's block.
-struct AllocatorState {                             // addressed from its own start, at 8, by some functions
-    char pad_0[0x448];
-    tagSBV *firstNode[47];                          // 0x450 of the thread's block: free nodes of bit vectors, by pool
-    tagSBV *lastNode[47];                           // 0x50c
-    tagBV *freeVectors[47];                         // 0x5c8
-    char pad_684[0xdcec - 0x67c];
-    int optimize;                                   // 0xdcf4
-    char pad_dcf8[0x10];
-    int forSpeed;                                   // 0xdd08
-    char pad_dd0c[0x1944];
-    unsigned *blockOf;                              // 0xf650, the number of the block a tuple is in
-    Tuple **tupleAt;                                // 0xf654, the tuple at a position
-    char pad_f658[0x10];
-    Window *window;                                 // 0xf668, what NColMakePhysregAvail or the search for a gap has freed
-    char pad_f66c[8];
-    unsigned *loopDepth;                            // 0xf674, at a position
-    char pad_f678[0x64];
-    ExtraAvail *extraAvail;                         // 0xf6dc
-};
-struct ThreadState {
-    char pad_0[8];
-    AllocatorState state;
-};
-__declspec(thread) ThreadState tls_0;
+struct tagNCOLRANGE { unsigned start, end; };
+
 struct tagNCOLUSEBENEFITS;
 
 class ValidateNoWorkerWrite;
@@ -201,8 +178,8 @@ __declspec(noinline) int NColMdSpecialRegBenefit(Tuple *instr, tagSYM *sym)
 static __forceinline void ReturnVector(tagBV *bv)
 {
     int pool = bv->pool;
-    bv->nextFree = tls_0.state.freeVectors[pool];
-    tls_0.state.freeVectors[pool] = bv;
+    bv->nextFree = tlsContext.freeVectors[pool];
+    tlsContext.freeVectors[pool] = bv;
 }
 
 static __forceinline unsigned LastPosition(tagNCOLTUPRGN *range)
@@ -240,9 +217,9 @@ tagNCOLREGION *NColProcessCandidateRegion(tagNCOLLIFETIME *life, tagNCOLREGION *
             useable = NColDeterminePhysregUseable(region, sym, &list, &splitAt);
         }
         if (!rest && !life->regions) {
-            AllocatorState *state = &tls_0.state;
+            CContext *state = &tlsContext;
             __assume(state != 0);                   // keeps the address in a register (docs/codegen.md)
-            for (ExtraAvail *e = state->extraAvail; e; e = e->next) {
+            for (tagNCOLPHYSREGAVAILS *e = state->extraRegs; e; e = e->next) {
                 tagSYM *reg = e->reg;
                 if (SbvTestBit(useable, reg->index) && !FindExtra(list, reg)) {
                     unsigned position = e->instr->position;
@@ -262,8 +239,8 @@ tagNCOLREGION *NColProcessCandidateRegion(tagNCOLLIFETIME *life, tagNCOLREGION *
     int defCount = 0;
     int benefit;
     if (benefits && region->uses && !(life->flags & 8) && !NColRecalcUsesExtraReg(life, 0)) {
-        if (tls_0.state.forSpeed)
-            depth = tls_0.state.loopDepth[life->defs->position];
+        if (tlsContext.favorSpeed)
+            depth = tlsContext.zoneDepth[life->defs->position];
         for (tagNCOLTUPNUMLIST *d = region->defs; d; d = d->next)
             ++defCount;
         if (!defCount)
@@ -283,12 +260,12 @@ tagNCOLREGION *NColProcessCandidateRegion(tagNCOLLIFETIME *life, tagNCOLREGION *
         window = whole;
     }
     if (foldable) {
-        if (window && !tls_0.state.forSpeed) {
+        if (window && !tlsContext.favorSpeed) {
             if (FindExtra(extras, reg))
-                benefit += tls_0.state.tupleAt[reg->extraPosition]->opcode == 0x13b ? 2 : 0;
+                benefit += tlsContext.tuples[reg->extraPosition]->opcode == 0x13b ? 2 : 0;
             if (reg->index == 0x31) {
                 for (tagNCOLTUPNUMLIST *u = region->uses; u; u = u->next)
-                    benefit += NColMdSpecialRegBenefit(tls_0.state.tupleAt[u->position], sym);
+                    benefit += NColMdSpecialRegBenefit(tlsContext.tuples[u->position], sym);
             }
         }
         int again = (MdmDefCost(def) << (depth * 2)) * defCount;
@@ -307,7 +284,7 @@ tagNCOLREGION *NColProcessCandidateRegion(tagNCOLLIFETIME *life, tagNCOLREGION *
             SbvFree(useable);
             return rest;
         }
-        if (tls_0.state.optimize && !FWvmSafe && !(life->flags & 8) && NColTryFoldUses(region, life)) {
+        if (tlsContext.optimizing && !FWvmSafe && !(life->flags & 8) && NColTryFoldUses(region, life)) {
             SbvFree(useable);
             return rest;
         }
@@ -325,7 +302,7 @@ tagNCOLREGION *NColProcessCandidateRegion(tagNCOLLIFETIME *life, tagNCOLREGION *
             return rest;
         }
         unsigned start = region->start;
-        unsigned block = tls_0.state.blockOf[start];           // in a variable of its own: it decides the registers of the whole function
+        unsigned block = tlsContext.blockOf[start];           // in a variable of its own: it decides the registers of the whole function
         unsigned end = NColLastAppearInBlock(region, block);
         reg = NColTryToImproveAllocation(life, region, useable, start, end, &cost, 1);
         if (!reg)
@@ -338,7 +315,7 @@ tagNCOLREGION *NColProcessCandidateRegion(tagNCOLLIFETIME *life, tagNCOLREGION *
             madeAvail = 0;
         }
         tagNCOLTUPRGN *range = region->ranges;
-        window = !range->next && range->start == tls_0.state.window->start && range->end == tls_0.state.window->end;
+        window = !range->next && range->start == tlsContext.tls_f668->start && range->end == tlsContext.tls_f668->end;
     } else {
         madeAvail = 0;
     }
@@ -360,13 +337,13 @@ tagNCOLREGION *NColProcessCandidateRegion(tagNCOLLIFETIME *life, tagNCOLREGION *
     }
     if (useable->head) {                            // give the set back: its nodes to the pool's list, then the set
         int pool = useable->pool;
-        if (tls_0.state.firstNode[pool])
-            tls_0.state.lastNode[pool]->next = useable->head;
+        if (tlsContext.firstFreeNode[pool])
+            tlsContext.lastFreeNode[pool]->next = useable->head;
         else
-            tls_0.state.firstNode[pool] = useable->head;
+            tlsContext.firstFreeNode[pool] = useable->head;
         for (tagSBV *node = useable->head; node; node = node->next) {
             if (!node->next) {
-                tls_0.state.lastNode[pool] = node;
+                tlsContext.lastFreeNode[pool] = node;
                 break;
             }
         }
@@ -383,14 +360,14 @@ tagNCOLREGION *NColProcessCandidateRegion(tagNCOLLIFETIME *life, tagNCOLREGION *
         reused = 0;
         NColBuildRegionLoads(life, region, reg, rest);
     }
-    if (tls_0.state.optimize && !FWvmSafe && !reused && foldable &&
-        (NColDefContainsNoMem(def) || !tls_0.state.forSpeed || (region->uses && !region->uses->next))) {
+    if (tlsContext.optimizing && !FWvmSafe && !reused && foldable &&
+        (NColDefContainsNoMem(def) || !tlsContext.favorSpeed || (region->uses && !region->uses->next))) {
         int loads = 0, defs = 0;
-        if (tls_0.state.forSpeed) {
+        if (tlsContext.favorSpeed) {
             for (NColLoad *l = region->loads; l; l = l->next)
-                loads += 1 << (tls_0.state.loopDepth[l->position] * 2);
+                loads += 1 << (tlsContext.zoneDepth[l->position] * 2);
             for (tagNCOLTUPNUMLIST *d = region->defs; d; d = d->next)
-                defs += 1 << (tls_0.state.loopDepth[d->position] * 2);
+                defs += 1 << (tlsContext.zoneDepth[d->position] * 2);
         } else {
             for (NColLoad *l = region->loads; l; l = l->next)
                 ++loads;

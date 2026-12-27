@@ -1,6 +1,7 @@
 // build: ltcg /GS
 // Broadcast an SSA value to the type requested by the store chain.
 #include <string.h>
+#include "context.h"
 
 class TupleType {
 public:
@@ -69,7 +70,7 @@ struct Use {
     Tuple **operand;
     Tuple *instruction;
 };
-struct UseList {
+struct SsaDefUses {
     unsigned count;
     int field_4;
     Use *uses;
@@ -78,24 +79,11 @@ union tagYMMVALTYPE {
     unsigned char bytes[32];
     unsigned __int64 words[4];
 };
-struct FunctionInfo {
+struct tagMOD {
     char field_0[0x363];
     unsigned char field_363;
 };
 
-struct FunctionState {
-    char field_0[0x848];
-    FunctionInfo *function;                 // 0x848
-};
-struct ThreadState {
-    char field_0[8];
-    FunctionState state;                    // 0x008
-    char field_854[0x113f4 - 0x854];
-    tagSYM *registers;                      // 0x113f4, by number
-    char field_113f8[0x114cc - 0x113f8];
-    UseList *definitions;                   // 0x114cc
-};
-__declspec(thread) ThreadState tls_0;
 extern TupleType g_103fa2e4, g_103fa2f0;
 extern const TupleType g_103e7370, g_103e736c, g_103e7368, g_103e8184, g_103e8188, g_103e818c;
 extern const unsigned long RegAttrib[];
@@ -165,7 +153,7 @@ __declspec(noinline) int MscIsTupCopy(Tuple *t, int)
     return 0;
 }
 
-static __forceinline tagSYM *Entry(unsigned long number) { tagSYM *regs = tls_0.registers; return &regs[number]; }
+static __forceinline tagSYM *Entry(unsigned long number) { tagSYM *regs = tlsContext.registers; return &regs[number]; }
 static __forceinline tagSYM *Whole(tagSYM *s) { __assume(s != 0); return s->parent; }
 __declspec(noinline) tagSYM *MscGetCorrespondingXMMRegister(tagSYM *sym, int flag)
 {
@@ -192,10 +180,10 @@ __declspec(noinline) tagSYM *MscGetCorrespondingXMMRegister(tagSYM *sym, int fla
 __declspec(noinline) tagSYM *XMMRegisterOfAnySize(tagSYM *reg) { return MscGetCorrespondingXMMRegister(reg, 1); }
 
 // Accessors with an assume: each use reads again, as the original does.
-static __forceinline UseList *DefinitionsOf(ThreadState &state) { __assume(&state != 0); return state.definitions; }
-static __forceinline Use *UsesOf(UseList &list) { __assume(&list != 0); return list.uses; }
-static __forceinline FunctionInfo *FunctionOf(FunctionState *state) { __assume(state != 0); return state->function; }
-static __forceinline unsigned char Read_field_363(FunctionInfo *f) { __assume(f != 0); return f->field_363; }
+static __forceinline SsaDefUses *DefinitionsOf(CContext &state) { __assume(&state != 0); return state.uses; }
+static __forceinline Use *UsesOf(SsaDefUses &list) { __assume(&list != 0); return list.uses; }
+static __forceinline tagMOD *FunctionOf(CContext *state) { __assume(state != 0); return state->module; }
+static __forceinline unsigned char Read_field_363(tagMOD *f) { __assume(f != 0); return f->field_363; }
 static __forceinline unsigned LineOf(Tuple *t) { unsigned line = t->line; __assume(line <= 0xffff); return line; }
 static __forceinline unsigned char KindOf(Tuple *t) { __assume(t != 0); return t->kind; }
 static __forceinline tagSYM *RegOf(Tuple *t) { __assume(t != 0); return t->reg; }
@@ -212,28 +200,28 @@ static __forceinline int In(unsigned kind, int kinds)
 // the old one is still there. Never redirect the new broadcast's own input.
 static __forceinline void redirectUses(unsigned id, Tuple *newDef)
 {
-    for (unsigned i = 0; i < DefinitionsOf(tls_0)[id].count; ) {
-        Tuple **operand = UsesOf(DefinitionsOf(tls_0)[id])[i].operand;
-        Tuple *user = UsesOf(DefinitionsOf(tls_0)[id])[i].instruction;
+    for (unsigned i = 0; i < DefinitionsOf(tlsContext)[id].count; ) {
+        Tuple **operand = UsesOf(DefinitionsOf(tlsContext)[id])[i].operand;
+        Tuple *user = UsesOf(DefinitionsOf(tlsContext)[id])[i].instruction;
         SsaRemoveAllUses(user);
         (*operand)->ud_link = newDef;
         SsaAddAllUses(user);
-        if (UsesOf(DefinitionsOf(tls_0)[id])[i].operand == operand)
+        if (UsesOf(DefinitionsOf(tlsContext)[id])[i].operand == operand)
             ++i;
     }
 }
 static __forceinline void redirectUsesExcept(Tuple *oldDef, Tuple *newDef, Tuple *except)
 {
     unsigned id = oldDef->ssa >> 2;
-    for (unsigned i = 0; i < tls_0.definitions[id].count; ) {
-        Tuple **operand = UsesOf(DefinitionsOf(tls_0)[id])[i].operand;
-        Tuple *user = UsesOf(DefinitionsOf(tls_0)[id])[i].instruction;
+    for (unsigned i = 0; i < tlsContext.uses[id].count; ) {
+        Tuple **operand = UsesOf(DefinitionsOf(tlsContext)[id])[i].operand;
+        Tuple *user = UsesOf(DefinitionsOf(tlsContext)[id])[i].instruction;
         if (user != except) {
             SsaRemoveAllUses(user);
             (*operand)->ud_link = newDef;
             SsaAddAllUses(user);
         }
-        if (UsesOf(tls_0.definitions[id])[i].operand == operand)
+        if (UsesOf(tlsContext.uses[id])[i].operand == operand)
             ++i;
     }
 }
@@ -272,7 +260,7 @@ static __forceinline Tuple *withDefinition(Tuple *leaf, Tuple *source)
 
 enum { REG_XMM0 = 0x90 };
 // By reference: the thread's block is found at this place, the table is read where it is used.
-static __forceinline tagSYM *&RegisterTable() { auto &table = tls_0.registers; __assume(&table != 0); return table; }
+static __forceinline tagSYM *&RegisterTable() { auto &table = tlsContext.registers; __assume(&table != 0); return table; }
 
 // Both loops read the element size twice, for the first offset and for the step.
 // Whether the value repeats its first element up to the width.
@@ -294,7 +282,7 @@ static __forceinline void repeat(tagYMMVALTYPE &value, Chaintbl &chain, int widt
         memcpy(value.bytes + i, value.bytes, stride);
 }
 
-// @ 0x101b4380 forced frame align pad; counts entry=1000 fill L6#1=0/1; speed off; reg _stride$1 ecx; reg _source$1#1 edx; prio _b$1 118; reg t1846 ecx; reg t1855 eax; reg s2179 ecx; reg t1853 eax; swap 294; swap 299; swap 413
+// @ 0x101b4380 forced frame align pad; counts entry=1000 fill L6#1=0/1; speed off; reg _stride$1 ecx; reg _source$1#1 edx; prio _b$1 118; reg t1845 ecx; reg t1854 eax; reg s2179 ecx; reg t1852 eax; swap 294; swap 299; swap 413
 Tuple *PpSsaBroadcast(Tuple *t, Chaintbl &chain)
 {
     TupleType type = chain.vectorType;
@@ -378,7 +366,7 @@ Tuple *PpSsaBroadcast(Tuple *t, Chaintbl &chain)
         Tuple *first = broadcast->src;
         first->next->reg = RegGetSubReg(RegOf(first->next)->parent, chain.elementSize * 8, 0);
     } else {
-        if (Read_field_363(FunctionOf(&tls_0.state)) && MscIsTupCopy(def, 0) && def->src->kind != 1 &&
+        if (Read_field_363(FunctionOf(&tlsContext)) && MscIsTupCopy(def, 0) && def->src->kind != 1 &&
             SizeOf(TypeOf(def->src)) == 8) {
             def->opcode = MapOpcode(0x13f);
             def->type = type;

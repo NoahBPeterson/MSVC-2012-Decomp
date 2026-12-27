@@ -1,6 +1,7 @@
 // build: ltcg /O2 /Ob1 /EHs-c- /GS /Zc:wchar_t-
 // read_pragma_info (p2pragma.obj): reads the operands of a pragma from the IL. A string for each pragma says how: one
 // character for each operand.
+#include "context.h"
 extern "C" void *__cdecl memcpy(void *, const void *, unsigned);
 
 struct tagILMAP {
@@ -46,14 +47,6 @@ class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> LinenumbersAre32bit, DeferredDiagnosticPragma;
 // The link of this one file puts the thread state at 0x90: the padding brings the members to the original's offsets.
-struct ThreadState {
-    char field_90[0x850 - 0x90];
-    tagMOD *module;             // 0x850
-    char field_854[0x1004];
-    char string[0xc46c];        // 0x1858
-    char *fileName;             // 0xdcc4
-};
-extern __declspec(thread) ThreadState tls_90;
 struct pool_header {
     void *blocks;
     char *next;
@@ -70,9 +63,9 @@ __declspec(noreturn) void assert(const unsigned short *, int);
 void read_comment(tagILMAP *, int);
 
 // The address with the assumption the original makes about it: such a read does not share its address with the others.
-static __forceinline ThreadState *GetState()
+static __forceinline CContext *GetState()
 {
-    ThreadState *state = &tls_90;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -225,7 +218,7 @@ static __forceinline int ReadWarningsByLevel(tagILMAP *map, warning_struct *out)
 static __forceinline SsrFile *FindFile(unsigned long key)
 {
     unsigned long slot = key % 127;
-    SsrFile *file = tls_90.module->files[slot];
+    SsrFile *file = tlsContext.module->files[slot];
     while (file->key != key)
         file = file->next;
     return file;
@@ -247,10 +240,10 @@ void read_pragma_info(tagILMAP *map, tagNODE *node)
             break;
         }
         case 0xc: {
-            int length = lsread(map, tls_90.string, 0x1000);
+            int length = lsread(map, tlsContext.nameBuffer, 0x1000);
             node->string = getmem(0, length + 1);
-            tls_90.string[length] = 0;
-            memcpy(node->string, tls_90.string, length + 1);
+            tlsContext.nameBuffer[length] = 0;
+            memcpy(node->string, tlsContext.nameBuffer, length + 1);
             break;
         }
         case 0xd:
@@ -269,7 +262,7 @@ void read_pragma_info(tagILMAP *map, tagNODE *node)
         case 's': {
             SsrFile *file = FindFile(ReadKey(map));
             node->data = file;
-            GetState()->fileName = file->name;
+            ((char *&)GetState()->tls_dcc4) = file->name;
             node->op = 0x56;
             break;
         }

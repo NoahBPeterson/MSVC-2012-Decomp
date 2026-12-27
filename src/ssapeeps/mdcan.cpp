@@ -1,4 +1,5 @@
 #include <stddef.h>
+#include "context.h"
 
 // A register operand's SSA record.
 struct SsaRegister {
@@ -9,12 +10,10 @@ struct SsaRegister {
     unsigned number;                // +0x20
 };
 
-struct MdBarrier {
+struct tagFUNC {
     char field_0[0x58];
     void *def_number;               // +0x58
 };
-
-extern __declspec(thread) MdBarrier *tls_dccc;
 
 class Tuple {
 public:
@@ -38,7 +37,7 @@ int __fastcall PpSsaMdCanDelete(Tuple *t)
     SsaRegister *reg = dst->reg;
     if (!reg || reg->opcode != 1)
         return 1;
-    void *q = tls_dccc->def_number;
+    void *q = tlsContext.func->def_number;
     if (q && dst->reg->number == (unsigned)q)
         return 0;
     return 1;

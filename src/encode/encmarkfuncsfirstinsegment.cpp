@@ -1,4 +1,5 @@
 // Clears the visited mark of the function and its funclets, then flags each one whose symbol is not yet visited as first in its segment.
+#include "context.h"
 struct tagSYMBOL;
 struct tagFUNC;
 struct tagEHSTATE {
@@ -11,8 +12,6 @@ struct tagEHLIST {
     tagEHSTATE *state;
     tagEHLIST *next;
 };
-extern __declspec(thread) int tls_123f4;
-extern __declspec(thread) tagFUNC *tls_dccc;
 // The next funclet of the function after f, walking the function's list of exception states.
 static __forceinline tagFUNC *NextFunclet(tagFUNC *root, tagFUNC *f, tagEHLIST *&list)
 {
@@ -21,13 +20,13 @@ static __forceinline tagFUNC *NextFunclet(tagFUNC *root, tagFUNC *f, tagEHLIST *
             f = 0;
         else
             list = list->next;
-        if (tls_123f4 || !list)
+        if (tlsContext.managed || !list)
             break;
         int kind = list->state->kind;
         if (kind == 7 || kind == 8 || kind == 6 || kind == 5)
             break;
     }
-    return list && !tls_123f4 ? list->state->funclet : 0;
+    return list && !tlsContext.managed ? list->state->funclet : 0;
 }
 struct FESYMMAP {
     struct MapEntry {
@@ -59,7 +58,6 @@ struct tagFUNC {
     char field_34[0xb4];
     unsigned flags;             // 0xe8
 };
-extern __declspec(thread) FESYMMAP tls_858;
 static __forceinline unsigned IsVisited(FESYMMAP *map, tagSYMBOL *sym)
 {
     FESYMMAP::MapEntry *entry = map->buckets[sym->hash & 0x3ff];
@@ -75,26 +73,26 @@ static __forceinline unsigned IsVisited(FESYMMAP *map, tagSYMBOL *sym)
 // @ 0x1005fb00 forced 0,1,2,4,5,6,7,8,9,10,11,12,13,3,14,15,16,17,18,20,21,23,24,25,26,28,29,30,31,32,33,34,35,36,37,27,38,39,40,19,22
 void EncMarkFuncsFirstInSegment(tagFUNC *func)
 {
-    tagFUNC *saved = tls_dccc;
+    tagFUNC *saved = tlsContext.func;
     tagEHLIST *list = func->states;
     tagFUNC *f = func;
     do {
-        tls_dccc = f;
-        tls_858.GetEntry(f->info->sym, true, false)->isVisited = 0;
+        tlsContext.func = f;
+        (*(FESYMMAP *)tlsContext.symbolMap).GetEntry(f->info->sym, true, false)->isVisited = 0;
         f = NextFunclet(func, f, list);
     } while (f);
-    tls_dccc = saved;
-    saved = tls_dccc;
+    tlsContext.func = saved;
+    saved = tlsContext.func;
     list = func->states;
     f = func;
     do {
-        tls_dccc = f;
+        tlsContext.func = f;
         tagSYMBOL *sym = f->info->sym;
-        if (!IsVisited(&tls_858, sym)) {
+        if (!IsVisited(&(*(FESYMMAP *)tlsContext.symbolMap), sym)) {
             f->flags |= 0x40000000;
-            tls_858.GetEntry(sym, true, false)->isVisited = 1;
+            (*(FESYMMAP *)tlsContext.symbolMap).GetEntry(sym, true, false)->isVisited = 1;
         }
         f = NextFunclet(func, f, list);
     } while (f);
-    tls_dccc = saved;
+    tlsContext.func = saved;
 }

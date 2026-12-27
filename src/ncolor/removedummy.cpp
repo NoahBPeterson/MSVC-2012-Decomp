@@ -1,6 +1,7 @@
 // build: ltcg
 // Remove the matching source for each component and update its use lists.
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYM {
     char pad_0[0xc];
@@ -20,11 +21,6 @@ struct tagNCOLLIFETIME {
     tagNCOLTUPNUMLIST *uses, *otherUses;
     char pad_20[0x3c];
 };
-struct AllocatorTls {
-    char pad_0[0xf640];
-    tagNCOLLIFETIME *candidates;
-};
-__declspec(thread) AllocatorTls tls_0;
 void NColRemoveFromTupList(tagNCOLTUPNUMLIST **, unsigned);
 void NColRemoveRegionUse(tagNCOLLIFETIME *, unsigned);
 
@@ -44,7 +40,7 @@ void NColRemoveDummyComponentUses(Tuple *def, Tuple *t, unsigned pos)
         }
         Tuple::RemoveSrc(def, match);
         if (pos) {
-            tagNCOLLIFETIME *life = &tls_0.candidates[id];
+            tagNCOLLIFETIME *life = &tlsContext.candidates[id];
             NColRemoveFromTupList(&life->uses, pos);
             NColRemoveFromTupList(&life->otherUses, pos);
             if (life->regions)

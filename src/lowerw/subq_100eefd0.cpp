@@ -1,6 +1,7 @@
 // Lowering of the intrinsics of managed code (lowerw.obj).
 // build: ltcg /Zc:wchar_t-
 #include "accessors.h"
+#include "context.h"
 
 enum TyBaseType { TBT_INT = 2 };
 enum TyFEAlign { TFA_DEFAULT = 0 };
@@ -117,16 +118,6 @@ struct tagFUNC {
     char field_0[0xe4];
     unsigned flags;
 };
-
-struct TLSSTATE {
-    char field_0[0x12430];
-    Tuple *position;                        // tls_12438: where WvmMakeInstr puts new instructions
-};
-struct ThreadBlock {
-    char field_0[8];
-    TLSSTATE state;
-};
-__declspec(thread) ThreadBlock tls_0;                                // defined here: the whole-program link knows its place
 
 extern TupleType g_103fa10c, g_103fa118, g_103fa120, g_103fa128;    // integers and pointers
 extern TupleType g_103f99c4;                                        // void
@@ -436,9 +427,9 @@ void WvmLoIntrin(tagFUNC *func, Tuple *t)
                 Tuple *second = DefinedBy(t->src->next);
                 if (WvmMatchFieldType(first->sym->symbol, second->sym->symbol)) {
                     WvmLoOperand(func, address);
-                    TLSSTATE *state = &tls_0.state;
+                    CContext *state = &tlsContext;
                     __assume(state != 0);
-                    Tuple *last = state->position->prev;
+                    Tuple *last = state->insertPlace->prev;
                     last->opcode = MapOpcode(0x683);
                     break;
                 }

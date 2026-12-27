@@ -1,10 +1,8 @@
 // Encoder: late intrinsic expansion and mainstream assembly generation.
+#include "context.h"
 #pragma once
 
 __declspec(noreturn) void __fastcall assert(const unsigned short *, int);
-
-extern __declspec(thread) int tls_dcbc;
-extern __declspec(thread) int tls_dcb0;
 
 struct tagINSTR {
     int field_0;                                // +0

@@ -1,5 +1,6 @@
 // build: ltcg
 // Overwrites bytes of a section that was written already, in memory or in the temporary file.
+#include "context.h"
 struct tagIFILE;
 #pragma pack(push, 1)
 struct tagSYMBOL {
@@ -32,17 +33,6 @@ struct tagIFILE {
     tagIFILE *next;
     tagSYMBOL *symbol;
 };
-
-struct EmitState {
-    char field_0[0x58e4];
-    tagIFILE *file;                                  // the section's that is being written
-    int hasChecksum;
-};
-// Defined here, so that the link of this file puts it at offset 0.
-__declspec(thread) struct ThreadState {
-    char field_0[8];
-    EmitState emit;
-} tls_0;
 
 void CoffUpdateChecksum(const unsigned char *bytes, unsigned length);
 
@@ -83,11 +73,11 @@ DATABUF *DATABUF::FindByOffset(tagSYMBOL *symbol, unsigned offset, unsigned *sta
 // @ 0x101b6930 exact
 void IfilePatchNbytes(char *bytes, unsigned length, unsigned offset)
 {
-    EmitState *state = &tls_0.emit;
+    CContext *state = &tlsContext;
     __assume(state != 0); // Keeps the address of the state apart from its use, as in the original.
     unsigned done = 0;
     unsigned left = length;
-    tagIFILE *file = state->file;
+    tagIFILE *file = state->tls_58ec;
     if (file->symbol && (file->symbol->field_4d & 2)) {
         file->size += length;
         return;
@@ -114,7 +104,7 @@ void IfilePatchNbytes(char *bytes, unsigned length, unsigned offset)
 // UTF-8 text in front of the linker directives. The link takes the length and the offset from there.
 __declspec(noinline) void SectionPatchNbytes(char *bytes, unsigned length, unsigned offset)
 {
-    if (tls_0.emit.hasChecksum)
+    if (tlsContext.makesChecksums)
         CoffUpdateChecksum((const unsigned char *)bytes, length);
     IfilePatchNbytes(bytes, length, offset);
 }

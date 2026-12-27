@@ -3,6 +3,7 @@
 // alias goes through the array-index path. A unique user can be tracked
 // the same way as an operand without a defining expression.
 #include "tuple.h"
+#include "context.h"
 struct tagPASRDLIST;
 struct tagPASINFO {
     char pad_0[8];
@@ -21,14 +22,6 @@ struct tagSYM {
     tagPASINFO *info;
     char pad_3c[40];
 };
-struct IndirState {
-    char pad_0[0xec48];
-    unsigned count;
-    char pad_ec4c[12];
-    tagSYM *symbols;
-    tagSYM *shared;
-};
-__declspec(thread) IndirState tls_0;
 
 char *getmem(unsigned, unsigned);
 int GetSymsAliased(tagSYM *, tagSYM **, int);
@@ -42,9 +35,9 @@ void ItfSetSymNum(tagSYM *, unsigned);
 tagPASRDLIST *NewIndexDefsPair(unsigned, tagBV *, tagBLOCK *, tagPASRDLIST *, int);
 
 // The address of the thread block is taken, so a call may change what is in it.
-static __forceinline IndirState *State()
+static __forceinline CContext *State()
 {
-    return &tls_0;
+    return &tlsContext;
 }
 
 // @ 0x100d3150 forced 0,1,2,26,27,24,29,3,10,11,12,14,15,20,25,16,28,13,4,5,17,18,19,21,23,22,6,7,8,9; order 9 2 < 1
@@ -78,23 +71,23 @@ unsigned IndirPasAux(tagSYM *sym, tagBV *bv, unsigned index, tagBLOCK *block, in
             if (!defs)
                 return index;
             tagSYM *fresh = (tagSYM *)getmem(8, sizeof(tagSYM));
-            fresh->next = State()->symbols;
-            State()->symbols = fresh;
+            fresh->next = State()->tls_ec58;
+            State()->tls_ec58 = fresh;
             fresh->info = (tagPASINFO *)getmem(8, sizeof(tagPASINFO));
-            fresh->info->pairs = NewIndexDefsPair(State()->count, defs, block, 0, 0);
+            fresh->info->pairs = NewIndexDefsPair(State()->tls_ec48, defs, block, 0, 0);
             ItfSetSymNum(fresh, index);
             if (out)
                 *out = 1;
-            return State()->count++;
+            return State()->tls_ec48++;
         }
         if (users != 1) {
-            if (!tls_0.shared) {
-                tls_0.shared = (tagSYM *)getmem(8, sizeof(tagSYM));
-                tls_0.shared->next = tls_0.symbols;
-                tls_0.symbols = tls_0.shared;
-                tls_0.shared->info = (tagPASINFO *)getmem(8, sizeof(tagPASINFO));
+            if (!tlsContext.tls_ec5c) {
+                tlsContext.tls_ec5c = (tagSYM *)getmem(8, sizeof(tagSYM));
+                tlsContext.tls_ec5c->next = tlsContext.tls_ec58;
+                tlsContext.tls_ec58 = tlsContext.tls_ec5c;
+                tlsContext.tls_ec5c->info = (tagPASINFO *)getmem(8, sizeof(tagPASINFO));
             }
-            return GetDerefIndex(tls_0.shared, defs, bv, block, unique, out);
+            return GetDerefIndex(tlsContext.tls_ec5c, defs, bv, block, unique, out);
         }
         sym = alias;
         marked = sym;

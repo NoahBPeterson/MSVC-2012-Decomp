@@ -1,5 +1,6 @@
 // dop2 (main.obj): drive one compilation - open the IL streams, build the call graph, run WPA under LTCG,
 // then hand the function list to the per-function pipeline.
+#include "context.h"
 class ValidateNoWorkerWrite;
 class ValidateNoWorkerRead;
 template <class T, class V> class AccessControlled { public: T value; };
@@ -26,10 +27,6 @@ struct tagMOD {
     char pad_38c[0x398 - 0x38c];
     unsigned flags_398;              // 0x398
 };
-
-extern __declspec(thread) tagMOD *tls_850;       // Module
-extern __declspec(thread) char *tls_854;         // Modulename
-extern __declspec(thread) int tls_dcbc;          // LineOffset
 
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
@@ -77,7 +74,7 @@ static __forceinline void CheckAbort()
 {
     if (AbortInProgress)
         ExitPass(0x80);
-    tls_dcbc = 0;
+    tlsContext.line = 0;
 }
 
 extern "C" void _ReadWriteBarrier();
@@ -87,29 +84,29 @@ extern "C" void _ReadWriteBarrier();
 void dop2()
 {
     if (!Ltcg.value) {
-        for (tls_850 = ModListHead.value; tls_850; tls_850 = tls_850->next) {
-            tls_854 = tls_850->name;
+        for (tlsContext.module = ModListHead.value; tlsContext.module; tlsContext.module = tlsContext.module->next) {
+            ((char *&)tlsContext.moduleName) = tlsContext.module->name;
         _ReadWriteBarrier();    // the module is loaded again after this store, not before it
-            if (!(tls_850->flags_388 & 4)) {
-                IlOpen(ModGetILMap(&tls_850->field_274, tls_850->files, tls_850->objects, 2), "ex");
-                IlOpen(ModGetILMap(&tls_850->field_268, tls_850->files, tls_850->objects, 1), "sy");
+            if (!(tlsContext.module->flags_388 & 4)) {
+                IlOpen(ModGetILMap(&tlsContext.module->field_274, tlsContext.module->files, tlsContext.module->objects, 2), "ex");
+                IlOpen(ModGetILMap(&tlsContext.module->field_268, tlsContext.module->files, tlsContext.module->objects, 1), "sy");
             }
         }
     }
     CreateSpecialSymbols();
     int metaLoaded = 0;
     CheckAbort();
-    for (tls_850 = ModListHead.value; tls_850; tls_850 = tls_850->next) {
-        tls_854 = tls_850->name;
+    for (tlsContext.module = ModListHead.value; tlsContext.module; tlsContext.module = tlsContext.module->next) {
+        ((char *&)tlsContext.moduleName) = tlsContext.module->name;
         _ReadWriteBarrier();
-        if (((tls_850->flags_398 & 2) || ((tls_850->flags_398 & 8) && (int)tls_850->flags_398 >= 0))
-            && !(tls_850->flags_388 & 4)) {
+        if (((tlsContext.module->flags_398 & 2) || ((tlsContext.module->flags_398 & 8) && (int)tlsContext.module->flags_398 >= 0))
+            && !(tlsContext.module->flags_388 & 4)) {
             if (!metaLoaded) {
                 IMetaLoadALink();
                 IMetaGetImportedMetaData();
                 metaLoaded = 1;
             }
-            ooBuildInheritanceGraph(tls_850);
+            ooBuildInheritanceGraph(tlsContext.module);
         }
     }
     if (metaLoaded) {
@@ -117,46 +114,46 @@ void dop2()
         IMetaReleaseDispenserAndAlink();
         freemem(POOL_20);
     }
-    tls_dcbc = 0;
+    tlsContext.line = 0;
     if (Ltcg.value)
         ModFreePendingNativeSymsReplacedByManaged();
     if (CGnodes.value) {
         CheckAbort();
         CgBuildCallGraph();
-        tls_dcbc = 0;
+        tlsContext.line = 0;
     } else {
         SsrOrderInitializer();
     }
     InlInit();
-    tls_850 = ModListHead.value;
+    tlsContext.module = ModListHead.value;
     ItfInit();
     RtcInitSeg();
     if (Ltcg.value && !Fcvtcil.value) {
         CheckAbort();
         WpaPrePass();
-        tls_dcbc = 0;
+        tlsContext.line = 0;
         WpaClearScratchFields();
     }
     if (BGIEnabled.value) {
         CheckAbort();
         BGIInit();
-        tls_dcbc = 0;
+        tlsContext.line = 0;
     }
     CheckAbort();
     EncInit();
-    tls_dcbc = 0;
+    tlsContext.line = 0;
     if (BGIEnabled.value)
         BGIGlobalAnalysis();
     if (PogoMasterFlag.value)
         PogoCgWpaPostPass();
     if (UseNewColor.value) {
-        tls_850 = ModListHead.value;
+        tlsContext.module = ModListHead.value;
         NColMdInitialize();
     }
     if (Ltcg.value) {
         LtcgUpdateStatus();
         if (PogoMasterFlag.value == 1 && !FAnyGloboptEnabled.value) {
-            tls_850 = ModListHead.value;
+            tlsContext.module = ModListHead.value;
             warning(1, 0x3c4);
         }
     }
@@ -164,7 +161,7 @@ void dop2()
     totalNumberOfMnFunc.value = 0;
     totalNumberOfFunc.value = 0;
     if (CGnodes.value) {
-        tls_850 = ModListHead.value;
+        tlsContext.module = ModListHead.value;
         MscMakeDummyFuncSymbol();
     }
     DoMultithreadedCompilation();

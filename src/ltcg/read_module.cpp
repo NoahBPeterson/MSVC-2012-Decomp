@@ -1,3 +1,4 @@
+#include "context.h"
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 struct tagILMAP { char *cursor, *base; char field_8[0x124]; };
@@ -21,7 +22,6 @@ extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> TypeOptCfgFileN
 extern AccessControlled<int, ValidateNoWorkerWrite> FcvtcilLoadingPch;
 extern AccessControlled<unsigned char, ValidateNoWorkerWrite> ModuleGeneratesCode;
 extern AccessControlled<long, ValidateNoWorkerWrite> SsrTrailerOffset;
-extern __declspec(thread) tagMOD *tls_850;
 tagILMAP *ModGetILMap(tagILMAP *, tagFILEMAPLIST *, tagOBJMAPLIST *, int);
 void LtcgCleanupPreviousModule();
 void getsym(tagILMAP *, tagFUNC *);
@@ -36,7 +36,7 @@ void LtcgReadGlobals(tagMOD *module)
         TypeSystem::builder.value = Allocate<4, TypeSystem::Builder>();
         TypeSystem::ReadConfiguration(TypeOptCfgFileName.value);
     }
-    tls_850 = module;
+    tlsContext.module = module;
     tagILMAP *map = ModGetILMap(&module->map, module->files, module->objects, 0);
     if (FcvtcilLoadingPch.value) {
         map->cursor = map->base + SsrTrailerOffset.value;
@@ -44,7 +44,7 @@ void LtcgReadGlobals(tagMOD *module)
     } else {
         LtcgCleanupPreviousModule();
         ModuleGeneratesCode.value = 0;
-        if (!(tls_850->flags & 4)) {
+        if (!(tlsContext.module->flags & 4)) {
             getsym(map, 0);
             ModTransitiveReferenceClosure();
         }
@@ -66,7 +66,7 @@ void LtcgWriteMbyte(const char *, int);
 // @ 0x10117570 exact
 void LtcgGetDirectives(void *data, void *module)
 {
-    tls_850 = (tagMOD *)module;
+    tlsContext.module = (tagMOD *)module;
     obj_add_comments();
     LtcgGetNextSym((tagMOD *)module);
     while (tagSYMBOL *sym = LtcgGetNextSym(0))

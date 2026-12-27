@@ -2,6 +2,7 @@
 // SymWalkTuples (sym.obj): the symbol walk over a tuple list.
 
 #include "tuple.h"
+#include "context.h"
 
 // The data handed to a SymWalk callback: 0x14 bytes.
 struct tagSYMWALKDATA {
@@ -64,15 +65,9 @@ static __forceinline tagTUPLEAUX *Aux(Tuple *t)
 void __fastcall SymMarkVisited(tagSYMWALKDATA *data);
 void __fastcall SymWalkTuples(Tuple *t, void (__fastcall *cb)(tagSYMWALKDATA *), tagSYMWALKDATA *data);
 
-struct TlsBlock8 {
-    char field_0[0x10734];
-    int field_10734;        // TLS 0x1073c: at 1 the operand lists of calls and branches are walked too
-};
-extern __declspec(thread) TlsBlock8 tls_8;
-
-static __forceinline TlsBlock8 *State()
+static __forceinline CContext *State()
 {
-    TlsBlock8 *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -158,7 +153,7 @@ void __fastcall SymWalkTuples(Tuple *t, void (__fastcall *cb)(tagSYMWALKDATA *),
         case 0x0e:
         case 0x11:
         case 0x12:
-            if (State()->field_10734 == 1) {
+            if (State()->profileMode == 1) {
                 tagSYM *a = 0, *b = 0;
                 if (t->kind == 0x11 &&
                     (t->field_3c || t->opcode == 0x54d ||

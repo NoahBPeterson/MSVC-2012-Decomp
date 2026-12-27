@@ -1,7 +1,7 @@
 // Lowering: recording the shadow of the formal parameters in GS.
 #include "tuple.h"
+#include "context.h"
 
-extern __declspec(thread) int tls_116bc;
 int LoFindArgReg();
 
 struct TagSym { char pad[0xa]; unsigned char flags_a; };
@@ -13,7 +13,7 @@ struct tagFUNC { char pad[8]; FuncInner *inner; };
 void __fastcall LoRecordGSShadowFormalParams(tagFUNC *fn)
 {
     Tuple *t = Tuple::FindNext(fn->inner->list->head, 0x17);
-    tls_116bc = 0;
+    tlsContext.argRegisters = 0;
     for (Tuple *a = *(Tuple **)&t->field_2c; a; a = a->next) {
         if (LoFindArgReg() == -1)
             continue;

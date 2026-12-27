@@ -2,6 +2,7 @@
 // Types and declarations for pogo.obj (the profile-guided optimisation support).
 #pragma once
 #include "fleet/tuple_s021.h"
+#include "context.h"
 
 struct tagFUNC;
 struct BuiNoReturn {
@@ -29,8 +30,6 @@ struct tagPOGOCALLSITE;
 struct tagPOGOBRANCHINFO;
 struct tagLOOP;
 struct PogoCounts;
-
-extern __declspec(thread) int tls_1073c;
 
 enum POGOBRANCHTYPE { PBT_UNKNOWN = 0 };
 enum POGOBRANCHSTATUS { PBS_UNKNOWN = 0 };
@@ -88,7 +87,6 @@ struct tagPOGOBRANCHINFO {
 };
 
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
-extern __declspec(thread) PogoCounts *tls_107c0;
 
 // The two halves of the function's PGO data, as kept in tagFUNC::field_8.
 struct PogoListHead {

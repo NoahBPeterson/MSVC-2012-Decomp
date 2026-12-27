@@ -1,4 +1,5 @@
 // Analyzes the emitted globals of every module for buffer-overrun coloring.
+#include "context.h"
 struct tagMOD;
 struct tagSYMBOL;
 struct initil;
@@ -47,7 +48,6 @@ struct tagMOD {
     tagSYMLIST *emitted;
 };
 struct ModState { tagMOD *module; void *symtab; };
-extern __declspec(thread) ModState tls_850;
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
@@ -55,11 +55,11 @@ void AnalyzeEmittedSymbol(tagSYMBOL *, _tag_NSYMLIST *);
 // @ 0x101c3e70 forced frame align pad
 void AnalyzeModuleEmitLists(_tag_NSYMLIST *list)
 {
-    tagMOD *saved = tls_850.module;
-    for (tls_850.module = ModListHead.value; tls_850.module; tls_850.module = tls_850.module->next) {
-        tls_850.symtab = tls_850.module->symtab;
-        for (tagSYMLIST *l = tls_850.module->emitted; l; l = l->next)
+    tagMOD *saved = ((ModState &)tlsContext.module).module;
+    for (((ModState &)tlsContext.module).module = ModListHead.value; ((ModState &)tlsContext.module).module; ((ModState &)tlsContext.module).module = ((ModState &)tlsContext.module).module->next) {
+        ((ModState &)tlsContext.module).symtab = ((ModState &)tlsContext.module).module->symtab;
+        for (tagSYMLIST *l = ((ModState &)tlsContext.module).module->emitted; l; l = l->next)
             AnalyzeEmittedSymbol(l->sym, list);
     }
-    tls_850.module = saved;
+    ((ModState &)tlsContext.module).module = saved;
 }

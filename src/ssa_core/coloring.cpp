@@ -1,4 +1,5 @@
 // build: /O2
+#include "context.h"
 
 class Tuple {
 public:
@@ -11,12 +12,10 @@ public:
     static void __fastcall Remove(Tuple *t, int);
 };
 
-struct RenameStateTable {
+struct tagBESYMTAB {
     char field_0[0x10];
     void *head_10;
 };
-extern __declspec(thread) RenameStateTable *tls_11534;
-extern __declspec(thread) int tls_114e4;
 
 struct tagBLOCK {
     tagBLOCK *next;             // 0x00
@@ -31,12 +30,11 @@ struct tagFUNC {
     tagBLOCK **blocks;
 };
 
-
 // @ 0x10178fe0 forced 0,1,2,3,4,5,6,7,8,9,10,12,13,14,11; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; reg _b$1 ecx; shrinkwrap off
 void SsaColor(tagFUNC *func)
 {
-    tls_114e4 = 0;
-    RenameStateTable *state = tls_11534;
+    tlsContext.tls_114e4 = 0;
+    tagBESYMTAB *state = tlsContext.symtab;
     for (void *b = state->head_10; b; b = *(void **)b) {
         for (unsigned char *e = (unsigned char *)b + 0xc;
              e < *(unsigned char **)((char *)b + 4); e += 0x64) {

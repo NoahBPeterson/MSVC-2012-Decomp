@@ -1,6 +1,7 @@
 // build: /Zc:wchar_t-
 // Printing the machine description of instructions.
 #include "fleet/mdlist_s065.h"
+#include "context.h"
 
 // The 2nd argument of MdPrintInstr is dead at every call site; c2.dll was linked with whole-program optimisation,
 // which removed it.  A cast to a one-argument function pointer reproduces that without changing the symbol.
@@ -19,7 +20,7 @@ int __fastcall LiMdPrintValidInstr(Tuple *t1, Tuple *t2, char *s)
 // @ 0x10252720 exact
 void __fastcall MdPrintOrg(long v)
 {
-    tls_98a0 += LiPrint("\tORG $%+ld", (int)v);
+    tlsContext.column += LiPrint("\tORG $%+ld", (int)v);
 }
 
 // @ 0x10251de0 forced frame align pad
@@ -27,7 +28,7 @@ void __fastcall MdPrintOffset(long off, int n)
 {
     if (off == 0)
         return;
-    tls_98a0 += LiPrint("%-+ld", off);
+    tlsContext.column += LiPrint("%-+ld", off);
 }
 
 // @ 0x10251680 exact
@@ -70,9 +71,9 @@ char *__fastcall MdGetSymStorageSz(int n)
 // @ 0x102519e0 exact
 void __fastcall MdModuleEnd()
 {
-    tls_989c = (int)LiPrintSegEnd((tagSYMBOL *)tls_989c);
+    tlsContext.segment = LiPrintSegEnd(tlsContext.segment);
     LiPrint("END");
-    tls_98a0 = 0;
+    tlsContext.column = 0;
     LiPrint(szNewline);
 }
 
@@ -88,7 +89,7 @@ tagSYMBOL *__fastcall LiMdX86PrintSegEnd(tagSYMBOL *s)
             s = (tagSYMBOL *)s->field_5e;
     }
     LiPrint("%s\tENDS", MdGetSegName(s));
-    tls_98a0 = 0;
+    tlsContext.column = 0;
     LiPrint(szNewline);
     return 0;
 }
@@ -99,19 +100,19 @@ void __fastcall MdFuncEnd(tagFUNC *f)
     tagSYM *sym = f->field_0;
     LiPrintFeSym((tagSYMBOL *)sym);
     LiSetColumn(8);
-    tls_98a0 += LiPrint("ENDP");
+    tlsContext.column += LiPrint("ENDP");
     char *name = (char *)sym->field_4;
     if (*name == 0x3f)
         LiUndnameComment((tagSYMBOL *)sym, 1);
-    tls_98a0 = 0;
+    tlsContext.column = 0;
     LiPrint(szNewline);
 }
 
 // @ 0x10251980 exact
 void __fastcall MdModuleBegin(unsigned short *name)
 {
-    int *p = &tls_98a0;
-    int *q = &tls_989c;
+    int *p = &tlsContext.column;
+    int *q = (int *)&tlsContext.segment;
     LiPrint("include listing.inc");
     *p = 0;
     LiPrint(szNewline);
@@ -126,20 +127,20 @@ void __fastcall MdModuleBegin(unsigned short *name)
 // @ 0x102517f0 exact
 void __fastcall LiMdX86PrintSegDefHelper(tagSYMBOL *s, char *p, int n)
 {
-    tls_98a0 += LiPrint("%s\tSEGMENT", MdGetSegName(s));
+    tlsContext.column += LiPrint("%s\tSEGMENT", MdGetSegName(s));
     if (n != 0) {
-        tls_98a0 += LiPrint("\t%s%s '%s'", LiAlignToSz(s->field_43), p, s->field_3b);
+        tlsContext.column += LiPrint("\t%s%s '%s'", LiAlignToSz(s->field_43), p, s->field_3b);
     }
 }
 
 // @ 0x10251d60 forced frame align pad
 void __fastcall MdPrintLocals()
 {
-    LocalNode *s = (LocalNode *)tls_123f0;
+    LocalNode *s = (LocalNode *)tlsContext.tls_123f0;
     while (s != 0) {
         unsigned char kind = s->field_8;
         if (kind == 3) {
-            tls_98a0 += LiPrint("tv%d = %ld", s->field_20, s->field_28);
+            tlsContext.column += LiPrint("tv%d = %ld", s->field_20, s->field_28);
         } else {
             LocalInfo *p = s->field_4;
             if (kind == 5) {
@@ -149,9 +150,9 @@ void __fastcall MdPrintLocals()
                     continue;
                 }
             }
-            tls_98a0 += LiPrint("%s = %ld", list_namestring((tagSYMBOL *)p), p->field_18);
+            tlsContext.column += LiPrint("%s = %ld", list_namestring((tagSYMBOL *)p), p->field_18);
         }
-        tls_98a0 = 0;
+        tlsContext.column = 0;
         LiPrint(szNewline);
         s = s->next;
     }
@@ -181,7 +182,7 @@ void __fastcall MdPrintLocal(tagSYM *s)
         return;
     }
 
-    tagSYM *head = (tagSYM *)tls_123f0;
+    tagSYM *head = (tagSYM *)tlsContext.tls_123f0;
     tagSYM *prev = 0;
     while (head != 0 && s->field_28 > head->field_28) {
         prev = head;
@@ -191,5 +192,5 @@ void __fastcall MdPrintLocal(tagSYM *s)
     if (prev != 0)
         prev->field_2c = s;
     else
-        tls_123f0 = s;
+        tlsContext.tls_123f0 = (int)s;
 }

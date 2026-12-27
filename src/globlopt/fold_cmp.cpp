@@ -1,6 +1,7 @@
 // build: ltcg
 // Folding the comparison of two tuples to a constant (globlopt.obj): `(a op b) ? 1 : 0` is built on the calculation
 // list and folded there.
+#include "context.h"
 struct tagBLOCK;
 struct tagFUNC;
 struct tagSYM;
@@ -55,12 +56,6 @@ TupleType type_aryth(TupleType a, TupleType b);
 Tuple *GoptConstantFold(Tuple *t, tagBLOCK *block, tagFUNC *func);
 
 extern TupleType g_103e7908;        // the type of an int
-// The thread's block from offset 0x90 on, where the link of this one file puts it.
-struct LoptThreadState {
-    unsigned char field_90[0xdde8 - 0x90];
-    Tuple *calcEnd;                 // 0xdde8: the last block tuple of the calculation list
-};
-extern __declspec(thread) LoptThreadState tls_90;
 
 // The body src/tuple/maketmpquestion.cpp matches, here for the whole-program link: it reads no opcode, so the call
 // below passes none.
@@ -94,7 +89,7 @@ __declspec(noinline) Tuple *Tuple::MakeTmpQuestion(unsigned long op, TupleType t
 // The last instruction of the calculation list. The assumption makes c2 read the list again at every use.
 static __forceinline Tuple *LastCalculated()
 {
-    Tuple *end = tls_90.calcEnd;
+    Tuple *end = tlsContext.calcList;
     __assume(end != 0);
     return end->prev;
 }
@@ -109,7 +104,7 @@ Tuple *AppendQuestion(TupleType type, Tuple *cond, Tuple *yes, Tuple *no, unsign
 Tuple *LoptFoldCmp(Tuple *a, Tuple *b, unsigned char condition)
 {
     LoptCalcClear();
-    Tuple *end = tls_90.calcEnd;
+    Tuple *end = tlsContext.calcList;
     Tuple *compare = Tuple::MakeTmpCompare(0x53d, type_aryth(a->type, b->type), a, b, Tuple::InsertBefore, end);
     Tuple::MakeTmpQuestion(0x53e, g_103e7908, compare->dst, Tuple::MakeIntConst(g_103e7908, 1),
                            Tuple::MakeIntConst(g_103e7908, 0), condition, Tuple::InsertBefore, end);

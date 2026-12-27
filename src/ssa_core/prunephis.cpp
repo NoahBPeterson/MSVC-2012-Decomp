@@ -1,5 +1,6 @@
 // build: ltcg /O2
 // SsaPrunePhis: removes the phis that no instruction uses. In a file of its own because the original is built for speed.
+#include "context.h"
 
 struct tagSYM {
     char field_0[8];                // 0x00
@@ -61,15 +62,7 @@ enum tagMEMPOOL { MEMPOOL_PHI = 0x19 };
 extern const unsigned long RegAttrib[];
 
 // The compiler's state of the thread.
-struct ThreadState {
-    char field_0[0x114c0];
-    int field_114c0;
-};
 // Defined here, not extern: the one-file link then has it at offset 0, as the original has.
-__declspec(thread) struct {
-    char field_0[8];
-    ThreadState state;
-} tls_0;
 
 void SsaRemoveAllUses(Tuple *t);
 void freemem(tagMEMPOOL pool);
@@ -174,9 +167,9 @@ void SsaPrunePhis(tagFUNC *func)
                 continue;
         }
 
-        ThreadState *state = &tls_0.state;
+        CContext *state = &tlsContext;
         __assume(state != 0);
-        if (state->field_114c0) {
+        if (state->haveDead) {
             unsigned char second = instr->secondary_opcode;
             __assume(instr != 0);
             if (second == 0x12)

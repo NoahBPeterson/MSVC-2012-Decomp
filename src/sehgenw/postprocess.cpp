@@ -1,5 +1,6 @@
 // build: ltcg /Zc:wchar_t-
 // Post-process SEH scopes and control transfers.
+#include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 struct tagFUNC;
@@ -112,21 +113,7 @@ struct ModuleState {
     unsigned char flags;
 };
 // This link places the thread state at +0x1a0.
-struct ThreadState {
-    char field_1a0[0x850 - 0x1a0];
-    ModuleState *module;
-    char field_854[0xdbec - 0x854];
-    Scope *top, *freeList;
-    tagSEHINFO *tries;
-    char field_dbf8[0xdca0 - 0xdbf8];
-    unsigned intTypeBits;
-    char field_dca4[12];
-    int absLine;
-    char field_dcb4[8];
-    int line;
-};
-extern __declspec(thread) ThreadState tls_1a0;
-static inline TupleType &intType() { return (TupleType &)tls_1a0.intTypeBits; }
+static inline TupleType &intType() { return (TupleType &)tlsContext.pointerType; }
 enum tagMEMPOOL { PoolZero };
 tagSYMBOL *newname(unsigned, long, unsigned short, tagMEMPOOL, int, unsigned long);
 void SymSetAddrTaken(tagSYM *);
@@ -191,15 +178,15 @@ static __forceinline tagSYMBOL *newTemp(unsigned storage)
 
 static __forceinline void popScope()
 {
-    Scope *next = tls_1a0.top->next;
-    tls_1a0.top->next = tls_1a0.freeList;
-    tls_1a0.freeList = tls_1a0.top;
-    tls_1a0.top = next;
+    Scope *next = ((Scope *)tlsContext.scopes)->next;
+    ((Scope *)tlsContext.scopes)->next = ((Scope * &)tlsContext.freeScopes);
+    ((Scope * &)tlsContext.freeScopes) = ((Scope * &)tlsContext.scopes);
+    ((Scope * &)tlsContext.scopes) = next;
 }
 
 static __forceinline void insertMarker(Tuple *t, tagSEHINFO *info)
 {
-    if (!(tls_1a0.module->flags & 4)) {
+    if (!(((ModuleState *)tlsContext.module)->flags & 4)) {
         Tuple *marker = Tuple::MakeExcept(0x588, intType());
         Tuple::InsertAfter(t, marker);
         marker->info = info;
@@ -258,16 +245,16 @@ void __fastcall WvmPostProcessSEH(tagFUNC *func)
 {
     int depth = 0;
     ComEhRecalcStates(func);
-    tls_1a0.freeList = 0;
-    tls_1a0.top = 0;
+    tlsContext.freeScopes = 0;
+    tlsContext.scopes = 0;
     Tuple *end = func->blocks[1]->last;
     Tuple *cursor = func->blocks[0]->first->next;
     while (cursor != end) {
         Tuple *t = cursor;
         Tuple *next = t->next;
-        tls_1a0.line = t->line;
+        tlsContext.line = t->line;
         if (LineOf(t))
-            tls_1a0.absLine = LineOf(t) + func->lineBase;
+            tlsContext.sourceLine = LineOf(t) + func->lineBase;
 
         switch (t->opcode) {
         case 0x549:
@@ -282,7 +269,7 @@ void __fastcall WvmPostProcessSEH(tagFUNC *func)
                 if (depth != 0) {
                     tagSEHINFO *info = current_try();
                     if (!(info->flags & 8) && info->field_18 >= 0)
-                        info = find_ti(tls_1a0.tries, info->field_18);
+                        info = find_ti(tlsContext.tries, info->field_18);
                     t->scope = info;
                 }
                 Tuple::Remove(t->src->sym->definition, 0);
@@ -298,7 +285,7 @@ void __fastcall WvmPostProcessSEH(tagFUNC *func)
                     if (info->flags & 12)
                         break;
                     int state = info->field_14 > info->field_18 ? info->field_14 : info->field_18;
-                    info = find_ti(tls_1a0.tries, state);
+                    info = find_ti(tlsContext.tries, state);
                 }
                 WvmEhMakeComCall(t->dst, L"GetExceptionCode", Tuple::InsertBefore, t);
                 Tuple::Remove(t, 0);

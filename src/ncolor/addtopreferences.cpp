@@ -1,6 +1,7 @@
 // Gather register preferences for a tuple, preserving an existing list and
 // optionally appending new preferences to its tail.
 #include "tuple.h"
+#include "context.h"
 
 typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
@@ -39,20 +40,11 @@ struct tagNCOLLIFETIME {
     char pad_50[0xc];
 };
 
-struct AllocatorState {
-    char pad_0[0xf638];
-    tagNCOLLIFETIME *lifetimes;
-};
-struct ThreadBlock {
-    char pad_0[8];
-    AllocatorState state;
-};
-extern __declspec(thread) ThreadBlock tls_0;
 
 // The allocator's state, read through a pointer: its address is worked out once and the fields are read relative to it.
-static __forceinline AllocatorState *State()
+static __forceinline CContext *State()
 {
-    AllocatorState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -78,7 +70,7 @@ static __forceinline tagSYM *RegisterAt(Tuple *t, unsigned position)
 {
     tagSYM *reg = t->reg;
     if (!reg) {
-        tagNCOLLIFETIME *life = &State()->lifetimes[t->sym->home->candidate];
+        tagNCOLLIFETIME *life = &State()->candidates[t->sym->home->candidate];
         if (life->flags & 0x100) {
             NColRewriteAsTree(life);
             life->flags &= ~0x100;

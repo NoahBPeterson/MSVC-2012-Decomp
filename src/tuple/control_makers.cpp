@@ -1,4 +1,5 @@
 #include "control_types.h"
+#include "context.h"
 
 struct tagBV {
     void *head;
@@ -27,7 +28,6 @@ public:
     ReturnTuple() : OpTuple(15) {}
 };
 extern TupleType g_103f3874;
-extern __declspec(thread) unsigned short tls_dcbc;
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvFreeList(tagBV *);
 
@@ -83,6 +83,6 @@ Tuple *Tuple::MakeReturn(unsigned long op, TupleType type, Tuple *, Tuple *src,
     AppendSrcInstrMemRefRegs(t);
     if (insert)
         insert(where, t);
-    t->line = tls_dcbc;
+    t->line = ((unsigned short &)tlsContext.line);
     return t;
 }

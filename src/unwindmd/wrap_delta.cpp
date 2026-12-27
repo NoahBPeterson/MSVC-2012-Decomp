@@ -1,14 +1,10 @@
 #include "unwind.h"
+#include "context.h"
 struct RegisterInfo {
     char field_0[0x2c];
     unsigned bit;
     char field_30[0x34];
 };
-struct RegisterState {
-    char field_0[0x113ec];
-    RegisterInfo *registers;
-};
-extern __declspec(thread) char tls_0[];
 extern const unsigned long RegAttrib[];
 tagUWLIST *UWGetSaveItem(unsigned long);
 tagWRAPRGN *UWCreateNewWrapRegion(tagWRAPRGN *, tagFUNCLOC *, long, int);
@@ -22,9 +18,9 @@ tagWRAPRGN *UWCreateWrapRegionDelta(tagWRAPRGN *parent, long delta, tagFUNCLOC *
         if ((RegAttrib[reg] & 3) != 1)
             continue;
         unsigned bank = reg > 16 ? 16 : 0;
-        RegisterState *state = (RegisterState *)(tls_0 + 8);
+        CContext *state = &tlsContext;
         __assume(state != 0);
-        unsigned bit = state->registers[reg].bit + bank;
+        unsigned bit = ((RegisterInfo *&)state->registers)[reg].bit + bank;
         if (delta & (1u << bit)) {
             tagUWLIST *code = (tagUWLIST *)getmem(0, sizeof(tagUWLIST));
             *code = *UWGetSaveItem(reg);

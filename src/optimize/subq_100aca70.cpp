@@ -6,6 +6,7 @@
 // The helpers that carry the name of a function of the DLL have its text: OptIdentityCst (src/optimize/
 // subq_1004d4d0.cpp) and Tuple::MakeIntConst (src/tuple/makeintconst.cpp), which the profile inlined here at one call
 // and at two; IsSameAssociative is the one of src/optimize/pureexpr.cpp.
+#include "context.h"
 extern "C" void *__cdecl memset(void *, int, unsigned);
 __forceinline void *__cdecl operator new(unsigned, void *p) { return p; }
 #include "real_constant.h"
@@ -188,38 +189,19 @@ enum FPMOperation {
 
 // The compiler's thread-local state, with the fields used here. The one-file link places this definition at offset 0 of
 // the thread's block, where the state starts in the original; the optimizer's part of it starts at offset 8.
-struct OptState {
-    char field_8[0x7bc - 8];
-    TupleBase *freeIntConsts;       // +0x7bc
-    char field_7c0[0xf6e8 - 0x7c0];
-    Tuple *statement;               // +0xf6e8: the return or branch whose operand tree is optimised, else 0
-    int changed;                    // +0xf6ec: a rewrite changed the tree
-    char field_f6f0[4];
-    int optPass;                    // +0xf6f4: the OptFuncExpr pass (1 or 2) while it runs, else 0
-    int round;                      // +0xf6f8: the round OptPureExpr is in, 1 to 3, else 0
-    char field_f6fc[0x1073c - 0xf6fc];
-    int pogo;                       // +0x1073c: a profile is used or made
-    char field_10740[0x123f4 - 0x10740];
-    int wvm;                        // +0x123f4
-};
-struct ThreadState {
-    char field_0[8];
-    OptState opt;
-};
-__declspec(thread) ThreadState tls_0;
 
 // The state reached through its address (docs/codegen.md, "Thread-local state").
-static __forceinline OptState *State()
+static __forceinline CContext *State()
 {
-    OptState *state = &tls_0.opt;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
 
 // The same for the whole state.
-static __forceinline ThreadState *Thread()
+static __forceinline CContext *Thread()
 {
-    ThreadState *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -409,7 +391,7 @@ static __forceinline bool IsPowerOfTwo(__int64 value) { return value > 0 && (val
 // The size of the largest integer a register operation takes here.
 static __forceinline int MaxIntSize()
 {
-    if (Thread()->opt.wvm)
+    if (Thread()->managed)
         return 4;
     return 8;
 }
@@ -443,9 +425,9 @@ static __forceinline __int64 CutToType(__int64 value, TupleType type)
 // Tuple::MakeIntConst without the value.
 static __forceinline Tuple *NewIntConst(TupleType type)
 {
-    TupleBase *p = tls_0.opt.freeIntConsts;
+    TupleBase *p = ((TupleBase *&)tlsContext.freeTuples[0x30]);
     if (p) {
-        tls_0.opt.freeIntConsts = p->next;
+        ((TupleBase *&)tlsContext.freeTuples[0x30]) = p->next;
         memset(p, 0, sizeof(IntConstTuple));
     } else {
         p = (TupleBase *)getmem(0, sizeof(IntConstTuple));
@@ -616,7 +598,7 @@ static __forceinline unsigned char RelationOf(Tuple *parent)
 // The condition code of the branch whose tree this is.
 static __forceinline void SetCondition(unsigned char relation)
 {
-    tls_0.opt.statement->condition = relation;
+    tlsContext.statement->condition = relation;
 }
 
 // Do the two values of a question differ for certain? An address is never 0.
@@ -697,7 +679,7 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
                     Tuple::FreeList(t->src);
                 t->src = src;
                 t = OptLiftSrc(t, parent);
-                tls_0.opt.changed = 1;
+                tlsContext.changed = 1;
                 return t;
             }
         } else if (IsSameAssociative(t, src)) {         // x + (y + z) -> x + y + z
@@ -730,7 +712,7 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
                         Tuple::RemoveSrc(t, other);
                         OptHoistOutSideEffect(src);
                         Tuple::ReplaceSrc(t, src, MakeZero(src->type));
-                        tls_0.opt.changed = 1;
+                        tlsContext.changed = 1;
                         return OptPeeps(t, parent);
                     }
                     // (&s + a) - (&s + b) -> a - b
@@ -741,7 +723,7 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
                             next = otherNext;
                         Tuple::RemoveSrc(t, other);
                         Tuple::ReplaceSrc(t, src, distance);
-                        tls_0.opt.changed = 1;
+                        tlsContext.changed = 1;
                         break;
                     }
                 }
@@ -758,7 +740,7 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
             Tuple *divisor = t->src->next;
             _FMdiv(&Flone, &divisor->real, &real, FPMOperationIsAllowed(FPM_FOLD));
             Tuple::ReplaceSrc(t, t->src->next, Tuple::MakeFloatConst(t->src->next->type, &real));
-            tls_0.opt.changed = 1;
+            tlsContext.changed = 1;
             return t;
         }
         // fall through: signs move the same way through a division
@@ -809,7 +791,7 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
                         t->src = first;
                         first->next = src;
                         src->next = 0;
-                        tls_0.opt.changed = 1;
+                        tlsContext.changed = 1;
                         return OptPeeps(t, parent);
                     }
                 }
@@ -820,7 +802,7 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
             }
             if (src->opcode == OPNEG) {                 // -x * y -> -(x * y)
                 OptLiftSrc(src, t);
-                tls_0.opt.changed = 1;
+                tlsContext.changed = 1;
                 t = OptPeeps(t, parent);
                 t = OptInsertUnary(OPNEG, t, parent);
                 // OptInsertUnary never returns 0. Measured: without this `parent` and its /GS copy become two values.
@@ -858,9 +840,9 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
     }
 
     case OPNEG:                                         // the negation goes into its operand
-        if (OptTryNeg(src, t, (tls_0.opt.round == 3) + 2)) {
+        if (OptTryNeg(src, t, (tlsContext.round == 3) + 2)) {
             t = OptLiftSrc(t, parent);
-            tls_0.opt.changed = 1;
+            tlsContext.changed = 1;
             return t;
         }
         break;
@@ -868,14 +850,14 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
     case OPNOT:
         if (src->opcode == OPNOT) {                     // ~~x -> x
             t = OptLiftSrc(OptLiftSrc(t, parent), parent);
-            tls_0.opt.changed = 1;
+            tlsContext.changed = 1;
             return t;
         }
         if (src->opcode == OPNEG) {                     // ~-x -> x - 1
             OptLiftSrc(src, t);
             t->opcode = MapOpcode(OPADD);
             Tuple::AppendSrc(t, Tuple::MakeIntConst(t->type, -1));
-            tls_0.opt.changed = 1;
+            tlsContext.changed = 1;
             return OptPeeps(t, parent);
         }
         break;
@@ -887,7 +869,7 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
                 t = Tuple::ReplaceSrc(parent, t, MakeZero(t->type));
             else
                 t = MakeZero(t->type);
-            tls_0.opt.changed = 1;
+            tlsContext.changed = 1;
             return t;
         }
         if ((src->kind == KIND_INT_CONST && src->ival == 0)
@@ -896,7 +878,7 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
             OptInsertUnary(OPNEG, next, t);
             Tuple::RemoveSrc(t, src);
             t = OptLiftSrc(t, parent);
-            tls_0.opt.changed = 1;
+            tlsContext.changed = 1;
             return t;
         }
         if (src->kind == KIND_DATA_ADDR && next->kind == KIND_DATA_ADDR && src->sym->base == next->sym->base) {
@@ -904,16 +886,16 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
             Tuple *distance = Tuple::MakeIntConst(t->type, src->sym->offset - next->sym->offset);
             if (parent)
                 distance = Tuple::ReplaceSrc(parent, t, distance);
-            tls_0.opt.changed = 1;
+            tlsContext.changed = 1;
             return distance;
         }
         break;
 
     case OPSHR:
-        if (tls_0.opt.optPass == 2) {                       // (x >> 8) & 0xff and the like: a load of the byte
+        if (tlsContext.optPass == 2) {                       // (x >> 8) & 0xff and the like: a load of the byte
             Tuple *load = OptShiftRightByOffset(t, 0);
             if (load) {
-                tls_0.opt.changed = 1;
+                tlsContext.changed = 1;
                 return load;
             }
         }
@@ -923,7 +905,7 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
             if (src->opcode == OPMUL && OptHasConst(src->src) && OptShlToMul(t)) {  // (x * c1) << c2 -> x * c1 * 2^c2
                 Tuple::TransferSrcs(t, src);
                 Tuple::RemoveSrc(t, src);
-                tls_0.opt.changed = 1;
+                tlsContext.changed = 1;
                 return OptConstFold(t, parent);
             }
         }
@@ -948,7 +930,7 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
                 src->src = count;
                 count->next = next;
                 next->next = 0;
-                tls_0.opt.changed = 1;
+                tlsContext.changed = 1;
                 OptConstFold(src, t);
                 return t;
             }
@@ -968,12 +950,12 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
                     Tuple::Free(t);
                 t = zero;
             }
-            tls_0.opt.changed = 1;
+            tlsContext.changed = 1;
             break;
         } else {
             Tuple *folded = OptFoldShifts(src, 0, t, parent);
             if (folded) {
-                tls_0.opt.changed = 1;
+                tlsContext.changed = 1;
                 t = folded;
                 break;
             }
@@ -994,7 +976,7 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
                     Tuple::Free(t);
                     t = MakeZero(type);
                 }
-                tls_0.opt.changed = 1;
+                tlsContext.changed = 1;
                 return t;
             }
         }
@@ -1004,7 +986,7 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
         if (IsUnsigned(type) && next->kind == KIND_INT_CONST && IsPowerOfTwo(next->ival)) {
             t->opcode = MapOpcode(OPAND);               // x % 2^n -> x & (2^n - 1)
             next->ival = Tuple::FixIval(next->ival - 1, type);
-            tls_0.opt.changed = 1;
+            tlsContext.changed = 1;
             return t;
         }
         break;
@@ -1014,7 +996,7 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
         if (src->opcode == OPSHR && !t->src->next->next) {      // (x >> 8) & 0xff -> the byte of x
             Tuple *load = OptExtractUnsigned(t, parent);
             if (load) {
-                tls_0.opt.changed = 1;
+                tlsContext.changed = 1;
                 return load;
             }
         }
@@ -1048,7 +1030,7 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
                 }
                 first->next = t->src;
                 t->src = first;
-                tls_0.opt.changed = 1;
+                tlsContext.changed = 1;
                 return OptPeeps(t, parent);
             }
         }
@@ -1057,7 +1039,7 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
     case OPOVCHECK:                                     // a constant needs no check
         if ((src->kind == KIND_INT_CONST && !(src->operandFlags & 1)) || src->kind == KIND_FLOAT_CONST) {
             t = OptLiftSrc(t, parent);
-            tls_0.opt.changed = 1;
+            tlsContext.changed = 1;
             return t;
         }
         break;
@@ -1080,8 +1062,8 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
                             if (parent)
                                 parent->relation = TupCCInverse[relation];
                             else {
-                                if (tls_0.opt.pogo)
-                                    PogoFixCBranch(tls_0.opt.statement, TupCCInverse[relation]);
+                                if (tlsContext.profileMode)
+                                    PogoFixCBranch(tlsContext.statement, TupCCInverse[relation]);
                                 SetCondition(TupCCInverse[relation]);
                             }
                             break;
@@ -1117,16 +1099,16 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
                                                                           TupCCInverse[result], 0, false)))
                                 return t;
                         }
-                        if (tls_0.opt.pogo && !parent)
-                            PogoFixCBranch(tls_0.opt.statement, result);
+                        if (tlsContext.profileMode && !parent)
+                            PogoFixCBranch(tlsContext.statement, result);
                         Tuple::UnlinkSrc(question, compare);
                         if (parent) {
                             parent->relation = result;
                             Tuple::ReplaceSrc(parent, t, compare);
                         } else {
                             SetCondition(result);
-                            Tuple::RemoveFromCondSetterList(tls_0.opt.statement, t);
-                            Tuple::MakeCondSetterList(tls_0.opt.statement, compare);
+                            Tuple::RemoveFromCondSetterList(tlsContext.statement, t);
+                            Tuple::MakeCondSetterList(tlsContext.statement, compare);
                             Tuple::Free(t);
                         }
                         t = compare;
@@ -1156,7 +1138,7 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
                 OptLiftSrc(convert, holder);
                 t->type = g_103e81fc;
                 t->src->type = g_103e81fc;
-                tls_0.opt.changed = 1;
+                tlsContext.changed = 1;
                 return t;
             }
         }
@@ -1169,14 +1151,14 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
             result = OptSingleBitQop(t, parent);
         if (result) {
             t = result;
-            tls_0.opt.changed = 1;
+            tlsContext.changed = 1;
         }
         break;
     }
 
     case OPCONVERT:
         // single(double tree op constant) -> tree op constant, in single
-        if (tls_0.opt.wvm && t->type.bits == g_103e81fc.bits && src->type.bits == g_103e81f0.bits
+        if (tlsContext.managed && t->type.bits == g_103e81fc.bits && src->type.bits == g_103e81f0.bits
             && (!parent || parent->opcode != OPPAREN) && FPMOperationIsAllowed(FPM_NARROW_TREE)) {
             Tuple *paren, *tree;
             if (IS_REG(src) && src->sym->Definition())
@@ -1196,18 +1178,18 @@ Tuple *OptPeeps(Tuple *t, Tuple *parent)
                     for (; paren->opcode == OPPAREN; paren = paren->src)
                         OptRetypeOp(paren, g_103e81fc);
                     t = OptLiftSrc(t, parent);
-                    tls_0.opt.changed = 1;
+                    tlsContext.changed = 1;
                     return t;
                 }
             }
         }
         while (src->opcode == OPCONVERT && CanSkipConvert(t, src)) {
             src = OptLiftSrc(src, t);
-            tls_0.opt.changed = 1;
+            tlsContext.changed = 1;
         }
         if (t->type.bits == src->type.bits) {
             t = OptLiftSrc(t, parent);
-            tls_0.opt.changed = 1;
+            tlsContext.changed = 1;
         }
         break;
     }

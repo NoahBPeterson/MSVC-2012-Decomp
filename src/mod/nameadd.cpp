@@ -2,13 +2,7 @@
 // Insert a symbol under its hash in the L2 name -> symbol table.
 #include <string.h>
 #include "mod.h"
-
-// The thread's block from 0x30 on, up to the free list of the name table.
-struct NameSymtabTls {
-    char pad[0x41c];
-    tagHASHBUCKET *freeList;                        // +0x44c
-};
-extern __declspec(thread) NameSymtabTls tls_30;
+#include "context.h"
 
 // The original calls MscListNew and leaves its unused pool argument alone;
 // the ltcg link drops that argument once it sees the body ignores it.
@@ -39,7 +33,7 @@ void ModAddSsrInNameSymtab(tagSYMBOL *sym, unsigned long hash)
 {
     if (ModDontMergeSymbol(sym))
         return;
-    tagHASHBUCKET **freeList = &tls_30.freeList;
+    tagHASHBUCKET **freeList = &tlsContext.freeBuckets;
     tagHASHBUCKET *b = MscListNew<tagHASHBUCKET>(0, freeList);
     unsigned bucket = nameBucket(hash);
     b->symbol = sym;

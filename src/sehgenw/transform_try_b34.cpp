@@ -1,6 +1,7 @@
 // build: /GS
 // sehgenw.obj: turns the try/catch/finally tuples of the common exception model into the ones for native exceptions.
 #include <malloc.h>
+#include "context.h"
 
 class Tuple;
 
@@ -57,11 +58,6 @@ struct TryBlock {
     int field_c;
 };
 
-extern __declspec(thread) int tls_dcb0;     // the current source line
-extern __declspec(thread) int tls_dcbc;     // the same, counted from the function's first line
-extern __declspec(thread) void *tls_dce4, *tls_dce8, *tls_dcec;
-extern __declspec(thread) int tls_1297c;    // the number of handlers
-extern __declspec(thread) int tls_12984;
 extern TupleType g_103fa150;
 
 char *getmem(unsigned pool, unsigned size);
@@ -84,7 +80,7 @@ void ComEHTryCatchFinallyTransform(tagFUNC *func)
     int depth = 0;
     TryBlock *freeBlocks = 0;
     TryBlock *block = 0;
-    tls_1297c = 0;
+    tlsContext.handlerCount = 0;
     Tuple *t;
     for (t = func->body->entry->first; t; t = t->next)
         t->field_24 = 0;
@@ -129,15 +125,15 @@ void ComEHTryCatchFinallyTransform(tagFUNC *func)
             if (!handler)
                 break;
             WvmEHTransformCatch(handler, t, t, depth);
-            tls_dcbc = Line(t);
+            tlsContext.line = Line(t);
             if (Line(t))
-                tls_dcb0 = Line(t) + func->firstLine;
+                tlsContext.sourceLine = Line(t) + func->firstLine;
             Tuple *end = Tuple::MakeExcept(0x57f, g_103fa150);
             end->except = (tagEXCEPTINFO *)getmem(0, sizeof(tagEXCEPTINFO));
             Tuple::InsertBefore(t, end);
-            tls_dcbc = Line(block->begin);
+            tlsContext.line = Line(block->begin);
             if (Line(block->begin))
-                tls_dcb0 = Line(block->begin) + func->firstLine;
+                tlsContext.sourceLine = Line(block->begin) + func->firstLine;
             Tuple *begin = Tuple::MakeExcept(0x57d, g_103fa150);
             begin->except = (tagEXCEPTINFO *)getmem(0, sizeof(tagEXCEPTINFO));
             begin->except->index = block->begin->except->index;
@@ -149,18 +145,18 @@ void ComEHTryCatchFinallyTransform(tagFUNC *func)
     }
 
     // The barriers keep these stores in the order written, as in the original.
-    tls_12984 = 0;
+    tlsContext.storageMade = 0;
     _ReadWriteBarrier();
-    if (tls_1297c) {
-        tls_dce4 = getmem(0, tls_1297c * 4);
+    if (tlsContext.handlerCount) {
+        ((void *&)tlsContext.rethrowVars) = getmem(0, tlsContext.handlerCount * 4);
         _ReadWriteBarrier();
-        tls_dce8 = getmem(0, tls_1297c * 4);
+        ((void *&)tlsContext.storageVars) = getmem(0, tlsContext.handlerCount * 4);
         _ReadWriteBarrier();
-        tls_dcec = getmem(0, tls_1297c * 4);
+        ((void *&)tlsContext.codeVars) = getmem(0, tlsContext.handlerCount * 4);
     } else {
-        tls_dcec = 0;
+        tlsContext.codeVars = 0;
         _ReadWriteBarrier();
-        tls_dce8 = 0;
-        tls_dce4 = 0;
+        tlsContext.storageVars = 0;
+        tlsContext.rethrowVars = 0;
     }
 }

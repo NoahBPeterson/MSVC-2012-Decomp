@@ -1,6 +1,7 @@
 // LtcgMapFile (ltcg.obj): maps a part of a file, or finds the mapping that was made before.
 // build: /Zc:wchar_t-
 #include <string.h>
+#include "context.h"
 #pragma intrinsic(wcscmp)
 
 struct tagFILEMAPLIST {
@@ -24,19 +25,13 @@ public:
 extern LockedAccess<tagFILEMAPLIST *, global_symtab_lock> FileMapList, FileMapListEnd;
 
 // What the thread compiles.
-struct ModuleState {
+struct tagMOD {
     char field_0[0x230];
     void *view;                 // 0x230
     char field_234[0x250 - 0x234];
     int fileId;                 // 0x250
     tagFILEMAPLIST *file;       // 0x254
 };
-extern __declspec(thread) ModuleState *tls_850;
-struct ThreadState {
-    char field_0[0x848];
-    ModuleState *module;        // 0x850 of the thread's block
-};
-extern __declspec(thread) ThreadState tls_8;
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103e7fac;          // the number of the next mapped file
@@ -62,7 +57,7 @@ void *__fastcall LtcgMapFile(wchar_t *name, unsigned long length, unsigned long 
             LtcgPromoteFile(f);
             *sizeOut = f->size;
             if (!isPch) {
-                ThreadState *state = &tls_8;
+                CContext *state = &tlsContext;
                 __assume(state != 0);
                 state->module->file = f;
             }
@@ -75,8 +70,8 @@ void *__fastcall LtcgMapFile(wchar_t *name, unsigned long length, unsigned long 
                 f->id = NextId();
             }
             if (!isPch) {
-                tls_850->fileId = f->id;
-                tls_850->view = f->view;
+                tlsContext.module->fileId = f->id;
+                tlsContext.module->view = f->view;
             }
             return f->view;
         }
@@ -96,8 +91,8 @@ void *__fastcall LtcgMapFile(wchar_t *name, unsigned long length, unsigned long 
     f->view = view;
     if (!isPch) {
         f->id = NextId();
-        tls_850->fileId = f->id;
-        tls_850->view = f->view;
+        tlsContext.module->fileId = f->id;
+        tlsContext.module->view = f->view;
     }
     f->length = length;
     f->size = bytes;
@@ -113,6 +108,6 @@ void *__fastcall LtcgMapFile(wchar_t *name, unsigned long length, unsigned long 
     *sizeOut = bytes;
     LtcgAddToMappedILByteCount(bytes);
     if (!isPch)
-        tls_850->file = f;
+        tlsContext.module->file = f;
     return view;
 }

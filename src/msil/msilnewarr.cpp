@@ -1,4 +1,5 @@
 // Lowers newarr: an intrinsic that allocates an array of a type and length into an object pointer register.
+#include "context.h"
 enum tagMEMPOOL { MEMPOOL_DEFAULT };
 struct tagSYM;
 struct tagSYMBOL;
@@ -79,17 +80,16 @@ struct tagSYM {
 };
 struct tagLOADSYM { Tuple *def0; int field_4; unsigned char field_8; unsigned char field_9; unsigned char flags; };
 struct TLSPTR { TupleType type; };
-extern __declspec(thread) TLSPTR tls_dca0;
 // @ 0x101ff830 forced conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0; reg s29 ecx
 Tuple *MSILNewArr(Tuple *length, Tuple *type, Tuple *where)
 {
     Tuple *saved = length->prev;
     Tuple *a = Tuple::MakeTmpUnary(0x50d, type->type, type, Tuple::InsertBefore, where);
     Tuple *b = Tuple::MakeTmpUnary(0x50d, length->type, length, Tuple::InsertBefore, a);
-    Tuple *tmp = Tuple::MakeTmpReg(tls_dca0.type);
+    Tuple *tmp = Tuple::MakeTmpReg(((TLSPTR &)tlsContext.pointerType).type);
     tmp->set_isGcPtrRef(1);
     ((tagLOADSYM *)tmp->sym)->flags |= 0x40;
-    tmp->sym->def = Tuple::MakeIntrinsic(0, tls_dca0.type, tmp, a->dst, b->dst, 0, 0, 0x17c, Tuple::InsertBefore, where);
+    tmp->sym->def = Tuple::MakeIntrinsic(0, ((TLSPTR &)tlsContext.pointerType).type, tmp, a->dst, b->dst, 0, 0, 0x17c, Tuple::InsertBefore, where);
     Tuple *copy = Tuple::Copy(tmp, MEMPOOL_DEFAULT);
     copy->prev = saved;
     return copy;

@@ -1,14 +1,12 @@
 // Whether an instruction needs a separate issue resource and so cannot share a cycle with another.
 #include "tuple.h"
 #include "symtab.h"
-
-extern int tls_index;
-extern __declspec(thread) int tls_11450;
+#include "context.h"
 
 // @ 0x100e59d0 forced 0,1,2,3,4,5,8,9,6,7
 int __fastcall SchmdTupRequiresSeparaterResource(Tuple *t)
 {
-    if ((tls_850->flags_398 & 0x40) || tls_11450)
+    if ((((tagGLOBALSTATE *)tlsContext.module)->flags_398 & 0x40) || tlsContext.beforeRegalloc)
         return 0;
     unsigned opcode = t->opcode;
     switch (opcode) {

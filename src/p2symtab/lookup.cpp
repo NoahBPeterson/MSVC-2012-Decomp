@@ -1,4 +1,5 @@
 #include "symtab.h"
+#include "context.h"
 
 struct tagSYMLIST {
     tagSYMLIST *next;
@@ -10,7 +11,6 @@ tagSYMBOL *putsym(tagSYMTAB *, tagSYMBOL *, PutSymFlags);
 tagSYMBOL *symtablook(tagMOD *, tagSYMTAB *, unsigned long);
 tagSYMBOL *symlook(unsigned long, tagMOD *);
 initil *put_init(initil *, tagSYMBOL *);
-extern __declspec(thread) initil *tls_444;
 
 // @ 0x101a77a0 exact
 tagSYMBOL *putsym(tagSYMTAB *table, tagSYMBOL *sym)
@@ -21,13 +21,13 @@ tagSYMBOL *putsym(tagSYMTAB *table, tagSYMBOL *sym)
 // @ 0x1012d410 exact
 tagSYMBOL *symtablook(tagSYMTAB *table, unsigned long key)
 {
-    return symtablook((tagMOD *)tls_850, table, key);
+    return symtablook(tlsContext.module, table, key);
 }
 
 // @ 0x10115b80 forced frame align pad
 initil *put_init(initil *init)
 {
-    tagSYMBOL *symbol = symlook(init->value, (tagMOD *)tls_850);
+    tagSYMBOL *symbol = symlook(init->value, tlsContext.module);
     return put_init(init, symbol);
 }
 
@@ -37,8 +37,8 @@ void free_init(initil *init)
     while (init) {
         initil *item = init;
         init = item->subrecord;
-        item->next = tls_444;
-        tls_444 = item;
+        item->next = tlsContext.freeInits;
+        tlsContext.freeInits = item;
     }
 }
 

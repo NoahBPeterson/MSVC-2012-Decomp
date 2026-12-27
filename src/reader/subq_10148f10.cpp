@@ -1,6 +1,7 @@
 // build: ltcg /O2
 // RdrBinaryOp (reader.obj): makes the tuple of a binary or a compare operator from the two values on top of the
 // reader's stack, after bringing them to one type and dropping an operation with a neutral constant.
+#include "context.h"
 extern "C" void *__cdecl memset(void *, int, unsigned);
 __forceinline void *__cdecl operator new(unsigned, void *p) { return p; }
 char *getmem(unsigned pool, unsigned size);
@@ -127,24 +128,6 @@ struct TreeState {
     TreeNode *current;                                  // 0x34
 };
 
-struct ReaderThread {
-    Tuple *freeRegs;                                    // 0x7ac: free RegTuples
-    char field_7b0[0x7fc - 0x7b0];
-    Tuple *freeOps;                                     // 0x7fc: free OpTuples
-    char field_800[0x850 - 0x800];
-    tagMOD *module;                                     // 0x850
-    char field_854[0xdcbc - 0x854];
-    unsigned short line;                                // 0xdcbc: the current line
-    char field_dcbe[0x108e0 - 0xdcbe];
-    TreeState *trees;                                   // 0x108e0
-    int field_108e4;
-    tagTUPSTACK *freeStacks;                            // 0x108e8
-    char field_108ec[0x123f4 - 0x108ec];
-    int field_123f4;                                    // 0x123f4
-};
-struct ThreadBlock { char field_0[0x7ac]; ReaderThread state; };
-__declspec(thread) ThreadBlock tls_0;
-#define tls_7ac tls_0.state
 extern TupleType g_103ea4cc, g_103ea4bc, g_103ea4b4, g_103ea4d8;
 extern TupleType g_103f3870;                            // the type of a comparison
 extern const int Vex_Opcodes[];
@@ -222,7 +205,7 @@ template<int Site> static __forceinline int IsPointer(TupleType type)
 
 static __forceinline unsigned short CurrentLine()
 {
-    unsigned short line = tls_7ac.line;
+    unsigned short line = tlsContext.line;
     __assume(line <= 0xffff);
     return line;
 }
@@ -238,8 +221,8 @@ static __forceinline Tuple *PopStack(tagTUPSTACK **stack)
         Tuple::FreeList(s->list);
     s->head->next = 0;
     s->tail = s->head;
-    s->next = tls_7ac.freeStacks;
-    tls_7ac.freeStacks = s;
+    s->next = tlsContext.freeStacks;
+    tlsContext.freeStacks = s;
     return list;
 }
 
@@ -330,7 +313,7 @@ static __forceinline TupleType ArithmeticType(TupleType a, TupleType b)
         return a;
     if (ca == 2)
         return a;
-    if ((tls_7ac.module->flags_388 & 4) && sa == sb && ca != 6 && ca != 7)
+    if ((tlsContext.module->flags_388 & 4) && sa == sb && ca != 6 && ca != 7)
         return a;
     return b;
 }
@@ -347,7 +330,7 @@ static __forceinline int IsCommutative(unsigned long op)
 // Whether the operator stands below a tree that has to keep it.
 static __forceinline int InKeptTree()
 {
-    TreeNode *t = tls_7ac.trees->current;
+    TreeNode *t = ((TreeState *)tlsContext.tls_108e0)->current;
     if (t->kind == 0x27)
         return 1;
     do {
@@ -436,7 +419,7 @@ template<class T, int Site> static __forceinline Tuple *AllocateTuple(Tuple *&li
 
 static __forceinline unsigned long MapOpcodeInline(unsigned long op)
 {
-    if (UsesVex(tls_7ac.module) && op - 1 <= 0x4f3)
+    if (UsesVex(tlsContext.module) && op - 1 <= 0x4f3)
         op = Vex_Opcodes[op];
     return op;
 }
@@ -457,12 +440,12 @@ static __forceinline void AppendMemRefRegsInline(Tuple *t)
 static __forceinline Tuple *MakeTmpBinary(unsigned long op, TupleType type, Tuple *left, Tuple *right, Tuple *where)
 {
     tagSYM *sym = MakeTmpSymInline(type);
-    Tuple *dst = AllocateTuple<RegTuple, 0>(tls_7ac.freeRegs);
+    Tuple *dst = AllocateTuple<RegTuple, 0>(tlsContext.freeTuples[0x2c]);
     dst->opcode = OP_REG;
     dst->type = type;
     dst->sym = sym;
     dst->reg = sym;
-    Tuple *t = AllocateTuple<OpTuple, 1>(tls_7ac.freeOps);
+    Tuple *t = AllocateTuple<OpTuple, 1>(tlsContext.freeTuples[0x40]);
     t->flags |= 1;
     t->opcode = MapOpcodeInline(op);
     t->type = type;
@@ -483,12 +466,12 @@ static __forceinline Tuple *MakeTmpCompare(unsigned long op, TupleType type, Tup
 {
     TupleType result = g_103f3870;
     tagSYM *sym = SymMakeTmpReg(result);
-    Tuple *dst = AllocateTuple<RegTuple, 2>(tls_7ac.freeRegs);
+    Tuple *dst = AllocateTuple<RegTuple, 2>(tlsContext.freeTuples[0x2c]);
     dst->opcode = MapOpcode(OP_REG);
     dst->type = result;
     dst->sym = sym;
     dst->reg = sym;
-    Tuple *t = AllocateTuple<OpTuple, 3>(tls_7ac.freeOps);
+    Tuple *t = AllocateTuple<OpTuple, 3>(tlsContext.freeTuples[0x40]);
     t->flags |= 1;
     t->opcode = MapOpcode(op);
     t->type = type;
@@ -531,7 +514,7 @@ static __forceinline void AppendTuple(tagTUPSTACK *s, Tuple *t)
     s->tail = t;
 }
 
-// @ 0x10148f10 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,93,94,95,96,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,101,102,103,104,124,126,128,51,52,121,122,115,165,166,116,117,73,74,97,98,99,118,119,120,144,109,110,111,112,113,127,134,135,167,168,169,170,171,172,173,125,140,141,175,176,100,114,129,130,107,108,105,106,136,137,138,139,161,162,164,123,131,132,133,174,157,158,159,160,145,146,148,191,180,156,152,153,179,149,150,151,142,143,147~,177,178,154,155,181,183,184,185,163/186,187,188,189,190,192,193,194,195,196,197,198,199,200,182,217,201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,218,219,220,221,222,223,224,225,226,227,228,229,230,231,232; cse L7#28 off; prio _def$1#2 4; prio _bits$1#1 7; prio s3292 8; prio _base$1#1 9; prio _def$1#2 10; prio _type$1 11; prio _sym$1#1 16; prio _last$1#2 17; prio _base$1#2 18; prio _t$1#3 19; prio _next$1#1 24; prio _p$1#2 72; prio _stack$1 98; prio _t$1#6 99; prio _kind$1#4 114; prio _p$1#2 130; prio s3273 131; prio s3307 134; prio _sb$1 144; prio _p$1#5 146; prio _last$1#3 151; prio s3270 152; prio _s$1#3 153; prio s3281 154; prio s3304 155; prio _def$1#3 156; prio _bothPointers$1 184; reg _result$1#1 edi; reg s3245#1 edi; reg _def$1#1 ecx; reg s3270#1 eax; reg s3273#1 eax; reg t2707#3 edi; reg s3296#3 eax; reg _keepOrder$1#1 edx; reg _keepOrder$1#2 ecx; slot $T6340 -16; slot _type$1$6251 -12; slot $T6325 -12; counts entry=10026199 fill vflags@1=2 v@1=2:825,4:36749,6:900,10:423,12:36,16:382,19:5028 L8#1=28306/9997893 L8#2=9992623/5270 L10#1=0/33576 L17#1=1509275/8483348 L17#2=8202919/280429 L18#1=8901696/1090927 L18#2=60678/1030249 L18#3=797624/232625 L22#1=9992623/0 L26#1=9809460/216739 L26#3=0/215114 L32#1=836244/9189955 L32#2=0/9189955 L32#3=0/9189955 L32#4=2659600/6530355 L44#1=5255/0 L61#2=61003/33201 L63#1=32959/242 L63#2=242/0 L66#1=26231/95010 L66#2=61325/33685 L69#1=32637/1048 L69#3=806/0 L71#1=806/0 L76#1=0/806 L83#1=889679/4652512 L86#1=1774688/4755667 L87#1=0/4755667 L89#1=4754618/1049 L101#1=4175310/1095222; lines docs/forced/10148f10.txt
+// @ 0x10148f10 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,93,94,95,96,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,101,102,103,104,124,126,128,51,52,121,122,115,165,166,116,117,73,74,97,98,99,118,119,120,144,109,110,111,112,113,127,134,135,167,168,169,170,171,172,173,125,140,141,175,176,100,114,129,130,107,108,105,106,136,137,138,139,161,162,164,123,131,132,133,174,157,158,159,160,145,146,148,191,180,156,152,153,179,149,150,151,142,143,147~,177,178,154,155,181,183,184,185,163/186,187,188,189,190,192,193,194,195,196,197,198,199,200,182,217,201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,218,219,220,221,222,223,224,225,226,227,228,229,230,231,232; cse L7#28 off; prio _def$1#2 4; prio _bits$1#1 7; prio s3292 8; prio _base$1#1 9; prio _def$1#2 10; prio _type$1 11; prio _sym$1#1 16; prio _last$1#2 17; prio _base$1#2 18; prio _t$1#3 19; prio _next$1#1 24; prio _p$1#2 72; prio _stack$1 98; prio _t$1#6 99; prio _kind$1#4 114; prio _p$1#2 130; prio s3273 131; prio s3307 134; prio _sb$1 144; prio _p$1#5 146; prio _last$1#3 151; prio s3270 152; prio _s$1#3 153; prio s3281 154; prio s3304 155; prio _def$1#3 156; prio _bothPointers$1 184; reg _result$1#1 edi; reg s3245#1 edi; reg _def$1#1 ecx; reg s3270#1 eax; reg s3273#1 eax; reg t2675#3 edi; reg s3296#3 eax; reg _keepOrder$1#1 edx; reg _keepOrder$1#2 ecx; slot $T7540 -16; slot _type$1$7451 -12; slot $T7525 -12; counts entry=10026199 fill vflags@1=2 v@1=2:825,4:36749,6:900,10:423,12:36,16:382,19:5028 L8#1=28306/9997893 L8#2=9992623/5270 L10#1=0/33576 L17#1=1509275/8483348 L17#2=8202919/280429 L18#1=8901696/1090927 L18#2=60678/1030249 L18#3=797624/232625 L22#1=9992623/0 L26#1=9809460/216739 L26#3=0/215114 L32#1=836244/9189955 L32#2=0/9189955 L32#3=0/9189955 L32#4=2659600/6530355 L44#1=5255/0 L61#2=61003/33201 L63#1=32959/242 L63#2=242/0 L66#1=26231/95010 L66#2=61325/33685 L69#1=32637/1048 L69#3=806/0 L71#1=806/0 L76#1=0/806 L83#1=889679/4652512 L86#1=1774688/4755667 L87#1=0/4755667 L89#1=4754618/1049 L101#1=4175310/1095222; lines docs/forced/10148f10.txt
 void __fastcall RdrBinaryOp(tagTUPSTACK **stack, unsigned long op, int keepOrder)
 {
     Tuple *right;
@@ -542,7 +525,7 @@ void __fastcall RdrBinaryOp(tagTUPSTACK **stack, unsigned long op, int keepOrder
     RdrTopStackMerge(stack, &left, &right);
     if (op == OP_SHR || op == OP_SHL) {
         type = left->type.bits;
-        if (!tls_7ac.field_123f4)
+        if (!tlsContext.managed)
             RdrAddCvts(&right, right->type, &(*stack)->tail);
         else if (right->type.size() > 4)
             RdrAddCvts(&right, (right->type.bits & 0x1f000) == 0x2000 ? g_103ea4b4 : g_103ea4bc, &(*stack)->tail);
@@ -564,7 +547,7 @@ void __fastcall RdrBinaryOp(tagTUPSTACK **stack, unsigned long op, int keepOrder
         right = t;
     }
 
-    if (right->kind == 7 && !keepOrder && (tls_7ac.field_123f4 || !InKeptTree())) {
+    if (right->kind == 7 && !keepOrder && (tlsContext.managed || !InKeptTree())) {
         int neutral = 0;
         switch (op) {
         case OP_MUL: case OP_DIV:

@@ -2,6 +2,7 @@
 // WpaGenConstParamInfoUse (wpautl.obj): puts the constants that the whole-program analysis found for a function's
 // parameters into the function: an assignment after its entry, or, for the address of a symbol, the address itself in
 // place of each use.
+#include "context.h"
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag, NoCodeGenPass;
@@ -84,9 +85,6 @@ struct tagCONSTPARAMINFO {
         tagSYMBOL *symbol;
     };
 };
-struct ThreadState { char field_0[0x10734]; int inDPStub; };
-struct ThreadBlock { char field_0[8]; ThreadState state; };
-__declspec(thread) ThreadBlock tls_0;
 
 char *getmem(unsigned pool, unsigned size);
 int initializers_available(tagSYMBOL *);
@@ -167,9 +165,9 @@ __declspec(noinline) Tuple *Tuple::FindNext(Tuple *t, unsigned char kind)
 // Keeps the kind a parameter of FindNext.
 Tuple *NextOfKind(Tuple *t, unsigned char kind) { return Tuple::FindNext(t, kind); }
 
-static __forceinline int InDPStub(ThreadState *state)
+static __forceinline int InDPStub(CContext *state)
 {
-    int inDPStub = state->inDPStub;
+    int inDPStub = state->profileMode;
     __assume(state != 0);
     return inDPStub;
 }
@@ -220,7 +218,7 @@ void WpaGenConstParamInfoUse(tagFUNC *func)
                 if (!(1 << type & 0x1e))
                     WpaClearConstParamInfo(index, info);
             } else if (kind == 3) {
-                if (!NoCodeGenPass.value && !(sym->field_9 & 6) && !sym->owner->field_10 && !InDPStub(&tls_0.state)) {
+                if (!NoCodeGenPass.value && !(sym->field_9 & 6) && !sym->owner->field_10 && !InDPStub(&tlsContext)) {
                     if (!addresses) {
                         addresses = BvAllocPbv(MEMPOOL_9);
                         addresses->pool = MEMPOOL_9;

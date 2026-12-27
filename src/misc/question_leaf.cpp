@@ -1,21 +1,21 @@
 #include "tuple.h"
+#include "context.h"
 struct tagSYM {
     unsigned field_0;
     tagSYMBOL *symbol;
     unsigned char kind;
     tagSYM *base;
 };
-extern __declspec(thread) int tls_123f4, tls_dce0;
 
 // @ 0x10113340 forced 0,5,6,11,12,17,18,7,8,9,10,13,15,16,4,14~,1,2,3; copyprop L5#10 off; copyprop L5#4 off
 unsigned char MscUnsafeQuestionArmLeaf(Tuple *t)
 {
-    if (tls_123f4 && ((t->flags & 0x80) || t->type.BaseType() == 6 || t->type.BaseType() == 7))
+    if (tlsContext.managed && ((t->flags & 0x80) || t->type.BaseType() == 6 || t->type.BaseType() == 7))
         return 1;
     unsigned char kind = t->kind;
     switch (kind) {
     case 0: case 1: case 2: case 3: case 4:
-        if (tls_dce0 && (kind == 1 || kind == 2)) {
+        if (tlsContext.uninitChecks && (kind == 1 || kind == 2)) {
             tagSYM *sym = t->sym;
             if (sym->base->symbol && sym->kind == 4)
                 return 1;

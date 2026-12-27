@@ -1,5 +1,6 @@
 // build: ltcg
 // globlopt.obj: LoptScratchClear with Tuple::Remove's body for the whole-program link (pass 10, rule A' for Remove).
+#include "context.h"
 class Tuple {
 public:
     void *vtable;
@@ -12,15 +13,6 @@ public:
     static void __fastcall Free(Tuple *t);
 };
 
-// The standalone LTCG link places this part of the thread block at +0x10 (as cg/unlink.cpp's tls_40).
-struct LoptScratchTls {
-    char field_10[0xdde4 - 0x10];
-    Tuple *calcList;          // 0xdde4: the calculation list
-    char field_dde8[4];
-    Tuple *scratchList;       // 0xddec
-};
-extern __declspec(thread) LoptScratchTls tls_10;
-
 __declspec(noinline) void __fastcall Tuple::Remove(Tuple *t, int)
 {
     t->prev->next = t->next;
@@ -31,7 +23,7 @@ __declspec(noinline) void __fastcall Tuple::Remove(Tuple *t, int)
 // @ 0x1015bbb0 forced 0,1,3,4,2; frame align pad
 void LoptScratchClear()
 {
-    for (Tuple *t = tls_10.scratchList; t; ) {
+    for (Tuple *t = tlsContext.tls_ddec; t; ) {
         Tuple *next = t->next;
         if (t->kind == 0x19) {
             // a block tuple is kept on the list
@@ -45,7 +37,7 @@ void LoptScratchClear()
 // @ 0x10160ba0 forced 0,1,3,4,2; frame align pad
 void LoptCalcClear()
 {
-    Tuple *t = tls_10.calcList;
+    Tuple *t = tlsContext.calcBegin;
     if (!t)
         return;
     while (t) {

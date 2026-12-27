@@ -1,9 +1,7 @@
 // build: /Zc:wchar_t-
 // Puts the actual argument where an inlinee's instruction uses the formal (inline.obj).
 #include "rewrite_b177.h"
-
-extern __declspec(thread) int tls_dcbc;             // the line new tuples get
-extern __declspec(thread) int tls_dcc0;             // that line, saved
+#include "context.h"
 
 // The next two read through a reference whose address is asserted. The assertion is always true and makes no code, but it
 // keeps each read a value of its own: the original tests a kind and a def again where it has just read them.
@@ -27,10 +25,10 @@ static __forceinline int IsAddress(Tuple *t)
 
 static __forceinline void SetLine(Tuple *t)
 {
-    tls_dcc0 = tls_dcbc;
-    tls_dcbc = t->line;
+    ((int &)tlsContext.savedLine) = tlsContext.line;
+    tlsContext.line = t->line;
 }
-static __forceinline void RestoreLine() { tls_dcbc = tls_dcc0; }
+static __forceinline void RestoreLine() { tlsContext.line = ((int &)tlsContext.savedLine); }
 
 static __forceinline void MoveDefBefore(Tuple *instr, Tuple *def)
 {

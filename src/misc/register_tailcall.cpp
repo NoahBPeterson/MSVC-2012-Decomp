@@ -2,16 +2,16 @@
 // The registers a tail call kills.
 #include "flowblocks.h"
 #include "bottomup.h"
+#include "context.h"
 
 template<class T, class V> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 struct tagCALLGRAPHNODE;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
-extern __declspec(thread) int tls_dd00;
 // Whether real values may be written (gs/realvalue.cpp), here so the linked build sees it does not use `this`.
 __declspec(noinline) bool BottomUpInformation::CanWriteRealValue()
 {
-    return CGnodes.value != 0 && tls_dd00 == 0;
+    return CGnodes.value != 0 && tlsContext.tls_dd00 == 0;
 }
 
 struct tagBV {

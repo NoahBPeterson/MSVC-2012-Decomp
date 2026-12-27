@@ -3,6 +3,7 @@
 // clone the selected definitions and find stores for any remaining loads.
 #include <malloc.h>
 #include "accessors.h"
+#include "context.h"
 CHECKED_READ(flags)
 CHECKED_READ(kind)
 CHECKED_READ(loads)
@@ -85,14 +86,6 @@ struct tagNCOLLIFETIME {
 };
 enum { AT_START = 1, BEFORE = 2, RECALC = 4 };
 
-struct FixupThread {
-    char pad_0[0xdcf4];
-    int optimize;
-    char pad_dcf8[0xf654 - 0xdcf8];
-    Tuple **tuples;
-};
-extern __declspec(thread) FixupThread tls_0;
-
 int NColCanRecalc(tagNCOLLIFETIME *, unsigned);
 int NColRecalcUsesExtraReg(tagNCOLLIFETIME *, unsigned);
 int NColLoadCanBeRecalcd(tagNCOLLIFETIME *, tagNCOLLOAD *, unsigned);
@@ -116,7 +109,7 @@ void NColCalcFixupCodeForLifetime(tagNCOLLIFETIME *life)
     if (!first)
         return;
 
-    if (tls_0.optimize && !FWvmSafe && !(Read_flags(life) & 8) && life->defs) {
+    if (tlsContext.optimizing && !FWvmSafe && !(Read_flags(life) & 8) && life->defs) {
         int recalc = 0;
         int reload = 0;
         int uncolored = 0;
@@ -192,7 +185,7 @@ void NColCalcFixupCodeForLifetime(tagNCOLLIFETIME *life)
                 life->flags |= 2;
                 unsigned source = load->defPosition;
                 NColAddComponentUses(life, load, source);
-                Tuple *t = Tuple::Copy(tls_0.tuples[source], MP_0);
+                Tuple *t = Tuple::Copy(tlsContext.tuples[source], MP_0);
                 load->def = t;
                 for (Tuple *src = t->src; src; src = src->next)
                     if (Read_kind(src) == 1 && src->reg)

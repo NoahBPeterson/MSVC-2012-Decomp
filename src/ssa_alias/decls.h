@@ -3,6 +3,7 @@
 #pragma once
 #include "accessors.h"
 #include <intrin.h>
+#include "context.h"
 #pragma intrinsic(_BitScanForward, _ReadWriteBarrier)
 
 class Tuple;
@@ -122,7 +123,6 @@ struct VectorPools {
     tagSBV *first[47];
     tagSBV *last[47];
 };
-extern __declspec(thread) VectorPools tls_450;          // the free nodes, by pool
 
 struct pool { pool *next; unsigned size; };
 struct pool_header {
@@ -137,30 +137,9 @@ public:
     pool_header pools[47];
     static pool *GetPool();
 };
-extern __declspec(thread) MEMALLO tls_8;
 
 struct HshEntry { HshEntry *next; int value; Tuple *tuple; };
 struct SymHshEntry { SymHshEntry *next; int value; tagSYM *sym; int field_c; };
-
-extern __declspec(thread) char *tls_113f4;              // the register symbols
-extern __declspec(thread) tagOPTRENAME **tls_11460;     // the rename stacks, and which of them are in use:
-extern __declspec(thread) tagOPTRENAME **tls_11464;
-extern __declspec(thread) tagOPTRENAME **tls_11468;
-extern __declspec(thread) tagBV *tls_1146c;
-extern __declspec(thread) tagBV *tls_11474;             // with tls_11464
-extern __declspec(thread) tagBV *tls_11478;             // with tls_11460
-extern __declspec(thread) tagBV *tls_1147c;             // with tls_11468
-extern __declspec(thread) tagOPTRENAME **tls_11484;     // by definition number
-extern __declspec(thread) int *tls_11488;               // definition number -> hash value
-extern __declspec(thread) HshEntry **tls_1148c;         // the indirect operands seen so far, 0xd3 buckets
-extern __declspec(thread) SymHshEntry **tls_11490;      // the symbols
-extern __declspec(thread) int tls_11498;
-extern __declspec(thread) int tls_1149c;                // the last values given out
-extern __declspec(thread) int tls_114a0;
-extern __declspec(thread) unsigned tls_114a8;
-extern __declspec(thread) int tls_114b8;                // parts of a symbol are renamed with it
-extern __declspec(thread) int tls_114c8;
-extern __declspec(thread) unsigned tls_114dc;           // the last definition number
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled {
@@ -212,7 +191,7 @@ void *p2malloc(unsigned size);
 // getmem (0x10128440), inlined.
 static __forceinline char *PoolAlloc(int index, unsigned size)
 {
-    MEMALLO *m = &tls_8;
+    MEMALLO *m = &((MEMALLO &)*tlsContext.pools);
     pool_header *h = &m->pools[index];
     size = (size + 7) & ~7u;
     if (size <= h->spareLeft) {

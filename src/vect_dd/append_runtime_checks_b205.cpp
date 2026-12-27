@@ -1,5 +1,6 @@
 // build: ltcg /Ob1 /EHs-c-
 // vect_dd.obj: writes the run-time overlap checks in front of a loop, one pair of address ranges at a time.
+#include "context.h"
 
 // The parts of the C++ library's containers that the function uses. They are written out here because the small
 // members have to be __forceinline: a build with profile counts inlines no other kind. The bodies of the larger
@@ -261,17 +262,6 @@ tagBLOCK *VNF_InsertStmtBlock(tagFUNC *, tagBLOCK *, Tuple *);
 tagPROBEINFO *PogoSetBranchInfo(Tuple *, POGOBRANCHTYPE, unsigned);
 void PogoSetBranchProb(Tuple *);
 
-// The thread's block. It is defined here so that the file's own link puts it at 0.
-struct CompilerState {
-    char field_0[0x10734];
-    int pogoMode;                                   // 2: the profile is being used
-};
-struct ThreadBlock {
-    char field_0[8];
-    CompilerState state;
-};
-__declspec(thread) ThreadBlock tls_0;
-
 // The original reads the condition for each comparison; the marker's `cse` line keeps the two reads apart.
 static __forceinline bool IsCondition(LoopInfo *info, unsigned char c)
 {
@@ -399,9 +389,9 @@ bool DataDependence::DD_AppendRuntimeChecks(tagFUNC *func, Tuple *loop, Tuple *s
         VNF_InsertStmtBlock(func, block, label->next);
         added = true;
     }
-    CompilerState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    if (state->pogoMode == 2) {
+    if (state->profileMode == 2) {
         for (TupleVector::iterator it = branches.begin(), last = branches.end(); it != last; ++it) {
             Tuple *branch = *it._Ptr;
             tagPROBEINFO *info = PogoSetBranchInfo(branch, PogoBranchOther, 0);

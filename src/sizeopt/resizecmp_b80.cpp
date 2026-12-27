@@ -1,5 +1,6 @@
 // build: ltcg
 // SzoResizeCmp (sizeopt.obj): a compare of leaves whose high bits are known is done in a smaller size.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 
@@ -59,15 +60,6 @@ struct tagSYM {
     int field_44;                                               // 0x44
 };
 
-// The thread's state; members are named after their offsets in it. The link of this file puts the variable at 0x70.
-struct ThreadState {
-    char pad_0[0xdd08 - 0x70];
-    int field_dd08;                                             // 0xdd08
-    char pad_dd0c[0x123f4 - 0xdd0c];
-    int field_123f4;                                            // 0x123f4
-};
-extern __declspec(thread) ThreadState tls_70;
-
 extern int __fastcall SzoLeafHiZero(Tuple *t);
 extern int __fastcall SzoLeafHiSignExtensionOfLo8(Tuple *t);
 extern int __fastcall SzoLeafHiSignExtensionOfLo16(Tuple *t);
@@ -116,7 +108,7 @@ static __forceinline int BothUnsignedFit(Tuple *leaf, int bits)
 // @ 0x10142bc0 forced 0,1,2,7,8,9,10,11,12,13,14,15,19,20,21,22,16,17,18,41,65,42,56,57,25,26,3,4,5,6,29,30,31,32,33,50,51,52,53,46,34,35,36,37,39,40,43,44,45,47,48,49,64~,23,24,54,55,38~,27,28,62,63,58,59,60,61,67,66/68,69,70,71,72,73,74,75,76,77; speed off; counts entry=1000 L2#1=1/0 L5#1=1/0 L12#3=1/0 L12#5=1/0 L12#7=1/0 L54#1=1/0 L20#5=1/9 fill; reg t655 ecx; reg t665 ecx; reg t680 ecx; reg _src$1#1 ebx; reg _src$1#3 ebx; reg _src$1#4 ebx; reg t701 eax
 int __fastcall SzoResizeCmp(Tuple *instr, Tuple *t)
 {
-    if (tls_70.field_123f4)
+    if (tlsContext.managed)
         return 0;
     Tuple *leaf = ((tagSYM *)t->field_24)->field_18;
     if (leaf->opcode != 0x53d)
@@ -168,7 +160,7 @@ int __fastcall SzoResizeCmp(Tuple *instr, Tuple *t)
             int n = spare * 8;
             Tuple *src = leaf->src;
             if (SzoBaseLeafHiZeros(src) >= n &&
-                (SzoBaseLeafHiZeros(*(Tuple *volatile *)&src->next) >= n || (tls_70.field_dd08 && KindOf(*(Tuple *volatile *)&src->next) == 7))) {
+                (SzoBaseLeafHiZeros(*(Tuple *volatile *)&src->next) >= n || (tlsContext.favorSpeed && KindOf(*(Tuple *volatile *)&src->next) == 7))) {
                 SzoResizeInstr(leaf, 4);
                 return 1;
             }

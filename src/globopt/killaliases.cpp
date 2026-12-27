@@ -1,5 +1,6 @@
 // Removing a symbol's aliases from the bit vectors that track killed expressions.
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYM {
     char pad_0[0xc];
@@ -20,18 +21,17 @@ struct AliasEntry {
     unsigned index;                                 // 0x0c
 };
 
-extern __declspec(thread) unsigned char tls_0[0xe300];
 
 // @ 0x1018ffa0 forced 0,1,3,4,6,7,8,2,5; frame align pad
 void __fastcall GoptKillAliasesSym(tagSYM *sym)
 {
     tagSYM *alias = ((AliasList *)sym->field_c)->first;
-    AliasEntry *e = *(AliasEntry **)&tls_0[0x858 + (alias->field_28 & 0x3ff) * 4];
+    AliasEntry *e = (AliasEntry *)tlsContext.symbolMap[alias->field_28 & 0x3ff];
     while (e && e->sym != alias)
         e = e->next;
     unsigned index = e ? e->index : 0;
-    tagBV *bv = (*(tagBV ***)&tls_0[0xe294])[index];
-    SbvMinus(*(tagBV **)&tls_0[0xde08], bv);
-    if (*(tagBV **)&tls_0[0xde0c])
-        SbvOr(*(tagBV **)&tls_0[0xde0c], bv);
+    tagBV *bv = tlsContext.tls_e294[index];
+    SbvMinus(tlsContext.available, bv);
+    if (tlsContext.killed)
+        SbvOr(tlsContext.killed, bv);
 }

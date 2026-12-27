@@ -1,6 +1,7 @@
 // build: ltcg /Zc:wchar_t-
 // The updates of the induction variables that strength reduction made.
 #include "accessors.h"
+#include "context.h"
 
 struct tagSYM;
 struct tagBV;
@@ -88,18 +89,6 @@ struct tagFUNC {
     int firstLine;                  // 0x48
 };
 
-struct LoptState {
-    char pad_120[0xdcb0 - 0x120];
-    unsigned absoluteLine;          // 0xdcb0
-    char pad_dcb4[8];
-    unsigned line;                  // 0xdcbc
-    char pad_dcc0[0x110];
-    tagSYM *firstMade;              // 0xddd0
-    char pad_ddd4[0x80];
-    Tuple *insertPoint;             // 0xde54
-};
-extern __declspec(thread) LoptState tls_120;
-
 __declspec(noreturn) void assert(const unsigned short *file, int line);
 
 unsigned char LoptIsInductionVariable(Tuple *t);
@@ -181,27 +170,27 @@ static __forceinline bool HasAssign(Tuple *t)
 // The state's address is a value of its own here: the load comes before the arguments that are built on the stack.
 static __forceinline Tuple *InsertPoint()
 {
-    LoptState *state = &tls_120;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->insertPoint;
+    return state->initializerPlace;
 }
 
 static __forceinline void SetLine(tagFUNC *func, Tuple *where)
 {
-    tls_120.line = Read_line(where);
+    ((unsigned &)tlsContext.line) = Read_line(where);
     _ReadWriteBarrier();
     unsigned short line = Read_line(where);
     if (line)
-        tls_120.absoluteLine = func->firstLine + line;
+        ((unsigned &)tlsContext.sourceLine) = func->firstLine + line;
 }
 
 // @ 0x1015e410 forced 0,1,2,3,4,6,7,27,9,10,11,12,29,30,14,15,16,17,18,19,20,21,57,58,35,36,52,39,40,41,25,26,23,37,38,46,47,48,69,71,5,44,45,24,28,22,31,33,34,13,42,43,73,8,53,64,54,65,32,62,63,51,55,56,70,74,60/49,66,67,59,50,68,72,61; speed off; frame align pad; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; counts entry=2095 fill L43#1=603/4361 L43#2=0/4361 L80#1=55/548; reg _value$1 ecx; reg _line$1 edx; reg t1241 eax; prio s1455 last
 void LoptInsertIVUpdates(tagFUNC *func, unsigned short line)
 {
-    for (tagSYM *sym = tls_120.firstMade; sym != (tagSYM *)-1; sym = sym->nextMade) {
-        tls_120.line = line;
+    for (tagSYM *sym = tlsContext.tls_ddd0; sym != (tagSYM *)-1; sym = sym->nextMade) {
+        ((unsigned &)tlsContext.line) = line;
         if (line)
-            tls_120.absoluteLine = func->firstLine + line;
+            ((unsigned &)tlsContext.sourceLine) = func->firstLine + line;
         LoptDef *made = sym->def;
         TupleType type = made->type;
         unsigned long op = LoptTranslateOpcode(made->opcode);
@@ -218,12 +207,12 @@ void LoptInsertIVUpdates(tagFUNC *func, unsigned short line)
         Tuple *expr = LoptGenExpression(type, base, InsertPoint(), 0);
         Tuple *value;
         if (op == 0x514) {
-            value = Tuple::MakeTmpUnary(0x514, type, expr, Tuple::InsertBefore, tls_120.insertPoint);
+            value = Tuple::MakeTmpUnary(0x514, type, expr, Tuple::InsertBefore, tlsContext.initializerPlace);
         } else {
             Tuple *other = LoptGenExpression(type, step, InsertPoint(), 0);
-            value = Tuple::MakeTmpBinary(op, type, expr, other, Tuple::InsertBefore, tls_120.insertPoint);
+            value = Tuple::MakeTmpBinary(op, type, expr, other, Tuple::InsertBefore, tlsContext.initializerPlace);
         }
-        Tuple::MakeUnary(0x510, type, iv, value->dst, Tuple::InsertBefore, tls_120.insertPoint);
+        Tuple::MakeUnary(0x510, type, iv, value->dst, Tuple::InsertBefore, tlsContext.initializerPlace);
 
         for (LoptUse *use = base->kind == 2 ? (LoptUse *)base->sym->uses : 0; use; use = use->next) {
             Tuple *t = use->t;

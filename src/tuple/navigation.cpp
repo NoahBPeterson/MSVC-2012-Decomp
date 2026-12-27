@@ -1,4 +1,5 @@
 #include "sym.h"
+#include "context.h"
 
 // @ 0x100482e0 forced 0,4,1,6,2,3,5
 Tuple *Tuple::FindNextInstrBB(Tuple *t)
@@ -106,11 +107,9 @@ Tuple *Tuple::FindReg(Tuple *list, tagSYM *reg)
     return list;
 }
 
-extern __declspec(thread) unsigned tls_11508;
-
 // @ 0x10185ee0 exact
 int Tuple::ListUsesReg(Tuple *list, tagSYM *reg)
 {
-    ++tls_11508;
+    ++((unsigned &)tlsContext.labelGeneration);
     return ListUsesRegInternal(list, reg);
 }

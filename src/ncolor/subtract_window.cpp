@@ -1,6 +1,7 @@
 // build: ltcg
 // Remove a closed tuple window from a region, trim its loads and reconnect live exits.
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYM {
     char field_0[0xc];
@@ -36,14 +37,6 @@ struct BlockData {
     unsigned start;
     char pad_28[0xc];
 };
-struct AllocatorState {
-    char pad_0[0xf648];
-    BlockData *blocks;
-    char pad_f64c[4];
-    unsigned *blockOf;
-    Tuple **tuples;
-};
-__declspec(thread) AllocatorState tls_0;
 
 char *getmem(unsigned, unsigned);
 void NColCleanupLoad(tagNCOLLOAD *);
@@ -69,7 +62,7 @@ void NColSubtractWindowFromRegion(tagNCOLLIFETIME *life, tagNCOLREGION *region,
                                   tagNCOLLIFETIME *other, unsigned first, unsigned *lastPos)
 {
     unsigned last = *lastPos;
-    Tuple *t = tls_0.tuples[last];
+    Tuple *t = tlsContext.tuples[last];
     unsigned reload;
     if ((1u << t->kind) & 0xa0000) {
         if (Tuple::FindSrcSym(t, other->sym) || Tuple::FindDstSym(t, other->sym)) {
@@ -123,13 +116,13 @@ void NColSubtractWindowFromRegion(tagNCOLLIFETIME *life, tagNCOLREGION *region,
         after = load->next;
         unsigned pos = load->position;
         if (load->flags & 1) {
-            unsigned finish = tls_0.blockOf[last];
+            unsigned finish = tlsContext.blockOf[last];
             unsigned block = load->block;
             if (finish != block && !NColBlPostDominatesBl(finish, block)) {
                 prior = load;
                 continue;
             }
-            pos = tls_0.blocks[block].start;
+            pos = tlsContext.blockData[block].start;
         }
         if (pos >= first && pos <= last) {
             NColCleanupLoad(load);
@@ -150,11 +143,11 @@ void NColSubtractWindowFromRegion(tagNCOLLIFETIME *life, tagNCOLREGION *region,
             if (r->start <= reload && r->end >= reload)
                 break;
         if (r)
-            NColExtraLoad(life, region, reload, tls_0.blockOf[last], other);
+            NColExtraLoad(life, region, reload, tlsContext.blockOf[last], other);
     }
 
-    unsigned finish = tls_0.blockOf[last];
-    unsigned start = tls_0.blockOf[first];
+    unsigned finish = tlsContext.blockOf[last];
+    unsigned start = tlsContext.blockOf[first];
     for (unsigned block = start; block < finish; ++block)
-        NColAddTransferLoads(life, region, tls_0.blocks[block].start, other, start, finish);
+        NColAddTransferLoads(life, region, tlsContext.blockData[block].start, other, start, finish);
 }

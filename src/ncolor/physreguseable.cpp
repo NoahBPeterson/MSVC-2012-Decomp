@@ -1,6 +1,7 @@
 // build: ltcg
 // Which physical registers a region may use, and which of them it would best get.
 #include "accessors.h"
+#include "context.h"
 
 struct tagSYM;
 struct tagBLOCK;
@@ -81,7 +82,7 @@ struct tagREGION {
     char pad_8[8];
     tagREGION *parent;                              // 0x10
 };
-struct Function {
+struct tagFUNC {
     char pad_0[0x80];
     int field_80;                                   // differs from field_84 when the frame is aligned at run time
     int field_84;
@@ -89,28 +90,10 @@ struct Function {
     unsigned flags;                                 // 0xe4
 };
 
-struct AllocatorState {
-    char pad_8[0xdccc - 8];
-    Function *function;
-    char pad_dcd0[0xf654 - 0xdcd0];
-    Tuple **tuples;                                 // the instruction at each position
-    char pad_f658[0x113f4 - 0xf658];
-    tagSYM *physregs;
-    char pad_113f8[0x119c8 - 0x113f8];
-    tagBV *avoidNoIndex;
-    tagBV *avoidNoDisplacement;
-    tagBV *avoidBoth;
-};
-struct ThreadBlock {
-    char pad_0[8];
-    AllocatorState state;
-};
-__declspec(thread) ThreadBlock tls_0;               // the thread's compiler state
-
 // The table read through a pointer to the state: a value of its own next to a direct read.
 static __forceinline Tuple *TupleAt(unsigned position)
 {
-    AllocatorState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state->tuples[position];
 }
@@ -146,7 +129,7 @@ static __forceinline int ExtentsOverlap(tagSYM *a, tagSYM *b)
 // r13 holds the aligned frame in a funclet, so it is not free there in any of its widths.
 static __forceinline void TrimUseable(tagBV *useable, Tuple *t)
 {
-    Function *f = tls_0.state.function;
+    tagFUNC *f = tlsContext.func;
     if (f->field_84 == f->field_80)
         return;
     if (!(f->flags & 0x80000)) {
@@ -154,10 +137,10 @@ static __forceinline void TrimUseable(tagBV *useable, Tuple *t)
         if (kind != 5 && kind != 6 && kind != 7 && kind != 8)
             return;
     }
-    SbvClrBit(useable, tls_0.state.physregs[14].index);
-    SbvClrBit(useable, tls_0.state.physregs[30].index);
-    SbvClrBit(useable, tls_0.state.physregs[46].index);
-    SbvClrBit(useable, tls_0.state.physregs[62].index);
+    SbvClrBit(useable, tlsContext.registers[14].index);
+    SbvClrBit(useable, tlsContext.registers[30].index);
+    SbvClrBit(useable, tlsContext.registers[46].index);
+    SbvClrBit(useable, tlsContext.registers[62].index);
 }
 
 // ncolormd/trim.cpp
@@ -210,15 +193,15 @@ __declspec(noinline) void NColMdAddToPreferences(Tuple *t, Tuple *other, tagBV *
     tagBV *avoid = sym->avoid;
     if (!hasIndex) {
         if (!avoid)
-            avoid = tls_0.state.avoidNoIndex;
-        else if (avoid == tls_0.state.avoidNoDisplacement)
-            avoid = tls_0.state.avoidBoth;
+            avoid = tlsContext.tls_119c8;
+        else if (avoid == tlsContext.tls_119cc)
+            avoid = tlsContext.tls_119d0;
     }
     if (!hasDisplacement) {
         if (!avoid)
-            avoid = tls_0.state.avoidNoDisplacement;
-        else if (avoid == tls_0.state.avoidNoIndex)
-            avoid = tls_0.state.avoidBoth;
+            avoid = tlsContext.tls_119cc;
+        else if (avoid == tlsContext.tls_119c8)
+            avoid = tlsContext.tls_119d0;
     }
     sym->avoid = avoid;
 }
@@ -326,7 +309,7 @@ tagBV *NColDeterminePhysregUseable(tagNCOLREGION *region, tagSYM *sym, tagSYM **
             opr = FindSrcOperand(t, sym);
         }
         if (opr->ud_link) {
-            Tuple *user = tls_0.state.tuples[(unsigned)opr->ud_link];
+            Tuple *user = tlsContext.tuples[(unsigned)opr->ud_link];
             NColMdTrimUseableRegisters(useable, user, opr);
             if (!useable->head) {
                 *conflict = position;
@@ -345,13 +328,13 @@ tagBV *NColDeterminePhysregUseable(tagNCOLREGION *region, tagSYM *sym, tagSYM **
     }
 
     if (last) {
-        Tuple *t = tls_0.state.tuples[last];
+        Tuple *t = tlsContext.tuples[last];
         int copy = NColMdIsCopyInstr(t);
         if (copy || (t->opcode == 0x114 && (t->src->opcode == 0x4fe || t->src->opcode == 0x501)))
             prefs = AddCopy(Read_dst(t), last, useable, copy);
     }
     for (tagNCOLTUPNUMLIST *def = region->defs; def; def = def->next) {
-        Tuple *t = tls_0.state.tuples[def->position];
+        Tuple *t = tlsContext.tuples[def->position];
         if (NColMdIsCopyInstr(t)) {
             prefs = NColAddToPreferences(t->src, def->position, useable, prefs, 0);
         } else {

@@ -3,6 +3,7 @@
 // Follows the 2005 source of the same function (MSVC-2005-Decomp/c2/globopt.c) with the 2012 names and the
 // 2012 additions: the type is rebuilt with Init, the operands are swapped with SwapSrcs, and the profile
 // counts of the second branch are read through the pointer at +0x28.
+#include "context.h"
 #pragma pack(push, 1)
 struct tagSYMBOL {
     char field_0[0x34];
@@ -99,11 +100,6 @@ __declspec(noinline) tagBLOCK *Tuple::FindBlock(Tuple *t)
     return (tagBLOCK *)t->field_28;
 }
 
-struct ThreadState {
-    char field_100[0x1073c - 0x100];
-    int foldMode;                                   // 0x1073c: 1 no folding, 2 profile-guided
-};
-extern __declspec(thread) ThreadState tls_100;
 extern const unsigned char TupCCReverse[];
 
 void GoptDeleteFlowArc(tagBLOCK *src, tagBLOCK *dst, tagFUNC *func, int flag);
@@ -145,7 +141,7 @@ static __forceinline Tuple *NextLabelOrInstr(Tuple *t)
 // @ 0x10155b40 forced 0,1,2,3,4,5,7,8,9,10,11,16,17,19,20,21,23,24,22,26,27,29,74,75,28,30,31,32,33,34,37,38,39,40,41,42,43,45,46,47,48,49,50,51,52,54,55,56,6,18,35,36,44,59,60,63,64,65,66,67,68,70,72,73,25,61,62,53,69,57,58/12,13,14,15,71; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; reg _s$1 ecx; reg _c2$2#1 eax; reg _c2$1#3 ecx; reg _next2$1#1 edx; reg _next2$1#2 ecx; prio _k2$1 last; reg _k2$1#1 ecx; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1
 int GoptRangeCmpFold(Tuple *cmp, tagFUNC *f)
 {
-    if (tls_100.foldMode == 1)
+    if (tlsContext.profileMode == 1)
         return 0;
     if (cmp->opcode != OPCMP || !HasDef(cmp))
         return 0;
@@ -172,7 +168,7 @@ int GoptRangeCmpFold(Tuple *cmp, tagFUNC *f)
     if (!br1 || br1->kind != TK_BRANCH)
         return 0;
     ProbeInfo *probe;
-    if (tls_100.foldMode == 2) {
+    if (tlsContext.profileMode == 2) {
         probe = br1->probe;
         if (probe->taken > probe->notTaken)
             return 0;
@@ -256,7 +252,7 @@ int GoptRangeCmpFold(Tuple *cmp, tagFUNC *f)
     k->value = hi - lo;
     if (swapped)
         Tuple::SwapSrcs(cmp);
-    if (tls_100.foldMode == 2) {
+    if (tlsContext.profileMode == 2) {
         ProbeInfo *probe2 = br2->probe;
         probe->taken += probe2->taken;
         probe->notTaken = probe2->notTaken;

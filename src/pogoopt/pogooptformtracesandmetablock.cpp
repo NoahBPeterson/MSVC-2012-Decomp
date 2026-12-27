@@ -1,4 +1,5 @@
 // Forms traces over the blocks between two blocks, lays them out and merges them and the last block into the first.
+#include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -83,8 +84,6 @@ struct tagREGION {
     Tuple *begin;
 };
 tagBLOCK *PogoOptFormTracesAndMetaBlock(tagFUNC *, tagBLOCK *, tagBLOCK *, tagBLOCK **);
-extern __declspec(thread) tagFUNC *tls_dccc;
-extern __declspec(thread) int tls_dc50;
 void PogoOptSplitTraces(tagTRACE *, tagTRACE **, tagTRACE **);
 void PogoOptCombineTraces(tagTRACE *, tagTRACE *);
 tagBLOCK *PogoOptReorderTrace(tagBLOCK *, tagTRACE *, tagFUNC *, int);

@@ -1,6 +1,7 @@
 // build: ltcg
 // storecombine.obj: two halves of a vector moved one after the other (VMOVLP and VMOVHP) become one unaligned move.
 #include "accessors.h"
+#include "context.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -67,15 +68,6 @@ struct SsaDefUses {
     unsigned capacity;
     SsaUse *list;
 };
-struct SsaTls {
-    char field_0[0x114c4];
-    SsaDefUses *uses;               // 0x114cc of the thread's block, by the number of the definition
-};
-struct ThreadBlock {
-    char field_0[8];
-    SsaTls state;                   // 0x08
-};
-__declspec(thread) ThreadBlock tls_0;
 
 extern const TupleType g_103fa2b4;                // 32 bytes of float
 extern TupleType g_103fa2f8;
@@ -136,7 +128,7 @@ static __forceinline bool IsLowHalfLoad(Tuple *t)
 static __forceinline SsaDefUses &UsesOf(Tuple *def)
 {
     _ReadWriteBarrier();
-    return tls_0.state.uses[def->bits >> 2];
+    return tlsContext.uses[def->bits >> 2];
 }
 
 // The real body (its own copy: src/ssapeepscommon/definitions.cpp): the link knew that it stores to *link alone.
@@ -210,16 +202,16 @@ int PpSsaVMOVHP(Tuple *t, Tuple **out)
         Tuple *def;
         Tuple *other = PpSsaFindDef(src, &def);
         if (IsLowHalfLoad(other)) {
-            SsaTls *tls = &tls_0.state;
+            CContext *tls = &tlsContext;
             __assume(tls != 0);
             if (tls->uses[other->dst->bits >> 2].count != 1)
                 return 0;
             first = other;
             second = t;
         } else {
-            if (tls_0.state.uses[t->dst->bits >> 2].count != 1)
+            if (tlsContext.uses[t->dst->bits >> 2].count != 1)
                 return 0;
-            other = tls_0.state.uses[t->dst->bits >> 2].list->use;
+            other = tlsContext.uses[t->dst->bits >> 2].list->use;
             if (!IsLowHalfLoad(other))
                 return 0;
             first = t;

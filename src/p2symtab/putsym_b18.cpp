@@ -1,4 +1,5 @@
 // putsym (p2symtab.obj): puts a symbol into a symbol table.
+#include "context.h"
 extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
 extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockExclusive(void *);
 extern "C" __declspec(dllimport) void __stdcall ReleaseSRWLockExclusive(void *);
@@ -73,15 +74,9 @@ struct tagSYMTAB {
     tagSYMBOL *buckets[0x400];
 };
 
-struct TlsBlock8 {
-    char field_0[0x848];
-    tagMOD *module;             // 0x848: the module of the file being compiled (TLS 0x850)
-};
-extern __declspec(thread) TlsBlock8 tls_8;
-
-static __forceinline TlsBlock8 *State()
+static __forceinline CContext *State()
 {
-    TlsBlock8 *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }

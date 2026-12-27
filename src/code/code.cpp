@@ -1,6 +1,7 @@
 // build: /Zc:wchar_t-
 // Small helpers in the x64 code generator.
 #include "fleet/tuple_s065.h"
+#include "context.h"
 
 #define TY(t) (*(unsigned short *)&(t)->type & 0xfff)
 
@@ -50,18 +51,16 @@ struct FixupState {
     unsigned short kind;
     DATABUF *buf;
 };
-extern __declspec(thread) FixupState tls_115d4;
-extern __declspec(thread) unsigned long tls_58f8;
-extern __declspec(thread) unsigned long tls_115d0;
 
 // Set up the relocation fixup state for the current instruction.
 // @ 0x10250a40 exact
 void __fastcall code_fixoffset(unsigned long off, tagSYMBOL *sym, unsigned short x, unsigned short)
 {
-    tls_115d4.offset = off;
-    tls_115d4.type = x;
-    tls_115d4.kind = 4;
-    tls_115d4.buf->FixX8664Offset(off, sym);
-    tls_115d0 = tls_58f8;
-    tls_58f8 = 0;
+    (*(FixupState *)tlsContext.fixup).offset = off;
+    (*(FixupState *)tlsContext.fixup).type = x;
+    (*(FixupState *)tlsContext.fixup).kind = 4;
+    (*(FixupState *)tlsContext.fixup).buf->FixX8664Offset(off, sym);
+    _IMAGE_RELOCATION *reloc = tlsContext.newReloc;
+    tlsContext.newReloc = 0;
+    tlsContext.lastReloc = reloc;
 }

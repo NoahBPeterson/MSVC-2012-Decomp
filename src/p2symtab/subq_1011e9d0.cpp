@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t- /Oi
 // init_values (p2symtab.obj): reads the values of one initializer from the IL.
+#include "context.h"
 extern "C" {
 void *__cdecl memset(void *, int, unsigned);
 void *__cdecl memcpy(void *, const void *, unsigned);
@@ -77,13 +78,6 @@ struct tagMOD {
     char field_2c[0x298];
     char *firstCountedString;   // 0x2c4
 };
-struct ThreadState {
-    char field_0[0x444];
-    initil *freeInits;          // 0x444
-    char field_448[0x408];
-    tagMOD *module;             // 0x850
-};
-extern __declspec(thread) ThreadState tls_0;
 
 // Reading through accessors like these, c2 compares a field in memory and loads it again for its use, as the original does.
 template<class T> static __forceinline T Read(T &field)
@@ -152,9 +146,9 @@ static __forceinline long ReadFloat(tagILMAP *map)
 static __forceinline initil *NewInit(INIT_TYPE kind)
 {
     initil *item;
-    if (Read(tls_0.freeInits)) {
-        item = Read(tls_0.freeInits);
-        tls_0.freeInits = item->nextFree;
+    if (Read(tlsContext.freeInits)) {
+        item = Read(tlsContext.freeInits);
+        tlsContext.freeInits = item->nextFree;
         memset(item, 0, sizeof(*item));
     } else {
         item = (initil *)getmem(31, sizeof(*item));
@@ -193,7 +187,7 @@ static __forceinline void ReadScalar(tagILMAP *map, initil *init)
 static __forceinline initil *FindVariable(initil *head)
 {
     initil *list;
-    for (list = tls_0.module->initializers; list; list = list->nextFree) {
+    for (list = tlsContext.module->initializers; list; list = list->nextFree) {
         initil *value;
         for (value = list->next; value; value = value->next)
             if (value->key == head->variable)
@@ -229,11 +223,11 @@ static __forceinline void ReadCountedString(tagILMAP *map, initil *init)
     init->data[0] = (char)length;
     init->data[1] = ((char *)&length)[1];
     nread(map, length, init->data + 2);
-    if (!tls_0.module->firstCountedString) {
+    if (!tlsContext.module->firstCountedString) {
         unsigned size = init->size - 2;
         char *copy = getmem(8, size);
         memcpy_s(copy, size, init->data + 2, size);
-        tls_0.module->firstCountedString = copy;
+        tlsContext.module->firstCountedString = copy;
     }
 }
 

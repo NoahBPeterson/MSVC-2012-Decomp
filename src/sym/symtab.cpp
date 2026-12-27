@@ -1,5 +1,6 @@
 // Symbol tables: the one installed for the current thread.
 #include <cstring>
+#include "context.h"
 
 struct tagSYM;
 struct tagSYMBOL;
@@ -28,7 +29,6 @@ struct tagBESYMTAB {
     SymChunk *chunks;                                   // +0x10
 };
 
-extern __declspec(thread) tagBESYMTAB *tls_11534;        // the current symbol table
 void __fastcall SymInit();
 void __fastcall SSSetBESym(tagSYMBOL *, tagSYM *);
 tagBESYMTAB *__fastcall SymSwapSymtab(tagBESYMTAB *);
@@ -37,11 +37,11 @@ tagBESYMTAB *__fastcall SymSwapSymtab(tagBESYMTAB *);
 // @ 0x101e6b80 exact
 tagBESYMTAB *__fastcall SymSwapSymtab(tagBESYMTAB *table)
 {
-    tagBESYMTAB *old = tls_11534;
+    tagBESYMTAB *old = tlsContext.symtab;
     if (!table)
         SymInit();
     else
-        tls_11534 = table;
+        tlsContext.symtab = table;
     return old;
 }
 
@@ -49,7 +49,7 @@ tagBESYMTAB *__fastcall SymSwapSymtab(tagBESYMTAB *table)
 // @ 0x101e6b30 exact
 void __fastcall SymReset()
 {
-    tagBESYMTAB *tab = tls_11534;
+    tagBESYMTAB *tab = tlsContext.symtab;
     for (SymChunk *chunk = tab->chunks; chunk; chunk = chunk->next) {
         for (tagSYM *s = chunk->first; s < chunk->end; ++s) {
             if (s->kind == 0x10)

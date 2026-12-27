@@ -1,4 +1,5 @@
 // Give every node of the DAG its static priority before scheduling starts.
+#include "context.h"
 struct tagDAGNODE;
 
 struct tagDAGEDGE {
@@ -65,9 +66,6 @@ struct PairingHeuristics {
     short field_c;
 };
 
-extern __declspec(thread) PairingHeuristics *tls_1140c;
-extern __declspec(thread) int tls_11450;
-
 void __fastcall SchmdFindCBranchDep(tagDAGNODE *first, tagDAGNODE *last);
 int __fastcall SchmdDepIsBreakable(tagDAGEDGE *edge);
 unsigned __fastcall SchHeurVal(unsigned v, int n);
@@ -100,7 +98,7 @@ void __fastcall SchComputeStaticPriority(tagDAGGRAPH *g)
     first->field_40 |= 1;
 
     for (tagDAGNODE *node = first; node != last; node = node->next) {
-        if (!tls_11450) {
+        if (!tlsContext.beforeRegalloc) {
             for (tagDAGEDGE *e = node->successors; e; e = e->field_0)
                 SchmdDepIsBreakable(e);
         }
@@ -115,14 +113,14 @@ void __fastcall SchComputeStaticPriority(tagDAGGRAPH *g)
         }
 
         unsigned flags = node->field_40;
-        node->heuristic = weighted((flags >> 1) & 1, tls_1140c->field_0) +
-                          weighted(node->field_38, tls_1140c->field_2) +
-                          weighted(flags & 1, tls_1140c->field_6) +
-                          weighted((flags >> 2) & 1, tls_1140c->field_a) +
-                          weighted(node->field_26, tls_1140c->field_4);
+        node->heuristic = weighted((flags >> 1) & 1, tlsContext.tls_1140c->field_0) +
+                          weighted(node->field_38, tlsContext.tls_1140c->field_2) +
+                          weighted(flags & 1, tlsContext.tls_1140c->field_6) +
+                          weighted((flags >> 2) & 1, tlsContext.tls_1140c->field_a) +
+                          weighted(node->field_26, tlsContext.tls_1140c->field_4);
         unsigned heuristic = node->heuristic;
         if (node->atom && ((unsigned)node->atom->type & 0x1f000) == 0x5000)
-            node->heuristic = heuristic + SchHeurVal((flags >> 3) & 1, tls_1140c->field_c);
+            node->heuristic = heuristic + SchHeurVal((flags >> 3) & 1, tlsContext.tls_1140c->field_c);
         node->priority = node->heuristic;
     }
 }

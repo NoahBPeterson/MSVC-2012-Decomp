@@ -2,6 +2,7 @@
 // gzmd.obj: the call of the run-time check of a function's stack variables, _RTC_CheckStackVars(frame, descriptor), or
 // _RTC_CheckStackVars2(frame, descriptor, list of _alloca blocks), before the epilog. The function's result is saved
 // around the call. The marker of the epilog's start moves behind the new code, and is returned.
+#include "context.h"
 struct tagSYMBOL;
 class TupleType {
 public:
@@ -52,21 +53,9 @@ public:
 // Registers of the x64 code this c2 makes, by their numbers in its table.
 enum { REG_RAX = 1, REG_RCX = 2, REG_RDX = 3, REG_RSP = 5, REG_RDI = 8, REG_R8 = 9, REG_EDX = 0x13, REG_R8D = 0x19, REG_FLAGS = 0x161 };
 
-struct ThreadState {                                // thread-local, at 8
-    char field_0[0xe0e4];
-    tagSYMBOL *volatile allocaList;                 // 0xe0e4 (volatile: the original reads it again at each use)
-    char field_e0e8[0x113ec - 0xe0e8];
-    tagSYM *registers;                              // 0x113ec
-    char field_113f0[0x1169c - 0x113f0];
-    long resultOffset;                              // 0x1169c
-    char field_116a0[0x116ac - 0x116a0];
-    int resultRegister;                             // 0x116ac
-};
-struct ThreadBlock { char field_0[8]; ThreadState state; };
-__declspec(thread) ThreadBlock tls_0;
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -92,7 +81,7 @@ Tuple *RtcMDCheckStackVars(tagFUNC *func, Tuple *last, tagSYMBOL *symbol)
 {
     int hasAlloca = 0;
     const char *name;
-    if (symbol == 0 || State()->allocaList != 0) {
+    if (symbol == 0 || ((tagSYMBOL * volatile&)State()->tls_e0e8[1]) != 0) {
         hasAlloca = 1;
         name = "_RTC_CheckStackVars2";
     } else {
@@ -105,7 +94,7 @@ Tuple *RtcMDCheckStackVars(tagFUNC *func, Tuple *last, tagSYMBOL *symbol)
     else
         descriptor = 0;
 
-    unsigned result = MscGetCorrespondingXMMRegister(&tls_0.state.registers[tls_0.state.resultRegister], 0)->number;
+    unsigned result = MscGetCorrespondingXMMRegister(&tlsContext.registers[tlsContext.resultReg], 0)->number;
     switch (result) {
     case REG_RAX:
         where = Tuple::MakeUnary(0x13b, g_103fa6dc, Tuple::MakePhysReg(REG_RDI, g_103fa6dc),
@@ -113,20 +102,20 @@ Tuple *RtcMDCheckStackVars(tagFUNC *func, Tuple *last, tagSYMBOL *symbol)
         break;
     case 0x70:
         where = Tuple::MakeUnary(0x32b, g_103fa6ec,
-                                 Tuple::MakeIndir(0x4fe, g_103fa6ec, 0, tls_0.state.resultOffset,
+                                 Tuple::MakeIndir(0x4fe, g_103fa6ec, 0, ((long &)tlsContext.tls_116a4),
                                                   Tuple::MakePhysReg(REG_RSP, g_103fa6e8), 0, 6, 0xff),
                                  Tuple::MakePhysReg(0x70, g_103fa6ec), Tuple::InsertAfter, last);
         break;
     case 0x90:
         where = Tuple::MakeUnary(0x143, g_103fa6e4,
-                                 Tuple::MakeIndir(0x4fe, g_103fa6e4, 0, tls_0.state.resultOffset,
+                                 Tuple::MakeIndir(0x4fe, g_103fa6e4, 0, ((long &)tlsContext.tls_116a4),
                                                   Tuple::MakePhysReg(REG_RSP, g_103fa6e8), 0, 6, 0xff),
                                  Tuple::MakePhysReg(0x90, g_103fa6e4), Tuple::InsertAfter, last);
         break;
     }
 
-    bool isBasePointer = (func->flags2 & 0x4000000) && func->frameRegister == &tls_0.state.registers[6];
-    if (func->frameBias == 0 || func->frameRegister == &tls_0.state.registers[5] || isBasePointer)
+    bool isBasePointer = (func->flags2 & 0x4000000) && func->frameRegister == &tlsContext.registers[6];
+    if (func->frameBias == 0 || func->frameRegister == &tlsContext.registers[5] || isBasePointer)
         where = Tuple::MakeUnary(0x13b, g_103fa6dc, Tuple::MakePhysReg(REG_RCX, g_103fa6dc),
                                  Tuple::MakePhysReg(func->frameRegister->number, g_103fa6dc), Tuple::InsertAfter, where);
     else
@@ -141,9 +130,9 @@ Tuple *RtcMDCheckStackVars(tagFUNC *func, Tuple *last, tagSYMBOL *symbol)
         where = ClearRegister(REG_EDX, where);
     Tuple *setup = where;
     if (hasAlloca) {
-        if (tls_0.state.allocaList != 0)
+        if (((tagSYMBOL * volatile&)tlsContext.tls_e0e8[1]) != 0)
             setup = Tuple::MakeUnary(0x13b, g_103fa6dc, Tuple::MakePhysReg(REG_R8, g_103fa6dc),
-                                     Tuple::MakeUserVar(tls_0.state.allocaList), Tuple::InsertAfter, where);
+                                     Tuple::MakeUserVar(((tagSYMBOL * volatile&)tlsContext.tls_e0e8[1])), Tuple::InsertAfter, where);
         else
             setup = ClearRegister(REG_R8D, where);
     }
@@ -162,13 +151,13 @@ Tuple *RtcMDCheckStackVars(tagFUNC *func, Tuple *last, tagSYMBOL *symbol)
         break;
     case 0x70:
         where = Tuple::MakeUnary(0x32b, g_103fa6ec, Tuple::MakePhysReg(0x70, g_103fa6ec),
-                                 Tuple::MakeIndir(0x4fe, g_103fa6ec, 0, tls_0.state.resultOffset,
+                                 Tuple::MakeIndir(0x4fe, g_103fa6ec, 0, ((long &)tlsContext.tls_116a4),
                                                   Tuple::MakePhysReg(REG_RSP, g_103fa6e8), 0, 6, 0xff),
                                  Tuple::InsertAfter, where);
         break;
     case 0x90:
         where = Tuple::MakeUnary(0x143, g_103fa6e4, Tuple::MakePhysReg(0x90, g_103fa6e4),
-                                 Tuple::MakeIndir(0x4fe, g_103fa6e4, 0, tls_0.state.resultOffset,
+                                 Tuple::MakeIndir(0x4fe, g_103fa6e4, 0, ((long &)tlsContext.tls_116a4),
                                                   Tuple::MakePhysReg(REG_RSP, g_103fa6e8), 0, 6, 0xff),
                                  Tuple::InsertAfter, where);
         break;

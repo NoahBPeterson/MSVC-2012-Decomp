@@ -1,4 +1,5 @@
 // Reuse one PAS per value number for all blocks at the loop's level.
+#include "context.h"
 class Tuple {
 public:
     void *vtable;
@@ -24,9 +25,6 @@ struct tagLOOP {
     tagBLOCK *first;
     tagBLOCK *last;
 };
-struct InterfState { char field_0[0xec94]; unsigned lastValue; };
-extern __declspec(thread) int tls_first[2];
-extern __declspec(thread) InterfState tls_8;
 char *__fastcall getmem(unsigned, unsigned);
 extern "C" void *__cdecl memset(void *, int, unsigned);
 unsigned __fastcall ItfGetValueNum(unsigned);
@@ -37,7 +35,7 @@ void __fastcall ItfUpdatePasIndex(Tuple *, unsigned);
 void __fastcall InterfInfoFixupProcessLoop(tagLOOP *loop)
 {
     short level = -1;
-    InterfState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     unsigned bytes = (state->lastValue + 1) * sizeof(unsigned);
     unsigned *cache = (unsigned *)getmem(8, bytes);

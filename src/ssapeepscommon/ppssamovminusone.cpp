@@ -1,4 +1,5 @@
 // Turns a move of the constant minus one into a register into an or of the register with minus one.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 union tagYMMVALTYPE { unsigned words[8]; };
@@ -62,14 +63,11 @@ struct SsaDefUses {
     unsigned capacity;
     SsaUse *list;
 };
-extern __declspec(thread) SsaDefUses *tls_114cc;
 // Whether a leaf is a physical register.
 static __forceinline bool IsPhysReg(Tuple *leaf)
 {
     return leaf->kind == 1 && leaf->reg && leaf->reg->kind == 1;
 }
-struct TLSSTATE { char field_0[0xdd00]; int checkFlags; };
-extern __declspec(thread) TLSSTATE tls_8;
 int PpCcLiveAtTuple(Tuple *);
 void PpAddCcDst(Tuple *);
 unsigned long MapOpcode(unsigned long);
@@ -83,9 +81,9 @@ int PpSsaMovMinusOne(Tuple *t, Tuple **out)
         return 0;
     if (1 == t->type.Size())
         return 0;
-    TLSSTATE *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    if (state->checkFlags && !IsPhysReg(t->dst))
+    if (state->favorSpeed && !IsPhysReg(t->dst))
         return 0;
     int high = ones->high;
     if (!(ones->low == -1 && high == -1 || 4 == t->type.Size() && ones->low == -1 && high == 0 || 2 == t->type.Size() && ones->low == 0xffff && high == 0))

@@ -1,4 +1,5 @@
 // Inserts a call to the runtime check of a narrowing conversion that loses data.
+#include "context.h"
 class TupleType {
 public:
     unsigned bits;
@@ -25,11 +26,6 @@ public:
     static Tuple *AppendDst(Tuple *, Tuple *);
     static Tuple *ReplaceSrc(Tuple *, Tuple *, Tuple *);
 };
-struct TLSSTATE {
-    char field_0[0xdcd0];
-    int rtcConvert;                 // 0xdcd0
-};
-extern __declspec(thread) TLSSTATE tls_8;
 extern TupleType g_103fa6f8;
 Tuple *RtcMDGetOverflowFnName(Tuple *);
 Tuple *LoMakeTmpVarReg(TupleType);
@@ -38,10 +34,10 @@ Tuple *LoLowerTuple(Tuple *);
 // @ 0x10154ff0 forced 0,1,4/2,3
 int RtcMDConvertCheck(Tuple *t)
 {
-    TLSSTATE *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     Tuple *src = t->src;
-    if (!state->rtcConvert)
+    if (!state->putShorteningConverts)
         return 0;
     if (t->type.size() >= src->type.size())
         return 0;

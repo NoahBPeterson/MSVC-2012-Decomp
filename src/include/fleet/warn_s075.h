@@ -2,6 +2,7 @@
 // Structures used by the warning passes (warn.obj).
 #pragma once
 #include "fleet/tuple_s075.h"
+#include "context.h"
 
 struct tagSYM {
     int field_0;
@@ -45,7 +46,6 @@ void SbvSetBit(tagBV *bv, unsigned long bit);
 unsigned char SbvTestBit(tagBV *bv, unsigned long bit);
 void SbvClearBit(tagBV *bv, unsigned long bit);
 int __fastcall WrnIsEmptyClass(tagSYM *sym, TupleType type);
-extern __declspec(thread) tagSYM **tls_11558;        // the symbol table
 struct tagSBVNEXTPOS {
     int field_0;
 };

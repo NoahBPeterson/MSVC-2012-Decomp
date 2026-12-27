@@ -1,4 +1,5 @@
 // warn.obj: the pragma tuples around code that was expanded in line.
+#include "context.h"
 struct tagSYMBOL;
 struct tagSYM;
 extern "C" void *__cdecl memset(void *, int, unsigned);
@@ -51,8 +52,6 @@ struct tagFUNC {
     tagFLOWGRAPH *graph;            // +0x08
 };
 
-extern __declspec(thread) Tuple *tls_7bc;   // the free pragmas
-
 template<class T> __forceinline T *allocateTuple(Tuple *&freeList)
 {
     Tuple *p = freeList;
@@ -70,7 +69,7 @@ template<class T> __forceinline T *allocateTuple(Tuple *&freeList)
 // These three stand in tuple.obj (src/tuple); the whole-program link expanded them in the hot branch below.
 static __forceinline Tuple *NewPragma(unsigned long opcode)
 {
-    PragmaTuple *t = allocateTuple<PragmaTuple>(tls_7bc);
+    PragmaTuple *t = allocateTuple<PragmaTuple>(tlsContext.freeTuples[0x30]);
     t->line = 0;
     t->opcode = opcode;
     return t;

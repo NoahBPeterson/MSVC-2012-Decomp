@@ -1,4 +1,5 @@
 // Emits a COFF export directive comment for a dllexport symbol in the current module.
+#include "context.h"
 struct tagMOD;
 
 #pragma pack(push, 1)
@@ -13,12 +14,11 @@ struct tagSYMBOL {
 #pragma pack(pop)
 
 void __fastcall add_comment(int kind, char *data);
-extern __declspec(thread) tagMOD *tls_850;
 
 // @ 0x10118670 forced 0,1,2,3,8,6,7,4,5
 void __fastcall coff_export_comment(tagSYMBOL *sym)
 {
-    if (sym->mod != tls_850)
+    if (sym->mod != tlsContext.module)
         return;
     switch (sym->kind) {
     case 1:

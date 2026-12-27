@@ -3,6 +3,7 @@
 // the operand that belongs to each SSA definition number.
 #include <intrin.h>
 #include "accessors.h"
+#include "context.h"
 
 #pragma intrinsic(_BitScanForward)
 
@@ -80,25 +81,6 @@ struct tagFUNC {
     BlockList *blocks;              // 0x08
 };
 
-// The thread's state from offset 8 on.
-struct ThreadState8 {
-    char pad_8[0x113f4 - 0x08];
-    tagSYM *registers;              // 0x113f4
-    char pad_113f8[0x11ccc - 0x113f8];
-    tagBV *trackedRegs;             // 0x11ccc
-    Tuple **operands;               // 0x11cd0: per SSA definition, its operand
-    int trackedIndex[REG_COUNT];    // 0x11cd4: index of a tracked register
-    unsigned *made[TRACKED_REGS];   // 0x12254: per block, the definition made in it
-    unsigned *atStart[TRACKED_REGS];    // 0x122d8: per block, the one that reaches its start
-};
-
-struct ThreadBlock {
-    int field_0;
-    int field_4;
-    ThreadState8 state;             // 0x08
-};
-__declspec(thread) ThreadBlock tls_0;
-
 extern const unsigned long RegAttrib[];
 extern const unsigned __int64 BIT_masks[];
 extern const unsigned __int64 BIT_clear_masks[];
@@ -107,27 +89,27 @@ CHECKED_READ(kind)
 CHECKED_READ(reg)
 CHECKED_READ(root)
 
-static __forceinline ThreadState8 &StateRef()
+static __forceinline CContext &StateRef()
 {
-    ThreadState8 &state = tls_0.state;
+    CContext &state = tlsContext;
     return state;
 }
 
-static __forceinline ThreadState8 *State()
+static __forceinline CContext *State()
 {
-    ThreadState8 *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
 
-static __forceinline unsigned char TrackedBit(ThreadState8 &state, unsigned long bit)
+static __forceinline unsigned char TrackedBit(CContext &state, unsigned long bit)
 {
     if (state.trackedRegs->words[bit >> 6] & BIT_masks[bit & 63])
         return 1;
     return 0;
 }
 
-static __forceinline int IsTracked(ThreadState8 &state, unsigned number)
+static __forceinline int IsTracked(CContext &state, unsigned number)
 {
     if (number >= REG_COUNT)
         return 0;
@@ -262,14 +244,14 @@ void __fastcall CleanSsaCollectLocalInfo(tagFUNC *func)
             }
             for (Tuple *op = t->dst; op; op = op->next) {
                 if (HasSsaDef(op))
-                    State()->operands[op->field_14 >> 2] = op;
+                    State()->tls_11cd0[op->field_14 >> 2] = op;
                 if (IsReg(op) &&
-                    IsTracked(tls_0.state, op->reg->root->number)) {
-                    int index = tls_0.state.trackedIndex[Read_root(op->reg)->number];
+                    IsTracked(tlsContext, op->reg->root->number)) {
+                    int index = tlsContext.trackedIndex[Read_root(op->reg)->number];
                     if (HasSsaDefNumber(op))
-                        tls_0.state.made[index][number] = op->field_14 >> 2;
+                        tlsContext.made[index][number] = op->field_14 >> 2;
                     else
-                        tls_0.state.made[index][number] = ~0u;
+                        tlsContext.made[index][number] = ~0u;
                 } else if (op->kind == KIND_REGSET) {
                     tagSBVNEXTPOS pos;
                     for (unsigned long reg = SbvNextEx(op->regSet, &pos); reg != ~0UL;

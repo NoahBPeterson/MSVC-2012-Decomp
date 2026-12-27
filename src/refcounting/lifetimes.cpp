@@ -2,6 +2,7 @@
 #include "pool.h"
 #include "accessors.h"
 #include <map>
+#include "context.h"
 
 struct tagBLOCK;
 struct tagBV;
@@ -37,12 +38,10 @@ struct tagFUNC {
     char field_0[8];
     FlowGraph *graph;
 };
-struct Module {
+struct tagMOD {
     char field_0[0x398];
     unsigned char flags;
 };
-extern __declspec(thread) Module *tls_850;
-extern __declspec(thread) int tls_dcf4, tls_1073c;
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoWinRTOpts;
@@ -124,7 +123,7 @@ void RefOptimizeLifetimes(tagFUNC *func)
 // @ 0x100ba600 forced 0,1,5,2,3,4; speed off
 bool RefCountingOpt::IsEnabled()
 {
-    return tls_dcf4 && (tls_850->flags & 8) && !NoWinRTOpts.value && !tls_1073c;
+    return tlsContext.optimizing && (tlsContext.module->flags & 8) && !NoWinRTOpts.value && !tlsContext.profileMode;
 }
 
 // @ 0x1004eab0 forced 0,3,4,1,2

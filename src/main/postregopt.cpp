@@ -1,10 +1,10 @@
+#include "context.h"
 struct tagFUNC;
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 
 extern volatile long AbortInProgress;
 extern "C" void __fastcall ExitPass(unsigned long);
-extern __declspec(thread) int tls_dcbc;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 
 void __fastcall Peeps(tagFUNC *);
@@ -18,27 +18,27 @@ void __fastcall dop2_PostLowerPreRegAllocGlobalOpts(tagFUNC *func)
 {
     if (AbortInProgress)
         ExitPass(0x80);
-    tls_dcbc = 0;
+    tlsContext.line = 0;
     Peeps(func);
-    tls_dcbc = 0;
+    tlsContext.line = 0;
 
     if (AbortInProgress)
         ExitPass(0x80);
-    tls_dcbc = 0;
+    tlsContext.line = 0;
     FgBuildFlowGraph(func, 0);
-    tls_dcbc = 0;
+    tlsContext.line = 0;
 
     if (PogoMasterFlag.value == 2) {
         if (AbortInProgress)
             ExitPass(0x80);
-        tls_dcbc = 0;
+        tlsContext.line = 0;
         LayoutSetPogoLiveData(func);
-        tls_dcbc = 0;
+        tlsContext.line = 0;
     }
     if (AbortInProgress)
         ExitPass(0x80);
-    tls_dcbc = 0;
+    tlsContext.line = 0;
     FgLoopRecog(func, 1);
     MscRemoveAcyclicScopeEntryKills(func);
-    tls_dcbc = 0;
+    tlsContext.line = 0;
 }

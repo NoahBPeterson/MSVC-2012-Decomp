@@ -271,10 +271,13 @@ The comparison does not only look at bytes. Every address in your build has to m
 means:
 
 * a function or global with a public name: use that name;
-* anything without a public name: put its address into the name. `sub_1005ee40` is a function, `g_103f9978` a global,
-  `tls_1073c` a thread-local variable at offset 0x1073c of the thread's block. Most of the compiler's state is
-  thread-local: `mov eax, fs:[0x2c]`, then an offset. Write `extern __declspec(thread) int tls_1073c;`. When you know
-  what it is, say so in a comment.
+* anything without a public name: put its address into the name. `sub_1005ee40` is a function, `g_103f9978` a global.
+  When you know what it is, say so in a comment.
+* thread-local state: most of the compiler's state is one structure for each thread, `tlsContext`, declared in
+  `src/include/context.h`. The code reads it as `mov eax, fs:[0x2c]`, then an offset: `[eax+0x1073c]` is
+  `tlsContext.profileMode`, whose line in `context.h` has that offset in its comment. A member nobody has named yet is
+  called after the offset (`tls_10748`). Its type there is the one most functions use; cast where yours needs another,
+  and rename a member when you learn what it means.
 * strings and constants: write them, they are compared by contents.
 * a function that fills a global when the program starts (`dynamic initializer for 'x'`) has no public name. Write the
   global with its initialiser and put the marker above it: `src/regtab/registers.cpp` is an example.

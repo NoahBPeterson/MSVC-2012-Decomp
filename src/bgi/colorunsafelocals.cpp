@@ -1,4 +1,5 @@
 // Sorts the unsafe locals, and fills them with a pattern on entry and checks it on exit.
+#include "context.h"
 struct tagMOD;
 struct tagSYMBOL;
 struct initil;
@@ -107,15 +108,6 @@ struct _tag_NSYMLIST {
     int field_c;
     void Clear() { count = 0; first = 0; last = 0; field_c = 0; }
 };
-struct TLSSTATE {
-    char field_0[0xb950];
-    int hasGuards;                  // 0xb950
-    int field_b954[2];
-    _tag_NSYMLIST unsafe;           // 0xb95c
-    char field_b96c[0x2388];
-    int enabled;                    // 0xdcf4
-};
-extern __declspec(thread) TLSSTATE tls_0;
 tagSYM *SSGetBESym(tagSYMBOL *symbol);
 void InsertSymbol(_tag_NSYMLIST *list, tagSYMBOL *symbol);
 void InsertSymbolTail(_tag_NSYMLIST *list, tagSYMBOL *symbol);
@@ -135,7 +127,7 @@ void ColorUnsafeLocals(tagFUNC *func, unsigned __int64 size, Tuple *a, Tuple *b,
     big.Clear();
     small.Clear();
     params.Clear();
-    for (SYMBOLNODE *node = tls_0.unsafe.first; node; node = node->next) {
+    for (SYMBOLNODE *node = (*(_tag_NSYMLIST *)tlsContext.unsafeLocals).first; node; node = node->next) {
         tagSYM *sym = SSGetBESym(node->symbol);
         if (!sym)
             continue;
@@ -151,16 +143,16 @@ void ColorUnsafeLocals(tagFUNC *func, unsigned __int64 size, Tuple *a, Tuple *b,
                 InsertSymbolTail(&small, node->symbol);
         }
     }
-    tls_0.unsafe = *CloneList(&big);
-    MergeLists(&tls_0.unsafe, ReverseList(&small));
-    if (tls_0.unsafe.count > 0 || size > 0) {
-        tls_0.hasGuards = 1;
-        CreateGuardSymbols(func, &tls_0.unsafe);
+    (*(_tag_NSYMLIST *)tlsContext.unsafeLocals) = *CloneList(&big);
+    MergeLists(&(*(_tag_NSYMLIST *)tlsContext.unsafeLocals), ReverseList(&small));
+    if ((*(_tag_NSYMLIST *)tlsContext.unsafeLocals).count > 0 || size > 0) {
+        tlsContext.hasGuards = 1;
+        CreateGuardSymbols(func, &(*(_tag_NSYMLIST *)tlsContext.unsafeLocals));
     }
-    unsigned __int64 total = TotalBytesForUnsafeLocals(&tls_0.unsafe);
+    unsigned __int64 total = TotalBytesForUnsafeLocals(&(*(_tag_NSYMLIST *)tlsContext.unsafeLocals));
     ColorOnEntry(func, &big, &small, &params);
-    if (tls_0.enabled && !FWvmSafe.value && MscCheckNoReturnBlock(func->body->last))
+    if (tlsContext.optimizing && !FWvmSafe.value && MscCheckNoReturnBlock(func->body->last))
         return;
-    UncolorOnExit(func, &tls_0.unsafe, 0, total, size, flag);
+    UncolorOnExit(func, &(*(_tag_NSYMLIST *)tlsContext.unsafeLocals), 0, total, size, flag);
     UncolorAllocaOnExit(func, a, b, flag);
 }

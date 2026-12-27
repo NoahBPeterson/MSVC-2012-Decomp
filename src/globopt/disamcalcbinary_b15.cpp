@@ -2,6 +2,7 @@
 // The difference of two operands inside a loop, folded as far as it goes, for the disambiguator.
 #include <intrin.h>
 #include "accessors.h"
+#include "context.h"
 struct tagLOOP;
 struct tagSYM;
 class Tuple;
@@ -69,13 +70,6 @@ struct tagSYM {
     int offset;                   // 0x28
 };
 
-struct ThreadState {
-    char field_e0[0xdde4 - 0xe0];
-    Tuple *exprHead;              // 0xdde4: the expression being folded, its first and last instruction
-    Tuple *exprTail;              // 0xdde8
-};
-extern __declspec(thread) ThreadState tls_e0;
-
 void LoptCalcClear();
 void LoptChangeLeafType(Tuple *t, TupleType type);
 int LurIsUnrenamableIV(Tuple *t, tagLOOP *loop);
@@ -136,7 +130,7 @@ static __forceinline unsigned char KindOf(Tuple *t)
 Tuple *DisamCalcBinary(Tuple *a, Tuple *b, unsigned long op, tagLOOP *loop)
 {
     LoptCalcClear();
-    Tuple *where = tls_e0.exprTail;
+    Tuple *where = tlsContext.calcList;
     TupleType type = a->type;
     Tuple *last = Tuple::Copy(a, MEMPOOL_HEAP);
     Tuple *right = Tuple::Copy(b, MEMPOOL_HEAP);
@@ -176,7 +170,7 @@ Tuple *DisamCalcBinary(Tuple *a, Tuple *b, unsigned long op, tagLOOP *loop)
         SymSetSyDef(SymOf(dst), 0);
     else
         SymOf(dst)->def = 0;
-    DisamRemoveConvert(tls_e0.exprHead);
+    DisamRemoveConvert(tlsContext.calcBegin);
     OptInstrExpr(result);
     result = where->prev;
     if (result->opcode == 0x52d) {
@@ -197,7 +191,7 @@ Tuple *DisamCalcBinary(Tuple *a, Tuple *b, unsigned long op, tagLOOP *loop)
             }
         }
     }
-    for (Tuple *instr = tls_e0.exprHead; instr; instr = instr->next) {
+    for (Tuple *instr = tlsContext.calcBegin; instr; instr = instr->next) {
         if (instr->flags & 1) {
             for (Tuple *use = instr->src; use; use = use->next) {
                 if (use->kind == 2)

@@ -7,9 +7,9 @@
 # - storage classes 3 and 5 have changed places in the symbol walk, and 200 of the intrinsic numbers in the test for
 #   strcmp and memcmp lie below 0xab: the original tests these first.
 # The counts of helpers are of the edges; their `entry` says nothing.
-counts ?IsPureCall@@YI_NPAUReaderState@@PAVTuple@@@Z entry=1000000 fill @1=35016 @2=95756 @5=87044 @6=8712 @9=85 @10=86959 @17=34 @18=51 @21=1 @22=50 @29=28 @30=22 @33=1 @34=86986 @37=1 @38=86985 @45=81701 @46=5284
-counts ?IsPureFunction@@YI_NPAUReaderState@@PAUtagFUNCINFO@@@Z entry=1000000 fill @1=81700 @2=1 @5=1 @6=81699 @9=1 @10=81698 @17=146 @18=81552 @25=1 @26=59638 @33=48561 @34=11077
-counts ?FindFunction@@YIPAUtagHASHENTRY@@PAUReaderState@@PAUtagSYMBOL@@@Z entry=1000000 fill @1=533 @2=1541 @3=21380 @4=60172 @5=59639 @6=2074
+counts ?IsPureCall@@YI_NPAUCContext@@PAVTuple@@@Z entry=1000000 fill @1=35016 @2=95756 @5=87044 @6=8712 @9=85 @10=86959 @17=34 @18=51 @21=1 @22=50 @29=28 @30=22 @33=1 @34=86986 @37=1 @38=86985 @45=81701 @46=5284
+counts ?IsPureFunction@@YI_NPAUCContext@@PAUtagFUNCINFO@@@Z entry=1000000 fill @1=81700 @2=1 @5=1 @6=81699 @9=1 @10=81698 @17=146 @18=81552 @25=1 @26=59638 @33=48561 @34=11077
+counts ?FindFunction@@YIPAUtagHASHENTRY@@PAUCContext@@PAUtagSYMBOL@@@Z entry=1000000 fill @1=533 @2=1541 @3=21380 @4=60172 @5=59639 @6=2074
 counts ??$RetypeSymbol@$0A@@@YIXPAVTuple@@@Z entry=1000000 fill @9=98026 @10=1 @13=19814 @14=78212 @17=1 @18=78211 @29=10002 @30=88024 @37=88023 @38=1 @41=10002 @42=1 @57=88023 @58=0
 counts ??$MarkTreeDerefed@$0A@@@YIHPAVTuple@@PAH@Z entry=1000000 fill @9=78210 @10=1 @17=78208 @18=84594 @19=1 @20=78209 @25=77481 @26=85322 @33=37679 @34=47643 @45=47642 @46=1
 counts ?MarkSources@@YIEPAVTuple@@PAH@Z entry=1000000 fill @1=619050 @2=325115 @3=2140 @4=619050 @5=598810 @6=345355

@@ -7,6 +7,7 @@
 // Ported from the 2005 compiler's globdf.c (globdf.obj), with the helpers the
 // 2012 build inlines written out as statics.
 #include <intrin.h>
+#include "context.h"
 #pragma intrinsic(_BitScanForward)
 
 struct tagBV;
@@ -127,9 +128,6 @@ struct Leaf {
 
 enum tagMEMPOOL { GdfPool = 9 };
 
-extern __declspec(thread) unsigned char tls_0[0x13000];
-#define tls_pasAliasedSyms (*(tagBV **)(tls_0 + 0xec14))
-#define tls_symTab        (*(tagSYMTAB **)(tls_0 + 0x11534))
 
 extern const unsigned __int64 BIT_masks[];
 extern const unsigned __int64 BIT_clear_masks[];
@@ -202,7 +200,7 @@ static __forceinline tagBV *GdfAllocBitVector()
 // The SYM a key names, from the key map. The two __assume keep the address in steps: chunk, + 0xc, + index.
 static __forceinline tagSYM *GdfSymKeyToSymInl(unsigned key)
 {
-    tagSYM *slots = tls_symTab->keyMap[key >> 5]->slots;
+    tagSYM *slots = (((tagSYMTAB *&)tlsContext.symtab))->keyMap[key >> 5]->slots;
     __assume(slots != 0);
     slots = slots + (key & 31);
     __assume(slots != 0);
@@ -266,8 +264,8 @@ void __fastcall GdfModifyLoopBottomLiveOut(tagBLOCK *b)
         return;
     cand = GdfAllocBitVector();
     SbvCopy(cand, b->liveOut);
-    SbvAnd(cand, tls_symTab->frameKeys);
-    k = SbvNextEx(tls_pasAliasedSyms, &it);         // aliased syms cannot be proven dead
+    SbvAnd(cand, (((tagSYMTAB *&)tlsContext.symtab))->frameKeys);
+    k = SbvNextEx(tlsContext.liveOutside, &it);         // aliased syms cannot be proven dead
     if (k != (unsigned)-1) {
         left = it.remaining;
         at = it.node;

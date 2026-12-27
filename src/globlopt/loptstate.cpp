@@ -1,21 +1,8 @@
 // The global optimiser's per-thread bit-vector state: allocation at function entry, release at exit.
+#include "context.h"
 struct tagFUNC;
 struct tagBV;
 void __fastcall SbvFree(tagBV *bv);
-
-extern __declspec(thread) tagBV *tls_dd8c;
-extern __declspec(thread) tagBV *tls_dd90;
-extern __declspec(thread) tagBV *tls_dd94;
-extern __declspec(thread) tagBV *tls_dd98;
-extern __declspec(thread) tagBV *tls_dd9c;
-extern __declspec(thread) tagBV *tls_dda0;
-extern __declspec(thread) tagBV *tls_dda4;
-extern __declspec(thread) tagBV *tls_dda8;
-extern __declspec(thread) tagBV *tls_ddac;
-extern __declspec(thread) tagBV *tls_ddb0;
-extern __declspec(thread) tagBV *tls_ddb4;
-extern __declspec(thread) tagBV *tls_ddb8;
-extern __declspec(thread) tagBV *tls_ddbc;
 
 enum tagMEMPOOL { MP_9 = 9 };
 tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool);
@@ -37,50 +24,49 @@ struct LoptNode {
     char pad_8[4];                      // +8
     LoptEntry entries[1];               // +0xc
 };
-struct LoptFuncState {
+struct tagBESYMTAB {
     char pad_0[0x10];
     LoptNode *field_10;                 // +0x10
 };
 #pragma pack(pop)
-extern __declspec(thread) LoptFuncState *tls_11534;
 
 // @ 0x1019a750 exact
 void LoptTermFunc(tagFUNC *func)
 {
-    SbvFree(tls_dd8c);
-    SbvFree(tls_dda4);
-    SbvFree(tls_dd94);
-    SbvFree(tls_dd98);
-    SbvFree(tls_ddac);
-    SbvFree(tls_ddb8);
-    SbvFree(tls_dd9c);
-    SbvFree(tls_dda0);
-    SbvFree(tls_dda8);
-    SbvFree(tls_ddb0);
-    SbvFree(tls_ddb4);
-    SbvFree(tls_ddbc);
-    SbvFree(tls_dd90);
+    SbvFree(tlsContext.tls_dd8c);
+    SbvFree(tlsContext.tls_dda4);
+    SbvFree(tlsContext.inductionVariables);
+    SbvFree(tlsContext.tls_dd98);
+    SbvFree(tlsContext.tls_ddac);
+    SbvFree(tlsContext.testSet);
+    SbvFree(tlsContext.tls_dd9c);
+    SbvFree(tlsContext.cantCopyProp);
+    SbvFree(tlsContext.tls_dda8);
+    SbvFree(tlsContext.tls_ddb0);
+    SbvFree(tlsContext.tls_ddb4);
+    SbvFree(tlsContext.tls_ddbc);
+    SbvFree(tlsContext.tls_dd90);
 
-    tls_dd8c = 0;
-    tls_dda4 = 0;
-    tls_dd94 = 0;
-    tls_dd98 = 0;
-    tls_ddac = 0;
-    tls_ddb8 = 0;
-    tls_dd9c = 0;
-    tls_dda0 = 0;
-    tls_dda8 = 0;
-    tls_ddb0 = 0;
-    tls_ddb4 = 0;
-    tls_ddbc = 0;
-    tls_dd90 = 0;
+    tlsContext.tls_dd8c = 0;
+    tlsContext.tls_dda4 = 0;
+    tlsContext.inductionVariables = 0;
+    tlsContext.tls_dd98 = 0;
+    tlsContext.tls_ddac = 0;
+    tlsContext.testSet = 0;
+    tlsContext.tls_dd9c = 0;
+    tlsContext.cantCopyProp = 0;
+    tlsContext.tls_dda8 = 0;
+    tlsContext.tls_ddb0 = 0;
+    tlsContext.tls_ddb4 = 0;
+    tlsContext.tls_ddbc = 0;
+    tlsContext.tls_dd90 = 0;
 }
 
 // @ 0x101887e0 forced 0,6,7,8,1,5,2,3,4; frame align pad
 void LoptInitFunc(tagFUNC *func)
 {
     // Clear the per-tuple scratch fields in the profiler's tuple buffer.
-    for (LoptNode *node = tls_11534->field_10; node; node = node->next) {
+    for (LoptNode *node = tlsContext.symtab->field_10; node; node = node->next) {
         LoptEntry *e = node->entries;
         for (;;) {
             if ((char *)e >= (char *)node->end)
@@ -97,41 +83,41 @@ void LoptInitFunc(tagFUNC *func)
     const tagMEMPOOL pool = MP_9;
     tagBV *bv = BvAllocPbv(pool);
     bv->pool_kind = pool;
-    tls_dd8c = bv;
+    tlsContext.tls_dd8c = bv;
     bv = BvAllocPbv(pool);
     bv->pool_kind = pool;
-    tls_dda4 = bv;
+    tlsContext.tls_dda4 = bv;
     bv = BvAllocPbv(pool);
     bv->pool_kind = pool;
-    tls_dd94 = bv;
+    tlsContext.inductionVariables = bv;
     bv = BvAllocPbv(pool);
     bv->pool_kind = pool;
-    tls_dd98 = bv;
+    tlsContext.tls_dd98 = bv;
     bv = BvAllocPbv(pool);
     bv->pool_kind = pool;
-    tls_dd9c = bv;
+    tlsContext.tls_dd9c = bv;
     bv = BvAllocPbv(pool);
     bv->pool_kind = pool;
-    tls_dda0 = bv;
+    tlsContext.cantCopyProp = bv;
     bv = BvAllocPbv(pool);
     bv->pool_kind = pool;
-    tls_ddac = bv;
+    tlsContext.tls_ddac = bv;
     bv = BvAllocPbv(pool);
     bv->pool_kind = pool;
-    tls_ddb8 = bv;
+    tlsContext.testSet = bv;
     bv = BvAllocPbv(pool);
     bv->pool_kind = pool;
-    tls_dda8 = bv;
+    tlsContext.tls_dda8 = bv;
     bv = BvAllocPbv(pool);
     bv->pool_kind = pool;
-    tls_ddb0 = bv;
+    tlsContext.tls_ddb0 = bv;
     bv = BvAllocPbv(pool);
     bv->pool_kind = pool;
-    tls_ddb4 = bv;
+    tlsContext.tls_ddb4 = bv;
     bv = BvAllocPbv(pool);
     bv->pool_kind = pool;
-    tls_ddbc = bv;
+    tlsContext.tls_ddbc = bv;
     bv = BvAllocPbv(pool);
     bv->pool_kind = pool;
-    tls_dd90 = bv;
+    tlsContext.tls_dd90 = bv;
 }

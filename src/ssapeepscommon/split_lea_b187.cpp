@@ -1,6 +1,7 @@
 // PpSsaSplitComplexLea (ssapeepscommon.obj): splits a `lea` with three parts, which is slow, into a `lea` and an `add`, or
 // into cheaper forms.
 // build: ltcg /O2
+#include "context.h"
 class TupleType {
 public:
     unsigned bits;                  // 0..11 the size in bytes, 12..16 the base type
@@ -62,15 +63,6 @@ public:
 };
 
 extern const unsigned long RegAttrib[];
-struct ThreadState {
-    char field_0[0x115a4];
-    int splitLeas;                  // 0x115a4
-};
-struct ThreadBlock {
-    char field_0[8];
-    ThreadState state;              // 0x08
-};
-__declspec(thread) ThreadBlock tls_0;
 
 unsigned long MapOpcode(unsigned long op);
 unsigned SsaAddForwardEdge();
@@ -207,13 +199,13 @@ static __forceinline void MakeAdd(Tuple *t)
     PpAddCcDst(t);
 }
 
-// @ 0x100e7920 forced 0,1,2,3,4,5,6,7,8,9,10,20,21,11,12,13,14,15,16,17,18,19,33,44,45,46,47,48,49,50,51,52,53,34,35,36,37,38,39,40,31,32,54,55,22,23,24,25,26,29,30,56,57,58,59,60,61,62,63,64,65,66,67,41,42,43,69,70,71,27,28,68,72,73,74/75,76,77,78; speed off; counts entry=30798 fill L3#1=29260/1540 L7#2=21789/1147 L9#1=15253/6536 L15#1=9152/6101 L17#1=305/5796 L17#2=290/5506 L17#3=5231/275 L19#1=4969/262 L21#1=1491/3478 L23#1=1342/149 L36#1=2892/1928 L58#1=458/8694 L58#2=435/8259 L58#3=413/7846 L58#4=392/7454 L58#5=7081/373 L60#1=6373/708 L62#1=3186/3187 L62#2=319/2868 L68#1=1023/1535 L68#2=460/1075 L68#3=269/806 L68#4=161/645 L68#5=97/548 L74#1=1407/603 L80#1=1429/159 L82#1=1286/143 L86#1=514/772 L87#1=695/77 L102#1=514/0 L105#1=514/0 L119#1=350/3155 L119#2=315/2840 L119#3=284/2556 L119#4=1789/767 L119#5=230/537 L131#1=1187/1781 L131#2=356/1425; prio _offset$1 93; reg s1826#2 eax; copyprop L62#13 off; reg t1528 ecx; reg t1529 edx; reg t1544 ecx; reg t1549 ecx; reg t1523 ecx; slot _baseNumber$1 -28; order 31 11 < 10; corder _offset$2$3843 < _scale$1 < _offset$1$3842 < _base$1 < _out$1; lines docs/forced/100e7920.txt
+// @ 0x100e7920 forced 0,1,2,3,4,5,6,7,8,9,10,20,21,11,12,13,14,15,16,17,18,19,33,44,45,46,47,48,49,50,51,52,53,34,35,36,37,38,39,40,31,32,54,55,22,23,24,25,26,29,30,56,57,58,59,60,61,62,63,64,65,66,67,41,42,43,69,70,71,27,28,68,72,73,74/75,76,77,78; speed off; counts entry=30798 fill L3#1=29260/1540 L7#2=21789/1147 L9#1=15253/6536 L15#1=9152/6101 L17#1=305/5796 L17#2=290/5506 L17#3=5231/275 L19#1=4969/262 L21#1=1491/3478 L23#1=1342/149 L36#1=2892/1928 L58#1=458/8694 L58#2=435/8259 L58#3=413/7846 L58#4=392/7454 L58#5=7081/373 L60#1=6373/708 L62#1=3186/3187 L62#2=319/2868 L68#1=1023/1535 L68#2=460/1075 L68#3=269/806 L68#4=161/645 L68#5=97/548 L74#1=1407/603 L80#1=1429/159 L82#1=1286/143 L86#1=514/772 L87#1=695/77 L102#1=514/0 L105#1=514/0 L119#1=350/3155 L119#2=315/2840 L119#3=284/2556 L119#4=1789/767 L119#5=230/537 L131#1=1187/1781 L131#2=356/1425; prio _offset$1 93; reg s1826#2 eax; copyprop L62#13 off; reg t1528 ecx; reg t1529 edx; reg t1544 ecx; reg t1549 ecx; reg t1523 ecx; slot _baseNumber$1 -28; order 31 11 < 10; corder _offset$2$5057 < _scale$1 < _offset$1$5056 < _base$1 < _out$1; lines docs/forced/100e7920.txt
 // registers and slots, and the arms stand in another order. Tried: searches over the branch weights of a guessed profile; fit and
 // a register search do not come near (109 instructions still differ at best), so doubt the source: the original reads t->src again several times
 int PpSsaSplitComplexLea(Tuple *t, Tuple **out)
 {
-    ThreadState *state = &tls_0.state;
-    if (!state->splitLeas)
+    CContext *state = &tlsContext;
+    if (!state->tls_115ac)
         return 0;
     Tuple *dst = t->dst;
     Tuple *address = t->src;

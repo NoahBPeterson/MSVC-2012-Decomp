@@ -1,5 +1,6 @@
 // OpenMP lowering (omp.obj): the driver. Outlines the parallel regions of a function, then lowers its other constructs.
 #include "lowering_b241.h"
+#include "context.h"
 
 void OtlPrepareOutlinePass(tagFUNC *);
 int OtlEnqueueOutlinedFuncs(tagFUNC *, unsigned char);
@@ -17,14 +18,11 @@ template <class T, class Validation> class AccessControlled { public: T value; }
 class ValidateNoWorkerWrite;
 struct tagCALLGRAPHNODE;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes; // CGnodes: there is a call graph
-extern __declspec(thread) void *tls_11568; // the outlined functions
-extern __declspec(thread) int tls_dd00;
-extern __declspec(thread) int tls_dd30;
 
 // @ 0x101da850 forced frame align pad
 int OmpTransform(tagFUNC *func)
 {
-    tls_11568 = 0;
+    tlsContext.tls_11568 = 0;
     OtlPrepareOutlinePass(func);
     int lower = 0;
     int result = 0;
@@ -51,7 +49,7 @@ int OmpTransform(tagFUNC *func)
                 }
             }
         }
-        result = OtlEnqueueOutlinedFuncs(func, CGnodes.value && !tls_dd00);
+        result = OtlEnqueueOutlinedFuncs(func, CGnodes.value && !tlsContext.tls_dd00);
     } else {
         lower = 1;
     }
@@ -80,7 +78,7 @@ int OmpTransform(tagFUNC *func)
         }
     }
     OtlFinish();
-    if (!tls_dd30)
+    if (!tlsContext.compilingInlinee)
         freemem(PoolOutline);
     return result;
 }

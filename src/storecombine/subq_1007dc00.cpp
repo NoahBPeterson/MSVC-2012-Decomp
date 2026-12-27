@@ -1,5 +1,6 @@
 // Adds a store to the table of store chains that storecombine.obj may merge into one.
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYM {
     int field_0;
@@ -31,17 +32,11 @@ struct SsaDefUses {
     int capacity;
     void *list;
 };
-struct ThreadState {
-    char field_0[0x114cc];
-    SsaDefUses *uses;               // 0x114cc
-};
-extern __declspec(thread) ThreadState tls_0;
 
 int PpSsaIsIntConst(Tuple *, __int64 *);
 int PpSsaIsMemLeaf(Tuple *, long *);
 int PpSsaTup1Dominates2(Tuple *, Tuple *);
 int PpSsaCanBroadcast(Tuple *, Chaintbl &);
-
 
 // Reading a link through an assertion keeps the original's repeated loads (docs/codegen.md).
 static __forceinline Tuple *LinkOf(Tuple *leaf)
@@ -67,7 +62,7 @@ static __forceinline Tuple *DefOf(Tuple *store)
 
 static __forceinline int UseCountOf(Tuple *store)
 {
-    ThreadState *state = &tls_0;
+    CContext *state = &tlsContext;
     unsigned number = (unsigned)store->src->ud_link->field_14 >> 2;
     __assume(state != 0);
     return state->uses[number].count;

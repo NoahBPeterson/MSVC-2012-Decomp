@@ -1,5 +1,6 @@
 // build: ltcg /EHs-c-
 // Passes a variable that both functions use to the outlined one, by value or by address.
+#include "context.h"
 struct tagFUNC;
 struct tagSYMBOL;
 struct tagSYMTAB;
@@ -110,24 +111,6 @@ struct tagFUNC {
 };
 
 struct tagMOD { char field_0[0x39c]; hashtab *addressTypes; };
-struct ThreadState {
-    char field_0[0x850];
-    tagMOD *module;                     // +0x850
-    char field_854[0xdca0 - 0x854];
-    TupleType pointerType;              // +0xdca0
-    char field_dca4[0xc];
-    int field_dcb0;                     // +0xdcb0
-    char field_dcb4[8];
-    int line;                           // +0xdcbc
-    char field_dcc0[0x11534 - 0xdcc0];
-    tagBESYMTAB *symbolTable;           // +0x11534
-    char field_11538[0x1157c - 0x11538];
-    Tuple *argumentCasts;               // +0x1157c
-    char field_11580[0x123f4 - 0x11580];
-    int managed;                        // +0x123f4
-};
-// Defined here so that this file's own link puts it at 0 of the thread's block, as in the original.
-__declspec(thread) ThreadState tls_0;
 
 namespace TypeSystem { tagRICHTYPE *GetType(tagMOD *, unsigned); }
 char *getmem(unsigned pool, unsigned size);
@@ -178,14 +161,14 @@ static __forceinline bool IsShortVector(const TupleType &type, unsigned base)
 
 static __forceinline int PointerSize()
 {
-    ThreadState *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->pointerType.size;
+    return ((TupleType &)state->pointerType).size;
 }
 
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -202,11 +185,11 @@ void OtlSplitSharedSymbol(tagSYM *sym, tagFUNC *from, tagFUNC *to, tagBESYMTAB *
 {
     tagSYMBOL *symbol = sym->symbol;
     sym->field_39 = 1;
-    int managedPtr = tls_0.managed ? (sym->field_a >> 6) & 1 : 0;
+    int managedPtr = tlsContext.managed ? (sym->field_a >> 6) & 1 : 0;
     int byAddress;
     unsigned base;
     if (sym->field_3b || !symbol || sym->owner->next || (base = sym->type.BaseType()) == 6 || base == 7
-        || IsNamedVector(sym->type) || IsShortVector(sym->type, base) || managedPtr || sym->size != tls_0.pointerType.size || base == 5)
+        || IsNamedVector(sym->type) || IsShortVector(sym->type, base) || managedPtr || sym->size != ((TupleType &)tlsContext.pointerType).size || base == 5)
         byAddress = 1;
     else
         byAddress = 0;
@@ -263,7 +246,7 @@ void OtlSplitSharedSymbol(tagSYM *sym, tagFUNC *from, tagFUNC *to, tagBESYMTAB *
     tagBESYMTAB *current = SymSwapSymtab(table);
     tagSYM *localSym = SymMakeUserVar(local);
     tagSYM *parameterSym = SymMakeUserVar(parameter);
-    tls_0.symbolTable = current;
+    tlsContext.symtab = current;
     if (to->scopes)
         db_to_be_emitted(&to->scopes->next->symbols, local);
     tagSYM *member = sym;
@@ -274,19 +257,19 @@ void OtlSplitSharedSymbol(tagSYM *sym, tagFUNC *from, tagFUNC *to, tagBESYMTAB *
     to->symbol->parameterCount++;
     tagSYM *argument = localSym;
     Tuple *entry = Tuple::FindNext(to->graph->head->first, 0x17);
-    if (tls_0.managed && managedPtr) {
-        tls_0.field_dcb0 = 0;
-        tls_0.line = 0;
-        WvmCastArgumentFromVoidPtr(&tls_0.argumentCasts, parameter, parameterSym, localSym);
+    if (tlsContext.managed && managedPtr) {
+        tlsContext.sourceLine = 0;
+        tlsContext.line = 0;
+        WvmCastArgumentFromVoidPtr(&tlsContext.argumentCasts, parameter, parameterSym, localSym);
         argument = parameterSym;
     }
     Tuple *leaf = Tuple::MakeSymSimple(argument);
     leaf->next = entry->parameters;
     entry->parameters = leaf;
     leaf->operandFlags |= 0x40;
-    tls_0.line = call->line;
+    tlsContext.line = call->line;
 
-    if (tls_0.managed) {
+    if (tlsContext.managed) {
         tagCORSIG *sig = WvmGetCorsigFromSymbol(sym, byAddress);
         if (!sig) {
             sig = (tagCORSIG *)getmem(0, 5);

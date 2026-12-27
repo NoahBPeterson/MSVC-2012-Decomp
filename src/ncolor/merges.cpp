@@ -2,14 +2,13 @@
 // NColSetBlockTrace takes over all of a block's old trace, so the second
 // membership check must observe the first call's changes.
 #include "fleet/ncolor_internal_s003.h"
-
-extern __declspec(thread) tagNCOLBLOCKDATA *tls_f648;
+#include "context.h"
 
 // @ 0x102223e0 forced frame align pad
 void NColMergeTraces(int a, int b)
 {
-    tagNCOLBLOCKDATA *ba = &tls_f648[a];
-    tagNCOLBLOCKDATA *bb = &tls_f648[b];
+    tagNCOLBLOCKDATA *ba = &((tagNCOLBLOCKDATA *&)tlsContext.blockData)[a];
+    tagNCOLBLOCKDATA *bb = &((tagNCOLBLOCKDATA *&)tlsContext.blockData)[b];
     tagNCOLTRACE *t = ba->trace;
     if (!t) {
         t = bb->trace;

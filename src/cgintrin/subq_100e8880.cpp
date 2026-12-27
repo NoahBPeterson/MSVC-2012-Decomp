@@ -1,5 +1,6 @@
 // Expands setjmp: puts the frame and the buffer into the argument registers and calls the library function.
 #include "accessors.h"
+#include "context.h"
 
 class TupleType {
 public:
@@ -53,16 +54,6 @@ template <class T, class Validation> class AccessControlled { public: T value; }
 class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
-// The state of the thread that starts at offset 8.
-struct ThreadState {
-    char field_0[0x113ec];
-    tagSYM *registers;                              // tls_113f4
-};
-extern __declspec(thread) ThreadState tls_8;
-extern __declspec(thread) tagSYM *tls_113f4;        // ThreadState::registers
-extern __declspec(thread) tagFUNC *tls_dccc;        // the function being compiled
-extern __declspec(thread) int tls_dcf4;
-
 tagSYM *RegGetSubReg(tagSYM *, int bits, int offset);
 tagSYM *SymMakeTmpVar(TupleType);
 Tuple *LoMakeTmpVarReg(TupleType);
@@ -81,7 +72,7 @@ static __forceinline int NamesSymbol(Tuple *t)
 }
 static __forceinline tagSYM *Registers()
 {
-    ThreadState *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state->registers;
 }
@@ -97,17 +88,17 @@ Tuple *CgiSetjmp(tagSYMBOL *function, Tuple *t, Tuple **args)
         result->reg = RegGetSubReg(&Registers()[1], type.Size() * 8, 0);
         Tuple::MakeUnary(0x13b, type, dst, result, Tuple::InsertAfter, t);
     }
-    Tuple *buffer = Tuple::MakeReg(0x4fb, g_103fa5bc, SymMakeTmpVar(g_103fa5bc), &tls_113f4[2]);
+    Tuple *buffer = Tuple::MakeReg(0x4fb, g_103fa5bc, SymMakeTmpVar(g_103fa5bc), &tlsContext.registers[2]);
     Tuple::MakeUnary(LoMOVorLEA(args[0]), g_103fa5bc, buffer, args[0], Tuple::InsertBefore, t);
-    Tuple *frame = Tuple::MakeReg(0x4fb, g_103fa5bc, SymMakeTmpVar(g_103fa5bc), &tls_113f4[3]);
-    unsigned long base = (tls_dccc->flags_e4 & 0x1000) || (tls_dccc->flags_e8 & 0x100) ? 6 : 5;
+    Tuple *frame = Tuple::MakeReg(0x4fb, g_103fa5bc, SymMakeTmpVar(g_103fa5bc), &tlsContext.registers[3]);
+    unsigned long base = (tlsContext.func->flags_e4 & 0x1000) || (tlsContext.func->flags_e8 & 0x100) ? 6 : 5;
     Tuple::MakeUnary(0x13b, g_103fa5bc, frame, Tuple::MakePhysReg(base, g_103fa5bc), Tuple::InsertBefore, t);
     Tuple *call = LoMakeCall(0, t->type, result, Tuple::MakeUserAddr(function), 0, Tuple::InsertBefore, t);
     call->flags_41 |= 0x10;
     Tuple::AppendSrc(call, buffer);
     Tuple::AppendSrc(call, frame);
     LoAddCallSrcDst(call);
-    if (tls_dcf4 && !FWvmSafe.value) {
+    if (tlsContext.optimizing && !FWvmSafe.value) {
         for (Tuple *leaf = t->dst; leaf; leaf = leaf->next) {
             if (leaf->kind == 0xb) {
                 Tuple::AppendDst(call, Tuple::MakeSymSet(leaf->pasIndex));

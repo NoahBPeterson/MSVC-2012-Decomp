@@ -1,4 +1,5 @@
 // Turns the virtual calls of a function into the direct calls that were decided on.
+#include "context.h"
 struct tagMOD;
 struct tagSYMBOL;
 struct tagCALLGRAPHNODE;
@@ -111,8 +112,6 @@ struct tagFUNC {
         struct Block { char field_0[0x1c]; Tuple *first; } *entry;
     } *blocks;
 };
-struct TLSSTATE { char field_0[0xdcec]; int field_dcec; };
-extern __declspec(thread) TLSSTATE tls_8;
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
@@ -126,9 +125,9 @@ void DevirtualizeCall(unsigned, tagFUNC *, Tuple *, unsigned type, unsigned long
 // @ 0x10184740 forced 0,1,2,3,4,18,19,5,6,7,17,15,8,13~,16,14/9,10,11,12; frame align pad; conv ?DevirtualizeCall@TypeSystem@@YIXIPAUtagFUNC@@PAVTuple@@IKPAUtagSYMBOL@@@Z dead=0,1; blockmove L27#1 off
 void ECGDevirtualizeFunction(tagFUNC *func)
 {
-    TLSSTATE *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
-    if (!state->field_dcec || FWvmSafe.value)
+    if (!state->optimizing || FWvmSafe.value)
         return;
     tagCALLGRAPHNODE *node = func->symbol->node;
     if (!(node->flags & 2))

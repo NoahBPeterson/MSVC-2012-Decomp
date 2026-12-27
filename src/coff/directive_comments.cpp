@@ -1,3 +1,4 @@
+#include "context.h"
 struct tagSYMBOL;
 struct tagASSEMBLYLIST;
 struct comment {
@@ -9,7 +10,6 @@ struct tagMOD {
     char field_0[0x388];
     unsigned flags;
 };
-extern __declspec(thread) tagMOD *tls_850;
 extern const char COMPILER_VERSION[];
 void CoffObjComment(char *);
 void coff_directive(const char *, const char *, const char *, int);
@@ -26,8 +26,8 @@ void coff_comment(comment *c)
     case 4: coff_directive("/DEFAULTLIB:", c->text, 0, 1); break;
     case 6: CoffObjComment(c->text); break;
     case 7:
-        if (tls_850)
-            tls_850->flags |= 0x20;
+        if (tlsContext.module)
+            tlsContext.module->flags |= 0x20;
         break;
     case 9: coff_directive("/NODEFAULTLIB:", c->text, 0, 1); break;
     case 10: coff_directive("", c->text, 0, 0); break;
@@ -44,8 +44,8 @@ void coff_ltcg_comment(comment *c)
     case 3: LtcgDirective("/COMMENT:", c->text, 0, 1); break;
     case 4: LtcgDirective("/DEFAULTLIB:", c->text, 0, 1); break;
     case 7:
-        if (tls_850)
-            tls_850->flags |= 0x20;
+        if (tlsContext.module)
+            tlsContext.module->flags |= 0x20;
         break;
     case 9: LtcgDirective("/NODEFAULTLIB:", c->text, 0, 0); break;
     case 10: LtcgDirective("", c->text, 0, 0); break;

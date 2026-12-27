@@ -1,25 +1,12 @@
 // build: ltcg
 #include "zero_trip.h"
 #include "accessors.h"
+#include "context.h"
 CHECKED_READ(line)
 
-// The compiler's thread-local state up to what is used here.
-struct ThreadBlock {
-    char field_0[0xdcb0];
-    unsigned line;                                      // 0xdcb0  counted from the file's start
-    int field_dcb4[2];
-    int functionLine;                                   // 0xdcbc  the same line, counted from the function's
-    char field_dcc0[0x1073c - 0xdcc0];
-    int mode;                                           // 0x1073c
-    char field_10740[0x107c0 - 0x10740];
-    tagPOGOCALLSITE *callsite;                          // 0x107c0
-    char field_107c4[0x10800 - 0x107c4];
-    int zeroTripCounters;                               // 0x10800
-};
-__declspec(thread) ThreadBlock tls_0;
-static __forceinline ThreadBlock *Block()
+static __forceinline CContext *Block()
 {
-    ThreadBlock *block = &tls_0;
+    CContext *block = &tlsContext;
     __assume(block != 0);
     return block;
 }
@@ -51,9 +38,9 @@ __declspec(noinline) Tuple *__fastcall Tuple::FindPrevBB(Tuple *t, unsigned char
 
 static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 {
-    Block()->functionLine = Read_line(t);
+    Block()->line = Read_line(t);
     if (Read_line(t))
-        Block()->line = Read_line(t) + func->firstLine;
+        ((unsigned &)Block()->sourceLine) = Read_line(t) + func->firstLine;
 }
 
 void __fastcall PogoSetBranchInfoCount(tagPROBEINFO *, POGOARCTYPES, __int64);
@@ -72,7 +59,7 @@ void __fastcall PogoProbeZeroTripTest(tagFUNC *func, Tuple *branch, Tuple *copy)
 {
     tagPROBEINFO *probe = branch->probe;
     if (!copy) {
-        if (Block()->mode == 1) {
+        if (Block()->profileMode == 1) {
             Tuple *start = Tuple::FindPrevBB(branch, 0x1a);
             SetLine(func, branch);
             Tuple *counter = Tuple::MakeProbeWithInfo(PogoAllocProbeInfoFromPool(PPT_LOOP, 0));
@@ -102,7 +89,7 @@ void __fastcall PogoProbeZeroTripTest(tagFUNC *func, Tuple *branch, Tuple *copy)
                 t->probe = 0;
                 continue;
             }
-            if (Block()->mode == 1) {
+            if (Block()->profileMode == 1) {
                 if (p->type != PROBE_CALL || (p->flags_49 & 0x20) || !PogoAllowZeroTripTest(t))
                     continue;
                 p->values[2] = PogoMakeProbeTmpVar(g_103fa1f0);
@@ -114,9 +101,9 @@ void __fastcall PogoProbeZeroTripTest(tagFUNC *func, Tuple *branch, Tuple *copy)
     probe->copied = 1;
     tagPROBEINFO *other = copy->probe;
     other->field_15 = probe->field_15;
-    if (Block()->mode == 1 || !PogoLookupBranchInfoFromData(other->site, other->counter, 1, (POGOBRANCHTYPE)other->number))
+    if (Block()->profileMode == 1 || !PogoLookupBranchInfoFromData(other->site, other->counter, 1, (POGOBRANCHTYPE)other->number))
         PogoSetBranchStatusDammit(probe, PogoGetBranchStatus(other));
-    if (Block()->mode == 1) {
+    if (Block()->profileMode == 1) {
         other->flags_16 |= 0x200;
         probe->flags_16 |= 0x404;
         other->flags_16 |= 8;
@@ -133,7 +120,7 @@ void __fastcall PogoProbeZeroTripTest(tagFUNC *func, Tuple *branch, Tuple *copy)
             p = branch->probe;
         } while (!p || (p->flags_49 & 0x20));
         Block()->callsite = p->site;
-        if (Block()->mode == 2 && !PogoIsCallProbe(p->counter + 2 + p->copies * 2))
+        if (Block()->profileMode == 2 && !PogoIsCallProbe(p->counter + 2 + p->copies * 2))
             copy->probe = 0;
         else
             p->copies = 1;

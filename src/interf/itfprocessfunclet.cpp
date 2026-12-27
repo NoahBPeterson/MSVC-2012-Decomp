@@ -1,4 +1,5 @@
 // Gives a funclet the set of symbols its own code and its parents touch, and adds it to every call that enters it.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -84,15 +85,6 @@ struct SCOPE {
     int field_0;
     FUNCLET *funclet;
 };
-struct THREAD {
-    char field_0[0xec48];
-    unsigned setCount;
-    char field_ec4c[0xecf4 - 0xec4c];
-    tagASMINFO *asmInfo;
-    char field_ecf8[0x1168c - 0xecf8];
-    EHSTATE *eh;
-};
-extern __declspec(thread) THREAD tls_0;
 char *getmem(unsigned pool, unsigned size);
 Tuple *EhFuncletTuples(Tuple *t);
 void BuildTupleListPointsAtSets(Tuple *first, Tuple *last, tagBV *defs, int, int, tagASMINFO *info, bool);
@@ -109,28 +101,28 @@ void ItfProcessFunclet(Tuple *t, tagBV *defs, SCOPESTACK *scopes, unsigned level
             if (!outer->pas && outer->kind == 4) {
                 tagASMINFO *outerInfo = (tagASMINFO *)getmem(8, 32);
                 BuildTupleListPointsAtSets(outer->block->entry->field_0->first, 0, defs, 0, 1, outerInfo, true);
-                if (tls_0.eh)
-                    outerInfo->pas = AddToPas(outerInfo->pas, tls_0.eh->sym, 0);
+                if (((EHSTATE *&)tlsContext.tls_1168c))
+                    outerInfo->pas = AddToPas(outerInfo->pas, ((EHSTATE *)tlsContext.tls_1168c)->sym, 0);
                 outer->pas = outerInfo->pas;
-                outer->number = tls_0.setCount;
-                outerInfo->number = tls_0.setCount++;
+                outer->number = tlsContext.tls_ec48;
+                outerInfo->number = tlsContext.tls_ec48++;
                 outerInfo->field_18 = scopes[level].field_4;
-                outerInfo->next = tls_0.asmInfo;
-                tls_0.asmInfo = outerInfo;
+                outerInfo->next = tlsContext.asmInfo;
+                tlsContext.asmInfo = outerInfo;
             }
             if (outer->pas) {
                 info->pas = AddPasToPas(info->pas, outer->pas, 0);
                 break;
             }
         }
-        if (tls_0.eh)
-            info->pas = AddToPas(info->pas, tls_0.eh->sym, 0);
+        if (((EHSTATE *&)tlsContext.tls_1168c))
+            info->pas = AddToPas(info->pas, ((EHSTATE *)tlsContext.tls_1168c)->sym, 0);
         SCOPE_OF(t)->funclet->pas = info->pas;
-        SCOPE_OF(t)->funclet->number = tls_0.setCount;
-        info->number = tls_0.setCount++;
+        SCOPE_OF(t)->funclet->number = tlsContext.tls_ec48;
+        info->number = tlsContext.tls_ec48++;
         info->field_18 = scopes[level].field_4;
-        info->next = tls_0.asmInfo;
-        tls_0.asmInfo = info;
+        info->next = tlsContext.asmInfo;
+        tlsContext.asmInfo = info;
     }
     unsigned number = SCOPE_OF(t)->funclet->number;
     for (CALLREF *ref = SCOPE_OF(t)->funclet->calls; ref; ref = ref->next)

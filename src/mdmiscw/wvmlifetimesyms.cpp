@@ -1,6 +1,7 @@
 // A symbol of its own for each separate lifetime of a local variable.
 #include "fleet/mdmiscw_wvm.h"
 #include <string.h>
+#include "context.h"
 
 struct tagBV {
     int field_0;
@@ -16,7 +17,7 @@ struct SymChunk {
     char field_8[4];
     tagSYM syms[1];                                  // +0xc
 };
-struct SymPool {
+struct tagBESYMTAB {
     char field_0[0x10];
     SymChunk *chunks;
 };
@@ -31,14 +32,6 @@ tagSYM *SymMakeUserVar(tagSYMBOL *sym);
 tagSYM *SymMakeTmpVar(TupleType type);
 extern "C" __declspec(dllimport) int __cdecl sprintf_s(char *, unsigned, const char *, ...);
 #pragma intrinsic(strlen)
-
-struct SymState {
-    char field_0[0x114dc];
-    int definitions;                                 // +0x114dc
-    char field_114e0[0x11534 - 0x114e0];
-    SymPool *symPool;                                // +0x11534
-};
-extern __declspec(thread) SymState tls_0;
 
 // The assertion keeps the mask before the push of the third argument, as in the original.
 static __forceinline unsigned BaseTypeOf(tagSYMBOL *s) { unsigned v = s->baseType; __assume(s != 0); return v; }
@@ -58,8 +51,8 @@ tagSYM **WvmCreateLifetimeSyms(tagFUNC *func)
         if (p->sym->lifetimes)
             SbvSetBit(parameters, (unsigned)p->field_14 >> 2);
 
-    tagSYM **syms = (tagSYM **)getmem(8, (tls_0.definitions + 1) * sizeof(tagSYM *));
-    for (SymChunk *chunk = tls_0.symPool->chunks; chunk; chunk = chunk->next) {
+    tagSYM **syms = (tagSYM **)getmem(8, (((int &)tlsContext.lastDefinition) + 1) * sizeof(tagSYM *));
+    for (SymChunk *chunk = tlsContext.symtab->chunks; chunk; chunk = chunk->next) {
         for (tagSYM *sym = chunk->syms; sym < chunk->end; sym++) {
             if (sym->kind == 0x10)
                 continue;

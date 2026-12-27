@@ -4,6 +4,7 @@
 // the bucket's offset, which gives the original's `add ebx, 8`.
 
 #include "tuple.h"
+#include "context.h"
 
 // A front-end symbol: only what this function reads.
 #pragma pack(push, 1)
@@ -113,39 +114,36 @@ __forceinline FESymMapEntry *FeSymMapBlock::Entry(tagSYMBOL *symbol)
     return entry;
 }
 
-extern __declspec(thread) FeSymMapBlock tls_8;
-extern __declspec(thread) tagBESYMTAB *tls_11534;  // the symbol table of the function being compiled
-
 // @ 0x10060ef0 forced 0,7,8,25,26,27,9,13,14,15,16,17,20,18,19,21,22,24,1,2,4,6,23,3/5,10,11,12; reg _kind$1 al; reg _next$1#2 ecx; reg __tls_index$1#1 edi; reg __tls_array$1#1 ecx; reg __tls_index$1#2 eax; reg __tls_array$1#2 ebx
 void __fastcall SymFree(tagSYM *s)
 {
     tagSYMBOL *symbol = s->symbol;
     unsigned char kind = s->kind;
     if (symbol)
-        tls_8.Entry(symbol)->beSym = 0;
+        ((FeSymMapBlock &)*tlsContext.pools).Entry(symbol)->beSym = 0;
     do {
         tagSYM *next = s->part;
         unsigned long number = s->number;
         s->kind = 16;
         switch (kind) {
         case 3:
-            s->freeNext = tls_11534->freeTemps;
-            tls_11534->freeTemps = s;
+            s->freeNext = tlsContext.symtab->freeTemps;
+            tlsContext.symtab->freeTemps = s;
             break;
         case 4: case 5:
-            ClrBit(tls_11534->frameKeys, number);
-            s->freeNext = tls_11534->freeFrame;
-            tls_11534->freeFrame = s;
+            ClrBit(tlsContext.symtab->frameKeys, number);
+            s->freeNext = tlsContext.symtab->freeFrame;
+            tlsContext.symtab->freeFrame = s;
             break;
         case 7: case 8:
-            SbvClrBit(tls_11534->globalKeys, number);
-            SbvClrBit(tls_11534->field_48, number);
-            s->freeNext = tls_11534->freeGlobals;
-            tls_11534->freeGlobals = s;
+            SbvClrBit(tlsContext.symtab->globalKeys, number);
+            SbvClrBit(tlsContext.symtab->field_48, number);
+            s->freeNext = tlsContext.symtab->freeGlobals;
+            tlsContext.symtab->freeGlobals = s;
             break;
         case 9: case 10: case 11:
-            s->freeNext = tls_11534->freeOther;
-            tls_11534->freeOther = s;
+            s->freeNext = tlsContext.symtab->freeOther;
+            tlsContext.symtab->freeOther = s;
             break;
         default:
             __assume(0);

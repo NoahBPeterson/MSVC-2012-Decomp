@@ -1,7 +1,6 @@
 // Lowering: turn a branch tuple into an adjacent comparison.
 #include "fleet/lower_main.h"
-
-extern __declspec(thread) void *tls_113f4;
+#include "context.h"
 
 struct BranchInfo { char pad[0x10]; unsigned bits; };
 struct BranchSym { char pad[0x18]; BranchInfo *field_18; };
@@ -19,7 +18,7 @@ Tuple * __fastcall LoBranch(Tuple *t)
         __assume(cc <= 0xff);
         t->condition = (cc & 0x1f) ^ old;
     }
-    second->reg = (tagSYM *)((char *)tls_113f4 + 0x89e4);
+    second->reg = (tagSYM *)((char *)((void *&)tlsContext.registers) + 0x89e4);
     t->opcode = MapOpcode(0xff);
     LoMakeCmpAdjacent(t, (Tuple *)((BranchSym *)second->sym)->field_18);
     return t;

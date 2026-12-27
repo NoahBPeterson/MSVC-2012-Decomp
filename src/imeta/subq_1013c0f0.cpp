@@ -1,5 +1,6 @@
 // Opens an imported assembly's metadata scope (imeta.obj): the import interface, ALink's import of the assembly, and
 // the scopes of the further modules of a multi-module assembly.
+#include "context.h"
 struct _GUID;
 struct VARIANT {
     unsigned short vt;
@@ -74,7 +75,6 @@ struct tagMOD {
     char field_0[0x398];
     unsigned char flags_398;            // bit 3: the program is compiled for the Windows Runtime
 };
-extern __declspec(thread) tagMOD *tls_850;
 
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
@@ -111,7 +111,7 @@ void IMetaOpenImportedScope(tagASSEMBLYLIST *assembly, unsigned short *path)
 {
     unsigned short *file = path;
     unsigned long flags = 0;
-    if (tls_850->flags_398 & 8) {
+    if (tlsContext.module->flags_398 & 8) {
         flags = 0x1000;
         if (Ltcg.value)
             file = sub_1013db70(WinmdMap.value, file);
@@ -144,7 +144,7 @@ void IMetaOpenImportedScope(tagASSEMBLYLIST *assembly, unsigned short *path)
         }
     }
 
-    if (tls_850->flags_398 & 8) {
+    if (tlsContext.module->flags_398 & 8) {
         IALink3 *link;
         hr = g_103f9984.value->QueryInterface(__uuidof(IALink3), (void **)&link);
         if (hr < 0)

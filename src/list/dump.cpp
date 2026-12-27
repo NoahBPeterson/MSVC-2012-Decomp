@@ -1,5 +1,6 @@
 // build: /GS
 #include "list.h"
+#include "context.h"
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
@@ -11,7 +12,6 @@ int __declspec(dllimport) __cdecl strcpy_s(char *dst, unsigned size, const char 
 int __declspec(dllimport) __cdecl strcat_s(char *dst, unsigned size, const char *src);
 }
 
-
 // @ 0x101ce5d0 forced frame align pad
 void LiDumpFuncOpts()
 {
@@ -19,19 +19,19 @@ void LiDumpFuncOpts()
     LiStartComment();
     LiPrint(" Function compile flags: ");
     strcpy_s(buf, 0x32, "/O");
-    strcat_s(buf, 0x32, tls_0.field_dcf4 && !FWvmSafe.value ? "g" : "d");
-    strcat_s(buf, 0x32, tls_0.field_dd08 ? "t" : "s");
-    if (tls_0.field_dd04)
+    strcat_s(buf, 0x32, tlsContext.optimizing && !FWvmSafe.value ? "g" : "d");
+    strcat_s(buf, 0x32, tlsContext.favorSpeed ? "t" : "s");
+    if (tlsContext.optimizeG)
         strcat_s(buf, 0x32, "p");
-    if (tls_0.field_dcf8)
+    if (tlsContext.tls_dcf8)
         strcat_s(buf, 0x32, "y");
-    if (tls_0.field_dcd4) {
+    if (tlsContext.runtimeChecks) {
         strcat_s(buf, 0x32, " /RTC");
-        if (tls_0.field_dcd8)
+        if (tlsContext.putShorteningConverts)
             strcat_s(buf, 0x32, "c");
-        if (tls_0.field_dcdc)
+        if (tlsContext.rtcStackVerify)
             strcat_s(buf, 0x32, "s");
-        if (tls_0.field_dce0)
+        if (tlsContext.uninitChecks)
             strcat_s(buf, 0x32, "u");
     }
     if (RTC_GZFlag.value)

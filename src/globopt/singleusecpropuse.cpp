@@ -2,6 +2,7 @@
 // Single-use copy propagation (globopt.obj): an instruction that reads a temporary is entered in the temporary's list
 // of uses; where the temporary has one copy that defines it and this is its one use, the use may read what was copied.
 #include "accessors.h"
+#include "context.h"
 
 enum FPMOperation { FPM_15 = 0x15 };
 
@@ -94,16 +95,6 @@ CHECKED_READ(definition)
 CHECKED_READ(defs)
 CHECKED_READ(uses)
 
-struct ThreadState {
-    char field_0[0xde70];
-    tagGOPTLIST *freeNodes;                         // 0xde70
-    char field_de74[0x1073c - 0xde74];
-    int probeKind;                                  // 0x1073c
-    char field_10740[0x123f4 - 0x10740];
-    int wvmMode;                                    // 0x123f4
-};
-__declspec(thread) ThreadState tls_0;
-
 extern TupleType g_103e792c;                        // the native integer type
 
 void GoptListAlloc();
@@ -113,9 +104,9 @@ unsigned char GoptQuickInstrDominates(Tuple *a, Tuple *b);
 unsigned char FPMOperationIsAllowed(FPMOperation operation);
 bool SduHasFloat(Tuple *t);
 
-static __forceinline ThreadState *State()
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -180,10 +171,10 @@ static __forceinline int CanReplaceUse(Tuple *copy, Tuple *dst, Tuple *use, Tupl
         return 0;
     if (use->type.BaseType() == TYPE_FLOAT || use->type.BaseType() == TYPE_FLOAT_7)
         return 0;
-    if (State()->wvmMode && (BaseType(dstType) == TYPE_POINTER || use->type.BaseType() == TYPE_POINTER) &&
+    if (State()->managed && (BaseType(dstType) == TYPE_POINTER || use->type.BaseType() == TYPE_POINTER) &&
         IsCopyToNativeInteger(copy, dstType))
         return 0;
-    if (State()->probeKind == 1 && instr->kind == 0xe && use == instr->src && Read_kind(copy->src) == 4)
+    if (State()->profileMode == 1 && instr->kind == 0xe && use == instr->src && Read_kind(copy->src) == 4)
         return 0;
     if (!GoptEquivable(dst->type, use->type))
         return 0;

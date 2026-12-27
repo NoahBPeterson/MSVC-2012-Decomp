@@ -3,6 +3,8 @@
 #include <map>
 #include <sstream>
 #include "pool.h"
+#include <stddef.h>
+#include "context.h"
 #pragma function(memset)
 // Pool 48 is the ordinary heap: what it hands out goes back through free.
 template<class T> class UTCPoolAllocator<48, T> {
@@ -51,23 +53,15 @@ public:
         this->_Mysize = 0;
     }
 };
-struct CContext {
-    char field_0[0x6a4];
-    PoolMap<_iobuf *, Stream> *streams;
-    PoolMap<tagMOD *, WARNING_TABLE> *warnings;
-    char field_6ac[0x44];
-    char state[0x122c0];
-};
-extern __declspec(thread) CContext tls_8;
 void InitContextMembers(CContext *);
 #pragma inline_depth(2)
 // @ 0x100940a0 forced 0,1,2,3,4,6/5; conv ??_G?$pair@QAU_iobuf@@V?$basic_stringstream@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$0DA@G@@@std@@@std@@QAEPAXI@Z dead=1
 void ResetContext()
 {
-    CContext *context = &tls_8;
+    CContext *context = &tlsContext;
     __assume(context != 0);
-    memset(context->state, 0, sizeof(context->state));
+    memset(context->pad_6f8, 0, sizeof(CContext) - offsetof(CContext, pad_6f8));
     InitContextMembers(context);
-    context->warnings->Clear();
-    context->streams->Clear();
+    ((PoolMap<tagMOD *, WARNING_TABLE> *)context->warnings)->Clear();
+    ((PoolMap<_iobuf *, Stream> *)context->streams)->Clear();
 }

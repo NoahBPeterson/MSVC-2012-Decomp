@@ -1,7 +1,8 @@
-﻿// Functions of batch 228: main.obj and dbg.obj.
+// Functions of batch 228: main.obj and dbg.obj.
 #include "buffer.h"
 #include "tuple.h"
 #include <intrin.h>
+#include "context.h"
 
 struct tagFLOWGRAPH;
 struct tagSYMBOL;
@@ -52,13 +53,6 @@ struct tagFUNC {
 extern AccessControlled<int, ValidateNoWorkerWrite> MSILLowered, MSILLoweredReader, NoCodeGenPass, FWvmSafe;
 extern volatile long AbortInProgress;
 
-extern __declspec(thread) tagSYMBOL *tls_dd24;
-extern __declspec(thread) tagMOD *tls_850;
-extern __declspec(thread) tagFUNC *tls_dccc;
-extern __declspec(thread) void *tls_f704;
-extern __declspec(thread) int tls_dcbc, tls_dcf4, tls_1073c, tls_dd00, tls_dd08, tls_db28, tls_dd2c;
-extern __declspec(thread) unsigned tls_dc50;
-
 extern "C" void __fastcall ExitPass(unsigned long);
 void __fastcall WvmInitFuncFlags(tagSYMBOL *);
 tagFUNC *__fastcall RdrReadProc(tagSYMBOL *);
@@ -98,26 +92,26 @@ tagFUNC *__fastcall dop2_GetInitialTuples()
 {
     tagFUNC *func;
 
-    WvmInitFuncFlags(tls_dd24);
+    WvmInitFuncFlags(tlsContext.funcSymbol);
     MSILLowered.value = 0;
     if (AbortInProgress)
         ExitPass(0x80);
-    tls_dcbc = 0;
+    tlsContext.line = 0;
     _ReadWriteBarrier();
     // The barriers make each arm read the thread's symbol and module again, as the original does.
-    if (Aux(tls_dd24) && Aux(tls_dd24)->field_4) {
+    if (Aux(tlsContext.funcSymbol) && Aux(tlsContext.funcSymbol)->field_4) {
         _ReadWriteBarrier();
-        func = OtlRetrieveOutlinedProc(tls_dd24);
-    } else if (tls_850->flags_388 & 4) {
+        func = OtlRetrieveOutlinedProc(tlsContext.funcSymbol);
+    } else if (tlsContext.module->flags_388 & 4) {
         _ReadWriteBarrier();
         MSILLowered.value = MSILLoweredReader.value;
-        func = MSILReadProc(tls_850, tls_dd24);
+        func = MSILReadProc(tlsContext.module, tlsContext.funcSymbol);
     } else {
         _ReadWriteBarrier();
-        func = RdrReadProc(tls_dd24);
+        func = RdrReadProc(tlsContext.funcSymbol);
     }
 
-    if ((tls_850->flags_398 & 2) && !WvmCheckFunc(func))
+    if ((tlsContext.module->flags_398 & 2) && !WvmCheckFunc(func))
         return 0;
 
     if ((func->field_e8 & 0x800000) && (func->field_e8 & 0x20000000)) {
@@ -130,13 +124,13 @@ tagFUNC *__fastcall dop2_GetInitialTuples()
         return 0;
     }
 
-    tls_dccc = func;
-    tls_dcbc = 0;
-    tls_f704 = func->field_18;
+    tlsContext.func = func;
+    tlsContext.line = 0;
+    ((void *&)tlsContext.funcSymtab) = func->field_18;
     if (func->bytes.field_e6 & 1) {
-        tls_dd00 = 1;
-        tls_dcf4 = 0;
-        tls_dd08 = 0;
+        tlsContext.tls_dd00 = 1;
+        tlsContext.optimizing = 0;
+        tlsContext.favorSpeed = 0;
     }
 
     if (!NoCodeGenPass.value) {
@@ -146,75 +140,75 @@ tagFUNC *__fastcall dop2_GetInitialTuples()
         else if (func->field_e8 & 0x800000) {
             if (AbortInProgress)
                 ExitPass(0x80);
-            tls_dcbc = 0;
+            tlsContext.line = 0;
             int transformed = OmpTransform(func);
-            tls_dcbc = 0;
+            tlsContext.line = 0;
             if (transformed)
                 return 0;
         }
     }
 
-    tls_db28 = 0;
-    if (tls_1073c)
-        tls_dd2c = 1;
+    tlsContext.tls_db28 = 0;
+    if (tlsContext.profileMode)
+        tlsContext.tls_dd2c = 1;
 
     if (AbortInProgress)
         ExitPass(0x80);
 
-    tls_dcbc = 0;
+    tlsContext.line = 0;
     MscRVOProcessFunc(func);
     MscRVOCleanup(func);
-    tls_dcbc = 0;
+    tlsContext.line = 0;
 
     if (func->field_e4 & 0x1800000) {
         if (AbortInProgress)
             ExitPass(0x80);
-        tls_dcbc = 0;
-        tls_db28 = 0;
+        tlsContext.line = 0;
+        tlsContext.tls_db28 = 0;
         init_ehinfo();
         preprocess_EH(func, 0);
         CxxEH_canons(func, 0);
         postprocess_CxxEH(func, 0);
-        tls_dcbc = 0;
-        if (tls_dcf4 && !FWvmSafe.value) {
+        tlsContext.line = 0;
+        if (tlsContext.optimizing && !FWvmSafe.value) {
             if (AbortInProgress)
                 ExitPass(0x80);
-            tls_dcbc = 0;
+            tlsContext.line = 0;
             FgCppDestructorMerge(func);
-            tls_dcbc = 0;
+            tlsContext.line = 0;
         }
     }
 
     if (func->field_e4 & 0x4000000) {
         if (AbortInProgress)
             ExitPass(0x80);
-        tls_dcbc = 0;
+        tlsContext.line = 0;
         canon_SEH(func);
-        tls_dcbc = 0;
+        tlsContext.line = 0;
     }
 
-    if (tls_1073c)
-        tls_dd2c = 0;
+    if (tlsContext.profileMode)
+        tlsContext.tls_dd2c = 0;
 
-    if (tls_dcf4) {
+    if (tlsContext.optimizing) {
         if (!FWvmSafe.value) {
             if (func->field_e4 & 0x40) {
                 if (MscCheckAsm(func)) {
                     if (!MscIsAsmOnly(func))
                         warning(4, 0x2e4);
-                    tls_dd00 = 1;
-                    tls_dcf4 = 0;
+                    tlsContext.tls_dd00 = 1;
+                    tlsContext.optimizing = 0;
                 }
-                tls_dcbc = 0;
+                tlsContext.line = 0;
             }
         }
     }
-    if (tls_dcf4 && !FWvmSafe.value) {
+    if (tlsContext.optimizing && !FWvmSafe.value) {
         FgBuildFlowGraphMinimal(func, false);
         FgNumberBlocksHelper(func->graph, func->symbol, 1);
-        if (tls_dc50 >= 0x9c40) {
-            tls_dd00 = 1;
-            tls_dcf4 = 0;
+        if (tlsContext.blockCount >= 0x9c40) {
+            tlsContext.tls_dd00 = 1;
+            tlsContext.optimizing = 0;
         }
         FgFreeExistingGraph(func);
     }
@@ -281,7 +275,6 @@ class V7DebugSSectionWriter : public DebugSSectionWriter {
 public:
     unsigned long AddSubsection(DebugSSubsection &sub);
 };
-
 
 }
 

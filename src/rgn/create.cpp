@@ -1,4 +1,5 @@
 #include "handlers.h"
+#include "context.h"
 
 char *getmem(unsigned, unsigned);
 void RgnPushRegionChild(tagREGION *, tagREGION *);
@@ -8,9 +9,9 @@ tagREGION *RgnMakeRegion(REGIONKIND kind, Tuple *start, int id, tagREGION *paren
 {
     tagREGIONLIST *link = (tagREGIONLIST *)getmem(0, sizeof(tagREGIONLIST));
     tagREGION *region = (tagREGION *)getmem(0, sizeof(tagREGION));
-    link->next = tls_11400->regions;
+    link->next = tlsContext.function->regions;
     link->region = region;
-    tls_11400->regions = link;
+    tlsContext.function->regions = link;
     region->children = 0;
     region->attributes &= ~1u;
     region->kind = kind;
@@ -25,15 +26,15 @@ tagREGION *RgnMakeRegion(REGIONKIND kind, Tuple *start, int id, tagREGION *paren
 // @ 0x101b42d0 forced frame align pad
 void RgnCreateAndPushFilter(int id, Tuple *start)
 {
-    tls_113fc->flags |= 2;
-    tls_113fc = RgnMakeRegion(RK_FILTER, start, id, tls_113fc);
-    tls_113fc->info = (HandlerInfo *)start->inlineList;
+    tlsContext.region->flags |= 2;
+    tlsContext.region = RgnMakeRegion(RK_FILTER, start, id, tlsContext.region);
+    tlsContext.region->info = (HandlerInfo *)start->inlineList;
 }
 
 // @ 0x101b4310 forced frame align pad
 void RgnCreateAndPushExcept(int id, Tuple *start)
 {
-    tls_113fc->flags |= 1;
-    tls_113fc = RgnMakeRegion(RK_EXCEPT, start, id, tls_113fc);
-    tls_113fc->info = (HandlerInfo *)start->inlineList;
+    tlsContext.region->flags |= 1;
+    tlsContext.region = RgnMakeRegion(RK_EXCEPT, start, id, tlsContext.region);
+    tlsContext.region->info = (HandlerInfo *)start->inlineList;
 }

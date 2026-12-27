@@ -1,6 +1,7 @@
 // Vectorises one loop: the preparing passes, the run-time checks, a scalar copy of the loop, and the new body.
 // build: ltcg
 #include "loopinfo.h"
+#include "context.h"
 
 struct tagFUNC;
 extern "C" void _ReadWriteBarrier();
@@ -11,15 +12,6 @@ class VectorizerDiagnosticManager {
 public:
     void QueueVectorizationDiagnostic(Tuple *loop, LUR_ANALYSIS_RESULT why);
 };
-
-// It starts at 0x130, where the file's own /LTCG link puts it.
-struct ThreadState {
-    char field_130[0xf5b0 - 0x130];
-    VectorizerDiagnosticManager *diagnostics;       // 0xf5b0
-    char field_f5b4[0xf5d7 - 0xf5b4];
-    unsigned char usesRuntimeChecks;                         // 0xf5d7
-};
-extern __declspec(thread) ThreadState tls_130;
 
 struct DDReferenceList {        // std::list of pairs, as dd.cpp has it
     void *head;
@@ -58,7 +50,7 @@ static __forceinline Tuple *Sibling(Tuple *loop) { return InfoOf(loop)->sibling;
 
 static __forceinline void Report(Tuple *loop, LUR_ANALYSIS_RESULT why)
 {
-    tls_130.diagnostics->QueueVectorizationDiagnostic(loop, why);
+    tlsContext.diagnostics->QueueVectorizationDiagnostic(loop, why);
 }
 
 static __forceinline void MarkVectorized(Tuple *loop)
@@ -88,7 +80,7 @@ void __fastcall sub_101652c0(tagFUNC *func, Tuple *loop, int width)
     if (!DataDependence::DD_RuntimeChecks(loop, &checks))
         return;
     DDReferenceList *references = checks.references;
-    unsigned char &uses = tls_130.usesRuntimeChecks;
+    unsigned char &uses = tlsContext.usesRuntimeChecks;
     uses |= references->Any();
     _ReadWriteBarrier();
     if (!references->empty() && InfoOf(loop)->field_e4) {

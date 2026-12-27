@@ -3,6 +3,7 @@
 // unary operation an operand may stand under (OPNEG in a sum, else OPNOP).
 #include "tuple.h"
 #include "sym.h"
+#include "context.h"
 
 enum {
     OPSHL = 0x530,                  // the factor of a shift is its second operand (FactGetFactor)
@@ -12,10 +13,6 @@ enum {
 };
 enum { KIND_INT_CONST = 7 };
 enum tagMEMPOOL { MEMPOOL_8 = 8 };                  // the pool FactHashAdd takes its records from
-extern __declspec(thread) unsigned long tls_dc40;   // the opcode whose factor is pulled out
-extern __declspec(thread) unsigned long tls_dc44;   // the unary wrapper an operand may stand under
-extern __declspec(thread) int tls_f6ec;             // a rewrite changed the tree
-extern __declspec(thread) int tls_f6f4;             // the OptFuncExpr pass (1 or 2) while it runs, else 0
 
 Tuple *FactGetFactor(Tuple *expr);
 void FactCanonSort(Tuple *expr);
@@ -41,13 +38,6 @@ class MEMALLO {
 public:
     static void FreePoolList(pool *first, pool *last);
 };
-struct ThreadPools {
-    char field_0[8];
-    pool_header pools[47];          // 0x008
-    char field_3b4[0x9c];
-    unsigned field_450[47], field_50c[47], field_5c8[47];
-};
-extern __declspec(thread) ThreadPools tls_0;
 extern "C" __declspec(dllimport) void __cdecl free(void *);
 
 // Kinds 1 and 2 are symbol leaves, 7 and 8 constants.
@@ -76,8 +66,8 @@ int FactConst(Tuple *expr, unsigned long opcode, unsigned long wrapper);
 int FactVar(Tuple *expr, unsigned long opcode, unsigned long wrapper)
 {
     int changed = 0;
-    tls_dc44 = wrapper;
-    tls_dc40 = opcode;
+    tlsContext.tls_dc44 = wrapper;
+    tlsContext.tls_dc40 = opcode;
     Tuple *a = expr->src;
     if (a->next->next
         || a->opcode == opcode
@@ -94,20 +84,20 @@ int FactVar(Tuple *expr, unsigned long opcode, unsigned long wrapper)
     Tuple *first = expr->src;
     Tuple *factor = first;                // FactGetFactor(first)
     unsigned long factorOp = factor->opcode;
-    if (factorOp == tls_dc44)
+    if (factorOp == tlsContext.tls_dc44)
         factor = factor->src;
     factorOp = factor->opcode;
-    if (factorOp == tls_dc40) {
-        if (tls_dc40 == OPSHR
-            || tls_dc40 == OPSHL)
+    if (factorOp == tlsContext.tls_dc40) {
+        if (tlsContext.tls_dc40 == OPSHR
+            || tlsContext.tls_dc40 == OPSHL)
             factor = factor->src->next;
         else
             factor = factor->src;
         factorOp = factor->opcode;
-        if (factorOp == tls_dc44)
+        if (factorOp == tlsContext.tls_dc44)
             factor = factor->src;
     }
-    if (tls_f6f4 == 2
+    if (tlsContext.optPass == 2
         || !IsConst(factor)) {
         Tuple *next;
         for (Tuple *cur = first->next; cur; cur = next) {
@@ -126,17 +116,17 @@ int FactVar(Tuple *expr, unsigned long opcode, unsigned long wrapper)
                 break;
             Tuple *curFactor = cur;          // FactGetFactor(cur)
             unsigned long curOp = cur->opcode;
-            if (curOp == tls_dc44)
+            if (curOp == tlsContext.tls_dc44)
                 curFactor = curFactor->src;
             unsigned long curFactorOp = curFactor->opcode;
-            if (curFactorOp == tls_dc40) {
-                if (tls_dc40 == OPSHL
-                    || tls_dc40 == OPSHR)
+            if (curFactorOp == tlsContext.tls_dc40) {
+                if (tlsContext.tls_dc40 == OPSHL
+                    || tlsContext.tls_dc40 == OPSHR)
                     curFactor = curFactor->src->next;
                 else
                     curFactor = curFactor->src;
                 curFactorOp = curFactor->opcode;
-                if (curFactorOp == tls_dc44)
+                if (curFactorOp == tlsContext.tls_dc44)
                     curFactor = curFactor->src;
             }
             if (IsSymbol(curFactor)
@@ -145,30 +135,30 @@ int FactVar(Tuple *expr, unsigned long opcode, unsigned long wrapper)
             // OptAreEqualTrees
             // its second operand: FactGetFactor(cur) again
             Tuple *right = cur;
-            if (curOp == tls_dc44)
+            if (curOp == tlsContext.tls_dc44)
                 right = right->src;
             unsigned long rightOp = right->opcode;
-            if (rightOp == tls_dc40) {
-                if (tls_dc40 == OPSHL
-                    || tls_dc40 == OPSHR)
+            if (rightOp == tlsContext.tls_dc40) {
+                if (tlsContext.tls_dc40 == OPSHL
+                    || tlsContext.tls_dc40 == OPSHR)
                     right = right->src->next;
                 else
                     right = right->src;
                 rightOp = right->opcode;
-                if (rightOp == tls_dc44)
+                if (rightOp == tlsContext.tls_dc44)
                     right = right->src;
             }
             Tuple *left = FactGetFactor(head);
             if (Tuple::CmpInstrs(left, right)
                 || SduTreeQuerySideEffect(left))
                 break;
-            tls_f6ec = changed = 1;
+            tlsContext.changed = changed = 1;
             FactMergeFact(expr, expr->src, cur, opcode, wrapper);
         }
     }
 
     // freemem(MEMPOOL_8)
-    pool *blocks = tls_0.pools[MEMPOOL_8].first;
+    pool *blocks = ((pool_header *)tlsContext.pools)[MEMPOOL_8].first;
     pool *prev = 0;
     pool *following;
     pool *p = blocks;
@@ -185,13 +175,13 @@ int FactVar(Tuple *expr, unsigned long opcode, unsigned long wrapper)
     }
     if (prev)
         MEMALLO::FreePoolList(blocks, prev);
-    pool_header *header = &tls_0.pools[MEMPOOL_8];
+    pool_header *header = &((pool_header *)tlsContext.pools)[MEMPOOL_8];
     header->first = 0;
     header->field_4 = header->field_8 = 0;
     header->field_c = header->field_10 = 0;
-    tls_0.field_450[MEMPOOL_8] = 0;
-    tls_0.field_50c[MEMPOOL_8] = 0;
-    tls_0.field_5c8[MEMPOOL_8] = 0;
+    ((unsigned *)tlsContext.firstFreeNode)[MEMPOOL_8] = 0;
+    ((unsigned *)tlsContext.lastFreeNode)[MEMPOOL_8] = 0;
+    ((unsigned *)tlsContext.freeVectors)[MEMPOOL_8] = 0;
     if (changed)
         return 1;
     return FactConst(expr, opcode, wrapper);
@@ -206,8 +196,8 @@ int FactConst(Tuple *expr, unsigned long opcode, unsigned long wrapper)
 {
     int changed = 0;
     int count = 0;
-    tls_dc44 = wrapper;
-    tls_dc40 = opcode;
+    tlsContext.tls_dc44 = wrapper;
+    tlsContext.tls_dc40 = opcode;
     for (Tuple *src = expr->src; src; src = src->next) {
         Tuple *e = src;
         if (e->opcode == wrapper)
@@ -247,7 +237,7 @@ int FactConst(Tuple *expr, unsigned long opcode, unsigned long wrapper)
             if (expr->opcode == OPOR && fb == b && opcode == OPAND)
                 break;
             if (FactIsConstFactor(expr, a, b, opcode)) {
-                tls_f6ec = changed = 1;
+                tlsContext.changed = changed = 1;
                 FactMergeFact(expr, a, b, opcode, wrapper);
                 break;
             }

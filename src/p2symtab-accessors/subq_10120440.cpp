@@ -1,5 +1,6 @@
 // Sets a symbol's hash key, moving its entry to the right bucket of the
 // front-end symbol map.
+#include "context.h"
 #pragma pack(push, 1)
 struct tagSYMBOL;
 struct initil {
@@ -37,14 +38,6 @@ struct FESYMMAP {
     };
     MapEntry *buckets[0x400];
 };
-// The thread block: the front-end map at 0x858, the special symbol at 0x5924.
-struct ThreadState {
-    char field_0[0x858];
-    FESYMMAP symbols;              // 0x858
-    char field_1858[0x5924 - 0x1858];
-    char sym_5924[0x70];            // 0x5924
-};
-extern __declspec(thread) ThreadState tls_0;
 
 #include "accessors.h"
 CHECKED_READ(key)
@@ -53,13 +46,13 @@ CHECKED_READ(key)
 unsigned long __fastcall SSSetKey(tagSYMBOL *sym, unsigned long key)
 {
     if (sym->key != key) {
-        if (sym->key && key && sym != (tagSYMBOL *)tls_0.sym_5924) {
+        if (sym->key && key && sym != (tagSYMBOL *)tlsContext.tls_5924) {
             unsigned was = Read_key(sym) & 0x3ff;
             unsigned to = key & 0x3ff;
             bool moves = was != to;
             unsigned from = Read_key(sym) & 0x3ff;
             FESYMMAP::MapEntry *prev = 0;
-            FESYMMAP::MapEntry *entry = tls_0.symbols.buckets[from];
+            FESYMMAP::MapEntry *entry = (*(FESYMMAP *)tlsContext.symbolMap).buckets[from];
             while (entry && entry->sym != sym) {
                 prev = entry;
                 entry = entry->next;
@@ -69,11 +62,11 @@ unsigned long __fastcall SSSetKey(tagSYMBOL *sym, unsigned long key)
                     if (prev)
                         prev->next = entry->next;
                     else
-                        tls_0.symbols.buckets[from] = entry->next;
+                        (*(FESYMMAP *)tlsContext.symbolMap).buckets[from] = entry->next;
                 }
                 if (*(volatile bool *)&moves) {     // read again: the original tests it a second time
-                    entry->next = tls_0.symbols.buckets[to];
-                    tls_0.symbols.buckets[to] = entry;
+                    entry->next = (*(FESYMMAP *)tlsContext.symbolMap).buckets[to];
+                    (*(FESYMMAP *)tlsContext.symbolMap).buckets[to] = entry;
                 }
             }
             if ((sym->flags & 0x480) && sym->init)

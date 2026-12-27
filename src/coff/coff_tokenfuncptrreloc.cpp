@@ -1,4 +1,5 @@
 // Writes a function pointer relocation for a metadata token into the function pointer relocation section.
+#include "context.h"
 struct tagMOD;
 #pragma pack(push, 1)
 struct tagSYMBOL {
@@ -10,14 +11,9 @@ struct tagSYMBOL {
     unsigned char field_4b;
 };
 #pragma pack(pop)
-struct TLSSTATE {
-    char field_0[0x848];
-    tagMOD *module;             // 0x848
-};
-extern __declspec(thread) TLSSTATE tls_8;
 static __forceinline tagMOD *Module()
 {
-    TLSSTATE *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state->module;
 }

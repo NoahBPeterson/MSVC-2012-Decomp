@@ -1,5 +1,6 @@
 // Whether a candidate's value can be computed again where it is needed, instead of being kept in memory.
 #include "tuple.h"
+#include "context.h"
 
 struct SymHome {
     char pad_0[0x38];
@@ -45,14 +46,6 @@ static __forceinline int IsConstant(unsigned char kind)
     return mask;
 }
 
-struct AllocatorTls {
-    char pad_0[0xf640];
-    tagNCOLLIFETIME *candidates;                    // 0xf640: one per candidate
-    char pad_f644[0x10];
-    Tuple **tuples;                                 // 0xf654: the tuple at a position
-};
-extern __declspec(thread) AllocatorTls tls_0;
-
 unsigned char MscAvoidGlobalRefetching(Tuple *);
 int NColSDSULife(tagNCOLLIFETIME *);
 int NColCandModifiedInLife(tagNCOLLIFETIME *, tagNCOLLIFETIME *, unsigned, int);
@@ -69,7 +62,7 @@ int NColCanRecalc(tagNCOLLIFETIME *life, unsigned position)
     if (position == 0) {
         other = life->defs;
         position = other->position;
-        def = tls_0.tuples[position];
+        def = tlsContext.tuples[position];
         other = other->next;
         if (other) {
             Tuple *src = def->src;
@@ -78,11 +71,11 @@ int NColCanRecalc(tagNCOLLIFETIME *life, unsigned position)
             if (!IsConstant(src->kind))
                 return 0;
             for (; other; other = other->next)
-                if (Tuple::CmpInstrs(def, tls_0.tuples[other->position]))
+                if (Tuple::CmpInstrs(def, tlsContext.tuples[other->position]))
                     return 0;
         }
     } else {
-        def = tls_0.tuples[position];
+        def = tlsContext.tuples[position];
     }
     if (def->dst->next)
         return 0;
@@ -97,7 +90,7 @@ int NColCanRecalc(tagNCOLLIFETIME *life, unsigned position)
         case KIND_REG: {
             if (src->reg)
                 return 0;
-            tagNCOLLIFETIME *candidate = &tls_0.candidates[src->sym->home->candidate];
+            tagNCOLLIFETIME *candidate = &tlsContext.candidates[src->sym->home->candidate];
             for (tagNCOLREGION *region = candidate->regions; region; region = region->next)
                 for (tagNCOLLOAD *load = region->loads; load; load = load->next)
                     if (load->position == position && (load->flags & LOAD_FLAG_4))

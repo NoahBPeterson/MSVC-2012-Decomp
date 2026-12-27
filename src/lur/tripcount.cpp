@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // Puts the code that computes a loop's trip count in front of the loop: (limit - first + step) / step, with the
 // variants for the four comparisons, and a second zero-trip test where one is needed.
+#include "context.h"
 enum TyBaseType { TY_INT = 1 };
 enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };
 struct tagSYMBOL;
@@ -76,18 +77,10 @@ struct tagLOOP {
     char field_1c[0x24];
     tagLUR *lur;                    // 0x40
 };
-struct ThreadState {
-    char field_0[0x10734];
-    int phase;                      // 0x10734
-};
-struct ThreadBlock {
-    int field_0[2];
-    ThreadState state;              // 0x8
-};
-__declspec(thread) ThreadBlock tls_0;
-static __forceinline ThreadState *State()
+
+static __forceinline CContext *State()
 {
-    ThreadState *state = &tls_0.state;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
@@ -145,7 +138,7 @@ Tuple *LurInsertTripCountCode(tagLOOP *loop, tagBLOCK *block)
                                             compare);
         copy = Tuple::MakeBranch(branch->opcode, branch->condition, branch->src->symbol->label, copy->dst, copy,
                                  Tuple::InsertBefore, compare);
-        if (State()->phase == 2) {
+        if (State()->profileMode == 2) {
             copy->info = (BranchInfo *)getmem(0, sizeof(BranchInfo));
             *copy->info = *branch->info;
         }

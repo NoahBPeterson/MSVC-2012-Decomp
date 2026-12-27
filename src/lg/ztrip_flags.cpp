@@ -1,4 +1,5 @@
 #include "tuple.h"
+#include "context.h"
 struct tagARC {
     tagARC *nextSucc, *nextPred;
 };
@@ -14,13 +15,12 @@ struct tagLOOP {
     char field_18[0x34];
     unsigned flags;
 };
-extern __declspec(thread) int tls_dcf4;
 int LgHasZtripTest(tagLOOP *, tagBLOCK *);
 
 // @ 0x1004a600 exact
 void LgReexamineZtripTestFlags1(tagLOOP *loop)
 {
-    if (!loop || !tls_dcf4)
+    if (!loop || !tlsContext.optimizing)
         return;
     unsigned flags = loop->flags;
     if (flags & 1)

@@ -1,6 +1,7 @@
 // Marks the symbols of the lexical blocks of a function that may need the side-effect flag in the debug information.
 #include <map>
 #include "pool.h"
+#include "context.h"
 struct tagSYMBOL { char field_0[4]; unsigned char *name; };
 struct tagSYM {
     int field_0;
@@ -28,7 +29,6 @@ typedef std::map<unsigned, long, std::less<unsigned>,
                  UTCPoolAllocator<8, std::pair<unsigned, long> > > SymMap;
 typedef SymMap::const_iterator SymIterator;
 template <> bool SymIterator::operator!=(const SymIterator &) const;
-extern __declspec(thread) SymMap *tls_11590;
 
 // @ 0x1023e8a0 exact
 void GenMayNeedSideEffectFlag(tagFUNC *func)
@@ -46,7 +46,7 @@ void GenMayNeedSideEffectFlag(tagFUNC *func)
             tagSYMBOL *sym = (tagSYMBOL *)key;      // read back from the key: a copy made first shares its stack slot
             tagSYM *bs = SSGetBESym(sym);
             if (!bs) {
-                if (SymMap *map = tls_11590) {
+                if (SymMap *map = ((SymMap *&)tlsContext.substitutes)) {
                     SymMap::iterator it = map->find(key);
                     if (it != map->end() && ((tagSYM *)it->second)->kind != 0x10)
                         bs = (tagSYM *)it->second;

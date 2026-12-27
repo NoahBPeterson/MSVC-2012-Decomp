@@ -1,6 +1,7 @@
 // Side effects of stores.
 #include "fleet/tuple_s045.h"
 #include "accessors.h"
+#include "context.h"
 
 CHECKED_READ(field_58)
 
@@ -25,8 +26,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 
-extern __declspec(thread) int tls_dd2c;
-
 // @ 0x101e7830 exact
 unsigned char __fastcall Tuple::QuerySideEffectForDeadStore(Tuple *t)
 {
@@ -36,7 +35,7 @@ unsigned char __fastcall Tuple::QuerySideEffectForDeadStore(Tuple *t)
     if (sym && (sym->field_20 & 0x80 ||
                 sym->field_34 == 4 && (sym->field_3b & 0x8000) && Read_field_58(sym)->bui.get_ipIsNoReturn()))
         return true;
-    if (!tls_dd2c && sym && sym->field_34 == 4 && (sym->field_3f & 4))
+    if (!tlsContext.tls_dd2c && sym && sym->field_34 == 4 && (sym->field_3f & 4))
         return false;
     return QueryCallSideEffect(t);
 }

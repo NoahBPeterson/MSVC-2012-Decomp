@@ -1,7 +1,5 @@
 // Copies the unsafe parameters of a function to protected locals at its entry.
 // build: ltcg
-#define TLS_START 0xa0
-#define TLS_STATE tls_a0
 #include "bgi_checks_b207.h"
 int HasVaAListName(tagSYM *);
 tagSYMBOL *BGIMakeProtectedCopy(tagFUNC *, Tuple *, tagSYM *, Tuple *, Tuple *, Tuple **);
@@ -44,13 +42,13 @@ void BGIShadowUnsafeParams(tagFUNC *fn)
                     symbol = BGIMakeProtectedCopy(fn, 0, sym, p, next, &last);
                 else
                     symbol = sym->symbol;
-                InsertSymbol(&TLS_STATE.unsafe, symbol);
+                InsertSymbol(&((_tag_NSYMLIST &)tlsContext.unsafeLocals), symbol);
             }
         }
         moved = last;
         if (fn->result && SSGetBESym(fn->result) && SSGetBESym(fn->result)->first->unsafe) {
             tagSYM *sym = SymMakeUserVar(fn->result);
-            Tuple *leaf = Tuple::MakeSym(0x4fc, TLS_STATE.pointerType, sym);
+            Tuple *leaf = Tuple::MakeSym(0x4fc, ((TupleType &)tlsContext.pointerType), sym);
             found = 1;
             BGIMakeProtectedCopy(fn, 0, sym, leaf, next, &last);
             moved = last;

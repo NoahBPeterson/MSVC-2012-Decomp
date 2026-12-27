@@ -1,4 +1,5 @@
 // What the OpenMP lowering functions (omp.obj) share: the tuples, symbols and helpers they work with.
+#include "context.h"
 class TupleType {
 public:
     unsigned bits;
@@ -177,9 +178,6 @@ unsigned long WvmGetCorsigFromTupleList(tagCORSIGBUILDER *, Tuple *, unsigned ch
 extern TupleType g_103e81dc;                    // int
 extern TupleType g_103e81e0;                    // no value
 extern int g_103f99a4;                          // FWvmSafe
-extern __declspec(thread) tagSYM *tls_108c0;    // the user variables made last
-extern __declspec(thread) int tls_123f4;        // managed code: the helpers need metadata
-extern __declspec(thread) int tls_dcf4;
 
 // The intrinsic a tuple calls; the assertion keeps the read apart from the comparison it is for.
 static __forceinline unsigned short IntrinsicOf(Tuple *t)

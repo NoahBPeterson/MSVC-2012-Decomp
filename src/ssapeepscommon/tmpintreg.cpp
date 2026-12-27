@@ -1,14 +1,10 @@
 // Scratch integer-register allocation for peephole rewrites.
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYM {
     char pad_0[0x64];
 };
-struct ThreadState {
-    char pad_8[0x113f4 - 8];
-    tagSYM *physical;
-};
-extern __declspec(thread) ThreadState tls_8;
 extern TupleType g_103fa2dc;
 
 int __fastcall PpSsaOperandTupleIsLive(Tuple *, Tuple *);
@@ -18,7 +14,7 @@ Tuple *__fastcall PpSsaAllocateTmpIntReg(Tuple *t)
 {
     Tuple *r = Tuple::MakePhysReg(1, g_103fa2dc);
     for (unsigned i = 1; i <= 16; ++i) {
-        tagSYM *p = &tls_8.physical[i];
+        tagSYM *p = &tlsContext.registers[i];
         r->sym = p;
         r->reg = p;
         if (!PpSsaOperandTupleIsLive(t, r))

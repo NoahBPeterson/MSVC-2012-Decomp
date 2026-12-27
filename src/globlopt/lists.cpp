@@ -1,22 +1,20 @@
 // The loop optimiser's candidate and scratch lists, and the arguments of a call.
 #include "tuple.h"
+#include "context.h"
 
 struct tagGOPTLIST;
 tagGOPTLIST *GoptListPush(tagGOPTLIST *list, void *item);
 
-extern __declspec(thread) tagGOPTLIST *tls_ddc0;  // the candidates
-extern __declspec(thread) tagGOPTLIST *tls_ddc4;  // the scratch tuples
-
 // @ 0x10160f60 exact
 void LoptAddCandidate(Tuple *t)
 {
-    tls_ddc0 = GoptListPush(tls_ddc0, t);
+    tlsContext.tls_ddc0 = GoptListPush(tlsContext.tls_ddc0, t);
 }
 
 // @ 0x10160fd0 exact
 void LoptAddScratch(Tuple *t)
 {
-    tls_ddc4 = GoptListPush(tls_ddc4, t);
+    tlsContext.tls_ddc4 = GoptListPush(tlsContext.tls_ddc4, t);
 }
 
 // @ 0x101ad850 forced 0,5,1,2,3,4

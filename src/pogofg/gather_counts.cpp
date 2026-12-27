@@ -1,8 +1,8 @@
 // build: ltcg
 // Reading the counters of the profile into the blocks, and checking that the counts add up.
 #include "flow_counts.h"
+#include "context.h"
 
-__declspec(thread) ThreadBlock tls_0;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoUsingSweepDataOrPGCSpaceOverflowed;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoIncrementalAllowed;
 tagBLOCK *PogoFgGetScaleRegion(tagFUNC *, tagBLOCK *, Tuple *, int);
@@ -15,7 +15,7 @@ CHECKED_READ(kind)
 
 __declspec(noinline) int PogoGetProfileCount(unsigned index, __int64 *out)
 {
-    __int64 count = tls_0.state.current->values[index];
+    __int64 count = ((ProbeCounters *)tlsContext.callsite)->values[index];
     if (count != -1) {
         *out = count;
         return 1;
@@ -35,13 +35,13 @@ __declspec(noinline) Tuple *Tuple::FindNextInstr(Tuple *t)
 // @ 0x1020a4a0 exact
 void PogoFgCheckCountsAux(tagFUNC *func, int probabilities)
 {
-    if (tls_0.state.field_10810) {
+    if (tlsContext.tls_10810) {
         for (tagBLOCK *block = func->graph->first; block; block = block->next) {
             if (!block->counted)
-                tls_0.state.inconsistent = 1;
+                tlsContext.badCounts = 1;
             for (tagARC *arc = block->succs; arc; arc = arc->nextSucc)
                 if (!arc->counted)
-                    tls_0.state.inconsistent = 1;
+                    tlsContext.badCounts = 1;
         }
         return;
     }
@@ -50,24 +50,24 @@ void PogoFgCheckCountsAux(tagFUNC *func, int probabilities)
         int number = block->number;
         Tuple *t = Tuple::FindNextInstr(block->first);
         if (t) {
-            tls_0.state.line = t->line;
+            tlsContext.line = t->line;
             if (t->line)
-                tls_0.state.field_dcb0 = t->line + func->firstLine;
+                tlsContext.sourceLine = t->line + func->firstLine;
         }
         if (!block->counted)
-            tls_0.state.inconsistent = 1;
+            tlsContext.badCounts = 1;
         if (block->count < 0)
             wrong = 1;
         __int64 sum = 0;
         int known = 0;
         for (tagARC *arc = block->preds; arc; arc = arc->nextPred) {
             if (!arc->counted)
-                tls_0.state.inconsistent = 1;
+                tlsContext.badCounts = 1;
             if (arc->count < 0)
                 wrong = 1;
             if (arc->flags & ARC_IGNORED) {
                 if (arc->count)
-                    tls_0.state.inconsistent = 1;
+                    tlsContext.badCounts = 1;
             } else {
                 known = 1;
             }
@@ -75,42 +75,42 @@ void PogoFgCheckCountsAux(tagFUNC *func, int probabilities)
         }
         if (known) {
             __int64 rest = block->count - sum;
-            if (rest < 0 && tls_0.state.field_107c4)
-                tls_0.state.approximate = 1;
-            if (rest && !probabilities && !(func->flags & 0x4a00000) && !tls_0.state.approximate &&
-                !tls_0.state.field_107f4)
+            if (rest < 0 && tlsContext.tls_107c4)
+                tlsContext.tls_10764 = 1;
+            if (rest && !probabilities && !(func->flags & 0x4a00000) && !tlsContext.tls_10764 &&
+                !tlsContext.splitCall)
                 wrong = 1;
         }
         known = 0;
         sum = 0;
         for (tagARC *arc = block->succs; arc; arc = arc->nextSucc) {
             if (!arc->counted)
-                tls_0.state.inconsistent = 1;
+                tlsContext.badCounts = 1;
             sum += arc->count;
             if (arc->flags & ARC_IGNORED) {
                 if (arc->count)
-                    tls_0.state.inconsistent = 1;
+                    tlsContext.badCounts = 1;
             } else {
                 known = 1;
             }
         }
         if (known) {
             __int64 rest;
-            if (tls_0.state.blockHasCalls[number])
-                rest = block->count - tls_0.state.blockLost[number] - sum;
-            else if (tls_0.state.blockEntered[number])
-                rest = tls_0.state.blockLeft[number] - sum;
+            if (tlsContext.tls_1086c[number])
+                rest = block->count - tlsContext.tls_10878[number] - sum;
+            else if (tlsContext.blockEntered[number])
+                rest = tlsContext.blockLeft[number] - sum;
             else
                 rest = block->count - sum;
-            if (rest > 0 && tls_0.state.field_107c4)
-                tls_0.state.approximate = 1;
-            if (rest && !probabilities && !(func->flags & 0x4a00000) && !tls_0.state.field_107f4 &&
-                !tls_0.state.approximate)
+            if (rest > 0 && tlsContext.tls_107c4)
+                tlsContext.tls_10764 = 1;
+            if (rest && !probabilities && !(func->flags & 0x4a00000) && !tlsContext.splitCall &&
+                !tlsContext.tls_10764)
                 wrong = 1;
         }
     }
     if (wrong && !PogoUsingSweepDataOrPGCSpaceOverflowed && (!(func->flags & 0x8000) || !PogoIncrementalAllowed))
-        tls_0.state.inconsistent = 1;
+        tlsContext.badCounts = 1;
 }
 
 // Gives the blocks and branches with a probe what the profile counted there. Returns whether there are regions whose
@@ -120,7 +120,7 @@ int PogoFgGatherCounts(tagFUNC *func)
 {
     int haveRegions = 0;
     __int64 count;
-    tls_0.state.current = &tls_0.state.entry;
+    ((ProbeCounters *&)tlsContext.callsite) = &(*(ProbeCounters *)tlsContext.ownSite);
     tagBLOCK *block = func->graph->first;
     PogoGetProfileCount(0, &count);
     block->count = count;
@@ -130,7 +130,7 @@ int PogoFgGatherCounts(tagFUNC *func)
         while (t != block->last) {
             tagPROBEINFO *probe;
             if ((t->flags & TUPLE_IS_INSTR) && (probe = t->probe) != 0) {
-                tls_0.state.current = probe->counters;
+                ((ProbeCounters *&)tlsContext.callsite) = probe->counters;
                 switch (probe->kind) {
                 case PROBE_FIXED: {
                     count = t->probe->fixedCount;
@@ -142,27 +142,27 @@ int PogoFgGatherCounts(tagFUNC *func)
                             count = 0;
                     }
                     int number = block->number;
-                    if (!block->counted && !tls_0.state.blockHasCalls[block->number]) {
+                    if (!block->counted && !tlsContext.tls_1086c[block->number]) {
                         block->count = count;
                         block->counted = 1;
                     } else if (block->counted) {
                         if (t->probe->field_18 & 2) {
                             if (count > block->count && !PogoUsingSweepDataOrPGCSpaceOverflowed)
-                                tls_0.state.inconsistent = 1;
-                        } else if (tls_0.state.blockHasCalls[block->number]) {
-                            if (count > block->count - tls_0.state.blockLost[number] &&
+                                tlsContext.badCounts = 1;
+                        } else if (tlsContext.tls_1086c[block->number]) {
+                            if (count > block->count - tlsContext.tls_10878[number] &&
                                 !PogoUsingSweepDataOrPGCSpaceOverflowed)
-                                tls_0.state.inconsistent = 1;
-                        } else if (tls_0.state.blockEntered[number]) {
-                            if (count != tls_0.state.blockLeft[block->number] && !PogoUsingSweepDataOrPGCSpaceOverflowed)
-                                tls_0.state.inconsistent = 1;
+                                tlsContext.badCounts = 1;
+                        } else if (tlsContext.blockEntered[number]) {
+                            if (count != tlsContext.blockLeft[block->number] && !PogoUsingSweepDataOrPGCSpaceOverflowed)
+                                tlsContext.badCounts = 1;
                         }
                     }
                     break;
                 }
                 case PROBE_REGION_START:
-                    if (!tls_0.state.field_dd30) {
-                        block = PogoFgGetScaleRegion(func, block, t, tls_0.state.field_107c4);
+                    if (!tlsContext.compilingInlinee) {
+                        block = PogoFgGetScaleRegion(func, block, t, tlsContext.tls_107c4);
                         haveRegions = 1;
                         t = block->first->next;
                         continue;

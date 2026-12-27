@@ -1,5 +1,6 @@
 // Kill lists: the sparse bit vectors that describe what a call or store may clobber.
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYM {
     char pad[0x1c];
@@ -32,7 +33,6 @@ struct Node {
     void *kill;                  // 0x3c
 };
 
-extern __declspec(thread) unsigned char tls_0[0x129c0];
 extern int BIT_masks[];
 extern int BIT_clear_masks[];
 extern int g_100013b4[];
@@ -60,18 +60,18 @@ void *__fastcall getmem(unsigned size, unsigned pool);
 // @ 0x10139940 exact
 void __fastcall HshRebuildAllAliasIndirKillVector()
 {
-    tagBV *bv = *(tagBV **)&tls_0[0xe2a4];
+    tagBV *bv = tlsContext.tls_e2a4;
     if (bv) {
         SbvFreeList(bv);
         tagSBVNEXTPOS pos;
-        unsigned long idx = SbvNextEx(*(tagBV **)&tls_0[0xebfc], &pos);
+        unsigned long idx = SbvNextEx(tlsContext.tls_ebfc, &pos);
         while (idx != (unsigned long)-1) {
-            SbvOr(*(tagBV **)&tls_0[0xe2a4], ((tagBV **)*(void **)&tls_0[0xe298])[idx]);
+            SbvOr(tlsContext.tls_e2a4, ((tagBV **)((void *&)tlsContext.aliasSets))[idx]);
             idx = SbvNextEx(0, &pos);
         }
-        idx = SbvNextEx(*(tagBV **)&tls_0[0xec00], &pos);
+        idx = SbvNextEx(tlsContext.activeSymSets, &pos);
         while (idx != (unsigned long)-1) {
-            SbvOr(*(tagBV **)&tls_0[0xe2a4], ((tagBV **)*(void **)&tls_0[0xe298])[idx]);
+            SbvOr(tlsContext.tls_e2a4, ((tagBV **)((void *&)tlsContext.aliasSets))[idx]);
             idx = SbvNextEx(0, &pos);
         }
     }

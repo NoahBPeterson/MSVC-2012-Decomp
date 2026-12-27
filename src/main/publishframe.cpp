@@ -1,4 +1,5 @@
 // Publishes frame metrics from the current function into BottomUpInformation.
+#include "context.h"
 struct tagFUNC {
     char pad_00[0x6c];
     int field_6c; // 0x6c
@@ -17,13 +18,11 @@ private:
     bool CanWriteRealValue();
 };
 
-extern __declspec(thread) tagFUNC *tls_dccc;
-
 // @ 0x1004f610 forced conv ?CanWriteRealValue@BottomUpInformation@@AAE_NXZ dead=0
 void BottomUpInformation::PublishFrame()
 {
     if (CanWriteRealValue())
-        field_34 = tls_dccc->field_6c;
+        field_34 = tlsContext.func->field_6c;
     if (CanWriteRealValue())
-        field_30 = tls_dccc->field_70;
+        field_30 = tlsContext.func->field_70;
 }

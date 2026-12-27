@@ -4,6 +4,7 @@
 #include <string.h>
 #pragma intrinsic(strlen)
 #include <string>
+#include "context.h"
 // The original calls this one. It stands before <regex>, whose own operators make the declaration ambiguous.
 namespace std {
 template<> bool operator==<char, char_traits<char>, allocator<char> >(const string &, const char *);
@@ -34,9 +35,6 @@ struct callStubInfo {
     TupleVector *emittedTuples;                     // 0x7c
 };
 callStubInfo *sub_102342d0();                         // the stub that is compiled now
-
-extern __declspec(thread) int tls_dcb0;             // the current source line
-extern __declspec(thread) int tls_dcbc;             // the current tuple's line
 
 unsigned short *GetDPCallSiteInfoStr();
 void SetVLineToDPCallSite();
@@ -70,9 +68,9 @@ static __forceinline void Unexpected()
 // Makes the line of the tuple that wrote this line of the shader the current one.
 static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 {
-    tls_dcbc = t->get_line();
+    tlsContext.line = t->get_line();
     if (t->get_line())
-        tls_dcb0 = t->get_line() + func->baseLine;
+        tlsContext.sourceLine = t->get_line() + func->baseLine;
 }
 
 static __forceinline Tuple *TupleOfLine(unsigned line) { return (*sub_102342d0()->emittedTuples)[line]; }
@@ -175,8 +173,8 @@ int sub_1022fb00(tagFUNC *func, const char *messages)
         }
     } while (found);
 
-    tls_dcb0 = 0;
-    tls_dcbc = 0;
+    tlsContext.sourceLine = 0;
+    tlsContext.line = 0;
     std::regex otherMessage("\\b(error|warning) X([\\d]+): ");
     text = messages;
     do {
@@ -207,7 +205,7 @@ int sub_1022fb00(tagFUNC *func, const char *messages)
             text = match[0].second;
         }
     } while (found);
-    tls_dcb0 = 0;
-    tls_dcbc = 0;
+    tlsContext.sourceLine = 0;
+    tlsContext.line = 0;
     return reported;
 }

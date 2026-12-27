@@ -2,6 +2,7 @@
 // SsaSehCollectUseFromDef from ssa_seh.obj: collects the uses of a definition, following copies (0x529) into their
 // own uses and stores of the same symbol back through further definitions; the bit vector stops cycles.
 #include "tuple.h"
+#include "context.h"
 
 struct tagSYM {
     char field_0[8];
@@ -21,15 +22,10 @@ struct SsaUse { void *sym; Tuple *use; };
 struct SsaDefUses { unsigned count; unsigned capacity; SsaUse *list; };
 // The thread's block: the use lists of the definitions are at 0x114cc.
 #pragma pack(push, 1)
-struct TlsState {
-    char pad[0x114cc];
-    SsaDefUses *uses;
-};
 #pragma pack(pop)
-extern __declspec(thread) TlsState tls_0;
 
 #define DefNumber(t) ((unsigned)(t)->field_14 >> 2)
-#define Uses(t) (tls_0.uses[DefNumber(t)])
+#define Uses(t) (tlsContext.uses[DefNumber(t)])
 extern const unsigned long RegAttrib[];
 
 unsigned char __fastcall SbvTestBit(tagBV *bv, unsigned long bit);

@@ -1,4 +1,5 @@
 // The counts of a profiled switch, put on its block and the arcs to its cases.
+#include "context.h"
 struct tagBLOCK;
 
 // An arc of the flow graph.
@@ -58,13 +59,6 @@ struct tagPROBEINFO {
     __int64 defaultCount;                // 0x30
 };
 
-extern __declspec(thread) int tls_10774;             // the counts do not add up
-// By block number: whether some of the block's flow leaves the function or comes in unseen, and how much.
-extern __declspec(thread) int *tls_10868;
-extern __declspec(thread) int *tls_1086c;
-extern __declspec(thread) __int64 *tls_10874;
-extern __declspec(thread) __int64 *tls_10878;
-
 struct tagGRAPHEDGE;
 struct tagGRAPHNODE;
 tagGRAPHEDGE *__fastcall GrFindEdge(tagGRAPHNODE *from, tagGRAPHNODE *to);
@@ -88,16 +82,16 @@ void __fastcall PogoFgGatherSwitchCounts(tagBLOCK *block, Tuple *t, tagPROBEINFO
         if (!block->counted) {
             block->count = *probe->total;
             block->counted = 1;
-            if (tls_1086c[n])
-                block->count += tls_10878[n];
-        } else if (tls_10868[n]) {
-            if (tls_10874[n] != *probe->total)
-                tls_10774 = 1;
-        } else if (tls_1086c[n]) {
-            if (block->count - tls_10878[n] != *probe->total)
-                tls_10774 = 1;
+            if (tlsContext.tls_1086c[n])
+                block->count += tlsContext.tls_10878[n];
+        } else if (tlsContext.blockEntered[n]) {
+            if (tlsContext.blockLeft[n] != *probe->total)
+                tlsContext.badCounts = 1;
+        } else if (tlsContext.tls_1086c[n]) {
+            if (block->count - tlsContext.tls_10878[n] != *probe->total)
+                tlsContext.badCounts = 1;
         } else if (block->count != *probe->total) {
-            tls_10774 = 1;
+            tlsContext.badCounts = 1;
         }
     }
     for (SwitchCase *c = t->cases; c; c = c->next) {

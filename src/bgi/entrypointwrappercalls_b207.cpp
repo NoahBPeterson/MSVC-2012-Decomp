@@ -1,7 +1,5 @@
 // Inserts the calls to a function's wrappers at its entry and at its exits.
 // build: ltcg
-#define TLS_START 0xe0
-#define TLS_STATE tls_e0
 #include "bgi_checks_b207.h"
 int is_entrypoint_helper(tagSYMBOL *, int);
 const char *_GetWrapperName(char *name, const char *prefix);
@@ -41,9 +39,9 @@ __declspec(noinline) void InsertEntrypointWrapperCall(tagFUNC *fn, Tuple *callee
 // The absolute line is computed from the node's own line here, without the checked read.
 static __forceinline void SetLineOf(tagFUNC *fn, Tuple *t)
 {
-    TLS_STATE.line = Read_line(t);
+    tlsContext.line = Read_line(t);
     if (t->line)
-        TLS_STATE.absoluteLine = t->line + fn->baseLine;
+        tlsContext.sourceLine = t->line + fn->baseLine;
 }
 
 static __forceinline Tuple *MakeWrapperAddr(tagFUNC *fn, const char *prefix)

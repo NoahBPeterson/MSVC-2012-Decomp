@@ -1,3 +1,4 @@
+#include "context.h"
 class Tuple {
 public:
     int field_0;
@@ -20,19 +21,18 @@ public:
     static void UnlinkMemRefRegs(Tuple *, Tuple *);
     static Tuple *ReplaceAndUnlinkDst(Tuple *, Tuple *, Tuple *);
 };
-extern __declspec(thread) int tls_dd44, tls_ec38;
 void GCSetPtrRefTuple(Tuple *);
 
 // @ 0x10099400 forced 0,5,6,8,10,11,12,7,9,1,2,3,4
 Tuple *Tuple::Volatilize(Tuple *t, int mode)
 {
-    if (!tls_dd44) {
+    if (!tlsContext.tls_dd44) {
         if (t->opcode == 0x510)
             t->opcode = 0x511;
         else if (t->opcode == 0x525)
             t->opcode = 0x527;
     }
-    if (tls_ec38) {
+    if (((int &)tlsContext.aliasSym)) {
         if (HasVolatileDst(t)) {
             AddVolatilePAS(t, mode, AppendDstSymSet);
             AddVolatilePAS(t, mode, AppendSrcSymSet);

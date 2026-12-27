@@ -1,4 +1,5 @@
 // Reads the targets of a switch into a list of integer constant tuples.
+#include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -34,14 +35,12 @@ public:
     unsigned short intrinNum;
 };
 struct tagCILMETASCOPE;
-struct TLSSTATE { char field_0[0x129a8]; int noConsts; };
-extern __declspec(thread) TLSSTATE tls_8;
 Tuple *MSILReadI4(tagCILMETASCOPE *, unsigned char **, unsigned *);
 // @ 0x102004d0 exact
 Tuple *MSILReadSwitch(tagCILMETASCOPE *scope, unsigned char **pp, unsigned *counter)
 {
     unsigned count = *(unsigned *)*pp;
-    TLSSTATE *state = &tls_8;
+    CContext *state = &tlsContext;
     __assume(state != 0);
     *counter -= 4;
     *pp += 4;

@@ -1,5 +1,6 @@
 // Accessors for the state hung off a symbol table entry.
 #include <intrin.h>
+#include "context.h"
 
 struct tagSYMBOL;
 class LISTER_BUFFER;
@@ -53,13 +54,11 @@ public:
     unsigned char closed;           // 0x1c
 };
 
-extern __declspec(thread) unsigned long tls_f70c;
-
 // @ 0x101b2400 exact
 unsigned long SSGetFunctionAssignedID(tagSYMBOL *sym)
 {
     if (!sym->assignedID)
-        sym->assignedID = ++tls_f70c;
+        sym->assignedID = ++((unsigned long &)tlsContext.tls_f70c);
     return sym->assignedID;
 }
 
@@ -97,18 +96,13 @@ LISTER_BUFFER *__fastcall SSGetClosedListerBuffer(tagSYMBOL *sym)
 }
 
 // @ 0x101e0b30 exact
-struct UnameTlsState {
-    char pad_00[0x3898];
-    unsigned short name[0x1020];
-};
-extern __declspec(thread) UnameTlsState tls_0;
 
 unsigned short *__fastcall SSGetUnameW(tagSYMBOL *sym)
 {
-    UnameTlsState *state = &tls_0;
+    CContext *state = &tlsContext;
     __assume(state != 0);                 // keeps the TLS base in a register of its own
-    MultiByteToWideChar(0xfde9, 0, sym->name, -1, state->name, 0x1020);
-    UnameTlsState *again = &tls_0;
+    MultiByteToWideChar(0xfde9, 0, sym->name, -1, state->wideName, 0x1020);
+    CContext *again = &tlsContext;
     __assume(again != 0);                 // a second base keeps the return address separate
-    return again->name;
+    return again->wideName;
 }

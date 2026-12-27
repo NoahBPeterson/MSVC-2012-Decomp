@@ -9,6 +9,7 @@
 //
 // Compiled for speed, as the profile had it. The macros below keep the forty cases readable; each expands to
 // the calls the original makes one after the other.
+#include "context.h"
 struct tagBLOCK;
 
 struct tagSYM {                          // a register symbol is 100 bytes
@@ -94,35 +95,16 @@ struct tagBlkInfo {
     Node *tuples;                        // +0x10, what LgoAddTuples collects
 };
 
-struct GlobalState {
+struct tagMOD {
     char pad_0[0x364];
     unsigned char field_364;
     char pad_365[0x398 - 0x365];
     unsigned char flags_398;
 };
 
-struct CompilerState {
-    char pad_8[0x5c0 - 0];
-    tagBV *freeVectors[32];              // 0x5c8, free bit vectors, by pool
-    char pad_648[0x850 - 0x648];
-    GlobalState *global;                 // 0x850
-    char pad_854[0xed28 - 0x854];
-    Node *freeNodes;                     // 0xed28
-    char pad_ed2c[0x113f4 - 0xed2c];
-    tagSYM *registers;                   // 0x113f4, the register symbols, by register number
-};
-struct ThreadBlock {
-    int field_0[2];
-    CompilerState state;
-};
-__declspec(thread) ThreadBlock tls_0;
 // The state through a pointer that the caller takes as valid: the __assume is what an assertion leaves in a release build.
-static __forceinline CompilerState *State() { CompilerState *s = &tls_0.state; __assume(s != 0); return s; }
-#define tls_5c8 tls_0.state.freeVectors
-#define tls_850 State()->global
-#define tls_ed28 tls_0.state.freeNodes
-#define tls_113f4 tls_0.state.registers
-static __forceinline unsigned char Flag364() { return tls_850->field_364; }
+static __forceinline CContext *State() { CContext *s = &tlsContext; __assume(s != 0); return s; }
+static __forceinline unsigned char Flag364() { return State()->module->field_364; }
 
 extern const unsigned __int64 BIT_masks[];
 extern const unsigned __int64 BIT_clear_masks[];
@@ -160,7 +142,7 @@ extern "C" unsigned char _BitScanForward(unsigned long *, unsigned long);
 // The same with the list named directly.
 #define FreeFbvDirect(v) { \
     tagBV *bv_ = (v); int pool_ = bv_->pool; \
-    bv_->nextFree = tls_5c8[pool_]; tls_5c8[pool_] = bv_; }
+    bv_->nextFree = tlsContext.freeVectors[pool_]; tlsContext.freeVectors[pool_] = bv_; }
 #define WORDS(v) (((v)->size + 0x3f) >> 6)
 #define ZeroFbv(v) { \
     unsigned n_ = WORDS(v); \
@@ -281,8 +263,8 @@ void __fastcall LgoEvaluateZero(tagBLOCK *blk, tagBlkInfo *info, tagBV *in)
             link = &n->next;
             n = *link;
         } while (n);
-        *link = tls_ed28;
-        tls_ed28 = info->tuples;
+        *link = tlsContext.tls_ed28;
+        tlsContext.tls_ed28 = info->tuples;
         info->tuples = 0;
     }
 
@@ -452,7 +434,7 @@ void __fastcall LgoEvaluateZero(tagBLOCK *blk, tagBlkInfo *info, tagBV *in)
                     // falls through
                 case 0x67: case 0x416:
                     KILL(D);
-                    if (tls_850->flags_398 & 0x40) { KILL4(); } else if ((dst->type.bits & 0x1f000) != 0x5000)
+                    if (State()->module->flags_398 & 0x40) { KILL4(); } else if ((dst->type.bits & 0x1f000) != 0x5000)
                         KILL4();
                     else
                         LgoCheckNConvertToPackedOperation(t, in, gen, kill, &dstNext);
@@ -462,7 +444,7 @@ void __fastcall LgoEvaluateZero(tagBLOCK *blk, tagBlkInfo *info, tagBV *in)
                     // falls through
                 case 0x65: case 0x202: case 0x219: case 0x297: case 0x414: case 0x418: case 0x419: case 0x41b:
                     KILL(D);
-                    if (tls_850->flags_398 & 0x40) { KILL4(); } else if ((dst->type.bits & 0x1f000) != 0x5000) {
+                    if (State()->module->flags_398 & 0x40) { KILL4(); } else if ((dst->type.bits & 0x1f000) != 0x5000) {
                         KILL4();
                     } else if (!LgoCheckNConvertToPackedOperation(t, in, gen, kill, &dstNext) && s1 != d) {
                         if (!Flag364() || !IS_XMM(src1)) {
@@ -663,7 +645,7 @@ void __fastcall LgoEvaluateZero(tagBLOCK *blk, tagBlkInfo *info, tagBV *in)
                 tagSBVNEXTPOS pos;
                 for (unsigned long r = SbvNextEx(dst->regs, &pos); r != (unsigned long)-1; ) {
                     if ((r >= 0x70 && r <= 0x7f) || (r >= 0x90 && r <= 0x15f)) {
-                        unsigned n = XMM_INDEX(&tls_113f4[r]); unsigned x = n * 4;
+                        unsigned n = XMM_INDEX(&tlsContext.registers[r]); unsigned x = n * 4;
                         SetBitInline(kill, x + 3);
                         SetBitInline(kill, x + 2);
                         SetBitInline(kill, x + 1);

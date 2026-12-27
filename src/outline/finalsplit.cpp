@@ -1,5 +1,6 @@
 // Finalizing the split of a function into an outlinee and its parent.
 #include "fleet/tuple_s062.h"
+#include "context.h"
 
 #pragma pack(push, 1)
 struct tagSYMBOL {
@@ -35,8 +36,6 @@ struct OutlineTls {
     int clear_dd20;
 };
 
-extern __declspec(thread) OutlineTls tls_dd1c;
-
 int __fastcall OtlScanFuncForAttribs(tagFUNC *a, tagFUNC *b, unsigned long mask, int flag);
 tagSYMBOL *__fastcall get_nonimport(tagSYMBOL *s);
 unsigned short *__fastcall und_namew(tagSYMBOL *s, int flag);
@@ -61,8 +60,8 @@ void __fastcall OtlFinalizeFuncSplit(tagFUNC *f, tagFUNC *other)
         f->field_e8 &= 0xfffcfec5;
         OtlScanFuncForAttribs(f, 0, mask, flag);
         if ((f->field_e4 & 0xa00000) == 0) {
-            tls_dd1c.clear_dd1c = 0;
-            tls_dd1c.clear_dd20 = 0;
+            ((OutlineTls &)tlsContext.tls_dd1c).clear_dd1c = 0;
+            ((OutlineTls &)tlsContext.tls_dd1c).clear_dd20 = 0;
         }
     }
 }
