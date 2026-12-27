@@ -215,7 +215,7 @@ def link(jobs):
             "/VERSION:10.0", "/LARGEADDRESSAWARE", "/RELEASE", "/INCREMENTAL:NO", "/OPT:REF,NOICF", "/NODEFAULTLIB", "/SAFESEH:NO",
             *("/DELAYLOAD:" + d for d, (when, _f) in dlls.items() if when == "delay"),
             *("/EXPORT:%s=fn_%08x,@%d" % (n, a, i) for i, (n, a) in enumerate(whole.EXPORTS, 1)),
-            "data.obj", "crash.obj", "c2.res", "src.lib", *libraries, "kernel32.lib"], cwd=out, timeout=900)
+            "data.obj", "binmode.obj", "crash.obj", "c2.res", "src.lib", *libraries, "kernel32.lib"], cwd=out, timeout=900)
     missing = sorted(set(re.findall(r"unresolved external symbol (\S+)", text)))
     for f in ("c2.dll", "c2.map"):
         if not rc and os.path.exists(os.path.join(out, f)):
@@ -233,8 +233,8 @@ def link(jobs):
 
 # ---------------------------------------------------------------- trying it out
 
-def x64():
-    """The two compilers to compare: folders with the x64 cl.exe, one with the original c2.dll and one with ours."""
+def x64(dll):
+    """The two compilers to compare: folders with the x64 cl.exe, one with the original c2.dll and one with this one."""
     first, ours = os.path.join(X64, "orig"), os.path.join(X64, "ours")
     if not os.path.exists(os.path.join(first, "c2.dll")):
         import setup
@@ -258,7 +258,7 @@ def x64():
             shutil.move(new, first)
     shutil.rmtree(ours, ignore_errors=True)
     shutil.copytree(first, ours)
-    shutil.copyfile(os.path.join(PLAIN, "c2.dll"), os.path.join(ours, "c2.dll"))
+    shutil.copyfile(dll, os.path.join(ours, "c2.dll"))
     return first, ours
 
 
@@ -337,14 +337,14 @@ def compare_one(job):
     return "the same code, but another %s" % ("object file" if obj != obj2 else "message"), len(a)
 
 
-def attempt(paths, options, jobs):
-    """Compile with both and compare. Returns whether all agree."""
-    if not os.path.exists(os.path.join(PLAIN, "c2.dll")):
-        sys.exit("link it first: python3 tools/plain.py")
+def attempt(paths, options, jobs, dll=os.path.join(PLAIN, "c2.dll")):
+    """Compile with both and compare. Returns whether all agree. tools/named.py uses it for its own c2.dll."""
+    if not os.path.exists(dll):
+        sys.exit("link it first: python3 " + os.path.relpath(sys.argv[0]))
     if not paths:                                        # five programs written for this, and eight of our own large files
         paths = sorted(glob.glob(os.path.join(HERE, "try", "*.c*"))) + \
             sorted(glob.glob(os.path.join(target.ROOT, "src", "**", "*.cpp"), recursive=True), key=os.path.getsize)[-160::20]
-    compilers = x64()
+    compilers = x64(dll)
     with tempfile.TemporaryDirectory(dir=PLAIN) as folder:
         work = [(i, p, o.split(), compilers, folder) for i, (p, o) in enumerate((p, o) for p in paths for o in options)]
         bad = functions = refused = 0

@@ -35,13 +35,13 @@ DNUTILS = (0x101b46cd, 0x101b4dca)                  # dnutils.lib, a library of 
 FILLED = [(0x10001090, 0x100010b0, "a", ".rdata", 16), (0x10001008, 0x1000101c, "b", ".CRT$XCU", 4),
           (0x100010bc, 0x10001160, "dnutils", ".rdata", 4), (0x100011b0, 0x1001b520, "b", ".rdata", 16),
           (0x1001b580, 0x1001c85c, "b", ".rdata$b", 16), (0x1001c8a8, 0x100421cc, "b", ".rdata1", 8),
-          (0x102e0994, 0x102e13d4, "b", ".xdata$x", 4), (0x102e3000, 0x102e3010, "a", ".data", 16),
+          (0x102e0994, 0x102e13d4, "b", ".xdata$x", 4), (0x102e3004, 0x102e300c, "dnutils", ".data", 4),
           (0x102e3028, 0x102fa350, "b", ".data", 8), (0x102fa354, 0x1030406c, "b", ".data$a", 4)]
 EMPTY = [(0x103045a0, 0x10304a04, "b", ".bss", 8), (0x10304a20, 0x103fbec8, "b", ".bss$a", 16),
          (0x10400004, 0x104129b8, "b", ".tls$", 4)]
 RESOURCE = os.path.join(target.ROOT, "src", "c2.rc") # the version resource
 # variables of the runtime libraries that our code uses
-SHARED = {0x10000000: "___ImageBase", 0x102e3010: "___security_cookie", 0x102e3014: "___security_cookie_complement",
+SHARED = {0x10000000: "___ImageBase", 0x102e3000: "__fmode", 0x102e3010: "___security_cookie", 0x102e3014: "___security_cookie_complement",
           0x102e3020: "___native_dllmain_reason", 0x102fa350: "___isa_enabled", 0x10304a04: "__tls_index",
           0x10304a08: "___isa_available", 0x10304a0c: "___favor", 0x10400000: "__tls_start", 0x104129b8: "__tls_end",
           0x1001b520: "__load_config_used", 0x1001b568: "__tls_used", 0x100011a8: "___dyn_tls_init_callback"}
@@ -62,12 +62,14 @@ DROPPED = 7250      # relocations of data the original link threw away; link.exe
 LIB_HASHES = {
     "msvcrt.lib": "3ca8b179243f7a4e7f9242e428811822387879a4a9c49c19cfec99296299d2a8",
     "msvcprt.lib": "61a47f84edd45d3ff473c2dc82204cb36a36cf2f6d57ad8ad4350b152c648ddc",
-    "delayimp.lib": "54123d4c39c093794375d068bb5c3b7b66ba6d07ff9bd9608f69f1195c647d01"}
+    "delayimp.lib": "54123d4c39c093794375d068bb5c3b7b66ba6d07ff9bd9608f69f1195c647d01",
+    "binmode.obj": "57f7cd58dbbaa71e559601515e392d558482ed284426e016391c1b390214c1c5"}       # _fmode = _O_BINARY
 
 
 def fetch_libraries():
-    """The three runtime libraries, from the package on the disc image that setup.py takes the compiler from."""
-    if all(os.path.exists(os.path.join(LIBS, f)) for f in LIB_HASHES):
+    """The three runtime libraries and binmode.obj, from the package on the disc image that setup.py takes the compiler from."""
+    missing = {f: want for f, want in LIB_HASHES.items() if not os.path.exists(os.path.join(LIBS, f))}
+    if not missing:
         return
     import setup
     if os.name != "nt" and not shutil.which("msiextract"):
@@ -76,7 +78,7 @@ def fetch_libraries():
     os.makedirs(LIBS, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=WHOLE) as tmp:
         vs = os.path.join(setup.fetch(setup.Image(None), tmp, ["packages/vc_librarycore86"]), *setup.VS.split("/"))
-        for f, want in LIB_HASHES.items():
+        for f, want in missing.items():
             if setup.sha256(os.path.join(vs, "VC", "lib", f)) != want:
                 sys.exit("%s has not the contents it should have" % f)
             shutil.copyfile(os.path.join(vs, "VC", "lib", f), os.path.join(LIBS, f))
@@ -451,7 +453,7 @@ def link(image, pieces, defined, out):
                                            {("natstart.obj", ".data"): 16, ("cpu_disp.obj", ".text"): 16})
     for lib, obj in (("b.lib", "b"), ("dnutils.lib", "dnutils")):
         libs[lib] = objfile.library([(obj + ".obj", objs[obj].bytes(), [s[0] for s in objs[obj].symbols if s[4] == 105 or s[2] > 0 and s[4] == 2])])
-    for f in ("msvcprt.lib", "delayimp.lib"):
+    for f in ("msvcprt.lib", "delayimp.lib", "binmode.obj"):
         shutil.copyfile(os.path.join(LIBS, f), os.path.join(out, f))
     files = dict(libs, **{"a.obj": objs["a"].bytes(), "c2.res": objfile.version_resource(resource)})
     for f, data in files.items():
@@ -462,7 +464,7 @@ def link(image, pieces, defined, out):
            "/NOOPTIDATA", "/NODEFAULTLIB", "/MERGE:.rdata=.text", "/MERGE:.rdata1=.text", "/SECTION:.idata,R"]
     cmd += ["/DELAYLOAD:" + d for d, (when, _f) in dlls.items() if when == "delay"]
     cmd += ["/EXPORT:%s=export_%d,@%d" % (n, i, i) for i, (n, _va) in enumerate(EXPORTS, 1)]
-    cmd += ["a.obj", "c2.res", "advapi32.lib", "kernel32.lib", "mspdb110.lib", "msvcprt.lib", "ole32.lib", "dnutils.lib", "msobj110.lib",
+    cmd += ["a.obj", "binmode.obj", "c2.res", "advapi32.lib", "kernel32.lib", "mspdb110.lib", "msvcprt.lib", "ole32.lib", "dnutils.lib", "msobj110.lib",
             "oleaut32.lib", "mscoree.lib", "pgodb110.lib", "shlwapi.lib", "msvcrt.lib", "kernel32_again.lib", "delayimp.lib", "b.lib"]
     rc, text = build.run(cmd, cwd=out, timeout=600)
     if rc or not os.path.exists(os.path.join(out, "c2.dll")):

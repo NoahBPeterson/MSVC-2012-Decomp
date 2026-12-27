@@ -23,14 +23,14 @@ bytes come from:
 |---|---|
 | code compiled from our source: all 10,053 functions of `c2.dll`, and the 6 of `dnutils.lib`, a library of Microsoft's that is on no disc | 2,665,359 |
 | code borrowed | 0 |
-| data our source defines, with the strings and tables of the functions | 389,476 |
-| data borrowed | 184 |
-| zeros in initialised data that no source defines yet | 14,524 |
+| data our source defines, with the strings and tables of the functions | 389,792 |
+| data borrowed | 0 |
+| zeros in initialised data that no source defines yet | 14,384 |
 | the version resource, made from `src/c2.rc` | 892 |
 
-*Borrowed* means: read from the `c2.dll` on your own disk while the program is being linked. Nothing of it is in this
-repository. The runtime library's code is not in the table: `link.exe` takes it from Microsoft's public `msvcrt.lib`,
-`msvcprt.lib` and `delayimp.lib`, as the original link did.
+*Borrowed* means: read from the `c2.dll` on your own disk while the program is being linked. Since 2026-12-27 nothing is, but for the
+zeros. The runtime library's code is not in the table: `link.exe` takes it from Microsoft's public `msvcrt.lib`, `msvcprt.lib` and
+`delayimp.lib`, as the original link did, and `_fmode` from `binmode.obj` (c2 opens files without translating line ends).
 
 ## The plain link: does our source do the same?
 
@@ -64,18 +64,48 @@ What it found that no comparison of bytes had:
 * **Two functions with the right bytes and the wrong signature**: they were defined under their address as `__fastcall`, while the callers
   use the public name, which is `__cdecl` or a member.
 
+## The link by name: does our source fit together?
+
+`tools/plain.py` still joins functions by their address in the original, and takes the data and the table of start-up functions from
+there. `tools/named.py` takes nothing from the original. `link.exe` gets the objects as the compiler made them, and a name means what the
+source says:
+
+```sh
+python3 tools/named.py                              # build and link work/named/c2.dll, and say what does not fit
+python3 tools/named.py --try                        # compile with the original and with ours, and compare
+python3 tools/named.py --copies                     # also list the copies of finished functions that are still in use
+```
+
+Since 2026-12-27 no name is defined twice and none is missing, and the DLL makes the same code as the original in everything tried: the
+65 builds that `--try` makes by default (11,234 functions) and 130 builds of 26 other files of `src/`. In 25 of these 195 builds both
+refuse the program, with the same messages.
+
+One thing is changed in the objects before the link. Many files of `src/` carry a copy of what belongs to another file, because the
+compiler needs to see it there to make the original's code. The tool leaves the copies out: a function comes from the file with its marker,
+a variable exists once, and a function without a marker is private to each file that has it. How many copies there are is the measure of
+what is left to do on the way to one set of types and headers.
+
+After the link the tool compares what is where with the original. It finds mistakes that neither the check of a function nor the plain
+link can see. The first run that got this far found:
+
+* **28 start-up functions that were not in c2's own table.** c2 clears its variables and then runs that table; the 28 stood in the C
+  runtime's list, ran before, and what they had set was lost: the types of the operands, the registers, the opcode tables. A file with such a
+  variable has to include `startup_table.h`.
+* **A copy that did something else.** One file has `std::_Tree::_Min` only to keep the call from being inlined, and its loop went one node
+  too far. A walk over a map ended before it began, and 3 of 1,906 functions of a test program came out different.
+* **Variables that are part of another one**: `RecycleData[7]` was written as a counter and an array of their own.
+* **A start-up function that reads what a later one sets.**
+
 ## What it does not show yet
 
 * **Not every byte comes from source.** The table above is the honest measure. `--rest` lists what is missing.
 * **The order and the place of things are the original's.** The tool puts each function and variable where
   `data/functions.csv` and the original have it. The original's order came from the profile and from the whole-program
   link, and no source gives it.
-* **References go by address.** `check.py` has shown for every function that each call and each variable means what it means in
-  the original; both links rely on that and connect them by address. The files of `src/` cannot go to `link.exe` as they
-  are: many declare the same class or variable each in its own way, so the names differ. One set of types for the whole
-  program is a goal of its own.
-* **The plain link still takes its data from the exact one**: a file's own copy of a table is not used, and the few borrowed bytes are
-  borrowed there too.
+* **References go by address** in the exact link and in the plain one. `check.py` has shown for every function that each call and each
+  variable means what it means in the original, and they rely on that. The link by name does not, but it has to leave out copies:
+  many files declare the same class each in its own way. One set of types for the whole program is a goal of its own.
+* **The plain link still takes its data from the exact one**: a file's own copy of a table is not used. The link by name uses it.
 * **It is not a proof.** Code that no test program reaches is not tried. The more different the programs, the better.
 * **Forced functions are built with their c2force lines**, as everywhere in this project (`acceptance.md`).
 
