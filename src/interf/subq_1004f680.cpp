@@ -1,17 +1,13 @@
 // build: ltcg /Ob1
 // ItfSummarizeFuncInterf (interf.obj): after a function is compiled, records for its callers which parameters it
 // dereferences, writes through and returns, and whether it touches memory that the parameters do not lead to.
+#include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
 
 extern "C" void _ReadWriteBarrier(void);        // makes the line be read again after its first store
 #pragma intrinsic(_ReadWriteBarrier)
 
-struct tagSBV;
-struct tagBV {
-    tagSBV *first;
-    unsigned char pool;             // 0x04
-};
 struct tagSBVNEXTPOS {
     void *node;
     unsigned bits[2];

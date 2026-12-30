@@ -1,6 +1,7 @@
 // build: ltcg /O2
 // The driver of the lowering: every instruction of a function, last to first, then the legalization and the
 // condition codes.
+#include "bitvector.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -85,7 +86,6 @@ struct tagFUNC {
     unsigned flags_e8;
 };
 struct tagMOD { char field_0[0x394]; unsigned flags_394; };
-struct tagBV { tagBV *next; signed char pool; };
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
@@ -93,14 +93,13 @@ extern AccessControlled<int, ValidateNoWorkerWrite> RTC_GZFlag;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern TupleType g_103fa6fc;
 
-
 tagBV *BvAllocPbv(tagMEMPOOL pool);
 // A stand-in for bitvect.obj's (0x100d7150): its body tells the link that it leaves ecx alone.
 __declspec(noinline) void SbvFreeList(tagBV *bv)
 {
-    if (bv->next) {
-        tlsContext.freeVectors[bv->pool] = bv->next;
-        bv->next = 0;
+    if (bv->nextFree) {
+        tlsContext.freeVectors[bv->pool] = bv->nextFree;
+        bv->nextFree = 0;
     }
 }
 void freemem(tagMEMPOOL pool);
@@ -136,7 +135,7 @@ static __forceinline void FreeFirstSbv(tagBV *bv)
     if (bv) {
         SbvFreeList(bv);
         int pool = bv->pool;
-        bv->next = State()->freeVectors[pool];
+        bv->nextFree = State()->freeVectors[pool];
         State()->freeVectors[pool] = bv;
     }
 }
@@ -146,7 +145,7 @@ static __forceinline void FreeSbv(tagBV *bv)
     if (bv) {
         SbvFreeList(bv);
         int pool = bv->pool;
-        bv->next = tlsContext.freeVectors[pool];
+        bv->nextFree = tlsContext.freeVectors[pool];
         tlsContext.freeVectors[pool] = bv;
     }
 }

@@ -1,12 +1,8 @@
 // OrderGlobregs: walk the global register hash table of one register class and
 // order the symbols that are not yet split.
+#include "bitvector.h"
 #include <stddef.h>
 #include "context.h"
-
-struct tagBV {
-    int field_0;                                        // 0x00
-    unsigned char field_4;                              // 0x04
-};
 
 struct TupleType {
     unsigned bits;                                      // 0x00
@@ -46,11 +42,11 @@ tagBV *__fastcall OrderGlobregs(tagFUNC *, GLOBREGLASS_ENUM cls, tagBV *pred)
         tagSYM *sym = *(tagSYM **)(ctx + off);
         while (sym) {
             if ((int)RegClass[(sym->field_4->bits >> 12) & 0x1f] == (int)cls) {
-                if (sym->field_24->field_0 == 0 && !(sym->flags & 2)) {
+                if (sym->field_24->head == 0 && !(sym->flags & 2)) {
                     sym->flags |= 2;
                     if (!pred) {
                         pred = BvAllocPbv(MEMPOOL_9);
-                        pred->field_4 = 9;
+                        pred->pool = 9;
                     }
                     SbvSetBit(pred, sym->globalRegno);
                     InsertAdditionalSplitsOne(sym, bv);

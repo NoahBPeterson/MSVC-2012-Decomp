@@ -1,7 +1,7 @@
+#include "bitvector.h"
 #include "fleet/p2dpc_s016.h"
 
 enum tagMEMPOOL { MP_Pool8 = 8 };
-struct tagBV { char pad[4]; unsigned char bits; };
 extern "C++" tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool); // ?BvAllocPbv@@YIPAUtagBV@@W4tagMEMPOOL@@@Z (0x10126710)
 
 struct BvHeader { char pad[4]; unsigned char bits; };

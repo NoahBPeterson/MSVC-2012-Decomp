@@ -1,6 +1,6 @@
+#include "bitvector.h"
 #include "tuple.h"
 enum tagMEMPOOL { GraphPool = 18 };
-struct tagBV { void *first; unsigned char pool; };
 struct tagRICHTYPE;
 struct Argument {
     int kind;
@@ -85,7 +85,7 @@ tagBV *ECGInvasionAnalysisProcessVirtualCall(Tuple *call, tagCALLGRAPHNODE *node
             if (arg->kind && (arg->kind > 3 || arg->kind <= 1))
                 ECGInvasionAnalysisGetInvadingTypeClosure(arg->type, types, 0);
         }
-        if (!types->first) {
+        if (!types->head) {
             SbvFree(types);
             types = 0;
         } else {

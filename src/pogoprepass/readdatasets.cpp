@@ -1,5 +1,6 @@
 // Read all profile data sets of a function: its flow graph, its probes and the counts of every path to it.
 // build: ltcg /Ob1
+#include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
 #include "pgdstreams.h"
@@ -16,11 +17,6 @@ struct tagPGDFUNCRECORD;
 struct tagPGDFLOWGRAPHINFO { int field_0; int field_4; };
 struct tagPGDSIMPLECOUNTRECORD;
 enum tagMEMPOOL { MP_FUNCTION = 8, MP_POGO = 0x14 };
-
-struct tagBV {
-    int field_0;
-    unsigned char pool;                 // +0x04
-};
 
 class Tuple {
 public:

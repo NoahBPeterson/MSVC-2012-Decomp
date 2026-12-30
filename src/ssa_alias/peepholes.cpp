@@ -1,4 +1,5 @@
 // SSA peepholes: late pattern rewrites.
+#include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -275,7 +276,6 @@ int SsaOptHshRegOrUnaliasedSym(tagSYM *sym)
 }
 
 struct tagSBVNEXTPOS { int field_0, field_4, field_8; };
-struct tagBV { int field_0[9]; };
 unsigned long SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos);
 
 // @ 0x101e5ff0 forced conv ?SsaOptKillRegSetElement@@YIXPAUtagSYM@@PAVTuple@@1PAUtagBLOCK@@@Z dead=1,2,3; frame align pad

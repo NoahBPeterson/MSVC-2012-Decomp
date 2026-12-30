@@ -1,8 +1,8 @@
 // Cleaning up a loop whose induction variables were replaced: the loop's test is given another variable that is
 // already there, or the loop's copies are propagated again (globlopt.obj).
+#include "bitvector.h"
 #include "context.h"
 class Tuple;
-struct tagBV;
 struct tagFUNC;
 
 enum tagMEMPOOL { MEMPOOL_GOPT = 9 };
@@ -78,11 +78,6 @@ struct tagLOOP {
     tagBLOCK *last;                         // 0x18
     char pad_1c[0x18];
     tagBV *constants;                       // 0x34
-};
-
-struct tagBV {
-    void *first;
-    unsigned char pool;                     // 0x04
 };
 
 #pragma pack(push, 4)
@@ -165,7 +160,7 @@ void LoptCleanUpLoop(tagLOOP *loop, tagFUNC *)
         }
     }
 
-    if (tlsContext.tls_dd8c->first) {
+    if (tlsContext.tls_dd8c->head) {
         tagBV *available = BvAllocPbv(MEMPOOL_GOPT);
         available->pool = MEMPOOL_GOPT;
         tlsContext.available = available;

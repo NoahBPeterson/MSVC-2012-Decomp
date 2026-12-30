@@ -1,10 +1,6 @@
 // Freeing the dominator information of a flow graph.
+#include "bitvector.h"
 #include "context.h"
-struct tagBV {
-    tagBV *next;              // +0
-    signed char pool;         // +4
-    char pad_5[3];
-};
 
 struct tagBLOCK {
     tagBLOCK *next;           // +0
@@ -24,14 +20,14 @@ void __fastcall FgFreeDomInfoGraph(tagFLOWGRAPH *graph)
         if (block->field_9c) {
             tagBV *bv = block->field_9c;
             int p = (signed char)bv->pool;
-            bv->next = tlsContext.freeVectors[p];
+            bv->nextFree = tlsContext.freeVectors[p];
             tlsContext.freeVectors[p] = bv;
             block->field_9c = nullptr;
         }
         if (block->field_a0) {
             tagBV *bv = block->field_a0;
             int p = (signed char)bv->pool;
-            bv->next = tlsContext.freeVectors[p];
+            bv->nextFree = tlsContext.freeVectors[p];
             tlsContext.freeVectors[p] = bv;
             block->field_a0 = nullptr;
         }

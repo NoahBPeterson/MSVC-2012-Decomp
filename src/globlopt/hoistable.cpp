@@ -1,13 +1,9 @@
 // Marking the conversions in a loop that can be hoisted out of it (globlopt.obj).
+#include "bitvector.h"
 #include "context.h"
 class Tuple;
 
 enum tagMEMPOOL { MEMPOOL_LOPT = 9 };
-
-struct tagBV {
-    void *first;
-    unsigned char pool;                     // 0x04
-};
 
 #pragma pack(push, 4)
 struct tagSBVNEXTPOS {
@@ -106,7 +102,7 @@ static __forceinline tagBV *NewSet()
 unsigned char LoptMarkHoistableConverts(tagLOOP *loop)
 {
     tagSBVNEXTPOS outer, pos;
-    if (!tlsContext.tls_dda4->first)
+    if (!tlsContext.tls_dda4->head)
         return 0;
 
     // The symbols that a candidate in the loop defines.
@@ -115,7 +111,7 @@ unsigned char LoptMarkHoistableConverts(tagLOOP *loop)
         for (Tuple *t = block->first->next; t != block->last; t = t->next)
             if (LoptIsHoistableConvertCandidate(t))
                 SbvSetBit(marks, t->dst->sym->bit);
-    if (!marks->first) {
+    if (!marks->head) {
         SbvFree(marks);
         return 0;
     }

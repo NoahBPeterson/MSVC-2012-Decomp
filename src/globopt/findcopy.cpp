@@ -1,5 +1,6 @@
 // build: ltcg
 // Look for a value that a copy can propagate into an operand (globopt.obj).
+#include "bitvector.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -80,18 +81,6 @@ struct tagGOPTLIST {
     tagSYM *sym;                                    // 0x04
 };
 
-#pragma pack(push, 4)
-struct tagSBVNODE {
-    unsigned long firstBit;                         // 0x00
-    unsigned __int64 bits;                          // 0x04
-    tagSBVNODE *next;                               // 0x0c
-};
-#pragma pack(pop)
-
-struct tagBV {
-    tagSBVNODE *head;
-};
-
 extern const unsigned __int64 BIT_masks[];
 
 unsigned char __fastcall GoptWvmCanCopyProp(Tuple *, Tuple *);
@@ -116,10 +105,10 @@ static __forceinline int IsIndirRef(Tuple *leaf)
     return kind;
 }
 
-static __forceinline tagSBVNODE *SbvFindNode(tagBV *bv, unsigned long bit)
+static __forceinline tagSBV *SbvFindNode(tagBV *bv, unsigned long bit)
 {
     unsigned long base = bit & ~63UL;
-    for (tagSBVNODE *node = bv->head; node; node = node->next)
+    for (tagSBV *node = bv->head; node; node = node->next)
         if (node->firstBit >= base) {
             if (node->firstBit != base)
                 return 0;
@@ -130,7 +119,7 @@ static __forceinline tagSBVNODE *SbvFindNode(tagBV *bv, unsigned long bit)
 
 static __forceinline int SbvTest(tagBV *bv, unsigned long bit)
 {
-    tagSBVNODE *n = SbvFindNode(bv, bit);
+    tagSBV *n = SbvFindNode(bv, bit);
     if (!n)
         return 0;
     return (n->bits & BIT_masks[bit & 63]) != 0;

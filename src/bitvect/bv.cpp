@@ -1,16 +1,13 @@
 // bitvect.obj: bit-vector queries.
 
-struct tagBV {
-    unsigned *bits;                                    // 0
-    unsigned cBit;                                     // 4
-};
+#include "bitvector.h"
 
 // @ 0x101b5ea0 exact
 unsigned char FbvAnyCommon(tagBV *a, tagBV *b)
 {
-    unsigned long n = ((a->cBit >> 8) + 0x3f) >> 6;
-    unsigned __int64 *pb = (unsigned __int64 *)b->bits;
-    unsigned __int64 *pa = (unsigned __int64 *)a->bits;
+    unsigned long n = (a->bitCount + 0x3f) >> 6;
+    BitWord *pb = b->words;
+    BitWord *pa = a->words;
     unsigned long i = 0;
     while (i < n) {
         if (*pa & *pb)

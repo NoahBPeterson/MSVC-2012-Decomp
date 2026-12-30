@@ -1,12 +1,12 @@
 // SSA alias analysis: rewriting of aliased definitions, push of new definitions,
 // range checks and the rename-stack initialisation.
+#include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
 
 extern char *__fastcall getmem(unsigned fixed, unsigned size);
 extern "C" void *__cdecl memcpy(void *dst, const void *src, unsigned n);
 enum tagMEMPOOL { MEMPOOL_17 = 0x17, MEMPOOL_18 = 0x18 };
-struct tagBV { char pad[4]; unsigned char field_4; };
 extern tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool);
 extern void __fastcall freemem(tagMEMPOOL pool);
 extern unsigned __fastcall MapOpcode(unsigned op);
@@ -77,7 +77,7 @@ void SsaOptRenameInit(tagFUNC *func, int n)
 {
     freemem(MEMPOOL_18);
     tagBV *bv = BvAllocPbv(MEMPOOL_17);
-    bv->field_4 = 0x17;
+    bv->pool = 0x17;
     ((void *&)tlsContext.undefined) = bv;
     unsigned size = 0x34c;
     ((void *&)tlsContext.tls_11490) = getmem(0x17, size);

@@ -2,8 +2,8 @@
 // InterProceduralExceptionOptimization::PropagateThrownTypesVisitor::VisitNodeHelper:
 // propagates the cumulative thrown types of a region node's children and callees.
 // build: ltcg /Ob1 /EHs-c-
+#include "bitvector.h"
 #include "exception_solver.h"
-struct tagBV { void *nodes; signed char width; };
 struct tagSBVNEXTPOS { void *node; unsigned bits0; unsigned bits1; };
 void SbvFreeList(tagBV *);
 unsigned long SbvNextEx(tagBV *, tagSBVNEXTPOS *);
@@ -88,7 +88,7 @@ bool PropagateThrownTypesVisitor::VisitNodeHelper(CppEHRegionNode *node)
                 SbvOr(types, root->cumulativeThrownTypes);
         }
     }
-    if (types->nodes)
+    if (types->head)
         if (node->UpdateCumulativeThrownTypes(types))
             changed = true;
     return changed;

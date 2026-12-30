@@ -3,18 +3,9 @@
 // ECGGetVirtualMemberFunctions from ecg.obj: for every type id in a bit vector, get the type;
 // for a class type, walk its virtual member function list, call the callback on each member,
 // and set the member's bit in the output set.
+#include "bitvector.h"
 #include "tuple.h"
 
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long base;                        // 0
-    unsigned __int64 bits;                     // 4
-    tagSBV *next;                              // 0xc
-};
-#pragma pack(pop)
-struct tagBV {
-    tagSBV *head;                              // 0
-};
 struct tagSBVNEXTPOS {
     void *node;                                // 0
     unsigned bits0;                            // 4
@@ -57,14 +48,14 @@ __forceinline tagSBV *SbvGetOrAddNodeInl(unsigned base, tagBV *v)
     tagSBV **pp = &v->head;
     tagSBV *p;
     for (; (p = *pp) != 0; pp = &p->next) {
-        if (p->base >= base) {
-            if (p->base == base)
+        if (p->firstBit >= base) {
+            if (p->firstBit == base)
                 return p;
             break;
         }
     }
     p = SbvAlloc(v);
-    p->base = base;
+    p->firstBit = base;
     p->next = *pp;
     *pp = p;
     return p;

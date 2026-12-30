@@ -1,7 +1,7 @@
 // Builds the flow graph of a function and keeps only the remainder that partial inlining leaves behind.
+#include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
-struct tagBV { int field_0; unsigned char pool; };
 struct tagARC { tagARC *nextOut; tagARC *nextIn; tagBLOCK *source; tagBLOCK *sink; };
 struct tagBLOCK {
     tagBLOCK *next;
@@ -86,7 +86,7 @@ tagFUNC *PtInlGetRemainder(tagFUNC *func)
     unsigned long count = 0;
     FgBuildFlowGraphMinimal(func, false);
     InlCollectInfo(func);
-    if (!func->symbol->info->shape->field_0 && !State()->profileMode)
+    if (!func->symbol->info->shape->head && !State()->profileMode)
         return func;
     int removed = PtInlRemoveExitGotos(func);
     if (removed)

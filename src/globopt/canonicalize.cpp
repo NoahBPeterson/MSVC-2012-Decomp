@@ -4,12 +4,12 @@
 // (globopt.obj).
 // build: ltcg /O2
 
+#include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
 struct tagSYMBOL;
 struct tagHASHENTRY;
 struct tagGOPTLIST;
-struct tagBV;
 struct s_realt;
 class Tuple;
 
@@ -208,12 +208,6 @@ struct tagSYMPOOL {
     tagSYMCHUNK *chunks;
 };
 
-struct tagBV {
-    void *field_0;
-    int pool : 8;
-    unsigned size : 24;
-};
-
 struct tagINTR_INFO {
     unsigned __int64 flags;
     unsigned char field_8[0x10];
@@ -226,7 +220,6 @@ template<class T, class V> class AccessControlled {
 public:
     T value;
 };
-
 
 // A register operand as the free list hands it out.
 struct TupleBase {
