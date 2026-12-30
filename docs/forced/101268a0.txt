@@ -2,12 +2,12 @@
 # block's address comes last, so the walk over the symbols loads it for each use. The two prio lines of pool are for
 # its two copies.
 frame ?HshInit@@YIXXZ align pad
-prio ?HshInit@@YIXXZ t1212 last
-reg ?HshInit@@YIXXZ t1206#2 ebx
-reg ?HshInit@@YIXXZ t1212#1 edi
+prio ?HshInit@@YIXXZ t1276 last
+reg ?HshInit@@YIXXZ t1270#2 ebx
+reg ?HshInit@@YIXXZ t1276#1 edi
 prio ?HshInit@@YIXXZ _link$1 last
 prio ?HshInit@@YIXXZ _pool$1 58
-prio ?HshInit@@YIXXZ t1206 60
+prio ?HshInit@@YIXXZ t1270 60
 reg ?HshInit@@YIXXZ _item$1 edx
 prio ?HshInit@@YIXXZ _item$1 60
 reg ?HshInit@@YIXXZ _item$1#1 ecx

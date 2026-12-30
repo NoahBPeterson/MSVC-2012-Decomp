@@ -6,21 +6,9 @@
 
 // build: /O2
 
+#include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
-
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;     // +0
-    unsigned __int64 bits;      // +4
-    tagSBV *next;               // +0xc
-};
-#pragma pack(pop)
-
-struct tagBV {
-    tagSBV *head;               // +0
-    signed char pool;           // +4
-};
 
 struct VectorPools {
     tagSBV *first[47];

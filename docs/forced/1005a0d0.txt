@@ -50,4 +50,4 @@ prio ?GoptOptimizeBlock@@YIXPAUtagBLOCK@@PAUtagFUNC@@@Z _item$1#2 79
 prio ?GoptOptimizeBlock@@YIXPAUtagBLOCK@@PAUtagFUNC@@@Z _item$1#3 80
 prio ?GoptOptimizeBlock@@YIXPAUtagBLOCK@@PAUtagFUNC@@@Z _end$1#1 81
 prio ?GoptOptimizeBlock@@YIXPAUtagBLOCK@@PAUtagFUNC@@@Z _end$1#2 82
-prio ?GoptOptimizeBlock@@YIXPAUtagBLOCK@@PAUtagFUNC@@@Z t1292#1 83
+prio ?GoptOptimizeBlock@@YIXPAUtagBLOCK@@PAUtagFUNC@@@Z t1324#1 83

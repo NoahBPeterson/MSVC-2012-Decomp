@@ -2,11 +2,11 @@
 // Splitting one symbol's live range in the old register allocator: walk its blocks backward, count the registers in
 // use, spill where there are too few, and split before each instruction that needs all of them. The rest of the
 // splitting code is in splits2.cpp.
+#include "bitvector.h"
 #include "context.h"
 enum GLOBREGLASS_ENUM { GLOBREGLASS_I, GLOBREGLASS_F };
 enum tagMEMPOOL { MEMPOOL_9 = 9 };
 class Tuple;
-struct tagBV { void *head; unsigned char pool; };
 struct tagBLOCK;
 struct tagFUNC {
     char pad[8];
@@ -242,7 +242,7 @@ static __forceinline unsigned char SplitOf(Tuple *t)
     return split;
 }
 
-// @ 0x101ba150 forced reg _from$1 eax; conv ?SpillPseudo@@YIPAUtagSYM@@PAUtagFUNC@@W4GLOBREGLASS_ENUM@@PAVTuple@@PAUtagBV@@@Z dead=3; reg t1920 ecx; corder _net$1$4802<tv1988<_bv$1$4809
+// @ 0x101ba150 forced reg _from$1 eax; conv ?SpillPseudo@@YIPAUtagSYM@@PAUtagFUNC@@W4GLOBREGLASS_ENUM@@PAVTuple@@PAUtagBV@@@Z dead=3; reg t1952 ecx; corder _net$1$4823<tv2020<_bv$1$4830
 tagBV *InsertSplitPoints(tagFUNC *func, tagSYM *sym, GLOBREGLASS_ENUM cls, tagBV *candidates,
                          tagBV *conflicts, tagBV *exclude, int limit)
 {

@@ -1,11 +1,11 @@
 // build: ltcg /Zc:wchar_t-
 // Splitting live ranges in the old register allocator. Scan instructions backward to
 // find pressure peaks, then put additional splits on control-flow boundaries.
+#include "bitvector.h"
 #include "context.h"
 enum GLOBREGLASS_ENUM { GLOBREGLASS_I, GLOBREGLASS_F };
 enum tagMEMPOOL { MEMPOOL_9 = 9 };
 class Tuple;
-struct tagBV { void *head; unsigned char pool; };
 struct tagBLOCK;
 struct tagFUNC {
     char pad[8];
@@ -282,7 +282,7 @@ static __forceinline int IsIntType(unsigned baseType)
     return mask;
 }
 
-// @ 0x101b9240 forced conv ?SpillPseudo@@YIPAUtagSYM@@PAUtagFUNC@@W4GLOBREGLASS_ENUM@@PAVTuple@@PAUtagBV@@@Z dead=3; conv ?SubsumePseudos@@YIXPAUtagFUNC@@PAUtagDEFLIST@@@Z dead=0; reg s1782 eax
+// @ 0x101b9240 forced conv ?SpillPseudo@@YIPAUtagSYM@@PAUtagFUNC@@W4GLOBREGLASS_ENUM@@PAVTuple@@PAUtagBV@@@Z dead=3; conv ?SubsumePseudos@@YIXPAUtagFUNC@@PAUtagDEFLIST@@@Z dead=0; reg s1814 eax
 tagBV *__fastcall InitialSplitPoints(tagFUNC *func, GLOBREGLASS_ENUM cls, tagBV *candidates, int limit)
 {
     tagDEFLIST *copies = 0;
@@ -671,7 +671,7 @@ static __forceinline bool JoinNeighbour(tagBLOCK *block, tagDEFLIST *groups, int
     return false;
 }
 
-// @ 0x101b9970 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,21,22,23,24,25,26,27,28,29,20,30,31,32,33,34,35,36,37,38,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,39,40,41,42,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86; corder _regs$1$5520 < _block$1$5531 < _block$1$5541 < _count$1$5526 < _groups$1$5524 < _bv$1$5545
+// @ 0x101b9970 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,21,22,23,24,25,26,27,28,29,20,30,31,32,33,34,35,36,37,38,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,39,40,41,42,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86; corder _regs$1$5541 < _block$1$5552 < _block$1$5562 < _count$1$5547 < _groups$1$5545 < _bv$1$5566
 void __fastcall InsertAdditionalSplits(tagFUNC *func, tagBV *regs, tagBV *available)
 {
     tagDEFLIST *groups = 0;
