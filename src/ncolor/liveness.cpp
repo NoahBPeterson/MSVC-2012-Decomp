@@ -1,22 +1,11 @@
 // build: /O2
 // Number the tuple positions and solve the backward and forward data-flow equations.
+#include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
 
 CHECKED_READ(reg)
 
-typedef unsigned __int64 BitWord;
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-struct tagBV {
-    union { tagSBV *head; tagBV *next; BitWord *words; };
-    signed char pool;
-};
 struct tagSYM {
     char pad[8];
     unsigned char kind;
@@ -123,7 +112,7 @@ static __forceinline tagBV *NewSet(int pool = 8)
 {
     tagBV *bv = GetState()->freeVectors[pool];
     if (bv) {
-        GetState()->freeVectors[pool] = bv->next;
+        GetState()->freeVectors[pool] = bv->nextFree;
         bv->head = 0;
     } else {
         bv = (tagBV *)getmem(pool, sizeof(tagBV));

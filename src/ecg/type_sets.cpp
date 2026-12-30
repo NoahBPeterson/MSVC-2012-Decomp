@@ -1,19 +1,8 @@
+#include "bitvector.h"
 #include "invasion.h"
 #include "context.h"
 
-typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-struct tagBV {
-    union { tagSBV *head; tagBV *next; };
-    signed char pool;
-};
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvFreeList(tagBV *);
 tagRICHTYPE *ECGInvasionAnalysisGetTypeClosure(tagRICHTYPE *, tagBV *, int);
@@ -46,7 +35,7 @@ tagRICHTYPE *ECGInvasionAnalysisGetEscapingTypeClosure(tagRICHTYPE *type, tagBV 
     SbvOr(types, set);
     SbvFreeList(set);
     tagBV **freeList = &tlsContext.freeVectors[set->pool];
-    set->next = *freeList;
+    set->nextFree = *freeList;
     *freeList = set;
     return result;
 }

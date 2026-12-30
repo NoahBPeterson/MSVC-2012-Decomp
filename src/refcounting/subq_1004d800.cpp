@@ -1,9 +1,9 @@
 // build: /Ob1 /EHs-c-
+#include "bitvector.h"
 #include "tuple.h"
 #include "pool.h"
 #include <map>
 
-struct tagBV { int field_0; unsigned char field_4; };
 enum tagMEMPOOL { LifetimePool = 8 };
 tagBV *BvAllocPbv(tagMEMPOOL pool);
 void SbvSetBit(tagBV *bv, unsigned long bit);
@@ -64,13 +64,11 @@ static __forceinline void AddMergedLifetime(RefLifetimeInfo *info, int lifetime)
 {
     if (!info->field_1c) {
         tagBV *bv = BvAllocPbv(LifetimePool);
-        bv->field_4 = 8;
+        bv->pool = 8;
         info->field_1c = bv;
     }
     SbvSetBit(info->field_1c, lifetime);
 }
-
-
 
 __forceinline bool RefCountingOpt::FollowedByUse(Tuple *death, RefLifetimeInfo *info, Tuple *birth)
 {

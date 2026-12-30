@@ -1,5 +1,6 @@
 // build: ltcg
 // Build the references and end points of the intervals, and find the symbols that live in more than one block.
+#include "bitvector.h"
 #include "tuple.h"
 #include "accessors.h"
 // Inlined operations on the sparse bit vectors from bitvect/storage.h.
@@ -7,16 +8,9 @@
 #include "context.h"
 #pragma intrinsic(_BitScanForward)
 
-typedef unsigned __int64 BitWord;
 extern const BitWord BIT_clear_masks[];
 extern const unsigned long RegAttrib[];
 #pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
-struct tagBV { tagSBV *head; };
 struct tagSBVNEXTPOS {
     tagSBV *node;
     BitWord remaining;

@@ -1,10 +1,10 @@
 // LmdBegin: gives the late global optimizer's SSA passes something to chew on (lglobmd.obj).
 // Inserts the entry/return pseudo instructions and one OPSIDEEFFECT definition per local
 // symbol the function references.
+#include "bitvector.h"
 #include "accessors.h"
 
 struct tagFUNC;
-struct tagBV;
 struct tagBLOCK;
 struct tagSYM;
 
@@ -41,8 +41,6 @@ public:
     static Tuple *__fastcall AppendDst(Tuple *a, Tuple *b);
     static void __fastcall InsertAfter(Tuple *where, Tuple *t);
 };
-
-struct tagBV { char field_0[4]; unsigned char kind; };
 
 struct tagSYM {
     TupleType type;
@@ -123,7 +121,7 @@ static __forceinline int IsTracked(Tuple *t)
 void __fastcall LmdBegin(tagFUNC *f, int)
 {
     tagBV *seen = BvAllocPbv(MEMPOOL_8);
-    seen->kind = 8;
+    seen->pool = 8;
     Tuple *entry;
     Tuple *next;
     Tuple *end = f->fg->last->end;

@@ -1,4 +1,5 @@
 // An induction candidate must also be marked on its symbol or in the safe set.
+#include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -10,22 +11,13 @@ struct IVSafeSym {
     unsigned bit;
 };
 
-#pragma pack(push, 4)
-struct IVNode {
-    unsigned key;
-    unsigned __int64 bits;
-    IVNode *next;
-};
-#pragma pack(pop)
-
-struct tagBV { IVNode *head; };
 unsigned char __fastcall SbvTestBit(tagBV *bv, unsigned long bit);
 
-static __forceinline IVNode *FindWord(tagBV *bv, unsigned key)
+static __forceinline tagSBV *FindWord(tagBV *bv, unsigned key)
 {
-    for (IVNode *node = bv->head; node; node = node->next) {
-        if (node->key >= key) {
-            if (node->key == key)
+    for (tagSBV *node = bv->head; node; node = node->next) {
+        if (node->firstBit >= key) {
+            if (node->firstBit == key)
                 return node;
             return 0;
         }
@@ -47,7 +39,7 @@ unsigned char __fastcall LoptIsInductionVariableSafe(Tuple *t)
 {
     if (IsSymKind(t->kind)) {
         IVSafeSym *sym = (IVSafeSym *)t->sym;
-        IVNode *node = FindWord(tlsContext.tls_dd8c, sym->bit & ~63u);
+        tagSBV *node = FindWord(tlsContext.tls_dd8c, sym->bit & ~63u);
         if (node && (BIT_masks[sym->bit & 63] & node->bits)) {
             if (sym->field_1c || SbvTestBit(tlsContext.tls_de18, sym->bit))
                 return 1;

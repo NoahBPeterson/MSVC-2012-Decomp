@@ -1,17 +1,13 @@
 // build: ltcg /Ob1
 // ItfFuncInterf2 (interf.obj): walks a function's code once more after ItfSummarizeFuncInterf and records for its
 // callers which globals it writes and reads, directly or through what it calls, and whether it always returns.
+#include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
 
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
-struct tagSBV;
-struct tagBV {
-    tagSBV *first;
-    unsigned char pool;             // 0x04
-};
 struct tagSBVNEXTPOS {
     void *node;
     unsigned bits[2];
@@ -666,7 +662,7 @@ void ItfFuncInterf2(tagFUNC *func)
         SbvFree(tlsContext.paramPas[i]);
 
     // Nothing is written, or read: the calls of the function by itself need no sets of locations for that.
-    if (!unknownKills && !globalMods && !killTree && !Info(symbol)->get_ipKillDerefParamsBv()->first && !safeKillTree) {
+    if (!unknownKills && !globalMods && !killTree && !Info(symbol)->get_ipKillDerefParamsBv()->head && !safeKillTree) {
         for (RecursiveCall *c = calls; c; c = c->next) {
             Tuple *call = c->call;
             for (Tuple *o = call->dst, *next; o; o = next) {
@@ -676,7 +672,7 @@ void ItfFuncInterf2(tagFUNC *func)
             }
         }
     }
-    if (!unknownRefs && !globalRefs && !refTree && !Info(symbol)->get_ipRefDerefParamsBv()->first && !safeRefTree) {
+    if (!unknownRefs && !globalRefs && !refTree && !Info(symbol)->get_ipRefDerefParamsBv()->head && !safeRefTree) {
         for (RecursiveCall *c = calls; c; c = c->next) {
             Tuple *call = c->call;
             for (Tuple *o = call->src, *next; o; o = next) {

@@ -2,11 +2,11 @@
 // iteration (GoptInvariantCodeMotion).
 
 // build: ltcg
+#include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
 
 class Tuple;
-struct tagBV;
 struct tagSYM;
 
 enum tagMEMPOOL { Mempool_0 = 0 };
@@ -61,17 +61,6 @@ public:
     static void __fastcall InsertBefore(Tuple *where, Tuple *t);
 };
 
-#pragma pack(push, 4)
-struct tagSBVNODE {
-    unsigned long firstBit;                         // 0x00
-    unsigned __int64 bits;                          // 0x04
-    tagSBVNODE *next;                               // 0x0c
-};
-#pragma pack(pop)
-struct tagBV {
-    tagSBVNODE *head;
-};
-
 struct tagBLOCK {
     tagBLOCK *next;                                 // 0x00
     char field_4[0x48];
@@ -112,10 +101,10 @@ static __forceinline int IsSymRef(Tuple *leaf)
     return isRef;
 }
 
-static __forceinline tagSBVNODE *SbvFindNode(tagBV *bv, unsigned long bit)
+static __forceinline tagSBV *SbvFindNode(tagBV *bv, unsigned long bit)
 {
     unsigned long first = bit & ~63UL;
-    for (tagSBVNODE *n = bv->head; n; n = n->next)
+    for (tagSBV *n = bv->head; n; n = n->next)
         if (n->firstBit >= first) {
             if (n->firstBit != first)
                 return 0;
@@ -126,7 +115,7 @@ static __forceinline tagSBVNODE *SbvFindNode(tagBV *bv, unsigned long bit)
 
 static __forceinline int SbvTest(tagBV *bv, unsigned long bit)
 {
-    tagSBVNODE *n = SbvFindNode(bv, bit);
+    tagSBV *n = SbvFindNode(bv, bit);
     if (!n)
         return 0;
     return (n->bits & BIT_masks[bit & 63]) != 0;

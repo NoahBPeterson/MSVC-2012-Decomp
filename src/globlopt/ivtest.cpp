@@ -1,4 +1,5 @@
 // Testing whether a tuple defines an induction variable.
+#include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -11,23 +12,14 @@ struct IVSym {
 
 // A sparse bit vector: 64 bits a node, sorted by the number of the first bit.
 #pragma pack(push, 1)
-struct IVNode {
-    unsigned key;
-    unsigned __int64 bits;
-    IVNode *next;
-};
 #pragma pack(pop)
 
-struct tagBV {
-    IVNode *head;
-};
-
-static __forceinline IVNode *FindNode(tagBV *bv, unsigned bit)
+static __forceinline tagSBV *FindNode(tagBV *bv, unsigned bit)
 {
     unsigned key = bit & ~0x3f;
-    for (IVNode *node = bv->head; node; node = node->next) {
-        if (node->key >= key) {
-            if (node->key == key)
+    for (tagSBV *node = bv->head; node; node = node->next) {
+        if (node->firstBit >= key) {
+            if (node->firstBit == key)
                 return node;
             return 0;
         }
@@ -51,7 +43,7 @@ unsigned char __fastcall LoptIsInductionVariable(Tuple *t)
         unsigned bit = ((IVSym *)t->sym)->bit;
         CContext *state = &tlsContext;
         __assume(state != 0);
-        IVNode *node = FindNode(state->tls_dd8c, bit);
+        tagSBV *node = FindNode(state->tls_dd8c, bit);
         if (node && (BIT_masks[bit & 0x3f] & node->bits))
             return 1;
     }

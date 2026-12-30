@@ -1,8 +1,8 @@
 // build: ltcg
 // Track whether a block has dirty upper halves of vector registers.
+#include "bitvector.h"
 #include "context.h"
 enum tagMEMPOOL { POOL_1 = 1 };
-struct tagBV { void *bits; unsigned char pool; };
 struct tagSYM {
     char pad[0x20];
     unsigned number;                         // 0x20

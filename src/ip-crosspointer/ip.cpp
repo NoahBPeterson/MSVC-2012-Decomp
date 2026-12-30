@@ -1,7 +1,7 @@
 // The interprocedural cross-pointer analysis: mark the gen blocks of a range.
+#include "bitvector.h"
 #include "fleet/tuple_s083.h"
 
-struct tagBV;
 struct tagFUNC;
 struct tagSYMBOL;
 struct _WPAANALYSIS;
@@ -98,12 +98,6 @@ void InterProceduralCrossPointer::CleanMarkedElements(tagFUNC *func)
         n->field_30 = 0;
     }
 }
-
-// A pool number in the vector's fifth byte.
-struct tagBV {
-    int field_0;                // 0x00
-    unsigned char pool;         // 0x04
-};
 
 // A symbol; for an SSA name field_18 is its defining instruction.
 #pragma pack(push, 1)

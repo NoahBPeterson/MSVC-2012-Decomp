@@ -1,5 +1,6 @@
 // build: /O2
 // Definition and use chains for the loop optimiser's tracked symbols.
+#include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -26,16 +27,8 @@ struct tagLOOP {
     tagBLOCK *first, *last;
 };
 
-#pragma pack(push, 4)
-struct Segment {
-    unsigned long base;
-    unsigned __int64 bits;
-    Segment *next;
-};
-#pragma pack(pop)
-struct tagBV { Segment *first; };
 struct tagSBVNEXTPOS {
-    Segment *segment;
+    tagSBV *segment;
     unsigned low, high;
 };
 extern const unsigned __int64 BIT_masks[];
@@ -54,10 +47,10 @@ static __forceinline unsigned KindIn(Tuple *leaf, unsigned kinds)
 static __forceinline int tracked(unsigned long key)
 {
     unsigned long base = key & ~63;
-    Segment *s = tlsContext.tls_dd8c->first;
-    while (s && s->base < base)
+    tagSBV *s = tlsContext.tls_dd8c->head;
+    while (s && s->firstBit < base)
         s = s->next;
-    if (!s || s->base != base)
+    if (!s || s->firstBit != base)
         return 0;
     return (s->bits & BIT_masks[key & 63]) != 0;
 }
@@ -90,7 +83,7 @@ static __forceinline void addDef(tagGOPTLIST *&head, Tuple *instr)
 // @ 0x1010e380 forced 0,1,2,3,4,5,6,10,11,12,13,14,15,16,17,21,22,23,24,25,26,27,28,29,34,35,36,37,38,39,30,31,33,18,20,7,8,9~,19,32; shrinkwrap off; prio t583 last; prio _t$1 first; reg _t$1 edi; reg _loop$1 esi; reg t551 eax; reg t581 eax; reg t583#1 ecx; reg _s$1#1 edx; reg t558 edx; reg t571 ecx; reg t562 eax; prio _uses$1 last; prio _defs$1 last; reg t583#5 edx
 void LoptCalcDefUse(tagLOOP *loop)
 {
-    if (!tlsContext.tls_dd8c->first)
+    if (!tlsContext.tls_dd8c->head)
         return;
     tagSBVNEXTPOS pos;
     for (unsigned long key = SbvNextEx(tlsContext.tls_dd8c, &pos); key != ~0ul; key = SbvNextEx(0, &pos)) {

@@ -2,6 +2,7 @@
 // The probes of single tuples: which tuples need one, placing the probes of a call, and keeping the counts of a tuple
 // that goes away. The small functions without a marker are here because the code relies on the registers they leave
 // alone; their own files have them too.
+#include "bitvector.h"
 #include "probe_info.h"
 #include "context.h"
 
@@ -24,7 +25,6 @@ struct tagSYM {
     int field_1c;
     unsigned long number;                               // 0x20
 };
-struct tagBV { void *first; unsigned char pool; };
 struct tagCALLGRAPHNODE;
 struct tagCALLGRAPHEDGE;
 struct tagCALLGRAPHCALLSITE { int field_0[2]; int entryCounter; };
@@ -245,7 +245,7 @@ Tuple *__fastcall PogoProbeIntrinsicFuncPre(Tuple *t, tagPROBEINFO **info)
     for (Tuple *src = t->src; src; src = src->next)
         if (IsKindIn(src->kind, KIND_IS_LEAF) && src->sym->def && IsLoopBegin(DefOf(src->sym)))
             SbvSetBit(open, NumberOf((tagSYM *)src->field_28));
-    while (open->first) {
+    while (open->head) {
         do
             t = Tuple::FindPrevOpcode(t, OP_LOOP_BEGIN);
         while (!SbvTestAndClrBit(open, NumberOf((tagSYM *)t->dst->field_28)));

@@ -2,6 +2,7 @@
 // Instrumenting a function: the passes that place its probes and lower them, and the code at its entry. Afterwards, in
 // the optimising build, marking which labels are hardly reached. The small functions without a marker are here because
 // the code relies on the registers they leave alone; their own files have them too.
+#include "bitvector.h"
 #include "probe_info.h"
 #include "context.h"
 
@@ -13,7 +14,6 @@ enum { OP_CALL_INTRINSIC = 0x549, OP_ENTRY_END = 0x5a5 };
 enum { FUNC_80000 = 0x80000, FUNC_HAS_LOOPS = 0x4800000 };
 enum { SYM_NOT_INSTRUMENTED = 0x800 };                  // in tagSYMBOL::flags
 
-struct tagBV { int first; };
 struct tagCALLGRAPHNODE;
 struct tagCALLGRAPHEDGE;
 struct tagCALLGRAPHCALLSITE { int field_0[2]; int entryCounter; };

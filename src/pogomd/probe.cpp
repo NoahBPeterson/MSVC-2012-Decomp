@@ -2,12 +2,12 @@
 // TupleType has a user-declared copy constructor, so a TupleType passed by value is built in a stack
 // temporary (docs/codegen.md, CreateRestrictUserVarDef). This file declares its own Tuple: the shared one has no
 // TupleType::GetIndex.
+#include "bitvector.h"
 #include "context.h"
 struct tagSYMBOL;
 struct tagBLOCK;
 struct tagREGION;
 struct tagFUNC;
-struct tagBV { int field_0; unsigned char field_4; };
 class Tuple;
 
 class TupleType {
@@ -139,7 +139,6 @@ extern TupleType g_103fa29c;
 extern TupleType g_103fa2a0;
 extern TupleType g_103fa2a8;
 
-
 tagPROBEINFO *__fastcall PogoSetBranchInfo(Tuple *t, POGOBRANCHTYPE type, unsigned count);
 void __fastcall PogoSetBranchStatusDammit(tagPROBEINFO *, POGOBRANCHSTATUS);
 int __fastcall PogoBranchInverted(Tuple *);
@@ -207,7 +206,7 @@ void __fastcall PogoMdAddProbeInterf(tagFUNC *func)
 void __fastcall PogoMdFunctionInit(tagFUNC *func)
 {
     tagBV *bv = BvAllocPbv(MEMPOOL_DEFAULT);
-    bv->field_4 = 0;
+    bv->pool = 0;
     tlsContext.tls_119dc = bv;
     SbvSetBit(bv, 0xc);
     SbvSetBit(tlsContext.tls_119dc, 0xb);

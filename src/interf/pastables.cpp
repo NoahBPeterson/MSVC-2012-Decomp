@@ -1,15 +1,6 @@
 // Expand the two sparse PAS type sets into byte tables.
+#include "bitvector.h"
 #include "context.h"
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned base;
-    unsigned __int64 bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-struct tagBV {
-    tagSBV *head;
-};
 extern const unsigned __int64 BIT_masks[];
 char *__fastcall getmem(unsigned pool, unsigned size);
 
@@ -18,9 +9,9 @@ void __fastcall SbvFree(tagBV *);
 static __forceinline bool Find(tagBV *set, unsigned base, tagSBV **position)
 {
     for (tagSBV *p = set->head; p; p = p->next) {
-        if (p->base >= base) {
+        if (p->firstBit >= base) {
             *position = p;
-            return p->base == base;
+            return p->firstBit == base;
         }
     }
     *position = 0;

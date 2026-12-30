@@ -86,9 +86,9 @@ struct tagSYMBOL {
     tagFUNCINFO *info;
 };
 #pragma pack(pop)
+#include "bitvector.h"
 #include "pool.h"
 #include <map>
-struct tagBV { int field_0; unsigned char field_4; };
 enum tagMEMPOOL { LifetimePool = 8 };
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvFreeList(tagBV *);
@@ -139,7 +139,7 @@ void RefCountingOpt::MergeLifetimes(tagFUNC *func)
             MergeLifetime(l->instr, info, i);
     }
     tagBV *visited = BvAllocPbv(LifetimePool);
-    visited->field_4 = 8;
+    visited->pool = 8;
     for (int i = 1; i < lifetimeCount + 1; i++) {
         if (!lookup(i)->field_5) {
             SbvFreeList(visited);

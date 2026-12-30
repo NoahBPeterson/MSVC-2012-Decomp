@@ -1,5 +1,6 @@
 // SSA alias/optimization peepholes and driver functions.
 // Offsets are read from the code of 17.00.61030.
+#include "bitvector.h"
 #include "context.h"
 #pragma once
 
@@ -263,11 +264,6 @@ struct SsaWebNode {
     int flags;                      // 0x18
 };
 
-struct tagBV {
-    int field_0;
-    unsigned char field_4;          // 0x04
-};
-
 tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool);
 void __fastcall SsaMarkWebsOfUselessPhis(tagBLOCK *block, tagBV *bv);
 void __fastcall SsaGoptPartial(tagFUNC *func);
@@ -285,7 +281,7 @@ void __fastcall SsaPartiallyAvailable(tagFUNC *func, int a)
         p->flags &= ~1;
     }
     tagBV *bv = BvAllocPbv(MEMPOOL_19);
-    bv->field_4 = 0x19;
+    bv->pool = 0x19;
     SsaMarkWebsOfUselessPhis((tagBLOCK *)((SsaWebNode *)func->blocks)->next, bv);
     p = (SsaWebNode *)func->blocks;
     for (;;) {

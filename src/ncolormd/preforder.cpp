@@ -1,20 +1,10 @@
 // build: /O2
 // The order in which the general registers are tried for one symbol.
+#include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
 
 // One 64-bit piece of a sparse bit vector; the pieces stand in order of firstBit.
-#pragma pack(push, 4)
-struct SbvChunk {
-    unsigned long firstBit;                         // 0x0
-    unsigned __int64 bits;                          // 0x4
-    SbvChunk *next;                                 // 0xc
-};
-#pragma pack(pop)
-
-struct tagBV {
-    SbvChunk *chunks;                               // 0x0
-};
 
 struct tagSYM {
     TupleType type;                                 // 0x0
@@ -37,10 +27,10 @@ extern const unsigned long g_10002704[7];
 // r8, r9, r10, r11, r14, r15, r12, r13
 extern const unsigned long g_1000553c[8];
 
-static __forceinline SbvChunk *FindChunk(tagBV *bv, unsigned long bit)
+static __forceinline tagSBV *FindChunk(tagBV *bv, unsigned long bit)
 {
     unsigned long first = bit & ~63;
-    for (SbvChunk *chunk = bv->chunks; chunk; chunk = chunk->next) {
+    for (tagSBV *chunk = bv->head; chunk; chunk = chunk->next) {
         if (chunk->firstBit < first)
             continue;
         if (chunk->firstBit == first)
@@ -52,7 +42,7 @@ static __forceinline SbvChunk *FindChunk(tagBV *bv, unsigned long bit)
 
 static __forceinline int TestBit(tagBV *bv, unsigned long bit)
 {
-    SbvChunk *chunk = FindChunk(bv, bit);
+    tagSBV *chunk = FindChunk(bv, bit);
     return chunk && (chunk->bits & BIT_masks[bit & 63]) != 0;
 }
 

@@ -2,6 +2,7 @@
 // WrnUninitGenKillSrcDataAddr from warn.obj (also in the 2005 compiler, warn.c): the address of a sym
 // is taken, so every member of its chain becomes defined (into defs, out of uses) and the tuple is
 // flagged. When the call only succeeds on some paths, the blocks of those paths get the sets instead.
+#include "bitvector.h"
 #include "tuple.h"
 
 struct tagSYM {
@@ -12,17 +13,6 @@ struct tagSYM {
     Tuple *definition;                         // 0x18
     char field_1c[0x1c];
     unsigned long key;                         // 0x38
-};
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long base;                        // 0
-    unsigned __int64 bits;                     // 4
-    tagSBV *next;                              // 0xc
-};
-#pragma pack(pop)
-struct tagBV {
-    tagSBV *head;                              // 0
-    unsigned char pool;                        // 4
 };
 struct tagBLOCK {
     char field_0[0x1c];
@@ -124,16 +114,16 @@ static __forceinline tagSBV *FindOrAddNode(tagBV *set, unsigned long base)
     tagSBV **link = &set->head;
     tagSBV *node;
     while ((node = *link) != 0) {
-        if (node->base < base) {
+        if (node->firstBit < base) {
             link = &node->next;
             continue;
         }
-        if (node->base == base)
+        if (node->firstBit == base)
             return node;
         break;
     }
     node = SbvAlloc(set);
-    node->base = base;
+    node->firstBit = base;
     node->next = *link;
     *link = node;
     return node;
@@ -148,11 +138,11 @@ static __forceinline tagSBV *FindNode(tagBV *set, unsigned long base)
 {
     tagSBV *node = set->head;
     while (node) {
-        if (node->base < base) {
+        if (node->firstBit < base) {
             node = node->next;
             continue;
         }
-        if (node->base == base)
+        if (node->firstBit == base)
             return node;
         return 0;
     }

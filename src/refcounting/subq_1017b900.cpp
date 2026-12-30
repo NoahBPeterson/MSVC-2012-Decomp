@@ -1,4 +1,5 @@
 // Whether the lifetime of a node can be merged by extension (refcounting.obj).
+#include "bitvector.h"
 #include "pool.h"
 #include "accessors.h"
 #include <map>
@@ -8,7 +9,6 @@ extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
 struct tagSYM;
-struct tagBV { int field_0; unsigned char field_4; };
 enum tagMEMPOOL { LifetimePool = 8 };
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvSetBit(tagBV *, unsigned long);
@@ -178,7 +178,7 @@ bool RefCountingOpt::MergeLifetimesByExtension(Tuple *node)
     node->instrFlags |= 2;
     if (!dstInfo->field_20) {
         tagBV *bv = BvAllocPbv(LifetimePool);
-        bv->field_4 = 8;
+        bv->pool = 8;
         dstInfo->field_20 = bv;
     }
     SbvSetBit(dstInfo->field_20, srcLifetime);
