@@ -1,6 +1,7 @@
 // build: ltcg
 // C4702 unreachable code: one warning per source line of unreachable instructions.
 
+#include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -77,24 +78,6 @@ struct tagFUNC {
     unsigned long lineBase;                         // 0x48
     char field_4c[0x98];
     unsigned flags_e4;                              // 0xe4
-};
-
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    unsigned __int64 bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-
-struct tagBV {
-    union {
-        unsigned __int64 *words;
-        tagSBV *head;
-        tagBV *nextFree;
-    };
-    int pool : 8;
-    unsigned bitCount : 24;
 };
 
 enum tagMEMPOOL : int;

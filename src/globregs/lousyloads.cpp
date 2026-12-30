@@ -1,11 +1,8 @@
 // Avoiding lousy loads in loops, for the global-register pass.
+#include "bitvector.h"
 #include "context.h"
 
 enum tagMEMPOOL { tagMEMPOOL_9 = 9 };
-struct tagBV {
-    void *head;
-    signed char pool;
-};
 struct tagLOOP;
 struct tagFUNC;
 

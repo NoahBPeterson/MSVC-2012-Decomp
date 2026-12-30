@@ -1,5 +1,6 @@
 // build: ltcg /O2
 // Which symbols of an instruction /GS has to treat as vulnerable parameters (gs.obj).
+#include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -7,18 +8,6 @@ extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
 extern const unsigned __int64 BIT_masks[];
-struct tagSBV;
-struct tagBV {
-    tagSBV *head;
-    unsigned char pool;
-};
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    unsigned __int64 bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
 
 struct tagCALLGRAPHNODE;
 class ValidateNoWorkerWrite;

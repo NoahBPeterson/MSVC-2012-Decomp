@@ -1,4 +1,5 @@
 // Reads how a partly inlined function was split and rebuilds the list of entries to the rest.
+#include "bitvector.h"
 #include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
@@ -39,10 +40,6 @@ public:
 };
 enum tagMEMPOOL { MEMPOOL_0 };
 typedef unsigned long BVWORD;
-struct tagBV {
-    void *words;
-    unsigned char pool;
-};
 struct tagPROBEINFO;
 struct BlockNumbers {
     int field_0;

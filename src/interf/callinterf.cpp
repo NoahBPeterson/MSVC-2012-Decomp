@@ -1,6 +1,7 @@
 // build: ltcg
 // What a call may read and write (interf.obj): ItfBuildCallInterf works out the summary of the call, and
 // ItfBuildOneSideCallInterf adds the symbol sets for one side of it.
+#include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -13,19 +14,7 @@ CHECKED_READ(root)
 CHECKED_READ(src)
 CHECKED_READ(sym)
 
-typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-struct tagBV {
-    tagSBV *head;
-    signed char pool;
-};
 enum tagMEMPOOL { SummaryPool = 8, ArgumentPool = 9 };
 struct tagBLOCK;
 struct tagSYMBOL;

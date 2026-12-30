@@ -1,27 +1,13 @@
 // build: ltcg
 // Where a side of an instruction names several sets of symbols (PAS leaves), replaces them by one set that covers them all
 // (interf.obj). Side 0 is what the instruction writes, side 1 what it reads.
+#include "bitvector.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 CHECKED_READ(intrinNum)
-typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
 enum tagMEMPOOL : int;
-
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-
-struct tagBV {
-    tagSBV *head;
-    int pool : 8;
-    unsigned bitCount : 24;
-};
 
 struct VectorPools {
     tagSBV *first[47];

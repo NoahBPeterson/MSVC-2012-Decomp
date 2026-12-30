@@ -1,6 +1,7 @@
 // build: ltcg
 // PtInlFinishInlinee (ptinl.obj): partial inlining, the part that stays a function. It makes a new entry for each place
 // where the inlined part leaves off, with the call that continues there, and deletes the blocks that nothing keeps.
+#include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -8,10 +9,6 @@ enum tagMEMPOOL { POOL_9 = 9 };
 enum { KIND_ENTRY = 0x17 };         // the kind of a function's entry instruction
 
 struct tagSYMBOL;
-struct tagBV {
-    char field_0[4];
-    unsigned char pool;             // 0x04
-};
 struct tagBLOCK {
     tagBLOCK *next;                 // 0x00
     tagBLOCK *prev;                 // 0x04
@@ -81,7 +78,7 @@ __declspec(noinline) void PtInlCodeMotion(tagFUNC *f, tagBLOCKLIST **entries, un
         }
 }
 
-// @ 0x1017e380 forced 0,1,2,3,11,13,19,20,21,22,24,25,23,14,17,18/4,5,6,7,8,9,10,12,15,16; frame align pad; reg t346 edx; reg _f$1#1 esi; reg _entry$1 edi; reg _count$1 edi; reg _param$1 ebx; reg _used$1#1 ebx; reg _last$1#1 eax; reg _next$1 eax; order 0 7 < 6
+// @ 0x1017e380 forced 0,1,2,3,11,13,19,20,21,22,24,25,23,14,17,18/4,5,6,7,8,9,10,12,15,16; frame align pad; reg t378 edx; reg _f$1#1 esi; reg _entry$1 edi; reg _count$1 edi; reg _param$1 ebx; reg _used$1#1 ebx; reg _last$1#1 eax; reg _next$1 eax; order 0 7 < 6
 void PtInlFinishInlinee(tagFUNC *f, tagBLOCKLIST *list, unsigned long count, Tuple *call)
 {
     tagBLOCKLIST *entry;

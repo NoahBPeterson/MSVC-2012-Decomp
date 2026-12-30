@@ -2,6 +2,7 @@
 // PtInlInitialTest from ptinl.obj (2005 reference: ptinl.c PtInlInitialTest; the 17.00 version
 // picks the partial-inline shape from the entry function's attributes).
 
+#include "bitvector.h"
 #include <intrin.h>
 #include "context.h"
 
@@ -23,10 +24,6 @@ struct tagSYMBOL {
     unsigned typeFlags;             // 0x3b
     char field_3f[5];
     unsigned long typeIndex;        // 0x44
-};
-struct tagBV {
-    char pad_0[4];
-    unsigned char pool;             // 0x4
 };
 struct CGNODE {
     char pad_0[0x40];

@@ -1,26 +1,14 @@
 // build: ltcg
 // Which of the registers a region may use is free over the whole region.
+#include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
 
-typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
 extern const unsigned long RegAttrib[];             // bit 0: the callee saves it
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
-
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    BitWord bits;                                   // 0x4
-    tagSBV *next;                                   // 0xc
-};
-#pragma pack(pop)
-struct tagBV {
-    tagSBV *head;
-    signed char pool;                               // 0x4
-};
 
 // A candidate or a physical register. Registers that share bits hang on one chain from the widest of them.
 struct tagSYM {

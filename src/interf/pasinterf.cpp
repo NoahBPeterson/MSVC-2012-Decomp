@@ -1,5 +1,6 @@
 // build: ltcg /Oy-
 // Test whether two points-at sets might alias, including stack overlays.
+#include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -23,11 +24,6 @@ struct tagSYM {
     char pad_a[0x2e];
     tagPAS *members;
 };
-struct tagBV {
-    unsigned __int64 *bits;
-    unsigned pool : 8;
-    unsigned bitCount : 24;
-};
 struct Field {
     unsigned base, object;
     int size, offset;
@@ -38,9 +34,9 @@ unsigned char __fastcall ItfIndirPasIsPtr(unsigned);
 
 static __forceinline unsigned char CommonBits(tagBV *left, tagBV *right)
 {
-    unsigned __int64 *y = right->bits;
+    unsigned __int64 *y = right->words;
     unsigned words = (left->bitCount + 63) >> 6;
-    unsigned __int64 *x = left->bits;
+    unsigned __int64 *x = left->words;
     for (unsigned i = 0; i < words; ++i) {
         unsigned __int64 leftWord = x[i];
         unsigned __int64 rightWord = y[i];

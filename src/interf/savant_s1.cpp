@@ -1,20 +1,15 @@
 // build: ltcg
 // interf.obj: CSE references for indirect operands, and the setjmp
 // generation/kill and interference passes.
+#include "bitvector.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
-struct tagBV;
 struct tagBLOCK;
 struct tagFUNCINTERF;
 struct tagSETJMPLIST;
 struct tagSYM;
-
-struct tagBV {
-    void *head;
-    signed char pool;                               // 0x04
-};
 
 struct tagPAS {
     tagPAS *next;                                   // 0x00

@@ -1,6 +1,7 @@
 // build: ltcg /GS /Oi
 // The per-index points-at sets are cut down to what the function uses (interf.obj): equal sets are merged, the memory
 // operands with a known shape get indices of their own, and the referenced and modified sets are collected.
+#include "bitvector.h"
 #include <string.h>
 #include "context.h"
 
@@ -68,21 +69,11 @@ struct tagSYM {
 
 enum tagMEMPOOL { SymPool = 8, SetPool = 9 };
 #pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    unsigned __int64 bits;
-    tagSBV *next;                               // 0x0c
-};
 struct tagSBVNEXTPOS {
     tagSBV *node;
     unsigned __int64 remaining;
 };
 #pragma pack(pop)
-struct tagBV {
-    union { tagSBV *head; unsigned __int64 *words; };
-    int pool : 8;
-    unsigned bitCount : 24;
-};
 
 // One place of a points-at index: shape, offset and size of the operands that use it.
 struct PasSymEntry {

@@ -2,6 +2,7 @@
 // Deciding what happens to one region of a value's lifetime: it gets a register, is folded into the instructions that
 // use it, is replaced by its memory home, or is split. The costs and benefits count an instruction in a loop of depth n
 // as 4 to the power n.
+#include "bitvector.h"
 #include "fleet/tuple_s003.h"
 #include "context.h"
 
@@ -46,7 +47,6 @@ struct tagNCOLREGION {
     unsigned flags;                                 // 0x38
 };
 
-struct tagBV;
 struct tagNCOLLIFETIME {
     int field_0;
     tagSYM *sym;                                    // 0x4
@@ -74,14 +74,6 @@ struct tagNCOLPHYSREGAVAILS {
     tagSYM *reg;                                    // 0x8
 };
 
-struct tagSBV {
-    char pad_0[0xc];
-    tagSBV *next;                                   // 0xc
-};
-struct tagBV {
-    union { tagSBV *head; tagBV *nextFree; };
-    signed char pool;                               // 0x4
-};
 struct tagNCOLRANGE { unsigned start, end; };
 
 struct tagNCOLUSEBENEFITS;

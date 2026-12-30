@@ -1,12 +1,8 @@
 // Warning passes (warn.obj): walk a function's blocks and warn about uses of variables that nothing has initialised yet.
+#include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
 
-struct tagSBV;
-struct tagBV {
-    tagSBV *head;                                       // 0x00: 0 when the set is empty
-    unsigned char pool;                                 // 0x04
-};
 enum tagMEMPOOL { POOL_WARN = 8 };
 
 struct tagSYM {
@@ -77,7 +73,7 @@ static __forceinline tagSYM *SymbolAt(unsigned long index)
     return syms[index];
 }
 
-// @ 0x100f9aa0 forced 0,3,30,31,32,35,36,37,38,1,2~,4,5,6,8,9,10,20,28,29,21,22,23,24,25,26,19,27,11,12,13,14,15,16,17,18~,7,33,34,39,40,41,42,44/43; conv ?WalkBlockAndEmit4700@@YIXPAUtagFUNC@@PAUtagBLOCK@@PAUtagBV@@2H@Z dead=4; reg t481 ecx
+// @ 0x100f9aa0 forced 0,3,30,31,32,35,36,37,38,1,2~,4,5,6,8,9,10,20,28,29,21,22,23,24,25,26,19,27,11,12,13,14,15,16,17,18~,7,33,34,39,40,41,42,44/43; conv ?WalkBlockAndEmit4700@@YIXPAUtagFUNC@@PAUtagBLOCK@@PAUtagBV@@2H@Z dead=4; reg t513 ecx
 void EmitUninitWarnings(tagFUNC *func, tagBV *undefined, unsigned long count, int unused)
 {
     tagBV *escaped = BvAllocPbv(POOL_WARN);

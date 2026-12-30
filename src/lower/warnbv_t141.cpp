@@ -1,10 +1,7 @@
 // Lowering: clearing the warning bit vectors.
+#include "bitvector.h"
 #include "context.h"
 enum tagMEMPOOL : int { MEMPOOL_9 = 9 };
-struct tagBV {
-    void *words;
-    unsigned char pool;
-};
 
 void __fastcall SbvFree(tagBV *bv);
 tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool);

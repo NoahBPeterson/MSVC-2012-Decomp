@@ -1,18 +1,8 @@
 // build: ltcg
+#include "bitvector.h"
 #include "analysis_types.h"
 #include "context.h"
 
-// Sparse vector and free lists used by SbvFreeList (bitvect/storage.h).
-struct tagSBV {
-    unsigned long firstBit;
-    unsigned bits[2];
-    tagSBV *next;
-};
-struct tagBV {
-    tagSBV *head;
-    int pool : 8;
-    unsigned bitCount : 24;
-};
 struct VectorPools {
     tagSBV *first[47], *last[47];
 };

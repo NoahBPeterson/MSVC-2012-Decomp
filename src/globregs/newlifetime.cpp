@@ -1,9 +1,6 @@
 // Starting a lifetime for a symbol in the global-register pass.
+#include "bitvector.h"
 
-struct tagBV {
-    int field_0;
-    unsigned char byte_4;                       // 0x4
-};
 enum tagMEMPOOL { MEMPOOL_8 = 8 };
 
 // A lifetime record: the next record at +0, the set of the symbol's numbers at +4.
@@ -33,7 +30,7 @@ int __fastcall NewLifetime(tagSYM *ctx, int number)
 {
     Lifetime *lt = (Lifetime *)getmem(8, 8);
     tagBV *set = BvAllocPbv((tagMEMPOOL)9);
-    set->byte_4 = 9;
+    set->pool = 9;
     lt->set = set;
     SbvSetBit(set, number);
     lt->next = ctx->list->head;

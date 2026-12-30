@@ -1,3 +1,4 @@
+#include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
 struct tagSYMBOL {
@@ -9,10 +10,6 @@ struct RTCFRAMEDESC {
     Tuple *name;
     int field_8;
     RTCFRAMEDESC *next;
-};
-struct tagBV {
-    void *head;
-    unsigned char pool;
 };
 enum tagMEMPOOL { framePool = 0 };
 tagBV *BvAllocPbv(tagMEMPOOL);

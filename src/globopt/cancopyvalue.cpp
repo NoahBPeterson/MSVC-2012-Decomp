@@ -2,12 +2,12 @@
 // Whether a value found by copy propagation may replace a source operand (globopt.obj). Returns the operand to
 // put there, adjusted to the operand's place in the symbol (or shifted, for a constant), or 0.
 
+#include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
 
 class Tuple;
 struct tagSYM;
-struct tagBV;
 enum tagMEMPOOL { Mempool_0 = 0 };
 
 class TupleType {
@@ -66,18 +66,6 @@ struct tagHSHENTRY {
 struct tagHASHENTRY {
     char field_0[0x10];
     tagSYM *sym;                                    // 0x10
-};
-
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;                         // 0x00
-    unsigned __int64 bits;                          // 0x04
-    tagSBV *next;                                   // 0x0c
-};
-#pragma pack(pop)
-
-struct tagBV {
-    tagSBV *head;
 };
 
 class Tuple {

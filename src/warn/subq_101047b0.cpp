@@ -1,25 +1,13 @@
 // build: ltcg /O2
 // Warning passes (warn.obj): WrnUninitGenKill computes, for each block, which symbols it assigns and which it reads
 // before it assigns them. It walks the instructions backwards.
+#include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
 
 enum tagMEMPOOL { MEMPOOL_9 = 9 };
-typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
 extern const BitWord BIT_clear_masks[];
-
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;                             // 0x00
-    BitWord bits;                                       // 0x04
-    tagSBV *next;                                       // 0x0c
-};
-#pragma pack(pop)
-struct tagBV {
-    union { tagSBV *head; tagBV *nextFree; };           // 0x00
-    signed char pool;                                   // 0x04
-};
 
 class TupleType {
 public:
@@ -130,7 +118,6 @@ struct WRNSYMLIST {
 struct _WPAANALYSIS {
     tagBV *escaping;                                    // 0x00: the parameters the callee may keep, by number
 };
-
 
 char *getmem(unsigned pool, unsigned size);
 tagBV *BvAllocPbv(tagMEMPOOL);

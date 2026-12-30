@@ -1,6 +1,6 @@
 // Encodes the shape of the inlinee as one bit per branch arc, or decodes it back into the list of remainder entries.
+#include "bitvector.h"
 #include "tuple.h"
-struct tagBV { int field_0; unsigned char pool; };
 struct tagARC { tagARC *nextOut; tagARC *nextIn; tagBLOCK *source; tagBLOCK *sink; };
 struct tagBLOCK {
     tagBLOCK *next;

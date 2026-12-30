@@ -1,11 +1,11 @@
 // build: /GS
 // The descriptors the front end passes as five constants, and the code buffer of a shader.
+#include "bitvector.h"
 #include "tuple.h"
 #include "pool.h"
 #include <map>
 #include <string.h>
 
-struct tagBV { void *head; signed char pool; };
 enum tagMEMPOOL { Permanent };
 struct callStubInfo {
     char field_0[0x10];

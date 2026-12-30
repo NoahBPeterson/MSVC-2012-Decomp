@@ -1,10 +1,7 @@
 // build: ltcg /Ob1 /EHs-c- /GR-
+#include "bitvector.h"
 #include "callgraph_pass.h"
 #include "exception_solver.h"
-struct tagBV {
-    void *head;
-    char pool;
-};
 tagBV *BvAllocPbv(tagMEMPOOL);
 void FbvSetBit(tagBV *, unsigned long);
 

@@ -1,28 +1,19 @@
 // build: ltcg /O2 /Oy
 // TypeSystem::Builder::CreateLocalTI2TypeMap (typeSysBuild.obj): for every type index of a set, looks up the
 // index it was merged to and that one's rich type, and enters the type into the type record provider's own map.
+#include "bitvector.h"
 #include "inline_hash_b269.h"
 #include <intrin.h>
 
 struct tagRICHTYPE;
 #pragma intrinsic(_BitScanForward)
 
-typedef unsigned __int64 BitWord;
 #pragma pack(push, 4)
-struct tagSBV {
-    unsigned firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
 struct tagSBVNEXTPOS {
     tagSBV *node;
     BitWord remaining;
 };
 #pragma pack(pop)
-struct tagBV {
-    tagSBV *head;
-    signed char pool;
-};
 extern const BitWord BIT_clear_masks[];
 
 // SbvNextEx(0, pos) as the original has it inline: the next member of the set.

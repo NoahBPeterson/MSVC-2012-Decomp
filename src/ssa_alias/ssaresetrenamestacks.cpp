@@ -1,17 +1,7 @@
 // Frees the rename entries and gives one class of values new, empty rename stacks.
+#include "bitvector.h"
 #include "context.h"
 enum SSACLASS { SSA_1 = 1, SSA_3 = 3 };
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    unsigned __int64 bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-struct tagBV {
-    tagSBV *head;
-    unsigned char pool;
-};
 struct MEMALLO;
 struct pool_header {
     int field_0;

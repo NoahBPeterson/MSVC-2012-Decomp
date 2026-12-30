@@ -1,4 +1,5 @@
 // Counts how often the inlined part of a function uses its parameters and records what the outlined call must pass.
+#include "bitvector.h"
 #include "context.h"
 enum tagMEMPOOL { POOL_9 = 9, POOL_12 = 0x12 };
 struct tagSYM;
@@ -59,10 +60,6 @@ struct tagSYM {
     tagSYM *replacement;
 };
 struct tagARC;
-struct tagBV {
-    struct tagSBV *head;
-    unsigned char pool;
-};
 struct tagBLOCK {
     tagBLOCK *next;
     tagBLOCK *prev;

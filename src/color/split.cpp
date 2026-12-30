@@ -1,10 +1,7 @@
 // build: ltcg /Zc:wchar_t-
 // Splitting and folding of global registers in the old register allocator.
+#include "bitvector.h"
 #include "context.h"
-struct tagBV {
-    void *head;                                         // 0x00
-    unsigned char pool;                                 // 0x04
-};
 
 class TupleType {
 public:

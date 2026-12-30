@@ -1,5 +1,5 @@
+#include "bitvector.h"
 #include "flowblocks.h"
-struct tagBV { unsigned count; };
 enum WPA_PHASE { WPAP_BOTTOMUP = 2 };
 void FgFreeExistingGraph(tagFUNC *);
 void WpaBUEnterFunc(tagFUNC *, WPA_PHASE);
@@ -21,7 +21,7 @@ void PtInlRestoreOrigFunc(tagFUNC *func, Tuple *first, Tuple *last)
 // @ 0x1017e7d0 forced 0,1,3,4,5,6,7,8,9,11,13,12~,2,10; shrinkwrap off; prio end last; speed off
 void PtInlKeepBlock(tagFUNC *func, tagBLOCK *block, Tuple *list, tagBV *bits, tagBV *other)
 {
-    if (bits && bits->count)
+    if (bits && bits->head)
         WpaBUEnterFunc(func, WPAP_BOTTOMUP);
     Tuple *end = block->last;
     Tuple *next;

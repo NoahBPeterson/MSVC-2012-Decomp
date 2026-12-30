@@ -1,15 +1,6 @@
 // Number definition operands and remember their numbers in the symbol's sparse vector. The optional second vector collects flagged definitions.
+#include "bitvector.h"
 #include "context.h"
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned base;
-    unsigned __int64 bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-struct tagBV {
-    tagSBV *head;
-};
 struct DefInfo {
     tagBV *defs;
 };
@@ -49,13 +40,13 @@ static __forceinline tagSBV *GetOrAddNode(tagBV *bv, unsigned index)
     unsigned base = index & ~63u;
     tagSBV **link = &bv->head;
     for (tagSBV *node; (node = *link) != 0; link = &node->next)
-        if (node->base >= base) {
-            if (node->base == base)
+        if (node->firstBit >= base) {
+            if (node->firstBit == base)
                 return node;
             break;
         }
     tagSBV *node = SbvAlloc(bv);
-    node->base = base;
+    node->firstBit = base;
     node->next = *link;
     *link = node;
     return node;

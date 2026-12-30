@@ -1,4 +1,5 @@
 // Merge the callee's killed globals into the points-at set of a call.
+#include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -49,10 +50,6 @@ struct SymList {
     char pad_0[0x38];
     SymLink *head;
 };
-struct tagBV {
-    void *head;
-    unsigned char pool;
-};
 enum tagMEMPOOL { Pool8 = 8 };
 struct tagCALLGRAPHNODE;
 class ValidateNoWorkerWrite;
@@ -71,7 +68,7 @@ static __forceinline int Bit(unsigned bits, int at)
         found = 1;
     return found;
 }
-// @ 0x101c9f90 forced frame align pad; reg t234 eax
+// @ 0x101c9f90 forced frame align pad; reg t266 eax
 void __fastcall AdjustAsmInfoForCall(Tuple *t, tagASMINFO *info)
 {
     tagSYMBOL *sym;

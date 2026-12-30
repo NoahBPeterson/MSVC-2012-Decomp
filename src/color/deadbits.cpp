@@ -1,9 +1,10 @@
 // build: ltcg
 // Which reference of a register is the last one, worked out again for the blocks that a spill changed.
+#include "bitvector.h"
+
 enum GLOBREGLASS_ENUM { GLOBREGLASS_I, GLOBREGLASS_F };
 enum tagMEMPOOL { MEMPOOL_9 = 9 };
 class Tuple;
-struct tagBV { void *head; unsigned char pool; };
 struct tagSYM {
     char pad_0[8];
     unsigned char kind, flags;                    // 0x08, 0x09

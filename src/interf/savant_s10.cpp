@@ -1,24 +1,12 @@
 // interf.obj: the PAS map table and the symbol alias info built from it.
 // The thread state, the map table entry and the bit vectors are declared here
 // the way the surrounding interf sources do (src/interf/pasinterf.cpp, buildpaslists.cpp).
+#include "bitvector.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
-typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
-
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-struct tagBV {
-    tagSBV *head;
-    signed char pool;
-};
 
 struct PasField {           // one 16-byte entry of the PAS map table
     unsigned base;          // +0: the PAS index the entry resolves to

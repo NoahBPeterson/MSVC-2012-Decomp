@@ -1,19 +1,6 @@
 // Global data-flow: apply both sparse alias sets to the current block.
+#include "bitvector.h"
 #include "context.h"
-typedef unsigned __int64 BitWord;
-
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-
-struct tagBV {
-    tagSBV *head;
-    signed char pool;
-};
 
 tagSBV *SbvAlloc(tagBV *);
 void SbvCopy(tagBV *, tagBV *);

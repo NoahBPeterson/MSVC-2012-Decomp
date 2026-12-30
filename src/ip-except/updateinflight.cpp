@@ -1,8 +1,6 @@
+#include "bitvector.h"
+
 enum tagMEMPOOL { POOL_0 };
-struct tagBV {
-    int field_0;
-    char pool;
-};
 tagBV *BvAllocPbv(tagMEMPOOL pool);
 unsigned char SbvOrWithChange(tagBV *to, tagBV *from);
 namespace InterProceduralExceptionOptimization {

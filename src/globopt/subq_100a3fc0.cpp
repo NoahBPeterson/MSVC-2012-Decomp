@@ -1,5 +1,6 @@
 // build: ltcg
 // What the assertions that reach a point say about a condition.
+#include "bitvector.h"
 #include "context.h"
 class Tuple;
 struct tagSYM;
@@ -8,16 +9,6 @@ class TupleType {
 public:
     unsigned bits;                  // 0..11: size, 12..16: base type
     __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    unsigned __int64 bits;          // +4
-    tagSBV *next;                   // +0xc
-};
-#pragma pack(pop)
-struct tagBV {
-    tagSBV *head;
 };
 class Tuple {
 public:

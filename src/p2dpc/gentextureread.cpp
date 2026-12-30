@@ -1,4 +1,5 @@
 // Writes the statements that read a texture element in the generated shader.
+#include "bitvector.h"
 #include <map>
 #include <vector>
 #include "pool.h"
@@ -56,10 +57,6 @@ template<> void TupleVector::push_back(Tuple *const &);
 typedef std::map<unsigned, long, std::less<unsigned>, UTCPoolAllocator<8, std::pair<unsigned, long> > > BufferMap;
 typedef std::_Tree<std::_Tmap_traits<unsigned, long, std::less<unsigned>, UTCPoolAllocator<8, std::pair<unsigned, long> >, false> > BufferTree;
 template<> BufferTree::iterator BufferTree::find(const unsigned &);
-struct tagBV {
-    void *words;
-    unsigned char pool;
-};
 struct tagSBVNEXTPOS {
     tagBV *words;
     unsigned long number;

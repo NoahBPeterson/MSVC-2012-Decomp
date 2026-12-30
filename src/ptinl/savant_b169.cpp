@@ -1,6 +1,7 @@
 // build: ltcg
 // Functions of ptinl.obj: the shape of a partial inlinee, the redefinition walk of a tuple tree,
 // and the remainder that partial inlining leaves in a function.
+#include "bitvector.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
@@ -8,7 +9,6 @@ CHECKED_READ(kind)
 CHECKED_READ(reg)
 
 // Interprocedural summaries. bottomup.h has the same class, without the setter this file calls.
-struct tagBV;
 struct tagPARAMPTRGSINFO;
 class BottomUpInformation {
     unsigned char field_0[0x10];
@@ -34,12 +34,6 @@ class BottomUpInformation {
 public:
     bool get_ipIsNoReturn();
     void set_ipPtlInlineeNoReturn(bool on);
-};
-
-// A bit vector: the head of its word list and the pool it came from.
-struct tagBV {
-    void *head;                 // 0x00
-    signed char pool;           // 0x04
 };
 
 struct tagBLOCKLIST {

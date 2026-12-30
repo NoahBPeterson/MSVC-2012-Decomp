@@ -1,5 +1,6 @@
 // Functions of ptinl.obj, bp.obj and optimize.obj: the benefit of a partial inline,
 // and Pogo's post-dominator sets.
+#include "bitvector.h"
 #include "context.h"
 enum tagMEMPOOL { Pool0, MEMPOOL_ONE, POOL_TWO };
 
@@ -74,21 +75,13 @@ enum {
 // The compiler's thread-local state (thread offset 0 in this file's link). The fields are the
 // ones these functions read: the post-dominator set array and block count of bp.obj, and the
 // optimizer's "tree changed" flag at 0xf6ec.
-struct tagBV;
 #define TREE_CHANGED (tlsContext.changed)
 
 // ---------------------------------------------------------------------------
 // PogoFindPostDominators (bp.obj): post-dominator sets of a flowgraph, one bit
 // vector per block, iterated from the exit block backwards.
 
-typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
-
-struct tagBV {
-    BitWord *words;
-    int pool : 8;
-    unsigned bitCount : 24;
-};
 
 struct tagARC {
     tagARC *nextOut;                 // +0

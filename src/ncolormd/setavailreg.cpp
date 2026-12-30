@@ -1,21 +1,7 @@
 // Add each alias of a physical register to the sparse set for that alias's width.
+#include "bitvector.h"
 #include "context.h"
-typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
-
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-
-struct tagBV {
-    tagSBV *head;
-    int pool : 8;
-    unsigned bitCount : 24;
-};
 
 struct tagSYM {
     char field_0[0x10];

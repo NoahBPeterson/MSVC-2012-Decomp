@@ -1,6 +1,7 @@
 // build: ltcg /O2
 // The first walk over a function's instructions: which symbols have their address taken, which globals and which
 // restrict variables the interference pass has to track, and whether the function can throw (interf.obj).
+#include "bitvector.h"
 #include "context.h"
 
 extern "C" void _ReadWriteBarrier();
@@ -71,10 +72,6 @@ public:
     static void Free(Tuple *t);
 };
 
-struct tagBV {
-    void *head;
-    unsigned char pool;
-};
 enum tagMEMPOOL { ItfPool = 5 };
 tagBV *BvAllocPbv(tagMEMPOOL);
 

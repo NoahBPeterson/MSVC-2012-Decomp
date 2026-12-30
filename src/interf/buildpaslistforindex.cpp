@@ -1,19 +1,7 @@
 // build: ltcg /O2
 // BuildPASListForIndex: the PAS indices that a PAS index interferes with, as one bit set per index (interf.obj).
+#include "bitvector.h"
 #include "context.h"
-
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    unsigned __int64 bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-
-struct tagBV {
-    tagSBV *head;
-    signed char pool;                       // 0x04: the memory pool of the set
-};
 
 enum tagMEMPOOL { PERMANENT = 0 };
 

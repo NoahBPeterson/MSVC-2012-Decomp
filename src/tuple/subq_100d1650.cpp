@@ -1,10 +1,9 @@
 // Tuple::AppendSrcSymSet (tuple.obj): the node for a symbol in the list of source symbol sets of t, made and added at
 // the end when t has none. Tuple::MakeSymSet, ItfMakeSymSet and SbvSetBit are inlined.
+#include "bitvector.h"
 #include <string.h>
 #include "context.h"
 #pragma intrinsic(memset)
-
-struct tagBV;
 
 class TupleType {
 public:
@@ -40,16 +39,6 @@ public:
 };
 
 // One 64-bit chunk of a sparse bit vector.
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    unsigned __int64 bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-struct tagBV {
-    tagSBV *head;
-};
 
 extern const unsigned __int64 BIT_masks[];
 extern TupleType g_103f3874;

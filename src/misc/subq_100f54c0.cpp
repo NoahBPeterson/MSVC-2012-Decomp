@@ -1,12 +1,8 @@
 // build: ltcg
 // misc.obj: merge the interprocedural interface summary of one function symbol into another.
+#include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
-
-struct tagBV {
-    void *head;               // 0x00
-    unsigned char pool;       // 0x04
-};
 
 struct tagSSRTREE;
 

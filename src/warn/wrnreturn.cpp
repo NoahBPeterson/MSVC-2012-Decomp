@@ -1,4 +1,5 @@
 // Warns about paths that end a function without a return value.
+#include "bitvector.h"
 #include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
@@ -67,7 +68,6 @@ struct tagSYMBOL {
     unsigned field_5c;
 };
 #pragma pack(pop)
-struct tagBV { unsigned __int64 *words; unsigned char pool; };
 struct tagNATURALLOOP;
 struct tagMOD { char field_0[0x388]; unsigned char flags_388; };
 struct tagEDGE { int field_0; tagEDGE *next; tagBLOCK *block; char field_c[4]; unsigned flags; };

@@ -1,5 +1,6 @@
 // build: ltcg /Oi /Zc:wchar_t-
 // Batch 187: SduReplicateDeftree (sdsu.obj), libentry (p2symtab.obj), LmdBegin (lglobmd.obj).
+#include "bitvector.h"
 #include "access.h"
 
 struct tagSYM;
@@ -248,11 +249,6 @@ tagSYMBOL *__fastcall libentry(const char *name, int type, unsigned long flags)
 
 // ---------------------------------------------------------------------------
 // LmdBegin (lglobmd.obj): the start of a local global-optimization pass over a function.
-
-struct tagBV {
-    char field_0[4];                               // 0x00
-    unsigned char field_4;                         // 0x04 the pool it was made in
-};
 
 // The function's instruction list, as the LMD pass reads it: a head sentinel and a tail sentinel.
 struct tagFUNCBody {

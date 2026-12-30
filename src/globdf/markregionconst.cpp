@@ -1,4 +1,5 @@
 // Global data-flow: mark the constants that are live across a function's loops.
+#include "bitvector.h"
 #include "context.h"
 struct tagLOOP { tagLOOP *next; };
 struct tagGRAPH;
@@ -7,7 +8,6 @@ struct tagFUNC {
     void *graph;                                // 0x8
     tagLOOP *loops;                             // 0xc
 };
-struct tagBV { char pad_0[4]; unsigned char field_4; };
 
 enum tagMEMPOOL { MEMPOOL_8 = 8 };
 
@@ -28,10 +28,10 @@ void __fastcall GdfMarkRegionConstants(tagFUNC *func)
     if (func->loops) {
         DD70 = GdfCalcUserSyms((tagMEMPOOL)(unsigned long)func);
         tagBV *v1 = BvAllocPbv(MEMPOOL_8);
-        v1->field_4 = 8;
+        v1->pool = 8;
         DD78 = v1;
         tagBV *v2 = BvAllocPbv(MEMPOOL_8);
-        v2->field_4 = 8;
+        v2->pool = 8;
         DD7C = v2;
         GrInitUnvisited((tagGRAPH *)func->graph);
         for (tagLOOP *l = func->loops; l; l = l->next) {

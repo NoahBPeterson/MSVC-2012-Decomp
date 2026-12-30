@@ -1,6 +1,7 @@
 // build: ltcg
 // @ 0x101eb130 exact
 // Outlining of the symbols of a parallel array before the loop is split.
+#include "bitvector.h"
 #include "pool.h"
 #include <list>
 #include "context.h"
@@ -17,10 +18,6 @@ struct tagSYM {
     unsigned long field_20;
     char pad_24[0x1c];
     tagSYM *field_40;
-};
-
-struct tagBV {
-    void *nodes;
 };
 
 struct tagSBVNEXTPOS {

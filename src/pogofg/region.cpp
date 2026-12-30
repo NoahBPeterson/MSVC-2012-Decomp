@@ -1,14 +1,11 @@
 // build: ltcg
 // Counts for the blocks of a region that never ran itself, worked out from how often it is entered and the
 // probabilities of its branches.
+#include "bitvector.h"
 #include "flow_counts.h"
 #include "context.h"
 
-typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
-struct tagBV {
-    BitWord *words;
-};
 struct tagGRAPHEDGE {
     tagGRAPHEDGE *nextOut;
     tagGRAPHEDGE *nextIn;                               // 0x4

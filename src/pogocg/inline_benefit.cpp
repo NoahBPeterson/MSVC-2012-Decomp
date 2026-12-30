@@ -1,14 +1,11 @@
 // What inlining each call of a function would save, recorded at the call sites of the call graph.
+#include "bitvector.h"
 #include "context.h"
 struct tagBLOCK;
 struct tagCALLGRAPHNODE;
 enum tagMEMPOOL;
 enum { POOL_POGO_SITES = 5, POOL_LOCAL = 9 };           // tagMEMPOOL values
 
-struct tagBV {
-    unsigned *words;                                    // empty: 0
-    unsigned char pool;
-};
 class BottomUpInformation {
 public:
     tagBV *get_ipReturnedParamsBv();

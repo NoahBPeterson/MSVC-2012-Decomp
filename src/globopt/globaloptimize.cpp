@@ -3,6 +3,7 @@
 // huge functions), then three passes over the blocks (local, loop, local again), then copy folding and tear-down.
 // InDPStubProcessing and LurWorthIt have their bodies here because GlobalOptimize keeps values in the registers that
 // they leave alone.
+#include "bitvector.h"
 #include <string.h>
 #include "context.h"
 
@@ -95,10 +96,6 @@ struct tagFUNC {
     tagLOOP *loops;
     char field_10[0xd4];
     unsigned flags;
-};
-struct tagBV {
-    int field_0;
-    unsigned char pool;
 };
 
 struct tagMOD {

@@ -1,19 +1,9 @@
 // For each address in the value table, the set of the symbols that are read or written through it.
+#include "bitvector.h"
 #include "pool.h"
 #include <map>
 
 enum tagMEMPOOL { MP_INDIR = 13 };
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;      // the number of the first bit, a multiple of 64
-    unsigned __int64 bits;       // 0x4
-    tagSBV *next;                // 0xc
-};
-#pragma pack(pop)
-struct tagBV {
-    tagSBV *head;
-    unsigned char pool;          // 0x4
-};
 struct tagSYM {
     char pad_0[0x20];
     unsigned id;                 // 0x20

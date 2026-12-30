@@ -1,10 +1,7 @@
 // build: ltcg /Ob1
 // ip-solver.obj: CallGraphPass::Run - runs the solvers over the work lists.
+#include "bitvector.h"
 #include "callgraph_solver.h"
-
-struct tagBV {
-    unsigned __int64 *words;
-};
 
 extern const unsigned __int64 BIT_masks[];
 

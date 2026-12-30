@@ -1,4 +1,5 @@
 // build: /Oi
+#include "bitvector.h"
 #include <string.h>
 #include "access.h"
 struct tagSYMBOL;
@@ -8,7 +9,6 @@ public:
     unsigned char callFlags;
     static tagSYMBOL *GetCallFeSym(Tuple *);
 };
-struct tagBV { void *first; };
 struct tagRICHTYPE { unsigned long id; };
 #pragma pack(push, 1)
 struct tagSYMBOL {
@@ -46,7 +46,7 @@ int ECGInvasionAnalysisIsInvadingCall(Tuple *call, tagBV *types)
         if (types) {
             SbvFreeList(types);
             ECGGetInvadingTypesFromEgressType(type, types, ECGInvasionAnalysisGetInvadingTypeClosure);
-            return types->first != 0;
+            return types->head != 0;
         }
         const char *name = sym->name;
         if (name) {

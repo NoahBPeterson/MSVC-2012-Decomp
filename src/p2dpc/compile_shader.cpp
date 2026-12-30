@@ -1,9 +1,9 @@
 // build: /Zc:wchar_t-
 // Compiles the HLSL text of a function with the D3D compiler and keeps the shader it gives.
+#include "bitvector.h"
 #include <string.h>
 #include "context.h"
 #pragma intrinsic(strlen)
-struct tagBV { unsigned *first; };
 struct tagFUNC {
     char field_0[0x20];
     unsigned flags;
@@ -87,7 +87,7 @@ void sub_1022c6f0(tagFUNC *func, const char *source)
     if (func->flags & 0x1000)
         flags |= COMPILE_IEEE_STRICTNESS;
     IntrinsicsIncludeHandler *include = 0;
-    if (sub_102342d0()->mathIncludes->first) {
+    if (sub_102342d0()->mathIncludes->head) {
         include = Allocate<8, IntrinsicsIncludeHandler>();
         include->Init();
     }

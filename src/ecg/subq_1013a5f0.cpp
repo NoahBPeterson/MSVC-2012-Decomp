@@ -1,16 +1,8 @@
 // build: ltcg
+#include "bitvector.h"
 #include "invasion.h"
 #include "context.h"
 
-struct tagSBV {
-    unsigned long firstBit;
-    unsigned long bits[2];
-    tagSBV *next;
-};
-struct tagBV {
-    union { tagSBV *head; tagBV *nextFree; };
-    signed char pool;
-};
 struct BitVectorState { tagSBV *first[47], *last[47]; };
 
 tagBV *BvAllocPbv(tagMEMPOOL pool);

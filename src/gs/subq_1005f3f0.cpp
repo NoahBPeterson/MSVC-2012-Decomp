@@ -1,6 +1,7 @@
 // GSOpt (gs.obj): works out whether a function needs its /GS cookie at all, and records for its callers which of its
 // pointer parameters are written through within known bounds.
 // build: ltcg /GS /Ob1
+#include "bitvector.h"
 #include "context.h"
 struct tagSYM;
 struct tagSYMTAB;
@@ -105,10 +106,6 @@ struct tagFUNC {
     unsigned : 3;
     unsigned field_e4_16 : 1;
     unsigned : 15;
-};
-struct tagBV {
-    void *head;
-    unsigned char pool;                     // 0x04
 };
 
 struct FESYMMAP {

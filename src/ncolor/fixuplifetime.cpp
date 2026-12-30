@@ -1,6 +1,7 @@
 // build: /GS
 // Decide which reloads can recompute their operands. After the decision,
 // clone the selected definitions and find stores for any remaining loads.
+#include "bitvector.h"
 #include <malloc.h>
 #include "accessors.h"
 #include "context.h"
@@ -20,10 +21,6 @@ public:
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 enum tagMEMPOOL { MP_0 = 0, MP_8 = 8 };
-struct tagBV {
-    void *head;
-    signed char pool;
-};
 tagBV *BvAllocPbv(tagMEMPOOL);
 
 struct tagSYM {

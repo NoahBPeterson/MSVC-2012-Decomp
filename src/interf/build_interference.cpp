@@ -1,4 +1,5 @@
 // Build per-function interference and points-at information.
+#include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -45,10 +46,6 @@ struct tagFUNC {
     tagBLOCK **blocks;
     char pad_c[0xd8];
     unsigned flags;
-};
-struct tagBV {
-    void *head;
-    signed char pool;
 };
 struct RemovedTuple {
     RemovedTuple *next;

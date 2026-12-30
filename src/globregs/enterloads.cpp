@@ -1,24 +1,8 @@
 // build: /O2 /Oy-
+#include "bitvector.h"
 #include "context.h"
-typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
 extern const BitWord BIT_clear_masks[];
-
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-struct tagBV {
-    union {
-        tagSBV *head;
-        tagBV *nextFree;
-    };
-    int pool : 8;
-    unsigned bitCount : 24;
-};
 
 tagSBV *SbvAlloc(tagBV *);
 void SbvFreeNode(tagBV *, tagSBV *);

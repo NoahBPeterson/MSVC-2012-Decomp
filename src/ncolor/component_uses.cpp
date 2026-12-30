@@ -1,5 +1,6 @@
 // build: ltcg
 // Register uses introduced by folding a load's component operands.
+#include "bitvector.h"
 #include "context.h"
 struct tagSYM {
     char pad_0[0xc];
@@ -8,10 +9,6 @@ struct tagSYM {
     unsigned candidate;
     int field_3c;
     unsigned references;
-};
-struct tagBV {
-    void *head;
-    unsigned char pool;
 };
 enum tagMEMPOOL { MP_8 = 8 };
 class Tuple {

@@ -1,11 +1,9 @@
 // ip-except.obj: process a call instruction for interprocedural exception optimisation.
+#include "bitvector.h"
+
 extern "C" __declspec(dllimport) char *__cdecl strstr(const char *, const char *);
 
 enum tagMEMPOOL {};
-struct tagBV {
-    void *head;                                         // 0x00
-    unsigned char pool;                                 // 0x04
-};
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvSetBit(tagBV *, unsigned long);
 

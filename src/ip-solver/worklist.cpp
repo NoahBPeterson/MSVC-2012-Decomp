@@ -1,8 +1,6 @@
 // build: ltcg /Ob1
 // A work list represented by one bit per call graph node.
-struct tagBV {
-    unsigned __int64 *words;
-};
+#include "bitvector.h"
 
 extern const unsigned __int64 BIT_masks[];
 void FbvClrBit(tagBV *, unsigned long);

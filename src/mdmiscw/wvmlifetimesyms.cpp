@@ -1,12 +1,9 @@
 // A symbol of its own for each separate lifetime of a local variable.
+#include "bitvector.h"
 #include "fleet/mdmiscw_wvm.h"
 #include <string.h>
 #include "context.h"
 
-struct tagBV {
-    int field_0;
-    unsigned char pool;                              // +4
-};
 struct tagSBVNEXTPOS {
     int field_0, field_4, field_8;
 };

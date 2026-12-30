@@ -1,5 +1,6 @@
 // Functions of bp.obj, sehgenw.obj and ptinl.obj. The instruction list and the
 // thread state are declared here as each function reads them.
+#include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -15,7 +16,6 @@ struct tagSYMBOL;
 struct tagBLOCK;
 struct tagFUNC;
 struct tagBLOCKLIST;
-struct tagBV;
 struct tagSEHINFO;
 struct tagEXCEPTINFO;
 struct casenode_st;
@@ -352,10 +352,6 @@ void __fastcall ComEhRecalcStates(tagFUNC *func)
 
 // ---- ptinl.obj: PtInlFinishRemainder ----
 
-struct tagBV {
-    char field_0[4];
-    unsigned char field_4;   // 0x04
-};
 struct PROBEINFO {
     char field_0[0x16];
     unsigned short field_16; // 0x16

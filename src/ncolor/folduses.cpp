@@ -1,5 +1,6 @@
 // build: ltcg
 // Folding a use into its reaching definition: the new register allocator's use-fold pass.
+#include "bitvector.h"
 #include <string.h>
 #pragma intrinsic(memset)
 #include "tuple.h"
@@ -15,11 +16,6 @@ struct tagSYM {
     unsigned candidate;                             // 0x38: index of its lifetime
     int field_3c;
     unsigned references;                            // 0x40
-};
-
-struct tagBV {
-    void *nodes;                                    // 0x0
-    signed char pool;                               // 0x4
 };
 
 enum tagMEMPOOL { MP_8 = 8 };
@@ -118,7 +114,7 @@ int __fastcall NColTryFoldUses(tagNCOLREGION *region, tagNCOLLIFETIME *life)
                 SbvSetBit(foldableDefs, defPos);
         }
     }
-    if (!foldableDefs->nodes)
+    if (!foldableDefs->head)
         return 0;
 
     tagNCOLLOAD load;

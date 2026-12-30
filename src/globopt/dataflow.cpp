@@ -1,12 +1,9 @@
 // Update the available expressions for a loop. Large loops use a filtered
 // copy of the predecessor set on each incoming edge.
+#include "bitvector.h"
 #include "flowblocks.h"
 #include "context.h"
 
-struct tagBV {
-    void *head;
-    unsigned char pool;
-};
 #pragma pack(push, 4)
 struct tagSBVNEXTPOS {
     struct tagSBV *node;

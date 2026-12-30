@@ -1,31 +1,13 @@
 // build: ltcg
 // Carries a change of a symbol's kill vector on to everything that depends on the symbol (hash.obj).
+#include "bitvector.h"
 #include <intrin.h>
 #include "context.h"
 #pragma intrinsic(_BitScanForward)
 
 // Sparse vectors, as in src/bitvect/storage.h.
-typedef unsigned __int64 BitWord;
 enum tagMEMPOOL { MEMPOOL_8 = 8, MEMPOOL_12 = 12 };
 char *getmem(unsigned pool, unsigned bytes);
-
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-
-struct tagBV {
-    union {
-        BitWord *words;
-        tagSBV *head;
-        tagBV *nextFree;
-    };
-    int pool : 8;
-    unsigned bitCount : 24;
-};
 
 struct VectorPools {
     tagSBV *first[47];

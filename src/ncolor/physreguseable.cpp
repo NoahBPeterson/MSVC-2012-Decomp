@@ -1,5 +1,6 @@
 // build: ltcg
 // Which physical registers a region may use, and which of them it would best get.
+#include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -33,20 +34,6 @@ public:
     Tuple *dst;                                     // 0x34
     int field_38;
     static Tuple *FindDstSym(Tuple *, tagSYM *);
-};
-
-typedef unsigned __int64 BitWord;
-
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    BitWord bits;                                   // 0x4
-    tagSBV *next;                                   // 0xc
-};
-#pragma pack(pop)
-struct tagBV {
-    tagSBV *head;
-    signed char pool;                               // 0x4
 };
 
 // A candidate or a physical register. Registers that share bits hang on one chain from the widest of them.

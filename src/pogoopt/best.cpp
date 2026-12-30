@@ -1,11 +1,8 @@
 // build: ltcg
 // Growing a trace: the best successor and the best predecessor of a block (pogoopt.obj). The whole-program build
 // is what lets the counts read before the FbvTestBit calls stay good after them, as in the original.
+#include "bitvector.h"
 
-// A bit vector: 64-bit words, the bits numbered from bit 0 of the first word.
-struct tagBV {
-    unsigned __int64 *words;
-};
 struct tagBLOCK;
 
 // An arc of the flow graph: on its source's successor list and its target's predecessor list.

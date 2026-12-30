@@ -1,23 +1,11 @@
 // Builds the kill lists of every hashed symbol: for each symbol an expression reads, the expressions it kills.
+#include "bitvector.h"
 #include <intrin.h>
 #include "context.h"
 struct tagSYM;
 struct tagPASBVPAIR;
 
 enum tagMEMPOOL { MEMPOOL_12 = 12 };
-
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;       // 0x00
-    unsigned __int64 bits;        // 0x04
-    tagSBV *next;                  // 0x0c
-};
-#pragma pack(pop)
-
-struct tagBV {
-    tagSBV *head;                  // 0x00
-    char pool;                    // 0x04
-};
 
 struct tagPAS;
 

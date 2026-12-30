@@ -1,3 +1,4 @@
+#include "bitvector.h"
 #include "tuple.h"
 struct tagSYM {
     int field_0;
@@ -6,7 +7,6 @@ struct tagSYM {
     tagSYM *base;
 };
 struct tagSYMBOL { char field_0[0x28]; unsigned long number; };
-struct tagBV { void *head; unsigned char pool; };
 struct tagSSRTREE { int field_0; tagBV *bits; };
 class ValidateNoWorkerWrite;
 class ValidateNoWorkerAccess;

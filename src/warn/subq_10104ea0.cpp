@@ -1,6 +1,7 @@
 // build: ltcg
 // WrnLookforCrossPtrSuccessPath: follow an uninitialised argument through its uses to a
 // cross-pointer success path, collecting the blocks of those paths in *out.
+#include "bitvector.h"
 #include "tuple.h"
 #include "accessors.h"
 
@@ -8,7 +9,6 @@ CHECKED_READ(definition)
 CHECKED_READ(dst)
 CHECKED_READ(kind)
 
-struct tagBV { char field_0[4]; unsigned char pool; };
 enum tagMEMPOOL { POOL_FLOW = 8 };
 struct _WPAANALYSIS { tagBV *uninitArgs; };
 struct tagSYMBOL {

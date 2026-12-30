@@ -1,9 +1,7 @@
 // Chooses which calls in a function to inline, within a size limit from the profile.
+#include "bitvector.h"
+
 typedef unsigned long BVWORD;
-struct tagBV {
-    void *words;
-    unsigned char pool;
-};
 struct BlockNumbers {
     int field_0;
     int field_4;

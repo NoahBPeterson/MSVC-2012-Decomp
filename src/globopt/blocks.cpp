@@ -1,4 +1,5 @@
 // build: /Ob1
+#include "bitvector.h"
 #include "flowblocks.h"
 #include "context.h"
 
@@ -7,10 +8,6 @@ void GoptConstantFoldCompareBlk(tagBLOCK *, tagFUNC *, int);
 void GoptRehashLexicalHelper(Tuple *, unsigned char, unsigned char, unsigned char, unsigned char);
 
 enum tagMEMPOOL { POOL_LOOP = 9 };
-struct tagBV {
-    int field_0;
-    unsigned char pool;
-};
 struct LoopBlock {
     tagBLOCK *block;
     LoopBlock *next;

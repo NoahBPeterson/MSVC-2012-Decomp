@@ -1,14 +1,8 @@
 // build: /Zc:wchar_t-
 // Start with a private copy of the register set for the type's class and width.
+#include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
-
-struct tagSBV;
-struct tagBV {
-    union { tagBV *nextFree; tagSBV *head; };
-    int pool : 8;
-    unsigned bitCount : 24;
-};
 
 char *__fastcall getmem(unsigned, unsigned);
 

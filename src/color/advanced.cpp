@@ -1,12 +1,7 @@
 // The harder parts of the old register allocator: splitting, ordering and spilling.
+#include "bitvector.h"
 #include "color.h"
 #include "context.h"
-
-// The sparse bit vector's first word is null exactly when no bit is set.
-struct tagBV {
-    void *head;                                         // 0x00  0: no bit is set
-    unsigned char pool;                                 // 0x04
-};
 
 int __fastcall CanRecalc(Tuple *t);
 

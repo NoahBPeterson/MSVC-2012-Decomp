@@ -1,26 +1,8 @@
 // Protect every physical register aliased by a live spill across its inclusive range.
 // Sparse vector storage as in bitvect/storage.h.
+#include "bitvector.h"
 #include "context.h"
-typedef unsigned __int64 BitWord;
 char *getmem(unsigned pool, unsigned bytes);
-
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-
-struct tagBV {
-    union {
-        BitWord *words;
-        tagSBV *head;
-        tagBV *nextFree;
-    };
-    int pool : 8;
-    unsigned bitCount : 24;
-};
 
 struct VectorPools {
     tagSBV *first[47];

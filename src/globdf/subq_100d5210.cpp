@@ -3,26 +3,11 @@
 // the target of a back arc inside a reducible loop start from "everything" on the source side first;
 // then the sets are iterated until nothing changes. The 2012 build inlines the updater and the
 // data-flow equation, and parts of the sparse bit-vector library with them.
+#include "bitvector.h"
 #include "context.h"
 
-typedef unsigned __int64 BitWord;
 enum tagMEMPOOL : int;
 
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-struct tagBV {
-    union {
-        tagSBV *head;
-        tagBV *nextFree;
-    };
-    int pool : 8;
-    unsigned bitCount : 24;
-};
 struct VectorPools {
     tagSBV *first[47];
     tagSBV *last[47];

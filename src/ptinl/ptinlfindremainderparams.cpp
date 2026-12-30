@@ -1,7 +1,7 @@
 // build: ltcg
 // Finds the parameter sets that the remainder of a partially inlined function needs.
+#include "bitvector.h"
 #include "tuple.h"
-struct tagBV { int field_0; unsigned char pool; };
 struct tagARC { tagARC *nextOut; tagARC *nextIn; tagBLOCK *source; tagBLOCK *sink; };
 struct tagBLOCK {
     tagBLOCK *next;

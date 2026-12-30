@@ -1,26 +1,14 @@
 // build: ltcg /O2
 // Making one value of two: what is known about the second is moved to the first. Two callees are here too, because the
 // code relies on the registers that they leave alone.
+#include "bitvector.h"
 #include "accessors.h"
 #include <string.h>
 #include "context.h"
 #pragma function(memset)
 
-typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
 enum tagMEMPOOL { MP_8 = 8 };
-
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    BitWord bits;                                   // 0x4
-    tagSBV *next;                                   // 0xc
-};
-#pragma pack(pop)
-struct tagBV {
-    tagSBV *head;
-    signed char pool;                               // 0x4
-};
 
 // The copy constructor is __forceinline here (src/include/tuple.h has it without), so that it is in line with a profile too.
 class TupleType {

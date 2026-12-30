@@ -1,3 +1,4 @@
+#include "bitvector.h"
 #include "context.h"
 struct tagFUNC { char field_0[0xe8]; unsigned flags; };
 struct tagSYMBOL {
@@ -23,7 +24,6 @@ struct tagSYM {
 struct SymbolBlock { SymbolBlock *next; tagSYM *end; int field_8; tagSYM symbols[1]; };
 struct tagBESYMTAB { char field_0[0x10]; SymbolBlock *blocks; };
 struct Local { Local *next; tagSYMBOL *symbol; };
-struct tagBV { void *head; unsigned char pool; };
 enum tagMEMPOOL { StackPool = 9 };
 void walk_syms_with_context(int, void *, void (*)(void *, tagSYMBOL *));
 tagBV *BvAllocPbv(tagMEMPOOL);

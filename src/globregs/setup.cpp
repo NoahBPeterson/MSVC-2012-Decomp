@@ -1,10 +1,7 @@
 // Link symbols in enumeration order, reusing a common lifetime bit when possible.
+#include "bitvector.h"
 #include "context.h"
 struct tagSYM;
-struct tagBV {
-    void *head;
-    unsigned char pool;
-};
 struct LifetimeNode {
     LifetimeNode *next;
     tagBV *bits;

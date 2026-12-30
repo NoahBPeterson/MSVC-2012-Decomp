@@ -1,6 +1,7 @@
 // Vectoriser: after a parallel loop body was split off into a function of its own, give that function its symbols.
 // The iterator comparison has its body here; every other callee is only declared.
 // build: ltcg
+#include "bitvector.h"
 #include "context.h"
 template <int Pool, class T> class UTCPoolAllocator;     // the compiler's pool allocator
 
@@ -83,10 +84,6 @@ public:
     Tuple *parameters;
     static Tuple *FindNext(Tuple *t, unsigned char kind);
     static Tuple *MakeSymSimple(tagSYM *sym);
-};
-
-struct tagBV {
-    void *nodes;
 };
 
 struct tagSBVNEXTPOS {
@@ -176,7 +173,7 @@ void __fastcall Vectorize_PAR_OutlineAfterSplitSym(tagFUNC *func1, tagFUNC *func
         next = 0;
     }
 
-    if ((tlsContext.module->field_394 & 0x1000) != 0 && bv->nodes && func1->field_28) {
+    if ((tlsContext.module->field_394 & 0x1000) != 0 && bv->head && func1->field_28) {
         for (SymListOuter *outer = func1->field_28; outer; outer = outer->field_c) {
             tagSYMLIST *cur = outer->field_4;
             while (cur) {

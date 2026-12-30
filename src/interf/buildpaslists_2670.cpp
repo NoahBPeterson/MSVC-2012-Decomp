@@ -1,16 +1,6 @@
 // Builds the symbol list of every points-to set that is used.
+#include "bitvector.h"
 #include "context.h"
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    unsigned __int64 bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-struct tagBV {
-    tagSBV *head;
-    unsigned char pool;
-};
 extern const unsigned __int64 BIT_masks[64];
 char *getmem(unsigned pool, unsigned size);
 void BuildPASListForIndex(unsigned set, unsigned next);

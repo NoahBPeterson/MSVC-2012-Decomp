@@ -1,5 +1,6 @@
 // build: ltcg
 // Points-to sets for the data-parallel code generator.
+#include "bitvector.h"
 #include "pool.h"
 #include <map>
 #include "context.h"
@@ -8,14 +9,6 @@ extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
 enum tagMEMPOOL { Permanent, Scratch = 8 };
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    unsigned __int64 bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-struct tagBV { tagSBV *head; signed char pool; };
 struct tagSBVNEXTPOS { void *node; unsigned bits[2]; };
 struct tagFBVNEXTPOS { unsigned field_0, field_4; };       // 8 bytes in the frame of Analyze
 tagBV *BvAllocPbv(tagMEMPOOL);
@@ -280,7 +273,7 @@ static __forceinline int Merge(tagBV *&set, tagBV *other, tagBV *&scratch)
     return 1;
 }
 
-// @ 0x1022b360 forced reg _dst$1#2 edi; prio _set$1 14; prio t2944 last; reg t2944 eax; spill t2975; corder _loads$ < _values$ < _from$ < _to$ < _reads$ < _indirect$ < _direct$ < _targets$ < _pos$ < _symbols$; corder _member$ < _stores$
+// @ 0x1022b360 forced reg _dst$1#2 edi; prio _set$1 14; prio t2976 last; reg t2976 eax; spill t3007; corder _loads$ < _values$ < _from$ < _to$ < _reads$ < _indirect$ < _direct$ < _targets$ < _pos$ < _symbols$; corder _member$ < _stores$
 void PointsToAnalysis::Analyze()
 {
     for (SymChunk *chunk = tlsContext.symtab->chunks; chunk; chunk = chunk->next) {

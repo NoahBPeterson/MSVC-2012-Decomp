@@ -1,5 +1,7 @@
 // build: ltcg /Ob1
 // Collects the parameters, this included, that would be restrict if the callers agree, and notes what each of them depends on.
+#include "bitvector.h"
+
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -115,10 +117,6 @@ bool SymbolRestrictnessPending(tagSYMBOL *symbol);
 RestrictnessNode *GetSymbolRestrictnessNode(tagSYMBOL *symbol);
 void AddRestrictToRestrictDependencyEdge(tagCALLGRAPHNODE *node, RestrictnessNode *dependent, RestrictnessNode *source);
 }
-struct tagBV {
-    int field_0;
-    unsigned char words;
-};
 struct tagCALLGRAPHNODE {
     char field_0[0x3c];
     tagBV *almostRestrictParams;    // 0x3c
@@ -142,7 +140,7 @@ void SbvSetBit(tagBV *bits, unsigned long at);
 static __forceinline tagBV *NewSet()
 {
     tagBV *bits = BvAllocPbv(POOL_BITS);
-    bits->words = 5;
+    bits->pool = 5;
     return bits;
 }
 

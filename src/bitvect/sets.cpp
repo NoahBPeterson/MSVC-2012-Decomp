@@ -1,26 +1,14 @@
+#include "bitvector.h"
 #include <intrin.h>
 #pragma intrinsic(_BitScanForward)
 
-typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
 extern const BitWord BIT_clear_masks[];
 enum tagMEMPOOL : int;
 char *getmem(unsigned, unsigned);
 
 // Sparse words start immediately after the 32-bit bit position.
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
 
-struct tagBV {
-    union { BitWord *words; tagSBV *head; };
-    int pool : 8;
-    unsigned bitCount : 24;
-};
 void SbvFreeNode(tagBV *, tagSBV *);
 
 // @ 0x10053e60 forced 0,1,3,4,6,2,5

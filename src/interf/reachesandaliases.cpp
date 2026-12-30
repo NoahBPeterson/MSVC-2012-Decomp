@@ -2,6 +2,7 @@
 // ComputeReachesAndAliases (interf.obj): walks the blocks with the set of definitions that reach each instruction. It
 // records what every tracked definition may point at, gives every indirect access, call, intrinsic and inline assembly
 // block its points-at sets, and marks the values that escape. Returns the next free scope number.
+#include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -89,10 +90,6 @@ enum { OP_ASSIGN = 0x510, OP_ASM = 0x555, OP_SCOPE_BEGIN = 0x598, OP_SCOPE_END =
 struct tagPAS {
     tagPAS *next;
     tagSYM *sym;
-};
-struct tagBV {
-    union { void *head; tagBV *nextFree; };
-    signed char pool;
 };
 #pragma pack(push, 1)
 struct tagSYMBOL {

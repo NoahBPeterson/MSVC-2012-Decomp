@@ -1,12 +1,8 @@
 // Merge tracked definitions and points-at information for an operand.
 // Preserve the flag only through the supported expression opcodes.
+#include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
-
-struct tagBV {
-    tagBV *nextFree;
-    signed char pool;
-};
 
 struct tagSYM {
     unsigned field_0;

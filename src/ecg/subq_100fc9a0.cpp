@@ -2,12 +2,9 @@
 // @ 0x100fc9a0 forced 0,1,2,10,3,4,11,12,13,14,15,20,21,22,23,28,25,26,27,29,24,5,6,7,9,8,16,17,18,19; counts entry=1000 bi@29.0=0:0:0 bi@133.0=0:0:0 fill; speed off; reg _callee$1#1 ecx; reg t390 eax
 // ECGBuildExtendedCallGraph (ecg.obj): starts from a list of entry points and adds the functions they can reach, over
 // direct calls, virtual calls and the virtual functions of the classes whose constructors are reached.
+#include "bitvector.h"
 #include "pool.h"
 
-struct tagBV {
-    void *head;
-    signed char pool;
-};
 struct tagCALLGRAPHNODE;
 struct tagSYMBOL {
     char field_0[0x50];

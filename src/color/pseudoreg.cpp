@@ -1,7 +1,7 @@
 // build: ltcg
 // Coloring a short-lived pseudo-register directly into a free physical register.
+#include "bitvector.h"
 
-struct tagBV;
 struct tagSYM;
 class Tuple;
 
@@ -47,20 +47,7 @@ public:
     Tuple *dst;                         // 0x34
 };
 
-typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
-
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;             // 0x00
-    BitWord bits;                       // 0x04
-    tagSBV *next;                       // 0x0c
-};
-#pragma pack(pop)
-
-struct tagBV {
-    tagSBV *head;                       // 0x00
-};
 
 // As in bitvect/sets.cpp: the link sees that the test writes no memory.
 __declspec(noinline) unsigned char __fastcall SbvTestBit(tagBV *bv, unsigned long bit)

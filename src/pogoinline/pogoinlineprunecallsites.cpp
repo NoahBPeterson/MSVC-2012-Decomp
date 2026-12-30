@@ -1,10 +1,8 @@
 // build: ltcg /Ob1
 // Drops the call sites that the profile database has no record of.
+#include "bitvector.h"
+
 typedef unsigned long BVWORD;
-struct tagBV {
-    void *words;
-    unsigned char pool;
-};
 struct BlockNumbers {
     int field_0;
     int field_4;

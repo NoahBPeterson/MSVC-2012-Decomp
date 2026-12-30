@@ -1,28 +1,11 @@
 // build: /O2
 // Vectoriser (vect_vnf.obj): dead store elimination over the tuple lists.
+#include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
 
 // A sparse bit vector: a sorted list of 64-bit words, and the thread's pool of its nodes.
-typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
-
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-
-struct tagBV {
-    union {
-        tagSBV *head;
-        tagBV *nextFree;
-    };
-    int pool : 8;
-    unsigned bitCount : 24;
-};
 
 enum tagMEMPOOL { POOL_0 = 0, MEMPOOL_9 = 9 };
 

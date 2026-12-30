@@ -1,5 +1,6 @@
 // build: /O2
 // peeps.obj: give an instruction that reads or sets the condition codes its flags-register operand.
+#include "bitvector.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -9,18 +10,6 @@ __forceinline void *__cdecl operator new(unsigned, void *p) { return p; }
 char *__fastcall getmem(unsigned heap, unsigned size);
 
 class Tuple;
-
-#pragma pack(push, 4)
-struct tagSBV {                             // one 64-bit piece of a sparse bit vector
-    unsigned index;                         // number of its first bit
-    unsigned __int64 bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-
-struct tagBV {
-    tagSBV *nodes;
-};
 
 struct tagSYM {
     char field_0[8];
@@ -125,11 +114,11 @@ static __forceinline bool Overlaps(tagSYM *a, tagSYM *b)
 
 static __forceinline unsigned char TestBit(tagBV *set, unsigned long bit)
 {
-    tagSBV *node = set->nodes;
+    tagSBV *node = set->head;
     unsigned index = bit & ~63;
-    while (node && node->index < index)
+    while (node && node->firstBit < index)
         node = node->next;
-    if (!node || node->index != index)
+    if (!node || node->firstBit != index)
         return 0;
     return (node->bits & BIT_masks[bit & 63]) != 0;
 }

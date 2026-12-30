@@ -1,6 +1,7 @@
 // build: /Zc:wchar_t-
 // The MMX/SSE/AVX intrinsics whose instruction needs more than its operands in place: fixed registers, narrower operand
 // types, another opcode.
+#include "bitvector.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -27,11 +28,6 @@ struct tagSYM {
     char field_0[0x18];
     Tuple *def;
     char field_1c[0x48];
-};
-
-struct tagBV {
-    int words;
-    char pool;
 };
 
 typedef void (*Insertion)(Tuple *, Tuple *);

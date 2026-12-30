@@ -1,10 +1,7 @@
 // build: ltcg
 // Extend a value back through its predecessor blocks to a known appearance.
+#include "bitvector.h"
 #include "context.h"
-struct tagBV {
-    void *head;
-    unsigned char pool;
-};
 enum tagMEMPOOL { MP_8 = 8 };
 struct tagSYM {
     char pad_0[0x38];
@@ -86,7 +83,7 @@ static __forceinline BlockData *InfoOf(unsigned block)
     return info;
 }
 
-// @ 0x10186880 forced counts entry=10000 fill bi@57.0=0:0:0 bi@133.0=0:0:0 bi@9.0=0:0:0 L7#1=40/60 L10#1=40/60 L20#1=20/80 L25#1=20/80 L28#1=95/5 L34#1=60/40 L37#1=40/60 L49#1=20/80 L52#1=1/99 L52#2=1/99 L52#3=1/99; speed off; frame align pad; prio _set$1 first; reg t514 edx; reg t515 ecx; reg t516 ecx; reg t523 eax; corder _block$1 < _bit$1; order 0 15 < 19
+// @ 0x10186880 forced counts entry=10000 fill bi@57.0=0:0:0 bi@133.0=0:0:0 bi@9.0=0:0:0 L7#1=40/60 L10#1=40/60 L20#1=20/80 L25#1=20/80 L28#1=95/5 L34#1=60/40 L37#1=40/60 L49#1=20/80 L52#1=1/99 L52#2=1/99 L52#3=1/99; speed off; frame align pad; prio _set$1 first; reg t546 edx; reg t547 ecx; reg t548 ecx; reg t555 eax; corder _block$1 < _bit$1; order 0 15 < 19
 void NColExtendLiveness(tagNCOLLIFETIME *life, unsigned pos)
 {
     unsigned bit = life->sym->candidate;

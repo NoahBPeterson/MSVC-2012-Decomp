@@ -1,4 +1,5 @@
 // build: ltcg /Ob1
+#include "bitvector.h"
 #include "flowblocks.h"
 #include "bottomup.h"
 #include "context.h"
@@ -12,10 +13,6 @@ __declspec(noinline) bool BottomUpInformation::CanWriteRealValue()
 {
     return CGnodes.value != 0 && tlsContext.tls_dd00 == 0;
 }
-struct tagBV {
-    void *head;
-    unsigned char pool;
-};
 void SbvOr(tagBV *, tagBV *);
 void SbvFree(tagBV *);
 

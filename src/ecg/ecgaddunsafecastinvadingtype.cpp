@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Notes the types that a cast between a pointer to a class and a plain value can let in or out.
+#include "bitvector.h"
 #include "access.h"
 
 struct tagMOD;
@@ -9,17 +10,6 @@ struct tagCALLGRAPHNODE;
 class Tuple;
 struct tagRICHTYPE;
 enum tagMEMPOOL { POOL_FUNC = 8, POOL_WPA = 0x12 };
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    unsigned __int64 bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-struct tagBV {
-    union { tagSBV *head; tagBV *nextFree; };
-    signed char pool;
-};
 struct tagSBVNEXTPOS { unsigned state[3]; };
 struct TypeModifier {
     unsigned flags;

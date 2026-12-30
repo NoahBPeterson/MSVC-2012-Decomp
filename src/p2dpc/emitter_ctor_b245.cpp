@@ -1,4 +1,5 @@
 // The emitter of one function: the state it takes from the stub, and which targets the function has.
+#include "bitvector.h"
 #include <map>
 #include <string>
 #include <vector>
@@ -6,10 +7,6 @@
 #include "context.h"
 enum BASE_TYPE_ID_TYPE { BT_INVALID };
 enum tagMEMPOOL { FunctionPool = 8 };
-struct tagBV {
-    void *words;
-    signed char pool;                    // 0x4
-};
 struct tagSYM {
     char field_0[0x20];
     unsigned long key;                   // 0x20

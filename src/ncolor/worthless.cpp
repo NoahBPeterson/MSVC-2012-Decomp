@@ -1,12 +1,9 @@
 // build: /O2 /Oy-
 // Weight each global register's loads and stores, then spill the
 // unprofitable candidates and remove them from block liveness sets.
+#include "bitvector.h"
 #include "context.h"
 enum tagMEMPOOL { MP_0 = 0, MP_8 = 8 };
-struct tagBV {
-    void *head;
-    signed char pool;
-};
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvSetBit(tagBV *, unsigned long);
 void SbvMinus(tagBV *, tagBV *);

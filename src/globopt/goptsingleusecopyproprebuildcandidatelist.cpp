@@ -1,18 +1,8 @@
 // build: /Oi
 // Rebuild the candidate list for single-use copy propagation from the tuples of the first block.
+#include "bitvector.h"
 #include "context.h"
 enum tagMEMPOOL { Mempool_8 = 8 };
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    unsigned __int64 bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-struct tagBV {
-    tagSBV *head;
-    signed char pool;
-};
 struct tagSYM {
     char pad_0[0xc];
     tagSYM *home;

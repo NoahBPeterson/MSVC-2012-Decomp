@@ -2,12 +2,8 @@
 // A fresh block in front of an entry block of the remainder, collecting the arcs coming from the
 // cut (ptinl.obj). Reconstructed from the 2005 source (ptinl.c, PtInlNewEntryBlock) and the 2012
 // disassembly; the fields it reads are only named here.
+#include "bitvector.h"
 #include "context.h"
-
-struct tagBV {
-    int field_0;                                  // 0x00
-    unsigned char pool;                           // 0x04
-};
 
 enum tagMEMPOOL { MEMPOOL_9 = 9 };
 

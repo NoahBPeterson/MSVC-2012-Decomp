@@ -2,6 +2,7 @@
 // definitions go back to memory, or it was only there for a value nobody reads.
 // build: ltcg
 
+#include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -37,21 +38,9 @@ public:
     static void InsertBefore(Tuple *, Tuple *);
 };
 
-typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
 
 // Sparse words start immediately after the 32-bit bit position.
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-struct tagBV {
-    tagSBV *head;
-    unsigned bitCount;
-};
 
 struct tagBLOCK;
 struct tagFUNC {

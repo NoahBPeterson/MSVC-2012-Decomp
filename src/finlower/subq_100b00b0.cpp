@@ -1,8 +1,8 @@
 // The final lowering pass over every instruction of the function (finlower.obj).
 // build: /O2
+#include "bitvector.h"
 #include "context.h"
 
-struct tagBV;
 class Tuple;
 struct tagMOD;
 
@@ -135,16 +135,6 @@ struct tagMOD {
 };
 
 // A sparse bit vector.
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    unsigned __int64 bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-struct tagBV {
-    tagSBV *head;
-};
 extern const unsigned __int64 BIT_masks[];
 
 enum { REG_EBP = 6, REG_FLAGS = 0x161 };

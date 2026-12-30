@@ -2,23 +2,10 @@
 // Forward substitution of single-definition, single-use values: when an instruction defines a variable whose one
 // use can be moved to, both are renamed to a new register; then the sets of the backward scan are brought up to date
 // for the instruction's destinations and sources.
+#include "bitvector.h"
 #include "context.h"
 extern "C" void *__cdecl memset(void *, int, unsigned);
 __forceinline void *__cdecl operator new(unsigned, void *p) { return p; }
-
-typedef unsigned __int64 BitWord;
-
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-struct tagBV {
-    tagSBV *head;
-    signed char pool;
-};
 
 class TupleType {
 public:

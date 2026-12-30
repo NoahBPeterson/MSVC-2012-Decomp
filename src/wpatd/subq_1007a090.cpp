@@ -1,6 +1,7 @@
 // build: ltcg
 // wpatd: whole-program analysis of assembly conservativeness.
 // @ 0x1007a090 forced 0,1,5,8,9,19,10,11,18,12,13,14,15,20,21,22,23,24,25,26,27,28,29,16,17,2,3,4,6,7; conv ?SsaOptimize@@YIXPAUtagFUNC@@HHHHHH@Z dead=5; conv ?WpaTDCollectSSABasedInfo@@YIXPAUtagFUNC@@HHHH@Z dead=1,3
+#include "bitvector.h"
 #include "context.h"
 
 class Tuple;
@@ -9,7 +10,6 @@ struct tagFLOWGRAPH;
 struct tagSYM;
 struct tagSYMBOL;
 struct tagSYMLIST;
-struct tagBV;
 enum tagMEMPOOL { MEMPOOL_9 = 9 };
 struct SSR_FUNC;
 struct CGNODE;
@@ -77,11 +77,6 @@ struct SYMPOOL {
 struct tagBESYMTAB {
     char pad_0[0x10];
     SYMPOOL *poolHead;              // 0x10
-};
-
-struct tagBV {
-    char pad_0[4];
-    unsigned char pool;             // 0x4
 };
 
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;

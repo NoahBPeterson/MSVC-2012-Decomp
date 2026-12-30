@@ -1,8 +1,8 @@
 // Warning C4700, use of an uninitialised variable: the walk over one block (warn.obj).
+#include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
 
-struct tagBV { void *head; };
 struct tagSYMBOL;
 struct tagSYM {
     char pad_0[0xa];

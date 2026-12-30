@@ -1,11 +1,8 @@
 // build: /Ob1
+#include "bitvector.h"
 #include "flowblocks.h"
 #include "bottomup.h"
 
-struct tagBV {
-    void *head;
-    unsigned char pool;
-};
 enum tagMEMPOOL { RegPool = 5 };
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvOr(tagBV *, tagBV *);

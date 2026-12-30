@@ -1,7 +1,5 @@
-struct tagBV {
-    void *head;
-    unsigned char pool;
-};
+#include "bitvector.h"
+
 struct tagSYMBOL {
     char field_0[0x28];
     unsigned long number;

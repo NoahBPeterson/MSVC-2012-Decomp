@@ -1,25 +1,13 @@
 // build: ltcg
 // Set up linear scan's instruction arrays and one interval for each distinct virtual register.
+#include "bitvector.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 // Inlined operations on the sparse bit vectors from bitvect/storage.h.
-typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
 enum tagMEMPOOL : int;
 char *getmem(unsigned pool, unsigned bytes);
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-struct tagBV {
-    union { tagSBV *head; tagBV *nextFree; };
-    int pool : 8;
-    unsigned bitCount : 24;
-};
 struct VectorPools { char pad_0[0x5c0]; tagBV *vectors[47]; };
 #include <intrin.h>
 #pragma intrinsic(_BitScanForward)

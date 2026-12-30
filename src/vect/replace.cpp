@@ -3,6 +3,7 @@
 // Each symbol of the set gets a user variable named after it with "$p" added; the walk over the function then
 // swaps every use of the symbol for that variable (PAR_ReplaceSymsCallback).
 // The string is the compiler's pool string; its members are out of line in the original, so only declared here.
+#include "bitvector.h"
 #include "context.h"
 template <int Pool, class T> class UTCPoolAllocator;     // the compiler's pool allocator
 
@@ -30,10 +31,6 @@ private:
 typedef std::basic_string<char, std::char_traits<char>, UTCPoolAllocator<8, char> > PoolString;
 
 enum tagMEMPOOL { };
-struct tagBV {
-    char field_0[4];
-    unsigned char pool;                                 // 0x04
-};
 struct tagSYMTAB;
 struct tagFUNC;
 struct tagSYMWALKDATA;

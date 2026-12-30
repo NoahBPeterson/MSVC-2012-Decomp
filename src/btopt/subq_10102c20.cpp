@@ -1,21 +1,9 @@
 // BtIdentifyGroup (btopt.obj): identify a group of blocks around one block.
 // The btopt class layout follows src/btopt/intervals.cpp.
+#include "bitvector.h"
 
 struct tagBLOCK;
 struct tagARC;
-
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;                        // 0
-    unsigned __int64 bits;                         // 4
-    tagSBV *next;                                  // 0xc
-};
-#pragma pack(pop)
-
-struct tagBV {
-    tagSBV *head;
-    unsigned char pool;
-};
 
 extern const unsigned __int64 BIT_masks[];
 

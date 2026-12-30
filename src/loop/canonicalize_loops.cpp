@@ -1,4 +1,5 @@
 // build: ltcg
+#include "bitvector.h"
 #include "tuple.h"
 
 // LpCanonicalizeLoops (loop.obj)
@@ -6,7 +7,6 @@
 
 struct tagBLOCK;
 struct tagARC;
-struct tagBV;
 struct tagNATURALLOOP;
 
 struct tagARC {
@@ -17,10 +17,6 @@ struct tagARC {
     char field_10[8];
     unsigned __int64 weight;        // 0x18
     unsigned char field_20;         // 0x20
-};
-
-struct tagBV {
-    unsigned __int64 *words;        // 0x00
 };
 
 struct tagBLOCK {

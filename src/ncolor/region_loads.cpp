@@ -1,6 +1,7 @@
 // build: ltcg
 // Place reloads at a range's first use, at block entry, or on the
 // specific incoming edges where the value is missing.
+#include "bitvector.h"
 #include "accessors.h"
 
 #include "tuple.h"
@@ -52,10 +53,6 @@ static __forceinline CContext *State()
 }
 
 enum tagMEMPOOL { MP_8 = 8 };
-struct tagBV {
-    void *head;
-    signed char pool;
-};
 tagBV *BvAllocPbv(tagMEMPOOL);
 unsigned char SbvTestBit(tagBV *, unsigned long);
 void SbvSetBit(tagBV *, unsigned long);

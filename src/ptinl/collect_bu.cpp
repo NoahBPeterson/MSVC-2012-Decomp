@@ -1,3 +1,4 @@
+#include "bitvector.h"
 #include "context.h"
 class Tuple;
 struct tagBLOCKLIST;
@@ -17,10 +18,6 @@ struct tagSYMBOL {
     Summary *summary;
 };
 struct tagFUNC { tagSYMBOL *symbol; };
-struct tagBV {
-    unsigned field_0;
-    unsigned char pool;
-};
 enum tagMEMPOOL { InlinePool = 9 };
 char *getmem(unsigned, unsigned);
 tagBV *BvAllocPbv(tagMEMPOOL);

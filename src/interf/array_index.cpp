@@ -1,16 +1,7 @@
 // build: ltcg
 // Associate a small array index with an equivalent reaching definition set.
+#include "bitvector.h"
 #include "context.h"
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    unsigned __int64 bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-struct tagBV {
-    tagSBV *head;
-};
 struct tagBLOCK;
 struct IndexInfo {
     char pad_0[0x24];

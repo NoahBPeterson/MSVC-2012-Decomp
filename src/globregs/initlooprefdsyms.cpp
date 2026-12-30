@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Finds the symbols no block of each loop uses, and lists the loops with an indexed switch over such a symbol.
+#include "bitvector.h"
 #include "context.h"
 struct tagSYM;
 struct tagBLOCK;
@@ -62,17 +63,6 @@ struct tagSYM {
     int field_34;
     int field_38;
     Tuple *last;
-};
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    unsigned __int64 bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-struct tagBV {
-    tagSBV *head;
-    unsigned char pool;
 };
 enum tagMEMPOOL { POOL_9 = 9 };
 struct tagBLOCK {

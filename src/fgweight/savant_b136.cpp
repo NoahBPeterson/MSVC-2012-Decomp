@@ -1,11 +1,11 @@
 // fgweight.obj, cgintrin.obj and warn.obj functions: the weighted flow graph, an
 // intrinsic expansion, and forward set propagation.
+#include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
 
 struct tagLOOP;
 struct tagNATURALLOOP;
-struct tagBV;
 struct tagINSTR;
 
 struct tagARC {
@@ -57,12 +57,6 @@ struct tagINSTR {
     tagBLOCK *block;            // 0x08
     tagBLOCK *field_c;          // 0x0c
     unsigned char flags;        // 0x10
-};
-
-struct tagBV {
-    void *head;                 // 0x00
-    signed char pool;           // 0x04
-    char field_5[3];
 };
 
 struct LoopBlock {

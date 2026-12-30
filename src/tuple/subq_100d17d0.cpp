@@ -1,9 +1,8 @@
 // As in AppendSrcSymSet, reuse an existing node and mark both active bit vectors on insertion.
 // The destination path calls Tuple::operator new instead of taking a node from the free list.
+#include "bitvector.h"
 #include "context.h"
 enum tagMEMPOOL { MP_HEAP = 0 };
-
-struct tagBV;
 
 class TupleType {
 public:
@@ -41,16 +40,6 @@ public:
 };
 
 // One 64-bit chunk of a sparse bit vector.
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    unsigned __int64 bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-struct tagBV {
-    tagSBV *head;
-};
 
 extern const unsigned __int64 BIT_masks[];
 extern TupleType g_103f3874;

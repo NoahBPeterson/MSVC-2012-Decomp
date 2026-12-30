@@ -1,4 +1,5 @@
 // Build one sparse overlap set per physical register. Index zero is reserved.
+#include "bitvector.h"
 #include "context.h"
 enum { NUM_REGS = 0x16c };
 struct tagSYM {
@@ -16,20 +17,7 @@ static __forceinline bool overlaps(tagSYM *a, tagSYM *b)
     return a == b || (a->offset < b->offset + b->size && b->offset < a->offset + a->size);
 }
 
-typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-struct tagBV {
-    tagSBV *head;
-    int pool : 8;
-    unsigned bitCount : 24;
-};
 enum tagMEMPOOL : int;
 char *getmem(unsigned, unsigned);
 tagBV *BvAllocPbv(tagMEMPOOL);

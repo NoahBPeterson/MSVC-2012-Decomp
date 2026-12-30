@@ -1,4 +1,5 @@
 // Moves or copies invariant expressions out of the remainder's entry blocks into their successors after inlining.
+#include "bitvector.h"
 #include "tuple.h"
 struct tagBLOCK {
     tagBLOCK *next;
@@ -18,10 +19,6 @@ struct FlowGraph {
 struct tagFUNC {
     char field_0[8];
     FlowGraph *graph;
-};
-struct tagBV {
-    int field_0;
-    unsigned char pool;
 };
 enum tagMEMPOOL { POOL_9 = 9 };
 void PtInlCreateUniqueEntries(tagFUNC *, tagBLOCKLIST **, unsigned long *);

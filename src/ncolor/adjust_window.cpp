@@ -1,11 +1,9 @@
 // build: ltcg
 // Widen an allocation window inside a gap, stopping at splits and loop boundaries.
+#include "bitvector.h"
 #include "context.h"
 struct tagBLOCK;
 struct ZoneExit;
-struct tagBV {
-    unsigned __int64 *words;
-};
 struct tagHOTZONE {
     tagHOTZONE *parent;
     char pad_4[8];

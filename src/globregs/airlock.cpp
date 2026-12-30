@@ -1,5 +1,6 @@
 // build: ltcg
 // Merge entering register sets at a join, inserting an airlock on critical edges.
+#include "bitvector.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
@@ -7,17 +8,6 @@
 CHECKED_READ(kind)
 
 enum tagMEMPOOL { MP_9 = 9 };
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    unsigned __int64 bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-struct tagBV {
-    tagSBV *head;
-    signed char pool;
-};
 struct RegInfo {
     unsigned long index;
 };

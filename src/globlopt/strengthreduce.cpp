@@ -1,6 +1,7 @@
 // Strength reduction: every expression of the loop that is linear in an induction variable becomes a variable of its
 // own, stepped next to it, and the expression a copy of that variable. New variables can give new candidates, so the
 // whole thing is repeated, at most 32 times.
+#include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -41,11 +42,6 @@ public:
 
 struct tagGOPTLIST;
 struct tagLOOP;
-
-struct tagBV {
-    void *head;
-    unsigned char pool;
-};
 
 #pragma pack(push, 4)
 struct tagSBVNEXTPOS {

@@ -1,4 +1,5 @@
 // Further lowerw.obj helpers. Best-effort source with notes where codegen differs.
+#include "bitvector.h"
 #include "fleet/lowerw_s007.h"
 #include <string.h>
 #include <malloc.h>
@@ -54,10 +55,6 @@ struct tagSYMBOL {
     tagSYMBOL *field_4;
     char field_8[0x18];
     unsigned flags_20;
-};
-
-struct tagBV {
-    unsigned bits[8];
 };
 
 // Tuple fields accessed by WvmLoCorrectCBranch.

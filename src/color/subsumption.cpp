@@ -1,12 +1,10 @@
 // build: ltcg /Zc:wchar_t-
 // Subsumption and recalculation in the old register allocator.
+#include "bitvector.h"
+
 struct tagFUNC;
 struct tagBLOCK;
 struct tagDEFLIST;
-struct tagBV {
-    void *head;
-    unsigned char pool;
-};
 enum tagMEMPOOL { Permanent = 0, Scratch = 9 };
 class Tuple;
 

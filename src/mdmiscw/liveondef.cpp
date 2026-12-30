@@ -1,7 +1,8 @@
 // build: ltcg /Ob1
 // Live sets at managed variable definitions.
+#include "bitvector.h"
+
 struct tagBLOCK;
-struct tagBV { void *head; unsigned char pool; };
 enum tagMEMPOOL { Scratch = 8 };
 struct tagSYM {
     char pad[0xc];

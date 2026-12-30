@@ -1,12 +1,12 @@
 // build: ltcg /GS /O2
 // Which register covers the most of a region when none is free over all of it.
+#include "bitvector.h"
 #include "tuple.h"
 #include <malloc.h>
 #include <string.h>
 #include "context.h"
 #pragma intrinsic(memset)
 
-typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
 extern const BitWord BIT_clear_masks[];
 enum tagMEMPOOL { MP_8 = 8 };
@@ -18,21 +18,6 @@ public:
     __forceinline operator T() const { return value; }
 };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
-
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    BitWord bits;                                   // 0x4
-    tagSBV *next;                                   // 0xc
-};
-#pragma pack(pop)
-struct tagBV {
-    union {
-        tagSBV *head;                               // a sparse set
-        BitWord *words;                             // a full one
-    };
-    signed char pool;                               // 0x4
-};
 
 struct tagSYM {
     char pad_0[0x20];
