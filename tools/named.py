@@ -12,7 +12,9 @@ what the source says. Only one thing is changed before, because many files of sr
 * a function that has its marker in another file is taken from there (the copy helps the compiler, and may even be a stand-in
   with another body);
 * a function without a marker stays private to each file that defines it, as its types are the ones that file was compiled with;
-* a variable or a table exists once, as in the original.
+* a variable or a table exists once, as in the original;
+* a start-up function that the original does not have is not run. It is there to make the compiler generate something, with
+  stand-ins for classes that may have another size than the real ones.
 
 What the link then shows, and no other check: names that nobody defines, variables that are two in our source and one in the
 original, start-up functions that are not in c2's own table, copies that do something else than the function.
@@ -22,7 +24,7 @@ import argparse, bisect, collections, concurrent.futures as futures, glob, json,
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(HERE, "lib"), HERE]
-import build, check, markers, objedit, objfile, plain, tables, target, whole
+import build, check, compare, markers, objedit, objfile, plain, tables, target, whole
 
 NAMED = os.path.join(target.ROOT, "work", "named")
 DATA = 0x102e3000                                        # where the original's variables start
@@ -77,6 +79,11 @@ class Program:
         i = self.index.get(self.marks[address][2]) if address in self.marks else None
         return next(((i, n) for n in sorted(self.code[i]) if self.w.names.where(n) == address), None) if i is not None else None
 
+    def pops(self, i, name):
+        """How many bytes of arguments a function takes off the stack; None when it ends in a call or a jump."""
+        code = objedit.contents(self.raw[i], self.public[i][name])
+        return next((int(x.op_str or "0", 0) for x in compare.MD.disasm(bytes(code), 0) if x.mnemonic == "ret"), None)
+
     def text(self, i, name):
         """A function's code, and what it refers to."""
         d, section = self.raw[i], self.public[i][name]
@@ -102,9 +109,12 @@ class Program:
 
     def function(self, name, a, files, home):
         if home is not None and home not in files and not name.startswith(("??_G", "??_E")):
-            # the original has one function for two names: this one is another name for it, when it is the same code
+            # The original has one function for two names, so this is another name for the finished one. What stands here is
+            # often a body that was made up to keep the call.
             real = self.real(a)
-            if real and convention(name) == convention(real[1]) and all(self.text(i, name) == self.text(*real) for i in files):
+            if real and convention(name) == convention(real[1]) and (
+                    all(self.text(i, name) == self.text(*real) for i in files) or
+                    len({self.pops(*real), *(self.pops(i, name) for i in files)} - {None}) < 2):
                 self.alias[name] = real[1]
                 for i in files:
                     self.drop[i].add(name)
@@ -162,6 +172,24 @@ class Program:
                 if n != name:
                     self.alias[n] = name
 
+    def start_up(self):
+        """For each object the start-up functions that are run: those in c2's own table, and what the C runtime's list has in the original."""
+        w, keep = self.w, [set() for _ in self.raw]
+        listed = {w.image.dword(a) for lo, hi in target.STARTUP for a in range(lo, hi, 4)} & set(self.marks)
+        for va in listed:
+            i = self.index.get(self.marks[va][2])
+            obj = build.build(self.marks[va][2], ltcg=False)
+            try:
+                c = check.pick(w.image, obj, w.image.by_va[va]) or plain.start_up(w.image, obj, va)
+            except ValueError:
+                continue
+            if i is not None and c:
+                keep[i].add(c.name)
+        for i, d in enumerate(self.raw):
+            keep[i].update(n for s, _k, n in objedit.start_up(d)
+                           if objedit.section_name(d, s).startswith(IN_TABLE) or w.names.where(n) in listed)
+        return keep
+
     def undefined(self, known):
         """Names nobody defines, for a function that is defined under another."""
         for i, d in enumerate(self.raw):
@@ -214,7 +242,11 @@ def link(jobs, copies=False):
     with open(whole.RESOURCE, encoding="utf-8") as h:
         files["c2.res"] = objfile.version_resource(objfile.compile_version(h.read()))
     names = ["%05d.obj" % i for i in range(len(program.path))]
-    objects = [objedit.edit(d, *x) for d, *x in zip(program.raw, program.drop, program.hide, program.share)]
+    keep = program.start_up()
+    objects = [objedit.edit(objedit.without_start_up(d, k), *x)
+               for d, k, *x in zip(program.raw, keep, program.drop, program.hide, program.share)]
+    print("%d start-up functions left out that the original does not have" %
+          sum(not objedit.relocations(d, s)[k][2] for d in objects for s, k, _n in objedit.start_up(d)))
     files.update(zip(names, objects))
     files["c2.rsp"] = "\n".join([
         "/nologo", "/DLL", "/OUT:c2.dll", "/MAP:c2.map", "/MACHINE:X86", "/SUBSYSTEM:CONSOLE", "/BASE:0x10000000",
@@ -339,6 +371,9 @@ def examine(program, objects, copies):
                     to = means(i, j) or (i, j)
                     turn[program.path[to[0]], syms[to[0]][to[1]][0]] = k, name
                     k += 1
+    table = sum(name.startswith(IN_TABLE) for _k, name in turn.values())
+    if table != sum(image.dword(a) != 0 for a in STARTUP):
+        wrong.append("c2's own table has %d start-up functions, the original's %d" % (table, sum(image.dword(a) != 0 for a in STARTUP)))
     placed = {}
     for a in STARTUP:
         va = image.dword(a)

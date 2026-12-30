@@ -236,7 +236,7 @@ def link(jobs):
 def x64(dll):
     """The two compilers to compare: folders with the x64 cl.exe, one with the original c2.dll and one with this one."""
     first, ours = os.path.join(X64, "orig"), os.path.join(X64, "ours")
-    if not os.path.exists(os.path.join(first, "c2.dll")):
+    if not os.path.exists(os.path.join(first, "link.exe")):
         import setup
         if os.name != "nt" and not shutil.which("msiextract"):
             sys.exit("msiextract is missing: install msitools (apt install msitools, brew install msitools)")
@@ -247,14 +247,15 @@ def x64(dll):
             b = os.path.join(setup.vs_root(x), "VC", "bin")
             new = os.path.join(tmp, "orig")
             os.makedirs(os.path.join(new, "1033"))
-            for f in ("cl.exe", "c1.dll", "c1xx.dll", "c2.dll"):
+            for f in ("cl.exe", "c1.dll", "c1xx.dll", "c2.dll", "link.exe"):
                 shutil.copyfile(os.path.join(b, "x86_amd64", f), os.path.join(new, f))
             shutil.copyfile(os.path.join(b, "1033", "clui.dll"), os.path.join(new, "1033", "clui.dll"))
-            for f in ("msvcr110.dll", "msvcp110.dll", "mspdb110.dll", "mspdbcore.dll", "mspdbsrv.exe", "msobj110.dll"):
+            for f in ("msvcr110.dll", "msvcp110.dll", "mspdb110.dll", "mspdbcore.dll", "mspdbsrv.exe", "msobj110.dll", "cvtres.exe"):
                 shutil.copyfile(os.path.join(build.WORK, "vc11", "bin", f), os.path.join(new, f))
             if setup.sha256(os.path.join(new, "c2.dll")) != setup.sha256(target.DLL):
                 sys.exit("the package's c2.dll is not the one this project decompiles")
             os.makedirs(X64, exist_ok=True)
+            shutil.rmtree(first, ignore_errors=True)
             shutil.move(new, first)
     shutil.rmtree(ours, ignore_errors=True)
     shutil.copytree(first, ours)

@@ -96,6 +96,29 @@ link can see. The first run that got this far found:
 * **Variables that are part of another one**: `RecycleData[7]` was written as a counter and an array of their own.
 * **A start-up function that reads what a later one sets.**
 
+### On Windows, and with `/LTCG`
+
+```sh
+python3 tools/ltcg.py                               # a program of five files, ten sets of options: the same program, the same output?
+python3 tools/ltcg.py --options "/O2 /GL" --files a.cpp      # a file by itself
+```
+
+With `/GL` the compiler only writes down what it read, and `link.exe /LTCG` has `c2.dll` make the code of all files at once. The 195 builds
+above are all of the other kind, and were all run under wine. On 2026-12-30 the same DLL ran on Windows for the first time, and failed with
+nearly every program:
+
+* **It wrote behind its memory.** Windows ends a program that does; wine did not notice. Some files define a global object only to make the
+  compiler generate a library function, with an empty class in place of the real one: `new std::vector<bool>` asked for 1 byte, and the
+  real constructor wrote 16. The original has none of these start-up functions, 221 in all. The tool leaves them out now.
+* **It looked in the wrong place of a hash table.** A file had `_Hashval` with a made-up body, to keep the call. The finished function stands
+  under the name of another template, because the original's linker had made one function of the two, and the tool kept the copy when its
+  code was not the same as the finished function's, which a made-up body never is. It takes the finished function now whenever both are called
+  the same way.
+
+Since then the ten builds of the program are the same, byte for byte, and print the same; and so are 872 builds of 109 other files on
+Windows, 327 of them with `/LTCG`. Builds with a profile (`/LTCG:PGINSTRUMENT`, `/LTCG:PGOPTIMIZE`) are not tried yet: they need
+`pgodb110.dll`, which the package on the disc image does not have. **A result under wine is not enough**: run the tools on Windows when you can.
+
 ## What it does not show yet
 
 * **Not every byte comes from source.** The table above is the honest measure. `--rest` lists what is missing.
