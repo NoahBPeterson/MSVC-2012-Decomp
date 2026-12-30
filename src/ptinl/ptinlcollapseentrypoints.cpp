@@ -1,7 +1,7 @@
 // build: ltcg
 // Removes the entry blocks that only jump on, redirecting their predecessors and merging duplicate entries in the list.
+#include "bitvector.h"
 #include "tuple.h"
-struct tagBV { int field_0; unsigned char pool; };
 struct tagARC { tagARC *nextOut; tagARC *nextIn; tagBLOCK *source; tagBLOCK *sink; };
 struct tagBLOCK {
     tagBLOCK *next;

@@ -1,21 +1,10 @@
+#include "bitvector.h"
+
 // @ 0x100538c0 forced 0,1,3,5,6,9,10,7,8,11,13,15,12,4~,2~/14
 // Adds a rich type's field-type closure to a set (typeSysInterface.obj).
-struct tagBV;
-struct tagSBV;
 struct tagRICHTYPE;
 enum tagMEMPOOL { POOL_WPA = 0x12 };
 
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    unsigned __int64 bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-struct tagBV {
-    union { tagSBV *head; tagBV *nextFree; };
-    signed char pool;
-};
 struct tagRICHTYPE {
     unsigned long id;               // 00
     unsigned char kind;             // 04

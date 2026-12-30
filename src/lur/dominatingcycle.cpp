@@ -1,3 +1,4 @@
+#include "bitvector.h"
 #include "tuple.h"
 
 struct tagLOOP;
@@ -29,7 +30,6 @@ struct tagLOOP {
     LurExit *exits;
 };
 enum tagMEMPOOL { Scratch = 8 };
-struct tagBV { void *head; unsigned char pool; };
 extern const unsigned long RegAttrib[];
 int LurSymsEqual(tagSYM *, tagSYM *);
 int LurDefPulled(Tuple *);
@@ -72,7 +72,7 @@ static __forceinline Tuple *Definition(Tuple *t)
     return *(Tuple *volatile *)&t->ud_link;
 }
 
-// @ 0x101d2380 forced 0,1,2,3,4,5,6,7,47,48,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,35,36,37,38,39,40,41,42,43,44,46,34,45; frame align pad; reg _loop$1#1 esi; reg _b$1 edi; reg t470 eax
+// @ 0x101d2380 forced 0,1,2,3,4,5,6,7,47,48,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,35,36,37,38,39,40,41,42,43,44,46,34,45; frame align pad; reg _loop$1#1 esi; reg _b$1 edi; reg t502 eax
 int __fastcall LurDominatingCycle(tagLOOP *loop, Tuple *operand, Tuple *copy)
 {
     tagBLOCK *header = loop->header;

@@ -1,12 +1,8 @@
 // Extending liveness across join blocks to avoid register airlocks on back-edges and merges.
+#include "bitvector.h"
 #include "context.h"
 
 enum tagMEMPOOL { MP_9 = 9 };
-
-struct tagBV {
-    void *head;                                     // 0x00
-    unsigned char pool;                             // 0x04
-};
 
 struct tagSYM {
     char pad_0[0x8];

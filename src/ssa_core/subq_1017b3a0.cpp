@@ -1,29 +1,11 @@
 // Builds the iterated dominance frontier of the blocks in the work list.
+#include "bitvector.h"
 #include <intrin.h>
 #include "context.h"
 #pragma intrinsic(_BitScanForward)
 
 // Sparse vectors, as in src/bitvect/storage.h.
-typedef unsigned __int64 BitWord;
 char *getmem(unsigned pool, unsigned bytes);
-
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-
-struct tagBV {
-    union {
-        BitWord *words;
-        tagSBV *head;
-        tagBV *nextFree;
-    };
-    int pool : 8;
-    unsigned bitCount : 24;
-};
 
 struct VectorPools {
     tagSBV *first[47];

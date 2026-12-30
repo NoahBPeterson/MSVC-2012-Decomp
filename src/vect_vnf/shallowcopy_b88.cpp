@@ -1,11 +1,6 @@
 // Vectoriser (vect.obj): the shallow copy of a do-loop record.
+#include "bitvector.h"
 #include "context.h"
-
-struct tagBV {
-    void *head;
-    int pool : 8;
-    unsigned bitCount : 24;
-};
 
 enum tagMEMPOOL { POOL_0 = 0 };
 

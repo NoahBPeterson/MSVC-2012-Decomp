@@ -1,4 +1,5 @@
 // The dominator tree, and a new entry in the table of definitions for a forward edge.
+#include "bitvector.h"
 #include "context.h"
 struct tagBLOCK {
     tagBLOCK *next;                                     // 0x00
@@ -15,12 +16,6 @@ struct tagGRAPH {
 struct tagFUNC {
     int field_0[2];                                     // 0x00
     tagGRAPH *graph;                                    // 0x08
-};
-
-struct tagBV {
-    int field_0;                                        // 0x00
-    int pool : 8;                                       // 0x04
-    unsigned size : 24;
 };
 
 enum tagMEMPOOL { MEMPOOL_17 = 0x17 };

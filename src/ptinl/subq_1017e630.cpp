@@ -1,6 +1,7 @@
 // build: ltcg
 // Finishing the remainder of a partially inlined function: replace the inlinee's
 // body with the remainder and wire the entries through a switch.
+#include "bitvector.h"
 #include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
@@ -56,7 +57,6 @@ public:
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
-struct tagBV { int field_0; unsigned char pool; };
 struct tagARC { tagARC *nextOut; tagARC *nextIn; tagBLOCK *source; tagBLOCK *destination; };
 struct tagBLOCK {
     tagBLOCK *next;

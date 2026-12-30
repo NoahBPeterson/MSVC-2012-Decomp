@@ -1,32 +1,20 @@
 // build: ltcg /O2 /Oy-
+#include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
 
 // Stack slot coloring. The local pass records first references on operands.
 // The reverse pass consumes the same marks and returns the block vectors.
-typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
 enum tagMEMPOOL { StackPool = 9 };
 
 #pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
 struct tagSBVNEXTPOS {
     tagSBV *node;
     BitWord remaining;
 };
 #pragma pack(pop)
 
-struct tagBV {
-    union {
-        tagSBV *head;
-        tagBV *nextFree;
-    };
-    signed char pool;
-};
 struct VectorPools {
     tagSBV *first[47];
     tagSBV *last[47];

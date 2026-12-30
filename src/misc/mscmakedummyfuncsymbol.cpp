@@ -1,7 +1,6 @@
+#include "bitvector.h"
 #include "accessors.h"
 CHECKED_READ(info)
-// Makes the dummy function symbol that dynamic initializers are attributed to, with a summary that has no side effects.
-struct tagBV { void *head; unsigned char pool; };
 enum tagMEMPOOL { MP_4 = 4, MP_5 = 5 };
 enum tagSSR_TYPE { SSR_14 = 14 };
 enum PutSymFlags { PUTSYM_NONE };

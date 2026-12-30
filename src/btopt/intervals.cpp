@@ -1,3 +1,4 @@
+#include "bitvector.h"
 #include "flowblocks.h"
 #include "context.h"
 
@@ -35,10 +36,6 @@ public:
 
 char *getmem(unsigned, unsigned);
 enum tagMEMPOOL { IntervalPool = 8 };
-struct tagBV {
-    void *head;
-    unsigned char pool;
-};
 tagBV *BvAllocPbv(tagMEMPOOL);
 void freemem(tagMEMPOOL);
 void GoptRebuildFlowGraph(tagFUNC *, unsigned char);

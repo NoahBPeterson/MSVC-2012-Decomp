@@ -2,12 +2,12 @@
 // ECGBuildVirtualCalleeMap: builds the virtual callee map of one call-graph node
 // (ecg.obj, 700 bytes).
 // build: ltcg /Ob1 /EHs-c-
+#include "bitvector.h"
 #include "pool.h"
 #include <list>
 #include <vector>
 #include "context.h"
 
-struct tagBV;
 struct tagCALLGRAPHNODE;
 struct tagRICHTYPE;
 struct tagSYMBOL;
@@ -15,18 +15,6 @@ struct VirtualCall;
 struct WorkItem;
 typedef std::list<WorkItem, UTCPoolAllocator<41, WorkItem> > WorkList;
 
-struct tagSBV;
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    unsigned __int64 bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-struct tagBV {
-    union { tagSBV *head; tagBV *nextFree; };
-    signed char pool;
-};
 struct tagSBVNEXTPOS { unsigned state[3]; };
 
 struct tagVirtualCalleeMapEntry {

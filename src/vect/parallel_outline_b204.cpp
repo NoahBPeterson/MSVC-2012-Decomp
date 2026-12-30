@@ -1,6 +1,7 @@
 // Vectoriser: moves a loop that can run on several threads into a function of its own, and puts a call of the run-time
 // library's `C2VectParallel` in its place.
 // build: ltcg
+#include "bitvector.h"
 #include "loop_split_b204.h"
 #include "context.h"
 
@@ -8,12 +9,6 @@ extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
 enum LUR_ANALYSIS_RESULT { LUR_PARALLELIZED = 0 };
-
-struct tagBV {
-    struct tagSBV *head;
-    int pool : 8;
-    unsigned size : 24;
-};
 
 class VectorizerDiagnosticManager {
 public:
@@ -129,7 +124,6 @@ __declspec(noinline) void SymSetAddrTaken(tagSYM *sym)
     }
 }
 
-struct tagSBV { int field_0[3]; tagSBV *next; };
 extern tagSBV *g_freeWords;
 
 // A stand-in with the free list in a plain global: in the original it belongs to the thread's state.

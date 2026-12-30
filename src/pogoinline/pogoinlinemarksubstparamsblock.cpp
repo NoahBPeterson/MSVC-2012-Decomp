@@ -1,4 +1,5 @@
 // Marks the parameters that a block uses and the ones it changes.
+#include "bitvector.h"
 #include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
@@ -38,10 +39,6 @@ public:
     unsigned short intrinNum;
 };
 typedef unsigned long BVWORD;
-struct tagBV {
-    void *words;
-    unsigned char pool;
-};
 struct tagPROBEINFO;
 struct BlockNumbers {
     int field_0;

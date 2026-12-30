@@ -1,5 +1,7 @@
 // build: ltcg /Ob1
 // Lists the blocks where the part of a function that stays behind is entered.
+#include "bitvector.h"
+
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -37,10 +39,6 @@ public:
     unsigned short intrinNum;
 };
 typedef unsigned long BVWORD;
-struct tagBV {
-    void *words;
-    unsigned char pool;
-};
 struct tagPROBEINFO;
 struct BlockNumbers {
     int field_0;

@@ -1,4 +1,5 @@
 // Makes a new induction variable for an expression, set before the loop and updated after each update of the old one.
+#include "bitvector.h"
 #include "context.h"
 struct tagSYM;
 struct tagBLOCK;
@@ -70,9 +71,6 @@ struct tagSYM {
     char field_3c[0x20];
     tagGOPTLIST *uses;              // 0x5c
     tagGOPTLIST *folded;            // 0x60
-};
-struct tagBV {
-    void *head;
 };
 struct tagBLOCK {
     tagBLOCK *next;

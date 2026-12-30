@@ -1,10 +1,7 @@
+#include "bitvector.h"
 #include "control_types.h"
 #include "context.h"
 
-struct tagBV {
-    void *head;
-    unsigned char pool;
-};
 struct LoopInfo {
     char field_0[0x60];
     tagBV *bits_60, *bits_64;

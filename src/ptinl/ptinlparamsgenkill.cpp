@@ -1,4 +1,5 @@
 // Fills each block's sets of the symbols it reads, writes and takes the address of, for partial inlining.
+#include "bitvector.h"
 #include "accessors.h"
 struct tagSYM;
 struct tagSYMBOL;
@@ -57,10 +58,6 @@ struct tagSYM {
     tagSYM *replacement;
 };
 struct tagARC;
-struct tagBV {
-    struct tagSBV *head;
-    unsigned char pool;
-};
 struct tagBLOCK {
     tagBLOCK *next;
     tagBLOCK *prev;

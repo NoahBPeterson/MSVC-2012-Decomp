@@ -1,10 +1,7 @@
 // Two directional intersections for the floating-point entry-load pass.
+#include "bitvector.h"
 #include "context.h"
 enum tagMEMPOOL { MP_9 = 9 };
-struct tagBV {
-    void *head;
-    unsigned char pool;
-};
 
 tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool);
 tagBV *__fastcall SbvCreateFrom(tagBV *bv);

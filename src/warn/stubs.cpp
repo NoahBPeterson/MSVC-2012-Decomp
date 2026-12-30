@@ -1,15 +1,11 @@
 // Warning passes (warn.obj): the search for uses of a symbol after an instruction, and the recursive use search.
 // The declarations are written out here, as far as these functions use them.
+#include "bitvector.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 #include "accessors.h"
 enum tagMEMPOOL { };
-
-struct tagBV {
-    char field_0[4];
-    unsigned char pool;                                 // 0x04
-};
 
 #pragma pack(push, 1)
 struct tagSYMBOL {
@@ -176,7 +172,7 @@ static __forceinline int FindMultipleUse(Tuple *t, tagSYM *sym, tagTUPLELIST **l
     return found;
 }
 
-// @ 0x101ec340 forced reg t386 eax; frame align pad; order 0 5 < 1 < 4
+// @ 0x101ec340 forced reg t418 eax; frame align pad; order 0 5 < 1 < 4
 int WarnFindMultipleUse(Tuple *t, tagSYM *sym, tagTUPLELIST **list)
 {
     int found = FindMultipleUse(t, sym, list);

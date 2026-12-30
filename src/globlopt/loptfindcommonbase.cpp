@@ -1,4 +1,6 @@
 // Finds the nearest variable that both induction variables are built on.
+#include "bitvector.h"
+
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -54,10 +56,6 @@ struct tagSYM {
     tagGOPTLIST *folded;            // 0x60
 };
 enum tagMEMPOOL { MEMPOOL_0 };
-struct tagBV {
-    void *head;
-    unsigned char pool;             // 0x04
-};
 tagBV *BvAllocPbv(tagMEMPOOL pool);
 void SbvSetBit(tagBV *set, unsigned long index);
 void SbvAnd(tagBV *set, tagBV *other);

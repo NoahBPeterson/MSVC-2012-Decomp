@@ -1,21 +1,11 @@
 // Turns the virtual calls of a function into the direct calls that were decided on.
+#include "bitvector.h"
 #include "context.h"
 struct tagMOD;
 struct tagSYMBOL;
 struct tagCALLGRAPHNODE;
 class Tuple;
 struct tagRICHTYPE;
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    unsigned __int64 bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-struct tagBV {
-    union { tagSBV *head; tagBV *nextFree; };
-    signed char pool;
-};
 struct tagSBVNEXTPOS { unsigned state[3]; };
 struct TypeModifier {
     unsigned flags;

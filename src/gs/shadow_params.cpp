@@ -1,10 +1,10 @@
 // build: ltcg
+#include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 enum tagMEMPOOL { FunctionPool = 8 };
-struct tagBV { void *head; unsigned char pool; };
 struct tagSYM {
     int field_0;
     tagSYMBOL *symbol;
@@ -52,7 +52,7 @@ static __forceinline tagBV *NewSet()
     return set;
 }
 
-// @ 0x10051040 forced 0,6,7,8,14,9,11,12,13,1,5,2,4,3,15,10; reg t359 ebx; reg s edi; reg chunk ecx
+// @ 0x10051040 forced 0,6,7,8,14,9,11,12,13,1,5,2,4,3,15,10; reg t355 ebx; reg s edi; reg chunk ecx
 void GSInitShadowParams(tagFUNC *func, Tuple *entry)
 {
     unsigned special = func->symbol->flags & 0x40;

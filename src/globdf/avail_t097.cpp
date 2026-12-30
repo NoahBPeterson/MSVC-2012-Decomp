@@ -1,10 +1,6 @@
 // globdf.obj: availability data-flow over bit vectors.
+#include "bitvector.h"
 #include "context.h"
-
-struct tagBV {
-    void *bits;                   // 0
-    unsigned char cBit;           // 4
-};
 
 enum tagMEMPOOL { MEMPOOL_GLOBAL = 9 };
 void __fastcall SbvOr(tagBV *a, tagBV *b);
@@ -31,7 +27,7 @@ void GdfZeroGenKillForAvail()
 tagBV *GdfCalcUserSyms(tagMEMPOOL pool)
 {
     tagBV *bv = BvAllocPbv((tagMEMPOOL)8);
-    bv->cBit = 8;
+    bv->pool = 8;
     SbvOr(bv, *(tagBV **)((char *)((void * volatile&)tlsContext.symtab) + 0x40));
     SbvOr(bv, *(tagBV **)((char *)((void * volatile&)tlsContext.symtab) + 0x44));
     return bv;

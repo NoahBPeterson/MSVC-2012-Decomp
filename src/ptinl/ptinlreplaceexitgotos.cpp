@@ -1,8 +1,8 @@
+#include "bitvector.h"
 #include "accessors.h"
 CHECKED_READ(info)
 // Puts a branch to the exit label after every call of an inlinee that does not return.
 #include "tuple.h"
-struct tagBV { int field_0; unsigned char pool; };
 struct tagARC { tagARC *nextOut; tagARC *nextIn; tagBLOCK *source; tagBLOCK *sink; };
 struct tagBLOCK {
     tagBLOCK *next;

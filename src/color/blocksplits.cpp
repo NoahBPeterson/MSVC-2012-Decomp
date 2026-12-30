@@ -1,8 +1,5 @@
 // Placing the split points of one global register inside a block, in the old register allocator.
-struct tagBV {
-    void *head;                                         // 0x00  0: no bit is set
-    unsigned char pool;                                 // 0x04
-};
+#include "bitvector.h"
 
 // A global register, a physical register, or a variable.
 struct tagSYM {

@@ -1,7 +1,7 @@
 // Give every register class its private, per-function copy of the master bit vectors. The four integer classes are
 // allocated afresh from pool 0 and copied; the wider classes keep a pointer to the shared, read-only master set.
+#include "bitvector.h"
 #include "context.h"
-struct tagBV { int field_0; unsigned char pool_kind; unsigned char field_5[3]; };
 class ValidateNoWorkerWrite {};
 template<class T, class V> class AccessControlled { public: T value; };
 
@@ -17,24 +17,23 @@ enum tagMEMPOOL { MP_HEAP = 0 };
 tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool);
 void __fastcall SbvCopy(tagBV *dst, tagBV *src);
 
-
 // @ 0x100d43d0 forced frame align pad
 void __fastcall LocalizeBVs() {
     unsigned char zero = 0;
     tagBV *bv = BvAllocPbv(MP_HEAP);
-    bv->pool_kind = zero;
+    bv->pool = zero;
     tlsContext.registerSets[0] = bv;
     SbvCopy(bv, NColMdIntQWordRegsMasterBv.value);
     bv = BvAllocPbv(MP_HEAP);
-    bv->pool_kind = zero;
+    bv->pool = zero;
     tlsContext.registerSets[1] = bv;
     SbvCopy(bv, NColMdIntDWordRegsMasterBv.value);
     bv = BvAllocPbv(MP_HEAP);
-    bv->pool_kind = zero;
+    bv->pool = zero;
     tlsContext.registerSets[2] = bv;
     SbvCopy(bv, NColMdIntWordRegsMasterBv.value);
     bv = BvAllocPbv(MP_HEAP);
-    bv->pool_kind = zero;
+    bv->pool = zero;
     tlsContext.registerSets[3] = bv;
     SbvCopy(bv, NColMdIntByteRegsMasterBv.value);
     tlsContext.tls_11980 = NColMdMMXRegsMasterBv.value;

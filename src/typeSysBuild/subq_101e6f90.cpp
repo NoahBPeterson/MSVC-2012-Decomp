@@ -1,5 +1,6 @@
 // WalkRecordsInPCHIL from typeSysBuild.obj: walks the records of a PCH IL block,
 // one ProcessILRecord per record, until count records were handled.
+#include "bitvector.h"
 #include "pool.h"
 #include <vector>
 #include <unordered_map>
@@ -10,7 +11,6 @@ struct tagILMAP {
     unsigned length;
 };
 enum INIT_TYPE { INIT_B = 0xb };
-struct tagBV { void *head; unsigned char pool; };
 
 namespace TypeSystem {
 struct OriginalTR;

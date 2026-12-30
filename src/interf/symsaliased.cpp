@@ -1,14 +1,10 @@
 // build: ltcg
 // Count aliases propagated through an operand tree. A disallowed
 // address counts as two so the caller cannot treat it as unique.
+#include "bitvector.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
-
-struct tagBV {
-    tagBV *nextFree;
-    signed char pool;
-};
 
 struct tagSYM {
     unsigned field_0;

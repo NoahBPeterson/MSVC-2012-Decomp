@@ -1,6 +1,7 @@
 // build: ltcg
 // Before the vectoriser commits a loop: finds the scalar definitions outside the loop that its instructions read, and
 // makes a vector temporary for each.
+#include "bitvector.h"
 #include "context.h"
 
 extern "C" void _ReadWriteBarrier();
@@ -54,7 +55,6 @@ struct tagBLOCK {
 };
 
 struct tagFUNC;
-struct tagBV;
 enum ISA_AVAILABILITY { ISA_NONE };
 
 // Two bodies from vect/address.cpp: the caller keeps values in ecx and edx over the call.
@@ -89,11 +89,6 @@ TupleType VECT_CgVectorizeType(TupleType type, int width, TupleType *element);
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvSetBit(tagBV *, unsigned long);
 unsigned char SbvTestBit(tagBV *, unsigned long);
-
-struct tagBV {
-    void *head;
-    unsigned char pool;
-};
 
 // The parts of <xtree> that the public names need: vect/promote_callback_b163.cpp has the same ones.
 template<int Pool, class T> class UTCPoolAllocator {};

@@ -1,15 +1,12 @@
 // build: ltcg /Ob1
 // Building the interference graph for the old allocator.
+#include "bitvector.h"
 #include <string.h>
 #include "tuple.h"
 #include "context.h"
 
 enum tagMEMPOOL { Temp = 9 };
 enum { RegCount = 0x160, LastUse = 0x4000 };
-struct tagBV {
-    void *head;
-    unsigned char pool;
-};
 #pragma pack(push, 4)
 struct tagSBVNEXTPOS {
     void *node;

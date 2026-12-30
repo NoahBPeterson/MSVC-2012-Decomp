@@ -1,6 +1,7 @@
 // Optimizes a loop and brings the available expressions after it up to date when they changed.
+#include "bitvector.h"
+
 struct tagFUNC;
-struct tagBV { struct tagSBV *head; };
 struct tagBLOCK { tagBLOCK *next; char field_4[0x50]; tagBV *available; char field_58[0x60]; int order; };
 struct tagLOOP { tagLOOP *inner; char field_4[0xc]; tagBLOCK *before; tagBLOCK *head; tagBLOCK *tail; tagBLOCK *after; };
 tagBV *GoptCountLoopAvailOut(tagLOOP *);

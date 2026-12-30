@@ -1,6 +1,6 @@
 // Loop hoisting and block-splitting helpers.
+#include "bitvector.h"
 #include "context.h"
-struct tagBV { void *head; };
 struct tagCOMPONENT {
     tagCOMPONENT *next, *parent;
     unsigned long bit;

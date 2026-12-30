@@ -1,6 +1,6 @@
 // Limiting common subexpressions across a loop by its altered registers.
+#include "bitvector.h"
 #include "context.h"
-struct tagBV { char pad_0[4]; unsigned char field_4; };
 struct LoopInner { char pad_0[0x50]; tagBV *field_50; };
 struct TupleNode { char pad_0[0x54]; tagBV *field_54; };
 struct CseList { TupleNode *tuple; CseList *next; };
@@ -25,12 +25,12 @@ void __fastcall GoptLimitCsesFromLoop(tagLOOP *loop)
 {
     GoptCalcLoopAltered(loop);
     tagBV *altered = BvAllocPbv(MPOOL_9);
-    altered->field_4 = 9;
+    altered->pool = 9;
     SbvCopy(altered, loop->field_14->field_50);
     SbvOr(altered, tlsContext.tls_e2a8);
 
     tagBV *keep = BvAllocPbv(MPOOL_9);
-    keep->field_4 = 9;
+    keep->pool = 9;
     SbvCopy(keep, tlsContext.tls_de14);
     SbvMinus(keep, tlsContext.tls_e2a8);
 

@@ -1,7 +1,5 @@
-struct tagBV {
-    void *head;
-    unsigned char pool;
-};
+#include "bitvector.h"
+
 struct tagSSRTREE {
     tagSSRTREE *next;
     union { tagBV *symbols; tagSSRTREE *child; };

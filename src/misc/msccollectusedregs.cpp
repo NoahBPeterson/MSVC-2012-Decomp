@@ -1,4 +1,6 @@
 // Collects into a new sparse bit vector every register an instruction of the function writes.
+#include "bitvector.h"
+
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -33,20 +35,8 @@ public:
     int field_44;
     unsigned short intrinNum;
 };
-typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
 enum tagMEMPOOL { MP_5 = 5 };
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-struct tagBV {
-    tagSBV *head;
-    unsigned char pool;
-};
 tagBV *BvAllocPbv(tagMEMPOOL);
 tagSBV *SbvAlloc(tagBV *);
 void SbvOr(tagBV *, tagBV *);

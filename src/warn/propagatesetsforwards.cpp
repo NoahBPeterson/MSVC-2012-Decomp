@@ -1,10 +1,8 @@
 // build: ltcg
 // Propagates the definition sets forward over the blocks until nothing changes, minding loop headers.
+#include "bitvector.h"
+
 enum tagMEMPOOL { BitPool = 9 };
-struct tagBV {
-    void *nodes;
-    char pool;
-};
 struct tagBLOCK;
 struct tagBLOCKLIST {
     tagBLOCK *block;

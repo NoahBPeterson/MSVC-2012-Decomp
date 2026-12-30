@@ -1,18 +1,7 @@
 // Whether a symbol's bit is set in the sparse bit vector of available symbols.
+#include "bitvector.h"
 #include "context.h"
-typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
-
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;   // 0
-    BitWord bits;             // 4
-    tagSBV *next;             // 0xc
-};
-#pragma pack(pop)
-struct tagBV {
-    tagSBV *head;             // 0
-};
 
 struct tagSYM {
     char pad_0[0x18];

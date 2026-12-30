@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Resolving a register conflict by spilling one of the two values.
+#include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -13,7 +14,6 @@ struct tagSYM {
     int field_24;                        // 0x24
     int offset;
 };
-struct tagBV { void *head; unsigned char pool; };
 enum tagMEMPOOL { Temp = 9 };
 void SbvSetBit(tagBV *, unsigned long);
 void SbvOr(tagBV *, tagBV *);

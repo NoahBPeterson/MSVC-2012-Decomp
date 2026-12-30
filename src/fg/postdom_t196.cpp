@@ -1,14 +1,9 @@
 // build: /O2
 // Post-dominator sets, one bit per block. The bit-vector primitives are expanded here as in bitvect/.
+#include "bitvector.h"
 #include "context.h"
-typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
 extern const BitWord BIT_clear_masks[];
-struct tagBV {
-    BitWord *words;
-    int pool : 8;
-    unsigned bitCount : 24;
-};
 struct tagBLOCK;
 struct tagARC {
     tagARC *nextOut, *nextIn;

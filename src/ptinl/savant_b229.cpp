@@ -1,10 +1,10 @@
 // Functions of ptinl.obj and imeta.obj.
 // build: /EHs-c- /GS
+#include "bitvector.h"
 #include "tuple.h"
 
 struct tagARC;
 struct tagBLOCK;
-struct tagBV;
 struct tagSYM;
 
 struct FlowGraph {
@@ -46,12 +46,6 @@ struct tagSYM {
     unsigned field_20;              // 20: the bit of this register in a set
 };
 
-// A bit vector: a pool byte after the bit count.
-struct tagBV {
-    int field_0;
-    unsigned char field_4;          // 04: the pool it was allocated from
-};
-
 enum { Entry = 1 };
 enum tagMEMPOOL { BvPool = 9 };
 
@@ -74,7 +68,7 @@ void __fastcall PtInlComputeReachingAddresses(tagFUNC *func)
         if (!(block->flags & Entry))
             continue;
         tagBV *reaches = BvAllocPbv(BvPool);
-        reaches->field_4 = BvPool;
+        reaches->pool = BvPool;
         for (Tuple *t = block->first->next; t != block->last; t = t->next) {
             if (!(t->flags & TUPLE_IS_INSTR))
                 continue;
@@ -93,7 +87,7 @@ void __fastcall PtInlComputeReachingAddresses(tagFUNC *func)
     }
 
     tagBV *set = BvAllocPbv(BvPool);
-    set->field_4 = BvPool;
+    set->pool = BvPool;
     int changed;
     do {
         changed = 0;
@@ -203,5 +197,4 @@ extern "C" __declspec(dllimport) int __cdecl _snwprintf_s(unsigned short *, unsi
                                                          const unsigned short *, ...);
 extern "C" __declspec(dllimport) int __cdecl wcsncpy_s(unsigned short *, unsigned, const unsigned short *, unsigned);
 extern "C" __declspec(dllimport) int __cdecl wcscat_s(unsigned short *, unsigned, const unsigned short *);
-
 

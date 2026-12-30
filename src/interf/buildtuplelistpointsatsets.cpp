@@ -1,4 +1,6 @@
 // Adds the symbols a list of instructions reads and writes to the points-to sets of an inline assembly block.
+#include "bitvector.h"
+
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -61,17 +63,6 @@ struct tagSYM {
     int field_34;
     int field_38;
     Tuple *last;
-};
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    unsigned __int64 bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-struct tagBV {
-    tagSBV *head;
-    unsigned char pool;
 };
 struct tagPAS {
     tagPAS *next;

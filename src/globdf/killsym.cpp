@@ -4,21 +4,8 @@
 //
 // The steps on the sparse bit vectors are the library's (src/bitvect), which the original has in line here. They are
 // templates over the pass (0: kill and live, 1: the same for aliases) only to give the two copies their own counts.
+#include "bitvector.h"
 #include "context.h"
-typedef unsigned __int64 BitWord;
-
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-
-struct tagBV {
-    tagSBV *head;
-    signed char pool;
-};
 
 struct SymbolInfo {
     char pad_0[0x20];

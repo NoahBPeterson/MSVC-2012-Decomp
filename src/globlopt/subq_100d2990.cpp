@@ -5,18 +5,16 @@
 // with side effects, defs in nested loops, block moves, ?: operands, and class
 // members that overlap at different offsets.
 
+#include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
 
 enum tagMEMPOOL { POOL_LOPT = 9 };
-typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
 
 struct tagSYM;
 struct tagBLOCK;
 struct tagLOOP;
-struct tagBV;
-struct tagSBV;
 struct tagPAS { tagPAS *next; tagSYM *sym; };
 struct tagSBVNEXTPOS { void *node; unsigned bits[2]; };
 
@@ -83,19 +81,6 @@ struct tagLOOP {
     char field_0[0x14];
     tagBLOCK *head;                 // 0x14
     tagBLOCK *tail;                 // 0x18
-};
-
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-
-struct tagBV {
-    tagSBV *head;                   // 0x00
-    unsigned char pool;             // 0x04
 };
 
 static __forceinline CContext *State()

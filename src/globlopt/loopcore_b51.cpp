@@ -1,4 +1,5 @@
 // The loop optimiser: eliminating induction variables, the variable for a loop's count, and the pass over its blocks.
+#include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -52,11 +53,6 @@ public:
 };
 
 struct tagGOPTLIST;
-
-struct tagBV {
-    void *head;
-    unsigned char pool;
-};
 
 // A value the loop optimiser has hashed.
 struct HashedValue {

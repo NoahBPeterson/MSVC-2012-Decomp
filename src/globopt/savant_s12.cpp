@@ -5,6 +5,7 @@
 // The layouts are the offsets read off the disassembly; each class declares only what the
 // functions of this file touch.
 
+#include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -19,7 +20,6 @@ enum TyFEAlign { ALIGN_FFF = 0xfff };
 struct tagSYM;
 struct tagBLOCK;
 struct tagLOOP;
-struct tagBV;
 struct LoptSymUse;
 
 class TupleType {
@@ -109,10 +109,6 @@ struct tagBVNode {
     unsigned key;                       // 0x00
     unsigned __int64 words;             // 0x04
     tagBVNode *next;                    // 0x0c
-};
-
-struct tagBV {
-    tagBVNode *root;                    // 0x00
 };
 
 struct tagBLOCK {

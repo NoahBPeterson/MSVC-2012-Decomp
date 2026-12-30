@@ -1,5 +1,6 @@
 // build: ltcg
 // Begin available ranges for registers left after removing conflicts.
+#include "bitvector.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
@@ -14,23 +15,12 @@ struct tagSYM {
     unsigned index;
 };
 
-typedef unsigned __int64 BitWord;
 #pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
 struct tagSBVNEXTPOS {
     tagSBV *node;
     BitWord remaining;
 };
 #pragma pack(pop)
-struct tagBV {
-    tagSBV *head;
-    int pool : 8;
-    unsigned bitCount : 24;
-};
 extern const BitWord BIT_clear_masks[];
 // SbvNextEx (src/bitvect/iterate.cpp) as the whole program's build sees it: it does not keep `pos`.
 __declspec(noinline) unsigned long SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos)

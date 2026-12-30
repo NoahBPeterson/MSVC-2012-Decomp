@@ -1,27 +1,10 @@
 // build: ltcg /Zc:wchar_t-
 // The hash table of global registers of the old allocator (color.obj).
+#include "bitvector.h"
 #include <string.h>
 #include "context.h"
 
 // Sparse vector layout from bitvect/storage.h.
-typedef unsigned __int64 BitWord;
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-
-struct tagBV {
-    union {
-        BitWord *words;
-        tagSBV *head;
-        tagBV *nextFree;
-    };
-    int pool : 8;
-    unsigned bitCount : 24;
-};
 
 struct VectorPools {
     tagSBV *first[47];

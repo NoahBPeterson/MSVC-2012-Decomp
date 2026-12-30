@@ -1,3 +1,4 @@
+#include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -24,16 +25,7 @@ enum { REG_FLAGS = 0x161 };
 
 // SbvTestBit (src/bitvect/sets.cpp, 0x100d3900). The whole-program link sees that it writes no memory; static, so that a
 // plain build sees it too.
-typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-struct tagBV { tagSBV *head; };
 
 static __forceinline tagSBV *GetNode(tagBV *bv, unsigned long bit)
 {

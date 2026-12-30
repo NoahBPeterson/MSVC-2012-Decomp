@@ -1,14 +1,10 @@
+#include "bitvector.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 // MscExpandRestoreLoc: move a restore location to the common post-dominator of the current ones.
 #include "tuple.h"
 
-struct tagBV {
-    unsigned long long *words;  // 0x00
-    int pool : 8;               // 0x04
-    unsigned bitCount : 24;
-};
 struct tagARC;
 struct tagSHRINKLOC;
 

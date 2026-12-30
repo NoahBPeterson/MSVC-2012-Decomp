@@ -1,8 +1,8 @@
 // build: ltcg /Ob1 /Zc:wchar_t-
 // Rewriting pseudo-registers and split global registers.
+#include "bitvector.h"
 #include "context.h"
 enum tagMEMPOOL { MEMPOOL_9 = 9 };
-struct tagBV { void *head; unsigned char pool; };
 struct RegInfo { unsigned long bit; };
 struct tagSYM {
     int field_0;

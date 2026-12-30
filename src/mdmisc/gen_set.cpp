@@ -1,25 +1,15 @@
 // The registers an instruction names, added to its block's gen set (mdmisc.obj).
+#include "bitvector.h"
 #include <intrin.h>
 #include "context.h"
 #pragma intrinsic(_BitScanForward)
 
-typedef unsigned __int64 BitWord;
-
 #pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;         // 0x00
-    BitWord bits;                   // 0x04
-    tagSBV *next;                   // 0x0c
-};
 struct tagSBVNEXTPOS {
     tagSBV *node;                   // 0x00
     BitWord remaining;              // 0x04
 };
 #pragma pack(pop)
-
-struct tagBV {
-    tagSBV *head;                   // 0x00
-};
 
 // An entry of the table of physical registers.
 struct tagSYM {

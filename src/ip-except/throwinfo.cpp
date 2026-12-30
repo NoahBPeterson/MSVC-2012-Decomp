@@ -1,4 +1,6 @@
 // build: ltcg /Ob1
+#include "bitvector.h"
+
 #pragma pack(push, 1)
 struct tagMOD;
 struct Initializer {
@@ -23,10 +25,6 @@ struct tagSYMBOL {
 #pragma pack(pop)
 tagSYMBOL *symlook(unsigned long, tagMOD *);
 enum tagMEMPOOL { POOL_0 };
-struct tagBV {
-    int field_0;
-    char pool;
-};
 tagBV *BvAllocPbv(tagMEMPOOL);
 unsigned char SbvOrWithChange(tagBV *, tagBV *);
 unsigned char SbvTestAndSetBit(tagBV *, unsigned long);
@@ -71,7 +69,7 @@ bool CppEHRegionNode::UpdateCumulativeThrownTypes(tagBV *types)
     return SbvOrWithChange(cumulativeThrownTypes, types) ? true : false;
 }
 
-// @ 0x1013a5b0 forced 0,2,1; frame align pad; reg t85 eax
+// @ 0x1013a5b0 forced 0,2,1; frame align pad; reg t73 eax
 bool CppEHRegionNode::AddInFlightThrowInfoSymbol(tagSYMBOL *symbol)
 {
     if (!inFlight) {

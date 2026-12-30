@@ -1,12 +1,9 @@
 // build: ltcg
 // Warns about each variable that some path reads before anything is assigned to it.
+#include "bitvector.h"
 #include "context.h"
 struct tagGRAPH;
 struct tagBLOCK;
-struct tagBV {
-    void *words;
-    unsigned char pool;
-};
 struct tagSBVNEXTPOS {
     int field_0[3];
 };

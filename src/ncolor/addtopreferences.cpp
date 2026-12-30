@@ -1,21 +1,10 @@
 // Gather register preferences for a tuple, preserving an existing list and
 // optionally appending new preferences to its tail.
+#include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
 
-typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
-
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-struct tagBV {
-    tagSBV *head;
-};
 
 struct tagSYM {
     char pad_0[0xc];
@@ -39,7 +28,6 @@ struct tagNCOLLIFETIME {
     unsigned flags;
     char pad_50[0xc];
 };
-
 
 // The allocator's state, read through a pointer: its address is worked out once and the fields are read relative to it.
 static __forceinline CContext *State()

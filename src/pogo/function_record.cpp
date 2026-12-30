@@ -1,12 +1,12 @@
 // build: /GS
 // What the program database keeps of modules and functions: opening the module, a function's record and override, and
 // inlining by the profile's counts.
+#include "bitvector.h"
 #include "probe_info.h"
 #include "context.h"
 
 CHECKED_READ(node)
 
-struct tagBV { int head; };
 struct tagMOD {
     int field_0[2];
     const unsigned short *name;                         // 0x8

@@ -1,4 +1,5 @@
 // build: ltcg
+#include "bitvector.h"
 #include <intrin.h>
 #include "context.h"
 #pragma intrinsic(_ReadWriteBarrier)
@@ -52,19 +53,7 @@ struct tagMOD {
 };
 struct Overlay;
 
-typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-struct tagBV {
-    tagSBV *head;
-    signed char pool;
-};
 
 enum tagMEMPOOL { StackPool = 9 };
 tagBV *BvAllocPbv(tagMEMPOOL);
@@ -245,7 +234,7 @@ __forceinline int StackPack::ReuseColor(tagSYM *sym, int index, int reusable)
     return i;
 }
 
-// @ 0x100e1b40 forced 0,1,5,6,7,9,10,34,2,3,4,11,12,13,14,15,29,27,28,30,31,32,33,35,36,37,39,45,46,47,49,50,51,52,54,55,56,57,58,53,48,16,17,18,19,20,21,22,23,24,25,26,38,40/41,42,43,44,8; conv ?PartitionSortedColors@StackPack@@IAEXPAUtagFUNC@@H@Z dead=2; reg _used$1#2 ecx; reg _used$1#1 edx; reg _object$1 ecx; prio t954 last; order 33 3 < 1; order 34 2 < 1; order 8 7 < 6
+// @ 0x100e1b40 forced 0,1,5,6,7,9,10,34,2,3,4,11,12,13,14,15,29,27,28,30,31,32,33,35,36,37,39,45,46,47,49,50,51,52,54,55,56,57,58,53,48,16,17,18,19,20,21,22,23,24,25,26,38,40/41,42,43,44,8; conv ?PartitionSortedColors@StackPack@@IAEXPAUtagFUNC@@H@Z dead=2; reg _used$1#2 ecx; reg _used$1#1 edx; reg _object$1 ecx; prio t986 last; order 33 3 < 1; order 34 2 < 1; order 8 7 < 6
 void StackPack::ColorStackElements(tagFUNC *func, tagBV *)
 {
     int total = 0;

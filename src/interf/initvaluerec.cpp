@@ -1,14 +1,10 @@
 // Inserting a new record into a symbol's initial-value points-to set.
+#include "bitvector.h"
 #include "internal.h"
 
 struct tagSYMBOL {
     char pad[0x28];
     volatile unsigned field_28;             // read as a dword, then narrowed to a byte
-};
-
-struct tagBV {
-    int field_0;
-    unsigned char field_4;                  // the pool that owns the bit vector
 };
 
 struct tagITFINITVALREC {
@@ -36,7 +32,7 @@ tagBV *__fastcall ItfInsertInitValueRec(tagSYMBOL *sym)
     tagITFINITVALREC *rec = (tagITFINITVALREC *)getmem(5, 0xc);
     rec->sym = sym;
     tagBV *bv = BvAllocPbv((tagMEMPOOL)5);
-    bv->field_4 = 5;
+    bv->pool = 5;
     rec->bv = bv;
     rec->next = g_103e7aa0[kind].value;
     g_103e7aa0[kind].value = rec;

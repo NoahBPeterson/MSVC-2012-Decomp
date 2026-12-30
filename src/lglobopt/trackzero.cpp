@@ -1,17 +1,12 @@
 // build: ltcg
 // Tracking the 32-bit parts of the XMM registers that are zero at the end of each block, to a fixed point over the
 // flow graph. LgoEvaluateZero does one block.
+#include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
 
 class Tuple;
 struct tagBLOCK;
-
-struct tagBV {
-    unsigned __int64 *words;                 // +0
-    int pool : 8;                            // +4
-    unsigned size : 24;
-};
 
 struct Node {
     Node *next;                              // +0
@@ -75,7 +70,7 @@ static __forceinline unsigned char Flag364(tagMOD *g)
 // The original link knows that this callee leaves edx alone: the caller keeps a value there over the call.
 __declspec(noinline) void FbvZeroAll(tagBV *bv)
 {
-    unsigned count = (bv->size + 63) >> 6;
+    unsigned count = (bv->bitCount + 63) >> 6;
     unsigned __int64 *word = bv->words;
     while (count--)
         *word++ = 0;
@@ -84,7 +79,7 @@ __declspec(noinline) void FbvZeroAll(tagBV *bv)
 static __forceinline tagBV *NewFbv()
 {
     tagBV *bv = BvAllocPbv((tagMEMPOOL)9);
-    bv->size = 0x40;
+    bv->bitCount = 0x40;
     bv->words = (unsigned __int64 *)getmem(9, 8);
     bv->pool = 9;
     return bv;
@@ -93,7 +88,7 @@ static __forceinline tagBV *NewFbv()
 static __forceinline void AndInto(tagBV *dst, tagBV *src)
 {
     unsigned __int64 *out = dst->words;
-    unsigned count = (src->size + 63) >> 6;
+    unsigned count = (src->bitCount + 63) >> 6;
     unsigned __int64 *in = src->words;
     do {
         *out &= *in;
@@ -105,7 +100,7 @@ static __forceinline void AndInto(tagBV *dst, tagBV *src)
 static __forceinline void CopyInto(tagBV *dst, tagBV *src)
 {
     unsigned __int64 *out = dst->words;
-    unsigned count = (src->size + 63) >> 6;
+    unsigned count = (src->bitCount + 63) >> 6;
     unsigned __int64 *in = src->words;
     do {
         *out++ = *in++;

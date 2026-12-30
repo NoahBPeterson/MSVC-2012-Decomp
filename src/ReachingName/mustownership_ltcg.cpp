@@ -2,13 +2,10 @@
 // @ 0x101e1c20 exact
 // ReachingNameAnalyzer::ReachingToMustOwnership (ReachingName.obj), with the map as the public names spell it:
 // its allocator draws from pool 9.
+#include "bitvector.h"
 #include <unordered_map>
 #include "pool.h"
 
-struct tagBV {
-    void *head;
-    unsigned char pool;                         // +4
-};
 struct tagSYM {
     char pad_0[0xc];
     tagSYM *base;                               // +0xc

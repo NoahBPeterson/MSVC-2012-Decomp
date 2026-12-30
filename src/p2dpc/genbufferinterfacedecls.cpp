@@ -1,4 +1,6 @@
 // Writes the interfaces that give read-only and writable buffers the same methods.
+#include "bitvector.h"
+
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -71,10 +73,6 @@ template<int Pool, class T> class UTCPoolAllocator {
 };
 typedef std::vector<Tuple *, UTCPoolAllocator<8, Tuple *> > TupleVector;
 typedef std::_Tree<std::_Tmap_traits<unsigned, long, std::less<unsigned>, UTCPoolAllocator<8, std::pair<unsigned, long> >, false> > BufferMap;
-struct tagBV {
-    void *words;
-    unsigned char pool;
-};
 struct tagSBVNEXTPOS {
     int field_0[3];
 };

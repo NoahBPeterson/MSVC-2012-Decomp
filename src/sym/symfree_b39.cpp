@@ -3,6 +3,7 @@
 // The map and the symbol table are thread-local variables of their own here: c2 cannot fold the address of the map into
 // the bucket's offset, which gives the original's `add ebx, 8`.
 
+#include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -50,20 +51,7 @@ struct tagBESYMTAB {
 };
 
 // The sparse bit vector and its chunks (src/bitvect/storage.h has the same).
-typedef unsigned __int64 BitWord;
 extern const BitWord BIT_clear_masks[];
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-struct tagBV {
-    union { BitWord *words; tagSBV *head; };
-    int pool : 8;
-    unsigned bitCount : 24;
-};
 
 char *getmem(unsigned pool, unsigned bytes);
 void __fastcall SbvFreeNode(tagBV *bv, tagSBV *node);

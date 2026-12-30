@@ -2,15 +2,12 @@
 // MergeDeclarationToDefinitionMap: folds the declaration -> definition pairs
 // into the lookup context's maps, keeping the conflicting type ids in a bit vector.
 #define _HAS_EXCEPTIONS 0
+#include "bitvector.h"
 #include "pool.h"
 #include <unordered_map>
 #include <vector>
 
 struct tagMOD;
-struct tagBV {
-    unsigned field_0;
-    unsigned char field_4;
-};
 struct tagRICHTYPE {
     unsigned id;
     unsigned char kind;
@@ -74,7 +71,7 @@ void TypeSystem::LookupContext::MergeDeclarationToDefinitionMap(MergedDec2DefVec
         tagBV *bits = conflictingTypeIDs.value;
         if (!bits) {
             bits = BvAllocPbv(TypePool);
-            bits->field_4 = (unsigned char)TypePool;
+            bits->pool = (unsigned char)TypePool;
             conflictingTypeIDs = bits;
         }
         if (!SbvTestBit(bits, type->id)) {

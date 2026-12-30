@@ -1,4 +1,6 @@
 // Assign stack element numbers and flag the kind-five subset for coloring.
+#include "bitvector.h"
+
 struct tagSYM {
     char pad_0[8];
     unsigned char kind, flags, flags_a;
@@ -7,16 +9,6 @@ struct tagSYM {
     char pad_38[8];
     unsigned slot;
     unsigned char flags44;
-};
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned base;
-    unsigned __int64 bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-struct tagBV {
-    tagSBV *head;
 };
 extern const unsigned __int64 BIT_masks[];
 tagSBV *__fastcall SbvAlloc(tagBV *);
@@ -40,8 +32,8 @@ static __forceinline tagSBV *SbvGetOrAddNode(tagBV *bv, unsigned long bit)
     tagSBV **link = &bv->head;
     tagSBV *node = *link;
     while (node) {
-        if (node->base >= first) {
-            if (node->base == first)
+        if (node->firstBit >= first) {
+            if (node->firstBit == first)
                 return node;
             break;
         }
@@ -49,7 +41,7 @@ static __forceinline tagSBV *SbvGetOrAddNode(tagBV *bv, unsigned long bit)
         node = *link;
     }
     node = SbvAlloc(bv);
-    node->base = first;
+    node->firstBit = first;
     node->next = *link;
     *link = node;
     return node;

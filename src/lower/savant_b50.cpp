@@ -1,6 +1,7 @@
 // lowerw.obj, lur.obj, lower.obj: type conversions of the wide machine, shifts by one turned into strength-reduced
 // addresses, and the scratch registers of a call.
 
+#include "bitvector.h"
 #include <string.h>
 #include "context.h"
 #include "typemap.h"
@@ -33,7 +34,6 @@ private:
 struct tagSYMBOL;
 struct tagLOOP;
 class Tuple;
-struct tagBV;
 
 class BottomUpInformation {
 public:
@@ -264,10 +264,6 @@ struct SetNode {
     unsigned index;
     unsigned __int64 bits;                          // +4
     SetNode *next;                                  // +0xc
-};
-struct tagBV {
-    SetNode *first;
-    signed char pool;                               // +4
 };
 struct FreeTuple { void *vtable; FreeTuple *next; };
 struct GlobalState { char field_0[0xe8]; unsigned char flags_e8; };

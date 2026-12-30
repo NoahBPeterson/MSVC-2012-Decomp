@@ -1,14 +1,9 @@
 // build: /O2
 // Dominator sets for forward edges. The bit-vector primitives are
 // expanded here as in bitvect/storage.cpp, sets.cpp and update.cpp.
+#include "bitvector.h"
 #include "context.h"
-typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
-struct tagBV {
-    union { BitWord *words; tagBV *nextFree; };
-    int pool : 8;
-    unsigned bitCount : 24;
-};
 struct tagBLOCK;
 struct tagARC {
     tagARC *nextOut, *nextIn;

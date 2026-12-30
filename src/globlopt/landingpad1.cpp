@@ -1,11 +1,8 @@
 // First phase of optimizing a landing pad: refresh the available-expression set.
+#include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagBV {
-    char pad[4];
-    unsigned char field_4;
-};
 enum tagMEMPOOL;
 struct tagGOPTLIST {
     char pad[4];
@@ -35,7 +32,7 @@ void __fastcall LoptOptimizeLandingPadPhase1(tagLOOP *loop, tagFUNC *func)
 {
     tagFUNC *f = loop->func;
     tagBV *bv = BvAllocPbv((tagMEMPOOL)9);
-    bv->field_4 = 9;
+    bv->pool = 9;
     SbvCopy(bv, f->field_50);
     tlsContext.available = bv;
     for (Tuple *t = f->first->next; t != f->last; t = t->next) {

@@ -1,10 +1,10 @@
 // The induction variables of a loop: every plain integer variable that the loop assigns starts as a candidate, and
 // those with an assignment that is not `iv = iv` or `iv = iv +- constant` are taken out until nothing changes.
+#include "bitvector.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
-typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
 
 struct tagSYM {
@@ -31,18 +31,6 @@ struct tagLOOP {
     char field_0[0x14];
     tagBLOCK *firstBlock;           // 0x14
     tagBLOCK *lastBlock;            // 0x18
-};
-
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-
-struct tagBV {
-    tagSBV *head;
 };
 
 // The last test of the function reads `kind` and `dst` again for every condition (accessors.h).

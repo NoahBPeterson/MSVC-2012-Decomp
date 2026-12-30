@@ -1,9 +1,6 @@
 // Global data-flow: tear down the gen/kill bit vectors of available expressions.
+#include "bitvector.h"
 #include "context.h"
-struct tagBV {
-    tagBV *next;                                // 0x0, free-list link
-    signed char pool;                           // 0x4
-};
 
 void __fastcall SbvFreeList(tagBV *bv);
 
@@ -17,7 +14,7 @@ void __fastcall SbvFreeList(tagBV *bv);
     if (bv) {                                   \
         SbvFreeList(bv);                        \
         int idx = (signed char)bv->pool;        \
-        bv->next = FREELIST(idx);               \
+        bv->nextFree = FREELIST(idx);               \
         FREELIST(idx) = bv;                     \
     }                                           \
 } while (0)

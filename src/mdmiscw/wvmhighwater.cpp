@@ -1,10 +1,7 @@
 // Register pressure of a function's local variables, block by block.
+#include "bitvector.h"
 #include "fleet/mdmiscw_wvm.h"
 
-struct tagBV {
-    int field_0;
-    unsigned char pool;                              // +4
-};
 struct tagBLK_REGPRES_DATA {
     tagBV *liveIn, *liveOut;
     tagBV *use, *kill, *defined;

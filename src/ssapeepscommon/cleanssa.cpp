@@ -1,6 +1,7 @@
 // The CleanSSA pass: its per-function state, the propagation of the
 // definitions that reach each block, and the proof that two definitions are
 // the same constant.
+#include "bitvector.h"
 #include "context.h"
 struct tagBLOCK;
 
@@ -25,10 +26,6 @@ enum tagMEMPOOL { MEMPOOL_SSA = 8 };
 
 // The 32 registers that CleanSSA tracks, and the flags register.
 enum { TRACKED_REGS = 33 };
-
-struct tagBV {
-    unsigned __int64 *words;        // 0x00
-};
 
 // An entry of a block's predecessor list.
 struct BlockEdge {

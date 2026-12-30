@@ -1,6 +1,7 @@
 // build: ltcg /GS
 // CleanSSA's walk that collects what each block defines: the definition made last in it for each tracked register, and
 // the operand that belongs to each SSA definition number.
+#include "bitvector.h"
 #include <intrin.h>
 #include "accessors.h"
 #include "context.h"
@@ -23,8 +24,6 @@ struct tagSYM {
     char pad_24[0x64 - 0x24];       // 0x24
 };
 
-struct tagBV;
-
 class Tuple {
 public:
     void *vtable;                   // 0x00
@@ -45,11 +44,6 @@ public:
 
 // A set of register numbers: a sorted list of 64-bit words, or a flat array.
 #pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;         // 0x00
-    unsigned __int64 bits;          // 0x04
-    tagSBV *next;                   // 0x0c
-};
 
 // A walk over a list: the word it is in, and the bits of it that are still to come.
 struct tagSBVNEXTPOS {
@@ -57,13 +51,6 @@ struct tagSBVNEXTPOS {
     unsigned __int64 remaining;     // 0x04
 };
 #pragma pack(pop)
-
-struct tagBV {
-    union {                         // 0x00
-        unsigned __int64 *words;
-        tagSBV *head;
-    };
-};
 
 struct tagBLOCK {
     tagBLOCK *next;                 // 0x00

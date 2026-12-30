@@ -1,9 +1,9 @@
 // Lowering: the extra register masks passed to calls with packed float operands.
 // Tuple is declared here and not taken from tuple.h: LoUseYMMXHRegsInCall needs its private operator new.
+#include "bitvector.h"
 #include "context.h"
 enum tagMEMPOOL { MP_HEAP = 0 };
 struct tagSYM { char field_0[0x64]; };      // a register's symbol: those stand in a table
-struct tagBV;
 
 class TupleType {
 public:
@@ -53,17 +53,6 @@ extern TupleType g_103fa7e4;
 unsigned long MapOpcode(unsigned long op);
 
 // 64 bits of a sparse bit vector, from bit `base` on.
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long base;
-    unsigned __int64 bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-struct tagBV {
-    tagSBV *ranges;
-    unsigned char field_4;                  // the memory pool of its ranges
-};
 struct tagSBVNEXTPOS { char data[12]; };
 
 tagBV *BvAllocPbv(tagMEMPOOL pool);
@@ -78,14 +67,14 @@ void SbvMinus(tagBV *dst, tagBV *src);
 void __fastcall LoAddCallXMMXHRegs(Tuple *t)
 {
     tagBV *bv = BvAllocPbv((tagMEMPOOL)1);
-    bv->field_4 = 1;
+    bv->pool = 1;
     for (unsigned i = 0xc0; i <= 0xcf; ++i) {
         if ((RegAttrib[i] & 3) != 1) {
             if (!Tuple::FindDstRegInterf(t, (tagSYM *)((char *)((void *&)tlsContext.registers) + i * 0x64)))
                 SbvSetBit(bv, i);
         }
     }
-    if (!bv->ranges) {
+    if (!bv->head) {
         SbvFree(bv);
         return;
     }
@@ -96,11 +85,11 @@ void __fastcall LoAddCallXMMXHRegs(Tuple *t)
 static __forceinline tagSBV *GetOrAddRange(tagBV *bv, unsigned long bit)
 {
     unsigned long base = bit & ~63UL;
-    tagSBV **link = &bv->ranges;
+    tagSBV **link = &bv->head;
     tagSBV *range = *link;
     while (range) {
-        if (range->base >= base) {
-            if (range->base == base)
+        if (range->firstBit >= base) {
+            if (range->firstBit == base)
                 return range;
             break;
         }
@@ -108,7 +97,7 @@ static __forceinline tagSBV *GetOrAddRange(tagBV *bv, unsigned long bit)
         range = *link;
     }
     tagSBV *added = SbvAlloc(bv);
-    added->base = base;
+    added->firstBit = base;
     added->next = *link;
     *link = added;
     return added;
@@ -145,9 +134,9 @@ __forceinline Tuple *Tuple::MakePhysRegInline(unsigned long op, unsigned long nu
 void LoUseYMMXHRegsInCall(Tuple *t)
 {
     tagBV *available = BvAllocPbv((tagMEMPOOL)8);
-    available->field_4 = 8;
+    available->pool = 8;
     tagBV *used = BvAllocPbv((tagMEMPOOL)8);
-    used->field_4 = 8;
+    used->pool = 8;
     for (unsigned i = 0x76; i <= 0x7f; ++i) {
         SetBit(available, i);
         SetBit(used, i);

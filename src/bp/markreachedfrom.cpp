@@ -1,7 +1,5 @@
 // Marks every block reachable from the given block using its bitvector.
-struct tagBV {
-    unsigned __int64 *words; // 0x00
-};
+#include "bitvector.h"
 
 struct tagBLOCK {
     tagBLOCK *next;          // 0x00

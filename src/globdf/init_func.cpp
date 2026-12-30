@@ -1,3 +1,4 @@
+#include "bitvector.h"
 #include "flowblocks.h"
 #include <string.h>
 #include "context.h"
@@ -21,10 +22,6 @@ struct tagBESYMTAB {
     SymbolPage *pages;
     char field_14[0x34];
     int count;
-};
-struct tagBV {
-    int field_0;
-    unsigned char pool;
 };
 enum tagMEMPOOL { FlowPool = 12 };
 tagBV *BvAllocPbv(tagMEMPOOL);

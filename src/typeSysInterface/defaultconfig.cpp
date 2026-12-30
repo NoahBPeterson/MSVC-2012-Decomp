@@ -1,8 +1,6 @@
+#include "bitvector.h"
+
 enum tagMEMPOOL { POOL_22 = 0x22 };
-struct tagBV {
-    int field_0;
-    unsigned char pool;
-};
 
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;

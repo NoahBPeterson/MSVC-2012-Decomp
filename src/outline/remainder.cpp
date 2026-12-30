@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // Remaining outline.obj functions, recorded as open pending a byte-exact source.
+#include "bitvector.h"
 #include <string.h>
 #include "context.h"
 #pragma intrinsic(memset)
@@ -279,7 +280,6 @@ void __fastcall OtlCreateMetadataForOutlinee(tagFUNC *a, tagFUNC *b)
         to->metadata->kind = 6;
 }
 
-struct tagBV { int field_0; unsigned char pool; };
 // Where a walk over the bits of a tagBV stands.
 struct tagSBVNEXTPOS { void *node; unsigned bits[2]; };
 enum { REGISTER_COUNT = 364, NO_BIT = -1 };

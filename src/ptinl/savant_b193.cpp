@@ -1,9 +1,9 @@
 // Functions of ptinl.obj brought together in one file.
+#include "bitvector.h"
 #include "tuple.h"
 #include "ptinl.h"
 #include "context.h"
 
-struct tagBV;
 struct tagSYMBOL;
 struct tagSYM;
 struct tagFUNC;
@@ -100,19 +100,6 @@ enum tagMEMPOOL { MEMPOOL_9 = 9 };
 struct tagPROBEINFO;
 
 // 64 bits of a sparse bit vector.
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;         // 0x00
-    unsigned __int64 bits;          // 0x04
-    tagSBV *next;                   // 0x0c
-};
-#pragma pack(pop)
-
-// A bit vector; its memory pool at +4.
-struct tagBV {
-    tagSBV *head;                   // 0x00, sorted
-    unsigned char pool;             // 0x04
-};
 
 // Another view of the function's flow graph.
 struct tagGRAPH {

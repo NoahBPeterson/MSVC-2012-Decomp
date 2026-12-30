@@ -1,4 +1,5 @@
 // Allocate or recycle a symbol and add its bit to the register class's sparse set.
+#include "bitvector.h"
 #include "context.h"
 struct tagSYM {
     unsigned type;                          // 0x00
@@ -15,17 +16,6 @@ struct tagSYM {
     tagSYM *canonical;                      // 0x3c
     char pad_40[0x24];
 };
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned base;
-    unsigned __int64 bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-struct tagBV {
-    tagSBV *head;
-    signed char pool;
-};
 extern const int RegClass[];
 extern const unsigned __int64 BIT_masks[64];
 
@@ -38,8 +28,8 @@ static __forceinline tagSBV *WordOf(tagBV *set, unsigned base)
     tagSBV **link = &set->head;
     tagSBV *block = *link;
     while (block) {
-        if (block->base >= base) {
-            if (block->base == base)
+        if (block->firstBit >= base) {
+            if (block->firstBit == base)
                 return block;
             break;
         }
@@ -47,7 +37,7 @@ static __forceinline tagSBV *WordOf(tagBV *set, unsigned base)
         block = *link;
     }
     block = SbvAlloc(set);
-    block->base = base;
+    block->firstBit = base;
     block->next = *link;
     *link = block;
     return block;

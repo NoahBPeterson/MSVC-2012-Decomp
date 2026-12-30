@@ -1,22 +1,8 @@
 // build: ltcg /O2
 // Backward liveness scan over each block, followed by region propagation.
+#include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
-
-typedef unsigned __int64 BitWord;
-
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-
-struct tagBV {
-    tagSBV *head;
-    signed char pool;
-};
 
 void SbvCopy(tagBV *, tagBV *);
 void SbvFreeNode(tagBV *, tagSBV *);

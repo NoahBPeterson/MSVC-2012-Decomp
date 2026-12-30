@@ -1,30 +1,12 @@
 // build: /O2 /Oy-
 // Backward "may be used before set" propagation for the uninitialised-variable
 // warning pass: one sparse bit vector per block, iterated to a fixed point.
+#include "bitvector.h"
 #include "context.h"
 
 // Sparse vector as in bitvect/storage.h.
-typedef unsigned __int64 BitWord;
 enum tagMEMPOOL : int;
 char *getmem(unsigned pool, unsigned bytes);
-
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-
-struct tagBV {
-    union {
-        BitWord *words;
-        tagSBV *head;
-        tagBV *nextFree;
-    };
-    int pool : 8;
-    unsigned bitCount : 24;
-};
 
 struct tagBLOCK;
 struct tagNATURALLOOP;

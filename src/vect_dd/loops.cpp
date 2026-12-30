@@ -1,14 +1,11 @@
 // build: /Ob1
 // Loop nesting and subscript records used by data-dependence analysis.
+#include "bitvector.h"
 #include "vect.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
-struct tagBV {
-    void *nodes;
-    unsigned char pool;
-};
 enum tagMEMPOOL { InnerLoopPool = 9, DependencePool = 0x21 };
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvSetBit(tagBV *, unsigned long);

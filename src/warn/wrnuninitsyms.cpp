@@ -1,4 +1,5 @@
 // Finds the uses of automatic variables that no definition reaches and warns about them.
+#include "bitvector.h"
 #include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
@@ -35,7 +36,6 @@ public:
     int field_44;
     unsigned short intrinNum;
 };
-struct tagBV { unsigned __int64 *words; unsigned char pool; };
 struct tagNATURALLOOP;
 struct tagMOD { char field_0[0x388]; unsigned char flags_388; };
 struct tagEDGE { int field_0; tagEDGE *next; tagBLOCK *block; char field_c[4]; unsigned flags; };

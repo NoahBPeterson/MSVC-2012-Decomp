@@ -2,6 +2,7 @@
 // build: ltcg
 // wpatd: what a call to a trackable function says about the memory-reference alignment of its parameters. The callee's
 // list, when it has one, is lowered to what this call guarantees; else a new list is made from this call.
+#include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -45,10 +46,6 @@ struct tagSYM {
 struct tagMOD {
     char field_0[0x398];
     unsigned char flags;                            // 0x398
-};
-struct tagBV {
-    void *head;                                     // 0x00
-    unsigned char pool;                             // 0x04
 };
 enum tagMEMPOOL { MEMPOOL_9 = 9 };
 

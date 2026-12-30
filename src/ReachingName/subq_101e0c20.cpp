@@ -1,12 +1,8 @@
 // @ 0x101e0c20 forced inline ??$_Fn@V?$UTCPoolAllocator@$08U?$_List_node@U?$pair@$$CBU?$pair@KK@std@@PAUtagBV@@@std@@PAX@std@@@@U?$pair@$$CBU?$pair@KK@std@@PAUtagBV@@@std@@U?$pair@U?$pair@KK@std@@PAUtagBV@@@3@@_Alloc_construct@std@@SIXU_Wrap_int@1@AAV?$UTCPoolAllocator@$08U?$_List_node@U?$pair@$$CBU?$pair@KK@std@@PAUtagBV@@@std@@PAX@std@@@@PAU?$pair@$$CBU?$pair@KK@std@@PAUtagBV@@@1@$$QAU?$pair@U?$pair@KK@std@@PAUtagBV@@@1@@Z no
 // build: ltcg
+#include "bitvector.h"
 #include <unordered_map>
 #include <utility>
-
-struct tagBV {
-    void *head;
-    unsigned char pool;
-};
 
 // The compiler's pool allocator as the public names spell it; its members live in other
 // translation units, so only the declarations are reproduced here (construct stays a call).

@@ -1,18 +1,9 @@
 // BLOCK.reach: for each block the set of the blocks that reach it (fixed point over the predecessors), lg.obj.
 // build: /O2
+#include "bitvector.h"
 #include "pool.h"
 #include "context.h"
-typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
-
-struct tagBV {
-    union {
-        BitWord *words;
-        tagBV *nextFree;
-    };
-    int pool : 8;
-    unsigned bitCount : 24;
-};
 
 struct tagBLOCK;
 struct tagARC {

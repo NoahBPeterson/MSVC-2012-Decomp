@@ -2,6 +2,7 @@
 // @ 0x101e4d80 forced conv ?SsaOptimizeWriteThru@@YIHPAVTuple@@00H@Z dead=1; speed off; counts entry=0 bi@73.0=0:0:0 fill; frame align pad
 // SsaBasedGnarlyEhDefTD from ssa_seh.obj: a definition inside a __try is made write-through when one of its uses
 // can be reached through the handler, and the write-through bit is marked on the try regions that need it.
+#include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -26,11 +27,6 @@ struct tagREGION {
 struct tagTUPLELIST {
     Tuple *tup;
     tagTUPLELIST *next;
-};
-
-struct tagBV {
-    int field_0;
-    unsigned char pool;                             // +4
 };
 
 enum tagMEMPOOL { MEMPOOL_0 };

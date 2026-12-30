@@ -1,11 +1,11 @@
 // Building the address-mode expression of a tuple: a data address or an integer constant, then an add.
+#include "bitvector.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
 CHECKED_READ(sym)
 
-struct tagBV { char pad_0[4]; unsigned char pool_kind; };
 void __fastcall SbvSetBit(tagBV *bv, unsigned long bit);
 
 extern const unsigned long SymAddressOpcode[];

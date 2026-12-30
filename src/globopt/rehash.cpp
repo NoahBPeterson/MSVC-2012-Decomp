@@ -3,6 +3,7 @@
 // value is entered in the value table once more with that value in its place.  Where the new expression has a symbol
 // of its own, a copy from the old symbol to the new one is put behind the instruction, so that later instructions
 // that compute the same value under the new name are found.
+#include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -68,17 +69,6 @@ struct tagHASHENTRY {
     TupleType type;                                 // +8
     Tuple *src;                                     // +0xc
     tagSYM *sym;                                    // +0x10
-};
-
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    unsigned __int64 bits;                          // +4
-    tagSBV *next;                                   // +0xc
-};
-#pragma pack(pop)
-struct tagBV {
-    tagSBV *head;
 };
 
 extern const unsigned __int64 BIT_masks[];

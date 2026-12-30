@@ -1,4 +1,6 @@
 // Solves the four data-flow problems of partial inlining over the blocks until nothing changes.
+#include "bitvector.h"
+
 enum tagMEMPOOL { POOL_9 = 9, POOL_12 = 0x12 };
 struct tagSYM;
 struct tagSYMBOL;
@@ -36,10 +38,6 @@ public:
     unsigned short intrinNum;
 };
 struct tagARC;
-struct tagBV {
-    struct tagSBV *head;
-    unsigned char pool;
-};
 struct tagBLOCK {
     tagBLOCK *next;
     tagBLOCK *prev;

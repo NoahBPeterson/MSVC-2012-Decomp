@@ -1,5 +1,6 @@
 // build: ltcg /EHs-c-
 // Makes the function that takes over a range of another one's instructions.
+#include "bitvector.h"
 #include "pool.h"
 #include <list>
 #include "context.h"
@@ -9,7 +10,6 @@ struct tagSYMBOL;
 struct tagSYMTAB;
 struct tagBESYMTAB;
 struct DebugScope;
-struct tagBV { int words; unsigned char pool; };
 enum tagMEMPOOL { SYM_LIST_POOL = 0x21 };
 
 struct tagSYM;

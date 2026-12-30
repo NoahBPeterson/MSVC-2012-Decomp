@@ -2,13 +2,13 @@
 // DataDependence::DD_RuntimeChecks (vect_dd.obj): plans the checks a vectorised loop makes at run time. For each
 // group of references with a subscript it notes the base and the range of offsets, and it lists the pairs of
 // groups that must not overlap. False (with a diagnostic) when a group cannot be checked.
+#include "bitvector.h"
 #include "pool.h"
 #include <list>
 #include <map>
 #include <utility>
 #include "context.h"
 
-struct tagBV;
 struct Subscript;
 enum tagMEMPOOL { DependencePool = 8 };
 enum LUR_ANALYSIS_RESULT { LUR_OK = 0 };
@@ -33,10 +33,6 @@ public:
     tagSYM *sym;                    // 0x24
     char field_28[0x14];
     LoopInfo *loop;                 // 0x3c
-};
-struct tagBV {
-    char field_0[4];
-    unsigned char pool;             // 0x04
 };
 struct Coefficient {
     char field_0[0xc];

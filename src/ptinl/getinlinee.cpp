@@ -1,4 +1,5 @@
 // PtInlGetInlinee (ptinl.obj): prepares a function for being inlined partially.
+#include "bitvector.h"
 #include "context.h"
 
 class Tuple;
@@ -31,11 +32,6 @@ struct tagSYMBOL {
     tagSYMBOL *field_96;                         // 0x96
 };
 #pragma pack(pop)
-
-struct tagBV {
-    void *head;                                  // 0x00
-    signed char pool;                            // 0x04
-};
 
 struct tagBLOCKLIST {
     int key;                                     // 0x00

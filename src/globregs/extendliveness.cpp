@@ -1,8 +1,7 @@
 // Extending liveness across blocks in the global-register pass.
+#include "bitvector.h"
 
 enum tagMEMPOOL { tagMEMPOOL_9 = 9 };
-struct tagBV;
-struct tagSBV;
 struct tagBLOCK;
 
 tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool);
@@ -14,19 +13,6 @@ void __fastcall SbvOr(tagBV *dst, tagBV *src);
 tagSBV *__fastcall SbvGetOrAddNode(tagBV *bv, unsigned long bit);
 
 extern const unsigned __int64 BIT_masks[];
-
-struct tagBV {
-    tagSBV *head;
-    signed char pool;
-};
-
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    unsigned __int64 bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
 
 struct tagARC {
     tagARC *nextOut;

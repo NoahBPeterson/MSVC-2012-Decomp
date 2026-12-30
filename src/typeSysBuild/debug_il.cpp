@@ -1,3 +1,4 @@
+#include "bitvector.h"
 #include "pool.h"
 #include <vector>
 #include <unordered_map>
@@ -8,7 +9,6 @@ struct tagILMAP {
 };
 enum INIT_TYPE { EndRecords = 15, InvalidRecord = -1 };
 enum tagMEMPOOL { RecordPool = 36 };
-struct tagBV { void *head; unsigned char pool; };
 tagBV *BvAllocPbv(tagMEMPOOL);
 template<int Pool, class T> T *Allocate();
 template<int Pool, class T, class Arg> T *Allocate(Arg &&);

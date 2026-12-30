@@ -1,4 +1,5 @@
 // Notes for every block which groups of indirections it reads and which it writes.
+#include "bitvector.h"
 #include "context.h"
 enum tagMEMPOOL { POOL_NONE };
 struct tagSYM;
@@ -37,7 +38,6 @@ public:
     int field_44;
     unsigned short intrinNum;
 };
-struct tagBV { struct tagSBV *head; unsigned char pool; };
 struct FLOWARC { FLOWARC *next; int field_4[2]; tagBLOCK *block; };
 struct tagBLOCK { tagBLOCK *next; tagBLOCK *prev; int field_8; FLOWARC *succs; char field_10[8]; unsigned flags; Tuple *first; Tuple *last; char field_24[0x94]; int number; };
 struct BlockList { tagBLOCK *head; tagBLOCK *tail; };

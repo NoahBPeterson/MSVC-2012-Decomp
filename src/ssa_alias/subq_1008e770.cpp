@@ -1,5 +1,6 @@
 // build: /O2
 // ssa_alias.obj. Process the leading phis, then recurse through unvisited successors.
+#include "bitvector.h"
 #include "context.h"
 struct tagBLOCK;
 class Tuple {
@@ -34,18 +35,7 @@ struct tagBLOCK {
     unsigned long number;                           // 0xb8
 };
 
-typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
-
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;                         // 0x00
-    BitWord bits;                                   // 0x04
-    tagSBV *next;                                   // 0x0c
-};
-#pragma pack(pop)
-
-struct tagBV { tagSBV *head; signed char pool; };
 
 char *getmem(unsigned, unsigned);
 int SsaMarkWeb(Tuple *, tagBV *);

@@ -1,10 +1,7 @@
 // SSR tree helpers in misc.obj.
+#include "bitvector.h"
 #include "fleet/tuple_s057.h"
 
-struct tagBV {
-    int field_0;
-    unsigned char kind;                             // 4
-};
 struct tagSSRTREE {
     tagSSRTREE *next;
     union { tagBV *symbols; tagSSRTREE *child; };
@@ -36,7 +33,7 @@ unsigned long SsrTreeCardinality(tagSSRTREE *tree)
     if (!tree)
         return 0;
     tagBV *symbols = BvAllocPbv(Mempool_8);
-    symbols->kind = 8;
+    symbols->pool = 8;
     SsrTreePopulateBvSyms(tree, symbols);
     unsigned long count = SbvCount(symbols);
     SbvFree(symbols);
@@ -47,9 +44,9 @@ unsigned long SsrTreeCardinality(tagSSRTREE *tree)
 int __fastcall SsrTreeFindTreeInTree(tagSSRTREE *a, tagSSRTREE *b)
 {
     tagBV *x = BvAllocPbv(Mempool_8);
-    x->kind = 8;
+    x->pool = 8;
     tagBV *y = BvAllocPbv(Mempool_8);
-    y->kind = 8;
+    y->pool = 8;
     SsrTreePopulateBvSyms(a, x);
     SsrTreePopulateBvSyms(b, y);
     int result = SbvIsSubset(x, y);

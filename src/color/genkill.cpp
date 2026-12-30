@@ -1,6 +1,7 @@
 // build: ltcg
 // What a block generates and kills, for the liveness of the globregs that a split makes.
-struct tagBV { void *head; unsigned char pool; };
+#include "bitvector.h"
+
 class Tuple;
 struct tagSYM {
     char pad_0[8];

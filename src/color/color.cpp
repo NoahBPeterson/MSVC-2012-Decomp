@@ -1,7 +1,7 @@
 // build: ltcg /Zc:wchar_t-
 // Spilling one global register across the old allocator's live blocks.
+#include "bitvector.h"
 #include "context.h"
-struct tagBV { void *head; unsigned char pool; };
 struct tagBLOCK;
 struct tagSYM;
 

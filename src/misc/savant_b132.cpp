@@ -1,6 +1,7 @@
 // c2 17.00.61030: the back-end symbol table's initialisation (sym.obj), the walk that
 // tracks which parameters and functions a function's tuples use (misc.obj), and the
 // whole-program analysis entry for one function (wpatd.obj).
+#include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -39,8 +40,6 @@ struct tagSYMPOOL {
     tagSYM slots[32];           // 0x0c
 };
 
-struct tagBV;
-
 // The symbol table of the function being compiled.
 struct tagBESYMTAB {
     unsigned long nextKey;      // 0x00
@@ -64,12 +63,6 @@ struct tagBESYMTAB {
     tagBV *field_48;            // 0x48
 };
 
-// A sparse bit vector: its first chunk and the pool it was allocated from.
-struct tagBV {
-    void *head;                 // 0x00
-    unsigned char pool;         // 0x04
-};
-
 enum tagMEMPOOL { MPOOL_0 = 0, MPOOL_9 = 9 };
 
 char *getmem(unsigned pool, unsigned size);
@@ -78,7 +71,7 @@ void __fastcall SbvFreeList(tagBV *bv);
 tagSYMPOOL *__fastcall SymAllocPool();
 tagSYM *__fastcall SymAlloc(unsigned char kind);
 
-// @ 0x10093940 forced frame align pad; cse L4#9 off; reg t307 ecx
+// @ 0x10093940 forced frame align pad; cse L4#9 off; reg t339 ecx
 void __fastcall SymInit()
 {
     tlsContext.symtab = (tagBESYMTAB *)getmem(0, sizeof(tagBESYMTAB));

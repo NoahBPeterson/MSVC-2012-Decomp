@@ -7,6 +7,7 @@
 // address they are given and change none of this function's locals. Their matched bodies agree: std::find (0x1019dac0)
 // only reads, push_back (0x101a8cd0) stores the value, Allocate (0x1012ece0) reads the count once. push_back and Allocate
 // do write memory of their own, which noalias in the strict sense excludes. The stack slots need it.
+#include "bitvector.h"
 #include <intrin.h>
 #include "inline_hash_b269.h"
 
@@ -78,19 +79,7 @@ struct tagILMAP {
 struct tagMOD;
 enum tagMEMPOOL { POOL_38 = 38 };
 
-typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-struct tagBV {
-    tagSBV *head;
-    unsigned char pool;
-};
 tagBV *BvAllocPbv(tagMEMPOOL pool);
 tagSBV *SbvAlloc(tagBV *);
 tagSBV *SbvGetOrAddNode(tagBV *, unsigned long bit);

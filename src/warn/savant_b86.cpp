@@ -1,13 +1,9 @@
 // Functions of warn.obj, except.obj and encode.obj, gathered in one file for batch 86.
+#include "bitvector.h"
 #include "context.h"
 
 struct tagSYM;
 struct Tuple;
-
-// A bit vector: its words first.
-struct tagBV {
-    unsigned __int64 *words;                        // 0x00
-};
 
 struct tagBLOCK {
     tagBLOCK *next;                                // 0x00

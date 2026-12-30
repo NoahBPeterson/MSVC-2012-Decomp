@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // Linear function test replacement: the loop ends on a test of another variable than the one it counted with, so that the
 // counter can go away. LoptTranslateOpcode is here because the original knows which registers it leaves alone.
+#include "bitvector.h"
 #include "context.h"
 struct tagSYM;
 
@@ -52,11 +53,6 @@ public:
 };
 
 struct tagGOPTLIST;
-
-struct tagBV {
-    void *head;
-    unsigned char pool;
-};
 
 // A value the loop optimiser has hashed.
 struct HashedValue {

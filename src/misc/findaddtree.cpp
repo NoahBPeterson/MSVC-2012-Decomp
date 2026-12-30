@@ -1,9 +1,7 @@
+#include "bitvector.h"
+
 enum tagMEMPOOL { POOL_8 = 8 };
 struct tagSSRTREE;
-struct tagBV {
-    int field_0;
-    unsigned char pool;
-};
 tagBV *BvAllocPbv(tagMEMPOOL pool);
 void SsrTreePopulateBvSyms(tagSSRTREE *tree, tagBV *symbols);
 int SbvIsSubset(tagBV *of, tagBV *bv);

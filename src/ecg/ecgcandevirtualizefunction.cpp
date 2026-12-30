@@ -1,21 +1,12 @@
 // Finds whether a virtual call site can call only one function, or one of two.
+#include "bitvector.h"
+
 struct tagMOD;
 namespace TypeSystem { struct Vftable; }
 struct tagSYMBOL;
 struct tagCALLGRAPHNODE;
 class Tuple;
 struct tagRICHTYPE;
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    unsigned __int64 bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-struct tagBV {
-    union { tagSBV *head; tagBV *nextFree; };
-    signed char pool;
-};
 struct tagSBVNEXTPOS { unsigned state[3]; };
 struct TypeModifier {
     unsigned flags;

@@ -1,16 +1,13 @@
 // build: ltcg /O2 /EHs-c-
 // Escape analysis of one function: finds the values that reach code the analysis cannot see and records the class
 // types that get out through them, until nothing changes.
+#include "bitvector.h"
 #include "pool.h"
 #include "context.h"
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 struct tagCALLGRAPHNODE;
-struct tagBV {
-    unsigned __int64 *words;
-    unsigned char pool;
-};
 enum tagMEMPOOL { POOL_FUNC = 8 };
 struct tagSYMBOL;
 struct tagRICHTYPE {

@@ -1,4 +1,5 @@
 // Whether a points-to set names nothing but stack symbols of this function.
+#include "bitvector.h"
 #include "context.h"
 class Tuple;
 struct tagSYMLINK {
@@ -28,17 +29,6 @@ struct tagSYM {
     int field_34;
     int field_38;
     Tuple *last;
-};
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    unsigned __int64 bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-struct tagBV {
-    tagSBV *head;
-    unsigned char pool;
 };
 struct tagPAS {
     tagPAS *next;

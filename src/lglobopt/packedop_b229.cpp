@@ -1,14 +1,9 @@
 // build: ltcg
 // Global optimisation: turning a scalar conversion or move into the packed operation on the whole XMM register, when
 // the upper lanes of its source are known to be zero (lglobopt.obj).
+#include "bitvector.h"
 #include "context.h"
-typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
-struct tagBV {
-    BitWord *words;
-    int pool : 8;
-    unsigned bitCount : 24;
-};
 class TupleType;
 struct tagSYM;
 

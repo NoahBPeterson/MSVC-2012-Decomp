@@ -1,23 +1,9 @@
 // Mark referenced symbols live and remove the whole alias chain from the kill set.
+#include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
 
 CHECKED_READ(tls_ec48)
-
-typedef unsigned __int64 BitWord;
-
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-
-struct tagBV {
-    tagSBV *head;
-    signed char pool;
-};
 
 tagSBV *SbvAlloc(tagBV *);
 void SbvFreeNode(tagBV *, tagSBV *);

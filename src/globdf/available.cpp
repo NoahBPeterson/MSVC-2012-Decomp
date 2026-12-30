@@ -1,13 +1,6 @@
 // Global data-flow: walk the blocks and update the available-expression sets.
+#include "bitvector.h"
 #include "context.h"
-struct tagSBV {
-    char pad_0[0xc];
-    tagSBV *next;                               // +0xc
-};
-struct tagBV {
-    tagSBV *head;
-    signed char pool;                           // +4
-};
 struct SbvFreePools {
     tagSBV *first[47];
     tagSBV *last[47];

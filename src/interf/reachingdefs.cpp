@@ -1,21 +1,10 @@
 // The definitions of a symbol that reach a point. The sparse lists use the same
 // pool layout as bitvect/storage.h. Local helpers mirror the inlined operations.
 // ComputeReachingDefs is in computereachingdefs.cpp.
+#include "bitvector.h"
 #include "internal.h"
 #include "context.h"
 
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    unsigned __int64 bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-struct tagBV {
-    union { tagSBV *head; tagBV *nextFree; };
-    int pool : 8;
-    unsigned bitCount : 24;
-};
 struct VectorPools {
     tagSBV *first[47];
     tagSBV *last[47];

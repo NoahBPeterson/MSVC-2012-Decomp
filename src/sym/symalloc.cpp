@@ -1,30 +1,12 @@
 // build: /O2
 // Back-end symbol keys: every symbol of a function's table has a key, handed out in blocks of 32.
+#include "bitvector.h"
 #include <string.h>
 #include "context.h"
 
 // The bit-vector declarations this file uses, as src/bitvect/storage.h has them.
-typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
 char *getmem(unsigned pool, unsigned bytes);
-
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-
-struct tagBV {
-    union {
-        BitWord *words;
-        tagSBV *head;
-        tagBV *nextFree;
-    };
-    int pool : 8;
-    unsigned bitCount : 24;
-};
 
 struct VectorPools {
     tagSBV *first[47];

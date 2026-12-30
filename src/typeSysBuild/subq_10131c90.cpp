@@ -1,18 +1,10 @@
 // build: /O2
 // TypeSystem::TransitiveClosure::AddToWorkList: a type index of the module (0x1000 and up) is queued the first time it is
 // met; a primitive type is only marked.
+#include "bitvector.h"
 #include "pool.h"
 #include <vector>
 
-typedef unsigned __int64 BitWord;
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-struct tagBV { tagSBV *head; };
 extern const BitWord BIT_masks[];
 tagSBV *SbvAlloc(tagBV *);
 

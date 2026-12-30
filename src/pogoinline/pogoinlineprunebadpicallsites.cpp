@@ -1,9 +1,7 @@
 // Undoes partial inlining at indirect call sites that the profile no longer matches.
+#include "bitvector.h"
+
 typedef unsigned long BVWORD;
-struct tagBV {
-    void *words;
-    unsigned char pool;
-};
 struct BlockNumbers {
     int field_0;
     int field_4;

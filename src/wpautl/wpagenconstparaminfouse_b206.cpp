@@ -2,6 +2,7 @@
 // WpaGenConstParamInfoUse (wpautl.obj): puts the constants that the whole-program analysis found for a function's
 // parameters into the function: an assignment after its entry, or, for the address of a symbol, the address itself in
 // place of each use.
+#include "bitvector.h"
 #include "context.h"
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
@@ -9,7 +10,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag, NoCodeGenPas
 
 enum tagMEMPOOL { MEMPOOL_9 = 9 };
 struct s_realt;
-struct tagBV { int field_0; unsigned char pool; };
 struct tagCALLGRAPHNODE;
 #pragma pack(push, 1)
 struct tagSYMBOL {

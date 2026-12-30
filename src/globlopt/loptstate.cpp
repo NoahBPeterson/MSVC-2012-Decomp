@@ -1,14 +1,13 @@
 // The global optimiser's per-thread bit-vector state: allocation at function entry, release at exit.
+#include "bitvector.h"
 #include "context.h"
 struct tagFUNC;
-struct tagBV;
 void __fastcall SbvFree(tagBV *bv);
 
 enum tagMEMPOOL { MP_9 = 9 };
 tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool);
 
 #pragma pack(push, 1)
-struct tagBV { char pad_0[4]; unsigned char pool_kind; };
 struct LoptEntry {
     char pad_0[8];
     unsigned char kind;                 // +8
@@ -82,42 +81,42 @@ void LoptInitFunc(tagFUNC *func)
 
     const tagMEMPOOL pool = MP_9;
     tagBV *bv = BvAllocPbv(pool);
-    bv->pool_kind = pool;
+    bv->pool = pool;
     tlsContext.tls_dd8c = bv;
     bv = BvAllocPbv(pool);
-    bv->pool_kind = pool;
+    bv->pool = pool;
     tlsContext.tls_dda4 = bv;
     bv = BvAllocPbv(pool);
-    bv->pool_kind = pool;
+    bv->pool = pool;
     tlsContext.inductionVariables = bv;
     bv = BvAllocPbv(pool);
-    bv->pool_kind = pool;
+    bv->pool = pool;
     tlsContext.tls_dd98 = bv;
     bv = BvAllocPbv(pool);
-    bv->pool_kind = pool;
+    bv->pool = pool;
     tlsContext.tls_dd9c = bv;
     bv = BvAllocPbv(pool);
-    bv->pool_kind = pool;
+    bv->pool = pool;
     tlsContext.cantCopyProp = bv;
     bv = BvAllocPbv(pool);
-    bv->pool_kind = pool;
+    bv->pool = pool;
     tlsContext.tls_ddac = bv;
     bv = BvAllocPbv(pool);
-    bv->pool_kind = pool;
+    bv->pool = pool;
     tlsContext.testSet = bv;
     bv = BvAllocPbv(pool);
-    bv->pool_kind = pool;
+    bv->pool = pool;
     tlsContext.tls_dda8 = bv;
     bv = BvAllocPbv(pool);
-    bv->pool_kind = pool;
+    bv->pool = pool;
     tlsContext.tls_ddb0 = bv;
     bv = BvAllocPbv(pool);
-    bv->pool_kind = pool;
+    bv->pool = pool;
     tlsContext.tls_ddb4 = bv;
     bv = BvAllocPbv(pool);
-    bv->pool_kind = pool;
+    bv->pool = pool;
     tlsContext.tls_ddbc = bv;
     bv = BvAllocPbv(pool);
-    bv->pool_kind = pool;
+    bv->pool = pool;
     tlsContext.tls_dd90 = bv;
 }

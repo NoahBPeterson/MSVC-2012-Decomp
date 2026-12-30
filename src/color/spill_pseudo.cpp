@@ -1,8 +1,8 @@
 // build: ltcg /Ob1
 // Spilling a pseudo-register across a live range (color.obj).
+#include "bitvector.h"
 #include "context.h"
 
-struct tagBV { void *head; unsigned char pool; };
 struct tagFUNC;
 struct tagSYM;
 

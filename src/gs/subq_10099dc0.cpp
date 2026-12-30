@@ -1,6 +1,7 @@
 // GSOptAnalyzeFunc (gs.obj): finds the buffers and pointer parameters of a function whose uses are not known to stay in
 // bounds, and what is written through each pointer parameter.
 // build: ltcg /Ob1
+#include "bitvector.h"
 #include "context.h"
 
 class TupleType {
@@ -80,9 +81,6 @@ struct tagPARAMPTRGSINFO {
     unsigned short countArg : 5;            //       0 for none
     unsigned short scale : 6;
     unsigned short offset;                  // 0x02
-};
-struct tagBV {
-    void *head;
 };
 
 extern "C" void _ReadWriteBarrier();

@@ -1,13 +1,9 @@
 // Propagate the escape of an operand to its reaching definitions.
 // Indirect intrinsic operands can select either or both sources.
+#include "bitvector.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
-
-struct tagBV {
-    tagBV *nextFree;
-    signed char pool;
-};
 
 struct tagSYM {
     unsigned field_0;

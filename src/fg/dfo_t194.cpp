@@ -1,12 +1,7 @@
 // Each flow pass skips the sentinel at the opposite end of the graph.
+#include "bitvector.h"
 #include "context.h"
-typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
-struct tagBV {
-    union { BitWord *words; tagBV *nextFree; };
-    int pool : 8;
-    unsigned bitCount : 24;
-};
 struct tagBLOCK;
 struct tagARC {
     tagARC *nextOut, *nextIn;
