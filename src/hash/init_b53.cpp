@@ -1,30 +1,17 @@
 // The start of the global optimiser's expression hash (hash.obj).
+#include "bitvector.h"
 #include "context.h"
-typedef unsigned __int64 BitWord;
 
 enum tagMEMPOOL { MEMPOOL_HASH = 13 };
 
 // Sparse vectors, as in src/bitvect/storage.h.
 #pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;             // 0x00  first bit of the 64 the node stands for
-    BitWord bits;                       // 0x04
-    tagSBV *next;                       // 0x0c
-};
 
 struct tagSBVNEXTPOS {
     tagSBV *node;                       // 0x00
     BitWord remaining;                  // 0x04
 };
 #pragma pack(pop)
-
-struct tagBV {
-    union {
-        tagSBV *head;                   // 0x00
-        tagBV *nextFree;                // 0x00  on the free list
-    };
-    signed char pool;                   // 0x04
-};
 
 // The free nodes and vectors of each pool.
 struct VectorPools {

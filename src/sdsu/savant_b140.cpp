@@ -1,4 +1,5 @@
 enum tagMEMPOOL { };
+#include "bitvector.h"
 #include "tuple.h"
 // ---------------------------------------------------------------------------
 // Views of the compiler's structures: only the fields these functions read are named.
@@ -35,11 +36,6 @@ struct BottomUpInformation {
     void set_ipNoGlobalStateMods(bool);
     void set_ipNoGlobalStateRefs(bool);
     void set_ipHasOnlyCanCseIntrinsics(bool);
-};
-
-struct tagBV {
-    char field_0[4];                    // 0x00
-    unsigned char field_4;              // 0x04 the pool it was made in
 };
 
 struct tagCALLGRAPHNODE {
@@ -121,7 +117,7 @@ static __forceinline unsigned short SizeOf(TupleType *t)
 // Functions
 // ---------------------------------------------------------------------------
 
-// @ 0x1008cdc0 forced 0,1,2,3,5,6,7,14,8,9,10,11,13,15,4,12; frame align on; prio _b$1 first; reg _b$1 ebx; reg t392 ecx; reg _next$1 edi; reg _src$1 esi; prio _next$1 1; reg _r$1#1 eax; reg _r$1#2 eax; slot _old$1$3617 -12
+// @ 0x1008cdc0 forced 0,1,2,3,5,6,7,14,8,9,10,11,13,15,4,12; frame align on; prio _b$1 first; reg _b$1 ebx; reg t392 ecx; reg _next$1 edi; reg _src$1 esi; prio _next$1 1; reg _r$1#1 eax; reg _r$1#2 eax; slot _old$1$3639 -12
 Tuple *__fastcall SduReplicatePureTree(tagSYM *sym, Tuple **a, Tuple **b)
 {
     Tuple *t = Tuple::Copy(sym->definition, (tagMEMPOOL)0);
