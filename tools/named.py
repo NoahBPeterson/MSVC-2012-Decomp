@@ -56,6 +56,7 @@ def convention(name):
         return "fastcall"
     if not name.startswith("?"):
         return "cdecl"
+    name = re.sub(r"\?[0-9A-P]\?\?.*?@Z@", "", name)           # a type that is local to a function has that one's whole name in it
     m = re.search(r"@@(?:Y|[ACIKQSUEM][ABCD]?)([AGIE])", name)
     return {"A": "cdecl", "G": "stdcall", "I": "fastcall", "E": "thiscall"}[m[1]] if m else None
 
