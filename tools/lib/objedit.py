@@ -112,3 +112,22 @@ def edit(d, drop=(), hide=(), share=()):
             d[o + 16] = STATIC
             struct.pack_into("<h", d, o + 12, -1)
     return bytes(d)
+
+
+def start_up(d):
+    """(section, number of the relocation, name) for each pointer to a start-up function."""
+    names = {}
+    for s in range(1, struct.unpack_from("<H", d, 2)[0] + 1):
+        if section_name(d, s).startswith((".rdata$init", ".CRT$XC")):
+            names = names or {i: n for i, _o, n, _v, _s, _t, _c, _m in symbols(d)}
+            for k, (_at, symbol, _how) in enumerate(relocations(d, s)):
+                yield s, k, names[symbol]
+
+
+def without_start_up(d, keep):
+    """A copy in which the pointers to all start-up functions but these names are zeros, which are skipped."""
+    out = bytearray(d)
+    for s, k, name in start_up(d):
+        if name not in keep:
+            struct.pack_into("<H", out, struct.unpack_from("<I", d, header(d, s) + 24)[0] + 10 * k + 8, 0)      # IMAGE_REL_I386_ABSOLUTE
+    return bytes(out)

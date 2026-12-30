@@ -12,7 +12,7 @@ EXACT   every byte is the original's, and every address, call and thread-local o
 LAYOUT  the same instructions, operands and branches; only where the blocks stand differs (docs/acceptance.md)
 DIFFERS the first difference, then both listings side by side (yours on the right)
 """
-import argparse, collections, difflib, os, re, sys
+import argparse, collections, difflib, functools, os, re, sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
 import build, compare, markers, objfile, tables, target
@@ -30,6 +30,17 @@ def pick(image, objs, f):
     return None if f.names else start_up(image, objs, f)
 
 
+@functools.lru_cache(maxsize=2)
+def variables(image):
+    """{name without its type: address} of the global variables (?name@@3...) of the original."""
+    found = {}
+    for n, a in image.addr.items():
+        x, _at, rest = n[1:].partition("@@")
+        if n[0] == "?" and rest.startswith("3"):
+            found.setdefault(x, a)
+    return found
+
+
 def start_up(image, objs, f):
     """The function that fills a global when the program starts, `dynamic initializer for 'x'` (??__Ex@@YAXXZ), or the one
     that destroys it at the end, `dynamic atexit destructor for 'x'` (??__Fx@@YAXXZ): neither has a public name, and the
@@ -45,7 +56,7 @@ def start_up(image, objs, f):
                 va = image.addr.get(n[5:-len("@@YAXXZ")])
             else:
                 x = n[5:].split("@@")[0]
-                va = target.address_in_name(x) or next((a for m, a in image.addr.items() if m.startswith("?%s@@3" % x)), None)
+                va = target.address_in_name(x) or variables(image).get(x)
             if va:
                 ours[va] = c
     votes, last = collections.Counter(), {}
