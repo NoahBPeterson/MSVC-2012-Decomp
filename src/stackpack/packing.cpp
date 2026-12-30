@@ -1,15 +1,8 @@
 // build: ltcg
 // Stack slot coloring. Each candidate owns a vector, and a color has
 // another pair. Return the sparse nodes before recycling the vectors.
+#include "bitvector.h"
 #include "context.h"
-struct tagSBV {
-    unsigned firstBit, low, high;
-    tagSBV *next;
-};
-struct tagBV {
-    union { tagSBV *head; tagBV *nextFree; };
-    signed char pool;
-};
 struct VectorPools {
     tagSBV *first[47], *last[47];
     tagBV *vectors[47];
