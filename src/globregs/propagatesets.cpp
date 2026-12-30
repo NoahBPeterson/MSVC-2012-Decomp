@@ -1,21 +1,8 @@
 // The two data-flow sweeps in Globregs. Each visit unions the sets across
 // incident edges. A changed boundary requires recomputing the opposite one.
+#include "bitvector.h"
 #include "context.h"
-typedef unsigned __int64 BitWord;
 enum tagMEMPOOL { REGISTER_POOL = 9 };
-
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-
-struct tagBV {
-    union { tagSBV *head; tagBV *nextFree; };
-    signed char pool;
-};
 
 struct VectorPools {
     tagSBV *first[47];
@@ -261,7 +248,7 @@ static __forceinline void transfer(tagBV *dst, tagBV *input, tagBV *kill, tagBV 
     SbvOr(dst, gen);
 }
 
-// @ 0x1016a8c0 forced 0,1,2,3,4,5,6,78,7,8,9,10,18,19,20,21,46,47,48,49,50,51,52,22,23,24,37,38,39,40,41,42,43,44,25,26,27,28,29,30,62,63,64,12,11,13,14,15,16,17,32,53,34,35,36,65,66,54,55,56,57,58,59,60,61,69,31,33,68,67,75,70,71,72,73,74,76/77,79,45,80,81; speed off; prio t932 20; corder _p$1$4814 < _bv$1$4792 < _freeNode$1$4810; slot _link$1$4802 -4; counts entry=10356 fill @3=0 @4=10356 @1=10356 @2=63128 @23=0 @24=13366 @21=13366 @22=89387 @31=0 @32=102753 @29=102753 @30=36066; lines docs/forced/1016a8c0.txt
+// @ 0x1016a8c0 forced 0,1,2,3,4,5,6,78,7,8,9,10,18,19,20,21,46,47,48,49,50,51,52,22,23,24,37,38,39,40,41,42,43,44,25,26,27,28,29,30,62,63,64,12,11,13,14,15,16,17,32,53,34,35,36,65,66,54,55,56,57,58,59,60,61,69,31,33,68,67,75,70,71,72,73,74,76/77,79,45,80,81; speed off; prio t965 20; corder _p$1$4817 < _bv$1$4795 < _freeNode$1$4813; slot _link$1$4805 -4; counts entry=10356 fill @3=0 @4=10356 @1=10356 @2=63128 @23=0 @24=13366 @21=13366 @22=89387 @31=0 @32=102753 @29=102753 @30=36066; lines docs/forced/1016a8c0.txt
 void GrgPropagateSetsBackwards(tagFUNC *func)
 {
     for (tagBLOCK *b = func->fg->first; b; b = b->next) {
@@ -290,7 +277,7 @@ void GrgPropagateSetsBackwards(tagFUNC *func)
     SbvFree(work);
 }
 
-// @ 0x1016afe0 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,57,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,20,58,42,43,44,45,46,47,48,49,50,51,52,53,54,62,55,56,68,71,60,69,59,61,70,63,64,65,66,67/72,73,74; speed off; prio t870 20; prio t871 25; corder _p$1$4556 < _b$1$4537 < _bv$1$4544 < _freeNode$1$4554; slot _link$1$4547 -4; counts entry=5178 fill @1=5178 @2=31549 @17=7353 @18=51970 @27=0 @28=59323 @25=59323 @26=21223 @33=0 @34=59323 @45=40523 @46=18800; lines docs/forced/1016afe0.txt
+// @ 0x1016afe0 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,57,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,20,58,42,43,44,45,46,47,48,49,50,51,52,53,54,62,55,56,68,71,60,69,59,61,70,63,64,65,66,67/72,73,74; speed off; prio t903 20; prio t904 25; corder _p$1$4559 < _b$1$4540 < _bv$1$4547 < _freeNode$1$4557; slot _link$1$4550 -4; counts entry=5178 fill @1=5178 @2=31549 @17=7353 @18=51970 @27=0 @28=59323 @25=59323 @26=21223 @33=0 @34=59323 @45=40523 @46=18800; lines docs/forced/1016afe0.txt
 void GrgPropagateSetsForwards(tagFUNC *func, int restrictToLive)
 {
     for (tagBLOCK *b = func->fg->last; b; b = b->prev) {
