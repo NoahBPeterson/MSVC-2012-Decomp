@@ -6,12 +6,11 @@
 // block's live-out and joins its dead-out.
 // Ported from the 2005 compiler's globdf.c (globdf.obj), with the helpers the
 // 2012 build inlines written out as statics.
+#include "bitvector.h"
 #include <intrin.h>
 #include "context.h"
 #pragma intrinsic(_BitScanForward)
 
-struct tagBV;
-struct tagSBV;
 struct tagSYM;
 class Tuple;
 struct tagBLOCK;
@@ -19,17 +18,6 @@ struct tagLOOP;
 struct tagSYMTAB;
 
 #pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    unsigned __int64 bits;
-    tagSBV *next;
-};
-
-struct tagBV {
-    tagSBV *head;
-    signed char pool;
-    char pad[3];
-};
 
 // SbvNextEx's cursor: one node and the bits left in it.
 struct tagSBVNEXTPOS {
@@ -127,7 +115,6 @@ struct Leaf {
 };
 
 enum tagMEMPOOL { GdfPool = 9 };
-
 
 extern const unsigned __int64 BIT_masks[];
 extern const unsigned __int64 BIT_clear_masks[];

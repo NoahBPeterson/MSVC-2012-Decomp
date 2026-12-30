@@ -1,19 +1,14 @@
 // Global data-flow: the dead and kill sets of the symbols that alias a dead symbol (globdf.obj).
+#include "bitvector.h"
 #include <intrin.h>
 #include "context.h"
 #pragma intrinsic(_BitScanForward)
 
 // Sparse vectors, as in src/bitvect/storage.h.
-typedef unsigned __int64 BitWord;
 
 enum tagMEMPOOL { MEMPOOL_GLOBAL = 9 };
 
 #pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;             // 0x00  first bit of the 64 the node stands for
-    BitWord bits;                       // 0x04
-    tagSBV *next;                       // 0x0c
-};
 
 // The position of a scan: the node and what is left of its bits.
 struct tagSBVNEXTPOS {
@@ -21,14 +16,6 @@ struct tagSBVNEXTPOS {
     BitWord remaining;                  // 0x04
 };
 #pragma pack(pop)
-
-struct tagBV {
-    union {
-        tagSBV *head;                   // 0x00
-        tagBV *nextFree;                // 0x00  on the free list
-    };
-    signed char pool;                   // 0x04
-};
 
 struct tagSYMBOL {
     char pad_0[0x28];
