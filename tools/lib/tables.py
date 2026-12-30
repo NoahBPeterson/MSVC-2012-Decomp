@@ -47,7 +47,9 @@ def defined(image, objs, names=None):
     for obj in objs if isinstance(objs, (list, tuple)) else [objs]:
         symbols = [s for s in obj.symbols.values() if s and s.section > 0 and s.cls in (2, 3, 6)]
         for s in symbols:
-            if is_data(obj, s) and not s.name.startswith((".", "$", "__real@", "__xmm@", "??_C@")) and names.where(s.name) is not None:
+            if is_data(obj, s) and not s.name.startswith((".", "$", "__real@", "__xmm@", "??_C@", "__imp_")) and not s.name.endswith("$initializer$") \
+                    and names.where(s.name) is not None:           # x$initializer$ is the pointer to x's start-up function, not x;
+                # __imp_f stands in a file with a stand-in for an imported f, and the linker's import table has the real one
                 one(obj, s, names.where(s.name))
     return out
 
