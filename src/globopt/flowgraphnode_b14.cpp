@@ -1,6 +1,7 @@
 // build: /O2
 // GdfInitFlowGraphNode (globdf.obj), which the original's profile had compiled for speed. The layouts are the field
 // offsets read off the disassembly.
+#include "bitvector.h"
 #include "context.h"
 
 // The compiler's thread block; the thread-local offsets are relative to it.
@@ -8,14 +9,6 @@ char *__fastcall getmem(unsigned pool, unsigned bytes);
 
 // One bit-vector set: at +0 the free-list link (or the first node), at +4 the
 // pool it was taken from and the number of bits, packed.
-struct tagBV {
-    union { tagBV *nextFree; void *head; void *field_0; };
-    union {
-        struct { int pool : 8; unsigned bitCount : 24; };
-        int field_4;
-        unsigned char field_4b;
-    };
-};
 
 class Tuple;
 

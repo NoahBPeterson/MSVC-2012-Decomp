@@ -4,13 +4,13 @@
 // gz.obj: insert the /RTCu runtime checks into a function: a flag per tracked local,
 // cleared at its scope pragma, set before every definition and tested before every use
 // that no definition reaches.
+#include "bitvector.h"
 #include <malloc.h>
 #include "accessors.h"
 #include "context.h"
 
 struct tagSYMBOL;
 struct tagBLOCK;
-struct tagBV;
 enum tagMEMPOOL { MEMPOOL_0 = 0, MEMPOOL_8 = 8 };
 
 class TupleType {
@@ -147,10 +147,6 @@ __declspec(noinline) Tuple *Tuple::FindDstSym(Tuple *t, tagSYM *sym)
     return 0;
 }
 
-struct tagBV {
-    char field_0[8];
-    unsigned __int64 words[1];
-};
 extern const unsigned __int64 BIT_masks[64];
 __declspec(noinline) unsigned char FbvTestBit(tagBV *bv, unsigned long bit)
 {

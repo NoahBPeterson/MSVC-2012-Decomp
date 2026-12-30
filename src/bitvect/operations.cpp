@@ -1,24 +1,10 @@
-typedef unsigned __int64 BitWord;
+#include "bitvector.h"
 extern const BitWord BIT_masks[];
 extern const BitWord BIT_clear_masks[];
 
 enum tagMEMPOOL : int;
 
-struct tagSBV {
-    unsigned long firstBit;
-    unsigned low;
-    unsigned high;
-    tagSBV *next;
-};
 
-struct tagBV {
-    union {
-        BitWord *words;
-        tagSBV *head;
-    };
-    int pool : 8;
-    unsigned bitCount : 24;
-};
 
 tagBV *BvAllocPbv(tagMEMPOOL pool);
 tagBV *FbvCreate(tagMEMPOOL pool, unsigned long bits);

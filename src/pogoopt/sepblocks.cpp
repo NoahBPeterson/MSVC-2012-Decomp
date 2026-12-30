@@ -2,15 +2,11 @@
 // Gives each block without a code segment annotation the segment of its closest annotated dominator, and moves the
 // blocks that have a segment out (pogoopt.obj). The whole-program build is what lets useDominators stay in edx over
 // FindNextInstrBB and keeps the caller from folding the empty walk of the dominators into the loop's continue.
+#include "bitvector.h"
 #include "tuple.h"
 
 struct tagPOGOSEPCODE;
 
-struct tagBV {
-    unsigned bitCount;                       // 0
-    int field_4;
-    unsigned __int64 words[1];               // 8
-};
 
 #pragma pack(push, 4)
 struct tagFBVNEXTPOS {
