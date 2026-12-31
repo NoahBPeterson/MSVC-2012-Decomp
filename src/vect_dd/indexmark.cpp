@@ -1,12 +1,9 @@
 // Follow the definitions feeding a subscript and identify its induction variable.
+#include "block.h"
 #include "vect.h"
 #include "sym.h"
 #include "accessors.h"
 
-struct tagBLOCK {
-    char field_0[0xac];
-    Tuple *loop;
-};
 struct PhysicalRegister {
     char field_0[8];
     unsigned char kind;
@@ -102,7 +99,7 @@ bool DataDependence::DD_IsAPseudoDimension(Tuple *operand)
         Tuple *link = operand->prev;
         if (link && (link->field_14 & ~3)) {
             Tuple *def = link->prev;
-            if (def->kind == 0x17 || !Tuple::FindBlock(def)->loop)
+            if (def->kind == 0x17 || !Tuple::FindBlock(def)->loop_tuple)
                 return true;
         }
     }

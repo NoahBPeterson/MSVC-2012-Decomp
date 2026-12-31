@@ -1,3 +1,4 @@
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 
@@ -5,17 +6,6 @@ struct tagLOOP;
 struct tagARC {
     tagARC *nextOutgoing, *nextIncoming;
     tagBLOCK *source, *sink;
-};
-struct tagBLOCK {
-    tagBLOCK *next, *prev;
-    tagARC *incoming;
-    char field_c[0xc];
-    unsigned flags;
-    Tuple *marker, *end;
-    char field_24[0x88];
-    tagLOOP *loop;
-    char field_b0[8];
-    int number;
 };
 struct tagLOOP {
     char field_0[0xc];

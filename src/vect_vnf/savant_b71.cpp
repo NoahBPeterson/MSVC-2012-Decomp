@@ -1,5 +1,6 @@
 // build: /O2
 // Vectoriser (vect_vnf.obj): dead store elimination over the tuple lists.
+#include "block.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
@@ -18,12 +19,6 @@ unsigned char SbvTestBit(tagBV *, unsigned long);
 char *getmem(unsigned pool, unsigned size);
 
 struct tagFLOWGRAPH;
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[0x18];
-    Tuple *marker;                                      // +0x1c
-    Tuple *end;                                         // +0x20
-};
 struct tagFLOWGRAPH { tagBLOCK *first; tagBLOCK *last; };
 struct tagFUNC {
     char field_0[8];

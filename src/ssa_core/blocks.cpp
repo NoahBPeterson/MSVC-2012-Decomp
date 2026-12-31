@@ -1,11 +1,6 @@
+#include "block.h"
 #include "ssa.h"
 
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[0x18];
-    Tuple *first;
-    Tuple *last;
-};
 
 struct tagFUNC {
     char field_0[8];

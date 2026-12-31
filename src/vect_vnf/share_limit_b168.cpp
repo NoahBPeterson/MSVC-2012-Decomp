@@ -1,11 +1,11 @@
 // build: ltcg
 // vect_vnf.obj: when the guard in front of a loop and the test at its bottom compute the same value, compute it once
 // in front of the guard. It has no public name.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include <intrin.h>
 
-struct tagBLOCK;
 struct tagFUNC;
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 
@@ -14,11 +14,6 @@ enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 
 enum { KIND_CBRANCH = 0x11, OPCODE_ASSIGN = 0x510 };
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *marker;                                  // 0x1c
-    Tuple *end;                                     // 0x20
-};
 struct BlockEdge {
     char field_0[8];
     tagBLOCK *block;                                // 0x08

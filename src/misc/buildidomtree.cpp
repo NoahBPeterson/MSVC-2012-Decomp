@@ -1,11 +1,7 @@
 // Builds the immediate dominator tree for a function's basic blocks.
+#include "block.h"
 #include "context.h"
 class Tuple;
-struct tagBLOCK {
-    tagBLOCK *next;        // 0x00
-    char pad_04[0x14];
-    unsigned int flags;    // 0x18
-};
 
 struct tagBLOCKLIST {
     tagBLOCK *head;        // 0x00

@@ -1,4 +1,5 @@
 // Two directional intersections for the floating-point entry-load pass.
+#include "block.h"
 #include "bitvector.h"
 #include "context.h"
 enum tagMEMPOOL { MP_9 = 9 };
@@ -13,31 +14,11 @@ void __fastcall SbvOr(tagBV *dst, tagBV *src);
 void __fastcall SbvMinus(tagBV *dst, tagBV *src);
 void __fastcall SbvUnionMinus(tagBV *dst, tagBV *a, tagBV *b, tagBV *c);
 
-struct tagBLOCK;
 struct tagARC {
     tagARC *nextOut;
     tagARC *nextIn;
     tagBLOCK *from;
     tagBLOCK *to;
-};
-struct tagBLOCK {
-    tagBLOCK *prev;
-    tagBLOCK *next;
-    tagARC *incoming;
-    tagARC *outgoing;
-    char pad_10[0x1c];
-    tagBV *field_2c;
-    tagBV *field_30;
-    tagBV *field_34;
-    tagBV *field_38;
-    tagBV *field_3c;
-    char pad_40[8];
-    tagBV *liveIn;
-    tagBV *liveOut;
-    char pad_50[8];
-    tagBV *field_58;
-    char pad_5c[0x5c];
-    int number;
 };
 struct tagFUNC {
     char pad_0[8];
@@ -57,13 +38,13 @@ void __fastcall GrgAvoidFpEnterloads(tagFUNC *fn)
     if (!tlsContext.tls_df2c->head)
         return;
     tagBLOCK *block;
-    for (block = fn->blocks->prev; block; block = block->prev) {
+    for (block = fn->blocks->prev_0; block; block = block->prev_0) {
         block->field_38 = NewSet();
         block->field_3c = SbvCreateFrom(block->field_2c);
     }
 
     tagBV *acc = NewSet();
-    for (block = fn->blocks->prev->prev; block; block = block->prev) {
+    for (block = fn->blocks->prev_0->prev_0; block; block = block->prev_0) {
         SbvFreeList(acc);
         int first = 1;
         for (tagARC *arc = block->incoming; arc; arc = arc->nextIn) {
@@ -85,11 +66,11 @@ void __fastcall GrgAvoidFpEnterloads(tagFUNC *fn)
         SbvOr(result, local);
     }
 
-    for (block = fn->blocks->next; block; block = block->next) {
+    for (block = fn->blocks->next_4; block; block = block->next_4) {
         block->liveIn = SbvCreateFrom(block->field_30);
         block->liveOut = NewSet();
     }
-    for (tagBLOCK *current = fn->blocks->next->next; current; current = current->next) {
+    for (tagBLOCK *current = fn->blocks->next_4->next_4; current; current = current->next_4) {
         SbvFreeList(acc);
         int first = 1;
         for (tagARC *arc = current->outgoing; arc; arc = arc->nextOut) {

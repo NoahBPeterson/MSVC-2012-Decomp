@@ -1,5 +1,6 @@
 // build: ltcg
 // Merge entering register sets at a join, inserting an airlock on critical edges.
+#include "block.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include "accessors.h"
@@ -24,27 +25,6 @@ struct tagARC {
     tagARC *nextIn;
     tagBLOCK *from;
     tagBLOCK *to;
-};
-struct tagBLOCK {
-    tagBLOCK *prev;
-    tagBLOCK *next;
-    tagARC *incoming;
-    tagARC *outgoing;
-    char pad_10[8];
-    unsigned flags;
-    Tuple *first;
-    Tuple *end;
-    char pad_24[0x1c];
-    tagBV *field_40;
-    tagBV *field_44;
-    tagBV *liveIn;
-    tagBV *liveOut;
-    tagBV *field_50;
-    tagBV *field_54;
-    char pad_58[0x54];
-    unsigned field_ac;
-    char pad_b0[0xe];
-    unsigned short field_be;
 };
 
 tagBV *__fastcall BvAllocPbv(tagMEMPOOL);
@@ -186,8 +166,8 @@ void __fastcall GrgAirlockEnterloads(tagFUNC *func, tagBLOCK *block, int useGlob
             airlock->liveIn = SbvCreateFrom(block->liveIn);
             SbvAnd(airlock->liveIn, where->liveOut);
             airlock->liveOut = SbvCreateFrom(airlock->liveIn);
-            airlock->field_be = block->field_be;
-            airlock->field_ac = block->field_ac;
+            airlock->loopDepth = block->loopDepth;
+            airlock->key = block->key;
             airlock->flags |= 0x200;
             if (useGlobregs) {
                 airlock->field_50 = SbvCreateFrom(airlock->liveIn);

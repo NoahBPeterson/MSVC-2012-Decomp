@@ -1,4 +1,5 @@
 // @ 0x10112300 forced 0,1,3,16,5,6,7,10,11,12,20,29,21,28,19,13,17,4,22,8,9,18/14,15,23,30,31,34,32,33,24,25,26,2,27; counts entry=1000000 fill; speed off; reg region ebx; reg f edi; frame align pad
+#include "block.h"
 #include "context.h"
 
 struct tagFUNC;
@@ -11,12 +12,6 @@ struct tagSYM {
 #pragma pack(pop)
 class Tuple;
 class TupleType { public: unsigned bits; TupleType() {} __forceinline TupleType(const TupleType &o) : bits(o.bits) {} };
-struct tagBLOCK {
-    tagBLOCK *next;                // 0x00
-    char field_4[0x18];
-    Tuple *first;                  // 0x1c
-    Tuple *end;                    // 0x20
-};
 struct tagFLOWGRAPH { tagBLOCK *first, *last; };
 struct tagFUNC {
     char field_0[8];

@@ -1,9 +1,9 @@
 // The code before the modulo part of an unrolled reduction loop (lur.obj): every partial result starts as zero.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 struct s_realt { int words[3]; };
 extern s_realt Flzero;
-struct tagBLOCK;
 
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 
@@ -27,10 +27,6 @@ struct tagLOOP {
     tagLUR *lur;                    // 0x40
 };
 
-struct tagBLOCK {
-    unsigned char field_0[0x1c];
-    Tuple *first;                   // 0x1c
-};
 
 // A partial result of a reduction, one for each copy of the loop's body.
 struct PartialResult {

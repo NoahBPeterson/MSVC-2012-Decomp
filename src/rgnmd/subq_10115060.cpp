@@ -1,6 +1,7 @@
 // build: ltcg
 // RgnMdEmitIpToStateMap: makes the table that gives the exception state of each code address of
 // a function and its funclets, and enters it into the C++ function-info record.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -47,10 +48,6 @@ struct tagREGION {
 struct RegionList {
     tagREGION *region;
     RegionList *next;
-};
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;               // 0x1c
 };
 struct tagFLOWGRAPH { tagBLOCK *first, *last; };
 struct tagFUNC {

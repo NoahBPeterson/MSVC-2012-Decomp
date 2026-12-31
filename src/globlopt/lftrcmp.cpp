@@ -5,6 +5,7 @@
 // Four callees stand in this file under their own names because the link used what it knew of them: FindSrcSym leaves edx
 // alone, LoptCalcDirectionAndStep and FindUse only store through the pointers they get, so the locals behind those pointers
 // are read once and share stack slots with later values.
+#include "block.h"
 #include "context.h"
 struct tagSYM;
 struct tagLOOP;
@@ -127,11 +128,6 @@ __declspec(noinline) Tuple *Tuple::FindUse(Tuple *t, Tuple **out)
     return 0;
 }
 
-struct tagBLOCK {
-    char pad_0[0x1c];
-    Tuple *first;                                   // 0x1c
-    Tuple *last;                                    // 0x20
-};
 
 struct tagLOOP {
     char pad_0[0x10];

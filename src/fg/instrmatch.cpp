@@ -1,5 +1,6 @@
 // Compare instruction tuples, with a separate branch-label equivalence
 // rule when the ordinary source comparison fails.
+#include "block.h"
 #include "tuple.h"
 #include <intrin.h>
 #pragma intrinsic(_ReadWriteBarrier)
@@ -14,10 +15,6 @@ struct LabelSymbol {
 };
 #pragma pack(pop)
 
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *prev;
-};
 
 struct InstructionData {
     char pad_0[8];

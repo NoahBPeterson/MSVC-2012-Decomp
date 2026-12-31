@@ -1,9 +1,9 @@
 // Choose the block in which to insert a load for an existing control-flow arc.
+#include "block.h"
 #include "context.h"
 class Tuple;
 struct tagFUNC;
 struct tagSYM;
-struct tagBLOCK;
 struct tagARC {
     tagARC *nextOut;
     tagARC *nextIn;
@@ -11,13 +11,6 @@ struct tagARC {
     tagBLOCK *target;
 };
 
-struct tagBLOCK {
-    char pad_0[8];
-    tagARC *pred;
-    tagARC *succ;
-    char pad_10[0xa8];
-    int number;
-};
 
 struct tagNCOLLOAD {
     char pad_0[0xc];

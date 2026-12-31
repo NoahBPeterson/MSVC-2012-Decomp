@@ -1,6 +1,7 @@
 // build: /O2
 // GdfInitFlowGraphNode (globdf.obj), which the original's profile had compiled for speed. The layouts are the field
 // offsets read off the disassembly.
+#include "block.h"
 #include "bitvector.h"
 #include "context.h"
 
@@ -12,36 +13,6 @@ char *__fastcall getmem(unsigned pool, unsigned bytes);
 
 class Tuple;
 
-struct tagBLOCK {
-    tagBLOCK *next;                // 0x00
-    tagBLOCK *prev;                // 0x04
-    void *field_8;                 // 0x08  (a bit vector here, an inherit record in GdfInitFlowGraphNode)
-    tagBV *outgoing;               // 0x0c
-    char field_10[8];              // 0x10..0x17
-    unsigned flags;                // 0x18
-    Tuple *marker;                 // 0x1c  (first tuple)
-    Tuple *last;                   // 0x20  (last tuple)
-    tagBV *bv_24;                  // 0x24
-    tagBV *bv_28;                  // 0x28
-    tagBV *bv_2c;                  // 0x2c
-    tagBV *bv_30;                  // 0x30
-    tagBV *bv_34;                  // 0x34
-    tagBV *bv_38;                  // 0x38
-    tagBV *bv_3c;                  // 0x3c
-    tagBV *bv_40;                  // 0x40
-    tagBV *bv_44;                  // 0x44
-    tagBV *bv_48;                  // 0x48
-    tagBV *bv_4c;                  // 0x4c
-    tagBV *bv_50;                  // 0x50
-    tagBV *bv_54;                  // 0x54
-    tagBV *bv_58;                  // 0x58
-    tagBV *bv_5c;                  // 0x5c
-    tagBV *bv_60;                  // 0x60
-    tagBV *bv_64;                  // 0x64
-    tagBV *bv_68;                  // 0x68
-    char field_6c[0x40];           // 0x6c..0xab
-    void *loop;                    // 0xac
-};
 
 // The two levels a block's bit-vector flags are inherited through.
 struct tagInner {
@@ -88,65 +59,65 @@ void __fastcall GdfInitFlowGraphNode(tagBLOCK *block, int phase)
 {
     block->flags &= 0xffcfffff;
     if (phase & 1) {
-        tagOuter *outer = (tagOuter *)block->field_8;
+        tagOuter *outer = (tagOuter *)block->incoming;
         if (outer && !outer->field_4 && outer->field_8 && outer->field_8->field_c &&
             !*(int *)outer->field_8->field_c && outer->field_8->owner == block) {
             tagInner *inner = outer->field_8;
             block->flags |= 0x100000;
             inner->flags |= 0x200000;
-            block->bv_2c = inner->bv_30;
-            block->bv_3c = inner->bv_40;
+            block->field_2c = inner->bv_30;
+            block->field_3c = inner->bv_40;
         } else {
-            block->bv_2c = NewBv();
-            block->bv_3c = NewBv();
+            block->field_2c = NewBv();
+            block->field_3c = NewBv();
         }
-        block->bv_24 = NewBv();
-        block->bv_28 = NewBv();
-        block->bv_30 = NewBv();
-        block->bv_34 = NewBv();
-        block->bv_38 = NewBv();
-        block->bv_40 = NewBv();
+        block->field_24 = NewBv();
+        block->field_28 = NewBv();
+        block->field_30 = NewBv();
+        block->field_34 = NewBv();
+        block->field_38 = NewBv();
+        block->field_40 = NewBv();
     } else {
-        block->bv_24 = 0;
-        block->bv_28 = 0;
-        block->bv_2c = 0;
-        block->bv_30 = 0;
-        block->bv_34 = 0;
-        block->bv_38 = 0;
-        block->bv_3c = 0;
-        block->bv_40 = 0;
+        block->field_24 = 0;
+        block->field_28 = 0;
+        block->field_2c = 0;
+        block->field_30 = 0;
+        block->field_34 = 0;
+        block->field_38 = 0;
+        block->field_3c = 0;
+        block->field_40 = 0;
     }
     if (phase & 4) {
-        tagOuter *outer = (tagOuter *)block->field_8;
+        tagOuter *outer = (tagOuter *)block->incoming;
         if (outer && !outer->field_4 && outer->field_8 && outer->field_8->field_c &&
             !*(int *)outer->field_8->field_c && outer->field_8->owner == block) {
             tagInner *inner = outer->field_8;
             block->flags |= 0x100000;
             inner->flags |= 0x200000;
-            block->bv_50 = inner->bv_54;
-            block->bv_5c = inner->bv_60;
-            block->bv_64 = inner->bv_68;
+            block->field_50 = inner->bv_54;
+            block->field_5c = inner->bv_60;
+            block->field_64 = inner->bv_68;
         } else {
-            block->bv_50 = NewBv();
-            block->bv_5c = NewBv();
-            block->bv_64 = NewBv();
+            block->field_50 = NewBv();
+            block->field_5c = NewBv();
+            block->field_64 = NewBv();
         }
-        block->bv_44 = NewBv();
-        block->bv_48 = NewBv();
-        block->bv_4c = NewBv();
-        block->bv_54 = NewBv();
-        block->bv_58 = 0;
-        block->bv_60 = NewBv();
-        block->bv_68 = NewBv();
+        block->field_44 = NewBv();
+        block->field_48 = NewBv();
+        block->field_4c = NewBv();
+        block->field_54 = NewBv();
+        block->field_58 = 0;
+        block->field_60 = NewBv();
+        block->field_68 = NewBv();
     } else {
-        block->bv_44 = 0;
-        block->bv_48 = 0;
-        block->bv_4c = 0;
-        block->bv_50 = 0;
-        block->bv_54 = 0;
-        block->bv_58 = 0;
-        block->bv_5c = 0;
-        block->bv_60 = 0;
-        block->bv_68 = 0;
+        block->field_44 = 0;
+        block->field_48 = 0;
+        block->field_4c = 0;
+        block->field_50 = 0;
+        block->field_54 = 0;
+        block->field_58 = 0;
+        block->field_5c = 0;
+        block->field_60 = 0;
+        block->field_68 = 0;
     }
 }

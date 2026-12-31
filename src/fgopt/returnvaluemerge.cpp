@@ -1,5 +1,6 @@
 // Merging the code in front of a function's returned value: `x = a; goto exit;` twice, where the instructions before
 // both assignments are the same. The names are ours; the offsets and calls are read off 17.00.61030.
+#include "block.h"
 #include "context.h"
 struct tagSYMBOL;
 class Tuple;
@@ -89,10 +90,6 @@ struct FunctionSymbol {
 };
 #pragma pack(pop)
 
-struct tagBLOCK {
-    char pad_0[0x20];
-    Tuple *last;                   // 0x20
-};
 struct tagFLOWGRAPH {
     tagBLOCK *first;               // 0x00
     tagBLOCK *last;                // 0x04

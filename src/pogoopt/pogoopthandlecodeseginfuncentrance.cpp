@@ -1,10 +1,10 @@
 // build: ltcg
 // Splits blocks at code_seg pragmas that name a segment other than the function's own, drops the others, then rebuilds the flow graph.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
-struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagMOD;
 struct tagSYMBOL;
@@ -38,13 +38,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 struct tagSYMBOL;
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *prev;
-    int field_8[5];
-    Tuple *first;
-    Tuple *last;
-};
 struct tagFLOWGRAPH {
     tagBLOCK *first;
 };

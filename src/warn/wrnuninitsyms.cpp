@@ -1,32 +1,14 @@
 // Finds the uses of automatic variables that no definition reaches and warns about them.
+#include "block.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
-struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagNATURALLOOP;
 struct tagMOD { char field_0[0x388]; unsigned char flags_388; };
 struct tagEDGE { int field_0; tagEDGE *next; tagBLOCK *block; char field_c[4]; unsigned flags; };
-struct tagBLOCK {
-    tagBLOCK *next;                 // 0x00
-    int field_4;
-    tagEDGE *preds;                 // 0x08
-    char field_c[0xc];
-    unsigned flags;                 // 0x18
-    Tuple *marker, *last;           // 0x1c
-    char field_24[0x24];
-    tagBV *field_48;                // 0x48
-    char field_4c[0x50];
-    tagBV *field_9c;                // 0x9c
-    char field_a0[8];
-    tagBV *field_a8;                // 0xa8
-    int field_ac;
-    tagNATURALLOOP *loop;           // 0xb0
-    int field_b4;
-    unsigned number;                // 0xb8
-};
 struct tagFLOWGRAPH { tagBLOCK *first, *last; };
 struct tagFUNC {
     tagSYMBOL *symbol;

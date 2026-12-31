@@ -1,20 +1,12 @@
 // BtIdentifyGroup (btopt.obj): identify a group of blocks around one block.
 // The btopt class layout follows src/btopt/intervals.cpp.
+#include "block.h"
 #include "bitvector.h"
 
-struct tagBLOCK;
 struct tagARC;
 
 extern const unsigned __int64 BIT_masks[];
 
-struct tagBLOCK {
-    tagBLOCK *next;                                // 0
-    char pad_4[4];
-    tagARC *incoming;                              // 8
-    tagARC *outgoing;                              // 0xc
-    char pad_10[0xa8];
-    unsigned number;                               // 0xb8
-};
 
 struct tagARC {
     tagARC *nextOut;                               // 0
@@ -76,7 +68,7 @@ int btopt::BtIdentifyGroup(tagBLOCK *block)
     int targets = 2;                               // different blocks that the group's arcs lead to
     int found = 1;                                 // the branches in the group that ends at lastBlock
     int branches = 1;
-    unsigned base = block->number;
+    unsigned base = block->number_u;
     // The farthest and the second farthest target, as distances from the first block.
     unsigned farthest = 0;
     unsigned second = 0;
@@ -84,7 +76,7 @@ int btopt::BtIdentifyGroup(tagBLOCK *block)
     tagBLOCK *secondBlock = 0;
     for (tagARC *arc = block->outgoing; arc; arc = arc->nextOut) {
         tagBLOCK *target = arc->destination;
-        unsigned distance = target->number - base;
+        unsigned distance = target->number_u - base;
         if (distance > farthest) {
             if (farthest > second) {
                 second = farthest;
@@ -104,7 +96,7 @@ int btopt::BtIdentifyGroup(tagBLOCK *block)
     if (block->next) {
         for (tagBLOCK *b = block->next; b && visited < 0x7f; b = b->next) {
             ++visited;
-            unsigned position = b->number - base;
+            unsigned position = b->number_u - base;
             if (position > 0x80)
                 return found > 1;
             int cost = BtCheckBlock(b);
@@ -115,7 +107,7 @@ int btopt::BtIdentifyGroup(tagBLOCK *block)
             size += cost;
             for (tagARC *arc = b->outgoing; arc; arc = arc->nextOut) {
                 tagBLOCK *target = arc->destination;
-                unsigned distance = target->number - base;
+                unsigned distance = target->number_u - base;
                 if (distance > farthest) {
                     if (farthest > second) {
                         second = farthest;
@@ -135,7 +127,7 @@ int btopt::BtIdentifyGroup(tagBLOCK *block)
             if (!in)
                 return found > 1;
             do {
-                if (in->source->number - base > position)
+                if (in->source->number_u - base > position)
                     return found > 1;
                 in = in->nextIn;
             } while (in);

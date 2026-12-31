@@ -1,5 +1,6 @@
 // build: /Ob1
 // Loop nesting and subscript records used by data-dependence analysis.
+#include "block.h"
 #include "bitvector.h"
 #include "vect.h"
 #include "context.h"
@@ -11,10 +12,6 @@ tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvSetBit(tagBV *, unsigned long);
 char *getmem(unsigned pool, unsigned size);
 
-struct tagBLOCK {
-    char field_0[0xac];
-    Tuple *loop;
-};
 
 struct tagDDReference {
     char field_0[8];
@@ -96,7 +93,7 @@ tagDDEdge *DataDependence::DD_AllocateEdge()
 void DataDependence::DD_AddUnParsableLoopReference(Tuple *, Tuple *ref, tagBLOCK *block)
 {
     ref->field_14 = 0;
-    Tuple *loop = block->loop;
+    Tuple *loop = block->loop_tuple;
     if (!VECT_IsInvariantStructAccess(ref, loop)) {
         DD_MarkNestWithBadDD(loop);
         DD_AddReferenceToLoopNest(0, ref, block);
@@ -259,7 +256,7 @@ tagDDReference *DataDependence::DD_AllocateReference()
 bool DD_ReferenceInLoop(Tuple *loop, tagDDReference *ref)
 {
     tagBLOCK *block = (tagBLOCK *)ref->statement->field_2c;
-    return loop == block->loop;
+    return loop == block->loop_tuple;
 }
 
 // @ 0x10191350 forced 0,2,1; shrinkwrap off

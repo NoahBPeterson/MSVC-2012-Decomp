@@ -1,9 +1,5 @@
+#include "block.h"
 struct tagHOTZONE;
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[0xb0];
-    tagHOTZONE *zone;
-};
 struct tagHOTZONE {
     tagHOTZONE *parent;
     char field_4[8];

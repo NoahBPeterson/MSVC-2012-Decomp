@@ -1,10 +1,10 @@
 // build: ltcg /O2
 // Deletes the labels nobody refers to, and the jump-to-next tuples in front of them.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
-struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagARC {
     tagARC *nextOut;
@@ -17,15 +17,6 @@ struct tagARC {
     int field_1c;
     unsigned char field_20;
     int field_24;
-};
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *prev;
-    tagARC *incoming;
-    tagARC *outgoing;
-    char field_10[0xc];
-    Tuple *marker;
-    Tuple *last;
 };
 struct tagFLOWGRAPH {
     tagBLOCK *first;

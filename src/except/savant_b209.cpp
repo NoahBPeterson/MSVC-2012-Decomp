@@ -1,5 +1,6 @@
 // except.obj, p2symtab.obj and wpatd.obj pieces (batch 209).
 // build: /EHs-c- /GS /Zc:wchar_t-
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -10,11 +11,6 @@ struct tagCALLGRAPHNODE;
 enum tagMEMPOOL;
 
 // A basic block: its tuple range.
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *marker;            // 0x1c
-    Tuple *last;              // 0x20
-};
 
 struct tagFLOWGRAPH {
     tagBLOCK *first;          // 0x00

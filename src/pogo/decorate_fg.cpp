@@ -1,5 +1,6 @@
 // The first pass of Pogo over a function: puts the probes in, or reads its profile and leaves the function alone if
 // there is none that fits.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 enum TyBaseType { TY_6 = 6 };
@@ -27,10 +28,6 @@ struct tagSYMBOL {
 #pragma pack(pop)
 enum { CGN_HAS_PROFILE = 0x2000 };
 enum { SYM_NOT_PROBED = 0x800 };
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;                                       // 0x1c
-};
 struct tagFLOWGRAPH {
     tagBLOCK *first;
 };

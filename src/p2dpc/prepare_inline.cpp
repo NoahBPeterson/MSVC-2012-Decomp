@@ -1,3 +1,4 @@
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 struct tagSYMWALKDATA;
@@ -25,10 +26,6 @@ struct tagSYM {
     char field_1c[0x20];
     unsigned index;
     char field_40[0x24];
-};
-struct tagBLOCK {
-    char pad[0x1c];
-    Tuple *first, *last;
 };
 struct BlockRange { tagBLOCK *first, *last; };
 struct tagFUNC { char pad[8]; BlockRange *blocks; };

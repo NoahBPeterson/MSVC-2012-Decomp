@@ -1,6 +1,7 @@
 // build: ltcg
 // MSIL lowering: the exception instruction 0x574, which the reader makes for operator 0x6ac (msil/bytes.cpp), becomes a
 // return tuple with that operator.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 enum tagMEMPOOL { MP_HEAP = 0 };
@@ -17,11 +18,6 @@ class ReturnTuple : public OpTuple {
     virtual int virtual_function_to_aid_debuggability();
 public:
     ReturnTuple() : OpTuple(15) {}
-};
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *marker;                                    // +0x1c
-    Tuple *last;                                      // +0x20
 };
 struct tagFLOWGRAPH {
     tagBLOCK *first;

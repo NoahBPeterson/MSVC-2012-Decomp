@@ -1,11 +1,8 @@
 // build: ltcg
 // Vectoriser: scalar invariance in user variables.
+#include "block.h"
 #include "vect.h"
 
-struct tagBLOCK {
-    char field_0[0xac];
-    Tuple *loop;
-};
 
 // What Tuple::sym points to for the operand kinds 1 and 2 here.
 struct OperandSymbol {
@@ -75,7 +72,7 @@ bool __fastcall VECT_ScalarIsInvariantUserVar(Tuple *t, Tuple *loop)
     Tuple *def = link->prev;
     if (def->kind == 0x17)
         return true;
-    if (Tuple::FindBlock(def)->loop != loop)
+    if (Tuple::FindBlock(def)->loop_tuple != loop)
         return true;
     return false;
 }

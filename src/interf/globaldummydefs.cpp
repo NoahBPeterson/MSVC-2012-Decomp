@@ -1,5 +1,6 @@
 // Insert call-site references and definitions for tracked globals.
 // With a kill tree, emit a reference alone when the call can only read.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
@@ -40,11 +41,6 @@ struct tagSYMBOL {
 struct GlobalNode {
     GlobalNode *next;
     tagSYM *sym;
-};
-struct tagBLOCK {
-    char pad_0[0x1c];
-    Tuple *first;
-    Tuple *last;
 };
 struct GlobalGraph {
     tagBLOCK *first;

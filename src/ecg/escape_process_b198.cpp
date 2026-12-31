@@ -1,6 +1,7 @@
 // build: ltcg /O2 /EHs-c-
 // Escape analysis of one function: finds the values that reach code the analysis cannot see and records the class
 // types that get out through them, until nothing changes.
+#include "block.h"
 #include "bitvector.h"
 #include "pool.h"
 #include "context.h"
@@ -76,11 +77,6 @@ public:
     static tagSYM *GetSymRef(Tuple *);
     unsigned char get_kind();
     tagSYM *get_reg();
-};
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[0x18];
-    Tuple *first, *last;
 };
 struct tagFUNC {
     tagSYMBOL *symbol;

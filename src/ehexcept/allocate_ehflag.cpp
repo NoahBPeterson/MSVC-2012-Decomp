@@ -1,10 +1,10 @@
 // Finds a free bit in the flag variables that tell which objects need their destructor, and makes a new variable when all are used.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 enum tagMEMPOOL { POOL_0, POOL_SYMBOLS = 0x12 };
 struct tagSYMBOL;
-struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagSYMLINK {
     int field_0;
@@ -18,20 +18,6 @@ struct tagEDGE {
     tagEDGE *next_in;
     int field_8;
     struct tagBLOCK *block;
-};
-struct tagBLOCK {
-    int field_0;
-    tagBLOCK *next;
-    tagEDGE *in;
-    tagEDGE *out;
-    int field_10, field_14;
-    unsigned flags;
-    Tuple *first;
-    Tuple *last;
-    char field_24[0xc];
-    struct tagFUNC *func;
-    char field_34[0x3c];
-    int state;
 };
 struct tagFUNC {
     char field_0[8];

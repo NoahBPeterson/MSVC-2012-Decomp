@@ -1,10 +1,10 @@
 // Functions of ssa_alias.obj and inline.obj reconstructed in this batch.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 struct tagFUNC;
-struct tagBLOCK;
 
 
 
@@ -50,11 +50,6 @@ extern const TupleType g_103e7a7c;
 // The SSA rename stacks of ssa_alias.obj.
 
 
-struct tagBLOCK {
-    char pad_0[0x1c];
-    Tuple *first;                                   // 0x1c: first tuple
-    Tuple *last;                                    // 0x20: last tuple
-};
 
 struct FuncBlocks {
     tagBLOCK *first;                                // 0x00

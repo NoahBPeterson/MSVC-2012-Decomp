@@ -1,5 +1,6 @@
 // fgopt.obj functions of 17.00.61030, reconstructed from the disassembly.
 // build: ltcg /EHs-c-
+#include "block.h"
 #include <stddef.h>
 #include <map>
 #include <vector>
@@ -263,10 +264,6 @@ struct tagFLOWGRAPH {
     struct tagBLOCK *last;                         // 0x04
 };
 
-struct tagBLOCK {
-    char pad_0[0x20];
-    Tuple *branchTuple;                             // 0x20
-};
 
 struct tagFUNC {
     char pad_0[8];

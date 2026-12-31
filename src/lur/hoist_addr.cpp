@@ -1,4 +1,5 @@
 // Moving the conversions of an address calculation out of a loop (lur.obj).
+#include "block.h"
 struct SsaRegister {
     unsigned char field_0[8];
     unsigned char kind;             // 0x08: 1 a machine register
@@ -16,10 +17,6 @@ struct tagLOOP {
     tagLOOP *parent;                // 0x08
 };
 
-struct tagBLOCK {
-    unsigned char field_0[0xac];
-    tagLOOP *loop;                  // 0xac
-};
 
 class Tuple {
 public:

@@ -1,6 +1,7 @@
 // build: /O2 /GS
 // The removal of dead stores in SSA form. Reconstructed from the disassembly of
 // ssapeepscommon.obj.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
@@ -8,7 +9,6 @@
 #include "accessors.h"
 #include "context.h"
 
-struct tagBLOCK;
 enum tagMEMPOOL { MEMPOOL_SSA = 8 };
 
 // The 32 registers that CleanSSA tracks, and the flags register.
@@ -22,23 +22,12 @@ enum { KIND_SYM = 2, KIND_INDIR = 6, KIND_CONST = 7, KIND_REGSET = 0x0a, KIND_CA
 // A set of symbol numbers: a sorted list of 64-bit words, or a flat array.
 
 // An entry of a block's list of predecessors or successors.
-struct BlockEdge {
-    BlockEdge *next;                // 0x00
+struct tagARC {
+    tagARC *next;                // 0x00
     char pad_4[8];                  // 0x04
     tagBLOCK *block;                // 0x0c
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;                 // 0x00
-    tagBLOCK *prev;                 // 0x04
-    void *preds;                    // 0x08
-    BlockEdge *succs;               // 0x0c
-    char pad_10[0x1c - 0x10];       // 0x10
-    Tuple *first;                   // 0x1c: tuple list head (a sentinel)
-    Tuple *last;                    // 0x20: last tuple
-    char pad_24[0xb8 - 0x24];       // 0x24
-    unsigned number;                // 0xb8
-};
 
 CHECKED_READ(kind)
 CHECKED_READ(reg)
@@ -265,28 +254,28 @@ int __fastcall PpSsaStKillDead(tagFUNC *func, tagTUPLIST *list)
                 }
             }
         }
-        SbvCopy(used[block->number], live);
+        SbvCopy(used[block->number_u], live);
     }
 
     int changed;
     do {
         changed = 0;
         for (tagBLOCK *block = func->blocks->last; block; block = block->prev) {
-            BlockEdge *edge = block->succs;
+            tagARC *edge = block->succs;
             if (edge) {
                 int first = 1;
                 for (; edge; edge = edge->next) {
                     if (first) {
-                        SbvCopy(live, liveIn[edge->block->number]);
+                        SbvCopy(live, liveIn[edge->block->number_u]);
                         first = 0;
                     } else {
-                        SbvOr(live, liveIn[edge->block->number]);
+                        SbvOr(live, liveIn[edge->block->number_u]);
                     }
                 }
             } else {
                 SbvCopy(live, atExit);
             }
-            unsigned number = block->number;
+            unsigned number = block->number_u;
             InlineSbvCopy(liveOut[number], live);
             SbvOr(live, used[number]);
             tagBV *in = liveIn[number];
@@ -301,7 +290,7 @@ int __fastcall PpSsaStKillDead(tagFUNC *func, tagTUPLIST *list)
     bit = 0;
     while (list) {
         Tuple *t = list->tuple;
-        if (!SbvTestBit(liveOut[t->blk->number], bit)) {
+        if (!SbvTestBit(liveOut[t->blk->number_u], bit)) {
             PpSsaTupRemove(t);
             removed = 1;
         }

@@ -1,13 +1,7 @@
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 struct tagSYMBOL { char field_0[0x20]; unsigned flags; };
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[0x18];
-    Tuple *first, *last;
-    char field_24[0x88];
-    void *loop;
-};
 struct Graph { tagBLOCK *first, *last; };
 struct tagFUNC {
     char field_0[8];

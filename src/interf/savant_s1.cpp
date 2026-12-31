@@ -1,12 +1,12 @@
 // build: ltcg
 // interf.obj: CSE references for indirect operands, and the setjmp
 // generation/kill and interference passes.
+#include "block.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
-struct tagBLOCK;
 struct tagFUNCINTERF;
 struct tagSETJMPLIST;
 struct tagSYM;
@@ -47,21 +47,6 @@ struct tagSYM {
     char pad_40[0x24];                                // the symbol record is 0x64 bytes
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;                                 // 0x00
-    char pad_4[0x18];
-    Tuple *begin;                                   // 0x1c
-    Tuple *end;                                     // 0x20
-    char pad_24[8];
-    tagBV *field_2c;                                // 0x2c
-    tagBV *field_30;                                // 0x30
-    tagBV *field_34;                                // 0x34
-    tagBV *field_38;                                // 0x38
-    tagBV *field_3c;                                // 0x3c
-    char pad_40[8];
-    tagBV *field_48;                                // 0x48
-    tagBV *field_4c;                                // 0x4c
-};
 
 struct tagBLOCKLIST {
     tagBLOCK *block;                                // 0x00

@@ -1,9 +1,9 @@
 // build: ltcg /Ob1
 // Assigns the known values of the globals in a set at the entry of a function.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 struct tagSYMBOL;
-struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagSYMLINK {
     int field_0;
@@ -43,10 +43,6 @@ struct tagSYMBOL {
     unsigned field_5c;
 };
 #pragma pack(pop)
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;
-};
 struct tagFUNC {
     tagSYMBOL *sym;
     int field_4;

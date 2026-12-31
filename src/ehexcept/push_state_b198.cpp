@@ -1,5 +1,6 @@
 // canon_OPPUSHSTATE (ehexcept.obj): expands an OPPUSHSTATE tuple. The tuples of the state's unwind action become a
 // funclet of their own, and the state record that names it goes on the state stack.
+#include "block.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -113,11 +114,6 @@ public:
     static void RemoveDst(Tuple *, Tuple *);
 };
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;               // 1c
-    Tuple *last;                // 20
-};
 struct BlockList {
     tagBLOCK *first, *last;
 };

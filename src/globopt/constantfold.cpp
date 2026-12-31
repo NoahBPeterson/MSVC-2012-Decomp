@@ -1,6 +1,7 @@
 // build: ltcg /O2
 // Constant folding of one instruction of the global optimiser (globopt.obj). OptConstFold (src/optimize/constfold.cpp) is its
 // sister in the local optimiser.
+#include "block.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -13,7 +14,6 @@ CHECKED_READ(sym)
 class Tuple;
 struct tagSYM;
 struct tagFUNC;
-struct tagBLOCK;
 
 enum TyBaseType { TY_POINTER = 6 };
 enum TyFEAlign { ALIGN_NONE = 0 };
@@ -99,9 +99,6 @@ struct tagSYM {
 };
 #pragma pack(pop)
 
-struct tagBLOCK {
-    tagBLOCK *next;
-};
 
 unsigned long __fastcall MapOpcode(unsigned long opcode);
 void __fastcall GoptRemove(Tuple *t);

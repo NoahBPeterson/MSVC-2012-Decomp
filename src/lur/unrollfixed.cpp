@@ -5,6 +5,7 @@
 // Some callees stand in this file under their own names because the link used what it knew of them: which arguments
 // they do not read (the original pushes whatever is in ecx there), which registers they leave alone, and that
 // LurPeelBody only stores through its third parameter.
+#include "block.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -62,11 +63,6 @@ enum { TUPLE_IS_INSTR = 1 };                         // Tuple::flags
 enum { KIND_BRANCH = 0x11, KIND_INTRINSIC = 0x12 };  // Tuple::kind
 enum { OP_ASSIGN = 0x510, OP_ADD = 0x52c, OP_JUMP = 0x547, INTRIN_PREFETCH = 0x20b };
 
-struct tagBLOCK {
-    char pad_0[0x1c];
-    Tuple *first;                                    // 0x1c
-    Tuple *last;                                     // 0x20
-};
 
 struct tagSEC;
 struct tagLUR;

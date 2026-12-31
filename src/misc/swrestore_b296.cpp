@@ -1,5 +1,6 @@
 // build: ltcg
 // misc.obj: undoing a shrink-wrapped register restore at the end of a block.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -9,12 +10,6 @@ extern "C" void _ReadWriteBarrier();
 // A symbol, only as far as this reads it.
 
 // A block: its last tuple and the bit set MdmAddToGenSet fills.
-struct tagBLOCK {
-    char field_0[0x20];
-    Tuple *last;            // 0x20
-    unsigned long gen;      // 0x24
-    char field_28[0xb8];
-};
 
 struct RegisterInfo {       // 0x64 bytes for each register
     char field_0[0x2c];
@@ -49,7 +44,7 @@ Tuple *MscSWRestoreAtEndOfBlock(unsigned long reg, tagBLOCK *block)
             return 0;
         tagBLOCK set;
         Tuple *p = DefinitionOf(target->sym);
-        set.gen = 0;
+        set.gen_24_u = 0;
         Tuple *before = p->prev;
         for (;;) {
             if (p->kind == KIND_BLOCK)
@@ -60,7 +55,7 @@ Tuple *MscSWRestoreAtEndOfBlock(unsigned long reg, tagBLOCK *block)
         }
         where = before;
         _ReadWriteBarrier();
-        if (set.gen & (1u << (Registers()[reg].bit + (reg > 16 ? 16 : 0))))
+        if (set.gen_24_u & (1u << (Registers()[reg].bit + (reg > 16 ? 16 : 0))))
             return t->prev;
     }
     if (where->kind == 0xf || IsMarker(where))

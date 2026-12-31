@@ -1,6 +1,7 @@
 // build: ltcg
 // Place reloads at a range's first use, at block entry, or on the
 // specific incoming edges where the value is missing.
+#include "block.h"
 #include "bitvector.h"
 #include "accessors.h"
 
@@ -26,16 +27,10 @@ struct tagNCOLLIFETIME {
     tagSYM *sym;
 };
 
-struct InEdge {
+struct tagARC {
     void *field_0;
-    InEdge *next;
+    tagARC *next;
     tagBLOCK *from;
-};
-struct tagBLOCK {
-    char field_0[8];
-    InEdge *incoming;
-    char field_c[0xac];
-    unsigned number;
 };
 struct BlockData {
     char field_0[0x24];
@@ -97,10 +92,10 @@ int NColBuildRegionLoads(tagNCOLLIFETIME *life, tagNCOLREGION *region,
 
             unsigned live = 0;
             unsigned total = 0;
-            InEdge *p;
+            tagARC *p;
             for (p = Read_incoming(block); p; p = Read_next(p)) {
                 ++total;
-                live += NColLiveOutInRegion(region, p->from->number, reg);
+                live += NColLiveOutInRegion(region, p->from->number_u, reg);
             }
             if (!live) {
                 NColAddLoad(region, tlsContext.blockData[b].first, 0, b, 8);
@@ -109,7 +104,7 @@ int NColBuildRegionLoads(tagNCOLLIFETIME *life, tagNCOLREGION *region,
             }
             if (total != live) {
                 for (p = block->incoming; p; p = p->next) {
-                    unsigned pred = p->from->number;
+                    unsigned pred = p->from->number_u;
                     if (NColLiveOutInRegion(region, pred, reg))
                         continue;
                     changed = 1;

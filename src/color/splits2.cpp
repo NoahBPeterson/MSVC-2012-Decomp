@@ -1,13 +1,13 @@
 // build: ltcg /Zc:wchar_t-
 // Splitting live ranges in the old register allocator. Scan instructions backward to
 // find pressure peaks, then put additional splits on control-flow boundaries.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
 enum GLOBREGLASS_ENUM { GLOBREGLASS_I, GLOBREGLASS_F };
 enum tagMEMPOOL { MEMPOOL_9 = 9 };
-struct tagBLOCK;
 struct tagFUNC {
     char pad[8];
     tagBLOCK **blocks;
@@ -22,22 +22,6 @@ struct tagCOBLOCKLIST {
     tagCOBLOCKLIST *next;
     int field_4;
     tagBLOCK *block;
-};
-struct tagBLOCK {
-    tagBLOCK *next, *prev;
-    tagARC *pred, *succ;
-    char pad_10[8];
-    unsigned flags;                               // 0x18
-    Tuple *first, *last;
-    char pad_24[0x14];
-    int group;                                    // 0x38
-    union { int visited; tagBLOCK *workNext; };    // 0x3c
-    char pad_40[4];
-    tagBV *physOut;                               // 0x44
-    tagBV *liveIn;                                // 0x48
-    tagBV *liveOut;                               // 0x4c
-    tagBV *live;                                  // 0x50
-    tagBV *physUsed;                              // 0x54
 };
 struct tagDEFLIST {
     tagDEFLIST *next;
@@ -624,7 +608,7 @@ static __forceinline bool JoinNeighbour(tagBLOCK *block, tagDEFLIST *groups, int
     return false;
 }
 
-// @ 0x101b9970 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,21,22,23,24,25,26,27,28,29,20,30,31,32,33,34,35,36,37,38,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,39,40,41,42,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86; corder _regs$1$11828 < _block$1$11839 < _block$1$11849 < _count$1$11834 < _groups$1$11832 < _bv$1$11853
+// @ 0x101b9970 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,21,22,23,24,25,26,27,28,29,20,30,31,32,33,34,35,36,37,38,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,39,40,41,42,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86; corder _regs$1$12449 < _block$1$12460 < _block$1$12470 < _count$1$12455 < _groups$1$12453 < _bv$1$12474
 void __fastcall InsertAdditionalSplits(tagFUNC *func, tagBV *regs, tagBV *available)
 {
     tagDEFLIST *groups = 0;

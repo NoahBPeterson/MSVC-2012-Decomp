@@ -1,5 +1,6 @@
 // Clears ((bool &)tlsContext.foldReturns) unless what a returning block returns is a constant along every arc into the block (not necessarily the
 // same one).
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -12,17 +13,6 @@ struct tagARC {
     tagBLOCK *destination;                  // +0c
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;                         // +00
-    tagBLOCK *prev;                         // +04
-    tagARC *incoming;                       // +08
-    tagARC *outgoing;                       // +0c
-    char field_10[0xc];
-    Tuple *marker;                          // +1c
-    Tuple *last;                            // +20
-    char field_24[0x30];
-    tagBV *availOut;                        // +54
-};
 
 unsigned char GoptCopyPropagation(Tuple *t);
 int ItfKilledInRange(Tuple *first, Tuple *last, Tuple *value);

@@ -1,5 +1,6 @@
 // build: ltcg
 // Extend a value back through its predecessor blocks to a known appearance.
+#include "block.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include "context.h"
@@ -19,16 +20,9 @@ struct tagNCOLLIFETIME {
     tagNCOLTUPRGN *ranges;
     tagNCOLTUPNUMLIST *defs, *uses, *appears;
 };
-struct tagBLOCK;
-struct Edge {
-    Edge *next, *nextPred;
+struct tagARC {
+    tagARC *next, *nextPred;
     tagBLOCK *from, *to;
-};
-struct tagBLOCK {
-    tagBLOCK *next, *prev;
-    Edge *predecessors, *successors;
-    char pad_10[0xa8];
-    unsigned number;
 };
 struct BlockData {
     tagBV *liveIn, *liveOut;
@@ -49,7 +43,7 @@ void NColMergeAdjacentRanges(tagNCOLTUPRGN *);
 // The two walks are local to the link, as in walks.cpp.
 __declspec(noinline) int NColBlIsSucc(tagBLOCK *succ, tagBLOCK *block)
 {
-    for (Edge *edge = block->successors; edge; edge = edge->next)
+    for (tagARC *edge = block->successors; edge; edge = edge->next)
         if (edge->to == succ)
             return 1;
     return 0;
@@ -88,8 +82,8 @@ void NColExtendLiveness(tagNCOLLIFETIME *life, unsigned pos)
     unsigned block = tlsContext.blockOf[pos];
     BlockData *info = &tlsContext.blockData[block];
     SbvSetBit(info->liveIn, bit);
-    for (Edge *edge = tlsContext.blocks[block]->predecessors; edge; edge = edge->nextPred) {
-        unsigned pred = edge->from->number;
+    for (tagARC *edge = tlsContext.blocks[block]->predecessors; edge; edge = edge->nextPred) {
+        unsigned pred = edge->from->number_u;
         tagBV *out = InfoOf(pred)->liveOut;
         if (!SbvTestBit(out, bit)) {
             SbvSetBit(out, bit);
@@ -115,8 +109,8 @@ void NColExtendLiveness(tagNCOLLIFETIME *life, unsigned pos)
         } else {
             SbvSetBit(through, b);
             SbvSetBit(tlsContext.blockData[b].liveIn, bit);
-            for (Edge *edge = tlsContext.blocks[b]->predecessors; edge; edge = edge->nextPred) {
-                unsigned pred = edge->from->number;
+            for (tagARC *edge = tlsContext.blocks[b]->predecessors; edge; edge = edge->nextPred) {
+                unsigned pred = edge->from->number_u;
                 tagBV *out = InfoOf(pred)->liveOut;
                 if (!SbvTestBit(out, bit)) {
                     SbvSetBit(out, bit);

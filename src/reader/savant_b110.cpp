@@ -1,4 +1,5 @@
 // Three functions of different object files, worked on together (batch 110).
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -141,7 +142,6 @@ void __fastcall SsrFixAaAddressed(tagSYMBOL *sym)
 
 // Partial inlining: walking the closure of a block (ptinl.obj).
 struct tagARC;
-struct tagBLOCK;
 struct tagFLOWGRAPH;
 
 struct tagARC {
@@ -151,16 +151,6 @@ struct tagARC {
     tagBLOCK *sink;     // 0x0c
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;     // 0x00
-    tagBLOCK *prev;     // 0x04
-    tagARC *incoming;   // 0x08
-    tagARC *outgoing;   // 0x0c
-    char field_10[8];   // 0x10
-    unsigned flags;     // 0x18
-    Tuple *first;       // 0x1c
-    Tuple *last;        // 0x20
-};
 
 struct tagFLOWGRAPH {
     tagBLOCK *first;    // 0x00

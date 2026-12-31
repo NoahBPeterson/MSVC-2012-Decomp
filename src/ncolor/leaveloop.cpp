@@ -1,11 +1,6 @@
 // Find the enclosing loop zone, then leave nested zones through this loop.
+#include "block.h"
 struct tagLOOP;
-struct tagBLOCK {
-    char pad_0[0xac];
-    tagLOOP *loop;
-    char pad_b0[8];
-    int number;
-};
 struct tagLOOP {
     char pad_0[0x14];
     tagBLOCK *last;

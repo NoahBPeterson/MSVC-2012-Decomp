@@ -1,4 +1,5 @@
 // Global rename of a right-hand-side operand, and the choice of the rename stack for an operand.
+#include "block.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
@@ -22,12 +23,6 @@ struct tagSYM {
 };
 
 
-struct tagBLOCK {
-    int field_0[0x27];                                  // 0x00
-    tagBV *dominators;                                  // 0x9c, by block number
-    int field_a0[6];                                    // 0xa0
-    unsigned number;                                    // 0xb8
-};
 
 struct tagOPTRENAME {
     int state;                                          // 0x00, 3: killed
@@ -112,7 +107,7 @@ void SsaGoptRenameRval(tagBLOCK *block, Tuple *instr, Tuple *leaf, int)
     }
     int hash = tlsContext.definitionHash[defNo];
     tagOPTRENAME *top = SsaOptTos(hash, leaf);
-    if (!top || top->state == 3 || !FbvTestBit(block->dominators, top->block->number)) {
+    if (!top || top->state == 3 || !FbvTestBit(block->dominators, top->block->number_u)) {
         if (!IsUnaliased(leaf))
             SsaOptPushDefRename(instr, SSA_CONTEXT_ONE, leaf, hash, block);
         return;

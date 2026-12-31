@@ -3,12 +3,12 @@
 // huge functions), then three passes over the blocks (local, loop, local again), then copy folding and tear-down.
 // InDPStubProcessing and LurWorthIt have their bodies here because GlobalOptimize keeps values in the registers that
 // they leave alone.
+#include "block.h"
 #include "bitvector.h"
 #include <string.h>
 #include "context.h"
 
 struct tagSYM;
-struct tagBLOCK;
 struct tagFUNC;
 
 class TupleType {
@@ -77,13 +77,6 @@ struct tagLOOP {
     char field_4[0x10];
     tagBLOCK *head;
     tagBLOCK *tail;
-};
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[0x18];
-    Tuple *marker;
-    char field_20[0x8c];
-    tagLOOP *loop;
 };
 struct tagGRAPH {
     tagBLOCK *first;

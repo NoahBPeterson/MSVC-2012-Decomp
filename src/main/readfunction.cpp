@@ -1,3 +1,4 @@
+#include "block.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
@@ -18,11 +19,6 @@ class ValidateNoWorkerWrite;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 extern AccessControlled<MTDependencyGraph *, ValidateNoWorkerWrite> g_MTDependencyGraph;
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;
-    Tuple *last;
-};
 struct tagBLOCKS {
     tagBLOCK *first;
     tagBLOCK *last;

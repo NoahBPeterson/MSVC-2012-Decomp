@@ -1,11 +1,11 @@
 // build: ltcg
 // Checks where a returned reference comes from, and lets it live on the stack (lowerw.obj).
+#include "block.h"
 #include "accessors.h"
 #include "context.h"
 
 struct tagSYM;
 struct tagSYMBOL;
-struct tagBLOCK;
 
 class TupleType {
 public:
@@ -121,23 +121,12 @@ struct tagSYM {
 CHECKED_READ(clauses)
 CHECKED_READ(line)
 
-struct FlowArc {
-    FlowArc *next;
+struct tagARC {
+    tagARC *next;
     int field_4, field_8;
     tagBLOCK *target;
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[8];
-    FlowArc *successors;
-    char field_10[8];
-    union {
-        unsigned flags;
-        unsigned char lowFlags;
-    };
-    Tuple *begin, *end;
-};
 
 struct FlowGraph { tagBLOCK *first; };
 struct tagFUNC {
@@ -370,7 +359,7 @@ void WvmStackAllocByRefReturnValues(tagFUNC *func)
             break;
         }
         default:
-            for (FlowArc *arc = b->successors; arc; arc = arc->next) {
+            for (tagARC *arc = b->successors; arc; arc = arc->next) {
                 tagBLOCK *target = arc->target;
                 if (!(target->flags & 1)) {
                     target->flags |= 1;

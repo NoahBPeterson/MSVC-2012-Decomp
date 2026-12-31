@@ -1,5 +1,6 @@
 // build: ltcg /Ob1 /Zc:wchar_t-
 // Rewriting pseudo-registers and split global registers.
+#include "block.h"
 #include "bitvector.h"
 #include "context.h"
 enum tagMEMPOOL { MEMPOOL_9 = 9 };
@@ -45,15 +46,6 @@ struct tagLOOP {
     LoopExit *exits;
     char pad_28[0x10];
     tagBV *bv38;
-};
-struct tagBLOCK {
-    tagBLOCK *next;
-    char pad_4[0x18];
-    Tuple *first, *last;
-    char pad_24[0x24];
-    tagBV *liveIn, *liveOut, *live;      // 0x48, 0x4c, 0x50
-    char pad_54[0x58];
-    tagLOOP *loop;                       // 0xac
 };
 struct tagCOBLOCKLIST { tagCOBLOCKLIST *next, *prev; tagBLOCK *block; };
 struct tagFUNC {

@@ -2,6 +2,7 @@
 // Turning the uses of a loop's induction variables into address modes and folded comparisons.
 // First pass: each candidate's uses are rewritten; second pass: the instructions put on the scratch
 // list have their memory operands rebuilt.
+#include "block.h"
 #include "context.h"
 struct tagSYM;
 struct tagBV;
@@ -116,11 +117,6 @@ struct tagSYM {
     tagGOPTLIST *uses;          // 0x60
 };
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;               // 0x1c
-    Tuple *last;                // 0x20
-};
 
 struct tagLOOP {
     char field_0[0x10];

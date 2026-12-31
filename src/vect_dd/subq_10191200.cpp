@@ -1,5 +1,6 @@
 // Statement dependence graph. Discovery numbers start at one. Only edges
 // within the current loop nest participate in its strongly connected components.
+#include "block.h"
 #include "tuple.h"
 #include <intrin.h>
 #pragma intrinsic(_ReadWriteBarrier)
@@ -10,15 +11,6 @@ struct tagDD_SCC {
     int field_18;
 };
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first, *end;
-    char field_24[8];
-    int onStack;
-    tagDD_SCC *component;
-    char field_34[0x14];
-    unsigned discovery, low;
-};
 
 struct tagDDEdge {
     char field_0[0x10];
@@ -53,7 +45,7 @@ void DataDependence::DD_ClimbStmtDDGraph(tagBLOCK *block, int level, int *count,
 {
     ++*count;
     unsigned index = *count;
-    block->discovery = index;
+    block->discovery_48 = index;
     block->low = index;
     int depth = *top;
     stack[depth] = block;
@@ -83,17 +75,17 @@ void DataDependence::DD_ClimbStmtDDGraph(tagBLOCK *block, int level, int *count,
             if (e->excluded || e->level < level)
                 continue;
             tagBLOCK *next = (tagBLOCK *)e->target->field_2c;
-            if (!next->discovery) {
+            if (!next->discovery_48) {
                 DD_ClimbStmtDDGraph(next, level, count, number, stack, top);
                 block->low = block->low > next->low ? next->low : block->low;
-            } else if (next->discovery < block->discovery) {
+            } else if (next->discovery_48 < block->discovery_48) {
                 if (next->onStack)
-                    block->low = block->low > next->discovery ? next->discovery : block->low;
+                    block->low = block->low > next->discovery_48 ? next->discovery_48 : block->low;
             }
         }
     }
 
-    if (block->discovery == block->low && block->discovery) {
+    if (block->discovery_48 == block->low && block->discovery_48) {
         ++*number;
         tagDD_SCC *scc = (tagDD_SCC *)getmem(0x21, sizeof(tagDD_SCC));
         scc->number = *number;

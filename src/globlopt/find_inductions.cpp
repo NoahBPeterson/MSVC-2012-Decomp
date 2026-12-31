@@ -1,5 +1,6 @@
 // The induction variables of a loop: every plain integer variable that the loop assigns starts as a candidate, and
 // those with an assignment that is not `iv = iv` or `iv = iv +- constant` are taken out until nothing changes.
+#include "block.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
@@ -11,14 +12,6 @@ extern const BitWord BIT_masks[];
 
 struct tagLOOP;
 
-struct tagBLOCK {
-    tagBLOCK *next;                 // 0x00
-    char field_4[0x18];
-    Tuple *first;                   // 0x1c
-    Tuple *last;                    // 0x20
-    char field_24[0x88];
-    tagLOOP *loop;                  // 0xac
-};
 
 struct tagLOOP {
     char field_0[0x14];

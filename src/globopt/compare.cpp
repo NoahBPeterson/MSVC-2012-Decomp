@@ -1,8 +1,8 @@
 // build: ltcg
 // Finding the compare that a block leads to.
+#include "block.h"
 #include "accessors.h"
 
-struct tagBLOCK;
 class Tuple;
 
 enum { KIND_BRANCH = 0x11, KIND_BLOCK = 0x19 };         // Tuple::kind
@@ -41,13 +41,6 @@ public:
     static int HasBranchLabel(Tuple *);
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[0x18];
-    Tuple *first;                                       // 0x1c
-    char field_20[0xb0];
-    __int64 count;                                      // 0xd0
-};
 
 CHECKED_READ(kind)
 CHECKED_READ(condition)

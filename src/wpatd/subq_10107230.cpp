@@ -1,6 +1,7 @@
 // @ 0x10107230 forced 0,5,1,2,4,3,6,17,18,19,21,22,23,7,16,8,9,13,15,14,24,10,11,12/20
 // WpaTDProcessFunc: whole-program analysis pass over one function: call sites first, then the
 // per-block instruction walk, then the align/escape passes and the graph teardown.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -17,11 +18,6 @@ struct tagFG {
 struct tagFUNC {
     char pad_0[8];
     tagFG *fg;                      // 0x08
-};
-struct tagBLOCK {
-    char pad_0[0x1c];
-    Tuple *first;                   // 0x1c
-    Tuple *end;                     // 0x20
 };
 
 class ValidateNoWorkerWrite;

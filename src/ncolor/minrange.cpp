@@ -1,5 +1,6 @@
 // build: /O2
 // What a split region keeps of its pieces: the per-block marks NColRangesToMinTupleRegions turns into tuple ranges.
+#include "block.h"
 #include "context.h"
 
 // A piece of a lifetime (NColBestCoverage's f668 entries, 0x18 bytes).
@@ -24,12 +25,11 @@ struct tagNCOLLIFETIME {
     tagNCOLAPPEAR *uses;                            // 0x18
 };
 
-struct tagBLOCK;
 
 // A flow edge: on its source's successor list and its target's predecessor list.
-struct tagEDGE {
-    tagEDGE *nextSucc;                              // 0x0
-    tagEDGE *nextPred;                              // 0x4
+struct tagARC {
+    tagARC *nextSucc;                              // 0x0
+    tagARC *nextPred;                              // 0x4
     tagBLOCK *from;                                 // 0x8
     tagBLOCK *to;                                   // 0xc
 };
@@ -42,15 +42,6 @@ struct tagLOOP {
     tagBLOCK *last;                                 // 0x18
 };
 
-struct tagBLOCK {
-    char field_0[8];
-    tagEDGE *preds;                                 // 0x8
-    tagEDGE *succs;                                 // 0xc
-    char field_10[0x9c];
-    tagLOOP *loop;                                  // 0xac, the innermost loop holding the block
-    char field_b0[8];
-    unsigned cluster;                               // 0xb8, the block's number
-};
 
 // Per-block data of the allocator (TLS 0xf648, 0x34 bytes a block).
 struct tagNCOLBLOCKDATA {
@@ -231,7 +222,7 @@ tagNCOLRANGE *NColMinimizeRangeLiveness(tagNCOLLIFETIME *life, tagNCOLRANGE *ran
         for (unsigned b = b1; b >= b0; b--) {
             if (tlsContext.tls_f68c[b].exitKept || !tlsContext.tls_f68c[b].left)
                 continue;
-            for (tagEDGE *s = tlsContext.blocks[b]->succs; s; s = s->nextSucc) {
+            for (tagARC *s = tlsContext.blocks[b]->succs; s; s = s->nextSucc) {
                 if (tlsContext.tls_f68c[s->to->cluster].entryUsed) {
                     tlsContext.tls_f68c[b].exitKept = 1;
                     if (tlsContext.tls_f68c[b].entered && !tlsContext.tls_f68c[b].entryUsed && !tlsContext.tls_f68c[b].first) {
@@ -257,7 +248,7 @@ tagNCOLRANGE *NColMinimizeRangeLiveness(tagNCOLLIFETIME *life, tagNCOLRANGE *ran
             }
             if (tlsContext.tls_f68c[b].entryKept || !tlsContext.tls_f68c[b].entered)
                 continue;
-            for (tagEDGE *pr = tlsContext.blocks[b]->preds; pr; pr = pr->nextPred) {
+            for (tagARC *pr = tlsContext.blocks[b]->preds; pr; pr = pr->nextPred) {
                 if (tlsContext.tls_f68c[pr->from->cluster].exitTouched) {
                     tlsContext.tls_f68c[b].entryKept = 1;
                     if (tlsContext.tls_f68c[b].left && !tlsContext.tls_f68c[b].exitTouched && !tlsContext.tls_f68c[b].first) {

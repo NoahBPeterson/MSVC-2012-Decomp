@@ -1,12 +1,12 @@
 // build: ltcg
 // Subsume global registers that are copies of one another.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 
 struct tagBV;
 struct tagDEFLIST;
 struct tagSYM;
-struct tagBLOCK;
 struct tagFUNC;
 
 // The tuple list hangs off the function body.
@@ -38,14 +38,6 @@ struct tagSYM {
     tagSYM *field_3c;                                   // 0x3c
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;                                     // 0x00
-    char pad_4[0x1c];                                   // 0x04..0x1f
-    Tuple *field_20;                                    // 0x20
-    char pad_24[0x24];                                  // 0x24..0x47
-    tagBV *field_48;                                    // 0x48
-    tagBV *field_4c;                                    // 0x4c
-};
 
 struct tagDEFLIST {
     tagDEFLIST *next;                                   // 0x00
@@ -167,7 +159,7 @@ void __fastcall SubsumeGlobregs(tagFUNC *func, tagBV **const bv)
         }
 
         tagBLOCK *block = regElim->field_30;
-        boundary = block->field_20;
+        boundary = block->last;
         if (!SbvTestBit(block->field_4c, regElim->field_20)) {
             if (boundary->kind == 0x19)
                 boundary = boundary->prev;

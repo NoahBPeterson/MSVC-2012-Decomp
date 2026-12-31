@@ -1,13 +1,10 @@
 // Attach an access to its outer loop's reference table.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include <intrin.h>
 #pragma intrinsic(_ReadWriteBarrier)
 
-struct tagBLOCK {
-    char pad_0[0xac];
-    Tuple *loop;
-};
 struct EdgeLists {
     struct tagDDEdge *incoming, *outgoing;
 };
@@ -88,7 +85,7 @@ void DataDependence::DD_AddReferenceToLoopNest(Tuple *base, Tuple *stmt, tagBLOC
 {
     tagDDReference *ref = DD_AllocateReference();
     EdgeLists *edges = (EdgeLists *)getmem(0x21, sizeof(EdgeLists));
-    Tuple *loop = block->loop;
+    Tuple *loop = block->loop_tuple;
     if (!loop)
         return;
     if (Info(loop)->bad) {
@@ -112,7 +109,7 @@ void DataDependence::DD_AddReferenceToLoopNest(Tuple *base, Tuple *stmt, tagBLOC
     edges->incoming = 0;
     edges->outgoing = 0;
 
-    loop = block->loop;
+    loop = block->loop_tuple;
     int depth = 1;
     Tuple *inner = Info(loop)->field_68 ? 0 : loop;
     for (;;) {

@@ -1,6 +1,7 @@
 // build: ltcg /GS
 // CleanSSA's walk that collects what each block defines: the definition made last in it for each tracked register, and
 // the operand that belongs to each SSA definition number.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
@@ -28,14 +29,6 @@ struct tagSBVNEXTPOS {
 };
 #pragma pack(pop)
 
-struct tagBLOCK {
-    tagBLOCK *next;                 // 0x00
-    char pad_4[0x1c - 0x04];        // 0x04
-    Tuple *first;                   // 0x1c: tuple list head (a sentinel)
-    Tuple *last;                    // 0x20: last tuple
-    char pad_24[0xb8 - 0x24];       // 0x24
-    unsigned number;                // 0xb8
-};
 
 struct BlockList { tagBLOCK *first; };
 
@@ -195,7 +188,7 @@ void __fastcall CleanSsaMdUpdateSets(Tuple *);
 void __fastcall CleanSsaCollectLocalInfo(tagFUNC *func)
 {
     for (tagBLOCK *block = func->blocks->first; block; block = block->next) {
-        unsigned number = block->number;
+        unsigned number = block->number_u;
         for (Tuple *t = block->first->next; t != block->last; t = t->next) {
             if (!(t->flags & 1))
                 continue;

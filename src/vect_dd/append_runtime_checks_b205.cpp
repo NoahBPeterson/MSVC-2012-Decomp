@@ -1,5 +1,6 @@
 // build: ltcg /Ob1 /EHs-c-
 // vect_dd.obj: writes the run-time overlap checks in front of a loop, one pair of address ranges at a time.
+#include "block.h"
 #include "context.h"
 
 // The parts of the C++ library's containers that the function uses. They are written out here because the small
@@ -155,10 +156,6 @@ __declspec(noinline) bool TupleType::EquivType(const TupleType &a, const TupleTy
     return a.bits == b.bits;
 }
 
-struct tagBLOCK {
-    char field_0[0xd0];
-    __int64 count;                                  // 0xd0
-};
 
 struct tagPROBEINFO {
     char field_0[0x16];

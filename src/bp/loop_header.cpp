@@ -1,11 +1,5 @@
+#include "block.h"
 #include "context.h"
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[0x14];
-    unsigned flags;
-    char field_1c[0x9c];
-    unsigned long index;
-};
 struct tagBV;
 unsigned char FbvTestBit(tagBV *, unsigned long);
 

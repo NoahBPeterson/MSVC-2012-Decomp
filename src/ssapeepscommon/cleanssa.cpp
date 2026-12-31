@@ -1,10 +1,10 @@
 // The CleanSSA pass: its per-function state, the propagation of the
 // definitions that reach each block, and the proof that two definitions are
 // the same constant.
+#include "block.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
-struct tagBLOCK;
 
 
 
@@ -14,19 +14,12 @@ enum tagMEMPOOL { MEMPOOL_SSA = 8 };
 enum { TRACKED_REGS = 33 };
 
 // An entry of a block's predecessor list.
-struct BlockEdge {
+struct tagARC {
     void *field_0;                  // 0x00
-    BlockEdge *next;                // 0x04
+    tagARC *next;                // 0x04
     tagBLOCK *block;                // 0x08
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;                 // 0x00
-    void *field_4;                  // 0x04
-    BlockEdge *preds;               // 0x08
-    char pad_0c[0xb8 - 0x0c];       // 0x0c
-    unsigned number;                // 0xb8
-};
 
 struct tagFUNC {
     char pad[8];
@@ -89,13 +82,13 @@ void __fastcall CleanSsaComputeGlobalInfo(tagFUNC *func)
     do {
         changed = 0;
         for (tagBLOCK *block = *func->blocks; block; block = block->next) {
-            unsigned number = block->number;
+            unsigned number = block->number_u;
             for (unsigned i = 0; i < TRACKED_REGS; ++i) {
                 unsigned **table = &tlsContext.atStart[i];
                 unsigned &reaching = (*table)[number];
                 unsigned value = 0;
-                for (BlockEdge *edge = block->preds; edge; edge = edge->next) {
-                    unsigned other = table[AT_END][edge->block->number];
+                for (tagARC *edge = block->preds; edge; edge = edge->next) {
+                    unsigned other = table[AT_END][edge->block->number_u];
                     if (value != other) {
                         if (value == 0)
                             value = other;

@@ -1,9 +1,9 @@
 // Points each branch that ended up at the end of the function to the label in front of the return.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
-struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagMOD;
 struct tagSYMBOL;
@@ -41,17 +41,6 @@ struct tagARC {
     int field_4;
     int field_8;
     tagBLOCK *target;
-};
-struct tagBLOCK {
-    tagBLOCK *next;
-    int field_4;
-    int field_8;
-    tagARC *arcs;
-    char field_10[8];
-    unsigned char flags;
-    char field_19[3];
-    Tuple *first;
-    Tuple *last;
 };
 struct tagGRAPH {
     tagBLOCK *first;
@@ -104,7 +93,7 @@ void WrnFixUpReturnGotoLabels(tagFUNC *func, tagBV *blocks, Tuple *label)
             }
             Tuple::ReplaceBranchTarget(exit, label, 0);
         } else {
-            while (target->flags & 2 && target != func->graph->last && target->arcs && !target->arcs->next)
+            while (target->flags_u8 & 2 && target != func->graph->last && target->arcs && !target->arcs->next)
                 target = target->arcs->target;
             if (target == func->graph->last)
                 Tuple::ReplaceBranchTarget(jump, label, 0);

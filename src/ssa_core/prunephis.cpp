@@ -1,5 +1,6 @@
 // build: ltcg /O2
 // SsaPrunePhis: removes the phis that no instruction uses. In a file of its own because the original is built for speed.
+#include "block.h"
 #include "context.h"
 
 struct tagSYM {
@@ -40,12 +41,6 @@ public:
     static void __fastcall Free(Tuple *t);
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;                 // 0x00
-    char field_4[0x18];             // 0x04
-    Tuple *first;                   // 0x1c
-    Tuple *last;                    // 0x20
-};
 
 struct tagFUNC {
     char field_0[8];                // 0x00

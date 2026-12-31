@@ -1,6 +1,7 @@
 // build: ltcg
 // Estimates, for each call of a partial-inline candidate, the benefit of inlining its hot part, and adds it to the
 // callee's bottom-up information.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include <intrin.h>
@@ -11,14 +12,6 @@ struct tagFUNC;
 struct tagBV;
 struct tagSYMBOL;
 
-struct tagBLOCK {
-    tagBLOCK *next;             // 0x00
-    char field_04[0x18];
-    Tuple *first;               // 0x1c
-    Tuple *last;                // 0x20
-    char field_24[0xac];
-    __int64 count;              // 0xd0
-};
 struct tagFLOWGRAPH { tagBLOCK *first; };
 struct tagFUNC {
     char field_0[8];

@@ -1,30 +1,12 @@
 // build: ltcg
 // Gives a loop a landing pad block in front of its header, splitting the edge into the loop.
+#include "block.h"
 #include "tuple.h"
 struct tagLOOP;
 struct tagARC;
 struct BlockList {
     struct tagBLOCK *block;
     BlockList *next;
-};
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *prev;
-    int field_8;
-    tagARC *preds;
-    int field_10;
-    int field_14;
-    unsigned flags;
-    Tuple *first;
-    Tuple *last;
-    char field_24[0xac - 0x24];
-    tagLOOP *loop;
-    char field_b0[0xbc - 0xb0];
-    unsigned char profiled;
-    unsigned char field_bd;
-    unsigned short field_be;
-    char field_c0[0xd0 - 0xc0];
-    __int64 count;
 };
 struct tagLOOP {
     int field_0;
@@ -117,7 +99,7 @@ int LgMakeLandingPad1(tagLOOP *loop, tagFUNC *func)
     else {
         pad = FgSplitBlock(func, prev, Tuple::FindPrevInstrBB(header->first));
         header = 0;
-        for (tagARC *a = prev->preds; a; a = a->next)
+        for (tagARC *a = prev->preds_c; a; a = a->next)
             if (a->block->loop == loop)
                 header = a->block;
     }

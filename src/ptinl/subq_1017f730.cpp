@@ -2,6 +2,7 @@
 // PtInlInitialTest from ptinl.obj (2005 reference: ptinl.c PtInlInitialTest; the 17.00 version
 // picks the partial-inline shape from the entry function's attributes).
 
+#include "block.h"
 #include "bitvector.h"
 #include <intrin.h>
 #include "context.h"
@@ -37,10 +38,6 @@ struct SSR_FUNC {
     char pad_24[0x34];
     CGNODE *cg;                     // 0x58
     unsigned flags50;               // 0x5c
-};
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;                   // 0x1c
 };
 struct tagFLOWGRAPH {
     tagBLOCK *first;                // 0x0

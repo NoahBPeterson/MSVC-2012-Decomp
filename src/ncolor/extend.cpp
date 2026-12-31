@@ -1,5 +1,6 @@
 // build: ltcg
 // Can the previous assignment extend to this tuple?
+#include "block.h"
 #include "fleet/tuple_s003.h"
 #include "context.h"
 
@@ -21,10 +22,6 @@ struct tagNCOLREGION {
     tagNCOLTUPRGN *ranges;
     char pad_14[8];
     tagSYM *reg;
-};
-struct tagBLOCK {
-    char pad[0xac];
-    void *loop;
 };
 struct tagNCOLPHYSREGAVAILS {
     tagNCOLPHYSREGAVAILS *next;

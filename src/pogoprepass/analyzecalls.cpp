@@ -1,4 +1,5 @@
 // Which calls of a function could be inlined, noted by call site for the profile's inlining decisions.
+#include "block.h"
 struct tagFUNC;
 struct tagBV;
 struct tagCALLGRAPHNODE;
@@ -62,14 +63,6 @@ public:
     RegionLabel *region;                                // 0x3c
     static tagSYMBOL *GetCallFeSym(Tuple *);
 };
-struct tagBLOCK {
-    tagBLOCK *next;                                     // 0x00
-    char field_4[0x1c - 4];
-    Tuple *first;                                       // 0x1c
-    Tuple *last;                                        // 0x20
-    char field_24[0xbe - 0x24];
-    short field_be;                                     // 0xbe
-};
 struct tagFLOWGRAPH {
     tagBLOCK *first;
 };
@@ -111,7 +104,7 @@ static __forceinline unsigned IsDefined(tagSYMBOL *s)
 
 static __forceinline int IsCold(tagBLOCK *b)
 {
-    int cold = b->field_be != 0;
+    int cold = b->depth != 0;
     return cold;
 }
 
@@ -148,7 +141,7 @@ void PogoPrepAnalyzeCallSites(tagFUNC *func)
                     && InlCheckInlineeAttribs(0, symbol, callee->field_b3_0, hoisted, (attributes = callee->info->flags) & 1, parent)
                     && InlCheckInlineeAttribsPostCanon(func, t, attributes >> 2 & 1, attributes >> 3 & 1)
                     && !InlBadCandidate(symbol->node, t, IsCold(block), 0)) {
-                    if (block->field_be) {
+                    if (block->depth) {
                         if (!node->info->inCold)
                             node->info->inCold = FbvCreate(MP_POGO, node->info->symbolCount);
                         FbvSetBit(node->info->inCold, site - 1);

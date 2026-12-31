@@ -1,6 +1,7 @@
 // build: ltcg
 // @ 0x101eb130 exact
 // Outlining of the symbols of a parallel array before the loop is split.
+#include "block.h"
 #include "bitvector.h"
 #include "pool.h"
 #include <list>
@@ -71,14 +72,6 @@ struct ParList {
     char pad_10[8];
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *prev;
-    void *incoming;
-    void *outgoing;
-    char field_10[12];
-    Tuple *marker;                              // +0x1c
-};
 
 struct tagFLOWGRAPH {
     tagBLOCK *first;

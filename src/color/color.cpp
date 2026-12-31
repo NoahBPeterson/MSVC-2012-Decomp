@@ -1,24 +1,16 @@
 // build: ltcg /Zc:wchar_t-
 // Spilling one global register across the old allocator's live blocks.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
-struct tagBLOCK;
 
 enum tagMEMPOOL { MEMPOOL_9 = 9 };
 
 
 
 
-struct tagBLOCK {
-    tagBLOCK *next;
-    char pad_04[0x14];
-    unsigned flags;
-    Tuple *first, *last;
-    char pad_24[0x24];
-    tagBV *bv48, *bv4c, *bv50;
-};
 
 struct tagFUNC {
     char pad_00[0x48];
@@ -116,11 +108,11 @@ static __forceinline void SpillReferences(tagFUNC *func, tagSYM *sym)
     int needFix = 0;
     unsigned long bit = sym->bit;
     for (tagBLOCK *block = sym->first_2c;; block = block->next) {
-        if (!SbvTestBit(block->bv50, bit))
+        if (!SbvTestBit(block->field_50, bit))
             continue;
-        SbvClrBit(block->bv50, bit);
-        SbvClrBit(block->bv48, bit);
-        SbvClrBit(block->bv4c, bit);
+        SbvClrBit(block->field_50, bit);
+        SbvClrBit(block->field_48, bit);
+        SbvClrBit(block->field_4c, bit);
         Tuple *next;
         for (Tuple *t = block->first; t != block->last; t = next) {
             if (t->flags & 1) {

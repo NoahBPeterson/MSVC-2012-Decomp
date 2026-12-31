@@ -1,11 +1,11 @@
 // Functions of ptinl.obj and imeta.obj.
 // build: /EHs-c- /GS
+#include "block.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
 
 struct tagARC;
-struct tagBLOCK;
 
 struct FlowGraph {
     tagBLOCK *first;                // 00
@@ -23,18 +23,6 @@ struct tagARC {
     tagBLOCK *sink;                 // 0c
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;                 // 00
-    tagBLOCK *prev;                 // 04
-    tagARC *incoming;               // 08
-    tagARC *outgoing;               // 0c
-    char field_10[8];
-    unsigned flags;                 // 18
-    Tuple *first;                   // 1c
-    Tuple *last;                    // 20
-    char field_24[0x20];
-    tagBV *field_44;                // 44
-};
 
 // The symbol behind a register or temporary operand.
 

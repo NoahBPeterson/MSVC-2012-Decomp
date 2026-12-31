@@ -1,14 +1,9 @@
 // Number the two classes of symbol roots and weight memory references in loops.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagBLOCK {
-    char pad_0[0x1c];
-    Tuple *first;
-    char pad_20[0xac - 0x20];
-    void *loop;
-};
 struct FlowGraph { tagBLOCK *blocks; };
 struct tagFUNC {
     char pad_0[8];

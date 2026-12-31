@@ -1,3 +1,4 @@
+#include "block.h"
 #include "accessors.h"
 #include "context.h"
 CHECKED_READ(target)
@@ -5,7 +6,6 @@ CHECKED_READ(target)
 class Tuple;
 struct tagFUNC;
 struct tagSYM;
-struct tagBLOCK;
 struct tagARC {
     tagARC *nextOut;
     tagARC *nextIn;
@@ -13,13 +13,6 @@ struct tagARC {
     tagBLOCK *target;
 };
 
-struct tagBLOCK {
-    char pad_0[8];
-    tagARC *pred;
-    tagARC *succ;
-    char pad_10[0xa8];
-    int number;
-};
 
 struct tagNCOLLOAD {
     char pad_0[0xc];

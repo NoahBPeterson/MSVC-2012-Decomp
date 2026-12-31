@@ -1,3 +1,4 @@
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -29,10 +30,6 @@ struct tagSYMBOL {
     tagCALLGRAPHNODE *entry;
 };
 #pragma pack(pop)
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *marker;
-};
 struct tagGRAPH { tagBLOCK *first; };
 struct tagFUNC {
     char field_0[8];

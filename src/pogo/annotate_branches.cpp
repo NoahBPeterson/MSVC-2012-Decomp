@@ -1,4 +1,5 @@
 // After the flow graph has its counts: each profiled branch gets how often it was taken and not taken.
+#include "block.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -32,17 +33,6 @@ public:
     Tuple *condition;                    // 0x3c
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;
-    char pad_4[8];
-    tagARC *successors;                  // 0xc
-    char pad_10[0x10];
-    Tuple *last;                         // 0x20
-    char pad_24[0x98];
-    unsigned char counted;               // 0xbc
-    char pad_bd[0x13];
-    __int64 count;                       // 0xd0
-};
 struct tagFLOWGRAPH {
     tagBLOCK *head;
 };

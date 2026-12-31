@@ -2,6 +2,7 @@
 // WpaTDPrepareSSA from wpatd.obj (also in the 2005 compiler, wpatd.c): give every symbol of the list a
 // start value at the function's entry, mark the scalars that can go into SSA form, and hang the
 // globals a call may change or read on that call.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 
@@ -20,10 +21,6 @@ struct tagSYMBOL {
 struct tagBESYMLIST {
     tagBESYMLIST *next;             // 0
     tagSYM *sym;                    // 4
-};
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;                   // 1c
 };
 struct tagFLOWGRAPH {
     tagBLOCK *first;                // 0

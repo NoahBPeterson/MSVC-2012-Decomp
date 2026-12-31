@@ -1,14 +1,14 @@
 // build: ltcg
 // LurLoopIsOneIfIteration: do { if (cond) body } while (once) - the loop body runs at most one iteration.
+#include "block.h"
 
 enum LUR_ANALYSIS_RESULT { LUR_OK = 0, LUR_KILLED = 0x1d, LUR_MAY_CHANGE = 0x1e };
 
-struct tagBLOCK;
 struct tagLUR;
 struct tagLOOP;
 struct tagSYM;
 struct SsrLabel;
-struct GREDGE;
+struct tagARC;
 
 class TupleType {
 public:
@@ -66,19 +66,12 @@ struct SsrLabel {
 };
 #pragma pack(pop)
 
-struct GREDGE {
-    GREDGE *next_succ;                                  // 0x00
+struct tagARC {
+    tagARC *next_succ;                                  // 0x00
     char field_4[8];                                    // 0x04
     void *dst;                                          // 0x0c
 };
 
-struct tagBLOCK {
-    char field_0[0xc];                                  // 0x00
-    GREDGE *succs;                                      // 0x0c
-    char field_10[0xc];                                 // 0x10
-    Tuple *first;                                       // 0x1c
-    Tuple *end;                                         // 0x20
-};
 
 struct tagLUR {
     char field_0[0x44];                                 // 0x00
@@ -173,7 +166,7 @@ static __forceinline int HasOnlyTwoSuccessors(tagBLOCK *head, tagBLOCK *block)
 {
     int n = 0;
     int seen = 0;
-    for (GREDGE *e = head->succs; e; e = e->next_succ) {
+    for (tagARC *e = head->succs; e; e = e->next_succ) {
         seen = seen || e->dst == block;
         n++;
     }

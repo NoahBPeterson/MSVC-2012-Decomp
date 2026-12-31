@@ -1,5 +1,6 @@
 // Functions of bp.obj, sehgenw.obj and ptinl.obj. The instruction list and the
 // thread state are declared here as each function reads them.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
@@ -8,7 +9,6 @@
 
 
 struct tagSYMBOL;
-struct tagBLOCK;
 struct tagFUNC;
 struct tagBLOCKLIST;
 struct tagSEHINFO;
@@ -38,21 +38,6 @@ struct Edge {
 };
 
 // The basic block, as these functions read it
-struct tagBLOCK {
-    tagBLOCK *next;          // 0x00
-    char field_4[8];         // 0x04
-    Edge *succs;             // 0x0c
-    char field_10[8];        // 0x10
-    unsigned char field_18;  // 0x18
-    char field_19[3];        // 0x19
-    Tuple *first;            // 0x1c
-    Tuple *end;              // 0x20
-    char field_24[0x94];     // 0x24
-    unsigned id;             // 0xb8
-    char field_bc[0x14];     // 0xbc
-    int field_d0;            // 0xd0
-    int field_d4;            // 0xd4
-};
 
 // The compiler thread state, laid out from offset 0 as the original reads it.
 struct CommonState {

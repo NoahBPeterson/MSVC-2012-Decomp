@@ -1,5 +1,6 @@
 // Intersect the available expressions at the block's incoming edges, then
 // move loop invariants. The header takes only edges from its own loop.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -7,19 +8,6 @@ struct tagARC {
     tagARC *nextOut;
     tagARC *nextIn;
     tagBLOCK *source;
-};
-struct tagBLOCK {
-    char field_0[8];
-    tagARC *incoming;
-    char field_c[0xc];
-    unsigned flags;
-    Tuple *marker;
-    Tuple *last;
-    char field_24[0x38];
-    tagBV *availIn;
-    tagBV *availOut;
-    char field_64[0x48];
-    struct tagNATURALLOOP *naturalLoop;
 };
 struct tagLOOP {
     char field_0[0x14];
@@ -44,20 +32,20 @@ void GoptCodeMotionBlock(tagBLOCK *block, tagLOOP *loop, tagFUNC *fn)
         // A loop header has at least one back edge, so this loop always finds one.
         for (; edge; edge = edge->nextIn) {
             if (block->naturalLoop == edge->source->naturalLoop) {
-                SbvCopy(block->availIn, edge->source->availOut);
+                SbvCopy(block->availIn, edge->source->availOut_60);
                 break;
             }
         }
         for (edge = edge->nextIn; edge; edge = edge->nextIn)
             if (block->naturalLoop == edge->source->naturalLoop)
-                SbvAnd(block->availIn, edge->source->availOut);
+                SbvAnd(block->availIn, edge->source->availOut_60);
     } else if (edge && !(block->flags & 0x100000)) {
-        SbvCopy(block->availIn, edge->source->availOut);
+        SbvCopy(block->availIn, edge->source->availOut_60);
         for (edge = edge->nextIn; edge; edge = edge->nextIn)
-            SbvAnd(block->availIn, edge->source->availOut);
+            SbvAnd(block->availIn, edge->source->availOut_60);
     }
 
-    tlsContext.available = block->availOut;
+    tlsContext.available = block->availOut_60;
     SbvCopy(tlsContext.available, block->availIn);
     unsigned char dominates = LoptBlockDominatesAllExits(block, loop);
     Tuple *end = block->last;

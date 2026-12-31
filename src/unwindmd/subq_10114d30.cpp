@@ -1,13 +1,10 @@
 // build: ltcg
 // Extend the prologue across saves and remove the saved registers from the mask.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *head;
-};
 struct tagFUNC {
     char field_0[8];
     tagBLOCK **blocks;

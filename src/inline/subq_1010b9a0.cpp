@@ -2,6 +2,7 @@
 // ConsiderCandidate (inline.obj): decides whether one call is put in line, and does it.
 // InDPStubProcessing and LinReleaseInlineeLineNumber have their bodies here because ConsiderCandidate relies on the
 // registers and the argument that they leave alone.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -28,10 +29,6 @@ struct SymInfo {
 };
 
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;                   // 0x1c
-};
 struct tagBLOCKS {
     tagBLOCK *first;
 };

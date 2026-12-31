@@ -2,6 +2,7 @@
 // VNF_TransformToTuple: turns a loop that the vectoriser kept in its own form back into tuples: the step of the
 // induction variable, the test and branch at the bottom, the three lists of the loop's tuples in their place, and the
 // zero-trip test in front.
+#include "block.h"
 #include <xutility>
 #include <utility>
 #include <intrin.h>
@@ -12,7 +13,6 @@ struct tagFUNC;
 struct tagSYMBOL;
 struct tagPROBEINFO;
 struct tagSYM;
-struct tagBLOCK;
 struct LoopRecord;
 
 class TupleType {
@@ -89,10 +89,6 @@ struct tagSYM {
     Tuple *definition;                  // 0x18
 };
 
-struct tagBLOCK {
-    char field_0[0x20];
-    Tuple *last;
-};
 
 // The map of the loop's values, as far as this file uses it: names and layout are the library's. The original calls
 // operator!= (the link shares one among all containers) and operator++, and has the rest in line.

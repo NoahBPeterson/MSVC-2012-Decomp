@@ -1,4 +1,5 @@
 // Save and restore locations of callee-saved registers around blocks (shrink-wrapping). From misc.obj.
+#include "block.h"
 #include "symbol.h"
 #include "context.h"
 
@@ -9,16 +10,6 @@ struct tagARC;
 struct tagSHRINKLOC;
 struct tagBV;
 
-struct tagBLOCK {
-    tagBLOCK *next;             // 0x00
-    tagBLOCK *prev;             // 0x04
-    tagARC *preds;              // 0x08
-    tagARC *succs;              // 0x0c
-    char field_10[0x14];
-    unsigned long spIn;         // 0x24  the registers the block needs on entry
-    char field_28[0x90];
-    unsigned long number;       // 0xb8
-};
 
 struct tagARC {
     tagARC *next;               // 0x00
@@ -95,7 +86,7 @@ void __fastcall MscSWSaveRestoreLoc(tagFUNC *f, tagSHRINKLOC **saves, tagSHRINKL
                             continue;
                         if (from->succs && !from->succs->next)
                             MscAddSWLocToList(&saves[reg], reg, from, 0, SWLOC_0, 0);
-                        else if (from->number == e->target->number - 1)
+                        else if (from->number_u == e->target->number_u - 1)
                             MscAddSWLocToList(&saves[reg], reg, from, e, SWLOC_0, 0);
                         else
                             MscAddSWLocToList(&saves[reg], reg, 0, e, SWLOC_0, 0);
@@ -113,7 +104,7 @@ void __fastcall MscSWSaveRestoreLoc(tagFUNC *f, tagSHRINKLOC **saves, tagSHRINKL
                 anyOut |= e->target->spIn;
                 allOut &= e->target->spIn;
             }
-        } else if (exits && FbvTestBit(exits, b->number)) {
+        } else if (exits && FbvTestBit(exits, b->number_u)) {
             continue;
         } else {
             allOut = 0;
@@ -138,7 +129,7 @@ void __fastcall MscSWSaveRestoreLoc(tagFUNC *f, tagSHRINKLOC **saves, tagSHRINKL
                         continue;
                     if (to->preds && !to->preds->nextPred && MscSWRestoreAtEndOfBlock(reg, to))
                         MscAddSWLocToList(&restores[reg], reg, e->target, 0, SWLOC_0, exits);
-                    else if (e->source->number == e->target->number - 1)
+                    else if (e->source->number_u == e->target->number_u - 1)
                         MscAddSWLocToList(&restores[reg], reg, e->source, e, SWLOC_0, exits);
                     else
                         MscAddSWLocToList(&restores[reg], reg, 0, e, SWLOC_0, exits);

@@ -1,6 +1,7 @@
 // @ 0x1007b060 forced 0,2,3,4,5,6,7,8,9,10,25,11,13,17,18,20,22,23,24,26,21,19/1,12,14,15,16; shrinkwrap off; copyprop L25#1 off; reg _param$1 esi; reg t408 edi; reg _alignment$1#1 al; reg _alignment$1#2 dl; corder _f$1 < _info$1 < _sym$1
 // build: ltcg
 // wpatd: prepare the per-SSA memory-reference alignment table of one function.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -23,10 +24,6 @@ struct tagMOD {
 };
 
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;                                   // 0x1c
-};
 
 struct tagFLOWGRAPH {
     tagBLOCK *first;                                // 0x00

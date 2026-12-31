@@ -1,15 +1,11 @@
 // vect_vnf.obj: can a loop become a do-loop? The answer is 0, or a number that says why not. No public name.
+#include "block.h"
 #include "tuple.h"
 
 enum { KIND_SYMBOL = 2, KIND_CBRANCH = 0x11 };
 enum LUR_ANALYSIS_RESULT { LUR_UNKNOWN = 1 };
 
 struct tagLUR;
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *marker;                                  // 0x1c
-    Tuple *end;                                     // 0x20
-};
 struct BlockEdge {
     char field_0[8];
     tagBLOCK *block;                                // 0x08

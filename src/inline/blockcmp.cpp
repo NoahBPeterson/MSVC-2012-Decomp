@@ -4,10 +4,10 @@
 // store to `sym` moves behind a load, and the two operands that FindUse and FindDef fill share a slot with other
 // locals. So the matched bodies of these callees stand here as noinline copies (from src/inline/paramsrc.cpp and
 // instrkills.cpp, and src/tuple/queries.cpp, findfirstuse.cpp and def_lookup.cpp). They only count when complete.
+#include "block.h"
 #include "context.h"
 struct tagFUNC;
 struct tagBV;
-struct tagBLOCK;
 struct tagSYMBOL;
 class Tuple;
 
@@ -109,18 +109,6 @@ public:
         return bit;
     }
     __forceinline int HasSym() const { return IsKind(6); }
-};
-struct tagBLOCK {
-    tagBLOCK *next;
-    char pad[0x14];
-    unsigned flags;
-    Tuple *first, *last;
-    char pad_24[0x80];
-    tagBV *blocks;
-    char pad_a8[0x10];
-    int number;
-    short field_bc;
-    short depth;
 };
 struct InlineFunc {
     char pad[0x58];

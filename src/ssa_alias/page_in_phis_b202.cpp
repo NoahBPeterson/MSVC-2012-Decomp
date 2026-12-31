@@ -1,5 +1,6 @@
 // build: ltcg /O2
 // SsaGoptPageInPhis (ssa_alias.obj): the phis at the start of a block, for the names that wait there.
+#include "block.h"
 #include "bitvector.h"
 #include <intrin.h>
 #pragma intrinsic(_BitScanForward)
@@ -13,7 +14,6 @@ enum SSACLASS { SSACLASS_ONE = 1, SSACLASS_TWO = 2, SSACLASS_THREE = 3 };
 enum tagMEMPOOL { MP_HEAP = 0, MP_17 = 0x17, MP_OP = 0x1b };
 enum { OP_PHI = 0x529 };
 
-struct tagBLOCK;
 struct tagSYM {
     int field_0[2];
     unsigned char kind;                                 // 0x08, 1: a register
@@ -64,20 +64,6 @@ public:
 struct tagARC {
     tagARC *nextOut;                                    // 0x00
     tagARC *nextIn;                                     // 0x04
-};
-struct tagBLOCK {
-    tagBLOCK *next;                                     // 0x00
-    tagBLOCK *prev;                                     // 0x04
-    tagARC *incoming;                                   // 0x08
-    int field_c[3];                                     // 0x0c
-    int flags;                                          // 0x18, 2: has phis
-    Tuple *first;                                       // 0x1c
-    Tuple *last;                                        // 0x20
-    int field_24[24];                                   // 0x24
-    tagBV *phisThree;                                   // 0x84, the names that need a phi here
-    tagBV *phisOne;                                     // 0x88
-    tagBV *constPhisOne;                                // 0x8c, those that are constants
-    tagBV *phisTwo;                                     // 0x90
 };
 struct tagOPTRENAME {
     int state;                                          // 0x00, 3: killed
@@ -298,7 +284,7 @@ static __forceinline void PutPhi(Tuple *phi, tagBLOCK *block)
     where->prev = phi;
     phi->next = where;
     phi->prev->next = phi;
-    block->flags |= 2;
+    block->flags_int |= 2;
     phi->field_14 = 0;
 }
 

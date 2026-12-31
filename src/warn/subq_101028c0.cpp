@@ -1,11 +1,11 @@
 // @ 0x101028c0 forced 0,3,4,5,6,7,8,9,10,11,12,17,1,2,18,13,14/15,16,19,20,21,22,23; counts entry=100000 fill; speed off
 // build: ltcg
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 
 struct tagSYMBOL;
 struct tagBV;
-struct tagBLOCK;
 struct tagNATURALLOOP;
 struct LoopBlock {
     tagBLOCK *block;
@@ -21,16 +21,6 @@ struct tagARC {
     tagARC *nextIn;
     tagBLOCK *source;
     tagBLOCK *destination;
-};
-struct tagBLOCK {
-    tagBLOCK *next, *prev;
-    tagARC *incoming, *outgoing;
-    char field_10[0xc];
-    Tuple *marker, *last;
-    char field_24[0x8c];
-    tagNATURALLOOP *loop;
-    int field_b4;
-    int number;
 };
 int WrnKnowableValueAnalysis(Tuple *value, Tuple *at, __int64 &result, unsigned depth);
 int __fastcall GoptIntCmpEval(__int64 a, __int64 b, int isSigned, unsigned size, unsigned char cond);
@@ -64,7 +54,7 @@ int __fastcall WrnGetLoopMayNotIter(tagNATURALLOOP *loop)
     Tuple *def = sym->definition;
     tagBLOCK *at = 0;
     for (tagARC *arc = block->incoming; arc; arc = arc->nextIn) {
-        if (arc->source->loop == loop)
+        if (arc->source->loop_b0 == loop)
             continue;
         if (at)
             return 1;

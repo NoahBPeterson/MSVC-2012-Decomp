@@ -1,11 +1,11 @@
 // build: /O2
 // FgBuildBasicBlocks: cuts a function's tuple list into basic blocks. Every block starts with a marker tuple (kind 0x19).
+#include "block.h"
 #include <string.h>
 #include "context.h"
 #pragma function(memset)
 
 struct tagFUNC;
-struct tagBLOCK;
 struct tagGRAPHNODE;
 struct Profile {
     int field_0;
@@ -46,20 +46,6 @@ public:
     __forceinline void *operator new(size_t, Tuple *where) { return where; }
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;                                  // 0x0
-    tagBLOCK *prev;                                  // 0x4
-    char field_8[0x10];                              // 0x8
-    int field_18;                                    // 0x18
-    Tuple *marker;                                   // 0x1c
-    Tuple *last;                                     // 0x20
-    char field_24[0x94];                             // 0x24
-    int number;                                      // 0xb8
-    unsigned char profiled;                          // 0xbc
-    char field_bd;                                   // 0xbd
-    short field_be;                                  // 0xbe
-    short field_c0;                                  // 0xc0
-};
 
 struct tagGRAPH {
     tagBLOCK *first;                                 // 0x0
@@ -199,7 +185,7 @@ static __forceinline tagBLOCK *NewBlock(tagGRAPH *graph, Tuple *first, Tuple *la
     node->marker = first;
     node->last = last;
     node->number = -1;
-    node->field_be = 0;
+    node->depth = 0;
     node->field_c0 = -1;
     first->block = node;
     if (node->prev)
@@ -244,7 +230,7 @@ void __fastcall FgBuildBasicBlocks(tagFUNC *func)
             LinkBefore(t, marker);
             Tuple *last = block->last;
             tagBLOCK *node = NewBlock(func->graph, marker, last, block->next);
-            node->field_be = block->field_be;
+            node->depth = block->depth;
             node->field_c0 = block->field_c0;
             if (t->kind == 0x1a)
                 t->block = node;
@@ -268,7 +254,7 @@ void __fastcall FgBuildBasicBlocks(tagFUNC *func)
                 break;
             split = 1;
             if (t->opcode == 0x548)
-                block->field_18 |= 0x1000000;
+                block->flags_int |= 0x1000000;
             break;
         case 0x14:
             if (PogoMode() == 2 && tlsContext.tls_10748 && t->kind == 0x14 && t->opcode == 0x58f

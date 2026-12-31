@@ -1,4 +1,5 @@
 // p2symtab.obj: adding the import alias of a symbol to the alias list.
+#include "block.h"
 #include "context.h"
 #pragma pack(push, 1)
 struct tagSYMBOL {
@@ -74,13 +75,6 @@ extern import_st *g_103ea490;
 #include "tuple.h"
 #include "sym.h"
 
-struct tagBLOCK {
-    tagBLOCK *next;             // 0x00
-    tagBLOCK *prev;             // 0x04
-    char field_8[0x14];         // 0x08
-    Tuple *marker;              // 0x1c
-    Tuple *last;                // 0x20
-};
 
 struct tagFLOWGRAPH {
     tagBLOCK *first;            // 0x00

@@ -1,19 +1,11 @@
 // fgopt.obj branch-prediction and head-merging decisions.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 
-struct tagBLOCK;
 struct tagFUNC;
 struct tagFLOWGRAPH;
 
-struct tagBLOCK {
-    tagBLOCK *next;             // 0x00
-    char pad_4[0x18];
-    Tuple *first;               // 0x1c
-    Tuple *last;                // 0x20
-    char pad_24[0x94];
-    int number;                 // 0xb8
-};
 
 struct tagFLOWGRAPH {
     tagBLOCK *first;            // 0x00

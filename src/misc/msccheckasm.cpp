@@ -1,4 +1,5 @@
 // Whether any inline assembly block of the function branches to a label outside it or touches what the optimizer cannot follow.
+#include "block.h"
 #include "accessors.h"
 CHECKED_READ(next)
 struct tagSYMBOL;
@@ -37,10 +38,6 @@ public:
     int field_38;
     Tuple *list;
     static int HasBranchLabel(Tuple *);
-};
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;
 };
 struct tagFUNC {
     int field_0;

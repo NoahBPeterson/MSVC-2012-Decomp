@@ -1,15 +1,9 @@
 // build: ltcg
 // Scan each block backwards. A write removes the leaf's later uses from live-in.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 
-struct tagBLOCK {
-    tagBLOCK *next;
-    char pad_4[0x18];
-    Tuple *first, *last;
-    char pad_24[0xc];
-    unsigned gen, kill;
-};
 struct FlowGraph { tagBLOCK *blocks; };
 struct tagFUNC {
     char pad_0[8];
@@ -86,7 +80,7 @@ void NColDdsCalcGenKill(tagFUNC *func)
             for (Tuple *src = t->src; src; src = src->next)
                 gen |= NColDdsGetLeafBits(src, 0);
         }
-        block->gen = gen;
-        block->kill = kill;
+        block->gen_30_u = gen;
+        block->kill_u = kill;
     }
 }

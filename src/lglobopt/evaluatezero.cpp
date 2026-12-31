@@ -9,8 +9,8 @@
 //
 // Compiled for speed, as the profile had it. The macros below keep the forty cases readable; each expands to
 // the calls the original makes one after the other.
+#include "block.h"
 #include "context.h"
-struct tagBLOCK;
 
 struct tagSYM {                          // a register symbol is 100 bytes
     char pad_0[0xc];
@@ -79,11 +79,6 @@ public:
     static void __fastcall Free(Tuple *);
 };
 
-struct tagBLOCK {
-    char pad_0[0x1c];
-    Tuple *first;                        // +0x1c
-    Tuple *last;                         // +0x20
-};
 
 struct Node {
     Node *next;

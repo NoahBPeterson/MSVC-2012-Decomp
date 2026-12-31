@@ -1,4 +1,5 @@
 // build: /Oi
+#include "block.h"
 #include "tuple.h"
 #include <string.h>
 
@@ -31,12 +32,6 @@ struct tagCALLGRAPHNODE {
     unsigned flags;
 };
 #pragma pack(pop)
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[0x14];
-    unsigned flags;
-    Tuple *first, *end;
-};
 struct FlowGraph {
     tagBLOCK *first;
 };

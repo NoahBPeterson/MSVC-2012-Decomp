@@ -1,6 +1,7 @@
 // build: ltcg /Oi
 // optimize.obj: the shift peephole (OptShiftRightByOffset).
 
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -102,10 +103,6 @@ Tuple *__fastcall OptShiftRightByOffset(Tuple *t, int n)
 struct tagSYMLIST;
 struct PragmaSymbol;
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    void *marker;                   // +0x1c: the block's first tuple
-};
 
 struct tagGRAPH {
     tagBLOCK *first;

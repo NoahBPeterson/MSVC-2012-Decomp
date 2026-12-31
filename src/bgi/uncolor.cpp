@@ -1,8 +1,8 @@
 // Clear BGI stack marks on the return paths of a function.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 struct tagSYMBOL;
-struct tagBLOCK;
 struct tagFUNC;
 struct SymbolLink { SymbolLink *next; tagSYMBOL *symbol; };
 struct _tag_NSYMLIST { unsigned count; SymbolLink *head; };
@@ -11,10 +11,6 @@ enum tagMEMPOOL { POOL_0 };
 enum MemoryType { MT_ALLOCA = 3 };
 enum PadType { PAD_1 = 1 };
 
-struct tagBLOCK {
-    int field_0[7];
-    Tuple *first, *last;
-};
 struct Blocks { tagBLOCK *first, *last; };
 struct tagFUNC {
     int field_0[2];

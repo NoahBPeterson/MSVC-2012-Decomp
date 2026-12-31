@@ -1,5 +1,6 @@
 // Lists and sets the global-register pass works on: the per-block sets whose minimal forms it computes, the
 // list links of the global registers, and the dummy globreg of the thread.
+#include "block.h"
 #include "internal.h"
 #include "context.h"
 
@@ -14,15 +15,6 @@ struct tagBV {
 
 // The blocks of a function, as globregs.obj walks them: the next block stands at +0 and the four sets the
 // allocator works with at +0x38, +0x3c, +0x48 and +0x4c. (internal.h leaves tagBLOCK undefined.)
-struct tagBLOCK {
-    tagBLOCK *next;                             // 0x0
-    char pad_4[0x34];                           // 0x4..0x37
-    tagBV *field_38;                            // 0x38
-    tagBV *field_3c;                            // 0x3c
-    char pad_40[8];                             // 0x40..0x47
-    tagBV *field_48;                            // 0x48
-    tagBV *field_4c;                            // 0x4c
-};
 
 // tagFUNC to this object: the function's block list hangs off +8 (as reachingname.h has it, a header whose
 // first field is the first block).

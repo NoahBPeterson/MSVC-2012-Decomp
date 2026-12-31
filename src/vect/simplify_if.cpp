@@ -4,12 +4,12 @@
 // A loop whose body starts with a test of its own counter against an invariant gets min(bound, invariant) as its bound,
 // computed before the loop, and a branch around the loop for the case that nothing is left. The test in the body goes
 // away, and the uses of the counter are renamed.
+#include "block.h"
 #include "accessors.h"
 #include "context.h"
 
 struct tagFUNC;
 struct tagSYMBOL;
-struct tagBLOCK;
 class Tuple;
 
 enum TyBaseType { TYPE_INT = 2 };
@@ -121,14 +121,6 @@ public:
                              InsertFn insert, Tuple *where);
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *prev;
-    struct tagARC *incoming;                        // 0x08
-    char field_c[0x10];
-    Tuple *marker;                                  // 0x1c
-    Tuple *last;                                    // 0x20
-};
 
 struct tagARC {
     tagARC *nextOut;

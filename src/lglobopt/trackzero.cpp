@@ -1,31 +1,24 @@
 // build: ltcg
 // Tracking the 32-bit parts of the XMM registers that are zero at the end of each block, to a fixed point over the
 // flow graph. LgoEvaluateZero does one block.
+#include "block.h"
 #include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
 
 class Tuple;
-struct tagBLOCK;
 
 struct Node {
     Node *next;                              // +0
     Tuple *tup;                              // +4
 };
 
-struct EdgeList {
+struct tagARC {
     char pad_0[4];
-    EdgeList *next;                          // +4
+    tagARC *next;                          // +4
     tagBLOCK *block;                         // +8
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;                          // +0
-    char pad_4[4];
-    EdgeList *preds;                         // +8
-    char pad_c[0xb8 - 0xc];
-    int index;                               // +0xb8
-};
 
 struct tagFUNC {
     char pad_0[8];
@@ -113,7 +106,7 @@ void LgoTrackZero(tagFUNC *func)
     int reevaluate = 0;
     int count = 0;
     for (tagBLOCK *block = func->blocks->next; block; block = block->next)
-        block->index = count++;
+        block->index_int = count++;
 
     tagBlkInfo **infos = (tagBlkInfo **)getmem(8, count * 4);
     for (int i = 0; i < count; ++i) {
@@ -134,12 +127,12 @@ void LgoTrackZero(tagFUNC *func)
     do {
         changed = 0;
         for (tagBLOCK *block = func->blocks->next; block; block = block->next) {
-            tagBlkInfo *info = infos[block->index];
+            tagBlkInfo *info = infos[block->index_int];
             FbvSetAll(zero, 0x40);
             int upper = 0;
             if (block->preds)
-                for (EdgeList *pred = block->preds; pred; pred = pred->next) {
-                    tagBlkInfo *from = infos[pred->block->index];
+                for (tagARC *pred = block->preds; pred; pred = pred->next) {
+                    tagBlkInfo *from = infos[pred->block->index_int];
                     AndInto(zero, from->out);
                     upper |= from->upperOut;
                 }
@@ -171,7 +164,7 @@ void LgoTrackZero(tagFUNC *func)
     } while (reevaluate && changed);
 
     for (tagBLOCK *block = func->blocks->next; block; block = block->next)
-        for (Node *node = infos[block->index]->tuples; node; node = node->next)
+        for (Node *node = infos[block->index_int]->tuples; node; node = node->next)
             LgoPostProcess(node->tup);
     BvFreePbv(zero);
 }

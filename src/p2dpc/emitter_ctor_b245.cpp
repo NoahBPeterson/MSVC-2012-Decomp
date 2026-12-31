@@ -1,4 +1,5 @@
 // The emitter of one function: the state it takes from the stub, and which targets the function has.
+#include "block.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include <map>
@@ -20,10 +21,6 @@ struct ptrInfo {
     tagSYM *symbol;                      // 0x20
 };
 class Tuple;
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;                        // 0x1c
-};
 struct tagFLOWGRAPH { tagBLOCK *first, *last; };
 struct tagFUNC {
     char field_0[8];

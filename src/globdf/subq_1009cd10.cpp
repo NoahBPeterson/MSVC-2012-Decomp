@@ -6,6 +6,7 @@
 // block's live-out and joins its dead-out.
 // Ported from the 2005 compiler's globdf.c (globdf.obj), with the helpers the
 // 2012 build inlines written out as statics.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
@@ -13,7 +14,6 @@
 #include "context.h"
 #pragma intrinsic(_BitScanForward)
 
-struct tagBLOCK;
 struct tagLOOP;
 struct tagSYMTAB;
 
@@ -33,25 +33,6 @@ struct GdfEdge {
     tagBLOCK *src;
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;                 // +0
-    tagBLOCK *prev;                 // +4
-    GdfEdge *preds;                 // +8
-    GdfEdge *succs;                 // +0xc
-    char field_10[0xc];
-    Tuple *first;                   // +0x1c
-    Tuple *end;                     // +0x20
-    tagBV *liveGen;                 // +0x24
-    tagBV *liveKill;                // +0x28
-    tagBV *liveIn;                  // +0x2c
-    tagBV *liveOut;                 // +0x30
-    tagBV *deadGen;                 // +0x34
-    tagBV *deadKill;                // +0x38
-    tagBV *deadIn;                  // +0x3c
-    tagBV *deadOut;                 // +0x40
-    char field_44[0x68];
-    tagLOOP *loop;                  // +0xac
-};
 
 struct tagLOOP {
     char field_0[0x18];
@@ -222,7 +203,7 @@ void __fastcall GdfModifyLoopBottomLiveOut(tagBLOCK *b)
     if (!(hdr->loop == lp && lp && lp->tail == b && !(lp->flags & 1)))
         return;
     cand = GdfAllocBitVector();
-    SbvCopy(cand, b->liveOut);
+    SbvCopy(cand, b->liveOut_30);
     SbvAnd(cand, (((tagSYMTAB *&)tlsContext.symtab))->frameKeys);
     k = SbvNextEx(tlsContext.liveOutside, &it);         // aliased syms cannot be proven dead
     if (k != (unsigned)-1) {
@@ -303,7 +284,7 @@ void __fastcall GdfModifyLoopBottomLiveOut(tagBLOCK *b)
             GDF_SBV_FOREACH(cand, k, it)
                 SymKeyToSym(k)->gflags &= ~0x20;
             if (cand->head) {
-                SbvMinus(b->liveOut, cand);
+                SbvMinus(b->liveOut_30, cand);
                 SbvOr(b->deadOut, cand);
             }
         }

@@ -1,16 +1,12 @@
 // build: ltcg /GS
 // WvmEhStatesToTryFaults: turn the EH state numbers of the instructions into fault
 // try / fault markers.
+#include "block.h"
 #include "tuple.h"
 #include <intrin.h>
 #include <malloc.h>
 #include "context.h"
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;
-    Tuple *end;
-};
 struct tagFG {
     tagBLOCK *first;
     tagBLOCK *last;

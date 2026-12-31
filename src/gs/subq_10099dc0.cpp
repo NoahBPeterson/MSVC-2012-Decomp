@@ -1,6 +1,7 @@
 // GSOptAnalyzeFunc (gs.obj): finds the buffers and pointer parameters of a function whose uses are not known to stay in
 // bounds, and what is written through each pointer parameter.
 // build: ltcg /Ob1
+#include "block.h"
 #include "bitvector.h"
 #include "context.h"
 
@@ -59,10 +60,6 @@ struct tagSYM {
     unsigned long number;                   // 0x20
     int field_24;
     int offset;                             // 0x28
-};
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;                           // 0x1c
 };
 struct tagFUNC {
     tagSYMBOL *symbol;

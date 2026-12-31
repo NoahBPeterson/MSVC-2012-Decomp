@@ -1,23 +1,13 @@
 // Marks the block that tests for zero trips before a loop: a two-way branch whose taken side enters the loop's end part directly.
+#include "block.h"
 #include "context.h"
 struct tagLOOP;
-struct tagBLOCK;
 struct tagARC {
     tagARC *nextOut;
     tagARC *nextIn;
     tagBLOCK *source;
     tagBLOCK *destination;
     char field_10[0x14];
-    int number;
-};
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *prev;
-    tagARC *incoming;
-    tagARC *outgoing;
-    char field_10[0x9c];
-    tagLOOP *loop;
-    char field_b0[8];
     int number;
 };
 struct tagLOOP {

@@ -2,7 +2,7 @@
 // VECT_ScalarExpand (vect_cg.obj): replaces the operands of a vectorized loop's instructions that do
 // not change in the loop, and the loop's index, by vectors: every operand is set into all elements,
 // and the index gets (0, 1, 2, ...) added.
-struct tagBLOCK;
+#include "block.h"
 class Tuple;
 enum TyBaseType { VectorFloat = 12, VectorDouble, VectorInteger };
 enum TyFEAlign { DefaultAlign = 0 };
@@ -56,12 +56,6 @@ public:
     static Tuple *MakeIntConst(TupleType, __int64);
     static Tuple *PrependSrc(Tuple *, Tuple *);
     static Tuple *ReplaceSrc(Tuple *, Tuple *, Tuple *);
-};
-struct tagBLOCK {
-    tagBLOCK *next;                 // 0x00
-    char field_4[0x18];
-    Tuple *marker;                  // 0x1c
-    Tuple *last;                    // 0x20
 };
 class VectorOpcodeTable {
 public:
@@ -197,7 +191,7 @@ void __fastcall VECT_ScalarExpand(Tuple *t, int width, ISA_AVAILABILITY isa)
                     TupleType type = leaf->type;
                     TupleType vector = VECT_CgVectorizeType(type, width, 0);
                     Tuple *scalar = Tuple::MakeTmpUnary(0x50d, type, leaf, Tuple::InsertBefore, p);
-                    
+
                     Tuple *value = Tuple::MakeTmpIntrinsic(op, vector, scalar->dst, Tuple::InsertBefore, p)->dst;
                     if (leaf->kind == 2) {
                         if (!haveStep) {

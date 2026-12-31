@@ -1,9 +1,9 @@
 // Numbers the symbols of a function that may hold a pointer to a pointer, for the cross pointer analysis.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
-struct tagBLOCK;
 struct tagPROBEINFO;
 #include "accessors.h"
 CHECKED_READ(info)
@@ -74,10 +74,6 @@ struct Use {
     char field_8[0x1c];
     SymEntry *sym;
 };
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;
-};
 struct tagFUNC {
     tagSYMBOL *symbol;
     int field_4;
@@ -128,7 +124,7 @@ unsigned long MarkDoublePointers(tagFUNC *func)
         TypeRec *target = r->inner;
         if (!target)
             continue;
-        
+
         if ((target->kindBits & 0xff) == 7 || ((target->kindBits & 0xff) == 1 && (target->qualifiers & 0x700)))
             for (SymEntry *x = s->first; x; x = x->next)
                 x->number = ++count;

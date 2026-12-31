@@ -2,6 +2,7 @@
 // iteration (GoptInvariantCodeMotion).
 
 // build: ltcg
+#include "block.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "accessors.h"
@@ -31,12 +32,6 @@ struct tagSYM {
 };
 
 
-struct tagBLOCK {
-    tagBLOCK *next;                                 // 0x00
-    char field_4[0x48];
-    tagBV *altered;                                 // 0x4c
-    tagBV *hoisted;                                 // 0x50: symbols given a value by hoisted instructions
-};
 
 struct tagLOOP {
     char field_0[0x14];

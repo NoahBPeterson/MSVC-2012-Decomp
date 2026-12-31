@@ -1,13 +1,9 @@
 // Prepare block numbering, dominance information and per-block allocator state.
+#include "block.h"
 #include "context.h"
 struct tagSYMBOL;
 struct tagHOTZONE;
 struct tagNCOLTUPNUMLIST;
-struct tagBLOCK {
-    tagBLOCK *next;
-    char pad_4[0xb4];
-    unsigned number;
-};
 struct tagFLOWGRAPH {
     tagBLOCK *first, *last;
 };
@@ -68,7 +64,7 @@ void NColBlockInfo(tagFUNC *func)
         FgFindPostDominators(func);
     }
 
-    unsigned count = func->graph->last->number + 1;
+    unsigned count = func->graph->last->number_u + 1;
     tlsContext.tls_f690 = count;
     tlsContext.blockData = (BlockData *)getmem(8, count * sizeof(BlockData));
     tlsContext.blocks = (tagBLOCK **)getmem(8, count * sizeof(tagBLOCK *));

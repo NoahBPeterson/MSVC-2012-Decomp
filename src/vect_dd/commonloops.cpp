@@ -1,10 +1,7 @@
 // Reference pairs in the vectoriser's data-dependence graph.
+#include "block.h"
 #include "vect.h"
 
-struct tagBLOCK {
-    char field_0[0xac];
-    Tuple *loop;
-};
 struct tagDDReference {
     char field_0[8];
     Tuple *statement;
@@ -38,8 +35,8 @@ static __forceinline unsigned char isMarked(Tuple *loop)
 bool DataDependence::DD_DetermineCommonLoops(tagDDReference *a, tagDDReference *b,
                                               Tuple **const loops, int *common)
 {
-    Tuple *left = a->block->loop;
-    Tuple *right = b->block->loop;
+    Tuple *left = a->block->loop_tuple;
+    Tuple *right = b->block->loop_tuple;
     int count;
     if (left == right) {
         count = 1;

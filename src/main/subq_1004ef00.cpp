@@ -1,4 +1,5 @@
 // @ 0x1004ef00 forced 0,2,4,6,8,10,12,22,23,24,25,26,28,29,30,32,33,35,36,38,39,41,42,44,45,47,48,50,51,53,54,55,56,58,59,60,27,13,15,16,18,19,21,14,17,20/1,3,5,7,9,11,31,34,37,40,43,46,49,52,57; conv ?LiMdFuncInit@@YIXPAUtagFUNC@@@Z dead=0; order 9 2 < 1
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -19,11 +20,6 @@ private:
     T value;
 };
 
-struct tagBLOCK {
-    char pad_0[0x1c];
-    Tuple *first;
-    Tuple *last;
-};
 struct tagENTRY {
     tagBLOCK *field_0;
     tagBLOCK *field_4;

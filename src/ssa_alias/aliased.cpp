@@ -1,18 +1,12 @@
 // Rewriting the operands that may be aliased, before the SSA form is taken away.
+#include "block.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
-struct tagBLOCK;
 
 
 
-struct tagBLOCK {
-    tagBLOCK *next;                                     // 0x00
-    int field_4[6];                                     // 0x04
-    Tuple *first;                                       // 0x1c, the last one of the block before
-    Tuple *last;                                        // 0x20
-};
 
 struct tagGRAPH {
     tagBLOCK *blocks;                                   // 0x00

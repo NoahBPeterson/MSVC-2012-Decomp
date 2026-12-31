@@ -1,4 +1,5 @@
 // Encoding costs of operands, and the frame offset that setjmp saves.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -6,10 +7,6 @@ struct tagFUNC;
 
 
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;                       // +0x1c
-};
 struct tagGRAPH {
     tagBLOCK *entry;
 };

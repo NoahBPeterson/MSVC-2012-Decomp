@@ -1,9 +1,9 @@
 // build: ltcg /Zc:wchar_t-
 // Subsumption and recalculation in the old register allocator.
+#include "block.h"
 #include "bitvector.h"
 
 struct tagFUNC;
-struct tagBLOCK;
 struct tagDEFLIST;
 enum tagMEMPOOL { Permanent = 0, Scratch = 9 };
 class Tuple;
@@ -54,16 +54,6 @@ struct tagDEFLIST {
 struct tagARC {
     tagARC *nextSucc, *nextPred;
     tagBLOCK *from, *to;
-};
-struct tagBLOCK {
-    tagBLOCK *next;
-    char pad_4[4];
-    tagARC *pred;
-    char pad_c[0xc];
-    unsigned flags;
-    Tuple *first, *last;
-    char pad_24[0x1c];
-    tagBV *physIn, *physOut, *liveIn, *liveOut;
 };
 
 int ItfPartialInterf(Tuple *, Tuple *);

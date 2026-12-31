@@ -1,5 +1,6 @@
 // build: ltcg
 // Works out how often a loop runs, from the comparison at its end (globlopt.obj).
+#include "block.h"
 #include "context.h"
 
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
@@ -42,11 +43,6 @@ public:
     static void RemoveBranch(Tuple *t);
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;                 // 0x00
-    unsigned char field_4[0x20 - 4];
-    Tuple *last;                    // 0x20
-};
 struct CondSetterNode {
     unsigned char field_0[4];
     CondSetterNode *next;           // 0x04

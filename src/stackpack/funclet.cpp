@@ -1,5 +1,6 @@
 // Allocate stack locals for handler funclets represented by either
 // the exception list or the flow graph.
+#include "block.h"
 #include "context.h"
 struct tagFUNC;
 struct Handler {
@@ -27,10 +28,6 @@ public:
     int opcode;
     char pad_c[0x30];
     Funclet *funclet;
-};
-struct tagBLOCK {
-    char pad_0[0x1c];
-    Tuple *first;
 };
 struct tagFLOWGRAPH {
     tagBLOCK *first;

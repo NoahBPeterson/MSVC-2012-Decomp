@@ -1,6 +1,7 @@
 // build: ltcg
 // Deciding whether a dead trace goes to the cold section (pogoopt.obj). The whole-program build is what lets the
 // calls to csize leave ecx as it is: csize reads only the tuple.
+#include "block.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
@@ -10,7 +11,6 @@ CHECKED_READ(flags)
 CHECKED_READ(label)
 CHECKED_READ(sym)
 
-struct tagBLOCK;
 
 struct tagFLOWGRAPH {
     tagBLOCK *first;                // 0: the entry block
@@ -22,15 +22,6 @@ struct tagFUNC {
     tagFLOWGRAPH *graph;            // 8
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;                 // 0
-    tagBLOCK *prev;                 // 4
-    char pad_8[0x1c - 8];
-    Tuple *first;                   // 1c: the block's start tuple
-    Tuple *last;                    // 20: the start tuple of the next block
-    char pad_24[0xd0 - 0x24];
-    __int64 count;                  // d0: profile count
-};
 
 // A trace: blocks the layout keeps together.
 struct TRACEBLOCK {

@@ -1,29 +1,11 @@
 // Splits a sink block off a loop's single exit so code can be sunk out of the loop.
+#include "block.h"
 #include "tuple.h"
 struct tagLOOP;
 struct tagARC;
 struct BlockList {
     struct tagBLOCK *block;
     BlockList *next;
-};
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *prev;
-    int field_8;
-    tagARC *preds;
-    int field_10;
-    int field_14;
-    unsigned flags;
-    Tuple *first;
-    Tuple *last;
-    char field_24[0xac - 0x24];
-    tagLOOP *loop;
-    char field_b0[0xbc - 0xb0];
-    unsigned char profiled;
-    unsigned char field_bd;
-    unsigned short field_be;
-    char field_c0[0xd0 - 0xc0];
-    __int64 count;
 };
 struct tagLOOP {
     int field_0;
@@ -86,7 +68,7 @@ int LgMakeSinkPad1(tagLOOP *loop, tagFUNC *func)
         return 0;
     tagBLOCK *next = exit->next;
     tagBLOCK *pad = FgSplitBlock(func, exit, next->first);
-    pad->field_be = next->field_be;
+    pad->loopDepth = next->loopDepth;
     pad->loop = loop->parent;
     GrDeleteEdge(func->graph, GrFindEdge((tagGRAPHNODE *)exit, (tagGRAPHNODE *)next));
     CopyCount(FgAddArc(func, exit, pad), pad);

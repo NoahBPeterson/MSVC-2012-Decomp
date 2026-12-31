@@ -1,5 +1,6 @@
 // build: /GS /Oy
 // Rebuild a floating-point constant load as an integer move, folding a matching use.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
@@ -10,11 +11,6 @@ CHECKED_READ(dst)
 union tagYMMVALTYPE {
     unsigned words[8];
     double lanes[4];
-};
-struct tagBLOCK {
-    char pad_0[0x1c];
-    Tuple *first;
-    Tuple *end;
 };
 struct BlockList {
     tagBLOCK *first;

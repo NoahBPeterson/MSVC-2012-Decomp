@@ -1,10 +1,5 @@
+#include "block.h"
 struct tagBV;
-struct tagBLOCK {
-    char field_0[0xa8];
-    tagBV *dominators;
-    char field_ac[0xc];
-    unsigned long number;
-};
 struct Edge {
     char field_0[0xc];
     tagBLOCK *to;
@@ -32,12 +27,12 @@ int MscSaveLocationsDontReachExit(tagFUNC *func, tagSHRINKLOC **locations, unsig
     tagSHRINKLOC *l = locations[index];
     if (!l)
         return 0;
-    tagBV *exit = func->graph->last->dominators;
+    tagBV *exit = func->graph->last->dominators_a8;
     for (; l; l = l->next) {
         tagBLOCK *block = l->block;
         if (!block)
             block = l->edge->to;
-        if (FbvTestBit(exit, block->number))
+        if (FbvTestBit(exit, block->number_u))
             return 0;
     }
     return 1;

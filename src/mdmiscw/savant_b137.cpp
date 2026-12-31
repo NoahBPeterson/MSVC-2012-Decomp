@@ -1,3 +1,4 @@
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -60,18 +61,6 @@ long __fastcall WvmMdAdjustBranchLength(Tuple **pt, long offset, unsigned char c
 // The flow graph of bp.obj, as this file reads it: tagBLOCK and tagARC of
 // flowblocks.h, with the fields below 0x24 and past 0xb8 that propagate_freq uses.
 struct tagARC;
-struct tagBLOCK {
-    tagBLOCK *next;             // 0x00
-    tagBLOCK *prev;             // 0x04
-    tagARC *incoming;           // 0x08
-    tagARC *outgoing;           // 0x0c
-    char field_10[0x14];        // 0x10..0x23
-    int flags;                  // 0x24
-    char field_28[0xb8 - 0x28];
-    int number;                 // 0xb8: reverse postorder number
-    char field_bc[0xd0 - 0xbc];
-    __int64 freq;               // 0xd0: executions, out of 100,000,000
-};
 struct tagARC {
     tagARC *nextOut;            // 0x00: next arc of the source block's outgoing list
     tagARC *nextIn;             // 0x04: next arc of the destination block's incoming list
@@ -90,14 +79,14 @@ __int64 __fastcall alldiv(__int64, __int64);
 // @ 0x100832c0 forced 0,1,4,16,17,18,19,29,20,21,22,23,24,25,26,34,28,6,7,13,15,8,9,10,11,12,30,31,2,3,5,32,14,27,33; speed off; counts entry=1000 bi@9.0=0:0:0 bi@33.0=0:0:0 bi@41.0=0:0:0 fill
 void __fastcall propagate_freq(tagBLOCK *block, tagBLOCK *head)
 {
-    int flags = block->flags;
+    int flags = block->flags_24;
     if (flags & 1)
         return;
     tagARC *arc;
     if (block != head) {
         arc = block->incoming;
         while (arc) {
-            if (!(arc->source->flags & 1) && arc->source->number < arc->destination->number)
+            if (!(arc->source->flags_24 & 1) && arc->source->number < arc->destination->number)
                 return;
             arc = arc->nextIn;
         }
@@ -115,7 +104,7 @@ void __fastcall propagate_freq(tagBLOCK *block, tagBLOCK *head)
     } else {
         block->freq = 100000000;
     }
-    block->flags = flags | 1;
+    block->flags_24 = flags | 1;
     for (arc = block->outgoing; arc; arc = arc->nextOut) {
         arc->freq = arc->pct * block->freq / 100000000;
         if (arc->destination == head)

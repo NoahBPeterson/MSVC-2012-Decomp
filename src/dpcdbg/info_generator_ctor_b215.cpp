@@ -1,16 +1,12 @@
 // build: ltcg /EHs-c-
 // dpcdbg.obj: the constructor of a shader's debug information, which finds the bytecode of every tuple.
+#include "block.h"
 #include "tuple.h"
 #include "containers_b215.h"
 
 struct tagSYMBOL;
 struct tagLOCBLK;
 struct ptrInfo;
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[0x18];
-    Tuple *first;                                   // +0x1c
-};
 struct tagFUNC {
     char field_0[8];
     tagBLOCK *entry;                                // +8

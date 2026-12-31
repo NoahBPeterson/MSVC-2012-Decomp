@@ -1,5 +1,6 @@
 // build: ltcg
 // Which operands are candidates for global registers (globregs.obj).
+#include "block.h"
 #include "context.h"
 struct tagFUNC;
 
@@ -49,10 +50,6 @@ public:
     static void __fastcall SetKind(Tuple *t, unsigned char kind);
 };
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;                                   // 0x1c
-};
 
 struct tagBLOCKS {
     tagBLOCK *head;

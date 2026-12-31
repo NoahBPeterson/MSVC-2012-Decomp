@@ -1,14 +1,11 @@
 // build: ltcg /Ob1
+#include "block.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
 CHECKED_READ(line)
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first, *last;
-};
 struct Graph { tagBLOCK *entry, *exit; };
 struct tagFUNC {
     char field_0[8];

@@ -1,6 +1,7 @@
 // build: ltcg
 // Takes the scope markers out of a function. A local whose storage other locals share is marked as changed where its
 // scope begins (interf.obj).
+#include "block.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -57,11 +58,6 @@ public:
     static void Remove(Tuple *t, int);
 };
 
-struct tagBLOCK {
-    unsigned char field_0[0x1c];
-    Tuple *first;                   // 0x1c
-    Tuple *last;                    // 0x20
-};
 struct FuncCode {
     tagBLOCK *first;                // 0x00
     tagBLOCK *last;                 // 0x04

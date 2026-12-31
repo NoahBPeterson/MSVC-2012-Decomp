@@ -1,8 +1,8 @@
 // Extending liveness across blocks in the global-register pass.
+#include "block.h"
 #include "bitvector.h"
 
 enum tagMEMPOOL { tagMEMPOOL_9 = 9 };
-struct tagBLOCK;
 
 tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool);
 void __fastcall DoExtendLivenessAux(tagBV *bv, tagBLOCK *a, tagBLOCK *b, tagBV *tmp);
@@ -20,20 +20,6 @@ struct tagARC {
     tagBLOCK *from;
 };
 
-struct tagBLOCK {
-    tagBLOCK *prev;
-    tagBLOCK *next;
-    tagARC *incoming;
-    char field_c[0x28];
-    tagBV *kill;
-    char field_38[0x10];
-    tagBV *liveIn;
-    tagBV *liveOut;
-    char field_50[8];
-    tagBV *field_58;
-    char field_5c[0x5c];
-    unsigned long number;
-};
 
 // Each predecessor is visited at most once, even when the graph has a back edge.
 static __forceinline void MarkVisited(tagBV *visited, unsigned long number)
@@ -72,7 +58,7 @@ int __fastcall CanExtendLivenessAux(unsigned long bit, tagBLOCK *a, tagBLOCK *b,
             if (own && SbvTestBit(own, bit))
                 return 0;
         } else {
-            unsigned long number = q->number;
+            unsigned long number = q->number_u;
             if (!SbvTestBit(tmp, number)) {
                 if (SbvTestBit(q->kill, bit))
                     return 0;
@@ -93,10 +79,10 @@ void DoExtendLivenessAux(tagBV *bv, tagBLOCK *a, tagBLOCK *b, tagBV *tmp)
     while (p) {
         tagBLOCK *q = p->from;
         if (q != b) {
-            if (!SbvTestBit(tmp, q->number)) {
+            if (!SbvTestBit(tmp, q->number_u)) {
                 SbvOr(q->liveIn, bv);
                 SbvOr(q->liveOut, bv);
-                unsigned long number = q->number;
+                unsigned long number = q->number_u;
                 MarkVisited(tmp, number);
                 DoExtendLivenessAux(bv, q, b, tmp);
             }

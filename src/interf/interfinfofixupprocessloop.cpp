@@ -1,14 +1,7 @@
 // Reuse one PAS per value number for all blocks at the loop's level.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
-struct tagBLOCK {
-    tagBLOCK *next;
-    char pad_4[0x18];
-    Tuple *begin;
-    Tuple *end;
-    char pad_24[0x9a];
-    unsigned short level;
-};
 struct tagLOOP {
     char pad_0[0x14];
     tagBLOCK *first;

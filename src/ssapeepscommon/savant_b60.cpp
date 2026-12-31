@@ -1,10 +1,10 @@
 // PpCanPropagateForward (ssapeepscommon.obj) and SsaLoptRenameRval (ssa_alias.obj).
+#include "block.h"
 #include "context.h"
 
 struct TupleType;
 class Tuple;
 struct tagSYM;
-struct tagBLOCK;
 struct tagBV;
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -52,19 +52,6 @@ struct tagARC {
     tagBLOCK *child;                                    // 0x08
 };
 
-struct tagBLOCK {
-    tagBLOCK *field_0;                                  // 0x00: link walked when the visit marks are cleared
-    tagBLOCK *next;                                     // 0x04
-    tagARC *arcs;                                       // 0x08: outgoing arcs
-    char pad_c[0x18 - 0xc];
-    int flags;                                          // 0x18
-    Tuple *first;                                       // 0x1c
-    Tuple *last;                                        // 0x20
-    char pad_24[0x9c - 0x24];
-    tagBV *dom;                                         // 0x9c: dominator bit vector
-    char pad_a0[0xb8 - 0xa0];
-    unsigned bitNumber;                                 // 0xb8
-};
 
 class Tuple {
 public:
@@ -226,20 +213,20 @@ int __fastcall PpCanPropagateForward(Tuple *t1, Tuple *t2, Tuple *t3)
 
     // Clear the visit marks of the blocks the walk may enter.
     if (tlsContext.tls_11cc4 != 0) {
-        for (tagBLOCK *b = t2->block->field_0; b; b = b->field_0)
-            b->flags &= ~0x100000;
-        for (tagBLOCK *later = t2->block->next; later; later = later->next) {
+        for (tagBLOCK *b = t2->block->next; b; b = b->next)
+            b->flags_int &= ~0x100000;
+        for (tagBLOCK *later = t2->block->next_4; later; later = later->next_4) {
             unsigned bit = t2->block->bitNumber;
             if (later->dom->words[bit >> 6].bits & BIT_masks[bit & 63])
-                later->flags &= ~0x100000;
+                later->flags_int &= ~0x100000;
         }
     } else {
-        for (tagBLOCK *b = t2->block->field_0; b; b = b->field_0)
-            b->flags &= ~0x100000;
+        for (tagBLOCK *b = t2->block->next; b; b = b->next)
+            b->flags_int &= ~0x100000;
     }
-    t2->block->flags |= 0x100000;
-    for (tagARC *arc = target->arcs; arc; arc = arc->next) {
-        if (arc->child->flags & 0x100000)
+    t2->block->flags_int |= 0x100000;
+    for (tagARC *arc = target->arcs_8; arc; arc = arc->next) {
+        if (arc->child->flags_int & 0x100000)
             continue;
         if (!PpCanPropagateForwardStep(t1, arc->child))
             return 0;

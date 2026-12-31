@@ -1,14 +1,8 @@
 // c2 17.00.61030: pass entry points around register allocation and frame layout (main.obj),
 // the volatile-memory-op conversion (misc.obj) and the synchronous EH cleanup (ehexcept.obj).
+#include "block.h"
 #include "context.h"
 
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[0x18];
-    struct Tuple *first, *last;  // 0x1c, 0x20
-    char field_24[0x88];
-    void *loop;
-};
 struct Graph { tagBLOCK *first, *last; };
 // An entry of the EH cleanup list.
 struct _eh_list {

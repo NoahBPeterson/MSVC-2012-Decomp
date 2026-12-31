@@ -1,14 +1,9 @@
 // build: ltcg
 // Dead tuples after a terminator and the repeated pass over the graph.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
-struct tagBLOCK;
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *marker;
-    Tuple *last;
-};
 
 struct tagFLOWGRAPH {
     tagBLOCK *first;

@@ -1,13 +1,9 @@
 // Expands the vector intrinsics that this machine has no single instruction for.
 // @ 0x10097700 forced 0,1,2,3,4,5,8,9,10,6,7
 // build: ltcg
+#include "block.h"
 #include "tuple.h"
 struct tagSYM;
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;
-    Tuple *last;
-};
 struct BlockList {
     tagBLOCK *first;
     tagBLOCK *last;

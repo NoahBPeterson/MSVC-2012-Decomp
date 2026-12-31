@@ -1,13 +1,5 @@
+#include "block.h"
 struct tagBV;
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[0x34];
-    tagBV *field_38;
-    tagBV *field_3c;
-    char field_40[8];
-    tagBV *field_48;
-    tagBV *field_4c;
-};
 void SbvAnd(tagBV *to, tagBV *with);
 
 // Narrows the two sets of every block from `block` on.

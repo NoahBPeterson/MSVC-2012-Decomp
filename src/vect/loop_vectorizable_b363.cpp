@@ -1,6 +1,7 @@
 // build: ltcg
 // The vectoriser's last look at a loop, for one vector width: has every instruction in it a vector form, and do its
 // statements agree on one element type? When not, the diagnostic with the reason is queued.
+#include "block.h"
 #include "bitvector.h"
 #include <map>
 #include <intrin.h>
@@ -9,7 +10,6 @@
 
 struct tagFUNC;
 struct tagLOOP;
-struct tagBLOCK;
 struct DoLoop;
 struct MemoryReference;
 enum tagMEMPOOL { MEMPOOL_9 = 9 };
@@ -25,7 +25,7 @@ public:
         struct { unsigned short size : 12; };
     };
     __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline bool operator==(const TupleType &other) const 
+    __forceinline bool operator==(const TupleType &other) const
     {
         // the original makes a whole int of the result (xor, sete) and tests its low byte
         int equal = bits == other.bits;
@@ -84,14 +84,6 @@ struct MemoryReference {
 };
 
 // A statement of a loop is a basic block here.
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[0x18];
-    Tuple *first;                       // 0x1c: its marker
-    Tuple *last;                        // 0x20
-    char field_24[0x88];
-    Tuple *loop;                        // 0xac: the DO loop it stands in
-};
 
 // The record behind the tuple of a DO loop.
 struct DoLoop {
@@ -293,7 +285,7 @@ static __forceinline bool HasDefinition(Tuple *base)
 static __forceinline bool IsDefinedIn(Tuple *base, Tuple *loop)
 {
     Tuple *instr = PrevOf(base->prev);
-    return instr->kind != KIND_ENTRY && instr->statement->loop == loop;
+    return instr->kind != KIND_ENTRY && instr->statement->loop_tuple == loop;
 }
 
 static __forceinline bool IsVariant(Tuple *base, Tuple *loop)
@@ -455,7 +447,7 @@ bool __fastcall sub_101e8af0(tagFUNC *, Tuple *loop, int width, ISA_AVAILABILITY
                 unsigned char kind = amount->kind;
                 bool invariant = kind == KIND_SYM && PrevOf(amount) && PrevOf(amount)->ssaBits & ~3
                     && SbvTestBit(tlsContext.tls_f5d0, SsaNumberOf(PrevOf(amount)))
-                    && (KindOf(PrevOf(PrevOf(amount))) == KIND_ENTRY || PrevOf(PrevOf(amount))->statement->loop != loop);
+                    && (KindOf(PrevOf(PrevOf(amount))) == KIND_ENTRY || PrevOf(PrevOf(amount))->statement->loop_tuple != loop);
                 if (!KindMask(kind, 0x180) && !invariant)
                     FAIL(WHY_SHIFT_AMOUNT, 1103);
                 type = sub_10162250(t->type, type);

@@ -1,7 +1,7 @@
 // Whether a leaf depends on something the loop changes and the unroller does not know.
+#include "block.h"
 #include "tuple.h"
 struct tagSYM;
-struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagSYM { char field_0[0x18]; Tuple *def; char field_1c[0x1e]; unsigned short flags; };
 struct tagTUPLIST { Tuple *instr; char field_4[0x10]; tagTUPLIST *next; };
@@ -15,14 +15,6 @@ struct LURINFO {
     tagTUPLIST *modified;
 };
 struct tagLOOP;
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[0x18];
-    Tuple *first;
-    Tuple *last;
-    char field_24[0x88];
-    tagLOOP *loop;
-};
 struct tagLOOP {
     tagLOOP *next;
     tagLOOP *inner;

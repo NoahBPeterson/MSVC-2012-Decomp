@@ -1,28 +1,14 @@
 // Tells whether the test of a loop must not be copied in front of it.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 struct tagSYM;
-struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagEDGE {
     tagEDGE *next;
     tagEDGE *next_in;
     int field_8;
     struct tagBLOCK *block;
-};
-struct tagBLOCK {
-    int field_0;
-    tagBLOCK *next;
-    tagEDGE *in;
-    tagEDGE *out;
-    int field_10, field_14;
-    unsigned flags;
-    Tuple *first;
-    Tuple *last;
-    char field_24[0xc];
-    struct tagFUNC *func;
-    char field_34[0x3c];
-    int state;
 };
 struct tagFUNC {
     char field_0[8];

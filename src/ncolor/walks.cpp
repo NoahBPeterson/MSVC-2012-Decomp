@@ -1,5 +1,6 @@
 // Small walks of the new register allocator: the parent chain of a hot zone, a tup-number list, the range
 // a tup falls in, outgoing block edges, and the physical register assigned where a value appears.
+#include "block.h"
 #include "ncolor.h"
 
 struct tagNCOLLIFETIME;
@@ -33,11 +34,6 @@ struct tagARC {
     tagBLOCK *target;
 };
 
-struct tagBLOCK {
-    char pad[8];
-    tagARC *pred;
-    tagARC *succ;
-};
 
 tagNCOLREGION *NColFindRegion(tagNCOLLIFETIME *, unsigned);
 

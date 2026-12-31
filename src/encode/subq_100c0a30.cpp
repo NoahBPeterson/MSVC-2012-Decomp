@@ -1,5 +1,6 @@
 // build: /Ot /GS /Zc:wchar_t-
 // Encodes a function's instructions into the object file's code and data (encode.obj).
+#include "block.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
@@ -39,10 +40,6 @@ enum { };
 enum { OPSEGMENT = 0x59f };
 enum { LINE_STEP_INTO = 0xf00f00, LINE_HIDDEN = 0xfeefee };
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;               // 1c
-};
 struct tagFLOWGRAPH {
     tagBLOCK *first;            // 00
 };

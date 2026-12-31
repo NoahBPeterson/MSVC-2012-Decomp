@@ -1,4 +1,5 @@
 // Assorted DPC emitter queries.
+#include "block.h"
 #include "fleet/tuple_s015.h"
 
 struct tagLOOP {
@@ -6,10 +7,6 @@ struct tagLOOP {
     tagLOOP *next;
 };
 
-struct tagBLOCK {
-    char field_0[0xac];
-    tagLOOP *loops;
-};
 
 class DPCCodeEmitter {
 protected:

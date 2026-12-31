@@ -1,5 +1,6 @@
 // Whether anything in a loop interferes with a block move that is to replace an initialising assignment (globlopt.obj).
 
+#include "block.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
@@ -17,12 +18,6 @@ struct tagSYM {
 };
 
 
-struct tagBLOCK {
-    tagBLOCK *next;                 // 0x00
-    unsigned char field_4[0x1c - 4];
-    Tuple *first;                   // 0x1c: the label
-    Tuple *last;                    // 0x20
-};
 
 struct tagLOOP {
     unsigned char field_0[0x14];

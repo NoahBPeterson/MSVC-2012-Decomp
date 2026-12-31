@@ -2,21 +2,17 @@
 //
 // For a load of [p] whose address p moves from one iteration to the next, the distance p moved is measured at run
 // time: a variable outside the loop remembers the last p, and the prefetch goes to p + (p - last) * 4.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagBLOCK;
 
 
 
 
 enum { OP_ASSIGN = 0x510, OP_ADD = 0x52c, OP_SUB = 0x52d, OP_MUL = 0x52e };
 
-struct tagBLOCK {
-    char field_0[8];
-    tagBLOCK *field_8;                               // 0x8
-};
 
 struct tagLOOP {
     char field_0[8];
@@ -94,7 +90,7 @@ Tuple *LurInsertIndirPrefetch(tagLOOP *loop, Tuple *load, int, int)
         outermost = outermost->outer;
     tagBLOCK *block = outermost->preheader;
     if (outermost->flags_4c & 2)
-        block = block->field_8->field_8;
+        block = block->inner->inner;
     Tuple *init = Tuple::MakeUnary(OP_ASSIGN, type, last, Tuple::MakeIntConst(type, 0), Tuple::InsertAfter,
                                    LurFindIvWidenInsertionPoint(block));
     setSourceLine(init, 0);

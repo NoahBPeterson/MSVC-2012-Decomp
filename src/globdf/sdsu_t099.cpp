@@ -1,4 +1,5 @@
 // Per-symbol reset and backward block walk for single-definition/single-use analysis.
+#include "block.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
@@ -16,13 +17,6 @@ struct tagBESYMTAB {
 };
 
 
-struct tagBLOCK {
-    tagBLOCK *next, *prev;
-    char pad_8[0x14];
-    Tuple *marker, *last;
-    char pad_24[0xc];
-    tagBV *liveOut;
-};
 
 enum tagMEMPOOL { SdsuPool = 9 };
 tagBV *BvAllocPbv(tagMEMPOOL);
@@ -102,7 +96,7 @@ void GdfBuildSdsu(tagFUNC *func, tagBLOCK *first, tagBLOCK *last)
     tagBV *local = WorkVector();
     tagBLOCK *stop = first->prev;
     for (tagBLOCK *block = last; block != stop; block = block->prev) {
-        CopyLiveOut(live, block->liveOut);
+        CopyLiveOut(live, block->liveOut_30);
         ClearWorkVector(local);
         Tuple *prev;
         for (Tuple *t = block->last->prev; t != block->marker; t = prev) {

@@ -1,3 +1,4 @@
+#include "block.h"
 #include "bitvector.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
@@ -8,23 +9,6 @@ extern "C" void _ReadWriteBarrier();
 struct tagARC;
 struct tagSHRINKLOC;
 
-struct tagBLOCK {
-    tagBLOCK *next;             // 0x00
-    tagBLOCK *prev;             // 0x04
-    tagARC *preds;              // 0x08
-    tagARC *succs;              // 0x0c
-    char field_10[4];
-    tagBLOCK *dfoNext;          // 0x14
-    char field_18[4];
-    Tuple *first;               // 0x1c
-    char field_20[4];
-    unsigned long spIn;         // 0x24
-    char field_28[0x74];
-    tagBV *dominators;          // 0x9c
-    tagBV *postDominators;      // 0xa0
-    char field_a4[0x14];
-    unsigned long number;       // 0xb8
-};
 
 struct tagARC {
     tagARC *next;               // 0x00
@@ -118,7 +102,7 @@ int __fastcall MscExpandRestoreLoc(tagFUNC *f, tagBV *tmp, tagSHRINKLOC **saves,
         FbvAnd(tmp, (p->block ? p->block : p->edge->target)->postDominators);
     tagBLOCK *b;
     for (b = f->graph->first->next; b; b = b->dfoNext)
-        if (TestBit(tmp, b->number))
+        if (TestBit(tmp, b->number_u))
             break;
 
     if (!pinned[reg]) {
@@ -174,7 +158,7 @@ int __fastcall MscExpandRestoreLoc(tagFUNC *f, tagBV *tmp, tagSHRINKLOC **saves,
             }
             if (!changed) {
                 for (tagBLOCK *up = f->graph->first->next; up; up = up->dfoNext)
-                    if (FbvTestBit(tmp, up->number) && !(up->spIn & BitOf(reg))) {
+                    if (FbvTestBit(tmp, up->number_u) && !(up->spIn & BitOf(reg))) {
                         up->spIn |= BitOf(reg);
                         break;
                     }

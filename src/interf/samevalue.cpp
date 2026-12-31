@@ -1,4 +1,5 @@
 // Comparing the value sets recorded for two block ranges.
+#include "block.h"
 #include "internal.h"
 
 unsigned char __fastcall SbvCmp(tagBV *a, tagBV *b);
@@ -6,13 +7,6 @@ tagBV *__fastcall SbvCreateFrom(tagBV *bv);
 void __fastcall SbvAnd(tagBV *a, tagBV *b);
 void __fastcall SbvFree(tagBV *bv);
 
-struct tagBLOCK {
-    char pad_0[0x48];
-    tagBV *field_48;
-    tagBV *field_4c;
-    char pad_50[0x68];
-    int field_b8;
-};
 struct tagPASRDLIST {
     char pad_0[8];
     tagBV *field_8;
@@ -29,7 +23,7 @@ int __fastcall ItfSameValue(tagPASRDLIST *rec, tagBLOCK *block, tagBV *bv, int f
         tagBV *x = SbvCreateFrom(bv);
         tagBV *y = SbvCreateFrom(bv);
         int same;
-        if (blk->field_b8 < block->field_b8) {
+        if (blk->number < block->number) {
             SbvAnd(x, blk->field_4c);
             SbvAnd(y, block->field_48);
         } else {

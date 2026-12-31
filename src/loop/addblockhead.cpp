@@ -1,4 +1,4 @@
-struct tagBLOCK;
+#include "block.h"
 struct LoopBlock {
     tagBLOCK *block;
     LoopBlock *next;
@@ -7,10 +7,6 @@ struct LoopBlock {
 struct tagNATURALLOOP {
     char field_0[0xc];
     LoopBlock *blocks;
-};
-struct tagBLOCK {
-    char field_0[0xb0];
-    tagNATURALLOOP *loop;
 };
 char *getmem(unsigned pool, unsigned size);
 
@@ -23,5 +19,5 @@ void LpAddBlockToBlockListHead(tagNATURALLOOP *loop, tagBLOCK *block)
     entry->block = block;
     entry->next = loop->blocks;
     loop->blocks = entry;
-    block->loop = loop;
+    block->loop_b0 = loop;
 }

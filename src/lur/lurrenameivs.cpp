@@ -1,18 +1,10 @@
 // Renames the induction variables of an unrolled copy so that it adds its own multiple of the step.
+#include "block.h"
 #include "tuple.h"
 struct tagSYM;
-struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagLOOP;
 struct tagEDGE;
-struct tagBLOCK {
-    tagBLOCK *next;
-    int field_4;
-    tagEDGE *preds;
-    char field_c[0x10];
-    Tuple *first;
-    Tuple *last;
-};
 struct tagEDGE {
     int field_0;
     int field_4;

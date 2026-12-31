@@ -1,9 +1,9 @@
 // Runs the vectorizer over a function: rebuilds the loop graph, builds the dependence graph and walks the loops with each transformation.
+#include "block.h"
 #include "tuple.h"
 #include <string.h>
 #include "context.h"
 struct tagSYM;
-struct tagBLOCK;
 #pragma pack(push, 1)
 struct tagSYMBOL {
     int field_0;
@@ -16,13 +16,6 @@ struct tagINLINE {
     int field_4;
 };
 #pragma pack(pop)
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[0x14];
-    unsigned flags;
-    Tuple *start;
-    Tuple *end;
-};
 struct tagGRAPH {
     tagBLOCK *first;
     tagBLOCK *last;

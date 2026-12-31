@@ -1,16 +1,11 @@
 // build: /Zc:wchar_t-
 // Counts the uses of the managed function's locals and gives each a number, the most used first.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 struct tagSYMBOL;
-struct tagBLOCK;
 struct tagPROBEINFO;
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;
-    Tuple *last;
-};
 struct BlockRange {
     tagBLOCK *first;
     tagBLOCK *last;

@@ -1,6 +1,7 @@
 // build: ltcg /O2
 // The driver of the lowering: every instruction of a function, last to first, then the legalization and the
 // condition codes.
+#include "block.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
@@ -35,11 +36,6 @@ struct tagSYM {
 };
 
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *firstTuple;                              // 0x1c
-    Tuple *lastTuple;                               // 0x20
-};
 struct tagFLOWGRAPH { tagBLOCK *first, *last; };
 struct RegionItem { char field_0[0x14]; unsigned char flags; };
 struct RegionList { RegionItem *item; RegionList *next; };

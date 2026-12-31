@@ -1,4 +1,5 @@
 // build: /O2
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -8,13 +9,6 @@ struct tagBESYMTAB {
     void *head_10;
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;             // 0x00
-    char field_4[0x14];         // 0x04
-    unsigned field_18;          // 0x18
-    Tuple *first;               // 0x1c
-    Tuple *last;                // 0x20
-};
 
 struct tagFUNC {
     char field_0[8];
@@ -46,6 +40,6 @@ void SsaColor(tagFUNC *func)
             }
             t = next;
         }
-        block->field_18 &= ~2;
+        block->flags &= ~2;
     }
 }

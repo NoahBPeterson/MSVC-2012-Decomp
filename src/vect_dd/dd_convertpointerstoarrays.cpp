@@ -1,7 +1,7 @@
+#include "block.h"
 #include "accessors.h"
 CHECKED_READ(kind)
 // Turns the pointer references of a loop into array references when the pointer steps like an induction variable.
-struct tagBLOCK;
 struct tagFUNC;
 struct VectInfo;
 struct Subscript;
@@ -96,12 +96,6 @@ static __forceinline bool IsLoopIv(Tuple *leaf)
     return leaf->ud_link && leaf->ud_link->ud_link && IsKind(leaf->ud_link->ud_link->kind, 0x1f)
         && leaf->ud_link == leaf->ud_link->ud_link->info->iv;
 }
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[0x18];
-    Tuple *first;
-    Tuple *last;
-};
 class DataDependence {
     static Tuple *DD_ConvertPointersToArrays(tagFUNC *, Tuple *);
     static bool DD_MarkSecondaryIVCode(tagBLOCK *, Tuple *);

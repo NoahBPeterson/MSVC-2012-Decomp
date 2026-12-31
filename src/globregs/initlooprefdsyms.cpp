@@ -1,10 +1,10 @@
 // build: ltcg /Ob1
 // Finds the symbols no block of each loop uses, and lists the loops with an indexed switch over such a symbol.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
-struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagSYMLINK {
     int field_0;
@@ -14,16 +14,6 @@ struct tagSYMLINK {
     int field_10;
 };
 enum tagMEMPOOL { POOL_9 = 9 };
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;
-    Tuple *last;
-    char field_24[0x10];
-    tagBV *field_34;
-    char field_38[0x10];
-    tagBV *field_48;
-    tagBV *field_4c;
-};
 struct tagEXIT {
     tagBLOCK *block;
     tagEXIT *next;

@@ -1,3 +1,4 @@
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -6,16 +7,6 @@ struct tagARC {
     tagARC *nextIncoming;
     tagBLOCK *source;
     tagBLOCK *sink;
-};
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *prev;
-    tagARC *incoming;
-    tagARC *outgoing;
-    char field_10[8];
-    unsigned flags;
-    Tuple *first;
-    Tuple *end;
 };
 enum { Entry = 1 };
 struct FlowGraph { tagBLOCK *first; };

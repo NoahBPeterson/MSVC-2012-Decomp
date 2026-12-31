@@ -1,18 +1,8 @@
 // The optimisations of one loop.
+#include "block.h"
 #include "context.h"
 
 struct tagFUNC;
-struct tagBLOCK {
-    tagBLOCK *next;
-    char pad_4[0x14];
-    unsigned flags;              // 0x18
-    char pad_1c[4];
-    void *field_20;              // 0x20
-    char pad_24[0x30];
-    void *available;             // 0x54
-    char pad_58[0x60];
-    int number;                  // 0xb8
-};
 struct tagLOOP {
     tagLOOP *next;
     tagLOOP *inner;              // 0x4
@@ -57,7 +47,7 @@ static __forceinline void CalcDataFlow(tagLOOP *loop, int again)
     GoptCalcLoopDataFlow(loop, again);
     ((void *&)State()->headerSet) = loop->header->available;
     ((void *&)State()->exitSet) = loop->exit ? loop->exit->available : 0;
-    ((void *&)State()->initializerPlace) = loop->header->field_20;
+    ((void *&)State()->initializerPlace) = loop->header->last;
 }
 
 // Optimise a loop after the loops inside it: first within its blocks, then by moving code out of it, then as a whole.

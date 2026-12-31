@@ -2,21 +2,13 @@
 // Relinking a block and removing its tuples share the same list layout.
 // Keep these block operations in one LTCG unit. A following named routine
 // separates the main part of FgMoveBlock from its cold successor path.
+#include "block.h"
 #include "tuple.h"
 struct tagFUNC;
 enum { };
 
 
 struct tagLOOP;
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *prev;
-    char field_8[0x14];
-    Tuple *marker;
-    Tuple *last;
-    char field_24[0x88];
-    tagLOOP *loop;
-};
 
 // Keep both callee bodies visible at link time. Neither clobbers edx.
 __declspec(noinline) Tuple *FgFindLastTuple(tagBLOCK *block)

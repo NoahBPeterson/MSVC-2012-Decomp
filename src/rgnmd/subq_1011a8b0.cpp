@@ -1,6 +1,7 @@
 // build: ltcg
 // Completes the funclets of a function: pads and encodes each one, then turns the EH marker tuples of the function
 // and of its funclets into their final form and drops the rest.
+#include "block.h"
 #include "context.h"
 
 // The types are declared here because the original inlines TupleType's copy constructor even in the cold MakeInstr
@@ -10,7 +11,6 @@ public:
     unsigned bits;
     __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
 };
-struct tagBLOCK;
 struct tagFUNC;
 class Tuple {
 public:
@@ -35,10 +35,6 @@ struct tagREGION {
 struct RegionList {
     tagREGION *region;
     RegionList *next;
-};
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *marker, *last;
 };
 struct tagFLOWGRAPH { tagBLOCK *first, *last; };
 struct tagFUNC {

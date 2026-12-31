@@ -1,16 +1,13 @@
 // build: ltcg
 // Putting a global register back into memory over the part of the function it was given.
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 
 CHECKED_READ(field_28)
 
-struct tagBLOCK {
-    char pad_0[0x1c];
-    Tuple *first;                                   // 0x1c
-};
 enum { KIND_6 = 6, OP_ENTER = 0x518, OP_EXIT = 0x519 };
 
 void LoLegalize(Tuple *);

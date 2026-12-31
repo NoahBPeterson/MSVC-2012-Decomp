@@ -1,6 +1,7 @@
 // build: ltcg /O2
 // ItfCSERefineInfo (interf.obj): value numbers for the instructions of a block, so that equal addresses share a PAS.
 // The whole-program build sees that Tuple::IsOpcodeCommutative leaves edx alone.
+#include "block.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
@@ -27,10 +28,6 @@ struct tagSYM {
     char pad_3c[0x28];
 };
 
-struct tagBLOCK {
-    char pad_0[0x1c];
-    Tuple *first;                          // 0x1c
-};
 
 struct tagFUNC {
     tagSYMBOL *sym;                        // 0x00

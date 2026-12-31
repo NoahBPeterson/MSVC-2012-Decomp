@@ -1,5 +1,6 @@
 // build: ltcg
 // RgnRemoveOpleave (rgn.obj): turns the leave tuples (0x54f) of a function into branches, or removes them.
+#include "block.h"
 #include <string.h>
 #include "accessors.h"
 
@@ -86,11 +87,6 @@ struct LabelInfo {
 };
 #pragma pack(pop)
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;                                       // 0x1c
-    Tuple *last;                                        // 0x20
-};
 
 struct tagFLOWGRAPH {
     tagBLOCK *first;                                    // 0x00

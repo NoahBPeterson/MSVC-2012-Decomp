@@ -1,4 +1,5 @@
 // Warning passes (warn.obj): walk a function's blocks and warn about uses of variables that nothing has initialised yet.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
@@ -13,18 +14,6 @@ enum { KIND_SYM = 2, KIND_ADDR = 3 };
 enum { OP_ASSIGN_ADDR = 0x50d, OP_LOAD_ADDR = 0x52b };
 
 
-struct tagBLOCK {
-    tagBLOCK *next;                                     // 0x00
-    char field_4[0x14];
-    unsigned char flags;                                // 0x18
-    char field_19[3];
-    Tuple *first;                                       // 0x1c
-    Tuple *last;                                        // 0x20
-    char field_24[0x0c];
-    tagBV *used;                                        // 0x30: the symbols the block reads before it sets them
-    char field_34[0x14];
-    tagBV *defined;                                     // 0x48
-};
 struct tagFLOWGRAPH { tagBLOCK *first, *last; };
 struct tagFUNC {
     char field_0[8];
@@ -64,9 +53,9 @@ void EmitUninitWarnings(tagFUNC *func, tagBV *undefined, unsigned long count, in
     tagBV *seen = BvAllocPbv(POOL_WARN);
     seen->pool = 8;
     for (tagBLOCK *block = func->graph->first; block; block = block->next) {
-        if (!(block->flags & 1))
+        if (!(block->flags_u8 & 1))
             continue;
-        tagBV *used = block->used;
+        tagBV *used = block->used_30;
         for (Tuple *t = block->first->next; t != block->last; t = t->next) {
             if (!(t->flags & TUPLE_IS_INSTR))
                 continue;

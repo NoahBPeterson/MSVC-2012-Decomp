@@ -1,8 +1,5 @@
+#include "block.h"
 class Tuple;
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;
-};
 struct FlowGraph {
     tagBLOCK *first, *last;
 };

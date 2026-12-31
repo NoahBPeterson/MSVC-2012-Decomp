@@ -1,4 +1,5 @@
 // build: /Zc:wchar_t-
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -131,16 +132,6 @@ void PointsToAnalysis::ReplaceDerefInInstr(Tuple *t, AddrOf *list)
         sub_10236600(address->sym->def);
 }
 
-struct tagBLOCK { char pad[0x1c]; Tuple *first, *last; };
-struct BlockRange { tagBLOCK *first, *last; };
-struct tagFUNC {
-    char pad[8];
-    BlockRange *blocks;
-    char field_c[0x3c];
-    unsigned lineBase;
-    char field_4c[0x98];
-    unsigned flags;
-};
 
 static __forceinline void UnlinkDef(Tuple *src)
 {

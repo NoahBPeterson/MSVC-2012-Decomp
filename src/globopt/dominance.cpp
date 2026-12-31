@@ -1,6 +1,6 @@
 // Quick dominance checks over the flow graph's forced edges.
+#include "block.h"
 #include "tuple.h"
-struct tagBLOCK;
 
 struct tagARC {
     tagARC *nextOut;
@@ -9,12 +9,6 @@ struct tagARC {
     tagBLOCK *destination;
 };
 
-struct tagBLOCK {
-    char field_0[0xc];
-    tagARC *outgoing;                               // 0x0c
-    char field_10[0xa8];
-    int number;                                     // 0xb8
-};
 
 
 enum { KIND_BLOCK_MARKER = 0x19 };

@@ -1,4 +1,5 @@
 // Merges the label right before a jump into the jump's own target.
+#include "block.h"
 #include "tuple.h"
 struct tagREGION;
 struct tagPROBEINFO { int field_0; int type; };
@@ -16,14 +17,6 @@ struct tagSYMBOL {
     unsigned short field_47_3 : 13;
 };
 #pragma pack(pop)
-struct tagBLOCK {
-    int field_0;
-    int number;
-    tagARC *preds;                  // 0x08
-    char field_c[0x10];
-    Tuple *first;                   // 0x1c
-    Tuple *last;                    // 0x20
-};
 struct FlowGraph { tagBLOCK *head; tagBLOCK *tail; };
 struct tagFUNC { int field_0[2]; FlowGraph *graph; };
 // Whether the branch keeps its condition with it: a compare-and-branch, or one that is more than a jump.

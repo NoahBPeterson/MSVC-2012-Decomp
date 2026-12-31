@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Building the interference graph for the old allocator.
+#include "block.h"
 #include "bitvector.h"
 #include <string.h>
 #include "tuple.h"
@@ -38,13 +39,6 @@ struct tagSYM {
     char pad_40[0x24];
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;
-    char pad_4[0x18];
-    Tuple *first, *last;
-    char pad_24[0x20];
-    tagBV *liveOut;
-};
 struct tagFUNC {
     char pad_0[8];
     tagBLOCK **blocks;
@@ -281,7 +275,7 @@ void __fastcall RegBuildGlobalConflict(tagFUNC *func)
 
     // Seed the physical set from each block's live-out set, then walk back to the block marker.
     for (tagBLOCK *block = *func->blocks; block; block = block->next) {
-        SbvCopy(physical, block->liveOut);
+        SbvCopy(physical, block->liveOut_44);
         for (Tuple *t = block->last; t != block->first; t = t->prev) {
             if (!(t->flags & TUPLE_IS_INSTR))
                 continue;

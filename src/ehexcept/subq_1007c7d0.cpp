@@ -1,6 +1,7 @@
 // CxxEH_canons (ehexcept.obj): brings the tuples of C++ exception handling into their canonical form. It keeps the stack
 // of open tries while it walks the function, expands the state pushes and pops, and marks the jumps that leave a try.
 // build: ltcg /Zc:wchar_t-
+#include "block.h"
 #include "accessors.h"
 #include <intrin.h>
 #include "context.h"
@@ -127,10 +128,6 @@ public:
     static void ReplaceBranchTarget(Tuple *, Tuple *, int);
     static Tuple *FindNextInstr(Tuple *);
     static Tuple *FindPrevInstr(Tuple *);
-};
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;               // 1c
 };
 struct BlockList {
     tagBLOCK *first;

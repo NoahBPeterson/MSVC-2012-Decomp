@@ -1,4 +1,5 @@
 // Counting what a loop is made of, for the choice of how often to unroll it (lur.obj).
+#include "block.h"
 #include "tuple.h"
 
 struct tagSYM;
@@ -9,12 +10,6 @@ enum { KIND_INDIR = 6 };                             // Tuple::kind
 enum { OP_MUL = 0x52e, OP_DIV = 0x534, OP_REM = 0x535, OP_53D = 0x53d };
 enum { TYPE_BASE_MASK = 0x1f000, TYPE_FLOAT = 0x5000 };
 
-struct tagBLOCK {
-    tagBLOCK *next;                                  // 0
-    char field_4[0x18];
-    Tuple *first;                                    // 0x1c
-    Tuple *last;                                     // 0x20
-};
 
 struct tagLOOP {
     char field_0[0x14];

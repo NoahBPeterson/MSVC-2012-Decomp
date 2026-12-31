@@ -1,26 +1,16 @@
 // build: /O2
 // Transpose the dominator sets by walking every bit of each input.
 // The first call starts the iterator. Later steps are inlined.
+#include "block.h"
 #include "bitvector.h"
 #include <intrin.h>
 #include "context.h"
 #pragma intrinsic(_BitScanForward)
 
 extern const BitWord BIT_masks[];
-struct tagBLOCK;
 struct tagARC {
     tagARC *nextOut, *nextIn;
     tagBLOCK *source, *destination;
-};
-struct tagBLOCK {
-    tagBLOCK *next, *prev;
-    tagARC *incoming, *outgoing;
-    char field_10[8];
-    unsigned char flags;
-    char field_19[0x9c - 0x19];
-    tagBV *dom, *postDom, *dominated;
-    char field_a8[0x10];
-    int number;
 };
 struct tagFLOWGRAPH {
     tagBLOCK *first, *last;

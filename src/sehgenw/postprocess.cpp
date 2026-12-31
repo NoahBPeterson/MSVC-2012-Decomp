@@ -1,5 +1,6 @@
 // build: ltcg /Zc:wchar_t-
 // Post-process SEH scopes and control transfers.
+#include "block.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -62,10 +63,6 @@ __declspec(noinline) void Tuple::Remove(Tuple *t, int)
     Free(t);
 }
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first, *last;
-};
 struct tagFUNC {
     char field_0[8];
     tagBLOCK **blocks;

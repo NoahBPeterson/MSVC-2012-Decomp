@@ -1,5 +1,6 @@
 // Duplicating an inlinee block: the duplicate is wrapped in inline markers and
 // spliced in front of the original (ptinl.obj).
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -8,18 +9,6 @@ struct tagARC {
     tagARC *nextIn;                 // 0x04
     struct tagBLOCK *source;        // 0x08
     struct tagBLOCK *destination;   // 0x0c
-};
-struct tagBLOCK {
-    tagBLOCK *next;                 // 0x00
-    tagBLOCK *prev;                 // 0x04
-    void *preds;                    // 0x08
-    tagARC *succs;                  // 0x0c
-    char field_10[8];
-    unsigned flags;                 // 0x18
-    Tuple *first;                   // 0x1c
-    Tuple *last;                    // 0x20
-    char field_24[0x9c];
-    int field_c0;                   // 0xc0
 };
 struct tagFUNC {
     void *symbol;                   // 0x00

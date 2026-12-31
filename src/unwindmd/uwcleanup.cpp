@@ -1,9 +1,9 @@
 // Turns the pseudo instructions that save registers in the prolog into real moves.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
-struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagSYMBOL;
 struct tagFUNCLOC {
@@ -55,19 +55,6 @@ struct tagWRAPRGN {
     unsigned short *flatCodes;
     char field_3c[0x1c];
     unsigned char flags;            // 0x58
-};
-struct tagBLOCK {
-    tagBLOCK *next;
-    int field_4;
-    void *incoming;
-    void *outgoing;
-    char field_10[12];
-    Tuple *first;
-    Tuple *last;
-    long generated;
-    long killed;
-    long liveIn;
-    long liveOut;
 };
 struct tagGRAPH {
     tagBLOCK *first;

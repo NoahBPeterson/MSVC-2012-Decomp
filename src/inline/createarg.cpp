@@ -1,13 +1,10 @@
 // Building the operand list of an inlined call out of the actual arguments.
+#include "block.h"
 #include "inl_b226.h"
 
 struct tagSYMBOL {
     int field_0;
     char *name;                                         // 0x04
-};
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;                                       // 0x1c
 };
 struct tagBLOCKLIST {
     tagBLOCK *block;

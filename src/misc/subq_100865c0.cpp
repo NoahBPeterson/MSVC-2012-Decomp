@@ -1,20 +1,10 @@
 // MscExpandSaveLoc: takes the common dominators of the save places of a register, marks the first of them in postorder
 // that does not have the register live on entry yet, and moves the save there. From misc.obj; the shape is the 2005
 // source's.
+#include "block.h"
 #include "context.h"
 struct tagBV;
-struct tagBLOCK;
 struct Edge { char field_0[8]; tagBLOCK *src; };
-struct tagBLOCK {
-    char field_0[0x10];
-    tagBLOCK *post_next;        // 0x10
-    char field_14[0x10];
-    unsigned long spIn;         // 0x24
-    char field_28[0x74];
-    tagBV *dominators;          // 0x9c
-    char field_a0[0x18];
-    unsigned long number;       // 0xb8
-};
 struct tagFLOWGRAPH { char field_0[8]; tagBLOCK *post_first; };
 struct tagFUNC { char field_0[8]; tagFLOWGRAPH *graph; };
 struct tagSHRINKLOC { tagSHRINKLOC *next; tagBLOCK *block; int field_8; Edge *edge; };
@@ -43,7 +33,7 @@ int MscExpandSaveLoc(tagFUNC *func, tagBV *tmp, tagSHRINKLOC **saves, tagSHRINKL
     for (tagSHRINKLOC *p = *slot; p; p = p->next)
         FbvAnd(tmp, (p->block ? p->block : p->edge->src)->dominators);
     for (tagBLOCK *b = func->graph->post_first; b; b = b->post_next) {
-        if (FbvTestBit(tmp, b->number) && !(b->spIn & BitOf(reg))) {
+        if (FbvTestBit(tmp, b->number_u) && !(b->spIn & BitOf(reg))) {
             unsigned long bit = BitOf(reg);
             tagSHRINKLOC *loc = *slot;
             __assume(loc != 0);

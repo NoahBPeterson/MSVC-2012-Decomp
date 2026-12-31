@@ -1,12 +1,12 @@
 // SSA alias/optimization peepholes and driver functions.
 // Offsets are read from the code of 17.00.61030.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
 #pragma once
 
-struct tagBLOCK;
 struct tagFUNC;
 
 
@@ -56,17 +56,6 @@ int __fastcall SsaDetermineIndirBucket(Tuple *t)
     return v % 0xd3;
 }
 
-struct tagBLOCK {
-    int field_0;
-    tagBLOCK *next;                 // 0x04
-    int field_8;
-    int field_c;
-    int field_10;
-    int field_14;
-    int field_18;
-    Tuple *field_1c;
-    Tuple *field_20;
-};
 
 struct FuncBlocks {
     int field_0;
@@ -187,11 +176,11 @@ void __fastcall SsaOptPutPhiInTupleStream(Tuple *t, tagBLOCK *block, SSACLASS cl
 // @ 0x101115e0 forced 0,1,2,3,4,5,7,8/6
 void __fastcall SsaOptPutPhiInTupleStream(Tuple *t, tagBLOCK *block, SSACLASS cls)
 {
-    Tuple *p = block->field_1c;
-    while ((p->kind == 0x19 || p->kind == 0x1a) && p != block->field_20)
+    Tuple *p = block->first;
+    while ((p->kind == 0x19 || p->kind == 0x1a) && p != block->last)
         p = p->next;
     Tuple::InsertBefore(p, t);
-    block->field_18 |= 2;
+    block->flags_int |= 2;
     if (cls == SSACLASS_TWO) {
         unsigned n = ++tlsContext.lastDefinition;
         t->set_ssa_DefNo(n);
@@ -265,9 +254,9 @@ void __fastcall SsaPartiallyAvailable(tagFUNC *func, int a)
 // @ 0x1008e730 forced 0,10,11,12,1,9,2,3,6,7,4,5,8
 void __fastcall SsaMarkInitialUselessPhis(tagFUNC *func)
 {
-    for (tagBLOCK *block = func->blocks->first; block; block = block->next) {
-        Tuple *t = block->field_1c;
-        while ((t = t->next) != block->field_20) {
+    for (tagBLOCK *block = func->blocks->first; block; block = block->next_4) {
+        Tuple *t = block->first;
+        while ((t = t->next) != block->last) {
             if (t->opcode != 0x529)
                 continue;
             Tuple *s = t->src;

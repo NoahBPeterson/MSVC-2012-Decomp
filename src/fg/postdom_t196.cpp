@@ -1,23 +1,13 @@
 // build: /O2
 // Post-dominator sets, one bit per block. The bit-vector primitives are expanded here as in bitvect/.
+#include "block.h"
 #include "bitvector.h"
 #include "context.h"
 extern const BitWord BIT_masks[];
 extern const BitWord BIT_clear_masks[];
-struct tagBLOCK;
 struct tagARC {
     tagARC *nextOut, *nextIn;
     tagBLOCK *source, *destination;
-};
-struct tagBLOCK {
-    tagBLOCK *next, *prev;
-    tagARC *incoming, *outgoing;
-    char field_10[0x90];
-    tagBV *postDom;                // 0xa0
-    char field_a4[4];
-    tagBV *field_a8;               // 0xa8
-    char field_ac[0xc];
-    int number;                    // 0xb8
 };
 struct tagFLOWGRAPH {
     tagBLOCK *first, *last;

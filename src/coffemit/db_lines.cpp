@@ -1,6 +1,7 @@
 // build: ltcg
 // The line numbers of a function for the debug information (dbg.obj). The link has to see which registers the small
 // callees leave alone, so their bodies stand here too.
+#include "block.h"
 #include "buffer.h"
 #include "tuple.h"
 #include "context.h"
@@ -80,10 +81,6 @@ struct InlinedFrame {
     unsigned long line;                                // 0x08
 };
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;                                      // 0x1c
-};
 struct tagFUNCDATA {
     tagBLOCK *blocks;                                  // 0x00
 };

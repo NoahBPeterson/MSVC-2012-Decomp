@@ -1,6 +1,7 @@
 // More of the new register allocator's small helpers: whether a position is a region's load point, the
 // tuple on a list that stands for a symbol, whether a block is being added to a loop's cluster, and the
 // end of a candidate's dead-store list.
+#include "block.h"
 #include "fleet/ncolor_s003.h"
 
 struct tagNCOLDDSSYM;
@@ -18,10 +19,6 @@ struct tagNCOLTUPRGN {
 };
 
 // A basic block. Only what the allocator reads here is named.
-struct tagBLOCK {
-    char pad[0xac];
-    int field_ac;
-};
 
 struct tagSYM {
     int field_0;

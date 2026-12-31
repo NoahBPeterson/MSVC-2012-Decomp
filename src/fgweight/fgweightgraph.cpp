@@ -1,4 +1,5 @@
 // Estimates how often the blocks and arcs of a function run.
+#include "block.h"
 #include "context.h"
 struct tagLOOP {
     char field_0[8];
@@ -7,16 +8,6 @@ struct tagLOOP {
     unsigned char flags;
 };
 struct tagARC;
-struct tagBLOCK {
-    tagBLOCK *next, *prev;
-    tagARC *incoming, *outgoing;
-    char field_10[0x9c];
-    tagLOOP *loop;
-    char field_b0[8];
-    int id;
-    char field_bc[0x14];
-    unsigned __int64 count;
-};
 struct tagARC {
     tagARC *next, *nextIncoming;
     tagBLOCK *from, *to;
@@ -62,7 +53,7 @@ void FgWeightGraph(tagFUNC *func, tagARC **, int zeroTrip)
         unsigned __int64 count = 0;
         for (tagARC *a = b->incoming; a; a = a->nextIncoming)
             count += a->count;
-        b->count = count;
+        b->count_u64 = count;
     }
     freemem(FlowGraphPool);
 }

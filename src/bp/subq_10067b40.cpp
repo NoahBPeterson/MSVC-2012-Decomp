@@ -1,16 +1,10 @@
 // @ 0x10067b40 forced 0,1,5,6,8,9,15,10,14,16,18,25,26/2,3,4,7,11,12,13,17,19,20,21,22,23,24; conv ?MscIsTupCopy@@YIHPAVTuple@@H@Z dead=1; order 15 5 < 4
 // BpStoreHeuristic from bp.obj: the successor holding a store of a register to memory (and
 // not post-dominating) is unlikely.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;                              // 0x1c
-    Tuple *last;                               // 0x20
-    char field_24[0x94];
-    unsigned long number;                      // 0xb8
-};
 
 struct tagBV;
 int __fastcall MscIsTupCopy(Tuple *t, int);
@@ -34,9 +28,9 @@ int __fastcall BpStoreHeuristic(tagBLOCK *b, tagBLOCK *s1, tagBLOCK *s2)
         }
     }
     if (st2 != st1) {
-        if (st2 && !FbvTestBit(tlsContext.postDoms[b->number], s1->number))
+        if (st2 && !FbvTestBit(tlsContext.postDoms[b->number_u], s1->number_u))
             return 0;
-        if (st1 && !FbvTestBit(tlsContext.postDoms[b->number], s2->number))
+        if (st1 && !FbvTestBit(tlsContext.postDoms[b->number_u], s2->number_u))
             return 1;
     }
     return -1;

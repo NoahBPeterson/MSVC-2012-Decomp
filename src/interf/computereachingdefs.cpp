@@ -1,6 +1,7 @@
 // build: ltcg
 // ComputeReachingDefs: the GEN, KILL, IN and OUT sets of every block and the table of all definitions. The helpers are
 // the sparse bit vector operations that the original has in line.
+#include "block.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
@@ -29,28 +30,10 @@ struct DEFINFO {
     int field_14;
 };
 
-struct tagBLOCK;
-struct PredEdge {
+struct tagARC {
     int field_0;
-    PredEdge *next;
+    tagARC *next;
     tagBLOCK *from;
-};
-struct tagBLOCK {
-    tagBLOCK *next;
-    int field_4;
-    PredEdge *preds;
-    char field_c[8];
-    tagBLOCK *nextDfo;
-    int field_18;
-    Tuple *first, *last;
-    char field_24[8];
-    tagBV *gen;
-    int field_30;
-    tagBV *kill, *in, *out;
-    char field_40[8];
-    tagBV *initialIn, *initialOut;
-    char field_50[0x68];
-    int order;
 };
 struct tagGRAPH {
     tagBLOCK *first;
@@ -322,8 +305,8 @@ DEFINFO *ComputeReachingDefs(tagFUNC *func, unsigned firstDef, unsigned count)
     for (tagBLOCK *numbered = func->graph->firstDfo; numbered; numbered = numbered->nextDfo)
         numbered->order = order++;
     for (tagBLOCK *started = func->graph->first; started; started = started->next) {
-        started->in = NewSet(GlobalPool);
-        started->out = CloneSet<CalledAllocator>(started->gen);
+        started->in_38 = NewSet(GlobalPool);
+        started->out_3c = CloneSet<CalledAllocator>(started->gen);
     }
 
     // Seed the solution using only predecessors earlier in depth-first order.
@@ -332,16 +315,16 @@ DEFINFO *ComputeReachingDefs(tagFUNC *func, unsigned firstDef, unsigned count)
     for (tagBLOCK *seeded = func->graph->firstDfo; seeded; seeded = seeded->nextDfo) {
         int here = seeded->order;
         EmptySet(incoming);
-        for (PredEdge *edge = seeded->preds; edge; edge = edge->next) {
+        for (tagARC *edge = seeded->preds; edge; edge = edge->next) {
             if (edge->from->order < here)
-                SbvOr(incoming, edge->from->out);
+                SbvOr(incoming, edge->from->out_3c);
         }
-        tagBV *seedIn = seeded->in;
+        tagBV *seedIn = seeded->in_38;
         if (!SbvCmp(incoming, seedIn)) {
             CopySet<InlinedAllocator>(seedIn, incoming);
             tagBV *seedGen = seeded->gen;
             tagBV *seedKill = seeded->kill;
-            tagBV *seedOut = seeded->out;
+            tagBV *seedOut = seeded->out_3c;
             CopySet<InlinedAllocator>(seedOut, incoming);
             ExcludeSet(seedOut, seedKill);
             SbvOr(seedOut, seedGen);
@@ -349,8 +332,8 @@ DEFINFO *ComputeReachingDefs(tagFUNC *func, unsigned firstDef, unsigned count)
     }
 
     for (tagBLOCK *saved = func->graph->first; saved; saved = saved->next) {
-        saved->initialIn = CloneSet<InlinedAllocator>(saved->in);
-        saved->initialOut = CloneSet<InlinedAllocator>(saved->out);
+        saved->initialIn = CloneSet<InlinedAllocator>(saved->in_38);
+        saved->initialOut = CloneSet<InlinedAllocator>(saved->out_3c);
     }
 
     // Include back edges until the incoming sets stabilize.
@@ -359,13 +342,13 @@ DEFINFO *ComputeReachingDefs(tagFUNC *func, unsigned firstDef, unsigned count)
         changed = 0;
         for (tagBLOCK *visited = func->graph->firstDfo; visited; visited = visited->nextDfo) {
             EmptySet(incoming);
-            for (PredEdge *pred = visited->preds; pred; pred = pred->next)
-                IncludeSet(incoming, pred->from->out);
-            if (!SameSet(incoming, visited->in)) {
-                SbvCopy(visited->in, incoming);
+            for (tagARC *pred = visited->preds; pred; pred = pred->next)
+                IncludeSet(incoming, pred->from->out_3c);
+            if (!SameSet(incoming, visited->in_38)) {
+                SbvCopy(visited->in_38, incoming);
                 tagBV *ownGen = visited->gen;
                 tagBV *ownKill = visited->kill;
-                tagBV *ownOut = visited->out;
+                tagBV *ownOut = visited->out_3c;
                 SbvCopy(ownOut, incoming);
                 SbvMinus(ownOut, ownKill);
                 SbvOr(ownOut, ownGen);

@@ -1,4 +1,5 @@
 // Marks line changes with no-op intrinsics (0x992).
+#include "block.h"
 #include "context.h"
 struct tagSYM;
 class TupleType {
@@ -30,10 +31,6 @@ public:
     {
         return MakeIntrinsic(0x553, type, 0, 0, 0, 0, 0, number, insert, where);
     }
-};
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first, *last;
 };
 struct tagFLOWGRAPH { tagBLOCK *first, *last; };
 struct tagFUNC {

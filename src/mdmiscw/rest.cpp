@@ -1,4 +1,5 @@
 // Remaining mdmiscw.obj lowering helpers.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include <string.h>
@@ -93,11 +94,6 @@ struct tagWVMUNDOINFO {
     unsigned flags;                                  // +0x2c
 };
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;                                    // +0x1c
-    Tuple *last;
-};
 struct tagFLOWGRAPH {
     tagBLOCK *firstBlock;
     tagBLOCK *lastBlock;

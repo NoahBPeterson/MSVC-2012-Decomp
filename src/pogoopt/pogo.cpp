@@ -1,10 +1,10 @@
 // build: ltcg
 // Profile-guided optimisation of the flow graph: traces, regions and separate code segments.
+#include "block.h"
 #include "tuple.h"
 #include <stddef.h>
 #include "context.h"
 
-struct tagBLOCK;
 struct REGIONNODE;
 struct tagFUNC;
 struct tagREGION;
@@ -38,27 +38,6 @@ struct tagTRACE {
     unsigned flags;                 // 18
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;                 // 0
-    tagBLOCK *prev;                 // 4
-    tagARC *outArcs;                // 8
-    tagARC *inArcs;                 // c
-    int field_10;
-    int field_14;
-    unsigned flags;                 // 18
-    Tuple *first;                   // 1c
-    Tuple *last;                    // 20
-    tagTRACE *trace;                // 24
-    int field_28;
-    int field_2c;
-    tagFUNC *func;                  // 30
-    char pad_34[0x9c - 0x34];
-    int number;                     // 9c
-    char pad_a0[0xb8 - 0xa0];
-    int weight;                     // b8
-    char pad_bc[0xd0 - 0xbc];
-    __int64 count;                  // d0  (how often the training run came here)
-};
 
 struct tagREGION {
     int field_0;

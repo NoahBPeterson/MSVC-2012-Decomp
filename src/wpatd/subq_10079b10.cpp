@@ -3,20 +3,16 @@
 // For intrinsic tuples it feeds the alignment operands of the memory-reference
 // intrinsics to the alignment pass; for other tuples it records the alignment of
 // every indirection operand (dst list first, then src list).
+#include "block.h"
 #include "tuple.h"
 
 struct tagSYMBOL;
-struct tagBLOCK;
 
 enum TyBaseType { TY_BLOCK = 6 };
 enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };
 
 
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;                   // +0x1c
-};
 
 struct tagFUNC {
     void *field_0;                  // +0x00

@@ -1,15 +1,11 @@
 // Remembering the indirect operands of a conditional move.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 struct tagFUNC;
-struct tagBLOCK;
 char *getmem(unsigned pool, unsigned size);
 
 
-struct tagBLOCK {
-    char field_0[0x20];
-    Tuple *last;                                        // 0x20
-};
 
 struct CmovIndir {
     CmovIndir *next;                                    // 0x00

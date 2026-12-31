@@ -1,4 +1,5 @@
 // PtInlGetInlinee (ptinl.obj): prepares a function for being inlined partially.
+#include "block.h"
 #include "bitvector.h"
 #include "context.h"
 
@@ -39,7 +40,6 @@ struct tagBLOCKLIST {
     int field_8;                                 // 0x08
 };
 
-struct tagBLOCK;
 struct tagFLOWGRAPH {
     tagBLOCK *first;                             // 0x00
     tagBLOCK *last;                              // 0x04
@@ -52,16 +52,6 @@ struct tagFUNC {
     tagFLOWGRAPH *graph;                         // 0x08
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;                              // 0x00
-    tagBLOCK *prev;                              // 0x04
-    char field_8[0x10];
-    unsigned flags;                              // 0x18
-    char field_1c[0x8c];
-    tagBV *field_a8;                             // 0xa8
-    char field_ac[0xc];
-    unsigned long field_b8;                      // 0xb8
-};
 
 void __fastcall WpaGenConstParamInfoUse(tagFUNC *func);
 int __fastcall PtInlRemoveExitGotos(tagFUNC *func);
@@ -110,7 +100,7 @@ tagFUNC *__fastcall PtInlGetInlinee(tagFUNC *func, Tuple *t)
     if (tlsContext.profileMode == 2) {
         PogoInlineDecodeAllEntries(func, &entries, &shape);
         for (tagBLOCK *block = func->graph->first; block; block = block->next)
-            if (FbvTestBit(block->field_a8, func->graph->first->field_b8))
+            if (FbvTestBit(block->field_a8, func->graph->first->number_u))
                 block->flags |= 1;
     } else {
         PtInlEncodeDecodeShape(func, &entries, &shape);

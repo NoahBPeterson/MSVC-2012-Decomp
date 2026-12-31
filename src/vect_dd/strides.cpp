@@ -1,9 +1,6 @@
+#include "block.h"
 #include "vect.h"
 
-struct tagBLOCK {
-    char field_0[0xac];
-    Tuple *loop;
-};
 struct tagSYM {
     char field_0[9];
     unsigned char flags;
@@ -72,7 +69,7 @@ bool DataDependence::DD_SecondaryIVInializedProperly(Tuple *phi, Tuple *loop)
         if (src->ud_link) {
             Tuple *def = src->ud_link->prev;
             if (def->kind == 0x17 ||
-                ((tagBLOCK *)Tuple::FindPrevOpcode(def, 0x591)->field_28)->loop != loop)
+                ((tagBLOCK *)Tuple::FindPrevOpcode(def, 0x591)->field_28)->loop_tuple != loop)
                 return true;
         }
     }

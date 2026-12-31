@@ -1,4 +1,5 @@
 // misc.obj: MscCxxGetSDMUSrc; ehexcept.obj: EhGenFunclet; mod.obj: ModMarkSymAsReferenced.
+#include "block.h"
 #include "mod.h"
 #include "tuple.h"
 #include "accessors.h"
@@ -63,10 +64,6 @@ Tuple *__fastcall MscCxxGetSDMUSrc(Tuple *t, Tuple *where)
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;                       // 0x1c
-};
 struct tagBLOCKS {
     tagBLOCK *head;
 };

@@ -1,5 +1,6 @@
 // One pass of the flow optimisations that run early and late: the label at the head of each block and the branch at
 // its end. A block that changed is looked at again.
+#include "block.h"
 #include "context.h"
 struct tagSYMBOL;
 class Tuple;
@@ -27,12 +28,6 @@ struct tagSYMBOL {
     tagFUNCINFO *info;              // 0x58
 };
 #pragma pack(pop)
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[0x18];
-    Tuple *first;                   // 0x1c
-    Tuple *last;                    // 0x20
-};
 struct FlowGraph { tagBLOCK *head; tagBLOCK *tail; };
 struct tagFUNC { int field_0[2]; FlowGraph *graph; };
 class Tuple {

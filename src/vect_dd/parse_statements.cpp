@@ -1,14 +1,9 @@
 // build: ltcg /Ob1
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first, *last;
-    char field_24[0x88];
-    Tuple *loop;
-};
 Tuple *SduTreeTop(Tuple *);
 bool VECT_IsInvariantStructAccess(Tuple *, Tuple *);
 class DataDependence {
@@ -98,7 +93,7 @@ __declspec(noinline) int DataDependence::DD_ParseIndir(Tuple *address, Tuple *st
         return 0;
     Tuple *def = address->sym->definition;
     Tuple *start = DD_MarkIndexExpression(stmt, def, def->field_2c);
-    if (DD_HoistStructAccessesInAddressExpressions(Tuple::FindBlock(def)->loop, stmt, def)) {
+    if (DD_HoistStructAccessesInAddressExpressions(Tuple::FindBlock(def)->loop_tuple, stmt, def)) {
         Tuple *mem = stmt->opcode == 0x512 ? stmt->src : stmt->dst;
         Tuple *base = mem->src;
         if (((1u << base->kind) & 6) && base->sym->definition) {
@@ -121,7 +116,7 @@ __declspec(noinline) int DataDependence::DD_ParseIndir(Tuple *address, Tuple *st
 __declspec(noinline) void DataDependence::DD_AddUnParsableLoopReference(Tuple *, Tuple *ref, tagBLOCK *block)
 {
     ref->field_14 = 0;
-    Tuple *loop = block->loop;
+    Tuple *loop = block->loop_tuple;
     if (!VECT_IsInvariantStructAccess(ref, loop)) {
         DD_MarkNestWithBadDD(loop);
         DD_AddReferenceToLoopNest(0, ref, block);

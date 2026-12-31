@@ -1,5 +1,6 @@
 // build: ltcg
 // The test that decides whether a vectorised reduction is unrolled (vect_cg.obj).
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 
@@ -14,12 +15,6 @@ struct DefinitionInfo {
     unsigned char field_30;
 };
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;                   // 0x1c
-    char field_20[0x8c];
-    Tuple *loopTuple;               // 0xac: its field_3c is the loop's LoopInfo
-};
 
 
 enum { KIND_VAR = 2, OP_SKIPPED = 0x529, OP_512 = 0x512 };

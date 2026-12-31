@@ -1,6 +1,7 @@
 // Lowers what is left of exception handling in one function: the leave tuples that the region pass kept (0x548), the
 // calls of finally handlers (0x549) and the end markers of handlers (0x577).
 // build: ltcg
+#include "block.h"
 #include "context.h"
 
 extern "C" void _ReadWriteBarrier();
@@ -76,10 +77,6 @@ struct tagREGION {
     int frameOffset;                                // 0x38
     char field_3c[0xc];
     struct tagFUNC *funclet;                        // 0x48
-};
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first, *last;                            // 0x1c
 };
 struct FLOWGRAPH {
     tagBLOCK *first, *last;

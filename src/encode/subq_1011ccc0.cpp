@@ -1,5 +1,6 @@
 // build: /GS /O2 ltcg
 // EncProcessSymbols (encode.obj): marks every symbol that a function's code refers to as one that the object file needs.
+#include "block.h"
 #include <string.h>
 #include <intrin.h>
 #include "context.h"
@@ -90,10 +91,6 @@ public:
     static Tuple *FindNextLabelOrInstr(Tuple *t);
 };
 
-struct tagBLOCK {
-    char pad_0[0x1c];
-    Tuple *first;                       // 0x1c
-};
 
 struct tagSYMLIST;
 

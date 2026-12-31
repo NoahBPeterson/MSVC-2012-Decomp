@@ -1,11 +1,11 @@
 // build: /O2
 // Adding all control-flow arcs to a flow graph.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 
 char *__fastcall getmem(unsigned pool, unsigned size);
 
-struct tagBLOCK;
 struct tagARC {
     tagARC *nextOut;               // 0x00
     tagARC *nextIn;                // 0x04
@@ -18,15 +18,6 @@ struct tagARC {
     unsigned char field_20;
     char pad_21[3];
     int field_24;
-};
-struct tagBLOCK {
-    tagBLOCK *next;                // 0x00
-    tagBLOCK *prev;                // 0x04
-    tagARC *incoming;              // 0x08
-    tagARC *outgoing;              // 0x0c
-    char field_10[12];
-    Tuple *first;                  // 0x1c
-    Tuple *last;                   // 0x20
 };
 struct tagFLOWGRAPH {
     tagBLOCK *first;               // 0x00

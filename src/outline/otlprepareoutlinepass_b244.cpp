@@ -1,5 +1,6 @@
 // build: ltcg /EHs-c-
 // Records the nesting of the blocks of a function before parts of it are outlined.
+#include "block.h"
 #include "fleet/tuple_s062.h"
 #include <string.h>
 #include "context.h"
@@ -51,10 +52,6 @@ struct tagBLKNEST {
     unsigned char flag;                 // +0x24
 };
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;                       // +0x1c
-};
 struct tagFLOWGRAPH {
     tagBLOCK *first;
 };

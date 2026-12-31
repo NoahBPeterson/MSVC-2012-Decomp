@@ -1,4 +1,5 @@
 // build: ltcg /O2 /Oy-
+#include "block.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
@@ -76,17 +77,9 @@ static __forceinline tagBV *firstSlots(Tuple *op)
     return (tagBV *)op->ud_link;
 }
 
-struct Arc {
-    Arc *nextOut, *nextIn;
+struct tagARC {
+    tagARC *nextOut, *nextIn;
     tagBLOCK *from, *to;
-};
-struct tagBLOCK {
-    tagBLOCK *next, *prev;
-    Arc *incoming, *outgoing;
-    char field_10[12];
-    Tuple *begin, *end;
-    tagBV *uses, *defs, *kills;
-    tagBV *liveIn, *liveOut, *reachIn, *reachOut;
 };
 struct tagFLOWGRAPH { tagBLOCK *first, *last; };
 struct tagFUNC { char field_0[8]; tagFLOWGRAPH *graph; };
@@ -318,7 +311,7 @@ static __forceinline void scanIndirectUse(tagBLOCK *b, Tuple *op)
         int slot;
         if (!it.current(slot))
             continue;
-        if (slot >= 0 && !contains<0>(b->kills, slot)) {
+        if (slot >= 0 && !contains<0>(b->kills_2c, slot)) {
             addSlot<0>(b->uses, slot);
             if (!contains<1>(b->defs, slot)) {
                 if (!(op->operandFlags & FirstRef)) {
@@ -359,15 +352,15 @@ void StackPack::ComputeLocalLiveness(tagFUNC *func)
     // Both passes skip kinds below 2 before dispatching the remaining kinds.
     tagBV *temp = newSet();
     for (tagBLOCK *b = func->graph->first; b; b = b->next) {
-        b->liveIn = newSet();
-        b->liveOut = newSet();
+        b->liveIn_30 = newSet();
+        b->liveOut_34 = newSet();
         b->reachIn = newSet();
         b->reachOut = newSet();
         b->uses = newSet();
         b->defs = newSet();
-        b->kills = newSet();
+        b->kills_2c = newSet();
         if (b == func->graph->first) {
-            SbvCopy(b->liveIn, allocated);
+            SbvCopy(b->liveIn_30, allocated);
             SbvCopy(b->defs, allocated);
         }
         for (Tuple *t = b->begin; t != b->end; t = t->next) {
@@ -380,7 +373,7 @@ void StackPack::ComputeLocalLiveness(tagFUNC *func)
                 switch (kind) {
                 case 2: {
                     int slot = op->sym->equiv->slot;
-                    if (slot >= 0 && !SbvTestBit(b->kills, slot)) {
+                    if (slot >= 0 && !SbvTestBit(b->kills_2c, slot)) {
                         SbvSetBit(b->uses, slot);
                         if (!SbvTestBit(b->defs, slot))
                             op->operandFlags |= FirstRef;
@@ -413,7 +406,7 @@ void StackPack::ComputeLocalLiveness(tagFUNC *func)
                         if (root == op->sym && !SbvTestBit(b->uses, slot) &&
                             !(op->operandFlags & 0x2000) &&
                             (!excludedSymbols() || !SbvTestBit(excludedSymbols(), root->number)))
-                            SbvSetBit(b->kills, slot);
+                            SbvSetBit(b->kills_2c, slot);
                     }
                     break;
                 }
@@ -424,7 +417,7 @@ void StackPack::ComputeLocalLiveness(tagFUNC *func)
                 }
             }
         }
-        SbvCopy(b->liveIn, b->uses);
+        SbvCopy(b->liveIn_30, b->uses);
         SbvCopy(b->reachOut, b->defs);
     }
 
@@ -434,14 +427,14 @@ void StackPack::ComputeLocalLiveness(tagFUNC *func)
         changed = 0;
         for (tagBLOCK *b = func->graph->last; b; b = b->prev) {
             recycleWords<false>(temp);
-            for (Arc *a = b->outgoing; a; a = a->nextOut)
-                merge<false>(temp, a->to->liveIn);
-            tagBV *liveOut = b->liveOut;
+            for (tagARC *a = b->outgoing; a; a = a->nextOut)
+                merge<false>(temp, a->to->liveIn_30);
+            tagBV *liveOut = b->liveOut_34;
             if (!SbvCmp(temp, liveOut)) {
                 changed = 1;
                 SbvCopy(liveOut, temp);
-                tagBV *uses = b->uses, *kills = b->kills, *in = b->liveIn;
-                SbvCopy(in, b->liveOut);
+                tagBV *uses = b->uses, *kills = b->kills_2c, *in = b->liveIn_30;
+                SbvCopy(in, b->liveOut_34);
                 SbvMinus(in, kills);
                 SbvOr(in, uses);
             }
@@ -452,7 +445,7 @@ void StackPack::ComputeLocalLiveness(tagFUNC *func)
         changed = 0;
         for (tagBLOCK *b = func->graph->first; b; b = b->next) {
             recycleWords<true>(temp);
-            for (Arc *a = b->incoming; a; a = a->nextIn)
+            for (tagARC *a = b->incoming; a; a = a->nextIn)
                 merge<true>(temp, a->from->reachOut);
             tagBV *reachIn = b->reachIn;
             if (!SbvCmp(temp, reachIn)) {
@@ -466,8 +459,8 @@ void StackPack::ComputeLocalLiveness(tagFUNC *func)
     } while (changed);
 
     for (tagBLOCK *b = func->graph->first; b; b = b->next) {
-        SbvAnd(b->liveIn, b->reachIn);
-        SbvAnd(b->liveOut, b->reachOut);
+        SbvAnd(b->liveIn_30, b->reachIn);
+        SbvAnd(b->liveOut_34, b->reachOut);
     }
     SbvFree(temp);
 }
@@ -604,8 +597,8 @@ void StackPack::ComputeLiveOnDef(tagFUNC *func)
     }
 
     for (tagBLOCK *b = func->graph->first; b; b = b->next) {
-        SbvCopy(live, b->liveOut);
-        tagBV *in = b->liveIn;
+        SbvCopy(live, b->liveOut_34);
+        tagBV *in = b->liveIn_30;
         SbvCopy(localUse, b->uses);
         SbvMinus(localUse, in);
         tagBV *reach = b->reachIn;
@@ -677,13 +670,13 @@ void StackPack::ComputeLiveOnDef(tagFUNC *func)
             }
             scanFinalUses(t->src, live, localUse);
         }
-        releaseSet(b->liveIn);
-        releaseSet(b->liveOut);
+        releaseSet(b->liveIn_30);
+        releaseSet(b->liveOut_34);
         releaseSet(b->reachIn);
         releaseSet(b->reachOut);
         releaseSet(b->uses);
         releaseSet(b->defs);
-        releaseLast(b->kills);
+        releaseLast(b->kills_2c);
     }
     SbvFree(live);
     SbvFree(localUse);

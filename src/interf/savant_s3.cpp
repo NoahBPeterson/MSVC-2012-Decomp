@@ -1,4 +1,5 @@
 // interf.obj: which parameters go global.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include <intrin.h>
@@ -59,10 +60,6 @@ struct tagSYMBOL {
 #pragma pack(pop)
 
 
-struct tagBLOCK {
-    char pad_0[0x1c];
-    Tuple *first;                          // 0x1c
-};
 
 struct tagFUNC {
     tagSYMBOL *sym;                        // 0x00

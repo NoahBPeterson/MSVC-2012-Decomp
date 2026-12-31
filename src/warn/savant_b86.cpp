@@ -1,24 +1,11 @@
 // Functions of warn.obj, except.obj and encode.obj, gathered in one file for batch 86.
+#include "block.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
 
 struct tagSYM;
 
-struct tagBLOCK {
-    tagBLOCK *next;                                // 0x00
-    char field_04[0x18];
-    Tuple *marker;                                 // 0x1c
-    Tuple *last;                                   // 0x20
-    char field_24[0x78];
-    tagBV *field_9c;                               // 0x9c
-    char field_a0[8];
-    tagBV *field_a8;                               // 0xa8
-    int field_ac;                                  // 0xac
-    int field_b0;                                  // 0xb0
-    int field_b4;                                  // 0xb4
-    unsigned int id;                               // 0xb8
-};
 
 struct tagBLOCKLIST {
     tagBLOCK *head;
@@ -47,12 +34,12 @@ int False4700(tagFUNC *func, tagBLOCK *block, unsigned long k)
 {
     tagSYM *sym = SymTab()[k];
     for (tagBLOCK *b = func->blocks->head; b; b = b->next) {
-        if (b->id == -1)
+        if (b->id_u == -1)
             continue;
-        if (!(block->field_a8->words[b->id >> 6] & BIT_masks[b->id & 0x3f]))
+        if (!(block->field_a8->words[b->id_u >> 6] & BIT_masks[b->id_u & 0x3f]))
             continue;
         if (b != block) {
-            if (b->field_9c->words[block->id >> 6] & BIT_masks[block->id & 0x3f])
+            if (b->bv_9c->words[block->id_u >> 6] & BIT_masks[block->id_u & 0x3f])
                 continue;
             for (Tuple *t = b->marker->next; t != b->last; t = t->next) {
                 if (!(t->flags & 1))
@@ -62,7 +49,7 @@ int False4700(tagFUNC *func, tagBLOCK *block, unsigned long k)
                 if (WrnHasDefOfAutoSym(t, sym))
                     return 1;
             }
-        } else if (b->field_b0 && WrnQuestionIsC4701(b, sym)) {
+        } else if (b->loop_b0 && WrnQuestionIsC4701(b, sym)) {
             return 1;
         }
     }

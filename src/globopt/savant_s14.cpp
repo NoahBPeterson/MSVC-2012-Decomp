@@ -1,11 +1,11 @@
 // build: ltcg
 // Global optimiser: a jump to a compare whose result is known on that path goes straight to
 // where the compare would go.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 
 struct tagSYMBOL;
-struct tagBLOCK;
 struct tagFUNC;
 struct tagARC;
 struct tagGOPTLIST;
@@ -24,12 +24,6 @@ struct tagSYMBOL {
     Tuple *label;                                   // 0x37
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;                                 // 0x00
-    char field_4[0x18];                             // 0x04
-    Tuple *marker;                                  // 0x1c
-    Tuple *last;                                    // 0x20
-};
 
 struct tagARC {
     tagARC *nextOut;                                // 0x00

@@ -1,9 +1,9 @@
 // Finds the variables a function has to keep in memory for its exception handlers.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 CHECKED_READ(kind)
-struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagSYMLINK {
     int field_0;
@@ -27,14 +27,6 @@ static __forceinline unsigned char UseKind(Tuple *leaf)
     return (unsigned char)kind;
 }
 struct tagBV;
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[0x18];
-    Tuple *first;
-    Tuple *last;
-    tagBV *used;
-    tagBV *writtenThrough;
-};
 struct tagFUNC {
     char field_0[8];
     tagBLOCK **blocks;
@@ -78,12 +70,12 @@ void SsaDeriveWriteThroughScalarsTD(tagFUNC *func)
                 if (IsScalar(dst) && UseKind(dst) == 2 && t->opcode != 0x577) {
                     SsaBasedGnarlyEhDefTD(dst, t, block);
                     SbvSetBit(block->writtenThrough, dst->sym->number_int);
-                    SbvClrBit(block->used, dst->sym->number_int);
+                    SbvClrBit(block->used_bv, dst->sym->number_int);
                 }
             }
             for (Tuple *src = t->src; src; src = src->next)
                 if (IsScalarSource(src))
-                    SbvSetBit(block->used, src->sym->number_int);
+                    SbvSetBit(block->used_bv, src->sym->number_int);
         }
     }
 }

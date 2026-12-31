@@ -1,4 +1,5 @@
 // Build per-function interference and points-at information.
+#include "block.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
@@ -29,10 +30,6 @@ struct FunctionInfo {
 struct tagSYMBOL {
     char pad_0[0x58];
     FunctionInfo *info;
-};
-struct tagBLOCK {
-    char pad_0[0x1c];
-    Tuple *first;
 };
 struct tagFUNC {
     tagSYMBOL *sym;

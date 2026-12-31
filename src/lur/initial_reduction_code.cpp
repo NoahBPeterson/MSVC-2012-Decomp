@@ -1,4 +1,5 @@
 // The code before an unrolled reduction loop (lur.obj): every partial result starts as zero, in front of the loop.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 struct s_realt { int words[3]; };
@@ -21,7 +22,6 @@ struct tagLUR {
     Reduction *reductions;          // 0x58
 };
 
-struct tagBLOCK;
 struct tagLOOP {
     unsigned char field_0[0x10];
     tagBLOCK *landingPad;           // 0x10
@@ -29,10 +29,6 @@ struct tagLOOP {
     tagLUR *lur;                    // 0x40
 };
 
-struct tagBLOCK {
-    unsigned char field_0[0x20];
-    Tuple *last;                    // 0x20
-};
 
 // A partial result of a reduction, one for each copy of the loop's body.
 struct PartialResult {

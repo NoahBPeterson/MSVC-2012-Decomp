@@ -2,6 +2,7 @@
 // the inlinee, following fall-through-like gotos to 'G' labels into the next block.
 // The shape follows the 2005 reference source (MSVC-2005-Decomp c2/ptinl.c) with the 2012
 // field offsets and opcode ranges from this binary.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -11,16 +12,6 @@ struct tagARC {
     tagARC *nextIncoming;                   // 0x04
     tagBLOCK *source;                       // 0x08
     tagBLOCK *sink;                         // 0x0c
-};
-struct tagBLOCK {
-    tagBLOCK *next;                         // 0x00
-    tagBLOCK *prev;                         // 0x04
-    tagARC *incoming;                       // 0x08
-    tagARC *outgoing;                       // 0x0c
-    char field_10[8];                       // 0x10
-    unsigned flags;                         // 0x18
-    Tuple *first;                           // 0x1c
-    Tuple *end;                             // 0x20
 };
 struct FlowGraph { tagBLOCK *first; };
 struct tagFUNC {

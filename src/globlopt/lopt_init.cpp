@@ -1,5 +1,6 @@
 // Prepares a loop for the loop optimiser: clears its marks, and writes negations and subtractions from a constant as
 // multiplications by -1, which the induction variables' arithmetic understands (globlopt.obj).
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 typedef __int64 int64;
@@ -11,12 +12,6 @@ enum TyFEAlign { TY_FE_ALIGN_DEFAULT = 0xfff };
 struct tagSYM;
 
 
-struct tagBLOCK {
-    tagBLOCK *next;                 // 0x00
-    unsigned char field_4[0x1c - 4];
-    Tuple *first;                   // 0x1c: the label
-    Tuple *last;                    // 0x20
-};
 
 struct tagLOOP {
     unsigned char field_0[0x14];

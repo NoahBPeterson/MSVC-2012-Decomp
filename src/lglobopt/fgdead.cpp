@@ -1,15 +1,9 @@
 // Marking a function's flow graph dead before the local global optimiser recomputes it.
+#include "block.h"
 
-struct LgoEdge {
-    LgoEdge *next;
+struct tagARC {
+    tagARC *next;
     int field_4[3];
-    unsigned flags;                               // bit 0: dead
-};
-struct tagBLOCK {
-    tagBLOCK *next;
-    int field_4[2];
-    LgoEdge *edges;
-    int field_10[2];
     unsigned flags;                               // bit 0: dead
 };
 struct tagFUNC {
@@ -23,7 +17,7 @@ void LgoInitFgDead(tagFUNC *func)
     tagBLOCK *b = func->blocks;                   // a header: the blocks start at its next
     while ((b = b->next) != 0) {
         b->flags |= 1;
-        for (LgoEdge *e = b->edges; e; e = e->next)
+        for (tagARC *e = b->edges; e; e = e->next)
             e->flags |= 1;
     }
 }

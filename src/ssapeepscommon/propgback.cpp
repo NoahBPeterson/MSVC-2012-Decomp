@@ -1,14 +1,6 @@
+#include "block.h"
 #include "ssa.h"
 
-struct tagBLOCK {
-    tagBLOCK *next;                 // 0x00
-    unsigned char pad[8];           // 0x04
-    tagBLOCK *child;                // 0x0c
-    unsigned char pad2[8];          // 0x10
-    unsigned flags;                 // 0x18
-    Tuple *first;                   // 0x1c
-    Tuple *last;                    // 0x20
-};
 
 typedef Tuple *(__fastcall *PropagateCB)(Tuple *, Tuple *, Tuple *);
 

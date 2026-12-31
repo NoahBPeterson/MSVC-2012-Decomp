@@ -1,10 +1,7 @@
 // Generates the code of an exception handler funclet as a function of its own, once.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *head;                    // 0x1c
-};
 struct tagEHFUNCLET {
     tagEHFUNCLET *next;
     int kind;                       // 0x04

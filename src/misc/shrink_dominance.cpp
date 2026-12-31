@@ -1,16 +1,8 @@
+#include "block.h"
 struct tagBV;
-struct tagBLOCK;
 struct tagARC {
     tagARC *next, *nextPred;
     tagBLOCK *source, *target;
-};
-struct tagBLOCK {
-    char field_0[8];
-    tagARC *preds;
-    char field_c[0x90];
-    tagBV *dominators;
-    char field_a0[0x18];
-    unsigned long number;
 };
 struct tagSHRINKLOC {
     tagSHRINKLOC *next;
@@ -24,13 +16,13 @@ unsigned char FbvTestBit(tagBV *, unsigned long);
 int Dominates(tagSHRINKLOC *a, tagSHRINKLOC *b)
 {
     tagBV *dom = b->block->dominators;
-    if (!FbvTestBit(dom, a->block->number))
+    if (!FbvTestBit(dom, a->block->number_u))
         return 0;
     tagARC *arc = a->arc;
     if (!arc || arc == b->arc)
         return 1;
     tagBLOCK *target = arc->target;
-    unsigned long number = target->number;
+    unsigned long number = target->number_u;
     if (!FbvTestBit(dom, number))
         return 0;
     tagARC *p = target->preds;

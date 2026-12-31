@@ -1,24 +1,9 @@
 // build: ltcg
 // Finds the parameter sets that the remainder of a partially inlined function needs.
+#include "block.h"
 #include "bitvector.h"
 #include "tuple.h"
 struct tagARC { tagARC *nextOut; tagARC *nextIn; tagBLOCK *source; tagBLOCK *sink; };
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *prev;
-    tagARC *incoming;
-    tagARC *outgoing;
-    int field_10, field_14;
-    unsigned flags;
-    Tuple *marker;
-    Tuple *last;
-    int field_24, field_28;
-    tagBV *field_2c, *field_30, *field_34;
-    int field_38, field_3c;
-    tagBV *field_40, *field_44;
-    char field_48[0x70];
-    int number;
-};
 struct tagFLOWGRAPH { tagBLOCK *first, *last; };
 struct tagFUNC { tagSYMBOL *symbol; int field_4; tagFLOWGRAPH *graph; };
 enum tagMEMPOOL { POOL_9 = 9 };

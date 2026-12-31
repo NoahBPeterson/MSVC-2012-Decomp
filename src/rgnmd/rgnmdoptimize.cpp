@@ -1,5 +1,6 @@
 // build: ltcg
 // Drops the exception marks of regions that need none, then removes the instructions and labels of dead regions.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -14,11 +15,6 @@ struct tagREGION {
 struct tagREGIONLIST {
     tagREGION *region;
     tagREGIONLIST *next;
-};
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;
-    Tuple *last;
 };
 struct tagBLOCKS {
     tagBLOCK *first;

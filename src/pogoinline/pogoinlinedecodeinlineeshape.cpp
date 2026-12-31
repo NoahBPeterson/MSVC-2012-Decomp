@@ -1,10 +1,10 @@
 // Reads how a partly inlined function was split and rebuilds the list of entries to the rest.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
 struct tagSYMBOL;
-struct tagBLOCK;
 struct tagPROBEINFO;
 struct BlockNumbers;
 enum tagMEMPOOL { MEMPOOL_0 };
@@ -42,24 +42,6 @@ struct tagEDGE {
     tagBLOCK *to;
     int field_10;
     int field_14;
-    __int64 count;
-};
-struct tagBLOCK {
-    tagBLOCK *next;
-    int field_4;
-    int field_8;
-    tagEDGE *successors;
-    int field_10;
-    int field_14;
-    unsigned flags;
-    Tuple *first;
-    Tuple *last;
-    BlockEnd *end;
-    char field_28[0x80];
-    tagBV *dominators;
-    char field_ac[0xc];
-    unsigned long number;
-    char field_bc[0x14];
     __int64 count;
 };
 struct tagFLOWGRAPH {

@@ -1,6 +1,7 @@
 // build: ltcg
 // Functions of ptinl.obj: the shape of a partial inlinee, the redefinition walk of a tuple tree,
 // and the remainder that partial inlining leaves in a function.
+#include "block.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
@@ -43,7 +44,6 @@ struct tagBLOCKLIST {
     int field_8;                // 0x08
 };
 
-struct tagBLOCK;
 
 struct tagFLOWGRAPH {
     tagBLOCK *first;            // 0x00
@@ -209,16 +209,6 @@ int __fastcall PtInlRedefdTree(Tuple *expr, tagBV *defs)
 }
 
 // A block of the flow graph: only what this file reads.
-struct tagBLOCK {
-    tagBLOCK *next;             // 0x00
-    tagBLOCK *prev;             // 0x04
-    char field_8[0x10];
-    unsigned flags;             // 0x18
-    char field_1c[0x8c];
-    tagBV *field_a8;            // 0xa8
-    char field_ac[0xc];
-    unsigned long field_b8;     // 0xb8
-};
 
 struct tagGRAPH;
 

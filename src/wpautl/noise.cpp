@@ -1,11 +1,8 @@
 // build: ltcg /Ob1
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first, *end;
-};
 struct tagGRAPH {
     tagBLOCK *first, *last;
 };

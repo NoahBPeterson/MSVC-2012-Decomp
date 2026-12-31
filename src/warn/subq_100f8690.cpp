@@ -1,6 +1,7 @@
 // build: ltcg
 // C4702 unreachable code: one warning per source line of unreachable instructions.
 
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
@@ -13,19 +14,11 @@ extern "C" void _ReadWriteBarrier();
 CHECKED_READ(line)
 
 struct tagSYMBOL;
-struct tagBLOCK;
 struct tagPROBEINFO;
 
 
 
 
-struct tagBLOCK {
-    tagBLOCK *next, *prev;
-    void *incoming, *outgoing;
-    char field_10[8];
-    unsigned flags;
-    Tuple *marker, *last;
-};
 
 struct tagFLOWGRAPH { tagBLOCK *first, *last; };
 

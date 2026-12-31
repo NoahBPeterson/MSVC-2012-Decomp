@@ -1,5 +1,6 @@
 // Functions of ptinl.obj, bp.obj and optimize.obj: the benefit of a partial inline,
 // and Pogo's post-dominator sets.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
@@ -48,23 +49,6 @@ struct tagARC {
     struct tagBLOCK *destination;    // +0xc
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;                  // +0
-    tagBLOCK *prev;                  // +4
-    void *field_8;                   // +8
-    tagARC *outgoing;                // +0xc
-    char field_10[0xc];
-    Tuple *field_1c;                 // +0x1c
-    Tuple *field_20;                 // +0x20
-    char field_24[0x7c];
-    tagBV *bv_a0;                    // +0xa0
-    char field_a4[4];
-    tagBV *bv_a8;                    // +0xa8
-    char field_ac[0xc];
-    int number;                      // +0xb8
-    char field_bc[0x14];
-    __int64 field_d0;                // +0xd0
-};
 
 struct tagFLOWGRAPH {
     tagBLOCK *first;

@@ -1,3 +1,4 @@
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
@@ -52,10 +53,6 @@ struct tagMOD {
     unsigned char flags;
 };
 // The compiler's thread block; the members stand at their offsets.
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first, *last;
-};
 
 // Read the active SSA table at each use, as in the source and destination walks.
 static __forceinline SsaDefUses *Uses()

@@ -1,5 +1,6 @@
 // Insertion of a statement block into a flow graph: the block is split before a tuple, and what left it leaves the
 // new half instead.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -15,14 +16,6 @@ struct tagARC {
     int field_24;
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *prev;
-    tagARC *incoming;
-    tagARC *outgoing;
-    char field_10[0x9c];
-    struct tagLOOP *loop;       // 0xac
-};
 
 struct tagFLOWGRAPH {
     char field_0[0x10];

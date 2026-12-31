@@ -1,6 +1,7 @@
 // c2 17.00.61030: the back-end symbol table's initialisation (sym.obj), the walk that
 // tracks which parameters and functions a function's tuples use (misc.obj), and the
 // whole-program analysis entry for one function (wpatd.obj).
+#include "block.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
@@ -109,12 +110,6 @@ struct tagFUNC {
 struct tagFLOWGRAPH {
     tagBLOCK *first;            // 0x00
     tagBLOCK *last;             // 0x04
-};
-struct tagBLOCK {
-    tagBLOCK *next;             // 0x00
-    char field_4[0x1c - 4];
-    Tuple *first;               // 0x1c
-    Tuple *last;                // 0x20
 };
 
 void __fastcall MscClearParamUsedAttrib(Tuple *t);

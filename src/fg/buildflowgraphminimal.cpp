@@ -1,6 +1,7 @@
 // fg.obj: the minimal flow graph build. The original favours speed here (the profile found it hot).
 // The compiler-internal records are known only from the code that reads them, so their member names are inferred;
 // the public function names and their mangled types are exactly those of c2.dll 17.00.61030.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -8,7 +9,6 @@
 struct tagFUNC;
 struct tagSYMBOL;
 struct tagFLOWGRAPH;
-struct tagBLOCK;
 
 struct tagFUNC {
     tagSYMBOL *symbol;         // 0x00
@@ -35,18 +35,6 @@ struct tagFLOWGRAPH {
     tagBLOCK *field_20;        // 0x20
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;            // 0x00 (the free-list link while it is free)
-    tagBLOCK *field_4;         // 0x04
-    char pad_8[0x1c - 8];
-    Tuple *marker;             // 0x1c
-    Tuple *last;               // 0x20
-    char pad_24[0xb8 - 0x24];
-    int number;                // 0xb8
-    char pad_bc[0xbe - 0xbc];
-    unsigned short field_be;   // 0xbe
-    short field_c0;            // 0xc0
-};
 
 // A symbol: only what this file reads. The pointer at 0xb2 sits unaligned.
 #pragma pack(push, 1)
@@ -215,7 +203,7 @@ void __fastcall FgBuildFlowGraphMinimal(tagFUNC *func, bool)
         } else {
             block = (tagBLOCK *)getmem(graph->field_10, graph->field_14);
         }
-        block->field_4 = graph->last;
+        block->prev = graph->last;
         if (!graph->first)
             graph->first = block;
         else
@@ -223,12 +211,12 @@ void __fastcall FgBuildFlowGraphMinimal(tagFUNC *func, bool)
         graph->last = block;
         block->marker = firstMarker;
         block->last = lastTuple;
-        block->field_be = 0;
+        block->loopDepth = 0;
         block->number = -1;
         block->field_c0 = -1;
         firstMarker->field_28 = (int)block;
-        if (block->field_4)
-            block->field_4->last = firstMarker;
+        if (block->prev)
+            block->prev->last = firstMarker;
     }
 
     tlsContext.tls_dc4c = 1;

@@ -1,18 +1,9 @@
+#include "block.h"
 #include "context.h"
-struct tagBLOCK;
 struct tagLOOP;
 struct tagARC {
     tagARC *next, *nextPred;
     tagBLOCK *source;
-};
-struct tagBLOCK {
-    tagBLOCK *next;
-    int field_4;
-    tagARC *preds;
-    char field_c[12];
-    unsigned flags;
-    char field_1c[0x9c];
-    int number;
 };
 struct Graph { tagBLOCK *first; };
 struct tagFUNC {

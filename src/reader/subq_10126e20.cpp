@@ -1,6 +1,7 @@
 // build: ltcg /O2 /Zc:wchar_t-
 // RdrReadProc (reader.obj): reads one function: makes its tagFUNC and an empty flow graph, turns its IL into tuples, and
 // runs the passes that belong to the reader.
+#include "block.h"
 #include "context.h"
 extern "C" void *__cdecl memset(void *, int, unsigned);
 extern "C" __declspec(dllimport) void __cdecl free(void *);
@@ -79,7 +80,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 
-struct tagBLOCK;
 class Tuple {
     virtual int virtual_function_to_aid_debuggability();
 public:
@@ -113,18 +113,6 @@ public:
 struct ParameterInfo { char field_0[8]; unsigned flags; };
 struct ParameterTuple { char field_0[0x3c]; ParameterInfo *info; };
 
-struct tagBLOCK {
-    tagBLOCK *next;                                     // 0x00
-    tagBLOCK *prev;                                     // 0x04
-    char field_8[0x14];
-    Tuple *first;                                       // 0x1c
-    Tuple *last;                                        // 0x20
-    char field_24[0xb8 - 0x24];
-    int number;                                         // 0xb8
-    char field_bc[2];
-    short field_be, field_c0;                           // 0xbe, 0xc0
-    char field_c2[0xe0 - 0xc2];
-};
 struct tagFLOWGRAPH {
     tagBLOCK *first, *last;                             // 0x00
     int field_8, field_c;
@@ -392,7 +380,7 @@ static __forceinline void BuildNullFlowGraph(tagFUNC *f, Tuple *first, Tuple *la
     b->first = first;
     b->last = last;
     b->number = -1;
-    b->field_be = 0;
+    b->depth = 0;
     b->field_c0 = -1;
     ((BlockTuple *)first)->block = b;
     if (b->prev)

@@ -1,4 +1,5 @@
 // build: /GS
+#include "block.h"
 #include "tuple.h"
 #include <string.h>
 #include "context.h"
@@ -8,18 +9,6 @@ struct tagBV;
 struct tagARC {
     tagARC *next, *nextPred;
     tagBLOCK *source, *target;
-};
-struct tagBLOCK {
-    tagBLOCK *prev, *next;
-    tagARC *incoming, *outgoing;
-    char field_10[0xc];
-    Tuple *first;                        // 0x1c
-    Tuple *last;                         // 0x20
-    unsigned spIn;                       // 0x24
-    char field_28[0x74];
-    tagBV *dominators;                   // 0x9c
-    char field_a0[0x18];
-    unsigned long number;                // 0xb8
 };
 struct tagSHRINKLOC {
     tagSHRINKLOC *next;
@@ -62,7 +51,7 @@ static __forceinline unsigned NextReg(unsigned reg) { return reg == 0x10 ? 0x90 
 static __forceinline tagBLOCK *MakeAirlock(tagFUNC *f, tagBLOCK *target, tagSHRINKLOC **saves, tagSHRINKLOC **restores,
                                            unsigned *order, int i)
 {
-    if (target->next->number == -1) {
+    if (target->next_4->number_u == -1) {
         int j = i - 1;
         if (j >= 0) {
             tagSHRINKLOC *save = saves[order[i]];
@@ -77,7 +66,7 @@ static __forceinline tagBLOCK *MakeAirlock(tagFUNC *f, tagBLOCK *target, tagSHRI
             }
         }
     } else {
-        Tuple *last = target->next->last->prev;
+        Tuple *last = target->next_4->last->prev;
         if ((last->flags & TUPLE_IS_INSTR) && !Tuple::HasFallThrough(last))
             return MscCreateAirlock(f, target);
         FgMakeGoto(target->first->next, last->next);

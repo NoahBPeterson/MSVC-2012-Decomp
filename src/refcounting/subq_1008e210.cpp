@@ -1,5 +1,6 @@
 // Removes the reference-count instructions (opcodes 0x520..0x522) that the lifetime of their operand makes redundant.
 
+#include "block.h"
 #include <map>
 #include "pool.h"
 #include "context.h"
@@ -15,10 +16,6 @@ struct tagSYM {
     unsigned char kind;
     char field_9[0xb];
     int lifetime;                                   // 0x14
-};
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *marker, *last;
 };
 struct tagFLOWGRAPH { tagBLOCK *first, *last; };
 struct tagFUNC {

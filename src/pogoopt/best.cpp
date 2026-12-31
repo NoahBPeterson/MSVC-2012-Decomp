@@ -1,9 +1,9 @@
 // build: ltcg
 // Growing a trace: the best successor and the best predecessor of a block (pogoopt.obj). The whole-program build
 // is what lets the counts read before the FbvTestBit calls stay good after them, as in the original.
+#include "block.h"
 #include "bitvector.h"
 
-struct tagBLOCK;
 
 // An arc of the flow graph: on its source's successor list and its target's predecessor list.
 struct tagARC {
@@ -20,23 +20,6 @@ enum {
     BLK_LOOP_CLOSING = 0x100000,    // set by PogoOptPrepTraceFormation: a block that closes a loop
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;                 // 0
-    tagBLOCK *prev;                 // 4
-    tagARC *preds;                  // 8
-    tagARC *succs;                  // c
-    char pad_10[0x18 - 0x10];
-    union {
-        unsigned flags;             // 18
-        unsigned char flags0;       // 18: its low byte
-    };
-    char pad_1c[0x9c - 0x1c];
-    tagBV *dom;                     // 9c: the blocks that dominate this one, by number
-    char pad_a0[0xb8 - 0xa0];
-    int number;                     // b8: lexical position
-    char pad_bc[0xd0 - 0xbc];
-    __int64 count;                  // d0: profile count
-};
 
 extern const unsigned __int64 BIT_masks[64];
 

@@ -1,21 +1,12 @@
 // Moves a block behind another, relinking blocks and tuples, and drops a jump at the end of the first that now goes to the next block, inverting a branch over it.
+#include "block.h"
 #include "tuple.h"
 struct tagSYM;
 struct tagSYMBOL;
-struct tagBLOCK;
 struct tagREGION;
 struct tagPROBEINFO;
 struct tagSYMBOL;
 struct tagREGION;
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *prev;
-    int field_8[5];
-    Tuple *first;
-    Tuple *last;
-    char pad_24[0xb8 - 0x24];
-    int order;
-};
 struct tagFLOWGRAPH {
     tagBLOCK *first;
 };

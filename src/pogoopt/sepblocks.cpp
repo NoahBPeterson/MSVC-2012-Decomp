@@ -2,6 +2,7 @@
 // Gives each block without a code segment annotation the segment of its closest annotated dominator, and moves the
 // blocks that have a segment out (pogoopt.obj). The whole-program build is what lets useDominators stay in edx over
 // FindNextInstrBB and keeps the caller from folding the empty walk of the dominators into the loop's continue.
+#include "block.h"
 #include "bitvector.h"
 #include "tuple.h"
 
@@ -17,15 +18,6 @@ struct tagFBVNEXTPOS {
 };
 #pragma pack(pop)
 
-struct tagBLOCK {
-    tagBLOCK *next;                          // 0
-    char pad_4[0x1c - 4];
-    Tuple *first;                            // 1c: the block's start tuple
-    char pad_20[0x9c - 0x20];
-    tagBV *dominators;                       // 9c
-    char pad_a0[0xb8 - 0xa0];
-    unsigned number;                         // b8
-};
 
 struct tagFLOWGRAPH {
     tagBLOCK *first;                         // 0: the entry block
@@ -96,7 +88,7 @@ static __forceinline tagSYMBOL *DominatorSegment(tagBLOCK *b, tagBLOCK **blocks,
                                                  tagREGION **regions)
 {
     tagSYMBOL *seg = 0;
-    tagREGION *region = regions[b->number];
+    tagREGION *region = regions[b->number_u];
     tagFBVNEXTPOS pos;
     unsigned long closest;
     for (unsigned long i = FbvNextEx(b->dominators, &pos); i != -1UL; i = FbvNextEx(0, &pos)) {
@@ -107,7 +99,7 @@ static __forceinline tagSYMBOL *DominatorSegment(tagBLOCK *b, tagBLOCK **blocks,
         if (!seg) {
             seg = segs[i];
             closest = i;
-        } else if (FbvTestBit(blocks[i]->dominators, blocks[closest]->number)) {
+        } else if (FbvTestBit(blocks[i]->dominators, blocks[closest]->number_u)) {
             seg = segs[i];
             closest = i;
         }
@@ -128,7 +120,7 @@ void __fastcall PogoOptSeparateCodesegBlocks(tagFUNC *func, tagBLOCK **blocks, t
     for (tagBLOCK *b = func->graph->first; b; b = b->next) {
         if (b == func->graph->last || !Tuple::FindNextInstrBB(b->first))
             continue;
-        tagSYMBOL *seg = segs[b->number];
+        tagSYMBOL *seg = segs[b->number_u];
         // One test: with a `continue` for !useDominators inside, the empty walk skips the test of seg below.
         if (!seg && useDominators)
             seg = DominatorSegment(b, blocks, segs, regions);

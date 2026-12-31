@@ -1,8 +1,5 @@
+#include "block.h"
 #include "tuple.h"
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first, *last;
-};
 struct StrideConstant {
     char field_0[0x28];
     __int64 value;

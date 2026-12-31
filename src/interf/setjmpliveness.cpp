@@ -1,5 +1,6 @@
 // Scan each block backwards. A complete overwrite kills a symbol, whereas
 // any overlap with a live symbol is enough to include it in a setjmp copy.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 struct tagBV;
@@ -8,13 +9,6 @@ static __forceinline unsigned IndexOf(tagSYM *s)
     __assume(s != 0);
     return s->index_3c;
 }
-struct tagBLOCK {
-    char pad_0[0x1c];
-    Tuple *begin;
-    Tuple *end;
-    char pad_24[0x28];
-    tagBV *live;
-};
 struct tagBLOCKLIST {
     tagBLOCK *block;
     tagBLOCKLIST *next;
@@ -42,7 +36,7 @@ tagSETJMPLIST *__fastcall GetSetjmpLiveness(tagBLOCKLIST *blocks, tagBV *bv, uns
     tagSETJMPLIST *list = 0;
     for (; blocks; blocks = blocks->next) {
         tagBLOCK *block = blocks->block;
-        tagBV *live = block->live;
+        tagBV *live = block->live_4c;
         unsigned nextBit = blocks->nextBit;
         // The block is read again from the list after each step.
         for (Tuple *t = block->end; t != block->begin; t = t->prev, block = blocks->block) {

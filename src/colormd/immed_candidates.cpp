@@ -1,12 +1,12 @@
 // build: ltcg /O2 /Oy /GS
 // Immediate candidates in the machine-dependent part of global allocation.
 // Local views of the shared classes: the copy constructor and the readers of the type are inline in the original here.
+#include "block.h"
 #include "context.h"
 enum { KIND_REG = 1, KIND_LABEL = 0x1a };
 enum { TUPLE_IS_INSTR = 1 };
 
 struct tagSYM;
-struct tagBLOCK;
 struct tagREGION;
 
 class TupleType {
@@ -62,13 +62,6 @@ struct tagREGION {
     tagREGION *parent;
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;
-    char pad_4[0x14];
-    unsigned flags;
-    Tuple *first;
-    Tuple *end;
-};
 
 struct tagFG {
     tagBLOCK *blocks;

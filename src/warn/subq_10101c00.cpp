@@ -1,8 +1,8 @@
 // WrnPropagateOneLoop (warn.obj): propagate the reaching address sets of one natural loop.
 // No 2005 source of this function; reconstructed from the listing and the neighbours in src/warn/.
+#include "block.h"
 #include "bitvector.h"
 
-struct tagBLOCK;
 struct tagNATURALLOOP;
 
 struct LoopBlock {
@@ -10,9 +10,9 @@ struct LoopBlock {
     LoopBlock *next;                                // 4
 };
 
-struct ARC {
-    ARC *nextOut;                                   // 0
-    ARC *nextIn;                                    // 4
+struct tagARC {
+    tagARC *nextOut;                                   // 0
+    tagARC *nextIn;                                    // 4
     tagBLOCK *source;                               // 8
     tagBLOCK *destination;                          // 0xc
     unsigned field_10;                              // 0x10
@@ -27,21 +27,6 @@ struct tagNATURALLOOP {
     tagBV *field_18;                               // 0x18
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;                                // 0
-    tagBLOCK *prev;                                // 4
-    ARC *incoming;                                 // 8
-    ARC *outgoing;                                 // 0xc
-    char field_10[8];
-    unsigned flags;                                // 0x18
-    char field_1c[0x10];
-    tagBV *field_2c;                               // 0x2c
-    char field_30[8];
-    tagBV *field_38;                               // 0x38
-    tagBV *field_3c;                               // 0x3c
-    char field_40[0x70];
-    tagNATURALLOOP *loop;                          // 0xb0
-};
 
 enum tagMEMPOOL;
 tagBV *__fastcall BvAllocPbv(tagMEMPOOL);
@@ -103,16 +88,16 @@ void __fastcall WrnPropagateOneLoop(tagNATURALLOOP *loop, int flag)
             tagBLOCK *block = item->block;
             SbvFreeList(set);
             int found = 0;
-            for (ARC *arc = block->incoming; arc != 0; arc = arc->nextIn) {
+            for (tagARC *arc = block->incoming; arc != 0; arc = arc->nextIn) {
                 if (!(arc->field_10 & 1))
                     continue;
                 tagBLOCK *src = arc->source;
-                tagNATURALLOOP *from = src->loop;
+                tagNATURALLOOP *from = src->loop_b0;
                 if (!from || !isInside(from, loop))
                     continue;
                 if (from != loop && (arc->field_10 & 0x200))
                     continue;
-                if (from != loop && from != block->loop && from->blocks->block == src) {
+                if (from != loop && from != block->loop_b0 && from->blocks->block == src) {
                     if (!found) {
                         unite(set, src->field_3c, from->field_18);
                         found = 1;

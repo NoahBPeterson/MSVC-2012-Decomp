@@ -1,16 +1,11 @@
 // Sets the managed function's locals that hold pointers to zero at its start.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 struct s_realt;
 struct tagSYMBOL;
-struct tagBLOCK;
 struct tagPROBEINFO;
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;
-    Tuple *last;
-};
 struct BlockRange {
     tagBLOCK *first;
     tagBLOCK *last;

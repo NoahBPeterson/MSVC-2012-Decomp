@@ -1,5 +1,6 @@
 // build: ltcg
 // The epilogue of a function: releases the frame, restores the saved registers and returns (mdmisc.obj).
+#include "block.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
@@ -73,12 +74,6 @@ public:
     static void Unlink(Tuple *t);
 };
 
-struct tagBLOCK {
-    unsigned char field_0[4];
-    tagBLOCK *previous;             // 0x04: of the list's head the last block
-    unsigned char field_8[0x20 - 8];
-    Tuple *last;                    // 0x20
-};
 struct tagFUNC {
     unsigned char field_0[8];
     tagBLOCK *blocks;               // 0x08

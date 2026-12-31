@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // Linear function test replacement: the loop ends on a test of another variable than the one it counted with, so that the
 // counter can go away. LoptTranslateOpcode is here because the original knows which registers it leaves alone.
+#include "block.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
@@ -28,7 +29,6 @@ struct tagSYM {
     unsigned short flags;           // 0x3a
 };
 
-struct tagBLOCK;
 struct BlockList {
     int field_0;
     BlockList *next;                // 0x04
@@ -47,18 +47,6 @@ struct tagLOOP {
     Tuple *count;                   // 0x28
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *prev;                 // 0x04
-    BlockList *predecessors;        // 0x08
-    char field_c[0x10];
-    Tuple *first;                   // 0x1c
-    Tuple *last;                    // 0x20
-    char field_24[0x30];
-    tagBV *available;               // 0x54
-    char field_58[0x54];
-    tagLOOP *loop;                  // 0xac: the innermost one it is in
-};
 
 struct tagFUNC {
     char field_0[0x48];

@@ -1,9 +1,9 @@
 // build: ltcg
 // Extended call graph: classify the call instructions of a function.
+#include "block.h"
 #include "bitvector.h"
 #include "tuple.h"
 
-struct tagBLOCK;
 struct tagFUNC {
     tagSYMBOL *symbol;         // +0
     unsigned field_4;
@@ -17,11 +17,6 @@ struct CallTuple {             // the call instruction's own fields
     char field_0[0x43];
     unsigned char field_43_0 : 1;
     unsigned char isVirtual : 1;  // +0x43
-};
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;              // +0x1c
-    Tuple *last;               // +0x20
 };
 struct tagRICHTYPE;
 struct tagCALLGRAPHNODE;

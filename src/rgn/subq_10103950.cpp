@@ -1,5 +1,6 @@
 // Region propagation over the flow graph (rgn.obj).
 // build: /O2
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -14,24 +15,11 @@ struct tagREGION {
     char field_14[0x14];
     tagREGION *partner;     // 0x28: of a try, its handler
 };
-struct tagBLOCK;
-struct GREDGE {
-    GREDGE *nextSucc;       // 0x00
-    GREDGE *nextPred;       // 0x04
+struct tagARC {
+    tagARC *nextSucc;       // 0x00
+    tagARC *nextPred;       // 0x04
     tagBLOCK *src;          // 0x08
     tagBLOCK *dst;          // 0x0c
-};
-struct tagBLOCK {
-    tagBLOCK *next;         // 0x00
-    tagBLOCK *prev;         // 0x04
-    GREDGE *preds;          // 0x08
-    GREDGE *succs;          // 0x0c
-    char field_10[0xc];
-    Tuple *first;           // 0x1c
-    Tuple *last;            // 0x20
-    tagREGION *entry;       // 0x24: the region control comes in with
-    tagREGION *own;         // 0x28: the region a tuple of the block names
-    tagREGION *exit;        // 0x2c: the region control leaves for
 };
 struct FLOWGRAPH {
     tagBLOCK *first;        // 0x00
@@ -175,7 +163,7 @@ void RgnPropagateRegionsThruFlowGraph(tagFUNC *f)
                 if (!exit)
                     b->exit = own;
             } else {
-                for (GREDGE *e = b->succs; e; e = e->nextSucc) {
+                for (tagARC *e = b->succs; e; e = e->nextSucc) {
                     tagREGION *next = e->dst->entry;
                     if (!exit) {
                         exit = next;
@@ -186,7 +174,7 @@ void RgnPropagateRegionsThruFlowGraph(tagFUNC *f)
                             exit = next;
                     }
                 }
-                for (GREDGE *e = b->preds; e; e = e->nextPred) {
+                for (tagARC *e = b->preds; e; e = e->nextPred) {
                     tagREGION *next = e->src->exit;
                     if (!entry) {
                         entry = next;

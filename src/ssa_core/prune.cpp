@@ -1,15 +1,10 @@
 // build: /EHs-c-
+#include "block.h"
 #include "ssa.h"
 #include <list>
 #include "pool.h"
 #include "context.h"
 
-struct tagBLOCK {
-    tagBLOCK *next;             // 0x00
-    char field_4[0x18];         // 0x04
-    Tuple *first;               // 0x1c
-    Tuple *last;                // 0x20
-};
 
 struct tagFUNC {
     char field_0[8];

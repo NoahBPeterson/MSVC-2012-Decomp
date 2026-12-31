@@ -1,4 +1,5 @@
 // Loop trees are sibling lists. Transform nested loops before their parents.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -10,20 +11,6 @@ struct tagARC {
     tagBLOCK *sink;
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *prev;
-    tagARC *incoming;
-    tagARC *outgoing;
-    char field_10[0x10];
-    Tuple *end;
-    char field_24[0x88];
-    tagLOOP *loop;
-    char field_b0[8];
-    int number;
-    unsigned short field_bc;
-    unsigned short loopDepth;
-};
 
 struct LoopExit {
     tagBLOCK *block;

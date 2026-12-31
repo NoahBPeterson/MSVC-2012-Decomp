@@ -1,4 +1,5 @@
 // How a function uses the four stack slots its caller leaves for the register parameters (mdmisc.obj).
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -9,10 +10,6 @@ struct FuncSymbol {
     unsigned char field_20;         // 0x20: bit 6: a variable number of arguments
 };
 
-struct tagBLOCK {
-    unsigned char field_0[0x1c];
-    Tuple *first;                   // 0x1c
-};
 
 struct FlowGraph {
     tagBLOCK *entry;                // 0x00

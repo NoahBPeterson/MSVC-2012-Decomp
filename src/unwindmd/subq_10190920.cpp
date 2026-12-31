@@ -1,5 +1,6 @@
 // UWCalcLocalLiveRegs: computes each block's locally generated and killed
 // physical registers from the prolog saves and restores (unwindmd.obj).
+#include "block.h"
 #include "symbol.h"
 #include <string.h>
 #include "tuple.h"
@@ -12,19 +13,6 @@ struct tagGRAPH {
     struct tagBLOCK *last;
 };
 
-struct tagBLOCK {
-    struct tagBLOCK *next;         // 0x00
-    int field_4;
-    void *incoming;
-    void *outgoing;
-    char field_10[12];
-    Tuple *first;                  // 0x1c
-    Tuple *last;                   // 0x20
-    long generated;                // 0x24
-    long killed;                   // 0x28
-    long liveIn;                   // 0x2c
-    long liveOut;                  // 0x30
-};
 
 struct tagWRAPLST {
     tagWRAPLST *next;
@@ -101,8 +89,8 @@ void __fastcall UWCalcLocalLiveRegs(tagFUNC *func)
     for (tagBLOCK *block = func->graph->first; block; block = block->next) {
         block->killed = 0;
         block->generated = 0;
-        block->liveOut = 0;
-        block->liveIn = 0;
+        block->liveOut_30 = 0;
+        block->liveIn_2c = 0;
         for (Tuple *t = block->first->next; t != block->last; t = t->next) {
             if (t->opcode != 0x7e) {
                 if (t->opcode == 0x597)

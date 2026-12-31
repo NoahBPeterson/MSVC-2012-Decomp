@@ -1,10 +1,7 @@
 // Runs the loop optimizer's passes over one loop.
+#include "block.h"
 #include "context.h"
 struct tagFUNC;
-struct tagBLOCK {
-    int field_0[6];
-    unsigned flags;                 // 0x18
-};
 struct tagLOOP {
     int field_0[3];
     tagBLOCK *preheader;            // 0x0c

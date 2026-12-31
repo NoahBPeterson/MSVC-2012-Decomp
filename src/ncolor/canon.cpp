@@ -1,5 +1,6 @@
 // build: ltcg /GS /O2 /Oy-
 // Canonicalise register operands, then count the remaining memory references.
+#include "block.h"
 #include "accessors.h"
 #include <malloc.h>
 #include <string.h>
@@ -74,10 +75,6 @@ struct SymbolPage {
 struct tagBESYMTAB {
     char field_0[0x10];
     SymbolPage *pages;
-};
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *marker, *last;
 };
 struct tagFLOWGRAPH { tagBLOCK *first, *last; };
 struct tagFUNC {

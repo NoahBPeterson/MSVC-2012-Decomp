@@ -1,17 +1,13 @@
+#include "block.h"
 class Tuple;
-struct tagBLOCK;
-struct Edge {
-    Edge *next;
+struct tagARC {
+    tagARC *next;
     int field_4;
     tagBLOCK *from;
     tagBLOCK *to;
     char field_10[0x18];
     int count;
     int probability;
-};
-struct tagBLOCK {
-    char field_0[0xc];
-    Edge *succs;
 };
 struct SwitchInfo {
     char field_0[0x30];
@@ -50,7 +46,7 @@ char *getmem(unsigned pool, unsigned size);
 void BpAnnotateSwitchTuple(Tuple *t, tagBLOCK *block)
 {
     if (t->defaultLabel) {
-        for (Edge *e = block->succs; e; e = e->next)
+        for (tagARC *e = block->succs; e; e = e->next)
             if (e->to == t->defaultLabel->block) {
                 if (!t->info)
                     t->info = (SwitchInfo *)getmem(0, sizeof(SwitchInfo));
@@ -60,7 +56,7 @@ void BpAnnotateSwitchTuple(Tuple *t, tagBLOCK *block)
             }
     }
     for (Case *c = t->cases; c; c = c->next)
-        for (Edge *e = block->succs; e; e = e->next)
+        for (tagARC *e = block->succs; e; e = e->next)
             if (e->to == c->label->block) {
                 if (!c->info)
                     c->info = (CaseInfo *)getmem(0, sizeof(CaseInfo));

@@ -1,6 +1,7 @@
 // build: /O2
 // UWSetRunningCodeSize (unwindmd.obj): numbers the instructions of a function and its funclets, records the
 // running code size at each, and divides them into segments.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -9,10 +10,6 @@ struct tagREGION {
     tagREGION *parent;              // 0x10
     int field_14;
     int segment;                    // 0x18
-};
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *head;                    // 0x1c
 };
 struct tagFLOWGRAPH { tagBLOCK *first; };
 

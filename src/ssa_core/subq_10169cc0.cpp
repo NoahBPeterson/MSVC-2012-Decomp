@@ -1,5 +1,6 @@
 // build: /O2
 // Propagate one variable through the iterated dominance frontier.
+#include "block.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
@@ -26,21 +27,6 @@ struct tagOPTRENAME {
     unsigned long bitIndex;
 };
 
-struct tagBLOCK {
-    char field_0[0x6c];
-    tagBV *df;
-    char field_70[0x14];
-    tagBV *phiCode;
-    tagBV *phiAliased;
-    tagBV *phiAliasedHsh;
-    tagBV *phiMachOps;
-    char field_94[4];
-    int field_98;
-    char field_9c[0xb8 - 0x9c];
-    unsigned number;
-    char field_bc[0xc];
-    unsigned phiMark;
-};
 struct SSABLKLIST {
     tagBLOCK *block;
     SSABLKLIST *next;
@@ -309,12 +295,12 @@ void SsaInsertVirtualDominanceFrontier(tagOPTRENAME *rn, tagBLOCK *b, int kind)
                 }
                 SetBit(set, n);
                 ++((unsigned &)state->phiCount);
-                if (y->phiMark != (((b->number | (n << 14)) << 2) | kind)) {
+                if (y->phiMark != (((b->number_u | (n << 14)) << 2) | kind)) {
                     SSABLKLIST *node = NewWorkItem();
                     node->block = y;
                     node->next = pending;
                     pending = node;
-                    y->phiMark = ((b->number | (n << 14)) << 2) | kind;
+                    y->phiMark = ((b->number_u | (n << 14)) << 2) | kind;
                 }
             }
         }
