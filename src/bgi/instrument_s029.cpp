@@ -1,18 +1,11 @@
 // build: ltcg
-// ShouldNotInstrument (bgi.obj): which functions the buffer checks leave alone. The whole-program link knows that
+// ShouldNotInstrument (bgi.obj): which functions the buffer checks leave alone. The whole-program link knows tha
 // HasEmptyBody only uses eax, so the function and its flags stay in ecx and edx over the call.
+#include "tuple.h"
 struct tagSYMBOL;
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                    // 0x04
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;                            // 0x0d
-};
 
-enum { TUPLE_IS_INSTR = 1 };
+enum { };
 
 struct tagBLOCK {
     int field_0[7];
@@ -49,7 +42,7 @@ __declspec(noinline) int HasEmptyBody(tagFUNC *func)
 }
 
 // The tests stand in separate ifs: in one condition the compiler puts the two bits of symbol->flags into one test.
-// @ 0x101c8e30 exact
+// @ 0x101c8e30 exac
 int ShouldNotInstrument(tagFUNC *func)
 {
     if ((func->flags & 0x10000) || HasEmptyBody(func))

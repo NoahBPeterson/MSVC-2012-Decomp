@@ -1,34 +1,13 @@
 // Replacing a leaf in every instruction of a reference list.
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
+#include "tuple.h"
 
-enum { TUPLE_IS_INSTR = 1 };
+enum { };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind, flags, field_e, condition;
-    TupleType type;
-    char field_14[0x1c];
-    Tuple *src, *dst;
-    int field_38;
-    Tuple *references;                  // the instructions whose operands belong to this one
 
-    static int CmpLeafs(Tuple *, Tuple *);
-    static Tuple *ReplaceSrc(Tuple *, Tuple *, Tuple *);
-    static Tuple *ChangeLeafType(Tuple *, TupleType);
-    static Tuple *ReplaceRefInstrLeaf(Tuple *, Tuple *, Tuple *);
-};
-
-// @ 0x101e7950 exact
+// @ 0x101e7950 exac
 Tuple *Tuple::ReplaceRefInstrLeaf(Tuple *t, Tuple *old, Tuple *leaf)
 {
-    for (Tuple *ref = t->references; ref; ref = ref->next) {
+    for (Tuple *ref = t->condSetterList; ref; ref = ref->next) {
         if (ref->flags & TUPLE_IS_INSTR) {
             Tuple *next;
             for (Tuple *src = ref->src; src; src = next) {

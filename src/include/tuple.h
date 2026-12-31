@@ -43,6 +43,8 @@ public:
     unsigned short size() const { return (unsigned short)bits & 0xfff; }
     __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
     void Init(TyBaseType base, unsigned short size, TyFEAlign align);
+    TupleType(TyBaseType base, unsigned short size) { Init(base, size, (TyFEAlign)0); }
+    TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
     int CanEnreg() const;
     int GetIndex() const;
     __int64 MaxInt() const;

@@ -1,23 +1,9 @@
 // Clearing the scratch list up to (but not including) a block marker.
 // build: ltcg
+#include "tuple.h"
 
-class Tuple {
-public:
-    void *vtable;                                  // 0
-    Tuple *next;                                   // 4
-    int opcode;                                    // 8
-    unsigned char kind;                            // 0xc
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    unsigned int type;                             // 0x10
-    int field_14;
-    Tuple *prev;                                   // 0x18
 
-    static void __fastcall Remove(Tuple *t, int flag);
-};
-
-enum { KIND_BLOCK = 0x19 };
+enum { };
 
 int g_scratch_clear_dummy;
 __declspec(noinline) void __fastcall Tuple::Remove(Tuple *t, int flag)

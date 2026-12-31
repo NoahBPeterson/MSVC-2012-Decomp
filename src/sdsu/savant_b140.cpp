@@ -13,7 +13,7 @@ struct tagSYM {
     char field_9[3];                    // 0x09
     tagSYM *field_c;                    // 0x0c
     char field_10[8];                   // 0x10
-    Tuple *definition;                  // 0x18 the instruction that defines it
+    Tuple *definition;                  // 0x18 the instruction that defines i
     char field_1c[4];                   // 0x1c
     unsigned long field_20;             // 0x20
     unsigned long field_24;             // 0x24 compared with a type's size in MscIsCopyConstructorForRVO
@@ -117,7 +117,7 @@ static __forceinline unsigned short SizeOf(TupleType *t)
 // Functions
 // ---------------------------------------------------------------------------
 
-// @ 0x1008cdc0 forced 0,1,2,3,5,6,7,14,8,9,10,11,13,15,4,12; frame align on; prio _b$1 first; reg _b$1 ebx; reg t392 ecx; reg _next$1 edi; reg _src$1 esi; prio _next$1 1; reg _r$1#1 eax; reg _r$1#2 eax; slot _old$1$4059 -12
+// @ 0x1008cdc0 forced 0,1,2,3,5,6,7,14,8,9,10,11,13,15,4,12; frame align on; prio _b$1 first; reg _b$1 ebx; reg t392 ecx; reg _next$1 edi; reg _src$1 esi; prio _next$1 1; reg _r$1#1 eax; reg _r$1#2 eax; slot _old$1$4071 -12
 Tuple *__fastcall SduReplicatePureTree(tagSYM *sym, Tuple **a, Tuple **b)
 {
     Tuple *t = Tuple::Copy(sym->definition, (tagMEMPOOL)0);

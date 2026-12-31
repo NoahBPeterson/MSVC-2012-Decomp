@@ -1,46 +1,18 @@
-// SzoMakeRetypeLeaf (sizeopt.obj): gives a leaf the type of a value of `size` bytes. A leaf that already has that
+// SzoMakeRetypeLeaf (sizeopt.obj): gives a leaf the type of a value of `size` bytes. A leaf that already has tha
 // type and size is given back as it is; a shared one is copied first. A register or constant leaf gets the symbol
 // of the new type (a register leaf whose register is of class 1 gets the fitting subregister as well), a leaf of
 // kind 5 or 6 grows by the size. The rare kinds and the subregister are in the cold piece.
 // Tuple::Copy's pool argument is a tagMEMPOOL enum in the public symbol, not the int of the shared header.
+#include "tuple.h"
 enum tagMEMPOOL { MP_HEAP = 0 };
 
 struct tagSYM;
 
-// With these two constructors the class is not plain data, so an argument of this type is built in its slot
+// With these two constructors the class is not plain data, so an argument of this type is built in its slo
 // (`push; mov r, esp; mov [r], bits`) instead of being pushed from memory.
-class TupleType {
-public:
-    unsigned bits;
 
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    static bool EquivType(const TupleType &a, const TupleType &b);
-};
 
-class Tuple {
-public:
-    void *vtable;                                  // 0x00
-    Tuple *next;                                   // 0x04
-    unsigned opcode;                               // 0x08
-    unsigned char kind;                            // 0x0c
-    unsigned char flags;                           // 0x0d
-    unsigned char field_e;                         // 0x0e
-    unsigned char condition;                       // 0x0f
-    TupleType type;                                // 0x10
-    int field_14;
-    Tuple *prev;                                   // 0x18
-    unsigned operandFlags;                         // 0x1c: bit 0x40 says the leaf is shared, so copy it first
-    char pad_20[0x24 - 0x20];
-    union { int field_24; tagSYM *sym; };          // 0x24
-    union { int field_28; tagSYM *reg; };          // 0x28: the register of a register leaf
-    char pad_2c[0x38 - 0x2c];
-    int field_38;                                  // 0x38
-
-    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
-};
-
-enum { KIND_REG = 1 };
+enum { };
 
 struct tagSYM {
     char field_0[8];

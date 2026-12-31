@@ -1,22 +1,12 @@
 // Batch 214: RdrShortCircuit (reader.obj), MscAllocateSegments (misc.obj) and SymMakeEquiv (sym.obj),
 // each written from its disassembly with the types it uses.
+#include "tuple.h"
 #include "context.h"
 
 enum TyBaseType { TY_BASE_UNKNOWN = 0 };
 enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };
 
 // The 32-bit instruction type: bits 0..11 the size, 12..16 the base type.
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &o) : bits(o.bits) {}
-    TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    unsigned short Size() const { return (unsigned short)(bits & 0xfff); }
-private:
-    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
-};
 
 struct tagSYM;
 struct tagSYMBOL;
@@ -25,38 +15,8 @@ struct tagBLOCK;
 struct tagREGION;
 
 // The instruction list, as the functions of this batch read it.
-class Tuple {
-public:
-    void *vtable;                                   // +0
-    Tuple *next;                                    // +4
-    int opcode;                                     // +8
-    unsigned char kind;                             // +0xc
-    unsigned char flags;                            // +0xd
-    unsigned char field_e;                          // +0xe
-    unsigned char condition;                        // +0xf
-    TupleType type;                                 // +0x10
-    int field_14;                                   // +0x14
-    union { Tuple *prev; Tuple *ud_link; };          // +0x18
-    union { tagBLOCK *block; unsigned operandFlags; tagREGION *region; };  // +0x1c
-    unsigned short line;                            // +0x20
-    unsigned short field_22;                        // +0x22
-    union { int field_24; tagSYM *sym; unsigned short rangeNumber; };  // +0x24
-    union { int field_28; tagSYM *reg; };            // +0x28
-    union { int field_2c; tagSYM *indirectSym; Tuple *parameters; };  // +0x2c
-    Tuple *src;                                     // +0x30
-    Tuple *dst;                                     // +0x34
 
-    static Tuple *__fastcall MakeBranch(unsigned long opcode, unsigned char cond, Tuple *a, Tuple *b,
-                                        Tuple *c, void (__fastcall *fn)(Tuple *, Tuple *), Tuple *extra);
-    static void __fastcall InsertListAfter(Tuple *where, Tuple *list);
-    static void __fastcall InsertListAfter(Tuple *where, Tuple *list, Tuple *tail);
-    static void __fastcall InvertCBranch(Tuple *t);
-    static void __fastcall ReplaceBranchTarget(Tuple *t, Tuple *target, int);
-    static Tuple *__fastcall GetListTail(Tuple *t);
-    static Tuple *__fastcall MakeLabel(tagSYMBOL *sym);
-};
-
-enum { KIND_LABEL = 0x1a };
+enum { };
 
 // The reader's tuple stack frame, as RdrShortCircuit reads it.
 struct tagTUPSTACK {
@@ -118,7 +78,7 @@ struct tagSYMBOL {
     char field_0[0xc];
     tagSYMBOL *segment;                             // 0x0c
     char field_10[8];
-    int field_18;                                  // 0x18: the segment's used size, or the symbol's offset
+    int field_18;                                  // 0x18: the segment's used size, or the symbol's offse
     int field_1c;                                  // 0x1c: the symbol's size
     unsigned flags;                                // 0x20
     char field_24[0x10];
@@ -127,8 +87,8 @@ struct tagSYMBOL {
     unsigned long attributes;                      // 0x3b
     char field_3f[3];
     unsigned char field_42;                        // 0x42
-    int field_43;                                  // 0x43: the segment's alignment
-    tagSYMLIST *pending;                           // 0x47: the symbols waiting in this segment
+    int field_43;                                  // 0x43: the segment's alignmen
+    tagSYMLIST *pending;                           // 0x47: the symbols waiting in this segmen
     unsigned char field_4b;                        // 0x4b
     signed char kind;                              // 0x4c
 };
@@ -151,13 +111,13 @@ unsigned char __fastcall MscShouldFillGapPartially(unsigned long offset, int ali
 int __fastcall MscCompareSymPriority(tagSYMLIST *a, tagSYMLIST *b);
 
 // Chains a symbol that got its place to the result, if it is one of those the caller wants.
-#define APPEND_PLACED(node, placed)                                     \
-    if ((placed) && ((placed)->flags & 0x480)) {                        \
-        if (list)                                                       \
-            tail->next = (node);                                        \
-        else                                                            \
-            list = (node);                                              \
-        tail = (node);                                                  \
+#define APPEND_PLACED(node, placed)
+    if ((placed) && ((placed)->flags & 0x480)) {
+        if (list)
+            tail->next = (node);
+        else
+            list = (node);
+        tail = (node);
     }
 #define SMALLER(a, b) ((a) < (b) ? (a) : (b))
 #define LARGER(a, b) ((a) > (b) ? (a) : (b))
