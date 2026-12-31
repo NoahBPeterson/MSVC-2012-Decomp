@@ -1,16 +1,9 @@
 // The remaining cgintrin expansions.
+#include "tuple.h"
 #include "context.h"
 typedef unsigned short wchar16;
 struct tagSYM;
-class Tuple;
 
-class TupleType {
-public:
-    unsigned bits;                                  // bits 0..11: the size
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned Size() const { return bits & 0xfff; }
-};
 struct tagSYM {
     char field_0[0xc];
     tagSYM *root;
@@ -24,46 +17,6 @@ struct tagSYM {
 };
 typedef void (*Insertion)(Tuple *, Tuple *);
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    unsigned memFlags;
-    int line;
-    tagSYM *sym;
-    union {
-        struct { tagSYM *reg, *indirect; };
-        __int64 value;
-    };
-    Tuple *src;
-    Tuple *dst;
-
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static Tuple *AppendSrc(Tuple *t, Tuple *leaf);
-    static Tuple *AppendDst(Tuple *t, Tuple *leaf);
-    static Tuple *MakeBinary(unsigned long, TupleType, Tuple *dst, Tuple *, Tuple *, Insertion, Tuple *where);
-    static Tuple *MakeInstrNoSrc(unsigned long, TupleType, Tuple *dst, Insertion, Tuple *where);
-    static Tuple *MakeTmpInstrNoSrc(unsigned long, TupleType, Insertion, Tuple *where);
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeIndir(unsigned long, TupleType, tagSYM *base, long offset, Tuple *, Tuple *, unsigned,
-                            unsigned char);
-    static Tuple *MakeMultiSrc(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Tuple *, Tuple *, Insertion,
-                               Tuple *where);
-    static Tuple *MakePhysReg(unsigned long, TupleType);
-    static Tuple *MakeReg(unsigned long, TupleType, tagSYM *, tagSYM *);
-    static Tuple *MakeSymSet(unsigned);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *dst, Tuple *, Insertion, Tuple *where);
-    static Tuple *MakeUnaryNoDst(unsigned long, TupleType, Tuple *, Insertion, Tuple *where);
-};
 
 class ValidateNoWorkerWrite;
 template <class T, class Validator> class AccessControlled { public: T value; };

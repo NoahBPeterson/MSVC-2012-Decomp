@@ -1,5 +1,6 @@
 // build: ltcg
 // Turn an immediate operand into a reference to a global register (globregs.obj).
+#include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
@@ -12,32 +13,8 @@ CHECKED_READ(value)
 struct tagSYM;
 enum tagMEMPOOL { DEFAULT_POOL = 0 };
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned short size() const { return bits & 0xfff; }
-};
 
 // The Copy call takes a tagMEMPOOL. The generic tuple header declares an int.
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    char pad_d[3];
-    TupleType type;
-    char pad_14[0x10];
-    union { tagSYM *sym; unsigned field_24; };   // 0x24
-    __int64 immediate;                       // 0x28
-
-    unsigned char get_kind();
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static Tuple *MakeReg(unsigned long, TupleType, tagSYM *, tagSYM *);
-    static Tuple *ReplaceAndUnlinkSrc(Tuple *, Tuple *, Tuple *);
-    static void Free(Tuple *);
-};
 
 // The out-of-line accessor in tupleGetSet/operands.cpp allows LTCG to
 // keep a lookup pointer live across the call.
@@ -129,7 +106,7 @@ Tuple *GrgRewriteImmedAsReg(Tuple *instr, Tuple *src, unsigned long *count)
         } else if (srcKind == 3) {
             if (value->sym == src->sym)
                 break;
-        } else if (value->field_24 == src->field_24)
+        } else if (value->address == src->address)
             break;
     }
 

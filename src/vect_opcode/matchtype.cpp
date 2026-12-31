@@ -1,10 +1,4 @@
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    int Size() const { return bits & 0xfff; }
-    int Base() const { return (bits >> 12) & 0x1f; }
-};
+#include "tuple.h"
 class VectorOpcodeTable {
     enum vdtypeinfo_t { VD_0 };
     static bool MatchType(TupleType type, vdtypeinfo_t info);

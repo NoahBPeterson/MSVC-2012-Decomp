@@ -1,46 +1,9 @@
 // Makes a switch from a list of cases and gives it a value probe.
+#include "tuple.h"
 #include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    unsigned short Size() const { return bits & 0xfff; }
-    unsigned Base() const { return bits >> 12 & 0x1f; }
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    unsigned ssaKind : 2;
-    unsigned defNo : 30;
-    Tuple *prev;
-    union { tagBLOCK *block; unsigned leafFlags; };
-    unsigned short line;
-    unsigned short field_22;
-    union { tagSYM *sym; struct { unsigned char size; unsigned char state; }; };
-    union { int field_28; tagSYM *reg; tagBLOCK *start; tagPROBEINFO *probe; };
-    union { int field_2c; tagBLOCK *phiBlock; tagSYM *indirect; };
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    int field_3c;
-    int field_40;
-    int field_44;
-    unsigned short intrinNum;
-    static void InsertListAfter(Tuple *, Tuple *, Tuple *);
-    static Tuple *MakeSwitch(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-    static void InsertListAfter(Tuple *, Tuple *);
-};
 struct VALUECASE { VALUECASE *next; VALUECASE *prev; __int64 low; __int64 high; Tuple *target; char field_1c[0x2c]; };
 
 struct casenode_st { casenode_st *next; int field_4; __int64 low; __int64 high; Tuple *target; };

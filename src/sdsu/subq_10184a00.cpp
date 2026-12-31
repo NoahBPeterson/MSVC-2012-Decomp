@@ -1,53 +1,9 @@
 // SduRemoveTuple (sdsu.obj): removes a plain copy (dst = src) and hands src on to the use of dst.
+#include "tuple.h"
 
-class TupleType {
-public:
-    unsigned bits;                                  // bits 12..16: the base type
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    int BaseType() const { return (bits >> 12) & 0x1f; }
-};
 struct tagBLOCK;
 struct tagSYM;
 struct tagSYMBOL;
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    union { tagBLOCK *block; unsigned operandFlags; void *region; };
-    unsigned short line;
-    unsigned short field_22;
-    union { int field_24; tagSYM *sym; };
-    union { int field_28; tagSYM *reg; };
-    union { int field_2c; tagSYM *indirectSym; Tuple *parameters; };
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *UnlinkDst(Tuple *t, Tuple *dst);
-    static Tuple *UnlinkSrc(Tuple *t, Tuple *src);
-    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *a, Tuple *b,
-                            void (__fastcall *insert)(Tuple *, Tuple *), Tuple *c);
-    static Tuple *MakeMbUnary(unsigned long opcode, TupleType type, Tuple *a, Tuple *b, Tuple *c,
-                              void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static void Remove(Tuple *t, int how);
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *old, Tuple *nw);
-    static Tuple *ReplaceDst(Tuple *t, Tuple *a, Tuple *b);
-    static Tuple *FindUseSym(Tuple *t, tagSYM *sym, Tuple **out);
-    static Tuple *FindMemRef(Tuple *t, Tuple *leaf, Tuple **out);
-    static Tuple *ChangeLeafType(Tuple *t, TupleType type);
-    static void ChangeToExtract(Tuple *t);
-};
 
 // Symbol fields read here, at the offsets the original code shows.
 struct tagSYM {

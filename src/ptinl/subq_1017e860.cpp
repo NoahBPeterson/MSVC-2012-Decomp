@@ -1,19 +1,13 @@
 // build: ltcg /Zc:wchar_t-
 // The scan of the instructions that stay in a partially inlined function (ptinl.obj).
+#include "tuple.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
 struct tagSYM;
 struct tagBV;
-class Tuple;
 
-class TupleType {
-public:
-    unsigned bits;                                  // bits 0..11: the size in bytes, bits 12..16: the base type
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned short Size() const { return bits & 0xfff; }
-};
 
 struct tagCALL {
     tagCALL *next;                                  // 0x00
@@ -43,41 +37,6 @@ struct tagFUNC {
 
 enum WPA_PHASE { WPA_PHASE_2 = 2 };
 
-class Tuple {
-public:
-    typedef void (__fastcall *Insert)(Tuple *, Tuple *);
-    void *vtable;                                   // 0x00
-    Tuple *next;                                    // 0x04
-    unsigned opcode;                                // 0x08
-    unsigned char kind;                             // 0x0c
-    unsigned char flags;                            // 0x0d
-    unsigned short field_e;
-    TupleType type;                                 // 0x10
-    int field_14;
-    Tuple *prev;                                    // 0x18
-    unsigned char field_1c;                         // 0x1c
-    char field_1d[7];
-    tagSYM *sym;                                    // 0x24
-    int field_28[2];
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-    int field_38;
-    Tuple *asmCode;                                 // 0x3c
-    int field_40[2];
-    unsigned short intrinsic;                       // 0x48
-
-    static Tuple *__fastcall MakeSym(unsigned long opcode, TupleType type, tagSYM *sym);
-    static Tuple *__fastcall MakeIndir(unsigned long opcode, TupleType type, tagSYM *sym, long offset, Tuple *base,
-                                       Tuple *index, unsigned scale, unsigned char align);
-    static Tuple *__fastcall MakeIntConst(TupleType type, __int64 value);
-    static Tuple *__fastcall MakeTmpBinary(unsigned long opcode, TupleType type, Tuple *a, Tuple *b, Insert insert,
-                                           Tuple *place);
-    static Tuple *__fastcall MakeTmpUnary(unsigned long opcode, TupleType type, Tuple *a, Insert insert, Tuple *place);
-    static void __fastcall Remove(Tuple *t, int);
-    static void __fastcall InsertBefore(Tuple *place, Tuple *t);
-    static Tuple *__fastcall ReplaceSrc(Tuple *t, Tuple *old, Tuple *replacement);
-    static Tuple *__fastcall ReplaceDst(Tuple *t, Tuple *old, Tuple *replacement);
-};
 
 struct tagSYM {
     TupleType type;                                 // 0x00
@@ -155,7 +114,7 @@ static __forceinline int IsLocal(tagSYM *sym)
 // @ 0x1017e860 forced 0,1,2,3,4,5,27,36,37,38,39,40,41,43,44,45,77,78,88,89,46,50,51,73,74,75,76,79,80,84,85,86,87,47,48,49,28,29,30,33,34,31,32,42,35,16,18,19,20,21,26,52,53,54,56,66,67,69,70,71,72,57,58,59,61,62,63,64,7,9,25,22,60/6,8,10,11,12,13,14,15,23,24,17,55,65,68,81,82,83; frame align on; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; reg _func$1 edi
 void PtInlProcessInstr(tagFUNC *func, Tuple *t, tagBV *parameters, tagBV *locals, int nested)
 {
-    switch (t->opcode) {
+    switch (t->opcode_u32) {
     case 0x550:
         func->flags |= 0x8000;
         break;
@@ -239,7 +198,7 @@ void PtInlProcessInstr(tagFUNC *func, Tuple *t, tagBV *parameters, tagBV *locals
                     if (operand->kind == 2) {
                         use = Tuple::MakeIndir(0x4fe, operand->type, 0, 0, use, 0, 0,
                                                MIN(sym->align, AlignOfType(&operand->type)));
-                        if (operand->field_1c & 0x80) {
+                        if (operand->flag_1c & 0x80) {
                             Tuple::MakeTmpUnary(0x510, use->type, use, Tuple::InsertBefore, t);
                             use = t->prev->dst;
                         }

@@ -1,6 +1,7 @@
 // build: /O2 /Oy-
 // Backward "may be used before set" propagation for the uninitialised-variable
 // warning pass: one sparse bit vector per block, iterated to a fixed point.
+#include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
 
@@ -11,13 +12,6 @@ char *getmem(unsigned pool, unsigned bytes);
 struct tagBLOCK;
 struct tagNATURALLOOP;
 
-struct Tuple {
-    void *field_0;
-    Tuple *next;                                   // 0x04
-    int opcode;                                    // 0x08
-    char field_c[0xc];
-    Tuple *prev;                                   // 0x18
-};
 
 // The original compares the field in memory with 0 and then loads it for the use. The assertion gives that; without it
 // c2 loads the field once and tests the register.

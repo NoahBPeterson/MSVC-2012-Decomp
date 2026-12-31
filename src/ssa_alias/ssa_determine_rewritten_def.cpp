@@ -1,39 +1,11 @@
 // Finding or making the definition that stands for an aliased one once it is rewritten.
+#include "tuple.h"
 #include "context.h"
 struct tagSYM;
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
 enum tagMEMPOOL { MEMPOOL_0 = 0 };
 
-class Tuple {
-public:
-    void *vtable;                                       // 0x00
-    Tuple *next;                                        // 0x04
-    unsigned opcode;                                    // 0x08
-    unsigned char kind;                                 // 0x0c
-    unsigned char flags;                                // 0x0d
-    unsigned char field_e[2];                           // 0x0e
-    TupleType type;                                     // 0x10
-    unsigned ssaState : 2;                              // 0x14
-    unsigned defNo : 30;                                // 0x14, the number of the definition, 0: none
-    Tuple *ud_link;                                     // 0x18
-    int field_1c[2];                                    // 0x1c
-    tagSYM *sym;                                        // 0x24
-    int field_28;                                       // 0x28
-    int field_2c;                                       // 0x2c
-    Tuple *src;                                         // 0x30
-    Tuple *dst;                                         // 0x34
-
-    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
-    static Tuple *MakeTmpVar(TupleType type);
-    void __thiscall set_ssa_DefNo(unsigned value);
-};
 
 // Reading the table through this keeps the reads apart, as the original has them.
 static __forceinline Tuple *FirstDef(Tuple **variables, int variable)
@@ -47,18 +19,18 @@ static __forceinline int FindDef(Tuple *instr, Tuple *leaf, Tuple **variables, i
 {
     def = 0;
     if (FirstDef(variables, variable)) {
-        if (instr->opcode == 0x529) {
+        if (instr->opcode_u32 == 0x529) {
             if (instr->dst->next)
                 def = instr->dst;
         } else if (leaf->ssaState == 2) {
-            if (instr->opcode == 0x510) {
+            if (instr->opcode_u32 == 0x510) {
                 Tuple *src = instr->src;
-                if ((src->opcode == 0x4fc || src->opcode == 0x500) && src->sym == FirstDef(variables, variable)->sym)
+                if ((src->opcode_u32 == 0x4fc || src->opcode_u32 == 0x500) && src->sym == FirstDef(variables, variable)->sym)
                     def = src->ud_link;
             }
-        } else if (instr->opcode == 0x512 || instr->opcode == 0x510) {
+        } else if (instr->opcode_u32 == 0x512 || instr->opcode_u32 == 0x510) {
             Tuple *dst = instr->dst;
-            if ((dst->opcode == 0x4fc || dst->opcode == 0x500) && dst->sym == FirstDef(variables, variable)->sym)
+            if ((dst->opcode_u32 == 0x4fc || dst->opcode_u32 == 0x500) && dst->sym == FirstDef(variables, variable)->sym)
                 def = dst;
         }
         if (def)

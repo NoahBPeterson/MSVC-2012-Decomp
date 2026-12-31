@@ -1,7 +1,7 @@
 // Removing a function's placeholder tuples: those of opcode 0x577 that have no operands.
 // build: ltcg
+#include "tuple.h"
 
-class Tuple;
 struct tagFUNC;
 struct FuncHead {
     void *field_0;
@@ -18,19 +18,6 @@ struct tagFUNC {
 };
 
 // What these read of a tuple (tuple.h has the whole class; Remove is not declared there).
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                    // 0x4
-    int opcode;                                     // 0x8
-    char pad_c[0xc];
-    Tuple *prev;                                    // 0x18
-    char pad_1c[0x14];
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-
-    static void Remove(Tuple *t, int flag);
-};
 
 void Free(void *memory);
 

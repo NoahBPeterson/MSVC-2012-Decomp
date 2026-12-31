@@ -1,23 +1,11 @@
 // TupleType::IsCompatibleWith (tupleType.obj): can one type be used where the other is expected.
 // build: ltcg
+#include "tuple.h"
 #include "context.h"
 
-class TupleType;
 extern TupleType g_103f3884, g_103f3888, g_103f388c;     // the three vector types
 extern const int g_10002820[42];            // per-index enregistration results
 
-class TupleType {
-public:
-    unsigned bits;                  // 0x00: 12-bit size, 5-bit base type
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    unsigned short Size() const { return bits & 0xfff; }
-    int GetIndex() const;
-    int CanEnreg() const;
-    int IsCompatibleWith(TupleType other) const;
-    static bool EquivType(const TupleType &a, const TupleType &b);
-};
 unsigned char __fastcall TyMdCanEnReg(TupleType type);
 
 // Four stand-ins with their callees' meaning, not the original's code (the real ones are in fgopt.obj, tupleType.obj and

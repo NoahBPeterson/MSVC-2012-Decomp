@@ -1,35 +1,11 @@
 // The front end's access to a thread-local variable: from its offset in the module's block to its address.
+#include "tuple.h"
 #include "context.h"
 
 struct tagSYMBOL;
 struct tagSYM {
     char field_0[9];
     unsigned char flags;                             // +9
-};
-class TupleType {
-public:
-    unsigned bits;                                   // bits 0..11: the size in bytes
-    int Size() const { return bits & 0xfff; }
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    char field_0[0x10];
-    TupleType type;
-    char field_14[8];
-    unsigned operandFlags;                           // +0x1c
-    char field_20[4];
-    tagSYM *sym;
-    char field_28[0xc];
-    Tuple *dst;                                      // +0x34
-
-    static void InsertListAfter(Tuple *where, Tuple *list);
-    static Tuple *MakeIndir(unsigned long opcode, TupleType type, tagSYM *sym, long offset, Tuple *base, Tuple *index,
-                            unsigned pas, unsigned char);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeTmpBinary(unsigned long opcode, TupleType type, Tuple *a, Tuple *b,
-                                void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeUserVar(tagSYMBOL *sym);
 };
 struct tagTUPSTACK {
     tagTUPSTACK *next;

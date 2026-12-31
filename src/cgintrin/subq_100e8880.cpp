@@ -1,13 +1,8 @@
 // Expands setjmp: puts the frame and the buffer into the argument registers and calls the library function.
+#include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
-class TupleType {
-public:
-    unsigned bits;                  // bits 0..11: the size
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned Size() const { return bits & 0xfff; }
-};
 struct tagSYM {
     char field_0[0x64];
 };
@@ -16,38 +11,6 @@ struct tagFUNC {
     char field_0[0xe4];
     unsigned flags_e4;
     unsigned flags_e8;
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;             // 0xb: a symbol set
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    int field_1c;
-    int line;
-    union { tagSYM *sym; unsigned pasIndex; };
-    tagSYM *reg;
-    int field_2c;
-    Tuple *src;
-    Tuple *dst;
-    char field_38[9];
-    unsigned char flags_41;
-
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static Tuple *AppendSrc(Tuple *, Tuple *);
-    static Tuple *AppendDst(Tuple *, Tuple *);
-    static Tuple *MakePhysReg(unsigned long, TupleType);
-    static Tuple *MakeReg(unsigned long, TupleType, tagSYM *, tagSYM *reg);
-    static Tuple *MakeSymSet(unsigned);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *dst, Tuple *, void (*)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeUserAddr(tagSYMBOL *);
 };
 extern TupleType g_103fa5bc;
 template <class T, class Validation> class AccessControlled { public: T value; };
@@ -77,7 +40,7 @@ static __forceinline tagSYM *Registers()
     return state->registers;
 }
 
-// @ 0x100e8880 forced 0,1,2,3,4,5,7,15,8,9,12,13,10,11,14,6; conv ?LoMakeCall@@YIPAVTuple@@KVTupleType@@PAV1@1EP6IX11@Z1@Z dead=0,4,5; conv ?MakeUserAddr@Tuple@@SIPAV1@PAUtagSYMBOL@@@Z align; frame align pad; reg t551#3 ecx
+// @ 0x100e8880 forced 0,1,2,3,4,5,7,15,8,9,12,13,10,11,14,6; conv ?LoMakeCall@@YIPAVTuple@@KVTupleType@@PAV1@1EP6IX11@Z1@Z dead=0,4,5; conv ?MakeUserAddr@Tuple@@SIPAV1@PAUtagSYMBOL@@@Z align; frame align pad; reg t553#3 ecx
 Tuple *CgiSetjmp(tagSYMBOL *function, Tuple *t, Tuple **args)
 {
     Tuple *result = t->dst;
