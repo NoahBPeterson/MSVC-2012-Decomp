@@ -1,14 +1,8 @@
 // getattr.obj: parse a packed length into a TupleType.
+#include "tuple.h"
 
 enum TyBaseType { PackedBase = 6 };
 enum TyFEAlign { DefaultAlign = 0 };
-class TupleType {
-    void Init(TyBaseType, unsigned short, TyFEAlign);
-    friend TupleType ParsePackLength(unsigned long, unsigned short, unsigned short);
-public:
-    unsigned bits;
-    ~TupleType() {}
-};
 
 extern const TupleType g_103e7378;
 extern const TupleType g_103e737c;
@@ -31,7 +25,7 @@ TupleType ParsePackLength(unsigned long n, unsigned short b, unsigned short c)
     case 30: result = g_103e738c; break;
     case 31: result = g_103e7390; break;
     case 8:
-        init.Init(PackedBase, 8, DefaultAlign);
+        init = TupleType(PackedBase, 8, DefaultAlign);
         result = init;
         break;
     }

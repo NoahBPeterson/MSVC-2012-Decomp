@@ -1,12 +1,8 @@
 // build: /O2
 // The types of the result and the operands of 449 intrinsic functions, by number (intrinfo.obj). The entries name the types of
 // g_103e7ea0 and its neighbours, which are set when the compiler starts, so the table is filled in then too.
+#include "tuple.h"
 #include "startup_table.h"
-class TupleType {
-public:
-    unsigned bits;                      // the base type from bit 12 up, the size in bytes below
-    __forceinline operator const unsigned long() const { return bits; }
-};
 extern TupleType g_103e7ea0, g_103e7ea4, g_103e7ea8, g_103e7eac, g_103e7eb0, g_103e7eb8, g_103e7ebc;
 extern TupleType g_103e7ec4, g_103e7ec8, g_103e7ecc, g_103e7ed4, g_103e7ed8, g_103e7edc, g_103e7ee0;
 extern TupleType g_103e7ee4, g_103e7ee8, g_103e7eec, g_103e7ef0;

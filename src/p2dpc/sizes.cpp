@@ -1,19 +1,15 @@
 // HLSL size queries from p2dpc.obj.
+#include "tuple.h"
 #include "fleet/p2dpc_s018.h"
 
 struct tagSYM { char field_0[0x24]; int field_24; };
 
-class Tuple {
-public:
-    char field_0[0x10];
-    unsigned short field_10;
-};
 
 // (also written as 0x10234360 in src/p2dpc/size.cpp, exact there; that one counts)
 unsigned __fastcall DPCCodeEmitter::GetTupHLSLSize(Tuple *t)
 {
     if (UseDwordType(t)) return 4;
-    return t->field_10 & 0xfff;
+    return t->type & 0xfff;
 }
 
 // (also written as 0x10234330 in src/p2dpc/size.cpp, open there; that one counts) other: the original uses push 4/pop ecx/idiv for the /4; /O1 strength-reduces to shifts

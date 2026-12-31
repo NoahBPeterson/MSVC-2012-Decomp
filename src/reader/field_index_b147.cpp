@@ -1,51 +1,15 @@
 // build: ltcg
 // Adds a field offset or an array index to the address on top of the reader's stack.
+#include "tuple.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 struct tagSYMBOL;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    explicit TupleType(unsigned value) : bits(value) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    static bool EquivType(const TupleType &, const TupleType &);
-    unsigned BaseType() const { return bits >> 12 & 0x1f; }
-};
 struct tagSYM {
     char field_0[8];
     unsigned char kind;
     unsigned char : 7;
     unsigned char addressTaken : 1;                 // a guess: set when the symbol is used at offset 0
-};
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned long opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char typeSig : 5;                      // which part of a type the constant stands for
-    unsigned char : 3;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    int field_1c;
-    int field_20;
-    tagSYM *sym;
-    union { __int64 value; long offset; };
-    Tuple *src;
-    Tuple *dst;
-    static void Free(Tuple *);
-    static void InsertListAfter(Tuple *, Tuple *);
-    static void InsertListAfter(Tuple *, Tuple *, Tuple *);
-    static Tuple *MakeUserVar(tagSYMBOL *);
-    static Tuple *MakeDataAddr(unsigned long, tagSYM *);
-    static Tuple *MakeTmpUnary(unsigned long, TupleType, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-    static Tuple *MakeTmpIntrinsic(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Tuple *, unsigned short,
-                                   void (*)(Tuple *, Tuple *), Tuple *);
 };
 struct tagTUPSTACK {
     tagTUPSTACK *next;
@@ -171,12 +135,12 @@ void RdrOpField(tagTUPSTACK **stack, tagNODE *node)
     address->next = below->next;
     below->next = address;
     _ReadWriteBarrier();                            // the original links the entry before it reads the tail
-    if (below->tail->opcode == 0x4f7) {
+    if (below->tail->opcode_u32 == 0x4f7) {
         if (t->kind == 3) {
             RdrTopStackMerge(&top, &base, &field, 0);
             tagSYM *sym = base->sym;
             Tuple::Free(base);
-            long offset = field->offset;
+            long offset = field->value32;
             Tuple::Free(field);
             if (tlsContext.managed && offset == 0)
                 sym->addressTaken = 1;
@@ -190,7 +154,7 @@ void RdrOpField(tagTUPSTACK **stack, tagNODE *node)
             if (!NoTypeSigs()) {
                 TypeInfo *info = node->child->info;
                 Tuple *add = top->tail;
-                if (info && add->opcode == 0x52c) {
+                if (info && add->opcode_u32 == 0x52c) {
                     __int64 value = ValueOf(info->size);
                     Tuple *leaf = add->src;
                     if (leaf->kind != 7 || leaf->value != value)
@@ -215,7 +179,7 @@ void RdrOpField(tagTUPSTACK **stack, tagNODE *node)
 static __forceinline Tuple *FindPrevOpcode(Tuple *t, unsigned long opcode)
 {
     for (t = t->prev; t; t = t->prev)
-        if (t->opcode == opcode)
+        if (t->opcode_u32 == opcode)
             return t;
     return 0;
 }
@@ -229,7 +193,7 @@ void RdrOpIndex(tagTUPSTACK **stack, tagNODE *node)
         RdrBinaryOp(&top, 0x52c, 0);
         if (!NoTypeSigs()) {
             TypeInfo *element = node->child->info->element;
-            bool isAdd = top->tail->opcode == 0x52c;
+            bool isAdd = top->tail->opcode_u32 == 0x52c;
             __assume(isAdd == 0 || isAdd == 1);
             if (element && isAdd) {
                 __int64 value = ValueOf(element->size);

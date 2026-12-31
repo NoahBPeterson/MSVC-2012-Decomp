@@ -4,6 +4,7 @@
 // a definition to BuildAddr and marks the symbols of the remaining operands.
 
 // build: /O2
+#include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 CHECKED_READ(kind)
@@ -14,7 +15,6 @@ CHECKED_READ(base)
 CHECKED_READ(dst)
 CHECKED_READ(line)
 
-class Tuple;
 struct tagBLOCK;
 
 // A symbol of the tuple stream: a register, an address or a variable.
@@ -27,53 +27,8 @@ struct tagSYM {
     int field_44;               // 0x44
 };
 
-class TupleType {
-public:
-    union {
-        unsigned bits;
-        unsigned short size;    // bits 0..11: the size in bytes
-    };
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
 // The tuple stream. Offsets seen in this function (17.00.61030).
-class Tuple {
-public:
-    void *field_0;              // 0x00
-    Tuple *next;                // 0x04
-    int opcode;                 // 0x08
-    unsigned char kind;         // 0x0c
-    unsigned char flags;        // 0x0d
-    unsigned char field_e;      // 0x0e
-    unsigned char condition;    // 0x0f
-    TupleType type;             // 0x10
-    int field_14;               // 0x14
-    Tuple *prev;                // 0x18
-    union { tagBLOCK *block; unsigned leafFlags; };  // 0x1c
-    unsigned short line;        // 0x20
-    unsigned short field_22;    // 0x22
-    union { tagSYM *sym; unsigned char size; };      // 0x24
-    union {
-        struct {
-            union { int field_28; tagSYM *reg; tagBLOCK *start; };
-            union { int field_2c; tagSYM *indirect; int pas; };
-        };
-        unsigned __int64 value;
-    };
-    union { Tuple *src; Tuple *base; };              // 0x30
-    union { Tuple *dst; Tuple *index; };             // 0x34
-    int offset;                 // 0x38
-    int field_3c;
-    int field_40;
-    int field_44;
-
-    static Tuple *MakeTmpUnary(unsigned long op, TupleType type, Tuple *src,
-                               void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *old, Tuple *nw);
-    static Tuple *ReplaceDst(Tuple *t, Tuple *old, Tuple *nw);
-    static void InsertBefore(Tuple *where, Tuple *t);
-};
 
 struct tagBLOCK {
     char field_0[0x1c];
@@ -139,7 +94,7 @@ static __forceinline void SetLine(tagFUNC *f, Tuple *t)
         tlsContext.sourceLine = f->field_48 + Read_line(t);
 }
 
-// @ 0x10062620 forced 0,2,4,5,6,7,8,9,13,14,18,19,20,21,22,23,24,25,26,27,28,34,35,36,37,38,39,40,46,56,57,58,60,47,53,55~,54,41,42,43,44,45,29,30,31,32,33,10,11,12,15,16,17,59,48,49,50,51,52/1,3; reg _leaf$1 edi; reg _leaf$4 edi; reg t832 eax; reg t836 eax; reg _f$1 edi; reg t815 esi; prio s969 first; prio s979 first; reg t844 ecx
+// @ 0x10062620 forced 0,2,4,5,6,7,8,9,13,14,18,19,20,21,22,23,24,25,26,27,28,34,35,36,37,38,39,40,46,56,57,58,60,47,53,55~,54,41,42,43,44,45,29,30,31,32,33,10,11,12,15,16,17,59,48,49,50,51,52/1,3; reg _leaf$1 edi; reg _leaf$4 edi; reg t864 eax; reg t868 eax; reg _f$1 edi; reg t847 esi; prio s1001 first; prio s1011 first; reg t876 ecx
 void __fastcall AddrModes(tagFUNC *f)
 {
     Tuple *leaf;
@@ -158,7 +113,7 @@ void __fastcall AddrModes(tagFUNC *f)
         if (t->opcode == 0x50d || t->opcode == 0x524)
             continue;
         for (leaf = t->src; leaf; leaf = leaf->next) {
-            if (leaf->kind == 3 && t->opcode != 0x510 && leaf->opcode == 0x4fd && (leaf->type.size & 0xfff) == 8) {
+            if (leaf->kind == 3 && t->opcode != 0x510 && leaf->opcode == 0x4fd && (leaf->type.size() & 0xfff) == 8) {
                 SetLine(f, t);
                 Tuple *tmp = Tuple::MakeTmpUnary(0x510, g_103fa5ac, leaf, Tuple::InsertBefore, t);
                 Tuple::ReplaceSrc(t, leaf, tmp->dst);
@@ -179,7 +134,7 @@ void __fastcall AddrModes(tagFUNC *f)
             if (IS_PLAIN_ADDRESS(leaf)) {
                 if (HAS_BASE_DEF(leaf))
                     BUILD_FROM_BASE(t, leaf, Tuple::ReplaceDst);
-            } else if (Is4ByteOp(t->type) && (t->type.size & 0xfff) >= 4 && leaf->kind == 1) {
+            } else if (Is4ByteOp(t->type) && (t->type.size() & 0xfff) >= 4 && leaf->kind == 1) {
                 BuildAddr(t, t, 0, 0, 0);
             }
         }

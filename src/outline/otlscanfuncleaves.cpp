@@ -1,48 +1,9 @@
 // Marks in a function the kinds of variables its outlined code uses; returns whether there are any.
+#include "tuple.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
-class TupleType {
-public:
-    union { unsigned bits; unsigned short size : 12; };
-    unsigned BaseType() const { return bits >> 12 & 0x1f; }
-    TupleType() {}
-    explicit TupleType(unsigned b) : bits(b) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    static bool EquivType(const TupleType &a, const TupleType &b);
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    tagBLOCK *block;
-    int line;
-    union { tagSYM *sym; unsigned char size; };
-    union { int field_28; tagSYM *reg; tagBLOCK *start; tagPROBEINFO *probe; };
-    union { int field_2c; tagSYM *indirect; };
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    int field_3c;
-    int field_40;
-    int field_44;
-    unsigned short intrinNum;
-    static Tuple *MakeTmpIntrinsic(unsigned short, TupleType, void (*)(Tuple *, Tuple *), Tuple *);
-    static Tuple *MakeTmpIntrinsic(unsigned short, TupleType, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-    static Tuple *MakeTmpIntrinsic(unsigned short, TupleType, Tuple *, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-    static Tuple *MakeIntrinsic(unsigned short, TupleType, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-    static Tuple *MakeIntrinsic(unsigned short, TupleType, Tuple *, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-    static Tuple *MakeIntrinsic(unsigned short, TupleType, Tuple *, Tuple *, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-};
 #pragma pack(push, 1)
 struct tagSYMBOL { char field_0[0x28]; unsigned index; char field_2c[0xa]; unsigned char flags; };
 struct tagSYM {
@@ -104,7 +65,7 @@ int OtlScanFuncLeaves(tagFUNC *func, Tuple *t)
             if (base == 5) {
                 func->flags |= 0x80;
                 result = 1;
-            } else if ((base == 0xc && type.size <= 0x10) || (base == 0xd && type.size <= 0x10) || (base == 0xe && type.size <= 0x10)) {
+            } else if ((base == 0xc && type.size() <= 0x10) || (base == 0xd && type.size() <= 0x10) || (base == 0xe && type.size() <= 0x10)) {
                 func->moreFlags |= 0x10;
                 result = 1;
             } else if (TupleType::EquivType(type, g_103e8184) || TupleType::EquivType(type, g_103e8188) || TupleType::EquivType(type, g_103e818c)) {

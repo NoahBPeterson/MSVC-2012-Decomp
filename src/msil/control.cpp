@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // MSIL lowering: control flow, stack operations and token translation.
+#include "tuple.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagLABELOFFSETLIST;
@@ -7,48 +8,9 @@ struct tagLABELOFFSETLIST;
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 enum TyBaseType { TYBT_UNKNOWN = 0 };
 enum TyFEAlign { TYFEA_DEFAULT = 0 };
-enum { KIND_REG = 1, KIND_MEMREF = 2, KIND_INSTR = 6, KIND_EH_MARKER = 0x16 };
+enum { KIND_MEMREF = 2, KIND_INSTR = 6, KIND_EH_MARKER = 0x16 };
 
-class TupleType {
-public:
-    unsigned bits;                                  // bits 12..16: the base type
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
-    TyBaseType BaseType() const { return (TyBaseType)((bits >> 12) & 0x1f); }
-private:
-    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
-};
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind, flags, field_e, condition;
-    TupleType type;
-    int field_14;
-    Tuple *link;                                    // the operand below on the stack, or the previous instruction
-    int field_1c;
-    int field_20;
-    tagSYM *sym;
-    int field_28;
-    int field_2c;
-    Tuple *src;
-    Tuple *dst;
-
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static Tuple *ChangeToSym(Tuple *);
-    static void Remove(Tuple *, int);
-    static void MoveRangeBefore(Tuple *, Tuple *, Tuple *);
-    static void InsertBefore(Tuple *, Tuple *);
-    static Tuple *AppendSrc(Tuple *, Tuple *);
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeUnaryNoDst(unsigned long, TupleType, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-    static Tuple *MakeBranch(unsigned long, unsigned char, Tuple *, Tuple *, Tuple *, void (*)(Tuple *, Tuple *),
-                             Tuple *);
-    static Tuple *MakeReturn(unsigned long, TupleType, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-};
 
 struct tagSYM {
     char field_0[0x18];
@@ -124,7 +86,7 @@ Tuple *MSILLengthenOpr(Tuple *t, Tuple *other)
     Tuple *below = t->link;
     Tuple *last = other->link;
     Tuple *source = t;
-    RdrAddCvts(&source, TupleType(source->type.BaseType(), 4, TYFEA_DEFAULT), &last);
+    RdrAddCvts(&source, TupleType((TyBaseType)source->type.BaseType(), 4, TYFEA_DEFAULT), &last);
     Tuple *copy = Tuple::Copy(source, MEMPOOL_DEFAULT);
     copy->link = below;
     return copy;

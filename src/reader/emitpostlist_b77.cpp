@@ -1,6 +1,7 @@
 // build: ltcg
 // RdrEmitPostList: puts the top of the reader's stack, copied if it has to be, and its post list into the code
 // (reader.obj).
+#include "tuple.h"
 #include "context.h"
 
 struct tagSYMBOL;
@@ -18,52 +19,7 @@ extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 struct tagSYM;
 struct tagSYMTAB;
 
-class TupleType {
-public:
-    unsigned bits;                                  // 0x00: bits 0..11 the size, 12..16 the base type
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    explicit TupleType(unsigned value) : bits(value) {}
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    unsigned short size() const { return (unsigned short)bits & 0xfff; }
-};
 
-class Tuple {
-public:
-    void *vtable;                                   // 0x00
-    Tuple *next;                                    // 0x04
-    int opcode;                                     // 0x08
-    unsigned char kind;                             // 0x0c
-    unsigned char flags;                            // 0x0d
-    unsigned char field_e;                          // 0x0e
-    unsigned char condition;                        // 0x0f
-    TupleType type;                                 // 0x10
-    int field_14;                                   // 0x14
-    Tuple *prev;                                    // 0x18
-    void *block;                                    // 0x1c
-    unsigned short line;                            // 0x20
-    unsigned short field_22;                         // 0x22
-    tagSYM *sym;                                    // 0x24
-    tagSYM *reg;                                    // 0x28
-    void *field_2c;                                 // 0x2c
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-    int field_38;                                   // 0x38
-    int field_3c;                                   // 0x3c
-
-    typedef void (__fastcall *Insert)(Tuple *, Tuple *);
-
-    static Tuple *__fastcall MakeTmpVar(TupleType);
-    static Tuple *__fastcall MakeTmpReg(TupleType);
-    static Tuple *__fastcall MakeUserVar(tagSYMBOL *);
-    static Tuple *__fastcall MakeIntConst(TupleType, __int64);
-    static Tuple *__fastcall MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *__fastcall MakeTmpUnary(unsigned long, TupleType, Tuple *, Insert, Tuple *);
-    static Tuple *__fastcall MakeMbUnary(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Insert, Tuple *);
-    static void __fastcall InsertListAfter(Tuple *, Tuple *);
-    static void __fastcall InsertListAfter(Tuple *, Tuple *, Tuple *);
-    static int __fastcall HasVolatile(Tuple *);
-};
 
 struct tagSYM {
     char field_0[8];                                // 0x00
@@ -135,7 +91,7 @@ static __forceinline unsigned KindBits(Tuple *t, unsigned kinds)
     return mask;
 }
 
-// @ 0x1016c9d0 forced 0,1,2,4,5,6,7,8,9,10,11,12,13,14,15,20,21,22,44,45,46,51,52,3,47,48,49,50/16,17,18,19,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43; reg _s$1 ebx; reg _t$1 edi; prio _copy$1 last; prio _block$1 last; cse L33#1 off; cse L33#2 off; reg _bits$1 esi; cse L36#1 off; cse L47#1 off; frame align pad; cjoin _block$1$4260 _top$3853; cjoin _copy$1$4263 _top$3853; reg t675 esi; reg t715 eax; order 25 10 < 9
+// @ 0x1016c9d0 forced 0,1,2,4,5,6,7,8,9,10,11,12,13,14,15,20,21,22,44,45,46,51,52,3,47,48,49,50/16,17,18,19,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43; reg _s$1 ebx; reg _t$1 edi; prio _copy$1 last; prio _block$1 last; cse L33#1 off; cse L33#2 off; reg _bits$1 esi; cse L36#1 off; cse L47#1 off; frame align pad; cjoin _block$1$9656 _top$9234; cjoin _copy$1$9659 _top$9234; reg t675 esi; reg t715 eax; order 25 10 < 9
 void __fastcall RdrEmitPostList(tagTUPSTACK **stack, tagNODE *node)
 {
     tagTUPSTACK *top = *stack;

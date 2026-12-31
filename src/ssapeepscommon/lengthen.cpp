@@ -1,3 +1,4 @@
+#include "tuple.h"
 #include "context.h"
 struct tagSYM {
     char field_0[8];
@@ -12,29 +13,7 @@ struct tagSYM {
 enum TyBaseType { TY_NONE, TY_BASE_MAX = 31 };
 enum TyFEAlign { TY_ALIGN };
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(TyBaseType base, unsigned short size) { Init(base, size, TY_ALIGN); }
-    unsigned short Size() const { return bits & 0xfff; }
-    TyBaseType Base() const { return (TyBaseType)((bits >> 12) & 31); }
-private:
-    void Init(TyBaseType, unsigned short, TyFEAlign);
-};
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind;
-    char field_d[3];
-    TupleType type;
-    char field_14[0x14];
-    union { tagSYM *reg; __int64 value; };
-    Tuple *src;
-    Tuple *dst;
-};
 
 // noalias: the call does not keep the address of `definition`, so its slot is free again after its last use.
 __declspec(noalias) Tuple *PpSsaFindDef(Tuple *use, Tuple **definition);
@@ -70,7 +49,7 @@ int PpSsaLengthenCompare(Tuple *t, Tuple **out)
         return 0;
 
     __int64 value = src->next->value;
-    switch (instr->opcode) {
+    switch (instr->opcode_u32) {
     case 0xa: {
         Tuple *first = instr->src;
         if (!IsIntConst(first->next) || ValueOf(first->next) > 127 || ValueOf(first->next) < 0)
@@ -90,7 +69,7 @@ int PpSsaLengthenCompare(Tuple *t, Tuple **out)
         return 0;
     }
 
-    t->src->next->type = src->type = t->type = TupleType(t->type.Base(), 4);
+    t->src->next->type = src->type = t->type = TupleType((TyBaseType)t->type.Base(), 4);
     Tuple *reg = t->src;
     reg->reg = RegGetSubReg(&tlsContext.registers[reg->reg->root->number], 32, 0);
     *out = t;

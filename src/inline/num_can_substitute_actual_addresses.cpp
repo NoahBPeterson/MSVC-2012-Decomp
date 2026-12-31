@@ -1,9 +1,9 @@
 // NumCanSubstituteActualAddresses: how many of the `n` formals of an inlinee can still be replaced by the address
 // of their actual argument. A formal whose use doesn't allow it loses its actual (`Formal::actual` is cleared).
+#include "tuple.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
-class Tuple;
 
 struct Formal {
     char pad_0[0x34];
@@ -17,24 +17,6 @@ struct tagSYM {
     Formal *base;                                    // 0xc
 };
 
-class Tuple {
-public:
-    void *vtable;                                    // 0x0
-    Tuple *next;                                     // 0x4
-    int opcode;                                      // 0x8
-    unsigned char kind;                              // 0xc
-    unsigned char flags;                             // 0xd
-    char pad_e[2];                                   // 0xe
-    int type;                                        // 0x10
-    int field_14;                                    // 0x14
-    Tuple *prev;                                     // 0x18
-    unsigned field_1c;                               // 0x1c
-    char pad_20[4];                                  // 0x20
-    tagSYM *sym;                                     // 0x24
-    char pad_28[8];                                  // 0x28
-    Tuple *src;                                      // 0x30
-    Tuple *dst;                                      // 0x34
-};
 
 // The mask is kept in a local and returned by value, and the assertion follows the read of the kind: two calls
 // then shift twice, each with an `and`.
@@ -67,7 +49,7 @@ int __fastcall NumCanSubstituteActualAddresses(Tuple *t, int n)
                     --n;
                 }
             }
-            if ((MaskKind(src, 0x1e) || MaskKind(src, 0x60)) && (src->field_1c & 0x100)) {
+            if ((MaskKind(src, 0x1e) || MaskKind(src, 0x60)) && (src->operandFlags & 0x100)) {
                 tagSYM *var;
                 if (src->kind == 2 && (var = src->sym)->kind == 5) {
                     if (var->base->actual) {
@@ -82,7 +64,7 @@ int __fastcall NumCanSubstituteActualAddresses(Tuple *t, int n)
                         --n;
                     }
                 }
-            } else if (src->field_1c & 0x80) {
+            } else if (src->operandFlags & 0x80) {
                 tagSYM *sym = src->sym;
                 Tuple *a;
                 if (sym->kind == 5 && (a = ActualOf(sym)) != 0 && KindOf(a) == 4) {

@@ -1,49 +1,9 @@
 // build: ltcg
 // Vectoriser: undo an integer conversion by doing the operation in the narrower type.
+#include "tuple.h"
 struct tagSYM;
 
-class TupleType {
-public:
-    union {
-        unsigned bits;                  // bits 12..16: the base type
-        unsigned short size : 12;
-    };
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    static bool EquivType(const TupleType &a, const TupleType &b);
-};
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned long opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;                     // 0x10
-    int field_14;
-    Tuple *ud_link;                     // 0x18: of an operand the instruction that defines it
-    unsigned operandFlags;
-    unsigned short line;
-    unsigned short field_22;
-    tagSYM *sym;                        // 0x24
-    __int64 value;                      // 0x28: of a constant
-    Tuple *src;                         // 0x30
-    Tuple *dst;                         // 0x34
-
-    static Tuple *FindUse(Tuple *t, Tuple **leaf);
-    static Tuple *MakeTmpInstrNoSrc(unsigned long op, TupleType type, void (__fastcall *insert)(Tuple *, Tuple *),
-                                    Tuple *where);
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *old, Tuple *leaf);
-    static Tuple *UnlinkSrc(Tuple *t, Tuple *src);
-    static Tuple *AppendSrc(Tuple *t, Tuple *leaf);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static __int64 FixIval(__int64 value, TupleType type);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static void Free(Tuple *t);
-    static void Remove(Tuple *t, int);
-};
 
 struct tagSYM {
     char field_0[0xc];
@@ -124,7 +84,7 @@ static __forceinline bool IsSymbolLeaf(Tuple *leaf)
     return mask != 0;
 }
 
-static __forceinline bool IsConversion(Tuple *t) { return t->opcode >= 0x52c && t->opcode <= 0x52e; }
+static __forceinline bool IsConversion(Tuple *t) { return t->opcode_u32 >= 0x52c && t->opcode_u32 <= 0x52e; }
 
 // The assertion after the read decides registers here.
 static __forceinline const TupleType &TypeOf(Tuple *t) { __assume(t != 0); return t->type; }
@@ -141,7 +101,7 @@ Tuple *VECT_DemoteIntConvert(Tuple *t, int)
         return 0;
     Tuple *use;
     Tuple *user = Tuple::FindUse(t, &use);
-    if (use->type.size >= dst->type.size)
+    if (use->type.size() >= dst->type.size())
         return 0;
     for (Tuple *leaf = t->src; leaf; leaf = leaf->next) {
         if (leaf->kind == 7)
@@ -149,12 +109,12 @@ Tuple *VECT_DemoteIntConvert(Tuple *t, int)
         if (!IsSymbolLeaf(leaf) || !DefOf(leaf))
             return 0;
         Tuple *def = DefOf(leaf);
-        if (def->opcode != 0x514 || !TupleType::EquivType(TypeOf(def->src), TypeOf(use)))
+        if (def->opcode_u32 != 0x514 || !TupleType::EquivType(TypeOf(def->src), TypeOf(use)))
             return 0;
     }
     SsaRemoveAllUses(t);
     SsaRemoveAllUses(user);
-    Tuple *instr = Tuple::MakeTmpInstrNoSrc(t->opcode, use->type, Tuple::InsertBefore, t);
+    Tuple *instr = Tuple::MakeTmpInstrNoSrc(t->opcode_u32, use->type, Tuple::InsertBefore, t);
     Tuple *result = Tuple::ReplaceSrc(user, use, instr->dst);
     for (Tuple *leaf = t->src; leaf; leaf = leaf->next) {
         Tuple *operand = leaf;

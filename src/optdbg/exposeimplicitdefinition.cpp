@@ -35,7 +35,7 @@ protected:
     void ExposeImplicitDefinition(Tuple *t);
 };
 
-// @ 0x101dbd50 forced conv ?MscIsTupCopy@@YIHPAVTuple@@H@Z dead=1; spill _whole$1; slot _number$1$8130 8; slot tv464 -4
+// @ 0x101dbd50 forced conv ?MscIsTupCopy@@YIHPAVTuple@@H@Z dead=1; spill _whole$1; slot _number$1$8145 8; slot tv464 -4
 void CDbgInfoGenerator::ExposeImplicitDefinition(Tuple *t)
 {
     if (!Tuple::GetSymbolTag(t))
