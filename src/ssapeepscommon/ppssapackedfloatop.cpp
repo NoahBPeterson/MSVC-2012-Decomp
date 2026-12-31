@@ -1,4 +1,5 @@
 // build: /GS
+#include "tuple.h"
 #include "accessors.h"
 CHECKED_READ(reg)
 // Folds a packed floating-point operation on two vector constants into a load of the folded constant.
@@ -7,43 +8,6 @@ struct tagBLOCK;
 union tagYMMVALTYPE { unsigned words[8]; double doubles[4]; };
 enum TyBaseType { TY_NONE };
 enum TyFEAlign { TY_ALIGN };
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    TyBaseType Base() const { return (TyBaseType)(bits >> 12 & 0x1f); }
-    unsigned short Size() const { return bits & 0xfff; }
-    TupleType(TyBaseType base, unsigned short size) { Init(base, size, TY_ALIGN); }
-private:
-    void Init(TyBaseType, unsigned short, TyFEAlign);
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char field_f;
-    TupleType type;
-    unsigned field_14;
-    Tuple *def;
-    unsigned field_1c;
-    int field_20;
-    int field_24;
-    union {
-        tagSYM *reg;
-        __int64 value;
-        struct { int field_28; tagBLOCK *blk; };
-        struct { int low; int high; };
-    };
-    Tuple *src;
-    Tuple *dst;
-    static Tuple *PrependSrc(Tuple *, Tuple *);
-    static void RemoveSrc(Tuple *, Tuple *);
-};
 struct tagSYM {
     int field_0;
     int field_4;
@@ -68,21 +32,21 @@ int PpSsaPackedFloatOp(Tuple *t, Tuple **out)
         return 0;
     if (PpSsaPackedFpConstFold(t, &result, &first, &second))
         return 0;
-    Tuple *value = MscMakeVectorConstTuple(TupleType(t->dst->type.Base(), size), (unsigned char *)&result);
+    Tuple *value = MscMakeVectorConstTuple(TupleType((TyBaseType)t->dst->type.Base(), size), (unsigned char *)&result);
     if (t->dst->kind != 1 || !t->dst->reg || t->dst->reg->kind != 1)
         return 0;
-    switch (t->opcode) {
+    switch (t->opcode_u32) {
     case 4: case 0x77: case 0x164: case 0x29f:
-        t->opcode = MapOpcode(0x13c);
+        t->opcode_u32 = MapOpcode(0x13c);
         break;
     case 5: case 0x78: case 0x165: case 0x2a0:
-        t->opcode = MapOpcode(0x13d);
+        t->opcode_u32 = MapOpcode(0x13d);
         break;
     case 0x2d6: case 0x309: case 0x347: case 0x3dc:
-        t->opcode = MapOpcode(0x326);
+        t->opcode_u32 = MapOpcode(0x326);
         break;
     case 0x2d7: case 0x30a: case 0x348: case 0x3dd:
-        t->opcode = MapOpcode(0x327);
+        t->opcode_u32 = MapOpcode(0x327);
         break;
     }
     SsaRemoveAllUses(t);

@@ -1,9 +1,9 @@
 // Scheduler atom predicates: decisions made for one instruction or one graph edge.
+#include "tuple.h"
 #include <stddef.h>
 #include "context.h"
 
 // The graph structures, with the field offsets used by 17.00.61030.
-struct Tuple;
 struct tagDAGNODE;
 struct tagSYM {
     int field_0;
@@ -22,26 +22,6 @@ struct tagSYM {
     int field_34;
 };
 
-class Tuple {
-public:
-    int field_0;
-    int field_4;
-    int opcode;                 // 8
-    unsigned char kind;         // 0xc
-    unsigned char flags;        // 0xd
-    unsigned char field_e;
-    unsigned char condition;
-    int field_10;               // 0x10
-    int field_14;
-    void *field_18;
-    void *field_1c;
-    void *field_20;
-    Tuple *field_24;            // 0x24
-    int field_28;
-    int field_2c;
-    Tuple *field_30;            // 0x30
-    Tuple *field_34;            // 0x34
-};
 
 struct tagDAGEDGE {
     tagDAGEDGE *field_0;        // 0
@@ -213,13 +193,13 @@ int SchmdAgiStall(tagDAGEDGE *edge, tagSYM *sym);
 int SchAtomLoadToUseStall(tagDAGEDGE *edge, tagSYM *sym)
 {
     Tuple *t = edge->node->atom;
-    unsigned short low = (unsigned short)t->field_10;
+    unsigned short low = (unsigned short)t->type;
     if (t->opcode != 0x13b || (low & 0xfff) != 4)
         return 0;
-    Tuple *src = t->field_30;
+    Tuple *src = t->src;
     Tuple *u = edge->field_c->atom;
     if (u && u->kind == 2) {
-        if (((tagSYM *)u->field_24)->field_c == sym->field_c)
+        if (((tagSYM *)u->field_24_tuple)->field_c == sym->field_c)
             return 0;
     }
     unsigned char kind = src->kind;

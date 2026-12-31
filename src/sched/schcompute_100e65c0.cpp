@@ -1,4 +1,5 @@
 // Give every node of the DAG its static priority before scheduling starts.
+#include "tuple.h"
 #include "context.h"
 struct tagDAGNODE;
 
@@ -12,18 +13,6 @@ struct tagDAGEDGE {
     unsigned short field_38;
 };
 
-struct Tuple {
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    int type;
-    int field_14;
-    Tuple *prev;
-};
 
 struct tagDAGNODE {
     tagDAGNODE *next;           // 0, next in the graph

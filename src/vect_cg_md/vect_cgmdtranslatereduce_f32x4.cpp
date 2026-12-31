@@ -1,41 +1,9 @@
 // VECT_CgMdTranslateReduce_f32x4 from vect_cg_md.obj: adds up the four floats of a vector. The two halves are
 // added after a shuffle, then the two remaining lanes after a second shuffle.
-class TupleType {
-public:
-    unsigned bits;
-    explicit TupleType(unsigned b) : bits(b) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
+#include "tuple.h"
 
-class Tuple;
 typedef void (__fastcall *InsertFn)(Tuple *, Tuple *);
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;                                 // +0x10
-    char field_14[0x1c];
-    Tuple *src;                                     // +0x30
-    Tuple *dst;                                     // +0x34
-
-    static void __fastcall InsertBefore(Tuple *where, Tuple *t);
-    static Tuple *__fastcall MakeTmpVar(TupleType type);
-    static Tuple *__fastcall MakeTmpUnary(unsigned long opcode, TupleType type, Tuple *src, InsertFn insert,
-        Tuple *where);
-    static Tuple *__fastcall MakeIntConst(TupleType type, __int64 value);
-    static Tuple *__fastcall MakeIntrinsic(unsigned short intrinsic, TupleType type, Tuple *a, Tuple *b, Tuple *c,
-        InsertFn insert, Tuple *where);
-    static Tuple *__fastcall MakeTmpIntrinsic(unsigned short intrinsic, TupleType type, Tuple *a, Tuple *b,
-        InsertFn insert, Tuple *where);
-    static Tuple *__fastcall MakeTmpIntrinsic(unsigned short intrinsic, TupleType type, Tuple *a, Tuple *b, Tuple *c,
-        InsertFn insert, Tuple *where);
-};
 
 // Written as inline functions, these calls give the original's registers; written out in place they do not.
 static __forceinline Tuple *TmpIntrinsic(unsigned short number, TupleType type, Tuple *a, Tuple *b, Tuple *where)

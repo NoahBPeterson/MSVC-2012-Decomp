@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // MSIL opcodes that load or store a value: objects, fields and elements.
+#include "tuple.h"
 #include <string.h>
 #include "context.h"
 #pragma function(memcpy)
@@ -13,22 +14,8 @@ struct tagCORSIG {
     unsigned length;                                  // of the bytes that follow
 };
 struct tagCILMETASCOPE;
-class Tuple;
 typedef void (*InsertFn)(Tuple *, Tuple *);
 
-class TupleType {
-public:
-    unsigned bits;                                    // bits 0..11: the size, bits 12..16: the base type
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
-    unsigned Base() const { return (bits >> 12) & 0x1f; }
-    unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-    // A value that is moved as a block of Size() bytes.
-    __forceinline bool IsBlock() const { return Base() == TYBT_STRUCT || Base() == TYBT_BLOCK; }
-private:
-    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
-};
 
 #pragma pack(push, 1)
 // What the front end's symbol says of a variable or field.
@@ -62,39 +49,6 @@ struct tagSYM {
     SymOwner *owner;
     char field_10[8];
     Tuple *definer;                                   // the instruction that sets a temporary
-};
-class Tuple {
-public:
-    virtual ~Tuple() {}
-    Tuple *next;
-    int opcode;
-    unsigned char kind, flags, field_e, condition;
-    TupleType type;
-    int field_14;
-    Tuple *link;                                      // on the reader's stack, the entry below
-    int field_1c;
-    int field_20;
-    tagSYM *sym;
-    int field_28;
-    int field_2c;
-    Tuple *src;
-    Tuple *dst;
-
-    static void InsertBefore(Tuple *, Tuple *);
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static void Free(Tuple *);
-    static void ChangeToExtract(Tuple *);
-    static void SetKind(Tuple *, unsigned char);
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeSym(unsigned long, TupleType, tagSYM *);
-    static Tuple *MakeIndir(unsigned long, TupleType, tagSYM *, long, Tuple *, Tuple *, unsigned, unsigned char);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, InsertFn, Tuple *);
-    static Tuple *MakeMbUnary(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, InsertFn, Tuple *);
-    static Tuple *MakeTmpUnary(unsigned long, TupleType, Tuple *, InsertFn, Tuple *);
-    static Tuple *MakeTmpMbUnary(unsigned long, TupleType, Tuple *, Tuple *, InsertFn, Tuple *);
-    static Tuple *MakeIntrinsic(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Tuple *, Tuple *,
-                                unsigned short, InsertFn, Tuple *);
-    void set_isGcPtrRef(unsigned char);
 };
 
 // What the functions here read in the thread's block, seen from the state that starts at +8 there.

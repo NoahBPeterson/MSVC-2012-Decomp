@@ -1,23 +1,10 @@
-class TupleType {
-public:
-    unsigned bits;
-    explicit TupleType(unsigned value) : bits(value) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
+#include "tuple.h"
 extern TupleType g_103fa598;
 
 struct tagSYM {
     TupleType type;
     char pad[8];
     tagSYM *name;
-};
-class Tuple {
-public:
-    char pad[0xc];
-    unsigned char kind;
-    TupleType type;
-    char field_14[0x10];
-    tagSYM *sym;
 };
 class DPCCodeEmitter {
 protected:

@@ -1,5 +1,6 @@
 // Remembers the indirections through pointers that hold the same common expression, so that accesses to the same
 // storage get the same alias set (interf.obj).
+#include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -10,22 +11,6 @@ struct tagSYM {
     unsigned cse;                   // 0x38: the common expression the symbol holds
 };
 
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    unsigned long opcode;           // 0x08
-    unsigned char kind;             // 0x0c: 6 an indirection
-    unsigned char flags;            // 0x0d: 1 an instruction
-    unsigned char field_e[2];
-    unsigned type;                  // 0x10
-    unsigned char field_14[0x24 - 0x14];
-    tagSYM *sym;                    // 0x24
-    unsigned pas;                   // 0x28: an indirection's alias set
-    unsigned char field_2c[4];
-    Tuple *src;                     // 0x30: an instruction's sources, an indirection's base
-    Tuple *dst;                     // 0x34
-};
 
 struct CseRef {
     Tuple *instr;                   // 0x00

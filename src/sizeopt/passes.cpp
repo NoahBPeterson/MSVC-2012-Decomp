@@ -1,18 +1,8 @@
 // Conversion and resizing in the late size pass.
+#include "tuple.h"
 enum TyBaseType { TyUnsigned = 2 };
 enum TyFEAlign { TyAlignDefault = 0 };
-class TupleType {
-    void Init(TyBaseType, unsigned short, TyFEAlign);
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    explicit __forceinline TupleType(unsigned b) : bits(b) {}
-    TupleType(TyBaseType base, unsigned short n) { Init(base, n, TyAlignDefault); }
-    TyBaseType base() const { return TyBaseType((bits >> 12) & 0x1f); }
-    unsigned short size() const { return (unsigned short)bits & 0xfff; }
-};
 
-class Tuple;
 struct tagSYM {
     char field_0[8];
     unsigned char kind, flags;
@@ -24,26 +14,6 @@ struct tagSYM {
     int size;
     int offset;
     int field_2c;
-};
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    char field_d[3];
-    TupleType type;
-    unsigned field_14;
-    Tuple *prev;
-    unsigned flags;
-    int field_20;
-    tagSYM *sym;
-    union { tagSYM *reg; __int64 value; };
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-
-    static __int64 FixIval(__int64, TupleType);
 };
 
 tagSYM *SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);
@@ -83,12 +53,12 @@ int __fastcall SzoUnnecessaryConvert(Tuple *t)
 // @ 0x10142070 forced conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; reg _next$1 ecx
 void __fastcall SzoResizeInstr(Tuple *t, int n)
 {
-    t->type = TupleType(t->type.base(), n);
+    t->type = TupleType((TyBaseType)t->type.base(), n);
     TupleType type = t->type;
     // A sentinel destination is left alone. Its sources can still change.
     if (t->dst->type.bits != g_103f337c.bits) {
         int defined = t->dst->sym->definition != 0;
-        SzoRetypeLeaf(t->dst, TupleType(type.base(), n), 0);
+        SzoRetypeLeaf(t->dst, TupleType((TyBaseType)type.base(), n), 0);
         SzoResetLeafHiZero(t->dst);
         if (defined)
             t->dst->sym->definition = t;
@@ -99,7 +69,7 @@ void __fastcall SzoResizeInstr(Tuple *t, int n)
         next = src->next;  // Retyping can change the operand list.
         if (src->kind == 0xb)
             continue;
-        if ((src->flags & 0x80) || src->type.size() == n)
+        if ((src->flags_1c & 0x80) || src->type.size() == n)
             break;
         SzoRetypeLeaf(src, type, 0);
         if (((1u << src->kind) & 6) && src->sym->definition)

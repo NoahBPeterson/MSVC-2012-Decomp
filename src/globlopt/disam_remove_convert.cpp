@@ -1,39 +1,16 @@
 // DisamRemoveConvert (globlopt.obj): a conversion between operands that are not of base type 5 whose source is
 // defined by another instruction of the list: every later use of the converted symbol is replaced by a copy of the
 // definition's destination, and the conversion is unlinked. A conversion without such a source becomes a move.
+#include "tuple.h"
 enum tagMEMPOOL { MP_HEAP = 0 };
-enum { TUPLE_IS_INSTR = 1 };
+enum { };
 
-class Tuple;
 
 struct tagSYM {
     char field_0[0x18];
     Tuple *def;                             // +18 the instruction that defines the symbol
 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                            // +04
-    int opcode;                             // +08
-    unsigned char kind;                     // +0c
-    unsigned char flags;                    // +0d
-    unsigned char field_e[2];
-    unsigned type;                          // +10 bits 12..16: the base type
-    int field_14;
-    Tuple *prev;                            // +18
-    int field_1c;
-    int field_20;
-    tagSYM *sym;                            // +24
-    int field_28;
-    int field_2c;
-    Tuple *src;                             // +30
-    Tuple *dst;                             // +34
-
-    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *old, Tuple *leaf);
-    static void Unlink(Tuple *t);
-};
 
 unsigned long MapOpcode(unsigned long op);
 

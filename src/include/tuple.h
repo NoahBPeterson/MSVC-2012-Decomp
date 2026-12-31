@@ -37,6 +37,8 @@ public:
     static bool EquivType(const TupleType &a, const TupleType &b);
     unsigned BaseType() const { return (bits >> 12) & 0x1f; }
     TupleType() {}                                  // sets nothing
+    __forceinline explicit TupleType(unsigned value) : bits(value) {}
+    __forceinline operator const unsigned long() const { return bits; }  // ??BTupleType@@QBE?BKXZ
     TUPLETYPE_COPY TupleType(const TupleType &other) : bits(other.bits) {}
     int IsCompatibleWith(TupleType other) const;    // ?IsCompatibleWith@TupleType@@QBEHV1@@Z
 
@@ -57,6 +59,8 @@ public:
     __forceinline unsigned short ShortSize() const { return (unsigned short)bits & 0xfff; }
     __forceinline bool IsBase(unsigned base) const { return (bits & 0x1f000) == base << 12; }
     __int64 MinInt() const;
+    __forceinline bool Is(TyBaseType base) const { return (bits & 0x1f000) == (unsigned)base << 12; }
+    __forceinline bool IsBlock() const { return BaseType() == 6 || BaseType() == 7; }
     __forceinline bool isBlock() const { unsigned base = (bits >> 12) & 31; return base == 6 || base == 7; }
     __forceinline bool IsInteger() const { return (1 << Base() & 0x1e) != 0; }
     __forceinline bool IsAggregate() const { unsigned base = BaseType(); return base == 6 || base == 7; }

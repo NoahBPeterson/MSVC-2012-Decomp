@@ -1,6 +1,7 @@
 // Whether the instruction that uses a value defined once and used once interferes with moving the definition there
 // (globdf.obj).
 
+#include "tuple.h"
 #include "accessors.h"
 
 extern "C" void _ReadWriteBarrier();
@@ -14,25 +15,6 @@ struct tagSYM {
     int offset;                     // 0x28
 };
 
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    int opcode;                     // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char flags;            // 0x0d: 1 an instruction
-    unsigned char field_e[2];
-    unsigned type;                  // 0x10: bits 12 to 16 are the kind of type
-    unsigned char field_14[0x1c - 0x14];
-    unsigned char leafFlags;        // 0x1c
-    unsigned char field_1d[7];
-    tagSYM *sym;                    // 0x24
-    unsigned char field_28[8];
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-    unsigned char field_38[0x48 - 0x38];
-    unsigned short intrinsic;       // 0x48
-};
 
 int GdfSDSUInterfHelper(Tuple *def, Tuple *t, Tuple *use);
 
@@ -104,7 +86,7 @@ int GdfSDSUInterfInstr(Tuple *t)
             break;
         }
     }
-    if (!(found->leafFlags & 0x80)) {
+    if (!(found->operandFlags_u8 & 0x80)) {
         unsigned char kind = use->kind;
         if (kind <= 0xd) {
             if (kind == 0xd)

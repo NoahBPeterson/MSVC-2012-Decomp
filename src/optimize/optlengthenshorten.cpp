@@ -1,43 +1,10 @@
 // Converts an operand that is narrower than a register to register width, where the operation allows it.
+#include "tuple.h"
 #include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 enum TyBaseType { TY_NONE };
 enum TyFEAlign { TY_ALIGN_NONE };
-class Tuple;
-class TupleType {
-public:
-    union { unsigned bits; unsigned short size : 12; };
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-private:
-    void Init(enum TyBaseType, unsigned short, enum TyFEAlign);
-    friend Tuple *OptLengthenShorten(Tuple *, Tuple *);
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    tagBLOCK *block;
-    int line;
-    union { tagSYM *sym; unsigned char size; };
-    __int64 value;
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    int field_3c;
-    int field_40;
-    int field_44;
-    unsigned short intrinNum;
-};
 // Whether the leaf's kind is one of the kinds in the mask.
 static __forceinline int In(unsigned kind, int kinds)
 {
@@ -61,7 +28,7 @@ Tuple *OptLengthenShorten(Tuple *leaf, Tuple *t)
             return leaf;
         break;
     case 0x514:
-        if (t->type.size == RegisterSize())
+        if (t->type.size() == RegisterSize())
             return leaf;
         break;
     case 0x515: case 0x516: case 0x52c: case 0x52e: case 0x531: case 0x532: case 0x533: case 0x53d:
@@ -72,10 +39,10 @@ Tuple *OptLengthenShorten(Tuple *leaf, Tuple *t)
     if (!(1 << leaf->kind & 0xffe))
         return leaf;
     int size = RegisterSize();
-    if (leaf->type.size >= size)
+    if (leaf->type.size() >= size)
         return leaf;
     TupleType type;
-    type.Init((TyBaseType)base, RegisterSize(), (TyFEAlign)size);
+    type = TupleType((TyBaseType)base, RegisterSize(), (TyFEAlign)size);
     Tuple *result = OptInsertConvert(leaf, t, type);
     if (t->opcode == 0x514)
         return result;

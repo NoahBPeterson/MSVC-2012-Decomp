@@ -1,50 +1,14 @@
 // Making the references to parts of an induction variable refer to the whole variable (globlopt.obj).
+#include "tuple.h"
 #include "context.h"
 enum TyBaseType { TY_BASE_2 = 2 };
 enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 
-class Tuple;
 __forceinline unsigned char LoptCanonInductionVariableRef(Tuple *o, Tuple *instr);
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    friend unsigned char LoptCanonInductionVariableRef(Tuple *o, Tuple *instr);
-private:
-    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
-};
 
-class Tuple;
 typedef void (__fastcall *InsertFn)(Tuple *, Tuple *);
-class Tuple {
-public:
-    void *vtable;                  // 0x00
-    Tuple *next;                   // 0x04
-    int opcode;                    // 0x08
-    unsigned char kind;            // 0x0c
-    unsigned char flags;           // 0x0d
-    unsigned char field_e;         // 0x0e
-    unsigned char condition;       // 0x0f
-    TupleType type;                // 0x10
-    int field_14;                  // 0x14
-    Tuple *prev;                   // 0x18
-    void *block;                   // 0x1c
-    unsigned short line;           // 0x20
-    unsigned short field_22;       // 0x22
-    union { void *field_24; struct tagSYM *sym; };   // 0x24
-    union { int field_28; void *reg; };               // 0x28
-    union { int field_2c; void *indirectSym; };       // 0x2c
-    Tuple *src;                    // 0x30
-    Tuple *dst;                    // 0x34
-    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
-    static Tuple *ChangeLeafType(Tuple *t, TupleType type);
-    static Tuple *MakeHshUnary(unsigned long opcode, TupleType type, Tuple *a, InsertFn fn, Tuple *where);
-    static void InsertBefore(Tuple *where, Tuple *t);
-};
 
 struct tagSYM;
 struct tagSBVNODE;
@@ -127,7 +91,7 @@ __forceinline unsigned char LoptCanonInductionVariableRef(Tuple *o, Tuple *instr
                 if (mty.BaseType() == 6 || mty.BaseType() == 7) {
                     TupleType nty;
                     int size = m->size;
-                    nty.Init(TY_BASE_2, (unsigned short)m->size, (TyFEAlign)m->size);
+                    nty = TupleType(TY_BASE_2, (unsigned short)m->size, (TyFEAlign)m->size);
                     mty = nty;
                     c->sym = SymMakeEquiv(c->sym, mty, size, 0);
                     Tuple::ChangeLeafType(c, mty);

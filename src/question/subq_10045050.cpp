@@ -1,32 +1,12 @@
 // Decides whether the ?: in t is worth lowering without jumps.
+#include "tuple.h"
 #include "context.h"
 #include "patterns.h"
-class Tuple;
 struct tagSYM {
     char field_0[8];
     unsigned char kind;                         // 8
     char field_9[0xf];
     Tuple *def;                                 // 18
-};
-class Tuple {
-public:
-    int field_0;                                // 0
-    Tuple *next;                                // 4
-    int opcode;                                 // 8
-    unsigned char kind;                         // c
-    unsigned char marks;                        // d
-    char field_e[2];
-    unsigned type;                              // 10
-    char field_14[4];
-    Tuple *prev;                                // 18
-    unsigned flags;                             // 1c
-    char field_20[4];
-    tagSYM *sym;                                // 24
-    char field_28[8];
-    Tuple *src;                                 // 30
-    Tuple *dst;                                 // 34
-    char field_38[4];
-    unsigned char field_3c;                     // 3c
 };
 
 class ValidateNoWorkerWrite {};
@@ -61,7 +41,7 @@ int __fastcall QuesNoJumpsNeeded(Tuple *t)
 
     if (((unsigned &)tlsContext.optimizing) == 0 || FWvmSafe != 0)
         return 0;
-    if (!IsInt(t->src->sym->def->type) && (t->field_3c == 1 || t->field_3c == 2))
+    if (!IsInt(t->src->sym->def->type) && (t->field_3c_u8 == 1 || t->field_3c_u8 == 2))
         return 0;
     if (!IsInt(t->src->sym->def->type) && ((unsigned &)tlsContext.managed) != 0)
         return 0;

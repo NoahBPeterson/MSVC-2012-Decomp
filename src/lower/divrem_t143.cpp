@@ -6,6 +6,7 @@
 // _FMrt_r4 and Tuple::MakeIntConst decide the /GS cookie of LoTurnFloatIntoInt: from the first body c2 sees that the
 // local it writes to is safe, so that the local keeps its place far from the cookie, and from the second that the
 // function has a by-value argument its callee never writes through, for which GSOpt keeps the cookie all the same.
+#include "tuple.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -14,24 +15,11 @@ extern "C" void _ReadWriteBarrier();
 enum TyBaseType { TyInt = 1, TyUnsigned = 2, TyFloat = 5 };
 enum TyFEAlign { DefaultAlign = 0 };
 
-class TupleType {
-public:
-    unsigned bits;                                  // bits 0..11: size, 12..16: base type
-    __forceinline TupleType() {}
-    friend unsigned MakeType(TyBaseType base, unsigned short size);
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline explicit TupleType(unsigned b) : bits(b) {}
-    __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    __forceinline bool IsBase(unsigned base) const { return (bits & 0x1f000) == base << 12; }
-    __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-private:
-    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
-};
 
 __forceinline unsigned MakeType(TyBaseType base, unsigned short size)
 {
     TupleType type;
-    type.Init(base, size, DefaultAlign);
+    type = TupleType(base, size, DefaultAlign);
     return type.bits;
 }
 
@@ -42,7 +30,6 @@ struct TypeWord {
     __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
 };
 
-class Tuple;
 struct tagSYM {
     TupleType type;                                 // 0x00
     char field_4[0x14];
@@ -50,29 +37,6 @@ struct tagSYM {
 };
 
 // Offsets as in src/include/tuple.h.
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    char field_d[3];
-    TupleType type;                                 // 0x10
-    int field_14;
-    Tuple *prev;                                    // 0x18
-    int field_1c;
-    int field_20;
-    union {
-        tagSYM *sym;                                // 0x24: a register or symbol operand
-        int real[1];                                // a real constant
-    };
-    __int64 value;                                  // 0x28: an integer constant
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *old, Tuple *nw);
-};
 
 // Twenty bytes in the original's frame; what else it holds is not known.
 #pragma pack(push, 4)

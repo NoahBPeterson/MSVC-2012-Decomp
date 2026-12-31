@@ -1,14 +1,7 @@
 // Lengthening immediates, SSA peepholes.
+#include "tuple.h"
 enum TyBaseType { TY_NONE };
 enum TyFEAlign { ALIGN_NONE };
-class TupleType {
-    void Init(TyBaseType, unsigned short, TyFEAlign);
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    TyBaseType BaseType() const { return (TyBaseType)((bits >> 12) & 31); }
-    TupleType(TyBaseType base, unsigned short width) { Init(base, width, ALIGN_NONE); }
-};
 
 struct tagSYM {
     char field_0[8];
@@ -23,19 +16,6 @@ struct tagSYM {
 };
 
 #pragma pack(push, 4)
-class Tuple {
-public:
-    char field_0[0xc];
-    unsigned char kind;
-    char field_d[3];
-    TupleType type;
-    char field_14[0x10];
-    tagSYM *sym;
-    union { tagSYM *reg; __int64 ival; };
-    Tuple *src;
-    Tuple *dst;
-    static __int64 FixIval(__int64, TupleType);
-};
 #pragma pack(pop)
 
 tagSYM *SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);
@@ -49,7 +29,7 @@ void __fastcall PpLengthenImmeds(Tuple *t)
     tagSYM *old = dst->sym;
     if (old->kind != 3 || old->sym != old)
         return;
-    const TupleType wide(t->type.BaseType(), 4);
+    const TupleType wide((TyBaseType)t->type.BaseType(), 4);
     // Copy the constructed value so its bits stay in a register across SymMakeEquiv.
     TupleType type(wide);
     t->type = type;

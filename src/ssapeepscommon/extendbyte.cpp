@@ -1,3 +1,4 @@
+#include "tuple.h"
 #include "context.h"
 struct tagSYM {
     char field_0[8];
@@ -12,34 +13,7 @@ struct tagSYM {
 enum TyBaseType { TY_NONE, TY_BASE_MAX = 31 };
 enum TyFEAlign { TY_ALIGN };
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    TupleType(TyBaseType base, unsigned short size) { Init(base, size, TY_ALIGN); }
-    unsigned short Size() const { return bits & 0xfff; }
-    TyBaseType Base() const { return (TyBaseType)((bits >> 12) & 31); }
-private:
-    void Init(TyBaseType, unsigned short, TyFEAlign);
-};
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind;
-    char field_d[3];
-    TupleType type;
-    unsigned field_14;
-    Tuple *prev;
-    char field_1c[0xc];
-    tagSYM *reg;
-    unsigned field_2c;
-    Tuple *src;
-    Tuple *dst;
-};
 
 struct SsaUse { Tuple **link; Tuple *instruction; };
 struct SsaDefUses { unsigned count, capacity; SsaUse *list; };
@@ -49,26 +23,26 @@ void SsaAddUse(unsigned id, Tuple **link, Tuple *instruction);
 tagSYM *RegGetSubReg(tagSYM *root, int width, int offset);
 Tuple *SzoRetypeLeaf(Tuple *leaf, TupleType type, int flags);
 
-// @ 0x1019b320 forced 0,1,2,6,7,15,3,4,8,9,10,12,13,14,11,5; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; reg _t$1 edi; reg _dst$1 ebx; reg _i$1 ebx; reg _number$1 edi; reg t426 ecx
+// @ 0x1019b320 forced 0,1,2,6,7,15,3,4,8,9,10,12,13,14,11,5; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; reg _t$1 edi; reg _dst$1 ebx; reg _i$1 ebx; reg _number$1 edi; reg t431 ecx
 int PpSsaExtendByteToWord(Tuple *t, Tuple **out)
 {
     Tuple *dst = t->dst;
     TupleType wider;                // assigned, not constructed: its value stays in a register over the calls
-    wider = TupleType(dst->type.Base(), 4);
+    wider = TupleType((TyBaseType)dst->type.Base(), 4);
     t->type = wider;
     unsigned number = dst->reg->root->number;
     dst->reg = RegGetSubReg(&tlsContext.registers[number], 32, 0);
     SzoRetypeLeaf(t->dst, wider, 0);
 
-    unsigned id = t->dst->field_14 >> 2;
+    unsigned id = t->dst->field_14_u32 >> 2;
     SsaDefUses *uses = &tlsContext.uses[id];
     unsigned count = uses->count;
     for (unsigned i = 0; i < count; ++i) {
         Tuple *u = uses->list[i].instruction;
-        if (u->opcode != 0x52a || *uses->list[i].link != u->src || u->field_2c != t->field_2c)
+        if (u->opcode_u32 != 0x52a || *uses->list[i].link != u->src || u->field_2c_u32 != t->field_2c_u32)
             continue;
         // Move every user before removing the redundant instruction.
-        unsigned uid = u->dst->field_14 >> 2;
+        unsigned uid = u->dst->field_14_u32 >> 2;
         for (unsigned j = 0; j < tlsContext.uses[uid].count; ) {
             SsaUse target = tlsContext.uses[uid].list[j];
             SsaRemoveUse(uid, target.link);

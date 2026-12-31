@@ -1,47 +1,13 @@
 // build: ltcg /Ob1
 // The binary and shift operators of the MSIL reader, in a file of their own: the body of TupleType::Init shows the link that Init
 // ignores its third argument and keeps no address, which frees the stack slot of `last` for a temporary.
+#include "tuple.h"
 
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 enum TyBaseType { TYBT_INT = 1, TYBT_UINT = 2, TYBT_FLOAT = 5 };
 enum TyFEAlign { TYFEA_DEFAULT = 0 };
-class Tuple;
 typedef void (*InsertFn)(Tuple *, Tuple *);
 
-class TupleType {
-public:
-    unsigned bits;                                    // bits 0..11: the size, bits 12..16: the base type
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
-    unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-    // Whether the base type is this one, tested in place.
-    bool Is(TyBaseType base) const { return (bits & 0x1f000) == (unsigned)base << 12; }
-private:
-    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
-};
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind, flags, field_e, condition;
-    TupleType type;
-    int field_14;
-    Tuple *link;                                      // on the reader's stack, the entry below
-    int field_1c;
-    int field_20;
-    int field_24;
-    int field_28;
-    int field_2c;
-    Tuple *src;
-    Tuple *dst;
-
-    static void InsertBefore(Tuple *, Tuple *);
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static Tuple *MakeTmpUnary(unsigned long, TupleType, Tuple *, InsertFn, Tuple *);
-    static Tuple *MakeTmpBinary(unsigned long, TupleType, Tuple *, Tuple *, InsertFn, Tuple *);
-};
 extern TupleType g_103fa1a4;                          // the type of a shift count
 TupleType type_aryth(TupleType, TupleType);
 Tuple *RdrAddCvts(Tuple **, TupleType, Tuple **);

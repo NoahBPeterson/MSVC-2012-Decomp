@@ -1,29 +1,10 @@
 // Counting what a loop is made of, for the choice of how often to unroll it (lur.obj).
+#include "tuple.h"
 
 struct tagSYM;
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    unsigned type;                                   // 0x10
-    int field_14;
-    Tuple *prev;                                     // 0x18
-    int field_1c;
-    int field_20;
-    tagSYM *sym;                                     // 0x24
-    int field_28;
-    int field_2c;
-    Tuple *src;                                      // 0x30
-    Tuple *dst;                                      // 0x34
-};
 
-enum { TUPLE_IS_INSTR = 1 };                         // Tuple::flags
+enum { };                         // Tuple::flags
 enum { KIND_INDIR = 6 };                             // Tuple::kind
 enum { OP_MUL = 0x52e, OP_DIV = 0x534, OP_REM = 0x535, OP_53D = 0x53d };
 enum { TYPE_BASE_MASK = 0x1f000, TYPE_FLOAT = 0x5000 };

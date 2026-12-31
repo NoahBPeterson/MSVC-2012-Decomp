@@ -1,3 +1,4 @@
+#include "tuple.h"
 #include "context.h"
 
 struct RegInfo {
@@ -9,20 +10,6 @@ struct tagSYM {
     unsigned char kind;             // +8, 1: a register
     char pad2[3];
     RegInfo *info;                  // +0xc
-};
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind;
-    char pad[3];
-    unsigned type;                  // +0x10
-    char pad2[0x14];
-    tagSYM *reg;                    // +0x28
-    char pad3[4];
-    Tuple *src;                     // +0x30
-    Tuple *dst;                     // +0x34
 };
 
 int PpSsaCanRewrite(Tuple *t, Tuple *src, Tuple *dst);

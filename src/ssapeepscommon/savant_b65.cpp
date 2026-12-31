@@ -1,6 +1,7 @@
 // Functions of ssapeepscommon.obj, ssapeeps.obj and inline.obj, from c2.dll 17.00.61030.
 // The Tuple layout is read off 17.00.61030, as in src/include/tuple.h; the
 // members are declared here so their public names come out right.
+#include "tuple.h"
 #include "context.h"
 
 class ValidateNoWorkerWrite {};
@@ -21,56 +22,7 @@ struct tagGRAPH;
 enum TyBaseType { TY_NONE };
 enum TyFEAlign { TY_ALIGN };
 
-class TupleType {
-public:
-    unsigned bits;                  // 0x00
 
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    TupleType(TyBaseType base, unsigned short size) { Init(base, size, TY_ALIGN); }
-    TyBaseType Base() const { return (TyBaseType)(bits >> 12 & 0x1f); }
-    unsigned short Size() const { return bits & 0xfff; }
-
-private:
-    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
-};
-
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    unsigned opcode;                // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char flags;            // 0x0d
-    unsigned char field_e;          // 0x0e
-    unsigned char condition;        // 0x0f
-    TupleType type;                 // 0x10
-    unsigned field_14;              // 0x14
-    union { Tuple *prev; Tuple *udLink; };          // 0x18
-    union { void *block; unsigned operandFlags; };  // 0x1c
-    unsigned field_20;              // 0x20
-    union { void *field_24; Tuple *symTuple; tagSYM *sym; }; // 0x24
-    union {
-        __int64 value;              // 0x28
-        struct {
-            tagSYM *reg;            // 0x28
-            union { int field_2c; Tuple *parameters; }; // 0x2c
-        };
-    };
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-
-    static Tuple *FindNext(Tuple *t, unsigned char kind);
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *a, Tuple *b);
-    static Tuple *ChangeLeafType(Tuple *t, TupleType type);
-    static Tuple *UseLeaf(Tuple *t);
-    static void RemoveSrc(Tuple *t, Tuple *src);
-    static Tuple *PrependSrc(Tuple *t, Tuple *a);
-    static Tuple *InsertSrc1(Tuple *instr, Tuple *leaf);
-    static Tuple *InsertSrc2(Tuple *instr, Tuple *leaf);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    void set_ssa_DefNo(unsigned value);
-};
 
 #pragma pack(push, 1)
 struct InlNode {
@@ -309,7 +261,7 @@ __forceinline SsaUse *UseList(unsigned idx)
 
 __forceinline unsigned UseCount(CContext *state, Tuple *def)
 {
-    unsigned number = def->field_14 >> 2;
+    unsigned number = def->field_14_u32 >> 2;
     __assume(state != 0);
     return state->uses[number].count;
 }
@@ -339,7 +291,7 @@ int __fastcall PpSsaShuffleToScalar(Tuple *t, Tuple **out)
     }
 
     unsigned elemSize;
-    switch (t->opcode) {
+    switch (t->opcode_u32) {
     case 0x3d5:
     case 0x28c:
         n &= 1;
@@ -368,11 +320,11 @@ int __fastcall PpSsaShuffleToScalar(Tuple *t, Tuple **out)
     if (!dst || !SsaDef(dst) || dst->kind != 1 || !dst->reg || dst->reg->kind != 1)
         return 0;
 
-    unsigned idx = dst->field_14 >> 2;
+    unsigned idx = dst->field_14_u32 >> 2;
     for (unsigned i = 0; i < DefUses(&tlsContext)[idx].count; ++i) {
         Tuple **name = UseList(idx)[i].sym;
         Tuple *use = UseList(idx)[i].use;
-        if (use->opcode == 0x52a)
+        if (use->opcode_u32 == 0x52a)
             return 0;
         if ((*name)->reg->field_28 != 0)
             return 0;
@@ -406,9 +358,9 @@ int __fastcall PpSsaShuffleToScalar(Tuple *t, Tuple **out)
             Tuple::InsertSrc1(use, Tuple::UseLeaf(src1));
             if (elemSize == 4) {
                 Tuple::InsertSrc2(use, Tuple::MakeIntConst(g_103fa2e0, n));
-                use->opcode = MapOpcode((Opcode_dope[use->opcode] & 0x4000000) ? 0x310 : 0x247);
+                use->opcode_u32 = MapOpcode((Opcode_dope[use->opcode_u32] & 0x4000000) ? 0x310 : 0x247);
             } else {
-                use->opcode = MapOpcode((Opcode_dope[use->opcode] & 0x4000000) ? 0x32d : 0x145);
+                use->opcode_u32 = MapOpcode((Opcode_dope[use->opcode_u32] & 0x4000000) ? 0x32d : 0x145);
             }
             SsaAddAllUses(use);
             PpSsaTupRemove(t);
@@ -422,7 +374,7 @@ int __fastcall PpSsaShuffleToScalar(Tuple *t, Tuple **out)
     TupleType type;
     if (propagate) {
         leaf = UseSrc(defSrc);
-        type = TupleType(t->type.Base(), (unsigned short)elemSize);
+        type = TupleType((TyBaseType)t->type.Base(), (unsigned short)elemSize);
         SzoRetypeLeaf(leaf, type, (int)n * elemSize);
     } else {
         if (n != 0)
@@ -437,7 +389,7 @@ int __fastcall PpSsaShuffleToScalar(Tuple *t, Tuple **out)
         Tuple::RemoveSrc(t, src3);
     Tuple::PrependSrc(t, leaf);
     SsaAddAllUses(t);
-    t->opcode = MapOpcode(LoMoveOpcode(type));
+    t->opcode_u32 = MapOpcode(LoMoveOpcode(type));
     *out = t->next;
     return 1;
 }

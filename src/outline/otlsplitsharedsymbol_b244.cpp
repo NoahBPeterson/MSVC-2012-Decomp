@@ -1,5 +1,6 @@
 // build: ltcg /EHs-c-
 // Passes a variable that both functions use to the outlined one, by value or by address.
+#include "tuple.h"
 #include "context.h"
 struct tagFUNC;
 struct tagSYMBOL;
@@ -12,14 +13,6 @@ struct hashtab;
 enum tagMEMPOOL { POOL_0 };
 struct tagCORSIG { int size; unsigned char data[1]; };
 
-class TupleType {
-public:
-    union { unsigned bits; unsigned short size : 12; };
-    unsigned BaseType() const { return bits >> 12 & 0x1f; }
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    static bool EquivType(const TupleType &a, const TupleType &b);
-};
 
 struct tagSYM {
     TupleType type;                     // +0
@@ -38,32 +31,6 @@ struct tagSYM {
     tagSYM *copy;                       // +0x40
 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind, flags, field_e, condition;
-    TupleType type;                     // +0x10
-    int field_14;
-    Tuple *prev;
-    unsigned operandFlags;              // +0x1c
-    unsigned short line, field_22;
-    tagSYM *sym;                        // +0x24
-    int field_28;
-    Tuple *parameters;                  // +0x2c
-    Tuple *src;
-    Tuple *dst;                         // +0x34
-
-    static Tuple *FindNext(Tuple *, unsigned char);
-    static Tuple *MakeSymSimple(tagSYM *);
-    static Tuple *MakeDataAddr(unsigned long, tagSYM *);
-    static Tuple *MakeTmpUnary(unsigned long, TupleType, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-    static void InsertBefore(Tuple *, Tuple *);
-    static Tuple *UseLeaf(Tuple *);
-    static Tuple *InsertSrc1(Tuple *, Tuple *);
-    static Tuple *InsertAfterLeaf(Tuple *, Tuple *, Tuple *);
-};
 
 #pragma pack(push, 1)
 struct tagSYMBOL {
@@ -156,14 +123,14 @@ static __forceinline bool IsNamedVector(const TupleType &type)
 // A vector of up to 16 bytes: it is kept in an SSE register.
 static __forceinline bool IsShortVector(const TupleType &type, unsigned base)
 {
-    return (base == 0xc && type.size <= 0x10) || (base == 0xd && type.size <= 0x10) || (base == 0xe && type.size <= 0x10);
+    return (base == 0xc && type.size() <= 0x10) || (base == 0xd && type.size() <= 0x10) || (base == 0xe && type.size() <= 0x10);
 }
 
 static __forceinline int PointerSize()
 {
     CContext *state = &tlsContext;
     __assume(state != 0);
-    return ((TupleType &)state->pointerType).size;
+    return ((TupleType &)state->pointerType).size();
 }
 
 static __forceinline CContext *State()
@@ -180,7 +147,7 @@ static __forceinline hashtab **TypesOf(tagMOD *module)
     return types;
 }
 
-// @ 0x101dfba0 forced frame align pad; conv ?WvmWriteCEEType@@YIHPAEHVTupleType@@@Z dead=1; reg t1015 ecx; reg t987 ecx; prio t987 first
+// @ 0x101dfba0 forced frame align pad; conv ?WvmWriteCEEType@@YIHPAEHVTupleType@@@Z dead=1; reg t1047 ecx; reg t1019 ecx; prio t1019 first
 void OtlSplitSharedSymbol(tagSYM *sym, tagFUNC *from, tagFUNC *to, tagBESYMTAB *table, Tuple *call, Tuple *after, int)
 {
     tagSYMBOL *symbol = sym->symbol;
@@ -189,7 +156,7 @@ void OtlSplitSharedSymbol(tagSYM *sym, tagFUNC *from, tagFUNC *to, tagBESYMTAB *
     int byAddress;
     unsigned base;
     if (sym->field_3b || !symbol || sym->owner->next || (base = sym->type.BaseType()) == 6 || base == 7
-        || IsNamedVector(sym->type) || IsShortVector(sym->type, base) || managedPtr || sym->size != ((TupleType &)tlsContext.pointerType).size || base == 5)
+        || IsNamedVector(sym->type) || IsShortVector(sym->type, base) || managedPtr || sym->size != ((TupleType &)tlsContext.pointerType).size() || base == 5)
         byAddress = 1;
     else
         byAddress = 0;

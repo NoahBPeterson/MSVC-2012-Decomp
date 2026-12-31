@@ -1,47 +1,13 @@
 // A store that changes one byte, word or dword of a memory operand and keeps the rest, x = x & mask | value, becomes a
 // store of that part alone.
+#include "tuple.h"
 #include "context.h"
 enum TyBaseType {};
 enum TyFEAlign {};
 struct tagBLOCK;
-class Tuple;
-class TupleType {
-public:
-    union { unsigned bits; unsigned short size : 12; };
-    unsigned BaseType() const { return bits >> 12 & 0x1f; }
-    TupleType() {}
-    TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
-    TupleType(const TupleType &other) : bits(other.bits) {}
-private:
-    void Init(TyBaseType, unsigned short, TyFEAlign);
-};
 struct tagSYM {
     char field_0[8];
     unsigned char kind;                             // 8
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;                                 // 0x10
-    int field_14;
-    Tuple *prev;
-    tagBLOCK *block;
-    int line;
-    tagSYM *sym;                                    // 0x24
-    __int64 value;                                  // 0x28, of a constant
-    Tuple *src;                                     // 0x30
-    Tuple *dst;
-
-    static __int64 FixIval(__int64, TupleType);
-    static Tuple *UnlinkSrc(Tuple *, Tuple *);
-    static Tuple *ReplaceSrc(Tuple *, Tuple *, Tuple *);
-    static Tuple *MakeIntConst(TupleType, __int64);
 };
 enum { KIND_SYM = 2, KIND_INDIR = 6, KIND_CONST = 7 };
 enum { OP_PAREN = 0x510, OP_SHL = 0x530, OP_AND = 0x531, OP_OR = 0x532 };
@@ -178,7 +144,7 @@ Tuple *OptBitfieldStores(Tuple *t, Tuple **address)
         return 0;
     if (mask->kind != KIND_CONST)
         return 0;
-    int size = load->type.size;
+    int size = load->type.size();
     TupleType type = load->type;
     __int64 kept = mask->value;
     if (kept & valueBits)

@@ -1,22 +1,13 @@
 // build: ltcg
 // RgnMdGenSehIntrin: the machine code of the SEH intrinsics that the front end leaves in the instruction stream.
+#include "tuple.h"
 #include "context.h"
-class Tuple;
 struct tagSYMBOL;
 struct tagSYM;
 enum REGIONKIND { REGION_2 = 2, REGION_EXCEPT = 3, REGION_FILTER = 4, REGION_FUNCTION = 5, REGION_6 = 6, REGION_7 = 7 };
 enum tagMEMPOOL { functionPool = 0 };
-enum { TUPLE_IS_INSTR = 1, KIND_BLOCK = 0x19 };
+enum { };
 
-class TupleType {
-public:
-    union {
-        unsigned bits;
-        struct { unsigned short size : 12; unsigned short rest : 4; };
-    };
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
 struct tagREGION {
     int field_0;
@@ -52,43 +43,6 @@ struct tagSYM {
     Tuple *def;                         // 0x18
 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                        // 0x04
-    unsigned long opcode;               // 0x08
-    unsigned char kind;                 // 0x0c
-    unsigned char flags;                // 0x0d
-    unsigned char field_e, field_f;
-    TupleType type;                     // 0x10
-    int field_14;
-    Tuple *prev;                        // 0x18
-    tagREGION *region;                  // 0x1c
-    int field_20;
-    union { tagSYM *sym; tagSYMBOL *symbol; };  // 0x24
-    int field_28, field_2c;
-    Tuple *src;                         // 0x30
-    Tuple *dst;                         // 0x34
-    int field_38[4];
-    unsigned short intrinNum;           // 0x48
-
-    static tagREGION *GetRegion(Tuple *);
-    static Tuple *MakeSym(unsigned long op, TupleType type, tagSYM *sym);
-    static Tuple *MakeUnary(unsigned long op, TupleType type, Tuple *dst, Tuple *src,
-                            void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeTmpUnary(unsigned long op, TupleType type, Tuple *src,
-                               void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeReg(unsigned long op, TupleType type, tagSYM *sym, tagSYM *reg);
-    static Tuple *MakeCodeAddr(unsigned long op, tagSYMBOL *symbol);
-    static Tuple *MakeUserVar(tagSYMBOL *symbol);
-    static Tuple *FindNextInstr(Tuple *);
-    static Tuple *FindNextInstrBB(Tuple *);
-    static Tuple *AppendSrc(Tuple *, Tuple *);
-    static void InsertBefore(Tuple *, Tuple *);
-    void set_region(tagREGION *region);
-    static Tuple *MakeCall(unsigned long op, TupleType type, Tuple *dst, Tuple *address, unsigned char,
-                           void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-};
 struct tagFUNC {
     char field_0[0x2c];
     tagREGION *region;                  // 0x2c
@@ -169,7 +123,7 @@ static __forceinline Tuple *CopySymbol(Tuple *t, tagSYM *sym)
 
 // Turns the intrinsic t into code in front of it and returns the last instruction made. *label is where the unwinding
 // intrinsic goes on.
-// @ 0x101b3c50 forced 0,1,35,38,36,39,34,43,44,45,46,48,49,37,47/2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,20,19,21,22,23,24,25,26,27,28,29,30,31,32,33,40,41,42; frame align pad; conv ?LoMakeCall@@YIPAVTuple@@KVTupleType@@PAV1@1EP6IX11@Z1@Z dead=0,4,5; conv ?MakeCodeAddr@Tuple@@SIPAV1@KPAUtagSYMBOL@@@Z align; prio _result$2 last; slot _result$2$4462 -8
+// @ 0x101b3c50 forced 0,1,35,38,36,39,34,43,44,45,46,48,49,37,47/2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,20,19,21,22,23,24,25,26,27,28,29,30,31,32,33,40,41,42; frame align pad; conv ?LoMakeCall@@YIPAVTuple@@KVTupleType@@PAV1@1EP6IX11@Z1@Z dead=0,4,5; conv ?MakeCodeAddr@Tuple@@SIPAV1@KPAUtagSYMBOL@@@Z align; prio _result$2 last; slot _result$2$9842 -8
 Tuple *RgnMdGenSehIntrin(Tuple *t, Tuple **label)
 {
     Tuple *result = 0;
@@ -179,7 +133,7 @@ Tuple *RgnMdGenSehIntrin(Tuple *t, Tuple **label)
         // The low part of what the function's region keeps.
         tagSYM *info = RgnFindContainingKind(Tuple::GetRegion(t), REGION_FUNCTION)->guarded->handlerInput;
         TupleType type = t->dst->type;
-        if (type.size != 1) {
+        if (type.size() != 1) {
             tagSYM *low = SymMakeEquiv(info, g_103fa850, 1, 0);
             Tuple *widened = Tuple::MakeTmpUnary(0x514, type, Tuple::MakeSym(0x4fc, g_103fa850, low),
                                                  Tuple::InsertBefore, t);
@@ -232,11 +186,11 @@ Tuple *RgnMdGenSehIntrin(Tuple *t, Tuple **label)
         func->outArgBytes = func->outArgBytes < 0x20 ? 0x20 : func->outArgBytes;
         next = Tuple::FindNextInstrBB(t);
         if (state->profileMode) {
-            while (next && next->opcode == 0x58f)
+            while (next && next->opcode_u32 == 0x58f)
                 next = Tuple::FindNextInstrBB(next);
         }
-        if (next && next->opcode == 0x103)
-            next->opcode = MapOpcode(0x54e);
+        if (next && next->opcode_u32 == 0x103)
+            next->opcode_u32 = MapOpcode(0x54e);
         return call;
     }
     }

@@ -16,7 +16,7 @@ optdbg/defrange_b242.cpp  ?DiscoverTrackingLocalSyms@CDbgInfoGenerator@OptDbg@@I
 optdbg/emitdebuginfo.cpp  ?EmitDebugInfo@CDbgInfoGenerator@OptDbg@@QAEXXZ  101db980  conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1; frame align pad
 optdbg/emitenregglobalsandstatics.cpp  ?EmitEnregGlobalsAndStatics@CDbgInfoGenerator@OptDbg@@AAEXXZ  101dba70  frame align pad
 optdbg/emitsavedsepcodesyminfo.cpp  ?EmitSavedSepCodeSymInfo@CDbgInfoGenerator@OptDbg@@AAEXXZ  101dbbc0  frame align pad
-optdbg/exposeimplicitdefinition.cpp  ?ExposeImplicitDefinition@CDbgInfoGenerator@OptDbg@@IAEXPAVTuple@@@Z  101dbd50  conv ?MscIsTupCopy@@YIHPAVTuple@@H@Z dead=1; spill _whole$1; slot _number$1$8130 8; slot tv464 -4
+optdbg/exposeimplicitdefinition.cpp  ?ExposeImplicitDefinition@CDbgInfoGenerator@OptDbg@@IAEXPAVTuple@@@Z  101dbd50  conv ?MscIsTupCopy@@YIHPAVTuple@@H@Z dead=1; spill _whole$1; slot _number$1$8145 8; slot tv464 -4
 optdbg/generator.cpp  ?ExposeImplicitDefinition@CDbgInfoGenerator@OptDbg@@IAEXXZ  101dbeb0  conv ?ExposeImplicitDefinition@CDbgInfoGenerator@OptDbg@@IAEXPAVTuple@@@Z dead=0
 optdbg/genlocblkworklist.cpp  ?GenLocBlkWorkList@CDbgInfoGenerator@OptDbg@@IAEPAULocBlkList@12@XZ  101dbfa0  frame align pad; reg _this$1 ecx; reg _frame$1 edx; headmerge L45#1 off
 optdbg/gensymdbginfoforlocblk.cpp  ?GenSymDbgInfoForLocBlk@CDbgInfoGenerator@OptDbg@@MAEXPAUtagLOCBLK@@@Z  101dc180  frame align on; reg _module$1 edx; prio _module$1 first; prio _type$1 last; reg _type$1#1 edx; reg t345 eax

@@ -1,5 +1,5 @@
 // misc.obj: may a compare be turned into a subtract? Every source must be a constant that fits or a widened value.
-class Tuple;
+#include "tuple.h"
 
 // What a register or symbol operand names.
 struct tagSYM {
@@ -14,26 +14,8 @@ struct tagSYM {
     int id;                                         // 0x24
 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                    // 0x04
-    int opcode;                                     // 0x08
-    unsigned char kind;                             // 0x0c
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    unsigned type;                                  // 0x10: the size in bits 0..11, the base type in bits 12..16
-    int field_14;
-    Tuple *prev;                                    // 0x18
-    char field_1c[8];
-    tagSYM *sym;                                    // 0x24
-    __int64 value;                                  // 0x28, of a constant
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-};
 
-enum { KIND_REG = 1, KIND_SYM = 2, KIND_INTCONST = 7, KIND_INSTR = 0xc, KIND_PRAGMA = 0x16, KIND_BLOCK = 0x19 };
+enum { KIND_SYM = 2, KIND_INTCONST = 7, KIND_INSTR = 0xc, KIND_PRAGMA = 0x16, };
 enum { OP_ASSIGN = 0x510, OP_WIDEN = 0x514, OP_598 = 0x598 };
 enum { BASE_SIGNED = 1 };
 

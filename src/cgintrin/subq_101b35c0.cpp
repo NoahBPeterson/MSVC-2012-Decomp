@@ -1,30 +1,9 @@
 // @ 0x101b35c0 forced 0,2,4,5,6,7,8,9,10,11,12,23,18,24,27,1,19/3,13,14,15,16,17,20,21,22,25,26; frame align pad; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3
 // CgiUpdateScalarTuple: gives a scalar intrinsic its 16-byte type and retypes the operands it reads.
+#include "tuple.h"
 #include "context.h"
 enum TyBaseType {};
 enum TyFEAlign { TyAlignDefault = 0 };
-class Tuple;
-class TupleType {
-    void Init(TyBaseType, unsigned short size, TyFEAlign);
-public:
-    unsigned bits;                                  // bits 0..11: the size, bits 12..16: the base type
-    TupleType(TyBaseType base, int size) { Init(base, size, TyAlignDefault); }
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    TyBaseType BaseType() const { return (TyBaseType)((bits >> 12) & 0x1f); }
-};
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                    // 0x04
-    unsigned long opcode;                           // 0x08
-    unsigned kind;                                  // 0x0c
-    TupleType type;                                 // 0x10
-    char field_14[0x1c];
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-
-    static Tuple *PrependSrc(Tuple *, Tuple *);
-};
 
 struct tagMOD {
     char field_0[0x364];
@@ -48,7 +27,7 @@ static __forceinline bool ModuleFlag364()
 void CgiUpdateScalarTuple(Tuple *t, int isMove)
 {
     TupleType old = t->type;
-    TupleType wide(old.BaseType(), 16);
+    TupleType wide((TyBaseType)old.BaseType(), 16);
     int how = 0;
     TupleType type = old;
     if (ModuleFlag364())
@@ -60,7 +39,7 @@ void CgiUpdateScalarTuple(Tuple *t, int isMove)
         SzoRetypeLeaf(t->src->next, old, 0);
         return;
     }
-    switch (t->opcode) {
+    switch (t->opcode_u32) {
     case 0x32d:
     case 0x32f:
     case 0x145:
