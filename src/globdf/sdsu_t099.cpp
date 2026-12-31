@@ -1,4 +1,5 @@
 // Per-symbol reset and backward block walk for single-definition/single-use analysis.
+#include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -23,14 +24,6 @@ struct tagBESYMTAB {
     SymbolPage *pages;
 };
 
-struct tagSBV {
-    unsigned firstBit, low, high;
-    tagSBV *next;
-};
-struct tagBV {
-    tagSBV *head;
-    signed char pool;
-};
 
 struct tagBLOCK {
     tagBLOCK *next, *prev;

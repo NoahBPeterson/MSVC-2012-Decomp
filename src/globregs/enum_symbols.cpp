@@ -1,4 +1,5 @@
 // Number representatives and their equivalents for the global-register pass.
+#include "bitvector.h"
 #include "context.h"
 class TupleType {
 public:
@@ -8,16 +9,6 @@ public:
     __forceinline unsigned short Size() const { return (unsigned short)(bits & 0xfff); }
 };
 enum tagMEMPOOL { MP_9 = 9 };
-struct tagBV {
-    void *head;
-    unsigned char pool;
-};
-struct tagSBV {
-    unsigned base;
-    unsigned low;
-    unsigned high;
-    tagSBV *next;
-};
 struct Candidate {
     unsigned long index;
     tagBV *members;

@@ -1,5 +1,6 @@
 // Global optimisation: equivalence classes, reaching definitions and flow-arc/tuple deletion.
 // build: /Oi
+#include "bitvector.h"
 #include "tuple.h"
 #include "globopt.h"
 #include "accessors.h"
@@ -13,25 +14,13 @@ CHECKED_READ(flags)
 CHECKED_READ(field_a)
 CHECKED_READ(field_20)
 
-typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
 
 struct tagLOOP;
 
 enum tagMEMPOOL : int { Mempool_8 = 8, Mempool_13 = 13 };
 
-struct tagSBV {
-    unsigned long firstBit;             // +0
-    unsigned low;                       // +4
-    unsigned high;                      // +8
-    tagSBV *next;                       // +c
-};
 
-struct tagBV {
-    tagSBV *head;                       // +0
-    unsigned char pool;                 // +8, bit fields
-    unsigned bitCount;                  // +8, bits 8..31
-};
 
 tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool);
 void __fastcall SbvFree(tagBV *bv);
