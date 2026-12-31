@@ -1,10 +1,5 @@
+#include "symbol.h"
 struct tagSYMBOL;
-struct tagSYM {
-    char field_0[0xa];
-    unsigned char flags_a;
-    char field_b[5];
-    tagSYM *next;
-};
 
 // 1 when a member of the parameter holds a pointer.
 // @ 0x101b0bf0 forced 0,4,1,2,3,5

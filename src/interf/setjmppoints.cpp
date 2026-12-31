@@ -1,20 +1,12 @@
 // Populate points-at lists and dense bit vectors for the setjmp sites
 // and for each function interference entry.
+#include "symbol.h"
 #include "context.h"
 enum tagMEMPOOL { DefaultPool, SetPool };
 struct tagBV;
 struct AliasInfo {
     char pad_0[0x10];
     void *next;
-};
-struct tagSYM {
-    char pad_0[9];
-    unsigned char flags;
-    char pad_a[2];
-    AliasInfo *info;
-    char pad_10[0x28];
-    void *members;
-    union { unsigned bit; tagBV *bits; };
 };
 struct tagPAS {
     tagPAS *next;
@@ -46,23 +38,23 @@ void __fastcall AddSetjmpPointsAtSets(tagSETJMPLIST *sites, tagFUNCINTERF *funcs
         tagBV *v = FbvCreate(SetPool, bits);
         tlsContext.pasSets[sites->index] = v;
         for (tagPAS *p = sites->symbols; p; p = p->next) {
-            FbvSetBit(v, p->sym->bit);
+            FbvSetBit(v, p->sym->bit_3c);
             tagSYM *s = p->sym;
             if (!(s->flags & 2)) {
-                if (s->info->next)
+                if (s->info_c->next)
                     SymSetAddrTaken(s);
                 else
                     s->flags |= 2;
             }
         }
-        if (tlsContext.tls_ec30->bits)
-            FbvOr(v, tlsContext.tls_ec30->bits);
+        if (tlsContext.tls_ec30->targets)
+            FbvOr(v, tlsContext.tls_ec30->targets);
         else
             FbvSetBit(v, 0);
-        if (tlsContext.tls_ec34->bits)
-            FbvOr(v, tlsContext.tls_ec34->bits);
+        if (tlsContext.tls_ec34->targets)
+            FbvOr(v, tlsContext.tls_ec34->targets);
         sites->symbols = AddToPas(sites->symbols, tlsContext.tls_ec30, 0);
-        if (tlsContext.tls_ec34->members)
+        if (tlsContext.tls_ec34->members_p)
             sites->symbols = AddToPas(sites->symbols, tlsContext.tls_ec34, 0);
         tlsContext.pasLists[sites->index] = sites->symbols;
     }
@@ -71,6 +63,6 @@ void __fastcall AddSetjmpPointsAtSets(tagSETJMPLIST *sites, tagFUNCINTERF *funcs
         tagBV *v = FbvCreate(SetPool, bits);
         tlsContext.pasSets[funcs->index] = v;
         for (tagPAS *p = funcs->symbols; p; p = p->next)
-            FbvSetBit(v, p->sym->bit);
+            FbvSetBit(v, p->sym->bit_3c);
     }
 }

@@ -1,12 +1,9 @@
 // CSE leaf value numbering. The two symbol cases use different inline
 // decisions for the number allocator and the valued-symbol list.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM {
-    char pad_0[0x38];
-    unsigned value;
-};
 struct ItfSymNode {
     ItfSymNode *next;
     tagSYM *sym;
@@ -32,11 +29,11 @@ unsigned ItfCSEGetLeafVal(Tuple *t)
     switch (t->kind) {
     case 1: {
         tagSYM *sym = t->sym;
-        value = sym->value;
+        value = sym->value_38;
         if (!value) {
             value = ItfCSEGetNextValNum();
             if (value) {
-                sym->value = value;
+                sym->value_38 = value;
                 ItfCSEAddSymValued(sym);
                 tlsContext.valueTable[value].kind = 2;
                 tlsContext.valueTable[value].sym = sym;
@@ -46,11 +43,11 @@ unsigned ItfCSEGetLeafVal(Tuple *t)
     }
     case 2: {
         tagSYM *sym = t->sym;
-        value = sym->value;
+        value = sym->value_38;
         if (!value) {
             value = tlsContext.nextValue < 255 ? tlsContext.nextValue++ : 0;
             if (value) {
-                sym->value = value;
+                sym->value_38 = value;
                 ItfSymNode *node = tlsContext.freeList;
                 if (node)
                     tlsContext.freeList = node->next;

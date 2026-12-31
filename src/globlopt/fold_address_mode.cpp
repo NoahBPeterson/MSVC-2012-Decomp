@@ -1,13 +1,10 @@
 // Can `iv op constant` be folded into the address mode that uses it? And if so, do it.
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 
 struct tagGOPTLIST;
 
-struct tagSYM {
-    char field_0[0x60];
-    tagGOPTLIST *uses;              // 0x60
-};
 
 
 unsigned long MapOpcode(unsigned long op);

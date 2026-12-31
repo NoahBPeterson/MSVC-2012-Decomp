@@ -1,4 +1,5 @@
 // Uses the safe copies of a function's parameters in an instruction in place of the parameters.
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
@@ -34,7 +35,6 @@ struct tagSYMBOL {
     unsigned field_5c;
 };
 #pragma pack(pop)
-struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -44,27 +44,6 @@ struct tagSYMLINK {
     int field_8;
     void *field_c;
     int field_10;
-};
-struct tagSYM {
-    TupleType type;
-    tagSYMBOL *symbol;
-    unsigned char kind;
-    unsigned char field_9;
-    unsigned char field_a;
-    unsigned char field_b;
-    union { tagSYMLINK *owner; tagSYM *first; };
-    tagSYM *next;
-    int field_14;
-    Tuple *def;
-    int field_1c;
-    int number;
-    int field_24;
-    int field_28;
-    int field_2c;
-    int field_30;
-    int field_34;
-    tagSYM *replacement;            // 0x38
-    Tuple *last;
 };
 struct tagFUNC;
 struct SYMBOLNODE { SYMBOLNODE *next; tagSYMBOL *symbol; };
@@ -108,9 +87,9 @@ void BGIReplaceVulnerableAppearances(tagFUNC *func, Tuple *, Tuple *t)
         if (!sym)
             continue;
         tagSYM *owner = sym->first;
-        if (owner->kind != 5 || !owner->replacement)
+        if (owner->kind != 5 || !owner->replacement_38)
             continue;
-        tagSYM *made = SymMakeEquiv(owner->replacement, sym->type, sym->field_24, sym->field_28);
+        tagSYM *made = SymMakeEquiv(owner->replacement_38, sym->type, sym->size, sym->offset);
         if (leaf->kind > 3)
             leaf->indirect = made;
         else

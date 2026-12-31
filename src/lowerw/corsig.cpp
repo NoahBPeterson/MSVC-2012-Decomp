@@ -1,4 +1,5 @@
 // CORSIG (CLR signature) helpers in lowerw.obj.
+#include "symbol.h"
 #include "tuple.h"
 #include <string.h>
 #include "accessors.h"
@@ -33,16 +34,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 
-struct tagSYM {
-    char pad_0[4];
-    tagSYMBOL *symbol;                                  // +4
-    char pad_8[2];
-    unsigned char field_a;                              // flags
-    char pad_b;
-    tagSYM *home;                                       // +0xc
-    char pad_10[8];
-    Tuple *definition;                                  // +0x18
-};
 
 char *getmem(unsigned pool, unsigned size);
 tagCORSIG *ModGetCorSig(tagSYMBOL *, int);

@@ -1,22 +1,11 @@
 // Marking the tree of tuples that feed a tuple as visited.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 struct tagSYMBOL {
     char field_0[0x10];
     int field_10;
-};
-struct tagSYM {
-    char field_0[8];
-    unsigned char storage;                  // +8
-    unsigned char flags_9;
-    unsigned char flags_a;
-    char field_b;
-    tagSYMBOL *symbol;                      // +0xc
-    char field_10[0x10];
-    unsigned regNumber;                     // +0x20, an index into RegAttrib
-    char field_24[0x20];
-    unsigned char flags_44;                 // +0x44
 };
 
 
@@ -80,10 +69,10 @@ static __forceinline bool IsTracked(Tuple *leaf)
     }
     if (kind == 1)
         return true;
-    if (kind == 2 && SymOf(leaf)->symbol->field_10 == 0) {
+    if (kind == 2 && SymOf(leaf)->symbol_c_symbol->field_10 == 0) {
         tagSYM *sym = SymOf(leaf);
         if ((StorageOf(sym) == 3 || StorageOf(sym) == 4 || StorageOf(sym) == 5 || StorageOf(sym) == 6)
-                && (!(sym->flags_9 & 2) || !(sym->flags_a & 0x80)))
+                && (!(sym->flags & 2) || !(sym->flags_a & 0x80)))
             return true;
     }
     return false;
@@ -95,7 +84,7 @@ static __forceinline bool IsCandidate(Tuple *leaf)
 {
     if (!RegMaskOf(leaf->kind) && !MemMaskOf(leaf->kind))
         return false;
-    if (leaf->kind == 1 && leaf->reg && leaf->reg->storage == 1 && (RegAttrib[leaf->reg->regNumber] & 4))
+    if (leaf->kind == 1 && leaf->reg && leaf->reg->storage == 1 && (RegAttrib[leaf->reg->number] & 4))
         return false;
     return true;
 }
@@ -104,7 +93,7 @@ static __forceinline bool IsCandidateDef(Tuple *leaf)
 {
     if (!RegMaskOf(KindOf(leaf)) && !MemMaskOf(KindOf(leaf)))
         return false;
-    if (KindOf(leaf) == 1 && leaf->reg && leaf->reg->storage == 1 && (RegAttrib[leaf->reg->regNumber] & 4))
+    if (KindOf(leaf) == 1 && leaf->reg && leaf->reg->storage == 1 && (RegAttrib[leaf->reg->number] & 4))
         return false;
     return true;
 }

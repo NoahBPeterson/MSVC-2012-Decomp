@@ -1,33 +1,14 @@
 // build: ltcg /Ob1
 // Makes the new variable that stands for an induction variable and notes it in the loop's hash tables.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 enum SR_Action { SR_0 };
-struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagSYMLINK {
     char field_0[0x10];
     int field_10;
-};
-struct tagSYM {
-    int field_0;
-    int field_4;
-    unsigned char kind;             // 0x08
-    unsigned char field_9;
-    unsigned char field_a;
-    unsigned char field_b;
-    tagSYMLINK *owner;              // 0x0c
-    int field_10;
-    int field_14;
-    Tuple *def;                     // 0x18
-    int field_1c;
-    int number;                     // 0x20
-    int field_24;
-    int offset;                     // 0x28
-    char field_2c[0xb];
-    char field_37[0xd];
-    unsigned char flags_44;         // 0x44
 };
 // Whether the leaf's kind is one of the kinds in the mask.
 static __forceinline int In(unsigned kind, int kinds)

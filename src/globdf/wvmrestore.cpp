@@ -1,18 +1,9 @@
 // Reconstruct the per-symbol definitions before the second pass over the tuple list.
 // build: ltcg
+#include "symbol.h"
 #include "flowblocks.h"
 #include "context.h"
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    char field_9[0xf];
-    void *definition;
-    char field_1c[0x40];
-    Tuple *candidate;
-    unsigned short flags;
-    unsigned short field_62;
-};
 struct SymbolPage {
     SymbolPage *next;
     tagSYM *end;
@@ -69,8 +60,8 @@ void GdfWvmRestoreSdsu(tagFUNC *func)
     for (SymbolPage *page = tlsContext.symtab->pages; page; page = page->next) {
         for (tagSYM *sym = page->symbols; sym < page->end; ++sym) {
             if (sym->kind != 0x10) {
-                sym->candidate = 0;
-                sym->flags &= ~3;
+                sym->candidate_5c = 0;
+                sym->flags_60 &= ~3;
             }
         }
     }
@@ -83,19 +74,19 @@ void GdfWvmRestoreSdsu(tagFUNC *func)
                 MscWantToCSEIntrin(t) && id - 0xba5 <= 2) {
                 Tuple *dst = t->dst;
                 tagSYM *sym = dst->sym;
-                if ((!RegOrSymMask(dst) || !sym->definition) && !(sym->flags & 2) &&
+                if ((!RegOrSymMask(dst) || !sym->definition_p) && !(sym->flags_60 & 2) &&
                     !SduTreeQuerySideEffect(t)) {
-                    if (!sym->candidate)
-                        sym->candidate = t;
-                    else if (Tuple::CmpInstrs(t, sym->candidate))
-                        sym->flags |= 2;
+                    if (!sym->candidate_5c)
+                        sym->candidate_5c = t;
+                    else if (Tuple::CmpInstrs(t, sym->candidate_5c))
+                        sym->flags_60 |= 2;
                     continue;
                 }
             }
         }
         for (Tuple *dst = t->dst; dst; dst = dst->next) {
-            if (((1 << dst->kind) & 6) && !dst->sym->definition)
-                dst->sym->flags |= 2;
+            if (((1 << dst->kind) & 6) && !dst->sym->definition_p)
+                dst->sym->flags_60 |= 2;
         }
     }
     sub_101c2c80(func->graph->first->marker, func->graph->last->last);

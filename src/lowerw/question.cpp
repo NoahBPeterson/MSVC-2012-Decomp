@@ -1,18 +1,14 @@
 // build: ltcg
 // Lowering of a conditional value (lowerw.obj).
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 
-struct tagSYM;
 struct tagSYMBOL;
 struct tagFUNC;
 
 
 
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *definition;
-};
 CHECKED_READ(definition)
 CHECKED_READ(line)
 

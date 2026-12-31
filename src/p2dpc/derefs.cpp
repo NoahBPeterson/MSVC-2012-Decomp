@@ -1,34 +1,18 @@
 // build: ltcg
 // Copies of address values into variables of their own, and numbers for the symbols the points-to analysis follows.
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM;
 typedef void (__fastcall *Insert)(Tuple *, Tuple *);
 
 
-struct tagSYM {
-    TupleType type;
-    char field_4[4];
-    unsigned char kind;
-    tagSYM *base;                                   // 0xc
-    tagSYM *equiv;                                  // 0x10
-    int field_14;
-    Tuple *def;                                     // 0x18
-    char field_1c[8];
-    unsigned long size;                             // 0x24
-    long offset;                                    // 0x28
-    char field_2c[0x10];
-    unsigned index;                                 // 0x3c
-    char field_40[0x10];
-    unsigned char flags;                            // 0x50
-};
 
 extern TupleType g_103fa594;
 
 // Also written as 0x101137a0 in src/sym/setdef.cpp, which counts: the link sees here that it leaves edx alone.
 __declspec(noinline) void SymSetSyDef(tagSYM *sym, Tuple *def)
 {
-    for (tagSYM *s = sym->base; s; s = s->equiv)
-        if (s == sym || (s->offset < (long)(sym->size + sym->offset) && sym->offset < (long)(s->size + s->offset)))
+    for (tagSYM *s = sym->base; s; s = s->equiv_10)
+        if (s == sym || (s->offset < (long)(sym->size_u + sym->offset) && sym->offset < (long)(s->size_u + s->offset)))
             s->def = def;
 }
 
@@ -48,7 +32,7 @@ __declspec(noinline) Tuple *sub_102352a0(Tuple *instr, Tuple *src, Insert insert
 {
     Tuple *tmp = Tuple::MakeTmpVar(src->type);
     Tuple *copy = sub_10235210(instr, tmp, src, insert, where);
-    if (!tmp->sym->base->equiv)
+    if (!tmp->sym->base->equiv_10)
         tmp->sym->def = copy;
     else
         SymSetSyDef(tmp->sym, copy);
@@ -85,7 +69,7 @@ static __forceinline int SymbolKind(Tuple *leaf)
 
 static __forceinline void NumberSym(tagSYM *sym)
 {
-    sym->index = sub_102342d0()->nextIndex;
+    sym->index_3c = sub_102342d0()->nextIndex;
     sub_102342d0()->nextIndex++;
 }
 
@@ -94,7 +78,7 @@ static __forceinline void NumberSym(tagSYM *sym)
 void sub_10235590(tagSYMWALKDATA *walk)
 {
     tagSYM *sym = *walk->slot;
-    if (sub_10234a20(sym) && !sym->def && !sym->index)
+    if (sub_10234a20(sym) && !sym->def && !sym->index_3c)
         NumberSym(sym);
     Tuple *instr = walk->instr;
     Tuple *leaf = walk->leaf;
@@ -105,18 +89,18 @@ void sub_10235590(tagSYMWALKDATA *walk)
             tagSYM *from = src->sym;
             tagSYM *to = leaf->sym;
             tagSYM *base = to->base;
-            for (tagSYM *part = from->base; part; part = part->equiv) {
+            for (tagSYM *part = from->base; part; part = part->equiv_10) {
                 if (part->offset >= from->offset &&
-                    (long)(part->size + part->offset) <= (long)(from->size + from->offset) && sub_10234a20(part)) {
-                    tagSYM *copy = SymMakeEquiv(to, part->type, part->size, part->offset - from->offset);
-                    if (!copy->index)
+                    (long)(part->size_u + part->offset) <= (long)(from->size_u + from->offset) && sub_10234a20(part)) {
+                    tagSYM *copy = SymMakeEquiv(to, part->type, part->size_u, part->offset - from->offset);
+                    if (!copy->index_3c)
                         NumberSym(copy);
                 }
             }
-            if (base != base->base && (base->flags & 8))
-                base->base->flags |= 8;
+            if (base != base->base && (base->flags_50 & 8))
+                base->base->flags_50 |= 8;
         }
     }
     if (leaf->kind == 3)
-        leaf->sym->base->flags |= 8;
+        leaf->sym->base->flags_50 |= 8;
 }

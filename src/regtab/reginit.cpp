@@ -1,9 +1,6 @@
 // Initializes the thread-local register table for a symbol, creating one if absent.
+#include "symbol.h"
 #include "context.h"
-struct tagSYM {
-    char pad_00[0x30];
-    tagSYM *regTable; // 0x30
-};
 
 #pragma pack(push, 1)
 struct tagSYMBOL {

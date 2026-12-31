@@ -1,6 +1,7 @@
 // build: ltcg /Zc:wchar_t-
 // PointsToAnalysis: the preprocessing pass, and the propagation of known addresses through the data-parallel code, so
 // that loads and stores through a pointer become plain uses of the symbol it points to.
+#include "symbol.h"
 #include "tuple.h"
 #include "pool.h"
 #include "accessors.h"
@@ -8,27 +9,6 @@
 #include <string.h>
 #include "context.h"
 
-struct tagSYM {
-    TupleType type;
-    unsigned field_4;
-    unsigned char kind;
-    tagSYM *base;                                   // 0xc: the symbol this one is a part of, or itself
-    tagSYM *equiv;                                  // 0x10: the next part
-    int field_14;
-    Tuple *def;                                     // 0x18: the only definition, if there is one
-    int field_1c;
-    unsigned key;                                   // 0x20
-    unsigned long size;                             // 0x24
-    long offset;                                    // 0x28
-    char field_2c[0xc];
-    unsigned tag;                                   // 0x38
-    unsigned index;                                 // 0x3c
-    unsigned addrKey;                               // 0x40: the address a symbol with one definition holds
-    long addrOffset;                                // 0x44
-    char field_48[8];
-    unsigned char flags;                            // 0x50
-    char field_51[0x13];
-};
 
 struct tagEDGE {
     void *field_0;
@@ -195,14 +175,14 @@ static __forceinline int HasDef(Tuple *leaf)
 // Also written as 0x101137a0 in src/sym/setdef.cpp, which counts: the link sees here that it leaves edx alone.
 __declspec(noinline) void SymSetSyDef(tagSYM *sym, Tuple *def)
 {
-    for (tagSYM *s = sym->base; s; s = s->equiv)
-        if (s == sym || (s->offset < (long)(sym->size + sym->offset) && sym->offset < (long)(s->size + s->offset)))
+    for (tagSYM *s = sym->base; s; s = s->equiv_10)
+        if (s == sym || (s->offset < (long)(sym->size_u + sym->offset) && sym->offset < (long)(s->size_u + s->offset)))
             s->def = def;
 }
 
 static __forceinline void SetDef(Tuple *leaf, Tuple *def)
 {
-    if (!leaf->sym->base->equiv)
+    if (!leaf->sym->base->equiv_10)
         leaf->sym->def = def;
     else
         SymSetSyDef(leaf->sym, def);
@@ -351,7 +331,7 @@ static __forceinline void ReplaceDerefs(Tuple *t)
                 long offset = address->sym->addrOffset;
                 if (key) {
                     tagSYM *sym = SymKeyToSym(key);
-                    if (!(sym->flags & 2)) {
+                    if (!(sym->flags_50 & 2)) {
                         tagSYM *equiv = SymMakeEquiv(sym, t->type, SizeOf(t), offset);
                         Tuple *value = Tuple::MakeSym(SymExtractOpcode[sym->kind], t->type, equiv);
                         if (leaf == t->dst)
@@ -435,8 +415,8 @@ static __forceinline bool IsKnown(unsigned __int64 bits)
 static __forceinline tagSYM *MakePart(tagSYM *sym, Tuple *leaf, long offset)
 {
     tagSYM *part = SymMakeEquiv(sym, leaf->type, SizeOf(leaf), offset);
-    if ((sym->flags & 8) && sym != sym->base)
-        sym->base->flags |= 8;
+    if ((sym->flags_50 & 8) && sym != sym->base)
+        sym->base->flags_50 |= 8;
     return part;
 }
 
@@ -458,7 +438,7 @@ void PointsToAnalysis::ProcessInstrForAddrOfPropagation(Tuple *t, AddrOf *list)
                 PropagateAddrOfForMBSyms(dst->sym, MakePart(sym, src, a.offset), list);
             } else {
                 tagSYM *part = SymFindEquiv(sym, src->type, SizeOf(src), a.offset, 0);
-                if (part && (part->def || part->index)) {
+                if (part && (part->def || part->index_3c)) {
                     new ((void *)&a) AddrOf(GetAddrOf(part, list));
                     SetAddrOf(dst->sym, list, a);
                 } else
@@ -477,7 +457,7 @@ void PointsToAnalysis::ProcessInstrForAddrOfPropagation(Tuple *t, AddrOf *list)
                 PropagateAddrOfForMBSyms(MakePart(sym, src, a.offset), src->sym, list);
             } else if (SymbolKind(src) && sub_10234a20(src->sym)) {
                 tagSYM *part = SymFindEquiv(sym, dst->type, SizeOf(dst), a.offset, 0);
-                if (part && (part->def || part->index)) {
+                if (part && (part->def || part->index_3c)) {
                     new ((void *)&a) AddrOf(GetAddrOf(src->sym, list));
                     SetAddrOf(part, list, a);
                 }
@@ -621,7 +601,7 @@ static __forceinline Tuple *MakeIndirect(Tuple *leaf, Tuple *t)
     Tuple *tmp = address->dst;
     // Both ways to set the definition read the symbol again. Not with volatile: c2 takes every local whose address was
     // passed on to be in use at a volatile read, and Preprocess's iterators would keep their stack slots to themselves.
-    if (!tmp->sym->base->equiv) {
+    if (!tmp->sym->base->equiv_10) {
         _ReadBarrier();
         tmp->sym->def = address;
     } else {
@@ -646,11 +626,11 @@ void PointsToAnalysis::Preprocess()
     for (SymChunk *chunk = tlsContext.symtab->head; chunk; chunk = chunk->next) {
         for (tagSYM *s = chunk->items; s < chunk->end; ++s) {
             if (s->kind != 0x10) {
-                s->flags &= 0xd5;
+                s->flags_50 &= 0xd5;
                 s->tag = 0;
                 s->addrKey = 0;
                 s->addrOffset = 0;
-                s->index = 0;
+                s->index_3c = 0;
             }
         }
     }
@@ -660,12 +640,12 @@ void PointsToAnalysis::Preprocess()
         tagSYM *sym = it->second.sym;
         unsigned tag = it->first;
         if (sym != sym->base) {
-            sym->flags &= ~2;
+            sym->flags_50 &= ~2;
             sym->tag = 0;
             sym = sym->base;
             it->second.sym = sym;
         }
-        sym->flags |= 2;
+        sym->flags_50 |= 2;
         sym->tag = tag;
     }
     if (IsDPDebugCodegen())
@@ -706,12 +686,12 @@ void PointsToAnalysis::Preprocess()
 
             if (tlsContext.optimizing) {
                 Tuple *dst = t->dst;
-                if (dst && SymbolKind(dst) && (dst->sym->base->flags & 2))
+                if (dst && SymbolKind(dst) && (dst->sym->base->flags_50 & 2))
                     Tuple::ReplaceDst(t, dst, MakeIndirect(dst, t));
                 Tuple *nextSrc;
                 for (Tuple *src = t->src; src; src = nextSrc) {
                     nextSrc = src->next;
-                    if (SymbolKind(src) && (src->sym->base->flags & 2))
+                    if (SymbolKind(src) && (src->sym->base->flags_50 & 2))
                         Tuple::ReplaceSrc(t, src, MakeIndirect(src, t));
                 }
             }
@@ -742,7 +722,7 @@ void PointsToAnalysis::Preprocess()
             if (op == 0x510 || op == 0x525) {
                 Tuple *src = t->src;
                 Tuple *dst = t->dst;
-                if (SymbolKind(src) && IsSymbolAgain(src) && Read_sym(src)->def && !(src->sym->flags & 0x20)) {
+                if (SymbolKind(src) && IsSymbolAgain(src) && Read_sym(src)->def && !(src->sym->flags_50 & 0x20)) {
                     Tuple *def = src->sym->def;
                     if (dst->kind != 6 || ((def->opcode == 0x510 || def->opcode == 0x525) && KindOf(def->src) != 6)) {
                         Tuple::MoveBefore(t, def);

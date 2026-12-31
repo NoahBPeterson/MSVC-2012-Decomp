@@ -1,4 +1,5 @@
 // build: ltcg
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
@@ -8,20 +9,9 @@ extern "C" void _WriteBarrier();
 
 struct tagFUNC;
 struct tagBLOCK;
-struct tagSYM;
 
 
 
-struct tagSYM {
-    char pad_0[0xc];
-    tagSYM *home;
-    char pad_10[8];
-    Tuple *def;
-    char pad_1c[8];
-    int size;
-    int offset;
-    char pad_2c[0x64 - 0x2c];
-};
 
 unsigned long MapOpcode(unsigned long op);
 void LoMakeCmpAdjacent(Tuple *a, Tuple *b);

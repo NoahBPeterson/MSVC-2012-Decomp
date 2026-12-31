@@ -1,3 +1,4 @@
+#include "symbol.h"
 #include "flowblocks.h"
 #include "try_info.h"
 #include "context.h"
@@ -62,13 +63,6 @@ int FuncHasScopeExitFlow(tagFUNC *func)
 }
 
 #pragma pack(push, 1)
-struct tagSYM {
-    char field_0[0x35];
-    unsigned char flags_35;
-    char field_36;
-    Tuple *label;
-    int level;
-};
 #pragma pack(pop)
 Tuple *SehGetScopeGotoLabel(Tuple *, Tuple *, int, void (*)(Tuple *));
 

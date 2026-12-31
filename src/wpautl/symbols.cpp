@@ -1,4 +1,5 @@
 // build: /Ob1
+#include "symbol.h"
 #include "tuple.h"
 
 struct tagSYMBOL {
@@ -17,10 +18,6 @@ struct SymbolInfo {
     int field_10;
 };
 
-struct tagSYM {
-    char field_0[12];
-    SymbolInfo *info;
-};
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
@@ -43,7 +40,7 @@ int WpaEntryIsTrackable(tagSYMBOL *entry)
 // @ 0x100ceb20 exact
 void WpaSetSymNoRestrict(tagSYM *sym, WPA_PHASE)
 {
-    tagSYMBOL *symbol = sym->info->symbol;
+    tagSYMBOL *symbol = sym->info_c->symbol;
     if (symbol->kind == 1)
         SSSetIsWpaNoRestrict(symbol, 1);
 }
@@ -51,7 +48,7 @@ void WpaSetSymNoRestrict(tagSYM *sym, WPA_PHASE)
 // @ 0x101a8510 forced conv ?SSSetIsWpaNoConst@@YIIPAUtagSYMBOL@@I@Z dead=1
 void WpaSetSymIsNotGlobConst(tagSYM *sym)
 {
-    tagSYMBOL *symbol = sym->info->symbol;
+    tagSYMBOL *symbol = sym->info_c->symbol;
     if (symbol && symbol->kind == 1)
         SSSetIsWpaNoConst(symbol, 1);
 }
@@ -59,7 +56,7 @@ void WpaSetSymIsNotGlobConst(tagSYM *sym)
 // @ 0x100d06e0 forced 0,1,3,4,2
 int WpaSymIsGlobal(tagSYM *sym)
 {
-    tagSYMBOL *symbol = sym->info->symbol;
+    tagSYMBOL *symbol = sym->info_c->symbol;
     return symbol && (symbol->flags & 0x20);
 }
 
@@ -72,7 +69,7 @@ int WpaSsrIsCtor(tagSYMBOL *symbol)
 // @ 0x100ce7c0 exact
 int WpaSymIsUnaliasedScalar(tagSYM *sym)
 {
-    return WpaSymIsSafe(sym) && !sym->info->field_10;
+    return WpaSymIsSafe(sym) && !sym->info_c->field_10;
 }
 
 // @ 0x10101be0 forced 0,3,4,1,2

@@ -1,23 +1,12 @@
 // build: /O2
 // The value table of the late global optimizer: counts the uses of each value and notes the instruction that defines it.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 struct tagSYMBOL {
     char field_0[0x10];
     int field_10;
-};
-struct tagSYM {
-    char field_0[8];
-    unsigned char storage;                  // +8
-    unsigned char flags_9;
-    unsigned char flags_a;
-    char field_b;
-    tagSYMBOL *symbol;                      // +0xc
-    char field_10[0x10];
-    unsigned long number;                   // +0x20: of the register
-    char field_24[0x20];
-    unsigned char flags_44;                 // +0x44
 };
 
 
@@ -91,9 +80,9 @@ template<List list> static __forceinline bool NotesDefinition(Tuple *leaf)
         return true;
     if (leaf->kind == 2) {
         tagSYM *sym = leaf->sym;
-        if (sym->symbol->field_10 == 0
+        if (sym->symbol_c_symbol->field_10 == 0
                 && (sym->storage == 3 || sym->storage == 4 || sym->storage == 5 || sym->storage == 6)
-                && !((sym->flags_9 & 2) && (sym->flags_a & 0x80)))
+                && !((sym->flags & 2) && (sym->flags_a & 0x80)))
             return true;
     }
     return false;

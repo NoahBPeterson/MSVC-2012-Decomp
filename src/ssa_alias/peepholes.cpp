@@ -1,4 +1,5 @@
 // SSA peepholes: late pattern rewrites.
+#include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
@@ -66,7 +67,6 @@ void SsaOptKillWith(tagKillAct *act)
     }
 }
 
-struct tagSYM;
 struct tagBLOCK;
 
 int SsaOptHshRegOrUnaliasedSym(tagSYM *sym);
@@ -197,22 +197,6 @@ void SsaIncreaseCurrentVarLimit()
     tlsContext.tls_11498 = newLimit;
 }
 
-struct tagSYM {
-    int field_0;
-    int field_4;
-    unsigned char kind;                                // field_8
-    unsigned char field_9;
-    unsigned char field_a;
-    unsigned char field_b;
-    void *field_c;
-    int field_10;
-    int field_14;
-    int field_18;
-    int field_1c;
-    unsigned field_20;
-    char field_24[0x20];
-    unsigned char field_44;
-};
 
 struct ScalarList {
     int field_0;
@@ -232,7 +216,7 @@ void SsaKillCurrentUnaliasedScalars(Tuple *t)
     SsaKillObject *obj = ((SsaKillObject **&)tlsContext.killsBySymbol)[hash];
     if (obj && obj->child)
         SsaOptKillWith(obj->child);
-    ScalarList *p = (ScalarList *)SsaOptUnaliasedScalarSym(t)->field_c;
+    ScalarList *p = (ScalarList *)SsaOptUnaliasedScalarSym(t)->base_p;
     while (p) {
         int h2 = SsaOptHshLeaf(t);
         SsaKillObject *obj2 = ((SsaKillObject **&)tlsContext.killsBySymbol)[h2];
@@ -251,17 +235,17 @@ struct HshEntry {
 // @ 0x101e5ce0 exact
 int SsaOptHshRegOrUnaliasedSym(tagSYM *sym)
 {
-    void **pfield = &sym->field_c;
+    void **pfield = &sym->base_p;
     tagSYM *field_c = (tagSYM *)*pfield;
-    unsigned bucket = field_c->field_20 % 0xd3;
+    unsigned bucket = field_c->number % 0xd3;
     HshEntry *p = (HshEntry *)((void **&)tlsContext.tls_11490)[bucket];
     while (p) {
         tagSYM *k = (tagSYM *)p->field_8;
         if (tlsContext.renamesParts) {
-            if (field_c->field_20 == k->field_20 && ((tagSYM *)*pfield)->kind == k->kind)
+            if (field_c->number == k->number && ((tagSYM *)*pfield)->kind == k->kind)
                 return p->field_4;
         } else {
-            if (sym->field_20 == k->field_20 && sym->kind == k->kind)
+            if (sym->number == k->number && sym->kind == k->kind)
                 return p->field_4;
         }
         p = p->field_0;
@@ -361,7 +345,7 @@ static __forceinline bool TrackedSource(Tuple *leaf)
     if (!LeafKind(leaf) && !MemRefKind(leaf))
         return false;
     return !(leaf->kind == 1 && leaf->reg && leaf->reg->kind == 1 &&
-             (RegAttrib[leaf->reg->field_20] & 4));
+             (RegAttrib[leaf->reg->number] & 4));
 }
 
 class ValidateNoWorkerWrite;
@@ -371,16 +355,16 @@ extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 static __forceinline bool ScalarSource(Tuple *leaf)
 {
     if (NoCodeGenPass.value)
-        return leaf->kind == 1 || (leaf->kind == 2 && (leaf->sym->field_44 & 4));
+        return leaf->kind == 1 || (leaf->kind == 2 && (leaf->sym->flags_44 & 4));
     if (leaf->kind == 1)
         return true;
     if (leaf->kind != 2)
         return false;
     tagSYM *sym = leaf->sym;
-    if (((tagSYM *)sym->field_c)->field_10)
+    if (((tagSYM *)sym->base_p)->field_10)
         return false;
     // Compare the class in memory at each test, as in the scalar checks in core.cpp.
     volatile unsigned char *kind = &sym->kind;
     return (*kind == 3 || *kind == 4 || *kind == 5 || *kind == 6)
-        && (!(sym->field_9 & 2) || !(sym->field_a & 0x80));
+        && (!(sym->flags & 2) || !(sym->field_a & 0x80));
 }

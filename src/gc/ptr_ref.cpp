@@ -1,12 +1,9 @@
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM {
-    char field_0[0xa];
-    unsigned char flags;
-};
 
 static __forceinline void CopyPtrRef(Tuple *t, Tuple *src)
 {
-    if (((1u << src->kind) & 6) && (src->sym->flags & 0x40))
+    if (((1u << src->kind) & 6) && (src->sym->flags_a & 0x40))
         t->set_isGcPtrRef(1);
 }
 
@@ -28,8 +25,8 @@ void GCSetPtrRefTuple(Tuple *t)
     case 0x553:
         if ((1u << t->dst->kind) & 6) {
             if (t->flags & 0x80)
-                t->dst->sym->flags |= 0x40;
-            if (t->dst->sym->flags & 0x40)
+                t->dst->sym->flags_a |= 0x40;
+            if (t->dst->sym->flags_a & 0x40)
                 t->set_isGcPtrRef(1);
         }
     }

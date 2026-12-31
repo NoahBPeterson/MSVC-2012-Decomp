@@ -1,11 +1,6 @@
+#include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;
-    int field_8;
-    tagSYM *base;
-};
 struct tagSYMBOL { char field_0[0x28]; unsigned long number; };
 struct tagSSRTREE { int field_0; tagBV *bits; };
 class ValidateNoWorkerWrite;

@@ -1,5 +1,6 @@
 // build: /O2
 // Propagate one variable through the iterated dominance frontier.
+#include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include <intrin.h>
@@ -19,12 +20,6 @@ struct VectorPools {
 };
 extern const BitWord BIT_clear_masks[];
 
-struct tagSYM {
-    char field_0[9];
-    unsigned char flags9, flagsA;
-    char field_b[0x20 - 0xb];
-    unsigned long number;
-};
 struct tagOPTRENAME {
     char field_0[8];
     Tuple *instruction;
@@ -302,13 +297,13 @@ void SsaInsertVirtualDominanceFrontier(tagOPTRENAME *rn, tagBLOCK *b, int kind)
                 // Large code-phi sites also collect the affected symbol numbers.
                 if (kind == 4 && y->field_98 >= 500 && rn->instruction->opcode == 0x4fc) {
                     tagSYM *sym = rn->instruction->sym;
-                    if (!(sym->flags9 & 2)) {
+                    if (!(sym->flags & 2)) {
                         if (!state->activeSymbols) {
                             state->activeSymbols = NewVector(SymbolPool);
                             state->filteredSymbols = NewVector(SymbolPool);
                         }
                         SbvSetBit(state->activeSymbols, sym->number);
-                        if (!(sym->flagsA & 0x80))
+                        if (!(sym->flags_a & 0x80))
                             SbvSetBit(state->filteredSymbols, sym->number);
                     }
                 }

@@ -1,4 +1,5 @@
 // build: ltcg /O2 /Oy-
+#include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
@@ -52,23 +53,11 @@ void SbvSetBit(tagBV *, unsigned long);
 unsigned char SbvTestBit(tagBV *, unsigned long);
 unsigned long SbvNextEx(tagBV *, tagSBVNEXTPOS *);
 
-struct tagSYM;
 struct tagPAS {
     tagPAS *next;
     tagSYM *sym;
 };
 tagPAS *ItfGetPas(unsigned);
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    tagSYM *equiv;
-    char field_10[16];
-    unsigned long number;
-    char field_24[20];
-    tagPAS *members;
-    int field_3c;
-    int slot;
-};
 
 enum { FirstRef = 0x20000 };
 

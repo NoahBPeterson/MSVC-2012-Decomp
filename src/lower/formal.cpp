@@ -1,4 +1,5 @@
 // Lowering: the registers and the home slots of a function's formal parameters.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
@@ -20,14 +21,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 
-struct tagSYM {
-    char field_0[4];
-    tagSYMBOL *symbol;                      // 0x04
-    unsigned char kind;                     // 0x08
-    char field_9[3];
-    tagSYM *root;                           // 0x0c
-    tagSYM *nextEquiv;                      // 0x10
-};
 
 
 struct tagBLOCK { char field_0[0x1c]; Tuple *firstTuple; };

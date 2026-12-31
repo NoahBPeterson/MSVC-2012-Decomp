@@ -2,18 +2,13 @@
 // GSOptCheckOffsetAndScale (gs.obj): decompose an address operand into symbol, offset and scale.
 // Recursive over the definition of a register operand; the constants found are folded into *poffset / *pscale.
 
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 
-struct tagSYM;
 
 
 
-struct tagSYM {
-    unsigned type;                                  // 0
-    char pad_4[0x14];
-    Tuple *def;                                     // 0x18: its only definition
-};
 
 CHECKED_READ(def)
 CHECKED_READ(value)

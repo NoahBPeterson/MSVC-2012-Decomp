@@ -1,9 +1,9 @@
 // build: ltcg /Ob1
 // Lowers refanyval: an intrinsic that gives the address held in a typed reference after checking its class.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 enum tagMEMPOOL { MEMPOOL_DEFAULT };
-struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
 enum TyBaseType { TYBT_NONE };
@@ -14,27 +14,6 @@ struct tagSYMLINK {
     int field_8;
     void *field_c;
     int field_10;
-};
-struct tagSYM {
-    int field_0;
-    int field_4;
-    unsigned char kind;
-    unsigned char field_9;
-    unsigned char field_a;
-    unsigned char field_b;
-    union { tagSYMLINK *owner; tagSYM *first; };
-    tagSYM *next;
-    int field_14;
-    Tuple *def;
-    int field_1c;
-    int number;
-    int field_24;
-    int field_28;
-    int field_2c;
-    int field_30;
-    int field_34;
-    int field_38;
-    Tuple *last;
 };
 struct tagLOADSYM { Tuple *def0; int field_4; unsigned char field_8; unsigned char field_9; unsigned char flags; };
 // The real body (0x10048420), here so the linked build sees what it changes.

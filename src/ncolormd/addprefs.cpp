@@ -1,11 +1,8 @@
 // Avoid base registers that would require extra address encoding bytes.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM {
-    char field_0[0x44];
-    tagBV *antiPreference;
-};
 
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)

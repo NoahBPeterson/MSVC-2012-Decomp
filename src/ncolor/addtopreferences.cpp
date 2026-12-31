@@ -1,20 +1,12 @@
 // Gather register preferences for a tuple, preserving an existing list and
 // optionally appending new preferences to its tail.
+#include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
 
 extern const BitWord BIT_masks[];
 
-struct tagSYM {
-    char pad_0[0xc];
-    tagSYM *home;
-    char pad_10[0x10];
-    unsigned index;
-    char pad_24[0x10];
-    tagSYM *nextPreference;
-    union { unsigned candidate; unsigned position; };
-};
 
 struct tagNCOLREGION {
     char pad_0[0x1c];
@@ -98,7 +90,7 @@ tagSYM *NColAddToPreferences(Tuple *t, unsigned position, tagBV *allowed,
     if (p)
         return head;
 
-    reg->position = position;
+    reg->position_38 = position;
     if (!append) {
         reg->nextPreference = head;
         return reg;

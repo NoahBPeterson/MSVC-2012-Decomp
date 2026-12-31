@@ -1,4 +1,5 @@
 // build: ltcg /Ob1
+#include "symbol.h"
 #include "tuple.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -7,12 +8,6 @@ struct tagBLOCK {
     Tuple *first, *last;
     char field_24[0x88];
     Tuple *loop;
-};
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    char field_9[0xf];
-    Tuple *definition;
 };
 Tuple *SduTreeTop(Tuple *);
 bool VECT_IsInvariantStructAccess(Tuple *, Tuple *);

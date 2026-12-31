@@ -1,5 +1,6 @@
 // Functions of ptinl.obj, bp.obj and optimize.obj: the benefit of a partial inline,
 // and Pogo's post-dominator sets.
+#include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
@@ -8,14 +9,6 @@ enum tagMEMPOOL { Pool0, MEMPOOL_ONE, POOL_TWO };
 
 
 // The symbol behind a register or temporary operand.
-struct tagSYM {
-    char field_0[0xc];
-    tagSYM *base;               // +0x0c
-    char field_10[8];
-    Tuple *definition;          // +0x18
-    char field_1c[0xc];
-    long offset;                // +0x28
-};
 
 
 Tuple *OptLiftSrc(Tuple *t, Tuple *parent);

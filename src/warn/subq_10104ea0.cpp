@@ -1,6 +1,7 @@
 // build: ltcg
 // WrnLookforCrossPtrSuccessPath: follow an uninitialised argument through its uses to a
 // cross-pointer success path, collecting the blocks of those paths in *out.
+#include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include "accessors.h"
@@ -14,14 +15,6 @@ struct _WPAANALYSIS { tagBV *uninitArgs; };
 struct tagSYMBOL {
     char field_0[0x34];
     unsigned char kind;        // 0x34
-};
-struct tagSYM {
-    char field_0[0xc];
-    tagSYM *base;             // 0x0c: the symbol this one is a part of
-    char field_10[8];
-    Tuple *definition;        // 0x18
-    char field_1c[8];
-    int size, offset;         // 0x24, 0x28
 };
 // One edge of the flow graph.
 struct tagARC {

@@ -2,6 +2,7 @@
 // ConsiderCandidate (inline.obj): decides whether one call is put in line, and does it.
 // InDPStubProcessing and LinReleaseInlineeLineNumber have their bodies here because ConsiderCandidate relies on the
 // registers and the argument that they leave alone.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 struct tagFUNC;
@@ -24,10 +25,6 @@ struct tagSYMBOL {
 struct SymInfo {
     char field_0[4];
     tagSYMBOL *symbol;              // 0x04
-};
-struct tagSYM {
-    char field_0[0xc];
-    SymInfo *info;                  // 0x0c
 };
 
 
@@ -128,7 +125,7 @@ int ConsiderCandidate(tagCANDIDATES *cand, tagFUNC *func, int depth, int b, long
     if (LineOf(call))
         tlsContext.sourceLine = LineOf(call) + func->baseLine;
 
-    tagSYMBOL *callee = call->src->kind == 4 ? call->src->symbol : call->src->sym->info->symbol;
+    tagSYMBOL *callee = call->src->kind == 4 ? call->src->symbol : call->src->sym->info_c->symbol;
     tagMOD *module = Module();
     if ((!InDPStubProcessing() && module != callee->module && (callee->inlineFlags & 0x300)
          && ((callee->module->flags_394 ^ module->flags_394) & 0x2000))

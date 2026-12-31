@@ -1,4 +1,5 @@
 // Warning passes (warn.obj): walk a function's blocks and warn about uses of variables that nothing has initialised yet.
+#include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "accessors.h"
@@ -6,13 +7,6 @@
 
 enum tagMEMPOOL { POOL_WARN = 8 };
 
-struct tagSYM {
-    char field_0[0x0c];
-    tagSYM *root;                                       // 0x0c: the first of the symbols that share storage
-    tagSYM *next;                                       // 0x10: the next of them
-    char field_14[0x24];
-    unsigned long index;                                // 0x38
-};
 
 enum { };
 enum { KIND_SYM = 2, KIND_ADDR = 3 };
@@ -83,16 +77,16 @@ void EmitUninitWarnings(tagFUNC *func, tagBV *undefined, unsigned long count, in
                 address = false;
             for (Tuple *src = t->src; src; src = src->next) {
                 if (address && KindOf(src) == KIND_ADDR) {
-                    unsigned long index = src->sym->index;
+                    unsigned long index = src->sym->index_38;
                     if (index && SbvTestBit(undefined, index) && SymbolAt(index) && !SbvTestBit(seen, index)) {
                         for (tagSYM *part = SymbolAt(index)->root; part; part = part->next)
-                            SbvSetBit(escaped, part->index);
+                            SbvSetBit(escaped, part->index_38);
                     }
                 } else if (KindOf(src) == KIND_SYM) {
-                    unsigned long index = src->sym->index;
+                    unsigned long index = src->sym->index_38;
                     if (index && SbvTestBit(undefined, index) && SymbolAt(index)) {
                         for (tagSYM *part = SymbolAt(index)->root; part; part = part->next)
-                            SbvSetBit(seen, part->index);
+                            SbvSetBit(seen, part->index_38);
                     }
                 }
             }

@@ -1,9 +1,4 @@
-struct tagSYM {
-    char field_0[12];
-    tagSYM *equiv;
-    char field_10[16];
-    unsigned number, size;
-};
+#include "symbol.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 static __forceinline bool AtMost(unsigned reg, unsigned limit)
@@ -17,7 +12,7 @@ static __forceinline bool AtMost(unsigned reg, unsigned limit)
 int MscCanResizeRegisterToSize(tagSYM *sym, unsigned size)
 {
     unsigned reg = sym->equiv->number;
-    if (sym->size == size)
+    if (sym->size_u == size)
         return 1;
     if (reg >= 0x68 && AtMost(reg, 0x6f))
         return 0;

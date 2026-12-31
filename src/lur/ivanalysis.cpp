@@ -1,17 +1,10 @@
 // Induction-variable recognition, lookup and binary-tuple generation.
+#include "symbol.h"
 #include "lur.h"
 #include "context.h"
 
 enum SR_Action { SR_None = 0 };
 
-struct tagSYM {
-    char pad_0[8];
-    unsigned char kind;
-    char pad_9[0xf];
-    Tuple *definition;
-    int field_1c;
-    unsigned number;
-};
 
 extern const unsigned long RegAttrib[];
 

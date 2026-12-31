@@ -1,21 +1,12 @@
 // Scan each block backwards. A complete overwrite kills a symbol, whereas
 // any overlap with a live symbol is enough to include it in a setjmp copy.
+#include "symbol.h"
 #include "tuple.h"
 struct tagBV;
-struct tagSYM {
-    char pad_0[0xc];
-    tagSYM *first;
-    tagSYM *next;
-    char pad_14[0x10];
-    int size;
-    int offset;
-    char pad_2c[0x10];
-    unsigned index;
-};
 static __forceinline unsigned IndexOf(tagSYM *s)
 {
     __assume(s != 0);
-    return s->index;
+    return s->index_3c;
 }
 struct tagBLOCK {
     char pad_0[0x1c];
@@ -58,11 +49,11 @@ tagSETJMPLIST *__fastcall GetSetjmpLiveness(tagBLOCKLIST *blocks, tagBV *bv, uns
             if (!(t->flags & 1))
                 continue;
             for (Tuple *d = t->dst; d; d = d->next) {
-                if (KindOf(d) == 2 && d->sym->index) {
+                if (KindOf(d) == 2 && d->sym->index_3c) {
                     tagSYM *def = d->sym;
                     for (tagSYM *s = def->first; s; s = s->next)
                         if (def->offset <= s->offset && def->offset + def->size >= s->offset + s->size)
-                            SbvClrBit(live, s->index);
+                            SbvClrBit(live, s->index_3c);
                 }
             }
             for (Tuple *s = t->src; s; s = s->next) {
@@ -85,7 +76,7 @@ tagSETJMPLIST *__fastcall GetSetjmpLiveness(tagBLOCKLIST *blocks, tagBV *bv, uns
                         tagSYM *s = syms[i];
                         for (tagSYM *p = s->first; p; p = p->next)
                             if (s == p || (s->offset < p->offset + p->size && p->offset < s->offset + s->size))
-                                SbvSetBit(item->snapshot, p->index);
+                                SbvSetBit(item->snapshot, p->index_3c);
                     }
                     item->next = list;
                     list = item;

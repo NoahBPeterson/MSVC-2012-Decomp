@@ -1,5 +1,6 @@
 // UWCalcLocalLiveRegs: computes each block's locally generated and killed
 // physical registers from the prolog saves and restores (unwindmd.obj).
+#include "symbol.h"
 #include <string.h>
 #include "tuple.h"
 #include "context.h"
@@ -52,10 +53,6 @@ struct tagFUNC {
     tagWRAPLST *regions;           // 0xbc
 };
 
-struct tagSYM {
-    char field_0[0x20];
-    unsigned number;               // 0x20
-};
 
 struct RegisterEntry {
     char field_0[0x2c];

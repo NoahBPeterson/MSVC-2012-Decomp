@@ -1,16 +1,8 @@
 // Adds a store to the table of store chains that storecombine.obj may merge into one.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM {
-    int field_0;
-    int field_4;
-    unsigned char kind;             // 0x08
-    char field_9[3];
-    tagSYM *base;                   // 0x0c
-    char field_10[0x10];
-    unsigned number;                // 0x20
-};
 // A table of store chains: rows of stores to combine, one column per element.
 struct Chaintbl {
     int rows;                       // 0

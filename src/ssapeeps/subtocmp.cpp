@@ -1,14 +1,8 @@
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 extern const unsigned long RegAttrib[];
 
-struct tagSYM {
-    char pad[8];
-    unsigned char kind;              // +8
-    char pad2[0x17];
-    unsigned number;                 // +0x20
-    char pad3[0x40];
-};
 
 struct SsaDefUses {
     int count;                       // +0

@@ -1,4 +1,5 @@
 // Gives the set of stack parameters that hold a function's external out parameters.
+#include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
@@ -74,12 +75,6 @@ struct tagSYMBOL {
     tagCALLGRAPHNODE *node;
 };
 #pragma pack(pop)
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    char field_9[0x17];
-    int number;
-};
 struct tagFUNC {
     tagSYMBOL *symbol;
     int field_4;
@@ -114,7 +109,7 @@ tagBV *ECGGetExternalOutParameters(tagFUNC *func)
                 if (number++ == i)
                     break;
             if (p && (1 << p->kind & 0x66)) {
-                if (p->kind == 1 && p->reg && p->reg->kind == 1 && (RegAttrib[p->reg->number] & 4))
+                if (p->kind == 1 && p->reg && p->reg->kind == 1 && (RegAttrib[p->reg->number_int] & 4))
                     continue;
                 FbvSetBit(bits, p->ssaBits >> 2);
             }

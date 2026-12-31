@@ -1,4 +1,5 @@
 // Save and restore locations of callee-saved registers around blocks (shrink-wrapping). From misc.obj.
+#include "symbol.h"
 #include "context.h"
 
 extern "C" void _ReadWriteBarrier();
@@ -36,11 +37,6 @@ struct tagFUNC {
     tagGRAPH *graph;            // 0x08
 };
 
-struct tagSYM {
-    char field_0[0x2c];
-    int field_2c;               // 0x2c
-    char field_30[0x34];
-};
 
 enum SWLOC_ENUM { SWLOC_0 };
 

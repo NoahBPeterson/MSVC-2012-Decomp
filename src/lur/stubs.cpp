@@ -1,4 +1,5 @@
 // Remaining lur.obj functions. Each is a placeholder awaiting a byte-exact implementation.
+#include "symbol.h"
 #include "context.h"
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 #include "tuple.h"
@@ -172,21 +173,6 @@ struct tagSEC {
     tagSEC *next;                                  // 0x14
 };
 
-struct tagSYM {
-    int field_0[2];
-    unsigned char kind;                            // 0x8
-    unsigned char field_9;
-    unsigned char field_a;
-    unsigned char field_b;
-    tagSYM *root;                                  // 0xc
-    int field_10;
-    int field_14;
-    void *field_18;                                // 0x18
-    int field_1c;
-    int field_20;                                  // 0x20: a register symbol's number
-    int field_24[8];
-    int field_44;                                  // 0x44
-};
 
 class ValidateNoWorkerWrite {};
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
@@ -213,7 +199,7 @@ static __forceinline int IsTracked(Tuple *t)
             tagSYM *sym = t->sym;
             if (sym->root->field_10 == 0) {
                 if (sym->kind == 3 || sym->kind == 4 || sym->kind == 5 || sym->kind == 6) {
-                    if (!(sym->field_9 & 2) || !(sym->field_a & 0x80))
+                    if (!(sym->flags & 2) || !(sym->field_a & 0x80))
                         return 1;
                 }
             }
@@ -305,7 +291,7 @@ static __forceinline int IsConditionalBranch(Tuple *t)
 static __forceinline Tuple *DefinitionOf(tagSYM *sym)
 {
     __assume(sym != 0);
-    return (Tuple *)sym->field_18;
+    return (Tuple *)sym->field_18_p;
 }
 
 // The `__assume`, true because t is read next, keeps the test of LurHoistOpconvertForOpcmp's loop at its top.
@@ -438,7 +424,7 @@ int __fastcall LurLoopTailIsTrivial(tagLOOP *loop)
             Tuple *dst = t->dst;
             if (!HasSym(dst))
                 return 0;
-            if (IsSymKind(dst) && dst->sym->field_18)
+            if (IsSymKind(dst) && dst->sym->field_18_p)
                 continue;
             tagSYM *root = dst->sym->root;
             if (record->primary && record->primary->sym->root == root)
@@ -527,7 +513,7 @@ void __fastcall LurOptimizeBlock(tagLOOP *loop, tagBLOCK *block)
             if (IsPulledDup(i))
                 continue;
             Tuple *dst = PulledInstr(i)->dst;
-            if (HasSym(dst) && dst->sym->field_18) {
+            if (HasSym(dst) && dst->sym->field_18_p) {
                 Tuple *user = 0;
                 Tuple *old = PulledInstr(i)->dst;
                 Tuple *instr = PulledInstr(i);
@@ -535,7 +521,7 @@ void __fastcall LurOptimizeBlock(tagLOOP *loop, tagBLOCK *block)
                 SymPromoteTmpvar(tmp->sym, 1);
                 Tuple *use = LurFindSdsuUseInstr(block, old, &user);
                 if (old->sym->root->field_10 == 0)
-                    old->sym->field_18 = 0;
+                    old->sym->field_18_p = 0;
                 else
                     SymSetSyDef(old->sym, 0);
                 Tuple::ReplaceSrc(user, use, Tuple::Copy(tmp, MEMPOOL_DEFAULT));
@@ -578,10 +564,10 @@ void __fastcall LurPullInvariantInstr(tagLOOP *loop, Tuple *t)
     if ((*(LurPulledTable *)tlsContext.pulled).count >= 64)
         return;
     for (Tuple *src = t->src; src; src = src->next) {
-        if (HasSym(src) && src->sym->field_18) {
+        if (HasSym(src) && src->sym->field_18_p) {
             for (int i = 0; i < (*(LurPulledTable *)tlsContext.pulled).count; i++) {
                 Tuple *dst = PulledInstr(i)->dst;
-                if (HasSym(dst) && dst->sym->field_18 && LurSymsEqual(src->sym, dst->sym)) {
+                if (HasSym(dst) && dst->sym->field_18_p && LurSymsEqual(src->sym, dst->sym)) {
                     (*(LurPulledTable *)tlsContext.pulled).entries[i].dup = 1;
                     break;
                 }
@@ -611,7 +597,7 @@ int __fastcall LurSearchUse(Tuple *def, tagBLOCK *block, tagBV *visited)
             for (Tuple *src = t->src; src; src = src->next) {
                 if (!HasSym(src) && !IsMemory(src))
                     continue;
-                if (src->kind == 1 && src->reg && src->reg->kind == 1 && (RegAttrib[src->reg->field_20] & 4))
+                if (src->kind == 1 && src->reg && src->reg->kind == 1 && (RegAttrib[src->reg->number_int] & 4))
                     continue;
                 if (def == src->ud_link)
                     return 1;
@@ -714,7 +700,7 @@ Tuple *__fastcall LurWhileGenFinalValues(tagLOOP *loop, Tuple *branch, Tuple *wh
 int __fastcall SsaInvariantDst(tagLOOP *loop, Tuple *dst, Tuple *instr)
 {
     if (dst) {
-        if (((1 << dst->kind) & 6) && dst->sym->field_18)
+        if (((1 << dst->kind) & 6) && dst->sym->field_18_p)
             return 1;
         if (IsTracked(dst) && (dst->field_14 & ~3) && instr->opcode == 0x510 && LurDominatingCycle(loop, dst, instr))
             return 1;

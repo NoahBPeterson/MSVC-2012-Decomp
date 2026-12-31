@@ -4,29 +4,13 @@
 //
 // The whole-program link: SmdCanResizeReg reads none of its arguments, so the original loads neither its first nor its
 // third one, and it keeps sizeA in edx over the call. Its body is here for that.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
 
 // With these two constructors the class is not plain data, so an argument of this type is built in its slot.
 
 
-struct tagSYM {
-    int field_0;
-    int field_4;
-    unsigned char kind;                             // 0x08
-    unsigned char field_9;                          // 0x09, flags
-    unsigned char field_a;
-    unsigned char field_b;
-    tagSYM *base;                                   // 0x0c
-    int field_10;
-    int field_14;
-    Tuple *definition;                              // 0x18
-    int field_1c;
-    int field_20;
-    int size;                                       // 0x24
-    int offset;                                     // 0x28, in the base symbol
-};
 
 struct tagMOD {
     char field_0[0x398];
@@ -93,7 +77,7 @@ int SzoReplace(Tuple *t, Tuple *a, Tuple *b, Tuple *(*f)(Tuple *, Tuple *, Tuple
                 if (sizeB > 0 && sizeA > 0 && sizeA != sizeB)
                     return 0;
             } else if (GlobalFlags() & 0x78000000) {
-                if (b->sym && (b->sym->field_9 & 2) && a->type.size() + b->sym->offset + sizeA > b->sym->base->size)
+                if (b->sym && (b->sym->flags & 2) && a->type.size() + b->sym->offset + sizeA > b->sym->base->size)
                     return 0;
             }
             if (!SmdCanResizeReg(b->sym, sizeA, sizeB))
@@ -106,7 +90,7 @@ int SzoReplace(Tuple *t, Tuple *a, Tuple *b, Tuple *(*f)(Tuple *, Tuple *, Tuple
             break;
         case 2:
             if (t->opcode == 0x4fc) {
-                if ((GlobalFlags() & 0x78000000) && (b->sym->field_9 & 2) &&
+                if ((GlobalFlags() & 0x78000000) && (b->sym->flags & 2) &&
                     a->type.size() + b->sym->offset > b->sym->base->size)
                     return 0;
                 break;

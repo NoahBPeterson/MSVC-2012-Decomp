@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // Functions of ptinl.obj and codew.obj (batch 176).
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "wvm_opcodes.h"
@@ -7,22 +8,6 @@
 CHECKED_READ(offset)
 CHECKED_READ(field_28)
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;         // 0x08
-    char field_9[3];
-    tagSYM *equiv;              // 0x0c
-    tagSYM *nextEquiv;          // 0x10
-    int field_14;               // 0x14
-    Tuple *definition;          // 0x18
-    int field_1c;               // 0x1c
-    unsigned long key;          // 0x20
-    long size;                  // 0x24
-    long offset;                // 0x28
-    char field_2c[8];           // 0x2c
-    unsigned char field_34;     // 0x34
-    unsigned char field_35;     // 0x35
-};
 
 struct tagBV;
 struct tagARC;

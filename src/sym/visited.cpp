@@ -1,7 +1,4 @@
-struct tagSYM {
-    unsigned char field_0[10];
-    unsigned char flags;
-};
+#include "symbol.h"
 
 struct tagSYMWALKDATA {
     tagSYM **slot;
@@ -10,5 +7,5 @@ struct tagSYMWALKDATA {
 // @ 0x100909f0 exact
 void SymMarkVisited(tagSYMWALKDATA *walk)
 {
-    (*walk->slot)->flags |= 2;
+    (*walk->slot)->flags_a |= 2;
 }

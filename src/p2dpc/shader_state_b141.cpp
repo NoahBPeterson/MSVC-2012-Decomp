@@ -1,17 +1,8 @@
 // Small helpers that keep the shader's per-thread record and the instruction list in step.
+#include "symbol.h"
 #include "tuple.h"
 #include <string.h>
 
-struct tagSYM {
-    TupleType type;
-    int field_4;
-    unsigned char kind;
-    tagSYM *base;
-    int field_10, field_14;
-    Tuple *def;                          // 0x18
-    char field_1c[0x34];
-    unsigned char flags;                 // 0x50
-};
 struct callStubInfo {
     char field_0[0x34];
     tagBV *written;                      // 0x34
@@ -118,8 +109,8 @@ int sub_102378b0(Tuple *t, Tuple *src)
         __int64 value = ((IntConst *)src)->Value();
         if (value)
             Tuple::ReplaceSrc(t, src, Tuple::MakeIntConst(src->type, value / 4));
-    } else if (HasSymbol(src) && !(src->operandFlags & 0x80) && !(src->sym->flags & 0x10)) {
-        src->sym->flags |= 0x10;
+    } else if (HasSymbol(src) && !(src->operandFlags & 0x80) && !(src->sym->flags_50 & 0x10)) {
+        src->sym->flags_50 |= 0x10;
         result = 1;
     }
     return result;

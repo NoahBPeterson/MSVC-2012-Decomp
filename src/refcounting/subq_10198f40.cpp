@@ -2,14 +2,9 @@
 // the copy behind `*where` and returns the operand that reads it (the operand itself when nothing defines it).
 // build: ltcg
 
+#include "symbol.h"
 #include "tuple.h"
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;                             // 0x08
-    char field_9[0xf];
-    Tuple *definition;                              // 0x18
-};
 
 class RefCounting {
     static Tuple *CopySdsuLeaf(Tuple *leaf, Tuple *ref, Tuple **where);

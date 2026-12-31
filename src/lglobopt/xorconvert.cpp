@@ -1,13 +1,8 @@
 // Removing a tuple or replacing it with an xor of its XMM halves.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 struct tagBV;
-struct tagSYM {
-    char pad_0[0xc];
-    tagSYM *fullReg;                                   // +0xc
-    char pad_10[0x10];
-    unsigned regNumber;                                // +0x20
-};
 struct tagBLOCK;
 
 
@@ -38,7 +33,7 @@ void __fastcall LgoRemoveOrConvertToXor(Tuple *t, tagBV *zero, tagBV *written)
         dst->next != 0)
         return;
 
-    unsigned number = MscGetCorrespondingXMMRegister(dst->reg, 0)->fullReg->regNumber;
+    unsigned number = MscGetCorrespondingXMMRegister(dst->reg, 0)->fullReg->number;
     CContext *state = &tlsContext;
     __assume(state != 0);
     unsigned bit = (number - ((RegBaseOuter *)state->registers)->inner->baseReg) * 4;
@@ -51,7 +46,7 @@ void __fastcall LgoRemoveOrConvertToXor(Tuple *t, tagBV *zero, tagBV *written)
     // Nothing to do where the register is known to be zero already: the instruction goes either way.
     if (!FbvTestBit(zero, bit + 3) || !FbvTestBit(zero, bit + 2) || !FbvTestBit(zero, bit + 1)
             || !FbvTestBit(zero, bit)) {
-        Tuple *reg = Tuple::MakePhysReg(MscGetCorrespondingXMMRegister(dst->reg, 0)->regNumber, g_103fa2b8);
+        Tuple *reg = Tuple::MakePhysReg(MscGetCorrespondingXMMRegister(dst->reg, 0)->number, g_103fa2b8);
         Tuple::MakeBinary(0x2b7, g_103fa2b8, reg, reg, reg, Tuple::InsertBefore, t);
     }
     Tuple::Remove(t, 0);

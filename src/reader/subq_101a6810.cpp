@@ -1,8 +1,8 @@
 // build: ltcg
 // Reverts a zero initialization: a memset intrinsic that zeroes a symbol's
 // range becomes one assignment per element (reader.obj).
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM;
 struct tagBLOCK;
 
 
@@ -14,14 +14,6 @@ struct s_realt {
 extern s_realt Flzero;
 
 
-struct tagSYM {
-    char field_0[0xc];                              // 0x00
-    tagSYM *field_c;                                // 0x0c
-    char field_10[8];                               // 0x10
-    Tuple *value;                                   // 0x18
-    char field_1c[0xc];                             // 0x1c
-    int field_28;                                   // 0x28
-};
 
 tagSYM *__fastcall SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);
 
@@ -62,7 +54,7 @@ Tuple *__fastcall RdrRevertZeroInit(Tuple *t, tagSYM *base, TupleType type, int 
     Tuple *dst = t->dst;
     if (!IsSymLeaf(dst))
         return 0;
-    if (!dst->sym->value)
+    if (!dst->sym->value_18)
         return 0;
     Tuple *use = Tuple::FindUse(t, 0);
     if (!use)
@@ -72,18 +64,18 @@ Tuple *__fastcall RdrRevertZeroInit(Tuple *t, tagSYM *base, TupleType type, int 
     if (!IsIntrin(use, 0xad))
         return 0;
     Tuple *src = use->src;
-    Tuple *arg = src->sym->value->src;
+    Tuple *arg = src->sym->value_18->src;
     if (!IsRegLeaf(arg))
         return 0;
-    if (arg->sym->field_c != base)
+    if (arg->sym->base != base)
         return 0;
-    if (arg->sym->field_28 != offset)
+    if (arg->sym->offset != offset)
         return 0;
-    Tuple *val = Next(src)->sym->value->src;
+    Tuple *val = Next(src)->sym->value_18->src;
     if (val->kind != 7 || val->value != 0)
         return 0;
     // Volatile, because the original loads src->next again here.
-    Tuple *v3 = (*(Tuple *volatile *)&src->next)->next->sym->value;
+    Tuple *v3 = (*(Tuple *volatile *)&src->next)->next->sym->value_18;
     val = v3->src;
     if (val->kind != 7 || val->value != end - offset)
         return 0;
@@ -103,12 +95,12 @@ Tuple *__fastcall RdrRevertZeroInit(Tuple *t, tagSYM *base, TupleType type, int 
         last = Tuple::MakeUnary(0x510, type, Tuple::MakeSymSimple(equiv), zero, Tuple::InsertBefore, t);
     }
     if (Next(use->src->next->next)) {
-        Tuple::Remove(use->src->next->next->next->sym->value, 0);
-        Tuple::Remove(use->src->next->next->sym->value, 0);
+        Tuple::Remove(use->src->next->next->next->sym->value_18, 0);
+        Tuple::Remove(use->src->next->next->sym->value_18, 0);
     } else
         Tuple::Remove(v3, 0);
-    Tuple::Remove(use->src->next->sym->value, 0);
-    Tuple::Remove(use->src->sym->value, 0);
+    Tuple::Remove(use->src->next->sym->value_18, 0);
+    Tuple::Remove(use->src->sym->value_18, 0);
     Tuple::Remove(use, 0);
     return last;
 }

@@ -1,9 +1,6 @@
+#include "symbol.h"
 #include "tuple.h"
 enum tagMEMPOOL { Pool0 };
-struct tagSYM {
-    char field_0[12];
-    tagSYM *base;
-};
 void OptRenameTmpRegs(Tuple *);
 void OptRenameLeafTmpRegs(Tuple *);
 void SymFree(tagSYM *);

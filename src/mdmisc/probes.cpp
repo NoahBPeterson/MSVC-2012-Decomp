@@ -1,4 +1,5 @@
 // Machine-dependent probes and helper rewrites that are not yet byte-exact.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 struct tagFUNC;
@@ -15,14 +16,6 @@ long __fastcall MdmGetRBPLocalOffset(tagFUNC *, long)
 struct tagBLOCK {
     int field_0;
     volatile int kind;                      // volatile: the original compares it in memory at each test
-};
-struct tagSYM {
-    int field_0;
-    int field_4;
-    unsigned char kind;
-    char field_9[0x20 - 9];
-    int storage;                            // for a register its number
-    char field_24[0x64 - 0x24];
 };
 extern TupleType g_103fa808;                // the type of a 64-bit integer
 extern TupleType g_103fa80c;                // the type of a code address
@@ -87,7 +80,7 @@ void __fastcall MdmInsertProfileExit(tagFUNC *func, Tuple *list)
                 Tuple *src = t->src;
                 if (src && src->kind == 1) {
                     tagSYM *sym = src->reg;
-                    if (sym && sym->kind == 1 && sym->storage == 5)
+                    if (sym && sym->kind == 1 && sym->storage_20 == 5)
                         break;
                 }
             }

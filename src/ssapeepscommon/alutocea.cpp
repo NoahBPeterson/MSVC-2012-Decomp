@@ -1,3 +1,4 @@
+#include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
@@ -5,16 +6,6 @@
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    char field_9[3];
-    tagSYM *base;                   // 0x0c: the full register this one is a part of
-    char field_10[0x20 - 0x10];
-    unsigned number;                // 0x20
-    long size, offset;              // 0x24, 0x28
-    char field_2c[0x64 - 0x2c];
-};
 
 struct SsaUse { Tuple **link; Tuple *instruction; };
 struct SsaDefUses { unsigned count, capacity; SsaUse *list; };

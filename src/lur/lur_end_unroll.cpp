@@ -1,17 +1,10 @@
 // LurEndUnroll (lur.obj): tear down the loop unroller's state after unrolling.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 struct tagBV;
-struct tagSYM;
 
-struct tagSYM {
-    char pad_0[8];
-    unsigned char kind;             // 0x08
-    char pad_9[0x23];
-    int field_2c;                   // 0x2c
-    char pad_30[0x34];
-};
 
 struct SymbolPage {
     SymbolPage *next;               // 0x00

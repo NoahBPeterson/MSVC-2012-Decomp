@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // Remaining outline.obj functions, recorded as open pending a byte-exact source.
+#include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include <string.h>
@@ -7,7 +8,6 @@
 #pragma intrinsic(memset)
 
 struct tagFUNC;
-struct tagSYM;
 struct tagSYMBOL;
 struct tagBLKNEST;
 struct tagBESYMTAB;
@@ -64,31 +64,6 @@ enum {
 };
 
 // One entry of the per-thread symbol table.
-struct tagSYM {
-    TupleType type;
-    tagSYMBOL *symbol;                  // +4
-    unsigned char kind;                 // +8
-    char field_9[3];
-    tagSYM *owner;                      // +0xc: the symbol this one is a part of, or itself
-    tagSYM *next;
-    char field_14[0x20 - 0x14];
-    unsigned long key;                  // +0x20: what SymKeyToSym takes; the number of a register
-    unsigned size;                      // +0x24
-    int offset;                         // +0x28: in its owner
-    char field_2c[0x30 - 0x2c];
-    unsigned char restrictIndex;        // +0x30
-    char field_31[0x38 - 0x31];
-    unsigned char nestDepth;            // +0x38: the block nesting depth of a local
-    // What the split finds out about the symbol.
-    unsigned char usedOutside;          // +0x39: the parent uses it
-    unsigned char usedInside;           // +0x3a: the outlined code uses it
-    unsigned char byAddress;            // +0x3b: passed to the outlined function by address
-    unsigned char field_3c;             // +0x3c: set by OtlSplitSymtabCallbackNew
-    unsigned char field_3d;             // +0x3d
-    char field_3e[2];
-    tagSYM *copy;                       // +0x40: its copy in the outlined function's table
-    char field_44[0x64 - 0x44];
-};
 struct SymChunk {
     SymChunk *next;
     tagSYM *end;
@@ -275,7 +250,7 @@ tagBESYMTAB *OtlSplitSymbolTable(tagFUNC *from, tagFUNC *to, tagBLKNEST *nest, T
                 sym->usedOutside = sym->kind == SYM_LOCAL_5 && !sym->field_3d;
                 sym->usedInside = 0;
                 sym->byAddress = 0;
-                sym->field_3c = 0;
+                sym->field_3c_b = 0;
                 sym->copy = 0;
             }
         }
@@ -294,7 +269,7 @@ tagBESYMTAB *OtlSplitSymbolTable(tagFUNC *from, tagFUNC *to, tagBLKNEST *nest, T
     unused->pool = POOL_LOCAL;
     for (SymChunk *chunk = tlsContext.symtab->head; chunk; chunk = chunk->next) {
         for (tagSYM *sym = chunk->items; sym < chunk->end; sym++) {
-            if (sym->kind != SYM_FREE && sym->owner == sym && sym->usedInside) {
+            if (sym->kind != SYM_FREE && sym->owner_sym == sym && sym->usedInside) {
                 if ((sym->kind == SYM_LOCAL_3 || sym->kind == SYM_LOCAL_4 || sym->kind == SYM_LOCAL_5 || sym->kind == SYM_LOCAL_6)
                     && !sym->field_3d
                     && (sym->usedOutside || (sym->kind == SYM_LOCAL_4 && sym->nestDepth < nest->field_18)))

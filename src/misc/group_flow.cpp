@@ -1,11 +1,7 @@
+#include "symbol.h"
 #include "flowblocks.h"
 #include "context.h"
 
-struct tagSYM {
-    char field_0[0x34];
-    tagSYM *nextMember, *nextGroup;
-    Tuple *uses;
-};
 
 // @ 0x10141440 forced 0,1,2,3,4,5,6,10,9,11,7,8~
 tagSYM *AddToGroups(tagSYM *groups, tagSYM *sym, Tuple *use)
@@ -23,11 +19,11 @@ tagSYM *AddToGroups(tagSYM *groups, tagSYM *sym, Tuple *use)
         sym->nextGroup = groups;
         use->ud_link = 0;
         groups = sym;
-        sym->uses = use;
+        sym->uses_3c = use;
     } else {
-        use->ud_link = group->uses;
+        use->ud_link = group->uses_3c;
         do {
-            group->uses = use;
+            group->uses_3c = use;
             group = group->nextMember;
         } while (group);
     }

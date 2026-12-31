@@ -1,16 +1,9 @@
 // build: ltcg
 // Register uses introduced by folding a load's component operands.
+#include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
-struct tagSYM {
-    char pad_0[0xc];
-    tagSYM *root;
-    char pad_10[0x28];
-    unsigned candidate;
-    int field_3c;
-    unsigned references;
-};
 enum tagMEMPOOL { MP_8 = 8 };
 struct tagNCOLTUPNUMLIST {
     tagNCOLTUPNUMLIST *next;

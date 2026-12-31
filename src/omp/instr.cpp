@@ -3,12 +3,10 @@
 // (push ecx / mov [esp], eax), so TupleType here has the copy constructor of
 // tuple.h; fleet/tuple_s060.h's TupleType does not, which is why this file
 // declares its own Tuple rather than including the fleet header.
+#include "symbol.h"
 #include "tuple.h"
 
 
-struct tagSYM {
-    TupleType type;
-};
 
 
 // @ 0x101d9660 exact

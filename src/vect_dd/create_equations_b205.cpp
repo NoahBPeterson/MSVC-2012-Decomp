@@ -1,14 +1,11 @@
 // build: ltcg /Ob1
 // vect_dd.obj: turns the address computation of a memory reference into subscripts with coefficients.
+#include "symbol.h"
 #include "tuple.h"
 
 enum { KIND_SYMBOL = 2, KIND_CONST = 7, KIND_DO_LOOP = 0x1f };
 enum { OPCODE_COPY = 0x510, OPCODE_CONVERT = 0x514, OPCODE_ADD = 0x52c, OPCODE_SUB = 0x52d, OPCODE_MUL = 0x52e };
 
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *definition;
-};
 
 // One term of a subscript: iv * factor + addend, or a symbol.
 struct Coefficient {

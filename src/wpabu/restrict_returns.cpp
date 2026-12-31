@@ -1,3 +1,4 @@
+#include "symbol.h"
 #include "flowblocks.h"
 class BottomUpInformation {
 public:
@@ -20,16 +21,6 @@ struct tagSYMBOL {
     tagCALLGRAPHNODE *entry;
 };
 #pragma pack(pop)
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    char field_9[0xf];
-    Tuple *def;
-    char field_1c[0x20];
-    Tuple *use;
-    int field_40;
-    unsigned char manyDefs : 1;
-};
 bool WpaReturnIsRestrict(Tuple *);
 
 // @ 0x101035a0 forced shrinkwrap off

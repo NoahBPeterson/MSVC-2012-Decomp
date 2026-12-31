@@ -1,14 +1,9 @@
 // Top-down SSA constant propagation and alignment information.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 struct tagBV;
-struct tagSYM {
-    unsigned field_0;
-    tagSYMBOL *symbol;
-    char field_8[0x10];
-    unsigned field_18;
-};
 struct tagWPACONSTINFO {
     unsigned char kind;
     char field_1[15];
@@ -69,7 +64,7 @@ int WpaFindSSAGlobArgInCall(Tuple *call, tagSYMBOL *symbol, unsigned *number)
 // @ 0x101abef0 forced reg arg eax; prio arg first
 int WpaTDIsOptionalAlignmentArg(Tuple *arg)
 {
-    if (!arg || !((1u << arg->kind) & 6) || !arg->sym->field_18)
+    if (!arg || !((1u << arg->kind) & 6) || !arg->sym->field_18_u)
         return 0;
     return 1;
 }

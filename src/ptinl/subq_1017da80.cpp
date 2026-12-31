@@ -1,9 +1,9 @@
 // build: ltcg
 // PtInlPropAssertion (ptinl.obj): a compare of a symbol with a constant tells something about the symbol on each side of
 // the branch. The assertion is written into the block it holds in.
+#include "symbol.h"
 #include "tuple.h"
 struct tagBLOCK;
-struct tagSYM;
 
 struct tagBV;
 
@@ -26,19 +26,6 @@ struct tagBLOCK {
     Tuple *first;                                   // 0x1c
 };
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;                             // 0x08
-    char field_9[3];
-    tagSYM *base;                                   // 0x0c
-    tagSYM *nextEquiv;                              // 0x10
-    int field_14;
-    Tuple *definition;                              // 0x18
-    int field_1c;
-    unsigned key;                                   // 0x20
-    int size;                                       // 0x24
-    int offset;                                     // 0x28
-};
 
 extern const unsigned char TupCCReverse[], TupCCInverse[];
 unsigned char SbvTestBit(tagBV *, unsigned long);

@@ -1,14 +1,9 @@
 // build: /O2
 // Tuple::AppendDst: append an operand to a tuple's destination list (tuple.obj).
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    char field_9;
-    unsigned char flags;            // 0x40: holds a reference the garbage collector follows
-};
 
 // The names of tuple.h; three of the callees are not declared there.
 
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 
@@ -82,12 +77,12 @@ Tuple *Tuple::AppendDst(Tuple *t, Tuple *dst)
     switch (t->opcode_u32) {
     case 0x32:
     case 0x53d:
-        if (KindMask(KindOf(Read_src(t)), 6) && (Read_src(t)->sym->flags & 0x40))
+        if (KindMask(KindOf(Read_src(t)), 6) && (Read_src(t)->sym->flags_a & 0x40))
             t->set_isGcPtrRef(1);
         break;
     case 0x510:
     case 0x512:
-        if (KindMask(KindOf(Read_src(t)), 6) && (Read_src(t)->sym->flags & 0x40))
+        if (KindMask(KindOf(Read_src(t)), 6) && (Read_src(t)->sym->flags_a & 0x40))
             t->set_isGcPtrRef(1);
         if (Read_src(t)->flags & 0x80)
             t->set_isGcPtrRef(1);
@@ -96,8 +91,8 @@ Tuple *Tuple::AppendDst(Tuple *t, Tuple *dst)
     case 0x553:
         if (KindMask(KindOf(Read_dst(t)), 6)) {
             if (t->flags & 0x80)
-                Read_dst(t)->sym->flags |= 0x40;
-            if (Read_dst(t)->sym->flags & 0x40)
+                Read_dst(t)->sym->flags_a |= 0x40;
+            if (Read_dst(t)->sym->flags_a & 0x40)
                 t->set_isGcPtrRef(1);
         }
     }

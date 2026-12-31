@@ -1,5 +1,6 @@
 // build: ltcg
 // The test that decides whether a vectorised reduction is unrolled (vect_cg.obj).
+#include "symbol.h"
 #include "tuple.h"
 
 struct LoopInfo {
@@ -20,14 +21,6 @@ struct tagBLOCK {
     Tuple *loopTuple;               // 0xac: its field_3c is the loop's LoopInfo
 };
 
-struct tagSYM {
-    char field_0[0xc];
-    tagSYM *base;                   // 0x0c
-    char field_10[8];
-    Tuple *definition;              // 0x18
-    char field_1c[4];
-    int number;                     // 0x20
-};
 
 enum { KIND_VAR = 2, OP_SKIPPED = 0x529, OP_512 = 0x512 };
 
@@ -115,7 +108,7 @@ unsigned char __fastcall sub_10176e50(Tuple *instr, Tuple *def)
     Tuple *src = def->src;
     if (KindOf(src) != KIND_VAR)
         return false;
-    if (SymOf(dst)->base->number != SymOf(src)->base->number)
+    if (SymOf(dst)->base->number_int != SymOf(src)->base->number_int)
         return false;
     Tuple *other = src->next;
     if (IsSymLeaf(other) && DefinitionOf(other->sym) && DefinitionOf(other->sym)->opcode == OP_512) {

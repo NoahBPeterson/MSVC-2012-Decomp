@@ -1,8 +1,8 @@
 // Reads how a partly inlined function was split and rebuilds the list of entries to the rest.
+#include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
-struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -29,13 +29,6 @@ struct tagSYMBOL {
     unsigned field_ae;
 };
 #pragma pack(pop)
-struct tagSYM {
-    char field_0[4];
-    tagSYMBOL *symbol;
-    unsigned char kind;
-    char field_9[3];
-    tagSYM *owner;
-};
 struct BlockEnd {
     char field_0[8];
     BlockNumbers *numbers;

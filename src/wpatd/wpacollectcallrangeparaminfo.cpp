@@ -1,7 +1,7 @@
 // build: ltcg /Ob1
 // Records the range of each constant argument of a call to a trackable function, or clears what cannot be tracked.
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -11,27 +11,6 @@ struct tagSYMLINK {
     int field_8;
     void *field_c;
     int field_10;
-};
-struct tagSYM {
-    int field_0;
-    int field_4;
-    unsigned char kind;
-    unsigned char field_9;
-    unsigned char field_a;
-    unsigned char field_b;
-    union { tagSYMLINK *owner; tagSYM *first; };
-    tagSYM *next;
-    int field_14;
-    Tuple *def;
-    int field_1c;
-    int number;
-    int field_24;
-    int field_28;
-    int field_2c;
-    int field_30;
-    int field_34;
-    int field_38;
-    Tuple *last;
 };
 struct tagBLOCK {
     tagBLOCK *next;
@@ -77,7 +56,7 @@ extern const unsigned long g_10001a40[];
 static __forceinline int IsFixedReg(Tuple *leaf)
 {
     tagSYM *reg = leaf->reg;
-    return reg && reg->kind == 1 && (g_10001a40[reg->number] & 4);
+    return reg && reg->kind == 1 && (g_10001a40[reg->number_int] & 4);
 }
 struct tagWPARANGEDESC;
 struct tagWPACONSTINFO;

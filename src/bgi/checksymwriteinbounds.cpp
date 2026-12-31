@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // Warns when a write through a symbol's offset runs past the end of its base object.
+#include "symbol.h"
 struct tagMOD;
 struct tagSYMBOL;
 struct initil;
@@ -31,15 +32,6 @@ struct tagSYMBOL {
     unsigned field_5c;
 };
 #pragma pack(pop)
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;
-    int field_8;
-    tagSYM *base;
-    char field_10[0x14];
-    unsigned size;
-    unsigned offset;
-};
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled {
     T value;
@@ -55,13 +47,13 @@ unsigned short *und_namew(tagSYMBOL *, int);
 void CheckSymWriteInBounds(tagSYM *sym, unsigned offset)
 {
     tagSYM *base = sym->base;
-    if (offset - base->offset + sym->offset > base->size) {
+    if (offset - base->offset_u + sym->offset_u > base->size_u) {
         if (Ltcg && !Fcvtcil)
             error(0xdc, L"executable");
         else
             error(0xdc, L"object");
         tagSYMBOL *symbol = sym->base->symbol;
         const unsigned short *name = symbol->field_4 ? und_namew(symbol, 0) : L"";
-        warning(1, 0x315, name, sym->base->size, offset, sym->offset - sym->base->offset);
+        warning(1, 0x315, name, sym->base->size_u, offset, sym->offset_u - sym->base->offset_u);
     }
 }

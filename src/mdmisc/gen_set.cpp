@@ -1,4 +1,5 @@
 // The registers an instruction names, added to its block's gen set (mdmisc.obj).
+#include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include <intrin.h>
@@ -13,13 +14,6 @@ struct tagSBVNEXTPOS {
 #pragma pack(pop)
 
 // An entry of the table of physical registers.
-struct tagSYM {
-    unsigned char field_0[0x20];
-    unsigned long number;           // 0x20
-    unsigned char field_24[8];
-    int encoding;                   // 0x2c: the number the instruction set gives it
-    unsigned char field_30[0x64 - 0x30];
-};
 
 
 struct tagBLOCK {

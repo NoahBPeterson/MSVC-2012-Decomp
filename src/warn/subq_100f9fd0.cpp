@@ -3,19 +3,11 @@
 // overlapping) sym s? Per the marks WrnUninitGenKill left in t. Logic from the
 // 2005 source of the same name (2012 takes the tuple first, and the catch
 // object's sym comes from SSGetBESym).
+#include "symbol.h"
 #include "tuple.h"
 
 struct tagSYMBOL;
 
-struct tagSYM {
-    char pad_0[0xc];
-    void *base;   // 0x0c
-    char pad_10[0x14];
-    int size;     // 0x24
-    int offset;   // 0x28
-    char pad_2c[0xc];
-    unsigned idx; // 0x38
-};
 typedef tagSYM SYM;
 
 
@@ -32,7 +24,7 @@ int __fastcall WrnHasDefOfAutoSym(Tuple *t, tagSYM *s)
         for (l = t->src; l != 0; l = l->next) {
             if (l->kind == 3) {
                 SYM *m = l->sym;
-                if (m->idx != 0 && m->base == s->base) {
+                if (m->idx != 0 && m->base_p == s->base_p) {
                     if (m == s)
                         return 1;
                     if (m->offset < s->size + s->offset && s->offset < m->size + m->offset)
@@ -44,7 +36,7 @@ int __fastcall WrnHasDefOfAutoSym(Tuple *t, tagSYM *s)
         }
     } else if (fl & 4) {
         SYM *m = SSGetBESym(*(tagSYMBOL **)(*(char **)t->condSetterList + 0x14));
-        if (m->base == s->base) {
+        if (m->base_p == s->base_p) {
             if (m != s) {
                 if (m->offset >= s->size + s->offset)
                     return 0;
@@ -57,7 +49,7 @@ int __fastcall WrnHasDefOfAutoSym(Tuple *t, tagSYM *s)
         for (l = t->dst; l != 0; l = l->next) {
             if (l->kind == 2) {
                 SYM *m = l->sym;
-                if (m->idx != 0 && m->base == s->base) {
+                if (m->idx != 0 && m->base_p == s->base_p) {
                     if (m == s)
                         return 1;
                     if (m->offset < s->size + s->offset && s->offset < m->size + m->offset)

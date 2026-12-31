@@ -2,18 +2,10 @@
 // WrnUninitGenKillSrcDataAddr from warn.obj (also in the 2005 compiler, warn.c): the address of a sym
 // is taken, so every member of its chain becomes defined (into defs, out of uses) and the tuple is
 // flagged. When the call only succeeds on some paths, the blocks of those paths get the sets instead.
+#include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
 
-struct tagSYM {
-    char field_0[0xc];
-    tagSYM *base;                              // 0xc
-    tagSYM *equivNext;                         // 0x10
-    char field_14[4];
-    Tuple *definition;                         // 0x18
-    char field_1c[0x1c];
-    unsigned long key;                         // 0x38
-};
 struct tagBLOCK {
     char field_0[0x1c];
     Tuple *marker;                             // 0x1c
@@ -185,8 +177,8 @@ static __forceinline bool SetOnSuccessPaths(Tuple *t, tagSYM *sym)
             block->uses = blockUses;
         }
         Tuple *first = block->marker->next;
-        for (tagSYM *member = sym->base; member; member = member->equivNext) {
-            unsigned long key = member->key;
+        for (tagSYM *member = sym->base; member; member = member->next) {
+            unsigned long key = member->key_38;
             SbvSetBit(blockDefs, key);
             SbvClrBit(blockUses, key);
         }
@@ -199,10 +191,10 @@ void WrnUninitGenKillSrcDataAddr(Tuple *t, Tuple *leaf, tagBV *defs, tagBV *uses
 {
     tagSYM *sym = leaf->sym;
 
-    if (sym->key == 0 || SetOnSuccessPaths(t, sym))
+    if (sym->key_38 == 0 || SetOnSuccessPaths(t, sym))
         return;
-    for (tagSYM *member = sym->base; member; member = member->equivNext) {
-        unsigned long key = member->key;
+    for (tagSYM *member = sym->base; member; member = member->next) {
+        unsigned long key = member->key_38;
         SetBit(defs, key);
         ClrBit(uses, key);
     }

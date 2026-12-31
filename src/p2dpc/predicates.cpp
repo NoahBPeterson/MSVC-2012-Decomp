@@ -1,5 +1,6 @@
 // build: ltcg
 // Small questions the points-to analysis and the emitters ask about intrinsics, symbols and types.
+#include "symbol.h"
 #include "tuple.h"
 #include <string.h>
 
@@ -18,12 +19,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 
-struct tagSYM {
-    TupleType type;
-    tagSYMBOL *info;                                // 0x4
-    unsigned char kind;
-    tagSYM *base;                                   // 0xc
-};
 
 char *und_name_aux(tagSYMBOL *, int, int);
 
@@ -55,7 +50,7 @@ __declspec(noinline) int sub_102349c0(unsigned short op)
 // @ 0x102349f0 exact
 __declspec(noinline) int sub_102349f0(tagSYM *sym)
 {
-    tagSYMBOL *info = sym->info;
+    tagSYMBOL *info = sym->info_4;
     return info && !info->field_35 && info->storage != 6 && info->storage != 3;
 }
 
@@ -63,7 +58,7 @@ __declspec(noinline) int sub_102349f0(tagSYM *sym)
 __declspec(noinline) int sub_102348a0(tagSYM *sym)
 {
     struct SymbolFlags { char field_0[0x20]; unsigned flags; };
-    SymbolFlags *info = (SymbolFlags *)sym->base->info;
+    SymbolFlags *info = (SymbolFlags *)sym->base->info_4;
     if (info)
         return info->flags & 0x10000000;
     return 0;

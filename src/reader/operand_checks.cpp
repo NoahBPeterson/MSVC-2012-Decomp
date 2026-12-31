@@ -1,3 +1,4 @@
+#include "symbol.h"
 #include "tuple.h"
 #include <string.h>
 
@@ -10,13 +11,6 @@ struct tagSYMBOL {
     unsigned char kind, storage;
     char field_36[0x32];
     int elementSize;
-};
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;
-    char field_8[3];
-    unsigned char flags_b;
-    tagSYM *equiv;
 };
 
 // @ 0x101a9ba0 forced 0,13,14,1,2,3,4,7,9,10,12,8,11/5,6

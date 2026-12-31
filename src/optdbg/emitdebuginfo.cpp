@@ -1,7 +1,7 @@
 // Builds the debug info of the function: flow graph, symbol reset, reaching names, then the local symbols.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -102,20 +102,6 @@ struct tagLOCBLK {
     OptDbg::InlineSite *site;
 };
 namespace OptDbg { struct SymDefRangeInfo; struct InlineeInfo; class CDbgInfoGenerator; }
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;
-    unsigned char kind;
-    char field_9[0x17];
-    int field_20;
-    char field_24[0x14];
-    int field_38;
-    int field_3c;
-    OptDbg::SymDefRangeInfo *info;
-    int field_44;
-    int field_48;
-    char field_4c[0x18];
-};
 struct tagFUNC {
     tagSYMBOL *symbol;
     char field_4[0x24];
@@ -249,13 +235,13 @@ void CDbgInfoGenerator::EmitDebugInfo()
             if (sym->kind != 0x10) {
                 sym->field_38 = 0;
                 sym->field_3c = 0;
-                sym->info = 0;
+                sym->info_40 = 0;
                 sym->field_48 = 0;
                 sym->field_44 = 0;
             }
     for (unsigned i = 0; i < 364; i++) {
         tlsContext.registers[i].field_38 = 0;
-        tlsContext.registers[i].info = 0;
+        tlsContext.registers[i].info_40 = 0;
     }
     RepairIsParam();
     ExposeImplicitDefinition();

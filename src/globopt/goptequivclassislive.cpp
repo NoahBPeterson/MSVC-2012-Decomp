@@ -1,20 +1,6 @@
 // Whether any part of a symbol is live, counting the parts that overlap it.
+#include "symbol.h"
 class Tuple;
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    char field_9[3];
-    tagSYM *owner;
-    tagSYM *next;
-    char field_14[4];
-    Tuple *def;
-    Tuple *use;
-    unsigned number;
-    int size;
-    int offset;
-    char field_2c[0x18];
-    int field_44;
-};
 
 struct tagBV;
 unsigned char SbvTestBit(tagBV *, unsigned long);
@@ -23,7 +9,7 @@ int GoptEquivClassIsLive(tagSYM *sym, tagBV *live, tagBV *killed)
 {
     if (SbvTestBit(live, sym->number))
         return 1;
-    tagSYM *first = sym->owner;
+    tagSYM *first = sym->owner_sym;
     tagSYM *part;
     for (part = first; part; part = part->next)
         if (part != sym && part->offset < sym->size + sym->offset && sym->offset < part->size + part->offset

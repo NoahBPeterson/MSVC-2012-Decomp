@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // Removes the EH state tuples of a function once states are no longer needed, keeping the value a state copy carried.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 // Whether the leaf's kind is one of the kinds in the mask.
@@ -11,18 +12,6 @@ static __forceinline int In(unsigned kind, int kinds)
     return found;
 }
 
-struct tagSYM {
-    TupleType type;
-    unsigned field_4;
-    unsigned char kind;
-    tagSYM *base;
-    unsigned field_10, field_14;
-    Tuple *def;
-    char field_1c[8];
-    unsigned field_24;
-    char field_28[0x28];
-    unsigned char flags;
-};
 void SymSetSyDef(tagSYM *, Tuple *);
 typedef void (__fastcall *Insert)(Tuple *, Tuple *);
 Tuple *sub_10235210(Tuple *, Tuple *, Tuple *, Insert, Tuple *);

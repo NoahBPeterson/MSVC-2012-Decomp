@@ -1,13 +1,10 @@
 // Whether the write that `a` makes to a grouped symbol is safe. The two tuples before it, `b` and the one before `b`,
 // must be instructions of the common pattern, the first of the two must match pattern X with `a`, and the destinations
 // of `a` and `b` must belong to the same duplicate-spill group.
+#include "symbol.h"
 #include "tuple.h"
 
 struct tagNCOLDDSSYM;
-struct tagSYM {
-    char pad_0[0x38];
-    tagNCOLDDSSYM *group;                           // 0x38
-};
 
 int NColDdsMatchCommonPattern(Tuple *, Tuple *);
 int NColDdsMatchPatternX(Tuple *, Tuple *);
@@ -28,7 +25,7 @@ int NColDdsIsSafeKill(Tuple *a, Tuple *b)
         return 0;
     tagSYM *prevDst = b->dst->sym;
     tagSYM *dst = a->dst->sym;
-    if (prevDst->group != dst->group)
+    if (prevDst->defs_38 != dst->defs_38)
         return 0;
-    return dst->group != 0;
+    return dst->defs_38 != 0;
 }

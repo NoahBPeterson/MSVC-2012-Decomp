@@ -1,15 +1,8 @@
+#include "symbol.h"
 #include "tuple.h"
 #include "pool.h"
 #include <vector>
 
-struct tagSYM {
-    char pad[0xc];
-    tagSYM *base;
-    char field_10[0x18];
-    int offset;
-    char field_2c[0x24];
-    unsigned char flags;
-};
 extern TupleType g_103fa598;
 enum BASE_TYPE_ID_TYPE { BASE_DEFAULT = 0 };
 #include "intrinfo.h"
@@ -130,7 +123,7 @@ void DPCCodeEmitter::GenMultibyteAssign(Tuple *dst, Tuple *src, int tag)
         for (unsigned i = 0; i < size / 4; ++i) {
             GenArrayUse(dst, out + i, 1);
             text.Append("=");
-            if (src->sym->base->flags & 4)
+            if (src->sym->base->flags_50 & 4)
                 GenArrayUse(src, in + i, 1);
             else
                 text.Append("0");
@@ -153,7 +146,7 @@ void DPCCodeEmitter::GenReadMultibyte(Tuple *dst, Tuple *offset)
 {
     unsigned size = (unsigned short)dst->type.bits & 0xfff;
     int first = dst->sym->offset / 4;
-    if (dst->sym->base->flags & 4) {
+    if (dst->sym->base->flags_50 & 4) {
         for (unsigned i = 0; i < size / 4; ++i) {
             GenArrayUse(dst, first + i, 1);
             text.Append("=");
@@ -177,7 +170,7 @@ void DPCCodeEmitter::GenReadMultibyte(Tuple *dst, Tuple *offset)
 // @ 0x10233a10 exact
 void DPCCodeEmitter::GenWriteDword(Tuple *offset, Tuple *src, TupleType type)
 {
-    if (((1u << src->kind) & 6) && (src->sym->flags & 1) && tagged) {
+    if (((1u << src->kind) & 6) && (src->sym->flags_50 & 1) && tagged) {
         GenMemResourceStoreStart(offset, 0, 1);
         GenReinterpreter(g_103fa598);
         text.Append("(");

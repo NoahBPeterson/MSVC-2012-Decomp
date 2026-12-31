@@ -1,6 +1,7 @@
 // build: /O2
 // Vectoriser: finish processing a function after a loop has been transformed.
 #define TUPLETYPE_COPY __forceinline
+#include "symbol.h"
 #include "flowblocks.h"
 #include "accessors.h"
 #include "context.h"
@@ -14,13 +15,6 @@ public:
     void QueueAbandonedPragmaDiagnostic(Tuple *t);
 };
 
-struct tagSYM {
-    TupleType type;                 // 0x00
-    char pad_4[0x14];
-    Tuple *def;                     // 0x18
-    char pad_1c[8];
-    unsigned long offset;           // 0x24
-};
 
 struct PoolItem {
     char pad_0[8];
@@ -145,7 +139,7 @@ void __fastcall Vectorize_Finish(tagFUNC *func)
                 Tuple::ChangeLeafType(leaf, mem->type);
                 if (mem->field_38) {
                     tagSYM *sym = leaf->sym;
-                    leaf->sym = SymMakeEquiv(sym, sym->type, sym->offset, mem->field_38);
+                    leaf->sym = SymMakeEquiv(sym, sym->type, sym->offset_24_u, mem->field_38);
                 }
                 if (ref == Read_src(user))
                     Tuple::ReplaceSrc(user, mem, leaf);

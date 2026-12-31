@@ -1,28 +1,11 @@
 // Turns moves into plain assignments where it can and propagates copies inside the blocks.
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagBLOCK { tagBLOCK *next; char field_4[0x14]; unsigned flags; Tuple *first; Tuple *last; };
 struct BlockList { tagBLOCK *head; tagBLOCK *tail; };
 struct tagFUNC { char field_0[8]; BlockList *blocks; char field_c[0x3c]; int firstLine; };
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    char field_9[3];
-    tagSYM *owner;
-    tagSYM *next;
-    char field_14[4];
-    Tuple *def;
-    Tuple *use;
-    unsigned number;
-    int size;
-    int offset;
-    char field_2c[0x10];
-    struct KILL *kills;
-    char field_40[8];
-    int field_48;
-};
 
 unsigned long MapOpcode(unsigned long);
 unsigned char GoptLocalForwardCopyPropagation(Tuple *);
@@ -54,7 +37,7 @@ void GoptLocalCopyPropagation(tagFUNC *func)
             Tuple *dst = t->dst;
             if (1 << dst->kind & 6 && dst->sym->def) {
                 Tuple *src = t->src;
-                if (1 << src->kind & 6 && src->sym->use)
+                if (1 << src->kind & 6 && src->sym->use_1c)
                     t->opcode = MapOpcode(0x510);
             }
         }

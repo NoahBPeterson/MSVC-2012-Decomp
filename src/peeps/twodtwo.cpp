@@ -1,6 +1,6 @@
 // "Two definitions, two uses" predicate, SSA peepholes.
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM;
 
 struct tagSYMBOL {
     char pad_0[8];
@@ -12,10 +12,6 @@ struct tagSYMBOL {
     int field_44;                                   // 0x44
 };
 
-struct tagSYM {
-    char pad_0[0xc];
-    tagSYMBOL *sym;                                 // 0x0c
-};
 
 
 // @ 0x101a4c20 forced 0,2,3,4,5,7,8,6,1

@@ -1,11 +1,7 @@
 // MscCheckSymAlignmentConstraint: whether an instruction may use a symbol of an XMM type that is known to be aligned
 // to 2^(align - 1) bytes: 1 also for symbols of other types. From misc.obj.
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM {
-    TupleType type;         // 0x00
-    char field_4[0x20];
-    int field_24;           // 0x24  size in bytes
-};
 extern const TupleType g_103e818c;
 extern const TupleType g_103e8188;
 extern const TupleType g_103e8184;
@@ -17,7 +13,7 @@ int MscOpcodeFaultsIfNotAligned(unsigned long opcode, int alignment);
 int __fastcall MscCheckSymAlignmentConstraint(unsigned long opcode, tagSYM *sym, unsigned char align)
 {
     int ret = 0;
-    int n = sym->field_24;
+    int n = sym->size;
     if (n < 16) {
         // the base type comes from the copy and the size from the symbol, which gives the original's 16-bit loads
         TupleType type = sym->type;

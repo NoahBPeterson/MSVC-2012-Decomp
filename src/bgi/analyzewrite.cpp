@@ -1,8 +1,8 @@
 // build: ltcg /Ob1
 // Decides how a store is checked: a write check for an indirect store, or a bounds check for a direct one.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -17,14 +17,6 @@ static __forceinline int In(unsigned kind, int kinds)
 struct tagFUNC;
 struct tagTUPLIST;
 struct tagSYMBOL;
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;
-    int field_8;
-    tagSYM *base;
-    char field_10[0x14];
-    unsigned size;
-};
 struct tagMOD { char field_0[0x398]; unsigned flags; };
 CHECKED_READ(module)
 int IsRetAssigment(tagFUNC *, Tuple *, Tuple *);
@@ -56,7 +48,7 @@ void AnalyzeWrite(tagFUNC *fn, Tuple *t, Tuple *dst, tagTUPLIST *list)
         InsertWriteCheck(fn, t, dst);
     } else if (In(dst->kind, 0x1e)) {
         if (Level() == 0x8000000 || Level() == 0x18000000 || Level() == 0x28000000)
-            CheckSymWriteInBounds(dst->sym, dst->sym->size);
+            CheckSymWriteInBounds(dst->sym, dst->sym->size_u);
         else {
             tagSYM *sym = dst->sym;
             if ((IsUnsafeLocal(sym) || IsUnsafeGlobal(sym)) && !IsTemp(sym))

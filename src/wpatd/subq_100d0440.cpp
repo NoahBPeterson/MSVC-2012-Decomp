@@ -2,6 +2,7 @@
 // WpaTDPrepareSSA from wpatd.obj (also in the 2005 compiler, wpatd.c): give every symbol of the list a
 // start value at the function's entry, mark the scalars that can go into SSA form, and hang the
 // globals a call may change or read on that call.
+#include "symbol.h"
 #include "tuple.h"
 
 #pragma pack(push, 1)
@@ -16,18 +17,6 @@ struct tagSYMBOL {
     unsigned typeInfo;              // 3b
 };
 #pragma pack(pop)
-struct tagSYM {
-    TupleType type;                 // 0
-    tagSYMBOL *symbol;              // 4
-    unsigned char kind;             // 8
-    unsigned char field_9;
-    unsigned char field_a;
-    unsigned char field_b;
-    tagSYM *base;                   // c
-    tagSYM *next;                   // 10
-    char field_14[0x30];
-    unsigned char field_44;         // 44
-};
 struct tagBESYMLIST {
     tagBESYMLIST *next;             // 0
     tagSYM *sym;                    // 4
@@ -114,7 +103,7 @@ void WpaTDPrepareSSA(tagFUNC *func, tagBESYMLIST *list)
             if (leaf->kind != 2)
                 continue;
             tagSYM *sym = leaf->sym;
-            unsigned char flags = sym->field_44;
+            unsigned char flags = sym->flags_44;
             if ((flags & 4) || sym->base->next)
                 continue;
             if (!WpaSymIsGlobal(sym) && !IsScalarKind(sym))
@@ -123,9 +112,9 @@ void WpaTDPrepareSSA(tagFUNC *func, tagBESYMLIST *list)
                 continue;
             if (WpaSymIsGlobal(sym)) {
                 if (WpaSymIsSafe(sym))
-                    sym->field_44 = flags | 4;
-            } else if (IsScalarKind(sym) && (!(sym->field_9 & 2) || !(sym->field_a & 0x80))) {
-                sym->field_44 = flags | 4;
+                    sym->flags_44 = flags | 4;
+            } else if (IsScalarKind(sym) && (!(sym->flags & 2) || !(sym->field_a & 0x80))) {
+                sym->flags_44 = flags | 4;
             }
         }
         if (t->opcode != 0x545)

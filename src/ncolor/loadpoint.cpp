@@ -1,15 +1,8 @@
 // build: ltcg
 // FindSrcSym and FindDstSym (tuple/findsrcsym.cpp, tuple/finddstsym.cpp) leave the symbol in edx.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
-struct tagSYM {
-    char field_0[0xc];
-    void *base;
-    char field_10[0x14];
-    int size;
-    int offset;
-};
 
 enum { };
 
@@ -19,7 +12,7 @@ __declspec(noinline) Tuple *Tuple::FindSrcSym(Tuple *t, tagSYM *sym)
     for (leaf = t->src; leaf; leaf = leaf->next)
         if ((1u << (leaf->kind & 31)) & 6) {
             tagSYM *s = leaf->sym;
-            if (s == sym || (s->base == sym->base && (s->offset < sym->size + sym->offset && sym->offset < s->size + s->offset)))
+            if (s == sym || (s->base_p == sym->base_p && (s->offset < sym->size + sym->offset && sym->offset < s->size + s->offset)))
                 break;
         }
     return leaf;
@@ -31,7 +24,7 @@ __declspec(noinline) Tuple *Tuple::FindDstSym(Tuple *t, tagSYM *sym)
     for (leaf = t->dst; leaf; leaf = leaf->next)
         if ((1u << (leaf->kind & 31)) & 6) {
             tagSYM *s = leaf->sym;
-            if (s->base == sym->base && (s == sym || (s->offset < sym->size + sym->offset && sym->offset < s->size + s->offset)))
+            if (s->base_p == sym->base_p && (s == sym || (s->offset < sym->size + sym->offset && sym->offset < s->size + s->offset)))
                 break;
         }
     return leaf;

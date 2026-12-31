@@ -1,10 +1,7 @@
 // build: ltcg
 // Convert a scalar or vector operation to its packed store-chain opcode.
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-};
 union tagYMMVALTYPE;
 
 // Two callees with bodies: PpSsaGetPackedOpcode relies on the first ignoring its second argument and on the second

@@ -1,17 +1,9 @@
 // build: ltcg
 // PpSsaSignZeroExtendProp (ssapeeps.obj): joins a sign or zero extension with the move or extension that made its source.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;             // 0x08
-    char field_9[3];
-    tagSYM *base;                   // 0x0c
-    char field_10[0x10];
-    unsigned number;                // 0x20
-    char field_24[0x40];            // an entry of the register table is 0x64 bytes
-};
 
 
 extern const unsigned long RegAttrib[];

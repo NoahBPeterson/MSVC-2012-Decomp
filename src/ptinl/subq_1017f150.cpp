@@ -1,5 +1,6 @@
 // The parameter sets of a partial inlining (ptinl.obj): of the symbols that live across the cut, the smallest set that
 // has to be passed, and the ones that are better written back.
+#include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 
@@ -33,16 +34,6 @@ struct tagBLOCKLIST {
     tagBLOCKLIST *next;                             // 0x04
 };
 
-struct tagSYM {
-    TupleType type;                                 // 0x00
-    char field_4[8];
-    tagSYM *base;                                   // 0x0c
-    tagSYM *nextEquiv;                              // 0x10
-    char field_14[0xc];
-    unsigned key;                                   // 0x20
-    int size;                                       // 0x24
-    int offset;                                     // 0x28
-};
 
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvCopy(tagBV *, tagBV *);

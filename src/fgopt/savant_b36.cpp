@@ -1,4 +1,5 @@
 // fgopt.obj branch-prediction and head-merging decisions.
+#include "symbol.h"
 #include "tuple.h"
 
 struct tagBLOCK;
@@ -30,10 +31,6 @@ struct SymAux {
     tagBLOCK *field_28;         // 0x28
 };
 
-struct tagSYM {
-    char pad_0[0x37];
-    SymAux *field_37;           // 0x37
-};
 #pragma pack(pop)
 
 void __fastcall FgInvertAndSwapBranches(Tuple *a, Tuple *b);
@@ -52,7 +49,7 @@ static __forceinline bool ProfileBranch(Tuple *jump)
 
 static __forceinline tagBLOCK *BranchTarget(Tuple *t)
 {
-    return ((SymAux *)t->src->sym->field_37)->field_28;
+    return ((SymAux *)t->src->sym->label)->field_28;
 }
 
 static __forceinline void MaybeSwap(Tuple *a, Tuple *c, tagBLOCK *b)

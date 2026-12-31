@@ -1,6 +1,7 @@
 // Post-process SEH scopes after lowering (except.obj): walk the tuple list of the function, keep the
 // scope stack for the EH instructions and stamp every label with its try level, then publish the try
 // list and release the tuple pool.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -24,11 +25,6 @@ struct tagSEHINFO {
 };
 
 #pragma pack(push, 1)
-struct tagSYM {
-    char field_0[0x37];
-    Tuple *label;               // 0x37
-    int level;                  // 0x3b
-};
 #pragma pack(pop)
 
 struct tagBLOCK {

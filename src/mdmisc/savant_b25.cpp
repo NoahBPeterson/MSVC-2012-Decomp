@@ -1,22 +1,8 @@
 // mdmisc.obj and lur.obj: XMM retype-fault avoidance, MSIL instruction optimisation and loop conversion hoisting.
+#include "symbol.h"
 #include "tuple.h"
 
 // The back-end symbol, as far as these functions read it.
-struct tagSYM {
-    char pad_0[8];
-    unsigned char field_8;          // 8
-    char pad_9;
-    unsigned char field_a;          // a
-    char pad_b;
-    tagSYM *field_c;                // c
-    TupleType type;                 // 10
-    char pad_14[4];
-    void *field_18;                 // 18
-    char pad_1c[4];
-    unsigned long field_20;         // 20
-    char pad_24[4];
-    tagSYM *field_28;               // 28
-};
 
 // The view of a function the lowering passes walk.
 struct MdFuncInner { char pad[0x1c]; Tuple *first; };
@@ -32,7 +18,7 @@ tagSYM *__fastcall MscGetCorrespondingXMMRegister(tagSYM *sym, int n);
 static __forceinline unsigned long NumberOf(tagSYM *reg)
 {
     __assume(reg != 0);
-    return reg->field_20;
+    return reg->number;
 }
 
 static __forceinline tagSYM *RegOf(Tuple *t)
@@ -44,7 +30,7 @@ static __forceinline tagSYM *RegOf(Tuple *t)
 static __forceinline tagSYM *FullRegOf(tagSYM *reg)
 {
     __assume(reg != 0);
-    return reg->field_c;
+    return reg->base;
 }
 
 static __forceinline unsigned short SizeOf(Tuple *t)
@@ -78,7 +64,7 @@ static __forceinline void ClearBeforeLoad(Tuple *t)
                 continue;
             if (NumberOf(RegOf(leaf)) == NumberOf(reg) || leaf->type.bits == g_103fa818.bits)
                 return;
-            Tuple *full = Tuple::MakePhysReg(FullRegOf(reg)->field_20, g_103fa818);
+            Tuple *full = Tuple::MakePhysReg(FullRegOf(reg)->number, g_103fa818);
             Tuple::MakeBinary(0x2b7, g_103fa818, full, full, full, Tuple::InsertBefore, t);
             return;
         }
@@ -108,7 +94,7 @@ void __fastcall MdmAvoidRetypeFaults(tagFUNC *func)
             Tuple *src = t->src;
             if ((t->type.bits & 0x1f000) == 0x5000 && src->kind == 1 && IsXmm(src) && SizeOf(src) < 0x10)
                 Tuple::ReplaceSrc(t, t->src,
-                    Tuple::MakePhysReg(MscGetCorrespondingXMMRegister(RegOf(src), 0)->field_20,
+                    Tuple::MakePhysReg(MscGetCorrespondingXMMRegister(RegOf(src), 0)->number,
                                        SizeOf(src) == 8 ? g_103fa820 : g_103fa818));
         }
         t = t->next;

@@ -1,11 +1,7 @@
 // Reloads rcx from its home slot in the frame, after the given tuple.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM {
-    char field_0[0x20];
-    unsigned number;                // 0x20
-    char field_24[0x40];
-};
 struct tagBLOCK {
     char field_0[0x1c];
     Tuple *head;                    // 0x1c

@@ -1,5 +1,6 @@
 // build: ltcg /Zc:wchar_t-
 // The hash table of global registers of the old allocator (color.obj).
+#include "symbol.h"
 #include "bitvector.h"
 #include <string.h>
 #include "context.h"
@@ -12,14 +13,6 @@ struct VectorPools {
     tagBV *vectors[47];
 };
 
-struct tagSYM {
-    char field_0[0x20];
-    unsigned globalRegno;                               // 0x20
-    tagBV *livebv;                                      // 0x24
-    char field_28[0xc];
-    tagSYM *classNext;                                  // 0x34
-    char field_38[0x2c];
-};                                                      // 0x64 bytes
 
 void __declspec(noreturn) __fastcall assert(const unsigned short *text, int line);
 tagSYM *__fastcall RemoveFromList(tagSYM *sym, tagSYM *list);
@@ -47,7 +40,7 @@ void __fastcall BvFreePbv(tagBV *bv);
 // @ 0x10197a70 forced 0,2,5,8,9,6,10,12,7,1/3,4,11
 void __fastcall ColRemoveGlobregFromHashTable(tagSYM *sym, int removeFromList)
 {
-    unsigned regno = sym->globalRegno;
+    unsigned regno = sym->number;
 
     tagBV *live = sym->livebv;
     if (live) {
@@ -63,11 +56,11 @@ void __fastcall ColRemoveGlobregFromHashTable(tagSYM *sym, int removeFromList)
             assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\color.c", 0x1b06);
         if (*link == sym) {
             *link = sym->classNext;
-            unsigned saved = sym->globalRegno;
+            unsigned saved = sym->number;
             memset(sym, 0, sizeof(tagSYM));
             sym->classNext = tlsContext.freeGlobreg;
             tlsContext.freeGlobreg = sym;
-            sym->globalRegno = saved;
+            sym->number = saved;
             return;
         }
         link = &(*link)->classNext;

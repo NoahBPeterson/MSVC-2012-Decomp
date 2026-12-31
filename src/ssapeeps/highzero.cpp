@@ -1,13 +1,8 @@
 // PpSsaSimpleHigh32BitsZero from ssapeeps.obj: whether the instruction that defines an operand clears the high half of
 // its 64-bit register.
+#include "symbol.h"
 #include "tuple.h"
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;                             // 0x08: 1 is a register
-    char field_9[3];
-    int number;                                     // 0x0c
-};
 
 Tuple *PpSsaFindDef(Tuple *use, Tuple **def);
 
@@ -34,7 +29,7 @@ Tuple *PpSsaSimpleHigh32BitsZero(Tuple *t)
     case 0x53f:
     case 0x540:
         // The same register is written back: what counts is the definition of the second source.
-        if (IsRegister(def->dst) && IsRegister(def->src->next) && def->dst->reg->number == def->src->next->reg->number)
+        if (IsRegister(def->dst) && IsRegister(def->src->next) && def->dst->reg->number_c == def->src->next->reg->number_c)
             def = PpSsaFindDef(def->src->next, &operand);
         // fall through
     case 0xf:

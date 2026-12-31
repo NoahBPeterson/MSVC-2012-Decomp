@@ -1,13 +1,10 @@
 // Creates the __$ArrayPad symbol and attaches it to a function for /GS array protection.
+#include "symbol.h"
 struct tagSYMBOL;
 struct tagSYMTAB;
 
 enum tagMEMPOOL { POOL_0 = 0 };
 
-struct tagSYM {
-    char pad_00[0x0a];
-    unsigned char flags; // 0x0a
-};
 
 struct tagFUNC {
     char pad_00[0x18];
@@ -30,7 +27,7 @@ void __fastcall GSMakeArrayPad(tagFUNC *fn)
     tagSYMBOL *sym = newnametabwithname((char *)"__$ArrayPad", fn->symtab, 1, 8, 1, POOL_0, 1, 0, 0, 1);
     SSSetPASIndex(sym, 1);
     tagSYM *var = SymMakeUserVar(sym);
-    var->flags |= 4;
+    var->flags_a |= 4;
     fn->flags |= 2;
     fn->arrayPadSym = sym;
 }

@@ -1,27 +1,10 @@
 // build: ltcg
 // Addresses in the shader's memory count bytes; the memory itself is an array of words. This pass finds the pointer
 // symbols whose every definition can be given in words and moves the division by four to where a byte address is needed.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM {
-    TupleType type;
-    int field_4;
-    unsigned char storage;               // 0x8
-    tagSYM *base;                        // 0xc
-    tagSYM *equiv;                       // 0x10: the next symbol that shares this one's storage
-    int field_14;
-    Tuple *def;                          // 0x18
-    int field_1c;
-    unsigned key;
-    int size;                            // 0x24
-    int offset;                          // 0x28
-    char field_2c[0x20];
-    unsigned char defined;               // 0x4c
-    char field_4d[3];
-    unsigned char flags;                 // 0x50
-    char field_51[0x13];
-};
 enum { SYM_DWORD_ADDRESS = 0x10 };       // tagSYM::flags: holds an address that counts words
 struct SymbolPage {
     SymbolPage *next;
@@ -59,7 +42,7 @@ tagSYM *SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);
 // Its body stands in sym/setdef.cpp. It is here because the linked caller keeps the tuple in edx over the call.
 __declspec(noinline) void SymSetSyDef(tagSYM *sym, Tuple *def)
 {
-    for (tagSYM *s = sym->base; s; s = s->equiv)
+    for (tagSYM *s = sym->base; s; s = s->equiv_10)
         if (s == sym || (s->offset < sym->size + sym->offset && sym->offset < s->size + s->offset))
             s->def = def;
 }
@@ -92,7 +75,7 @@ static __forceinline tagSYM *SymOf(Tuple *t)
 
 static __forceinline void SetDef(Tuple *leaf, Tuple *def)
 {
-    if (!SymOf(leaf)->base->equiv)
+    if (!SymOf(leaf)->base->equiv_10)
         SymOf(leaf)->def = def;
     else
         SymSetSyDef(SymOf(leaf), def);
@@ -117,7 +100,7 @@ static __forceinline void SetLine(Tuple *t)
 
 static __forceinline int IsDwordAddress(tagSYM *sym)
 {
-    unsigned set = (sym->flags >> 4) & 1;
+    unsigned set = (sym->flags_50 >> 4) & 1;
     __assume(sym != 0);
     return set;
 }
@@ -136,7 +119,7 @@ static __forceinline int IsAddressOperand(Tuple *t, Tuple *src)
 static __forceinline int ReadsDwordAddress(Tuple *t)
 {
     for (Tuple *src = t->src; src; src = src->next)
-        if (IsSymbol(src) && (src->sym->flags & SYM_DWORD_ADDRESS))
+        if (IsSymbol(src) && (src->sym->flags_50 & SYM_DWORD_ADDRESS))
             return 1;
     return 0;
 }
@@ -152,9 +135,9 @@ void UseDwordAddressingMode(tagFUNC *fn)
     for (SymbolPage *page = tlsContext.symtab->pages; page; page = page->next)
         for (tagSYM *sym = page->symbols; sym < page->end; ++sym)
             if (sym->storage != 0x10) {
-                sym->flags &= ~SYM_DWORD_ADDRESS;
+                sym->flags_50 &= ~SYM_DWORD_ADDRESS;
                 if (sym->defined & 3)
-                    sym->flags |= SYM_DWORD_ADDRESS;
+                    sym->flags_50 |= SYM_DWORD_ADDRESS;
             }
 
     // Upwards until nothing changes: mark what a marked result is computed from.
@@ -174,7 +157,7 @@ void UseDwordAddressingMode(tagFUNC *fn)
             if ((t->kind == 0xc || t->kind == 0x10) && !t->field_2c) {
                 Tuple *dst = t->dst;
                 Tuple *volatile kept = dst;   // the original reloads it from the stack for the shift
-                if (dst && IsSymbol(dst) && (dst->sym->flags & SYM_DWORD_ADDRESS)) {
+                if (dst && IsSymbol(dst) && (dst->sym->flags_50 & SYM_DWORD_ADDRESS)) {
                     Tuple *src;
                     Tuple *next;
                     unsigned op = t->opcode;
@@ -228,7 +211,7 @@ void UseDwordAddressingMode(tagFUNC *fn)
                             SetDef(result, shift);
                         SetDef(bytes, t);
                         shift->field_2c = 1;
-                        bytes->sym->flags &= ~SYM_DWORD_ADDRESS;
+                        bytes->sym->flags_50 &= ~SYM_DWORD_ADDRESS;
                     }
                 } else {
                     if (ReadsDwordAddress(t) && t->opcode == 0x53d) {
@@ -246,12 +229,12 @@ void UseDwordAddressingMode(tagFUNC *fn)
                 if (target->kind != 6 && (source = t->src)->kind != 6) {
                     tagSYM *to = target->sym;
                     tagSYM *from = source->sym;
-                    for (tagSYM *part = to->base; part; part = part->equiv)
+                    for (tagSYM *part = to->base; part; part = part->equiv_10)
                         if (sub_10234a20(part) && part->offset >= to->offset
-                            && part->size + part->offset <= to->size + to->offset && (part->flags & SYM_DWORD_ADDRESS)) {
+                            && part->size + part->offset <= to->size + to->offset && (part->flags_50 & SYM_DWORD_ADDRESS)) {
                             tagSYM *same = SymMakeEquiv(from, part->type, part->size, part->offset - to->offset);
-                            if (!(same->flags & SYM_DWORD_ADDRESS)) {
-                                same->flags |= SYM_DWORD_ADDRESS;
+                            if (!(same->flags_50 & SYM_DWORD_ADDRESS)) {
+                                same->flags_50 |= SYM_DWORD_ADDRESS;
                                 changed = 1;
                             }
                         }
@@ -274,14 +257,14 @@ void UseDwordAddressingMode(tagFUNC *fn)
         Tuple *nextSrc;
         for (Tuple *src = t->src; src; src = nextSrc) {
             nextSrc = src->next;
-            if (!(src->operandFlags & 0x80) && IsSymbol(src) && (src->sym->flags & SYM_DWORD_ADDRESS)
+            if (!(src->operandFlags & 0x80) && IsSymbol(src) && (src->sym->flags_50 & SYM_DWORD_ADDRESS)
                 && !IsAddressOperand(t, src)) {
                 Tuple *shift = Tuple::MakeTmpBinary(0x530, src->type, src, Tuple::MakeIntConst(src->type, 2),
                                                     Tuple::InsertBefore, t);
                 Tuple *leaf = shift->dst;
                 // The original reads the symbol again at each use.
                 tagSYM *volatile &sym = *(tagSYM *volatile *)&leaf->sym;
-                if (!sym->base->equiv)
+                if (!sym->base->equiv_10)
                     sym->def = shift;
                 else
                     SymSetSyDef(sym, shift);

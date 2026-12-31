@@ -2,20 +2,11 @@
 // @ 0x10171e80 forced 0,8,9,17,18,19,20,21,22,23,24,25,26,27,28,29,10,11,12,13,14,15,16/1,2,3,4,5,6,7; conv ?MscIsTupCopy@@YIHPAVTuple@@H@Z dead=1; frame align pad; reg _size$1 eax; prio _i$1 last
 // Whether a store chain can be turned into a broadcast: every use of the first store's
 // definition has to be a copy of a single element or a compare against a float constant.
+#include "symbol.h"
 #include "tuple.h"
 #include <string.h>
 #include "context.h"
 
-struct tagSYM;
-struct tagSYM {
-    int field_0;
-    int field_4;
-    unsigned char kind;
-    char field_9[3];
-    tagSYM *base;                   // 0x0c
-    char field_10[0x10];
-    unsigned number;                // 0x20
-};
 struct Chaintbl {
     int rows;
     int cols;

@@ -1,7 +1,7 @@
 // Starts a function in the listing: its segment, local variables, symbol and decorated name.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -47,13 +47,6 @@ int LiUndnameComment(tagSYMBOL *, int);
 void MdPrintLocal(tagSYM *);
 void MdPrintLocals();
 struct tagSYMLINK { char field_0[9]; unsigned char bits0_4 : 5; unsigned char isMemory : 1; unsigned char bit6_7 : 2; };
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    char field_9[3];
-    tagSYMLINK *owner;
-    char field_10[0x54];
-};
 struct SymChunk { SymChunk *next; tagSYM *end; int field_8; tagSYM syms[1]; };
 struct tagBESYMTAB { char field_0[0x10]; SymChunk *chunks; };
 struct tagBLOCK { char field_0[0x1c]; Tuple *first; };

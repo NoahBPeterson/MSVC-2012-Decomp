@@ -1,4 +1,5 @@
 // interf.obj: which parameters go global.
+#include "symbol.h"
 #include "tuple.h"
 #include <intrin.h>
 #include "accessors.h"
@@ -57,27 +58,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 
-struct tagSYM {
-    int field_0;                           // 0x00
-    tagSYMBOL *fe;                         // 0x04
-    union {
-        int field_8;
-        struct {
-            unsigned char kind;            // 0x08
-            unsigned char flags;           // 0x09: bit 1, address taken
-            unsigned char field_a;         // 0x0a
-            unsigned char field_b;         // 0x0b
-        };
-    };
-    tagSYM *field_c;                       // 0x0c
-    tagSYM *field_10;                      // 0x10
-    char pad_14[0x24];
-    union {
-        tagBV *pasBv;                      // 0x38: PAS pool vector of the symbol
-        unsigned value;                    // 0x38: CSE value number
-    };
-    char pad_3c[0x28];
-};
 
 struct tagBLOCK {
     char pad_0[0x1c];
@@ -170,7 +150,7 @@ void __fastcall ItfFlagParamsGoingGlobal(tagFUNC *func, unsigned lo, unsigned hi
     Tuple *p;
     for (p = t->parameters; p; p = p->next) {
         tagSYM *sym = (tagSYM *)p->sym;
-        if (!(sym->flags & 2) && !sym->field_c->field_10) {
+        if (!(sym->flags & 2) && !sym->base->next) {
             unsigned kind = sym->fe->field_3b;
             if ((kind == 3 || kind == 0xc || kind == 4) && !definition(sym->pasBv->field_4)->field_14)
                 break;
@@ -242,7 +222,7 @@ void __fastcall ItfFlagParamsGoingGlobal(tagFUNC *func, unsigned lo, unsigned hi
     }
     for (p = t->parameters; p; p = p->next, n++) {
         tagSYM *sym = (tagSYM *)p->sym;
-        if (!(sym->flags & 2) && !sym->field_c->field_10) {
+        if (!(sym->flags & 2) && !sym->base->next) {
             unsigned kind = sym->fe->field_3b;
             if ((kind == 3 || kind == 0xc || kind == 4) && !((DEFINFO *&)tlsContext.pasDefinitions)[sym->pasBv->field_4].field_14)
                 SbvSetBit(bv, n);

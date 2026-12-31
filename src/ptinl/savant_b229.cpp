@@ -1,11 +1,11 @@
 // Functions of ptinl.obj and imeta.obj.
 // build: /EHs-c- /GS
+#include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
 
 struct tagARC;
 struct tagBLOCK;
-struct tagSYM;
 
 struct FlowGraph {
     tagBLOCK *first;                // 00
@@ -37,14 +37,6 @@ struct tagBLOCK {
 };
 
 // The symbol behind a register or temporary operand.
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;             // 08
-    char field_9[3];
-    tagSYM *equiv;                  // 0c
-    char field_10[0x10];
-    unsigned field_20;              // 20: the bit of this register in a set
-};
 
 enum { Entry = 1 };
 enum tagMEMPOOL { BvPool = 9 };
@@ -80,7 +72,7 @@ void __fastcall PtInlComputeReachingAddresses(tagFUNC *func)
                 tagSYM *sym = leaf->sym;
                 unsigned char kind = sym->kind;
                 if (kind == 4 || kind == 3 || kind == 5 || kind == 6)
-                    SbvSetBit(reaches, sym->equiv->field_20);
+                    SbvSetBit(reaches, sym->equiv->number);
             }
         }
         block->field_44 = reaches;
@@ -129,7 +121,7 @@ void __fastcall PtInlComputeReachingAddresses(tagFUNC *func)
                 if (leafKind == 3) {
                     tagSYM *sym = leaf->sym->equiv;
                     if (sym->kind == 4 || sym->kind == 3 || sym->kind == 5 || sym->kind == 6)
-                        SbvSetBit(set, sym->field_20);
+                        SbvSetBit(set, sym->number);
                 } else if (leafKind > 4 && leafKind <= 6) {
                     PtInlSetLocalMemSet(t, set);
                 }

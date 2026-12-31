@@ -1,16 +1,12 @@
 // build: /O2
 // The order in which the general registers are tried for one symbol.
+#include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
 
 // One 64-bit piece of a sparse bit vector; the pieces stand in order of firstBit.
 
-struct tagSYM {
-    TupleType type;                                 // 0x0
-    char field_4[0x40];
-    tagBV *antiPreferred;                           // 0x44: the registers to try last
-};
 
 // One register of the function's register table.
 struct RegTableEntry {

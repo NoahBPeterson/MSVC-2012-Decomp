@@ -1,6 +1,7 @@
 // build: ltcg /GS
 // CleanSSA's walk that collects what each block defines: the definition made last in it for each tracked register, and
 // the operand that belongs to each SSA definition number.
+#include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include <intrin.h>
@@ -15,15 +16,6 @@ enum { TRACKED_REGS = 33, REG_COUNT = 0x160 };
 // Tuple::kind
 enum { KIND_REGSET = 0x0a, KIND_CALL = 0x14 };
 
-struct tagSYM {
-    char pad_0[8];
-    unsigned char kind;             // 0x08
-    char pad_9[3];
-    tagSYM *root;                   // 0x0c: the register that contains this one
-    char pad_10[0x20 - 0x10];       // 0x10
-    unsigned number;                // 0x20
-    char pad_24[0x64 - 0x24];       // 0x24
-};
 
 
 // A set of register numbers: a sorted list of 64-bit words, or a flat array.

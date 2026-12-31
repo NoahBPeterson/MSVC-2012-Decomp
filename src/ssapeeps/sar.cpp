@@ -1,17 +1,9 @@
 // ssapeeps.obj: the SAR peephole. An arithmetic shift right by the whole width less one, of a value that was itself
 // shifted right, only spreads the sign: it becomes a sign extension of the flags the first shift leaves.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;                          // 0x08
-    char field_9[3];
-    tagSYM *base;                                // 0x0c: the full register
-    char field_10[0x10];
-    unsigned number;                             // 0x20
-    char field_24[0x40];
-};
 
 
 

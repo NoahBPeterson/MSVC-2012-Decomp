@@ -1,3 +1,4 @@
+#include "symbol.h"
 #include "bitvector.h"
 #include "context.h"
 struct tagFUNC { char field_0[0xe8]; unsigned flags; };
@@ -9,17 +10,6 @@ struct tagSYMBOL {
     unsigned char kind;
     char field_35[10];
     unsigned char storage, alignment;
-};
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind, flags;
-    tagSYM *equiv;
-    char field_10[0x24];
-    tagSYM *nextLocal;
-    char field_38[8];
-    int slot;
-    unsigned char flags44;
-    char field_45[0x1f];
 };
 struct SymbolBlock { SymbolBlock *next; tagSYM *end; int field_8; tagSYM symbols[1]; };
 struct tagBESYMTAB { char field_0[0x10]; SymbolBlock *blocks; };
@@ -54,7 +44,7 @@ void StackPack::Init(tagFUNC *func)
             if (sym->kind == 16)
                 continue;
             sym->slot = -1;
-            sym->flags44 &= ~1;
+            sym->flags_44 &= ~1;
             if (sym->kind == 5) {
                 sym->nextLocal = temps;
                 temps = sym;

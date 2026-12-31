@@ -1,5 +1,6 @@
 // build: ltcg
 // Which of the registers a region may use is free over the whole region.
+#include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
@@ -11,21 +12,6 @@ template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 // A candidate or a physical register. Registers that share bits hang on one chain from the widest of them.
-struct tagSYM {
-    TupleType type;                                 // the low 12 bits: its size
-    char pad_4[8];
-    tagSYM *widest;                                 // 0xc
-    tagSYM *nextAlias;                              // 0x10
-    char pad_14[0xc];
-    unsigned index;                                 // 0x20
-    int size;                                       // 0x24
-    int offset;                                     // 0x28
-    char pad_2c[8];
-    tagSYM *nextPreferred;                          // 0x34
-    char pad_38[0xc];
-    tagBV *avoid;                                   // 0x44, registers that make a longer encoding
-    char pad_48[0x1c];
-};
 
 struct tagNCOLTUPNUMLIST {
     tagNCOLTUPNUMLIST *next;

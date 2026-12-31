@@ -1,28 +1,16 @@
 // build: ltcg
 // fgopt.obj: merging a compare and its branch with the same compare further on. Built at link time: the original
 // knows which registers IsSttniCmp and Remove leave alone, and that Remove does not read its second argument.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 #pragma pack(push, 1)
 struct tagBLOCK;
-struct tagSYM;
 
 extern const unsigned long TupCCChain[];
 
 
 
-struct tagSYM {
-    char pad_0[9];
-    unsigned char field_9;        // 0x09
-    char pad_a;                   // 0x0a
-    unsigned char field_b;        // 0x0b
-    void *field_c;                // 0x0c
-    char pad_10[0x18 - 0x10];
-    Tuple *def;                   // 0x18
-    char pad_1c[4];
-    int field_20;                 // 0x20
-    int field_24;                 // 0x24
-};
 
 // A pointer kept unaligned at 0x37 of a symbol record.
 struct UnalignedTuplePtr { char pad[0x37]; Tuple *ptr; };
@@ -100,7 +88,7 @@ int FgCompareMerge(Tuple *a, Tuple *b, Tuple **out)
                 return 0;
         }
         if (Tuple::IsSttniCmp(a)) {
-            Tuple *phys = Tuple::MakePhysReg(a->dst->reg->field_20, a->dst->type);
+            Tuple *phys = Tuple::MakePhysReg(a->dst->reg->number_int, a->dst->type);
             if (ItfKilledInRange(a->next, b, phys))
                 flag = 1;
         }
@@ -161,7 +149,7 @@ int FgCompareMerge(Tuple *a, Tuple *b, Tuple **out)
             } else if (TupCCChain[cb] & (1 << cr)) {
                 if (TargetOf(b) == TargetOf(r) && Tuple::FindNextLabelOrInstr(b) == s) {
                     if (tlsContext.profileMode == 2)
-                        *(__int64 *)&r->reg->field_20 += *(__int64 *)&b->reg->field_20;
+                        *(__int64 *)&r->reg->number_int += *(__int64 *)&b->reg->number_int;
                     Tuple::RemoveBranch(b);
                 }
             }

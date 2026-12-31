@@ -1,22 +1,12 @@
 // build: ltcg /Zc:wchar_t-
 // Hoist a constant or symbol displacement into the definition of an add operand.
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
 enum tagMEMPOOL { MP_DEFAULT };
 struct tagBV;
-struct tagSYM {
-    char pad[8];
-    unsigned char kind;
-    char pad_9[3];
-    tagSYM *base;                                // 0x0c
-    char pad_10[0x10];
-    unsigned number;                             // 0x20
-    int size;                                    // 0x24
-    int offset;                                  // 0x28
-    char pad_2c[0x38];
-};
 struct DefUses { unsigned count, capacity; void *list; };
 struct tagMOD { char pad[0x364]; unsigned char vex; };
 

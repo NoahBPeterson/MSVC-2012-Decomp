@@ -1,13 +1,10 @@
 // Closing the remainder entry selection: mark every block the entries reach,
 // duplicate the blocks shared with the inlinee and renumber (ptinl.obj).
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 struct tagBV;
-struct tagSYM {
-    char field_0[0x35];
-    unsigned char subcls;           // 0x35
-};
 struct tagBLOCKLIST {
     struct tagBLOCK *block;         // 0x00
     tagBLOCKLIST *next;             // 0x04

@@ -1,14 +1,9 @@
 // build: ltcg
 // What a block generates and kills, for the liveness of the globregs that a split makes.
+#include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 
-struct tagSYM {
-    char pad_0[8];
-    unsigned char kind, flags;                    // 0x08, 0x09
-    char pad_a[0xa];
-    unsigned mask;                                // 0x14  while splitting: the globreg's bit in the block masks
-};
 struct tagGLOBLIST { tagGLOBLIST *next; tagSYM *sym; };
 struct tagBLOCK {
     char pad_0[0x1c];

@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // ItfFuncInterf2 (interf.obj): walks a function's code once more after ItfSummarizeFuncInterf and records for its
 // callers which globals it writes and reads, directly or through what it calls, and whether it always returns.
+#include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "accessors.h"
@@ -16,7 +17,6 @@ struct tagSBVNEXTPOS {
 enum tagMEMPOOL { MEMPOOL_SUMMARY = 5, MEMPOOL_LOCAL = 8 };
 struct tagSSRTREE;
 struct tagBLOCK;
-struct tagSYM;
 struct tagSYMBOL;
 
 class BottomUpInformation {
@@ -98,13 +98,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 
-struct tagSYM {
-    char field_0[4];
-    tagSYMBOL *symbol;              // 0x04
-    unsigned char kind;             // 0x08
-    char field_9[3];
-    tagSYM *base;                   // 0x0c
-};
 
 // The memory locations that belong to one number.
 struct tagPAS {

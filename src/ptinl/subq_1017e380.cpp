@@ -1,6 +1,7 @@
 // build: ltcg
 // PtInlFinishInlinee (ptinl.obj): partial inlining, the part that stays a function. It makes a new entry for each place
 // where the inlined part leaves off, with the call that continues there, and deletes the blocks that nothing keeps.
+#include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
@@ -29,10 +30,6 @@ struct tagFUNC {
     tagSYMBOL *symbol;              // 0x00
     tagSYMBOL *returnSymbol;        // 0x04
     tagFLOWGRAPH *graph;            // 0x08
-};
-struct tagSYM {
-    char field_0[0x20];
-    unsigned number;                // 0x20
 };
 
 tagBV *BvAllocPbv(tagMEMPOOL pool);

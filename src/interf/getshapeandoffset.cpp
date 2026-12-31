@@ -1,5 +1,6 @@
 // build: ltcg /GS /Oi /Zc:wchar_t-
 // interf.obj: the shape of an address expression (register allocation).
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include <string.h>
@@ -9,23 +10,6 @@ struct tagSYMBOL {
     unsigned char field_34;                          // 0x34
 };
 
-struct tagSYM {
-    int field_0;                                     // 0x00
-    tagSYMBOL *fe;                                   // 0x04
-    unsigned char kind;                              // 0x08
-    unsigned char flags;                             // 0x09
-    unsigned char field_a;                           // 0x0a
-    char field_b;                                    // 0x0b
-    tagSYM *field_c;                                 // 0x0c
-    tagSYM *field_10;                                // 0x10
-    int field_14;                                    // 0x14
-    Tuple *field_18;                                 // 0x18
-    char field_1c[4];                                // 0x1c
-    int field_20;                                    // 0x20
-    char field_24[0x10];                             // 0x24
-    int field_34;                                    // 0x34
-    struct SymInfo *field_38;                        // 0x38
-};
 
 struct SymInfo {
     int field_0;                                     // 0x00
@@ -120,7 +104,7 @@ int __fastcall GetShapeAndOffset(Tuple *t, char *buf, unsigned *len, long *offse
     unsigned isReg = IsRegKind(t->kind);
     if (isReg) {
         tagSYM *sym = t->sym;
-        Tuple *def = sym->field_18;
+        Tuple *def = sym->def;
         if (def) {
             switch (def->opcode) {
             case 0x514:
@@ -151,7 +135,7 @@ int __fastcall GetShapeAndOffset(Tuple *t, char *buf, unsigned *len, long *offse
                 second = ItfManagedGetObjectFieldOffset(def);
                 if (second == -1)
                     return 0;
-                Tuple *address = def->src->sym->field_18->src;
+                Tuple *address = def->src->sym->def->src;
                 firstIsConst = 0;
                 first = 0;
                 if (!GetShapeAndOffset(address, buf, len, &first, shape))
@@ -203,7 +187,7 @@ int __fastcall GetShapeAndOffset(Tuple *t, char *buf, unsigned *len, long *offse
         if (!(sym->flags & 8))
             return 0;
         ++*shape;
-        FormatNumber(sym->field_38->field_4, text, sizeof(text), 10);
+        FormatNumber(sym->field_38_sym->field_4, text, sizeof(text), 10);
         if (!AppendText(buf, len, 'S', text))
             return 0;
         return 1;
@@ -214,7 +198,7 @@ int __fastcall GetShapeAndOffset(Tuple *t, char *buf, unsigned *len, long *offse
     }
     if (t->kind == 3) {
         tagSYM *sym = t->sym;
-        our_ltoa(SSGetPASIndex(sym->field_c->fe), text, sizeof(text), 10);
+        our_ltoa(SSGetPASIndex(sym->base->fe), text, sizeof(text), 10);
         if (!AppendText(buf, len, 'A', text))
             return 0;
         return 1;

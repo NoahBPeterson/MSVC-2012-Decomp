@@ -1,4 +1,5 @@
 // Small queries of loop unrolling: renaming secondary induction variables, equal symbols, the linear test.
+#include "symbol.h"
 #include "tuple.h"
 
 struct tagLOOP;
@@ -6,12 +7,6 @@ struct tagSEC {
     int field_0[3];
     int field_c;
     int field_10;
-};
-struct tagSYM {
-    int field_0[3];
-    int field_c;
-    int field_10[6];
-    int field_28;
 };
 enum LUR_ANALYSIS_RESULT {};
 
@@ -28,7 +23,7 @@ int LurCanRenameSecondaryIV(tagSEC *sec)
 // @ 0x1008ab20 forced 0,3,4,1,2
 int LurSymsEqual(tagSYM *a, tagSYM *b)
 {
-    if (a->field_c == b->field_c && a->field_28 == b->field_28)
+    if (a->field_c_int == b->field_c_int && a->offset == b->offset)
         return 1;
     return 0;
 }

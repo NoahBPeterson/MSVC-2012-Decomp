@@ -1,12 +1,9 @@
 // The candidate assignment `*a = *b` can become a block move when the two ranges cannot overlap (lur.obj).
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *def;                     // 0x18
-};
 
 struct tagLUR {
     char field_0[8];

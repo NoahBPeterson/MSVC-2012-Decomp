@@ -1,22 +1,11 @@
 // SduRemoveNoEffectLeaf (sdsu.obj): removes a leaf that is used as a statement, with the tree it is the root of. A
 // leaf with a side effect stays, as the source of an assignment to a temporary.
+#include "symbol.h"
 #include "tuple.h"
 #include <intrin.h>
 
 
 
-struct tagSYM {
-    TupleType type;
-    int field_4;
-    unsigned char kind;                             // +8
-    unsigned char pad_9;
-    unsigned char pad_a;
-    unsigned char flags;
-    tagSYM *home;                                   // +0xc
-    int field_10;
-    int field_14;
-    Tuple *def;                                     // +0x18
-};
 
 
 Tuple *SduRemoveNoEffectDef(Tuple *);

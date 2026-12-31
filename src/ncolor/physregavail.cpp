@@ -1,23 +1,10 @@
 // Whether a physical register is free over all of the ranges of a region.
 // (Which registers a region may use is in physreguseable.cpp, the choice among them in physregchoice.cpp.)
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 // A candidate or a physical register. Registers that share bits hang on one chain from the widest of them.
-struct tagSYM {
-    TupleType type;                                 // the low 12 bits: its size
-    char pad_4[8];
-    tagSYM *widest;                                 // 0xc
-    tagSYM *nextAlias;                              // 0x10
-    char pad_14[0xc];
-    unsigned index;                                 // 0x20
-    int size;                                       // 0x24
-    int offset;                                     // 0x28
-    char pad_2c[8];
-    tagSYM *nextPreferred;                          // 0x34
-    char pad_38[0xc];
-    char pad_44[0x20];
-};
 
 struct tagNCOLTUPRGN {
     tagNCOLTUPRGN *next;

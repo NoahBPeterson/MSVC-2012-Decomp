@@ -1,7 +1,7 @@
 // build: ltcg
 // Computes an address into a new register before a copy whose target only addresses memory.
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagSYMLINK {
@@ -11,31 +11,6 @@ struct tagSYMLINK {
     void *field_c;
     int field_10;
 };
-struct tagSYM {
-    int field_0;
-    int field_4;
-    unsigned char kind;
-    unsigned char field_9;
-    unsigned char field_a;
-    unsigned char field_b;
-    union { tagSYMLINK *owner; tagSYM *first; };
-    tagSYM *next;
-    int field_14;
-    Tuple *def;
-    int field_1c;
-    int number;
-    int size;
-    int field_28;
-    int field_2c;
-    int field_30;
-    int field_34;
-    Tuple *writer;                  // 0x38
-    Tuple *last;
-    int writes;                     // 0x40
-    int uses;                       // 0x44
-    int field_48;
-    int field_4c[6];
-};
 Tuple *LoMakeTmpVarReg(TupleType type);
 // The first source of an instruction that shares storage with a symbol.
 __declspec(noinline) Tuple *Tuple::FindSrcSym(Tuple *t, tagSYM *sym)
@@ -44,7 +19,7 @@ __declspec(noinline) Tuple *Tuple::FindSrcSym(Tuple *t, tagSYM *sym)
     for (leaf = t->src; leaf; leaf = leaf->next)
         if ((1 << leaf->kind) & 6) {
             tagSYM *s = leaf->sym;
-            if (s == sym || (s->first == sym->first && (s->field_28 < sym->size + sym->field_28 && sym->field_28 < s->size + s->field_28)))
+            if (s == sym || (s->first == sym->first && (s->offset < sym->size + sym->offset && sym->offset < s->size + s->offset)))
                 break;
         }
     return leaf;
@@ -61,11 +36,11 @@ int PpExpandAddrMov(Tuple *t)
         return 0;
     tagSYM *sym = src->sym;
     tagSYM *base = sym->first;
-    if (!sym->field_28) {
+    if (!sym->offset) {
         src->sym = base;
         return 0;
     }
-    if (base->uses < 2)
+    if (base->uses_44 < 2)
         return 0;
     Tuple *dst = t->dst;
     if (Kind(dst) != 1)
@@ -84,9 +59,9 @@ int PpExpandAddrMov(Tuple *t)
     TupleType type = t->type;
     Tuple *reg = LoMakeTmpVarReg(type);
     tagSYM *temp = reg->sym;
-    temp->uses = 1;
+    temp->uses_44 = 1;
     temp->writes = 1;
-    Tuple *made = Tuple::MakeUnary(0x114, type, dst, Tuple::MakeEa(0x4fe, type, 0, sym->field_28, reg, 0), Tuple::InsertAfter, t);
+    Tuple *made = Tuple::MakeUnary(0x114, type, dst, Tuple::MakeEa(0x4fe, type, 0, sym->offset, reg, 0), Tuple::InsertAfter, t);
     temp->last = made;
     temp->writer = t;
     dst->sym->first->writer = made;

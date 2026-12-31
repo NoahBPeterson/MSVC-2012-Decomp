@@ -1,20 +1,8 @@
 // build: /O2
 // Spreads the managed pointer marks from one instruction over the chain of its definitions and uses.
+#include "symbol.h"
 #include "tuple.h"
 struct tagHASHENTRY;
-struct tagSYM {
-    int field_0;
-    int field_4;
-    unsigned char kind;
-    unsigned char field_9;
-    unsigned char flags;
-    unsigned char field_b;
-    tagSYM *owner;
-    int field_10;
-    int field_14;
-    Tuple *def;
-    tagHASHENTRY *entry;
-};
 int GCSetGCPtrRefonSDSUChainUpwards(Tuple *);
 int GCSetGCPtrRefonSDSUChainDownwards(Tuple *);
 // @ 0x1009c0e0 forced 0,1,3,4,5,8,9,10,12,13,22,23,26,27,28,30,31,38,39,6,7,24,25,32,34,35,36,29,2,11,14,15,16,37,33/17,18,19,20,21; reg t392 ecx
@@ -29,7 +17,7 @@ int GCPropogateInstrGCRefs(Tuple *t)
             if (!((unsigned char)src->operandFlags & 0x80)) {
                 if (src->kind == 6 && (src->flags & 0x80))
                     found = 1;
-                if ((unsigned char)(src->kind - 1) <= 1 && ((src->sym->flags & 0x40) || (src->sym->owner->flags & 0x40)))
+                if ((unsigned char)(src->kind - 1) <= 1 && ((src->sym->flags_a & 0x40) || (src->sym->owner_sym->flags_a & 0x40)))
                     found = 1;
             }
         }
@@ -47,7 +35,7 @@ int GCPropogateInstrGCRefs(Tuple *t)
     for (Tuple *dst = t->dst; dst; dst = dst->next) {
         if (dst->kind == 6 && (dst->flags & 0x80))
             found = 1;
-        if ((unsigned char)(dst->kind - 1) <= 1 && ((dst->sym->flags & 0x40) || (dst->sym->owner->flags & 0x40)))
+        if ((unsigned char)(dst->kind - 1) <= 1 && ((dst->sym->flags_a & 0x40) || (dst->sym->owner_sym->flags_a & 0x40)))
             found = 1;
     }
     if (found) {

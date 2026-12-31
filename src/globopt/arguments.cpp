@@ -1,12 +1,9 @@
+#include "symbol.h"
 #include "tuple.h"
 
 Tuple *RdrAddCvts(Tuple **, TupleType, Tuple **);
 void GoptRemove(Tuple *);
 
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *definition;
-};
 
 // @ 0x101580d0 exact
 Tuple *GoptGenerateConvert(TupleType type, Tuple *value, Tuple *before)

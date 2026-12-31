@@ -1,9 +1,5 @@
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM;
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *def;
-};
 
 // Counts the parameters of a call: leaves defined by one of the two parameter-passing instructions.
 // @ 0x10107080 forced 0,7,1,2,3,5,6,8,4~

@@ -1,4 +1,5 @@
 // Collect and rank stack symbols by size, then by the number of uses.
+#include "symbol.h"
 #include "tuple.h"
 #include <intrin.h>
 #include "context.h"
@@ -7,17 +8,6 @@
 struct tagSYMBOL {
     char field_0[0x42];
     unsigned char flags42;
-};
-struct tagSYM {
-    unsigned type;
-    tagSYMBOL *symbol;
-    unsigned char kind, flags, flagsA, field_b;
-    tagSYM *equiv;
-    char field_10[0x14];
-    int size;
-    char field_28[0xc];
-    tagSYM *next, *prev;
-    int uses;
 };
 struct tagBLOCK {
     tagBLOCK *next;
@@ -56,27 +46,27 @@ void StackPack::AddStackElement(tagSYM *sym, int)
         if (symbol && (symbol->flags42 & 0x80))
             return;
     }
-    if (sym->flagsA & 0x40)
-        sym->flagsA |= 4;
+    if (sym->flags_a & 0x40)
+        sym->flags_a |= 4;
 
     int size = sym->size;
     tagSYM *prev = 0;
     tagSYM *p = head;
     while (p && p->size < size) {
         prev = p;
-        p = p->next;
+        p = p->next_34;
     }
     if (p && p->size == size) {
-        for (; p && p->size == size; p = p->next) {
+        for (; p && p->size == size; p = p->next_34) {
             if (p == sym) {
-                int uses = ++p->uses;
-                while (prev && prev->uses < uses && prev->size == size)
-                    prev = prev->prev;
-                if (prev != p->prev) {
-                    if (p->next)
-                        p->next->prev = p->prev;
-                    if (p->prev)
-                        p->prev->next = p->next;
+                int uses = ++p->uses_3c_int;
+                while (prev && prev->uses_3c_int < uses && prev->size == size)
+                    prev = prev->nextGroup;
+                if (prev != p->nextGroup) {
+                    if (p->next_34)
+                        p->next_34->nextGroup = p->nextGroup;
+                    if (p->nextGroup)
+                        p->nextGroup->next_34 = p->next_34;
                     InsertStackElements(prev, p);
                 }
                 return;
@@ -85,19 +75,19 @@ void StackPack::AddStackElement(tagSYM *sym, int)
         }
     }
 
-    sym->prev = sym->next = 0;
-    sym->uses = 1;
+    sym->nextGroup = sym->next_34 = 0;
+    sym->uses_3c_int = 1;
     if (prev) {
-        if (prev->next)
-            prev->next->prev = sym;
-        sym->next = prev->next;
-        prev->next = sym;
-        sym->prev = prev;
+        if (prev->next_34)
+            prev->next_34->nextGroup = sym;
+        sym->next_34 = prev->next_34;
+        prev->next_34 = sym;
+        sym->nextGroup = prev;
     } else {
         if (head)
-            head->prev = sym;
-        sym->next = head;
-        sym->prev = 0;
+            head->nextGroup = sym;
+        sym->next_34 = head;
+        sym->nextGroup = 0;
         head = sym;
     }
     ++count;

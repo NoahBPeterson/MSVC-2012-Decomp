@@ -1,14 +1,6 @@
 // Climbs from a tuple to the root of its single-definition, single-use tree.
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM {
-    char field_0[8];
-    unsigned char storage;
-    unsigned char field_9;
-    char field_a[2];
-    Tuple *uses;
-    char field_10[8];
-    Tuple *def;
-};
 static __forceinline int In(unsigned kind, int kinds)
 {
     int found = 1 << kind & kinds;

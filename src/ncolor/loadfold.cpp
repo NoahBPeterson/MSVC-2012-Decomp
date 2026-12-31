@@ -1,17 +1,12 @@
 // build: ltcg
 // Folding loads and stores for a memory-backed candidate region.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 enum tagMEMPOOL { MP_0 = 0 };
 
 
-struct tagSYM {
-    TupleType type;                 // 0x0
-    char pad_4[0x20];
-    unsigned long size;             // 0x24
-    long offset;                    // 0x28
-};
 
 
 struct tagNCOLTUPRGN {
@@ -101,7 +96,7 @@ void __fastcall NColDoLoadFold(tagNCOLREGION *region, tagNCOLLIFETIME *life)
             if (appearSym != sym) {
                 repl->type = appearSym->type;
                 if (KindOf(memLeaf) == 2) {
-                    repl->sym = SymMakeEquiv(memLeaf->sym, appearSym->type, appearSym->size, appearSym->offset);
+                    repl->sym = SymMakeEquiv(memLeaf->sym, appearSym->type, appearSym->size_u, appearSym->offset);
                 } else {
                     repl->field_38 += appearSym->offset;
                 }
@@ -141,7 +136,7 @@ void __fastcall NColDoLoadFold(tagNCOLREGION *region, tagNCOLLIFETIME *life)
             if (appearSym != sym) {
                 repl->type = appearSym->type;
                 if (KindOf(memLeaf) == 2) {
-                    repl->sym = SymMakeEquiv(memLeaf->sym, appearSym->type, appearSym->size, appearSym->offset);
+                    repl->sym = SymMakeEquiv(memLeaf->sym, appearSym->type, appearSym->size_u, appearSym->offset);
                 } else {
                     repl->field_38 += appearSym->offset;
                 }

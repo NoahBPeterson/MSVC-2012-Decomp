@@ -1,19 +1,10 @@
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 
 CHECKED_READ(kind)
 CHECKED_READ(type)
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    char field_9[3];
-    int id;
-    char field_10[0x10];
-    unsigned reg;
-    int field_24;
-    long offset;
-};
 extern const unsigned long RegAttrib[];
 int PpSsaIndir1Compatible2(Tuple *, Tuple *);
 
@@ -67,7 +58,7 @@ static __forceinline int CompareLeafs(Tuple *a, Tuple *b, long distance, long fi
     if (kind == 6) {
         if (!PpSsaIndir1Compatible2(a, b))
             return 0;
-    } else if (a->sym->id != b->sym->id)
+    } else if (a->sym->id_c != b->sym->id_c)
         return 0;
     if (!distance)
         return 1;

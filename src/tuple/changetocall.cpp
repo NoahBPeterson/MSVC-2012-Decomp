@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // Replaces an instruction by a call that takes over its operands, definitions and position.
 // Whether the leaf's kind is one of the kinds in the mask.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 static __forceinline int In(unsigned kind, int kinds)
@@ -10,19 +11,12 @@ static __forceinline int In(unsigned kind, int kinds)
         found = 1;
     return found;
 }
-struct tagSYM;
 struct tagREGION;
 struct tagSYMBOL {
     char field_0[0x10];
     int field_10;
     char field_14[0xc];
     unsigned char flags;
-};
-struct tagSYM {
-    char field_0[0xc];
-    tagSYMBOL *base;
-    char field_10[8];
-    Tuple *def;
 };
 void SymSetSyDef(tagSYM *, Tuple *);
 __declspec(noinline) void Tuple::Unlink(Tuple *t)
@@ -50,7 +44,7 @@ Tuple *Tuple::ChangeToCall(Tuple *t, unsigned long op, Tuple *callee, unsigned c
         if (In(d->kind, 6)) {
             tagSYM *sym = d->sym;
             if (sym->def) {
-                if (sym->base->field_10)
+                if (sym->base_symbol->field_10)
                     SymSetSyDef(sym, call);
                 else
                     sym->def = call;

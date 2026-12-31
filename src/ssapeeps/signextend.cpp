@@ -1,13 +1,8 @@
+#include "symbol.h"
 #include "tuple.h"
 
 extern const unsigned long RegAttrib[];
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    char field_9[0x20 - 9];
-    unsigned number;
-};
 
 unsigned long MapOpcode(unsigned long op);
 Tuple *PpSsaFindDef(Tuple *use, Tuple **operand);

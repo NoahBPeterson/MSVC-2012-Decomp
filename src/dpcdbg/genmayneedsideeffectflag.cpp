@@ -1,17 +1,9 @@
 // Marks the symbols of the lexical blocks of a function that may need the side-effect flag in the debug information.
+#include "symbol.h"
 #include <map>
 #include "pool.h"
 #include "context.h"
 struct tagSYMBOL { char field_0[4]; unsigned char *name; };
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;                              // +4
-    unsigned char kind;                             // +8
-    char field_9[3];
-    tagSYM *primary;                                // +0xc
-    char field_10[0x40];
-    unsigned char flags;                            // +0x50
-};
 struct SymLink { SymLink *next; tagSYMBOL *sym; };
 struct ScopeInfo { int field_0; tagSYMBOL *function; };
 struct tagLOCBLK {
@@ -54,9 +46,9 @@ void GenMayNeedSideEffectFlag(tagFUNC *func)
             }
             if (!bs)
                 continue;
-            int isPrimary = bs == bs->primary && (bs->flags & 8);
+            int isPrimary = bs == bs->primary && (bs->flags_50 & 8);
             if ((sym->name || isPrimary) && (userCode || isPrimary))
-                bs->primary->flags |= 0x20;
+                bs->primary->flags_50 |= 0x20;
         }
     }
 }

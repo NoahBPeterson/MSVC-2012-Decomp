@@ -1,5 +1,6 @@
 // build: ltcg
 // Attempting to sink a store out of a hot zone to after the zone's exit block.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -11,12 +12,6 @@ public:
 };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
-struct tagSYM {
-    char pad_0[0xa];
-    unsigned char flags2;                           // 0x0a
-    char pad_b[0x1];
-    tagSYM *home;                                   // 0x0c
-};
 
 
 struct tagBLOCK;
@@ -133,7 +128,7 @@ Tuple *__fastcall NColAttemptToSinkStore(Tuple *t, unsigned int tupNum, tagNCOLR
 
     if (store) {
         for (Tuple *d = store->dst; d; d = d->next) {
-            if (d->kind == 2 && (d->sym->home->flags2 & 1))
+            if (d->kind == 2 && (d->sym->home->flags_a & 1))
                 return t;
         }
     }

@@ -1,18 +1,11 @@
 // build: ltcg /Ob1
 // LurDeriveInitial (lur.obj): the value that an induction variable has when its loop is entered.
+#include "symbol.h"
 #include <intrin.h>
 #include "tuple.h"
 #include "lur.h"
 #include "context.h"
 
-struct tagSYM {
-    int field_0[2];
-    unsigned char kind;                            // 0x8
-    unsigned char field_9[0xf];
-    Tuple *definition;                             // 0x18
-    int field_1c;
-    int number;                                    // 0x20: a register symbol's number
-};
 
 // The loop that a block belongs to.
 struct BlockOwner {
@@ -95,7 +88,7 @@ static __forceinline unsigned char DefState(Tuple *def)
 // A register that is never followed (attribute 4 of RegAttrib).
 static __forceinline int IsUntrackedReg(Tuple *t)
 {
-    return t->kind == 1 && t->reg && t->reg->kind == 1 && (RegAttrib[t->reg->number] & 4);
+    return t->kind == 1 && t->reg && t->reg->kind == 1 && (RegAttrib[t->reg->number_int] & 4);
 }
 
 // The instruction that a use is linked to. The `__assume` stands after both reads: before the second one it gives the

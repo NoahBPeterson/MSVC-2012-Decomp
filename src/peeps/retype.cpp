@@ -1,7 +1,7 @@
 // Retyping a temporary variable, SSA peepholes.
+#include "symbol.h"
 #include "tuple.h"
 
-struct tagSYM;
 
 struct tagSYMBOL {
     char pad_0[0x38];
@@ -12,10 +12,6 @@ struct tagSYMBOL {
     int field_48;                                   // 0x48
 };
 
-struct tagSYM {
-    char pad_0[0xc];
-    tagSYMBOL *sym;                                 // 0x0c
-};
 
 extern Tuple *__fastcall SzoRetypeLeaf(Tuple *t, TupleType type, int);
 

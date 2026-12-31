@@ -1,20 +1,12 @@
 // build: ltcg /O2
 // Remove a region from the free intervals of every overlapping physical register.
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
 CHECKED_READ(sym)
 
-struct tagSYM {
-    char pad_0[0xc];
-    tagSYM *widest;
-    tagSYM *nextAlias;
-    char pad_14[0xc];
-    unsigned index;                                 // 0x20
-    int size;
-    int offset;
-};
 struct tagNCOLTUPRGN {
     tagNCOLTUPRGN *next;
     tagNCOLTUPRGN *prev;

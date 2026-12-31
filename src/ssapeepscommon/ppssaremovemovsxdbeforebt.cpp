@@ -1,25 +1,11 @@
 // Drops a sign extension feeding a bit test when the bit test can read the narrower register directly.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
 struct tagBLOCK;
 union tagYMMVALTYPE { unsigned words[8]; };
 enum TyBaseType { TY_NONE };
 enum TyFEAlign { TY_ALIGN };
-struct tagSYM {
-    int field_0;
-    int field_4;
-    unsigned char kind;
-    unsigned char field_9;
-    unsigned char field_a;
-    unsigned char field_b;
-    tagSYM *base;
-    int field_10;
-    int field_14;
-    int field_18;
-    int field_1c;
-    unsigned number;
-};
 struct SsaUse {
     tagSYM *sym;
     Tuple *use;

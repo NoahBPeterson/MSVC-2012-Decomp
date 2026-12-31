@@ -1,27 +1,11 @@
 // SymName (sym.obj): the printable name of a back-end symbol, built in a buffer of the thread where it has none.
+#include "symbol.h"
 #include "tuple.h"
 #include <stddef.h>
 #include "context.h"
 
 struct tagSYMBOL;
 
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;              // +4
-    unsigned char kind;             // +8
-    unsigned char flags;            // +9
-    tagSYM *root;                   // +0c: the symbol this one is a piece of
-    tagSYM *nextPiece;              // +10
-    tagSYM *physReg;                // +14
-    int isVariable;                 // +18
-    int field_1c;
-    long id;                        // +20
-    int field_24;
-    long offset;                    // +28
-    union { Tuple *constant; tagSYM *whole; };  // +2c
-    int field_30, field_34, field_38;
-    int hasWhole;                   // +3c
-};
 
 
 const int NAME_SIZE = 0x1037;
@@ -72,7 +56,7 @@ const char *SymName(tagSYM *sym)
         if (!sym->hasWhole)
             return "ComplexSym";
         do {
-            sym = sym->whole;
+            sym = sym->whole_2c;
             kind = sym->kind;
         } while (kind == 0xe);
     }

@@ -1,3 +1,4 @@
+#include "symbol.h"
 #include "context.h"
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
@@ -13,13 +14,6 @@ struct tagSYMBOL {
     unsigned attributes;
 };
 #pragma pack(pop)
-struct tagSYM {
-    unsigned type;
-    tagSYMBOL *symbol;
-    unsigned char kind, flags, field_a, flags_b;
-    tagSYM *root;
-    int field_10;
-};
 
 // @ 0x1010e0e0 forced 0,1,2,3,4,5,6,7,8,9,14,15,16,17/10,11,12,13
 int WpaSymCanBeRestrict(tagSYM *sym)

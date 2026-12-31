@@ -1,12 +1,6 @@
 // Is a register live in one of the spill ranges that cover a tup?
+#include "symbol.h"
 #include "context.h"
-struct tagSYM {
-    char field_0[0xc];
-    int field_c;                                    // 0xc: the value's type
-    char field_10[0x14];
-    int field_24;                                   // 0x24
-    int field_28;                                   // 0x28
-};
 
 struct SpillRangeNode {
     SpillRangeNode *next;                           // 0x0
@@ -18,18 +12,18 @@ struct SpillRangeNode {
 // Add in unsigned arithmetic so the 32-bit endpoint wraps before the signed comparison.
 static __forceinline int rangeEnd(const tagSYM *sym)
 {
-    return int(unsigned(sym->field_24) + sym->field_28);
+    return int(unsigned(sym->size) + sym->offset);
 }
 
 static __forceinline int inRange(SpillRangeNode *node, tagSYM *sym, unsigned pos)
 {
-    int type = sym->field_c;
+    int type = sym->field_c_int;
     for (; node; node = node->next) {
         tagSYM *other = node->sym;
-        if (other->field_c != type)
+        if (other->field_c_int != type)
             continue;
-        if (sym != other && (sym->field_28 >= rangeEnd(other) ||
-                             other->field_28 >= rangeEnd(sym)))
+        if (sym != other && (sym->offset >= rangeEnd(other) ||
+                             other->offset >= rangeEnd(sym)))
             continue;
         if (node->start <= pos && node->end >= pos)
             return 1;

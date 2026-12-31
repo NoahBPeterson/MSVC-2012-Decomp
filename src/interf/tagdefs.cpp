@@ -1,4 +1,5 @@
 // Propagate a symbol tag through assignments and their reaching definitions.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 struct tagBV;
@@ -7,7 +8,6 @@ struct tagSBVNEXTPOS {
     tagSBV *node;
     unsigned low, high;
 };
-struct tagSYM;
 #pragma pack(push, 1)
 struct tagSYMBOL {
     char pad_0[4];
@@ -26,17 +26,6 @@ struct SymInfo {
     tagSYMBOL *symbol;
     char pad_8[8];
     void *next;
-};
-struct tagSYM {
-    char pad_0[4];
-    tagSYMBOL *symbol;
-    unsigned char kind, flags;
-    char pad_a[2];
-    SymInfo *info;
-    char pad_10[8];
-    Tuple *def;
-    char pad_1c[4];
-    int number;
 };
 struct Definition {
     char pad_0[0x10];
@@ -58,18 +47,18 @@ static __forceinline bool CanTag(tagSYMBOL *s)
 // @ 0x10189880 forced 0,1,2,4,6,7,16,17,29,30,31,24,25,26,27,28,35,36,8,9,10,11,12,13,18,19,20,23,5,14,15,21,22,32,33,34,3; frame align pad; counts entry=1000 bi@1.0=0:0:0 bi@61.0=0:0:0 fill; speed off; reg _tag$1 esi; reg _sym$1 edi
 void __fastcall TagDefinitions(Tuple *t, tagSYM *tag, tagBV *defs)
 {
-    while (tag->info->symbol->owner) {
-        t->symbolTag = (unsigned short)(tag->number > 0xffff ? 0xffff : tag->number);
+    while (tag->info_c->symbol->owner) {
+        t->symbolTag = (unsigned short)(tag->number_int > 0xffff ? 0xffff : tag->number_int);
         Tuple *src = t->src;
         if (!((1u << src->kind) & 6))
             return;
         tagSYM *sym = src->sym;
-        if (sym->info->next)
+        if (sym->info_c->next)
             return;
-        tagSYMBOL *s = sym->info->symbol;
+        tagSYMBOL *s = sym->info_c->symbol;
         if (s && !CanTag(s) && (sym->symbol->flags & 8))
             return;
-        if (CanTag(sym->info->symbol) && !sym->symbol->tag)
+        if (CanTag(sym->info_c->symbol) && !sym->symbol->tag)
             sym->symbol->tag = tag;
         if (sym->flags & 8) {
             tagBV *reaching = SymReachingDefs(sym, defs);
@@ -77,7 +66,7 @@ void __fastcall TagDefinitions(Tuple *t, tagSYM *tag, tagBV *defs)
             tagSBVNEXTPOS pos;
             for (unsigned i = SbvNextEx(reaching, &pos); i != ~0u; i = SbvNextEx(0, &pos)) {
                 Tuple *d = table[i].tuple;
-                if (!d || (d->symbolTag && d->symbolTag <= (unsigned)tag->number))
+                if (!d || (d->symbolTag && d->symbolTag <= (unsigned)tag->number_int))
                     continue;
                 if (d->opcode == 0x510)
                     TagDefinitions(d, tag, defs);

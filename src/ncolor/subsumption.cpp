@@ -2,6 +2,7 @@
 // Copies that need not be: the two values of a register copy become one when neither is changed while the other is
 // still needed. The callees are here too, because the code relies on the registers and thread-local variables that
 // they leave alone.
+#include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
@@ -9,19 +10,6 @@
 extern const BitWord BIT_masks[];
 
 // A value that wants a register. A part of a wider one (al in eax) names the whole of it in home.
-struct tagSYM {
-    char pad_0[8];
-    unsigned char kind;                             // 0x8
-    char pad_9[3];
-    tagSYM *home;                                   // 0xc
-    char pad_10[8];
-    void *variable;                                 // 0x18, zero in a temporary of the compiler's (SYM_AUTO)
-    char pad_1c[8];
-    int size;                                       // 0x24
-    int offset;                                     // 0x28, in the home symbol
-    char pad_2c[0xc];
-    unsigned candidate;                             // 0x38
-};
 enum { SYM_AUTO = 3 };
 
 struct tagNCOLTUPNUMLIST {
@@ -92,7 +80,7 @@ static __forceinline int IsRegOrMem(Tuple *t) { return (1 << t->kind) & 6; }
 
 static __forceinline int IsTemporary(tagSYM *sym)
 {
-    return sym->kind == SYM_AUTO && !sym->variable;
+    return sym->kind == SYM_AUTO && !sym->variable_18;
 }
 
 // src/ncolormd/copy.cpp
@@ -240,7 +228,7 @@ __declspec(noinline) int NColCandUsedInLife(tagNCOLLIFETIME *a, tagNCOLLIFETIME 
     return 0;
 }
 
-// @ 0x1009ab40 forced 0,1,2,3,4,5,6,7,20,21,22,23,24,25,26,27,36,37,38,39,40,41,42,44,46,48,54,55,8,9,10,11,12,18,19,33,34,56,57,58,59,35,17,43,45,28,29,30,31,32,49,50,51,53,52/13,14,15,16,47; shrinkwrap off; reg t642#1 ebx; prio t644#1 38; recalc _homeSize off; reg _copy$1#2 ecx; reg _copy$1#3 ecx; corder tv629 < _def$1$9735
+// @ 0x1009ab40 forced 0,1,2,3,4,5,6,7,20,21,22,23,24,25,26,27,36,37,38,39,40,41,42,44,46,48,54,55,8,9,10,11,12,18,19,33,34,56,57,58,59,35,17,43,45,28,29,30,31,32,49,50,51,53,52/13,14,15,16,47; shrinkwrap off; reg t642#1 ebx; prio t644#1 38; recalc _homeSize off; reg _copy$1#2 ecx; reg _copy$1#3 ecx; corder tv629 < _def$1$10597
 // slots; and the original saves ebx, esi and edi before the count test, this build after it (docs/codegen.md, the profile).
 void NColSubsumption(unsigned count)
 {

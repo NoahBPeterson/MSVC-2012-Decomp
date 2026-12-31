@@ -1,25 +1,11 @@
 // Turns a move of the constant minus one into a register into an or of the register with minus one.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
 struct tagBLOCK;
 union tagYMMVALTYPE { unsigned words[8]; };
 enum TyBaseType { TY_NONE };
 enum TyFEAlign { TY_ALIGN };
-struct tagSYM {
-    int field_0;
-    int field_4;
-    unsigned char kind;
-    unsigned char field_9;
-    unsigned char field_a;
-    unsigned char field_b;
-    int field_c;
-    int field_10;
-    int field_14;
-    int field_18;
-    int field_1c;
-    unsigned number;
-};
 struct SsaUse {
     tagSYM *sym;
     Tuple *use;

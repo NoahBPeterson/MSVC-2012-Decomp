@@ -1,22 +1,15 @@
 // Batch 150: mulshift.obj, ptinl.obj and dbg.obj.
 // The Tuple layout is the one in tuple.h; tagSYM is sym.h's, tagBLOCK/tagARC/tagGRAPH are the flow graph's.
+#include "symbol.h"
 #include "tuple.h"
 
 
-struct tagSYM;
 struct tagARC;
 struct tagBLOCK;
 struct tagGRAPH;
 struct tagFUNC;
 
 
-struct tagSYM {
-    char field_0[8];                                // 0x00
-    unsigned char field_8;                          // 0x08: 3 for a temporary symbol
-    char field_9[3];                                // 0x09
-    char field_c[0xc];                              // 0x0c
-    Tuple *definition;                              // 0x18
-};
 
 tagSYM *__fastcall SymMakeTmpVar(TupleType type);
 
@@ -36,7 +29,7 @@ void __fastcall MsCreateRealCopy(Tuple **pp, Tuple **out, int unused)
     Tuple *def = t->sym->definition;
     if (def->opcode_u32 == 0x510) {
         Tuple *src = def->src;
-        if (IsLeaf(src) && src->sym->field_8 == 3 && src->sym->definition == 0 &&
+        if (IsLeaf(src) && src->sym->kind == 3 && src->sym->definition == 0 &&
             TupleType::EquivType((*pp)->type, src->type)) {
             *out = Tuple::MakeTmpUnary(0x510, t->type, src, Tuple::InsertAfter, def)->dst;
             return;

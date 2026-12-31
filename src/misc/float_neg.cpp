@@ -1,25 +1,9 @@
 // Negating an SSE float or double constant (misc.obj).
+#include "symbol.h"
 #include "tuple.h"
 
 struct tagSYMBOL {};
 
-struct tagSYM {
-    int field_0;
-    int field_4;
-    union {
-        int field_8;
-        struct {
-            unsigned char byte_8;
-            unsigned char flags;
-            unsigned char field_a;
-            unsigned char field_b;
-        };
-    };
-    tagSYM *field_c;
-    tagSYM *field_10;
-    tagSYM *field_14;
-    Tuple *field_18;
-};
 
 // These SingletonPtr conversions ignore their this pointer and return the negated mask symbol.
 // Declared as free functions because the original calls them without setting up a this pointer.

@@ -1,18 +1,8 @@
 // Exit liveness for scalar and vector register banks.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM {
-    TupleType type;
-    int field_4;
-    unsigned char field_8;
-    unsigned char flags;
-    char field_a[2];
-    tagSYM *alias;
-    char field_10[0x10];
-    unsigned reg;
-    char field_24[0x40];
-};
 extern const unsigned long RegAttrib[];
 tagSYM *MscGetCorrespondingXMMRegister(tagSYM *, int);
 

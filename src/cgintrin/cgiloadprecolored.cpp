@@ -1,12 +1,9 @@
 // Loads an operand into a temporary that is bound to one machine register.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
-struct tagSYM {
-    unsigned char field_0[0x64];
-};
 Tuple *LoMakeTmpVarReg(TupleType);
 Tuple *LoForceOprToType(Tuple *, TupleType, Tuple *);
 unsigned long LoMOVorLEA(Tuple *);

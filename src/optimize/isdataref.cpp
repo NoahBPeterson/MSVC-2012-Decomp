@@ -1,8 +1,5 @@
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM {
-    char field_0[8];
-    unsigned char storage;
-};
 
 // 1 when an operand refers to data, not to a function or label.
 // @ 0x10170220 forced 0,2,7,8,3,4,5,6,1

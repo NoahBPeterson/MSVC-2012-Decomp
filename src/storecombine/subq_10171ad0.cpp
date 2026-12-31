@@ -1,5 +1,6 @@
 // build: /GS
 // Pack the memory operand from each column into a single vector.
+#include "symbol.h"
 #include <string.h>
 #include "tuple.h"
 #include "context.h"
@@ -23,12 +24,6 @@ union tagYMMVALTYPE {
     unsigned __int64 quads[4];      // not read here; an 8-byte member is needed for the original's 8-aligned stack slots
 };
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    char field_9[0x20 - 9];
-    unsigned number;
-};
 
 extern const unsigned long RegAttrib[];
 extern const __int64 Opcode_dope[];

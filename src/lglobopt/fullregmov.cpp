@@ -1,9 +1,6 @@
 // Turn a partial move between XMM registers into a move of the whole registers.
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM {
-    char pad_0[0x20];
-    unsigned field_20;                                 // register number
-};
 struct tagBLOCK;
 
 
@@ -18,7 +15,7 @@ static __forceinline Tuple *NextOf(Tuple *t) { __assume(t != 0); return t->next;
 static __forceinline tagSYM *SymOf(Tuple *t) { __assume(t != 0); return t->reg; }
 // Returns the kind it tested.
 static __forceinline int IsReg(Tuple *t) { __assume(t != 0); unsigned char kind = t->kind; if (kind != 1) return 0; return kind; }
-#define REGNO(x) (SymOf(x)->field_20)
+#define REGNO(x) (SymOf(x)->number)
 #define IS_XMM(x) (IsReg(x) && ((REGNO(x) >= 0x70 && REGNO(x) <= 0x7f) || (REGNO(x) >= 0x90 && REGNO(x) <= 0x15f)))
 
 // @ 0x101a7da0 forced 0,6,14,16,15/1,2,3,4,5,7,8,9,10,11,12,13; reg t380 eax; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1
@@ -37,8 +34,8 @@ void __fastcall LgoMakeFullRegMov(Tuple *t)
         break;
     }
 
-    Tuple *dst = Tuple::MakePhysReg(MscGetCorrespondingXMMRegister(t->dst->reg, 0)->field_20, g_103fa2b8);
-    Tuple *src = Tuple::MakePhysReg(MscGetCorrespondingXMMRegister(t->src->reg, 0)->field_20, g_103fa2b8);
+    Tuple *dst = Tuple::MakePhysReg(MscGetCorrespondingXMMRegister(t->dst->reg, 0)->number, g_103fa2b8);
+    Tuple *src = Tuple::MakePhysReg(MscGetCorrespondingXMMRegister(t->src->reg, 0)->number, g_103fa2b8);
     if (dst->reg == src->reg) {
         Tuple::Remove(t, 0);
         return;

@@ -1,17 +1,7 @@
+#include "symbol.h"
 #include "tuple.h"
 
 #pragma pack(push, 1)
-struct tagSYM {
-    unsigned field_0;          // 0x00
-    void *symbol;              // 0x04
-    unsigned char kind;        // 0x08
-    char pad_9[3];
-    tagSYM *base;              // 0x0c
-    char field_10[0x24];
-    unsigned char field_34;    // 0x34
-    char field_35[2];
-    Tuple *field_37;           // 0x37
-};
 #pragma pack(pop)
 
 enum { KIND_RETURN = 0xf, KIND_BRANCH = 0x11, TK_CODEADDR = 4 };
@@ -90,7 +80,7 @@ Tuple *__fastcall WvmGetQuestionOpDef(tagSYM *s, Tuple *def, Tuple **out)
         unsigned char kind = p->kind;
         if (kind == KIND_BRANCH) {
             Tuple *target = p->src;
-            if (target->kind != TK_CODEADDR || target->sym->field_34 != 3 || target->sym->field_37 != lab ||
+            if (target->kind != TK_CODEADDR || target->sym->field_34_b != 3 || target->sym->label != lab ||
                 lab->src->next != 0)
                 return 0;
             *out = 0;

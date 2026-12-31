@@ -1,13 +1,10 @@
 // build: /GS
 // WvmMdPrepAdjustBranchLength: every branch goes to its short form first; each
 // instruction's encoded length is cached in the tuple.
+#include "symbol.h"
 #include "tuple.h"
 
 struct DATABUF;
-struct tagSYM {
-    char field_0[0x34];
-    unsigned char field_34; // 0x34
-};
 struct tagBLOCK;
 struct tagFUNC {
     char field_0[8];
@@ -56,7 +53,7 @@ void __fastcall WvmMdPrepAdjustBranchLength(tagFUNC *f)
             if (t->kind == 0x11) {
                 unsigned long n = t->opcode;
                 Tuple *src = t->src;
-                if (src->kind == 4 && ((tagSYM *)src->field_24)->field_34 == 3)
+                if (src->kind == 4 && ((tagSYM *)src->field_24)->field_34_b == 3)
                     t->opcode = (int)MapOpcode(ShortBranch(n));
             }
             *(unsigned char *)&t->field_24 = (unsigned char)WvmDecode(t, buf, 0, 0, 0);

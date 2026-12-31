@@ -1,14 +1,8 @@
 // Deletes the definition of a temporary and, to the given depth, the definitions of the temporaries it reads.
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    char field_9[0x18 - 9];
-    int field_18;
-};
 static __forceinline unsigned char LeafFlags(Tuple *t)
 {
     return *(unsigned char *)&t->block;

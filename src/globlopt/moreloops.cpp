@@ -1,4 +1,5 @@
 // Assorted loop-optimisation helpers.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -11,10 +12,6 @@ struct tagSBVNEXTPOS { char pad[12]; };
 
 
 #pragma pack(push, 1)
-struct tagSYM {
-    char pad_0[0x20];
-    unsigned field_20;                          // flags
-};
 #pragma pack(pop)
 
 struct tagLOOP {
@@ -87,7 +84,7 @@ void LoptUpdateLoopAltered(tagLOOP *loop)
     unsigned long key;
     for (tagBV *keys = tlsContext.tls_dd98; (key = SbvNextEx(keys, &pos)) != (unsigned long)-1; keys = 0) {
         tagSYM *sym = SymKeyToSym(key);
-        if (SbvTestBit(block->syms, sym->field_20))
+        if (SbvTestBit(block->syms, sym->number))
             SbvOr(tlsContext.tls_de14, (tagBV *)((SymExt *)sym)->bits);
     }
 }

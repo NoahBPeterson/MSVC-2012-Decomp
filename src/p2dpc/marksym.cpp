@@ -1,3 +1,4 @@
+#include "symbol.h"
 #include "p2dpc.h"
 
 struct tagBV;
@@ -7,16 +8,6 @@ int __fastcall IsDPDebugCodegen();
 int __fastcall sub_102348a0(tagSYM *);
 struct callStubInfo *__fastcall sub_102342d0();
 
-struct tagSYM {
-    int pad[6];              // 0..0x17
-    int field_18;            // 0x18
-    int pad1;                // 0x1c
-    int field_20;            // 0x20
-    int pad2[11];            // 0x24..0x4f
-    unsigned char flags_50;  // 0x50
-    char pad3[15];           // 0x51..0x5f
-    int field_60;            // 0x60
-};
 
 struct InnerWalk {
     int pad[3];                // 0..0xb
@@ -38,12 +29,12 @@ void __fastcall DPCCodeEmitter::MarkSymToDeclCallback(tagSYMWALKDATA *walkData)
     if (sub_102348a0(sym))
         return;
     tagSYM *tmp = (tagSYM *)sub_102342d0();
-    tagBV *bv = (tagBV *)tmp->field_60;
-    unsigned bit = sym->field_20;
+    tagBV *bv = (tagBV *)tmp->uses;
+    unsigned bit = sym->number_int;
     if (SbvTestBit(bv, bit))
         return;
     tmp = (tagSYM *)sub_102342d0();
-    SbvSetBit((tagBV *)tmp->field_60, sym->field_20);
+    SbvSetBit((tagBV *)tmp->uses, sym->number_int);
     if (!IsDPDebugCodegen())
         return;
     unsigned char flags = sym->flags_50;

@@ -1,20 +1,11 @@
 // build: ltcg /O1 /Ob1
 // Sorting the region constants of a sum (globopt.obj): x = iv + c1, y = x + c2 becomes x = c1 + c2, y = x + iv, where c1
 // and c2 do not change in the loop, so that the first add can be moved out of it.
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
-struct tagSYM;
-struct tagSYM {
-    char field_0[0xc];
-    void *base;                                     // +0xc
-    char field_10[8];
-    Tuple *definition;                              // +0x18: of a temporary with one use
-    char field_1c[8];
-    int size;                                       // +0x24
-    int offset;                                     // +0x28
-};
 struct tagBLOCK {
     char field_0[0x1c];
     Tuple *first;                                   // +0x1c
@@ -69,7 +60,7 @@ __declspec(noinline) Tuple *Tuple::FindUseSym(Tuple *t, tagSYM *sym, Tuple **use
             if (!((1 << leaf->kind) & 6))
                 continue;
             tagSYM *s = leaf->sym;
-            if (s == sym || s->base == sym->base && s->offset < offset + size && offset < s->offset + s->size) {
+            if (s == sym || s->base_p == sym->base_p && s->offset < offset + size && offset < s->offset + s->size) {
                 if (use)
                     *use = leaf;
                 return t;

@@ -1,6 +1,7 @@
 // build: ltcg
 // What a call may read and write (interf.obj): ItfBuildCallInterf works out the summary of the call, and
 // ItfBuildOneSideCallInterf adds the symbol sets for one side of it.
+#include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "accessors.h"
@@ -20,24 +21,12 @@ enum tagMEMPOOL { SummaryPool = 8, ArgumentPool = 9 };
 struct tagBLOCK;
 struct tagSYMBOL;
 struct tagSSRTREE;
-struct tagSYM;
 
 enum { SymOperand = 1, IndirOperand = 2, AddressOperand = 3, CallTuple = 0xe, IndirectCallTuple = 0x12 };
 
 struct tagPAS {
     tagPAS *next;
     tagSYM *sym;
-};
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;
-    char field_8[3];
-    unsigned char flags;
-    tagSYM *root;
-    char field_10[8];
-    Tuple *definition;
-    char field_1c[0x1c];
-    tagPAS *members;
 };
 
 class BottomUpInformation {
@@ -172,7 +161,7 @@ static __forceinline void AddBit(tagBV *set, unsigned long bit)
 
 static __forceinline bool IsPointer(Tuple *operand)
 {
-    return (operand->sym->flags & 0x20) != 0;
+    return (operand->sym->flags_b & 0x20) != 0;
 }
 
 static __forceinline BottomUpInformation *Summary(tagSYMBOL *callee)

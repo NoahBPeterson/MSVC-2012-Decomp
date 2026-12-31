@@ -1,4 +1,5 @@
 // Walking the global optimiser's lists.
+#include "symbol.h"
 #include "tuple.h"
 
 struct tagGOPTLIST {
@@ -8,10 +9,6 @@ struct tagGOPTLIST {
 struct AliasRef {
     char pad_0[0x25];
     unsigned char kind;
-};
-struct tagSYM {
-    char pad_0[0x5c];
-    tagGOPTLIST *aliasRefs;
 };
 
 // @ 0x1019fbc0 forced 0,2,3,1

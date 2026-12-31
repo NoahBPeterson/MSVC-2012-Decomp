@@ -1,11 +1,11 @@
 // Lowering an operand of managed code: pushing its value (lowerw.obj); indir_addr_b349.cpp pushes the address it stands for.
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 #include "typemap.h"
 
 struct tagFUNC;
-struct tagSYM;
 struct tagSYMBOL;
 class ValidateNoWorkerWrite {};
 template <class T, class V> class AccessControlled {
@@ -16,13 +16,6 @@ public:
 
 
 
-struct tagSYM {
-    TupleType type;                         // 0x00
-    tagSYMBOL *symbol;                      // 0x04
-    unsigned char kind;                     // 0x08
-    char field_9[0xf];
-    Tuple *def;                             // 0x18: the only instruction that sets it
-};
 
 struct FuncDescr {
     char field_0[4];

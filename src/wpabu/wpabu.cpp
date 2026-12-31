@@ -1,4 +1,5 @@
 // Whole-program alias analysis: intrinsic recognition, cookie inits and restrict dependencies.
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 
@@ -49,15 +50,6 @@ struct tagSYMBOL {
     unsigned long flags_20;         // 0x20
 };
 
-struct tagSYM {
-    unsigned char pad_4[4];
-    tagSYMBOL *symbol;              // 0x4
-    unsigned char pad_9[1];
-    unsigned char flags_9;          // 0x9
-    unsigned char pad_c[2];
-    tagSYM *root;                   // 0xc
-    tagSYM *next_root;              // 0x10
-};
 
 void __fastcall WpaSetSymNoRestrict(tagSYM *sym, WPA_PHASE phase);
 
@@ -69,7 +61,7 @@ static __forceinline void MakeSymAsmConserv(tagSYM *sym, WPA_PHASE phase)
             sym->root->symbol->flags_20 |= 0x2000;
         WpaSetSymNoRestrict(sym, phase);
         for (tagSYM *r = sym->root; r; r = r->next_root)
-            r->flags_9 |= 4;
+            r->flags |= 4;
     }
 }
 

@@ -1,11 +1,7 @@
 // UseArray and UseDwordType of the DPC code emitter.
+#include "symbol.h"
 #include "tuple.h"
 
-struct tagSYM {
-    TupleType type;
-    char pad[8];
-    Tuple *field_c;
-};
 
 class DPCCodeEmitter {
 protected:
@@ -24,7 +20,7 @@ int __fastcall DPCCodeEmitter::UseDwordType(Tuple *t)
 int __fastcall DPCCodeEmitter::UseArray(tagSYM *sym)
 {
     int result = 0;
-    if (sym->field_c->type.bits != 0 || !UseDwordType(sym->type))
+    if (sym->uses_c->type.bits != 0 || !UseDwordType(sym->type))
         result = 1;
     return result;
 }

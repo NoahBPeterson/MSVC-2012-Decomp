@@ -2,6 +2,7 @@
 // bottom-up mark that a symbol may not be restrict, and whether a call tuple
 // has a side effect the analysis knows.
 // build: ltcg
+#include "symbol.h"
 #include "tuple.h"
 
 struct tagBV;
@@ -21,12 +22,6 @@ struct tagSYMBOL {
 #pragma pack(pop)
 
 // The WPA symbol: type at 0, the full symbol at +4 through the root link.
-struct tagSYM {
-    int type;
-    tagSYMBOL *symbol;                              // 0x04
-    int field_8;
-    tagSYM *root;                                   // 0x0c
-};
 
 
 enum WPA_PHASE { WPAP_BEGIN, WPAP_BOTTOMUP = 2 };

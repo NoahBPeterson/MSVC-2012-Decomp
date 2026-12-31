@@ -1,8 +1,5 @@
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *def;
-};
 
 // The number of an argument of a call, from 1.
 // @ 0x100cf8e0 forced 0,1,3,4,5,6,8,11,9,10,2,7~

@@ -1,7 +1,7 @@
 // Inserting one prefetch into a loop (lur.obj).
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagSYMLINK {
@@ -10,27 +10,6 @@ struct tagSYMLINK {
     int field_8;
     void *field_c;
     int field_10;
-};
-struct tagSYM {
-    int field_0;
-    int field_4;
-    unsigned char kind;
-    unsigned char field_9;
-    unsigned char field_a;
-    unsigned char field_b;
-    union { tagSYMLINK *owner; tagSYM *first; };
-    tagSYM *next;
-    int field_14;
-    Tuple *def;
-    int field_1c;
-    int number;
-    int field_24;
-    int field_28;
-    int field_2c;
-    int field_30;
-    int field_34;
-    int field_38;
-    Tuple *last;
 };
 struct tagLOOP;
 struct tagEDGE;
@@ -133,7 +112,7 @@ void LurInsertOnePrefetch(Tuple *t, tagLOOP *loop, int distance)
         for (Tuple *leaf = list[i]->src; leaf; leaf = leaf->next) {
             if (!IsRegOrSym(leaf) && !IsMemory(leaf))
                 continue;
-            if (leaf->kind == 1 && leaf->reg && leaf->reg->kind == 1 && (RegAttrib[leaf->reg->number] & 4))
+            if (leaf->kind == 1 && leaf->reg && leaf->reg->kind == 1 && (RegAttrib[leaf->reg->number_int] & 4))
                 continue;
             Tuple *link = leaf->prev;               // the definition that reaches the leaf
             if (!link)

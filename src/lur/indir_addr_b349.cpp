@@ -1,21 +1,14 @@
 // build: ltcg
 // Lowering an operand of managed code: pushing the address it stands for (lowerw.obj).
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 
 struct tagFUNC;
-struct tagSYM;
 struct tagSYMBOL;
 
 
 
-struct tagSYM {
-    TupleType type;                         // 0x00
-    tagSYMBOL *symbol;                      // 0x04
-    unsigned char kind;                     // 0x08
-    char field_9[0xf];
-    Tuple *def;                             // 0x18: the only instruction that sets it
-};
 
 extern TupleType g_103fa118, g_103f99c4;
 

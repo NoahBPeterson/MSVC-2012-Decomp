@@ -1,20 +1,8 @@
 // Unlinks and frees an expression tree together with the single definitions its operands come from.
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
-struct tagSYM {
-    TupleType type;
-    int field_4;
-    unsigned char kind;
-    unsigned char field_9;
-    unsigned char field_a;
-    unsigned char flags;            // 0xb
-    int field_c[3];
-    Tuple *def;                     // 0x18
-    int field_1c[2];
-    unsigned long field_24;
-};
 static __forceinline bool HasDef(Tuple *leaf)
 {
     return (1 << leaf->kind & 6) && leaf->sym->def;

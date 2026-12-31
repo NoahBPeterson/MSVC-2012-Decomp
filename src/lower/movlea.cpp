@@ -1,15 +1,10 @@
 // Choose the opcode of the move (or lea) that brings an operand into a register.
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char storage;         // 0x08
-    char field_9[0x27];
-    unsigned char alignment;       // 0x30: log2 + 1, or 0
-};
 
 
 CHECKED_READ(sym)

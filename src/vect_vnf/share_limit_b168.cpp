@@ -1,10 +1,10 @@
 // build: ltcg
 // vect_vnf.obj: when the guard in front of a loop and the test at its bottom compute the same value, compute it once
 // in front of the guard. It has no public name.
+#include "symbol.h"
 #include "tuple.h"
 #include <intrin.h>
 
-struct tagSYM;
 struct tagBLOCK;
 struct tagFUNC;
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
@@ -32,10 +32,6 @@ struct tagLOOP {
     LoopEntry *guard;                               // 0x10
     tagBLOCK *header;                               // 0x14
     tagBLOCK *latch;                                // 0x18
-};
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *definition;                              // 0x18
 };
 struct CondSetter {
     char field_0[0x10];

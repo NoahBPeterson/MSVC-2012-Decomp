@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // Return-value optimisation (misc.obj): a function that builds a local and copies it into the caller's return slot
 // builds it there in the first place.
+#include "symbol.h"
 #include <intrin.h>
 #include "tuple.h"
 #include "accessors.h"
@@ -14,20 +15,6 @@ struct tagSYMBOL {
     unsigned field_5c;                  // bit 20: the function returns a structure through a hidden pointer
 };
 
-struct tagSYM {
-    TupleType type;
-    tagSYMBOL *symbol;
-    unsigned char storage;              // 0x08
-    char field_9[3];
-    tagSYM *base;
-    char field_10[8];
-    Tuple *definition;                  // 0x18
-    char field_1c[8];
-    int size;                           // 0x24
-    int offset;                         // 0x28
-    char field_2c[4];
-    unsigned char alignment;            // 0x30
-};
 
 struct ListEnds { char field_0[0x1c]; Tuple *first; Tuple *last; };
 struct FuncGraph { ListEnds *entry; ListEnds *exit; };

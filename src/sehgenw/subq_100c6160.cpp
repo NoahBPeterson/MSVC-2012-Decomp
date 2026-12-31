@@ -2,31 +2,19 @@
 // @ 0x100c6160 forced 0,1,2,3,4,5,7,8,9,10,11,13,6/12; frame align pad; conv ?GetCorMethodSym@@YAPAUtagSYMBOL@@PBG0DPADPAUtagCORSIG@@HZZ align; conv ?MakeCodeAddr@Tuple@@SIPAV1@KPAUtagSYMBOL@@@Z align
 // WvmEhMakeComCall: build a call to System.Runtime.InteropServices.Marshal.<name>()
 // and make its result the definition of dst.
+#include "symbol.h"
 #include "tuple.h"
 #include <wchar.h>
 #pragma intrinsic(wcscmp)
 
 struct tagSYMBOL;
 struct tagCORSIG;
-struct tagSYM;
 
 
 // Named by address: in a linked file the check also compares the padding behind a literal.
 
 typedef void (__fastcall *Insert)(Tuple *, Tuple *);
 
-struct tagSYM {
-    char field_0[9];
-    unsigned char flags;
-    char field_a[2];
-    tagSYM *root;               // 0x0c
-    tagSYM *nextEquiv;          // 0x10
-    int field_14;
-    Tuple *def;                 // 0x18
-    char field_1c[8];
-    long size;                  // 0x24
-    long offset;                // 0x28
-};
 
 
 char *getmem(unsigned pool, unsigned size);

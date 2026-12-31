@@ -1,9 +1,6 @@
 // Whether a use's side effects cover those of an expression.
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM {
-    char pad_0[0x18];
-    void *field_18;
-};
 
 
 // @ 0x1019b170 forced 0,2,4,5,6,7,8,9,10,11,1,3
@@ -26,7 +23,7 @@ unsigned char __fastcall GoptCoveredBySideEffect(Tuple *t, Tuple *u)
         t->src = saved;
     }
     Tuple *dst = t->dst;
-    if (dst && ((1 << dst->kind) & 6) && dst->sym->field_18) {
+    if (dst && ((1 << dst->kind) & 6) && dst->sym->field_18_p) {
         Tuple *use;
         Tuple *user = Tuple::FindUse(t, &use);
         if (user)

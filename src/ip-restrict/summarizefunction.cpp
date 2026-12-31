@@ -1,11 +1,6 @@
 // Collects what one function does to the restrict qualifiers of its symbols, before the bottom-up pass.
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    char field_9[0x40 - 9];
-    tagSYM *base;               // 0x40
-};
 class ValidateNoWorkerWrite;
 template <class T, class Policy> class AccessControlled {
 public:
@@ -73,7 +68,7 @@ void InterProceduralRestrictAnalysis::SummarizeFunction(tagFUNC *func)
             for (Tuple *src = t->src; src; src = next) {
                 next = src->next;
                 if (src->kind == 2) {
-                    tagSYM *base = NoCodeGenPass.value ? src->sym->base : 0;
+                    tagSYM *base = NoCodeGenPass.value ? src->sym->base_40 : 0;
                     if (base)
                         Tuple::ReplaceSrc(t, src, Tuple::MakeDataAddr(SymExtractOpcode[base->kind], base));
                 }

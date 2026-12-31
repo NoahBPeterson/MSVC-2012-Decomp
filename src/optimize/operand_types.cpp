@@ -1,3 +1,4 @@
+#include "symbol.h"
 #include "tuple.h"
 
 struct IntLeaf {
@@ -8,16 +9,6 @@ struct SizeWord {
     unsigned short size : 12;
 };
 
-struct tagSYM {
-    TupleType type;
-    char field_4[8];
-    tagSYM *equiv;
-    tagSYM *nextEquiv;
-    int field_14;
-    Tuple *definition;
-    char field_1c[8];
-    unsigned size;
-};
 extern unsigned g_103e81fc; // single precision
 Tuple *OptShiftRightByOffset(Tuple *, int);
 Tuple *OptPeeps(Tuple *, Tuple *);

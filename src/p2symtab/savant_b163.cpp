@@ -1,5 +1,6 @@
 // p2symtab.obj: the symbol table's name lookup by string.
 // build: /Oi /Zc:wchar_t-
+#include "symbol.h"
 #include "context.h"
 #include "access.h"
 
@@ -106,18 +107,6 @@ tagSYMBOL *__fastcall libname(char *name, unsigned kind, long size, int flag)
 #include "tuple.h"
 
 // A symbol as the SDSU code reads it.
-struct tagSYM {
-    char field_0[8];            // 0x00
-    unsigned char field_8;      // 0x08
-    char field_9[3];
-    tagSYM *field_c;            // 0x0c
-    char field_10[8];           // 0x10
-    Tuple *definition;         // 0x18
-    char field_1c[4];
-    unsigned long field_20;    // 0x20
-    unsigned long field_24;    // 0x24
-    unsigned long field_28;    // 0x28
-};
 
 extern TupleType g_103f336c;
 

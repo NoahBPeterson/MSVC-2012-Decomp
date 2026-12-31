@@ -1,4 +1,5 @@
 // Functions of ssa_alias.obj and inline.obj reconstructed in this batch.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -48,21 +49,6 @@ extern const TupleType g_103e7a7c;
 // ---------------------------------------------------------------------------------------------------------------
 // The SSA rename stacks of ssa_alias.obj.
 
-struct tagSYM {
-    char pad_0[8];
-    unsigned char kind;                             // 0x08: 1: register, 2: symbol, ...
-    unsigned char field_9;                           // 0x09: bit 1
-    unsigned char field_a;                          // 0x0a: bit 0x80
-    char pad_b;
-    tagSYM *field_c;                                // 0x0c: base symbol
-    int field_10;                                   // 0x10
-    char pad_14[0x18 - 0x14];
-    void *field_18;                                 // 0x18: the symbol's definition
-    char pad_1c[0x20 - 0x1c];
-    unsigned field_20;                              // 0x20: register number
-    char pad_24[0x44 - 0x24];
-    unsigned char field_44;                         // 0x44: bit 2
-};
 
 struct tagBLOCK {
     char pad_0[0x1c];
@@ -96,11 +82,11 @@ tagOPTRENAME *__fastcall SsaGoptPopDef(Tuple *a, Tuple *b, tagBLOCK *block);
 // Does a symbol stand for a value that is not renamed? The same test SsaOptTos makes.
 static __forceinline bool notRenamed(tagSYM *sym)
 {
-    if (sym->field_c->field_10 != 0)
+    if (sym->base->field_10 != 0)
         return false;
     unsigned char cls = sym->kind;
     return (cls == 5 || cls == 3 || cls == 4 || cls == 6) &&
-           (!(sym->field_9 & 2) || !(sym->field_a & 0x80));
+           (!(sym->flags & 2) || !(sym->field_a & 0x80));
 }
 
 // The kinds of operand that are renamed: 1 a register, 2 a symbol, 5 and 6 an indirection.
@@ -113,14 +99,14 @@ static __forceinline bool isRenamedKind(unsigned char kind)
 static __forceinline bool isFixedRegister(Tuple *t)
 {
     tagSYM *reg = (tagSYM *)t->field_28;
-    return reg && reg->kind == 1 && (RegAttrib[reg->field_20] & 4);
+    return reg && reg->kind == 1 && (RegAttrib[reg->number] & 4);
 }
 
 // An operand that no aliased store can change: a register, or a symbol that is not renamed.
 static __forceinline bool isUnaliased(Tuple *t, unsigned char kind)
 {
     if (NoCodeGenPass)
-        return kind == 1 || (kind == 2 && (((tagSYM *)t->field_24)->field_44 & 4));
+        return kind == 1 || (kind == 2 && (((tagSYM *)t->field_24)->flags_44 & 4));
     return kind == 1 || (kind == 2 && notRenamed((tagSYM *)t->field_24));
 }
 
@@ -178,32 +164,32 @@ static __forceinline int kindIn(Tuple *t, int set)
 static __forceinline bool isUnaliasedSource(Tuple *t)
 {
     if (NoCodeGenPass)
-        return t->kind == 1 || (t->kind == 2 && (((tagSYM *)t->field_24)->field_44 & 4));
+        return t->kind == 1 || (t->kind == 2 && (((tagSYM *)t->field_24)->flags_44 & 4));
     if (t->kind == 1)
         return true;
     if (t->kind != 2)
         return false;
     tagSYM *sym = (tagSYM *)t->field_24;
-    if (sym->field_c->field_10)
+    if (sym->base->field_10)
         return false;
     volatile unsigned char *cls = &sym->kind;
-    return (*cls == 3 || *cls == 4 || *cls == 5 || *cls == 6) && (!(sym->field_9 & 2) || !(sym->field_a & 0x80));
+    return (*cls == 3 || *cls == 4 || *cls == 5 || *cls == 6) && (!(sym->flags & 2) || !(sym->field_a & 0x80));
 }
 
 // The same with the order of the loop over the destinations.
 static __forceinline bool isUnaliasedDest(Tuple *t)
 {
     if (NoCodeGenPass)
-        return t->kind == 1 || (t->kind == 2 && (((tagSYM *)t->field_24)->field_44 & 4));
+        return t->kind == 1 || (t->kind == 2 && (((tagSYM *)t->field_24)->flags_44 & 4));
     if (t->kind == 1)
         return true;
     if (t->kind != 2)
         return false;
     tagSYM *sym = (tagSYM *)t->field_24;
-    if (sym->field_c->field_10)
+    if (sym->base->field_10)
         return false;
     unsigned char cls = sym->kind;
-    return (cls == 4 || cls == 3 || cls == 5 || cls == 6) && (!(sym->field_9 & 2) || !(sym->field_a & 0x80));
+    return (cls == 4 || cls == 3 || cls == 5 || cls == 6) && (!(sym->flags & 2) || !(sym->field_a & 0x80));
 }
 
 // @ 0x101697e0 forced 0,1,2,3,5,7,8,9,11,27,28,29,30,31,32,34,36,37,38,42,43,48,58,59,60,61,6,4~,49,50,51,55,56,57,33~,35,40,41~,12,17,18,19,26,52,53,54/10,13,14,15,16,20,21,22,23,24,25,39,44,45,46,47; conv ?SsaGoptPopDef@@YIPAUtagOPTRENAME@@PAVTuple@@0PAUtagBLOCK@@@Z dead=0,2; speed on; cse L12#4 off; cse L12#5 off; cse L12#6 off; cse L12#10 off; cse L12#11 off; reg t627 edx; reg _mask$1 edi
@@ -215,7 +201,7 @@ tagOPTRENAME *__fastcall SsaGoptPopAliased(Tuple *t, tagBLOCK *block)
             if (kindIn(leaf, 6)) {
                 tagSYM *sym = (tagSYM *)leaf->field_24;
                 __assume(sym != 0);                         // the symbol is read before the kind is tested
-                if (leaf->kind != 1 && sym->field_18)
+                if (leaf->kind != 1 && sym->field_18_p)
                     continue;
             }
             if ((kindIn(leaf, 6) || kindIn(leaf, 0x60)) && !(leaf->kind == 1 && isFixedRegister(leaf)) &&
@@ -227,7 +213,7 @@ tagOPTRENAME *__fastcall SsaGoptPopAliased(Tuple *t, tagBLOCK *block)
         if (kindIn(leaf, 6)) {
             tagSYM *sym = (tagSYM *)leaf->field_24;
             __assume(sym != 0);                         // the symbol is read before the kind is tested
-            if (leaf->kind != 1 && sym->field_18)
+            if (leaf->kind != 1 && sym->field_18_p)
                 continue;
         }
         if ((((kindIn(leaf, 6) || (1 << leaf->kind & 0x60)) && !(leaf->kind == 1 && isFixedRegister(leaf))) ||

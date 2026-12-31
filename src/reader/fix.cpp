@@ -1,18 +1,12 @@
 // Fixing up front-end tuples for volatile stores and assignments.
+#include "symbol.h"
 #include "tuple.h"
 
-struct tagSYM;
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 
 
 // Only what this file calls (include/tuple.h declares Copy with another type for the pool).
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;                              // +8
-    char field_9[0x18 - 9];
-    void *field_18;
-};
 struct tagTUPSTACK {
     tagTUPSTACK *next;
     Tuple *head, *tail;
@@ -62,10 +56,10 @@ void RdrHoistMbAssign(tagTUPSTACK **stack)
     Tuple *base = dst, *copy;
     if (dst->kind == KIND_INDIR)
         base = dst->src;
-    if (IsSymOrReg(base) && base->sym->field_18) {
+    if (IsSymOrReg(base) && base->sym->field_18_p) {
         Tuple *first, *last;
         copy = SduReplicateDeftree(dst, t, &first, &last);
-        if (BaseSym(copy)->kind == 3 && !BaseSym(copy)->field_18) {
+        if (BaseSym(copy)->kind == 3 && !BaseSym(copy)->field_18_p) {
             Tuple::InsertListAfter(t->prev, first, 0);
         } else {
             Tuple::InsertListAfter((*stack)->tail, first, 0);

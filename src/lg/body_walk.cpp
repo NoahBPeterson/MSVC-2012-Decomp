@@ -1,3 +1,4 @@
+#include "symbol.h"
 #include "tuple.h"
 
 struct tagLOOP;
@@ -23,12 +24,6 @@ struct tagLOOP {
     tagBLOCK *first, *last;
     char field_1c[0x30];
     unsigned flags;
-};
-struct tagSYM {
-    char field_0[0xa];
-    unsigned char flags_a;
-    char field_b;
-    tagSYM *equiv;
 };
 
 // @ 0x10198360 exact

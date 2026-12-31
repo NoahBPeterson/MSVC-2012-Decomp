@@ -1,20 +1,8 @@
 // Kill lists: the sparse bit vectors that describe what a call or store may clobber.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM {
-    char pad[0x1c];
-    tagSYM *owner;               // 0x1c
-    char pad2[0x24 - 0x20];
-    void *field_24;
-    unsigned field_28;
-    char pad3[0x3c - 0x2c];
-    void *field_3c;
-    unsigned field_40;
-    char pad5[0x48 - 0x44];
-    void *field_48;
-    void *field_4c;
-};
 struct tagPAS {
     char pad[8];
     void *field_8;

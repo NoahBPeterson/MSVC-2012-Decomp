@@ -1,9 +1,6 @@
 // build: ltcg
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *definition;
-};
 void LoMakeCmpAdjacent(Tuple *, Tuple *);
 typedef Tuple *(*Pattern)(Tuple *, unsigned *, int);
 extern Pattern const g_100060c4[3]; // SBB, SETcc and CMOV

@@ -1,23 +1,12 @@
 // build: ltcg
 // Partial overlap of registers, symbol slices and points-at sets.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 struct tagBV;
 struct tagSYMBOL {
     char pad_0[0x18];
     int offset;
-};
-struct tagSYM {
-    char pad_0[4];
-    tagSYMBOL *symbol;
-    unsigned char kind, flags;
-    char pad_a[2];
-    tagSYM *base;
-    char pad_10[0x10];
-    unsigned number;
-    int size;
-    int offset;
-    int stackOffset;
 };
 struct tagSYMLIST {
     tagSYMLIST *next;

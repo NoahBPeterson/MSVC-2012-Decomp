@@ -1,10 +1,6 @@
 // The register slots and used bit are the same as in MdmRegArgInfoSave.
+#include "symbol.h"
 #include "context.h"
-struct tagSYM {
-    unsigned char field_0[9];
-    unsigned char used;
-    unsigned char field_a[90];
-};
 
 void __fastcall MdmRegArgInfoClear();
 

@@ -1,26 +1,10 @@
 // tuple.obj: Tuple::MakeTmpReg - a temporary register symbol and the register tuple that
 // uses it. The symbol's alignment code is the one of src/sym/temporary.cpp; the free list of
 // register tuples is at TLS+0x7ac (src/globopt/canonicalize.cpp).
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM {
-    TupleType type;                              // 0x00
-    void *symbol;                                // 0x04
-    unsigned char storage;                       // 0x08
-    unsigned char flags_9, flags_a, flags_b;
-    tagSYM *base;                                // 0x0c
-    tagSYM *nextEquiv;                            // 0x10
-    unsigned field_14;                           // 0x14
-    Tuple *definition;                           // 0x18
-    unsigned field_1c;                           // 0x1c
-    unsigned long number;                        // 0x20
-    long size;                                   // 0x24
-    long offset;                                 // 0x28
-    long frameOffset;                            // 0x2c
-    unsigned char alignment;                     // 0x30
-    char field_31[3];
-};
 
 // A register operand as the free list hands it out: the base carries the vfptr.
 struct __declspec(novtable) TupleBase {

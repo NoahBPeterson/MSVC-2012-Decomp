@@ -1,15 +1,8 @@
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
-struct tagSYM {
-    TupleType type;
-    tagSYMBOL *symbol;
-    unsigned flags;
-    tagSYM *base;
-    char field_10[8];
-    Tuple *definition;
-};
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;

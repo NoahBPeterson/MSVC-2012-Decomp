@@ -1,12 +1,8 @@
 // Makes a new unnamed variable of the current function, and its user symbol.
+#include "symbol.h"
 #include "context.h"
 struct tagSYMBOL;
 struct tagSYMTAB;
-struct tagSYM {
-    void *field_0;
-    tagSYMBOL *symbol;
-    unsigned char storage;
-};
 struct tagFUNC {
     char field_0[0x18];
     tagSYMTAB *symtab;

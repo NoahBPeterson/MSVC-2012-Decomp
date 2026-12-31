@@ -1,6 +1,6 @@
 // Renames the operands an instruction reads and writes while a loop is walked.
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagSYMLINK {
@@ -10,33 +10,12 @@ struct tagSYMLINK {
     void *field_c;
     int field_10;
 };
-struct tagSYM {
-    int field_0;
-    int field_4;
-    unsigned char kind;
-    unsigned char field_9;
-    unsigned char field_a;
-    unsigned char field_b;
-    union { tagSYMLINK *owner; tagSYM *first; };
-    tagSYM *next;
-    int field_14;
-    Tuple *def;
-    int field_1c;
-    int number;
-    int field_24;
-    int field_28;
-    int field_2c;
-    int field_30;
-    int field_34;
-    int field_38;
-    Tuple *last;
-};
 extern const unsigned long RegAttrib[];
 // Whether the leaf is a register or memory operand, apart from registers that are not tracked.
 static __forceinline bool IsTracked(Tuple *leaf)
 {
     return (1 << leaf->kind & 0x66)
-        && !(leaf->kind == 1 && leaf->reg && leaf->reg->kind == 1 && (RegAttrib[leaf->reg->number] & 4));
+        && !(leaf->kind == 1 && leaf->reg && leaf->reg->kind == 1 && (RegAttrib[leaf->reg->number_int] & 4));
 }
 enum SSACLASS { SSA_1 = 1, SSA_2 = 2, SSA_3 = 3 };
 struct tagBLOCK;

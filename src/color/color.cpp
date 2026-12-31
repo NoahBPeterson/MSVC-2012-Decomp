@@ -1,28 +1,15 @@
 // build: ltcg /Zc:wchar_t-
 // Spilling one global register across the old allocator's live blocks.
+#include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
 struct tagBLOCK;
-struct tagSYM;
 
 enum tagMEMPOOL { MEMPOOL_9 = 9 };
 
 
 
-struct tagSYM {
-    TupleType type;
-    char pad_04[4];
-    unsigned char kind, flags;
-    char pad_0a[0xa];
-    tagSYM *real;                             // 0x14
-    Tuple *def;
-    char pad_1c[4];
-    unsigned long bit;
-    char pad_24[4];
-    int field_28;
-    tagBLOCK *first, *last;
-};
 
 struct tagBLOCK {
     tagBLOCK *next;
@@ -128,7 +115,7 @@ static __forceinline void SpillReferences(tagFUNC *func, tagSYM *sym)
     int needLegal = 0;
     int needFix = 0;
     unsigned long bit = sym->bit;
-    for (tagBLOCK *block = sym->first;; block = block->next) {
+    for (tagBLOCK *block = sym->first_2c;; block = block->next) {
         if (!SbvTestBit(block->bv50, bit))
             continue;
         SbvClrBit(block->bv50, bit);
@@ -158,7 +145,7 @@ static __forceinline void SpillReferences(tagFUNC *func, tagSYM *sym)
                             p = GrgChangeRegToImmed(t, p, p->sym);
                             continue;
                         }
-                        if (!pass && p->prev && sym->field_28 == 1) {
+                        if (!pass && p->prev && sym->offset == 1) {
                             DropDefinition(t, p, block);
                             return;
                         }
@@ -205,7 +192,7 @@ static __forceinline void SpillReferences(tagFUNC *func, tagSYM *sym)
             }
             next = t->next;
         }
-        if (block == sym->last)
+        if (block == sym->last_30)
             break;
     }
 }

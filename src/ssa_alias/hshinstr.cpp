@@ -1,17 +1,8 @@
 // The hash value of an instruction: its opcode and the values of its operands.
 // build: ltcg
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM {
-    int field_0[2];                                     // 0x00
-    unsigned char kind;                                 // 0x08, 1: a register
-    unsigned char field_9[3];                           // 0x09
-    tagSYM *base;                                       // 0x0c
-    int field_10[2];                                    // 0x10
-    class Tuple *def;                                   // 0x18, of the reference to a variable
-    int field_1c;                                       // 0x1c
-    unsigned number;                                    // 0x20
-};
 
 
 struct HshEntry {

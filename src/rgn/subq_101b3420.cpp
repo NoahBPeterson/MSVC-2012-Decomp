@@ -1,17 +1,12 @@
 // rgn: allocate the SEH symbols of a function's region entries.
 // @ 0x101b3420 forced 0,18,1,4,11,17,5,6,7,8,10,12,19/2,3,9,13,14,15,16; frame align pad
+#include "symbol.h"
 #include "tuple.h"
 
 extern TupleType g_103f3360;
 extern TupleType g_103f3364;
 extern TupleType g_103f3368;
 
-struct tagSYM {
-    char pad_0[8];
-    unsigned char kind;      // 8
-    char pad_9[1];
-    unsigned char field_a;   // a
-};
 
 struct RgnInner {
     char pad_0[0x30];

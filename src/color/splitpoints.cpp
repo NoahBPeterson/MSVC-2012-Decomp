@@ -2,6 +2,7 @@
 // Splitting one symbol's live range in the old register allocator: walk its blocks backward, count the registers in
 // use, spill where there are too few, and split before each instruction that needs all of them. The rest of the
 // splitting code is in splits2.cpp.
+#include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
@@ -38,23 +39,6 @@ struct tagBLOCK {
     tagBV *liveOut;                               // 0x4c
     tagBV *live;                                  // 0x50
     tagBV *physUsed;                              // 0x54
-};
-struct tagSYM {
-    char pad[8];
-    unsigned char kind, flags;
-    char pad_a[2];
-    tagSYM *root;                                 // 0xc
-    int benefit;                                  // 0x10
-    tagSYM *assigned;                             // 0x14
-    Tuple *field_18;
-    int field_1c;
-    unsigned long number;                         // 0x20
-    char pad_24[8];
-    tagBLOCK *first, *last;                        // 0x2c, 0x30
-    char pad_34[0xc];
-    Tuple *def;                                   // 0x40
-    char pad_44[0x18];
-    Tuple *useInstr, *use;                        // 0x5c, 0x60
 };
 struct tagDEFLIST {
     tagDEFLIST *next;
@@ -211,7 +195,7 @@ static __forceinline unsigned char SplitOf(Tuple *t)
     return split;
 }
 
-// @ 0x101ba150 forced reg _from$1 eax; conv ?SpillPseudo@@YIPAUtagSYM@@PAUtagFUNC@@W4GLOBREGLASS_ENUM@@PAVTuple@@PAUtagBV@@@Z dead=3; reg t1952 ecx; corder _net$1$10056<tv2020<_bv$1$10063
+// @ 0x101ba150 forced reg _from$1 eax; conv ?SpillPseudo@@YIPAUtagSYM@@PAUtagFUNC@@W4GLOBREGLASS_ENUM@@PAVTuple@@PAUtagBV@@@Z dead=3; reg t1952 ecx; corder _net$1$10911<tv2020<_bv$1$10918
 tagBV *InsertSplitPoints(tagFUNC *func, tagSYM *sym, GLOBREGLASS_ENUM cls, tagBV *candidates,
                          tagBV *conflicts, tagBV *exclude, int limit)
 {
@@ -221,7 +205,7 @@ tagBV *InsertSplitPoints(tagFUNC *func, tagSYM *sym, GLOBREGLASS_ENUM cls, tagBV
     tagBV *live = NewSet();
     tagBV *physical = NewSet();
     int pseudos = 0;
-    for (tagBLOCK *block = sym->first; ; block = block->next) {
+    for (tagBLOCK *block = sym->first_2c; ; block = block->next) {
         if (!SbvTestBit(block->live, number))
             continue;
         SbvCopy(live, block->liveOut);
@@ -381,7 +365,7 @@ tagBV *InsertSplitPoints(tagFUNC *func, tagSYM *sym, GLOBREGLASS_ENUM cls, tagBV
                                 SbvSetBit(tlsContext.wantSameReg, t->dst->reg->number);
                         }
                         if (t->dst && IsGlobreg(t->dst) && !(t->dst->reg->flags & 4) &&
-                            !t->dst->reg->assigned && t->dst->reg->def == t && !UsedAgain(src))
+                            !t->dst->reg->assigned && t->dst->reg->def_40 == t && !UsedAgain(src))
                             AddDef(foldable, t);
                         if (MscIsTupCopy(t, 0) && !(src->flags2 & 0x4000) && src == t->src &&
                             t->dst->kind == 1 &&
@@ -458,7 +442,7 @@ tagBV *InsertSplitPoints(tagFUNC *func, tagSYM *sym, GLOBREGLASS_ENUM cls, tagBV
             }
             t->split |= 1;
         }
-        if (block == sym->last)
+        if (block == sym->last_30)
             break;
     }
     SbvFree(live);

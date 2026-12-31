@@ -1,13 +1,13 @@
 // build: ltcg
 // wpatd: whole-program analysis of assembly conservativeness.
 // @ 0x1007a090 forced 0,1,5,8,9,19,10,11,18,12,13,14,15,20,21,22,23,24,25,26,27,28,29,16,17,2,3,4,6,7; conv ?SsaOptimize@@YIXPAUtagFUNC@@HHHHHH@Z dead=5; conv ?WpaTDCollectSSABasedInfo@@YIXPAUtagFUNC@@HHHH@Z dead=1,3
+#include "symbol.h"
 #include "bitvector.h"
 #include "context.h"
 
 class Tuple;
 struct tagBLOCK;
 struct tagFLOWGRAPH;
-struct tagSYM;
 struct tagSYMBOL;
 struct tagSYMLIST;
 enum tagMEMPOOL { MEMPOOL_9 = 9 };
@@ -51,21 +51,6 @@ struct SSR_FUNC {
     CGNODE *cg;                     // 0x58
 };
 
-struct tagSYM {
-    char pad_0[4];
-    void *field_4;                  // 0x4: the symbol's SSR
-    unsigned char kind;             // 0x8
-    unsigned char fl5;              // 0x9
-    unsigned char fl6;              // 0xa
-    char pad_b;
-    tagSYM *base;                   // 0xc
-    tagSYM *equivNext;              // 0x10
-    char pad_14[0x24];
-    void *field_38;                 // 0x38
-    char pad_3c[4];
-    void *field_40;                 // 0x40
-    char pad_44[0x20];
-};
 
 struct SYMPOOL {
     SYMPOOL *next;                  // 0x0
@@ -146,16 +131,16 @@ void __fastcall WpaTDEnterFunc(tagFUNC *f)
             if (s->kind == 0x10)
                 continue;
             tagSYM *base = s->base;
-            s->field_40 = 0;
-            s->field_38 = 0;
-            tagSYMBOL *ssr = (tagSYMBOL *)base->field_4;
+            s->field_40_p = 0;
+            s->field_38_p = 0;
+            tagSYMBOL *ssr = (tagSYMBOL *)base->symbol_p;
             if (ssr == 0)
                 continue;
             if (!(s->fl5 & 2)) {
                 if (!WpaSymCanBeRestrict(s) && *(unsigned char *)((char *)ssr + 0x34) == 1)
                     SSSetIsWpaNoRestrict(ssr, 1);
             } else {
-                for (tagSYM *m = s->base; m != 0; m = m->equivNext)
+                for (tagSYM *m = s->base; m != 0; m = m->next)
                     m->fl6 |= 0x80;
             }
         }

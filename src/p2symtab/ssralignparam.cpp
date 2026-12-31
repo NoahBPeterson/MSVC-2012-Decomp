@@ -1,13 +1,10 @@
 // build: ltcg
 // SsrAlignParam (p2symtab.obj). The callees' bodies stand in this file because the whole-program link knows which
 // registers they leave alone: sym stays in ecx across both of them.
+#include "symbol.h"
 #include "symtab.h"
 #include "context.h"
 
-struct tagSYM {
-    char field_0[12];
-    tagSYM *base;
-};
 void SymChangeAlignment(tagSYM *, unsigned char);
 void SsrChangeAlignment(tagSYMBOL *, unsigned char);
 

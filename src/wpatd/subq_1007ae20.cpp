@@ -1,18 +1,11 @@
 // wpatd: on-the-fly SSA constant propagation.
 // @ 0x1007ae20 forced 0,1,19,20,21,22,2,3,5,6,7,8,9,10,12,13,14,15,16,17,18,11/4; frame align pad; reg _i$1 ecx; headmerge L9#1 off; reg _op$1#1 esi; reg _op$1#2 edx; corder tv513 < _slot$1
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM;
 struct s_realt;
 
-struct tagSYM {
-    char pad_0[0xc];
-    tagSYM *base;               // 0xc
-    tagSYM *equivNext;          // 0x10
-    char pad_14[4];
-    Tuple *def;                 // 0x18
-};
 
 struct tagWPACONSTINFO {
     unsigned char kind;         // 0
@@ -88,7 +81,7 @@ void __fastcall WpaSSAConstPropOptOnFly(unsigned int n)
                 }
                 Tuple *tmp = Tuple::MakeTmpReg(ins->dst->type);
                 Tuple::AppendDst(ins, tmp);
-                if (tmp->sym->base->equivNext == 0)
+                if (tmp->sym->base->next == 0)
                     tmp->sym->def = ins;
                 else
                     SymSetSyDef(tmp->sym, ins);

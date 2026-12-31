@@ -3,6 +3,7 @@
 // (push ecx / mov [esp], eax), so TupleType here has the copy constructor of
 // tuple.h; fleet/tuple_s060.h's TupleType does not, which is why this file
 // declares its own Tuple rather than including the fleet header.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -13,16 +14,6 @@ struct SymOwner {
 };
 
 
-struct tagSYM {
-    TupleType type;
-    char pad_4[4];
-    unsigned char field_8;
-    unsigned char pad_9[2];
-    unsigned char field_b;
-    SymOwner *owner;
-    char pad_10[8];
-    Tuple *field_18;
-};
 
 
 extern unsigned long SymExtractOpcode[];
@@ -37,8 +28,8 @@ void __fastcall OmpAddSymArg(Tuple *t, tagSYM *sym)
 // @ 0x101d9a00 exact
 void __fastcall OmpReductionDeadAssign(Tuple *t1, Tuple *t2)
 {
-    tagSYM *sym = t2->src->next->sym->field_18->src->sym;
+    tagSYM *sym = t2->src->next->sym->def->src->sym;
     Tuple::MakeUnary(0x510, sym->type, Tuple::MakeTmpVar(sym->type),
-                     Tuple::MakeUserVar((tagSYMBOL *)sym->owner->field_4), Tuple::InsertAfter, t1);
+                     Tuple::MakeUserVar((tagSYMBOL *)sym->owner_sym->field_4), Tuple::InsertAfter, t1);
 }
 

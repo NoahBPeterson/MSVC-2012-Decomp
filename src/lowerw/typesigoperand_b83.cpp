@@ -1,5 +1,6 @@
 // build: ltcg
 // The type signature of an operand, for code that is compiled to IL (/clr).
+#include "symbol.h"
 #include "tuple.h"
 #include <string.h>
 #include "context.h"
@@ -26,17 +27,6 @@ struct tagMETHOD {
     unsigned token;            // 0x10
 };
 
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;         // 0x04
-    int field_8;               // 0x08
-    tagSYM *field_c;           // 0x0c
-    int field_10;              // 0x10
-    int field_14;              // 0x14
-    Tuple *definition;         // 0x18
-    char field_1c[0x38];
-    tagMETHOD *method;         // 0x54
-};
 
 
 char *getmem(unsigned pool, unsigned size);
@@ -122,7 +112,7 @@ tagCORSIG *WvmGetTypeSigOperand(Tuple *t)
                 if (own->length != 1) {
                     sig = own;
                 } else {
-                    if (sym != sym->field_c)
+                    if (sym != sym->base)
                         break;
                     sig = WvmGetTypeSigSymSrc(t);
                     if (!sig)

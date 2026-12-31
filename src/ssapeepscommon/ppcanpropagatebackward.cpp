@@ -1,17 +1,10 @@
 // Whether a tuple can be moved back to an earlier one without crossing a use or definition on any path.
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM;
 struct tagBLOCK;
 union tagYMMVALTYPE { unsigned words[8]; };
 enum TyBaseType { TY_NONE };
 enum TyFEAlign { TY_ALIGN };
-struct tagSYM {
-    int field_0;
-    int field_4;
-    unsigned char kind;
-    unsigned char field_9[0x17];
-    unsigned number;
-};
 struct tagEDGE {
     tagEDGE *next;
     int field_4;

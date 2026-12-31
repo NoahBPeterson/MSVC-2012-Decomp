@@ -1,28 +1,12 @@
 // Gives the copies of a reduction their own temporary and returns it.
+#include "symbol.h"
 #include "tuple.h"
 enum tagMEMPOOL { POOL_NONE };
-struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagBLOCK;
 struct tagLOOP;
 struct tagSYMLINK { char field_0[0x10]; int field_10; };
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    unsigned char bits9;
-    unsigned char bitsA;
-    unsigned char field_b;
-    tagSYMLINK *owner;
-    char field_10[8];
-    Tuple *def;
-    char field_1c[4];
-    int number;
-    char field_24[0x16];
-    unsigned short flags;
-    char field_3c[8];
-    unsigned char bits44;
-};
 struct tagTUPLIST { Tuple *instr; char field_4[0x10]; tagTUPLIST *next; };
 struct LURINFO {
     char field_0[0x10];

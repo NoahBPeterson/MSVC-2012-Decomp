@@ -1,12 +1,7 @@
 // Lowers va_end: stores a null pointer in the argument list variable.
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM;
 extern TupleType g_103fa5bc;
-struct tagSYM {
-    int field_0;
-    int field_4;
-    unsigned char kind;
-};
 unsigned long LoMOVorLEA(Tuple *leaf);
 
 extern const unsigned long SymExtractOpcode[];

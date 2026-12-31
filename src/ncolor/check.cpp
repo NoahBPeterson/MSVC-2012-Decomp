@@ -1,13 +1,8 @@
 // Test the source operands of a tuple, as used by fixuplifetime.cpp.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM {
-    char pad_0[0xc];
-    tagSYM *home;                                 // 0xc
-    char pad_10[0x28];
-    unsigned candidate;                           // 0x38
-};
 
 struct tagNCOLREGION;
 struct tagNCOLLIFETIME {

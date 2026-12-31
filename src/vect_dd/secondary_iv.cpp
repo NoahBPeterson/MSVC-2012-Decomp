@@ -1,4 +1,5 @@
 // build: ltcg /Ob1
+#include "symbol.h"
 #include "vect.h"
 template<int Pool, class T> class UTCPoolAllocator;
 template<int Pool, class T> T *Allocate();
@@ -25,10 +26,6 @@ struct LoopData {
 struct tagBLOCK {
     char field_0[0x1c];
     Tuple *first, *last;
-};
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *definition;
 };
 class DataDependence {
     static bool DD_SecondaryIVInializedProperly(Tuple *, Tuple *);

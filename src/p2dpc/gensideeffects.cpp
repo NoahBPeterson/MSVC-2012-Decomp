@@ -2,10 +2,7 @@
 // Writes the block that repeats a kernel's side effects: the stores of the
 // symbols that have them, and one store of the running sum to the first
 // writable buffer or texture.
-struct tagSYM {
-    char field_0[0x50];
-    unsigned char flags;                // 0x50
-};
+#include "symbol.h"
 struct tagBV;
 struct tagSBVNEXTPOS {
     int field_0[3];
@@ -129,7 +126,7 @@ void DPCCodeEmitter::GenSideEffects()
     for (unsigned long key = SbvNextEx(sub_102342d0()->symbols, &pos); key != (unsigned long)-1;
          key = SbvNextEx(0, &pos)) {
         tagSYM *sym = SymKeyToSym(key);
-        if (sym->flags & 0x20)
+        if (sym->flags_50 & 0x20)
             GenSideEffectsForSym(sym);
     }
 

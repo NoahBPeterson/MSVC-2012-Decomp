@@ -1,12 +1,9 @@
+#include "symbol.h"
 #include "tuple.h"
 
 struct tagBLOCK {
     char field_0[0x20];
     Tuple *end;
-};
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *definition;
 };
 extern const unsigned char TupCCInverse[];
 int BpCmpHeuristicTemplate(tagBLOCK *, int (*)(Tuple *));

@@ -1,12 +1,8 @@
 // Lowering: the return value goes into its register.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM {
-    char field_0[0x20];
-    unsigned long number;          // 0x20
-    char field_24[0x40];
-};
 
 
 tagSYM *RegGetSubReg(tagSYM *reg, int bits, int offset);

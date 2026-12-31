@@ -1,6 +1,7 @@
 // build: ltcg
 // Functions of ptinl.obj: the shape of a partial inlinee, the redefinition walk of a tuple tree,
 // and the remainder that partial inlining leaves in a function.
+#include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include "accessors.h"
@@ -133,19 +134,6 @@ void __fastcall PtInlReplaceExitGotos(tagFUNC *func);
 
 // A symbol of the backend: the fields the redefinition walk reads.
 #pragma pack(push, 1)
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;         // 0x08
-    char field_9[3];
-    tagSYM *equiv;              // 0x0c
-    tagSYM *nextEquiv;          // 0x10
-    int field_14;               // 0x14
-    Tuple *definition;          // 0x18
-    int field_1c;               // 0x1c
-    unsigned long key;          // 0x20
-    long size;                  // 0x24
-    long offset;                // 0x28
-};
 #pragma pack(pop)
 
 struct tagSBVNEXTPOS {

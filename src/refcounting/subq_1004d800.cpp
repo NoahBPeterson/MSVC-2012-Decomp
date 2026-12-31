@@ -1,4 +1,5 @@
 // build: /Ob1 /EHs-c-
+#include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include "pool.h"
@@ -8,12 +9,6 @@ enum tagMEMPOOL { LifetimePool = 8 };
 tagBV *BvAllocPbv(tagMEMPOOL pool);
 void SbvSetBit(tagBV *bv, unsigned long bit);
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    char field_9[11];
-    int lifetime;                  // 0x14
-};
 struct LifetimeLink {
     LifetimeLink *next;
     Tuple *instr;

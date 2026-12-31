@@ -1,17 +1,11 @@
 // misc.obj: whether a symbol can skip a global refetch.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 struct tagSYMBOL {
     char field_0[0x3f];
     unsigned char field_3f;
-};
-struct tagSYM {
-    char field_0[4];
-    tagSYM *field_4;         // 0x04
-    unsigned char kind;     // 0x08
-    char field_9[3];
-    tagSYM *field_c;        // 0x0c
 };
 struct tagMOD {
     char field_0[0x398];
@@ -48,9 +42,9 @@ unsigned char __fastcall MscAvoidGlobalRefetchingSym(tagSYM *sym)
         return 0;
     if (sym->kind != 7)
         return 0;
-    tagSYMBOL *s = (tagSYMBOL *)sym->field_4;
+    tagSYMBOL *s = (tagSYMBOL *)sym->field_4_sym;
     if (!s) {
-        s = (tagSYMBOL *)sym->field_c->field_4;
+        s = (tagSYMBOL *)sym->base->field_4_sym;
         if (!s)
             return 1;
     }

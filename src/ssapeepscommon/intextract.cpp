@@ -1,18 +1,10 @@
 // An instruction that extracts an integer from an XMM register, and a store of the result that is its only use: the store
 // becomes the extract with a memory destination.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;                          // 0x08
-    char field_9[3];
-    tagSYM *base;                                // 0x0c: the full register
-    char field_10[0x10];
-    unsigned number;                             // 0x20
-    long size, offset;                           // 0x24, 0x28
-};
 
 
 struct SsaUse { Tuple **link; Tuple *instr; };

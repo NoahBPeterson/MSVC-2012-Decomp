@@ -1,12 +1,12 @@
 // build: ltcg
 // Moves the final values of induction variables behind the loop: x = init + count * step.
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 struct tagLOOP;
 struct tagFUNC;
 struct tagBV;
-struct tagSYM;
 
 
 struct tagSBVNEXTPOS {            // an iterator over the bits of a sparse bit vector
@@ -21,13 +21,6 @@ struct tagGOPTLIST {
 };
 
 CHECKED_READ(def)
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *def;                   // 0x18
-    char field_1c[0x40];
-    tagGOPTLIST *uses;            // 0x5c
-    tagGOPTLIST *defs;            // 0x60
-};
 
 struct tagBLOCK {
     char field_0[0x20];
@@ -96,11 +89,11 @@ void LoptHoistFinalValues(tagLOOP *loop, tagFUNC *func)
     State()->initializerPlace = loop->landingPad->last;
     for (unsigned long key = SbvNextEx(State()->tls_dd8c, &pos); key != -1; key = SbvNextEx(0, &pos)) {
         tagSYM *sym = SymKeyToSym(key);
-        if (!sym->uses || sym->uses->next)
+        if (!sym->uses_5c || sym->uses_5c->next)
             continue;
-        if (sym->defs && !sym->defs->next) {
-            Tuple *def = sym->defs->tuple;
-            Tuple *use = sym->uses->tuple;
+        if (sym->defs_60 && !sym->defs_60->next) {
+            Tuple *def = sym->defs_60->tuple;
+            Tuple *use = sym->uses_5c->tuple;
             if (def->cseState != 4 || use->cseState != 4)
                 continue;
             if (def->opcode != 0x52c || use->opcode != 0x510)
@@ -116,11 +109,11 @@ void LoptHoistFinalValues(tagLOOP *loop, tagFUNC *func)
             t = Tuple::MakeTmpBinary(def->opcode, type, final, t->dst, Tuple::InsertBefore, State()->initializerPlace);
             Tuple::MakeUnary(use->opcode, type, final, t->dst, Tuple::InsertBefore, State()->initializerPlace);
             changed = 1;
-            sym->uses = GoptListRemove(sym->uses, use);
+            sym->uses_5c = GoptListRemove(sym->uses_5c, use);
             Tuple *src = use->src;
             if (LoptIsInductionVariable(src)) {
                 tagSYM *iv = src->sym;
-                iv->defs = GoptListRemove(iv->defs, use);
+                iv->defs_60 = GoptListRemove(iv->defs_60, use);
             }
             src = use->src;
             if (HasSym(src) && Read_def(src->sym))
@@ -128,12 +121,12 @@ void LoptHoistFinalValues(tagLOOP *loop, tagFUNC *func)
             GoptRemove(use);
             def->cseState = 0;
             Tuple::MoveBefore(State()->initializerPlace, def);
-        } else if (sym->defs) {
-            tagGOPTLIST *second = sym->defs->next;
-            if (!second || second->next || !GoptIsOnList(sym->defs, loop->branch))
+        } else if (sym->defs_60) {
+            tagGOPTLIST *second = sym->defs_60->next;
+            if (!second || second->next || !GoptIsOnList(sym->defs_60, loop->branch))
                 continue;
-            Tuple *copy = sym->uses->tuple;
-            Tuple *sum = sym->defs->tuple;
+            Tuple *copy = sym->uses_5c->tuple;
+            Tuple *sum = sym->defs_60->tuple;
             if (sum == loop->branch)
                 sum = second->tuple;
             if (sum->cseState != 4 || copy->cseState != 4)

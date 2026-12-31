@@ -1,16 +1,9 @@
 // Add each alias of a physical register to the sparse set for that alias's width.
+#include "symbol.h"
 #include "bitvector.h"
 #include "context.h"
 extern const BitWord BIT_masks[];
 
-struct tagSYM {
-    char field_0[0x10];
-    tagSYM *next;
-    char field_14[0xc];
-    unsigned long regnum;
-    unsigned width;
-    char field_28[0x3c];
-};
 
 tagSBV *__fastcall SbvAlloc(tagBV *);
 
@@ -45,11 +38,11 @@ void __fastcall NColMdSetAvailReg(unsigned long reg)
 {
     for (tagSYM *slot = tlsContext.registers + reg; slot; slot = slot->next) {
         unsigned long number = slot->regnum;
-        if (slot->width == 8)
+        if (slot->size_u == 8)
             setRegister(tlsContext.registerSets[3], number);
-        else if (slot->width == 16)
+        else if (slot->size_u == 16)
             setRegister(tlsContext.registerSets[2], number);
-        else if (slot->width == 32)
+        else if (slot->size_u == 32)
             setRegister(tlsContext.registerSets[1], number);
         else
             setRegister((*(tagBV * *)tlsContext.registerSets), number);

@@ -1,6 +1,7 @@
 // build: ltcg
 // C4702 unreachable code: one warning per source line of unreachable instructions.
 
+#include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "accessors.h"
@@ -16,13 +17,6 @@ struct tagBLOCK;
 struct tagPROBEINFO;
 
 
-struct tagSYM {
-    TupleType type;                                 // +0
-    tagSYMBOL *symbol;                              // +4
-    unsigned char kind;                             // +8
-    char field_9[3];
-    tagSYM *root, *next;                             // +0xc, +0x10
-};
 
 
 struct tagBLOCK {

@@ -1,18 +1,10 @@
 // build: /GS /Zc:wchar_t-
 // The intrinsics a data-parallel stub starts with: buffer numbers, tag aliases and the constant buffer's bounds.
+#include "symbol.h"
 #include "tuple.h"
 #include "pool.h"
 #include <map>
 
-struct tagSYM {
-    TupleType type;
-    char field_4[8];
-    tagSYM *base;                                   // 0xc
-    char field_10[8];
-    Tuple *def;                                     // 0x18
-    char field_1c[8];
-    int size;                                       // 0x24
-};
 
 // The leaf's kind, if it is one that names a symbol. The local keeps the `and`, which the original has.
 static __forceinline int SymbolKind(Tuple *leaf)

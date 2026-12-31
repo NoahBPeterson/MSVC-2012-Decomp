@@ -1,10 +1,10 @@
 // ECGExamineFunc: walk a function's instruction list, count what the extended call graph
 // records, and note whether a call/address pattern was seen.
+#include "symbol.h"
 #include "tuple.h"
 struct tagSYMBOL;
 struct tagFUNCDATA;
 struct tagCALLGRAPHNODE;
-struct tagSYM;
 
 
 
@@ -49,10 +49,6 @@ struct tagSYMBOL {
 #pragma pack(pop)
 
 #pragma pack(push, 1)
-struct tagSYM {
-    char field_0[0x37];
-    Tuple *field_37;            // 0x37
-};
 #pragma pack(pop)
 
 struct InstrNode {
@@ -92,7 +88,7 @@ static __forceinline int IsCounted(Tuple *t)
             labKind = lab->Kind();
         } while (labKind == 0x14);
         // a branch to the very next instruction
-        return !(labKind == 0x1a && ((tagSYM *)t->src->sym)->field_37 == lab);
+        return !(labKind == 0x1a && ((tagSYM *)t->src->sym)->label == lab);
     }
     if (op == 0x514)
         return 0;

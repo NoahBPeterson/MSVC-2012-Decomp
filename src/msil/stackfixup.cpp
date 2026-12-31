@@ -1,11 +1,8 @@
 // Stack merging at MSIL branch targets.
+#include "symbol.h"
 #include "tuple.h"
 enum tagMEMPOOL { MP_DEFAULT };
 typedef void (__fastcall *InsertFn)(Tuple *, Tuple *);
-struct tagSYM {
-    char pad[0xa];
-    unsigned char gcFlags;               // 0xa
-};
 struct tag_TARGETFIXUPLIST {
     tag_TARGETFIXUPLIST *next;
     Tuple *stack;

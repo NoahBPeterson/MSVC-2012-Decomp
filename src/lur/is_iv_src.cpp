@@ -1,16 +1,9 @@
 // build: ltcg
+#include "symbol.h"
 #include "lur.h"
 
 enum SR_Action { SR_None = 0, SR_Byte, SR_Word, SR_Dword };
 
-struct tagSYM {
-    char pad_0[8];
-    unsigned char kind;
-    char pad_9[0xf];
-    Tuple *definition;
-    int field_1c;
-    unsigned number;
-};
 
 extern const unsigned long RegAttrib[];
 

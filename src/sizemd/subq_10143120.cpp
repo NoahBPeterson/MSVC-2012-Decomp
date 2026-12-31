@@ -1,17 +1,10 @@
 // SmdDeleteHalfInit: drops the assignment that half-initialises a register.
+#include "symbol.h"
 #include "tuple.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *def;              // 0x18
-    char field_1c[0xc];
-    int field_28;            // 0x28
-    char field_2c[0xd];
-    unsigned char field_39;  // 0x39
-};
 
 // The assertion keeps the load of the kind apart from its test.
 static __forceinline unsigned char KindOf(Tuple *t)
@@ -50,7 +43,7 @@ Tuple *__fastcall SmdDeleteHalfInit(Tuple *t)
     Tuple *dst = t->dst;
     if (dst->kind != 1)
         return result;
-    if (dst->sym->field_28 != 0)
+    if (dst->sym->offset != 0)
         return result;
     if (dst->field_28 != src->field_28)
         return result;
@@ -60,7 +53,7 @@ Tuple *__fastcall SmdDeleteHalfInit(Tuple *t)
         return result;
     if (KindOf(def->src) != 7)
         return result;
-    if (def->dst->sym->field_28 != 0)
+    if (def->dst->sym->offset != 0)
         return result;
     if (def == result)
         result = def->prev;

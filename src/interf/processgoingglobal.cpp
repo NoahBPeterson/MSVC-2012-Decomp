@@ -1,20 +1,11 @@
 // Propagate the escape of an operand to its reaching definitions.
 // Indirect intrinsic operands can select either or both sources.
+#include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
-struct tagSYM {
-    unsigned field_0;
-    tagSYMBOL *fe;
-    unsigned char kind;
-    unsigned char flags;
-    char pad_a[2];
-    tagSYM *base;
-    char pad_10[8];
-    Tuple *def;
-};
 
 struct tagINTR_INFO {
     unsigned __int64 flags;

@@ -1,6 +1,7 @@
 // build: ltcg /GS
 // RgnMdMakeTryBlockMap: the table of a function's try blocks for C++ exception handling, and for each try block the table
 // of its catch handlers.
+#include "symbol.h"
 #include <malloc.h>
 #include <stdlib.h>
 #include "context.h"
@@ -39,10 +40,6 @@ struct SymbolInfo {
 };
 #pragma pack(pop)
 
-struct tagSYM {
-    char field_0[0x18];
-    unsigned frameOffset;       // 0x18
-};
 enum { REGION_TRY = 3 };
 struct tagREGION {
     int field_0, kind;          // 0x04

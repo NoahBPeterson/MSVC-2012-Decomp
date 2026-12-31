@@ -1,15 +1,7 @@
 // Assign stack element numbers and flag the kind-five subset for coloring.
+#include "symbol.h"
 #include "bitvector.h"
 
-struct tagSYM {
-    char pad_0[8];
-    unsigned char kind, flags, flags_a;
-    char pad_b[0x29];
-    tagSYM *next;
-    char pad_38[8];
-    unsigned slot;
-    unsigned char flags44;
-};
 extern const unsigned __int64 BIT_masks[];
 tagSBV *__fastcall SbvAlloc(tagBV *);
 class StackPack {
@@ -55,15 +47,15 @@ static __forceinline void SbvSetBit(tagBV *bv, unsigned long bit)
 // @ 0x100918e0 forced 0,1,2,3,4,7,10,11,12,13,14,15,16,8,9,5,6
 void StackPack::EnumerateStackElements()
 {
-    for (tagSYM *s = first; s; s = s->next) {
+    for (tagSYM *s = first; s; s = s->next_34) {
         unsigned index = count++;
         elements[index] = s;
         if (s->kind == 5) {
             SbvSetBit(allocated, index);
             ++markedCount;
         }
-        s->slot = index;
-        if (mark && !(s->flags44 & 1))
+        s->slot_u = index;
+        if (mark && !(s->flags_44 & 1))
             s->flags_a |= 4;
     }
 }

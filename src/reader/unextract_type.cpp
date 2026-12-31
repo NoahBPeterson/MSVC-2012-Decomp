@@ -1,11 +1,6 @@
 // build: /Zc:wchar_t-
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    char field_9[15];
-    Tuple *definition;
-};
 __declspec(noreturn) void assert(const unsigned short *, int);
 
 // @ 0x10191d50 forced 0,1,4,5,6,7,8,11,13,2,3,15,14,17,12,9/16,10; reg t edi; reg def ebx

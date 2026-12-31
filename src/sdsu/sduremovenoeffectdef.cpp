@@ -1,25 +1,11 @@
 // Removes an instruction when nothing needs its results, and otherwise only the result that has no use.
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 CHECKED_READ(kind)
 // Removes the definition a leaf uses when it has no effect, or else drops just the leaf's destination from it.
-struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
-struct tagSYM {
-    TupleType type;
-    int field_4;
-    unsigned char kind;
-    unsigned char field_9;
-    unsigned char field_a;
-    unsigned char flags;            // 0xb
-    tagSYM *home;                  // 0xc
-    int field_10[2];
-    Tuple *def;                     // 0x18
-    int field_1c;
-    unsigned long regNumber;        // 0x20
-    unsigned long field_24;
-};
 // Whether the leaf's kind is one of the kinds in the mask.
 static __forceinline int In(unsigned kind, int kinds)
 {

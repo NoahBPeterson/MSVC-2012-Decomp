@@ -2,6 +2,7 @@
 // fgopt.obj: loop inversion.
 // The compiler-internal records are known only from the code that reads them, so their member names are inferred;
 // the public function names and their mangled types are exactly those of c2.dll 17.00.61030.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -48,16 +49,6 @@ struct tagFUNC {
 
 // The tuple a symbol points at from +0x37 (packed: it sits unaligned).
 #pragma pack(push, 1)
-struct tagSYM {
-    char pad_0[8];
-    unsigned char field_8;     // 0x08
-    char pad_9[3];
-    struct SymInfo *field_c;   // 0x0c
-    char pad_10[8];
-    Tuple *field_18;           // 0x18
-    char pad_1c[0x37 - 0x1c];
-    Tuple *field_37;           // 0x37
-};
 #pragma pack(pop)
 
 struct SymInfo {
@@ -158,7 +149,7 @@ int __fastcall FgTryLoopInversion(tagFUNC *func, Tuple *t, tagFGDAGGRAPH *g1, ta
     if (tlsContext.profileMode == 1 || tlsContext.favorSpeed != 0)
         return 0;
 
-    Tuple *label = t->src->sym->field_37;
+    Tuple *label = t->src->sym->label;
     Tuple *inv = FgIsInvBranch(label, t);
     Tuple *limit;                 // stays unset when no branch is found, as in the original
     if (inv) {

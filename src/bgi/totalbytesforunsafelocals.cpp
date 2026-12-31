@@ -1,4 +1,5 @@
 // Lays out the unsafe locals in guarded slots and gives the bytes they take.
+#include "symbol.h"
 #include "context.h"
 struct tagMOD;
 struct tagSYMBOL;
@@ -40,12 +41,6 @@ struct _tag_NSYMLIST {
     tagSYMLIST *head;
     tagSYMLIST *tail;
     unsigned pool;
-};
-struct tagSYM {
-    char field_0[0xc];
-    tagSYM *base;
-    char field_10[0x14];
-    long size;
 };
 struct tagFUNC { char field_0[0x4c]; int stackAlign; };
 #include "accessors.h"

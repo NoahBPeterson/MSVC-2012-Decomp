@@ -1,5 +1,6 @@
 // Emits the initialiser records of a region's GS handler checks: the handler
 // symbol, the handler-specific data and the saved frame/cookie values.
+#include "symbol.h"
 #include "context.h"
 
 struct tagSYMBOL;
@@ -43,12 +44,6 @@ struct tagWRAPRGN {
     unsigned char flags;            // 0x58
 };
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;             // 0x08
-    char field_9[0x17];
-    unsigned number;                // 0x20
-};
 
 struct tagCOOKIE {
     char field_0[0x18];

@@ -1,19 +1,12 @@
 // build: ltcg /O2
 // Dead code elimination: collects the instructions that can be deleted and marks the trees they are part of.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 struct tagSYMBOL {
     char field_0[0x10];
     int field_10;
-};
-struct tagSYM {
-    char field_0[8];
-    unsigned char storage;                  // +8
-    unsigned char flags_9;
-    unsigned char flags_a;
-    char field_b;
-    tagSYMBOL *symbol;                      // +0xc
 };
 
 struct SymFlags { unsigned char low : 7, tracked : 1; };
@@ -82,9 +75,9 @@ static __forceinline unsigned char IsTracked(Tuple *leaf, int pass)
     if (leaf->kind == 2) {
         tagSYM *sym = leaf->sym;
         __assume(sym != 0);
-        if (sym->symbol->field_10 == 0
+        if (sym->symbol_c_symbol->field_10 == 0
                 && (StorageOf(sym) == 4 || StorageOf(sym) == 5 || StorageOf(sym) == 3 || StorageOf(sym) == 6)
-                && (sym->flags_9 & 2))
+                && (sym->flags & 2))
             return ((SymFlags *)&sym->flags_a)->tracked;
     }
     return 0;

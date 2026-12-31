@@ -1,4 +1,5 @@
 // build: ltcg /Ob1
+#include "symbol.h"
 #include "handlers.h"
 
 extern TupleType g_103f3360;
@@ -16,10 +17,6 @@ struct CleanupInfo {
     Target *target;
 };
 #pragma pack(push, 1)
-struct tagSYM {
-    char field_0[0x37];
-    Tuple *label;
-};
 #pragma pack(pop)
 
 // Give LTCG the unused second argument of Remove.

@@ -3,10 +3,10 @@
 // The back-end types these functions read are declared here as the code uses them, with
 // 17.00.61030's offsets; the static members keep the compiler's own signatures so the calls
 // carry the original names.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM;
 struct tagSYMBOL;
 struct tagSYMTAB;
 struct tagFUNC;
@@ -21,14 +21,6 @@ public:
 
 
 // The symbol behind a register, variable or address operand.
-struct tagSYM {
-    char field_0[8];                                // 0x00
-    unsigned char field_8;                          // 0x08
-    char field_9[2];                                // 0x09
-    unsigned char field_b;                          // 0x0b
-    char field_c[0xc];                              // 0x0c
-    Tuple *definition;                              // 0x18
-};
 
 enum tagMEMPOOL { MEMPOOL_ZERO = 0 };
 
@@ -120,7 +112,7 @@ int __fastcall PtInlCGCycle(tagCALLGRAPHNODE *, tagCALLGRAPHNODE *, tagCALLGRAPH
 
 static __forceinline bool IsOtherSymbol(tagSYM *sym)
 {
-    unsigned char k = sym->field_8;
+    unsigned char k = sym->kind;
     return !(k == 4 || k == 3 || k == 5 || k == 6);
 }
 

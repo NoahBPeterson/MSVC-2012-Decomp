@@ -1,13 +1,10 @@
 // @ 0x101661d0 forced 0,2,3,4,5,6,7,8,9,10,11,28,29,30,12,13,14,19,20,21,22,23,24,25,26,27,15,16,17,18,1; cse L14#2 off
 // DataDependence::DD_SecondaryIVIncrementedProperly: the secondary induction variable's
 // increment is proper when the phi has a positive step and a use in the same addition.
+#include "symbol.h"
 #include "vect.h"
 #include "accessors.h"
 
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *definition;
-};
 
 // A kind-7 operand holds a signed 64-bit step in the two words at 0x28.
 struct IntConstant {

@@ -1,4 +1,5 @@
 // Single-use copy propagation definitions (globopt.obj).
+#include "symbol.h"
 #include "tuple.h"
 
 struct tagGOPTLIST {
@@ -7,11 +8,6 @@ struct tagGOPTLIST {
     Tuple *def;                                     // 0x08
 };
 
-struct tagSYM {
-    char field_0[0x5c];
-    tagGOPTLIST *uses;                              // 0x5c
-    tagGOPTLIST *field_60;                          // 0x60
-};
 
 void __fastcall GoptListFree(tagGOPTLIST **list);
 tagGOPTLIST *__fastcall GoptListPush(tagGOPTLIST *list, void *item);
@@ -22,19 +18,19 @@ int __fastcall ItfTotalInterf(Tuple *a, Tuple *b);
 void __fastcall GoptSingleUseCpropDef(tagSYM *sym, Tuple *def, Tuple *use, unsigned char unique)
 {
     if (unique) {
-        sym->uses = GoptListAddUnique(sym->uses, use);
-        sym->uses->def = def;
+        sym->uses_5c = GoptListAddUnique(sym->uses_5c, use);
+        sym->uses_5c->def = def;
         return;
     }
-    for (tagGOPTLIST *n = sym->uses; n; n = n->next) {
+    for (tagGOPTLIST *n = sym->uses_5c; n; n = n->next) {
         Tuple *t = n->tuple;
         if (!ItfTotalInterf(def, t->dst))
             t->field_25 = 0xb;
     }
+    GoptListFree(&sym->uses_5c);
     GoptListFree(&sym->uses);
-    GoptListFree(&sym->field_60);
     if (use->opcode != 0x510)
         use->field_25 = 0xb;
-    sym->uses = GoptListPush(sym->uses, use);
-    sym->uses->def = def;
+    sym->uses_5c = GoptListPush(sym->uses_5c, use);
+    sym->uses_5c->def = def;
 }

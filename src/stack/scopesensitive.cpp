@@ -1,17 +1,8 @@
 // Is a stack symbol sensitive to scope (stack.obj).
+#include "symbol.h"
 #include "tuple.h"
 
 
-struct tagSYM {
-    TupleType type;                                 // +0
-    void *name;                                     // +4
-    unsigned char kind;                             // +8
-    unsigned char flags;                            // +9
-    char pad_a[2];
-    tagSYM *owner;                                  // +0xc
-    char pad_10[0x24 - 0x10];
-    int size;                                       // +0x24
-};
 
 extern TupleType g_103f3398;
 extern TupleType g_103f339c;
@@ -22,8 +13,8 @@ extern TupleType g_103f33a0;
 int StkIsScopeSensitiveLocal(tagSYM *sym)
 {
     int sensitive = 0;
-    tagSYM *variable = sym->owner;
-    if (!variable->owner->name || variable->kind != 4 || !(variable->flags & 2))
+    tagSYM *variable = sym->owner_sym;
+    if (!variable->owner_sym->name_4 || variable->kind != 4 || !(variable->flags & 2))
         return 0;
     const TupleType &type = variable->type;
     if (!TupleType::EquivType(type, g_103f3398) && !TupleType::EquivType(type, g_103f339c) &&

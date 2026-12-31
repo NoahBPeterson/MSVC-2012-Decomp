@@ -1,6 +1,6 @@
 // Gives the loop test that a leaf's static single assignment link leads to, if it is one.
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagSYMLINK {
@@ -9,27 +9,6 @@ struct tagSYMLINK {
     int field_8;
     void *field_c;
     int field_10;
-};
-struct tagSYM {
-    int field_0;
-    int field_4;
-    unsigned char kind;
-    unsigned char field_9;
-    unsigned char field_a;
-    unsigned char field_b;
-    union { tagSYMLINK *owner; tagSYM *first; };
-    tagSYM *next;
-    int field_14;
-    Tuple *def;
-    int field_1c;
-    int number;
-    int field_24;
-    int field_28;
-    int field_2c;
-    int field_30;
-    int field_34;
-    int field_38;
-    Tuple *last;
 };
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
@@ -51,7 +30,7 @@ static __forceinline bool HasSsaLink(Tuple *leaf)
         return false;
     if (sym->kind != 3 && sym->kind != 4 && sym->kind != 5 && sym->kind != 6)
         return false;
-    return !(sym->field_9 & 2) || !(sym->field_a & 0x80);
+    return !(sym->flags & 2) || !(sym->field_a & 0x80);
 }
 // @ 0x10087300 forced 0,5,14,15~,4,17,16/1,2,3,6,7,8,9,10,11,12,13
 Tuple *LurDeriveTestFromSsa(Tuple *t)

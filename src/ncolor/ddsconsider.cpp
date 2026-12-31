@@ -1,11 +1,8 @@
 // Recording one scatter/gather copy in the DDS list.
+#include "symbol.h"
 #include "pool.h"
 #include "context.h"
 
-struct tagSYM {
-    char field_0[0x38];
-    void *dds;                                      // 0x38
-};
 
 struct tagNCOLDDSSYM {
     tagSYM *first;                                  // 0x0

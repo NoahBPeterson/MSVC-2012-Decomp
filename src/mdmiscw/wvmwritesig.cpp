@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // Writes the metadata signature of a symbol's type.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 #pragma pack(push, 1)
@@ -13,12 +14,6 @@ struct tagSYMLINK {
     tagSYMBOL *symbol;
     char field_8[0x1c];
     unsigned index;
-};
-struct tagSYM {
-    TupleType type;
-    int field_4;
-    int field_8;
-    tagSYMLINK *link;
 };
 struct tagCORSIG {
     unsigned length;

@@ -1,18 +1,9 @@
 // Per-symbol reset and backward block walk for single-definition/single-use analysis.
+#include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM {
-    char pad_0[8];
-    unsigned char kind;
-    char pad_9[0x2f];
-    unsigned char field_38, field_39;      // cleared together, but two fields: one word store would need a register
-    unsigned short flags;
-    char pad_3c[0x20];
-    Tuple *candidate;
-    unsigned field_60;
-};
 struct SymbolPage {
     SymbolPage *next;
     tagSYM *end;
@@ -97,11 +88,11 @@ void GdfBuildSdsu(tagFUNC *func, tagBLOCK *first, tagBLOCK *last)
         tagSYM *sym = page->symbols;
         for (; sym < page->end; ++sym) {
             if (sym->kind != 0x10) {
-                sym->candidate = 0;
-                sym->field_60 = 0;
-                sym->field_38 = 0;
+                sym->candidate_5c = 0;
+                sym->uses = 0;
+                sym->nestDepth = 0;
                 sym->field_39 = 0;
-                sym->flags &= ~0x200;
+                sym->flags_3a &= ~0x200;
             }
         }
     }

@@ -1,13 +1,8 @@
 // Top-down SSA constant propagation and alignment information.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM {
-    unsigned field_0;
-    tagSYMBOL *symbol;
-    char field_8[0x10];
-    unsigned field_18;
-};
 struct tagWPACONSTINFO {
     unsigned char kind;
     char field_1[15];

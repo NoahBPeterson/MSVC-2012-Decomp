@@ -1,4 +1,5 @@
 // Return stubs of managed exception handlers, in sehgenw.obj.
+#include "symbol.h"
 #include "tuple.h"
 
 struct tagCORSIG;
@@ -15,13 +16,6 @@ struct tagSYMBOL {
 struct tagTUPLIST {
     tagTUPLIST *next;                 // 0x00
     Tuple *tuple;                     // 0x04
-};
-struct tagSYM {
-    TupleType type;                   // 0x00
-    char pad_4[4];                    // 0x04
-    unsigned char kind;               // 0x08
-    char pad_9[3];                    // 0x09
-    unsigned field_c;                 // 0x0c
 };
 struct tagBLOCK {
     char pad_0[0x20];
@@ -97,14 +91,14 @@ void __fastcall WvmEhCreateRetStubs(tagTUPLIST *list, tagTUPLIST *other, tagFUNC
         Tuple *start = Tuple::FindPrevLabelOrInstr(t);
         Tuple *next = Tuple::FindNextLabelOrInstr(t);
         if (var->kind == 5) {
-            if (start->opcode == 0x5d5 && var->field_c == start->src->sym->field_c)
+            if (start->opcode == 0x5d5 && var->pasIndex == start->src->sym->pasIndex)
                 Tuple::Remove(start, 0);
             else
                 Tuple::MakeUnaryNoDst(0x5db, t->type,
                                       Tuple::MakeSym(SymExtractOpcode[var->kind], var->type, var),
                                       Tuple::InsertAfter, start);
         } else {
-            if (start->opcode == 0x5c8 && var->field_c == start->src->sym->field_c)
+            if (start->opcode == 0x5c8 && var->pasIndex == start->src->sym->pasIndex)
                 Tuple::Remove(start, 0);
             else
                 Tuple::MakeUnaryNoDst(0x5ce, t->type,

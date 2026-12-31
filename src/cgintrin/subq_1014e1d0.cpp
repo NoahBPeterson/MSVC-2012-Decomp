@@ -1,16 +1,12 @@
 // Expands the intrinsic strcat and wcscat.
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
-struct tagSYM;
 enum tagMEMPOOL { MEMPOOL_0 = 0 };
 
 
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *def;                                     // 0x18
-};
 #pragma pack(push, 1)
 struct tagSYMBOL {
     char field_0[0x47];

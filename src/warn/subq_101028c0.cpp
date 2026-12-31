@@ -1,5 +1,6 @@
 // @ 0x101028c0 forced 0,3,4,5,6,7,8,9,10,11,12,17,1,2,18,13,14/15,16,19,20,21,22,23; counts entry=100000 fill; speed off
 // build: ltcg
+#include "symbol.h"
 #include "tuple.h"
 
 struct tagSYMBOL;
@@ -30,20 +31,6 @@ struct tagBLOCK {
     tagNATURALLOOP *loop;
     int field_b4;
     int number;
-};
-struct tagSYM {
-    TupleType type;
-    tagSYMBOL *symbol;
-    unsigned char kind;
-    char field_9[3];
-    tagSYM *root, *next;
-    int field_14;
-    Tuple *definition;
-    char field_1c[8];
-    int size, offset;
-    char field_2c[0xc];
-    unsigned long index;
-    char field_3c[0x28];
 };
 int WrnKnowableValueAnalysis(Tuple *value, Tuple *at, __int64 &result, unsigned depth);
 int __fastcall GoptIntCmpEval(__int64 a, __int64 b, int isSigned, unsigned size, unsigned char cond);

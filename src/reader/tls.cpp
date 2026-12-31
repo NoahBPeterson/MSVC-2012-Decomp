@@ -1,12 +1,9 @@
 // The front end's access to a thread-local variable: from its offset in the module's block to its address.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 struct tagSYMBOL;
-struct tagSYM {
-    char field_0[9];
-    unsigned char flags;                             // +9
-};
 struct tagTUPSTACK {
     tagTUPSTACK *next;
     Tuple *head, *tail;

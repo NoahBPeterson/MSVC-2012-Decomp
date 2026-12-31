@@ -1,11 +1,7 @@
 // build: ltcg
+#include "symbol.h"
 #include "catch_records.h"
 #include "context.h"
-struct tagSYM {
-    char field_0[9];
-    unsigned char flags, flags_a;
-    tagSYM *root, *next;
-};
 struct tagFUNC {
     char field_0[0x48];
     unsigned lineBase;

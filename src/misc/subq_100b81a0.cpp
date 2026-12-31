@@ -1,23 +1,11 @@
 // build: ltcg /Ob1
 // MscCxxIntrin (misc.obj): lowers the intrinsics 0x737..0x73b, the pointer conversions of C++ class hierarchies.
+#include "symbol.h"
 #include "context.h"
 enum tagMEMPOOL { };
 #include "tuple.h"
 #include "accessors.h"
 
-struct tagSYM {
-    TupleType type;
-    tagSYMBOL *symbol;
-    unsigned char storage;
-    char field_9[3];
-    tagSYM *base;                       // 0x0c: the first of the symbols that share storage
-    tagSYM *nextEquiv;                  // 0x10
-    int field_14;
-    Tuple *definition;                  // 0x18
-    char field_1c[8];
-    int size;                           // 0x24
-    int offset;                         // 0x28
-};
 
 enum {
     CXX_CAST_CHECKED = 0x737,           // a null pointer stays null

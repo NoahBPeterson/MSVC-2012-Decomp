@@ -1,4 +1,5 @@
 // globdf.obj: availability data-flow over bit vectors.
+#include "symbol.h"
 #include "bitvector.h"
 #include "context.h"
 
@@ -8,12 +9,6 @@ void __fastcall SbvMinus(tagBV *a, tagBV *b);
 void __fastcall SbvFreeList(tagBV *bv);
 tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool);
 
-struct tagSYM {
-    char pad_0[0x48];
-    void *field_48;               // 0x48
-    char pad_4c[4];               // 0x4c
-    void *field_50;               // 0x50
-};
 
 // @ 0x10199c20 exact
 void GdfZeroGenKillForAvail()
@@ -36,10 +31,10 @@ tagBV *GdfCalcUserSyms(tagMEMPOOL pool)
 // @ 0x10194dc0 forced 0,2,1; frame align pad
 void GdfKillExprList(tagSYM *sym)
 {
-    if (sym->field_48) {
-        SbvOr(tlsContext.killedInBlock, (tagBV *)sym->field_48);
-        SbvOr(tlsContext.tls_dd68, (tagBV *)sym->field_48);
-        SbvMinus(tlsContext.availableAtEnd, (tagBV *)sym->field_48);
+    if (sym->field_48_p) {
+        SbvOr(tlsContext.killedInBlock, (tagBV *)sym->field_48_p);
+        SbvOr(tlsContext.tls_dd68, (tagBV *)sym->field_48_p);
+        SbvMinus(tlsContext.availableAtEnd, (tagBV *)sym->field_48_p);
         sym->field_50 = ((void *&)tlsContext.generation);
     }
 }

@@ -1,12 +1,7 @@
+#include "symbol.h"
 #include "tuple.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind, field_9, flags;
-    char field_b[13];
-    Tuple *definition;
-};
 
 // @ 0x100ef440 forced 0,1,2,3,4,5,28,6,9,10,11,12,13,14,15,16,18,20,21,22,23,25,26,27,7,8,17,19,24
 int GCSetGCPtrRefonSDSUChainUpwards(Tuple *instr)
@@ -28,9 +23,9 @@ int GCSetGCPtrRefonSDSUChainUpwards(Tuple *instr)
         if (p->kind != KIND_REG || !p->reg || p->sym->kind != 3 ||
             !p->sym->definition || (p->operandFlags & 0x80))
             continue;
-        if (!(p->sym->flags & 0x40)) {
+        if (!(p->sym->flags_a & 0x40)) {
             changed = 1;
-            p->sym->flags |= 0x40;
+            p->sym->flags_a |= 0x40;
         }
         if (!(p->sym->definition->flags & 0x80)) {
             changed = 1;

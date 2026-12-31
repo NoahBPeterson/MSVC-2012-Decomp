@@ -2,19 +2,10 @@
 // TupleType has a user-declared copy constructor (tuple.h), so a TupleType passed by
 // value is built in a stack temporary; the fleet copy of the class has no constructor
 // and only pushes the raw bits (docs/codegen.md, CreateRestrictUserVarDef).
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM {
-    int field_0;
-    int field_4;
-    int field_8;
-    tagSYM *classType;                              // +0xc: the class type for a class symbol
-    char pad_10[0x10];
-    int field_20;                                   // +0x20
-    char pad_24[0x14];
-    int field_38;                                   // +0x38: index into the symbol table
-};
 struct tagBV;
 void SbvSetBit(tagBV *bv, unsigned long bit);
 __declspec(noalias) int __fastcall WrnIsEmptyClass(tagSYM *sym, TupleType type);

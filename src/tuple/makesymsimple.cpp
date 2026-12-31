@@ -1,9 +1,5 @@
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM {
-    TupleType type;
-    int field_4;
-    unsigned char storage;
-};
 extern const unsigned long SymExtractOpcode[];
 
 // A symbol operand with the opcode its storage class asks for and its own type.

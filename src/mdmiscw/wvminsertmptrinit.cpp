@@ -1,8 +1,8 @@
 // Sets the managed function's locals that hold pointers to zero at its start.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 struct s_realt;
-struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -45,23 +45,6 @@ struct tagMOD {
     char field_0[0x2f4];
     char scope[0xa0];
     unsigned flags;
-};
-struct tagSYM {
-    TupleType type;
-    tagSYMBOL *symbol;
-    unsigned char kind;
-    unsigned char field_9;
-    unsigned char field_a;
-    unsigned char field_b;
-    tagSYM *owner;
-    char field_10[0x1c];
-    unsigned index;
-    int field_30;
-    tagSYM *next;
-    int field_38;
-    int field_3c;
-    unsigned uses;
-    char field_44[0x20];
 };
 static __forceinline bool IsKind(unsigned char kind, int wanted) { return kind == wanted; }
 struct s_realt;
@@ -110,12 +93,12 @@ void WvmInsertMPtrInit(tagFUNC *func, int all)
         insert = Tuple::InsertBefore;
     for (SymChunk *chunk = tlsContext.symtab->chunks; chunk; chunk = chunk->next) {
         for (tagSYM *sym = chunk->syms; sym < chunk->end; sym++) {
-            if (IsKind(sym->kind, 0x10) || !sym->owner->symbol)
+            if (IsKind(sym->kind, 0x10) || !sym->owner_sym->symbol)
                 continue;
             unsigned base = sym->type.bits >> 12 & 0x1f;
-            if (base == 6 || base == 7 || sym->owner != sym)
+            if (base == 6 || base == 7 || sym->owner_sym != sym)
                 continue;
-            unsigned char storage = sym->owner->symbol->field_35;
+            unsigned char storage = sym->owner_sym->symbol->field_35;
             if (IsKind(storage, 0x26))
                 continue;
             if (!IsKind(sym->kind, 4) && !IsKind(sym->kind, 3))

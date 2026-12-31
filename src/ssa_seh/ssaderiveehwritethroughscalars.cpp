@@ -1,7 +1,7 @@
 // Finds the variables that exception handlers read and marks their definitions as written to memory.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
 struct tagBLOCK;
 struct tagREGION;
 struct tagPROBEINFO;
@@ -11,27 +11,6 @@ struct tagSYMLINK {
     int field_8;
     void *field_c;
     int field_10;
-};
-struct tagSYM {
-    int field_0;
-    int field_4;
-    unsigned char kind;
-    unsigned char field_9;
-    unsigned char field_a;
-    unsigned char field_b;
-    union { tagSYMLINK *owner; tagSYM *first; };
-    tagSYM *next;
-    int field_14;
-    Tuple *def;
-    int field_1c;
-    int number;
-    int field_24;
-    int field_28;
-    int field_2c;
-    int field_30;
-    int field_34;
-    int field_38;
-    Tuple *last;
 };
 struct tagBV;
 struct tagREGIONLIST {
@@ -73,7 +52,7 @@ static __forceinline bool IsLocal(tagSYM *sym)
     if (sym->owner->field_10)
         return false;
     unsigned char kind = sym->kind;
-    return (kind == 3 || kind == 4 || kind == 5 || kind == 6) && (!(sym->field_9 & 2) || !(sym->field_a & 0x80));
+    return (kind == 3 || kind == 4 || kind == 5 || kind == 6) && (!(sym->flags & 2) || !(sym->field_a & 0x80));
 }
 static __forceinline Tuple *First(Tuple *t)
 {
@@ -120,7 +99,7 @@ void SsaDeriveEHWriteThroughScalars(tagFUNC *func)
                             }
                             sym = pas->sym;
                         }
-                        if (IsLocal(sym) && (!through || !SbvTestBit(through, sym->number)))
+                        if (IsLocal(sym) && (!through || !SbvTestBit(through, sym->number_int)))
                             ItfRemoveSymFromPasIndex(index, sym);
                         pas = pas->next;
                         if (!pas && outer) {
@@ -131,7 +110,7 @@ void SsaDeriveEHWriteThroughScalars(tagFUNC *func)
                 }
             } else if (dst->kind == 2) {
                 tagSYM *sym = dst->sym;
-                if (through && SbvTestBit(through, sym->number))
+                if (through && SbvTestBit(through, sym->number_int))
                     dst->field_1c |= 0x2000;
             }
         }

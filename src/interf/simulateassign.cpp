@@ -1,13 +1,8 @@
 // Accumulate aliases on the definition reached by an assignment.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM {
-    char pad_0[0xa];
-    unsigned char flags;
-    char pad_b[0xd];
-    void *field_18;
-};
 struct tagPAS;
 struct DEFINFO {
     char pad_0[4];
@@ -31,13 +26,13 @@ void __fastcall ItfSimulateAssignEffect(Tuple *t, Tuple *opr, SCOPESTACK *stack,
     if (number) {
         DEFINFO *def = &((DEFINFO *&)tlsContext.pasDefinitions)[number];
         int tracked = ProcessOprBeingTracked(opr, bv, def) != 0;
-        if (t->sym->flags & 0x10)
+        if (t->sym->flags_a & 0x10)
             ProcessOprGoingGlobal(opr, bv);
         if (tracked) {
             def->pas = AddToPas(def->pas, tlsContext.tls_ec30, 8);
             def->pas = AddToPas(def->pas, stack[index].sym, 8);
         }
-    } else if (!((1u << t->kind) & 6) || !t->sym->field_18) {
+    } else if (!((1u << t->kind) & 6) || !t->sym->field_18_p) {
         ProcessOprGoingGlobal(opr, bv);
     }
 }

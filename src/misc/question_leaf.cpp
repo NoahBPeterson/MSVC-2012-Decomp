@@ -1,11 +1,6 @@
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM {
-    unsigned field_0;
-    tagSYMBOL *symbol;
-    unsigned char kind;
-    tagSYM *base;
-};
 
 // @ 0x10113340 forced 0,5,6,11,12,17,18,7,8,9,10,13,15,16,4,14~,1,2,3; copyprop L5#10 off; copyprop L5#4 off
 unsigned char MscUnsafeQuestionArmLeaf(Tuple *t)

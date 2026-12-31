@@ -1,33 +1,11 @@
 // Functions of ssa_alias.obj, sizeopt.obj and ssa_core.obj reconstructed together.
 // Offsets are read off the code of 17.00.61030.
 // build: /O2
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 // Symbols, as these functions see them.
-struct tagSYM {
-    int field_0;                    // 0x00
-    int field_4;                    // 0x04
-    unsigned char kind;             // 0x08
-    unsigned char field_9;
-    unsigned char field_a;          // 0x0a
-    unsigned char field_b;
-    tagSYM *field_c;                // 0x0c
-    tagSYM *field_10;               // 0x10
-    int field_14;
-    int field_18;
-    int field_1c;
-    unsigned field_20;              // 0x20
-    int field_24;
-    int field_28;
-    int field_2c;
-    int field_30;
-    int field_34;
-    int field_38;                   // 0x38
-    int field_3c;
-    int field_40;
-    int field_44;                   // 0x44
-};
 
 // A node of the PAS list returned by ItfGetPas.
 struct tagPAS {
@@ -63,7 +41,7 @@ void __fastcall SsaOptInitializeInstr(Tuple *t, int flag)
                 leaf->field_14 = 0;
             }
             if (leaf->kind == 3) {
-                for (tagSYM *sym = ((tagSYM *)leaf->field_24)->field_c; sym; sym = sym->field_10)
+                for (tagSYM *sym = ((tagSYM *)leaf->field_24)->base; sym; sym = sym->next)
                     sym->field_a |= 0x80;
             }
             if (!flag) {
@@ -84,7 +62,7 @@ void __fastcall SsaOptInitializeInstr(Tuple *t, int flag)
             } else if ((1 << leaf->kind) & 0x66) {
                 if (leaf->kind == 1) {
                     tagSYM *sym = (tagSYM *)leaf->field_28;
-                    if (!sym || sym->kind != 1 || !(RegAttrib[sym->field_20] & 4))
+                    if (!sym || sym->kind != 1 || !(RegAttrib[sym->number] & 4))
                         ++tlsContext.tls_114a8;
                 } else {
                     ++tlsContext.tls_114a8;
@@ -117,7 +95,7 @@ void __fastcall SsaOptInitializeInstr(Tuple *t, int flag)
                     }
                     do {
                         sym->field_a |= 0x80;
-                        sym = sym->field_10;
+                        sym = sym->next;
                     } while (sym);
                     node = node->next;
                     if (!node && outer) {

@@ -1,14 +1,9 @@
 // build: ltcg
 // Delete dead producers before a branch. The SSA and register paths use different use lists.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    char field_9[0xf];
-    int field_18;
-};
 
 struct SsaUse {
     unsigned count;
@@ -59,7 +54,7 @@ static __forceinline int sameType(const TupleType &a, const TupleType &b)
     return same;
 }
 
-// @ 0x10184900 forced 0,2,4,5,6,7,8,18,19,20,29,30,12,13,14,3,9,21,24,25,26,37,38,46,1,22/15,16,17,27,28,31,32,44,45,33,34,35,41,42,43,50,52,53,59,51~,60,61,36,39,40,54,55,56,47,48,49,57,58,10,11,23; frame align pad; conv ?MscIsTupCopy@@YIHPAVTuple@@H@Z dead=1; speed off; reg t511 ecx; reg _dst$1 ecx; cjoin _value$9278 _operand$1$9305; cjoin _value$9285 _operand$1$9305; counts entry=1000 bi@69.0=0:0:0 fill
+// @ 0x10184900 forced 0,2,4,5,6,7,8,18,19,20,29,30,12,13,14,3,9,21,24,25,26,37,38,46,1,22/15,16,17,27,28,31,32,44,45,33,34,35,41,42,43,50,52,53,59,51~,60,61,36,39,40,54,55,56,47,48,49,57,58,10,11,23; frame align pad; conv ?MscIsTupCopy@@YIHPAVTuple@@H@Z dead=1; speed off; reg t511 ecx; reg _dst$1 ecx; cjoin _value$10146 _operand$1$10174; cjoin _value$10153 _operand$1$10174; counts entry=1000 bi@69.0=0:0:0 fill
 void __fastcall FgRemoveDeadCodeBeforeBranch(Tuple *branch)
 {
     if (branch->kind == 0x13)

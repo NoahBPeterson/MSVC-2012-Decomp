@@ -1,4 +1,5 @@
 // build: ltcg /Ob1
+#include "symbol.h"
 #include "tuple.h"
 
 struct tagSYMBOL {
@@ -9,15 +10,11 @@ struct SymbolInfo {
     unsigned field_0;
     tagSYMBOL *symbol;
 };
-struct tagSYM {
-    char field_0[12];
-    SymbolInfo *info;
-};
 
 // Keep the wpautl callee visible: LTCG can leave number in edx across it.
 __declspec(noinline) int WpaSymIsGlobal(tagSYM *sym)
 {
-    tagSYMBOL *symbol = sym->info->symbol;
+    tagSYMBOL *symbol = sym->info_c->symbol;
     return symbol && (symbol->flags & 0x20);
 }
 

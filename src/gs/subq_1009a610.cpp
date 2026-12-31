@@ -1,4 +1,5 @@
 // GSOptCheckCallUseIsSafe (gs.obj): whether one use of a call argument is a safe address expression.
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
@@ -36,10 +37,6 @@ struct tagSYMBOL {
     FunctionInfo *info;             // 0x58
 };
 #pragma pack(pop)
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *definition;              // 0x18
-};
 
 struct tagCALLGRAPHNODE;
 class ValidateNoWorkerWrite {};

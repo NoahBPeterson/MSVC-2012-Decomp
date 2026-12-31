@@ -6,6 +6,7 @@
 // The original was compiled with a recorded profile, and each use of a helper
 // has its own branch counts there. `At` numbers the uses that need counts of
 // their own; it changes nothing in what a helper does.
+#include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include "accessors.h"
@@ -24,16 +25,6 @@ struct tagSBVNEXTPOS {
 };
 #pragma pack(pop)
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind, flags;
-    tagSYM *root;
-    char field_10[0x10];
-    unsigned regnum;
-    char field_24[0x14];
-    unsigned index;
-    char field_3c[0x28];
-};
 struct Edge {
     Edge *nextOut, *nextIn;
     tagBLOCK *from, *to;
@@ -668,7 +659,7 @@ void NColBuildInfo(tagFUNC *func, unsigned position, unsigned lastCandidate)
                 continue;
             }
             tagSYM *sym = dst->sym;
-            unsigned index = sym->root->index;
+            unsigned index = sym->root->index_38;
             if (!RegOf(dst)) {
                 // A candidate: a symbol that has no register yet.
                 tagNCOLLIFETIME *life = tlsContext.candidates + index;
@@ -724,17 +715,17 @@ void NColBuildInfo(tagFUNC *func, unsigned position, unsigned lastCandidate)
             if (KindOf(src) != KIND_REG)
                 continue;
             tagSYM *sym = src->sym->root;
-            unsigned index = sym->index;
+            unsigned index = sym->index_38;
             if (!RegOf(src)) {
                 // A candidate, as above: its live range starts or goes on here.
                 tagNCOLLIFETIME *life = tlsContext.candidates + index;
                 life->operandFlags = (src->operandFlags >> 10) & 7;
                 src->operandFlags &= ~0x1c00u;
                 src->ud_link = 0;
-                if (IsSet<3>(live, sym->index)) {
+                if (IsSet<3>(live, sym->index_38)) {
                     life->ranges->first = position;
                 } else {
-                    AddBit<3>(live, sym->index);
+                    AddBit<3>(live, sym->index_38);
                     ++pressure;
                     OpenRange<2>(life, position);
                     if (NColMdIsCopyInstr(t) && KindOf(t->dst) == KIND_REG &&

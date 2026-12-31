@@ -1,20 +1,11 @@
 // build: ltcg
 // Which reference of a register is the last one, worked out again for the blocks that a spill changed.
+#include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 
 enum GLOBREGLASS_ENUM { GLOBREGLASS_I, GLOBREGLASS_F };
 enum tagMEMPOOL { MEMPOOL_9 = 9 };
-struct tagSYM {
-    char pad_0[8];
-    unsigned char kind, flags;                    // 0x08, 0x09
-    char pad_a[2];
-    tagSYM *root;                                 // 0x0c  the register this one is a part of
-    int benefit;                                  // 0x10
-    tagSYM *assigned;                             // 0x14  a globreg's physical register, or 0
-    char pad_18[8];
-    unsigned long number;                         // 0x20
-};
 struct tagBLOCK {
     tagBLOCK *next, *prev;
     char pad_8[0x10];

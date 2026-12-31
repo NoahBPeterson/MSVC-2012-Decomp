@@ -1,22 +1,12 @@
 // build: ltcg
 // Folding a use into its reaching definition: the new register allocator's use-fold pass.
+#include "symbol.h"
 #include "bitvector.h"
 #include <string.h>
 #pragma intrinsic(memset)
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM {
-    char pad_0[0xc];
-    tagSYM *root;                                   // 0xc: the symbol whose storage this one is a part of
-    char pad_10[0x14];
-    int size;                                       // 0x24
-    int offset;                                     // 0x28
-    char pad_2c[0xc];
-    unsigned candidate;                             // 0x38: index of its lifetime
-    int field_3c;
-    unsigned references;                            // 0x40
-};
 
 enum tagMEMPOOL { MP_8 = 8 };
 

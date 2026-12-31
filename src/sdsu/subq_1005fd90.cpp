@@ -1,15 +1,7 @@
 // Walks backwards from a tuple to the first tuple of the tree it belongs to.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM {
-    char field_0[8];
-    unsigned char storage;
-    unsigned char field_9;
-    char field_a[2];
-    Tuple *uses;                                // c
-    char field_10[8];
-    Tuple *def;                                 // 18
-};
 
 // An entry on SduTreeTop's pending list of tree temps.
 struct SDUTMP {
@@ -42,13 +34,13 @@ static __forceinline int RemoveSym(tagSYM *s)
 {
     if (Tmps() == 0)
         return 0;
-    if (Tmps()->sym->uses == s->uses && Tmps()->sym->def == s->def) {
+    if (Tmps()->sym->uses_c == s->uses_c && Tmps()->sym->def == s->def) {
         tlsContext.treeTopTmps = Tmps()->next;
         return 1;
     }
     for (SDUTMP *p = Tmps(); Next(p) != 0; p = Next(p)) {
         SDUTMP *q = Next(p);
-        if (q->sym->uses == s->uses && q->sym->def == s->def) {
+        if (q->sym->uses_c == s->uses_c && q->sym->def == s->def) {
             p->next = q->next;
             return 1;
         }

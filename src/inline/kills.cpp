@@ -1,18 +1,8 @@
 // Whether an instruction kills or uses an operand (inline.obj).
+#include "symbol.h"
 #include "tuple.h"
 
 // A symbol, as far as this file reads it.
-struct tagSYM {
-    TupleType type;
-    char field_4[4];
-    unsigned char storage;                          // 3, 4, 5, 6: not reachable through a pointer or by a call, unless flags says so
-    unsigned char flags;                            // 2: its address is taken
-    char field_a[2];
-    tagSYM *base;                                   // the symbol that this one is a part of
-    char field_10[0x14];
-    int size;                                       // 0x24
-    int offset;                                     // 0x28, in the base symbol
-};
 
 enum { KIND_SYM = 2, KIND_INDIR = 6, KIND_CALL = 0xe, KIND_ASM = 0x12 };
 

@@ -1,4 +1,5 @@
 // Identifying physical registers whose availability can be extended past a copy out of a candidate.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -6,15 +7,6 @@ struct tagNCOLPHYSREGAVAILS;
 
 enum { SYM_AUTO = 3 };                              // tagSYM::kind of a variable or temporary
 
-struct tagSYM {
-    char pad_0[8];
-    unsigned char kind;                             // 0x8
-    char pad_9[3];
-    tagSYM *widest;                                 // 0xc
-    char pad_10[0x14];
-    int size;                                       // 0x24
-    int offset;                                     // 0x28
-};
 
 struct tagNCOLTUPNUMLIST {
     tagNCOLTUPNUMLIST *next;                        // 0x0

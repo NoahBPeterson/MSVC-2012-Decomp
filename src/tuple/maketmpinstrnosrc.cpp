@@ -1,15 +1,11 @@
 // tuple.obj: a temporary instruction that has no source of its own.
+#include "symbol.h"
 #include "tuple.h"
 
 
-struct tagSYM;
 
 
 // The symbol as the tuple makers read it.
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *field_18;                               // 0x18: heads the list of tuples that define the symbol
-};
 
 // Makes a temporary of the type, then the instruction that defines it, and puts the instruction at the head
 // of the temporary's list.
@@ -19,6 +15,6 @@ Tuple *Tuple::MakeTmpInstrNoSrc(unsigned long op, TupleType type, void (__fastca
 {
     Tuple *reg = MakeTmpReg(type);
     Tuple *instr = MakeInstrNoSrc(op, type, reg, fill, extra);
-    reg->sym->field_18 = instr;
+    reg->sym->def = instr;
     return instr;
 }

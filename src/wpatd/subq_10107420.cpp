@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // The parameters of a call that are constant (wpatd.obj): the first call of a function lists them in its call graph
 // entry, and every later call strikes out the ones it passes another value for.
+#include "symbol.h"
 #include "tuple.h"
 
 struct s_realt;
@@ -39,18 +40,6 @@ struct tagSYMBOL {
     unsigned flagsAe;                                   // 0xae
 };
 #pragma pack(pop)
-struct tagSYM {
-    TupleType type;                                     // 0
-    tagSYMBOL *symbol;                                  // 4
-    unsigned char storage;                              // 8
-    char field_9[3];
-    tagSYM *base;                                       // c
-    tagSYM *next;                                       // 10
-    int field_14;
-    Tuple *def;                                         // 18
-    int field_1c;
-    unsigned reg;                                       // 20
-};
 struct tagFUNC {
     char field_0[0xe8];
     unsigned flagsE8;                                   // e8

@@ -1,5 +1,6 @@
 // build: ltcg
 // MdmEarlyExits, linked with Tuple::FindNextInstr, which leaves edx alone.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 struct tagFUNC;
@@ -8,14 +9,6 @@ struct tagSYMBOL;
 struct tagBLOCK {
     int field_0;
     volatile int kind;                      // volatile: the original compares it in memory at each test
-};
-struct tagSYM {
-    int field_0;
-    int field_4;
-    unsigned char kind;
-    char field_9[0x20 - 9];
-    int storage;                            // for a register its number
-    char field_24[0x64 - 0x24];
 };
 extern TupleType g_103fa808;                // the type of a 64-bit integer
 extern TupleType g_103fa80c;                // the type of a code address
@@ -103,7 +96,7 @@ void MdmEarlyExits(tagFUNC *func)
         return;
     if (tlsContext.profileMode == 1)
         return;
-    int saved = MscGetCorrespondingXMMRegister(&tlsContext.registers[tlsContext.resultReg], 0)->storage;
+    int saved = MscGetCorrespondingXMMRegister(&tlsContext.registers[tlsContext.resultReg], 0)->storage_20;
     int count = 0;
     Tuple *first = func->blocks->first->first;
     Tuple *t;
@@ -149,7 +142,7 @@ void MdmEarlyExits(tagFUNC *func)
                 if (kind == 0xb)
                     return;
                 if (kind == 1 && leaf->reg && leaf->reg->kind == kind
-                    && MscGetCorrespondingXMMRegister(leaf->reg, 0)->storage == saved)
+                    && MscGetCorrespondingXMMRegister(leaf->reg, 0)->storage_20 == saved)
                     return;
             }
         }
@@ -172,7 +165,7 @@ void MdmEarlyExits(tagFUNC *func)
             tagSYM *setReg = set->reg;
             if (!setReg || setReg->kind != 1)
                 return;
-            if (RegAttrib[setReg->storage] & 1)
+            if (RegAttrib[setReg->storage_20] & 1)
                 return;
             for (Tuple *q = first->next; q != compare; q = q->next) {
                 if (q->flags & 1) {

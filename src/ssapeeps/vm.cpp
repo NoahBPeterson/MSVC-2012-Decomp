@@ -1,14 +1,8 @@
 // build: ltcg
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    char field_9[0x20 - 9];
-    unsigned number;
-    char field_24[0x64 - 0x24];
-};
 
 // One use of an SSA definition: the operand slot that reads it and the instruction the slot is in.
 struct SsaUse { Tuple **link; Tuple *instruction; };

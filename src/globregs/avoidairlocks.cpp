@@ -1,13 +1,10 @@
 // Extending liveness across join blocks to avoid register airlocks on back-edges and merges.
+#include "symbol.h"
 #include "bitvector.h"
 #include "context.h"
 
 enum tagMEMPOOL { MP_9 = 9 };
 
-struct tagSYM {
-    char pad_0[0x8];
-    unsigned char kind;                             // 0x08
-};
 
 class Tuple;
 struct tagBLOCK;

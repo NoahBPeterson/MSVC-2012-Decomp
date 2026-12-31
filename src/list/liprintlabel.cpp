@@ -1,3 +1,4 @@
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -6,10 +7,6 @@ struct tagSYMBOL {
     int offset;      // +0x18
 };
 
-struct tagSYM {
-    char pad_0[0x18];
-    int offset;      // +0x18
-};
 
 struct tagSOURCEHASH;
 

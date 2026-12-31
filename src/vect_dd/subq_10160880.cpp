@@ -1,12 +1,9 @@
 // Attach an access to its outer loop's reference table.
+#include "symbol.h"
 #include "tuple.h"
 #include <intrin.h>
 #pragma intrinsic(_ReadWriteBarrier)
 
-struct tagSYM {
-    char pad_0[0x20];
-    unsigned number;
-};
 struct tagBLOCK {
     char pad_0[0xac];
     Tuple *loop;

@@ -1,14 +1,11 @@
 // build: /Zc:wchar_t-
+#include "symbol.h"
 #include <map>
 #include "pool.h"
 #include "context.h"
 
 // Writes the declaration of a symbol that is kept as an array of the default
 // primitive type, with its initial values.
-struct tagSYM {
-    char field_0[0x50];
-    unsigned char flags;                // 0x50
-};
 typedef std::map<unsigned, long, std::less<unsigned>, UTCPoolAllocator<8, std::pair<unsigned, long> > > BufferMap;
 // What is known of the kernel's call stub: the symbol that is read from a
 // constant buffer, and the range of that buffer's elements it takes.
@@ -49,7 +46,7 @@ void DPCCodeEmitter::GenDeclForSymUsingArray(tagSYM *sym, int alternate)
 {
     unsigned size = GetSymHLSLArraySize(sym);
     int asInitializer;
-    if (tlsContext.optimizing && !(sym->flags & 8))
+    if (tlsContext.optimizing && !(sym->flags_50 & 8))
         asInitializer = 0;
     else
         asInitializer = 1;

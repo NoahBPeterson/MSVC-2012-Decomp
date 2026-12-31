@@ -1,19 +1,11 @@
 // SduRemoveTuple (sdsu.obj): removes a plain copy (dst = src) and hands src on to the use of dst.
+#include "symbol.h"
 #include "tuple.h"
 
 struct tagBLOCK;
-struct tagSYM;
 struct tagSYMBOL;
 
 // Symbol fields read here, at the offsets the original code shows.
-struct tagSYM {
-    TupleType ty;           // 0
-    char field_4[0x14];
-    Tuple *definition;      // 0x18
-    char field_1c[4];
-    unsigned field_20;      // 0x20
-    unsigned long field_24; // 0x24
-};
 
 extern TupleType g_103f336c;
 Tuple *__fastcall SduRemoveNoEffectDef(Tuple *);
@@ -66,7 +58,7 @@ void SduRemoveTuple(Tuple *t)
                     long offset = use->field_38;
                     if (offset) {
                         tagSYM *sym = src->sym;
-                        src->sym = SymMakeEquiv(sym, sym->ty, sym->field_24, offset);
+                        src->sym = SymMakeEquiv(sym, sym->type, sym->size_u, offset);
                     }
                     Tuple *first = user->src;
                     __assume(user != 0);

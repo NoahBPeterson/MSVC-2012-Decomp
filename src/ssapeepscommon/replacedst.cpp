@@ -1,11 +1,6 @@
+#include "symbol.h"
 #include "tuple.h"
 
-struct tagSYM {
-    char field_0[0xc];
-    tagSYM *base, *next;
-    int field_14;
-    Tuple *definition;
-};
 void SymSetSyDef(tagSYM *, Tuple *);
 
 // @ 0x10186410 forced 0,1,2,3,7/4,5,6; frame align pad

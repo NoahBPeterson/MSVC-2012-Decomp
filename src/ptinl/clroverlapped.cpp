@@ -1,13 +1,5 @@
+#include "symbol.h"
 struct tagBV;
-struct tagSYM {
-    char field_0[0xc];
-    tagSYM *base;
-    tagSYM *next;
-    char field_14[0xc];
-    unsigned long number;
-    int size;
-    int offset;
-};
 unsigned char SbvTestAndClrBit(tagBV *bv, unsigned long bit);
 
 // Removes every symbol inside the storage of this one from a set. 1 when one was there.

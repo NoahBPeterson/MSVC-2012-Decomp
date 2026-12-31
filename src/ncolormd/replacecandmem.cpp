@@ -1,15 +1,9 @@
 // Whether a register candidate of one instruction may be replaced by its place in memory: no operand may refuse it, the
 // instruction needs an encoding with memory there, and at most one operand of an instruction can be in memory.
 // build: ltcg
+#include "symbol.h"
 #include "tuple.h"
 
-struct tagSYM {
-    char field_0[12];
-    tagSYM *base; // the symbol whose storage this one shares
-    char field_10[0x14];
-    int size;
-    int offset;
-};
 extern const TupleType g_103e7370, g_103e736c, g_103e7368;
 extern const __int64 Opcode_dope[];
 extern const char Opcode_oprnum[];

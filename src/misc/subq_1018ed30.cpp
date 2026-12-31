@@ -1,8 +1,8 @@
 // build: ltcg
 // MscQuestionToAbs from misc.obj: x < 0 ? -x : x becomes the intrinsic for the absolute value.
+#include "symbol.h"
 #include "tuple.h"
 
-struct tagSYM;
 struct tagSYMBOL { char field_0[0x10]; int field_10; };
 struct s_realt { double value; };
 extern "C" int __cdecl memcmp(const void *a, const void *b, unsigned int size);
@@ -20,13 +20,6 @@ extern "C" void _ReadWriteBarrier();
 
 
 
-struct tagSYM {
-    TupleType type;                 // 0x00
-    char field_4[8];
-    tagSYMBOL *symbol;              // 0x0c
-    char field_10[8];
-    Tuple *definition;              // 0x18
-};
 
 extern s_realt Flzero;
 int MdmHoistIntrinsicCalls(unsigned short intrinsic);
@@ -89,7 +82,7 @@ static __forceinline Tuple *&DefinitionRef(tagSYM *sym)
 
 static __forceinline void SetDefinition(Tuple *leaf, Tuple *definition)
 {
-    if (leaf->sym->symbol->field_10)
+    if (leaf->sym->symbol_c_symbol->field_10)
         SymSetSyDef(leaf->sym, definition);
     else
         leaf->sym->definition = definition;
@@ -98,7 +91,7 @@ static __forceinline void SetDefinition(Tuple *leaf, Tuple *definition)
 // The same, but the leaf's symbol is read again for the call or the store.
 static __forceinline void SetNewDefinition(Tuple *leaf, Tuple *definition)
 {
-    if (leaf->sym->symbol->field_10) {
+    if (leaf->sym->symbol_c_symbol->field_10) {
         _ReadWriteBarrier();
         SymSetSyDef(leaf->sym, definition);
     } else {

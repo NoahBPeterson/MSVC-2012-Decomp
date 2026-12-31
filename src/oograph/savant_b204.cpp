@@ -1,5 +1,6 @@
 // Two functions, from oograph.obj and sym.obj.
 // build: ltcg /GS /Zc:wchar_t-
+#include "symbol.h"
 #include "tuple.h"
 #include "flowblocks.h"
 #include "context.h"
@@ -173,19 +174,6 @@ struct tagSYMBOL {
     long field_2c;                  // +0x2c
 };
 
-struct tagSYM {
-    TupleType type;                 // +0x00
-    tagSYMBOL *symbol;              // +0x04
-    unsigned char storage;          // +0x08: the storage class
-    unsigned char flags_9;          // +0x09
-    char field_a[2];
-    tagSYM *root;                   // +0x0c: what the offset counts from
-    char field_10[0x10];
-    unsigned long field_20;         // +0x20
-    long size;                      // +0x24
-    long offset;                    // +0x28
-    union { long field_2c; Tuple *leaf; };   // +0x2c: an offset, or a leaf for the 0xd storage class
-};
 
 // tagFUNC's bytes 0x54 and 0x55: a base offset of the code and of the data.
 struct tagSYMFUNC {
@@ -224,7 +212,7 @@ int __fastcall SymCmpSym(tagSYM *a, tagSYM *b)
     if (a->storage == 3 || a->storage == 1) {
         if (b->storage != 3 && b->storage != 1)
             return -1;
-        return a->field_20 >= b->field_20 ? 1 : -1;
+        return a->number >= b->number ? 1 : -1;
     }
     if (b->storage == 3 || b->storage == 1)
         return 1;
@@ -242,8 +230,8 @@ int __fastcall SymCmpSym(tagSYM *a, tagSYM *b)
             return 0;
         return a->offset >= b->offset ? 1 : -1;
     }
-    if ((a->storage == 4 || a->storage == 5 || a->storage == 3) && (a->root->flags_9 & 0x20) &&
-        (b->storage == 4 || b->storage == 5 || b->storage == 3 || b->storage == 6) && (b->root->flags_9 & 0x20)) {
+    if ((a->storage == 4 || a->storage == 5 || a->storage == 3) && (a->root->flags & 0x20) &&
+        (b->storage == 4 || b->storage == 5 || b->storage == 3 || b->storage == 6) && (b->root->flags & 0x20)) {
         unsigned long ao, bo;
         ao = OffsetFromRoot(a);
         bo = OffsetFromRoot(b);

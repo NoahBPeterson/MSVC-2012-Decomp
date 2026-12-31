@@ -1,4 +1,5 @@
 // build: ltcg /Ob1
+#include "symbol.h"
 #include "bitvector.h"
 #include "flowblocks.h"
 #include "bottomup.h"
@@ -41,10 +42,6 @@ struct tagSYMBOL {
 struct RegisterInfo {
     char field_0[0x20];
     unsigned long number;
-};
-struct tagSYM {
-    char field_0[12];
-    RegisterInfo *reg;
 };
 
 int MscCanCollectInterProcRegInfo(tagFUNC *func);

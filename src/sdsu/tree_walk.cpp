@@ -1,10 +1,5 @@
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM {
-    char field_0[0xa];
-    unsigned char flags_a, flags_b;
-    int field_c[3];
-    Tuple *def;
-};
 unsigned char MarkDerefed(Tuple *, int *);
 int MdTmpregIsColored(Tuple *);
 

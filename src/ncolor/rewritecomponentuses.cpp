@@ -1,12 +1,7 @@
 // Rewrite the register operands of an instruction and repair references at its position.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM {
-    char pad_0[0xc];
-    tagSYM *home;
-    char pad_10[0x28];
-    unsigned candidate;
-};
 struct Ref {
     Ref *next;
     Tuple *where;

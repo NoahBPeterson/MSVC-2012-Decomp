@@ -1,5 +1,6 @@
 // build: /GS /Oi
 // interf.obj: aliasing of exception-handling scopes (register allocation).
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include <string.h>
@@ -10,23 +11,6 @@ struct tagSYMBOL {
     unsigned char field_34;                          // 0x34
 };
 
-struct tagSYM {
-    int field_0;                                     // 0x00
-    tagSYMBOL *fe;                                   // 0x04
-    unsigned char kind;                              // 0x08
-    unsigned char flags;                             // 0x09
-    unsigned char field_a;                           // 0x0a
-    char field_b;                                    // 0x0b
-    tagSYM *field_c;                                 // 0x0c
-    tagSYM *field_10;                                // 0x10
-    int field_14;                                    // 0x14
-    Tuple *field_18;                                 // 0x18
-    char field_1c[4];                                // 0x1c
-    int field_20;                                    // 0x20
-    char field_24[0x10];                             // 0x24
-    int field_34;                                    // 0x34
-    struct SymInfo *field_38;                        // 0x38
-};
 
 struct SymInfo {
     int field_0;                                     // 0x00
@@ -99,8 +83,8 @@ void __fastcall ProcessEhAliasing(Tuple *first, Tuple *last, int, int doSrc, int
                     continue;
                 if (doScopes && ItfSymIsInScopes(scopes, sym))
                     continue;
-                if (sym->field_c->fe && sym->field_c->fe->field_34 != 4) {
-                    if (sym->field_c->field_10)
+                if (sym->base->fe && sym->base->fe->field_34 != 4) {
+                    if (sym->base->next)
                         SymSetAddrTaken(sym);
                     else
                         sym->flags |= 2;
@@ -108,9 +92,9 @@ void __fastcall ProcessEhAliasing(Tuple *first, Tuple *last, int, int doSrc, int
                 if (!flag) {
                     CContext *state = &tlsContext;
                     __assume(state != 0);
-                    SbvSetBit(state->tls_ec18, sym->field_c->field_20);
+                    SbvSetBit(state->tls_ec18, sym->base->number_int);
                 }
-                for (tagSYM *p = sym->field_c; p; p = p->field_10)
+                for (tagSYM *p = sym->base; p; p = p->next)
                     if (!flag)
                         p->field_a |= 1;
             }
@@ -126,8 +110,8 @@ void __fastcall ProcessEhAliasing(Tuple *first, Tuple *last, int, int doSrc, int
                 continue;
             if (doScopes && ItfSymIsInScopes(scopes, sym))
                 continue;
-            if (sym->field_c->fe && sym->field_c->fe->field_34 != 4) {
-                if (sym->field_c->field_10)
+            if (sym->base->fe && sym->base->fe->field_34 != 4) {
+                if (sym->base->next)
                     SymSetAddrTaken(sym);
                 else
                     sym->flags |= 2;
@@ -189,7 +173,7 @@ void __fastcall ComputeDefAliasesClosure(unsigned first, unsigned last)
         for (unsigned i = first; i < last; i++) {
             PasEntry *entry = Entries() + i;
             if (entry->field_8) {
-                tagSYM *aliases = entry->field_0->field_38->aliases;
+                tagSYM *aliases = entry->field_0->field_38_sym->aliases;
                 tagSBVNEXTPOS pos;
                 PasEntry *again = Entries() + i;
                 for (int bit = SbvNextEx(again->field_8, &pos); bit != -1; bit = SbvNextEx(0, &pos)) {
@@ -211,9 +195,9 @@ void __fastcall ComputeDefAliasesClosure(unsigned first, unsigned last)
                             Entries()[i].list = list;
                             if (Entries()[i].list != old) {
                                 changed = 1;
-                                if (p->sym->kind == 14 && aliases && aliases != p->sym->field_c)
-                                    p->sym->field_c->field_34 =
-                                        (int)AddToPas((tagPAS *)p->sym->field_c->field_34, aliases, 8);
+                                if (p->sym->kind == 14 && aliases && aliases != p->sym->base)
+                                    p->sym->base->field_34 =
+                                        (int)AddToPas((tagPAS *)p->sym->base->field_34, aliases, 8);
                             }
                         }
                     }

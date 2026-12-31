@@ -4,6 +4,7 @@
 //
 // Built as the original was, by the link: the calls leave out what the callees do not read, and count on the
 // registers they leave alone. The callees where that matters have stand-ins below.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -15,31 +16,6 @@ struct tagSYMBOL;
 
 // A symbol or a register: the type word, its base (the parent register), the next symbol of
 // the same register, and for a register its number, size in bits and offset in bits.
-struct tagSYM {
-    unsigned type;                                      // 0x00
-    tagSYMBOL *field_4;                                  // 0x04
-    unsigned char field_8;                              // 0x08
-    unsigned char field_9;                              // 0x09
-    unsigned char field_a;                              // 0x0a
-    unsigned char field_b;                              // 0x0b
-    union { tagSYM *base; tagSYM *field_c; };            // 0x0c
-    union { tagSYM *next; tagSYM *field_10; };           // 0x10
-    tagSYM *field_14;                                   // 0x14
-    Tuple *field_18;                                    // 0x18
-    tagSYM *field_1c;                                   // 0x1c
-    int reg;                                            // 0x20
-    int size;                                           // 0x24
-    int offset;                                         // 0x28
-    char field_2c[4];                                   // 0x2c
-    unsigned char field_30;                             // 0x30
-    char field_31[0xb];                                 // 0x31
-    unsigned char field_3c;                             // 0x3c
-    char field_3d[3];                                   // 0x3d
-    unsigned char field_40;                             // 0x40
-    unsigned char field_41;                             // 0x41
-    unsigned char field_42;                             // 0x42
-    char field_43[0x21];                                // 0x43
-};
 
 // The user symbol a register stands for: the alignment it needs is at 0x40.
 struct tagSYMBOL {
@@ -163,7 +139,7 @@ static __forceinline unsigned AlignmentCode()
 // Whether an operand is a register that belongs to a symbol of kind 1.
 static __forceinline int IsFixedRegister(Tuple *t)
 {
-    return t->kind == 1 && t->reg && t->reg->field_8 == 1;
+    return t->kind == 1 && t->reg && t->reg->kind == 1;
 }
 
 // Whether an operand says how it is aligned, in c2's numbering plus one; 0xff is unknown.
@@ -172,7 +148,7 @@ static __forceinline bool HasAlign(Tuple *t, unsigned char &align)
     if (IsMemOperand(t))
         align = t->field_3c;
     else if (t->sym->field_b & 0x10)
-        align = t->sym->field_30;
+        align = t->sym->alignment;
     else
         return false;
     return true;
@@ -188,7 +164,7 @@ static __forceinline tagSYM *MakeUserVarFor(Tuple *t, Tuple *other)
     else
         name = newname(6, t->type.Size(), 1, (tagMEMPOOL)0, 1, 0);
     tagSYM *user = SymMakeUserVar(name);
-    user->field_9 |= 2;
+    user->flags |= 2;
     ItfAddPasForTmpVar(user);
     return user;
 }
@@ -205,7 +181,7 @@ static __forceinline int OperandPas(Tuple *t)
 {
     int pas;
     if (IsSymOperand(t)) {
-        pas = SSGetPASIndex(t->sym->base->field_4);
+        pas = SSGetPASIndex(t->sym->base->symbol);
         SymSetAddrTaken(t->sym);
         if (!pas)
             pas = 1;
@@ -215,7 +191,7 @@ static __forceinline int OperandPas(Tuple *t)
     return pas;
 }
 
-// @ 0x10045f80 forced 0,3,16,17,32,51,62,63,64,1,2,52,53,54,57,60,61,33,56,4,7,8,10,11,14,15,58,59,9,12,13,55/5,6,18,19,20,21,22,23,24,25,26,27,28,29,30,31,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50; reg s1574 edx; reg t1261 edi; reg _srcAlignArg$1 ebx; slot _user$1$10053 -8; slot _user$1$10060 -8
+// @ 0x10045f80 forced 0,3,16,17,32,51,62,63,64,1,2,52,53,54,57,60,61,33,56,4,7,8,10,11,14,15,58,59,9,12,13,55/5,6,18,19,20,21,22,23,24,25,26,27,28,29,30,31,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50; reg s1574 edx; reg t1261 edi; reg _srcAlignArg$1 ebx; slot _user$1$10887 -8; slot _user$1$10894 -8
 Tuple *__fastcall LoMBAssign(Tuple *t)
 {
     Tuple *dst = t->dst;
@@ -234,8 +210,8 @@ Tuple *__fastcall LoMBAssign(Tuple *t)
         t->type = type;
         if (!IsFixedRegister(src)) {
             tagSYM *sym;
-            if (IsSymOperand(src) && (sym = src->sym)->field_18) {
-                sym->field_18 = 0;
+            if (IsSymOperand(src) && (sym = src->sym)->def) {
+                sym->def = 0;
                 *(TupleType *)&sym->type = type;
                 src->type = type;
             } else {
@@ -252,7 +228,7 @@ Tuple *__fastcall LoMBAssign(Tuple *t)
     // A temporary that is the destination or the source becomes a user variable, wherever it is named.
     if (IsSymOperand(dst)) {
         tagSYM *old = dst->sym;
-        if (old->field_8 == 3) {
+        if (old->kind == 3) {
             tagSYM *user = MakeUserVarFor(dst, t->src);
             SetOperandSym(dst, user);
             Tuple *use;
@@ -264,13 +240,13 @@ Tuple *__fastcall LoMBAssign(Tuple *t)
     Tuple *src = t->src;
     if (IsSymOperand(src)) {
         tagSYM *old = src->sym;
-        if (old->field_8 == 3) {
-            if (!old->field_18)
+        if (old->kind == 3) {
+            if (!old->def)
                 SymPromoteTmpvar(old, 1);
-            if (old->field_8 == 3) {
-                tagSYM *user = MakeUserVarFor(src, src->sym->field_18->src);
+            if (old->kind == 3) {
+                tagSYM *user = MakeUserVarFor(src, src->sym->def->src);
                 SetOperandSym(src, user);
-                SetOperandSym(Tuple::FindDstSym(old->field_18, old), user);
+                SetOperandSym(Tuple::FindDstSym(old->def, old), user);
             }
         }
     }
@@ -295,8 +271,8 @@ Tuple *__fastcall LoMBAssign(Tuple *t)
     Tuple *srcDef = Tuple::MakeUnary(LoMOVorLEA(srcAddr), AddressType(), srcTmp, srcAddr, Tuple::InsertBefore, t);
     Tuple *dstArg = Tuple::MakeTmpUnary(0x50d, AddressType(), dstTmp, Tuple::InsertBefore, t);
     Tuple *srcArg = Tuple::MakeTmpUnary(0x50d, AddressType(), srcTmp, Tuple::InsertBefore, t);
-    dstArg->src->sym->field_18 = dstDef;
-    srcArg->src->sym->field_18 = srcDef;
+    dstArg->src->sym->def = dstDef;
+    srcArg->src->sym->def = srcDef;
     Tuple *sizeArg = Tuple::MakeTmpUnary(0x50d, g_103fa7bc, size, Tuple::InsertBefore, t);
     Tuple *dstAlignArg = Tuple::MakeTmpUnary(0x50d, g_103fa7bc, Tuple::MakeIntConst(g_103fa7bc, dstAlign),
                                              Tuple::InsertBefore, t);

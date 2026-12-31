@@ -2,15 +2,8 @@
 // MscTupListFindSym (misc.obj). The whole-program link knows that Tuple::FindSrcSym and Tuple::FindDstSym leave edx
 // (the symbol) alone, so sym stays in edx over both calls; the bodies below are the real ones
 // (tuple/findsrcsym.cpp 0x10060880, tuple/finddstsym.cpp 0x10069360), which do the same.
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM;
-struct tagSYM {
-    char field_0[0xc];
-    void *base;
-    char field_10[0x14];
-    int size;
-    int offset;
-};
 
 enum { };
 
@@ -20,7 +13,7 @@ __declspec(noinline) Tuple *Tuple::FindSrcSym(Tuple *t, tagSYM *sym)
     for (leaf = t->src; leaf; leaf = leaf->next)
         if ((1 << leaf->kind) & 6) {
             tagSYM *s = leaf->sym;
-            if (s == sym || (s->base == sym->base && (s->offset < sym->size + sym->offset && sym->offset < s->size + s->offset)))
+            if (s == sym || (s->base_p == sym->base_p && (s->offset < sym->size + sym->offset && sym->offset < s->size + s->offset)))
                 break;
         }
     return leaf;
@@ -32,7 +25,7 @@ __declspec(noinline) Tuple *Tuple::FindDstSym(Tuple *t, tagSYM *sym)
     for (leaf = t->dst; leaf; leaf = leaf->next)
         if ((1 << leaf->kind) & 6) {
             tagSYM *s = leaf->sym;
-            if (s->base == sym->base && (s == sym || (s->offset < sym->size + sym->offset && sym->offset < s->size + s->offset)))
+            if (s->base_p == sym->base_p && (s == sym || (s->offset < sym->size + sym->offset && sym->offset < s->size + s->offset)))
                 break;
         }
     return leaf;

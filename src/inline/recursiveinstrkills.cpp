@@ -1,6 +1,6 @@
 // Whether an instruction writes something that the expression tree of a leaf reads.
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagSYMLINK {
@@ -10,31 +10,10 @@ struct tagSYMLINK {
     void *field_c;
     int field_10;
 };
-struct tagSYM {
-    int field_0;
-    int field_4;
-    unsigned char kind;
-    unsigned char field_9;
-    unsigned char field_a;
-    unsigned char field_b;
-    union { tagSYMLINK *owner; tagSYM *first; };
-    tagSYM *next;
-    int field_14;
-    Tuple *def;
-    int field_1c;
-    int number;
-    int field_24;
-    int field_28;
-    int field_2c;
-    int field_30;
-    int field_34;
-    int field_38;
-    Tuple *last;
-};
 // Whether something other than the tuples that name the variable can read or write it.
 static __forceinline bool Escapes(tagSYM *sym)
 {
-    if (sym->field_9 & 2)
+    if (sym->flags & 2)
         return true;
     unsigned char kind = sym->kind;
     return !(kind == 4 || kind == 3 || kind == 5 || kind == 6);

@@ -1,4 +1,5 @@
 // ShouldInlineInlinee (inline.obj): whether a function that is ready to be put in place of a call may be.
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
@@ -22,10 +23,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *definition;              // 0x18
-};
 CHECKED_READ(definition)
 
 struct tagFUNC {

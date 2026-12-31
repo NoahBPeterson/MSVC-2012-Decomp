@@ -1,5 +1,6 @@
 // Operand equality (opeq.obj): when an instruction only stores what the instruction before it computed from the same
 // place, the two become one read-modify-write operation, `x = x op y`.
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 
@@ -7,12 +8,6 @@ enum tagMEMPOOL { MEMPOOL_DEFAULT };
 enum FPMOperation { FPM_1 = 1, FPM_3 = 3 };
 
 
-struct tagSYM {
-    unsigned char field_0[8];
-    unsigned char symKind;                      // 0x08  3: a temporary
-    unsigned char field_9[0xf];
-    Tuple *def;                                 // 0x18  the instruction that defines a temporary
-};
 
 
 
@@ -53,7 +48,7 @@ static __forceinline bool IsFloat(const TupleType &type) { return (type.bits & 0
 // Is the operand a register temporary with one definition?
 static __forceinline bool HasOneDef(const Tuple *t)
 {
-    return t->kind == 1 && t->reg && t->sym->symKind == 3 && Read_def(t->sym);
+    return t->kind == 1 && t->reg && t->sym->kind == 3 && Read_def(t->sym);
 }
 
 // Look for the place that the instruction stores to among the operands of t and of the instructions that compute them, as
@@ -62,7 +57,7 @@ static __forceinline bool HasOneDef(const Tuple *t)
 int __fastcall deep_opeq(Tuple *t, int added, deep_search_info *info)
 {
     if (IsOperand(t)) {
-        if (t->kind != 1 || !t->reg || t->sym->symKind != 3)
+        if (t->kind != 1 || !t->reg || t->sym->kind != 3)
             return 0;
         t = t->sym->def;
         if (!t || !t->src || !t->src->next)

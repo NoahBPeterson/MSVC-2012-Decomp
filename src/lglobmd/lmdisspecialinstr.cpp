@@ -1,7 +1,7 @@
 // Whether an instruction uses a register or memory in a way that keeps it where it is.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
 struct tagBLOCK;
 struct tagSYMLINK {
     int field_0;
@@ -9,27 +9,6 @@ struct tagSYMLINK {
     int field_8;
     void *field_c;
     int field_10;
-};
-struct tagSYM {
-    int field_0;
-    int field_4;
-    unsigned char kind;
-    unsigned char field_9;
-    unsigned char field_a;
-    unsigned char field_b;
-    union { tagSYMLINK *owner; tagSYM *first; };
-    tagSYM *next;
-    int field_14;
-    Tuple *def;
-    int field_1c;
-    int number;
-    int field_24;
-    int field_28;
-    int field_2c;
-    int field_30;
-    int field_34;
-    int field_38;
-    Tuple *last;
 };
 struct tagSYMBOL;
 struct tagFUNC {
@@ -55,7 +34,7 @@ int LmdIsSpecialInstr(Tuple *t)
     int lists = 0;
     for (Tuple *leaf = t->src; leaf || lists++ == 0 && (leaf = t->dst); leaf = leaf->next) {
         if (leaf->kind == 1) {
-            int number = leaf->reg->first->number;
+            int number = leaf->reg->first->number_int;
             if (number != 0x161 && RegAttrib[number] & 2)
                 return 1;
             if (tlsContext.profileMode == 1 && (number == 0xc || number == 0xb || number == 0xd))

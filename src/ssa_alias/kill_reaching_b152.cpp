@@ -1,5 +1,6 @@
 // build: ltcg /O2
 // Killing the values that an instruction's destinations may overwrite.
+#include "symbol.h"
 #include "tuple.h"
 #include <intrin.h>
 #include "context.h"
@@ -23,16 +24,6 @@ struct tagSBVNEXTPOS {
 struct tagSYMBOL {
     char field_0[0x10];
     int field_10;
-};
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;                                 // 0x08
-    unsigned char field_9;
-    unsigned char field_a;
-    char field_b;
-    tagSYMBOL *symbol;                                  // 0x0c
-    char field_10[0x34];
-    unsigned char field_44;
 };
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
@@ -77,33 +68,33 @@ static __forceinline bool IsKind(unsigned char kind, int wanted)
 static __forceinline bool IsUnaliased(Tuple *leaf)
 {
     if (NoCodeGenPass.value)
-        return leaf->kind == 1 || leaf->kind == 2 && (leaf->sym->field_44 & 4);
+        return leaf->kind == 1 || leaf->kind == 2 && (leaf->sym->flags_44 & 4);
     if (leaf->kind == 1)
         return true;
     if (leaf->kind != 2)
         return false;
     tagSYM *sym = leaf->sym;
-    if (sym->symbol->field_10)
+    if (sym->symbol_c_symbol->field_10)
         return false;
     // volatile: the original compares the kind in memory each time.
     volatile unsigned char *kind = &sym->kind;
-    return (*kind == 4 || *kind == 3 || *kind == 5 || *kind == 6) && (!(sym->field_9 & 2) || !(sym->field_a & 0x80));
+    return (*kind == 4 || *kind == 3 || *kind == 5 || *kind == 6) && (!(sym->flags & 2) || !(sym->field_a & 0x80));
 }
 // The same with the kinds in another order, as the original tests them the first time.
 static __forceinline bool IsUnaliasedDst(Tuple *leaf)
 {
     if (NoCodeGenPass.value)
-        return leaf->kind == 1 || leaf->kind == 2 && (leaf->sym->field_44 & 4);
+        return leaf->kind == 1 || leaf->kind == 2 && (leaf->sym->flags_44 & 4);
     if (leaf->kind == 1)
         return true;
     if (leaf->kind != 2)
         return false;
     tagSYM *variable = leaf->sym;
-    if (variable->symbol->field_10)
+    if (variable->symbol_c_symbol->field_10)
         return false;
     // volatile: the original compares the kind in memory each time.
     volatile unsigned char *kind = &variable->kind;
-    return (*kind == 3 || *kind == 4 || *kind == 5 || *kind == 6) && (!(variable->field_9 & 2) || !(variable->field_a & 0x80));
+    return (*kind == 3 || *kind == 4 || *kind == 5 || *kind == 6) && (!(variable->flags & 2) || !(variable->field_a & 0x80));
 }
 
 // Goes on to the next node when the bits of this one are used up.

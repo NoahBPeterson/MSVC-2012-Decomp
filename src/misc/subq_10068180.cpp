@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Is a leaf a float or vector constant, and what is its value? Returns the constant's size in bytes, 0 when it is none.
+#include "symbol.h"
 #include "tuple.h"
 #include <string.h>
 
@@ -12,15 +13,6 @@ struct s_realt {
 union tagXMMVALTYPE { unsigned __int64 lanes[2]; };
 union tagYMMVALTYPE { unsigned __int64 lanes[4]; };
 
-struct tagSYM {
-    char field_0[4];
-    tagSYMBOL *symbol;                              // 0x04
-    char field_8[4];
-    tagSYM *base;                                   // 0x0c, the whole object this symbol is a part of
-    char field_10[0x14];
-    int size;                                       // 0x24
-    long offset;                                    // 0x28
-};
 
 
 

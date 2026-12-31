@@ -1,4 +1,5 @@
 // Writes the statements that read a texture element in the generated shader.
+#include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include <map>
@@ -7,7 +8,6 @@
 // Writes the code that reads an element of a texture into a tuple.
 enum BASE_TYPE_ID_TYPE { BT_INVALID };
 struct ptrInfo;
-struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
 struct ptrInfo {
@@ -31,18 +31,6 @@ struct tagSBVNEXTPOS {
     tagBV *words;
     unsigned long number;
     unsigned long bits;
-};
-struct tagSYM {
-    TupleType type;
-    char field_4[8];
-    tagSYM *owner;
-    char field_10[8];
-    Tuple *def;
-    char field_1c[0x1c];
-    unsigned number;
-    tagBV *targets;
-    char field_40[0x10];
-    unsigned char flags;
 };
 struct callStubInfo {
     char field_0[0x20];

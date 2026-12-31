@@ -1,9 +1,5 @@
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM;
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *def;
-};
 
 // Follows single uses up to the instruction that is the root of the expression.
 // @ 0x10181840 exact

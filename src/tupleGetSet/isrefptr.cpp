@@ -1,8 +1,5 @@
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM {
-    char field_0[0x31];
-    unsigned char flags_31;
-};
 
 // 1 when the operand holds a reference-counted pointer: marked itself, or through its symbol.
 // @ 0x1008d2a0 exact

@@ -1,18 +1,10 @@
 // Lowering: deciding whether a call's return can become a jump.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 struct tagBLOCK;
 struct tagPAS;
 struct Register { char field_0[0x20]; int number; };
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    Register *whole;                // 0x0c: the full register that this one is a part of
-    char field_10[0x20 - 0x10];
-    int number;                     // 0x20: of a register
-    char field_24[0x38 - 0x24];
-    tagPAS *members;                // 0x38: of a set of symbols
-};
 // A list of the symbols that a memory reference may touch. A symbol of kind 0xc is itself such a list.
 struct tagPAS {
     tagPAS *next;
@@ -192,19 +184,19 @@ int LoCheckCallRetToJmp(Tuple *instr, tagFUNC *func, Tuple *call, Tuple **last, 
         tagSYM *reg = dst->reg;
         int number = reg->whole->number;
         if (number == 0xc && t->opcode == 0x114 && t->src->kind == 5 && SrcOf(t->src) && KindOf(SrcOf(t->src)) == 1
-                && SrcOf(t->src)->reg->number == 5) {
+                && SrcOf(t->src)->reg->number_int == 5) {
             if (restores)
                 return 0;
             restores++;
             continue;
         }
-        if (number == 5 && t->opcode == 0x13b && t->src->kind == 1 && t->src->reg->number == 0xc) {
+        if (number == 5 && t->opcode == 0x13b && t->src->kind == 1 && t->src->reg->number_int == 0xc) {
             if (saves)
                 return 0;
             saves++;
             continue;
         }
-        if (RegAttrib[MscGetCorrespondingXMMRegister(reg, 0)->number] & 1)
+        if (RegAttrib[MscGetCorrespondingXMMRegister(reg, 0)->number_int] & 1)
             continue;
         if (number != 5)
             return 0;
@@ -213,7 +205,7 @@ int LoCheckCallRetToJmp(Tuple *instr, tagFUNC *func, Tuple *call, Tuple **last, 
         return 0;
     if (restores) {
         for (leaf = arguments; leaf; leaf = leaf->next)
-            if (leaf->kind == 1 && leaf->reg->number == 0xc)
+            if (leaf->kind == 1 && leaf->reg->number_int == 0xc)
                 return 0;
     }
     if (!t)

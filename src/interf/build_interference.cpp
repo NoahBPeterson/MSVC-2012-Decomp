@@ -1,15 +1,9 @@
 // Build per-function interference and points-at information.
+#include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM {
-    char pad_0[8];
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char flags2;
-    char pad_b[0x59];
-};
 struct SymChunk {
     SymChunk *next;
     tagSYM *end;
@@ -125,7 +119,7 @@ void __fastcall ItfBuildInterference(tagFUNC *func)
         for (tagSYM *sym = chunk->symbols; sym < chunk->end; ++sym) {
             if (sym->kind != 0x10) {
                 sym->flags &= ~8;
-                sym->flags2 &= ~2;
+                sym->flags_a &= ~2;
             }
         }
     }

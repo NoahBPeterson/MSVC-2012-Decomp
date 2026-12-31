@@ -2,19 +2,12 @@
 // Tuple::FindUseSym (tuple.obj): the first operand of t's list that shares
 // storage with a symbol; *out gets the matching leaf. Same shape as the
 // matched FindSrcSym.
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM;
-struct tagSYM {
-    char field_0[0xc];
-    void *base;
-    char field_10[0x14];
-    int size;
-    int offset;
-};
 
 static __forceinline int SharesStorage(tagSYM *s, tagSYM *sym)
 {
-    return s == sym || (s->base == sym->base && s->offset < sym->size + sym->offset && sym->offset < s->size + s->offset);
+    return s == sym || (s->base_p == sym->base_p && s->offset < sym->size + sym->offset && sym->offset < s->size + s->offset);
 }
 
 // Read through an assertion: the original loads the offset again for the second comparison (docs/codegen.md).
@@ -33,7 +26,7 @@ static __forceinline Tuple *FindSrc(Tuple *t, tagSYM *sym)
             tagSYM *s = leaf->sym;
             if (s == sym)
                 break;
-            if (s->base == sym->base) {
+            if (s->base_p == sym->base_p) {
                 int offset = sym->offset;
                 if (OffsetOf(s) < sym->size + offset && offset < s->size + OffsetOf(s))
                     break;

@@ -2,6 +2,7 @@
 // MscShrinkWrap from misc.obj: moves the saves of the callee-saved registers from the start of the function to the blocks
 // that need them, and the restores from its end. Works out the live registers of every block, asks the MscSW helpers for
 // the places, moves them until nothing changes any more, and writes the saves and restores. The shape is the 2005 source's.
+#include "symbol.h"
 #include "tuple.h"
 #include <intrin.h>
 #include <string.h>
@@ -64,13 +65,6 @@ struct tagSHRINKLOC {
 };
 
 
-struct tagSYM {
-    char field_0[9];
-    unsigned char flags;                            // 0x09, 0x10: used in this function
-    char field_a[0x22];
-    int bit;                                        // 0x2c
-    char field_30[0x34];
-};
 
 enum tagMEMPOOL { POOL_8 = 8 };
 enum LG_OPTIONS { LG_ALL = -1 };
@@ -131,7 +125,7 @@ static __forceinline unsigned long BitOf(unsigned long reg)
     __assume(hi != 1);
     tagSYM *regs = tlsContext.registers;
     __assume(regs != 0);
-    int n = regs[reg].bit;
+    int n = regs[reg].bit_2c;
     __assume(n < 32);
     n += hi;
     return 1u << n;

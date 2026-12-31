@@ -1,6 +1,7 @@
 // build: /O2
 // getsym (p2symtab.obj): reads the symbol records of a module, or of one function, from the IL and enters them into
 // the symbol tables.
+#include "symbol.h"
 #include "context.h"
 #include "staticvalue.h"
 class ValidateNoWorkerWrite;
@@ -123,10 +124,6 @@ struct SizedSymbol {
     SizedSymbol *next;
     tagSYMBOL *symbol;
     long size;                                          // 0x08, of the aggregate before it became a pointer
-};
-struct tagSYM {
-    char field_0[12];
-    tagSYM *base;
 };
 struct MapEntry {
     MapEntry *next;

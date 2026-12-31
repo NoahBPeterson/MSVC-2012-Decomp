@@ -1,17 +1,9 @@
 // build: ltcg
 // Physical registers and overlapping subregisters in an operand list.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM {
-    char pad_0[0xc];
-    tagSYM *home;
-    char pad_10[0x10];
-    unsigned number;
-    int size, offset;
-    char pad_2c[0xc];
-    unsigned candidate;
-};
 struct tagNCOLTUPRGN {
     tagNCOLTUPRGN *next;
     unsigned field_4;

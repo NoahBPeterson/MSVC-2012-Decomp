@@ -1,14 +1,11 @@
 // For each address in the value table, the set of the symbols that are read or written through it.
+#include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "pool.h"
 #include <map>
 
 enum tagMEMPOOL { MP_INDIR = 13 };
-struct tagSYM {
-    char pad_0[0x20];
-    unsigned id;                 // 0x20
-};
 tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool);
 tagSBV *__fastcall SbvAlloc(tagBV *bv);
 extern const unsigned __int64 BIT_masks[64];

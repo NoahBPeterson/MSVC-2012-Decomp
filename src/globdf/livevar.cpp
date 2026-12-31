@@ -1,5 +1,6 @@
 // build: ltcg /O2
 // Backward liveness scan over each block, followed by region propagation.
+#include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
@@ -7,15 +8,6 @@
 void SbvCopy(tagBV *, tagBV *);
 void SbvFreeNode(tagBV *, tagSBV *);
 
-struct tagSYM {
-    int field_0, field_4, field_8;
-    tagSYM *base, *next;
-    int field_14;
-    void *definition;
-    int field_1c;
-    unsigned index;
-    int size, offset;
-};
 
 struct tagBLOCK {
     int field_0;
@@ -151,7 +143,7 @@ static __forceinline int registerKindMask(unsigned kind)
 template <int Site>
 static __forceinline bool HasDefinition(Tuple *op)
 {
-    return registerKindMask<Site>(op->kind) && op->sym->definition;
+    return registerKindMask<Site>(op->kind) && op->sym->definition_p;
 }
 
 // An instruction's class word; its second byte says which form the instruction has.

@@ -1,5 +1,6 @@
 // build: ltcg
 // Whole-program analysis of tuple lists (wpatd.obj).
+#include "symbol.h"
 #include "tuple.h"
 
 extern "C" void _ReadWriteBarrier();
@@ -20,22 +21,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 
-struct tagSYM {
-    TupleType type;                                 // 0x00
-    tagSYMBOL *symbol;                              // 0x04
-    unsigned char kind;                             // 0x08
-    char field_9[3];
-    tagSYM *base;                                   // 0x0c
-    tagSYM *next;                                   // 0x10
-    int field_14;                                   // 0x14
-    int field_18;                                   // 0x18
-    int field_1c;                                   // 0x1c
-    unsigned field_20;                              // 0x20
-    int field_24;                                   // 0x24
-    int field_28;                                   // 0x28
-    char field_2c[0x14];
-    void *field_40;                                 // 0x40
-};
 
 struct tagBESYMLIST {
     tagBESYMLIST *next;

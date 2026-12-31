@@ -3,6 +3,7 @@
 // computes) and then calls the helper for the intrinsic's number, or CgiExpandMMIntrin for the vector intrinsics.
 // At the end the intrinsic's own instruction is removed, unless a helper has kept it (keepInstr).
 
+#include "symbol.h"
 #include "tuple.h"
 #include <string.h>
 #include "context.h"
@@ -10,17 +11,9 @@
 typedef unsigned short wchar16;
 #define CGINTRIN_FILE ((const wchar16 *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\cgintrin.c")
 
-struct tagSYM;
 struct tagSYMBOL;
 
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char storage;                          // 0x08
-    char field_9[0xf];
-    Tuple *def;                                     // 0x18
-    char field_1c[0x48];
-};
 
 struct tagFUNC {
     char field_0[0x48];

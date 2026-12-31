@@ -1,5 +1,6 @@
 // build: ltcg /Oi
 // Constant folding of byte swaps and of the length of a wide string.
+#include "symbol.h"
 #include "tuple.h"
 #include <stdlib.h>
 
@@ -26,18 +27,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;                      // +04
-    int field_8;
-    tagSYM *root;                           // +0c
-    tagSYM *nextEquiv;                      // +10
-    int field_14;
-    Tuple *def;                             // +18
-    char field_1c[8];
-    long size;                              // +24
-    long offset;                            // +28
-};
 
 
 enum { KIND_INTCONST = 7 };

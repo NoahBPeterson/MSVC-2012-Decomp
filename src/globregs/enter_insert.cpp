@@ -1,13 +1,7 @@
 // Locate the instruction where the global-register pass inserts an entry load.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
-struct tagSYM {
-    char pad_0[8];
-    unsigned char kind;
-    char pad_9[0xf];
-    Tuple *definition;
-};
 struct tagBLOCK {
     char pad_0[0x20];
     Tuple *end;

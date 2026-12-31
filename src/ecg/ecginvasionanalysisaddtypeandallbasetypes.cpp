@@ -1,4 +1,5 @@
 // Adds a class, what its members reach and all its base classes to a set.
+#include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 
@@ -74,12 +75,6 @@ struct tagSYMBOL {
     tagCALLGRAPHNODE *node;
 };
 #pragma pack(pop)
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    char field_9[0x17];
-    int number;
-};
 struct tagFUNC {
     tagSYMBOL *symbol;
     int field_4;

@@ -1,12 +1,7 @@
 // build: /O2
 // Tuple::AppendSrc: append an operand to a tuple's source list (tuple.obj).
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    char field_9;
-    unsigned char flags;            // 0x40: holds a reference the garbage collector follows
-};
 
 // The names of tuple.h; three of the callees are not declared there.
 

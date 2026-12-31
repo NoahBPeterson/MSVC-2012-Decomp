@@ -1,26 +1,11 @@
 // build: ltcg /Ob1 /Zc:wchar_t-
 // The old allocator's main entry point, choosing a physical register for a value.
+#include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
 
 enum { RegCount = 0x160, LastUse = 0x4000 };
-struct tagSYM {
-    char pad_0[8];
-    unsigned char kind, flags;
-    char pad_a[2];
-    tagSYM *base, *nextAlias;
-    char pad_14[4];
-    int field_18;
-    char pad_1c[4];
-    unsigned long number;
-    int size, offset;
-    char pad_2c[8];
-    tagSYM *preferred;
-    char pad_38[4];
-    int field_3c;
-    char pad_40[0x24];
-};
 
 extern const unsigned long RegAttrib[];
 void __declspec(noreturn) __fastcall assert(const unsigned short *, int);

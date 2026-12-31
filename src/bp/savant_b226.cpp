@@ -1,12 +1,12 @@
 // Functions of bp.obj, sehgenw.obj and ptinl.obj. The instruction list and the
 // thread state are declared here as each function reads them.
+#include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
 
 
-struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
 struct tagFUNC;
@@ -19,12 +19,6 @@ struct tagPROBEINFO;
 
 // A symbol, as the tuple fields see it
 #pragma pack(push, 1)
-struct tagSYM {
-    char field_0[8];         // 0x00
-    int field_8;             // 0x08
-    char field_c[0x2b];      // 0x0c
-    Tuple *label;            // 0x37
-};
 #pragma pack(pop)
 
 extern TupleType g_103ea4a0;
