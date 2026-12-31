@@ -6,32 +6,23 @@
 // The original was compiled with a recorded profile, and each use of a helper
 // has its own branch counts there. `At` numbers the uses that need counts of
 // their own; it changes nothing in what a helper does.
+#include "bitvector.h"
 #include "tuple.h"
 #include "accessors.h"
 #include <intrin.h>
 #include "context.h"
 #pragma intrinsic(_BitScanForward)
 
-typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
 extern const BitWord BIT_clear_masks[];
 extern const unsigned long RegAttrib[];
 
 #pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
 struct tagSBVNEXTPOS {
     tagSBV *node;
     BitWord remaining;
 };
 #pragma pack(pop)
-struct tagBV {
-    union { tagSBV *head; tagBV *nextFree; };
-    signed char pool;
-};
 
 struct tagSYM {
     char field_0[8];
