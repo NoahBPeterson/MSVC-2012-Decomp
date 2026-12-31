@@ -1,53 +1,12 @@
 // build: ltcg /Ob1
 // Passes a string parameter through a new local array of its size and gives the indirection that reads it.
+#include "tuple.h"
 enum TyBaseType { TyBase6 = 6 };
 enum TyFEAlign { TyAlignDefault };
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
-private:
-    __declspec(noinline) void Init(TyBaseType, unsigned short, TyFEAlign);
-public:
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    tagBLOCK *block;
-    int line;
-    union { tagSYM *sym; unsigned char size; };
-    union { int field_28; tagSYM *reg; tagBLOCK *start; tagPROBEINFO *probe; };
-    union { int field_2c; tagSYM *indirect; };
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    int field_3c;
-    int field_40;
-    int field_44;
-    unsigned short intrinNum;
-    static Tuple *MakeUserAddr(tagSYMBOL *);
-    static void InsertListAfter(Tuple *, Tuple *);
-    static Tuple *InsertAfterLeaf(Tuple *, Tuple *, Tuple *);
-    static Tuple *Copy(Tuple *, enum tagMEMPOOL);
-    static Tuple *MakeIndir(unsigned long, TupleType, tagSYM *, long, Tuple *, Tuple *, unsigned, unsigned char);
-    static void InsertListAfter(Tuple *, Tuple *, Tuple *);
-    static Tuple *MakeTmpUnary(unsigned long, TupleType, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-};
 struct tagMOD;
 struct tagSYMBOL;
 struct initil;

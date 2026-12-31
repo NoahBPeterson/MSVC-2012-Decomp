@@ -3,6 +3,7 @@
 // For intrinsic tuples it feeds the alignment operands of the memory-reference
 // intrinsics to the alignment pass; for other tuples it records the alignment of
 // every indirection operand (dst list first, then src list).
+#include "tuple.h"
 
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -10,40 +11,7 @@ struct tagBLOCK;
 enum TyBaseType { TY_BLOCK = 6 };
 enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };
 
-class TupleType {
-    void Init(TyBaseType, unsigned short, TyFEAlign);
-public:
-    unsigned bits;                  // bits 0..11 the size in bytes, 12..16 the base type
-    TupleType(TyBaseType base, unsigned short size) { Init(base, size, TY_ALIGN_DEFAULT); }
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
-class Tuple {
-public:
-    void *vtable;                   // +0x00
-    Tuple *next;                    // +0x04
-    int opcode;                     // +0x08
-    unsigned char kind;             // +0x0c
-    unsigned char flags;            // +0x0d
-    unsigned char field_e;          // +0x0e
-    unsigned char condition;        // +0x0f
-    unsigned type;                  // +0x10
-    int field_14;                   // +0x14
-    Tuple *prev;                    // +0x18
-    unsigned field_1c;              // +0x1c
-    int line;                       // +0x20
-    int field_24;                   // +0x24
-    int field_28;                   // +0x28
-    int field_2c;                   // +0x2c
-    Tuple *src;                     // +0x30
-    Tuple *dst;                     // +0x34
-    int field_38;                   // +0x38
-    int field_3c;                   // +0x3c
-    int field_40;                   // +0x40
-    int field_44;                   // +0x44
-    unsigned short intrinNum;       // +0x48
-    unsigned short field_4a;        // +0x4a
-};
 
 struct tagBLOCK {
     char field_0[0x1c];

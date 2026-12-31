@@ -5,6 +5,7 @@
 // The layouts are the offsets read off the disassembly; each class declares only what the
 // functions of this file touch.
 
+#include "tuple.h"
 #include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
@@ -22,65 +23,10 @@ struct tagBLOCK;
 struct tagLOOP;
 struct LoptSymUse;
 
-class TupleType {
-public:
-    unsigned bits;                                              // 0x00
-    __forceinline TupleType() {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline TupleType(TyBaseType base, unsigned short size, TyFEAlign align)
-    {
-        Init(base, size, align);
-    }
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    int IsCompatibleWith(TupleType other) const;
-private:
-    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
-};
 
-class Tuple;
 
 typedef void (__fastcall *InsertFn)(Tuple *, Tuple *);
 
-class Tuple {
-public:
-    void *vtable;                       // 0x00
-    Tuple *next;                        // 0x04
-    int opcode;                         // 0x08
-    unsigned char kind;                 // 0x0c
-    unsigned char flags;                // 0x0d
-    unsigned char field_e;              // 0x0e
-    unsigned char condition;            // 0x0f
-    TupleType type;                     // 0x10
-    int field_14;                       // 0x14
-    union { Tuple *prev; void *field_18; };  // 0x18
-    union { void *field_1c; unsigned operandFlags; }; // 0x1c
-    unsigned short line;                // 0x20
-    unsigned short field_22;            // 0x22
-    union { tagSYM *sym; int field_24; };    // 0x24
-    union {
-        struct { unsigned field_28; unsigned field_2c; };
-        __int64 val64;         // 0x28
-    };
-    Tuple *src;                         // 0x30
-    Tuple *dst;                         // 0x34
-
-    static Tuple *__fastcall Copy(Tuple *t, tagMEMPOOL pool);
-    static void __fastcall InsertBefore(Tuple *where, Tuple *t);
-    static Tuple *__fastcall MakeTmpBinary(unsigned long opcode, TupleType type, Tuple *a, Tuple *b,
-                                          InsertFn insert, Tuple *where);
-    static void __fastcall RemoveSrc(Tuple *t, Tuple *src);
-    static tagBLOCK *__fastcall FindBlock(Tuple *t);
-    static void __fastcall SwapSrcs(Tuple *t);
-    static int __fastcall CmpLeafs(Tuple *a, Tuple *b);
-    static Tuple *__fastcall MakeHshBinary(unsigned long opcode, TupleType type, Tuple *a, Tuple *b,
-                                          InsertFn insert, Tuple *where);
-    static Tuple *__fastcall MakeHshUnary(unsigned long opcode, TupleType type, Tuple *a,
-                                         InsertFn insert, Tuple *where);
-    static int __fastcall HasVolatile(Tuple *t);
-    static Tuple *__fastcall MakeIntConst(TupleType type, __int64 value);
-    static Tuple *__fastcall ChangeLeafType(Tuple *t, TupleType type);
-    static Tuple *__fastcall Volatilize(Tuple *t, int a);
-};
 
 struct LoptSymUse {
     int field_0;                        // 0x00
@@ -238,8 +184,8 @@ Tuple *__fastcall LoptCalcBinary(Tuple *a, Tuple *b, unsigned long op)
         Tuple *src = result->src;
         if (src->kind == 7 && KindOf(Read_next(src)) == 3) {
             __int64 v = Read_next(src)->sym->field_28;
-            if (v >= src->val64) {
-                __int64 delta = v - src->val64;
+            if (v >= src->constValue) {
+                __int64 delta = v - src->constValue;
                 if (delta == (__int64)(int)delta) {
                     TupleType tt((TyBaseType)6, 0, (TyFEAlign)0xfff);
                     tagSYM *base = Read_next(src)->sym->field_c;

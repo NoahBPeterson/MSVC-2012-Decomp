@@ -1,34 +1,14 @@
+#include "tuple.h"
 enum TyBaseType { IntegerType = 2 };
 enum TyFEAlign { DefaultAlign = 0 };
-class TupleType {
-    void Init(TyBaseType, unsigned short, TyFEAlign);
-public:
-    unsigned bits;
-    TupleType(TyBaseType base, unsigned short size) { Init(base, size, DefaultAlign); }
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 struct tagSYM { char field_0[8]; unsigned char kind; };
-class Tuple {
-public:
-    char field_0[8];
-    unsigned long opcode;
-    unsigned char kind;
-    TupleType type;
-    char field_14[0x14];
-    tagSYM *reg;
-    int field_2c;
-    Tuple *src, *dst;
-    static void SetKind(Tuple *, unsigned char);
-    static Tuple *ChangeLeafType(Tuple *, TupleType);
-    static void ChangeMbOpToOp(Tuple *, unsigned long);
-};
 unsigned long MapOpcode(unsigned long);
 
 // @ 0x10044e00 forced 0,3,4,5,7,8,1,2~,6; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; frame align pad; order 0 2 < 3
 void Tuple::ChangeMbOpToOp(Tuple *t, unsigned long opcode)
 {
     SetKind(t, 12);
-    t->opcode = MapOpcode(opcode);
+    t->opcode_u32 = MapOpcode(opcode);
     TupleType initial(IntegerType, t->type.bits & 0xfff);
     TupleType type(initial); // Keep the value live across both ChangeLeafType calls.
     t->type = type;

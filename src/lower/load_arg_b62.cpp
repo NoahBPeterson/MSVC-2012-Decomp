@@ -3,22 +3,12 @@
 //
 // The state's regs is the compiler's file of register symbols, 0x64 bytes each. g_100068d8, g_100068e8 and g_100068f8
 // map an argument number to the register used for a general, a floating-point and a vector argument.
+#include "tuple.h"
 #include "context.h"
 
 enum TyBaseType { };
 enum TyFEAlign { };
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-
-private:
-    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
-};
 
 struct tagSYMBOL;
 
@@ -37,44 +27,6 @@ struct tagSYM {
     char field_2c[0x38];                                // 0x2c
 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    void *block;
-    unsigned short line;
-    unsigned short field_22;
-    union { int field_24; tagSYM *sym; };
-    union { int field_28; tagSYM *reg; };
-    int field_2c;
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    unsigned char field_3c;
-    char field_3d[3];
-    int field_40;
-    int field_44;
-    unsigned short field_48;
-    unsigned short field_4a;
-    int field_4c;
-    int field_50;
-    int field_54;
-
-    static Tuple *__fastcall MakeUnary(unsigned long opcode, TupleType type, Tuple *a, Tuple *b,
-                                       void (__fastcall *insert)(Tuple *, Tuple *), Tuple *c);
-    static Tuple *__fastcall AppendSrc(Tuple *t, Tuple *src);
-    static void __fastcall InsertAfter(Tuple *where, Tuple *t);
-    static void __fastcall SetKind(Tuple *t, unsigned char kind);
-    static void __fastcall ChangeMbOpToOp(Tuple *t, unsigned long op);
-};
 
 extern const int g_100068d8[4];
 extern const int g_100068e8[4];

@@ -1,33 +1,9 @@
 // Removing the initialization type from a block-move tuple.
+#include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
-class TupleType {
-public:
-    unsigned bits;
-    __forceinline TupleType() {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    unsigned long opcode;           // 0x08
-    unsigned char kind;             // 0x0c: 7 an integer constant
-    unsigned char field_d[3];
-    TupleType type;                 // 0x10
-    unsigned char field_14[0x1c - 0x14];
-    unsigned operandFlags;          // 0x1c
-    unsigned char field_20[0x28 - 0x20];
-    unsigned value;                 // 0x28: a constant's value, here the bits of a type
-    unsigned field_2c;
-    Tuple *src;                     // 0x30
-    unsigned char field_34[0x48 - 0x34];
-    unsigned short field_48;        // 0x48
-
-    static void RemoveSrc(Tuple *instr, Tuple *leaf);
-};
 
 CHECKED_READ(field_48)
 CHECKED_READ(next)
@@ -47,7 +23,7 @@ TupleType __fastcall LoptRemoveBlockMoveInitType(Tuple *t, unsigned char *p)
         kept = bits = g_103e790c.bits;
         for (Tuple *x = t->src; x; x = Read_next(x)) {
             if (x->kind == 7) {
-                kept = x->value;
+                kept = x->indirPas;
                 *p = (unsigned char)((x->operandFlags >> 13) & 1);
                 Tuple::RemoveSrc(t, x);
                 bits = kept;

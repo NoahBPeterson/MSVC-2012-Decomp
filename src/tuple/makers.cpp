@@ -1,4 +1,5 @@
 // Tuple constructors.
+#include "tuple.h"
 #include "context.h"
 struct tagSYM;
 struct tagBV;
@@ -6,43 +7,7 @@ struct tagBLOCK;
 
 enum tagMEMPOOL { MP_HEAP = 0 };
 
-class TupleType {
-public:
-    unsigned bits;                                  // bits 12..16: the base type
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    tagBLOCK *block;
-    unsigned short line;
-    unsigned short field_22;
-    int field_24;
-    int field_28;
-    int field_2c;
-    Tuple *src;
-    Tuple *dst;
-
-private:
-    static void *__fastcall operator new(unsigned n, tagMEMPOOL pool);
-
-public:
-    static Tuple *MakeTextConst(char *text);
-    static Tuple *MakePhysRegTmpVar(unsigned long reg, TupleType type);
-    static Tuple *MakeSplit(tagBV *bv);
-    static Tuple *MakeReg(unsigned long reg, TupleType type, tagSYM *a, tagSYM *b);
-};
 
 tagSYM *__fastcall SymMakeTmpVar(TupleType type);
 unsigned long __fastcall MapOpcode(unsigned long op);

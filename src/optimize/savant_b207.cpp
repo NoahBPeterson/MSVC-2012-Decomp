@@ -2,56 +2,15 @@
 // WvmGetUnsupportedIntrinsicFromMSIL (mdmiscw.obj). Each object sees its own layout of the shared
 // records, so every function declares what it needs here.
 // build: /GS /Zc:wchar_t-
+#include "tuple.h"
 #include "context.h"
 
 enum TyBaseType { };
 enum TyFEAlign { };
 
-class TupleType {
-public:
-    unsigned bits;                  // bits 0..11: size, 12..16: base type
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    static bool __fastcall EquivType(const TupleType &a, const TupleType &b);
-    int IsLessPreciseThan(TupleType other) const;
-    TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
-private:
-    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
-};
 
 struct tagSYM;
 
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    int opcode;                     // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;                 // 0x10
-    int field_14;
-    Tuple *prev;                    // 0x18
-    void *block;                    // 0x1c
-    unsigned short line;            // 0x20
-    unsigned short field_22;
-    union { tagSYM *sym; int field_24; };                     // 0x24
-    union {
-        __int64 value;
-        struct { tagSYM *reg; int field_2c; };
-    };                                                       // 0x28
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-    char pad_38[0x10];
-    union { unsigned short field_48; unsigned short intrinNum; };  // 0x48
-    static void __fastcall DetachInstrMemRefRegs(Tuple *t);
-    static __int64 FixIval(__int64 value, TupleType type);
-    static Tuple *__fastcall MakeTmpBinary(unsigned long opcode, TupleType type, Tuple *a, Tuple *b,
-                                           void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *__fastcall AppendSrc(Tuple *t, Tuple *src);
-    static Tuple *__fastcall UnlinkSrc(Tuple *t, Tuple *src);
-};
 
 struct tagSYM {
     char field_0[0xc];

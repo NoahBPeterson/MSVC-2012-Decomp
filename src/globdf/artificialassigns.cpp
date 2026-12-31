@@ -1,12 +1,12 @@
 // Assignments the program does not have, which tell the global optimiser what a variable holds (globdf.obj): those of
 // exception and argument instructions, and the zero or the initialiser of a constant global.
+#include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
 struct tagBV;
 struct tagBLOCK;
 struct tagSYM;
-class Tuple;
 
 enum TyBaseType { TY_BASE_SIGNED = 1 };
 enum TyFEAlign { TY_FE_ALIGN_DEFAULT = 0 };
@@ -15,35 +15,7 @@ struct tagSBVNEXTPOS {
     int field_0[3];
 };
 
-class TupleType {
-public:
-    unsigned bits;                  // bits 0 to 11: the size, 12 to 16: what kind of type it is
-    TupleType() {}
-    unsigned short Size() const { return *(const unsigned short *)&bits & 0xfff; }
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
 
-private:
-    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
-};
-
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    unsigned long opcode;           // 0x08
-    unsigned char kind;             // 0x0c: 0x19 the start of a block
-    unsigned char field_d[0x25 - 0xd];
-    unsigned char isArtificial;     // 0x25
-    unsigned char field_26[2];
-    tagBLOCK *block;                // 0x28
-
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeSym(unsigned long opcode, TupleType type, tagSYM *sym);
-    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *src,
-                            void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static void InsertAfter(Tuple *where, Tuple *t);
-};
 
 struct SymInfo {
     unsigned char field_0[0x3f];
@@ -112,8 +84,8 @@ void GdfInsertArtificialAssigns(tagFUNC *func)
         WvmInsertMPtrInit(func, 1);
     for (Tuple *t = func->code->list->first; t; t = t->next) {
         if (t->kind == 0x19)
-            block = t->block;
-        switch (t->opcode) {
+            block = t->bb;
+        switch (t->opcode_u32) {
         case 0x53d:
         case 0x550:
         case 0x58d:

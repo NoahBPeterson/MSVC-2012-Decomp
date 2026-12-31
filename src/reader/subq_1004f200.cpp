@@ -2,49 +2,14 @@
 // @ 0x1004f200 forced 0,1,52,2,3,4,5,6,7,8,9,10,11,12,13,15,16,17,18,19,20,21,22,32,33,34,35,36,45,46,47,48,49,51,38,42,14,44,40,50/23,24,25,26,27,28,29,30,31,37,39,41,43; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0; reg _source$1 ecx; reg _target$1 ecx
 // RdrConstantVectorInitToIntrin (reader.obj): a run of constant stores into one array becomes a single load of the
 // vector constant; the stores become the operands of the intrinsic.
+#include "tuple.h"
 #include "context.h"
 struct tagSYM;
-class Tuple;
 typedef void (*InsertFn)(Tuple *, Tuple *);
 enum TyBaseType { TY_VECTOR_FLOAT = 0xc, TY_VECTOR_DOUBLE = 0xd, TY_VECTOR_INT = 0xe };
 enum TyFEAlign { ALIGN_0 };
 
-class TupleType {
-public:
-    unsigned bits;                                  // bits 0..11: the size, bits 12..16: the base type
-    TupleType() {}
-    TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
 
-private:
-    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
-};
-
-class Tuple {
-public:
-    void *vtable;                                   // 0x00
-    Tuple *next;                                    // 0x04
-    int opcode;                                     // 0x08
-    unsigned char kind;                             // 0x0c
-    char field_d[3];
-    TupleType type;                                 // 0x10
-    int field_14;
-    Tuple *prev;                                    // 0x18
-    int field_1c[2];
-    tagSYM *sym;                                    // 0x24
-    int field_28[2];
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-
-    static Tuple *MakeTmpReg(TupleType);
-    static Tuple *MakeIntrinsic(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Tuple *, Tuple *, unsigned short,
-                                InsertFn, Tuple *);
-    static Tuple *MakeSym(unsigned long, TupleType, tagSYM *);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, InsertFn, Tuple *);
-    static Tuple *ReplaceDst(Tuple *, Tuple *, Tuple *);
-    static Tuple *AppendSrc(Tuple *, Tuple *);
-    static void InsertAfter(Tuple *, Tuple *);
-};
 
 struct tagSYM {
     char field_0[8];

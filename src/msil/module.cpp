@@ -1,5 +1,6 @@
 // build: ltcg /Ob1 /Oy /GS /Oi
 // Read a managed image and construct the module's metadata and RVA maps.
+#include "tuple.h"
 #include <string.h>
 #include "context.h"
 
@@ -135,12 +136,6 @@ __declspec(noreturn) void io_fatal(int, Word *, Word *);
 
 enum TyBaseType { IntegerType = 1 };
 enum TyFEAlign { DefaultAlign };
-class TupleType {
-    void Init(TyBaseType, unsigned short, TyFEAlign);
-public:
-    unsigned bits;
-    TupleType(TyBaseType type, Word size) { Init(type, size, DefaultAlign); }
-};
 
 extern tagMOD MainMod;
 int IMetaExtractLanguage(tagCILMETASCOPE *);

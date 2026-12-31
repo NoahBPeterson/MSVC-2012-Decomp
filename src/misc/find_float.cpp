@@ -1,4 +1,5 @@
 // build: /EHs-c-
+#include "tuple.h"
 #include "real_constant.h"
 #include <string.h>
 struct tagSYM;
@@ -27,13 +28,6 @@ class ValidateNoWorkerWrite;
 extern AccessControlled<FloatEntry *, ValidateNoWorkerWrite> g_103e8008;
 enum TyBaseType { FloatType = 5 };
 enum TyFEAlign { DefaultAlign = 0 };
-class TupleType {
-    unsigned bits;
-    void Init(TyBaseType, unsigned short, TyFEAlign);
-public:
-    TupleType(TyBaseType type, unsigned short size) { Init(type, size, DefaultAlign); }
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 tagSYM *SSGetBESym(tagSYMBOL *);
 tagSYM *SymMakeUserVar(tagSYMBOL *);
 tagSYM *SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);
