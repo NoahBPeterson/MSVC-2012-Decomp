@@ -1,3 +1,4 @@
+#include "func.h"
 struct tagBLOCK;
 struct Edge {
     Edge *nextSucc;
@@ -19,14 +20,6 @@ struct tagBLOCK {
     unsigned out;
     char field_30[0x88];
     int number;
-};
-struct tagFLOWGRAPH {
-    tagBLOCK *blocks;
-    tagBLOCK *lastBlock;
-};
-struct tagFUNC {
-    char field_0[8];
-    tagFLOWGRAPH *graph;
 };
 
 // Spreads each block's incoming set through the loops of the flow graph, back to front.

@@ -1,9 +1,9 @@
 // build: ltcg /Ob1
 // Spilling a pseudo-register across a live range (color.obj).
+#include "func.h"
 #include "bitvector.h"
 #include "context.h"
 
-struct tagFUNC;
 struct tagSYM;
 
 enum GLOBREGLASS_ENUM {
@@ -71,10 +71,6 @@ public:
     static Tuple *__fastcall Volatilize(Tuple *t, int v);
 };
 
-struct tagFUNC {
-    char pad_00[0x48];
-    unsigned int baseLine;      // 0x48
-};
 
 tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool);
 void __fastcall SbvSetBit(tagBV *bv, unsigned long bit);
@@ -153,7 +149,7 @@ static __forceinline void SetLines(tagFUNC *func, Tuple *t)
 {
     SetLine(&((unsigned &)tlsContext.line), LineOf(t));
     if (LineOf(t))
-        SetLine(&((unsigned &)tlsContext.sourceLine), LineOf(t) + func->baseLine);
+        SetLine(&((unsigned &)tlsContext.sourceLine), LineOf(t) + func->baseLine_u);
 }
 
 static __forceinline int IsUseOf(Tuple *t, tagSYM *sym)

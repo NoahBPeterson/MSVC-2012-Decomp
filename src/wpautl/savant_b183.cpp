@@ -1,5 +1,6 @@
 // build: ltcg
 // Whether a symbol is to be written to the object file (emit.obj).
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -67,14 +68,6 @@ struct ConstGlobEntry {
     } value;
 };
 
-struct tagGRAPH {
-    tagBLOCK *first;           // 0x00
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;         // 0x00
-    void *field_4;             // 0x04
-    tagGRAPH *graph;           // 0x08
-};
 
 class ValidateNoWorkerWrite;
 template <class T, class Policy> class AccessControlled {

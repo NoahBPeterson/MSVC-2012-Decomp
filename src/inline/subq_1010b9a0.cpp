@@ -2,11 +2,11 @@
 // ConsiderCandidate (inline.obj): decides whether one call is put in line, and does it.
 // InDPStubProcessing and LinReleaseInlineeLineNumber have their bodies here because ConsiderCandidate relies on the
 // registers and the argument that they leave alone.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagFUNC;
 struct tagTUPLELIST;
 
 struct tagMOD {
@@ -29,19 +29,6 @@ struct SymInfo {
 };
 
 
-struct tagBLOCKS {
-    tagBLOCK *first;
-};
-struct tagFUNC {
-    char field_0[8];
-    tagBLOCKS *blocks;              // 0x08
-    char field_c[0x48 - 0xc];
-    int baseLine;                   // 0x48
-    char field_4c[0xdc - 0x4c];
-    unsigned char field_dc;         // 0xdc: added to the caller's count when flags_398 has 2
-    char field_dd[0xe4 - 0xdd];
-    unsigned flags_e4;              // 0xe4
-};
 
 struct tagCANDIDATES {
     tagCANDIDATES *next;            // 0x00

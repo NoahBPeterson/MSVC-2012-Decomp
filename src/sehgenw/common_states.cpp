@@ -1,10 +1,7 @@
+#include "func.h"
 #include <string.h>
 #include "context.h"
 
-struct tagFUNC {
-    char field_0[0xe4];
-    unsigned flags;
-};
 struct CommonState {
     CommonState *next;
     int state, last;

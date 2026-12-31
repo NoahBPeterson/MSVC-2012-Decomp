@@ -1,4 +1,5 @@
 // Adjacent-copy recognition and assignment of disjoint duplicate-spill groups.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "accessors.h"
@@ -6,10 +7,6 @@
 
 CHECKED_READ(kind)
 
-struct tagFUNC {
-    char field_0[8];
-    tagBLOCK **blocks;
-};
 struct tagNCOLDDSSYM {
     tagSYM *first, *second, *third;
     tagNCOLDDSSYM *next;
@@ -168,7 +165,7 @@ static __forceinline CContext *Tls()
 void NColDdsDetermineCandidatePairs(tagFUNC *func)
 {
     Tuple *prev = 0;
-    for (Tuple *t = (*func->blocks)->first; t; t = t->next) {
+    for (Tuple *t = (*func->blocks_block)->first; t; t = t->next) {
         if (!(t->flags & TUPLE_IS_INSTR))
             continue;
         if (!considerPair(prev, t)) {

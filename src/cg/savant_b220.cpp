@@ -1,4 +1,5 @@
 // cg.obj and cinfo.obj: entry-list ordering and native entry symbols.
+#include "func.h"
 #include "context.h"
 
 class ValidateNoWorkerWrite;
@@ -256,9 +257,6 @@ tagSYMBOL *__fastcall CiCreateNativeEntrySymbol(tagSYMBOL *sym, int);
 
 // ---- WvmCheckFunc (mdmiscw.obj) --------------------------------------------------------------
 
-struct tagFUNC {
-    tagSYMBOL *symbol;
-};
 struct tagCILMETASCOPE;
 
 extern AccessControlled<int, ValidateNoWorkerWrite> DeferredDiagnosticPragma;

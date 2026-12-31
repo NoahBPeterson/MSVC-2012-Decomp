@@ -2,25 +2,17 @@
 // build: /O2
 // Tuple, block and thread-state layouts are read off the code of that build.
 
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include <intrin.h>
 #include "context.h"
 
-struct tagFUNC;
 
 
 
-struct BlockList {
-    int field_0;
-    tagBLOCK *first;                                   // 0x04
-};
 
-struct tagFUNC {
-    int pad[2];
-    BlockList *blocks;                                 // 0x08
-};
 
 
 extern const unsigned long RegAttrib[];
@@ -89,7 +81,7 @@ static __forceinline bool IsCandidate(Tuple *t)
 // @ 0x1008eb30 forced 0,1,2,3,4,6,7,8,9,10,11,18,19,20,21,23,29,30,32,33,37,39,40,41,42,45,46,47,48,54,55,56,57,58,22,27,28~,24,25,26,43,44,34,35,36,12,13,14,15,16,17,5~,38,31/49,50,51,52,53; copyprop L10#25 off; copyprop L9#6 off; prio _t$1 1; reg _t$1 edi; reg _first$1 ebx; reg _prev$1 edx; reg _def$1 ebx; reg _block$1 ecx; reg t583 eax
 void __fastcall SsaGoptPartial(tagFUNC *func)
 {
-    for (tagBLOCK *block = func->blocks->first; block; block = block->next_4) {
+    for (tagBLOCK *block = func->blocks->last; block; block = block->next_4) {
         Tuple *first = block->first;
         Tuple *prev;
         for (Tuple *t = block->last->prev; t != first; t = prev) {

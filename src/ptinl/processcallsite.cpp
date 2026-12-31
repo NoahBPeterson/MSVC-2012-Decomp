@@ -1,5 +1,6 @@
 // Marks a callee as unfit for partial inlining when one of its call sites rules it out.
 // build: ltcg
+#include "func.h"
 class Tuple;
 struct tagMOD;
 struct tagCALLGRAPHNODE {
@@ -20,9 +21,6 @@ struct tagSYMBOL {
     tagCALLGRAPHNODE *node;
 };
 #pragma pack(pop)
-struct tagFUNC {
-    tagSYMBOL *symbol;
-};
 int Opaque(Tuple *call, tagSYMBOL *symbol, int flag);
 // Stand-in: the real one does not read its second argument.
 __declspec(noinline) int InlCallTupleIsPtInlCandidate(Tuple *call, tagFUNC *, tagSYMBOL *symbol, int flag) { return Opaque(call, symbol, flag); }

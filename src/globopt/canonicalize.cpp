@@ -4,6 +4,7 @@
 // (globopt.obj).
 // build: ltcg /O2
 
+#include "func.h"
 #include "block.h"
 #include "bitvector.h"
 #include "accessors.h"
@@ -177,20 +178,7 @@ struct tagCONSTTUPLE {                          // a constant operand
 #pragma pack(pop)
 
 
-struct tagFLOWGRAPH {
-    tagBLOCK *head;
-    tagBLOCK *tail;
-};
 
-struct tagFUNC {
-    tagSYMBOL *symbol;                          // 0x00
-    int field_4;
-    tagFLOWGRAPH *graph;                        // 0x08
-    unsigned char field_c[0x3c];
-    int lineBase;                               // 0x48
-    unsigned char field_4c[0x98];
-    unsigned flags;                             // 0xe4
-};
 
 struct tagSYMCHUNK {
     tagSYMCHUNK *next;

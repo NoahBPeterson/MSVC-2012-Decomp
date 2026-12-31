@@ -1,16 +1,10 @@
 // More SSA peepholes, late rewrites and hash-table helpers.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
 
 
-struct tagFUNC {
-    int field_0;
-    int field_4;
-    Tuple **head;
-    Tuple *first;
-    int opcode;
-};
 enum tagMEMPOOL { MP_0 = 0, MP_2 = 2, MP_0x1a = 0x1a, MP_0x1b = 0x1b };
 enum SSA_CONTEXT { SSA_CONTEXT_ONE = 1, SSA_CONTEXT_TWO = 2 };
 

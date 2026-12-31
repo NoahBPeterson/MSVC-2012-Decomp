@@ -2,11 +2,11 @@
 // fgopt.obj: loop inversion.
 // The compiler-internal records are known only from the code that reads them, so their member names are inferred;
 // the public function names and their mangled types are exactly those of c2.dll 17.00.61030.
+#include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagFUNC;
 struct tagFGDAGGRAPH;
 struct tagDAGNODE;
 struct tagSYMBOL;
@@ -37,15 +37,6 @@ struct tagFGDAGGRAPH : tagDAGGRAPH {
     unsigned char field_3c;    // 0x3c
 };
 
-struct tagFUNC {
-    tagSYMBOL *symbol;         // 0x00
-    int field_4;               // 0x04
-    tagFLOWGRAPH *graph;       // 0x08
-    char pad_c[0x48 - 0xc];
-    int field_48;              // 0x48
-    char pad_4c[0xe4 - 0x4c];
-    unsigned flags;            // 0xe4
-};
 
 // The tuple a symbol points at from +0x37 (packed: it sits unaligned).
 #pragma pack(push, 1)
@@ -264,13 +255,13 @@ int __fastcall FgTryLoopInversion(tagFUNC *func, Tuple *t, tagFGDAGGRAPH *g1, ta
     tlsContext.line = tail2->line;
     _ReadWriteBarrier();
     if (tail2->line)
-        tlsContext.sourceLine = tail2->line + func->field_48;
+        tlsContext.sourceLine = tail2->line + func->firstLine;
     Tuple *newLabel = Tuple::MakeLabel(newlabel());
     Tuple::InsertAfter(tail2, newLabel);
     tlsContext.line = tail1->line;
     _ReadWriteBarrier();
     if (tail1->line)
-        tlsContext.sourceLine = tail1->line + func->field_48;
+        tlsContext.sourceLine = tail1->line + func->firstLine;
     FgMakeGoto(newLabel, tail1->next);
     return 1;
 }

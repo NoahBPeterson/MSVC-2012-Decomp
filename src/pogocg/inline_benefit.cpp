@@ -1,4 +1,5 @@
 // What inlining each call of a function would save, recorded at the call sites of the call graph.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "bitvector.h"
@@ -76,12 +77,6 @@ struct tagSYM {
 enum { KIND_REGISTER = 1, KIND_VARIABLE = 2, KIND_CALL = 0x0e, KIND_ENTRY = 0x17 };
 enum { };                            // in Tuple::flags
 enum { SYM_PARAMETER = 5 };                             // tagSYM::kind
-struct tagFLOWGRAPH { tagBLOCK *first; };
-struct tagFUNC {
-    tagSYMBOL *sym;
-    tagSYMBOL *result;
-    tagFLOWGRAPH *blocks;
-};
 
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvCopy(tagBV *, tagBV *);

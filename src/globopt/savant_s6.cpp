@@ -1,17 +1,12 @@
 // build: /O2
 // Insert assertions while walking the blocks of a function. A memory operand can
 // establish a non-null address only if no destination interferes with that address.
+#include "func.h"
 #include <string.h>
 #include "context.h"
 
 class Tuple;
 struct tagBLOCK { char pad[0x1c]; Tuple *first; };
-struct tagFUNC {
-    char field_0[8];
-    tagBLOCK **blocks;
-    char field_c[0x3c];
-    int baseLine;
-};
 struct Expression {
     int field_0;
     unsigned opcode;
@@ -161,7 +156,7 @@ static __forceinline void InsertNonNull(tagFUNC *func, Tuple *t, Tuple *address,
 void GdfInsertAssertions(tagFUNC *func)
 {
     tagBLOCK *block = 0;
-    for (Tuple *t = func->blocks[0]->first; t; t = t->next) {
+    for (Tuple *t = func->blocks_block[0]->first; t; t = t->next) {
         if (t->kind == 0x19)
             block = t->block;
         unsigned opcode = t->opcode;

@@ -1,6 +1,7 @@
 // build: ltcg /O1 /Zc:wchar_t-
 // RdrQuestionOp (reader.obj): reads the conditional operator a ? b : c, whose three operands are the top entries of the
 // stack: as one QUESTION instruction where that is safe and cheap, else as two branches that assign a result.
+#include "func.h"
 #include "context.h"
 #pragma pack(push, 1)
 struct tagCORSIG;
@@ -33,10 +34,6 @@ struct tagOONODE {
 };
 struct tagOOHASH {
     tagOONODE *buckets[1000];
-};
-struct tagFUNC {
-    int field_0[6];
-    tagSYMTAB *symtab;                                  // 0x18
 };
 enum tagMEMPOOL { MP_HEAP = 0 };
 enum CorElementType { ELEMENT_TYPE_END = 0 };

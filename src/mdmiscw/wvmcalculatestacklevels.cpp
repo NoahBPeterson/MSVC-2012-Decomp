@@ -1,22 +1,10 @@
 // Computes how deep the evaluation stack of a managed function gets.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagPROBEINFO;
-struct BlockRange {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
-struct tagFUNC {
-    int field_0;
-    int field_4;
-    BlockRange *blocks;
-    char field_c[0xbc];
-    unsigned maxStack;
-    char field_cc[0x18];
-    unsigned flags;
-};
 int WvmGetMaxStackLevel(Tuple *, int, int);
 // @ 0x100efd90 forced 0,1,2,3,14,21,15,20,16,17,22,4,10,5,6,9,11,12,13,7,8/18,19; conv ?WvmGetMaxStackLevel@@YIHPAVTuple@@HH@Z dead=1; frame align on
 void WvmCalculateStackLevels(tagFUNC *func)

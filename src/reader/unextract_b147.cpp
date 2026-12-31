@@ -1,5 +1,6 @@
 // build: ltcg
 // Turns a bit-field access on top of the reader's stack back into the address it reads.
+#include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -14,10 +15,6 @@ struct tagTUPSTACK {
     tagTUPSTACK *next;
     Tuple *list;
     Tuple *tail;
-};
-struct tagFUNC {
-    char field_0[0x18];
-    tagSYMTAB *symtab;
 };
 
 extern TupleType g_103ea4cc, g_103ea4bc;

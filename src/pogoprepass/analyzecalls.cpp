@@ -1,6 +1,6 @@
 // Which calls of a function could be inlined, noted by call site for the profile's inlining decisions.
+#include "func.h"
 #include "block.h"
-struct tagFUNC;
 struct tagBV;
 struct tagCALLGRAPHNODE;
 class Tuple;
@@ -62,16 +62,6 @@ public:
     char field_2c[0x3c - 0x2c];
     RegionLabel *region;                                // 0x3c
     static tagSYMBOL *GetCallFeSym(Tuple *);
-};
-struct tagFLOWGRAPH {
-    tagBLOCK *first;
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;                                  // 0x00
-    int field_4;
-    tagFLOWGRAPH *graph;                                // 0x08
-    char field_c[0xe4 - 0xc];
-    unsigned flags;                                     // 0xe4
 };
 
 enum tagMEMPOOL { MP_POGO = 0x14 };

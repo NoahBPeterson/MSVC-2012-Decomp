@@ -1,4 +1,5 @@
 // Warning passes (warn.obj): walk a function's blocks and warn about uses of variables that nothing has initialised yet.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -14,11 +15,6 @@ enum { KIND_SYM = 2, KIND_ADDR = 3 };
 enum { OP_ASSIGN_ADDR = 0x50d, OP_LOAD_ADDR = 0x52b };
 
 
-struct tagFLOWGRAPH { tagBLOCK *first, *last; };
-struct tagFUNC {
-    char field_0[8];
-    tagFLOWGRAPH *graph;                                // 0x08
-};
 
 CHECKED_READ(opcode)
 

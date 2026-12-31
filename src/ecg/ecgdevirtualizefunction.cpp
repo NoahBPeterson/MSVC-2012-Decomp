@@ -1,4 +1,6 @@
 // Turns the virtual calls of a function into the direct calls that were decided on.
+#include "func.h"
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
@@ -74,13 +76,6 @@ struct tagSYMBOL {
     tagCALLGRAPHNODE *node;
 };
 #pragma pack(pop)
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    int field_4;
-    struct Blocks {
-        struct Block { char field_0[0x1c]; Tuple *first; } *entry;
-    } *blocks;
-};
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;

@@ -1,20 +1,12 @@
 // fgopt.obj branch-prediction and head-merging decisions.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 
-struct tagFUNC;
-struct tagFLOWGRAPH;
 
 
-struct tagFLOWGRAPH {
-    tagBLOCK *first;            // 0x00
-};
 
-struct tagFUNC {
-    char pad_0[8];
-    tagFLOWGRAPH *graph;        // 0x08
-};
 
 #pragma pack(push, 1)
 // What a symbol points at from +0x37, and the block at +0x28 of that.

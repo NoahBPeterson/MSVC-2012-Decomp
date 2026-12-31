@@ -1,18 +1,12 @@
 // build: /Oi
 // Rebuild the candidate list for single-use copy propagation from the tuples of the first block.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
 enum tagMEMPOOL { Mempool_8 = 8 };
-struct tagFLOWGRAPH {
-    tagBLOCK *first;
-};
-struct tagFUNC {
-    char pad_0[8];
-    tagFLOWGRAPH *graph;
-};
 #include "accessors.h"
 CHECKED_READ(tls_de3c)
 extern const unsigned __int64 BIT_masks[];

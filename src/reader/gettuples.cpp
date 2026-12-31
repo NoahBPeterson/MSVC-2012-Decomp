@@ -4,6 +4,7 @@
 // end of a statement empties it into the function's list.
 // The original has many small functions in line at the places its profile saw run, and calls them at the others. A
 // forced profile inlines only __forceinline functions, so the copies in line are written out below.
+#include "func.h"
 #include <deque>
 #include <unordered_map>
 #include <vector>
@@ -45,7 +46,6 @@ enum {
 
 struct tagILMAP { unsigned char *cur; };
 struct tagRICHTYPE;
-struct tagFUNC;
 struct s_realt;
 #pragma pack(push, 1)
 struct FunctionSignature {
@@ -110,13 +110,6 @@ struct tagSYM {
     Tuple *definition;                                  // 0x18
     char field_1c[0x1c];
     unsigned field_38;                                  // 0x38
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;                                  // 0x00
-    char field_4[0x64];
-    int field_68;                                       // 0x68
-    char field_6c[0x78];
-    unsigned flags_e4, flags_e8;                        // 0xe4
 };
 
 // A node of an expression, and the tree that links the nodes.
@@ -1820,7 +1813,7 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
                 break;
             case 0xd8:
                 func->flags_e4 |= 0x1000;
-                if ((State()->module->flags_396 & 1) && !func->field_68 && !(func->symbol->attributes & 0x10000000))
+                if ((State()->module->flags_396 & 1) && !func->cookie && !(func->symbol->attributes & 0x10000000))
                     GSMakeArrayPad(func);
                 break;
             case 0xdb:

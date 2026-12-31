@@ -1,6 +1,7 @@
 // build: ltcg
 // Reordering blocks and restoring scope exits share the same graph links.
 // A following graph routine separates the cold inversion path at link time.
+#include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -19,21 +20,6 @@ struct tagBLOCK {
     unsigned char field_bc;
     char field_bd[0x13];
     unsigned __int64 count;
-};
-struct tagFLOWGRAPH {
-    tagBLOCK *first, *last, *firstDFO;
-    int field_c;
-    int pool;
-    int field_14;
-    int size;
-    int field_1c;
-    tagARC *freeArc;
-};
-struct tagFUNC {
-    char field_0[8];
-    tagFLOWGRAPH *graph;
-    char field_c[0x48 - 0xc];
-    unsigned lineBase;
 };
 
 // As in queries.cpp, this walk preserves edx across the call.
@@ -144,7 +130,7 @@ __declspec(noinline) tagARC *FgAddArc(tagFUNC *func, tagBLOCK *source, tagBLOCK 
     tagFLOWGRAPH *graph = func->graph;
     tagARC *arc = graph->freeArc;
     if (!arc)
-        arc = (tagARC *)getmem(graph->pool, graph->size);
+        arc = (tagARC *)getmem(graph->pool_int, graph->size);
     else
         graph->freeArc = arc->nextOut;
     arc->nextOut = source->outgoing;

@@ -1,4 +1,5 @@
 // Making a prolog shorter by addressing its saves from another register (mdmisc.obj).
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -11,14 +12,7 @@ extern "C" void _ReadWriteBarrier();
 
 
 
-struct BlockList {
-    tagBLOCK *head;
-};
 
-struct tagFUNC {
-    unsigned char field_0[8];
-    BlockList *blocks;              // 0x08
-};
 
 int MdmCountPrologSavings(tagFUNC *func, Tuple **instrs, int limit, int *count, Tuple **last, unsigned long reg);
 int MdmSavePrologBytes(tagFUNC *func, Tuple *t, Tuple *leaf, Tuple *, unsigned long reg, long pushed, int isSource);

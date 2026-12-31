@@ -1,6 +1,7 @@
 // build: ltcg /GS
 // WvmFinLowerExcept: the last step of lowering managed exception handling. The markers around the handlers become entries
 // of the table of clauses, returns inside a clause become jumps to a common return, and what cannot be reached goes.
+#include "func.h"
 #include "block.h"
 #include <malloc.h>
 #include "accessors.h"
@@ -101,20 +102,6 @@ struct tagTUPLIST {
     Tuple *tuple;
 };
 
-struct tagFLOWGRAPH {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
-struct tagFUNC {
-    char field_0[8];
-    tagFLOWGRAPH *graph;                // 0x08
-    char field_c[0x48 - 0xc];
-    int firstLine;                      // 0x48
-    char field_4c[0xc8 - 0x4c];
-    unsigned field_c8;                  // 0xc8
-    char field_cc[0xe4 - 0xcc];
-    unsigned flags;                     // 0xe4
-};
 
 // What the markers of the clauses point to.
 struct FilterInfo {
@@ -533,8 +520,8 @@ void __fastcall WvmFinLowerExcept(tagFUNC *func)
             entry->end = label;
             Tuple::MakeBranch(0x6ae, 0, label, 0, 0, Tuple::InsertBefore, t);
             Tuple *list = Tuple::CopyUniqueList(t->info->filter->func->graph->first->first, 0);
-            if (FilterOf(t->info)->field_c8 > func->field_c8)
-                func->field_c8 = FilterOf(t->info)->field_c8;
+            if (FilterOf(t->info)->maxStack > func->maxStack)
+                func->maxStack = FilterOf(t->info)->maxStack;
             list = Strip(list);
             entry->handler = list;
             target = list;

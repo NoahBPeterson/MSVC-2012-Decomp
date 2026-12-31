@@ -1,4 +1,5 @@
 // Whether an instruction uses a register or memory in a way that keeps it where it is.
+#include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -11,10 +12,6 @@ struct tagSYMLINK {
     int field_10;
 };
 struct tagSYMBOL;
-struct tagFUNC {
-    char field_0[0xe8];
-    unsigned char flags;
-};
 extern const unsigned long RegAttrib[];
 tagSYM *SSGetBESym(tagSYMBOL *);
 // @ 0x1007bed0 forced 0,1,2,17,18,19,20,21,44,45,46,49,50,51,52~,56,64,47,48,65,67,57,58,59,60,63,25,37,38,39,40,41,42,43,3,4,5,6,7,8,26,27,32,33,34,35,36,15,16,66,9,10,11,28,29,30,31,22,23,24/12,13,14,53,54,55,61,62
@@ -42,7 +39,7 @@ int LmdIsSpecialInstr(Tuple *t)
         } else {
             if ((1 << leaf->kind & 6 || leaf->kind == 6) && leaf->leafFlags & 0x100)
                 return 1;
-            if (tlsContext.func->flags & 0x40 && leaf->kind == 2) {
+            if (tlsContext.func->flags_e8_u8 & 0x40 && leaf->kind == 2) {
                 tagSYM *sym = leaf->sym;
                 if (sym->first == SSGetBESym(tlsContext.argSave))
                     return 1;

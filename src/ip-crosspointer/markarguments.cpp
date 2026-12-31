@@ -4,10 +4,10 @@
 // bool stays in dh across the FindNext call and the loop latch. The stand-in below has
 // the same register clobber set as Tuple::FindNext (0x100646e0), and KeepFindNextArg
 // keeps its second parameter non-constant under /LTCG.
+#include "func.h"
 #include "fleet/tuple_s083.h"
 
 struct tagBV;
-struct tagFUNC;
 struct tagSYMBOL;
 struct _WPAANALYSIS;
 
@@ -43,11 +43,6 @@ struct IPOuter {
     IPNode *field_4;            // 0x04
 };
 
-struct tagFUNC {
-    void *field_0;              // 0x00
-    char pad_04[4];             // 0x04
-    void *field_8;              // 0x08
-};
 
 __declspec(noinline) Tuple *__fastcall Tuple::FindNext(Tuple *t, unsigned char op)
 {
@@ -71,16 +66,16 @@ bool InterProceduralCrossPointer::MarkArguments(tagFUNC *func, tagBV *bv)
 {
     unsigned index = 1;
     bool result = false;
-    Tuple *t = Tuple::FindNext((Tuple *)((IPOuter *)func->field_8)->field_0->field_1c, 0x17);
+    Tuple *t = Tuple::FindNext((Tuple *)((IPOuter *)func->graph)->field_0->field_1c, 0x17);
     if (!t)
         return false;
     for (IPNode *n = (IPNode *)t->field_2c; n; n = n->field_4, ++index) {
         unsigned bit = ((IPNode *)((IPNode *)n->field_24)->field_c)->field_38;
         if (bit && SbvTestBit(bv, bit)) {
-            _WPAANALYSIS *wpa = SSGetWpaAnalysis((tagSYMBOL *)func->field_0);
+            _WPAANALYSIS *wpa = SSGetWpaAnalysis((tagSYMBOL *)func->symbol);
             if (!wpa) {
                 wpa = CreateWpaAnalysis();
-                SSSetWpaAnalysis((tagSYMBOL *)func->field_0, wpa);
+                SSSetWpaAnalysis((tagSYMBOL *)func->symbol, wpa);
             }
             SbvSetBit(wpa->gen, index);
             result = true;

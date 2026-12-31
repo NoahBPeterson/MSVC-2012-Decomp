@@ -1,5 +1,6 @@
 // ehexcept.obj: the first pass over a function's exception handling: a record for each try, catch and finally, and
 // the names of the labels that unwinding leaves through.
+#include "func.h"
 #include "block.h"
 #include <string.h>
 #include <intrin.h>
@@ -8,7 +9,6 @@
 
 class Tuple;
 struct tagSYMLIST;
-struct tagFUNC;
 struct _eh_info;
 
 #pragma pack(push, 1)
@@ -88,17 +88,6 @@ public:
     static void InsertBefore(Tuple *, Tuple *);
     static Tuple *MakeExcept(unsigned long, TupleType);
 };
-struct tagFLOWGRAPH { tagBLOCK *first; };
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    int field_4;
-    tagFLOWGRAPH *graph;            // +8
-    char field_c[0x3c];
-    int firstLine;                  // +0x48
-    char field_4c[0x98];
-    unsigned flags;                 // +0xe4
-    unsigned field_e8;
-};
 extern TupleType g_103fa54c;                        // the type of an int
 
 void ComEHTryCatchFinallyTransform(tagFUNC *);
@@ -127,7 +116,7 @@ void preprocess_EH(tagFUNC *func, int again)
 {
     Tuple *unwind = 0;
     func->flags |= 0x10000000;
-    if ((func->field_e8 & 2) || ((func->flags & 0x800000) && TransformsComEh()))
+    if ((func->flags_e8 & 2) || ((func->flags & 0x800000) && TransformsComEh()))
         ComEHTryCatchFinallyTransform(func);
     for (int i = 0; i < 5; i++)
         State()->cxxEhTokens[i] = 0;

@@ -2,6 +2,7 @@
 // The def ranges of the optimised-code debug info: CollectDefRange adds the range in which one reaching definition
 // holds, DiscoverTrackingLocalSyms the symbols that have one home for the whole function.
 // GetDbgSymbol's matched body is here so that the whole-program link sees that it does not read `this`.
+#include "func.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
@@ -38,15 +39,6 @@ struct tagSYM {
     tagSYM *tracked;                                // 0x44: the symbol whose range stands for this one's
     int hasTracked;                                 // 0x48
     char field_4c[0x18];
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    char field_4[0xe0];
-    unsigned flags;                                 // 0xe4
-    int field_e8;
-    tagSYMBOL *coldSymbol;                          // 0xec: the separated part of the function
-    unsigned coldStart;                             // 0xf0
-    unsigned coldLength;                            // 0xf4
 };
 struct CV_LVARFLAGS {
     unsigned short fIsParam : 1;

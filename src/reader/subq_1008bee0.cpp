@@ -1,5 +1,6 @@
 // build: ltcg
 // RdrOpThunkX (reader.obj): the reader's code for a thunk: a jump with an adjusted `this`, or one through the vtable.
+#include "func.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -71,10 +72,6 @@ struct tagTUPSTACK {
     int flags;
     Tuple *list;
     tagTUPSTACK *prelist, *postlist;
-};
-struct tagFUNC {
-    char field_0[0xe4];
-    unsigned flags;                                     // 0xe4
 };
 struct tagCILMETASCOPE;
 struct tagMOD {

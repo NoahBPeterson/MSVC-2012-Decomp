@@ -1,5 +1,6 @@
 // build: ltcg /Ob1 /Zc:wchar_t-
 // Rewriting pseudo-registers and split global registers.
+#include "func.h"
 #include "block.h"
 #include "bitvector.h"
 #include "context.h"
@@ -48,12 +49,6 @@ struct tagLOOP {
     tagBV *bv38;
 };
 struct tagCOBLOCKLIST { tagCOBLOCKLIST *next, *prev; tagBLOCK *block; };
-struct tagFUNC {
-    char pad[8];
-    tagBLOCK **blocks;
-    char pad_c[0x3c];
-    unsigned baseLine;                   // 0x48
-};
 // The thread's state starts at offset 8 of its block. The standalone link shows offsets in the block, so the block is
 // laid out here as in the original. The offsets below count from the start of the block.
 __declspec(noreturn) void assert(const unsigned short *, int);
@@ -97,13 +92,13 @@ static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 {
     tlsContext.line = t->line;
     if (t->line)
-        tlsContext.sourceLine = t->line + func->baseLine;
+        tlsContext.sourceLine = t->line + func->baseLine_u;
 }
 
 // @ 0x101baf40 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,34,35,36,37,29,30,31,32,33,41,42,38,39,40; reg _sym$1 eax
 void __fastcall RewriteAsReal(tagFUNC *func)
 {
-    for (tagBLOCK *b = *func->blocks; b; b = b->next) {
+    for (tagBLOCK *b = *func->blocks_block; b; b = b->next) {
         Tuple *next;
         for (Tuple *t = b->first; t != b->last; t = next) {
             next = t->next;
@@ -172,7 +167,7 @@ static __forceinline void SetLineChecked(tagFUNC *func, Tuple *t)
 {
     tlsContext.line = LineOf(t);
     if (LineOf(t))
-        tlsContext.sourceLine = LineOf(t) + func->baseLine;
+        tlsContext.sourceLine = LineOf(t) + func->baseLine_u;
 }
 
 // The flags are read into a local: they are a value of their own until the registers are chosen, which keeps `block` from

@@ -1,5 +1,6 @@
 // build: ltcg
 // Warns about each variable that some path reads before anything is assigned to it.
+#include "func.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include "context.h"
@@ -14,10 +15,6 @@ struct tagSYMBOL {
     unsigned char field_3f;
 };
 #pragma pack(pop)
-struct tagFUNC {
-    int field_0[2];
-    tagBLOCK **blocks;
-};
 enum tagMEMPOOL { POOL_WARN = 9 };
 char *getmem(unsigned pool, unsigned size);
 tagBV *BvAllocPbv(tagMEMPOOL);
@@ -47,8 +44,8 @@ void Emit4701_or_4703(tagFUNC *func, tagBV *undefined, unsigned long count)
         }
     }
     for (unsigned long n = SbvNextEx(variables, &position); n != -1; n = SbvNextEx(0, &position)) {
-        GrInitUnvisited2((tagGRAPH *)func->blocks);
-        RecursivelyFindUseWithoutDef(func, *func->blocks, numbers[n]);
+        GrInitUnvisited2((tagGRAPH *)func->blocks_block);
+        RecursivelyFindUseWithoutDef(func, *func->blocks_block, numbers[n]);
     }
     SbvFree(variables);
 }

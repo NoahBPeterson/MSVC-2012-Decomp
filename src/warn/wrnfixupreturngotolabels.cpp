@@ -1,4 +1,5 @@
 // Points each branch that ended up at the end of the function to the label in front of the return.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
@@ -41,15 +42,6 @@ struct tagARC {
     int field_4;
     int field_8;
     tagBLOCK *target;
-};
-struct tagGRAPH {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    int field_4;
-    tagGRAPH *graph;
 };
 
 struct tagBV;

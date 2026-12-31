@@ -1,3 +1,4 @@
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
@@ -9,13 +10,6 @@ struct tagARC {
     tagBLOCK *sink;
 };
 enum { Entry = 1 };
-struct FlowGraph { tagBLOCK *first; };
-struct tagFUNC {
-    char field_0[8];
-    FlowGraph *graph;
-    char field_c[0xd8];
-    unsigned flags, flags2;
-};
 void PtInlCopyExprToAllSuccs(Tuple *, tagBLOCK *, tagBLOCK *);
 Tuple *SduMoveExpr(Tuple *);
 void SduRemoveTree(Tuple *);

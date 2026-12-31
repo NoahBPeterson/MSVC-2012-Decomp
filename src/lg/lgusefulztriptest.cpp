@@ -1,5 +1,6 @@
 // build: ltcg
 // Whether a zero-trip test in front of a loop is worth keeping, and inverts the jump when the loop body follows at once.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 struct tagLOOP;
@@ -35,10 +36,6 @@ struct tagARC {
     int field_24;
 };
 struct tagGRAPH;
-struct tagFUNC {
-    char field_0[8];
-    tagGRAPH *graph;
-};
 tagBLOCK *FgJumpInvert(tagBLOCK *, tagFUNC *);
 void FgTakenNotTaken(tagBLOCK *, tagARC **, tagARC **);
 static __forceinline int IsCondJump(unsigned op)

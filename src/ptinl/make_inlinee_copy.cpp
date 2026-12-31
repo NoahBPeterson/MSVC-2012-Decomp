@@ -1,5 +1,6 @@
 // A separate copy of the part of a function that partial inlining keeps: the blocks marked as the inlinee's, and for
 // each way out of them a call of the whole function.
+#include "func.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBV;
@@ -79,10 +80,6 @@ struct tagBLOCK {
     char field_24[0xac];
     __int64 count;              // 0xd0
 };
-struct tagFLOWGRAPH {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
 
 struct BottomUpInfo {
     int field_0[4];
@@ -102,11 +99,6 @@ struct tagSYMBOL {
     Summary *summary;           // 0x58
 };
 #pragma pack(pop)
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    int field_4;
-    tagFLOWGRAPH *graph;
-};
 enum { RETURNS_NOTHING = 7 };
 
 struct tagSBVNEXTPOS {

@@ -1,11 +1,9 @@
 // Replaces the uses of each formal by the address or constant recorded on it, walking the inlinee's body.
+#include "func.h"
+#include "block.h"
 #include "inl_b226.h"
 #include "context.h"
 
-struct tagFUNC {
-    char field_0[8];
-    struct tagENTRY **entry;                            // 0x08
-};
 struct tagENTRY {
     char field_0[0x1c];
     Tuple *first;                                       // 0x1c
@@ -47,7 +45,7 @@ void SubstituteActualAddresses(Tuple *t, int depth)
         if (!(t->flags & TUPLE_IS_INSTR))
             continue;
         if (t->opcode == 0x579) {
-            SubstituteActualAddresses((*t->scope->symbol->func->entry)->first, depth);
+            SubstituteActualAddresses((*t->scope->symbol->func->blocks_block)->first, depth);
             continue;
         }
         if (t->opcode == 0x58d) {

@@ -6,6 +6,7 @@
 
 // build: /O2
 
+#include "func.h"
 #include "block.h"
 #include "bitvector.h"
 #include "tuple.h"
@@ -16,10 +17,6 @@ struct VectorPools {
     tagSBV *last[47];
 };
 
-struct tagFUNC {
-    char field_0[0x48];
-    int field_48;               // added to the line of an instruction
-};
 
 // An arc of the flow graph.
 struct tagARC {
@@ -148,7 +145,7 @@ void GoptOptimizeBlock(tagBLOCK *blk, tagFUNC *func)
             tlsContext.line = ReadLine(t);
             unsigned short line = ReadLine(t);
             if (line)
-                tlsContext.sourceLine = line + func->field_48;
+                tlsContext.sourceLine = line + func->firstLine;
             if (t->kind == 0xc)
                 hadInstructions = true;
             GoptOptimizeInstr(t, blk, func);

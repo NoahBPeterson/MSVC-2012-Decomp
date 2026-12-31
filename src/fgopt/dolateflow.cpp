@@ -1,4 +1,5 @@
 // The late flow optimizations of a function (fgopt.obj): rounds over its flow graph until one changes nothing.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
@@ -7,14 +8,6 @@ extern "C" void _ReadWriteBarrier();
 
 struct tagDAGNODE;
 
-struct tagFLOWGRAPH {
-    tagBLOCK *first;                // 0x00
-    tagBLOCK *last;                 // 0x04
-};
-struct tagFUNC {
-    int field_0[2];
-    tagFLOWGRAPH *graph;            // 0x08
-};
 // The dependences between the instructions of a piece of code that may be merged with another.
 struct tagFGDAGGRAPH {
     int field_0[2];

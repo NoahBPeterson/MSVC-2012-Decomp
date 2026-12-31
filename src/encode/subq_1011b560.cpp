@@ -1,6 +1,7 @@
+#include "func.h"
+#include "block.h"
 #include "context.h"
 class Tuple;
-struct tagFUNC;
 
 class ValidateNoWorkerWrite;
 class ValidateReadOnly;
@@ -56,14 +57,6 @@ public:
 struct Block {
     char field_0[0x1c];
     Tuple *first;                   // 0x1c
-};
-struct FlowGraph {
-    Block *first;
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;              // 0x00
-    char field_4[4];
-    FlowGraph *graph;               // 0x08
 };
 struct DATABUF {
     char field_0[8];

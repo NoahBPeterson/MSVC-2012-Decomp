@@ -1,4 +1,5 @@
 // Two directional intersections for the floating-point entry-load pass.
+#include "func.h"
 #include "block.h"
 #include "bitvector.h"
 #include "context.h"
@@ -20,10 +21,6 @@ struct tagARC {
     tagBLOCK *from;
     tagBLOCK *to;
 };
-struct tagFUNC {
-    char pad_0[8];
-    tagBLOCK *blocks;
-};
 
 static __forceinline tagBV *NewSet()
 {
@@ -38,13 +35,13 @@ void __fastcall GrgAvoidFpEnterloads(tagFUNC *fn)
     if (!tlsContext.tls_df2c->head)
         return;
     tagBLOCK *block;
-    for (block = fn->blocks->prev_0; block; block = block->prev_0) {
+    for (block = fn->blocks_8_block->prev_0; block; block = block->prev_0) {
         block->field_38 = NewSet();
         block->field_3c = SbvCreateFrom(block->field_2c);
     }
 
     tagBV *acc = NewSet();
-    for (block = fn->blocks->prev_0->prev_0; block; block = block->prev_0) {
+    for (block = fn->blocks_8_block->prev_0->prev_0; block; block = block->prev_0) {
         SbvFreeList(acc);
         int first = 1;
         for (tagARC *arc = block->incoming; arc; arc = arc->nextIn) {
@@ -66,11 +63,11 @@ void __fastcall GrgAvoidFpEnterloads(tagFUNC *fn)
         SbvOr(result, local);
     }
 
-    for (block = fn->blocks->next_4; block; block = block->next_4) {
+    for (block = fn->blocks_8_block->next_4; block; block = block->next_4) {
         block->liveIn = SbvCreateFrom(block->field_30);
         block->liveOut = NewSet();
     }
-    for (tagBLOCK *current = fn->blocks->next_4->next_4; current; current = current->next_4) {
+    for (tagBLOCK *current = fn->blocks_8_block->next_4->next_4; current; current = current->next_4) {
         SbvFreeList(acc);
         int first = 1;
         for (tagARC *arc = current->outgoing; arc; arc = arc->nextOut) {

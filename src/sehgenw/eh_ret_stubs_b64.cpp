@@ -1,4 +1,5 @@
 // Return stubs of managed exception handlers, in sehgenw.obj.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -17,15 +18,6 @@ struct tagSYMBOL {
 struct tagTUPLIST {
     tagTUPLIST *next;                 // 0x00
     Tuple *tuple;                     // 0x04
-};
-struct tagFLOWGRAPH {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;                // 0x00
-    char pad_4[4];
-    tagFLOWGRAPH *graph;              // 0x08
 };
 enum tagMEMPOOL { MP_HEAP = 0 };
 

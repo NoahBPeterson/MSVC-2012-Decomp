@@ -1,4 +1,5 @@
 // Writes the interfaces that give read-only and writable buffers the same methods.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -51,13 +52,6 @@ struct tagLOOP {
     int field_8;
     char field_c[8];
     tagBLOCK *head;
-};
-struct tagGRAPH {
-    tagBLOCK *first;
-};
-struct tagFUNC {
-    int field_0[2];
-    tagGRAPH *graph;
 };
 struct callStubInfo {
     char field_0[0x24];

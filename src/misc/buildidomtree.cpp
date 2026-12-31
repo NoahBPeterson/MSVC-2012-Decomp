@@ -1,16 +1,10 @@
 // Builds the immediate dominator tree for a function's basic blocks.
+#include "func.h"
 #include "block.h"
 #include "context.h"
 class Tuple;
 
-struct tagBLOCKLIST {
-    tagBLOCK *head;        // 0x00
-};
 
-struct tagFUNC {
-    char pad_00[0x08];
-    tagBLOCKLIST *blocks;  // 0x08
-};
 
 template <int N, class T>
 T *__fastcall AllocateArray(unsigned int count);

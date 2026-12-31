@@ -1,5 +1,6 @@
 // build: ltcg
 // RgnRemoveOpleave (rgn.obj): turns the leave tuples (0x54f) of a function into branches, or removes them.
+#include "func.h"
 #include "block.h"
 #include <string.h>
 #include "accessors.h"
@@ -8,7 +9,6 @@ extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
 struct tagSYM;
-struct tagFUNC;
 
 struct tagREGION {
     int id;                                             // 0x00
@@ -88,17 +88,7 @@ struct LabelInfo {
 #pragma pack(pop)
 
 
-struct tagFLOWGRAPH {
-    tagBLOCK *first;                                    // 0x00
-    tagBLOCK *last;                                     // 0x04
-};
 
-struct tagFUNC {
-    char field_0[8];
-    tagFLOWGRAPH *graph;                                // 0x08
-    char field_c[0x20];
-    tagREGION *root;                                    // 0x2c
-};
 
 // Has its body here because RgnRemoveOpleave relies on it leaving edx alone.
 __declspec(noinline) Tuple *Tuple::FindNextInstr(Tuple *t)

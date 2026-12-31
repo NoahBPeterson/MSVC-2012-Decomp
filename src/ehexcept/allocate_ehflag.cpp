@@ -1,4 +1,5 @@
 // Finds a free bit in the flag variables that tell which objects need their destructor, and makes a new variable when all are used.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -18,16 +19,6 @@ struct tagEDGE {
     tagEDGE *next_in;
     int field_8;
     struct tagBLOCK *block;
-};
-struct tagFUNC {
-    char field_0[8];
-    tagBLOCK **blocks;
-    char field_c[0x24];
-    struct FUNCENTRY *entries;
-    char field_34[0x30];
-    int uses;
-    char field_68[0x7c];
-    union { unsigned flags; unsigned char low; };
 };
 struct EHFLAG {
     EHFLAG *next;

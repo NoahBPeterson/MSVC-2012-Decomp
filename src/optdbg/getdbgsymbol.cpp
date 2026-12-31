@@ -1,4 +1,5 @@
 // Gives the def-range record of a symbol, making it on first use.
+#include "func.h"
 #include "tuple.h"
 struct tagSYM;
 struct tagSYMBOL;
@@ -74,9 +75,6 @@ struct tagSYM {
     int field_20;
     char field_24[0x1c];
     OptDbg::SymDefRangeInfo *info;
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;
 };
 struct CV_LVARFLAGS {
     unsigned short fIsParam : 1;

@@ -1,15 +1,12 @@
 // build: ltcg
 // @ 0x101a94c0 exact
+#include "func.h"
 #include "block.h"
 #include "ssa.h"
 #include <list>
 #include "pool.h"
 
 
-struct tagFUNC {
-    char field_0[8];
-    tagBLOCK **blocks;          // 0x08
-};
 
 void __fastcall SsaRemoveAllUses(Tuple *t);
 void __fastcall SsaAddAllUses(Tuple *t);
@@ -26,7 +23,7 @@ void __fastcall SsaPruneAliasedPhis(tagFUNC *func)
     TupleList pending;
 
     // Seed: reset the visited bit on every phi and collect the useless aliased ones.
-    for (tagBLOCK *block = *func->blocks; block; block = block->next) {
+    for (tagBLOCK *block = *func->blocks_block; block; block = block->next) {
         for (Tuple *t = block->first->next; t != block->last; t = t->next) {
             t->field_24 = 0;
             if (t->opcode == 0x529 && t->kind == 0x1a && SsaIsUselessAliasedPhi(t))

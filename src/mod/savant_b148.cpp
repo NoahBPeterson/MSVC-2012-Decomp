@@ -1,4 +1,5 @@
 // Functions of mod.obj, wpabu.obj and reader.obj (batch 148).
+#include "func.h"
 #include "tuple.h"
 #include "staticvalue.h"
 
@@ -66,11 +67,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 
-struct tagFUNC {
-    tagSYMBOL *symbol;            // 0x00
-    char field_4[0xe0];
-    unsigned int flags_e4;        // 0xe4
-};
 
 // The compiler's thread block, as far as these functions read it.
 struct TlsBlock {

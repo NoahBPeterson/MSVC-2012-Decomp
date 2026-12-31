@@ -1,6 +1,7 @@
 // Strength reduction: every expression of the loop that is linear in an induction variable becomes a variable of its
 // own, stepped next to it, and the expression a copy of that variable. New variables can give new candidates, so the
 // whole thing is repeated, at most 32 times.
+#include "func.h"
 #include "block.h"
 #include "bitvector.h"
 #include "accessors.h"
@@ -67,10 +68,6 @@ struct tagLOOP {
     tagBLOCK *firstBlock;           // 0x14
 };
 
-struct tagFUNC {
-    char field_0[0x48];
-    int firstLine;                  // 0x48
-};
 
 tagBV *BvAllocPbv(tagMEMPOOL pool);
 void SbvFree(tagBV *bv);

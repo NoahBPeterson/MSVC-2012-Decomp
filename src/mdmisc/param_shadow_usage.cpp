@@ -1,4 +1,5 @@
 // How a function uses the four stack slots its caller leaves for the register parameters (mdmisc.obj).
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -11,25 +12,7 @@ struct FuncSymbol {
 };
 
 
-struct FlowGraph {
-    tagBLOCK *entry;                // 0x00
-};
 
-struct tagFUNC {
-    FuncSymbol *symbol;             // 0x00
-    unsigned char field_4[4];
-    FlowGraph *flowGraph;           // 0x08
-    unsigned char field_c[0x5c - 0xc];
-    unsigned char field_5c;         // 0x5c
-    unsigned char field_5d[0x8c - 0x5d];
-    int paramCount;                 // 0x8c: -1: not known
-    int dummyParams;                // 0x90: slots without a parameter that can hold something else
-    int field_94;                   // 0x94
-    unsigned char field_98[4];
-    unsigned char shadowFree;       // 0x9c
-    unsigned char field_9d[0xe4 - 0x9d];
-    unsigned flags;                 // 0xe4
-};
 
 int MdmUsesParamHomeLocations(tagFUNC *func);
 void MdmAddDummyParams(tagFUNC *func, Tuple *entry, Tuple *lastParam);
@@ -42,7 +25,7 @@ void MdmInitParamShadowUsage(tagFUNC *func)
 {
     func->dummyParams = 0;
     func->field_94 = 0;
-    if (func->symbol->field_20 & 0x40) {
+    if (func->entry_tuple->field_20 & 0x40) {
         func->paramCount = -1;
         return;
     }
@@ -71,5 +54,5 @@ void MdmInitParamShadowUsage(tagFUNC *func)
     if (func->dummyParams)
         MdmAddDummyParams(func, entry, last);
     func->shadowFree = (!func->field_94 || func->paramCount + func->field_94 + func->dummyParams <= 4) &&
-                       !(func->flags & 0x800) && !(func->field_5c & 1) && !tlsContext.tls_116b8 && !(func->flags & 1);
+                       !(func->flags & 0x800) && !(func->flags_5c & 1) && !tlsContext.tls_116b8 && !(func->flags & 1);
 }

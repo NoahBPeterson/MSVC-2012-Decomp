@@ -1,4 +1,5 @@
 // Extending liveness across join blocks to avoid register airlocks on back-edges and merges.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "bitvector.h"
@@ -16,10 +17,6 @@ struct tagARC {
 };
 
 
-struct tagFUNC {
-    char pad_0[0x8];
-    tagBLOCK *firstBlock;                           // 0x08
-};
 
 tagBV *__fastcall BvAllocPbv(tagMEMPOOL);
 void __fastcall BvFreePbv(tagBV *);

@@ -1,6 +1,7 @@
 // build: ltcg /Zc:wchar_t-
 // Marking the first and last appearances of the split global registers in each block, after the liveness of the pieces
 // has been computed again (old register allocator).
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -23,10 +24,6 @@ struct tagCOBLOCKLIST {
     tagBLOCK *block;                                    // 0x08
 };
 
-struct tagFUNC {
-    char pad_0[0x48];
-    unsigned baseLine;                                  // 0x48
-};
 
 void __declspec(noreturn) __fastcall assert(const unsigned short *text, int line);
 Tuple *__fastcall CmdInsertExit(tagSYM *sym, tagSYM *reg, Tuple *t);
@@ -88,7 +85,7 @@ static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 {
     ((unsigned &)tlsContext.line) = LineOf(t);
     if (LineOf(t))
-        ((unsigned &)tlsContext.sourceLine) = LineOf(t) + func->baseLine;
+        ((unsigned &)tlsContext.sourceLine) = LineOf(t) + func->baseLine_u;
 }
 
 // The same without the accessor, as in the error branch below: the original reads the line three times in the one and
@@ -97,7 +94,7 @@ static __forceinline void SetErrorLine(tagFUNC *func, Tuple *t)
 {
     ((unsigned &)tlsContext.line) = t->line;
     if (t->line)
-        ((unsigned &)tlsContext.sourceLine) = t->line + func->baseLine;
+        ((unsigned &)tlsContext.sourceLine) = t->line + func->baseLine_u;
 }
 
 // The registers that an instruction of the backward walk writes. In the three words a bit stands for each register.
@@ -204,7 +201,7 @@ static __forceinline Tuple *FlagInstr(tagFUNC *func, tagBLOCK *block, Tuple *t,
     return before;
 }
 
-// @ 0x101b8990 forced 0,1,2,3,59,60,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,30,31,32,65,70,69,29,33,34,35,36,37,38,39,40,42,43,44,45,46,47,41,48,49,50,51,52,53,54,55,56,57,58,61,62,63,64,71,72,66,67,68; reg _t$1 edi; corder _prev$1$11686<_func$1$11684<_list$1$11680<tv790
+// @ 0x101b8990 forced 0,1,2,3,59,60,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,30,31,32,65,70,69,29,33,34,35,36,37,38,39,40,42,43,44,45,46,47,41,48,49,50,51,52,53,54,55,56,57,58,61,62,63,64,71,72,66,67,68; reg _t$1 edi; corder _prev$1$12311<_func$1$12309<_list$1$12305<tv790
 void __fastcall FlagSplitAppears(tagFUNC *func, tagCOBLOCKLIST *list)
 {
     for (; list; list = list->next) {

@@ -1,4 +1,5 @@
 // interf.obj: which parameters go global.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -34,7 +35,6 @@ tagBV *BvAllocPbv(tagMEMPOOL pool);
 // Symbols, tuples and the thread state
 // ---------------------------------------------------------------------------
 
-struct tagFUNC;
 
 struct BottomUpInformation {
     char pad_0[0x14];
@@ -61,11 +61,6 @@ struct tagSYMBOL {
 
 
 
-struct tagFUNC {
-    tagSYMBOL *sym;                        // 0x00
-    int field_4;                           // 0x04
-    tagBLOCK **blocks;                     // 0x08
-};
 
 struct DEFINFO {
     tagSYM *sym;
@@ -141,7 +136,7 @@ static __forceinline DEFINFO *definition(unsigned index)
 // @ 0x10051b90 forced 0,1,3,4,5,6,56,57,58,8,9,10,11,12,13,14,15,16,17,35,36,37,38,18,19,24,25,26,27,28,53,54,66,73,74,29,50,51,59,60,61,62,63,64,65,2,22,23,49,30,55,31,70,71,72,7,32,33,34,69,67,68,75,76,20,21,39,40,41,42,43,44,45,46,47,48,52; conv ?CanWriteRealValue@BottomUpInformation@@AAE_NXZ dead=0; speed off; counts entry=1000 bi@1.0=0:0:0 fill; spill k0; reg _hi$1 ebx; reg t817#1 ecx; reg _v$1#1 esi; reg _t$1#1 ecx; reg t779 eax; swap 207; swap 212; swap 213; swap 225; swap 224; reg t785 eax; reg _lo$1#2 eax; prio _newBv$1 last; swap 220; reg t790 eax; reg t781 eax
 void __fastcall ItfFlagParamsGoingGlobal(tagFUNC *func, unsigned lo, unsigned hi)
 {
-    Tuple *t = (*func->blocks)->first;
+    Tuple *t = (*func->blocks_block)->first;
     while (t->kind != 0x17)
         t = t->next;
     Tuple *p;
@@ -154,7 +149,7 @@ void __fastcall ItfFlagParamsGoingGlobal(tagFUNC *func, unsigned lo, unsigned hi
         }
     }
     if (!p) {
-        if (func->field_4) {
+        if (func->hiddenParam_int) {
             tagBV *bv = BvAllocPbv(PASPOOL);
             bv->pool = 5;
             SbvSetBit(bv, 0);
@@ -211,7 +206,7 @@ void __fastcall ItfFlagParamsGoingGlobal(tagFUNC *func, unsigned lo, unsigned hi
     tagBV *bv = BvAllocPbv(PASPOOL);
     bv->pool = 5;
     unsigned n;
-    if (!func->field_4) {
+    if (!func->hiddenParam_int) {
         n = 0;
     } else {
         SbvSetBit(bv, 0);

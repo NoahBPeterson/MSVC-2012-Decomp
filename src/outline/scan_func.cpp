@@ -1,14 +1,6 @@
+#include "func.h"
 #include "block.h"
 class Tuple;
-struct FlowGraph {
-    tagBLOCK *first, *last;
-};
-struct tagFUNC {
-    char field_0[8];
-    FlowGraph *graph;
-    char field_c[0xdc];
-    unsigned flags;
-};
 int OtlScanTuplist(tagFUNC *, tagFUNC *, Tuple *, unsigned long, int);
 int OtlScanFuncLeaves(tagFUNC *, Tuple *);
 int MscCheckNoReturnBlock(tagBLOCK *);
@@ -20,6 +12,6 @@ int OtlScanFuncForAttribs(tagFUNC *func, tagFUNC *other, unsigned long mask, int
     if (scanLeaves)
         result |= OtlScanFuncLeaves(func, func->graph->first->first);
     if (other && MscCheckNoReturnBlock(func->graph->last))
-        other->flags |= 1;
+        other->flags_e8 |= 1;
     return result;
 }

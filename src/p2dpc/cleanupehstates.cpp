@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // Removes the EH state tuples of a function once states are no longer needed, keeping the value a state copy carried.
+#include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -47,15 +48,6 @@ public:
 };
 
 struct tagBLOCK { char pad[0x1c]; Tuple *first, *last; };
-struct BlockRange { tagBLOCK *first, *last; };
-struct tagFUNC {
-    char pad[8];
-    BlockRange *blocks;
-    char field_c[0x3c];
-    unsigned lineBase;
-    char field_4c[0x98];
-    unsigned flags;
-};
 
 static __forceinline int InKind(unsigned char kind, int kinds)
 {
@@ -89,7 +81,7 @@ void CleanupEHStates(tagFUNC *func)
         if (t->flags & TUPLE_IS_INSTR) {
             ((unsigned &)tlsContext.line) = Read_line(t);
             if (Read_line(t))
-                ((unsigned &)tlsContext.sourceLine) = Read_line(t) + func->lineBase;
+                ((unsigned &)tlsContext.sourceLine) = Read_line(t) + func->lineBase_u;
             switch ((unsigned)t->opcode) {
             case 0x57a:
                 if (t->dst) {

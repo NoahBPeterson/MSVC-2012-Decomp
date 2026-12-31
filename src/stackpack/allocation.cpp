@@ -1,3 +1,4 @@
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -13,17 +14,6 @@ struct tagSYMBOL {
     unsigned char alignment;
     char field_41[0x27];
     int field_68;
-};
-struct tagFLOWGRAPH {
-    tagBLOCK *first;
-};
-struct tagFUNC {
-    char field_0[8];
-    tagFLOWGRAPH *graph;
-    char field_c[0x40];
-    long stackAlignment;
-    char field_50[0x18];
-    tagSYMBOL *cookie;
 };
 struct tagMOD {
     char field_0[0x396];

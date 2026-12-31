@@ -1,6 +1,7 @@
 // EhStateNumbering (ehexcept.obj): walks a function's tuples once, gives the exception-handling states their numbers,
 // and adds the branches that keep the handlers reachable from the calls, returns and jumps that can leave a try block.
 // build: ltcg /O2
+#include "func.h"
 #include "block.h"
 #include "accessors.h"
 #include "context.h"
@@ -16,7 +17,6 @@ CHECKED_READ(line)
 #define FRESH_READ(type, field) __forceinline type get_##field() const { return *(const volatile type *)&field; }
 
 class Tuple;
-struct tagFUNC;
 struct tagCALLGRAPHNODE;
 struct _eh_info;
 struct tagSYMBOL;
@@ -187,22 +187,10 @@ public:
     static Tuple *FindPrevInstr(Tuple *);
 };
 
-struct BlockList {
-    tagBLOCK *first, *last;
-};
 enum {
     FUNC_NOTHROW_CALLS = 0x20,  // e4: calls need no handlers
     FUNC_ASYNC = 0x200000,      // e4
     FUNC_CXX_EH = 0x800000,     // e4
-};
-struct tagFUNC {
-    char field_0[8];
-    BlockList *blocks;          // 08
-    char field_c[0x48 - 0xc];
-    int firstLine;              // 48
-    char field_4c[0xe4 - 0x4c];
-    unsigned flags;             // e4
-    unsigned flags2;            // e8
 };
 
 struct CompilandInfo {

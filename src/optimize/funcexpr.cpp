@@ -1,6 +1,7 @@
 // build: /O2
 // The per-function driver of the expression optimizer: clears the operand marks of the whole function, then hands
 // every expression root to OptExpr, once in pass 1 (Vectorize_Finish) and once in pass 2 (dop2_PreLowerGlobalOpts).
+#include "func.h"
 #include "block.h"
 #include <intrin.h>
 #include "tuple.h"
@@ -9,18 +10,7 @@
 
 // Views of the function and its flow graph with the fields read here.
 
-struct tagFLOWGRAPH {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
 
-struct tagFUNC {
-    void *symbol;
-    int field_4;
-    tagFLOWGRAPH *graph;            // +0x08
-    char field_c[0x3c];
-    int baseLine;                   // +0x48: added to a tuple's line to give the source line
-};
 
 enum {
     OPARG = 0x50d,                  // an argument of a call or intrinsic

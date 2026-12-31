@@ -1,17 +1,10 @@
 // Expands the vector intrinsics that this machine has no single instruction for.
 // @ 0x10097700 forced 0,1,2,3,4,5,8,9,10,6,7
 // build: ltcg
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 struct tagSYM;
-struct BlockList {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
-struct tagFUNC {
-    char field_0[8];
-    BlockList *blocks;
-};
 extern int g_dummy;
 // Stand-in: the link sees that the real test leaves ecx alone.
 __declspec(noinline) bool VECT_CgMdTranslationRequired(Tuple *t) { Tuple *s = t->src; t->src = t->dst; t->dst = s; return g_dummy != 0; }

@@ -45,14 +45,6 @@ struct tagBLOCK {
     Tuple *first;
     Tuple *end;
 };
-struct FlowGraph {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
-struct tagFUNC {
-    char field_0[8];
-    FlowGraph *graph;
-};
 struct tagSYMLINK {
     int field_0;
     int field_4;
@@ -104,6 +96,7 @@ static __forceinline int In(unsigned kind, int kinds)
         found = 1;
     return found;
 }
+#include "func.h"
 #include "accessors.h"
 CHECKED_READ(def)
 struct RefState {

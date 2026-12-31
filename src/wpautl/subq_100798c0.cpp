@@ -2,11 +2,11 @@
 // WpaGenConstGlobInfoUse(tagFUNC *): at the top of a function, assign the constants the WPA
 // pass proved its read globals hold. Shape from the 2005 source (c2/wpautl.c); helper names
 // and offsets from the 2012 listing.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 struct tagSYMBOL;
-struct tagFUNC;
 struct tagCONSTGLOBINFO;
 struct s_realt;
 
@@ -18,11 +18,6 @@ struct tagCALLGRAPHNODE {
     tagCONSTGLOBINFO *constGlobals;      // 0x2c
 };
 
-struct tagFUNC {
-    tagSYMBOL *entry;                   // 0x00
-    char field_4[4];                    // 0x04
-    tagBLOCK **blocks;                  // 0x08
-};
 
 
 
@@ -68,7 +63,7 @@ void __fastcall WpaGenConstGlobInfoUse(tagFUNC *f)
     if (tab == 0)
         return;
     Tuple *where;
-    Tuple *from = Tuple::FindNext((*f->blocks)->first, 0x17);
+    Tuple *from = Tuple::FindNext((*f->blocks_block)->first, 0x17);
     for (;;) {
         where = Tuple::FindNext(from, 0x16);
         if (!where || where->opcode == 0x598)

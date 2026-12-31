@@ -1,19 +1,10 @@
 // The driver of the SSA store combining: it offers every store of a function to PpSsaBlockSIMD, and goes over the
 // function again, up to four times in all, as long as something was combined.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagFLOW {
-    tagBLOCK *firstBlock;           // 0x00
-    tagBLOCK *lastBlock;            // 0x04
-};
-struct tagFUNC {
-    char field_0[8];
-    tagFLOW *flow;                  // 0x08
-    char field_c[0x3c];
-    int firstLine;                  // 0x48
-};
 
 extern const TupleType g_103e7370;
 extern const TupleType g_103e736c;

@@ -6,6 +6,7 @@
 // The original was compiled with a recorded profile, and each use of a helper
 // has its own branch counts there. `At` numbers the uses that need counts of
 // their own; it changes nothing in what a helper does.
+#include "func.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
@@ -36,11 +37,6 @@ struct tagBLOCK {
     Tuple *last;
     char field_24[0x94];
     unsigned number;
-};
-struct Blocks { tagBLOCK *first, *last; };
-struct tagFUNC {
-    char field_0[8];
-    Blocks *blocks;
 };
 struct BlockData {
     tagBV *in, *out, *physIn, *physOut;

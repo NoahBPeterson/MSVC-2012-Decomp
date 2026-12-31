@@ -1,4 +1,5 @@
 // Annotating a flow graph's branches with taken/not-taken counts.
+#include "func.h"
 #include "block.h"
 struct tagARC {
     char field_0[0x16];
@@ -6,9 +7,6 @@ struct tagARC {
 };
 
 
-struct tagFLOWGRAPH {
-    tagBLOCK *first;
-};
 
 struct ProbeInfo {
     char field_0[0x18];

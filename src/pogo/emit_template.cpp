@@ -1,4 +1,5 @@
 // The table of values a value probe counts, emitted as a symbol of its own.
+#include "func.h"
 #include <string.h>
 #include "context.h"
 
@@ -37,9 +38,6 @@ struct initil {
     };
 };
 #pragma pack(pop)
-struct tagFUNC {
-    tagSYMBOL *symbol;
-};
 struct tagSYMTAB {
     int field_0;
 };

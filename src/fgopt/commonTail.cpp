@@ -1,5 +1,6 @@
 // Common-tail merging of flow-graph blocks (fgopt.obj): two jumps to one label whose code before the jump is the
 // same are made one copy; the other jump is retargeted to a label in front of the kept copy.
+#include "func.h"
 #include "decls.h"
 #include "context.h"
 
@@ -19,15 +20,6 @@ enum {
     OPCOUNT = 0x4f5,         // ordinary opcodes are 1 .. OPCOUNT - 1
 };
 
-struct tagFUNC {
-    char pad_0[0x5c];
-    unsigned char flags5c;   // 0x5c
-    char pad_5d[0xac - 0x5d];
-    int field_ac;            // 0xac
-    char pad_b0[0xe4 - 0xb0];
-    unsigned attr;           // 0xe4
-    unsigned attr2;          // 0xe8
-};
 
 #pragma pack(push, 1)
 struct LabelSym {            // the symbol of a label tuple (Tuple +0x2c)
@@ -103,7 +95,7 @@ int __fastcall FgDoCommonTailMerge(tagFUNC *f, Tuple *j1, Tuple *j2, unsigned lo
 
     checkSpecial = tlsContext.optimizing && !FWvmSafe && tlsContext.favorSpeed && !(f->attr & 0x4000000) && !(f->attr2 & 0x60100) &&
                    !(f->attr & 0xa81800) && !(f->flags5c & 1) && tlsContext.profileMode != 1 && !(f->attr2 & 0x2000000) &&
-                   f->field_ac;
+                   f->savedRegs;
 
     if ((j1->flags & 8) || (j2->flags & 8) || !((unsigned long)j1->opcode > 0) ||
         (unsigned long)j1->opcode >= OPCOUNT || !((unsigned long)j2->opcode > 0) ||

@@ -1,4 +1,5 @@
 // Marks the parameters that a block uses and the ones it changes.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -42,15 +43,6 @@ struct tagEDGE {
     int field_10;
     int field_14;
     __int64 count;
-};
-struct tagFLOWGRAPH {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
-struct tagFUNC {
-    tagSYMBOL *sym;
-    tagSYMBOL *result;
-    tagFLOWGRAPH *blocks;
 };
 struct tagBLOCKLIST {
     tagBLOCK *block;

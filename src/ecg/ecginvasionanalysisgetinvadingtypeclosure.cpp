@@ -1,4 +1,5 @@
 // Adds the types that can come in through a value of a type, base classes included, to a set.
+#include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
@@ -75,13 +76,6 @@ struct tagSYMBOL {
     tagCALLGRAPHNODE *node;
 };
 #pragma pack(pop)
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    int field_4;
-    struct Blocks {
-        struct Block { char field_0[0x1c]; Tuple *first; } *entry;
-    } *blocks;
-};
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvSetBit(tagBV *, unsigned long);
 static __forceinline tagBV *NewSet(tagMEMPOOL pool)

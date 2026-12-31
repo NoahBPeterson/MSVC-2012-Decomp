@@ -1,4 +1,5 @@
 // Sets the managed function's locals that hold pointers to zero at its start.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -6,10 +7,6 @@
 struct s_realt;
 struct tagSYMBOL;
 struct tagPROBEINFO;
-struct BlockRange {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
 #pragma pack(push, 1)
 struct tagSYMBOL {
     char field_0[8];
@@ -43,13 +40,6 @@ struct tagMOD {
 };
 static __forceinline bool IsKind(unsigned char kind, int wanted) { return kind == wanted; }
 struct s_realt;
-struct tagFUNC {
-    int field_0;
-    int field_4;
-    BlockRange *blocks;
-    char field_c[0x3c];
-    int field_48;
-};
 struct SymChunk {
     SymChunk *next;
     tagSYM *end;
@@ -74,7 +64,7 @@ void WvmInsertMPtrInit(tagFUNC *func, int all)
     Tuple *entry = Tuple::FindNext(func->blocks->first->first, 0x17);
     tlsContext.line = LineOf(entry);
     if (LineOf(entry))
-        tlsContext.sourceLine = LineOf(entry) + func->field_48;
+        tlsContext.sourceLine = LineOf(entry) + func->firstLine;
     void (*insert)(Tuple *, Tuple *);
     Tuple *where = Tuple::FindNextLabelOrInstr(func->blocks->first->first);
     if (!where) {

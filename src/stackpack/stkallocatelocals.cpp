@@ -1,4 +1,6 @@
 // Allocates stack space for everything a function's instructions use.
+#include "func.h"
+#include "block.h"
 #include "symbol.h"
 #include "accessors.h"
 #include "context.h"
@@ -9,15 +11,6 @@ static __forceinline bool IsKind(unsigned char kind, int wanted) { return kind =
 struct tagSYMBOL;
 #pragma pack(pop)
 struct Block { char field_0[0x1c]; Tuple *marker; };
-struct Graph { Block *first; };
-struct tagFUNC {
-    char field_0[8];
-    Graph *graph;
-    char field_c[0x3c];
-    unsigned lineBase;
-    char field_4c[0x98];
-    unsigned flags;
-};
 struct ProfileState { tagSYM *profileSym; };
 CHECKED_READ(profileSym)
 
@@ -43,7 +36,7 @@ void StackPack::StkAllocateLocals(tagFUNC *func, int allocate)
     for (Tuple *t = func->graph->first->marker; t; t = t->next) {
         ((unsigned &)tlsContext.line) = t->line;
         if (Read_line(t))
-            ((unsigned &)tlsContext.sourceLine) = Read_line(t) + func->lineBase;
+            ((unsigned &)tlsContext.sourceLine) = Read_line(t) + func->lineBase_u;
         if (t->flags & TUPLE_IS_INSTR) {
             StkAllocateInstrLocals(t, allocate);
             if (t->opcode == 0x57e) {

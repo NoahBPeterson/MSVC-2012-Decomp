@@ -1,10 +1,10 @@
 // build: ltcg
 // MdmEarlyExits, linked with Tuple::FindNextInstr, which leaves edx alone.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagFUNC;
 struct tagSYMBOL;
 
 extern TupleType g_103fa808;                // the type of a 64-bit integer
@@ -13,18 +13,6 @@ extern TupleType g_103fa810;                // the type of the condition codes
 struct EntryBlock {
     char field_0[0x1c];
     Tuple *first;
-};
-struct BlockList {
-    EntryBlock *first;
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    char field_4[4];
-    BlockList *blocks;
-    char field_c[0x48 - 0xc];
-    int lineBase;
-    char field_4c[0x74 - 0x4c];
-    tagSYM *frameReg;                       // 0x74
 };
 #pragma pack(push, 1)
 struct tagSYMBOL {
@@ -89,7 +77,7 @@ __declspec(noinline) Tuple *Tuple::FindNextInstr(Tuple *t)
 // @ 0x10252c60 forced prio compare last; reg set ebx; reg flagsType esi; reg compare#1 edx; reg useReg ebx; reg q edi; reg p edi; reg setReg ecx; copyprop L10#2 off; copyprop L98#11 off
 void MdmEarlyExits(tagFUNC *func)
 {
-    if (func->frameReg != &(*(tagSYM *volatile *)&tlsContext.registers)[5])
+    if (func->frameReg_74 != &(*(tagSYM *volatile *)&tlsContext.registers)[5])
         return;
     if (tlsContext.profileMode == 1)
         return;

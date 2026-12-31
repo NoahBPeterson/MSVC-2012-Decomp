@@ -1,13 +1,10 @@
 // Building a call instruction and recording its call descriptor.
+#include "func.h"
 #include "tuple.h"
 #include "context.h"
 
 struct tagCALLDESCR;
 
-struct tagFUNC {
-    char pad_0[0xe4];
-    unsigned flags;
-};
 
 // @ 0x100ebe60 forced frame align pad
 Tuple *__fastcall WvmMakeCall(unsigned long opcode, TupleType type, Tuple *src, unsigned char flags,

@@ -1,4 +1,6 @@
 // Inserts the profiling entry probe list after the function's entry tuple and gives it the entry's line.
+#include "func.h"
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 struct tagSYM;
@@ -7,15 +9,6 @@ struct tagPROBEINFO;
 struct EntryBlock {
     char field_0[0x1c];
     Tuple *first;
-};
-struct BlockList {
-    EntryBlock *first;
-};
-struct tagFUNC {
-    char field_0[8];
-    BlockList *blocks;
-    char field_c[0x48 - 0xc];
-    int lineBase;
 };
 static __forceinline unsigned short &Line(Tuple *t)
 {

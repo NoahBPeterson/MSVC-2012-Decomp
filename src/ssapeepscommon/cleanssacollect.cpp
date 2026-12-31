@@ -1,6 +1,7 @@
 // build: ltcg /GS
 // CleanSSA's walk that collects what each block defines: the definition made last in it for each tracked register, and
 // the operand that belongs to each SSA definition number.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -30,12 +31,6 @@ struct tagSBVNEXTPOS {
 #pragma pack(pop)
 
 
-struct BlockList { tagBLOCK *first; };
-
-struct tagFUNC {
-    char pad_0[8];                  // 0x00
-    BlockList *blocks;              // 0x08
-};
 
 extern const unsigned long RegAttrib[];
 extern const unsigned __int64 BIT_masks[];

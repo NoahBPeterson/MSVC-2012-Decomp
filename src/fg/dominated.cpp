@@ -1,6 +1,7 @@
 // build: /O2
 // Transpose the dominator sets by walking every bit of each input.
 // The first call starts the iterator. Later steps are inlined.
+#include "func.h"
 #include "block.h"
 #include "bitvector.h"
 #include <intrin.h>
@@ -11,9 +12,6 @@ extern const BitWord BIT_masks[];
 struct tagARC {
     tagARC *nextOut, *nextIn;
     tagBLOCK *source, *destination;
-};
-struct tagFLOWGRAPH {
-    tagBLOCK *first, *last;
 };
 extern const BitWord BIT_clear_masks[];
 enum tagMEMPOOL { GraphPool = 2 };

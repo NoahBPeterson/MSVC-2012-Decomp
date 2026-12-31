@@ -1,4 +1,5 @@
 // Local global optimization: the end of the machine-dependent pass.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -9,15 +10,7 @@
 
 
 
-struct tagBLOCKLIST {
-    tagBLOCK *first;                    // 0
-    tagBLOCK *last;                     // 4
-};
 
-struct tagFUNC {
-    char field_0[8];
-    tagBLOCKLIST *blocks;               // 8
-};
 
 int __fastcall ItfKilledInRange(Tuple *, Tuple *, Tuple *);
 void __fastcall PogoTupCondToUncondBranch(Tuple *, int);

@@ -1,9 +1,9 @@
 // Lowering: the pushes of callee-saved registers before a call (lower.obj).
 // The classes are declared here and not taken from tuple.h: the copy of a TupleType has to be __forceinline, as c2
 // calls the copy constructor instead when the function is compiled with a profile.
+#include "func.h"
 #include "context.h"
 class Tuple;
-struct tagFUNC;
 struct tagSYM;
 
 class TupleType {
@@ -55,23 +55,6 @@ struct tagFUNCBody {
     Tuple *first;            // 0x1c
 };
 
-struct tagFUNC {
-    char pad_0[8];
-    void *body;              // 0x08: tagFUNCBody **
-    char pad_c[0x58 - 0xc];    int field_58;            // 0x58
-    char pad_5c[0x74 - 0x5c];
-    tagSYM *field_74;        // 0x74
-    tagSYM *field_78;        // 0x78
-    char pad_7c[4];
-    tagSYM *field_80;        // 0x80
-    char pad_84[0x98 - 0x84];
-    int field_98;            // 0x98
-    char pad_9c[0xac - 0x9c];
-    unsigned field_ac;       // 0xac
-    char pad_b0[0xe4 - 0xb0];
-    unsigned field_e4;       // 0xe4
-    unsigned field_e8;       // 0xe8
-};
 
 extern TupleType g_103fa808, g_103fa804, g_103fa810, g_103fa814;
 
@@ -104,7 +87,7 @@ static __forceinline unsigned RegMaskReread(unsigned reg)
 
 static __forceinline unsigned Flags(tagFUNC *func)
 {
-    unsigned flags = func->field_e8;
+    unsigned flags = func->flags_e8;
     __assume(func != 0);
     return flags;
 }
@@ -119,7 +102,7 @@ static __forceinline unsigned LineOf(Tuple *t)
 static __forceinline void CountPush(tagFUNC *func)
 {
     tlsContext.tls_11964++;
-    func->field_98++;
+    func->pushedRegs++;
 }
 
 static __forceinline void CountPushState(tagFUNC *func)
@@ -127,7 +110,7 @@ static __forceinline void CountPushState(tagFUNC *func)
     CContext *state = &tlsContext;
     __assume(state != 0);
     state->tls_11964++;
-    func->field_98++;
+    func->pushedRegs++;
 }
 
 // Takes the stack check's cookie register (0x161) off the frame pointer, after `where`.
@@ -144,19 +127,19 @@ static __forceinline Tuple *AdjustFrame(Tuple *where)
 // @ 0x100933b0 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,15,16,17,18,13,14,21,22,23,24,25,26,29,30,28,19,20,27,44,45,46/47,48,31,32,33,34,35,36,37,38,39,40,41,42,43,49; counts entry=2827 fill L4=2827/42405 L6#1=22616/22616 L6#2=16543/6073 L6#3=5229/844 L6#4=0/844 L11=2826/1 L14=0/0 L20=0/0 L26=0/0 L29#1=0/0 L29#2=0/0 L34#1=0/0 L34#2=0/0 L34#3=0/0 L39=2690/137 L43=2826/1 L47=2827/0 L49#1=2826/1 L49#2=1/0 L57#1=22616/22616 L57#2=16543/6073 L57#3=844/5229 L57#4=137/5092 L58=3295/1797 L68=2822/5 L72=5/0; speed off; reg _number$1 ecx; cse L6#4 off; reg __tls_array$1#5 edx
 Tuple *__fastcall SavePushCallees(tagFUNC *func, Tuple *where, int count)
 {
-    func->field_98 = (unsigned char)Flags(func) >> 7;
+    func->pushedRegs = (unsigned char)Flags(func) >> 7;
     int saved = 0;
     for (unsigned reg = 1; reg <= 0x10; reg++) {
-        if ((RegAttrib[reg] & 3) == 1 && IsCalleeSaved(reg) && (func->field_ac & RegMaskReread(reg)) &&
+        if ((RegAttrib[reg] & 3) == 1 && IsCalleeSaved(reg) && (func->savedEarly & RegMaskReread(reg)) &&
             !MdmIsOneOfFrameRegs(func, reg))
             saved++;
     }
     count -= saved;
 
-    if (func->field_e8 & 0x4000000) {
+    if (func->flags_e8 & 0x4000000) {
         where = MdmMakePushReg(6, where);
         CountPush(func);
-        if (!(func->field_e4 & 0x80000)) {
+        if (!(func->flags & 0x80000)) {
             where = Tuple::MakeUnary(0x13b, g_103fa808, Tuple::MakePhysReg(6, g_103fa808), Tuple::MakePhysReg(5, g_103fa808),
                                      Tuple::InsertAfter, where);
             Tuple *p = (*(tagFUNCBody **)func->body)->first;
@@ -168,37 +151,37 @@ Tuple *__fastcall SavePushCallees(tagFUNC *func, Tuple *where, int count)
             Tuple::AppendSrc(except, Tuple::MakePhysReg(6, g_103fa808));
             Tuple::InsertAfter(p, except);
         }
-        if (func->field_e8 & 0x10000000)
+        if (func->flags_e8 & 0x10000000)
             where = AdjustFrame(where);
-        unsigned long r = func->field_78->field_20;
+        unsigned long r = func->paramBase->field_20;
         if (r != 6 && r != 5) {
             where = MdmMakePushReg(r, where);
             CountPush(func);
         }
-        r = func->field_74->field_20;
-        if (r != 6 && r != 5 && func->field_74 != func->field_78) {
+        r = func->frameRegister->field_20;
+        if (r != 6 && r != 5 && func->frameRegister != func->paramBase) {
             where = MdmMakePushReg(r, where);
             CountPush(func);
         }
     } else {
-        if (func->field_58) {
-            where = MdmMakePushReg(func->field_58, where);
+        if (func->frameReg) {
+            where = MdmMakePushReg(func->frameReg, where);
             CountPushState(func);
         }
-        if (func->field_78->field_20 != 5) {
-            where = MdmMakePushReg(func->field_78->field_20, where);
+        if (func->paramBase->field_20 != 5) {
+            where = MdmMakePushReg(func->paramBase->field_20, where);
             CountPushState(func);
         }
-        if (func->field_e8 & 0x10000000)
+        if (func->flags_e8 & 0x10000000)
             where = AdjustFrame(where);
-        if (func->field_74->field_20 != 5 && func->field_74 != func->field_78) {
-            where = MdmMakePushReg(func->field_74->field_20, where);
+        if (func->frameRegister->field_20 != 5 && func->frameRegister != func->paramBase) {
+            where = MdmMakePushReg(func->frameRegister->field_20, where);
             CountPush(func);
         }
     }
 
     for (unsigned reg = 1; reg <= 0x10; reg++) {
-        if ((RegAttrib[reg] & 3) == 1 && IsCalleeSaved(reg) && !(func->field_ac & RegMask(reg)) &&
+        if ((RegAttrib[reg] & 3) == 1 && IsCalleeSaved(reg) && !(func->savedEarly & RegMask(reg)) &&
             !MdmIsOneOfFrameRegs(func, reg)) {
             if (count > 0) {
                 count--;
@@ -210,10 +193,10 @@ Tuple *__fastcall SavePushCallees(tagFUNC *func, Tuple *where, int count)
         }
     }
 
-    if (func->field_e4 & 0x80000) {
+    if (func->flags & 0x80000) {
         CContext *thread = &tlsContext;
         __assume(thread != 0);
-        unsigned long r = func->field_80->field_20;
+        unsigned long r = func->base->field_20;
         if (!(((RegEntry *)thread->registers)[r].flags & 0x10)) {
             where = MdmMakePushReg(r, where);
             CountPush(func);

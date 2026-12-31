@@ -1,9 +1,6 @@
+#include "func.h"
 struct tagGRAPH;
 struct tagFLOWGRAPH;
-struct tagFUNC {
-    char field_0[8];
-    tagFLOWGRAPH *graph;
-};
 void FgNaturalLoopRecog(tagFUNC *func);
 void WrnFixExitGotoArcs(tagFUNC *func);
 int FuncHasScopeExitFlow(tagFUNC *func);

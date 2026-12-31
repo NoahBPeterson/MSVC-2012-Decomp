@@ -1,5 +1,6 @@
 // build: /GS
 // sehgenw.obj: turns the try/catch/finally tuples of the common exception model into the ones for native exceptions.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include <malloc.h>
@@ -19,12 +20,6 @@ struct tagBODY {
     tagBLOCK *entry;                    // 0x00
 };
 
-struct tagFUNC {
-    char field_0[8];
-    tagBODY *body;                      // 0x08
-    char field_c[0x3c];
-    int firstLine;                      // 0x48
-};
 
 // One open try block.
 struct TryBlock {
@@ -58,10 +53,10 @@ void ComEHTryCatchFinallyTransform(tagFUNC *func)
     TryBlock *block = 0;
     tlsContext.handlerCount = 0;
     Tuple *t;
-    for (t = func->body->entry->first; t; t = t->next)
+    for (t = func->graph->entry->first; t; t = t->next)
         t->barrierFlag = 0;
 
-    for (t = func->body->entry->first; t; t = t->next) {
+    for (t = func->graph->entry->first; t; t = t->next) {
         unsigned char done = t->barrierFlag;
         if (done)
             continue;

@@ -1,5 +1,6 @@
 // build: ltcg
 // makeEA: writes the ModRM byte, the SIB byte and the displacement of a memory or register operand.
+#include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -8,21 +9,6 @@
 extern const TupleType g_103e7368, g_103e736c, g_103e7370;
 
 
-struct tagFUNC {
-    char field_0[0x50];
-    int field_50;
-    char field_54[4];
-    int field_58;
-    unsigned char field_5c;
-    char field_5d[0x17];
-    tagSYM *field_74;
-    tagSYM *field_78;
-    char field_7c[0x44];
-    int field_c0;
-    char field_c4[0x20];
-    unsigned field_e4;
-    unsigned field_e8;
-};
 
 struct tagSYMBOL;
 class ValidateNoWorkerWrite {};
@@ -42,7 +28,7 @@ static __forceinline int SignExtend(long value) { return (char)value == value; }
 // The thread's function and register table through a pointer that is known not to be null. Whether a place below reads
 // them so or as a plain member of tlsContext is found by trying: it decides which reads share one register in the forced build.
 static __forceinline tagFUNC *FuncOf(CContext *s) { __assume(s != 0); return s->func; }
-static __forceinline int FrameReg(tagFUNC *f) { __assume(f != 0); return f->field_58; }
+static __forceinline int FrameReg(tagFUNC *f) { __assume(f != 0); return f->frameReg; }
 static __forceinline tagSYM *RegsOf(CContext *s) { __assume(s != 0); return s->registers; }
 
 // The body of get_local_base_reg where it stands inline, once in makeEA (0) and once in Mod<1> (1). The two say the same
@@ -63,16 +49,16 @@ template <> static __forceinline tagSYM *LocalBase<0>(Tuple *op, long *out)
     disp += sym->offset;
     tagSYM *base;
     if (sym->kind == 5 || IsSigned(sym->base->field_4_sym))
-        base = tlsContext.func->field_78;
+        base = tlsContext.func->paramBase;
     else
-        base = FuncOf(&tlsContext)->field_74;
+        base = FuncOf(&tlsContext)->frameRegister;
     if (FrameReg(FuncOf(&tlsContext))) {
-        long d = disp - tlsContext.func->field_50;
+        long d = disp - tlsContext.func->frameOffset;
         if (disp < -128 || disp > 127 || d >= -128 && d <= 127) {
             disp = d;
-            base = &RegsOf(&tlsContext)[FuncOf(&tlsContext)->field_58];
+            base = &RegsOf(&tlsContext)[FuncOf(&tlsContext)->frameReg];
         }
-    } else if (!(FuncOf(&tlsContext)->field_e4 & 0x80000) && (tlsContext.func->field_e8 & 0x4000000) && !(tlsContext.func->field_5c & 1)) {
+    } else if (!(FuncOf(&tlsContext)->flags & 0x80000) && (tlsContext.func->flags_e8 & 0x4000000) && !(tlsContext.func->flags_5c & 1)) {
         if (base != &tlsContext.registers[6]) {
             long d = disp - FuncOf(&tlsContext)->field_c0;
             if ((disp < -128 || disp > 127) && d >= -128 && d <= 127) {
@@ -100,16 +86,16 @@ template <> static __forceinline tagSYM *LocalBase<1>(Tuple *op, long *out)
     disp += sym->offset;
     tagSYM *base;
     if (sym->kind == 5 || IsSigned(sym->base->field_4_sym))
-        base = FuncOf(&tlsContext)->field_78;
+        base = FuncOf(&tlsContext)->paramBase;
     else
-        base = FuncOf(&tlsContext)->field_74;
-    if (FuncOf(&tlsContext)->field_58 != 0) {
-        long d = disp - tlsContext.func->field_50;
+        base = FuncOf(&tlsContext)->frameRegister;
+    if (FuncOf(&tlsContext)->frameReg != 0) {
+        long d = disp - tlsContext.func->frameOffset;
         if (disp < -128 || disp > 127 || d >= -128 && d <= 127) {
             disp = d;
-            base = &tlsContext.registers[tlsContext.func->field_58];
+            base = &tlsContext.registers[tlsContext.func->frameReg];
         }
-    } else if (!(tlsContext.func->field_e4 & 0x80000) && (FuncOf(&tlsContext)->field_e8 & 0x4000000) && !(tlsContext.func->field_5c & 1)) {
+    } else if (!(tlsContext.func->flags & 0x80000) && (FuncOf(&tlsContext)->flags_e8 & 0x4000000) && !(tlsContext.func->flags_5c & 1)) {
         tagSYM *frame = &tlsContext.registers[6];
         if (base != frame) {
             long d = disp - tlsContext.func->field_c0;

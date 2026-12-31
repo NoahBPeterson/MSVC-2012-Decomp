@@ -1,4 +1,5 @@
 // LurEndUnroll (lur.obj): tear down the loop unroller's state after unrolling.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -20,17 +21,7 @@ struct tagBESYMTAB {
 };
 
 
-struct tagFLOWGRAPH {
-    tagBLOCK *first;                // 0x00
-    tagBLOCK *last;                 // 0x04
-};
 
-struct tagFUNC {
-    char pad_0[8];
-    tagFLOWGRAPH *graph;            // 0x08
-    char pad_c[0x3c];
-    int lineBase;                   // 0x48
-};
 
 enum tagMEMPOOL {
     MEMPOOL_8 = 8,

@@ -1,5 +1,6 @@
 // Insertion of a statement block into a flow graph: the block is split before a tuple, and what left it leaves the
 // new half instead.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
@@ -17,20 +18,7 @@ struct tagARC {
 };
 
 
-struct tagFLOWGRAPH {
-    char field_0[0x10];
-    int pool;
-    int field_14;
-    int arcSize;
-    int field_1c;
-    tagARC *freeArc;
-};
 
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    int field_4;
-    tagFLOWGRAPH *graph;
-};
 
 char *__fastcall getmem(unsigned int, unsigned int);
 tagBLOCK *__fastcall FgSplitBlock(tagFUNC *func, tagBLOCK *block, Tuple *t);
@@ -56,7 +44,7 @@ static __forceinline tagARC *AddArc(tagFUNC *func, tagBLOCK *source, tagBLOCK *d
     if (arc)
         graph->freeArc = arc->nextOut;
     else
-        arc = (tagARC *)getmem(graph->pool, graph->arcSize);
+        arc = (tagARC *)getmem(graph->pool_int, graph->arcSize_int);
     arc->nextOut = source->outgoing;
     arc->nextIn = dest->incoming;
     arc->source = source;

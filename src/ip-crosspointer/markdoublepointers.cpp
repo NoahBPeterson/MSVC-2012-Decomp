@@ -1,4 +1,5 @@
 // Numbers the symbols of a function that may hold a pointer to a pointer, for the cross pointer analysis.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
@@ -74,13 +75,6 @@ struct Use {
     char field_8[0x1c];
     SymEntry *sym;
 };
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    int field_4;
-    tagBLOCK **blocks;
-    char field_c[0xd8];
-    unsigned flags;
-};
 namespace InterProceduralCrossPointer {
 // @ 0x10135430 forced 0,1,3,4,5,6,7,9,10,11,37,38,39,8~,2/12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36
 unsigned long MarkDoublePointers(tagFUNC *func)
@@ -98,7 +92,7 @@ unsigned long MarkDoublePointers(tagFUNC *func)
     Pointer *pointer = type->pointer;
     if (pointer->levels != 1 || pointer->pointee->target->kind != 1 || pointer->pointee->target->size != 8)
         return 0;
-    Tuple *t = Tuple::FindNext((*func->blocks)->first, 0x17);
+    Tuple *t = Tuple::FindNext((*func->blocks_block)->first, 0x17);
     if (!t)
         return 0;
     CContext *state = &tlsContext;

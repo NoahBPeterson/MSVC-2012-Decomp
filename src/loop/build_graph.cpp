@@ -1,3 +1,4 @@
+#include "func.h"
 #include "context.h"
 struct tagBLOCK;
 struct Edge {
@@ -21,23 +22,17 @@ struct tagBLOCK {
     unsigned index;
 };
 struct tagNATURALLOOP;
-struct tagFUNC {
-    int field_0[2];
-    tagBLOCK *entry;
-    int field_c[2];
-    tagNATURALLOOP *loops;
-};
 extern const unsigned __int64 BIT_masks[];
 tagNATURALLOOP *LpFindNaturalLoop(tagFUNC *, tagBLOCK *, tagBLOCK *);
 
 // @ 0x101084c0 forced 0,1,2,3,11,12,4,5,10,6,7,9,13,8; shrinkwrap off
 void LpBuildLoopGraph(tagFUNC *func)
 {
-    tagBLOCK *b = func->entry;
+    tagBLOCK *b = func->entry_8;
     while (b = b->next)
         b->field_b0 = 0;
-    func->loops = 0;
-    for (b = func->entry->first; b; b = b->orderNext) {
+    func->loops_14 = 0;
+    for (b = func->entry_8->first; b; b = b->orderNext) {
         if (b->index == ~0u)
             continue;
         for (Edge *e = b->pred; e; e = e->next) {

@@ -41,14 +41,6 @@ struct tagBLOCK {
     Tuple *first;
     Tuple *end;
 };
-struct FlowGraph {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
-struct tagFUNC {
-    char field_0[8];
-    FlowGraph *graph;
-};
 struct tagSYMLINK {
     int field_0;
     int field_4;
@@ -86,6 +78,7 @@ struct tagSYMBOL {
     tagFUNCINFO *info;
 };
 #pragma pack(pop)
+#include "func.h"
 #include "bitvector.h"
 #include "pool.h"
 #include <map>

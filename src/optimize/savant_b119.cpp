@@ -1,6 +1,7 @@
 // build: ltcg /Oi
 // optimize.obj: the shift peephole (OptShiftRightByOffset).
 
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -104,10 +105,6 @@ struct tagSYMLIST;
 struct PragmaSymbol;
 
 
-struct tagGRAPH {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
 
 struct ScopeBlock {
     char field_0[4];
@@ -121,12 +118,6 @@ struct ScopeState {
     ScopeBlock *field_c;
 };
 
-struct tagFUNC {
-    char field_0[8];
-    tagGRAPH *graph;                // +0x08
-    char field_c[0x1c];
-    ScopeState *field_28;           // +0x28
-};
 
 struct tagSYMLIST {
     tagSYMLIST *next;

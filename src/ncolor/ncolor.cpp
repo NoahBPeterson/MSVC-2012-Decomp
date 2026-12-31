@@ -1,6 +1,7 @@
 // build: ltcg
 // The driver of the new register allocator: clear the per-thread state, run the analysis passes over
 // the function's candidates, then free the scratch storage.
+#include "func.h"
 #include "context.h"
 
 struct tagFLOWGRAPH;
@@ -12,10 +13,6 @@ struct tagNCOLTUPNUMLIST {
     unsigned position;                              // 0x4
 };
 
-struct tagFUNC {
-    char field_0[8];
-    tagFLOWGRAPH *reach;                            // 0x8
-};
 
 enum tagMEMPOOL {
     MP_8 = 8,

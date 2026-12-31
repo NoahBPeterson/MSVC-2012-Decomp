@@ -2,6 +2,7 @@
 // Splitting one symbol's live range in the old register allocator: walk its blocks backward, count the registers in
 // use, spill where there are too few, and split before each instruction that needs all of them. The rest of the
 // splitting code is in splits2.cpp.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -9,12 +10,6 @@
 #include "context.h"
 enum GLOBREGLASS_ENUM { GLOBREGLASS_I, GLOBREGLASS_F };
 enum tagMEMPOOL { MEMPOOL_9 = 9 };
-struct tagFUNC {
-    char pad[8];
-    tagBLOCK **blocks;
-    char pad_c[0x3c];
-    unsigned baseLine;
-};
 struct tagARC {
     tagARC *nextSucc, *nextPred;
     tagBLOCK *from, *to;
@@ -153,7 +148,7 @@ static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 {
     tlsContext.line = LineOf(t);
     if (LineOf(t))
-        tlsContext.sourceLine = LineOf(t) + func->baseLine;
+        tlsContext.sourceLine = LineOf(t) + func->baseLine_u;
 }
 static __forceinline tagSYM *RegOf(Tuple *opr)
 {
@@ -179,7 +174,7 @@ static __forceinline unsigned char SplitOf(Tuple *t)
     return split;
 }
 
-// @ 0x101ba150 forced reg _from$1 eax; conv ?SpillPseudo@@YIPAUtagSYM@@PAUtagFUNC@@W4GLOBREGLASS_ENUM@@PAVTuple@@PAUtagBV@@@Z dead=3; reg t1952 ecx; corder _net$1$11731<tv2020<_bv$1$11738
+// @ 0x101ba150 forced reg _from$1 eax; conv ?SpillPseudo@@YIPAUtagSYM@@PAUtagFUNC@@W4GLOBREGLASS_ENUM@@PAVTuple@@PAUtagBV@@@Z dead=3; reg t1952 ecx; corder _net$1$12354<tv2020<_bv$1$12361
 tagBV *InsertSplitPoints(tagFUNC *func, tagSYM *sym, GLOBREGLASS_ENUM cls, tagBV *candidates,
                          tagBV *conflicts, tagBV *exclude, int limit)
 {

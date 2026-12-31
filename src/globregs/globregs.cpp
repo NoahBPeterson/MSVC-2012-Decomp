@@ -1,23 +1,13 @@
 // The global-register pass: set up the thread's state and run the sub-passes in order.
+#include "func.h"
 #include "block.h"
 #include "bitvector.h"
 #include <stddef.h>
 #include "context.h"
 
 
-struct tagFG {
-    tagBLOCK *blocks;                           // 0x00
-    tagBLOCK *entryBlock;                       // 0x04
-};
 
 struct tagLOOP;
-struct tagFUNC {
-    char pad_0[8];
-    tagFG *fg;                                  // 0x08
-    tagLOOP *loops;                             // 0x0c
-    char pad_10[0xd4];
-    unsigned flags;                             // 0xe4
-};
 
 struct tagSYM;
 enum tagMEMPOOL { MEMPOOL_8 = 8, MEMPOOL_9 = 9 };
@@ -118,7 +108,7 @@ void __fastcall Globregs(tagFUNC *func)
     Enterloads(func);
     tlsContext.loops = 0;
     InitLoopRefdSyms(func->loops, symbols);
-    int lifetimes = ComputeLifetimes(func->fg->entryBlock, candidates);
+    int lifetimes = ComputeLifetimes(func->fg->last, candidates);
     PropagateRefsUp(func->loops);
     GrgPropagateSetsBackwards(func);
     tagSYM **globregs = (tagSYM **)getmem(MEMPOOL_8, lifetimes * 4);

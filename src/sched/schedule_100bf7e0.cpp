@@ -1,6 +1,8 @@
 // build: ltcg /Ob1
 // The top-level scheduler: cut the function into blocks, build a dependency graph for each, schedule it, then splice
 // the new instruction order back into the tuple chain.
+#include "func.h"
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -9,19 +11,7 @@ struct Block {
     Tuple *first;               // 1c
 };
 
-struct BlockHolder {
-    Block *first;               // 0
-};
 
-struct tagFUNC {
-    int field_0;
-    int field_4;
-    BlockHolder *blocks;        // 8
-    char rest[0x3c];
-    unsigned long firstLine;    // 48
-    char pad_4c[0xe4 - 0x4c];
-    unsigned flags;             // e4
-};
 
 struct tagDAGNODE;
 struct tagDAGEDGE;
@@ -243,7 +233,7 @@ void __fastcall Schedule(tagFUNC *func, int flag)
             int firstTuple = 1;
             tlsContext.scheduledTail->next = 0;
             for (Tuple *p = prevTail->next; p; p = p->next) {
-                unsigned long line = p->line + tlsContext.func->firstLine;
+                unsigned long line = p->line + tlsContext.func->firstLine_u;
                 tagLINERANGE *range = LinVirtualToLineRange(line);
                 if (range && range->firstLine - range->firstVirtual + line == 0xfeefee)
                     continue;

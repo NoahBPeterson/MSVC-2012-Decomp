@@ -1,24 +1,13 @@
 // build: /O2
 // Freeing the old flow graph: drop the block markers, hand the memory pools' free lists back to the
 // allocator, then build an empty graph again (fg.obj).
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
 #include "access.h"
 
 struct tagARC;
-struct tagFLOWGRAPH {
-    tagBLOCK *first;               // 0x00
-    tagBLOCK *last;                // 0x04
-    int field_8;
-    int field_c;
-    int pool;                      // 0x10
-    int blockSize;                 // 0x14
-    int arcSize;                   // 0x18
-    tagBLOCK *freeBlocks;          // 0x1c
-    tagARC *freeArcs;              // 0x20
-    char field_24[0x10];
-};
 struct FuncInfo {
     char field_0[0x34];
     int field_34;
@@ -29,13 +18,6 @@ struct tagSYMBOL {
     FuncInfo *info;                // 0xb2
 };
 #pragma pack(pop)
-struct tagFUNC {
-    tagSYMBOL *symbol;             // 0x00
-    int field_4;
-    tagFLOWGRAPH *graph;           // 0x08
-    char field_c[0xd8];
-    int flags;                     // 0xe4
-};
 
 struct pool {
     pool *next;
@@ -84,7 +66,7 @@ void __fastcall FgFreeExistingGraph(tagFUNC *f)
     tagBLOCK *tail = f->graph->last;
     Tuple *first = head->marker;
     Tuple *last = tail->last;
-    if ((f->flags & 0x80000)
+    if ((f->flags_int & 0x80000)
         || (f->symbol->info
             && f->symbol->info->field_34)) {
         if (head != tail)
@@ -150,11 +132,11 @@ void __fastcall FgFreeExistingGraph(tagFUNC *f)
         tagFLOWGRAPH *graph = (tagFLOWGRAPH *)getmem(3, sizeof(tagFLOWGRAPH));
         graph->first = 0;
         graph->last = 0;
-        graph->field_8 = 0;
-        graph->field_c = 0;
-        graph->pool = 3;
+        graph->firstDFO = 0;
+        graph->dfoHead = 0;
+        graph->pool_int = 3;
         graph->blockSize = 0xe0;
-        graph->arcSize = 0x38;
+        graph->arcSize_int = 0x38;
         graph->freeBlocks = 0;
         graph->freeArcs = 0;
         f->graph = graph;
@@ -164,7 +146,7 @@ void __fastcall FgFreeExistingGraph(tagFUNC *f)
             into->freeBlocks = block->next;
             memset(block, 0, into->blockSize);
         } else
-            block = (tagBLOCK *)getmem(into->pool, into->blockSize);
+            block = (tagBLOCK *)getmem(into->pool_int, into->blockSize);
         block->prev = into->last;
         if (into->first)
             into->last->next = block;

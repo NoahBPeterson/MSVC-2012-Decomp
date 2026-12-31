@@ -2,6 +2,7 @@
 // It joins neighbouring destructor actions, puts labels and scope exits around the try, catch and finally regions, and
 // moves the code that follows a return from a catch in front of the end of the try.
 // build: ltcg
+#include "func.h"
 #include "block.h"
 #include "accessors.h"
 #include "context.h"
@@ -11,7 +12,6 @@ CHECKED_READ(source)
 CHECKED_READ(except)
 
 class Tuple;
-struct tagFUNC;
 struct tagSYMBOL;
 struct tagSOURCEHASH;
 
@@ -132,15 +132,6 @@ public:
     static Tuple *FindNextOpcode(Tuple *, unsigned long);
     static Tuple *FindNextInstr(Tuple *);
     static Tuple *FindPrevInstr(Tuple *);
-};
-struct BlockList {
-    tagBLOCK *first;
-};
-struct tagFUNC {
-    char field_0[8];
-    BlockList *blocks;          // 08
-    char field_c[0x48 - 0xc];
-    int firstLine;              // 48
 };
 struct TupleList {
     TupleList *next;

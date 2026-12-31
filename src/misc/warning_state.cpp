@@ -1,11 +1,8 @@
+#include "func.h"
 #include "tuple.h"
 #include "context.h"
 struct warning_struct {
     short code, level;
-};
-struct tagFUNC {
-    char field_0[0x48];
-    unsigned long firstLine;
 };
 void MscAssignWarning(Tuple *, __int64);
 void SetUserWarningLevel(short, short);
@@ -34,7 +31,7 @@ void MscSetSkipLinenumber(tagFUNC *function)
 {
     if (((int &)tlsContext.fileName)) {
         ((unsigned long &)tlsContext.sourceLine) = LinSetLinenum(0xfeefee);
-        unsigned long delta = ((unsigned long &)tlsContext.sourceLine) - function->firstLine;
+        unsigned long delta = ((unsigned long &)tlsContext.sourceLine) - function->firstLine_u;
         ((unsigned long &)tlsContext.line) = (unsigned short)(delta > 0xffff ? 0xffff : delta);
     }
 }

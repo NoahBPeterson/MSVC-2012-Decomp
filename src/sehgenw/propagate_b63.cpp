@@ -1,7 +1,8 @@
 // sehgenw.obj: the pass that gives every tuple its exception-handling state.
+#include "func.h"
+#include "block.h"
 
 class Tuple;
-struct tagFUNC;
 
 struct FuncBlock {
     char field_0[0x1c];
@@ -12,10 +13,6 @@ struct FuncData {
     FuncBlock *blocks;         // 0x00
 };
 
-struct tagFUNC {
-    char field_0[8];
-    FuncData *field_8;         // 0x08
-};
 
 class Tuple {
 public:
@@ -71,10 +68,10 @@ void __fastcall WvmEhgPropagateEhState(tagFUNC *func)
     Tuple *t, *u, *p, *q;
     int changed;
     int state = -1;
-    WvmEhgPropagateEhStateTup(func->field_8->blocks->first, state);
+    WvmEhgPropagateEhStateTup(func->graph->blocks->first, state);
     do {
         changed = 0;
-        for (t = func->field_8->blocks->first; t; t = t->next) {
+        for (t = func->graph->blocks->first; t; t = t->next) {
             switch (t->opcode) {
             case 0x57a:
                 t->opcode = MapOpcode(0x581);

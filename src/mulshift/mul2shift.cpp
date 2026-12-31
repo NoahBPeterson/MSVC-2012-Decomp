@@ -1,4 +1,6 @@
 // Rewrites the multiplications and divisions by constants of a function as shifts and additions.
+#include "func.h"
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -38,15 +40,6 @@ static __forceinline int In(unsigned kind, int kinds)
 
 CHECKED_READ(line)
 struct msnode;
-struct tagGRAPH {
-    struct FirstBlock { char field_0[0x1c]; Tuple *first; } *block;
-};
-struct tagFUNC {
-    char field_0[8];
-    tagGRAPH *graph;
-    char field_c[0x3c];
-    int firstLine;
-};
 msnode **MsInit();
 int MsOpmul(Tuple *);
 int MsIntConsiderDiv(Tuple *);
@@ -59,7 +52,7 @@ void Mul2Shift(tagFUNC *func)
 {
     tlsContext.tls_f600 = MsInit();
     Tuple *next;
-    for (Tuple *t = func->graph->block->first; t; t = next) {
+    for (Tuple *t = func->graph->blocks->first; t; t = next) {
         tlsContext.line = Read_line(t);
         if (Read_line(t))
             tlsContext.sourceLine = Read_line(t) + func->firstLine;

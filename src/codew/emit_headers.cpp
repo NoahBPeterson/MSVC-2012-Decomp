@@ -1,4 +1,5 @@
 // build: ltcg
+#include "func.h"
 #include <intrin.h>
 #include "context.h"
 struct tagMOD;
@@ -12,15 +13,6 @@ struct tagSYMBOL {
     unsigned long localSignature;
 };
 #pragma pack(pop)
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    char field_4[0x68];
-    unsigned codeSize;
-    char field_70[0x58];
-    unsigned maxStack;
-    char field_cc[0x1c];
-    unsigned flags;
-};
 struct DATABUF {
     void Write(const char *, unsigned);
     void Fixup(unsigned long, tagSYMBOL *, unsigned short);
@@ -65,7 +57,7 @@ int WvmEmitFunctionHeader(tagFUNC *func, long, DATABUF *buf)
     __assume(state != 0);
     if (((int &)state->tls_1241c))
         header |= 8;
-    if (func->flags & 0x4000)
+    if (func->flags_e8 & 0x4000)
         header |= 0x10;
     buf->Write((const char *)&header, 4);
     unsigned size = func->codeSize;

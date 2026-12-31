@@ -1,4 +1,5 @@
 // build: /Oi
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include <string.h>
@@ -32,14 +33,6 @@ struct tagCALLGRAPHNODE {
     unsigned flags;
 };
 #pragma pack(pop)
-struct FlowGraph {
-    tagBLOCK *first;
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    int field_4;
-    FlowGraph *graph;
-};
 int InlIsNormalCall(Tuple *);
 tagSYMBOL *GetCandidateEntry(Tuple *);
 

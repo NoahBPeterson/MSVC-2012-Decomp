@@ -1,6 +1,7 @@
 // GSOptAnalyzeFunc (gs.obj): finds the buffers and pointer parameters of a function whose uses are not known to stay in
 // bounds, and what is written through each pointer parameter.
 // build: ltcg /Ob1
+#include "func.h"
 #include "block.h"
 #include "bitvector.h"
 #include "context.h"
@@ -61,17 +62,6 @@ struct tagSYM {
     int field_24;
     int offset;                             // 0x28
 };
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    tagSYMBOL *returnSymbol;                // 0x04
-    tagBLOCK **blocks;                      // 0x08
-    char field_c[0x3c];
-    unsigned firstLine;                     // 0x48
-    char field_4c[0x98];
-    unsigned : 3;                           // 0xe4
-    unsigned field_e4_3 : 1;
-    unsigned : 28;
-};
 // One pointer parameter: at most `scale` times the argument `countArg`, and `offset` bytes, are written through it.
 struct tagPARAMPTRGSINFO {
     unsigned short index : 5;               // 0x00; 0 is the returned pointer, 0x1f none
@@ -121,7 +111,7 @@ __declspec(noinline) int GSBufferCandidate(tagFUNC *func, tagSYMBOL *local)
         return 0;
     if (!(local->flags & 0x4000000))
         return 0;
-    if (func->field_e4_3)
+    if (func->_ate4_flags_e6)
         return 1;
     return local->size > 4;
 }
@@ -185,7 +175,7 @@ static __forceinline int IsSymLeaf(Tuple *t)
 bool GSOptAnalyzeFunc(tagFUNC *func, int, tagPARAMPTRGSINFO *const infos, tagBV *unsafe)
 {
     bool unsafeCall = false;
-    Tuple *first = func->blocks[0]->first;
+    Tuple *first = func->blocks_block[0]->first;
     Tuple *entry = Tuple::FindNext(first, 0x17);
     for (Tuple *t = first; t; t = t->next) {
         if (!t->isInstr)
@@ -193,7 +183,7 @@ bool GSOptAnalyzeFunc(tagFUNC *func, int, tagPARAMPTRGSINFO *const infos, tagBV 
         ((unsigned &)tlsContext.line) = t->line;
         _ReadWriteBarrier();
         if (Line(t))
-            ((unsigned &)tlsContext.sourceLine) = Line(t) + func->firstLine;
+            ((unsigned &)tlsContext.sourceLine) = Line(t) + func->firstLine_u;
 
         for (Tuple *leaf = t->dst; leaf; leaf = leaf->next) {
             unsigned char kind = leaf->kind;

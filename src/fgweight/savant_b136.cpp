@@ -1,5 +1,6 @@
 // fgweight.obj, cgintrin.obj and warn.obj functions: the weighted flow graph, an
 // intrinsic expansion, and forward set propagation.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "bitvector.h"
@@ -22,15 +23,7 @@ struct tagARC {
 // A block of the flow graph.  The members overlap between the passes that see
 // it: in fgweight +8 is the incoming arc list, in warn the instruction list.
 
-struct tagFLOWGRAPH {
-    tagBLOCK *first;            // 0x00
-    tagBLOCK *last;             // 0x04
-};
 
-struct tagFUNC {
-    char field_0[8];            // 0x00
-    tagFLOWGRAPH *graph;        // 0x08
-};
 
 struct tagINSTR {
     char field_0[4];            // 0x00

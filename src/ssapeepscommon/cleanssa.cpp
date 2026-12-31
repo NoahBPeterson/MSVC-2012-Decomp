@@ -1,6 +1,7 @@
 // The CleanSSA pass: its per-function state, the propagation of the
 // definitions that reach each block, and the proof that two definitions are
 // the same constant.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "bitvector.h"
@@ -21,10 +22,6 @@ struct tagARC {
 };
 
 
-struct tagFUNC {
-    char pad[8];
-    tagBLOCK **blocks;              // 0x08
-};
 
 // The thread's state.
 
@@ -81,7 +78,7 @@ void __fastcall CleanSsaComputeGlobalInfo(tagFUNC *func)
     int changed;
     do {
         changed = 0;
-        for (tagBLOCK *block = *func->blocks; block; block = block->next) {
+        for (tagBLOCK *block = *func->blocks_block; block; block = block->next) {
             unsigned number = block->number_u;
             for (unsigned i = 0; i < TRACKED_REGS; ++i) {
                 unsigned **table = &tlsContext.atStart[i];

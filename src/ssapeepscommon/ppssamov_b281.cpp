@@ -3,6 +3,7 @@
 // has to see for that.
 // The Tuple layout is read off 17.00.61030, as in src/include/tuple.h; the
 // members are declared here so their public names come out right.
+#include "func.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -40,12 +41,6 @@ struct SsaDefUses {
     SsaUse *list;                   // 8
 };
 
-struct tagFUNC {
-    char pad_0[0x58];
-    unsigned field_58;              // 0x58
-    char pad_5c[0xe8 - 0x5c];
-    unsigned field_e8;              // 0xe8
-};
 
 #pragma pack(pop)
 
@@ -217,9 +212,9 @@ int __fastcall PpSsaMov(Tuple *t, Tuple **out)
         return 0;
     }
 
-    if (Dccc(&tlsContext)->field_58 && Number(dst->reg) == Dccc(&tlsContext)->field_58)
+    if (Dccc(&tlsContext)->frameReg && Number(dst->reg) == Dccc(&tlsContext)->frameReg)
         return 0;
-    if (((Dccc(&tlsContext)->field_e8 & 0x4000000) || (Dccc(&tlsContext)->field_e8 & 0x8000000)) &&
+    if (((Dccc(&tlsContext)->flags_e8 & 0x4000000) || (Dccc(&tlsContext)->flags_e8 & 0x8000000)) &&
         dst->reg == &tlsContext.registers[6])
         return 0;
 

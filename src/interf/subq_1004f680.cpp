@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // ItfSummarizeFuncInterf (interf.obj): after a function is compiled, records for its callers which parameters it
 // dereferences, writes through and returns, and whether it touches memory that the parameters do not lead to.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "bitvector.h"
@@ -97,16 +98,6 @@ struct tagSYM {
     PointsTo *pointsTo;             // 0x38
 };
 
-struct tagBLOCKS {
-    tagBLOCK *first;
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;              // 0x00
-    tagSYMBOL *returnAddress;       // 0x04
-    tagBLOCKS *blocks;              // 0x08
-    char field_c[0x48 - 0xc];
-    int baseLine;                   // 0x48
-};
 
 struct Definition {                 // 0x18 bytes
     char field_0[8];

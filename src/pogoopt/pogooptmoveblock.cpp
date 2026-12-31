@@ -1,4 +1,5 @@
 // Moves a block behind another, relinking blocks and tuples, and drops a jump at the end of the first that now goes to the next block, inverting a branch over it.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 struct tagSYM;
@@ -7,16 +8,6 @@ struct tagREGION;
 struct tagPROBEINFO;
 struct tagSYMBOL;
 struct tagREGION;
-struct tagFLOWGRAPH {
-    tagBLOCK *first;
-};
-struct tagFUNC {
-    tagSYMBOL *sym;
-    int field_4;
-    tagFLOWGRAPH *graph;
-    char pad_c[0xe4 - 0xc];
-    int flags;
-};
 struct TRACEBLOCK {
     TRACEBLOCK *next;
     tagBLOCK *block;

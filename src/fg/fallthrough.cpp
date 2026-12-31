@@ -1,18 +1,10 @@
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
 
 struct tagARC;
 struct tagLOOP;
-struct tagFLOWGRAPH {
-    tagBLOCK *first, *last, *firstDFO;
-};
-struct tagFUNC {
-    char field_0[8];
-    tagFLOWGRAPH *graph;
-    char field_c[0x48 - 0xc];
-    unsigned lineBase;
-};
 
 tagBLOCK *FgSplitBlock(tagFUNC *, tagBLOCK *, Tuple *);
 void FgDeleteArcBlks(tagBLOCK *, tagBLOCK *, tagFUNC *);
@@ -56,7 +48,7 @@ tagBLOCK *FgBreakFallThrough(tagBLOCK *from, tagBLOCK *to, Tuple *last, tagFUNC 
         label = FgMakeLabelInBlock(newlabel(), to);
     ((unsigned &)tlsContext.line) = from->last->prev->line;
     if (from->last->prev->line)
-        ((unsigned &)tlsContext.sourceLine) = from->last->prev->line + func->lineBase;
+        ((unsigned &)tlsContext.sourceLine) = from->last->prev->line + func->lineBase_u;
     Tuple *jump = FgMakeGoto(label, from->last);
     tagBLOCK *split = FgSplitBlock(func, from, jump);
     split->loop = to->loop;

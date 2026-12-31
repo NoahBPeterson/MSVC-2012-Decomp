@@ -1,5 +1,6 @@
 ﻿// Functions of wpautl.obj, misc.obj and sizemd.obj brought together in one file.
 // build: ltcg /GS
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -53,17 +54,7 @@ struct tagSYMBOL {
 
 
 
-struct tagFLOWGRAPH {
-    tagBLOCK *blocks;
-};
 
-struct tagFUNC {
-    tagSYMBOL *func_symbol;     // 0x00
-    tagSYMBOL *returnSymbol;    // 0x04
-    tagFLOWGRAPH *graph;        // 0x08
-    char field_c[0x34];
-    tagWPAPARAMINFO *params;    // 0x40
-};
 
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)

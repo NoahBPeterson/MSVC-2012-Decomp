@@ -1,5 +1,6 @@
 // build: /O2
 // RdrOpName (reader.obj): pushes the address of the symbol that a name in the front end's tree stands for.
+#include "func.h"
 #include "context.h"
 extern "C" void *__cdecl memset(void *, int, unsigned);
 #pragma intrinsic(memset)
@@ -29,9 +30,6 @@ struct tagSYMBOL {
     unsigned flags2;                                    // 0x5c
 };
 #pragma pack(pop)
-struct tagFUNC {
-    tagSYMBOL *symbol;                                  // 0x00
-};
 struct tagNODE {
     int op;                                             // 0x00
     int field_4[9];

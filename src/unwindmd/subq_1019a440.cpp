@@ -1,5 +1,6 @@
 // Emits the initialiser records of a region's GS handler checks: the handler
 // symbol, the handler-specific data and the saved frame/cookie values.
+#include "func.h"
 #include "symbol.h"
 #include "context.h"
 
@@ -8,7 +9,6 @@ struct tagFUNCLOC;
 struct tagUWLIST;
 struct tagWRAPLST;
 struct tagWRAPRGN;
-struct tagFUNC;
 struct initil;
 enum INIT_TYPE {};
 
@@ -55,27 +55,6 @@ struct tagFRAME {
     int field_38;                   // 0x38
 };
 
-struct tagFUNC {
-    tagSYMBOL *sym;                 // 0x00
-    char field_4[0x28];
-    tagFRAME *frame;                // 0x2c
-    char field_30[0x1c];
-    int field_4c;                   // 0x4c
-    char field_50[0xc];
-    unsigned char flags;            // 0x5c
-    char field_5d[0xb];
-    tagCOOKIE *cookie;              // 0x68
-    char field_6c[8];
-    tagSYM *frameRegister;          // 0x74
-    int field_78;
-    tagSYM *baseRegister;           // 0x7c
-    char field_80[0x2c];
-    long savedRegs;                 // 0xac
-    char field_b0[0xc];
-    tagWRAPLST *regions;            // 0xbc
-    char field_c0[0x28];
-    unsigned field_e8;              // 0xe8
-};
 
 tagSYMBOL *__fastcall libentry(const char *, int, unsigned long);
 initil *__fastcall new_init(INIT_TYPE);
@@ -142,9 +121,9 @@ void __fastcall UWEmitGSHandlerChecks(tagWRAPRGN *region, initil ***out)
         where = InitCreateSymbolicSubrec(list, handler, 0, 4, (INIT_TYPE)0x12);
     }
 
-    int value = func->cookie->field_18;
+    int value = func->cookie_cookie->field_18;
     if (func->baseRegister->number != 5 && func->baseRegister == func->frameRegister) {
-        if (func->field_e8 & 0x4000000) {
+        if (func->flags_e8 & 0x4000000) {
             CContext *state = &tlsContext;
             __assume(state != 0);
             tagSYM *table = state->registers;
@@ -156,11 +135,11 @@ void __fastcall UWEmitGSHandlerChecks(tagWRAPRGN *region, initil ***out)
     }
     value |= region->handlerFlags & 3;
 
-    if (func->flags & 1) {
+    if (func->flags_5c & 1) {
         number = value;
         APPEND_INT(where, number | 4);
-        APPEND_INT(where, func->frame->field_38 + func->field_4c);
-        APPEND_INT(where, func->field_4c);
+        APPEND_INT(where, func->frame->field_38 + func->alignment);
+        APPEND_INT(where, func->alignment);
     } else {
         number = value;
         *where = new_init((INIT_TYPE)1);

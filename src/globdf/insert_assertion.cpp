@@ -3,6 +3,7 @@
 // assertion tuples: one at the head of the block that the branch goes to, one at the head of the block that follows.
 // The layouts are the field offsets read off c2.dll 17.00.61030; the tuple and hash steps that the original has in line
 // are the library's (src/tuple, src/hash).
+#include "func.h"
 #include "context.h"
 
 enum tagMEMPOOL { MEMPOOL_TUPLE = 0 };
@@ -148,10 +149,6 @@ struct tagSYM {
 };
 #pragma pack(pop)
 
-struct tagFUNC {
-    char field_0[0x48];
-    int firstLine;                          // 0x48
-};
 
 struct tagFLOWEDGE {
     tagFLOWEDGE *nextSucc;                  // 0x00
@@ -453,7 +450,7 @@ void __fastcall GdfInsertAssertion(tagFUNC *func, Tuple *t, tagBLOCK *block)
         tagBLOCK *target = label->block;
         if (!target)
             target = ((LabelTuple *)Tuple::FindPrev(label, KIND_BLOCK))->block;
-        if (target->preds && !target->preds->nextPred 
+        if (target->preds && !target->preds->nextPred
             && !(label->next->kind == KIND_LABEL && IsShared(((LabelTuple *)label->next)->info))) {
             SetLine(func, label);
             AssertAfter(label, op, t->type, left, right);

@@ -1,6 +1,7 @@
 // build: ltcg /O2 /EHs-c-
 // Escape analysis of one function: finds the values that reach code the analysis cannot see and records the class
 // types that get out through them, until nothing changes.
+#include "func.h"
 #include "block.h"
 #include "bitvector.h"
 #include "pool.h"
@@ -77,11 +78,6 @@ public:
     static tagSYM *GetSymRef(Tuple *);
     unsigned char get_kind();
     tagSYM *get_reg();
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    int field_4;
-    struct { tagBLOCK *first; } *blocks;
 };
 // The two accessors stand here with their bodies: the link has to see that they leave ecx alone (one of the calls in
 // IsTrackedBase relies on it).

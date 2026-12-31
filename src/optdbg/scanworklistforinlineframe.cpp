@@ -1,4 +1,5 @@
 // Follows the inline frames from the outermost in to the work-list entry of the innermost one.
+#include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 struct tagSYMBOL;
@@ -67,9 +68,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 namespace OptDbg { struct SymDefRangeInfo; struct InlineeInfo; }
-struct tagFUNC {
-    tagSYMBOL *symbol;
-};
 struct CV_LVARFLAGS {
     unsigned short fIsParam : 1;
     unsigned short rest : 15;

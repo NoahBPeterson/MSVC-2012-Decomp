@@ -1,15 +1,9 @@
 // build: /Zc:wchar_t-
 // Emits a minimal placeholder stub for a non-CPU function skipped during code generation.
+#include "func.h"
 #include "context.h"
 struct tagSYMBOL;
 struct tagFLOWGRAPH;
-struct tagFUNC {
-    tagSYMBOL *sym;     // 0x00
-    int pad_04;         // 0x04
-    tagFLOWGRAPH *fg;   // 0x08
-    char pad_0c[0x0c];
-    void *field_18;     // 0x18
-};
 
 struct DATABUF {
     void Write(const char *data, unsigned int size);
@@ -44,7 +38,7 @@ void __fastcall SkipCodeGenForNonCPUFunc(tagSYMBOL *sym)
     tlsContext.func = fn;
     _WriteBarrier(); // Keep the current function store ahead of the context reset.
     tlsContext.line = 0;
-    ((void *&)tlsContext.funcSymtab) = fn->field_18;
+    ((void *&)tlsContext.funcSymtab) = fn->symtab;
     FgBuildFlowGraphMinimal(fn, false);
     FgNumberBlocksHelper(fn->fg, fn->sym, 1);
     FgFreeExistingGraph(fn);

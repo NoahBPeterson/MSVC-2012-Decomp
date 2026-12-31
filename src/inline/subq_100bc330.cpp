@@ -1,10 +1,10 @@
 // build: ltcg
 // Whether one call tuple is a candidate for inlining: the per-call test of the inline pass.
+#include "func.h"
 #include <intrin.h>
 #include "accessors.h"
 
 struct tagSYMBOL;
-struct tagFUNC;
 struct tagCALLGRAPHNODE;
 class Tuple;
 
@@ -54,9 +54,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 
-struct tagFUNC {
-    tagSYMBOL *entry;                               // 0
-};
 
 struct tagMAPENTRY {
     tagMAPENTRY *next;                              // 0

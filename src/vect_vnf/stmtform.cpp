@@ -1,6 +1,7 @@
 // build: ltcg
 // Initialisation of the statement form of a function: every basic block is split until it holds statements, or
 // labels and pragmas, or a single tuple that is neither.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -10,15 +11,7 @@
 
 
 
-struct tagFLOWGRAPH {
-    tagBLOCK *blocks;
-};
 
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    int field_4;
-    tagFLOWGRAPH *graph;
-};
 
 int __fastcall FgNumberBlocksHelper(tagFLOWGRAPH *graph, tagSYMBOL *func, int);
 void __fastcall SsaSetContainingBlocks(tagFUNC *func);

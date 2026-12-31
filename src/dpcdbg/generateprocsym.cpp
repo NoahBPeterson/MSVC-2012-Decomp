@@ -1,5 +1,6 @@
 // build: /GS /Zc:wchar_t-
 // Writes the procedure record of the shader: its name is the module's GUID.
+#include "func.h"
 #include <stddef.h>
 extern "C" __declspec(dllimport) int __stdcall WideCharToMultiByte(unsigned, unsigned long, const wchar_t *, int, char *, int, const char *, int *);
 #include <malloc.h>
@@ -43,11 +44,6 @@ struct Symbols {
     DebugSSubsection section;
 };
 struct DPCDebugSSymbols { void UpdateOffset(); };
-struct tagFUNC {
-    tagSYMBOL *sym;
-    char field_4[0x68];
-    unsigned long length;                           // +0x6c
-};
 #pragma pack(push, 1)
 struct PROCSYM32 {
     unsigned short reclen;

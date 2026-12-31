@@ -2,6 +2,7 @@
 // callee's formal parameters.
 // Declarations are local: only what the function reads is declared, at the offsets the code shows.
 
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include <string.h>
@@ -15,7 +16,6 @@ enum tagMEMPOOL { MEMPOOL_ZERO = 0 };
 
 struct tagSYMBOL;
 struct tagGRAPHNODE;
-struct tagGRAPH;
 
 
 
@@ -61,26 +61,8 @@ struct tagARGMAP {
     Tuple *field_c;                                  // 0xc
 };
 
-struct tagFUNC {
-    char field_0[4];                                 // 0x0
-    tagSYMBOL *field_4;                              // 0x4
-    tagGRAPH *graph;                                 // 0x8
-    char field_c[0x10];                              // 0xc
-    int field_1c;                                    // 0x1c
-    char field_20[0xc4];                             // 0x20
-    unsigned char field_e4;                          // 0xe4
-};
 
 
-struct tagGRAPH {
-    tagBLOCK *first;                                 // 0x0
-    tagBLOCK *last;                                  // 0x4
-    char field_8[8];                                 // 0x8
-    unsigned pool;                                   // 0x10
-    unsigned nodeSize;                               // 0x14
-    int field_18;                                    // 0x18
-    tagBLOCK *freeNodes;                             // 0x1c
-};
 
 // The branch target a branch operand keeps, packed.
 #pragma pack(push, 1)
@@ -130,7 +112,7 @@ void __fastcall SduHoistTuple(Tuple *t);
 Tuple *__fastcall SduMoveExpr(Tuple *t);
 int __fastcall ItfPartialInterf(Tuple *a, Tuple *b);
 int __fastcall PogoBiasedBranch(Tuple *t, int n);
-tagGRAPHNODE *__fastcall GrAllocNode(tagGRAPH *graph);
+tagGRAPHNODE *__fastcall GrAllocNode(tagFLOWGRAPH *graph);
 int __fastcall EhFirstCatch(Tuple *t);
 void __fastcall PogoFgSplitBlock(tagBLOCK *a, tagBLOCK *b, Tuple *t);
 
@@ -225,12 +207,12 @@ tagARGMAP *__fastcall BuildArgMap(tagFUNC *func, Tuple *callee, Tuple *call)
     tagARGMAP *last;
     Tuple *arg;
 
-    if (func->field_4) {
+    if (func->result) {
         tagARGMAP *map = (tagARGMAP *)getmem(8, sizeof(tagARGMAP));
         map->field_4 = DefinitionOf(call->src->next);
         map->field_c = Tuple::Copy(map->field_4->src, MEMPOOL_ZERO);
         map->field_c->prev = 0;
-        map->field_8 = SSGetBESym(func->field_4);
+        map->field_8 = SSGetBESym(func->result);
         map->field_8->field_34 = map;
         map->field_8->base->field_1c = (int)func;
         arg = call->src->next;
@@ -309,14 +291,14 @@ tagARGMAP *__fastcall BuildArgMap(tagFUNC *func, Tuple *callee, Tuple *call)
                 }
                 Tuple *kept = map->field_c;
                 if ((ReadDefinition(kept)->opcode == 0x553 && IntrinsicOf(ReadDefinition(kept)) == 0x21b)
-                    || (func->field_e4 & 0x40)
+                    || (func->low & 0x40)
                     || KilledAsTree(ReadDefinition(kept), call))
                     map->field_c = 0;
             } else if (value->kind == 2) {
                 if ((value->operandFlags & 0x100) || KilledBetween(value, def, call))
                     map->field_c = 0;
             } else if (value->kind == 6) {
-                if ((func->field_e4 & 0x40) || (value->operandFlags & 0x100) || KilledBetween(value, def, call)) {
+                if ((func->low & 0x40) || (value->operandFlags & 0x100) || KilledBetween(value, def, call)) {
                     map->field_c = 0;
                 } else {
                     Tuple *address = map->field_c->src;

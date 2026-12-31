@@ -1,6 +1,7 @@
 // build: ltcg
 // globdf.obj: GdfInsertArtificialAssign. The layouts are the field offsets read off the disassembly of c2.dll 17.00.61030.
 
+#include "func.h"
 #include "accessors.h"
 #include "context.h"
 #include <stddef.h>
@@ -68,10 +69,6 @@ struct tagSYM {
     Tuple *field_37;               // 0x37
 };
 
-struct tagFUNC {
-    char field_0[0x48];
-    int field_48;                  // 0x48
-};
 
 struct tagBLOCK {
     tagBLOCK *next;                // 0x00
@@ -220,7 +217,7 @@ static __forceinline void SetCurrentLine(tagFUNC *func, Tuple *next)
     // Through addresses counted from the structure's start: as plain members c2 orders the loads differently.
     *(int *)((char *)&tlsContext + offsetof(CContext, line)) = Read_line(next);
     if (Read_line(next))
-        *(int *)((char *)&tlsContext + offsetof(CContext, sourceLine)) = Read_line(next) + func->field_48;
+        *(int *)((char *)&tlsContext + offsetof(CContext, sourceLine)) = Read_line(next) + func->firstLine;
 }
 
 static __forceinline void EnterAssign(Tuple *assign)

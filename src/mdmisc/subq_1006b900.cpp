@@ -1,25 +1,8 @@
 // build: ltcg
 // The size of a function's frame, before its prologue is written (mdmisc.obj).
+#include "func.h"
 #include "symbol.h"
 #include "context.h"
-struct tagFUNC {
-    unsigned char field_0[0x4c];
-    long field_4c;                  // 0x4c
-    unsigned char field_50[0x58 - 0x50];
-    unsigned long frameReg;         // 0x58
-    unsigned char field_5c;         // 0x5c: bit 0: the frame is addressed from a register of its own
-    unsigned char field_5d[0x74 - 0x5d];
-    tagSYM *frameSym;               // 0x74
-    unsigned char field_78[4];
-    tagSYM *stackSym;               // 0x7c
-    unsigned char field_80[0xa4 - 0x80];
-    long argumentSize;              // 0xa4: the largest argument area of its calls
-    unsigned char field_a8[0xac - 0xa8];
-    unsigned long savedEarly;       // 0xac: registers the code saves with moves of its own
-    unsigned char field_b0[0xe4 - 0xb0];
-    unsigned long field_e4;         // 0xe4
-    unsigned long field_e8;         // 0xe8
-};
 
 // An entry of the table of physical registers.
 struct tagMOD {
@@ -88,7 +71,7 @@ unsigned long MdmEstimateFrameInfo(tagFUNC *func, int homes, unsigned long local
             saved += 8;
         }
     }
-    unsigned long flags = func->field_e8;
+    unsigned long flags = func->flags_e8;
     unsigned long size = 0;
     if (flags & 0x80)
         saved += 8;
@@ -99,7 +82,7 @@ unsigned long MdmEstimateFrameInfo(tagFUNC *func, int homes, unsigned long local
     }
     unsigned long align = ((unsigned long &)tlsContext.default_align);
     arguments = (arguments - 1 + align) & ~(align - 1);
-    unsigned long flags2 = func->field_e4;
+    unsigned long flags2 = func->flags;
     long offset;
     if ((flags2 & 0x1000) || (flags & 0x100)) {
         offset = 0xf0;
@@ -119,8 +102,8 @@ unsigned long MdmEstimateFrameInfo(tagFUNC *func, int homes, unsigned long local
         size += 8;
     if (size && (size + 8 + saved) % ((unsigned long &)tlsContext.default_align))
         size += 8;
-    if (!noFrame && (func->field_5c & 1))
-        size += func->field_4c;
+    if (!noFrame && (func->flags_5c & 1))
+        size += func->alignment;
     if (savedSize)
         *savedSize = saved;
     if (usesMoves)
@@ -137,5 +120,5 @@ unsigned long MdmEstimateFrameInfo(tagFUNC *func, int homes, unsigned long local
 __declspec(noinline) int MdmIsOneOfFrameRegs(tagFUNC *func, unsigned long reg)
 {
     return reg == func->frameReg || reg == func->frameSym->number || reg == func->stackSym->number ||
-           ((func->field_e8 & 0x4000000) && reg == 6);
+           ((func->flags_e8 & 0x4000000) && reg == 6);
 }

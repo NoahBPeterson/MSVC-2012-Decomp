@@ -7,6 +7,7 @@
 // operands (or the operands the copy came from), its branch is redirected to the side that is known to be taken.
 // With copy propagation allowed, the successor's compare is rebuilt on fresh operands and folded when
 // propagation turns both sides into constants.
+#include "func.h"
 #include "block.h"
 #include "accessors.h"
 #include "context.h"
@@ -119,13 +120,6 @@ struct tagARC {
 
 
 struct tagFLOWGRAPH;
-struct tagFUNC {
-    void *symbol;
-    int field_4;
-    tagFLOWGRAPH *graph;
-    char field_c[0xd8];
-    unsigned flags;
-};
 
 extern TupleType g_103f3870;
 extern const unsigned char TupCCInverse[];

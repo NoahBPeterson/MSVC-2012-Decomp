@@ -1,4 +1,5 @@
 // Generates the code of an exception handler funclet as a function of its own, once.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
@@ -19,15 +20,6 @@ struct tagEHFUNCLET {
 struct tagFUNCLETLIST {
     tagEHFUNCLET *funclet;
     tagFUNCLETLIST *next;
-};
-struct tagFUNC {
-    char field_0[8];
-    tagBLOCK **blocks;              // 0x08
-    char field_c[0x20];
-    tagEHFUNCLET *funclet;          // 0x2c
-    tagFUNCLETLIST *funclets;       // 0x30
-    char field_34[0xb0];
-    unsigned field_e4;
 };
 struct tagEHSTATE {
     char field_0[0x20];
@@ -55,9 +47,9 @@ char *getmem(unsigned, unsigned);
 int EhMdGenFunclet(Tuple *t)
 {
     tagFUNC *owner = t->eh->state->func;
-    if (owner->field_e4 & 0x100000)
+    if (owner->flags & 0x100000)
         return 0;
-    owner->field_e4 |= 0x100000;
+    owner->flags |= 0x100000;
     tagFUNC *f = t->eh->state->func;
     tlsContext.sourceLine = 0;
     tlsContext.line = 0;
@@ -84,7 +76,7 @@ int EhMdGenFunclet(Tuple *t)
     link->funclet = funclet;
     tlsContext.func->funclets = link;
     funclet->kind = 7;
-    funclet->head = (*f->blocks)->head;
+    funclet->head = (*f->blocks_block)->head;
     funclet->next = 0;
     funclet->field_10 = 0;
     funclet->field_c = 0;

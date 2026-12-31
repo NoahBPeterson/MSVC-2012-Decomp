@@ -1,6 +1,7 @@
 // build: ltcg
 // fgopt.obj: a function's call of itself in tail position becomes a jump to its entry. Built at link time: the
 // original knows that get_kind leaves ecx alone, and which arguments Remove and PogoFgHandleTRE do not read.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -8,7 +9,6 @@
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 #pragma pack(push, 1)
-struct tagFUNC;
 struct tagSYMBOL;
 struct tagPAS;
 struct tagARC;
@@ -29,21 +29,7 @@ struct tagARC {
     tagBLOCK *target;              // 0x0c
 };
 
-struct tagFLOWGRAPH {
-    tagBLOCK *first;               // 0x00
-    tagBLOCK *last;                // 0x04
-};
 
-struct tagFUNC {
-    tagSYMBOL *field_0;           // 0x00
-    char pad_4[4];
-    tagFLOWGRAPH *graph;          // 0x08
-    int field_c;                  // 0x0c
-    char pad_10[0x38];
-    int field_48;                 // 0x48
-    char pad_4c[0x98];
-    unsigned field_e4;            // 0xe4
-};
 
 
 // The two levels a symbol's field_c leads to, read by the struct-temporary promotion.
@@ -237,7 +223,7 @@ unsigned char FgConvertTailRecursionToLoop(tagFUNC *f, tagBLOCK *b, Tuple *call)
     tlsContext.line = call->line;
     _ReadWriteBarrier();
     if (call->line)
-        tlsContext.sourceLine = call->line + f->field_48;
+        tlsContext.sourceLine = call->line + f->firstLine;
 
     param = entryTuple->parameters;
     for (; argument; argument = argument->next) {

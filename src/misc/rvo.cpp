@@ -1,3 +1,5 @@
+#include "func.h"
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -10,10 +12,6 @@ struct TupleList { Tuple *first; };
 struct Entry {
     char field_0[0x1c];
     Tuple *first;
-};
-struct tagFUNC {
-    char field_0[8];
-    Entry **entry;
 };
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
@@ -36,7 +34,7 @@ void MscClearParamUsedAttrib(Tuple *call)
 // @ 0x100954f0 forced 0,1,2,3,10,11,4,5,9,6,7,8
 void MscRVOCleanup(tagFUNC *function)
 {
-    Tuple *t = (*function->entry)->first;
+    Tuple *t = (*function->blocks_block)->first;
     if (!t)
         return;
     do {

@@ -1,4 +1,5 @@
 // Reads how a partly inlined function was split and rebuilds the list of entries to the rest.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -43,15 +44,6 @@ struct tagEDGE {
     int field_10;
     int field_14;
     __int64 count;
-};
-struct tagFLOWGRAPH {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
-struct tagFUNC {
-    tagSYMBOL *sym;
-    tagSYMBOL *result;
-    tagFLOWGRAPH *blocks;
 };
 struct tagBLOCKLIST {
     tagBLOCK *block;

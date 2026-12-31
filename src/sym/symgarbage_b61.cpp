@@ -1,4 +1,5 @@
 // Collecting the back-end symbols a function no longer uses.
+#include "func.h"
 #include "symbol.h"
 #include "context.h"
 
@@ -31,10 +32,6 @@ struct tagBESYMTAB {
     tagBV *field_48;             // 0x48
 };
 
-struct tagFUNC {
-    char field_0[0xe4];
-    unsigned long flags;         // 0xe4
-};
 
 void SymWalkFunction(tagFUNC *, void (__fastcall *)(tagSYMWALKDATA *), int);
 void SymMarkVisited(tagSYMWALKDATA *);

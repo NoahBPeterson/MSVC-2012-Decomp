@@ -1,10 +1,10 @@
 // build: ltcg /Zc:wchar_t-
 // Post-process SEH scopes and control transfers.
+#include "func.h"
 #include "block.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
-struct tagFUNC;
 struct tagSYMBOL;
 struct tagSEHINFO;
 struct tagSYM;
@@ -63,12 +63,6 @@ __declspec(noinline) void Tuple::Remove(Tuple *t, int)
     Free(t);
 }
 
-struct tagFUNC {
-    char field_0[8];
-    tagBLOCK **blocks;
-    char field_c[0x3c];
-    int lineBase;                       // +0x48
-};
 #pragma pack(push, 1)
 struct tagSYM {
     char field_0[9];
@@ -244,8 +238,8 @@ void __fastcall WvmPostProcessSEH(tagFUNC *func)
     ComEhRecalcStates(func);
     tlsContext.freeScopes = 0;
     tlsContext.scopes = 0;
-    Tuple *end = func->blocks[1]->last;
-    Tuple *cursor = func->blocks[0]->first->next;
+    Tuple *end = func->blocks_block[1]->last;
+    Tuple *cursor = func->blocks_block[0]->first->next;
     while (cursor != end) {
         Tuple *t = cursor;
         Tuple *next = t->next;

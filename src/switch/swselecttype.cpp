@@ -1,23 +1,11 @@
 // build: ltcg
 // Picks the cheapest kind of code for a run of cases: compares, a jump table, or a table of bytes.
+#include "func.h"
 #include "tuple.h"
 #include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
-struct tagFUNC { char field_0[0x5c]; unsigned flags; };
-struct casenode_st {
-    casenode_st *next;
-    casenode_st *prev;
-    __int64 low;
-    __int64 high;
-    Tuple *label;
-    int field_1c;
-    __int64 field_20;
-    __int64 field_28;
-    __int64 field_30;
-    __int64 field_38;
-};
 #include "accessors.h"
 CHECKED_READ(size)
 // Per goal: the most cases for a linear search, field 1, the density, field 3.
@@ -29,7 +17,7 @@ static __forceinline const unsigned (&Limits())[4]
 }
 __declspec(noinline) int InDPStubProcessing()
 {
-    return ((tagFUNC *&)tlsContext.funcSymbol) && ((tagFUNC *)tlsContext.funcSymbol)->flags & 0x8000000;
+    return ((tagFUNC *&)tlsContext.funcSymbol) && ((tagFUNC *)tlsContext.funcSymbol)->flags_5c_u & 0x8000000;
 }
 unsigned long SwMdJumpTableSize(long, unsigned long, unsigned);
 unsigned long SwMdLinearSearchSize(casenode_st *, int);

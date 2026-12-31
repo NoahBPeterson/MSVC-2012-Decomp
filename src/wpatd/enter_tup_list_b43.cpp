@@ -1,5 +1,6 @@
 // build: ltcg
 // Whole-program analysis of tuple lists (wpatd.obj).
+#include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 
@@ -27,12 +28,6 @@ struct tagBESYMLIST {
     tagSYM *sym;
 };
 
-struct tagFUNC {
-    char field_0[0x3c];
-    Tuple *field_3c;                                // 0x3c
-    char field_40[0xe4 - 0x40];
-    unsigned field_e4;                              // 0xe4
-};
 
 char *getmem(unsigned pool, unsigned size);
 void WpaTDMakeAsmConserv(Tuple *p);
@@ -132,7 +127,7 @@ void __fastcall WpaTDEnterTupList(tagFUNC *func, Tuple *t, tagBESYMLIST **list)
                 if (!WpaSymIsUnaliasedScalar(sym))
                     continue;
                 if (WpaSymIsGlobal(sym) ||
-                    ((func->field_e4 & 0x800) &&
+                    ((func->flags & 0x800) &&
                      (sym->kind == 4 || sym->kind == 5 || sym->kind == 3 || sym->kind == 6))) {
                     if (!WpaSymIsListMember(*list, sym))
                         AddSym(list, sym);
@@ -150,7 +145,7 @@ void __fastcall WpaTDEnterTupList(tagFUNC *func, Tuple *t, tagBESYMLIST **list)
                 if (sym->base->next)
                     continue;
                 if ((sym->base->symbol && (sym->base->symbol->flags36 & 0x20)) || sym->kind == 4 ||
-                    ((func->field_e4 & 0x800) && (sym->kind == 5 || sym->kind == 6))) {
+                    ((func->flags & 0x800) && (sym->kind == 5 || sym->kind == 6))) {
                     if (!IsOnList(*list, sym))
                         AddSym(list, sym);
                 }

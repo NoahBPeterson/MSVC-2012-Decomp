@@ -5,6 +5,7 @@
 // namestring2 (p2symtab.obj): the decorated name a symbol is written under.
 // LtcgProcessSection (ltcg.obj): the ".cil$" sections of a CLR object, handed to the module state.
 
+#include "func.h"
 #include <string.h>
 #include <malloc.h>
 #include "context.h"
@@ -16,7 +17,6 @@ template <size_t N> int sprintf_s(char (&buffer)[N], const char *format, ...);
 struct tagCALLGRAPHNODE;
 struct tagFILEMAPLIST;
 struct tagOBJMAPLIST;
-struct tagFUNC;
 
 #pragma pack(push, 1)
 struct tagSYMBOL {
@@ -42,11 +42,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 
-struct tagFUNC {
-    tagSYMBOL *symbol;      // 0x00
-    char field_4[0xe0];
-    unsigned flags;         // 0xe4
-};
 
 struct tagILMAP {
     char *cur;              // 0x00: where the reader stands

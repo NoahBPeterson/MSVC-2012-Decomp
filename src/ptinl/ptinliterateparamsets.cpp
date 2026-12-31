@@ -1,4 +1,5 @@
 // Solves the four data-flow problems of partial inlining over the blocks until nothing changes.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "bitvector.h"
@@ -13,18 +14,6 @@ struct tagARC {
     tagARC *nextPred;
     tagBLOCK *from;
     tagBLOCK *to;
-};
-struct tagGRAPH {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    tagSYMBOL *hidden;
-    tagGRAPH *graph;
-    char field_c[0xd8];
-    unsigned flags;                 // 0xe4
-    unsigned flags2;                // 0xe8
 };
 struct tagSBVNEXTPOS {
     int field_0;

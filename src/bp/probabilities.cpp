@@ -1,15 +1,9 @@
 // Block-probability entry points of the pogo pass.
 // build: /Oy
+#include "func.h"
 #include "block.h"
 #include "context.h"
 
-struct tagFLOWGRAPH {
-    tagBLOCK *first;
-};
-struct tagFUNC {
-    char field_0[8];
-    tagFLOWGRAPH *graph;   // 0x08
-};
 
 void __fastcall BpBlockProbabilities(tagBLOCK *block);
 void __fastcall BpComputeFlowgraphPogoProbabilities(tagFUNC *func);

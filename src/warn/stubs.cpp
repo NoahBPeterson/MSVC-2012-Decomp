@@ -1,5 +1,6 @@
 // Warning passes (warn.obj): the search for uses of a symbol after an instruction, and the recursive use search.
 // The declarations are written out here, as far as these functions use them.
+#include "func.h"
 #include "bitvector.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
@@ -190,10 +191,6 @@ struct CALLTARGETS {
     CALLTARGET *first;                                  // 0x00
 };
 
-struct tagFUNC {
-    char pad_0[0x48];
-    int firstLine;                                      // 0x48
-};
 
 int ApparentlyLegalUseBeforeDef(Tuple *t, Tuple *use);
 void RtcUninitAddSym(tagSYM *sym);

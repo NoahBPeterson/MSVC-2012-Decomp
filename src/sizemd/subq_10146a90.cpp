@@ -1,4 +1,5 @@
 // build: /O2
+#include "func.h"
 #include "context.h"
 enum TyBaseType { TY_BASE_1 = 1 };
 enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };
@@ -60,10 +61,6 @@ public:
     static void InsertBefore(Tuple *where, Tuple *t);
 };
 
-struct tagFUNC {
-    char field_0[0x48];
-    unsigned firstLine;           // 0x48
-};
 
 Tuple *__fastcall SzoRetypeLeaf(Tuple *t, TupleType type, int);
 void __fastcall SymSetSyDef(tagSYM *sym, Tuple *def);
@@ -91,7 +88,7 @@ Tuple *__fastcall SmdWidenImmediate(Tuple *t)
     unsigned short line = t->line;
     ((unsigned &)tlsContext.line) = line;
     if (t->line)
-        ((unsigned &)tlsContext.sourceLine) = t->line + tlsContext.func->firstLine;
+        ((unsigned &)tlsContext.sourceLine) = t->line + tlsContext.func->firstLine_u;
     Tuple *next;
     for (Tuple *leaf = t->src; leaf; leaf = next) {
         next = leaf->next;

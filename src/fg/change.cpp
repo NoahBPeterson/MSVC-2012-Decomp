@@ -1,5 +1,6 @@
 // Changing an endpoint relinks both adjacency lists. Save the old arc
 // information before GrDeleteEdge can put the node on the free list.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include <intrin.h>
@@ -30,20 +31,7 @@ struct tagLOOP {
 };
 
 
-struct tagFLOWGRAPH {
-    char pad_0[0x10];
-    int pool;
-    int field_14;
-    int arcSize;
-    int field_1c;
-    tagARC *freeArc;
-};
 
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    int field_4;
-    tagFLOWGRAPH *graph;
-};
 
 char *__fastcall getmem(unsigned int, unsigned int);
 void __fastcall GrDeleteEdge(tagGRAPH *, tagGRAPHEDGE *);
@@ -90,7 +78,7 @@ void __fastcall FgChangeSink(tagARC *arc, tagBLOCK *block, tagFUNC *func)
     if (added)
         graph->freeArc = added->nextOut;
     else
-        added = (tagARC *)getmem(graph->pool, graph->arcSize);
+        added = (tagARC *)getmem(graph->pool_int, graph->arcSize_int);
     added->nextOut = src->outgoing;
     added->nextIn = block->incoming;
     added->source = src;

@@ -3,6 +3,7 @@
 // of the functions that were inlined.
 // The bodies of callees below are here because the whole-program link has seen the real ones: it leaves out arguments
 // that they do not read, and keeps values in the registers that they leave alone.
+#include "func.h"
 #include "block.h"
 #include "context.h"
 struct tagMOD;
@@ -110,16 +111,6 @@ public:
     unsigned char size;                             // 0x24: of the encoded instruction
     char field_25[3];
     SegmentInfo *segment;                           // 0x28
-};
-struct tagGRAPH { tagBLOCK *entry; };
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    int field_4;
-    tagGRAPH *graph;                                // 0x8
-    char field_c[0x1c];
-    tagLOCBLK *blocks;                              // 0x28
-    char field_2c[0xc0];
-    tagSYMBOL *coldSymbol;                          // 0xec: the separated part of the function
 };
 struct tagLINERANGE {
     tagLINERANGE *next;
@@ -277,7 +268,7 @@ static __forceinline unsigned char SegmentKind(const Tuple *t)
 // @ 0x101db230 forced frame align on; reg _frame$1 ecx
 void CDbgInfoGenerator::CollectBinaryAnnotation()
 {
-    for (tagLOCBLK *blk = func->blocks; blk; blk = blk->next) {
+    for (tagLOCBLK *blk = func->blocks_28; blk; blk = blk->next) {
         if (blk->frame) {
             InlinedFrame *frame = blk->frame;
             frame->index = 0;
@@ -288,7 +279,7 @@ void CDbgInfoGenerator::CollectBinaryAnnotation()
     }
 
     int count = 0;
-    for (tagLOCBLK *blk = func->blocks; blk; blk = blk->next) {
+    for (tagLOCBLK *blk = func->blocks_28; blk; blk = blk->next) {
         InlinedFrame *frame = blk->frame;
         if (frame && frame->userCode && !frame->index) {
             ++count;

@@ -1,13 +1,8 @@
 // build: ltcg
+#include "func.h"
 #include "symbol.h"
 #include "catch_records.h"
 #include "context.h"
-struct tagFUNC {
-    char field_0[0x48];
-    unsigned lineBase;
-    char field_4c[0x9c];
-    unsigned flags;
-};
 tagSYM *SymMakeUserVar(tagSYMBOL *);
 int EhGenFunclet(Tuple *);
 Tuple *EhgUpdateEhState(int, int, _eh_info *, Tuple *);
@@ -56,7 +51,7 @@ void NumOPEHENDTRY(Tuple *t, tagFUNC *func)
     _eh_try_info *owner = exceptData(t)->tryInfo;
     _eh_info *info = owner->info;
     ehstate_pop();
-    if (func->flags & 2) {
+    if (func->flags_e8 & 2) {
         exceptData(t)->tryInfo->endState = tlsContext.nextState - (owner->finallyInfo != 0) - 1;
     } else {
         exceptData(t)->tryInfo->endState = tlsContext.nextState - 1;
@@ -65,7 +60,7 @@ void NumOPEHENDTRY(Tuple *t, tagFUNC *func)
             // volatile: the original reads the line again after it has stored the current one.
             *(volatile unsigned *)&((unsigned &)tlsContext.line) = ((volatile Tuple *)next)->line;
             if (next->line)
-                ((unsigned &)tlsContext.sourceLine) = func->lineBase + next->line;
+                ((unsigned &)tlsContext.sourceLine) = func->lineBase_u + next->line;
         }
         EhgUpdateEhState(info->previousState, -2, 0, t);
     }

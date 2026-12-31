@@ -1,4 +1,5 @@
 // Drops the arguments of every call that the called function is known not to read.
+#include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -46,11 +47,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 struct tagBLOCK { char field_0[0x1c]; Tuple *first; };
-struct tagFUNC {
-    int field_0;
-    int field_4;
-    tagBLOCK **blocks;
-};
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
@@ -84,7 +80,7 @@ static __forceinline unsigned KnownFlags(tagCALLGRAPHNODE *node)
 // @ 0x100e15b0 forced 0,23,1,22,2,3,4,5,9,10,11,12,13,14,15,17,19,20,21,24,6,7,8,18,16~; conv ?MscRemoveDeadArgument@@YIXPAUtagFUNC@@PAVTuple@@1@Z dead=1; frame align pad
 void MscRemoveDeadArguments(tagFUNC *func)
 {
-    for (Tuple *t = func->blocks[0]->first; t; t = t->next) {
+    for (Tuple *t = func->blocks_block[0]->first; t; t = t->next) {
         if (t->kind == 0xe) {
             tagSYMBOL *sym = Tuple::GetCallFeSym(t);
             if (sym && sym->storage == 4 && TakesPlainArguments(sym) && (KnownFlags(sym->node) & 1)) {

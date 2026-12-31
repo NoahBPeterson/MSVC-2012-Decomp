@@ -1,8 +1,5 @@
+#include "func.h"
 #include "context.h"
-struct tagFUNC {
-    char field_0[0xe4];
-    unsigned flags;
-};
 int EhSyncWalk(tagFUNC *, int);
 
 // @ 0x100996c0 forced 0,1,4,6,5,2,3~; frame align pad

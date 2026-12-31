@@ -1,6 +1,7 @@
 // build: ltcg /GS
 // The final pass of lowering over the instructions of a function (finlower.obj): copies of a register to itself go,
 // and instructions get shorter forms of the same effect.
+#include "func.h"
 #include "bitvector.h"
 #include <string.h>
 #include "accessors.h"
@@ -74,13 +75,6 @@ __declspec(noinline) unsigned long Tuple::get_opcode() { return opcode; }
 __declspec(noinline) unsigned char Tuple::get_kind() { return kind; }
 
 struct tagBLOCK { char field_0[0x1c]; Tuple *first, *last; };
-struct BlockList { tagBLOCK *first, *last; };
-struct tagFUNC {
-    char field_0[8];
-    BlockList *blocks;              // 0x08
-    char field_c[0xe4 - 0xc];
-    unsigned flagsE4;               // 0xe4
-};
 
 extern TupleType g_103fa654;                      // a four-byte integer
 extern const TupleType g_103e7370, g_103e736c, g_103e7368;

@@ -1,21 +1,12 @@
 // Encoding costs of operands, and the frame offset that setjmp saves.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagFUNC;
 
 
 
-struct tagGRAPH {
-    tagBLOCK *entry;
-};
-struct tagFUNC {
-    char field_0[8];
-    tagGRAPH *graph;                    // +0x08
-    char field_c[0xb8 - 0xc];
-    long frameOffset;                   // +0xb8
-};
 
 // @ 0x10253610 exact
 unsigned MdmOprEncodeCost(Tuple *t)
@@ -55,7 +46,7 @@ void MdmPatchSetJmps(tagFUNC *func)
             __assume(state != 0);
             Tuple *reg = Tuple::FindReg(t->src, state->registers + 3);
             TupleType type = reg->type;
-            Tuple::MakeUnary(0x114, type, reg, Tuple::MakeEa(0x4fe, type, 0, -func->frameOffset, reg, 0),
+            Tuple::MakeUnary(0x114, type, reg, Tuple::MakeEa(0x4fe, type, 0, -func->frameOffset_b8, reg, 0),
                              Tuple::InsertBefore, t);
         }
     }

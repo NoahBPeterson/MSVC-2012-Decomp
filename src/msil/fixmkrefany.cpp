@@ -1,5 +1,7 @@
 // build: ltcg /Ob1
 // A typed reference that was made once and is read in several places: the intrinsic that makes it moves to each reader.
+#include "func.h"
+#include "block.h"
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 enum TyBaseType { TYBT_STRUCT = 6 };
 enum TyFEAlign { TYFEA_DEFAULT = 0 };
@@ -73,13 +75,6 @@ public:
 struct Block {
     char field_0[0x1c];
     Tuple *first;
-};
-struct Graph {
-    Block *entry;
-};
-struct tagFUNC {
-    int field_0, field_4;
-    Graph *graph;
 };
 
 // Kept as a call: it leaves ecx alone, and the caller relies on that.

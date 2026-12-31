@@ -1,4 +1,5 @@
 // Makes the symbol under which a funclet is entered and puts it into the exception text section.
+#include "func.h"
 #include "context.h"
 enum tagMEMPOOL { SymbolPool = 4 };
 enum tagSSR_TYPE { SSR_FUNCTION = 4, SSR_LABEL = 14 };
@@ -33,9 +34,6 @@ struct tagSYMBOL {
     long uses;
 };
 #pragma pack(pop)
-struct tagFUNC {
-    tagSYMBOL *sym;
-};
 extern "C" void *__cdecl memset(void *, int, unsigned);
 extern "C" unsigned char _interlockedbittestandset(long volatile *, long);
 #pragma intrinsic(_interlockedbittestandset)

@@ -1,5 +1,6 @@
 // The two sets at +0x10 and +0x14 of a block's allocation record track
 // which neighbours have been seen and which can propagate through the block.
+#include "func.h"
 #include "block.h"
 #include "bitvector.h"
 #include "context.h"
@@ -12,13 +13,6 @@ struct tagSBVNEXTPOS {
 struct tagARC {
     tagARC *nextOut, *nextIn;
     tagBLOCK *from, *to;
-};
-struct tagFLOWGRAPH {
-    tagBLOCK *first;
-};
-struct tagFUNC {
-    char field_0[8];
-    tagFLOWGRAPH *graph;
 };
 
 union tagNCOLTRACE {

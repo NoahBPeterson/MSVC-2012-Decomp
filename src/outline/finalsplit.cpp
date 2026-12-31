@@ -1,4 +1,5 @@
 // Finalizing the split of a function into an outlinee and its parent.
+#include "func.h"
 #include "fleet/tuple_s062.h"
 #include "context.h"
 
@@ -17,18 +18,6 @@ struct SymAux {
     unsigned char byte_41;
 };
 
-struct tagFUNC {
-    tagSYMBOL *sym;                     // 0
-    char pad_4[0xe4 - 4];
-    union {
-        unsigned long field_e4;         // 0xe4
-        unsigned char byte_e4;
-    };
-    union {
-        unsigned long field_e8;         // 0xe8
-        unsigned char byte_e8;
-    };
-};
 #pragma pack(pop)
 
 struct OutlineTls {
@@ -46,7 +35,7 @@ void __fastcall OtlFinalizeFuncSplit(tagFUNC *f, tagFUNC *other)
 {
     tagSYMBOL *sym = f->sym;
     unsigned long mask = sym->field_5c;
-    int flag = (f->byte_e4 & 0x80) || (f->byte_e8 & 0x38);
+    int flag = (f->byte_e4 & 0x80) || (f->flags_e8_u8 & 0x38);
 
     if (OtlScanFuncForAttribs(other, f, mask, flag)) {
         if ((sym->field_5c & 0x2000) && (sym->field_5c & 0x40)) {
@@ -56,10 +45,10 @@ void __fastcall OtlFinalizeFuncSplit(tagFUNC *f, tagFUNC *other)
             warning(4, 0x2ca, und_namew(nameSym, 1));
         }
         sym->field_b2->byte_41 = 0;
-        f->field_e4 &= 0xfa5f677f;
-        f->field_e8 &= 0xfffcfec5;
+        f->flags &= 0xfa5f677f;
+        f->flags_e8 &= 0xfffcfec5;
         OtlScanFuncForAttribs(f, 0, mask, flag);
-        if ((f->field_e4 & 0xa00000) == 0) {
+        if ((f->flags & 0xa00000) == 0) {
             ((OutlineTls &)tlsContext.tls_dd1c).clear_dd1c = 0;
             ((OutlineTls &)tlsContext.tls_dd1c).clear_dd20 = 0;
         }

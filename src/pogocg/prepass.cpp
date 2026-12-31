@@ -2,6 +2,7 @@
 // build: ltcg
 // The whole-program link sees PogoCgDontProbe's body (below, as in pogocg.obj) and so
 // keeps ecx across its calls.
+#include "func.h"
 #include "context.h"
 struct tagCALLGRAPHNODE {
     char pad_00[0xfc];
@@ -34,10 +35,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 
-struct tagFUNC {
-    char pad_00[0xe4];
-    unsigned int flags_e4;     // 0xe4
-};
 
 extern "C" __declspec(dllimport) unsigned long __stdcall PogoDbReadFunctionChecksum(tagPGDFUNCRECORD *pgd);
 

@@ -1,5 +1,6 @@
 // Stack allocation entry. A symbol page contains a packed sequence of
 // 0x64-byte back-end symbols, with a pointer just past the last one.
+#include "func.h"
 #include "symbol.h"
 #include "context.h"
 struct tagSYMBOL {
@@ -20,15 +21,6 @@ struct SymbolPage {
 struct tagBESYMTAB {
     char field_0[0x10];
     SymbolPage *pages;
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    char field_4[0x58];
-    unsigned char flags_5c;
-    char field_5d[11];
-    tagSYMBOL *cookie;
-    char field_6c[0x78];
-    unsigned flags;
 };
 struct tagBV;
 struct tagSYMWALKDATA;

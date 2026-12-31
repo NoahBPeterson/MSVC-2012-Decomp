@@ -1,5 +1,6 @@
 // build: ltcg
 // Splits blocks at code_seg pragmas that name a segment other than the function's own, drops the others, then rebuilds the flow graph.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
@@ -38,14 +39,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 struct tagSYMBOL;
-struct tagFLOWGRAPH {
-    tagBLOCK *first;
-};
-struct tagFUNC {
-    tagSYMBOL *sym;
-    int field_4;
-    tagFLOWGRAPH *graph;
-};
 #include <string.h>
 #pragma intrinsic(strlen)
 Tuple *PogoOptBlockFindCodesegTuple(tagBLOCK *);

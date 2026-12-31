@@ -2,6 +2,7 @@
 // WpaBUCollectRestrictParams (wpabu.obj): which arguments of a call can be restrict parameters of the callee.
 // The callees' bodies stand in this file because the whole-program link knows which registers they leave alone:
 // the callee symbol stays in ecx and edx across the trackable tests, and the symbol in edx across the list test.
+#include "func.h"
 #include "context.h"
 struct tagBV;
 class ValidateNoWorkerWrite;
@@ -60,9 +61,6 @@ struct SpecInfo {
     Tuple *volatile def;            // 0x18: volatile keeps the test as a compare against memory
 };
 
-struct tagFUNC {
-    tagSYMBOL *symbol;
-};
 
 enum tagMEMPOOL { POOL_BITS = 5 };
 tagBV *SbvCreate(tagMEMPOOL pool);

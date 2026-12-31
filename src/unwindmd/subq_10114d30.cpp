@@ -1,16 +1,11 @@
 // build: ltcg
 // Extend the prologue across saves and remove the saved registers from the mask.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagFUNC {
-    char field_0[8];
-    tagBLOCK **blocks;
-    char field_c[0xa0];
-    long savedRegs;
-};
 struct RegisterEntry {
     char field_0[0x2c];
     unsigned index;
@@ -34,7 +29,7 @@ void UWExtendProlog(tagFUNC *func)
 {
     Tuple *last = 0;
     int ok = 1, seen = 0;
-    for (Tuple *t = (*func->blocks)->head; t; t = t->next) {
+    for (Tuple *t = (*func->blocks_block)->head; t; t = t->next) {
         if (t->flags & TUPLE_IS_INSTR)
             ok = 0;
         if (t->opcode == 0x59f)

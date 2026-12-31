@@ -1,17 +1,11 @@
 // Dropping the phis that nothing uses.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 
 
 
-struct tagGRAPH {
-    tagBLOCK *blocks;                                   // 0x00
-};
 
-struct tagFUNC {
-    int field_0[2];                                     // 0x00
-    tagGRAPH *graph;                                    // 0x08
-};
 
 static __forceinline void Unlink(Tuple *t)
 {

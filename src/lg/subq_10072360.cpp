@@ -1,6 +1,7 @@
 // build: ltcg
 // LgFindLoops (lg.obj): builds the loop tree of a function from its blocks and arcs. The whole-program link is needed
 // for the call of FgIsTransferTarget: the original counts on it leaving edx, the label, alone.
+#include "func.h"
 #include "block.h"
 #include "bitvector.h"
 #include "tuple.h"
@@ -29,13 +30,6 @@ struct tagLOOP {
     tagBLOCK *first, *last;              // 0x14, 0x18
     char field_1c[0x30];
     unsigned flags;                      // 0x4c
-};
-struct tagFUNC {
-    char field_0[8];
-    tagBLOCK *blocks;                    // 0x08: the list's head, not a block of the code
-    tagLOOP *loops;                      // 0x0c
-    char field_10[0xd4];
-    unsigned flags;                      // 0xe4
 };
 
 enum { LOOP_IRREDUCIBLE = 1, LOOP_HAS_TRY = 4 };
@@ -172,15 +166,15 @@ static __forceinline tagBLOCK *MakePreheader(tagFUNC *func, tagBLOCK *header)
     return block;
 }
 
-// @ 0x10072360 forced 0,1,2,3,6,7,10,11,81,19,36,37,38,39,32,20,4,5~,44,45,46,62,63,64,76,77,78,79,80,65,74,75,57,59,60,58,12,13,21,22,24,35,26,28,29,17,42,9,8,14,16,15,33,34,47,48,49,50,51,52,53,54,55,56~,69,70,30,31~,18,43,40,41,25,23,61,27/67,68,72,73,71,66; frame align pad; counts entry=1000 bi@97.0=0:0:0 fill; speed off; cse L30#7 off; reg t829#2 eax; reg t801 eax; slot _split$1$10536 -8; slot _last$1$10541 -12; slot _counts$1$10557 -12; slot _label$1$10554 -12; slot _source$1$10551 -12
+// @ 0x10072360 forced 0,1,2,3,6,7,10,11,81,19,36,37,38,39,32,20,4,5~,44,45,46,62,63,64,76,77,78,79,80,65,74,75,57,59,60,58,12,13,21,22,24,35,26,28,29,17,42,9,8,14,16,15,33,34,47,48,49,50,51,52,53,54,55,56~,69,70,30,31~,18,43,40,41,25,23,61,27/67,68,72,73,71,66; frame align pad; counts entry=1000 bi@97.0=0:0:0 fill; speed off; cse L30#7 off; reg t829#2 eax; reg t801 eax; slot _split$1$11158 -8; slot _last$1$11163 -12; slot _counts$1$11179 -12; slot _label$1$11176 -12; slot _source$1$11173 -12
 int LgFindLoops(tagFUNC *func, int split)
 {
     tagLOOP *tail = NewLoop();
     func->loops = tail;
     tagBLOCK *block;
-    for (block = func->blocks->next; block; block = block->next)
+    for (block = func->blocks_8_block->next; block; block = block->next)
         block->loop = 0;
-    for (block = func->blocks->next; block; block = block->next) {
+    for (block = func->blocks_8_block->next; block; block = block->next) {
         tagLOOP *loop;
         tagBLOCK *before;
         tagARC *arc;

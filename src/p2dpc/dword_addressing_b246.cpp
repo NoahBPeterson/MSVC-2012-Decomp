@@ -1,6 +1,8 @@
 // build: ltcg
 // Addresses in the shader's memory count bytes; the memory itself is an array of words. This pass finds the pointer
 // symbols whose every definition can be given in words and moves the division by four to where a byte address is needed.
+#include "func.h"
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -19,13 +21,6 @@ struct tagBESYMTAB {
 struct tagBLOCK_ {
     char field_0[0x1c];
     Tuple *first, *last;
-};
-struct BlockRange { tagBLOCK_ *first, *last; };
-struct tagFUNC {
-    char field_0[8];
-    BlockRange *blocks;
-    char field_c[0x3c];
-    unsigned lineBase;                   // 0x48
 };
 struct callStubInfo {
     char field_0[0x5c];
@@ -95,7 +90,7 @@ static __forceinline void SetLine(Tuple *t)
     ((unsigned &)tlsContext.line) = LineOf(t);
     _ReadWriteBarrier();
     if (LineOf(t))
-        ((unsigned &)tlsContext.sourceLine) = t->line + tlsContext.func->lineBase;
+        ((unsigned &)tlsContext.sourceLine) = t->line + tlsContext.func->lineBase_u;
 }
 
 static __forceinline int IsDwordAddress(tagSYM *sym)

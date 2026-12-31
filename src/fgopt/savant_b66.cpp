@@ -1,15 +1,14 @@
 // fgopt.obj: the minimal flow graph build; inline.obj: the inliner's size test.
 // The compiler-internal records are known only from the code that reads them, so their member names are inferred;
 // the public function names and their mangled types are exactly those of c2.dll 17.00.61030.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagFUNC;
 struct tagFGDAGGRAPH;
 struct tagDAGNODE;
 struct tagSYMBOL;
-struct tagFLOWGRAPH;
 
 // A node of the fg DAG (offsets read off the code here and of FgDagUseTailNode/FgDagRemoveFromReadyList).
 struct tagDAGNODE {
@@ -31,15 +30,6 @@ struct tagFGDAGGRAPH {
     unsigned char field_3c;    // 0x3c
 };
 
-struct tagFUNC {
-    tagSYMBOL *symbol;         // 0x00
-    int field_4;               // 0x04
-    tagFLOWGRAPH *graph;       // 0x08
-    char pad_c[0x48 - 0xc];
-    int field_48;              // 0x48
-    char pad_4c[0xe4 - 0x4c];
-    unsigned flags;            // 0xe4
-};
 
 // The tuple a symbol points at from +0x37 (packed: it sits unaligned).
 #pragma pack(push, 1)
@@ -79,17 +69,6 @@ struct LabelTuple {
 #include <stdlib.h>
 #include <string.h>
 
-struct tagFLOWGRAPH {
-    tagBLOCK *first;           // 0x00
-    tagBLOCK *last;            // 0x04
-    tagBLOCK *field_8;         // 0x08
-    tagBLOCK *field_c;         // 0x0c
-    int field_10;              // 0x10: pool number of the block pool
-    int field_14;              // 0x14: size of one block
-    int field_18;              // 0x18
-    tagBLOCK *freeBlocks;      // 0x1c
-    tagBLOCK *field_20;        // 0x20
-};
 
 
 // A symbol: only what this file reads. The pointer at 0xb2 sits unaligned.
@@ -237,7 +216,7 @@ int __fastcall InlineeIsTooBig(tagFUNC *func, Tuple *t1, Tuple *t2)
                 if (x->kind == 2 && SymOf(x)->field_8 == 5 && KindOf(x->next) == 7
                     && (y = t->next)->opcode == 0x546 && (sym = SymOf(x))->field_c->field_10 == 0) {
                     Tuple *u = src->next;
-                    if (func->field_4)
+                    if (func->hiddenParam_int)
                         u = u->next;
                     Tuple *v = t2->parameters;
                     while (u) {

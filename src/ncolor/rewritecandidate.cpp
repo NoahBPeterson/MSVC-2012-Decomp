@@ -2,6 +2,7 @@
 // definitions go back to memory, or it was only there for a value nobody reads.
 // build: ltcg
 
+#include "func.h"
 #include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
@@ -43,10 +44,6 @@ extern const BitWord BIT_masks[];
 // Sparse words start immediately after the 32-bit bit position.
 
 struct tagBLOCK;
-struct tagFUNC {
-    char field_0[0x48];
-    unsigned lineBase;
-};
 struct tagSYM {
     TupleType type;
     char field_4[5];
@@ -141,7 +138,7 @@ static __forceinline unsigned char KindOf(Tuple *t)
 #define SET_LINE(t)                                                                                                    \
     ((unsigned &)tlsContext.line) = (t)->line;                                                                                      \
     if ((t)->line)                                                                                                     \
-        ((unsigned &)tlsContext.sourceLine) = (t)->line + func->lineBase;
+        ((unsigned &)tlsContext.sourceLine) = (t)->line + func->lineBase_u;
 
 // A vector of at most 16 bytes.
 #define BASE_TYPE(type) (((type).bits >> 12) & 0x1f)

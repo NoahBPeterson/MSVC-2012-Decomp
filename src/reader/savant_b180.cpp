@@ -3,13 +3,13 @@
 // The back-end types these functions read are declared here as the code uses them, with
 // 17.00.61030's offsets; the static members keep the compiler's own signatures so the calls
 // carry the original names.
+#include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 struct tagSYMBOL;
 struct tagSYMTAB;
-struct tagFUNC;
 struct tagCALLGRAPHNODE;
 class ValidateNoWorkerWrite;
 
@@ -93,9 +93,6 @@ struct tagSYMBOL {
     };
 };
 
-struct tagFUNC {
-    tagSYMBOL *symbol;                              // 0x00
-};
 
 // Read through an accessor so that each test of the flags stays a test in memory.
 static __forceinline InlineData *Data(tagFUNC *f) { __assume(f != 0); return f->symbol->inlineData; }

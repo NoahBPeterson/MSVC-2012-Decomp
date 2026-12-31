@@ -1,6 +1,7 @@
 // build: ltcg
 // Reverse copy propagation (globopt.obj): `t = e; x = t` becomes `x = e`. GoptCanonicalize has listed the temporaries
 // with several definitions; a temporary with one definition is handled where its instruction carries flag 0x40.
+#include "func.h"
 #include "block.h"
 #include "accessors.h"
 #include "context.h"
@@ -83,14 +84,6 @@ struct tagSYMINFO {
     tagGOPTLIST *uses;                              // 0x60: the copies that read it
 };
 
-struct tagGRAPH {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
-struct tagFUNC {
-    char field_0[8];
-    tagGRAPH *graph;                                // 0x08
-};
 
 CHECKED_READ(kind)
 CHECKED_READ(dst)

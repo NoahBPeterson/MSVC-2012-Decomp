@@ -3,9 +3,9 @@
 // candidate limit (50), overlay locals whose live ranges never meet and hand the groups back.
 // Shape and algorithm from the 2005 reference source (MSVC-2005-Decomp c2/mdmiscw.c);
 // the offsets are read from this binary's disassembly.
+#include "func.h"
 #include "context.h"
 struct tagSYM;
-struct tagFUNC;
 struct tagWVMOVERLAY;
 struct tagTUPLE;
 struct tagBLOCK;
@@ -40,17 +40,6 @@ struct tagBLOCK {
     char field_0[0x1c];
     tagTUPLE *first;                          // 0x1c
     tagTUPLE *end;                            // 0x20
-};
-struct FlowGraph {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
-struct tagFUNC {
-    tagTUPLE *entry;                          // 0x00
-    char field_4[4];
-    FlowGraph *graph;                         // 0x08
-    char field_c[0xd8];
-    unsigned flags;                           // 0xe4
 };
 struct tagWVMOVERLAY {
     tagWVMOVERLAY *next;

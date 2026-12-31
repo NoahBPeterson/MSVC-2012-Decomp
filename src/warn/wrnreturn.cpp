@@ -1,4 +1,5 @@
 // Warns about paths that end a function without a return value.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "bitvector.h"
@@ -40,15 +41,6 @@ struct tagSYMBOL {
 struct tagNATURALLOOP;
 struct tagMOD { char field_0[0x388]; unsigned char flags_388; };
 struct tagARC { int field_0; tagARC *next; tagBLOCK *block; char field_c[4]; unsigned flags; };
-struct tagFLOWGRAPH { tagBLOCK *first, *last; };
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    int field_4;
-    tagFLOWGRAPH *graph;
-    char field_c[0xd8];
-    unsigned flags_e4;
-    unsigned flags_e8;
-};
 enum tagMEMPOOL;
 tagBV *BvAllocPbv(tagMEMPOOL);
 tagBV *FbvInit(tagBV *, tagMEMPOOL, unsigned long);

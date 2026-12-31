@@ -1,5 +1,6 @@
 // Small walks of vect_vnf.obj: a loop's blocks get their loop, the copy that a loop makes of its variable, dead
 // definitions, and the sinking of single-use expressions. None has a public name.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -7,11 +8,6 @@
 
 enum { KIND_BRANCH_1F = 0x1f, OPCODE_529 = 0x529 };
 
-struct tagFLOWGRAPH { tagBLOCK *first; tagBLOCK *last; };
-struct tagFUNC {
-    char field_0[8];
-    tagFLOWGRAPH *graph;                            // 0x08
-};
 
 // The record behind a do-loop's field_3c.
 struct DoLoopInfo {

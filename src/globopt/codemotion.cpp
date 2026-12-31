@@ -1,5 +1,6 @@
 // Intersect the available expressions at the block's incoming edges, then
 // move loop invariants. The header takes only edges from its own loop.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
@@ -12,10 +13,6 @@ struct tagARC {
 struct tagLOOP {
     char field_0[0x14];
     tagBLOCK *first;
-};
-struct tagFUNC {
-    char field_0[0x48];
-    unsigned firstLine;
 };
 
 void SbvCopy(tagBV *, tagBV *);
@@ -56,7 +53,7 @@ void GoptCodeMotionBlock(tagBLOCK *block, tagLOOP *loop, tagFUNC *fn)
         if (t->flags & TUPLE_IS_INSTR) {
             ((unsigned &)tlsContext.line) = t->line;
             if (t->line)
-                ((unsigned &)tlsContext.sourceLine) = t->line + fn->firstLine;
+                ((unsigned &)tlsContext.sourceLine) = t->line + fn->firstLine_u;
             if (t->kind == 0xc)
                 checkEmpty = true;
             Tuple *moved = GoptInvariantCodeMotion(t, loop, dominates);

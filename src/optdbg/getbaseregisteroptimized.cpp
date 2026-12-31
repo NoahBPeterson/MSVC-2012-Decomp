@@ -1,5 +1,6 @@
 // build: ltcg
 // Gives the base register of a symbol only when optimized code can address the symbol through it.
+#include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
@@ -75,22 +76,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 namespace OptDbg { struct SymDefRangeInfo; struct InlineeInfo; class CDbgInfoGenerator; }
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    char field_4[0x24];
-    tagLOCBLK *blocks;
-    char field_2c[0x40];
-    int field_6c;
-    char field_70[4];
-    tagSYM *field_74;
-    tagSYM *field_78;
-    char field_7c[0x68];
-    unsigned field_e4;
-    char field_e8[4];
-    tagSYMBOL *field_ec;
-    char field_f0[4];
-    unsigned short field_f4;
-};
 struct CV_LVARFLAGS {
     unsigned short fIsParam : 1;
     unsigned short rest : 15;
@@ -164,15 +149,15 @@ __declspec(noinline) tagSYM *CDbgInfoGenerator::GetBaseRegister(tagFUNC *func, t
 {
     tagSYMBOL *symbol = sym->symbol;
     if (symbol->storage == 1 && ((symbol->field_3f & 0xe) == 6 || (symbol->field_42 & 0x80)))
-        return func->field_78;
-    return func->field_74;
+        return func->paramBase;
+    return func->frameRegister;
 }
 static __forceinline int IsStacked(tagSYM *sym) { return sym->kind == 5; }
 // @ 0x101dcb40 forced 0,1,2,11,3,4,5,6,7,8,9,10,12,13
 tagSYM *CDbgInfoGenerator::GetBaseRegisterOptimized(tagFUNC *func, tagSYM *sym)
 {
     tagSYM *base = GetBaseRegister(func, sym);
-    int framed = func->field_74 != func->field_78;
+    int framed = func->frameRegister != func->paramBase;
     if (base != &tlsContext.registers[5])
         return base;
     if (framed && (IsStacked(sym) != IsStacked(GetNormalizedSym(sym)) || IS_PARAM(Read_symbol(sym)) != IS_PARAM(GetNormalizedSym(sym)->symbol)))

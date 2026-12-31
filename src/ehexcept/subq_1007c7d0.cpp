@@ -1,6 +1,7 @@
 // CxxEH_canons (ehexcept.obj): brings the tuples of C++ exception handling into their canonical form. It keeps the stack
 // of open tries while it walks the function, expands the state pushes and pops, and marks the jumps that leave a try.
 // build: ltcg /Zc:wchar_t-
+#include "func.h"
 #include "block.h"
 #include "accessors.h"
 #include <intrin.h>
@@ -15,7 +16,6 @@ template<class T> static __forceinline auto Read_symbol(T *p) -> decltype(p->sym
 }
 
 class Tuple;
-struct tagFUNC;
 struct tagCALLGRAPHNODE;
 struct tagSYMBOL;
 
@@ -129,22 +129,10 @@ public:
     static Tuple *FindNextInstr(Tuple *);
     static Tuple *FindPrevInstr(Tuple *);
 };
-struct BlockList {
-    tagBLOCK *first;
-};
 enum {
     FUNC_NOTHROW_CALLS = 0x20,  // e4
     FUNC_CXX_STATES = 0x200000, // e4: the function has states to number
     FUNC_CXX_EH = 0x800000,     // e4
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;          // 00
-    int field_4;
-    BlockList *blocks;          // 08
-    char field_c[0x48 - 0xc];
-    int firstLine;              // 48
-    char field_4c[0xe4 - 0x4c];
-    unsigned flags;             // e4
 };
 struct tagMOD {
     char field_0[0x388];

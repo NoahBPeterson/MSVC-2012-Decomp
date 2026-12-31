@@ -1,15 +1,11 @@
 // Expands setjmp: puts the frame and the buffer into the argument registers and calls the library function.
+#include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
 struct tagSYMBOL;
-struct tagFUNC {
-    char field_0[0xe4];
-    unsigned flags_e4;
-    unsigned flags_e8;
-};
 extern TupleType g_103fa5bc;
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;

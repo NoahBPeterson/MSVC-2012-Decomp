@@ -1,4 +1,5 @@
 // Enters an arc into the exit lists of the loops it leaves, or follows the arcs before it to find the exits.
+#include "func.h"
 #include "block.h"
 #include "context.h"
 struct tagLOOP {
@@ -11,13 +12,6 @@ struct tagARC {
     tagBLOCK *from, *to;
     char field_10[0x14];
     int id;
-};
-struct tagGRAPH {
-    tagBLOCK *first;
-};
-struct tagFUNC {
-    char field_0[8];
-    tagGRAPH *graph;
 };
 char *getmem(unsigned, unsigned);
 struct ExitArc {

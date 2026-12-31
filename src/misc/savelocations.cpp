@@ -1,3 +1,4 @@
+#include "func.h"
 #include "block.h"
 struct tagBV;
 struct Edge {
@@ -9,14 +10,6 @@ struct tagSHRINKLOC {
     tagBLOCK *block;
     int field_8;
     Edge *edge;
-};
-struct tagFLOWGRAPH {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
-struct tagFUNC {
-    char field_0[8];
-    tagFLOWGRAPH *graph;
 };
 unsigned char FbvTestBit(tagBV *bv, unsigned long bit);
 

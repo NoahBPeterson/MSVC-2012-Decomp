@@ -1,10 +1,8 @@
 // HLSL bytecode emission for a function.
+#include "func.h"
 #include "context.h"
 struct tagSYMBOL;
 struct DATABUF;
-struct tagFUNC {
-    tagSYMBOL *symbol;
-};
 
 // The blob interface by vtable slot (cf. VObj in shader.cpp).
 struct Blob {

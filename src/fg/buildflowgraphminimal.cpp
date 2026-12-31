@@ -1,39 +1,18 @@
 // fg.obj: the minimal flow graph build. The original favours speed here (the profile found it hot).
 // The compiler-internal records are known only from the code that reads them, so their member names are inferred;
 // the public function names and their mangled types are exactly those of c2.dll 17.00.61030.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
 
 #pragma optimize("t", on)
-struct tagFUNC;
 struct tagSYMBOL;
-struct tagFLOWGRAPH;
 
-struct tagFUNC {
-    tagSYMBOL *symbol;         // 0x00
-    int field_4;               // 0x04
-    tagFLOWGRAPH *graph;       // 0x08
-    char pad_c[0x48 - 0xc];
-    int field_48;              // 0x48
-    char pad_4c[0xe4 - 0x4c];
-    unsigned flags;            // 0xe4
-};
 
 #include <stdlib.h>
 #include <string.h>
 
-struct tagFLOWGRAPH {
-    tagBLOCK *first;           // 0x00
-    tagBLOCK *last;            // 0x04
-    tagBLOCK *field_8;         // 0x08
-    tagBLOCK *field_c;         // 0x0c
-    int field_10;              // 0x10: pool number of the block pool
-    int field_14;              // 0x14: size of one block
-    int field_18;              // 0x18
-    tagBLOCK *freeBlocks;      // 0x1c
-    tagBLOCK *field_20;        // 0x20
-};
 
 
 // A symbol: only what this file reads. The pointer at 0xb2 sits unaligned.
@@ -185,13 +164,13 @@ void __fastcall FgBuildFlowGraphMinimal(tagFUNC *func, bool)
         tagFLOWGRAPH *graph = (tagFLOWGRAPH *)getmem(3, 0x34);
         graph->first = 0;
         graph->last = 0;
-        graph->field_8 = 0;
-        graph->field_c = 0;
-        graph->field_10 = 3;
-        graph->field_14 = 0xe0;
-        graph->field_18 = 0x38;
+        graph->firstDFO = 0;
+        graph->dfoHead = 0;
+        graph->pool_int = 3;
+        graph->blockSize = 0xe0;
+        graph->arcSize_int = 0x38;
         graph->freeBlocks = 0;
-        graph->field_20 = 0;
+        graph->freeArc = 0;
         _ReadWriteBarrier();   // keeps the stores in the order of the fields, as the original has them
         func->graph = graph;
 
@@ -199,9 +178,9 @@ void __fastcall FgBuildFlowGraphMinimal(tagFUNC *func, bool)
         if (graph->freeBlocks) {
             block = graph->freeBlocks;
             graph->freeBlocks = block->next;
-            memset(block, 0, graph->field_14);
+            memset(block, 0, graph->blockSize);
         } else {
-            block = (tagBLOCK *)getmem(graph->field_10, graph->field_14);
+            block = (tagBLOCK *)getmem(graph->pool_int, graph->blockSize);
         }
         block->prev = graph->last;
         if (!graph->first)

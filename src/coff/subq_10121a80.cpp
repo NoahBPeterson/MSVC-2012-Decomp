@@ -1,4 +1,5 @@
 // The COFF symbol of a front-end symbol (coff.obj).
+#include "func.h"
 #include "context.h"
 extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
 extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockShared(void **);
@@ -219,10 +220,6 @@ extern AccessControlled<void *(__fastcall *)(unsigned), ValidateNoWorkerWrite> g
 class SymbolEmission {
 public:
     static AccessControlled<bool, ValidateNoWorkerWrite> DeferSymbolEmission;
-};
-struct tagFUNC {
-    char field_0[0xe0];
-    unsigned long tokenSymbol;  // 0xe0
 };
 
 // Read again at each use.

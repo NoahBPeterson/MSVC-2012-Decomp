@@ -1,7 +1,7 @@
 // Pads the instruction stream where the exception state changes, and numbers the leaves since each try end.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
-struct tagFUNC;
 struct tagSYMTAB;
 struct RegionList {
     struct tagREGION *region;
@@ -20,10 +20,6 @@ struct tagREGION {
     char field_4c[0x10];
     Tuple *start;
 };
-struct tagFLOWGRAPH {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
 #pragma pack(push, 1)
 struct tagSYMBOL {
     int field_0;
@@ -36,20 +32,6 @@ struct tagSYMBOL {
     unsigned short labelFlags;
 };
 #pragma pack(pop)
-struct tagFUNC {
-    tagSYMBOL *sym;
-    int field_4;
-    tagFLOWGRAPH *graph;
-    char field_c[0xc];
-    tagSYMTAB *symtab;
-    char field_1c[0x10];
-    tagREGION *region;
-    RegionList *regions;
-    char field_34[0x14];
-    int field_48;
-    char field_4c[0x98];
-    unsigned flags;
-};
 extern TupleType g_103fa83c;
 extern TupleType g_103fa840;
 void RgnRemoveOpleave(tagFUNC *, int);

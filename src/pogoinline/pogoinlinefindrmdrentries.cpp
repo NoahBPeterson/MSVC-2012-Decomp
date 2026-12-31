@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Lists the blocks where the part of a function that stays behind is entered.
+#include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
@@ -61,15 +62,6 @@ struct tagBLOCK {
     unsigned long number;
     char field_bc[0x14];
     __int64 count;
-};
-struct tagFLOWGRAPH {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
-struct tagFUNC {
-    tagSYMBOL *sym;
-    tagSYMBOL *result;
-    tagFLOWGRAPH *blocks;
 };
 struct tagBLOCKLIST {
     tagBLOCK *block;

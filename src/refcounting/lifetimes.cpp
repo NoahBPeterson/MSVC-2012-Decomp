@@ -1,4 +1,5 @@
 // build: /Ob1 /EHs-c-
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "pool.h"
@@ -7,11 +8,6 @@
 #include "context.h"
 
 struct tagBV;
-struct FlowGraph { tagBLOCK *first; };
-struct tagFUNC {
-    char field_0[8];
-    FlowGraph *graph;
-};
 struct tagMOD {
     char field_0[0x398];
     unsigned char flags;

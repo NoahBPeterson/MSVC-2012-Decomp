@@ -1,11 +1,11 @@
 // PtInlGetInlinee (ptinl.obj): prepares a function for being inlined partially.
+#include "func.h"
 #include "block.h"
 #include "bitvector.h"
 #include "context.h"
 
 class Tuple;
 struct tagMOD;
-struct tagFUNC;
 
 // A symbol of the compiler's own tables.
 #pragma pack(push, 1)
@@ -40,17 +40,8 @@ struct tagBLOCKLIST {
     int field_8;                                 // 0x08
 };
 
-struct tagFLOWGRAPH {
-    tagBLOCK *first;                             // 0x00
-    tagBLOCK *last;                              // 0x04
-};
 struct tagGRAPH;
 
-struct tagFUNC {
-    tagSYMBOL *symbol;                           // 0x00
-    int field_4;                                 // 0x04
-    tagFLOWGRAPH *graph;                         // 0x08
-};
 
 
 void __fastcall WpaGenConstParamInfoUse(tagFUNC *func);

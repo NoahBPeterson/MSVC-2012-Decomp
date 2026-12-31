@@ -1,4 +1,5 @@
 // Estimates how often the blocks and arcs of a function run.
+#include "func.h"
 #include "block.h"
 #include "context.h"
 struct tagLOOP {
@@ -13,13 +14,6 @@ struct tagARC {
     tagBLOCK *from, *to;
     char field_10[8];
     unsigned __int64 count;
-};
-struct tagGRAPH {
-    tagBLOCK *first;
-};
-struct tagFUNC {
-    char field_0[8];
-    tagGRAPH *graph;
 };
 enum tagMEMPOOL { FlowGraphPool = 6 };
 char *getmem(unsigned, unsigned);

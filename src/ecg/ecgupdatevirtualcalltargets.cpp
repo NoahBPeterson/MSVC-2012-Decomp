@@ -113,13 +113,6 @@ public:
     char field_44[8];
     unsigned short site;
 };
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    int field_4;
-    struct Blocks {
-        struct Block { char field_0[0x1c]; Tuple *first; } *entry;
-    } *blocks;
-};
 tagBV *BvAllocPbv(tagMEMPOOL);
 static __forceinline tagBV *NewSet(tagMEMPOOL pool)
 {
@@ -144,6 +137,7 @@ struct Vftable {
     VftableSlot *GetSlot(unsigned long index);
 };
 }
+#include "func.h"
 #include "pool.h"
 #include <vector>
 typedef std::vector<TypeSystem::Vftable *, UTCPoolAllocator<8, TypeSystem::Vftable *> > VftableVector;

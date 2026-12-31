@@ -1,12 +1,9 @@
 // Locate the instruction where the global-register pass inserts an entry load.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagFUNC {
-    char pad_0[0x48];
-    int lineBase;
-};
 
 #include "accessors.h"
 Tuple *__fastcall ItfDefInRange(Tuple *first, Tuple *last, Tuple *operand);

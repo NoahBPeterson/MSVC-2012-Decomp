@@ -1,5 +1,6 @@
 // build: ltcg /GS /O2 /Oy-
 // Canonicalise register operands, then count the remaining memory references.
+#include "func.h"
 #include "block.h"
 #include "accessors.h"
 #include <malloc.h>
@@ -75,15 +76,6 @@ struct SymbolPage {
 struct tagBESYMTAB {
     char field_0[0x10];
     SymbolPage *pages;
-};
-struct tagFLOWGRAPH { tagBLOCK *first, *last; };
-struct tagFUNC {
-    int field_0, field_4;
-    tagFLOWGRAPH *graph;
-    char field_c[0x48 - 0xc];
-    unsigned lineBase;
-    char field_4c[0xe4 - 0x4c];
-    unsigned flags;
 };
 
 // The map from front-end symbols to the back end's entries for them.
@@ -340,7 +332,7 @@ void NColCanon(tagFUNC *func)
             Tuple *next = t->next;
             ((unsigned &)tlsContext.line) = Read_line(t);
             if (Read_line(t))
-                ((unsigned &)tlsContext.sourceLine) = func->lineBase + Read_line(t);
+                ((unsigned &)tlsContext.sourceLine) = func->lineBase_u + Read_line(t);
             if (t->opcode == 0x518)
                 NColMdTransformEnterload(t);
             else if (t->opcode == 0x519)

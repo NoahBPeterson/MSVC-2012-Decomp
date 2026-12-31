@@ -1,4 +1,5 @@
 // build: ltcg
+#include "func.h"
 #include "bitvector.h"
 #include <intrin.h>
 #include "context.h"
@@ -31,21 +32,6 @@ struct tagSYM {
     char field_44[0x20];
 };
 
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    char field_4[0x48];
-    int maxAlignment;
-    char field_50[0x18];
-    int field_68;
-    char field_6c[8];
-    tagSYM *field_74, *field_78, *field_7c;
-    char field_80[0x1c];
-    unsigned char field_9c;
-    char field_9d[0x47];
-    unsigned char flagsE4;
-    char field_e5[3];
-    unsigned flags;
-};
 
 struct tagMOD {
     char field_0[0x396];
@@ -104,7 +90,7 @@ static __forceinline tagSYM *StackSymbol(int number)
 
 static __forceinline bool CheckBuffers()
 {
-    return ((tlsContext.module->flags & 1) && tlsContext.func->field_68) || (tlsContext.func->flagsE4 & 1);
+    return ((tlsContext.module->flags & 1) && tlsContext.func->cookie) || (tlsContext.func->flagsE4_u8 & 1);
 }
 
 static __forceinline int StackAlignment(tagSYM *sym)
@@ -129,7 +115,7 @@ __declspec(noinline) int GSBufferCandidate(tagFUNC *func, tagSYMBOL *local)
         return 0;
     if (!(local->flags & 0x4000000))
         return 0;
-    if (func->flagsE4 & 8)
+    if (func->flagsE4_u8 & 8)
         return 1;
     return local->size > 4;
 }
@@ -266,7 +252,7 @@ void StackPack::ColorStackElements(tagFUNC *func, tagBV *)
         assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\stackpack.cpp", 0x460);
 
     // Reuse a fixed slot only if the symbol fits at its existing alignment.
-    int reusable = func->field_9c ? tempsFound : 0;
+    int reusable = func->shadowFree ? tempsFound : 0;
     reusable = tlsContext.tls_116b8 ? 0 : reusable;
     for (tagSYM *sym = head; sym; sym = sym->next) {
         if (sym->kind == 5)
@@ -280,9 +266,9 @@ void StackPack::ColorStackElements(tagFUNC *func, tagBV *)
 
     if (total > 128 || CheckBuffers())
         QSortColors(tempCount, colorCount - 1, 1);
-    if (total > 256 && (func->flags & 0x4000000) &&
-        func->field_74 == StackSymbol(5) && func->field_78 == StackSymbol(5) &&
-        func->field_7c == StackSymbol(5))
+    if (total > 256 && (func->flags_e8 & 0x4000000) &&
+        func->frameRegister == StackSymbol(5) && func->paramBase == StackSymbol(5) &&
+        func->stackSym == StackSymbol(5))
         PartitionSortedColors(func, 0);
 
     // Assign one offset per color and retain the member lists for later passes.

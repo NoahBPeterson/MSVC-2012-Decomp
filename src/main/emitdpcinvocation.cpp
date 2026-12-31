@@ -1,6 +1,6 @@
 // Writes the byte code of a compute shader function unless the thread is only collecting, then publishes its frame summary.
+#include "func.h"
 #include "context.h"
-struct tagFUNC;
 class BottomUpInformation {
 public:
     void PublishFrame();
@@ -15,9 +15,6 @@ struct tagSYMBOL {
     FuncInfo *info;
 };
 #pragma pack(pop)
-struct tagFUNC {
-    tagSYMBOL *sym;
-};
 extern volatile long AbortInProgress;
 extern "C" void __fastcall ExitPass(unsigned long);
 void WriteHLSLByteCode(tagFUNC *);

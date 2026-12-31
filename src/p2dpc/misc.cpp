@@ -1,5 +1,7 @@
 // build: /GS
 // Miscellaneous p2dpc entry points.
+#include "func.h"
+#include "block.h"
 #include "tuple.h"
 #include "pool.h"
 #include <map>
@@ -8,13 +10,6 @@
 struct tagBLOCK_ {
     char field_0[0x1c];
     Tuple *first, *last;
-};
-struct BlockRange { tagBLOCK_ *first, *last; };
-struct tagFUNC {
-    char field_0[8];
-    BlockRange *blocks;
-    char field_c[0x3c];
-    unsigned lineBase;
 };
 
 struct ptrInfo {
@@ -68,7 +63,7 @@ void DPProcessStubBufferInfoAndContextErrorCheck(tagFUNC *fn)
         Tuple *next = t->next;
         ((unsigned &)tlsContext.line) = t->line;
         if (t->line)
-            ((unsigned &)tlsContext.sourceLine) = tlsContext.func->lineBase + t->line;
+            ((unsigned &)tlsContext.sourceLine) = tlsContext.func->lineBase_u + t->line;
         if (t->flags & TUPLE_IS_INSTR) {
             if (!contextChecked) {
                 Tuple *opnd;

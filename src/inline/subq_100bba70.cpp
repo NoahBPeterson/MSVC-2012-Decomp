@@ -3,6 +3,7 @@
 // surrounds each. On the way it counts the instructions and brings trees that would be live across a statement end to
 // their uses.
 // InDPStubProcessing has its body here because GetInlineCandidates relies on the registers that it leaves alone.
+#include "func.h"
 #include "block.h"
 #include "accessors.h"
 #include "context.h"
@@ -82,18 +83,6 @@ public:
     static void Free(Tuple *);
 };
 
-struct tagBLOCKS {
-    tagBLOCK *first;
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;              // 0x00
-    int field_4;
-    tagBLOCKS *blocks;              // 0x08
-    char field_c[0x48 - 0xc];
-    int baseLine;                   // 0x48
-    char field_4c[0xe4 - 0x4c];
-    unsigned flags;                 // 0xe4
-};
 
 struct tagCANDIDATES {
     tagCANDIDATES *next;            // 0x00

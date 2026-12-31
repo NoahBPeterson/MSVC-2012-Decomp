@@ -1,18 +1,12 @@
 // build: ltcg /O2
 // MscVolatileCleanup: a tuple that touches volatile memory on one side only has to show it on the other side too:
 // volatilize it, or drop the volatile alias sets that have no volatile operand left.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 struct tagSYM;
 enum { };
 
-struct Graph {
-    tagBLOCK *first;
-};
-struct tagFUNC {
-    char field_0[8];
-    Graph *graph;
-};
 
 // The caller keeps `instr` in ecx over this call, so the body stands here as in tuple/operands.cpp.
 __declspec(noinline) int Tuple::HasVolatilePASSrc(Tuple *instr)

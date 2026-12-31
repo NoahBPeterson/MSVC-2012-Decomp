@@ -1,4 +1,5 @@
 // Builds the iterated dominance frontier of the blocks in the work list.
+#include "func.h"
 #include "block.h"
 #include "bitvector.h"
 #include <intrin.h>
@@ -31,14 +32,6 @@ struct SSABLKLIST {
     SSABLKLIST *next;               // 0x04
 };
 
-struct tagFLOWGRAPH {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
-struct tagFUNC {
-    char pad_00[8];
-    tagFLOWGRAPH *graph;            // 0x08
-};
 
 extern const BitWord BIT_masks[];
 extern const BitWord BIT_clear_masks[];

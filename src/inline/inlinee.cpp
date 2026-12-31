@@ -2,6 +2,7 @@
 // InlineInlinee (inline.obj): puts the body of a function in the place of a call to it. The actual arguments and the
 // returned value are connected with the caller's code, the body's instructions are linked in between a pair of pragmas,
 // and what is left of the call and of the function's entry and exit is taken out.
+#include "func.h"
 #include "block.h"
 #include "accessors.h"
 #include "context.h"
@@ -211,23 +212,6 @@ static __forceinline void RemoveHere(Tuple *t)
     Tuple::Free(t);
 }
 
-struct FlowGraph {
-    tagBLOCK *firstBlock;
-    tagBLOCK *lastBlock;
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    int field_4;
-    FlowGraph *flowGraph;                          // 0x8
-    char field_c[0xc];
-    tagSYMTAB *symbolTable;                        // 0x18
-    char field_1c[0x2c];
-    int firstLine;                                 // 0x48
-    char field_4c[0x24];
-    int field_70;
-    char field_74[0x70];
-    unsigned flags;                                // 0xe4
-};
 
 template<class T, class V> class AccessControlled {
 public:
@@ -560,7 +544,7 @@ int InlineInlinee(tagFUNC *inlinee, tagFUNC *caller, Tuple *entry, Tuple *where,
     if (tlsContext.profileMode)
         call->probe = 0;
     if (tlsContext.profileMode == 2 && (FPogoNtoskrnl.value || FPogoKmode.value))
-        State()->func->field_70 = State()->func->field_70 + inlinee->field_70;
+        State()->func->frameSize_int = State()->func->frameSize_int + inlinee->frameSize_int;
     if (refInstr)
         RefCounting::CompleteRefInstrFromInliner(refInstr, call, begin, end, value, map);
     WrnUpdateMarklist(marks, call, begin);

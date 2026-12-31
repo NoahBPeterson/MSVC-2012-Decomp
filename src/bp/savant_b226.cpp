@@ -1,5 +1,6 @@
 // Functions of bp.obj, sehgenw.obj and ptinl.obj. The instruction list and the
 // thread state are declared here as each function reads them.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -9,8 +10,6 @@
 
 
 struct tagSYMBOL;
-struct tagFUNC;
-struct tagBLOCKLIST;
 struct tagSEHINFO;
 struct tagEXCEPTINFO;
 struct casenode_st;
@@ -116,14 +115,6 @@ struct tagSEHINFO {
     unsigned flags;          // 0x40
 };
 
-struct tagBLOCKLIST {
-    tagBLOCK *first;         // 0x00
-    tagBLOCK *last;          // 0x04
-};
-struct tagFUNC {
-    char field_0[8];
-    tagBLOCKLIST *blocks;    // 0x08
-};
 
 // What a label tuple's field_2c points at; only the EH state is written here.
 #pragma pack(push, 1)
@@ -298,8 +289,8 @@ struct casenode_st {
 
 tagBV *__fastcall BvAllocPbv(int);
 void __fastcall SbvFree(tagBV *);
-void __fastcall PtInlCodeMotion(tagFUNC *, tagBLOCKLIST **, unsigned long *);
-void __fastcall PtInlFindRemainderParams(tagFUNC *, tagBLOCKLIST *, tagBV *, tagBV *);
+void __fastcall PtInlCodeMotion(tagFUNC *, tagFLOWGRAPH **, unsigned long *);
+void __fastcall PtInlFindRemainderParams(tagFUNC *, tagFLOWGRAPH *, tagBV *, tagBV *);
 Tuple *__fastcall PtInlUpdateEntryParamList(tagFUNC *, Tuple *, tagBV *, tagBV *, tagBV *, unsigned long);
 void __fastcall PtInlClearFuncAttribs(tagFUNC *);
 void __fastcall RdrSetXmmFlagsFromTuple(tagFUNC *, Tuple *);
@@ -309,5 +300,5 @@ unsigned int __fastcall PogoGetProfileCount(int, __int64 *);
 PROBEINFO *__fastcall PogoSetBranchInfo(Tuple *, int, unsigned);
 Tuple *__fastcall SwGenSwitch(casenode_st *, Tuple *);
 
-void __fastcall PtInlFinishRemainder(tagFUNC *func, tagBLOCKLIST *list, unsigned long limit);
+void __fastcall PtInlFinishRemainder(tagFUNC *func, tagFLOWGRAPH *list, unsigned long limit);
 

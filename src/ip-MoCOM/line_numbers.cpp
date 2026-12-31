@@ -1,11 +1,7 @@
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 
-struct tagGRAPH { tagBLOCK *first, *last; };
-struct tagFUNC {
-    char field_0[8];
-    tagGRAPH *graph;
-};
 
 namespace MoCOM {
 // @ 0x1017b6e0 forced 0,3,1,4,5,6,7,9,10,14,15,16,11,12,13,2,8; reg first edi; reg entry ecx; reg current esi

@@ -1,6 +1,7 @@
 // build: /GS /Zc:wchar_t-
 // RdrPragma (reader.obj): reads a PRAGMA node: line numbers, warnings, inlining and optimisation settings, and the
 // markers that later phases look for.
+#include "func.h"
 #include "context.h"
 #pragma pack(push, 1)
 struct tagSYMBOL {
@@ -12,19 +13,6 @@ struct tagSYMBOL {
 #pragma pack(pop)
 struct warning_struct {
     short code, level;
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;                                  // 0x00
-    char field_4[0x20 - 4];
-    int pragstat;                                       // 0x20
-    warning_struct *warnings;                           // 0x24, code -1 at the end
-    char field_28[0x38 - 0x28];
-    int field_38;
-    char field_3c[0x48 - 0x3c];
-    unsigned long firstLine;                            // 0x48
-    char field_4c[0xe4 - 0x4c];
-    int flags;                                          // 0xe4
-    int flags2;                                         // 0xe8
 };
 struct tagMOD {
     char field_0[0x398];
@@ -220,8 +208,8 @@ void RdrPragma(tagFUNC *func, tagTUPSTACK **pstack, tagNODE *node, Tuple **posit
         if (unsigned long value = node->value) {
             unsigned long current = SetLine(value);
             ((unsigned long &)tlsContext.sourceLine) = current;
-            tlsContext.line = (unsigned short)(((unsigned long &)State()->sourceLine) - func->firstLine > 0xffff
-                ? 0xffff : ((unsigned long &)State()->sourceLine) - func->firstLine);
+            tlsContext.line = (unsigned short)(((unsigned long &)State()->sourceLine) - func->firstLine_u > 0xffff
+                ? 0xffff : ((unsigned long &)State()->sourceLine) - func->firstLine_u);
         }
         break;
     case 0x0f:
@@ -249,7 +237,7 @@ void RdrPragma(tagFUNC *func, tagTUPSTACK **pstack, tagNODE *node, Tuple **posit
         } else {
             tlsContext.listStart = Tuple::MakeTupList(OPLIST, g_103ea4bc);
         }
-        func->flags |= 0x40;
+        func->flags_int |= 0x40;
         break;
     }
     case 0x1a:                                          // ... that ends here
@@ -261,7 +249,7 @@ void RdrPragma(tagFUNC *func, tagTUPSTACK **pstack, tagNODE *node, Tuple **posit
         tlsContext.listEnd = 0;
         break;
     case 0x1f:
-        func->pragstat = node->value;
+        func->pragstat_int = node->value;
         if (!tlsContext.compilingInlinee)
             MscProcessPragstat(func);
         break;
@@ -286,31 +274,31 @@ void RdrPragma(tagFUNC *func, tagTUPSTACK **pstack, tagNODE *node, Tuple **posit
         break;
     case 0x2b:
         RdrTupStackPush(&stack, Tuple::MakePragma(0x5a9));
-        func->flags2 |= 0x800000;
+        func->flags2_int |= 0x800000;
         break;
     case 0x2c:
         RdrTupStackPush(&stack, Tuple::MakePragma(0x5aa));
-        func->flags2 |= 0x800000;
+        func->flags2_int |= 0x800000;
         break;
     case 0x2d:
         RdrTupStackPush(&stack, Tuple::MakePragma(0x5ab));
-        func->flags2 |= 0x800000;
+        func->flags2_int |= 0x800000;
         break;
     case 0x2e:
         RdrTupStackPush(&stack, Tuple::MakePragma(0x5ac));
-        func->flags2 |= 0x800000;
+        func->flags2_int |= 0x800000;
         break;
     case 0x2f:
         RdrTupStackPush(&stack, Tuple::MakePragma(0x5ad));
-        func->flags2 |= 0x800000;
+        func->flags2_int |= 0x800000;
         break;
     case 0x30:
         RdrTupStackPush(&stack, Tuple::MakePragma(0x5ae));
-        func->flags2 |= 0x800000;
+        func->flags2_int |= 0x800000;
         break;
     case 0x31:
         RdrTupStackPush(&stack, Tuple::MakePragma(0x5af));
-        func->flags2 |= 0x800000;
+        func->flags2_int |= 0x800000;
         break;
     case 0x32: {                                        // a warning that waited until the function is compiled
         if (!DeferredDiagnosticPragma.value)
@@ -339,7 +327,7 @@ void RdrPragma(tagFUNC *func, tagTUPSTACK **pstack, tagNODE *node, Tuple **posit
         Tuple *t = Tuple::MakePragma(0x5b0);
         t->value = node->value;
         RdrTupStackPush(&stack, t);
-        func->flags2 |= 0x20000000;
+        func->flags2_int |= 0x20000000;
         break;
     }
     case 0x38:

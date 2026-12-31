@@ -1,13 +1,13 @@
 // build: ltcg
 // RdrProcessMbArg (reader.obj): the argument of a call that takes a value of many bytes (tagTUPSTACK::tail->src). The
 // value is moved or copied from where the intrinsic that makes it leaves it.
+#include "func.h"
 #include <intrin.h>
 #include <string.h>
 #include "context.h"
 
 struct tagSYMTAB;
 struct tagSYM;
-struct tagFUNC;
 enum tagMEMPOOL { POOL_0 };
 
 class TupleType {
@@ -99,10 +99,6 @@ struct tagTUPSTACK {
     tagTUPSTACK *postlist;          // 0x18
 };
 
-struct tagFUNC {
-    char field_0[0x18];
-    tagSYMTAB *symtab;              // 0x18
-};
 
 extern const unsigned long SymAddressOpcode[];
 

@@ -1,4 +1,5 @@
 // Aborting a prepass function: unlink its last node and mark it invalid.
+#include "func.h"
 class ValidateNoWorkerWrite {};
 
 template <class T, class V>
@@ -23,9 +24,6 @@ struct tagSYMBOL {
     tagCALLGRAPHNODE *node;
 };
 
-struct tagFUNC {
-    tagSYMBOL *sym;
-};
 
 void __fastcall PogoPrepDeleteLayoutArcs(tagCALLGRAPHNODE *node);
 

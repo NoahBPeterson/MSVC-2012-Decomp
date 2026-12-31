@@ -1,17 +1,10 @@
+#include "func.h"
 #include "block.h"
 struct tagARC {
     tagARC *nextOut;
     tagARC *nextIn;
     tagBLOCK *source;
     tagBLOCK *destination;
-};
-struct tagFLOWGRAPH {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
-struct tagFUNC {
-    char field_0[8];
-    tagFLOWGRAPH *graph;
 };
 struct tagBLOCKLIST {
     tagBLOCK *block;

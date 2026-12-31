@@ -1,5 +1,6 @@
 // The first pass of Pogo over a function: puts the probes in, or reads its profile and leaves the function alone if
 // there is none that fits.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
@@ -28,18 +29,6 @@ struct tagSYMBOL {
 #pragma pack(pop)
 enum { CGN_HAS_PROFILE = 0x2000 };
 enum { SYM_NOT_PROBED = 0x800 };
-struct tagFLOWGRAPH {
-    tagBLOCK *first;
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;                                  // 0x0
-    int field_4;
-    tagFLOWGRAPH *graph;                                // 0x8
-    int field_c[0xf];
-    unsigned firstLine;                                 // 0x48
-    int field_4c[0x26];
-    unsigned flags;                                     // 0xe4
-};
 enum { FUNC_PROBED = 0x4000 };
 struct tagPOGOCALLSITE {
     int field_0;
@@ -94,7 +83,7 @@ static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 {
     ((unsigned &)tlsContext.line) = Read_line(t);
     if (Read_line(t))
-        ((unsigned &)tlsContext.sourceLine) = Read_line(t) + func->firstLine;
+        ((unsigned &)tlsContext.sourceLine) = Read_line(t) + func->firstLine_u;
 }
 
 static __forceinline int Mode()

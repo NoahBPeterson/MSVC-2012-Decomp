@@ -3,6 +3,7 @@
 // same value, together with the memory operands and constants known to hold it too, and uses them to replace operands
 // by cheaper registers, to drop copies whose value is there already, and to shorten loads of constants. On the way it
 // drops branches to the next instruction.
+#include "func.h"
 #include "block.h"
 #include "bitvector.h"
 #include "context.h"
@@ -89,16 +90,7 @@ struct tagSYM {
 
 
 
-struct tagFGRAPH {
-    tagBLOCK *first;                    // 0x00
-};
 
-struct tagFUNC {
-    char field_0[8];
-    tagFGRAPH *graph;                   // 0x08
-    char field_c[0x3c];
-    int firstLine;                      // 0x48
-};
 
 extern const unsigned char Opcode_numdsts[];
 extern const unsigned __int64 BIT_masks[];

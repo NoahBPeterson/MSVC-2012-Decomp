@@ -1,15 +1,10 @@
+#include "func.h"
 #include "block.h"
 #include "context.h"
 struct tagLOOP;
 struct tagARC {
     tagARC *next, *nextPred;
     tagBLOCK *source;
-};
-struct Graph { tagBLOCK *first; };
-struct tagFUNC {
-    char field_0[8];
-    Graph *graph;
-    tagLOOP *loops;
 };
 enum LG_OPTIONS { MakeLandingPad = 4 };
 int LgFindLoops(tagFUNC *, int);

@@ -1,4 +1,5 @@
 // Creates the __$ArrayPad symbol and attaches it to a function for /GS array protection.
+#include "func.h"
 #include "symbol.h"
 struct tagSYMBOL;
 struct tagSYMTAB;
@@ -6,14 +7,6 @@ struct tagSYMTAB;
 enum tagMEMPOOL { POOL_0 = 0 };
 
 
-struct tagFUNC {
-    char pad_00[0x18];
-    tagSYMTAB *symtab;       // 0x18
-    char pad_1c[0x4c];
-    tagSYMBOL *arrayPadSym;  // 0x68
-    char pad_6c[0x78];
-    unsigned long flags;     // 0xe4
-};
 
 tagSYMBOL *__fastcall newnametabwithname(
     char *name, tagSYMTAB *symtab, unsigned int a, long b, unsigned short c,

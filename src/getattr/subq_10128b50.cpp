@@ -1,5 +1,6 @@
 // build: ltcg /O2 /GS /Zc:wchar_t-
 // getattrib (getattr.obj): reads what the IL stream holds behind an opcode into a node: type, symbol, number, ...
+#include "func.h"
 #include "context.h"
 
 extern "C" __declspec(dllimport) char *__cdecl strstr(const char *, const char *);
@@ -14,12 +15,6 @@ struct tagSYMTAB;
 struct tagSYMBOL {
     int field_0;
     const char *name;               // 0x04
-};
-struct tagFUNC {
-    char field_0[0x18];
-    tagSYMTAB *symtab;              // 0x18
-    char field_1c[0xe8 - 0x1c];
-    unsigned flags;                 // 0xe8: 0x8000: names __ImageBase
 };
 struct tagILMAP {
     char *cursor;
@@ -442,7 +437,7 @@ tagNODE *__fastcall getattrib(tagILMAP *map, p1opcodes_e op, tagFUNC *func, tagN
         if (QuestionHasCorsig.value || op != 0x42) {
             node->symbol = LookUp(func->symtab, ReadKey(map));
             if (node->symbol && node->symbol->name && strstr(node->symbol->name, "__ImageBase"))
-                func->flags |= 0x8000;
+                func->flags_e8 |= 0x8000;
         }
         break;
     case 3:

@@ -1,6 +1,7 @@
 // build: ltcg /Zc:wchar_t-
 // GSMakeProtectedCopy from gs.obj: make a "<name>$GSCopy" local and copy the parameter into it, so that a buffer
 // overrun cannot reach the copy that the function uses.
+#include "func.h"
 #include "context.h"
 
 struct tagSYM;
@@ -48,12 +49,6 @@ struct tagSYM {
     tagSYM *protectedCopy;                         // 0x38
 };
 
-struct tagFUNC {
-    char field_0[0x18];
-    tagSYMTAB *symtab;                             // 0x18
-    char field_1c[0xe4 - 0x1c];
-    unsigned flags;                                // 0xe4
-};
 
 class Tuple {
 public:
@@ -177,7 +172,7 @@ void __fastcall GSMakeProtectedCopy(tagFUNC *func, Tuple *, tagSYM *sym, Tuple *
     }
     sym->protectedCopy = SymMakeUserVar(copy);
     TupleType type = sym->protectedCopy->type;
-    
+
     tagSYM *equiv = SymMakeEquiv(sym->protectedCopy, type, type.TypeSize(), 0);
     Tuple *target = Tuple::MakeSym(SymExtractOpcode[equiv->kind], type, equiv);
     if (type.IsMultiByte()) {

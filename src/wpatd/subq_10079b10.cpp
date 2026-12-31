@@ -3,6 +3,7 @@
 // For intrinsic tuples it feeds the alignment operands of the memory-reference
 // intrinsics to the alignment pass; for other tuples it records the alignment of
 // every indirection operand (dst list first, then src list).
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 
@@ -14,11 +15,6 @@ enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };
 
 
 
-struct tagFUNC {
-    void *field_0;                  // +0x00
-    int field_4;                    // +0x04
-    tagBLOCK **blocks;              // +0x08
-};
 
 extern TupleType g_103f9864;
 
@@ -28,7 +24,7 @@ int __fastcall WpaTDIsOptionalAlignmentArg(Tuple *);
 
 void __fastcall WpaTDGenMemRefAlignInfoUseAux(tagFUNC *func)
 {
-    for (Tuple *t = (*func->blocks)->first; t; t = t->next) {
+    for (Tuple *t = (*func->blocks_block)->first; t; t = t->next) {
         if (!(t->flags & 1))
             continue;
         if (t->kind == 0x12) {

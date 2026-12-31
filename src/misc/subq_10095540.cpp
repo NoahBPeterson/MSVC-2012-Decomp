@@ -1,6 +1,8 @@
 // build: ltcg /Ob1
 // Return-value optimisation (misc.obj): a function that builds a local and copies it into the caller's return slot
 // builds it there in the first place.
+#include "func.h"
+#include "block.h"
 #include "symbol.h"
 #include <intrin.h>
 #include "tuple.h"
@@ -17,16 +19,6 @@ struct tagSYMBOL {
 
 
 struct ListEnds { char field_0[0x1c]; Tuple *first; Tuple *last; };
-struct FuncGraph { ListEnds *entry; ListEnds *exit; };
-
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    tagSYMBOL *returnSymbol;
-    FuncGraph *graph;
-    char field_c[0xd8];
-    unsigned field_e4;
-    unsigned field_e8;
-};
 
 // The code that runs when an exception leaves the statement: an instruction list of its own.
 struct ExceptInfo { Tuple *list; int field_4; unsigned flags; };
@@ -184,7 +176,7 @@ void MscRVOProcessFunc(tagFUNC *f)
                 Rvo(t)->isCopy = 1;
                 copy = t;
                 copies++;
-                if (copies > 1 && (f->field_e4 & FUNC_HAS_EH))
+                if (copies > 1 && (f->flags & FUNC_HAS_EH))
                     return;
             }
         }
@@ -203,7 +195,7 @@ void MscRVOProcessFunc(tagFUNC *f)
         }
     }
 
-    if (f->field_e4 & FUNC_HAS_ASM) {
+    if (f->flags & FUNC_HAS_ASM) {
         for (Tuple *t = f->graph->entry->first; t; t = t->next)
             if ((t->flags & TUPLE_IS_INSTR) && t->opcode == OP_ASM && MscTupListFindSym(Rvo(t)->asmList, local))
                 return;
@@ -211,7 +203,7 @@ void MscRVOProcessFunc(tagFUNC *f)
 
     // With exception handling: the instruction that starts the life of the local.
     Tuple *start = 0;
-    if (f->field_e4 & FUNC_HAS_EH) {
+    if (f->flags & FUNC_HAS_EH) {
         nested = 0;
         for (Tuple *t = f->graph->entry->first; t; t = t->next) {
             if (!(t->flags & TUPLE_IS_INSTR))
@@ -239,10 +231,10 @@ void MscRVOProcessFunc(tagFUNC *f)
                 return;
         }
     }
-    if ((f->field_e4 & FUNC_HAS_EH) && entry && start && MscTupleCouldBeInLoop(entry, start, copy))
+    if ((f->flags & FUNC_HAS_EH) && entry && start && MscTupleCouldBeInLoop(entry, start, copy))
         return;
 
-    f->field_e8 |= 0x200000;
+    f->flags_e8 |= 0x200000;
     _ReadWriteBarrier();
     tlsContext.line = 0;
     _ReadWriteBarrier();

@@ -1,6 +1,7 @@
 // build: /GS
 // Writes the S_GPROC32/S_LPROC32 record (or its ID form) that opens the debug symbols of a function.
 // A file of its own: the generator's other methods live in other files.
+#include "func.h"
 #include <string.h>
 #include <stddef.h>
 #pragma intrinsic(strlen, memset)
@@ -28,13 +29,6 @@ struct tagSYMBOL {
     unsigned long debugEnd;                         // 0x74
 };
 #pragma pack(pop)
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    char field_4[0x68];
-    unsigned long length;                           // 0x6c
-    char field_70[0x74];
-    unsigned flags;                                 // 0xe4: bit 13 a frame pointer is omitted... bit 19 no-return analysis off
-};
 namespace CPPCollectionClasses {
 template<int Pool> class PooledMemoryAllocator {};
 template<class T, unsigned N, class A> class Array {

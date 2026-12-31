@@ -1,4 +1,5 @@
 // Parameter summaries attached to whole-program call graph entries.
+#include "func.h"
 #include "paraminfo.h"
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
@@ -133,10 +134,6 @@ void WpaClearEntryMemRefAlignParamInfo(tagSYMBOL *sym)
         entry->alignments = (tagMEMREFALIGNPARAMINFO *)getmem(5, sizeof(tagMEMREFALIGNPARAMINFO));
 }
 
-struct tagFUNC {
-    unsigned char field_0[0x40];
-    tagWPAPARAMINFO *params;
-};
 
 // @ 0x101016f0 forced 0,3,4,1,2
 tagWPAPARAMINFO *WpaFindMemorizedParamInfo(tagFUNC *func, tagSYMBOL *sym)

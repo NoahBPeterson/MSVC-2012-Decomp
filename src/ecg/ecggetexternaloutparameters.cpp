@@ -1,4 +1,6 @@
 // Gives the set of stack parameters that hold a function's external out parameters.
+#include "func.h"
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
@@ -75,13 +77,6 @@ struct tagSYMBOL {
     tagCALLGRAPHNODE *node;
 };
 #pragma pack(pop)
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    int field_4;
-    struct Blocks {
-        struct Block { char field_0[0x1c]; Tuple *first; } *entry;
-    } *blocks;
-};
 extern const unsigned long RegAttrib[];
 unsigned long SbvNextEx(tagBV *, tagSBVNEXTPOS *);
 tagBV *FbvCreate(tagMEMPOOL, unsigned long);

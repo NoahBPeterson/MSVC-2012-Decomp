@@ -1,6 +1,7 @@
 // @ 0x1007b060 forced 0,2,3,4,5,6,7,8,9,10,25,11,13,17,18,20,22,23,24,26,21,19/1,12,14,15,16; shrinkwrap off; copyprop L25#1 off; reg _param$1 esi; reg t408 edi; reg _alignment$1#1 al; reg _alignment$1#2 dl; corder _f$1 < _info$1 < _sym$1
 // build: ltcg
 // wpatd: prepare the per-SSA memory-reference alignment table of one function.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -25,16 +26,7 @@ struct tagMOD {
 
 
 
-struct tagFLOWGRAPH {
-    tagBLOCK *first;                                // 0x00
-    tagBLOCK *last;                                 // 0x04
-};
 
-struct tagFUNC {
-    tagSYMBOL *sym;                                 // 0x00
-    int field_4;                                    // 0x04
-    tagFLOWGRAPH *graph;                            // 0x08
-};
 
 struct tagMEMREFALIGNPARAMINFO {
     unsigned char param;
@@ -79,7 +71,7 @@ void WpaTDPrepareFuncForMemRefAlignAnalysis(tagFUNC *f)
     Tuple *entry = f->graph->first->first;
     while (entry && entry->kind != 0x17)
         entry = entry->next;
-    unsigned pos = f->field_4 ? 2 : 1;
+    unsigned pos = f->hiddenParam_int ? 2 : 1;
     tagSYMBOL *sym = f->sym;
     tagMEMREFALIGNPARAMINFO *info = WpaEntryMemRefAlignParamInfo(sym);
     for (Tuple *param = entry->parameters; param; param = param->next, ++pos) {

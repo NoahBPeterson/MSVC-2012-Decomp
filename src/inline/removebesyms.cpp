@@ -1,16 +1,13 @@
 // build: ltcg
 // Freeing the instructions of an inlinee together with the symbols that only it uses.
+#include "func.h"
+#include "block.h"
 #include "inl_b226.h"
 #include "context.h"
 
 struct tagENTRY {
     char field_0[0x1c];
     Tuple *first;                                       // 0x1c
-};
-struct tagFUNC {
-    int field_0;
-    int field_4;
-    tagENTRY **entry;                                   // 0x08
 };
 struct CondVar {
     CondVar *next;
@@ -59,7 +56,7 @@ static __forceinline void FreeDeeper(tagSYM *sym, int depth)
 void RemoveBESyms(tagFUNC *func, int depth)
 {
     Tuple *next;
-    for (Tuple *t = (*func->entry)->first; t; t = next) {
+    for (Tuple *t = (*func->blocks_block)->first; t; t = next) {
         next = t->next;
         if (t->flags & TUPLE_IS_INSTR) {
             for (Tuple *dst = t->dst; dst; dst = dst->next) {

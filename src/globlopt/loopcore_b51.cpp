@@ -1,4 +1,5 @@
 // The loop optimiser: eliminating induction variables, the variable for a loop's count, and the pass over its blocks.
+#include "func.h"
 #include "block.h"
 #include "bitvector.h"
 #include "accessors.h"
@@ -92,10 +93,6 @@ struct tagLOOP {
 };
 
 
-struct tagFUNC {
-    char field_0[0x48];
-    int firstLine;                  // 0x48
-};
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)

@@ -3,6 +3,7 @@
 // it writes kill what depends on them, then its own values become available. The layouts are the field offsets read off
 // c2.dll 17.00.61030; the sparse bit-vector steps that the original has in line are the library's (src/bitvect).
 
+#include "func.h"
 #include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
@@ -18,10 +19,6 @@ struct VectorPools {
     tagSBV *first[47];
     tagSBV *last[47];
     tagBV *vectors[47];
-};
-struct tagFUNC {
-    char field_0[0xe8];
-    unsigned char field_e8;                // 0xe8: bit 1: a call leaves nothing available
 };
 struct tagSYMBOL {
     char field_0[0x5c];
@@ -604,7 +601,7 @@ void __fastcall GoptUpdateAvail(Tuple *t, int killOnly)
         case OP_CALL:
         case 0x587:
         case 0x589:
-            if (State()->func->field_e8 & 2)
+            if (State()->func->flags_e8_u8 & 2)
                 SbvFreeList(State()->available);
             // fall through
         case 0x56f:

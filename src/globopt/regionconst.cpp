@@ -1,24 +1,14 @@
 // build: ltcg /O1 /Ob1
 // Sorting the region constants of a sum (globopt.obj): x = iv + c1, y = x + c2 becomes x = c1 + c2, y = x + iv, where c1
 // and c2 do not change in the loop, so that the first add can be moved out of it.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
-struct tagFLOWGRAPH {
-    tagBLOCK *entry;
-    tagBLOCK *exit;
-};
 struct tagLOOP;
-struct tagFUNC {
-    char field_0[8];
-    tagFLOWGRAPH *graph;                            // +8
-    tagLOOP *loops;                                 // +0xc
-    char field_10[0x38];
-    int firstLine;                                  // +0x48
-};
 
 static __forceinline CContext *State()
 {

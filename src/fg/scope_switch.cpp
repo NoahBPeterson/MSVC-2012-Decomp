@@ -1,4 +1,5 @@
 // build: ltcg /Ob1
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "accessors.h"
@@ -6,13 +7,6 @@
 
 CHECKED_READ(line)
 
-struct Graph { tagBLOCK *entry, *exit; };
-struct tagFUNC {
-    char field_0[8];
-    Graph *graph;
-    char field_c[0x3c];
-    unsigned firstLine;
-};
 #pragma pack(push, 1)
 struct tagSYM {
     char field_0[9];

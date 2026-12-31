@@ -1,4 +1,5 @@
 // Closes the listing buffer for a function and spills pending listing buffers.
+#include "func.h"
 #include "context.h"
 class LISTER_BUFFER {
 public:
@@ -12,9 +13,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 
-struct tagFUNC {
-    tagSYMBOL *sym; // 0x00
-};
 
 struct LiSrc {
     char pad_00[0x10];

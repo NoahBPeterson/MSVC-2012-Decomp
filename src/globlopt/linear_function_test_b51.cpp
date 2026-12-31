@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // Linear function test replacement: the loop ends on a test of another variable than the one it counted with, so that the
 // counter can go away. LoptTranslateOpcode is here because the original knows which registers it leaves alone.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "bitvector.h"
@@ -48,10 +49,6 @@ struct tagLOOP {
 };
 
 
-struct tagFUNC {
-    char field_0[0x48];
-    int firstLine;                  // 0x48
-};
 
 void SbvAnd(tagBV *to, tagBV *from);
 void SbvOr(tagBV *to, tagBV *from);

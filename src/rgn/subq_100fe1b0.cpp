@@ -2,6 +2,7 @@
 // Sets the parent region's block set: builds the set of lexical blocks that
 // belong to the region opened for `parent`, walking the block chain.
 // build: ltcg /EHs-c-
+#include "func.h"
 #include "pool.h"
 #include <set>
 #include "context.h"
@@ -32,15 +33,6 @@ struct tagREGION {
     std::set<tagLOCBLK *, std::less<tagLOCBLK *>, UTCPoolAllocator<0, tagLOCBLK *> > *locBlks; // 0x54
 };
 struct Graph;
-struct tagFUNC {
-    char field_0[8];
-    Graph *graph;
-    char field_c[0x20];
-    tagREGION *root;
-    tagREGIONLIST *regions;
-    char field_34[0xb0];
-    unsigned flags;
-};
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };

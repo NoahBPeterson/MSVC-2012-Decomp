@@ -1,5 +1,6 @@
 // build: ltcg
 // Whether the branch that ends a block tests a loop's trip count and leaves to the loop's parent.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
@@ -36,10 +37,6 @@ struct tagARC {
     int field_24;
 };
 struct tagGRAPH;
-struct tagFUNC {
-    char field_0[8];
-    tagGRAPH *graph;
-};
 #pragma pack(push, 1)
 struct tagLABELINFO {
     char field_0[0x28];

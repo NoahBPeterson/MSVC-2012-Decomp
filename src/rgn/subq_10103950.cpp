@@ -1,5 +1,6 @@
 // Region propagation over the flow graph (rgn.obj).
 // build: /O2
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
@@ -20,16 +21,6 @@ struct tagARC {
     tagARC *nextPred;       // 0x04
     tagBLOCK *src;          // 0x08
     tagBLOCK *dst;          // 0x0c
-};
-struct FLOWGRAPH {
-    tagBLOCK *first;        // 0x00
-    tagBLOCK *last;         // 0x04
-};
-struct tagFUNC {
-    char field_0[8];
-    FLOWGRAPH *graph;       // 0x08
-    char field_c[0x20];
-    tagREGION *root;        // 0x2c
 };
 #pragma pack(push, 1)
 struct tagSYMBOL {

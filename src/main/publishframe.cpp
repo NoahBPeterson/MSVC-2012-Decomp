@@ -1,10 +1,6 @@
 // Publishes frame metrics from the current function into BottomUpInformation.
+#include "func.h"
 #include "context.h"
-struct tagFUNC {
-    char pad_00[0x6c];
-    int field_6c; // 0x6c
-    int field_70; // 0x70
-};
 
 class BottomUpInformation {
 public:
@@ -22,7 +18,7 @@ private:
 void BottomUpInformation::PublishFrame()
 {
     if (CanWriteRealValue())
-        field_34 = tlsContext.func->field_6c;
+        field_34 = tlsContext.func->length_int;
     if (CanWriteRealValue())
-        field_30 = tlsContext.func->field_70;
+        field_30 = tlsContext.func->frameSize_int;
 }

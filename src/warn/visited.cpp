@@ -1,3 +1,4 @@
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
@@ -6,14 +7,6 @@ struct tagARC {
     tagARC *nextOut, *nextIn;
     tagBLOCK *source, *destination;
     unsigned flags;
-};
-struct tagFLOWGRAPH { tagBLOCK *first, *last; };
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    int field_4;
-    tagFLOWGRAPH *graph;
-    char field_c[0x3c];
-    unsigned long lineBase;
 };
 
 // @ 0x10101250 forced 0,1,2,3,4,5,6,10,11,12,7,8,9
@@ -47,7 +40,7 @@ void WrnReturnEmitWarning(tagFUNC *func, int number)
     Tuple *t = Tuple::FindPrev(func->graph->last->last, 0x18);
     ((unsigned &)tlsContext.line) = t->line;
     if (t->line)
-        ((unsigned long &)tlsContext.sourceLine) = func->lineBase + t->line;
+        ((unsigned long &)tlsContext.sourceLine) = func->lineBase_u + t->line;
     warning(1, number, und_namew(func->symbol, 0));
 }
 

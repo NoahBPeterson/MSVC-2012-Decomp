@@ -1,4 +1,5 @@
 // MSIL symbol lookup: the address of an argument.
+#include "func.h"
 #include "tuple.h"
 #include "context.h"
 struct tagSYMBOL {
@@ -6,11 +7,6 @@ struct tagSYMBOL {
     const char *name;
     char field_8[0x5a];
     short argumentCount;
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    char field_4[0xd4];
-    tagSYMBOL **arguments;
 };
 struct tagMOD {
     char field_0[4];

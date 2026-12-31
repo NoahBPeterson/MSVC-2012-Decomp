@@ -1,13 +1,11 @@
 // WpaBUEnterFunc (wpabu.obj): enter a function into the bottom-up walk.
+#include "func.h"
+#include "block.h"
 #include "context.h"
 class Tuple;
 struct Entry {
     char field_0[0x1c];
     Tuple *first;                      // +0x1c
-};
-struct tagFUNC {
-    char field_0[8];
-    Entry **entry;                     // +8
 };
 enum WPA_PHASE { WPAP_BEGIN, WPAP_BOTTOMUP = 2 };
 
@@ -161,5 +159,5 @@ void __fastcall WpaBUEnterFunc(tagFUNC *func, WPA_PHASE phase)
             WpaMarkNotConst(marked);
         }
     }
-    WpaBUEnterTupList((*func->entry)->first, phase);
+    WpaBUEnterTupList((*func->blocks_block)->first, phase);
 }

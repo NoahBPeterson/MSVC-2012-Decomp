@@ -1,15 +1,12 @@
 // build: ltcg
 // Top-level loop unrolling pass (lur.obj).
+#include "func.h"
 #include "bitvector.h"
 #include <string.h>
 #include "context.h"
 
 struct tagLOOP;
 
-struct tagFUNC {
-    char field_0[0xc];
-    tagLOOP *loops;                 // 0x0c
-};
 
 struct ProfileInfo {
     char field_0[0x48];

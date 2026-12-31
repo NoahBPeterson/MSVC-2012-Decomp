@@ -1,9 +1,9 @@
 // build: ltcg
 // The profile's record of one inlined call: PrepareInlinee asks for it before the callee's code is copied in.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
-struct tagFUNC;
 struct tagPOGOCALLSITE;
 struct tagCALLGRAPHEDGE;
 
@@ -61,15 +61,6 @@ struct tagPOGOCALLSITE {
 };
 
 
-struct tagFLOWGRAPH {
-    tagBLOCK *head;
-    tagBLOCK *tail;
-};
-struct tagFUNC {
-    tagSYMBOL *sym;
-    int field_4;
-    tagFLOWGRAPH *blocks;                // 8
-};
 
 enum { KIND_CALL = 0xe, KIND_ENTRY = 0x17, KIND_EXIT = 0x18, };
 enum POGOBRANCHTYPE { PBT_INTRINSIC = 3 };

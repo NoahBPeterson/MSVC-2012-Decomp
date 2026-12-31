@@ -1,13 +1,10 @@
 // build: /Zc:wchar_t-
 // Compiles the HLSL text of a function with the D3D compiler and keeps the shader it gives.
+#include "func.h"
 #include "bitvector.h"
 #include <string.h>
 #include "context.h"
 #pragma intrinsic(strlen)
-struct tagFUNC {
-    char field_0[0x20];
-    unsigned flags;
-};
 struct ID3D10Blob {
     virtual long __stdcall QueryInterface(const void *, void **) = 0;
     virtual unsigned long __stdcall AddRef() = 0;
@@ -84,7 +81,7 @@ void sub_1022c6f0(tagFUNC *func, const char *source)
     unsigned flags = tlsContext.optimizing ? COMPILE_OPTIMIZATION_LEVEL2 : COMPILE_SKIP_OPTIMIZATION;
     if (IsDPDebugInfoGenerationEnabled())
         flags |= COMPILE_DEBUG;
-    if (func->flags & 0x1000)
+    if (func->flags_20 & 0x1000)
         flags |= COMPILE_IEEE_STRICTNESS;
     IntrinsicsIncludeHandler *include = 0;
     if (sub_102342d0()->mathIncludes->head) {

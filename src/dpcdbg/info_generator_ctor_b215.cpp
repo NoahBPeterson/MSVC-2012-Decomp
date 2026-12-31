@@ -1,5 +1,6 @@
 // build: ltcg /EHs-c-
 // dpcdbg.obj: the constructor of a shader's debug information, which finds the bytecode of every tuple.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "containers_b215.h"
@@ -7,12 +8,6 @@
 struct tagSYMBOL;
 struct tagLOCBLK;
 struct ptrInfo;
-struct tagFUNC {
-    char field_0[8];
-    tagBLOCK *entry;                                // +8
-    char field_c[0x60];
-    unsigned long length;                           // +0x6c
-};
 
 // The source range that a tuple comes from; a tuple can have several.
 struct HLSLCodeSegLoc {
@@ -118,7 +113,7 @@ CDPCDbgInfoGenerator::CDPCDbgInfoGenerator(tagFUNC *f, DPCDebugSSymbols *s)
 
     BytecodeRangeSet *all = Allocate<8, BytecodeRangeSet>();
     BytecodeRangeSet *part = Allocate<8, BytecodeRangeSet>();
-    for (Tuple *t = f->entry->next->first; t; t = t->next) {
+    for (Tuple *t = f->entry_8->next->first; t; t = t->next) {
         if (!(t->flags & 1))
             continue;
         const HLSLCodeSegLoc *loc = locations->GetTupleHLSLCodeLoc(t);
