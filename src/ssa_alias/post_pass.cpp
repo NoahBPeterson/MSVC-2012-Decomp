@@ -73,7 +73,7 @@ static __forceinline bool IsUntrackedRegister(Tuple *t)
 void SsaPostPass(tagFUNC *func, int partial, int linkAll)
 {
     SsaPartiallyAvailable(func, partial);
-    for (tagBLOCK *block = func->blocks->last; block; block = block->next_4) {
+    for (tagBLOCK *block = func->blocks->last; block; block = block->prev) {
         Tuple *end = block->last;
         Tuple *next;
         for (Tuple *t = block->first->next; t != end; t = next) {

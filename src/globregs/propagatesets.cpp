@@ -226,10 +226,10 @@ static __forceinline void transfer(tagBV *dst, tagBV *input, tagBV *kill, tagBV 
     SbvOr(dst, gen);
 }
 
-// @ 0x1016a8c0 forced 0,1,2,3,4,5,6,78,7,8,9,10,18,19,20,21,46,47,48,49,50,51,52,22,23,24,37,38,39,40,41,42,43,44,25,26,27,28,29,30,62,63,64,12,11,13,14,15,16,17,32,53,34,35,36,65,66,54,55,56,57,58,59,60,61,69,31,33,68,67,75,70,71,72,73,74,76/77,79,45,80,81; speed off; prio t965 20; corder _p$1$6068 < _bv$1$6046 < _freeNode$1$6064; slot _link$1$6056 -4; counts entry=10356 fill @3=0 @4=10356 @1=10356 @2=63128 @23=0 @24=13366 @21=13366 @22=89387 @31=0 @32=102753 @29=102753 @30=36066; lines docs/forced/1016a8c0.txt
+// @ 0x1016a8c0 forced 0,1,2,3,4,5,6,78,7,8,9,10,18,19,20,21,46,47,48,49,50,51,52,22,23,24,37,38,39,40,41,42,43,44,25,26,27,28,29,30,62,63,64,12,11,13,14,15,16,17,32,53,34,35,36,65,66,54,55,56,57,58,59,60,61,69,31,33,68,67,75,70,71,72,73,74,76/77,79,45,80,81; speed off; prio t965 20; corder _p$1$6058 < _bv$1$6036 < _freeNode$1$6054; slot _link$1$6046 -4; counts entry=10356 fill @3=0 @4=10356 @1=10356 @2=63128 @23=0 @24=13366 @21=13366 @22=89387 @31=0 @32=102753 @29=102753 @30=36066; lines docs/forced/1016a8c0.txt
 void GrgPropagateSetsBackwards(tagFUNC *func)
 {
-    for (tagBLOCK *b = func->fg->last; b; b = b->next_4) {
+    for (tagBLOCK *b = func->fg->last; b; b = b->prev) {
         tagBV *src = b->use;
         tagBV *dst = pooledSet(src->pool);
         copySet<CalledAlloc>(dst, src);
@@ -241,7 +241,7 @@ void GrgPropagateSetsBackwards(tagFUNC *func)
     int changed;
     do {
         changed = 0;
-        for (tagBLOCK *b = func->fg->last->next_4; b; b = b->next_4) {
+        for (tagBLOCK *b = func->fg->last->prev; b; b = b->prev) {
             releaseNodes(work);
             for (tagARC *e = b->out; e; e = e->nextOut)
                 mergeEdge(work, e->to->liveIn);
@@ -255,10 +255,10 @@ void GrgPropagateSetsBackwards(tagFUNC *func)
     SbvFree(work);
 }
 
-// @ 0x1016afe0 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,57,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,20,58,42,43,44,45,46,47,48,49,50,51,52,53,54,62,55,56,68,71,60,69,59,61,70,63,64,65,66,67/72,73,74; speed off; prio t903 20; prio t904 25; corder _p$1$5810 < _b$1$5791 < _bv$1$5798 < _freeNode$1$5808; slot _link$1$5801 -4; counts entry=5178 fill @1=5178 @2=31549 @17=7353 @18=51970 @27=0 @28=59323 @25=59323 @26=21223 @33=0 @34=59323 @45=40523 @46=18800; lines docs/forced/1016afe0.txt
+// @ 0x1016afe0 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,57,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,20,58,42,43,44,45,46,47,48,49,50,51,52,53,54,62,55,56,68,71,60,69,59,61,70,63,64,65,66,67/72,73,74; speed off; prio t903 20; prio t904 25; corder _p$1$5800 < _b$1$5781 < _bv$1$5788 < _freeNode$1$5798; slot _link$1$5791 -4; counts entry=5178 fill @1=5178 @2=31549 @17=7353 @18=51970 @27=0 @28=59323 @25=59323 @26=21223 @33=0 @34=59323 @45=40523 @46=18800; lines docs/forced/1016afe0.txt
 void GrgPropagateSetsForwards(tagFUNC *func, int restrictToLive)
 {
-    for (tagBLOCK *b = func->fg->first; b; b = b->prev_0) {
+    for (tagBLOCK *b = func->fg->first; b; b = b->next) {
         b->reachIn = newSet();
         b->reachOut = cloneSet(b->gen);
     }
@@ -267,7 +267,7 @@ void GrgPropagateSetsForwards(tagFUNC *func, int restrictToLive)
     int changed;
     do {
         changed = 0;
-        for (tagBLOCK *b = func->fg->first->prev_0; b; b = b->prev_0) {
+        for (tagBLOCK *b = func->fg->first->next; b; b = b->next) {
             releaseNodes(work);
             for (tagARC *e = b->in; e; e = e->nextIn)
                 mergeEdge(work, e->from->reachOut);

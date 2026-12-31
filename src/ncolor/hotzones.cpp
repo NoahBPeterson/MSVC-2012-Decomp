@@ -36,7 +36,7 @@ void NColPruneProblematicHotZones(tagHOTZONE *zone)
                 parent->child = zone->child;
             else
                 tlsContext.zones = zone->child;
-            for (tagBLOCK *b = zone->first; b; b = b->prev_0) {
+            for (tagBLOCK *b = zone->first; b; b = b->next) {
                 if (b->zone == zone)
                     b->zone = parent;
                 if (b == zone->last)

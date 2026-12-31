@@ -19,8 +19,8 @@ struct tagREGION;
 struct tagTRACE;
 
 struct tagBLOCK {
-    union { tagBLOCK *next, *prev_0; };  // 0x0
-    union { tagBLOCK *prev, *next_4, *last_4, *previous; int number_4, kind; unsigned char kind_u8; };  // 0x4
+    tagBLOCK *next;                                            // 0x0
+    union { tagBLOCK *prev, *previous; int number_4, kind; unsigned char kind_u8; };  // 0x4
     union { tagARC *incoming, *preds, *pred, *in, *predecessors, *outArcs, *arcs_8; tagBLOCK *inner; };  // 0x8
     union {  // 0xc
         tagARC *outgoing, *succs, *successors, *succ, *arcs, *preds_c, *out, *arc, *inArcs, *edges;

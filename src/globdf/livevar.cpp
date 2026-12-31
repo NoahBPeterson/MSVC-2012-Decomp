@@ -171,8 +171,8 @@ static __forceinline void MarkUse(tagSYM *sym)
 // @ 0x100d6bc0 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,57,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,39,40,60,58,59,41,42,43,44,45,46,47,48,49,50,51,52,53,54,61,62,55,56,63,64,65,66,67,68,69,70,71,72,38,73,74,75,76,77,78,79,82,83,84,85,86,80,81/87,88,89,90,91; lines docs/forced/100d6bc0.txt
 void GdfLiveVariableAnalysis(tagBLOCK *region, tagBLOCK *start)
 {
-    tagBLOCK *end = region->next_4;
-    for (tagBLOCK *b = start; b != end; b = b->next_4) {
+    tagBLOCK *end = region->prev;
+    for (tagBLOCK *b = start; b != end; b = b->prev) {
         State()->tls_dd54 = b->live_24;
         State()->tls_dd58 = b->kill_28;
         State()->aliasKill = b->aliasKill;

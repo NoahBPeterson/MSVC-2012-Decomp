@@ -165,7 +165,7 @@ void __fastcall SwMdLowerJumpTable(Tuple *t, tagFUNC *func)
     if (((unsigned &)tlsContext.separated) > 0)
         where = Tuple::FindNextOpcode(t, 0x59f);
     if (where == 0) {
-        where = func->blocks_8_block->next_4->last;
+        where = func->blocks_8_block->prev->last;
         while (where->kind != 0x18)
             where = where->prev;
     }
