@@ -116,8 +116,26 @@ nearly every program:
   the same way.
 
 Since then the ten builds of the program are the same, byte for byte, and print the same; and so are 872 builds of 109 other files on
-Windows, 327 of them with `/LTCG`. Builds with a profile (`/LTCG:PGINSTRUMENT`, `/LTCG:PGOPTIMIZE`) are not tried yet: they need
-`pgodb110.dll`, which the package on the disc image does not have. **A result under wine is not enough**: run the tools on Windows when you can.
+Windows, 327 of them with `/LTCG`. **A result under wine is not enough**: run the tools on Windows when you can.
+
+### With a profile
+
+```sh
+python3 tools/ltcg.py --profile                     # six sets of options: instrument, run, optimise with what was counted
+```
+
+This is how the original `c2.dll` itself was built. `link.exe /LTCG:PGINSTRUMENT` has `c2.dll` add counters to the program, the program
+runs and writes down what it counted, and `/LTCG:PGOPTIMIZE` has `c2.dll` make the code again with those counts. The tools for it
+(`pgodb110.dll`, `pgomgr.exe`, `pgocvt.exe`, `pgort.lib`, `pgort110.dll`) are not on the update's disc image; the first run fetches two
+packages, about 190 MB, from Microsoft's image of Visual Studio 2012 Premium. They are the first release's (11.0.50727) and work with the
+update's linker.
+
+On Windows (2026-12-30) all six are the same: the optimised program byte for byte, what both programs print, and the instrumented program
+but for what changes from one build by the original to the next. That is stamps of when it was linked, and a table that PGINSTRUMENT
+leaves filled with whatever stood in the compiler's memory, mostly addresses. The tool builds twice with the original and leaves out the
+words in which those two differ, and rows of words that are all higher by one amount. Under wine one of the six (`/O1 /GL /MD`) fails
+for that table: the original has 28 addresses in it, ours has pieces of a type's name. Whether that is the same left-over memory or our
+DLL using its memory in another order is not known; on Windows, where the original's own two builds differ there, it does not show.
 
 ## What it does not show yet
 
