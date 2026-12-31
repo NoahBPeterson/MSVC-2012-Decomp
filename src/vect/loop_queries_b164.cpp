@@ -1,8 +1,8 @@
 // Vectoriser: small questions about a loop, asked before it is given to several threads.
+#include "block.h"
 #include <string.h>
 
 struct tagBV;
-struct tagBLOCK;
 
 class TupleType {
 public:
@@ -66,12 +66,6 @@ public:
     static __int64 FixIval(__int64 value, TupleType type);
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[0x18];
-    Tuple *start;                   // 0x1c
-    Tuple *end;                     // 0x20
-};
 
 struct LoopInfo {
     char field_0[0x24];

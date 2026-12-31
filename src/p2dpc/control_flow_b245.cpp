@@ -1,10 +1,10 @@
 // build: ltcg
 // What the emitter knows of the flow graph before it writes the blocks of a function: which blocks a block's
 // text encloses, how each one is left, and which ones need a flag because they are reached from several places.
+#include "block.h"
 struct tagBV;
 struct tagFBVNEXTPOS { unsigned field_0, field_4, field_8, field_c; tagBV *bv; };
 enum tagMEMPOOL { FunctionPool = 8 };
-struct tagBLOCK;
 struct tagFUNC;
 struct tagARC {
     tagARC *nextOut, *nextIn;
@@ -15,19 +15,6 @@ struct tagLOOP {
     tagLOOP *parent;                     // 0x8
     char field_c[8];
     tagBLOCK *first, *last;              // 0x14, 0x18
-};
-struct tagBLOCK {
-    tagBLOCK *next;
-    int field_4;
-    tagARC *incoming, *outgoing;         // 0x8, 0xc
-    char field_10[0x64];
-    tagBLOCK *dominator;                 // 0x74
-    char field_78[0x28];
-    tagBV *postDominators;               // 0xa0
-    char field_a4[8];
-    tagLOOP *loop;                       // 0xac
-    char field_b0[8];
-    int number;                          // 0xb8
 };
 struct tagFLOWGRAPH { tagBLOCK *first, *last; };
 struct tagFUNC {

@@ -1,5 +1,6 @@
 // build: /O2 /GS
 // Functions of mdmisc.obj and lur.obj reconstructed from their disassembly.
+#include "block.h"
 #include "tuple.h"
 #include "sym.h"
 #include "context.h"
@@ -21,10 +22,6 @@ struct tagMOD {
 
 // The function descriptor: the first block of its instruction stream, and
 // the register slot the lowering keeps there.
-struct tagBLOCK {
-    char gap_0[0x1c];
-    Tuple *first;                                   // 0x1c
-};
 struct tagFUNCDATA {
     tagBLOCK *blocks;                               // 0x00
 };

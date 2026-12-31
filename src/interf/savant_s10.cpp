@@ -1,6 +1,7 @@
 // interf.obj: the PAS map table and the symbol alias info built from it.
 // The thread state, the map table entry and the bit vectors are declared here
 // the way the surrounding interf sources do (src/interf/pasinterf.cpp, buildpaslists.cpp).
+#include "block.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include "accessors.h"
@@ -463,11 +464,6 @@ unsigned __fastcall AllocateSymAliasInfoStructs(int mergeAliases)
 
 // ---- ComputeAddressTaken ----
 
-struct tagBLOCK {
-    char pad_0[0x1c];
-    Tuple *first;          // 0x1c
-    Tuple *last;           // 0x20
-};
 struct tagFUNC {
     tagSYMBOL *sym;        // 0x0
     char pad_4[4];

@@ -1,6 +1,7 @@
 // build: ltcg /GS
 // CleanSSA's walk that rewrites the uses of the tracked registers: in each block the instructions take the values that
 // their operands have there, and the block's own definitions replace those that reached its start.
+#include "block.h"
 #include <intrin.h>
 #include "accessors.h"
 #include "context.h"
@@ -68,14 +69,6 @@ struct tagBV {
     unsigned __int64 *words;        // 0x00
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;                 // 0x00
-    char pad_4[0x1c - 0x04];        // 0x04
-    Tuple *first;                   // 0x1c: tuple list head (a sentinel)
-    Tuple *last;                    // 0x20: last tuple
-    char pad_24[0xb8 - 0x24];       // 0x24
-    unsigned number;                // 0xb8
-};
 
 struct BlockList { tagBLOCK *first; };
 
@@ -196,7 +189,7 @@ void __fastcall CleanSsaOpt(tagFUNC *func)
 {
     for (tagBLOCK *block = func->blocks->first; block; block = block->next) {
         unsigned current[TRACKED_REGS];
-        unsigned number = block->number;
+        unsigned number = block->number_u;
         for (int i = 0; i < TRACKED_REGS; ++i)
             current[i] = State().atStart[i][number];
         for (Tuple *t = block->first->next; t != block->last; t = t->next) {

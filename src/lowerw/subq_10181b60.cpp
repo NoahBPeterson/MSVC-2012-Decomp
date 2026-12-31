@@ -1,6 +1,7 @@
 // build: ltcg /GS
 // WvmFinLowerExcept: the last step of lowering managed exception handling. The markers around the handlers become entries
 // of the table of clauses, returns inside a clause become jumps to a common return, and what cannot be reached goes.
+#include "block.h"
 #include <malloc.h>
 #include "accessors.h"
 #include "context.h"
@@ -9,7 +10,6 @@ extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
 class Tuple;
-struct tagBLOCK;
 struct tagEXCEPTINFO;
 struct ExceptRecord;
 struct tagSEHINFO;
@@ -101,11 +101,6 @@ struct tagTUPLIST {
     Tuple *tuple;
 };
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;                       // 0x1c
-    Tuple *last;                        // 0x20
-};
 struct tagFLOWGRAPH {
     tagBLOCK *first;
     tagBLOCK *last;

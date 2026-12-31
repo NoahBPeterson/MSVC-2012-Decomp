@@ -1,6 +1,7 @@
 // build: ltcg
 // PtInlFinishInlinee (ptinl.obj): partial inlining, the part that stays a function. It makes a new entry for each place
 // where the inlined part leaves off, with the call that continues there, and deletes the blocks that nothing keeps.
+#include "block.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
@@ -10,13 +11,6 @@ enum tagMEMPOOL { POOL_9 = 9 };
 enum { KIND_ENTRY = 0x17 };         // the kind of a function's entry instruction
 
 struct tagSYMBOL;
-struct tagBLOCK {
-    tagBLOCK *next;                 // 0x00
-    tagBLOCK *prev;                 // 0x04
-    char field_8[0x10];
-    unsigned flags;                 // 0x18: 1, the block stays in the function
-    Tuple *first;                   // 0x1c
-};
 struct tagBLOCKLIST {
     tagBLOCK *block;                // 0x00
     tagBLOCKLIST *next;             // 0x04

@@ -1,4 +1,4 @@
-struct tagBLOCK;
+#include "block.h"
 struct LoopBlock {
     tagBLOCK *block;
     LoopBlock *next;
@@ -10,10 +10,6 @@ struct tagNATURALLOOP {
     int field_10;
     tagBLOCK *field_14;
 };
-struct tagBLOCK {
-    char field_0[0xb0];
-    tagNATURALLOOP *loop;
-};
 char *getmem(unsigned pool, unsigned size);
 
 // A loop that has only its header block so far.
@@ -24,5 +20,5 @@ void LpInitializeLoop(tagNATURALLOOP *loop, tagBLOCK *header, tagBLOCK *other)
     entry->block = header;
     loop->blocks = entry;
     loop->field_14 = other;
-    header->loop = loop;
+    header->loop_b0 = loop;
 }

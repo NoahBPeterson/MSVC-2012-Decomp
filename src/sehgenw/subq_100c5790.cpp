@@ -1,6 +1,7 @@
 // build: ltcg /Zc:wchar_t-
 // WvmEHTransformUnmanagedHandler: turns a C++ catch handler of code compiled to MSIL into a filter funclet, which asks
 // the C runtime whether the exception fits, and the handler itself.
+#include "block.h"
 #include <intrin.h>
 #include "context.h"
 
@@ -84,11 +85,6 @@ public:
     static void InsertListAfter(Tuple *where, Tuple *list, Tuple *tail);
 };
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;                       // 0x1c
-    Tuple *last;                        // 0x20
-};
 struct BlockList { tagBLOCK *head, *tail; };
 struct tagFUNC {
     tagSYMBOL *symbol;

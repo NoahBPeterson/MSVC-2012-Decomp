@@ -1,3 +1,4 @@
+#include "block.h"
 #include "symbol.h"
 #include <map>
 #include "tuple.h"
@@ -12,15 +13,6 @@ struct SymChunk {
 };
 struct tagBESYMTAB { char pad[0x10]; SymChunk *head; };
 
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[0x18];
-    Tuple *first, *last;
-    char field_24[0x94];
-    unsigned index;
-    unsigned short field_bc;
-    short depth;
-};
 struct BlockRange { tagBLOCK *first, *last; };
 struct tagFUNC {
     char pad[8];

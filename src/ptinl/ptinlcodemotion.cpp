@@ -1,13 +1,7 @@
 // Moves or copies invariant expressions out of the remainder's entry blocks into their successors after inlining.
+#include "block.h"
 #include "bitvector.h"
 #include "tuple.h"
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[0x14];
-    unsigned flags;
-    Tuple *first;
-    Tuple *last;
-};
 struct tagBLOCKLIST {
     tagBLOCK *block;
     tagBLOCKLIST *next;

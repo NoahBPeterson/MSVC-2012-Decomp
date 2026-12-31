@@ -1,6 +1,7 @@
 // build: ltcg /Zc:wchar_t-
 // The additions of the strides go back to the end of the loop, and each induction variable gets its sum from a move
 // after them (lur.obj).
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
@@ -26,10 +27,6 @@ struct tagSEC {
     tagSEC *next;                   // 0x14
 };
 
-struct tagBLOCK {
-    unsigned char field_0[0x20];
-    Tuple *last;                    // 0x20
-};
 
 struct tagLOOP {
     unsigned char field_0[0x18];

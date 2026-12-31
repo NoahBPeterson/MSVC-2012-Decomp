@@ -1,4 +1,5 @@
 // The profile's view of a function: a checksum of the tuples that carry probes, and the counts of loop back edges.
+#include "block.h"
 class Tuple;
 struct TargetSym {
     char field_0[0x35];
@@ -11,7 +12,6 @@ struct LabelSym {
     LabelTarget *target;
 };
 #pragma pack(pop)
-struct tagBLOCK;
 struct LabelTarget {
     char field_0[0x28];
     tagBLOCK *block;
@@ -48,12 +48,6 @@ struct tagARC {
     tagBLOCK *from, *to;                             // +8, +0xc
     char field_10[8];
     __int64 count;                                   // +0x18
-};
-struct tagBLOCK {
-    char field_0[8];
-    tagARC *preds;
-    char field_c[0x14];
-    Tuple *end;                                      // +0x20
 };
 
 extern "C" unsigned __cdecl _rotl(unsigned, int);

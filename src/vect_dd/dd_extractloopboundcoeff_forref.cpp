@@ -1,11 +1,8 @@
 // build: /Ob1
 // Gives a loop bound's coefficient for an index, for the loop at a level around a reference.
+#include "block.h"
 #include "vect.h"
 
-struct tagBLOCK {
-    char field_0[0xac];
-    Tuple *loop;
-};
 
 struct tagDDReference {
     char field_0[8];
@@ -32,7 +29,7 @@ int DataDependence::DD_ExtractLoopBoundCoeff_ForRef(int level, int index, bool u
     if (level <= common)
         loop = loops[level];
     else {
-        Tuple *p = ref->block->loop;
+        Tuple *p = ref->block->loop_tuple;
         loop = p;
         if (LoopInfo(p)->level != level) {
             do {

@@ -1,17 +1,9 @@
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 
 struct tagARC;
 struct tagLOOP;
-struct tagBLOCK {
-    tagBLOCK *next, *prev;
-    tagARC *incoming, *outgoing;
-    tagBLOCK *nextDFO;
-    char field_14[8];
-    Tuple *marker, *last;
-    char field_24[0xac - 0x24];
-    tagLOOP *loop;
-};
 struct tagFLOWGRAPH {
     tagBLOCK *first, *last, *firstDFO;
 };

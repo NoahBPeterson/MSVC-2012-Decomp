@@ -1,6 +1,6 @@
 // The counts of a profiled switch, put on its block and the arcs to its cases.
+#include "block.h"
 #include "context.h"
-struct tagBLOCK;
 
 // An arc of the flow graph.
 struct tagARC {
@@ -10,16 +10,6 @@ struct tagARC {
     unsigned char counted;               // 0x20
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;
-    char pad_4[8];
-    tagARC *successors;                  // 0xc
-    char pad_10[0xa8];
-    int number;                          // 0xb8
-    unsigned char counted;               // 0xbc
-    char pad_bd[0x13];
-    __int64 count;                       // 0xd0
-};
 
 // A label, and the operand that names one: +0x18 of the operand is the label, +0x28 of the label its block.
 struct Label {

@@ -1,20 +1,11 @@
 // Drops the profile of a function whose counts no longer add up: removes its probes and the tuples they needed.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
-struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagARC;
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *prev;
-    tagARC *preds;
-    tagARC *succs;
-    char field_10[0xc];
-    Tuple *first;
-    Tuple *end;
-};
 struct tagARC {
     tagARC *nextSucc;
     tagARC *nextPred;

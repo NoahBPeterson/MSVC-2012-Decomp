@@ -1,5 +1,6 @@
 ﻿// Functions of wpautl.obj, misc.obj and sizemd.obj brought together in one file.
 // build: ltcg /GS
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "paraminfo.h"
@@ -51,10 +52,6 @@ struct tagSYMBOL {
 #pragma pack(pop)
 
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;
-};
 
 struct tagFLOWGRAPH {
     tagBLOCK *blocks;

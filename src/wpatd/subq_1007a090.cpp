@@ -1,12 +1,12 @@
 // build: ltcg
 // wpatd: whole-program analysis of assembly conservativeness.
 // @ 0x1007a090 forced 0,1,5,8,9,19,10,11,18,12,13,14,15,20,21,22,23,24,25,26,27,28,29,16,17,2,3,4,6,7; conv ?SsaOptimize@@YIXPAUtagFUNC@@HHHHHH@Z dead=5; conv ?WpaTDCollectSSABasedInfo@@YIXPAUtagFUNC@@HHHH@Z dead=1,3
+#include "block.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include "context.h"
 
 class Tuple;
-struct tagBLOCK;
 struct tagFLOWGRAPH;
 struct tagSYMBOL;
 struct tagSYMLIST;
@@ -22,11 +22,6 @@ class ValidateNoWorkerWrite;
 class ValidateNoWorkerAccess;
 template<class T, class V> class AccessControlled { public: T value; operator T() const { return value; } };
 
-struct tagBLOCK {
-    tagBLOCK *next;                 // 0x0
-    char pad_4[0x18];
-    Tuple *first;                   // 0x1c
-};
 
 struct tagFLOWGRAPH {
     tagBLOCK *first;                // 0x0

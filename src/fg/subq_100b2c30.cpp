@@ -1,5 +1,6 @@
 // build: /O2
 // @ 0x100b2c30 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,36,37,38,39,28,29,27,30,31,32,33,34,35/40,41,42,43,44,45; counts entry=100000 fill L8#1=2/100 L12#1=30/70 L20#1=90/10 L23#1=1/0 L23#2=1/1 L36#1=1/9 L36#2=1/100 L36#3=100/1 L43#1=1/0 L43#2=1/1 L47#1=10/90 L47#2=10/90 L47#3=90/10 L49#1=30/70 L49#2=30/70 L50#1=60/40 L70#1=10/90 L70#2=10/90 L70#3=1/0 L70#4=1/1 L70#5=10/90 L70#6=10/90 L73#1=80/20 L74#1=60/40 v@2=2:3,4:3,6:3,8:3,10:3,11:900,12:3; frame align pad; prio cant$1 first; reg cant$1 ebx; codemotion L23#1 off; reg s481 edx; reg t419 ecx; reg t420 ecx; prio t425 2; reg t425 edx; reg s485 ecx
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -11,11 +12,6 @@ struct LabelInfo {
     unsigned short flags;         // 0x47
 };
 #pragma pack(pop)
-struct tagBLOCK {
-    tagBLOCK *next;                // 0x00
-    char field_4[0x18];
-    Tuple *first;                  // 0x1c
-};
 struct tagFLOWGRAPH {
     tagBLOCK *first;
 };

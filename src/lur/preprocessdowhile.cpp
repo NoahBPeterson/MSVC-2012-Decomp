@@ -8,8 +8,8 @@
 // source of this function produces it, so this stays `open`.
 // Registers, instruction order and block order otherwise match exactly; the
 // branch targets sit one byte lower here only because the pad is missing.
+#include "block.h"
 
-struct tagBLOCK;
 struct tagLOOP;
 
 struct LurExit {
@@ -23,16 +23,12 @@ struct tagLOOP {
 };
 
 // An arc on a block's predecessor list.
-struct PredArc {
+struct tagARC {
     char field_0[4];            // 0x0
-    PredArc *nextPred;          // 0x4
+    tagARC *nextPred;          // 0x4
     tagBLOCK *src;              // 0x8
 };
 
-struct tagBLOCK {
-    char pad_0[8];              // 0x0
-    PredArc *preds;             // 0x8
-};
 
 void __fastcall LurOptimizeBlock(tagLOOP *loop, tagBLOCK *block);
 
@@ -50,7 +46,7 @@ __declspec(noinline) int __fastcall LurIsExitBlock(tagLOOP *loop, tagBLOCK *bloc
 // @ 0x101d3220 forced frame align pad
 void __fastcall LurPreProcessDoWhile(tagLOOP *loop, tagBLOCK *block)
 {
-    PredArc *e;
+    tagARC *e;
     int n;
     tagBLOCK *x;
 
@@ -58,7 +54,7 @@ void __fastcall LurPreProcessDoWhile(tagLOOP *loop, tagBLOCK *block)
 
     e = block->preds;
     n = 0;
-    for (PredArc *p = e; p; p = p->nextPred)
+    for (tagARC *p = e; p; p = p->nextPred)
         n++;
     if (n != 1)
         return;

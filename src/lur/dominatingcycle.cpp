@@ -1,3 +1,4 @@
+#include "block.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
@@ -7,15 +8,6 @@ struct tagARC {
     tagARC *next;
     char pad_4[8];
     tagBLOCK *to;
-};
-struct tagBLOCK {
-    tagBLOCK *next;
-    char pad_4[8];
-    tagARC *succ;
-    char pad_10[0xc];
-    Tuple *first, *last;
-    char pad_24[0x88];
-    tagLOOP *loop;                       // 0xac
 };
 struct LurExit { tagBLOCK *block; LurExit *next; };
 struct tagLOOP {

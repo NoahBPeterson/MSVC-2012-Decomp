@@ -1,12 +1,12 @@
 // build: ltcg
 // Finishing the remainder of a partially inlined function: replace the inlinee's
 // body with the remainder and wire the entries through a switch.
+#include "block.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
-struct tagBLOCK;
 
 enum { };            // Tuple::flags
 
@@ -17,16 +17,6 @@ extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
 struct tagARC { tagARC *nextOut; tagARC *nextIn; tagBLOCK *source; tagBLOCK *destination; };
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *prev;
-    tagARC *incoming;
-    tagARC *outgoing;
-    int field_10, field_14;
-    unsigned flags;
-    Tuple *marker;
-    Tuple *last;
-};
 struct tagFLOWGRAPH { tagBLOCK *first, *last; };
 struct tagFUNC { tagSYMBOL *symbol; int field_4; tagFLOWGRAPH *graph; };
 struct tagBLOCKLIST { tagBLOCK *block; tagBLOCKLIST *next; int field_8; };

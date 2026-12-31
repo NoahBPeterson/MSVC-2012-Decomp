@@ -3,16 +3,13 @@
 // new assignment of opcode 0x514 after the loop's insertion point), and the constants are fixed up for the type.
 // The type is the global at 0x103e7fc4; the line worked on is noted for the thread, and the bits of the induction
 // variables in use get the variable's bit.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 struct tagBV;
 enum SR_Action { SR_None = 0 };
 
 
-struct tagBLOCK {
-    unsigned char pad_0[8];
-    tagBLOCK *inner;                // 0x08: the block inside a nested loop
-};
 
 
 struct tagLOOP {

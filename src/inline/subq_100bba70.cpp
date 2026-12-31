@@ -3,6 +3,7 @@
 // surrounds each. On the way it counts the instructions and brings trees that would be live across a statement end to
 // their uses.
 // InDPStubProcessing has its body here because GetInlineCandidates relies on the registers that it leaves alone.
+#include "block.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -28,14 +29,6 @@ struct tagSYM {
     Tuple *definition;              // 0x18: the single definition of an expression temporary
 };
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;                   // 0x1c
-    char field_20[0xbe - 0x20];
-    short loopDepth;                // 0xbe
-    char field_c0[0xd0 - 0xc0];
-    __int64 count;                  // 0xd0: how often the profile saw it run
-};
 struct Pragma {
     char field_0[0x35];
     unsigned char kind;             // 0x35
@@ -299,7 +292,7 @@ tagCANDIDATES *GetInlineCandidates(tagFUNC *func, int *count, int inlineFlag, in
             } else if (kind == 0x19) {
                 if (t->block && useCounts) {
                     blockCount = t->block->count;
-                    loopDepth = t->block->loopDepth;
+                    loopDepth = t->block->loopDepth_s;
                 }
             }
             continue;

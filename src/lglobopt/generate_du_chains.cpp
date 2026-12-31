@@ -1,4 +1,5 @@
 // Building the def-use chains of a function (lglobopt.obj).
+#include "block.h"
 #include "tuple.h"
 #include "symbol.h"
 #include "context.h"
@@ -10,10 +11,6 @@ struct RegisterInfo {
 };
 
 
-struct tagBLOCK {
-    unsigned char field_0[0x1c];
-    Tuple *first;                   // 0x1c
-};
 
 struct BlockList {
     tagBLOCK *head;

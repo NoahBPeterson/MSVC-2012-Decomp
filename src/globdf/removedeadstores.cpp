@@ -7,6 +7,7 @@
 //
 // The number that the small templates take (At) means nothing: uses with different numbers are functions of their own
 // and can have their own profile counts.
+#include "block.h"
 #include "bitvector.h"
 #include "accessors.h"      // CHECKED_READ
 #include "context.h"
@@ -92,7 +93,6 @@ struct tagSYM {
 };
 #pragma pack(pop)
 
-struct tagBLOCK;
 struct tagPROBEINFO { int field_0, code; };
 class Tuple {
 public:
@@ -143,19 +143,6 @@ struct tagLOOP {
     char field_0[0x10];
     tagBLOCK *first;
     tagBLOCK *last;
-};
-struct tagBLOCK {
-    tagBLOCK *next, *prev;
-    tagARC *incoming, *outgoing;
-    char field_10[8];
-    unsigned flags;                 // +0x18
-    Tuple *marker, *last;
-    tagBV *liveGen, *liveKill, *liveIn, *liveOut;       // +0x24
-    tagBV *deadGen, *deadKill, *deadIn, *deadOut;       // +0x34
-    char field_44[0x68];
-    tagLOOP *loop;                  // +0xac
-    int field_b0, field_b4;
-    int number;
 };
 
 struct VectorPools {
@@ -672,12 +659,12 @@ static __forceinline void BlockLiveDead(tagBLOCK *block)
     ReturnNodes<11>(State()->tls_dd58);
     ReturnNodes<11>(State()->aliasKill);
     ReturnNodes<11>(State()->aliasLive);
-    ReturnNodes<15>(block->liveIn);
-    ReturnNodes<15>(block->liveOut);
+    ReturnNodes<15>(block->liveIn_2c);
+    ReturnNodes<15>(block->liveOut_30);
     ReturnNodes<11>(block->deadIn);
     ReturnNodes<11>(block->deadOut);
     if (!block->next)
-        SbvCopy(block->liveOut, tlsContext.exitLive);
+        SbvCopy(block->liveOut_30, tlsContext.exitLive);
 
     for (Tuple *t = block->last->prev; t != block->marker; t = t->prev) {
         if (!(t->flags & 1) || t->opcode == 0x529)
@@ -762,7 +749,7 @@ static __forceinline void BlockLiveDead(tagBLOCK *block)
 void GdfRemoveDeadStores(tagBLOCK *first, tagBLOCK *last)
 {
     if (!last->next)
-        SbvCopy(last->liveOut, State()->exitLive);
+        SbvCopy(last->liveOut_30, State()->exitLive);
     ClearSymbolMarks(first, last);
     GdfUpdateDeadKillForAliasedSyms();
     tlsContext.deadIndirs = 0;
@@ -788,20 +775,20 @@ void GdfRemoveDeadStores(tagBLOCK *first, tagBLOCK *last)
         tagARC *arc = block->outgoing;
         if (arc && !(block->flags & 0x200000)) {
             tagBLOCK *successor = arc->destination;
-            CopySet<1, true>(block->liveOut, successor->liveIn);
+            CopySet<1, true>(block->liveOut_30, successor->liveIn_2c);
             CopySet<2, false>(block->deadOut, successor->deadIn);
             for (arc = arc->nextOut; arc; arc = arc->nextOut) {
                 tagBLOCK *other = arc->destination;
-                JoinSet<3>(block->liveOut, other->liveIn);
+                JoinSet<3>(block->liveOut_30, other->liveIn_2c);
                 IntersectSet<2, true>(block->deadOut, other->deadIn);
             }
             if (closesLoop && tlsContext.tls_de61)
                 GdfModifyLoopBottomLiveOut(block);
         }
 
-        tagBV *live = block->liveIn;
+        tagBV *live = block->liveIn_2c;
         tagBV *dead = block->deadIn;
-        CopySet<1, true>(live, block->liveOut);
+        CopySet<1, true>(live, block->liveOut_30);
         CopySet<2, false>(dead, block->deadOut);
         while (tagSYM *indir = tlsContext.deadIndirs) {
             tlsContext.deadIndirs = State()->deadIndirs->nextDead;

@@ -1,30 +1,12 @@
 // build: ltcg
 // Whether a zero-trip test in front of a loop is worth keeping, and inverts the jump when the loop body follows at once.
+#include "block.h"
 #include "tuple.h"
 struct tagLOOP;
 struct tagARC;
 struct BlockList {
     struct tagBLOCK *block;
     BlockList *next;
-};
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *prev;
-    int field_8;
-    tagARC *preds;
-    int field_10;
-    int field_14;
-    unsigned flags;
-    Tuple *first;
-    Tuple *last;
-    char field_24[0xac - 0x24];
-    tagLOOP *loop;
-    char field_b0[0xbc - 0xb0];
-    unsigned char profiled;
-    unsigned char field_bd;
-    unsigned short field_be;
-    char field_c0[0xd0 - 0xc0];
-    __int64 count;
 };
 struct tagLOOP {
     int field_0;

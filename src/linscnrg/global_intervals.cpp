@@ -1,4 +1,5 @@
 // build: ltcg /GS
+#include "block.h"
 #include "tuple.h"
 #include "accessors.h"
 #include <malloc.h>
@@ -46,20 +47,10 @@ struct Global {
     tagLSRAINTERVAL *interval;
 };
 
-struct Edge {
-    Edge *next;
+struct tagARC {
+    tagARC *next;
     int field_4, field_8;
     tagBLOCK *target;
-};
-struct tagBLOCK {
-    tagBLOCK *prev, *next;
-    int field_8;
-    Edge *successors;
-    char pad_10[0xc];
-    Tuple *first, *last;
-    tagBV *uses, *defs, *liveIn, *liveOut;
-    char pad_34[0x84];
-    unsigned number;
 };
 struct tagFUNC {
     int field_0, field_4;
@@ -124,16 +115,16 @@ void LsraBuildGlobalIntervals(tagFUNC *func)
     tagBLOCK **blocks = (tagBLOCK **)_alloca(tlsContext.blockCount * sizeof(tagBLOCK *));
     tagBV *out = FbvCreate(MP_8, tlsContext.globalCount);
     tagBV *in = FbvCreate(MP_8, tlsContext.globalCount);
-    for (tagBLOCK *b = func->blocks->prev; b; b = b->prev) {
+    for (tagBLOCK *b = func->blocks->prev_0; b; b = b->prev_0) {
         // The barriers keep each store ahead of the next read of globalCount, as in the original.
         b->defs = FbvCreate(MP_8, tlsContext.globalCount);
         _ReadWriteBarrier();
-        b->liveOut = FbvCreate(MP_8, tlsContext.globalCount);
+        b->liveOut_30 = FbvCreate(MP_8, tlsContext.globalCount);
         _ReadWriteBarrier();
         b->uses = FbvCreate(MP_8, tlsContext.globalCount);
         _ReadWriteBarrier();
-        b->liveIn = FbvCreate(MP_8, tlsContext.globalCount);
-        blocks[b->number] = b;
+        b->liveIn_2c = FbvCreate(MP_8, tlsContext.globalCount);
+        blocks[b->number_u] = b;
     }
 
     for (int i = 0; i < tlsContext.globalCount; ++i) {
@@ -152,12 +143,12 @@ void LsraBuildGlobalIntervals(tagFUNC *func)
     }
 
     // The second walk allocates fresh live sets and writes the block table again.
-    for (tagBLOCK *b = func->blocks->prev; b; b = b->prev) {
-        b->liveOut = FbvCreate(MP_8, tlsContext.globalCount);
+    for (tagBLOCK *b = func->blocks->prev_0; b; b = b->prev_0) {
+        b->liveOut_30 = FbvCreate(MP_8, tlsContext.globalCount);
         _ReadWriteBarrier();
-        b->liveIn = FbvCreate(MP_8, tlsContext.globalCount);
-        FbvCopy(b->liveIn, b->uses);
-        blocks[b->number] = b;
+        b->liveIn_2c = FbvCreate(MP_8, tlsContext.globalCount);
+        FbvCopy(b->liveIn_2c, b->uses);
+        blocks[b->number_u] = b;
     }
 
     // In = (union of successor inputs minus definitions) plus uses.
@@ -165,30 +156,30 @@ void LsraBuildGlobalIntervals(tagFUNC *func)
     int changed;
     do {
         changed = 0;
-        for (tagBLOCK *b = func->blocks->next->next; b; b = b->next) {
+        for (tagBLOCK *b = func->blocks->next_4->next_4; b; b = b->next_4) {
             FbvZeroAll(out);
-            for (Edge *e = b->successors; e; e = e->next)
-                FbvOr(out, e->target->liveIn);
-            if (!first && FbvCmp(out, b->liveOut))
+            for (tagARC *e = b->successors; e; e = e->next)
+                FbvOr(out, e->target->liveIn_2c);
+            if (!first && FbvCmp(out, b->liveOut_30))
                 continue;
             FbvUnionMinus(in, out, b->defs, b->uses);
-            tagBV *oldIn = b->liveIn;
-            if (FbvCmp(in, oldIn) && (!first || FbvCmp(out, b->liveOut)))
+            tagBV *oldIn = b->liveIn_2c;
+            if (FbvCmp(in, oldIn) && (!first || FbvCmp(out, b->liveOut_30)))
                 continue;
-            tagBV *temp = b->liveOut;
-            b->liveOut = out;
+            tagBV *temp = b->liveOut_30;
+            b->liveOut_30 = out;
             out = temp;
-            b->liveIn = in;
+            b->liveIn_2c = in;
             in = oldIn;
             changed = 1;
         }
         first = 0;
     } while (changed == 1);
 
-    for (tagBLOCK *b = func->blocks->prev; b; b = b->prev) {
+    for (tagBLOCK *b = func->blocks->prev_0; b; b = b->prev_0) {
         tagFBVNEXTPOS pos;
-        for (unsigned long i = FbvNextEx(b->liveIn, &pos); i != ~0UL; i = FbvNextEx(0, &pos)) {
-            if (FbvTestBit(b->liveOut, i))
+        for (unsigned long i = FbvNextEx(b->liveIn_2c, &pos); i != ~0UL; i = FbvNextEx(0, &pos)) {
+            if (FbvTestBit(b->liveOut_30, i))
                 ExtendInterval(GetGlobal(i)->interval, b);
         }
     }

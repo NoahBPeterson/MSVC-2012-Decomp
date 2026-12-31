@@ -1,6 +1,7 @@
 // @ 0x1007b220 forced 0,1,15,2,3,4,5,14,6,7,11,12,13/8,9,10; shrinkwrap off; prio _tab$1 first; reg _formal$1 edi; reg _ssa$1 ebx; reg _info$1 eax; reg _f$1 edi
 // build: ltcg
 // wpatd.obj: the value ranges the call graph recorded for the formals, indexed by SSA name.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -26,10 +27,6 @@ struct tagSYMBOL {
 };
 
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *marker;                  // 0x1c
-};
 
 struct tagFLOWGRAPH {
     tagBLOCK *first;                // 0x00

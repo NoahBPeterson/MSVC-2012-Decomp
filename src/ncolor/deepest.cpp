@@ -1,11 +1,8 @@
 // Select the loop containing the start of a nonzero-weight range.
 // Ties in loop depth retain the earlier range. See minrange.cpp for the tables.
+#include "block.h"
 #include "context.h"
 struct tagLOOP;
-struct tagBLOCK {
-    char pad_0[0xac];
-    tagLOOP *loop;
-};
 
 struct tagNCOLRANGE {
     unsigned start, end;

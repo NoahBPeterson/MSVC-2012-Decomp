@@ -4,13 +4,13 @@
 // gz.obj: insert the /RTCu runtime checks into a function: a flag per tracked local,
 // cleared at its scope pragma, set before every definition and tested before every use
 // that no definition reaches.
+#include "block.h"
 #include "bitvector.h"
 #include <malloc.h>
 #include "accessors.h"
 #include "context.h"
 
 struct tagSYMBOL;
-struct tagBLOCK;
 enum tagMEMPOOL { MEMPOOL_0 = 0, MEMPOOL_8 = 8 };
 
 class TupleType {
@@ -81,11 +81,6 @@ struct tagFUNC {
 struct tagFLOWGRAPH {
     tagBLOCK *first;
     tagBLOCK *last;
-};
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *marker;                                  // 0x1c
-    Tuple *last;                                    // 0x20
 };
 
 struct SCOPELOCAL {

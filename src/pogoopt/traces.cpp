@@ -1,4 +1,5 @@
 // Preparing the flow graph for trace formation.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -7,18 +8,6 @@ struct tagARC {
     tagARC *nextPred;
     tagBLOCK *source;
     tagBLOCK *dest;
-};
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *prev;
-    tagARC *preds;
-    tagARC *succs;
-    char pad_10[0x18 - 0x10];
-    unsigned flags;                 // bit 0: not to be put into a trace; bit 20: see below
-    Tuple *first;
-    Tuple *last;
-    char pad_24[0xb8 - 0x24];
-    int number;
 };
 struct tagFLOWGRAPH { tagBLOCK *first; tagBLOCK *last; };
 struct tagFUNC {

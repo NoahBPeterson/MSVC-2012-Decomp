@@ -1,11 +1,11 @@
 // build: ltcg /Zc:wchar_t-
 // Marking the first and last appearances of the split global registers in each block, after the liveness of the pieces
 // has been computed again (old register allocator).
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 struct tagLOOP;
-struct tagBLOCK;
 
 
 // A variable or a global register.
@@ -16,17 +16,6 @@ enum { OP_LOAD = 0x518 };
 enum { OPND_REG = 1, TUPLE_SPLIT = 0x1b };
 enum { OPND_SUBREG = 0xf, OPND_LAST_USE = 0x4000, OPND_LIVE_OUT = 0x10000, OPND_AIRLOCK = 0x20000 };
 
-struct tagBLOCK {
-    char pad_0[0x1c];
-    Tuple *first;                                       // 0x1c
-    Tuple *last;                                        // 0x20
-    unsigned liveIn;                                    // 0x24
-    unsigned liveOut;                                   // 0x28
-    char pad_2c[0x30];                                  // 0x2c..0x5b
-    unsigned extraUse;                                  // 0x5c
-    char pad_60[0x4c];                                  // 0x60..0xab
-    tagLOOP *loop;                                      // 0xac
-};
 
 struct tagCOBLOCKLIST {
     tagCOBLOCKLIST *next;                               // 0x00
@@ -215,12 +204,12 @@ static __forceinline Tuple *FlagInstr(tagFUNC *func, tagBLOCK *block, Tuple *t,
     return before;
 }
 
-// @ 0x101b8990 forced 0,1,2,3,59,60,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,30,31,32,65,70,69,29,33,34,35,36,37,38,39,40,42,43,44,45,46,47,41,48,49,50,51,52,53,54,55,56,57,58,61,62,63,64,71,72,66,67,68; reg _t$1 edi; corder _prev$1$11047<_func$1$11045<_list$1$11041<tv790
+// @ 0x101b8990 forced 0,1,2,3,59,60,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,30,31,32,65,70,69,29,33,34,35,36,37,38,39,40,42,43,44,45,46,47,41,48,49,50,51,52,53,54,55,56,57,58,61,62,63,64,71,72,66,67,68; reg _t$1 edi; corder _prev$1$11686<_func$1$11684<_list$1$11680<tv790
 void __fastcall FlagSplitAppears(tagFUNC *func, tagCOBLOCKLIST *list)
 {
     for (; list; list = list->next) {
         tagBLOCK *block = list->block;
-        unsigned live = block->liveOut;
+        unsigned live = block->liveOut_28;
         unsigned extra = block->extraUse;
         unsigned ended = ~live;
         Tuple *prev;

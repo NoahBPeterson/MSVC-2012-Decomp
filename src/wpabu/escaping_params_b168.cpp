@@ -1,11 +1,8 @@
 // wpabu.obj: marks a function none of whose parameters needs a vector register. It has no public name.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *marker;                                  // 0x1c
-};
 struct tagFLOWGRAPH { tagBLOCK *first; tagBLOCK *last; };
 struct FunctionSymbol {
     char field_0[0x20];

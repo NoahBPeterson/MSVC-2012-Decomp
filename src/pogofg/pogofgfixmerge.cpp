@@ -1,22 +1,9 @@
 // Adds the counts of the branches and calls of a merged copy into the matching instructions of the kept one.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
-struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagARC;
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *prev;
-    tagARC *preds;
-    tagARC *succs;
-    char field_10[0xc];
-    Tuple *first;
-    Tuple *end;
-    char field_24[0x98];
-    unsigned char field_bc;
-    char field_bd[0x13];
-    __int64 count;
-};
 struct tagARC {
     tagARC *nextSucc;
     tagARC *nextPred;

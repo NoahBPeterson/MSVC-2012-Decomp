@@ -1,23 +1,12 @@
 // build: /O2
 // Freeing the old flow graph: drop the block markers, hand the memory pools' free lists back to the
 // allocator, then build an empty graph again (fg.obj).
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 #include "access.h"
 
 struct tagARC;
-struct tagBLOCK {
-    tagBLOCK *next;                // 0x00
-    tagBLOCK *prev;                // 0x04
-    char field_8[0x14];
-    Tuple *marker;                 // 0x1c
-    Tuple *last;                   // 0x20
-    char field_24[0x94];
-    int number;                    // 0xb8
-    short field_bc;
-    short field_be;                // 0xbe
-    short field_c0;                // 0xc0
-};
 struct tagFLOWGRAPH {
     tagBLOCK *first;               // 0x00
     tagBLOCK *last;                // 0x04
@@ -185,7 +174,7 @@ void __fastcall FgFreeExistingGraph(tagFUNC *f)
         block->marker = first;
         block->last = last;
         block->number = -1;
-        block->field_be = 0;
+        block->depth = 0;
         block->field_c0 = -1;
         first->field_28 = (int)block;
         tagBLOCK *before = block->prev;

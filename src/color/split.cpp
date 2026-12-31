@@ -1,5 +1,6 @@
 // build: ltcg /Zc:wchar_t-
 // Splitting and folding of global registers in the old register allocator.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
@@ -16,25 +17,10 @@ enum GlobregFlags {
 
 extern const TupleType g_103e7370, g_103e736c, g_103e7368;
 
-struct tagBLOCK;
 struct tagCOBLOCKLIST;
 
 
 
-struct tagBLOCK {
-    tagBLOCK *next;                                     // 0x00
-    char pad_4[0x14];                                   // 0x04..0x17
-    unsigned flags;                                     // 0x18
-    Tuple *first;                                       // 0x1c
-    Tuple *last;                                        // 0x20
-    char pad_24[0x1c];                                  // 0x24..0x3f
-    tagBV *physIn;                                      // 0x40
-    tagBV *physOut;                                     // 0x44
-    tagBV *liveIn;                                      // 0x48
-    tagBV *liveOut;                                     // 0x4c
-    tagBV *touched;                                     // 0x50
-    tagBV *physTouched;                                 // 0x54
-};
 
 struct tagCOBLOCKLIST {
     tagCOBLOCKLIST *next;                               // 0x00

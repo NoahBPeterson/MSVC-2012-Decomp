@@ -1,6 +1,7 @@
 // build: ltcg
 // WrnLookforCrossPtrSuccessPath: follow an uninitialised argument through its uses to a
 // cross-pointer success path, collecting the blocks of those paths in *out.
+#include "block.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
@@ -21,15 +22,6 @@ struct tagARC {
     tagARC *next;             // 0
     char field_4[8];
     tagBLOCK *block;           // 0xc
-};
-struct tagBLOCK {
-    tagBLOCK *next;            // 0
-    char field_4[8];
-    tagARC *succs;            // 0xc
-    char field_10[0xc];
-    Tuple *first, *last;      // 0x1c, 0x20
-    char field_24[0xb8 - 0x24];
-    unsigned long number;     // 0xb8
 };
 struct tagBLOCKLIST {
     tagBLOCK *block;           // 0
@@ -91,9 +83,9 @@ static __forceinline int FindMultipleUse(Tuple *t, tagSYM *sym, tagTUPLELIST **l
     killed->pool = 8;
     tagBV *reached = BvAllocPbv((tagMEMPOOL)8);
     reached->pool = 8;
-    SbvSetBit(reached, block->number);
+    SbvSetBit(reached, block->number_u);
     do {
-        unsigned long number = block->number;
+        unsigned long number = block->number_u;
         if (!SbvTestBit(killed, number) || SbvTestBit(reached, number)) {
             for (Tuple *tup = block->first->next; tup != block->last; tup = tup->next) {
                 if (!tup)
@@ -137,7 +129,7 @@ static __forceinline int FindMultipleUse(Tuple *t, tagSYM *sym, tagTUPLELIST **l
         }
         bool fromReached = SbvTestBit(reached, number) != 0;
         for (tagARC *succ = block->succs; succ; succ = succ->next)
-            SbvSetBit(fromReached ? reached : killed, succ->block->number);
+            SbvSetBit(fromReached ? reached : killed, succ->block->number_u);
         block = block->next;
     } while (block);
     return found;

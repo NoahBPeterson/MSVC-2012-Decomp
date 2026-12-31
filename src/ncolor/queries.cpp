@@ -1,16 +1,8 @@
+#include "block.h"
 #include "fleet/ncolor_s003.h"
 #include "context.h"
 
 struct tagBV;
-struct tagBLOCK {
-    char field_0[0x20];
-    Tuple *last;
-    char field_24[0x78];
-    tagBV *dominators;
-    tagBV *postDominators;
-    int field_a4;
-    tagBV *reaching;
-};
 
 unsigned char FbvTestBit(tagBV *bits, unsigned long bit);
 
@@ -29,7 +21,7 @@ int NColBlPostDominatesBl(unsigned a, unsigned b)
 // @ 0x100ca040 exact
 int NColBlReachesBl(unsigned a, unsigned b)
 {
-    return FbvTestBit(tlsContext.blocks[b]->reaching, a);
+    return FbvTestBit(tlsContext.blocks[b]->reaching_a8, a);
 }
 
 struct BlockData {

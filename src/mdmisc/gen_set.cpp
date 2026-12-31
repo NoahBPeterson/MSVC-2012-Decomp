@@ -1,4 +1,5 @@
 // The registers an instruction names, added to its block's gen set (mdmisc.obj).
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
@@ -16,10 +17,6 @@ struct tagSBVNEXTPOS {
 // An entry of the table of physical registers.
 
 
-struct tagBLOCK {
-    unsigned char field_0[0x24];
-    unsigned long gen;              // 0x24
-};
 
 extern const unsigned long RegAttrib[];     // bit 0: a vector register
 extern const BitWord BIT_clear_masks[];
@@ -99,7 +96,7 @@ void MdmAddToGenSet(Tuple *t, tagBLOCK *block)
             unsigned long number = MscGetCorrespondingXMMRegister(p->reg, 0)->number;
             if (RegAttrib[number] & 1) {
                 int high = HighBank(number);
-                block->gen |= 1 << (tlsContext.registers[number].encoding + high);
+                block->gen_24_u |= 1 << (tlsContext.registers[number].encoding + high);
             }
         } else if (p->kind == 10) {
             tagSBVNEXTPOS pos;
@@ -108,7 +105,7 @@ void MdmAddToGenSet(Tuple *t, tagBLOCK *block)
                     int high = HighBank(number);
                     CContext *state = &tlsContext;
                     __assume(state != 0);
-                    block->gen |= 1 << (state->registers[number].encoding + high);
+                    block->gen_24_u |= 1 << (state->registers[number].encoding + high);
                 }
             }
         }

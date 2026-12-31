@@ -1,6 +1,7 @@
 // build: ltcg
 // The value-profile passes over a function: specialise operands for their usual value, split virtual calls,
 // expand the switches kept until now.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 struct tagSYM;
@@ -16,12 +17,6 @@ struct tagSYM {
     Tuple *def;                                     // 0x18
 };
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;                                   // 0x1c
-    char field_20[0xb0];
-    __int64 count;                                  // 0xd0
-};
 struct BlockList { tagBLOCK *head; };
 
 #pragma pack(push, 1)

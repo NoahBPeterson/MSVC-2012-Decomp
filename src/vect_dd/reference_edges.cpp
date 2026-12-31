@@ -1,8 +1,5 @@
+#include "block.h"
 #include "vect.h"
-struct tagBLOCK {
-    char field_0[0xac];
-    Tuple *loop;
-};
 struct tagDDReference {
     char field_0[8];
     Tuple *statement;
@@ -38,8 +35,8 @@ void DataDependence::DD_AddAllEdges(tagDDReference *a, tagDDReference *b)
         list->count = 1;
         DD_CreateReferencePairEdges2(a, b, common, loops, list, 0, 0);
     } else {
-        DD_MarkNestWithBadDD(a->block->loop);
-        DD_MarkNestWithBadDD(b->block->loop);
+        DD_MarkNestWithBadDD(a->block->loop_tuple);
+        DD_MarkNestWithBadDD(b->block->loop_tuple);
     }
 }
 

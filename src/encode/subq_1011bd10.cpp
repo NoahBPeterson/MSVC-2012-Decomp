@@ -1,6 +1,7 @@
 // build: ltcg
 // Gives every instruction, label and function its offset in its segment, and adds the padding for alignment
 // (encode.obj).
+#include "block.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -103,10 +104,6 @@ enum {
     OPSEGMENT = 0x59f,
 };
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;                   // 1c
-};
 struct tagFLOWGRAPH {
     tagBLOCK *first;                // 00
 };

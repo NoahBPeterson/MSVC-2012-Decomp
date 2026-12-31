@@ -3,9 +3,9 @@
 // build: ltcg /Zc:wchar_t-
 // Tuple::Copy's second parameter is a memory pool.
 enum tagMEMPOOL { MEMPOOL_DEFAULT };
+#include "block.h"
 #include "tuple.h"
 struct tagBV;
-struct tagBLOCK;
 struct tagLOOP;
 struct GoptList {
     GoptList *next;
@@ -21,14 +21,6 @@ struct tagLOOP {
     tagBLOCK *tail;                                 // 0x18
 };
 
-struct tagBLOCK {
-    char field_0[0x9c];
-    tagBV *dom;                                     // 0x9c
-    char field_a0[0xc];
-    tagLOOP *loop;                                  // 0xac
-    char field_b0[8];
-    unsigned long number;                           // 0xb8
-};
 
 struct IntConst {
     char pad_0[0x28];
@@ -92,7 +84,7 @@ Tuple *__fastcall LoptFinishLoopCount(tagLOOP *loop, Tuple *iv, Tuple *cmp, Tupl
     block = Tuple::FindBlock(def);
     if (block->loop != loop)
         assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\globlopt.c", 0x1a09);
-    if (!FbvTestBit(loop->tail->dom, block->number))
+    if (!FbvTestBit(loop->tail->dom, block->number_u))
         return 0;
     incr = def->prev;
     if (incr->opcode != 0x52c && incr->opcode != 0x52d)

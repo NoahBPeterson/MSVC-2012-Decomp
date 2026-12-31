@@ -1,6 +1,7 @@
 // build: ltcg
 // RgnMdHandleFuncletIssues: sets up the frame pointers of a funclet, links it to the frame of the
 // function around it, and gives its first tuples their region.
+#include "block.h"
 #include "context.h"
 class TupleType {
 public:
@@ -73,10 +74,6 @@ struct tagREGION {
     struct tagFUNC *funclet;                        // 0x48
     char field_4c[0xc];
     unsigned flags;                                 // 0x58
-};
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first, *last;                            // 0x1c
 };
 struct FLOWGRAPH {
     tagBLOCK *first, *last;

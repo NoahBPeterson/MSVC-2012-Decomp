@@ -1,5 +1,6 @@
 // finlower.obj: a call followed only by the return becomes a jump to the callee.
 // build: ltcg
+#include "block.h"
 #include "context.h"
 
 extern "C" void _ReadWriteBarrier();
@@ -25,11 +26,6 @@ struct tagSYM {
     unsigned number;                // 0x20: of a register
 };
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;                   // 0x1c
-    Tuple *last;                    // 0x20
-};
 
 struct tagFLOWGRAPH {
     tagBLOCK *first;                // 0x00

@@ -1,6 +1,6 @@
 // build: ltcg
 // Vectoriser: is there anything in a loop that keeps its length from being computed before it runs?
-struct tagBLOCK;
+#include "block.h"
 struct LoopInfo;
 
 class Tuple {
@@ -18,12 +18,6 @@ public:
     LoopInfo *loop;                 // 0x3c
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[0x18];
-    Tuple *start;                   // 0x1c
-    Tuple *end;                     // 0x20
-};
 
 struct Coefficient {
     Coefficient *next;

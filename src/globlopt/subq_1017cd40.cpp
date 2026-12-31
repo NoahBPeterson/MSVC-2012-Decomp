@@ -1,4 +1,5 @@
 // Making the references to parts of an induction variable refer to the whole variable (globlopt.obj).
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 enum TyBaseType { TY_BASE_2 = 2 };
@@ -32,12 +33,6 @@ struct tagSYM {
     unsigned key;                  // 0x20
     int size;                      // 0x24
     int offset;                    // 0x28
-};
-struct tagBLOCK {
-    tagBLOCK *next;                // 0x00
-    char field_4[0x18];
-    Tuple *first;                  // 0x1c
-    Tuple *end;                    // 0x20
 };
 struct tagLOOP {
     char field_0[0x14];

@@ -1,4 +1,5 @@
 // Marking the conversions in a loop that can be hoisted out of it (globlopt.obj).
+#include "block.h"
 #include "bitvector.h"
 #include "context.h"
 class Tuple;
@@ -48,24 +49,13 @@ public:
     Tuple *dst;                             // 0x34
 };
 
-struct tagBLOCK;
 
-struct BlockList {
+struct tagARC {
     char pad_0[4];
-    BlockList *next;                        // 0x04
+    tagARC *next;                        // 0x04
     tagBLOCK *block;                        // 0x08
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;
-    char pad_4[4];
-    BlockList *preds;                       // 0x08
-    char pad_c[0x10];
-    Tuple *first;                           // 0x1c
-    Tuple *last;                            // 0x20
-    char pad_24[0x34];
-    tagBV *converted;                       // 0x58  the symbols whose conversion is available at the block's end
-};
 
 struct tagLOOP {
     char pad_0[0x10];
@@ -120,7 +110,7 @@ unsigned char LoptMarkHoistableConverts(tagLOOP *loop)
     for (tagBLOCK *block = loop->first; block != loop->last->next; block = block->next) {
         if (!block->converted) {
             block->converted = NewSet();
-            for (BlockList *pred = block->preds; pred; pred = pred->next) {
+            for (tagARC *pred = block->preds; pred; pred = pred->next) {
                 tagBLOCK *from = pred->block;
                 if (!from->converted)
                     from->converted = SbvCreateFrom(marks);
@@ -155,7 +145,7 @@ unsigned char LoptMarkHoistableConverts(tagLOOP *loop)
     }
 
     for (tagBLOCK *block = loop->first; block != loop->last->next; block = block->next) {
-        BlockList *pred = block->preds;
+        tagARC *pred = block->preds;
         tagBV *set = block->converted;
         if (pred) {
             SbvCopy(set, pred->block->converted);

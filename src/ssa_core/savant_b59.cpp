@@ -1,6 +1,7 @@
 // SSA core peepholes and late size optimisations.
 // The tuple layout is read off 17.00.61030; it repeats what ssa.h has, plus the members these functions call.
 
+#include "block.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -8,7 +9,6 @@ extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
 struct tagSYM;
-struct tagBLOCK;
 struct tagFUNC;
 
 class TupleType {
@@ -63,12 +63,6 @@ public:
                                          void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;                 // 0x00
-    char field_4[0x18];             // 0x04
-    Tuple *first;                   // 0x1c
-    Tuple *last;                    // 0x20
-};
 
 struct tagFUNC {
     char field_0[8];                // 0x00

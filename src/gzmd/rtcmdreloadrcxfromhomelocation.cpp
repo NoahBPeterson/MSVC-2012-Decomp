@@ -1,11 +1,8 @@
 // Reloads rcx from its home slot in the frame, after the given tuple.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *head;                    // 0x1c
-};
 struct tagFUNC {
     char field_0[8];
     tagBLOCK **blocks;              // 0x08

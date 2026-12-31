@@ -1,4 +1,5 @@
 // build: ltcg /Ob1
+#include "block.h"
 #include "symbol.h"
 #include "vect.h"
 template<int Pool, class T> class UTCPoolAllocator;
@@ -22,10 +23,6 @@ typedef std::list<Tuple *, UTCPoolAllocator<33, Tuple *> > IvList;
 struct LoopData {
     char field_0[0xe0];
     IvList *secondary;
-};
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first, *last;
 };
 class DataDependence {
     static bool DD_SecondaryIVInializedProperly(Tuple *, Tuple *);

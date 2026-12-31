@@ -1,4 +1,5 @@
 // build: ltcg
+#include "block.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
@@ -15,20 +16,12 @@ struct tagSYMBOL {
     unsigned long field_44;                             // 0x44
 };
 #pragma pack(pop)
-struct tagEDGE {
+struct tagARC {
     int field_0;
-    tagEDGE *next;                                      // 0x04
+    tagARC *next;                                      // 0x04
     struct tagBLOCK *block;                             // 0x08
     int field_c;
     unsigned flags;                                     // 0x10
-};
-struct tagBLOCK {
-    tagBLOCK *next;                                     // 0x00
-    int field_4;
-    tagEDGE *preds;                                     // 0x08
-    char field_c[0x10];
-    Tuple *marker;                                      // 0x1c
-    Tuple *last;                                        // 0x20
 };
 struct tagFLOWGRAPH { tagBLOCK *first, *last; };
 struct tagFUNC {
@@ -115,7 +108,7 @@ void WrnInjectReturn0(tagFUNC *func, tagBLOCK *exit, int returns, tagBV *visited
         Tuple::InsertAfter(retBlock->marker, label);
         Tuple::MakeReturn(OP_RETURN, type, 0, Tuple::MakeIntConst(type, 0), Tuple::InsertAfter, label);
         WrnFixUpReturnGotoLabels(func, visited, join);
-        for (tagEDGE *edge = pred->preds; edge; edge = edge->next) {
+        for (tagARC *edge = pred->preds; edge; edge = edge->next) {
             if (edge->flags & 0x40 || edge->flags & 0x1000)
                 continue;
             Tuple *branch = edge->block->last->prev;

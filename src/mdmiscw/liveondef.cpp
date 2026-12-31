@@ -1,20 +1,11 @@
 // build: ltcg /Ob1
 // Live sets at managed variable definitions.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 
-struct tagBLOCK;
 enum tagMEMPOOL { Scratch = 8 };
-struct tagBLOCK {
-    tagBLOCK *next, *prev;
-    char pad_8[0x18];
-    Tuple *last;
-    char pad_24[0xc];
-    tagBV *gen, *kill;                   // 0x30, 0x34
-    char pad_38[0x14];
-    tagBV *liveOut;                      // 0x4c
-};
 struct Blocks { tagBLOCK *first, *last; };
 struct tagFUNC { char pad[8]; Blocks *blocks; };
 void FgBuildBasicBlocks(tagFUNC *);
@@ -46,7 +37,7 @@ void WvmComputeLiveOnDef(tagFUNC *func, tagSYM *symbols)
     tagBLOCK *block = func->blocks->last;
     tagBV *gen = NewSet();
     tagBV *kill = NewSet();
-    block->gen = gen;
+    block->gen_30 = gen;
     block->kill = kill;
     for (Tuple *t = func->blocks->last->last; t; t = t->prev) {
         if (t->kind == 0x19) {
@@ -54,7 +45,7 @@ void WvmComputeLiveOnDef(tagFUNC *func, tagSYM *symbols)
                 block = t->bb->prev;
                 gen = NewSet();
                 kill = NewSet();
-                block->gen = gen;
+                block->gen_30 = gen;
                 block->kill = kill;
             }
         } else if (t->opcode_u32 == 0x5c8) {

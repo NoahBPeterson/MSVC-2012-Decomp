@@ -1,12 +1,9 @@
 // build: ltcg
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagBLOCK {
-    char field_0[0x20];
-    Tuple *last;
-};
 struct MdState {
     char field_0[0x7c];
     tagSYM *reservedReg;

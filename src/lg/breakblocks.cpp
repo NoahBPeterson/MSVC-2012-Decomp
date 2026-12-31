@@ -1,23 +1,13 @@
 // build: ltcg
 // Moves blocks that stand between a loop's blocks without belonging to it, such as the target of a break, out of it.
+#include "block.h"
 
-struct tagBLOCK;
 struct tagLOOP;
 struct tagARC {
     tagARC *nextOutgoing;
     tagARC *nextIncoming;
     tagBLOCK *source;
     tagBLOCK *sink;
-};
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *prev;
-    tagARC *incoming;
-    tagARC *outgoing;
-    char field_10[0x9c];
-    tagLOOP *loop;                                     // +ac
-    char field_b0[8];
-    int number;                                        // +b8, negative for a block made since the numbering
 };
 struct tagLOOP {
     tagLOOP *next;

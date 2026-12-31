@@ -1,15 +1,11 @@
 // Builds the arc index array for a function and weights its flow graph.
+#include "block.h"
 struct tagARC {
     tagARC *next;      // 0x00
     char pad_04[0x20];
     int id;            // 0x24
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;    // 0x00
-    char pad_04[0x08];
-    tagARC *arcs;      // 0x0c
-};
 
 struct tagBLOCKLIST {
     tagBLOCK *head;    // 0x00

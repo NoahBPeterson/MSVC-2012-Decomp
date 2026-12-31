@@ -1,6 +1,7 @@
 // Strength reduction: every expression of the loop that is linear in an induction variable becomes a variable of its
 // own, stepped next to it, and the expression a copy of that variable. New variables can give new candidates, so the
 // whole thing is repeated, at most 32 times.
+#include "block.h"
 #include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
@@ -58,12 +59,6 @@ struct tagSYM {
     tagGOPTLIST *increments;        // 0x60
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[0x18];
-    Tuple *first;                   // 0x1c
-    Tuple *last;                    // 0x20
-};
 
 struct tagLOOP {
     char field_0[0xc];

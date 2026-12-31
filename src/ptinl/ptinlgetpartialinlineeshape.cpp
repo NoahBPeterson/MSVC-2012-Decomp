@@ -1,31 +1,10 @@
 // build: ltcg
 // Finds the part of a function worth inlining and records its shape and bottom-up information.
+#include "block.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
 struct tagARC { tagARC *nextOut; tagARC *nextIn; tagBLOCK *source; tagBLOCK *sink; };
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *prev;
-    tagARC *incoming;
-    tagARC *outgoing;
-    int field_10, field_14;
-    unsigned flags;
-    Tuple *marker;
-    Tuple *last;
-    int field_24, field_28;
-    tagBV *field_2c, *field_30, *field_34;
-    int field_38;
-    tagBV *field_3c, *field_40, *field_44, *field_48;
-    char field_4c[0x50];
-    tagBV *field_9c;
-    char field_a0[8];
-    tagBV *field_a8;
-    char field_ac[0xc];
-    int number;
-    int field_bc;
-    short field_c0;
-};
 struct tagFLOWGRAPH { tagBLOCK *first, *last; };
 struct tagFUNC { tagSYMBOL *symbol; int field_4; tagFLOWGRAPH *graph; char field_c[0x3c]; int field_48; };
 enum tagMEMPOOL { POOL_5 = 5, POOL_9 = 9 };

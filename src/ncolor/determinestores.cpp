@@ -1,6 +1,7 @@
 // Mark definitions whose values have to be stored before a reload.
 // A block that needs the value on entry propagates that requirement
 // to its predecessors, stopping at the last definition on each path.
+#include "block.h"
 #include <string.h>
 #include "tuple.h"
 #include "context.h"
@@ -54,16 +55,10 @@ struct tagNCOLLIFETIME {
 };
 enum { AT_START = 1, BEFORE = 2, RECALC = 4 };
 
-struct Arc {
-    Arc *next;
+struct tagARC {
+    tagARC *next;
     char pad_4[8];
     tagBLOCK *to;
-};
-struct tagBLOCK {
-    char pad_0[0xc];
-    Arc *successors;
-    char pad_10[0xa8];
-    unsigned number;
 };
 struct tagNCOLMINLIVE {
     unsigned firstDef;
@@ -165,8 +160,8 @@ void NColDetermineStores(tagNCOLLIFETIME *life)
         for (unsigned b = last; b >= first; --b) {
             if (tlsContext.tls_f68c[b].onExit)
                 continue;
-            for (Arc *arc = tlsContext.blocks[b]->successors; arc; arc = arc->next) {
-                unsigned succ = arc->to->number;
+            for (tagARC *arc = tlsContext.blocks[b]->successors; arc; arc = arc->next) {
+                unsigned succ = arc->to->number_u;
                 if (succ <= last && succ >= first && tlsContext.tls_f68c[succ].onEntry) {
                     tlsContext.tls_f68c[b].onExit = 1;
                     if (!tlsContext.tls_f68c[b].onEntry && !tlsContext.tls_f68c[b].firstDef) {

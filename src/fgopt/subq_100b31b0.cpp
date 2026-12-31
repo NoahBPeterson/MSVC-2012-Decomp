@@ -2,9 +2,9 @@
 // becomes a goto or is deleted - and drops a goto whose target is the next label.
 // Shape from the 2005 reference source (c2/fgopt.c: FgSimpleFoldCmps); opcodes,
 // offsets and callees from the 17.00.61030 disassembly.
+#include "block.h"
 #include "context.h"
 class Tuple;
-struct tagBLOCK;
 struct tagFUNC;
 
 #pragma pack(push, 1)
@@ -56,11 +56,6 @@ public:
     static void __fastcall InsertBefore(Tuple *where, Tuple *t);
 };
 
-struct tagBLOCK {
-    char pad_0[0x1c];
-    Tuple *first;                          // 0x1c
-    Tuple *end;                            // 0x20
-};
 struct tagBLOCKS {
     tagBLOCK *first;
     tagBLOCK *last;

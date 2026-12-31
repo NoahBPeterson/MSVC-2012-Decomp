@@ -1,8 +1,8 @@
 // build: ltcg
 // The profile's record of one inlined call: PrepareInlinee asks for it before the callee's code is copied in.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
-struct tagBLOCK;
 struct tagFUNC;
 struct tagPOGOCALLSITE;
 struct tagCALLGRAPHEDGE;
@@ -61,13 +61,6 @@ struct tagPOGOCALLSITE {
 };
 
 
-struct tagBLOCK {
-    char pad_0[0x1c];
-    Tuple *first;                        // 0x1c
-    Tuple *last;                         // 0x20
-    char pad_24[0xac];
-    __int64 count;                       // 0xd0
-};
 struct tagFLOWGRAPH {
     tagBLOCK *head;
     tagBLOCK *tail;

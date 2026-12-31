@@ -1,5 +1,6 @@
 // Profile-guided loop unrolling: guarding and peeling a loop.
 // The structures here have more fields than the ones in pogolur.h.
+#include "block.h"
 #include "context.h"
 class Tuple {
 public:
@@ -13,10 +14,6 @@ public:
     Tuple *refs;                                // +0x30: of a label, the first reference to it
     char pad_34[4];
     __int64 *value;                             // +0x38
-};
-struct tagBLOCK {
-    char pad_0[0xd0];
-    __int64 count;                              // +0xd0
 };
 struct tagARC {
     void *next;

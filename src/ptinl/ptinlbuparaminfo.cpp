@@ -1,40 +1,13 @@
 // Counts how often the inlined part of a function uses its parameters and records what the outlined call must pass.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
 enum tagMEMPOOL { POOL_9 = 9, POOL_12 = 0x12 };
 struct tagSYMBOL;
-struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagARC;
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *prev;
-    tagARC *preds;
-    tagARC *succs;
-    int field_10;
-    int field_14;
-    unsigned flags;
-    Tuple *first;
-    Tuple *last;
-    int field_24;
-    int field_28;
-    tagBV *inlined;                 // 0x2c
-    tagBV *upward;                  // 0x30
-    tagBV *kills;                   // 0x34
-    int field_38;
-    tagBV *reaching;                // 0x3c
-    tagBV *addressed;               // 0x40
-    tagBV *escaped;                 // 0x44
-    tagBV *live;                    // 0x48
-    char field_4c[0x5c];
-    tagBV *dominators;              // 0xa8
-    char field_ac[0xc];
-    unsigned long number;           // 0xb8
-    char field_bc[0x14];
-    __int64 frequency;              // 0xd0
-};
 struct tagARC {
     tagARC *next;
     tagARC *nextPred;
@@ -168,7 +141,7 @@ void PtInlBUParamInfo(tagFUNC *func, tagBLOCKLIST *remainder, tagBV *passed, tag
     int cost = 0;
     for (tagBLOCK *b = func->graph->first->next; (params->head || used->head) && b != func->graph->last; b = b->next) {
         for (tagBLOCKLIST *item = remainder; item; item = item->next) {
-            if (FbvTestBit(b->dominators, item->block->number)) {
+            if (FbvTestBit(b->dominators_a8, item->block->number_u)) {
                 cost += PtInlProcessRmdrBlockForBenefit(b, passed, params, used);
                 break;
             }

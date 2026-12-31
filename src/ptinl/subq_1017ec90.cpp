@@ -1,6 +1,7 @@
 // build: /GS
 // PtInlUpdateEntryParamList rebuilds the parameter list of a function that will be inlined in part: it drops the
 // parameters no region reads, passes others by address, and adds the variables the inlined part leaves behind.
+#include "block.h"
 #include <malloc.h>
 #include "context.h"
 
@@ -66,13 +67,6 @@ public:
     static Tuple *MakeUserVar(tagSYMBOL *symbol);
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;                 // 0x00
-    tagBLOCK *prev;                 // 0x04
-    char field_8[0x14];
-    Tuple *first;                   // 0x1c
-    Tuple *last;                    // 0x20
-};
 
 struct tagFLOWGRAPH {
     tagBLOCK *first;                // 0x00

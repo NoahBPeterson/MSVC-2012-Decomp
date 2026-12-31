@@ -1,8 +1,8 @@
 // Puts the probe that counts entries at the start of an instrumented function.
+#include "block.h"
 #include "tuple.h"
 struct tagSYM;
 struct tagSYMBOL;
-struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagMOD;
 struct tagSYMBOL;
@@ -50,10 +50,6 @@ struct tagFUNCINFO {
     unsigned field_fc;
 };
 #pragma pack(pop)
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;
-};
 struct tagFUNC {
     tagSYMBOL *sym;
     int field_4;

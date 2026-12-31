@@ -1,8 +1,6 @@
 // globdf.obj: updating availability across a range of blocks.
+#include "block.h"
 
-struct tagBLOCK {
-    tagBLOCK *next;               // 0
-};
 
 void __fastcall GdfCalcGenKillForAvail(tagBLOCK *block);
 

@@ -1,13 +1,13 @@
 // build: ltcg
 // fgopt.obj: a function's call of itself in tail position becomes a jump to its entry. Built at link time: the
 // original knows that get_kind leaves ecx alone, and which arguments Remove and PogoFgHandleTRE do not read.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 #pragma pack(push, 1)
-struct tagBLOCK;
 struct tagFUNC;
 struct tagSYMBOL;
 struct tagPAS;
@@ -23,14 +23,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 
 
-struct tagBLOCK {
-    tagBLOCK *next;                // 0x00
-    char pad_4[8];
-    tagARC *arc;                   // 0x0c
-    char pad_10[0x1c - 0x10];
-    Tuple *first;                  // 0x1c
-    Tuple *last;                   // 0x20
-};
 
 struct tagARC {
     char pad_0[0x0c];

@@ -1,6 +1,7 @@
 // build: /O2 /Oy-
 // Weight each global register's loads and stores, then spill the
 // unprofitable candidates and remove them from block liveness sets.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
@@ -11,17 +12,6 @@ void SbvSetBit(tagBV *, unsigned long);
 void SbvMinus(tagBV *, tagBV *);
 void SbvFree(tagBV *);
 
-struct tagBLOCK {
-    tagBLOCK *next;
-    char pad_4[0x14];
-    unsigned flags;
-    Tuple *first;
-    char pad_20[0x28];
-    tagBV *in;
-    tagBV *out;
-    char pad_50[0x6e];
-    short depth;
-};
 struct tagFLOWGRAPH {
     tagBLOCK *head;
 };
@@ -125,8 +115,8 @@ void NColHandleWorthlessCandidates(tagFUNC *func)
     }
     if (removed) {
         for (tagBLOCK *b = func->graph->head; b; b = b->next) {
-            SbvMinus(b->in, removed);
-            SbvMinus(b->out, removed);
+            SbvMinus(b->in_48, removed);
+            SbvMinus(b->out_4c, removed);
         }
         SbvFree(removed);
     }

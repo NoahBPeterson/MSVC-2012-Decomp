@@ -1,6 +1,7 @@
 // build: ltcg /Zc:wchar_t-
 // PointsToAnalysis: the preprocessing pass, and the propagation of known addresses through the data-parallel code, so
 // that loads and stores through a pointer become plain uses of the symbol it points to.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "pool.h"
@@ -10,19 +11,10 @@
 #include "context.h"
 
 
-struct tagEDGE {
+struct tagARC {
     void *field_0;
-    tagEDGE *next;
+    tagARC *next;
     tagBLOCK *block;
-};
-struct tagBLOCK {
-    tagBLOCK *next;
-    void *field_4;
-    tagEDGE *preds;                                 // 0x8
-    char field_c[0x10];
-    Tuple *first, *last;                            // 0x1c
-    char field_24[0x94];
-    unsigned index;                                 // 0xb8
 };
 struct BlockRange { tagBLOCK *first, *last; };
 struct tagFUNC {
@@ -226,7 +218,7 @@ void PointsToAnalysis::AddressOfPropagation()
             unsigned index = block->index;
             AddrOf *merged = 0;
             int firstPred = 1;
-            for (tagEDGE *edge = block->preds; edge; edge = edge->next) {
+            for (tagARC *edge = block->preds; edge; edge = edge->next) {
                 tagBLOCK *pred = edge->block;
                 if (firstPred) {
                     merged = meet;

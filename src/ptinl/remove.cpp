@@ -1,11 +1,7 @@
 // build: ltcg /Ob1
+#include "block.h"
 #include "tuple.h"
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;
-    Tuple *end;
-};
 
 // Keep the callee visible so LTCG can drop the unused second argument.
 __declspec(noinline) void Tuple::Remove(Tuple *t, int)

@@ -1,11 +1,8 @@
 // build: ltcg
+#include "block.h"
 #include "unwind.h"
 
 struct initil;
-struct tagBLOCK {
-    char field_0[0x18];
-    int segment;                                     // +0x18
-};
 enum INIT_TYPE { IT_12 = 0x12 };
 initil **InitCreateSymbolicSubrec(initil **, tagSYMBOL *, long, char, INIT_TYPE);
 tagSEGDSCR *UWGetSegDesc(int);

@@ -1,6 +1,7 @@
 // build: ltcg
 // Gives every tuple of a function that Pogo counts its probe information and its number. The numbers have to come out the
 // same when the program is instrumented and when it is optimised.
+#include "block.h"
 #include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
@@ -128,11 +129,6 @@ struct tagCALLGRAPHEDGE {
 struct tagCALLGRAPHCALLSITE {
     int field_0[2];
     int path;                                           // 0x8
-};
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;                                       // 0x1c
-    Tuple *last;                                        // 0x20
 };
 struct tagFLOWGRAPH {
     tagBLOCK *first;

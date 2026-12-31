@@ -1,5 +1,6 @@
 // build: ltcg
 // Replacing an induction variable with an expression in another induction variable of the loop.
+#include "block.h"
 #include "context.h"
 struct tagSYM;
 struct tagGOPTLIST;
@@ -94,11 +95,6 @@ struct tagSYM {
     tagGOPTLIST *list_60;       // 0x60
 };
 
-struct tagBLOCK {
-    char pad_0[0x1c];
-    Tuple *first;               // 0x1c
-    Tuple *last;                // 0x20
-};
 
 struct tagLOOP {
     char pad_0[0x10];

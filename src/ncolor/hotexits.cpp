@@ -1,5 +1,5 @@
+#include "block.h"
 struct tagBV;
-struct tagBLOCK;
 struct Exit {
     tagBLOCK *block;
     Exit *next;
@@ -14,22 +14,10 @@ struct tagHOTZONE {
     __int64 count;
     int flagged;
 };
-struct Edge {
-    Edge *next;
+struct tagARC {
+    tagARC *next;
     int field_4, field_8;
     tagBLOCK *target;
-};
-struct tagBLOCK {
-    tagBLOCK *prev;
-    int field_4, field_8;
-    Edge *successors;
-    char pad_10[0x8c];
-    tagBV *dominators;
-    char pad_a0[0x14];
-    tagHOTZONE *zone;
-    unsigned number;
-    int field_bc;
-    short field_c0;
 };
 int NColHotZoneIsParent(tagHOTZONE *, tagHOTZONE *);
 char *getmem(unsigned, unsigned);
@@ -40,8 +28,8 @@ unsigned char FbvTestBit(tagBV *, unsigned long);
 void NColFindHotZoneEntryExits(tagHOTZONE *zone)
 {
     for (; zone; zone = zone->next) {
-        for (tagBLOCK *b = zone->first; b; b = b->prev) {
-            for (Edge *e = b->successors; e; e = e->next) {
+        for (tagBLOCK *b = zone->first; b; b = b->prev_0) {
+            for (tagARC *e = b->successors; e; e = e->next) {
                 tagBLOCK *target = e->target;
                 for (tagHOTZONE *z = b->zone; z; z = z->parent) {
                     if (NColHotZoneIsParent(z, target->zone))
@@ -54,7 +42,7 @@ void NColFindHotZoneEntryExits(tagHOTZONE *zone)
                         exit->block = b;
                         exit->next = z->exits;
                         z->exits = exit;
-                        if (!z->first || !FbvTestBit(b->dominators, z->first->number))
+                        if (!z->first || !FbvTestBit(b->dominators, z->first->number_u))
                             z->flagged = 1;
                     }
                 }

@@ -1,19 +1,12 @@
 // Small walks of vect_vnf.obj: a loop's blocks get their loop, the copy that a loop makes of its variable, dead
 // definitions, and the sinking of single-use expressions. None has a public name.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include <intrin.h>
 
 enum { KIND_BRANCH_1F = 0x1f, OPCODE_529 = 0x529 };
 
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[0x18];
-    Tuple *marker;                                  // 0x1c
-    Tuple *end;                                     // 0x20
-    char field_24[0x88];
-    Tuple *loop;                                    // 0xac
-};
 struct tagFLOWGRAPH { tagBLOCK *first; tagBLOCK *last; };
 struct tagFUNC {
     char field_0[8];
@@ -50,21 +43,21 @@ Tuple *__fastcall sub_101639d0(tagFUNC *, Tuple *t)
     tagBLOCK *block = BlockOf(Info(t)->preStart);
     while (block != stop) {
         Tuple *end = block->end;
-        block->loop = Info(t)->outer;
+        block->loop_tuple = Info(t)->outer;
         block = NextBlock(block, end);
     }
     stop = BlockOf(Info(t)->postStart);
     block = BlockOf(Info(t)->bodyStart);
     while (block != stop) {
         Tuple *end = block->end;
-        block->loop = t;
+        block->loop_tuple = t;
         block = NextBlock(block, end);
     }
     stop = BlockOf(t->next);
     block = BlockOf(Info(t)->postStart);
     while (block != stop) {
         Tuple *end = block->end;
-        block->loop = Info(t)->outer;
+        block->loop_tuple = Info(t)->outer;
         block = NextBlock(block, end);
     }
     return Info(t)->sibling;

@@ -2,6 +2,7 @@
 // InlineInlinee (inline.obj): puts the body of a function in the place of a call to it. The actual arguments and the
 // returned value are connected with the caller's code, the body's instructions are linked in between a pair of pragmas,
 // and what is left of the call and of the function's entry and exit is taken out.
+#include "block.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -210,11 +211,6 @@ static __forceinline void RemoveHere(Tuple *t)
     Tuple::Free(t);
 }
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *firstTuple;                             // 0x1c
-    Tuple *lastTuple;                              // 0x20
-};
 struct FlowGraph {
     tagBLOCK *firstBlock;
     tagBLOCK *lastBlock;

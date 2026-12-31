@@ -1,10 +1,10 @@
 // build: ltcg
 // Loop rotation: the zero-trip test.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 
 struct tagFUNC;
-struct tagBLOCK;
 struct tagARC;
 struct tagSYMBOL;
 struct tagGRAPHNODE;
@@ -44,17 +44,6 @@ struct FLAGSYM {
 
 struct tagLOOP;
 
-struct tagBLOCK {
-    tagBLOCK *next;                 // 00
-    tagBLOCK *prev;                 // 04
-    tagARC *preds;                  // 08
-    tagARC *succs;                  // 0c
-    char field_10[0x1c - 0x10];
-    Tuple *first;                   // 1c
-    Tuple *last;                    // 20
-    char field_24[0xac - 0x24];
-    tagLOOP *loop;                  // ac
-};
 
 struct tagARC {
     tagARC *nextSucc;               // 00

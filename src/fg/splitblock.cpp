@@ -1,9 +1,9 @@
 // Splitting a basic block at a tuple.
+#include "block.h"
 #include <string.h>
 #include "context.h"
 
 enum tagMEMPOOL { Heap = 0 };
-struct tagBLOCK;
 
 class Tuple {
     virtual int virtual_function_to_aid_debuggability();
@@ -39,19 +39,6 @@ __forceinline Tuple *Tuple::MakeBlock()
 }
 
 struct tagGRAPHNODE;
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *prev;
-    char field_8[0x14];
-    Tuple *marker;
-    Tuple *last;
-    char field_24[0x94];
-    int number;
-    unsigned char profiled;
-    char field_bd;
-    short field_be;
-    short field_c0;
-};
 
 struct tagGRAPH {
     tagBLOCK *first;
@@ -106,12 +93,12 @@ tagBLOCK *FgSplitBlock(tagFUNC *func, tagBLOCK *block, Tuple *at)
     split->last = end;
     split->marker = marker;
     split->number = -1;
-    split->field_be = 0;
+    split->depth = 0;
     split->field_c0 = -1;
     marker->block = split;
     if (split->prev)
         split->prev->last = marker;
-    split->field_be = block->field_be;
+    split->depth = block->depth;
     split->field_c0 = block->field_c0;
     if (at->kind == 0x1a)
         at->block = split;

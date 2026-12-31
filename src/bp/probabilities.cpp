@@ -1,13 +1,10 @@
 // Block-probability entry points of the pogo pass.
 // build: /Oy
+#include "block.h"
 #include "context.h"
 
-struct tagBLOCK;
 struct tagFLOWGRAPH {
     tagBLOCK *first;
-};
-struct tagBLOCK {
-    tagBLOCK *next;        // 0x00
 };
 struct tagFUNC {
     char field_0[8];

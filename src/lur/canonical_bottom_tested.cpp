@@ -1,25 +1,19 @@
 // Whether a loop has the canonical form with its test at the bottom (lur.obj), and why not.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 struct tagLOOP;
 enum LUR_ANALYSIS_RESULT { LUR_OK = 0, LUR_CONDITION = 7, LUR_EXITS = 9, LUR_NO_COMPARE = 0xb, LUR_NOT_COUNTED = 0x1a };
 
 
-struct tagBLOCK;
 
 // An edge of the flow graph.
-struct Edge {
-    Edge *next;                     // 0x00
+struct tagARC {
+    tagARC *next;                     // 0x00
     unsigned char field_4[8];
     tagBLOCK *target;               // 0x0c
 };
 
-struct tagBLOCK {
-    unsigned char field_0[0xc];
-    Edge *successors;               // 0x0c
-    unsigned char field_10[0xac - 0x10];
-    tagLOOP *loop;                  // 0xac
-};
 
 struct LurExit {
     tagBLOCK *block;                // 0x00
@@ -86,7 +80,7 @@ int LurCanonicalBottomTestedWithAnalysis(tagLOOP *loop, Tuple *branch, unsigned 
         // Every exit has to leave the loop for the same block.
         tagBLOCK *target = 0;
         for (LurExit *e = loop->exits; e; e = e->next) {
-            for (Edge *s = e->block->successors; s; s = s->next) {
+            for (tagARC *s = e->block->successors; s; s = s->next) {
                 if (s->target->loop == loop)
                     continue;
                 if (!target) {

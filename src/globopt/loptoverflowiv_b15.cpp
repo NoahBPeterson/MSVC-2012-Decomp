@@ -1,7 +1,7 @@
 // build: ltcg /GS
 // Whether a loop's test on an induction variable can overflow once it is moved to another variable.
+#include "block.h"
 struct tagLOOP;
-struct tagBLOCK;
 class Tuple;
 
 class TupleType {
@@ -16,10 +16,6 @@ public:
     __forceinline unsigned Base() const { return bits & 0x1f000; }
 };
 
-struct tagBLOCK {
-    char field_0[0xac];
-    tagLOOP *loop;                // 0xac
-};
 
 #pragma pack(push, 1)
 struct SymDef {

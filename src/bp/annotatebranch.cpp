@@ -1,16 +1,11 @@
-struct tagBLOCK;
-struct Edge {
-    Edge *next;
+#include "block.h"
+struct tagARC {
+    tagARC *next;
     int field_4;
     tagBLOCK *from;
     tagBLOCK *to;
     char field_10[0x18];
     __int64 count;
-};
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[8];
-    Edge *succs;
 };
 struct BranchInfo {
     char field_0[0x20];
@@ -33,7 +28,7 @@ void BpAnnotateBranchTuple(Tuple *t, tagBLOCK *block)
     if (!t->info)
         t->info = (BranchInfo *)getmem(0, sizeof(BranchInfo));
     BranchInfo *info = t->info;
-    for (Edge *e = block->succs; e; e = e->next)
+    for (tagARC *e = block->succs; e; e = e->next)
         if (e->to == next)
             info->fallThrough = e->count;
         else

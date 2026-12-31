@@ -1,6 +1,7 @@
 // build: ltcg
 // Fills in the reference-counting instructions of a function's tuples
 // (refcounting.obj).
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -11,13 +12,6 @@ struct tagFUNC;
 struct tagSYMBOL;
 
 
-struct tagBLOCK {
-    char field_0[4];
-    tagBLOCK *next;         // 0x04
-    char field_8[0x14];
-    Tuple *marker;          // 0x1c
-    Tuple *last;            // 0x20
-};
 
 struct tagFLOWGRAPH {
     tagBLOCK *first;        // 0x00

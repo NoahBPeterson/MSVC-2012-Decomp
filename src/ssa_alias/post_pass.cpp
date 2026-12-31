@@ -1,4 +1,5 @@
 // What is left to do when the SSA form of a function is done with (ssa_alias.obj).
+#include "block.h"
 struct RegisterInfo {
     unsigned char field_0[8];
     unsigned char kind;             // 0x08
@@ -39,13 +40,6 @@ public:
     Tuple *src;                     // 0x30
 };
 
-struct tagBLOCK {
-    unsigned char field_0[4];
-    tagBLOCK *next;                 // 0x04
-    unsigned char field_8[0x1c - 8];
-    Tuple *first;                   // 0x1c
-    Tuple *last;                    // 0x20
-};
 
 struct BlockList {
     unsigned char field_0[4];
@@ -86,7 +80,7 @@ static __forceinline bool IsUntrackedRegister(Tuple *t)
 void SsaPostPass(tagFUNC *func, int partial, int linkAll)
 {
     SsaPartiallyAvailable(func, partial);
-    for (tagBLOCK *block = func->blocks->head; block; block = block->next) {
+    for (tagBLOCK *block = func->blocks->head; block; block = block->next_4) {
         Tuple *end = block->last;
         Tuple *next;
         for (Tuple *t = block->first->next; t != end; t = next) {

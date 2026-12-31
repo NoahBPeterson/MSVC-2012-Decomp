@@ -2,6 +2,7 @@
 // tuples, and the driver that copies one in.
 // Offsets are read off 17.00.61030.
 
+#include "block.h"
 #include "symbol.h"
 #include <intrin.h>
 #include "accessors.h"
@@ -20,14 +21,6 @@ struct tagARC {
     tagARC *next;                                   // 0x0
     char pad_4[0x20];
     int number;                                     // 0x24
-};
-struct tagBLOCK {
-    tagBLOCK *next;                                 // 0x0
-    char pad_4[8];
-    tagARC *arcs;                                   // 0xc
-    char pad_10[0xc];
-    Tuple *firstTuple;                              // 0x1c
-    Tuple *lastTuple;                               // 0x20
 };
 struct tagFLOWGRAPH {
     tagBLOCK *firstBlock;                          // 0x0

@@ -1,4 +1,5 @@
 // Saving a callee-saved register to the frame and restoring it (mdmisc.obj).
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -8,11 +9,6 @@ extern TupleType g_103fa818;        // the type of a vector register
 // An entry of the table of physical registers.
 
 
-struct tagBLOCK {
-    tagBLOCK *next;                 // 0x00
-    unsigned char field_4[0x18];
-    Tuple *first;                   // 0x1c
-};
 
 struct FrameInfo {
     unsigned char field_0[0x34];

@@ -2,12 +2,12 @@
 // WGWeightFG: gives the arcs of a flow graph counts, from the entry down. A block passes on what comes in, the entry of
 // a loop ten times that; what the loop's exits still lack is shared out between them first. Up to three passes, as an
 // arc may be reached before the blocks in front of it are known; the arcs still without a count then get the entry's.
+#include "block.h"
 #include "context.h"
 struct tagLOOP {
     char field_0[0x4c];
     unsigned char flags;        // 0x4c: 1: not weighted as a loop
 };
-struct tagBLOCK;
 struct tagARC {
     tagARC *next;               // 0x00
     tagARC *nextIncoming;       // 0x04
@@ -18,19 +18,6 @@ struct tagARC {
     unsigned char hasCount;     // 0x20
     char field_21[3];
     int id;                     // 0x24
-};
-struct tagBLOCK {
-    tagBLOCK *next;             // 0x00
-    tagBLOCK *prev;             // 0x04
-    tagARC *incoming;           // 0x08
-    tagARC *outgoing;           // 0x0c
-    char field_10[0x9c];
-    tagLOOP *loop;              // 0xac
-    char field_b0[8];
-    int id;                     // 0xb8
-    unsigned char hasCount;     // 0xbc
-    char field_bd[0x13];
-    __int64 count;              // 0xd0
 };
 struct tagGRAPH {
     tagBLOCK *first;            // 0x00

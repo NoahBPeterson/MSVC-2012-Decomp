@@ -1,6 +1,7 @@
 // build: ltcg
 // Before the vectoriser commits a loop: finds the scalar definitions outside the loop that its instructions read, and
 // makes a vector temporary for each.
+#include "block.h"
 #include "bitvector.h"
 #include "context.h"
 
@@ -8,7 +9,6 @@ extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
 struct tagSYM;
-struct tagBLOCK;
 enum tagMEMPOOL { MEMPOOL_0 };
 enum { TUPLE_IS_INSTR = 1 };            // Tuple::flags
 
@@ -47,12 +47,6 @@ public:
     static Tuple *MakeTmpVar(TupleType type);
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[0x18];
-    Tuple *start;                       // 0x1c
-    Tuple *end;                         // 0x20
-};
 
 struct tagFUNC;
 enum ISA_AVAILABILITY { ISA_NONE };

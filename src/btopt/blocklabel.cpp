@@ -1,8 +1,5 @@
+#include "block.h"
 #include "tuple.h"
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;
-};
 tagSYMBOL *newlabel();
 Tuple *FgMakeLabelInBlock(tagSYMBOL *label, tagBLOCK *block);
 

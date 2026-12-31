@@ -2,6 +2,7 @@
 // ComputeReachesAndAliases (interf.obj): walks the blocks with the set of definitions that reach each instruction. It
 // records what every tracked definition may point at, gives every indirect access, call, intrinsic and inline assembly
 // block its points-at sets, and marks the values that escape. Returns the next free scope number.
+#include "block.h"
 #include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
@@ -145,15 +146,6 @@ struct tagASMINFO {
     int flags;
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[0x18];
-    Tuple *first, *last;                        // 1c, 20
-    char field_24[8];
-    tagBV *gen;                                 // 2c
-    int field_30;
-    tagBV *kill, *in, *out;                     // 34, 38, 3c
-};
 struct tagFUNC {
     char field_0[0x48];
     unsigned firstLine;                         // 48
@@ -536,7 +528,7 @@ unsigned ComputeReachesAndAliases(tagFUNC *func, tagBLOCK *block, unsigned scope
     OpTuple *ehTuple;                           // the last instruction that opened an asynchronous scope
 
     for (; block; block = block->next) {
-        tagBV *bv = block->in;
+        tagBV *bv = block->in_38;
         OpTuple *next;
         for (OpTuple *t = static_cast<OpTuple *>(block->first); ; t = next) {
             next = t->Next();
@@ -1095,13 +1087,13 @@ unsigned ComputeReachesAndAliases(tagFUNC *func, tagBLOCK *block, unsigned scope
                 break;
         }
         SbvFree(bv);
-        block->in = 0;
+        block->in_38 = 0;
         SbvFree(block->gen);
         block->gen = 0;
         SbvFree(block->kill);
         block->kill = 0;
-        SbvFree(block->out);
-        block->out = 0;
+        SbvFree(block->out_3c);
+        block->out_3c = 0;
     }
 
     if (((Read_flags(tlsContext.func) & 0x200000) || (Read_flags(tlsContext.func) & 0x800000)) && tlsContext.tls_db10 && tlsContext.tls_1168c) {

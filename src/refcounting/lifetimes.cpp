@@ -1,23 +1,12 @@
 // build: /Ob1 /EHs-c-
+#include "block.h"
 #include "tuple.h"
 #include "pool.h"
 #include "accessors.h"
 #include <map>
 #include "context.h"
 
-struct tagBLOCK;
 struct tagBV;
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[0x18];
-    Tuple *first, *end;
-    char field_24[0x7c];
-    tagBV *postDominators;
-    unsigned field_a4;
-    tagBV *reachingBlocks;
-    char field_ac[12];
-    unsigned long number;
-};
 struct FlowGraph { tagBLOCK *first; };
 struct tagFUNC {
     char field_0[8];
@@ -134,7 +123,7 @@ bool RefCountingOpt::Instr1PostDominatesInstr2(Tuple *a, Tuple *b)
 {
     if (a->blk == b->blk)
         return static_cast<bool>(b->rangeNumber <= a->rangeNumber);
-    return static_cast<bool>(FbvTestBit(b->blk->postDominators, a->blk->number));
+    return static_cast<bool>(FbvTestBit(b->blk->postDominators, a->blk->number_u));
 }
 
 // @ 0x1017bb10 forced 0,1,3,2
@@ -142,7 +131,7 @@ bool RefCountingOpt::Instr1ReachesInstr2(Tuple *a, Tuple *b)
 {
     if (a->blk == b->blk)
         return static_cast<bool>(b->rangeNumber >= a->rangeNumber);
-    return static_cast<bool>(FbvTestBit(b->blk->reachingBlocks, a->blk->number));
+    return static_cast<bool>(FbvTestBit(b->blk->reachingBlocks, a->blk->number_u));
 }
 
 // RefCounting::RemoveRefInstr (0x1008d4b0) is in removerefinstr_ltcg.cpp.

@@ -1,4 +1,5 @@
 // Collect and rank stack symbols by size, then by the number of uses.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include <intrin.h>
@@ -8,11 +9,6 @@
 struct tagSYMBOL {
     char field_0[0x42];
     unsigned char flags42;
-};
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[0x18];
-    Tuple *marker, *last;
 };
 struct Graph { tagBLOCK *first; };
 struct tagFUNC {

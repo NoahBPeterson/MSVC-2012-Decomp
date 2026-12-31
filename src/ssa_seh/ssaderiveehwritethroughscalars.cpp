@@ -1,8 +1,8 @@
 // Finds the variables that exception handlers read and marks their definitions as written to memory.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagBLOCK;
 struct tagREGION;
 struct tagPROBEINFO;
 struct tagSYMLINK {
@@ -31,12 +31,6 @@ struct tagGRAPH;
 struct tagPAS {
     tagPAS *next;
     tagSYM *sym;
-};
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[0x18];
-    Tuple *first;
-    Tuple *last;
 };
 struct tagFUNC {
     char field_0[8];

@@ -1,5 +1,6 @@
 // Read all profile data sets of a function: its flow graph, its probes and the counts of every path to it.
 // build: ltcg /Ob1
+#include "block.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "accessors.h"
@@ -12,7 +13,6 @@ struct tagSYM;
 struct tagSYMBOL;
 struct tagCALLGRAPHNODE;
 struct tagFLOWGRAPH;
-struct tagBLOCK;
 struct tagPOGODATASET;
 struct tagPGDFUNCRECORD;
 struct tagPGDFLOWGRAPHINFO { int field_0; int field_4; };
@@ -133,15 +133,6 @@ struct tagARC {
     tagARC *next;
     char field_4[0x1c];
     unsigned char visited;              // +0x20
-};
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[8];
-    tagARC *arcs;                       // +0x0c
-    char field_10[0xac];
-    unsigned char visited;              // +0xbc
-    char field_bd[0x13];
-    __int64 count;                      // +0xd0
 };
 struct tagFLOWGRAPH { tagBLOCK *blocks; };
 struct FuncEntry {
@@ -357,13 +348,13 @@ void PogoPrepReadDataSets(tagFUNC *func)
                     return;
                 }
                 for (tagBLOCK *block = graph->blocks; block; block = block->next) {
-                    block->visited = 0;
+                    block->visited_bc = 0;
                     for (tagARC *arc = block->arcs; arc; arc = arc->next)
                         arc->visited = 0;
                 }
                 if (!PogoGetProfileCount(0, &graph->blocks->count))
                     continue;
-                graph->blocks->visited = 1;
+                graph->blocks->visited_bc = 1;
                 if (!PogoPrepPostRead(graph)) {
                     DropProfile(func);
                     return;
@@ -385,7 +376,7 @@ void PogoPrepReadDataSets(tagFUNC *func)
                 return;
             }
             if (PogoGetProfileCount(0, &graph->blocks->count)) {
-                graph->blocks->visited = 1;
+                graph->blocks->visited_bc = 1;
                 if (!PogoPrepPostRead(graph)) {
                     DropProfile(func);
                     return;

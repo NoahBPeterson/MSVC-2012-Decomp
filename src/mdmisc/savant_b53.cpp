@@ -1,4 +1,5 @@
 // Batch 53: prolog-byte counting, argument-size recalculation and the argument-area frame trim.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -7,17 +8,11 @@ extern "C" void _ReadWriteBarrier();
 
 // ---- what these functions walk ----------------------------------------------------------------
 
-struct tagBLOCK;
 struct tagFLOWGRAPH {
     tagBLOCK *first;                 // +00
     tagBLOCK *last;                  // +04
 };
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;                    // +1c
-    Tuple *last;                     // +20
-};
 
 struct tagFUNC {
     char field_0[8];

@@ -1,4 +1,5 @@
 // Extending liveness across join blocks to avoid register airlocks on back-edges and merges.
+#include "block.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include "context.h"
@@ -7,7 +8,6 @@ enum tagMEMPOOL { MP_9 = 9 };
 
 
 class Tuple;
-struct tagBLOCK;
 
 struct tagARC {
     int field_0;                                    // 0x00
@@ -15,22 +15,6 @@ struct tagARC {
     tagBLOCK *from;                                 // 0x08
 };
 
-struct tagBLOCK {
-    tagBLOCK *prev;                                 // 0x00
-    tagBLOCK *next;                                 // 0x04
-    tagARC *preds;                                  // 0x08
-    char pad_c[0x20];
-    tagBV *field_2c;                                // 0x2c
-    int field_30;                                   // 0x30
-    tagBV *field_34;                                // 0x34
-    char pad_38[0x10];
-    tagBV *liveIn;                                  // 0x48
-    tagBV *liveOut;                                 // 0x4c
-    char pad_50[0x4c];
-    tagBV *doms;                                    // 0x9c
-    char pad_a0[0x18];
-    int number;                                     // 0xb8
-};
 
 struct tagFUNC {
     char pad_0[0x8];
@@ -61,7 +45,7 @@ void __fastcall AvoidAirlocks(tagFUNC *func)
     tagBV *diffBv = BvAllocPbv(MP_9);
     diffBv->pool = 9;
 
-    for (tagBLOCK *blk = func->firstBlock->next; blk; blk = blk->next) {
+    for (tagBLOCK *blk = func->firstBlock->next_4; blk; blk = blk->next_4) {
         tagARC *arc = blk->preds;
         if (arc && arc->next) {
             do {

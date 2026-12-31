@@ -1,11 +1,7 @@
 // Encoder: the last pass over the instructions before the inline assembly blocks are taken apart.
+#include "block.h"
 #include "tuple.h"
 struct tagSYM;
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;               // 0x1c
-    Tuple *last;                // 0x20
-};
 struct tagFLOWGRAPH {
     tagBLOCK *first;
     tagBLOCK *last;

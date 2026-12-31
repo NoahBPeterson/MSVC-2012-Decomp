@@ -3,6 +3,7 @@
 // of the functions that were inlined.
 // The bodies of callees below are here because the whole-program link has seen the real ones: it leaves out arguments
 // that they do not read, and keeps values in the registers that they leave alone.
+#include "block.h"
 #include "context.h"
 struct tagMOD;
 struct InlinedFrame;
@@ -109,10 +110,6 @@ public:
     unsigned char size;                             // 0x24: of the encoded instruction
     char field_25[3];
     SegmentInfo *segment;                           // 0x28
-};
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;                                   // 0x1c
 };
 struct tagGRAPH { tagBLOCK *entry; };
 struct tagFUNC {

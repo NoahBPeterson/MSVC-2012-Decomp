@@ -1,5 +1,6 @@
 // Closing the remainder entry selection: mark every block the entries reach,
 // duplicate the blocks shared with the inlinee and renumber (ptinl.obj).
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -9,20 +10,6 @@ struct tagBLOCKLIST {
     struct tagBLOCK *block;         // 0x00
     tagBLOCKLIST *next;             // 0x04
     int field_8;                    // 0x08
-};
-struct tagBLOCK {
-    tagBLOCK *next;                 // 0x00
-    tagBLOCK *prev;                 // 0x04
-    void *preds;                    // 0x08
-    int succs;                      // 0x0c
-    char field_10[8];
-    unsigned flags;                 // 0x18
-    Tuple *first;                   // 0x1c
-    Tuple *last;                    // 0x20
-    char field_24[0xa8 - 0x24];
-    tagBV *reach;                   // 0xa8
-    char field_ac[0xb8 - 0xac];
-    int number;                     // 0xb8
 };
 struct tagFLOWGRAPH {
     tagBLOCK *first;                // 0x00
@@ -87,7 +74,7 @@ void __fastcall PtInlDoRemainderClosure(tagFUNC *f, tagBLOCKLIST *list)
             continue;
         Tuple *last;
         b->flags = fl | 2;
-        if (tlsContext.profileMode == 0 && b->succs != 0 && (b->flags & 1) != 0) {
+        if (tlsContext.profileMode == 0 && b->succs_int != 0 && (b->flags & 1) != 0) {
             d = (tagBLOCKLIST *)getmem(8, sizeof(tagBLOCKLIST));
             d->block = b;
             d->next = dups;

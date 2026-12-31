@@ -1,11 +1,8 @@
 // UWBuildUnwindInfo (unwindmd.obj): makes one unwind region for every code segment of a function.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *head;                    // 0x1c
-};
 struct tagFLOWGRAPH { tagBLOCK *first; };
 struct tagREGION {
     int field_0;

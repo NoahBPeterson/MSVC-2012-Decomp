@@ -1,5 +1,6 @@
 // Functions of wpautl.obj, gz.obj and emit.obj brought together in one file.
 // build: ltcg
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -28,10 +29,6 @@ struct tagSYMBOL {
 
 // The symbol tuple (what SymMakeUserVar returns).
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first, *end;
-};
 struct tagGRAPH {
     tagBLOCK *first, *last;
 };

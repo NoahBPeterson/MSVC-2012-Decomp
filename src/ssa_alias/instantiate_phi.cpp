@@ -1,6 +1,6 @@
 // Placing a phi for a definition that is only known by its hash value.
+#include "block.h"
 #include "tuple.h"
-struct tagBLOCK;
 enum tagMEMPOOL { MEMPOOL_0 };
 enum SSACLASS { SSACLASS_ONE = 1 };
 
@@ -11,11 +11,6 @@ struct tagARC {
     tagARC *nextIn;                 // 0x04
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;                 // 0x00
-    int field_4;                    // 0x04
-    tagARC *incoming;               // 0x08
-};
 
 struct tagOPTRENAME {
     int state;                      // 0x00

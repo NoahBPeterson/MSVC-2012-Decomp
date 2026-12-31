@@ -2,10 +2,10 @@
 // WpaGenConstGlobInfoUse(tagFUNC *): at the top of a function, assign the constants the WPA
 // pass proved its read globals hold. Shape from the 2005 source (c2/wpautl.c); helper names
 // and offsets from the 2012 listing.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 struct tagSYMBOL;
-struct tagBLOCK;
 struct tagFUNC;
 struct tagCONSTGLOBINFO;
 struct s_realt;
@@ -24,10 +24,6 @@ struct tagFUNC {
     tagBLOCK **blocks;                  // 0x08
 };
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;                       // 0x1c
-};
 
 
 #pragma pack(push, 1)

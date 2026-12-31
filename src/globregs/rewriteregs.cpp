@@ -1,4 +1,5 @@
 // build: ltcg /O2 /Oy-
+#include "block.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "accessors.h"
@@ -16,17 +17,6 @@ unsigned long SbvNext(tagBV *);
 struct tagSYM;
 enum { KIND_SYM = 2, KIND_INDIRECT = 6, };
 
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[20];
-    unsigned flags;
-    Tuple *marker, *end;
-    char field_24[12];
-    tagBV *field_30, *field_34;
-    tagBV *savedIn, *savedOut;
-    tagBV *candidateIn, *candidateOut;
-    tagBV *liveIn, *liveOut;
-};
 struct tagFLOWGRAPH { tagBLOCK *first; };
 struct tagFUNC {
     char field_0[8];

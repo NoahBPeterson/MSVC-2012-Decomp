@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // Puts the code that computes a loop's trip count in front of the loop: (limit - first + step) / step, with the
 // variants for the four comparisons, and a second zero-trip test where one is needed.
+#include "block.h"
 #include "context.h"
 enum TyBaseType { TY_INT = 1 };
 enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };
@@ -59,10 +60,6 @@ struct tagSYMBOL {
     Tuple *label;                   // 0x37
 };
 #pragma pack(pop)
-struct tagBLOCK {
-    char field_0[0x20];
-    Tuple *last;                    // 0x20
-};
 struct tagLUR {
     char field_0[0x38];
     Tuple *first;                   // 0x38

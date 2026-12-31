@@ -1,20 +1,11 @@
 // Enters an arc into the exit lists of the loops it leaves, or follows the arcs before it to find the exits.
+#include "block.h"
 #include "context.h"
 struct tagLOOP {
     char field_0[8];
     tagLOOP *parent;
 };
 struct tagARC;
-struct tagBLOCK {
-    tagBLOCK *next, *prev;
-    tagARC *incoming, *outgoing;
-    char field_10[8];
-    unsigned flags;
-    char field_1c[0x90];
-    tagLOOP *loop;
-    char field_b0[8];
-    int id;
-};
 struct tagARC {
     tagARC *next, *nextIncoming;
     tagBLOCK *from, *to;

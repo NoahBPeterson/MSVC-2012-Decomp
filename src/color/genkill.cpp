@@ -1,21 +1,11 @@
 // build: ltcg
 // What a block generates and kills, for the liveness of the globregs that a split makes.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 
 struct tagGLOBLIST { tagGLOBLIST *next; tagSYM *sym; };
-struct tagBLOCK {
-    char pad_0[0x1c];
-    Tuple *first, *last;                          // 0x1c, 0x20
-    char pad_24[8];
-    unsigned def, use, kill;                      // 0x2c..0x34
-    unsigned in, out;                             // 0x38, 0x3c
-    char pad_40[0x10];
-    tagBV *live;                                  // 0x50
-    char pad_54[8];
-    unsigned extraUse, extraKill;                 // 0x5c, 0x60
-};
 struct tagCOBLOCKLIST { tagCOBLOCKLIST *next, *prev; tagBLOCK *block; };
 
 void SbvAnd(tagBV *, tagBV *);
@@ -119,9 +109,9 @@ int __fastcall CreateGenAndKill(tagCOBLOCKLIST *list, tagBV *regs)
         block->extraUse = extraUse;
         block->extraKill = extraKill;
         block->def = def;
-        block->use = use;
-        block->kill = kill;
-        block->in = use;
+        block->use_u = use;
+        block->kill_u = kill;
+        block->in_38_u = use;
     }
     return extra;
 }

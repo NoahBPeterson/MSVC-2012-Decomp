@@ -1,5 +1,6 @@
 // build: ltcg /O1 /Ob1
 // Removing the instructions of a deleted block.
+#include "block.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
@@ -17,11 +18,6 @@ struct tagSYM {
     SymType *info;               // 0xc
     char pad_10[8];
     Tuple *def;                  // 0x18
-};
-struct tagBLOCK {
-    char pad_0[0x1c];
-    Tuple *first;                // 0x1c
-    Tuple *last;                 // 0x20
 };
 struct tagGOPTLIST;
 

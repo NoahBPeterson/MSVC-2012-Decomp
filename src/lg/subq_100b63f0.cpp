@@ -1,18 +1,11 @@
 // build: ltcg
 // Rebuilds the loop forest of a function and what hangs off it (exit blocks, break blocks, landing and sink pads).
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 struct tagLOOP;
-struct tagBLOCK {
-    tagBLOCK *next;                // 0x00
-    tagBLOCK *prev;                // 0x04
-    char field_8[0x10];
-    unsigned flags;                // 0x18
-    Tuple *marker;                 // 0x1c
-    Tuple *end;                    // 0x20
-};
 struct tagLOOP {
     tagLOOP *next;                 // 0x00
     tagLOOP *nested;               // 0x04

@@ -1,16 +1,11 @@
 // Gives each temporary of a function the type signature of the value that is first assigned to it.
+#include "block.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
-struct tagBLOCK;
 struct tagPROBEINFO;
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;
-    Tuple *last;
-};
 struct tagGRAPH {
     tagBLOCK *first;
     tagBLOCK *last;

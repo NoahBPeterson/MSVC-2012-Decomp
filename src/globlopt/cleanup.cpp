@@ -1,5 +1,6 @@
 // Cleaning up a loop whose induction variables were replaced: the loop's test is given another variable that is
 // already there, or the loop's copies are propagated again (globlopt.obj).
+#include "block.h"
 #include "bitvector.h"
 #include "context.h"
 class Tuple;
@@ -61,14 +62,6 @@ struct ExprTuple {                          // the same tuple, seen as an instru
     void *expression;                       // 0x2c
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;
-    char pad_4[0x18];
-    Tuple *first;                           // 0x1c
-    Tuple *last;                            // 0x20
-    char pad_24[0x30];
-    tagBV *field_54;                        // 0x54
-};
 
 struct tagLOOP {
     char pad_0[0xc];

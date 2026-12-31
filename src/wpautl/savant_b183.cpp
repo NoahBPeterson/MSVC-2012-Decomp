@@ -1,5 +1,6 @@
 // build: ltcg
 // Whether a symbol is to be written to the object file (emit.obj).
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include <intrin.h>
@@ -66,10 +67,6 @@ struct ConstGlobEntry {
     } value;
 };
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;              // 0x1c
-};
 struct tagGRAPH {
     tagBLOCK *first;           // 0x00
 };

@@ -2,17 +2,13 @@
 // Returns the loop branch prediction direction (0 = first target, 1 = second, -1 = none).
 // The whole-program link knows that BpIsExitBlock leaves ecx (the loop) alone, so the second call needs no reload;
 // the body below stands in for it and does the same.
-struct tagBLOCK;
+#include "block.h"
 
 struct tagLOOP {
     char pad_00[0x14];
     tagBLOCK *header; // 0x14
 };
 
-struct tagBLOCK {
-    char pad_00[0xac];
-    tagLOOP *loop;    // 0xac
-};
 
 __declspec(noinline) int __fastcall BpIsExitBlock(tagLOOP *loop, tagBLOCK *blk)
 {

@@ -1,6 +1,7 @@
 // build: ltcg /O2
 // The first walk over a function's instructions: which symbols have their address taken, which globals and which
 // restrict variables the interference pass has to track, and whether the function can throw (interf.obj).
+#include "block.h"
 #include "bitvector.h"
 #include "context.h"
 
@@ -140,11 +141,6 @@ struct tagSYM {
     char field_1c[8];
     int size;                                   // 0x24
     int offset;                                 // 0x28
-};
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;
-    Tuple *last;
 };
 struct tagGRAPH {
     tagBLOCK *first;

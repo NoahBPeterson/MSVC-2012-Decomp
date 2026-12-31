@@ -1,6 +1,7 @@
 // build: ltcg
 // CFGInsertChecks (bgi.obj): the walk that adds the control-flow checks to a function. The whole-program link knows that
 // IsInstructionList does not read its first argument and leaves edx (the tuple) alone.
+#include "block.h"
 #include "tuple.h"
 struct tagSYM {
     int field_0;
@@ -10,11 +11,6 @@ struct tagSYM {
 
 enum { };
 
-struct tagBLOCK {
-    int field_0[7];
-    Tuple *first;                                   // 0x1c
-    Tuple *last;                                    // 0x20
-};
 
 struct Blocks {
     tagBLOCK *first, *last;

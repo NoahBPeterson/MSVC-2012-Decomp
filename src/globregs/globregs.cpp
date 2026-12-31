@@ -1,13 +1,9 @@
 // The global-register pass: set up the thread's state and run the sub-passes in order.
+#include "block.h"
 #include "bitvector.h"
 #include <stddef.h>
 #include "context.h"
 
-struct tagBLOCK {
-    tagBLOCK *next;                             // 0x00
-    char pad_4[0x54];
-    tagBV *field_58;                            // 0x58
-};
 
 struct tagFG {
     tagBLOCK *blocks;                           // 0x00

@@ -1,8 +1,8 @@
 // Lists the operands a loop writes, apart from its single-definition temporaries and invariant ones.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 enum tagMEMPOOL;
-struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagSYMLINK {
     int field_0;
@@ -13,14 +13,6 @@ struct tagSYMLINK {
 };
 struct tagLOOP;
 struct tagEDGE;
-struct tagBLOCK {
-    tagBLOCK *next;
-    int field_4;
-    tagEDGE *preds;
-    char field_c[0x10];
-    Tuple *first;
-    Tuple *last;
-};
 struct tagEDGE {
     int field_0;
     int field_4;

@@ -1,8 +1,8 @@
 // Inserting one prefetch into a loop (lur.obj).
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagSYMLINK {
     int field_0;
@@ -13,16 +13,6 @@ struct tagSYMLINK {
 };
 struct tagLOOP;
 struct tagEDGE;
-struct tagBLOCK {
-    tagBLOCK *next;
-    int field_4;
-    tagEDGE *preds;
-    char field_c[0x10];
-    Tuple *first;
-    Tuple *last;
-    char field_24[0xac];
-    __int64 count;          // 0xd0: how often the profile saw it run
-};
 struct tagEDGE {
     int field_0;
     int field_4;

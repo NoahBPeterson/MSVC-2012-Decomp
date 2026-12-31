@@ -1,8 +1,8 @@
 // Whether a label is reached from one place only: by falling through, or by the conditional branch just before it that does not target it.
+#include "block.h"
 #include "tuple.h"
 struct tagSYM;
 struct tagSYMBOL;
-struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagARC {
     tagARC *nextOut;
@@ -15,15 +15,6 @@ struct tagARC {
     int field_1c;
     unsigned char field_20;
     int field_24;
-};
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *prev;
-    tagARC *incoming;
-    tagARC *outgoing;
-    char field_10[0xc];
-    Tuple *marker;
-    Tuple *last;
 };
 struct tagFLOWGRAPH {
     tagBLOCK *first;

@@ -1,7 +1,7 @@
 // Runs a compare heuristic on the compare that feeds a block's conditional branch, or gives -1 when it does not apply.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
-struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagSYMLINK {
     int field_0;
@@ -9,14 +9,6 @@ struct tagSYMLINK {
     int field_8;
     void *field_c;
     int field_10;
-};
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[0x18];
-    Tuple *first;
-    Tuple *last;
-    char field_24[0x94];
-    unsigned number;
 };
 extern const __int64 Opcode_dope[];
 // @ 0x10083020 forced 0,1,9,10,11,14,2/3,4,5,6,7,8,12,13

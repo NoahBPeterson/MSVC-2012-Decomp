@@ -1,4 +1,5 @@
 // Local global optimization: the end of the machine-dependent pass.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -7,11 +8,6 @@
 #pragma pack(pop)
 
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;                       // 0x1c
-    Tuple *last;                        // 0x20
-};
 
 struct tagBLOCKLIST {
     tagBLOCK *first;                    // 0

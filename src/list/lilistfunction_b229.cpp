@@ -1,5 +1,6 @@
 // build: ltcg /GS
 // Listing a function: its code line by line, its labels, and what profile-guided optimisation knows about it.
+#include "block.h"
 #include "context.h"
 struct DATABUF;
 struct tagSOURCEHASH;
@@ -31,7 +32,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 
-struct tagBLOCK;
 struct tagFUNC;
 
 struct Parameter {                              // of a function
@@ -90,22 +90,11 @@ public:
     static Tuple *FindNextLabelOrInstrBB(Tuple *t);
 };
 
-struct Edge {
-    Edge *next;
+struct tagARC {
+    tagARC *next;
     int field_4;
     int field_8;
     tagBLOCK *to;                               // +0xc
-};
-struct tagBLOCK {
-    tagBLOCK *next;                             // +0
-    tagBLOCK *prev;                             // +4
-    void *preds;                                // +8
-    Edge *succs;                                // +0xc
-    char field_10[0xc];
-    Tuple *head;                                // +0x1c
-    Tuple *tail;                                // +0x20
-    char field_24[0x94];
-    int number;                                 // +0xb8
 };
 struct tagFLOWGRAPH {
     tagBLOCK *first;
@@ -307,7 +296,7 @@ static __forceinline void MergeBlocks(tagFUNC *f)
     for (tagBLOCK *block = f->graph->last; block; block = block->prev) {
         if (!block->prev)
             break;
-        Edge *succ = block->succs;
+        tagARC *succ = block->succs;
         tagBLOCK *follower;
         if (succ && !succ->next && (follower = block->next) == succ->to) {
             if (FallsThrough(block))

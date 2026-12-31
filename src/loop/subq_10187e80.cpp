@@ -1,8 +1,9 @@
 // LpFindNaturalLoop from loop.obj: builds the natural loop of a back edge
 // by walking predecessors from the latch. The worklist cells are recycled through TLS.
+#include "block.h"
 #include "context.h"
 struct tagBLOCK; struct tagFUNC;
-struct GREDGE { int field_0; GREDGE *next_pred; tagBLOCK *src; };
+struct tagARC { int field_0; tagARC *next_pred; tagBLOCK *src; };
 struct LoopBlock { tagBLOCK *block; LoopBlock *next; int field_8; };
 struct tagNATURALLOOP {
     tagNATURALLOOP *outer;          // 0x00
@@ -11,14 +12,6 @@ struct tagNATURALLOOP {
     int field_10;                   // 0x10
     tagBLOCK *field_14;             // 0x14
     int field_18;                  // 0x18
-};
-struct tagBLOCK {
-    char field_0[8];
-    GREDGE *preds;                  // 0x08
-    char field_c[0xa4];
-    tagNATURALLOOP *loop;           // 0xb0
-    int field_b4;
-    int number;                     // 0xb8
 };
 struct tagBLOCKSTACK { tagBLOCK *block; tagBLOCKSTACK *next; };
 
@@ -31,7 +24,7 @@ void LpMaintainLoopRelationships(tagFUNC *, tagNATURALLOOP *, tagNATURALLOOP *);
 
 static __forceinline bool InLoop(tagBLOCK *block, tagNATURALLOOP *loop)
 {
-    for (tagNATURALLOOP *parent = block->loop; parent; parent = parent->outer)
+    for (tagNATURALLOOP *parent = block->loop_b0; parent; parent = parent->outer)
         if (parent == loop)
             return true;
     return false;
@@ -42,7 +35,7 @@ tagNATURALLOOP *__fastcall LpFindNaturalLoop(tagFUNC *f, tagBLOCK *header, tagBL
 {
     tagBLOCKSTACK *stack = 0;
     tagNATURALLOOP *lp = (tagNATURALLOOP *)getmem(3, sizeof(tagNATURALLOOP));
-    tagNATURALLOOP *outer = header->loop;
+    tagNATURALLOOP *outer = header->loop_b0;
 
     LpInitializeLoop(lp, header, latch);
     LpInsertBlockInLoop(lp, &stack, latch);
@@ -55,7 +48,7 @@ tagNATURALLOOP *__fastcall LpFindNaturalLoop(tagFUNC *f, tagBLOCK *header, tagBL
         pending = top->next;
         top->next = tlsContext.tls_ed58;
         tlsContext.tls_ed58 = top;
-        for (GREDGE *e = b->preds; e != 0; e = e->next_pred) {
+        for (tagARC *e = b->preds; e != 0; e = e->next_pred) {
             tagBLOCK *p = e->src;
             if (p->number == -1)
                 continue;
@@ -65,7 +58,7 @@ tagNATURALLOOP *__fastcall LpFindNaturalLoop(tagFUNC *f, tagBLOCK *header, tagBL
                 nb->block = p;
                 nb->next = lp->blocks;
                 lp->blocks = nb;
-                p->loop = lp;
+                p->loop_b0 = lp;
                 tagBLOCKSTACK *entry = LpGetBlockStackElement();
                 entry->block = p;
                 entry->next = pending;

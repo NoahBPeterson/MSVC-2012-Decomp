@@ -1,16 +1,7 @@
+#include "block.h"
 #include "tuple.h"
 #include "ptinl.h"
 
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[0x14];
-    unsigned flags;
-    Tuple *first, *end;
-    char field_24[0xc];
-    tagBV *set_30, *set_34;
-    char field_38[0x10];
-    tagBV *liveIn;
-};
 struct FlowGraph {
     tagBLOCK *first;
 };
@@ -29,10 +20,10 @@ void PtInlCodeMotionEnd(tagFUNC *func, tagBLOCKLIST *)
     for (tagBLOCK *b = func->graph->first; b; b = b->next) {
         if (!(b->flags & 1))
             continue;
-        SbvFree(b->set_34);
-        b->set_34 = 0;
-        SbvFree(b->set_30);
-        b->set_30 = 0;
+        SbvFree(b->field_34);
+        b->field_34 = 0;
+        SbvFree(b->field_30);
+        b->field_30 = 0;
         SbvFree(b->liveIn);
         b->liveIn = 0;
         for (Tuple *t = b->first->next; t != b->end; t = t->next) {

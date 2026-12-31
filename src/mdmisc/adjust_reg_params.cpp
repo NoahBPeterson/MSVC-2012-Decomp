@@ -1,4 +1,5 @@
 // Storing register parameters where the frame wants them (mdmisc.obj).
+#include "block.h"
 class TupleType {
 public:
     unsigned bits;
@@ -49,10 +50,6 @@ public:
     static void Remove(Tuple *t, int = 0);
 };
 
-struct tagBLOCK {
-    unsigned char field_0[0x1c];
-    Tuple *first;                   // 0x1c
-};
 
 struct BlockList {
     tagBLOCK *head;

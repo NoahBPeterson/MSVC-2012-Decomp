@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // Functions of ptinl.obj and codew.obj (batch 176).
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
@@ -11,20 +12,6 @@ CHECKED_READ(field_28)
 
 struct tagBV;
 struct tagARC;
-struct tagBLOCK {
-    tagBLOCK *next;             // 0x00
-    tagBLOCK *prev;             // 0x04
-    tagARC *incoming;           // 0x08
-    tagARC *outgoing;           // 0x0c
-    char field_10[8];           // 0x10
-    unsigned flags;             // 0x18
-    Tuple *first;               // 0x1c
-    Tuple *last;                // 0x20
-    char field_24[0x84];        // 0x24
-    tagBV *field_a8;            // 0xa8
-    char field_ac[0xc];         // 0xac
-    unsigned long field_b8;     // 0xb8
-};
 struct tagARC {
     tagARC *nextOut;            // 0x00
     tagARC *nextIn;             // 0x04

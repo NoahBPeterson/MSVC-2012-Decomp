@@ -1,19 +1,9 @@
 // More SSA peepholes, late rewrites and hash-table helpers.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 
 
-struct tagBLOCK {
-    tagBLOCK *next;
-    int field_4;
-    Tuple *field_8;
-    char pad_c[0xc];
-    int field_18;
-    char pad_1c[0x80];
-    struct tagBV *field_9c;
-    char pad_a0[0x18];
-    unsigned long field_b8;                         // its bit in a set of blocks
-};
 struct tagFUNC {
     int field_0;
     int field_4;
@@ -75,7 +65,7 @@ void __fastcall SsaOptWireRvalUse(Tuple *t, Tuple *t2, int arg, tagBLOCK *block,
     if (tlsContext.renamesParts)
         ren = SsaOptCheckAssociateDef(ren, t, t2, block, arg);
     if (ren) {
-        if (FbvTestBit(block->field_9c, ren->block->field_b8)) {
+        if (FbvTestBit(block->bv_9c, ren->block->number_u)) {
             if (t->field_18 != ren->field_8) {
                 t->field_18 = ren->field_8;
                 ++ren->field_10;
@@ -166,13 +156,13 @@ void __fastcall SsaComputeForwardEdges(tagFUNC *func)
     ((void *&)tlsContext.uses) = getmem(0x1a, (((volatile int &)tlsContext.lastDefinition) + 2) * 12);
     tagBLOCK *p = (tagBLOCK *)func->head;
     while ((p = p->next) != 0) {
-        p->field_18 &= ~1;
+        p->flags_int &= ~1;
     }
     SsaComputeForwardVectSizes(*(tagBLOCK **)func->head);
     SsaAllocateForwardVects();
     p = (tagBLOCK *)func->head;
     while ((p = p->next) != 0) {
-        p->field_18 &= ~1;
+        p->flags_int &= ~1;
     }
     SsaFillForwardVects(func);
 }

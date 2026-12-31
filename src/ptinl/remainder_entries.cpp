@@ -1,17 +1,9 @@
-struct tagBLOCK;
+#include "block.h"
 struct tagARC {
     tagARC *nextOut;
     tagARC *nextIn;
     tagBLOCK *source;
     tagBLOCK *destination;
-};
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *prev;
-    tagARC *incoming;
-    tagARC *outgoing;
-    char field_10[8];
-    unsigned flags;
 };
 struct tagFLOWGRAPH {
     tagBLOCK *first;

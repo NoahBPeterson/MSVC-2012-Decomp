@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // Remaining outline.obj functions, recorded as open pending a byte-exact source.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
@@ -107,10 +108,6 @@ struct tagBLKNEST {
     unsigned char flag;                 // +0x24
 };
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;                       // +0x1c
-};
 struct tagFLOWGRAPH {
     tagBLOCK *first;
 };

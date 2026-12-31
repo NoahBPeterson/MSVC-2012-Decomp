@@ -1,6 +1,7 @@
 // Functions of wpautl.obj and misc.obj (batch 216): the per-function WPA setup and the question
 // builder's type check.
 // build: /GS
+#include "block.h"
 #include "tuple.h"
 #include "pogo.h"
 #include "accessors.h"
@@ -9,7 +10,6 @@
 struct tagSYM;
 struct tagSYMBOL;
 struct tagFUNC;
-struct tagBLOCK;
 struct tagFLOWGRAPH;
 
 // ---- The tuple interface these functions use (17.00.61030 layout) ----
@@ -31,10 +31,6 @@ void __fastcall SymFree(tagSYM *sym);
 
 // ---- The flow graph ----
 
-struct tagBLOCK {
-    char pad_0[0x1c];
-    Tuple *first;                   // 0x1c
-};
 struct tagFLOWGRAPH {
     tagBLOCK *first;                // 0x00
 };

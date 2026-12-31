@@ -1,5 +1,6 @@
 // build: ltcg
 // Gather the register masks that limit which saves can be shrink-wrapped.
+#include "block.h"
 #include "bitvector.h"
 #include "tuple.h"
 
@@ -19,21 +20,6 @@ struct tagLOOP {
 
 extern const BitWord BIT_masks[];
 
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[8];
-    tagARC *succs;
-    char field_10[0xc];
-    Tuple *first;
-    Tuple *last;
-    long gen;
-    char field_28[0x78];
-    tagBV *postDominators;
-    char field_a4[8];
-    tagLOOP *loop;
-    char field_b0[8];
-    unsigned long number;
-};
 
 struct FlowGraph {
     tagBLOCK *first;
@@ -53,14 +39,14 @@ int MscSWGatherLiveness(tagFUNC *func, Tuple *start, long mask)
     tagBLOCK **idom = MscBuildIDomTree(func);
     long all = 0;
     for (tagBLOCK *block = func->flow->first; block; block = block->next) {
-        Tuple *t = block->number == 1 ? start : block->first->next;
+        Tuple *t = block->number_u == 1 ? start : block->first->next;
         for (; t != block->last->prev->next; t = t->next) {
             if (!(t->flags & TUPLE_IS_INSTR))
                 continue;
             MdmAddToGenSet(t, block);
             // The instruction also runs on every path from such a dominator.
-            for (tagBLOCK *d = idom[block->number]; d->number; d = idom[d->number]) {
-                unsigned long bit = block->number;
+            for (tagBLOCK *d = idom[block->number_u]; d->number_u; d = idom[d->number_u]) {
+                unsigned long bit = block->number_u;
                 if (!(d->postDominators->words[bit >> 6] & BIT_masks[bit & 63]))
                     break;
                 MdmAddToGenSet(t, d);
@@ -70,19 +56,19 @@ int MscSWGatherLiveness(tagFUNC *func, Tuple *start, long mask)
                     MdmAddToGenSet(t, edge->target);
             }
         }
-        block->gen &= mask;
-        all |= block->gen;
+        block->gen_24 &= mask;
+        all |= block->gen_24;
         if (block->loop) {
             for (tagLOOP *loop = block->loop->parent; loop; loop = loop->parent) {
                 tagBLOCK *header = loop->header;
-                header->gen |= block->gen;
-                for (tagBLOCK *d = idom[header->number]; d->number; d = idom[d->number]) {
-                    if (!FbvTestBit(d->postDominators, header->number))
+                header->gen_24 |= block->gen_24;
+                for (tagBLOCK *d = idom[header->number_u]; d->number_u; d = idom[d->number_u]) {
+                    if (!FbvTestBit(d->postDominators, header->number_u))
                         break;
-                    d->gen |= header->gen;
+                    d->gen_24 |= header->gen_24;
                 }
             }
         }
     }
-    return func->flow->first->next->gen != all;
+    return func->flow->first->next->gen_24 != all;
 }

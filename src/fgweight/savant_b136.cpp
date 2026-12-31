@@ -1,5 +1,6 @@
 // fgweight.obj, cgintrin.obj and warn.obj functions: the weighted flow graph, an
 // intrinsic expansion, and forward set propagation.
+#include "block.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
@@ -20,27 +21,6 @@ struct tagARC {
 
 // A block of the flow graph.  The members overlap between the passes that see
 // it: in fgweight +8 is the incoming arc list, in warn the instruction list.
-struct tagBLOCK {
-    tagBLOCK *next;             // 0x00
-    tagBLOCK *prev;             // 0x04
-    union {
-        tagARC *incoming;       // 0x08: the arcs into the block (fgweight)
-        tagINSTR *instrs;       // 0x08: the instructions in it (warn)
-    };
-    tagARC *outgoing;           // 0x0c
-    char field_10[0x1c];        // 0x10
-    tagBV *field_2c;            // 0x2c
-    char field_30[8];           // 0x30
-    tagBV *field_38;            // 0x38
-    tagBV *field_3c;            // 0x3c
-    char field_40[8];           // 0x40
-    tagBV *field_48;            // 0x48
-    char field_4c[0x60];        // 0x4c
-    tagLOOP *field_ac;          // 0xac
-    tagNATURALLOOP *loop;       // 0xb0
-    int field_b4;               // 0xb4
-    int number;                 // 0xb8
-};
 
 struct tagFLOWGRAPH {
     tagBLOCK *first;            // 0x00
@@ -137,7 +117,7 @@ void __fastcall WGIdentifyBackArcs(tagFUNC *func)
                 if (arc) {
                     do {
                         if (arc->source->number >= block->number) {
-                            tlsContext.backArcs[arc->id] = block->field_ac;
+                            tlsContext.backArcs[arc->id] = block->loop;
                             tagARC *a = arc;
                             found = 1;
                             while (a->destination->outgoing) {
@@ -145,7 +125,7 @@ void __fastcall WGIdentifyBackArcs(tagFUNC *func)
                                     break;
                                 if (!a->source->incoming || a->source->incoming->nextIn)
                                     break;
-                                tlsContext.backArcs[a->id] = block->field_ac;
+                                tlsContext.backArcs[a->id] = block->loop;
                                 a = a->destination->outgoing;
                                 if (a == arc)
                                     break;
@@ -157,7 +137,7 @@ void __fastcall WGIdentifyBackArcs(tagFUNC *func)
                 if (found)
                     break;
                 cur = cur->prev;
-            } while (cur && cur->field_ac == block->field_ac);
+            } while (cur && cur->loop == block->loop);
             if (!found)
                 ((char *&)tlsContext.loopEntries)[number] = 0;
         }

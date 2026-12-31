@@ -1,14 +1,11 @@
 // Adjacent-copy recognition and assignment of disjoint duplicate-spill groups.
+#include "block.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
 CHECKED_READ(kind)
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;
-};
 struct tagFUNC {
     char field_0[8];
     tagBLOCK **blocks;

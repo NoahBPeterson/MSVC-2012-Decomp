@@ -1,6 +1,7 @@
 // EhStateNumbering (ehexcept.obj): walks a function's tuples once, gives the exception-handling states their numbers,
 // and adds the branches that keep the handlers reachable from the calls, returns and jumps that can leave a try block.
 // build: ltcg /O2
+#include "block.h"
 #include "accessors.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
@@ -186,11 +187,6 @@ public:
     static Tuple *FindPrevInstr(Tuple *);
 };
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;               // 1c
-    Tuple *last;                // 20
-};
 struct BlockList {
     tagBLOCK *first, *last;
 };

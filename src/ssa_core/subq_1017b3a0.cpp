@@ -1,4 +1,5 @@
 // Builds the iterated dominance frontier of the blocks in the work list.
+#include "block.h"
 #include "bitvector.h"
 #include <intrin.h>
 #include "context.h"
@@ -20,24 +21,10 @@ struct tagSBVNEXTPOS {
 };
 #pragma pack(pop)
 
-struct tagBLOCK;
 struct tagARC {
     tagARC *next;                   // 0x00
     char pad_04[8];
     tagBLOCK *dst;                  // 0x0c
-};
-struct tagBLOCK {
-    tagBLOCK *next;                 // 0x00
-    char pad_04[8];
-    tagARC *succs;                  // 0x0c
-    char pad_10[8];
-    unsigned flags;                 // 0x18
-    char pad_1c[0x50];
-    tagBV *df;                      // 0x6c
-    int nchild;                     // 0x70
-    tagBLOCK *idom;                 // 0x74
-    char pad_78[0x40];
-    int number;                     // 0xb8
 };
 struct SSABLKLIST {
     tagBLOCK *block;                // 0x00

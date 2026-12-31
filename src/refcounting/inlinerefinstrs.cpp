@@ -1,15 +1,10 @@
 // Inlines the tuples of every reference instruction and drops the instructions' source trees, then rebuilds the flow graph when asked.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 struct tagSYMBOL;
-struct tagBLOCK;
 struct tagPROBEINFO;
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;
-    Tuple *end;
-};
 struct FlowGraph {
     tagBLOCK *first;
     tagBLOCK *last;

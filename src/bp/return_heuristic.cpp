@@ -1,17 +1,10 @@
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
-struct Edge {
-    Edge *next;
+struct tagARC {
+    tagARC *next;
     int field_4[2];
     tagBLOCK *target;
-};
-struct tagBLOCK {
-    char field_0[12];
-    Edge *successors;
-    char field_10[16];
-    Tuple *last;
-    char field_24[0x94];
-    unsigned long number;
 };
 unsigned char FbvTestBit(tagBV *, unsigned long);
 
@@ -19,7 +12,7 @@ static __forceinline Tuple *Follow(tagBLOCK *&block)
 {
     int i = 0;
     do {
-        Edge *edge = block->successors;
+        tagARC *edge = block->successors;
         ++i;
         if (!edge || edge->next)
             break;
@@ -38,8 +31,8 @@ int BpReturnHeuristic(tagBLOCK *, tagBLOCK *left, tagBLOCK *right)
     if (rightReturns == leftReturns)
         return -1;
     if (!rightReturns) {
-        unsigned long index = right->number;
-        return FbvTestBit(tlsContext.postDoms[index], left->number) ? -1 : 0;
+        unsigned long index = right->number_u;
+        return FbvTestBit(tlsContext.postDoms[index], left->number_u) ? -1 : 0;
     }
-    return FbvTestBit(tlsContext.postDoms[left->number], right->number) ? -1 : 1;
+    return FbvTestBit(tlsContext.postDoms[left->number_u], right->number_u) ? -1 : 1;
 }

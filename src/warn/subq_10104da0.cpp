@@ -2,17 +2,11 @@
 // WrnUninitGenKillSrcDataAddr from warn.obj (also in the 2005 compiler, warn.c): the address of a sym
 // is taken, so every member of its chain becomes defined (into defs, out of uses) and the tuple is
 // flagged. When the call only succeeds on some paths, the blocks of those paths get the sets instead.
+#include "block.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *marker;                             // 0x1c
-    char field_20[0xc];
-    tagBV *defs;                               // 0x2c
-    tagBV *uses;                               // 0x30
-};
 struct tagBLOCKLIST {
     tagBLOCK *block;                           // 0
     tagBLOCKLIST *next;                        // 4
@@ -166,15 +160,15 @@ static __forceinline bool SetOnSuccessPaths(Tuple *t, tagSYM *sym)
         return false;
     for (tagBLOCKLIST *path = paths; path; path = path->next) {
         tagBLOCK *block = path->block;
-        tagBV *blockDefs = block->defs;
+        tagBV *blockDefs = block->defs_2c;
         if (!blockDefs) {
             blockDefs = NewSet();
-            block->defs = blockDefs;
+            block->defs_2c = blockDefs;
         }
-        tagBV *blockUses = block->uses;
+        tagBV *blockUses = block->uses_30;
         if (!blockUses) {
             blockUses = NewSet();
-            block->uses = blockUses;
+            block->uses_30 = blockUses;
         }
         Tuple *first = block->marker->next;
         for (tagSYM *member = sym->base; member; member = member->next) {

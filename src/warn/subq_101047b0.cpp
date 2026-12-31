@@ -1,6 +1,7 @@
 // build: ltcg /O2
 // Warning passes (warn.obj): WrnUninitGenKill computes, for each block, which symbols it assigns and which it reads
 // before it assigns them. It walks the instructions backwards.
+#include "block.h"
 #include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
@@ -50,7 +51,6 @@ enum { OP_ASSIGN_ADDR = 0x50d, OP_CALL_ARGS = 0x52b, OP_INTRINSIC = 0x553, OP_AS
        OP_REGION_BEGIN = 0x5a3, OP_REGION_END = 0x5a4, OP_REGION = 0x5ae };
 
 struct TARGETLIST;
-struct tagBLOCK;
 struct CatchInfo {
     char field_0[0x14];
     tagSYMBOL *symbol;                                  // 0x14
@@ -93,18 +93,6 @@ struct TARGETLIST {
     TARGETLIST *next;
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;                                     // 0x00
-    tagBLOCK *prev;                                     // 0x04
-    char field_8[0x10];
-    unsigned char flags;                                // 0x18
-    char field_19[3];
-    Tuple *first;                                       // 0x1c
-    Tuple *last;                                        // 0x20
-    char field_24[8];
-    tagBV *kill;                                        // 0x2c: the symbols the block assigns
-    tagBV *gen;                                         // 0x30: those it reads before
-};
 struct tagFLOWGRAPH { tagBLOCK *first, *last; };
 struct tagFUNC {
     char field_0[8];
@@ -364,17 +352,17 @@ void WrnUninitGenKill(tagFUNC *func, unsigned long count)
 {
     int depth = 0;
     for (tagBLOCK *block = func->graph->last; block; block = block->prev) {
-        tagBV *kill = block->kill;
+        tagBV *kill = block->kill_2c;
         if (!kill) {
             kill = AllocSet(9);
-            block->kill = kill;
+            block->kill_2c = kill;
         }
-        tagBV *gen = block->gen;
+        tagBV *gen = block->gen_30;
         if (!gen) {
             gen = AllocSet(9);
-            block->gen = gen;
+            block->gen_30 = gen;
         }
-        if (!(block->flags & 1))
+        if (!(block->flags_u8 & 1))
             continue;
         WRNSYMLIST *uses = 0;
         for (Tuple *t = block->last->prev; t != block->first; t = t->prev) {
@@ -466,17 +454,17 @@ void WrnUninitGenKill(tagFUNC *func, unsigned long count)
                         for (TARGETLIST *item = targets; item; item = item->next) {
                             Tuple *call = item->call;
                             tagBLOCK *where = Tuple::FindBlock(call);
-                            tagBV *otherKill = where->kill;
+                            tagBV *otherKill = where->kill_2c;
                             if (!otherKill) {
                                 otherKill = BvAllocPbv(MEMPOOL_9);
                                 otherKill->pool = 9;
-                                where->kill = otherKill;
+                                where->kill_2c = otherKill;
                             }
-                            tagBV *otherGen = where->gen;
+                            tagBV *otherGen = where->gen_30;
                             if (!otherGen) {
                                 otherGen = BvAllocPbv(MEMPOOL_9);
                                 otherGen->pool = 9;
-                                where->gen = otherGen;
+                                where->gen_30 = otherGen;
                             }
                             WrnUninitGenKillSrcDataAddr(call, src, otherKill, otherGen);
                         }

@@ -1,6 +1,7 @@
 // build: /O2 /Oy-
 // Backward "may be used before set" propagation for the uninitialised-variable
 // warning pass: one sparse bit vector per block, iterated to a fixed point.
+#include "block.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
@@ -9,7 +10,6 @@
 enum tagMEMPOOL : int;
 char *getmem(unsigned pool, unsigned bytes);
 
-struct tagBLOCK;
 struct tagNATURALLOOP;
 
 
@@ -28,20 +28,6 @@ struct tagARC {
     unsigned char flags;                           // 0x10
 };
 
-struct tagBLOCK {
-    tagBLOCK *next, *prev;
-    tagARC *incoming, *outgoing;
-    char field_10[0x10];
-    Tuple *end;                                    // 0x20
-    char field_24[8];
-    tagBV *def;                                    // 0x2c
-    tagBV *use;                                    // 0x30
-    char field_34[0x14];
-    tagBV *in;                                     // 0x48
-    tagBV *out;                                    // 0x4c
-    char field_50[0x60];
-    tagNATURALLOOP *loop;                          // 0xb0
-};
 
 struct LoopBlock {
     tagBLOCK *block;
@@ -322,10 +308,10 @@ void PropagateSetsBackwards(tagBLOCK *last)
         tagBV *in = TakeVector(pool);
         in->pool = pool;
         CopyBits(in, use);
-        b->in = in;
+        b->in_48 = in;
         tagBV *out = TakeVector(9);
         out->pool = 9;
-        b->out = out;
+        b->out_4c = out;
     }
     tagBV *set = BvAllocPbv((tagMEMPOOL)9);
     set->pool = 9;
@@ -341,25 +327,25 @@ void PropagateSetsBackwards(tagBLOCK *last)
                     continue;
                 if (b->end && PrevOf(b->end) && PrevOf(b->end)->opcode == 0x54e)
                     continue;
-                tagNATURALLOOP *loop = b->loop;
-                if (loop && b == loop->blocks->block && a->destination->loop != loop) {
+                tagNATURALLOOP *loop = b->loop_b0;
+                if (loop && b == loop->blocks->block && a->destination->loop_b0 != loop) {
                     tagBV *defined = loop->defined;
-                    SbvCopy(outside, a->destination->in);
+                    SbvCopy(outside, a->destination->in_48);
                     SbvMinus(outside, defined);
                     SbvOr(set, outside);
                 } else {
-                    AddBits(set, a->destination->in);
+                    AddBits(set, a->destination->in_48);
                 }
             }
-            if (!SameBits(set, b->out)) {
-                CopyBitsAllInline(b->out, set);
-                UnionMinus(b->in, set, b->def, b->use);
+            if (!SameBits(set, b->out_4c)) {
+                CopyBitsAllInline(b->out_4c, set);
+                UnionMinus(b->in_48, set, b->def_bv, b->use);
                 changed = 1;
             }
         }
     } while (changed);
     for (b = last->prev; b; b = b->prev) {
-        tagNATURALLOOP *loop = b->loop;
+        tagNATURALLOOP *loop = b->loop_b0;
         if (loop && loop->defined) {
             SbvFree(loop->defined);
             loop->defined = 0;

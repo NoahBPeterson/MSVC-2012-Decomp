@@ -7,6 +7,7 @@
 // operands (or the operands the copy came from), its branch is redirected to the side that is known to be taken.
 // With copy propagation allowed, the successor's compare is rebuilt on fresh operands and folded when
 // propagation turns both sides into constants.
+#include "block.h"
 #include "accessors.h"
 #include "context.h"
 CHECKED_READ(kind)
@@ -116,21 +117,6 @@ struct tagARC {
     struct tagBLOCK *destination;
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *prev;
-    tagARC *incoming;
-    tagARC *outgoing;
-    char field_10[12];
-    Tuple *marker;
-    Tuple *last;
-    char field_24[0x30];
-    tagBV *availOut;
-    char field_58[0x54];
-    tagLOOP *loop;                                  // +0xac: what LgIsParentLoop is given
-    char field_b0[8];
-    int number;
-};
 
 struct tagFLOWGRAPH;
 struct tagFUNC {

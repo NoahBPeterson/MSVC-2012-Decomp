@@ -1,18 +1,12 @@
 // build: ltcg /Ob1
 // Whether one instruction dominates another, using the dominator bit vectors on blocks.
+#include "block.h"
 class Tuple;
-struct tagBLOCK;
 struct tagBV;
 unsigned char __fastcall FbvTestBit(tagBV *bv, unsigned long bit);
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
-struct tagBLOCK {
-    char pad_0[0x9c];
-    tagBV *bv;                              // 0x9c
-    char pad_a0[0x18];
-    int number;                             // 0xb8
-};
 
 struct Ref {
     char pad_0[4];
@@ -67,7 +61,7 @@ unsigned char __fastcall GoptInstrDominates(Tuple *a, Tuple *b)
     else
         ab = Tuple::FindBlock(a);
     tagBLOCK *bb = Tuple::FindBlock(b);
-    if (FbvTestBit(bb->bv, ab->number) && ab != bb)
+    if (FbvTestBit(bb->bv_9c, ab->number) && ab != bb)
         return 1;
     return 0;
 }

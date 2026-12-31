@@ -1,5 +1,6 @@
 // build: /GS
 // sehgenw.obj: turns the try/catch/finally tuples of the common exception model into the ones for native exceptions.
+#include "block.h"
 #include "tuple.h"
 #include <malloc.h>
 #include "context.h"
@@ -13,10 +14,6 @@ struct tagEXCEPTINFO {
 };
 
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;                       // 0x1c
-};
 
 struct tagBODY {
     tagBLOCK *entry;                    // 0x00

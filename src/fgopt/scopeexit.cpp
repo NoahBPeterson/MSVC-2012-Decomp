@@ -1,4 +1,5 @@
 // Finds the next place where a jump leaves an exception scope, and the scope it goes to.
+#include "block.h"
 class TupleType {
 public:
     unsigned bits;
@@ -73,18 +74,10 @@ struct tagSYMBOL {
     unsigned token;
 };
 #pragma pack(pop)
-struct tagBLOCK;
 struct tagARC {
     char field_0[8];
     tagBLOCK *source;
     tagBLOCK *sink;
-};
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[0x14];
-    unsigned flags;
-    Tuple *first;
-    Tuple *last;
 };
 struct tagFUNC {
     tagSYMBOL *symbol;

@@ -1,4 +1,5 @@
 // Vectoriser: a run-time test in front of a vector loop for the instruction set that it needs.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 template <class T, class V> class AccessControlled { public: T value; };
@@ -19,12 +20,6 @@ struct tagSYM {
     tagSYMBOL *symbol;                  // 4
 };
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *marker;                      // 0x1c
-    char field_20[0xb0];
-    __int64 count;                      // 0xd0: how often it ran, from the profile
-};
 
 struct tagPROBEINFO {
     char field_0[0x16];

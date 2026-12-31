@@ -1,8 +1,6 @@
 // Join consecutive tuple ranges only when the next block is a control-flow successor.
+#include "block.h"
 #include "context.h"
-struct tagBLOCK {
-    tagBLOCK *next;                             // 0
-};
 
 struct tagNCOLTUPRGN {
     tagNCOLTUPRGN *next;                        // 0

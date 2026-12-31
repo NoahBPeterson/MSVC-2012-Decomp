@@ -1,4 +1,5 @@
 // build: ltcg
+#include "block.h"
 #include "tuple.h"
 struct tagGRAPHEDGE;
 struct tagGRAPHNODE {
@@ -10,19 +11,9 @@ struct tagGRAPHEDGE {
     char field_4[8];
     tagGRAPHNODE *to;
 };
-struct tagBLOCK;
 struct tagARC {
     tagARC *nextSucc, *nextPred;
     tagBLOCK *from;
-};
-struct tagBLOCK {
-    tagBLOCK *next, *prev;
-    tagARC *preds;
-    char field_c[12];
-    unsigned flags;
-    Tuple *first, *last;
-    char field_24[0x94];
-    int number;
 };
 // The linked graph lookup leaves both argument registers live.
 __declspec(noinline) tagGRAPHEDGE *GrFindEdge(tagGRAPHNODE *from, tagGRAPHNODE *to)

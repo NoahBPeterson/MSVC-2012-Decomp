@@ -3,6 +3,7 @@
 // same value, together with the memory operands and constants known to hold it too, and uses them to replace operands
 // by cheaper registers, to drop copies whose value is there already, and to shorten loads of constants. On the way it
 // drops branches to the next instruction.
+#include "block.h"
 #include "bitvector.h"
 #include "context.h"
 struct tagSYM;
@@ -87,10 +88,6 @@ struct tagSYM {
 
 
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;                       // 0x1c
-};
 
 struct tagFGRAPH {
     tagBLOCK *first;                    // 0x00

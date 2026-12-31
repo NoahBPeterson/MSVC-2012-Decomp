@@ -1,9 +1,9 @@
 // Writes the assignment for an operation on the tag of a pointer.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 
-struct tagBLOCK;
 struct tagPROBEINFO;
 // Whether the leaf's kind is one of the kinds in the mask.
 static __forceinline int In(unsigned kind, int kinds)
@@ -59,13 +59,6 @@ struct tagLOOP {
     int field_8;
     char field_c[8];
     tagBLOCK *head;
-};
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[0xa8];
-    tagLOOP *loop;
-    char field_b0[8];
-    int number;
 };
 struct tagGRAPH {
     tagBLOCK *first;

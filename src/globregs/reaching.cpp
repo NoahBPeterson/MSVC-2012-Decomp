@@ -1,6 +1,7 @@
 // build: ltcg
 // A reverse pass over each block, with register candidates represented
 // by a distinguished placeholder symbol until assignment.
+#include "block.h"
 #include "bitvector.h"
 #include "context.h"
 class TupleType {
@@ -55,15 +56,6 @@ public:
     unsigned char get_scopeEntryKill();
     unsigned char get_securitySideEffect();
     static Tuple *ChangeToReg(Tuple *, tagSYM *);
-};
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[0x18];
-    Tuple *first, *last;
-    char field_24[8];
-    tagBV *exposed, *gen, *kill;
-    char field_38[0x74];
-    void *loop;
 };
 struct Blocks { tagBLOCK *first; };
 struct tagFUNC { char field_0[8]; Blocks *blocks; };
@@ -400,7 +392,7 @@ void ReachingOccurGenKill(tagFUNC *func, int lastId)
             CmdFlagOpeq(t);
         }
         block->exposed = exposed;
-        block->gen = gen;
+        block->gen_30 = gen;
         block->kill = kill;
     }
 }

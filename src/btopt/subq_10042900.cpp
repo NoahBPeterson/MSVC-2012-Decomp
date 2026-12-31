@@ -1,9 +1,9 @@
 // build: ltcg
 // For each block of a group of tests, the sets of values that reach it; at the end, the values of the two outcomes.
+#include "block.h"
 #include <string.h>
 
 struct tagFUNC;
-struct tagBLOCK;
 class Tuple;
 enum TyBaseType { TY_UNSIGNED = 2 };
 enum TyFEAlign { FE_ALIGN_NONE = 0 };
@@ -42,19 +42,6 @@ struct tagARC {
     tagARC *nextIn;
     tagBLOCK *source;
     tagBLOCK *destination;
-};
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *prev;
-    tagARC *incoming;
-    tagARC *outgoing;
-    char field_10[12];
-    Tuple *first;
-    Tuple *last;
-    char field_24[0x94];
-    int number;
-    char field_bc[0x14];
-    __int64 count;                                  // 0xd0
 };
 struct tagSYM {
     char field_0[8];

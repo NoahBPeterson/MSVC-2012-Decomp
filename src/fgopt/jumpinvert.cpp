@@ -1,26 +1,18 @@
 // build: ltcg
 // Inverting a conditional branch at the end of a block so that the jump behind it goes away.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 
 #pragma pack(push, 1)
 struct LABELSYM { char pad_0[0x37]; Tuple *target; };
 #pragma pack(pop)
-struct tagBLOCK;
 struct tagARC {
     tagARC *nextSucc;           // 0
     char pad_4[0xc - 4];
     tagBLOCK *dest;             // c
     char pad_10[0x18 - 0x10];
     __int64 count;              // 18: how often the arc was taken
-};
-struct tagBLOCK {
-    tagBLOCK *next;             // 0
-    char pad_4[0xc - 4];
-    tagARC *succs;              // c
-    char pad_10[0x1c - 0x10];
-    Tuple *first;               // 1c: the tuple that begins the block; its label comes next
-    Tuple *last;                // 20
 };
 struct tagFUNC;
 

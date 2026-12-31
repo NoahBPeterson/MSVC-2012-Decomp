@@ -1,12 +1,8 @@
 // build: ltcg /Ob1
 // Puts a no-op after every call that would otherwise be the last instruction before a 0x54e (the end of a segment).
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;
-    Tuple *last;
-};
 struct BLOCKLIST {
     tagBLOCK *head;
     tagBLOCK *tail;

@@ -1,14 +1,7 @@
 // Whether a tuple dominates an indirection, with nothing in between that may change the memory it reads.
+#include "block.h"
 #include "tuple.h"
 struct tagBV;
-struct tagBLOCK {
-    char field_0[0x20];
-    Tuple *last;            // 0x20
-    char field_24[0x9c - 0x24];
-    tagBV *dominators;      // 0x9c
-    char field_a0[0xb8 - 0xa0];
-    unsigned long number;   // 0xb8
-};
 enum { KindReg = 1, KindSym = 2, KindIndir = 6, KindCall = 0xe };
 
 unsigned char FbvTestBit(tagBV *, unsigned long);
@@ -33,7 +26,7 @@ static __forceinline int IsIndir(unsigned char kind)
 int PpSsaTupDominatesIndir(Tuple *t, Tuple *use, unsigned long, Tuple *indir)
 {
     if (t->blk != use->blk)
-        return FbvTestBit(use->blk->dominators, t->blk->number);
+        return FbvTestBit(use->blk->dominators, t->blk->number_u);
     Tuple *last = t->blk->last;
     unsigned char kind;
     for (unsigned i = 0; i < 100; ++i) {

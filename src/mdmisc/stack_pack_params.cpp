@@ -2,6 +2,7 @@
 // The list of them hangs at +0x2c of the first tuple of kind 0x17; it is turned into a chain (each symbol at +0x34
 // of the symbol of a leaf pointing at the one before), every symbol of class 5 that an instruction reads in a block
 // of the set at +0x9c is taken out of the chain, and those left get bit 2 at +0xa.
+#include "block.h"
 #include "tuple.h"
 
 struct tagBV;
@@ -26,14 +27,6 @@ struct tagSYM {
     Symbol *field_c;               // 0x0c
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;                // 0x00
-    unsigned char pad_4[0x1c - 4];
-    Tuple *first;                  // 0x1c
-    Tuple *last;                   // 0x20
-    unsigned char pad_24[0xb8 - 0x24];
-    unsigned long field_b8;        // 0xb8: the block's number in the set
-};
 
 struct BlockSet {
     unsigned char pad_0[0x9c];
@@ -74,7 +67,7 @@ void __fastcall MdmFlagUnsafeForStackPackParams(tagFUNC *func)
     } while (params);
     tagBV *bits = func->blocks->set->bits;
     for (tagBLOCK *b = func->blocks->first; b; b = b->next) {
-        if (FbvTestBit(bits, b->field_b8)) {
+        if (FbvTestBit(bits, b->number_u)) {
             for (Tuple *i = b->first; i != b->last; i = i->next) {
                 if (!(i->flags & TUPLE_IS_INSTR) || i->opcode == 0x50d || i->opcode == 0x524)
                     continue;

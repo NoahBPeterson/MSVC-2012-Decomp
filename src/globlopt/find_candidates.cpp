@@ -1,6 +1,7 @@
 // build: ltcg
 // Collecting the tuples (or induction variables) of a loop that one of the loop optimisations may work on.
 // The kind selects the optimisation; the result is the candidate list.
+#include "block.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -19,7 +20,6 @@ CHECKED_READ(cseState)
 struct tagSYM;
 struct tagBV;
 struct tagLOOP;
-struct tagBLOCK;
 struct tagSBVNEXTPOS { int field_0[4]; };
 
 class Tuple;
@@ -158,28 +158,13 @@ struct tagSYM {
     tagGOPTLIST *uses;          // 0x60
 };
 
-struct tagEDGE {
-    tagEDGE *next;
+struct tagARC {
+    tagARC *next;
     void *field_4;
     void *field_8;
     tagBLOCK *block;            // 0x0c
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;             // 0x00
-    char field_4[8];
-    tagEDGE *successors;        // 0x0c
-    char field_10[0xc];
-    Tuple *first;               // 0x1c
-    Tuple *last;                // 0x20
-    char field_24[8];
-    tagBV *field_2c;            // 0x2c
-    tagBV *field_30;            // 0x30
-    char field_34[0x20];
-    tagBV *field_54;            // 0x54
-    char field_58[0x54];
-    tagLOOP *loop;              // 0xac
-};
 
 struct tagLOOP {
     char field_0[0x10];
@@ -496,7 +481,7 @@ tagGOPTLIST *__fastcall LoptFindCandidates(tagLOOP *loop, int kind)
                 if (!(LoptIsInductionVariable(cmp->src) && LoptIsRegionConstant(cmp->src->next))
                     && !(LoptIsRegionConstant(cmp->src) && LoptIsInductionVariable(cmp->src->next)))
                     continue;
-                for (tagEDGE *edge = from->successors; edge; edge = edge->next) {
+                for (tagARC *edge = from->successors; edge; edge = edge->next) {
                     if (edge->block->loop != loop) {
                         LoptAddCandidate(cmp);
                         break;

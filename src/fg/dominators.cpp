@@ -1,23 +1,13 @@
 // build: /O2
 // Dominator sets for forward edges. The bit-vector primitives are
 // expanded here as in bitvect/storage.cpp, sets.cpp and update.cpp.
+#include "block.h"
 #include "bitvector.h"
 #include "context.h"
 extern const BitWord BIT_masks[];
-struct tagBLOCK;
 struct tagARC {
     tagARC *nextOut, *nextIn;
     tagBLOCK *source, *destination;
-};
-struct tagBLOCK {
-    tagBLOCK *next, *prev;
-    tagARC *incoming, *outgoing;
-    char field_10[8];
-    unsigned char flags;
-    char field_19[0x9c - 0x19];
-    tagBV *dom, *postDom, *dominated;
-    char field_a8[0x10];
-    unsigned long number;
 };
 struct tagFLOWGRAPH {
     tagBLOCK *first, *last;
@@ -106,7 +96,7 @@ void FgComputeDominatorsGraph(tagFLOWGRAPH *graph)
     do {
         changed = 0;
         for (tagBLOCK *b = entry->next; b; b = b->next) {
-            if (b->number == ~0UL || !b->incoming)
+            if (b->number_u == ~0UL || !b->incoming)
                 continue;
             tagARC *arc = b->incoming;
             if (arc->nextIn && !arc->nextIn->nextIn) {
@@ -140,7 +130,7 @@ void FgComputeDominatorsGraph(tagFLOWGRAPH *graph)
                     } while (--n);
                 }
             }
-            work->words[b->number >> 6] |= BIT_masks[b->number & 63];
+            work->words[b->number_u >> 6] |= BIT_masks[b->number_u & 63];
             tagBV *old = b->dom;
             if (!Equal(work, old)) {
                 b->dom = work;

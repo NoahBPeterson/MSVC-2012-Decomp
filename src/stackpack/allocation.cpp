@@ -1,3 +1,4 @@
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -12,10 +13,6 @@ struct tagSYMBOL {
     unsigned char alignment;
     char field_41[0x27];
     int field_68;
-};
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *marker;
 };
 struct tagFLOWGRAPH {
     tagBLOCK *first;

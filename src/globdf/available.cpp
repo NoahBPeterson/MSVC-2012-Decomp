@@ -1,4 +1,5 @@
 // Global data-flow: walk the blocks and update the available-expression sets.
+#include "block.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
@@ -8,16 +9,6 @@ struct SbvFreePools {
 };
 
 
-struct tagBLOCK {
-    tagBLOCK *next;
-    char pad_4[0x18];
-    Tuple *first;                               // +0x1c
-    Tuple *end;                                 // +0x20
-    char pad_24[0x20];
-    tagBV *gen;                                 // +0x44
-    tagBV *kill;                                // +0x48
-    tagBV *field_4c;                            // +0x4c
-};
 
 void GdfUpdateGenKillForAvail(Tuple *t);
 void GdfCalcAvail(tagBLOCK *first, tagBLOCK *last);
@@ -57,7 +48,7 @@ static __forceinline void GdfZeroGenKillForAvail()
 
 static __forceinline void GdfCalcGenKillForAvail(tagBLOCK *block)
 {
-    SetCurrentSets(block->gen, block->kill, block->field_4c);
+    SetCurrentSets(block->gen_44, block->kill_48, block->field_4c);
     GdfZeroGenKillForAvail();
     for (Tuple *t = block->first->next; t != block->end; t = t->next) {
         if (t->flags & 1)

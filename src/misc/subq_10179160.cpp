@@ -1,11 +1,8 @@
 // MscWrnAvxSseMixing from misc.obj: warn when AVX and SSE instructions are mixed.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagBLOCK {
-    char pad_0[0x1c];
-    Tuple *first;                                  // 0x1c
-};
 
 struct tagGRAPH {
     tagBLOCK *first;                               // 0x00

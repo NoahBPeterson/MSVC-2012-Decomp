@@ -1,7 +1,7 @@
 // Makes the compare and the jump for one region of a split, in a block of their own in front of the current one.
+#include "block.h"
 #include "tuple.h"
 struct tagSYM;
-struct tagBLOCK;
 struct tagFUNC;
 typedef void (*Insertion)(Tuple *, Tuple *);
 
@@ -13,16 +13,6 @@ struct tagARC {
     tagBLOCK *destination;
     char field_10[8];
     __int64 count;
-};
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *prev;
-    tagARC *incoming;
-    tagARC *outgoing;
-    char field_10[12];
-    Tuple *first;
-    char field_20[0x98];
-    int number;
 };
 struct SPLIT_REGION {
     __int64 low;

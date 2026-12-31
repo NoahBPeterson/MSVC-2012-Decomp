@@ -1,12 +1,12 @@
 // FgEarlyTailDup (fgopt.obj): copy a tiny return block into every predecessor (speed only).
 // The blocks and arcs are the compiler's flow graph; offsets as in probe_info.h.
 // build: ltcg
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 
 struct tagSYM;
 struct tagARC;
-struct tagBLOCK;
 
 struct tagARC {
     tagARC *nextSucc;               // 0x00
@@ -15,16 +15,6 @@ struct tagARC {
     tagBLOCK *sink;                 // 0x0c
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;                 // 0x00
-    tagBLOCK *prev;                 // 0x04
-    tagARC *preds;                  // 0x08
-    tagARC *succs;                  // 0x0c
-    char field_10[8];
-    unsigned flags;                 // 0x18
-    Tuple *first;                   // 0x1c
-    Tuple *last;                    // 0x20
-};
 
 struct tagFLOWGRAPH {
     tagBLOCK *first;                // 0x00

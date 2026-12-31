@@ -1,5 +1,6 @@
 // build: ltcg
 // Moves the final values of induction variables behind the loop: x = init + count * step.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
@@ -22,10 +23,6 @@ struct tagGOPTLIST {
 
 CHECKED_READ(def)
 
-struct tagBLOCK {
-    char field_0[0x20];
-    Tuple *last;                  // 0x20
-};
 
 struct tagLOOP {
     char field_0[0x10];

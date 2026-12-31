@@ -1,16 +1,11 @@
 // build: ltcg
 // The two walks of VNF_RepairDoLoops (vect_vnf.obj): the first brackets the parts of every do-loop with pragmas and
 // moves the parts together, the second turns the pragmas into basic blocks again. None of the three has a public name.
+#include "block.h"
 #include "tuple.h"
 
 enum { OPCODE_LOOP_PRAGMA = 0x597 };
 
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[0x18];
-    Tuple *marker;                                  // 0x1c
-    Tuple *end;                                     // 0x20
-};
 
 // The record behind a do-loop's field_3c.
 struct DoLoopInfo {

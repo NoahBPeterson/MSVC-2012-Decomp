@@ -1,4 +1,5 @@
 // Hash-table rebuild and rehash helpers of the global optimiser.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
@@ -6,11 +7,6 @@
 CHECKED_READ(line)
 
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;
-    Tuple *last;
-};
 
 struct tagFLOWGRAPH {
     tagBLOCK *head;
@@ -36,7 +32,7 @@ static __forceinline int LeafMask(Tuple *t)
     return mask;
 }
 
-// @ 0x100a6240 forced 0,1,2,12,13,21,22,27,3,4,5,6,7,14,15,16,26,17,18,20,9,10,11,23,24,25~,8,19; slot _mask$10137 -12; slot _use$10071 -8; speed off; counts entry=1000 L24#1=0/1 fill
+// @ 0x100a6240 forced 0,1,2,12,13,21,22,27,3,4,5,6,7,14,15,16,26,17,18,20,9,10,11,23,24,25~,8,19; slot _mask$10778 -12; slot _use$10712 -8; speed off; counts entry=1000 L24#1=0/1 fill
 void GoptRebuildHashTable(tagFUNC *fn)
 {
     Tuple *t;

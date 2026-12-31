@@ -1,5 +1,6 @@
 // MscConvertVolatileOps: a load or store marked volatile becomes an ordinary one, and is folded into the instruction at
 // the other end of its temporary where nothing in between forbids it.
+#include "block.h"
 struct tagSYM;
 class TupleType {
 public:
@@ -35,11 +36,6 @@ enum { TUPLE_IS_INSTR = 1 };
 struct tagSYM {
     char field_0[0x18];
     Tuple *def;                     // 0x18
-};
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;                   // 0x1c
-    Tuple *last;                    // 0x20
 };
 struct Graph {
     tagBLOCK *first;

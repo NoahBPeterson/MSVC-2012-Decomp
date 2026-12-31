@@ -1,11 +1,11 @@
 // Batch 150: mulshift.obj, ptinl.obj and dbg.obj.
 // The Tuple layout is the one in tuple.h; tagSYM is sym.h's, tagBLOCK/tagARC/tagGRAPH are the flow graph's.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 
 
 struct tagARC;
-struct tagBLOCK;
 struct tagGRAPH;
 struct tagFUNC;
 
@@ -66,18 +66,6 @@ struct tagARC {
     tagBLOCK *sink;                                 // 0x0c
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;                                // 0x00
-    tagBLOCK *prev;                                // 0x04
-    tagARC *incoming;                              // 0x08
-    tagARC *outgoing;                              // 0x0c
-    char field_10[8];                              // 0x10
-    unsigned flags;                                // 0x18
-    Tuple *first;                                  // 0x1c
-    Tuple *last;                                   // 0x20
-    char field_24[0x9c];                           // 0x24
-    short field_c0;                                // 0xc0
-};
 
 int __fastcall PtInlThwartedTup(tagFUNC *fn, Tuple *t, int *out);
 unsigned __fastcall PtInlEstInstrCount(Tuple *t);

@@ -1,11 +1,8 @@
 // Walking a function's tuples backwards, extending the dead ranges of selected opcodes.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagBLOCK {
-    char field_0[0x20];
-    Tuple *last;                               // +0x20
-};
 struct tagFLOWGRAPH {
     tagBLOCK *first;
     tagBLOCK *last;                            // +4

@@ -1,5 +1,6 @@
 // ehexcept.obj: the first pass over a function's exception handling: a record for each try, catch and finally, and
 // the names of the labels that unwinding leaves through.
+#include "block.h"
 #include <string.h>
 #include <intrin.h>
 #include "context.h"
@@ -86,10 +87,6 @@ public:
     static void Remove(Tuple *, int);
     static void InsertBefore(Tuple *, Tuple *);
     static Tuple *MakeExcept(unsigned long, TupleType);
-};
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;                   // +0x1c
 };
 struct tagFLOWGRAPH { tagBLOCK *first; };
 struct tagFUNC {

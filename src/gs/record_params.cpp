@@ -1,4 +1,5 @@
 // build: ltcg
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -31,10 +32,6 @@ struct tagSYMBOL {
 struct ShadowParam {
     char field_0[0x3c];
     int field_3c;
-};
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;
 };
 struct Graph { tagBLOCK *first; };
 struct tagFUNC {

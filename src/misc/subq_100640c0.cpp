@@ -1,14 +1,11 @@
 // build: ltcg /O2
 // MscVolatileCleanup: a tuple that touches volatile memory on one side only has to show it on the other side too:
 // volatilize it, or drop the volatile alias sets that have no volatile operand left.
+#include "block.h"
 #include "tuple.h"
 struct tagSYM;
 enum { };
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;
-};
 struct Graph {
     tagBLOCK *first;
 };

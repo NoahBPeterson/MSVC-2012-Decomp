@@ -2,6 +2,7 @@
 // The layouts are the field offsets read off the disassembly of c2.dll 17.00.61030;
 // see src/globdf/gdf.h, src/globdf/_internal.h and src/globlopt/loptint.h.
 
+#include "block.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -26,7 +27,6 @@ struct tagBV {
 enum tagMEMPOOL { MEMPOOL_ZERO = 0, MEMPOOL_9 = 9 };
 
 struct tagFUNC;
-struct tagBLOCK;
 struct tagLOOP;
 struct tagGOPTLIST;
 struct tagSYMList;
@@ -113,36 +113,6 @@ struct tagFUNC {
     int field_48;                  // 0x48
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;                // 0x00
-    tagBLOCK *prev;                // 0x04
-    void *field_8;                 // 0x08  (a bit vector here, an inherit record in GdfInitFlowGraphNode)
-    tagBV *outgoing;               // 0x0c
-    char field_10[8];              // 0x10..0x17
-    unsigned flags;                // 0x18
-    Tuple *marker;                 // 0x1c  (first tuple)
-    Tuple *last;                   // 0x20  (last tuple)
-    tagBV *bv_24;                  // 0x24
-    tagBV *bv_28;                  // 0x28
-    tagBV *bv_2c;                  // 0x2c
-    tagBV *bv_30;                  // 0x30
-    tagBV *bv_34;                  // 0x34
-    tagBV *bv_38;                  // 0x38
-    tagBV *bv_3c;                  // 0x3c
-    tagBV *bv_40;                  // 0x40
-    tagBV *bv_44;                  // 0x44
-    tagBV *bv_48;                  // 0x48
-    tagBV *bv_4c;                  // 0x4c
-    tagBV *bv_50;                  // 0x50
-    tagBV *bv_54;                  // 0x54
-    tagBV *bv_58;                  // 0x58
-    tagBV *bv_5c;                  // 0x5c
-    tagBV *bv_60;                  // 0x60
-    tagBV *bv_64;                  // 0x64
-    tagBV *bv_68;                  // 0x68
-    char field_6c[0x40];           // 0x6c..0xab
-    void *loop;                    // 0xac
-};
 
 class Tuple {
 public:
@@ -553,11 +523,11 @@ unsigned char __fastcall LoptScalarReplace(tagLOOP *loop, tagFUNC *func)
                     LoptAddToScalarReplaceHash(tmp, u->dst->sym->ivDef);
                     Tuple *s = Tuple::MakeSym(0x4fc, type, tmp);
                     HshEnterAssign(Tuple::MakeUnary(0x510, type, s, u->dst, Tuple::InsertBefore, where), 1);
-                    tagBV *set = loop->field_10->bv_30;
+                    tagBV *set = loop->field_10->field_30;
                     changed = 1;
                     SbvSetBit(set, tmp->number);
                     if (noDefs)
-                        SbvSetBit(loop->field_10->bv_54, tmp->number);
+                        SbvSetBit(loop->field_10->field_54, tmp->number);
                     SbvSetBit(tlsContext.tls_de18, tmp->number);
                 }
                 if (store) {
@@ -569,10 +539,10 @@ unsigned char __fastcall LoptScalarReplace(tagLOOP *loop, tagFUNC *func)
                     u->line = 0;
                     HshEnterAssign(u, 1);
                     tagSYM *address = store->src->sym;
-                    tagBV *set = loop->field_1c->bv_2c;
+                    tagBV *set = loop->field_1c->field_2c;
                     changed = 1;
                     SbvSetBit(set, address->number);
-                    SbvSetBit(loop->field_1c->bv_2c, tmp->number);
+                    SbvSetBit(loop->field_1c->field_2c, tmp->number);
                     SbvSetBit(tlsContext.liveOut, address->number);
                     SbvSetBit(tlsContext.liveOut, tmp->number);
                 }

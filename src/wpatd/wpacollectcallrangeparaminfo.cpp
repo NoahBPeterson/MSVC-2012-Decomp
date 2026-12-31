@@ -1,9 +1,9 @@
 // build: ltcg /Ob1
 // Records the range of each constant argument of a call to a trackable function, or clears what cannot be tracked.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 struct tagSYMBOL;
-struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagSYMLINK {
     int field_0;
@@ -11,14 +11,6 @@ struct tagSYMLINK {
     int field_8;
     void *field_c;
     int field_10;
-};
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[0x18];
-    Tuple *first;
-    Tuple *last;
-    char field_24[0x94];
-    unsigned number;
 };
 struct tagFUNCINFO {
     char field_0[0x2c];

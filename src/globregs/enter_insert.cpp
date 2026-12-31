@@ -1,11 +1,8 @@
 // Locate the instruction where the global-register pass inserts an entry load.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagBLOCK {
-    char pad_0[0x20];
-    Tuple *end;
-};
 struct tagFUNC {
     char pad_0[0x48];
     int lineBase;

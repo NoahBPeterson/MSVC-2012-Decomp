@@ -1,12 +1,12 @@
 // LmdBegin: gives the late global optimizer's SSA passes something to chew on (lglobmd.obj).
 // Inserts the entry/return pseudo instructions and one OPSIDEEFFECT definition per local
 // symbol the function references.
+#include "block.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "accessors.h"
 
 struct tagFUNC;
-struct tagBLOCK;
 struct tagSYM;
 
 
@@ -29,11 +29,6 @@ struct tagSYM {
     unsigned char p40;
 };
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;
-    Tuple *end;
-};
 
 struct tagGraph {
     tagBLOCK *first;

@@ -1,7 +1,4 @@
-struct tagBLOCK {
-    char field_0[0xb8];
-    int number;
-};
+#include "block.h"
 struct BlockList {
     tagBLOCK *block;
     BlockList *next;

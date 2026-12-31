@@ -1,4 +1,5 @@
 // cap.obj: insert probe calls into a function.
+#include "block.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -58,10 +59,6 @@ public:
                                 unsigned short number, void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
     static Tuple *MakeTmpUnary(unsigned long opcode, TupleType type, Tuple *src,
                                void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-};
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;                                       // 0x1c
 };
 struct Graph { tagBLOCK *head; };
 struct tagFUNC {

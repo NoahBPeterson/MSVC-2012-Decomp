@@ -1,3 +1,4 @@
+#include "block.h"
 #include "tuple.h"
 
 struct _eh_info {
@@ -39,10 +40,6 @@ Tuple *ExceptPrevInstrOrLab(Tuple *t)
     return t;
 }
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;
-};
 struct tagFUNC {
     char field_0[8];
     tagBLOCK **blocks;

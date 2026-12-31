@@ -1,13 +1,8 @@
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 struct tagARC {
     tagARC *nextSucc, *nextPred;
-};
-struct tagBLOCK {
-    tagBLOCK *next, *prev;
-    tagARC *preds, *succs;
-    char field_10[12];
-    Tuple *first, *last;
 };
 struct tagLOOP {
     char field_0[0x14];

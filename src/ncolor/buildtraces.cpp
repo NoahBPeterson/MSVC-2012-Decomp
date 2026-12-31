@@ -1,5 +1,6 @@
 // The two sets at +0x10 and +0x14 of a block's allocation record track
 // which neighbours have been seen and which can propagate through the block.
+#include "block.h"
 #include "bitvector.h"
 #include "context.h"
 enum tagMEMPOOL { MP_8 = 8, MP_9 = 9 };
@@ -8,18 +9,9 @@ struct tagSBVNEXTPOS {
     unsigned low, high;
 };
 
-struct tagBLOCK;
 struct tagARC {
     tagARC *nextOut, *nextIn;
     tagBLOCK *from, *to;
-};
-struct tagBLOCK {
-    tagBLOCK *next, *prev;
-    tagARC *incoming, *outgoing;
-    char field_10[0xa8];
-    int number;
-    char field_bc[0x14];
-    __int64 weight;                                    // 0xd0
 };
 struct tagFLOWGRAPH {
     tagBLOCK *first;
@@ -94,9 +86,9 @@ void NColBuildTraces(tagFUNC *func)
                 SbvOr(data->seen, pending);
                 for (int i = SbvNextEx(pending, &pos); i != -1; i = SbvNextEx(0, &pos)) {
                     tagBLOCK *other = tlsContext.blocks[i];
-                    if (other->weight == b->weight)
+                    if (other->weight_d0 == b->weight_d0)
                         NColMergeTraces(i, number);
-                    else if (other->weight > b->weight) {
+                    else if (other->weight_d0 > b->weight_d0) {
                         SbvSetBit(data->propagate, i);
                         changed = 1;
                     }
@@ -112,7 +104,7 @@ void NColBuildTraces(tagFUNC *func)
         if (data->trace)
             SbvMinus(data->seen, data->trace->blocks);
         for (int i = SbvNextEx(data->seen, &pos); i != -1; i = SbvNextEx(0, &pos))
-            if (tlsContext.blocks[i]->weight > b->weight)
+            if (tlsContext.blocks[i]->weight_d0 > b->weight_d0)
                 NColInheritTrace(number, i);
     }
     SbvFree(pending);

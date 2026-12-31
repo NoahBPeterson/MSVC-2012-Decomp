@@ -1,4 +1,5 @@
 // The loop optimiser: eliminating induction variables, the variable for a loop's count, and the pass over its blocks.
+#include "block.h"
 #include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
@@ -72,10 +73,9 @@ struct tagSYM {
     unsigned short flags;           // 0x3a
 };
 
-struct tagBLOCK;
-struct BlockList {
+struct tagARC {
     int field_0;
-    BlockList *next;                // 0x04
+    tagARC *next;                // 0x04
     tagBLOCK *block;                // 0x08
 };
 
@@ -91,18 +91,6 @@ struct tagLOOP {
     Tuple *count;                   // 0x28
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *prev;                 // 0x04
-    BlockList *predecessors;        // 0x08
-    char field_c[0x10];
-    Tuple *first;                   // 0x1c
-    Tuple *last;                    // 0x20
-    char field_24[0x30];
-    tagBV *available;               // 0x54
-    char field_58[0x54];
-    tagLOOP *loop;                  // 0xac: the innermost one it is in
-};
 
 struct tagFUNC {
     char field_0[0x48];
@@ -195,7 +183,7 @@ void LoptOptimizeBlocks(tagLOOP *loop, tagFUNC *func, int flags)
     tagBLOCK *first = (flags & 1) ? loop->preheader : loop->firstBlock;
     tagBLOCK *last = LoptGetLastBlock(loop);
     if (tlsContext.tls_ddb0->head) {
-        for (BlockList *p = loop->firstBlock->predecessors; p; p = p->next)
+        for (tagARC *p = loop->firstBlock->predecessors; p; p = p->next)
             SbvOr(p->block->available, tlsContext.tls_ddb0);
         LoptNestedInit(loop->inner, 1);
     }
@@ -232,7 +220,7 @@ void LoptOptimizeBlocks(tagLOOP *loop, tagFUNC *func, int flags)
         }
     }
     if (tlsContext.tls_ddb0->head) {
-        for (BlockList *p = loop->firstBlock->predecessors; p; p = p->next)
+        for (tagARC *p = loop->firstBlock->predecessors; p; p = p->next)
             SbvMinus(p->block->available, tlsContext.tls_ddb0);
         LoptNestedInit(loop->inner, 0);
     }

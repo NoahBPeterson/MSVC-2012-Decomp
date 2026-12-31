@@ -1,6 +1,7 @@
 // fgopt.obj: the minimal flow graph build; inline.obj: the inliner's size test.
 // The compiler-internal records are known only from the code that reads them, so their member names are inferred;
 // the public function names and their mangled types are exactly those of c2.dll 17.00.61030.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -9,7 +10,6 @@ struct tagFGDAGGRAPH;
 struct tagDAGNODE;
 struct tagSYMBOL;
 struct tagFLOWGRAPH;
-struct tagBLOCK;
 
 // A node of the fg DAG (offsets read off the code here and of FgDagUseTailNode/FgDagRemoveFromReadyList).
 struct tagDAGNODE {
@@ -91,18 +91,6 @@ struct tagFLOWGRAPH {
     tagBLOCK *field_20;        // 0x20
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;            // 0x00 (the free-list link while it is free)
-    tagBLOCK *field_4;         // 0x04
-    char pad_8[0x1c - 8];
-    Tuple *marker;             // 0x1c
-    Tuple *last;               // 0x20
-    char pad_24[0xb8 - 0x24];
-    int number;                // 0xb8
-    char pad_bc[0xbe - 0xbc];
-    unsigned short field_be;   // 0xbe
-    unsigned short field_c0;   // 0xc0
-};
 
 // A symbol: only what this file reads. The pointer at 0xb2 sits unaligned.
 #pragma pack(push, 1)

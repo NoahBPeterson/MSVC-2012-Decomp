@@ -1,10 +1,10 @@
 // build: ltcg
 // Trying to improve an allocation by using a gap in a physical register's availability.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 
 struct tagBV;
-struct tagBLOCK;
 struct ZoneExit;
 
 struct tagSYM {
@@ -43,17 +43,9 @@ struct tagHOTZONE {
     char pad_4[8];
     tagBLOCK *first, *last;                         // 0xc, 0x10
 };
-struct Arc {
-    Arc *nextOut, *nextIn;
+struct tagARC {
+    tagARC *nextOut, *nextIn;
     tagBLOCK *from, *to;
-};
-struct tagBLOCK {
-    tagBLOCK *next;
-    char pad_4[4];
-    Arc *preds, *succs;                             // 0x8, 0xc
-    char pad_10[0xb4 - 0x10];
-    tagHOTZONE *zone;                               // 0xb4
-    unsigned cluster;                               // 0xb8
 };
 struct BlockData {
     char pad_0[0x24];
@@ -110,7 +102,7 @@ __declspec(noinline) void NColAdjustWindow(unsigned *first, unsigned *last, unsi
     unsigned hi = blockOf[end];
     while (hi < limit) {
         tagBLOCK *block = blocks[hi];
-        Arc *arc = block->succs;
+        tagARC *arc = block->succs;
         while (arc && !arc->to->preds->nextIn)
             arc = arc->nextOut;
         if (arc || FgHasBackArc(block))
@@ -142,7 +134,7 @@ __declspec(noinline) void NColAdjustWindow(unsigned *first, unsigned *last, unsi
 
     unsigned lo = blockOf[begin];
     while (lo > lower) {
-        Arc *arc = blocks[lo]->preds;
+        tagARC *arc = blocks[lo]->preds;
         while (arc && !arc->from->succs->nextOut)
             arc = arc->nextIn;
         if (arc)

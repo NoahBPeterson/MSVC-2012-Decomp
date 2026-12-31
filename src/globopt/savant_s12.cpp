@@ -5,6 +5,7 @@
 // The layouts are the offsets read off the disassembly; each class declares only what the
 // functions of this file touch.
 
+#include "block.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "accessors.h"
@@ -19,7 +20,6 @@ enum TyBaseType { TB_2 = 2, TB_6 = 6 };
 enum TyFEAlign { ALIGN_FFF = 0xfff };
 
 struct tagSYM;
-struct tagBLOCK;
 struct tagLOOP;
 struct LoptSymUse;
 
@@ -57,23 +57,6 @@ struct tagBVNode {
     tagBVNode *next;                    // 0x0c
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;                     // 0x00
-    void *field_4;                      // 0x04
-    void *field_8;                      // 0x08
-    void *field_c;                      // 0x0c
-    void *field_10;                     // 0x10
-    void *field_14;                     // 0x14
-    void *field_18;                     // 0x18
-    Tuple *first;                       // 0x1c
-    Tuple *last;                        // 0x20
-    char field_24[0x78];                 // 0x24..0x9b
-    tagBV *field_9c;                    // 0x9c
-    char field_a0[0xc];                 // 0xa0..0xab
-    tagLOOP *owner;                     // 0xac
-    char field_b0[8];                   // 0xb0..0xb7
-    unsigned long field_b8;             // 0xb8
-};
 
 struct tagLOOP {
     char pad_0[0x14];                   // 0x00

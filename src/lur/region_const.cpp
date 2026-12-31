@@ -1,4 +1,5 @@
 // Whether a leaf keeps its value throughout a loop (lur.obj), and what stands in the way.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -11,12 +12,6 @@ struct SymbolInfo {
 
 
 
-struct tagBLOCK {
-    tagBLOCK *next;                 // 0x00
-    unsigned char field_4[0x18];
-    Tuple *first;                   // 0x1c
-    Tuple *last;                    // 0x20
-};
 
 struct tagLOOP {
     unsigned char field_0[0x14];

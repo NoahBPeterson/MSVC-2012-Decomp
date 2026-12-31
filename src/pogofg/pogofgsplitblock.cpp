@@ -1,22 +1,9 @@
 // Gives the new block of a split the count of the old one, or the taken count of the branch before a jump.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
-struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagARC;
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *prev;
-    tagARC *preds;
-    tagARC *succs;
-    char field_10[0xc];
-    Tuple *first;
-    Tuple *end;
-    char field_24[0x98];
-    unsigned char field_bc;
-    char field_bd[0x13];
-    __int64 count;
-};
 struct tagARC {
     tagARC *nextSucc;
     tagARC *nextPred;
@@ -67,5 +54,5 @@ void PogoFgSplitBlock(tagBLOCK *block, tagBLOCK *old, Tuple *t)
             count = prev->probe->notTaken;
     }
     block->count = count;
-    block->field_bc = 1;
+    block->profiled = 1;
 }

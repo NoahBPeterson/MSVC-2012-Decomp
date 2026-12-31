@@ -1,5 +1,5 @@
 // Gen and kill come from the backwards scan in calcgenkill.cpp.
-struct tagBLOCK;
+#include "block.h"
 struct tagARC {
     tagARC *nextOut;
     tagARC *nextIn;
@@ -7,15 +7,6 @@ struct tagARC {
     tagBLOCK *target;
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *prev;
-    tagARC *pred;
-    tagARC *succ;
-    char pad_10[0x20];
-    unsigned gen, kill;
-    unsigned liveIn, liveOut;
-};
 
 struct FlowGraph {
     tagBLOCK *first, *last;
@@ -33,9 +24,9 @@ void __fastcall NColDdsPropagateLiveness(tagFUNC *func)
 {
     FlowGraph *g = func->graph;
     for (tagBLOCK *block = g->last; block; block = block->prev) {
-        unsigned gen = block->gen;
-        block->liveOut = 0;
-        block->liveIn = gen;
+        unsigned gen = block->gen_30_u;
+        block->liveOut_3c = 0;
+        block->liveIn_38 = gen;
     }
     int changed;
     do {
@@ -43,12 +34,12 @@ void __fastcall NColDdsPropagateLiveness(tagFUNC *func)
         for (tagBLOCK *block = func->graph->last; block; block = block->prev) {
             unsigned out = 0;
             for (tagARC *edge = block->succ; edge; edge = edge->nextOut)
-                out |= edge->target->liveIn;
-            unsigned in = (out & ~block->kill) | block->liveIn;
-            if (in == block->liveIn && out == block->liveOut)
+                out |= edge->target->liveIn_38;
+            unsigned in = (out & ~block->kill_u) | block->liveIn_38;
+            if (in == block->liveIn_38 && out == block->liveOut_3c)
                 continue;
-            block->liveOut = out;
-            block->liveIn = in;
+            block->liveOut_3c = out;
+            block->liveIn_38 = in;
             changed = 1;
         }
     } while (changed == 1);

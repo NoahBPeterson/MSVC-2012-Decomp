@@ -1,5 +1,6 @@
 // PtInlGenCall (ptinl.obj): ends the inlined part of a partially inlined function with the call of the remainder: the
 // arguments that are still needed are added to the call, then comes a branch to the exit.
+#include "block.h"
 #include "context.h"
 struct tagBV;
 struct tagARC;
@@ -101,13 +102,6 @@ public:
     static void AppendSdsuDst(Tuple *, Tuple *);
     static void InsertBefore(Tuple *, Tuple *);
     static void InsertAfter(Tuple *, Tuple *);
-};
-struct tagBLOCK {
-    int field_0[3];
-    tagARC *successors;                                 // 0x0c
-    int field_10[3];
-    Tuple *first;                                       // 0x1c
-    Tuple *last;                                        // 0x20
 };
 struct tagFG {
     tagBLOCK *entry;                                    // 0x00

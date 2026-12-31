@@ -1,16 +1,10 @@
 // @ 0x1017e4c0 forced 0,1,2,5,8,33,34,6,7,3,4,25,32,9,10,11,12,13,14,15,16,31,26/17,18,19,20,23,21,22,24,27,28,29,30; frame align on
 // PtInlDeleteBlock: deletes a block of a partial inlinee, moving what has to survive before the end of the block in
 // front of it. Tuples 0x598 and 0x599 open and close a scope; `pending` keeps the open ones across blocks.
+#include "block.h"
 #include "tuple.h"
 
 struct tagFUNC;
-struct tagBLOCK {
-    tagBLOCK *next;     // +0
-    tagBLOCK *prev;     // +4
-    char field_8[0x14];
-    Tuple *first;       // +0x1c
-    Tuple *last;        // +0x20
-};
 void FgDeleteBlockAndTuples(tagFUNC *, tagBLOCK *);
 
 void PtInlDeleteBlock(tagFUNC *f, tagBLOCK *blk, Tuple **pending, int moveEh)

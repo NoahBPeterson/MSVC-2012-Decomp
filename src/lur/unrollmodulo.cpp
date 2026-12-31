@@ -5,10 +5,10 @@
 // The whole-program link knows that LurGuardAndPeel and LurGenUpperCheck do not keep the addresses they get, so `guard` and
 // `last` are read once and share their stack slots with later values, and that LurRenameResetReductionRenaming leaves edx
 // alone. Bodies for the three stand here for that.
+#include "block.h"
 #include "context.h"
 
 struct tagFUNC;
-struct tagBLOCK;
 class Tuple;
 
 #pragma pack(push, 1)
@@ -74,10 +74,6 @@ public:
                              void (*insert)(Tuple *, Tuple *), Tuple *where);
 };
 
-struct tagBLOCK {
-    char field_0[0x20];
-    Tuple *last;                    // 0x20
-};
 
 // The loop unroller's record of the loop: the test `iv < limit` and the step.
 struct tagLUR {

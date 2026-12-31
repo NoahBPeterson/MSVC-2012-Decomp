@@ -1,4 +1,5 @@
 // misc.obj: MscCxxGenChkHelper and MscFixGotoLinenumber; getflags.obj: substr.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -27,15 +28,6 @@ struct BranchTargetSym {
 #pragma pack(pop)
 
 struct tagARC;
-struct tagBLOCK {
-    tagBLOCK *next;                             // 0x00
-    tagBLOCK *prev;                             // 0x04
-    tagARC *incoming;                           // 0x08
-    tagARC *outgoing;                           // 0x0c
-    char field_10[12];                          // 0x10
-    Tuple *marker;                              // 0x1c
-    Tuple *last;                                // 0x20
-};
 struct tagFLOWGRAPH {
     tagBLOCK *first;                            // 0x00
     tagBLOCK *last;                             // 0x04

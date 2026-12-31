@@ -1,6 +1,7 @@
 // SzoHiGarbage (sizeopt.obj): walks a block backwards and finds how many high bits of each value nobody reads, so that
 // instructions can be made smaller or dropped. The original of this function is compiled for speed.
 // build: /O2
+#include "block.h"
 #include "context.h"
 struct tagSYM;
 
@@ -35,11 +36,6 @@ public:
 
 };
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;                                   // 0x1c
-    Tuple *end;                                     // 0x20
-};
 
 // The symbol fields the size-optimisation passes read.
 struct SzoSym {

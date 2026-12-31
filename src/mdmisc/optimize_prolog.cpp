@@ -1,4 +1,5 @@
 // Making a prolog shorter by addressing its saves from another register (mdmisc.obj).
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -9,10 +10,6 @@ extern "C" void _ReadWriteBarrier();
 
 
 
-struct tagBLOCK {
-    unsigned char field_0[0x1c];
-    Tuple *first;                   // 0x1c
-};
 
 struct BlockList {
     tagBLOCK *head;

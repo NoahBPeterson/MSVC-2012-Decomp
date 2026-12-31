@@ -1,39 +1,12 @@
 // Fills each block's sets of the symbols it reads, writes and takes the address of, for partial inlining.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "accessors.h"
 struct tagSYMBOL;
-struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagARC;
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *prev;
-    tagARC *preds;
-    tagARC *succs;
-    int field_10;
-    int field_14;
-    unsigned flags;
-    Tuple *first;
-    Tuple *last;
-    int field_24;
-    int field_28;
-    tagBV *inlined;                 // 0x2c
-    tagBV *upward;                  // 0x30
-    tagBV *kills;                   // 0x34
-    int field_38;
-    tagBV *reaching;                // 0x3c
-    tagBV *addressed;               // 0x40
-    tagBV *escaped;                 // 0x44
-    tagBV *live;                    // 0x48
-    char field_4c[0x5c];
-    tagBV *dominators;              // 0xa8
-    char field_ac[0xc];
-    unsigned long number;           // 0xb8
-    char field_bc[0x14];
-    __int64 frequency;              // 0xd0
-};
 struct tagARC {
     tagARC *next;
     tagARC *nextPred;

@@ -1,4 +1,5 @@
 // LurEndUnroll (lur.obj): tear down the loop unroller's state after unrolling.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -18,11 +19,6 @@ struct tagBESYMTAB {
     SymbolPage *pages;              // 0x10
 };
 
-struct tagBLOCK {
-    char pad_0[0x1c];
-    Tuple *field_1c;                // 0x1c
-    Tuple *field_20;                // 0x20
-};
 
 struct tagFLOWGRAPH {
     tagBLOCK *first;                // 0x00
@@ -75,8 +71,8 @@ void __fastcall LurEndUnroll(tagFUNC *func, int arg2, int flag)
             PogoFgAnnotateFlowGraph(func);
         }
         tagFLOWGRAPH *graph = func->graph;
-        Tuple *end = graph->last->field_20;
-        Tuple *t = graph->first->field_1c->next;
+        Tuple *end = graph->last->last;
+        Tuple *t = graph->first->first->next;
         while (t != end) {
             Tuple *next = t->next;
             tlsContext.line = t->line;

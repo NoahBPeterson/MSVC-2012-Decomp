@@ -1,14 +1,9 @@
 // Computes how deep the evaluation stack of a managed function gets.
+#include "block.h"
 #include "tuple.h"
 struct tagSYM;
 struct tagSYMBOL;
-struct tagBLOCK;
 struct tagPROBEINFO;
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;
-    Tuple *last;
-};
 struct BlockRange {
     tagBLOCK *first;
     tagBLOCK *last;

@@ -1,9 +1,6 @@
+#include "block.h"
 #include "tuple.h"
 struct tagSYM;
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;
-};
 struct tagFLOWGRAPH {
     tagBLOCK *blocks;
 };

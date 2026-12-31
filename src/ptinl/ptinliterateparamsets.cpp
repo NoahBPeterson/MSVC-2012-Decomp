@@ -1,40 +1,13 @@
 // Solves the four data-flow problems of partial inlining over the blocks until nothing changes.
+#include "block.h"
 #include "tuple.h"
 #include "bitvector.h"
 
 enum tagMEMPOOL { POOL_9 = 9, POOL_12 = 0x12 };
 struct tagSYM;
 struct tagSYMBOL;
-struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagARC;
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *prev;
-    tagARC *preds;
-    tagARC *succs;
-    int field_10;
-    int field_14;
-    unsigned flags;
-    Tuple *first;
-    Tuple *last;
-    int field_24;
-    int field_28;
-    tagBV *inlined;                 // 0x2c
-    tagBV *upward;                  // 0x30
-    tagBV *kills;                   // 0x34
-    int field_38;
-    tagBV *reaching;                // 0x3c
-    tagBV *addressed;               // 0x40
-    tagBV *escaped;                 // 0x44
-    tagBV *live;                    // 0x48
-    char field_4c[0x5c];
-    tagBV *dominators;              // 0xa8
-    char field_ac[0xc];
-    unsigned long number;           // 0xb8
-    char field_bc[0x14];
-    __int64 frequency;              // 0xd0
-};
 struct tagARC {
     tagARC *next;
     tagARC *nextPred;
@@ -78,7 +51,7 @@ void PtInlIterateParamSets(tagFUNC *func)
     tagBLOCK *b;
     for (b = func->graph->first; b; b = b->next) {
         if (b->flags & 2)
-            b->live = SbvCreateFrom(b->upward);
+            b->live_48 = SbvCreateFrom(b->upward);
         if (b->flags & 1)
             b->reaching = SbvCreateFrom(b->inlined);
     }
@@ -90,11 +63,11 @@ void PtInlIterateParamSets(tagFUNC *func)
             if (b->flags & 2) {
                 SbvFreeList(set);
                 for (tagARC *arc = b->succs; arc; arc = arc->next)
-                    SbvOr(set, arc->to->live);
+                    SbvOr(set, arc->to->live_48);
                 SbvMinus(set, b->kills);
                 SbvOr(set, b->upward);
-                if (!SbvCmp(set, b->live)) {
-                    SbvCopy(b->live, set);
+                if (!SbvCmp(set, b->live_48)) {
+                    SbvCopy(b->live_48, set);
                     changed = 1;
                 }
             }

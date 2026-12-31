@@ -1,33 +1,22 @@
 // The parameter sets of a partial inlining (ptinl.obj): of the symbols that live across the cut, the smallest set that
 // has to be passed, and the ones that are better written back.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 
 struct tagFUNC;
-struct tagBLOCK;
 
 
 struct tagSBVNEXTPOS { int field_0[3]; };
 enum tagMEMPOOL { POOL_9 = 9 };
 
-struct tagGREDGE {
+struct tagARC {
     int field_0;
-    tagGREDGE *next;                                // 0x04
+    tagARC *next;                                // 0x04
     tagBLOCK *block;                                // 0x08
 };
 
-struct tagBLOCK {
-    char field_0[8];
-    tagGREDGE *successors;                          // 0x08
-    char field_c[0xc];
-    unsigned char flags;                            // 0x18: 1, the block goes into the part that is not inlined
-    char field_19[0x23];
-    tagBV *field_3c;
-    tagBV *field_40;
-    tagBV *field_44;
-    tagBV *field_48;
-};
 
 struct tagBLOCKLIST {
     tagBLOCK *block;                                // 0x00
@@ -76,9 +65,9 @@ void PtInlGetMinParamSets(tagFUNC *, tagBLOCKLIST *cut, tagBV *addressed, tagBV 
     for (; cut; cut = cut->next) {
         SbvFreeList(scratch);
         tagBLOCK *block = cut->block;
-        for (tagGREDGE *edge = block->successors; edge; edge = edge->next) {
+        for (tagARC *edge = block->incoming; edge; edge = edge->next) {
             tagBLOCK *successor = edge->block;
-            if (successor->flags & 1) {
+            if (successor->flags_u8 & 1) {
                 AddCommon(written, successor->field_44, block->field_40, scratch);
                 AddCommon(needed, successor->field_3c, block->field_48, scratch);
             }

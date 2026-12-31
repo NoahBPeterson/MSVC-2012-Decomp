@@ -1,11 +1,8 @@
 // Whether a block is being added to the cluster of a loop body (uses.cpp has the function open: its blocks
 // are the original's once their order is forced, so that is what its marker says here).
+#include "block.h"
 
 // A basic block. Only what this reads is named.
-struct tagBLOCK {
-    char pad[0xac];
-    int field_ac;                                    // set while the block joins a cluster
-};
 
 int NColAppearsInLoop(tagBLOCK *block);
 
@@ -14,7 +11,7 @@ int NColAppearsInLoop(tagBLOCK *block);
 int NColAddingLoopBodyToCluster(tagBLOCK *block, unsigned flag)
 {
     int result = 0;
-    if (block->field_ac != 0 && NColAppearsInLoop(block) == 0)
+    if (block->loop_int != 0 && NColAppearsInLoop(block) == 0)
         result = 1;
     return result;
 }

@@ -2,6 +2,7 @@
 // It joins neighbouring destructor actions, puts labels and scope exits around the try, catch and finally regions, and
 // moves the code that follows a return from a catch in front of the end of the try.
 // build: ltcg
+#include "block.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -131,10 +132,6 @@ public:
     static Tuple *FindNextOpcode(Tuple *, unsigned long);
     static Tuple *FindNextInstr(Tuple *);
     static Tuple *FindPrevInstr(Tuple *);
-};
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;               // 1c
 };
 struct BlockList {
     tagBLOCK *first;

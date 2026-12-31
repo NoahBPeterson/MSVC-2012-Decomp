@@ -1,4 +1,5 @@
 // Placing the split points of one global register inside a block, in the old register allocator.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
@@ -11,15 +12,6 @@ enum { OP_LOAD = 0x518, OP_STORE = 0x519 };
 enum { OPND_REG = 1, OPND_CALL_KILLS = 0xa };
 enum { OPND_SUBREG = 0xf, OPND_NOT_REALLY_LAST = 0x200, OPND_LAST_USE = 0x4000 };
 
-struct tagBLOCK {
-    tagBLOCK *next;                                     // 0x00
-    char pad_4[0x14];                                   // 0x04..0x17
-    unsigned flags;                                     // 0x18
-    Tuple *first;                                       // 0x1c
-    Tuple *last;                                        // 0x20
-    char pad_24[0x1c];                                  // 0x24..0x3f
-    tagBV *physIn;                                      // 0x40  physical registers live at the top
-};
 enum { BLOCK_SPLIT_CHANGED = 0x40000 };
 
 tagBV *__fastcall SbvCreateFrom(tagBV *from);

@@ -1,4 +1,5 @@
 // build: ltcg /O2
+#include "block.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -99,11 +100,6 @@ struct tagSYM {
     int size;                                       // 0x24
 };
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;                                   // 0x1c
-    Tuple *last;                                    // 0x20
-};
 struct tagFG {
     tagBLOCK *first;
     tagBLOCK *last;

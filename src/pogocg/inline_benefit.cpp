@@ -1,8 +1,8 @@
 // What inlining each call of a function would save, recorded at the call sites of the call graph.
+#include "block.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
-struct tagBLOCK;
 struct tagCALLGRAPHNODE;
 enum tagMEMPOOL;
 enum { POOL_POGO_SITES = 5, POOL_LOCAL = 9 };           // tagMEMPOOL values
@@ -76,10 +76,6 @@ struct tagSYM {
 enum { KIND_REGISTER = 1, KIND_VARIABLE = 2, KIND_CALL = 0x0e, KIND_ENTRY = 0x17 };
 enum { };                            // in Tuple::flags
 enum { SYM_PARAMETER = 5 };                             // tagSYM::kind
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;                                       // 0x1c
-};
 struct tagFLOWGRAPH { tagBLOCK *first; };
 struct tagFUNC {
     tagSYMBOL *sym;

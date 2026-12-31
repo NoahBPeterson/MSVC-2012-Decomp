@@ -1,8 +1,8 @@
 // Runs the small rewrites that come before lowering: chained block copies, locked exchanges, and add with carry.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagSYMLINK {
     int field_0;
@@ -19,11 +19,6 @@ static __forceinline int In(unsigned kind, int kinds)
         found = 1;
     return found;
 }
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;
-    Tuple *last;
-};
 struct tagFUNC {
     int field_0;
     int field_4;

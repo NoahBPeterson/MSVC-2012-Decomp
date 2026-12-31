@@ -1,6 +1,7 @@
 // build: /GS /EHs-c- /D_HAS_EXCEPTIONS=0 /Oy
 // MscSetDeadParamMap: finds the parameters nobody has to pass, clears their bits in the function's map of live ones and
 // gives each a user variable of its own (misc.obj).
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "pool.h"
@@ -38,10 +39,6 @@ struct Entry {
     CallGraphNode *node;                // 0x58
     char field_5c[0x31];
     unsigned char flags;                // 0x8d
-};
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;                       // 0x1c
 };
 struct Graph {
     tagBLOCK *first;

@@ -1,8 +1,5 @@
+#include "block.h"
 class Tuple;
-struct tagBLOCK {
-    char field_0[0xbe];
-    unsigned short loopDepth;
-};
 #pragma pack(push, 1)
 struct tagCALLGRAPHNODE {
     char field_0[0xb2];

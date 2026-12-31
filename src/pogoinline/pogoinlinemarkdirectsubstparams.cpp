@@ -1,10 +1,10 @@
 // Marks the parameters of a function that its hot part passes on unchanged.
+#include "block.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
-struct tagBLOCK;
 struct tagPROBEINFO;
 struct BlockNumbers;
 enum tagMEMPOOL { MEMPOOL_0 };
@@ -49,24 +49,6 @@ struct tagEDGE {
     tagBLOCK *to;
     int field_10;
     int field_14;
-    __int64 count;
-};
-struct tagBLOCK {
-    tagBLOCK *next;
-    int field_4;
-    int field_8;
-    tagEDGE *successors;
-    int field_10;
-    int field_14;
-    unsigned flags;
-    Tuple *first;
-    Tuple *last;
-    BlockEnd *end;
-    char field_28[0x80];
-    tagBV *dominators;
-    char field_ac[0xc];
-    unsigned long number;
-    char field_bc[0x14];
     __int64 count;
 };
 struct tagFLOWGRAPH {
@@ -180,10 +162,10 @@ void PogoInlineMarkDirectSubstParams(tagFUNC *func, tagPOGODATASET *data, tagBV 
         return;
     tagBV *used = NewSet(0x14);
     tagBV *changed = NewSet(9);
-    ((unsigned long &)tlsContext.blockCount) = func->blocks->last->number + 1;
+    ((unsigned long &)tlsContext.blockCount) = func->blocks->last->number_u + 1;
     LgFindReachableGraph(func->blocks);
     for (tagBLOCK *block = func->blocks->first; block; block = block->next)
-        PogoInlineMarkSubstParamsBlock(block, result, entry, used, changed, FbvAnyCommon(block->dominators, reach));
+        PogoInlineMarkSubstParamsBlock(block, result, entry, used, changed, FbvAnyCommon(block->dominators_a8, reach));
     SbvMinus(used, changed);
     data->params = used;
     SbvFree(changed);

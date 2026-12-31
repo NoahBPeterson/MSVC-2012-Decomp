@@ -1,5 +1,6 @@
 // Changing an endpoint relinks both adjacency lists. Save the old arc
 // information before GrDeleteEdge can put the node on the free list.
+#include "block.h"
 #include "tuple.h"
 #include <intrin.h>
 #include "context.h"
@@ -28,21 +29,6 @@ struct tagLOOP {
     tagBLOCK *tail;
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *prev;
-    tagARC *incoming;
-    tagARC *outgoing;
-    char pad_10[0xc];
-    Tuple *marker;
-    Tuple *last;
-    char pad_24[0x88];
-    tagLOOP *loop;
-    char pad_b0[0xc];
-    unsigned char hasProfile;
-    char pad_bd[0x13];
-    unsigned __int64 nonReturnCount;
-};
 
 struct tagFLOWGRAPH {
     char pad_0[0x10];

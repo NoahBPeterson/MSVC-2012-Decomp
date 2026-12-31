@@ -1,9 +1,5 @@
+#include "block.h"
 enum tagMEMPOOL { POOL_7 = 7 };
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[0xa4];
-    int reachInfo;
-};
 struct tagFLOWGRAPH {
     tagBLOCK *first;
 };

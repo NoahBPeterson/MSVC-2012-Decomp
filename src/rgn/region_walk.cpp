@@ -1,3 +1,4 @@
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 struct tagREGION {
@@ -7,10 +8,6 @@ struct tagREGION {
     tagREGION *parent;
     char field_14[0x48];
     Tuple *first, *last;
-};
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;
 };
 struct tagFLOWGRAPH { tagBLOCK *entry; };
 struct tagFUNC {

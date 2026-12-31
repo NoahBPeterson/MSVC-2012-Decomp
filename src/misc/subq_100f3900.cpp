@@ -1,12 +1,12 @@
 // build: ltcg /Ob1
 // MscGlobalCtorOpt (misc.obj): the function that runs a file's dynamic initializers. A store of a constant into a global
 // becomes part of the global's static data; when no instruction is left, the function is not needed any more.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 struct tagMOD;
 struct tagSYMBOL;
-struct tagBLOCK;
 struct tagBV;
 struct tagCALLGRAPHNODE;
 class rwlock {
@@ -28,16 +28,6 @@ public:
 struct tagSYMLINK {
     int field_0;
     tagSYMBOL *global;
-};
-struct tagBLOCK {
-    tagBLOCK *next;
-    int field_4[6];
-    Tuple *first;                       // 0x1c
-    Tuple *last;                        // 0x20
-    char field_24[0x9c - 0x24];
-    tagBV *dominators;                  // 0x9c
-    char field_a0[0xb8 - 0xa0];
-    unsigned long number;               // 0xb8
 };
 struct tagFLOWGRAPH {
     tagBLOCK *first;
@@ -285,7 +275,7 @@ int MscGlobalCtorOpt(tagFUNC *func)
         }
         tagBLOCK *start = block->start;
         tagFLOWGRAPH *graph = func->graph;
-        if (!FbvTestBit(graph->last->dominators, start->number))
+        if (!FbvTestBit(graph->last->dominators, start->number_u))
             continue;
         if (FirstCall() && (!CallSym() || sym->owner != CallSym()->owner) &&
             !MovableOver(FirstCall(), FirstCall(), t))

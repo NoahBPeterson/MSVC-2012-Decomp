@@ -1,5 +1,6 @@
 // build: /O2
 // SSA setup and web marking, from ssa_alias.obj.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include <intrin.h>
@@ -12,22 +13,6 @@ struct tagARC {
     tagBLOCK *destination;   // 0xc
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;         // 0x0
-    tagBLOCK *prev;         // 0x4
-    tagARC *incoming;       // 0x8
-    tagARC *outgoing;       // 0xc
-    char field_10[8];       // 0x10
-    int flags;              // 0x18
-    Tuple *first;           // 0x1c
-    Tuple *last;            // 0x20
-    char field_24[0x48];    // 0x24
-    int field_6c;           // 0x6c
-    int field_70;           // 0x70
-    int field_74;           // 0x74
-    char field_78[0x20];    // 0x78
-    int field_98;           // 0x98
-};
 
 struct tagFLOWGRAPH {
     tagBLOCK *first;        // 0x0
@@ -74,20 +59,20 @@ void __fastcall SsaOptInitialize(tagFUNC *func, int *firstOut, int *secondOut, i
     tlsContext.tls_114b4 = 0;
     tlsContext.tls_11498 = 0;
     for (tagBLOCK *block = func->graph->first; block; block = block->next) {
-        block->field_6c = 0;
-        block->field_74 = 0;
-        block->field_70 = 0;
+        block->df = 0;
+        block->dominator = 0;
+        block->state = 0;
         int count = 0;
         for (tagARC *arc = block->incoming; arc; arc = arc->nextIn)
             ++count;
-        block->flags &= ~0x10;
+        block->flags_int &= ~0x10;
         block->field_98 = count;
         if (block->incoming && block->incoming->nextIn)
             *out2 = 1;
         for (Tuple *t = block->first->next; t != block->last; t = t->next) {
             if (t->flags & 1) {
                 if (t->kind == 0xe)
-                    block->flags |= 0x10;
+                    block->flags_int |= 0x10;
                 SsaOptInitializeInstr(t, flag);
                 if (t->kind == 0x15 && t->opcode != 0x521 && t->opcode != 0x520 &&
                     t->opcode != 0x522 && t->opcode != 0x523) {

@@ -3,11 +3,11 @@
 // labels become one, unused ones go, code nothing reaches goes, compares are joined, and code that the two sides of a
 // jump have in common is merged, as far as merge allows. After a change the walk goes back to the label or branch
 // before it. Returns whether anything changed.
+#include "block.h"
 #include "context.h"
 class Tuple;
 struct tagSYM;
 struct tagFGDAGGRAPH;
-struct tagBLOCK;
 
 #pragma pack(push, 1)
 struct tagSYMBOL {
@@ -66,12 +66,6 @@ public:
     static void RemoveLabel(Tuple *);
     static void Unlink(Tuple *);
     static void Free(Tuple *);
-};
-struct tagBLOCK {
-    tagBLOCK *next;                 // 0x00
-    char field_4[0x18];
-    Tuple *first;                   // 0x1c
-    Tuple *last;                    // 0x20
 };
 struct tagFLOWGRAPH {
     tagBLOCK *first;                // 0x00

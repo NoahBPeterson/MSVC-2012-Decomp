@@ -1,6 +1,7 @@
 // Functions of ssapeepscommon.obj, ssapeeps.obj and inline.obj, from c2.dll 17.00.61030.
 // The Tuple layout is read off 17.00.61030, as in src/include/tuple.h; the
 // members are declared here so their public names come out right.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -13,7 +14,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
 struct tagSYMBOL;
 struct tagSYM;
-struct tagBLOCK;
 struct tagFLOWGRAPH;
 struct tagFUNC;
 struct tagPARAMCMP;
@@ -63,10 +63,6 @@ struct tagSYM {
     char pad_3c[0x64 - 0x3c];
 };
 
-struct tagBLOCK {
-    char pad_0[0x1c];
-    Tuple *firstTuple;              // 0x1c
-};
 
 struct tagFLOWGRAPH {
     tagBLOCK *first;                // 0

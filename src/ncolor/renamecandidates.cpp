@@ -1,6 +1,7 @@
 // build: ltcg
 // Replace legal dead-store candidates on both operand lists. Keep the next
 // links before each edit since the tuple routines splice the current entry out.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 struct tagSYM;
@@ -14,11 +15,6 @@ struct tagSYM {
     unsigned char storage;
     char pad_9[0x38-9];
     RenamePair *rename;
-};
-struct tagBLOCK {
-    char pad_0[0x1c];
-    Tuple *first;
-    Tuple *last;
 };
 struct BlockList { tagBLOCK *first; tagBLOCK *last; };
 struct tagFUNC { char pad_0[8]; BlockList *blocks; };

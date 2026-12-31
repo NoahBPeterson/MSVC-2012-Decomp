@@ -1,11 +1,11 @@
 // @ 0x10182c00 forced 0,1,2,3,4,5,6,7,8,12,13,14,15,17,19,20,10,11,9,18,16/21; copyprop L30#1 off; counts entry=1000 bi@25.0=0:0:0 fill; speed off; reg _lc$1 ecx
 // WvmEhRealignClauses from sehgenw.obj (also in the 2005 compiler, sehgenw.c 10c8d2f0): for each
 // EH try marker, move the handler code out to where its clauses need it.
+#include "block.h"
 #include "tuple.h"
 
 struct tagFUNC;
 struct tagFG;
-struct tagBLOCK;
 struct AUX;
 struct EHCATCH;
 struct EHCLAUSE;
@@ -20,10 +20,6 @@ struct tagG {
 };
 struct tagFG {
     tagG g;
-};
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;                               // 0x1c
 };
 struct AUX {
     char field_0[0x10];

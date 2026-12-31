@@ -1,8 +1,8 @@
 // build: ltcg
+#include "block.h"
 #include <intrin.h>
 // Whether a block can belong to a group of tests of one variable that branch tuning turns into a switch.
 struct tagSYM;
-struct tagBLOCK;
 
 class TupleType {
 public:
@@ -44,17 +44,6 @@ struct tagARC {
     tagARC *nextIn;
     tagBLOCK *source;
     tagBLOCK *destination;
-};
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *prev;
-    tagARC *incoming;
-    tagARC *outgoing;
-    char field_10[12];
-    Tuple *first;                                   // 0x1c
-    Tuple *last;                                    // 0x20
-    char field_24[0x94];
-    int number;                                     // 0xb8
 };
 
 class btopt {

@@ -1,24 +1,16 @@
 // Finding the conditional moves whose operands are indirect: a branch around a block that holds nothing but one move.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 struct tagFUNC;
-struct tagBLOCK;
 
 
-struct tagEDGE {
-    tagEDGE *next;                                      // 0x00
+struct tagARC {
+    tagARC *next;                                      // 0x00
     int field_4[2];                                     // 0x04
     tagBLOCK *block;                                    // 0x0c
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;                                     // 0x00
-    int field_4[2];                                     // 0x04
-    tagEDGE *successors;                                // 0x0c
-    int field_10[3];                                    // 0x10
-    Tuple *first;                                       // 0x1c, the last one of the block before
-    Tuple *last;                                        // 0x20
-};
 
 struct tagGRAPH {
     tagBLOCK *blocks;                                   // 0x00
@@ -56,7 +48,7 @@ int SsaSearchCmovs(tagFUNC *func)
         Tuple *branch = last->ud_link;
         if (!IsConditionalBranch(branch))
             continue;
-        tagEDGE *edge = block->successors;
+        tagARC *edge = block->successors;
         if (!edge || !edge->next || edge->next->next)
             continue;
         tagBLOCK *moveBlock = edge->block;

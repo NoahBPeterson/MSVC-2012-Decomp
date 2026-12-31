@@ -1,15 +1,12 @@
 // build: ltcg
 // MdmEarlyExits, linked with Tuple::FindNextInstr, which leaves edx alone.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 struct tagFUNC;
 struct tagSYMBOL;
 
-struct tagBLOCK {
-    int field_0;
-    volatile int kind;                      // volatile: the original compares it in memory at each test
-};
 extern TupleType g_103fa808;                // the type of a 64-bit integer
 extern TupleType g_103fa80c;                // the type of a code address
 extern TupleType g_103fa810;                // the type of the condition codes

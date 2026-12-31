@@ -1,4 +1,5 @@
 // Cleans a funclet after lowering: moves its first line number, drops unused labels and puts return values in their registers.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 struct tagFUNC;
@@ -19,12 +20,6 @@ struct tagREGION {
     tagFUNC *funclet;
     char field_4c[0x10];
     Tuple *start;
-};
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[0x18];
-    Tuple *marker;
-    Tuple *last;
 };
 struct tagFLOWGRAPH {
     tagBLOCK *first;

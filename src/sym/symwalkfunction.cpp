@@ -1,4 +1,5 @@
 // Calls a function for every back-end symbol that the tuples of a function and of its funclets name.
+#include "block.h"
 #include "context.h"
 class Tuple;
 struct tagSYM;
@@ -9,10 +10,6 @@ struct tagSYMWALKDATA {
 };
 typedef void (__fastcall *SymWalkCallback)(tagSYMWALKDATA *);
 struct tagFUNC;
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *marker;
-};
 struct tagGRAPH {
     tagBLOCK *first;
 };

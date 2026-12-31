@@ -1,26 +1,16 @@
 // BLOCK.reach: for each block the set of the blocks that reach it (fixed point over the predecessors), lg.obj.
 // build: /O2
+#include "block.h"
 #include "bitvector.h"
 #include "pool.h"
 #include "context.h"
 extern const BitWord BIT_masks[];
 
-struct tagBLOCK;
 struct tagARC {
     tagARC *nextOut;               // 0x00
     tagARC *nextPred;              // 0x04
     tagBLOCK *source;              // 0x08
     tagBLOCK *destination;         // 0x0c
-};
-struct tagBLOCK {
-    tagBLOCK *next;                // 0x00
-    tagBLOCK *prev;                // 0x04
-    tagARC *incoming;              // 0x08
-    tagARC *outgoing;              // 0x0c
-    char field_10[0x98];
-    tagBV *reach;                  // 0xa8
-    char field_ac[0xc];
-    int number;                    // 0xb8, -1: not numbered
 };
 struct tagFLOWGRAPH {
     tagBLOCK *first;

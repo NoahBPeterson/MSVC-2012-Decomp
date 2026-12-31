@@ -1,21 +1,16 @@
 // SEH post-processing of a function's EH markers (ComEhPostprocess, sehgenw.obj).
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 
 #include <intrin.h>
 #include "context.h"
 
-struct tagBLOCK;
 struct tagFUNC {
     char field_0[8];
     tagBLOCK **blocks;      // +8
     char field_c[0x3c];
     int lineBase;           // +0x48
-};
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;           // +0x1c
-    Tuple *last;            // +0x20
 };
 #pragma pack(push, 1)
 #pragma pack(pop)

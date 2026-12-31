@@ -6,6 +6,7 @@
 
 // build: /O2
 
+#include "block.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
@@ -28,21 +29,6 @@ struct tagARC {
     tagBLOCK *destination;      // 0x0c
 };
 
-struct tagBLOCK {
-    char field_0[8];
-    tagARC *incoming;           // 0x08
-    char field_c[0xc];
-    unsigned flags;             // 0x18
-    Tuple *first;               // 0x1c
-    Tuple *last;                // 0x20
-    char field_24[0x28];
-    tagBV *field_4c;            // 0x4c
-    tagBV *expressionsIn;       // 0x50
-    tagBV *expressionsOut;      // 0x54
-    char field_58[0xc];
-    tagBV *aliasesIn;           // 0x64
-    tagBV *aliasesOut;          // 0x68
-};
 
 char *getmem(unsigned pool, unsigned size);
 void SbvAnd(tagBV *, tagBV *);

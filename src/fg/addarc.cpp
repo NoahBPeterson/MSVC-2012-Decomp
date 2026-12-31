@@ -1,4 +1,5 @@
 // Adding an arc between two blocks of a flow graph.
+#include "block.h"
 struct tagARC {
     tagARC *nextOut;      // +0
     tagARC *nextIn;       // +4
@@ -13,11 +14,6 @@ struct tagARC {
     int field_24;         // +24
 };
 
-struct tagBLOCK {
-    char pad_0[8];
-    tagARC *incoming;     // +8
-    tagARC *outgoing;     // +c
-};
 
 struct tagGRAPH {
     char pad_0[0x10];

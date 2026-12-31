@@ -5,6 +5,7 @@
 // that reach this point and the uses seen since. GoptSingleUseCpropUse decides at each use whether one of those
 // assignments can be folded into it, marks it COPY_FOLDS and puts it on the symbol's `folds`. Whatever makes a fold
 // wrong or useless afterwards marks the assignment COPY_STAYS, and that is final.
+#include "block.h"
 #include "cse_cprop.h"
 #include "accessors.h"
 #include "context.h"
@@ -28,23 +29,6 @@ struct tagARC {
     tagBLOCK *to;                                   // 0x0c
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;                                 // 0x00
-    int field_4;
-    tagARC *preds;                                  // 0x08
-    tagARC *succs;                                  // 0x0c
-    char field_10[0xc];
-    Tuple *first;                                   // 0x1c: its KIND_BLOCK tuple
-    Tuple *last;                                    // 0x20
-    char field_24[8];
-    tagBV *liveIn;                                  // 0x2c
-    tagBV *liveOut;                                 // 0x30
-    char field_34[0x84];
-    int number;                                     // 0xb8: in the order of the walk
-    char field_bc[8];
-    tagGOPTLIST *copyState;                         // 0xc4: the active symbols at its end, with their lists
-    int copyStateUsers;                             // 0xc8: successors that still have to read it
-};
 
 struct tagFLOW {
     tagBLOCK *first;
@@ -435,12 +419,12 @@ void GoptSingleUseCopyProp(tagFUNC *func)
                 ++backArcs;
                 if (!inLoop) {
                     inLoop = true;
-                    liveInLoop = succ->liveIn;
+                    liveInLoop = succ->liveIn_2c;
                 }
             }
         }
 
-        tagBV *liveOut = blk->liveOut;
+        tagBV *liveOut = blk->liveOut_30;
         for (tagSYM *live = active; live != END_OF_ACTIVE; live = live->nextActive) {
             // A value that lives on has another use: the fold found here would not be its only one.
             if (TestBit<2>(liveOut, live->number)) {

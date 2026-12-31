@@ -2,6 +2,7 @@
 // A fresh block in front of an entry block of the remainder, collecting the arcs coming from the
 // cut (ptinl.obj). Reconstructed from the 2005 source (ptinl.c, PtInlNewEntryBlock) and the 2012
 // disassembly; the fields it reads are only named here.
+#include "block.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
@@ -9,7 +10,6 @@
 enum tagMEMPOOL { MEMPOOL_9 = 9 };
 
 
-struct tagBLOCK;
 struct tagBLOCKLIST;
 struct tagFUNC;
 
@@ -20,21 +20,6 @@ struct tagARC {
     tagBLOCK *sink;                               // 0x0c
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;                               // 0x00
-    tagBLOCK *prev;                               // 0x04
-    tagARC *incoming;                             // 0x08
-    tagARC *outgoing;                             // 0x0c
-    char field_10[8];
-    unsigned flags;                               // 0x18
-    Tuple *first;                                 // 0x1c
-    Tuple *last;                                  // 0x20
-    char field_24[0x18];
-    tagBV *bv_3c;                                 // 0x3c
-    tagBV *bv_40;                                 // 0x40
-    tagBV *bv_44;                                 // 0x44
-    tagBV *bv_48;                                 // 0x48
-};
 
 struct tagFUNC {
     char field_0[0x48];
@@ -79,8 +64,8 @@ tagBLOCK *__fastcall PtInlNewEntryBlock(tagFUNC *f, tagBLOCKLIST *el)
     }
 
     nb = FgSplitBlock(f, ent->prev, ent->first);
-    nb->bv_48 = SbvCreateFrom(ent->bv_48);
-    SbvOr(nb->bv_48, ent->bv_40);
+    nb->field_48 = SbvCreateFrom(ent->field_48);
+    SbvOr(nb->field_48, ent->field_40);
     tmp = BvAllocPbv(MEMPOOL_9);
     tmp->pool = 9;
     for (e = ent->incoming; e != 0; e = nx) {
@@ -88,11 +73,11 @@ tagBLOCK *__fastcall PtInlNewEntryBlock(tagFUNC *f, tagBLOCKLIST *el)
         nx = e->nextIncoming;
         if (src->flags & 1) {
             PtInlRedirect(f, e, nb);
-            SbvOr(tmp, src->bv_3c);
-            SbvOr(tmp, src->bv_44);
+            SbvOr(tmp, src->field_3c);
+            SbvOr(tmp, src->field_44);
         }
     }
-    SbvAnd(nb->bv_48, tmp);
+    SbvAnd(nb->field_48, tmp);
     SbvFree(tmp);
     FgAddArc(f, nb, ent);
     return nb;

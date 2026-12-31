@@ -1,21 +1,11 @@
 // Each flow pass skips the sentinel at the opposite end of the graph.
+#include "block.h"
 #include "bitvector.h"
 #include "context.h"
 extern const BitWord BIT_masks[];
-struct tagBLOCK;
 struct tagARC {
     tagARC *nextOut, *nextIn;
     tagBLOCK *source, *destination;
-};
-struct tagBLOCK {
-    tagBLOCK *next, *prev;
-    tagARC *incoming, *outgoing;
-    char field_10[8];
-    unsigned char flags;
-    char field_19[0x9c - 0x19];
-    tagBV *dom, *postDom, *dominated;
-    char field_a8[0x10];
-    unsigned long number;
 };
 struct tagFLOWGRAPH {
     tagBLOCK *first, *last;
@@ -44,13 +34,13 @@ void FgThreadDFOAndFreeDeadCode(tagFUNC *func)
         tlsContext.tls_10750 = 1;
     GrInitDFOWalk((tagGRAPH *)func->graph);
     for (tagBLOCK *b = func->graph->first; b != func->graph->last; b = b->next) {
-        if (!(b->flags & 1))
+        if (!(b->flags_u8 & 1))
             FgDeleteTuples(b, 0);
     }
     tagBLOCK *next;
     for (tagBLOCK *b = func->graph->first; b != func->graph->last; b = next) {
         next = b->next;
-        if (!(b->flags & 1))
+        if (!(b->flags_u8 & 1))
             FgDeleteBlockAndTuples(func, b);
     }
     if (tlsContext.profileMode)
@@ -68,7 +58,7 @@ void FgCorrectPostDominators2(tagFUNC *func)
     do {
         changed = 0;
         for (tagBLOCK *b = exitBlock->prev; b; b = b->prev) {
-            if (b->number == ~0UL || !b->outgoing)
+            if (b->number_u == ~0UL || !b->outgoing)
                 continue;
             tagARC *arc = b->outgoing;
             if (arc->nextOut && !arc->nextOut->nextOut)
@@ -78,7 +68,7 @@ void FgCorrectPostDominators2(tagFUNC *func)
                 for (arc = arc->nextOut; arc; arc = arc->nextOut)
                     FbvAnd(work, arc->destination->postDom);
             }
-            work->words[b->number >> 6] |= BIT_masks[b->number & 63];
+            work->words[b->number_u >> 6] |= BIT_masks[b->number_u & 63];
             tagBV *old = b->postDom;
             if (!FbvCmp(work, old)) {
                 b->postDom = work;

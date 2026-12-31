@@ -1,5 +1,6 @@
 // build: ltcg
 // Completely unrolls a loop whose trip count is known: the body is copied once for each iteration after the first.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -8,16 +9,6 @@ struct LabelInfo { char field_0[0x38]; int field_38; };
 struct tagSYMBOL { char field_0[0x37]; LabelInfo *label; };
 #pragma pack(pop)
 struct tagLOOP;
-struct tagBLOCK {
-    tagBLOCK *next;                                 // 0x00
-    char field_4[0x18];
-    Tuple *first;                                   // 0x1c
-    Tuple *last;                                    // 0x20
-    char field_24[0x88];
-    tagLOOP *loop;                                  // 0xac
-    char field_b0[0xe];
-    short depth;                                    // 0xbe
-};
 struct LurExit { tagBLOCK *block; LurExit *next; };
 struct tagLOOP {
     tagLOOP *next;                                  // 0x00

@@ -1,11 +1,6 @@
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first, *last;
-    char field_24[0x94];
-    unsigned long number;
-};
 unsigned char FbvTestBit(tagBV *, unsigned long);
 
 static __forceinline int HasCall(tagBLOCK *from, tagBLOCK *block)
@@ -15,7 +10,7 @@ static __forceinline int HasCall(tagBLOCK *from, tagBLOCK *block)
         if (p->kind == 0xe)
             break;
     }
-    return p->kind == 0xe && !FbvTestBit(tlsContext.postDoms[from->number], block->number);
+    return p->kind == 0xe && !FbvTestBit(tlsContext.postDoms[from->number_u], block->number_u);
 }
 
 // @ 0x10082f10 forced 0,2,1,3,6,7,9,8,11,12,10,13,16,18,19,4,5,14,15,17

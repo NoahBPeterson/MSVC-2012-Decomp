@@ -1,4 +1,5 @@
 // The late flow optimizations of a function (fgopt.obj): rounds over its flow graph until one changes nothing.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
@@ -6,11 +7,6 @@ extern "C" void _ReadWriteBarrier();
 
 struct tagDAGNODE;
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;                   // 0x1c
-    Tuple *last;                    // 0x20
-};
 struct tagFLOWGRAPH {
     tagBLOCK *first;                // 0x00
     tagBLOCK *last;                 // 0x04

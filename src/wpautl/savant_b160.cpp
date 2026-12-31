@@ -3,6 +3,7 @@
 // Each object sees its own layout of the shared records, so the dbg and p2symtab
 // parts below declare what they need themselves.
 
+#include "block.h"
 #include "tuple.h"
 #include "buffer.h"
 #include <malloc.h>
@@ -62,10 +63,6 @@ struct tagWPARANGEPARAMINFO {
     tagWPARANGEDESC *range;     // 0x04
 };
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;               // 0x1c
-};
 
 struct tagFLOWGRAPH {
     tagBLOCK *blocks;           // 0x00

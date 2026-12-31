@@ -1,14 +1,7 @@
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 
-struct tagBLOCK {
-    tagBLOCK *next;
-    char pad_4[0x18];
-    Tuple *first, *last;
-    char pad_24[0xc];
-    unsigned gen, kill;
-    unsigned field_38, liveOut;
-};
 struct FlowGraph { tagBLOCK *blocks; };
 struct tagFUNC {
     char pad_0[8];
@@ -38,7 +31,7 @@ static __forceinline void deleteChain(tagSYM *s, unsigned bits)
 void NColDdsVerifyLegalRenames(tagFUNC *func)
 {
     for (tagBLOCK *block = func->graph->blocks; block; block = block->next) {
-        unsigned live = block->liveOut;
+        unsigned live = block->liveOut_3c;
         for (Tuple *t = block->last->prev; t != block->first; t = t->prev) {
             if (!(t->flags & TUPLE_IS_INSTR))
                 continue;

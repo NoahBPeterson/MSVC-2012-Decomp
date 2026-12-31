@@ -1,10 +1,9 @@
 // Writes the declarations at the start of the shader's main function.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 
-struct tagBLOCK;
-struct tagBLOCK;
 struct tagPROBEINFO;
 namespace std {
 template<class T, class A> class vector {
@@ -53,13 +52,6 @@ struct tagLOOP {
     int field_8;
     char field_c[8];
     tagBLOCK *head;
-};
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[0xa8];
-    tagLOOP *loop;
-    char field_b0[8];
-    int number;
 };
 struct tagGRAPH {
     tagBLOCK *first;

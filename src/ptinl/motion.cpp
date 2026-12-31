@@ -1,11 +1,8 @@
 // build: /Ob1
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 
-struct tagBLOCK {
-    char field_0[0x48];
-    tagBV *liveIn;
-};
 struct tagSBVNEXTPOS {
     void *node;
     unsigned bits0, bits1;

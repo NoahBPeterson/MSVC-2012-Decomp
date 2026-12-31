@@ -2,6 +2,7 @@
 // callee's formal parameters.
 // Declarations are local: only what the function reads is declared, at the offsets the code shows.
 
+#include "block.h"
 #include "tuple.h"
 #include <string.h>
 #include <new>
@@ -15,7 +16,6 @@ enum tagMEMPOOL { MEMPOOL_ZERO = 0 };
 struct tagSYMBOL;
 struct tagGRAPHNODE;
 struct tagGRAPH;
-struct tagBLOCK;
 
 
 
@@ -71,20 +71,6 @@ struct tagFUNC {
     unsigned char field_e4;                          // 0xe4
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;                                  // 0x0
-    tagBLOCK *prev;                                  // 0x4
-    char field_8[0x10];                              // 0x8
-    int field_18;                                    // 0x18
-    union { Tuple *marker; Tuple *first; };           // 0x1c
-    Tuple *last;                                     // 0x20
-    char field_24[0x94];                             // 0x24
-    int number;                                      // 0xb8
-    unsigned char profiled;                          // 0xbc
-    char field_bd;                                   // 0xbd
-    short field_be;                                  // 0xbe
-    short field_c0;                                  // 0xc0
-};
 
 struct tagGRAPH {
     tagBLOCK *first;                                 // 0x0

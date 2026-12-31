@@ -1,6 +1,7 @@
 // build: ltcg
 // Initialisation of the statement form of a function: every basic block is split until it holds statements, or
 // labels and pragmas, or a single tuple that is neither.
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include <intrin.h>
@@ -8,12 +9,6 @@
 #pragma intrinsic(_ReadWriteBarrier)
 
 
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[0x18];
-    Tuple *marker;              // 0x1c
-    Tuple *last;
-};
 
 struct tagFLOWGRAPH {
     tagBLOCK *blocks;

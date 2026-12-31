@@ -1,19 +1,11 @@
 // build: ltcg
 // Separation of cold code: numbering the instructions of a function by their estimated offset.
+#include "block.h"
 #include "tuple.h"
 #include "accessors.h"
 
 CHECKED_READ(next)
 
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *prev;
-    char pad_8[0x1c - 8];
-    Tuple *first;
-    Tuple *last;
-    char pad_24[0xd0 - 0x24];
-    __int64 count;
-};
 struct tagFLOWGRAPH { tagBLOCK *first; tagBLOCK *last; };
 struct tagFUNC {
     char pad_0[8];

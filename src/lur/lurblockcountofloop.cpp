@@ -1,10 +1,6 @@
 // Counts the blocks that belong to a loop, plus those of its inner loops, times the copies each inner loop gets.
+#include "block.h"
 struct tagLOOP;
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[0xa8];
-    tagLOOP *loop;
-};
 struct UnrollInfo {
     char field_0[0x10];
     int factor;

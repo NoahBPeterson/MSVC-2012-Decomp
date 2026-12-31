@@ -1,12 +1,7 @@
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first, *last;
-    char field_24[0x94];
-    unsigned long number;
-};
 struct tagBV;
 unsigned char FbvTestBit(tagBV *, unsigned long);
 int BpIsRareCall(Tuple *);
@@ -15,7 +10,7 @@ static __forceinline int RareCallIn(tagBLOCK *b, tagBLOCK *s)
 {
     for (Tuple *t = s->first->next; t != s->last; t = t->next) {
         if (t->kind == 0xe && BpIsRareCall(t))
-            return t->kind == 0xe && !FbvTestBit(tlsContext.postDoms[b->number], s->number);
+            return t->kind == 0xe && !FbvTestBit(tlsContext.postDoms[b->number_u], s->number_u);
     }
     return 0;
 }

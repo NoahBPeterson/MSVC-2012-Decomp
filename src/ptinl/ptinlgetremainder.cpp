@@ -1,30 +1,9 @@
 // Builds the flow graph of a function and keeps only the remainder that partial inlining leaves behind.
+#include "block.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
 struct tagARC { tagARC *nextOut; tagARC *nextIn; tagBLOCK *source; tagBLOCK *sink; };
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *prev;
-    tagARC *incoming;
-    tagARC *outgoing;
-    int field_10, field_14;
-    unsigned flags;
-    Tuple *marker;
-    Tuple *last;
-    int field_24, field_28;
-    tagBV *field_2c, *field_30, *field_34;
-    int field_38;
-    tagBV *field_3c, *field_40, *field_44, *field_48;
-    char field_4c[0x50];
-    tagBV *field_9c;
-    char field_a0[8];
-    tagBV *field_a8;
-    char field_ac[0xc];
-    int number;
-    int field_bc;
-    short field_c0;
-};
 class BottomUpInformation {
 public:
     bool get_ipIsNoReturn();

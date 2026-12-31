@@ -1,4 +1,5 @@
 // build: /O2 /Oy-
+#include "block.h"
 #include "bitvector.h"
 #include "context.h"
 extern const BitWord BIT_masks[];
@@ -13,17 +14,6 @@ unsigned long SbvNext(tagBV *);
 
 #include "tuple.h"
 
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[20];
-    unsigned flags;
-    Tuple *marker, *end;
-    char field_24[12];
-    tagBV *field_30, *field_34;
-    tagBV *savedIn, *savedOut;
-    tagBV *candidateIn, *candidateOut;
-    tagBV *liveIn, *liveOut;
-};
 struct tagFLOWGRAPH { tagBLOCK *first; };
 struct tagFUNC {
     char field_0[8];

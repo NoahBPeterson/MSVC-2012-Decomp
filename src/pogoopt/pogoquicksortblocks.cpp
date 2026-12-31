@@ -1,31 +1,17 @@
 // Quicksorts blocks by count, highest first, ties by their order.
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
-struct tagBLOCK;
 struct tagREGION;
 struct tagPROBEINFO;
 struct tagSYMBOL;
-struct tagBLOCK;
 struct tagARC {
     tagARC *nextOut;
     tagARC *nextIn;
     tagBLOCK *source;
     tagBLOCK *sink;
-};
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *prev;
-    tagARC *preds;
-    tagARC *succs;
-    int field_10[3];
-    Tuple *first;
-    Tuple *last;
-    char pad_24[0xb8 - 0x24];
-    int order;
-    char pad_bc[0xd0 - 0xbc];
-    __int64 count;
 };
 struct tagGRAPH;
 struct tagFUNC {

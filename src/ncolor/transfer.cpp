@@ -1,4 +1,5 @@
 // SpillRangeNode spill code, the copies inserted at block boundaries.
+#include "block.h"
 #include "accessors.h"
 #include "context.h"
 CHECKED_READ(dst)
@@ -10,7 +11,6 @@ CHECKED_READ(first)
 
 enum tagMEMPOOL { MP_DEFAULT = 0 };
 struct tagFUNC;
-struct tagBLOCK;
 struct tagNCOLTUPRGN;
 struct tagSYM;
 struct BlockRef { int field_0; tagBLOCK *block; };
@@ -37,14 +37,6 @@ struct tagARC {
     tagARC *next, *nextPred;
     int field_8;
     tagBLOCK *target;
-};
-struct tagBLOCK {
-    char pad_0[8];
-    tagARC *pred, *succ;
-    char pad_10[0xc];
-    Tuple *first;
-    char pad_20[0x98];
-    int number;
 };
 struct BlockData {
     char pad_0[0x24];

@@ -1,4 +1,5 @@
 // Fold a two-register add into the addressing modes of all its users.
+#include "block.h"
 #include "context.h"
 struct tagSYM {
     char field_0[8];
@@ -17,10 +18,6 @@ public:
     __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
 };
 
-struct tagBLOCK {
-    char field_0[0x20];
-    class Tuple *end;
-};
 
 class Tuple {
 public:

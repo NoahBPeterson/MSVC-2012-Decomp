@@ -1,4 +1,5 @@
 // Pads the instruction stream where the exception state changes, and numbers the leaves since each try end.
+#include "block.h"
 #include "tuple.h"
 struct tagFUNC;
 struct tagSYMTAB;
@@ -18,12 +19,6 @@ struct tagREGION {
     tagFUNC *funclet;
     char field_4c[0x10];
     Tuple *start;
-};
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[0x18];
-    Tuple *marker;
-    Tuple *last;
 };
 struct tagFLOWGRAPH {
     tagBLOCK *first;

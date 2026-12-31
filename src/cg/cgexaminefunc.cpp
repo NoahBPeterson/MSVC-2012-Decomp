@@ -1,16 +1,9 @@
 // Counts the instructions of a function for the call graph, leaving out labels, moves that vanish and calls that inlining will replace.
+#include "block.h"
 #include "tuple.h"
 struct tagSYM;
 struct tagSYMBOL;
-struct tagBLOCK;
 struct tagPROBEINFO;
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *last;
-    char field_8[0x14];
-    Tuple *first;
-    Tuple *end;
-};
 struct tagFUNC {
     tagSYMBOL *symbol;
     int field_4;

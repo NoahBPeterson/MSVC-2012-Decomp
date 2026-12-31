@@ -1,9 +1,9 @@
 // build: /O2
 // ssa_alias.obj. Process the leading phis, then recurse through unvisited successors.
+#include "block.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
-struct tagBLOCK;
 
 struct tagARC {
     tagARC *next;
@@ -11,15 +11,6 @@ struct tagARC {
     tagBLOCK *dest;
 };
 
-struct tagBLOCK {
-    char pad_0[0xc];
-    tagARC *outgoing;                               // 0x0c
-    char pad_10[8];
-    unsigned flags;                                 // 0x18
-    Tuple *first, *last;                            // 0x1c, 0x20
-    char pad_24[0xb8 - 0x24];
-    unsigned long number;                           // 0xb8
-};
 
 extern const BitWord BIT_masks[];
 
@@ -144,9 +135,9 @@ static __forceinline int MarkRoot(Tuple *phi, tagBV *visited)
         return 1;
     if (StateOf(phi))
         return 0;
-    if (TestBit(visited, phi->blk->number))
+    if (TestBit(visited, phi->blk->number_u))
         return 0;
-    SetBit(visited, phi->blk->number);
+    SetBit(visited, phi->blk->number_u);
     for (Tuple *leaf = phi->src; leaf; leaf = leaf->next) {
         Tuple *def = leaf->link;
         if (!def) {
