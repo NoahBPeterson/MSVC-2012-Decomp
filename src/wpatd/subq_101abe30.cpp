@@ -2,12 +2,12 @@
 // WpaTDAddAlignToIntrinsic from wpatd.obj: adds the known alignment of a memory
 // reference operand to an intrinsic's alignment argument, or builds the constant
 // tuple for it.
+#include "symbol.h"
 #include "tuple.h"
 
 struct tagSYMBOL;
 struct tagCALLGRAPHNODE;
 struct tagFUNC;
-struct tagSYM;
 
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
@@ -30,10 +30,6 @@ struct tagFUNC {
     tagSYMBOL *symbol;
 };
 
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *def;                     // +0x18
-};
 
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 extern TupleType g_103f9864;

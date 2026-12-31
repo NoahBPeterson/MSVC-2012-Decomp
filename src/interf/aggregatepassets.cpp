@@ -1,10 +1,7 @@
 // Combine member symbol lists and the dense bit sets of each aggregate.
+#include "symbol.h"
 #include "context.h"
 enum tagMEMPOOL { PoolDefault, PoolTemporary };
-struct tagSYM {
-    char pad_0[8];
-    unsigned char kind;
-};
 struct tagPAS {
     tagPAS *next;
     tagSYM *sym;

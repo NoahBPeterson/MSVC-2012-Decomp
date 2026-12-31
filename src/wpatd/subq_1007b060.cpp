@@ -1,6 +1,7 @@
 // @ 0x1007b060 forced 0,2,3,4,5,6,7,8,9,10,25,11,13,17,18,20,22,23,24,26,21,19/1,12,14,15,16; shrinkwrap off; copyprop L25#1 off; reg _param$1 esi; reg t408 edi; reg _alignment$1#1 al; reg _alignment$1#2 dl; corder _f$1 < _info$1 < _sym$1
 // build: ltcg
 // wpatd: prepare the per-SSA memory-reference alignment table of one function.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -13,7 +14,6 @@ struct tagSYMBOL {
     char field_0[0x58];
     tagCALLGRAPHNODE *cg;                           // 0x58
 };
-struct tagSYM;
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; };
 
@@ -22,15 +22,6 @@ struct tagMOD {
     unsigned char flags;                            // 0x398
 };
 
-struct tagSYM {
-    unsigned field_0;                               // 0x00
-    tagSYMBOL *symbol;                              // 0x04
-    unsigned char storage;                          // 0x08
-    unsigned char field_9, field_a, flags;           // 0x09
-    tagSYM *base;                                   // 0x0c
-    char field_10[0x10];
-    unsigned reg;                                   // 0x20
-};
 
 struct tagBLOCK {
     char field_0[0x1c];

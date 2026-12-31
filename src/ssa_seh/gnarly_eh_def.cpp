@@ -2,18 +2,12 @@
 // @ 0x101e4d80 forced conv ?SsaOptimizeWriteThru@@YIHPAVTuple@@00H@Z dead=1; speed off; counts entry=0 bi@73.0=0:0:0 fill; frame align pad
 // SsaBasedGnarlyEhDefTD from ssa_seh.obj: a definition inside a __try is made write-through when one of its uses
 // can be reached through the handler, and the write-through bit is marked on the try regions that need it.
+#include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
 
 #pragma pack(push, 1)
-struct tagSYM {
-    char field_0[9];
-    unsigned char flags_9;                          // +9
-    unsigned char flags_a;                          // +0xa
-    char field_b[0x15];
-    unsigned long field_20;                         // +0x20: the write-through bit
-};
 #pragma pack(pop)
 
 struct tagREGION {
@@ -65,7 +59,7 @@ void __fastcall SsaBasedGnarlyEhDefTD(Tuple *def, Tuple *use, tagBLOCK *b)
     uses = 0;
     if (r) {
         if (((def->type.bits & 0x1f000) == 0x5000 && !FPMOperationIsAllowed((FPMOperation)0x22))
-            || ((def->sym->flags_9 & 2) && (def->sym->flags_a & 0x80))) {
+            || ((def->sym->flags & 2) && (def->sym->flags_a & 0x80))) {
             SsaOptimizeWriteThru(def, use, 0, 1);
         } else {
             tagBV *bv = BvAllocPbv((tagMEMPOOL)8);
@@ -89,7 +83,7 @@ void __fastcall SsaBasedGnarlyEhDefTD(Tuple *def, Tuple *use, tagBLOCK *b)
                     r = r->parent;
             }
         }
-        SsaSehMarkWriteThru(def->sym->field_20, r);
+        SsaSehMarkWriteThru(def->sym->number, r);
     } else if (!SymIsEHCondVar(def->sym) && !(def->sym->flags_a & 1)) {
         def->operandFlags &= ~0x2000;
     }

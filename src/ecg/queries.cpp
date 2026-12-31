@@ -1,4 +1,5 @@
 // Extended call graph: virtual call sites and types entering the program.
+#include "symbol.h"
 #include "tuple.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -55,13 +56,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 
-struct tagSYM {
-    char field_0[0xc];
-    struct Binding {
-        unsigned field_0;
-        tagSYMBOL *symbol;
-    } *binding;
-};
 
 namespace TypeSystem {
 tagRICHTYPE *GetTypeWithId(unsigned);
@@ -152,7 +146,7 @@ int ECGIsVftableSettingInstruction(Tuple *t)
     Tuple *src = t->src;
     if (src->kind != 3)
         return 0;
-    tagSYMBOL *symbol = src->sym->binding->symbol;
+    tagSYMBOL *symbol = src->sym->base->symbol;
     if (!symbol)
         return 0;
     return ECGIsVftableSymbol(symbol);
@@ -162,7 +156,7 @@ int ECGIsVftableSettingInstruction(Tuple *t)
 tagRICHTYPE *ECGGetTupleType(Tuple *t)
 {
     if (t->kind == 2 && t->sym) {
-        tagSYMBOL *symbol = t->sym->binding->symbol;
+        tagSYMBOL *symbol = t->sym->base->symbol;
         if (symbol && symbol->type)
             return symbol->type;
     }

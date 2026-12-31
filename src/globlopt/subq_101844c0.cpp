@@ -1,9 +1,9 @@
 // LoptRemoveEmptyLoop: delete a loop whose body only steps induction variables toward a
 // region-constant bound (globlopt.obj). Adapted from the 2005 source.
+#include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
-struct tagSYM;
 struct tagGOPTLIST;
 struct tagGRAPHNODE;
 struct tagBLOCK;
@@ -33,12 +33,6 @@ struct tagFUNC {
 };
 
 
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *def;            // 0x18
-    char field_1c[0x44];
-    tagGOPTLIST *uses;     // 0x60
-};
 
 unsigned char LoptIsLoopLiveOut(Tuple *t);
 unsigned char LoptIsInductionVariable(Tuple *t);

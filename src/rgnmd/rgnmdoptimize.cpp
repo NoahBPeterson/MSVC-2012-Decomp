@@ -1,11 +1,8 @@
 // build: ltcg
 // Drops the exception marks of regions that need none, then removes the instructions and labels of dead regions.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM {
-    char field_0[0x2c];
-    int field_2c;
-};
 struct tagREGION {
     int field_0;
     int kind;

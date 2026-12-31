@@ -1,13 +1,8 @@
 // storecombine: are two SSA sources compatible for combining their stores?
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM {
-    char pad_0[8];
-    unsigned char kind;     // 8
-    char pad_9[0x17];
-    unsigned number;        // 0x20
-};
 
 struct SsaDefUses {
     int count;              // 0

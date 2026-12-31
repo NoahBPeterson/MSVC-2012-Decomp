@@ -1,12 +1,12 @@
 // @ 0x1007b220 forced 0,1,15,2,3,4,5,14,6,7,11,12,13/8,9,10; shrinkwrap off; prio _tab$1 first; reg _formal$1 edi; reg _ssa$1 ebx; reg _info$1 eax; reg _f$1 edi
 // build: ltcg
 // wpatd.obj: the value ranges the call graph recorded for the formals, indexed by SSA name.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 struct tagWPARANGEDESC;
 struct tagCALLGRAPHNODE;
-struct tagSYM;
 
 struct tagWPARANGEPARAMINFO {
     unsigned char param;            // 0x00
@@ -41,12 +41,6 @@ struct tagFUNC {
     tagFLOWGRAPH *fg;               // 0x08
 };
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;             // 0x08
-    char field_9[0x17];
-    unsigned number;                // 0x20
-};
 
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;

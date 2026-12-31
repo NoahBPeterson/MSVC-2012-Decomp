@@ -1,12 +1,8 @@
 // Peephole for an XMM compare whose result feeds a conditional branch.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM {
-    char pad_00[0x18];
-    Tuple *field_18;             // 0x18
-    char pad_1c[0x48];
-};
 
 struct tagINTRINOPCODEMAP {
     unsigned opcode;
@@ -42,7 +38,7 @@ Tuple *__fastcall CgiXmmCmpPeep(Tuple *t, Tuple **out)
         return 0;
     if (!KindMask(dst->kind))
         return 0;
-    if (!dst->sym->field_18)
+    if (!dst->sym->def)
         return 0;
     Tuple *use = Tuple::FindUse(t, 0);
     if (use->opcode != 0x53d)
@@ -57,7 +53,7 @@ Tuple *__fastcall CgiXmmCmpPeep(Tuple *t, Tuple **out)
         return 0;
     if (!KindMask(useDst->kind))
         return 0;
-    if (!useDst->sym->field_18)
+    if (!useDst->sym->def)
         return 0;
     Tuple *test = Tuple::FindUse(use, 0);
     if (test->opcode != 0x546 && test->opcode != 0x552)

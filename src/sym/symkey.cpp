@@ -1,10 +1,8 @@
 // Symbol lookup by key: the key's high bits pick the 32-entry bucket chunk,
 // the low bits the 100-byte symbol inside it.
+#include "symbol.h"
 #include "context.h"
 
-struct tagSYM {
-    unsigned char body[0x64];
-};
 
 struct Bucket {
     char hdr[0xc];              // the symbol lookup fills the first 12 bytes

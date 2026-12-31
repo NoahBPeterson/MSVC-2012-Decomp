@@ -1,4 +1,5 @@
 // build: /Ob1 /EHs-c-
+#include "symbol.h"
 #include "tuple.h"
 #include "pool.h"
 #include <map>
@@ -6,14 +7,6 @@
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;   // 0x08
-    char field_9[11];
-    int lifetime;         // 0x14
-    char field_18[0x19];
-    unsigned char flags; // 0x31
-};
 
 
 struct RefLifetimeInfo {
@@ -62,7 +55,7 @@ void RefCounting::PropagateRefLifetimeLeaf(Tuple *a, Tuple *b, Tuple *)
                 key = KindMask(a->kind) ? a->sym->lifetime : 0;
                 lifetimes[key]->notMerged = true;
             } else {
-                a->sym->flags |= 2;
+                a->sym->flags_31 |= 2;
             }
             return;
         }

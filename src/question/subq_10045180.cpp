@@ -1,17 +1,13 @@
 // The sbb form of a ?: (question.obj): `c ? a : b` from the carry flag of the compare, without a branch.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 #include "patterns.h"
-struct tagSYM;
 
 
 enum tagMEMPOOL { POOL_0 = 0 };
 
 
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *definition;                              // 0x18
-};
 
 // Costs; the second of each pair is for favorSpeed == 0.
 

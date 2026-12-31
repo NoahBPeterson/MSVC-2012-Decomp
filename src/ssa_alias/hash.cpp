@@ -1,20 +1,9 @@
 // The hash values of address constants and of the base of an indirect operand.
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
-struct tagSYM {
-    int field_0[2];                                     // 0x00
-    unsigned char kind;                                 // 0x08, 1: a register
-    unsigned char field_9[3];                           // 0x09
-    tagSYM *base;                                       // 0x0c
-    int field_10[2];                                    // 0x10
-    class Tuple *def;                                   // 0x18, of the reference to a variable
-    int field_1c;                                       // 0x1c
-    unsigned number;                                    // 0x20
-    int field_24;                                       // 0x24
-    unsigned offset;                                    // 0x28
-};
 
 
 struct HshEntry {
@@ -38,9 +27,9 @@ int SsaOptHshSymAddr(Tuple *t)
 {
     unsigned bucket;
     if (t->kind == 4)
-        bucket = t->sym->offset % 0xd3;
+        bucket = t->sym->offset_u % 0xd3;
     else
-        bucket = (t->sym->base->number + t->sym->offset) % 0xd3;
+        bucket = (t->sym->base->number + t->sym->offset_u) % 0xd3;
     for (HshEntry *e = tlsContext.tls_11494[bucket]; e; e = e->next) {
         if (((1 << e->tuple->kind) & 0x18) && SsaCmpTupleTrees(t, e->tuple))
             return e->value;

@@ -1,6 +1,7 @@
 // c2 17.00.61030: the back-end symbol table's initialisation (sym.obj), the walk that
 // tracks which parameters and functions a function's tuples use (misc.obj), and the
 // whole-program analysis entry for one function (wpatd.obj).
+#include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
@@ -16,21 +17,6 @@ struct tagSYMBOL {
 };
 
 // A symbol of the back-end symbol table, 0x64 bytes.
-struct tagSYM {
-    TupleType type;             // 0x00
-    tagSYMBOL *symbol;          // 0x04  the front-end symbol
-    unsigned char kind;         // 0x08
-    unsigned char field_9;      // 0x09
-    unsigned char field_a;      // 0x0a
-    char field_b;               // 0x0b
-    tagSYM *base;               // 0x0c
-    tagSYM *next;               // 0x10
-    char field_14[0x38 - 0x14];
-    void *field_38;             // 0x38
-    char field_3c[4];           // 0x3c
-    void *field_40;             // 0x40
-    char field_44[0x64 - 0x44];
-};
 
 // A block of 32 symbols whose keys follow each other.
 struct tagSYMPOOL {

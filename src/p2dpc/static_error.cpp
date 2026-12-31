@@ -1,16 +1,11 @@
 // build: ltcg /Zc:wchar_t-
+#include "symbol.h"
 #include "tuple.h"
 #include <string.h>
 #pragma intrinsic(strlen)
 struct tagSYMBOL {
     char field_0[0x30];
     unsigned flags;
-};
-struct tagSYM {
-    void *field_0;
-    tagSYMBOL *symbol;
-    char field_8[4];
-    tagSYM *base;
 };
 class DebugInfoClasses {
 public:

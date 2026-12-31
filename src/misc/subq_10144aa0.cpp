@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // MscAssignWarning from misc.obj: warns (C4789) about an assignment past the end of a variable.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 struct tagSYMBOL {
@@ -11,18 +12,6 @@ struct tagSYMBOL {
 #pragma pack(push, 1)
     unsigned flags3b;               // 0x3b
 #pragma pack(pop)
-};
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;              // 0x04
-    unsigned char storage;          // 0x08
-    char field_9[3];
-    tagSYM *base;                   // 0x0c
-    char field_10[8];
-    Tuple *definition;              // 0x18
-    char field_1c[8];
-    unsigned size;                  // 0x24
-    int offset;                     // 0x28
 };
 struct ModuleOptions {
     char field_0[0x20];
@@ -83,8 +72,8 @@ void __fastcall MscAssignWarning(Tuple *t, __int64 size)
         sym->storage == 5 ||
         sym->storage == 3 ||
         sym->storage == 6 ||
-        sym->size > available)
-        available = sym->size;
+        sym->size_u > available)
+        available = sym->size_u;
     if ((symbol->flags3b & 0x1e0) == 0x40)
         return;
     if (available < offset ||

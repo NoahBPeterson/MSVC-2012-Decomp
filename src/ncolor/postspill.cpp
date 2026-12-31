@@ -1,11 +1,7 @@
 // build: /O2
 // Check each allocatable physical register once, using its canonical XMM mapping.
+#include "symbol.h"
 #include "context.h"
-struct tagSYM {
-    char pad_0[0x20];
-    unsigned index;
-    char pad_24[0x40];
-};
 extern const unsigned long RegAttrib[];
 
 tagSYM *MscGetCorrespondingXMMRegister(tagSYM *, int);

@@ -1,10 +1,6 @@
 // Says whether a conversion of a variable can move out of a loop.
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *def;
-    void *hash;
-};
 static __forceinline int BaseIsNumber(unsigned type) { return 1 << (type >> 12 & 0x1f) & 0x1e; }
 static __forceinline int IsSym(unsigned char kind) { return 1 << kind & 6; }
 static __forceinline int HasDef(Tuple *t) { return 1 << (signed char)t->kind & 6 && t->sym->def; }

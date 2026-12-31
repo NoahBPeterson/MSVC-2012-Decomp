@@ -1,6 +1,7 @@
 // build: /O2 /Oy-
 // Weight each global register's loads and stores, then spill the
 // unprofitable candidates and remove them from block liveness sets.
+#include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
@@ -29,19 +30,6 @@ struct tagFUNC {
     tagFLOWGRAPH *graph;
     char pad_c[0xd8];
     unsigned flags;
-};
-struct tagSYM {
-    int field_0;
-    tagSYM *base;
-    unsigned char kind;
-    char pad_9[0x17];
-    unsigned index;
-    char pad_24[8];
-    tagBLOCK *first;
-    tagBLOCK *last;
-    tagSYM *next;
-    char pad_38[0xc];
-    int benefit;
 };
 
 // The original adds the table's offset to the thread's block first: it had a pointer to the table that is known
@@ -87,13 +75,13 @@ void NColHandleWorthlessCandidates(tagFUNC *func)
             tagSYM *reg = s->reg;
             if (!reg || reg->kind != 2)
                 continue;
-            if (!reg->first)
-                reg->first = block;
-            reg->last = block;
+            if (!reg->first_2c)
+                reg->first_2c = block;
+            reg->last_30 = block;
             if (t->opcode == 0x519)
-                reg->benefit += bias - CmdStoreCost(s->sym) * weight;
+                reg->benefit_44 += bias - CmdStoreCost(s->sym) * weight;
             else
-                reg->benefit += CmdLoadCost(s->sym) * weight;
+                reg->benefit_44 += CmdLoadCost(s->sym) * weight;
         }
         for (Tuple *d = t->dst; d; d = d->next) {
             if (d->kind != 1)
@@ -101,13 +89,13 @@ void NColHandleWorthlessCandidates(tagFUNC *func)
             tagSYM *reg = d->reg;
             if (!reg || reg->kind != 2)
                 continue;
-            if (!reg->first)
-                reg->first = block;
-            reg->last = block;
+            if (!reg->first_2c)
+                reg->first_2c = block;
+            reg->last_30 = block;
             if (t->opcode == 0x518)
-                reg->benefit += bias - CmdLoadCost(d->sym) * weight;
+                reg->benefit_44 += bias - CmdLoadCost(d->sym) * weight;
             else
-                reg->benefit += CmdStoreCost(d->sym) * weight;
+                reg->benefit_44 += CmdStoreCost(d->sym) * weight;
         }
     }
 
@@ -117,12 +105,12 @@ void NColHandleWorthlessCandidates(tagFUNC *func)
     for (int i = 0; i < 1024; ++i) {
         tagSYM *next;
         for (tagSYM *reg = Candidates()->globregs[i]; reg; reg = next) {
-            next = reg->next;
+            next = reg->next_34;
             if (hasHandler) {
-                if (reg->benefit >= 0 || reg->first == reg->last || reg->base->kind == 0xd)
+                if (reg->benefit_44 >= 0 || reg->first_2c == reg->last_30 || reg->base_4->kind == 0xd)
                     continue;
             } else {
-                if ((reg->benefit >= 0 && (reg->benefit || reg->first != reg->last)) || reg->base->kind == 0xd)
+                if ((reg->benefit_44 >= 0 && (reg->benefit_44 || reg->first_2c != reg->last_30)) || reg->base_4->kind == 0xd)
                     continue;
             }
             if (!NColSpillGlobreg(func, reg))

@@ -1,4 +1,5 @@
 // Number the two classes of symbol roots and weight memory references in loops.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -12,15 +13,6 @@ struct FlowGraph { tagBLOCK *blocks; };
 struct tagFUNC {
     char pad_0[8];
     FlowGraph *graph;
-};
-struct tagSYM {
-    char pad_0[8];
-    unsigned char kind;
-    tagSYM *root;
-    char pad_10[0x28];
-    unsigned lifetime;
-    unsigned field_3c;
-    unsigned weight;
 };
 
 // @ 0x1017a350 forced 0,1,2,3,5,6,7,8,9,10,11,12,15,17,18,19,20,28,29,30,4,13,14,21,23,25,26,27,16,22,24
@@ -36,13 +28,13 @@ unsigned NColInitializeSyms(tagFUNC *func, unsigned *assigned, unsigned *tuples)
                     if (op->kind == KIND_REG) {
                         tagSYM *root = op->sym->root;
                         if (op->reg) {
-                            if (root->kind != 1 && !root->lifetime)
-                                root->lifetime = ++fixed;
-                        } else if (!root->lifetime) {
-                            root->lifetime = ++count;
+                            if (root->kind != 1 && !root->lifetime_38)
+                                root->lifetime_38 = ++fixed;
+                        } else if (!root->lifetime_38) {
+                            root->lifetime_38 = ++count;
                         }
                     } else if (op->kind == 2) {
-                        op->sym->root->weight += inLoop ? 2 : 1;
+                        op->sym->root->weight_40 += inLoop ? 2 : 1;
                     }
                 }
             }

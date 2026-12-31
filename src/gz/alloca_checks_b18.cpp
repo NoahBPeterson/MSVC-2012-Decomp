@@ -1,19 +1,13 @@
 // RtcInsertAllocaChecks (gz.obj), for /RTC: every block that the function gets from _alloca is made 0x24 bytes larger,
 // and a library function writes a header in front of it that keeps the blocks in a list.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
 
 
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;         // 0x08
-    char field_9[0x18 - 9];
-    Tuple *definition;          // 0x18
-};
 
 struct tagSYMBOL {
     tagSYMBOL *next;

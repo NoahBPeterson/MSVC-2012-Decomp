@@ -1,21 +1,10 @@
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 struct tagSYMBOL {
     char field_0[0x20];
     unsigned attributes;
-};
-struct tagSYM {
-    char field_0[4];
-    tagSYMBOL *symbol;
-    char field_8;
-    unsigned char flags9, flagsA;
-    char field_b;
-    tagSYM *base;
-    char field_10[8];
-    Tuple *def;
-    char field_1c[0x23];
-    unsigned char flags3f;
 };
 struct TupleList { Tuple *first; };
 struct Entry {
@@ -38,7 +27,7 @@ void MscClearParamUsedAttrib(Tuple *call)
     if (state->optimizing && !FWvmSafe.value) {
         for (Tuple *arg = call->parameters; arg; arg = arg->next) {
             tagSYM *sym = arg->sym->base;
-            if (!(sym->flags9 & 2) && !(sym->flagsA & 0x10))
+            if (!(sym->flags & 2) && !(sym->flags_a & 0x10))
                 sym->symbol->attributes &= ~0x100;
         }
     }

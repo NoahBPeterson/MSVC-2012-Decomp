@@ -1,13 +1,10 @@
 // Replaces an outer loop's counter that an inner loop's counter already runs through.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 struct tagFUNC;
 struct tagLOOP;
 struct tagGOPTLIST;
-struct tagSYM {
-    char field_0[0x60];
-    tagGOPTLIST *uses;          // 0x60
-};
 struct tagLOOP {
     tagLOOP *next;
     tagLOOP *nested;            // 0x4

@@ -1,18 +1,11 @@
 // Whether an operand is defined by a single-use load of the store's destination with no side effects.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
 struct tagBLOCK;
 union tagYMMVALTYPE { unsigned words[8]; };
 enum TyBaseType { TY_NONE };
 enum TyFEAlign { TY_ALIGN };
-struct tagSYM {
-    int field_0;
-    int field_4;
-    unsigned char kind;
-    unsigned char field_9[0x17];
-    unsigned number;
-};
 #include "accessors.h"
 CHECKED_READ(kind)
 extern const unsigned long RegAttrib[];

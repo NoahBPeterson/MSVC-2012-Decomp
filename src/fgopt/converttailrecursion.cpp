@@ -1,6 +1,7 @@
 // build: ltcg
 // fgopt.obj: a function's call of itself in tail position becomes a jump to its entry. Built at link time: the
 // original knows that get_kind leaves ecx alone, and which arguments Remove and PogoFgHandleTRE do not read.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
@@ -8,7 +9,6 @@ extern "C" void _ReadWriteBarrier();
 #pragma pack(push, 1)
 struct tagBLOCK;
 struct tagFUNC;
-struct tagSYM;
 struct tagSYMBOL;
 struct tagPAS;
 struct tagARC;
@@ -53,18 +53,6 @@ struct tagFUNC {
     unsigned field_e4;            // 0xe4
 };
 
-struct tagSYM {
-    char pad_0[9];
-    unsigned char field_9;        // 0x09
-    char pad_a;                   // 0x0a
-    unsigned char field_b;        // 0x0b
-    void *field_c;                // 0x0c
-    char pad_10[0x18 - 0x10];
-    Tuple *def;                   // 0x18
-    char pad_1c[4];
-    int field_20;                 // 0x20
-    int field_24;                 // 0x24
-};
 
 // The two levels a symbol's field_c leads to, read by the struct-temporary promotion.
 struct SymAux {
@@ -198,7 +186,7 @@ unsigned char FgConvertTailRecursionToLoop(tagFUNC *f, tagBLOCK *b, Tuple *call)
     for (arg = argument; arg; arg = arg->next) {
         if (!param || KindOf(arg) == 0xb)
             break;
-        if (FWvmSafe.value && (param->sym->field_9 & 1))
+        if (FWvmSafe.value && (param->sym->flags & 1))
             return 0;
         if (!(arg->field_1c & 0x80)) {
             if (IsStruct(arg->type)) {
@@ -274,9 +262,9 @@ unsigned char FgConvertTailRecursionToLoop(tagFUNC *f, tagBLOCK *b, Tuple *call)
             size->field_1c |= 0x40;
             if (tlsContext.managed) {
                 tagSYM *sym = param->sym;
-                if (((SymAux2 *)((SymAux *)sym->field_c)->field_4)->field_20 & 0x2000000) {
+                if (((SymAux2 *)((SymAux *)sym->base_p)->field_4)->field_20 & 0x2000000) {
                     _ReadWriteBarrier();
-                    WvmPromoteStructTemp(tmp, ((SymAux2 *)((SymAux *)sym->field_c)->field_4)->field_55);
+                    WvmPromoteStructTemp(tmp, ((SymAux2 *)((SymAux *)sym->base_p)->field_4)->field_55);
                 }
             }
             Tuple *value;

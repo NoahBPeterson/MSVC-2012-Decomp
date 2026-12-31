@@ -1,9 +1,5 @@
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM;
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *def;
-};
 int MdmHoistIntrinsicCalls(unsigned short intrinsic);
 
 // Whether an intrinsic can move out of a loop.

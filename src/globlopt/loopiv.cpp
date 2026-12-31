@@ -1,4 +1,5 @@
 // Making, combining and counting with the loop optimiser's induction variables (globlopt.obj).
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 struct tagBV;
@@ -8,18 +9,6 @@ struct tagLOOP;
 enum tagMEMPOOL { MEMPOOL_0 = 0 };
 
 
-struct tagSYM {
-    char pad_0[0xb];
-    unsigned char flags_b;                  // 0x0b
-    char pad_c[0xc];
-    void *field_18;                         // 0x18
-    char pad_1c[4];
-    unsigned long bit;                      // 0x20  its number in the loop's bit vectors
-    char pad_24[0x10];
-    tagSYM *nextMade;                       // 0x34  the next symbol LoptMakeIVorRC made, -1 at the end
-    char pad_38[2];
-    unsigned short flags;                   // 0x3a  1: induction variable, 2: region constant, 4: needs a register
-};
 
 
 struct IVCombineData {
@@ -55,7 +44,7 @@ Tuple *LoptMakeIVorRC(TupleType type, unsigned long op, Tuple *a, Tuple *b)
     op = LoptTranslateOpcode(op);
     Tuple *made = Tuple::MakeHshSym(op, type, a, b);
     tagSYM *sym = made->sym;
-    unsigned state = sym->flags;
+    unsigned state = sym->flags_3a;
     __assume(state < 0x10000);
     if (!(state & 3)) {
         if (tlsContext.tls_ddd0 != (tagSYM *)-1)
@@ -65,13 +54,13 @@ Tuple *LoptMakeIVorRC(TupleType type, unsigned long op, Tuple *a, Tuple *b)
         ((tagSYM *&)tlsContext.tls_ddd4) = sym;
         sym->nextMade = (tagSYM *)-1;
         if (LoptIsRegionConstant(a) && (!b || LoptIsRegionConstant(b))) {
-            sym->flags |= 2;
+            sym->flags_3a |= 2;
             unsigned needsReg = LoptRegionConstRequiresReg(a) || (b && LoptRegionConstRequiresReg(b));
-            unsigned flags = sym->flags;
-            sym->flags = (unsigned short)(((needsReg << 2 ^ flags) & 4) ^ flags);
+            unsigned flags = sym->flags_3a;
+            sym->flags_3a = (unsigned short)(((needsReg << 2 ^ flags) & 4) ^ flags);
             SbvSetBit(tlsContext.inductionVariables, sym->bit);
         } else {
-            sym->flags |= 1;
+            sym->flags_3a |= 1;
             unsigned long bit = sym->bit;
             SbvSetBit(tlsContext.tls_dd8c, bit);
             SbvSetBit(tlsContext.tls_de14, bit);
@@ -184,7 +173,7 @@ Tuple *LoptCountLimitCalculator(Tuple *a, Tuple *b, Tuple *c, TupleType type, un
     }
     t = list->prev;
     Tuple *leaf = Tuple::MakeSym(0x4fc, t->dst->type, t->dst->sym);
-    leaf->sym->field_18 = 0;
+    leaf->sym->field_18_p = 0;
     Tuple::ReplaceDst(t, t->dst, leaf);
     OptInstrExpr(t);
     return list->prev;

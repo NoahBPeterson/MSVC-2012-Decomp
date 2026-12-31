@@ -1,3 +1,4 @@
+#include "symbol.h"
 #include "tuple.h"
 
 #pragma pack(push, 1)
@@ -6,14 +7,6 @@ struct LabelInfo {
     unsigned short flags;
 };
 #pragma pack(pop)
-struct tagSYM {
-    char field_0[12];
-    tagSYM *base;
-    char field_10[0x10];
-    unsigned long index;
-    int size;
-    int offset;
-};
 int FgTransferLabelRefs(Tuple *, Tuple *);
 unsigned char SbvTestBit(tagBV *, unsigned long);
 

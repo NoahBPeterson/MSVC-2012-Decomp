@@ -1,11 +1,6 @@
 // Removes a zero or sign extension whose high bits nothing reads, for 4, 2 and 1 byte sources.
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM {
-    char field_0[0x18];
-    struct Tuple *def;              // 0x18
-    char field_1c[0x1d];
-    unsigned char field_39;
-};
 int SmdRemoveOpCausesPartialRegStall(Tuple *);
 int SzoRemoveOpImp(Tuple *, int, TupleType *);
 static __forceinline int IsIntOfSize(Tuple *s, int size)

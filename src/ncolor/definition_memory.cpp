@@ -1,4 +1,5 @@
 // build: ltcg
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 struct Definition {
@@ -9,16 +10,6 @@ struct tagNCOLLIFETIME {
     char field_0[0x14];
     Definition *defs;
     char field_18[0x44];
-};
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    tagSYM *root;
-    char field_10[0x14];
-    int size;
-    int offset;
-    char field_2c[0xc];
-    unsigned lifetime;
 };
 struct tagNCOLPHYSREGAVAILS {
     tagNCOLPHYSREGAVAILS *next;
@@ -92,7 +83,7 @@ int NColRecalcUsesExtraReg(tagNCOLLIFETIME *life, unsigned pos)
             continue;
         tagSYM *reg = src->reg;
         if (!reg) {
-            reg = NColGetPhysregAssignedAtAppear(pos, &tlsContext.candidates[src->sym->lifetime]);
+            reg = NColGetPhysregAssignedAtAppear(pos, &tlsContext.candidates[src->sym->lifetime_38]);
             p = extra; // no change of value: the original loads it again after the call
             if (!reg)
                 continue;

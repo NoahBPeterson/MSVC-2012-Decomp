@@ -1,8 +1,8 @@
 // Finds the variables a function has to keep in memory for its exception handlers.
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 CHECKED_READ(kind)
-struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagSYMLINK {
@@ -11,27 +11,6 @@ struct tagSYMLINK {
     int field_8;
     void *field_c;
     int field_10;
-};
-struct tagSYM {
-    int field_0;
-    int field_4;
-    unsigned char kind;
-    unsigned char field_9;
-    unsigned char field_a;
-    unsigned char field_b;
-    union { tagSYMLINK *owner; tagSYM *first; };
-    tagSYM *next;
-    int field_14;
-    Tuple *def;
-    int field_1c;
-    int number;
-    int field_24;
-    int field_28;
-    int field_2c;
-    int field_30;
-    int field_34;
-    int field_38;
-    Tuple *last;
 };
 // Whether the leaf's kind is one of the kinds in the mask.
 static __forceinline int In(unsigned kind, int kinds)
@@ -69,7 +48,7 @@ static __forceinline bool IsLocal(tagSYM *sym)
         return false;
     volatile unsigned char &kind = sym->kind;
     return (kind == 3 || kind == 4 || kind == 5 || kind == 6) &&
-           (!(sym->field_9 & 2) || !(sym->field_a & 0x80));
+           (!(sym->flags & 2) || !(sym->field_a & 0x80));
 }
 // Whether the leaf is a scalar variable whose address is not taken.
 static __forceinline bool IsScalar(Tuple *leaf)
@@ -86,7 +65,7 @@ static __forceinline bool IsScalarSource(Tuple *leaf)
     if (sym->owner->field_10)
         return false;
     unsigned char kind = sym->kind;
-    return (kind == 3 || kind == 4 || kind == 5 || kind == 6) && (!(sym->field_9 & 2) || !(sym->field_a & 0x80));
+    return (kind == 3 || kind == 4 || kind == 5 || kind == 6) && (!(sym->flags & 2) || !(sym->field_a & 0x80));
 }
 // @ 0x101e5160 forced conv ?SsaBasedGnarlyEhDefTD@@YIXPAVTuple@@0PAUtagBLOCK@@@Z dead=2; frame align pad
 void SsaDeriveWriteThroughScalarsTD(tagFUNC *func)
@@ -98,13 +77,13 @@ void SsaDeriveWriteThroughScalarsTD(tagFUNC *func)
             for (Tuple *dst = t->dst; dst; dst = dst->next) {
                 if (IsScalar(dst) && UseKind(dst) == 2 && t->opcode != 0x577) {
                     SsaBasedGnarlyEhDefTD(dst, t, block);
-                    SbvSetBit(block->writtenThrough, dst->sym->number);
-                    SbvClrBit(block->used, dst->sym->number);
+                    SbvSetBit(block->writtenThrough, dst->sym->number_int);
+                    SbvClrBit(block->used, dst->sym->number_int);
                 }
             }
             for (Tuple *src = t->src; src; src = src->next)
                 if (IsScalarSource(src))
-                    SbvSetBit(block->used, src->sym->number);
+                    SbvSetBit(block->used, src->sym->number_int);
         }
     }
 }

@@ -1,9 +1,9 @@
 // Marks a field access of a union as unsafe unless the field's layout says otherwise.
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 CHECKED_READ(kind)
 CHECKED_READ(symbol)
-struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -27,12 +27,6 @@ struct tagSYMBOL {
 struct tagSYMLINK {
     int field_0;
     int field_4;
-};
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;
-    unsigned char kind;
-    tagSYMLINK *owner;
 };
 int ItfManagedParseObjectField(Tuple *, int *, int *, tagMOD **);
 int IMetaIsSafeLayout(tagCILMETASCOPE *, unsigned long);

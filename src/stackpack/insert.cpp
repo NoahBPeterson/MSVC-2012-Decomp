@@ -1,12 +1,6 @@
 // Stack slot coloring: putting a symbol into one of a stack pack's two lists.
+#include "symbol.h"
 
-struct tagSYM {
-    char field_0[0x1c];
-    tagSYM *field_1c;
-    char field_20[0x34 - 0x20];
-    tagSYM *prev;
-    tagSYM *next;
-};
 
 class StackPack {
     char field_0[0x1c];
@@ -20,15 +14,15 @@ void StackPack::InsertStackElements(tagSYM *sym, tagSYM *into)
 {
     if (!sym) {
         if (field_1c)
-            field_1c->next = into;
+            field_1c->next_38 = into;
         into->prev = field_1c;
-        into->next = 0;
+        into->next_38 = 0;
         field_1c = into;
         return;
     }
     if (sym->prev)
-        sym->prev->next = into;
+        sym->prev->next_38 = into;
     into->prev = sym->prev;
     sym->prev = into;
-    into->next = sym;
+    into->next_38 = sym;
 }

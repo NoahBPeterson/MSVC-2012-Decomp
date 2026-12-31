@@ -1,4 +1,5 @@
 // Tuples that stand for a call: the front-end symbol behind the call, and moving a range of tuples.
+#include "symbol.h"
 #include "tuple.h"
 
 // The front end's symbol, as far as it is read here.
@@ -18,12 +19,6 @@ struct tagSYMLIST {
 };
 
 // The compiler's symbol as this code reads it.
-struct tagSYM {
-    int field_0;
-    int field_4;
-    int field_8;
-    tagSYMLIST *field_c;                       // the front-end symbols it stands for
-};
 
 // The front-end symbol of a call's source operand: the operand's own symbol when it is a symbol operand
 // (kind 4); else, for kinds 1 to 3, the first front-end symbol of the operand's symbol, when it has the
@@ -37,7 +32,7 @@ tagSYMBOL *Tuple::GetCallFeSym(Tuple *call)
     unsigned mask = (1u << src->kind) & 0x1e;
     __assume(mask <= 0x1e); // Keep the full-width and before branching.
     if (mask) {
-        tagSYMBOL *sym = src->sym->field_c->sym;
+        tagSYMBOL *sym = src->sym->symbols->sym;
         if (sym && (sym->flags & 0x400))
             return sym;
     }

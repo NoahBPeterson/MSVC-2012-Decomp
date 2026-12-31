@@ -1,14 +1,9 @@
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 
 CHECKED_READ(intrinNum)
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    char field_9[0xf];
-    Tuple *definition;
-};
 int SduTreeQuerySideEffect(Tuple *);
 
 static __forceinline bool HasDefinition(Tuple *operand)

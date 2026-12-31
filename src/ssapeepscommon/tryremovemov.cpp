@@ -1,17 +1,8 @@
 // build: ltcg
 // Drops a move of a register to itself: the uses of its result take over the definition of its source.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;                          // 0x08
-    char field_9[3];
-    tagSYM *base;                                // 0x0c
-    char field_10[0x10];
-    unsigned number;                             // 0x20
-    int field_24;
-    unsigned offset;                             // 0x28
-};
 
 
 
@@ -122,7 +113,7 @@ int __fastcall PpSsaTryRemoveMOV(Tuple *t, Tuple **out)
         return 0;
     if (((unsigned short)src->type.bits ^ (unsigned short)dst->type.bits) & 0xfff)
         return 0;
-    if (Reg(dst)->offset != Reg(src)->offset)
+    if (Reg(dst)->offset_u != Reg(src)->offset_u)
         return 0;
     if (!HasDefinition(src) || !HasDefinition(dst))
         return 0;

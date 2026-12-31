@@ -1,6 +1,7 @@
 // VECT_VectorizeMemoryAccess(Tuple *mem, Tuple *loop, bool *contiguous):
 // decide whether the memory access can be vectorised in the loop, and whether
 // it is contiguous. Reconstructed from the code of 17.00.61030.
+#include "symbol.h"
 #include <vect.h>
 #include "accessors.h"
 
@@ -28,12 +29,6 @@ struct AccessInfo : AccessSubscript {
     bool field_33;                 // 0x33
 };
 
-struct tagSYM {
-    char pad_0[0x18];
-    Tuple *def;                    // 0x18
-    char pad_1c[4];
-    int id;                        // 0x20
-};
 
 CHECKED_READ(kind)
 CHECKED_READ(next)
@@ -52,7 +47,7 @@ struct ConstLeaf {
 
 static __forceinline tagSYM *SymOf(Tuple *t) { return *(tagSYM **)((char *)t + 0x24); }
 static __forceinline Tuple *LoopIv(Tuple *loop) { return ((VectInfo *)Read_field_3c(loop))->iv; }
-static __forceinline bool SameSym(Tuple *a, Tuple *b) { return SymOf(a)->id == SymOf(b)->id; }
+static __forceinline bool SameSym(Tuple *a, Tuple *b) { return SymOf(a)->id_int == SymOf(b)->id_int; }
 union StrideValue {
     __int64 whole;
     int low;                       // only this half is set and compared for a plain step

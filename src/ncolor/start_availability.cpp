@@ -1,5 +1,6 @@
 // build: ltcg
 // Begin available ranges for registers left after removing conflicts.
+#include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include "accessors.h"
@@ -10,10 +11,6 @@ CHECKED_READ(index)
 #include <intrin.h>
 #pragma intrinsic(_BitScanForward)
 
-struct tagSYM {
-    char field_0[0x20];
-    unsigned index;
-};
 
 #pragma pack(push, 4)
 struct tagSBVNEXTPOS {

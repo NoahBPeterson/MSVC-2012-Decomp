@@ -3,6 +3,7 @@
 // The map and the symbol table are thread-local variables of their own here: c2 cannot fold the address of the map into
 // the bucket's offset, which gives the original's `add ebx, 8`.
 
+#include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
@@ -24,18 +25,6 @@ struct FESymMapEntry {
 };
 
 // A back-end symbol (the fields read here).
-struct tagSYM {
-    char field_0[4];
-    tagSYMBOL *symbol;          // +4: the front end's symbol
-    unsigned char kind;         // +8
-    char field_9[3];
-    tagSYM *base;               // +0xc
-    tagSYM *part;               // +0x10: the next symbol freed with this one
-    char field_14[0x20 - 0x14];
-    unsigned long number;       // +0x20: the key
-    char field_24[8];
-    tagSYM *freeNext;           // +0x2c
-};
 
 // The symbol table of the function being compiled.
 struct tagBESYMTAB {

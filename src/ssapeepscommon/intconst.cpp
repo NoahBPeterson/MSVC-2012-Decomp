@@ -1,10 +1,7 @@
 // build: ltcg /Ob1
+#include "symbol.h"
 #include "tuple.h"
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-};
 struct tagPPSSAWORKLIST {
     Tuple *items[100];
     int visited;

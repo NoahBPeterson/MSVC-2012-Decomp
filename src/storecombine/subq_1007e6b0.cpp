@@ -1,13 +1,8 @@
 // Eligibility of a store for SSA store combining.
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    char field_9[0x20 - 9];
-    unsigned number;
-};
 
 extern const unsigned long RegAttrib[];
 extern const TupleType g_103e7370;

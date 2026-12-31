@@ -1,12 +1,8 @@
 // Lowering of _ReturnAddress intrinsic (cgintrin.obj).
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM {
-    char pad_00[0x09];
-    unsigned char flags_9;     // 0x09
-    unsigned char flags_a;     // 0x0a
-};
 
 struct tagSYMBOL {
     int field_0;
@@ -41,7 +37,7 @@ Tuple *__fastcall CgiReturnA(Tuple *instr)
         tlsContext.argSave->field_18 = 0;
         tagSYM *be = SymMakeUserVar(tlsContext.argSave);
         be->flags_a |= 4;
-        be->flags_9 |= 0x20;
+        be->flags |= 0x20;
         ItfAddPasForTmpVar(be);
         tlsContext.func->flags_e8 |= 0x40;
     }

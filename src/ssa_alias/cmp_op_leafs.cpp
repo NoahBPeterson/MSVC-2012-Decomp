@@ -1,12 +1,7 @@
 // build: ltcg
 // Whether two leafs have the same value: the same definition, or definitions of the same value (ssa_alias.obj).
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM {
-    unsigned char field_0[8];
-    unsigned char kind;             // 0x08: 1 a machine register
-    unsigned char field_9[0x20 - 9];
-    unsigned number;                // 0x20: its attribute in RegAttrib
-};
 
 
 extern const unsigned long RegAttrib[];

@@ -1,21 +1,12 @@
 // build: ltcg
 // Count aliases propagated through an operand tree. A disallowed
 // address counts as two so the caller cannot treat it as unique.
+#include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
-struct tagSYM {
-    unsigned field_0;
-    tagSYMBOL *fe;
-    unsigned char kind;
-    unsigned char flags;
-    char pad_a[2];
-    tagSYM *base;
-    char pad_10[8];
-    Tuple *def;
-};
 
 struct tagINTR_INFO {
     unsigned __int64 flags;

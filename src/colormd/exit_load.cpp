@@ -1,14 +1,8 @@
+#include "symbol.h"
 #include "tuple.h"
 #include <string.h>
 #include "context.h"
 #pragma intrinsic(memcpy)
-struct tagSYM {
-    TupleType type;
-    int field_4;
-    unsigned char kind;
-    char field_9[0x23];
-    Tuple *value;
-};
 extern TupleType g_103fa628, g_103fa62c;
 int sign_extend(long);
 
@@ -21,7 +15,7 @@ int CmdLoadCost(tagSYM *sym)
         return sym->kind == 13 ? 1 : 2;
     unsigned char kind = sym->kind;
     if (kind == 13) {
-        Tuple *value = sym->value;
+        Tuple *value = sym->value_2c;
         if (value->kind == 7) {
             // Integer constants span the adjacent low and high words.
             int words[] = { value->field_28, value->field_2c };

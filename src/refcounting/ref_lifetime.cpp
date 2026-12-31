@@ -1,15 +1,8 @@
 // build: /Ob1 /EHs-c-
+#include "symbol.h"
 #include "tuple.h"
 #include "pool.h"
 #include <map>
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    char field_9[11];
-    int lifetime;
-    char field_18[0x19];
-    unsigned char flags;
-};
 struct RefList {
     RefList *next;
     Tuple *instruction;
@@ -74,7 +67,7 @@ void RefCounting::CreateRefLifetime(Tuple *instr, Tuple *operand)
         operand->sym->lifetime = key;
         info->operand = operand;
     }
-    if (SymMask(operand) && (operand->sym->flags & 2))
+    if (SymMask(operand) && (operand->sym->flags_31 & 2))
         info->field_4 = true;
     if (instr->opcode == 0x521 || instr->opcode == 0x522)
         Prepend(info->uses, instr);

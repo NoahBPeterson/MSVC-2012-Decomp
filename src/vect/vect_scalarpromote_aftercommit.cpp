@@ -1,7 +1,7 @@
 // After the vectorizer commits, rewrites the scalar definitions it recorded for promotion.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagFUNC;
@@ -49,10 +49,6 @@ struct Region {
 struct DefInfo {
     char field_0[0xac];
     Tuple *owner;
-};
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *def;
 };
 void SymWalkTuples(Tuple *, void (__fastcall *)(tagSYMWALKDATA *), tagSYMWALKDATA *);
 void __fastcall sub_10174e50(tagSYMWALKDATA *);

@@ -1,6 +1,7 @@
 // build: ltcg
 // Putting a global register back into memory over the part of the function it was given.
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 
@@ -9,13 +10,6 @@ CHECKED_READ(field_28)
 struct tagBLOCK {
     char pad_0[0x1c];
     Tuple *first;                                   // 0x1c
-};
-struct tagSYM {
-    int field_0;
-    tagSYM *value;                                  // 0x4, what the register holds
-    char pad_8[0x24];
-    tagBLOCK *firstBlock;                           // 0x2c
-    tagBLOCK *lastBlock;                            // 0x30
 };
 enum { KIND_6 = 6, OP_ENTER = 0x518, OP_EXIT = 0x519 };
 

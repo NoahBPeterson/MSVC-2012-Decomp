@@ -1,15 +1,11 @@
 // Fold earlier tests of the same operand by combining their constant masks.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 enum { };
-struct tagSYM;
 #pragma pack(push, 1)
-struct tagSYM {
-    char field_0[0x37];
-    Tuple *target;
-};
 #pragma pack(pop)
 
 extern const unsigned char TupCCInverse[];

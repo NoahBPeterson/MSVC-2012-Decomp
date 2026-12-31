@@ -1,5 +1,6 @@
 // fgweight.obj, cgintrin.obj and warn.obj functions: the weighted flow graph, an
 // intrinsic expansion, and forward set propagation.
+#include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
@@ -92,10 +93,6 @@ Tuple *LoLowerTuple(Tuple *t);
 extern TupleType g_103fa608;                                  // a TupleType
 
 // One of tagSYM's fields: the tuple a register symbol was defined as.
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *field_18;                                    // 0x18
-};
 
 // The value of an integer constant, 64 bits wide; the original also copies the half it does not use.
 static __forceinline __int64 IntValue(Tuple *t)
@@ -118,7 +115,7 @@ Tuple *__fastcall CgiOverflowCheck(Tuple *instr, Tuple **const args)
     Tuple *lowered = LoLowerTuple(t);
     Tuple *reg = Tuple::MakePhysRegTmpReg(0x161 /* the flags */, *(TupleType *)&g_103fa608.bits);
     Tuple::AppendDst(lowered, reg);
-    reg->sym->field_18 = lowered;
+    reg->sym->def = lowered;
     Tuple *tmp2 = LoMakeTmpVarReg(type);
     Tuple *u = Tuple::MakeUnary(0x13b, type, tmp2, Tuple::MakeIntConst(type, -1), Tuple::InsertBefore, instr);
     unsigned long setOp = lowered->opcode == 3 ? 0x24 : 0x22;

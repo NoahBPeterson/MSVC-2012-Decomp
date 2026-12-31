@@ -1,12 +1,7 @@
 // build: ltcg
 // Move the definition of one component ahead of a group of tuples, following the source chain of copies.
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM {
-    char field_0[0xc];
-    tagSYM *root;
-    char field_10[0x14];
-    int size, offset;
-};
 
 
 enum { };

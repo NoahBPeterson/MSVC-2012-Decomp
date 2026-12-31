@@ -1,13 +1,8 @@
 // Whether the memory source of a load lifetime can be folded across a region's defs and uses.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM {
-    char pad_0[0xc];
-    tagSYM *home;                                   // 0x0c
-    char pad_10[0x20];
-    unsigned char align;                            // 0x30
-};
 
 
 struct tagNCOLTUPNUMLIST {
@@ -51,7 +46,7 @@ int __fastcall NColSourceOfLoadCanBeFolded(tagNCOLREGION *region, tagNCOLLIFETIM
 
     int align;
     if (src->kind == 2) {
-        align = src->sym->align;
+        align = src->sym->alignment;
     } else if (src->opcode == 0x504 || !src->src || HasKind(src->src, 7)) {
         align = 1;
     } else {

@@ -1,12 +1,9 @@
 // build: ltcg
 // MscUnlinkAndFreeArgs, with Tuple::Remove's body in the file: Remove never reads its second argument, so the
 // whole-program link leaves edx alone at the call (pass 10, rule R).
+#include "symbol.h"
 #include "tuple.h"
 
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *definition;
-};
 
 __declspec(noinline) void Tuple::Remove(Tuple *t, int)
 {

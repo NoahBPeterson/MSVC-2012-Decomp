@@ -1,21 +1,9 @@
+#include "symbol.h"
 #include <map>
 #include "tuple.h"
 #include "pool.h"
 #include "context.h"
 
-struct tagSYM {
-    char pad[8];
-    unsigned char kind;
-    tagSYM *base;
-    char field_10[0x10];
-    unsigned key;
-    char field_24[0x20];
-    tagBV *loads, *stores;
-    unsigned char access;
-    char field_4d[3];
-    unsigned char flags;
-    char field_51[0x13];
-};
 struct SymChunk {
     SymChunk *next;
     tagSYM *end;
@@ -89,7 +77,7 @@ void PointsToAnalysis::InitializeTags()
     for (SymChunk *chunk = state->symtab->head; chunk; chunk = chunk->next)
         for (tagSYM *s = chunk->items; s < chunk->end; ++s)
             if (s->kind != 0x10)
-                s->flags &= ~8;
+                s->flags_50 &= ~8;
 
     for (Tuple *t = func->blocks->first->first; t; t = t->next) {
         if ((t->flags & TUPLE_IS_INSTR) && (t->kind == 0xc || t->kind == 0x10)) {
@@ -98,7 +86,7 @@ void PointsToAnalysis::InitializeTags()
                 __assume(kind <= 0xff);
                 if (kind == 3) {
                     tagSYM *base = p->sym->base;
-                    unsigned char flags = base->flags;
+                    unsigned char flags = base->flags_50;
                     __assume(flags <= 0xff);
                     if (!(flags & 0xa))
                         AssignTagToSym(base);
@@ -148,7 +136,7 @@ void PointsToAnalysis::WalkSDSU(tagSYM *target, Tuple *t, int store, int address
         return;
     if (t->src->kind == 6) {
         tagSYM *sym = t->src->src->sym;
-        sym->flags |= 1;
+        sym->flags_50 |= 1;
         sym->access |= 1;
         TrackSym(sym);
         if (store) {

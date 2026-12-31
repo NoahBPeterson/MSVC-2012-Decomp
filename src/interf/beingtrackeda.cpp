@@ -1,19 +1,10 @@
 // Merge tracked definitions and points-at information for an operand.
 // Preserve the flag only through the supported expression opcodes.
+#include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM {
-    unsigned field_0;
-    tagSYMBOL *fe;
-    unsigned char kind;
-    unsigned char flags;
-    char pad_a[2];
-    tagSYM *base;
-    char pad_10[8];
-    Tuple *def;
-};
 
 struct tagINTR_INFO {
     unsigned __int64 flags;

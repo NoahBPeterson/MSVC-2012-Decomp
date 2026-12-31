@@ -1,10 +1,10 @@
 // build: ltcg
 // Picks one of the induction variables of a loop that share a class: the most used one.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 struct tagBV;
 struct tagLOOP;
-struct tagSYM;
 
 struct tagSBVNEXTPOS { int field_0[3]; };
 
@@ -26,14 +26,6 @@ struct tagLOOP {
     tagBLOCK *last;               // 0x18
 };
 
-struct tagSYM {
-    char field_0[0xc];
-    void *equiv;                  // 0x0c
-    char field_10[0x18];
-    int offset;                   // 0x28
-    char field_2c[0x34];
-    tagGOPTLIST *uses;            // 0x60
-};
 
 unsigned long SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos);
 void SbvClrBit(tagBV *bv, unsigned long bit);
@@ -71,7 +63,7 @@ static __forceinline int CheckEquivClassVar(tagSYM *sym, Tuple *leaf, unsigned l
     if (leaf->kind != 2)
         return 0;
     tagSYM *other = leaf->sym;
-    if (!other || sym->equiv != other->equiv || sym == other || sym->offset != other->offset)
+    if (!other || sym->equiv_p != other->equiv_p || sym == other || sym->offset != other->offset)
         return 0;
     unsigned long best = ((unsigned long &)State()->tls_dd88);
     if (best == -1 || best == key) {

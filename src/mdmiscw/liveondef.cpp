@@ -1,18 +1,11 @@
 // build: ltcg /Ob1
 // Live sets at managed variable definitions.
+#include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 
 struct tagBLOCK;
 enum tagMEMPOOL { Scratch = 8 };
-struct tagSYM {
-    char pad[0xc];
-    tagSYM *base;
-    char pad_10[0x24];
-    tagSYM *next;                        // 0x34
-    tagBV *liveOnDef;
-    unsigned long bit;                   // 0x3c
-};
 struct tagBLOCK {
     tagBLOCK *next, *prev;
     char pad_8[0x18];
@@ -66,19 +59,19 @@ void WvmComputeLiveOnDef(tagFUNC *func, tagSYM *symbols)
             }
         } else if (t->opcode_u32 == 0x5c8) {
             tagSYM *sym = t->src->sym->base;
-            if (sym->bit)
-                SbvSetBit(gen, sym->bit);
+            if (sym->bit_3c)
+                SbvSetBit(gen, sym->bit_3c);
         } else if (t->opcode_u32 == 0x5ce) {
             tagSYM *sym = t->src->sym->base;
-            if (sym->bit) {
-                SbvSetBit(kill, sym->bit);
-                SbvClrBit(gen, sym->bit);
+            if (sym->bit_3c) {
+                SbvSetBit(kill, sym->bit_3c);
+                SbvClrBit(gen, sym->bit_3c);
             }
         }
     }
 
     GrgPropagateSetsBackwards(func);
-    for (tagSYM *s = symbols; s; s = s->next)
+    for (tagSYM *s = symbols; s; s = s->next_34)
         s->liveOnDef = NewSet();
 
     tagBV *live = func->blocks->last->liveOut;
@@ -88,13 +81,13 @@ void WvmComputeLiveOnDef(tagFUNC *func, tagSYM *symbols)
                 live = t->bb->prev->liveOut;
         } else if (t->opcode_u32 == 0x5c8) {
             tagSYM *sym = t->src->sym->base;
-            if (sym->bit)
-                SbvSetBit(live, sym->bit);
+            if (sym->bit_3c)
+                SbvSetBit(live, sym->bit_3c);
         } else if (t->opcode_u32 == 0x5ce) {
             tagSYM *sym = t->src->sym->base;
-            if (sym->bit) {
+            if (sym->bit_3c) {
                 SbvOr(sym->liveOnDef, live);
-                SbvClrBit(live, sym->bit);
+                SbvClrBit(live, sym->bit_3c);
             }
         }
     }

@@ -1,15 +1,8 @@
 // build: ltcg
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;             // 0x08
-    char field_9[3];
-    tagSYM *equiv;                  // 0x0c
-    char field_10[0x10];
-    unsigned number, size;          // 0x20
-};
 struct tagBLOCK {
     char field_0[0x20];
     Tuple *last;
@@ -117,7 +110,7 @@ static __forceinline bool AtMost(unsigned reg, unsigned limit)
 int MscCanResizeRegisterToSize(tagSYM *sym, unsigned size)
 {
     unsigned reg = sym->equiv->number;
-    if (sym->size == size)
+    if (sym->size_u == size)
         return 1;
     if (reg >= 0x68 && AtMost(reg, 0x6f))
         return 0;

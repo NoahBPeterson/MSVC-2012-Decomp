@@ -1,23 +1,9 @@
 // build: ltcg
 // makeEA: writes the ModRM byte, the SIB byte and the displacement of a memory or register operand.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM {
-    char field_0[4];
-    tagSYM *field_4;                                // 0x04
-    unsigned char kind;                             // 0x08
-    char field_9[3];
-    tagSYM *field_c;                                // 0x0c: of an operand's register, the hardware register
-    char field_10[0x10];
-    unsigned long field_20;                         // 0x20: number of a hardware register, or flags
-    char field_24[4];
-    long offset;                                    // 0x28
-    unsigned code;                                  // 0x2c: the register's number in an instruction
-    char field_30[0x12];
-    unsigned char field_42;                         // 0x42
-    char field_43[0x21];
-};
 
 extern const TupleType g_103e7368, g_103e736c, g_103e7370;
 
@@ -76,7 +62,7 @@ template <> static __forceinline tagSYM *LocalBase<0>(Tuple *op, long *out)
     }
     disp += sym->offset;
     tagSYM *base;
-    if (sym->kind == 5 || IsSigned(sym->field_c->field_4))
+    if (sym->kind == 5 || IsSigned(sym->base->field_4_sym))
         base = tlsContext.func->field_78;
     else
         base = FuncOf(&tlsContext)->field_74;
@@ -113,7 +99,7 @@ template <> static __forceinline tagSYM *LocalBase<1>(Tuple *op, long *out)
     }
     disp += sym->offset;
     tagSYM *base;
-    if (sym->kind == 5 || IsSigned(sym->field_c->field_4))
+    if (sym->kind == 5 || IsSigned(sym->base->field_4_sym))
         base = FuncOf(&tlsContext)->field_78;
     else
         base = FuncOf(&tlsContext)->field_74;
@@ -146,7 +132,7 @@ __declspec(noinline) int get_mod(Tuple *, Tuple *op, int *size)
     tagSYM *sym = op->opcode == 0x4fc ? op->sym : op->indirectSym;
     if (!sym) {
         long disp = op->displacement;
-        if (disp || op->base->reg->field_c->field_20 == 0xe || op->base->reg->field_c->field_20 == 6)
+        if (disp || op->base->reg->base->number == 0xe || op->base->reg->base->number == 6)
             *size = SignExtend(disp) ? 1 : 4;
         else
             *size = 0;
@@ -158,8 +144,8 @@ __declspec(noinline) int get_mod(Tuple *, Tuple *op, int *size)
         else
             *size = 0;
     } else {
-        tagSYM *type = sym->field_c->field_4;
-        if (type && (type->field_20 & 0x1000) && (tagSYMBOL *)type->field_c == STls.value)
+        tagSYM *type = sym->base->field_4_sym;
+        if (type && (type->number & 0x1000) && (tagSYMBOL *)type->base == STls.value)
             *size = 1;
         else
             *size = 4;
@@ -181,7 +167,7 @@ template <> static __forceinline int Mod<1>(Tuple *op, int *size)
     tagSYM *sym = op->opcode == 0x4fc ? op->sym : op->indirectSym;
     if (!sym) {
         long disp = op->displacement;
-        if (disp || op->base->reg->field_c->field_20 == 0xe || op->base->reg->field_c->field_20 == 6)
+        if (disp || op->base->reg->base->number == 0xe || op->base->reg->base->number == 6)
             *size = SignExtendAt<1, 1>(disp) ? 1 : 4;
         else
             *size = 0;
@@ -193,8 +179,8 @@ template <> static __forceinline int Mod<1>(Tuple *op, int *size)
         else
             *size = 0;
     } else {
-        tagSYM *type = sym->field_c->field_4;
-        if (type && (type->field_20 & 0x1000) && (tagSYMBOL *)type->field_c == STls.value)
+        tagSYM *type = sym->base->field_4_sym;
+        if (type && (type->number & 0x1000) && (tagSYMBOL *)type->base == STls.value)
             *size = 1;
         else
             *size = 4;
@@ -207,7 +193,7 @@ template <> static __forceinline int Mod<2>(Tuple *op, int *size)
     tagSYM *sym = op->opcode == 0x4fc ? op->sym : op->indirectSym;
     if (!sym) {
         long disp = op->displacement;
-        if (disp || op->base->reg->field_c->field_20 == 0xe || op->base->reg->field_c->field_20 == 6)
+        if (disp || op->base->reg->base->number == 0xe || op->base->reg->base->number == 6)
             *size = SignExtendAt<2, 1>(disp) ? 1 : 4;
         else
             *size = 0;
@@ -219,8 +205,8 @@ template <> static __forceinline int Mod<2>(Tuple *op, int *size)
         else
             *size = 0;
     } else {
-        tagSYM *type = sym->field_c->field_4;
-        if (type && (type->field_20 & 0x1000) && (tagSYMBOL *)type->field_c == STls.value)
+        tagSYM *type = sym->base->field_4_sym;
+        if (type && (type->number & 0x1000) && (tagSYMBOL *)type->base == STls.value)
             *size = 1;
         else
             *size = 4;
@@ -242,7 +228,7 @@ template <int place> static __forceinline tagSYM *IndexReg(Tuple *t)
     if (TupleType::EquivType(type, g_103e7370) || TupleType::EquivType(type, g_103e736c) ||
         TupleType::EquivType(type, g_103e7368) || IsSmallVector(type))
         return reg;
-    return reg->field_c;
+    return reg->base;
 }
 
 // The same with EquivType's body in place of the calls.
@@ -252,7 +238,7 @@ template <int place> static __forceinline tagSYM *IndexRegInline(Tuple *t)
     const TupleType &type = t->type;
     if (type.bits == g_103e7370.bits || type.bits == g_103e736c.bits || type.bits == g_103e7368.bits || IsSmallVector(type))
         return reg;
-    return reg->field_c;
+    return reg->base;
 }
 
 // Writes a byte of code. Three places in makeEA do the same through a local `state`, which gives the address of the thread's
@@ -279,7 +265,7 @@ void makeEA(Tuple *instr, Tuple *op, int number, char *allRex, int extra, unsign
 
     switch (op->opcode) {
     case 0x4fb: {
-        int code = op->reg->code;
+        int code = op->reg->code_u;
         if (code > 7) {
             if (code >= 0x10) {
                 code -= 0xf;
@@ -295,7 +281,7 @@ void makeEA(Tuple *instr, Tuple *op, int number, char *allRex, int extra, unsign
     }
     case 0x4fc: {
         tagSYM *base = LocalBase<0>(op, 0);
-        int code = base->code;
+        int code = base->code_u;
         if (base == &RegsOf(&tlsContext)[5]) {
             EMIT(Mod<1>(op, &size) | modrm | 4);
             CContext *state = &tlsContext;
@@ -318,10 +304,10 @@ void makeEA(Tuple *instr, Tuple *op, int number, char *allRex, int extra, unsign
         REX_REG();
         break;
     case 0x4fe: {
-        int code = op->base->reg->field_c->code;
-        if (op->base->reg->field_c->field_20 == 5 || op->base->reg->field_c->field_20 == 0xd) {
+        int code = op->base->reg->base->code_u;
+        if (op->base->reg->base->number == 5 || op->base->reg->base->number == 0xd) {
             EMIT(get_mod(instr, op, &size) | modrm | 4);
-            unsigned char stack = tlsContext.registers[5].code & 7;
+            unsigned char stack = tlsContext.registers[5].code_u & 7;
             EMIT(stack << 3 | stack);
         } else {
             CContext *state = &tlsContext;
@@ -333,13 +319,13 @@ void makeEA(Tuple *instr, Tuple *op, int number, char *allRex, int extra, unsign
         break;
     }
     case 0x4ff: {
-        if (IndexRegInline<0>(op->index)->field_20 == 5) {
+        if (IndexRegInline<0>(op->index)->number == 5) {
             Tuple *t = op->base;
             op->base = op->index;
             op->index = t;
         }
-        int index = IndexRegInline<1>(op->index)->code;
-        int base = op->base->reg->field_c->code;
+        int index = IndexRegInline<1>(op->index)->code_u;
+        int base = op->base->reg->base->code_u;
         EMIT(get_mod(instr, op, &size) | modrm | 4);
         EMIT((op->flag_1c << 3 | index & 7) << 3 | base & 7);
         if (base > 7)
@@ -351,10 +337,10 @@ void makeEA(Tuple *instr, Tuple *op, int number, char *allRex, int extra, unsign
     }
     case 0x500: {
         tagSYM *base = get_local_base_reg(op, 0);
-        int index = IndexReg<0>(op->index)->code;
+        int index = IndexReg<0>(op->index)->code_u;
         EMIT(get_mod(instr, op, &size) | modrm | 4);
-        EMIT((op->flag_1c << 3 | index & 7) << 3 | base->code & 7);
-        if (base->code > 7)
+        EMIT((op->flag_1c << 3 | index & 7) << 3 | base->code_u & 7);
+        if (base->code_u > 7)
             rex |= 1;
         REX_REG();
         if (index > 7)
@@ -362,7 +348,7 @@ void makeEA(Tuple *instr, Tuple *op, int number, char *allRex, int extra, unsign
         break;
     }
     case 0x501: {
-        int index = IndexReg<1>(op->index)->code;
+        int index = IndexReg<1>(op->index)->code_u;
         EMIT(modrm | 4);
         EMIT((op->flag_1c << 3 | index & 7) << 3 | 5);
         size = 4;

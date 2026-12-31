@@ -1,18 +1,14 @@
 // build: /Zc:wchar_t-
 // Handles && and || while reading a statement: turns the pending compare into a
 // branch and patches the short-circuit target.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 struct tagSYMBOL;
 struct tagFUNC;
-struct tagSYM;
 
 
 
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *def;                         // 0x18
-};
 
 struct tagNODE {
     int op;                             // 0x00: 0x1b `&&`, 0x1c `||`

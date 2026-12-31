@@ -1,13 +1,13 @@
 // build: /O2 /GS
 // The removal of dead stores in SSA form. Reconstructed from the disassembly of
 // ssapeepscommon.obj.
+#include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include <malloc.h>
 #include "accessors.h"
 #include "context.h"
 
-struct tagSYM;
 struct tagBLOCK;
 enum tagMEMPOOL { MEMPOOL_SSA = 8 };
 
@@ -48,17 +48,6 @@ CHECKED_READ(registers)
 struct BlockList { tagBLOCK *first; tagBLOCK *last; };
 struct tagFUNC { char pad[8]; BlockList *blocks; };
 
-struct tagSYM {
-    char pad_0[8];
-    unsigned char kind;             // 0x08
-    char pad_9[3];
-    tagSYM *root;                   // 0x0c: the register that contains this one
-    char pad_10[0x10];
-    unsigned number;                // 0x20
-    char pad_24[4];
-    int offset;                     // 0x28
-    char pad_2c[0x64 - 0x2c];
-};
 
 struct tagTUPLIST { tagTUPLIST *next; Tuple *tuple; };
 

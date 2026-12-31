@@ -1,13 +1,6 @@
 // An overlapping register alias must have the same break in availability:
 // one range ending at pos and the next starting at nextStart (extraphysavail.cpp).
-struct tagSYM {
-    char pad_0[0xc];
-    tagSYM *aliases;                            // 0xc
-    tagSYM *nextAlias;                          // 0x10
-    char pad_14[0x10];
-    int width;                                  // 0x24
-    int offset;                                 // 0x28
-};
+#include "symbol.h"
 
 struct tagNCOLTUPRGN {
     tagNCOLTUPRGN *next;                        // 0
@@ -24,9 +17,9 @@ int __fastcall NColCanMakeAvail(unsigned pos, unsigned nextStart, tagSYM *reg)
     for (tagSYM *s = reg->aliases; s; s = s->nextAlias) {
         if (s == reg)
             continue;
-        if (s->offset >= reg->width + reg->offset)
+        if (s->offset >= reg->size + reg->offset)
             continue;
-        if (reg->offset >= s->width + s->offset)
+        if (reg->offset >= s->size + s->offset)
             continue;
         tagNCOLTUPRGN *r = NColFindFirstOverlappingAvailRegion(s, pos, pos);
         if (!r)

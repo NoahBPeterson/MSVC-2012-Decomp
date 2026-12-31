@@ -1,6 +1,6 @@
 // Writes the debug info of a lexical block and its children, inside its inline site when it has one.
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -67,20 +67,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 namespace OptDbg { struct SymDefRangeInfo; struct InlineeInfo; class CDbgInfoGenerator; }
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;
-    unsigned char kind;
-    char field_9[0x17];
-    int field_20;
-    char field_24[0x14];
-    int field_38;
-    int field_3c;
-    OptDbg::SymDefRangeInfo *info;
-    int field_44;
-    int field_48;
-    char field_4c[0x18];
-};
 struct tagFUNC {
     tagSYMBOL *symbol;
     char field_4[0x24];

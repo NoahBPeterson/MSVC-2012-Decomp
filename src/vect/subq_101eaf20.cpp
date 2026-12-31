@@ -1,6 +1,7 @@
 // Vectoriser: after a parallel loop body was split off into a function of its own, give that function its symbols.
 // The iterator comparison has its body here; every other callee is only declared.
 // build: ltcg
+#include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
@@ -59,12 +60,6 @@ struct tagSYMBOL {
 #pragma pack(pop)
 
 // A symbol as the optimizer holds it.
-struct tagSYM {
-    char pad_0[4];
-    tagSYMBOL *symbol;                                  // 0x04
-    char pad_8[0x40 - 8];
-    tagSYM *field_40;                                   // 0x40
-};
 
 
 struct tagSBVNEXTPOS {
@@ -127,8 +122,8 @@ void __fastcall VNF_SimpleDeadStores(tagFUNC *func);
 void __fastcall Vectorize_PAR_OutlineAfterSplitSym(tagFUNC *func1, tagFUNC *func2, tagSYM *symA, tagSYM *symB,
                                                    SymList &list, tagBV *bv)
 {
-    tagSYM *equivB = symB->field_40;
-    tagSYM *equivA = symA->field_40;
+    tagSYM *equivB = symB->copy;
+    tagSYM *equivA = symA->copy;
     void *savedSymtab = ((void *&)tlsContext.symtab);
     ((void *&)tlsContext.symtab) = func2->symbol->field_b2->field_4;
 

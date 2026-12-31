@@ -1,6 +1,7 @@
 // build: ltcg
 // RgnMdEmitCppFuncInfoStruct: makes the function-info record of a C++ function (its state
 // unwind map, try-block map and IP-to-state map) and emits it.
+#include "symbol.h"
 #include "context.h"
 struct tagSYMBOL;
 struct tagSYMTAB { int field_0; };
@@ -51,11 +52,6 @@ struct tagREGION {
     tagSYMBOL *funcInfo;        // 0x30
     tagSYMBOL *helper;          // 0x34
     int frameOffset;            // 0x38
-};
-struct tagSYM {
-    char field_0[0x20];
-    int kind;                   // 0x20
-    char field_24[0x64 - 0x24];
 };
 struct tagFUNC {
     tagSYMBOL *symbol;
@@ -147,7 +143,7 @@ tagSYMBOL *RgnMdEmitCppFuncInfoStruct(tagREGION *region)
     {
         initil **at = tail;
         RgnMdEmitIpToStateMap(&at, func);
-        if (func->frameReg->kind == 5) {
+        if (func->frameReg->kind_20 == 5) {
             initil *made = new_init(INIT_1);
             spot = at;
             *spot = made;

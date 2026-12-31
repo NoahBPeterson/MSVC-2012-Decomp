@@ -1,25 +1,16 @@
 // A register candidate that is only a copy of one variable: when all its definitions load that variable or are stored to
 // it, the loads go away and the uses may read the variable itself.
 // build: ltcg
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 enum { };
-struct tagSYM;
 struct tagBLOCK;
 enum tagMEMPOOL { DefaultPool = 0 };
 
 
 
-struct tagSYM {
-    TupleType type;
-    int field_4;
-    unsigned char kind, flags;
-    char field_a[2];
-    tagSYM *home;
-    char field_10[0x28];
-    int candidate, field_3c, field_40;
-};
 
 struct tagNCOLTUPNUMLIST {
     tagNCOLTUPNUMLIST *next;
@@ -144,7 +135,7 @@ void NColCheckCanUseLoadedMemOpr(tagNCOLLIFETIME *life)
         return;
 
     tagSYM *home = memory->sym->home;
-    if (home->candidate)
+    if (home->defs_38)
         return;
     if (home->field_40 != 1 || (home->kind != 5 && home->kind != 4 &&
         home->kind != 6 && home->kind != 3) || (home->flags & 2)) {

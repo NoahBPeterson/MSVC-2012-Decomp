@@ -1,4 +1,5 @@
 // build: ltcg
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 struct tagCALLGRAPHNODE;
@@ -31,10 +32,6 @@ struct ShadowParam {
     char field_0[0x3c];
     int field_3c;
 };
-struct tagSYM {
-    char field_0[12];
-    ShadowParam *shadow;
-};
 struct tagBLOCK {
     char field_0[0x1c];
     Tuple *first;
@@ -62,13 +59,13 @@ void GSRecordVulnerableParameters(tagFUNC *func)
     unsigned mask = 0;
     unsigned index = func->hiddenParam != 0;
     for (Tuple *p = entry->parameters; p; p = p->next) {
-        if (!p->sym->shadow->field_3c)
+        if (!p->sym->base->field_3c)
             mask |= 1u << index;
         if (++index == 32)
             break;
     }
     if (func->hiddenParam && SSGetBESym(func->hiddenParam) &&
-        !SSGetBESym(func->hiddenParam)->shadow->field_3c)
+        !SSGetBESym(func->hiddenParam)->base->field_3c)
         mask |= 1;
     sym->summary->bottomUp.set_ipSecureParamsBv(mask);
     GSCleanupShadowParams();

@@ -1,10 +1,10 @@
 // Remaining mdmiscw.obj lowering helpers.
+#include "symbol.h"
 #include "tuple.h"
 #include <string.h>
 #include "accessors.h"
 #include "context.h"
 
-struct tagSYM;
 struct tagSYMBOL;
 struct tagWVMUNDOINFO;
 struct tagMOD;
@@ -79,25 +79,6 @@ enum { SYMBOL_HAS_CORSIG = 0x2000000 };
 // Only what this file calls (include/tuple.h does not declare MakeSymSimple).
 enum { };
 
-struct tagSYM {
-    TupleType type;
-    union { int field_4; tagSYMBOL *local; };
-    unsigned char kind;                              // +8
-    unsigned char field_9;
-    unsigned char field_a;
-    char field_b;
-    union { tagSYM *field_c; tagSYMBOL *symbol; };
-    int field_10;
-    int field_14;
-    Tuple *field_18;
-    char field_1c[0x24 - 0x1c];
-    int size;                                        // +0x24
-    char field_28[0x34 - 0x28];
-    tagSYM *nextInOverlay;                           // +0x34
-    union { tagWVMUNDOINFO *undoInfo; tagBV *conflicts; };
-    unsigned long index;                             // +0x3c
-    char field_40[0x64 - 0x40];
-};
 struct tagWVMOVERLAY {
     tagWVMOVERLAY *next;
     tagSYM *first;
@@ -333,7 +314,7 @@ void WvmCollectDirectSubstCandidates(tagFUNC *func)
     Tuple *entry = Tuple::FindNext(func->graph->firstBlock->first, 0x17);
     int n = func->field_4 != 0;
     for (Tuple *p = entry->parameters; n++, p; p = p->next) {
-        if (p->sym->field_c->field_9 & 2)
+        if (p->sym->base->flags & 2)
             info->directSubst &= ~(1 << (unsigned char)(n - 1));
         if (n == 8)
             break;
@@ -344,7 +325,7 @@ void WvmCollectDirectSubstCandidates(tagFUNC *func)
         for (Tuple *dst = t->dst; dst; dst = dst->next) {
             if (dst->kind != 2)
                 continue;
-            tagSYM *base = dst->sym->field_c;
+            tagSYM *base = dst->sym->base;
             if (base->kind != 5)
                 continue;
             int i = 0;
@@ -353,7 +334,7 @@ void WvmCollectDirectSubstCandidates(tagFUNC *func)
             else {
                 i = func->field_4 != 0;
                 i++; for (Tuple *p = entry->parameters; p; p = p->next, i++) {
-                    if (base == p->sym->field_c)
+                    if (base == p->sym->base)
                         break;
                     if (i == 8)
                         break;
@@ -407,9 +388,9 @@ void WvmGetRelatedDefs(tagSYM *sym, tagBV *defs, Tuple *t)
     if (t->kind == 0x17)
         return;
     for (Tuple *leaf = t->src; leaf; leaf = leaf->next) {
-        if (IsSymOrReg(leaf) && leaf->sym->field_18) {
+        if (IsSymOrReg(leaf) && leaf->sym->def) {
             if (!(leaf->operandFlags & 0x80) || t->opcode == OP_LEA)
-                WvmGetRelatedDefs(sym, defs, leaf->sym->field_18);
+                WvmGetRelatedDefs(sym, defs, leaf->sym->def);
         } else if (leaf->kind == 2 && leaf->sym == sym && (!(leaf->operandFlags & 0x80) || t->opcode == OP_LEA)) {
             Tuple *def = leaf->ud_link;
             if (!def)
@@ -486,10 +467,10 @@ int WvmOverlayOneLocal(tagWVMOVERLAY *overlay, tagSYM *local)
         do {
             tagSYM *first = overlay->first;
             if (first->type.bits == type) {
-                if (first->size == local->size && !SbvTestBit(first->conflicts, local->index)
+                if (first->size == local->size && !SbvTestBit(first->conflicts, local->index_3c)
                     && !SbvAnyCommon(overlay->members, local->conflicts) && SameCorSig(*(tagCORSIG *volatile *)&sig, CorSigOf(first))) {
                     SbvOr(first->conflicts, local->conflicts);
-                    SbvSetBit(overlay->members, local->index);
+                    SbvSetBit(overlay->members, local->index_3c);
                     while (first->nextInOverlay)
                         first = first->nextInOverlay;
                     first->nextInOverlay = local;
@@ -589,7 +570,7 @@ void WvmUndoCSEs(tagFUNC *func)
     for (SymChunk *chunk = tlsContext.symtab->chunks; chunk; chunk = chunk->next)
         for (tagSYM *sym = chunk->syms; sym < chunk->end; sym++)
             if (sym->kind != 0x10)
-                sym->undoInfo = 0;
+                sym->defs_38 = 0;
 
     WvmUndoGetInfo(func);
     WvmUndoAddrCSEs(func);

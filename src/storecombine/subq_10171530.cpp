@@ -1,4 +1,5 @@
 // Follow a store's SSA operands until the chain reaches memory or a broadcast.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -9,12 +10,6 @@ struct Chaintbl {
     int width, elementSize;
 };
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    char field_9[0x20 - 9];
-    unsigned number;
-};
 
 struct SsaDefUses {
     int count;

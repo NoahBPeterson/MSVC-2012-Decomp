@@ -1,12 +1,8 @@
 // Local memory colouring in bgi.obj.
+#include "symbol.h"
 #include "tuple.h"
 struct tagFUNC;
 struct tagSYMBOL { char pad[0x24]; int size; };
-struct tagSYM {
-    char pad[8];
-    unsigned char kind;
-    tagSYMBOL *sym;
-};
 struct tagSYMLIST { tagSYMLIST *next; tagSYMBOL *sym; };
 struct _tag_NSYMLIST { unsigned count; tagSYMLIST *head; };
 enum MemoryType { MT_UNKNOWN, MT_ONE };

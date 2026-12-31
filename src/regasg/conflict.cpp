@@ -1,19 +1,10 @@
 // build: ltcg /Ob1
 // Resolving a register conflict by spilling one of the two values.
+#include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM {
-    char pad[8];
-    unsigned char kind;
-    char pad_9[3];
-    tagSYM *base;
-    char pad_10[0x10];
-    unsigned long number;                // 0x20
-    int field_24;                        // 0x24
-    int offset;
-};
 enum tagMEMPOOL { Temp = 9 };
 void SbvSetBit(tagBV *, unsigned long);
 void SbvOr(tagBV *, tagBV *);

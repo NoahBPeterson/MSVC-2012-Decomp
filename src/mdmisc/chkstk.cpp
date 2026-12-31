@@ -1,13 +1,11 @@
 // Growing the stack by an amount that may need its pages touched (mdmisc.obj).
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 extern TupleType g_103fa808;        // the type of an address
 extern TupleType g_103fa810;        // the type of the condition codes
 
 struct tagSYMBOL;
-struct tagSYM {
-    unsigned char field_0[0x64];
-};
 
 
 tagSYMBOL *libentry(const char *name, int, unsigned long);

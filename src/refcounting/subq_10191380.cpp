@@ -2,17 +2,12 @@
 // RefCounting::GetLifetimeFromPushState from refcounting.obj: the lifetime of the
 // operand a push-state tuple pushes, using the funclet's tuple list.
 
+#include "symbol.h"
 #include "tuple.h"
 #include "pool.h"
 #include <map>
 
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;             // +0x08
-    char field_9[11];
-    int lifetime;                   // +0x14
-};
 
 struct tagSYMBOL {
     char field_0[0x34];

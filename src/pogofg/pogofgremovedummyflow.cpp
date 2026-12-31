@@ -1,7 +1,7 @@
 // Removes the dummy jumps that end blocks, with their edges, and threads the graph again.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagARC;
@@ -37,12 +37,6 @@ struct tagFUNC {
     tagFLOWGRAPH *graph;
 };
 #pragma pack(push, 1)
-struct tagSYM {
-    char field_0[0x35];
-    char kind35;
-    char field_36;
-    Tuple *label;
-};
 #pragma pack(pop)
 struct tagPROBEINFO {
     char field_0[0x20];

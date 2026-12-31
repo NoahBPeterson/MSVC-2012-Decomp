@@ -1,18 +1,10 @@
 // build: ltcg
 // Choosing a replacement symbol for a value that spans two ranges.
+#include "symbol.h"
 #include "tuple.h"                                  // TupleType with its copy constructor: passed by value as a copy
 
 // The fields of a symbol this function reads: its type, the first symbol of its overlay chain, the chain link, and
 // the size and offset of the piece it covers.
-struct tagSYM {
-    TupleType type;                                 // 0x0
-    char pad[8];
-    tagSYM *first;                                // 0xc
-    tagSYM *next;                                 // 0x10
-    char pad2[0x10];
-    int size;                                       // 0x24
-    int offset;                                     // 0x28
-};
 
 // The body of ncolormd/regclass.cpp (0x101ab430), here so the whole-program link knows that the call leaves edx alone:
 // the original keeps the walk pointer `p` in edx over it.

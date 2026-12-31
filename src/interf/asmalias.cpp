@@ -5,36 +5,11 @@
 // The whole-program link has to see SymSetAddrTaken's body here. The original keeps two volatile registers across
 // its call, which the compiler only does when it has looked into the callee; with a bare declaration it saves other
 // registers instead. c2.dll was linked that way, the body coming from sym.obj.
+#include "symbol.h"
 #include "tuple.h"
 
 // The symbol as this code reads it. The offsets are those of src/include/internal.h, which has no members for the
 // flag bytes; they are the bytes 1 to 3 of field_8.
-struct tagSYM {
-    int field_0;
-    int field_4;
-    union {
-        int field_8;
-        struct {
-            unsigned char byte_8;
-            unsigned char flags;          // 9: bit 1 is set on a symbol whose address is taken
-            unsigned char field_a;        // a: bit 4 is set on the chain of a read operand of kind 2
-            unsigned char field_b;
-        };
-    };
-    tagSYM *field_c;                  // heads a chain of symbols, linked through field_10
-    tagSYM *field_10;
-    int field_14;
-    int field_18;
-    int field_1c;
-    int field_20;
-    tagSYM *field_24;
-    int field_28;
-    tagSYM *field_2c;
-    int field_30;
-    int field_34;
-    void *field_38;
-    tagSYM *field_3c;
-};
 
 // Mark the symbol, and every symbol on its chain, as having its address taken. The original was laid out under the
 // recorded profile and is one byte longer (24 against 23); the instructions are the same.
@@ -43,7 +18,7 @@ void __fastcall SymSetAddrTaken(tagSYM *sym)
 {
     if (sym->flags & 2)
         return;
-    for (tagSYM *s = sym->field_c; s; s = s->field_10)
+    for (tagSYM *s = sym->base; s; s = s->next)
         s->flags |= 2;
 }
 
@@ -70,11 +45,11 @@ void __fastcall FlagNakedAsmParams(tagFUNC *func)
     for (Tuple *n = (Tuple *)t->field_2c; n; n = n->next) {
         tagSYM *sym = (tagSYM *)n->field_24;
         if (sym) {
-            if (sym->field_c->field_10 == 0)
+            if (sym->base->next == 0)
                 sym->flags |= 2;
             else
                 SymSetAddrTaken(sym);
-            for (tagSYM *x = sym->field_c; x; x = x->field_10) {
+            for (tagSYM *x = sym->base; x; x = x->next) {
                 x->field_a |= 0x10;
                 x->flags |= 4;
             }
@@ -97,7 +72,7 @@ void __fastcall ProcessAsmAliasing(Tuple *t)
             switch (s->kind) {
             case 2:
                 // `continue`, not `break`: this case ends at the loop's own advance, as the original does.
-                for (tagSYM *x = ((tagSYM *)s->field_24)->field_c; x; x = x->field_10)
+                for (tagSYM *x = ((tagSYM *)s->field_24)->base; x; x = x->next)
                     x->field_a |= 0x10;
                 continue;
             case 3:
@@ -111,11 +86,11 @@ void __fastcall ProcessAsmAliasing(Tuple *t)
             }
             if (!sym)
                 continue;
-            if (sym->field_c->field_10 == 0)
+            if (sym->base->next == 0)
                 sym->flags |= 2;
             else
                 SymSetAddrTaken(sym);
-            for (tagSYM *x = sym->field_c; x; x = x->field_10)
+            for (tagSYM *x = sym->base; x; x = x->next)
                 x->flags |= 4;
         }
         for (Tuple *d = u->dst; d; d = d->next) {
@@ -132,7 +107,7 @@ void __fastcall ProcessAsmAliasing(Tuple *t)
             }
             if (!sym)
                 continue;
-            if (sym->field_c->field_10 == 0)
+            if (sym->base->next == 0)
                 sym->flags |= 2;
             else
                 SymSetAddrTaken(sym);

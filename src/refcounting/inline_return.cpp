@@ -1,11 +1,8 @@
 // build: ltcg /Ob1 /EHs-c-
+#include "symbol.h"
 #include "tuple.h"
 #include "pool.h"
 #include <map>
-struct tagSYM {
-    char field_0[0x14];
-    int lifetime;
-};
 struct RefList {
     RefList *next;
     Tuple *instruction;

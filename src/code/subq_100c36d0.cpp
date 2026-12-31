@@ -1,5 +1,6 @@
 // build: /O2 /Oy
 // The last part of an instruction in the x64 code generator (code.obj): its displacement or its immediate.
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
@@ -20,15 +21,6 @@ struct tagSYMBOL {
     unsigned char onParameterBase : 1;
 };
 
-struct tagSYM {
-    void *field_0;
-    tagSYMBOL *symbol;                              // 0x04
-    unsigned char kind;                             // 0x08
-    char field_9[3];
-    tagSYM *root;                                   // 0x0c
-    char field_10[0x18];
-    int offset;                                     // 0x28
-};
 
 
 struct tagFUNC {

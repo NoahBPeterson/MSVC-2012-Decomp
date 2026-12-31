@@ -1,19 +1,7 @@
 // Hang a renamed definition on the definitions its operands come from, so that killing one of them kills it too.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM {
-    int field_0[2];                                     // 0x00
-    unsigned char kind;                                 // 0x08, 1: a register
-    unsigned char field_9;                              // 0x09
-    unsigned char field_a;                              // 0x0a
-    unsigned char field_b;                              // 0x0b
-    tagSYM *owner;                                      // 0x0c
-    int field_10;                                       // 0x10
-    int field_14[3];                                    // 0x14
-    unsigned number;                                    // 0x20
-    int field_24[8];                                    // 0x24
-    unsigned char field_44;                             // 0x44
-};
 
 
 struct tagOPTRENAME;
@@ -50,17 +38,17 @@ static __forceinline int IsKind(Tuple *t, int kinds)
 static __forceinline bool HasSsaLink(Tuple *leaf)
 {
     if (NoCodeGenPass.value)
-        return leaf->kind == 1 || (leaf->kind == 2 && (leaf->sym->field_44 & 4));
+        return leaf->kind == 1 || (leaf->kind == 2 && (leaf->sym->flags_44 & 4));
     if (leaf->kind == 1)
         return true;
     if (leaf->kind != 2)
         return false;
     tagSYM *sym = leaf->sym;
-    if (sym->owner->field_10)
+    if (sym->owner_sym->field_10)
         return false;
     if (sym->kind != 3 && sym->kind != 4 && sym->kind != 5 && sym->kind != 6)
         return false;
-    return !(sym->field_9 & 2) || !(sym->field_a & 0x80);
+    return !(sym->flags & 2) || !(sym->field_a & 0x80);
 }
 
 // @ 0x101e60f0 forced shrinkwrap off; cse L3#4 off; cse L3#5 off; cse L7#17 off; cse L7#20 off; cse L7#23 off; cse L9#7 off; cse L9#8 off; cse L9#9 off; cse L16#17 off; cse L16#20 off; cse L16#23 off

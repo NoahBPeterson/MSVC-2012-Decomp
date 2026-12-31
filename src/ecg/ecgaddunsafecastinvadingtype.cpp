@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Notes the types that a cast between a pointer to a class and a plain value can let in or out.
+#include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "access.h"
@@ -83,12 +84,6 @@ struct tagSYMBOL {
     tagCALLGRAPHNODE *node;
 };
 #pragma pack(pop)
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    char field_9[0x17];
-    int number;
-};
 struct tagFUNC {
     tagSYMBOL *symbol;
     int field_4;

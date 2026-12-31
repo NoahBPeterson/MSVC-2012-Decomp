@@ -1,8 +1,5 @@
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *def;
-};
 
 // Makes the instruction for the high half of a product, with a new register for it if none is given.
 // @ 0x10158330 exact

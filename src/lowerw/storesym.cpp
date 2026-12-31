@@ -1,13 +1,10 @@
 // build: /Oy
 // Symbol-store lowering in lowerw.obj.
+#include "symbol.h"
 #include "tuple.h"
 extern TupleType g_103f99c4;
 Tuple *WvmMakeUnary(unsigned long, TupleType, Tuple *);
 Tuple *WvmMakeInstr(unsigned long, TupleType);
-struct tagSYM {
-    char pad_0[8];
-    unsigned char kind;  // +8
-};
 
 // @ 0x100eb240 forced 0,1,5/2,3,4; reg sym edx
 void __fastcall WvmLoStoreSym(Tuple *t)

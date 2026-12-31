@@ -2,6 +2,7 @@
 // Collect keys for user symbols that do not cover the full range of their base.
 // Both sparse input sets use the same symbol table. Each has its own cursor, and its own copy of the helpers (Set), as
 // the original treats the two loops differently: the profile saw other counts in each.
+#include "symbol.h"
 #include "bitvector.h"
 #include <intrin.h>
 #include "context.h"
@@ -15,15 +16,6 @@ struct tagSBVNEXTPOS {
 };
 #pragma pack(pop)
 
-struct tagSYM {
-    char field_0[0xc];
-    tagSYM *base;
-    char field_10[0x10];
-    unsigned long key;
-    int size;
-    int offset;
-    char field_2c[0x38];
-};
 struct SymChunk {
     char header[0xc];
     tagSYM slots[32];

@@ -1,18 +1,10 @@
 // build: ltcg
 // Follow definitions to user variables, collecting the union of reaching
 // definitions even if another operand has already made the count unknown.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 struct tagBV;
-struct tagSYM;
-struct tagSYM {
-    char pad_0[9];
-    unsigned char flags;
-    char pad_a;
-    unsigned char flags_b;
-    char pad_c[0xc];
-    Tuple *def;
-};
 // This file's own link puts the thread's state at offset 0x30; the members have to stand at the original's offsets.
 // Stands here because the caller relies on edx, which it leaves alone.
 __declspec(noinline) int __fastcall MscCorManagedMemAccessIntrin(unsigned short op)

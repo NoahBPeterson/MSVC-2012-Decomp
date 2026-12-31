@@ -2,6 +2,7 @@
 // Removing assume tuples from the instruction stream during global optimisation.
 // Walks every tuple of the function and drops the ones that are assumptions.
 // @ 0x10155fc0 forced 0,1,2,3,4,24,25,5,23,6,19,20,22,21/7,8,9,10,11,12,13,14,15,16,17,18; speed off; frame align pad; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; cse L35#2 off; cse L37#2 off; slot _next$1 -8; slot _found -12; reg t382 ecx; reg t391 ecx
+#include "symbol.h"
 #include "flowblocks.h"
 #include "accessors.h"
 
@@ -14,12 +15,6 @@ void GoptRemove(Tuple *t);             // 0x10156ee0, void __fastcall
 void SymSetSyDef(tagSYM *sym, Tuple *unused); // 0x101137a0, void __fastcall
 tagSYM *HshEnterAssign(Tuple *t, unsigned char flag); // 0x100d8d20, __fastcall
 
-struct tagSYM {
-    char pad_0[0xc];
-    void *field_0c;                    // 0xc
-    char pad_10[8];                    // 0x10-0x17
-    void *field_18;                    // 0x18
-};
 
 struct tagSymInner {
     char pad_0[0x10];
@@ -64,7 +59,7 @@ void GoptRemoveAssumes(tagFUNC *func)
                 Tuple *found;            // the use, then the assignment made for it
                 if (KindMask(dst)) {
                     tagSYM *sym = dst->sym;
-                    if (sym->field_18) {
+                    if (sym->field_18_p) {
                         Tuple *use = Tuple::FindUse(t, &found);
                         if (use && use->opcode == 0x577) {
                             Tuple::Remove(use, 0);
@@ -80,9 +75,9 @@ void GoptRemoveAssumes(tagFUNC *func)
                         Tuple::InsertBefore, t);
                     dst = copy->dst;
                     found = copy;            // after the load of dst, as in the original
-                    if (KindMask(dst) && Read_sym(dst)->field_18) {
-                        if (((tagSymInner *)Read_sym(dst)->field_0c)->field_10 == 0)
-                            Read_sym(dst)->field_18 = 0;
+                    if (KindMask(dst) && Read_sym(dst)->field_18_p) {
+                        if (((tagSymInner *)Read_sym(dst)->base_p)->field_10 == 0)
+                            Read_sym(dst)->field_18_p = 0;
                         else
                             SymSetSyDef(Read_sym(dst), 0);
                     }

@@ -1,3 +1,4 @@
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
@@ -7,12 +8,6 @@ extern const unsigned long RegAttrib[];
 struct SsaUse { void *sym; class Tuple *use; };
 struct SsaDefUses { unsigned count; unsigned capacity; SsaUse *list; };
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    char field_9[0x17];
-    unsigned number;
-};
 
 Tuple *__fastcall PpSsaFindDef(Tuple *use, Tuple **def);
 int __fastcall PpSsaIsTailMergeCand(Tuple *a, Tuple *b);

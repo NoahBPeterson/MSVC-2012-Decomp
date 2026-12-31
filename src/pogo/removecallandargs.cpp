@@ -1,14 +1,10 @@
 // Removes a call and the instructions that compute its arguments.
 // build: ltcg
+#include "symbol.h"
 #include "tuple.h"
 struct tagHASH {
     char field_0[0xc];
     Tuple *tup;
-};
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *def;
-    tagHASH *hash;
 };
 void Opaque(const void *);
 // Stand-in: the real one does not read its second argument.

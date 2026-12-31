@@ -1,6 +1,7 @@
 // build: ltcg
 // RdrGetCondCode: turns the top expression into a condition code (compares it
 // with 0 when it is not a compare already), reader.obj.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 #pragma warning(disable: 4091)
@@ -13,16 +14,6 @@ struct tagTUPSTACK {
     int flags;                                      // +0xc
 };
 
-struct tagSYM {
-    int field_0;
-    int field_4;
-    unsigned char kind;                             // +8
-    unsigned char pad_9[3];
-    int field_c;
-    int field_10;
-    int field_14;
-    int def;                                        // +0x18
-};
 
 struct s_realt { float value; };
 
@@ -104,7 +95,7 @@ unsigned char __fastcall RdrGetCondCode(tagTUPSTACK **pstk)
             && t->kind != 6 && t->prev != 0)
             t = t->prev;
         if ((t->flags & 1) && t->opcode == 0x510
-            && (t->dst->kind != 1 || t->dst->reg == 0 || t->dst->sym->kind != 3 || t->dst->sym->def == 0)
+            && (t->dst->kind != 1 || t->dst->reg == 0 || t->dst->sym->kind != 3 || t->dst->sym->def_int == 0)
             && CurrentState()->compilingInlinee == 0)
             warning(4, 0x2c2);
     }

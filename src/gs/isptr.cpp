@@ -1,3 +1,4 @@
+#include "symbol.h"
 #pragma pack(push, 1)
 struct tagSYMBOL {
     char field_0[0x3b];
@@ -5,14 +6,6 @@ struct tagSYMBOL {
     unsigned field_3b_5 : 27;
 };
 #pragma pack(pop)
-struct tagSYM {
-    int type;
-    tagSYMBOL *symbol;
-    char field_8[2];
-    unsigned char flags_a;
-    char field_b;
-    tagSYM *root;
-};
 
 // 1 when a symbol is a pointer as far as /GS cares: marked so, or of a pointer kind.
 // @ 0x10051120 exact

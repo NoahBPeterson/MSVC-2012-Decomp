@@ -1,17 +1,8 @@
 // globdf.obj: marking indirect references as live.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM {
-    char pad_0[0x1c];
-    void *field_1c;               // 0x1c
-    char pad_20[0x19];            // 0x20..0x38
-    unsigned char field_39;       // 0x39
-    char pad_3a[2];               // 0x3a..0x3b
-    void *field_3c;               // 0x3c
-    char pad_40[0x10];            // 0x40..0x4f
-    void *field_50;               // 0x50
-};
 
 
 void __fastcall GdfMarkNonDeadIndirs(tagSYM *sym);
@@ -23,7 +14,7 @@ void GdfMarkNonDeadIndirs(tagSYM *sym)
     if (sym->field_50 == g)
         return;
     sym->field_50 = g;
-    Tuple *t = (Tuple *)sym->field_1c;
+    Tuple *t = (Tuple *)sym->field_1c_p;
     if (t) {
         if (t->field_4 == 0x4fe) {
             sym->field_39 = 0;
@@ -34,7 +25,7 @@ void GdfMarkNonDeadIndirs(tagSYM *sym)
         if (t->field_4 == 0x51a)
             return;
     }
-    void *list = sym->field_3c;
+    void *list = sym->field_3c_p;
     while (list) {
         GdfMarkNonDeadIndirs((tagSYM *)*(void **)((char *)list + 8));
         list = *(void **)list;

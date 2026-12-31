@@ -1,14 +1,10 @@
 // Hash-table rebuild and rehash helpers of the global optimiser.
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 CHECKED_READ(line)
 
-struct tagSYM {
-    char pad_0[0x18];
-    Tuple *field_18;
-    void *field_1c;
-};
 
 struct tagBLOCK {
     char field_0[0x1c];
@@ -40,13 +36,13 @@ static __forceinline int LeafMask(Tuple *t)
     return mask;
 }
 
-// @ 0x100a6240 forced 0,1,2,12,13,21,22,27,3,4,5,6,7,14,15,16,26,17,18,20,9,10,11,23,24,25~,8,19; slot _mask$9070 -12; slot _use$9005 -8; speed off; counts entry=1000 L24#1=0/1 fill
+// @ 0x100a6240 forced 0,1,2,12,13,21,22,27,3,4,5,6,7,14,15,16,26,17,18,20,9,10,11,23,24,25~,8,19; slot _mask$9938 -12; slot _use$9873 -8; speed off; counts entry=1000 L24#1=0/1 fill
 void GoptRebuildHashTable(tagFUNC *fn)
 {
     Tuple *t;
     for (t = fn->graph->head->first; t; t = t->next) {
         if ((t->flags & TUPLE_IS_INSTR) && t->dst && LeafMask(t->dst))
-            t->dst->sym->field_1c = 0;
+            t->dst->sym->field_1c_p = 0;
     }
 
     Tuple *end = fn->graph->tail->last;
@@ -60,7 +56,7 @@ void GoptRebuildHashTable(tagFUNC *fn)
             tlsContext.sourceLine = Read_line(t) + fn->baseLine;
         if (t->opcode == 0x510) {
             Tuple *dst = t->dst;
-            if (LeafMask(dst) && dst->sym->field_18 && GoptLocalForwardCopyPropagation(t))
+            if (LeafMask(dst) && dst->sym->def && GoptLocalForwardCopyPropagation(t))
                 continue;
         }
         if (t->opcode == 0x53d) {
@@ -68,7 +64,7 @@ void GoptRebuildHashTable(tagFUNC *fn)
             if (Tuple::FindUse(t, &use)->kind == 0x10)
                 continue;
         } else if (t->kind == 0x10) {
-            t = t->src->sym->field_18;
+            t = t->src->sym->def;
         }
         GoptRehashLexicalHelper(t, 1, 0, 1, 0);
     }

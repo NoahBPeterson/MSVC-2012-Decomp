@@ -1,6 +1,6 @@
 // Builds a debug-info generator for one function and its symbol writer.
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -67,14 +67,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 namespace OptDbg { struct SymDefRangeInfo; struct InlineeInfo; }
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;
-    char field_8[0x18];
-    int field_20;
-    char field_24[0x1c];
-    OptDbg::SymDefRangeInfo *info;
-};
 struct tagFUNC {
     tagSYMBOL *symbol;
 };

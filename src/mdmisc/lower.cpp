@@ -1,10 +1,8 @@
 // Whether an immediate operand may be replaced by a register that holds the same value.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM {
-    unsigned char field_0[0x64];
-};
 
 static __forceinline int IsPhysReg(Tuple *t, int reg) { return t->reg == &tlsContext.registers[reg]; }
 enum { REG_SP = 5, REG_BP = 6 };

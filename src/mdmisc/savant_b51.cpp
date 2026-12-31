@@ -1,5 +1,6 @@
 // mdmisc.obj and switch.obj reconstructions: the entry/exit lowering of a function,
 // and choosing how a switch is emitted.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -16,20 +17,6 @@ struct tagSYMBOL {
 };
 
 // A register or stack symbol of the current function, 0x64 bytes each.
-struct tagSYM {
-    tagSYM *field_0;         // 0x00
-    tagSYMBOL *symbol;       // 0x04
-    unsigned char kind;      // 0x08
-    unsigned char flags;     // 0x09
-    unsigned char flags2;    // 0x0a
-    char pad_b;
-    tagSYM *base;            // 0x0c
-    char pad_10[0x10];
-    unsigned long field_20;  // 0x20: register number
-    char pad_24[8];
-    int stackOffset;         // 0x2c
-    char pad_30[0x34];
-};
 
 struct tagSYMLIST {
     tagSYMLIST *next;
@@ -156,7 +143,7 @@ static __forceinline void ShiftLocals(int delta)
             unsigned char kind = sym->kind;
             if (kind == 0x10)
                 continue;
-            unsigned char overlaid = (sym->flags2 >> 1) & 1;
+            unsigned char overlaid = (sym->flags_a >> 1) & 1;
             if ((kind == 3 || kind == 4) && !overlaid) {
                 if (kind == 3) {
                     if (sym->flags & 0x20)
@@ -216,7 +203,7 @@ void __fastcall MdmInsertEntryExit(tagFUNC *func)
     for (SymChunk *chunk = tlsContext.symtab->first; chunk; chunk = chunk->next)
         for (tagSYM *sym = chunk->elems; sym < chunk->end; ++sym)
             if (sym->kind != 0x10)
-                sym->flags2 &= ~2;
+                sym->flags_a &= ~2;
 
     Tuple *t = (*func->field_8)->first->next;
     while (t && t->kind != 0x17)
@@ -226,7 +213,7 @@ void __fastcall MdmInsertEntryExit(tagFUNC *func)
             for (tagSYMLIST *p = StkGetOverlayedSyms(param->sym); p; p = p->next) {
                 tagSYM *sym = p->sym;
                 if (sym->kind != 5) {
-                    sym->flags2 |= 2;
+                    sym->flags_a |= 2;
                     if (sym->kind == 3)
                         sym->stackOffset += delta2;
                     else

@@ -1,16 +1,6 @@
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM {
-    char field_0[0xc];
-    tagSYM *root, *next;
-    int field_14;
-    void *field_18;
-    int field_1c;
-    unsigned long bitIndex;
-    int size, offset;
-    char field_2c[0xc];
-    unsigned char live, dead;
-};
 unsigned char GdfIsSymLive(tagSYM *, tagBV *);
 void SbvClrBit(tagBV *, unsigned long);
 void SbvSetBit(tagBV *, unsigned long);
@@ -30,7 +20,7 @@ void GdfSetSymDead(Tuple *t, tagBV *live, tagBV *dead)
         if (!state->tls_dd84)
             t->operandFlags |= 0x4000;
     }
-    if (!sym->field_18) {
+    if (!sym->field_18_p) {
         for (tagSYM *part = sym->root; part; part = part->next) {
             if (covers(sym, part)) {
                 unsigned long bit = part->bitIndex;

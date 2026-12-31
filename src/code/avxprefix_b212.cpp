@@ -1,15 +1,10 @@
 // build: /Zc:wchar_t-
 // The VEX and XOP prefixes of the x64 code generator.
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 
 
-struct tagSYM {
-    char field_0[0x20];
-    unsigned number;                                // 0x20: 0x90..0x15f are the xmm and ymm registers
-    char field_24[8];
-    unsigned char encoding;                         // 0x2c: the register's number in an instruction
-};
 
 
 extern const long long Opcode_dope[];
@@ -150,7 +145,7 @@ int encodeAVXPrefix(Tuple *t, char *out, unsigned char rex, int w)
             break;
         case 0x3b1: case 0x3b3: case 0x3b4: case 0x3b5: case 0x3b6: case 0x3b7: case 0x3b9: case 0x3ba:
             v = t->src;
-            
+
             if (Read_kind(Read_next(Read_src(t))) == 7 || Read_kind(Read_next(Read_src(t))) == 4 ||
                 (Read_kind(Read_next(Read_src(t))) == 3 && Read_next(Read_src(t))->opcode != 0x4fc) ||
                 (Read_kind(Read_next(Read_src(t))) == 5 && (Read_next(Read_src(t))->opcode == 0x502 || Read_next(Read_src(t))->opcode == 0x503)))
@@ -204,7 +199,7 @@ int encodeAVXPrefix(Tuple *t, char *out, unsigned char rex, int w)
     }
 
     if (v)
-        last.vvvv = ~v->reg->encoding;
+        last.vvvv = ~v->reg->encoding_b;
     else
         last.vvvv = 0xf;
 

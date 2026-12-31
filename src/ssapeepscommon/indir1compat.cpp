@@ -1,16 +1,9 @@
 // build: /O2
 // Whether two memory operands address the same object through the same registers.
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    char field_9[3];
-    tagSYM *root;
-    char field_10[0x10];
-    unsigned number;
-};
 extern const unsigned long RegAttrib[];
 int SymCmpSym(tagSYM *a, tagSYM *b);
 CHECKED_READ(kind)

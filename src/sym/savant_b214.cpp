@@ -1,5 +1,6 @@
 // Batch 214: RdrShortCircuit (reader.obj), MscAllocateSegments (misc.obj) and SymMakeEquiv (sym.obj),
 // each written from its disassembly with the types it uses.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -8,7 +9,6 @@ enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };
 
 // The 32-bit instruction type: bits 0..11 the size, 12..16 the base type.
 
-struct tagSYM;
 struct tagSYMBOL;
 struct tagFUNC;
 struct tagBLOCK;
@@ -38,22 +38,6 @@ struct tagNODE {
 };
 
 // The back-end symbol, as these functions read it.
-struct tagSYM {
-    TupleType type;                                 // +0
-    tagSYMBOL *symbol;                              // +4
-    unsigned char kind;                             // +8
-    char field_9[3];
-    tagSYM *base;                                   // +0xc
-    tagSYM *nextEquiv;                              // +0x10
-    char field_14[4];
-    Tuple *definition;                              // +0x18
-    char field_1c[8];
-    unsigned long number;                           // +0x24
-    long size;                                      // +0x28
-    long offset;                                    // +0x2c
-    char field_30[4];
-    unsigned char alignment;                        // +0x34
-};
 
 extern TupleType g_103ea4cc;
 extern const unsigned char TupCCInverse[];

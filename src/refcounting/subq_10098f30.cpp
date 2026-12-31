@@ -1,6 +1,7 @@
 // refcounting.obj: RefCounting::CompleteRefInstrFromInliner - puts the reference instruction back in front of the
 // statements that were inlined for its call, and marks where they begin and end.
 // build: ltcg
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -11,12 +12,6 @@ struct tagARGMAP {
 };
 
 struct tagSYMINFO { int field_0; int field_4; };
-struct tagSYM {
-    char field_0[0xc];
-    tagSYMINFO *info;                                   // 0x0c
-    char field_10[8];
-    struct Tuple *def;                                  // 0x18
-};
 
 
 Tuple *SduTreeTop(Tuple *t);

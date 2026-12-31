@@ -2,6 +2,7 @@
 // tuples, and the driver that copies one in.
 // Offsets are read off 17.00.61030.
 
+#include "symbol.h"
 #include <intrin.h>
 #include "accessors.h"
 
@@ -10,7 +11,6 @@
 CHECKED_READ(field_1c)
 
 struct tagSYMBOL;
-struct tagSYM;
 struct tagFUNC;
 struct tagCANDIDATES;
 struct tagINL_WARNING;
@@ -49,12 +49,6 @@ struct tagSYMBOL {
     unsigned field_5c;                              // 0x5c
     char pad_60[0x2d];
     unsigned char field_8d;                         // 0x8d
-};
-struct tagSYM {
-    char pad_0[0xc];
-    tagSYM *field_c;                                // 0xc
-    char pad_10[0x5c - 0x10];
-    unsigned field_5c;                              // 0x5c
 };
 struct tagFUNC {
     tagSYMBOL *sym;                                 // 0x0
@@ -118,7 +112,7 @@ static __forceinline tagSYMBOL *CalleeOf(Tuple *call)
     Tuple *target = call->src;
     if (target->kind == 4)
         return (tagSYMBOL *)target->field_24;
-    return *(tagSYMBOL **)((char *)((tagSYM *)target->field_24)->field_c + 4);
+    return *(tagSYMBOL **)((char *)((tagSYM *)target->field_24)->base + 4);
 }
 
 CHECKED_READ(profileMode)

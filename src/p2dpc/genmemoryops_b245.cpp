@@ -1,6 +1,7 @@
 // build: ltcg /GS
 // Five of the six kinds of memory operation (the sixth is in genmemoryop.cpp): one read or write when the address
 // has a single target, a switch over the targets otherwise.
+#include "symbol.h"
 #include "tuple.h"
 #include <map>
 #include <vector>
@@ -13,11 +14,6 @@ struct tagSBVNEXTPOS {
     tagBV *words;
     unsigned long number;
     unsigned long bits;
-};
-struct tagSYM {
-    char field_0[0x38];
-    unsigned number;                    // 0x38
-    tagBV *targets;                     // 0x3c
 };
 struct ptrInfo {
     int isBuffer;
@@ -153,7 +149,7 @@ void DPCCodeEmitter::GenMemoryOp(Tuple *t, unsigned width, unsigned offset, BASE
         unsigned accessCount;
         BASE_TYPE_ID_TYPE accessType;
         unsigned accessOffset;
-        const unsigned number = SymKeyToSym(SbvNext(targets))->number;
+        const unsigned number = SymKeyToSym(SbvNext(targets))->number_38;
         const unsigned tag = number;
         BufferMap::const_iterator it = infos->find(tag);
         __assume(!IsEnd(infos, it));
@@ -181,7 +177,7 @@ void DPCCodeEmitter::GenMemoryOp(Tuple *t, unsigned width, unsigned offset, BASE
             BASE_TYPE_ID_TYPE accessType = type;
             unsigned accessOffset = offset;
             do {
-                const unsigned number = SymKeyToSym(key)->number;
+                const unsigned number = SymKeyToSym(key)->number_38;
                 const unsigned tag = number;
                 BufferMap::const_iterator it = infos->find(tag);
                 __assume(!IsEnd(infos, it));

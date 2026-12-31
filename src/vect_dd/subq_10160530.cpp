@@ -1,18 +1,13 @@
 // build: ltcg
 // @ 0x10160530 forced 0,9,11,13,14,15,18,16,17,19,20,21,22,25,26,27,33,12,38,23,24,34,35,36,37,28,32,1,2,3,4,8,5,29,30,31,10,6,7~
 // DD_CreateEquations_ParseArrayBase: parses an array base expression into equations.
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 CHECKED_READ(next)
 CHECKED_READ(kind)
 CHECKED_READ(definition)
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    char field_9[0xf];
-    Tuple *definition;      // 0x18
-};
 
 class DataDependence {
     static bool DD_IsAPseudoDimension(Tuple *);

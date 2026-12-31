@@ -1,5 +1,6 @@
 // build: /O2
 // Back-end symbol keys: every symbol of a function's table has a key, handed out in blocks of 32.
+#include "symbol.h"
 #include "bitvector.h"
 #include <string.h>
 #include "context.h"
@@ -15,13 +16,6 @@ struct VectorPools {
 };
 
 // A back-end symbol, 0x64 bytes.
-struct tagSYM {
-    char field_0[0x20];
-    unsigned long key;                      // +0x20: the symbol's number in its function
-    char field_24[8];
-    tagSYM *nextFree;                       // +0x2c: the next free symbol of its class
-    char field_30[0x64 - 0x30];
-};
 
 // A block of 32 symbols whose keys follow each other.
 struct tagSYMPOOL {

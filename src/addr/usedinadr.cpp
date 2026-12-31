@@ -1,8 +1,5 @@
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM {
-    char field_0[0x44];
-    int field_44;
-};
 
 // 1 when the only use of `t` computes a register that is part of an address.
 // @ 0x101a7c10 forced 0,1,2,4,5,3

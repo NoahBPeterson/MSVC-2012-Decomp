@@ -1,18 +1,10 @@
 // PpSsaCanCreatePackedRegLeafChainTable (storecombine.obj): can the chain table's leaves be
 // packed as register operands? Walks the store chain and checks every leaf's uses against the
 // table's total size.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM {
-    int field_0;
-    int field_4;
-    unsigned char kind;             // 0x08
-    char field_9[3];
-    tagSYM *base;                   // 0x0c
-    char field_10[0x10];
-    unsigned number;                // 0x20
-};
 struct SsaDefUses {
     unsigned count;                 // 0x00
     unsigned capacity;              // 0x04

@@ -1,16 +1,12 @@
 // Strength-reduces one variable of a loop: checks that everything the variable is computed from can be reduced, then
 // builds the reduced instructions and hands back the new induction variable.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 enum SR_Action { SR_None = 0 };
 
-struct tagSYM;
 struct tagBLOCK;
 
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *def;                     // 0x18: the only definition, for a temporary
-};
 struct FLOWEDGE {
     char field_0[8];
     tagBLOCK *block;                // 0x08

@@ -1,17 +1,7 @@
 // build: /Ob1
+#include "symbol.h"
 #include "tuple.h"
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    char field_9[3];
-    tagSYM *equiv, *nextEquiv;
-    int field_14;
-    Tuple *definition;
-    int field_1c;
-    unsigned long key;
-    long size, offset;
-};
 struct tagBLOCK {
     char field_0[0x48];
     tagBV *liveIn;

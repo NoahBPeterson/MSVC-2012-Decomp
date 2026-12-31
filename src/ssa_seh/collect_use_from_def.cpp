@@ -1,17 +1,10 @@
 // @ 0x101e53f0 forced 0,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,1,27; speed off; counts entry=0 bi@13.0=0:0:0 bi@53.0=0:0:0 fill; prio _dst$1 first; reg _dst$1 ebx; reg _use$1 esi
 // SsaSehCollectUseFromDef from ssa_seh.obj: collects the uses of a definition, following copies (0x529) into their
 // own uses and stores of the same symbol back through further definitions; the bit vector stops cycles.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;                             // +8
-    char field_9[0xf];
-    int field_18;                                   // +0x18
-    int field_1c;
-    unsigned number;                                // +0x20
-};
 
 struct tagTUPLELIST {
     Tuple *tup;

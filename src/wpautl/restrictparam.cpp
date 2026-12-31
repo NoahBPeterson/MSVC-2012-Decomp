@@ -1,15 +1,9 @@
+#include "symbol.h"
 struct tagSYMBOL {
     char field_0[0x34];
     unsigned char kind;
     char field_35[0xa];
     unsigned char flags_3f;
-};
-struct tagSYM {
-    int type;
-    tagSYMBOL *symbol;
-    char field_8[3];
-    unsigned char flags_b;
-    tagSYM *root;
 };
 
 // 1 for a parameter that is declared __restrict.

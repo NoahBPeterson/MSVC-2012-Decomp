@@ -1,16 +1,9 @@
 // build: ltcg
 // After folding a definition into each use, reinsert the definition's source registers.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM {
-    char pad_0[0xc];
-    tagSYM *root;
-    char pad_10[0x28];
-    unsigned lifetime;
-    char pad_3c[4];
-    unsigned references;
-};
 struct tagNCOLTUPNUMLIST {
     tagNCOLTUPNUMLIST *next;
     unsigned position;
@@ -72,7 +65,7 @@ void NColFoldAwayRegion(tagNCOLREGION *region, tagNCOLLIFETIME *life, Tuple *def
             ++mem->references;
         for (Tuple *src = first; src; src = src->next) {
             if (src->kind == KIND_REG)
-                NColInsertUse(&tlsContext.candidates[src->sym->root->lifetime], pos);
+                NColInsertUse(&tlsContext.candidates[src->sym->root->lifetime_38], pos);
         }
     }
     region->uses = 0;

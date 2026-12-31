@@ -1,9 +1,6 @@
 // Whether a value has to be recoloured: walk the traces of a block and look for the symbol.
+#include "symbol.h"
 #include "context.h"
-struct tagSYM {
-    char pad[0x38];
-    unsigned index_38;                              // 0x38
-};
 
 // A trace on a block's trace list.
 struct Trace {

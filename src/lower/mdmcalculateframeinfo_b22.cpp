@@ -3,6 +3,7 @@
 //
 // The bodies of MdmRegArgInfoUpdate and MdmCanShrinkWrap (matched in src/mdmisc) stand here too: the original keeps ecx
 // over the calls of both.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
@@ -13,13 +14,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern AccessControlled<int, ValidateNoWorkerWrite> RTC_GZFlag;
 
 // An entry of the register table, 0x64 bytes each.
-struct tagSYM {
-    char field_0[9];
-    unsigned char flags;                            // 9: 0x10: the function uses this register
-    char field_a[0x16];
-    int index;                                      // 0x20
-    char field_24[0x40];
-};
 
 
 // The arguments of a function: what is known of the registers it uses.
@@ -112,12 +106,12 @@ __declspec(noinline) int MdmCanShrinkWrap(tagFUNC *func)
 }
 
 static __forceinline CContext *Registers() { CContext *state = &tlsContext; __assume(state != 0); return state; }
-static __forceinline int IndexOf(tagSYM *reg) { __assume(reg != 0); return reg->index; }
+static __forceinline int IndexOf(tagSYM *reg) { __assume(reg != 0); return reg->index_int; }
 // Reads a field that was tested just before once more: the original loads these twice.
 static __forceinline int Again(int &field) { _ReadWriteBarrier(); return field; }
 static __forceinline void Use(int reg) { tlsContext.registers[reg].flags |= 0x10; }
 
-// @ 0x1006c4c0 forced 0,1,2,3,4,7,8,9,10,11,12,13,14,30,31,15,16,18,19,20,21,22,23,24,25,26,27,28,32,33,29,36,37,38,46,47,48,49,50,51,52,53,54,55,69,70,40,41,43,44,56,57,39,58,59,60,61,62,63,64,68,71,72,73,74,75,76,42,34,35,17,5,6,66,67,45,65/77,78,79,80,81,82,83,84; speed off; shrinkwrap off; spill k0x595; reg _count$1 ebx; prio _count$1 first; counts entry=1000 L11#1=1/0 L28#1=1/0 L39#1=1/0 L73#1=1/0 L17#1=1/99 L17#2=99/1 L41#1=9/1 L45#1=9/1 L51#1=9/1 L53#1=9/1 L60#1=9/1 L67#1=9/1 L99#1=1/99 L99#2=99/1 L3#1=1/9 L5#1=1/9 L5#2=1/9 L8#1=1/9 @259=1 @260=99 fill; cjoin _size$9145 _index$1$9495; csplit _c$9154; csplit _d$9155; swap 394
+// @ 0x1006c4c0 forced 0,1,2,3,4,7,8,9,10,11,12,13,14,30,31,15,16,18,19,20,21,22,23,24,25,26,27,28,32,33,29,36,37,38,46,47,48,49,50,51,52,53,54,55,69,70,40,41,43,44,56,57,39,58,59,60,61,62,63,64,68,71,72,73,74,75,76,42,34,35,17,5,6,66,67,45,65/77,78,79,80,81,82,83,84; speed off; shrinkwrap off; spill k0x595; reg _count$1 ebx; prio _count$1 first; counts entry=1000 L11#1=1/0 L28#1=1/0 L39#1=1/0 L73#1=1/0 L17#1=1/99 L17#2=99/1 L41#1=9/1 L45#1=9/1 L51#1=9/1 L53#1=9/1 L60#1=9/1 L67#1=9/1 L99#1=1/99 L99#2=99/1 L3#1=1/9 L5#1=1/9 L5#2=1/9 L8#1=1/9 @259=1 @260=99 fill; cjoin _size$10011 _index$1$10363; csplit _c$10020; csplit _d$10021; swap 394
 void __fastcall MdmCalculateFrameInfo(tagFUNC *func)
 {
     int saved = 0;
@@ -149,19 +143,19 @@ void __fastcall MdmCalculateFrameInfo(tagFUNC *func)
         if (tlsContext.resultReg == 0x70) {
             tlsContext.tls_116a4 = func->argSize;
             func->argSize += 0x20;
-        } else if (MscGetCorrespondingXMMRegister(&tlsContext.registers[Again(tlsContext.resultReg)], 1)->index == 0x90) {
+        } else if (MscGetCorrespondingXMMRegister(&tlsContext.registers[Again(tlsContext.resultReg)], 1)->index_int == 0x90) {
             tlsContext.tls_116a4 = func->argSize;
             func->argSize += 0x10;
         }
     }
-    Use(func->field_7c->index);
-    Use(func->field_74->index);
-    Use(func->field_78->index);
+    Use(func->field_7c->index_int);
+    Use(func->field_74->index_int);
+    Use(func->field_78->index_int);
     if (func->flags2 & 0x4000000)
         Use(6);
     if (func->flags & 0x80000) {
-        Use(func->field_80->index);
-        Use(func->field_84->index);
+        Use(func->field_80->index_int);
+        Use(func->field_84->index_int);
     }
     if (tlsContext.optimizing && !FWvmSafe.value && !tlsContext.tls_116b8 && !(func->flags & 0x80000))
         MdmAdjustRegParams(func);
@@ -178,7 +172,7 @@ void __fastcall MdmCalculateFrameInfo(tagFUNC *func)
 
     for (unsigned i = 320; i <= 335; i++) {
         if ((RegAttrib[i] & 3) == 1) {
-            if (tlsContext.registers[MscGetCorrespondingXMMRegister(&tlsContext.registers[i], 1)->index].flags & 0x10)
+            if (tlsContext.registers[MscGetCorrespondingXMMRegister(&tlsContext.registers[i], 1)->index_int].flags & 0x10)
                 saved += 0x10;
         }
     }

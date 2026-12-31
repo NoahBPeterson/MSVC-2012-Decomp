@@ -1,4 +1,5 @@
 // Lowering passes over loops in lur.obj.
+#include "symbol.h"
 #include "lur.h"
 #include "context.h"
 
@@ -30,18 +31,6 @@ char *__fastcall getmem(unsigned pool, unsigned size);
 
 extern const unsigned long RegAttrib[];
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;                            // 0x08
-    unsigned char field_9;                         // 0x09
-    unsigned char field_a;                         // 0x0a
-    char field_b;
-    struct SymClass { char field_0[0x10]; int field_10; } *symClass; // 0x0c
-    char field_10[0x10];
-    int number;                                    // 0x20
-    char field_24[0x20];
-    unsigned char field_44;                        // 0x44
-};
 
 // The block before `b` in the list.
 static __forceinline tagBLOCK *PrevBlock(tagBLOCK *b)
@@ -67,7 +56,7 @@ int __fastcall LurInvariantSrc(tagLOOP *loop, Tuple *t)
         if (((bit & 0x60) || kind == 2) && (t->operandFlags & 0x2100))
             return 0;
         if (bit & 6) {
-            if (!(kind == 1 && t->reg && t->reg->kind == kind && (RegAttrib[t->reg->number] & 4))) {
+            if (!(kind == 1 && t->reg && t->reg->kind == kind && (RegAttrib[t->reg->number_int] & 4))) {
                 Tuple *def = t->ud_link;
                 if (def) {
                     if (DefState(def) == 1)
@@ -268,9 +257,9 @@ static __forceinline int IsTracked(Tuple *t)
             return 1;
         if (kind == 2) {
             tagSYM *sym = t->sym;
-            if (sym->symClass->field_10 == 0) {
+            if (sym->base->field_10 == 0) {
                 if (sym->kind == 3 || sym->kind == 4 || sym->kind == 5 || sym->kind == 6) {
-                    if (!(sym->field_9 & 2) || !(sym->field_a & 0x80))
+                    if (!(sym->flags & 2) || !(sym->field_a & 0x80))
                         return 1;
                 }
             }
@@ -278,7 +267,7 @@ static __forceinline int IsTracked(Tuple *t)
     } else {
         if (kind == 1)
             return 1;
-        if (kind == 2 && (t->sym->field_44 & 4))
+        if (kind == 2 && (t->sym->flags_44 & 4))
             return 1;
     }
     return 0;

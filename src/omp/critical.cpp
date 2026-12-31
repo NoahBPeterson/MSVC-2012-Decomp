@@ -2,14 +2,10 @@
 // OpenMP lowering (omp.obj): a critical section becomes a call to the library's lock helper, fenced on both
 // sides, and a matching unlock call after the end of the block. In a file of its own so that OmpMakeHelperCall
 // stays a call.
+#include "symbol.h"
 #include "tuple.h"
 
 struct tagSYMBOL;
-struct tagSYM {
-    TupleType type;
-    char field_4[0x14];
-    Tuple *def;                 // +0x18, the tuple that computes it
-};
 
 struct tagBLKNEST {
     char field_0[0x10];

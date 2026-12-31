@@ -1,4 +1,5 @@
 // build: /Oi /Zc:wchar_t-
+#include "symbol.h"
 #include <string.h>
 extern "C" __declspec(dllimport) int __cdecl sprintf_s(char *, unsigned, const char *, ...);
 __declspec(noreturn) void assert(const unsigned short *, int);
@@ -6,10 +7,6 @@ enum tagMEMPOOL { MP_SYMBOL = 0 };
 struct tagSYMBOL {
     int field_0;
     char *name;
-};
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;
 };
 tagSYMBOL *newname(unsigned, long, unsigned short, tagMEMPOOL, int, unsigned long);
 tagSYM *SymMakeUserVar(tagSYMBOL *);

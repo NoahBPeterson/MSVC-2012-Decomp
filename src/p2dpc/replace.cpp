@@ -1,19 +1,8 @@
 // build: /Zc:wchar_t-
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM {
-    TupleType type;
-    unsigned field_4;
-    unsigned char kind;
-    tagSYM *base;
-    unsigned field_10, field_14;
-    Tuple *def;
-    char field_1c[8];
-    unsigned field_24;
-    char field_28[0x28];
-    unsigned char flags;
-};
 extern const unsigned long SymExtractOpcode[];
 void SymSetSyDef(tagSYM *, Tuple *);
 tagSYM *SymKeyToSym(unsigned long);
@@ -89,8 +78,8 @@ void PointsToAnalysis::ReplaceLGOpmbarg(Tuple *t)
     unsigned value = sub_10234380(t, t->src->next, &operand);
     if (operand)
         Tuple::Remove(operand, 0);
-    if (!sym->field_24)
-        sym->field_24 = value;
+    if (!sym->size_u)
+        sym->size_u = value;
     Tuple *dst = t->dst;
     Tuple *replacement = Tuple::MakeUnary(0x510, dst->type, dst, Tuple::MakeDataAddr(0x4fc, sym),
                                           Tuple::InsertBefore, t);
@@ -126,14 +115,14 @@ void PointsToAnalysis::ReplaceDerefInInstr(Tuple *t, AddrOf *list)
     if (!(a.offset | a.key) || (a.key == ~0u && !a.offset))
         return;
     tagSYM *sym = SymKeyToSym(a.key);
-    if (sym->flags & 2)
+    if (sym->flags_50 & 2)
         return;
     unsigned short size = (unsigned short)t->type.bits & 0xfff;
     __assume(size <= 0xfff);
     tagSYM *equiv = SymMakeEquiv(sym, t->type, size, a.offset);
     Tuple *value = Tuple::MakeSym(SymExtractOpcode[sym->kind], t->type, equiv);
-    if ((sym->flags & 8) && sym != sym->base)
-        sym->base->flags |= 8;
+    if ((sym->flags_50 & 8) && sym != sym->base)
+        sym->base->flags_50 |= 8;
     if (deref == src)
         Tuple::ReplaceAndUnlinkSrc(t, deref, value);
     else

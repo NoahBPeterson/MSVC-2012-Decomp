@@ -1,12 +1,9 @@
 // build: ltcg
 // Extend a value back through its predecessor blocks to a known appearance.
+#include "symbol.h"
 #include "bitvector.h"
 #include "context.h"
 enum tagMEMPOOL { MP_8 = 8 };
-struct tagSYM {
-    char pad_0[0x38];
-    unsigned candidate;
-};
 struct tagNCOLTUPNUMLIST {
     tagNCOLTUPNUMLIST *next;
     unsigned position;

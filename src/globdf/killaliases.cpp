@@ -1,13 +1,8 @@
 // Global data-flow: kill the expressions that are kept for the pas index of a symbol.
+#include "symbol.h"
 #include "symtab.h"
 #include "context.h"
 
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;                          // +4, the front end's symbol
-    char pad_8[4];
-    tagSYM *base;                               // +0xc
-};
 
 struct tagBV;
 void SbvOr(tagBV *, tagBV *);

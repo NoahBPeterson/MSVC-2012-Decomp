@@ -1,16 +1,11 @@
 // Whether nothing needs the results of an instruction any more, so it can be removed; one result can be skipped.
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 
 CHECKED_READ(intrinNum)
 CHECKED_READ(kind)
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    char field_9[0xf];
-    Tuple *definition;
-};
 
 static __forceinline bool HasDefinition(Tuple *operand)
 {

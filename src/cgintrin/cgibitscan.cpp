@@ -1,23 +1,9 @@
 // Expands a bit scan: stores the index through the first argument and the zero flag as the result.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
-struct tagSYM {
-    int field_0;
-    int field_4;
-    unsigned char kind;
-    unsigned char field_9;
-    short field_a;
-    tagSYM *first;
-    int field_10;
-    int field_14;
-    Tuple *def;
-    int field_1c[3];
-    int offset;
-    char field_2c[0x38];
-};
 static __forceinline CContext *State()
 {
     CContext *state = &tlsContext;

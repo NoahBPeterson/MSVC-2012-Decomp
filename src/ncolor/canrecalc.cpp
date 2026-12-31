@@ -1,14 +1,11 @@
 // Whether a candidate's value can be computed again where it is needed, instead of being kept in memory.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 struct SymHome {
     char pad_0[0x38];
     unsigned candidate;                             // 0x38
-};
-struct tagSYM {
-    char pad_0[0xc];
-    SymHome *home;                                  // 0xc
 };
 struct tagNCOLTUPNUMLIST {
     tagNCOLTUPNUMLIST *next;

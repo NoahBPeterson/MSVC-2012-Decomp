@@ -1,5 +1,6 @@
 // LurHoistConverts: hoist the conversions and addresses of a loop's induction
 // variables out of the loop (lur.obj).
+#include "symbol.h"
 #include "lur.h"
 
 struct SsaRegister {
@@ -9,12 +10,6 @@ struct SsaRegister {
     unsigned number;                // 0x20: its attribute in RegAttrib
 };
 
-struct tagSYM {
-    unsigned char field_0[0xa];
-    unsigned char flags_a;          // 0x0a: bit 1 marks an IV hash entry visited
-    unsigned char field_b[0x18 - 0xb];
-    Tuple *definition;              // 0x18
-};
 
 struct LoopTail {
     unsigned char field_0[0x40];

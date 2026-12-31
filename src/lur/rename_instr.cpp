@@ -1,4 +1,5 @@
 // build: /Zc:wchar_t-
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 
@@ -11,18 +12,6 @@ struct SymBase {
     void *field_10;                 // 0x10
 };
 
-struct tagSYM {
-    unsigned char field_0[8];
-    unsigned char storage;          // 0x08
-    unsigned char field_9;          // 0x09
-    unsigned char field_a;          // 0x0a
-    unsigned char field_b;
-    SymBase *base;                  // 0x0c
-    unsigned char field_10[0x28 - 0x10];
-    int offset;                     // 0x28
-    unsigned char field_2c[0x44 - 0x2c];
-    unsigned char field_44;         // 0x44
-};
 
 
 class ValidateNoWorkerWrite;
@@ -49,14 +38,14 @@ static __forceinline int IsRegisterSymbol(tagSYM *sym)
     if (sym->base->field_10)
         return 0;
     if (Read_storage(sym) == 4 || Read_storage(sym) == 5 || Read_storage(sym) == 3 || Read_storage(sym) == 6)
-        return !(sym->field_9 & 2) || !(sym->field_a & 0x80);
+        return !(sym->flags & 2) || !(sym->field_a & 0x80);
     return 0;
 }
 
 static __forceinline int IsRegisterLeaf(Tuple *t)
 {
     if (NoCodeGenPass.value)
-        return t->kind == 1 || (t->kind == 2 && (t->sym->field_44 & 4));
+        return t->kind == 1 || (t->kind == 2 && (t->sym->flags_44 & 4));
     return t->kind == 1 || (t->kind == 2 && IsRegisterSymbol(t->sym));
 }
 
@@ -67,7 +56,7 @@ static __forceinline int IsRegisterSymbolReread(tagSYM *sym)
     if (sym->base->field_10)
         return 0;
     if (*storage == 4 || *storage == 5 || *storage == 3 || *storage == 6)
-        return !(sym->field_9 & 2) || !(sym->field_a & 0x80);
+        return !(sym->flags & 2) || !(sym->field_a & 0x80);
     return 0;
 }
 
@@ -76,7 +65,7 @@ static __forceinline int IsRegisterLeafReread(Tuple *t, unsigned char kind, int 
     if (noCodeGen) {
         if (kind == 1)
             return 1;
-        if (kind == 2 && (t->sym->field_44 & 4))
+        if (kind == 2 && (t->sym->flags_44 & 4))
             return 1;
         return 0;
     }

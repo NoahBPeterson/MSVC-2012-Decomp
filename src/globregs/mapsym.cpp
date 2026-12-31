@@ -1,19 +1,9 @@
 // build: ltcg
 // Choose a wider, register-eligible member of a symbol's equivalence
 // class. The member must start at exactly the source displacement.
+#include "symbol.h"
 #include "tuple.h"
 
-struct tagSYM {
-    TupleType type;
-    int field_4;
-    unsigned char kind;
-    tagSYM *root;
-    tagSYM *nextEquiv;
-    char field_14[0x10];
-    int size, offset;
-    char field_2c[0x14];
-    int field_40;
-};
 
 extern const int g_10002820[];
 extern const TupleType g_103e793c, g_103e7940, g_103e7944, g_103e7948;

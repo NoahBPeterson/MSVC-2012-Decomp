@@ -1,13 +1,8 @@
 // build: ltcg
 // Propagate the GC reference property through single-definition uses.
+#include "symbol.h"
 #include "tuple.h"
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind, field_9, flags;
-    char field_b[0xd];
-    Tuple *definition;
-};
 extern TupleType g_103e7364;
 
 // Its marker is in tupleGetSet/operands.cpp. Here so that the link knows that it leaves ecx alone.
@@ -32,9 +27,9 @@ int GCSetGCPtrRefonSDSUChainDownwards(Tuple *t)
     if (*(volatile unsigned char *)&dst->kind == KIND_REG && dst->reg && dst->sym->kind == 3 && dst->sym->definition) {
         if (TupleType::EquivType(dst->type, g_103e7364))
             return 0;
-        if (!(dst->sym->flags & 0x40)) {
+        if (!(dst->sym->flags_a & 0x40)) {
             changed = 1;
-            dst->sym->flags |= 0x40;
+            dst->sym->flags_a |= 0x40;
         }
         Tuple *instr = leaf;
         if (!(instr->flags & 0x80)) {
@@ -55,10 +50,10 @@ int GCSetGCPtrRefonSDSUChainDownwards(Tuple *t)
     } else if ((((1 << dst->kind) & 6) && dst->sym->kind == 3 && !dst->sym->definition) ||
                dst->kind == 2) {
         tagSYM *sym = dst->sym;
-        unsigned char flags = sym->flags;
+        unsigned char flags = sym->flags_a;
         if (!(flags & 0x40)) {
             changed = 1;
-            sym->flags = flags | 0x40;
+            sym->flags_a = flags | 0x40;
         }
     }
     return changed;

@@ -1,6 +1,6 @@
 // Whether a tuple assigns the function's return value through a hidden return buffer.
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -36,12 +36,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 struct tagFUNC;
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;
-    int field_8;
-    tagSYM *base;
-};
 // @ 0x101c87a0 forced 0,1,2,7,8,9,10,3,4,5,6,11,12
 int IsRetAssigment(tagFUNC *fn, Tuple *t, Tuple *end)
 {

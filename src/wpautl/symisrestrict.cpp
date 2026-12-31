@@ -1,10 +1,5 @@
+#include "symbol.h"
 struct tagSYMBOL;
-struct tagSYM {
-    int type;
-    tagSYMBOL *symbol;
-    int field_8;
-    tagSYM *root;
-};
 int WpaSymCanBeRestrict(tagSYM *sym);
 unsigned SSGetIsWpaNoRestrict(tagSYMBOL *symbol);
 int WpaSymIsUserRestrict(tagSYM *sym);

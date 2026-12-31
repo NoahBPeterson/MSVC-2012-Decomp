@@ -1,5 +1,6 @@
 // Functions of wpautl.obj, gz.obj and emit.obj brought together in one file.
 // build: ltcg
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -26,15 +27,6 @@ struct tagSYMBOL {
 #pragma pack(pop)
 
 // The symbol tuple (what SymMakeUserVar returns).
-struct tagSYM {
-    TupleType type;             // 0x00
-    tagSYMBOL *symbol;          // 0x04
-    unsigned char kind;         // 0x08
-    unsigned char field_9;      // 0x09
-    unsigned char field_a;      // 0x0a
-    unsigned char field_b;      // 0x0b
-    tagSYMBOL *sym;             // 0x0c
-};
 
 struct tagBLOCK {
     char field_0[0x1c];
@@ -119,7 +111,7 @@ void RtcReallocateLocal(tagSYMBOL *sym)
                 return;
         } else if (!SSGetBESym(sym)->sym->name) {
             return;
-        } else if (!(SSGetBESym(sym)->field_9 & 2)) {
+        } else if (!(SSGetBESym(sym)->flags & 2)) {
             if ((SSGetBESym(sym)->type.bits & 0x1f000) != 0x6000 &&
                 (SSGetBESym(sym)->type.bits & 0x1f000) != 0x7000)
                 return;

@@ -1,7 +1,7 @@
 // Whether a check of a buffer access against the size of the buffer can go before it.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagSYMLINK {
@@ -10,31 +10,6 @@ struct tagSYMLINK {
     int field_8;
     void *field_c;
     int field_10;
-};
-struct tagSYM {
-    int field_0;
-    int field_4;
-    unsigned char kind;
-    unsigned char field_9;
-    unsigned char field_a;
-    unsigned char field_b;
-    union { tagSYMLINK *owner; tagSYM *first; };
-    tagSYM *next;
-    int field_14;
-    Tuple *def;
-    int field_1c;
-    int number;
-    int field_24;
-    int field_28;
-    int field_2c;
-    int field_30;
-    int field_34;
-    Tuple *writer;                  // 0x38
-    Tuple *last;
-    int writes;                     // 0x40
-    int uses;                       // 0x44
-    int field_48;
-    int field_4c[6];
 };
 // Whether the leaf's kind is one of the kinds in the mask.
 static __forceinline int In(unsigned kind, int kinds)

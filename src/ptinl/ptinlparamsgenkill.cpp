@@ -1,31 +1,11 @@
 // Fills each block's sets of the symbols it reads, writes and takes the address of, for partial inlining.
+#include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "accessors.h"
-struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
-struct tagSYM {
-    TupleType type;
-    tagSYMBOL *symbol;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_a;
-    unsigned char field_b;
-    tagSYM *first;
-    tagSYM *next;
-    int field_14;
-    Tuple *def;
-    int field_1c;
-    unsigned long number;
-    int size;
-    int offset;
-    int field_2c;
-    unsigned char align;
-    unsigned char field_31[3];
-    tagSYM *replacement;
-};
 struct tagARC;
 struct tagBLOCK {
     tagBLOCK *next;

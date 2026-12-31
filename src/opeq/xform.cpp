@@ -1,15 +1,10 @@
 // Rewrites that fold the copies around an operation, so that it can become a read-modify-write one.
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "real_constant.h"
 
 
-struct tagSYM {
-    unsigned char field_0[8];
-    unsigned char symKind;                      // 0x08  3: a temporary
-    unsigned char field_9[0xf];
-    Tuple *def;                                 // 0x18  the instruction that defines a temporary
-};
 
 
 #pragma pack(push, 4)
@@ -46,7 +41,7 @@ extern "C" void _ReadWriteBarrier();
 // Is the operand a register temporary with one definition?
 static __forceinline bool HasOneDef(const Tuple *t)
 {
-    return t->kind == 1 && t->reg && t->sym->symKind == 3 && Read_def(t->sym);
+    return t->kind == 1 && t->reg && t->sym->kind == 3 && Read_def(t->sym);
 }
 
 // When the operation `op` reads a copy of the place that t stores to, let it read that place itself.
@@ -69,7 +64,7 @@ int __fastcall opeq_tryToCreateOpeq(Tuple *t, Tuple *op)
     if (copy->opcode != 0x511 && copy->opcode != 0x510)
         return 0;
     Tuple *from = copy->src;
-    if (IsReg(from) && from->sym->symKind == 3)
+    if (IsReg(from) && from->sym->kind == 3)
         return 0;
     if (Tuple::CmpLeafs(t->dst, from))
         return 0;
@@ -91,7 +86,7 @@ static __forceinline int IsRegister(const Tuple *t)
 void __fastcall OpeqTryBitAssignRewrite(Tuple *t, Tuple *def)
 {
     Tuple *temp = def->dst;
-    if (!IsRegister(temp) || temp->sym->symKind != 3 || Tuple::CmpLeafs(temp, t->src))
+    if (!IsRegister(temp) || temp->sym->kind != 3 || Tuple::CmpLeafs(temp, t->src))
         return;
     Tuple *place = t->dst;
     if (place->opcode != 0x4fe)

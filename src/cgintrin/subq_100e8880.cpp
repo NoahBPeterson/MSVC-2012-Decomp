@@ -1,11 +1,9 @@
 // Expands setjmp: puts the frame and the buffer into the argument registers and calls the library function.
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
-struct tagSYM {
-    char field_0[0x64];
-};
 struct tagSYMBOL;
 struct tagFUNC {
     char field_0[0xe4];

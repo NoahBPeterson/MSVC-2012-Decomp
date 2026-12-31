@@ -1,10 +1,7 @@
 // Skip non-instructions while searching backwards to the block boundary.
+#include "symbol.h"
 #include "tuple.h"
 
-struct tagSYM {
-    char pad_0[0xc];
-    tagSYM *home;                                   // 0xc
-};
 
 // @ 0x101a5640 forced 0,4,5,1,2,3,6,8,7
 int NColSymHasPrecedingDefInSameBlock(tagSYM *sym, Tuple *t)

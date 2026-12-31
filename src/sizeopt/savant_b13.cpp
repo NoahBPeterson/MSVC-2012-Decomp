@@ -1,4 +1,5 @@
 // Functions of sizeopt.obj and ssa_alias.obj: SzoInstrHiZero, SsaCmpOpLeafs, SsaDetermineRewrittenDef.
+#include "symbol.h"
 #include "tuple.h"
 #include <intrin.h>
 #include "context.h"
@@ -7,20 +8,6 @@
 extern const unsigned long RegAttrib[];
 
 // Symbols, as these functions see them.
-struct tagSYM {
-    int field_0;
-    int field_4;
-    unsigned char kind;             // 0x08
-    unsigned char field_9;
-    unsigned char field_a;
-    unsigned char field_b;
-    void *field_c;                  // 0x0c
-    int field_10;
-    int field_14;
-    int field_18;
-    int field_1c;
-    unsigned field_20;              // 0x20
-};
 
 int __fastcall SzoLeafHiZero(Tuple *t);
 Tuple *__fastcall SsaDeriveLvalDef(Tuple *t);

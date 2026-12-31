@@ -1,5 +1,6 @@
 // Whole-program alias analysis: mark the symbols an instruction uses as not restrict.
 // build: ltcg
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -14,13 +15,6 @@ struct tagSYMBOL {
     unsigned char flags;        // 0x36
 };
 
-struct tagSYM {
-    int type;                   // 0x00
-    tagSYMBOL *symbol;          // 0x04
-    unsigned char kind;         // 0x08
-    unsigned char pad_9[3];
-    tagSYM *root;               // 0x0c
-};
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };

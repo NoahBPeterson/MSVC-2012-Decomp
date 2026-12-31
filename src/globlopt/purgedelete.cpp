@@ -1,14 +1,8 @@
 // Purging the tuples queued for deletion.
+#include "symbol.h"
 #include "tuple.h"
 
 struct tagGOPTLIST;
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *definition;              // +0x18
-    char field_1c[0x5c - 0x1c];
-    tagGOPTLIST *definitions;       // +0x5c
-    tagGOPTLIST *uses;              // +0x60
-};
 Tuple *LoptGetDeleteList();
 unsigned char LoptIsInductionVariable(Tuple *t);
 tagGOPTLIST *GoptListRemove(tagGOPTLIST *list, void *t);
@@ -37,7 +31,7 @@ void LoptPurgeDeleteList()
                 leaf->sym->definition = t->next;
             if (LoptIsInductionVariable(leaf)) {
                 tagSYM *sym = leaf->sym;
-                sym->definitions = GoptListRemove(sym->definitions, t);
+                sym->defs = GoptListRemove(sym->defs, t);
             }
         }
         Tuple::Remove(t, 0);

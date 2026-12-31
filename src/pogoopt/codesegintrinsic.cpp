@@ -1,12 +1,7 @@
 // Finds the segment name that a code segment intrinsic was given, when it is usable.
+#include "symbol.h"
 #include "tuple.h"
 struct tagSYMBOL;
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;
-    char field_8[0x10];
-    Tuple *def;
-};
 char *PogoOptExtractSegName(tagSYMBOL *symbol, int copy);
 // Says whether a leaf's kind is one of the given kinds.
 static __forceinline int In(unsigned kind, int kinds)

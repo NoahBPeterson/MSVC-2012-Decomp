@@ -1,13 +1,8 @@
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    char field_9[0x20 - 9];
-    unsigned number;
-};
 struct SsaUse { Tuple **link; Tuple *instruction; };
 struct SsaDefUses { unsigned count, capacity; SsaUse *list; };
 extern const unsigned long RegAttrib[];

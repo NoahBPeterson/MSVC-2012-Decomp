@@ -1,4 +1,5 @@
 // build: ltcg /Ob1
+#include "symbol.h"
 #include "context.h"
 struct tagSYMBOL {
     char field_0[0x20];
@@ -7,11 +8,6 @@ struct tagSYMBOL {
     unsigned char kind;
     char field_35[10];
     unsigned char storage;
-};
-struct tagSYM {
-    char field_0[9];
-    unsigned char flags;
-    tagSYM *equiv;
 };
 struct MapEntry { MapEntry *next; tagSYMBOL *symbol; tagSYM *backEnd; };
 

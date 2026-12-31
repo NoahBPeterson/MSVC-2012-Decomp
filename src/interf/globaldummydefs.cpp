@@ -1,5 +1,6 @@
 // Insert call-site references and definitions for tracked globals.
 // With a kill tree, emit a reference alone when the call can only read.
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
@@ -36,10 +37,6 @@ struct tagSYMBOL {
     CallSummary *summary;
 };
 #pragma pack(pop)
-struct tagSYM {
-    unsigned field_0;
-    tagSYMBOL *fe;
-};
 struct GlobalNode {
     GlobalNode *next;
     tagSYM *sym;

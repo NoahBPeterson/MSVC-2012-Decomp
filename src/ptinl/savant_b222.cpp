@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // Functions of ptinl.obj and p2symtab.obj brought together in one file.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -8,15 +9,6 @@ struct tagSYMBOL;
 
 // A symbol: the head of its equivalence list at 0x0c, a bit number at 0x20 and the range
 // [offset, offset + size) at 0x28/0x24.
-struct tagSYM {
-    char field_0[0xc];
-    tagSYM *equiv;             // 0x0c
-    tagSYM *nextEquiv;         // 0x10
-    char field_14[0xc];
-    unsigned long key;         // 0x20
-    long size;                 // 0x24
-    long offset;               // 0x28
-};
 struct tagSYMLIST {
     tagSYMLIST *next;          // 0x00
     tagSYMBOL *sym;            // 0x04

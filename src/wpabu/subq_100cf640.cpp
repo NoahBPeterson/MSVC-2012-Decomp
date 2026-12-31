@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Whether the operand argument of a call is restrict, during bottom-up WPA (wpabu.obj).
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
@@ -21,18 +22,6 @@ struct tagSYMBOL {
     tagCALLGRAPHNODE *entry;        // 0x58
 };
 #pragma pack(pop)
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;              // 0x04
-    unsigned char kind;             // 0x08
-    char field_9[3];
-    tagSYM *root;                   // 0x0c
-    char field_10[8];
-    Tuple *def;                     // 0x18
-    char field_1c[8];
-    int size;                       // 0x24
-    int offset;                     // 0x28
-};
 
 template<class T, class V> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;

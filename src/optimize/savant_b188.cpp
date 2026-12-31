@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // Functions of misc.obj, optimize.obj and p2symtab.obj.
+#include "symbol.h"
 #include <string.h>
 #include "tuple.h"
 #include "context.h"
@@ -12,10 +13,6 @@ Tuple *__fastcall OptTreeToTuples(Tuple *t);
 
 // A symbol, only as far as these functions read it.
 #pragma pack(push, 1)
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *definition;      // 0x18
-};
 struct tagSYMBOL {
     tagSYMBOL *next;        // 0x00
     char *name;             // 0x04

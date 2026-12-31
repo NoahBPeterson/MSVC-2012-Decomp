@@ -1,5 +1,6 @@
 // except.obj, p2symtab.obj and wpatd.obj pieces (batch 209).
 // build: /EHs-c- /GS /Zc:wchar_t-
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -23,13 +24,6 @@ struct tagFLOWGRAPH {
 // A symbol as the SEH code reads it: the label tuple's symbol carries the
 // nesting level at 0x3b, and a tuple's src symbol its kind at 0x35.
 #pragma pack(push, 1)
-struct tagSYM {
-    char field_0[0x35];
-    unsigned char kind_35 : 8; // 0x35
-    char field_36;
-    Tuple *label;             // 0x37
-    int level;                // 0x3b
-};
 #pragma pack(pop)
 
 // The function's flags: the SEH preprocessing marks the one it has done.

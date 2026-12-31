@@ -1,3 +1,4 @@
+#include "symbol.h"
 #include "tuple.h"
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
@@ -13,12 +14,6 @@ struct tagSYMBOL {
     tagCALLGRAPHNODE *entry;
 };
 #pragma pack(pop)
-struct tagSYM {
-    unsigned field_0;
-    tagSYMBOL *symbol;
-    unsigned field_8;
-    tagSYM *base;
-};
 int MscNumFormalParameters(tagSYMBOL *);
 int MscNumActualParameters(Tuple *);
 extern "C" void _ReadWriteBarrier();

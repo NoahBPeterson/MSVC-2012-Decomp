@@ -1,4 +1,5 @@
 // Tracking whether a symbol is referenced by a variable's initializer.
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
@@ -18,15 +19,6 @@ struct tagSYMBOL {
     unsigned field_5c;
 };
 #pragma pack(pop)
-struct tagSYM {
-    tagSYM *field_0;
-    tagSYMBOL *symbol;
-    unsigned char kind;
-    char field_9[3];
-    tagSYM *base;                   // 0x0c
-    char field_10[0x10];
-    unsigned long number;           // 0x20
-};
 struct tagFUNC { tagSYMBOL *symbol; };
 
 struct tagBV;

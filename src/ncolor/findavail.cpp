@@ -1,10 +1,7 @@
 // build: ltcg
 // The same two-way range walk appears inline in bestcoverage.cpp.
+#include "symbol.h"
 #include "context.h"
-struct tagSYM {
-    char pad_0[0x20];
-    unsigned index;
-};
 struct tagNCOLTUPRGN {
     tagNCOLTUPRGN *next, *prev;
     unsigned start, end;

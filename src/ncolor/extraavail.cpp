@@ -1,10 +1,7 @@
 // Reverse NColAddToAvails for every register alias whose range was detached.
+#include "symbol.h"
 #include "context.h"
 enum { NUM_REGS = 0x16c };
-struct tagSYM {
-    char pad_0[0x20];
-    unsigned number;
-};
 struct tagNCOLTUPRGN {
     tagNCOLTUPRGN *next, *prev;
     unsigned start, end;

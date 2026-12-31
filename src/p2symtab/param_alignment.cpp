@@ -1,10 +1,7 @@
+#include "symbol.h"
 #include "symtab.h"
 #include "context.h"
 
-struct tagSYM {
-    char field_0[12];
-    tagSYM *base;
-};
 void SymChangeAlignment(tagSYM *, unsigned char);
 
 // @ 0x10116fe0 forced 0,5,6,8,1,3,4,7,2~; prio _sym first; reg _sym esi; order 0 11 < 7

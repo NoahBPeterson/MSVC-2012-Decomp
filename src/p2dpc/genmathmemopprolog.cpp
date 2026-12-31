@@ -1,5 +1,6 @@
 // build: ltcg
 // Declares the temporaries for an operation on shared memory and writes the call up to its closing bracket.
+#include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include <map>
@@ -7,7 +8,6 @@
 #include "pool.h"
 enum BASE_TYPE_ID_TYPE { BT_INVALID };
 struct ptrInfo;
-struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
 struct ptrInfo {
@@ -31,17 +31,6 @@ struct tagSBVNEXTPOS {
     tagBV *words;
     unsigned long number;
     unsigned long bits;
-};
-struct tagSYM {
-    char field_0[0xc];
-    tagSYM *owner;
-    char field_10[8];
-    Tuple *def;
-    char field_1c[0x1c];
-    unsigned number;
-    tagBV *targets;
-    char field_40[0x10];
-    unsigned char flags;
 };
 struct callStubInfo {
     char field_0[0x20];

@@ -2,15 +2,11 @@
 // gzmd.obj: the call of the run-time check of a function's stack variables, _RTC_CheckStackVars(frame, descriptor), or
 // _RTC_CheckStackVars2(frame, descriptor, list of _alloca blocks), before the epilog. The function's result is saved
 // around the call. The marker of the epilog's start moves behind the new code, and is returned.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 struct tagSYMBOL;
 
-struct tagSYM {
-    char field_0[0x20];
-    unsigned number;                                // 0x20: the machine register
-    char field_24[0x64 - 0x24];
-};
 
 struct tagFUNC {
     char field_0[0x74];

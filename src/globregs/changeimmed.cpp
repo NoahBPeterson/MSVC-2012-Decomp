@@ -1,14 +1,11 @@
 // Replacing a register operand by an immediate in the global-register pass.
+#include "symbol.h"
 #include "tuple.h"
 
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 
 
 
-struct tagSYM {
-    char pad_0[0x2c];
-    Tuple *operand;                             // 0x2c
-};
 
 enum { KIND_INT_CONST = 7 };
 

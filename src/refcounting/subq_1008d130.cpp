@@ -1,7 +1,7 @@
 // refcounting.obj: finds the user variable a returned value is kept in.
+#include "symbol.h"
 #include "tuple.h"
 
-struct tagSYM;
 
 
 struct BottomUpInformation {
@@ -36,19 +36,6 @@ struct tagSYMBOL {
 #pragma pack(pop)
 
 #pragma pack(push, 1)
-struct tagSYM {
-    char field_0[4];
-    int field_4;                                        // 0x04
-    unsigned char kind, flags, flags_a, field_b;        // 0x08
-    tagSYM *root;                                       // 0x0c
-    int field_10;
-    int lifetime;
-    Tuple *definition;
-    int field_1c;
-    unsigned reg;
-    char field_24[0xd];
-    unsigned char flags_31;                             // 0x31
-};
 #pragma pack(pop)
 
 

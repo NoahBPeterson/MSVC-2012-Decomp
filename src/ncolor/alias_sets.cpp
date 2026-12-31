@@ -1,15 +1,8 @@
 // Build one sparse overlap set per physical register. Index zero is reserved.
+#include "symbol.h"
 #include "bitvector.h"
 #include "context.h"
 enum { NUM_REGS = 0x16c };
-struct tagSYM {
-    char pad_0[0xc];
-    tagSYM *widest, *next;
-    char pad_14[0xc];
-    unsigned number;
-    int size, offset;
-    char pad_2c[0x38];
-};
 
 // The list already restricts both symbols to the same register family.
 static __forceinline bool overlaps(tagSYM *a, tagSYM *b)

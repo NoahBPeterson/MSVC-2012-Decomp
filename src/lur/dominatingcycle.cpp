@@ -1,13 +1,8 @@
+#include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
 
 struct tagLOOP;
-struct tagSYM {
-    char pad[8];
-    unsigned char kind;
-    char pad_9[0x17];
-    unsigned number;                     // 0x20
-};
 struct tagARC {
     tagARC *next;
     char pad_4[8];

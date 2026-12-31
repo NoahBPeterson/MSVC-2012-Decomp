@@ -1,8 +1,8 @@
 // Writes the interfaces that give read-only and writable buffers the same methods.
+#include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 
-struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
 namespace std {
@@ -65,14 +65,6 @@ struct tagGRAPH {
 struct tagFUNC {
     int field_0[2];
     tagGRAPH *graph;
-};
-struct tagSYM {
-    char field_0[0xc];
-    tagSYM *owner;
-    char field_10[8];
-    Tuple *def;
-    char field_1c[0x34];
-    unsigned char flags;
 };
 struct callStubInfo {
     char field_0[0x24];

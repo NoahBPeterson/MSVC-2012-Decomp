@@ -1,4 +1,5 @@
 // Forward the destination of a symbol copy to the preceding definition.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 struct tagBV;
@@ -7,18 +8,6 @@ template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 
-struct tagSYM {
-    TupleType type;
-    char field_4[5];
-    unsigned char flags;
-    char field_a[2];
-    tagSYM *root;
-    tagSYM *next;
-    char field_14[12];
-    unsigned long number;
-    long size;
-    long offset;
-};
 
 
 void SbvSetBit(tagBV *, unsigned long);

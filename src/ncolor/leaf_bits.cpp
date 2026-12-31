@@ -1,19 +1,8 @@
+#include "symbol.h"
 #include "tuple.h"
 struct tagPAS {
     tagPAS *next;
     tagSYM *sym;
-};
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    tagSYM *root;
-    tagSYM *next;
-    char field_14[0x10];
-    int size;
-    int offset;
-    char field_2c[0xc];
-    tagPAS *members;
-    unsigned bits;
 };
 tagPAS *ItfGetPas(unsigned);
 
@@ -25,7 +14,7 @@ __forceinline unsigned overlappingBits(tagSYM *sym)
     unsigned bits = 0;
     for (tagSYM *s = sym->root; s; s = s->next) {
         if (s == sym || (s->offset < sym->size + sym->offset && sym->offset < s->size + s->offset))
-            bits |= s->bits;
+            bits |= s->bit_3c;
     }
     return bits;
 }

@@ -1,32 +1,16 @@
 // build: ltcg /Oi /Zc:wchar_t-
 // Batch 187: SduReplicateDeftree (sdsu.obj), libentry (p2symtab.obj), LmdBegin (lglobmd.obj).
+#include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "access.h"
 
-struct tagSYM;
 
 
 enum tagMEMPOOL { MEMPOOL_ZERO = 0 };
 
 
 // A symbol, as the SDSU and LMD code sees it.
-struct tagSYM {
-    TupleType field_0;                             // 0x00 the symbol's type
-    char field_4[4];                               // 0x04
-    unsigned char field_8;                         // 0x08
-    unsigned char field_9;                         // 0x09
-    unsigned char field_a;                         // 0x0a
-    char field_b;                                  // 0x0b
-    tagSYM *field_c;                               // 0x0c
-    int field_10;                                  // 0x10
-    char field_14[4];                              // 0x14
-    Tuple *definition;                             // 0x18
-    char field_1c[4];                              // 0x1c
-    unsigned long field_20;                        // 0x20
-    char field_24[0x20];                           // 0x24
-    unsigned char field_44;                        // 0x44
-};
 
 // Its body stands in tuple/operands.cpp. It is here because the linked caller keeps x and t in ecx and edx over the call.
 __declspec(noinline) unsigned char Tuple::QueryDefsLeaf(Tuple *instr, Tuple *leaf)

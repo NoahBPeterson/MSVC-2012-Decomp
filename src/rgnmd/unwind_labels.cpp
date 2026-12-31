@@ -1,4 +1,5 @@
 // build: ltcg
+#include "symbol.h"
 #include "regions.h"
 
 // The linked searches preserve ecx and edx.
@@ -65,10 +66,6 @@ void RgnMdFixUnwindLabels(tagFUNC *func)
     }
 }
 
-struct tagSYM {
-    char field_0[9];
-    unsigned char flags, attributes;
-};
 extern TupleType g_103fa848;
 tagSYMBOL *newname(unsigned, long, unsigned short, tagMEMPOOL, int, unsigned long);
 void ItfAddPasForTmpVar(tagSYM *);
@@ -85,7 +82,7 @@ void RgnMdInitializeUWHelper(tagFUNC *func)
     Tuple::MakeUnary(0x13b, g_103fa848, var, Tuple::MakeIntConst(g_103fa848, -2), Tuple::InsertBefore, where);
     var->operandFlags |= 0x2000;
     var->sym->flags |= 2;
-    var->sym->attributes |= 4;
-    var->sym->attributes |= 1;
+    var->sym->flags_a |= 4;
+    var->sym->flags_a |= 1;
     ItfAddPasForTmpVar(var->sym);
 }

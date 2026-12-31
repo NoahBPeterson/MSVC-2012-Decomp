@@ -1,6 +1,7 @@
 // What a use costs when the definition of a spilled candidate is put into the instruction itself: extra bytes of code,
 // or NoFold when it cannot be done. The definition is an address computation, a constant, an address or a load.
 // build: ltcg /GS
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
@@ -9,17 +10,6 @@ CHECKED_READ(kind)
 struct tagSYMBOL {
     char field_0[0x20];
     unsigned flags;
-};
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;
-    unsigned char kind;
-    tagSYM *base; // the symbol whose storage this one shares
-    char field_10[0x14];
-    int size;
-    int offset;
-    char field_2c[4];
-    unsigned char alignment;
 };
 struct tagFUNC {
     char field_0[0xe4];

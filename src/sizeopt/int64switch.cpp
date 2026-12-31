@@ -1,5 +1,6 @@
 // A switch on a 64-bit value can be rewritten as one on 32 bits when every case value fits, and is worth it from four
 // compares on.
+#include "symbol.h"
 #include "tuple.h"
 
 struct casenode_st {
@@ -13,10 +14,6 @@ struct casenode_st {
 
 enum { SYM_AUTO = 3 };                              // tagSYM::kind of a variable or temporary
 
-struct tagSYM {
-    int field_0, field_4;
-    unsigned char kind;                             // 0x8
-};
 
 // The mask leaves the helper by value, which keeps the original's `and` (docs/codegen.md).
 static __forceinline int IsSymbolOperand(Tuple *t)

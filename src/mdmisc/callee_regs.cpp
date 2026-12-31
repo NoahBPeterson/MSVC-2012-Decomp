@@ -1,19 +1,11 @@
 // Saving a callee-saved register to the frame and restoring it (mdmisc.obj).
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 extern TupleType g_103fa808;        // the type of an address
 extern TupleType g_103fa818;        // the type of a vector register
 
 // An entry of the table of physical registers.
-struct tagSYM {
-    unsigned char field_0[8];
-    unsigned char kind;             // 0x08
-    unsigned char field_9[0x20 - 9];
-    unsigned long number;           // 0x20
-    unsigned char field_24[8];
-    int encoding;                   // 0x2c: the number the instruction set gives it
-    unsigned char field_30[0x64 - 0x30];
-};
 
 
 struct tagBLOCK {

@@ -1,15 +1,9 @@
 // Where a goto or a leave arrives: the nesting level of the destination (except.obj).
+#include "symbol.h"
 #include "flowblocks.h"
 #include "try_info.h"
 
 #pragma pack(push, 1)
-struct tagSYM {
-    char field_0[0x35];
-    unsigned char flags_35;
-    char field_36;
-    Tuple *label;              // 0x37
-    int level;                 // 0x3b
-};
 #pragma pack(pop)
 
 Tuple *SehGetScopeGotoLabel(Tuple *, Tuple *, int, void (*)(Tuple *));

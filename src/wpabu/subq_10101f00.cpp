@@ -1,5 +1,6 @@
-// @ 0x10101f00 forced 0,3,4,5,12,26,27,6,7,8,9,10,11,1,2,13,17,18,19,20,21,14/15,16,22,23,24,25; shrinkwrap off; reg t311 eax; reg t312 eax; slot function -12; slot tv319 -4; slot _node$1 -8; slot $T9101 -4; slot $T9122 -12; slot _mask -12
+// @ 0x10101f00 forced 0,3,4,5,12,26,27,6,7,8,9,10,11,1,2,13,17,18,19,20,21,14/15,16,22,23,24,25; shrinkwrap off; reg t311 eax; reg t312 eax; slot function -12; slot tv319 -4; slot _node$1 -8; slot $T9964 -4; slot $T9985 -12; slot _mask -12
 // WpaReturnIsRestrict from wpabu.obj: whether the value a return tuple returns is restrict.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -22,15 +23,6 @@ struct tagSYMLINK {
     tagSYMBOL *field_4;
 };
 // The WPA symbol: kind at 8, the full symbol behind the root link at 0xc.
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;          // 0x04
-    unsigned char kind;         // 0x08
-    unsigned char field_9;
-    unsigned char field_a;
-    unsigned char field_b;
-    tagSYMLINK *owner;          // 0x0c
-};
 
 namespace InterProceduralRestrictAnalysis {
 class RestrictnessNode {};

@@ -1,6 +1,7 @@
 // build: ltcg /Zc:wchar_t-
 // Marking the first and last appearances of the split global registers in each block, after the liveness of the pieces
 // has been computed again (old register allocator).
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 struct tagLOOP;
@@ -8,17 +9,6 @@ struct tagBLOCK;
 
 
 // A variable or a global register.
-struct tagSYM {
-    TupleType type;                                     // 0x00
-    tagSYM *variable;                                   // 0x04
-    unsigned char kind;                                 // 0x08  SymKind
-    unsigned char flags;                                // 0x09  GlobregFlags
-    unsigned char marks;                                // 0x0a
-    unsigned char field_b;                              // 0x0b
-    tagSYM *base;                                       // 0x0c
-    int priority;                                       // 0x10
-    unsigned bitMask;                                   // 0x14  its bit in the words of the block, while it is being split
-};
 enum SymKind { SYM_GLOBREG = 2 };
 enum GlobregFlags { GLOBREG_SPLIT = 2, GLOBREG_NO_EXIT = 0x10 };
 
@@ -225,7 +215,7 @@ static __forceinline Tuple *FlagInstr(tagFUNC *func, tagBLOCK *block, Tuple *t,
     return before;
 }
 
-// @ 0x101b8990 forced 0,1,2,3,59,60,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,30,31,32,65,70,69,29,33,34,35,36,37,38,39,40,42,43,44,45,46,47,41,48,49,50,51,52,53,54,55,56,57,58,61,62,63,64,71,72,66,67,68; reg _t$1 edi; corder _prev$1$9984<_func$1$9982<_list$1$9978<tv790
+// @ 0x101b8990 forced 0,1,2,3,59,60,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,30,31,32,65,70,69,29,33,34,35,36,37,38,39,40,42,43,44,45,46,47,41,48,49,50,51,52,53,54,55,56,57,58,61,62,63,64,71,72,66,67,68; reg _t$1 edi; corder _prev$1$10848<_func$1$10846<_list$1$10842<tv790
 void __fastcall FlagSplitAppears(tagFUNC *func, tagCOBLOCKLIST *list)
 {
     for (; list; list = list->next) {

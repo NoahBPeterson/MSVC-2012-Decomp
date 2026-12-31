@@ -1,4 +1,5 @@
 // Three functions of different object files, worked on together (batch 110).
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -48,10 +49,6 @@ struct tagSYMBOL {
 #pragma pack(pop)
 
 // The backend symbol (tagSYM).
-struct tagSYM {
-    char field_0[0x35];
-    unsigned char field_35;     // 0x35
-};
 
 class BottomUpInformation {
 public:

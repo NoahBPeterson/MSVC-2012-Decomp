@@ -1,9 +1,9 @@
 // Writes the declarations at the start of the shader's main function.
+#include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 
 struct tagBLOCK;
-struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
 namespace std {
@@ -68,14 +68,6 @@ struct tagFUNC {
     int field_0[2];
     tagGRAPH *graph;
 };
-struct tagSYM {
-    char field_0[0xc];
-    tagSYM *owner;
-    char field_10[8];
-    Tuple *def;
-    char field_1c[0x34];
-    unsigned char flags;
-};
 struct callStubInfo {
     char field_0[0x24];
     tagSYM *sym;
@@ -137,7 +129,7 @@ tagSYM *SymKeyToSym(unsigned long);
 // @ 0x1022f540 exact
 void DPCCodeEmitter::GenDecls()
 {
-    sub_102342d0()->sym = sub_102342d0()->sym->owner;
+    sub_102342d0()->sym = sub_102342d0()->sym->owner_sym;
     tagBV *symbols = BvAllocPbv(POOL_0);
     symbols->pool = 0;
     sub_102342d0()->symbols = symbols;

@@ -1,12 +1,8 @@
 // Lowering of __readeflags / eflags helper (cgintrin.obj).
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM {
-    char pad_00[0x09];
-    unsigned char flags_9;     // 0x09
-    unsigned char flags_a;     // 0x0a
-};
 
 struct tagSYMBOL {
     int field_0;
@@ -40,7 +36,7 @@ Tuple *__fastcall CgiGetEflags(Tuple *instr)
         tlsContext.tls_115b8->field_18 = 0;
         tagSYM *be = SymMakeUserVar(tlsContext.tls_115b8);
         be->flags_a |= 4;
-        be->flags_9 |= 0x20;
+        be->flags |= 0x20;
         tagFUNC *fn = tlsContext.func;
         fn->flags_e8 |= 0x80;
         ItfAddPasForTmpVar(be);

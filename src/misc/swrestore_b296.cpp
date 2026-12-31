@@ -1,15 +1,12 @@
 // build: ltcg
 // misc.obj: undoing a shrink-wrapped register restore at the end of a block.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
 // A symbol, only as far as this reads it.
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *definition;      // 0x18
-};
 
 // A block: its last tuple and the bit set MdmAddToGenSet fills.
 struct tagBLOCK {

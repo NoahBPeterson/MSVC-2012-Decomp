@@ -1,8 +1,8 @@
 // build: ltcg
 // The walk over the outlined function that makes it use its own symbols.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
 
 // Tuple::kind of a leaf that is the address of a symbol
 enum { KIND_ADDRESS = 3 };
@@ -19,31 +19,6 @@ enum {
 };
 
 // One entry of the per-thread symbol table.
-struct tagSYM {
-    TupleType type;
-    struct tagSYMBOL *symbol;                  // +4
-    unsigned char kind;                 // +8
-    char field_9[3];
-    tagSYM *owner;                      // +0xc: the symbol this one is a part of, or itself
-    tagSYM *next;
-    char field_14[0x20 - 0x14];
-    unsigned long key;                  // +0x20: what SymKeyToSym takes; the number of a register
-    unsigned size;                      // +0x24
-    int offset;                         // +0x28: in its owner
-    char field_2c[0x30 - 0x2c];
-    unsigned char restrictIndex;        // +0x30
-    char field_31[0x38 - 0x31];
-    unsigned char nestDepth;            // +0x38: the block nesting depth of a local
-    // What the split finds out about the symbol.
-    unsigned char usedOutside;          // +0x39: the parent uses it
-    unsigned char usedInside;           // +0x3a: the outlined code uses it
-    unsigned char byAddress;            // +0x3b: passed to the outlined function by address
-    unsigned char field_3c;             // +0x3c: set by OtlSplitSymtabCallbackNew
-    unsigned char field_3d;             // +0x3d
-    char field_3e[2];
-    tagSYM *copy;                       // +0x40: its copy in the outlined function's table
-    char field_44[0x64 - 0x44];
-};
 struct tagSYMWALKDATA {
     tagSYM **link;                      // where the instruction refers to the symbol
     Tuple *leaf;
@@ -100,7 +75,7 @@ void OtlSplitSymtabCallbackRewrite(tagSYMWALKDATA *data)
         TupleType type = data->leaf->type;
         Tuple *leaf;
         if (data->leaf->kind == KIND_ADDRESS) {
-            if (SizeOf(data->leaf) != copy->size)
+            if (SizeOf(data->leaf) != copy->size_u)
                 copy = SymMakeEquiv(copy, type, SizeOf(data->leaf), 0);
             leaf = Tuple::MakeSym(0x4fc, type, copy);
         } else

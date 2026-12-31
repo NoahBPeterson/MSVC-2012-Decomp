@@ -1,5 +1,6 @@
 // build: ltcg
 // Gives the bytes and length of a string literal leaf.
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 CHECKED_READ(kind)
@@ -24,12 +25,6 @@ struct tagSYMBOL {
     tagSTRINFO *str;
 };
 #pragma pack(pop)
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;
-    char field_8[3];
-    unsigned char flags;
-};
 // Whether the symbol is a string literal (misc/queries.cpp), here so the linked build sees that it leaves edx alone.
 __declspec(noinline) int IsStringLiteral(tagSYMBOL *sym)
 {
@@ -40,7 +35,7 @@ __declspec(noinline) int IsStringLiteral(tagSYMBOL *sym)
 bool GetConstBytes(Tuple *t, const unsigned char **bytes, unsigned int *length)
 {
     unsigned char kind = t->kind;
-    if (kind != 3 || (kind == 3 ? t->sym : 0)->flags >= 0 && !(t->sym->flags & 0x80))
+    if (kind != 3 || (kind == 3 ? t->sym : 0)->flags_b >= 0 && !(t->sym->flags_b & 0x80))
         return false;
     tagSYM *sym = t->sym;
     tagSYMBOL *symbol = sym->symbol;

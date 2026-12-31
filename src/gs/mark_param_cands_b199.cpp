@@ -1,5 +1,6 @@
 // build: ltcg /O2
 // Which symbols of an instruction /GS has to treat as vulnerable parameters (gs.obj).
+#include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
@@ -40,22 +41,6 @@ struct tagSYMBOL {
     SymInfo *summary;                           // 0x58
 };
 #pragma pack(pop)
-struct tagSYM {
-    int type;
-    tagSYMBOL *symbol;
-    unsigned char kind;                         // 0x08
-    char field_9;
-    unsigned char flags;
-    char field_b;
-    tagSYM *equiv;                              // 0x0c
-    tagSYM *next;                               // 0x10
-    char field_14[0xc];
-    unsigned long number;                       // 0x20
-    char field_24[0x18];
-    int vulnerable;                             // 0x3c
-    int field_40;
-    tagBV *shadowParams;                        // 0x44
-};
 struct GsNode {
     GsNode *next;
     tagSYM *sym;
@@ -82,7 +67,7 @@ void GSMarkPtrSym(Tuple *);
 
 __declspec(noinline) int GSIsPtr(tagSYM *sym)
 {
-    if (sym->flags & 8)
+    if (sym->flags_a & 8)
         return 1;
     tagSYMBOL *symbol = sym->equiv->symbol;
     if (symbol && (symbol->typeKind == 3 || symbol->typeKind == 4 || symbol->typeKind == 12))
@@ -93,7 +78,7 @@ __declspec(noinline) int GSPODParamHasPtrMember(tagSYM *sym, tagSYMBOL *)
 {
     int found = 0;
     for (; sym; sym = sym->next)
-        if (sym->flags & 8)
+        if (sym->flags_a & 8)
             found = 1;
     return found;
 }

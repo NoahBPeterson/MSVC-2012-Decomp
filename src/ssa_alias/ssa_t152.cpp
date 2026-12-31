@@ -1,5 +1,6 @@
 // SSA alias/optimization peepholes and driver functions.
 // Offsets are read from the code of 17.00.61030.
+#include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
@@ -7,7 +8,6 @@
 
 struct tagBLOCK;
 struct tagFUNC;
-struct tagSYM;
 
 
 void __fastcall SsaOptimize(tagFUNC *func, int, int, int, int, int, int);
@@ -73,11 +73,6 @@ struct FuncBlocks {
     tagBLOCK *first;                // 0x04
 };
 
-struct tagSYM {
-    int field_0;
-    int field_4;
-    unsigned char kind;                 // 0x08
-};
 
 int __fastcall GrgIsDummyGlobreg(tagSYM *sym);
 

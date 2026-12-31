@@ -1,14 +1,9 @@
 // build: ltcg
 // Handling the fold candidates of a lifetime.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM {
-    char pad[0xc];
-    tagSYM *home;                                   // 0xc
-    char pad2[0x28];
-    unsigned candidate;                             // 0x38
-};
 
 struct tagNCOLTUPRGN {
     tagNCOLTUPRGN *next;

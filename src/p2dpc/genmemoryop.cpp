@@ -1,6 +1,7 @@
 // build: /GS
 // The memory operation of an instruction: one read or write when the address
 // has a single target, a switch over the targets otherwise.
+#include "symbol.h"
 #include "tuple.h"
 #include <map>
 #include <intrin.h>
@@ -13,11 +14,6 @@ struct tagSBVNEXTPOS {
     tagBV *words;
     unsigned long number;
     unsigned long bits;
-};
-struct tagSYM {
-    char field_0[0x38];
-    unsigned number;                    // 0x38
-    tagBV *targets;                     // 0x3c
 };
 struct ptrInfo {
     int isBuffer;
@@ -96,7 +92,7 @@ void DPCCodeEmitter::GenMemoryOp(Tuple *t, unsigned width, unsigned offset, BASE
     _ReadWriteBarrier();                // keeps the flag's store behind the count
     int nothingDone = 1;
     if (targetCount == 1 && !anyTarget) {
-        const unsigned number = SymKeyToSym(SbvNext(targets))->number;
+        const unsigned number = SymKeyToSym(SbvNext(targets))->number_38;
         const unsigned tag = number;
         BufferMap::const_iterator it = infos->find(tag);
         __assume(!IsEnd(infos, it));
@@ -109,7 +105,7 @@ void DPCCodeEmitter::GenMemoryOp(Tuple *t, unsigned width, unsigned offset, BASE
         int switchOpen = 0;
         tagSBVNEXTPOS pos;
         for (unsigned long key = SbvNextEx(targets, &pos); key != (unsigned long)-1; key = SbvNextEx(0, &pos)) {
-            const unsigned number = SymKeyToSym(key)->number;
+            const unsigned number = SymKeyToSym(key)->number_38;
             const unsigned tag = number;
             BufferMap::const_iterator it = infos->find(tag);
             __assume(!IsEnd(infos, it));

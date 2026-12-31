@@ -1,6 +1,6 @@
 // Narrows a range by what is known of a value through the definitions that give it.
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -10,27 +10,6 @@ struct tagSYMLINK {
     int field_8;
     void *field_c;
     int field_10;
-};
-struct tagSYM {
-    TupleType type;
-    int field_4;
-    unsigned char kind;
-    unsigned char field_9;
-    unsigned char field_a;
-    unsigned char field_b;
-    union { tagSYMLINK *owner; tagSYM *first; };
-    tagSYM *next;
-    int field_14;
-    Tuple *def;
-    int field_1c;
-    int number;
-    int field_24;
-    int field_28;
-    int field_2c;
-    int field_30;
-    int field_34;
-    int field_38;
-    Tuple *last;
 };
 struct s_realt;
 struct tagWPACONSTINFO {
@@ -60,7 +39,7 @@ extern const unsigned long RegAttrib[];
 static __forceinline bool IsFixedReg(Tuple *leaf)
 {
     tagSYM *reg = leaf->reg;
-    return reg && reg->kind == 1 && (RegAttrib[reg->number] & 4);
+    return reg && reg->kind == 1 && (RegAttrib[reg->number_int] & 4);
 }
 static __forceinline unsigned DefNumber(Tuple *t) { return (unsigned)t->field_14 >> 2; }
 static __forceinline bool Precedes(Tuple *from, unsigned number, TupleType type)

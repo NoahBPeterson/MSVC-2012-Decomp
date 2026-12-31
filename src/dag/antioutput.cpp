@@ -1,18 +1,12 @@
 // build: ltcg /Ob1
 // Anti- and output-dependences for the destination operands of an instruction.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 struct tagDAGNODE;
 struct tagBV;
 
-struct tagSYM {
-    int field_0;
-    int field_4;
-    unsigned char symKind;              // 8
-    unsigned char symFlags;             // 9
-    char fill_a[0x64 - 0xa];            // register table stride
-};
 
 
 struct tagDAGSYMLIST {
@@ -75,7 +69,7 @@ void __fastcall DagMakeAntiOutputDeps(tagDAGNODE *node, Tuple *tuple, Tuple *ext
     for (Tuple *d = tuple->dst; d; d = d->next) {
         switch (d->kind) {
         case 1:
-            if (d->reg && d->reg->symKind != 2) {
+            if (d->reg && d->reg->kind != 2) {
                 if (!SchmdPseudoCCDef(d, tuple, extra))
                     DagChkSymDefs(d->reg, node, RegOutput, tuple);
                 DagChkSymRefs(d->reg, node, RegAnti, tuple);
@@ -84,7 +78,7 @@ void __fastcall DagMakeAntiOutputDeps(tagDAGNODE *node, Tuple *tuple, Tuple *ext
             // fall through
         case 2: {
             tagSYM *sym = d->sym;
-            if ((sym->symKind == 4 || sym->symKind == 5 || sym->symKind == 3) &&
+            if ((sym->kind == 4 || sym->kind == 5 || sym->kind == 3) &&
                 !(sym->symFlags & 2)) {
                 if (!tlsContext.stacked) {
                     DagChkSymDefs(sym, node, MemOutput, tuple);

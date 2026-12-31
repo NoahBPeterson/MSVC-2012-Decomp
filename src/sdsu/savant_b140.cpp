@@ -1,4 +1,5 @@
 enum tagMEMPOOL { };
+#include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
 // ---------------------------------------------------------------------------
@@ -6,20 +7,6 @@ enum tagMEMPOOL { };
 // ---------------------------------------------------------------------------
 
 // A symbol, as the SDSU code sees it: the definition at 0x18 and the equivalence fields.
-struct tagSYM {
-    TupleType field_0;                  // 0x00 the symbol's type
-    char field_4[4];                    // 0x04
-    unsigned char field_8;              // 0x08
-    char field_9[3];                    // 0x09
-    tagSYM *field_c;                    // 0x0c
-    char field_10[8];                   // 0x10
-    Tuple *definition;                  // 0x18 the instruction that defines it
-    char field_1c[4];                   // 0x1c
-    unsigned long field_20;             // 0x20
-    unsigned long field_24;             // 0x24 compared with a type's size in MscIsCopyConstructorForRVO
-    long field_28;                      // 0x28
-    char field_2c[8];                   // 0x2c
-};
 
 // The instruction-level summary of a function. Its ip flags stand at +0x50 of the call graph node;
 // src/globopt/savant_b2.cpp has the same layout.
@@ -117,7 +104,7 @@ static __forceinline unsigned short SizeOf(TupleType *t)
 // Functions
 // ---------------------------------------------------------------------------
 
-// @ 0x1008cdc0 forced 0,1,2,3,5,6,7,14,8,9,10,11,13,15,4,12; frame align on; prio _b$1 first; reg _b$1 ebx; reg t392 ecx; reg _next$1 edi; reg _src$1 esi; prio _next$1 1; reg _r$1#1 eax; reg _r$1#2 eax; slot _old$1$8198 -12
+// @ 0x1008cdc0 forced 0,1,2,3,5,6,7,14,8,9,10,11,13,15,4,12; frame align on; prio _b$1 first; reg _b$1 ebx; reg t392 ecx; reg _next$1 edi; reg _src$1 esi; prio _next$1 1; reg _r$1#1 eax; reg _r$1#2 eax; slot _old$1$9059 -12
 Tuple *__fastcall SduReplicatePureTree(tagSYM *sym, Tuple **a, Tuple **b)
 {
     Tuple *t = Tuple::Copy(sym->definition, (tagMEMPOOL)0);
@@ -151,12 +138,12 @@ Tuple *__fastcall SduReplicatePureTree(tagSYM *sym, Tuple **a, Tuple **b)
             dst->sym = tmp;
             dst->reg = tmp;
             tmp->definition = definition;
-            if (old->field_c == sym->field_c) {
+            if (old->base == sym->base) {
                 Tuple *copy = Tuple::Copy(dst, (tagMEMPOOL)0);
                 result = copy;
-                if (copy->type.bits != sym->field_0.bits) {
-                    copy->type.bits = sym->field_0.bits;
-                    copy->sym = SymMakeEquiv(copy->sym, sym->field_0, SizeOf(&sym->field_0), 0);
+                if (copy->type.bits != sym->type.bits) {
+                    copy->type.bits = sym->type.bits;
+                    copy->sym = SymMakeEquiv(copy->sym, sym->type, SizeOf(&sym->type), 0);
                 }
             }
         }
@@ -176,11 +163,11 @@ int __fastcall MscIsCopyConstructorForRVO(Tuple *call, tagSYM *result, tagSYM **
             Tuple *q = call->src;
             if (q->kind == 2) {
                 tagSYM *sym = q->sym;
-                if (sym->field_8 == 4 || sym->field_8 == 3) {
-                    if (sym->field_28)
+                if (sym->kind == 4 || sym->kind == 3) {
+                    if (sym->field_28_sym)
                         return 1;
-                    tagSYM *s2 = sym->field_c;
-                    if (s2->field_24 == ((unsigned short)call->type.bits & 0xfff))
+                    tagSYM *s2 = sym->base;
+                    if (s2->size_u == ((unsigned short)call->type.bits & 0xfff))
                         *out = s2;
                 }
             }
@@ -205,9 +192,9 @@ int __fastcall MscIsCopyConstructorForRVO(Tuple *call, tagSYM *result, tagSYM **
                     if (mem)
                         return found;
                     mem = s->sym;
-                    if (mem->field_8 != 4 && mem->field_8 != 3)
+                    if (mem->kind != 4 && mem->kind != 3)
                         return found;
-                    if (mem->field_28)
+                    if (mem->field_28_sym)
                         return found;
                 }
             }
@@ -215,6 +202,6 @@ int __fastcall MscIsCopyConstructorForRVO(Tuple *call, tagSYM *result, tagSYM **
         src = src->next;
     }
     if (found && mem)
-        *out = mem->field_c;
+        *out = mem->base;
     return found;
 }

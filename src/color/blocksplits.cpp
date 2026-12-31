@@ -1,22 +1,9 @@
 // Placing the split points of one global register inside a block, in the old register allocator.
+#include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 
 // A global register, a physical register, or a variable.
-struct tagSYM {
-    int field_0;                                        // 0x00
-    tagSYM *variable;                                   // 0x04
-    unsigned char kind;                                 // 0x08  SymKind
-    unsigned char flags;                                // 0x09
-    unsigned char marks;                                // 0x0a
-    unsigned char field_b;                              // 0x0b
-    tagSYM *base;                                       // 0x0c  the whole register this one is a part of
-    int priority;                                       // 0x10
-    tagSYM *phys;                                       // 0x14  the register chosen, or 0
-    tagSYM *nextList;                                   // 0x18
-    tagSYM *prevList;                                   // 0x1c
-    unsigned long regno;                                // 0x20
-};
 enum SymKind { SYM_PHYSREG = 1, SYM_GLOBREG = 2, SYM_KIND_3 = 3 };
 
 
@@ -63,7 +50,7 @@ static __forceinline tagSYM *RegOf(Tuple *op)
 static __forceinline unsigned long PhysRegno(tagSYM *reg)
 {
     __assume(reg->kind == SYM_PHYSREG);
-    return reg->base->regno;
+    return reg->base->number;
 }
 
 // `avail`: the registers of `regs` that nothing has touched since the last split point or definition of `sym`. When a use
@@ -84,7 +71,7 @@ void __fastcall BlockSplits(tagBLOCK *block, tagSYM *sym, tagBV *regs)
                     if (!avail->head) {
                         SbvCopy(avail, regs);
                         SbvMinus(avail, live);
-                        ColMakeSplitPointOne(t->prev, sym->regno);
+                        ColMakeSplitPointOne(t->prev, sym->number);
                         block->flags |= BLOCK_SPLIT_CHANGED;
                     }
                     break;
@@ -96,7 +83,7 @@ void __fastcall BlockSplits(tagBLOCK *block, tagSYM *sym, tagBV *regs)
                 continue;
             if (RegOf(u)->kind == SYM_GLOBREG) {
                 if (RegOf(u)->phys && (u->flags2 & OPND_LAST_USE) && !(u->flags2 & OPND_NOT_REALLY_LAST))
-                    SbvClrBit(live, RegOf(u)->phys->regno);
+                    SbvClrBit(live, RegOf(u)->phys->number);
             } else if (RegOf(u)->kind == SYM_PHYSREG) {
                 if (u->sym->kind == SYM_KIND_3) {
                     if ((u->flags2 & OPND_LAST_USE) && !(u->flags2 & OPND_NOT_REALLY_LAST))
@@ -110,8 +97,8 @@ void __fastcall BlockSplits(tagBLOCK *block, tagSYM *sym, tagBV *regs)
             if (IsReg(u)) {
                 if (RegOf(u)->kind == SYM_GLOBREG) {
                     if (RegOf(u)->phys) {
-                        SbvClrBit(avail, RegOf(u)->phys->regno);
-                        SbvSetBit(live, RegOf(u)->phys->regno);
+                        SbvClrBit(avail, RegOf(u)->phys->number);
+                        SbvSetBit(live, RegOf(u)->phys->number);
                     }
                 } else if (RegOf(u)->kind == SYM_PHYSREG) {
                     SbvClrBit(avail, PhysRegno(RegOf(u)));

@@ -1,9 +1,9 @@
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 CHECKED_READ(graph)
 // Propagates the counts through every scale region, adding the arc around it, and then through the whole graph.
-struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagARC;
@@ -39,12 +39,6 @@ struct tagFUNC {
     tagFLOWGRAPH *graph;
 };
 #pragma pack(push, 1)
-struct tagSYM {
-    char field_0[0x35];
-    char kind35;
-    char field_36;
-    Tuple *label;
-};
 #pragma pack(pop)
 struct tagPROBEINFO {
     char field_0[0x20];

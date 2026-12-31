@@ -1,5 +1,6 @@
 // build: /O2
 // SSA setup and web marking, from ssa_alias.obj.
+#include "symbol.h"
 #include "tuple.h"
 #include <intrin.h>
 #include "context.h"
@@ -38,20 +39,6 @@ struct tagFUNC {
     tagFLOWGRAPH *graph;    // 0x8
 };
 
-struct tagSYM {
-    int field_0;            // 0x0
-    int field_4;            // 0x4
-    unsigned char kind;     // 0x8
-    unsigned char field_9;  // 0x9
-    unsigned char field_a;  // 0xa
-    unsigned char field_b;  // 0xb
-    void *field_c;          // 0xc
-    int field_10;           // 0x10
-    int field_14;           // 0x14
-    int field_18;           // 0x18
-    int field_1c;           // 0x1c
-    unsigned field_20;      // 0x20
-};
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -121,7 +108,7 @@ void __fastcall SsaOptInitialize(tagFUNC *func, int *firstOut, int *secondOut, i
                     unsigned char k = u->kind;
                     if (KindIn(k, 6) || KindIn(k, 0x60)) {
                         if (k != 1 || !u->reg || u->reg->kind != 1 ||
-                            !(RegAttrib[u->reg->field_20] & 4))
+                            !(RegAttrib[u->reg->number] & 4))
                             ++max;
                     }
                 }

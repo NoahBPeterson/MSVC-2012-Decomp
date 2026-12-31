@@ -1,10 +1,7 @@
 // Preprocess the operands of a for-loop test before unrolling.
+#include "symbol.h"
 #include "lur.h"
 
-struct tagSYM {
-    char pad_0[0x18];
-    Tuple *definition;
-};
 
 struct LoopEntry {
     char pad_0[8];

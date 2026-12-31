@@ -1,11 +1,8 @@
 // Move symbols named by alias pragmas to the shared PAS record.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM {
-    char pad_0[9];
-    unsigned char flags;
-};
 struct AliasNode {
     AliasNode *next;
     tagSYMBOL *sym;

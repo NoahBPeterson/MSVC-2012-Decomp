@@ -1,6 +1,7 @@
 // build: ltcg
 // Reordering blocks and restoring scope exits share the same graph links.
 // A following graph routine separates the cold inversion path at link time.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -126,10 +127,6 @@ struct tagARC {
     int field_24;
 };
 #pragma pack(push, 1)
-struct tagSYM {
-    char field_0[0x37];
-    Tuple *label;
-};
 #pragma pack(pop)
 struct ScopeExit {
     int field_0;

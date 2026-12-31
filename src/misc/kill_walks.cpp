@@ -1,11 +1,6 @@
+#include "symbol.h"
 #include "tuple.h"
 struct tagSYMBOL { char field_0[0x20]; unsigned flags; };
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;
-    unsigned char kind;
-    tagSYM *base;
-};
 struct tagBLOCK {
     tagBLOCK *next;
     char field_4[0x18];

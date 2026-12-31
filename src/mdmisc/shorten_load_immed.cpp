@@ -1,10 +1,7 @@
 // Loading a 64-bit immediate from a register that already holds a value near it (mdmisc.obj): a copy, or `lea` with a
 // byte of displacement.
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM {
-    unsigned char field_0[0x24];
-    unsigned size;                  // 0x24: in bits
-};
 
 
 
@@ -27,14 +24,14 @@ int MdmShortenLoadImmedWithReg(Tuple *t, Tuple *known, tagSYM *reg)
         Tuple::UnlinkSrc(t, t->src);
         // The original tests the halves one after the other; `delta != 0` would give an `or` of them.
         if ((unsigned)delta != 0 || (unsigned)((unsigned __int64)delta >> 32) != 0) {
-            if (reg->size != 0x40)
+            if (reg->size_u != 0x40)
                 reg = RegGetSubReg(reg, 0x40, 0);
             t->opcode_u32 = MapOpcode(0x114);
             Tuple *base = Tuple::MakeReg(0x4fb, g_103fa808, reg, reg);
             Tuple::PrependSrc(t, Tuple::MakeEa(0x4fe, g_103fa808, 0, (long)delta, base, 0));
         } else {
             unsigned bits = SIZE_OF(t) * 8;
-            if (reg->size != bits)
+            if (reg->size_u != bits)
                 reg = RegGetSubReg(reg, bits, 0);
             t->opcode_u32 = MapOpcode(0x13b);
             Tuple::PrependSrc(t, Tuple::MakeReg(0x4fb, t->type, reg, reg));

@@ -1,8 +1,8 @@
 // build: /Zc:wchar_t-
 // Counts the uses of the managed function's locals and gives each a number, the most used first.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -46,23 +46,6 @@ struct tagMOD {
     char scope[0xa0];
     unsigned flags;
 };
-struct tagSYM {
-    unsigned type;
-    tagSYMBOL *symbol;
-    unsigned char kind;
-    unsigned char field_9;
-    unsigned char field_a;
-    unsigned char field_b;
-    tagSYM *owner;
-    char field_10[0x1c];
-    unsigned index;
-    int field_30;
-    tagSYM *next;
-    int field_38;
-    int field_3c;
-    unsigned uses;
-    char field_44[0x20];
-};
 // Whether the leaf's kind is one of the kinds in the mask.
 static __forceinline int In(unsigned kind, int kinds)
 {
@@ -101,7 +84,7 @@ static __forceinline bool IsKind(unsigned char kind, int wanted) { return kind =
 static __forceinline tagSYM *OwnerOf(tagSYM *sym)
 {
     __assume(sym != 0);
-    return sym->owner;
+    return sym->owner_sym;
 }
 // @ 0x100ef8a0 forced 0,1,2,3,4,5,7,8,9,6,19,20,21,25,26,27,28,29,30,31,32,10,11,12,16,17,18,33,34,35,13,22/14,15,24,23; reg t480 esi; headmerge L24#1 off; reg _at$1 edi
 void WvmStackAlloc(tagFUNC *func)
@@ -127,9 +110,9 @@ void WvmStackAlloc(tagFUNC *func)
         tagSYM *sym = OwnerOf(leaf->sym);
         if (!IsKind(sym->kind, 4) && !IsKind(sym->kind, 3))
             continue;
-        if (sym->field_9 & 0x20) {
+        if (sym->flags & 0x20) {
             if (t->opcode != 0x697)
-                sym->uses++;
+                sym->uses_40++;
             continue;
         }
         if (IsKind(sym->kind, 4)) {
@@ -144,24 +127,24 @@ void WvmStackAlloc(tagFUNC *func)
                 assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdmiscw.c", 0x2fd);
             sym->symbol->flags |= 0x800;
         }
-        sym->field_9 |= 0x20;
-        sym->next = locals;
+        sym->flags |= 0x20;
+        sym->next_34 = locals;
         locals = sym;
-        sym->uses = 1;
+        sym->uses_40 = 1;
     }
     tagSYM *sorted = 0;
     while (locals) {
-        tagSYM *rest = locals->next;
+        tagSYM *rest = locals->next_34;
         tagSYM **link = &sorted;
-        for (tagSYM *at = *link; at && at->uses >= locals->uses; at = *link)
-            link = &at->next;
-        locals->next = *link;
+        for (tagSYM *at = *link; at && at->uses_40 >= locals->uses_40; at = *link)
+            link = &at->next_34;
+        locals->next_34 = *link;
         *link = locals;
         locals = rest;
     }
     {
         tagWVMOVERLAY *overlays;
-        for (tagSYM *sym = WvmStackPack(func, sorted, &overlays); sym; sym = sym->next)
+        for (tagSYM *sym = WvmStackPack(func, sorted, &overlays); sym; sym = sym->next_34)
             WvmAllocLocal(sym);
         WvmAllocUnrefLocals();
         WvmAllocOverlayedSyms(overlays);

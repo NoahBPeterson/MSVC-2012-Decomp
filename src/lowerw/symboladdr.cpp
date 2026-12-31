@@ -1,21 +1,11 @@
 // build: ltcg
 // Lowering of a symbol's address (lowerw.obj).
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM;
 struct tagSYMBOL;
 
 
 
-struct tagSYM {
-    TupleType type;
-    tagSYMBOL *symbol;
-    unsigned char storage;
-    unsigned char flags;
-    char field_a[2];
-    tagSYM *base, *nextEquiv;
-    char field_14[0x14];
-    int offset;
-};
 
 extern TupleType g_103fa10c, g_103fa118;
 

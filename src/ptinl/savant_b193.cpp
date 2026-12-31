@@ -1,27 +1,16 @@
 // Functions of ptinl.obj brought together in one file.
+#include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include "ptinl.h"
 #include "context.h"
 
 struct tagSYMBOL;
-struct tagSYM;
 struct tagFUNC;
 struct tagFLOWGRAPH;
 struct tagBLOCK;
 
 // A symbol: its type word at +0, its kind at +8, a nested symbol at +0xc and a number at +0x20.
-struct tagSYM {
-    TupleType type;                 // 0x00
-    tagSYMBOL *symbol;              // 0x04
-    unsigned char kind;             // 0x08
-    unsigned char field_9;          // 0x09
-    unsigned char field_a;          // 0x0a
-    unsigned char field_b;          // 0x0b
-    tagSYM *subSym;                 // 0x0c
-    char field_10[0x10];            // 0x10
-    int number;                     // 0x20
-};
 
 // The front-end symbol; its number at +0x20.
 struct tagSYMBOL {
@@ -227,7 +216,7 @@ unsigned int __fastcall PtInlProcessRmdrBlockForBenefit(tagBLOCK *block, tagBV *
                 continue;
             if (leaf->kind == 3)
                 sym = sym->subSym;
-            if (SbvTestBit(bv3, sym->subSym->number)) {
+            if (SbvTestBit(bv3, sym->subSym->number_int)) {
                 PtInlSetEnclosingSym(bv, leaf->sym->subSym);
                 n++;
                 PtInlClrOverlappedSyms(leaf->sym->subSym, bv2);
@@ -239,7 +228,7 @@ unsigned int __fastcall PtInlProcessRmdrBlockForBenefit(tagBLOCK *block, tagBV *
             unsigned base = BaseTypeOf(sym);
             if (base == 6 || base == 7) {
                 sym = sym->subSym;
-                SbvSetBit(bv3, sym->number);
+                SbvSetBit(bv3, sym->number_int);
             }
             PtInlSetEnclosingSym(bv, sym);
         }
@@ -250,7 +239,7 @@ unsigned int __fastcall PtInlProcessRmdrBlockForBenefit(tagBLOCK *block, tagBV *
             if (sym->kind != 4 && sym->kind != 3 && sym->kind != 5 && sym->kind != 6)
                 continue;
             sym = sym->subSym;
-            if (!SbvTestBit(bv3, sym->number))
+            if (!SbvTestBit(bv3, sym->number_int))
                 continue;
             n++;
             PtInlSetEnclosingSym(bv, sym);

@@ -1,15 +1,10 @@
 // build: /Oi
 // Rebuild the candidate list for single-use copy propagation from the tuples of the first block.
+#include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
 enum tagMEMPOOL { Mempool_8 = 8 };
-struct tagSYM {
-    char pad_0[0xc];
-    tagSYM *home;
-    char pad_10[0x10];
-    unsigned long number;
-};
 struct tagBLOCK {
     char pad_0[0x1c];
     Tuple *first;

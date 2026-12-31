@@ -1,16 +1,12 @@
 // @ 0x1007cbf0 forced 0,1,2,3,13,4,6,7,14,9,8,10,11,12,15,16,17,18,19,22,5,20,21; counts entry=1000 bi@41.0=0:0:0 fill; speed off; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; reg p ecx; reg root eax
 // ehexcept.obj: canonicalize an OPPOPSTATE tuple.
+#include "symbol.h"
 #include "tuple.h"
 
 struct _eh_info;
 struct _eh_list;
-struct tagSYM;
 
 
-struct tagSYM {
-    char field_0[0x18];
-    unsigned def;                   // 0x18
-};
 
 struct _eh_info {
     _eh_info *hashNext;             // 0x00
@@ -78,7 +74,7 @@ void __fastcall canon_OPPOPSTATE(Tuple *t)
         if (dstOf(t)) {
             Tuple *u = Tuple::FindUse(t, 0);
             Tuple *d = u->dst;
-            if (d && isLeafKind(d) && d->sym->def) {
+            if (d && isLeafKind(d) && d->sym->def_u) {
                 Tuple *root = SduTreeRoot(u)->next;
                 for (Tuple *p = u; p != root; p = p->next) {
                     if (p->opcode == 0x57a && p->dst) {

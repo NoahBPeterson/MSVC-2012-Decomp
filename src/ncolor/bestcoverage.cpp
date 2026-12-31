@@ -1,5 +1,6 @@
 // build: ltcg /GS /O2
 // Which register covers the most of a region when none is free over all of it.
+#include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include <malloc.h>
@@ -19,11 +20,6 @@ public:
 };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
-struct tagSYM {
-    char pad_0[0x20];
-    unsigned index;                                 // 0x20
-    char pad_24[0x40];
-};
 struct tagNCOLTUPNUMLIST {
     tagNCOLTUPNUMLIST *next;
     unsigned position;                              // 0x4

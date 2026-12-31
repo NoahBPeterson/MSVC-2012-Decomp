@@ -1,10 +1,7 @@
 // Finding a run of unique definitions, SSA peepholes.
+#include "symbol.h"
 #include "tuple.h"
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char field_8;
-};
 
 Tuple *__fastcall PpFindUniqueDef(Tuple *t, Tuple *src);
 
@@ -32,7 +29,7 @@ Tuple *__fastcall PpFindUniqueDefSequence(Tuple *t, Tuple *src, Tuple **out, int
             if (src->kind != 1)
                 return def;
             tagSYM *reg = src->reg;
-            if (!reg || reg->field_8 != 1)
+            if (!reg || reg->kind != 1)
                 return def;
         }
         if (src->kind == 7)

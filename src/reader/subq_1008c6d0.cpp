@@ -2,22 +2,14 @@
 // @ 0x1008c6d0 forced 0,2,4,5,19,20,21,32,33,6,8,9,10,12,13,18,1,14,15,16,17,3,7,11,22,23,25,26,27,29,30,31,24/28
 // RdrRegenTupVal (reader.obj): the value on top of the tuple stack as an operand of its own. A value that a symbol
 // is defined by is computed again; one with side effects goes into a temporary first.
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM;
 struct tagBLOCK;
 enum tagMEMPOOL { DefaultPool = 0 };
 typedef void (*InsertFn)(Tuple *, Tuple *);
 
 
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;                             // 0x08: 3 is a temporary
-    char field_9[2];
-    unsigned char flags;                            // 0x0b
-    char field_c[0xc];
-    Tuple *definition;                              // 0x18
-};
 
 struct tagTUPSTACK {
     tagTUPSTACK *next;
@@ -86,7 +78,7 @@ Tuple *RdrRegenTupVal(tagTUPSTACK *stack)
         }
         Tuple::InsertListAfter(stack->tail, first, 0);
         stack->tail = value;
-    } else if ((base->kind == 2 && base->sym->flags & 2) || Tuple::QuerySideEffectHelper(value, 1)) {
+    } else if ((base->kind == 2 && base->sym->flags_b & 2) || Tuple::QuerySideEffectHelper(value, 1)) {
         Tuple *old;
         if (IsOperand(stack->tail)) {
             old = stack->tail;

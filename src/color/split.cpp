@@ -1,5 +1,6 @@
 // build: ltcg /Zc:wchar_t-
 // Splitting and folding of global registers in the old register allocator.
+#include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
@@ -15,40 +16,10 @@ enum GlobregFlags {
 
 extern const TupleType g_103e7370, g_103e736c, g_103e7368;
 
-struct tagSYM;
 struct tagBLOCK;
 struct tagCOBLOCKLIST;
 
 
-struct tagSYM {
-    int field_0;                                        // 0x00
-    tagSYM *variable;                                   // 0x04
-    unsigned char kind;                                 // 0x08
-    unsigned char flags;                                // 0x09
-    unsigned char marks;                                // 0x0a
-    unsigned char field_b;                              // 0x0b
-    tagSYM *base;                                       // 0x0c
-    int priority;                                       // 0x10
-    union {
-        tagSYM *phys;                                   // 0x14
-        unsigned long bitMask;                          // 0x14
-    };
-    union {
-        tagSYM *nextList;                               // 0x18
-        Tuple *copyTuple;                               // 0x18
-    };
-    tagSYM *prevList;                                   // 0x1c
-    unsigned long regno;                                // 0x20
-    tagBV *available;                                   // 0x24
-    int field_28;                                       // 0x28
-    tagBLOCK *firstBlock;                               // 0x2c
-    tagBLOCK *lastBlock;                                // 0x30
-    tagSYM *classNext;                                  // 0x34
-    int field_38;                                       // 0x38
-    void *prefs;                                        // 0x3c
-    Tuple *def;                                         // 0x40
-    int benefit;                                        // 0x44
-};
 
 struct tagBLOCK {
     tagBLOCK *next;                                     // 0x00
@@ -315,11 +286,11 @@ void __fastcall FoldTooCheapDefs(tagFUNC *func, tagBV *)
             if (reg->kind != SYM_GLOBREG || (reg->flags & GLOBREG_NO_FOLD))
                 continue;
             if (u->flags2 & 0x80) {
-                if (reg->def)
+                if (reg->def_40)
                     assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\colormd.c", 0x1fb);
                 reg->flags |= GLOBREG_NO_FOLD;
-            } else if (MscIsTupCopy(t, 0) && IsReg(t->dst) && !t->dst->next && !t->src->next && reg->def &&
-                       Context()->favorSpeed && RegFindInSrcList(t->dst->reg, reg->def)) {
+            } else if (MscIsTupCopy(t, 0) && IsReg(t->dst) && !t->dst->next && !t->src->next && reg->def_40 &&
+                       Context()->favorSpeed && RegFindInSrcList(t->dst->reg, reg->def_40)) {
                 reg->copyTuple = t;
             } else {
                 reg->flags |= GLOBREG_NO_FOLD;
@@ -328,15 +299,15 @@ void __fastcall FoldTooCheapDefs(tagFUNC *func, tagBV *)
         for (Tuple *u = t->dst; u; u = u->next) {
             if (!IsReg(u) || RegOf(u)->kind != SYM_GLOBREG)
                 continue;
-            if (!RegOf(u)->def) {
+            if (!RegOf(u)->def_40) {
                 Tuple *prev = Tuple::FindPrevInstrBB(t);
                 if (!MscIsTupCopy(t, 0) || !IsRegOrMem(t->src) || !SymOf(t->src)->copyTuple ||
                     SymOf(t->src)->copyTuple != prev)
-                    RegOf(u)->def = t;
+                    RegOf(u)->def_40 = t;
                 assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\colormd.c", 0x1f2);
             }
             if (!(RegOf(u)->flags & GLOBREG_NO_FOLD) &&
-                (RegOf(u)->def->opcode != t->opcode || Tuple::CmpInstrs(RegOf(u)->def, t)))
+                (RegOf(u)->def_40->opcode != t->opcode || Tuple::CmpInstrs(RegOf(u)->def_40, t)))
                 RegOf(u)->flags |= GLOBREG_NO_FOLD;
         }
     }
@@ -347,7 +318,7 @@ void __fastcall FoldTooCheapDefs(tagFUNC *func, tagBV *)
             next = s->classNext;
             if (!(s->flags & GLOBREG_NO_FOLD) && s->copyTuple) {
                 tagBLOCK *block = s->lastBlock;
-                if (SbvTestBit(block->liveOut, s->regno))
+                if (SbvTestBit(block->liveOut, s->number))
                     s->copyTuple = block->last;
                 assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\colormd.c", 0x203);
             }
@@ -357,7 +328,7 @@ void __fastcall FoldTooCheapDefs(tagFUNC *func, tagBV *)
     for (int i = 0; i < 0x400; i++) {
         for (tagSYM *s = tlsContext.globregs[i]; s; s = s->classNext) {
             s->copyTuple = 0;
-            s->def = 0;
+            s->def_40 = 0;
             s->flags &= ~GLOBREG_NO_FOLD;
         }
     }

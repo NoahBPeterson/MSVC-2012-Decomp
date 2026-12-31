@@ -1,7 +1,7 @@
 // Reject CSEs that would be cheaper to recompute (globopt.obj).
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
 
 
 struct tagSig {
@@ -9,12 +9,6 @@ struct tagSig {
     unsigned flags_20;
 };
 
-struct tagSYM {
-    char field_0[4];
-    tagSig *field_4;
-    char field_8[0x10];
-    Tuple *field_18;
-};
 
 unsigned char __fastcall GCAddIsInteriorPointer(Tuple *);
 
@@ -35,7 +29,7 @@ void __fastcall GoptCheckTooCheapCse(Tuple *t)
                 ((unsigned short)t->type.bits & 0xfff) >= ((unsigned short)src->type.bits & 0xfff)) {
                 Tuple *dst = t->dst;
                 t->cseState = 3;
-                if (((1 << dst->kind) & 6) && dst->sym->field_18) {
+                if (((1 << dst->kind) & 6) && dst->sym->def) {
                     Tuple *use;
                     Tuple *u = Tuple::FindUse(t, &use);
                     if (u && u->opcode == 0x50d) {
@@ -57,8 +51,8 @@ void __fastcall GoptCheckTooCheapCse(Tuple *t)
             return;
         }
         Tuple *src = t->src;
-        if (src->kind == 2 && src->sym->field_4 &&
-            (src->sym->field_4->flags_20 & 0x1000000))
+        if (src->kind == 2 && src->sym->field_4_sym &&
+            (src->sym->field_4_sym->flags_20 & 0x1000000))
             t->cseState = 3;
         return;
     }
@@ -67,5 +61,5 @@ void __fastcall GoptCheckTooCheapCse(Tuple *t)
         return;
     }
     if (opcode == 0x51c)
-        t->src->sym->field_18->cseState = 3;
+        t->src->sym->def->cseState = 3;
 }

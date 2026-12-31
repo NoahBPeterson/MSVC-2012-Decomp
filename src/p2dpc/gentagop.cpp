@@ -1,8 +1,8 @@
 // Writes the assignment for an operation on the tag of a pointer.
+#include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 
-struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
 // Whether the leaf's kind is one of the kinds in the mask.
@@ -74,14 +74,6 @@ struct tagFUNC {
     int field_0[2];
     tagGRAPH *graph;
 };
-struct tagSYM {
-    char field_0[0xc];
-    tagSYM *owner;
-    char field_10[8];
-    Tuple *def;
-    char field_1c[0x34];
-    unsigned char flags;
-};
 struct callStubInfo {
     char field_0[0x24];
     tagSYM *sym;
@@ -149,7 +141,7 @@ void DPCCodeEmitter::GenTagOp(Tuple *t)
     if (opcode == 0x510 || opcode == 0x50d || opcode == 0x52c || opcode == 0x52d) {
         Tuple *left = t->src;
         Tuple *right = left->next;
-        if (!(dst->sym->flags & 1))
+        if (!(dst->sym->flags_50 & 1))
             return;
         if (InSigned((signed char)dst->kind, 6) && dst->sym->def)
             GenVarDecl(dst, 1);
@@ -169,13 +161,13 @@ void DPCCodeEmitter::GenTagOp(Tuple *t)
         text.Append<char *>(";");
         EndLine();
     } else if (opcode == 0x525 && (unsigned short)(dst->type.bits & 0xfff) >= 8) {
-        if (!(dst->sym->owner->flags & 4))
+        if (!(dst->sym->owner_sym->flags_50 & 4))
             return;
         if (InSigned((signed char)dst->kind, 6) && dst->sym->def)
             GenVarDecl(dst, 1);
         GenMultibyteAssign(dst, t->src, 1);
     } else {
-        if (!dst || !sub_10234a50(dst) || !(dst->sym->flags & 1))
+        if (!dst || !sub_10234a50(dst) || !(dst->sym->flags_50 & 1))
             return;
         if (InSigned((signed char)dst->kind, 6) && dst->sym->def)
             GenVarDecl(dst, 1);

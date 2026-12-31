@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Drops the call sites that the profile database has no record of.
+#include "symbol.h"
 #include "bitvector.h"
 
 typedef unsigned long BVWORD;
@@ -21,13 +22,6 @@ struct tagSYMBOL {
     unsigned field_ae;
 };
 #pragma pack(pop)
-struct tagSYM {
-    char field_0[4];
-    tagSYMBOL *symbol;
-    unsigned char kind;
-    char field_9[3];
-    tagSYM *owner;
-};
 struct tagPOGODATASET {
     tagPOGODATASET *next;
     tagCALLGRAPHNODE *node;

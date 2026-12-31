@@ -1,11 +1,8 @@
+#include "symbol.h"
 #include "tuple.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 enum tagMEMPOOL { DEFAULT_POOL = 0 };
-struct tagSYM {
-    char field_0[0x44];
-    int field_44;
-};
 int MscIsTupCopy(Tuple *, int);
 int PpIsStoreDstSameAsSrc2(Tuple *);
 

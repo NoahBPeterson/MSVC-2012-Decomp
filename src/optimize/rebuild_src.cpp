@@ -1,8 +1,5 @@
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *def;
-};
 Tuple *OptRebuildTuples(Tuple *);
 
 static __forceinline bool HasDefinition(Tuple *p)

@@ -1,5 +1,6 @@
 // build: ltcg
 // The collection of a call's constant globals (wpatd.obj).
+#include "symbol.h"
 #include "tuple.h"
 #include "real_constant.h"
 
@@ -39,15 +40,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 
-struct tagSYM {
-    int field_0;                    // +0x00
-    tagSYMBOL *symbol;              // +0x04
-    int field_8;                    // +0x08
-    tagSYM *base;                   // +0x0c
-    int field_10;                   // +0x10
-    int field_14;                   // +0x14
-    Tuple *definition;              // +0x18
-};
 
 struct tagREGION {
     int field_0;                    // +0x00

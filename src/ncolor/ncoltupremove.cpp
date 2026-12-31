@@ -1,16 +1,11 @@
 // Replaces a removed instruction by a placeholder in the position table and the reference list, optionally dropping its register uses.
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 CHECKED_READ(prev)
 CHECKED_READ(line)
 
-struct tagSYM {
-    char pad_0[0xc];
-    tagSYM *home;
-    char pad_10[0x28];
-    unsigned candidate;
-};
 struct tagNCOLLIFETIME {
     char pad_0[0x5c];
 };

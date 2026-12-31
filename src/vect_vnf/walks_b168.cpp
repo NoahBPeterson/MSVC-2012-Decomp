@@ -1,5 +1,6 @@
 // Small walks of vect_vnf.obj: a loop's blocks get their loop, the copy that a loop makes of its variable, dead
 // definitions, and the sinking of single-use expressions. None has a public name.
+#include "symbol.h"
 #include "tuple.h"
 #include <intrin.h>
 
@@ -17,12 +18,6 @@ struct tagFLOWGRAPH { tagBLOCK *first; tagBLOCK *last; };
 struct tagFUNC {
     char field_0[8];
     tagFLOWGRAPH *graph;                            // 0x08
-};
-struct tagSYM {
-    char field_0[0xc];
-    int field_c;                                    // 0x0c
-    char field_10[8];
-    Tuple *definition;                              // 0x18
 };
 
 // The record behind a do-loop's field_3c.
@@ -79,12 +74,12 @@ Tuple *__fastcall sub_101639d0(tagFUNC *, Tuple *t)
 // @ 0x10086ef0 forced 0,1,4,5,6,2,3; counts entry=1000 bi@1.0=0:0:0 fill; speed off; reg t154 ecx; reg t153 eax; reg t155 ecx
 Tuple *__fastcall sub_10086ef0(Tuple *t, Tuple *leaf)
 {
-    int key = leaf->sym->field_c;
+    int key = leaf->sym->field_c_int;
     for (;;) {
         t = t->next;
         if (t->kind == KIND_BLOCK)
             return 0;
-        if (t->opcode == OPCODE_529 && t->dst->sym->field_c == key)
+        if (t->opcode == OPCODE_529 && t->dst->sym->field_c_int == key)
             return t;
     }
 }

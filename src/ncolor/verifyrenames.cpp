@@ -1,3 +1,4 @@
+#include "symbol.h"
 #include "tuple.h"
 
 struct tagBLOCK {
@@ -20,15 +21,6 @@ struct tagPAS {
     tagPAS *next;
     tagSYM *sym;
 };
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    tagSYM *root, *next;
-    char field_14[0x24];
-    tagPAS *members;
-    unsigned bits;
-    int field_40, field_44;
-};
 tagPAS *ItfGetPas(unsigned);
 int NColDdsIsSafeKill(Tuple *, Tuple *);
 void NColDdsDeleteCand(tagSYM *);
@@ -38,7 +30,7 @@ int NColDdsRemaining();
 static __forceinline void deleteChain(tagSYM *s, unsigned bits)
 {
     for (; s; s = s->next)
-        if (s->bits | bits)
+        if (s->bit_3c | bits)
             NColDdsDeleteCand(s);
 }
 

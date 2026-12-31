@@ -1,8 +1,8 @@
 // Makes a new induction variable for an expression, set before the loop and updated after each update of the old one.
+#include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
-struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagGOPTLIST {
@@ -15,22 +15,6 @@ struct tagHSH {
     unsigned long opcode;           // 0x04
     TupleType type;                 // 0x08
     Tuple *src;                     // 0x0c
-};
-struct tagSYM {
-    TupleType type;
-    int field_4[2];
-    int base;                       // 0x0c
-    int field_10[2];
-    Tuple *def;                     // 0x18
-    tagHSH *hash;                   // 0x1c
-    unsigned number;                // 0x20
-    int field_24;
-    int offset;                     // 0x28
-    char field_2c[0xe];
-    unsigned short flags;           // 0x3a
-    char field_3c[0x20];
-    tagGOPTLIST *uses;              // 0x5c
-    tagGOPTLIST *folded;            // 0x60
 };
 struct tagBLOCK {
     tagBLOCK *next;
@@ -82,13 +66,13 @@ Tuple *LoptRegenIV(Tuple *iv, TupleType type, Tuple *step, unsigned long opcode,
     Tuple::Free(begin);
     Tuple::Unlink(end);
     Tuple::Free(end);
-    for (tagGOPTLIST *use = old->uses; use; use = use->next) {
+    for (tagGOPTLIST *use = old->uses_5c; use; use = use->next) {
         Tuple *update = Tuple::MakeTmpBinary(opcode, type, iv, step, Tuple::InsertAfter, use->item);
         update->cseState = 4;
         sym->folded = GoptListPush(sym->folded, update);
         Tuple *copy = Tuple::MakeUnary(0x510, type, iv, update->dst, Tuple::InsertAfter, update);
         copy->cseState = 4;
-        sym->uses = GoptListPush(sym->uses, copy);
+        sym->uses_5c = GoptListPush(sym->uses_5c, copy);
     }
     return candidate;
 }

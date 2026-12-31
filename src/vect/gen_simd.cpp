@@ -1,5 +1,6 @@
 // build: ltcg
 // Vectoriser: turn the statements of a vectorised loop body into SIMD intrinsics.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -14,10 +15,6 @@ extern const TupleType g_103e818c;
 extern const TupleType g_103e8188;
 extern const TupleType g_103e8184;     // the 32-byte vector types
 
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *def;                                     // 0x18, the only definition
-};
 
 
 struct tagBLOCK {

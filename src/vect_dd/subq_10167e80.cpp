@@ -1,12 +1,9 @@
 // Runtime-check subscript terms consist of an offset, a possible index and
 // a single additional operand. The diagnostics distinguish the two terms.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM {
-    char pad_0[0x18];
-    Tuple *definition;
-};
 
 struct Term {
     Term *next;

@@ -1,13 +1,9 @@
 // Legality of folding a single-use copy (globopt.obj).
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
 
 
-struct tagSYM {
-    char field_0[0x30];
-    Tuple *field_30;
-};
 
 Tuple *__fastcall GoptSummarizeExpression(Tuple *, unsigned char, unsigned char, unsigned char *);
 Tuple *__fastcall GoptFindTreeTop(Tuple *);

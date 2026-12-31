@@ -1,13 +1,7 @@
 // Loading an immediate as a short offset from another register that already holds a value near it.
+#include "symbol.h"
 #include "tuple.h"
 
-struct tagSYM {
-    char field_0[0xc];
-    tagSYM *full;           // the full register this one is a part of
-    char field_10[0x10];
-    unsigned number;
-    int bits;
-};
 
 static __forceinline unsigned Number(tagSYM *s) { __assume(s != 0); return s->number; }
 // r8 to r15: the instruction needs a REX prefix.
@@ -23,7 +17,7 @@ int MdmCanShortenLoadImmedWithReg(Tuple *t, Tuple *other, tagSYM *reg)
     // Nested, not an early return: this form keeps the original's three-way test of the high half.
     if ((unsigned __int64)(diff + 0x80) <= 0xff) {
         Tuple *dst = t->dst;
-        int size = reg->bits >> 3;
+        int size = reg->size >> 3;
         if (SizeOf(dst) > size) {
             unsigned short eight = 8;       // in a variable: the original compares two registers
             __assume(size > 0);

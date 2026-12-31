@@ -1,4 +1,5 @@
 // Whether a leaf keeps its value throughout a loop (lur.obj), and what stands in the way.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 enum LUR_ANALYSIS_RESULT { LUR_OK = 0, LUR_KILLED = 0x1d, LUR_MAY_CHANGE = 0x1e };
@@ -8,18 +9,6 @@ struct SymbolInfo {
     int field_10;                   // 0x10
 };
 
-struct tagSYM {
-    unsigned char field_0[8];
-    unsigned char storage;          // 0x08
-    unsigned char field_9;          // 0x09: bit 1: its address is taken
-    unsigned char field_a;          // 0x0a
-    unsigned char field_b;
-    SymbolInfo *base;               // 0x0c
-    unsigned char field_10[8];
-    void *field_18;                 // 0x18
-    unsigned char field_1c[0x44 - 0x1c];
-    unsigned char field_44;         // 0x44
-};
 
 
 struct tagBLOCK {
@@ -52,14 +41,14 @@ static __forceinline int IsRegisterSymbol(tagSYM *sym)
     if (sym->base->field_10)
         return 0;
     if (*storage == 4 || *storage == 5 || *storage == 3 || *storage == 6)
-        return !(sym->field_9 & 2) || !(sym->field_a & 0x80);
+        return !(sym->flags & 2) || !(sym->field_a & 0x80);
     return 0;
 }
 
 static __forceinline int IsRegisterLeaf(Tuple *t, unsigned char kind)
 {
     if (NoCodeGenPass.value)
-        return kind == 1 || (kind == 2 && (t->sym->field_44 & 4));
+        return kind == 1 || (kind == 2 && (t->sym->flags_44 & 4));
     return kind == 1 || (kind == 2 && IsRegisterSymbol(t->sym));
 }
 
@@ -86,11 +75,11 @@ int LurTupIsRegionConstWithAnalysis(tagLOOP *loop, Tuple *t, LUR_ANALYSIS_RESULT
         if (def && *(Tuple *volatile *)&def->prev && !LurStillInLoop(loop, def->prev))
             return 1;
     }
-    bool known = !(KindIn(kind, 6) && t->sym->field_18) && KindIn(kind, 6);
+    bool known = !(KindIn(kind, 6) && t->sym->field_18_p) && KindIn(kind, 6);
     CContext *state = &tlsContext;
     __assume(state != 0);
     if (!((unsigned char &)state->tls_f5ae))
-        known = known && !(t->sym->field_9 & 2);
+        known = known && !(t->sym->flags & 2);
     if (!known) {
         *result = LUR_MAY_CHANGE;
         return 0;

@@ -1,4 +1,5 @@
 // Replacing the loads of a spilled candidate by computing its value again at every use.
+#include "symbol.h"
 #include <string.h>
 #pragma intrinsic(memset)
 #include "tuple.h"
@@ -7,11 +8,6 @@
 struct SymHome {
     char pad_0[0x38];
     unsigned candidate;                             // 0x38
-};
-struct tagSYM {
-    unsigned short type;                            // the register's type; its low 12 bits are the size
-    char pad_2[0xa];
-    SymHome *home;                                  // 0xc
 };
 struct tagBV;
 struct tagNCOLTUPNUMLIST {

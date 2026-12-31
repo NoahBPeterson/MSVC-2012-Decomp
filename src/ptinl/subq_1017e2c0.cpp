@@ -2,6 +2,7 @@
 // the inlinee, following fall-through-like gotos to 'G' labels into the next block.
 // The shape follows the 2005 reference source (MSVC-2005-Decomp c2/ptinl.c) with the 2012
 // field offsets and opcode ranges from this binary.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -29,10 +30,6 @@ struct tagFUNC {
     unsigned flags, flags2;                 // 0xe4, 0xe8
 };
 
-struct tagSYM {
-    char field_0[0x35];
-    unsigned char field_35;                            // subcls
-};
 
 enum { TK_BRANCH = 0x11, TK_CODEADDR = 4 };
 

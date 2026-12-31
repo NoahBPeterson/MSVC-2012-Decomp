@@ -1,13 +1,9 @@
 // Lowering: build the high half of a multiply.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 // A machine register.
-struct tagSYM {
-    char field_0[0x20];
-    unsigned long number;               // 0x20
-    char field_24[0x64 - 0x24];
-};
 
 static __forceinline CContext *GetState()
 {

@@ -1,4 +1,5 @@
 // Sorts the unsafe locals, and fills them with a pattern on entry and checks it on exit.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 struct tagMOD;
@@ -32,7 +33,6 @@ struct tagSYMBOL {
     unsigned field_5c;
 };
 #pragma pack(pop)
-struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -42,27 +42,6 @@ struct tagSYMLINK {
     int field_8;
     void *field_c;
     int field_10;
-};
-struct tagSYM {
-    int field_0;
-    int field_4;
-    unsigned char kind;
-    unsigned char field_9;
-    unsigned char field_a;
-    unsigned char field_b;
-    union { tagSYMLINK *owner; tagSYM *first; };
-    tagSYM *next;
-    int field_14;
-    Tuple *def;
-    int field_1c;
-    int number;
-    int field_24;
-    int field_28;
-    int field_2c;
-    int field_30;
-    int field_34;
-    int field_38;
-    Tuple *last;
 };
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
@@ -105,7 +84,7 @@ void ColorUnsafeLocals(tagFUNC *func, unsigned __int64 size, Tuple *a, Tuple *b,
             InsertSymbol(&params, node->symbol);
         else {
             sym->field_a |= 4;
-            if ((unsigned)sym->field_24 > 0x1c0)
+            if ((unsigned)sym->size > 0x1c0)
                 InsertSymbol(&big, node->symbol);
             else if (1 << (node->symbol->field_40 >> 4) > 0x10)
                 InsertSymbol(&small, node->symbol);

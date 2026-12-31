@@ -1,5 +1,6 @@
 // warn.obj, except.obj and wpabu.obj pieces (batch 116).
 // build: ltcg
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 
@@ -13,19 +14,6 @@ struct tagSYMBOL {
 // A symbol of the compiler: its type, the full symbol it comes from, and the
 // symbol it is a part of (the root of its equivalence class; FindSrcSym calls
 // the same field `base`, wpautl's symbols.cpp `info`).
-struct tagSYM {
-    int type;                                       // 0x00
-    tagSYMBOL *symbol;                              // 0x04
-    unsigned char field_8;                          // 0x08
-    char field_9[3];
-    tagSYM *root;                                   // 0x0c
-    char field_10[8];
-    Tuple *definition;                              // 0x18
-    int field_1c;                                   // 0x1c
-    unsigned long field_20;                         // 0x20
-    int size;                                       // 0x24
-    int offset;                                     // 0x28
-};
 
 // ---------------------------------------------------------------------------
 // warn.obj
@@ -86,13 +74,13 @@ void __fastcall SehLookAssignsInFilter(Tuple *t)
                 switch (leaf->kind) {
                 case 2: {
                     tagSYM *sym = leaf->sym;
-                    if (sym && sym->field_8 != 3)
+                    if (sym && sym->kind != 3)
                         SehSymAddFilterDef(sym);
                     break;
                 }
                 case 6: {
                     tagSYM *sym = leaf->indirectSym;
-                    if (sym && sym->field_8 != 3)
+                    if (sym && sym->kind != 3)
                         SehSymAddFilterDef(sym);
                     break;
                 }
@@ -102,7 +90,7 @@ void __fastcall SehLookAssignsInFilter(Tuple *t)
                 Tuple *src = t->src;
                 if (src->kind == 3) {
                     tagSYM *sym = src->sym;
-                    if (sym && sym->field_8 != 3)
+                    if (sym && sym->kind != 3)
                         SehSymAddFilterDef(sym);
                 }
             }
@@ -157,7 +145,7 @@ void __fastcall WpaBUEnterTupList(Tuple *t, WPA_PHASE phase)
             if (leaf->kind != 2)
                 continue;
             tagSYM *sym = leaf->sym;
-            if (sym->field_8 != 3)
+            if (sym->kind != 3)
                 continue;
             WpaBUAddDef(sym, t);
         }
@@ -165,7 +153,7 @@ void __fastcall WpaBUEnterTupList(Tuple *t, WPA_PHASE phase)
             if (leaf->kind != 2)
                 continue;
             tagSYM *sym = leaf->sym;
-            if (sym->field_8 != 3)
+            if (sym->kind != 3)
                 continue;
             WpaBUAddUse(sym, t);
         }

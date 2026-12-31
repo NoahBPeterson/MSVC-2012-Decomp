@@ -1,13 +1,10 @@
 // Whether a tuple may be hoisted out of a loop by invariant-code motion.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 struct tagBV;
 unsigned char __fastcall SbvTestBit(tagBV *bv, unsigned long bit);
 
-struct tagSYM {
-    char field_0[0x20];
-    unsigned long bitIndex;                 // 0x20
-};
 
 
 // @ 0x1015b830 forced 0,2,4,5,3,1

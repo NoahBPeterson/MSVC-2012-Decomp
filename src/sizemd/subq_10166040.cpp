@@ -1,6 +1,7 @@
 // SmdByteSwitch from sizemd.obj: `idx = (byte)x; switch (idx)` where every case value fits
 // in the byte type -- turn the widening convert feeding the switch selector into a plain
 // assignment of the narrow type. Source shape from the 2005 decompilation (c2/sizemd.c).
+#include "symbol.h"
 #include "tuple.h"
 #include <intrin.h>
 
@@ -11,12 +12,6 @@ struct casenode_st {
     __int64 high;                                   // 0x10
 };
 
-struct tagSYM {
-    int field_0, field_4;
-    unsigned char kind;                             // 0x8
-    char field_9[0xf];
-    Tuple *def;                                     // 0x18
-};
 
 unsigned long MapOpcode(unsigned long);
 Tuple *SzoRetypeLeaf(Tuple *, TupleType, int);

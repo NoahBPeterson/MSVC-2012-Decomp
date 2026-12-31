@@ -1,10 +1,10 @@
 // build: ltcg
 // Assign an existing or recycled points-at slot to a temporary. The whole-program link knows that ItfIsMemberOfPas
 // writes nothing, so what the walk reads before it stays valid after it; its body is below.
+#include "symbol.h"
 #include "accessors.h"
 #include "context.h"
 struct tagBV;
-struct tagSYM;
 struct tagPAS {
     tagPAS *next;
     tagSYM *sym;
@@ -12,16 +12,6 @@ struct tagPAS {
 struct tagSYMBOL {
     char pad_0[0x20];
     unsigned flags;
-};
-struct tagSYM {
-    unsigned type;
-    tagSYMBOL *symbol;
-    unsigned char kind;
-    unsigned char flags;
-    char pad_a[2];
-    tagSYM *base;
-    char pad_10[0x28];
-    tagPAS *members;
 };
 struct Extended {
     unsigned index;

@@ -1,14 +1,8 @@
 // build: /Zc:wchar_t-
 // HLSL symbol declarations.
+#include "symbol.h"
 #include "tuple.h"
 
-struct tagSYM {
-    TupleType type;
-    char pad_4[8];
-    tagSYM *base;                         // 0xc
-    char pad_10[0x40];
-    unsigned char flags;                       // 0x50
-};
 template<int Pool, class T> class UTCPoolAllocator;
 namespace std {
     template<class T, class Alloc> class vector {
@@ -90,14 +84,14 @@ void DPCCodeEmitter::GenDeclFromBaseSym(tagSYM *sym)
     EndLine();
 
     if (!UseArray(sym)) {
-        if (!(sym->flags & 1))
+        if (!(sym->flags_50 & 1))
             return;
         GenDefaultPrimType();
         GenSymName(sym, 1);
         buf.Append("=");
         buf.Append("0;");
     } else {
-        if (!(sym->flags & 4))
+        if (!(sym->flags_50 & 4))
             return;
         GenDeclForSymUsingArray(sym, 1);
     }
@@ -114,7 +108,7 @@ void DPCCodeEmitter::GenSideEffectsForSym(tagSYM *sym)
             GenArrayUse(sym, i, 0);
             buf.Append(";");
             EndLine();
-            if (sym->flags & 5) {
+            if (sym->flags_50 & 5) {
                 buf.Append("__tmp_sum += ");
                 GenArrayUse(sym, i, 1);
                 buf.Append(";");
@@ -128,12 +122,12 @@ void DPCCodeEmitter::GenSideEffectsForSym(tagSYM *sym)
         GenSymName(sym, 0);
         buf.Append(");");
         EndLine();
-        if (sym->flags & 1) {
+        if (sym->flags_50 & 1) {
             buf.Append("__tmp_sum += ");
             GenSymName(sym, 1);
             buf.Append(";");
             EndLine();
         }
     }
-    sym->base->flags &= ~0x20;
+    sym->base->flags_50 &= ~0x20;
 }

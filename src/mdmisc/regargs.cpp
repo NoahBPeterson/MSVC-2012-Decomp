@@ -1,5 +1,6 @@
 // build: /O2
 // Saving register-argument information into the caller's array.
+#include "symbol.h"
 #include "context.h"
 extern const unsigned long RegAttrib[];
 
@@ -10,10 +11,6 @@ struct RegTableEntry {
     unsigned char field_a[90];
 };
 
-struct tagSYM {
-    unsigned char field_0[0x20];
-    int field_20;
-};
 tagSYM *__fastcall MscGetCorrespondingXMMRegister(tagSYM *sym, int n);
 
 // @ 0x1006cef0 exact
@@ -22,7 +19,7 @@ void __fastcall MdmRegArgInfoClear()
     for (unsigned i = 320; i <= 335; i++) {
         if ((RegAttrib[i] & 3) == 1) {
             RegTableEntry *table = ((RegTableEntry *&)tlsContext.registers);
-            table[MscGetCorrespondingXMMRegister((tagSYM *)(table + i), 1)->field_20].used &= ~0x10;
+            table[MscGetCorrespondingXMMRegister((tagSYM *)(table + i), 1)->number_int].used &= ~0x10;
         }
     }
     for (unsigned i = 1; i <= 16; i++) {
@@ -40,7 +37,7 @@ void __fastcall MdmRegArgInfoSave(unsigned long *regs)
     for (unsigned i = 320; i <= 335; i++) {
         if ((RegAttrib[i] & 3) == 1) {
             RegTableEntry *table = ((RegTableEntry *&)tlsContext.registers);
-            int reg = MscGetCorrespondingXMMRegister((tagSYM *)(table + i), 1)->field_20;
+            int reg = MscGetCorrespondingXMMRegister((tagSYM *)(table + i), 1)->number_int;
             if (table[reg].used & 0x10) {
                 int n = count + 1;
                 regs[n - 1] = reg;

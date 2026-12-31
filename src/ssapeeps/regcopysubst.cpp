@@ -1,3 +1,4 @@
+#include "symbol.h"
 #include "tuple.h"
 struct tagSYMBOL {
     char pad[0x20];
@@ -5,12 +6,6 @@ struct tagSYMBOL {
 };
 
 // The register operand record.
-struct tagSYM {
-    char pad[8];
-    unsigned char opcode;            // +8
-    char pad2[3];
-    tagSYMBOL *sym;                  // +0xc
-};
 
 
 int __fastcall PpSsaMdSubstWorthIt(Tuple *t, Tuple *other);

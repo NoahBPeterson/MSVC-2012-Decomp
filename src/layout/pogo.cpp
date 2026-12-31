@@ -1,5 +1,6 @@
 // build: ltcg /Zc:wchar_t-
 // Pogo live-data marking and thread layout.
+#include "symbol.h"
 #include "tuple.h"
 extern "C" unsigned char _interlockedbittestandset(long volatile *, long);
 #pragma intrinsic(_interlockedbittestandset)
@@ -48,10 +49,6 @@ struct tagSYMLINK {
     unsigned char sclass;           // +8
 };
 
-struct tagSYM {
-    char field_0[0xc];
-    tagSYMLINK *link;               // +0xc
-};
 
 
 struct tagBLOCK {

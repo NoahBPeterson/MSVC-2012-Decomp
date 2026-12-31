@@ -1,8 +1,5 @@
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *def;
-};
 
 // Makes a call whose result goes into a new temporary register.
 // @ 0x101ac330 exact

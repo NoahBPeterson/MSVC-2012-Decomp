@@ -1,12 +1,5 @@
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM {
-    char field_0[8];
-    unsigned char storage;
-    char field_9[15];
-    Tuple *definition;
-    char field_1c[20];
-    unsigned char alignment;
-};
 int ItfPartialInterfSymLeaf(tagSYM *, Tuple *);
 Tuple *LoDoAlignedLoad(Tuple *, Tuple *, unsigned);
 

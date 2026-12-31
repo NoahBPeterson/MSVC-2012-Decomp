@@ -1,12 +1,6 @@
 // build: ltcg
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM {
-    int field_0[3];
-    tagSYM *base;                  // 0x0c
-    int field_10[5];
-    int size;                      // 0x24
-    int offset;                    // 0x28
-};
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)

@@ -1,25 +1,10 @@
 // build: ltcg
 // Benefit of an inlinee's parameters (ptinl.obj).
+#include "symbol.h"
 #include "tuple.h"
 
 struct tagSYMBOL;
 
-struct tagSYM {
-    TupleType type;                                 // 0x00
-    tagSYMBOL *symbol;                              // 0x04
-    unsigned char kind;                             // 0x08
-    char field_9[3];
-    tagSYM *base;                                   // 0x0c
-    tagSYM *next;                                   // 0x10
-    int field_14;                                   // 0x14
-    int field_18;                                   // 0x18
-    int field_1c;                                   // 0x1c
-    unsigned field_20;                              // 0x20
-    int field_24;                                   // 0x24
-    int field_28;                                   // 0x28
-    char field_2c[0x14];
-    void *field_40;                                 // 0x40
-};
 
 struct tagBV;
 
@@ -103,7 +88,7 @@ void __fastcall PtInlProcessInlBlockForBenefit(tagBLOCK *block, tagBV *bv1, tagB
             if (kind == 3) {
                 sym = leaf->sym;
                 if (IsParameterLike(sym->kind))
-                    SbvSetBit(bv2, sym->base->field_20);
+                    SbvSetBit(bv2, sym->base->number);
                 continue;
             }
             if (t->opcode == 0x53d || OpcodeOf(t) == 0x50d || OpcodeOf(t) == 0x524)
@@ -112,7 +97,7 @@ void __fastcall PtInlProcessInlBlockForBenefit(tagBLOCK *block, tagBV *bv1, tagB
                 continue;
             int out;
             if (KindIs(kind, 6) && (state == 0 || (leaf->operandFlags & 0x80)) &&
-                InlParamBasedSrc(leaf, t, &sym, &out) && !SbvTestBit(bv1, sym->field_20)) {
+                InlParamBasedSrc(leaf, t, &sym, &out) && !SbvTestBit(bv1, sym->number)) {
                 int param = Tuple::GetParameterNumberFromSym(tuple, sym);
                 if (state == 0)
                     state = param;
@@ -141,13 +126,13 @@ void __fastcall PtInlProcessInlBlockForBenefit(tagBLOCK *block, tagBV *bv1, tagB
             if (written->field_18 || PtInlIsConstantExpr(t))
                 continue;
             if (written->type.BaseType() == 6 || written->type.BaseType() == 7) {
-                SbvSetBit(bv2, written->base->field_20);
+                SbvSetBit(bv2, written->base->number);
                 continue;
             }
             for (tagSYM *b = written->base; b; b = b->next) {
-                if (written->field_28 <= b->field_28 &&
-                    written->field_24 + written->field_28 >= b->field_24 + b->field_28)
-                    SbvSetBit(bv1, b->field_20);
+                if (written->offset <= b->offset &&
+                    written->size + written->offset >= b->size + b->offset)
+                    SbvSetBit(bv1, b->number);
             }
         }
     }

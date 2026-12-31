@@ -1,16 +1,13 @@
 // build: ltcg /Zc:wchar_t-
 // The additions of the strides go back to the end of the loop, and each induction variable gets its sum from a move
 // after them (lur.obj).
+#include "symbol.h"
 #include "tuple.h"
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 
 
 
 #pragma pack(push, 1)
-struct tagSYM {
-    unsigned char field_0[0x37];
-    Tuple *label;                   // 0x37: a code label's tuple
-};
 #pragma pack(pop)
 
 struct tagLUR {

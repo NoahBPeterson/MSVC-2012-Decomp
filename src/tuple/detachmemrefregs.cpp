@@ -1,10 +1,6 @@
 // Separates the registers that an instruction's memory operands use from its own operands.
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *def;
-    void *hash;
-};
 static __forceinline int In(unsigned kind, int kinds)
 {
     int found = 1 << kind & kinds;

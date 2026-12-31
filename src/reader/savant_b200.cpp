@@ -1,11 +1,11 @@
 // build: /GS
 // Three functions of reader.obj, wpabu.obj and wpautl.obj together. Each part
 // declares the shared records as its own object file sees them.
+#include "symbol.h"
 #include "tuple.h"
 #include "real_constant.h"
 
 
-struct tagSYM;
 struct tagFUNC;
 struct tagTUPSTACK;
 
@@ -152,13 +152,6 @@ struct tagFUNC;
 struct tagSYMBOL {
     char pad_0[0x34];
     unsigned char kind;                             // +0x34
-};
-struct tagSYM {
-    int type;                                       // +0
-    tagSYMBOL *symbol;                              // +4
-    unsigned char field_8;                          // +8
-    char pad_9[3];
-    tagSYM *root;                                   // +0xc
 };
 
 class ValidateNoWorkerWrite;

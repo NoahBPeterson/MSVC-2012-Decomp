@@ -1,5 +1,6 @@
 // Protect every physical register aliased by a live spill across its inclusive range.
 // Sparse vector storage as in bitvect/storage.h.
+#include "symbol.h"
 #include "bitvector.h"
 #include "context.h"
 char *getmem(unsigned pool, unsigned bytes);
@@ -10,10 +11,6 @@ struct VectorPools {
     tagBV *vectors[47];
 };
 
-struct tagSYM {
-    char pad_0[0x20];
-    unsigned number;
-};
 
 struct SpillRange {
     tagSYM *reg;

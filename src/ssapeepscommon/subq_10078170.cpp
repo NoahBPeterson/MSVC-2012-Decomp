@@ -1,17 +1,10 @@
 // build: ltcg
 // Folds a load into every use of its result, when each use accepts the memory operand in place of the register. The
 // load goes away then.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;                          // 0x08
-    char field_9[0x17];
-    unsigned number;                             // 0x20
-    char field_24[0xc];
-    unsigned char alignment;                     // 0x30: of a variable
-};
 
 
 

@@ -1,6 +1,7 @@
 // build: ltcg
 // Visit the saves that generate this block's live register set. A save
 // opens a child region starting at the instruction's function location.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -23,10 +24,6 @@ struct tagWRAPRGN {
     tagFUNCLOC *start, *end;
     long saved, mask;
     unsigned char field_2c, prologSize;
-};
-struct tagSYM {
-    char field_0[0x20];
-    unsigned number;
 };
 struct RegisterEntry {
     char field_0[0x2c];

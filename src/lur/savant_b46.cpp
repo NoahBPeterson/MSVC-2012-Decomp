@@ -1,26 +1,10 @@
 // build: ltcg
 // Functions of lur.obj that rename the instructions of an induction variable.
+#include "symbol.h"
 #include "lur.h"
 
 
 // A symbol, as far as these functions read it.
-struct tagSYM {
-    char field_0[8];                // 0
-    unsigned char kind;             // 8
-    unsigned char field_9;          // 9
-    unsigned char field_a;          // a
-    char field_b;                   // b
-    tagSYM *field_c;                // c
-    int field_10;                   // 10
-    int field_14;                   // 14
-    int field_18;                   // 18
-    int field_1c;                   // 1c
-    int field_20;                   // 20
-    int field_24;                   // 24
-    int field_28;                   // 28
-    char field_2c[0x18];            // 2c
-    int field_44;                   // 44
-};
 
 enum FPMOperation { FPM_OP_11 = 0xb };
 
@@ -41,7 +25,7 @@ static __forceinline tagSYM *SymOf(Tuple *t) { tagSYM *sym = t->sym; __assume(t 
 static __forceinline Tuple *PrevOf(Tuple *t) { return *(Tuple *volatile *)&t->prev; }
 static __forceinline unsigned long OpOf(Tuple *t) { unsigned long op = t->opcode; __assume(t != 0); return op; }
 
-static __forceinline unsigned char Flags9(tagSYM *sym) { unsigned char f = sym->field_9; __assume(sym != 0); return f; }
+static __forceinline unsigned char Flags9(tagSYM *sym) { unsigned char f = sym->flags; __assume(sym != 0); return f; }
 // Kinds 1 and 2 have a symbol.
 static __forceinline int HasSym(unsigned char kind) { int mask = (1 << kind) & 6; if (!mask) return 0; return mask; }
 
@@ -55,7 +39,7 @@ static __forceinline int Admissible(Tuple *t, unsigned char kind, int noCodeGen)
         return 1;
     if (kind != 2)
         return 0;
-    if (SymOf(t)->field_c->field_10 != 0)
+    if (SymOf(t)->base->field_10 != 0)
         return 0;
     tagSYM *sym = SymOf(t);
     if (SymKind(sym) == 4 || SymKind(sym) == 3 || SymKind(sym) == 5 || SymKind(sym) == 6)
@@ -72,7 +56,7 @@ static __forceinline int AdmissibleSource(Tuple *t, unsigned char kind, int noCo
         return 1;
     if (kind != 2)
         return 0;
-    if (SymOf(t)->field_c->field_10 != 0)
+    if (SymOf(t)->base->field_10 != 0)
         return 0;
     tagSYM *source = *(tagSYM *volatile *)&t->sym;
     if (SymKind(source) == 3 || SymKind(source) == 4 || SymKind(source) == 5 || SymKind(source) == 6)

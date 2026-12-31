@@ -1,19 +1,12 @@
 // build: ltcg
 // storecombine.obj: whether two binary ops compute the same SSA values over compatible memories.
+#include "symbol.h"
 #include "chain_table.h"
 #include "context.h"
 
 extern "C" void _ReadBarrier(void);
 #pragma intrinsic(_ReadBarrier)
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;                                // +8
-    char field_9[3];
-    int id;                                            // +0xc
-    char field_10[0x10];
-    unsigned number;                                   // +0x20
-};
 
 extern const long long Opcode_dope[];                  // ?Opcode_dope@@3QB_JB
 extern const unsigned long RegAttrib[];                 // ?RegAttrib@@3QBKB

@@ -1,5 +1,6 @@
 // build: ltcg
 // Symbol helpers in mdmiscw.obj.
+#include "symbol.h"
 #include "context.h"
 struct tagSYMBOL {
     char field_0[0x20];
@@ -10,10 +11,6 @@ struct tagSYMBOL {
     unsigned char kind, field_35, flags36;
     char field_37[8];
     unsigned char flags3f;
-};
-struct tagSYM {
-    char field_0[8];
-    unsigned char field_8;
 };
 struct MapEntry {
     MapEntry *next;
@@ -47,7 +44,7 @@ void WvmAllocUnrefLocal(tagSYMBOL *sym)
     tagSYM *be = SSGetBESym(sym);
     if (!be)
         be = SymMakeUserVar(sym);
-    if (be->field_8 != 4)
+    if (be->kind != 4)
         return;
     int addr_taken = (sym->flags36 >> 5) & 1;
     to_be_emitted(sym, addr_taken);

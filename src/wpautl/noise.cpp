@@ -1,4 +1,5 @@
 // build: ltcg /Ob1
+#include "symbol.h"
 #include "tuple.h"
 
 struct tagBLOCK {
@@ -13,12 +14,6 @@ struct tagFUNC {
     tagSYMBOL *symbol;
     tagGRAPH *graph;
 };
-struct tagSYM {
-    TupleType type;
-    tagSYMBOL *symbol;
-    unsigned field_8;
-    tagSYM *info;
-};
 tagSYM *EntryHasReturnUDT(Tuple *);
 
 // Comparing through references gives the original's `sete` with a zeroed register in front.
@@ -27,11 +22,11 @@ static __forceinline bool Same(tagSYM *const &a, tagSYM *const &b) { return a ==
 // @ 0x10197720 forced 0,1,3,4,2
 int WpaSymIsHiddenParam(tagFUNC *func, Tuple *entry, tagSYM *sym)
 {
-    tagSYMBOL *symbol = sym->info->symbol;
+    tagSYMBOL *symbol = sym->info_c->symbol;
     if (symbol && func->symbol == symbol)
         return 1;
     entry = Tuple::FindNext(func->graph->first->first, 0x17);
-    return Same(EntryHasReturnUDT(entry), sym->info);
+    return Same(EntryHasReturnUDT(entry), sym->info_c);
 }
 
 // As in tuple/list_edits.cpp, LTCG drops the unused removal argument.

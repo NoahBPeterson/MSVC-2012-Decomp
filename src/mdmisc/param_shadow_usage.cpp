@@ -1,10 +1,7 @@
 // How a function uses the four stack slots its caller leaves for the register parameters (mdmisc.obj).
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM {
-    unsigned char field_0[9];
-    unsigned char field_9;          // 0x09: bit 1: its address is taken
-};
 
 
 struct FuncSymbol {
@@ -59,7 +56,7 @@ void MdmInitParamShadowUsage(tagFUNC *func)
     for (Tuple *p = entry->params; p; p = p->next) {
         count++;
         last = p;
-        addressTaken = addressTaken || (p->sym->field_9 & 2);
+        addressTaken = addressTaken || (p->sym->flags & 2);
     }
     func->paramCount = count;
     if (tlsContext.tls_116b8)

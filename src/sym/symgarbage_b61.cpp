@@ -1,4 +1,5 @@
 // Collecting the back-end symbols a function no longer uses.
+#include "symbol.h"
 #include "context.h"
 
 struct tagSYMBOL;
@@ -6,21 +7,6 @@ struct tagBV;
 struct tagSYMWALKDATA;
 
 // A back-end symbol, 0x64 bytes (the fields the collector reads).
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;           // 0x04
-    unsigned char kind;          // 0x08
-    unsigned char field_9;
-    unsigned char flags;         // 0x0a: 2 = visited by the walk
-    unsigned char field_b;
-    tagSYM *base;                // 0x0c
-    tagSYM *overlaps;            // 0x10
-    char field_14[0xc];
-    unsigned long key;           // 0x20
-    char field_24[8];
-    tagSYM *nextFree;            // 0x2c
-    char field_30[0x34];
-};
 
 // A run of symbols in one allocation.
 struct tagSYMCHUNK {
@@ -75,9 +61,9 @@ int SymGarbageCollection(tagFUNC *func)
             if (sym->kind == 0x10 || sym->kind != 3 || sym->base != sym)
                 continue;
             int visited = 0;
-            for (tagSYM *s = sym; s; s = s->overlaps) {
-                if (s->flags & 2) {
-                    s->flags &= ~2;
+            for (tagSYM *s = sym; s; s = s->overlaps_10) {
+                if (s->flags_a & 2) {
+                    s->flags_a &= ~2;
                     visited = 1;
                 }
             }
@@ -90,7 +76,7 @@ int SymGarbageCollection(tagFUNC *func)
                 SSSetBESym(sym->symbol, 0);
             tagSYM *next;
             for (; dead; dead = next) {
-                next = dead->overlaps;
+                next = dead->overlaps_10;
                 unsigned long key = dead->key;
                 dead->kind = 0x10;
                 switch (kind) {

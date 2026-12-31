@@ -1,5 +1,6 @@
 // build: ltcg
 // GSShadowPtrParams from gs.obj: copies the pointer parameters that an overrun could reach to protected locals.
+#include "symbol.h"
 #include "tuple.h"
 #include "bottomup.h"
 #include "context.h"
@@ -14,18 +15,6 @@ struct tagSYMBOL {
     unsigned field_3b_5 : 27;
 };
 #pragma pack(pop)
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;              // 0x04
-    unsigned char kind;             // 0x08
-    unsigned char field_9;
-    unsigned char flags;            // 0x0a
-    unsigned char field_b;
-    tagSYM *equiv;                  // 0x0c
-    char field_10[0x2c];
-    int vulnerable;                 // 0x3c
-    char field_40[0x24];
-};
 struct SymbolChunk {
     SymbolChunk *next;
     tagSYM *end;
@@ -93,7 +82,7 @@ void GSShadowPtrParams(tagFUNC *func)
     for (SymbolChunk *chunk = tlsContext.symtab->chunks; chunk; chunk = chunk->next) {
         for (tagSYM *sym = chunk->symbols; sym < chunk->end; ++sym) {
             if (sym->kind != 0x10 && (sym->field_b & 0x20))
-                sym->flags |= 8;
+                sym->flags_a |= 8;
         }
     }
     LoRecordGSShadowFormalParams(func);

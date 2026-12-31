@@ -1,19 +1,8 @@
 // Replaces a walked symbol by its promoted copy, through an equivalent symbol when it is part of a larger one.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 struct tagBV;
-struct tagSYM {
-    TupleType type;
-    int field_4;
-    int field_8;
-    tagSYM *base;
-    char field_10[0x10];
-    unsigned long number;
-    unsigned long field_24;
-    long offset;
-    char field_2c[0x14];
-    tagSYM *replacement;
-};
 struct tagSYMWALKDATA {
     tagSYM **slot;
 };
@@ -29,10 +18,10 @@ void PAR_ReplaceSymsCallback(tagSYMWALKDATA *walk)
     CContext *state = &tlsContext;
     __assume(state != 0);
     if (SbvTestBit(state->promoted, number)) {
-        tagSYM *replacement = base->replacement;
+        tagSYM *replacement = base->replacement_40;
         if (base == sym)
             *slot = replacement;
         else
-            *walk->slot = SymMakeEquiv(replacement, sym->type, sym->field_24, sym->offset);
+            *walk->slot = SymMakeEquiv(replacement, sym->type, sym->size_u, sym->offset);
     }
 }

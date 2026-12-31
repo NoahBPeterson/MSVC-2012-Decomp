@@ -1,5 +1,6 @@
 // build: ltcg
 // Warns about each variable that some path reads before anything is assigned to it.
+#include "symbol.h"
 #include "bitvector.h"
 #include "context.h"
 struct tagGRAPH;
@@ -13,14 +14,6 @@ struct tagSYMBOL {
     unsigned char field_3f;
 };
 #pragma pack(pop)
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;
-    int field_8;
-    tagSYM *owner;
-    char field_10[0x28];
-    unsigned long number;
-};
 struct tagFUNC {
     int field_0[2];
     tagBLOCK **blocks;
@@ -47,10 +40,10 @@ void Emit4701_or_4703(tagFUNC *func, tagBV *undefined, unsigned long count)
     variables->pool = 9;
     tagSBVNEXTPOS position;
     for (unsigned long n = SbvNextEx(undefined, &position); n != -1; n = SbvNextEx(0, &position)) {
-        tagSYM *variable = tlsContext.syms[n]->owner;
+        tagSYM *variable = tlsContext.syms[n]->owner_sym;
         if (!(variable->symbol->field_3f & 0x20) || tlsContext.uninitChecks) {
-            SbvSetBit(variables, variable->number);
-            numbers[variable->number] = tlsContext.syms[n]->number;
+            SbvSetBit(variables, variable->number_38);
+            numbers[variable->number_38] = tlsContext.syms[n]->number_38;
         }
     }
     for (unsigned long n = SbvNextEx(variables, &position); n != -1; n = SbvNextEx(0, &position)) {

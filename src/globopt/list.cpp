@@ -1,19 +1,11 @@
 // Small list helpers of the global optimiser.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 struct tagGOPTLIST {
     tagGOPTLIST *next;
     void *item;
-};
-struct tagSYM {
-    char field_0[0x20];
-    unsigned long number;
-    char field_24[0x20];
-    tagGOPTLIST *assignments;
-    char field_48[0x14];
-    tagGOPTLIST *defs;
-    tagGOPTLIST *uses;                            // the uses still to visit
 };
 
 tagGOPTLIST *GoptListPop(tagGOPTLIST *list, void **item);
@@ -60,7 +52,7 @@ void GoptReplaceUse(tagSYM *sym, Tuple *oldUse, Tuple *newUse)
 // @ 0x101a9760 forced 0,3,4,6,7,1,2,5
 tagSYM *GoptGetAvailbleAssign(tagSYM *sym, tagBV *available)
 {
-    for (tagGOPTLIST *p = sym->assignments; p; p = p->next)
+    for (tagGOPTLIST *p = sym->assignments_44; p; p = p->next)
         if (SbvTestBit(available, ((tagSYM *)p->item)->number))
             return (tagSYM *)p->item;
     return 0;

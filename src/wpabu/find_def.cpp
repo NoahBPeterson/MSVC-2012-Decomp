@@ -1,15 +1,6 @@
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    char field_9[15];
-    Tuple *definition;
-    char field_1c[0x1c];
-    Tuple *tempDef;
-    char field_3c[8];
-    unsigned char flags;
-};
 static __forceinline unsigned HasSymbol(unsigned char kind)
 {
     unsigned mask = (1u << kind) & 6;
@@ -35,7 +26,7 @@ Tuple *WpaBUFindDef(Tuple *use, Tuple *operand)
         }
     } else if (HasSymbol(operand->kind)) {
         tagSYM *sym = operand->sym;
-        if (sym->kind == 3 && !(sym->flags & 2))
+        if (sym->kind == 3 && !(sym->flags_44 & 2))
             def = sym->tempDef;
     }
     if (def && def->opcode == 0x510) {

@@ -1,6 +1,7 @@
 // build: /GS
 // @ 0x10228900 exact
 // @ 0x102286d0 exact
+#include "symbol.h"
 #include "pool.h"
 #include <map>
 
@@ -8,12 +9,6 @@ extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 void Use(unsigned *);
 
-struct tagSYM {
-    char pad[0x38];
-    unsigned tag;
-    char field_3c[0x14];
-    unsigned char flags;
-};
 struct ptrInfo {
     struct Range { char bytes[0x10]; Range() {} } ranges[2];    // the constructor makes it a buffer for /GS
     tagSYM *sym;
@@ -33,7 +28,7 @@ class PointsToAnalysis {
 void PointsToAnalysis::AssignTagToSym(tagSYM *sym)
 {
     unsigned tag = ++lastTag;
-    sym->flags |= 8;
+    sym->flags_50 |= 8;
     sym->tag = tag;
     ptrInfo info;
     info.sym = sym;

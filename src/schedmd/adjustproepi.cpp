@@ -1,6 +1,7 @@
 // build: ltcg /O1 /Ob1
 // Give the scheduler room at both ends of the function. SchmdRestoreProEpi
 // uses the saved neighbours, or the list of up to ten displaced tuples.
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
@@ -15,11 +16,6 @@ CHECKED_READ(next)
 CHECKED_READ(symbol)
 CHECKED_READ(reg)
 
-struct tagSYM {
-    unsigned field_0;
-    tagSYMBOL *symbol;
-    char pad_8[0x64 - 8];
-};
 struct FuncNode {
     char pad_0[0x1c];
     Tuple *first, *last;

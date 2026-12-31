@@ -1,19 +1,13 @@
 // build: ltcg
 // Fixing up front-end tuples for ldobj arguments.
+#include "symbol.h"
 #include "tuple.h"
 
-struct tagSYM;
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 
 
 // Only what this file calls (include/tuple.h declares Copy with another type for the pool).
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;                              // +8
-    char field_9[0x18 - 9];
-    void *field_18;
-};
 struct tagTUPSTACK {
     tagTUPSTACK *next;
     Tuple *head, *tail;

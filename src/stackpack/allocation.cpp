@@ -1,3 +1,4 @@
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -11,16 +12,6 @@ struct tagSYMBOL {
     unsigned char alignment;
     char field_41[0x27];
     int field_68;
-};
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind, flags, flags_a, field_b;
-    tagSYM *equiv, *nextEquiv;
-    char field_14[0x10];
-    long size;
-    int field_28;
-    long offset;
-    unsigned char alignment;
 };
 struct tagBLOCK {
     char field_0[0x1c];
@@ -117,7 +108,7 @@ static __forceinline long StackAlignment()
 void StackPack::StkAllocateTemp(tagSYM *sym)
 {
     long alignment = (long)(1ui64 << (unsigned char)(sym->alignment - 1));
-    sym->offset = allotemp(sym->size, alignment < StackAlignment() ? alignment : StackAlignment());
+    sym->offset_2c = allotemp(sym->size, alignment < StackAlignment() ? alignment : StackAlignment());
     sym->flags |= 0x20;
 }
 

@@ -1,22 +1,11 @@
 // build: ltcg
+#include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 enum tagMEMPOOL { FunctionPool = 8 };
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;
-    unsigned char kind, field_9, flags, field_b;
-    tagSYM *equiv;
-    char field_10[16];
-    unsigned long number;
-    char field_24[0x14];
-    int field_38, field_3c, field_40;
-    tagBV *shadowParams;
-    char field_48[0x1c];
-};
 struct SymbolChunk {
     SymbolChunk *next;
     tagSYM *end;
@@ -34,7 +23,7 @@ struct tagFUNC { tagSYMBOL *symbol; };
 // The linked pointer test preserves edx on the path that skips allocation.
 __declspec(noinline) int GSIsPtr(tagSYM *s)
 {
-    if (s->flags & 8)
+    if (s->flags_a & 8)
         return 1;
     tagSYMBOL *symbol = s->equiv->symbol;
     if (!symbol)

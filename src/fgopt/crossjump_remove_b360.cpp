@@ -3,6 +3,7 @@
 // interchangeable. Whole-program, with the body of Tuple::Unlink in the file: only then does c2 know that Unlink leaves
 // ecx alone, which the original relies on (`mov edx, ecx` after the call).
 // Declarations are local: only what the function reads is declared, at the offsets the code shows.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -10,29 +11,6 @@
 
 // A backend symbol: the offset-0 type is the one of the value, +0xc the symbol it belongs to,
 // +0x10 the next of that chain, +0x18 the tuple that defines it.
-struct tagSYM {
-    TupleType type;                                  // 0x0
-    int field_4;                                     // 0x4
-    unsigned char kind;                              // 0x8
-    unsigned char field_9;                           // 0x9
-    unsigned char field_a;                           // 0xa
-    unsigned char field_b;                           // 0xb
-    tagSYM *base;                                    // 0xc
-    tagSYM *next;                                    // 0x10
-    int field_14;                                    // 0x14
-    Tuple *definition;                               // 0x18
-    int field_1c;                                    // 0x1c
-    unsigned flags;                                  // 0x20
-    int size;                                        // 0x24
-    int offset;                                      // 0x28
-    int field_2c;                                    // 0x2c
-    unsigned char field_30;                          // 0x30
-    unsigned char field_31;                          // 0x31
-    char pad_32[2];                                  // 0x32
-    void *field_34;                                  // 0x34
-    int field_38;                                    // 0x38
-    unsigned char field_3c;                          // 0x3c
-};
 
 
 // The branch target a branch operand keeps, packed.

@@ -1,5 +1,6 @@
 // build: /O2
 // Tuple::QuerySideEffectHelper: whether evaluating a tuple may have a side effect (tuple.obj).
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 struct tagINTR_INFO {
@@ -9,10 +10,6 @@ struct tagINTR_INFO {
 extern const tagINTR_INFO Intrin_attrs[];
 extern const __int64 Opcode_dope[];
 
-struct tagSYM {
-    char field_0[0xa];
-    unsigned char flags;            // 1: volatile
-};
 struct tagFUNC {
     char field_0[0xe4];
     unsigned char field_e4_0 : 5, field_e4_5 : 1, field_e4_6 : 2;
@@ -106,7 +103,7 @@ unsigned char Tuple::QuerySideEffectHelper(Tuple *t, unsigned char withOperands)
     case 0xd: case 0x10:
         if (withOperands) {
             for (Tuple *leaf = t->dst; leaf; leaf = leaf->next)
-                if (QuerySideEffectHelper(leaf, 0) || (leaf->kind == 2 && (leaf->sym->flags & 1)))
+                if (QuerySideEffectHelper(leaf, 0) || (leaf->kind == 2 && (leaf->sym->flags_a & 1)))
                     return 1;
             for (Tuple *leaf = t->src; leaf; leaf = leaf->next)
                 if (QuerySideEffectHelper(leaf, 0))

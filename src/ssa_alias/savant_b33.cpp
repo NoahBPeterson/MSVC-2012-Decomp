@@ -2,13 +2,13 @@
 // build: /O2
 // Tuple, block and thread-state layouts are read off the code of that build.
 
+#include "symbol.h"
 #include "tuple.h"
 #include <intrin.h>
 #include "context.h"
 
 struct tagBLOCK;
 struct tagFUNC;
-struct tagSYM;
 
 
 struct tagBLOCK {
@@ -33,22 +33,6 @@ struct tagFUNC {
     BlockList *blocks;                                 // 0x08
 };
 
-struct tagSYM {
-    int field_0;
-    int field_4;
-    unsigned char kind;                                // 0x08
-    unsigned char field_9;
-    unsigned char field_a;
-    unsigned char field_b;
-    void *field_c;
-    int field_10;
-    int field_14;
-    int field_18;
-    int field_1c;
-    unsigned field_20;                                 // 0x20
-    char pad_24[0x20];
-    unsigned char field_44;                            // 0x44
-};
 
 extern const unsigned long RegAttrib[];
 
@@ -91,7 +75,7 @@ static __forceinline bool IsRenamedLeaf(Tuple *leaf)
     }
     if (kind == 1) {
         tagSYM *reg = (tagSYM *)leaf->field_28;
-        if (reg && reg->kind == 1 && (RegAttrib[reg->field_20] & 4))
+        if (reg && reg->kind == 1 && (RegAttrib[reg->number] & 4))
             return false;
     }
     return true;
@@ -210,17 +194,17 @@ static __forceinline bool IsPoppable(Tuple *t)
 static __forceinline bool IsUnaliased(Tuple *t)
 {
     if (NoCodeGenPass.v)
-        return t->kind == 1 || (t->kind == 2 && (((tagSYM *)t->field_24)->field_44 & 4));
+        return t->kind == 1 || (t->kind == 2 && (((tagSYM *)t->field_24)->flags_44 & 4));
     if (t->kind == 1)
         return true;
     if (t->kind != 2)
         return false;
     tagSYM *sym = (tagSYM *)t->field_24;
-    if (((tagSYM *)sym->field_c)->field_10)
+    if (((tagSYM *)sym->base_p)->field_10)
         return false;
     if (sym->kind != 3 && sym->kind != 4 && sym->kind != 5 && sym->kind != 6)
         return false;
-    return !(sym->field_9 & 2) || !(sym->field_a & 0x80);
+    return !(sym->flags & 2) || !(sym->field_a & 0x80);
 }
 
 // @ 0x10169490 forced 0,1,2,4,5,6,7,8,9,16,17,20,22,23,24,25,27,28,30,31,32,34,35,36,37,40,41,76,77,26~,21,39,33~,10,11,12,13,14,15,18,42,43,44,49,50,29,59,60,65,66,74,75,3~,45,46/19,38,47,48,51,52,53,54,55,56,57,58,61,62,63,64,67,68,69,70,71,72,73; conv ?SsaGoptPopDef@@YIPAUtagOPTRENAME@@PAVTuple@@0PAUtagBLOCK@@@Z dead=0,2; conv ?SsaGoptPopAliased@@YIPAUtagOPTRENAME@@PAVTuple@@PAUtagBLOCK@@@Z dead=1; conv ?SsaGoptPopTup@@YIPAUtagOPTRENAME@@PAVTuple@@PAUtagBLOCK@@@Z dead=1; conv ?SsaGoptProbeTos@@YIPAUtagOPTRENAME@@PAVTuple@@PAUtagBLOCK@@@Z dead=1; prio _t$1 1; reg _t$1 esi; prio _prev$1 2; reg _prev$1 ebx; reg _dst$1 edi; prio _def$1 3; reg _def$1 edx; reg _first$1 ebx; reg _cls$1 edi; reg _tos$1 eax; frame align pad; reg t630 eax; slot _savedSymbol$8582 -4; slot _savedBit$8579 -8; slot _cls$1$8752 -12
@@ -259,7 +243,7 @@ void __fastcall SsaOptPop(tagBLOCK *block, SSACLASS cls)
                     continue;
                 if (kind == 1) {
                     tagSYM *reg = (tagSYM *)dst->field_28;
-                    if (reg && reg->kind == 1 && (RegAttrib[reg->field_20] & 4))
+                    if (reg && reg->kind == 1 && (RegAttrib[reg->number] & 4))
                         continue;
                 }
                 if (dst->field_14 & 3)

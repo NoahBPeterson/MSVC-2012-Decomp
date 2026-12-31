@@ -2,6 +2,7 @@
 // @ 0x10167980 forced 0,1,2,3,4,5,12,13,14,23,15,25,29,30,34,32,6,7,33,11,9,26,27,28,35,10~,19,20,21,22,36,37,24,8/18,38,39,16,17,31; frame align pad; counts entry=1000 bi@17.0=0:0:0 fill; speed off; cse L17#14 off; cse L17#11 off
 // vect_dd.obj: DataDependence::DD_TrapezoidalAnalysisBuildCoefficientsMultiplicand.
 // Walks the operands of a loop-bound expression and fills the coefficient record.
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 
@@ -9,17 +10,10 @@ CHECKED_READ(prev)
 CHECKED_READ(definition)
 
 enum tagMEMPOOL { DefaultPool = 0 };
-struct tagSYM;
 struct VectInfo;
 struct Coefficient;
 
 
-struct tagSYM {
-    char field_0[9];
-    unsigned char flags;
-    char field_a[0xe];
-    Tuple *definition;          // 0x18
-};
 
 struct VectInfo {
     Tuple *lowerBound;          // 0x00

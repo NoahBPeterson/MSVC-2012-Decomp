@@ -1,11 +1,8 @@
 // Removing an expression from the delete list and its users.
+#include "symbol.h"
 #include "tuple.h"
 
 struct tagGOPTLIST;
-struct tagSYM {
-    char pad[0x60];
-    tagGOPTLIST *uses;
-};
 
 unsigned char __fastcall LoptAddDeleteList(Tuple *t);
 unsigned char __fastcall LoptIsInductionVariable(Tuple *t);

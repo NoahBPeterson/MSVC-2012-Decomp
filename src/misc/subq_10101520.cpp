@@ -1,11 +1,11 @@
 // build: /GS /EHs-c- /D_HAS_EXCEPTIONS=0 /Oy
 // MscSetDeadParamMap: finds the parameters nobody has to pass, clears their bits in the function's map of live ones and
 // gives each a user variable of its own (misc.obj).
+#include "symbol.h"
 #include "tuple.h"
 #include "pool.h"
 #include <string>
 
-struct tagSYM;
 struct tagCONSTPARAMINFO;
 enum tagMEMPOOL { POOL_0 };
 struct tagSYMBOL {
@@ -15,14 +15,6 @@ struct tagSYMBOL {
     unsigned flags;                     // 0x20: without 0x100 the parameter counts as dead
     char field_24[0x1b];
     unsigned char field_3f;             // 0x3f
-};
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;                  // 0x04
-    unsigned char kind;                 // 0x08
-    char field_9[3];
-    tagSYM *base;                       // 0x0c
-    tagSYM *next;                       // 0x10
 };
 
 class BottomUpInformation {

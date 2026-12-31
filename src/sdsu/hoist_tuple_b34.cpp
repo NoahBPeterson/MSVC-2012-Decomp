@@ -1,16 +1,12 @@
 // build: ltcg
 // Gives an instruction's result a temporary of its own (sdsu.obj).
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
 struct tagSYMBOL;
 
 
 
-struct tagSYM {
-    char field_0[0xb];                              // 0x00
-    unsigned char field_b;                          // 0x0b
-};
 struct tagSYMTAB {
     char field_0[0x18];                             // 0x00
     tagSYMTAB *field_18;                            // 0x18

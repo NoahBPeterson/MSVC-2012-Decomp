@@ -1,4 +1,5 @@
 // Making a prolog shorter by addressing its saves from another register (mdmisc.obj).
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 extern TupleType g_103fa808;        // the type of an address
@@ -6,14 +7,6 @@ extern TupleType g_103fa808;        // the type of an address
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
-struct tagSYM {
-    unsigned char field_0[8];
-    unsigned char kind;             // 0x08: 1 a machine register
-    unsigned char field_9;          // 0x09
-    unsigned char field_a[0x20 - 0xa];
-    unsigned long number;           // 0x20
-    unsigned char field_24[0x64 - 0x24];
-};
 
 
 struct tagBLOCK {
@@ -80,7 +73,7 @@ int MdmOptimizeProlog(tagFUNC *func)
                 break;
         }
     }
-    tlsContext.registers[reg].field_9 |= 0x10;
+    tlsContext.registers[reg].flags |= 0x10;
     Tuple *base = Tuple::MakePhysReg(reg, g_103fa808);
     Tuple *copy = Tuple::MakeUnary(0x13b, g_103fa808, base, Tuple::MakePhysReg(REG_SP, g_103fa808),
                                    Tuple::InsertBefore, where);

@@ -1,4 +1,5 @@
 // build: ltcg /Ob1
+#include "symbol.h"
 #include "tuple.h"
 #pragma pack(push, 1)
 struct tagSYMBOL {
@@ -12,12 +13,6 @@ struct tagSYMBOL {
     unsigned typeInfo;
 };
 #pragma pack(pop)
-struct tagSYM {
-    TupleType type;
-    tagSYMBOL *symbol;
-    int field_8;
-    tagSYM *base, *next;
-};
 Tuple *EhFuncletTuples(Tuple *);
 void SbvSetBit(tagBV *, unsigned long);
 

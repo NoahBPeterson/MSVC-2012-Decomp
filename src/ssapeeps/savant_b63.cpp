@@ -1,31 +1,9 @@
 // SSA peepholes of ssapeeps.obj, ssapeepscommon.obj and peeps.obj reconstructed in this batch.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 // The compiler's symbols, as far as these peepholes read them.
-struct tagSYM {
-    TupleType type;                 // 0x00
-    int field_4;                    // 0x04
-    unsigned char kind;             // 0x08: 1: register, 3: ...
-    char pad_9[3];
-    union { tagSYM *field_c; unsigned char byte_c; }; // 0x0c: the symbol it is a part of, or itself
-    int field_10;                   // 0x10
-    int field_14;                   // 0x14
-    Tuple *field_18;                // 0x18
-    int field_1c;                   // 0x1c
-    union { unsigned number; Tuple *definition; };  // 0x20: register number, or the defined tuple
-    int size;                       // 0x24: in bytes
-    int field_28;                   // 0x28
-    int field_2c;                   // 0x2c
-    unsigned char alignment;        // 0x30: its logarithm plus one, 0: not known
-    char pad_31[3];
-    int field_34;                   // 0x34
-    Tuple *def;                     // 0x38: with one definition and one use: these
-    Tuple *use;                     // 0x3c
-    int defCount;                   // 0x40
-    int useCount;                   // 0x44
-    int field_48;                   // 0x48
-};
 
 struct SsaUse {
     void *sym;                      // 0x00
@@ -160,7 +138,7 @@ int __fastcall PpSsaForwardHighZero(Tuple *t, Tuple **out)
             if (BitRange(pos, SizeOf(second) * 8 - pos) & other)
                 continue;
 
-            *out = t->indirectSym->definition;
+            *out = t->indirectSym->definition_20;
             changed = 1;
             SsaRemoveAllUses(second);
             second->opcode = MapOpcode(0x13b);
@@ -202,7 +180,7 @@ int __fastcall PpSsaForwardHighZero(Tuple *t, Tuple **out)
             if (BitRange(pos, SizeOf(second) * 8 - pos) & other)
                 continue;
 
-            *out = t->indirectSym->definition;
+            *out = t->indirectSym->definition_20;
             changed = 1;
             SsaRemoveAllUses(second);
             second->opcode = MapOpcode(0x13b);
@@ -272,9 +250,9 @@ void __fastcall PpEliminateMoves(Tuple *t)
 
     Tuple *dst = t->dst;
     do {
-        if (!IsVirtualReg(dst) || dst->sym->kind != 3 || dst->sym->field_18)
+        if (!IsVirtualReg(dst) || dst->sym->kind != 3 || dst->sym->def)
             break;
-        tagSYM *var = dst->sym->field_c;
+        tagSYM *var = dst->sym->base;
         if (var->useCount == 0) {
             Tuple::Remove(t, 0);
             return;
@@ -293,8 +271,8 @@ void __fastcall PpEliminateMoves(Tuple *t)
         tagSYM *sym = from->sym;
         if (IsMisaligned(t, kind, sym, use))
             break;
-        tagSYM *whole = sym->field_c;
-        if (SymKind(sym) == 3 && !sym->field_18) {
+        tagSYM *whole = sym->base;
+        if (SymKind(sym) == 3 && !sym->def) {
             if (!((1 << sym->type.BaseType()) & 0x1e) && (int)(type.bits & 0xfff) > sym->size)
                 break;
             if (whole->use == t)
@@ -307,13 +285,13 @@ void __fastcall PpEliminateMoves(Tuple *t)
             Tuple::ReplaceAndUnlinkSrc(use, found, from);
             Tuple::Free(found);
             if (whole->kind == 3)
-                PpAddrFold(whole->def);
+                PpAddrFold(whole->def_38);
         } else {
             tagSYM *reg = PartOfReg(from->reg, type);
             tagSYM *part = SymMakeEquiv(sym, type, type.bits & 0xfff, 0);
             Tuple::ReplaceSrc(use, found, Tuple::MakeReg(0x4fb, type, part, reg));
-            if (whole->kind == 3 && !whole->field_18 && whole->field_c != whole) {
-                part->def = whole->def;
+            if (whole->kind == 3 && !whole->def && whole->base != whole) {
+                part->def_38 = whole->def_38;
                 part->use = whole->use;
                 part->defCount = whole->defCount;
                 part->useCount = whole->useCount;
@@ -325,27 +303,27 @@ void __fastcall PpEliminateMoves(Tuple *t)
     } while (0);
 
     Tuple *from = t->src;
-    if (!IsVirtualReg(from) || from->sym->kind != 3 || from->sym->field_18)
+    if (!IsVirtualReg(from) || from->sym->kind != 3 || from->sym->def)
         return;
-    tagSYM *var = from->sym->field_c;
+    tagSYM *var = from->sym->base;
     if (var->defCount != 1 || var->useCount != 1)
         return;
-    Tuple *def = var->def;
+    Tuple *def = var->def_38;
     if (!PpCanDeleteUseMov(def, t))
         return;
     unsigned char kind = dst->kind;
     if (dst->kind != 1)
         return;
-    Tuple *found = Tuple::FindDstSym(def, t->src->sym->field_c);
+    Tuple *found = Tuple::FindDstSym(def, t->src->sym->base);
     TupleType type = found->type;
     tagSYM *sym = dst->sym;
     if (IsMisaligned(t, kind, sym, def))
         return;
-    tagSYM *whole = sym->field_c;
-    if (SymKind(sym) == 3 && !sym->field_18) {
+    tagSYM *whole = sym->base;
+    if (SymKind(sym) == 3 && !sym->def) {
         if (!((1 << sym->type.BaseType()) & 0x1e) && (int)(type.bits & 0xfff) > sym->size)
             return;
-        whole->def = def;
+        whole->def_38 = def;
     } else if (SymKind(sym) != 1 && (int)(type.bits & 0xfff) > sym->size) {
         return;
     }
@@ -353,16 +331,16 @@ void __fastcall PpEliminateMoves(Tuple *t)
     if (type.bits == dst->type.bits) {
         Tuple::ReplaceAndUnlinkDst(def, found, dst);
         Tuple::Free(found);
-        if (dst->reg && dst->reg->kind == 3 && dst->reg->field_18)
-            dst->sym->field_18 = def;
+        if (dst->reg && dst->reg->kind == 3 && dst->reg->def)
+            dst->sym->def = def;
         if (whole->kind == 3)
             PpAddrFold(def);
     } else {
         tagSYM *reg = PartOfReg(dst->reg, type);
         tagSYM *part = SymMakeEquiv(sym, type, type.bits & 0xfff, 0);
         Tuple::ReplaceDst(def, found, Tuple::MakeReg(0x4fb, type, part, reg));
-        if (whole->kind == 3 && !whole->field_18 && whole->field_c != whole) {
-            part->def = whole->def;
+        if (whole->kind == 3 && !whole->def && whole->base != whole) {
+            part->def_38 = whole->def_38;
             part->use = whole->use;
             part->defCount = whole->defCount;
             part->useCount = whole->useCount;

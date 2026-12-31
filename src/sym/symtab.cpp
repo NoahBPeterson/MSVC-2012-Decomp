@@ -1,20 +1,12 @@
 // Symbol tables: the one installed for the current thread.
+#include "symbol.h"
 #include <cstring>
 #include "context.h"
 
-struct tagSYM;
 struct tagSYMBOL;
 struct tagSYMTAB;
 
 // A symbol, 0x64 bytes.
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;                                  // +4
-    unsigned char kind;                                 // +8
-    unsigned char field_9[3];
-    tagSYM *be_sym;                                     // +0xc
-    char rest[0x64 - 0x10];
-};
 
 // A run of symbols in one allocation.
 struct SymChunk {

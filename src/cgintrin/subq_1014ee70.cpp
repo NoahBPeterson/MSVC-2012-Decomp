@@ -1,14 +1,9 @@
 // The choice of an expansion for memcmp.
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char storage;          // +0x08
-    char field_9[11];
-    int lifetime;                   // +0x14
-};
 
 
 

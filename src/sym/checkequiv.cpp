@@ -1,11 +1,4 @@
-struct tagSYM {
-    char field_0[0xa];
-    unsigned char flags_a;
-    char field_b;
-    tagSYM *root;
-    char field_10[0x18];
-    long offset;
-};
+#include "symbol.h"
 
 // 1 when `offset` past this symbol is not in front of the symbol it is equivalent to.
 // @ 0x101b2230 forced 0,2,3,1

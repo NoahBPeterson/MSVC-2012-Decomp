@@ -1,14 +1,9 @@
 // build: ltcg
 // Remove the matching source for each component and update its use lists.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM {
-    char pad_0[0xc];
-    tagSYM *component;
-    char pad_10[0x28];
-    unsigned id;
-};
 struct tagNCOLTUPNUMLIST {
     tagNCOLTUPNUMLIST *next;
     unsigned num;
@@ -32,10 +27,10 @@ void NColRemoveDummyComponentUses(Tuple *def, Tuple *t, unsigned pos)
     for (Tuple *src = t->src; src; src = src->next) {
         if (src->kind != KIND_REG)
             continue;
-        unsigned id = src->sym->component->id;
+        unsigned id = src->sym->component->id_38;
         Tuple *match = 0;
         for (Tuple *c = def->src; c; c = c->next) {
-            if (c->kind == KIND_REG && c->sym->component->id == id && !(c->operandFlags & 0x80))
+            if (c->kind == KIND_REG && c->sym->component->id_38 == id && !(c->operandFlags & 0x80))
                 match = c;
         }
         Tuple::RemoveSrc(def, match);

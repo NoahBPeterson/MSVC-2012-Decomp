@@ -2,9 +2,9 @@
 // RgnDeadRegionElimination from rgn.obj: marks the regions that still own code,
 // lets the region pass mark the dead ones, then drops their instructions and
 // finally the regions themselves.
+#include "symbol.h"
 #include "tuple.h"
 
-struct tagSYM;
 
 
 struct tagREGION;
@@ -12,10 +12,6 @@ struct tagREGIONLIST;
 
 
 #pragma pack(push, 1)
-struct tagSYM {
-    char field_0[0x37];
-    Tuple *label;                   // +0x37
-};
 #pragma pack(pop)
 
 struct tagBLOCK {

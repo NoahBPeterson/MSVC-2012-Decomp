@@ -1,15 +1,10 @@
 // build: /Ob1 /EHs-c-
+#include "symbol.h"
 #include "tuple.h"
 #include "pool.h"
 #include <map>
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    char field_9[11];
-    int lifetime;
-};
 struct RefLifetimeInfo {
     char field_0[16];
     bool field_10;

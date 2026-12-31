@@ -1,5 +1,6 @@
 // build: ltcg
 // WpaAnalyzeConstInfo of wpautl.obj: the constant that a tuple gives its destination, if it is the same on every path.
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 CHECKED_READ(kind)
@@ -36,15 +37,6 @@ struct SymbolInfo {
     int field_10;               // 0x10
 };
 
-struct tagSYM {
-    char field_0[4];
-    int field_4;                // 0x04
-    unsigned char kind;         // 0x08
-    char field_9[3];
-    SymbolInfo *info;           // 0x0c
-    char field_10[0x10];
-    unsigned flags;             // 0x20
-};
 
 // The tuple's word at 0x18, which tuple.h does not name.
 struct TupleView {
@@ -61,7 +53,7 @@ char *__fastcall getmem(unsigned pool, unsigned size);
 // the call: the compiler has seen that only eax changes.
 __declspec(noinline) int __fastcall WpaSymIsGlobal(tagSYM *sym)
 {
-    tagSYMBOL *symbol = sym->info->symbol;
+    tagSYMBOL *symbol = sym->info_c->symbol;
     return symbol && (symbol->flags & 0x20);
 }
 
@@ -92,7 +84,7 @@ static __forceinline int IsUntrackedReg(Tuple *t)
     if (t->kind != 1)
         return 0;
     tagSYM *reg = (tagSYM *)t->reg;
-    return reg && reg->kind == 1 && (RegAttrib[reg->flags] & 4);
+    return reg && reg->kind == 1 && (RegAttrib[reg->flags_20] & 4);
 }
 
 // One exit for every path but the symbol test: with a `return result` at the end only, each path that reaches it gets a
@@ -107,7 +99,7 @@ unsigned char __fastcall WpaAnalyzeConstInfo(Tuple *t, tagWPACONSTINFO *info, in
         if (index) {
             tagWPACONSTINFO *entry = &info[index];
             if (entry->kind == 0) {
-                if (!force && ((tagSYM *)dst->sym)->info->symbol)
+                if (!force && ((tagSYM *)dst->sym)->info_c->symbol)
                     return 0;
                 switch (t->opcode) {
                 case 0x529: {
@@ -164,7 +156,7 @@ unsigned char __fastcall WpaAnalyzeConstInfo(Tuple *t, tagWPACONSTINFO *info, in
                         }
                     } else if (Read_kind(src) == 3) {
                         tagSYM *sym = (tagSYM *)src->sym;
-                        if (sym && sym->info->field_10 == 0 && sym->info->symbol && WpaSymIsGlobal(sym)) {
+                        if (sym && sym->info_c->field_10 == 0 && sym->info_c->symbol && WpaSymIsGlobal(sym)) {
                             entry->kind = 4;
                             entry->key = sym->field_4;
                             result = 1;

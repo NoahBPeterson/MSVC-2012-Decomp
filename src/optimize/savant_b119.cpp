@@ -1,10 +1,10 @@
 // build: ltcg /Oi
 // optimize.obj: the shift peephole (OptShiftRightByOffset).
 
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM;
 
 struct DpContext {
     char field_0[0x5c];
@@ -19,12 +19,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 void __fastcall OptModifyAddr(Tuple *t, int size, long offset);
 unsigned long __fastcall MapOpcode(unsigned long op);
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char storage;          // 0x08
-    char field_9[2];
-    unsigned char flags_b;
-};
 
 // An integer constant tuple: its value at +0x28 (operand_types.cpp reads it the same way).
 struct IntLeaf {

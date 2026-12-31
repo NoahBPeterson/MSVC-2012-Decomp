@@ -1,4 +1,5 @@
 // Removing a comparison whose result is known, together with the branch or the setter that reads it.
+#include "symbol.h"
 #include "flowblocks.h"
 #include "accessors.h"
 #include "context.h"
@@ -19,14 +20,6 @@ struct SymInfo {
 };
 
 #pragma pack(push, 1)
-struct tagSYM {
-    char pad_0[0xc];
-    SymInfo *info;                      // 0x0c
-    char pad_10[8];
-    Tuple *def;                         // 0x18
-    char pad_1c[0x1b];
-    Tuple *label;                       // 0x37, for a label's symbol
-};
 #pragma pack(pop)
 
 // Keeps the mask in a local so c2 emits `and ebx, 6` (docs/codegen.md, "A kind test").
@@ -78,7 +71,7 @@ Tuple *GoptRemoveRedundantCmp(Tuple *cmp, Tuple *user, Tuple *setter, tagBLOCK *
     if (KindMask(dst)) {
         if (Read_sym(dst)->def) {
             tagSYM *sym = Read_sym(dst);
-            if (sym->info->field_10 == 0)
+            if (sym->info_c->field_10 == 0)
                 sym->def = copy;
             else
                 SymSetSyDef(sym, copy);

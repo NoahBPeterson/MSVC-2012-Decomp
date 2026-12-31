@@ -1,14 +1,7 @@
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM {
-    char pad_0[4];
-    tagSYM *next;                           // +0x4
-    char pad_8[4];
-    unsigned char kind;                     // +0xc
-    char pad_d[0x13];
-    unsigned short line;                    // +0x20
-};
 
 struct tagBLOCK;
 
@@ -53,9 +46,9 @@ void __fastcall LiInitLineNumberList(tagFUNC *func)
     // with the address temporary above it, so the frame is 0xc.
     tagSOURCEHASH *hash[2];
     tlsContext.sourceLine = 0;
-    for (tagSYM *sym = func->graph->first->first; sym; sym = sym->next) {
+    for (tagSYM *sym = func->graph->first->first; sym; sym = sym->next_4) {
         unsigned short line = sym->line;
-        if (line && sym->kind != 0x16) {
+        if (line && sym->kind_c != 0x16) {
             hash[1] = 0;
             unsigned long addr = line + func->field_48;
             unsigned long physical = LinVirtualToPhysicalExtended(addr, &tlsContext.tls_dcc4, &hash[1]);

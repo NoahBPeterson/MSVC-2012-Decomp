@@ -1,16 +1,9 @@
 // Local global optimization: the end of the machine-dependent pass.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 #pragma pack(push, 1)
-struct tagSYM {
-    char field_0[8];
-    unsigned char cls;                  // 8
-    char field_9[0xf];
-    int field_18;                       // 0x18
-    char field_1c[0x1b];
-    Tuple *label;                       // 0x37: the label tuple of a label symbol
-};
 #pragma pack(pop)
 
 

@@ -6,13 +6,13 @@
 // block's live-out and joins its dead-out.
 // Ported from the 2005 compiler's globdf.c (globdf.obj), with the helpers the
 // 2012 build inlines written out as statics.
+#include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include <intrin.h>
 #include "context.h"
 #pragma intrinsic(_BitScanForward)
 
-struct tagSYM;
 struct tagBLOCK;
 struct tagLOOP;
 struct tagSYMTAB;
@@ -26,20 +26,6 @@ struct tagSBVNEXTPOS {
 };
 #pragma pack(pop)
 
-struct tagSYM {
-    char field_0[4];
-    void *ssr;                      // +4
-    char field_8[4];
-    tagSYM *base;                   // +0xc equivalence class
-    tagSYM *equivNext;              // +0x10
-    char field_14[0xc];
-    unsigned key;                   // +0x20
-    int size;                       // +0x24
-    int offset;                     // +0x28
-    char field_2c[0xe];
-    unsigned short gflags;          // +0x3a
-    char field_3c[0x28];
-};
 
 struct GdfEdge {
     GdfEdge *next;
@@ -213,7 +199,7 @@ static __forceinline void SbvSetBitInl(tagBV *bv, unsigned long bit)
 // callers then set s in newLive; the original has that SbvSetBit in line at one of the four places.
 static __forceinline void GdfDropCandidates(tagSYM *s, tagBV *cand)
 {
-    for (tagSYM *m = s->base; m; m = m->equivNext)
+    for (tagSYM *m = s->base; m; m = m->next)
         if (m == s || SYM_BASE_OVL(m, s)) {
             m->gflags &= ~0x20;
             SbvClrBit(cand, m->key);
@@ -244,7 +230,7 @@ void __fastcall GdfModifyLoopBottomLiveOut(tagBLOCK *b)
         at = it.node;
         do {
             s = GdfSymKeyToSymInl(k);
-            for (m = s->base; m; m = m->equivNext)
+            for (m = s->base; m; m = m->next)
                 if (m == s || SYM_BASE_OVL(m, s))
                     GDF_SBV_CLR_BIT(cand, m->key);
             GDF_SBV_NEXT(k, at, left);
@@ -260,7 +246,7 @@ void __fastcall GdfModifyLoopBottomLiveOut(tagBLOCK *b)
             at = it.node;
             do {
                 s = GdfSymKeyToSymInl(k);
-                for (m = s->base; m; m = m->equivNext)
+                for (m = s->base; m; m = m->next)
                     if (m == s || SYM_BASE_OVL(m, s))
                         GDF_SBV_CLR_BIT(cand, m->key);
                 GDF_SBV_NEXT(k, at, left);

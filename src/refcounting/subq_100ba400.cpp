@@ -1,14 +1,11 @@
 // refcounting.obj: builds the reference instruction that stands for a call of a reference-count helper, from the
 // call's operands and their definitions.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 struct tagSYMBOL {
     char field_0[0x50];
     unsigned field_50;                                  // 0x50
-};
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *definition;                                  // 0x18
 };
 
 class RefCountingOpt {

@@ -1,14 +1,9 @@
 // The use lists of the definitions: adding and removing the operand slots of an instruction.
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
-struct tagSYM {
-    char field_0[8];                                    // 0x00
-    unsigned char kind;                                 // 0x08, 1: a register
-    char field_9[0x17];                                 // 0x09
-    unsigned number;                                    // 0x20
-};
 
 
 struct SsaUse {

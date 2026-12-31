@@ -1,23 +1,12 @@
 // build: ltcg
 // LurAddressExpressionOfOperandIsLinear (lur.obj): whether the address an operand holds is linear in the loop.
+#include "symbol.h"
 #include "lur.h"
 
 // The compiler's globals are wrapped so their names match the public symbol table.
 class ValidateNoWorkerWrite {};
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;                            // 0x08
-    unsigned char field_9;                         // 0x09
-    unsigned char field_a;                         // 0x0a
-    char field_b;
-    struct SymClass { char field_0[0x10]; int field_10; } *symClass; // 0x0c
-    char field_10[0x10];
-    int number;                                    // 0x20
-    char field_24[0x20];
-    unsigned char field_44;                        // 0x44
-};
 
 int __fastcall LurAddressExpressionIsLinear(tagLOOP *loop, Tuple *t, __int64 *q);
 
@@ -44,9 +33,9 @@ static __forceinline int IsTracked(Tuple *t)
             return 1;
         if (kind == 2) {
             tagSYM *sym = t->sym;
-            if (sym->symClass->field_10 == 0) {
+            if (sym->base->field_10 == 0) {
                 if (sym->kind == 4 || sym->kind == 5 || sym->kind == 3 || sym->kind == 6) {
-                    if (!(sym->field_9 & 2) || !(sym->field_a & 0x80))
+                    if (!(sym->flags & 2) || !(sym->field_a & 0x80))
                         return 1;
                 }
             }
@@ -54,7 +43,7 @@ static __forceinline int IsTracked(Tuple *t)
     } else {
         if (kind == 1)
             return 1;
-        if (kind == 2 && (t->sym->field_44 & 4))
+        if (kind == 2 && (t->sym->flags_44 & 4))
             return 1;
     }
     return 0;

@@ -1,6 +1,7 @@
 // @ 0x1014e600 forced 0,2,3,4,5,7/1,6; frame align on
 // CgiStringEndMain: finds the end of a string (wide when `wide` is set): copies the pointer, backs it up by one
 // character, and emits a loop that advances it until the character it points to is zero.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -11,10 +12,6 @@ struct LabelSymbol {
     unsigned short flags;
 };
 #pragma pack(pop)
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *definition;
-};
 class ValidateNoWorkerWrite {};
 template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;

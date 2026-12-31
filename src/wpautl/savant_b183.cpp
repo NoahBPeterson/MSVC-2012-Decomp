@@ -1,5 +1,6 @@
 // build: ltcg
 // Whether a symbol is to be written to the object file (emit.obj).
+#include "symbol.h"
 #include "tuple.h"
 #include <intrin.h>
 #include "context.h"
@@ -10,11 +11,6 @@ struct s_realt;
 
 
 // The symbol tuple behind a user variable: its type at +0 and a flag byte at +0xb.
-struct tagSYM {
-    TupleType type;                                 // 0x00
-    char field_4[7];                                // 0x04
-    unsigned char field_b;                          // 0x0b
-};
 
 struct tagMOD;
 

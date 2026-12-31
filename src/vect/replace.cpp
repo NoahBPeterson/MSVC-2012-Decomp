@@ -3,6 +3,7 @@
 // Each symbol of the set gets a user variable named after it with "$p" added; the walk over the function then
 // swaps every use of the symbol for that variable (PAR_ReplaceSymsCallback).
 // The string is the compiler's pool string; its members are out of line in the original, so only declared here.
+#include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
@@ -44,20 +45,6 @@ struct tagSYMBOL {
     char field_0[4];
     char *name;                                         // 0x04
 };
-struct tagSYM {
-    TupleType type;                                     // 0x00
-    tagSYMBOL *symbol;                                  // 0x04
-    unsigned char field_8;                              // 0x08
-    char pad_9[3];
-    tagSYM *base;                                       // 0x0c
-    tagSYM *field_10;                                   // 0x10
-    char pad_14[0x0c];
-    unsigned long number;                               // 0x20
-    char pad_24[0x19];
-    unsigned char field_3d;                             // 0x3d
-    char pad_3e[2];
-    tagSYM *replacement;                                // 0x40
-};
 
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvSetBit(tagBV *, unsigned long);
@@ -94,10 +81,10 @@ void PAR_ReplaceSyms(tagFUNC *func, tagBV *syms)
             char *copy = pstrdup(text, (tagMEMPOOL)0);
             var = SymMakeUserVar(newnametabwithname(copy, symtab, il, type, 1, (tagMEMPOOL)0, 4, 0x100, 0, 1, 0));
             var->field_3d = 1;
-            for (tagSYM *part = var->base; part; part = part->field_10)
-                part->field_8 = 4;
+            for (tagSYM *part = var->base; part; part = part->next)
+                part->kind = 4;
         }
-        sym->base->replacement = var;
+        sym->base->replacement_40 = var;
         SbvSetBit(tlsContext.promoted, sym->base->number);
     }
     SymWalkFunction(func, PAR_ReplaceSymsCallback, 0);

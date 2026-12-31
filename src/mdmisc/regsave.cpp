@@ -1,8 +1,8 @@
 // build: ltcg
 // Saves the callee-saved registers that a function uses (mdmisc.obj).
+#include "symbol.h"
 #include "context.h"
 class Tuple;
-struct tagSYM;
 struct tagFUNC {
     unsigned char field_0[0x58];
     unsigned long frameReg;         // 0x58
@@ -22,15 +22,6 @@ struct tagFUNC {
 };
 
 // An entry of the table of physical registers.
-struct tagSYM {
-    unsigned char field_0[9];
-    unsigned char used;             // 0x09: bit 4: the function writes it
-    unsigned char field_a[0x20 - 0xa];
-    unsigned long number;           // 0x20
-    unsigned char field_24[8];
-    int encoding;                   // 0x2c: the number the instruction set gives it
-    unsigned char field_30[0x64 - 0x30];
-};
 extern const unsigned long RegAttrib[];
 
 tagSYM *MscGetCorrespondingXMMRegister(tagSYM *reg, int size);

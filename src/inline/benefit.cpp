@@ -2,6 +2,7 @@
 // What inlining one call would save, for the inliner's cost model (InlCallGraphDecision) and for the
 // profile's call graph: the call and its argument set-up, constant arguments that decide compares in the
 // callee, code and data addresses passed, a result compared with a constant, and pure callees already inlined.
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
@@ -63,12 +64,6 @@ struct tagSYMBOL {
 
 struct tagFUNC { tagSYMBOL *symbol; };
 
-struct tagSYM {
-    char pad_0[8];
-    unsigned char kind;             // +8; 5: a parameter
-    char pad_9[0xf];
-    Tuple *def;                     // +0x18  the single definition
-};
 
 
 // Leaf kinds: 1 and 2 carry a symbol, 3 is a data address, 4 a code address, 7 and 8 constants. The original keeps

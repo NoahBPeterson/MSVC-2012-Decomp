@@ -1,11 +1,5 @@
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    char field_9[11];
-    int lifetime;
-    class Tuple *definition;
-};
 class RefCounting {
     Tuple *IsBirthedByCall(Tuple *);
 };

@@ -1,16 +1,11 @@
 // build: ltcg
 // Fold a rematerializable definition into every use, then discard its lifetime.
+#include "symbol.h"
 #include "tuple.h"
 #include <string.h>
 #include <limits.h>
 #include "context.h"
 
-struct tagSYM {
-    char pad[0xc];
-    tagSYM *home;                       // 0xc
-    char pad2[0x28];
-    unsigned candidate;                 // 0x38
-};
 
 struct tagNCOLTUPNUMLIST {
     tagNCOLTUPNUMLIST *next;

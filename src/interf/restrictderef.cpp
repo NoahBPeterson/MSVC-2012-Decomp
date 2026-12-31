@@ -1,4 +1,5 @@
 // Add the read and write effects of restricted pointers at a call.
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
@@ -33,13 +34,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *fe;
-    unsigned char kind;
-    char field_9[0xf];
-    Tuple *owner;
-};
 
 struct GlobalNode {
     GlobalNode *next;
@@ -66,7 +60,7 @@ void ItfAddRestrictUserVarDerefSideEffect(Tuple *call, tagBV *bv, unsigned arg, 
     if (call->kind != 0x12)
         callee = Tuple::GetCallFeSym(call);
     else
-        callee = (tagSYMBOL *)call->src->next->next->sym->owner->src->field_24;
+        callee = (tagSYMBOL *)call->src->next->next->sym->owner_18->src->field_24;
 
     if (CGnodes.value && !tlsContext.tls_dd00 && callee && callee != tlsContext.funcSymbol &&
         callee->kind == 4 && (callee->flags & 0x8000)) {

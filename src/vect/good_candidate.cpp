@@ -1,6 +1,7 @@
 // Vectoriser: decide whether a loop is a good vectorisation candidate.
 // build: ltcg
 #define TUPLETYPE_COPY __forceinline
+#include "symbol.h"
 #include "vect.h"
 #include "flowblocks.h"
 #include "accessors.h"
@@ -76,12 +77,6 @@ struct tagMOD {
     unsigned flags;                             // 0x398
 };
 
-struct tagSYM {
-    char pad_0[0x18];
-    Tuple *def;                                 // 0x18
-    char pad_1c[4];
-    int id;                                     // 0x20
-};
 
 // The record of a loop, where this function reads it.
 struct LoopRecord {
@@ -278,7 +273,7 @@ bool __fastcall VECT_LoopIsGoodCandidate(Tuple *loop, int vectorBits)
             }
             accesses++;
             if (t->opcode == 0x512 && InMask(1 << Read_kind(t->dst), 6) && t->dst->sym->def) {
-                int id = t->dst->sym->id;
+                int id = t->dst->sym->id_int;
                 if (((AccessMap *)Read_tls_f5c4(&tlsContext))->find(id) != ((AccessMap *)Read_tls_f5c4(&tlsContext))->end())
                     continue;
             }

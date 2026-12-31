@@ -1,18 +1,12 @@
 // build: /Zc:wchar_t-
 // Interference between an instruction and the nodes of a condition-code setter.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 struct tagDAGNODE {
     char pad_0[0x1c];
     Tuple *atom;
-};
-struct tagSYM {
-    char pad_0[0xc];
-    tagSYM *base;
-    char pad_10[8];
-    int def;
-    char pad_1c[0x48];
 };
 
 Tuple *__fastcall ItfDefInRange(Tuple *, Tuple *, Tuple *);
@@ -43,7 +37,7 @@ unsigned char __fastcall FgTupInterferesWithCCSetter(tagDAGNODE *a, tagDAGNODE *
             // Keep that same symbol through the range query and forward scan.
             tagSYM *reg;
             if (p->kind == KIND_REG && p->reg->base == (reg = &tlsContext.registers[353])) {
-                if (p->sym->def)
+                if (p->sym->def_int)
                     return 1;
                 if (ItfUseOrDefInRange(t, t, p)) {
                     for (Tuple *q = atom->next; q && q->kind != KIND_LABEL; q = q->next) {

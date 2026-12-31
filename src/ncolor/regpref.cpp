@@ -1,8 +1,5 @@
+#include "symbol.h"
 #include "context.h"
-struct tagSYM {
-    char pad_0[0x20];
-    unsigned number;
-};
 struct tagNCOLTUPRGN {
     tagNCOLTUPRGN *next, *prev;
     unsigned start, field_c;

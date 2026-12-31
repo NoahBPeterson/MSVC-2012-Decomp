@@ -1,4 +1,5 @@
 // Allocates stack space for everything a function's instructions use.
+#include "symbol.h"
 #include "accessors.h"
 #include "context.h"
 CHECKED_READ(line)
@@ -7,12 +8,6 @@ static __forceinline bool IsKind(unsigned char kind, int wanted) { return kind =
 #pragma pack(push, 1)
 struct tagSYMBOL;
 #pragma pack(pop)
-struct tagSYM {
-    unsigned type;
-    tagSYMBOL *symbol;
-    unsigned char kind, flags, field_a, field_b;
-    tagSYM *equiv;
-};
 struct Block { char field_0[0x1c]; Tuple *marker; };
 struct Graph { Block *first; };
 struct tagFUNC {

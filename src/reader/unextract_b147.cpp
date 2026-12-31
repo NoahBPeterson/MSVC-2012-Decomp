@@ -1,5 +1,6 @@
 // build: ltcg
 // Turns a bit-field access on top of the reader's stack back into the address it reads.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 struct tagSYMBOL {
@@ -9,15 +10,6 @@ struct tagSYMBOL {
 };
 struct tagSYMTAB;
 enum tagMEMPOOL { MEMPOOL_0 };
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;
-    unsigned char kind;
-    char field_9[0x18 - 9];
-    Tuple *definition;
-    char field_1c[0x30 - 0x1c];
-    unsigned char align;
-};
 struct tagTUPSTACK {
     tagTUPSTACK *next;
     Tuple *list;
@@ -97,7 +89,7 @@ Tuple *RdrUnextract(tagTUPSTACK *stack, unsigned char *align, unsigned char *sym
         if (t->bits & 0x40)
             t = Tuple::Copy(t, MEMPOOL_0);
         Tuple::ChangeToAddress(t);
-        unsigned char code = t->sym->align;
+        unsigned char code = t->sym->alignment;
         *align = code;
         if (t->sym->symbol)
             code = t->sym->symbol->alignCode + 1;

@@ -1,11 +1,11 @@
 // build: ltcg
 // Gives the base register of a symbol only when optimized code can address the symbol through it.
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 CHECKED_READ(symbol)
 // Gives the base register of a symbol unless the frame register is used and the symbol and its normalized form agree.
-struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -75,20 +75,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 namespace OptDbg { struct SymDefRangeInfo; struct InlineeInfo; class CDbgInfoGenerator; }
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;
-    unsigned char kind;
-    char field_9[0x17];
-    int field_20;
-    char field_24[0x14];
-    int field_38;
-    int field_3c;
-    OptDbg::SymDefRangeInfo *info;
-    int field_44;
-    int field_48;
-    char field_4c[0x18];
-};
 struct tagFUNC {
     tagSYMBOL *symbol;
     char field_4[0x24];

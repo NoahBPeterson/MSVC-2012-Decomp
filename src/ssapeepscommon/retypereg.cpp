@@ -1,14 +1,8 @@
 // Give a register tuple its new type, rebuilding the physical register if needed.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM {
-    char field_0[0xc];
-    tagSYM *home;
-    char field_10[0x10];
-    int number;                         // 0x20
-    char field_24[0x40];                // 0x64 bytes per register-table entry
-};
 
 tagSYM *RegGetSubReg(tagSYM *, int, int);
 Tuple *SzoRetypeLeaf(Tuple *, TupleType, int);
@@ -20,7 +14,7 @@ void PpSsaRetypeReg(Tuple *t, TupleType newtype)
         return;
     if (((unsigned short)t->type.bits ^ (unsigned short)newtype.bits) & 0xfff) {
         unsigned bits = newtype.bits;
-        int number = t->reg->home->number;
+        int number = t->reg->home->number_int;
         CContext *state = &tlsContext;
         __assume(state != 0);
         tagSYM *sym = &state->registers[number];

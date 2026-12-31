@@ -1,4 +1,5 @@
 // Reference counting for instruction trees.
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
@@ -6,12 +7,6 @@ struct tagBLOCK;
 
 
 struct tagSYMINFO { int field_0; int field_4; };
-struct tagSYM {
-    char field_0[0xc];
-    tagSYMINFO *info;                                   // 0x0c
-    char field_10[8];
-    struct Tuple *def;                                  // 0x18
-};
 
 
 Tuple *SduTreeTop(Tuple *t);
@@ -62,7 +57,7 @@ void RefCounting::CompleteRefInstrFromCall(Tuple *ref, Tuple *call)
         } else {
             if (IsReg(dst) && dst->sym->def)
                 last = SduTreeRoot(call);
-            else if (dst->kind == KIND_SYM && dst->sym->info->field_4 == 0)
+            else if (dst->kind == KIND_SYM && dst->sym->info_c->field_4 == 0)
                 last = SduTreeRoot(last->next);
             if ((last != call && last->opcode != OP_ASSIGN && last->opcode != OP_ASSIGN2)
                 || Tuple::CmpInstrs(ref->dst, last->dst)) {

@@ -1,4 +1,5 @@
 // Extracts the raw bytes pointer and length from a string literal tuple.
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 
@@ -25,12 +26,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 
-struct tagSYM {
-    char pad_00[0x04];
-    tagSYMBOL *symbol;     // 0x04
-    char pad_08[0x03];
-    unsigned char flags;   // 0x0b
-};
 
 
 int __fastcall IsStringLiteral(tagSYMBOL *sym);

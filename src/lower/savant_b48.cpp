@@ -1,21 +1,9 @@
 // Batch 48: functions of mdmisc.obj.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 // A symbol. Only the fields these functions read are named.
-struct tagSYM {
-    char field_0[4];
-    tagSYM *symbol;                                 // 4  the next symbol of the class
-    int field_8;                                    // 8
-    tagSYM *root;                                   // 0xc
-    int field_10;                                   // 0x10
-    int field_14;                                   // 0x14
-    Tuple *field_18;                                // 0x18
-    int field_1c;                                   // 0x1c
-    int field_20;                                   // 0x20
-    int field_24;                                   // 0x24
-    int field_28;                                   // 0x28
-};
 
 // The two words of a tuple's 64-bit field (field_28, field_2c) as one value.
 static __forceinline __int64 TupValue(Tuple *t)

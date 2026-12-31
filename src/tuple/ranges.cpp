@@ -1,9 +1,6 @@
+#include "symbol.h"
 #include "tuple.h"
 
-struct tagSYM {
-    TupleType type;
-    tagSYMBOL *symbol;
-};
 tagSYM *SSGetBESym(tagSYMBOL *);
 
 // @ 0x101b2d90 forced 0,4,5,1,2,3,7,6; speed off

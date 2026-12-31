@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Bottom-up walk of a definition for the restrict analysis (wpabu.obj).
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -16,13 +17,6 @@ struct tagSYMBOL {
     tagCALLGRAPHNODE *entry;    // 0x58
 };
 #pragma pack(pop)
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;          // 0x04
-    unsigned char kind;         // 0x08
-    char field_9[3];
-    tagSYM *root;               // 0x0c
-};
 
 template<class T, class V> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;

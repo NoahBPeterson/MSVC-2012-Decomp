@@ -1,12 +1,8 @@
 // Encoding costs of operands, and the frame offset that setjmp saves.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 struct tagFUNC;
-struct tagSYM {
-    char field_0[8];
-    unsigned char storage;              // +0x08
-    char field_9[0x5b];
-};
 
 
 

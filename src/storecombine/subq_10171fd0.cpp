@@ -1,22 +1,10 @@
 // build: ltcg
 // Recognize broadcast sources during SSA store combining.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 
-struct tagSYM {
-    TupleType type;                              // 0x00
-    char field_4[4];
-    unsigned char kind;                          // 0x08
-    char field_9[3];
-    tagSYM *parent;                              // 0x0c, a register: the whole one
-    tagSYM *nextPart;                            // 0x10
-    char field_14[12];
-    unsigned long number;                        // 0x20
-    int size;                                    // 0x24, in bits
-    int offset;                                  // 0x28, in bits
-    char field_2c[0x38];
-};
 
 
 extern const TupleType g_103e8184, g_103e8188, g_103e818c;

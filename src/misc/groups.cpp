@@ -1,12 +1,6 @@
+#include "symbol.h"
 #include "tuple.h"
 
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *definition;
-    char field_1c[0x18];
-    tagSYM *nextMember;
-    tagSYM *nextGroup;
-};
 
 struct tagSYMLIST {
     tagSYMLIST *next;

@@ -1,19 +1,8 @@
 // build: ltcg
 // SymSetSyDef leaves edx alone, which its caller here relies on: its body stands in this file.
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM;
 
-struct tagSYM {
-    char field_0[0xc];
-    tagSYM *root;
-    tagSYM *nextEquiv;
-    int field_14;
-    Tuple *def;
-    char field_1c[8];
-    long size;
-    long offset;
-    char field_2c[0x38];
-};
 typedef void (*Insertion)(Tuple *, Tuple *);
 
 

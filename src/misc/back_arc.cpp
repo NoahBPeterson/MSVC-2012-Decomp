@@ -1,10 +1,5 @@
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM {
-    int field_0[3];
-    tagSYM *base, *next;
-    char field_14[0x28];
-    Tuple *store;
-};
 struct tagBLOCK {
     char field_0[0x20];
     Tuple *end;

@@ -1,8 +1,5 @@
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM {
-    char field_0[8];
-    unsigned char storage;
-};
 unsigned long MapOpcode(unsigned long opcode);
 extern const unsigned long SymExtractOpcode[];
 

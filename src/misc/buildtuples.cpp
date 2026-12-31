@@ -1,26 +1,10 @@
 // Making tuples: the one that holds a vector constant, and a copy of a tuple's source.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 // The symbol as this code reads it. The offsets are those of src/include/internal.h, which has no members for the
 // flag bytes; they are the bytes 1 to 3 of field_8.
-struct tagSYM {
-    int field_0;
-    int field_4;
-    union {
-        int field_8;
-        struct {
-            unsigned char byte_8;
-            unsigned char flags;          // 9: bit 2 is set on the symbol of a vector constant
-            unsigned char field_a;
-            unsigned char field_b;
-        };
-    };
-    tagSYM *field_c;
-    tagSYM *field_10;
-    tagSYM *field_14;
-    Tuple *field_18;                      // heads a list of tuples
-};
 
 struct tagSYMBOL;
 
@@ -61,7 +45,7 @@ bool MscQuestionSkipDuringWalk(Tuple *t)
 Tuple *MscCxxReplicateSrc(Tuple *t, Tuple *where)
 {
     Tuple *first, *last;
-    Tuple *src = t->sym->field_18;
+    Tuple *src = t->sym->def;
     Tuple *def = src->dst;
     Tuple *copy = SduReplicateDeftree(def, src, &first, &last);
     Tuple::InsertListAfter(where->ud_link, first, 0);

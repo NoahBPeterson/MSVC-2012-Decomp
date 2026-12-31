@@ -1,10 +1,8 @@
 // Scratch integer-register allocation for peephole rewrites.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM {
-    char pad_0[0x64];
-};
 extern TupleType g_103fa2dc;
 
 int __fastcall PpSsaOperandTupleIsLive(Tuple *, Tuple *);

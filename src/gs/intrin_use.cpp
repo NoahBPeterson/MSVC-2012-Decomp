@@ -1,3 +1,4 @@
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 
@@ -6,10 +7,6 @@ CHECKED_READ(sym)
 CHECKED_READ(src)
 CHECKED_READ(next)
 CHECKED_READ(def)
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *def;
-};
 int GSOptCheckOffsetAndScale(Tuple *, tagSYM **, unsigned __int64 *, unsigned __int64 *);
 int MdmGSOptCheckIntrinUseIsSafe(Tuple *);
 

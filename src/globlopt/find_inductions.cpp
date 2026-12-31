@@ -1,5 +1,6 @@
 // The induction variables of a loop: every plain integer variable that the loop assigns starts as a candidate, and
 // those with an assignment that is not `iv = iv` or `iv = iv +- constant` are taken out until nothing changes.
+#include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include "accessors.h"
@@ -7,14 +8,6 @@
 
 extern const BitWord BIT_masks[];
 
-struct tagSYM {
-    char field_0[0x18];
-    void *aliasInfo;                // 0x18
-    int field_1c;
-    unsigned key;                   // 0x20
-    char field_24[0x16];
-    unsigned short flags;           // 0x3a
-};
 
 struct tagLOOP;
 
@@ -148,7 +141,7 @@ int LoptFindInductionVariables(tagLOOP *loop)
                     break;
                 if (GCAddIsInteriorPointer(t))
                     break;
-                if (Read_kind(t->dst) == 2 && !(t->dst->operandFlags & 0x20000) && !(t->dst->sym->flags & 2))
+                if (Read_kind(t->dst) == 2 && !(t->dst->operandFlags & 0x20000) && !(t->dst->sym->flags_3a & 2))
                     SetBit(tlsContext.tls_dd8c, t->dst->sym->key);
                 break;
             }

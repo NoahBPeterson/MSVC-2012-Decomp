@@ -1,11 +1,11 @@
 // build: ltcg /Zc:wchar_t-
 // The scan of the instructions that stay in a partially inlined function (ptinl.obj).
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
-struct tagSYM;
 struct tagBV;
 
 
@@ -38,22 +38,6 @@ struct tagFUNC {
 enum WPA_PHASE { WPA_PHASE_2 = 2 };
 
 
-struct tagSYM {
-    TupleType type;                                 // 0x00
-    tagSYMBOL *symbol;                              // 0x04
-    unsigned char kind;                             // 0x08
-    char field_9[2];
-    unsigned char field_b;                          // 0x0b
-    tagSYM *base;                                   // 0x0c
-    char field_10[0x10];
-    unsigned key;                                   // 0x20
-    int size;                                       // 0x24
-    int offset;                                     // 0x28
-    int field_2c;
-    unsigned char align;                            // 0x30: log2 of the alignment, plus 1
-    char field_31[3];
-    tagSYM *replacement;                            // 0x34
-};
 
 struct SymbolFlags {
     char field_0[0x3f];
@@ -197,7 +181,7 @@ void PtInlProcessInstr(tagFUNC *func, Tuple *t, tagBV *parameters, tagBV *locals
                     }
                     if (operand->kind == 2) {
                         use = Tuple::MakeIndir(0x4fe, operand->type, 0, 0, use, 0, 0,
-                                               MIN(sym->align, AlignOfType(&operand->type)));
+                                               MIN(sym->alignment, AlignOfType(&operand->type)));
                         if (operand->flag_1c & 0x80) {
                             Tuple::MakeTmpUnary(0x510, use->type, use, Tuple::InsertBefore, t);
                             use = t->prev->dst;
@@ -222,7 +206,7 @@ void PtInlProcessInstr(tagFUNC *func, Tuple *t, tagBV *parameters, tagBV *locals
         if (operand->kind == 2 || operand->kind == 3) {
             tagSYM *sym = operand->sym;
             if ((sym->field_b & 0x10) && (sym->kind == 4 || sym->kind == 3 || sym->kind == 5 || sym->kind == 6)
-                && (1i64 << (unsigned char)(sym->align - 1)) > 16)
+                && (1i64 << (unsigned char)(sym->alignment - 1)) > 16)
                 func->flags2 |= 8;
         }
     }

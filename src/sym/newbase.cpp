@@ -1,8 +1,4 @@
-struct tagSYM {
-    char field_0[0xc];
-    tagSYM *root;
-    tagSYM *nextEquiv;
-};
+#include "symbol.h"
 
 // Makes `base` the root of a chain of equivalent symbols.
 // @ 0x1019de60 forced 0,1,3,4,5,2

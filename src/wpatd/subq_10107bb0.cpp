@@ -2,6 +2,7 @@
 // build: ltcg
 // wpatd: what a call to a trackable function says about the memory-reference alignment of its parameters. The callee's
 // list, when it has one, is lowered to what this call guarantees; else a new list is made from this call.
+#include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
@@ -32,17 +33,6 @@ struct tagSYMBOL {
     unsigned flags_ae;                              // 0xae
 };
 #pragma pack(pop)
-struct tagSYM {
-    unsigned field_0;                               // 0x00
-    tagSYMBOL *symbol;                              // 0x04
-    unsigned char storage;                          // 0x08
-    unsigned char field_9, field_a, flags;          // 0x09
-    tagSYM *base;                                   // 0x0c
-    char field_10[8];
-    Tuple *def;                                     // 0x18
-    int field_1c;
-    unsigned reg;                                   // 0x20
-};
 struct tagMOD {
     char field_0[0x398];
     unsigned char flags;                            // 0x398

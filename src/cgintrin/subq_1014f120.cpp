@@ -1,19 +1,13 @@
 // @ 0x1014f120 forced 0,1,7,8,9,13,14,10,12,2,4,3,5,6,15,17,19,21,22,23,24,25,26,16~,11,20,18/27,28; counts entry=1000 bi@9.0=0:0:0 fill; speed off; reg _t$1 edi; reg _result$1 esi
 // Whether every use of a tuple's definition is a compare against zero.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM;
 struct tagBLOCK;
 
 
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;           // 0x08
-    char field_9[3];
-    tagSYM *field_c;              // 0x0c
-};
 
 struct tagBLOCK {
     char field_0[0x1c];
@@ -41,7 +35,7 @@ static __forceinline int KindMask(unsigned char kind)
 
 int CgiAllUsesCompareWithZero(Tuple *tuple, int checkAll, int *allZero)
 {
-    tagSYM *sym = tuple->dst->sym->field_c;
+    tagSYM *sym = tuple->dst->sym->base;
     CContext *state = &tlsContext;
     __assume(state != 0);
     Tuple *t = state->func->graph->entry->first;
@@ -52,7 +46,7 @@ int CgiAllUsesCompareWithZero(Tuple *tuple, int checkAll, int *allZero)
             for (Tuple *leaf = t->src; leaf; leaf = leaf->next) {
                 if (!KindMask(leaf->kind))
                     continue;
-                if (leaf->sym->kind != 3 || leaf->sym->field_c != sym)
+                if (leaf->sym->kind != 3 || leaf->sym->base != sym)
                     continue;
                 if (++uses > 1 && checkAll)
                     return 0;

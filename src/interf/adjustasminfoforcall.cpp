@@ -1,4 +1,5 @@
 // Merge the callee's killed globals into the points-at set of a call.
+#include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "accessors.h"
@@ -29,10 +30,6 @@ struct tagSYMBOL {
     CallInfo *info;
 };
 #pragma pack(pop)
-struct tagSYM {
-    unsigned type;
-    tagSYMBOL *symbol;
-};
 struct tagASMINFO {
     char pad_0[4];
     tagPAS *pas;

@@ -2,19 +2,12 @@
 // @ 0x101e1c20 exact
 // ReachingNameAnalyzer::ReachingToMustOwnership (ReachingName.obj), with the map as the public names spell it:
 // its allocator draws from pool 9.
+#include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include <unordered_map>
 #include "pool.h"
 
-struct tagSYM {
-    char pad_0[0xc];
-    tagSYM *base;                               // +0xc
-    char pad_10[0x10];
-    unsigned id;                                // +0x20
-    char pad_24[0x14];
-    tagBV *defs;                                // +0x38
-};
 enum tagMEMPOOL;
 
 tagBV *BvAllocPbv(tagMEMPOOL pool);
@@ -59,11 +52,11 @@ tagBV *ReachingNameAnalyzer::ReachingToMustOwnership(ReachingNamingDefInfo *info
         return it->second;
     tagBV *result = BvAllocPbv((tagMEMPOOL)9);
     result->pool = 9;
-    tagBV *defs = info->sym->defs;
+    tagBV *defs = info->sym->defs_38_bv;
     if (!defs)
-        defs = name->defs;
+        defs = name->defs_38_bv;
     if (defs) {
-        tagBV *regDefs = reg->defs;
+        tagBV *regDefs = reg->defs_38_bv;
         SbvCopy(result, defs);
         SbvAnd(result, regDefs);
     }

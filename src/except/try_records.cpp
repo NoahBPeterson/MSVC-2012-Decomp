@@ -1,3 +1,4 @@
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -38,10 +39,6 @@ tagSEHINFO *new_tryinfo()
     return info;
 }
 
-struct tagSYM {
-    char field_0[0x35];
-    unsigned char kind;
-};
 
 // @ 0x100c56a0 forced 0,6,7,9,8,10,11,15,12,13,16,17,1,2,4,3,5,14; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; reg t269 eax; reg t270 ecx; reg t271 eax; reg t272 ecx
 Tuple *move_na_unwind(Tuple *t, Tuple **start)
@@ -50,7 +47,7 @@ Tuple *move_na_unwind(Tuple *t, Tuple **start)
         Tuple *p = t;
         while (p) {
             if (p->kind == KIND_LABEL) {
-                unsigned char kind = p->indirectSym->kind;
+                unsigned char kind = p->indirectSym->kind_35;
                 __assume(kind <= 0xff);
                 if (kind == 0x47)
                     break;
