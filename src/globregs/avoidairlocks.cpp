@@ -42,7 +42,7 @@ void __fastcall AvoidAirlocks(tagFUNC *func)
     tagBV *diffBv = BvAllocPbv(MP_9);
     diffBv->pool = 9;
 
-    for (tagBLOCK *blk = func->firstBlock->next_4; blk; blk = blk->next_4) {
+    for (tagBLOCK *blk = func->firstBlock->prev; blk; blk = blk->prev) {
         tagARC *arc = blk->preds;
         if (arc && arc->next) {
             do {

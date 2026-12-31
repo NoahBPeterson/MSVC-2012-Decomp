@@ -238,7 +238,7 @@ void LsraBuildLocalIntervals(tagFUNC *func)
 {
     unsigned seen = 0;
     tlsContext.tls_ed30 = 0;
-    for (tagBLOCK *b = func->blocks_8_block->next_4; b; b = b->next_4) {
+    for (tagBLOCK *b = func->blocks_8_block->prev; b; b = b->prev) {
         for (Tuple *instr = b->last->prev; instr != b->first; instr = instr->prev) {
             if (!(instr->flags & TUPLE_IS_INSTR))
                 continue;

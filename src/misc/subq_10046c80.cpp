@@ -51,7 +51,7 @@ static __forceinline unsigned NextReg(unsigned reg) { return reg == 0x10 ? 0x90 
 static __forceinline tagBLOCK *MakeAirlock(tagFUNC *f, tagBLOCK *target, tagSHRINKLOC **saves, tagSHRINKLOC **restores,
                                            unsigned *order, int i)
 {
-    if (target->next_4->number_u == -1) {
+    if (target->prev->number_u == -1) {
         int j = i - 1;
         if (j >= 0) {
             tagSHRINKLOC *save = saves[order[i]];
@@ -66,7 +66,7 @@ static __forceinline tagBLOCK *MakeAirlock(tagFUNC *f, tagBLOCK *target, tagSHRI
             }
         }
     } else {
-        Tuple *last = target->next_4->last->prev;
+        Tuple *last = target->prev->last->prev;
         if ((last->flags & TUPLE_IS_INSTR) && !Tuple::HasFallThrough(last))
             return MscCreateAirlock(f, target);
         FgMakeGoto(target->first->next, last->next);

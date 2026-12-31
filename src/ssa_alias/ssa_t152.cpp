@@ -246,7 +246,7 @@ void __fastcall SsaPartiallyAvailable(tagFUNC *func, int a)
 // @ 0x1008e730 forced 0,10,11,12,1,9,2,3,6,7,4,5,8
 void __fastcall SsaMarkInitialUselessPhis(tagFUNC *func)
 {
-    for (tagBLOCK *block = func->blocks->last; block; block = block->next_4) {
+    for (tagBLOCK *block = func->blocks->last; block; block = block->prev) {
         Tuple *t = block->first;
         while ((t = t->next) != block->last) {
             if (t->opcode != 0x529)

@@ -23,7 +23,7 @@ int PpCanPropagateBackward(Tuple *t, Tuple *to, Tuple *from, Tuple *start, Tuple
         return 0;
     if (ItfUseOrDefInRange(block->first, to->def, t))
         return 0;
-    for (tagBLOCK *b = block->next_4; b; b = b->next_4)
+    for (tagBLOCK *b = block->prev; b; b = b->prev)
         b->flags &= ~0x100000;
     to->blk->flags |= 0x100000;
     for (tagARC *e = from->blk->preds_c; e; e = e->next)

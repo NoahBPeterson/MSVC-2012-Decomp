@@ -215,7 +215,7 @@ int __fastcall PpCanPropagateForward(Tuple *t1, Tuple *t2, Tuple *t3)
     if (tlsContext.tls_11cc4 != 0) {
         for (tagBLOCK *b = t2->block->next; b; b = b->next)
             b->flags_int &= ~0x100000;
-        for (tagBLOCK *later = t2->block->next_4; later; later = later->next_4) {
+        for (tagBLOCK *later = t2->block->prev; later; later = later->prev) {
             unsigned bit = t2->block->bitNumber;
             if (later->dom->words[bit >> 6].bits & BIT_masks[bit & 63])
                 later->flags_int &= ~0x100000;

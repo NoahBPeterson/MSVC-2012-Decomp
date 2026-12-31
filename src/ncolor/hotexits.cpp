@@ -28,7 +28,7 @@ unsigned char FbvTestBit(tagBV *, unsigned long);
 void NColFindHotZoneEntryExits(tagHOTZONE *zone)
 {
     for (; zone; zone = zone->next) {
-        for (tagBLOCK *b = zone->first; b; b = b->prev_0) {
+        for (tagBLOCK *b = zone->first; b; b = b->next) {
             for (tagARC *e = b->successors; e; e = e->next) {
                 tagBLOCK *target = e->target;
                 for (tagHOTZONE *z = b->zone; z; z = z->parent) {
