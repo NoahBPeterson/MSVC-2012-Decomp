@@ -1,15 +1,7 @@
+#include "tuple.h"
 struct tagSYM {
     char field_0[0xa];
     unsigned char flags_a;
-};
-class Tuple {
-    char field_0[0xc];
-    unsigned char kind;
-    char field_d[0x17];
-    tagSYM *sym;
-public:
-    static unsigned char QuerySideEffectHelper(Tuple *t, unsigned char how);
-    static unsigned char QuerySideEffectDst(Tuple *t);
 };
 
 // 1 when writing this operand is visible outside: a side effect in it, or a marked symbol.

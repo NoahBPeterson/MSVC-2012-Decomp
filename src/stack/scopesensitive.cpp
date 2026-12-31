@@ -1,12 +1,6 @@
 // Is a stack symbol sensitive to scope (stack.obj).
+#include "tuple.h"
 
-class TupleType {
-public:
-    unsigned bits;                                  // bits 0..11 the size, 12..16 the base type
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-    static bool EquivType(const TupleType &a, const TupleType &b);
-};
 
 struct tagSYM {
     TupleType type;                                 // +0

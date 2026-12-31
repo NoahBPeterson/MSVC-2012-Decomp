@@ -1,5 +1,6 @@
 // build: /O2
 // Tuple::AppendSrc: append an operand to a tuple's source list (tuple.obj).
+#include "tuple.h"
 struct tagSYM {
     char field_0[8];
     unsigned char kind;
@@ -8,31 +9,6 @@ struct tagSYM {
 };
 
 // The names of tuple.h; three of the callees are not declared there.
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind;
-    unsigned char flags;
-    char field_e[2];
-    unsigned type;
-    char field_14[4];
-    Tuple *prev;
-    unsigned operandFlags;
-    char field_20[4];
-    tagSYM *sym;
-    tagSYM *reg;
-    char field_2c[4];
-    Tuple *src;
-    Tuple *dst;
-
-    static Tuple *UseLeaf(Tuple *t);
-    static Tuple *GetListTail(Tuple *t);
-    static Tuple *GetListTailBeforeVolatilePas(Tuple *t);
-    static void AppendSrcMemRefRegs(Tuple *t, Tuple *memref);
-    static Tuple *__fastcall AppendSrc(Tuple *t, Tuple *src);
-};
 
 static __forceinline unsigned char KindOf(Tuple *t)
 {

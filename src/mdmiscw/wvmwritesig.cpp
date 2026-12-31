@@ -1,11 +1,7 @@
 // build: /Zc:wchar_t-
 // Writes the metadata signature of a symbol's type.
+#include "tuple.h"
 #include "context.h"
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 #pragma pack(push, 1)
 struct tagSYMBOL {
     char field_0[0x20];

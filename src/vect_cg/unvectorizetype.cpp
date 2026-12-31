@@ -1,8 +1,4 @@
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
+#include "tuple.h"
 extern TupleType g_103f38dc;
 extern TupleType g_103f38e0;
 extern TupleType g_103f38e4;

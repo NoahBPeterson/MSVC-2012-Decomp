@@ -1,47 +1,8 @@
 // Takes a temporary register out of an instruction's destinations, freeing its home symbol when nothing else needs it.
+#include "tuple.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    union { tagBLOCK *block; unsigned char operandFlags; };
-    int line;
-    union { tagSYM *sym; unsigned char size; };
-    union { int field_28; tagSYM *reg; tagBLOCK *start; tagPROBEINFO *probe; };
-    union { int field_2c; tagSYM *indirect; };
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    int field_3c;
-    int field_40;
-    int field_44;
-    unsigned short intrinNum;
-    static Tuple *FindReg(Tuple *, tagSYM *);
-    static Tuple *FindDstSym(Tuple *, tagSYM *);
-    static Tuple *MakePhysReg(unsigned long, TupleType);
-    static Tuple *ChangeToSym(Tuple *);
-    static void RemoveMemRefRegs(Tuple *, Tuple *);
-    static void InsertListAfter(Tuple *, Tuple *);
-    static Tuple *ReplaceDst(Tuple *, Tuple *, Tuple *);
-    static void Free(Tuple *);
-    static void InsertListAfter(Tuple *, Tuple *, Tuple *);
-};
 struct tagSYM {
     TupleType type;
     int field_4;

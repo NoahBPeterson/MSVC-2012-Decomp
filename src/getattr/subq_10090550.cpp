@@ -1,11 +1,7 @@
 // build: /Zc:wchar_t-
 // getattr.obj: c2 type class -> the front end's type number.
+#include "tuple.h"
 
-class TupleType {
-public:
-    unsigned bits;
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-};
 
 void __declspec(noreturn) __fastcall assert(const unsigned short *, int);
 

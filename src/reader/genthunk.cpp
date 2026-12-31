@@ -1,13 +1,7 @@
 // Generates entry/exit tuples and builds an unmanaged thunk for a function.
+#include "tuple.h"
 struct tagFUNC;
 
-class Tuple {
-public:
-    static Tuple *__fastcall MakeEntry(tagFUNC *fn);
-    static Tuple *__fastcall MakeExit(tagFUNC *fn);
-    static void __fastcall InsertAfter(Tuple *pos, Tuple *t);
-    static void __fastcall InsertBefore(Tuple *pos, Tuple *t);
-};
 
 struct BlockEntry {
     char pad_00[0x1c];

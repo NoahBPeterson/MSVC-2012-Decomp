@@ -1,13 +1,6 @@
 // Lowering: the return value goes into its register.
+#include "tuple.h"
 #include "context.h"
-class TupleType {
-public:
-    unsigned bits;                 // bits 0..11: the size in bytes, bits 12..16: the base type
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned BaseType() const { return bits >> 12 & 0x1f; }
-    unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-};
 
 struct tagSYM {
     char field_0[0x20];
@@ -15,29 +8,6 @@ struct tagSYM {
     char field_24[0x40];
 };
 
-class Tuple {
-public:
-    typedef void (__fastcall *Insert)(Tuple *, Tuple *);
-
-    void *vtable;                  // 0x00
-    Tuple *next;                   // 0x04
-    int opcode;                    // 0x08
-    unsigned char kind;            // 0x0c
-    char field_d[3];
-    TupleType type;                // 0x10
-    char field_14[8];
-    unsigned operandFlags;         // 0x1c
-    char field_20[0x10];
-    Tuple *src;                    // 0x30
-    Tuple *dst;                    // 0x34
-
-    static Tuple *MakePhysReg(unsigned long number, TupleType type);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *AppendDst(Tuple *, Tuple *);
-    static Tuple *AppendSrc(Tuple *, Tuple *);
-    static void Remove(Tuple *, int);
-    static void InsertAfter(Tuple *, Tuple *);
-};
 
 tagSYM *RegGetSubReg(tagSYM *reg, int bits, int offset);
 unsigned long LoMOVorLEA(Tuple *t);

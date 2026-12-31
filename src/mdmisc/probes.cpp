@@ -1,4 +1,5 @@
 // Machine-dependent probes and helper rewrites that are not yet byte-exact.
+#include "tuple.h"
 #include "context.h"
 struct tagFUNC;
 struct tagSYMBOL;
@@ -23,60 +24,9 @@ struct tagSYM {
     int storage;                            // for a register its number
     char field_24[0x64 - 0x24];
 };
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
 extern TupleType g_103fa808;                // the type of a 64-bit integer
 extern TupleType g_103fa80c;                // the type of a code address
 extern TupleType g_103fa810;                // the type of the condition codes
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    tagBLOCK *block;
-    int line;
-    union {
-        tagSYM *sym;
-        tagSYMBOL *symbol;                  // of a reference to a label
-        Tuple *def;                         // of a use of the condition codes: the operand that sets them
-    };
-    tagSYM *reg;
-    int field_2c;
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    int field_3c;
-    static Tuple *__fastcall CopyList(Tuple *);
-    static Tuple *FindNext(Tuple *, unsigned char kind);
-    static Tuple *FindNextInstr(Tuple *);
-    static Tuple *FindSrcRegInterf(Tuple *, tagSYM *reg);
-    static Tuple *FindDstRegInterf(Tuple *, tagSYM *reg);
-    static Tuple *MakeLabel(tagSYMBOL *symbol);
-    static int HasFallThrough(Tuple *);
-    static void MoveRangeBefore(Tuple *where, Tuple *first, Tuple *last);
-    static void ReplaceBranchTarget(Tuple *branch, Tuple *label, int);
-    static void InsertListAfter(Tuple *, Tuple *, Tuple *);
-    static void InsertListAfter(Tuple *, Tuple *);
-    static Tuple *MakePhysReg(unsigned long reg, TupleType type);
-    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *src,
-                            void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeCall(unsigned long opcode, TupleType type, Tuple *dst, Tuple *address, unsigned char convention,
-                           void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeCodeAddr(unsigned long opcode, tagSYMBOL *symbol);
-    static Tuple *AppendSrc(Tuple *t, Tuple *src);
-    static Tuple *AppendDst(Tuple *t, Tuple *dst);
-};
 struct EntryBlock {
     char field_0[0x1c];
     Tuple *first;

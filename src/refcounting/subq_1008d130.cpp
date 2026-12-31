@@ -1,13 +1,8 @@
 // refcounting.obj: finds the user variable a returned value is kept in.
+#include "tuple.h"
 
-struct Tuple;
 struct tagSYM;
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) { }
-};
 
 struct BottomUpInformation {
     bool get_ipIsNoReturn();
@@ -56,32 +51,6 @@ struct tagSYM {
 };
 #pragma pack(pop)
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                        // 0x04
-    unsigned long opcode;                               // 0x08
-    unsigned char kind, flags, field_e, condition;       // 0x0c
-    TupleType type;                                     // 0x10
-    int field_14;
-    union { Tuple *prev; Tuple *ud_link; };              // 0x18
-    union { void *block; unsigned operandFlags; void *region; };  // 0x1c
-    unsigned short line, field_22;                       // 0x20
-    union { int field_24; tagSYM *sym; };                // 0x24
-    union { int field_28; tagSYM *reg; };                // 0x28
-    union { int field_2c; tagSYM *indirectSym; Tuple *parameters; };  // 0x2c
-    Tuple *src;                                         // 0x30
-    Tuple *dst;                                         // 0x34
-    unsigned char get_isRefPtr();
-    static tagSYMBOL *__fastcall GetCallFeSym(Tuple *t);
-    static Tuple *__fastcall FindUse(Tuple *t, Tuple **out);
-    static Tuple *__fastcall UnlinkSrc(Tuple *t, Tuple *src);
-    static Tuple *__fastcall AppendSrc(Tuple *t, Tuple *a);
-    static Tuple *__fastcall MakeTmpVar(TupleType type);
-    static Tuple *__fastcall MakeUnary(unsigned long opcode, TupleType type, Tuple *a, Tuple *b,
-                                       void (__fastcall *insert)(Tuple *, Tuple *), Tuple *c);
-    static void __fastcall InsertBefore(Tuple *where, Tuple *t);
-};
 
 void __fastcall SymPromoteTmpvar(tagSYM *sym, int flag);
 

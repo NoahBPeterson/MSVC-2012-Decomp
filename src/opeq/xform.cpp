@@ -1,8 +1,8 @@
 // Rewrites that fold the copies around an operation, so that it can become a read-modify-write one.
+#include "tuple.h"
 #include "accessors.h"
 #include "real_constant.h"
 
-class Tuple;
 
 struct tagSYM {
     unsigned char field_0[8];
@@ -11,49 +11,8 @@ struct tagSYM {
     Tuple *def;                                 // 0x18  the instruction that defines a temporary
 };
 
-class TupleType {
-public:
-    unsigned bits;                              // bits 12..16: the base type
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    int __thiscall IsCompatibleWith(TupleType other) const;
-};
 
 #pragma pack(push, 4)
-class Tuple {
-public:
-    void *vtable;                               // 0x00
-    Tuple *next;                                // 0x04
-    unsigned opcode;                            // 0x08
-    unsigned char kind;                         // 0x0c
-    unsigned char flags;                        // 0x0d  1: instruction
-    unsigned short field_e;
-    TupleType type;                             // 0x10
-    int field_14;
-    Tuple *prev;                                // 0x18
-    unsigned operandFlags;                      // 0x1c  0x100: volatile
-    int field_20;
-    union {
-        struct {
-            tagSYM *sym;                        // 0x24
-            tagSYM *reg;                        // 0x28
-            int field_2c;
-        };
-        struct {
-            int field_24;
-            __int64 integer;                    // 0x28  of an integer constant
-        };
-        s_realt real;                           // 0x24  of a floating-point constant
-    };
-    Tuple *src;                                 // 0x30
-    Tuple *dst;                                 // 0x34
-
-    static int __fastcall CmpLeafs(Tuple *a, Tuple *b);
-    static Tuple *__fastcall FindUse(Tuple *t, Tuple **out);
-    static Tuple *__fastcall ReplaceSrcMemOpt(Tuple *t, Tuple *old, Tuple *nw);
-    static Tuple *__fastcall ReplaceDstMemOpt(Tuple *t, Tuple *old, Tuple *nw);
-    static void __fastcall Remove(Tuple *t, int how);
-};
 #pragma pack(pop)
 
 Tuple *__fastcall OptInstrExpr(Tuple *t);

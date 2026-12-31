@@ -1,53 +1,12 @@
 // RtcInsertAllocaChecks (gz.obj), for /RTC: every block that the function gets from _alloca is made 0x24 bytes larger,
 // and a library function writes a header in front of it that keeps the blocks in a list.
+#include "tuple.h"
 #include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;                // 0x04
-    int opcode;
-    unsigned char kind;         // 0x0c
-    unsigned char field_d[3];
-    TupleType type;             // 0x10
-    int field_14[4];
-    tagSYM *sym;                // 0x24
-    int field_28[2];
-    Tuple *src;                 // 0x30
-    Tuple *dst;                 // 0x34
-    int field_38[4];
-    unsigned short intrinNum;   // 0x48
-
-    static Tuple *FindNext(Tuple *t, unsigned char kind);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static Tuple *MakeUserVar(tagSYMBOL *symbol);
-    static Tuple *MakeTmpVar(TupleType type);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeDataAddr(unsigned long opcode, tagSYM *sym);
-    static Tuple *MakeCodeAddr(unsigned long opcode, tagSYMBOL *symbol);
-    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *src,
-                            void (*insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeTmpUnary(unsigned long opcode, TupleType type, Tuple *src,
-                               void (*insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeBinary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *a, Tuple *b,
-                             void (*insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeCall(unsigned long opcode, TupleType type, Tuple *dst, Tuple *target, unsigned char convention,
-                           void (*insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *AppendSrc(Tuple *t, Tuple *src);
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *old, Tuple *src);
-    static void ChangeSDSUtoSDMU(Tuple *t);
-};
 
 struct tagSYM {
     char field_0[8];

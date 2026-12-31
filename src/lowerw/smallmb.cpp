@@ -1,11 +1,5 @@
 // Testing whether a type is equivalent to a small managed base type.
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-};
+#include "tuple.h"
 
 #pragma pack(push, 1)
 struct Sym {

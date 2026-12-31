@@ -1,26 +1,10 @@
+#include "tuple.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 enum tagMEMPOOL { DEFAULT_POOL = 0 };
 struct tagSYM {
     char field_0[0x44];
     int field_44;
-};
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    char field_d[0xb];
-    Tuple *prev;
-    char field_1c[8];
-    tagSYM *sym;
-    char field_28[8];
-    Tuple *src;
-    Tuple *dst;
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static Tuple *ReplaceSrc(Tuple *, Tuple *, Tuple *);
-    static Tuple *ReplaceSrcMemOpt(Tuple *, Tuple *, Tuple *);
 };
 int MscIsTupCopy(Tuple *, int);
 int PpIsStoreDstSameAsSrc2(Tuple *);

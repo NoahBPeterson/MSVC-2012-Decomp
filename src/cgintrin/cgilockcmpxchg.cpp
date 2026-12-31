@@ -1,4 +1,5 @@
 // Lowers an interlocked compare-exchange intrinsic to a locked cmpxchg on memory, with the comparand in EAX.
+#include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 CHECKED_READ(kind)
@@ -6,53 +7,6 @@ enum tagMEMPOOL { POOL_0 };
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    tagBLOCK *block;
-    int line;
-    union { tagSYM *sym; unsigned char size; unsigned pasIndex; };
-    union {
-        __int64 value;
-        struct {
-            union { int field_28; tagSYM *reg; tagBLOCK *start; tagPROBEINFO *probe; };
-            union { int field_2c; tagSYM *indirect; };
-        };
-    };
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    int field_3c;
-    int field_40;
-    int field_44;
-    unsigned short intrinNum;
-    unsigned char field_4a;
-    static Tuple *MakeReg(unsigned long, TupleType, tagSYM *, tagSYM *);
-    static Tuple *Copy(Tuple *, enum tagMEMPOOL);
-    static void InsertListAfter(Tuple *, Tuple *);
-    static Tuple *MakeIndir(unsigned long, TupleType, tagSYM *, long, Tuple *, Tuple *, unsigned, unsigned char);
-    static Tuple *MakeTernary(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-    static Tuple *Volatilize(Tuple *, int);
-    static void InsertListAfter(Tuple *, Tuple *, Tuple *);
-    static void InsertBefore(Tuple *, Tuple *);
-    static Tuple *AppendDst(Tuple *, Tuple *);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-};
 struct MemFlags {
     unsigned scale : 4;
     unsigned : 4;

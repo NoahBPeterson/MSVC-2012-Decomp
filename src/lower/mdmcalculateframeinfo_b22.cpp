@@ -117,7 +117,7 @@ static __forceinline int IndexOf(tagSYM *reg) { __assume(reg != 0); return reg->
 static __forceinline int Again(int &field) { _ReadWriteBarrier(); return field; }
 static __forceinline void Use(int reg) { tlsContext.registers[reg].flags |= 0x10; }
 
-// @ 0x1006c4c0 forced 0,1,2,3,4,7,8,9,10,11,12,13,14,30,31,15,16,18,19,20,21,22,23,24,25,26,27,28,32,33,29,36,37,38,46,47,48,49,50,51,52,53,54,55,69,70,40,41,43,44,56,57,39,58,59,60,61,62,63,64,68,71,72,73,74,75,76,42,34,35,17,5,6,66,67,45,65/77,78,79,80,81,82,83,84; speed off; shrinkwrap off; spill k0x595; reg _count$1 ebx; prio _count$1 first; counts entry=1000 L11#1=1/0 L28#1=1/0 L39#1=1/0 L73#1=1/0 L17#1=1/99 L17#2=99/1 L41#1=9/1 L45#1=9/1 L51#1=9/1 L53#1=9/1 L60#1=9/1 L67#1=9/1 L99#1=1/99 L99#2=99/1 L3#1=1/9 L5#1=1/9 L5#2=1/9 L8#1=1/9 @259=1 @260=99 fill; cjoin _size$4608 _index$1$4943; csplit _c$4617; csplit _d$4618; swap 394
+// @ 0x1006c4c0 forced 0,1,2,3,4,7,8,9,10,11,12,13,14,30,31,15,16,18,19,20,21,22,23,24,25,26,27,28,32,33,29,36,37,38,46,47,48,49,50,51,52,53,54,55,69,70,40,41,43,44,56,57,39,58,59,60,61,62,63,64,68,71,72,73,74,75,76,42,34,35,17,5,6,66,67,45,65/77,78,79,80,81,82,83,84; speed off; shrinkwrap off; spill k0x595; reg _count$1 ebx; prio _count$1 first; counts entry=1000 L11#1=1/0 L28#1=1/0 L39#1=1/0 L73#1=1/0 L17#1=1/99 L17#2=99/1 L41#1=9/1 L45#1=9/1 L51#1=9/1 L53#1=9/1 L60#1=9/1 L67#1=9/1 L99#1=1/99 L99#2=99/1 L3#1=1/9 L5#1=1/9 L5#2=1/9 L8#1=1/9 @259=1 @260=99 fill; cjoin _size$4933 _index$1$5270; csplit _c$4942; csplit _d$4943; swap 394
 void __fastcall MdmCalculateFrameInfo(tagFUNC *func)
 {
     int saved = 0;

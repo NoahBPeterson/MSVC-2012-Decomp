@@ -1,11 +1,11 @@
 // Operand equality (opeq.obj): when an instruction only stores what the instruction before it computed from the same
 // place, the two become one read-modify-write operation, `x = x op y`.
+#include "tuple.h"
 #include "accessors.h"
 
 enum tagMEMPOOL { MEMPOOL_DEFAULT };
 enum FPMOperation { FPM_1 = 1, FPM_3 = 3 };
 
-class Tuple;
 
 struct tagSYM {
     unsigned char field_0[8];
@@ -14,48 +14,7 @@ struct tagSYM {
     Tuple *def;                                 // 0x18  the instruction that defines a temporary
 };
 
-class TupleType {
-public:
-    unsigned bits;                              // bits 12..16: the base type
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    int __thiscall IsCompatibleWith(TupleType other) const;
-};
 
-class Tuple {
-public:
-    void *vtable;                               // 0x00
-    Tuple *next;                                // 0x04
-    unsigned opcode;                            // 0x08
-    unsigned char kind;                         // 0x0c
-    unsigned char flags;                        // 0x0d  1: instruction
-    unsigned short field_e;
-    TupleType type;                             // 0x10
-    int field_14;
-    Tuple *prev;                                // 0x18
-    int field_1c[2];
-    tagSYM *sym;                                // 0x24
-    tagSYM *reg;                                // 0x28
-    int field_2c;
-    Tuple *src;                                 // 0x30
-    Tuple *dst;                                 // 0x34
-
-    static Tuple *__fastcall MakeBinary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *a, Tuple *b,
-                                        void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *__fastcall MakeUnary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *src,
-                                       void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *__fastcall MakeTmpReg(TupleType type);
-    static Tuple *__fastcall Copy(Tuple *t, tagMEMPOOL pool);
-    static Tuple *__fastcall ChangeLeafType(Tuple *leaf, TupleType type);
-    static Tuple *__fastcall Volatilize(Tuple *t, int how);
-    static Tuple *__fastcall ReplaceSrcMemOpt(Tuple *t, Tuple *old, Tuple *nw);
-    static Tuple *__fastcall ReplaceDstMemOpt(Tuple *t, Tuple *old, Tuple *nw);
-    static void __fastcall Replace(Tuple *t, Tuple *nw);
-    static void __fastcall CopyDebugTags(Tuple *to, Tuple *from);
-    static void __fastcall InsertAfter(Tuple *where, Tuple *t);
-    static int __fastcall CmpLeafs(Tuple *a, Tuple *b);
-    static int __fastcall ReadsVolatile(Tuple *t);
-};
 
 // What deep_opeq looks for below an instruction, and what it found.
 struct deep_search_info {

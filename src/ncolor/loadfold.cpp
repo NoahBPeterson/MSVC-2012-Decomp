@@ -1,14 +1,10 @@
 // build: ltcg
 // Folding loads and stores for a memory-backed candidate region.
+#include "tuple.h"
 #include "context.h"
 
 enum tagMEMPOOL { MP_0 = 0 };
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &o) : bits(o.bits) {}
-};
 
 struct tagSYM {
     TupleType type;                 // 0x0
@@ -17,26 +13,6 @@ struct tagSYM {
     long offset;                    // 0x28
 };
 
-class Tuple {
-public:
-    char pad_0[0x4];
-    Tuple *next;                    // 0x4
-    unsigned opcode;                // 0x8
-    unsigned char kind;             // 0xc
-    char pad_d[0x3];
-    TupleType type;                 // 0x10
-    char pad_14[0x10];
-    tagSYM *sym;                    // 0x24
-    char pad_28[0x8];
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-    long memDisp;                   // 0x38
-
-    static Tuple *__fastcall Copy(Tuple *, tagMEMPOOL);
-    static Tuple *__fastcall ReplaceSrcMemOpt(Tuple *, Tuple *, Tuple *);
-    static Tuple *__fastcall ReplaceDstMemOpt(Tuple *, Tuple *, Tuple *);
-    static int __fastcall CmpLeafs(Tuple *, Tuple *);
-};
 
 struct tagNCOLTUPRGN {
     tagNCOLTUPRGN *next;            // 0x0
@@ -127,7 +103,7 @@ void __fastcall NColDoLoadFold(tagNCOLREGION *region, tagNCOLLIFETIME *life)
                 if (KindOf(memLeaf) == 2) {
                     repl->sym = SymMakeEquiv(memLeaf->sym, appearSym->type, appearSym->size, appearSym->offset);
                 } else {
-                    repl->memDisp += appearSym->offset;
+                    repl->field_38 += appearSym->offset;
                 }
             }
             Tuple *nextTup = t->next;
@@ -167,7 +143,7 @@ void __fastcall NColDoLoadFold(tagNCOLREGION *region, tagNCOLLIFETIME *life)
                 if (KindOf(memLeaf) == 2) {
                     repl->sym = SymMakeEquiv(memLeaf->sym, appearSym->type, appearSym->size, appearSym->offset);
                 } else {
-                    repl->memDisp += appearSym->offset;
+                    repl->field_38 += appearSym->offset;
                 }
             }
         }

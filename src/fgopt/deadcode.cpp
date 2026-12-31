@@ -1,27 +1,8 @@
 // build: ltcg
 // Dead tuples after a terminator and the repeated pass over the graph.
+#include "tuple.h"
 #include "context.h"
 struct tagBLOCK;
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    char field_e[10];
-    Tuple *prev;
-    char field_1c[32];
-    int field_3c;
-
-    unsigned char get_kind();
-    static Tuple *FindPrevInstr(Tuple *);
-    static Tuple *FindNextInstrSegment(Tuple *);
-    static void Free(Tuple *);
-    static void Remove(Tuple *, int);
-    static void RemoveBranch(Tuple *);
-    static void RemoveSwitch(Tuple *);
-};
 
 struct tagBLOCK {
     char field_0[0x1c];

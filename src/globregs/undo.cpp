@@ -1,7 +1,7 @@
 // Undoing a global-register candidate: remove the register uses a candidate added.
+#include "tuple.h"
 #include "context.h"
 struct tagSYM;
-class Tuple;
 
 // The per-symbol record of the global registers that refer to it (globregs.obj).
 struct tagGRINFO {
@@ -35,26 +35,6 @@ struct tagSYM {
     tagSYM *parent;                             // 0x3c
 };
 
-class Tuple {
-public:
-    void *vtable;                               // 0x00
-    Tuple *next;                                // 0x04
-    int opcode;                                 // 0x08
-    unsigned char kind;                         // 0x0c
-    unsigned char flags;                        // 0x0d
-    char pad_e[0xe];
-    unsigned operandFlags;                      // 0x1c
-    unsigned short line;                        // 0x20
-    char pad_22[2];
-    tagSYM *sym;                                // 0x24
-    tagSYM *reg;                                // 0x28
-    char pad_2c[4];
-    Tuple *src;                                 // 0x30
-    Tuple *dst;                                 // 0x34
-
-    static Tuple *__fastcall ChangeToSym(Tuple *);
-    static void __fastcall Remove(Tuple *, int);
-};
 
 int __fastcall CanRemoveDeadDef(Tuple *);
 void __fastcall LoLegalize(Tuple *);

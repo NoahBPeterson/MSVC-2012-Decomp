@@ -1,16 +1,8 @@
 // Inverting a conditional branch in the fg DAG.
+#include "tuple.h"
 extern const long long Opcode_dope[];
 unsigned long __fastcall MapOpcode(unsigned long);
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind, flags;
-    // ...
-    static void __fastcall ReverseCBranch(Tuple *);
-};
 int __fastcall FgCheckConditionalInversion(Tuple *, unsigned long *);
 
 // @ 0x10185fc0 forced 0,9,10,11,12,1,2,3,4,8,13,7/5,6

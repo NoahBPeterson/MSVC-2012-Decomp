@@ -1,9 +1,6 @@
 // ovcheck.obj: check whether a 64-bit subtraction overflowed.
+#include "tuple.h"
 
-class TupleType {
-public:
-    unsigned bits;
-};
 
 extern const unsigned __int64 g_100018e0[];         // the sign bit of each size
 extern const unsigned __int64 g_10001928[];         // all bits of each size

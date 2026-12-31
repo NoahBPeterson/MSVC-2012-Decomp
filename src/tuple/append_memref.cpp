@@ -1,17 +1,4 @@
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    char field_d[15];
-    unsigned operandFlags;
-    char field_20[16];
-    Tuple *src, *dst;
-    static Tuple *UseLeaf(Tuple *);
-    static Tuple *AppendMemRefReg(Tuple *, Tuple *);
-    static void AppendSrcMemRefRegs(Tuple *, Tuple *);
-};
+#include "tuple.h"
 
 static __forceinline void AppendOnce(Tuple *instr, Tuple *src)
 {

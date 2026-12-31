@@ -1,13 +1,6 @@
 // Lowering: picking the instruction opcode for a move.
+#include "tuple.h"
 #include "context.h"
-class TupleType {
-public:
-    unsigned bits;                 // bits 0..11: the size in bytes, bits 12..16: the base type
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned BaseType() const { return bits >> 12 & 0x1f; }
-    unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-};
 
 extern const int Vex_Opcodes[];
 

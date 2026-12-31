@@ -1,12 +1,10 @@
 // OrderGlobregs: walk the global register hash table of one register class and
 // order the symbols that are not yet split.
+#include "tuple.h"
 #include "bitvector.h"
 #include <stddef.h>
 #include "context.h"
 
-struct TupleType {
-    unsigned bits;                                      // 0x00
-};
 
 struct tagSYM {
     char pad_0[4];                                      // 0x00

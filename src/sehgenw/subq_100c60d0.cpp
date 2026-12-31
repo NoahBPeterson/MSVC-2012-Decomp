@@ -3,17 +3,11 @@
 // WvmEhMakeCrtCall(Tuple *dst, int idx, TUPINSERTFN insert, Tuple *where) from sehgenw.obj,
 // following the 2005 reference (MSVC-2005-Decomp/c2/sehgenw.c): call the CRT/EH helper
 // ssrCxxEHTokens[idx], insert the call after `where`, and define `dst` when it is a register.
+#include "tuple.h"
 #include "context.h"
-struct Tuple;
 struct tagSYMBOL;
 struct tagSYM;
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 extern TupleType g_103fa154;                    // the void type, 0x8000
 typedef void (__fastcall *TUPINSERTFN)(Tuple *, Tuple *);
 
@@ -29,19 +23,6 @@ struct tagSYM {
     long offset;                // 0x28
 };
 
-class Tuple {
-public:
-    char field_0[0xc];
-    unsigned char kind;         // 0x0c
-    char field_d[3];
-    TupleType type;             // 0x10
-    char field_14[0x10];
-    tagSYM *sym;                   // 0x24
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static Tuple *MakeCodeAddr(unsigned long, tagSYMBOL *);
-    static Tuple *MakeCall(unsigned long, TupleType, Tuple *, Tuple *, unsigned char,
-                           TUPINSERTFN, Tuple *);
-};
 
 // Its body stands in sym/setdef.cpp. It is here because the linked caller keeps the tuple in edx over the call.
 __declspec(noinline) void SymSetSyDef(tagSYM *sym, Tuple *def)

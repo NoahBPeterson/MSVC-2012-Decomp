@@ -1,19 +1,8 @@
 // Lowering of __movsb/__movsw/__movsd/__movsq intrinsics (cgintrin.obj).
 // build: ltcg
+#include "tuple.h"
 #include "context.h"
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &o) : bits(o.bits) {}
-};
 
-class Tuple {
-public:
-    static Tuple *__fastcall AppendSrc(Tuple *instr, Tuple *src);
-    static Tuple *__fastcall AppendDst(Tuple *instr, Tuple *dst);
-    static Tuple *__fastcall MakeSymSet(unsigned int pas);
-    static Tuple *__fastcall MakeMultiSrc(unsigned long op, TupleType type, Tuple *s0, Tuple *s1, Tuple *s2, Tuple *s3, Tuple *s4, void (__fastcall *fn)(Tuple *, Tuple *), Tuple *pos);
-};
 
 Tuple *__fastcall LoForceOprToType(Tuple *arg, TupleType type, Tuple *instr);
 unsigned int __fastcall MscGetSrcPasIndex(Tuple *instr);

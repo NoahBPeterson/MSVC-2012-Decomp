@@ -1,4 +1,5 @@
 // Rewrite references to a spilled global register, preserving volatile memory transfers.
+#include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -11,35 +12,7 @@ struct tagFUNC {
 };
 enum tagMEMPOOL : int;
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    TupleType type;
-    int field_14, field_18;
-    unsigned operandFlags;
-    unsigned short line;
-    tagSYM *sym, *reg;
-    int field_2c;
-    Tuple *src, *dst;
-
-    static Tuple *FindReg(Tuple *, tagSYM *);
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static Tuple *Volatilize(Tuple *, int);
-    static int HasVolatile(Tuple *);
-    static void InsertBefore(Tuple *, Tuple *);
-    static void InsertAfter(Tuple *, Tuple *);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-};
 
 Tuple *CmdInsertEnter(tagSYM *, tagSYM *, Tuple *);
 Tuple *CmdInsertExit(tagSYM *, tagSYM *, Tuple *);

@@ -1,29 +1,8 @@
 // build: ltcg
 // Turning a leaf into an extract.
+#include "tuple.h"
 struct tagSYM;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind, flags, field_e, condition;
-    TupleType type;
-    char field_14[0x1c];
-    Tuple *src, *dst;
-
-    static void InsertAfter(Tuple *, Tuple *);
-    static Tuple *HoistLeaf(Tuple *, void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-    static void ChangeToExtract(Tuple *);
-    static Tuple *ChangeLeafType(Tuple *, TupleType);
-    static Tuple *MakeIndir(unsigned long, TupleType, tagSYM *, long, Tuple *, Tuple *, unsigned, unsigned char);
-    static Tuple *ExtractLeaf(Tuple *, TupleType, unsigned, void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-};
 
 // Kinds 1 and 2, the registers. Returning the mask itself keeps the original's `and` (docs/codegen.md).
 static __forceinline int IsRegister(Tuple *leaf)

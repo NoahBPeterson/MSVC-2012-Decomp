@@ -1,16 +1,5 @@
+#include "tuple.h"
 struct tagSYM;
-class Tuple {
-public:
-    char field_0[0xc];
-    unsigned char kind;
-    char field_d[0x17];
-    tagSYM *sym;
-    char field_28[0xc];
-    Tuple *dst;
-    static Tuple *FindUse(Tuple *t, Tuple **leaf);
-    static Tuple *ChangeToSym(Tuple *t);
-    static void ChangeSDSUtoSDMU(Tuple *t);
-};
 struct tagSYM {
     char field_0[0xc];
     tagSYM *base;

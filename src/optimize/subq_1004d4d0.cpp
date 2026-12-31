@@ -3,6 +3,7 @@
 // OptIdentityCst: the constant c with x op c == x, or 0. OptIdentityCst(unsigned long,
 // TupleType) from optimize.obj; the 2005 source (MSVC-2005-Decomp/c2/optimize.c:3926)
 // has the same decision, the 2012 build hoists the class test and dispatches floats apart.
+#include "tuple.h"
 enum {
     OPADD = 0x52c,
     OPSUB = 0x52d,
@@ -19,31 +20,7 @@ struct s_realt {
     unsigned short words[6];
 };
 
-class TupleType {
-public:
-    unsigned bits;                  // bits 0..11 the size in bytes, 12..16 the base type
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-};
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                    // +0x04
-    unsigned long opcode;           // +0x08
-    unsigned char kind;             // +0x0c
-    char field_d[3];
-    TupleType type;                 // +0x10
-    char field_14[0x28 - 0x14];
-    __int64 value;                  // +0x28
-    Tuple *src;                     // +0x30
-    Tuple *dst;                     // +0x34
-
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeFloatConst(TupleType type, s_realt *value);
-    static __int64 FixIval(__int64 value, TupleType type);
-};
 
 enum FPMOperation { FPM_OP_3 = 3 };
 unsigned char __fastcall FPMOperationIsAllowed(FPMOperation operation);

@@ -1,18 +1,7 @@
 // Register definitions visible across straight-line block boundaries.
+#include "tuple.h"
 struct tagSYM;
 
-class Tuple {
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind;
-    char field_d[0x2f];
-    int field_3c;
-public:
-    static Tuple *FindPrevInstr(Tuple *);
-    static Tuple *FindDstRegInterf(Tuple *, tagSYM *);
-    static Tuple *FindRegDefExtendedBB(Tuple *, tagSYM *, Tuple **);
-};
 
 // @ 0x1015d640 forced 0,13,14,1,10,11,15,17,12,16/2,3,4,5,6,7,8,9
 Tuple *Tuple::FindRegDefExtendedBB(Tuple *instr, tagSYM *reg, Tuple **operand)

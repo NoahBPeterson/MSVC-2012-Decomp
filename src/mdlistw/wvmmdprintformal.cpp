@@ -1,11 +1,6 @@
 // Prints the listing line of a formal parameter.
+#include "tuple.h"
 #include "context.h"
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned BaseType() const { return bits >> 12 & 0x1f; }
-};
 #pragma pack(push, 1)
 struct tagSYMBOL {
     char field_0[0x18];

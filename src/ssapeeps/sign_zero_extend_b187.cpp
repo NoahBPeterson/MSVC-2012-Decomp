@@ -1,10 +1,7 @@
 // build: ltcg
 // PpSsaSignZeroExtendProp (ssapeeps.obj): joins a sign or zero extension with the move or extension that made its source.
+#include "tuple.h"
 #include "context.h"
-struct TupleType {
-    unsigned bits;                  // 0..11 the size in bytes, 12..16 the base type
-    __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-};
 
 struct tagSYM {
     char field_0[8];
@@ -16,22 +13,6 @@ struct tagSYM {
     char field_24[0x40];            // an entry of the register table is 0x64 bytes
 };
 
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    unsigned opcode;                // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char field_d[3];
-    TupleType type;                 // 0x10
-    int field_14;                   // 0x14
-    Tuple *def;                     // 0x18: the definition of a use
-    char field_1c[0xc];
-    tagSYM *reg;                    // 0x28
-    int field_2c;                   // 0x2c
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-};
 
 extern const unsigned long RegAttrib[];
 
@@ -41,13 +22,13 @@ tagSYM *__fastcall RegGetSubReg(tagSYM *reg, int bits, int part);
 // The real body (ssapeepscommon/definitions.cpp): the caller then knows that the address of its local does not escape.
 __declspec(noinline) Tuple *__fastcall PpSsaFindDef(Tuple *use, Tuple **definition)
 {
-    Tuple *def = use->def;
+    Tuple *def = use->prev;
     *definition = def;
     if (def) {
         int tag = def->field_14 & 3;
         __assume(tag <= 3);
         if ((unsigned char)tag == 2)
-            return def->def;
+            return def->prev;
     }
     return 0;
 }
@@ -55,7 +36,7 @@ __declspec(noinline) Tuple *__fastcall PpSsaFindDef(Tuple *use, Tuple **definiti
 // The accessors check their operand after the read; c2 then keeps each read as a value of its own, as in the original.
 static __forceinline unsigned char Kind(Tuple *t) { unsigned char kind = t->kind; __assume(t != 0); return kind; }
 static __forceinline tagSYM *Reg(Tuple *t) { tagSYM *reg = t->reg; __assume(t != 0); return reg; }
-static __forceinline Tuple *Def(Tuple *t) { return t->def; }
+static __forceinline Tuple *Def(Tuple *t) { return t->prev; }
 static __forceinline unsigned Op(Tuple *t) { unsigned op = t->opcode; __assume(t != 0); return op; }
 static __forceinline unsigned short Size(Tuple *t) { const TupleType &type = t->type; return type.Size(); }
 static __forceinline unsigned Bytes(Tuple *t) { return (unsigned short)t->type.bits & 0xfff; }
