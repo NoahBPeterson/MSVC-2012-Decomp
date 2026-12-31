@@ -3,10 +3,10 @@
 // same value, together with the memory operands and constants known to hold it too, and uses them to replace operands
 // by cheaper registers, to drop copies whose value is there already, and to shorten loads of constants. On the way it
 // drops branches to the next instruction.
+#include "bitvector.h"
 #include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
-struct tagBV;
 enum tagMEMPOOL { MEMPOOL_ZERO = 0 };
 
 class TupleType {
@@ -85,15 +85,7 @@ struct tagSYM {
     char field_40[0x64 - 0x40];
 };
 
-struct tagSBV {
-    tagSBV *next;
-    unsigned long firstBit;
-    unsigned __int64 bits;
-};
 
-struct tagBV {
-    tagSBV *head;
-};
 
 struct tagBLOCK {
     char field_0[0x1c];

@@ -1,14 +1,6 @@
 // Reuse an aggregate points-at set with the same kind and members, or number a new one.
+#include "bitvector.h"
 #include "context.h"
-struct tagSBV {
-    unsigned base;
-    unsigned low;
-    unsigned high;
-    tagSBV *next;
-};
-struct tagBV {
-    tagSBV *head;
-};
 extern const unsigned __int64 BIT_masks[];
 char *__fastcall getmem(unsigned pool, unsigned size);
 
