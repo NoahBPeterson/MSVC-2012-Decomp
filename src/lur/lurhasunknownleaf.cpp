@@ -1,38 +1,8 @@
 // Whether a leaf depends on something the loop changes and the unroller does not know.
+#include "tuple.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    tagBLOCK *block;
-    int line;
-    union { tagSYM *sym; unsigned char size; };
-    union { int field_28; tagSYM *reg; tagBLOCK *start; tagPROBEINFO *probe; };
-    union { int field_2c; tagSYM *indirect; };
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    int field_3c;
-    int field_40;
-    int field_44;
-    unsigned short intrinNum;
-};
 struct tagSYM { char field_0[0x18]; Tuple *def; char field_1c[0x1e]; unsigned short flags; };
 struct tagTUPLIST { Tuple *instr; char field_4[0x10]; tagTUPLIST *next; };
 struct LURINFO {

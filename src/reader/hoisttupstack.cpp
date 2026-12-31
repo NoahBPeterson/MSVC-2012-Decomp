@@ -1,11 +1,5 @@
 // Hoists the contents of a reader tuple stack into a newly appended child stack.
-class Tuple {
-public:
-    int pad_00;
-    Tuple *next; // 0x04
-
-    static void __fastcall InsertListAfter(Tuple *dst, Tuple *first, Tuple *last);
-};
+#include "tuple.h"
 
 struct tagTUPSTACK {
     tagTUPSTACK *next;   // 0x00

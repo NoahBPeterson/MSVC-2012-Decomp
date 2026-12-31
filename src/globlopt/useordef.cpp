@@ -1,24 +1,7 @@
 // build: ltcg
 // Searching a range of instructions for one that uses or defines a symbol.
+#include "tuple.h"
 struct tagSYM;
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    char field_e[10];
-    Tuple *prev;
-    int type;
-    char field_20[4];
-    tagSYM *sym;
-    char field_28[8];
-    Tuple *src;
-    Tuple *dst;
-    static Tuple *FindSrcSym(Tuple *t, tagSYM *sym);
-    static Tuple *FindDstSym(Tuple *t, tagSYM *sym);
-};
 struct tagSYM {
     char field_0[0xc];
     void *base;

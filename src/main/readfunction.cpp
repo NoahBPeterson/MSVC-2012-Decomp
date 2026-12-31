@@ -1,3 +1,4 @@
+#include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 CHECKED_READ(blocks)
@@ -17,14 +18,6 @@ class ValidateNoWorkerWrite;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 extern AccessControlled<MTDependencyGraph *, ValidateNoWorkerWrite> g_MTDependencyGraph;
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    static void RemoveEx(Tuple *);
-};
 struct tagBLOCK {
     char field_0[0x1c];
     Tuple *first;

@@ -1,4 +1,5 @@
 // Constructor calls whose `this` nothing else points to.
+#include "tuple.h"
 #include "context.h"
 
 #pragma pack(push, 1)
@@ -27,10 +28,6 @@ struct tagCALLGRAPHNODE {
     BottomUpInformation bottomUp;                   // +0x50
 };
 
-class Tuple {
-public:
-    static tagSYMBOL *GetCallFeSym(Tuple *call);
-};
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled {

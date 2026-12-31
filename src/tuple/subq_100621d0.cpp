@@ -2,25 +2,8 @@
 // Tuple::FindUseSym (tuple.obj): the first operand of t's list that shares
 // storage with a symbol; *out gets the matching leaf. Same shape as the
 // matched FindSrcSym.
+#include "tuple.h"
 struct tagSYM;
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    char field_e[10];
-    Tuple *prev;
-    int type;
-    char field_20[4];
-    tagSYM *sym;
-    char field_28[8];
-    Tuple *src;
-    Tuple *dst;
-    static Tuple *FindSrcSym(Tuple *t, tagSYM *sym);
-    static Tuple *FindUseSym(Tuple *t, tagSYM *sym, Tuple **out);
-};
 struct tagSYM {
     char field_0[0xc];
     void *base;

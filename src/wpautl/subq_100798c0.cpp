@@ -2,6 +2,7 @@
 // WpaGenConstGlobInfoUse(tagFUNC *): at the top of a function, assign the constants the WPA
 // pass proved its read globals hold. Shape from the 2005 source (c2/wpautl.c); helper names
 // and offsets from the 2012 listing.
+#include "tuple.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -9,46 +10,7 @@ struct tagFUNC;
 struct tagCONSTGLOBINFO;
 struct s_realt;
 
-class TupleType {
-public:
-    unsigned bits;                      // 0x00
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    static bool EquivType(const TupleType &a, const TupleType &b);
-};
 
-class Tuple {
-public:
-    void *field_0;                      // 0x00
-    Tuple *next;                        // 0x04
-    int opcode;                         // 0x08
-    unsigned char kind;                 // 0x0c
-    unsigned char flags;                // 0x0d
-    unsigned char field_e;              // 0x0e
-    unsigned char condition;            // 0x0f
-    TupleType type;                     // 0x10
-    int field_14;                       // 0x14
-    Tuple *prev;                        // 0x18
-    tagBLOCK *block;                    // 0x1c
-    unsigned short line;                // 0x20
-    unsigned short field_22;            // 0x22
-    union { int field_24; tagSYM *sym; };            // 0x24
-    union { int field_28; tagSYM *reg; };            // 0x28
-    union { int field_2c; tagSYM *indirect; Tuple *parameters; }; // 0x2c
-    Tuple *src;                         // 0x30
-    Tuple *dst;                         // 0x34
-
-    static Tuple *FindNext(Tuple *, unsigned char);
-    static void InsertAfter(Tuple *, Tuple *);
-    static Tuple *MakeUserVar(tagSYMBOL *);
-    static Tuple *MakeUserAddr(tagSYMBOL *);
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeFloatConst(TupleType, s_realt *);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *dst, Tuple *src,
-                            void (*)(Tuple *, Tuple *), Tuple *);
-    static Tuple *MakeTmpUnary(unsigned long, TupleType, Tuple *src,
-                               void (*)(Tuple *, Tuple *), Tuple *);
-};
 
 struct tagCALLGRAPHNODE {
     char field_0[0x28];

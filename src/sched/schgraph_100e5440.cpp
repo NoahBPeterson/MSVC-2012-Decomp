@@ -1,5 +1,6 @@
 // The core list scheduler: fill the graph, then repeatedly select a group of
 // independent instructions, link them into the output list and age the units.
+#include "tuple.h"
 #include "context.h"
 struct tagDAGNODE;
 
@@ -12,18 +13,6 @@ struct tagDAGEDGE {
     unsigned short field_14;
 };
 
-struct Tuple {
-    void *vtable;
-    Tuple *next;
-    int opcode;                 // 8
-    unsigned char kind;         // c
-    unsigned char flags;        // d
-    unsigned char field_e;
-    unsigned char condition;
-    int type;                   // 10
-    int field_14;
-    Tuple *prev;                // 18
-};
 
 struct tagDAGNODE {
     int field_0;

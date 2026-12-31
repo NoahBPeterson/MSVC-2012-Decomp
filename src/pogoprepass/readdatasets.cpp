@@ -1,5 +1,6 @@
 // Read all profile data sets of a function: its flow graph, its probes and the counts of every path to it.
 // build: ltcg /Ob1
+#include "tuple.h"
 #include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
@@ -18,11 +19,6 @@ struct tagPGDFLOWGRAPHINFO { int field_0; int field_4; };
 struct tagPGDSIMPLECOUNTRECORD;
 enum tagMEMPOOL { MP_FUNCTION = 8, MP_POGO = 0x14 };
 
-class Tuple {
-public:
-    char field_0[0x1c];
-    static Tuple *FindNext(Tuple *t, unsigned char kind);
-};
 
 // What is known of a function from its callees. The values can be read and written only at certain times.
 class BottomUpInformation {

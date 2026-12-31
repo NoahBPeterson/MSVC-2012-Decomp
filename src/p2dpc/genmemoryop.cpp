@@ -1,6 +1,7 @@
 // build: /GS
 // The memory operation of an instruction: one read or write when the address
 // has a single target, a switch over the targets otherwise.
+#include "tuple.h"
 #include <map>
 #include <intrin.h>
 #include <vector>
@@ -17,11 +18,6 @@ struct tagSYM {
     char field_0[0x38];
     unsigned number;                    // 0x38
     tagBV *targets;                     // 0x3c
-};
-class Tuple {
-public:
-    char field_0[0x24];
-    tagSYM *sym;                        // 0x24
 };
 struct ptrInfo {
     int isBuffer;

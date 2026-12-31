@@ -1,44 +1,10 @@
 // Moves a block behind another, relinking blocks and tuples, and drops a jump at the end of the first that now goes to the next block, inverting a branch over it.
+#include "tuple.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
 struct tagREGION;
 struct tagPROBEINFO;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    tagBLOCK *block;
-    int line;
-    union { tagSYM *sym; unsigned char size; };
-    union { int field_28; tagSYM *reg; tagBLOCK *start; tagPROBEINFO *probe; };
-    union { int field_2c; tagSYM *indirect; };
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    int field_3c;
-    int field_40;
-    int field_44;
-    unsigned short intrinNum;
-    static void Remove(Tuple *, int);
-    static int HasBranchLabel(Tuple *);
-    static void InvertCBranch(Tuple *);
-    static void ReplaceBranchTarget(Tuple *, Tuple *, int);
-};
 struct tagSYMBOL;
 struct tagREGION;
 struct tagBLOCK {

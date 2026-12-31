@@ -1,4 +1,5 @@
 // "Two definitions, two uses" predicate, SSA peepholes.
+#include "tuple.h"
 struct tagSYM;
 
 struct tagSYMBOL {
@@ -16,13 +17,6 @@ struct tagSYM {
     tagSYMBOL *sym;                                 // 0x0c
 };
 
-class Tuple {
-public:
-    char pad_0[0xc];
-    unsigned char kind;                             // 0x0c
-    char pad_d[0x17];                               // 0x0d..0x23
-    tagSYM *sym;                                    // 0x24
-};
 
 // @ 0x101a4c20 forced 0,2,3,4,5,7,8,6,1
 int __fastcall PpIsTwoDTwoU(Tuple *t)

@@ -1,5 +1,6 @@
 // build: ltcg
 // Drops the exception marks of regions that need none, then removes the instructions and labels of dead regions.
+#include "tuple.h"
 #include "context.h"
 struct tagSYM {
     char field_0[0x2c];
@@ -16,19 +17,6 @@ struct tagREGION {
 struct tagREGIONLIST {
     tagREGION *region;
     tagREGIONLIST *next;
-};
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned long opcode;
-    unsigned char kind, flags, field_e, condition;
-    char field_10[8];
-    Tuple *prev;
-    tagREGION *region;
-    static void Free(Tuple *);
-    static void Remove(Tuple *, int);
-    static void RemoveLabel(Tuple *);
 };
 struct tagBLOCK {
     char field_0[0x1c];

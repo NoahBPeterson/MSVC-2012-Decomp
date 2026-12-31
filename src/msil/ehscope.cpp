@@ -1,9 +1,5 @@
 // Decide whether a leave target stays in the same exception-handler scope.
-struct Tuple {
-    int field_0;
-    Tuple *next;
-    int opcode;
-};
+#include "tuple.h"
 struct tagCOMEHMARKER {
     unsigned start;
     unsigned length;

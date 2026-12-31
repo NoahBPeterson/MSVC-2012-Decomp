@@ -1,4 +1,5 @@
 // Immediate-value hash table of the global-register pass.
+#include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -24,7 +25,6 @@ tagIMMEDHASH *__fastcall GrgAddToImmedHashTable(tagSYM *sym, unsigned int index)
 }
 
 // The flags at +0x3b are read as an unaligned dword.
-class Tuple;
 #pragma pack(push, 1)
 struct HashSym {
     char pad_0[0x20];
@@ -39,15 +39,5 @@ struct HashSym {
     unsigned short word_60;                         // 0x60
 };
 #pragma pack(pop)
-class Tuple {
-public:
-    void *vtable;                                   // 0x0
-    Tuple *next;                                    // 0x4
-    int opcode;                                     // 0x8
-    unsigned char kind;                             // 0xc
-    char pad_d[0x17];
-    HashSym *sym;                                   // 0x24
-    unsigned int field_28;                          // 0x28
-};
 // The null input path loads from absolute 0x20. Its reachability is unknown.
 extern unsigned int g_20;

@@ -1,11 +1,6 @@
 // Walks backwards from a tuple to the first tuple of the tree it belongs to.
+#include "tuple.h"
 #include "context.h"
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) { bits = other.bits; }
-};
-class Tuple;
 struct tagSYM {
     char field_0[8];
     unsigned char storage;
@@ -14,24 +9,6 @@ struct tagSYM {
     Tuple *uses;                                // c
     char field_10[8];
     Tuple *def;                                 // 18
-};
-class Tuple {
-public:
-    int field_0;
-    Tuple *next;                                // 4
-    int opcode;
-    unsigned char kind;                         // c
-    unsigned char marks;                        // d
-    char field_e[2];
-    TupleType type;                             // 10
-    char field_14[4];
-    Tuple *prev;                                // 18
-    unsigned flags;
-    char field_20[4];
-    tagSYM *sym;                                // 24
-    char field_28[8];
-    Tuple *src;                                 // 30
-    Tuple *dst;                                 // 34
 };
 
 // An entry on SduTreeTop's pending list of tree temps.
@@ -90,7 +67,7 @@ Tuple *__fastcall SduTreeTop(Tuple *t)
     tlsContext.treeTopTmps = 0;
     do {
         if (first
-            || ((t->marks & 1) && (d = t->dst) != 0 && In(d->kind, 6) && d->sym->def != 0 && RemoveSym(d->sym))) {
+            || ((t->flags & 1) && (d = t->dst) != 0 && In(d->kind, 6) && d->sym->def != 0 && RemoveSym(d->sym))) {
             first = 0;
             for (l = t->src; l != 0; l = l->next) {
                 if (!In(l->kind, 6))

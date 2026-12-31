@@ -1,4 +1,5 @@
 // Reads the body of a candidate for inlining and prepares it for its place in the caller.
+#include "tuple.h"
 #include "context.h"
 #pragma pack(push, 1)
 struct tagTYPE {
@@ -23,11 +24,6 @@ struct tagSYMBOL {
     unsigned short size;        // 0x60
 };
 
-class Tuple {
-public:
-    char pad_00[0x20];
-    unsigned short line;        // 0x20
-};
 
 struct tagFUNC {
     char pad_00[0x48];

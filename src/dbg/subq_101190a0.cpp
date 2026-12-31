@@ -2,30 +2,11 @@
 // DebugSSymbols::db_funcwalk: when call-site info is on, walks the first block's instruction stream and
 // writes an S_CALLSITEINFO for every call with a signature type. Follows the 2005 source
 // (MSVC-2005-Decomp/c2/dbg.c: DebugSSymbols_db_funcwalk) with the 2012 field/kind numbers.
+#include "tuple.h"
 #include "context.h"
 
 struct tagSYMBOL;
 
-class Tuple {
-public:
-    void *vtable;                  // 0x00
-    Tuple *next;                   // 0x04
-    int opcode;                    // 0x08
-    unsigned char kind;            // 0x0c
-    unsigned char flags;           // 0x0d
-    char pad_e[0x16];
-    int field_24;                  // 0x24
-    int field_28;                  // 0x28
-    int field_2c;                  // 0x2c
-    Tuple *src;                    // 0x30
-    Tuple *dst;                    // 0x34
-    int field_38;                  // 0x38
-    int field_3c;                  // 0x3c
-    int field_40;                  // 0x40
-    int field_44;                  // 0x44
-    static int HasBranchLabel(Tuple *);
-    static Tuple *FindNextLabelOrInstr(Tuple *);
-};
 
 struct tagFUNCBODY { char pad_0[0x1c]; Tuple *first; };
 struct tagFUNC {

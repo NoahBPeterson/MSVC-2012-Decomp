@@ -1,4 +1,5 @@
 // Makes each loop's tail the last block of the loop in layout order, splitting off a new tail block that jumps back to the header where an inner loop ends later.
+#include "tuple.h"
 #include "context.h"
 struct tagSYMBOL;
 struct tagFUNC;
@@ -6,15 +7,6 @@ struct tagARC;
 struct tagGRAPHEDGE;
 struct tagGRAPHNODE;
 struct tagLOOP;
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    char field_8[0x10];
-    Tuple *field_18;
-    static Tuple *MakeLabel(tagSYMBOL *);
-    static void InsertBefore(Tuple *, Tuple *);
-};
 struct tagBLOCK {
     tagBLOCK *next;
     char field_4[0x18];
@@ -51,7 +43,7 @@ tagBLOCK *LgFixupTails(tagLOOP *loop, tagFUNC *func)
             int order = inner->order;
             if (order >= tail->order) {
                 tagARC *edge = (tagARC *)GrFindEdge((tagGRAPHNODE *)tail, (tagGRAPHNODE *)loop->header);
-                if (FgBreakFallThrough(inner, inner->next, inner->last->field_18, func)) {
+                if (FgBreakFallThrough(inner, inner->next, inner->last->prev, func)) {
                     inner = inner->next;
                     inner->loop = loop;
                 }

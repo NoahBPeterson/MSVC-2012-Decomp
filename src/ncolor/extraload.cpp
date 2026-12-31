@@ -1,6 +1,7 @@
 // build: /GS
 // Reload a lifetime at a transfer point. When every reaching definition
 // can be recomputed, keep a copy of the defining instruction on the load.
+#include "tuple.h"
 #include <malloc.h>
 #include "context.h"
 
@@ -10,21 +11,6 @@ struct tagSYM {
 };
 enum tagMEMPOOL { MP_DEFAULT = 0 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind, flags;
-    char field_e[0xa];
-    Tuple *prev;
-    char field_1c[0x18];
-    Tuple *dst;
-
-    static Tuple *FindSrcSym(Tuple *, tagSYM *);
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static Tuple *ChangeToReg(Tuple *, tagSYM *);
-};
 
 struct tagNCOLTUPRGN {
     tagNCOLTUPRGN *next;

@@ -1,12 +1,8 @@
 // build: /GS
 // code.obj: the size of one instruction's code.
+#include "tuple.h"
 
 struct tagFUNC;
-class Tuple {
-public:
-    char field_0[8];
-    unsigned long opcode;          // 0x08
-};
 
 int decode(tagFUNC *func, Tuple *t, char *buf, long, int, struct tagSYMBOL *, struct DATABUF *);
 unsigned long MapOpcode(unsigned long op);

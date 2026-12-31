@@ -1,3 +1,4 @@
+#include "tuple.h"
 struct tagSYMBOL {
     char pad[0x20];
     unsigned number;                 // +0x20
@@ -11,18 +12,6 @@ struct tagSYM {
     tagSYMBOL *sym;                  // +0xc
 };
 
-class Tuple {
-public:
-    void *vtable;                    // 0x00
-    Tuple *next;                     // 0x04
-    unsigned opcode;                 // 0x08
-    unsigned char kind;              // 0x0c
-    char pad[0x1b];
-    tagSYM *reg;                     // 0x28
-    char pad2[4];
-    Tuple *src;                      // 0x30
-    Tuple *dst;                      // 0x34
-};
 
 int __fastcall PpSsaMdSubstWorthIt(Tuple *t, Tuple *other);
 

@@ -1,5 +1,6 @@
 // The value a tuple has throughout a region (globlopt.obj), worked out by copying it to the calculation list and
 // propagating the region's copies into it there.
+#include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -7,36 +8,7 @@ struct tagBV;
 struct tagSYM;
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0, MEMPOOL_GOPT = 9 };
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    // TupleType arguments are copy-constructed into their stack slots.
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    unsigned opcode;                // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char flags;            // 0x0d: 1 an instruction
-    unsigned char field_e[2];
-    TupleType type;                 // 0x10
-    unsigned field_14;
-    Tuple *prev;                    // 0x18
-    unsigned char field_1c[8];
-    tagSYM *sym;                    // 0x24
-    unsigned char field_28[8];
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-
-    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
-    static Tuple *MakeTmpUnary(unsigned long opcode, TupleType type, Tuple *src,
-                               void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static void InsertBefore(Tuple *where, Tuple *t);
-};
 
 struct SymBase {
     unsigned char field_0[0x10];

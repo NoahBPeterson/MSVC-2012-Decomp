@@ -1,24 +1,9 @@
 // Whole-program alias analysis: intrinsic recognition, cookie inits and restrict dependencies.
+#include "tuple.h"
 #include "accessors.h"
 
 CHECKED_READ(word_48)
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                    // 0x4
-    unsigned long opcode;           // 0x8
-    unsigned char kind;             // 0xc
-    unsigned char flags;            // 0xd
-    unsigned char pad_24[0x24 - 0xe];
-    void *field_24;                 // 0x24
-    int field_28;
-    void *field_2c;                 // 0x2c
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-    unsigned char pad_48[0x48 - 0x38];
-    unsigned short word_48;
-};
 
 extern int NoCodeGenPass;
 

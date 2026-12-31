@@ -2,31 +2,7 @@
 // Whole-program analysis helper: the tuple whose constructor-initialiser names a symbol (wpautl.obj). The whole-program
 // link knows that WpaSsrIsCtor leaves edx (the tuple) alone, so t is tested after the call; the body below stands in
 // for it and does the same.
-class TupleType { public: unsigned bits; };
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    void *block;
-    unsigned short line;
-    unsigned short field_22;
-    int field_24;
-    int field_28;
-    int field_2c;
-    Tuple *src;
-    Tuple *dst;
-
-    static Tuple *__fastcall FindNext(Tuple *t, unsigned char kind);
-};
+#include "tuple.h"
 
 struct tagSYMBOL;
 

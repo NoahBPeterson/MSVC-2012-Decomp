@@ -1,38 +1,10 @@
 // build: ltcg
 // pop_mbargs (ehexcept.obj): pop the exception states a multi-block pop tuple names,
 // collecting the ones that stay live, and update the tuple's own state.
+#include "tuple.h"
 #include "context.h"
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
-class Tuple {
-public:
-    void *vtable;                       // 0x00
-    Tuple *next;                        // 0x04
-    int opcode;                         // 0x08
-    unsigned char kind;                 // 0x0c
-    unsigned char flags;                // 0x0d
-    unsigned char field_e;              // 0x0e
-    unsigned char condition;            // 0x0f
-    TupleType type;                     // 0x10
-    char field_14[0x1c];
-    Tuple *src;                         // 0x30
-    Tuple *dst;                         // 0x34
-    int field_38;                       // 0x38
-    int field_3c;                       // 0x3c
-
-    static Tuple *MakeExcept(unsigned long code, TupleType type);
-    static Tuple *ChangeLeafType(Tuple *t, TupleType type);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static Tuple *UnlinkSrc(Tuple *t, Tuple *src);
-    static Tuple *AppendSrc(Tuple *t, Tuple *src);
-    static void Remove(Tuple *t, int how);
-};
 
 struct _eh_info;
 struct _eh_list;

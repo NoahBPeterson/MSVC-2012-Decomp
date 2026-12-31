@@ -1,15 +1,7 @@
 // Vectorizer diagnostic messages: headers and message queues.
+#include "tuple.h"
 #include "context.h"
 
-class Tuple {
-public:
-    unsigned char pad_8[8];
-    unsigned long opcode;
-    unsigned char pad_18[0x18 - 0xc];
-    Tuple *field_18;
-    unsigned char pad_20[4];
-    unsigned short word_20;
-};
 
 struct LoopInfo {
     unsigned char pad_1c[0x1c];
@@ -60,8 +52,8 @@ private:
 void VectorizerDiagnosticManager::enqueueDiagnosticHeader(tagLOOP *loop, int code)
 {
     Tuple *t = (loop->flags_4c & 2) ? loop->field_14->field_1c : loop->field_18->field_20;
-    while (t && !t->word_20)
-        t = t->field_18;
+    while (t && !t->line)
+        t = t->prev;
     if (!t)
         t = loop->field_14->field_1c;
     enqueueDiagnosticHeader(t, code);

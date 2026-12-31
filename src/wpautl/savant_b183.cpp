@@ -1,47 +1,13 @@
 // build: ltcg
 // Whether a symbol is to be written to the object file (emit.obj).
+#include "tuple.h"
 #include <intrin.h>
 #include "context.h"
 
 struct tagSYMBOL;
 struct s_realt;
 
-class TupleType {
-public:
-    unsigned bits;                                  // 0x00
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    static bool EquivType(const TupleType &a, const TupleType &b);
-};
 
-class Tuple {
-public:
-    void *vtable;                                   // 0x00
-    Tuple *next;                                    // 0x04
-    int opcode;                                     // 0x08
-    unsigned char kind;                             // 0x0c
-    char field_d[3];                                // 0x0d
-    TupleType type;                                 // 0x10
-    char field_14[0x10];                            // 0x14
-    union {
-        int field_24;                               // 0x24
-        struct tagSYM *sym;
-    };
-    char field_28[8];                              // 0x28
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-
-    static Tuple *FindNext(Tuple *t, unsigned char kind);
-    static Tuple *MakeUserVar(tagSYMBOL *sym);
-    static Tuple *MakeUserAddr(tagSYMBOL *sym);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeFloatConst(TupleType type, s_realt *r);
-    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *a, Tuple *b,
-                            void (__fastcall *insert)(Tuple *, Tuple *), Tuple *c);
-    static Tuple *MakeTmpUnary(unsigned long opcode, TupleType type, Tuple *t,
-                               void (__fastcall *fn)(Tuple *, Tuple *), Tuple *extra);
-    static void InsertAfter(Tuple *where, Tuple *t);
-};
 
 // The symbol tuple behind a user variable: its type at +0 and a flag byte at +0xb.
 struct tagSYM {

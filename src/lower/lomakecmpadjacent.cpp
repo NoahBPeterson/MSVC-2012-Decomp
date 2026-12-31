@@ -1,45 +1,8 @@
 // Moves a compare down to the branch that uses it, with its memory operands loaded first where they are.
+#include "tuple.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
-class TupleType {
-public:
-    union { unsigned bits; unsigned size : 12; };
-    unsigned short Size() const { return bits & 0xfff; }
-    unsigned Base() const { return bits & 0x1f000; }
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    tagBLOCK *block;
-    unsigned short line;
-    union { tagSYM *sym; struct { unsigned char size, mark; }; };
-    union { __int64 value; struct {
-    union { int field_28; tagSYM *reg; tagBLOCK *start; tagPROBEINFO *probe; };
-    union { int field_2c; tagSYM *indirect; }; }; };
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    int field_3c;
-    int field_40;
-    int field_44;
-    unsigned short intrinNum;
-    static void Unlink(Tuple *);
-    static void InsertBefore(Tuple *, Tuple *);
-    static Tuple *ReplaceSrc(Tuple *, Tuple *, Tuple *);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-};
 Tuple *LoMakeTmpVarReg(TupleType type);
 // Whether the leaf's kind is one of the kinds in the mask.
 static __forceinline int In(unsigned kind, int kinds)

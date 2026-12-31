@@ -1,18 +1,5 @@
 // Walk back over the tuples that pop a call's state without arguments, looking for the one that uses t.
-class Tuple {
-public:
-    void *vtable;               // 0x00
-    Tuple *next;                // 0x04
-    int opcode;                 // 0x08
-    unsigned char kind;         // 0x0c
-    char pad[11];               // 0x0d
-    Tuple *prev;                // 0x18
-    char pad2[8];               // 0x1c
-    void *field_24;             // 0x24
-    char pad3[12];              // 0x28
-    Tuple *dst;                 // 0x34
-    static Tuple *FindUse(Tuple *t, Tuple **def);
-};
+#include "tuple.h"
 
 struct tagSYM {
     char pad[0x18];

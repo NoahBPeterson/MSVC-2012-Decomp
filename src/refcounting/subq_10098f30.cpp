@@ -1,17 +1,13 @@
 // refcounting.obj: RefCounting::CompleteRefInstrFromInliner - puts the reference instruction back in front of the
 // statements that were inlined for its call, and marks where they begin and end.
 // build: ltcg
+#include "tuple.h"
 #include "context.h"
 
 struct tagARGMAP {
     tagARGMAP *next;
     char field_4[8];
     int field_c;
-};
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
 };
 
 struct tagSYMINFO { int field_0; int field_4; };
@@ -22,43 +18,6 @@ struct tagSYM {
     struct Tuple *def;                                  // 0x18
 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                        // 0x04
-    int opcode;                                         // 0x08
-    unsigned char kind;                                 // 0x0c
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;                                     // 0x10
-    int field_14;
-    Tuple *prev;                                        // 0x18
-    unsigned operandFlags;                              // 0x1c
-    unsigned short line;                                // 0x20
-    unsigned short field_22;
-    tagSYM *sym;                                        // 0x24
-    int field_28;
-    int field_2c;
-    Tuple *src;                                         // 0x30
-    Tuple *dst;                                         // 0x34
-    int field_38;
-    Tuple *where;                                       // 0x3c
-
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static void UnlinkList(Tuple *first, Tuple *last);
-    static void InsertListAfter(Tuple *where, Tuple *first, Tuple *last);
-    static Tuple *MakePragma(unsigned long opcode);
-    static Tuple *FindUse(Tuple *t, Tuple **use);
-    static void Remove(Tuple *t, int flags);
-    static void Free(Tuple *t);
-    static Tuple *UseLeaf(Tuple *leaf);
-    static Tuple *ChangeLeafType(Tuple *leaf, TupleType type);
-    static int CmpInstrs(Tuple *a, Tuple *b);
-    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *a, Tuple *b,
-                            void (*insert)(Tuple *, Tuple *), Tuple *where);
-};
 
 Tuple *SduTreeTop(Tuple *t);
 Tuple *SduTreeRoot(Tuple *t);

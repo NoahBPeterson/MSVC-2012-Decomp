@@ -1,34 +1,10 @@
 // build: ltcg
 // Choosing how a switch is made: a row of tests, a jump table, or a test in the middle and the same again for both halves.
+#include "tuple.h"
 #include "context.h"
 struct tagPROBEINFO;
 
-class TupleType {
-public:
-    unsigned bits;
-};
 
-class Tuple {
-public:
-    void *vtable;              // 0x00
-    Tuple *next;               // 0x04
-    unsigned opcode;           // 0x08
-    unsigned char kind;        // 0x0c
-    unsigned char flags;       // 0x0d
-    unsigned char field_e;     // 0x0e
-    unsigned char condition;   // 0x0f
-    TupleType type;            // 0x10
-    int field_14;              // 0x14
-    Tuple *prev;               // 0x18
-
-    static Tuple *MakeBranch(unsigned long opcode, unsigned char condition, Tuple *label, Tuple *a, Tuple *b,
-                             void (*insert)(Tuple *, Tuple *), Tuple *where);
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static void InsertListAfter(Tuple *where, Tuple *list);
-    static void InsertListAfter(Tuple *where, Tuple *list, Tuple *tail);
-    static void Unlink(Tuple *t);
-    static void Free(Tuple *t);
-};
 
 // A case node of a switch's case list: the values low to high go to the label.
 struct casenode_st {

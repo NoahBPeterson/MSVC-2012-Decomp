@@ -1,24 +1,5 @@
 // Incremental flow-graph update around a do-loop (vectoriser).
-class TupleType { public: unsigned bits; };
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind, flags, field_e, condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    void *field_1c;
-    int field_20;
-    int field_24;
-    int field_28;
-    int field_2c;
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    int field_3c;
-};
+#include "tuple.h"
 
 struct tagBLOCK { tagBLOCK *next; char rest[0x40]; };
 struct tagFLOWGRAPH { tagBLOCK *first; tagBLOCK *last; };

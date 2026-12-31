@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Notes the types that a cast between a pointer to a class and a plain value can let in or out.
+#include "tuple.h"
 #include "bitvector.h"
 #include "access.h"
 
@@ -7,7 +8,6 @@ struct tagMOD;
 namespace TypeSystem { struct Vftable; }
 struct tagSYMBOL;
 struct tagCALLGRAPHNODE;
-class Tuple;
 struct tagRICHTYPE;
 enum tagMEMPOOL { POOL_FUNC = 8, POOL_WPA = 0x12 };
 struct tagSBVNEXTPOS { unsigned state[3]; };
@@ -88,22 +88,6 @@ struct tagSYM {
     unsigned char kind;
     char field_9[0x17];
     int number;
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind, flags;
-    char field_e[6];
-    unsigned field_14;
-    char field_18[0x10];
-    tagSYM *reg;
-    Tuple *params;
-    char field_30[0x13];
-    unsigned char callFlags;
-    char field_44[8];
-    unsigned short site;
 };
 struct tagFUNC {
     tagSYMBOL *symbol;

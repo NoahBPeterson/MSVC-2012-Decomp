@@ -1,19 +1,6 @@
+#include "tuple.h"
 enum tagMEMPOOL { DefaultPool = 0 };
 struct tagSYM;
-class Tuple {
-public:
-    int field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    char field_d[0x17];
-    tagSYM *sym;
-    int field_28[2];
-    Tuple *src, *dst;
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static Tuple *GetListTail(Tuple *);
-    static void InsertListAfter(Tuple *, Tuple *, Tuple *);
-};
 struct tagSYM { char field_0[0x18]; Tuple *definition; };
 struct tagTUPSTACK { tagTUPSTACK *next; Tuple *head, *tail; };
 void SduHoistTuple(Tuple *);

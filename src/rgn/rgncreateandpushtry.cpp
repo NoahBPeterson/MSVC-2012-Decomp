@@ -1,38 +1,10 @@
 // Starts a try region at a tuple and makes it the current region.
+#include "tuple.h"
 #include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagREGION;
 struct tagPROBEINFO;
-class TupleType {
-public:
-    unsigned bits;
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    union { TupleType type; Tuple *branch; };
-    union { int field_14; Tuple *lastRef; };
-    Tuple *prev;
-    union { tagBLOCK *block; tagREGION *region; Tuple *instr; };
-    int line;
-    union { tagSYM *sym; unsigned char size; };
-    union { int field_28; tagSYM *reg; tagBLOCK *start; tagPROBEINFO *probe; };
-    union { int field_2c; tagSYM *indirect; };
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    int field_3c;
-    int field_40;
-    int field_44;
-    unsigned short intrinNum;
-};
 enum REGIONKIND { REGION_TRY = 3 };
 struct tagTRYINFO {
     int field_0;

@@ -1,21 +1,6 @@
+#include "tuple.h"
 #include "context.h"
 struct msnode;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    char field_0[0x10];
-    TupleType type;
-    char field_14[0x20];
-    Tuple *dst;
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static void InsertBefore(Tuple *, Tuple *);
-    static Tuple *MakeTmpBinary(unsigned long, TupleType, Tuple *, Tuple *,
-                                void (*)(Tuple *, Tuple *), Tuple *);
-};
 extern TupleType g_103e81bc;
 msnode *MsLookup(msnode **, __int64);
 __int64 MsEmitCode(msnode *, Tuple **, Tuple *);

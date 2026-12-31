@@ -1,14 +1,5 @@
+#include "tuple.h"
 struct tagSYM;
-class Tuple {
-public:
-    int field_0;
-    Tuple *next;
-    char field_8[0x1c];
-    tagSYM *sym;
-    char field_28[4];
-    Tuple *parameters;
-    static Tuple *FindNext(Tuple *t, unsigned char kind);
-};
 struct tagBLOCK {
     char field_0[0x1c];
     Tuple *first;

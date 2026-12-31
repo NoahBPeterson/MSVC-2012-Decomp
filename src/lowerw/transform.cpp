@@ -1,9 +1,9 @@
 // Promotion of a structure temporary to a variable with a signature of its own (lowerw.obj).
+#include "tuple.h"
 #include "context.h"
 struct tagCORSIG;
 struct tagCILMETASCOPE;
 struct tagSYMBOL;
-class Tuple;
 
 struct tagMOD {
     char field_0[0x2f4];
@@ -29,13 +29,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 
-class Tuple {
-public:
-    char field_0[0xc];
-    unsigned char kind;
-    char field_d[0x17];
-    tagSYM *sym;
-};
 
 char *getmem(unsigned pool, unsigned size);
 void SymPromoteTmpvar(tagSYM *, int);

@@ -1,4 +1,5 @@
 // Removing user-label nodes from the fg DAG.
+#include "tuple.h"
 struct tagGRAPH {};
 struct tagGRAPHNODE;
 struct tagDAGEDGE {
@@ -6,12 +7,6 @@ struct tagDAGEDGE {
     tagDAGEDGE *field_4;        // +4
     char pad8[4];
     tagDAGEDGE *field_c;        // +c
-};
-class Tuple {
-public:
-    char pad0[8];
-    int opcode;                 // +8
-    unsigned char kind;         // +c
 };
 struct tagDAGNODE {
     tagDAGNODE *next;           // +0

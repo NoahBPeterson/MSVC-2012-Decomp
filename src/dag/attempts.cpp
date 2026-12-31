@@ -1,31 +1,10 @@
 // Dependence graph construction and memory-reference checking.
+#include "tuple.h"
 #include "dag.h"
 #include "context.h"
 
 char *__fastcall getmem(unsigned pool, unsigned size);
 
-class Tuple {
-public:
-    int field_0;
-    int field_4;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    int field_10;
-    int field_14;
-    void *field_18;
-    void *field_1c;
-    void *field_20;
-    Tuple *field_24;
-    int field_28;
-    int field_2c;
-    Tuple *field_30;
-    Tuple *field_34;
-    int field_38;
-    int field_3c;
-};
 
 struct DepNode;
 struct DepEdge {

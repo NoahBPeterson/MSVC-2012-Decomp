@@ -1,4 +1,5 @@
 // The code before the modulo part of an unrolled reduction loop (lur.obj): every partial result starts as zero.
+#include "tuple.h"
 #include "context.h"
 struct s_realt { int words[3]; };
 extern s_realt Flzero;
@@ -6,35 +7,7 @@ struct tagBLOCK;
 
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    // TupleType arguments are copy-constructed into their stack slots.
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    unsigned opcode;                // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char flags;            // 0x0d
-    unsigned char field_e[2];
-    TupleType type;                 // 0x10
-    unsigned char field_14[0x30 - 0x14];
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-
-    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
-    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *src,
-                            void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeFloatConst(TupleType type, s_realt *value);
-    static Tuple *FindNextBB(Tuple *t, unsigned char kind);
-    static void InsertAfter(Tuple *where, Tuple *t);
-};
 
 // A reduction of the loop.
 struct Reduction {

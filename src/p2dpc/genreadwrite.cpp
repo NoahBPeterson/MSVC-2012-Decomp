@@ -1,15 +1,4 @@
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    char pad[0x10];
-    TupleType type;
-    char field_14[0x1c];
-    Tuple *src, *dst;
-};
+#include "tuple.h"
 struct tagSYM { TupleType type; };
 struct ptrInfo {
     char pad[0x20];

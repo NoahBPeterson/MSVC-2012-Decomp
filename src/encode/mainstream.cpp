@@ -1,20 +1,6 @@
 // Encoder: the last pass over the instructions before the inline assembly blocks are taken apart.
+#include "tuple.h"
 struct tagSYM;
-class Tuple {
-public:
-    char field_0[4];
-    Tuple *next;                // 0x04
-    unsigned long opcode;       // 0x08
-    unsigned char kind;         // 0x0c
-    unsigned char flags;        // 0x0d
-    char field_e[0x28 - 0xe];
-    tagSYM *reg;                // 0x28
-    int field_2c;               // 0x2c
-    Tuple *src;                 // 0x30
-    char field_34[8];
-    Tuple *list;                // 0x3c: the instructions of an inline assembly block
-    static Tuple *InlineTupList(Tuple *);
-};
 struct tagBLOCK {
     char field_0[0x1c];
     Tuple *first;               // 0x1c
@@ -46,7 +32,7 @@ void EncMainstreamAsm(tagFUNC *func)
     for (Tuple *t = func->graph->first->first->next; t != last; t = next) {
         next = t->next;
         if (t->kind == 0x15 && t->opcode == 0x555) {
-            for (Tuple *inner = t->list; inner; inner = inner->next) {
+            for (Tuple *inner = t->condSetterList; inner; inner = inner->next) {
                 if (inner->flags & 1 && framed) {
                     for (Tuple *src = inner->src; src; src = src->next) {
                         if (src->opcode == 0x509) {

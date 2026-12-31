@@ -1,6 +1,7 @@
 // build: ltcg
 // Estimates, for each call of a partial-inline candidate, the benefit of inlining its hot part, and adds it to the
 // callee's bottom-up information.
+#include "tuple.h"
 #include <intrin.h>
 #include "accessors.h"
 #include "context.h"
@@ -12,19 +13,6 @@ struct tagSYMBOL;
 struct tagSYM {
     char field_0[0x18];
     class Tuple *def;           // 0x18
-};
-class Tuple {
-public:
-    int field_0;
-    Tuple *next;                // 0x04
-    int opcode;                 // 0x08
-    unsigned char kind;         // 0x0c
-    unsigned char flags;        // 0x0d
-    char field_0e[0x16];
-    tagSYM *sym;                // 0x24
-    char field_28[8];
-    Tuple *src;                 // 0x30
-    static tagSYMBOL *GetCallFeSym(Tuple *call);
 };
 struct tagBLOCK {
     tagBLOCK *next;             // 0x00

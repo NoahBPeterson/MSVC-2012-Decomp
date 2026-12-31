@@ -1,39 +1,6 @@
 // Lowers va_end: stores a null pointer in the argument list variable.
+#include "tuple.h"
 struct tagSYM;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    unsigned long opcode;
-    unsigned char kind;
-    unsigned char field_d;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    unsigned flags;
-    unsigned short line;
-    unsigned short field_22;
-    tagSYM *sym;
-    __int64 value;
-    Tuple *src;
-    Tuple *dst;
-    int field_38[4];
-    unsigned short intrinNum;
-    static void InsertBefore(Tuple *, Tuple *);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-    static Tuple *MakeIndir(unsigned long, TupleType, tagSYM *, long, Tuple *, Tuple *, unsigned, unsigned char);
-    static Tuple *MakeSym(unsigned long, TupleType, tagSYM *);
-    static Tuple *MakeTmpVar(TupleType);
-    static Tuple *MakeIntConst(TupleType, __int64);
-};
 extern TupleType g_103fa5bc;
 struct tagSYM {
     int field_0;

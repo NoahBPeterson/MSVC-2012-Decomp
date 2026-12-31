@@ -2,6 +2,7 @@
 // bottom-up mark that a symbol may not be restrict, and whether a call tuple
 // has a side effect the analysis knows.
 // build: ltcg
+#include "tuple.h"
 
 struct tagBV;
 struct tagCALLGRAPHNODE;
@@ -27,10 +28,6 @@ struct tagSYM {
     tagSYM *root;                                   // 0x0c
 };
 
-class Tuple {
-public:
-    static tagSYMBOL *GetCallFeSym(Tuple *t);
-};
 
 enum WPA_PHASE { WPAP_BEGIN, WPAP_BOTTOMUP = 2 };
 

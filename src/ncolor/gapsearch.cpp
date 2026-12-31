@@ -1,5 +1,6 @@
 // build: ltcg
 // Searching the other lifetimes' regions for one whose register is free over a window (a "gap").
+#include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
 
@@ -107,12 +108,6 @@ struct tagNCOLLOAD {
     int field_1c;
 };
 
-class Tuple {
-public:
-    char pad_0[0xd];
-    unsigned char flags_d;
-    static Tuple *FindSrcRegInterf(Tuple *, tagSYM *);
-};
 
 extern const BitWord BIT_masks[];
 
@@ -327,7 +322,7 @@ tagNCOLREGION *NColSearchForRegionWithGap(unsigned start, unsigned end, unsigned
                     Tuple **tuple = &tlsContext.tuples[start];
                     do {
                         Tuple *t = *tuple;
-                        if ((t->flags_d & 1) && Tuple::FindSrcRegInterf(t, avail))
+                        if ((t->flags & 1) && Tuple::FindSrcRegInterf(t, avail))
                             break;
                         ++p;
                         ++tuple;

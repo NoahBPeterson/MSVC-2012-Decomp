@@ -1,5 +1,6 @@
 // Scan each block backwards. A complete overwrite kills a symbol, whereas
 // any overlap with a live symbol is enough to include it in a setjmp copy.
+#include "tuple.h"
 struct tagBV;
 struct tagSYM {
     char pad_0[0xc];
@@ -10,22 +11,6 @@ struct tagSYM {
     int offset;
     char pad_2c[0x10];
     unsigned index;
-};
-class Tuple {
-public:
-    char pad_0[4];
-    Tuple *next;
-    int opcode;
-    unsigned char kind, flags;
-    char pad_e[0xa];
-    Tuple *prev;
-    char pad_1c[8];
-    tagSYM *sym;
-    char pad_28[8];
-    Tuple *src;
-    Tuple *dst;
-    char pad_38[0x10];
-    unsigned short intrinsic;
 };
 static __forceinline unsigned IndexOf(tagSYM *s)
 {
@@ -59,7 +44,7 @@ tagBV *__fastcall SbvCreateFrom(tagBV *);
 unsigned long __fastcall SbvNext(tagBV *);
 
 static __forceinline unsigned char KindOf(Tuple *t) { __assume(t != 0); return t->kind; }
-static __forceinline unsigned short IdOf(Tuple *t) { __assume(t != 0); return t->intrinsic; }
+static __forceinline unsigned short IdOf(Tuple *t) { __assume(t != 0); return t->intrinNum; }
 // @ 0x101ab500 forced 0,1,2,14,15,16,17,18,27,20,21,22,23,24,11,12,3,7,8,9,13,25,26,29,30,31,32,33,34,35,19,36,37,39,40,41,45,48,49,50,51,47,52,46,53,54,42,43,44,4,5,6,28,10/38,55,56; counts entry=1000 bi@5.0=0:0:0 bi@121.0=0:0:0 fill; speed off; reg _blocks$1 edi
 tagSETJMPLIST *__fastcall GetSetjmpLiveness(tagBLOCKLIST *blocks, tagBV *bv, unsigned limit, tagSYM **syms)
 {

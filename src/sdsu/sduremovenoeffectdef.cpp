@@ -1,54 +1,11 @@
 // Removes an instruction when nothing needs its results, and otherwise only the result that has no use.
+#include "tuple.h"
 #include "accessors.h"
 CHECKED_READ(kind)
 // Removes the definition a leaf uses when it has no effect, or else drops just the leaf's destination from it.
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    union { tagBLOCK *block; unsigned char operandFlags; };
-    int line;
-    union { tagSYM *sym; unsigned char size; };
-    union { int field_28; tagSYM *reg; tagBLOCK *start; tagPROBEINFO *probe; };
-    union { int field_2c; tagSYM *indirect; };
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    int field_3c;
-    int field_40;
-    int field_44;
-    unsigned short intrinNum;
-    static Tuple *FindReg(Tuple *, tagSYM *);
-    static Tuple *FindDstSym(Tuple *, tagSYM *);
-    static void RemoveDst(Tuple *, Tuple *);
-    static Tuple *MakeExcept(unsigned long, TupleType);
-    static Tuple *MakeTmpVar(TupleType);
-    static void InsertListAfter(Tuple *, Tuple *);
-    static Tuple *FindUseSym(Tuple *, tagSYM *, Tuple **);
-    static void Remove(Tuple *, int);
-    static void InsertListAfter(Tuple *, Tuple *, Tuple *);
-    static void InsertAfter(Tuple *, Tuple *);
-    static Tuple *AppendSrc(Tuple *, Tuple *);
-    static Tuple *AppendDst(Tuple *, Tuple *);
-    static Tuple *ReplaceSrc(Tuple *, Tuple *, Tuple *);
-};
 struct tagSYM {
     TupleType type;
     int field_4;

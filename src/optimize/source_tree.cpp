@@ -1,29 +1,8 @@
+#include "tuple.h"
 enum tagMEMPOOL { Pool0 };
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 struct tagSYM {
     char field_0[12];
     tagSYM *base;
-};
-class Tuple {
-public:
-    char field_0[12];
-    unsigned char kind, flags;
-    char field_e[2];
-    TupleType type;
-    char field_14[8];
-    unsigned operandFlags;
-    unsigned field_20;
-    tagSYM *sym;
-    char field_28[8];
-    Tuple *src, *dst;
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static Tuple *ChangeLeafType(Tuple *, TupleType);
-    static Tuple *ReplaceAndUnlinkSrc(Tuple *, Tuple *, Tuple *);
-    static void Free(Tuple *);
 };
 void OptRenameTmpRegs(Tuple *);
 void OptRenameLeafTmpRegs(Tuple *);

@@ -1,43 +1,12 @@
 // build: ltcg /Ob1
 // Collects the parameters, this included, that would be restrict if the callers agree, and notes what each of them depends on.
+#include "tuple.h"
 #include "bitvector.h"
 
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    tagBLOCK *block;
-    int line;
-    union { tagSYM *sym; unsigned char size; };
-    union { int field_28; tagSYM *reg; tagBLOCK *start; tagPROBEINFO *probe; };
-    union { int field_2c; tagSYM *indirect; };
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    int field_3c;
-    int field_40;
-    int field_44;
-    unsigned short intrinNum;
-    static Tuple *FindNext(Tuple *, unsigned char);
-};
 struct tagSYMLINK {
     int field_0;
     int field_4;
@@ -165,7 +134,7 @@ void WpaBUCollectAlmostRestrictParams(tagFUNC *func)
     } else {
         number = 1;
     }
-    for (Tuple *param = (Tuple *)Tuple::FindNext(func->graph->first->marker, 0x17)->indirect; param; param = param->next) {
+    for (Tuple *param = (Tuple *)Tuple::FindNext(func->graph->first->marker, 0x17)->indirectSym; param; param = param->next) {
         if (WpaSymIsRestrict(param->sym, 0)) {
             tagSYMBOL *symbol = (tagSYMBOL *)param->sym->owner->field_4;
             if (IsEnabled() && SymbolRestrictnessPending(symbol)) {

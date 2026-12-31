@@ -1,11 +1,4 @@
-class Tuple {
-public:
-    char field_0[8];
-    int opcode;
-    unsigned char kind;
-    char field_d[0xb];
-    Tuple *prev;
-};
+#include "tuple.h"
 struct tagBLOCK;
 struct Edge {
     int field_0;

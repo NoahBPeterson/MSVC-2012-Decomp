@@ -1,20 +1,7 @@
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple;
+#include "tuple.h"
 struct tagSYM {
     char field_0[0x18];
     Tuple *def;
-};
-class Tuple {
-public:
-    char field_0[0x24];
-    tagSYM *sym;
-    static Tuple *MakeTmpReg(TupleType type);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static Tuple *MakeBinary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *a, Tuple *b, void (*insert)(Tuple *, Tuple *), Tuple *where);
 };
 
 // Makes the instruction for the high half of a product, with a new register for it if none is given.

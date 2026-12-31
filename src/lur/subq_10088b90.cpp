@@ -1,34 +1,13 @@
 // @ 0x10088b90 forced 0,1,5,7,8,9,10,15,16,17,2,3,4,32,6~,11,12,13,14,18,19,20,21,22,23,24,25,26,28,30,31,33,29,27; frame align on; reg p ebx; prio p first; reg add edi; prio add first; reg phi edx; spill increment; spill initial; reg loop#1 edi; reg loop#2 ecx; reg iv esi; reg stepTuple ebx; reg k0#1 esi; slot loop -0x1c; slot tv375 -0x20; slot increment -0x24; slot increments -0x28; order 0 11 < 5; order 0 12 < 4
 // LurClassifySecondaryLinearCycle (lur.obj): is the cycle that instr closes a secondary linear induction variable of the
 // loop? If so, it is recorded on the loop.
+#include "tuple.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
-class Tuple;
 enum tagMEMPOOL { POOL_0 = 0 };
 
-class TupleType {
-public:
-    unsigned bits;                  // bits 12..16: the base type
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    int IsCompatibleWith(TupleType other) const;
-};
 
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    int opcode;                     // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char field_d[3];
-    TupleType type;                 // 0x10
-    int field_14[7];
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
-    static int CmpLeafs(Tuple *a, Tuple *b);
-};
 
 // A member of the cycle found by LurGatherCycle, and also an entry of a loop's list of secondary induction variables.
 struct tagCONS_CELL {

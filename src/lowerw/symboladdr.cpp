@@ -1,28 +1,10 @@
 // build: ltcg
 // Lowering of a symbol's address (lowerw.obj).
+#include "tuple.h"
 struct tagSYM;
 struct tagSYMBOL;
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned long opcode;
-    unsigned char kind;
-    char field_d[3];
-    TupleType type;
-    char field_14[0x10];
-    tagSYM *sym;
-
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeSym(unsigned long, TupleType, tagSYM *);
-};
 
 struct tagSYM {
     TupleType type;

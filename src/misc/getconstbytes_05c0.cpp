@@ -1,5 +1,6 @@
 // build: ltcg
 // Gives the bytes and length of a string literal leaf.
+#include "tuple.h"
 #include "accessors.h"
 CHECKED_READ(kind)
 #pragma pack(push, 1)
@@ -28,13 +29,6 @@ struct tagSYM {
     tagSYMBOL *symbol;
     char field_8[3];
     unsigned char flags;
-};
-class Tuple {
-public:
-    char field_0[0xc];
-    unsigned char kind;
-    char field_d[0x17];
-    tagSYM *sym;
 };
 // Whether the symbol is a string literal (misc/queries.cpp), here so the linked build sees that it leaves edx alone.
 __declspec(noinline) int IsStringLiteral(tagSYMBOL *sym)

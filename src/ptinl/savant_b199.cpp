@@ -1,19 +1,11 @@
 // Functions of ptinl.obj, bp.obj and optimize.obj: the benefit of a partial inline,
 // and Pogo's post-dominator sets.
+#include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
 enum tagMEMPOOL { Pool0, MEMPOOL_ONE, POOL_TWO };
 
-class TupleType {
-public:
-    unsigned bits;              // bits 0..11: the size in bytes; bits 12..16: the base type
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    static bool EquivType(const TupleType &a, const TupleType &b);
-};
 
-class Tuple;
 
 // The symbol behind a register or temporary operand.
 struct tagSYM {
@@ -25,33 +17,6 @@ struct tagSYM {
     long offset;                // +0x28
 };
 
-class Tuple {
-public:
-    void *vtable;               // +0x00
-    Tuple *next;                // +0x04
-    unsigned long opcode;       // +0x08
-    unsigned char kind;         // +0x0c
-    unsigned char flags;        // +0x0d
-    unsigned char field_e;      // +0x0e
-    unsigned char condition;    // +0x0f
-    TupleType type;             // +0x10
-    int field_14;               // +0x14
-    int field_18;               // +0x18
-    int field_1c;               // +0x1c
-    unsigned short line;        // +0x20
-    unsigned short field_22;    // +0x22
-    union {
-        tagSYM *sym;            // +0x24 of a leaf
-        unsigned char field_24; // +0x24 of an instruction
-    };
-    int field_28;               // +0x28
-    int field_2c;               // +0x2c
-    Tuple *src;                 // +0x30
-    Tuple *dst;                 // +0x34
-    int field_38;               // +0x38
-
-    static void DetachInstrMemRefRegs(Tuple *t);
-};
 
 Tuple *OptLiftSrc(Tuple *t, Tuple *parent);
 Tuple *OptInsertConvert(Tuple *src, Tuple *parent, TupleType type);

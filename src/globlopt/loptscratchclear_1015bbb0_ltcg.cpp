@@ -1,17 +1,7 @@
 // build: ltcg
 // globlopt.obj: LoptScratchClear with Tuple::Remove's body for the whole-program link (pass 10, rule A' for Remove).
+#include "tuple.h"
 #include "context.h"
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;              // 0x04
-    int opcode;               // 0x08
-    unsigned char kind;       // 0x0c
-    char field_d[0xb];
-    Tuple *prev;              // 0x18
-    static void __fastcall Remove(Tuple *t, int how);
-    static void __fastcall Free(Tuple *t);
-};
 
 __declspec(noinline) void __fastcall Tuple::Remove(Tuple *t, int)
 {

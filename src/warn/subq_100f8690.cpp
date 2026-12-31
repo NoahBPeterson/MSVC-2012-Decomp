@@ -1,6 +1,7 @@
 // build: ltcg
 // C4702 unreachable code: one warning per source line of unreachable instructions.
 
+#include "tuple.h"
 #include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
@@ -14,12 +15,6 @@ struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
 struct tagSYM {
     TupleType type;                                 // +0
@@ -29,36 +24,6 @@ struct tagSYM {
     tagSYM *root, *next;                             // +0xc, +0x10
 };
 
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    tagBLOCK *block;
-    unsigned short line;
-    unsigned short field_22;
-    union { int field_24; tagSYM *sym; };
-    union { int field_28; tagSYM *reg; };
-    union { int field_2c; tagSYM *indirectSym; };
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    union { int field_3c; Tuple *condSetterList; Tuple *inlineList; };
-    int field_40;
-    int field_44;
-    unsigned short intrinNum;
-    unsigned short field_4a;
-
-    unsigned char get_kind();
-    static unsigned char __fastcall QuerySideEffectHelper(Tuple *t, unsigned char a);
-};
 
 struct tagBLOCK {
     tagBLOCK *next, *prev;

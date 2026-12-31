@@ -1,11 +1,5 @@
 // HLSL function declarations and the corresponding closing text.
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    char field_8[0x28];
-    Tuple *src;
-};
+#include "tuple.h"
 struct tagBLOCK;
 struct FunctionBody { tagBLOCK *first; };
 struct FunctionInfo {

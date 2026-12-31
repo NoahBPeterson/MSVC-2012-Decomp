@@ -1,13 +1,7 @@
+#include "tuple.h"
 struct tagSYM {
     char field_0[8];
     unsigned char storage;
-};
-class Tuple {
-public:
-    char field_0[0xc];
-    unsigned char kind;
-    char field_d[0x17];
-    tagSYM *sym;
 };
 
 // 1 when an operand refers to data, not to a function or label.

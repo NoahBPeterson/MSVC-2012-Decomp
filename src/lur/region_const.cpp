@@ -1,4 +1,5 @@
 // Whether a leaf keeps its value throughout a loop (lur.obj), and what stands in the way.
+#include "tuple.h"
 #include "context.h"
 enum LUR_ANALYSIS_RESULT { LUR_OK = 0, LUR_KILLED = 0x1d, LUR_MAY_CHANGE = 0x1e };
 
@@ -20,20 +21,6 @@ struct tagSYM {
     unsigned char field_44;         // 0x44
 };
 
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    unsigned char field_8[4];
-    unsigned char kind;             // 0x0c: 1 a register, 2 a symbol
-    unsigned char flags;            // 0x0d: bit 0: an instruction
-    unsigned char field_e[0x18 - 0xe];
-    Tuple *udLink;                  // 0x18
-    unsigned char field_1c[8];
-    tagSYM *sym;                    // 0x24
-    unsigned char field_28[0x34 - 0x28];
-    Tuple *dst;                     // 0x34
-};
 
 struct tagBLOCK {
     tagBLOCK *next;                 // 0x00
@@ -94,9 +81,9 @@ int LurTupIsRegionConstWithAnalysis(tagLOOP *loop, Tuple *t, LUR_ANALYSIS_RESULT
     if (KindIn(t->kind, 0x180))
         return 1;
     if (IsRegisterLeaf(t, kind)) {
-        Tuple *def = t->udLink;
+        Tuple *def = t->prev;
         // volatile: the original reads the definition's link again for the call.
-        if (def && *(Tuple *volatile *)&def->udLink && !LurStillInLoop(loop, def->udLink))
+        if (def && *(Tuple *volatile *)&def->prev && !LurStillInLoop(loop, def->prev))
             return 1;
     }
     bool known = !(KindIn(kind, 6) && t->sym->field_18) && KindIn(kind, 6);

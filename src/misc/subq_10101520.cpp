@@ -1,34 +1,13 @@
 // build: /GS /EHs-c- /D_HAS_EXCEPTIONS=0 /Oy
 // MscSetDeadParamMap: finds the parameters nobody has to pass, clears their bits in the function's map of live ones and
 // gives each a user variable of its own (misc.obj).
+#include "tuple.h"
 #include "pool.h"
 #include <string>
 
 struct tagSYM;
 struct tagCONSTPARAMINFO;
 enum tagMEMPOOL { POOL_0 };
-class TupleType {
-public:
-    unsigned bits;
-};
-class Tuple {
-public:
-    void *vtable;                       // 0x00
-    Tuple *next;                        // 0x04
-    int opcode;                         // 0x08
-    unsigned char kind;                 // 0x0c
-    unsigned char flags;
-    unsigned short field_e;
-    TupleType type;                     // 0x10
-    int field_14;                       // 0x14
-    Tuple *prev;                        // 0x18
-    void *block;                        // 0x1c
-    int line;                           // 0x20
-    tagSYM *sym;                        // 0x24
-    int field_28;                       // 0x28
-    Tuple *parameters;                  // 0x2c
-    static Tuple *FindNext(Tuple *t, unsigned char kind);
-};
 struct tagSYMBOL {
     int field_0;
     char *name;                         // 0x04

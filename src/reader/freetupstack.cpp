@@ -1,12 +1,6 @@
 // Frees a reader tuple stack's pending list and returns the stack to the free list.
+#include "tuple.h"
 #include "context.h"
-class Tuple {
-public:
-    int pad_00;
-    Tuple *next; // 0x04
-
-    static void __fastcall FreeList(Tuple *list);
-};
 
 struct tagTUPSTACK {
     tagTUPSTACK *next; // 0x00

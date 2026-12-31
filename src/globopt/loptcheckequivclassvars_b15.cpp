@@ -1,5 +1,6 @@
 // build: ltcg
 // Picks one of the induction variables of a loop that share a class: the most used one.
+#include "tuple.h"
 #include "context.h"
 struct tagBV;
 struct tagLOOP;
@@ -11,19 +12,6 @@ struct tagGOPTLIST {
     tagGOPTLIST *next;
 };
 
-class Tuple {
-public:
-    int field_0;
-    Tuple *next;                  // 0x04
-    unsigned long opcode;         // 0x08
-    unsigned char kind;           // 0x0c
-    unsigned char flags;          // 0x0d
-    char field_e[0x16];
-    tagSYM *sym;                  // 0x24
-    __int64 value;                // 0x28
-    Tuple *src;                   // 0x30
-    Tuple *dst;                   // 0x34
-};
 
 struct tagBLOCK {
     tagBLOCK *next;

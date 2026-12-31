@@ -1,3 +1,4 @@
+#include "tuple.h"
 struct tagFUNCLOC;
 struct tagREGION {
     int field_0;
@@ -6,25 +7,6 @@ struct tagREGION {
     tagFUNCLOC *location;
     char field_30[0x2c];
     class Tuple *filter;
-};
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    char field_e[2];
-    unsigned type;
-    char field_14[4];
-    Tuple *prev;
-    unsigned operandFlags;
-    char field_20[4];
-    struct tagSYM *sym;
-    char field_28[8];
-    Tuple *src;
-    Tuple *dst;
-    static Tuple *FindNextInstr(Tuple *t);
 };
 tagFUNCLOC *UWGetFuncLoc(Tuple *t);
 

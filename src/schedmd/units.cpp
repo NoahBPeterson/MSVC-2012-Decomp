@@ -1,23 +1,8 @@
 // Target-specific scheduling: functional units, issue ports and throughput.
+#include "tuple.h"
 #include "dag.h"
 #include "context.h"
 
-class Tuple {
-public:
-    int field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char field_d;
-    unsigned char field_e;
-    unsigned char field_f;
-    int field_10;
-    int field_14;
-    Tuple *prev;
-    void *field_1c;
-    int field_20;
-    int field_24;
-};
 
 // Is a functional unit available at the current cycle?
 // @ 0x10253ca0 exact

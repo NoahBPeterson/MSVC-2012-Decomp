@@ -1,11 +1,8 @@
 // List-cell helpers in the loop unroller (lur.obj).
+#include "tuple.h"
 #include <stddef.h>
 
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
-class Tuple {
-public:
-    static Tuple *__fastcall Copy(Tuple *t, tagMEMPOOL pool);
-};
 
 char *__fastcall getmem(unsigned pool, unsigned size);
 

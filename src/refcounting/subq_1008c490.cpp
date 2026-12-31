@@ -1,4 +1,5 @@
 // build: /Ob1 /EHs-c-
+#include "tuple.h"
 #include "pool.h"
 #include <map>
 
@@ -14,16 +15,6 @@ struct tagSYM {
     unsigned char flags; // 0x31
 };
 
-class Tuple {
-public:
-    char field_0[12];
-    unsigned char kind;
-    char field_d[0x17];
-    tagSYM *sym;
-
-    static int __fastcall CmpLeafs(Tuple *, Tuple *);
-    static void __fastcall SetManagedInfoFromTuple(Tuple *, Tuple *);
-};
 
 struct RefLifetimeInfo {
     Tuple *operand;

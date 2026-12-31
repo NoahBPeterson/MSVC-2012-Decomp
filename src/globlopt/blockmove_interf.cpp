@@ -1,5 +1,6 @@
 // Whether anything in a loop interferes with a block move that is to replace an initialising assignment (globlopt.obj).
 
+#include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -15,19 +16,6 @@ struct tagSYM {
     CHECKED_READ(record)
 };
 
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    unsigned long opcode;           // 0x08
-    unsigned char kind;             // 0x0c: 6 an indirection
-    unsigned char flags;            // 0x0d: 1 an instruction
-    unsigned char field_e[0x24 - 0xe];
-    tagSYM *sym;                    // 0x24
-    unsigned char field_28[8];
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-};
 
 struct tagBLOCK {
     tagBLOCK *next;                 // 0x00

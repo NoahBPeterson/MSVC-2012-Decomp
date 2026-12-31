@@ -1,4 +1,5 @@
 // Whether a physical register can be used at a lifetime's end point.
+#include "tuple.h"
 #include "context.h"
 
 // A block as read here: bit 0 of flags at 0xd, the instruction list at 0x34.
@@ -15,10 +16,6 @@ struct tagNCOLLIFETIME {
     tagSYM *field_4;                                // 0x4
 };
 
-class Tuple {
-public:
-    static Tuple *FindDstSym(Tuple *t, tagSYM *sym);
-};
 
 int NColPhysregInOprList(Tuple *t, unsigned block, tagSYM *sym);
 

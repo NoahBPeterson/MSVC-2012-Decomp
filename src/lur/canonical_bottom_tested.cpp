@@ -1,20 +1,9 @@
 // Whether a loop has the canonical form with its test at the bottom (lur.obj), and why not.
+#include "tuple.h"
 #include "context.h"
 struct tagLOOP;
 enum LUR_ANALYSIS_RESULT { LUR_OK = 0, LUR_CONDITION = 7, LUR_EXITS = 9, LUR_NO_COMPARE = 0xb, LUR_NOT_COUNTED = 0x1a };
 
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    unsigned opcode;                // 0x08
-    unsigned char kind;             // 0x0c: 0x11 a conditional branch
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;        // 0x0f: bits 0 to 4
-    unsigned char field_10[0x3c - 0x10];
-    Tuple *condSetter;              // 0x3c
-};
 
 struct tagBLOCK;
 
@@ -74,7 +63,7 @@ int LurCanonicalBottomTestedWithAnalysis(tagLOOP *loop, Tuple *branch, unsigned 
         *result = LUR_NO_COMPARE;
         return 0;
     }
-    if (!branch->condSetter && !ComparesAndBranches(branch->opcode)) {
+    if (!branch->condSetterList && !ComparesAndBranches(branch->opcode)) {
         *result = LUR_NO_COMPARE;
         return 0;
     }

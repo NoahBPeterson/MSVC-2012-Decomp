@@ -1,5 +1,6 @@
 // build: ltcg /Zc:wchar_t-
 // Pogo live-data marking and thread layout.
+#include "tuple.h"
 extern "C" unsigned char _interlockedbittestandset(long volatile *, long);
 #pragma intrinsic(_interlockedbittestandset)
 
@@ -52,19 +53,6 @@ struct tagSYM {
     tagSYMLINK *link;               // +0xc
 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                    // +4
-    int opcode;                     // +8
-    unsigned char kind;             // +0xc
-    unsigned char flags;            // +0xd, bit 0: an instruction
-    char field_e[0x24 - 0xe];
-    tagSYM *sym;                    // +0x24
-    char field_28[8];
-    Tuple *src;                     // +0x30
-    Tuple *dst;                     // +0x34
-};
 
 struct tagBLOCK {
     tagBLOCK *next;                 // +0

@@ -1,13 +1,9 @@
 // build: ltcg
 // Which calls of managed memory intrinsics keep the no-alias property of their pointer.
+#include "tuple.h"
 
 enum WPA_PHASE { WPAP_BEGIN };
 
-class Tuple {
-    char field_0[0x48];
-public:
-    unsigned short intrinsic;           // +0x48
-};
 
 class ValidateNoWorkerWrite {};
 template <class T, class V> class AccessControlled { public: T value; };
@@ -31,9 +27,9 @@ __declspec(noinline) int MscCorManagedMemAccessIntrin(unsigned short op)
 // @ 0x101ed050 forced 0,2,3,4,5,6,7,8,1
 int WpaTupIsWvmNoAliasIntrinsicCall(Tuple *t, int argument)
 {
-    if (!MscCorManagedMemAccessIntrin(t->intrinsic))
+    if (!MscCorManagedMemAccessIntrin(t->intrinNum))
         return 0;
-    if (t->intrinsic == 0xba5)
+    if (t->intrinNum == 0xba5)
         return argument == 1;
     return argument == 1 && WpaBUTupUsedInRestrictSafeContextOnly(t, 1, 0, (WPA_PHASE)(NoCodeGenPass.value ? 0 : 2));
 }

@@ -2,6 +2,7 @@
 // @ 0x101e1c20 exact
 // ReachingNameAnalyzer::ReachingToMustOwnership (ReachingName.obj), with the map as the public names spell it:
 // its allocator draws from pool 9.
+#include "tuple.h"
 #include "bitvector.h"
 #include <unordered_map>
 #include "pool.h"
@@ -13,12 +14,6 @@ struct tagSYM {
     unsigned id;                                // +0x20
     char pad_24[0x14];
     tagBV *defs;                                // +0x38
-};
-class Tuple {
-public:
-    char pad_0[0x24];
-    tagSYM *sym;                                // +0x24
-    tagSYM *reg;                                // +0x28
 };
 enum tagMEMPOOL;
 

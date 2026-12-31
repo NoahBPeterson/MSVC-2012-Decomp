@@ -1,6 +1,7 @@
 // build: ltcg
 // vect_vnf.obj: when the guard in front of a loop and the test at its bottom compute the same value, compute it once
 // in front of the guard. It has no public name.
+#include "tuple.h"
 #include <intrin.h>
 
 struct tagSYM;
@@ -8,45 +9,8 @@ struct tagBLOCK;
 struct tagFUNC;
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
 // Its own class: Copy takes a tagMEMPOOL, which the shared header declares as int.
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                    // 0x04
-    int opcode;                                     // 0x08
-    unsigned char kind;                             // 0x0c
-    unsigned char flags;                            // 0x0d
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;                                 // 0x10
-    int field_14;                                   // 0x14: the SSA definition number above two flags
-    union { Tuple *prev; Tuple *ud_link; };         // 0x18
-    int field_1c;
-    int field_20;
-    tagSYM *sym;                                    // 0x24
-    int field_28;                                   // 0x28: with the next, a constant's value
-    int field_2c;
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-    int field_38;
-    int field_3c;                                   // 0x3c
-
-    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
-    static Tuple *MakeTmpVar(TupleType type);
-    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *src,
-                            void (*insert)(Tuple *, Tuple *), Tuple *where);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *old, Tuple *leaf);
-    static int CmpInstrs(Tuple *a, Tuple *b);
-    void set_ssa_DefNo(unsigned value);
-};
 
 enum { KIND_CBRANCH = 0x11, OPCODE_ASSIGN = 0x510 };
 

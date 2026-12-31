@@ -1,8 +1,8 @@
 // Lowering: the registers and the home slots of a function's formal parameters.
+#include "tuple.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
-class Tuple;
 
 #pragma pack(push, 1)
 struct tagSYMBOL {
@@ -29,23 +29,6 @@ struct tagSYM {
     tagSYM *nextEquiv;                      // 0x10
 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    char field_d[3];
-    int field_10[2];
-    Tuple *prev;                            // 0x18
-    int field_1c[2];
-    tagSYM *sym;                            // 0x24
-    tagSYM *reg;                            // 0x28
-    Tuple *parameters;                      // 0x2c
-
-    static Tuple *FindNext(Tuple *t, unsigned char kind);
-    static void InsertAfter(Tuple *where, Tuple *t);
-};
 
 struct tagBLOCK { char field_0[0x1c]; Tuple *firstTuple; };
 struct tagFLOWGRAPH { tagBLOCK *first; };

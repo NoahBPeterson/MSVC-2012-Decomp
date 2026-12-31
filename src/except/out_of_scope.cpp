@@ -1,10 +1,6 @@
 // Marks the try scopes a jump leaves and records its target with the outermost one, or unwinds locally when it leaves a __finally.
+#include "tuple.h"
 #include "context.h"
-class Tuple {
-public:
-    char field_0[0x2c];
-    int field_2c;
-};
 struct tagFUNC;
 struct tagLABELLIST {
     tagLABELLIST *next;

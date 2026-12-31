@@ -1,18 +1,12 @@
 // build: ltcg
 // Vectoriser: turn the statements of a vectorised loop body into SIMD intrinsics.
+#include "tuple.h"
 #include "context.h"
 
 struct tagFUNC;
 struct tagBLOCK;
-class Tuple;
 enum ISA_AVAILABILITY { ISA_DEFAULT };
 
-class TupleType {
-public:
-    unsigned bits;                                  // bits 0..11: the size, 12..16: the base type
-    static bool EquivType(const TupleType &a, const TupleType &b);
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-};
 extern const TupleType g_103e7370;
 extern const TupleType g_103e736c;
 extern const TupleType g_103e7368;     // the 16-byte vector types
@@ -25,32 +19,6 @@ struct tagSYM {
     Tuple *def;                                     // 0x18, the only definition
 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e, field_f;
-    TupleType type;                                 // 0x10
-    int field_14;
-    union { Tuple *prev; Tuple *ud_link; };         // 0x18
-    int field_1c;
-    unsigned short line;                            // 0x20
-    unsigned short field_22;
-    tagSYM *sym;                                    // 0x24
-    char field_28[8];
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-    char field_38[0x10];
-    unsigned short intrinNum;                       // 0x48
-
-    Tuple *get_src();
-    Tuple *get_dst();
-    static Tuple *ReplaceDst(Tuple *t, Tuple *old, Tuple *now);
-    static void Remove(Tuple *t, int how);
-};
 
 struct tagBLOCK {
     char field_0[0x1c];

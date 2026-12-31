@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // MscAssignWarning from misc.obj: warns (C4789) about an assignment past the end of a variable.
+#include "tuple.h"
 #include "context.h"
 struct tagSYMBOL {
     int field_0;
@@ -11,7 +12,6 @@ struct tagSYMBOL {
     unsigned flags3b;               // 0x3b
 #pragma pack(pop)
 };
-class Tuple;
 struct tagSYM {
     int field_0;
     tagSYMBOL *symbol;              // 0x04
@@ -23,19 +23,6 @@ struct tagSYM {
     char field_1c[8];
     unsigned size;                  // 0x24
     int offset;                     // 0x28
-};
-class Tuple {
-public:
-    int field_0;
-    Tuple *next;                    // 0x04
-    char field_8[4];
-    unsigned char kind;             // 0x0c
-    char field_d[0x17];
-    tagSYM *sym;                    // 0x24
-    char field_28[4];
-    tagSYM *baseSym;                // 0x2c
-    Tuple *index;                   // 0x30
-    Tuple *address;                 // 0x34
 };
 struct ModuleOptions {
     char field_0[0x20];
@@ -66,13 +53,13 @@ void __fastcall MscAssignWarning(Tuple *t, __int64 size)
     tagSYM *sym;
     __int64 offset;
     if (t->kind == 6 &&
-        t->baseSym &&
-        !t->index &&
-        t->address &&
-        IsSym(t->address) &&
-        Definition(t->address)) {
-        Tuple *definition = Definition(t->address);
-        sym = t->baseSym->base;
+        t->indirectSym &&
+        !t->src &&
+        t->dst &&
+        IsSym(t->dst) &&
+        Definition(t->dst)) {
+        Tuple *definition = Definition(t->dst);
+        sym = t->indirectSym->base;
         bool constant = true;
         offset = MscFoldConstantAddress(definition, &constant);
         if (!constant)

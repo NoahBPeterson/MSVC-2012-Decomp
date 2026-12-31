@@ -1,13 +1,6 @@
 // factor.obj: counting the uses of a tuple's factors.
+#include "tuple.h"
 
-class Tuple {
-public:
-    char field_0[4];
-    Tuple *next;                    // 0x04
-    int opcode;                     // 0x08
-    char field_c[0x30 - 0x0c];
-    Tuple *src;                     // 0x30
-};
 
 void FactHashAdd(Tuple *t);
 

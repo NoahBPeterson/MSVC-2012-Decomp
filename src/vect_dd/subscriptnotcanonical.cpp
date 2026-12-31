@@ -1,10 +1,4 @@
-class Tuple {
-public:
-    char field_0[8];
-    int opcode;
-    char field_c[0xc];
-    Tuple *loop;
-};
+#include "tuple.h"
 struct Term {
     Term *next;
     Tuple *tuple;
@@ -25,9 +19,9 @@ bool DataDependence::DD_SubscriptNotCanonical(Subscript *s)
     for (; s; s = s->next)
         for (Term *term = s->terms; term; term = term->next)
             if (term->tuple) {
-                Tuple *loop = term->tuple->loop;
+                Tuple *loop = term->tuple->prev;
                 if (!loop || loop->opcode != 0x556)
-                    loop = loop->loop;
+                    loop = loop->prev;
                 if (DD_LoopNotCanonical(loop))
                     return true;
             }

@@ -1,6 +1,7 @@
 // build: ltcg
 // gz.obj: emit the frame-descriptor table of a function (its variables for the run-time stack checks) before the
 // function's exit tuple.
+#include "tuple.h"
 #include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
@@ -43,11 +44,6 @@ struct tagSYMBOL {
 struct tagSYM {
     int field_0;
     tagSYMBOL *symbol;                              // 0x04
-};
-class Tuple {
-public:
-    char field_0[0x24];
-    tagSYM *sym;                                    // 0x24
 };
 
 struct RTCFRAMEDESC {

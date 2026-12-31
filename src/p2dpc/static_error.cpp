@@ -1,4 +1,5 @@
 // build: ltcg /Zc:wchar_t-
+#include "tuple.h"
 #include <string.h>
 #pragma intrinsic(strlen)
 struct tagSYMBOL {
@@ -10,15 +11,6 @@ struct tagSYM {
     tagSYMBOL *symbol;
     char field_8[4];
     tagSYM *base;
-};
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind;
-    char field_d[0x24 - 0xd];
-    tagSYM *sym;
 };
 class DebugInfoClasses {
 public:

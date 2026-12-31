@@ -2,44 +2,14 @@
 // RgnDeadRegionElimination from rgn.obj: marks the regions that still own code,
 // lets the region pass mark the dead ones, then drops their instructions and
 // finally the regions themselves.
+#include "tuple.h"
 
 struct tagSYM;
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType();
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
 struct tagREGION;
 struct tagREGIONLIST;
 
-class Tuple {
-public:
-    void *vtable;                   // +0x00
-    Tuple *next;                    // +0x04
-    int opcode;                     // +0x08
-    unsigned char kind;             // +0x0c
-    unsigned char flags;            // +0x0d
-    unsigned char field_e;          // +0x0e
-    unsigned char condition;        // +0x0f
-    TupleType type;                 // +0x10
-    int field_14;                   // +0x14
-    Tuple *prev;                    // +0x18
-    union { void *block; unsigned operandFlags; tagREGION *region; };  // +0x1c
-    unsigned short line;            // +0x20
-    unsigned short field_22;        // +0x22
-    union { int field_24; tagSYM *sym; };   // +0x24
-    union { int field_28; tagSYM *reg; };   // +0x28
-    union { int field_2c; tagSYM *indirectSym; };  // +0x2c
-    Tuple *src;                     // +0x30
-    Tuple *dst;                     // +0x34
-
-    void set_region(tagREGION *);
-    static void Remove(Tuple *, int);
-    static void RemoveLabel(Tuple *);
-};
 
 #pragma pack(push, 1)
 struct tagSYM {

@@ -7,23 +7,9 @@
 // absolute values as branches to cold blocks), because the whole-file link
 // must see that it keeps edx alive: MsIntDivide relies on that when it keeps
 // the tuple in edx across the call.
+#include "tuple.h"
 
-class TupleType {
-public:
-    unsigned bits;
-};
 
-class Tuple {
-public:
-    char pad0[4];                   // vtable
-    Tuple *next;                    // +0x04
-    char pad[0x10 - 0x08];
-    TupleType type;                 // +0x10
-    char pad2[0x28 - 0x14];
-    int field_28;                   // +0x28
-    int field_2c;                   // +0x2c
-    Tuple *src;                     // +0x30
-};
 
 // The rewrite is possible when the divisor magnitude (src->next->field_28,
 // with field_2c its flags) is not zero and not a power of two.

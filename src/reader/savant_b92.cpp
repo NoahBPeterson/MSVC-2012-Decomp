@@ -3,6 +3,7 @@
 // The original objects were built with buffer security checks (IMetaIsConstructor
 // has the cookie), so the whole file does.
 // Types are declared as these functions see them; src/include has the full layouts.
+#include "tuple.h"
 #include "context.h"
 
 struct tagSYMTAB;
@@ -15,55 +16,10 @@ enum tagMEMPOOL { MEMPOOL_0 = 0 };
 enum TyBaseType { TBT_6 = 6 };   // the base type the reader gives a string block
 enum TyFEAlign { TFA_DEFAULT = 0 };
 
-class Tuple;
 
-class TupleType {
-    unsigned bits;
-    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
-public:
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    friend Tuple *RdrStrParam(tagFUNC *, Tuple *, unsigned long, tagNODE *);
-};
 
 typedef void (__fastcall *InsertFn)(Tuple *, Tuple *);
 
-class Tuple {
-public:
-    void *vtable;                                   // +0
-    Tuple *next;                                    // +4
-    int opcode;                                     // +8
-    unsigned char kind;                             // +0xc
-    unsigned char flags;                            // +0xd
-    unsigned char field_e;                          // +0xe
-    unsigned char condition;                        // +0xf
-    TupleType type;                                 // +0x10
-    int field_14;                                   // +0x14
-    Tuple *prev;                                    // +0x18
-    void *block;                                    // +0x1c
-    unsigned short line;                            // +0x20
-    unsigned short field_22;                        // +0x22
-    union { tagSYM *sym; int field_24; };            // +0x24
-    int field_28;                                   // +0x28
-    int field_2c;                                   // +0x2c
-    Tuple *src;                                     // +0x30
-    Tuple *dst;                                     // +0x34
-    int field_38;                                   // +0x38
-    int field_3c;                                   // +0x3c
-    int field_40;                                   // +0x40
-    int field_44;                                   // +0x44
-    unsigned short intrinNum;                       // +0x48
-    unsigned short field_4a;                         // +0x4a
-
-    static Tuple *MakeUserAddr(tagSYMBOL *symbol);
-    static Tuple *MakeTmpUnary(unsigned long opcode, TupleType type, Tuple *t, InsertFn fn, Tuple *extra);
-    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
-    static Tuple *InsertAfterLeaf(Tuple *instr, Tuple *after, Tuple *leaf);
-    static void InsertListAfter(Tuple *where, Tuple *list);
-    static void InsertListAfter(Tuple *where, Tuple *list, Tuple *tail);
-    static Tuple *MakeIndir(unsigned long op, TupleType type, tagSYM *sym, long off, Tuple *a,
-                            Tuple *b, unsigned int n, unsigned char cc);
-};
 
 #pragma pack(push, 1)
 struct tagSYMBOL {

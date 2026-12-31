@@ -1,6 +1,7 @@
 // build: /GS
 // Decide which reloads can recompute their operands. After the decision,
 // clone the selected definitions and find stores for any remaining loads.
+#include "tuple.h"
 #include "bitvector.h"
 #include <malloc.h>
 #include "accessors.h"
@@ -25,21 +26,6 @@ tagBV *BvAllocPbv(tagMEMPOOL);
 
 struct tagSYM {
     unsigned type;
-};
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    char pad_d[0x1b];
-    tagSYM *reg;
-    int field_2c;
-    Tuple *src;
-    Tuple *dst;
-
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static Tuple *ChangeToReg(Tuple *, tagSYM *);
 };
 
 struct tagNCOLTUPNUMLIST {

@@ -1,8 +1,8 @@
 // Dependence graph: adding and checking references from sets of symbols.
+#include "tuple.h"
 #include "context.h"
 
 struct tagDAGEDGE;
-class Tuple;
 
 struct tagDAGNODE {
     char field_0[0x1c];
@@ -27,28 +27,6 @@ struct tagSYM {
     int field_34;
 };
 
-class Tuple {
-public:
-    int field_0;
-    int field_4;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    int field_10;
-    int field_14;
-    void *field_18;
-    unsigned operandFlags;
-    void *field_20;
-    Tuple *field_24;
-    int field_28;
-    int field_2c;
-    Tuple *field_30;
-    Tuple *field_34;
-    int field_38;
-    int field_3c;
-};
 
 struct tagSYMLIST {
     tagSYM *sym;                // 0

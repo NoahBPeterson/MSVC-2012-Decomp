@@ -1,30 +1,10 @@
 // msil.obj: MSIL branches, RVA mapping and stack copying.
+#include "tuple.h"
 struct tagLABELOFFSETLIST;
 
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 
-class TupleType {
-public:
-    unsigned bits;
-};
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind, flags, field_e, condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    char pad[0x20];
-
-    static void Free(Tuple *);
-    static void InsertBefore(Tuple *, Tuple *);
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static Tuple *MakeBranch(unsigned long, unsigned char, Tuple *, Tuple *, Tuple *,
-                             void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-};
 
 struct tagCILMETASCOPE {
     void *field_0;

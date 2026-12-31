@@ -2,16 +2,12 @@
 // A fresh block in front of an entry block of the remainder, collecting the arcs coming from the
 // cut (ptinl.obj). Reconstructed from the 2005 source (ptinl.c, PtInlNewEntryBlock) and the 2012
 // disassembly; the fields it reads are only named here.
+#include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
 
 enum tagMEMPOOL { MEMPOOL_9 = 9 };
 
-class Tuple {
-public:
-    char pad_00[0x20];
-    unsigned short line;                          // 0x20
-};
 
 struct tagBLOCK;
 struct tagBLOCKLIST;

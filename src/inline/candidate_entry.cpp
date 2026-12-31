@@ -1,3 +1,4 @@
+#include "tuple.h"
 #include "context.h"
 struct tagSYMBOL {
     char field_0[0x20];
@@ -16,10 +17,6 @@ struct tagMOD {
 };
 int WvmCanInlineEntry(tagSYMBOL *, tagSYMBOL *);
 int InlBadSegmentCrossing(tagSYMBOL *, tagSYMBOL *);
-class Tuple {
-public:
-    static int NumberTuplesInRange(Tuple *, Tuple *);
-};
 int SduHasMballo(Tuple *, int);
 Tuple *SduTreeRoot(Tuple *);
 Tuple *SduTreeTop(Tuple *);

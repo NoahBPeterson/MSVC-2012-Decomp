@@ -1,16 +1,8 @@
 // Deleting a block from the flow graph and the graph of arcs.
 // build: ltcg
+#include "tuple.h"
 struct tagBV;
 
-class Tuple {
-public:
-    char pad[0x1c];
-    Tuple *marker;
-    char pad2[0x28 - 0x20];
-    int field_28;
-    static void __fastcall Unlink(Tuple *);
-    static void __fastcall Free(Tuple *);
-};
 int g_sink;
 __declspec(noinline) void __fastcall Tuple::Unlink(Tuple *t) { g_sink = (int)t; }
 

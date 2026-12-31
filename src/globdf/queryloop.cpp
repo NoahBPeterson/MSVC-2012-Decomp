@@ -1,4 +1,5 @@
 // globdf.obj: code motion queries on nested loops.
+#include "tuple.h"
 
 struct tagLOOP {
     tagLOOP *next;                // 0
@@ -9,10 +10,6 @@ struct tagLOOP {
     void *field_1c;               // 0x1c
 };
 
-class Tuple {
-public:
-    static Tuple *__fastcall FindNextInstrBB(Tuple *t);
-};
 
 unsigned char __fastcall GdfQueryCodeMotionInNestedLoops(tagLOOP *loop);
 

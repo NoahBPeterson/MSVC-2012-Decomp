@@ -1,9 +1,9 @@
 // The late flow optimizations of a function (fgopt.obj): rounds over its flow graph until one changes nothing.
+#include "tuple.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
-class Tuple;
 struct tagDAGNODE;
 
 struct tagBLOCK {
@@ -18,17 +18,6 @@ struct tagFLOWGRAPH {
 struct tagFUNC {
     int field_0[2];
     tagFLOWGRAPH *graph;            // 0x08
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;                    // 0x04
-    unsigned opcode;                // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char flags;            // 0x0d
-    char field_e[0x2e];
-    Tuple *condSetterList;          // 0x3c: of a conditional branch
-    static Tuple *FindPrevLabelOrInstr(Tuple *);
 };
 // The dependences between the instructions of a piece of code that may be merged with another.
 struct tagFGDAGGRAPH {

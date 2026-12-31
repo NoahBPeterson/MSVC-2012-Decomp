@@ -1,23 +1,8 @@
 // Lowering of alloca stack probe touch (cgintrin.obj).
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &o) : bits(o.bits) {}
-};
+#include "tuple.h"
 
 struct tagSYM;
 
-class Tuple {
-public:
-    static void __fastcall InsertBefore(Tuple *a, Tuple *b);
-    static Tuple *__fastcall AppendSrc(Tuple *a, Tuple *b);
-    static Tuple *__fastcall AppendDst(Tuple *a, Tuple *b);
-    static Tuple *__fastcall MakePhysReg(unsigned long reg, TupleType type);
-    static Tuple *__fastcall MakeIndir(unsigned long op, TupleType type, tagSYM *sym, long off, Tuple *base, Tuple *index, unsigned int size, unsigned char align);
-    static Tuple *__fastcall MakeUnary(unsigned long op, TupleType type, Tuple *dst, Tuple *src, void (__fastcall *fn)(Tuple *, Tuple *), Tuple *pos);
-    static Tuple *__fastcall MakeExcept(unsigned long op, TupleType type);
-    static Tuple *__fastcall MakeSymSet(unsigned int pas);
-};
 
 Tuple *__fastcall LoMakeTmpVarReg(TupleType type);
 

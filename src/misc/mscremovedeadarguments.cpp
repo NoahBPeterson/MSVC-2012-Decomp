@@ -1,47 +1,10 @@
 // Drops the arguments of every call that the called function is known not to read.
+#include "tuple.h"
 #include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    union { tagBLOCK *block; unsigned leafFlags; };
-    union { int line; unsigned short lineOffset; };
-    union { tagSYM *sym; unsigned char size; };
-    union {
-        struct {
-            union { int field_28; tagSYM *reg; tagBLOCK *start; tagPROBEINFO *probe; };
-            union { int field_2c; tagSYM *indirect; };
-        };
-        unsigned __int64 value;
-    };
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    int field_3c;
-    int field_40;
-    int field_44;
-    unsigned short intrinNum;
-    static tagSYMBOL *GetCallFeSym(Tuple *);
-    static void Remove(Tuple *, int);
-};
 struct tagSYMLINK {
     int field_0;
     int field_4;
